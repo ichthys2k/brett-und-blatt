@@ -1106,3 +1106,31 @@
 :root[data-shell='console'][data-kns-layout='portrait'] .kns-banner-floating {
   bottom: calc(var(--kns-nav) + env(safe-area-inset-bottom) + calc(2 * var(--kns-u)));
 }
+
+/* ---------- Tabelle (#645) ---------- */
+
+:root[data-shell='console'] .kns-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-shell='console'] .kns-table :is(th, td) {
+  padding: calc(1 * var(--kns-u)) calc(1.5 * var(--kns-u));
+  text-align: left;
+}
+
+:root[data-shell='console'] .kns-table th {
+  color: var(--color-muted);
+  font-size: var(--kns-text-s);
+  font-weight: 600;
+}
+
+:root[data-shell='console'] .kns-table tbody tr {
+  border-top: 1px solid var(--color-line);
+}
+
+:root[data-shell='console'] .kns-table tbody tr[aria-current='true'] {
+  background: var(--color-surface-2);
+  font-weight: 700;
+}

@@ -4,21 +4,18 @@ import { t } from '../i18n';
 import { passChanged } from '../lib/playerPass';
 import { navigate, paths } from '../lib/router';
 import { storage, type KnownTournament, type Profile, type TournamentTemplate } from '../lib/storage';
-import { seriesCsv, seriesStandings, type PointScheme, type SeriesRow } from '../lib/series';
+import { seriesCsv, type PointScheme, type SeriesRow } from '../lib/series';
 import { isOfflineCode } from '../lib/offlineTournament';
 import { createSeries, knownSeries } from '../lib/seriesServer';
-import { createTournament, deleteTournament, fetchTournamentView, tournamentExists } from '../lib/tournament';
 import { Button, Section } from './controls';
+import { createFromTemplate, deleteTournaments, evaluateSeries, forgetTournaments, missingTournaments } from '../lib/tournamentManage';
 import { SPORTS, tournamentGames, useCreatorGroups, useTournamentDraft } from '../lib/useTournamentDraft';
 
 const FIELD = 'min-h-11 w-full rounded-xl border border-line bg-surface px-3';
 
 /** Die eigenen Turniere und das Formular zum Anlegen, auf der Seite „Online spielen“. */
-/**
- * `view` (#645): `all` = klassische Seite; `manage` = nur Serien, Vorlagen und die Verwaltung der eigenen Turniere
- * (Fenster der Konsole; das Anlegen baut dort `console/ConsoleTournamentCreate.tsx` auf demselben Entwurf).
- */
-export function TournamentsPanel({ profile, view = 'all' }: { profile: Profile; view?: 'all' | 'manage' }) {
+/** Klassische Seite; die Konsole baut dieselben Abläufe in `console/ConsoleTournaments.tsx` (#645). */
+export function TournamentsPanel({ profile }: { profile: Profile }) {
   // Bei jedem Zeichnen frisch: Ein übernommener Ausweis kann neue Turniere mitbringen.
   const known = storage.loadTournaments();
   const [, setListVersion] = useState(0);
@@ -153,7 +150,7 @@ export function TournamentsPanel({ profile, view = 'all' }: { profile: Profile; 
           }}
         />
       )}
-      {view === 'manage' ? null : !creating ? (
+      {!creating ? (
         <Button className="w-full" onClick={() => setCreating(true)}>
           ➕ {t('tournament.create')}
         </Button>
@@ -658,7 +655,7 @@ function TournamentList({ known, profile, onChanged }: { known: KnownTournament[
   };
   const archived = known.filter((item) => item.archived);
   const removeLocal = (codes: string[]) => {
-    for (const code of codes) storage.forgetTournament(code);
+    forgetTournaments(codes);
     setPicked((list) => list.filter((c) => !codes.includes(c)));
     onChanged();
   };
@@ -669,23 +666,14 @@ function TournamentList({ known, profile, onChanged }: { known: KnownTournament[
   const deletePicked = async () => {
     if (picked.length === 0 || !window.confirm(t('tournament.tidyDeleteConfirm', { n: picked.length }))) return;
     setBusy(true);
-    const counts = { deleted: 0, denied: 0, failed: 0 };
-    const done: string[] = [];
-    for (const code of picked) {
-      const outcome = await deleteTournament(code, profile);
-      if (outcome === 'deleted' || outcome === 'gone') {
-        counts.deleted++;
-        done.push(code);
-      } else counts[outcome]++;
-    }
+    const { counts, done } = await deleteTournaments(picked, profile);
     removeLocal(done);
     setNote(t('tournament.tidyResult', counts));
     setBusy(false);
   };
   const removeMissing = async () => {
     setBusy(true);
-    const missing: string[] = [];
-    for (const item of known) if ((await tournamentExists(item.code)) === false) missing.push(item.code);
+    const missing = await missingTournaments(known);
     removeLocal(missing);
     setNote(t('tournament.tidyMissingResult', { n: missing.length }));
     setBusy(false);
@@ -783,8 +771,7 @@ function TemplateList({ profile, onChanged }: { profile: Profile; onChanged: () 
     setBusy(template.name);
     setError(null);
     try {
-      const code = await createTournament({ ...(template.settings as unknown as TournamentSettings), name: name.slice(0, 40) }, profile);
-      storage.rememberTournament({ code, name: name.slice(0, 40) });
+      const code = await createFromTemplate(template, name, profile);
       onChanged();
       navigate(paths.tournament(code));
     } catch {
@@ -904,20 +891,9 @@ function SeriesPanel({ profile, known }: { profile: Profile; known: KnownTournam
     setBusy(true);
     setNote(null);
     setRows(null);
-    const views = [];
-    let skipped = 0;
     // In der Reihenfolge der Auswahl; so lässt sich die zeitliche Folge bestimmen.
-    for (const code of picked) {
-      const view = await fetchTournamentView(code, profile);
-      if (view && view.phase === 'finished' && view.ranking.length > 0) views.push(view);
-      else skipped++;
-    }
-    setRows(
-      seriesStandings(
-        views.map((view) => ({ name: view.settings.name, players: view.players, matches: view.matches.map((m) => ({ stage: m.stage, id: m.id, slots: m.slots, outcome: m.outcome })), ranking: view.ranking })),
-        scheme,
-      ),
-    );
+    const { rows: next, skipped } = await evaluateSeries(picked, scheme, profile);
+    setRows(next);
     setNote(skipped > 0 ? t('tournament.seriesSkipped', { n: skipped }) : null);
     setBusy(false);
   };

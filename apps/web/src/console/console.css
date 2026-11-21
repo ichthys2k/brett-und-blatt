@@ -949,10 +949,6 @@
   padding: calc(1 * var(--kns-u));
 }
 
-/* Assistent und Verwaltung: Bausteine der klassischen Seite in normaler Schriftgröße. */
-:root[data-shell='console'] .kns-tournaments-embed {
-  font-size: 1rem;
-}
 
 /* ---------- Schritte im Fenster (Muster „Schritte“, #645) ---------- */
 
@@ -992,4 +988,22 @@
 
 :root[data-shell='console'] .kns-row .kns-field {
   flex: 1 1 100%;
+}
+
+/* Verwalten (#645): Fenster aus Zeilen, Knopfreihe, Tabellen. */
+:root[data-shell='console'] .kns-manage {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-manage .kns-section + .kns-section {
+  margin-top: 0;
+}
+
+:root[data-shell='console'] .kns-manage-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(1 * var(--kns-u));
+  padding: calc(1.5 * var(--kns-u)) calc(2 * var(--kns-u));
 }
