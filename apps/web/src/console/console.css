@@ -1184,6 +1184,7 @@
 
 :root[data-shell='console'] .kns-keypad {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   gap: calc(2 * var(--kns-u));
 }
@@ -1197,8 +1198,9 @@
 
 :root[data-shell='console'] .kns-keypad-slot {
   display: grid;
-  width: var(--kns-target);
-  height: var(--kns-target);
+  flex: 0 1 var(--kns-target);
+  min-width: 0;
+  aspect-ratio: 1;
   place-items: center;
   border: 1px solid var(--color-line);
   border-radius: var(--kns-radius);
@@ -1591,4 +1593,28 @@
 
 :root[data-shell='console'] .kns-howto li + li {
   margin-top: var(--kns-u);
+}
+
+/* ---------- Klassen (#648) ---------- */
+
+:root[data-shell='console'] .kns-progress-row {
+  padding: var(--kns-u) calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-class-board {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(2 * var(--kns-u));
+  text-align: center;
+}
+
+:root[data-shell='console'] .kns-class-board-code {
+  margin: 0;
+  font-size: calc(8 * var(--kns-u));
+  letter-spacing: 0.15em;
+}
+
+:root[data-shell='console'] .kns-class-board > [role='img'] {
+  width: min(22rem, 70vw);
 }

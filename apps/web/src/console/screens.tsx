@@ -17,6 +17,8 @@ const ConsoleTournaments = lazy(() => import('./ConsoleTournaments').then((m) =>
 const ConsoleTournament = lazy(() => import('./tournament/ConsoleTournament').then((m) => ({ default: m.ConsoleTournament })));
 const ConsoleSeries = lazy(() => import('./ConsoleSeries').then((m) => ({ default: m.ConsoleSeries })));
 const ConsolePass = lazy(() => import('./ConsolePass').then((m) => ({ default: m.ConsolePass })));
+const ConsoleClasses = lazy(() => import('./classes/ConsoleClasses').then((m) => ({ default: m.ConsoleClasses })));
+const ConsoleClass = lazy(() => import('./classes/ConsoleClass').then((m) => ({ default: m.ConsoleClass })));
 const ConsoleAccount = lazy(() => import('./ConsolePass').then((m) => ({ default: m.ConsoleAccount })));
 
 /** Nachgeladener Bildschirm; bis er da ist, bleibt die Fläche leer (meist nur einen Augenblick). */
@@ -51,6 +53,10 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsoleTournament key={route.code} code={route.code} claim={route.claim} helper={route.helper} leader={route.leader} />);
     case 'series':
       return later(<ConsoleSeries key={route.code} code={route.code} leader={route.leader} />);
+    case 'classes':
+      return later(<ConsoleClasses />);
+    case 'class':
+      return later(<ConsoleClass key={route.code} code={route.code} />);
     case 'pass':
       return later(<ConsolePass key={route.tab ?? ''} tab={route.tab} />);
     case 'account':

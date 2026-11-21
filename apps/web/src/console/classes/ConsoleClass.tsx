@@ -1,0 +1,449 @@
+import { CARD_SECTIONS, classStamps, type CardSection, type ClassView } from '@brett-und-blatt/online';
+import { parseCrest } from '@brett-und-blatt/engine';
+import { KnsActionRow, KnsBanner, KnsButton, KnsCode, KnsConfirm, KnsDialog, KnsEmpty, KnsField, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsSplit, KnsTextRow, KnsToggleRow, PlayerCrest } from '@brett-und-blatt/ui';
+import { useState } from 'react';
+import { Avatar } from '../../components/Avatar';
+import { QrCode } from '../../components/OnlineParts';
+import { LEARNING_NOTICE } from '../../lib/classLearning';
+import { createClassPasses, loadChildPasses, printChildCards, resetChildPin } from '../../lib/classPasses';
+import { parseNames } from '../../lib/classPassesCore';
+import { classAct, forgetClass, hiddenSections, openClassRoom, setSectionHidden } from '../../lib/classes';
+import { findGame } from '../../lib/registry';
+import { navigate, pageAddress, paths } from '../../lib/router';
+import { STAMP_ICON, STAMP_LABEL, type StampKind } from '../../lib/stamps';
+import { storage } from '../../lib/storage';
+import { classLeaderboard, classLink, useClass } from '../../lib/useClass';
+import { ConsoleFrame } from '../ConsoleFrame';
+import { LinkDialog } from '../tournament/TournamentSetup';
+import { ConsoleClassPacks, ConsoleDueLead, ConsoleDueMember, ConsoleLearningLead, ConsoleLearningMember } from './ClassLearningParts';
+
+type Tab = 'overview' | 'members' | 'wall' | 'learning' | 'lead';
+const ICONS: Record<Tab, string> = { overview: '🏠', members: '👥', wall: '🎖️', learning: '📚', lead: '🛠' };
+const LABELS: Record<Tab, string> = { overview: 'Übersicht', members: 'Mitglieder', wall: 'Stempel & Rangliste', learning: 'Lernen', lead: 'Leitung' };
+
+const SECTION_LABELS: Record<CardSection, string> = { stamps: 'Stempel (Stempelwand)', trophies: 'Pokale', favorites: 'Lieblingsspiele', album: 'Album-Fortschritt', botRating: 'Bot-Wertung' };
+const MEMBER_SECTION_LABELS: Record<CardSection, string> = { stamps: 'Stempel', trophies: 'Pokale', favorites: 'Lieblingsspiele', album: 'Album-Fortschritt', botRating: 'Bot-Wertung' };
+const gameName = (id: string) => findGame(id)?.name ?? id;
+
+/**
+ * Eine Klasse in der Konsole (#648, U11), Muster „Detail mit Kategorien“: Übersicht (Räume der Klasse, Beitritt),
+ * Mitglieder (mit Profil, Anfragen, eigene Sichtbarkeit), Stempel und Rangliste, Lernen und – für die Leitung –
+ * Leitung (Einladen, Einstellungen, Klassenausweise, Auflösen). Logik in `lib/useClass.ts`.
+ */
+export function ConsoleClass({ code }: { code: string }) {
+  const { view, state, message, setMessage, apply, alive, resendCard } = useClass(code);
+  const [tab, setTab] = useState<Tab>('overview');
+  const [leaving, setLeaving] = useState(false);
+  const title = view?.name ?? 'Klasse';
+  let content: React.ReactNode;
+  if (state === 'loading' && !view) content = <KnsEmpty icon="⏳" title="Lade …" />;
+  else if (state === 'missing') content = <KnsEmpty icon="🎒" title="Diese Klasse gibt es nicht (mehr). Prüfe den Code." />;
+  else if (state === 'error' && !view) content = <KnsEmpty icon="⚠️" title="Keine Verbindung. Bitte später noch einmal versuchen." />;
+  else if (view && !view.me) content = <JoinClass view={view} apply={apply} />;
+  else if (view) {
+    const tabs: Tab[] = ['overview', 'members', 'wall', 'learning', ...(view.lead ? (['lead'] as Tab[]) : [])];
+    const current = tabs.includes(tab) ? tab : 'overview';
+    content = (
+      <KnsSplit label="Klasse" nav={tabs.map((id) => ({ id, icon: ICONS[id], label: LABELS[id] }))} current={current} onSelect={(id) => setTab(id as Tab)}>
+        <div className="kns-tournament-body">
+          {current === 'overview' && (
+            <>
+              <ClassRooms code={code} view={view} apply={apply} onError={(text) => alive.current && setMessage(text)} />
+              <KnsSection>
+                <KnsActionRow label="Klasse verlassen" action="🚪" variant="danger" onAction={() => setLeaving(true)} />
+              </KnsSection>
+            </>
+          )}
+          {current === 'members' && <ClassMembers view={view} apply={apply} onVisibility={resendCard} />}
+          {current === 'wall' && <ClassWall view={view} />}
+          {current === 'learning' && (
+            <>
+              <ConsoleClassPacks code={code} view={view} apply={apply} />
+              <ConsoleLearningMember code={code} view={view} />
+              <ConsoleDueMember code={code} view={view} />
+              {view.lead && <ConsoleLearningLead code={code} view={view} apply={apply} />}
+              {view.lead && <ConsoleDueLead code={code} view={view} apply={apply} />}
+              {!view.lead && view.packs.length === 0 && !view.learning && !view.dueCards && <KnsEmpty icon="📚" title="In dieser Klasse gibt es noch nichts zu lernen." />}
+            </>
+          )}
+          {current === 'lead' && view.lead && <ClassLead code={code} view={view} apply={apply} onMessage={setMessage} />}
+        </div>
+      </KnsSplit>
+    );
+  }
+  return (
+    <ConsoleFrame tab="online">
+      <KnsPage title={`🎒 ${title}`} subtitle={view?.me ? `${view.members.length} Mitglieder${view.lead ? ' · Du leitest' : ''}` : undefined} className="kns-tournament">
+        {content}
+        {message && (
+          <KnsBanner floating onClose={() => setMessage(null)}>
+            {message}
+          </KnsBanner>
+        )}
+        {leaving && (
+          <KnsConfirm
+            title="Klasse verlassen?"
+            text="Du bist dann nicht mehr Mitglied; zurück geht es nur mit dem Code."
+            action="Verlassen"
+            danger
+            onCancel={() => setLeaving(false)}
+            onConfirm={() => {
+              setLeaving(false);
+              void classAct(code, 'leave').then((reply) => {
+                if (reply.ok) {
+                  forgetClass(code);
+                  navigate(paths.classes);
+                } else setMessage(reply.error);
+              });
+            }}
+          />
+        )}
+      </KnsPage>
+    </ConsoleFrame>
+  );
+}
+
+/** Hinweis, solange der Ausweis nur auf diesem Gerät liegt. */
+export function PlayerCodeTip() {
+  if (storage.loadPlayerCode()) return null;
+  return (
+    <KnsBanner title="💡 Tipp: Spielercode anlegen" action={<KnsButton onClick={() => navigate(paths.account)}>Spielerausweis</KnsButton>}>
+      Dein Ausweis ist gerade nur auf diesem Gerät gespeichert. Mit einem Spielercode geht deine Klassenmitgliedschaft nicht verloren, wenn du das Gerät wechselst oder Browser-Daten löschst.
+    </KnsBanner>
+  );
+}
+
+/** Noch kein Mitglied: warten, Profil anlegen oder beitreten. */
+function JoinClass({ view, apply }: { view: ClassView; apply: (action: string) => Promise<unknown> }) {
+  const profile = storage.loadProfile();
+  if (view.waiting) return <KnsBanner title="⏳ Du wartest auf die Zusage der Leitung.">Diese Seite aktualisiert sich selbst.</KnsBanner>;
+  if (!profile) return <KnsEmpty icon="🪪" title="Zuerst ein Profil anlegen" action={<KnsLinkRow label="Zum Pass" href={paths.pass} />} />;
+  if (!view.open) return <KnsEmpty icon="🔒" title="Der Beitritt ist gerade geschlossen." />;
+  return (
+    <>
+      <KnsSection title={`Der Klasse „${view.name}“ beitreten?`} hint="Die anderen sehen dann deinen Namen, dein Bild und dein Wappen.">
+        <KnsActionRow label={`Beitreten${view.approval ? ' (die Leitung muss zustimmen)' : ''}`} action="✓" variant="primary" onAction={() => void apply('join')} />
+      </KnsSection>
+      {view.learning && <KnsBanner>{LEARNING_NOTICE}</KnsBanner>}
+      <PlayerCodeTip />
+    </>
+  );
+}
+
+/** Offene Räume der Klasse; einen eigenen öffnen. */
+function ClassRooms({ code, view, apply, onError }: { code: string; view: ClassView; apply: (action: string, extra?: Record<string, unknown>) => Promise<unknown>; onError: (text: string) => void }) {
+  return (
+    <KnsSection title="Offene Räume der Klasse" hint="Der Raum ist nicht öffentlich: Nur Mitglieder dieser Klasse sehen ihn hier. Er bleibt sechs Stunden in der Liste.">
+      {view.rooms.length === 0 ? (
+        <KnsInfoRow label="Gerade ist kein Raum für die Klasse offen." value="" />
+      ) : (
+        <div className="kns-tournament-list">
+          <KnsList>
+            {view.rooms.map((room) => (
+              <KnsListItem
+                key={room.code}
+                leading={<Avatar value={room.avatar} />}
+                title={`Raum von ${room.name}`}
+                trailing="Beitreten ›"
+                href={paths.room(room.code)}
+                actions={
+                  room.mine || view.lead ? (
+                    <KnsButton variant="quiet" aria-label={`Raum von ${room.name} aus der Liste nehmen`} onClick={() => void apply('closeRoom', { room: room.code })}>
+                      ✕
+                    </KnsButton>
+                  ) : undefined
+                }
+              />
+            ))}
+          </KnsList>
+        </div>
+      )}
+      <KnsActionRow
+        label="Raum für die Klasse öffnen"
+        action="➕"
+        variant="primary"
+        onAction={() =>
+          void openClassRoom(code).then((result) => {
+            if ('error' in result) return onError(result.error);
+            if (result.warning) onError(result.warning);
+            navigate(paths.room(result.room));
+          })
+        }
+      />
+    </KnsSection>
+  );
+}
+
+/** Mitglieder mit Profil (A), Leitung vergeben, Entfernen; Anfragen; eigene Sichtbarkeit. */
+function ClassMembers({ view, apply, onVisibility }: { view: ClassView; apply: (action: string, extra?: Record<string, unknown>) => Promise<unknown>; onVisibility: () => void }) {
+  const [selected, setSelected] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
+  const [hidden, setHidden] = useState<CardSection[]>(hiddenSections);
+  const member = view.members.find((m) => m.id === selected);
+  return (
+    <>
+      {view.lead && view.pending.length > 0 && (
+        <KnsSection title="Möchten beitreten">
+          <div className="kns-tournament-list">
+            <KnsList>
+              {view.pending.map((entry) => (
+                <KnsListItem
+                  key={entry.id}
+                  leading={<Avatar value={entry.avatar} />}
+                  title={`${entry.name} möchte beitreten`}
+                  actions={
+                    <>
+                      <KnsButton variant="primary" onClick={() => void apply('accept', { id: entry.id })}>
+                        Zulassen
+                      </KnsButton>
+                      <KnsButton onClick={() => void apply('reject', { id: entry.id })}>Ablehnen</KnsButton>
+                    </>
+                  }
+                />
+              ))}
+            </KnsList>
+          </div>
+        </KnsSection>
+      )}
+      <KnsSection title={`Mitglieder (${view.members.length})`}>
+        <div className="kns-tournament-list">
+          <KnsList>
+            {view.members.map((m) => {
+              const crest = m.crest ? parseCrest(m.crest) : null;
+              return (
+                <KnsListItem
+                  key={m.id}
+                  className={m.id === view.me ? 'kns-match-mine' : undefined}
+                  leading={crest ? <PlayerCrest spec={crest} size={36} label={`Wappen von ${m.name}`} /> : <Avatar value={m.avatar} />}
+                  title={m.name}
+                  meta={m.lead ? 'Leitung' : undefined}
+                  label={`Profil von ${m.name} ansehen`}
+                  onActivate={() => setSelected(m.id)}
+                  actions={
+                    view.lead && m.id !== view.me ? (
+                      <>
+                        <KnsButton variant="quiet" aria-label={`${m.name} ${m.lead ? 'als Leitung entfernen' : 'zur Leitung machen'}`} onClick={() => void apply('lead', { id: m.id, lead: !m.lead })}>
+                          {m.lead ? '⭐' : '☆'}
+                        </KnsButton>
+                        {!m.lead && (
+                          <KnsButton variant="quiet" aria-label={`${m.name} entfernen`} onClick={() => setRemoving({ id: m.id, name: m.name })}>
+                            ✕
+                          </KnsButton>
+                        )}
+                      </>
+                    ) : undefined
+                  }
+                />
+              );
+            })}
+          </KnsList>
+        </div>
+      </KnsSection>
+      <KnsSection title="Das zeige ich den anderen">
+        {CARD_SECTIONS.map((section) => (
+          <KnsToggleRow
+            key={section}
+            label={MEMBER_SECTION_LABELS[section]}
+            hint={view.sections[section] ? undefined : 'Von der Leitung ausgeschaltet'}
+            disabled={!view.sections[section]}
+            checked={view.sections[section] && !hidden.includes(section)}
+            onChange={(on) => {
+              setSectionHidden(section, !on);
+              setHidden(hiddenSections());
+              onVisibility();
+            }}
+          />
+        ))}
+      </KnsSection>
+      {member && (
+        <KnsDialog title={member.name} size="m" onClose={() => setSelected(null)}>
+          {!member.card ? (
+            <KnsEmpty icon="👤" title="Hier gibt es noch nichts zu sehen." />
+          ) : (
+            <KnsSection>
+              {member.card.stamps?.map((item) => (
+                <KnsInfoRow key={item.gameId} label={gameName(item.gameId)} value={item.kinds.map((kind) => STAMP_ICON[kind as StampKind]).join(' ')} hint={item.kinds.map((kind) => STAMP_LABEL[kind as StampKind]).join(', ')} />
+              ))}
+              {member.card.trophies && member.card.trophies.length > 0 && <KnsInfoRow label="🏆 Pokale" value={member.card.trophies.map((t) => `${gameName(t.gameId)} ${t.count}`).join(' · ')} />}
+              {member.card.favorites && member.card.favorites.length > 0 && <KnsInfoRow label="⭐ Lieblingsspiele" value={member.card.favorites.map(gameName).join(' · ')} />}
+              {member.card.album && member.card.album.length > 0 && <KnsInfoRow label="📖 Album" value={member.card.album.map((a) => `${gameName(a.gameId)} (${a.count} ${a.count === 1 ? 'Fund' : 'Funde'})`).join(' · ')} />}
+              {member.card.botRating?.map((b) => (
+                <KnsInfoRow key={`bot-${b.gameId}`} label={`🤖 ${gameName(b.gameId)}`} value={b.rating ? `${b.rating} Elo` : 'Noch keine Wertung'} hint={`${b.games} ${b.games === 1 ? 'Partie' : 'Partien'}${typeof b.wins === 'number' ? `, ${b.wins} Siege` : ''}`} />
+              ))}
+            </KnsSection>
+          )}
+        </KnsDialog>
+      )}
+      {removing && (
+        <KnsConfirm
+          title={`${removing.name} entfernen?`}
+          text="Das Mitglied verliert die Klasse und kann nur mit dem Code wieder beitreten."
+          action="Entfernen"
+          danger
+          onCancel={() => setRemoving(null)}
+          onConfirm={() => {
+            void apply('remove', { id: removing.id });
+            setRemoving(null);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+/** Stempelwand und Rangliste (wenn die Leitung sie zeigt). */
+function ClassWall({ view }: { view: ClassView }) {
+  const games = view.sections.stamps ? [...new Set(view.members.flatMap((m) => m.card?.stamps?.map((s) => s.gameId) ?? []))] : [];
+  const shared = classStamps(view.members.map((m) => m.card));
+  const board = view.leaderboard ? classLeaderboard(view, gameName) : [];
+  if (games.length === 0 && board.length === 0) return <KnsEmpty icon="🎖️" title="Noch keine Stempel und keine Rangliste." text="Sobald Mitglieder spielen und ihre Karte zeigen, erscheint hier die Wand." />;
+  return (
+    <>
+      {shared.length > 0 && (
+        <KnsSection title={`🎖️ Klassen-Stempel (${shared.length})`} hint="Von allen aktuellen Mitgliedern der Klasse schon gespielt:">
+          <div className="kns-chip-row kns-team-row">
+            {shared.map((gameId) => (
+              <span key={gameId} className="kns-chip">
+                🌟 {gameName(gameId)}
+              </span>
+            ))}
+          </div>
+        </KnsSection>
+      )}
+      {games.length > 0 && (
+        <KnsSection title="Stempelwand">
+          {games.map((gameId) => (
+            <KnsInfoRow
+              key={gameId}
+              label={`${gameName(gameId)}${shared.includes(gameId) ? ' 🎖️' : ''}`}
+              value={view.members
+                .flatMap((m) => {
+                  const entry = m.card?.stamps?.find((s) => s.gameId === gameId);
+                  return entry ? [`${m.avatar} ${entry.kinds.length}`] : [];
+                })
+                .join('  ')}
+            />
+          ))}
+        </KnsSection>
+      )}
+      {board.map(({ gameId, ranked }) => (
+        <KnsSection key={gameId} title={`🏆 ${gameName(gameId)}`} hint={`${ranked.length} Teilnehmer · Bot-Wertung und Pokale`}>
+          {ranked.map((entry, index) => (
+            <KnsInfoRow
+              key={entry.member.id}
+              label={`${index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`} ${entry.member.avatar} ${entry.member.name}`}
+              value={[entry.rating !== null ? `${entry.rating} Elo` : entry.games > 0 ? `${entry.games} ${entry.games === 1 ? 'Partie' : 'Partien'}` : '', entry.trophies > 0 ? `🏆 ${entry.trophies}` : ''].filter(Boolean).join(' · ')}
+            />
+          ))}
+        </KnsSection>
+      ))}
+    </>
+  );
+}
+
+/** Leitung: Einladen, Einstellungen, Sichtbarkeit der Karten, Umbenennen, Klassenausweise, Auflösen. */
+function ClassLead({ code, view, apply, onMessage }: { code: string; view: ClassView; apply: (action: string, extra?: Record<string, unknown>) => Promise<unknown>; onMessage: (text: string | null) => void }) {
+  const [name, setName] = useState(view.name);
+  const [invite, setInvite] = useState(false);
+  const [board, setBoard] = useState(false);
+  const [dissolving, setDissolving] = useState(false);
+  const [names, setNames] = useState('');
+  const [progress, setProgress] = useState<string | null>(null);
+  const [children, setChildren] = useState(() => loadChildPasses().filter((c) => c.classCode === code));
+  const link = classLink(code);
+  return (
+    <>
+      <KnsSection title="Einladen" hint="Zeig den QR-Code an der Tafel oder schick den Link.">
+        <div className="kns-row kns-row-wide">
+          <KnsCode value={code} label="Klassencode" />
+        </div>
+        <KnsActionRow label="Link und QR-Code" action="🔗" onAction={() => setInvite(true)} />
+        <KnsActionRow label="An der Tafel groß anzeigen" action="📺" onAction={() => setBoard(true)} />
+      </KnsSection>
+      <KnsSection title="Einstellungen">
+        <KnsToggleRow label="Beitritt ist offen" checked={view.open} onChange={(open) => void apply('configure', { open })} />
+        <KnsToggleRow label="Beitritte bestätigen" checked={view.approval} onChange={(approval) => void apply('configure', { approval })} />
+        <KnsToggleRow label="Rangliste anzeigen" hint="Bot-Wertung und Pokale" checked={view.leaderboard} onChange={(leaderboard) => void apply('configure', { leaderboard })} />
+        <KnsToggleRow label="Rahmen und Titel anzeigen" checked={view.frames} onChange={(frames) => void apply('configure', { frames })} />
+        <KnsTextRow label="Name der Klasse" value={name} maxLength={30} onChange={setName} />
+        <KnsActionRow label="Neuen Namen speichern" action="OK" disabled={!name.trim() || name.trim() === view.name} onAction={() => void apply('configure', { name: name.trim() })} />
+      </KnsSection>
+      <KnsSection title="Das dürfen die Klassenkarten zeigen">
+        {CARD_SECTIONS.map((section) => (
+          <KnsToggleRow key={section} label={SECTION_LABELS[section]} checked={view.sections[section]} onChange={(on) => void apply('configure', { sections: { [section]: on } })} />
+        ))}
+      </KnsSection>
+      <KnsSection title="Klassenausweise" hint="Für Kinder ohne eigenen Ausweis: ein Name je Zeile. Jedes Kind bekommt Spielercode und Start-PIN und ist gleich in der Klasse. Die Karten druckst du aus.">
+        <div className="kns-row kns-row-wide">
+          <KnsField label="Namen, ein Kind je Zeile">
+            <textarea rows={4} value={names} onChange={(event) => setNames(event.target.value)} />
+          </KnsField>
+        </div>
+        <KnsActionRow
+          label={progress ? `Lege an … ${progress}` : 'Ausweise anlegen und Karten drucken'}
+          action="🪪"
+          disabled={progress !== null || parseNames(names).length === 0}
+          onAction={async () => {
+            const list = parseNames(names);
+            setProgress(`0 von ${list.length}`);
+            const result = await createClassPasses(code, list, (done, total) => setProgress(`${done} von ${total}`));
+            setChildren(loadChildPasses().filter((c) => c.classCode === code));
+            setProgress(null);
+            setNames('');
+            onMessage(result.error ? `${result.created.length} angelegt, dann ein Fehler: ${result.error}` : `${result.created.length} Ausweise angelegt.`);
+            void apply('view');
+            if (result.created.length > 0) printChildCards(result.created, view.name);
+          }}
+        />
+        {children.map((child) => (
+          <KnsActionRow
+            key={child.playerCode}
+            label={`${child.avatar} ${child.name}`}
+            hint={`PIN ${child.pin}`}
+            action="PIN zurücksetzen"
+            onAction={() =>
+              void resetChildPin(child)
+                .then((next) => {
+                  setChildren(loadChildPasses().filter((c) => c.classCode === code));
+                  onMessage(`Neue PIN für ${next.name}: ${next.pin}`);
+                })
+                .catch(() => onMessage('Die PIN ließ sich nicht zurücksetzen. Später noch einmal versuchen.'))
+            }
+          />
+        ))}
+        {children.length > 0 && <KnsActionRow label="Alle Karten drucken" hint="Hat ein Kind seine PIN geändert, zeigt die Liste noch die Start-PIN; „PIN zurücksetzen“ gilt trotzdem." action="🖨️" onAction={() => printChildCards(children, view.name)} />}
+      </KnsSection>
+      <KnsSection>
+        <KnsActionRow label="Klasse auflösen" hint="Alle Mitglieder verlieren sie." action="🗑️" variant="danger" onAction={() => setDissolving(true)} />
+      </KnsSection>
+      {invite && <LinkDialog title={`Klasse „${view.name}“`} link={link} onClose={() => setInvite(false)} />}
+      {board && (
+        <KnsDialog title={view.name} size="l" onClose={() => setBoard(false)}>
+          <div className="kns-class-board">
+            <p className="kns-row-hint">Mit der Kamera scannen oder auf {pageAddress(window.location, paths.classes).replace(/^https?:\/\//, '')} eingeben:</p>
+            <p className="kns-class-board-code">{code}</p>
+            <QrCode text={link} label={`QR-Code für die Klasse ${view.name}`} />
+          </div>
+        </KnsDialog>
+      )}
+      {dissolving && (
+        <KnsConfirm
+          title="Klasse auflösen?"
+          text="Die Klasse wirklich auflösen? Alle Mitglieder verlieren sie."
+          action="Auflösen"
+          danger
+          onCancel={() => setDissolving(false)}
+          onConfirm={() => {
+            setDissolving(false);
+            void classAct(code, 'dissolve').then((reply) => {
+              if (reply.ok || reply.status === 200) {
+                forgetClass(code);
+                navigate(paths.classes);
+              } else onMessage(reply.ok ? null : reply.error);
+            });
+          }}
+        />
+      )}
+    </>
+  );
+}
