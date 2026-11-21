@@ -35,7 +35,8 @@ export type Route =
   /** Optionen; `section` ist die Kategorie der Konsole (`?bereich=…`, #640). */
   | { name: 'sound'; section?: string }
   | { name: 'helpers'; tool?: HelperTool }
-  | { name: 'pass' }
+  /** Mein Pass; `tab` ist der Unterreiter der Konsole (`?reiter=…`, #644). */
+  | { name: 'pass'; tab?: string }
   | { name: 'account'; ticket?: string; provider?: string; error?: string; reason?: string }
   | { name: 'passView'; key: string }
   | { name: 'imprint' }
@@ -96,7 +97,7 @@ export function parseRoute(hash: string): Route {
   }
   if (parts[0] === 'konto') return { name: 'account', ...(params.ticket ? { ticket: params.ticket } : {}), ...(params.anbieter ? { provider: params.anbieter } : {}), ...(params.fehler ? { error: params.fehler } : {}), ...(params.grund ? { reason: params.grund.slice(0, 80).replace(/[^A-Za-z0-9_. -]/g, '') } : {}) };
   if (parts[0] === 'pass' && parts[1] === 'ansehen') return { name: 'passView', key: params.k ?? '' };
-  if (parts[0] === 'pass') return { name: 'pass' };
+  if (parts[0] === 'pass') return params.reiter ? { name: 'pass', tab: params.reiter } : { name: 'pass' };
   if (parts[0] === 'einzelspieler') {
     const count = Number(params.spieler);
     return { name: 'home', ...(params.filter ? { filter: params.filter } : {}), ...(Number.isInteger(count) && count > 0 ? { players: count } : {}) };

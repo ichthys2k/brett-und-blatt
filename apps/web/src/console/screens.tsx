@@ -8,6 +8,7 @@ import { ConsoleLibrary } from './ConsoleLibrary';
 import { ConsoleBoard } from './ConsoleBoard';
 import { ConsoleOnline } from './ConsoleOnline';
 import { ConsoleOptions } from './ConsoleOptions';
+import { ConsoleAccount, ConsolePass } from './ConsolePass';
 import { placeForRoute } from './consoleTabs';
 import { Gallery } from './Gallery';
 
@@ -34,6 +35,12 @@ export function consoleScreen(route: Route): ReactElement | null {
       return <ConsoleOnline />;
     case 'board':
       return <ConsoleBoard />;
+    case 'pass':
+      return <ConsolePass key={route.tab ?? ''} tab={route.tab} />;
+    case 'account':
+      // Die Rückkehr von der Anmeldung (Ticket oder Fehler in der Adresse) bleibt die klassische Seite im Rahmen.
+      if (route.ticket || route.error) return <ClassicInFrame tab="pass">{classicScreen(route)}</ClassicInFrame>;
+      return <ConsoleAccount />;
     // Der Raum legt den Rahmen selbst um die Lobby; die Partie im Raum steht ohne Rahmen da.
     case 'room':
       return null;
