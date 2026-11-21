@@ -443,7 +443,7 @@ try {
     if ((await page.getByRole('heading', { name: 'Stufe' }).count()) === 0) problems.push('Pass (Konsole): Stufenkarte fehlt unter „Stempel“');
     await page.goto(`${base}#/pass?reiter=overview`);
     await page.getByRole('button', { name: /Pass teilen/ }).click();
-    const share = page.locator('#share-title');
+    const share = page.getByRole('dialog', { name: 'Pass teilen' });
     await share.waitFor({ timeout: 5_000 }).catch(() => {});
     if ((await share.count()) === 0) problems.push('Pass (Konsole): Teilen-Dialog fehlt');
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

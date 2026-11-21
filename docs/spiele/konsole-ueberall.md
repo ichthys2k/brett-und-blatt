@@ -98,6 +98,7 @@ Jeder Schritt trägt hier Datum, PR und die wichtigsten Dateien ein.
 - **U10a Turniere (#645, 21.11.2026):** `console/ConsoleTournaments.tsx`; der Anlege-Assistent ist seit der Entscheidung „kompletter Neubau“ (21.11.2026) neu gebaut: `console/ConsoleTournamentCreate.tsx` auf `lib/useTournamentDraft.ts`.
 - **U10b Turnierseite (#646, 21.11.2026):** ganz neu gebaut unter `console/tournament/` (`ConsoleTournament`, `TournamentDisplay`, `TournamentSetup`, `TournamentPlay`), Logik in `lib/useTournamentPage.ts`, `lib/tournamentText.ts`, `lib/tournamentExport.ts`, `lib/tournamentManage.ts`; Rückfragen über `KnsConfirm`, Ergebnisse im Fenster mit Zählern. Statt drei PRs ein PR (#657).
 - **U10c Serien (#647, 21.11.2026):** `console/ConsoleSeries.tsx` auf `lib/useSeries.ts`; Reiter Wertung, Turniere, Leitung.
+- **Nachbau (21.11.2026):** Die in U5–U9 noch eingebetteten klassischen Bausteine sind ersetzt (`console/ConsoleProfileForm.tsx`, `ConsolePush.tsx`, `ConsoleCodeEntry.tsx`, `ConsolePieceSets.tsx`, `console/lobby/`, `console/pass/`); Einzelheiten in der Chronik.
 
 ## 7. Phase 2 – Vormerkungen
 

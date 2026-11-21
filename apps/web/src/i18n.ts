@@ -1034,6 +1034,8 @@ const de = {
   'console.lobby.cardSetDefault': 'Standardkarten',
   'console.lobby.cardSetUse': 'Eigenes Kartenset „{name}“',
   'console.lobby.cardSetUseAction': 'Verwenden',
+  'console.pass.learnStamps': 'Lernen',
+  'console.pass.learnStampsHint': 'Lerntage in Folge im Karteikasten: 1, 5 und 10. A zeigt, was ein Stempel bedeutet.',
   'console.tournament.noTable': 'Im K.-o.-System gibt es keine Tabelle – der Baum steht im Spielplan.',
   'console.pass.tabs': 'Bereiche des Passes',
   'console.pass.noProfile': 'Noch ohne Namen',

@@ -1,15 +1,8 @@
 import { KnsBanner, KnsButton, KnsChoiceRow, KnsEmpty, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsSplit } from '@brett-und-blatt/ui';
 import { useMemo, useState } from 'react';
-import { AccountPanel } from '../components/AccountPanel';
-import { AlbumBook } from '../components/AlbumBook';
 import { Avatar } from '../components/Avatar';
-import { CardBackPicker } from '../components/CardBackPicker';
 import { ConsoleProfileForm } from './ConsoleProfileForm';
-import { PlayerPassPanel } from '../components/PlayerPassPanel';
-import { RescueHint } from '../components/RescueHint';
-import { ShareDialog } from '../components/ShareDialog';
-import { StampBook } from '../components/StampBook';
-import { TrophyCabinet } from '../components/TrophyCabinet';
+import { ConsoleAccountLinks, ConsolePlayerPass } from './pass/PassAccount';
 import { t } from '../i18n';
 import { pinnedList } from '../lib/chronik';
 import { hasReplay, loadBookRecent, loadChronik, pinGame, unpinGame } from '../lib/chronikStore';
@@ -18,7 +11,9 @@ import { saveOwnProfile } from '../lib/playerPass';
 import { findGame } from '../lib/registry';
 import { paths } from '../lib/router';
 import { storage, type Profile } from '../lib/storage';
-import { BotRating, OUTCOME_ICON, describe } from '../screens/Pass';
+import { OUTCOME_ICON, describe } from '../screens/Pass';
+import { ConsoleAlbum, ConsoleBotRating, ConsoleCardBacks, ConsoleStamps, ConsoleTrophies } from './pass/PassRewards';
+import { ConsoleRescue, ConsoleShare } from './pass/PassShare';
 import { ConsoleFrame } from './ConsoleFrame';
 import { PASS_TABS, parsePassTab, type PassTab } from './passTabs';
 
@@ -125,8 +120,8 @@ function Chronik() {
 
 /**
  * Pass der Konsole (#644, U9), Muster „Profil“: Kopf mit Avatar und Name, darunter Kategorien Übersicht, Stempel,
- * Pokale, Album und Statistik. Stempelheft, Pokalschrank, Album, Kartenrücken und Bot-Wertung sind die Bausteine
- * der klassischen Seite (`screens/Pass.tsx`) und eingebettet; die Chronik ist eine `KnsList`.
+ * Pokale, Album und Statistik. Stempel, Pokale, Album, Kartenrücken, Bot-Wertung, Teilen und Rettungskarte sind
+ * seit dem Neubau Konsolen-Teile (`console/pass/`); die Chronik ist eine `KnsList`.
  */
 export function ConsolePass({ tab }: { tab?: string }) {
   const [profile, setProfile] = useState<Profile | null>(() => storage.loadProfile());
@@ -144,38 +139,30 @@ export function ConsolePass({ tab }: { tab?: string }) {
           <div className="kns-pass">
             {current === 'overview' && (
               <>
-                <div className="kns-pass-embed">
-                  <RescueHint />
-                  <ShareDialog online={Boolean(GAME_SERVER)} />
-                </div>
+                <ConsoleRescue />
                 <KnsSection>
+                  <ConsoleShare online={Boolean(GAME_SERVER)} />
                   <KnsLinkRow label={`📚 ${t('console.pass.packages')}`} href={paths.library} />
                   {GAME_SERVER && <KnsLinkRow label={`🔐 ${t('console.pass.account')}`} hint={t('console.pass.accountHint')} href={paths.account} />}
                 </KnsSection>
               </>
             )}
             {current === 'stamps' && (
-              <div className="kns-pass-embed">
-                <StampBook />
-              </div>
+              <ConsoleStamps />
             )}
             {current === 'trophies' && (
-              <div className="kns-pass-embed">
-                <TrophyCabinet />
-              </div>
+              <ConsoleTrophies />
             )}
             {current === 'album' && (
-              <div className="kns-pass-embed">
-                <AlbumBook />
-                <CardBackPicker />
-              </div>
+              <>
+                <ConsoleAlbum />
+                <ConsoleCardBacks />
+              </>
             )}
             {current === 'stats' && (
               <>
                 <Chronik />
-                <div className="kns-pass-embed">
-                  <BotRating />
-                </div>
+                <ConsoleBotRating />
               </>
             )}
           </div>
@@ -198,10 +185,10 @@ export function ConsoleAccount() {
           </div>
         </header>
         {GAME_SERVER ? (
-          <div className="kns-pass-embed">
-            <AccountPanel />
-            <PlayerPassPanel onChange={() => setVersion((v) => v + 1)} />
-          </div>
+          <>
+            <ConsoleAccountLinks />
+            <ConsolePlayerPass onChange={() => setVersion((v) => v + 1)} />
+          </>
         ) : (
           <KnsEmpty icon="🔐" title={t('online.unavailable')} />
         )}

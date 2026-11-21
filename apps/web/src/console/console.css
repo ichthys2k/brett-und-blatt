@@ -886,14 +886,6 @@
   padding: calc(1 * var(--kns-u));
 }
 
-/* Stempelheft, Pokalschrank, Album, Sicherheit: Bausteine der klassischen Seite in normaler Schriftgröße. */
-:root[data-shell='console'] .kns-pass-embed {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  font-size: 1rem;
-}
-
 :root[data-shell='console'] .kns-pass-head + .kns-split,
 :root[data-shell='console'] .kns-section + .kns-split {
   margin-top: calc(2 * var(--kns-u));
@@ -1349,4 +1341,216 @@
 :root[data-shell='console'] .kns-chip.kns-team-3 {
   border-color: #e11d48;
   background: color-mix(in srgb, #e11d48 15%, var(--color-surface));
+}
+
+/* ---------- Pass: Belohnungen (#644, Nachbau) ---------- */
+
+:root[data-shell='console'] .kns-pass-cover {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(3 * var(--kns-u));
+  padding: calc(2 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+:root[data-shell='console'] .kns-pass-cover-text {
+  display: flex;
+  flex: 1 1 calc(30 * var(--kns-u));
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-pass-cover-text .kns-title {
+  margin: 0;
+}
+
+:root[data-shell='console'] .kns-pass-cover-level {
+  margin: 0;
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .kns-crest-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--kns-u);
+  padding: calc(2 * var(--kns-u));
+  color: var(--color-ink);
+}
+
+:root[data-shell='console'] .kns-crest-colors {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-crest-swatch {
+  display: inline-flex;
+  width: calc(10 * var(--kns-u));
+  height: calc(3 * var(--kns-u));
+  overflow: hidden;
+  border-radius: calc(0.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-crest-swatch > span {
+  flex: 1;
+}
+
+:root[data-shell='console'] .kns-stamp-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kns-u);
+  padding: var(--kns-u) calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-row-control.kns-stamp-row {
+  padding: 0;
+}
+
+:root[data-shell='console'] .kns-stamp {
+  display: grid;
+  width: calc(5 * var(--kns-u));
+  height: calc(5 * var(--kns-u));
+  place-items: center;
+  border: 2px dashed var(--color-line);
+  border-radius: 999px;
+  background: transparent;
+  font-size: var(--kns-text);
+  filter: grayscale(1);
+  opacity: 0.45;
+  cursor: pointer;
+}
+
+:root[data-shell='console'] .kns-stamp[aria-pressed='true'] {
+  border-style: solid;
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 15%, var(--color-surface));
+  filter: none;
+  opacity: 1;
+}
+
+:root[data-shell='console'] .kns-stamp.kns-stamp-l {
+  width: var(--kns-target);
+  height: var(--kns-target);
+  font-size: var(--kns-text-l);
+}
+
+:root[data-shell='console'] .kns-row.kns-stamp-game {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+}
+
+:root[data-shell='console'] .kns-stamp-crest {
+  display: grid;
+  width: var(--kns-target);
+  height: var(--kns-target);
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--kns-radius);
+  background: var(--color-surface-2);
+  font-size: var(--kns-title);
+}
+
+:root[data-shell='console'] .kns-stamp-crest img,
+:root[data-shell='console'] .kns-shelf-crest {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+:root[data-shell='console'] .kns-shelf-crest {
+  width: calc(5 * var(--kns-u));
+  height: calc(5 * var(--kns-u));
+  border-radius: var(--kns-radius);
+}
+
+:root[data-shell='console'] .kns-stamp-none {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+
+:root[data-shell='console'] .kns-row.kns-level-gap {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+
+:root[data-shell='console'] .kns-row.kns-level-gap > .kns-row-text {
+  flex: none;
+}
+
+:root[data-shell='console'] .kns-level-bar {
+  display: block;
+  width: 100%;
+  height: calc(0.75 * var(--kns-u));
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-line);
+}
+
+:root[data-shell='console'] .kns-level-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-accent);
+}
+
+:root[data-shell='console'] .kns-album-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(22 * var(--kns-u)), 1fr));
+  gap: var(--kns-u);
+  margin: 0;
+  padding: calc(1.5 * var(--kns-u));
+  list-style: none;
+}
+
+:root[data-shell='console'] .kns-album-item {
+  display: flex;
+  min-height: var(--kns-target);
+  align-items: center;
+  justify-content: center;
+  gap: var(--kns-u);
+  padding: var(--kns-u);
+  border: 1px dashed var(--color-line);
+  border-radius: var(--kns-radius);
+  color: var(--color-muted);
+  font-size: var(--kns-text-s);
+}
+
+:root[data-shell='console'] .kns-album-item.kns-album-found {
+  justify-content: flex-start;
+  border: 1px solid var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
+  color: var(--color-ink);
+}
+
+:root[data-shell='console'] .kns-row.kns-cardback {
+  flex-wrap: nowrap;
+}
+
+:root[data-shell='console'] .kns-cardback-preview {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+:root[data-shell='console'] .kns-cardback-locked .kns-cardback-preview {
+  opacity: 0.7;
+}
+
+:root[data-shell='console'] .kns-keypad-keys.kns-keypad-wide {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  width: 100%;
+}
+
+:root[data-shell='console'] .kns-keypad-wide .kns-keypad-key {
+  font-size: var(--kns-title);
 }

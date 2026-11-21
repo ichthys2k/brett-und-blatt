@@ -193,11 +193,14 @@ export interface KnsActionRowProps extends RowBase {
 
 /** Zeile mit Knopf rechts (z. B. „Nach Update suchen“). */
 export function KnsActionRow({ label, hint, action, onAction, variant = 'secondary', disabled, className }: KnsActionRowProps) {
+  // Der Knopf heißt „Zeile: Knopftext“, damit auch ein Knopf mit nur einem Zeichen (📋, ♻️) verständlich bleibt.
+  const labelId = useId();
+  const buttonId = useId();
   return (
     <div className={cls('kns-row', className)}>
-      <RowText label={label} hint={hint} />
+      <RowText label={label} hint={hint} labelId={labelId} />
       <span className="kns-row-control">
-        <KnsButton variant={variant} disabled={disabled} onClick={onAction}>
+        <KnsButton id={buttonId} aria-labelledby={`${labelId} ${buttonId}`} variant={variant} disabled={disabled} onClick={onAction}>
           {action}
         </KnsButton>
       </span>
