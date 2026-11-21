@@ -737,3 +737,70 @@ button.ch-log-cell:hover {
     padding: 0.3rem 0.75rem;
   }
 }
+
+/* Sandbox-Editor in der Einrichtung: Stellung selbst aufbauen. */
+.ch-ed-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.ch-ed-tool,
+.ch-ed-pill {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.ch-ed-pill {
+  font-size: 0.9rem;
+}
+.ch-ed-on {
+  outline: 3px solid #f2b705;
+  outline-offset: -1px;
+}
+.ch-ed-board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  width: min(100%, 24rem);
+  aspect-ratio: 1;
+  border: 2px solid #5a4630;
+}
+.ch-ed-sq {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  font-size: clamp(1.3rem, 8cqw, 2rem);
+  line-height: 1;
+  cursor: pointer;
+}
+.ch-ed-light {
+  background: #ecd9b9;
+}
+.ch-ed-dark {
+  background: #b88a5c;
+}
+.ch-ed-w {
+  color: #fff;
+  text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 1px #000;
+}
+.ch-ed-b {
+  color: #1a1a1a;
+  text-shadow: 0 0 1px #fff;
+}
+.ch-ed-sq:focus-visible,
+.ch-ed-tool:focus-visible,
+.ch-ed-pill:focus-visible {
+  outline: 3px solid #1c5fd4;
+  outline-offset: -3px;
+}

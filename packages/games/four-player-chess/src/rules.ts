@@ -5,6 +5,7 @@
  */
 import type { Actor, GameEvent, MoveResult, Options, Result, SeatId } from '@brett-und-blatt/engine';
 import * as engine from './legacy/engine';
+import { stateFromPosition } from './position';
 
 export type { Color, FourChessState, Piece } from './legacy/engine';
 export { COLORS } from './legacy/engine';
@@ -19,6 +20,14 @@ export type FourChessMove =
 export const seatOf = (color: engine.Color): SeatId => engine.COLORS.indexOf(color);
 
 export function setup(_seats: number, options: Options): engine.FourChessState {
+  // Selbst aufgebaute Stellung (verborgene Option, siehe `SetupExtra` der Oberfläche).
+  if (options.position) {
+    try {
+      return stateFromPosition(options.position, options.mode === 'teams' ? 'teams' : 'ffa', options.promotion === 'queen' ? 'queen' : 'any');
+    } catch {
+      // Ungültig: normal beginnen. Die Oberfläche prüft die Stellung schon beim Aufbauen.
+    }
+  }
   return engine.newGame(options.mode === 'teams' ? 'teams' : 'ffa', options.promotion === 'queen' ? 'queen' : 'any');
 }
 

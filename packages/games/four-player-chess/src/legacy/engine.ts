@@ -78,6 +78,8 @@ export interface FourChessState {
   log: LogEntry[];
   lastMove: { from: number; to: number; color: Color } | null;
   result: GameResult | null;
+  /** Selbst aufgebaute Ausgangsstellung (Sandbox, siehe `position.ts`); fehlt bei Partien aus der Grundstellung. */
+  start?: string;
   [key: string]: unknown;
 }
 
@@ -728,7 +730,7 @@ function logEvent(state: FourChessState, color: Color | null, text: string, acti
   state.log.push(action ? { type: 'event', color, text, action } : { type: 'event', color, text });
 }
 
-function positionKey(state: FourChessState): string {
+export function positionKey(state: FourChessState): string {
   let key = state.turn as string;
   for (const p of state.board) key += p ? (p.d ? 'x' : p.c) + p.t : '.';
   return key + JSON.stringify(state.castle) + state.ep.map((e) => e.target).join(',');

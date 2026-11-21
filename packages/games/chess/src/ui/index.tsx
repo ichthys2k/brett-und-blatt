@@ -5,7 +5,7 @@ import { Chess, type Move, type Square } from 'chess.js';
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { describeMove } from '../describe';
 import { START_FEN, toPgn, type BoardMove, type ChessMove, type ChessState, type Promotion } from '../rules';
-import { PgnSetup } from './PgnSetup';
+import { SandboxSetup } from './SandboxSetup';
 import { getCheckWarning, type CheckWarning } from './checkWarning';
 import './styles.css';
 import './zeitreise.css';
@@ -61,22 +61,31 @@ export function germanSan(san: string): string {
 }
 
 const START_COUNT: Record<PieceType, number> = { k: 1, q: 1, r: 2, b: 2, n: 2, p: 8 };
+
+/** Wie viele Figuren jeder Art eine Seite zu Beginn hatte – bei selbst aufgebauter Stellung (Sandbox) aus dieser. */
+function startCounts(startFen: string | undefined, white: boolean): Record<PieceType, number> {
+  if (!startFen) return START_COUNT;
+  const count: Record<PieceType, number> = { k: 0, q: 0, r: 0, b: 0, n: 0, p: 0 };
+  for (const p of parseBoard(startFen)) if (p && p.white === white) count[p.type]++;
+  return count;
+}
 const CAPTURE_ORDER: PieceType[] = ['q', 'r', 'b', 'n', 'p'];
 
 /** Die Figuren, die eine Seite schon geschlagen hat (also dem Gegner fehlen). */
-function capturedBy(board: (Piece | null)[], white: boolean): PieceType[] {
+function capturedBy(board: (Piece | null)[], white: boolean, startFen?: string): PieceType[] {
+  const base = startCounts(startFen, !white);
   const left: Record<PieceType, number> = { k: 0, q: 0, r: 0, b: 0, n: 0, p: 0 };
   for (const p of board) if (p && p.white !== white) left[p.type]++;
   // Umgewandelte Bauern zählen als Bauer, der fehlt: zusätzliche Damen usw. gleichen das aus.
   let promoted = 0;
-  for (const type of ['q', 'r', 'b', 'n'] as const) promoted += Math.max(0, left[type] - START_COUNT[type]);
-  const missingPawns = Math.max(0, START_COUNT.p - left.p - promoted);
-  return CAPTURE_ORDER.flatMap((type) => Array.from({ length: type === 'p' ? missingPawns : Math.max(0, START_COUNT[type] - left[type]) }, () => type));
+  for (const type of ['q', 'r', 'b', 'n'] as const) promoted += Math.max(0, left[type] - base[type]);
+  const missingPawns = Math.max(0, base.p - left.p - promoted);
+  return CAPTURE_ORDER.flatMap((type) => Array.from({ length: type === 'p' ? missingPawns : Math.max(0, base[type] - left[type]) }, () => type));
 }
 
-function CaptureStrip({ board, white, lead }: { board: (Piece | null)[]; white: boolean; lead: number }) {
+function CaptureStrip({ board, white, lead, startFen }: { board: (Piece | null)[]; white: boolean; lead: number; startFen?: string }) {
   const set = usePieceSet('chess');
-  const taken = capturedBy(board, white);
+  const taken = capturedBy(board, white, startFen);
   return (
     <div className="ch-strip" aria-label={`${white ? 'Weiß' : 'Schwarz'} hat geschlagen: ${taken.length ? taken.map((t) => PIECE_NAMES[t]).join(', ') : 'nichts'}`}>
       <span className={`ch-taken ${white ? 'ch-black' : 'ch-white'}`} aria-hidden="true">
@@ -92,9 +101,9 @@ function CaptureStrip({ board, white, lead }: { board: (Piece | null)[]; white: 
 const PIECE_DATIVE: Record<PieceType, string> = { k: 'vom König', q: 'von der Dame', r: 'vom Turm', b: 'vom Läufer', n: 'vom Springer', p: 'vom Bauern' };
 
 /** Die Partie Zug für Zug nachgespielt: ausführliche Züge und die Stellung nach jedem Zug. */
-function replay(history: string[]): { moves: Move[]; fens: string[] } | null {
+function replay(history: string[], startFen: string = START_FEN): { moves: Move[]; fens: string[] } | null {
   try {
-    const chess = new Chess(START_FEN);
+    const chess = new Chess(startFen);
     const moves: Move[] = [];
     const fens: string[] = [];
     for (const san of history) {
@@ -205,7 +214,7 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
   const flipped = seat === 1;
   const toBoard = (dc: number, dr: number) => (flipped ? (7 - dr) * 8 + (7 - dc) : dr * 8 + dc);
 
-  const played = useMemo(() => replay(view.history), [view.history]);
+  const played = useMemo(() => replay(view.history, view.startFen), [view.history, view.startFen]);
   const reviewing = review !== null && played !== null && review < played.moves.length;
   const fen = reviewing ? (played.fens[review] ?? view.fen) : view.fen;
   const shownLast = reviewing ? played.moves[review] : null;
@@ -298,7 +307,7 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
     if (!at) return;
     const capturerWhite = move.color === 'w';
     const bottom = capturerWhite === !flipped;
-    const taken = capturedBy(parseBoard(view.fen), capturerWhite).length;
+    const taken = capturedBy(parseBoard(view.fen), capturerWhite, view.startFen).length;
     // Brett 8 Einheiten breit, Leisten je eine halbe Einheit hoch (Seitenverhältnis 8 : 9).
     setFly({
       key: view.history.length,
@@ -474,7 +483,7 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
             </button>
           </div>
         ) : (
-          <CaptureStrip board={board} white={flipped} lead={materialLead(fen, flipped)} />
+          <CaptureStrip board={board} white={flipped} startFen={view.startFen} lead={materialLead(fen, flipped)} />
         )}
         <div className="ch-board-area">
           <GridBoard
@@ -624,7 +633,7 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
               ⏳ Vorgemerkt: {squareName(premove.from)}–{squareName(premove.to)}
             </span>
           ) : (
-            <CaptureStrip board={board} white={!flipped} lead={materialLead(fen, !flipped)} />
+            <CaptureStrip board={board} white={!flipped} startFen={view.startFen} lead={materialLead(fen, !flipped)} />
           )}
           {view.history.length > 0 && (
             <button type="button" className="ch-moves-button" onClick={() => setShowMoves(true)} aria-label="Chronik anzeigen" title="Chronik">
@@ -757,7 +766,7 @@ function materialLead(fen: string, white: boolean): number {
 
 export const gameUi: GameUi<ChessState, ChessMove> = {
   Board,
-  SetupExtra: PgnSetup,
+  SetupExtra: SandboxSetup,
   SeatSymbol,
   sounds: {
     moved: (event) => [

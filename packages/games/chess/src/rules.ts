@@ -48,6 +48,8 @@ export interface ChessState {
   rotate?: boolean;
   /** Offenes Remis-Angebot (fehlt in älteren Spielständen = keins). */
   drawOffer?: DrawOffer;
+  /** Selbst aufgebaute Ausgangsstellung (Sandbox); fehlt bei Partien aus der Grundstellung. */
+  startFen?: string;
 }
 
 export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -62,7 +64,58 @@ export function turnSeat(fen: string): SeatId {
   return fen.split(' ')[1] === 'w' ? 0 : 1;
 }
 
+/**
+ * Prüft eine selbst aufgebaute Stellung (Sandbox) und gibt sie in genormter Schreibweise zurück.
+ * Verlangt genau einen König je Farbe, keinen Bauern auf der ersten oder letzten Reihe, keine
+ * Stellung, in der die Seite, die nicht am Zug ist, im Schach steht, und eine Stellung, die
+ * noch nicht zu Ende ist. Wirft einen verständlichen Fehler.
+ */
+export function validateFen(fen: string): string {
+  const text = fen.trim().replace(/\s+/g, ' ');
+  // Ohne Zugangaben genügt auch nur die Figurenreihe: Weiß beginnt, keine Rochade.
+  const full = text.split(' ').length === 1 ? `${text} w - - 0 1` : text;
+  let chess: Chess;
+  try {
+    chess = new Chess(full);
+  } catch (e) {
+    throw new Error(`Die Stellung ist ungültig: ${e instanceof Error ? e.message.replace(/^Invalid FEN: /, '') : String(e)}`);
+  }
+  // Wer nicht am Zug ist, darf nicht im Schach stehen (der König wäre sonst schon zu schlagen).
+  const parts = chess.fen().split(' ');
+  parts[1] = parts[1] === 'w' ? 'b' : 'w';
+  parts[3] = '-';
+  if (new Chess(parts.join(' '), { skipValidation: true }).inCheck()) throw new Error(`${parts[1] === 'w' ? 'Weiß' : 'Schwarz'} steht im Schach, ist aber nicht am Zug.`);
+  if (chess.isCheckmate() || chess.isStalemate()) throw new Error('In dieser Stellung ist die Partie schon zu Ende (matt oder patt).');
+  if (chess.isInsufficientMaterial()) throw new Error('Mit diesem Material kann niemand mehr gewinnen.');
+  return chess.fen();
+}
+
+/** Eine Partie aus einer selbst aufgebauten Stellung (Sandbox). */
+export function setupFromFen(fen: string, options: Options = {}): ChessState {
+  const start = validateFen(fen);
+  const chess = new Chess(start);
+  return {
+    fen: start,
+    positions: { [positionKey(start)]: 1 },
+    history: [],
+    lastMove: null,
+    inCheck: chess.inCheck(),
+    end: null,
+    winner: null,
+    rotate: options.board === 'turn',
+    ...(positionKey(start) === positionKey(START_FEN) ? {} : { startFen: start }),
+  };
+}
+
 export function setup(_seats = 2, options: Options = {}): ChessState {
+  // Selbst aufgebaute Stellung (verborgene Option, siehe `SetupExtra` der Oberfläche).
+  if (options.fen) {
+    try {
+      return setupFromFen(options.fen, options);
+    } catch {
+      // Ungültig: normal beginnen. Die Oberfläche prüft die Stellung schon beim Aufbauen.
+    }
+  }
   // Eingefügte PGN-Partie (verborgene Option, siehe `SetupExtra` der Oberfläche) fortsetzen.
   if (options.pgn) {
     try {
@@ -130,6 +183,7 @@ export function applyMove(state: ChessState, actor: Actor, move: ChessMove): Mov
       end,
       winner: end === 'checkmate' ? (actor as SeatId) : null,
       ...(state.rotate === undefined ? {} : { rotate: state.rotate }),
+      ...(state.startFen === undefined ? {} : { startFen: state.startFen }),
       ...(state.drawOffer === undefined ? {} : { drawOffer: state.drawOffer }),
     },
     events,
@@ -174,7 +228,7 @@ const PGN_RESULT: Record<string, string> = { white: '1-0', black: '0-1', draw: '
 
 /** Die Partie als PGN-Text mit Kopfzeilen (Namen, Datum, Ergebnis). */
 export function toPgn(state: ChessState, names: [string, string] = ['Weiß', 'Schwarz'], date = new Date()): string {
-  const chess = new Chess();
+  const chess = new Chess(state.startFen ?? START_FEN);
   for (const san of state.history) chess.move(san);
   const result = !state.end ? 'open' : state.winner === 0 ? 'white' : state.winner === 1 ? 'black' : 'draw';
   chess.setHeader('Event', 'Brett & Blatt');
@@ -183,5 +237,9 @@ export function toPgn(state: ChessState, names: [string, string] = ['Weiß', 'Sc
   chess.setHeader('White', names[0]);
   chess.setHeader('Black', names[1]);
   chess.setHeader('Result', PGN_RESULT[result]!);
+  if (state.startFen) {
+    chess.setHeader('SetUp', '1');
+    chess.setHeader('FEN', state.startFen);
+  }
   return `${chess.pgn({ maxWidth: 80 })}\n`;
 }

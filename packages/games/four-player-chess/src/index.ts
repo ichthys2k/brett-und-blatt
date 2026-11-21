@@ -2,12 +2,14 @@ import { randomBot, stateFor, type BotDefinition, type GameModule } from '@brett
 import { chooseBotMove } from './legacy/bot';
 import { promotionChoice } from './legacy/engine';
 import { meta } from './meta';
+import { POSITION_PATTERN } from './position';
 import { SEARCH_WIDTH, searchMove } from './search';
 import { applyMove, COLORS, currentPlayers, legalMoves, resignMove, result, setup, type FourChessMove, type FourChessState } from './rules';
 import { describeMove } from './describe';
 
 export type { Color, FourChessMove, FourChessState, Piece } from './rules';
 export { COLORS, seatOf } from './rules';
+export { decodePosition, encodePosition, stateFromPosition, validatePosition } from './position';
 
 /**
  * Der Computergegner: bewertet Züge mit Faustregeln (Material, bedrohte Figuren, Schach und
@@ -65,6 +67,16 @@ export const gameModule: GameModule<FourChessState, FourChessMove> = {
         { value: 'queen', label: 'Immer Dame' },
       ],
       default: 'any',
+    },
+    {
+      // Selbst aufgebaute Ausgangsstellung (Sandbox), Format siehe `position.ts` – füllt `SetupExtra`, nur am eigenen Gerät.
+      id: 'position',
+      label: 'Sandbox-Stellung',
+      hidden: true,
+      pattern: POSITION_PATTERN,
+      maxLength: 400,
+      choices: [{ value: '', label: 'Grundstellung' }],
+      default: '',
     },
   ],
   timePresets: {

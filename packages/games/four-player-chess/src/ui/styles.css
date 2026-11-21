@@ -766,3 +766,74 @@
   display: inline-block;
   vertical-align: -0.15em;
 }
+
+/* Sandbox-Editor in der Einrichtung: Stellung selbst aufbauen. */
+.fc-ed-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.fc-ed-tool,
+.fc-ed-pill {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.fc-ed-pill {
+  font-size: 0.9rem;
+}
+.fc-ed-dot {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  vertical-align: -0.1rem;
+}
+.fc-ed-on {
+  outline: 3px solid #f2b705;
+  outline-offset: -1px;
+}
+.fc-ed-board {
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  width: min(100%, 30rem);
+  aspect-ratio: 1;
+}
+.fc-ed-sq,
+.fc-ed-off {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.fc-ed-sq {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  container-type: size;
+  font-size: 70cqmin;
+  line-height: 1;
+  cursor: pointer;
+}
+.fc-ed-sq > span {
+  font-size: 70cqmin;
+  text-shadow: 0 0 1px #000;
+}
+.fc-ed-light {
+  background: #ecd9b9;
+}
+.fc-ed-dark {
+  background: #b88a5c;
+}
+.fc-ed-sq:focus-visible,
+.fc-ed-tool:focus-visible,
+.fc-ed-pill:focus-visible {
+  outline: 3px solid #1c5fd4;
+  outline-offset: -3px;
+}

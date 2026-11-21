@@ -7,6 +7,7 @@ import { COLORS, type Color, type FourChessMove, type FourChessState, type Piece
 import { getCheckWarning, type CheckWarning } from './checkWarning';
 import { checks, replayStates, trophies, type CheckInfo } from './history';
 import { pieceImage, TINTS } from './bilder';
+import { SandboxSetup } from './SandboxSetup';
 import './styles.css';
 
 const NAMES: Record<Color, string> = { r: 'Rot', b: 'Blau', y: 'Gelb', g: 'Grün' };
@@ -22,7 +23,7 @@ const GLYPHS: Record<Piece['t'], string> = { K: '♚︎', Q: '♛︎', R: '♜�
 const PIECE_NAMES: Record<Piece['t'], string> = { K: 'König', Q: 'Dame', R: 'Turm', B: 'Läufer', N: 'Springer', P: 'Bauer' };
 /** Dativ für „von der Dame …“, „vom Turm …“. */
 const PIECE_DATIVE: Record<Piece['t'], string> = { K: 'vom König', Q: 'von der Dame', R: 'vom Turm', B: 'vom Läufer', N: 'vom Springer', P: 'vom Bauern' };
-const OUT_REASONS: Record<string, string> = { mate: 'matt', stalemate: 'patt', resign: 'aufgegeben', time: 'Zeit abgelaufen', king: 'König geschlagen' };
+const OUT_REASONS: Record<string, string> = { mate: 'matt', stalemate: 'patt', resign: 'aufgegeben', time: 'Zeit abgelaufen', absent: 'nicht dabei', king: 'König geschlagen' };
 const TROPHY_ORDER: Piece['t'][] = ['K', 'Q', 'R', 'B', 'N', 'P'];
 
 function onBoard(row: number, col: number): boolean {
@@ -684,6 +685,7 @@ function SeatSymbol({ seat, className = '' }: { seat: SeatId; className?: string
 
 export const gameUi: GameUi<FourChessState, FourChessMove> = {
   Board,
+  SetupExtra: SandboxSetup,
   SeatSymbol,
   sounds: { moved: (event) => (event.captured ? 'stein-schlagen' : 'stein-ziehen') },
   seatLabel: (seat) => NAMES[COLORS[seat] ?? 'r'],

@@ -2,6 +2,7 @@
  * Hilfen für Chronik, Rückblick, Trophäenecken und Schachanzeige im Vierer-Schach.
  * Alles wird aus dem öffentlichen Spielstand berechnet – ohne Änderung der Regeln.
  */
+import { stateFromPosition } from '../position';
 import { applyAction, attackers, COLORS, enemiesOf, findKing, newGame, type Color, type FourChessState, type LogEntry, type PieceType } from '../legacy/engine';
 
 export interface Trophy {
@@ -29,7 +30,12 @@ export function trophies(log: LogEntry[]): Record<Color, Trophy[]> {
 export function replayStates(view: FourChessState): (FourChessState | null)[] | null {
   const log = view.log;
   if (log.some((e) => e.type === 'move' && !e.action)) return null;
-  const state = newGame(view.mode);
+  let state: FourChessState;
+  try {
+    state = view.start ? stateFromPosition(view.start, view.mode, view.promo) : newGame(view.mode);
+  } catch {
+    return null;
+  }
   state.promo = view.promo;
   const states: (FourChessState | null)[] = [];
   for (const entry of log) {

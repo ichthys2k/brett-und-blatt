@@ -6,7 +6,7 @@ import { ChessSearch } from './search';
 import { describeMove } from './describe';
 
 export type { BoardMove, ChessEnd, ChessMove, ChessState, Promotion } from './rules';
-export { loadFromPgn, toPgn, turnSeat } from './rules';
+export { loadFromPgn, setupFromFen, toPgn, turnSeat, validateFen } from './rules';
 export { parseUciMove } from './stockfish';
 
 /**
@@ -97,6 +97,16 @@ export const gameModule: GameModule<ChessState, ChessMove> = {
       pattern: '[\\s\\S]*',
       maxLength: 8000,
       choices: [{ value: '', label: 'keine' }],
+      default: '',
+    },
+    {
+      // Selbst aufgebaute Ausgangsstellung (Sandbox) als FEN – füllt `SetupExtra`, nur am eigenen Gerät.
+      id: 'fen',
+      label: 'Sandbox-Stellung',
+      hidden: true,
+      pattern: '[^\\n\\r]*',
+      maxLength: 120,
+      choices: [{ value: '', label: 'Grundstellung' }],
       default: '',
     },
   ],
