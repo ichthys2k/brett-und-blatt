@@ -1,134 +1,31 @@
-import { AVATARS, can, tournamentCapabilities, EVENING_EXTEND_CHOICES, MAX_SCORE, bestOfStage, checkSeriesScore, seriesTarget, READY_WINDOW_MS, LEAGUE_ONLINE_MAX_PLAYERS, TOURNAMENT_MIN_PLAYERS, type StandingRow, type TournamentSettings, type TournamentView } from '@brett-und-blatt/online';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { can, EVENING_EXTEND_CHOICES, MAX_SCORE, bestOfStage, checkSeriesScore, seriesTarget, READY_WINDOW_MS, LEAGUE_ONLINE_MAX_PLAYERS, TOURNAMENT_MIN_PLAYERS, type StandingRow, type TournamentSettings, type TournamentView } from '@brett-und-blatt/online';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Button, Section } from '../components/controls';
 import { ProfileForm, QrCode } from '../components/OnlineParts';
 import { t } from '../i18n';
-import { notifyTurn, requestNotificationPermission } from '../lib/notifications';
 import { GAME_SERVER } from '../lib/online';
-import { passChanged, saveOwnProfile } from '../lib/playerPass';
-import { findGame, loadGame } from '../lib/registry';
+import { saveOwnProfile } from '../lib/playerPass';
+import { findGame } from '../lib/registry';
 import { roleList } from '../lib/orgLabels';
 import { navigate, paths } from '../lib/router';
-import { storage, type Profile } from '../lib/storage';
+import { storage } from '../lib/storage';
 import { applyOfflineMessage, createOfflineTournament, isOfflineCode, loadOfflineRecord, syncOfflineTournament } from '../lib/offlineTournament';
 import { buildIcs, calendarEvents, hasCalendarTimes } from '../lib/calendar';
 import { PushToggle } from '../components/PushToggle';
 import { createTournament, useTournament, type TournamentState } from '../lib/tournament';
 import { FullscreenButton, Stage, useWakeLock } from './Display';
 import { Avatar } from '../components/Avatar';
+import { GUEST, useTournamentPage } from '../lib/useTournamentPage';
+import { GROUP_LETTERS, type Match, type Send, capsOf, clock, deadlineNote, deadlineShort, disciplineName, disciplineOfStage, drawAllowed, fieldName, hasSeries, isEveningView, isLocalView, koMatchName, matchTitle, matchdayName, outcomeNote, printableMatches, resultText, roundName, seriesNote, stageTitle, useLookup, withScore } from '../lib/tournamentText';
 
-type Match = TournamentView['matches'][number];
-type Slot = Match['slots'][number];
-
-const GROUP_LETTERS = 'ABCDEFGHIJKLMNOP';
-
-function Page({ children }: { children: React.ReactNode }) {
-  return <div className="bub-lobby mx-auto flex min-h-full max-w-5xl flex-col gap-5 px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-[max(env(safe-area-inset-bottom),1.5rem)]">{children}</div>;
-}
-
-function roundName(round: number): string {
-  const names = ['tournament.final.name', 'tournament.semi', 'tournament.quarter', 'tournament.eighth', 'tournament.sixteenth'] as const;
-  return t(names[round - 1] ?? 'tournament.sixteenth');
-}
-
-/** „Halbfinale 2“ aus der Kennung `k2-1`. */
-function koMatchName(id: string): string {
-  if (id === 'k-3') return t('tournament.thirdPlace');
-  if (id === 'gf') return t('tournament.grandFinal');
-  if (id === 'gf2') return t('tournament.decider');
-  if (id.startsWith('w') || id.startsWith('l')) {
-    const [round, index] = id.slice(1).split('-').map(Number) as [number, number];
-    return `${t(id.startsWith('w') ? 'tournament.upper' : 'tournament.lower')} ${round}.${index + 1}`;
-  }
-  const [round, index] = id.slice(1).split('-').map(Number) as [number, number];
-  return round === 1 ? roundName(1) : `${roundName(round)} ${index + 1}`;
-}
-
-function formatDate(ms: number): string {
-  return new Date(ms).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
-}
-
-/** Vor Ort (W-058 Stufe 1): Die Leitung trägt ein, es gibt keine Stichtage. */
-const isLocalView = (view: TournamentView) => view.settings.mode === 'local';
-
-/** Was dieses Gerät im Turnier darf (Leitung, Mitleitung, Helfer): die Seite fragt `can`, nicht die Rolle. */
 /** Zeile „Deine Rolle in der Gruppe“ (#579): in Anmeldung und laufendem Turnier gleich. */
 function OrgRoleNote({ view }: { view: TournamentView }) {
   if (view.orgRoles.length === 0) return null;
   return <p className="text-sm text-muted">🏛️ Deine Rolle in der Gruppe dieses Turniers: {roleList(view.orgRoles)}</p>;
 }
 
-const capsOf = (view: TournamentView) => tournamentCapabilities({ isLeader: view.isLeader, helperRole: view.helperRole, mayDelete: view.mayDelete, orgRoles: view.orgRoles, local: view.settings.mode === 'local' });
-/** Wird ein Spielstand gezählt (Tore, Sätze, Punkte)? */
-const withScore = (view: TournamentView) => isLocalView(view) && view.settings.result !== undefined && view.settings.result !== 'winner';
-/** Best of N (Stufe 3 Teil 5): Begegnungen über mehrere Partien, Stand in gewonnenen Partien. */
-const hasSeries = (view: TournamentView) => (view.settings.bestOf ?? 1) > 1 || (view.settings.bestOfKo ?? 1) > 1;
-
-/** Turnierabend (Stufe 3): Minuten je Partie, die Leitung startet jede Runde. */
-const isEveningView = (view: TournamentView) => !isLocalView(view) && (view.settings.minutes ?? 0) > 0;
-
-function deadlineNote(view: TournamentView, ms: number): string {
-  if (isLocalView(view)) return '';
-  if (isEveningView(view)) return ms > 0 ? t('tournament.until', { time: clock(ms) }) : t('tournament.waitingStart');
-  return t('tournament.deadline', { date: formatDate(ms) });
-}
-
-/** Kurz für Spalten im Baum: Datum oder am Turnierabend die Uhrzeit. */
-function deadlineShort(view: TournamentView, ms: number): string {
-  if (isEveningView(view)) return ms > 0 ? clock(ms) : '–';
-  return formatDate(ms);
-}
-
-/** Spieleabend (Stufe 3 Teil 2): Name einer Disziplin – online ein Spiel, vor Ort ein freier Name. */
-function disciplineName(view: TournamentView, id: string): string {
-  if (isLocalView(view)) return id;
-  const game = findGame(id);
-  return game ? `${game.emoji} ${game.name}` : id;
-}
-
-/** Die Disziplin eines Spieltags; null ohne Spieleabend. */
-function disciplineOfStage(view: TournamentView, stage: number): string | null {
-  return view.disciplines.length > 0 ? view.disciplines[stage % view.disciplines.length]!.id : null;
-}
-
-function clock(ms: number): string {
-  return new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-}
-
-function fieldName(view: TournamentView, field: number): string {
-  return t('tournament.field', { label: view.settings.fieldLabel ?? 'Tisch', n: field + 1 });
-}
-
-/** Remis nur, wenn die Leitung es erlaubt und die Form an dieser Stelle keinen Sieger braucht. */
-function drawAllowed(view: TournamentView, m: Match): boolean {
-  return view.settings.draws === true && (m.group !== null || view.settings.format === 'swiss' || view.settings.format === 'league');
-}
-
-/** Zuschauer vor Ort brauchen kein Profil; der Name zählt nur für Eingeschriebene. */
-const GUEST: Profile = { name: 'Gast', avatar: AVATARS[0] };
-
-type Send = ReturnType<typeof useTournament>[1];
-
-/** Alles, was die Teile der Seite gemeinsam brauchen. */
-function useLookup(view: TournamentView) {
-  return useMemo(() => {
-    const players = new Map(view.players.map((p) => [p.id, p]));
-    const label = (id: string | null) => {
-      const p = id ? players.get(id) : undefined;
-      return p ? `${p.avatar} ${p.name}` : t('tournament.nobody');
-    };
-    const slotLabel = (slot: Slot) => {
-      if (slot.player) return label(slot.player);
-      const from = slot.from;
-      if (!from) return t('tournament.nobody');
-      if (from.kind === 'groupPlace') return t('tournament.from.group', { place: from.place + 1, group: GROUP_LETTERS[from.group]! });
-      if (from.kind === 'bestThird') return t('tournament.from.bestThird', { n: from.rank + 1 });
-      const source = view.matches.find((m) => m.id === from.match);
-      if (source?.outcome) return t('tournament.nobody');
-      return t(from.kind === 'winner' ? 'tournament.from.winner' : 'tournament.from.loser', { match: koMatchName(from.match) });
-    };
-    return { players, label, slotLabel };
-  }, [view]);
+function Page({ children }: { children: React.ReactNode }) {
+  return <div className="bub-lobby mx-auto flex min-h-full max-w-5xl flex-col gap-5 px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-[max(env(safe-area-inset-bottom),1.5rem)]">{children}</div>;
 }
 
 /**
@@ -221,115 +118,10 @@ export function TournamentBeamerScreen({ code }: { code: string }) {
 }
 
 export function TournamentScreen({ code, claim, helper, leader }: { code: string; claim?: string; helper?: string; leader?: string }) {
-  const [profile, setProfile] = useState<Profile | null>(() => storage.loadProfile());
-  const [state, send] = useTournament(code, profile ?? GUEST);
   const [board, setBoard] = useState(false);
   const [printing, setPrinting] = useState<PrintKind | null>(null);
   const [claimInput, setClaimInput] = useState('');
-  const view = state.view;
-  const claimed = useRef(false);
-
-  useEffect(() => {
-    requestNotificationPermission();
-  }, []);
-
-  // Der Einmal-Link der Leitung: einlösen und sofort aus der Adresszeile nehmen.
-  useEffect(() => {
-    if (claim && state.status === 'open' && !claimed.current) {
-      claimed.current = true;
-      send({ type: 'claim', code: claim });
-      window.history.replaceState(null, '', paths.tournament(code));
-    }
-  }, [claim, state.status, code, send]);
-
-  // Der Helferlink: einlösen und aus der Adresszeile nehmen, damit er nicht im Verlauf herumliegt.
-  const helped = useRef(false);
-  useEffect(() => {
-    if (helper && state.status === 'open' && !helped.current) {
-      helped.current = true;
-      send({ type: 'helper', code: helper });
-      window.history.replaceState(null, '', paths.tournament(code));
-    }
-  }, [helper, state.status, code, send]);
-
-  // Der Übergabelink der Hauptleitung (#203): einlösen und aus der Adresszeile nehmen.
-  const took = useRef(false);
-  useEffect(() => {
-    if (leader && state.status === 'open' && !took.current) {
-      took.current = true;
-      send({ type: 'takeLeader', code: leader });
-      window.history.replaceState(null, '', paths.tournament(code));
-    }
-  }, [leader, state.status, code, send]);
-
-  // Wer hier eingeschrieben ist oder leitet, findet das Turnier auf „Online spielen“ wieder.
-  useEffect(() => {
-    if (!view || !(view.you || view.isLeader || view.helperRole)) return;
-    if (storage.loadTournaments().some((item) => item.code === code)) return;
-    storage.rememberTournament({ code, name: view.settings.name });
-    // Der Ausweis nimmt die Liste auf andere Geräte mit.
-    passChanged();
-  }, [view, code]);
-
-  // Die Merkliste weiß, ob dieses Gerät das Turnier leitet und wie weit es ist („Aufräumen“ auf „Online spielen“).
-  useEffect(() => {
-    if (view) storage.updateTournament(code, { name: view.settings.name, leader: view.mayDelete, phase: view.phase });
-  }, [view, code]);
-
-  // Gelöschte Turniere verschwinden auch aus der eigenen Liste.
-  useEffect(() => {
-    if (state.status === 'gone') storage.forgetTournament(code);
-  }, [state.status, code]);
-
-  // Gewählte Spieloptionen in lesbarer Form.
-  const [optionText, setOptionText] = useState<string[]>([]);
-  const gameId = view?.settings.gameId;
-  const chosen = view?.settings.options;
-  useEffect(() => {
-    if (!gameId || !chosen) return setOptionText([]);
-    let live = true;
-    loadGame(gameId).then(({ module }) => {
-      if (!live) return;
-      setOptionText(
-        Object.entries(chosen).flatMap(([id, value]) => {
-          const spec = module.options.find((o) => o.id === id);
-          const choice = spec?.choices.find((c) => c.value === value);
-          return spec && choice && value !== spec.default ? [`${spec.label}: ${choice.label}`] : [];
-        }),
-      );
-    });
-    return () => {
-      live = false;
-    };
-  }, [gameId, chosen]);
-
-  // Partie geht los: direkt hinein, aber nur beim Wechsel, damit „Zurück“ nicht wieder hineinführt.
-  const seenRunning = useRef<Set<string> | null>(null);
-  useEffect(() => {
-    if (!view?.you) return;
-    const mine = view.matches.filter((m) => m.status === 'running' && m.roomCode && m.slots.some((s) => s.player === view.you));
-    const known = seenRunning.current;
-    seenRunning.current = new Set(mine.map((m) => m.roomCode!));
-    const fresh = known && mine.find((m) => !known.has(m.roomCode!));
-    if (fresh) navigate(paths.room(fresh.roomCode!));
-  }, [view]);
-
-  // Der Gegner ist bereit und die Seite liegt im Hintergrund: Bescheid geben.
-  const notified = useRef(new Set<string>());
-  useEffect(() => {
-    if (!view?.you) return;
-    for (const m of view.matches) {
-      const side = m.slots.findIndex((s) => s.player === view.you);
-      if (side < 0 || m.status !== 'open') continue;
-      const at = m.readyAt[1 - side];
-      const key = `${m.id}/${at}`;
-      if (at && !notified.current.has(key) && view.serverNow - at < READY_WINDOW_MS) {
-        notified.current.add(key);
-        const other = view.players.find((p) => p.id === m.slots[1 - side]!.player);
-        notifyTurn(view.settings.name, t('tournament.notifyReady', { name: other?.name ?? '' }));
-      }
-    }
-  }, [view]);
+  const { profile, setProfile, state, send, view, optionText } = useTournamentPage(code, claim, helper, leader);
 
   if (!GAME_SERVER) return <Page><p className="text-muted">{t('online.unavailable')}</p></Page>;
   // Ohne Profil erst nachsehen, ob es ein Turnier vor Ort ist: Dort genügt das Zuschauen.
@@ -1029,12 +821,6 @@ function ResultForm({ view, m, send, onDone }: { view: TournamentView; m: Match;
 }
 
 /** „Best of 3“, mit eigenem Wert für die K.-o.-Phase. */
-function seriesNote(view: TournamentView): string {
-  const all = view.settings.bestOf ?? 1;
-  const ko = view.settings.bestOfKo;
-  return ko && ko !== all ? t('tournament.seriesSplit', { all, ko }) : t('tournament.seriesAll', { n: all });
-}
-
 /** Best of N vor Ort: gewonnene Partien je Seite; das Formular prüft den Stand. */
 function SeriesForm({ view, m, bestOf, enter }: { view: TournamentView; m: Match; bestOf: number; enter: (message: { score: [number, number] }) => void }) {
   const { label } = useLookup(view);
@@ -1541,22 +1327,6 @@ function OfflineBar({ code }: { code: string }) {
   );
 }
 
-function matchdayName(view: TournamentView, stage: number): string {
-  const startsAt = view.stages[stage]?.startsAt;
-  if (startsAt === undefined) return t('tournament.matchday', { n: stage + 1 });
-  return t('tournament.matchdayDate', { n: stage + 1, date: new Date(startsAt).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) });
-}
-
-function matchTitle(view: TournamentView, m: Match): string {
-  if (m.group !== null) return t('tournament.group', { name: GROUP_LETTERS[m.group]! });
-  if (view.stages[m.stage]?.kind === 'swiss') return t('tournament.round', { n: m.stage + 1 });
-  if (view.stages[m.stage]?.kind === 'league') {
-    const discipline = disciplineOfStage(view, m.stage);
-    return `${matchdayName(view, m.stage)}${discipline ? ` · ${disciplineName(view, discipline)}` : ''}`;
-  }
-  return koMatchName(m.id);
-}
-
 // ---------------------------------------------------------------------------
 // Tabellen und Baum
 
@@ -1657,16 +1427,6 @@ function Table({ view, rows, highlight, buchholz = false }: { view: TournamentVi
       </tbody>
     </table>
   );
-}
-
-function outcomeNote(m: Match): string | null {
-  const o = m.outcome;
-  if (!o) return null;
-  if (o.bye) return t('tournament.bye');
-  if (o.byLeader) return t('tournament.byLeader');
-  if (o.draw) return t('tournament.draw');
-  if (o.walkover) return o.winner === null ? t('tournament.bothLost') : t('tournament.walkover');
-  return null;
 }
 
 /** Eine Partie als Kärtchen: zwei Zeilen, Sieger fett, der eigene Weg hervorgehoben. */
@@ -2079,27 +1839,6 @@ function LeaderTools({ view, code, state, send, claim, onBoard }: { view: Tourna
 type PrintKind = 'plan' | 'sheets' | 'tables' | 'certificates';
 
 /** Partien in Spielreihenfolge, ohne Freilose und ohne Partien, die nie zustande kommen. */
-function printableMatches(view: TournamentView): Match[] {
-  return view.matches.filter((m) => !m.outcome?.bye && !(m.status === 'done' && (!m.slots[0].player || !m.slots[1].player))).sort((a, b) => a.stage - b.stage);
-}
-
-function stageTitle(view: TournamentView, index: number): string {
-  const stage = view.stages[index];
-  if (!stage) return '';
-  if (stage.kind === 'group') return t('tournament.groups');
-  if (stage.kind === 'league') return matchdayName(view, index);
-  if (stage.kind === 'ko') return roundName(stage.round);
-  return t('tournament.round', { n: stage.round });
-}
-
-function resultText(m: Match): string {
-  const o = m.outcome;
-  if (!o) return '';
-  if (o.score) return o.score.join(':');
-  if (o.draw) return t('tournament.draw');
-  return o.winner === null ? '–' : o.winner === 0 ? '1:0' : '0:1';
-}
-
 /**
  * Kalenderdateien (#243, #552): für alle sichtbar, aber nur bei feststehenden Zeiten (Zeitplan; online auch die Phasenfrist, vor Ort nicht).
  * „Meine Partien“ gibt es nur mit eigener Kennung (online als Teilnehmer); vor Ort ohne eigenen Platz entfällt der Knopf.
