@@ -23,15 +23,15 @@ import { paths } from '../lib/router';
 import { storage, type Profile } from '../lib/storage';
 import { Avatar } from '../components/Avatar';
 
-const OUTCOME_ICON = { win: '🏆', draw: '🤝', loss: '▫️' } as const;
+export const OUTCOME_ICON = { win: '🏆', draw: '🤝', loss: '▫️' } as const;
 
-function describe(game: PlayedGame): string {
+export function describe(game: PlayedGame): string {
   const others = game.seats.filter((seat) => !seat.you).map((seat) => `${seat.avatar ?? (seat.kind === 'bot' ? '🤖' : '🙂')} ${seat.name}`);
   return others.join(', ');
 }
 
 /** Bot-Wertung (#144): je Spiel Leistungszahl oder Siegquote gegen die Bots und die Form. */
-function BotRating() {
+export function BotRating() {
   const [hints, setHints] = useState(() => {
     try {
       return window.localStorage.getItem('brett-und-blatt:botvorschlag') !== 'aus';

@@ -15,16 +15,16 @@ import { navigate, paths } from '../lib/router';
 import { storage, type Profile } from '../lib/storage';
 import { Avatar } from '../components/Avatar';
 
-const MOODS: Record<SeekMood, { emoji: string; label: string }> = {
+export const MOODS: Record<SeekMood, { emoji: string; label: string }> = {
   relaxed: { emoji: '😌', label: 'Locker' },
   serious: { emoji: '🎯', label: 'Ernst' },
   kids: { emoji: '🧒', label: 'Mit Kindern' },
   learning: { emoji: '📚', label: 'Lernen' },
 };
 
-const SEATS: Record<SeekSeats, string> = { any: 'egal', '2': 'zu zweit', '3-4': '3 bis 4', '5+': '5 oder mehr' };
+export const SEATS: Record<SeekSeats, string> = { any: 'egal', '2': 'zu zweit', '3-4': '3 bis 4', '5+': '5 oder mehr' };
 
-const ERRORS: Record<string, string> = {
+export const ERRORS: Record<string, string> = {
   rate: 'Bitte einen Moment warten, bevor du es noch einmal versuchst.',
   name: 'Dein Name passt nicht – bitte ändere ihn in deinem Profil.',
   games: 'Dieses Spiel ist hier nicht möglich.',
@@ -36,15 +36,15 @@ const ERRORS: Record<string, string> = {
 };
 
 /** Spiele, die man zu mehreren online spielen kann (nur sie stehen auf dem Brett zur Wahl). */
-const BOARD_GAMES = games.filter((game) => game.players.max >= 2).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+export const BOARD_GAMES = games.filter((game) => game.players.max >= 2).sort((a, b) => a.name.localeCompare(b.name, 'de'));
 
-const gameLabel = (id: string): string => {
+export const gameLabel = (id: string): string => {
   if (id === SEEK_ANY) return 'Egal, überrascht mich';
   const info = findGame(id);
   return info ? `${info.emoji} ${info.name}` : id;
 };
 
-function useNow(intervalMs = 1000): number {
+export function useNow(intervalMs = 1000): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), intervalMs);
@@ -75,7 +75,7 @@ export function BoardScreen() {
 }
 
 /** Zettel passen zur Wahl der Spielerzahl, wenn sie „egal“ sagen oder dieselbe Größe nennen. */
-const matchesSeats = (note: SeekNoteView, wanted: SeekSeats): boolean => wanted === 'any' || note.seats === 'any' || note.seats === wanted;
+export const matchesSeats = (note: SeekNoteView, wanted: SeekSeats): boolean => wanted === 'any' || note.seats === 'any' || note.seats === wanted;
 
 function Board() {
   const [state, actions] = useBoard();
@@ -158,7 +158,7 @@ function Board() {
   );
 }
 
-function minutesLeft(note: SeekNoteView, now: number): string {
+export function minutesLeft(note: SeekNoteView, now: number): string {
   const minutes = Math.max(0, Math.ceil((note.expiresAt - now) / 60_000));
   return minutes <= 1 ? 'noch eine Minute' : `noch ${minutes} Min.`;
 }

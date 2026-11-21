@@ -1,35 +1,34 @@
 import { PlayerShield } from '@brett-und-blatt/ui';
-import { BOT_LEVELS, resolveOptions, teamsFor, timePresetsOf, type CustomCardCatalog, type TimePresetId } from '@brett-und-blatt/engine';
-import { CARD_SET_GAMES, useActiveCardSet, useChangedCatalog } from '../lib/activeCardSet';
-import { MAX_SEATS, TOURNAMENT_CODE_PATTERN, parseRoomCode, roomCapabilities, type Capability, type LobbySeat, type MemberInfo, type OnlineSession, type RoomMessage } from '@brett-und-blatt/online';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { resolveOptions, timePresetsOf, type TimePresetId } from '@brett-und-blatt/engine';
+import { MAX_SEATS, TOURNAMENT_CODE_PATTERN, parseRoomCode, roomCapabilities, type Capability, type OnlineSession, type RoomMessage } from '@brett-und-blatt/online';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Button, PlayerCount, Section, Segmented } from '../components/controls';
 import { ModeratorPanel, type ModeratorMember } from '../components/ModeratorPanel';
 import { ProfileForm, QrCode, ReactionMenu, SignalToasts } from '../components/OnlineParts';
 import { reloadForUpdate } from '../lib/appUpdate';
 import { t } from '../i18n';
-import { announceAvatar } from '../lib/avatar-sounds';
-import { describeTime, levelLabel } from '../lib/format';
+import { describeTime } from '../lib/format';
 import { requestNotificationPermission } from '../lib/notifications';
 import { PushToggle } from '../components/PushToggle';
 import { GAME_SERVER, useRoomConnection, type RoomConnection, type RoomState } from '../lib/online';
 import { saveOwnProfile } from '../lib/playerPass';
-import { games, loadGame, type LoadedGame } from '../lib/registry';
+import { games, type LoadedGame } from '../lib/registry';
 import { navigate, paths } from '../lib/router';
 import { storage, type Profile } from '../lib/storage';
 import { GameTable } from './Play';
 import { useActiveShell } from '../lib/shell';
-import { ClassicInFrame } from '../console/ClassicInFrame';
+import { ConsoleFrame } from '../console/ConsoleFrame';
+import { ConsoleLobby } from '../console/ConsoleLobby';
 import { TakeBackBar } from '../components/TakeBackBar';
 import { PinRoom } from '../components/PinRoom';
 import { GAME_SERVER as BOARD_SERVER } from '../lib/server';
-import { TeamChip, TeamSummary } from '../components/Teams';
+import { TeamSummary } from '../components/Teams';
 import { CustomCardsOverlay } from '../components/CustomCardsOverlay';
 import { VoiceMenu } from '../components/VoiceMenu';
 import { useVoice } from '../lib/voice';
-import { useGameScene } from '../lib/gameScene';
-import { botName } from '../lib/botPortraits';
 import { seatIdentity, seatMember } from '../lib/seatIdentity';
+import { CardSetLobbyControl, MemberRow, SeatRow, parseCatalogOption } from '../components/LobbyParts';
+import { useLobby } from '../lib/useLobby';
 
 const TIME_PRESETS: TimePresetId[] = ['relaxed', 'normal', 'fast'];
 /** Online gibt es nur Spiele für mehrere Personen. */
@@ -266,7 +265,18 @@ export function RoomScreen({ code: rawCode }: { code: string }) {
       {banner}
     </>
   );
-  return consoleShell ? <ClassicInFrame tab="online">{lobby}</ClassicInFrame> : lobby;
+  if (consoleShell) {
+    // Konsole (#642): eigene Lobby im Rahmen; Meldungen wie in der klassischen Lobby darunter.
+    return (
+      <ConsoleFrame tab="online">
+        <ConsoleLobby room={room} state={state} connection={connection} isHost={isHost} onLeave={leave} pushToggle={pushToggle} voiceMenu={voiceMenu(false)} />
+        {toasts}
+        {errorBox}
+        {banner}
+      </ConsoleFrame>
+    );
+  }
+  return lobby;
 }
 
 /**
@@ -393,69 +403,31 @@ function ModeratorEntry({
   );
 }
 
-export function useLoadedGame(gameId: string | null): LoadedGame | null {
-  const [loaded, setLoaded] = useState<LoadedGame | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    setLoaded(null);
-    if (gameId) loadGame(gameId).then((game) => !cancelled && setLoaded(game));
-    return () => {
-      cancelled = true;
-    };
-  }, [gameId]);
-  return loaded;
-}
+export { useLoadedGame } from '../lib/useLoadedGame';
 
 function Lobby({ room, state, connection, isHost, onLeave, pushToggle, voiceMenu }: { room: RoomMessage; state: RoomState; connection: RoomConnection; isHost: boolean; onLeave: () => void; pushToggle?: React.ReactNode; voiceMenu?: React.ReactNode }) {
-  const { lobby } = room;
-  useGameScene(lobby.gameId ?? undefined);
-  const game = useLoadedGame(lobby.gameId);
-  const teams = game ? teamsFor(game.info, lobby.options, lobby.seats.length) : undefined;
-  const [showQr, setShowQr] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [showCustomCards, setShowCustomCards] = useState(false);
-  const checksum =
-    (typeof lobby.options?.cardCatalogChecksum === 'string' && lobby.options.cardCatalogChecksum) ||
-    parseCatalogOption(lobby.options?.customCardCatalog)?.checksum;
-  // Neue Mitglieder kündigen sich mit ihrem Tier an – nicht beim Öffnen der Lobby und
-  // nicht beim Wiederverbinden, denn dabei bleibt die Mitglieds-ID gleich.
-  const announced = useRef<Set<string> | null>(null);
-  useEffect(() => {
-    if (!announced.current) {
-      announced.current = new Set(room.members.map((member) => member.id));
-      return;
-    }
-    for (const member of room.members) {
-      if (announced.current.has(member.id)) continue;
-      announced.current.add(member.id);
-      announceAvatar(member.avatar);
-    }
-  }, [room.members]);
-  const link = `${window.location.origin}${window.location.pathname}${paths.room(room.code)}`;
-  const displayLink = `${window.location.origin}${window.location.pathname}${paths.display(room.code)}`;
-  const memberName = (id: string | null) => room.members.find((m) => m.id === id);
-  const send = connection.send.bind(connection);
-  const mySeat = lobby.seats.findIndex((seat) => seat.kind === 'human' && seat.memberId === state.you);
-  // Freie Plätze fallen beim Start weg; es müssen nur genug besetzt sein.
-  const filled = lobby.seats.filter((seat) => seat.kind === 'bot' || seat.memberId !== null).length;
-  const humansSeated = lobby.seats.filter((seat) => seat.kind === 'human' && seat.memberId !== null).length;
-  const humansMissing = game ? (game.info.minHumans ?? 1) - humansSeated : 0;
-  const ready = game !== null && filled >= game.info.players.min && humansMissing <= 0;
-  const openSeats = lobby.seats.length - filled;
-  const seatedIds = new Set(lobby.seats.flatMap((seat) => (seat.kind === 'human' && seat.memberId ? [seat.memberId] : [])));
-  const unseatedConnected = room.members.filter((m) => m.connected && !seatedIds.has(m.id)).length;
-  const canGrowSeats = game !== null && lobby.seats.length < Math.min(game.info.players.max, MAX_SEATS);
-  const canFillSeats = isHost && unseatedConnected > 0 && (openSeats > 0 || canGrowSeats);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setShowQr(true);
-    }
-  };
+  const {
+    lobby,
+    game,
+    teams,
+    showQr,
+    setShowQr,
+    copied,
+    showCustomCards,
+    setShowCustomCards,
+    checksum,
+    link,
+    displayLink,
+    memberName,
+    send,
+    mySeat,
+    humansMissing,
+    ready,
+    openSeats,
+    unseatedConnected,
+    canFillSeats,
+    copy,
+  } = useLobby(room, state, connection, isHost);
 
   return (
     <Page>
@@ -772,249 +744,3 @@ function JoinRequest({ room, you, yourSeat, info, connection }: { room: RoomMess
     </div>
   );
 }
-
-function MemberRow({
-  member,
-  identity,
-  isYou,
-  isHost,
-  isRoomHost,
-  canEdit,
-  onSave,
-  onKick,
-}: {
-  member: MemberInfo;
-  identity: { avatar: string; crest: string };
-  isYou: boolean;
-  isHost: boolean;
-  isRoomHost: boolean;
-  canEdit: boolean;
-  onSave: (profile: Profile) => void;
-  onKick: () => void;
-}) {
-  const [editing, setEditing] = useState(false);
-  const shieldLabel = t('crest.of', { name: member.name });
-  const hasBadges = isRoomHost || Boolean(member.join) || Boolean(member.nameFixed) || !member.connected;
-  return (
-    <li className="space-y-2 rounded-xl bg-surface px-3 py-2">
-      <div className="flex items-center gap-2.5 wide:gap-3">
-        <span className="shrink-0 wide:hidden">
-          <PlayerShield avatar={identity.avatar} crest={identity.crest} size={36} label={shieldLabel} />
-        </span>
-        <span className="hidden shrink-0 wide:block">
-          <PlayerShield avatar={identity.avatar} crest={identity.crest} size={56} label={shieldLabel} />
-        </span>
-        <div className={`min-w-0 flex-1 ${member.connected ? '' : 'text-muted'}`}>
-          <div className="wide:flex wide:flex-col wide:gap-1">
-            <span className="break-words font-medium wide:text-base wide:font-semibold">
-              {member.name}
-              {isYou && ` (${t('online.you')})`}
-            </span>
-            {hasBadges && (
-              <span className="inline wide:flex wide:flex-wrap wide:items-center wide:gap-1.5">
-                {isRoomHost && (
-                  <span className="ml-2 text-xs text-muted wide:ml-0 wide:inline-flex wide:items-center wide:rounded-full wide:border wide:border-line wide:bg-surface-2 wide:px-2 wide:py-0.5">
-                    👑 {t('online.host')}
-                  </span>
-                )}
-                {member.join && (
-                  <span className="ml-2 text-xs text-muted wide:ml-0 wide:inline-flex wide:items-center wide:rounded-full wide:border wide:border-line wide:bg-surface-2 wide:px-2 wide:py-0.5">
-                    🙋 {member.join === 'queued' ? t('join.queuedTag') : t('join.askingTag')}
-                  </span>
-                )}
-                {member.nameFixed && (
-                  <span
-                    className="ml-1 text-xs wide:ml-0 wide:inline-flex wide:items-center wide:rounded-full wide:border wide:border-line wide:bg-surface-2 wide:px-2 wide:py-0.5"
-                    title={t('online.nameFixed')}
-                  >
-                    🔒<span className="sr-only wide:not-sr-only wide:ml-1">{t('online.nameFixed')}</span>
-                  </span>
-                )}
-                {!member.connected && (
-                  <span className="ml-2 text-xs wide:ml-0 wide:inline-flex wide:items-center wide:rounded-full wide:border wide:border-line wide:bg-surface-2 wide:px-2 wide:py-0.5">
-                    <span className="wide:hidden">· </span>
-                    {t('online.offline')}
-                  </span>
-                )}
-              </span>
-            )}
-          </div>
-        </div>
-        {(canEdit && !editing) || (isHost && !isYou) ? (
-          <div className="ml-auto flex shrink-0 items-center gap-1">
-            {canEdit && !editing && (
-              <Button
-                variant="ghost"
-                className="min-h-9 text-sm"
-                aria-label={isYou ? t('online.editProfile') : t('online.editProfileFor', { name: member.name })}
-                onClick={() => setEditing(true)}
-              >
-                ✏️ {t('online.editProfile')}
-              </Button>
-            )}
-            {isHost && !isYou && (
-              <Button variant="ghost" className="min-h-9 text-sm" onClick={onKick}>
-                {t('online.kick')}
-              </Button>
-            )}
-          </div>
-        ) : null}
-      </div>
-      {editing && (
-        <div className="space-y-2 border-t border-line pt-2">
-          {!isYou && <p className="text-sm text-muted">{t('online.editProfileFor', { name: member.name })}</p>}
-          <ProfileForm
-            initial={{ name: member.name, avatar: member.avatar }}
-            submitLabel={t('online.saveProfile')}
-            onSave={(profile) => {
-              onSave(profile);
-              setEditing(false);
-            }}
-          />
-          <Button variant="ghost" className="w-full" onClick={() => setEditing(false)}>
-            {t('online.cancel')}
-          </Button>
-        </div>
-      )}
-    </li>
-  );
-}
-
-function SeatRow({
-  teams,
-  compact,
-  seatCount,
-  index,
-  seat,
-  game,
-  isHost,
-  you,
-  mySeat,
-  member,
-  send,
-}: {
-  /** Viele Plätze (Bingo bis 30): eine Zeile je Platz, Bot-Auswahl als Klappliste. */
-  compact: boolean;
-  seatCount: number;
-  index: number;
-  seat: LobbySeat;
-  game: LoadedGame;
-  teams: ReturnType<typeof teamsFor>;
-  isHost: boolean;
-  you: string | null;
-  mySeat: number;
-  member: MemberInfo | undefined;
-  send: RoomConnection['send'];
-}) {
-  const { ui } = game;
-  const mine = seat.kind === 'human' && seat.memberId === you;
-  const shieldSize = compact ? 28 : 34;
-  const identity =
-    seat.kind === 'bot'
-      ? seatIdentity({ index, kind: 'bot', gameId: game.info.id })
-      : member
-        ? seatIdentity({ index, kind: 'human', gameId: game.info.id, memberAvatar: member.avatar, memberCrest: member.crest })
-        : null;
-  return (
-    <li className={`space-y-2 border shadow-sm ${compact ? 'rounded-xl px-3 py-1.5' : 'rounded-2xl p-3'} ${mine ? 'border-accent bg-accent/5' : 'border-line bg-surface'}`}>
-      <div className={`flex items-center ${compact ? 'gap-2' : 'flex-wrap gap-3'}`}>
-        <ui.SeatSymbol seat={index} seats={seatCount} className={`block flex-none ${compact ? 'size-6' : 'size-8'}`} />
-        <span className="text-sm whitespace-nowrap text-muted">{ui.seatLabel(index, seatCount)}</span>
-        {teams && seat.team !== undefined && (
-          <TeamChip
-            names={teams.names}
-            team={seat.team}
-            onSwitch={isHost || mine ? () => send({ type: 'setTeam', index, team: (seat.team! + 1) % teams.count }) : undefined}
-          />
-        )}
-        <span className={`flex min-w-0 flex-1 items-center gap-2 font-medium`}>
-          {seat.kind === 'bot' && identity ? (
-            <>
-              <PlayerShield avatar={identity.avatar} crest={identity.crest} size={shieldSize} label={t('crest.of', { name: botName(game.info.id) })} />
-              {!compact && <span className="min-w-0 truncate">{botName(game.info.id)} · {levelLabel(seat.level)}</span>}
-            </>
-          ) : member && identity ? (
-            <>
-              <PlayerShield avatar={identity.avatar} crest={identity.crest} size={shieldSize} label={t('crest.of', { name: member.name })} />
-              <span className="min-w-0 truncate">{member.name}</span>
-            </>
-          ) : (
-            <span>{compact && isHost ? '' : t('online.seatOpen')}</span>
-          )}
-        </span>
-        {seat.kind === 'human' && seat.memberId === null && (
-          <Button variant={mySeat < 0 ? 'primary' : 'secondary'} className="min-h-9 text-sm" onClick={() => send({ type: 'takeSeat', index })}>
-            {t('online.sitHere')}
-          </Button>
-        )}
-        {mine && (
-          <Button variant="ghost" className="min-h-9 text-sm" onClick={() => send({ type: 'leaveSeat' })}>
-            {t('online.standUp')}
-          </Button>
-        )}
-        {isHost && !mine && seat.kind === 'human' && seat.memberId !== null && (
-          <Button variant="ghost" className="min-h-9 text-sm" aria-label={`${t('online.unseat')}: ${member?.name ?? ''}`} onClick={() => send({ type: 'unseat', index })}>
-            {compact ? '✕' : t('online.unseat')}
-          </Button>
-        )}
-        {compact && isHost && (seat.kind === 'bot' || seat.memberId === null) && (
-          <select
-            className="min-h-9 rounded-lg border border-line bg-bg px-2 text-sm"
-            aria-label={`${ui.seatLabel(index, seatCount)}: ${t('online.seatOpen')} oder ${t('setup.bot')}`}
-            value={seat.kind === 'bot' ? seat.level : 'open'}
-            onChange={(event) => send({ type: 'setSeat', index, seat: event.target.value === 'open' ? 'open' : { bot: event.target.value as (typeof BOT_LEVELS)[number] } })}
-          >
-            <option value="open">{t('online.seatOpen')}</option>
-            {BOT_LEVELS.map((level) => (
-              <option key={level} value={level}>
-                🤖 {levelLabel(level)}
-              </option>
-            ))}
-          </select>
-        )}
-      </div>
-      {!compact && isHost && (seat.kind === 'bot' || seat.memberId === null) && (
-        <Segmented
-          label={`${ui.seatLabel(index, seatCount)}: ${t('online.seatOpen')} oder ${t('setup.bot')}`}
-          value={seat.kind === 'bot' ? seat.level : 'open'}
-          choices={[{ value: 'open', label: t('online.seatOpen') }, ...BOT_LEVELS.map((level) => ({ value: level, label: `🤖 ${levelLabel(level)}` }))]}
-          onChange={(value) => send({ type: 'setSeat', index, seat: value === 'open' ? 'open' : { bot: value as (typeof BOT_LEVELS)[number] } })}
-        />
-      )}
-    </li>
-  );
-}
-
-/** Die Option `customCardCatalog` steht im Raum als JSON-Text (#270). */
-function parseCatalogOption(value: unknown): CustomCardCatalog | undefined {
-  if (typeof value !== 'string') return undefined;
-  try {
-    return JSON.parse(value) as CustomCardCatalog;
-  } catch {
-    return undefined;
-  }
-}
-
-/** Raumleitung: das aktive Kartenset aus der Bibliothek für diese Partie verwenden oder entfernen (#270). */
-function CardSetLobbyControl({ gameId, checksum, onSet }: { gameId: string; checksum: string | undefined; onSet: (catalog: CustomCardCatalog | null) => void }) {
-  const set = useActiveCardSet();
-  const changed = useChangedCatalog(gameId, set?.catalog);
-  if (!CARD_SET_GAMES[gameId]) return null;
-  if (checksum) {
-    return (
-      <p className="flex flex-wrap items-center gap-2 text-sm">
-        🎴 Eigenes Kartenset aktiv (Anki #{checksum}).
-        <Button variant="ghost" onClick={() => onSet(null)}>
-          Standardkarten verwenden
-        </Button>
-      </p>
-    );
-  }
-  if (!set || !changed) return null;
-  return (
-    <Button variant="ghost" onClick={() => onSet(changed)}>
-      🎴 Eigenes Kartenset „{set.name}“ verwenden
-    </Button>
-  );
-}
-

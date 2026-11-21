@@ -9,8 +9,8 @@ Auftrag (Cornelius, 20.11.2026): eine Oberfläche in der Art des Steam Deck, als
 1. **Eigene Gestaltung, keine Kopie.** Übernommen wird die Bedienlogik der Gattung (Regale, Bibliothek, Spielseite, Schnellmenü, Tastenleiste), nicht Aussehen, Symbole, Schriften oder Klänge eines Herstellers.
 2. **Eine Logik, zwei Darstellungen.** Die Konsole ersetzt nur den Weg zum Spiel (Hauptmenü, Spielübersicht, Partie-Vorbereitung). Spieltisch und Spiele bleiben eine Fassung. Seltene Bereiche (Klassen, Turniere, Lernen, Pass, Betreiber) bleiben klassisch.
 3. **Gleiche Adressen** in beiden Darstellungen: `#/`, `#/einzelspieler`, `#/neu/<id>`, `#/partie`.
-4. **Schalter** unter Optionen (`#/ton`, „Oberfläche“), gespeichert in `brett-und-blatt:oberflaeche`; Startparameter `?modus=konsole` / `?modus=klassisch` gilt nur für den Aufruf.
-5. **Nur im Querformat ab 700 × 360 px**; sonst gilt automatisch die klassische Oberfläche.
+4. **Schalter** unter Optionen (`#/ton`, „Oberfläche“), gespeichert in `brett-und-blatt:oberflaeche`; Startparameter `?modus=konsole` / `?modus=klassisch` gilt nur für den Aufruf. **Seit #639 (21.11.2026) ist die Konsole Standard:** gespeichert wird nur noch `klassisch`; ohne Eintrag (auch mit dem früheren Wert `konsole`) gilt die Konsole. Statt des Angebots „Controller erkannt“ erscheint einmal der Hinweis „Neue Oberfläche“ (`components/ShellNotice.tsx`, Speicher `brett-und-blatt:oberflaeche-hinweis`).
+5. ~~Nur im Querformat ab 700 × 360 px~~ – seit #637 (21.11.2026) gilt die Konsole in jeder Fenstergröße; im Hochformat stehen die Reiter als Leiste unten (Styleguide Abschnitt 9).
 6. **Beide Aussehen** („Schlicht“, „Taverne“, hell, dunkel, erhöhter Kontrast) über die vorhandenen Farbvariablen.
 7. **Keine neuen Bilder, keine neuen Klänge.** Kacheln nutzen Wappen und Kulissen, nie größer als die Datei.
 8. **Feste Tastenbelegung**, B verlässt nie eine laufende Partie (Tabelle im Styleguide).
@@ -41,7 +41,7 @@ App.tsx ── Screen()
 | Start, Bibliothek, Spielseite | `apps/web/src/console/ConsoleHome.tsx`, `ConsoleLibrary.tsx`, `ConsoleGame.tsx` | K4–K6 |
 | Fokus und B am Spieltisch | `apps/web/src/screens/Play.tsx`, `apps/web/src/lib/turnFocus.ts` | K7 |
 | Controller-Eignung | `scripts/controller-audit.mjs`, `apps/web/src/lib/controllerGrades.json`, `controllerGrade.ts`, [`konsole-eignung.md`](konsole-eignung.md) | K0, K8 |
-| Einmaliger Hinweis | `apps/web/src/components/ConsoleOffer.tsx`, `lib/consoleOffer.ts` | K10 |
+| Einmaliger Hinweis | `apps/web/src/components/ShellNotice.tsx`, `lib/shellNotice.ts` (bis #639: `ConsoleOffer`) | K10, #639 |
 | Proben | `scripts/controller-probe.mjs`, `scripts/konsole-probe.mjs`, `scripts/lib/virtual-pad.mjs` | K0, K11 |
 
 Die Navigation innerhalb der Konsolen-Bildschirme kommt vollständig aus der vorhandenen Controller-Schicht (#533–#542, `packages/ui/src/input/`): `GlobalSpatialNavigator` bewegt den Fokus räumlich über alle fokussierbaren Elemente und rollt sie ins Bild, A löst `click()` aus, B geht zurück. Die Konsole ergänzt nur: LB/RB für die Reiter (`ConsoleFrame`), X für die Suche, Y für Lieblingsspiele, den Anfangsfokus je Bildschirm.
@@ -93,7 +93,7 @@ K3c ───────────────────► K6, K8d, K9
 | K8c | `ludo`, `marketplace`, `turnip-patch`, `dominoes`, `color-and-shape`, `battleship`, `maexle`, `kniffel`, `low-flight`, `pairs`, `bingo`, `grafschaft`, `scrabble` |
 | K8d | `word-salad`, `hangman`, `category-sprint`, `describe-duel`, `who-am-i`, `bible-quiz`, `estimate`, `majority`, `timeline`, `symbol-match`, `wolves-sheep`, `duck-rally`, `target-number`, `factor-grid`, `number-wall` |
 
-Das sind alle 57 fertigen Spiele (Stand 20.11.2026; `mole-tunnels` ist noch Entwurf und bringt Controller-Bedienung schon mit). Ein neues Spiel kommt in die passende Gruppe bzw. misst seine Eignung beim Anlegen selbst (Regel ab K11).
+Das waren alle 57 fertigen Spiele am 20.11.2026. Seit dem 21.11.2026 ist auch `mole-tunnels` (Maulwurfsgänge) freigeschaltet; es bringt eigene Controller-Bedienung mit und wird mit den übrigen gemessen. Ein neues Spiel kommt in die passende Gruppe bzw. misst seine Eignung beim Anlegen selbst (Regel ab K11).
 
 ## Bekannte Lücken der Controller-Schicht (Stand 20.11.2026)
 
@@ -134,12 +134,12 @@ Jeder Schritt trägt hier nach der Umsetzung Datum, Issue und die wichtigsten Da
 - **K10 (#624, 21.11.2026):** Hinweis „Controller erkannt“ – `components/ConsoleOffer.tsx`.
 - **K8 (#619–#622, 21.11.2026, Durchgang 1):** SVG-Bretter mit Controller (Fokus und A in `FocusZone.tsx`), Würfel bei Nicht ärgern!, Menü-Fokus am Spieltisch, Tastenleiste kein Ziel; Neumessung in [`konsole-eignung.md`](konsole-eignung.md).
 - **K11 (#625, 21.11.2026):** `scripts/konsole-probe.mjs`, beide Proben in der CI, [`../steam-deck.md`](../steam-deck.md).
+- **K8 Durchgang 2 (#619–#622, 21.11.2026):** Fenster mit Controller (`ModalFocus.tsx`), Bereichsvorrang der Pfeile, Fokus-Rettung am Spieltisch, Bildschirmtastatur nur für Textfelder, Go-SGF-Fenster, Rollabstand der Konsole, gezielter Messlauf; Online-Partie aus der Konsole durchgespielt.
 
-## Offen (Stand 21.11.2026)
+## Offen (Stand 21.11.2026, nach K8 Durchgang 2)
 
-- **Am Gerät prüfen (#625):** Steam Deck und echter Controller; die Anleitung trägt bis dahin einen Warnkasten.
-- **K8 von Hand (#619–#622):** Die Prüfliste der Issues ist nicht für jedes Spiel einzeln abgearbeitet. Geprüft sind: Messung aller Spiele, Suche nach Teilen ohne Fokus in allen Spielen (Startzustand), Steuern mit dem Controller in Skat, Nicht ärgern!, Rübenacker, Sternhalma, Grafschaft, Schiffe versenken, Farbe & Form, Rechenmauer. Offen sind Sonderzüge in späteren Phasen (Umwandlung im Schach, Skat drücken, Farbwahl, Mulligan im Drachenspiel …) und die Spiele mit Texteingabe oder Echtzeit.
-- **Zufallslauf unterschätzt mehrschrittige Spiele (#608):** Spiele, deren Züge aus mehreren Schritten bestehen (Schiffe setzen und bestätigen, Stein und Feld wählen), landen bei `carousel`, obwohl jedes Ziel erreichbar ist. Eine Probe, die Ziele gezielt ansteuert, wäre genauer.
-- **Online-Partie aus der Konsolen-Lobby (#623):** bis zum Spieltisch nicht im Browser durchgespielt; Beitreten mit Code, Pass-Namen, Schwarzes Brett „Zettel anlegen“ nicht einzeln geprüft.
-- **Go: `SetupExtra` mit dem Controller (#617)** nicht geprüft.
-- **Controller-Probe:** scheiterte einmal direkt nach einem Bau und war danach viermal grün; Ursache unklar.
+- **Am Gerät prüfen (#625):** Steam Deck und echter Controller; die Anleitung trägt bis dahin einen Warnkasten. Das kann nur jemand mit dem Gerät.
+- **SGF-Code bei Go per Bildschirmtastatur:** Die Bildschirmtastatur hat keine Klammern und kein Semikolon; eine Partie lädt man mit dem Controller über den Dateidialog.
+- **Echtzeit und Texteingabe:** Enten-Rallye, Fix gefunden!, Ligretto und Speed laufen gegen die Uhr; Kategorien-Sprint, Schätzmeister und Beschreib-Duell brauchen die Bildschirmtastatur. Beides ist bedienbar, aber im Nachteil gegenüber Finger und Tastatur.
+- **Messung:** Der gezielte Lauf meldet bei einigen Spielen „nicht angesteuert“, wo Stichproben von Hand einen Weg fanden; die Zahl ist ein Hinweis, kein Beweis.
+- **Controller-Probe:** scheiterte einmal direkt nach einem Bau und war danach immer grün; Ursache unklar.

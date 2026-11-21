@@ -119,6 +119,8 @@ const newPage = async () => {
   await page.addInitScript(() => {
     window.__csp = [];
     document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(`${e.violatedDirective} ${e.blockedURI}`));
+    // Der einmalige Hinweis „Neue Oberfläche“ (#639) liegt sonst über dem unteren Rand.
+    localStorage.setItem('brett-und-blatt:oberflaeche-hinweis', 'gesehen');
   });
   if (process.env.RAUCHTEST_LOOK) await page.addInitScript((look) => localStorage.setItem('brett-und-blatt:aussehen', look), process.env.RAUCHTEST_LOOK);
   return page;
@@ -405,9 +407,10 @@ try {
     if (blocked === 0) problems.push('CSP: der Versuch wurde nicht als Verletzung gemeldet');
     await page.close();
   }
-  // Pass-Seite (#145): im Handy-Hochformat rollt nichts waagerecht, und es gibt keine Fehler.
+  // Pass-Seite (#145): im Handy-Hochformat rollt nichts waagerecht, und es gibt keine Fehler – klassisch …
   {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await context.addInitScript(() => localStorage.setItem('brett-und-blatt:oberflaeche', 'klassisch'));
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
@@ -426,6 +429,26 @@ try {
     const wide2 = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     if (wide2 > 1) problems.push(`Pass-Seite (Stufenkarte, Teilen): rollt waagerecht (${wide2} px)`);
     if (errors.length > 0) problems.push(`Pass-Seite (Stufenkarte): ${errors[0]}`);
+    await context.close();
+  }
+  // … und in der Konsole (#644): Stufenkarte unter „Stempel“, Teilen-Dialog in der Übersicht.
+  {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await context.addInitScript(() => localStorage.setItem('brett-und-blatt:oberflaeche-hinweis', 'gesehen'));
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(`${base}#/pass?reiter=stamps`);
+    await page.locator('.kns-pass').waitFor({ timeout: 10_000 });
+    if ((await page.getByRole('heading', { name: 'Stufe' }).count()) === 0) problems.push('Pass (Konsole): Stufenkarte fehlt unter „Stempel“');
+    await page.goto(`${base}#/pass?reiter=overview`);
+    await page.getByRole('button', { name: /Pass teilen/ }).click();
+    const share = page.locator('#share-title');
+    await share.waitFor({ timeout: 5_000 }).catch(() => {});
+    if ((await share.count()) === 0) problems.push('Pass (Konsole): Teilen-Dialog fehlt');
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    if (wide > 1) problems.push(`Pass (Konsole): rollt waagerecht (${wide} px)`);
+    if (errors.length > 0) problems.push(`Pass (Konsole): ${errors[0]}`);
     await context.close();
   }
   // Spielhelfer (#106): Übersicht und alle 5 Werkzeuge ohne Fehler und ohne waagerechtes Rollen.
