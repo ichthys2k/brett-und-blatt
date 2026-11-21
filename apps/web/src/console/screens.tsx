@@ -5,6 +5,7 @@ import { ClassicInFrame } from './ClassicInFrame';
 import { ConsoleGame } from './ConsoleGame';
 import { ConsoleHome } from './ConsoleHome';
 import { ConsoleLibrary } from './ConsoleLibrary';
+import { ConsoleOnline } from './ConsoleOnline';
 import { ConsoleOptions } from './ConsoleOptions';
 import { placeForRoute } from './consoleTabs';
 import { Gallery } from './Gallery';
@@ -28,6 +29,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return <Gallery />;
     case 'sound':
       return <ConsoleOptions section={route.section} />;
+    case 'online':
+      return <ConsoleOnline />;
     // Der Raum legt den Rahmen selbst um die Lobby; die Partie im Raum steht ohne Rahmen da.
     case 'room':
       return null;

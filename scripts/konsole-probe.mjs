@@ -37,7 +37,8 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': MIME[path.extname(filePath)] || 'application/octet-stream' });
   fs.createReadStream(filePath).pipe(res);
 });
-await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+// Mit lokalem Spieleserver auf Port 4173, den `wrangler dev` als Herkunft erlaubt; sonst ein freier Port.
+await new Promise((resolve) => server.listen(process.env.PROBE_GAME_SERVER === '1' ? 4173 : 0, '127.0.0.1', resolve));
 const baseUrl = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch(process.env.RAUCHTEST_CHROMIUM ? { executablePath: process.env.RAUCHTEST_CHROMIUM } : {});
 
@@ -153,6 +154,20 @@ try {
     await expectState(`zurück zu ${hash}`, (h) => location.hash === h, hash);
   }
 
+  // 2c. Online (#641): Raum eröffnen nur mit Controller-Tasten – nur mit lokalem Spieleserver
+  //     (Build mit VITE_GAME_SERVER=http://127.0.0.1:8787, Server läuft, PROBE_GAME_SERVER=1).
+  if (process.env.PROBE_GAME_SERVER === '1') {
+    await page.evaluate(() => localStorage.setItem('brett-und-blatt:profil', JSON.stringify({ name: 'Probe', avatar: '🦊' })));
+    await page.goto(`${baseUrl}/#/online`, { waitUntil: 'networkidle' });
+    await expectState('Online', () => !!document.querySelector('[data-kns-id="online:new"]'));
+    if ((await steerTo('[data-kns-id="online:new"]')) !== 'here') throw new Error('Konsolen-Probe: „Raum eröffnen“ nicht erreichbar');
+    await press(A);
+    await expectState('Fenster Raum eröffnen', () => document.activeElement?.closest('[aria-modal="true"]') && document.activeElement.textContent === 'Offen für alle');
+    await press(A);
+    await expectState('Lobby', () => location.hash.startsWith('#/raum/'));
+    await page.goto(`${baseUrl}/?modus=konsole#/`, { waitUntil: 'networkidle' });
+  }
+
   // 3. Bibliothek, Suche „TIC“ über die Bildschirmtastatur
   await press(RB);
   await expectState('Bibliothek', () => location.hash === '#/einzelspieler' && !!document.querySelector('.kns-grid'));
@@ -213,6 +228,7 @@ try {
   await expectState('Weiterspielen', () => !!document.querySelector('.kns-resume') && document.activeElement?.getAttribute('data-kns-id') === 'resume');
 
   if (errors.length > 0) throw new Error(`Browser-Fehler: ${errors.join('; ')}`);
+  console.log(process.env.PROBE_GAME_SERVER === '1' ? '✓ Online: Raum eröffnen nur mit Controller-Tasten.' : '  (Online übersprungen: ohne PROBE_GAME_SERVER=1)');
   console.log('✓ Konsolen-Probe erfolgreich (Start, Schnellzugriff, fünf Reiter, Optionen, Bibliothek, Suche, Spielseite, Partie, Menü, Weiterspielen).');
 } finally {
   await browser.close();
