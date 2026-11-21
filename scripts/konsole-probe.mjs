@@ -49,7 +49,9 @@ try {
   const errors = [];
   page.on('pageerror', (err) => errors.push(err.message));
   page.on('console', (msg) => {
-    if (msg.type() === 'error' && !/Failed to load resource|klaenge|\.mp3/i.test(msg.text())) errors.push(msg.text());
+    // Die Reiter Online und Pass verbinden sich mit dem Spieleserver; der echte lehnt die zufällige Herkunft der
+    // Probe ab (CORS, 403). Das ist kein Fehler der Oberfläche (wie im Rauchtest bei den optionalen Katalogen).
+    if (msg.type() === 'error' && !/Failed to load resource|klaenge|\.mp3|CORS policy|WebSocket connection to/i.test(msg.text())) errors.push(msg.text());
   });
   await page.addInitScript(() => {
     localStorage.setItem('brett-und-blatt:oberflaeche-hinweis', 'gesehen');
