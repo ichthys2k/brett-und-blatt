@@ -22,8 +22,8 @@ import {
   type MusicTrack,
 } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
-import { PieceSetPicker } from '../components/PieceSetPicker';
-import { PushToggle } from '../components/PushToggle';
+import { ConsolePieceSets } from './ConsolePieceSets';
+import { ConsolePush } from './ConsolePush';
 import { t } from '../i18n';
 import { APP_DATE, APP_VERSION, checkForUpdate, resetApp } from '../lib/appUpdate';
 import { setBoardHidden, useBoardHidden } from '../lib/boardPrefs';
@@ -55,7 +55,6 @@ import {
   type TableSurface,
 } from '../lib/look';
 import { music, setMusicPrefs, toggleExcluded, toggleStar, useCurrentTrack, useMusicPrefs } from '../lib/music';
-import { PIECE_GAMES } from '../lib/pieceGames';
 import { loadPushWish, pushAvailability } from '../lib/push';
 import { paths } from '../lib/router';
 import { GAME_SERVER } from '../lib/server';
@@ -256,13 +255,7 @@ function PiecesCategory() {
       <KnsSection title={t('cards.portraits')}>
         <KnsToggleRow label={t('cards.portraits')} hint={t('cards.portraits.text')} checked={portraits} onChange={setCardPortraits} />
       </KnsSection>
-      <KnsSection title={t('pieces.title')} hint={t('pieces.hint')}>
-        <div className="kns-options-embed">
-          {PIECE_GAMES.map((game) => (
-            <PieceSetPicker key={game.id} game={game} />
-          ))}
-        </div>
-      </KnsSection>
+      <ConsolePieceSets title={t('pieces.title')} hint={t('pieces.hint')} />
     </>
   );
 }
@@ -326,9 +319,7 @@ function InputCategory() {
 function PushCategory() {
   const [on, setOn] = useState(() => loadPushWish());
   return (
-    <div className="kns-options-embed">
-      <PushToggle enabled={on} onEnable={() => setOn(true)} onDisable={() => setOn(false)} note={t('push.global')} />
-    </div>
+    <ConsolePush enabled={on} onEnable={() => setOn(true)} onDisable={() => setOn(false)} note={t('push.global')} />
   );
 }
 

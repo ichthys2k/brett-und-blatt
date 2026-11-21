@@ -1162,3 +1162,8 @@
 :root[data-shell='console'] .kns-chip-row > .kns-chip {
   flex: none;
 }
+
+/* Das Fenster selbst trägt den Fokus nur als Auffang für Escape; ohne Rahmen. */
+:root[data-shell='console'] .kns-dialog[tabindex='-1']:focus {
+  outline: none;
+}

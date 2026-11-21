@@ -56,16 +56,14 @@ export function ConsoleTournament({ code, claim, helper, leader }: { code: strin
   if (!profile && !view && state.closed === null && state.status !== 'gone') return frame(<KnsEmpty icon="⏳" title={t('online.connecting')} />);
   if (!profile && !(view && isLocalView(view))) {
     return frame(
-      <KnsSection title={t('online.profile')}>
-        <ConsoleProfileForm
-          initial={null}
-          submitLabel={t('online.enter')}
-          onSave={(next) => {
-            saveOwnProfile(next);
-            setProfile(next);
-          }}
-        />
-      </KnsSection>,
+      <ConsoleProfileForm
+        initial={null}
+        submitLabel={t('online.enter')}
+        onSave={(next) => {
+          saveOwnProfile(next);
+          setProfile(next);
+        }}
+      />,
       t('tournament.title'),
     );
   }

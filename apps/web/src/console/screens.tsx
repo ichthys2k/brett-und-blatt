@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { lazy, Suspense, type ReactElement } from 'react';
 import type { Route } from '../lib/router';
 import { classicScreen } from '../screens/classicScreen';
 import { ClassicInFrame } from './ClassicInFrame';
@@ -8,11 +8,19 @@ import { ConsoleLibrary } from './ConsoleLibrary';
 import { ConsoleBoard } from './ConsoleBoard';
 import { ConsoleOnline } from './ConsoleOnline';
 import { ConsoleOptions } from './ConsoleOptions';
-import { ConsoleAccount, ConsolePass } from './ConsolePass';
-import { ConsoleTournaments } from './ConsoleTournaments';
-import { ConsoleTournament } from './tournament/ConsoleTournament';
 import { placeForRoute } from './consoleTabs';
 import { Gallery } from './Gallery';
+
+// Seltener gebrauchte, große Bildschirme laden erst bei Bedarf (#635): Das Hauptpaket bleibt unter der Grenze des
+// Service Workers (2 MiB) und startet schneller.
+const ConsoleTournaments = lazy(() => import('./ConsoleTournaments').then((m) => ({ default: m.ConsoleTournaments })));
+const ConsoleTournament = lazy(() => import('./tournament/ConsoleTournament').then((m) => ({ default: m.ConsoleTournament })));
+const ConsoleSeries = lazy(() => import('./ConsoleSeries').then((m) => ({ default: m.ConsoleSeries })));
+const ConsolePass = lazy(() => import('./ConsolePass').then((m) => ({ default: m.ConsolePass })));
+const ConsoleAccount = lazy(() => import('./ConsolePass').then((m) => ({ default: m.ConsoleAccount })));
+
+/** Nachgeladener Bildschirm; bis er da ist, bleibt die Fläche leer (meist nur einen Augenblick). */
+const later = (element: ReactElement) => <Suspense fallback={null}>{element}</Suspense>;
 
 /**
  * Konsolen-Bildschirm für eine Route oder `null`, wenn die klassische Seite ohne Rahmen gilt (#607). Seit #638
@@ -38,15 +46,17 @@ export function consoleScreen(route: Route): ReactElement | null {
     case 'board':
       return <ConsoleBoard />;
     case 'tournaments':
-      return <ConsoleTournaments />;
+      return later(<ConsoleTournaments />);
     case 'tournament':
-      return <ConsoleTournament key={route.code} code={route.code} claim={route.claim} helper={route.helper} leader={route.leader} />;
+      return later(<ConsoleTournament key={route.code} code={route.code} claim={route.claim} helper={route.helper} leader={route.leader} />);
+    case 'series':
+      return later(<ConsoleSeries key={route.code} code={route.code} leader={route.leader} />);
     case 'pass':
-      return <ConsolePass key={route.tab ?? ''} tab={route.tab} />;
+      return later(<ConsolePass key={route.tab ?? ''} tab={route.tab} />);
     case 'account':
       // Die Rückkehr von der Anmeldung (Ticket oder Fehler in der Adresse) bleibt die klassische Seite im Rahmen.
       if (route.ticket || route.error) return <ClassicInFrame tab="pass">{classicScreen(route)}</ClassicInFrame>;
-      return <ConsoleAccount />;
+      return later(<ConsoleAccount />);
     // Der Raum legt den Rahmen selbst um die Lobby; die Partie im Raum steht ohne Rahmen da.
     case 'room':
       return null;

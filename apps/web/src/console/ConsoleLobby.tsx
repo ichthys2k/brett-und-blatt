@@ -9,17 +9,18 @@ import {
   KnsDialog,
   KnsGrid,
   KnsInfoRow,
+  KnsList,
   KnsSection,
   KnsStepperRow,
   KnsTile,
   KnsToggleRow,
 } from '@brett-und-blatt/ui';
 import { useState, type ReactNode } from 'react';
-import { CustomCardsOverlay } from '../components/CustomCardsOverlay';
-import { CardSetLobbyControl, MemberRow, SeatRow, parseCatalogOption } from '../components/LobbyParts';
+import { ConsoleCustomCards } from './lobby/ConsoleCustomCards';
+import { parseCatalogOption } from '../components/LobbyParts';
+import { ConsoleCardSetRow, ConsoleMemberRow, ConsolePinRoomRow, ConsoleSeatRow, ConsoleTeamSummary } from './lobby/LobbyRows';
+import { ConsolePush } from './ConsolePush';
 import { QrCode } from '../components/OnlineParts';
-import { PinRoom } from '../components/PinRoom';
-import { TeamSummary } from '../components/Teams';
 import { t } from '../i18n';
 import { crestUrl } from '../lib/crest';
 import { describeTime } from '../lib/format';
@@ -40,7 +41,8 @@ type MessageKey = Parameters<typeof t>[0];
 /**
  * Lobby eines Raums in der Konsole (#642, U7), Muster „Detail“: links Raumcode, Spiel und Einladen, rechts
  * „Partie starten“, Spiel, Plätze, Regeln, Zeit, Raum und Mitglieder. Logik in `lib/useLobby.ts`; Platz- und
- * Mitgliedszeilen sind die gemeinsamen Bausteine aus `components/LobbyParts.tsx`.
+ * Mitgliedszeilen, Teams, Kartenset und „Ans Schwarze Brett“ sind seit dem Neubau Konsolen-Teile
+ * (`console/lobby/LobbyRows.tsx`).
  */
 export function ConsoleLobby({
   room,
@@ -48,7 +50,6 @@ export function ConsoleLobby({
   connection,
   isHost,
   onLeave,
-  pushToggle,
   voiceMenu,
 }: {
   room: RoomMessage;
@@ -56,7 +57,6 @@ export function ConsoleLobby({
   connection: RoomConnection;
   isHost: boolean;
   onLeave: () => void;
-  pushToggle?: ReactNode;
   voiceMenu?: ReactNode;
 }) {
   const l = useLobby(room, state, connection, isHost);
@@ -128,9 +128,9 @@ export function ConsoleLobby({
           )}
         </KnsSection>
         {isHost && lobby.gameId && (
-          <div className="kns-lobby-embed">
-            <CardSetLobbyControl gameId={lobby.gameId} checksum={l.checksum || undefined} onSet={(catalog) => send({ type: 'setCustomCardCatalog', catalog })} />
-          </div>
+          <KnsSection>
+            <ConsoleCardSetRow gameId={lobby.gameId} checksum={l.checksum || undefined} onSet={(catalog) => send({ type: 'setCustomCardCatalog', catalog })} />
+          </KnsSection>
         )}
 
         {game && seatRange && (
@@ -140,14 +140,13 @@ export function ConsoleLobby({
             )}
             {l.canFillSeats && <KnsActionRow label={t('online.fillSeats', { n: l.unseatedConnected })} action="🪑" onAction={() => send({ type: 'fillSeats' })} />}
             {isHost && teams && <KnsActionRow label={t('online.shuffleTeams')} action="🔀" onAction={() => send({ type: 'shuffleTeams' })} />}
-            <div className="kns-lobby-embed">
-              {teams && <TeamSummary names={teams.names} seats={lobby.seats} minPerTeam={teams.minPerTeam} />}
-              <ol className="kns-lobby-seats">
+            {teams && <ConsoleTeamSummary names={teams.names} seats={lobby.seats} minPerTeam={teams.minPerTeam} />}
+            <div className="kns-tournament-list">
+              <KnsList>
                 {lobby.seats.map((seat, index) => (
-                  <SeatRow
+                  <ConsoleSeatRow
                     key={index}
                     teams={teams}
-                    compact={lobby.seats.length > 10}
                     seatCount={lobby.seats.length}
                     index={index}
                     seat={seat}
@@ -159,7 +158,7 @@ export function ConsoleLobby({
                     send={send}
                   />
                 ))}
-              </ol>
+              </KnsList>
             </div>
           </KnsSection>
         )}
@@ -212,22 +211,23 @@ export function ConsoleLobby({
             <KnsToggleRow label={t('online.namesLocked')} hint={t('online.namesLockedHint')} checked={lobby.namesLocked ?? false} onChange={(locked) => send({ type: 'setNamesLocked', locked })} />
             {!room.match && <KnsToggleRow label={t('online.takeBack')} hint={t('online.takeBackHint')} checked={lobby.takeBack ?? true} onChange={(allowed) => send({ type: 'setTakeBack', allowed })} />}
             {lobby.isPublic && lobby.gameId && BOARD_SERVER && (
-              <div className="kns-lobby-embed">
-                <PinRoom code={room.code} />
-              </div>
+              <ConsolePinRoomRow code={room.code} />
             )}
           </KnsSection>
         )}
 
-        {pushToggle && <div className="kns-lobby-embed">{pushToggle}</div>}
+        {room.correspondence && state.push !== null && (
+          <ConsolePush enabled={state.push} onEnable={(message) => connection.send(message)} onDisable={() => connection.send({ type: 'pushUnsubscribe' })} />
+        )}
 
         <KnsSection title={t('online.members')} hint={!isHost && lobby.namesLocked ? t('online.namesLockedNotice') : undefined}>
-          <ul className="kns-lobby-embed kns-lobby-members">
+          <div className="kns-tournament-list">
+          <KnsList>
             {room.members.map((member, memberIndex) => {
               const seatIndex = lobby.seats.findIndex((seat) => seat.kind === 'human' && seat.memberId === member.id);
               const identity = seatIdentity({ index: seatIndex >= 0 ? seatIndex : memberIndex, kind: 'human', gameId: lobby.gameId ?? '', memberAvatar: member.avatar, memberCrest: member.crest });
               return (
-                <MemberRow
+                <ConsoleMemberRow
                   key={member.id}
                   member={member}
                   identity={identity}
@@ -243,11 +243,12 @@ export function ConsoleLobby({
                       send({ type: 'renameMember', memberId: member.id, name: profile.name, avatar: profile.avatar });
                     }
                   }}
-                  onKick={() => window.confirm(t('online.kickConfirm', { name: member.name })) && send({ type: 'kick', memberId: member.id })}
+                  onKick={() => send({ type: 'kick', memberId: member.id })}
                 />
               );
             })}
-          </ul>
+          </KnsList>
+          </div>
         </KnsSection>
       </div>
 
@@ -297,7 +298,7 @@ export function ConsoleLobby({
         </KnsDialog>
       )}
 
-      {l.showCustomCards && l.checksum && <CustomCardsOverlay checksum={l.checksum} catalog={parseCatalogOption(lobby.options?.customCardCatalog)} onClose={() => l.setShowCustomCards(false)} />}
+      {l.showCustomCards && l.checksum && <ConsoleCustomCards checksum={l.checksum} catalog={parseCatalogOption(lobby.options?.customCardCatalog)} onClose={() => l.setShowCustomCards(false)} />}
     </div>
   );
 }
