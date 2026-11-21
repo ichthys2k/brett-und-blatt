@@ -16,7 +16,7 @@ import {
   KnsToggleRow,
 } from '@brett-und-blatt/ui';
 import { useState, type ReactNode } from 'react';
-import { CustomCardsOverlay } from '../components/CustomCardsOverlay';
+import { ConsoleCustomCards } from './lobby/ConsoleCustomCards';
 import { parseCatalogOption } from '../components/LobbyParts';
 import { ConsoleCardSetRow, ConsoleMemberRow, ConsolePinRoomRow, ConsoleSeatRow, ConsoleTeamSummary } from './lobby/LobbyRows';
 import { ConsolePush } from './ConsolePush';
@@ -298,7 +298,7 @@ export function ConsoleLobby({
         </KnsDialog>
       )}
 
-      {l.showCustomCards && l.checksum && <CustomCardsOverlay checksum={l.checksum} catalog={parseCatalogOption(lobby.options?.customCardCatalog)} onClose={() => l.setShowCustomCards(false)} />}
+      {l.showCustomCards && l.checksum && <ConsoleCustomCards checksum={l.checksum} catalog={parseCatalogOption(lobby.options?.customCardCatalog)} onClose={() => l.setShowCustomCards(false)} />}
     </div>
   );
 }

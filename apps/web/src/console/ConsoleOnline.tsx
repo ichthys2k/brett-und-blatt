@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Avatar } from '../components/Avatar';
 import { ConsoleProfileForm } from './ConsoleProfileForm';
 import { formatTimeAgo, openRoomSeatsText } from '../components/OpenRooms';
-import { OrgRequestNotice } from '../components/OrgRequestNotice';
+import { ConsoleOrgNotice } from './ConsoleOrgNotice';
 import { ConsoleEmojiKeypad, ConsoleQrScanner } from './ConsoleCodeEntry';
 import { t } from '../i18n';
 import { GAME_SERVER } from '../lib/online';
@@ -57,7 +57,7 @@ export function ConsoleOnline() {
   return (
     <ConsoleFrame tab="online">
       <KnsPage title={t('online.title')} subtitle={t('console.online.subtitle')}>
-        <OrgRequestNotice />
+        <ConsoleOrgNotice />
         <KnsSection>
           <KnsLinkRow
             href={paths.pass}
