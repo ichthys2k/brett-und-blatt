@@ -9,13 +9,15 @@ import { findGame } from '../lib/registry';
 import { roleList } from '../lib/orgLabels';
 import { navigate, paths } from '../lib/router';
 import { storage } from '../lib/storage';
-import { applyOfflineMessage, createOfflineTournament, isOfflineCode, loadOfflineRecord, syncOfflineTournament } from '../lib/offlineTournament';
-import { buildIcs, calendarEvents, hasCalendarTimes } from '../lib/calendar';
+import { isOfflineCode, loadOfflineRecord } from '../lib/offlineTournament';
+import { hasCalendarTimes } from '../lib/calendar';
 import { PushToggle } from '../components/PushToggle';
-import { createTournament, useTournament, type TournamentState } from '../lib/tournament';
+import { useTournament, type TournamentState } from '../lib/tournament';
 import { FullscreenButton, Stage, useWakeLock } from './Display';
 import { Avatar } from '../components/Avatar';
 import { GUEST, useTournamentPage } from '../lib/useTournamentPage';
+import { NEXT_PHASE_FORMATS, copyTournament, nextPhaseChoices, nextPhaseRanking, saveAsTemplate, startNextPhase, syncOffline, type NextPhaseFormat } from '../lib/tournamentManage';
+import { exportCalendar, exportJson, exportMatchesCsv, exportTableCsv, hasTableExport } from '../lib/tournamentExport';
 import { GROUP_LETTERS, type Match, type Send, capsOf, clock, deadlineNote, deadlineShort, disciplineName, disciplineOfStage, drawAllowed, fieldName, hasSeries, isEveningView, isLocalView, koMatchName, matchTitle, matchdayName, outcomeNote, printableMatches, resultText, roundName, seriesNote, stageTitle, useLookup, withScore } from '../lib/tournamentText';
 
 /** Zeile „Deine Rolle in der Gruppe“ (#579): in Anmeldung und laufendem Turnier gleich. */
@@ -510,21 +512,13 @@ function CopyTools({ view }: { view: TournamentView }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const local = isLocalView(view);
-  const base = () => {
-    const { isPublic: _public, ...rest } = view.settings;
-    return { ...rest, ...(view.fields > 0 ? { fields: view.fields } : {}) };
-  };
   const copy = async (withEntrants: boolean) => {
     const profile = storage.loadProfile();
     if (!profile) return;
     setBusy(true);
     setError(null);
     try {
-      const name = `${view.settings.name} ${t('tournament.copySuffix')}`.slice(0, 40);
-      const entrants = withEntrants ? view.players.filter((p) => !p.pair && !p.pending && !p.withdrawn).map((p) => p.name) : [];
-      const code = await createTournament({ ...base(), name, isPublic: false } as TournamentSettings & { fields?: number }, profile, entrants);
-      storage.rememberTournament({ code, name });
-      navigate(paths.tournament(code));
+      navigate(paths.tournament(await copyTournament(view, withEntrants, profile, t('tournament.copySuffix'))));
     } catch {
       setError(t('online.serverError'));
     } finally {
@@ -547,7 +541,7 @@ function CopyTools({ view }: { view: TournamentView }) {
           onClick={() => {
             const name = window.prompt(t('tournament.templateName'), view.settings.name)?.trim();
             if (!name) return;
-            storage.saveTemplate({ name: name.slice(0, 40), settings: base() as unknown as Record<string, unknown> });
+            saveAsTemplate(view, name);
           }}
         >
           📑 {t('tournament.saveTemplate')}
@@ -1210,9 +1204,9 @@ function TableResultForm({ view, game, send, onDone }: { view: TournamentView; g
  */
 function NextPhase({ view }: { view: TournamentView }) {
   const players = view.players.filter((p) => !p.pair && !p.withdrawn);
-  const ranked = view.ranking.map((id) => view.players.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p && !p.pair && !p.withdrawn);
-  const [format, setFormat] = useState<'knockout' | 'double' | 'world' | 'swiss' | 'league' | 'lives' | 'dyp'>('knockout');
-  const choices = [2, 3, 4, 6, 8, 12, 16, 24, 32].filter((n) => n < ranked.length);
+  const ranked = nextPhaseRanking(view);
+  const [format, setFormat] = useState<NextPhaseFormat>('knockout');
+  const choices = nextPhaseChoices(ranked.length);
   const [take, setTake] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -1224,19 +1218,7 @@ function NextPhase({ view }: { view: TournamentView }) {
     setBusy(true);
     setError(null);
     try {
-      const s = view.settings;
-      const seeded = format === 'knockout' || format === 'double' || format === 'world';
-      const next = { name: `${s.name} · ${t('tournament.phase2')}`.slice(0, 40), gameId: s.gameId, format, time: 'normal' as const, days: 1, thirdPlace: false, isPublic: false, mode: 'local' as const, sport: s.sport, result: s.result ?? 'winner', draws: s.draws === true, fieldLabel: s.fieldLabel ?? 'Tisch', spectators: s.spectators === true, ...(seeded ? { seeded: true } : {}) };
-      const names = ranked.slice(0, count).map((p) => p.name);
-      let code: string;
-      if (isOfflineCode(view.code)) {
-        // Ohne Netz bleibt auch die nächste Phase auf diesem Gerät.
-        const created = createOfflineTournament(next, profile, view.fields);
-        if (!created || !applyOfflineMessage(created, profile, { type: 'addEntrants', names }).ok) throw new Error('offline');
-        code = created;
-      } else code = await createTournament({ ...next, fields: view.fields }, profile, names);
-      storage.rememberTournament({ code, name: `${s.name} · ${t('tournament.phase2')}`.slice(0, 40) });
-      navigate(paths.tournament(code));
+      navigate(paths.tournament(await startNextPhase(view, format, count, profile, t('tournament.phase2'))));
     } catch {
       setError(t('online.serverError'));
     } finally {
@@ -1249,8 +1231,8 @@ function NextPhase({ view }: { view: TournamentView }) {
       <div className="grid grid-cols-2 gap-3">
         <label className="block space-y-1 text-sm">
           <span>{t('tournament.nextPhaseFormat')}</span>
-          <select className="min-h-11 w-full rounded-xl border border-line bg-surface px-3" value={format} onChange={(e) => setFormat(e.target.value as typeof format)}>
-            {(['knockout', 'double', 'world', 'swiss', 'league', 'lives', 'dyp'] as const).map((f) => (
+          <select className="min-h-11 w-full rounded-xl border border-line bg-surface px-3" value={format} onChange={(e) => setFormat(e.target.value as NextPhaseFormat)}>
+            {NEXT_PHASE_FORMATS.map((f) => (
               <option key={f} value={f}>
                 {t(`tournament.format.${f}`)}
               </option>
@@ -1296,12 +1278,9 @@ function OfflineBar({ code }: { code: string }) {
   const sync = async () => {
     setBusy(true);
     setError(null);
-    const outcome = await syncOfflineTournament(code, profile);
+    const outcome = await syncOffline(code, profile);
     setBusy(false);
     if (!outcome.ok) return setError(outcome.error);
-    storage.rememberTournament({ code: outcome.code, name: record?.settings.name ?? outcome.code });
-    storage.updateTournament(outcome.code, { leader: true });
-    storage.forgetTournament(code);
     if (outcome.seriesError) window.alert(t('series.syncFailed', { error: outcome.seriesError }));
     navigate(paths.tournament(outcome.code));
   };
@@ -1836,7 +1815,7 @@ function LeaderTools({ view, code, state, send, claim, onBoard }: { view: Tourna
 // ---------------------------------------------------------------------------
 // Druck und Export (W-058 Stufe 2): über den Browser, „Als PDF speichern“ inklusive.
 
-type PrintKind = 'plan' | 'sheets' | 'tables' | 'certificates';
+export type PrintKind = 'plan' | 'sheets' | 'tables' | 'certificates';
 
 /** Partien in Spielreihenfolge, ohne Freilose und ohne Partien, die nie zustande kommen. */
 /**
@@ -1845,42 +1824,18 @@ type PrintKind = 'plan' | 'sheets' | 'tables' | 'certificates';
  */
 function CalendarButtons({ view }: { view: TournamentView }) {
   const { label } = useLookup(view);
-  const names = new Map(view.players.map((p) => [p.id, p.name]));
-  const exportCalendar = (mine: boolean) => {
-    const url = `${location.origin}${location.pathname}${paths.tournament(view.code)}`;
-    const events = calendarEvents(
-      view,
-      {
-        player: (id) => (id ? (names.get(id) ?? label(id)) : t('tournament.nobody')),
-        title: (id) => {
-          const m = view.matches.find((x) => x.id === id);
-          return m ? matchTitle(view, m) : id;
-        },
-        field: (n) => fieldName(view, n),
-        deadline: t('tournament.cal.deadline'),
-      },
-      { mine, url },
-    );
-    const base = view.settings.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'turnier';
-    const blob = new Blob([buildIcs(events, { name: view.settings.name, now: Date.now() })], { type: 'text/calendar;charset=utf-8' });
-    const href = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = href;
-    a.download = `${base}-${mine ? 'meine-partien' : 'zeitplan'}.ics`;
-    a.click();
-    URL.revokeObjectURL(href);
-  };
+  const exportCalendarFile = (mine: boolean) => exportCalendar(view, mine, label);
   const all = hasCalendarTimes(view, false);
   const mine = hasCalendarTimes(view, true);
   if (!all) return null;
   return (
     <div className={`grid gap-2 ${mine ? 'grid-cols-2' : 'grid-cols-1'}`} data-testid="calendar-buttons">
       {mine && (
-        <Button className="text-xs" onClick={() => exportCalendar(true)}>
+        <Button className="text-xs" onClick={() => exportCalendarFile(true)}>
           📅 {t('tournament.cal.mine')}
         </Button>
       )}
-      <Button className="text-xs" onClick={() => exportCalendar(false)}>
+      <Button className="text-xs" onClick={() => exportCalendarFile(false)}>
         📅 {t('tournament.cal.all')}
       </Button>
     </div>
@@ -1888,38 +1843,6 @@ function CalendarButtons({ view }: { view: TournamentView }) {
 }
 
 function PrintTools({ view, onPrint }: { view: TournamentView; onPrint: (kind: PrintKind) => void }) {
-  const download = (name: string, type: string, text: string) => {
-    const url = URL.createObjectURL(new Blob([text], { type }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = name;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-  const base = view.settings.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'turnier';
-  const names = new Map(view.players.map((p) => [p.id, p.name]));
-  const csvCell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
-  const csv = (rows: (string | number)[][]) => '\ufeff' + rows.map((row) => row.map(csvCell).join(';')).join('\r\n');
-  const exportMatches = () =>
-    download(
-      `${base}-partien.csv`,
-      'text/csv;charset=utf-8',
-      csv([
-        [t('tournament.csv.round'), t('tournament.csv.match'), t('tournament.csv.a'), t('tournament.csv.b'), t('tournament.csv.result'), t('tournament.csv.field')],
-        ...printableMatches(view).map((m) => [matchTitle(view, m), m.id, names.get(m.slots[0].player ?? '') ?? '', names.get(m.slots[1].player ?? '') ?? '', resultText(m), m.field !== undefined ? m.field + 1 : '']),
-      ]),
-    );
-  const exportTable = () => {
-    const rows = view.table.length > 0 ? view.table : view.groups.flatMap((g) => g.table);
-    download(
-      `${base}-tabelle.csv`,
-      'text/csv;charset=utf-8',
-      csv([
-        [t('tournament.table.place'), t('tournament.table.player'), t('tournament.table.played'), t('tournament.table.wins'), t('tournament.table.draws'), t('tournament.table.losses'), t('tournament.csv.scored'), t('tournament.csv.conceded'), t('tournament.table.points')],
-        ...rows.map((r, i) => [i + 1, names.get(r.player) ?? '', r.played, r.wins, r.draws, r.losses, r.scored, r.conceded, r.points]),
-      ]),
-    );
-  };
   const kinds: [PrintKind, string][] = [
     ['plan', `📋 ${t('tournament.print.plan')}`],
     ['sheets', `📝 ${t('tournament.print.sheets')}`],
@@ -1940,13 +1863,13 @@ function PrintTools({ view, onPrint }: { view: TournamentView; onPrint: (kind: P
         <p className="text-xs text-muted">{t('tournament.print.sheetsEmpty')}</p>
       )}
       <div className="grid grid-cols-3 gap-2">
-        <Button className="text-xs" onClick={exportMatches}>
+        <Button className="text-xs" onClick={() => exportMatchesCsv(view)}>
           ⬇️ {t('tournament.csv.matches')}
         </Button>
-        <Button className="text-xs" onClick={exportTable} disabled={view.table.length === 0 && view.groups.length === 0}>
+        <Button className="text-xs" onClick={() => exportTableCsv(view)} disabled={!hasTableExport(view)}>
           ⬇️ {t('tournament.csv.table')}
         </Button>
-        <Button className="text-xs" onClick={() => download(`${base}.json`, 'application/json', JSON.stringify({ ...view, helpers: [] }, null, 2))}>
+        <Button className="text-xs" onClick={() => exportJson(view)}>
           ⬇️ JSON
         </Button>
       </div>
@@ -2005,7 +1928,7 @@ function PrintTables({ view, sheets, heading }: { view: TournamentView; sheets: 
   );
 }
 
-function PrintView({ view, kind, onClose }: { view: TournamentView; kind: PrintKind; onClose: () => void }) {
+export function PrintView({ view, kind, onClose }: { view: TournamentView; kind: PrintKind; onClose: () => void }) {
   const { label } = useLookup(view);
   useEffect(() => {
     const timer = window.setTimeout(() => window.print(), 300);
