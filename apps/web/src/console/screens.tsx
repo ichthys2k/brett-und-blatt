@@ -9,6 +9,7 @@ import { ConsoleBoard } from './ConsoleBoard';
 import { ConsoleOnline } from './ConsoleOnline';
 import { ConsoleOptions } from './ConsoleOptions';
 import { ConsoleAccount, ConsolePass } from './ConsolePass';
+import { ConsoleTournaments } from './ConsoleTournaments';
 import { placeForRoute } from './consoleTabs';
 import { Gallery } from './Gallery';
 
@@ -35,6 +36,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return <ConsoleOnline />;
     case 'board':
       return <ConsoleBoard />;
+    case 'tournaments':
+      return <ConsoleTournaments />;
     case 'pass':
       return <ConsolePass key={route.tab ?? ''} tab={route.tab} />;
     case 'account':

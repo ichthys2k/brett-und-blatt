@@ -1,6 +1,6 @@
 # Konsole überall – die Konsolen-Oberfläche wird Standard (Vorhaben #635)
 
-Stand: 21.11.2026 (U1–U9 umgesetzt; die Konsole ist Standard). Vorgänger: [Konsolen-Oberfläche](konsole.md) (Vorhaben #607, umgesetzt). Maße, Muster und Bausteine: [Styleguide](konsole-styleguide.md), Abschnitte 9–13.
+Stand: 21.11.2026 (U1–U9 und U10a umgesetzt; die Konsole ist Standard). Vorgänger: [Konsolen-Oberfläche](konsole.md) (Vorhaben #607, umgesetzt). Maße, Muster und Bausteine: [Styleguide](konsole-styleguide.md), Abschnitte 9–13.
 
 > Mir gefällt das Steam UI sehr gut. Ich möchte, dass es der neue Standard wird. Und ich möchte auch, dass alle UI-Elemente im gesamten Spiel, also nicht nur Start und Bibliothek, sondern auch Online und auch die Optionen, neu aufgesetzt werden und ein UI haben, das Ähnliches wie das von SteamOS. Das betrifft alle UI-Elemente in allen Menüs. Außerdem möchte ich später dann auch innerhalb der einzelnen Spiele eine durchgängige UI haben, die sich an SteamOS orientiert. Das aber erst in der nächsten Phase. (Cornelius, 21.11.2026)
 
@@ -94,6 +94,7 @@ Jeder Schritt trägt hier Datum, PR und die wichtigsten Dateien ein.
 - **U7 Lobby (#642, 21.11.2026):** `console/ConsoleLobby.tsx` auf `lib/useLobby.ts`; Platz- und Mitgliedszeilen aus `components/LobbyParts.tsx` eingebettet (gestalterisch noch klassisch, Umbau später).
 - **U8 Schwarzes Brett (#643, 21.11.2026):** `console/ConsoleBoard.tsx` auf `lib/board.ts`.
 - **U9 Pass und Konto (#644, 21.11.2026):** `console/ConsolePass.tsx` (Profil mit fünf Kategorien, `#/pass?reiter=…`) und `ConsoleAccount`; Stempelheft, Pokalschrank, Album u. a. eingebettet.
+- **U10a Turniere (#645, 21.11.2026):** `console/ConsoleTournaments.tsx`; der Anlege-Assistent (`TournamentsPanel view="create"`) ist im Fenster eingebettet, nicht neu gebaut.
 
 ## 7. Phase 2 – Vormerkungen
 

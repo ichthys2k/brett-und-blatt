@@ -34,11 +34,15 @@ const SPORTS: { name: string; result: ResultKind; draws: boolean; fieldLabel: st
 ];
 
 /** Die eigenen Turniere und das Formular zum Anlegen, auf der Seite „Online spielen“. */
-export function TournamentsPanel({ profile }: { profile: Profile }) {
+/**
+ * `view` (#645): `all` = klassische Seite; in der Konsole `create` = nur der Assistent (im Fenster, sofort offen)
+ * und `manage` = Serien, Vorlagen und die Verwaltung der eigenen Turniere.
+ */
+export function TournamentsPanel({ profile, view = 'all' }: { profile: Profile; view?: 'all' | 'create' | 'manage' }) {
   // Bei jedem Zeichnen frisch: Ein übernommener Ausweis kann neue Turniere mitbringen.
   const known = storage.loadTournaments();
   const [, setListVersion] = useState(0);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(view === 'create');
   /** Assistent: 0 Was (Name, Spiel), 1 Wie (Form, Tempo, Regeln), 2 Wer (Sichtbarkeit). */
   const [step, setStep] = useState(0);
   const [mode, setMode] = useState<TournamentMode>('online');
@@ -197,17 +201,19 @@ export function TournamentsPanel({ profile }: { profile: Profile }) {
 
   return (
     <Section title={`🏆 ${t('tournament.title')}`}>
-      <p className="text-sm text-muted">{t('tournament.hint')}</p>
-      <SeriesCreate />
-      <SeriesPanel profile={profile} known={known} />
-      <TemplateList
-        profile={profile}
-        onChanged={() => {
-          setListVersion((n) => n + 1);
-          passChanged();
-        }}
-      />
-      {known.length > 0 && (
+      {view !== 'create' && <p className="text-sm text-muted">{t('tournament.hint')}</p>}
+      {view !== 'create' && <SeriesCreate />}
+      {view !== 'create' && <SeriesPanel profile={profile} known={known} />}
+      {view !== 'create' && (
+        <TemplateList
+          profile={profile}
+          onChanged={() => {
+            setListVersion((n) => n + 1);
+            passChanged();
+          }}
+        />
+      )}
+      {view !== 'create' && known.length > 0 && (
         <TournamentList
           known={known}
           profile={profile}
@@ -217,7 +223,7 @@ export function TournamentsPanel({ profile }: { profile: Profile }) {
           }}
         />
       )}
-      {!creating ? (
+      {view === 'manage' ? null : !creating ? (
         <Button className="w-full" onClick={() => setCreating(true)}>
           ➕ {t('tournament.create')}
         </Button>

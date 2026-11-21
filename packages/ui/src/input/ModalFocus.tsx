@@ -14,7 +14,11 @@ function focusEntry(modal: HTMLElement): void {
   const { candidates, byId } = collectFocusableCandidates(modal);
   const elements = candidates.map((c) => byId.get(c.id)!);
   const index = pickModalEntry(
-    elements.map((el) => ({ autofocus: el.hasAttribute('data-bub-autofocus') || el.hasAttribute('autofocus'), backdrop: /backdrop/.test(el.className.toString()) })),
+    elements.map((el) => ({
+      autofocus: el.hasAttribute('data-bub-autofocus') || el.hasAttribute('autofocus'),
+      backdrop: /backdrop/.test(el.className.toString()),
+      headerClose: el.classList.contains('kns-dialog-close'),
+    })),
   );
   if (index >= 0) elements[index]!.focus({ preventScroll: true });
 }

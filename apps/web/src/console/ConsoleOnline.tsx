@@ -33,15 +33,6 @@ export function ConsoleOnline() {
     setError(null);
   };
 
-  // Im Fenster „Raum beitreten“ beginnt der Controller beim ersten Bild, nicht beim Schließen-Knopf.
-  useEffect(() => {
-    if (panel !== 'code') return undefined;
-    const frame = requestAnimationFrame(() => {
-      const active = document.activeElement;
-      if (active?.classList.contains('kns-dialog-close')) document.querySelector<HTMLElement>('.kns-online-embed button:not([disabled])')?.focus();
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [panel]);
 
   if (!GAME_SERVER) {
     return (
