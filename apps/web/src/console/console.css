@@ -1554,3 +1554,41 @@
 :root[data-shell='console'] .kns-keypad-wide .kns-keypad-key {
   font-size: var(--kns-title);
 }
+
+/* ---------- Einstellen auf der Spielseite (#607, Nachbau) ---------- */
+
+:root[data-shell='console'] .kns-setup-seat-title {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-setup-bot {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-setup-bot .bub-av-img {
+  width: calc(4 * var(--kns-u));
+  height: calc(4 * var(--kns-u));
+  border-radius: 999px;
+}
+
+:root[data-shell='console'] .kns-setup-extra {
+  padding: calc(1.5 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+}
+
+:root[data-shell='console'] .kns-howto {
+  margin: 0;
+  padding-left: calc(3 * var(--kns-u));
+  line-height: 1.6;
+}
+
+:root[data-shell='console'] .kns-howto li + li {
+  margin-top: var(--kns-u);
+}

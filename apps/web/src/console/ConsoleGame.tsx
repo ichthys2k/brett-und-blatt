@@ -1,9 +1,7 @@
 import { KnsButton, useInputIntent } from '@brett-und-blatt/ui';
 import type { BotLevel } from '@brett-und-blatt/engine';
 import { useRef, useState } from 'react';
-import { CardSetNote } from '../components/CardSetNote';
-import { HowToList } from '../components/HowTo';
-import { SetupForm } from '../components/SetupForm';
+import { ConsoleSetupForm } from './ConsoleSetupForm';
 import { t } from '../i18n';
 import { controllerGrade } from '../lib/controllerGrade';
 import { crestUrl } from '../lib/crest';
@@ -125,8 +123,7 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
           </button>
           {panel === 'configure' && (
             <div ref={panelRef} className="kns-panel">
-              <CardSetNote gameId={info.id} />
-              <SetupForm state={state as ReadySetupState} gameId={gameId} />
+              <ConsoleSetupForm state={state as ReadySetupState} gameId={gameId} />
             </div>
           )}
 
@@ -135,7 +132,11 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
           </button>
           {panel === 'howto' && (
             <div ref={panelRef} className="kns-panel" tabIndex={-1}>
-              <HowToList info={info} />
+              <ul className="kns-howto">
+                {info.howToPlay.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
               <KnsButton onClick={close}>{t('console.close')}</KnsButton>
             </div>
           )}

@@ -17,7 +17,8 @@ export function ConsolePieceSets({ title, hint }: { title: string; hint: string 
   );
 }
 
-function PieceSetChoice({ game }: { game: PieceGame }) {
+/** Auswahl für ein einzelnes Spiel (Optionen und Spielseite). */
+export function PieceSetChoice({ game }: { game: PieceGame }) {
   const current = usePieceSet(game.id);
   const inspect = useInspect();
   const visible = PIECE_SET_IDS.filter((id) => id === 'classic' || Boolean(game.previews[id]));

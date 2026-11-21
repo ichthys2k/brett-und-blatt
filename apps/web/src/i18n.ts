@@ -1036,6 +1036,8 @@ const de = {
   'console.lobby.cardSetUseAction': 'Verwenden',
   'console.pass.learnStamps': 'Lernen',
   'console.pass.learnStampsHint': 'Lerntage in Folge im Karteikasten: 1, 5 und 10. A zeigt, was ein Stempel bedeutet.',
+  'console.setup.who': 'Wer spielt?',
+  'console.setup.level': 'Stärke',
   'console.tournament.noTable': 'Im K.-o.-System gibt es keine Tabelle – der Baum steht im Spielplan.',
   'console.pass.tabs': 'Bereiche des Passes',
   'console.pass.noProfile': 'Noch ohne Namen',

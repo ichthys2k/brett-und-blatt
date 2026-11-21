@@ -1,0 +1,169 @@
+import { BOT_LEVELS, resolveOptions, teamsFor, timePresetsOf, type TimePresetId } from '@brett-und-blatt/engine';
+import { CardInspectProvider, KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsSection, KnsStepperRow, KnsTextRow } from '@brett-und-blatt/ui';
+import { Avatar } from '../components/Avatar';
+import { t } from '../i18n';
+import { CARD_SET_GAMES, useActiveCardSet, useChangedCatalog } from '../lib/activeCardSet';
+import { botAvatar, botName } from '../lib/botPortraits';
+import { describeTime, levelLabel } from '../lib/format';
+import { passBook } from '../lib/passes';
+import { PIECE_GAMES } from '../lib/pieceGames';
+import { navigate, paths } from '../lib/router';
+import { TIME_PRESETS, selectableBotsOf, visibleOptionsOf } from '../lib/setupDraftCore';
+import type { ReadySetupState } from '../lib/useSetupDraft';
+import { PieceSetChoice } from './ConsolePieceSets';
+
+type MessageKey = Parameters<typeof t>[0];
+const TEAM_ICONS = ['☀️', '🌙', '🌿', '🔥'];
+
+/**
+ * „Einstellen“ auf der Spielseite der Konsole (#607, Nachbau von `components/SetupForm.tsx` nach „kompletter
+ * Neubau“): Plätze, Regeln, Zusatzfelder des Spiels, Figurensatz und Zeit als Zeilen. Zustand und Start kommen
+ * weiter aus `lib/useSetupDraft.ts`.
+ */
+export function ConsoleSetupForm({ state, gameId }: { state: ReadySetupState; gameId: string }) {
+  const { game, draft, update, setOption, updateSeat, setCount } = state;
+  const { info, module, ui } = game;
+  const pieceGame = PIECE_GAMES.find((g) => g.id === info.id);
+  const teamsInfo = teamsFor(info, draft.options, draft.seats.length);
+  const visibleOptions = visibleOptionsOf(game, draft).filter((spec) => !spec.customUi);
+  const passes = passBook.list();
+  return (
+    <>
+      <ConsoleCardSetNote gameId={info.id} />
+      <KnsSection title={t('setup.players')} hint={teamsInfo ? t('setup.teamsAlternate') : undefined}>
+        {info.players.min < info.players.max && <KnsStepperRow label={t('setup.playerCount')} value={draft.seats.length} min={info.players.min} max={info.players.max} onChange={setCount} />}
+        {draft.seats.length === 2 && <KnsActionRow label={t('setup.swap')} action="⇅" onAction={() => update({ seats: [...draft.seats].reverse() })} />}
+      </KnsSection>
+      {draft.seats.map((seat, index) => {
+        const seatLabel = ui.seatLabel(index, draft.seats.length);
+        const team = teamsInfo ? index % teamsInfo.count : null;
+        const bots = selectableBotsOf(module);
+        const activeBot = bots.find((b) => b.id === seat.botId) ?? bots[0]!;
+        const levels = activeBot?.levels ?? BOT_LEVELS;
+        return (
+          <KnsSection
+            key={index}
+            className="kns-setup-seat"
+            title={
+              <span className="kns-setup-seat-title">
+                <ui.SeatSymbol seat={index} seats={draft.seats.length} className="kns-seat-symbol" />
+                {seatLabel}
+                {team !== null && teamsInfo && <span className={`kns-chip kns-team kns-team-${team}`}>{`${TEAM_ICONS[team] ?? '●'} ${teamsInfo.names[team] ?? ''}`}</span>}
+              </span>
+            }
+          >
+            <KnsChoiceRow<'human' | 'bot'>
+              label={t('console.setup.who')}
+              mode="inline"
+              value={seat.kind}
+              onChange={(kind) => updateSeat(index, { kind })}
+              choices={[
+                { value: 'human', label: t('setup.human') },
+                { value: 'bot', label: t('setup.bot') },
+              ]}
+            />
+            {seat.kind === 'human' && passes.length > 1 && (
+              <KnsChoiceRow
+                label={t('passes.seatPass')}
+                mode="dialog"
+                value={seat.passId ?? ''}
+                onChange={(id) => {
+                  const entry = passes.find((p) => p.id === id);
+                  updateSeat(index, { passId: entry?.id, name: entry ? entry.name : seat.name });
+                }}
+                choices={[{ value: '', label: t('passes.seatOwn') }, ...passes.map((entry) => ({ value: entry.id, label: `${entry.avatar} ${entry.name || t('passes.noName')}`.trim() }))]}
+              />
+            )}
+            {seat.kind === 'human' && !seat.passId && (
+              <KnsTextRow label={t('setup.name')} placeholder={t('setup.defaultName', { n: index + 1 })} maxLength={24} value={seat.name} onChange={(name) => updateSeat(index, { name })} />
+            )}
+            {seat.kind === 'bot' && (
+              <>
+                <div className="kns-row">
+                  <span className="kns-row-text">
+                    <span className="kns-row-label kns-setup-bot">
+                      <Avatar value={botAvatar(gameId)} />
+                      {botName(gameId)}
+                    </span>
+                  </span>
+                </div>
+                {bots.length > 1 && (
+                  <KnsChoiceRow
+                    label="Bot"
+                    value={activeBot.id}
+                    onChange={(botId) => {
+                      const nextBot = bots.find((b) => b.id === botId);
+                      const nextLevel = nextBot && !nextBot.levels.includes(seat.level) ? nextBot.levels[0]! : seat.level;
+                      updateSeat(index, { botId, level: nextLevel });
+                    }}
+                    choices={bots.map((b) => ({ value: b.id, label: b.name }))}
+                  />
+                )}
+                {levels.length > 1 ? (
+                  <KnsChoiceRow label={t('console.setup.level')} value={seat.level} onChange={(level) => updateSeat(index, { level })} choices={levels.map((level) => ({ value: level, label: levelLabel(level) }))} />
+                ) : (
+                  <KnsActionRow label={`${t('console.setup.level')}: ${levelLabel(levels[0] ?? 'hard')} (Großmeister)`} action="✓" disabled onAction={() => undefined} />
+                )}
+              </>
+            )}
+          </KnsSection>
+        );
+      })}
+
+      {visibleOptions.length > 0 && (
+        <KnsSection title={t('setup.rules')}>
+          {visibleOptions.map((spec) => {
+            const current = draft.options[spec.id] ?? spec.default;
+            return (
+              <KnsChoiceRow
+                key={spec.id}
+                label={spec.label}
+                hint={spec.description}
+                value={String(current)}
+                onChange={(next) => update({ options: { ...draft.options, [spec.id]: spec.choices.find((choice) => String(choice.value) === next)?.value ?? next } })}
+                choices={spec.choices.map((choice) => ({ value: String(choice.value), label: choice.label }))}
+              />
+            );
+          })}
+        </KnsSection>
+      )}
+
+      {ui.SetupExtra && (
+        <div className="kns-setup-extra">
+          <ui.SetupExtra options={resolveOptions(module, draft.options)} seats={draft.seats.length} setOption={setOption} />
+        </div>
+      )}
+
+      {pieceGame && (
+        <CardInspectProvider>
+          <KnsSection title={t('pieces.title')}>
+            <PieceSetChoice game={pieceGame} />
+          </KnsSection>
+        </CardInspectProvider>
+      )}
+
+      <KnsSection title={t('setup.time')}>
+        <KnsChoiceRow<TimePresetId>
+          label={t('setup.time')}
+          hint={describeTime(timePresetsOf(module, draft.options)[draft.time])}
+          value={draft.time}
+          onChange={(time) => update({ time })}
+          choices={TIME_PRESETS.map((preset) => ({ value: preset, label: t(`time.${preset}` as MessageKey), hint: describeTime(timePresetsOf(module, draft.options)[preset]) }))}
+        />
+      </KnsSection>
+    </>
+  );
+}
+
+/** Hinweis vor dem Start (#270): Für diese Partie gilt das aktive Kartenset aus der Bibliothek. */
+function ConsoleCardSetNote({ gameId }: { gameId: string }) {
+  const set = useActiveCardSet();
+  const changed = useChangedCatalog(gameId, set?.catalog);
+  const part = CARD_SET_GAMES[gameId];
+  if (!part || !set || !changed) return null;
+  const count = Object.keys(changed[part]).length;
+  const text = changed.quartettSet
+    ? `🎴 Eigenes Quartett-Set „${changed.quartettSet.name}“ aus Anki (${changed.quartettSet.cards.length} Karten) ersetzt das gewählte Set, auch für die Bots.`
+    : `🎴 Eigenes Kartenset „${set.name}“ (Anki #${set.catalog.checksum}): ${count} geänderte ${count === 1 ? 'Karte gilt' : 'Karten gelten'} für diese Partie, auch für die Bots.`;
+  return <KnsBanner action={<KnsButton onClick={() => navigate(paths.library)}>In der Bibliothek ändern</KnsButton>}>{text}</KnsBanner>;
+}
