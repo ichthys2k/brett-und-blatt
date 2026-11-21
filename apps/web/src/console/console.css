@@ -949,7 +949,269 @@
   padding: calc(1 * var(--kns-u));
 }
 
-/* Assistent und Verwaltung: Bausteine der klassischen Seite in normaler Schriftgröße. */
-:root[data-shell='console'] .kns-tournaments-embed {
-  font-size: 1rem;
+
+/* ---------- Schritte im Fenster (Muster „Schritte“, #645) ---------- */
+
+:root[data-shell='console'] .kns-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(1 * var(--kns-u));
+  margin: 0 0 calc(2 * var(--kns-u));
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+
+:root[data-shell='console'] .kns-steps > li {
+  padding: calc(0.75 * var(--kns-u)) calc(1 * var(--kns-u));
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: var(--kns-text-s);
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .kns-steps > li[aria-current='step'] {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+:root[data-shell='console'] .kns-steps-body {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-steps-body .kns-section + .kns-section {
+  margin-top: 0;
+}
+
+:root[data-shell='console'] .kns-row .kns-field {
+  flex: 1 1 100%;
+}
+
+/* Verwalten (#645): Fenster aus Zeilen, Knopfreihe, Tabellen. */
+:root[data-shell='console'] .kns-manage {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-manage .kns-section + .kns-section {
+  margin-top: 0;
+}
+
+:root[data-shell='console'] .kns-manage-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(1 * var(--kns-u));
+  padding: calc(1.5 * var(--kns-u)) calc(2 * var(--kns-u));
+}
+
+/* ---------- Profil-Formular (#646) ---------- */
+
+:root[data-shell='console'] .kns-profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-profile-avatar-label {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(1.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-profile-avatar,
+:root[data-shell='console'] .kns-avatar-choice {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+:root[data-shell='console'] .kns-profile-avatar {
+  width: calc(6 * var(--kns-u));
+  height: calc(6 * var(--kns-u));
+  font-size: var(--kns-title);
+}
+
+:root[data-shell='console'] :is(.kns-profile-avatar, .kns-avatar-choice) .bub-av-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+:root[data-shell='console'] .kns-profile-submit {
+  width: 100%;
+}
+
+:root[data-shell='console'] .kns-avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(9 * var(--kns-u)), 1fr));
+  gap: calc(1 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-avatar-choice {
+  width: 100%;
+  aspect-ratio: 1;
+  border: 2px solid transparent;
+  background: var(--color-surface);
+  font-size: var(--kns-title);
+  cursor: pointer;
+}
+
+:root[data-shell='console'] .kns-avatar-choice[aria-checked='true'] {
+  border-color: var(--color-accent);
+}
+
+/* ---------- Turnierseite (#646) ---------- */
+
+:root[data-shell='console'] .kns-tournament-notes {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--kns-text-s);
+}
+
+:root[data-shell='console'] .kns-tournament-body {
+  display: flex;
+  flex-direction: column;
+  gap: calc(3 * var(--kns-u));
+  min-width: 0;
+}
+
+:root[data-shell='console'] .kns-tournament-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(1.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-tournament-list .kns-list {
+  margin: 0;
+}
+
+:root[data-shell='console'] .kns-match-mine {
+  box-shadow: inset 4px 0 0 var(--color-accent);
+}
+
+:root[data-shell='console'] .kns-match-live {
+  box-shadow: inset 4px 0 0 var(--color-warning);
+}
+
+:root[data-shell='console'] .kns-withdrawn .kns-list-title {
+  color: var(--color-muted);
+  text-decoration: line-through;
+}
+
+:root[data-shell='console'] :is(.kns-my-match, .kns-tgame) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kns-u);
+  padding-bottom: calc(1.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-my-match-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kns-u);
+  padding-inline: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-tgame-seats {
+  margin: 0;
+  padding: 0 calc(2 * var(--kns-u));
+  list-style: none;
+}
+
+:root[data-shell='console'] .kns-tgame-seats li {
+  display: flex;
+  gap: var(--kns-u);
+  padding: calc(0.5 * var(--kns-u)) 0;
+}
+
+:root[data-shell='console'] .kns-tgame-seats .kns-tgame-you {
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .kns-tgame-place {
+  width: calc(4 * var(--kns-u));
+  color: var(--color-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-shell='console'] .kns-tgame-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-shell='console'] .kns-tgame-score {
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-shell='console'] .kns-link-dialog {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-link-dialog > :first-child:not(p) {
+  width: min(16rem, 60vw);
+}
+
+:root[data-shell='console'] .kns-link-text {
+  margin: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--color-muted);
+  font-size: var(--kns-text-s);
+  text-align: center;
+}
+
+:root[data-shell='console'] .kns-tournament-board {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: calc(3 * var(--kns-u));
+  overflow: auto;
+  padding: calc(3 * var(--kns-u));
+  background: var(--color-bg);
+  font-size: 1.15em;
+}
+
+:root[data-shell='console'] .kns-tournament-board-head {
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-tournament-board-head h1 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--kns-title);
+}
+
+:root[data-shell='console'] .kns-tournament-list {
+  padding: calc(1 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-tournament .kns-page-head + * {
+  margin-top: 0;
+}
+
+:root[data-shell='console'] .kns-tournament-actions + .kns-section,
+:root[data-shell='console'] .kns-tournament-actions + .kns-banner {
+  margin-top: calc(3 * var(--kns-u));
 }

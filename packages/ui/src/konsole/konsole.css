@@ -432,12 +432,13 @@
 :root[data-shell='console'] .kns-row-value {
   min-width: 0;
   color: var(--color-muted);
-  font-variant-numeric: tabular-nums;
   text-align: right;
   overflow-wrap: anywhere;
 }
 
+/* Zahlen in Zählern und Reglern springen nicht, wenn sich der Wert ändert. */
 :root[data-shell='console'] :is(.kns-stepper-value, .kns-slider + .kns-row-value) {
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -1104,4 +1105,60 @@
 
 :root[data-shell='console'][data-kns-layout='portrait'] .kns-banner-floating {
   bottom: calc(var(--kns-nav) + env(safe-area-inset-bottom) + calc(2 * var(--kns-u)));
+}
+
+/* ---------- Tabelle (#645) ---------- */
+
+:root[data-shell='console'] .kns-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-shell='console'] .kns-table :is(th, td) {
+  padding: calc(1 * var(--kns-u)) calc(1.5 * var(--kns-u));
+  text-align: left;
+}
+
+:root[data-shell='console'] .kns-table th {
+  color: var(--color-muted);
+  font-size: var(--kns-text-s);
+  font-weight: 600;
+}
+
+:root[data-shell='console'] .kns-table tbody tr {
+  border-top: 1px solid var(--color-line);
+}
+
+:root[data-shell='console'] .kns-table tbody tr[aria-current='true'] {
+  background: var(--color-surface-2);
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .kns-table td.kns-table-up {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .kns-table tr.kns-table-out {
+  color: var(--color-muted);
+  text-decoration: line-through;
+}
+
+/* Breite Tabellen rollen waagrecht in ihrem Abschnitt, nie die Seite. */
+:root[data-shell='console'] .kns-scroll-x {
+  overflow-x: auto;
+}
+
+/* Chip-Zeile (z. B. Runden eines Baums) in einem Abschnitt. */
+:root[data-shell='console'] .kns-chip-row {
+  display: flex;
+  gap: calc(1 * var(--kns-u));
+  padding: calc(1.5 * var(--kns-u)) calc(2 * var(--kns-u));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+:root[data-shell='console'] .kns-chip-row > .kns-chip {
+  flex: none;
 }

@@ -1,5 +1,6 @@
 export { KnsButton, type KnsButtonProps, type KnsButtonVariant } from './KnsButton';
 export { KnsDialog, type KnsDialogProps } from './KnsDialog';
+export { KnsConfirm, type KnsConfirmProps } from './KnsConfirm';
 export { KnsBanner, KnsCode, KnsEmpty, KnsField, KnsPage, KnsSection, type KnsBannerProps, type KnsCodeProps, type KnsEmptyProps, type KnsFieldProps, type KnsPageProps, type KnsSectionProps, type KnsTone } from './page';
 export {
   KnsActionRow,

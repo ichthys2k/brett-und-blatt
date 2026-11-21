@@ -1,219 +1,146 @@
-import type { OptionSpec, Options } from '@brett-und-blatt/engine';
-import { BEST_OF_CHOICES, DISCIPLINES_MAX, DISCIPLINES_MIN, EVENING_MINUTE_CHOICES, GROUP_COUNT_CHOICES, TABLE_ROUND_CHOICES, TABLE_SIZE_MAX, TABLE_SIZE_MIN, BEST_THIRD_GROUPS, DYP_ROUND_CHOICES, LEAGUE_ONLINE_MAX_PLAYERS, parseFieldCount, parsePointRules, parseTournamentSettings, LEAGUE_DAY_CHOICES, LIVES_CHOICES, TEAM_SIZE_CHOICES, TOURNAMENT_MAX_FIELDS, isTableGame, isTeamGame, isTournamentGame, validTeamSize, type ResultKind, type TournamentFormat, type TournamentMode, type TournamentSettings } from '@brett-und-blatt/online';
-import { useEffect, useState } from 'react';
+import { BEST_OF_CHOICES, DISCIPLINES_MAX, DISCIPLINES_MIN, EVENING_MINUTE_CHOICES, GROUP_COUNT_CHOICES, TABLE_ROUND_CHOICES, BEST_THIRD_GROUPS, DYP_ROUND_CHOICES, LEAGUE_ONLINE_MAX_PLAYERS, LEAGUE_DAY_CHOICES, LIVES_CHOICES, TOURNAMENT_MAX_FIELDS, type ResultKind, type TournamentFormat, type TournamentSettings } from '@brett-und-blatt/online';
+import { useState } from 'react';
 import { t } from '../i18n';
 import { passChanged } from '../lib/playerPass';
-import { games, loadGame } from '../lib/registry';
 import { navigate, paths } from '../lib/router';
 import { storage, type KnownTournament, type Profile, type TournamentTemplate } from '../lib/storage';
-import { seriesCsv, seriesStandings, type PointScheme, type SeriesRow } from '../lib/series';
-import { createOfflineTournament, isOfflineCode } from '../lib/offlineTournament';
-import { classAct, loadClasses } from '../lib/classes';
-import { loadOrgs, orgAct } from '../lib/orgServer';
+import { seriesCsv, type PointScheme, type SeriesRow } from '../lib/series';
+import { isOfflineCode } from '../lib/offlineTournament';
 import { createSeries, knownSeries } from '../lib/seriesServer';
-import { findGame as findGameInfo } from '../lib/registry';
-import { createTournament, deleteTournament, fetchTournamentView, tournamentExists } from '../lib/tournament';
 import { Button, Section } from './controls';
+import { createFromTemplate, deleteTournaments, evaluateSeries, forgetTournaments, missingTournaments } from '../lib/tournamentManage';
+import { SPORTS, tournamentGames, useCreatorGroups, useTournamentDraft } from '../lib/useTournamentDraft';
 
-const tournamentGames = games.filter(isTournamentGame).sort((a, b) => a.name.localeCompare(b.name, 'de'));
-/** Spiele für Tischrunden: drei und mehr Plätze (Stufe 3 Teil 3). */
-const tableGames = games.filter(isTableGame).sort((a, b) => a.name.localeCompare(b.name, 'de'));
-/** Spiele mit zwei festen Teams (Stufe 3 Teil 4): online als Turnier mit Teams. */
-const teamGames = games.filter(isTeamGame).sort((a, b) => a.name.localeCompare(b.name, 'de'));
 const FIELD = 'min-h-11 w-full rounded-xl border border-line bg-surface px-3';
 
-/** Vorlagen vor Ort: Was gezählt wird, ob Remis geht und wie die Spielstätten heißen. */
-const SPORTS: { name: string; result: ResultKind; draws: boolean; fieldLabel: string }[] = [
-  { name: 'Tischkicker', result: 'goals', draws: false, fieldLabel: 'Tisch' },
-  { name: 'Fußball', result: 'goals', draws: true, fieldLabel: 'Feld' },
-  { name: 'Volleyball', result: 'sets', draws: false, fieldLabel: 'Feld' },
-  { name: 'Tischtennis', result: 'sets', draws: false, fieldLabel: 'Platte' },
-  { name: 'Badminton', result: 'sets', draws: false, fieldLabel: 'Feld' },
-  { name: 'Darts', result: 'winner', draws: false, fieldLabel: 'Board' },
-  { name: 'Brettspiel', result: 'winner', draws: true, fieldLabel: 'Tisch' },
-];
-
 /** Die eigenen Turniere und das Formular zum Anlegen, auf der Seite „Online spielen“. */
-/**
- * `view` (#645): `all` = klassische Seite; in der Konsole `create` = nur der Assistent (im Fenster, sofort offen)
- * und `manage` = Serien, Vorlagen und die Verwaltung der eigenen Turniere.
- */
-export function TournamentsPanel({ profile, view = 'all' }: { profile: Profile; view?: 'all' | 'create' | 'manage' }) {
+/** Klassische Seite; die Konsole baut dieselben Abläufe in `console/ConsoleTournaments.tsx` (#645). */
+export function TournamentsPanel({ profile }: { profile: Profile }) {
   // Bei jedem Zeichnen frisch: Ein übernommener Ausweis kann neue Turniere mitbringen.
   const known = storage.loadTournaments();
   const [, setListVersion] = useState(0);
-  const [creating, setCreating] = useState(view === 'create');
-  /** Assistent: 0 Was (Name, Spiel), 1 Wie (Form, Tempo, Regeln), 2 Wer (Sichtbarkeit). */
-  const [step, setStep] = useState(0);
-  const [mode, setMode] = useState<TournamentMode>('online');
-  const [sportPreset, setSportPreset] = useState(SPORTS[0]!.name);
-  const [sport, setSport] = useState(SPORTS[0]!.name);
-  const [result, setResult] = useState<ResultKind>(SPORTS[0]!.result);
-  const [draws, setDraws] = useState(SPORTS[0]!.draws);
-  const [fieldLabel, setFieldLabel] = useState(SPORTS[0]!.fieldLabel);
-  const [fields, setFields] = useState(2);
-  const [groupCount, setGroupCount] = useState(0);
-  /** Setzliste (Stufe 4, vor Ort): Die Reihenfolge der Teilnehmerliste ist die Setzung. */
-  const [seeded, setSeeded] = useState(false);
-  /** Ohne Netz leiten (Stufe 6): Das Turnier liegt nur auf diesem Gerät und wird später mit dem Server abgeglichen. */
-  const [offline, setOffline] = useState(false);
-  /** Anmeldung mit Freigabe und Check-in (Stufe 5). */
-  const [approval, setApproval] = useState(false);
-  const [checkin, setCheckin] = useState(false);
-  /** Beste Dritte (Stufe 4, WM-Form vor Ort). */
-  const [bestThirds, setBestThirds] = useState(false);
-  /** Liga nach Kalender (Stufe 4): Beginn des ersten Spieltags und Abstand in Tagen. */
-  const [leagueDate, setLeagueDate] = useState('');
-  const [leagueDays, setLeagueDays] = useState(7);
-  /** Last One Standing (Stufe 4): Leben je Teilnehmer. */
-  const [lives, setLives] = useState(2);
-  const [returnRound, setReturnRound] = useState(false);
-  /** Spieleabend (Stufe 3 Teil 2): mehrere Disziplinen, je Spieltag eine. */
-  const [multi, setMulti] = useState(false);
-  const [picked, setPicked] = useState<string[]>([]);
-  const [localDisciplines, setLocalDisciplines] = useState('');
-  const [wishes, setWishes] = useState(true);
-  const [spectators, setSpectators] = useState(true);
-  /** Gruppe („Verein oder Schule“, #230): nur solche, in denen dieses Gerät Turniere anlegen darf. */
-  const groups = useCreatorGroups();
-  const [org, setOrg] = useState('');
-  const [points, setPoints] = useState({ win: 3, draw: 1, loss: 0 });
-  const pointsValid = points.win > points.draw && points.draw >= points.loss;
-  const [name, setName] = useState('');
-  const [gameId, setGameId] = useState(tournamentGames.find((g) => g.id === 'chess')?.id ?? tournamentGames[0]?.id ?? '');
-  const [format, setFormat] = useState<TournamentFormat>('world');
-  const [time, setTime] = useState<TournamentSettings['time']>('normal');
-  /** Tempo: „d7“ = 7 Tage je Phase, „m20“ = Turnierabend mit 20 Minuten je Partie. */
-  const [pace, setPace] = useState('d7');
-  const [thirdPlace, setThirdPlace] = useState(false);
-  /** Platzierungsspiele für alle Plätze (Stufe 4). */
-  const [placements, setPlacements] = useState(false);
-  const [isPublic, setIsPublic] = useState(true);
-  const [specs, setSpecs] = useState<OptionSpec[]>([]);
-  const [options, setOptions] = useState<Options>({});
-  const [busy, setBusy] = useState(false);
-  /** Tischrunden: Wunschgröße der Tische, Rundenzahl, vor Ort ob wenig Punkte gewinnen. */
-  const [tableSize, setTableSize] = useState(4);
-  const [rounds, setRounds] = useState(4);
-  const [lowWins, setLowWins] = useState(false);
-  /** Best of N (Stufe 3 Teil 5): Partien je Begegnung, eigens für die K.-o.-Phase (0 = wie oben). */
-  const [bestOf, setBestOf] = useState(1);
-  const [bestOfKo, setBestOfKo] = useState(0);
-  const tables = format === 'tables';
-  // Zufallspartner gibt es nur vor Ort.
-  useEffect(() => {
-    if (mode !== 'local' && format === 'dyp') setFormat('world');
-  }, [mode, format]);
-  const gameList = tables ? tableGames : mode === 'local' ? tournamentGames : [...tournamentGames, ...teamGames].sort((a, b) => a.name.localeCompare(b.name, 'de'));
-  /** Teams: Spieler je Team beim gewählten Teamspiel (nur online). */
-  const [teamSize, setTeamSize] = useState(2);
-  const teamGame = mode !== 'local' && !tables && !(format === 'league' && multi) ? teamGames.find((g) => g.id === gameId) : undefined;
-  const teamChoices: number[] = teamGame ? TEAM_SIZE_CHOICES.filter((n) => validTeamSize(teamGame, n)) : [];
-  // Beim Wechsel der Form ein passendes Spiel wählen.
-  useEffect(() => {
-    if (gameList.some((g) => g.id === gameId)) return;
-    setGameId((gameList.find((g) => g.id === (tables ? 'skat' : 'chess')) ?? gameList[0])?.id ?? '');
-    if (sportPreset.startsWith('game:') && !gameList.some((g) => `game:${g.id}` === sportPreset)) pickSport(SPORTS[0]!.name);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tables]);
-
-  // Die Optionen stehen in den Regeln des Spiels, die erst bei Bedarf geladen werden.
-  useEffect(() => {
-    if (!creating || !gameId) return;
-    let live = true;
-    setSpecs([]);
-    setOptions({});
-    loadGame(gameId).then(({ module }) => {
-      if (live) setSpecs(module.options.filter((spec) => !spec.hidden && !spec.pattern && spec.choices.length > 1));
-    });
-    return () => {
-      live = false;
-    };
-  }, [creating, gameId]);
-
-  const valueOf = (spec: OptionSpec) => options[spec.id] ?? spec.default;
-  // Bei Teamspielen mit Bedingung (Kreuzbinokel) legt das Turnier die Option selbst fest.
-  const forcedOption = teamGame?.teams?.when?.option;
-  const visible = specs.filter((spec) => spec.id !== forcedOption && (!spec.when || Object.entries(spec.when).every(([id, values]) => values.includes(options[id] ?? specs.find((s) => s.id === id)?.default ?? ''))));
-  const [error, setError] = useState<string | null>(null);
-
-  const local = mode === 'local';
-  const localDisciplineCount = new Set(localDisciplines.split('\n').map((line) => line.trim()).filter(Boolean)).size;
-  /** Vor Ort gespieltes Brett-&-Blatt-Spiel (Stufe 3); leer bei einer Sportart. */
-  const localGame = sportPreset.startsWith('game:') ? sportPreset.slice(5) : '';
-  /** Mögliche Tischgrößen: die Plätze des Spiels, sonst 3 bis 8. */
-  const sizeGame = local ? (localGame ? gameList.find((g) => g.id === localGame) : undefined) : gameList.find((g) => g.id === gameId);
-  const sizeMin = Math.max(TABLE_SIZE_MIN, sizeGame?.players.min ?? TABLE_SIZE_MIN);
-  const sizeMax = Math.min(TABLE_SIZE_MAX, sizeGame?.players.max ?? TABLE_SIZE_MAX);
-  const sizeChoices = Array.from({ length: Math.max(0, sizeMax - sizeMin + 1) }, (_, i) => sizeMin + i);
-  const size = Math.min(sizeMax, Math.max(sizeMin, tableSize));
-  const pickSport = (preset: string) => {
-    setSportPreset(preset);
-    const game = preset.startsWith('game:') ? gameList.find((g) => g.id === preset.slice(5)) : undefined;
-    if (game) {
-      setSport(game.name);
-      setResult('winner');
-      setDraws(true);
-      setFieldLabel('Tisch');
-      return;
-    }
-    const found = SPORTS.find((item) => item.name === preset);
-    if (!found) return setSport('');
-    setSport(found.name);
-    setResult(found.result);
-    setDraws(found.draws);
-    setFieldLabel(found.fieldLabel);
-  };
-
-  const create = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const chosen = Object.fromEntries(visible.filter((spec) => valueOf(spec) !== spec.default).map((spec) => [spec.id, valueOf(spec)]));
-      const series = !tables && !teamGame && (!local || result === 'winner') ? { ...(bestOf > 1 ? { bestOf } : {}), ...(format === 'world' && bestOfKo ? { bestOfKo } : {}) } : {};
-      const tableSettings = tables ? { tableSize: size, rounds, ...(local && lowWins ? { lowWins: true } : {}) } : {};
-      const common = { name: name.trim(), format, ...(org && !offline ? { org } : {}), ...(format === 'lives' ? { lives } : {}), ...(format === 'dyp' ? { rounds } : {}), ...(checkin ? { checkin: true } : {}), ...(approval && !local ? { approval: true } : {}), thirdPlace: thirdPlace && (format === 'world' || format === 'knockout'), ...(placements && (format === 'world' || format === 'knockout') ? { placements: true } : {}), ...(format === 'league' && returnRound ? { returnRound: true } : {}), ...(format === 'league' && leagueDate && !Number.isNaN(new Date(leagueDate).getTime()) ? { leagueStart: new Date(leagueDate).getTime(), leagueDays } : {}), ...tableSettings, ...series };
-      const many = format === 'league' && multi;
-      const localList = localDisciplines.split('\n').map((line) => line.trim()).filter(Boolean);
-      const settings = local
-        ? { ...common, gameId: many ? '' : localGame, time: 'normal' as const, days: 1, isPublic: false, mode, sport: many ? t('tournament.multiSport') : sport.trim(), ...(many ? { disciplines: localList } : {}), result, draws, fieldLabel: fieldLabel.trim() || 'Tisch', spectators, fields, points, ...(format === 'world' && groupCount ? { groupCount } : {}), ...(format === 'world' && bestThirds && (BEST_THIRD_GROUPS as readonly number[]).includes(groupCount) ? { bestThirds: true } : {}), ...(seeded && (format === 'knockout' || format === 'double' || format === 'world') ? { seeded: true } : {}) }
-        : { ...common, ...(teamGame ? { teamSize: teamChoices.includes(teamSize) ? teamSize : teamChoices[0] } : {}), gameId: many ? picked[0]! : gameId, time, isPublic, options: many ? {} : chosen, ...(many ? { disciplines: picked, wishes } : {}), ...(pace.startsWith('m') ? { days: 1, minutes: Number(pace.slice(1)) } : { days: Number(pace.slice(1)) }) };
-      let code: string;
-      if (local && offline) {
-        // Ohne Netz: derselbe Turnierkern im Browser, geprüft wie auf dem Server.
-        const parsed = parseTournamentSettings(settings, (id) => {
-          const info = findGameInfo(id);
-          return info ? { info, options: [] } : undefined;
-        });
-        const created = parsed ? createOfflineTournament(parsed, profile, parseFieldCount(settings), parsePointRules(settings)) : null;
-        if (!created) throw new Error('offline');
-        code = created;
-      } else code = await createTournament(settings, profile);
-      storage.rememberTournament({ code, name: name.trim() });
-      passChanged();
-      navigate(paths.tournament(code));
-    } catch {
-      setError(t('online.serverError'));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const [creating, setCreating] = useState(false);
+  const {
+    step,
+    setStep,
+    mode,
+    setMode,
+    sportPreset,
+    setSportPreset,
+    sport,
+    setSport,
+    result,
+    setResult,
+    draws,
+    setDraws,
+    fieldLabel,
+    setFieldLabel,
+    fields,
+    setFields,
+    groupCount,
+    setGroupCount,
+    seeded,
+    setSeeded,
+    offline,
+    setOffline,
+    approval,
+    setApproval,
+    checkin,
+    setCheckin,
+    bestThirds,
+    setBestThirds,
+    leagueDate,
+    setLeagueDate,
+    leagueDays,
+    setLeagueDays,
+    lives,
+    setLives,
+    returnRound,
+    setReturnRound,
+    multi,
+    setMulti,
+    picked,
+    setPicked,
+    localDisciplines,
+    setLocalDisciplines,
+    wishes,
+    setWishes,
+    spectators,
+    setSpectators,
+    groups,
+    org,
+    setOrg,
+    points,
+    setPoints,
+    pointsValid,
+    name,
+    setName,
+    gameId,
+    setGameId,
+    format,
+    setFormat,
+    time,
+    setTime,
+    pace,
+    setPace,
+    thirdPlace,
+    setThirdPlace,
+    placements,
+    setPlacements,
+    isPublic,
+    setIsPublic,
+    specs,
+    setSpecs,
+    options,
+    setOptions,
+    busy,
+    setBusy,
+    tableSize,
+    setTableSize,
+    rounds,
+    setRounds,
+    lowWins,
+    setLowWins,
+    bestOf,
+    setBestOf,
+    bestOfKo,
+    setBestOfKo,
+    tables,
+    gameList,
+    teamSize,
+    setTeamSize,
+    teamGame,
+    teamChoices,
+    valueOf,
+    forcedOption,
+    visible,
+    error,
+    setError,
+    local,
+    localDisciplineCount,
+    localGame,
+    sizeGame,
+    sizeMin,
+    sizeMax,
+    sizeChoices,
+    size,
+    pickSport,
+    create,
+  } = useTournamentDraft(profile, creating);
 
   return (
     <Section title={`🏆 ${t('tournament.title')}`}>
-      {view !== 'create' && <p className="text-sm text-muted">{t('tournament.hint')}</p>}
-      {view !== 'create' && <SeriesCreate />}
-      {view !== 'create' && <SeriesPanel profile={profile} known={known} />}
-      {view !== 'create' && (
-        <TemplateList
-          profile={profile}
-          onChanged={() => {
-            setListVersion((n) => n + 1);
-            passChanged();
-          }}
-        />
-      )}
-      {view !== 'create' && known.length > 0 && (
+      <p className="text-sm text-muted">{t('tournament.hint')}</p>
+      <SeriesCreate />
+      <SeriesPanel profile={profile} known={known} />
+      <TemplateList
+        profile={profile}
+        onChanged={() => {
+          setListVersion((n) => n + 1);
+          passChanged();
+        }}
+      />
+      {known.length > 0 && (
         <TournamentList
           known={known}
           profile={profile}
@@ -223,7 +150,7 @@ export function TournamentsPanel({ profile, view = 'all' }: { profile: Profile; 
           }}
         />
       )}
-      {view === 'manage' ? null : !creating ? (
+      {!creating ? (
         <Button className="w-full" onClick={() => setCreating(true)}>
           ➕ {t('tournament.create')}
         </Button>
@@ -728,7 +655,7 @@ function TournamentList({ known, profile, onChanged }: { known: KnownTournament[
   };
   const archived = known.filter((item) => item.archived);
   const removeLocal = (codes: string[]) => {
-    for (const code of codes) storage.forgetTournament(code);
+    forgetTournaments(codes);
     setPicked((list) => list.filter((c) => !codes.includes(c)));
     onChanged();
   };
@@ -739,23 +666,14 @@ function TournamentList({ known, profile, onChanged }: { known: KnownTournament[
   const deletePicked = async () => {
     if (picked.length === 0 || !window.confirm(t('tournament.tidyDeleteConfirm', { n: picked.length }))) return;
     setBusy(true);
-    const counts = { deleted: 0, denied: 0, failed: 0 };
-    const done: string[] = [];
-    for (const code of picked) {
-      const outcome = await deleteTournament(code, profile);
-      if (outcome === 'deleted' || outcome === 'gone') {
-        counts.deleted++;
-        done.push(code);
-      } else counts[outcome]++;
-    }
+    const { counts, done } = await deleteTournaments(picked, profile);
     removeLocal(done);
     setNote(t('tournament.tidyResult', counts));
     setBusy(false);
   };
   const removeMissing = async () => {
     setBusy(true);
-    const missing: string[] = [];
-    for (const item of known) if ((await tournamentExists(item.code)) === false) missing.push(item.code);
+    const missing = await missingTournaments(known);
     removeLocal(missing);
     setNote(t('tournament.tidyMissingResult', { n: missing.length }));
     setBusy(false);
@@ -853,8 +771,7 @@ function TemplateList({ profile, onChanged }: { profile: Profile; onChanged: () 
     setBusy(template.name);
     setError(null);
     try {
-      const code = await createTournament({ ...(template.settings as unknown as TournamentSettings), name: name.slice(0, 40) }, profile);
-      storage.rememberTournament({ code, name: name.slice(0, 40) });
+      const code = await createFromTemplate(template, name, profile);
       onChanged();
       navigate(paths.tournament(code));
     } catch {
@@ -896,21 +813,6 @@ function TemplateList({ profile, onChanged }: { profile: Profile; onChanged: () 
  * Serie auf dem Server anlegen (#205): eigener Name, Code und Link; Turniere werden ihr zugeordnet und melden sich nach dem
  * Ende von selbst. Die eigenen Serien stehen darunter.
  */
-/** Gruppen („Verein oder Schule“), in denen dieses Gerät Turniere und Serien anlegen darf (#230, #231). */
-function useCreatorGroups(): { code: string; name: string }[] {
-  const [groups, setGroups] = useState<{ code: string; name: string }[]>([]);
-  useEffect(() => {
-    let alive = true;
-    const orgs = Promise.all(loadOrgs().map(async (entry) => ({ entry, reply: await orgAct(entry.code, 'view') }))).then((results) => results.filter(({ reply }) => reply.ok && reply.view.status === 'active' && reply.view.me?.capabilities.includes('createTournament')).map(({ entry }) => entry));
-    // Eine Klasse, die dieses Gerät leitet, ist ebenfalls eine Gruppe (#232).
-    const classes = Promise.all(loadClasses().map(async (entry) => ({ entry, reply: await classAct(entry.code, 'view') }))).then((results) => results.filter(({ reply }) => reply.ok && reply.view.lead).map(({ entry }) => ({ code: entry.code, name: `${entry.name} (Klasse)` })));
-    void Promise.all([orgs, classes]).then(([a, b]) => alive && setGroups([...a, ...b]));
-    return () => {
-      alive = false;
-    };
-  }, []);
-  return groups;
-}
 
 function SeriesCreate() {
   const [name, setName] = useState('');
@@ -989,20 +891,9 @@ function SeriesPanel({ profile, known }: { profile: Profile; known: KnownTournam
     setBusy(true);
     setNote(null);
     setRows(null);
-    const views = [];
-    let skipped = 0;
     // In der Reihenfolge der Auswahl; so lässt sich die zeitliche Folge bestimmen.
-    for (const code of picked) {
-      const view = await fetchTournamentView(code, profile);
-      if (view && view.phase === 'finished' && view.ranking.length > 0) views.push(view);
-      else skipped++;
-    }
-    setRows(
-      seriesStandings(
-        views.map((view) => ({ name: view.settings.name, players: view.players, matches: view.matches.map((m) => ({ stage: m.stage, id: m.id, slots: m.slots, outcome: m.outcome })), ranking: view.ranking })),
-        scheme,
-      ),
-    );
+    const { rows: next, skipped } = await evaluateSeries(picked, scheme, profile);
+    setRows(next);
     setNote(skipped > 0 ? t('tournament.seriesSkipped', { n: skipped }) : null);
     setBusy(false);
   };
