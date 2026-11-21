@@ -10,6 +10,7 @@ import { ConsoleOnline } from './ConsoleOnline';
 import { ConsoleOptions } from './ConsoleOptions';
 import { ConsoleAccount, ConsolePass } from './ConsolePass';
 import { ConsoleTournaments } from './ConsoleTournaments';
+import { ConsoleSeries } from './ConsoleSeries';
 import { ConsoleTournament } from './tournament/ConsoleTournament';
 import { placeForRoute } from './consoleTabs';
 import { Gallery } from './Gallery';
@@ -41,6 +42,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return <ConsoleTournaments />;
     case 'tournament':
       return <ConsoleTournament key={route.code} code={route.code} claim={route.claim} helper={route.helper} leader={route.leader} />;
+    case 'series':
+      return <ConsoleSeries key={route.code} code={route.code} leader={route.leader} />;
     case 'pass':
       return <ConsolePass key={route.tab ?? ''} tab={route.tab} />;
     case 'account':

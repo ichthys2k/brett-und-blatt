@@ -21,7 +21,7 @@ import { Wishes } from './TournamentDisplay';
 const pageLink = (path: string) => `${window.location.origin}${window.location.pathname}${path}`;
 
 /** Ein Link mit QR-Code und „Kopieren“ in einem Fenster. */
-function LinkDialog({ title, link, onClose, children }: { title: string; link: string; onClose: () => void; children?: React.ReactNode }) {
+export function LinkDialog({ title, link, onClose, children }: { title: string; link: string; onClose: () => void; children?: React.ReactNode }) {
   return (
     <KnsDialog title={title} size="m" onClose={onClose} actions={<KnsButton variant="primary" data-bub-autofocus="" onClick={() => void navigator.clipboard?.writeText(link)}>🔗 {t('tournament.copy')}</KnsButton>}>
       <div className="kns-link-dialog">

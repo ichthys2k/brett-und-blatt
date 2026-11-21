@@ -1,49 +1,21 @@
 import { seriesCsv, type PointScheme, type SeriesView } from '@brett-und-blatt/online';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Button, Section } from '../components/controls';
 import { TavernPage } from '../components/TavernPage';
 import { t } from '../i18n';
 import { navigate, paths } from '../lib/router';
-import { deleteSeries, fetchSeries, issueSeriesTransfer, manageSeries, rememberSeries, takeSeriesLeadership, type SeriesAction } from '../lib/seriesServer';
+import { deleteSeries, issueSeriesTransfer, manageSeries, type SeriesAction } from '../lib/seriesServer';
+import { seriesLinks, seriesTransferLink, useSeries } from '../lib/useSeries';
 import { QrCode } from '../components/OnlineParts';
 
 const FIELD = 'min-h-11 w-full rounded-xl border border-line bg-surface px-3';
-/** Die Rangliste aktualisiert sich von selbst, solange die Seite offen ist. */
-const REFRESH_MS = 30_000;
 
 /**
  * Serienseite (#205): gemeinsame Rangliste über mehrere Turniere, live aus dem Server. Mit `embed` die schlichte Ansicht zum
  * Einbetten; die Leitung (das anlegende Gerät) sieht zusätzlich Zuordnungscode und Verwaltung.
  */
 export function SeriesScreen({ code, embed = false, leader }: { code: string; embed?: boolean; leader?: string }) {
-  const [view, setView] = useState<SeriesView | null | 'failed' | undefined>(undefined);
-  const [takeError, setTakeError] = useState<string | null>(null);
-  const load = useCallback(async () => {
-    const result = await fetchSeries(code);
-    setView((old) => (result === 'failed' && old && old !== 'failed' ? old : result));
-    if (result && result !== 'failed') rememberSeries({ code, name: result.name });
-  }, [code]);
-  // Übergabelink der bisherigen Leitung (#203 für Serien): einmal einlösen und aus der Adresszeile nehmen.
-  const took = useRef(false);
-  useEffect(() => {
-    if (!leader || took.current) return;
-    took.current = true;
-    window.history.replaceState(null, '', paths.series(code));
-    void takeSeriesLeadership(code, leader).then(async (error) => {
-      setTakeError(error);
-      await load();
-    });
-  }, [leader, code, load]);
-  useEffect(() => {
-    void load();
-    const timer = window.setInterval(() => void load(), REFRESH_MS);
-    const onVisible = () => document.visibilityState === 'visible' && void load();
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
-  }, [load]);
+  const { view, takeError, load } = useSeries(code, leader);
 
   const body =
     view === undefined ? (
@@ -144,9 +116,7 @@ function Tournaments({ view }: { view: SeriesView }) {
 
 /** Zuschaulink und Einbettung. */
 function Share({ code }: { code: string }) {
-  const base = `${window.location.origin}${window.location.pathname}`;
-  const link = `${base}${paths.series(code)}`;
-  const iframe = `<iframe src="${base}${paths.seriesEmbed(code)}" title="Serie" width="100%" height="500" style="border:0" loading="lazy"></iframe>`;
+  const { link, iframe } = seriesLinks(code);
   return (
     <details className="rounded-xl border border-line p-2">
       <summary className="cursor-pointer text-sm">🔗 {t('series.share')}</summary>
@@ -242,7 +212,7 @@ function Manage({ view, onChanged, onDeleted }: { view: SeriesView; onChanged: (
 function Transfer({ code }: { code: string }) {
   const [issued, setIssued] = useState<{ code: string; expiresAt: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const link = issued ? `${window.location.origin}${window.location.pathname}${paths.series(code)}?leitung=${issued.code}` : '';
+  const link = issued ? seriesTransferLink(code, issued.code) : '';
   return (
     <div className="space-y-2 rounded-xl border border-line p-3">
       <p className="text-sm font-semibold">🔑 {t('series.transferTitle')}</p>

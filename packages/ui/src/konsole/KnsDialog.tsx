@@ -1,4 +1,4 @@
-import { useId, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 
 export interface KnsDialogProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
   title: ReactNode;
@@ -16,6 +16,16 @@ export interface KnsDialogProps extends Omit<HTMLAttributes<HTMLDivElement>, 'ti
  */
 export function KnsDialog({ title, onClose, actions, size = 'm', children, className = '', onKeyDown, ...rest }: KnsDialogProps) {
   const titleId = useId();
+  const ref = useRef<HTMLDivElement>(null);
+  // Escape schließt nur, wenn der Fokus im Fenster steht. Nach einem Mausklick bleibt er sonst auf dem auslösenden
+  // Knopf hinter dem Fenster; dann bekommt das Fenster selbst den Fokus (die Fokusverwaltung darf vorher ein Ziel wählen).
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const dialog = ref.current;
+      if (dialog && !dialog.contains(document.activeElement)) dialog.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const keyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(event);
     if (event.defaultPrevented || event.key !== 'Escape') return;
@@ -26,7 +36,7 @@ export function KnsDialog({ title, onClose, actions, size = 'm', children, class
   return (
     <div className="kns-dialog-layer">
       <div className="kns-dialog-shade" aria-hidden="true" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className={`kns-dialog kns-dialog-${size} ${className}`.trim()} onKeyDown={keyDown} {...rest}>
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} className={`kns-dialog kns-dialog-${size} ${className}`.trim()} onKeyDown={keyDown} {...rest}>
         <header className="kns-dialog-head">
           <h2 id={titleId} className="kns-dialog-title">
             {title}

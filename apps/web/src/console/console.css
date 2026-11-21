@@ -1215,3 +1215,9 @@
 :root[data-shell='console'] .kns-tournament-actions + .kns-banner {
   margin-top: calc(3 * var(--kns-u));
 }
+
+/* Lange Codes (Zuordnungscode einer Serie, #647): kleiner, damit sie in eine Zeile passen. */
+:root[data-shell='console'] .kns-code-long .kns-code-value {
+  font-size: var(--kns-text-l);
+  letter-spacing: 0.08em;
+}
