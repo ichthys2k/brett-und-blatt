@@ -953,3 +953,43 @@
 :root[data-shell='console'] .kns-tournaments-embed {
   font-size: 1rem;
 }
+
+/* ---------- Schritte im Fenster (Muster „Schritte“, #645) ---------- */
+
+:root[data-shell='console'] .kns-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(1 * var(--kns-u));
+  margin: 0 0 calc(2 * var(--kns-u));
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+
+:root[data-shell='console'] .kns-steps > li {
+  padding: calc(0.75 * var(--kns-u)) calc(1 * var(--kns-u));
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: var(--kns-text-s);
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .kns-steps > li[aria-current='step'] {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+:root[data-shell='console'] .kns-steps-body {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-steps-body .kns-section + .kns-section {
+  margin-top: 0;
+}
+
+:root[data-shell='console'] .kns-row .kns-field {
+  flex: 1 1 100%;
+}

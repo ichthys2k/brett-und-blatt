@@ -27,7 +27,8 @@ Cornelius kann jede vor der Freigabe ändern; sie stehen auch in #635.
 7. **Fünf Hauptreiter** mit Unterreitern (Abschnitt 3). Alle Adressen bleiben.
 8. **Schnellzugriff** auf Start ☰ in den Menüs.
 9. **Nichts geht verloren.** Jede Funktion der klassischen Seite gibt es auf der neuen; Logik wird herausgelöst und geteilt, nicht abgeschrieben.
-10. **Nicht im Umfang:** die Partie (Phase 2), Tisch-Bildschirm, Beamer- und eingebettete Ansichten, VR-App, Text-Client, SNES, Server und Protokoll, neue Bilder und Klänge.
+10. **Kompletter Neubau (Entscheidung von Cornelius, 21.11.2026):** Keine Seite bettet klassische Bausteine ein; Formulare und Bausteine werden aus `Kns…`-Zeilen neu gebaut, die Logik vorher in Hooks oder `lib/` herausgelöst. Was in U5, U7, U9 und U10a noch eingebettet war, wird nachgezogen.
+11. **Nicht im Umfang:** die Partie (Phase 2), Tisch-Bildschirm, Beamer- und eingebettete Ansichten, VR-App, Text-Client, SNES, Server und Protokoll, neue Bilder und Klänge.
 
 ## 3. Navigation
 
@@ -94,7 +95,7 @@ Jeder Schritt trägt hier Datum, PR und die wichtigsten Dateien ein.
 - **U7 Lobby (#642, 21.11.2026):** `console/ConsoleLobby.tsx` auf `lib/useLobby.ts`; Platz- und Mitgliedszeilen aus `components/LobbyParts.tsx` eingebettet (gestalterisch noch klassisch, Umbau später).
 - **U8 Schwarzes Brett (#643, 21.11.2026):** `console/ConsoleBoard.tsx` auf `lib/board.ts`.
 - **U9 Pass und Konto (#644, 21.11.2026):** `console/ConsolePass.tsx` (Profil mit fünf Kategorien, `#/pass?reiter=…`) und `ConsoleAccount`; Stempelheft, Pokalschrank, Album u. a. eingebettet.
-- **U10a Turniere (#645, 21.11.2026):** `console/ConsoleTournaments.tsx`; der Anlege-Assistent (`TournamentsPanel view="create"`) ist im Fenster eingebettet, nicht neu gebaut.
+- **U10a Turniere (#645, 21.11.2026):** `console/ConsoleTournaments.tsx`; der Anlege-Assistent ist seit der Entscheidung „kompletter Neubau“ (21.11.2026) neu gebaut: `console/ConsoleTournamentCreate.tsx` auf `lib/useTournamentDraft.ts`.
 
 ## 7. Phase 2 – Vormerkungen
 

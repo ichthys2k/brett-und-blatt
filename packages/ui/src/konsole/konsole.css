@@ -432,12 +432,13 @@
 :root[data-shell='console'] .kns-row-value {
   min-width: 0;
   color: var(--color-muted);
-  font-variant-numeric: tabular-nums;
   text-align: right;
   overflow-wrap: anywhere;
 }
 
+/* Zahlen in Zählern und Reglern springen nicht, wenn sich der Wert ändert. */
 :root[data-shell='console'] :is(.kns-stepper-value, .kns-slider + .kns-row-value) {
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 

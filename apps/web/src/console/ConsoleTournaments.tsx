@@ -7,6 +7,7 @@ import { GAME_SERVER, useOpenRooms } from '../lib/online';
 import { paths } from '../lib/router';
 import { storage, type KnownTournament } from '../lib/storage';
 import { ConsoleFrame } from './ConsoleFrame';
+import { ConsoleTournamentCreate } from './ConsoleTournamentCreate';
 
 const PHASE_ICON: Record<NonNullable<KnownTournament['phase']>, string> = { signup: '📝', running: '▶️', finished: '🏁' };
 
@@ -103,13 +104,7 @@ export function ConsoleTournaments() {
         </div>
       </KnsPage>
 
-      {dialog === 'create' && (
-        <KnsDialog title={t('tournament.create')} size="l" onClose={() => setDialog(null)}>
-          <div className="kns-tournaments-embed">
-            <TournamentsPanel profile={profile} view="create" />
-          </div>
-        </KnsDialog>
-      )}
+      {dialog === 'create' && <ConsoleTournamentCreate profile={profile} onClose={() => setDialog(null)} />}
       {dialog === 'manage' && (
         <KnsDialog title={t('console.tournaments.manage')} size="l" onClose={() => setDialog(null)}>
           <div className="kns-tournaments-embed">
