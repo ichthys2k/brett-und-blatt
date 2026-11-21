@@ -776,15 +776,6 @@
   list-style: none;
 }
 
-:root[data-shell='console'] .kns-lobby-seats {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 :root[data-shell='console'] .kns-lobby-invite {
   display: flex;
   flex-direction: column;
@@ -1311,4 +1302,51 @@
 
 :root[data-shell='console'] .kns-row.kns-pieces-row > .kns-row-text {
   flex: none;
+}
+
+/* ---------- Lobby-Zeilen (#642, Nachbau) ---------- */
+
+:root[data-shell='console'] .kns-seat-leading {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-seat-symbol {
+  display: block;
+  width: calc(4 * var(--kns-u));
+  height: calc(4 * var(--kns-u));
+  flex: none;
+}
+
+:root[data-shell='console'] .kns-member-away .kns-list-title {
+  color: var(--color-muted);
+}
+
+:root[data-shell='console'] .kns-team-row {
+  padding: var(--kns-u) calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-chip.kns-team {
+  border: 2px solid transparent;
+}
+
+:root[data-shell='console'] .kns-chip.kns-team-0 {
+  border-color: #f59e0b;
+  background: color-mix(in srgb, #f59e0b 15%, var(--color-surface));
+}
+
+:root[data-shell='console'] .kns-chip.kns-team-1 {
+  border-color: #0284c7;
+  background: color-mix(in srgb, #0284c7 15%, var(--color-surface));
+}
+
+:root[data-shell='console'] .kns-chip.kns-team-2 {
+  border-color: #059669;
+  background: color-mix(in srgb, #059669 15%, var(--color-surface));
+}
+
+:root[data-shell='console'] .kns-chip.kns-team-3 {
+  border-color: #e11d48;
+  background: color-mix(in srgb, #e11d48 15%, var(--color-surface));
 }

@@ -269,7 +269,7 @@ export function RoomScreen({ code: rawCode }: { code: string }) {
     // Konsole (#642): eigene Lobby im Rahmen; Meldungen wie in der klassischen Lobby darunter.
     return (
       <ConsoleFrame tab="online">
-        <ConsoleLobby room={room} state={state} connection={connection} isHost={isHost} onLeave={leave} pushToggle={pushToggle} voiceMenu={voiceMenu(false)} />
+        <ConsoleLobby room={room} state={state} connection={connection} isHost={isHost} onLeave={leave} voiceMenu={voiceMenu(false)} />
         {toasts}
         {errorBox}
         {banner}
