@@ -19,6 +19,8 @@ const ConsoleSeries = lazy(() => import('./ConsoleSeries').then((m) => ({ defaul
 const ConsolePass = lazy(() => import('./ConsolePass').then((m) => ({ default: m.ConsolePass })));
 const ConsoleClasses = lazy(() => import('./classes/ConsoleClasses').then((m) => ({ default: m.ConsoleClasses })));
 const ConsoleClass = lazy(() => import('./classes/ConsoleClass').then((m) => ({ default: m.ConsoleClass })));
+const ConsoleOrgs = lazy(() => import('./orgs/ConsoleOrgs').then((m) => ({ default: m.ConsoleOrgs })));
+const ConsoleOrg = lazy(() => import('./orgs/ConsoleOrg').then((m) => ({ default: m.ConsoleOrg })));
 const ConsoleAccount = lazy(() => import('./ConsolePass').then((m) => ({ default: m.ConsoleAccount })));
 
 /** Nachgeladener Bildschirm; bis er da ist, bleibt die Fläche leer (meist nur einen Augenblick). */
@@ -57,6 +59,10 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsoleClasses />);
     case 'class':
       return later(<ConsoleClass key={route.code} code={route.code} />);
+    case 'orgs':
+      return later(<ConsoleOrgs />);
+    case 'org':
+      return later(<ConsoleOrg key={route.code} code={route.code} invite={route.invite} />);
     case 'pass':
       return later(<ConsolePass key={route.tab ?? ''} tab={route.tab} />);
     case 'account':
