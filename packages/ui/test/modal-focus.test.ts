@@ -11,4 +11,8 @@ describe('Fenster mit Controller (#619)', () => {
     expect(pickModalEntry([{ autofocus: false, backdrop: true }, { autofocus: false, backdrop: false }])).toBe(1);
     expect(pickModalEntry([{ autofocus: false, backdrop: true }])).toBe(-1);
   });
+  it('Anfangsfokus überspringt das ✕ im Kopf eines KnsDialog, solange es anderes gibt (#645)', () => {
+    expect(pickModalEntry([{ autofocus: false, backdrop: false, headerClose: true }, { autofocus: false, backdrop: false }])).toBe(1);
+    expect(pickModalEntry([{ autofocus: false, backdrop: false, headerClose: true }])).toBe(0);
+  });
 });

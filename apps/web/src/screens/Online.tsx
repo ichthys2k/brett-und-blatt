@@ -1,4 +1,3 @@
-import { parseRoomCode } from '@brett-und-blatt/online';
 import { useState } from 'react';
 import { Button } from '../components/controls';
 import { EmojiKeypad, ProfileForm } from '../components/OnlineParts';
@@ -7,48 +6,18 @@ import { OrgRequestNotice } from '../components/OrgRequestNotice';
 import { QrScanner } from '../components/QrScanner';
 import { TavernPage } from '../components/TavernPage';
 import { t } from '../i18n';
-import { GAME_SERVER, createRoom, roomExists, useOpenRooms } from '../lib/online';
-import { saveOwnProfile } from '../lib/playerPass';
+import { GAME_SERVER } from '../lib/online';
+import { useOnlineHome } from '../lib/useOnlineHome';
 import { navigate, paths } from '../lib/router';
-import { storage, type Profile } from '../lib/storage';
 import { Avatar } from '../components/Avatar';
 
 type Panel = null | 'new' | 'code';
 
 /** Online Spiel (#184): offene Spiele live, „Neues Spiel“ (offen oder nur mit Code) und „Mit Code beitreten“. Turniere stehen nur unter „Turniere“. */
 export function Online() {
-  const [profile, setProfile] = useState<Profile | null>(() => storage.loadProfile());
+  const { profile, saveProfile, busy, error, create, join, rooms } = useOnlineHome();
   const [panel, setPanel] = useState<Panel>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [pasted, setPasted] = useState('');
-  const openRooms = useOpenRooms();
-
-  const create = async (isPublic: boolean) => {
-    setBusy(true);
-    setError(null);
-    try {
-      navigate(paths.room(await createRoom({ isPublic })));
-    } catch {
-      setError(t('online.serverError'));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const join = async (input: string) => {
-    // Auch ein ganzer Einladungslink geht: Der Code steht hinter „#/raum/“.
-    const fromLink = /#\/raum\/([^/?#\s]+)/.exec(input)?.[1];
-    const code = parseRoomCode(fromLink ? decodeURIComponent(fromLink) : input);
-    if (!code) return setError(t('online.notFound'));
-    setError(null);
-    try {
-      if (await roomExists(code)) navigate(paths.room(code));
-      else setError(t('online.notFound'));
-    } catch {
-      setError(t('online.serverError'));
-    }
-  };
 
   return (
     <TavernPage title="Online Spiel" subtitle="Mit anderen im Netz, ohne Konto.">
@@ -61,10 +30,7 @@ export function Online() {
           <ProfileForm
             initial={null}
             submitLabel="Los geht’s"
-            onSave={(next) => {
-              saveOwnProfile(next);
-              setProfile(next);
-            }}
+            onSave={saveProfile}
           />
         </section>
       ) : (
@@ -137,7 +103,7 @@ export function Online() {
             </button>
           </div>
 
-          <OpenRooms rooms={openRooms?.filter((room) => !room.tournament) ?? null} showEmpty />
+          <OpenRooms rooms={rooms} showEmpty />
         </>
       )}
 

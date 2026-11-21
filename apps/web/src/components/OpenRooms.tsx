@@ -5,7 +5,7 @@ import { hideRoom, loadHidden, showAllHidden } from '../lib/hiddenRooms';
 import { navigate, paths } from '../lib/router';
 import { Button } from './controls';
 
-function formatTimeAgo(timeMs: number, now: number): string {
+export function formatTimeAgo(timeMs: number, now: number): string {
   const diffSec = Math.max(0, Math.floor((now - timeMs) / 1000));
   if (diffSec < 60) return t('home.openGames.justNow');
   const diffMin = Math.floor(diffSec / 60);
@@ -13,15 +13,20 @@ function formatTimeAgo(timeMs: number, now: number): string {
   return t('home.openGames.hoursAgo', { n: Math.floor(diffMin / 60) });
 }
 
-function OpenGameCard({ room, now, onHide }: { room: OpenRoomListing; now: number; onHide?: () => void }) {
+/** Plätze einer offenen Runde als kurzer Text („1 Platz frei von 4“, „läuft“, „3 angemeldet“). */
+export function openRoomSeatsText(room: OpenRoomListing): string {
   const freeSeats = room.totalSeats - room.filledSeats;
-  const seatsText = room.running
+  return room.running
     ? t('join.running')
     : room.tournament
-    ? t('home.openGames.signedUp', { n: room.filledSeats })
-    : freeSeats === 1
-      ? t('home.openGames.oneSeat', { total: room.totalSeats })
-      : t('home.openGames.seats', { free: freeSeats, total: room.totalSeats });
+      ? t('home.openGames.signedUp', { n: room.filledSeats })
+      : freeSeats === 1
+        ? t('home.openGames.oneSeat', { total: room.totalSeats })
+        : t('home.openGames.seats', { free: freeSeats, total: room.totalSeats });
+}
+
+function OpenGameCard({ room, now, onHide }: { room: OpenRoomListing; now: number; onHide?: () => void }) {
+  const seatsText = openRoomSeatsText(room);
 
   return (
     <li className="bub-plop flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sm transition hover:shadow-md">
