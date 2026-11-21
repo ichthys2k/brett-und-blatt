@@ -1,6 +1,6 @@
 # Konsole überall – die Konsolen-Oberfläche wird Standard (Vorhaben #635)
 
-Stand: 21.11.2026 (U1–U6 umgesetzt; die Konsole ist Standard). Vorgänger: [Konsolen-Oberfläche](konsole.md) (Vorhaben #607, umgesetzt). Maße, Muster und Bausteine: [Styleguide](konsole-styleguide.md), Abschnitte 9–13.
+Stand: 21.11.2026 (U1–U7 umgesetzt; die Konsole ist Standard). Vorgänger: [Konsolen-Oberfläche](konsole.md) (Vorhaben #607, umgesetzt). Maße, Muster und Bausteine: [Styleguide](konsole-styleguide.md), Abschnitte 9–13.
 
 > Mir gefällt das Steam UI sehr gut. Ich möchte, dass es der neue Standard wird. Und ich möchte auch, dass alle UI-Elemente im gesamten Spiel, also nicht nur Start und Bibliothek, sondern auch Online und auch die Optionen, neu aufgesetzt werden und ein UI haben, das Ähnliches wie das von SteamOS. Das betrifft alle UI-Elemente in allen Menüs. Außerdem möchte ich später dann auch innerhalb der einzelnen Spiele eine durchgängige UI haben, die sich an SteamOS orientiert. Das aber erst in der nächsten Phase. (Cornelius, 21.11.2026)
 
@@ -91,6 +91,7 @@ Jeder Schritt trägt hier Datum, PR und die wichtigsten Dateien ein.
 - **U4 Konsole wird Standard (#639, 21.11.2026):** ohne gespeicherte Wahl gilt die Konsole; „Klassisch“ wird als `klassisch` gespeichert; einmaliger Hinweis `components/ShellNotice.tsx` statt des Angebots „Controller erkannt“.
 - **U5 Optionen (#640, 21.11.2026):** `console/ConsoleOptions.tsx` mit sieben Kategorien, Adresse `#/ton?bereich=…`.
 - **U6 Online (#641, 21.11.2026):** `console/ConsoleOnline.tsx` auf `lib/useOnlineHome.ts`; Probe mit lokalem Server: `PROBE_GAME_SERVER=1 node scripts/konsole-probe.mjs` nach einem Build mit `VITE_GAME_SERVER=http://127.0.0.1:8787`.
+- **U7 Lobby (#642, 21.11.2026):** `console/ConsoleLobby.tsx` auf `lib/useLobby.ts`; Platz- und Mitgliedszeilen aus `components/LobbyParts.tsx` eingebettet (gestalterisch noch klassisch, Umbau später).
 
 ## 7. Phase 2 – Vormerkungen
 
