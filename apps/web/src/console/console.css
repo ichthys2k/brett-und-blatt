@@ -602,15 +602,6 @@
   filter: grayscale(1);
 }
 
-/* Eingebettete Bausteine der klassischen Seite (Figurensätze, Hinweise aufs Gerät) mit normaler Schriftgröße. */
-:root[data-shell='console'] .kns-options-embed {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  padding: calc(2 * var(--kns-u));
-  font-size: 1rem;
-}
-
 :root[data-shell='console'] .kns-options-table {
   display: inline-flex;
   align-items: center;
@@ -1263,4 +1254,61 @@
   border-radius: var(--kns-radius);
   background: #000;
   object-fit: cover;
+}
+
+/* ---------- Figurensätze (#640, Nachbau) ---------- */
+
+:root[data-shell='console'] .kns-row.kns-pieces-row {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+:root[data-shell='console'] .kns-pieces {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(auto-fill, minmax(calc(16 * var(--kns-u)), 1fr));
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-piece {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(0.5 * var(--kns-u));
+  padding: var(--kns-u);
+  border: 2px solid transparent;
+  border-radius: var(--kns-radius);
+  background: var(--color-surface-2);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+:root[data-shell='console'] .kns-piece[aria-checked='true'] {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 15%, var(--color-surface));
+}
+
+:root[data-shell='console'] .kns-piece-art {
+  display: grid;
+  width: calc(10 * var(--kns-u));
+  height: calc(10 * var(--kns-u));
+  place-items: center;
+  font-size: calc(7 * var(--kns-u));
+  line-height: 1;
+}
+
+:root[data-shell='console'] .kns-piece-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+:root[data-shell='console'] .kns-piece-label {
+  font-size: var(--kns-text-s);
+  font-weight: 600;
+}
+
+:root[data-shell='console'] .kns-row.kns-pieces-row > .kns-row-text {
+  flex: none;
 }
