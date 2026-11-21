@@ -667,14 +667,6 @@
   gap: calc(1.5 * var(--kns-u));
 }
 
-:root[data-shell='console'] .kns-online-embed {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  padding: calc(1 * var(--kns-u));
-  font-size: 1rem;
-}
-
 :root[data-shell='console'] .kns-online-paste {
   display: flex;
   flex-wrap: wrap;
@@ -866,10 +858,6 @@
   font-size: var(--kns-text-s);
 }
 
-:root[data-shell='console'] .kns-board-embed {
-  font-size: 1rem;
-}
-
 /* ---------- Pass (#644, U9) ---------- */
 
 :root[data-shell='console'] .kns-pass-head {
@@ -922,10 +910,6 @@
   flex-direction: column;
   gap: 1rem;
   font-size: 1rem;
-}
-
-:root[data-shell='console'] .kns-pass-form {
-  padding: calc(2 * var(--kns-u));
 }
 
 :root[data-shell='console'] .kns-pass-head + .kns-split,
@@ -1220,4 +1204,63 @@
 :root[data-shell='console'] .kns-code-long .kns-code-value {
   font-size: var(--kns-text-l);
   letter-spacing: 0.08em;
+}
+
+/* ---------- Raumcode eingeben (#641, Nachbau) ---------- */
+
+:root[data-shell='console'] .kns-keypad {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-keypad-slots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-keypad-slot {
+  display: grid;
+  width: var(--kns-target);
+  height: var(--kns-target);
+  place-items: center;
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  font-size: var(--kns-title);
+}
+
+:root[data-shell='console'] .kns-keypad-keys {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--kns-u);
+  width: min(100%, calc(48 * var(--kns-u)));
+  margin-inline: auto;
+}
+
+:root[data-shell='console'] .kns-keypad-key {
+  display: grid;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 2px solid transparent;
+  border-radius: var(--kns-radius);
+  background: var(--color-surface-2);
+  font-size: var(--kns-hero);
+  cursor: pointer;
+}
+
+:root[data-shell='console'] .kns-keypad-key:hover {
+  background: var(--color-line);
+}
+
+:root[data-shell='console'] .kns-scan-video {
+  display: block;
+  width: min(100%, calc(40 * var(--kns-u)));
+  aspect-ratio: 1;
+  margin-inline: auto;
+  border-radius: var(--kns-radius);
+  background: #000;
+  object-fit: cover;
 }

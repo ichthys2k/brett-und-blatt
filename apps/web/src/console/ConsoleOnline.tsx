@@ -1,10 +1,10 @@
 import { KnsBanner, KnsButton, KnsDialog, KnsEmpty, KnsField, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsTile } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { Avatar } from '../components/Avatar';
-import { EmojiKeypad, ProfileForm } from '../components/OnlineParts';
+import { ConsoleProfileForm } from './ConsoleProfileForm';
 import { formatTimeAgo, openRoomSeatsText } from '../components/OpenRooms';
 import { OrgRequestNotice } from '../components/OrgRequestNotice';
-import { QrScanner } from '../components/QrScanner';
+import { ConsoleEmojiKeypad, ConsoleQrScanner } from './ConsoleCodeEntry';
 import { t } from '../i18n';
 import { GAME_SERVER } from '../lib/online';
 import { paths } from '../lib/router';
@@ -48,11 +48,7 @@ export function ConsoleOnline() {
     return (
       <ConsoleFrame tab="online">
         <KnsPage title={t('console.online.who')} subtitle={t('console.online.whoHint')}>
-          <KnsSection>
-            <div className="kns-online-embed">
-              <ProfileForm initial={null} submitLabel={t('console.online.go')} onSave={saveProfile} />
-            </div>
-          </KnsSection>
+          <ConsoleProfileForm initial={null} submitLabel={t('console.online.go')} onSave={saveProfile} />
         </KnsPage>
       </ConsoleFrame>
     );
@@ -133,10 +129,8 @@ export function ConsoleOnline() {
       {panel === 'code' && (
         <KnsDialog title={t('online.join')} size="m" onClose={close}>
           <p className="kns-online-text">{t('online.codeHint')}</p>
-          <div className="kns-online-embed">
-            <EmojiKeypad onComplete={(code) => void join(code)} />
-            <QrScanner onFound={(text) => void join(text)} />
-          </div>
+          <ConsoleEmojiKeypad onComplete={(code) => void join(code)} />
+          <ConsoleQrScanner onFound={(text) => void join(text)} />
           <form
             className="kns-online-paste"
             onSubmit={(event) => {

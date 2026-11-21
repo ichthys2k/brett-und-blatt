@@ -23,7 +23,7 @@ import {
 } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { PieceSetPicker } from '../components/PieceSetPicker';
-import { PushToggle } from '../components/PushToggle';
+import { ConsolePush } from './ConsolePush';
 import { t } from '../i18n';
 import { APP_DATE, APP_VERSION, checkForUpdate, resetApp } from '../lib/appUpdate';
 import { setBoardHidden, useBoardHidden } from '../lib/boardPrefs';
@@ -326,9 +326,7 @@ function InputCategory() {
 function PushCategory() {
   const [on, setOn] = useState(() => loadPushWish());
   return (
-    <div className="kns-options-embed">
-      <PushToggle enabled={on} onEnable={() => setOn(true)} onDisable={() => setOn(false)} note={t('push.global')} />
-    </div>
+    <ConsolePush enabled={on} onEnable={() => setOn(true)} onDisable={() => setOn(false)} note={t('push.global')} />
   );
 }
 

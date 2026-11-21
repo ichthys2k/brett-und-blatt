@@ -4,7 +4,7 @@ import { AccountPanel } from '../components/AccountPanel';
 import { AlbumBook } from '../components/AlbumBook';
 import { Avatar } from '../components/Avatar';
 import { CardBackPicker } from '../components/CardBackPicker';
-import { ProfileForm } from '../components/OnlineParts';
+import { ConsoleProfileForm } from './ConsoleProfileForm';
 import { PlayerPassPanel } from '../components/PlayerPassPanel';
 import { RescueHint } from '../components/RescueHint';
 import { ShareDialog } from '../components/ShareDialog';
@@ -31,19 +31,15 @@ function ProfileHead({ profile, onSaved }: { profile: Profile | null; onSaved: (
   const [editing, setEditing] = useState(false);
   if (editing) {
     return (
-      <KnsSection title={t('online.profile')}>
-        <div className="kns-pass-embed kns-pass-form">
-          <ProfileForm
-            initial={profile}
-            submitLabel="OK"
-            onSave={(next) => {
-              saveOwnProfile(next);
-              onSaved(next);
-              setEditing(false);
-            }}
-          />
-        </div>
-      </KnsSection>
+      <ConsoleProfileForm
+        initial={profile}
+        submitLabel="OK"
+        onSave={(next) => {
+          saveOwnProfile(next);
+          onSaved(next);
+          setEditing(false);
+        }}
+      />
     );
   }
   return (

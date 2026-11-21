@@ -2,8 +2,8 @@ import { SEEK_ANY, SEEK_MAX_GAMES, SEEK_MOODS, SEEK_SEATS, type SeekMood, type S
 import { KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsEmpty, KnsInfoRow, KnsList, KnsListItem, KnsPage, KnsSection } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { Avatar } from '../components/Avatar';
-import { ProfileForm } from '../components/OnlineParts';
-import { PushToggle } from '../components/PushToggle';
+import { ConsoleProfileForm } from './ConsoleProfileForm';
+import { ConsolePush } from './ConsolePush';
 import { t } from '../i18n';
 import { useBoard, type BoardActions, type BoardState } from '../lib/board';
 import { loadChoice, saveChoice, startingChoice } from '../lib/boardChoice';
@@ -83,15 +83,13 @@ function BoardBody() {
           {mine && <MyNote note={mine} now={now} actions={actions} />}
 
           {state.push !== null && (
-            <div className="kns-board-embed">
-              <PushToggle
-                enabled={state.push}
-                onEnable={actions.pushOn}
-                onDisable={actions.pushOff}
-                explain="Auch bei geschlossener App: eine Meldung, wenn jemand auf deinem Zettel „Bin dabei“ sagt, ein Vorschlag auf deine Zusage wartet oder dein Raum steht. Dein Zettel bleibt dann hängen, bis er abläuft. Die Meldung nennt keine Namen."
-                note="Gilt nur für diesen Zettel und endet mit ihm."
-              />
-            </div>
+            <ConsolePush
+              enabled={state.push}
+              onEnable={actions.pushOn}
+              onDisable={actions.pushOff}
+              explain="Auch bei geschlossener App: eine Meldung, wenn jemand auf deinem Zettel „Bin dabei“ sagt, ein Vorschlag auf deine Zusage wartet oder dein Raum steht. Dein Zettel bleibt dann hängen, bis er abläuft. Die Meldung nennt keine Namen."
+              note="Gilt nur für diesen Zettel und endet mit ihm."
+            />
           )}
 
           <KnsSection title={t('console.board.filter')}>
@@ -249,16 +247,14 @@ function NewNoteDialog({ disabled, onClose, onPost }: { disabled: boolean; onClo
     return (
       <KnsDialog title={t('console.board.post')} size="m" onClose={onClose}>
         <p className="kns-board-text">Wie sollen dich die anderen nennen? Dein Name und dein Bild stehen auf dem Zettel.</p>
-        <div className="kns-board-embed">
-          <ProfileForm
-            initial={null}
-            submitLabel="Weiter"
-            onSave={(next) => {
-              saveOwnProfile(next);
-              setProfile(next);
-            }}
-          />
-        </div>
+        <ConsoleProfileForm
+          initial={null}
+          submitLabel="Weiter"
+          onSave={(next) => {
+            saveOwnProfile(next);
+            setProfile(next);
+          }}
+        />
       </KnsDialog>
     );
   }

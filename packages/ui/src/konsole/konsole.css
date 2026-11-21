@@ -1164,6 +1164,6 @@
 }
 
 /* Das Fenster selbst trägt den Fokus nur als Auffang für Escape; ohne Rahmen. */
-:root[data-shell='console'] .kns-dialog:focus {
+:root[data-shell='console'] .kns-dialog[tabindex='-1']:focus {
   outline: none;
 }
