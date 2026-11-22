@@ -29,8 +29,22 @@ const STATIONS_KEY = 'brett-und-blatt:menue-stationen';
 const LIGHT_KEY = 'brett-und-blatt:licht';
 const SCENES_KEY = 'brett-und-blatt:kulissen';
 
+/**
+ * Einmalig je Pass (Entscheidung Cornelius, 22.11.2026): „Taverne“ ist der Standard. Eine früher gespeicherte Wahl
+ * „Schlicht“ wird beim ersten Start danach entfernt; wer danach wieder „Schlicht“ wählt, behält es. Der Merker
+ * wandert mit dem Pass (`SCOPED_KEYS` in `passes.ts`); das Entfernen gleicht der Pass-Abgleich auf andere Geräte ab.
+ */
+export const LOOK_RESET_KEY = 'brett-und-blatt:aussehen-taverne';
+
+export function resetPlainOnce(storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>): void {
+  if (storage.getItem(LOOK_RESET_KEY)) return;
+  if (storage.getItem(LOOK_KEY) === 'plain') storage.removeItem(LOOK_KEY);
+  storage.setItem(LOOK_RESET_KEY, '1');
+}
+
 function loadLook(): Look {
   try {
+    resetPlainOnce(window.localStorage);
     return window.localStorage.getItem(LOOK_KEY) === 'plain' ? 'plain' : 'tavern';
   } catch {
     return 'tavern';
