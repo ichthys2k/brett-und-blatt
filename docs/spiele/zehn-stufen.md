@@ -10,10 +10,10 @@
 | Dauer | 45–90 min für zehn Stufen; Kurzfassung (5 Stufen) etwa 20–30 min |
 | Modi | Solo gegen Bots, Hot-Seat, online |
 | Muster | verdeckt (Handkarten, Nachziehstapel), Zug um Zug, mehrere Hände bis zum Sieg |
-| Bausteine | eigene Zahlenkarten 1–12 in vier Farben (wie Tiefflug/Elf zuerst), Handfächer `CardFan`, `SeatRing`, neue **Auslage-Bausteine** (Satz/Folge/Farbe), Serienwertung |
+| Bausteine | eigene Zahlenkarten 1–12 in vier Farben mit Form, **Auslage-Kern** `src/melds.ts` (Satz/Folge/Farbe), Bauplatz, `RoundSummary` |
 | Aufwand | Regeln M, Oberfläche L, Bot M |
 | Ordner | `packages/games/ten-stages` |
-| Etappe | Planungsliste Etappe 7 (Rommé steht im Konzept unter Kartenspiele) |
+| Etappe | umgesetzt 22.11.2026 (#700), Stand in Abschnitt 6 |
 
 ## 1. Recherche: das Original
 
@@ -125,7 +125,7 @@ Das Projekt baut keine Verlagsspiele nach (eigene Namen, eigene Kernregel, `offe
 
 `when` blendet abhängige Optionen aus (z. B. `skipTarget` nur bei Aussetzen > 0). Zeitlimits: Vorgaben wie bei Eins! (je Zug 30/60 s, Zeitablauf = Nachziehen und höchste Karte abwerfen).
 
-### Spielmodell (`src/types.ts`, `src/rules.ts`)
+### Spielmodell (`src/rules.ts`; Entwurf – umgesetzt siehe Abschnitt 6)
 
 ```ts
 type Color = 0 | 1 | 2 | 3;
@@ -211,7 +211,39 @@ Entschieden von Cornelius am 22.11.2026:
 2. Die Originalliste gibt es als Leiter **„Klassische Zehn“**, daneben die eigenen Leitern; Standard ist die Familienleiter.
 3. Standard ist die **feste Reihenfolge**; die Wahlstufe bleibt Option.
 
-Noch offen: Umfang der ersten Fassung (nur S1–S4 oder gleich mit S5) – klärt das Umsetzungs-Issue.
+Umfang (22.11.2026, „Kannst du es einbauen?“): S1–S5 in einem Zug, S6 bis auf Wappen, Bot-Porträt und eigene Klänge.
+
+## 6. Stand der Umsetzung (22.11.2026, #700)
+
+Spiel `packages/games/ten-stages`, online eingetragen (`apps/server/src/games.ts`, `apps/server/package.json`), VR-Spieltafel (`apps/xr/src/catalog.ts`), Rubrik Kartenspiele (`apps/web/src/lib/rubriken.ts`), Controller-Eignung `direct` (`controllerGrades.json`).
+
+**Dateien:** `src/cards.ts` (108 Karten mit festen ids: 0–95 Zahlen, 96–103 Joker, 104–107 Aussetzen; Strafpunkte, Namen, Sortierung), `src/melds.ts` (Auslage-Kern: `fits`, `checkStage`, `hitEnds`, `applyHit`, `analyzeStage` – wiederverwendbar für Rommé), `src/ladders.ts` (Leitern, Zufallsleiter), `src/rules.ts`, `src/describe.ts`, `src/bots.ts` (Bot „Leiterwirt“), `src/ui/` (CSS-Präfix `zst-`), `test/ten-stages.test.ts`.
+
+**Umgesetzte Optionen:** `ladder` (family, classic, short, colorful, random), `order` (fixed, choose), `length` (finish, hands; nur bei fester Reihenfolge), `skipTarget` (choose, next), `saveSlot` (off, on).
+
+**Feste Regeln statt weiterer Optionen** (hält die Vertragsprüfungen schlank; bei Bedarf später als Option):
+- Anlegen ist schon im Zug des Auslegens erlaubt; Rausgehen auch durch Anlegen ohne Abwurf.
+- Jede Gruppe braucht mindestens eine echte Karte; 4 Aussetzen; Joker sind nie Aussetzen.
+- Bei Folgen kommen übrige Joker nach oben (sonst so weit es geht); angelegt wird an beiden Enden.
+- Der Stapel wird je Hand **höchstens einmal** neu gemischt; wird er ein zweites Mal leer, endet die Hand ohne Gewinner (alle, die ausgelegt haben, steigen trotzdem auf).
+- Eine Partie „bis jemand oben ist“ endet spätestens nach dreimal so vielen Händen wie Stufen; dann gewinnt, wer am höchsten steht.
+- Gleichstand nach Stufen **und** Punkten: geteilter Sieg (keine Stichhand).
+- Eine Karte auf dem Merkplatz zählt am Ende der Hand als Strafkarte, auch für den, der rausgegangen ist. Aussetzen können nicht gemerkt werden.
+- Wer schon ein Aussetzen vor sich hat, kann nicht noch einmal getroffen werden.
+
+**Familienleiter (endgültig):** 1 Fünferfolge · 2 Drilling + 2 Zwillinge · 3 5 gerade + Zwilling · 4 Sechserfolge + Zwilling · 5 6 einer Farbe + Zwilling · 6 Vierling + Drilling · 7 Farbfolge 4 + Drilling · 8 Achterfolge · 9 Farbfolge 5 + Zwilling · 10 Fünfling + Viererfolge. **Bunte Leiter:** 5 gerade · 5 ungerade + Zwilling · 6 einer Farbe · Farbfolge 4 + Zwilling · 4 gerade + 4 ungerade · 7 einer Farbe · Farbfolge 5 + Drilling · 8 gerade · Farbfolge 6 + Zwilling · 9 einer Farbe. **Kurze Leiter:** Fünferfolge · Drilling + 2 Zwillinge · 6 einer Farbe · Vierling + Viererfolge · Fünfling + Drilling.
+
+**Messung mit schweren Bots** (je 6 Partien): zu zweit 10–11 Hände, zu viert etwa 15, zu sechst 16–21; Erfolgsquote je Stufe zu viert in der Familienleiter von 0,69 (Stufe 1) bis 0,40 (Stufe 10), in „Klassische Zehn“ 0,83 bis 0,59. Ein Bot-Zug dauert etwa 1 ms; kein Eintrag in `BOT_STEP_MS` nötig.
+
+**Bot:** Abweichend vom Plan ohne Stichproben-Suche: Er rechnet mit `analyzeStage`, wie viele Karten fehlen, nimmt die Ablage nur, wenn sie näher an die Stufe bringt, legt echte Karten vor Jokern an, wirft Aussetzen sofort gegen den Führenden ab; „schwer“ wirft keine Karten ab, die andere schon anlegen könnten. Wahlstufe: die Stufe mit den wenigsten fehlenden Karten, bei Gleichstand die schwerere.
+
+**Oberfläche:** Plätze als Kacheln mit kleiner Leiter (geschaffte Sprossen gelb, laufende umrandet), Auslagen nach Besitzer, Stapel/Ablage/Merkplatz in der Mitte, darunter der eigene Bereich mit **Bauplatz** (je Anforderung ein Fach; Karte antippen, dann Fach oder zweites Antippen; „Vorschlag“ füllt die Fächer mit der Auslage des Bots), Hand mit Sortierung nach Zahl oder Farbe, Aktionen „abwerfen“, „Merken“, Aussetzen-Ziel. Anlegen: Karte wählen, passende Auslagen leuchten; bei Jokern an Folgen ◀/▶ für das Ende. Alles sind Knöpfe, deshalb mit Steuerkreuz und A spielbar. Handabrechnung mit `RoundSummary`.
+
+**Noch offen:**
+- Wappen (Ausnahme in `tests/repo.test.ts`, `WITHOUT_CREST`) und eigenes Bot-Porträt (vorläufig „Kartenmischer“ in `apps/web/src/lib/botPortraits.ts`) – brauchen das private Grafik-Repo und Cornelius' Auswahl.
+- Eigene Klänge (vorläufig Kartenklänge aus dem Katalog: ziehen, legen, Paar, Ansage, Austeilen, Mischen).
+- Sitzring (`seatsAround`/`SeatRing`) wie bei den anderen Kartenspielen; Ziehen per Drag & Drop.
+- Partnerspiel, Würfel- und Junior-Fassung (siehe Schritte „Später“).
 
 ## Quellen
 

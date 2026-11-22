@@ -91,6 +91,7 @@ const ALL_GAMES: [id: string, name: string][] = [
   ['word-salad', 'Wort-Salat'],
   ['scrabble', 'Wortgitter'],
   ['kniffel', 'Würfelblock'],
+  ['ten-stages', 'Zehn Stufen'],
   ['timeline', 'Zeitstrahl'],
   ['target-number', 'Zielzahl'],
 ];

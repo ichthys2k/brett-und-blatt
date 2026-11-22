@@ -80,6 +80,8 @@ const BOT_BY_GAME: Readonly<Record<string, string>> = {
   'kniffel': 'wuerfelkoenig',
   'ligretto': 'flinke-hand',
   'low-flight': 'wolkenspringer',
+  // Zehn Stufen (#700): vorläufig der Kartenmischer, ein eigenes Porträt folgt mit dem Wappen.
+  'ten-stages': 'kartenmischer',
   'ludo': 'wuerfelmeister',
   'maexle': 'wuerfelfuchs',
   'market-stalls': 'marktschreier',

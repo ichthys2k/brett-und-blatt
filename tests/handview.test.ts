@@ -20,7 +20,7 @@ describe('Hand-Ansicht (#100)', () => {
       withHandView.push(id);
       expect(source, `${id}: handOnly fehlt in der Oberfläche`).toMatch(/\bhandOnly\b/);
     }
-    expect(withHandView.sort()).toEqual(['binokel', 'black-peter', 'dominoes', 'doppelkopf', 'elevens', 'kniffel', 'low-flight', 'maexle', 'mau-mau', 'president', 'quartett', 'schafkopf', 'skat', 'uno']);
+    expect(withHandView.sort()).toEqual(['binokel', 'black-peter', 'dominoes', 'doppelkopf', 'elevens', 'kniffel', 'low-flight', 'maexle', 'mau-mau', 'president', 'quartett', 'schafkopf', 'skat', 'ten-stages', 'uno']);
   });
 });
 

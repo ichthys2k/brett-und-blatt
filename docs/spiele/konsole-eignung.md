@@ -100,6 +100,7 @@ Die Stufe ist eine maschinelle Vorsortierung. Ob wirklich jede Zugart erreichbar
 | `speed` | Speed | direct | 44 | 4 | 3 | 0 | – |  |
 | `symbol-match` | Fix gefunden! | direct | 8 | 0 | 0 | 0 | – |  |
 | `target-number` | Zielzahl | direct | 29 | 0 | 0 | 0 | – |  |
+| `ten-stages` | Zehn Stufen | direct | 103 | 0 | 0 | 0 | – | gemessen 22.11.2026 (#700) |
 | `tic-tac-toe` | Tic-Tac-Toe | direct | 10 | 0 | 0 | 0 | – |  |
 | `timeline` | Zeitstrahl | direct | 159 | 0 | 0 | 0 | – |  |
 | `turnip-patch` | Rübenacker | direct | 5 | 0 | 0 | 0 | – |  |
