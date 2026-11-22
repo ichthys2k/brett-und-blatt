@@ -6,7 +6,7 @@ import { OWN, useMediaResolver } from '../../lib/collectionSource';
 import { dueInfo, useLearner, type Learner } from '../../lib/learner';
 import { navigate, paths } from '../../lib/router';
 import { dueTotal, useMinuteClock } from '../../lib/useLearnHome';
-import { Session } from '../../screens/Learn';
+import { Session } from '../../components/LearnSession';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { ConsoleLoading } from '../ConsoleState';
 

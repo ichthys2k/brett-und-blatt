@@ -11,7 +11,7 @@ import { saveOwnProfile } from '../lib/playerPass';
 import { findGame } from '../lib/registry';
 import { paths } from '../lib/router';
 import { storage, type Profile } from '../lib/storage';
-import { OUTCOME_ICON, describe } from '../screens/Pass';
+import { OUTCOME_ICON, describe } from '../lib/passText';
 import { ConsoleAlbum, ConsoleBotRating, ConsoleCardBacks, ConsoleStamps, ConsoleTrophies } from './pass/PassRewards';
 import { ConsoleRescue, ConsoleShare } from './pass/PassShare';
 import { ConsoleFrame } from './ConsoleFrame';

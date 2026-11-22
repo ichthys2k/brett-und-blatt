@@ -9,6 +9,7 @@ import { downloadFile } from '../lib/download';
 import { loadCollection, saveCollection } from '../lib/library';
 import { currentArchiveLink, publishArchive, stopArchiveShare } from '../lib/archiveShare';
 import { QrCode } from '../components/OnlineParts';
+import { AI_PROMPT } from '../lib/aiPrompt';
 import { GAME_SERVER } from '../lib/server';
 
 /*
@@ -21,10 +22,6 @@ const AREA = 'min-h-40 w-full rounded-xl border border-line bg-surface px-3 py-2
 /** Obergrenze für eine Textdatei (die Pakete mit Medien kommen mit dem Paketimport). */
 const FILE_MAX = 5 * 1024 * 1024;
 
-export const AI_PROMPT = `Erzeuge 20 Karteikarten zum Thema „…“ für den Import in Anki.
-Ausgabe: nur die Liste, eine Karte je Zeile, Vorderseite und Rückseite mit einem Tabulator getrennt.
-Keine Kopfzeile, keine Nummerierung, kein Text davor oder danach.
-Zeilenumbrüche innerhalb einer Karte als <br>. Nutze für Fettdruck <b>…</b>.`;
 
 const DELIMITER_NAME = { tab: 'Tabulator', pipe: 'Senkrechtstrich', semicolon: 'Semikolon', colon: 'Doppelpunkt', comma: 'Komma', space: 'Leerzeichen' } as const;
 

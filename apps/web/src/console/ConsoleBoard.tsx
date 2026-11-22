@@ -13,7 +13,7 @@ import { requestNotificationPermission } from '../lib/notifications';
 import { saveOwnProfile } from '../lib/playerPass';
 import { paths } from '../lib/router';
 import { storage, type Profile } from '../lib/storage';
-import { BOARD_GAMES, ERRORS, MOODS, SEATS, gameLabel, matchesSeats, minutesLeft, useNow } from '../screens/Board';
+import { BOARD_GAMES, ERRORS, MOODS, SEATS, gameLabel, matchesSeats, minutesLeft, useNow } from '../lib/boardText';
 import { ConsoleFrame } from './ConsoleFrame';
 
 const ALL = 'alle';
