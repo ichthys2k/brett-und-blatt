@@ -162,7 +162,7 @@ function Board({ view, viewer, legalMoves, hint, onMove }: BoardProps<NumberWall
           <div className="nw-actions">
             <button
               type="button"
-              className="nw-btn nw-btn-secondary"
+              className="nw-btn nw-btn-secondary bub-game-button"
               disabled={selectedIdx === null || draft[selectedIdx] === null}
               onClick={handleClearSelected}
             >
@@ -170,7 +170,7 @@ function Board({ view, viewer, legalMoves, hint, onMove }: BoardProps<NumberWall
             </button>
             <button
               type="button"
-              className="nw-btn nw-btn-secondary"
+              className="nw-btn nw-btn-secondary bub-game-button"
               onClick={handleReset}
             >
               ↺ Alle leeren
@@ -178,7 +178,7 @@ function Board({ view, viewer, legalMoves, hint, onMove }: BoardProps<NumberWall
             {hint && (
               <button
                 type="button"
-                className="nw-btn nw-btn-secondary"
+                className="nw-btn nw-btn-secondary bub-game-button"
                 onClick={handleApplyHint}
               >
                 💡 Lösung ausfüllen
@@ -186,7 +186,7 @@ function Board({ view, viewer, legalMoves, hint, onMove }: BoardProps<NumberWall
             )}
             <button
               type="button"
-              className="nw-btn nw-btn-primary"
+              className="nw-btn nw-btn-primary bub-game-button bub-game-primary"
               disabled={!allFilled}
               onClick={handleSubmit}
             >

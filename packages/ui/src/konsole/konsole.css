@@ -1577,7 +1577,7 @@
 
 /* ---------- In Spielen (#675, Phase 2 P10) ----------
  * Leitfaden (Styleguide Abschnitt 15): Spiele hängen an ihre Aktionsknöpfe – nicht an Felder, Figuren oder Karten –
- * die gemeinsame Klasse `bub-game-button` (dazu `bub-game-primary` für die eine Hauptaktion, `bub-game-icon` für
+ * die gemeinsame Klasse `bub-game-button` (dazu `bub-game-primary` für die eine Hauptaktion, `bub-game-danger` für heikle Aktionen, `bub-game-icon` für
  * Knöpfe nur mit Zeichen) und an eigene Fenster `bub-game-panel`. In der Konsole bekommen sie das Aussehen von
  * `KnsButton` bzw. `KnsIconButton` und `KnsDialog`; in „Klassisch“ bleibt das Aussehen des Spiels. */
 
@@ -1605,10 +1605,17 @@
   color: var(--color-accent-ink);
 }
 
+:root[data-shell='console'] .bub-game-button.bub-game-danger {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
 :root[data-shell='console'] .bub-game-button.bub-game-primary,
 /* Tipp-Markierungen der Spiele, die über die Fläche wirken, bleiben sichtbar (Hervorhebung als Hauptaktion);
    solche über `box-shadow` (z. B. Narrenhof) wirken ohnehin weiter. */
-:root[data-shell='console'] .bub-game-button:is(.go-hinted, .ds-hinted, .sparkle) {
+:root[data-shell='console'] .bub-game-button:is(.go-hinted, .ds-hinted, .sparkle, .mkt-btn-hint, .mx-hint),
+/* Hauptaktionen, die ein Spiel erst je nach Lage hervorhebt (Tipp, eigener Platz, Bingo bereit). */
+:root[data-shell='console'] .bub-game-button:is(.wg-primary, .ff-primary, .bb-ws-btn-submit, .mkt-btn-main, .bg-ready) {
   border-color: var(--color-accent);
   background: var(--color-accent);
   color: var(--color-accent-ink);
@@ -1621,7 +1628,7 @@
   font-size: var(--kns-text-l);
 }
 
-:root[data-shell='console'] .bub-game-button:is([aria-pressed='true'], [aria-checked='true']) {
+:root[data-shell='console'] .bub-game-button:is([aria-pressed='true'], [aria-checked='true'], .lf-button-on) {
   border-color: var(--color-accent);
   background: color-mix(in srgb, var(--color-accent) 18%, var(--color-surface));
 }

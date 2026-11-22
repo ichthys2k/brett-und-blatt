@@ -675,7 +675,7 @@ function Board({ view, legalMoves, onMove, events }: BoardProps<LudoState, LudoM
           <div className="mt-4">
             <button
               type="button"
-              className="rounded-xl bg-slate-700 px-6 py-2.5 text-base font-semibold text-white shadow-md hover:bg-slate-800"
+              className="rounded-xl bg-slate-700 px-6 py-2.5 text-base font-semibold text-white shadow-md hover:bg-slate-800 bub-game-button bub-game-primary"
               onClick={() => onMove({ type: 'pass' })}
             >
               Kein Zug möglich – Weiter

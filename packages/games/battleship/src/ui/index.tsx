@@ -266,13 +266,13 @@ function Placement({ view, size, onDone, hint }: { view: BattleshipState; size: 
         {view.noTouch ? 'Schiffe dürfen sich nicht berühren, auch nicht über Eck.' : ''}
       </p>
       <div className="bs-actions">
-        <button type="button" className="bs-button" onClick={() => setVertical(!vertical)} aria-pressed={vertical}>
+        <button type="button" className="bs-button bub-game-button" onClick={() => setVertical(!vertical)} aria-pressed={vertical}>
           ↻ {vertical ? 'senkrecht' : 'waagerecht'}
         </button>
-        <button type="button" className="bs-button" onClick={random}>
+        <button type="button" className="bs-button bub-game-button" onClick={random}>
           🎲 Zufällig
         </button>
-        <button type="button" className="bs-button bs-primary" disabled={!valid} onClick={() => onDone(ships as number[][])}>
+        <button type="button" className="bs-button bs-primary bub-game-button bub-game-primary" disabled={!valid} onClick={() => onDone(ships as number[][])}>
           ✓ Fertig
         </button>
       </div>
@@ -361,7 +361,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, events, hint }: Bo
   );
   const ownSea = (
     <section className={`bs-side bs-own ${!wide && !ownBig ? 'bs-mini' : ''}`}>
-      <button type="button" className="bs-toggle" disabled={wide} onClick={() => setOwnBig(!ownBig)} aria-expanded={wide || ownBig}>
+      <button type="button" className="bs-toggle bub-game-button" disabled={wide} onClick={() => setOwnBig(!ownBig)} aria-expanded={wide || ownBig}>
         Deine Flotte {wide ? '' : ownBig ? '▴' : '▾'}
       </button>
       <Sea size={small} coords={view.coords} label="Dein Meer" look={ownLook(view, viewer)} />

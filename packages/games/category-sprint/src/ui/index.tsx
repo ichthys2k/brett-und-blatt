@@ -96,13 +96,13 @@ function Sheet({ view, seat, legal, onMove }: { view: SprintState; seat: SeatId;
       ))}
       <div className="ks-actions">
         {view.stopRule === 'first' && (
-          <button type="button" className="ks-button ks-stop" disabled={!canAct || !complete} onClick={() => onMove({ type: 'finish' })}>
+          <button type="button" className="ks-button ks-stop bub-game-button" disabled={!canAct || !complete} onClick={() => onMove({ type: 'finish' })}>
             ✋ Stopp!
           </button>
         )}
         <button
           type="button"
-          className="ks-button"
+          className="ks-button bub-game-button"
           disabled={!canAct}
           onClick={() => onMove({ type: 'finish' })}
         >
@@ -161,7 +161,7 @@ function Review({ view, viewer, names, legal, onMove }: { view: SprintState; vie
         </section>
       ))}
       {canVote ? (
-        <button type="button" className="ks-button ks-primary" onClick={() => onMove({ type: 'review', verdicts })}>
+        <button type="button" className="ks-button ks-primary bub-game-button bub-game-primary" onClick={() => onMove({ type: 'review', verdicts })}>
           {view.disputed.length > 0 ? '🗳️ Abstimmen und weiter' : 'Weiter'}
         </button>
       ) : (

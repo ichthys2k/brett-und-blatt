@@ -398,7 +398,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
         {latestSight && !locked && <span>Du hast gelinst: {name(latestSight.target)} ist ein Wolf.</span>}
       </div>
       {(viewer === 'spectator' || isNarrator) && (
-        <button type="button" className="ws-action ws-action-quiet" onClick={() => setWall(true)}>
+        <button type="button" className="ws-action ws-action-quiet bub-game-button" onClick={() => setWall(true)}>
           📺 Tafel für den Beamer
         </button>
       )}
@@ -462,38 +462,38 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
             </label>
           )}
           <p>{expelTargets.size > 0 ? (expel === null ? 'Hirtenstab: Tippe jemanden an, um ihn auszuweisen. Du darfst es auch lassen.' : `Hirtenstab: ${name(expel)} wird ausgewiesen.`) : 'Dein Hirtenstab ist verbraucht.'}</p>
-          <button type="button" className="ws-action" onClick={() => onMove({ type: 'shepherd', save: save && canSave, expel })}>
+          <button type="button" className="ws-action bub-game-button" onClick={() => onMove({ type: 'shepherd', save: save && canSave, expel })}>
             Entscheidung festlegen
           </button>
         </div>
       )}
       {isBinding && (
-        <button type="button" className="ws-action" disabled={binding.length !== 2} onClick={() => onMove({ type: 'bind', a: binding[0]!, b: binding[1]! })}>
+        <button type="button" className="ws-action bub-game-button" disabled={binding.length !== 2} onClick={() => onMove({ type: 'bind', a: binding[0]!, b: binding[1]! })}>
           {binding.length === 2 ? `${name(binding[0]!)} und ${name(binding[1]!)} verbinden` : 'Zwei Personen wählen'}
         </button>
       )}
       {legalMoves.some((move) => move.type === 'peek') && (
-        <button type="button" className="ws-action ws-action-quiet" onClick={() => onMove({ type: 'peek' })}>
+        <button type="button" className="ws-action ws-action-quiet bub-game-button" onClick={() => onMove({ type: 'peek' })}>
           👀 Linsen
         </button>
       )}
       {picking && (
-        <button type="button" className="ws-action" disabled={ownPick === null} onClick={() => onMove({ type: 'confirm' })}>
+        <button type="button" className="ws-action bub-game-button" disabled={ownPick === null} onClick={() => onMove({ type: 'confirm' })}>
           Wahl festlegen
         </button>
       )}
       {legalMoves.some((move) => move.type === 'done') && (
-        <button type="button" className="ws-action" onClick={() => onMove({ type: 'done' })}>
+        <button type="button" className="ws-action bub-game-button" onClick={() => onMove({ type: 'done' })}>
           Weiter
         </button>
       )}
       {ballotTargets.size > 0 && (
-        <button type="button" className="ws-action" disabled={ballot === null} onClick={submitBallot}>
+        <button type="button" className="ws-action bub-game-button" disabled={ballot === null} onClick={submitBallot}>
           {ballot === null ? ballotLabel : `${ballotLabel}: ${name(ballot)}`}
         </button>
       )}
       {legalMoves.some((move) => move.type === 'endDebate') && (
-        <button type="button" className="ws-action" onClick={() => onMove({ type: 'endDebate' })}>
+        <button type="button" className="ws-action bub-game-button" onClick={() => onMove({ type: 'endDebate' })}>
           Herdenrat eröffnen
         </button>
       )}

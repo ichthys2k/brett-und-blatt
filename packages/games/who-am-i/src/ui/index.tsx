@@ -103,7 +103,7 @@ function AskPanel({ view, seat, legal, onMove, turnName }: { view: WhoState; sea
         {active ? <>Du bist dran{view.asksThisTurn > 0 ? ` – noch ${MAX_ASKS_PER_TURN - view.asksThisTurn} Frage${MAX_ASKS_PER_TURN - view.asksThisTurn === 1 ? '' : 'n'} in diesem Zug` : ''}. Frag nach dir selbst oder rate!</> : `${turnName} ist dran – die Fragen kannst du dir schon ansehen.`}
       </p>
       {view.mode === 'free' && (
-        <button type="button" className="wbi-button wbi-primary" disabled={!active} onClick={() => onMove({ type: 'askAloud' })}>
+        <button type="button" className="wbi-button wbi-primary bub-game-button bub-game-primary" disabled={!active} onClick={() => onMove({ type: 'askAloud' })}>
           🗣️ Ich stelle meine Frage laut
         </button>
       )}
@@ -138,7 +138,7 @@ function AskPanel({ view, seat, legal, onMove, turnName }: { view: WhoState; sea
           </div>
         </details>
       )}
-      <button type="button" className="wbi-button" disabled={!active} onClick={() => onMove({ type: 'pass' })}>
+      <button type="button" className="wbi-button bub-game-button" disabled={!active} onClick={() => onMove({ type: 'pass' })}>
         {view.asksThisTurn > 0 ? 'Zug beenden' : 'Aussetzen'}
       </button>
     </div>
@@ -162,7 +162,7 @@ function AnswerPanel({ view, names, legal, onMove }: { view: WhoState; names: st
       {legal.length > 0 ? (
         <div className="wbi-answers">
           {([YES, NO, MAYBE] as Answer[]).map((value) => (
-            <button key={value} type="button" className="wbi-button" onClick={() => onMove({ type: 'answer', value })}>
+            <button key={value} type="button" className="wbi-button bub-game-button" onClick={() => onMove({ type: 'answer', value })}>
               {ANSWER_LABEL[value]}
             </button>
           ))}

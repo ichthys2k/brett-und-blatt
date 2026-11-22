@@ -116,7 +116,7 @@ function BlockForm({ onMove }: { onMove: (move: DuelMove) => void }) {
           </button>
         ))}
       </p>
-      <button type="button" className="ud-button ud-primary" onClick={() => onMove({ type: 'block', words })}>
+      <button type="button" className="ud-button ud-primary bub-game-button bub-game-primary" onClick={() => onMove({ type: 'block', words })}>
         {words.length === 0 ? 'Keine Sperrwörter' : `${words.length} Sperrwort${words.length === 1 ? '' : 'e'} abgeben`}
       </button>
     </div>
@@ -214,7 +214,7 @@ function Board({ view, viewer, legalMoves, onMove, seatNames }: BoardProps<DuelS
                 check={(text) => clueProblem(view, text)}
                 onSubmit={(text) => onMove({ type: 'clue', text })}
               />
-              <button type="button" className="ud-button" disabled={!can('skip')} onClick={() => onMove({ type: 'skip' })}>
+              <button type="button" className="ud-button bub-game-button" disabled={!can('skip')} onClick={() => onMove({ type: 'skip' })}>
                 ⏭️ Begriff überspringen
               </button>
             </div>
@@ -223,13 +223,13 @@ function Board({ view, viewer, legalMoves, onMove, seatNames }: BoardProps<DuelS
             <div className="ud-panel">
               <p className="ud-call">Erkläre laut! Dein Team ruft seine Antworten.</p>
               <div className="ud-actions">
-                <button type="button" className="ud-button ud-primary" disabled={!can('correct')} onClick={() => onMove({ type: 'correct' })}>
+                <button type="button" className="ud-button ud-primary bub-game-button bub-game-primary" disabled={!can('correct')} onClick={() => onMove({ type: 'correct' })}>
                   ✅ Erraten!
                 </button>
-                <button type="button" className="ud-button ud-danger" disabled={!can('buzz')} onClick={() => onMove({ type: 'buzz' })}>
+                <button type="button" className="ud-button ud-danger bub-game-button bub-game-danger" disabled={!can('buzz')} onClick={() => onMove({ type: 'buzz' })}>
                   🚫 Sperrwort gesagt
                 </button>
-                <button type="button" className="ud-button" disabled={!can('skip')} onClick={() => onMove({ type: 'skip' })}>
+                <button type="button" className="ud-button bub-game-button" disabled={!can('skip')} onClick={() => onMove({ type: 'skip' })}>
                   ⏭️ Überspringen
                 </button>
               </div>
@@ -238,7 +238,7 @@ function Board({ view, viewer, legalMoves, onMove, seatNames }: BoardProps<DuelS
           {isGuesser && view.mode === 'write' && (
             <div className="ud-panel">
               <WordInput label="Dein Tipp" placeholder="Was ist gemeint?" submitLabel="Raten" disabled={!can('guess')} onSubmit={(text) => onMove({ type: 'guess', text })} />
-              <button type="button" className="ud-button" disabled={!can('pass')} onClick={() => onMove({ type: 'pass' })}>
+              <button type="button" className="ud-button bub-game-button" disabled={!can('pass')} onClick={() => onMove({ type: 'pass' })}>
                 Ich komme nicht drauf
               </button>
               {!can('guess') && can('pass') && <p className="ud-muted">Warte auf den nächsten Hinweis …</p>}

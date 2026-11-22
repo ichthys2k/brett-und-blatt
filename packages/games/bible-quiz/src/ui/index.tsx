@@ -272,7 +272,7 @@ function Board({
             {canAdvance ? (
               <button
                 type="button"
-                className="bq-next-btn"
+                className="bq-next-btn bub-game-button bub-game-primary"
                 onClick={handleAdvance}
               >
                 {view.currentRound >= view.totalRounds
