@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useLoader, useThree, type ThreeEvent } from '@react-three/fiber';
-import { Component, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Component, Fragment, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -109,16 +109,69 @@ export default function Chess3D(props: Chess3DProps) {
   );
 }
 
-class Boundary extends Component<{ children: ReactNode; onError?: () => void }, { failed: boolean }> {
-  override state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
+/**
+ * Lädt die App neu und nimmt dabei eine wartende neue Fassung des Service Workers mit (die Web-App fragt
+ * in einer Partie sonst erst auf Knopfdruck). Eine alte Fassung kann auf Modelle verweisen, die es auf dem
+ * Server nicht mehr gibt.
+ */
+async function reloadWithUpdate(): Promise<void> {
+  try {
+    const registration = await navigator.serviceWorker?.getRegistration();
+    await registration?.update().catch(() => undefined);
+    const waiting = registration?.waiting;
+    if (waiting) {
+      navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), { once: true });
+      waiting.postMessage({ type: 'SKIP_WAITING' });
+      window.setTimeout(() => window.location.reload(), 3000);
+      return;
+    }
+  } catch {
+    // Ohne Service Worker genügt ein schlichtes Neuladen.
   }
-  override componentDidCatch() {
+  window.location.reload();
+}
+
+/** Kann der Browser WebGL 2? three.js braucht es; ohne gibt es eine klare Meldung statt eines Absturzes. */
+function webgl2Available(): boolean {
+  try {
+    if (typeof document === 'undefined') return true;
+    return Boolean(document.createElement('canvas').getContext('webgl2'));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Fängt Fehler der 3D-Szene ab (Modell lädt nicht, WebGL fehlt …) und zeigt sie mit Grund an, damit sich
+ * Fehler auf fremden Geräten nachvollziehen lassen. „Neu laden“ holt die App frisch – hilft, wenn der
+ * Offline-Speicher noch eine ältere Fassung mit nicht mehr vorhandenen Modellen hält.
+ */
+class Boundary extends Component<{ children: ReactNode; onError?: () => void }, { error: string | null; attempt: number }> {
+  override state = { error: webgl2Available() ? null : 'WebGL 2 ist in diesem Browser nicht verfügbar.', attempt: 0 };
+  static getDerivedStateFromError(error: unknown) {
+    const text = error instanceof Error ? error.message : String(error);
+    return { error: text.slice(0, 240) || 'Unbekannter Fehler' };
+  }
+  override componentDidCatch(error: unknown) {
+    console.error('3D-Schach:', error);
     this.props.onError?.();
   }
   override render() {
-    return this.state.failed ? <p className="s3d-failed">Die 3D-Ansicht läuft auf diesem Gerät leider nicht.</p> : this.props.children;
+    if (this.state.error === null) return <Fragment key={this.state.attempt}>{this.props.children}</Fragment>;
+    return (
+      <div className="s3d-failed" role="alert">
+        <p>Die 3D-Ansicht konnte nicht starten.</p>
+        <p className="s3d-failed-reason">Grund: {this.state.error}</p>
+        <div className="s3d-failed-actions">
+          <button type="button" className="bub-game-button" onClick={() => this.setState((s) => ({ error: null, attempt: s.attempt + 1 }))}>
+            Erneut versuchen
+          </button>
+          <button type="button" className="bub-game-button" onClick={() => void reloadWithUpdate()}>
+            App neu laden
+          </button>
+        </div>
+      </div>
+    );
   }
 }
 
