@@ -1649,3 +1649,38 @@
 :root[data-shell='console'] .kns-learn-actions {
   margin-bottom: calc(3 * var(--kns-u));
 }
+
+/* ---------- Meine Pakete und Sammlung (#650) ---------- */
+
+:root[data-shell='console'] .kns-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--kns-text-s);
+}
+
+:root[data-shell='console'] .kns-editor {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--kns-u));
+  padding-bottom: calc(10 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-editor-fields,
+:root[data-shell='console'] .kns-editor-preview {
+  display: flex;
+  flex-direction: column;
+  gap: calc(1.5 * var(--kns-u));
+  padding: calc(1.5 * var(--kns-u));
+  font-size: 1rem;
+}
+
+:root[data-shell='console'] .kns-editor-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--kns-u);
+  padding: calc(1.5 * var(--kns-u));
+  border-top: 1px solid var(--color-line);
+  background: var(--color-bg);
+}
