@@ -1618,3 +1618,34 @@
 :root[data-shell='console'] .kns-class-board > [role='img'] {
   width: min(22rem, 70vw);
 }
+
+/* ---------- Lernen (#649) ---------- */
+
+:root[data-shell='console'] a.kns-learn-due {
+  text-decoration: none;
+}
+
+:root[data-shell='console'] .kns-learn-due .kns-action-label,
+:root[data-shell='console'] .kns-learn-actions .kns-action-label {
+  font-size: var(--kns-text-l);
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .kns-learn-session {
+  min-height: 100dvh;
+  max-width: 48rem;
+  margin-inline: auto;
+  padding: calc(2 * var(--kns-u));
+  background: var(--color-bg);
+  font-size: 1rem;
+}
+
+:root[data-shell='console'] .kns-learn-session-head h1 {
+  margin: 0 0 calc(2 * var(--kns-u));
+  font-size: var(--kns-title);
+}
+
+:root[data-shell='console'] .kns-learn-due,
+:root[data-shell='console'] .kns-learn-actions {
+  margin-bottom: calc(3 * var(--kns-u));
+}
