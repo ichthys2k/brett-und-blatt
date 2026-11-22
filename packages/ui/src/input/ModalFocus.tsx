@@ -49,7 +49,10 @@ export function ModalFocusManager() {
           const active = document.activeElement;
           returnRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
         }
-        if (sourceRef.current !== 'pointer' && !modal.contains(document.activeElement)) focusEntry(modal);
+        // Steht der Fokus nur auf dem Fenster selbst (KnsDialog fokussiert es beim Öffnen), gilt das wie „noch nicht drin“:
+        // sonst entscheidet die Reihenfolge zweier Animations-Frames, ob das Startziel (`data-bub-autofocus`) den Fokus bekommt.
+        const active = document.activeElement;
+        if (sourceRef.current !== 'pointer' && (!modal.contains(active) || active === modal)) focusEntry(modal);
       } else {
         const back = returnRef.current;
         returnRef.current = null;

@@ -563,16 +563,3 @@ export function Gallery() {
     </ConsoleFrame>
   );
 }
-
-/** In der klassischen Oberfläche zeigt die Schauseite nur einen Hinweis. */
-export function GalleryClassicNote() {
-  return (
-    <main className="mx-auto max-w-xl p-6">
-      <h1 className="mb-2 text-2xl font-bold">Bausteine</h1>
-      <p>
-        Nur in der Konsolen-Oberfläche:{" "}
-        <a href="?modus=konsole#/bausteine">?modus=konsole</a>
-      </p>
-    </main>
-  );
-}
