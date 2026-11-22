@@ -159,7 +159,7 @@ function PlayerZone({ seat, player, deckStyle, legalMoves, onMove, name, rotated
             <span key={`empty-${i}`} className="spd-slot" />
           ))}
         </div>
-        <button type="button" className="spd-button" onClick={() => onMove({ type: 'stuck' })} disabled={!canStuck}>
+        <button type="button" className="spd-button bub-game-button" onClick={() => onMove({ type: 'stuck' })} disabled={!canStuck}>
           ✋<span className="spd-button-text"> Festgefahren</span>
         </button>
       </div>

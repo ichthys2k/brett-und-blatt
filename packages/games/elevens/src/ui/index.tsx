@@ -114,12 +114,12 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames, hint, tabl
         </p>
         <div className="elv-buttons">
           {canDraw && (
-            <button type="button" className="elv-btn" onClick={() => onMove({ type: 'draw' })}>
+            <button type="button" className="elv-btn bub-game-button" onClick={() => onMove({ type: 'draw' })}>
               {drawLabel}
             </button>
           )}
           {canEnd && (
-            <button type="button" className="elv-btn elv-btn-main" onClick={() => onMove({ type: 'end' })}>
+            <button type="button" className="elv-btn elv-btn-main bub-game-button" onClick={() => onMove({ type: 'end' })}>
               {view.played > 0 ? 'Fertig' : 'Weitergeben'}
             </button>
           )}

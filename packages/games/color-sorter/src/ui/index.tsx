@@ -210,7 +210,7 @@ function InfoBox({ title, emoji, text, actions, onClose }: { title: string; emoj
           {emoji}
         </span>
         <strong>{title}</strong>
-        <button type="button" className="cs-x" onClick={onClose} aria-label="Schließen">
+        <button type="button" className="cs-x bub-game-button bub-game-icon" onClick={onClose} aria-label="Schließen">
           ✕
         </button>
       </div>
@@ -222,7 +222,7 @@ function InfoBox({ title, emoji, text, actions, onClose }: { title: string; emoj
 
 function Btn({ children, onClick, disabled, primary, hint, label }: { children: ReactNode; onClick?: () => void; disabled?: boolean; primary?: boolean; hint?: boolean; label?: string }) {
   return (
-    <button type="button" className={`cs-btn ${primary ? 'cs-btn-primary' : ''} ${hint ? 'cs-hint' : ''}`} onClick={onClick} disabled={disabled} aria-label={label}>
+    <button type="button" className={`cs-btn ${primary ? 'cs-btn-primary' : ''} ${hint ? 'cs-hint' : ''} bub-game-button`} onClick={onClick} disabled={disabled} aria-label={label}>
       {children}
     </button>
   );
@@ -709,15 +709,15 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames }: Bo
           {desk && <DeckPile count={run.pileCount ?? run.pile.length} total={run.deck.length} cardW={cardW} />}
         </div>
         <div className="cs-actions">
-          <button type="button" className={`cs-btn cs-btn-discard ${hint?.type === 'discard' ? 'cs-hint' : ''}`} disabled={!discardMove} onClick={() => discardMove && (playEffect('fs-verwerfen'), onMove(discardMove))}>
+          <button type="button" className={`cs-btn cs-btn-discard ${hint?.type === 'discard' ? 'cs-hint' : ''} bub-game-button`} disabled={!discardMove} onClick={() => discardMove && (playEffect('fs-verwerfen'), onMove(discardMove))}>
             Tauschen ({round.discardsLeft})
           </button>
           <span className="cs-sort">
             <small>Sortieren</small>
-            <button type="button" className="cs-btn cs-btn-quiet" onClick={() => can({ type: 'sortHand', by: 'rank' }) && (playEffect('fs-karte-waehlen'), onMove({ type: 'sortHand', by: 'rank' }))}>
+            <button type="button" className="cs-btn cs-btn-quiet bub-game-button" onClick={() => can({ type: 'sortHand', by: 'rank' }) && (playEffect('fs-karte-waehlen'), onMove({ type: 'sortHand', by: 'rank' }))}>
               Rang
             </button>
-            <button type="button" className="cs-btn cs-btn-quiet" onClick={() => can({ type: 'sortHand', by: 'color' }) && (playEffect('fs-karte-waehlen'), onMove({ type: 'sortHand', by: 'color' }))}>
+            <button type="button" className="cs-btn cs-btn-quiet bub-game-button" onClick={() => can({ type: 'sortHand', by: 'color' }) && (playEffect('fs-karte-waehlen'), onMove({ type: 'sortHand', by: 'color' }))}>
               Farbe
             </button>
             {!desk && (
@@ -726,7 +726,7 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames }: Bo
               </span>
             )}
           </span>
-          <button type="button" className={`cs-btn cs-btn-play ${hint?.type === 'play' ? 'cs-hint' : ''}`} disabled={!playMove} onClick={() => playMove && (playEffect('fs-abschicken'), onMove(playMove))}>
+          <button type="button" className={`cs-btn cs-btn-play ${hint?.type === 'play' ? 'cs-hint' : ''} bub-game-button`} disabled={!playMove} onClick={() => playMove && (playEffect('fs-abschicken'), onMove(playMove))}>
             Vorführen
           </button>
           {desk && (
@@ -1481,7 +1481,7 @@ function LevelsTable({ run, active, onClose }: { run: RunState; active?: HandTyp
     <div className="cs-levels" role="dialog" aria-label="Kombis">
       <div className="cs-info-head">
         <strong>📋 Kombis</strong>
-        <button type="button" className="cs-x" onClick={onClose} aria-label="Schließen">
+        <button type="button" className="cs-x bub-game-button bub-game-icon" onClick={onClose} aria-label="Schließen">
           ✕
         </button>
       </div>

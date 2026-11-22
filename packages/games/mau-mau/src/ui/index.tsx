@@ -651,7 +651,7 @@ export const MauMauBoard: React.FC<BoardProps<MauMauState, MauMauMove>> = ({
       {/* Wunschfarbe */}
       {selectedJack && (
         <div className="mau-modal-backdrop" role="dialog" aria-modal="true" aria-label="Wunschfarbe wählen">
-          <div className="mau-modal">
+          <div className="mau-modal bub-game-panel">
             <h3>Welche Farbe wünschst du dir?</h3>
             <div className="mau-suit-grid">
               {(['C', 'D', 'H', 'S'] as const).map((suit) => (
@@ -667,7 +667,7 @@ export const MauMauBoard: React.FC<BoardProps<MauMauState, MauMauMove>> = ({
                 </button>
               ))}
             </div>
-            <button type="button" className="mau-cancel" onClick={() => setSelectedJack(null)}>
+            <button type="button" className="mau-cancel bub-game-button" onClick={() => setSelectedJack(null)}>
               Abbrechen
             </button>
           </div>

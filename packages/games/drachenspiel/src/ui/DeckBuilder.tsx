@@ -64,7 +64,7 @@ function Builder({ start, onDone, onCancel }: { start: { id?: string; name: stri
             );
           })}
         </div>
-        <button type="button" className="ds-btn" onClick={onCancel}>
+        <button type="button" className="ds-btn bub-game-button" onClick={onCancel}>
           Abbrechen
         </button>
       </div>
@@ -155,17 +155,17 @@ function Builder({ start, onDone, onCancel }: { start: { id?: string; name: stri
         </details>
       )}
       <div className="ds-builder-actions ds-builder-sticky">
-        <button type="button" className="ds-btn" onClick={onCancel}>
+        <button type="button" className="ds-btn bub-game-button" onClick={onCancel}>
           Abbrechen
         </button>
         {!ready && (
-          <button type="button" className="ds-btn" onClick={() => setCards(fillDeck(house, cards, (size) => Math.floor(Math.random() * size)))}>
+          <button type="button" className="ds-btn bub-game-button" onClick={() => setCards(fillDeck(house, cards, (size) => Math.floor(Math.random() * size)))}>
             🎲 Rest auffüllen
           </button>
         )}
         <button
           type="button"
-          className="ds-btn ds-btn-endturn"
+          className="ds-btn ds-btn-endturn bub-game-button bub-game-primary"
           disabled={!ready}
           onClick={() => onDone(saveDeck({ ...(start?.id ? { id: start.id } : {}), name: name || `${DECK_THEMES[house].name}-Deck`, code: encodeDeck(house, cards) }))}
         >
@@ -184,7 +184,7 @@ function ShareDeck({ deck }: { deck: SavedDeck }) {
       <code className="ds-share-code">{deck.code}</code>
       <button
         type="button"
-        className="ds-btn"
+        className="ds-btn bub-game-button"
         onClick={() => {
           navigator.clipboard?.writeText(deck.code).then(
             () => setCopied(true),
@@ -224,15 +224,15 @@ function CloudDecks() {
       <details className="ds-builder-list" open={Boolean(linkCode)}>
         <summary>☁️ Decks auf anderen Geräten</summary>
         <p className="ds-builder-hint">Der Rettungscode gilt für alle Spiele, auch ein Code aus dem Narrenhof passt. Deine Decks werden schon im Browser verschlüsselt. Kein Konto, kein Name.</p>
-        <button type="button" className="ds-btn" disabled={sync.busy} onClick={() => void createSync(decksBlock)}>
+        <button type="button" className="ds-btn bub-game-button" disabled={sync.busy} onClick={() => void createSync(decksBlock)}>
           Rettungscode anlegen
         </button>
         <input className="ds-input" value={input} placeholder="XXXX-XXXX-XXXX-XXXX" autoCapitalize="characters" autoComplete="off" spellCheck={false} aria-label="Rettungscode eingeben" onChange={(event) => setInput(event.target.value)} />
-        <button type="button" className="ds-btn" disabled={sync.busy || !input.trim()} onClick={() => void connectSync(decksBlock, input)}>
+        <button type="button" className="ds-btn bub-game-button" disabled={sync.busy || !input.trim()} onClick={() => void connectSync(decksBlock, input)}>
           Mit Code verbinden
         </button>
         {passkey !== 'no' && (
-          <button type="button" className="ds-btn" disabled={sync.busy} onClick={() => void connectWithPasskey(decksBlock)}>
+          <button type="button" className="ds-btn bub-game-button" disabled={sync.busy} onClick={() => void connectWithPasskey(decksBlock)}>
             🔑 Mit Passkey holen
           </button>
         )}
@@ -246,18 +246,18 @@ function CloudDecks() {
       <code className="ds-share-code">{formatCode(sync.code)}</code>
       <p className="ds-builder-hint">Bewahre den Code gut auf: Ohne ihn lässt sich die Sicherung nicht öffnen, auch nicht vom Betreiber. Gelöschte Decks verschwinden auch auf den anderen Geräten.</p>
       <div className="ds-builder-actions">
-        <button type="button" className="ds-btn" disabled={sync.busy} onClick={() => void syncNow(decksBlock)}>
+        <button type="button" className="ds-btn bub-game-button" disabled={sync.busy} onClick={() => void syncNow(decksBlock)}>
           {sync.busy ? 'Gleiche ab …' : '🔄 Jetzt abgleichen'}
         </button>
-        <button type="button" className="ds-btn" onClick={() => setShowQr((value) => !value)} aria-expanded={showQr}>
+        <button type="button" className="ds-btn bub-game-button" onClick={() => setShowQr((value) => !value)} aria-expanded={showQr}>
           QR-Code
         </button>
         {passkey !== 'no' && (
-          <button type="button" className="ds-btn" disabled={sync.busy} onClick={() => void createPasskey(syncServerUrl)}>
+          <button type="button" className="ds-btn bub-game-button" disabled={sync.busy} onClick={() => void createPasskey(syncServerUrl)}>
             🔑 Passkey anlegen
           </button>
         )}
-        <button type="button" className="ds-btn" onClick={() => disconnectSync()}>
+        <button type="button" className="ds-btn bub-game-button" onClick={() => disconnectSync()}>
           Gerät trennen
         </button>
       </div>
@@ -301,7 +301,7 @@ export function DeckManager({ onPlay, onClose }: { onPlay?: (code: string) => vo
 
   return (
     <div className="ds-builder">
-      <button type="button" className="ds-btn ds-btn-endturn" onClick={() => setEditing('new')}>
+      <button type="button" className="ds-btn ds-btn-endturn bub-game-button bub-game-primary" onClick={() => setEditing('new')}>
         🛠️ Neues Deck bauen
       </button>
       <h3 className="ds-builder-title">Meine Decks</h3>
@@ -313,22 +313,22 @@ export function DeckManager({ onPlay, onClose }: { onPlay?: (code: string) => vo
           {!parseDeckCode(deck.code, partyCards()) && <span className="ds-builder-hint">Stimmt nach einer Regeländerung nicht mehr, bitte umbauen.</span>}
           <div className="ds-builder-actions">
             {onPlay && (
-              <button type="button" className="ds-btn ds-btn-endturn" disabled={!parseDeckCode(deck.code, partyCards())} onClick={() => onPlay(deck.code)}>
+              <button type="button" className="ds-btn ds-btn-endturn bub-game-button bub-game-primary" disabled={!parseDeckCode(deck.code, partyCards())} onClick={() => onPlay(deck.code)}>
                 Spielen
               </button>
             )}
-            <button type="button" className="ds-btn" onClick={() => setEditing(deck)}>
+            <button type="button" className="ds-btn bub-game-button" onClick={() => setEditing(deck)}>
               Umbauen
             </button>
-            <button type="button" className="ds-btn" aria-expanded={sharing === deck.id} onClick={() => setSharing(sharing === deck.id ? null : deck.id)}>
+            <button type="button" className="ds-btn bub-game-button" aria-expanded={sharing === deck.id} onClick={() => setSharing(sharing === deck.id ? null : deck.id)}>
               Teilen
             </button>
             {confirming === deck.id ? (
-              <button type="button" className="ds-btn" onClick={() => deleteDeck(deck.id)}>
+              <button type="button" className="ds-btn bub-game-button" onClick={() => deleteDeck(deck.id)}>
                 Wirklich löschen
               </button>
             ) : (
-              <button type="button" className="ds-btn" onClick={() => setConfirming(deck.id)}>
+              <button type="button" className="ds-btn bub-game-button" onClick={() => setConfirming(deck.id)}>
                 Löschen
               </button>
             )}
@@ -345,11 +345,11 @@ export function DeckManager({ onPlay, onClose }: { onPlay?: (code: string) => vo
           <span className="ds-builder-hint">{preset.description}</span>
           <div className="ds-builder-actions">
             {onPlay && (
-              <button type="button" className="ds-btn ds-btn-endturn" onClick={() => onPlay(preset.code)}>
+              <button type="button" className="ds-btn ds-btn-endturn bub-game-button bub-game-primary" onClick={() => onPlay(preset.code)}>
                 Spielen
               </button>
             )}
-            <button type="button" className="ds-btn" onClick={() => setEditing({ name: preset.name, code: preset.code })}>
+            <button type="button" className="ds-btn bub-game-button" onClick={() => setEditing({ name: preset.name, code: preset.code })}>
               Umbauen
             </button>
           </div>
@@ -376,17 +376,17 @@ export function DeckManager({ onPlay, onClose }: { onPlay?: (code: string) => vo
       )}
       <div className="ds-builder-actions">
         {onPlay && (
-          <button type="button" className="ds-btn" disabled={!codeInput.trim()} onClick={() => takeCode(false)}>
+          <button type="button" className="ds-btn bub-game-button" disabled={!codeInput.trim()} onClick={() => takeCode(false)}>
             Damit spielen
           </button>
         )}
-        <button type="button" className="ds-btn" disabled={!codeInput.trim()} onClick={() => takeCode(true)}>
+        <button type="button" className="ds-btn bub-game-button" disabled={!codeInput.trim()} onClick={() => takeCode(true)}>
           In meine Decks
         </button>
       </div>
       <CloudDecks />
       {onClose && (
-        <button type="button" className="ds-btn" onClick={onClose}>
+        <button type="button" className="ds-btn bub-game-button" onClick={onClose}>
           Schließen
         </button>
       )}
@@ -417,7 +417,7 @@ export function SetupExtra({ options, setOption }: { options: Record<string, str
           {decks.length > 0 && (
             <div className="ds-builder-actions">
               {decks.slice(0, 6).map((deck) => (
-                <button key={deck.id} type="button" className="ds-btn" onClick={() => setOption('deckCode', deck.code)}>
+                <button key={deck.id} type="button" className="ds-btn bub-game-button" onClick={() => setOption('deckCode', deck.code)}>
                   {deck.name}
                 </button>
               ))}
@@ -425,7 +425,7 @@ export function SetupExtra({ options, setOption }: { options: Record<string, str
           )}
         </>
       )}
-      <button type="button" className="ds-btn ds-btn-endturn" onClick={() => setSolo(true)}>
+      <button type="button" className="ds-btn ds-btn-endturn bub-game-button bub-game-primary" onClick={() => setSolo(true)}>
         🗺️ Solo: Übungsweg, Wanderschaft, Turnier
       </button>
       {solo && (
@@ -435,7 +435,7 @@ export function SetupExtra({ options, setOption }: { options: Record<string, str
           </CardInspectProvider>
         </div>
       )}
-      <button type="button" className="ds-btn" onClick={() => setOpen(true)}>
+      <button type="button" className="ds-btn bub-game-button" onClick={() => setOpen(true)}>
         🃏 Meine Decks ({decks.length})
       </button>
       {open && (

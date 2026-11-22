@@ -799,7 +799,7 @@ export function PlayBoard({ view, legalMoves, onMove, viewer, seatNames, events,
           </span>
           <div className="ds-endturn-wrap">
             <button
-              className={`ds-btn ds-btn-endturn ${isMyTurn && nothingLeft ? 'sparkle' : ''}`}
+              className={`ds-btn ds-btn-endturn ${isMyTurn && nothingLeft ? 'sparkle' : ''} bub-game-button bub-game-primary`}
               disabled={!isMyTurn || Boolean(view.pending)}
               onClick={() => {
                 onMove({ type: 'endTurn' });
@@ -860,7 +860,7 @@ export function PlayBoard({ view, legalMoves, onMove, viewer, seatNames, events,
       {selectedSpell !== null && activeSpellDef && (
         <div className="ds-spell-hint" role="status">
           {activeSpellDef.emoji} {activeSpellDef.name}: Wähle ein Ziel – {activeSpellDef.text ?? getCardTraits(activeSpellDef).find((trait) => trait.id.startsWith('battlecry'))?.description}
-          <button type="button" className="ds-btn" onClick={() => setSelectedSpell(null)}>
+          <button type="button" className="ds-btn bub-game-button" onClick={() => setSelectedSpell(null)}>
             Abbrechen
           </button>
         </div>

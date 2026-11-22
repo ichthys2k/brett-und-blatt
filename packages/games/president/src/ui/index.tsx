@@ -323,12 +323,12 @@ export function PresidentBoard({ view, legalMoves, onMove, viewer, seatNames, hi
           </div>
           <div className="prs-actions">
             {canPass && (
-              <button type="button" className="prs-button" onClick={() => onMove({ type: 'pass' })}>
+              <button type="button" className="prs-button bub-game-button" onClick={() => onMove({ type: 'pass' })}>
                 Passen
               </button>
             )}
             {(plays.length > 0 || swap) && (
-              <button type="button" className="prs-button prs-button-main" disabled={!selectionMove} onClick={() => selectionMove && onMove(selectionMove)}>
+              <button type="button" className="prs-button prs-button-main bub-game-button bub-game-primary" disabled={!selectionMove} onClick={() => selectionMove && onMove(selectionMove)}>
                 {swap ? 'Abgeben' : selected.length > 1 ? `${selected.length} Karten legen` : 'Legen'}
               </button>
             )}

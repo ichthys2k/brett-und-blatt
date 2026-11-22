@@ -465,7 +465,7 @@ function CollectBoard({ view, legalMoves, onMove, viewer, seatNames, hint, table
     <>
       <div className="qt-controls">
         {legalMoves.length > 0 && (
-          <button type="button" className="qt-button qt-primary" disabled={!ready} onClick={() => target !== null && card !== null && ready && onMove({ type: 'ask', target, card })}>
+          <button type="button" className="qt-button qt-primary bub-game-button bub-game-primary" disabled={!ready} onClick={() => target !== null && card !== null && ready && onMove({ type: 'ask', target, card })}>
             {ready && target !== null && card !== null ? `${nameOf(seatNames, target)}, hast du ${card} ${cardOf(set.id, card, set).name}?` : 'Fragen'}
           </button>
         )}

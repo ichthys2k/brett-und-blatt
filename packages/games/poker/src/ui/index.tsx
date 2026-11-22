@@ -165,7 +165,7 @@ function Board({
               <div className="mt-1 flex gap-1">
                 <button
                   type="button"
-                  className="poker-join-btn"
+                  className="poker-join-btn bub-game-button"
                   onClick={() => onJoinSeat?.(s.seat, 'human')}
                 >
                   + Hinsetzen
@@ -173,7 +173,7 @@ function Board({
                 {humanSeats !== undefined && (
                   <button
                     type="button"
-                    className="poker-join-btn"
+                    className="poker-join-btn bub-game-button"
                     style={{ background: 'rgba(59, 130, 246, 0.85)' }}
                     onClick={() => onJoinSeat?.(s.seat, 'bot')}
                   >
@@ -245,7 +245,7 @@ function Board({
             <div className="mt-0.5 flex flex-col items-center gap-0.5">
               <span className="text-[10px] text-rose-300">Ausgeschieden {s.place ? `(#${s.place})` : ''}</span>
               {joinable && (
-                <button type="button" className="poker-join-btn" onClick={() => onJoinSeat?.(s.seat, 'human')}>
+                <button type="button" className="poker-join-btn bub-game-button" onClick={() => onJoinSeat?.(s.seat, 'human')}>
                   ↻ Neu einsteigen
                 </button>
               )}
@@ -327,7 +327,7 @@ function Board({
             <button
               type="button"
               onClick={() => onJoinSeat?.(view.seats.length, 'human')}
-              className="poker-join-btn"
+              className="poker-join-btn bub-game-button"
               title="Weiteren Platz am Tisch einnehmen (spielt ab nächster Hand mit)"
             >
               + Platz ({view.seats.length + 1}/10)
@@ -350,7 +350,7 @@ function Board({
             <span>
               Ergebnis Hand #{view.lastHand.handNumber} ({view.lastHand.showdown ? 'Showdown' : 'Alle anderen gepasst'}):
             </span>
-            <button type="button" className="cursor-pointer text-muted hover:text-ink" onClick={() => setShowLastHand(false)}>
+            <button type="button" className="cursor-pointer text-muted hover:text-ink bub-game-button bub-game-icon" onClick={() => setShowLastHand(false)}>
               ✕
             </button>
           </div>
@@ -466,7 +466,7 @@ function Board({
             {isHotseatMulti && mySeatObj && mySeatObj.inHand && !mySeatObj.revealed && (
               <button
                 type="button"
-                className="cursor-pointer select-none rounded-xl border border-line bg-bg px-3 py-2 text-xs font-semibold shadow-sm active:bg-accent/15"
+                className="cursor-pointer select-none rounded-xl border border-line bg-bg px-3 py-2 text-xs font-semibold shadow-sm active:bg-accent/15 bub-game-button"
                 onPointerDown={() => setPeeking(true)}
                 onPointerUp={() => setPeeking(false)}
                 onPointerLeave={() => setPeeking(false)}
@@ -628,7 +628,7 @@ function Board({
           onClick={() => setShowRankings(false)}
         >
           <div
-            className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-2xl border border-line bg-surface p-4 shadow-xl"
+            className="bub-game-panel max-h-[85vh] w-full max-w-md overflow-y-auto rounded-2xl border border-line bg-surface p-4 shadow-xl"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
@@ -636,7 +636,7 @@ function Board({
           >
             <div className="flex items-center justify-between border-b border-line pb-2">
               <h2 className="text-base font-bold">🏆 Rangfolge der Hände (hoch → niedrig)</h2>
-              <button type="button" className="cursor-pointer px-2 text-lg text-muted hover:text-ink" onClick={() => setShowRankings(false)}>
+              <button type="button" className="cursor-pointer px-2 text-lg text-muted hover:text-ink bub-game-button bub-game-icon" onClick={() => setShowRankings(false)}>
                 ✕
               </button>
             </div>

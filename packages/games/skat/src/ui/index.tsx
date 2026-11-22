@@ -115,7 +115,7 @@ export function SkatBoard({
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                className="px-4 py-2 bg-stone-200 hover:bg-stone-300 dark:bg-stone-700 dark:hover:bg-stone-600 rounded-lg text-sm font-medium"
+                className="px-4 py-2 bg-stone-200 hover:bg-stone-300 dark:bg-stone-700 dark:hover:bg-stone-600 rounded-lg text-sm font-medium bub-game-button"
                 onClick={() => onMove({ type: 'pass' })}
               >
                 Passe
@@ -123,7 +123,7 @@ export function SkatBoard({
               {view.currentBidValue === 0 ? (
                 <button
                   type="button"
-                  className="px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-sm font-medium shadow"
+                  className="px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-sm font-medium shadow bub-game-button bub-game-primary"
                   onClick={() => onMove({ type: 'bid', value: 18 })}
                 >
                   18 sagen
@@ -132,14 +132,14 @@ export function SkatBoard({
                 <>
                   <button
                     type="button"
-                    className="px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-sm font-medium shadow"
+                    className="px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-sm font-medium shadow bub-game-button bub-game-primary"
                     onClick={() => onMove({ type: 'hold' })}
                   >
                     Halten ({view.currentBidValue})
                   </button>
                   <button
                     type="button"
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-medium shadow"
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-medium shadow bub-game-button bub-game-primary"
                     onClick={() => onMove({ type: 'bid', value: nextPossibleBid(view.currentBidValue) })}
                   >
                     {nextPossibleBid(view.currentBidValue)} sagen
@@ -160,14 +160,14 @@ export function SkatBoard({
           <div className="flex gap-3">
             <button
               type="button"
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-medium shadow"
+              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-medium shadow bub-game-button bub-game-primary"
               onClick={() => onMove({ type: 'takeSkat' })}
             >
               Skat aufnehmen
             </button>
             <button
               type="button"
-              className="px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-sm font-medium shadow"
+              className="px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-sm font-medium shadow bub-game-button bub-game-primary"
               onClick={() => onMove({ type: 'playHand' })}
             >
               Hand spielen (+1 Gewinnstufe)
@@ -185,7 +185,7 @@ export function SkatBoard({
           <button
             type="button"
             disabled={selectedToDiscard.length !== 2}
-            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white rounded-lg text-sm font-medium shadow"
+            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white rounded-lg text-sm font-medium shadow bub-game-button bub-game-primary"
             onClick={() => {
               if (selectedToDiscard.length === 2) {
                 onMove({ type: 'discard', cards: [selectedToDiscard[0], selectedToDiscard[1]] });
@@ -223,7 +223,7 @@ export function SkatBoard({
 
           <button
             type="button"
-            className="px-5 py-2.5 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-sm font-medium shadow"
+            className="px-5 py-2.5 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-sm font-medium shadow bub-game-button bub-game-primary"
             onClick={() => {
               onMove(plainDeclaration(view, selectedGameType));
             }}

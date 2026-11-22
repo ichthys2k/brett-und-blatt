@@ -69,7 +69,7 @@ function AtelierBox({ onDone }: { onDone: () => void }) {
         <p className="cs-muted">{unlockText(found)}</p>
         <button
           type="button"
-          className="cs-btn cs-btn-primary"
+          className="cs-btn cs-btn-primary bub-game-button bub-game-primary"
           onClick={() => {
             setStage(null);
             setFound(null);
@@ -94,7 +94,7 @@ function AtelierBox({ onDone }: { onDone: () => void }) {
       ) : (
         <p className="cs-muted cs-small-text">Du hast schon alles freigeschaltet.</p>
       )}
-      <button type="button" className="cs-btn cs-btn-primary" disabled={odds.length === 0 || progress.drops < ATELIER_BOX_PRICE} onClick={open}>
+      <button type="button" className="cs-btn cs-btn-primary bub-game-button bub-game-primary" disabled={odds.length === 0 || progress.drops < ATELIER_BOX_PRICE} onClick={open}>
         Öffnen ({ATELIER_BOX_PRICE} 🔔)
       </button>
     </div>
@@ -148,7 +148,7 @@ function AtelierShop() {
                         <span className="cs-muted">✓ frei</span>
                       )
                     ) : (
-                      <button type="button" className="cs-btn" disabled={progress.drops < u.price} onClick={() => buy(u.id)} aria-label={`${label.name} für ${u.price} Glöckchen freischalten`}>
+                      <button type="button" className="cs-btn bub-game-button" disabled={progress.drops < u.price} onClick={() => buy(u.id)} aria-label={`${label.name} für ${u.price} Glöckchen freischalten`}>
                         🔓 {u.price} 🔔
                       </button>
                     )}
@@ -167,7 +167,7 @@ function EquipButton({ kind, itemKey, active }: { kind: 'back' | 'theme'; itemKe
   return active ? (
     <span className="cs-muted">✓ angelegt</span>
   ) : (
-    <button type="button" className="cs-btn" onClick={() => equip(kind, itemKey)}>
+    <button type="button" className="cs-btn bub-game-button" onClick={() => equip(kind, itemKey)}>
       Anlegen
     </button>
   );
@@ -288,13 +288,13 @@ function CloudSync({ linkCode }: { linkCode?: string | null }) {
         spellCheck={false}
         aria-label="Rettungscode eingeben"
       />
-      <button type="button" className={`cs-btn ${linkCode ? 'cs-btn-primary' : ''}`} disabled={sync.busy || !input.trim()} onClick={() => void connectSync(input)}>
+      <button type="button" className={`cs-btn ${linkCode ? 'cs-btn-primary' : ''} bub-game-button`} disabled={sync.busy || !input.trim()} onClick={() => void connectSync(input)}>
         {sync.busy && linkCode ? 'Einen Moment …' : 'Mit Code verbinden'}
       </button>
     </>
   );
   const create = (
-    <button type="button" className={`cs-btn ${linkCode ? '' : 'cs-btn-primary'}`} disabled={sync.busy} onClick={() => void createSync()}>
+    <button type="button" className={`cs-btn ${linkCode ? '' : 'cs-btn-primary'} bub-game-button`} disabled={sync.busy} onClick={() => void createSync()}>
       {sync.busy && !linkCode ? 'Einen Moment …' : 'Rettungscode anlegen'}
     </button>
   );
@@ -322,7 +322,7 @@ function CloudSync({ linkCode }: { linkCode?: string | null }) {
           </>
         )}
         {passkey !== 'no' && (
-          <button type="button" className="cs-btn" disabled={sync.busy} onClick={() => void connectWithPasskey()}>
+          <button type="button" className="cs-btn bub-game-button" disabled={sync.busy} onClick={() => void connectWithPasskey()}>
             🔑 Mit Passkey holen
           </button>
         )}
@@ -343,7 +343,7 @@ function CloudSync({ linkCode }: { linkCode?: string | null }) {
       <div className="cs-sync-row">
         <button
           type="button"
-          className="cs-btn"
+          className="cs-btn bub-game-button"
           onClick={() => {
             navigator.clipboard?.writeText(formatCode(sync.code!)).then(
               () => setCopied(true),
@@ -353,7 +353,7 @@ function CloudSync({ linkCode }: { linkCode?: string | null }) {
         >
           {copied ? '✓ Kopiert' : 'Code kopieren'}
         </button>
-        <button type="button" className="cs-btn" onClick={() => setShowQr((v) => !v)} aria-expanded={showQr}>
+        <button type="button" className="cs-btn bub-game-button" onClick={() => setShowQr((v) => !v)} aria-expanded={showQr}>
           {showQr ? 'QR-Code ausblenden' : 'QR-Code zeigen'}
         </button>
       </div>
@@ -361,7 +361,7 @@ function CloudSync({ linkCode }: { linkCode?: string | null }) {
       <p className="cs-small-text">
         {sync.busy ? 'Gleiche ab …' : sync.lastSync ? `Zuletzt abgeglichen: ${timeText(sync.lastSync)}` : 'Noch nicht abgeglichen.'}
       </p>
-      <button type="button" className="cs-btn" disabled={sync.busy} onClick={() => void syncNow()}>
+      <button type="button" className="cs-btn bub-game-button" disabled={sync.busy} onClick={() => void syncNow()}>
         🔄 Jetzt abgleichen
       </button>
       {passkey !== 'no' && (
@@ -372,7 +372,7 @@ function CloudSync({ linkCode }: { linkCode?: string | null }) {
               mit einem davon.
             </p>
           )}
-          <button type="button" className="cs-btn" disabled={sync.busy} onClick={() => void createPasskey()}>
+          <button type="button" className="cs-btn bub-game-button" disabled={sync.busy} onClick={() => void createPasskey()}>
             🔑 {sync.passkeys.length > 0 ? 'Weiteren Passkey anlegen' : 'Passkey anlegen'}
           </button>
           <p className="cs-small-text">
@@ -387,7 +387,7 @@ function CloudSync({ linkCode }: { linkCode?: string | null }) {
           <span className="cs-small-text">Dieses Gerät trennen? Der Fortschritt hier und die Sicherung bleiben.</span>
           <button
             type="button"
-            className="cs-btn"
+            className="cs-btn bub-game-button"
             onClick={() => {
               disconnectSync();
               setConfirmLeave(false);
@@ -395,12 +395,12 @@ function CloudSync({ linkCode }: { linkCode?: string | null }) {
           >
             Trennen
           </button>
-          <button type="button" className="cs-btn" onClick={() => setConfirmLeave(false)}>
+          <button type="button" className="cs-btn bub-game-button" onClick={() => setConfirmLeave(false)}>
             Abbrechen
           </button>
         </div>
       ) : (
-        <button type="button" className="cs-btn cs-btn-quiet" onClick={() => setConfirmLeave(true)}>
+        <button type="button" className="cs-btn cs-btn-quiet bub-game-button" onClick={() => setConfirmLeave(true)}>
           Dieses Gerät trennen
         </button>
       )}
@@ -423,7 +423,7 @@ function SaveTab({ linkCode }: { linkCode?: string | null }) {
         <textarea className="cs-code" readOnly value={code} rows={3} onFocus={(e) => e.currentTarget.select()} aria-label="Sicherungs-Text" />
         <button
           type="button"
-          className="cs-btn"
+          className="cs-btn bub-game-button"
           onClick={() => {
             navigator.clipboard?.writeText(code).then(
               () => setCopied(true),
@@ -440,7 +440,7 @@ function SaveTab({ linkCode }: { linkCode?: string | null }) {
         <textarea className="cs-code" value={input} rows={3} onChange={(e) => setInput(e.target.value)} placeholder="FS1:…" aria-label="Sicherungs-Text einfügen" />
         <button
           type="button"
-          className="cs-btn cs-btn-primary"
+          className="cs-btn cs-btn-primary bub-game-button bub-game-primary"
           disabled={!input.trim()}
           onClick={() => setMessage(importCode(input) ? 'Übernommen.' : 'Der Text passt nicht – bitte vollständig einfügen.')}
         >
@@ -471,7 +471,7 @@ export function Atelier({ onClose, start = 'atelier', linkCode }: { onClose: () 
           <span className="cs-drops" aria-label={`${progress.drops} Glöckchen`}>
             🔔 {progress.drops}
           </span>
-          <button type="button" className="cs-x" onClick={onClose} aria-label="Schließen">
+          <button type="button" className="cs-x bub-game-button bub-game-icon" onClick={onClose} aria-label="Schließen">
             ✕
           </button>
         </div>
@@ -513,7 +513,7 @@ export function SetupExtra({ options }: { options: Options; seats: number }) {
         Du hast <strong>🔔 {progress.drops} Glöckchen</strong>. Damit schaltest du neue Narren, Privilegien, Narrenkappen und Schmuck frei.
       </p>
       {deckLocked && <p className="cs-warn">🔒 „{deck!.name}“ ist noch gesperrt – du spielst mit der schlichten Kappe. Schalte sie in der Narrenschule frei oder wähle bei „Freischaltungen“ „Alles“.</p>}
-      <button type="button" className="cs-btn" onClick={() => setOpen(true)}>
+      <button type="button" className="cs-btn bub-game-button" onClick={() => setOpen(true)}>
         Narrenschule und Hofchronik öffnen
       </button>
       {open && <Atelier onClose={() => setOpen(false)} start={linkCode ? 'save' : 'atelier'} linkCode={linkCode} />}

@@ -52,7 +52,7 @@ export function DeckSelection({
         <p className="ds-phase-subtitle">
           {view.options.spells === 'off' ? 'Jedes Deck enthält 30 Tierkarten mit besonderen Stärken.' : 'Jedes Deck enthält 30 Karten: 24 Tiere und 6 Kniffe.'}
         </p>
-        <button type="button" className="ds-btn" onClick={() => setOwn(true)}>
+        <button type="button" className="ds-btn bub-game-button" onClick={() => setOwn(true)}>
           🃏 Eigenes Deck, Vorschläge, Deck-Code
         </button>
         <div className="ds-deck-grid">
@@ -146,7 +146,7 @@ export function MulliganPhase({
           })}
         </div>
         <button
-          className="ds-btn"
+          className="ds-btn bub-game-button"
           onClick={() => {
             onMove({
               type: 'mulligan',
