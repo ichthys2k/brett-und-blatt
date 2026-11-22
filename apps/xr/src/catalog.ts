@@ -49,6 +49,7 @@ const ALL_GAMES: [id: string, name: string][] = [
   ['duck-rally', 'Enten-Rallye'],
   ['color-and-shape', 'Farbe & Form'],
   ['symbol-match', 'Fix gefunden!'],
+  ['whisper-wood', 'Flüsterwald'],
   ['hangman', 'Galgenmännchen'],
   ['go', 'Go'],
   ['gomoku', 'Gomoku'],
