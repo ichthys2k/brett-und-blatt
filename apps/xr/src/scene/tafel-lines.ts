@@ -51,6 +51,19 @@ export function tafelLines(game: GameMessage): string[] {
       const v = view as { hares: number[][]; card: number | null; turn: number };
       return [...v.hares.map((h, s) => `${name(game, s)}: Hasen auf ${h.map((f) => (f === 0 ? 'Start' : f >= 25 ? 'Rübe' : f)).join(', ')}`), v.card ? `Gezogen: ${v.card}` : ''].filter(Boolean);
     }
+    case 'whisper-wood': {
+      // Nur aus der Sicht: Was man selbst gesehen hat, steht in `trees` (sonst null). Gezeigt wird es nur
+      // mit Merkzettel – sonst ist es ein Merkspiel.
+      const v = view as { wishes: string[]; cards: string[][]; trees: (string | null)[]; found: boolean[]; memo: boolean; dice: number[] | null; left: number[] };
+      const items: Record<string, string> = { crown: 'Krone', key: 'Schlüssel', lute: 'Laute', wand: 'Zauberstab', spoon: 'Kochlöffel', glasses: 'Brille', bell: 'Glocke', spyglass: 'Fernrohr', quill: 'Schreibfeder', lantern: 'Laterne', ring: 'Ring', musicbox: 'Spieluhr', honey: 'Honigtopf' };
+      const seen = v.trees.flatMap((item, t) => (v.memo && item && !v.found[t] ? [`${t + 1}: ${items[item] ?? item}`] : []));
+      return [
+        `Gesucht: ${items[v.wishes[0] ?? ''] ?? '–'} · noch ${v.wishes.length} Wunschkarten`,
+        ...v.cards.map((c, s) => `${name(game, s)}: ${c.length} Karten`),
+        v.dice ? `Würfel: ${v.dice.join(' und ')}${v.left.length ? ` · offen: ${v.left.join(', ')}` : ''}` : '',
+        seen.length ? `Gesehen: ${seen.join(', ')}` : '',
+      ].filter(Boolean);
+    }
     case 'mole-tunnels': {
       const v = view as { harvested: number[]; options: { goal: number }; phase: 'push' | 'walk'; turn: number };
       return [

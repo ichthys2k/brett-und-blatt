@@ -1,0 +1,393 @@
+/* Flüsterwald – alle Klassen mit Präfix fw- */
+.fw-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.fw-board-area {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+
+.fw-board {
+  width: 100%;
+  height: 100%;
+  display: block;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fw-ground {
+  fill: #3f6b35;
+  stroke: #2d4f26;
+  stroke-width: 8;
+}
+
+.fw-path {
+  fill: none;
+  stroke: #c8a26b;
+  stroke-width: 34;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.75;
+}
+
+.fw-field {
+  fill: #e9d3a7;
+  stroke: #8a6236;
+  stroke-width: 4;
+}
+
+.fw-field-tree {
+  fill: #f6e7b9;
+  stroke: #4d7c0f;
+  stroke-width: 6;
+}
+
+.fw-label {
+  fill: #fefce8;
+  font-size: 26px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.fw-emoji {
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.fw-village-ground {
+  fill: #a3b65a;
+  stroke: #6b7a2c;
+  stroke-width: 4;
+}
+
+.fw-house rect {
+  fill: #f5e1c0;
+  stroke: #7c4a1e;
+  stroke-width: 3;
+}
+
+.fw-house path {
+  fill: #b45309;
+  stroke: #7c2d12;
+  stroke-width: 3;
+}
+
+.fw-wall,
+.fw-tower {
+  fill: #d6d3d1;
+  stroke: #57534e;
+  stroke-width: 4;
+}
+
+.fw-roof {
+  fill: #2563eb;
+  stroke: #1e3a8a;
+  stroke-width: 3;
+}
+
+.fw-gate {
+  fill: #57534e;
+}
+
+.fw-wish rect {
+  fill: #fffbeb;
+  stroke: #b45309;
+  stroke-width: 4;
+}
+
+.fw-wish-title {
+  fill: #92400e;
+  font-size: 18px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.fw-key circle {
+  fill: #fde68a;
+  stroke: #b45309;
+  stroke-width: 5;
+}
+
+.fw-tree-link {
+  stroke: #8a6236;
+  stroke-width: 5;
+  stroke-dasharray: 4 6;
+  opacity: 0.6;
+}
+
+.fw-tree-shadow {
+  fill: rgb(0 0 0 / 0.25);
+}
+
+.fw-trunk {
+  fill: #7c4a1e;
+  stroke: #4a2c11;
+  stroke-width: 3;
+}
+
+.fw-leaves {
+  fill: #166534;
+  stroke: #0b3d1e;
+  stroke-width: 3;
+}
+
+.fw-leaves-light {
+  fill: #22803e;
+}
+
+.fw-tree-number {
+  fill: #ecfccb;
+  font-size: 26px;
+  font-weight: 800;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: #0b3d1e;
+  stroke-width: 4px;
+}
+
+.fw-crown {
+  transition: transform 0.35s ease-out;
+}
+
+.fw-tree-lifted .fw-crown {
+  transform: translateY(-84px);
+}
+
+.fw-tree-found .fw-leaves {
+  fill: #65a30d;
+}
+
+.fw-tree-wiggle .fw-crown {
+  animation: fw-wiggle 0.3s ease-in-out 3;
+  transform-origin: 0 30px;
+  transform-box: view-box;
+}
+
+@keyframes fw-wiggle {
+  0%, 100% { rotate: 0deg; }
+  25% { rotate: -7deg; }
+  75% { rotate: 7deg; }
+}
+
+.fw-peek-item circle {
+  fill: #fffbeb;
+  stroke: #facc15;
+  stroke-width: 5;
+}
+
+.fw-peek-item {
+  animation: fw-pop 0.3s ease-out;
+}
+
+@keyframes fw-pop {
+  from { opacity: 0; scale: 0.4; }
+  to { opacity: 1; scale: 1; }
+}
+
+.fw-badge circle {
+  fill: #fffbeb;
+  stroke: #b45309;
+  stroke-width: 4;
+}
+
+.fw-badge-small circle {
+  stroke: #2563eb;
+  stroke-dasharray: 5 4;
+}
+
+.fw-tree-pick {
+  cursor: pointer;
+}
+
+.fw-tree-ring {
+  fill: rgb(250 204 21 / 0.18);
+  stroke: #facc15;
+  stroke-width: 6;
+  animation: fw-pulse 1.1s ease-in-out infinite;
+}
+
+.fw-tree-pick:focus-visible {
+  outline: none;
+}
+
+.fw-tree-pick:focus-visible .fw-tree-ring {
+  stroke: #fff;
+  stroke-width: 9;
+}
+
+.fw-tree-guessed .fw-leaves {
+  stroke: #facc15;
+  stroke-width: 6;
+}
+
+.fw-tree-wind {
+  animation: fw-wind 1.2s ease-in-out;
+}
+
+@keyframes fw-wind {
+  from { transform: translate(var(--fw-dx), var(--fw-dy)) rotate(-25deg); }
+  60% { transform: translate(calc(var(--fw-dx) * 0.2), calc(var(--fw-dy) * 0.2)) rotate(10deg); }
+  to { transform: translate(0, 0) rotate(0); }
+}
+
+.fw-target {
+  cursor: pointer;
+}
+
+.fw-target-hit {
+  fill: transparent;
+  stroke: none;
+}
+
+.fw-target-ring {
+  fill: rgb(255 255 255 / 0.3);
+  stroke-width: 8;
+  animation: fw-pulse 1.1s ease-in-out infinite;
+}
+
+.fw-target:focus-visible {
+  outline: none;
+}
+
+.fw-target:focus-visible .fw-target-ring {
+  stroke: #fff;
+  stroke-width: 12;
+}
+
+.fw-target-a .fw-target-ring,
+.fw-die.fw-target-a {
+  stroke: #facc15;
+  --fw-die-ring: #facc15;
+}
+
+.fw-target-b .fw-target-ring,
+.fw-die.fw-target-b {
+  stroke: #38bdf8;
+  --fw-die-ring: #38bdf8;
+}
+
+@keyframes fw-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+.fw-pawn {
+  transition: transform 0.45s ease-in-out;
+  pointer-events: none;
+}
+
+.fw-pawn-shadow {
+  fill: rgb(0 0 0 / 0.3);
+}
+
+.fw-pawn-mark {
+  fill: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.fw-pawn-turn .fw-pawn-shape {
+  animation: fw-hop 1.4s ease-in-out infinite;
+}
+
+@keyframes fw-hop {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -6px; }
+}
+
+.fw-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  flex: 0 0 auto;
+}
+
+.fw-dice {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.fw-die {
+  width: 3.4rem;
+  height: 3.4rem;
+  display: grid;
+  place-items: center;
+  border-radius: 0.75rem;
+  border: 3px solid transparent;
+  background: rgb(0 0 0 / 0.06);
+  cursor: pointer;
+}
+
+.fw-die:disabled {
+  cursor: default;
+}
+
+.fw-die-active {
+  border-color: var(--fw-die-ring);
+}
+
+.fw-die-used {
+  opacity: 0.4;
+}
+
+.fw-info {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.fw-status {
+  margin: 0;
+  font-weight: 600;
+}
+
+.fw-cards {
+  margin: 0.15rem 0 0;
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+
+.fw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.fw-actions:empty {
+  display: none;
+}
+
+.fw-symbol {
+  display: inline-grid;
+  place-items: center;
+  width: 1.4em;
+  height: 1.4em;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.8em;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fw-crown,
+  .fw-pawn {
+    transition: none;
+  }
+
+  .fw-tree-wind,
+  .fw-tree-wiggle .fw-crown,
+  .fw-peek-item,
+  .fw-pawn-turn .fw-pawn-shape,
+  .fw-target-ring,
+  .fw-tree-ring {
+    animation: none;
+  }
+}
