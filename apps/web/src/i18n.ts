@@ -1107,7 +1107,7 @@ const de = {
   'play.prompt.execute': 'Ausführen',
   'shell.title': 'Oberfläche',
   'shell.classic': 'Klassisch',
-  'shell.classic.text': 'Die frühere Oberfläche.',
+  'shell.classic.text': 'Die frühere Oberfläche. Sie bleibt vorerst wählbar, bekommt aber keine neuen Funktionen mehr.',
   'shell.console': 'Konsole (Standard)',
   'shell.console.text': 'Reiter, große Kacheln und Zeilen – für Finger, Maus, Controller und Fernseher.',
   'shellNotice.title': 'Neue Oberfläche',

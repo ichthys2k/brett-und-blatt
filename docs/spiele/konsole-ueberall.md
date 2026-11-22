@@ -19,7 +19,7 @@ Heute sind Start, Bibliothek und Spielseite in der Konsolen-Oberfläche neu geba
 Cornelius kann jede vor der Freigabe ändern; sie stehen auch in #635.
 
 1. **Standard für alle, auch am Handy hochkant.** Die Mindestgröße fällt weg; die Konsole bekommt ein Hochformat (Leiste unten, Kacheln zweispaltig, Einstellungen einspaltig).
-2. **Klassisch bleibt als Option**, solange umgebaut wird. Über das Entfernen entscheidet Cornelius am Ende (U16).
+2. **Klassisch bleibt als Option**, solange umgebaut wird. Über das Entfernen entscheidet Cornelius am Ende (U16). **Entschieden am 22.11.2026 (#635): Möglichkeit (b)** – Klassisch bleibt wählbar, ist aber eingefroren (keine neuen Funktionen, nur Fehler beheben); das Entfernen kommt nach einer Übergangszeit als eigenes Issue.
 3. **Früh umstellen:** Der Standard wechselt nach Bausteinen, Hochformat und Navigation (U4). Noch nicht umgebaute Seiten erscheinen bis dahin klassisch im Rahmen.
 4. **Eigene Gestaltung in der Art von SteamOS:** Aufbau und Bedienlogik übernehmen (Hauptreiter, Unterreiter, Einstellungsseiten mit Kategorien und Zeilen, Listen mit einer Hauptaktion, Fenster mit Aktionen unten, Schnellzugriff); Farben, Schrift und Bilder bleiben die von Brett & Blatt. Kein Nachbau von Valves Grafiken, Symbolen oder Schriften.
 5. **Sieben Seitenmuster, ein Satz Bausteine** (`Kns…`). Keine Seite erfindet eigene Knöpfe, Karten oder Fenster.
