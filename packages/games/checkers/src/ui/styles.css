@@ -340,12 +340,15 @@
     font-size: 0.95rem;
   }
 
-  .dk-wrap > .bub-draw-bar {
+  .dk-wrap > .bub-draw {
+    max-width: 11rem;
     grid-column: 2;
     grid-row: 2;
     flex-direction: column;
     align-items: stretch;
     justify-self: stretch;
+    /* Lange Meldungen brechen um, statt die Spalte zu verbreitern und das Brett zu verschieben (#682). */
+    text-align: center;
   }
 
   .dk-wrap > .dk-bottom {
@@ -399,12 +402,15 @@
     font-size: 1.25rem;
   }
 
-  .dk-wrap > .bub-draw-bar {
+  .dk-wrap > .bub-draw {
+    max-width: 11rem;
     grid-column: 2;
     grid-row: 2;
     flex-direction: column;
     align-items: stretch;
     justify-self: stretch;
+    /* Lange Meldungen brechen um, statt die Spalte zu verbreitern und das Brett zu verschieben (#682). */
+    text-align: center;
   }
 
   .dk-wrap > .dk-bottom {

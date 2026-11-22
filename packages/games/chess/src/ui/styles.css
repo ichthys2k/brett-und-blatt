@@ -653,12 +653,15 @@ button.ch-log-cell:hover {
     font-size: 1rem;
   }
 
-  .ch-wrap > .bub-draw-bar {
+  .ch-wrap > .bub-draw {
+    max-width: 11rem;
     grid-column: 2;
     grid-row: 2;
     flex-direction: column;
     align-items: stretch;
     justify-self: stretch;
+    /* Lange Meldungen brechen um, statt die Spalte zu verbreitern und das Brett zu verschieben (#682). */
+    text-align: center;
   }
 
   .ch-wrap > .ch-bottom {
@@ -684,7 +687,7 @@ button.ch-log-cell:hover {
 @media (min-width: 1180px) and (min-height: 700px) {
   .ch-fit {
     /* überschreibt die Inline-Vorgabe von FitBox für das Hochformat-Verhältnis */
-    --bub-ratio: 1.24 !important;
+    --bub-ratio: 1.27 !important; /* Brett + Spalte 11rem + Abstand; bei 1,24 ragte das Brett 6 px über den Rand (#682) */
   }
 
   .ch-wrap {
@@ -711,12 +714,15 @@ button.ch-log-cell:hover {
     font-size: 1.4rem;
   }
 
-  .ch-wrap > .bub-draw-bar {
+  .ch-wrap > .bub-draw {
+    max-width: 11rem;
     grid-column: 2;
     grid-row: 2;
     flex-direction: column;
     align-items: stretch;
     justify-self: stretch;
+    /* Lange Meldungen brechen um, statt die Spalte zu verbreitern und das Brett zu verschieben (#682). */
+    text-align: center;
   }
 
   .ch-wrap > .ch-bottom {
