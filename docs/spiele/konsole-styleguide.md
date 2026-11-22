@@ -216,3 +216,17 @@ Fehlt ein Baustein, wird er dort ergänzt und auf der Schauseite gezeigt – nic
 - **Laden:** `KnsEmpty` mit ruhiger Bewegung (ohne bei `prefers-reduced-motion`); erst nach 300 ms zeigen, damit nichts flackert.
 - **Fehler:** sagen, was nicht ging und was man tun kann („Das hat nicht geklappt. Prüfe die Verbindung.“ + „Nochmal“). Keine Fehlercodes im Text.
 - **Texte:** Regeln aus Abschnitt 7; Zeilen-Beschriftungen sind Dingwörter („Lautstärke Musik“), Hinweise ganze kurze Sätze. Schlüssel unter `console.*` in `apps/web/src/i18n.ts`, vorhandene Texte der klassischen Seiten wiederverwenden.
+
+## 14. Spieltisch (Phase 2, #665)
+
+Bausteine in `packages/ui/src/konsole/table.tsx`, Schauseite `/?modus=konsole#/bausteine` → „Spieltisch“ (P1, #666):
+
+| Baustein | Zweck | Maße und Regeln |
+|---|---|---|
+| `KnsGameBar` | Kopfzeile der Partie: zurück, Titel (eine Zeile, „…“), zweite Zeile für den Stand, rechts Symbolknöpfe | Höhe mindestens `--kns-bar`, Fläche `--color-surface`, unten eine Linie; Titel `--kns-text-l`, Stand `--kns-text-s` gedämpft |
+| `KnsIconButton` | runder Symbolknopf; `showLabel` zeigt den Namen daneben | mindestens `--kns-target` (44 px), Zeichen `--kns-text-l`; `primary` (Akzent), `danger` (roter Rand), `pressed` (Akzentrand, leicht getönt), `attention` (Punkt in der Warnfarbe), gesperrt halb durchsichtig. Der Name steht immer für Bildschirmleser bereit (`aria-label` oder sichtbarer Text) |
+| `KnsToolbar` | benannte Gruppe von Symbolknöpfen | Abstand 1 u, bricht um; höchstens eine `primary`-Aktion je Leiste |
+| `KnsSheet` | Schublade für Menü „⋯“, Notizen, Spielerliste bei Platzmangel | Querformat: am rechten (oder linken) Rand, volle Höhe, Breite 50 u; Hochformat: von unten wie jedes Fenster, höchstens 85 % hoch. Fokusfalle, B/Esc, Rückkehr des Fokus wie bei `KnsDialog` |
+| `KnsSeatRow` | Spielerzeile: Zeichen/Wappen, Name, Zusatz, Punkte | mindestens 44 px hoch; „am Zug“ mit Akzentrand links und leichter Tönung (`aria-current`), abwesend gedämpft, Gewinner mit 🏆; Zustände „denkt nach …“/„abwesend“ ersetzen den Zusatz; Punkte nie abgeschnitten |
+
+Regeln am Tisch: Das Spielfeld hat Vorrang – Kopfzeile und Leisten bleiben schmal, alles Seltene wandert in die Schublade. Bitten und Angebote (Zurücknehmen, Remis, Revanche) erscheinen als Meldung, nie als Fenster, das den Zug blockiert.
