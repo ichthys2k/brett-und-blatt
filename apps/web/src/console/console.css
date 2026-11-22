@@ -2178,3 +2178,60 @@
   background: var(--color-accent);
   color: var(--color-accent-ink);
 }
+
+/* ---------- Fenster der Partie (#670, Phase 2 P5) ----------
+ * Regeln und Ton sind eigene Konsolen-Fenster (HowTo.tsx, ConsoleSoundSheet.tsx); Moderation, Kartensatz,
+ * Musikliste, Sprachchat und Reaktionen behalten ihren Aufbau und bekommen über `bub-game-panel` das
+ * Aussehen von `KnsDialog`. */
+
+:root[data-shell='console'] .bub-game-panel {
+  border: 1px solid var(--color-line);
+  border-radius: calc(1.5 * var(--kns-radius));
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-size: var(--kns-text);
+  box-shadow: 0 calc(2 * var(--kns-u)) calc(6 * var(--kns-u)) rgb(0 0 0 / 0.45);
+}
+
+:root[data-shell='console'] .bub-game-panel :is(h2, h3) {
+  font-size: var(--kns-text-l);
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .bub-game-panel .bub-button {
+  min-height: var(--kns-target);
+  padding: 0 calc(2.5 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--kns-text);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+:root[data-shell='console'] .bub-game-panel .bub-button[data-variant='primary'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+:root[data-shell='console'] .bub-game-panel :is(input[type='checkbox'], input[type='radio']) {
+  width: calc(3 * var(--kns-u));
+  height: calc(3 * var(--kns-u));
+  accent-color: var(--color-accent);
+}
+
+:root[data-shell='console'] .bub-game-panel :is(select, input[type='text']) {
+  min-height: var(--kns-target);
+  border-radius: var(--kns-radius);
+  font-size: var(--kns-text);
+}
+
+/* Reaktionen anderer (Online) wie kleine Meldungen. */
+:root[data-shell='console'] .bub-signal {
+  border: 1px solid var(--color-line);
+  border-left: calc(0.75 * var(--kns-u)) solid var(--color-accent);
+  border-radius: var(--kns-radius);
+  font-size: var(--kns-text);
+}

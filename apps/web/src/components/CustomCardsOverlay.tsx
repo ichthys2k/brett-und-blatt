@@ -42,7 +42,7 @@ export function CustomCardsOverlay({
       aria-modal="true"
       aria-label="Eigenes Kartenset (Anki)"
     >
-      <div className="mx-auto max-w-xl space-y-4 rounded-2xl border border-line bg-surface p-4 shadow-md">
+      <div className="bub-game-panel mx-auto max-w-xl space-y-4 rounded-2xl border border-line bg-surface p-4 shadow-md">
         <div className="flex items-start justify-between gap-2 border-b border-line pb-3">
           <div>
             <div className="flex items-center gap-2">
