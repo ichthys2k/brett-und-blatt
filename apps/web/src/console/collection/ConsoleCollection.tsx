@@ -5,6 +5,7 @@ import { OWN, useMediaResolver, useSource } from '../../lib/collectionSource';
 import { paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { ConsoleNoteEditor, ConsoleNotetypeEditor } from './ConsoleNoteEditors';
+import { ConsoleLoading } from '../ConsoleState';
 
 const PAGE = 50;
 type Mode = 'list' | 'note' | 'types' | 'decks' | 'clean';
@@ -46,7 +47,7 @@ export function ConsoleCollection({ source }: { source: string }) {
       </KnsPage>
     </ConsoleFrame>
   );
-  if (src.status === 'loading') return page(<KnsEmpty icon="⏳" title="Einen Moment …" />);
+  if (src.status === 'loading') return page(<ConsoleLoading />);
   if (src.status === 'missing') return page(<KnsEmpty icon="📦" title="Dieses Paket gibt es auf diesem Gerät nicht (mehr)." action={<KnsLinkRow label="Meine Pakete" href={paths.library} />} />);
   if (mode === 'note')
     return page(

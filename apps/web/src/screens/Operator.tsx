@@ -1,3 +1,4 @@
+import { askConfirm, askText } from '@brett-und-blatt/ui';
 import { parseClassCode, parseOrgCode, type OrgRequestListing } from '@brett-und-blatt/online';
 import { operatorWhat, useOperator, type OperatorKind } from '../lib/useOperator';
 import { Button } from '../components/controls';
@@ -14,11 +15,11 @@ const FIELD = 'min-h-11 w-full rounded-xl border border-line bg-surface px-3';
  */
 export function Operator() {
   const { key, setKey, list, message, setMessage, kind, setKind, requests, code, setCode, busy, load, remove: removeNow, decide: decideNow, block } = useOperator();
-  const remove = (what: OperatorKind, target: string, label: string) => {
-    if (window.confirm(`${operatorWhat(what)} „${label}“ endgültig löschen? Das lässt sich nicht rückgängig machen.`)) void removeNow(what, target, label);
+  const remove = async (what: OperatorKind, target: string, label: string) => {
+    if (await askConfirm(`${operatorWhat(what)} „${label}“ endgültig löschen? Das lässt sich nicht rückgängig machen.`)) void removeNow(what, target, label);
   };
-  const decide = (request: OrgRequestListing, approve: boolean) => {
-    const note = approve ? '' : (window.prompt('Anmerkung für den Antragsteller (leer lassen ist erlaubt):') ?? null);
+  const decide = async (request: OrgRequestListing, approve: boolean) => {
+    const note = approve ? '' : await askText('Anmerkung für den Antragsteller (leer lassen ist erlaubt):');
     if (note !== null) void decideNow(request, approve, note);
   };
 

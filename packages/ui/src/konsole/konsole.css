@@ -163,8 +163,8 @@
   bottom: calc(7.5 * var(--kns-u));
 }
 
-:root[data-shell='console'] :is(.kns-frame, .kns-dialog, .kns-banner-floating) :focus-visible,
-:root[data-shell='console'] :is(.kns-frame, .kns-dialog, .kns-banner-floating) :is(.kns-tile, .kns-button, .kns-tab, .kns-subtab, .kns-split-tab, .kns-row-button, .kns-seg, .kns-list-main, .kns-choice, [data-kns-id]):focus,
+:root[data-shell='console'] :is(.kns-frame, .kns-dialog, .kns-banner-floating, .kns-notices) :focus-visible,
+:root[data-shell='console'] :is(.kns-frame, .kns-dialog, .kns-banner-floating, .kns-notices) :is(.kns-tile, .kns-button, .kns-tab, .kns-subtab, .kns-split-tab, .kns-row-button, .kns-seg, .kns-list-main, .kns-choice, [data-kns-id]):focus,
 :root[data-shell='console'][data-input-mode='gamepad'] :is(.kns-frame, .kns-dialog, .kns-banner-floating) :focus {
   outline: calc(0.5 * var(--kns-u)) solid var(--color-accent);
   outline-offset: calc(0.5 * var(--kns-u));
@@ -901,6 +901,27 @@
   box-shadow: 0 calc(1 * var(--kns-u)) calc(4 * var(--kns-u)) rgb(0 0 0 / 0.35);
 }
 
+:root[data-shell='console'] .kns-notices {
+  position: fixed;
+  top: calc(var(--kns-bar) + env(safe-area-inset-top) + calc(2 * var(--kns-u)));
+  right: var(--kns-gutter);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: var(--kns-gap);
+  width: min(calc(70 * var(--kns-u)), calc(100vw - 2 * var(--kns-gutter)));
+  pointer-events: none;
+}
+
+:root[data-shell='console'] .kns-notices > .kns-banner {
+  pointer-events: auto;
+  box-shadow: 0 calc(1 * var(--kns-u)) calc(4 * var(--kns-u)) rgb(0 0 0 / 0.35);
+}
+
+:root[data-shell='console'] .kns-notices:empty {
+  display: none;
+}
+
 :root[data-shell='console'] .kns-banner-text {
   flex: 1 1 calc(30 * var(--kns-u));
   min-width: 0;
@@ -942,6 +963,42 @@
 :root[data-shell='console'] .kns-empty-icon {
   font-size: calc(1.5 * var(--kns-hero));
   line-height: 1;
+}
+
+:root[data-shell='console'] .kns-loading .kns-empty-icon {
+  animation: kns-breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes kns-breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-shell='console'] .kns-loading .kns-empty-icon {
+    animation: none;
+  }
+}
+
+:root[data-shell='console'] .kns-state-page {
+  display: flex;
+  min-height: 60vh;
+  align-items: center;
+  justify-content: center;
+}
+
+:root[data-shell='console'] .kns-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--kns-gap);
 }
 
 :root[data-shell='console'] .kns-empty-title {
@@ -1103,6 +1160,12 @@
   bottom: calc(var(--kns-nav) + env(safe-area-inset-bottom) + 8px);
 }
 
+:root[data-shell='console'][data-kns-layout='portrait'] .kns-notices {
+  left: calc(2 * var(--kns-u));
+  right: calc(2 * var(--kns-u));
+  width: auto;
+}
+
 :root[data-shell='console'][data-kns-layout='portrait'] .kns-banner-floating {
   bottom: calc(var(--kns-nav) + env(safe-area-inset-bottom) + calc(2 * var(--kns-u)));
 }
@@ -1166,4 +1229,123 @@
 /* Das Fenster selbst trägt den Fokus nur als Auffang für Escape; ohne Rahmen. */
 :root[data-shell='console'] .kns-dialog[tabindex='-1']:focus {
   outline: none;
+}
+
+/* ---------- Bildschirmtastatur und Tastenleiste (#653, U15) ---------- */
+
+:root[data-shell='console'] .bub-vkb-backdrop {
+  padding: var(--kns-gutter);
+  background: rgb(0 0 0 / 0.5);
+}
+
+:root[data-shell='console'] .bub-vkb-panel {
+  width: min(calc(110 * var(--kns-u)), 100%);
+  padding: calc(3 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-bg);
+  color: var(--color-ink);
+  box-shadow: 0 calc(1 * var(--kns-u)) calc(6 * var(--kns-u)) rgb(0 0 0 / 0.4);
+}
+
+:root[data-shell='console'] .bub-vkb-preview {
+  min-height: var(--kns-target);
+  margin-bottom: calc(2 * var(--kns-u));
+  padding: calc(1 * var(--kns-u)) calc(2 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  font-size: var(--kns-text-l);
+}
+
+:root[data-shell='console'] .bub-vkb-grid {
+  gap: calc(1 * var(--kns-u));
+}
+
+:root[data-shell='console'] .bub-vkb-row {
+  gap: calc(1 * var(--kns-u));
+}
+
+:root[data-shell='console'] .bub-vkb-key {
+  min-width: max(44px, var(--kns-target));
+  min-height: max(44px, var(--kns-target));
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--kns-text);
+}
+
+:root[data-shell='console'] .bub-vkb-key:focus {
+  outline: calc(0.5 * var(--kns-u)) solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+:root[data-shell='console'] .bub-vkb-confirm {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+:root[data-shell='console'] .bub-vkb-space {
+  min-width: calc(30 * var(--kns-u));
+}
+
+/* Im Hochformat nimmt die Tastatur die ganze Breite; die Tasten teilen sich eine Reihe gleichmäßig. */
+:root[data-shell='console'][data-kns-layout='portrait'] .bub-vkb-backdrop {
+  padding: 0;
+}
+
+:root[data-shell='console'][data-kns-layout='portrait'] .bub-vkb-panel {
+  width: 100%;
+  border-radius: var(--kns-radius) var(--kns-radius) 0 0;
+  padding-bottom: calc(3 * var(--kns-u) + env(safe-area-inset-bottom));
+}
+
+:root[data-shell='console'][data-kns-layout='portrait'] .bub-vkb-row {
+  flex-wrap: nowrap;
+}
+
+:root[data-shell='console'][data-kns-layout='portrait'] .bub-vkb-key {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0;
+}
+
+:root[data-shell='console'][data-kns-layout='portrait'] .bub-vkb-space {
+  flex-grow: 4;
+}
+
+:root[data-shell='console'] .bub-prompt-bar {
+  gap: calc(2 * var(--kns-u));
+  padding: calc(1 * var(--kns-u)) calc(2.5 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--kns-text-s);
+}
+
+:root[data-shell='console'] .bub-prompt-key {
+  min-width: calc(3.5 * var(--kns-u));
+  height: calc(3.5 * var(--kns-u));
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-bg);
+  font-size: var(--kns-text-s);
+}
+
+:root[data-shell='console'] .bub-prompt-close {
+  width: max(24px, calc(3.5 * var(--kns-u)));
+  height: max(24px, calc(3.5 * var(--kns-u)));
+  background: var(--color-bg);
+  color: var(--color-ink);
+}
+
+/* Rückfragen aus `askConfirm` & Co. liegen über allen anderen Fenstern (#653). */
+:root[data-shell='console'] .kns-ask .kns-dialog-layer {
+  z-index: 1100;
+}
+
+:root[data-shell='console'][data-kns-layout='portrait'] .bub-vkb-row:last-child .bub-vkb-key:last-child {
+  flex-grow: 2;
 }

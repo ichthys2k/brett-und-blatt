@@ -1,5 +1,5 @@
 import { parseClassCode, CLASS_CODE_LENGTH, CARD_SECTIONS, classStamps, type CardSection } from '@brett-und-blatt/online';
-import { PlayerCrest } from '@brett-und-blatt/ui';
+import { askConfirm, PlayerCrest } from '@brett-und-blatt/ui';
 import { parseCrest } from '@brett-und-blatt/engine';
 import { useState } from 'react';
 import { classLink, useClass } from '../lib/useClass';
@@ -617,8 +617,8 @@ export function ClassPage({ code }: { code: string }) {
                 )}
               </section>
               <Button
-                onClick={() => {
-                  if (window.confirm('Die Klasse wirklich auflösen? Alle Mitglieder verlieren sie.'))
+                onClick={async () => {
+                  if (await askConfirm('Die Klasse wirklich auflösen? Alle Mitglieder verlieren sie.'))
                     void classAct(code, 'dissolve').then((reply) => {
                       if (reply.ok || reply.status === 200) {
                         forgetClass(code);

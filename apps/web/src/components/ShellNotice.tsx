@@ -38,7 +38,6 @@ export function ShellNotice() {
   };
   return (
     <KnsBanner
-      floating
       className="kns-shell-notice"
       title={t('shellNotice.title')}
       onClose={close}

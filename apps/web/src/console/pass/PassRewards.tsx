@@ -23,6 +23,7 @@ import { storage } from '../../lib/storage';
 import { levelOf, LEVELS, nextLevelGaps } from '../../lib/stufen';
 import { CATEGORIES } from '../../screens/Home';
 import { ConsoleCrest } from './ConsoleCrest';
+import { ConsoleLoading } from '../ConsoleState';
 
 /*
  * Belohnungen des Passes in der Konsole (#644, Nachbau nach „kompletter Neubau“): Deckblatt mit Wappen, Stufe,
@@ -261,7 +262,7 @@ function AlbumChapter({ gameId, album, onClose }: { gameId: string; album: Album
   return (
     <KnsDialog title={`📖 ${findGame(gameId)?.name ?? gameId}`} size="l" onClose={onClose}>
       {!items ? (
-        <KnsEmpty icon="⏳" title={t('album.loading')} />
+        <ConsoleLoading title={t('album.loading')} />
       ) : (
         [...groups.entries()].map(([group, list]) => {
           const have = list.filter((item) => chapter && item.id in chapter.found).length;

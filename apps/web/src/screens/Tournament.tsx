@@ -1,3 +1,4 @@
+import { askAlert, askConfirm, askText } from '@brett-und-blatt/ui';
 import { can, EVENING_EXTEND_CHOICES, MAX_SCORE, bestOfStage, checkSeriesScore, seriesTarget, READY_WINDOW_MS, LEAGUE_ONLINE_MAX_PLAYERS, TOURNAMENT_MIN_PLAYERS, type StandingRow, type TournamentSettings, type TournamentView } from '@brett-und-blatt/online';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button, Section } from '../components/controls';
@@ -164,9 +165,9 @@ export function TournamentScreen({ code, claim, helper, leader }: { code: string
           className="px-3"
           aria-label={t('tournament.delete')}
           title={t('tournament.delete')}
-          onClick={() => {
+          onClick={async () => {
             const others = view.players.filter((p) => !p.withdrawn && !p.pair).length;
-            if (window.confirm(t(view.phase === 'signup' && others === 0 ? 'tournament.deleteConfirmEmpty' : 'tournament.deleteConfirm', { name: view.settings.name, n: others }))) send({ type: 'delete' });
+            if (await askConfirm(t(view.phase === 'signup' && others === 0 ? 'tournament.deleteConfirmEmpty' : 'tournament.deleteConfirm', { name: view.settings.name, n: others }))) send({ type: 'delete' });
           }}
         >
           🗑️
@@ -369,8 +370,8 @@ function LocalSignup({ view, code, state, send }: { view: TournamentView; code: 
               variant="primary"
               className="w-full"
               disabled={count < min}
-              onClick={() => {
-                if (window.confirm(t('tournament.startConfirm'))) send({ type: 'start' });
+              onClick={async () => {
+                if (await askConfirm(t('tournament.startConfirm'))) send({ type: 'start' });
               }}
             >
               🏁 {t('tournament.start')}
@@ -415,8 +416,8 @@ function Helpers({ view, code, send }: { view: TournamentView; code: string; sen
               <Button
                 className="text-xs"
                 aria-label={`${t('tournament.remove')}: ${h.name}`}
-                onClick={() => {
-                  if (window.confirm(t('tournament.removeHelperConfirm', { name: h.name }))) send({ type: 'removeHelper', helper: h.id });
+                onClick={async () => {
+                  if (await askConfirm(t('tournament.removeHelperConfirm', { name: h.name }))) send({ type: 'removeHelper', helper: h.id });
                 }}
               >
                 ✕
@@ -538,8 +539,8 @@ function CopyTools({ view }: { view: TournamentView }) {
           </Button>
         )}
         <Button
-          onClick={() => {
-            const name = window.prompt(t('tournament.templateName'), view.settings.name)?.trim();
+          onClick={async () => {
+            const name = (await askText(t('tournament.templateName'), view.settings.name))?.trim();
             if (!name) return;
             saveAsTemplate(view, name);
           }}
@@ -962,8 +963,8 @@ function SignupView({ view, code, state, send }: { view: TournamentView; code: s
             variant="primary"
             className="w-full"
             disabled={counted < min || uneven || waiting.length > 0}
-            onClick={() => {
-              if (window.confirm(t('tournament.startConfirm'))) send({ type: 'start' });
+            onClick={async () => {
+              if (await askConfirm(t('tournament.startConfirm'))) send({ type: 'start' });
             }}
           >
             🏁 {t('tournament.start')}
@@ -1281,7 +1282,7 @@ function OfflineBar({ code }: { code: string }) {
     const outcome = await syncOffline(code, profile);
     setBusy(false);
     if (!outcome.ok) return setError(outcome.error);
-    if (outcome.seriesError) window.alert(t('series.syncFailed', { error: outcome.seriesError }));
+    if (outcome.seriesError) void askAlert(t('series.syncFailed', { error: outcome.seriesError }));
     navigate(paths.tournament(outcome.code));
   };
   if (record?.syncedCode) {
@@ -1787,8 +1788,8 @@ function LeaderTools({ view, code, state, send, claim, onBoard }: { view: Tourna
                 {!p.withdrawn && (
                   <Button
                     className="text-xs"
-                    onClick={() => {
-                      if (window.confirm(t('tournament.withdrawConfirm', { name: p.name }))) send({ type: 'withdraw', player: p.id });
+                    onClick={async () => {
+                      if (await askConfirm(t('tournament.withdrawConfirm', { name: p.name }))) send({ type: 'withdraw', player: p.id });
                     }}
                   >
                     {t('tournament.withdraw')}

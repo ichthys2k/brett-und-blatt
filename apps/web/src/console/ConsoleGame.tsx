@@ -15,6 +15,7 @@ import { paths } from '../lib/router';
 import { humansMissing, visibleOptionsOf } from '../lib/setupDraftCore';
 import { useSetupDraft, type ReadySetupState } from '../lib/useSetupDraft';
 import { ConsoleFrame } from './ConsoleFrame';
+import { ConsoleFailed, ConsoleLoading } from './ConsoleState';
 import { GRADE_BADGE, playerCountText } from './GameTile';
 import { LinkDialog } from './LinkDialog';
 import { seatSummary } from './setupSummary';
@@ -82,14 +83,18 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
   if (state.failed) {
     return (
       <ConsoleFrame tab="library" prompts={prompts}>
-        <p>{t('setup.failed')}</p>
+        <div className="kns-page kns-state-page">
+          <ConsoleFailed onRetry={() => window.location.reload()} />
+        </div>
       </ConsoleFrame>
     );
   }
   if (!state.game || !state.draft) {
     return (
       <ConsoleFrame tab="library" prompts={prompts}>
-        <p>{t('setup.loading')}</p>
+        <div className="kns-page kns-state-page">
+          <ConsoleLoading title={t('setup.loading')} />
+        </div>
       </ConsoleFrame>
     );
   }

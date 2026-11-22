@@ -1,3 +1,4 @@
+import { askConfirm } from '@brett-und-blatt/ui';
 import { Button } from '../components/controls';
 import { TavernPage } from '../components/TavernPage';
 import { accountLabel } from '../lib/accountLogin';
@@ -11,7 +12,7 @@ const FIELD = 'min-h-11 w-full rounded-xl border border-line bg-surface px-3';
  * Das Ticket gilt wenige Minuten; danach muss man sich neu anmelden.
  */
 export function AccountScreen({ ticket, error, reason }: { ticket?: string; error?: string; reason?: string }) {
-  const { state, message, busy, withPin, setWithPin, pin, setPin, done, link, open, unlink } = useAccountReturn(ticket, error, reason, (text) => Promise.resolve(window.confirm(text)));
+  const { state, message, busy, withPin, setWithPin, pin, setPin, done, link, open, unlink } = useAccountReturn(ticket, error, reason, askConfirm);
 
   return (
     <TavernPage title="Konto" subtitle="Anmeldung" back={paths.pass}>

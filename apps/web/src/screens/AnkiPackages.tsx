@@ -1,3 +1,4 @@
+import { askConfirm } from '@brett-und-blatt/ui';
 import { ApkgError, packsOf, savePackRows, withoutScheduling, type ApkgData } from '@brett-und-blatt/engine';
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { Button } from '../components/controls';
@@ -281,8 +282,8 @@ export function ApkgList({ onPacksChanged }: { onPacksChanged: () => void }) {
                   variant="ghost"
                   aria-label={`${pack.name} löschen`}
                   disabled={busy === pack.id}
-                  onClick={() => {
-                    if (window.confirm(`Das Anki-Paket „${pack.name}“ löschen?`)) void run(pack.id, async () => (await deletePackStored(pack.id), refresh()));
+                  onClick={async () => {
+                    if (await askConfirm(`Das Anki-Paket „${pack.name}“ löschen?`)) void run(pack.id, async () => (await deletePackStored(pack.id), refresh()));
                   }}
                 >
                   🗑️

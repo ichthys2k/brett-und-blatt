@@ -1,3 +1,4 @@
+import { askConfirm } from '@brett-und-blatt/ui';
 /**
  * Sprachchat (#352): Knopf 🎙 neben den Reaktionen. Aufgeklappt: mitsprechen, stumm, aussteigen,
  * einzelne Mitspieler für sich stumm schalten, sehen, wer spricht, und eine Person melden (sie ist
@@ -144,7 +145,7 @@ export function VoiceMenu({
                             className="px-2 py-1 text-xs text-danger"
                             aria-label={t('voice.reportOne', { name: m.name })}
                             onClick={() => {
-                              if (window.confirm(t('voice.reportConfirm', { name: m.name }))) onReport(m.id);
+                              void askConfirm(t('voice.reportConfirm', { name: m.name })).then((ok) => ok && onReport(m.id));
                             }}
                           >
                             {t('voice.report')}

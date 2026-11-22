@@ -8,6 +8,7 @@ import { savePack } from '../../lib/library';
 import { fetchPack } from '../../lib/packShare';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
+import { ConsoleLoading } from '../ConsoleState';
 
 const mb = (bytes: number): string => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
 
@@ -24,7 +25,7 @@ export function ConsolePackView({ passKey, archive = false }: { passKey: string;
 }
 
 function States({ state }: { state: string }) {
-  if (state === 'loading') return <KnsEmpty icon="⏳" title="Lade …" />;
+  if (state === 'loading') return <ConsoleLoading />;
   if (state === 'missing') return <KnsEmpty icon="📦" title="Dieses Paket gibt es nicht (mehr). Vielleicht wurde das Teilen beendet." />;
   return <KnsEmpty icon="⚠️" title="Das Paket konnte nicht geöffnet werden. Ist der Link vollständig?" />;
 }

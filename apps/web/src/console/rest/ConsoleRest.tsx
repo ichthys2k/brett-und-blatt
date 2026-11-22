@@ -15,6 +15,7 @@ import { LEVELS } from '../../lib/stufen';
 import { operatorWhat, useOperator, type OperatorKind } from '../../lib/useOperator';
 import { ImprintText, PrivacyText } from '../../screens/Legal';
 import { ConsoleFrame } from '../ConsoleFrame';
+import { ConsoleLoading } from '../ConsoleState';
 
 /*
  * Die übrigen Seiten der Konsole (#652, U14): Impressum und Datenschutz (Muster „Text“, eine Textquelle mit der
@@ -185,7 +186,7 @@ export function ConsolePassView({ passKey }: { passKey: string }) {
   return (
     <ConsoleFrame tab="pass">
       <KnsPage title="Spielerpass" subtitle="Von jemandem geteilt – ein Schnappschuss.">
-        {state === 'loading' && <KnsEmpty icon="⏳" title="Lade …" />}
+        {state === 'loading' && <ConsoleLoading />}
         {state === 'missing' && <KnsEmpty icon="🪪" title="Diesen Pass gibt es nicht (mehr). Vielleicht wurde das Teilen beendet." />}
         {state === 'error' && <KnsEmpty icon="⚠️" title="Der Pass konnte nicht geöffnet werden. Ist der Link vollständig?" />}
         {snap && (

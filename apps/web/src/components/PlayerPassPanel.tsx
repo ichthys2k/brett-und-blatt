@@ -1,3 +1,4 @@
+import { askConfirm } from '@brett-und-blatt/ui';
 import { clearSyncError, connectWithPasskey, createPasskey, createSync, formatCode, passkeySupport, PLAYER_EMOJIS, syncNow, useSyncState } from '@brett-und-blatt/ui/sync';
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n';
@@ -90,8 +91,8 @@ export function PlayerPassPanel({ onChange }: { onChange: () => void }) {
               <Button
                 variant="ghost"
                 disabled={busy}
-                onClick={() => {
-                  if (window.confirm(t('pass.renewConfirm'))) void run(renewPlayerCode);
+                onClick={async () => {
+                  if (await askConfirm(t('pass.renewConfirm'))) void run(renewPlayerCode);
                 }}
               >
                 {t('pass.renew')}
@@ -282,8 +283,8 @@ export function PlayerPassPanel({ onChange }: { onChange: () => void }) {
 
       <Button
         variant="ghost"
-        onClick={() => {
-          if (!window.confirm(t('pass.leaveConfirm'))) return;
+        onClick={async () => {
+          if (!(await askConfirm(t('pass.leaveConfirm')))) return;
           leavePass();
           setCode(null);
           setLocked(false);

@@ -1,3 +1,4 @@
+import { askConfirm } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SNES_OPEN_EVENT, resetSnesSave } from '../lib/snesEgg';
 
@@ -38,7 +39,7 @@ export function SnesEgg() {
 
   const base = import.meta.env.BASE_URL;
   const reset = async () => {
-    if (!window.confirm('Gespeicherte Statistik von „Brett & Blatt 16“ wirklich löschen?')) return;
+    if (!(await askConfirm({ title: 'Gespeicherte Statistik von „Brett & Blatt 16“ löschen?', action: 'Löschen', danger: true }))) return;
     setOpen(false);
     await resetSnesSave();
     setFrameKey((k) => k + 1);

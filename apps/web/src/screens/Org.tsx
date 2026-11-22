@@ -1,3 +1,4 @@
+import { askConfirm } from '@brett-und-blatt/ui';
 import { ORG_KINDS, canGrantRole, parseOrgCode, type OrgKind, type OrgRequestMine, type OrgRole } from '@brett-und-blatt/online';
 import { useEffect, useState } from 'react';
 import { ORG_LOG_TEXT, grantableRoles, orgInviteLink, orgWhen, useOrg } from '../lib/useOrg';
@@ -288,8 +289,8 @@ export function Org({ code, invite }: { code: string; invite?: string }) {
                           <Button
                             variant="ghost"
                             disabled={busy}
-                            onClick={() => {
-                              if (window.confirm(`${member.name} aus der Gruppe entfernen?`)) void act('remove', { id: member.id });
+                            onClick={async () => {
+                              if (await askConfirm(`${member.name} aus der Gruppe entfernen?`)) void act('remove', { id: member.id });
                             }}
                           >
                             Entfernen
@@ -432,7 +433,7 @@ export function Org({ code, invite }: { code: string; invite?: string }) {
             className="w-full"
             disabled={busy}
             onClick={async () => {
-              if (!window.confirm('Die Gruppe verlassen?')) return;
+              if (!(await askConfirm('Die Gruppe verlassen?'))) return;
               const reply = await act('leave');
               if (reply.ok) {
                 forgetOrg(code);

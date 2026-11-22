@@ -1,3 +1,4 @@
+import { askConfirm, askText } from '@brett-und-blatt/ui';
 import { BEST_OF_CHOICES, DISCIPLINES_MAX, DISCIPLINES_MIN, EVENING_MINUTE_CHOICES, GROUP_COUNT_CHOICES, TABLE_ROUND_CHOICES, BEST_THIRD_GROUPS, DYP_ROUND_CHOICES, LEAGUE_ONLINE_MAX_PLAYERS, LEAGUE_DAY_CHOICES, LIVES_CHOICES, TOURNAMENT_MAX_FIELDS, type ResultKind, type TournamentFormat, type TournamentSettings } from '@brett-und-blatt/online';
 import { useState } from 'react';
 import { t } from '../i18n';
@@ -659,12 +660,12 @@ function TournamentList({ known, profile, onChanged }: { known: KnownTournament[
     setPicked((list) => list.filter((c) => !codes.includes(c)));
     onChanged();
   };
-  const removePicked = () => {
-    if (picked.length === 0 || !window.confirm(t('tournament.tidyRemoveConfirm', { n: picked.length }))) return;
+  const removePicked = async () => {
+    if (picked.length === 0 || !(await askConfirm(t('tournament.tidyRemoveConfirm', { n: picked.length })))) return;
     removeLocal(picked);
   };
   const deletePicked = async () => {
-    if (picked.length === 0 || !window.confirm(t('tournament.tidyDeleteConfirm', { n: picked.length }))) return;
+    if (picked.length === 0 || !(await askConfirm(t('tournament.tidyDeleteConfirm', { n: picked.length })))) return;
     setBusy(true);
     const { counts, done } = await deleteTournaments(picked, profile);
     removeLocal(done);
@@ -766,7 +767,7 @@ function TemplateList({ profile, onChanged }: { profile: Profile; onChanged: () 
   const [error, setError] = useState<string | null>(null);
   if (templates.length === 0) return null;
   const create = async (template: TournamentTemplate) => {
-    const name = window.prompt(t('tournament.templateName'), template.name)?.trim();
+    const name = (await askText(t('tournament.templateName'), template.name))?.trim();
     if (!name) return;
     setBusy(template.name);
     setError(null);
