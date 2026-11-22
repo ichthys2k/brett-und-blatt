@@ -1,4 +1,4 @@
-import { askConfirm, PlayerShield } from '@brett-und-blatt/ui';
+import { askConfirm, KnsButton, KnsEmpty, KnsPage, KnsSeatRow, PlayerShield } from '@brett-und-blatt/ui';
 import { resolveOptions, timePresetsOf, type TimePresetId } from '@brett-und-blatt/engine';
 import { MAX_SEATS, TOURNAMENT_CODE_PATTERN, parseRoomCode, roomCapabilities, type Capability, type OnlineSession, type RoomMessage } from '@brett-und-blatt/online';
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -19,7 +19,9 @@ import { GameTable } from './Play';
 import { useActiveShell } from '../lib/shell';
 import { ConsoleFrame } from '../console/ConsoleFrame';
 import { ConsoleLobby } from '../console/ConsoleLobby';
+import { ConsoleLoading } from '../console/ConsoleState';
 import { TakeBackBar } from '../components/TakeBackBar';
+import { Avatar } from '../components/Avatar';
 import { PinRoom } from '../components/PinRoom';
 import { GAME_SERVER as BOARD_SERVER } from '../lib/server';
 import { TeamSummary } from '../components/Teams';
@@ -38,7 +40,30 @@ function Page({ children }: { children: React.ReactNode }) {
   return <div className="bub-lobby mx-auto flex min-h-full max-w-xl min-[1100px]:max-w-4xl flex-col gap-5 px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-[max(env(safe-area-inset-bottom),1.5rem)]">{children}</div>;
 }
 
-function Notice({ text, action }: { text: string; action?: React.ReactNode }) {
+function Notice({ text, action, loading = false }: { text: string; action?: React.ReactNode; loading?: boolean }) {
+  // Konsole (#672, P7): Zustände des Raums als Konsolen-Seite im Rahmen.
+  if (useActiveShell() === 'console') {
+    return (
+      <ConsoleFrame tab="online">
+        <div className="kns-page kns-state-page">
+          {loading ? (
+            <ConsoleLoading title={text} />
+          ) : (
+            <KnsEmpty
+              icon="🌐"
+              title={text}
+              action={
+                <div className="kns-state-actions">
+                  {action}
+                  <KnsButton onClick={() => navigate(paths.online)}>← {t('online.title')}</KnsButton>
+                </div>
+              }
+            />
+          )}
+        </div>
+      </ConsoleFrame>
+    );
+  }
   return (
     <Page>
       <p className="pt-10 text-center text-lg">{text}</p>
@@ -108,11 +133,11 @@ export function RoomScreen({ code: rawCode }: { code: string }) {
     case 'kicked':
       return <Notice text={t('online.kicked')} />;
     case 'outdated':
-      return <Notice text={t('online.outdated')} action={<Button onClick={reloadForUpdate}>↻</Button>} />;
+      return <Notice text={t('online.outdated')} action={<Button onClick={reloadForUpdate} aria-label={t('update.apply')}>↻</Button>} />;
     case 'left':
       return <Notice text={t('online.leave')} />;
   }
-  if (!state.room || !state.you) return <Notice text={t('online.connecting')} />;
+  if (!state.room || !state.you) return <Notice text={t('online.connecting')} loading />;
 
   const room = state.room;
   const isHost = room.hostId === state.you;
@@ -139,17 +164,17 @@ export function RoomScreen({ code: rawCode }: { code: string }) {
     </Button>
   );
   const banner = state.status === 'reconnecting' && (
-    <p className="fixed inset-x-0 bottom-0 z-30 bg-warning px-3 py-2 text-center text-sm font-medium text-white">{t('online.reconnecting')}</p>
+    <p className="bub-room-banner bub-room-warning fixed inset-x-0 bottom-0 z-30 bg-warning px-3 py-2 text-center text-sm font-medium text-white">{t('online.reconnecting')}</p>
   );
   const toasts = <SignalToasts signals={state.signals} members={room.members} />;
   const voiceMenu = (inBar: boolean) => <VoiceMenu voice={voice} state={voiceState} members={room.members} you={state.you} off={room.voiceOff} isHost={isHost} onAllow={(allowed) => connection.send({ type: 'setVoice', allowed })} onReport={(member) => connection.send({ type: 'reportVoice', member })} onRelease={(member) => connection.send({ type: 'releaseVoice', member })} inBar={inBar} />;
   const errorBox = state.error ? (
-    <p role="alert" className="fixed inset-x-3 top-3 z-30 mx-auto max-w-md rounded-xl bg-danger px-3 py-2 text-center text-sm text-white shadow-md">
+    <p role="alert" className="bub-room-banner bub-room-danger fixed inset-x-3 top-3 z-30 mx-auto max-w-md rounded-xl bg-danger px-3 py-2 text-center text-sm text-white shadow-md">
       {state.error}
     </p>
   ) : (
     state.notice && (
-      <p role="status" className="pointer-events-none fixed inset-x-3 top-3 z-30 mx-auto w-fit max-w-md rounded-xl bg-surface px-3 py-2 text-center text-sm font-medium shadow-md">
+      <p role="status" className="bub-room-banner pointer-events-none fixed inset-x-3 top-3 z-30 mx-auto w-fit max-w-md rounded-xl bg-surface px-3 py-2 text-center text-sm font-medium shadow-md">
         {state.notice}
       </p>
     )
@@ -196,7 +221,7 @@ export function RoomScreen({ code: rawCode }: { code: string }) {
             extra: (
               <>
                 {room.match?.series && (
-                  <p className="rounded-xl bg-accent/10 px-3 py-2 text-center text-sm font-semibold">
+                  <p className="bub-play-notice rounded-xl bg-accent/10 px-3 py-2 text-center text-sm font-semibold">
                     🔁 {t('tournament.room.series', { n: room.match.series.bestOf, a: seatName(0), b: seatName(1), sa: room.match.series.score[0], sb: room.match.series.score[1] })}
                   </p>
                 )}
@@ -210,6 +235,33 @@ export function RoomScreen({ code: rawCode }: { code: string }) {
           }}
         />
         {toasts}
+        {errorBox}
+        {banner}
+      </>
+    );
+  }
+
+  if (room.match && consoleShell) {
+    // Konsole (#672, P7): Warten auf die Turnier-Partie im Rahmen, Plätze wie `KnsSeatRow`.
+    return (
+      <>
+        <ConsoleFrame tab="online">
+          <KnsPage title={`🏆 ${room.match.label}`} subtitle={room.match.noShow ? t('tournament.room.noShow') : room.lobby.seats.length > 2 ? t('tournament.room.waitingTable') : t('tournament.room.waiting')}>
+            <div className="kns-room-wait">
+              {room.lobby.seats.map((seat, index) => {
+                const member = seatMember(seat, room.members);
+                return member ? (
+                  <KnsSeatRow key={index} name={member.name} leading={<Avatar value={member.avatar} />} detail={member.connected ? '✅' : '⏳'} />
+                ) : (
+                  <KnsSeatRow key={index} name={t('tournament.room.empty')} leading="⏳" />
+                );
+              })}
+            </div>
+            {room.match && (
+              <KnsButton onClick={() => navigate(paths.tournament(room.match!.tournament))}>🏆 {t('tournament.backToPage')}</KnsButton>
+            )}
+          </KnsPage>
+        </ConsoleFrame>
         {errorBox}
         {banner}
       </>

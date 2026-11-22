@@ -88,7 +88,7 @@ export function TournamentBeamerScreen({ code }: { code: string }) {
   return (
     <>
       <Stage>
-        <div className="mx-auto flex h-full max-w-[1200px] flex-col gap-3 overflow-hidden p-6">
+        <div className="bub-beamer mx-auto flex h-full max-w-[1200px] flex-col gap-3 overflow-hidden p-6">
           <div className="flex items-baseline justify-between gap-4">
             <h1 className="truncate text-4xl font-bold">🏆 {view.settings.name}</h1>
             {showNext && (

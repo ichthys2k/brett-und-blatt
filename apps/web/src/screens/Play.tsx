@@ -655,7 +655,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   );
 
   const inviteBox = online?.invite && (
-    <div className={`flex-none items-center justify-between gap-3 rounded-xl border border-line/70 bg-surface px-3 py-1.5 text-xs text-muted ${around ? 'flex' : collapsedSide ? 'mx-3 mb-1 flex' : 'order-2 mx-3 mb-1 hidden side:flex'}`}>
+    <div className={`bub-play-invite flex-none items-center justify-between gap-3 rounded-xl border border-line/70 bg-surface px-3 py-1.5 text-xs text-muted ${around ? 'flex' : collapsedSide ? 'mx-3 mb-1 flex' : 'order-2 mx-3 mb-1 hidden side:flex'}`}>
       <span>
         {t('online.room')}: <strong className="font-semibold text-ink">{online.invite.code}</strong>
       </span>

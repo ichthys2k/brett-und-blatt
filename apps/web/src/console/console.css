@@ -2235,3 +2235,268 @@
   border-radius: var(--kns-radius);
   font-size: var(--kns-text);
 }
+
+/* ---------- Ergebnis: Siegerehrung und Rundenübersicht (#671, Phase 2 P6) ----------
+ * Aufbau, Wertung und Bewegung bleiben (components/Ceremony.tsx, packages/ui RoundSummary); die Konsole gibt
+ * Karte, Schrift, Plätze und Knöpfe ihr eigenes Maß. Bewegung ruht bei `prefers-reduced-motion` wie bisher. */
+
+:root[data-shell='console'] .bub-ceremony-card,
+:root[data-shell='console'] .bub-round-summary-card {
+  width: min(calc(80 * var(--kns-u)), 100%);
+  gap: calc(1.5 * var(--kns-u));
+  padding: calc(4 * var(--kns-u)) calc(3 * var(--kns-u)) calc(3 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-radius: calc(1.5 * var(--kns-radius));
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-size: var(--kns-text);
+}
+
+:root[data-shell='console'] .bub-ceremony-title {
+  font-size: var(--kns-hero);
+}
+
+:root[data-shell='console'] .bub-round-summary-title {
+  color: var(--color-ink);
+  font-size: var(--kns-title);
+}
+
+:root[data-shell='console'] .bub-ceremony-reason {
+  font-size: var(--kns-text);
+}
+
+:root[data-shell='console'] :is(.bub-ceremony-x, .bub-round-summary-close) {
+  width: var(--kns-target);
+  height: var(--kns-target);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--kns-text-l);
+}
+
+/* Weitere Plätze und Runden-Zeilen wie `KnsSeatRow`. */
+:root[data-shell='console'] .bub-ceremony-rest {
+  gap: calc(1 * var(--kns-u));
+  font-size: var(--kns-text);
+}
+
+:root[data-shell='console'] .bub-ceremony-rest > li,
+:root[data-shell='console'] .bub-round-summary-row {
+  min-height: var(--kns-target);
+  padding: calc(0.75 * var(--kns-u)) calc(1.5 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-left: calc(0.75 * var(--kns-u)) solid transparent;
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+}
+
+:root[data-shell='console'] .bub-ceremony-rest > li[data-you],
+:root[data-shell='console'] .bub-round-summary-row[data-me] {
+  border-color: var(--color-line);
+  border-left-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
+  box-shadow: none;
+}
+
+:root[data-shell='console'] .bub-podium-name {
+  font-size: var(--kns-text);
+}
+
+/* Nächste Schritte als große Knöpfe; „Spielfeld ansehen“ als stiller Knopf statt Link. */
+:root[data-shell='console'] .bub-ceremony-actions {
+  gap: calc(1.5 * var(--kns-u));
+  width: 100%;
+  margin-top: calc(1 * var(--kns-u));
+}
+
+:root[data-shell='console'] .bub-ceremony-actions .bub-button {
+  min-height: calc(8 * var(--kns-u));
+  padding: 0 calc(3 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--kns-text-l);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+:root[data-shell='console'] .bub-ceremony-actions .bub-button[data-variant='primary'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+:root[data-shell='console'] .bub-ceremony-look {
+  min-height: var(--kns-target);
+  padding: 0 calc(2.5 * var(--kns-u));
+  border-radius: var(--kns-radius);
+  color: var(--color-ink);
+  font-size: var(--kns-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* ---------- Großansicht (#674, Phase 2 P9) ----------
+ * `CardInspect` (packages/ui) bleibt in Inhalt, Größenregeln und Auslösern gleich (X am Controller, Taste i,
+ * Rechtsklick, Schweben, langes Drücken); die Konsole gibt dem Fenster das Aussehen von `KnsDialog`. */
+
+:root[data-shell='console'] .bub-inspect-backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+
+:root[data-shell='console'] .bub-inspect-panel {
+  border: 1px solid var(--color-line);
+  border-radius: calc(1.5 * var(--kns-radius));
+  background: var(--color-bg);
+  color: var(--color-ink);
+  box-shadow: 0 calc(2 * var(--kns-u)) calc(6 * var(--kns-u)) rgb(0 0 0 / 0.45);
+  font-size: var(--kns-text);
+}
+
+:root[data-shell='console'] .bub-inspect-title {
+  font-size: var(--kns-text-l);
+}
+
+:root[data-shell='console'] .bub-inspect-subtitle {
+  font-size: var(--kns-text-s);
+}
+
+:root[data-shell='console'] .bub-inspect-close {
+  min-height: var(--kns-target);
+  padding: 0 calc(3 * var(--kns-u));
+  border: 1px solid var(--color-accent);
+  border-radius: var(--kns-radius);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-size: var(--kns-text);
+}
+
+/* ---------- Lernrunde (#673, Phase 2 P8) ----------
+ * `Session` aus screens/Learn.tsx (auch in der Konsole eingebettet) bekommt Konsolen-Maße (die Karte behält ihre
+ * eigene Fläche aus dem Kartenstil): „Antwort zeigen“ und die vier Bewertungen als große Knöpfe. A zeigt die Antwort bzw. wählt „Gut“ (Fokus),
+ * das Steuerkreuz wechselt zwischen den Bewertungen; Tasten Leertaste und 1–4 wie bisher. */
+
+:root[data-shell='console'] .bub-learn-session {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--kns-u));
+  font-size: var(--kns-text);
+}
+
+:root[data-shell='console'] .bub-learn-status {
+  color: var(--color-muted);
+  font-size: var(--kns-text-s);
+}
+
+:root[data-shell='console'] .bub-learn-answers {
+  gap: calc(1.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .bub-learn-session .bub-button {
+  min-height: calc(8 * var(--kns-u));
+  padding: calc(1 * var(--kns-u)) calc(3 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--kns-text-l);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+:root[data-shell='console'] .bub-learn-session .bub-button[data-variant='primary'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+:root[data-shell='console'] .bub-learn-session .bub-button[data-variant='ghost'] {
+  min-height: var(--kns-target);
+  border-color: transparent;
+  background: transparent;
+  font-size: var(--kns-text);
+}
+
+:root[data-shell='console'] .bub-learn-answers .bub-button span:last-child {
+  font-size: var(--kns-text-s);
+  font-weight: 400;
+}
+
+/* ---------- Online-Raum in der Partie (#672, Phase 2 P7) ----------
+ * Meldungen des Raums (Hinweis, Fehler, „Verbindung wird wiederhergestellt“) wie `KnsBanner`; Zustände des Raums
+ * und die Turnier-Warteseite sind Konsolen-Seiten im Rahmen (screens/Room.tsx). */
+
+:root[data-shell='console'] .bub-room-banner {
+  padding: calc(1.25 * var(--kns-u)) calc(2 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-left: calc(0.75 * var(--kns-u)) solid var(--color-accent);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--kns-text);
+  box-shadow: 0 calc(1 * var(--kns-u)) calc(4 * var(--kns-u)) rgb(0 0 0 / 0.35);
+}
+
+:root[data-shell='console'] .bub-room-banner.bub-room-warning {
+  right: var(--kns-gutter);
+  bottom: calc(var(--kns-gutter) + env(safe-area-inset-bottom));
+  left: var(--kns-gutter);
+  max-width: calc(80 * var(--kns-u));
+  margin: 0 auto;
+  border-left-color: var(--color-warning);
+}
+
+:root[data-shell='console'] .bub-room-banner.bub-room-danger {
+  border-left-color: var(--color-danger);
+}
+
+:root[data-shell='console'] .kns-room-wait {
+  display: grid;
+  gap: calc(1 * var(--kns-u));
+  margin-bottom: calc(2 * var(--kns-u));
+}
+
+/* Raum-Code mit „Link kopieren“ am Tisch (#672). */
+:root[data-shell='console'] .kns-table .bub-play-invite {
+  border-radius: var(--kns-radius);
+  font-size: var(--kns-text-s);
+}
+
+:root[data-shell='console'] .kns-table .bub-play-invite button {
+  min-height: var(--kns-target);
+  padding: 0 calc(1.5 * var(--kns-u));
+  font-weight: 700;
+}
+
+/* ---------- Tisch-Bildschirm und Beamer (#676, Phase 2 P11) ----------
+ * Für die Entfernung bleiben die großen, mitwachsenden Schriftgrößen (clamp/vmin) der Ansichten; die Konsole
+ * gibt Plätzen, Raum-Code, Überschriften und dem Vollbild-Knopf ihre Formen und Farben. Die laufende Partie auf
+ * dem Tisch-Bildschirm nutzt den Spieltisch aus P2 (`kns-table`). */
+
+:root[data-shell='console'] .bub-display-lobby .bub-room-code {
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .bub-display-seat {
+  border-left: calc(0.75 * var(--kns-u)) solid var(--color-accent);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  text-align: left;
+}
+
+:root[data-shell='console'] .bub-display-full {
+  width: var(--kns-target);
+  height: var(--kns-target);
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  opacity: 0.8;
+}
+
+:root[data-shell='console'] .bub-beamer h1 {
+  font-family: inherit;
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .bub-beamer :is(li, tr) {
+  border-radius: var(--kns-radius);
+}
