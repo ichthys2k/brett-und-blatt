@@ -1,5 +1,6 @@
 import type { Capability, MemberInfo } from '@brett-und-blatt/online';
 import { can } from '@brett-und-blatt/online';
+import { askConfirm } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { t } from '../i18n';
 import type { Profile } from '../lib/storage';
@@ -122,10 +123,11 @@ export function ModeratorPanel({ capabilities, members, namesLocked, displays, r
           <div className="flex flex-wrap gap-2">
             <Button
               onClick={() => {
-                if (window.confirm(t('play.restartConfirm'))) {
+                void askConfirm({ title: t('play.restartConfirm'), action: t('play.restart') }).then((ok) => {
+                  if (!ok) return;
                   onRestart();
                   onClose();
-                }
+                });
               }}
             >
               {t('play.restart')}
@@ -133,10 +135,11 @@ export function ModeratorPanel({ capabilities, members, namesLocked, displays, r
             <Button
               variant="ghost"
               onClick={() => {
-                if (window.confirm(t('online.toLobbyConfirm'))) {
+                void askConfirm({ title: t('online.toLobbyConfirm'), action: t('online.toLobby') }).then((ok) => {
+                  if (!ok) return;
                   onLobby();
                   onClose();
-                }
+                });
               }}
             >
               {t('online.toLobby')}
@@ -174,12 +177,12 @@ export function ModeratorPanel({ capabilities, members, namesLocked, displays, r
                   </Button>
                 )}
                 {can(capabilities, 'unseat') && seatIndex !== null && !isYou && (
-                  <Button variant="ghost" className="min-h-9 text-sm" onClick={() => window.confirm(t('online.unseatConfirm', { name: member.name })) && onUnseat(seatIndex, member)}>
+                  <Button variant="ghost" className="min-h-9 text-sm" onClick={() => void askConfirm({ title: t('online.unseatConfirm', { name: member.name }), action: t('online.unseat') }).then((ok) => ok && onUnseat(seatIndex, member))}>
                     {t('online.unseat')}
                   </Button>
                 )}
                 {can(capabilities, 'kick') && !isYou && (
-                  <Button variant="ghost" className="min-h-9 text-sm" onClick={() => window.confirm(t('online.kickConfirm', { name: member.name })) && onKick(member)}>
+                  <Button variant="ghost" className="min-h-9 text-sm" onClick={() => void askConfirm({ title: t('online.kickConfirm', { name: member.name }), action: t('online.kick'), danger: true }).then((ok) => ok && onKick(member))}>
                     {t('online.kick')}
                   </Button>
                 )}

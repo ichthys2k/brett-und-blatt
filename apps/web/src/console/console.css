@@ -2004,14 +2004,41 @@
   background: var(--color-bg);
 }
 
-/* Menü „⋯“ am Sitzring (P3 macht daraus eine Schublade). */
-:root[data-shell='console'] .kns-table .bub-more-menu {
-  width: calc(36 * var(--kns-u));
+/* Menü „⋯“ als Schublade (#668, P3): Knöpfe untereinander über die volle Breite, wie Zeilen. */
+:root[data-shell='console'] .bub-more-sheet {
+  display: flex;
+  flex-direction: column;
   gap: calc(1 * var(--kns-u));
-  padding: calc(1.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .bub-more-sheet > .bub-button,
+:root[data-shell='console'] .bub-more-sheet > .bub-pieceset-quick {
+  width: 100%;
+}
+
+:root[data-shell='console'] .bub-more-sheet .bub-button {
+  min-height: var(--kns-target);
+  padding: 0 calc(2.5 * var(--kns-u));
+  border: 1px solid var(--color-line);
   border-radius: var(--kns-radius);
-  background: var(--color-bg);
-  box-shadow: 0 calc(1 * var(--kns-u)) calc(4 * var(--kns-u)) rgb(0 0 0 / 0.35);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--kns-text);
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .bub-more-sheet .bub-pieceset-quick {
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+}
+
+:root[data-shell='console'] .bub-more-sheet .bub-pieceset-quick > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--kns-target);
+  font-size: var(--kns-text);
+  font-weight: 700;
 }
 
 /* Fokusrahmen wie im Menü. */
@@ -2019,4 +2046,10 @@
 :root[data-shell='console'] .kns-table :is(.bub-play-side, .bub-play-bar) :focus-visible {
   outline: calc(0.5 * var(--kns-u)) solid var(--color-accent);
   outline-offset: calc(0.5 * var(--kns-u));
+}
+
+/* In der Schublade „⋯“ sehen alle Knöpfe gleich aus, auch die stillen (Aufgeben, Zur Lobby). */
+:root[data-shell='console'] .kns-table .bub-more-sheet .bub-button[data-variant='ghost'] {
+  border-color: var(--color-line);
+  background: var(--color-surface);
 }

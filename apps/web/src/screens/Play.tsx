@@ -1,5 +1,6 @@
 import { randomSeed, sanitizeCustomCardCatalog, type GameEvent, type GameSession, type Result, type SeatId } from '@brett-und-blatt/engine';
 import {
+  askConfirm,
   CardInspectProvider,
   ClockRing,
   FocusZone,
@@ -386,7 +387,9 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     if (resignSeat === undefined) return;
     const resignName = seats[resignSeat]; const resignLabel = resignName ? (resignName.avatar ? `${resignName.avatar} ${resignName.name}` : resignName.name) : '';
     const question = humans.length > 1 && !online ? t('play.resignConfirmNamed', { name: resignLabel }) : t('play.resignConfirm');
-    if (window.confirm(question)) session.resign(resignSeat);
+    void askConfirm({ title: question, action: t('play.resign'), danger: true }).then((ok) => {
+      if (ok) session.resign(resignSeat);
+    });
   };
 
   const endAction = result && !online ? (ui.endAction?.(publicView) ?? null) : null;
@@ -715,9 +718,9 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       {online.isHost && online.onRestart && (
         <Button
           onClick={() => {
-            if (window.confirm(t('play.restartConfirm'))) {
-              online.onRestart?.(false);
-            }
+            void askConfirm({ title: t('play.restartConfirm'), action: t('play.restart') }).then((ok) => {
+              if (ok) online.onRestart?.(false);
+            });
           }}
         >
           {t('play.restart')}
@@ -727,9 +730,9 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
         <Button
           variant="ghost"
           onClick={() => {
-            if (window.confirm(t('online.toLobbyConfirm'))) {
-              online.onLobby();
-            }
+            void askConfirm({ title: t('online.toLobbyConfirm'), action: t('online.toLobby') }).then((ok) => {
+              if (ok) online.onLobby();
+            });
           }}
         >
           {t('online.toLobby')}

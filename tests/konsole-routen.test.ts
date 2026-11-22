@@ -39,13 +39,14 @@ describe('Konsolen-Routen (#652)', () => {
 
 /*
  * Keine Browser-Rückfragen außerhalb der Partie (#653, U15): `askConfirm`, `askAlert` und `askText` aus
- * `packages/ui/src/konsole/ask.tsx` zeigen in der Konsole ein Fenster. Die Partie (Phase 2) darf sie noch benutzen.
+ * `packages/ui/src/konsole/ask.tsx` zeigen in der Konsole ein Fenster. Seit Phase 2 P3 (#668) gilt das auch in der Partie.
  */
 const sources = import.meta.glob<string>('../apps/web/src/**/*.{ts,tsx}', { eager: true, query: '?raw', import: 'default' });
-const IN_GAME = ['screens/Play.tsx', 'components/ModeratorPanel.tsx'];
+// Seit P3 (#668) auch in der Partie keine Ausnahme mehr.
+const IN_GAME: string[] = [];
 
 describe('Rückfragen ohne Browser-Fenster', () => {
-  it('kein window.confirm/alert/prompt außerhalb der Partie', () => {
+  it('kein window.confirm/alert/prompt in der Web-App', () => {
     const offenders = Object.entries(sources)
       .filter(([file]) => !IN_GAME.some((allowed) => file.endsWith(allowed)))
       .filter(([, text]) => /window\.(confirm|alert|prompt)\(/.test(text))
