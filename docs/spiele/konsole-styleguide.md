@@ -25,8 +25,10 @@ Bei der üblichen Grundschrift von 16 px ist das `clamp(6px, 0.625vw, 12px)`. St
 |---|---|---|
 | 844 px (Handy quer) | 6 px | kleinste zulässige Größe |
 | 1280 px (Steam Deck) | 8 px | Maßstab aller Angaben unten |
-| 1920 px (Fernseher) | 12 px | |
-| darüber | 12 px | wächst nicht weiter; mehr Kacheln je Zeile |
+| 1920 px (Fernseher) | 12 px (mit Maus 9 px) | |
+| 2560 px | 12 px (mit Maus 10 px) | wächst nicht weiter; mehr Kacheln je Zeile |
+
+**Mit Maus am großen Bildschirm** (`@media (hover: hover) and (pointer: fine)`, seit 22.11.2026) wächst die Einheit ab 1280 px nur noch langsam: `min(0.625vw, 0.15625vw + 6px)`. Fernseher und Touch-Geräte (`hover: none`) behalten die große Darstellung für den Abstand vom Sofa; Steam Deck (1280 px) und Handy ändern sich nicht.
 
 | Variable | Wert | bei 1280 px | Zweck |
 |---|---|---|---|

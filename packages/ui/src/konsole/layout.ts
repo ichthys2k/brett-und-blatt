@@ -16,7 +16,7 @@ export function knsLayout(width: number, height: number, fontScale = 1): KnsLayo
   return height > width || width / Math.max(1, fontScale) < KNS_PORTRAIT_MAX_WIDTH ? 'portrait' : 'landscape';
 }
 
-/** Maßeinheit `--kns-u` im Querformat: clamp(6px, 0.625vw, 12px). */
+/** Maßeinheit `--kns-u` im Querformat ohne Maus: clamp(6px, 0.625vw, 12px); mit Maus wächst sie ab 1280 px langsamer (konsole.css). */
 export function knsUnit(width: number): number {
   return Math.min(12, Math.max(6, width * 0.00625));
 }
