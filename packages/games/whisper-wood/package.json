@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-or-later",
-  "description": "Flüsterwald – das Lehrbeispiel und die Vorlage für neue Spiele",
+  "description": "Flüsterwald – Würfel- und Merkspiel im Märchenwald (Sagaland-artig, eigene Fassung)",
   "exports": {
     ".": "./src/index.ts",
     "./meta": "./src/meta.ts",
@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",
+    "@brett-und-blatt/game-ludo": "workspace:*",
     "@brett-und-blatt/ui": "workspace:*"
   },
   "peerDependencies": {

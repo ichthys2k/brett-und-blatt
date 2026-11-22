@@ -300,6 +300,11 @@
       "id": "word-salad",
       "titel": "Wort-Salat",
       "prompt": "Emblem motif: a wooden bowl with blank letter tiles among lettuce leaves."
+    },
+    {
+      "id": "whisper-wood",
+      "titel": "Flüsterwald",
+      "prompt": "Emblem motif: a single round green fairy-tale tree whose crown is lifted slightly like a lid, a small golden crown glowing underneath it."
     }
   ],
   "zuschnittRand": 0.06

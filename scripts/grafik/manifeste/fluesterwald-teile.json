@@ -1,0 +1,45 @@
+{
+  "beschreibung": "Flüsterwald (#705, F6): Bäume, Schloss und Dorf als freigestellte Teile auf dem Brett. Bäume erscheinen etwa 50–80 px groß und heben sich beim Schauen wie ein Deckel; drei Baumarten wechseln sich ab.",
+  "stil": "Painterly storybook oil illustration for children, friendly and round shapes, warm rich colours, a single subject seen from a slightly raised three-quarter view as a game piece on a board, centred and fully inside the image with margin, on a plain flat pure green background (#00B140) so that it can be cut out, soft contact shadow only. No text, no numbers.",
+  "ohne": "text, letters, numbers, watermark, border, frame, modern objects, logos, real people, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, ground scenery, landscape background, grass meadow, sky",
+  "format": "1:1",
+  "ziel": "packages/games/whisper-wood/src/ui/bilder",
+  "groesse": [
+    384,
+    384
+  ],
+  "qualitaet": 80,
+  "praefix": "",
+  "motive": [
+    {
+      "id": "baum-eiche",
+      "titel": "Baum Eiche",
+      "freistellen": true,
+      "prompt": "A small round fairy-tale oak tree with a big bushy dark green crown and a short sturdy trunk, like a wooden toy tree, with a faint whispering shimmer in the leaves. The crown is not green-screen green but deep forest green with yellow highlights."
+    },
+    {
+      "id": "baum-linde",
+      "titel": "Baum Linde",
+      "freistellen": true,
+      "prompt": "A small round fairy-tale linden tree with a heart-shaped, slightly lighter green crown dotted with tiny pale yellow blossoms and a short trunk, like a wooden toy tree. Leaves in olive and deep green, clearly different from the pure green background."
+    },
+    {
+      "id": "baum-tanne",
+      "titel": "Baum Tanne",
+      "freistellen": true,
+      "prompt": "A small cone-shaped fairy-tale fir tree with layered blue-green branches and a short trunk, like a wooden toy tree, a little snow-free and friendly. Branches in dark blue-green, clearly different from the pure green background."
+    },
+    {
+      "id": "schloss",
+      "titel": "Schloss",
+      "freistellen": true,
+      "prompt": "A small fairy-tale royal castle seen from the front: pale stone walls, two round towers with pointed blue roofs and golden pennants, a large arched wooden gate in the middle of the front wall, compact and wide, like a toy castle game piece."
+    },
+    {
+      "id": "dorf",
+      "titel": "Dorf",
+      "freistellen": true,
+      "prompt": "A tiny cosy fairy-tale village as one game piece: three small half-timbered cottages with red tile and thatched roofs close together, a little well in front, wide and low composition."
+    }
+  ]
+}

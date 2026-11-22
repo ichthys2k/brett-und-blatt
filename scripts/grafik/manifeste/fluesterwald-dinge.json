@@ -1,0 +1,84 @@
+{
+  "beschreibung": "Flüsterwald (#705, F6): die 13 verlorenen Dinge der Königin als runde Medaillons. Sie erscheinen im Spiel klein (etwa 40–70 px) in runden Plaketten unter den Bäumen und groß in der Großansicht.",
+  "stil": "Painterly storybook oil illustration of a single object as a round medieval fairground medallion icon, medieval tavern and fairy-tale kingdom mood: the object centred on a deep warm brown wooden background with a thin gold ring, warm candlelight from the upper left, rich colours, soft shadow beneath, bold readable silhouette even at 40 pixels, object fills about 70% of the image with margin around. No text, no letters, no numbers, no engraving, no figures, no faces.",
+  "ohne": "text, letters, numbers, watermark, border, frame, modern objects, logos, real people, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, hands, people, animals",
+  "referenzen": [
+    "packages/games/color-sorter/src/ui/items/tool-bag.webp",
+    "packages/games/color-sorter/src/ui/items/tool-book.webp"
+  ],
+  "format": "1:1",
+  "ziel": "packages/games/whisper-wood/src/ui/dinge",
+  "groesse": [
+    256,
+    256
+  ],
+  "qualitaet": 80,
+  "praefix": "",
+  "motive": [
+    {
+      "id": "crown",
+      "titel": "Krone",
+      "prompt": "A small golden royal crown with red and blue gemstones and a velvet cap."
+    },
+    {
+      "id": "key",
+      "titel": "Schlüssel",
+      "prompt": "A large ornate antique iron and brass castle key with a decorative bow."
+    },
+    {
+      "id": "lute",
+      "titel": "Laute",
+      "prompt": "A medieval lute with a round pear-shaped wooden body, a rosette sound hole and a bent-back pegbox."
+    },
+    {
+      "id": "wand",
+      "titel": "Zauberstab",
+      "prompt": "A slender wooden magic wand with a small glowing star at its tip and a few golden sparkles."
+    },
+    {
+      "id": "spoon",
+      "titel": "Kochlöffel",
+      "prompt": "A big carved wooden cooking spoon, slightly worn, with a ribbon tied around the handle."
+    },
+    {
+      "id": "glasses",
+      "titel": "Brille",
+      "prompt": "A pair of round old-fashioned spectacles with thin golden wire frames, lenses catching the light."
+    },
+    {
+      "id": "bell",
+      "titel": "Glocke",
+      "prompt": "A small polished brass hand bell with a turned wooden handle."
+    },
+    {
+      "id": "spyglass",
+      "titel": "Fernrohr",
+      "prompt": "A brass and leather telescope spyglass, partly extended, lying diagonally."
+    },
+    {
+      "id": "quill",
+      "titel": "Schreibfeder",
+      "prompt": "A long white goose quill pen with a dark ink-dipped tip next to a tiny ink pot."
+    },
+    {
+      "id": "lantern",
+      "titel": "Laterne",
+      "prompt": "A small iron lantern with glass panes and a warm glowing candle inside."
+    },
+    {
+      "id": "ring",
+      "titel": "Ring",
+      "prompt": "A golden signet ring with a large deep red gemstone."
+    },
+    {
+      "id": "musicbox",
+      "titel": "Spieluhr",
+      "prompt": "A small open wooden music box with a golden winding key and a tiny brass cylinder mechanism, a few musical notes floating above as golden swirls."
+    },
+    {
+      "id": "honey",
+      "titel": "Honigtopf",
+      "prompt": "A round clay honey pot with a wooden honey dipper and golden honey dripping over the rim."
+    }
+  ]
+}
