@@ -40,6 +40,12 @@
   display: flex;
   gap: calc(1 * var(--kns-u));
   min-width: 0;
+  /* Bei großer Schrift (#654) scrollen die Reiter, statt Uhr und Menü zu überdecken. */
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* Platz für den Fokusrahmen, den das Scrollen sonst abschneidet. */
+  padding: calc(1 * var(--kns-u));
+  margin: calc(-1 * var(--kns-u));
 }
 
 :root[data-shell='console'] .kns-tab {
@@ -65,6 +71,7 @@
 
 :root[data-shell='console'] .kns-status {
   display: flex;
+  flex: none;
   align-items: center;
   gap: calc(2 * var(--kns-u));
   margin-left: auto;
@@ -1822,4 +1829,16 @@
 :root[data-shell='console'] .kns-reading:focus-visible {
   outline: 3px solid var(--color-accent);
   outline-offset: 4px;
+}
+
+/* Ruhige Bewegung (#654): ohne sanftes Scrollen im Hauptbereich (vorher in konsole.css). */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-shell='console'] .kns-main {
+    scroll-behavior: auto;
+  }
+}
+
+/* Unsichtbare Hauptüberschrift des Rahmens (#654) nur, wenn die Seite keine eigene hat. */
+:root[data-shell='console'] .kns-main:has(h1) > .kns-place-heading {
+  display: none;
 }

@@ -8,6 +8,7 @@ import { mathPresetsFor } from '../lib/mathPresets';
 import { games } from '../lib/registry';
 import { paths } from '../lib/router';
 import { ConsoleFrame } from './ConsoleFrame';
+import { rootFontScale } from './useKnsLayout';
 import { GameTile } from './GameTile';
 import { useFavoriteKey } from './useFavoriteKey';
 import { useInitialFocus } from './useInitialFocus';
@@ -22,7 +23,7 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
   const { favorites, toggle } = useFavorites();
   const [filterOpen, setFilterOpen] = useState(false);
   const viewport = useViewportSize();
-  const portrait = knsLayout(viewport.width, viewport.height) === 'portrait';
+  const portrait = knsLayout(viewport.width, viewport.height, rootFontScale()) === 'portrait';
   useFavoriteKey(favorites, toggle);
   useInitialFocus(ref, 'bibliothek');
 

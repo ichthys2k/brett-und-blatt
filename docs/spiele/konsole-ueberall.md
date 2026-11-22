@@ -1,6 +1,6 @@
 # Konsole überall – die Konsolen-Oberfläche wird Standard (Vorhaben #635)
 
-Stand: 22.11.2026 (U1–U15 umgesetzt, jede Menüseite hat einen eigenen Konsolen-Bildschirm; die Konsole ist Standard). Vorgänger: [Konsolen-Oberfläche](konsole.md) (Vorhaben #607, umgesetzt). Maße, Muster und Bausteine: [Styleguide](konsole-styleguide.md), Abschnitte 9–13.
+Stand: 22.11.2026 (U1–U16 umgesetzt, Phase 1 abgeschlossen; jede Menüseite hat einen eigenen Konsolen-Bildschirm; die Konsole ist Standard). Vorgänger: [Konsolen-Oberfläche](konsole.md) (Vorhaben #607, umgesetzt). Maße, Muster und Bausteine: [Styleguide](konsole-styleguide.md), Abschnitte 9–13.
 
 > Mir gefällt das Steam UI sehr gut. Ich möchte, dass es der neue Standard wird. Und ich möchte auch, dass alle UI-Elemente im gesamten Spiel, also nicht nur Start und Bibliothek, sondern auch Online und auch die Optionen, neu aufgesetzt werden und ein UI haben, das Ähnliches wie das von SteamOS. Das betrifft alle UI-Elemente in allen Menüs. Außerdem möchte ich später dann auch innerhalb der einzelnen Spiele eine durchgängige UI haben, die sich an SteamOS orientiert. Das aber erst in der nächsten Phase. (Cornelius, 21.11.2026)
 
@@ -106,20 +106,48 @@ Jeder Schritt trägt hier Datum, PR und die wichtigsten Dateien ein.
 - **U14 Rest (#652, 22.11.2026):** `console/rest/` (Rechtliches, Betreiber, Pass-Ansicht, Anmelde-Rückkehr), Spielseite mit Bot-Vorschlag und Übungslink; `ClassicInFrame` entfernt, `tests/konsole-routen.test.ts` wacht darüber.
 - **U15 Meldungen und Fenster (#653, 22.11.2026):** Meldungsstapel `console/Notices.tsx`, Rückfragen `askConfirm`/`askAlert`/`askText` mit `KnsAskHost` (`packages/ui/src/konsole/ask.tsx`), Zustände und Fehlergrenze `console/ConsoleState.tsx`, Tastatur und Tastenleiste angeglichen. Für Phase 2 (in der Partie) bleiben: Rückfragen in `screens/Play.tsx` (Aufgeben, Neu starten, Zur Lobby) und `components/ModeratorPanel.tsx`, `TakeBackBar`, `DrawOfferBar`, `RoundSummary`, `Ceremony`, `CustomCardsOverlay`, `CardInspect`, `SoundControl` im Spiel.
 
+- **U16 Abschluss (#654, 22.11.2026):** Gesamtprobe `scripts/konsole-gesamtprobe.mjs` in der CI, Prüfung der Barrierefreiheit (Abschnitt 9), Start-Bündel gemessen, Aufräumen, Doku; Entscheidungsvorlage zu den klassischen Menüs als Kommentar in #635.
+
 ## 7. Phase 2 – Vormerkungen
 
-Wird in U15 und U16 gefüllt. Schon bekannt:
+Gesammelt in U5–U16:
 
-- Spieltisch-Rahmen (`Play.tsx`): Seitenleiste, Kopfzeile, Menü „⋯“, Schublade, Tipp, Zugliste.
-- Menü der Partie, Regeln in der Partie, Ergebnis und Siegerehrung, Revanche/Abstimmung im Raum, Chat.
-- Lernrunde (Karte, Antwort, Bewertung).
-- Je Spiel: Knöpfe, Anzeigen und Fenster der Spiel-Oberflächen (`packages/games/<id>/src/ui/`) auf die Bausteine umstellen – 56 Spiele, vermutlich rubrikweise.
-- Tisch-Bildschirm und Beamer-Ansichten.
+- **Spieltisch-Rahmen** (`screens/Play.tsx`): Seitenleiste, Kopfzeile, Menü „⋯“, Schublade, Tipp, Zugliste – heute klassisch, im Konsolen-Rahmen ohne Kopfleiste.
+- **Rückfragen in der Partie** noch über das Browser-Fenster: Aufgeben, Neu starten, Zur Lobby (`Play.tsx`), Moderation im Raum (`components/ModeratorPanel.tsx`: Neu starten, Zur Lobby, Platz räumen, Entfernen). `askConfirm` steht bereit; `tests/konsole-routen.test.ts` erlaubt diese zwei Dateien noch ausdrücklich.
+- **Leisten und Fenster der Partie:** `TakeBackBar`, `DrawOfferBar`, `RoundSummary`, `Ceremony` (Siegerehrung), `CustomCardsOverlay`, `CardInspect`, Klang-Menü im Spiel.
+- **Menü der Partie**, Regeln in der Partie, Ergebnis-Bildschirm, Revanche und Abstimmung im Raum, Chat und Sprachchat.
+- **Lobby-Rand:** Die Konsolen-Lobby (`ConsoleLobby`) sitzt im Rahmen, der Raum wechselt beim Start der Partie in die klassische Darstellung; „Raum verlassen“ zeigt schon das neue Fenster.
+- **Lernrunde** (`Session` aus `screens/Learn.tsx`): Karte, Antwort, Bewertung.
+- **Lesetext mit Controller:** Auf langen Textseiten (Datenschutz) springt „runter“ von Link zu Link über den Text hinweg; lesen geht mit dem rechten Stick (Scrollen). Eine Lese-Navigation (seitenweise scrollen, wenn das nächste Ziel weit entfernt ist) wäre eine Verbesserung für alle Lesetexte.
+- **Je Spiel:** Knöpfe, Anzeigen und Fenster der Spiel-Oberflächen (`packages/games/<id>/src/ui/`) auf die Bausteine umstellen – 56 Spiele, vermutlich rubrikweise.
+- **Tisch-Bildschirm und Beamer-Ansichten.**
 
-## 8. Risiken
+## 8. Risiken (Rückblick)
 
 - **Hochformat ist neu** für die Konsole und der häufigste Fall (Handy). Deshalb U2 vor dem Standardwechsel und „Hochformat zuerst prüfen“ in jedem Schritt.
 - **Mischzustand** zwischen U4 und dem letzten Seiten-Schritt: neue und klassische Seiten nebeneinander im selben Rahmen. Vertretbar, weil alles benutzbar bleibt; U5–U7 und U9 zuerst verkürzen ihn für die meistbenutzten Wege.
 - **Doppelte Pflege**, solange „Klassisch“ bleibt: jede neue Funktion braucht zwei Darstellungen. Herausgelöste Hooks halten das klein; U16 legt die Entscheidung vor.
 - **Unterricht und Direktlinks:** Adressen, QR-Codes und `autostart` bleiben (U4 prüft sie ausdrücklich).
 - **Größe des Start-Bündels:** seltene Seiten nachladen (U16 misst).
+
+## 9. Abschlussprüfung (U16, 22.11.2026)
+
+**Gesamtprobe** (`node scripts/konsole-gesamtprobe.mjs`, läuft in der CI): 15 Plätze (alle Haupt- und Unterreiter, Spielseite, Impressum, Datenschutz) × 4 Größen (390 × 844, 844 × 390, 1280 × 800, 1920 × 1080) × Controller und Finger = 120 Aufrufe, alle ohne Befund. Behoben auf dem Weg: Reiter, Schnellzugriff und Zeilen waren im Handy-Querformat (844 × 390) nur 36–42 px hoch (`--kns-target` jetzt mindestens 44 px, Zeilen ebenso), der Schließen-Knopf der Tastenleiste 42 px (jetzt 44 px Trefferfläche).
+
+**Barrierefreiheit:**
+
+| Prüfung | Ergebnis |
+|---|---|
+| Tastatur allein (Tab, Pfeile, Enter, Esc) | Jede Seite mit Tab durchlaufbar, Fokusrahmen sichtbar; Esc schließt Fenster (auch nach Mausklick, seit U12). Auf dem Datenschutz-Text springt der Fokus zu Links weit unten (siehe Phase 2, „Lesetext“). |
+| Kontrast Text (≥ 4,5 : 1) | Schlicht hell: Text 14,0, Nebentext 5,3, Hauptknopf 6,0, Gefahr-Knopf 4,8. Schlicht dunkel: 14,9 / 7,2 / 7,2 / 6,6. Taverne hell: 12,4 / 6,4 / 7,6 / 5,7. Taverne dunkel: 14,6 / 8,3 / 9,2 / 7,8. Alle bestanden. |
+| Kontrast Fokusrahmen (≥ 3 : 1) | Akzentfarbe auf Hintergrund 5,4–9,4, auf Fläche 6,0–8,4. Bestanden. |
+| Schriftgrad 200 % im Browser | Vorher wuchs die Konsole nicht mit (Maße in px). Jetzt wächst `--kns-u` mit der Grundschrift, die Weiche aufs Hochformat rechnet mit dem Schriftgrad, und die Reiter oben scrollen statt Uhr und Menü zu überdecken. Bei 390, 1280 und 1920 px Breite keine Seite breiter als das Fenster. Im Hochformat werden die Namen in der Leiste unten bei 200 % gekürzt („Bib…“); die Zeichen bleiben erkennbar. |
+| `prefers-reduced-motion` | Kacheln ohne Vergrößerung, Schalter ohne Übergang, Ladeanzeige ohne Bewegung, Hauptbereich ohne sanftes Scrollen. |
+| Bildschirmleser (Stichprobe) | Jede Seite hat genau eine Hauptüberschrift: fehlt der Seite eine, trägt der Rahmen eine unsichtbare mit dem Platz ein („Bibliothek – Spiele“). Beim Wechsel des Platzes wird er angesagt. Keine übersprungenen Überschriftenstufen. Zeilen tragen ihren Namen am Knopf (`aria-labelledby`, seit U9), Reiter-Leiste heißt „Bereiche“. |
+| Bildschirmtastatur | Tasten mindestens 44 px, im Hochformat volle Breite (U15). |
+
+Offene Mängel: keine.
+
+**Start-Bündel** (`corepack pnpm build`, `dist/assets/index-*.js`): vor U1 (Stand nach #655) 1.783 kB (gzip 766 kB), nach U16 1.284 kB (gzip 531 kB) – rund 28 % kleiner, weil Turnier, Serie, Klassen, Gruppen, Lernen, Pakete, Sammlung, Spielhelfer, Rechtliches, Betreiber und Pass-Ansicht nachgeladen werden. CSS 232 kB → 234 kB. Ziel (höchstens + 10 %) erreicht.
+
+**Aufräumen:** `ClassicInFrame` (U14) und `ConsoleOffer` (U4) sind entfernt; keine unbenutzten `kns-`-Klassen (Abgleich aller Klassen aus `console.css` und `konsole.css` mit dem Code); die einzige doppelte Regel (`.kns-main` bei ruhiger Bewegung) steht jetzt nur noch in `console.css`.
