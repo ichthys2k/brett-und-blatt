@@ -1,3 +1,4 @@
+import { askConfirm } from '@brett-und-blatt/ui';
 import { addDeck, changeNotetypeMany, deckFamilyIds, deckTree, defaultFieldMap, moveDeck, moveNotes, tagNotes, findDuplicates, notesWithoutCards, removeDeck, removeNote, renameDeck, searchNotes, stripHtmlKeepMedia, type AnkiCollection, type AnkiNote } from '@brett-und-blatt/engine';
 import { useMemo, useState } from 'react';
 import { Button } from '../components/controls';
@@ -188,10 +189,10 @@ function BulkBar({ collection, ids, onChange, onClear }: { collection: AnkiColle
             className={FIELD}
             value=""
             disabled={!from}
-            onChange={(e) => {
+            onChange={async (e) => {
               const to = collection.notetypes.find((t) => t.id === Number(e.target.value));
               if (!to || !from) return;
-              if (window.confirm(`Notiztyp von ${ids.length} Notizen zu „${to.name}“ wechseln? Felder gleichen Namens bleiben, sonst gilt die Reihenfolge; Felder ohne Gegenstück gehen verloren.`)) onChange(changeNotetypeMany(collection, ids, to.id, defaultFieldMap(from, to)));
+              if (await askConfirm(`Notiztyp von ${ids.length} Notizen zu „${to.name}“ wechseln? Felder gleichen Namens bleiben, sonst gilt die Reihenfolge; Felder ohne Gegenstück gehen verloren.`)) onChange(changeNotetypeMany(collection, ids, to.id, defaultFieldMap(from, to)));
             }}
           >
             <option value="">Notiztyp wählen …</option>
@@ -228,8 +229,8 @@ function BulkBar({ collection, ids, onChange, onClear }: { collection: AnkiColle
       <div className="grid grid-cols-2 gap-2">
         <Button onClick={onClear}>Auswahl aufheben</Button>
         <Button
-          onClick={() => {
-            if (window.confirm(`${ids.length} Notizen mit allen ihren Karten löschen?`)) {
+          onClick={async () => {
+            if (await askConfirm(`${ids.length} Notizen mit allen ihren Karten löschen?`)) {
               onChange(ids.reduce((c, id) => removeNote(c, id), collection));
               onClear();
             }
@@ -301,8 +302,8 @@ function DeckManager({ collection, onChange, onClose }: { collection: AnkiCollec
               variant="ghost"
               aria-label={`${d.name} löschen`}
               disabled={d.id === 1}
-              onClick={() => {
-                if (window.confirm(`Den Stapel „${d.name}“ mit seinen ${d.own} Notizen löschen?`)) onChange(removeDeck(collection, d.id));
+              onClick={async () => {
+                if (await askConfirm(`Den Stapel „${d.name}“ mit seinen ${d.own} Notizen löschen?`)) onChange(removeDeck(collection, d.id));
               }}
             >
               🗑️
@@ -371,8 +372,8 @@ function Cleanup({ collection, onChange, onClose }: { collection: AnkiCollection
         <p className="text-sm text-muted">Bei diesen Notizen wäre jede Vorderseite leer. Sie lassen sich löschen oder durch Ausfüllen eines Feldes retten.</p>
         {empty.length > 0 && (
           <Button
-            onClick={() => {
-              if (window.confirm(`${empty.length} Notizen ohne Karte löschen?`)) onChange(empty.reduce((c, n) => removeNote(c, n.id), collection));
+            onClick={async () => {
+              if (await askConfirm(`${empty.length} Notizen ohne Karte löschen?`)) onChange(empty.reduce((c, n) => removeNote(c, n.id), collection));
             }}
           >
             Alle {empty.length} löschen

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { t } from '../i18n';
 import { parseCrest } from '@brett-und-blatt/engine';
-import { PlayerCrest } from '@brett-und-blatt/ui';
+import { askConfirm, PlayerCrest } from '@brett-und-blatt/ui';
 import { passBook, type PassEntry } from '../lib/passes';
 import { afterFailure, askAtStart, checkPin, createPinLock, loadAttempts, PIN_MAX, PIN_MIN, remainingSeconds, saveAttempts, setAskAtStart, takeStartAsk, validPin } from '../lib/passLock';
 import { navigate, paths } from '../lib/router';
@@ -107,8 +107,8 @@ export function PassPicker() {
   const active = entries.find((entry) => entry.id === activeId);
   const taskEntry = task ? entries.find((entry) => entry.id === task.id) : undefined;
 
-  function confirmRemove(entry: PassEntry) {
-    if (!window.confirm(entry.hasCode || entry.guest ? t('passes.removeConfirm') : t('passes.removeNoCode'))) return;
+  async function confirmRemove(entry: PassEntry) {
+    if (!(await askConfirm(entry.hasCode || entry.guest ? t('passes.removeConfirm') : t('passes.removeNoCode')))) return;
     removePass(entry.id);
     setVersion((v) => v + 1);
   }

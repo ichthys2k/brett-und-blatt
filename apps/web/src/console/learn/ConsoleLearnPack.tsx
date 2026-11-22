@@ -8,6 +8,7 @@ import { navigate, paths } from '../../lib/router';
 import { dueTotal, useMinuteClock } from '../../lib/useLearnHome';
 import { Session } from '../../screens/Learn';
 import { ConsoleFrame } from '../ConsoleFrame';
+import { ConsoleLoading } from '../ConsoleState';
 
 /**
  * Eine Lernquelle in der Konsole (#649, U12a), Muster „Detail“ wie die Spielseite: links Name und Umfang, rechts
@@ -45,7 +46,7 @@ export function ConsoleLearnPack({ source }: { source: string }) {
     );
   }
   let content: React.ReactNode;
-  if (learner.status === 'loading') content = <KnsEmpty icon="⏳" title="Einen Moment …" />;
+  if (learner.status === 'loading') content = <ConsoleLoading />;
   else if (learner.status === 'missing') content = <KnsEmpty icon="📦" title="Dieses Paket gibt es auf diesem Gerät nicht (mehr)." action={<KnsLinkRow label="Zur Übersicht" href={paths.learn} />} />;
   else
     content = (

@@ -16,6 +16,7 @@ import { classLeaderboard, classLink, useClass } from '../../lib/useClass';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { LinkDialog } from '../LinkDialog';
 import { ConsoleClassPacks, ConsoleDueLead, ConsoleDueMember, ConsoleLearningLead, ConsoleLearningMember } from './ClassLearningParts';
+import { ConsoleLoading } from '../ConsoleState';
 
 type Tab = 'overview' | 'members' | 'wall' | 'learning' | 'lead';
 const ICONS: Record<Tab, string> = { overview: '🏠', members: '👥', wall: '🎖️', learning: '📚', lead: '🛠' };
@@ -36,7 +37,7 @@ export function ConsoleClass({ code }: { code: string }) {
   const [leaving, setLeaving] = useState(false);
   const title = view?.name ?? 'Klasse';
   let content: React.ReactNode;
-  if (state === 'loading' && !view) content = <KnsEmpty icon="⏳" title="Lade …" />;
+  if (state === 'loading' && !view) content = <ConsoleLoading />;
   else if (state === 'missing') content = <KnsEmpty icon="🎒" title="Diese Klasse gibt es nicht (mehr). Prüfe den Code." />;
   else if (state === 'error' && !view) content = <KnsEmpty icon="⚠️" title="Keine Verbindung. Bitte später noch einmal versuchen." />;
   else if (view && !view.me) content = <JoinClass view={view} apply={apply} />;

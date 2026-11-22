@@ -1,4 +1,5 @@
 import { lazy, Suspense, type ReactElement } from 'react';
+import { ConsoleLoadingPage } from './ConsoleState';
 import type { Route } from '../lib/router';
 import { ConsoleGame } from './ConsoleGame';
 import { ConsoleHome } from './ConsoleHome';
@@ -31,7 +32,7 @@ const ConsoleAccountReturn = lazy(() => import('./rest/ConsoleRest').then((m) =>
 const ConsoleAccount = lazy(() => import('./ConsolePass').then((m) => ({ default: m.ConsoleAccount })));
 
 /** Nachgeladener Bildschirm; bis er da ist, bleibt die Fläche leer (meist nur einen Augenblick). */
-const later = (element: ReactElement) => <Suspense fallback={null}>{element}</Suspense>;
+const later = (element: ReactElement) => <Suspense fallback={<ConsoleLoadingPage />}>{element}</Suspense>;
 
 /**
  * Konsolen-Bildschirm für eine Route oder `null`, wenn die klassische Seite ohne Rahmen gilt (#607). Seit U14

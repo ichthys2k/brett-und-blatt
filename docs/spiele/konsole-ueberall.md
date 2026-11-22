@@ -1,6 +1,6 @@
 # Konsole überall – die Konsolen-Oberfläche wird Standard (Vorhaben #635)
 
-Stand: 22.11.2026 (U1–U14 umgesetzt, jede Menüseite hat einen eigenen Konsolen-Bildschirm; die Konsole ist Standard). Vorgänger: [Konsolen-Oberfläche](konsole.md) (Vorhaben #607, umgesetzt). Maße, Muster und Bausteine: [Styleguide](konsole-styleguide.md), Abschnitte 9–13.
+Stand: 22.11.2026 (U1–U15 umgesetzt, jede Menüseite hat einen eigenen Konsolen-Bildschirm; die Konsole ist Standard). Vorgänger: [Konsolen-Oberfläche](konsole.md) (Vorhaben #607, umgesetzt). Maße, Muster und Bausteine: [Styleguide](konsole-styleguide.md), Abschnitte 9–13.
 
 > Mir gefällt das Steam UI sehr gut. Ich möchte, dass es der neue Standard wird. Und ich möchte auch, dass alle UI-Elemente im gesamten Spiel, also nicht nur Start und Bibliothek, sondern auch Online und auch die Optionen, neu aufgesetzt werden und ein UI haben, das Ähnliches wie das von SteamOS. Das betrifft alle UI-Elemente in allen Menüs. Außerdem möchte ich später dann auch innerhalb der einzelnen Spiele eine durchgängige UI haben, die sich an SteamOS orientiert. Das aber erst in der nächsten Phase. (Cornelius, 21.11.2026)
 
@@ -104,6 +104,7 @@ Jeder Schritt trägt hier Datum, PR und die wichtigsten Dateien ein.
 - **U12b Sammlung und Editoren (#650, 22.11.2026):** `console/packs/` und `console/collection/`; `RichField` und `CardPreview` bleiben als Bausteine im Formular. Statt zwei PRs zusammen mit U12a in #660.
 - **U13 Spielhelfer (#651, 22.11.2026):** `console/helpers/`; Fingerfläche und Uhren herausgelöst (`components/helpers/FingerPad.tsx`, `lib/helperClocks.ts`).
 - **U14 Rest (#652, 22.11.2026):** `console/rest/` (Rechtliches, Betreiber, Pass-Ansicht, Anmelde-Rückkehr), Spielseite mit Bot-Vorschlag und Übungslink; `ClassicInFrame` entfernt, `tests/konsole-routen.test.ts` wacht darüber.
+- **U15 Meldungen und Fenster (#653, 22.11.2026):** Meldungsstapel `console/Notices.tsx`, Rückfragen `askConfirm`/`askAlert`/`askText` mit `KnsAskHost` (`packages/ui/src/konsole/ask.tsx`), Zustände und Fehlergrenze `console/ConsoleState.tsx`, Tastatur und Tastenleiste angeglichen. Für Phase 2 (in der Partie) bleiben: Rückfragen in `screens/Play.tsx` (Aufgeben, Neu starten, Zur Lobby) und `components/ModeratorPanel.tsx`, `TakeBackBar`, `DrawOfferBar`, `RoundSummary`, `Ceremony`, `CustomCardsOverlay`, `CardInspect`, `SoundControl` im Spiel.
 
 ## 7. Phase 2 – Vormerkungen
 

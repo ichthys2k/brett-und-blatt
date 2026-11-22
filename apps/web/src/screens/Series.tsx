@@ -1,3 +1,4 @@
+import { askConfirm } from '@brett-und-blatt/ui';
 import { seriesCsv, type PointScheme, type SeriesView } from '@brett-und-blatt/online';
 import { useState } from 'react';
 import { Button, Section } from '../components/controls';
@@ -195,7 +196,7 @@ function Manage({ view, onChanged, onDeleted }: { view: SeriesView; onChanged: (
         className="w-full"
         disabled={busy}
         onClick={async () => {
-          if (!window.confirm(t('series.deleteConfirm', { name: view.name }))) return;
+          if (!(await askConfirm(t('series.deleteConfirm', { name: view.name })))) return;
           const failure = await deleteSeries(view.code);
           if (failure) setError(failure);
           else onDeleted();

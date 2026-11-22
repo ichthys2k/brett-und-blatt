@@ -1,3 +1,4 @@
+import { askConfirm } from '@brett-und-blatt/ui';
 import {
   addField,
   addTemplate,
@@ -73,8 +74,8 @@ export function NotetypeEditor({ collection, media, onChange, onClose }: { colle
                 variant="ghost"
                 aria-label={`${f.name} löschen`}
                 disabled={nt.flds.length <= 1}
-                onClick={() => {
-                  if (used === 0 || window.confirm(`Das Feld „${f.name}“ samt seinem Inhalt in ${used} Notizen löschen?`)) onChange(removeField(collection, nt.id, i));
+                onClick={async () => {
+                  if (used === 0 || (await askConfirm(`Das Feld „${f.name}“ samt seinem Inhalt in ${used} Notizen löschen?`))) onChange(removeField(collection, nt.id, i));
                 }}
               >
                 🗑️
@@ -127,8 +128,8 @@ export function NotetypeEditor({ collection, media, onChange, onClose }: { colle
         {nt.type !== 1 && nt.tmpls.length > 1 && (
           <Button
             variant="ghost"
-            onClick={() => {
-              if (window.confirm(`Die Karte „${nt.tmpls[ord]!.name}“ mit allen ihren Karten löschen?`)) onChange(removeTemplate(collection, nt.id, ord));
+            onClick={async () => {
+              if (await askConfirm(`Die Karte „${nt.tmpls[ord]!.name}“ mit allen ihren Karten löschen?`)) onChange(removeTemplate(collection, nt.id, ord));
             }}
           >
             🗑️ Diese Karte löschen
@@ -158,8 +159,8 @@ export function NotetypeEditor({ collection, media, onChange, onClose }: { colle
         <Button
           disabled={used > 0 || collection.notetypes.length <= 1}
           title={used > 0 ? 'Wird noch von Notizen benutzt' : undefined}
-          onClick={() => {
-            if (window.confirm(`Den Notiztyp „${nt.name}“ löschen?`)) {
+          onClick={async () => {
+            if (await askConfirm(`Den Notiztyp „${nt.name}“ löschen?`)) {
               onChange(removeNotetype(collection, nt.id));
               setTypeId(collection.notetypes.find((t) => t.id !== nt.id)!.id);
             }

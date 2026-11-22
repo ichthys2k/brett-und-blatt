@@ -1,4 +1,4 @@
-import { PlayerShield } from '@brett-und-blatt/ui';
+import { askConfirm, PlayerShield } from '@brett-und-blatt/ui';
 import { resolveOptions, timePresetsOf, type TimePresetId } from '@brett-und-blatt/engine';
 import { MAX_SEATS, TOURNAMENT_CODE_PATTERN, parseRoomCode, roomCapabilities, type Capability, type OnlineSession, type RoomMessage } from '@brett-und-blatt/online';
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -116,8 +116,8 @@ export function RoomScreen({ code: rawCode }: { code: string }) {
 
   const room = state.room;
   const isHost = room.hostId === state.you;
-  const leave = () => {
-    if (!window.confirm(t('online.leaveConfirm'))) return;
+  const leave = async () => {
+    if (!(await askConfirm(t('online.leaveConfirm')))) return;
     connection.leave();
     navigate(room.match ? paths.tournament(room.match.tournament) : paths.online);
   };
@@ -688,7 +688,7 @@ function Lobby({ room, state, connection, isHost, onLeave, pushToggle, voiceMenu
                     send({ type: 'renameMember', memberId: member.id, name: profile.name, avatar: profile.avatar });
                   }
                 }}
-                onKick={() => window.confirm(t('online.kickConfirm', { name: member.name })) && send({ type: 'kick', memberId: member.id })}
+                onKick={() => void askConfirm(t('online.kickConfirm', { name: member.name })).then((ok) => ok && send({ type: 'kick', memberId: member.id }))}
               />
             );
           })}

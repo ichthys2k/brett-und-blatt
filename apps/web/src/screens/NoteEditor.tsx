@@ -1,3 +1,4 @@
+import { askConfirm } from '@brett-und-blatt/ui';
 import { addNote, changeNotetype, deckTree, previewCards, removeNote, stripHtmlKeepMedia, unsupportedHints, updateNote, type AnkiCollection, type AnkiNote } from '@brett-und-blatt/engine';
 import { useMemo, useState } from 'react';
 import { CardPreview } from '../components/CardPreview';
@@ -125,8 +126,8 @@ export function NoteEditor({ collection, note, defaultDeckId, media, onAddMedia,
         <Button
           variant="ghost"
           className="w-full"
-          onClick={() => {
-            if (window.confirm('Diese Notiz mit allen ihren Karten löschen?')) {
+          onClick={async () => {
+            if (await askConfirm('Diese Notiz mit allen ihren Karten löschen?')) {
               onSave(removeNote(collection, note.id));
               onClose();
             }

@@ -1,5 +1,5 @@
 import { EVENING_EXTEND_CHOICES, MAX_SCORE, READY_WINDOW_MS, bestOfStage, can, checkSeriesScore, seriesTarget, type TournamentView } from '@brett-und-blatt/online';
-import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsCode, KnsConfirm, KnsDialog, KnsInfoRow, KnsList, KnsListItem, KnsSection, KnsStepperRow, KnsToggleRow } from '@brett-und-blatt/ui';
+import { askAlert, KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsCode, KnsConfirm, KnsDialog, KnsInfoRow, KnsList, KnsListItem, KnsSection, KnsStepperRow, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { QrCode } from '../../components/OnlineParts';
 import { t } from '../../i18n';
@@ -276,7 +276,7 @@ export function OfflineBar({ code }: { code: string }) {
     const outcome = await syncOffline(code, storage.loadProfile() ?? GUEST);
     setBusy(false);
     if (!outcome.ok) return setError(outcome.error);
-    if (outcome.seriesError) window.alert(t('series.syncFailed', { error: outcome.seriesError }));
+    if (outcome.seriesError) void askAlert(t('series.syncFailed', { error: outcome.seriesError }));
     navigate(paths.tournament(outcome.code));
   };
   return (

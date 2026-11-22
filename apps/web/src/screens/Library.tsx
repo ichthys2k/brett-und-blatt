@@ -1,3 +1,4 @@
+import { askConfirm } from '@brett-und-blatt/ui';
 import { PACK_NAME_MAX, PACK_PAIRS_MIN, PACK_ROWS_MAX, livePacks, packProblem, type UserPack } from '@brett-und-blatt/engine';
 import { useState } from 'react';
 import { Button } from '../components/controls';
@@ -85,8 +86,8 @@ export function Library() {
                   <Button
                     variant="ghost"
                     aria-label={`${pack.name} löschen`}
-                    onClick={() => {
-                      if (window.confirm(`Das Paket „${pack.name}“ löschen?`)) {
+                    onClick={async () => {
+                      if (await askConfirm(`Das Paket „${pack.name}“ löschen?`)) {
                         deletePack(pack.id);
                         refresh();
                       }
