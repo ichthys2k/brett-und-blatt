@@ -2421,3 +2421,49 @@
   font-size: var(--kns-text-s);
   font-weight: 400;
 }
+
+/* ---------- Online-Raum in der Partie (#672, Phase 2 P7) ----------
+ * Meldungen des Raums (Hinweis, Fehler, „Verbindung wird wiederhergestellt“) wie `KnsBanner`; Zustände des Raums
+ * und die Turnier-Warteseite sind Konsolen-Seiten im Rahmen (screens/Room.tsx). */
+
+:root[data-shell='console'] .bub-room-banner {
+  padding: calc(1.25 * var(--kns-u)) calc(2 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-left: calc(0.75 * var(--kns-u)) solid var(--color-accent);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--kns-text);
+  box-shadow: 0 calc(1 * var(--kns-u)) calc(4 * var(--kns-u)) rgb(0 0 0 / 0.35);
+}
+
+:root[data-shell='console'] .bub-room-banner.bub-room-warning {
+  right: var(--kns-gutter);
+  bottom: calc(var(--kns-gutter) + env(safe-area-inset-bottom));
+  left: var(--kns-gutter);
+  max-width: calc(80 * var(--kns-u));
+  margin: 0 auto;
+  border-left-color: var(--color-warning);
+}
+
+:root[data-shell='console'] .bub-room-banner.bub-room-danger {
+  border-left-color: var(--color-danger);
+}
+
+:root[data-shell='console'] .kns-room-wait {
+  display: grid;
+  gap: calc(1 * var(--kns-u));
+  margin-bottom: calc(2 * var(--kns-u));
+}
+
+/* Raum-Code mit „Link kopieren“ am Tisch (#672). */
+:root[data-shell='console'] .kns-table .bub-play-invite {
+  border-radius: var(--kns-radius);
+  font-size: var(--kns-text-s);
+}
+
+:root[data-shell='console'] .kns-table .bub-play-invite button {
+  min-height: var(--kns-target);
+  padding: 0 calc(1.5 * var(--kns-u));
+  font-weight: 700;
+}
