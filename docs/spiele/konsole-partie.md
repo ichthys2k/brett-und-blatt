@@ -62,7 +62,7 @@ Phase 1 hat alle Menüs neu aufgesetzt. Phase 2 bringt dieselbe Formensprache in
 
 ## Abschlussprüfung (P12, #677, 22.11.2026)
 
-**Gesamtprobe der Partie** (`node scripts/konsole-gesamtprobe.mjs --partie`, in der CI mit `--stichprobe`: Schach, Go, Skat, Poker, Drachenspiel, Wortgitter, Mäxle, Marktplatz, Zielzahl): jedes spielbare Spiel per `autostart` in vier Größen (390 × 844, 844 × 390, 1280 × 800, 1920 × 1080) mit Controller und Finger. Geprüft werden Breite, Ziele ab 44 px am Tisch (Kopfzeile, Leisten, Fenster und `bub-game-button`; die Felder und Steine des Bretts misst `controller-audit.mjs`), Namen aller Bedienelemente und Konsolenfehler. ERGEBNIS_GESAMTPROBE Versteckte Auswahlfelder (`sr-only`, z. B. Figurensätze) zählen mit der Fläche ihres Labels.
+**Gesamtprobe der Partie** (`node scripts/konsole-gesamtprobe.mjs --partie`, in der CI mit `--stichprobe`: Schach, Go, Skat, Poker, Drachenspiel, Wortgitter, Mäxle, Marktplatz, Zielzahl): jedes spielbare Spiel per `autostart` in vier Größen (390 × 844, 844 × 390, 1280 × 800, 1920 × 1080) mit Controller und Finger. Geprüft werden Breite, Ziele ab 44 px am Tisch (Kopfzeile, Leisten, Fenster und `bub-game-button`; die Felder und Steine des Bretts misst `controller-audit.mjs`), Namen aller Bedienelemente und Konsolenfehler. Ergebnis: 58 Partien × 4 Größen × Controller und Finger = 464 Aufrufe, alle ohne Befund; Stichprobe der CI etwa 2 Minuten, alle Spiele etwa 12 Minuten. Versteckte Auswahlfelder (`sr-only`, z. B. Figurensätze) zählen mit der Fläche ihres Labels.
 
 **Barrierefreiheit am Tisch:**
 
