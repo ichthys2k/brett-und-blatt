@@ -1,0 +1,45 @@
+/*
+ * Online-Partie von der Spielseite (Konsole): Der neue Raum soll gleich mit diesem Spiel öffnen. Der Server legt
+ * Räume ohne Spiel an; deshalb merkt sich das Gerät kurz Raumcode und Spiel, und die Raumseite stellt das Spiel als
+ * Gastgeber einmal ein (`setGame`). Hält zehn Minuten und gilt nur für genau diesen Raum.
+ */
+
+const KEY = 'brett-und-blatt:raum-spiel';
+const MAX_AGE_MS = 10 * 60_000;
+
+interface Pending {
+  code: string;
+  gameId: string;
+  at: number;
+}
+
+function store(): Storage | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function setPendingRoomGame(code: string, gameId: string, now = Date.now(), storage = store()): void {
+  try {
+    storage?.setItem(KEY, JSON.stringify({ code, gameId, at: now } satisfies Pending));
+  } catch {
+    // Ohne Speicher wählt man das Spiel eben in der Lobby.
+  }
+}
+
+/** Spiel für diesen Raum, falls vorgemerkt; der Eintrag wird dabei verbraucht. */
+export function takePendingRoomGame(code: string, now = Date.now(), storage = store()): string | null {
+  try {
+    const raw = storage?.getItem(KEY);
+    if (!raw) return null;
+    const pending = JSON.parse(raw) as Partial<Pending>;
+    if (pending.code !== code) return null;
+    storage?.removeItem(KEY);
+    if (typeof pending.gameId !== 'string' || typeof pending.at !== 'number' || now - pending.at > MAX_AGE_MS) return null;
+    return pending.gameId;
+  } catch {
+    return null;
+  }
+}

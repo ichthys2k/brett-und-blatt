@@ -29,6 +29,7 @@ import { CustomCardsOverlay } from '../components/CustomCardsOverlay';
 import { VoiceMenu } from '../components/VoiceMenu';
 import { useVoice } from '../lib/voice';
 import { forgetRoom, rememberRoom } from '../lib/myRooms';
+import { takePendingRoomGame } from '../lib/pendingRoomGame';
 import { seatIdentity, seatMember } from '../lib/seatIdentity';
 import { CardSetLobbyControl, MemberRow, SeatRow, parseCatalogOption } from '../components/LobbyParts';
 import { useLobby } from '../lib/useLobby';
@@ -107,6 +108,15 @@ export function RoomScreen({ code: rawCode }: { code: string }) {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code, state?.status, state?.you, remembered?.phase, remembered?.lobby.gameId, remembered?.match?.label, remembered?.correspondence]);
+
+  // Online-Partie von der Spielseite (Konsole): das vorgemerkte Spiel als Gastgeber einmal einstellen.
+  const hostReady = Boolean(code && connection && remembered && state?.you && remembered.hostId === state.you && remembered.phase === 'lobby');
+  useEffect(() => {
+    if (!hostReady || !code || !connection) return;
+    const gameId = takePendingRoomGame(code);
+    if (gameId && remembered?.lobby.gameId !== gameId) connection.send({ type: 'setGame', gameId });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hostReady, code]);
 
   useEffect(() => {
     if (code && profile) {
