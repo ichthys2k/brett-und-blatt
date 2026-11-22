@@ -137,7 +137,8 @@ async function record(browser, id, scheme) {
     await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {});
     await page.waitForTimeout(800);
     const from = (Date.now() - opened) / 1000;
-    await page.waitForTimeout(CLIP_SECONDS * 1000 + 600);
+    // Etwas Vorrat: Das Video beginnt erst mit der Seite, nicht mit dem Kontext.
+    await page.waitForTimeout(CLIP_SECONDS * 1000 + 1500);
     const video = page.video();
     await context.close();
     const raw = await video.path();
