@@ -75,3 +75,5 @@ Phase 1 hat alle Menüs neu aufgesetzt. Phase 2 bringt dieselbe Formensprache in
 | Bildschirmleser (Stichprobe) | Je Partie genau eine Hauptüberschrift (Spielname), ein `main`, Ansagebereiche (`aria-live`) für Zug und Meldungen, der Platz am Zug mit `aria-current`. „So geht's“ als Fenster mit `aria-modal`, Namen und Fokus darin. |
 
 Offene Mängel: keine.
+
+**Entscheidung zu #664 (Cornelius, 22.11.2026):** Wenn „Klassisch“ entfernt wird, fällt auch die klassische Partie weg, nicht nur die Menüs. Danach gibt es nur noch die Konsole; die Spiele behalten ihr eigenes Aussehen der Bretter, Knöpfe und Fenster kommen aus den `bub-game-*`-Klassen.
