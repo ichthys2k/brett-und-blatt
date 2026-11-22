@@ -1,0 +1,376 @@
+import type { ClassPack, ClassView } from '@brett-und-blatt/online';
+import { KnsActionRow, KnsBanner, KnsChoiceRow, KnsDialog, KnsInfoRow, KnsList, KnsListItem, KnsSection, KnsToggleRow } from '@brett-und-blatt/ui';
+import { useCallback, useEffect, useState } from 'react';
+import { Avatar } from '../../components/Avatar';
+import { listPacks, type PackSummary } from '../../lib/ankiStore';
+import {
+  LEARNING_NOTICE,
+  addPackToClass,
+  adoptClassPack,
+  classGameLink,
+  classPackLinks,
+  ensureLeadKeys,
+  frontTexts,
+  hasDueConsent,
+  hasLearningConsent,
+  loadDueAggregate,
+  loadMemberProgress,
+  sendDue,
+  sendProgress,
+  setDueConsent,
+  setLearningConsent,
+  withdrawDue,
+  withdrawProgress,
+  type DueAggregate,
+  type MemberProgress,
+} from '../../lib/classLearning';
+import { classAct } from '../../lib/classes';
+import { navigate, paths } from '../../lib/router';
+import type { ClassApply } from '../../lib/useClass';
+import { DUE_NOTICE } from '../../screens/ClassLearning';
+import { LinkDialog } from '../tournament/TournamentSetup';
+
+/*
+ * Lernen in einer Klasse, Konsole (#648, Nachbau von `screens/ClassLearning.tsx`): Pakete der Klasse, Lernstand mit
+ * Einwilligung (Mitglied) bzw. Übersicht (Leitung), anonyme fällige Karten und das Klassenspiel. Wortlaut der
+ * Hinweise unverändert aus `lib/classLearning.ts` bzw. `screens/ClassLearning.tsx`.
+ */
+
+/** Pakete der Klasse: Mitglieder übernehmen sie, die Leitung legt eigene Anki-Pakete hinein. */
+export function ConsoleClassPacks({ code, view, apply }: { code: string; view: ClassView; apply: ClassApply }) {
+  const [links, setLinks] = useState(() => classPackLinks(code));
+  const [mine, setMine] = useState<PackSummary[]>([]);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  useEffect(() => {
+    if (view.lead) void listPacks().then(setMine, () => setMine([]));
+  }, [view.lead]);
+  const run = async (id: string, task: () => Promise<void>) => {
+    setBusy(id);
+    setNote(null);
+    try {
+      await task();
+    } catch {
+      setNote('Das hat nicht geklappt. Bitte später noch einmal versuchen.');
+    } finally {
+      setBusy(null);
+    }
+  };
+  if (view.packs.length === 0 && !view.lead) return null;
+  return (
+    <KnsSection title="📦 Pakete der Klasse">
+      {view.packs.length === 0 && <KnsInfoRow label="Noch kein Paket in dieser Klasse." value="" />}
+      {view.packs.length > 0 && (
+        <div className="kns-tournament-list">
+          <KnsList>
+            {view.packs.map((pack: ClassPack) => {
+              const local = links[pack.id];
+              return (
+                <KnsListItem
+                  key={pack.id}
+                  leading="📦"
+                  title={pack.name}
+                  trailing={local ? 'Lernen ›' : view.lead ? undefined : 'Übernehmen'}
+                  onActivate={
+                    local
+                      ? () => navigate(paths.learning(local))
+                      : view.lead
+                        ? undefined
+                        : () =>
+                            void run(pack.id, async () => {
+                              const result = await adoptClassPack(code, pack);
+                              if (typeof result === 'string' && (result === 'missing' || result === 'error')) setNote(result === 'missing' ? 'Das Paket gibt es nicht mehr.' : 'Das Paket konnte nicht geöffnet werden.');
+                              else setLinks(classPackLinks(code));
+                            })
+                  }
+                  disabled={busy === pack.id}
+                  actions={
+                    view.lead ? (
+                      <button type="button" className="kns-button kns-button-quiet" aria-label={`${pack.name} aus der Klasse nehmen`} disabled={busy === pack.id} onClick={() => void run(pack.id, async () => void (await apply('removePack', { id: pack.id })))}>
+                        🗑️
+                      </button>
+                    ) : undefined
+                  }
+                />
+              );
+            })}
+          </KnsList>
+        </div>
+      )}
+      {view.lead &&
+        (mine.length === 0 ? (
+          <KnsInfoRow label="Du hast noch kein Anki-Paket importiert." hint="Import unter „Meine Pakete“." value="" />
+        ) : (
+          <KnsActionRow label="Paket in die Klasse legen" hint="Ohne Lernstand, mit Bildern und Tönen, verschlüsselt. Der Schlüssel geht an die Mitglieder; der Server gibt ihn nur an sie weiter, könnte das Paket damit aber lesen. Lege nur Pakete hinein, die du teilen darfst." action="➕" onAction={() => setAdding(true)} />
+        ))}
+      {note && <KnsBanner>{note}</KnsBanner>}
+      {adding && (
+        <KnsDialog title="Paket in die Klasse legen" size="m" onClose={() => setAdding(false)}>
+          <KnsSection>
+            {mine.map((pack) => (
+              <KnsActionRow
+                key={pack.id}
+                label={pack.name}
+                hint={`${pack.cards} Karten`}
+                action="In die Klasse"
+                disabled={busy === 'add'}
+                onAction={() =>
+                  void run('add', async () => {
+                    const result = await addPackToClass(code, pack.id, pack.name);
+                    if (!result.ok) setNote(result.error);
+                    else {
+                      setLinks(classPackLinks(code));
+                      setAdding(false);
+                      await apply('view');
+                    }
+                  })
+                }
+              />
+            ))}
+          </KnsSection>
+        </KnsDialog>
+      )}
+    </KnsSection>
+  );
+}
+
+/** Mitglied: Hinweis, Einwilligung und Widerruf zum Lernstand. */
+export function ConsoleLearningMember({ code, view }: { code: string; view: ClassView }) {
+  const [consent, setConsent] = useState(() => hasLearningConsent(code));
+  const [note, setNote] = useState<string | null>(null);
+  if (!view.learning || view.lead) return null;
+  return (
+    <KnsSection title="Lernstand für die Leitung" hint={LEARNING_NOTICE}>
+      {consent ? (
+        <KnsActionRow
+          label="Du hast zugestimmt: Die Leitung sieht deinen Lernstand der Pakete dieser Klasse."
+          action="Nicht mehr teilen"
+          onAction={() =>
+            void withdrawProgress(code).then(() => {
+              setConsent(false);
+              setNote('Die Leitung sieht nichts mehr; der abgelegte Stand ist gelöscht.');
+            })
+          }
+        />
+      ) : (
+        <KnsActionRow
+          label="Ich habe das gelesen und bin einverstanden"
+          action="✓"
+          variant="primary"
+          onAction={() => {
+            setLearningConsent(code, true);
+            setConsent(true);
+            void sendProgress(code, view);
+          }}
+        />
+      )}
+      {note && <KnsBanner>{note}</KnsBanner>}
+    </KnsSection>
+  );
+}
+
+const KIND = ['neu', 'lernen', 'wiederholen', 'neu lernen'];
+
+/** Leitung: Lernstand ein- oder ausschalten und die Stände der Mitglieder lesen (A öffnet die schwachen Karten). */
+export function ConsoleLearningLead({ code, view, apply }: { code: string; view: ClassView; apply: ClassApply }) {
+  const [rows, setRows] = useState<MemberProgress[] | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [fronts, setFronts] = useState<Map<string, string>>(new Map());
+  const me = view.me;
+  useEffect(() => {
+    if (!view.learning || !me) return;
+    void ensureLeadKeys().then(async (keys) => {
+      if (!view.leadKeys.some((k) => k.id === me && k.key === keys.pub)) await classAct(code, 'leadKey', { key: keys.pub });
+    });
+  }, [code, me, view.learning, view.leadKeys]);
+  const reload = useCallback(async () => {
+    if (!me) return;
+    const list = await loadMemberProgress(code, me);
+    if (!list) return setProblem('Die Stände konnten nicht geholt werden.');
+    setProblem(null);
+    setRows(list);
+    const texts = new Map<string, string>();
+    for (const pack of view.packs) for (const [guid, text] of await frontTexts(code, pack.id)) texts.set(guid, text);
+    setFronts(texts);
+  }, [code, me, view.packs]);
+  useEffect(() => {
+    if (view.learning) void reload();
+    else setRows(null);
+  }, [view.learning, view.members, reload]);
+  const member = (id: string) => view.members.find((m) => m.id === id);
+  const opened = rows?.find((row) => row.id === open);
+  return (
+    <KnsSection title="Lernstand der Mitglieder" hint={LEARNING_NOTICE}>
+      <KnsToggleRow
+        label="Lernstand der Mitglieder sehen"
+        hint="Jedes Mitglied (bei Kindern die Eltern) bekommt zuerst den Hinweis und muss zustimmen. Der Stand ist verschlüsselt; nur du kannst ihn öffnen. Beim Ausschalten wird alles Abgelegte gelöscht."
+        checked={view.learning}
+        onChange={(learning) => void apply('configure', { learning })}
+      />
+      {view.learning && problem && <KnsBanner tone="danger">{problem}</KnsBanner>}
+      {view.learning && rows && rows.length === 0 && <KnsInfoRow label="Noch hat niemand zugestimmt und gelernt." value="" />}
+      {view.learning && rows && rows.length > 0 && (
+        <div className="kns-tournament-list">
+          <KnsList>
+            {rows.map((row) => {
+              const m = member(row.id);
+              const summary = row.data
+                ? row.data.packs.map((p) => `${view.packs.find((x) => x.id === p.id)?.name ?? 'Paket'}: ${p.learned}/${p.cards} gelernt · ${p.due} fällig${p.streak > 0 ? ` · 🔥 ${p.streak}` : ''}`).join(' · ')
+                : 'Mit einem anderen Schlüssel verschlüsselt; wird beim nächsten Abgleich neu abgelegt.';
+              return (
+                <KnsListItem
+                  key={row.id}
+                  leading={m?.avatar ? <Avatar value={m.avatar} /> : '👤'}
+                  title={m?.name ?? 'Mitglied'}
+                  meta={summary}
+                  trailing={new Date(row.at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}
+                  onActivate={row.data ? () => setOpen(row.id) : undefined}
+                />
+              );
+            })}
+          </KnsList>
+        </div>
+      )}
+      {opened?.data && (
+        <KnsDialog title={member(opened.id)?.name ?? 'Mitglied'} size="l" onClose={() => setOpen(null)}>
+          {opened.data.packs.map((p) => (
+            <KnsSection
+              key={p.id}
+              title={view.packs.find((x) => x.id === p.id)?.name ?? 'Paket'}
+              hint={`${p.learned} von ${p.cards} Karten gelernt · ${p.review} in Wiederholung · ${p.due} fällig · ${p.lapses} Mal vergessen · ${p.answers7} Antworten in 7 Tagen${p.streak > 0 ? ` · 🔥 ${p.streak} ${p.streak === 1 ? 'Tag' : 'Tage'} in Folge` : ''}`}
+            >
+              <div className="kns-progress-row">
+                <span className="kns-level-bar" aria-hidden="true">
+                  <span style={{ width: `${p.cards > 0 ? Math.round((p.learned / p.cards) * 100) : 0}%` }} />
+                </span>
+              </div>
+              {p.weak.length > 0 && (
+                <div className="kns-scroll-x">
+                  <table className="kns-table">
+                    <caption className="sr-only">Schwache Karten</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Karte</th>
+                        <th scope="col">Stand</th>
+                        <th scope="col">Wiederholt</th>
+                        <th scope="col">Vergessen</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {p.weak.map(([guid, kind, reps, lapses]) => (
+                        <tr key={guid}>
+                          <td>{fronts.get(guid) || guid.slice(0, 6)}</td>
+                          <td>{KIND[kind] ?? '?'}</td>
+                          <td>{reps}</td>
+                          <td>{lapses}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </KnsSection>
+          ))}
+        </KnsDialog>
+      )}
+    </KnsSection>
+  );
+}
+
+/** Mitglied: anonyme Meldung fälliger Karten. */
+export function ConsoleDueMember({ code, view }: { code: string; view: ClassView }) {
+  const [consent, setConsent] = useState(() => hasDueConsent(code));
+  if (!view.dueCards || view.lead) return null;
+  return (
+    <KnsSection title="Fällige Karten der Klasse" hint={DUE_NOTICE}>
+      {consent ? (
+        <KnsActionRow label="Du meldest anonym deine fälligen Karten." action="Nicht mehr melden" onAction={() => void withdrawDue(code).then(() => setConsent(false))} />
+      ) : (
+        <KnsActionRow
+          label="Ich habe das gelesen und melde mit"
+          action="✓"
+          variant="primary"
+          onAction={() => {
+            setDueConsent(code, true);
+            setConsent(true);
+            void sendDue(code, view);
+          }}
+        />
+      )}
+    </KnsSection>
+  );
+}
+
+/** Leitung: Sammeln ein- und ausschalten, die häufigsten fälligen Karten, Klassenspiel „Paare finden“. */
+export function ConsoleDueLead({ code, view, apply }: { code: string; view: ClassView; apply: ClassApply }) {
+  const [aggregate, setAggregate] = useState<DueAggregate | null>(null);
+  const [fronts, setFronts] = useState<Map<string, string>>(new Map());
+  const [packId, setPackId] = useState('');
+  const [game, setGame] = useState<{ link: string; pairs: number; preferred: number } | 'none' | null>(null);
+  const [showLink, setShowLink] = useState(false);
+  useEffect(() => {
+    if (!view.dueCards) return void setAggregate(null);
+    void loadDueAggregate(code).then(setAggregate);
+  }, [code, view.dueCards, view.members]);
+  useEffect(() => {
+    void (async () => {
+      const texts = new Map<string, string>();
+      for (const pack of view.packs) for (const [guid, text] of await frontTexts(code, pack.id)) texts.set(guid, text);
+      setFronts(texts);
+    })();
+  }, [code, view.packs]);
+  const chosen = view.packs.find((p) => p.id === (packId || view.packs[0]?.id));
+  return (
+    <KnsSection title="Fällige Karten der Klasse">
+      <KnsToggleRow
+        label="Fällige Karten anonym sammeln"
+        hint="Geräte melden ohne Namen, welche Karten der Klassenpakete fällig sind; jedes Mitglied stimmt selbst zu; Liste erst ab drei Meldungen. Beim Ausschalten werden alle Meldungen gelöscht."
+        checked={view.dueCards}
+        onChange={(dueCards) => void apply('configure', { dueCards })}
+      />
+      {view.dueCards && aggregate && (
+        <>
+          <KnsInfoRow label={`${aggregate.reporters} ${aggregate.reporters === 1 ? 'Meldung' : 'Meldungen'}`} hint={aggregate.cards.length === 0 ? 'Erst ab drei Meldungen gibt es eine Liste.' : undefined} value="" />
+          {aggregate.cards.slice(0, 10).map(({ card, n }, index) => (
+            <KnsInfoRow key={card} label={`${index + 1}. ${fronts.get(card) || card.slice(0, 8)}`} value={`${n} von ${aggregate.reporters}`} />
+          ))}
+          {view.packs.length > 0 && (
+            <>
+              {view.packs.length > 1 && (
+                <KnsChoiceRow
+                  label="Klassenpaket für das Spiel"
+                  value={chosen?.id ?? ''}
+                  onChange={(id) => {
+                    setPackId(id);
+                    setGame(null);
+                  }}
+                  choices={view.packs.map((p) => ({ value: p.id, label: p.name }))}
+                />
+              )}
+              <KnsActionRow
+                label="Klassenspiel „Paare finden“"
+                hint="Ein Link (oder QR-Code für die Tafel), der „Paare finden“ mit Paaren aus dem Klassenpaket startet, die fälligen Karten zuerst. Jeder spielt allein am eigenen Gerät."
+                action="Link erstellen"
+                variant="primary"
+                disabled={!chosen}
+                onAction={() =>
+                  void (chosen
+                    ? classGameLink(code, chosen, aggregate.cards).then((g) => {
+                        setGame(g ?? 'none');
+                        if (g) setShowLink(true);
+                      })
+                    : undefined)
+                }
+              />
+              {game === 'none' && <KnsBanner tone="warning">Aus diesem Paket lassen sich keine Paare machen (mindestens 6 Notizen mit zwei Textfeldern, ohne Bild und Ton) oder du hast es nicht auf diesem Gerät.</KnsBanner>}
+              {game && game !== 'none' && <KnsActionRow label={`${game.pairs} Paare, davon ${game.preferred} fällige zuerst`} action="Link zeigen" onAction={() => setShowLink(true)} />}
+            </>
+          )}
+        </>
+      )}
+      {showLink && game && game !== 'none' && <LinkDialog title="Klassenspiel „Paare finden“" link={game.link} onClose={() => setShowLink(false)} />}
+    </KnsSection>
+  );
+}

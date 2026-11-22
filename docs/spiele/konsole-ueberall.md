@@ -1,6 +1,6 @@
 # Konsole überall – die Konsolen-Oberfläche wird Standard (Vorhaben #635)
 
-Stand: 21.11.2026 (U1–U9 und U10a–c umgesetzt; die Konsole ist Standard). Vorgänger: [Konsolen-Oberfläche](konsole.md) (Vorhaben #607, umgesetzt). Maße, Muster und Bausteine: [Styleguide](konsole-styleguide.md), Abschnitte 9–13.
+Stand: 21.11.2026 (U1–U11 umgesetzt; die Konsole ist Standard). Vorgänger: [Konsolen-Oberfläche](konsole.md) (Vorhaben #607, umgesetzt). Maße, Muster und Bausteine: [Styleguide](konsole-styleguide.md), Abschnitte 9–13.
 
 > Mir gefällt das Steam UI sehr gut. Ich möchte, dass es der neue Standard wird. Und ich möchte auch, dass alle UI-Elemente im gesamten Spiel, also nicht nur Start und Bibliothek, sondern auch Online und auch die Optionen, neu aufgesetzt werden und ein UI haben, das Ähnliches wie das von SteamOS. Das betrifft alle UI-Elemente in allen Menüs. Außerdem möchte ich später dann auch innerhalb der einzelnen Spiele eine durchgängige UI haben, die sich an SteamOS orientiert. Das aber erst in der nächsten Phase. (Cornelius, 21.11.2026)
 
@@ -99,6 +99,7 @@ Jeder Schritt trägt hier Datum, PR und die wichtigsten Dateien ein.
 - **U10b Turnierseite (#646, 21.11.2026):** ganz neu gebaut unter `console/tournament/` (`ConsoleTournament`, `TournamentDisplay`, `TournamentSetup`, `TournamentPlay`), Logik in `lib/useTournamentPage.ts`, `lib/tournamentText.ts`, `lib/tournamentExport.ts`, `lib/tournamentManage.ts`; Rückfragen über `KnsConfirm`, Ergebnisse im Fenster mit Zählern. Statt drei PRs ein PR (#657).
 - **U10c Serien (#647, 21.11.2026):** `console/ConsoleSeries.tsx` auf `lib/useSeries.ts`; Reiter Wertung, Turniere, Leitung.
 - **Nachbau (21.11.2026):** Die in U5–U9 noch eingebetteten klassischen Bausteine sind ersetzt (`console/ConsoleProfileForm.tsx`, `ConsolePush.tsx`, `ConsoleCodeEntry.tsx`, `ConsolePieceSets.tsx`, `console/lobby/`, `console/pass/`); Einzelheiten in der Chronik.
+- **U11 Klassen und Vereine (#648, 21.11.2026):** `console/classes/` auf `lib/useClass.ts`, `console/orgs/` auf `lib/useOrg.ts`. Statt zwei PRs ein PR (#659), weil beide Teile auf demselben Arbeitszweig liegen.
 
 ## 7. Phase 2 – Vormerkungen
 

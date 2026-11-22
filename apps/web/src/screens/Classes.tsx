@@ -1,12 +1,13 @@
-import { parseClassCode, CLASS_CODE_LENGTH, CARD_SECTIONS, classStamps, type CardSection, type ClassView } from '@brett-und-blatt/online';
+import { parseClassCode, CLASS_CODE_LENGTH, CARD_SECTIONS, classStamps, type CardSection } from '@brett-und-blatt/online';
 import { PlayerCrest } from '@brett-und-blatt/ui';
 import { parseCrest } from '@brett-und-blatt/engine';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import { classLink, useClass } from '../lib/useClass';
 import { ClassPacks, DueLead, DueMember, LearningLead, LearningMember, LearningNotice } from './ClassLearning';
 import { Button } from '../components/controls';
 import { EmojiKeypad, QrCode } from '../components/OnlineParts';
 import { TavernPage } from '../components/TavernPage';
-import { buildClassCard, classAct, createClassOnServer, forgetClass, hiddenSections, loadClasses, markCardSent, openClassRoom, rememberClass, setSectionHidden } from '../lib/classes';
+import { classAct, createClassOnServer, forgetClass, hiddenSections, loadClasses, openClassRoom, rememberClass, setSectionHidden } from '../lib/classes';
 import { createClassPasses, loadChildPasses, printChildCards, resetChildPin } from '../lib/classPasses';
 import { parseNames } from '../lib/classPassesCore';
 import { findGame } from '../lib/registry';
@@ -150,65 +151,16 @@ export function Classes() {
 
 /** Eine Klasse (#150): Mitglieder, Beitritt, für die Leitung Steuerung und QR-Code. */
 export function ClassPage({ code }: { code: string }) {
-  const [view, setView] = useState<ClassView | null>(null);
-  const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
-  const [message, setMessage] = useState<string | null>(null);
+  const { view, state, message, setMessage, apply, alive, resendCard } = useClass(code);
   const [renaming, setRenaming] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
   const [hidden, setHidden] = useState<CardSection[]>(hiddenSections);
-  const sent = useRef('');
   const [names, setNames] = useState('');
   const [progress, setProgress] = useState<string | null>(null);
   const [children, setChildren] = useState(() => loadChildPasses().filter((c) => c.classCode === code));
   const [bigQr, setBigQr] = useState(false);
-  const alive = useRef(true);
-
-  const apply = useCallback(
-    async (action: string, extra: Record<string, unknown> = {}) => {
-      const reply = await classAct(code, action, extra);
-      if (!alive.current) return;
-      if (reply.ok) {
-        setView(reply.view);
-        setState('ready');
-        setMessage(null);
-        if (reply.view.me) {
-          rememberClass({ code, name: reply.view.name });
-          // Die eigene Klassenkarte nachführen, wenn sie sich geändert hat (oder die Klasse etwas anderes zeigt).
-          const card = buildClassCard(reply.view.sections);
-          const key = JSON.stringify([card, reply.view.sections]);
-          if (action === 'view' && key !== sent.current) {
-            sent.current = key;
-            markCardSent(code, card);
-            void classAct(code, 'card', { card }).then((r) => r.ok && alive.current && setView(r.view));
-          }
-        }
-        return reply.view;
-      }
-      if (reply.status === 404) {
-        forgetClass(code);
-        setState('missing');
-      } else if (reply.view) {
-        setView(reply.view);
-        setMessage(reply.error);
-      } else if (action === 'view') setState((current) => (current === 'ready' ? current : 'error'));
-      else setMessage(reply.error);
-      return undefined;
-    },
-    [code],
-  );
-
-  useEffect(() => {
-    alive.current = true;
-    void apply('view');
-    const timer = window.setInterval(() => void apply('view'), 10_000);
-    return () => {
-      alive.current = false;
-      window.clearInterval(timer);
-    };
-  }, [apply]);
-
   const profile = storage.loadProfile();
-  const link = `${window.location.origin}${window.location.pathname}#/klasse/${encodeURIComponent(code)}`;
+  const link = classLink(code);
 
   return (
     <TavernPage title={view?.name ?? 'Klasse'} back={paths.classes}>
@@ -511,8 +463,7 @@ export function ClassPage({ code }: { code: string }) {
                   onChange={(e) => {
                     setSectionHidden(section, !e.target.checked);
                     setHidden(hiddenSections());
-                    sent.current = '';
-                    void apply('view');
+                    resendCard();
                   }}
                 />
                 {MEMBER_SECTION_LABELS[section]}

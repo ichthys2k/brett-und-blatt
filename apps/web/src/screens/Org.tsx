@@ -1,10 +1,11 @@
-import { ORG_KINDS, ORG_ROLES, canGrantRole, parseOrgCode, type OrgKind, type OrgRequestMine, type OrgRole, type OrgView } from '@brett-und-blatt/online';
-import { useCallback, useEffect, useState } from 'react';
+import { ORG_KINDS, canGrantRole, parseOrgCode, type OrgKind, type OrgRequestMine, type OrgRole } from '@brett-und-blatt/online';
+import { useEffect, useState } from 'react';
+import { ORG_LOG_TEXT, grantableRoles, orgInviteLink, orgWhen, useOrg } from '../lib/useOrg';
 import { Button } from '../components/controls';
 import { EmojiKeypad, QrCode } from '../components/OnlineParts';
 import { TavernPage } from '../components/TavernPage';
 import { KIND_LABEL, ROLE_HELP, ROLE_LABEL, roleList } from '../lib/orgLabels';
-import { loadMyOrgRequests, loadOrgs, forgetOrg, orgAct, rememberOrg, submitOrgRequest } from '../lib/orgServer';
+import { loadMyOrgRequests, loadOrgs, forgetOrg, submitOrgRequest } from '../lib/orgServer';
 import { navigate, paths } from '../lib/router';
 import { GAME_SERVER } from '../lib/server';
 import { storage } from '../lib/storage';
@@ -143,53 +144,15 @@ export function Orgs() {
   );
 }
 
-const roleOptions = (view: OrgView): OrgRole[] => ORG_ROLES.filter((role) => canGrantRole(view.me?.roles ?? [], role, view.leaderMayGrant));
-
-function whenText(at: number): string {
-  return new Date(at).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-}
-const LOG_TEXT: Record<string, string> = { create: 'angelegt', join: 'beigetreten', invite: 'Einladung erstellt', inviteRevoked: 'Einladung zurückgezogen', offer: 'Rolle angeboten', accept: 'Rolle angenommen', decline: 'Rolle abgelehnt', revoke: 'Rolle entzogen', remove: 'entfernt', leave: 'ausgetreten', config: 'Einstellung geändert' };
-
 /** Eine Gruppe: Mitglieder, eigene Rollen, Einladungen, Rollen vergeben, Protokoll. */
 export function Org({ code, invite }: { code: string; invite?: string }) {
-  const [view, setView] = useState<OrgView | null>(null);
-  const [missing, setMissing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { view, missing, error, busy, act } = useOrg(code);
   const [inviteInput, setInviteInput] = useState(invite ?? '');
   const [newInvite, setNewInvite] = useState<{ code: string; roles: OrgRole[] } | null>(null);
   const [inviteRoles, setInviteRoles] = useState<OrgRole[]>([]);
   const [name, setName] = useState('');
   const [offerFor, setOfferFor] = useState<{ id: string; roles: OrgRole[] } | null>(null);
   const profile = storage.loadProfile();
-
-  const apply = useCallback((reply: Awaited<ReturnType<typeof orgAct>>) => {
-    if (reply.ok) {
-      setView(reply.view);
-      setError(null);
-      rememberOrg({ code, name: reply.view.name });
-      return reply;
-    }
-    if (reply.status === 404) setMissing(true);
-    else setError(reply.error);
-    if (reply.view) setView(reply.view);
-    return reply;
-  }, [code]);
-
-  useEffect(() => {
-    let alive = true;
-    void orgAct(code, 'view').then((reply) => alive && apply(reply));
-    return () => {
-      alive = false;
-    };
-  }, [code, apply]);
-
-  const act = async (action: string, extra: Record<string, unknown> = {}) => {
-    setBusy(true);
-    const reply = apply(await orgAct(code, action, extra));
-    setBusy(false);
-    return reply;
-  };
 
   if (!GAME_SERVER)
     return (
@@ -221,8 +184,8 @@ export function Org({ code, invite }: { code: string; invite?: string }) {
   const me = view.me;
   const staff = me?.roles.includes('operator') || me?.roles.includes('lead');
   const isOperator = me?.roles.includes('operator') === true;
-  const grantable = roleOptions(view);
-  const link = (invitation: string) => `${window.location.origin}${window.location.pathname}${paths.org(code)}?einladung=${invitation}`;
+  const grantable = grantableRoles(view);
+  const link = (invitation: string) => orgInviteLink(code, invitation);
   const toggle = (roles: OrgRole[], role: OrgRole): OrgRole[] => (roles.includes(role) ? roles.filter((r) => r !== role) : [...roles, role]);
 
   return (
@@ -406,7 +369,7 @@ export function Org({ code, invite }: { code: string; invite?: string }) {
                   {view.invites.map((item) => (
                     <li key={item.id} className="flex items-center gap-2 rounded-xl border border-line bg-surface p-2">
                       <span className="min-w-0 flex-1">
-                        {roleList(item.roles)} · gültig bis {whenText(item.expiresAt)}
+                        {roleList(item.roles)} · gültig bis {orgWhen(item.expiresAt)}
                       </span>
                       <Button variant="ghost" disabled={busy} onClick={() => void act('revokeInvite', { id: item.id })}>
                         Zurückziehen
@@ -454,7 +417,7 @@ export function Org({ code, invite }: { code: string; invite?: string }) {
                   const target = entry.subject && entry.subject !== entry.by ? ` → ${view.members.find((m) => m.id === entry.subject)?.name ?? 'jemand'}` : '';
                   return (
                     <li key={`${entry.at}-${index}`}>
-                      {whenText(entry.at)} · {who}: {LOG_TEXT[entry.action] ?? entry.action}
+                      {orgWhen(entry.at)} · {who}: {ORG_LOG_TEXT[entry.action] ?? entry.action}
                       {entry.roles && entry.roles.length > 0 ? ` (${roleList(entry.roles)})` : ''}
                       {target}
                     </li>
