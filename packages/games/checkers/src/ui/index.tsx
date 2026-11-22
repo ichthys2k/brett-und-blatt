@@ -287,7 +287,7 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
           {view.history.length > 0 && (
             <button
               type="button"
-              className="dk-moves-button"
+              className="dk-moves-button bub-game-button"
               onClick={() => setShowMoves(true)}
               aria-label="Partieverlauf anzeigen"
             >
@@ -297,7 +297,7 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
         </div>
 
         {showMoves && (
-          <div className="dk-moves" role="dialog" aria-modal="true" aria-label="Partieverlauf">
+          <div className="dk-moves bub-game-panel" role="dialog" aria-modal="true" aria-label="Partieverlauf">
             <h3>Partieverlauf</h3>
             <ol>
               {historyPairs.map((p) => (
@@ -307,7 +307,7 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
                 </li>
               ))}
             </ol>
-            <button type="button" className="dk-close" onClick={() => setShowMoves(false)}>
+            <button type="button" className="dk-close bub-game-button" onClick={() => setShowMoves(false)}>
               Schließen
             </button>
           </div>

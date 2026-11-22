@@ -239,13 +239,13 @@ function Board({ view, legalMoves, onMove, events, viewer, activeSeat, hint, sea
       <div className="chk-controls">
         <p className="chk-status" aria-live="polite">{status}</p>
         {canPass && (
-          <button type="button" className="chk-btn" onClick={() => onMove({ type: 'pass' })}>
+          <button type="button" className="chk-btn bub-game-button bub-game-primary" onClick={() => onMove({ type: 'pass' })}>
             Passen
           </button>
         )}
         <button
           type="button"
-          className="chk-btn chk-btn-secondary"
+          className="chk-btn chk-btn-secondary bub-game-button"
           onClick={() => setAutoRotate((r) => !r)}
           title={autoRotate ? 'Automatische Drehung ausschalten (feste Ausrichtung)' : 'Automatische Drehung einschalten'}
         >

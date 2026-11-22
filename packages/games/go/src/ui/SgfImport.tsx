@@ -68,7 +68,7 @@ export function SgfImportModal({ onImport, onClose }: SgfImportProps) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="sgf-title">
       {/* Fokus-Falle: Steuerkreuz und Tab bleiben im Fenster (#619). */}
       <FocusZone id="go-sgf-import" order={900} trap label="SGF-Partie importieren" className="w-full max-w-lg">
-      <div ref={panelRef} className="flex max-h-[90vh] w-full flex-col gap-4 overflow-y-auto rounded-2xl border border-line bg-surface p-5 shadow-xl">
+      <div ref={panelRef} className="bub-game-panel flex max-h-[90vh] w-full flex-col gap-4 overflow-y-auto rounded-2xl border border-line bg-surface p-5 shadow-xl">
         <div className="flex items-center justify-between">
           <h2 id="sgf-title" className="text-xl font-bold">
             📥 SGF-Partie importieren
@@ -127,7 +127,7 @@ export function SgfImportModal({ onImport, onClose }: SgfImportProps) {
         <div className="mt-2 flex justify-end gap-3">
           <button
             type="button"
-            className="rounded-xl border border-line px-4 py-2 font-medium hover:bg-line"
+            className="bub-game-button rounded-xl border border-line px-4 py-2 font-medium hover:bg-line"
             onClick={onClose}
           >
             Abbrechen
@@ -135,7 +135,7 @@ export function SgfImportModal({ onImport, onClose }: SgfImportProps) {
           <button
             type="button"
             disabled={!preview || error !== null}
-            className="rounded-xl bg-accent px-4 py-2 font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            className="bub-game-button bub-game-primary rounded-xl bg-accent px-4 py-2 font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             onClick={submit}
           >
             Partie laden

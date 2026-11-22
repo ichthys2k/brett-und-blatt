@@ -533,7 +533,7 @@ function Board({ view, legalMoves, onMove, viewer, activeSeat, hint }: BoardProp
             </div>
           </div>
           {claim && (
-            <button type="button" className="fc-claim" onClick={() => onMove(claim)}>
+            <button type="button" className="fc-claim bub-game-button bub-game-primary" onClick={() => onMove(claim)}>
               🏆 Sieg beanspruchen
             </button>
           )}
@@ -556,7 +556,7 @@ function Board({ view, legalMoves, onMove, viewer, activeSeat, hint }: BoardProp
                     </button>
                   ))}
                 </div>
-                <button type="button" className="fc-promotion-cancel" onClick={() => setPromotion(null)} aria-label="Abbrechen" title="Abbrechen">
+                <button type="button" className="fc-promotion-cancel bub-game-button bub-game-icon" onClick={() => setPromotion(null)} aria-label="Abbrechen" title="Abbrechen">
                   ✕
                 </button>
               </div>
@@ -568,7 +568,7 @@ function Board({ view, legalMoves, onMove, viewer, activeSeat, hint }: BoardProp
           <div className="fc-warning-banner" role="alert" aria-live="polite">
             <span className="fc-warning-icon">⚠️</span>
             <span className="fc-warning-text">{warning.text}</span>
-            <button type="button" className="fc-warning-close" onClick={() => setWarning(null)} aria-label="Hinweis schließen" title="Schließen">
+            <button type="button" className="fc-warning-close bub-game-button bub-game-icon" onClick={() => setWarning(null)} aria-label="Hinweis schließen" title="Schließen">
               ✕
             </button>
           </div>
@@ -576,16 +576,16 @@ function Board({ view, legalMoves, onMove, viewer, activeSeat, hint }: BoardProp
         <div className={`fc-bar ${reviewing ? 'fc-bar-review' : ''}`}>
           {reviewing ? (
             <>
-              <button type="button" className="fc-tool" onClick={() => step(-1)} disabled={reviewPos <= 0} aria-label="Zug zurück" title="Zug zurück (←)">
+              <button type="button" className="fc-tool bub-game-button bub-game-icon" onClick={() => step(-1)} disabled={reviewPos <= 0} aria-label="Zug zurück" title="Zug zurück (←)">
                 ◀
               </button>
               <span className="fc-bar-text">
                 Rückblick · Zug {reviewPos + 1} von {moveIndices.length}
               </span>
-              <button type="button" className="fc-tool" onClick={() => step(1)} aria-label="Zug vor" title="Zug vor (→)">
+              <button type="button" className="fc-tool bub-game-button bub-game-icon" onClick={() => step(1)} aria-label="Zug vor" title="Zug vor (→)">
                 ▶
               </button>
-              <button type="button" className="fc-tool fc-tool-wide" onClick={() => setReview(null)} title="Zurück zur Partie (Esc)">
+              <button type="button" className="fc-tool fc-tool-wide bub-game-button" onClick={() => setReview(null)} title="Zurück zur Partie (Esc)">
                 Zur Partie
               </button>
             </>
@@ -595,12 +595,12 @@ function Board({ view, legalMoves, onMove, viewer, activeSeat, hint }: BoardProp
                 {barText}
               </span>
               {showLens && (
-                <button type="button" className="fc-tool" aria-pressed={zoomed} aria-label={zoomed ? 'Brett verkleinern' : 'Brett vergrößern'} title={zoomed ? 'Brett verkleinern' : 'Brett vergrößern'} onClick={() => toggleZoom(!zoomed)}>
+                <button type="button" className="fc-tool bub-game-button bub-game-icon" aria-pressed={zoomed} aria-label={zoomed ? 'Brett verkleinern' : 'Brett vergrößern'} title={zoomed ? 'Brett verkleinern' : 'Brett vergrößern'} onClick={() => toggleZoom(!zoomed)}>
                   {zoomed ? '⊖' : '🔍'}
                 </button>
               )}
               {hasLog && (
-                <button type="button" className="fc-tool" onClick={() => setShowLog(true)} aria-label="Chronik anzeigen" title="Chronik">
+                <button type="button" className="fc-tool bub-game-button bub-game-icon" onClick={() => setShowLog(true)} aria-label="Chronik anzeigen" title="Chronik">
                   📜
                 </button>
               )}
@@ -642,7 +642,7 @@ function Chronicle({ view, canReview, onPick, onClose }: { view: FourChessState;
   }, []);
   let moveNo = 0;
   return (
-    <div className="fc-log" role="dialog" aria-label="Chronik">
+    <div className="fc-log bub-game-panel" role="dialog" aria-label="Chronik">
       <div className="fc-log-head">
         <strong>📜 Chronik</strong>
         <span className="fc-log-tip">{canReview ? 'Zug antippen, um die Stellung zu sehen' : 'Rückblick erst in neuen Partien möglich'}</span>
@@ -671,7 +671,7 @@ function Chronicle({ view, canReview, onPick, onClose }: { view: FourChessState;
           );
         })}
       </ol>
-      <button type="button" className="fc-log-close" onClick={onClose}>
+      <button type="button" className="fc-log-close bub-game-button" onClick={onClose}>
         Schließen
       </button>
     </div>

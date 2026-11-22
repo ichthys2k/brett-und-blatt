@@ -151,7 +151,7 @@ function PositionEditor({ options, setOption }: { options: Record<string, string
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="font-medium text-fg">Am Zug:</span>
           {(['w', 'b'] as const).map((side) => (
-            <button key={side} type="button" aria-pressed={turn === side} className={`ch-ed-pill ${turn === side ? 'ch-ed-on' : ''}`} onClick={() => commit(board, side, castling)}>
+            <button key={side} type="button" aria-pressed={turn === side} className={`ch-ed-pill bub-game-button ${turn === side ? 'ch-ed-on' : ''}`} onClick={() => commit(board, side, castling)}>
               {side === 'w' ? 'Weiß' : 'Schwarz'}
             </button>
           ))}
@@ -171,10 +171,10 @@ function PositionEditor({ options, setOption }: { options: Record<string, string
           ))}
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="ch-ed-pill" onClick={() => commit(boardFromFen(START_FEN), 'w', 'KQkq')}>
+          <button type="button" className="ch-ed-pill bub-game-button" onClick={() => commit(boardFromFen(START_FEN), 'w', 'KQkq')}>
             Grundstellung
           </button>
-          <button type="button" className="ch-ed-pill" onClick={() => commit(Array<Cell>(64).fill(null), 'w', '')}>
+          <button type="button" className="ch-ed-pill bub-game-button" onClick={() => commit(Array<Cell>(64).fill(null), 'w', '')}>
             Brett leeren
           </button>
         </div>

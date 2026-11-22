@@ -1574,3 +1574,58 @@
   font-weight: 700;
   text-align: center;
 }
+
+/* ---------- In Spielen (#675, Phase 2 P10) ----------
+ * Leitfaden (Styleguide Abschnitt 15): Spiele hängen an ihre Aktionsknöpfe – nicht an Felder, Figuren oder Karten –
+ * die gemeinsame Klasse `bub-game-button` (dazu `bub-game-primary` für die eine Hauptaktion, `bub-game-icon` für
+ * Knöpfe nur mit Zeichen) und an eigene Fenster `bub-game-panel`. In der Konsole bekommen sie das Aussehen von
+ * `KnsButton` bzw. `KnsIconButton` und `KnsDialog`; in „Klassisch“ bleibt das Aussehen des Spiels. */
+
+:root[data-shell='console'] .bub-game-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(1 * var(--kns-u));
+  min-height: var(--kns-target);
+  padding: 0 calc(2.5 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--kns-text);
+  font-weight: 700;
+  line-height: 1.2;
+  opacity: 1;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+:root[data-shell='console'] .bub-game-button.bub-game-primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+:root[data-shell='console'] .bub-game-button.bub-game-icon {
+  min-width: var(--kns-target);
+  padding: 0;
+  border-radius: 999px;
+  font-size: var(--kns-text-l);
+}
+
+:root[data-shell='console'] .bub-game-button:is([aria-pressed='true'], [aria-checked='true']) {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 18%, var(--color-surface));
+}
+
+:root[data-shell='console'] .bub-game-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+:root[data-shell='console'] .bub-game-button:focus-visible,
+:root[data-shell='console'][data-input-mode='gamepad'] .bub-game-button:focus {
+  outline: calc(0.5 * var(--kns-u)) solid var(--color-accent);
+  outline-offset: calc(0.5 * var(--kns-u));
+}

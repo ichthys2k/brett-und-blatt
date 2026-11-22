@@ -230,3 +230,13 @@ Bausteine in `packages/ui/src/konsole/table.tsx`, Schauseite `/?modus=konsole#/b
 | `KnsSeatRow` | Spielerzeile: Zeichen/Wappen, Name, Zusatz, Punkte | mindestens 44 px hoch; „am Zug“ mit Akzentrand links und leichter Tönung (`aria-current`), abwesend gedämpft, Gewinner mit 🏆; Zustände „denkt nach …“/„abwesend“ ersetzen den Zusatz; Punkte nie abgeschnitten |
 
 Regeln am Tisch: Das Spielfeld hat Vorrang – Kopfzeile und Leisten bleiben schmal, alles Seltene wandert in die Schublade. Bitten und Angebote (Zurücknehmen, Remis, Revanche) erscheinen als Meldung, nie als Fenster, das den Zug blockiert.
+
+## 15. In Spielen (Phase 2, P10, #675)
+
+Leitfaden für die Oberflächen der Spiele (`packages/games/<id>/src/ui/`). Ziel: Knöpfe und Fenster eines Spiels sehen in der Konsole aus wie im Rest der Konsole; das Spielbrett mit Feldern, Figuren, Karten und Steinen bleibt, wie es ist.
+
+- **Aktionsknöpfe** (Passen, Aufgeben im Spiel, Chronik, Laden, Editor-Schalter, Bestätigen, Abbrechen …) tragen zusätzlich zur eigenen Spielklasse die gemeinsame Klasse `bub-game-button`. Die eine Hauptaktion einer Ansicht bekommt `bub-game-primary`, Knöpfe nur mit Zeichen (✕, ←, →, 🔍) `bub-game-icon`. Zustände über `aria-pressed`/`aria-checked`, gesperrt über `disabled`.
+- **Nicht markieren:** Felder, Figuren, Karten, Steine, Würfel, Spalten-Pfeile und andere Teile des Bretts; Knöpfe, deren Größe das Brett bestimmt (z. B. die Pfeile über den Spalten in Vier in einer Reihe).
+- **Eigene Fenster und Tafeln** (Chronik, Verlauf, Import) tragen `bub-game-panel` – in der Konsole wie `KnsDialog`. Neue Fenster in Spielen werden gleich als `KnsDialog` gebaut; Rückfragen nur über `askConfirm`.
+- **Aussehen** kommt aus `konsole.css` (`bub-game-*`, nur unter `:root[data-shell='console']`): Höhe mindestens `--kns-target` (44 px), Ecken `--kns-radius`, Schrift `--kns-text`, Hauptaktion in der Akzentfarbe, Fokusrahmen wie in den Menüs. In „Klassisch“ bleibt das eigene Aussehen des Spiels.
+- **Prüfen je Spiel:** Rauchtest, Controller-Probe bzw. Controller-Audit (`controllerGrades.json` darf nicht schlechter werden), Bilder im Hoch- und Querformat.

@@ -59,7 +59,7 @@ export function SandboxSetup({ options, setOption }: { options: Record<string, s
         </p>
         <div className="fc-ed-palette" role="radiogroup" aria-label="Farbe der Figur">
           {HUES.map((h) => (
-            <button key={h} type="button" role="radio" aria-checked={hue === h} className={`fc-ed-pill ${hue === h ? 'fc-ed-on' : ''}`} onClick={() => setHue(h)}>
+            <button key={h} type="button" role="radio" aria-checked={hue === h} className={`fc-ed-pill bub-game-button ${hue === h ? 'fc-ed-on' : ''}`} onClick={() => setHue(h)}>
               <span className="fc-ed-dot" style={{ background: tint(h) }} aria-hidden="true" /> {HUE_NAMES[h]}
             </button>
           ))}
@@ -98,16 +98,16 @@ export function SandboxSetup({ options, setOption }: { options: Record<string, s
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="font-medium text-fg">Am Zug:</span>
           {COLORS.map((c) => (
-            <button key={c} type="button" aria-pressed={turn === c} className={`fc-ed-pill ${turn === c ? 'fc-ed-on' : ''}`} onClick={() => writes(encodePosition(board, c))}>
+            <button key={c} type="button" aria-pressed={turn === c} className={`fc-ed-pill bub-game-button ${turn === c ? 'fc-ed-on' : ''}`} onClick={() => writes(encodePosition(board, c))}>
               <span className="fc-ed-dot" style={{ background: TINTS[c] }} aria-hidden="true" /> {COLOR_NAMES[c]}
             </button>
           ))}
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="fc-ed-pill" onClick={() => writes(START)}>
+          <button type="button" className="fc-ed-pill bub-game-button" onClick={() => writes(START)}>
             Grundstellung
           </button>
-          <button type="button" className="fc-ed-pill" onClick={() => writes(encodePosition(new Array(196).fill(null), turn))}>
+          <button type="button" className="fc-ed-pill bub-game-button" onClick={() => writes(encodePosition(new Array(196).fill(null), turn))}>
             Brett leeren
           </button>
         </div>
