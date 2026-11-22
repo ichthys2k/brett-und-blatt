@@ -9,7 +9,7 @@ import { downloadFile } from '../../lib/download';
 import { loadLearnBook } from '../../lib/learnStore';
 import { loadCollection, saveCollection } from '../../lib/library';
 import { GAME_SERVER } from '../../lib/server';
-import { LinkDialog } from '../tournament/TournamentSetup';
+import { LinkDialog } from '../LinkDialog';
 
 /*
  * Anki-Text in der Konsole (#650, Nachbau von `AnkiImport`/`AnkiExport` aus `screens/AnkiText.tsx`): Text einfügen

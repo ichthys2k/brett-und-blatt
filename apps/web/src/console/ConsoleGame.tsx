@@ -1,4 +1,4 @@
-import { KnsButton, useInputIntent } from '@brett-und-blatt/ui';
+import { KnsBanner, KnsButton, useInputIntent } from '@brett-und-blatt/ui';
 import type { BotLevel } from '@brett-und-blatt/engine';
 import { useRef, useState } from 'react';
 import { ConsoleSetupForm } from './ConsoleSetupForm';
@@ -6,17 +6,30 @@ import { t } from '../i18n';
 import { controllerGrade } from '../lib/controllerGrade';
 import { crestUrl } from '../lib/crest';
 import { useFavorites } from '../lib/favorites';
+import { LEVELS, levelStats, suggest } from '../lib/botRating';
+import { loadBook } from '../lib/chronikStore';
 import { levelLabel } from '../lib/format';
 import { useGameScene } from '../lib/gameScene';
 import { useActiveLook } from '../lib/look';
-import { humansMissing } from '../lib/setupDraftCore';
+import { paths } from '../lib/router';
+import { humansMissing, visibleOptionsOf } from '../lib/setupDraftCore';
 import { useSetupDraft, type ReadySetupState } from '../lib/useSetupDraft';
 import { ConsoleFrame } from './ConsoleFrame';
 import { GRADE_BADGE, playerCountText } from './GameTile';
+import { LinkDialog } from './LinkDialog';
 import { seatSummary } from './setupSummary';
 import { useInitialFocus } from './useInitialFocus';
 
 type Panel = 'configure' | 'howto' | null;
+
+/** Bot-Wertung (#144) ist auf „Mein Pass“ abschaltbar. */
+function botHintsOn(): boolean {
+  try {
+    return window.localStorage.getItem('brett-und-blatt:botvorschlag') !== 'aus';
+  } catch {
+    return true;
+  }
+}
 
 /** Spielseite der Konsole (#607, K6): Spiel links, große Aktionen rechts; A auf „Spielen“ startet sofort. */
 export function ConsoleGame({ gameId, params }: { gameId: string; params?: Record<string, string> }) {
@@ -27,6 +40,8 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
   const configureRef = useRef<HTMLButtonElement>(null);
   const howtoRef = useRef<HTMLButtonElement>(null);
   const [panel, setPanel] = useState<Panel>(null);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [hintClosed, setHintClosed] = useState(false);
   const tavern = useActiveLook() === 'tavern';
   const { favorites, toggle } = useFavorites();
   useInitialFocus(ref, `spiel:${gameId}`, Boolean(state.game && state.draft), true);
@@ -47,7 +62,7 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
 
   // B schließt ein offenes Feld; sonst geht B wie gewohnt zurück.
   useInputIntent((intent) => {
-    if (intent === 'cancel' && panel !== null) {
+    if (intent === 'cancel' && panel !== null && !linkOpen) {
       close();
       return true;
     }
@@ -90,6 +105,19 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
     humans: (n) => (n === 1 ? t('console.summary.human') : t('console.summary.humans', { n })),
     bots: (n, levels) => t('console.summary.bots', { n, levels }),
   });
+  // Bot-Wertung (#144): Vorschlag zur Stufe, wenn der Pass genug Partien gegen die stärkste gewählte Stufe hat.
+  const botLevels = draft.seats.filter((seat) => seat.kind === 'bot').map((seat) => seat.level);
+  const strongest = botLevels.length > 0 ? LEVELS[Math.max(...botLevels.map((level) => LEVELS.indexOf(level)))] : undefined;
+  const botHint = !hintClosed && botHintsOn() && strongest ? suggest(levelStats(loadBook(), info.id), strongest, info.players.max === 2) : null;
+  // Übungslink & QR-Code für Tafel und Arbeitsblatt: genau diese Einstellung, wahlweise mit Direktstart.
+  const publicOptions: Record<string, string> = {};
+  for (const spec of visibleOptionsOf(game, draft)) {
+    const value = draft.options[spec.id] ?? spec.default;
+    if (value) publicOptions[spec.id] = value;
+  }
+  const base = `${window.location.origin}${window.location.pathname}`;
+  const setupUrl = `${base}${paths.setup(info.id, publicOptions)}`;
+  const autostartUrl = `${base}${paths.setup(info.id, { ...publicOptions, autostart: '1' })}`;
 
   return (
     <ConsoleFrame tab="library" prompts={prompts}>
@@ -117,6 +145,19 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
             </span>
           </button>
           {missing > 0 && <p className="kns-game-meta">{t('setup.needHumans', { n: info.minHumans ?? 1 })}</p>}
+          {botHint && (
+            <KnsBanner
+              tone="info"
+              onClose={() => setHintClosed(true)}
+              action={
+                <KnsButton onClick={() => state.update({ seats: draft.seats.map((seat) => (seat.kind === 'bot' ? { ...seat, level: botHint.to } : seat)) })}>
+                  {t('botrating.apply', { to: levelLabel(botHint.to) })}
+                </KnsButton>
+              }
+            >
+              {t(botHint.kind === 'up' ? 'botrating.up' : 'botrating.down', { p: Math.round(botHint.rate * 100), n: botHint.games, from: levelLabel(botHint.from), to: levelLabel(botHint.to) })}
+            </KnsBanner>
+          )}
 
           <button ref={configureRef} type="button" className="kns-action" data-kns-id="configure" aria-expanded={panel === 'configure'} onClick={() => open('configure')}>
             <span className="kns-action-label">{t('console.configure')}</span>
@@ -141,11 +182,21 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
             </div>
           )}
 
+          <button type="button" className="kns-action" data-kns-id="link" onClick={() => setLinkOpen(true)}>
+            <span className="kns-action-label">🔗 {t('console.game.link')}</span>
+          </button>
+
           <button type="button" className="kns-action" data-kns-id="favorite" aria-pressed={favorite} onClick={() => toggle(info.id)}>
             <span className="kns-action-label">{favorite ? t('console.favorite.on') : t('console.favorite.off')}</span>
           </button>
         </div>
       </div>
+      {linkOpen && (
+        <LinkDialog title={t('console.game.link')} link={setupUrl} onClose={() => setLinkOpen(false)}>
+          <p className="kns-game-meta">{t('console.game.linkHint')}</p>
+          <KnsButton onClick={() => void navigator.clipboard?.writeText(autostartUrl)}>🚀 {t('console.game.autostart')}</KnsButton>
+        </LinkDialog>
+      )}
     </ConsoleFrame>
   );
 }

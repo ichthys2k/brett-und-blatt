@@ -317,44 +317,6 @@
   font-size: var(--kns-text);
 }
 
-/* Nur der Rahmen rollt; die Seite füllt ihn ohne eigene Mindesthöhe und ohne feststehende Szene davor. */
-:root[data-shell='console'] .kns-main:has(> .kns-classic) {
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-}
-
-:root[data-shell='console'] .kns-classic {
-  display: flex;
-  flex: 1 0 auto;
-  flex-direction: column;
-  font-size: 1rem;
-}
-
-:root[data-shell='console'] .kns-classic > * {
-  flex: 1 0 auto;
-}
-
-:root[data-shell='console'] .kns-classic .bub-tav,
-:root[data-shell='console'] .kns-classic .bub-lobby,
-:root[data-shell='console'] .kns-classic .min-h-dvh {
-  min-height: 0;
-}
-
-/* Platz für die Tastenleiste unten, innerhalb der Seite (damit ihr Hintergrund bis unten reicht). */
-:root[data-shell='console'] .kns-classic .bub-tav-inner,
-:root[data-shell='console'] .kns-classic .bub-lobby {
-  padding-bottom: calc(var(--kns-legend) + env(safe-area-inset-bottom) + 1rem);
-}
-
-:root[data-shell='console'] .kns-classic .bub-menu-scene {
-  position: absolute;
-}
-
-:root[data-shell='console'] .kns-classic .bub-tav {
-  overflow: hidden;
-}
-
 /* ---------- Hochformat (#637, U2) ---------- */
 
 :root[data-shell='console'][data-kns-layout='portrait'] .kns-bar {
@@ -424,16 +386,6 @@
 :root[data-shell='console'][data-kns-layout='portrait'][data-input-mode='gamepad'] .kns-main {
   padding-bottom: calc(var(--kns-legend) + calc(3 * var(--kns-u)));
   scroll-padding-bottom: calc(var(--kns-legend) + calc(2 * var(--kns-u)));
-}
-
-:root[data-shell='console'][data-kns-layout='portrait'] .kns-classic .bub-tav-inner,
-:root[data-shell='console'][data-kns-layout='portrait'] .kns-classic .bub-lobby {
-  padding-bottom: 1rem;
-}
-
-:root[data-shell='console'][data-kns-layout='portrait'][data-input-mode='gamepad'] .kns-classic .bub-tav-inner,
-:root[data-shell='console'][data-kns-layout='portrait'][data-input-mode='gamepad'] .kns-classic .bub-lobby {
-  padding-bottom: calc(var(--kns-legend) + 1rem);
 }
 
 /* Laufende Partie: Wappen über dem Text, Knöpfe nebeneinander in voller Breite. */
@@ -1841,4 +1793,33 @@
   font-size: calc(7 * var(--kns-u));
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Rechtliches (#652): Lesetext ---------- */
+
+:root[data-shell='console'] .kns-reading {
+  max-width: 70ch;
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+
+:root[data-shell='console'] .kns-reading h2 {
+  margin: calc(3 * var(--kns-u)) 0 var(--kns-u);
+  font-size: var(--kns-text-l);
+}
+
+:root[data-shell='console'] .kns-reading li {
+  margin-left: 1.25rem;
+  list-style: disc;
+}
+
+:root[data-shell='console'] .kns-reading a {
+  color: var(--color-accent);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+:root[data-shell='console'] .kns-reading:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 4px;
 }

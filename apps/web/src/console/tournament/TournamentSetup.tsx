@@ -2,7 +2,6 @@ import { LEAGUE_ONLINE_MAX_PLAYERS, TOURNAMENT_MIN_PLAYERS, can, type Tournament
 import { KnsActionRow, KnsBanner, KnsButton, KnsCode, KnsConfirm, KnsDialog, KnsField, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsStepperRow, KnsTextRow, KnsToggleRow, KnsChoiceRow } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { Avatar } from '../../components/Avatar';
-import { QrCode } from '../../components/OnlineParts';
 import { t } from '../../i18n';
 import { isOfflineCode } from '../../lib/offlineTournament';
 import { navigate, paths } from '../../lib/router';
@@ -11,6 +10,7 @@ import type { TournamentState } from '../../lib/tournament';
 import { copyTournament, saveAsTemplate } from '../../lib/tournamentManage';
 import { capsOf, clock, isLocalView, type Send } from '../../lib/tournamentText';
 import { Wishes } from './TournamentDisplay';
+import { LinkDialog } from '../LinkDialog';
 
 /*
  * Anmeldung und Leitungs-Werkzeuge der Turnierseite in der Konsole (#646): Einschreiben online (mit Freigabe und
@@ -20,18 +20,6 @@ import { Wishes } from './TournamentDisplay';
 
 const pageLink = (path: string) => `${window.location.origin}${window.location.pathname}${path}`;
 
-/** Ein Link mit QR-Code und „Kopieren“ in einem Fenster. */
-export function LinkDialog({ title, link, onClose, children }: { title: string; link: string; onClose: () => void; children?: React.ReactNode }) {
-  return (
-    <KnsDialog title={title} size="m" onClose={onClose} actions={<KnsButton variant="primary" data-bub-autofocus="" onClick={() => void navigator.clipboard?.writeText(link)}>🔗 {t('tournament.copy')}</KnsButton>}>
-      <div className="kns-link-dialog">
-        <QrCode text={link} label={title} />
-        <p className="kns-link-text">{link}</p>
-        {children}
-      </div>
-    </KnsDialog>
-  );
-}
 
 /** Einschreibung online: Teilnehmer, Anfragen, Check-in, Einschreiben/Abmelden, Wünsche, Start (Leitung), Einladen. */
 export function OnlineSignup({ view, code, state, send }: { view: TournamentView; code: string; state: TournamentState; send: Send }) {

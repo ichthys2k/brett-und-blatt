@@ -1,6 +1,6 @@
 # Konsole überall – die Konsolen-Oberfläche wird Standard (Vorhaben #635)
 
-Stand: 21.11.2026 (U1–U13 umgesetzt; die Konsole ist Standard). Vorgänger: [Konsolen-Oberfläche](konsole.md) (Vorhaben #607, umgesetzt). Maße, Muster und Bausteine: [Styleguide](konsole-styleguide.md), Abschnitte 9–13.
+Stand: 22.11.2026 (U1–U14 umgesetzt, jede Menüseite hat einen eigenen Konsolen-Bildschirm; die Konsole ist Standard). Vorgänger: [Konsolen-Oberfläche](konsole.md) (Vorhaben #607, umgesetzt). Maße, Muster und Bausteine: [Styleguide](konsole-styleguide.md), Abschnitte 9–13.
 
 > Mir gefällt das Steam UI sehr gut. Ich möchte, dass es der neue Standard wird. Und ich möchte auch, dass alle UI-Elemente im gesamten Spiel, also nicht nur Start und Bibliothek, sondern auch Online und auch die Optionen, neu aufgesetzt werden und ein UI haben, das Ähnliches wie das von SteamOS. Das betrifft alle UI-Elemente in allen Menüs. Außerdem möchte ich später dann auch innerhalb der einzelnen Spiele eine durchgängige UI haben, die sich an SteamOS orientiert. Das aber erst in der nächsten Phase. (Cornelius, 21.11.2026)
 
@@ -103,6 +103,7 @@ Jeder Schritt trägt hier Datum, PR und die wichtigsten Dateien ein.
 - **U12a Lernen (#649, 22.11.2026):** `console/learn/` auf `lib/useLearnHome.ts`; die Lernrunde bleibt die klassische `Session` (Phase 2). „Meine Pakete“ wandert zu U12b.
 - **U12b Sammlung und Editoren (#650, 22.11.2026):** `console/packs/` und `console/collection/`; `RichField` und `CardPreview` bleiben als Bausteine im Formular. Statt zwei PRs zusammen mit U12a in #660.
 - **U13 Spielhelfer (#651, 22.11.2026):** `console/helpers/`; Fingerfläche und Uhren herausgelöst (`components/helpers/FingerPad.tsx`, `lib/helperClocks.ts`).
+- **U14 Rest (#652, 22.11.2026):** `console/rest/` (Rechtliches, Betreiber, Pass-Ansicht, Anmelde-Rückkehr), Spielseite mit Bot-Vorschlag und Übungslink; `ClassicInFrame` entfernt, `tests/konsole-routen.test.ts` wacht darüber.
 
 ## 7. Phase 2 – Vormerkungen
 

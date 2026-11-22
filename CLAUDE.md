@@ -15,6 +15,7 @@ Lies vor größeren Arbeiten [`docs/KONZEPT.md`](docs/KONZEPT.md) (Entscheidunge
 ## Regeln für die Zusammenarbeit
 
 - **Sprache:** Bezeichner im Code englisch; Kommentare, Doku, Commit-Nachrichten und UI-Texte deutsch.
+- **Rückfragen an Cornelius** (seit 22.11.2026): Offene Fragen, die Cornelius beantworten soll, immer im Chat als anklickbare Auswahl stellen (Werkzeug für Rückfragen mit Antwortmöglichkeiten), auf Deutsch – nicht als bloßen Fließtext am Ende einer Antwort.
 - **Eigener Zweig – selbstständig; `main` – nur auf „deploy“** (seit 7.11.2026):
   - Gearbeitet wird immer auf einem eigenen Zweig (z. B. `claude/<thema>`), nie direkt auf `main`.
   - **Auf dem eigenen Arbeitszweig** committen Agenten und laden ihn hoch, ohne dass Cornelius es einzeln anweist, und öffnen einen PR. Der PR verweist mit `Refs #…` auf das Issue – nicht mit `Fixes #…`/`Closes #…`, sonst schließt GitHub das Issue beim Mergen, bevor Cornelius geprüft hat. Danach Issue auf `status: Review`.

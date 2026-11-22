@@ -14,7 +14,7 @@ import { STAMP_ICON, STAMP_LABEL, type StampKind } from '../../lib/stamps';
 import { storage } from '../../lib/storage';
 import { classLeaderboard, classLink, useClass } from '../../lib/useClass';
 import { ConsoleFrame } from '../ConsoleFrame';
-import { LinkDialog } from '../tournament/TournamentSetup';
+import { LinkDialog } from '../LinkDialog';
 import { ConsoleClassPacks, ConsoleDueLead, ConsoleDueMember, ConsoleLearningLead, ConsoleLearningMember } from './ClassLearningParts';
 
 type Tab = 'overview' | 'members' | 'wall' | 'learning' | 'lead';

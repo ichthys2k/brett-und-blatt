@@ -6,7 +6,7 @@ import { navigate, paths } from '../lib/router';
 import { deleteSeries, issueSeriesTransfer, manageSeries, type SeriesAction } from '../lib/seriesServer';
 import { seriesLinks, seriesTransferLink, useSeries } from '../lib/useSeries';
 import { ConsoleFrame } from './ConsoleFrame';
-import { LinkDialog } from './tournament/TournamentSetup';
+import { LinkDialog } from './LinkDialog';
 
 type Tab = 'standings' | 'tournaments' | 'lead';
 const ICONS: Record<Tab, string> = { standings: '📊', tournaments: '🏆', lead: '🛠' };

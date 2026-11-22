@@ -9,7 +9,7 @@ import { emergencyCard, emergencyLink, passBlock } from '../../lib/playerPass';
 import { rescueState } from '../../lib/rescue';
 import { useRewardsHidden } from '../../lib/rewards';
 import { storage } from '../../lib/storage';
-import { LinkDialog } from '../tournament/TournamentSetup';
+import { LinkDialog } from '../LinkDialog';
 
 /*
  * Übersicht des Passes in der Konsole (#644, Nachbau): Rettungskarte und „Pass teilen“ aus `Kns…`-Teilen statt

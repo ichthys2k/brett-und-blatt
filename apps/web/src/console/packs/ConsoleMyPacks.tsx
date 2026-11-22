@@ -15,7 +15,7 @@ import { paths } from '../../lib/router';
 import { GAME_SERVER } from '../../lib/server';
 import { AI_PROMPT } from '../../screens/AnkiText';
 import { ConsoleFrame } from '../ConsoleFrame';
-import { LinkDialog } from '../tournament/TournamentSetup';
+import { LinkDialog } from '../LinkDialog';
 import { ConsoleTextExport, ConsoleTextImport } from './ConsoleAnkiText';
 
 const mb = (bytes: number): string => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
