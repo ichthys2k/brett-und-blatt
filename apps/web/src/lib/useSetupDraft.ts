@@ -9,7 +9,8 @@ import { storage } from './storage';
 
 /*
  * Zustand der Partie-Vorbereitung als Hook (#607, K2b): lädt das Spiel, stellt die gemerkten
- * Einstellungen wieder her, erledigt den Sofortstart (`?autostart=1`, mit `gegner=bot`) und bietet
+ * Einstellungen wieder her, erledigt den Sofortstart (`?autostart=1`, mit `gegner=bot`; `vorspielen=<n>` spielt
+ * zufällige Züge vor, #717) und bietet
  * die Änderungsfunktionen. Benutzt von `screens/Setup.tsx` und der Spielseite der Konsole.
  */
 
@@ -51,7 +52,7 @@ export function useSetupDraft(gameId: string, params?: Record<string, string>): 
             options: loaded.ui.prepareOptions ? loaded.ui.prepareOptions(restored.options) : restored.options,
             seed: randomSeed(),
             time: timePresetsOf(loaded.module, restored.options)[restored.time],
-          });
+          }, Math.min(400, Number(params.vorspielen) || 0));
           if (!cancelled) navigate(paths.play);
         }
       },

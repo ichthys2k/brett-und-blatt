@@ -2529,3 +2529,79 @@
 :root[data-shell='console'] .kns-apps-item .kns-list-meta {
   white-space: normal;
 }
+
+/* ---------- Bildschirmfotos auf der Spielseite (#717) ---------- */
+
+:root[data-shell='console'] .kns-shots {
+  margin-top: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-shots-title {
+  margin: 0 0 calc(1 * var(--kns-u));
+  font-size: var(--kns-text-s);
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+/* Eine Zeile zum Wischen; Handy-Bilder hochkant, Fernseher-Bilder quer, alle gleich hoch. */
+:root[data-shell='console'] .kns-shots-row {
+  display: flex;
+  gap: calc(1.5 * var(--kns-u));
+  overflow-x: auto;
+  padding: 4px 4px calc(1 * var(--kns-u));
+  margin: -4px;
+  scroll-snap-type: x proximity;
+}
+
+:root[data-shell='console'] .kns-shot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: var(--kns-text-s);
+  cursor: zoom-in;
+  scroll-snap-align: start;
+  border-radius: var(--kns-radius, 12px);
+}
+
+:root[data-shell='console'] .kns-shot img {
+  display: block;
+  height: clamp(120px, 22vh, 200px);
+  width: auto;
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius, 12px);
+  background: var(--color-surface);
+}
+
+:root[data-shell='console'] .kns-shot-handy img {
+  aspect-ratio: 390 / 844;
+}
+
+:root[data-shell='console'] .kns-shot-tv img {
+  aspect-ratio: 1280 / 800;
+}
+
+:root[data-shell='console'] .kns-shot:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+:root[data-shell='console'] .kns-shot-big {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  max-height: 70vh;
+  width: auto;
+  height: auto;
+  border-radius: var(--kns-radius, 12px);
+}
+
+:root[data-shell='console'][data-kns-layout='portrait'] .kns-shots {
+  order: 6;
+  margin: 0;
+}

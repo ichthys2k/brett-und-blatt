@@ -1,4 +1,4 @@
-import { LocalSession, type SessionConfig } from '@brett-und-blatt/engine';
+import { LocalSession, prefillLog, type SessionConfig } from '@brett-und-blatt/engine';
 import { CARD_SET_GAMES, catalogOptionFor, loadActiveCatalog } from './activeCardSet';
 import { createBotRunner } from './botRunner';
 import { loadGame, type LoadedGame } from './registry';
@@ -21,7 +21,8 @@ export function getActiveGame(): ActiveGame | null {
   return active;
 }
 
-export async function startGame(config: SessionConfig): Promise<ActiveGame> {
+/** `prefill`: so viele zufällige Züge vorspielen (#717, Sofortstart mit `?vorspielen=<n>`, etwa für Bildschirmfotos). */
+export async function startGame(config: SessionConfig, prefill = 0): Promise<ActiveGame> {
   const game = await loadGame(config.gameId);
   // Eigenes Kartenset (#270, #277): Werte aus dem aktiven Anki-Paket gelten für diese Partie,
   // auch für die Bots. Neustart und Fortsetzen übernehmen sie mit den Optionen.
@@ -30,7 +31,8 @@ export async function startGame(config: SessionConfig): Promise<ActiveGame> {
     if (catalog) config = { ...config, options: { ...config.options, customCardCatalog: catalog } };
   }
   active?.session.dispose();
-  const session = new LocalSession(game.module, config, { botRunner: runner() });
+  const log = prefill > 0 ? prefillLog(game.module, config, prefill) : [];
+  const session = new LocalSession(game.module, config, { botRunner: runner() }, log);
   active = { game, session };
   saveProgress(session);
   return active;
