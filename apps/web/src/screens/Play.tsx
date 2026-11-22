@@ -51,6 +51,7 @@ import { useGameScene } from '../lib/gameScene';
 import { seatIdentity } from '../lib/seatIdentity';
 import { crestForRoom } from '../lib/crestText';
 import { useWakeLock } from '../lib/useWakeLock';
+import { useActiveShell } from '../lib/shell';
 
 export function Play() {
   const [active, setActive] = useState<ActiveGame | null>(() => getActiveGame());
@@ -138,6 +139,8 @@ interface GameTableProps {
 export function GameTable({ session, game, local, online }: GameTableProps) {
   const { ui, info } = game;
   const isOnline = online !== undefined;
+  // Konsole in der Partie (#667, P2): derselbe Tisch, Aussehen über die Klasse `kns-table` (console.css).
+  const consoleShell = useActiveShell() === 'console';
   const handViewChosen = useHandView();
   const handViewChoice = useHandViewChoice();
   /** „Nein“ auf das Angebot gilt, bis die Seite neu geladen wird. */
@@ -794,16 +797,16 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     <CardInspectProvider>
     <div
       ref={rootRef}
-      className={`flex ${online?.display ? 'h-full' : 'h-dvh'} flex-col pt-[env(safe-area-inset-top)] ${fullBleed || collapsedSide ? 'pb-[env(safe-area-inset-bottom)]' : 'pb-[max(env(safe-area-inset-bottom),0.75rem)]'} side:pl-[env(safe-area-inset-left)] side:pr-[env(safe-area-inset-right)] ${around || collapsedTop ? '' : 'side:flex-row'}`}
+      className={`${consoleShell ? 'kns-table ' : ''}flex ${online?.display ? 'h-full' : 'h-dvh'} flex-col pt-[env(safe-area-inset-top)] ${fullBleed || collapsedSide ? 'pb-[env(safe-area-inset-bottom)]' : 'pb-[max(env(safe-area-inset-bottom),0.75rem)]'} side:pl-[env(safe-area-inset-left)] side:pr-[env(safe-area-inset-right)] ${around || collapsedTop ? '' : 'side:flex-row'}`}
     >
       {/* Eingeklappt (Hochformat: Leiste oben, Querformat: Schiene links) liegt alles hinter ☰; die Seitenleiste ist eine Spalte. */}
       <div ref={sideBox} className={collapsedSide ? 'relative flex-none' : 'contents'}>
       {collapsedSide && (
-        <div className={collapsedTop ? 'flex h-11 items-center gap-2 px-2' : 'flex h-full w-11 flex-col items-center gap-2 py-2'}>
+        <div className={`bub-play-bar ${collapsedTop ? 'flex h-11 items-center gap-2 px-2' : 'flex h-full w-11 flex-col items-center gap-2 py-2'}`} data-orientation={collapsedTop ? 'top' : 'rail'}>
           <button
             ref={menuButtonRef}
             type="button"
-            className="relative flex min-h-10 min-w-10 flex-none cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-lg hover:bg-surface-2"
+            className="bub-play-menu-button relative flex min-h-10 min-w-10 flex-none cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-lg hover:bg-surface-2"
             data-bub-menu
             aria-expanded={sideOpen}
             aria-label={sideOpen ? t('play.hideMenu') : t('play.showMenu')}
@@ -844,7 +847,8 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       <FocusZone id="play-menu" order={2} label="Spielmenü" trap={collapsedSide && sideOpen} className="contents">
       <div
         ref={drawerRef}
-        className={
+        data-drawer={collapsedSide && sideOpen ? (collapsedTop ? 'top' : 'rail') : undefined}
+        className={`bub-play-side ${
           collapsedSide
             ? sideOpen
               ? collapsedTop
@@ -854,10 +858,10 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             : around
               ? 'contents'
               : 'contents side:flex side:flex-none side:flex-col side:overflow-y-auto'
-        }
+        }`}
         style={layout.mode === 'side' ? { width: layout.sideWidth } : undefined}
       >
-        <header className={`flex h-14 flex-none items-center gap-2 px-3 ${around ? 'relative z-30' : collapsedSide ? 'sticky top-0 z-10 bg-surface' : ''}`}>
+        <header className={`bub-play-head flex h-14 flex-none items-center gap-2 px-3 ${around ? 'relative z-30' : collapsedSide ? 'sticky top-0 z-10 bg-surface' : ''}`}>
           {!online?.display && (
             <Button variant="ghost" className="px-3" aria-label={online ? t('online.leave') : t('play.back')} onClick={() => (online ? online.onLeave() : navigate(paths.home))}>
               ←
@@ -879,7 +883,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           )}
           {around && inviteBox}
           {around && (
-            <footer className="ml-auto flex flex-none items-center gap-1 [&>button]:min-h-9 [&>button]:px-2 [&>button]:text-sm [&>button]:whitespace-nowrap">
+            <footer className="bub-play-headtools ml-auto flex flex-none items-center gap-1 [&>button]:min-h-9 [&>button]:px-2 [&>button]:text-sm [&>button]:whitespace-nowrap">
               {primaryControls}
               {!result && <MoreMenu>{secondaryControls}</MoreMenu>}
             </footer>
@@ -919,7 +923,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
               {seats.map((_, index) => seatChip(index))}
             </section>
             {!collapsedSide && (
-              <div className="flex items-center justify-center gap-2 px-3 py-2">
+              <div className="bub-play-status flex items-center justify-center gap-2 px-3 py-2">
                 <p className="min-w-0 text-center font-medium" aria-live="polite">
                   {statusContent}
                 </p>
@@ -931,11 +935,11 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
         {!collapsedSide && noticeItems}
         {!around && (
           <footer
-            className={
+            className={`bub-play-controls ${
               collapsedSide
                 ? 'flex flex-none flex-col gap-2 px-3 py-2 [&>*]:w-full [&>button]:min-h-10'
                 : 'order-2 flex flex-none side:mt-auto flex-wrap justify-center gap-2 px-3 pt-3 pb-1 [&>button]:px-3'
-            }
+            }`}
             onClick={collapsedSide ? closeDrawerOnAction : undefined}
           >
             {primaryControls}

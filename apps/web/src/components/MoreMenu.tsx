@@ -16,7 +16,7 @@ export function MoreMenu({ children }: { children: ReactNode }) {
         ⋯
       </Button>
       {open && (
-        <div className="absolute top-full right-0 z-30 mt-1 flex w-52 flex-col gap-1 rounded-xl border border-line bg-surface p-2 shadow-md [&>button]:w-full" onClick={() => setOpen(false)}>
+        <div className="bub-more-menu absolute top-full right-0 z-30 mt-1 flex w-52 flex-col gap-1 rounded-xl border border-line bg-surface p-2 shadow-md [&>button]:w-full" onClick={() => setOpen(false)}>
           {children}
         </div>
       )}

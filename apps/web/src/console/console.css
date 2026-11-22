@@ -1842,3 +1842,181 @@
 :root[data-shell='console'] .kns-main:has(h1) > .kns-place-heading {
   display: none;
 }
+
+/* ---------- Spieltisch in der Konsole (#667, Phase 2 P2) ----------
+ * Derselbe Tisch wie in „Klassisch“ (screens/Play.tsx), nur mit der Klasse `kns-table` und den Haken
+ * `bub-play-*`; Maße aus den Bausteinen (Styleguide Abschnitt 14). Das Spielfeld selbst bleibt unberührt. */
+
+:root[data-shell='console'] .kns-table .bub-play-head {
+  min-height: var(--kns-bar);
+  height: auto;
+  gap: calc(1 * var(--kns-u));
+  padding: calc(0.5 * var(--kns-u)) calc(2 * var(--kns-u));
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-surface);
+}
+
+:root[data-shell='console'] .kns-table .bub-play-head h1 {
+  font-size: var(--kns-text-l);
+  font-weight: 700;
+}
+
+/* Knöpfe des Tischs wie `KnsButton`; Knöpfe nur mit Zeichen (Name im aria-label) rund wie `KnsIconButton`. */
+:root[data-shell='console'] .kns-table :is(.bub-play-side, .bub-play-bar) .bub-button {
+  min-height: var(--kns-target);
+  padding: 0 calc(2.5 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--kns-text);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+:root[data-shell='console'] .kns-table :is(.bub-play-side, .bub-play-bar) .bub-button[data-variant='primary'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+:root[data-shell='console'] .kns-table :is(.bub-play-side, .bub-play-bar) .bub-button[data-variant='ghost'] {
+  border-color: transparent;
+  background: transparent;
+}
+
+:root[data-shell='console'] .kns-table :is(.bub-play-head, .bub-play-bar) .bub-button[aria-label],
+:root[data-shell='console'] .kns-table .bub-play-menu-button {
+  min-width: var(--kns-target);
+  height: var(--kns-target);
+  min-height: var(--kns-target);
+  padding: 0;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-surface);
+  font-size: var(--kns-text-l);
+}
+
+/* Seitenleiste (Layout `side`) als ruhige Fläche; eingeklappt und am Sitzring ist die Spalte unsichtbar (`contents`). */
+:root[data-shell='console'] .kns-table .bub-play-side:not([data-drawer]) {
+  border-right: 1px solid var(--color-line);
+  background: color-mix(in srgb, var(--color-bg) 94%, transparent);
+}
+
+/* Figurensatz in der Partie wie ein Knopf. */
+:root[data-shell='console'] .kns-table .bub-pieceset-quick {
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+}
+
+:root[data-shell='console'] .kns-table .bub-pieceset-quick > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--kns-target);
+  padding: 0 calc(2.5 * var(--kns-u));
+  font-size: var(--kns-text);
+  font-weight: 700;
+}
+
+/* Spielerliste in Seitenleiste und Schublade wie `KnsSeatRow`. Am Sitzring (Spielfeld) bleiben die Chips der Spiele. */
+:root[data-shell='console'] .kns-table .bub-players {
+  gap: calc(1 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-table .bub-players .bub-chip {
+  flex: none;
+  min-height: var(--kns-target);
+  padding: calc(0.75 * var(--kns-u)) calc(1.5 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-left: calc(0.75 * var(--kns-u)) solid transparent;
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  box-shadow: none;
+  font-size: var(--kns-text);
+}
+
+:root[data-shell='console'] .kns-table .bub-players .bub-chip[data-active] {
+  border-color: var(--color-line);
+  border-left-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
+}
+
+:root[data-shell='console'] .kns-table .bub-players .bub-chip[data-winner] {
+  border-left-color: var(--color-warning);
+}
+
+:root[data-shell='console'] .kns-table .bub-players .bub-chip-name {
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .kns-table .bub-players .bub-chip-detail {
+  color: var(--color-muted);
+  font-size: var(--kns-text-s);
+}
+
+:root[data-shell='console'] .kns-table .bub-play-status {
+  font-size: var(--kns-text);
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .kns-table .bub-play-controls {
+  gap: calc(1 * var(--kns-u));
+}
+
+/* Eingeklappt: Leiste oben bzw. Schiene links wie die Kopfzeile, Schublade wie `KnsSheet`. */
+:root[data-shell='console'] .kns-table .bub-play-bar {
+  background: var(--color-surface);
+}
+
+:root[data-shell='console'] .kns-table .bub-play-bar[data-orientation='top'] {
+  /* Höchstens 48 px, damit das Spielfeld im Hochformat genug Platz behält (Rauchtest). */
+  height: 48px;
+  padding: 0 calc(1.5 * var(--kns-u));
+  border-bottom: 1px solid var(--color-line);
+  font-size: var(--kns-text);
+}
+
+:root[data-shell='console'] .kns-table .bub-play-bar[data-orientation='rail'] {
+  /* Höchstens 48 px, damit das Spielfeld im Handy-Querformat genug Platz behält (Rauchtest). */
+  width: 48px;
+  border-right: 1px solid var(--color-line);
+}
+
+:root[data-shell='console'] .kns-table .bub-play-side[data-drawer] {
+  width: min(calc(50 * var(--kns-u)), 100vw);
+  border: 1px solid var(--color-line);
+  background: var(--color-bg);
+  box-shadow: 0 calc(2 * var(--kns-u)) calc(6 * var(--kns-u)) rgb(0 0 0 / 0.45);
+}
+
+:root[data-shell='console'] .kns-table .bub-play-side[data-drawer='top'] {
+  top: 48px;
+  border-radius: 0 0 calc(1.5 * var(--kns-radius)) 0;
+}
+
+:root[data-shell='console'] .kns-table .bub-play-side[data-drawer='rail'] {
+  left: 48px;
+  border-radius: 0 calc(1.5 * var(--kns-radius)) calc(1.5 * var(--kns-radius)) 0;
+}
+
+:root[data-shell='console'] .kns-table .bub-play-side[data-drawer] .bub-play-head {
+  background: var(--color-bg);
+}
+
+/* Menü „⋯“ am Sitzring (P3 macht daraus eine Schublade). */
+:root[data-shell='console'] .kns-table .bub-more-menu {
+  width: calc(36 * var(--kns-u));
+  gap: calc(1 * var(--kns-u));
+  padding: calc(1.5 * var(--kns-u));
+  border-radius: var(--kns-radius);
+  background: var(--color-bg);
+  box-shadow: 0 calc(1 * var(--kns-u)) calc(4 * var(--kns-u)) rgb(0 0 0 / 0.35);
+}
+
+/* Fokusrahmen wie im Menü. */
+:root[data-shell='console'][data-input-mode='gamepad'] .kns-table :is(.bub-play-side, .bub-play-bar) :focus,
+:root[data-shell='console'] .kns-table :is(.bub-play-side, .bub-play-bar) :focus-visible {
+  outline: calc(0.5 * var(--kns-u)) solid var(--color-accent);
+  outline-offset: calc(0.5 * var(--kns-u));
+}

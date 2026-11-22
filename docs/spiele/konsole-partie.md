@@ -1,6 +1,6 @@
 # Konsole in der Partie (Vorhaben #665, Phase 2)
 
-Stand: 22.11.2026 (Plan angelegt, alle Schritte freigegeben; P1 in Arbeit). Vorgänger: [Konsole überall](konsole-ueberall.md) (#635, Phase 1, umgesetzt). Maße und Bausteine: [Styleguide](konsole-styleguide.md), Abschnitt 14.
+Stand: 22.11.2026 (alle Schritte freigegeben, Deploy je PR nach grüner CI; P1–P2 umgesetzt). Vorgänger: [Konsole überall](konsole-ueberall.md) (#635, Phase 1, umgesetzt). Maße und Bausteine: [Styleguide](konsole-styleguide.md), Abschnitt 14.
 
 > Außerdem möchte ich später dann auch innerhalb der einzelnen Spiele eine durchgängige UI haben, die sich an SteamOS orientiert. Das aber erst in der nächsten Phase. (Cornelius, 21.11.2026)
 
@@ -14,7 +14,7 @@ Phase 1 hat alle Menüs neu aufgesetzt. Phase 2 bringt dieselbe Formensprache in
 
 1. **Spielregeln, Spielstand, Bots, Protokoll und Zugtexte bleiben unberührt.** Spielbretter, Karten und Figuren behalten ihr Aussehen; umgestellt werden Knöpfe, Leisten, Anzeigen und Fenster.
 2. **Nur in der Konsole:** Neue Regeln stehen unter `:root[data-shell='console']`; „Klassisch“ ist eingefroren (#635) und bleibt unverändert.
-3. **Logik zuerst herauslösen**, dann darstellen (wie Phase 1): `GameTable` bekommt einen Hook, den beide Darstellungen nutzen.
+3. **Ein Tisch, zwei Aussehen:** `GameTable` bleibt eine Komponente mit einer Logik; die Konsole setzt die Klasse `kns-table` und gestaltet die Bereiche über Haken (`bub-play-head`, `bub-play-side`, `bub-play-bar`, `bub-play-controls` …) in `console.css`. Wo sich Verhalten unterscheidet (Rückfragen, Menü „⋯“, Leisten), wird es dort umgeschaltet, ohne Logik zu verdoppeln.
 4. **Bausteine in `packages/ui/src/konsole/`**; fehlt einer, kommt er dorthin und auf die Schauseite.
 5. **Hochformat zuerst prüfen**, dann Querformat; Controller, Maus und Finger.
 
@@ -46,3 +46,4 @@ Phase 1 hat alle Menüs neu aufgesetzt. Phase 2 bringt dieselbe Formensprache in
 ## 5. Umgesetzte Schritte
 
 - **P1 Bausteine (#666, 22.11.2026):** `KnsGameBar`, `KnsIconButton`, `KnsToolbar`, `KnsSheet`, `KnsSeatRow` in `packages/ui/src/konsole/table.tsx`; `KnsDialog` bekommt `layerClassName`; Schauseite „Spieltisch“; Styleguide Abschnitt 14; Test `packages/ui/test/konsole-table.test.tsx`.
+- **P2 Spieltisch-Rahmen (#667, 22.11.2026):** `screens/Play.tsx` setzt in der Konsole `kns-table` am Tisch und Haken an Kopfzeile (`bub-play-head`), Seitenleiste/Schublade (`bub-play-side`, `data-drawer`), eingeklappter Leiste/Schiene (`bub-play-bar`, `data-orientation`), Menüknopf, Statuszeile und Steuerung; `MoreMenu` (`bub-more-menu`) und `PieceSetQuick` (`bub-pieceset-quick`) ebenso. Aussehen in `console/console.css` nach den Bausteinen aus P1: Kopfzeile wie `KnsGameBar`, Zeichen-Knöpfe rund wie `KnsIconButton`, Spielerliste wie `KnsSeatRow`, Schublade wie `KnsSheet`. Abweichung vom Issue: kein eigener Hook `useGameTableModel` und keine zweite Tisch-Komponente – eine Darstellung mit Konsolen-Aussehen verdoppelt nichts und lässt „Klassisch“ unberührt.
