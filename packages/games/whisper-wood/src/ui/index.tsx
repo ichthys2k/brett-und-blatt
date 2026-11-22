@@ -101,7 +101,8 @@ function Tree({ number, lifted, wiggle }: { number: number; lifted: boolean; wig
     <g className={`fw-tree-shape${lifted ? ' fw-tree-lifted' : ''}${wiggle ? ' fw-tree-wiggle' : ''}`}>
       <ellipse className="fw-tree-shadow" cx="0" cy="34" rx="44" ry="12" />
       <g className="fw-crown">
-        {art && <image className="fw-art" href={art} x={-62} y={-84} width={124} height={124} />}
+        {art && <ellipse className="fw-art fw-tree-halo" cx="0" cy="-20" rx="58" ry="60" />}
+        {art && <image className="fw-art" href={art} x={-76} y={-108} width={152} height={152} />}
         <g className="fw-shape">
         <rect className="fw-trunk" x="-9" y="6" width="18" height="30" rx="4" />
         <circle className="fw-leaves" cx="0" cy="-14" r="40" />
@@ -283,7 +284,7 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames }: BoardPro
             ))}
             {/* Dorf */}
             <g className="fw-village" transform={`translate(${NODES[VILLAGE]!.x} ${NODES[VILLAGE]!.y})`}>
-              {villageArt && <image className="fw-art" href={villageArt} x="-150" y="-150" width="300" height="300" />}
+              {villageArt && <image className="fw-art" href={villageArt} x="-200" y="-230" width="400" height="400" />}
               <g className="fw-shape">
               <ellipse rx="150" ry="52" className="fw-village-ground" />
               {[-120, 96].map((dx) => (

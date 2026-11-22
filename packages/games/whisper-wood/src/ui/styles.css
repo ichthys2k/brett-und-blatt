@@ -401,6 +401,13 @@
   opacity: 0.6;
 }
 
+/* Heller Hof hinter gemalten Bäumen, damit sie sich vom bunten Waldboden abheben. */
+.fw-tree-halo {
+  fill: rgb(255 250 220 / 0.38);
+  stroke: rgb(255 250 220 / 0.55);
+  stroke-width: 3;
+}
+
 [data-look='tavern'] .fw-wish rect {
   fill: rgb(255 251 235 / 0.92);
 }
