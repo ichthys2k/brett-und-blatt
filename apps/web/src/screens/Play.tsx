@@ -765,11 +765,11 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   const noticeOrder = around || collapsedSide ? '' : 'order-2';
   const noticeItems = (
     <>
-        {hintMissing && <p className={`flex-none pt-2 text-center text-sm text-muted ${noticeOrder}`}>{t('play.noHint')}</p>}
+        {hintMissing && <p className={`bub-play-notice flex-none pt-2 text-center text-sm text-muted ${noticeOrder}`}>{t('play.noHint')}</p>}
 
         {online?.bar && !result && <div className={`flex-none ${noticeOrder}`}>{online.bar}</div>}
         {offerHandView && (
-          <div className={`flex flex-none flex-wrap items-center gap-2 px-3 py-1 text-sm ${noticeOrder}`} role="status">
+          <div className={`bub-play-notice flex flex-none flex-wrap items-center gap-2 px-3 py-1 text-sm ${noticeOrder}`} role="status">
             <span className="min-w-0 flex-1">📺 {t('play.handViewOffer')}</span>
             <Button className="min-h-9 px-3" variant="primary" onClick={() => setHandView(true)}>
               {t('play.handViewYes')}
@@ -781,7 +781,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
         )}
 
         {awaySeats.length > 0 && !result && (
-          <div className={`mx-3 mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface p-3 text-sm ${noticeOrder}`}>
+          <div className={`bub-play-notice mx-3 mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface p-3 text-sm ${noticeOrder}`}>
             {awaySeats.map((seat) => (
               <span key={seat} className="flex flex-1 flex-wrap items-center gap-2">
                 {online ? t('online.away') : t('play.away', { name: seats[seat]?.name ?? '' })}

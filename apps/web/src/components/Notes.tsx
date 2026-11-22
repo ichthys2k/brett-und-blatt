@@ -21,7 +21,7 @@ export function Notes({ gameKey, seat, owner, onClose }: NotesProps) {
     area.current?.focus();
   }, []);
   return (
-    <div className="absolute inset-0 z-40 flex flex-col gap-2 bg-bg p-3" role="dialog" aria-label={t('notes.title')} onKeyDown={(event) => event.key === 'Escape' && onClose()}>
+    <div className="bub-notes absolute inset-0 z-40 flex flex-col gap-2 bg-bg p-3" role="dialog" aria-label={t('notes.title')} onKeyDown={(event) => event.key === 'Escape' && onClose()}>
       <h2 className="text-lg font-semibold">
         📝 {t('notes.title')}
         {owner ? ` – ${owner}` : ''}
