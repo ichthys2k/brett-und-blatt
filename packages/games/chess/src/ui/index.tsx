@@ -13,6 +13,7 @@ import './schlacht.css';
 import { EraContext, TimeMachine, eraStyle, useChessEra } from './zeitreise';
 import { EraPiece, eraPieceMarkup } from './zeitfiguren';
 import { BattleScene, type Battle } from './schlacht';
+import { Board3D, Toggle3D, useChess3D } from './drei';
 
 type PieceType = 'k' | 'q' | 'r' | 'b' | 'n' | 'p';
 interface Piece {
@@ -181,6 +182,8 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
   const [selected, setSelected] = useState<number | null>(null);
   const pieceSet = usePieceSet('chess');
   const era = useChessEra();
+  const threeD = useChess3D();
+  const [reducedMotion] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   const [promotion, setPromotion] = useState<BoardMove[] | null>(null);
   const [showMoves, setShowMoves] = useState(false);
   const [warning, setWarning] = useState<CheckWarning | null>(null);
@@ -299,6 +302,7 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
     const move = played.moves.at(-1);
     if (!move?.captured) return;
     if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (threeD) return; // Im 3D-Brett kämpfen die Figuren selbst.
     if (era === '1988') {
       const next: Battle = { key: view.history.length, attacker: move.piece as PieceType, attackerWhite: move.color === 'w', victim: move.captured as PieceType };
       setBattles((list) => [...list, next].slice(-3));
@@ -466,6 +470,7 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
     <FitBox ratio={8 / 10} className="ch-fit">
       <div className="ch-wrap" data-ch-era={era ?? undefined} style={eraStyle(era)}>
         <TimeMachine era={era} />
+        <Toggle3D on={threeD} />
         {reviewing ? (
           <div className="ch-review">
             <button type="button" onClick={() => step(-1)} disabled={review === 0} aria-label="Zug zurück" title="Zug zurück (←)">
@@ -486,6 +491,25 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
           <CaptureStrip board={board} white={flipped} startFen={view.startFen} lead={materialLead(fen, flipped)} />
         )}
         <div className="ch-board-area">
+          {threeD ? (
+            <Board3D
+              fen={fen}
+              moves={reviewing || !played ? [] : played.moves}
+              animate={!reviewing && !reducedMotion}
+              flipped={flipped}
+              selected={selected}
+              targets={effectiveTargets}
+              lastMove={lastMoveObj}
+              checkedKing={checkedKing}
+              winner={view.end && !reviewing && typeof view.winner === 'number' ? (view.winner === 0 ? 'w' : 'b') : null}
+              onTap={tap}
+              squareLabel={(index) => {
+                const piece = board[index];
+                return `${squareName(index)}: ${piece ? `${piece.white ? 'weißer' : 'schwarzer'} ${PIECE_NAMES[piece.type]}` : 'frei'}${targets.has(index) ? ' – Zielfeld' : ''}`;
+              }}
+              onUnavailable={() => setWarning({ text: 'Die 3D-Ansicht läuft auf diesem Gerät nicht.' })}
+            />
+          ) : (
           <GridBoard
             cols={8}
             rows={8}
@@ -572,7 +596,8 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
               return toHere ? `${where} – ${describeMove(view, { type: 'move', from: toHere.move.from, to: toHere.move.to })}` : where;
             }}
           />
-          {check && (
+          )}
+          {check && !threeD && (
             <svg className="ch-arrows" viewBox="0 0 8 8" aria-hidden="true">
               <defs>
                 <marker id="ch-arrowhead" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse">
@@ -594,7 +619,7 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
           )}
           {/* Oberfläche des Jahrgangs: Korn, Zeilen, Bildstörungen. Je Zug neu, damit E-Paper aufblitzt. */}
           {battles[0] && era === '1988' && <BattleScene key={battles[0].key} battle={battles[0]} onDone={() => setBattles((list) => list.slice(1))} />}
-          {era && (
+          {era && !threeD && (
             <span key={`${era}-${view.history.length}`} className="ch-era-fx" aria-hidden="true">
               <span className="ch-era-osd">PLAY ▶</span>
             </span>

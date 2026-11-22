@@ -1121,6 +1121,8 @@ const de = {
   'play.prompt.execute': 'Ausführen',
   'look.title': 'Aussehen',
   'pieces.quick': 'Figuren',
+  'pieces.board3d': '{game}: 3D-Brett',
+  'pieces.board3dHint': 'Animierte Figuren laufen über das Brett und raufen beim Schlagen. Auf Handy, Tablet und Desktop; drehen und zoomen mit Finger oder Maus.',
   'pieces.title': 'Figuren der Brettspiele',
   'pieces.hint': 'Gemalte Figuren in Holz, Metall oder Märchen statt der gezeichneten. Die Wahl gilt je Spiel auf diesem Gerät und wirkt sofort, auch mitten in der Partie.',
   'look.plain': 'Schlicht',

@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",
+    "@brett-und-blatt/schach3d": "workspace:*",
     "@brett-und-blatt/ui": "workspace:*",
     "chess.js": "^1.4.0"
   },

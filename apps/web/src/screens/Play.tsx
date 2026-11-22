@@ -46,13 +46,12 @@ import { categoryOf } from '../lib/rubriken';
 import { boardFocusTarget } from '../lib/turnFocus';
 import { navigate, paths } from '../lib/router';
 import { useSoundSettings } from '../lib/sound';
-import { storage, type Profile } from '../lib/storage';
+import { storage } from '../lib/storage';
 import { useGameSounds } from '../lib/useGameSounds';
 import { useGameScene } from '../lib/gameScene';
 import { seatIdentity } from '../lib/seatIdentity';
 import { crestForRoom } from '../lib/crestText';
 import { useWakeLock } from '../lib/useWakeLock';
-import { useActiveShell } from '../lib/shell';
 
 export function Play() {
   const [active, setActive] = useState<ActiveGame | null>(() => getActiveGame());
@@ -73,10 +72,6 @@ export function Play() {
   if (!active) return <p className="p-6 text-center text-muted">{t('play.loading')}</p>;
   return <LocalTable key={active.session.id} active={active} onRestart={setActive} />;
 }
-
-/** Eine Partie im Browser: speichern nach jedem Zug, neu starten, Revanche. */
-/** Höhe der Kopfzeile über dem Spieltisch (px). */
-const TABLE_BAR_HEIGHT = 56;
 
 function LocalTable({ active, onRestart }: { active: ActiveGame; onRestart: (game: ActiveGame) => void }) {
   const restart = async (rotate: boolean) => {
@@ -141,7 +136,6 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   const { ui, info } = game;
   const isOnline = online !== undefined;
   // Konsole in der Partie (#667, P2): derselbe Tisch, Aussehen über die Klasse `kns-table` (console.css).
-  const consoleShell = useActiveShell() === 'console';
   const handViewChosen = useHandView();
   const handViewChoice = useHandViewChoice();
   /** „Nein“ auf das Angebot gilt, bis die Seite neu geladen wird. */
@@ -800,7 +794,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     <CardInspectProvider>
     <div
       ref={rootRef}
-      className={`${consoleShell ? 'kns-table ' : ''}flex ${online?.display ? 'h-full' : 'h-dvh'} flex-col pt-[env(safe-area-inset-top)] ${fullBleed || collapsedSide ? 'pb-[env(safe-area-inset-bottom)]' : 'pb-[max(env(safe-area-inset-bottom),0.75rem)]'} side:pl-[env(safe-area-inset-left)] side:pr-[env(safe-area-inset-right)] ${around || collapsedTop ? '' : 'side:flex-row'}`}
+      className={`kns-table flex ${online?.display ? 'h-full' : 'h-dvh'} flex-col pt-[env(safe-area-inset-top)] ${fullBleed || collapsedSide ? 'pb-[env(safe-area-inset-bottom)]' : 'pb-[max(env(safe-area-inset-bottom),0.75rem)]'} side:pl-[env(safe-area-inset-left)] side:pr-[env(safe-area-inset-right)] ${around || collapsedTop ? '' : 'side:flex-row'}`}
     >
       {/* Eingeklappt (Hochformat: Leiste oben, Querformat: Schiene links) liegt alles hinter ☰; die Seitenleiste ist eine Spalte. */}
       <div ref={sideBox} className={collapsedSide ? 'relative flex-none' : 'contents'}>

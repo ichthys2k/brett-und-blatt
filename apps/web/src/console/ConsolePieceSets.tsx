@@ -1,5 +1,6 @@
-import { CardInspectProvider, KnsSection, PIECE_SET_IDS, PIECE_SET_LABELS, setPieceSet, useInspect, usePieceSet, type PieceSetId } from '@brett-und-blatt/ui';
+import { BOARD_3D_GAMES, CardInspectProvider, KnsSection, KnsToggleRow, setBoard3D, useBoard3D, PIECE_SET_IDS, PIECE_SET_LABELS, setPieceSet, useInspect, usePieceSet, type PieceSetId } from '@brett-und-blatt/ui';
 import { PIECE_GAMES, type PieceGame } from '../lib/pieceGames';
+import { t } from '../i18n';
 
 /**
  * Figurensätze in den Optionen der Konsole (#640, Nachbau nach „kompletter Neubau“): je Spiel ein Abschnitt mit
@@ -23,6 +24,7 @@ export function PieceSetChoice({ game }: { game: PieceGame }) {
   const inspect = useInspect();
   const visible = PIECE_SET_IDS.filter((id) => id === 'classic' || Boolean(game.previews[id]));
   return (
+    <>
     <div className="kns-row kns-row-wide kns-pieces-row">
       <span className="kns-row-text">
         <span className="kns-row-label">{game.name}</span>
@@ -49,5 +51,13 @@ export function PieceSetChoice({ game }: { game: PieceGame }) {
         })}
       </div>
     </div>
+    {BOARD_3D_GAMES.includes(game.id) && <Board3DRow gameId={game.id} name={game.name} />}
+    </>
   );
+}
+
+/** Schalter für das 3D-Brett mit animierten Figuren (#710) – auf Handy, Tablet und Desktop. */
+function Board3DRow({ gameId, name }: { gameId: string; name: string }) {
+  const on = useBoard3D(gameId);
+  return <KnsToggleRow label={t('pieces.board3d', { game: name })} hint={t('pieces.board3dHint')} checked={on} onChange={(value) => setBoard3D(gameId, value)} />;
 }
