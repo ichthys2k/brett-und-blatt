@@ -1,4 +1,4 @@
-import { KnsSubTabs, useInputIntent, useInputSource, usePromptItems, type PromptItem } from '@brett-und-blatt/ui';
+import { KnsSubTabs, useInputContext, useInputIntent, useInputSource, usePromptItems, type PromptItem } from '@brett-und-blatt/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Avatar } from '../components/Avatar';
 import { t } from '../i18n';
@@ -50,6 +50,28 @@ function ConsoleStatus({ compact }: { compact: boolean }) {
   );
 }
 
+/** Zuletzt angesagter Platz; eine neue Seite am selben Platz sagt nichts erneut an. */
+let lastAnnounced = '';
+
+/**
+ * Bildschirmleser (#654): Der Rahmen trägt eine unsichtbare Hauptüberschrift mit dem Namen des Platzes ein; hat die
+ * Seite eine eigene `<h1>`, blendet CSS sie aus (`:has`, `console.css`). Beim Wechsel des Platzes sagt er ihn einmal an.
+ */
+function PlaceHeading({ label }: { label: string }) {
+  const ctx = useInputContext();
+  useEffect(() => {
+    if (!label || label === lastAnnounced) return;
+    lastAnnounced = label;
+    ctx?.announce(label);
+  }, [label, ctx]);
+  if (!label) return null;
+  return (
+    <div role="heading" aria-level={1} className="sr-only kns-place-heading">
+      {label}
+    </div>
+  );
+}
+
 /**
  * Rahmen der Konsolen-Oberfläche (#607, K3b): Kopfleiste mit Reitern, rollender Inhalt, Platz für die
  * Tastenleiste unten. LB/RB wechselt den Reiter. Im Hochformat (#637) stehen die Reiter als Leiste am unteren
@@ -64,6 +86,8 @@ export function ConsoleFrame({ tab, prompts, children }: { tab: ConsoleTab | nul
   const subTabs = entry?.sub ?? [];
   const sub = place && place.tab === tab ? place.sub : null;
   const [quickOpen, setQuickOpen] = useState(false);
+  const subEntry = subTabs.find((candidate) => candidate.id === sub);
+  const placeLabel = [entry ? t(entry.labelKey as MessageKey) : '', subEntry ? t(subEntry.labelKey as MessageKey) : ''].filter(Boolean).join(' – ');
   usePromptItems(prompts ?? CONSOLE_PROMPTS);
   // Start ☰ öffnet und schließt den Schnellzugriff (#638); am Spieltisch gibt es keinen Rahmen, dort gilt das Menü der Partie.
   useInputIntent((intent) => {
@@ -112,6 +136,7 @@ export function ConsoleFrame({ tab, prompts, children }: { tab: ConsoleTab | nul
         </div>
       )}
       <main className="kns-main" data-scroll-container>
+        <PlaceHeading label={placeLabel} />
         {children}
       </main>
       {portrait && tabs}

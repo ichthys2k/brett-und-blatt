@@ -21,3 +21,12 @@ describe('Hochformat der Konsole (#637)', () => {
     expect(knsColumns(844, 390)).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe('Schriftgrad (#654)', () => {
+  it('größere Grundschrift schaltet früher aufs Hochformat', () => {
+    expect(knsLayout(1280, 800, 1)).toBe('landscape');
+    expect(knsLayout(1280, 800, 2)).toBe('portrait');
+    expect(knsLayout(1920, 1080, 2)).toBe('landscape');
+    expect(knsLayout(1280, 800, 0.5)).toBe('landscape');
+  });
+});

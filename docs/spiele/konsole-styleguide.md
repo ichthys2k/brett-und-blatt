@@ -16,15 +16,19 @@ Verbindliche Maße, Farben, Tasten und Verhaltensregeln für alles unter `apps/w
 Alle Größen sind Vielfache der Einheit `--kns-u`. Sie wächst mit der Fensterbreite, damit dieselbe Aufteilung auf Handheld und Fernseher passt:
 
 ```css
---kns-u: clamp(6px, 0.625vw, 12px);
+--kns-u: clamp(0.375rem, calc(0.625vw + 0.375rem - 6px), 0.75rem);
 ```
+
+Bei der üblichen Grundschrift von 16 px ist das `clamp(6px, 0.625vw, 12px)`. Stellt jemand im Browser eine größere Schrift ein, wächst die Einheit mit (#654): bei 200 % um 6 px (Hochformat 7 px), und die Weiche aufs Hochformat rechnet mit der Breite geteilt durch den Schriftgrad (`knsLayout(width, height, fontScale)`).
 
 | Fensterbreite | `--kns-u` | Beispiel |
 |---|---|---|
 | 844 px (Handy quer) | 6 px | kleinste zulässige Größe |
 | 1280 px (Steam Deck) | 8 px | Maßstab aller Angaben unten |
-| 1920 px (Fernseher) | 12 px | |
-| darüber | 12 px | wächst nicht weiter; mehr Kacheln je Zeile |
+| 1920 px (Fernseher) | 12 px (mit Maus 9 px) | |
+| 2560 px | 12 px (mit Maus 10 px) | wächst nicht weiter; mehr Kacheln je Zeile |
+
+**Mit Maus am großen Bildschirm** (`@media (hover: hover) and (pointer: fine)`, seit 22.11.2026) wächst die Einheit ab 1280 px nur noch langsam: `min(0.625vw, 0.15625vw + 6px)`. Fernseher und Touch-Geräte (`hover: none`) behalten die große Darstellung für den Abstand vom Sofa; Steam Deck (1280 px) und Handy ändern sich nicht.
 
 | Variable | Wert | bei 1280 px | Zweck |
 |---|---|---|---|
@@ -39,7 +43,7 @@ Alle Größen sind Vielfache der Einheit `--kns-u`. Sie wächst mit der Fensterb
 | `--kns-hero` | 6 u | 48 px | Emoji als Bildersatz |
 | `--kns-tile-w` × `--kns-tile-h` | 28 u × 19 u | 224 × 152 px | Spielkachel; fünf passen bei 1280 px nebeneinander |
 | `--kns-radius` | 2 u | 16 px | Eckenrundung von Kacheln und Feldern |
-| `--kns-target` | 6 u | 48 px | kleinste Höhe und Breite jedes Bedienelements |
+| `--kns-target` | 6 u, mindestens 44 px | 48 px | kleinste Höhe und Breite jedes Bedienelements; auch Zeilen sind mindestens so hoch |
 
 Zeilenhöhe 1,3 für Überschriften, 1,45 für Fließtext. Namen auf Kacheln stehen in einer Zeile und werden mit „…“ gekürzt; Beschreibungen stehen nur auf der Spielseite.
 
@@ -119,6 +123,7 @@ Regeln dazu:
 - Keine eigene Pfeiltasten-Logik je Bildschirm. Kurzbefehle über `useInputIntent(handler, 5)`; wer eine Taste verbraucht, gibt `true` zurück.
 - Sichere Ränder beachten: `env(safe-area-inset-*)` zusätzlich zu `--kns-gutter`.
 - Prüfgrößen: 390 × 844, 360 × 640, 768 × 1024 (Hochformat, Abschnitt 9), 844 × 390, 1280 × 800, 1920 × 1080. Jeweils „Taverne“ und „Schlicht“, hell und dunkel.
+- `node scripts/konsole-gesamtprobe.mjs` (in der CI) ruft alle Reiter in 390 × 844, 844 × 390, 1280 × 800 und 1920 × 1080 mit Controller und Finger auf und meldet zu breite Seiten, Ziele unter 44 px, Bedienelemente ohne Namen, Fokus außerhalb des Sichtbaren und Konsolenfehler.
 
 ---
 
@@ -207,7 +212,7 @@ Fehlt ein Baustein, wird er dort ergänzt und auf der Schauseite gezeigt – nic
 ## 13. Meldungen, Zustände und Texte der Menüs (U15)
 
 - **Meldungen** erscheinen als `KnsBanner` in einem gemeinsamen Stapel (Querformat oben rechts, Hochformat oben über die Breite), höchstens drei gleichzeitig. Ohne Aktion verschwinden sie von selbst und nehmen nie den Fokus; mit Aktion bleiben sie, bis man sie bedient oder schließt.
-- **Rückfragen** immer über `KnsDialog`, nie über Fenster des Browsers. Titel ist die Frage („Klasse auflösen?“), die Knöpfe nennen die Handlung („Auflösen“, „Abbrechen“), nicht „Ja/Nein“. Fokus steht auf der ungefährlichen Antwort.
+- **Rückfragen** immer über `KnsDialog`, nie über Fenster des Browsers – im Code über `askConfirm`, `askAlert`, `askText` (bzw. `useConfirm`) aus `packages/ui/src/konsole/ask.tsx` oder direkt `KnsConfirm`. Titel ist die Frage („Klasse auflösen?“), die Knöpfe nennen die Handlung („Auflösen“, „Abbrechen“), nicht „Ja/Nein“. Fokus steht auf der ungefährlichen Antwort.
 - **Laden:** `KnsEmpty` mit ruhiger Bewegung (ohne bei `prefers-reduced-motion`); erst nach 300 ms zeigen, damit nichts flackert.
 - **Fehler:** sagen, was nicht ging und was man tun kann („Das hat nicht geklappt. Prüfe die Verbindung.“ + „Nochmal“). Keine Fehlercodes im Text.
 - **Texte:** Regeln aus Abschnitt 7; Zeilen-Beschriftungen sind Dingwörter („Lautstärke Musik“), Hinweise ganze kurze Sätze. Schlüssel unter `console.*` in `apps/web/src/i18n.ts`, vorhandene Texte der klassischen Seiten wiederverwenden.

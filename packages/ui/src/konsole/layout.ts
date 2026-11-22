@@ -8,12 +8,15 @@ export type KnsLayout = 'portrait' | 'landscape';
 /** Unter dieser Breite gilt immer das Hochformat (Handy quer bleibt bei 844 × 390 Querformat). */
 export const KNS_PORTRAIT_MAX_WIDTH = 700;
 
-/** Hochformat, wenn das Fenster höher als breit oder schmaler als 700 px ist. */
-export function knsLayout(width: number, height: number): KnsLayout {
-  return height > width || width < KNS_PORTRAIT_MAX_WIDTH ? 'portrait' : 'landscape';
+/**
+ * Hochformat, wenn das Fenster höher als breit oder schmaler als 700 px ist. `fontScale` ist die Grundschrift des
+ * Browsers geteilt durch 16 px (#654): bei 200 % Schrift zählt ein 1280 px breites Fenster wie 640 px.
+ */
+export function knsLayout(width: number, height: number, fontScale = 1): KnsLayout {
+  return height > width || width / Math.max(1, fontScale) < KNS_PORTRAIT_MAX_WIDTH ? 'portrait' : 'landscape';
 }
 
-/** Maßeinheit `--kns-u` im Querformat: clamp(6px, 0.625vw, 12px). */
+/** Maßeinheit `--kns-u` im Querformat ohne Maus: clamp(6px, 0.625vw, 12px); mit Maus wächst sie ab 1280 px langsamer (konsole.css). */
 export function knsUnit(width: number): number {
   return Math.min(12, Math.max(6, width * 0.00625));
 }

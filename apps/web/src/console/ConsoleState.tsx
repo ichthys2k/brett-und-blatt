@@ -1,5 +1,5 @@
 import { KnsButton, KnsEmpty } from '@brett-und-blatt/ui';
-import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Component, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
 import { t } from '../i18n';
 import { navigate, paths, useRoute } from '../lib/router';
 import { ConsoleFrame } from './ConsoleFrame';
@@ -10,8 +10,14 @@ import { placeForRoute } from './consoleTabs';
  * Fehler mit „Nochmal“, keine Verbindung – jeweils als ganze Seite im Rahmen.
  */
 
-/** Ladeanzeige innerhalb einer Seite. */
+/** Ladeanzeige innerhalb einer Seite; erscheint erst nach 300 ms, damit kurzes Laden nicht flackert (Styleguide 13). */
 export function ConsoleLoading({ title }: { title?: string }) {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => setShown(true), 300);
+    return () => window.clearTimeout(id);
+  }, []);
+  if (!shown) return <div className="kns-loading" aria-busy="true" />;
   return <KnsEmpty className="kns-loading" icon="⏳" title={title ?? t('console.state.loading')} aria-busy="true" />;
 }
 

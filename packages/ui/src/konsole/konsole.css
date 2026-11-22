@@ -6,7 +6,8 @@
  */
 
 :root[data-shell='console'] {
-  --kns-u: clamp(6px, 0.625vw, 12px);
+  /* Wächst mit der Schriftgröße des Browsers (#654): bei 16 px Grundschrift wie bisher 6–12 px. */
+  --kns-u: clamp(0.375rem, calc(0.625vw + 0.375rem - 6px), 0.75rem);
   --kns-gutter: calc(5 * var(--kns-u));
   --kns-gap: calc(2 * var(--kns-u));
   --kns-bar: calc(7 * var(--kns-u));
@@ -19,7 +20,19 @@
   --kns-tile-w: calc(28 * var(--kns-u));
   --kns-tile-h: calc(19 * var(--kns-u));
   --kns-radius: calc(2 * var(--kns-u));
-  --kns-target: calc(6 * var(--kns-u));
+  /* Mindestens 44 px (#654), auch im kleinen Querformat (Handy quer). */
+  --kns-target: max(44px, calc(6 * var(--kns-u)));
+}
+
+/*
+ * Mit Maus am großen Bildschirm (#654-Folge, 22.11.2026): ab 1280 px wächst die Einheit nur noch langsam
+ * (1280 px: 8 px, 1920 px: 9 px, 2560 px: 10 px statt bis 12 px). Fernseher und Touch-Geräte (`hover: none`)
+ * behalten die große Darstellung für den Abstand vom Sofa; Steam Deck und Handy ändern sich nicht.
+ */
+@media (hover: hover) and (pointer: fine) {
+  :root[data-shell='console'] {
+    --kns-u: clamp(0.375rem, calc(min(0.625vw, 0.15625vw + 6px) + 0.375rem - 6px), 0.75rem);
+  }
 }
 
 :root[data-shell='console'] .kns-title {
@@ -184,9 +197,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   :root[data-shell='console'] .kns-tile,
-  :root[data-shell='console'] .kns-main {
+  :root[data-shell='console'] .kns-switch,
+  :root[data-shell='console'] .kns-switch-knob {
     transition: none;
-    scroll-behavior: auto;
   }
 
   :root[data-shell='console'] .kns-tile:focus,
@@ -359,7 +372,7 @@
   justify-content: space-between;
   gap: calc(1 * var(--kns-u)) calc(3 * var(--kns-u));
   width: 100%;
-  min-height: calc(7 * var(--kns-u));
+  min-height: max(var(--kns-target), calc(7 * var(--kns-u)));
   padding: calc(1.25 * var(--kns-u)) calc(2 * var(--kns-u));
   border: 0;
   border-radius: 0;
@@ -1086,7 +1099,7 @@
 
 /* Am Handy hochkant: Einheit 8 px bei 390 px Breite, kleinere Schriftstufen, Ziele mindestens 44 px. */
 :root[data-shell='console'][data-kns-layout='portrait'] {
-  --kns-u: clamp(7px, 2.05vw, 10px);
+  --kns-u: clamp(0.4375rem, calc(2.05vw + 0.4375rem - 7px), 0.625rem);
   --kns-gutter: calc(2 * var(--kns-u));
   --kns-gap: calc(1.5 * var(--kns-u));
   --kns-bar: calc(6 * var(--kns-u));
@@ -1335,9 +1348,11 @@
 }
 
 :root[data-shell='console'] .bub-prompt-close {
-  width: max(24px, calc(3.5 * var(--kns-u)));
-  height: max(24px, calc(3.5 * var(--kns-u)));
-  background: var(--color-bg);
+  /* 44 px Trefferfläche, sichtbar bleibt ein kleiner Kreis; der negative Rand hält die Leiste schmal. */
+  width: 44px;
+  height: 44px;
+  margin: -12px -10px -12px 0;
+  background: radial-gradient(circle, var(--color-bg) 0 13px, transparent 14px);
   color: var(--color-ink);
 }
 

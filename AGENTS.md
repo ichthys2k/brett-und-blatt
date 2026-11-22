@@ -52,11 +52,12 @@ PRUEFSTAND=1 corepack pnpm pruefstand                 # gründlicher Prüfstand 
 node scripts/platz-messen.mjs                         # misst Spielfeld- und Porträtgrößen in fünf Bildschirmgrößen (#483)
 node scripts/controller-audit.mjs [ids]               # Controller-Eignung je Spiel messen (#608)
 node scripts/controller-probe.mjs && node scripts/konsole-probe.mjs   # Controller- und Konsolen-Probe (laufen in der CI)
+node scripts/konsole-gesamtprobe.mjs   # alle Reiter in vier Größen, Controller und Finger (CI)
 ```
 
 Karten, Plättchen oder Porträts groß zeigen nur über den Baustein `CardInspect` (`packages/ui`, #418; Einzelheiten in `CLAUDE.md` unter „Technik in Kürze“), keine eigenen Zoom-Fenster.
 
-Die Konsolen-Oberfläche (#607, seit #639 Standard; `apps/web/src/console/`, Schalter in `lib/shell.ts`, „Klassisch“ bleibt wählbar) ist eine zweite Darstellung über derselben Logik: keine Regeln aus `Home.tsx` oder `Setup.tsx` abschreiben, sondern gemeinsame Module nutzen; Plan und Styleguide unter `docs/spiele/konsole*.md`. Menüseiten der Konsole bestehen nur aus den Bausteinen in `packages/ui/src/konsole/` (Schauseite `#/bausteine`, Vorhaben #635); fehlt einer, wird er dort ergänzt. Ein neues Spiel muss mit Steuerkreuz und A spielbar sein und bekommt seine Zeile in `apps/web/src/lib/controllerGrades.json` (`node scripts/controller-audit.mjs <id>`).
+Die Konsolen-Oberfläche (#607, seit #639 Standard; `apps/web/src/console/`, Schalter in `lib/shell.ts`, „Klassisch“ bleibt wählbar, ist aber seit 22.11.2026 eingefroren: neue Funktionen nur in der Konsole, in Klassisch nur Fehler beheben) ist eine zweite Darstellung über derselben Logik: keine Regeln aus `Home.tsx` oder `Setup.tsx` abschreiben, sondern gemeinsame Module nutzen; Plan und Styleguide unter `docs/spiele/konsole*.md`. Menüseiten der Konsole bestehen nur aus den Bausteinen in `packages/ui/src/konsole/` (Schauseite `#/bausteine`, Vorhaben #635); fehlt einer, wird er dort ergänzt. Jede Menü-Route braucht einen Konsolen-Bildschirm (`tests/konsole-routen.test.ts`); Rückfragen über `askConfirm`/`askAlert`/`askText` statt `window.confirm`; Meldungen im Stapel `console/Notices.tsx`. Ein neues Spiel muss mit Steuerkreuz und A spielbar sein und bekommt seine Zeile in `apps/web/src/lib/controllerGrades.json` (`node scripts/controller-audit.mjs <id>`).
 
 Neue Spielordner findet ein laufender Dev-Server erst nach einem Neustart. Mehrspieler-Spiele (ab 2 Plätzen) zusätzlich in `apps/server/src/games.ts` und `apps/server/package.json` eintragen.
 
