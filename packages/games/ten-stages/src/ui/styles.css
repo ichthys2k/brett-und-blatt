@@ -1,0 +1,528 @@
+/* Zehn Stufen – grüner Tisch, Zahlenkarten in vier Farben mit Form, Leiter je Platz */
+
+.zst-table {
+  --zst-card: clamp(38px, min(11cqi, 9cqh), 70px);
+  --zst-small: clamp(24px, min(6.5cqi, 5.5cqh), 40px);
+  position: relative;
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  height: 100%;
+  min-height: 26rem;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: clamp(0.4rem, 1.6vw, 0.9rem);
+  overflow: hidden auto;
+  color: #f8fafc;
+  user-select: none;
+  -webkit-user-select: none;
+  border-radius: 1.25rem;
+  background: radial-gradient(ellipse at 50% 30%, #2f6f4f 0%, #1f5139 60%, #163a29 100%);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+
+.zst-table button {
+  font: inherit;
+  color: inherit;
+}
+
+/* Karten */
+
+.zst-card {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--zst-card);
+  aspect-ratio: 5 / 7;
+  border: 2px solid rgba(15, 23, 42, 0.3);
+  border-radius: 12% / 9%;
+  background: #fffdf7;
+  color: #0f172a;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.zst-card-small {
+  width: var(--zst-small);
+  border-width: 1px;
+}
+
+.zst-card-corner {
+  position: absolute;
+  top: 6%;
+  left: 9%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: calc(var(--zst-card) * 0.24);
+}
+
+.zst-card-small .zst-card-corner {
+  font-size: calc(var(--zst-small) * 0.3);
+}
+
+.zst-card-sym {
+  font-size: 0.75em;
+}
+
+.zst-card-main {
+  font-size: calc(var(--zst-card) * 0.48);
+}
+
+.zst-card-small .zst-card-main {
+  font-size: calc(var(--zst-small) * 0.5);
+}
+
+.zst-card-small .zst-card-corner {
+  display: none;
+}
+
+.zst-c0 {
+  color: #b91c1c;
+  border-color: #b91c1c;
+}
+.zst-c1 {
+  color: #92400e;
+  border-color: #d97706;
+  background: #fef9e7;
+}
+.zst-c2 {
+  color: #15803d;
+  border-color: #15803d;
+}
+.zst-c3 {
+  color: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+.zst-joker {
+  background: linear-gradient(135deg, #fde68a, #f9a8d4 50%, #a5b4fc);
+  color: #3b0764;
+}
+
+.zst-skip {
+  background: #1f2937;
+  color: #f8fafc;
+  border-color: #f8fafc;
+}
+
+.zst-back {
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.12) 0 6px, transparent 6px 12px),
+    #7c2d12;
+  border-color: #fde68a;
+}
+
+.zst-slot {
+  background: transparent;
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.4);
+  box-shadow: none;
+}
+
+/* Plätze und Leiter */
+
+.zst-others {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: center;
+}
+
+.zst-seat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 7.5rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: 0.7rem;
+  background: rgba(0, 0, 0, 0.22);
+  font-size: 0.8rem;
+}
+
+.zst-seat-active {
+  box-shadow: 0 0 0 2px #fde68a;
+}
+
+.zst-seat-name {
+  font-weight: 700;
+}
+
+.zst-seat-detail {
+  opacity: 0.85;
+}
+
+.zst-ladder {
+  display: inline-flex;
+  gap: 2px;
+  align-items: flex-end;
+}
+
+.zst-rung {
+  width: 8px;
+  height: 10px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.zst-rung-done {
+  background: #fbbf24;
+}
+
+.zst-rung-now {
+  outline: 2px solid #f8fafc;
+  outline-offset: -1px;
+}
+
+/* Auslagen */
+
+.zst-melds {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.4rem;
+  border-radius: 0.8rem;
+  background: rgba(0, 0, 0, 0.15);
+  min-height: 3rem;
+}
+
+.zst-empty {
+  margin: 0;
+  opacity: 0.7;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.zst-meld-owner {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.zst-meld-owner-name {
+  min-width: 4rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.zst-meld-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.zst-meld {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.2rem 0.3rem 0.9rem;
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.zst-meld-target {
+  background: rgba(253, 230, 138, 0.3);
+  box-shadow: 0 0 0 2px #fde68a;
+}
+
+.zst-meld-cards {
+  display: flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: default;
+}
+
+.zst-meld-target .zst-meld-cards {
+  cursor: pointer;
+}
+
+.zst-meld-cards .zst-card + .zst-card {
+  margin-left: calc(var(--zst-small) * -0.3);
+}
+
+/* In Auslagen überlappen die Karten: die Zahl steht links, damit sie sichtbar bleibt. */
+.zst-meld-cards .zst-card-small {
+  place-items: start;
+}
+
+.zst-meld-cards .zst-card-small .zst-card-main {
+  padding: 18% 0 0 10%;
+  font-size: calc(var(--zst-small) * 0.42);
+}
+
+.zst-meld-label {
+  position: absolute;
+  left: 0.3rem;
+  right: 0.3rem;
+  bottom: 0.1rem;
+  overflow: hidden;
+  font-size: 0.65rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0.85;
+}
+
+.zst-end {
+  min-width: 2rem;
+  min-height: 2.75rem;
+  padding: 0 0.3rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: #fde68a;
+  color: #422006 !important;
+  font-weight: 900;
+}
+
+/* Mitte */
+
+.zst-center {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  align-items: flex-end;
+}
+
+.zst-pile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: none;
+}
+
+.zst-pile:disabled {
+  cursor: default;
+}
+
+.zst-tap {
+  cursor: pointer;
+}
+
+.zst-tap .zst-card {
+  box-shadow:
+    0 0 0 3px #fde68a,
+    0 4px 8px rgba(0, 0, 0, 0.35);
+}
+
+.zst-pile-label {
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+
+.zst-status {
+  min-height: 1.4em;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.zst-choose {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: center;
+}
+
+.zst-choice {
+  min-height: 2.75rem;
+  padding: 0.35rem 0.7rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: #fffdf7;
+  color: #14532d !important;
+}
+
+/* Eigener Platz, Bauplatz, Hand */
+
+.zst-mine {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: auto;
+  padding: 0.5rem;
+  border-radius: 0.9rem;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.zst-mine-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.zst-stage-text {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #fde68a;
+}
+
+.zst-build {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: stretch;
+}
+
+.zst-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 7rem;
+  padding: 0.3rem;
+  border: 2px dashed rgba(255, 255, 255, 0.35);
+  border-radius: 0.6rem;
+}
+
+.zst-group-active {
+  border-color: #fde68a;
+}
+
+.zst-group-done {
+  border-style: solid;
+  border-color: #86efac;
+}
+
+.zst-group-head {
+  min-height: 2.75rem;
+  padding: 0.2rem 0.5rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: left;
+}
+
+.zst-group-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem;
+  min-height: calc(var(--zst-small) * 1.4);
+}
+
+.zst-build-actions,
+.zst-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.zst-button {
+  min-height: 2.75rem;
+  padding: 0.3rem 0.8rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: #fffdf7;
+  color: #14532d !important;
+  font-weight: 700;
+}
+
+.zst-button:disabled {
+  opacity: 0.5;
+}
+
+.zst-button.bub-game-button-primary {
+  background: #fbbf24;
+  color: #422006 !important;
+}
+
+.zst-button.bub-game-button-danger {
+  background: #fecaca;
+  color: #7f1d1d !important;
+}
+
+.zst-hand-bar {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.zst-hand-title {
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+
+.zst-sort {
+  min-height: 2.75rem;
+  font-size: 0.8rem;
+}
+
+.zst-hand {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  justify-content: center;
+}
+
+.zst-hand-card {
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  transition: transform 120ms ease;
+}
+
+.zst-hand-card:not(:disabled) {
+  cursor: pointer;
+}
+
+.zst-hand-card:disabled {
+  cursor: default;
+}
+
+.zst-selected {
+  transform: translateY(-8px);
+}
+
+.zst-selected .zst-card {
+  box-shadow:
+    0 0 0 3px #fbbf24,
+    0 6px 10px rgba(0, 0, 0, 0.4);
+}
+
+.zst-hint,
+.zst-hint .zst-card {
+  animation: zst-pulse 1s ease-in-out infinite;
+}
+
+@keyframes zst-pulse {
+  50% {
+    box-shadow: 0 0 0 4px #67e8f9;
+  }
+}
+
+.zst-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+/* Hand-Ansicht am Handy neben dem Tisch-Bildschirm */
+.zst-table[data-hand] .zst-mine {
+  margin-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zst-hint,
+  .zst-hint .zst-card {
+    animation: none;
+    outline: 3px solid #67e8f9;
+  }
+  .zst-hand-card {
+    transition: none;
+  }
+}

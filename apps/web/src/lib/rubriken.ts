@@ -61,6 +61,7 @@ export const CATEGORIES: readonly CategorySpec[] = [
       'ligretto',
       'speed',
       'president',
+      'ten-stages',
     ],
   },
   {

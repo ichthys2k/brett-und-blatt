@@ -449,6 +449,15 @@
     "textInput": false,
     "unreachable": 0
   },
+  "ten-stages": {
+    "focusLost": 0,
+    "grade": "direct",
+    "left": 0,
+    "note": "",
+    "presses": 103,
+    "textInput": false,
+    "unreachable": 0
+  },
   "tic-tac-toe": {
     "focusLost": 0,
     "grade": "direct",

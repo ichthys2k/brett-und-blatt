@@ -65,7 +65,8 @@ Aufwand: S = klein, M = mittel, L = groß, XL = sehr groß.
 | [Sternhalma](sternhalma.md) | 2–6 | offen | SVG-Sternbrett, Sprungketten | S | M | M | Planungsliste Etappe 7 |
 | [Rübenacker](ruebenacker.md) (Lotti-Karotti-artig) | 2–6 | offen, Kartenstapel verdeckt | SVG-Beet, Maulwurfspur | S | M | S | Planungsliste Etappe 7 |
 | [Maulwurfsgänge](maulwurfsgaenge.md) (Schiebe-Labyrinth, eigene Fassung) | 2–4 | offen, Zug um Zug | Schiebe-Brett mit stabilen Teil-ids, Hasen/Rübe/Maulwurf aus Rübenacker | M | L | M | #457, M1 bis M5 fertig (freigeschaltet 20.11.2026, online, in der VR-Spieltafel); offen: Wappen (#568), Bot-Porträt (#567), endgültige Klänge |
-| [Flüsterwald](fluesterwald.md) (Sagaland-artig, eigene Fassung) | 2–6 | verdeckt, Zug um Zug | SVG-Wegenetz, Würfel, Übergabe, Merkzettel | M | L | M | Plan 22.11.2026, wartet auf Freigabe |
+| [Zehn Stufen](zehn-stufen.md) (Phase-10-artig) | 2–6 | verdeckt, mehrere Hände | Zahlenkarten 1–12, Auslage-Kern (Satz/Folge/Farbe), Bauplatz, Serienwertung | M | L | M | ✅ 22.11. (#700) |
+| [Flüsterwald](fluesterwald.md) (Sagaland-artig, eigene Fassung) | 2–6 | verdeckt, Zug um Zug | SVG-Wegenetz, Würfel, Übergabe, Merkzettel | M | L | M | Plan 22.11.2026, in Arbeit (#705) |
 
 ## Gemeinsame Bausteine
 
