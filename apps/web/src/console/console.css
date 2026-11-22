@@ -2335,3 +2335,38 @@
   font-weight: 700;
   text-decoration: none;
 }
+
+/* ---------- Großansicht (#674, Phase 2 P9) ----------
+ * `CardInspect` (packages/ui) bleibt in Inhalt, Größenregeln und Auslösern gleich (X am Controller, Taste i,
+ * Rechtsklick, Schweben, langes Drücken); die Konsole gibt dem Fenster das Aussehen von `KnsDialog`. */
+
+:root[data-shell='console'] .bub-inspect-backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+
+:root[data-shell='console'] .bub-inspect-panel {
+  border: 1px solid var(--color-line);
+  border-radius: calc(1.5 * var(--kns-radius));
+  background: var(--color-bg);
+  color: var(--color-ink);
+  box-shadow: 0 calc(2 * var(--kns-u)) calc(6 * var(--kns-u)) rgb(0 0 0 / 0.45);
+  font-size: var(--kns-text);
+}
+
+:root[data-shell='console'] .bub-inspect-title {
+  font-size: var(--kns-text-l);
+}
+
+:root[data-shell='console'] .bub-inspect-subtitle {
+  font-size: var(--kns-text-s);
+}
+
+:root[data-shell='console'] .bub-inspect-close {
+  min-height: var(--kns-target);
+  padding: 0 calc(3 * var(--kns-u));
+  border: 1px solid var(--color-accent);
+  border-radius: var(--kns-radius);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-size: var(--kns-text);
+}
