@@ -4,6 +4,7 @@ import type { Route } from '../lib/router';
 import { ConsoleGame } from './ConsoleGame';
 import { ConsoleHome } from './ConsoleHome';
 import { ConsoleLibrary } from './ConsoleLibrary';
+import { ConsoleApps } from './ConsoleApps';
 import { ConsoleBoard } from './ConsoleBoard';
 import { ConsoleOnline } from './ConsoleOnline';
 import { ConsoleOptions } from './ConsoleOptions';
@@ -81,6 +82,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsoleMyPacks />);
     case 'collection':
       return later(<ConsoleCollection key={route.source} source={route.source} />);
+    case 'apps':
+      return <ConsoleApps />;
     case 'helpers':
       return later(<ConsoleHelpers key={route.tool ?? ''} tool={route.tool} />);
     case 'imprint':

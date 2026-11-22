@@ -35,6 +35,7 @@ export type Route =
   /** Optionen; `section` ist die Kategorie der Konsole (`?bereich=…`, #640). */
   | { name: 'sound'; section?: string }
   | { name: 'helpers'; tool?: HelperTool }
+  | { name: 'apps' }
   /** Mein Pass; `tab` ist der Unterreiter der Konsole (`?reiter=…`, #644). */
   | { name: 'pass'; tab?: string }
   | { name: 'account'; ticket?: string; provider?: string; error?: string; reason?: string }
@@ -90,6 +91,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'turnier' && parts[1] && parts[2] === 'ansicht') return { name: 'tournamentEmbed', code: decodeURIComponent(parts[1]) };
   if (parts[0] === 'turnier' && parts[1]) return { name: 'tournament', code: decodeURIComponent(parts[1]), ...(params.neu ? { claim: params.neu } : {}), ...(params.helfer ? { helper: params.helfer } : {}), ...(params.leitung ? { leader: params.leitung } : {}) };
   if (parts[0] === 'ton') return params.bereich ? { name: 'sound', section: params.bereich } : { name: 'sound' };
+  if (parts[0] === 'apps') return { name: 'apps' };
   if (parts[0] === 'helfer') {
     const tool = parts[1];
     const valid = tool === 'wuerfel' || tool === 'zufall' || tool === 'startspieler' || tool === 'uhren' || tool === 'punkte' ? tool : undefined;
@@ -152,6 +154,8 @@ export const paths = {
   seriesEmbed: (code: string) => `#/serie/${encodeURIComponent(code)}/ansicht`,
   sound: '#/ton',
   helpers: '#/helfer',
+  /** Weitere Projekte auf eigenen Seiten (Bibliothek → Apps). */
+  apps: '#/apps',
   helper: (tool: HelperTool) => `#/helfer/${tool}`,
   pass: '#/pass',
   account: '#/konto',

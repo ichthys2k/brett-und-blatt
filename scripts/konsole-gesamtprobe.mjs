@@ -61,6 +61,7 @@ const PAGES = [
   ['Bibliothek · Spielseite', '#/neu/chess'],
   ['Bibliothek · Lernen', '#/lernen'],
   ['Bibliothek · Spielhelfer', '#/helfer'],
+  ['Bibliothek · Apps', '#/apps'],
   ['Online · Spielen', '#/online'],
   ['Online · Brett', '#/brett'],
   ['Online · Turniere', '#/turniere'],

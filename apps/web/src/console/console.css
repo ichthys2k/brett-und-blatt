@@ -2524,3 +2524,8 @@
 :root[data-shell='console'] .bub-beamer :is(li, tr) {
   border-radius: var(--kns-radius);
 }
+
+/* Bibliothek → Apps (#715): Beschreibungen ganz lesbar, auch am Handy. */
+:root[data-shell='console'] .kns-apps-item .kns-list-meta {
+  white-space: normal;
+}

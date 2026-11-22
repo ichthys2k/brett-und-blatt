@@ -18,6 +18,8 @@ export interface KnsListItemProps {
   trailing?: ReactNode;
   /** Hauptaktion als Link … */
   href?: string;
+  /** Link auf eine fremde Seite: öffnet in einem neuen Tab (`target="_blank"`, `rel="noopener noreferrer"`). */
+  external?: boolean;
   /** … oder als Knopf. Ohne beides ist die Zeile nur Anzeige. */
   onActivate?: () => void;
   /** Vorleser-Text der Hauptaktion, wenn Titel und Meta nicht reichen. */
@@ -31,7 +33,7 @@ export interface KnsListItemProps {
 }
 
 /** Zeile einer Liste: die ganze Fläche ist die Hauptaktion (A), Nebenknöpfe stehen rechts daneben. */
-export function KnsListItem({ title, meta, leading, trailing, href, onActivate, label, actions, disabled, className = '', focusId }: KnsListItemProps) {
+export function KnsListItem({ title, meta, leading, trailing, href, external = false, onActivate, label, actions, disabled, className = '', focusId }: KnsListItemProps) {
   const inner = (
     <>
       {leading && (
@@ -49,7 +51,7 @@ export function KnsListItem({ title, meta, leading, trailing, href, onActivate, 
   let main: ReactNode;
   if (href && !disabled) {
     main = (
-      <a href={href} className="kns-list-main" aria-label={label} data-kns-id={focusId}>
+      <a href={href} className="kns-list-main" aria-label={label} data-kns-id={focusId} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
         {inner}
       </a>
     );
