@@ -4,41 +4,19 @@ import { CARD_BASE_CSS } from '../components/CardPreview';
 import { CardHtml } from '../components/CardHtml';
 import { Button } from '../components/controls';
 import { TavernPage } from '../components/TavernPage';
-import { listPacks, type PackSummary } from '../lib/ankiStore';
 import { OWN, useMediaResolver } from '../lib/collectionSource';
 import { dueInfo, useLearner, type Learner } from '../lib/learner';
+import { dueTotal, useLearnHome, useMinuteClock } from '../lib/useLearnHome';
 import { paths } from '../lib/router';
 
 const FIELD = 'min-h-11 w-full rounded-xl border border-line bg-surface px-3';
 
-/** Ein Takt pro Minute, damit fällige Lernkarten und der Tageswechsel nachziehen. */
-function useNow(): [number, () => void] {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
-    return () => window.clearInterval(timer);
-  }, []);
-  return [now, () => setNow(Date.now())];
-}
-
-const total = (c: { new: number; learning: number; review: number }): number => c.new + c.learning + c.review;
+const useNow = useMinuteClock;
+const total = dueTotal;
 
 /** Übersicht (#/lernen): die eigenen Notizen und die importierten Pakete mit ihren heute fälligen Karten. */
 export function LearnHome() {
-  const own = useLearner(OWN);
-  const [now] = useNow();
-  const [packs, setPacks] = useState<PackSummary[] | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    listPacks().then(
-      (list) => !cancelled && setPacks(list),
-      () => !cancelled && setPacks([]),
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  const ownDue = own.status === 'ready' ? dueInfo(own, now) : null;
+  const { own, ownDue, packs } = useLearnHome();
   return (
     <TavernPage title="Lernen" subtitle="Karteikasten mit Wiederholung nach FSRS." back={paths.menu}>
       <div className="space-y-3">
@@ -200,7 +178,8 @@ function OptionsEditor({ options, onChange }: { options: LearnOptions; onChange:
   );
 }
 
-function Session({ learner, media, deck, now, refreshNow, practice, onStop }: { learner: Learner; media: (name: string) => string | null; deck: number | 'all'; now: number; refreshNow: () => void; practice: ApkgCard[] | null; onStop: () => void }) {
+/** Die Lernrunde (Karte, Antwort, Bewertung); auch in der Konsole unverändert, wie eine Partie (#649). */
+export function Session({ learner, media, deck, now, refreshNow, practice, onStop }: { learner: Learner; media: (name: string) => string | null; deck: number | 'all'; now: number; refreshNow: () => void; practice: ApkgCard[] | null; onStop: () => void }) {
   const info = dueInfo(learner, now, deck);
   const [done, setDone] = useState(0);
   const [leechNote, setLeechNote] = useState(false);

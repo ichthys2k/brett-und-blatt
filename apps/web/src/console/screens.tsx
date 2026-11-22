@@ -21,6 +21,12 @@ const ConsoleClasses = lazy(() => import('./classes/ConsoleClasses').then((m) =>
 const ConsoleClass = lazy(() => import('./classes/ConsoleClass').then((m) => ({ default: m.ConsoleClass })));
 const ConsoleOrgs = lazy(() => import('./orgs/ConsoleOrgs').then((m) => ({ default: m.ConsoleOrgs })));
 const ConsoleOrg = lazy(() => import('./orgs/ConsoleOrg').then((m) => ({ default: m.ConsoleOrg })));
+const ConsoleLearn = lazy(() => import('./learn/ConsoleLearn').then((m) => ({ default: m.ConsoleLearn })));
+const ConsoleLearnPack = lazy(() => import('./learn/ConsoleLearnPack').then((m) => ({ default: m.ConsoleLearnPack })));
+const ConsolePackView = lazy(() => import('./learn/ConsolePackView').then((m) => ({ default: m.ConsolePackView })));
+const ConsoleMyPacks = lazy(() => import('./packs/ConsoleMyPacks').then((m) => ({ default: m.ConsoleMyPacks })));
+const ConsoleCollection = lazy(() => import('./collection/ConsoleCollection').then((m) => ({ default: m.ConsoleCollection })));
+const ConsoleHelpers = lazy(() => import('./helpers/ConsoleHelpers').then((m) => ({ default: m.ConsoleHelpers })));
 const ConsoleAccount = lazy(() => import('./ConsolePass').then((m) => ({ default: m.ConsoleAccount })));
 
 /** Nachgeladener Bildschirm; bis er da ist, bleibt die Fläche leer (meist nur einen Augenblick). */
@@ -63,6 +69,18 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsoleOrgs />);
     case 'org':
       return later(<ConsoleOrg key={route.code} code={route.code} invite={route.invite} />);
+    case 'learn':
+      return later(<ConsoleLearn />);
+    case 'learning':
+      return later(<ConsoleLearnPack key={route.source} source={route.source} />);
+    case 'packView':
+      return later(<ConsolePackView key={route.key} passKey={route.key} archive={route.archive === true} />);
+    case 'library':
+      return later(<ConsoleMyPacks />);
+    case 'collection':
+      return later(<ConsoleCollection key={route.source} source={route.source} />);
+    case 'helpers':
+      return later(<ConsoleHelpers key={route.tool ?? ''} tool={route.tool} />);
     case 'pass':
       return later(<ConsolePass key={route.tab ?? ''} tab={route.tab} />);
     case 'account':

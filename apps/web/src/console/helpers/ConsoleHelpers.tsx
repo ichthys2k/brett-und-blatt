@@ -1,0 +1,48 @@
+import { KnsGrid, KnsPage, KnsSection, KnsSplit, KnsTile } from '@brett-und-blatt/ui';
+import type { HelperTool } from '../../lib/helpers';
+import { navigate, paths } from '../../lib/router';
+import { ConsoleFrame } from '../ConsoleFrame';
+import { ConsoleDice, ConsoleRandom, ConsoleScorepad, ConsoleStarter, ConsoleTimer } from './HelperTools';
+
+const TOOLS: readonly { id: HelperTool; emoji: string; title: string; description: string }[] = [
+  { id: 'wuerfel', emoji: '🎲', title: 'Würfel', description: 'W4 bis W20 und eigene Seiten, halten, Summe, Verlauf' },
+  { id: 'zufall', emoji: '🪙', title: 'Münze & Zufall', description: 'Münze, Zahl von–bis, aus einer Liste losen' },
+  { id: 'startspieler', emoji: '👆', title: 'Startspieler & Teams', description: 'Namen oder Finger auflegen, Teams auslosen' },
+  { id: 'uhren', emoji: '⏳', title: 'Sanduhr & Zugzeit', description: 'Sanduhr und Schachuhr für 2 bis 6' },
+  { id: 'punkte', emoji: '📝', title: 'Punktezettel', description: 'Runden, Summen und Rangliste' },
+];
+
+/**
+ * Spielhelfer in der Konsole (#651, U13): Übersicht im Muster „Bibliothek“ (eine Kachel je Helfer), ein Helfer im
+ * Muster „Werkzeug“ mit den übrigen Helfern als Kategorien links bzw. oben.
+ */
+export function ConsoleHelpers({ tool }: { tool?: HelperTool }) {
+  const active = TOOLS.find((t) => t.id === tool);
+  return (
+    <ConsoleFrame tab="library">
+      <KnsPage title={active ? `${active.emoji} ${active.title}` : '🎲 Spielhelfer'} subtitle={active ? active.description : 'Einfache Tischwerkzeuge für echte Brettspiele und den Unterricht – offline nutzbar.'}>
+        {active ? (
+          <KnsSplit label="Helfer" nav={TOOLS.map((t) => ({ id: t.id, icon: t.emoji, label: t.title }))} current={active.id} onSelect={(id) => navigate(paths.helper(id as HelperTool))}>
+            <div className="kns-tool">
+              {active.id === 'wuerfel' && <ConsoleDice />}
+              {active.id === 'zufall' && <ConsoleRandom />}
+              {active.id === 'startspieler' && <ConsoleStarter />}
+              {active.id === 'uhren' && <ConsoleTimer />}
+              {active.id === 'punkte' && <ConsoleScorepad />}
+            </div>
+          </KnsSplit>
+        ) : (
+          <KnsSection>
+            <KnsGrid label="Spielhelfer">
+              {TOOLS.map((t) => (
+                <li key={t.id}>
+                  <KnsTile href={paths.helper(t.id)} art={t.emoji} title={t.title} meta={t.description} variant="link" data-kns-autofocus={t.id === 'wuerfel' ? '' : undefined} />
+                </li>
+              ))}
+            </KnsGrid>
+          </KnsSection>
+        )}
+      </KnsPage>
+    </ConsoleFrame>
+  );
+}
