@@ -26,6 +26,7 @@ const ConsoleLearnPack = lazy(() => import('./learn/ConsoleLearnPack').then((m) 
 const ConsolePackView = lazy(() => import('./learn/ConsolePackView').then((m) => ({ default: m.ConsolePackView })));
 const ConsoleMyPacks = lazy(() => import('./packs/ConsoleMyPacks').then((m) => ({ default: m.ConsoleMyPacks })));
 const ConsoleCollection = lazy(() => import('./collection/ConsoleCollection').then((m) => ({ default: m.ConsoleCollection })));
+const ConsoleHelpers = lazy(() => import('./helpers/ConsoleHelpers').then((m) => ({ default: m.ConsoleHelpers })));
 const ConsoleAccount = lazy(() => import('./ConsolePass').then((m) => ({ default: m.ConsoleAccount })));
 
 /** Nachgeladener Bildschirm; bis er da ist, bleibt die Fläche leer (meist nur einen Augenblick). */
@@ -78,6 +79,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsoleMyPacks />);
     case 'collection':
       return later(<ConsoleCollection key={route.source} source={route.source} />);
+    case 'helpers':
+      return later(<ConsoleHelpers key={route.tool ?? ''} tool={route.tool} />);
     case 'pass':
       return later(<ConsolePass key={route.tab ?? ''} tab={route.tab} />);
     case 'account':

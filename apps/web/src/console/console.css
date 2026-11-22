@@ -1684,3 +1684,161 @@
   border-top: 1px solid var(--color-line);
   background: var(--color-bg);
 }
+
+/* ---------- Spielhelfer (#651) ---------- */
+
+:root[data-shell='console'] .kns-tool {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2.5 * var(--kns-u));
+  min-width: 0;
+}
+
+:root[data-shell='console'] .kns-tool-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--kns-u);
+  min-height: calc(26 * var(--kns-u));
+  padding: calc(2 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  text-align: center;
+}
+
+:root[data-shell='console'] .kns-tool-big {
+  font-size: calc(12 * var(--kns-u));
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-shell='console'] .kns-tool-word {
+  font-size: calc(7 * var(--kns-u));
+  overflow-wrap: anywhere;
+}
+
+:root[data-shell='console'] .kns-tool-warn {
+  color: var(--color-warning);
+}
+
+:root[data-shell='console'] .kns-tool-result {
+  margin: 0;
+  font-size: var(--kns-text-l);
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .kns-tool-bar {
+  width: min(100%, calc(60 * var(--kns-u)));
+}
+
+:root[data-shell='console'] .kns-tool-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(1.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-tool-dice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(1.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-tool-die {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(0.5 * var(--kns-u));
+  padding: var(--kns-u);
+  border: 2px solid transparent;
+  border-radius: var(--kns-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+:root[data-shell='console'] .kns-tool-die[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
+}
+
+:root[data-shell='console'] .kns-tool-face {
+  display: grid;
+  min-width: calc(9 * var(--kns-u));
+  height: calc(9 * var(--kns-u));
+  place-items: center;
+  padding-inline: var(--kns-u);
+  border: 2px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface-2);
+  font-size: var(--kns-title);
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .kns-tool-die-note {
+  color: var(--color-muted);
+  font-size: var(--kns-text-s);
+}
+
+:root[data-shell='console'] .kns-tool-teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(24 * var(--kns-u)), 1fr));
+  gap: var(--kns-u);
+  width: 100%;
+}
+
+:root[data-shell='console'] .kns-tool-team {
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.5 * var(--kns-u));
+  padding: var(--kns-u);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface-2);
+}
+
+:root[data-shell='console'] .kns-tool-pad {
+  padding: var(--kns-u);
+  font-size: 1rem;
+}
+
+:root[data-shell='console'] .kns-tool-clocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(26 * var(--kns-u)), 1fr));
+  gap: calc(1.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-tool-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(0.5 * var(--kns-u));
+  padding: calc(2 * var(--kns-u));
+  border: 2px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  opacity: 0.8;
+  cursor: pointer;
+}
+
+:root[data-shell='console'] .kns-tool-clock-active {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
+  opacity: 1;
+}
+
+:root[data-shell='console'] .kns-tool-clock-out {
+  border-color: var(--color-danger);
+}
+
+:root[data-shell='console'] .kns-tool-time {
+  font-size: calc(7 * var(--kns-u));
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
