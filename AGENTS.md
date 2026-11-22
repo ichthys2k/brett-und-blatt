@@ -7,6 +7,7 @@ Freie Spielesammlung im Browser (Karten- und Brettspiele für Handy und Desktop)
 ## Kernregeln
 
 - **Sprache:** Cornelius schreibt Deutsch – antworte Deutsch. Bezeichner im Code englisch; Kommentare, Doku, Commit-Nachrichten und UI-Texte deutsch.
+- **Rückfragen an Cornelius** (seit 22.11.2026): Offene Fragen, die Cornelius beantworten soll, immer im Chat als anklickbare Auswahl stellen (Werkzeug für Rückfragen mit Antwortmöglichkeiten), auf Deutsch – nicht als bloßen Fließtext am Ende einer Antwort.
 - **Erst Vorschlag, dann Änderung:** Bei allem, was über eine kleine, klar beauftragte Änderung hinausgeht, zuerst den Plan bzw. Vorschlag zeigen und auf Zustimmung warten.
 - **Eigener Zweig – selbstständig; `main` – nur auf „deploy“:** Arbeite immer auf einem eigenen Zweig. Den eigenen Arbeitszweig committest und lädst du ohne einzelne Anweisung hoch und öffnest einen PR mit `Refs #…` (nicht `Fixes #…`, damit das Issue erst nach Cornelius' Prüfung geschlossen wird). Kein Force-Push, keine fremden Zweige verändern. **Mergen oder pushen nach `main` nur auf Cornelius' ausdrückliches Wort „deploy“.**
 - **Jeder Push auf `main` veröffentlicht sofort:** Die CI (`.github/workflows/ci.yml`) prüft, veröffentlicht dann den Spieleserver auf Cloudflare und danach die Web-App über GitHub Pages.

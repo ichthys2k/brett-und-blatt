@@ -1,14 +1,11 @@
 import { lazy, Suspense, type ReactElement } from 'react';
 import type { Route } from '../lib/router';
-import { classicScreen } from '../screens/classicScreen';
-import { ClassicInFrame } from './ClassicInFrame';
 import { ConsoleGame } from './ConsoleGame';
 import { ConsoleHome } from './ConsoleHome';
 import { ConsoleLibrary } from './ConsoleLibrary';
 import { ConsoleBoard } from './ConsoleBoard';
 import { ConsoleOnline } from './ConsoleOnline';
 import { ConsoleOptions } from './ConsoleOptions';
-import { placeForRoute } from './consoleTabs';
 import { Gallery } from './Gallery';
 
 // Seltener gebrauchte, große Bildschirme laden erst bei Bedarf (#635): Das Hauptpaket bleibt unter der Grenze des
@@ -27,15 +24,19 @@ const ConsolePackView = lazy(() => import('./learn/ConsolePackView').then((m) =>
 const ConsoleMyPacks = lazy(() => import('./packs/ConsoleMyPacks').then((m) => ({ default: m.ConsoleMyPacks })));
 const ConsoleCollection = lazy(() => import('./collection/ConsoleCollection').then((m) => ({ default: m.ConsoleCollection })));
 const ConsoleHelpers = lazy(() => import('./helpers/ConsoleHelpers').then((m) => ({ default: m.ConsoleHelpers })));
+const ConsoleLegal = lazy(() => import('./rest/ConsoleRest').then((m) => ({ default: m.ConsoleLegal })));
+const ConsoleOperator = lazy(() => import('./rest/ConsoleRest').then((m) => ({ default: m.ConsoleOperator })));
+const ConsolePassView = lazy(() => import('./rest/ConsoleRest').then((m) => ({ default: m.ConsolePassView })));
+const ConsoleAccountReturn = lazy(() => import('./rest/ConsoleRest').then((m) => ({ default: m.ConsoleAccountReturn })));
 const ConsoleAccount = lazy(() => import('./ConsolePass').then((m) => ({ default: m.ConsoleAccount })));
 
 /** Nachgeladener Bildschirm; bis er da ist, bleibt die Fläche leer (meist nur einen Augenblick). */
 const later = (element: ReactElement) => <Suspense fallback={null}>{element}</Suspense>;
 
 /**
- * Konsolen-Bildschirm für eine Route oder `null`, wenn die klassische Seite ohne Rahmen gilt (#607). Seit #638
- * steht jede Route mit einem Platz in der Navigation im Rahmen der Konsole – als eigener Bildschirm oder, bis
- * sie neu gebaut ist (#635, U5–U15), als klassische Seite in `ClassicInFrame`.
+ * Konsolen-Bildschirm für eine Route oder `null`, wenn die klassische Seite ohne Rahmen gilt (#607). Seit U14
+ * (#652) hat jede Route mit einem Platz in der Navigation einen eigenen Konsolen-Bildschirm; `null` gibt es nur
+ * noch für die Partie, den Tisch-Bildschirm, Beamer und Einbettungen (`tests/konsole-routen.test.ts`).
  */
 export function consoleScreen(route: Route): ReactElement | null {
   switch (route.name) {
@@ -81,19 +82,25 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsoleCollection key={route.source} source={route.source} />);
     case 'helpers':
       return later(<ConsoleHelpers key={route.tool ?? ''} tool={route.tool} />);
+    case 'imprint':
+      return later(<ConsoleLegal page="imprint" />);
+    case 'privacy':
+      return later(<ConsoleLegal page="privacy" />);
+    case 'operator':
+      return later(<ConsoleOperator />);
+    case 'passView':
+      return later(<ConsolePassView key={route.key} passKey={route.key} />);
     case 'pass':
       return later(<ConsolePass key={route.tab ?? ''} tab={route.tab} />);
     case 'account':
-      // Die Rückkehr von der Anmeldung (Ticket oder Fehler in der Adresse) bleibt die klassische Seite im Rahmen.
-      if (route.ticket || route.error) return <ClassicInFrame tab="pass">{classicScreen(route)}</ClassicInFrame>;
+      // Die Rückkehr von der Anmeldung (Ticket oder Fehler in der Adresse) hat einen eigenen Bildschirm.
+      if (route.ticket || route.error) return later(<ConsoleAccountReturn ticket={route.ticket} error={route.error} reason={route.reason} />);
       return later(<ConsoleAccount />);
     // Der Raum legt den Rahmen selbst um die Lobby; die Partie im Raum steht ohne Rahmen da.
     case 'room':
       return null;
-    default: {
-      const place = placeForRoute(route.name);
-      if (!place) return null;
-      return <ClassicInFrame tab={place.tab}>{classicScreen(route)}</ClassicInFrame>;
-    }
+    // Partie, Tisch-Bildschirm, Beamer und Einbettungen stehen ohne Rahmen da (ROUTES_WITHOUT_PLACE).
+    default:
+      return null;
   }
 }

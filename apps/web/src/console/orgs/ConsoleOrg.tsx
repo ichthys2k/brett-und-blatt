@@ -9,7 +9,7 @@ import { GAME_SERVER } from '../../lib/server';
 import { storage } from '../../lib/storage';
 import { ORG_LOG_TEXT, grantableRoles, orgInviteLink, orgWhen, useOrg } from '../../lib/useOrg';
 import { ConsoleFrame } from '../ConsoleFrame';
-import { LinkDialog } from '../tournament/TournamentSetup';
+import { LinkDialog } from '../LinkDialog';
 
 type Tab = 'overview' | 'members' | 'invite' | 'settings' | 'log';
 const ICONS: Record<Tab, string> = { overview: '🏠', members: '👥', invite: '📨', settings: '🛠', log: '📜' };

@@ -36,9 +36,10 @@ function LegalPage({ title, children }: { title: string; children: ReactNode }) 
   );
 }
 
-export function Impressum() {
+/** Der Text des Impressums; eine Quelle für die klassische Seite und die Konsole (#652). */
+export function ImprintText() {
   return (
-    <LegalPage title={t('legal.imprint')}>
+    <>
       <p>Brett &amp; Blatt ist ein privates, nicht-kommerzielles Open-Source-Projekt von Cornelius Lipponer aus Reutlingen.</p>
       <p>
         Die Anbieterkennzeichnung nach § 5 DDG und die Angaben nach § 18 Abs. 2 MStV stehen im Impressum auf lipponer.de:{' '}
@@ -61,6 +62,14 @@ export function Impressum() {
           {t('legal.privacy')}
         </a>
       </p>
+    </>
+  );
+}
+
+export function Impressum() {
+  return (
+    <LegalPage title={t('legal.imprint')}>
+      <ImprintText />
     </LegalPage>
   );
 }
@@ -109,9 +118,10 @@ export function PushPrivacy() {
   );
 }
 
-export function Datenschutz() {
+/** Der Text der Datenschutzerklärung; eine Quelle für die klassische Seite und die Konsole (#652). */
+export function PrivacyText() {
   return (
-    <LegalPage title={t('legal.privacy')}>
+    <>
       <p className="rounded-xl border border-line bg-surface p-4">
         <strong>Kurz gesagt:</strong> Brett &amp; Blatt braucht kein Konto, setzt keine Cookies, verwendet keine Tracker, zeigt keine Werbung und bindet
         keine fremden Dienste ein. Deine Spielstände und Einstellungen bleiben auf deinem Gerät. Nur wenn du online spielst, gehen Spitzname, Emoji-Bild
@@ -359,6 +369,14 @@ export function Datenschutz() {
       <p>
         Wenn neue Funktionen hinzukommen, wird diese Erklärung vorher ergänzt. Stand: November 2026.
       </p>
+    </>
+  );
+}
+
+export function Datenschutz() {
+  return (
+    <LegalPage title={t('legal.privacy')}>
+      <PrivacyText />
     </LegalPage>
   );
 }

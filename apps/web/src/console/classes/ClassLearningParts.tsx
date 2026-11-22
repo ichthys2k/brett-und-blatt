@@ -28,7 +28,7 @@ import { classAct } from '../../lib/classes';
 import { navigate, paths } from '../../lib/router';
 import type { ClassApply } from '../../lib/useClass';
 import { DUE_NOTICE } from '../../screens/ClassLearning';
-import { LinkDialog } from '../tournament/TournamentSetup';
+import { LinkDialog } from '../LinkDialog';
 
 /*
  * Lernen in einer Klasse, Konsole (#648, Nachbau von `screens/ClassLearning.tsx`): Pakete der Klasse, Lernstand mit
