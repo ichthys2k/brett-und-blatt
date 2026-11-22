@@ -587,7 +587,7 @@ Nur in der VR-App `apps/xr` (#339), nicht in der Web-App oder im Server. Alle un
 - **@react-three/xr**, **@pmndrs/xr**, **@pmndrs/pointer-events**, **@pmndrs/handle** – Copyright 2024 Bela Bohlender – https://github.com/pmndrs/xr
 - **zustand**, **suspend-react** – Copyright (c) 2019/2021 Paul Henschel – https://github.com/pmndrs/zustand
 
-Der Quest-Nachbau aus @react-three/xr (IWER mit Font-Awesome-Symbolen) wird nur beim Entwickeln geladen; der Build ersetzt ihn durch ein leeres Modul (`apps/xr/vite.config.ts`). Die Taverne der VR-App besteht aus selbst gebauten einfachen Körpern und gemalten Texturen – **keine fremden 3D-Modelle**. Das 3D-Schach der Web-App (`packages/schach3d`, #710) nutzt three.js und React Three Fiber ebenfalls; sein Platzhalter-Modell „RobotExpressive“ von Tomás Laulhé (Quaternius) mit Ergänzungen von Don McCurdy steht unter CC0 1.0 (Herkunft in `packages/schach3d/src/modelle/LIZENZ.md`).
+Der Quest-Nachbau aus @react-three/xr (IWER mit Font-Awesome-Symbolen) wird nur beim Entwickeln geladen; der Build ersetzt ihn durch ein leeres Modul (`apps/xr/vite.config.ts`). Die Taverne der VR-App besteht aus selbst gebauten einfachen Körpern und gemalten Texturen – **keine fremden 3D-Modelle**. Das 3D-Schach der Web-App (`packages/schach3d`, #710) nutzt three.js und React Three Fiber ebenfalls; seine Figuren sind Monster aus „Ultimate Monsters“ von Quaternius unter CC0 1.0 (Herkunft in `packages/schach3d/src/modelle/LIZENZ.md`).
 
 ```
 Permission is hereby granted, free of charge, to any person obtaining a copy

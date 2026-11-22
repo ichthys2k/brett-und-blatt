@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { moveSteps, parsePlacement, pendingMoves, squareName, stepCursor, type PieceType, type PlayedMove } from './choreo';
-import { ROBOT_SET, type FigureSet } from './figures';
+import { MONSTER_SET, type FigureSet } from './figures';
 import './schach3d.css';
 
 /**
@@ -156,9 +156,9 @@ function squarePos(index: number): THREE.Vector3 {
 const homeAngle = (white: boolean) => (white ? Math.PI : 0);
 
 function Scene(props: SceneProps) {
-  const set = props.figureSet ?? ROBOT_SET;
-  const modelUrl = typeof set.model === 'string' ? set.model : set.model.k;
-  const gltf = useLoader(GLTFLoader, modelUrl) as GLTF;
+  const set = props.figureSet ?? MONSTER_SET;
+  const urls = PIECE_TYPES.map((type) => (typeof set.model === 'string' ? set.model : set.model[type]));
+  const loaded = useLoader(GLTFLoader, urls) as GLTF[];
   const root = useRef<THREE.Group>(null);
   const actors = useRef(new Map<number, Actor>());
   const extras = useRef(new Set<THREE.Object3D>());
@@ -171,7 +171,7 @@ function Scene(props: SceneProps) {
   const latest = useRef(props);
   latest.current = props;
 
-  const kit = useMemo(() => buildKit(gltf, set), [gltf, set]);
+  const kit = useMemo(() => buildKit(Object.fromEntries(PIECE_TYPES.map((type, i) => [type, loaded[i]!])) as Record<PieceType, GLTF>, set), [loaded, set]);
 
   // --- Zeitsteuerung: Tweens laufen im Bildtakt; beim Überspringen enden sie sofort.
   const tween = (duration: number, step: (k: number) => void) =>
@@ -315,9 +315,13 @@ function Scene(props: SceneProps) {
         const strike = victimPos.clone().add(start.clone().sub(victimPos).setLength(gap));
         await travel(mover, strike, steps.jump);
         await Promise.all([turnTo(mover, victimPos), turnTo(victim, mover.group.position)]);
-        const attack = play(mover, set.clips.attack, true);
+        const attack = play(mover, set.attackFor?.[mover.type] ?? set.clips.attack, true);
         const attackSeconds = attack?.getClip().duration ?? 0.8;
         await wait(attackSeconds * 0.45);
+        if (set.clips.hit) {
+          play(victim, set.clips.hit, true);
+          await wait(0.25);
+        }
         const death = play(victim, set.clips.death, true);
         puff(victimPos);
         await wait(Math.max(attackSeconds * 0.55, (death?.getClip().duration ?? 0.9) * 0.85));
@@ -527,11 +531,20 @@ function play(actor: Actor, name: string, once = false): THREE.AnimationAction |
   return next;
 }
 
-function buildKit(gltf: GLTF, set: FigureSet) {
-  gltf.scene.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(gltf.scene);
-  const baseHeight = Math.max(0.001, box.max.y - box.min.y);
-  const baseY = box.min.y;
+const PIECE_TYPES: PieceType[] = ['k', 'q', 'r', 'b', 'n', 'p'];
+
+function buildKit(models: Record<PieceType, GLTF>, set: FigureSet) {
+  const measure = new Map<GLTF, { height: number; bottom: number }>();
+  const sizeOf = (gltf: GLTF) => {
+    let size = measure.get(gltf);
+    if (!size) {
+      gltf.scene.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(gltf.scene);
+      size = { height: Math.max(0.001, box.max.y - box.min.y), bottom: box.min.y };
+      measure.set(gltf, size);
+    }
+    return size;
+  };
 
   const sideMaterials = new Map<string, THREE.Material>();
   const materialFor = (original: THREE.Material, white: boolean) => {
@@ -550,8 +563,8 @@ function buildKit(gltf: GLTF, set: FigureSet) {
   const gold = new THREE.MeshStandardMaterial({ color: GOLD, metalness: 0.6, roughness: 0.35 });
   const stone = new THREE.MeshStandardMaterial({ color: '#9c9a94', roughness: 0.8 });
   const sideCloth = {
-    white: new THREE.MeshStandardMaterial({ color: set.tint.white, roughness: 0.6 }),
-    black: new THREE.MeshStandardMaterial({ color: set.tint.black, roughness: 0.6 }),
+    white: new THREE.MeshStandardMaterial({ color: set.baseColor?.white ?? set.tint.white, roughness: 0.6 }),
+    black: new THREE.MeshStandardMaterial({ color: set.baseColor?.black ?? set.tint.black, roughness: 0.6 }),
   };
   const puffMaterial = new THREE.MeshBasicMaterial({ color: '#f4efe6', transparent: true, opacity: 0.85 });
   const ballGeometry = new THREE.SphereGeometry(0.12, 12, 8);
@@ -602,6 +615,8 @@ function buildKit(gltf: GLTF, set: FigureSet) {
   };
 
   const makeActor = (type: PieceType, white: boolean): Actor => {
+    const gltf = models[type];
+    const { height: baseHeight, bottom: baseY } = sizeOf(gltf);
     const model = cloneSkinned(gltf.scene);
     model.traverse((object) => {
       const mesh = object as THREE.Mesh;
