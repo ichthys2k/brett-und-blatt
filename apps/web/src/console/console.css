@@ -2053,3 +2053,128 @@
   border-color: var(--color-line);
   background: var(--color-surface);
 }
+
+/* ---------- Leisten der Partie (#669, Phase 2 P4) ----------
+ * Bitten und Angebote (Zurücknehmen, Remis), Revanche/Abstimmung, Hinweise, Notizen, Nachspielen und das
+ * Zug-Karussell im Konsolen-Aussehen; Ablauf und Texte unverändert. */
+
+/* Bitten und Angebote wie `KnsBanner`: Fläche, Akzentrand links, Knöpfe wie `KnsButton`. */
+:root[data-shell='console'] .kns-table .bub-draw:not(.bub-draw-quiet) {
+  gap: calc(1 * var(--kns-u)) calc(2 * var(--kns-u));
+  padding: calc(1.25 * var(--kns-u)) calc(2 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-left: calc(0.75 * var(--kns-u)) solid var(--color-accent);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  box-shadow: 0 calc(0.5 * var(--kns-u)) calc(2 * var(--kns-u)) rgb(0 0 0 / 0.2);
+  font-size: var(--kns-text);
+}
+
+:root[data-shell='console'] .kns-table .bub-draw button {
+  min-height: var(--kns-target);
+  padding: 0 calc(2.5 * var(--kns-u));
+  border-radius: var(--kns-radius);
+  font-weight: 700;
+}
+
+/* Hinweise über dem Spielfeld (kein Tipp, Handansicht, Platz zurücknehmen) wie `KnsBanner`. */
+:root[data-shell='console'] .kns-table .bub-play-notice {
+  margin: calc(1 * var(--kns-u)) calc(1.5 * var(--kns-u)) 0;
+  padding: calc(1.25 * var(--kns-u)) calc(2 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-left: calc(0.75 * var(--kns-u)) solid var(--color-accent);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--kns-text);
+  text-align: left;
+}
+
+/* Revanche und Abstimmung nach der Partie. */
+:root[data-shell='console'] .kns-table .bub-after {
+  padding: calc(2 * var(--kns-u));
+  border-radius: var(--kns-radius);
+  box-shadow: none;
+  font-size: var(--kns-text);
+}
+
+:root[data-shell='console'] .kns-table .bub-after h2 {
+  font-size: var(--kns-text-l);
+  font-weight: 700;
+}
+
+/* Knöpfe in Hinweisen, Notizen, Nachspielen und Abstimmung wie im Rahmen (P2). */
+:root[data-shell='console'] .kns-table :is(.bub-play-notice, .bub-notes, .bub-replay-bar, .bub-after) .bub-button {
+  min-height: var(--kns-target);
+  padding: 0 calc(2.5 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--kns-text);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+:root[data-shell='console'] .kns-table :is(.bub-play-notice, .bub-notes, .bub-replay-bar, .bub-after) .bub-button[data-variant='primary'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+:root[data-shell='console'] .kns-table .bub-replay-bar .bub-button[aria-label] {
+  min-width: var(--kns-target);
+  padding: 0;
+  border-radius: 999px;
+  font-size: var(--kns-text-l);
+}
+
+:root[data-shell='console'] .kns-table .bub-replay-bar {
+  gap: calc(1 * var(--kns-u));
+  padding: calc(1 * var(--kns-u)) calc(2 * var(--kns-u));
+}
+
+/* Notizblock wie eine Konsolen-Seite. */
+:root[data-shell='console'] .kns-table .bub-notes {
+  gap: calc(1.5 * var(--kns-u));
+  padding: calc(2 * var(--kns-u));
+  font-size: var(--kns-text);
+}
+
+:root[data-shell='console'] .kns-table .bub-notes h2 {
+  font-size: var(--kns-title);
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .kns-table .bub-notes textarea {
+  padding: calc(1.5 * var(--kns-u));
+  border-radius: var(--kns-radius);
+  font-size: var(--kns-text);
+}
+
+/* Zug-Karussell (Controller-Modus „erlaubte Züge“) in den Farben der Konsole statt dunkel. */
+:root[data-shell='console'] .kns-table .bub-carousel-bar {
+  gap: calc(1 * var(--kns-u));
+  padding: calc(1 * var(--kns-u)) calc(1.5 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: 0 calc(0.5 * var(--kns-u)) calc(2 * var(--kns-u)) rgb(0 0 0 / 0.2);
+  font-size: var(--kns-text);
+}
+
+:root[data-shell='console'] .kns-table :is(.bub-carousel-btn, .bub-carousel-execute) {
+  min-height: var(--kns-target);
+  min-width: var(--kns-target);
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-bg);
+  color: var(--color-ink);
+}
+
+:root[data-shell='console'] .kns-table .bub-carousel-execute {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}

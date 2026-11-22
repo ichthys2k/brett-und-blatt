@@ -89,7 +89,7 @@ export function Replay({ game, data, seatNames, startViewer, display, onClose }:
           audio={{ muted: true, music: 0, effects: 0 }}
         />
       </div>
-      <div className="flex flex-none flex-wrap items-center gap-2 border-t border-line bg-surface px-3 py-2">
+      <div className="bub-replay-bar flex flex-none flex-wrap items-center gap-2 border-t border-line bg-surface px-3 py-2">
         <Button onClick={() => jump(0)} disabled={step === 0} aria-label={t('replay.first')}>
           ⏮
         </Button>

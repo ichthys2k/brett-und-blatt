@@ -37,7 +37,7 @@ export function AfterGameBar({ after, gameId, seatCount, onVote, onPropose, onPi
   const votesText = (n: number) => (n === 1 ? t('after.vote1') : t('after.votes', { n }));
 
   return (
-    <section className="bub-plop w-full basis-full space-y-2 rounded-2xl border border-line bg-surface p-3 text-left shadow-sm" aria-label={t('after.title')}>
+    <section className="bub-after bub-plop w-full basis-full space-y-2 rounded-2xl border border-line bg-surface p-3 text-left shadow-sm" aria-label={t('after.title')}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-base font-semibold">{t('after.title')}</h2>
         <p className="text-xs text-muted" aria-live="polite">
