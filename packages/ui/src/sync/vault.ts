@@ -336,7 +336,9 @@ function passkeyError(error: unknown): never {
   const name = (error as { name?: string })?.name;
   if (name === 'InvalidStateError') throw new SyncError('In diesem Passkey-Speicher gibt es schon einen Passkey für deine Sicherung. Wähle beim Anlegen einen anderen Speicher (z. B. Handy, Sicherheitsschlüssel).');
   if (name === 'NotAllowedError' || name === 'AbortError') throw new SyncError('Abgebrochen.');
-  throw new SyncError(NO_PRF);
+  if (name === 'NotSupportedError') throw new SyncError(NO_PRF);
+  // Alles andere nicht als „PRF fehlt“ ausgeben, sondern mit Fehlername, damit die Ursache sichtbar bleibt.
+  throw new SyncError(`Der Passkey konnte nicht angelegt werden (${name ?? 'unbekannter Fehler'}). Nimm hier bitte den Rettungscode.`);
 }
 
 /**
@@ -364,15 +366,17 @@ export function createPasskey(serverUrl: Server): Promise<boolean> {
             { type: 'public-key', alg: -257 },
           ],
           authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
-          extensions: { prf: { eval: { first: salt } } } as AuthenticationExtensionsClientInputs,
+          // Nur „PRF anmelden“: Viele Speicher (Windows Hello, Sicherheitsschlüssel, Safari) lehnen
+          // eine Auswertung schon beim Anlegen ab oder liefern sie nicht; die kommt dann beim Anmelden.
+          extensions: { prf: {} } as AuthenticationExtensionsClientInputs,
         },
       })) as PublicKeyCredential | null;
       if (!credential) throw new SyncError('Abgebrochen.');
       rawId = credential.rawId;
       const prf = (credential.getClientExtensionResults() as { prf?: PrfOutputs }).prf;
       secret = prfBytes(prf);
-      // Manche Browser liefern beim Anlegen nur „enabled“ – dann einmal anmelden.
-      if (!secret && prf?.enabled) {
+      // Beim Anlegen kommt meist nur „enabled“ – dann einmal anmelden. Ohne Angabe (undefined) versuchen wir es auch.
+      if (!secret && prf?.enabled !== false) {
         const assertion = (await navigator.credentials.get({
           publicKey: {
             challenge: random(32),
