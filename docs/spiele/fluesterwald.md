@@ -96,7 +96,9 @@ interface WwState {
 - **Wirbelwind:** tauscht `trees[a]` und `trees[b]` und ebenso die Einträge in jedem `known`; `a`, `b` sind öffentlich (stehen in einem `lastWind` der Sicht für die Animation).
 - **`describeMove`:** „Würfeln“, „Mit der 4 zur Lichtung am Bach“ (Feldnamen nur für Baumfelder, sonst „Feld 23“), „Zauber: zum Schloss“, „Baum 7 melden“. Nichts Verdecktes.
 
-## Bot „Eule“ (`src/bots.ts`)
+## Bot „Merkfant“ (`src/bots.ts`)
+
+Porträt „Merkfant“ wie bei Paare finden (`apps/web/src/lib/botPortraits.ts`); der im Plan zuerst genannte Name „Eule“ hatte kein Porträt.
 
 Der Bot sieht nur seine Sicht und vergisst je nach Stufe. Das Vergessen läuft über den Bot-Rng, also bleibt es nachspielbar.
 
@@ -143,7 +145,7 @@ Der Bot sieht nur seine Sicht und vergisst je nach Stufe. Das Vergessen läuft �
 | Glied | Inhalt | Vorgänger |
 |---|---|---|
 | **F1** Regelkern | Spiel anlegen, Wegenetz als Daten (`src/board.ts`), `rules.ts`, `describe.ts`, Optionen, Tests, Server-Eintrag; Oberfläche vorerst schlicht | – |
-| **F2** Bot „Eule“ | drei Stufen mit Vergessen, Bot-Tests, Prüfstand, `BOT_STEP_MS` | F1 |
+| **F2** Bot „Merkfant“ | drei Stufen mit Vergessen, Bot-Tests, Prüfstand, `BOT_STEP_MS` | F1 |
 | **F3** Brett und Bedienung | SVG-Wald, Würfel, Ziele, Zauber, Melden, Blick mit Dauer, Merkzettel, Übergabe, Controller | F1 |
 | **F4** Leben ins Brett | Animationen (Krone hebt sich, Wirbelwind), Klänge, Musik, `prefers-reduced-motion` | F3 |
 | **F5** Freischalten | VR-Katalog, Rauchtest, Prüfstand, Doku, Label, `draft` entfernen auf Cornelius' Wort | F2, F4 |
@@ -155,6 +157,16 @@ F2 und F3 können nach F1 parallel laufen.
 
 - **Entschieden (22.11.2026):** Name „Flüsterwald“ im Narrenhof-Königreich; Bild nur kurz zeigen, Option Merkzettel, Tipp-Knopf aus; Pasch-Zauber „zum Schloss“, „zum Baum“, „Karte wegzaubern“ (kein „Figur ins Dorf“).
 - **Vorgeschlagen:** Schauen nach jedem Teilzug; falscher Tipp schickt ins Dorf (Option milder); Wirbelwind als eigene Wendung, Standard an.
-- **Offen 1:** Wirbelwind standardmäßig an oder aus?
-- **Offen 2:** Liste der 13 Gegenstände.
-- **Offen 3:** Gibt es eine Original-Anleitung zum Abgleich der unsicheren Punkte?
+- **Entschieden (22.11.2026, zweite Runde):** Wirbelwind standardmäßig an; die 13 Gegenstände wie oben vorgeschlagen (Krone, Schlüssel, Laute, Zauberstab, Kochlöffel, Brille, Glocke, Fernrohr, Schreibfeder, Laterne, Ring, Spieluhr, Honigtopf); unsichere Punkte wie im Plan (Schauen nach jedem Teilzug, falscher Tipp ins Dorf mit milderer Option).
+- **Offen:** gemaltes Wappen (vorläufig Ausnahme `WITHOUT_CREST` in `tests/repo.test.ts`), gemalte Medaillons, Bäume und Kulisse (F6), eigene Klänge (Rascheln, Wind).
+
+## Stand (22.11.2026)
+
+F1 bis F5 umgesetzt, ohne `draft`; nach `main` erst auf Cornelius' „deploy“.
+
+- **Regeln** `packages/games/whisper-wood/src/rules.ts`, **Wegenetz** `src/board.ts` (82 Felder, 19 Wege, Baumplätze werden beim Laden so gewählt, dass sie Platz haben), Zugtexte `src/describe.ts`, Optionen in `src/index.ts`.
+- **Abendglocke:** Nach 60 Runden endet die Partie, es gewinnt, wer die meisten Karten hat (Sicherung für die Vertragsprüfung mit Zufallszügen; menschliche Partien dauern etwa 15–25 Runden).
+- **Bot** `src/bots.ts`: Merkdauer leicht 6, mittel 14 Runden im Mittel, schwer unbegrenzt. Gemessen (je 60 Partien zu zweit): schwer gegen mittel 41, gegen leicht 57, gegen Zufall 60 Siege; mittel gegen leicht 52.
+- **Oberfläche** `src/ui/index.tsx`, `styles.css` (Präfix `fw-`): Würfel wählen (Ziele in Würfelfarbe), Trefferflächen für Finger, Blick unter den Baum nur für die Schauende (Blick-Dauer aus der Option), fremder Blick lässt die Krone wackeln, Wirbelwind-Animation, Merkzettel-Plaketten, Zauber- und Melde-Knöpfe, `prefers-reduced-motion`. Gegenstände vorerst als Emoji.
+- **Anbindung:** Server (`apps/server/src/games.ts`, `package.json`), VR-Katalog und Spieltafel (`apps/xr/src/catalog.ts`, `scene/tafel-lines.ts`; Gesehenes nur mit Merkzettel), Rubrik Familie (`apps/web/src/lib/rubriken.ts`), Playlist „Spielabend“, Controller-Note „direct“ (`controllerGrades.json`), `noUndo` (sonst ließe sich neu würfeln).
+- **Prüfungen:** `corepack pnpm check` grün, Rauchtest grün, Prüfstand: 108 Partien, schwer gegen Zufall 8/8.

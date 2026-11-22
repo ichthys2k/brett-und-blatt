@@ -503,6 +503,15 @@
     "textInput": false,
     "unreachable": 0
   },
+  "whisper-wood": {
+    "focusLost": 0,
+    "grade": "direct",
+    "left": 0,
+    "note": "",
+    "presses": 7,
+    "textInput": false,
+    "unreachable": 0
+  },
   "who-am-i": {
     "focusLost": 0,
     "grade": "direct",

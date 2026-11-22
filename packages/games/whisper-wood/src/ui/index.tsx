@@ -1,0 +1,438 @@
+/**
+ * Die Oberfläche von Flüsterwald: ein Wald im Hochformat mit Dorf unten und Schloss in der Mitte,
+ * Wegen, 13 Bäumen und den Figuren. Würfeln, dann für jeden Würfel ein Ziel antippen. Auf einem
+ * Baumfeld hebt sich die Krone nur für den, der schaut, und senkt sich nach ein paar Sekunden.
+ */
+import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
+import { Die3D, FitBox, useEventCounter, useInspectProps, useLatestEvent, useRollCounter, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { useEffect, useState, type CSSProperties, type KeyboardEvent, type SVGProps } from 'react';
+import { BOARD_HEIGHT, BOARD_WIDTH, CASTLE, NODES, PATHS_DRAWN, TREE_SPOTS, VILLAGE } from '../board';
+import { fieldName } from '../describe';
+import { ITEM_NAMES, isDouble, wanted, type Item, type WoodMove, type WoodState } from '../rules';
+import './styles.css';
+
+const PLAYERS = [
+  { name: 'Rot', fill: '#DC2626', mark: '●' },
+  { name: 'Blau', fill: '#2563EB', mark: '▲' },
+  { name: 'Grün', fill: '#15803D', mark: '■' },
+  { name: 'Gelb', fill: '#CA8A04', mark: '★' },
+  { name: 'Lila', fill: '#9333EA', mark: '◆' },
+  { name: 'Türkis', fill: '#0D9488', mark: '✚' },
+] as const;
+
+/** Die verlorenen Dinge als Zeichen (gemalte Medaillons folgen später, Plan F6). */
+export const ITEM_EMOJI: Record<Item, string> = {
+  crown: '👑',
+  key: '🗝️',
+  lute: '🪕',
+  wand: '🪄',
+  spoon: '🥄',
+  glasses: '👓',
+  bell: '🔔',
+  spyglass: '🔭',
+  quill: '🪶',
+  lantern: '🏮',
+  ring: '💍',
+  musicbox: '🎵',
+  honey: '🍯',
+};
+
+/** Farben der Ziele je Würfel (erster, zweiter). */
+const DIE_CLASS = ['fw-target-a', 'fw-target-b'] as const;
+
+const CASTLE_POS = { x: NODES[CASTLE]!.x, y: NODES[CASTLE]!.y - 170 };
+
+function activate(handler: () => void) {
+  return {
+    role: 'button' as const,
+    tabIndex: 0,
+    onClick: handler,
+    onKeyDown: (e: KeyboardEvent) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        handler();
+      }
+    },
+  };
+}
+
+/** Die Großansicht liefert Ereignisse für HTML-Elemente; im SVG funktionieren sie genauso. */
+const svgProps = (props: object) => props as SVGProps<SVGGElement>;
+
+function itemInspect(item: Item) {
+  return { title: ITEM_NAMES[item], emoji: ITEM_EMOJI[item], lines: ['Eines der 13 Dinge, die die Königin im Flüsterwald verloren hat.'] };
+}
+
+/** Ein Ding auf einer kleinen Tafel (gefunden oder im Merkzettel). */
+function ItemBadge({ item, x, y, small }: { item: Item; x: number; y: number; small?: boolean }) {
+  const inspect = useInspectProps(() => itemInspect(item));
+  const r = small ? 22 : 30;
+  return (
+    <g className={`fw-badge${small ? ' fw-badge-small' : ''}`} transform={`translate(${x} ${y})`} {...svgProps(inspect)}>
+      <circle r={r} />
+      <text className="fw-emoji" y={small ? 9 : 12} fontSize={small ? 26 : 36}>
+        {ITEM_EMOJI[item]}
+      </text>
+    </g>
+  );
+}
+
+/** Ein Baum: Stamm und Krone, Nummer auf der Krone. */
+function Tree({ number, lifted, wiggle }: { number: number; lifted: boolean; wiggle: boolean }) {
+  return (
+    <g className={`fw-tree-shape${lifted ? ' fw-tree-lifted' : ''}${wiggle ? ' fw-tree-wiggle' : ''}`}>
+      <ellipse className="fw-tree-shadow" cx="0" cy="34" rx="44" ry="12" />
+      <g className="fw-crown">
+        <rect className="fw-trunk" x="-9" y="6" width="18" height="30" rx="4" />
+        <circle className="fw-leaves" cx="0" cy="-14" r="40" />
+        <circle className="fw-leaves fw-leaves-light" cx="-16" cy="-26" r="20" />
+        <circle className="fw-leaves" cx="20" cy="-6" r="22" />
+        <text className="fw-tree-number" y="-6">
+          {number}
+        </text>
+      </g>
+    </g>
+  );
+}
+
+function Pawn({ seat }: { seat: SeatId }) {
+  const style = PLAYERS[seat % PLAYERS.length]!;
+  return (
+    <g className="fw-pawn-shape">
+      <ellipse cx="0" cy="18" rx="18" ry="6" className="fw-pawn-shadow" />
+      <path d="M-15 16 q15 -50 30 0 z" fill={style.fill} stroke="#1f2937" strokeWidth="2.5" />
+      <circle cy="-16" r="12" fill={style.fill} stroke="#1f2937" strokeWidth="2.5" />
+      <text y="10" className="fw-pawn-mark">
+        {style.mark}
+      </text>
+    </g>
+  );
+}
+
+/** Versatz mehrerer Figuren auf einem Feld (im Dorf in einer Reihe). */
+function crowdOffset(index: number, count: number, wide: boolean): { dx: number; dy: number } {
+  if (count <= 1) return { dx: 0, dy: 0 };
+  const spread = wide ? 46 : 20;
+  return { dx: (index - (count - 1) / 2) * spread, dy: wide ? 0 : (index % 2) * 8 - 4 };
+}
+
+interface PeekShow {
+  key: number;
+  tree: number;
+  item: Item | null;
+  own: boolean;
+}
+
+function Board({ view, legalMoves, onMove, events, viewer, seatNames }: BoardProps<WoodState, WoodMove>) {
+  const [selectedDie, setSelectedDie] = useState(0);
+  const [magicTree, setMagicTree] = useState(false);
+  const [peek, setPeek] = useState<PeekShow | null>(null);
+
+  const me = viewer === 'spectator' ? null : viewer;
+  const name = (seat: SeatId) => seatNames[seat] ?? PLAYERS[seat % PLAYERS.length]!.name;
+  const canRoll = legalMoves.some((m) => m.type === 'roll');
+  const guessing = legalMoves.some((m) => m.type === 'guess');
+  const stepMoves = legalMoves.filter((m): m is Extract<WoodMove, { type: 'step' }> => m.type === 'step');
+  const magicMoves = legalMoves.filter((m) => m.type === 'magic');
+  const canSkip = legalMoves.some((m) => m.type === 'skip');
+  const item = wanted(view);
+
+  // Würfel dieses Zugs mit ihrem Platz (0/1) und ob sie noch zu ziehen sind.
+  const dice = view.dice ?? null;
+  const usable = (index: number) => {
+    if (!dice) return false;
+    const value = dice[index]!;
+    const before = index === 1 && dice[0] === dice[1] ? 1 : 0;
+    return view.left.filter((d) => d === value).length > before;
+  };
+  const usableDice = [0, 1].filter(usable);
+  const activeDie = usableDice.includes(selectedDie) ? selectedDie : (usableDice[0] ?? 0);
+  const activeValue = dice?.[activeDie] ?? null;
+  const targets = stepMoves.filter((m) => m.die === activeValue);
+
+  useEffect(() => {
+    if (!guessing && magicMoves.length === 0) setMagicTree(false);
+  }, [guessing, magicMoves.length]);
+
+  // Würfel und Wurf-Zähler für die Animation.
+  const rollKey = useRollCounter(events);
+  useEffect(() => setSelectedDie(0), [rollKey]);
+
+  // Blick unter den Baum: eigener Blick zeigt das Ding, fremder lässt die Krone wackeln.
+  const peekEvent = useLatestEvent(events, (e) => e.type === 'peeked');
+  useEffect(() => {
+    const e = peekEvent.event;
+    if (!e || peekEvent.count === 0) return;
+    const own = me !== null && e.seat === me && typeof e.item === 'string';
+    setPeek({ key: peekEvent.count, tree: e.tree as number, item: own ? (e.item as Item) : null, own });
+    const timer = setTimeout(() => setPeek((p) => (p?.key === peekEvent.count ? null : p)), own ? view.peekSeconds * 1000 : 900);
+    return () => clearTimeout(timer);
+    // Nur bei einem neuen Blick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [peekEvent.count]);
+
+  const windKey = useEventCounter(events, (e) => e.type === 'wind');
+  const guessEvent = useLatestEvent(events, (e) => e.type === 'guessed');
+  const fresh = (type: string) => events.find((e: GameEvent) => e.type === type);
+
+  // Was gerade geschah (Meldung im Schloss, Figur ins Dorf) und was jetzt zu tun ist.
+  const news = (() => {
+    const guessed = fresh('guessed');
+    if (guessed) {
+      const who = name(guessed.seat as SeatId);
+      if (guessed.correct) return `${who} hat ${ITEM_NAMES[guessed.item as Item]} unter Baum ${(guessed.tree as number) + 1} gefunden!${fresh('wind') ? ' Ein Wirbelwind fegt durch den Wald …' : ''}`;
+      return `${who} lag falsch: Unter Baum ${(guessed.tree as number) + 1} liegt etwas anderes.`;
+    }
+    const home = fresh('sentHome');
+    if (home) return `${name(home.seat as SeatId)} muss zurück ins Dorf.`;
+    const shuffled = fresh('wishShuffled');
+    if (shuffled) return 'Die Wunschkarte ist weggezaubert.';
+    return '';
+  })();
+  const todo = (() => {
+    if (view.winners !== null) {
+      if (view.winners.length === 0) return 'Die Abendglocke läutet – niemand hat etwas gefunden.';
+      return `${view.winners.map(name).join(' und ')} ${view.winners.length > 1 ? 'gewinnen' : 'gewinnt'}!`;
+    }
+    if (guessing) return item ? `Am Schlosstor! Unter welchem Baum liegt ${ITEM_NAMES[item]}?` : 'Am Schlosstor!';
+    if (magicTree) return 'Zauber: Tipp einen Baum an.';
+    if (canRoll) return 'Würfle!';
+    if (canSkip) return 'Kein Zug möglich.';
+    if (stepMoves.length > 0) return `Zieh ${activeValue} ${activeValue === 1 ? 'Feld' : 'Felder'}: Tipp ein leuchtendes Ziel an.${isDouble(view) ? ' Pasch – du darfst auch zaubern!' : ''}`;
+    return news ? '' : `${name(view.turn)} ist dran.`;
+  })();
+  const status = view.winners !== null ? todo : [news, todo].filter(Boolean).join(' ');
+
+  // Figuren nach Feld gruppieren.
+  const crowds = new Map<number, SeatId[]>();
+  view.pos.forEach((field, seat) => crowds.set(field, [...(crowds.get(field) ?? []), seat]));
+
+  const ownKnown = me !== null ? (view.known[me] ?? []) : [];
+  const guessTargets = new Set(legalMoves.flatMap((m) => (m.type === 'guess' ? [m.tree] : [])));
+  const magicTargets = new Set(magicMoves.flatMap((m) => (m.type === 'magic' && m.kind === 'tree' ? [m.tree] : [])));
+  const lastGuess = guessEvent.event && fresh('guessed') ? (guessEvent.event.tree as number) : null;
+
+  const wishInspect = useInspectProps(item ? () => itemInspect(item) : undefined);
+
+  return (
+    <div className="fw-wrap">
+      <div className="fw-board-area">
+        <FitBox ratio={BOARD_WIDTH / BOARD_HEIGHT}>
+          <svg className="fw-board" viewBox={`0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`} role="group" aria-label="Flüsterwald">
+            <rect className="fw-ground" x="6" y="6" width={BOARD_WIDTH - 12} height={BOARD_HEIGHT - 12} rx="40" />
+            {/* Wege */}
+            {PATHS_DRAWN.map((path, i) => (
+              <polyline key={i} className="fw-path" points={path.fields.map((f) => `${NODES[f]!.x},${NODES[f]!.y}`).join(' ')} />
+            ))}
+            {/* Dorf */}
+            <g className="fw-village" transform={`translate(${NODES[VILLAGE]!.x} ${NODES[VILLAGE]!.y})`}>
+              <ellipse rx="150" ry="52" className="fw-village-ground" />
+              {[-120, 96].map((dx) => (
+                <g key={dx} transform={`translate(${dx} -20)`} className="fw-house">
+                  <rect x="-22" y="-10" width="44" height="34" />
+                  <path d="M-28 -8 L0 -34 L28 -8 z" />
+                </g>
+              ))}
+              <text className="fw-label" y="44">
+                Dorf
+              </text>
+            </g>
+            {/* Schloss */}
+            <g className="fw-castle" transform={`translate(${CASTLE_POS.x} ${CASTLE_POS.y})`}>
+              <rect className="fw-wall" x="-120" y="-60" width="240" height="150" rx="6" />
+              {[-130, 92].map((x) => (
+                <g key={x}>
+                  <rect className="fw-tower" x={x} y="-110" width="38" height="200" rx="4" />
+                  <path className="fw-roof" d={`M${x - 6} -108 L${x + 19} -160 L${x + 44} -108 z`} />
+                </g>
+              ))}
+              <path className="fw-gate" d="M-34 90 v-50 a34 34 0 0 1 68 0 v50 z" />
+              <g className="fw-wish" aria-label={item ? `Gesucht: ${ITEM_NAMES[item]}` : 'Keine Wunschkarte mehr'} {...svgProps(wishInspect)}>
+                <rect x="-74" y="-48" width="148" height="80" rx="12" />
+                <text className="fw-wish-title" y="-26">
+                  Gesucht
+                </text>
+                <text className="fw-emoji" y="22" fontSize="44">
+                  {item ? ITEM_EMOJI[item] : '–'}
+                </text>
+              </g>
+            </g>
+            {/* Felder */}
+            {NODES.filter((n) => n.kind === 'path' || n.kind === 'junction').map((node) => (
+              <circle key={node.id} className={`fw-field${node.tree !== null ? ' fw-field-tree' : ''}`} cx={node.x} cy={node.y} r={node.tree !== null ? 25 : 21} />
+            ))}
+            <g className="fw-key" transform={`translate(${NODES[CASTLE]!.x} ${NODES[CASTLE]!.y})`}>
+              <circle r="30" />
+              <text className="fw-emoji" y="10" fontSize="30">
+                🔑
+              </text>
+            </g>
+            {/* Bäume */}
+            {TREE_SPOTS.map((spot, tree) => {
+              const node = NODES[spot.field]!;
+              const found = view.found[tree];
+              const foundItem = found ? view.trees[tree] : null;
+              const memoItem = view.memo && !found ? (ownKnown[tree] ?? null) : null;
+              const lifted = peek !== null && peek.tree === tree && peek.own;
+              const wiggle = peek !== null && peek.tree === tree && !peek.own;
+              const clickable = (guessing && guessTargets.has(tree)) || (magicTree && magicTargets.has(tree));
+              const wind = view.lastWind?.includes(tree) ? view.lastWind : null;
+              const other = wind ? TREE_SPOTS[wind[0] === tree ? wind[1] : wind[0]]! : null;
+              const windStyle = other ? ({ '--fw-dx': `${other.x - spot.x}px`, '--fw-dy': `${other.y - spot.y}px` } as CSSProperties) : undefined;
+              const label = `Baum ${tree + 1}${found && foundItem ? `, gefunden: ${ITEM_NAMES[foundItem]}` : ''}${memoItem ? `, gesehen: ${ITEM_NAMES[memoItem]}` : ''}`;
+              const onPick = () => {
+                if (guessing) onMove({ type: 'guess', tree });
+                else {
+                  setMagicTree(false);
+                  onMove({ type: 'magic', kind: 'tree', tree });
+                }
+              };
+              return (
+                <g key={tree}>
+                  <line className="fw-tree-link" x1={node.x} y1={node.y} x2={spot.x} y2={spot.y} />
+                  <g transform={`translate(${spot.x} ${spot.y})`}>
+                    <g key={wind ? `w${windKey}` : 'still'} className={wind ? 'fw-tree-wind' : undefined} style={windStyle}>
+                      <g
+                        className={`fw-tree${clickable ? ' fw-tree-pick' : ''}${found ? ' fw-tree-found' : ''}${lastGuess === tree ? ' fw-tree-guessed' : ''}`}
+                        aria-label={clickable ? `${label} – ${guessing ? 'melden' : 'hinzaubern'}` : label}
+                        {...(clickable ? activate(onPick) : { role: 'img' })}
+                      >
+                        {clickable && <circle className="fw-tree-ring" r="56" cy="-8" />}
+                        {lifted && peek?.item && (
+                          <g className="fw-peek-item">
+                            <circle r="46" cy="4" />
+                            <text className="fw-emoji" y="24" fontSize="60">
+                              {ITEM_EMOJI[peek.item]}
+                            </text>
+                          </g>
+                        )}
+                        <Tree number={tree + 1} lifted={lifted || found} wiggle={wiggle} />
+                        {foundItem && <ItemBadge item={foundItem} x={0} y={8} />}
+                        {memoItem && <ItemBadge item={memoItem} x={32} y={22} small />}
+                      </g>
+                    </g>
+                  </g>
+                </g>
+              );
+            })}
+            {/* Ziele des gewählten Würfels */}
+            {targets.map((move) => {
+              const node = NODES[move.to]!;
+              return (
+                <g key={`t${move.to}`} className={`fw-target ${DIE_CLASS[activeDie]}`} aria-label={`Mit der ${move.die} zu ${fieldName(move.to)}`} {...activate(() => onMove(move))}>
+                  {/* Unsichtbare, größere Trefferfläche für Finger. */}
+                  <circle className="fw-target-hit" cx={node.x} cy={node.y} r="46" />
+                  <circle className="fw-target-ring" cx={node.x} cy={node.y} r={move.to === CASTLE ? 38 : 30} />
+                </g>
+              );
+            })}
+            {/* Figuren */}
+            {[...crowds.entries()].flatMap(([field, seats]) =>
+              seats.map((seat, index) => {
+                const node = NODES[field]!;
+                const { dx, dy } = crowdOffset(index, seats.length, field === VILLAGE);
+                return (
+                  <g
+                    key={`p${seat}`}
+                    className={`fw-pawn${seat === view.turn && view.winners === null ? ' fw-pawn-turn' : ''}`}
+                    style={{ transform: `translate(${node.x + dx}px, ${node.y + dy - 14}px)` }}
+                    aria-label={`${name(seat)}: ${fieldName(field)}`}
+                    role="img"
+                  >
+                    <Pawn seat={seat} />
+                  </g>
+                );
+              }),
+            )}
+          </svg>
+        </FitBox>
+      </div>
+      <div className="fw-controls">
+        <div className="fw-dice" role="group" aria-label="Würfel">
+          {[0, 1].map((index) => {
+            const value = dice?.[index] ?? null;
+            const selectable = !canRoll && usable(index) && stepMoves.length > 0;
+            const label = canRoll ? 'Würfeln' : value === null ? 'Würfel' : `Würfel ${value}${usable(index) ? (activeDie === index ? ', gewählt' : ', wählen') : ', gezogen'}`;
+            return (
+              <button
+                key={index}
+                type="button"
+                className={`fw-die${activeDie === index && selectable ? ' fw-die-active' : ''}${dice && !usable(index) ? ' fw-die-used' : ''} ${DIE_CLASS[index]}`}
+                onClick={canRoll ? () => onMove({ type: 'roll' }) : selectable ? () => setSelectedDie(index) : undefined}
+                disabled={!canRoll && !selectable}
+                aria-label={label}
+              >
+                <Die3D value={value} rollKey={rollKey} delayMs={index * 90} inviting={canRoll} crit={dice !== null && dice[0] === dice[1]} />
+              </button>
+            );
+          })}
+        </div>
+        <div className="fw-info">
+          <p className="fw-status" aria-live="polite">
+            {status}
+          </p>
+          <p className="fw-cards">
+            Wunschkarten: {view.wishes.length} · {me !== null ? `Deine Karten: ${view.cards[me]!.map((c) => ITEM_EMOJI[c]).join(' ') || '–'}` : `Runde ${view.round}`}
+          </p>
+        </div>
+        <div className="fw-actions">
+          {magicMoves.some((m) => m.type === 'magic' && m.kind === 'castle') && (
+            <button type="button" className="bub-game-button fw-action" onClick={() => onMove({ type: 'magic', kind: 'castle' })}>
+              🏰 Zum Schloss
+            </button>
+          )}
+          {magicTargets.size > 0 && (
+            <button type="button" className={`bub-game-button fw-action${magicTree ? ' bub-game-button-primary' : ''}`} aria-pressed={magicTree} onClick={() => setMagicTree((v) => !v)}>
+              🌳 Zu einem Baum
+            </button>
+          )}
+          {magicMoves.some((m) => m.type === 'magic' && m.kind === 'shuffle') && (
+            <button type="button" className="bub-game-button fw-action" onClick={() => onMove({ type: 'magic', kind: 'shuffle' })}>
+              🃏 Karte wegzaubern
+            </button>
+          )}
+          {guessing && (
+            <button type="button" className="bub-game-button fw-action" onClick={() => onMove({ type: 'wait' })}>
+              Nicht melden
+            </button>
+          )}
+          {canSkip && (
+            <button type="button" className="bub-game-button bub-game-button-primary fw-action" onClick={() => onMove({ type: 'skip' })}>
+              Weiter
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SeatSymbol({ seat, className = '' }: { seat: SeatId; seats?: number; className?: string }) {
+  const style = PLAYERS[Number(seat) % PLAYERS.length]!;
+  return (
+    <span className={`fw-symbol ${className}`} style={{ background: style.fill }} aria-hidden="true">
+      {style.mark}
+    </span>
+  );
+}
+
+export const gameUi: GameUi<WoodState, WoodMove> = {
+  Board,
+  SeatSymbol,
+  seatLabel: (seat) => PLAYERS[Number(seat) % PLAYERS.length]!.name,
+  seatDetail: (view, seat) => {
+    const field = view.pos[seat];
+    return field === undefined ? null : fieldName(field);
+  },
+  seatScore: (view, seat) => view.cards[seat]?.length ?? 0,
+  sounds: {
+    rolled: 'wuerfeln',
+    moved: 'stein-ziehen',
+    sentHome: 'stein-schlagen',
+    peeked: 'karte-umdrehen',
+    found: 'nh-jubel',
+    missed: 'stein-fallen',
+    wind: 'steine-wenden',
+    win: 'sieg',
+  },
+};
