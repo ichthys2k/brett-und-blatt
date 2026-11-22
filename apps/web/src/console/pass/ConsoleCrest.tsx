@@ -53,6 +53,7 @@ export function ConsoleCrest({ name, onClose }: { name: string; onClose: () => v
         label={t('crest.colors')}
         hint={t('crest.notice')}
         mode="dialog"
+        search={t('crest.search')}
         value={safe.colors}
         onChange={(colors) => change({ colors })}
         choices={CREST_COLOR_SETS.map((set) => ({
@@ -69,6 +70,7 @@ export function ConsoleCrest({ name, onClose }: { name: string; onClose: () => v
           ),
           hint: [CREST_GROUP_LABELS[set.group], set.colorNames, lockHint('colors', set.id)].filter(Boolean).join(' · '),
           disabled: Boolean(lockHint('colors', set.id)),
+          searchText: `${set.name} ${set.colorNames} ${CREST_GROUP_LABELS[set.group]}`,
         }))}
       />
       {CREST_ORNAMENTS.map((value) => (

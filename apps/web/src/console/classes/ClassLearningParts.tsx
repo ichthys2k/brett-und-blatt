@@ -27,7 +27,7 @@ import {
 import { classAct } from '../../lib/classes';
 import { navigate, paths } from '../../lib/router';
 import type { ClassApply } from '../../lib/useClass';
-import { DUE_NOTICE } from '../../screens/ClassLearning';
+import { DUE_NOTICE } from '../../lib/classLearningText';
 import { LinkDialog } from '../LinkDialog';
 
 /*

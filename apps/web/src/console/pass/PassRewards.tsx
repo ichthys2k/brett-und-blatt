@@ -21,7 +21,7 @@ import { currentProgress, setRewardsHidden, useRewardsHidden } from '../../lib/r
 import { categoryStamp, learnStampDescription, learnStamps, STAMP_ICON, stampCount, stampDescription, stampsFor } from '../../lib/stamps';
 import { storage } from '../../lib/storage';
 import { levelOf, LEVELS, nextLevelGaps } from '../../lib/stufen';
-import { CATEGORIES } from '../../screens/Home';
+import { CATEGORIES } from '../../lib/rubriken';
 import { ConsoleCrest } from './ConsoleCrest';
 import { ConsoleLoading } from '../ConsoleState';
 

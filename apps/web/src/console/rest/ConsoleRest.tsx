@@ -13,7 +13,7 @@ import { GAME_SERVER } from '../../lib/server';
 import { STAMP_ICON, STAMP_LABEL } from '../../lib/stamps';
 import { LEVELS } from '../../lib/stufen';
 import { operatorWhat, useOperator, type OperatorKind } from '../../lib/useOperator';
-import { ImprintText, PrivacyText } from '../../screens/Legal';
+import { ImprintText, PrivacyText } from '../../components/LegalTexts';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { ConsoleLoading } from '../ConsoleState';
 

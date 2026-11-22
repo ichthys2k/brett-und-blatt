@@ -22,13 +22,7 @@ import { saveOwnProfile } from '../lib/playerPass';
 import { paths } from '../lib/router';
 import { storage, type Profile } from '../lib/storage';
 import { Avatar } from '../components/Avatar';
-
-export const OUTCOME_ICON = { win: '🏆', draw: '🤝', loss: '▫️' } as const;
-
-export function describe(game: PlayedGame): string {
-  const others = game.seats.filter((seat) => !seat.you).map((seat) => `${seat.avatar ?? (seat.kind === 'bot' ? '🤖' : '🙂')} ${seat.name}`);
-  return others.join(', ');
-}
+import { OUTCOME_ICON, describe } from '../lib/passText';
 
 /** Bot-Wertung (#144): je Spiel Leistungszahl oder Siegquote gegen die Bots und die Form. */
 export function BotRating() {

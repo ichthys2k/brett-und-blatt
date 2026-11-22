@@ -12,7 +12,7 @@ import { games } from '../lib/registry';
 import { loadLearnBook } from '../lib/learnStore';
 import { categoryStamp, learnStampDescription, learnStamps, STAMP_ICON, stampCount, stampDescription, stampsFor } from '../lib/stamps';
 import { storage } from '../lib/storage';
-import { CATEGORIES } from '../screens/Home';
+import { CATEGORIES } from '../lib/rubriken';
 
 const date = (at: number | null) => (at ? new Date(at).toLocaleDateString('de-DE', { dateStyle: 'medium' }) : null);
 

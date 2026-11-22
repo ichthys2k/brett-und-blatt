@@ -1,6 +1,9 @@
 import { KnsSubTabs, useInputContext, useInputIntent, useInputSource, usePromptItems, type PromptItem } from '@brett-und-blatt/ui';
 import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Avatar } from '../components/Avatar';
+import { passBook } from '../lib/passes';
+import { ConsolePassSwitch, usePassStartAsk } from './pass/ConsolePassSwitch';
 import { t } from '../i18n';
 import { navigate, useRoute } from '../lib/router';
 import { storage } from '../lib/storage';
@@ -29,6 +32,8 @@ function ConsoleStatus({ compact }: { compact: boolean }) {
   const { connectedGamepads } = useInputSource();
   const profile = storage.loadProfile();
   const [clock, setClock] = useState(clockText);
+  const [switching, setSwitching] = useState(false);
+  usePassStartAsk(() => setSwitching(true));
   useEffect(() => {
     if (compact) return undefined;
     const id = window.setInterval(() => setClock(clockText()), 30_000);
@@ -36,14 +41,16 @@ function ConsoleStatus({ compact }: { compact: boolean }) {
   }, [compact]);
   return (
     <div className="kns-status">
-      {profile && (
-        <span className="inline-flex items-center gap-2">
+      {(profile || passBook.list().length > 0) && (
+        // „Wer spielt?“ (#704): Pass wechseln, neu anlegen, mit PIN schützen.
+        <button type="button" className="kns-status-pass" aria-label={profile ? `${t('passes.button')}: ${profile.name}` : t('passes.button')} aria-haspopup="dialog" onClick={() => setSwitching(true)}>
           <span className="kns-status-avatar" aria-hidden="true">
-            <Avatar value={profile.avatar} />
+            {profile ? <Avatar value={profile.avatar} /> : '🙂'}
           </span>
-          {!compact && <span>{profile.name}</span>}
-        </span>
+          {!compact && <span>{profile?.name ?? t('passes.button')}</span>}
+        </button>
       )}
+      {switching && createPortal(<ConsolePassSwitch onClose={() => setSwitching(false)} />, document.body)}
       {!compact && connectedGamepads > 0 && <span aria-label={t('console.gamepads', { count: connectedGamepads })}>🎮 {connectedGamepads}</span>}
       {!compact && <span aria-hidden="true">{clock}</span>}
     </div>
