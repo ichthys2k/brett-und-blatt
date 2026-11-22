@@ -115,7 +115,7 @@ function Stage({ view, reveal, canDraw, onDraw, callerName }: { view: BingoState
           </ol>
         )}
         {canDraw ? (
-          <button type="button" className="bg-button bg-draw" disabled={spinning} onClick={onDraw}>
+          <button type="button" className="bg-button bg-draw bub-game-button bub-game-primary" disabled={spinning} onClick={onDraw}>
             🎱 {shown === 0 ? 'Erste Zahl ziehen' : 'Nächste Zahl'}
           </button>
         ) : (
@@ -210,7 +210,7 @@ function Card({
         })}
       </div>
       <div className="bg-card-foot">
-        <button type="button" className={`bg-button bg-shout ${left === 0 && canShout ? 'bg-ready' : ''}`} disabled={!shoutReady} onClick={shout}>
+        <button type="button" className={`bg-button bg-shout ${left === 0 && canShout ? 'bg-ready' : ''} bub-game-button`} disabled={!shoutReady} onClick={shout}>
           Bingo!
         </button>
         <p className="bg-help">{status}</p>

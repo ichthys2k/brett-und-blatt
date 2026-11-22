@@ -71,7 +71,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
               </li>
             ))}
           </ol>
-          <button type="button" className="tl-send" onClick={() => onMove({ type: 'answer', answer: order })}>
+          <button type="button" className="tl-send bub-game-button bub-game-primary" onClick={() => onMove({ type: 'answer', answer: order })}>
             Abgeben
           </button>
         </>

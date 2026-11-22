@@ -337,12 +337,12 @@ function Board({ view, legalMoves, onMove, viewer, hint, seatNames, table, handO
           </small>
         </span>
         {draw && (
-          <button type="button" className="dm-button dm-primary" onClick={() => onMove(draw)}>
+          <button type="button" className="dm-button dm-primary bub-game-button bub-game-primary" onClick={() => onMove(draw)}>
             Ziehen
           </button>
         )}
         {pass && (
-          <button type="button" className="dm-button dm-primary" onClick={() => onMove(pass)}>
+          <button type="button" className="dm-button dm-primary bub-game-button bub-game-primary" onClick={() => onMove(pass)}>
             Passen
           </button>
         )}

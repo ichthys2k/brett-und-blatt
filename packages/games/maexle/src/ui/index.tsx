@@ -252,7 +252,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, events, hint, tabl
       <div className="mx-controls">
         {canRoll && (
           <div className="mx-actions">
-            <button type="button" className={`mx-button mx-primary ${hintKey === 'roll' ? 'mx-hint' : ''}`} onClick={() => onMove({ type: 'roll' })}>
+            <button type="button" className={`mx-button mx-primary ${hintKey === 'roll' ? 'mx-hint' : ''} bub-game-button bub-game-primary`} onClick={() => onMove({ type: 'roll' })}>
               🎲 Würfeln
             </button>
             {shakeOn && shake.allowed && <p className="mx-help">… oder das Handy schütteln</p>}
@@ -278,14 +278,14 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, events, hint, tabl
               {last.blind ? ' (blind)' : ''}
             </p>
             <div className="mx-actions mx-row">
-              <button type="button" className={`mx-button ${hintKey === 'believe' ? 'mx-hint' : ''}`} onClick={() => onMove({ type: 'believe' })}>
+              <button type="button" className={`mx-button ${hintKey === 'believe' ? 'mx-hint' : ''} bub-game-button`} onClick={() => onMove({ type: 'believe' })}>
                 {last.value === MAEXLE ? `Glauben (−1 ${view.scoring === 'lives' ? '❤️' : 'Punkt'})` : '🙂 Glauben und würfeln'}
               </button>
-              <button type="button" className={`mx-button mx-danger ${hintKey === 'doubt' ? 'mx-hint' : ''}`} onClick={() => onMove({ type: 'doubt' })}>
+              <button type="button" className={`mx-button mx-danger ${hintKey === 'doubt' ? 'mx-hint' : ''} bub-game-button bub-game-danger`} onClick={() => onMove({ type: 'doubt' })}>
                 🤨 Anzweifeln
               </button>
               {blindValues.size > 0 && (
-                <button type="button" className="mx-button" aria-expanded={blindOpen} onClick={() => setBlindOpen((open) => !open)}>
+                <button type="button" className="mx-button bub-game-button" aria-expanded={blindOpen} onClick={() => setBlindOpen((open) => !open)}>
                   🙈 Blind weitergeben
                 </button>
               )}

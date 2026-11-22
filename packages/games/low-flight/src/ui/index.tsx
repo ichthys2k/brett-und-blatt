@@ -364,7 +364,7 @@ export function LowFlightBoard({ view, legalMoves, onMove, viewer, activeSeat, s
               {hiddenSlots(mine.grid).length > 0 && (
                 <button
                   type="button"
-                  className={`lf-button${discarding ? ' lf-button-on' : ''}`}
+                  className={`lf-button${discarding ? ' lf-button-on' : ''} bub-game-button`}
                   onClick={() => {
                     setActionState({ type: 'none' });
                     setDiscarding((d) => !d);
@@ -374,14 +374,14 @@ export function LowFlightBoard({ view, legalMoves, onMove, viewer, activeSeat, s
                 </button>
               )}
               {legalMoves.some((m) => m.type === 'actionExtraTurn') && (
-                <button type="button" className="lf-button lf-action-btn" onClick={() => onMove({ type: 'actionExtraTurn' })}>
+                <button type="button" className="lf-button lf-action-btn bub-game-button" onClick={() => onMove({ type: 'actionExtraTurn' })}>
                   ⚡ Doppelzug (Nochmal)
                 </button>
               )}
               {legalMoves.some((m) => m.type === 'actionPeek') && (
                 <button
                   type="button"
-                  className={`lf-button lf-action-btn${actionState.type === 'peek' ? ' lf-button-on' : ''}`}
+                  className={`lf-button lf-action-btn${actionState.type === 'peek' ? ' lf-button-on' : ''} bub-game-button`}
                   onClick={() => {
                     setDiscarding(false);
                     setActionState((s) => (s.type === 'peek' ? { type: 'none' } : { type: 'peek' }));
@@ -393,7 +393,7 @@ export function LowFlightBoard({ view, legalMoves, onMove, viewer, activeSeat, s
               {legalMoves.some((m) => m.type === 'actionSwap') && (
                 <button
                   type="button"
-                  className={`lf-button lf-action-btn${actionState.type === 'swap' ? ' lf-button-on' : ''}`}
+                  className={`lf-button lf-action-btn${actionState.type === 'swap' ? ' lf-button-on' : ''} bub-game-button`}
                   onClick={() => {
                     setDiscarding(false);
                     setActionState((s) => (s.type === 'swap' ? { type: 'none' } : { type: 'swap' }));
@@ -405,7 +405,7 @@ export function LowFlightBoard({ view, legalMoves, onMove, viewer, activeSeat, s
               {legalMoves.some((m) => m.type === 'actionDoubleFlip') && (
                 <button
                   type="button"
-                  className={`lf-button lf-action-btn${actionState.type === 'doubleFlip' ? ' lf-button-on' : ''}`}
+                  className={`lf-button lf-action-btn${actionState.type === 'doubleFlip' ? ' lf-button-on' : ''} bub-game-button`}
                   onClick={() => {
                     setDiscarding(false);
                     setActionState((s) => (s.type === 'doubleFlip' ? { type: 'none' } : { type: 'doubleFlip' }));

@@ -148,7 +148,7 @@ function FieldSheet({ view, field, name, onClose }: { view: MarketView; field: n
         ) : (
           <div>{SPECIAL[field] ?? 'Sonderfeld'}</div>
         )}
-        <button type="button" className="mkt-btn" onClick={onClose}>
+        <button type="button" className="mkt-btn bub-game-button" onClick={onClose}>
           Schließen
         </button>
       </div>
@@ -192,22 +192,22 @@ function ManageSheet({ view, seat, legalMoves, onMove, onClose }: { view: Market
               </span>
               <span className="mkt-actions">
                 {has('build', f) && (
-                  <button type="button" className="mkt-btn" onClick={() => onMove({ type: 'build', field: f })}>
+                  <button type="button" className="mkt-btn bub-game-button" onClick={() => onMove({ type: 'build', field: f })}>
                     Bauen ({buildCost(view, g)})
                   </button>
                 )}
                 {has('sellBuild', f) && (
-                  <button type="button" className="mkt-btn" onClick={() => onMove({ type: 'sellBuild', field: f })}>
+                  <button type="button" className="mkt-btn bub-game-button" onClick={() => onMove({ type: 'sellBuild', field: f })}>
                     Bau verkaufen
                   </button>
                 )}
                 {has('mortgage', f) && (
-                  <button type="button" className="mkt-btn" onClick={() => onMove({ type: 'mortgage', field: f })}>
+                  <button type="button" className="mkt-btn bub-game-button" onClick={() => onMove({ type: 'mortgage', field: f })}>
                     Verpfänden (+{Math.ceil(priceOf(f) / 2)})
                   </button>
                 )}
                 {has('redeem', f) && (
-                  <button type="button" className="mkt-btn" onClick={() => onMove({ type: 'redeem', field: f })}>
+                  <button type="button" className="mkt-btn bub-game-button" onClick={() => onMove({ type: 'redeem', field: f })}>
                     Auslösen ({redeemCost(f)})
                   </button>
                 )}
@@ -216,11 +216,11 @@ function ManageSheet({ view, seat, legalMoves, onMove, onClose }: { view: Market
           );
         })}
         {asks.map((m) => (
-          <button key={m.guild} type="button" className="mkt-btn" onClick={() => { onMove(m); onClose(); }}>
+          <button key={m.guild} type="button" className="mkt-btn bub-game-button" onClick={() => { onMove(m); onClose(); }}>
             🤝 Partnerschaft bei den {GUILDS[m.guild]!.name}n anbieten
           </button>
         ))}
-        <button type="button" className="mkt-btn mkt-btn-main" onClick={onClose}>
+        <button type="button" className="mkt-btn mkt-btn-main bub-game-button bub-game-primary" onClick={onClose}>
           Fertig
         </button>
       </div>
@@ -256,7 +256,7 @@ function TradeSheet({ view, seat, name, onMove, onClose }: { view: MarketView; s
         <h3>🤝 Handel anbieten</h3>
         <div className="mkt-actions">
           {others.map((seatId) => (
-            <button key={seatId} type="button" className={`mkt-btn ${seatId === to ? 'mkt-btn-main' : ''}`} onClick={() => { setTo(seatId); setTake([]); }}>
+            <button key={seatId} type="button" className={`mkt-btn ${seatId === to ? 'mkt-btn-main' : ''} bub-game-button`} onClick={() => { setTo(seatId); setTake([]); }}>
               {name(seatId)}
             </button>
           ))}
@@ -268,19 +268,19 @@ function TradeSheet({ view, seat, name, onMove, onClose }: { view: MarketView; s
         <div className="mkt-row">
           <span>{pay >= 0 ? `Du zahlst ${pay} 🥨` : `Du bekommst ${-pay} 🥨`}</span>
           <span className="mkt-actions">
-            <button type="button" className="mkt-btn" aria-label="Weniger zahlen" onClick={() => setPay(pay - 1)}>
+            <button type="button" className="mkt-btn bub-game-button" aria-label="Weniger zahlen" onClick={() => setPay(pay - 1)}>
               −
             </button>
-            <button type="button" className="mkt-btn" aria-label="Mehr zahlen" onClick={() => setPay(pay + 1)}>
+            <button type="button" className="mkt-btn bub-game-button" aria-label="Mehr zahlen" onClick={() => setPay(pay + 1)}>
               +
             </button>
           </span>
         </div>
         <div className="mkt-actions">
-          <button type="button" className="mkt-btn mkt-btn-main" disabled={!ok} onClick={() => { onMove(move); onClose(); }}>
+          <button type="button" className="mkt-btn mkt-btn-main bub-game-button bub-game-primary" disabled={!ok} onClick={() => { onMove(move); onClose(); }}>
             Angebot machen
           </button>
-          <button type="button" className="mkt-btn" onClick={onClose}>
+          <button type="button" className="mkt-btn bub-game-button" onClick={onClose}>
             Abbrechen
           </button>
         </div>
@@ -301,7 +301,7 @@ function Actions({ view, seat, legalMoves, hint, onMove, name, openManage, openT
   const has = (type: MarketMove['type']) => legalMoves.some((m) => m.type === type);
   const hinted = (m: MarketMove) => (hint && JSON.stringify(hint) === JSON.stringify(m) ? ' mkt-btn-hint' : '');
   const btn = (m: MarketMove, label: string, main = false) => (
-    <button key={label} type="button" className={`mkt-btn${main ? ' mkt-btn-main' : ''}${hinted(m)}`} onClick={() => onMove(m)}>
+    <button key={label} type="button" className={`mkt-btn${main ? ' mkt-btn-main' : ''}${hinted(m)} bub-game-button`} onClick={() => onMove(m)}>
       {label}
     </button>
   );
@@ -310,11 +310,11 @@ function Actions({ view, seat, legalMoves, hint, onMove, name, openManage, openT
   const canTrade = view.options.trade && !view.offerUsed;
   const tools = (
     <>
-      <button type="button" className="mkt-btn" onClick={openManage}>
+      <button type="button" className="mkt-btn bub-game-button" onClick={openManage}>
         📜 Betriebe
       </button>
       {canTrade && (
-        <button type="button" className="mkt-btn" onClick={openTrade}>
+        <button type="button" className="mkt-btn bub-game-button" onClick={openTrade}>
           🤝 Handeln
         </button>
       )}
@@ -359,7 +359,7 @@ function Actions({ view, seat, legalMoves, hint, onMove, name, openManage, openT
           <div className="mkt-actions">
             {has('buy') && btn({ type: 'buy' }, 'Kaufen', true)}
             {btn({ type: 'decline' }, 'Versteigern')}
-            <button type="button" className="mkt-btn" onClick={openManage}>
+            <button type="button" className="mkt-btn bub-game-button" onClick={openManage}>
               📜 Betriebe
             </button>
           </div>
@@ -377,11 +377,11 @@ function Actions({ view, seat, legalMoves, hint, onMove, name, openManage, openT
         <div className="mkt-panel">
           <div className="mkt-panel-title">Dein verdecktes Gebot für {FIELD_NAMES[view.sealed!.field]}</div>
           <div className="mkt-actions">
-            <button type="button" className="mkt-btn" aria-label="Weniger" onClick={() => setSealed(Math.max(0, sealed - 1))}>
+            <button type="button" className="mkt-btn bub-game-button" aria-label="Weniger" onClick={() => setSealed(Math.max(0, sealed - 1))}>
               −
             </button>
             <strong>{sealed} 🥨</strong>
-            <button type="button" className="mkt-btn" aria-label="Mehr" onClick={() => setSealed(Math.min(view.players[seat]!.cash, sealed + 1))}>
+            <button type="button" className="mkt-btn bub-game-button" aria-label="Mehr" onClick={() => setSealed(Math.min(view.players[seat]!.cash, sealed + 1))}>
               +
             </button>
             {btn({ type: 'sealedBid', amount: sealed }, 'Abgeben', true)}
@@ -432,7 +432,7 @@ function Actions({ view, seat, legalMoves, hint, onMove, name, openManage, openT
         <div className="mkt-panel">
           <div className="mkt-panel-title">Du darfst jetzt einmal handeln.</div>
           <div className="mkt-actions">
-            <button type="button" className="mkt-btn" onClick={openTrade}>
+            <button type="button" className="mkt-btn bub-game-button" onClick={openTrade}>
               🤝 Handeln
             </button>
             {btn({ type: 'pass' }, 'Nicht handeln', true)}

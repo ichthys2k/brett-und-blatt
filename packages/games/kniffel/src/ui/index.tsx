@@ -111,7 +111,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, events, handOnly }
           ))}
         </div>
         {canRoll ? (
-          <button type="button" className="kniffel-roll" onClick={() => onMove({ type: 'roll' })}>
+          <button type="button" className="kniffel-roll bub-game-button bub-game-primary" onClick={() => onMove({ type: 'roll' })}>
             {view.rollsLeft === 3 ? 'Würfeln' : `Nochmal würfeln (${view.rollsLeft})`}
           </button>
         ) : null}

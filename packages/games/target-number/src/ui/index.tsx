@@ -262,7 +262,7 @@ function Board({ view, viewer, legalMoves, hint, onMove, seatNames }: BoardProps
           <div className="tn-actions-bar">
             <button
               type="button"
-              className="tn-btn tn-btn-secondary"
+              className="tn-btn tn-btn-secondary bub-game-button"
               disabled={steps.length === 0}
               onClick={handleUndo}
             >
@@ -270,7 +270,7 @@ function Board({ view, viewer, legalMoves, hint, onMove, seatNames }: BoardProps
             </button>
             <button
               type="button"
-              className="tn-btn tn-btn-secondary"
+              className="tn-btn tn-btn-secondary bub-game-button"
               disabled={steps.length === 0}
               onClick={handleReset}
             >
@@ -279,7 +279,7 @@ function Board({ view, viewer, legalMoves, hint, onMove, seatNames }: BoardProps
             {hint && (
               <button
                 type="button"
-                className="tn-btn tn-btn-secondary"
+                className="tn-btn tn-btn-secondary bub-game-button"
                 onClick={handleApplyHint}
               >
                 💡 Lösung übernehmen
@@ -287,7 +287,7 @@ function Board({ view, viewer, legalMoves, hint, onMove, seatNames }: BoardProps
             )}
             <button
               type="button"
-              className="tn-btn tn-btn-primary"
+              className="tn-btn tn-btn-primary bub-game-button bub-game-primary"
               data-exact={diff === 0 || undefined}
               onClick={handleSubmit}
             >

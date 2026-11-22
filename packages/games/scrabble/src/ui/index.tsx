@@ -297,7 +297,7 @@ function Board({ view, legalMoves, onMove, viewer, hint, seatNames, events }: Bo
               <button
                 key={letter}
                 type="button"
-                className="wg-button"
+                className="wg-button bub-game-button"
                 onClick={() => {
                   setPending([...pending, { row: blankFor.row, col: blankFor.col, letter, blank: true, slot: blankFor.slot }]);
                   setPlanned(!myTurn);
@@ -309,7 +309,7 @@ function Board({ view, legalMoves, onMove, viewer, hint, seatNames, events }: Bo
               </button>
             ))}
           </div>
-          <button type="button" className="wg-button" onClick={() => setBlankFor(null)}>
+          <button type="button" className="wg-button bub-game-button" onClick={() => setBlankFor(null)}>
             Abbrechen
           </button>
         </div>
@@ -321,22 +321,22 @@ function Board({ view, legalMoves, onMove, viewer, hint, seatNames, events }: Bo
         </span>
         {voteTurn && proposal && (
           <>
-            <button type="button" className="wg-button" onClick={() => onMove({ type: 'vote', accept: false })}>
+            <button type="button" className="wg-button bub-game-button" onClick={() => onMove({ type: 'vote', accept: false })}>
               Ablehnen
             </button>
-            <button type="button" className="wg-button wg-primary" onClick={() => onMove({ type: 'vote', accept: true })}>
+            <button type="button" className="wg-button wg-primary bub-game-button bub-game-primary" onClick={() => onMove({ type: 'vote', accept: true })}>
               Zustimmen
             </button>
           </>
         )}
         {myTurn && !swapMode && !reorderMode && pending.length > 0 && (
           <>
-            <button type="button" className="wg-button" onClick={() => (setPending([]), setPlanned(false))}>
+            <button type="button" className="wg-button bub-game-button" onClick={() => (setPending([]), setPlanned(false))}>
               Zurück
             </button>
             <button
               type="button"
-              className="wg-button wg-primary"
+              className="wg-button wg-primary bub-game-button bub-game-primary"
               disabled={!playMove}
               onClick={() => {
                 if (!playMove) return;
@@ -352,13 +352,13 @@ function Board({ view, legalMoves, onMove, viewer, hint, seatNames, events }: Bo
         {canCompose && !swapMode && pending.length === 0 && !reorderMode && (
           <>
             {myTurn && (
-              <button type="button" className="wg-button" onClick={() => setOrder(shuffled(order))} aria-label="Bänkchen mischen">
+              <button type="button" className="wg-button bub-game-button" onClick={() => setOrder(shuffled(order))} aria-label="Bänkchen mischen">
                 Mischen
               </button>
             )}
             <button
               type="button"
-              className="wg-button"
+              className="wg-button bub-game-button"
               onClick={() => {
                 setReorderMode(true);
                 setSelected(null);
@@ -367,28 +367,28 @@ function Board({ view, legalMoves, onMove, viewer, hint, seatNames, events }: Bo
               Bänkchen ordnen
             </button>
             {canExchange && (
-              <button type="button" className={`wg-button ${hint?.type === 'exchange' ? 'wg-primary' : ''}`} onClick={() => (setSwapMode(true), setSelected(null))}>
+              <button type="button" className={`wg-button ${hint?.type === 'exchange' ? 'wg-primary' : ''} bub-game-button`} onClick={() => (setSwapMode(true), setSelected(null))}>
                 Tauschen
               </button>
             )}
-            <button type="button" className={`wg-button ${hint?.type === 'pass' ? 'wg-primary' : ''}`} onClick={() => onMove({ type: 'pass' })}>
+            <button type="button" className={`wg-button ${hint?.type === 'pass' ? 'wg-primary' : ''} bub-game-button`} onClick={() => onMove({ type: 'pass' })}>
               Passen
             </button>
           </>
         )}
         {canCompose && reorderMode && (
-          <button type="button" className="wg-button wg-primary" onClick={() => (setReorderMode(false), setReorderFrom(null))}>
+          <button type="button" className="wg-button wg-primary bub-game-button bub-game-primary" onClick={() => (setReorderMode(false), setReorderFrom(null))}>
             Fertig
           </button>
         )}
         {swapMode && canCompose && myTurn && (
           <>
-            <button type="button" className="wg-button" onClick={() => (setSwapMode(false), setSwapSlots([]))}>
+            <button type="button" className="wg-button bub-game-button" onClick={() => (setSwapMode(false), setSwapSlots([]))}>
               Abbrechen
             </button>
             <button
               type="button"
-              className="wg-button wg-primary"
+              className="wg-button wg-primary bub-game-button bub-game-primary"
               disabled={swapSlots.length === 0}
               onClick={() => onMove({ type: 'exchange', tiles: swapSlots.map((s) => rack[s]!) })}
             >

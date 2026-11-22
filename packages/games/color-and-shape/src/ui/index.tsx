@@ -272,36 +272,36 @@ function Board({ view, legalMoves, onMove, viewer, hint, events }: BoardProps<Co
         </span>
         {myTurn && !swapMode && pending.length > 0 && (
           <>
-            <button type="button" className="ff-button" onClick={() => setPending([])}>
+            <button type="button" className="ff-button bub-game-button" onClick={() => setPending([])}>
               Zurück
             </button>
-            <button type="button" className="ff-button ff-primary" disabled={!check?.ok} onClick={() => { onMove({ type: 'place', tiles: pending }); setPending([]); }}>
+            <button type="button" className="ff-button ff-primary bub-game-button bub-game-primary" disabled={!check?.ok} onClick={() => { onMove({ type: 'place', tiles: pending }); setPending([]); }}>
               Legen
             </button>
           </>
         )}
         {!myTurn && canPlan && pending.length > 0 && (
-          <button type="button" className="ff-button" onClick={() => setPending([])}>
+          <button type="button" className="ff-button bub-game-button" onClick={() => setPending([])}>
             Entwurf verwerfen
           </button>
         )}
         {canPlan && pending.length === 0 && canSwap && !swapMode && (
-          <button type="button" className={`ff-button ${hint?.type === 'swap' ? 'ff-primary' : ''}`} onClick={() => (setSwapMode(true), setSelected(null))}>
+          <button type="button" className={`ff-button ${hint?.type === 'swap' ? 'ff-primary' : ''} bub-game-button`} onClick={() => (setSwapMode(true), setSelected(null))}>
             Tauschen
           </button>
         )}
         {swapMode && (
           <>
-            <button type="button" className="ff-button" onClick={() => (setSwapMode(false), setSwapTiles([]))}>
+            <button type="button" className="ff-button bub-game-button" onClick={() => (setSwapMode(false), setSwapTiles([]))}>
               Abbrechen
             </button>
-            <button type="button" className="ff-button ff-primary" disabled={!swapAllowed} onClick={() => { onMove({ type: 'swap', tiles: swapTiles }); setSwapTiles([]); setSwapMode(false); }}>
+            <button type="button" className="ff-button ff-primary bub-game-button bub-game-primary" disabled={!swapAllowed} onClick={() => { onMove({ type: 'swap', tiles: swapTiles }); setSwapTiles([]); setSwapMode(false); }}>
               {swapTiles.length || ''} tauschen
             </button>
           </>
         )}
         {pass && (
-          <button type="button" className="ff-button ff-primary" onClick={() => onMove(pass)}>
+          <button type="button" className="ff-button ff-primary bub-game-button bub-game-primary" onClick={() => onMove(pass)}>
             Passen
           </button>
         )}

@@ -254,7 +254,7 @@ function Board({
               <button
                 key={hs.seat}
                 type="button"
-                className={`bb-ws-btn ${hs.seat === activeSeat ? 'bb-ws-btn-submit' : ''}`}
+                className={`bb-ws-btn ${hs.seat === activeSeat ? 'bb-ws-btn-submit' : ''} bub-game-button`}
                 onClick={() => setActiveHumanSeat(hs.seat)}
               >
                 {labelFor(hs.seat)} {p?.done ? '✓' : `(${p?.foundCount ?? 0})`}
@@ -312,7 +312,7 @@ function Board({
           <div className="bb-ws-controls">
             <button
               type="button"
-              className="bb-ws-btn"
+              className="bb-ws-btn bub-game-button"
               onClick={shuffleTiles}
               disabled={!canAct}
               title="Buchstabenkacheln neu mischen"
@@ -321,7 +321,7 @@ function Board({
             </button>
             <button
               type="button"
-              className="bb-ws-btn"
+              className="bb-ws-btn bub-game-button"
               onClick={handleBackspace}
               disabled={!canAct || pickedIndices.length === 0}
             >
@@ -329,7 +329,7 @@ function Board({
             </button>
             <button
               type="button"
-              className="bb-ws-btn"
+              className="bb-ws-btn bub-game-button"
               onClick={handleClear}
               disabled={!canAct || pickedIndices.length === 0}
             >
@@ -337,7 +337,7 @@ function Board({
             </button>
             <button
               type="button"
-              className="bb-ws-btn bb-ws-btn-submit"
+              className="bb-ws-btn bb-ws-btn-submit bub-game-button bub-game-primary"
               onClick={handleSubmit}
               disabled={!canAct || pickedIndices.length < view.minLength}
             >
@@ -345,7 +345,7 @@ function Board({
             </button>
             <button
               type="button"
-              className="bb-ws-btn bb-ws-btn-finish"
+              className="bb-ws-btn bb-ws-btn-finish bub-game-button bub-game-primary"
               onClick={handleFinishRound}
               disabled={!canAct}
             >

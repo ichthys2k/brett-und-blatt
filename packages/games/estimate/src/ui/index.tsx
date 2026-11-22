@@ -84,7 +84,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
             onChange={(event) => setText(event.target.value)}
           />
           {question.unit && <span>{question.unit}</span>}
-          <button type="submit" className="est-send" disabled={!valid}>
+          <button type="submit" className="est-send bub-game-button bub-game-primary" disabled={!valid}>
             Abgeben
           </button>
         </form>
