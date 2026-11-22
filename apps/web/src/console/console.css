@@ -2235,3 +2235,103 @@
   border-radius: var(--kns-radius);
   font-size: var(--kns-text);
 }
+
+/* ---------- Ergebnis: Siegerehrung und Rundenübersicht (#671, Phase 2 P6) ----------
+ * Aufbau, Wertung und Bewegung bleiben (components/Ceremony.tsx, packages/ui RoundSummary); die Konsole gibt
+ * Karte, Schrift, Plätze und Knöpfe ihr eigenes Maß. Bewegung ruht bei `prefers-reduced-motion` wie bisher. */
+
+:root[data-shell='console'] .bub-ceremony-card,
+:root[data-shell='console'] .bub-round-summary-card {
+  width: min(calc(80 * var(--kns-u)), 100%);
+  gap: calc(1.5 * var(--kns-u));
+  padding: calc(4 * var(--kns-u)) calc(3 * var(--kns-u)) calc(3 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-radius: calc(1.5 * var(--kns-radius));
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-size: var(--kns-text);
+}
+
+:root[data-shell='console'] .bub-ceremony-title {
+  font-size: var(--kns-hero);
+}
+
+:root[data-shell='console'] .bub-round-summary-title {
+  color: var(--color-ink);
+  font-size: var(--kns-title);
+}
+
+:root[data-shell='console'] .bub-ceremony-reason {
+  font-size: var(--kns-text);
+}
+
+:root[data-shell='console'] :is(.bub-ceremony-x, .bub-round-summary-close) {
+  width: var(--kns-target);
+  height: var(--kns-target);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--kns-text-l);
+}
+
+/* Weitere Plätze und Runden-Zeilen wie `KnsSeatRow`. */
+:root[data-shell='console'] .bub-ceremony-rest {
+  gap: calc(1 * var(--kns-u));
+  font-size: var(--kns-text);
+}
+
+:root[data-shell='console'] .bub-ceremony-rest > li,
+:root[data-shell='console'] .bub-round-summary-row {
+  min-height: var(--kns-target);
+  padding: calc(0.75 * var(--kns-u)) calc(1.5 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-left: calc(0.75 * var(--kns-u)) solid transparent;
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+}
+
+:root[data-shell='console'] .bub-ceremony-rest > li[data-you],
+:root[data-shell='console'] .bub-round-summary-row[data-me] {
+  border-color: var(--color-line);
+  border-left-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
+  box-shadow: none;
+}
+
+:root[data-shell='console'] .bub-podium-name {
+  font-size: var(--kns-text);
+}
+
+/* Nächste Schritte als große Knöpfe; „Spielfeld ansehen“ als stiller Knopf statt Link. */
+:root[data-shell='console'] .bub-ceremony-actions {
+  gap: calc(1.5 * var(--kns-u));
+  width: 100%;
+  margin-top: calc(1 * var(--kns-u));
+}
+
+:root[data-shell='console'] .bub-ceremony-actions .bub-button {
+  min-height: calc(8 * var(--kns-u));
+  padding: 0 calc(3 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--kns-text-l);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+:root[data-shell='console'] .bub-ceremony-actions .bub-button[data-variant='primary'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+:root[data-shell='console'] .bub-ceremony-look {
+  min-height: var(--kns-target);
+  padding: 0 calc(2.5 * var(--kns-u));
+  border-radius: var(--kns-radius);
+  color: var(--color-ink);
+  font-size: var(--kns-text);
+  font-weight: 700;
+  text-decoration: none;
+}
