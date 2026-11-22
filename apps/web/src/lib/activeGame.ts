@@ -7,7 +7,19 @@ import { storage } from './storage';
 export interface ActiveGame {
   game: LoadedGame;
   session: LocalSession;
+  /** Zuschauen (#720): nur Bots, sichtbares Tempo; der Tisch zeigt die Sicht von Platz 1. */
+  demo?: boolean;
 }
+
+export interface StartOptions {
+  /** So viele zufällige Züge vorspielen (#717, Sofortstart mit `?vorspielen=<n>`, etwa für Bildschirmfotos). */
+  prefill?: number;
+  /** Zuschauen (#720, `?zuschauen=1`): Bots ziehen mit Bedenkpause, damit man der Partie folgen kann. */
+  demo?: boolean;
+}
+
+/** Bedenkpause der Bots beim Zuschauen. */
+const DEMO_BOT_PAUSE = { minMs: 500, maxMs: 900 };
 
 let active: ActiveGame | null = null;
 let botRunner: ReturnType<typeof createBotRunner> | null = null;
@@ -21,8 +33,7 @@ export function getActiveGame(): ActiveGame | null {
   return active;
 }
 
-/** `prefill`: so viele zufällige Züge vorspielen (#717, Sofortstart mit `?vorspielen=<n>`, etwa für Bildschirmfotos). */
-export async function startGame(config: SessionConfig, prefill = 0): Promise<ActiveGame> {
+export async function startGame(config: SessionConfig, { prefill = 0, demo = false }: StartOptions = {}): Promise<ActiveGame> {
   const game = await loadGame(config.gameId);
   // Eigenes Kartenset (#270, #277): Werte aus dem aktiven Anki-Paket gelten für diese Partie,
   // auch für die Bots. Neustart und Fortsetzen übernehmen sie mit den Optionen.
@@ -32,8 +43,8 @@ export async function startGame(config: SessionConfig, prefill = 0): Promise<Act
   }
   active?.session.dispose();
   const log = prefill > 0 ? prefillLog(game.module, config, prefill) : [];
-  const session = new LocalSession(game.module, config, { botRunner: runner() }, log);
-  active = { game, session };
+  const session = new LocalSession(game.module, config, { botRunner: runner(), ...(demo ? { botPauseMs: DEMO_BOT_PAUSE } : {}) }, log);
+  active = demo ? { game, session, demo } : { game, session };
   saveProgress(session);
   return active;
 }

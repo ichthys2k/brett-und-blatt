@@ -10,7 +10,7 @@ import { storage } from './storage';
 /*
  * Zustand der Partie-Vorbereitung als Hook (#607, K2b): lädt das Spiel, stellt die gemerkten
  * Einstellungen wieder her, erledigt den Sofortstart (`?autostart=1`, mit `gegner=bot`; `vorspielen=<n>` spielt
- * zufällige Züge vor, #717) und bietet
+ * zufällige Züge vor, #717; `zuschauen=1` nur Bots, #720) und bietet
  * die Änderungsfunktionen. Benutzt von `screens/Setup.tsx` und der Spielseite der Konsole.
  */
 
@@ -44,7 +44,10 @@ export function useSetupDraft(gameId: string, params?: Record<string, string>): 
         setDraft(restored);
         if (params?.autostart === '1') {
           // Ein vorgegebener Solo-Kampf ändert nicht, was hier fürs nächste Mal gespeichert ist.
+          const demo = params.zuschauen === '1';
           if (params.gegner === 'bot') restored.seats = [{ kind: 'human', name: restored.seats[0]?.name ?? '', level: 'medium' }, { kind: 'bot', name: '', level: 'medium' }];
+          // Zuschauen (#720): alle Plätze mit Bots besetzen; das bleibt wie der Solo-Kampf ungespeichert.
+          else if (demo) restored.seats = restored.seats.map((seat) => ({ ...seat, kind: 'bot', level: 'easy' }));
           else storage.saveSetup(loaded.info.id, withoutHidden(loaded.module, restored));
           await startGame({
             gameId: loaded.info.id,
@@ -52,7 +55,7 @@ export function useSetupDraft(gameId: string, params?: Record<string, string>): 
             options: loaded.ui.prepareOptions ? loaded.ui.prepareOptions(restored.options) : restored.options,
             seed: randomSeed(),
             time: timePresetsOf(loaded.module, restored.options)[restored.time],
-          }, Math.min(400, Number(params.vorspielen) || 0));
+          }, { prefill: Math.min(400, Number(params.vorspielen) || 0), demo });
           if (!cancelled) navigate(paths.play);
         }
       },

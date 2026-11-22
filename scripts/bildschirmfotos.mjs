@@ -1,16 +1,19 @@
 #!/usr/bin/env node
-// Bildschirmfotos der Spiele für die Spielseite (#717): startet nach dem Build jedes fertige Spiel per Sofortstart mit
+// Bildschirmfotos und Micro-Trailer der Spiele (#717, #720): startet nach dem Build jedes fertige Spiel per Sofortstart mit
 // vorgespielten Zügen (`?vorspielen=<n>`) und fotografiert den Tisch in zwei Formaten, jeweils hell und dunkel.
 // Die Bilder landen als WebP in der gebauten Seite (`apps/web/dist/bildschirmfotos/<id>/<format>-<farbe>.webp`),
-// dazu `index.json` mit den vorhandenen Bildern. Sie kommen nicht ins Repo; die CI erzeugt sie vor jeder
+// dazu `index.json` mit den vorhandenen Bildern. Dazu je Spiel ein Clip von 4 Sekunden im Fernseher-Format, hell und
+// dunkel (`clip-<farbe>.webm`, VP9 ohne Ton): Zuschauen mit `?zuschauen=1`, nur Bots in sichtbarem Tempo; aufgenommen
+// mit Playwright, geschnitten und verkleinert mit ffmpeg (muss installiert sein; `--ohne-clips` lässt sie weg). Sie kommen nicht ins Repo; die CI erzeugt sie vor jeder
 // Veröffentlichung auf `main`. Ein Spiel, das nicht startet, fehlt nur in der Liste.
 //
 //   corepack pnpm build
 //   node scripts/bildschirmfotos.mjs [--ziel <Ordner>] [Spiel-ids …]
 //
 // Browser wie beim Rauchtest über RAUCHTEST_CHROMIUM.
-import { spawn } from 'node:child_process';
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
@@ -32,11 +35,18 @@ const MOVES = { estimate: 3, majority: 3, timeline: 3, schafkopf: 8, 'tic-tac-to
 const QUALITY = 0.8;
 const PARALLEL = Number(process.env.BILDSCHIRMFOTOS_PARALLEL ?? 3);
 
+/** Micro-Trailer (#720): Länge, Größe und Bildrate. */
+const CLIP_SECONDS = 4;
+const CLIP_WIDTH = 640;
+const CLIP_FPS = 20;
+
 let target = new URL('apps/web/dist/bildschirmfotos/', root).pathname;
+let clips = true;
 const positional = [];
 const args = process.argv.slice(2);
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--ziel') target = resolve(args[++i]);
+  else if (args[i] === '--ohne-clips') clips = false;
   else if (!args[i].startsWith('-')) positional.push(args[i]);
 }
 
@@ -112,12 +122,52 @@ async function shoot(browser, converter, id, format, scheme) {
   }
 }
 
+/** Nimmt eine Partie mit Bots auf allen Plätzen auf und schneidet daraus einen kurzen Clip in Schleife. */
+async function record(browser, id, scheme) {
+  const dir = mkdtempSync(`${tmpdir()}/bub-clip-`);
+  const size = FORMATS.tv.viewport;
+  const context = await browser.newContext({ viewport: size, colorScheme: SCHEMES[scheme], recordVideo: { dir, size } });
+  const opened = Date.now();
+  try {
+    const page = await context.newPage();
+    const moves = MOVES[id] ?? DEFAULT_MOVES;
+    await page.goto(`${base}#/neu/${id}?autostart=1&zuschauen=1&vorspielen=${moves}`);
+    await page.waitForURL(/#\/partie/, { timeout: 15_000 });
+    await page.locator('main').waitFor({ timeout: 10_000 });
+    await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {});
+    await page.waitForTimeout(800);
+    const from = (Date.now() - opened) / 1000;
+    // Etwas Vorrat: Das Video beginnt erst mit der Seite, nicht mit dem Kontext.
+    await page.waitForTimeout(CLIP_SECONDS * 1000 + 1500);
+    const video = page.video();
+    await context.close();
+    const raw = await video.path();
+    const out = `${dir}/clip.webm`;
+    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-ss', from.toFixed(2), '-i', raw, '-t', String(CLIP_SECONDS), '-an', '-vf', `fps=${CLIP_FPS},scale=${CLIP_WIDTH}:-2`, '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '42', '-row-mt', '1', '-deadline', 'good', '-cpu-used', '4', out]);
+    if (statSync(out).size < 2000) throw new Error('Clip ist leer');
+    return readFileSync(out);
+  } finally {
+    await context.close().catch(() => {});
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+if (clips) {
+  try {
+    execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' });
+  } catch {
+    console.log('ffmpeg fehlt – keine Clips.');
+    clips = false;
+  }
+}
+
 await waitForServer();
 const browser = await chromium.launch(process.env.RAUCHTEST_CHROMIUM ? { executablePath: process.env.RAUCHTEST_CHROMIUM } : {});
 const converter = await browser.newPage();
-const index = { stand: new Date().toISOString(), formate: Object.keys(FORMATS), farben: Object.keys(SCHEMES), spiele: {} };
+const index = { stand: new Date().toISOString(), formate: Object.keys(FORMATS), farben: Object.keys(SCHEMES), spiele: {}, clips: {} };
 const problems = [];
 let bytes = 0;
+let clipBytes = 0;
 const started = Date.now();
 try {
   const queue = [...ids];
@@ -138,7 +188,20 @@ try {
         }
       }
       if (files.length) index.spiele[id] = files;
-      console.log(`${id}: ${files.length} Bilder`);
+      const clipSchemes = [];
+      for (const scheme of clips ? Object.keys(SCHEMES) : []) {
+        try {
+          const webm = await record(browser, id, scheme);
+          mkdirSync(`${target}/${id}`, { recursive: true });
+          writeFileSync(`${target}/${id}/clip-${scheme}.webm`, webm);
+          clipSchemes.push(scheme);
+          clipBytes += webm.length;
+        } catch (error) {
+          problems.push(`${id} clip-${scheme}: ${error.message.split('\n')[0]}`);
+        }
+      }
+      if (clipSchemes.length) index.clips[id] = clipSchemes;
+      console.log(`${id}: ${files.length} Bilder, ${clipSchemes.length} Clips`);
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, PARALLEL) }, worker));
@@ -148,7 +211,8 @@ try {
 mkdirSync(target, { recursive: true });
 writeFileSync(`${target}/index.json`, `${JSON.stringify(index)}\n`);
 const count = Object.values(index.spiele).reduce((sum, files) => sum + files.length, 0);
-console.log(`\n${count} Bilder für ${Object.keys(index.spiele).length} Spiele, ${(bytes / 1024 / 1024).toFixed(1)} MB, ${Math.round((Date.now() - started) / 1000)} s`);
+const clipCount = Object.values(index.clips).reduce((sum, list) => sum + list.length, 0);
+console.log(`\n${count} Bilder für ${Object.keys(index.spiele).length} Spiele, ${(bytes / 1024 / 1024).toFixed(1)} MB; ${clipCount} Clips, ${(clipBytes / 1024 / 1024).toFixed(1)} MB; ${Math.round((Date.now() - started) / 1000)} s`);
 if (problems.length) console.log(`Nicht fotografiert:\n- ${problems.join('\n- ')}`);
 // Die Veröffentlichung hängt nicht an einzelnen Bildern; nur wenn fast nichts gelingt, stimmt etwas Grundsätzliches nicht.
 if (count < ids.length * Object.keys(FORMATS).length) process.exitCode = 1;

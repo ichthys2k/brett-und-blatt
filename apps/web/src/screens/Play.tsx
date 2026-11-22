@@ -79,7 +79,7 @@ function LocalTable({ active, onRestart }: { active: ActiveGame; onRestart: (gam
     const nextSeats = rotate ? [...config.seats.slice(1), config.seats[0]!] : config.seats;
     onRestart(await startGame({ ...config, seats: nextSeats, seed: randomSeed() }));
   };
-  return <GameTable session={active.session} game={active.game} local={{ onChange: () => saveProgress(active.session), onRestart: restart }} />;
+  return <GameTable session={active.session} game={active.game} local={{ onChange: () => saveProgress(active.session), onRestart: restart, ...(active.demo ? { demo: true } : {}) }} />;
 }
 
 function resultTitle(result: Result, session: GameSession, online?: OnlineTableProps): string {
@@ -127,7 +127,8 @@ export interface OnlineTableProps {
 interface GameTableProps {
   session: GameSession;
   game: LoadedGame;
-  local?: { onChange(): void; onRestart(rotate: boolean): void };
+  /** `demo`: Zuschauen ohne Menschen (#720) – der Tisch zeigt die Sicht von Platz 1. */
+  local?: { onChange(): void; onRestart(rotate: boolean): void; demo?: boolean };
   online?: OnlineTableProps;
 }
 
@@ -294,6 +295,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   const actingSeat = handoverSeat === null ? session.humanSeatsToAct()[0] : undefined;
   let viewer: SeatId | 'spectator';
   if (online) viewer = online.yourSeat ?? 'spectator';
+  else if (local?.demo && humans.length === 0) viewer = 0;
   else if (!needsHandover) viewer = humans.length === 1 ? (humans[0] as number) : (actingSeat ?? 'spectator');
   else viewer = revealedFor !== null && revealedFor === turnSeat ? revealedFor : 'spectator';
   const legalMoves = actingSeat !== undefined ? session.legalMoves(actingSeat) : [];

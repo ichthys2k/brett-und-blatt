@@ -2605,3 +2605,13 @@
   order: 6;
   margin: 0;
 }
+
+/* Micro-Trailer auf der Spielkachel (#720): blendet erst ein, wenn das Video wirklich läuft. */
+:root[data-shell='console'] .kns-tile-clip {
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+:root[data-shell='console'] .kns-tile-clip-on {
+  opacity: 1;
+}

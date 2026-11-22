@@ -17,6 +17,8 @@ export interface GameShot {
 
 interface ShotIndex {
   spiele?: Record<string, string[]>;
+  /** Micro-Trailer (#720): Spiel → vorhandene Farbmodi der Clips. */
+  clips?: Record<string, string[]>;
 }
 
 const BASE = `${import.meta.env.BASE_URL}bildschirmfotos/`;
@@ -53,4 +55,27 @@ export function useGameShots(gameId: string): GameShot[] {
     };
   }, [gameId]);
   return shots;
+}
+
+/** Micro-Trailer (#720): Adresse des Clips im Farbmodus des Geräts (sonst im anderen), oder null. */
+export function clipOf(index: ShotIndex | null, gameId: string, dark: boolean): string | null {
+  const schemes = index?.clips?.[gameId] ?? [];
+  const scheme = schemes.includes(dark ? 'dunkel' : 'hell') ? (dark ? 'dunkel' : 'hell') : schemes.find((s) => s === 'hell' || s === 'dunkel');
+  return scheme ? `${BASE}${encodeURIComponent(gameId)}/clip-${scheme}.webm` : null;
+}
+
+const media = (query: string) => typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
+
+/** Clip eines Spiels, sobald er gebraucht wird (`wanted`); bei „Bewegung reduzieren“ nie. */
+export function useGameClip(gameId: string, wanted: boolean): string | null {
+  const [clip, setClip] = useState<string | null>(null);
+  useEffect(() => {
+    if (!wanted || media('(prefers-reduced-motion: reduce)')) return;
+    let live = true;
+    void loadIndex().then((index) => live && setClip(clipOf(index, gameId, media('(prefers-color-scheme: dark)'))));
+    return () => {
+      live = false;
+    };
+  }, [gameId, wanted]);
+  return wanted ? clip : null;
 }
