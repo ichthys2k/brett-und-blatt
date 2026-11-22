@@ -126,6 +126,10 @@ jobs:
       - name: Konsolen-Gesamtprobe
         run: node scripts/konsole-gesamtprobe.mjs
 
+      # Partien einer festen Auswahl aus jeder Rubrik ebenso (#677); alle Spiele: --partie ohne --stichprobe.
+      - name: Konsolen-Gesamtprobe der Partie
+        run: node scripts/konsole-gesamtprobe.mjs --partie --stichprobe
+
       - name: Gebaute App für GitHub Pages bereitstellen
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
