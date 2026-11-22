@@ -31,25 +31,16 @@ import { hapticsSupported, setHaptics, useHaptics } from '../lib/haptics';
 import { saveInputSettings, useInputSettings } from '../lib/inputSettings';
 import {
   contrastForcesPlain,
-  LIGHT_CHOICES,
-  MENU_3D_AVAILABLE,
   ROOM_SCENES,
-  setLight,
   setLook,
-  setMenu3d,
-  setMenuStations,
   setRoomScene,
   setScenes,
   setTableSurface,
   TABLE_SURFACES,
-  useChosenLight,
   useChosenLook,
   useChosenRoom,
   useChosenTable,
-  useMenu3d,
-  useMenuStationsChoice,
   useScenesOn,
-  type LightChoice,
   type Look,
   type RoomScene,
   type TableSurface,
@@ -164,10 +155,7 @@ function LookCategory() {
   const look = useChosenLook();
   const table = useChosenTable();
   const room = useChosenRoom();
-  const menu3d = useMenu3d();
   const scenes = useScenesOn();
-  const stations = useMenuStationsChoice();
-  const light = useChosenLight();
   const boardHidden = useBoardHidden();
   const tavern = look === 'tavern' && !contrastForcesPlain();
   return (
@@ -184,17 +172,6 @@ function LookCategory() {
           ]}
         />
         {tavern && <KnsToggleRow label={t('look.scenes.title')} hint={t('look.scenes.text')} checked={scenes} onChange={setScenes} />}
-        {tavern && MENU_3D_AVAILABLE && <KnsToggleRow label={t('look.menu3d.title')} hint={t('look.menu3d.text')} checked={menu3d} onChange={setMenu3d} />}
-        {tavern && room === 'tavern' && <KnsToggleRow label={t('look.stations.title')} hint={t('look.stations.text')} checked={stations} onChange={setMenuStations} />}
-        {tavern && (
-          <KnsChoiceRow<LightChoice>
-            label={t('look.light.title')}
-            hint={t('look.light.hint')}
-            value={light}
-            onChange={setLight}
-            choices={LIGHT_CHOICES.map((id) => ({ value: id, label: t(`look.light.${id}` as MessageKey) }))}
-          />
-        )}
         {tavern && (
           <KnsChoiceRow<TableSurface>
             label={t('look.table.title')}
