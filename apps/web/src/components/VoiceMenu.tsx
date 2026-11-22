@@ -64,7 +64,7 @@ export function VoiceMenu({
         <div
           role="dialog"
           aria-label={t('voice.title')}
-          className={`z-30 space-y-2 rounded-xl border border-line bg-surface p-3 shadow-md ${inBar ? 'absolute top-full right-0 mt-1 w-72' : 'fixed inset-x-3 top-[calc(env(safe-area-inset-top)+3.5rem)] mx-auto max-w-sm side:top-12 side:right-auto side:left-2 side:mx-0 side:w-72'}`}
+          className={`bub-game-panel z-30 space-y-2 rounded-xl border border-line bg-surface p-3 shadow-md ${inBar ? 'absolute top-full right-0 mt-1 w-72' : 'fixed inset-x-3 top-[calc(env(safe-area-inset-top)+3.5rem)] mx-auto max-w-sm side:top-12 side:right-auto side:left-2 side:mx-0 side:w-72'}`}
         >
           <p className="font-semibold">{t('voice.title')}</p>
           {isHost && (

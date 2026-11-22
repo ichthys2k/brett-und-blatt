@@ -5,6 +5,8 @@ import { hapticsSupported, setHaptics, useHaptics } from '../lib/haptics';
 import { choosePlaylist, music, playlistFor, useCurrentTrack, useMusicPrefs } from '../lib/music';
 import { setSoundSettings, sound, useSoundSettings } from '../lib/sound';
 import { Button } from './controls';
+import { ConsoleSoundSheet } from '../console/ConsoleSoundSheet';
+import { useActiveShell } from '../lib/shell';
 import { MusicList, StarButton } from './MusicList';
 
 /** Effekte und Musik je an/aus mit ihren Lautstärken – im Spiel und in den Ton-Einstellungen. */
@@ -94,6 +96,8 @@ export function SoundControl({ gameId, isClient, ownMusic, inBar }: { gameId: st
   const [open, setOpen] = useState(false);
   const [showList, setShowList] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  // Konsole (#670): Schublade mit Konsolen-Zeilen statt Aufklappfeld.
+  const consoleShell = useActiveShell() === 'console';
   const musicActive = !isClient || Boolean(settings.clientMusic);
   const silent = (settings.effectsOff || settings.effects === 0) && (!musicActive || settings.musicOff || settings.music === 0);
   const playlistId = playlistFor(gameId, prefs);
@@ -101,7 +105,7 @@ export function SoundControl({ gameId, isClient, ownMusic, inBar }: { gameId: st
   const musicOn = !ownMusic && !settings.musicOff && settings.music > 0 && musicTracks.length > 0 && musicActive;
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || consoleShell) return;
     const close = (event: PointerEvent | KeyboardEvent) => {
       if (event instanceof KeyboardEvent ? event.key === 'Escape' : !box.current?.contains(event.target as Node)) setOpen(false);
     };
@@ -111,14 +115,15 @@ export function SoundControl({ gameId, isClient, ownMusic, inBar }: { gameId: st
       window.removeEventListener('pointerdown', close);
       window.removeEventListener('keydown', close);
     };
-  }, [open]);
+  }, [open, consoleShell]);
 
   return (
     <div ref={box} className="relative">
       <Button variant="ghost" className="px-3 text-lg" aria-label={t('sound.title')} title={t('sound.title')} aria-expanded={open} onClick={() => setOpen(!open)}>
         {silent ? '🔇' : '🔊'}
       </Button>
-      {open && (
+      {open && consoleShell && <ConsoleSoundSheet gameId={gameId} isClient={isClient} ownMusic={ownMusic} onClose={() => setOpen(false)} />}
+      {open && !consoleShell && (
         <div className={`absolute top-full right-0 z-30 mt-1 max-h-[calc(100dvh-4rem)] w-72 space-y-3 overflow-y-auto rounded-xl ${inBar ? '' : 'side:fixed side:top-12 side:right-auto side:left-2'} border border-line bg-surface p-3 shadow-md`}>
           <VolumeControls showClientOption={isClient} />
           {musicOn && (
@@ -164,7 +169,7 @@ export function SoundControl({ gameId, isClient, ownMusic, inBar }: { gameId: st
       )}
       {showList && (
         <div className="fixed inset-0 z-40 overflow-y-auto bg-bg/95 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={t('sound.settings')}>
-          <div className="mx-auto max-w-xl space-y-4 rounded-2xl border border-line bg-surface p-4 shadow-sm">
+          <div className="bub-game-panel mx-auto max-w-xl space-y-4 rounded-2xl border border-line bg-surface p-4 shadow-sm">
             <h2 className="text-lg font-semibold">{t('sound.settings')}</h2>
             <MusicList onPlay={(track) => music.next(track)} />
             <Button variant="primary" className="w-full" onClick={() => setShowList(false)}>

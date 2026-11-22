@@ -233,7 +233,7 @@ export function ReactionMenu({
         <div
           role="menu"
           aria-label={t('online.reactions')}
-          className={`z-30 max-h-[calc(100dvh-4rem)] space-y-2 overflow-y-auto rounded-xl border border-line bg-surface p-2 shadow-md ${inBar ? 'absolute top-full right-0 mt-1 w-72' : 'fixed inset-x-3 top-[calc(env(safe-area-inset-top)+3.5rem)] mx-auto max-w-sm short:top-[calc(env(safe-area-inset-top)+2.75rem)] side:top-12 side:right-auto side:left-2 side:mx-0 side:w-72'}`}
+          className={`bub-game-panel z-30 max-h-[calc(100dvh-4rem)] space-y-2 overflow-y-auto rounded-xl border border-line bg-surface p-2 shadow-md ${inBar ? 'absolute top-full right-0 mt-1 w-72' : 'fixed inset-x-3 top-[calc(env(safe-area-inset-top)+3.5rem)] mx-auto max-w-sm short:top-[calc(env(safe-area-inset-top)+2.75rem)] side:top-12 side:right-auto side:left-2 side:mx-0 side:w-72'}`}
         >
           <div className="flex flex-wrap justify-center gap-1">
             {REACTIONS.map((emoji) => (
@@ -286,7 +286,7 @@ export function SignalToasts({ signals, members }: { signals: Signal[]; members:
       {signals.map((signal) => {
         const member = members.find((m) => m.id === signal.from);
         return (
-          <div key={signal.id} className="flex items-center gap-2 rounded-full bg-surface px-3 py-1.5 shadow-md">
+          <div key={signal.id} className="bub-signal flex items-center gap-2 rounded-full bg-surface px-3 py-1.5 shadow-md">
             <span aria-hidden="true">{member?.avatar ? <Avatar value={member.avatar} /> : null}</span>
             <span className="text-sm font-medium">{member?.name}</span>
             <span className={signal.kind === 'react' ? 'text-2xl' : 'text-sm'}>{signal.kind === 'react' ? signal.value : phraseText(signal.value)}</span>

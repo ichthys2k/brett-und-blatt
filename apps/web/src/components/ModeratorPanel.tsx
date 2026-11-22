@@ -55,7 +55,7 @@ export function ModeratorPanel({ capabilities, members, namesLocked, displays, r
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 sm:items-center" role="presentation" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={t('mod.title')} className="max-h-[85dvh] w-full max-w-lg space-y-3 overflow-y-auto rounded-t-2xl bg-surface p-4 shadow-xl sm:rounded-2xl" onClick={(event) => event.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label={t('mod.title')} className="bub-game-panel max-h-[85dvh] w-full max-w-lg space-y-3 overflow-y-auto rounded-t-2xl bg-surface p-4 shadow-xl sm:rounded-2xl" onClick={(event) => event.stopPropagation()}>
         <header className="flex items-center gap-2">
           <h2 className="min-w-0 flex-1 text-lg font-semibold">🛠 {t('mod.title')}</h2>
           <Button variant="ghost" className="px-3" aria-label={t('mod.close')} onClick={onClose}>
