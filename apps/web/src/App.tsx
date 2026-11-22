@@ -1,6 +1,4 @@
 import { SnesEgg } from './components/SnesEgg';
-import { RewardBanner } from './components/RewardBanner';
-import { UpdateBanner } from './components/UpdateBanner';
 import { useRoute } from './lib/router';
 import {
   ButtonPrompt,
@@ -17,7 +15,7 @@ import {
 import { useActiveCardCosmetics } from './lib/cardBacks';
 import { saveInputSettings, useInputSettings } from './lib/inputSettings';
 import { useActiveLook } from './lib/look';
-import { useActiveShell } from './lib/shell';
+import './lib/shell';
 import { ConsoleNotices } from './console/Notices';
 import { ConsoleErrorBoundary } from './console/ConsoleState';
 import { consoleScreen } from './console/screens';
@@ -46,31 +44,20 @@ export function App() {
   );
 }
 
-/** Meldungen: in der Konsole ein gemeinsamer Stapel mit Rückfragen als Fenster (#653), sonst die klassischen Leisten. */
+/** Meldungen: ein gemeinsamer Stapel mit Rückfragen als Fenster (#653). */
 function Notices() {
-  if (useActiveShell() === 'console') {
-    return (
-      <>
-        <ConsoleNotices />
-        <KnsAskHost />
-      </>
-    );
-  }
   return (
     <>
-      <UpdateBanner />
-      <RewardBanner />
+      <ConsoleNotices />
+      <KnsAskHost />
     </>
   );
 }
 
 function Screen() {
   const route = useRoute();
-  const shell = useActiveShell();
-  // Konsolen-Oberfläche (#607): eigener Bildschirm, wo es einen gibt; sonst die klassische Seite.
-  if (shell === 'console') {
-    const screen = consoleScreen(route);
-    if (screen) return <ConsoleErrorBoundary key={route.name}>{screen}</ConsoleErrorBoundary>;
-  }
+  // Konsolen-Oberfläche (#607): eigener Bildschirm, wo es einen gibt; sonst die rahmenlose Seite (Partie, Raum, Tisch …).
+  const screen = consoleScreen(route);
+  if (screen) return <ConsoleErrorBoundary key={route.name}>{screen}</ConsoleErrorBoundary>;
   return classicScreen(route);
 }

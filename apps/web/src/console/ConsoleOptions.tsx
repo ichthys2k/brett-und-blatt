@@ -58,7 +58,6 @@ import { music, setMusicPrefs, toggleExcluded, toggleStar, useCurrentTrack, useM
 import { loadPushWish, pushAvailability } from '../lib/push';
 import { paths } from '../lib/router';
 import { GAME_SERVER } from '../lib/server';
-import { setShell, shellParam, useChosenShell, type Shell } from '../lib/shell';
 import { setSoundSettings, sound, useSoundSettings } from '../lib/sound';
 import { ConsoleFrame } from './ConsoleFrame';
 import { OPTION_CATEGORIES, parseOptionCategory, type OptionCategory } from './optionCategories';
@@ -162,7 +161,6 @@ function MusicCategory() {
 }
 
 function LookCategory() {
-  const shell = useChosenShell();
   const look = useChosenLook();
   const table = useChosenTable();
   const room = useChosenRoom();
@@ -174,19 +172,6 @@ function LookCategory() {
   const tavern = look === 'tavern' && !contrastForcesPlain();
   return (
     <>
-      <KnsSection title={t('shell.title')}>
-        <KnsChoiceRow<Shell>
-          label={t('shell.title')}
-          hint={shell === 'console' ? t('shell.console.text') : t('shell.classic.text')}
-          value={shell}
-          onChange={setShell}
-          choices={[
-            { value: 'console', label: t('shell.console') },
-            { value: 'classic', label: t('shell.classic') },
-          ]}
-        />
-        {shellParam() !== null && <KnsInfoRow label={t('shell.param')} value="" />}
-      </KnsSection>
       <KnsSection title={t('look.title')}>
         <KnsChoiceRow<Look>
           label={t('look.title')}
