@@ -1,4 +1,4 @@
-import { KnsBanner, KnsButton, useInputIntent } from '@brett-und-blatt/ui';
+import { KnsBanner, KnsButton, KnsDialog, useInputIntent } from '@brett-und-blatt/ui';
 import type { BotLevel } from '@brett-und-blatt/engine';
 import { useRef, useState } from 'react';
 import { ConsoleSetupForm } from './ConsoleSetupForm';
@@ -11,13 +11,16 @@ import { loadBook } from '../lib/chronikStore';
 import { levelLabel } from '../lib/format';
 import { useGameScene } from '../lib/gameScene';
 import { useActiveLook } from '../lib/look';
-import { paths } from '../lib/router';
+import { navigate, paths } from '../lib/router';
 import { humansMissing, visibleOptionsOf } from '../lib/setupDraftCore';
 import { useSetupDraft, type ReadySetupState } from '../lib/useSetupDraft';
 import { ConsoleFrame } from './ConsoleFrame';
 import { ConsoleFailed, ConsoleLoading } from './ConsoleState';
 import { GRADE_BADGE, playerCountText } from './GameTile';
+import { GameRunning } from './GameRunning';
 import { LinkDialog } from './LinkDialog';
+import { createRoom, GAME_SERVER } from '../lib/online';
+import { setPendingRoomGame } from '../lib/pendingRoomGame';
 import { seatSummary } from './setupSummary';
 import { useInitialFocus } from './useInitialFocus';
 
@@ -42,6 +45,10 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
   const howtoRef = useRef<HTMLButtonElement>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [linkOpen, setLinkOpen] = useState(false);
+  const [onlineOpen, setOnlineOpen] = useState(false);
+  const [onlineBusy, setOnlineBusy] = useState(false);
+  const [onlineError, setOnlineError] = useState<string | null>(null);
+  const onlineRef = useRef<HTMLButtonElement>(null);
   const [hintClosed, setHintClosed] = useState(false);
   const tavern = useActiveLook() === 'tavern';
   const { favorites, toggle } = useFavorites();
@@ -63,7 +70,7 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
 
   // B schließt ein offenes Feld; sonst geht B wie gewohnt zurück.
   useInputIntent((intent) => {
-    if (intent === 'cancel' && panel !== null && !linkOpen) {
+    if (intent === 'cancel' && panel !== null && !linkOpen && !onlineOpen) {
       close();
       return true;
     }
@@ -123,6 +130,26 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
   const base = `${window.location.origin}${window.location.pathname}`;
   const setupUrl = `${base}${paths.setup(info.id, publicOptions)}`;
   const autostartUrl = `${base}${paths.setup(info.id, { ...publicOptions, autostart: '1' })}`;
+  // Online-Partie: neuer Raum, in dem dieses Spiel schon eingestellt ist (die Raumseite übernimmt es als Gastgeber).
+  const canOnline = Boolean(GAME_SERVER) && info.players.max >= 2;
+  const createOnline = async (isPublic: boolean) => {
+    setOnlineBusy(true);
+    setOnlineError(null);
+    try {
+      const code = await createRoom({ isPublic });
+      setPendingRoomGame(code, info.id);
+      navigate(paths.room(code));
+    } catch {
+      setOnlineError(t('online.serverError'));
+    } finally {
+      setOnlineBusy(false);
+    }
+  };
+  const closeOnline = () => {
+    setOnlineOpen(false);
+    setOnlineError(null);
+    requestAnimationFrame(() => onlineRef.current?.focus());
+  };
 
   return (
     <ConsoleFrame tab="library" prompts={prompts}>
@@ -173,6 +200,15 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
             </div>
           )}
 
+          {canOnline && (
+            <button ref={onlineRef} type="button" className="kns-action" data-kns-id="online" aria-haspopup="dialog" onClick={() => setOnlineOpen(true)}>
+              <span className="kns-action-label">🌐 {t('console.game.online')}</span>
+              <span className="kns-action-sub">{t('console.game.onlineSub')}</span>
+            </button>
+          )}
+
+          <GameRunning info={info} />
+
           <button ref={howtoRef} type="button" className="kns-action" data-kns-id="howto" aria-expanded={panel === 'howto'} onClick={() => open('howto')}>
             <span className="kns-action-label">{t('howto.title')}</span>
           </button>
@@ -196,6 +232,20 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
           </button>
         </div>
       </div>
+      {onlineOpen && (
+        <KnsDialog title={t('console.game.online')} size="s" onClose={closeOnline} actions={<KnsButton onClick={closeOnline}>{t('console.options.cancel')}</KnsButton>}>
+          <p className="kns-online-text">{t('console.game.onlineHint', { name: info.name })}</p>
+          <div className="kns-online-choices">
+            <KnsButton variant="primary" size="l" disabled={onlineBusy} data-bub-autofocus="" onClick={() => void createOnline(true)}>
+              {t('console.online.public')}
+            </KnsButton>
+            <KnsButton size="l" disabled={onlineBusy} onClick={() => void createOnline(false)}>
+              {t('console.online.private')}
+            </KnsButton>
+          </div>
+          {onlineError && <KnsBanner tone="danger">{onlineError}</KnsBanner>}
+        </KnsDialog>
+      )}
       {linkOpen && (
         <LinkDialog title={t('console.game.link')} link={setupUrl} onClose={() => setLinkOpen(false)}>
           <p className="kns-game-meta">{t('console.game.linkHint')}</p>
