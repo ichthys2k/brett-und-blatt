@@ -23,6 +23,8 @@
     "packages/online/src",
     "packages/online/test",
     "packages/rtc/src",
+    "packages/schach3d/src",
+    "packages/schach3d/test",
     "apps/server/test",
     "tests",
     "packages/games/*/src",

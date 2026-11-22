@@ -1,0 +1,663 @@
+import { Canvas, useFrame, useLoader, useThree, type ThreeEvent } from '@react-three/fiber';
+import { Component, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { moveSteps, parsePlacement, pendingMoves, squareName, stepCursor, type PieceType, type PlayedMove } from './choreo';
+import { ROBOT_SET, type FigureSet } from './figures';
+import './schach3d.css';
+
+/**
+ * 3D-Schachbrett (#710): Figuren als animierte Modelle. Sie laufen zum Zielfeld, Springer hüpfen, beim Schlagen
+ * läuft der Angreifer heran, schlägt zu, das Opfer purzelt in einem Rauchwölkchen vom Brett. Die Spiellogik
+ * (Auswahl, Zielfelder, Umwandlung, Warnungen) bleibt im Schach-Modul; das Brett zeigt nur und meldet Tipps.
+ */
+export interface Chess3DProps {
+  /** Gezeigte Stellung. */
+  fen: string;
+  /** Alle gespielten Züge der gezeigten Partie; neue am Ende werden als Szene gespielt. */
+  moves: readonly PlayedMove[];
+  /** Ohne Animation (Rückblick, „Bewegung reduzieren“) springt das Brett auf die neue Stellung. */
+  animate: boolean;
+  /** Schwarz unten. */
+  flipped: boolean;
+  selected: number | null;
+  targets: ReadonlySet<number>;
+  lastMove: { from: number; to: number } | null;
+  checkedKing: number;
+  /** Nach Partieende jubelt die Siegerseite. */
+  winner?: 'w' | 'b' | null;
+  onTap: (index: number) => void;
+  /** Text für Bildschirmleser zum Feld unter dem Tastatur-Zeiger. */
+  squareLabel?: (index: number) => string;
+  /**
+   * Tastatur-Zeiger von außen (Web-App: Steuerkreuz über die Eingabe der Konsole). Fehlt er, bedient das Brett
+   * Pfeiltasten und Eingabe selbst.
+   */
+  cursor?: number | null;
+  /** Meldet, ob gerade eine Szene läuft (dann überspringt „Bestätigen“ sie). */
+  onBusyChange?: (busy: boolean) => void;
+  /** Hier hinein legt das Brett eine Funktion, die die laufende Szene überspringt. */
+  skipRef?: { current: () => void };
+  /** 3D geht auf diesem Gerät nicht (kein WebGL o. Ä.). */
+  onUnavailable?: () => void;
+  figureSet?: FigureSet;
+}
+
+const LIGHT = '#ead6ad';
+const DARK = '#9b6c45';
+const GOLD = '#d8a838';
+
+const ARROWS: Record<string, 'up' | 'down' | 'left' | 'right'> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+
+export default function Chess3D(props: Chess3DProps) {
+  const [busy, setBusyState] = useState(false);
+  const [ownCursor, setCursor] = useState<number | null>(null);
+  const ownSkip = useRef<() => void>(() => {});
+  const skipRef = props.skipRef ?? ownSkip;
+  const { flipped, onTap } = props;
+  const external = props.cursor !== undefined;
+  const cursor = external ? (props.cursor ?? null) : ownCursor;
+  const setBusy = (value: boolean) => {
+    setBusyState(value);
+    props.onBusyChange?.(value);
+  };
+
+  const onKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (external) return;
+    const direction = ARROWS[event.key];
+    if (direction) {
+      event.preventDefault();
+      event.stopPropagation();
+      setCursor(stepCursor(cursor, direction, flipped, props.selected));
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      if (busy) skipRef.current();
+      else if (cursor !== null) onTap(cursor);
+    } else if (event.key === 'Escape' && busy) {
+      skipRef.current();
+    }
+  };
+
+  return (
+    <Boundary onError={props.onUnavailable}>
+      <div
+        className="s3d-wrap"
+        tabIndex={0}
+        role="application"
+        aria-roledescription="3D-Schachbrett"
+        aria-label="Schachbrett in 3D. Pfeiltasten wählen ein Feld, Eingabe zieht."
+        onKeyDown={onKey}
+        onBlur={() => setCursor(null)}
+      >
+        <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 9.3, 12.1], fov: 38 }} gl={{ antialias: true, alpha: true }}>
+          <Suspense fallback={null}>
+            <Scene {...props} cursor={cursor} onBusy={setBusy} skipRef={skipRef} />
+          </Suspense>
+        </Canvas>
+        {busy && (
+          <button type="button" className="s3d-skip bub-game-button" onClick={() => skipRef.current()}>
+            Überspringen
+          </button>
+        )}
+        <span className="s3d-sr" aria-live="polite">
+          {cursor !== null ? (props.squareLabel?.(cursor) ?? squareName(cursor)) : ''}
+        </span>
+      </div>
+    </Boundary>
+  );
+}
+
+class Boundary extends Component<{ children: ReactNode; onError?: () => void }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override componentDidCatch() {
+    this.props.onError?.();
+  }
+  override render() {
+    return this.state.failed ? <p className="s3d-failed">Die 3D-Ansicht läuft auf diesem Gerät leider nicht.</p> : this.props.children;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Szene
+
+interface Actor {
+  type: PieceType;
+  white: boolean;
+  group: THREE.Group;
+  mixer: THREE.AnimationMixer;
+  actions: Map<string, THREE.AnimationAction>;
+  current: THREE.AnimationAction | null;
+}
+
+interface Task {
+  elapsed: number;
+  duration: number;
+  step: (k: number) => void;
+  resolve: () => void;
+}
+
+interface SceneProps extends Chess3DProps {
+  cursor: number | null;
+  onBusy: (busy: boolean) => void;
+  skipRef: { current: () => void };
+}
+
+/** Mitte eines Felds in Brett-Koordinaten (Weiß vorn bei +z). */
+function squarePos(index: number): THREE.Vector3 {
+  return new THREE.Vector3((index % 8) - 3.5, 0, Math.floor(index / 8) - 3.5);
+}
+
+/** Blickrichtung der Figuren in Ruhe: Weiß schaut nach hinten (−z), Schwarz nach vorn. Das Modell schaut nach +z. */
+const homeAngle = (white: boolean) => (white ? Math.PI : 0);
+
+function Scene(props: SceneProps) {
+  const set = props.figureSet ?? ROBOT_SET;
+  const modelUrl = typeof set.model === 'string' ? set.model : set.model.k;
+  const gltf = useLoader(GLTFLoader, modelUrl) as GLTF;
+  const root = useRef<THREE.Group>(null);
+  const actors = useRef(new Map<number, Actor>());
+  const extras = useRef(new Set<THREE.Object3D>());
+  const tasks = useRef(new Set<Task>());
+  const skipping = useRef(false);
+  const generation = useRef(0);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const shown = useRef<{ count: number; fen: string | null }>({ count: -1, fen: null });
+  const busyRef = useRef(false);
+  const latest = useRef(props);
+  latest.current = props;
+
+  const kit = useMemo(() => buildKit(gltf, set), [gltf, set]);
+
+  // --- Zeitsteuerung: Tweens laufen im Bildtakt; beim Überspringen enden sie sofort.
+  const tween = (duration: number, step: (k: number) => void) =>
+    new Promise<void>((resolve) => {
+      if (skipping.current || duration <= 0) {
+        step(1);
+        resolve();
+        return;
+      }
+      tasks.current.add({ elapsed: 0, duration, step, resolve });
+    });
+  const wait = (seconds: number) => tween(seconds, () => {});
+
+  useFrame((_, dt) => {
+    const delta = Math.min(dt, 0.1);
+    for (const task of [...tasks.current]) {
+      task.elapsed += delta;
+      const k = skipping.current ? 1 : Math.min(1, task.elapsed / task.duration);
+      task.step(k);
+      if (k >= 1) {
+        tasks.current.delete(task);
+        task.resolve();
+      }
+    }
+    for (const actor of actors.current.values()) actor.mixer.update(delta);
+    for (const extra of extras.current) (extra.userData.mixer as THREE.AnimationMixer | undefined)?.update(delta);
+  });
+
+  const skip = () => {
+    if (!busyRef.current) return;
+    skipping.current = true;
+    for (const task of [...tasks.current]) {
+      task.step(1);
+      tasks.current.delete(task);
+      task.resolve();
+    }
+  };
+  props.skipRef.current = skip;
+
+  const setBusy = (busy: boolean) => {
+    busyRef.current = busy;
+    props.onBusy(busy);
+  };
+
+  // --- Figuren anlegen und abgleichen
+  const addActor = (index: number, type: PieceType, white: boolean) => {
+    const actor = kit.makeActor(type, white);
+    actor.group.position.copy(squarePos(index));
+    actor.group.rotation.y = homeAngle(white);
+    root.current?.add(actor.group);
+    actors.current.set(index, actor);
+    const idle = play(actor, set.clips.idle);
+    idle?.setEffectiveTimeScale(1);
+    if (idle) idle.time = Math.random() * idle.getClip().duration;
+    return actor;
+  };
+
+  const removeObject = (object: THREE.Object3D) => {
+    object.removeFromParent();
+    extras.current.delete(object);
+  };
+
+  const reconcile = (fen: string) => {
+    for (const extra of [...extras.current]) removeObject(extra);
+    const wanted = parsePlacement(fen);
+    for (const [index, actor] of [...actors.current]) {
+      const piece = wanted.get(index);
+      if (!piece || piece.type !== actor.type || piece.white !== actor.white) {
+        actor.group.removeFromParent();
+        actors.current.delete(index);
+      }
+    }
+    for (const [index, piece] of wanted) {
+      const actor = actors.current.get(index);
+      if (!actor) {
+        addActor(index, piece.type, piece.white);
+        continue;
+      }
+      actor.group.position.copy(squarePos(index));
+      actor.group.rotation.y = homeAngle(actor.white);
+      actor.group.scale.setScalar(1);
+      play(actor, set.clips.idle);
+    }
+  };
+
+  // --- Szenen
+  const turnTo = (actor: Actor, target: THREE.Vector3, seconds = 0.18) => {
+    const dx = target.x - actor.group.position.x;
+    const dz = target.z - actor.group.position.z;
+    if (Math.abs(dx) + Math.abs(dz) < 0.001) return Promise.resolve();
+    return turnToAngle(actor, Math.atan2(dx, dz), seconds);
+  };
+  const turnToAngle = (actor: Actor, angle: number, seconds = 0.18) => {
+    const from = actor.group.rotation.y;
+    let diff = (angle - from) % (Math.PI * 2);
+    if (diff > Math.PI) diff -= Math.PI * 2;
+    if (diff < -Math.PI) diff += Math.PI * 2;
+    return tween(seconds, (k) => (actor.group.rotation.y = from + diff * ease(k)));
+  };
+
+  const travel = async (actor: Actor, target: THREE.Vector3, jump: boolean) => {
+    const start = actor.group.position.clone();
+    const distance = start.distanceTo(target);
+    if (distance < 0.01) return;
+    await turnTo(actor, target);
+    const seconds = jump ? 0.75 : Math.min(1.5, Math.max(0.4, distance / 2.3));
+    play(actor, jump && set.clips.jump ? set.clips.jump : set.clips.walk);
+    await tween(seconds, (k) => {
+      actor.group.position.lerpVectors(start, target, jump ? ease(k) : k);
+      actor.group.position.y = jump ? Math.sin(Math.PI * k) * 0.55 : 0;
+    });
+  };
+
+  const puff = (at: THREE.Vector3) => {
+    const cloud = kit.makePuff();
+    cloud.position.copy(at);
+    root.current?.add(cloud);
+    extras.current.add(cloud);
+    void tween(0.7, (k) => {
+      cloud.children.forEach((ball, i) => {
+        const dir = ball.userData.dir as THREE.Vector3;
+        ball.position.copy(dir).multiplyScalar(0.15 + k * 0.45);
+        ball.position.y += 0.3 + k * 0.25;
+        ball.scale.setScalar((0.6 + k * 0.9) * (1 - k * 0.8) * (i % 2 ? 0.8 : 1));
+      });
+      if (k >= 1) removeObject(cloud);
+    });
+  };
+
+  const playMove = async (move: PlayedMove) => {
+    const steps = moveSteps(move);
+    const mover = actors.current.get(steps.mover.from);
+    if (!mover) return;
+    const to = squarePos(steps.mover.to);
+    if (steps.victim !== undefined) {
+      const victim = actors.current.get(steps.victim);
+      if (victim) {
+        const victimPos = squarePos(steps.victim);
+        const start = mover.group.position.clone();
+        const gap = Math.min(0.62, start.distanceTo(victimPos));
+        const strike = victimPos.clone().add(start.clone().sub(victimPos).setLength(gap));
+        await travel(mover, strike, steps.jump);
+        await Promise.all([turnTo(mover, victimPos), turnTo(victim, mover.group.position)]);
+        const attack = play(mover, set.clips.attack, true);
+        const attackSeconds = attack?.getClip().duration ?? 0.8;
+        await wait(attackSeconds * 0.45);
+        const death = play(victim, set.clips.death, true);
+        puff(victimPos);
+        await wait(Math.max(attackSeconds * 0.55, (death?.getClip().duration ?? 0.9) * 0.85));
+        // Das Opfer purzelt vom Brett: schrumpft, dreht sich und sinkt.
+        actors.current.delete(steps.victim);
+        extras.current.add(victim.group);
+        victim.group.userData.mixer = victim.mixer;
+        const spin = victim.group.rotation.y;
+        await tween(0.45, (k) => {
+          victim.group.scale.setScalar(1 - k);
+          victim.group.rotation.y = spin + k * 4;
+          victim.group.position.y = -k * 0.2;
+        });
+        removeObject(victim.group);
+      }
+    }
+    const moves: Promise<void>[] = [travel(mover, to, steps.jump)];
+    const rook = steps.rook ? actors.current.get(steps.rook.from) : undefined;
+    if (steps.rook && rook) moves.push(travel(rook, squarePos(steps.rook.to), false));
+    await Promise.all(moves);
+    actors.current.delete(steps.mover.from);
+    actors.current.set(steps.mover.to, mover);
+    if (steps.rook && rook) {
+      actors.current.delete(steps.rook.from);
+      actors.current.set(steps.rook.to, rook);
+    }
+    play(mover, set.clips.idle);
+    if (rook) play(rook, set.clips.idle);
+    await Promise.all([turnToAngle(mover, homeAngle(mover.white), 0.25), rook ? turnToAngle(rook, homeAngle(rook.white), 0.25) : Promise.resolve()]);
+  };
+
+  // --- Neue Stellung: Züge als Szene spielen oder springen
+  useEffect(() => {
+    const { fen, moves, animate } = props;
+    const before = shown.current;
+    shown.current = { count: moves.length, fen };
+    const pending = before.count < 0 || !animate ? null : pendingMoves(moves, before.count, before.fen);
+    generation.current++;
+    const mine = generation.current;
+    if (!pending) {
+      skip();
+      queue.current = queue.current.then(() => {
+        if (generation.current !== mine) return;
+        skipping.current = false;
+        reconcile(fen);
+        cheer();
+      });
+      return;
+    }
+    queue.current = queue.current.then(async () => {
+      if (generation.current !== mine) return;
+      setBusy(true);
+      try {
+        for (const move of pending) {
+          if (skipping.current || generation.current !== mine) break;
+          await playMove(move);
+          reconcile(move.after);
+        }
+      } finally {
+        skipping.current = false;
+        if (generation.current === mine) {
+          reconcile(fen);
+          setBusy(false);
+          cheer();
+        }
+      }
+    });
+  }, [props.fen, props.moves.length, props.animate]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const cheer = () => {
+    const winner = latest.current.winner;
+    if (!winner) return;
+    for (const actor of actors.current.values()) {
+      if (actor.white === (winner === 'w') && set.clips.cheer) play(actor, set.clips.cheer);
+      else if (actor.type === 'k' && set.clips.sad) play(actor, set.clips.sad);
+    }
+  };
+  useEffect(() => {
+    if (!busyRef.current) cheer();
+  }, [props.winner]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Beim Verlassen laufende Szenen beenden.
+  useEffect(
+    () => () => {
+      generation.current++;
+      skipping.current = true;
+    },
+    [],
+  );
+
+  // --- Brett
+  const occupied = useMemo(() => parsePlacement(props.fen), [props.fen]);
+  const lastSquares = props.lastMove ? [props.lastMove.from, props.lastMove.to] : [];
+  const tap = (index: number) => (event: ThreeEvent<MouseEvent>) => {
+    event.stopPropagation();
+    if (event.delta > 8) return; // Brett gedreht, nicht getippt
+    if (busyRef.current) {
+      skip();
+      return;
+    }
+    props.onTap(index);
+  };
+
+  return (
+    <>
+      <hemisphereLight args={['#fff4dc', '#5a4030', 0.9]} />
+      <directionalLight
+        position={[-4, 9, 5]}
+        intensity={1.6}
+        castShadow
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
+        shadow-camera-left={-6}
+        shadow-camera-right={6}
+        shadow-camera-top={6}
+        shadow-camera-bottom={-6}
+      />
+      <Controls />
+      <group ref={root} rotation-y={props.flipped ? Math.PI : 0}>
+        <mesh position={[0, -0.2, 0]} receiveShadow>
+          <boxGeometry args={[9, 0.3, 9]} />
+          <meshStandardMaterial color="#4a2e1c" roughness={0.6} />
+        </mesh>
+        {Array.from({ length: 64 }, (_, index) => {
+          const pos = squarePos(index);
+          const light = (Math.floor(index / 8) + (index % 8)) % 2 === 0;
+          let color = light ? LIGHT : DARK;
+          if (lastSquares.includes(index)) color = light ? '#e9d77a' : '#b39a3f';
+          if (index === props.selected) color = '#f2c94c';
+          if (index === props.checkedKing) color = '#d9534f';
+          const piece = occupied.get(index);
+          return (
+            <group key={index} position={pos}>
+              <mesh position={[0, -0.05, 0]} receiveShadow onClick={tap(index)}>
+                <boxGeometry args={[1, 0.1, 1]} />
+                <meshStandardMaterial color={color} roughness={0.7} />
+              </mesh>
+              {piece && (
+                <mesh position={[0, 0.45, 0]} onClick={tap(index)}>
+                  <boxGeometry args={[0.8, 0.9, 0.8]} />
+                  <meshBasicMaterial visible={false} />
+                </mesh>
+              )}
+              {props.targets.has(index) &&
+                (piece ? (
+                  <mesh position={[0, 0.012, 0]} rotation-x={-Math.PI / 2}>
+                    <ringGeometry args={[0.4, 0.48, 40]} />
+                    <meshBasicMaterial color="#3fae5a" transparent opacity={0.9} />
+                  </mesh>
+                ) : (
+                  <mesh position={[0, 0.012, 0]} rotation-x={-Math.PI / 2}>
+                    <circleGeometry args={[0.15, 32]} />
+                    <meshBasicMaterial color="#3fae5a" transparent opacity={0.8} />
+                  </mesh>
+                ))}
+              {props.cursor === index && (
+                <mesh position={[0, 0.014, 0]} rotation-x={-Math.PI / 2}>
+                  <ringGeometry args={[0.44, 0.5, 4, 1, Math.PI / 4]} />
+                  <meshBasicMaterial color="#2f7bd8" />
+                </mesh>
+              )}
+            </group>
+          );
+        })}
+      </group>
+    </>
+  );
+}
+
+function Controls() {
+  const { camera, gl } = useThree();
+  const controls = useRef<OrbitControls | null>(null);
+  useEffect(() => {
+    const orbit = new OrbitControls(camera, gl.domElement);
+    orbit.enablePan = false;
+    orbit.enableDamping = true;
+    orbit.minPolarAngle = 0.2;
+    orbit.maxPolarAngle = 1.25;
+    orbit.minDistance = 8;
+    orbit.maxDistance = 18;
+    orbit.target.set(0, 0, 0.4);
+    orbit.update();
+    controls.current = orbit;
+    return () => orbit.dispose();
+  }, [camera, gl]);
+  useFrame(() => controls.current?.update());
+  return null;
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Bausatz: Modell klonen, einfärben, Kopfbedeckung aufsetzen
+
+const ease = (k: number) => (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2);
+
+function play(actor: Actor, name: string, once = false): THREE.AnimationAction | undefined {
+  const next = actor.actions.get(name);
+  if (!next) return undefined;
+  if (actor.current === next && !once) return next;
+  next.reset();
+  next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
+  next.clampWhenFinished = once;
+  next.enabled = true;
+  next.setEffectiveWeight(1);
+  if (actor.current && actor.current !== next) next.crossFadeFrom(actor.current, 0.18, false);
+  next.play();
+  actor.current = next;
+  return next;
+}
+
+function buildKit(gltf: GLTF, set: FigureSet) {
+  gltf.scene.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(gltf.scene);
+  const baseHeight = Math.max(0.001, box.max.y - box.min.y);
+  const baseY = box.min.y;
+
+  const sideMaterials = new Map<string, THREE.Material>();
+  const materialFor = (original: THREE.Material, white: boolean) => {
+    if (original.name !== set.tintMaterial) return original;
+    const key = `${white ? 'w' : 'b'}:${original.uuid}`;
+    let material = sideMaterials.get(key);
+    if (!material) {
+      const copy = (original as THREE.MeshStandardMaterial).clone();
+      copy.color = new THREE.Color(white ? set.tint.white : set.tint.black);
+      material = copy;
+      sideMaterials.set(key, material);
+    }
+    return material;
+  };
+
+  const gold = new THREE.MeshStandardMaterial({ color: GOLD, metalness: 0.6, roughness: 0.35 });
+  const stone = new THREE.MeshStandardMaterial({ color: '#9c9a94', roughness: 0.8 });
+  const sideCloth = {
+    white: new THREE.MeshStandardMaterial({ color: set.tint.white, roughness: 0.6 }),
+    black: new THREE.MeshStandardMaterial({ color: set.tint.black, roughness: 0.6 }),
+  };
+  const puffMaterial = new THREE.MeshBasicMaterial({ color: '#f4efe6', transparent: true, opacity: 0.85 });
+  const ballGeometry = new THREE.SphereGeometry(0.12, 12, 8);
+
+  const makeHat = (type: PieceType, white: boolean): THREE.Group => {
+    const hat = new THREE.Group();
+    const cloth = white ? sideCloth.white : sideCloth.black;
+    const add = (geometry: THREE.BufferGeometry, material: THREE.Material, x = 0, y = 0, z = 0) => {
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      hat.add(mesh);
+      return mesh;
+    };
+    const around = (n: number, r: number, fn: (x: number, z: number, i: number) => void) => {
+      for (let i = 0; i < n; i++) fn(Math.cos((i / n) * Math.PI * 2) * r, Math.sin((i / n) * Math.PI * 2) * r, i);
+    };
+    switch (type) {
+      case 'k':
+        add(new THREE.CylinderGeometry(0.11, 0.1, 0.07, 20, 1, true), gold, 0, 0.035);
+        around(5, 0.1, (x, z) => add(new THREE.ConeGeometry(0.025, 0.07, 8), gold, x, 0.1, z));
+        add(new THREE.BoxGeometry(0.025, 0.1, 0.025), gold, 0, 0.12);
+        add(new THREE.BoxGeometry(0.07, 0.025, 0.025), gold, 0, 0.14);
+        break;
+      case 'q':
+        add(new THREE.TorusGeometry(0.09, 0.018, 8, 24), gold, 0, 0.02).rotation.x = Math.PI / 2;
+        around(6, 0.09, (x, z) => add(new THREE.SphereGeometry(0.022, 10, 8), gold, x, 0.055, z));
+        add(new THREE.SphereGeometry(0.03, 12, 10), new THREE.MeshStandardMaterial({ color: '#c0304a', roughness: 0.2 }), 0, 0.07);
+        break;
+      case 'r':
+        add(new THREE.CylinderGeometry(0.1, 0.11, 0.1, 16), stone, 0, 0.05);
+        around(4, 0.085, (x, z) => add(new THREE.BoxGeometry(0.05, 0.05, 0.05), stone, x, 0.12, z));
+        break;
+      case 'b':
+        add(new THREE.ConeGeometry(0.085, 0.22, 16), cloth, 0, 0.11);
+        add(new THREE.CylinderGeometry(0.087, 0.087, 0.03, 16), gold, 0, 0.02);
+        break;
+      case 'n':
+        add(new THREE.ConeGeometry(0.03, 0.14, 8), cloth, -0.06, 0.06).rotation.z = 0.3;
+        add(new THREE.ConeGeometry(0.03, 0.14, 8), cloth, 0.06, 0.06).rotation.z = -0.3;
+        add(new THREE.BoxGeometry(0.03, 0.06, 0.18), gold, 0, 0.03, -0.02);
+        break;
+      case 'p':
+        add(new THREE.SphereGeometry(0.08, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), cloth);
+        break;
+    }
+    return hat;
+  };
+
+  const makeActor = (type: PieceType, white: boolean): Actor => {
+    const model = cloneSkinned(gltf.scene);
+    model.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.castShadow = true;
+      mesh.frustumCulled = false;
+      mesh.material = Array.isArray(mesh.material) ? mesh.material.map((m) => materialFor(m, white)) : materialFor(mesh.material, white);
+    });
+    const height = set.height[type];
+    const scale = height / baseHeight;
+    model.scale.setScalar(scale);
+    model.position.y = -baseY * scale;
+    const group = new THREE.Group();
+    group.add(model);
+
+    // Sockel in der Farbe der Seite – damit beide Seiten auch von oben klar zu trennen sind.
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.33, 0.05, 32), white ? sideCloth.white : sideCloth.black);
+    base.position.y = 0.025;
+    base.receiveShadow = true;
+    group.add(base);
+
+    if (set.hats) {
+      group.updateMatrixWorld(true);
+      const head = findBone(model, 'Head');
+      const hat = makeHat(type, white);
+      hat.scale.setScalar(height / 0.8);
+      hat.position.y = height - 0.04 * (height / 0.8);
+      group.add(hat);
+      group.updateMatrixWorld(true);
+      head?.attach(hat);
+    }
+
+    const mixer = new THREE.AnimationMixer(model);
+    const actions = new Map<string, THREE.AnimationAction>();
+    for (const clip of gltf.animations) actions.set(clip.name, mixer.clipAction(clip));
+    return { type, white, group, mixer, actions, current: null };
+  };
+
+  const makePuff = () => {
+    const cloud = new THREE.Group();
+    for (let i = 0; i < 7; i++) {
+      const ball = new THREE.Mesh(ballGeometry, puffMaterial);
+      const angle = (i / 7) * Math.PI * 2;
+      ball.userData.dir = new THREE.Vector3(Math.cos(angle), 0.3 + (i % 3) * 0.25, Math.sin(angle));
+      cloud.add(ball);
+    }
+    return cloud;
+  };
+
+  return { makeActor, makePuff };
+}
+
+function findBone(root: THREE.Object3D, name: string): THREE.Bone | undefined {
+  let found: THREE.Bone | undefined;
+  root.traverse((object) => {
+    if (!found && (object as THREE.Bone).isBone && object.name === name) found = object as THREE.Bone;
+  });
+  return found;
+}

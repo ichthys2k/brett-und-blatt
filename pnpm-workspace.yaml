@@ -4,6 +4,7 @@ packages:
   - packages/ui
   - packages/online
   - packages/rtc
+  - packages/schach3d
   - packages/games/*
 allowBuilds:
   esbuild: true
