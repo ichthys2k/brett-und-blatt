@@ -48,11 +48,9 @@ try {
   // Virtuelles Gamepad injizieren
   await installVirtualPad(page);
   const pressPad = (btnIndex) => pressVirtualPad(page, btnIndex);
-  // Diese Abschnitte prüfen die klassische Oberfläche (seit #639 nicht mehr Standard); der Hinweis „Neue Oberfläche“ hat unten einen eigenen Abschnitt.
-  await page.addInitScript(() => localStorage.setItem('brett-und-blatt:oberflaeche', 'klassisch'));
 
-  // 1. Optionen (#/ton): Controller erkannt & Modus umschalten
-  await page.goto(`${baseUrl}/#/ton`, { waitUntil: 'networkidle' });
+  // 1. Optionen, Bereich Controller (#/ton?bereich=input): Controller erkannt & Modus umschalten
+  await page.goto(`${baseUrl}/#/ton?bereich=input`, { waitUntil: 'networkidle' });
   await page.evaluate(() => window.dispatchEvent(new Event('gamepadconnected')));
   await pressPad(13); // D-Pad Down
   const modeAttr = await page.evaluate(() => document.documentElement.dataset.inputMode);
@@ -91,19 +89,17 @@ try {
     throw new Error(`Totzone sollte mit Links zurückgehen: vorher ${dzBefore}, jetzt ${dzBack}`);
   }
 
-  // 2. Startseite (#/einzelspieler): Zonenwechsel per RB (Button 5)
+  // 2. Bibliothek (#/einzelspieler): Mit dem Steuerkreuz erreicht man die Spielkacheln.
   await page.goto(`${baseUrl}/#/einzelspieler`, { waitUntil: 'networkidle' });
   await page.evaluate(() => window.dispatchEvent(new Event('gamepadconnected')));
-  await page.waitForSelector('[data-focus-zone="home-filters"]');
-  await pressPad(5); // RB -> Zone wechseln
-  const diag = await page.evaluate(() => ({
-    zoneAfterRb: document.activeElement?.closest('[data-focus-zone]')?.getAttribute('data-focus-zone'),
-    activeTag: document.activeElement?.tagName,
-    zones: [...document.querySelectorAll('[data-focus-zone]')].map((z) => z.getAttribute('data-focus-zone')),
-    inputMode: document.documentElement.dataset.inputMode,
-  }));
-  if (!diag.zoneAfterRb) {
-    throw new Error(`Nach RB auf der Startseite kein Zonen-Fokus: ${JSON.stringify(diag)}`);
+  await page.waitForSelector('.kns-tile');
+  let onTile = false;
+  for (let step = 0; step < 6 && !onTile; step++) {
+    await pressPad(13); // runter
+    onTile = await page.evaluate(() => Boolean(document.activeElement?.closest('.kns-tile')));
+  }
+  if (!onTile) {
+    throw new Error(`Mit „runter“ sollte der Fokus eine Spielkachel erreichen, liegt aber auf ${await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 120))}`);
   }
 
   // 3. Schach-Partie: Erlaubte-Züge-Karussell + Zug ausführen
@@ -162,22 +158,24 @@ try {
     throw new Error(`B sollte die Anleitung schließen und in der Partie bleiben: ${JSON.stringify(afterModal)}`);
   }
 
-  // 5. Ohne gespeicherte Wahl gilt die Konsole; der Hinweis „Neue Oberfläche“ erscheint einmal (#639).
-  const noticePage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  noticePage.on('pageerror', (err) => errors.push(err.message));
-  await noticePage.goto(`${baseUrl}/#/`, { waitUntil: 'networkidle' });
-  const fresh = await noticePage.evaluate(() => ({ shell: document.documentElement.dataset.shell ?? null, frame: Boolean(document.querySelector('.kns-frame')) }));
-  if (fresh.shell !== 'console' || !fresh.frame) throw new Error(`Ohne gespeicherte Wahl sollte die Konsole gelten: ${JSON.stringify(fresh)}`);
-  await noticePage.locator('.kns-shell-notice').waitFor({ timeout: 4000 });
-  await noticePage.getByRole('button', { name: 'Verstanden' }).click();
-  await noticePage.reload({ waitUntil: 'networkidle' });
-  if ((await noticePage.locator('.kns-shell-notice').count()) !== 0) throw new Error('Der Hinweis „Neue Oberfläche“ sollte nach „Verstanden“ nicht wiederkommen');
-  await noticePage.close();
+  // 5. Es gibt nur noch die Konsole (#695): Ein früher gespeichertes „Klassisch“ wird entfernt und wirkt nicht mehr.
+  const oldPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  oldPage.on('pageerror', (err) => errors.push(err.message));
+  await oldPage.addInitScript(() => {
+    if (!sessionStorage.getItem('probe-alt')) {
+      sessionStorage.setItem('probe-alt', '1');
+      localStorage.setItem('brett-und-blatt:oberflaeche', 'klassisch');
+    }
+  });
+  await oldPage.goto(`${baseUrl}/?modus=klassisch#/`, { waitUntil: 'networkidle' });
+  const old = await oldPage.evaluate(() => ({ shell: document.documentElement.dataset.shell ?? null, frame: Boolean(document.querySelector('.kns-frame')), stored: localStorage.getItem('brett-und-blatt:oberflaeche') }));
+  if (old.shell !== 'console' || !old.frame || old.stored !== null) throw new Error(`Die Konsole sollte immer gelten und „Klassisch“ vergessen sein: ${JSON.stringify(old)}`);
+  await oldPage.close();
 
   if (errors.length > 0) {
     throw new Error(`Browser-Fehler: ${errors.join('; ')}`);
   }
-  console.log('✓ Controller-Browser-Probe erfolgreich (Optionen, Schieberegler, Startseite-Zonen, Schach-Karussell, Tic-Tac-Toe mit Steuerkreuz, Fenster, Konsole als Standard mit Hinweis).');
+  console.log('✓ Controller-Browser-Probe erfolgreich (Optionen, Schieberegler, Bibliothek, Schach-Karussell, Tic-Tac-Toe mit Steuerkreuz, Fenster, nur noch Konsole).');
 } finally {
   await browser.close();
   server.close();

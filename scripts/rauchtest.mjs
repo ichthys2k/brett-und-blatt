@@ -408,31 +408,7 @@ try {
     if (blocked === 0) problems.push('CSP: der Versuch wurde nicht als Verletzung gemeldet');
     await page.close();
   }
-  // Pass-Seite (#145): im Handy-Hochformat rollt nichts waagerecht, und es gibt keine Fehler – klassisch …
-  {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    await context.addInitScript(() => localStorage.setItem('brett-und-blatt:oberflaeche', 'klassisch'));
-    const page = await context.newPage();
-    const errors = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto(`${base}#/pass`);
-    await page.getByRole('heading', { name: /^.{0,3}Profil/ }).waitFor({ timeout: 10_000 });
-    const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    if (wide > 1) problems.push(`Pass-Seite: rollt waagerecht (${wide} px)`);
-    if (errors.length > 0) problems.push(`Pass-Seite: ${errors[0]}`);
-    // Belohnungen (#576): Stufenkarte (Gast-Hinweis oder Stufe) und Teilen-Dialog sind da und sprengen die Breite nicht.
-    const level = page.getByRole('heading', { name: 'Stufe' });
-    if ((await level.count()) === 0) problems.push('Pass-Seite: Stufenkarte fehlt');
-    await page.getByRole('button', { name: /Pass teilen/ }).click();
-    const share = page.locator('#share-title');
-    await share.waitFor({ timeout: 5_000 }).catch(() => {});
-    if ((await share.count()) === 0) problems.push('Pass-Seite: Teilen-Dialog fehlt');
-    const wide2 = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    if (wide2 > 1) problems.push(`Pass-Seite (Stufenkarte, Teilen): rollt waagerecht (${wide2} px)`);
-    if (errors.length > 0) problems.push(`Pass-Seite (Stufenkarte): ${errors[0]}`);
-    await context.close();
-  }
-  // … und in der Konsole (#644): Stufenkarte unter „Stempel“, Teilen-Dialog in der Übersicht.
+  // Pass-Seite (#145, #644): im Handy-Hochformat rollt nichts waagerecht, es gibt keine Fehler; Stufenkarte unter „Stempel“, Teilen-Dialog in der Übersicht.
   {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await context.addInitScript(() => localStorage.setItem('brett-und-blatt:oberflaeche-hinweis', 'gesehen'));
