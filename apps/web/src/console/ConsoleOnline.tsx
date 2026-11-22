@@ -10,6 +10,7 @@ import { GAME_SERVER } from '../lib/online';
 import { paths } from '../lib/router';
 import { useOnlineHome } from '../lib/useOnlineHome';
 import { ConsoleFrame } from './ConsoleFrame';
+import { openRoomHref } from './openRooms';
 
 type Panel = null | 'new' | 'code';
 
@@ -95,9 +96,9 @@ export function ConsoleOnline() {
                     leading={room.gameEmoji}
                     title={room.gameName}
                     meta={`${room.hostAvatar} ${room.hostName} · ${openRoomSeatsText(room)} · ${formatTimeAgo(room.updatedAt, now)}`}
-                    trailing={room.running ? t('join.watch') : t('home.openGames.join')}
-                    label={`${room.gameName}, ${room.hostName}, ${openRoomSeatsText(room)}: ${room.running ? t('join.watch') : t('home.openGames.join')}`}
-                    href={paths.room(room.code)}
+                    trailing={room.tournament ? t('home.openGames.signUp') : room.running ? t('join.watch') : t('home.openGames.join')}
+                    label={`${room.gameName}, ${room.hostName}, ${openRoomSeatsText(room)}: ${room.tournament ? t('home.openGames.signUp') : room.running ? t('join.watch') : t('home.openGames.join')}`}
+                    href={openRoomHref(room)}
                   />
                 ))}
               </KnsList>
