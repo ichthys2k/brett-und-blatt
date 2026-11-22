@@ -1,6 +1,6 @@
 # Konsole in der Partie (Vorhaben #665, Phase 2)
 
-Stand: 22.11.2026 (alle Schritte freigegeben, Deploy je PR nach grüner CI; P1–P2 umgesetzt). Vorgänger: [Konsole überall](konsole-ueberall.md) (#635, Phase 1, umgesetzt). Maße und Bausteine: [Styleguide](konsole-styleguide.md), Abschnitt 14.
+Stand: 22.11.2026 (alle Schritte freigegeben, Deploy je PR nach grüner CI; P1–P3 umgesetzt). Vorgänger: [Konsole überall](konsole-ueberall.md) (#635, Phase 1, umgesetzt). Maße und Bausteine: [Styleguide](konsole-styleguide.md), Abschnitt 14.
 
 > Außerdem möchte ich später dann auch innerhalb der einzelnen Spiele eine durchgängige UI haben, die sich an SteamOS orientiert. Das aber erst in der nächsten Phase. (Cornelius, 21.11.2026)
 
@@ -47,3 +47,4 @@ Phase 1 hat alle Menüs neu aufgesetzt. Phase 2 bringt dieselbe Formensprache in
 
 - **P1 Bausteine (#666, 22.11.2026):** `KnsGameBar`, `KnsIconButton`, `KnsToolbar`, `KnsSheet`, `KnsSeatRow` in `packages/ui/src/konsole/table.tsx`; `KnsDialog` bekommt `layerClassName`; Schauseite „Spieltisch“; Styleguide Abschnitt 14; Test `packages/ui/test/konsole-table.test.tsx`.
 - **P2 Spieltisch-Rahmen (#667, 22.11.2026):** `screens/Play.tsx` setzt in der Konsole `kns-table` am Tisch und Haken an Kopfzeile (`bub-play-head`), Seitenleiste/Schublade (`bub-play-side`, `data-drawer`), eingeklappter Leiste/Schiene (`bub-play-bar`, `data-orientation`), Menüknopf, Statuszeile und Steuerung; `MoreMenu` (`bub-more-menu`) und `PieceSetQuick` (`bub-pieceset-quick`) ebenso. Aussehen in `console/console.css` nach den Bausteinen aus P1: Kopfzeile wie `KnsGameBar`, Zeichen-Knöpfe rund wie `KnsIconButton`, Spielerliste wie `KnsSeatRow`, Schublade wie `KnsSheet`. Abweichung vom Issue: kein eigener Hook `useGameTableModel` und keine zweite Tisch-Komponente – eine Darstellung mit Konsolen-Aussehen verdoppelt nichts und lässt „Klassisch“ unberührt.
+- **P3 Rückfragen und Menü „⋯“ (#668, 22.11.2026):** Aufgeben, Neu starten und Zur Lobby (`screens/Play.tsx`) sowie Neu starten, Zur Lobby, Platz räumen und Entfernen (`components/ModeratorPanel.tsx`) fragen über `askConfirm` mit Handlungs-Knöpfen; `tests/konsole-routen.test.ts` erlaubt `window.confirm` jetzt nirgends mehr. `MoreMenu` öffnet in der Konsole eine Schublade (`KnsSheet`, Knöpfe über die volle Breite, `bub-more-sheet`); ein Knopf schließt sie, das Aufklappfeld Figurensatz nicht.
