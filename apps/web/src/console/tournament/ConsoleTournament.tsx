@@ -9,7 +9,7 @@ import { saveOwnProfile } from '../../lib/playerPass';
 import { findGame } from '../../lib/registry';
 import { capsOf, disciplineName, hasSeries, isEveningView, isLocalView, seriesNote } from '../../lib/tournamentText';
 import { useTournamentPage } from '../../lib/useTournamentPage';
-import { PrintView, type PrintKind } from '../../screens/Tournament';
+import { PrintView, type PrintKind } from '../../components/TournamentPrint';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { ConsoleProfileForm } from '../ConsoleProfileForm';
 import { ConsolePush } from '../ConsolePush';

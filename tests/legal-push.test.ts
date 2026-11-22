@@ -8,7 +8,7 @@ const fs = (globalThis as unknown as { process: { getBuiltinModule(name: 'node:f
 
 /** Datenschutzerklärung zu Hinweisen aufs Gerät (#242, Schritt 8): der Entwurf nennt, was die Technik tatsächlich tut. */
 describe('Datenschutz: Hinweise aufs Gerät', () => {
-  const source = fs.readFileSync(new URL('../apps/web/src/screens/Legal.tsx', import.meta.url), 'utf8');
+  const source = fs.readFileSync(new URL('../apps/web/src/components/LegalTexts.tsx', import.meta.url), 'utf8');
   const start = source.indexOf('export function PushPrivacy');
   const end = source.indexOf('export function Datenschutz');
   const text = source.slice(start, end).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');

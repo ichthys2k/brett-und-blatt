@@ -12,7 +12,7 @@ import { exportCalendar, exportJson, exportMatchesCsv, exportTableCsv, hasTableE
 import { NEXT_PHASE_FORMATS, nextPhaseChoices, nextPhaseRanking, startNextPhase, syncOffline, type NextPhaseFormat } from '../../lib/tournamentManage';
 import { capsOf, clock, drawAllowed, fieldName, isEveningView, isLocalView, matchTitle, printableMatches, useLookup, withScore, type Match, type Send } from '../../lib/tournamentText';
 import { GUEST } from '../../lib/useTournamentPage';
-import type { PrintKind } from '../../screens/Tournament';
+import type { PrintKind } from '../../components/TournamentPrint';
 import { HelpersSection, LeadershipSection, ScheduleSection, SpectatorSection } from './TournamentSetup';
 
 /*

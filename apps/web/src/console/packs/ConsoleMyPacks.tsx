@@ -13,7 +13,7 @@ import { deletePack, loadCollection, loadLibrary, rowsFromText, saveCollection, 
 import { currentPackLink, publishPack, stopPackShare } from '../../lib/packShare';
 import { paths } from '../../lib/router';
 import { GAME_SERVER } from '../../lib/server';
-import { AI_PROMPT } from '../../screens/AnkiText';
+import { AI_PROMPT } from '../../lib/aiPrompt';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { LinkDialog } from '../LinkDialog';
 import { ConsoleTextExport, ConsoleTextImport } from './ConsoleAnkiText';

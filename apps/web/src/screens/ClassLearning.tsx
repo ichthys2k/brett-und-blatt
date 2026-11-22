@@ -6,6 +6,7 @@ import { QrCode } from '../components/OnlineParts';
 import { LEARNING_NOTICE, classGameLink, hasDueConsent, loadDueAggregate, sendDue, setDueConsent, withdrawDue, type DueAggregate, addPackToClass, adoptClassPack, classPackLinks, ensureLeadKeys, frontTexts, hasLearningConsent, loadMemberProgress, sendProgress, setLearningConsent, withdrawProgress, type MemberProgress } from '../lib/classLearning';
 import { classAct } from '../lib/classes';
 import { navigate, paths } from '../lib/router';
+import { DUE_NOTICE } from '../lib/classLearningText';
 import { Avatar } from '../components/Avatar';
 
 type Apply = (action: string, extra?: Record<string, unknown>) => Promise<ClassView | undefined>;
@@ -296,7 +297,6 @@ export function LearningLead({ code, view, apply }: { code: string; view: ClassV
 // ---------------------------------------------------------------- Fällige Karten der Klasse
 
 /** Wortlaut der Zustimmung zu den fälligen Karten (Entwurf, von Cornelius noch zu bestätigen). */
-export const DUE_NOTICE = 'Dein Gerät meldet der Klasse nur, welche Karten der Klassenpakete bei dir gerade fällig sind – ohne deinen Namen und ohne Zahlen. Daraus entsteht für die Leitung eine Liste der Karten, die in der Klasse am häufigsten fällig sind, zum Beispiel für ein Klassenspiel. Erst ab drei Meldungen gibt es überhaupt eine Liste. Du kannst jederzeit widerrufen; dann wird deine Meldung gelöscht.';
 
 /** Mitglied: anonyme Meldung fälliger Karten. */
 export function DueMember({ code, view }: { code: string; view: ClassView }) {
