@@ -1064,6 +1064,8 @@ const de = {
   'console.favorite.removed': '{name} ist kein Lieblingsspiel mehr',
   'console.shelf.recent': 'Zuletzt gespielt',
   'console.shelf.favorites': 'Lieblingsspiele',
+  'console.shelf.openRooms': 'Offene Runden',
+  'console.shelf.openRoomsHint': 'Online-Partien, bei denen du mitspielen oder zuschauen kannst.',
   'console.prompt.search': 'Suche',
   'console.categories': 'Rubriken',
   'console.players': 'Wie viele spielt ihr?',
