@@ -59,3 +59,19 @@ Phase 1 hat alle Menüs neu aufgesetzt. Phase 2 bringt dieselbe Formensprache in
 - **P10b Kartentisch (#675, 22.11.2026):** Aktionsknöpfe aller 17 Kartenspiele markiert (Gebote und Ansagen in Skat, Schafkopf, Doppelkopf, Binokel – farbige Gebote als Hauptaktion –, Einsätze in Poker, Ziehen/Sortieren/„Eins!“ in Eins!, Mau-Mau, Elf zuerst!, Drachenspiel mit Deckbau und Solo, Narrenhof mit Atelier, Quartett, Schwarzer Peter, Kartenblitz, Speed, Präsident). Fenster mit hellem Grund (Poker, Mau-Mau) tragen `bub-game-panel`; die dunklen bzw. gemalten Fenster von Eins!, Drachenspiel und Narrenhof behalten ihr Aussehen (helle Schrift auf eigenem Grund). Tipp-Markierungen über die Fläche (`go-hinted`, `ds-hinted`, `sparkle`) erscheinen in der Konsole als Hauptaktion. Ausnahme Mau-Mau: Die Knöpfe am Tisch (Ziehen/Passen, „Mau“) bleiben unmarkiert, weil der Stapel mit 5 Plätzen bei 1024 × 768 sonst zu klein wird (Rauchtest). Markiert mit einem Skript nach festen Regeln je Spiel (`bub-game-button` an die erste Klasse des Knopfs), danach von Hand nachgezogen.
 - **P10c Festsaal (#675, 22.11.2026):** Aktionsknöpfe in 18 der 23 Spiele markiert (Wortgitter, Wort-Salat, Kategorien-Sprint, Verboten!, Wer bin ich?, Bibel-Quiz, Schätzmeister, Zeitstrahl, Nicht ärgern!, Marktplatz, Domino, Farbe & Form, Schiffe versenken, Mäxle, Würfelblock, Tiefflug, Bingo, Wölfe im Schafspelz). Spielsteine, Tasten, Antwortkarten und Felder bleiben Teil des Spiels; Rübenacker, Mehrheitsfrage, Fix gefunden!, Paare finden und Galgenmännchen haben keine eigenen Aktionsknöpfe. Neu in `konsole.css`: `bub-game-danger` (heikle Aktion, z. B. „Zweifeln“ in Mäxle) und Hervorhebungen, die ein Spiel je nach Lage setzt (`wg-primary`, `ff-primary`, `bb-ws-btn-submit`, `mkt-btn-main`, `bg-ready`, Tipps `mkt-btn-hint`, `mx-hint`), dazu Umschalter `lf-button-on` wie gedrückt.
 - **P10d Schreibstube (#675, 22.11.2026):** Zielzahl und Rechenmauer (Hauptaktion „einloggen“ bzw. „Mauer prüfen & einloggen“); die Tasten der Enten-Rallye und die Felder im Teilergitter gehören zum Spiel und bleiben. Damit ist P10 vollständig.
+
+## Abschlussprüfung (P12, #677, 22.11.2026)
+
+**Gesamtprobe der Partie** (`node scripts/konsole-gesamtprobe.mjs --partie`, in der CI mit `--stichprobe`: Schach, Go, Skat, Poker, Drachenspiel, Wortgitter, Mäxle, Marktplatz, Zielzahl): jedes spielbare Spiel per `autostart` in vier Größen (390 × 844, 844 × 390, 1280 × 800, 1920 × 1080) mit Controller und Finger. Geprüft werden Breite, Ziele ab 44 px am Tisch (Kopfzeile, Leisten, Fenster und `bub-game-button`; die Felder und Steine des Bretts misst `controller-audit.mjs`), Namen aller Bedienelemente und Konsolenfehler. ERGEBNIS_GESAMTPROBE Versteckte Auswahlfelder (`sr-only`, z. B. Figurensätze) zählen mit der Fläche ihres Labels.
+
+**Barrierefreiheit am Tisch:**
+
+| Prüfung | Ergebnis |
+|---|---|
+| Tastatur allein | Schach 26, Skat 17, Mäxle 7 Ziele mit Tab erreichbar, alle mit sichtbarem Fokusrahmen; Esc schließt Fenster. |
+| Kontrast Spielknöpfe (Text ≥ 4,5 : 1, Rand ≥ 3 : 1) | `bub-game-button` 13,0–15,8; Hauptaktion 6,0–9,2 (Rand 5,3–8,3); Gefahr 5,4–7,0 (Rand 4,8–6,9) in Schlicht und Taverne, hell und dunkel. Der Rand normaler Knöpfe ist wie bei `KnsButton` nur zart; erkennbar sind sie an Fläche und Schrift. |
+| Schriftgrad 200 % | Schach, Skat, Mäxle, Wortgitter, Zielzahl, Poker bei 390 × 844 und 1280 × 800: nichts breiter als das Fenster, kein Knopf abgeschnitten. |
+| `prefers-reduced-motion` | Die Konsole fügt dem Tisch keine eigenen Übergänge hinzu; Schublade und Fenster ruhen wie in Phase 1, Bewegungen der Spiele folgen deren eigener Einstellung. |
+| Bildschirmleser (Stichprobe) | Je Partie genau eine Hauptüberschrift (Spielname), ein `main`, Ansagebereiche (`aria-live`) für Zug und Meldungen, der Platz am Zug mit `aria-current`. „So geht's“ als Fenster mit `aria-modal`, Namen und Fokus darin. |
+
+Offene Mängel: keine.

@@ -7,10 +7,16 @@
  *   - Bedienelemente ohne Namen,
  *   - Fokus außerhalb des Sichtbaren nach einem Steuerkreuz-Schritt (nur Controller),
  *   - Konsolenfehler.
+ * Mit `--partie` (#677, Phase 2 P12) statt der Reiter jede Partie: Spiel starten (`?autostart=1`) und Breite,
+ * Ziele ab 44 px am Spieltisch (Kopfzeile, Leisten, Fenster, Aktionsknöpfe `bub-game-button`; Felder und Steine des
+ * Spielbretts misst `scripts/controller-audit.mjs`), Namen aller Bedienelemente und Konsolenfehler prüfen.
  * Nach `corepack pnpm build`:
  *
- *   node scripts/konsole-gesamtprobe.mjs            # alles
- *   node scripts/konsole-gesamtprobe.mjs --json x   # Ergebnis zusätzlich als JSON
+ *   node scripts/konsole-gesamtprobe.mjs                        # alle Reiter
+ *   node scripts/konsole-gesamtprobe.mjs --partie               # alle Spiele
+ *   node scripts/konsole-gesamtprobe.mjs --partie skat go       # nur diese Spiele
+ *   node scripts/konsole-gesamtprobe.mjs --partie --stichprobe  # feste Auswahl aus jeder Rubrik (CI)
+ *   node scripts/konsole-gesamtprobe.mjs --json x               # Ergebnis zusätzlich als JSON
  *
  * Browser wie im Rauchtest: RAUCHTEST_CHROMIUM oder das Chromium von Playwright; PROBE_DIST für einen anderen Bauordner.
  */
@@ -78,10 +84,35 @@ const MIN_TARGET = 44;
 
 const jsonArg = process.argv.indexOf('--json');
 const jsonFile = jsonArg >= 0 ? process.argv[jsonArg + 1] : null;
+const gameMode = process.argv.includes('--partie');
+/** Je Rubrik ein paar Spiele mit verschiedenen Tischformen (Brett, Sitzring, Fenster, Echtzeit, Einzelspiel). */
+const SAMPLE = ['chess', 'go', 'skat', 'poker', 'drachenspiel', 'scrabble', 'maexle', 'marketplace', 'target-number'];
+
+function playableGames() {
+  const dir = path.resolve('packages/games');
+  return fs
+    .readdirSync(dir)
+    .filter((id) => {
+      try {
+        return !/\bdraft:\s*true\b/.test(fs.readFileSync(path.join(dir, id, 'src/meta.ts'), 'utf8'));
+      } catch {
+        return false;
+      }
+    })
+    .sort();
+}
+
+const gameArgs = process.argv.slice(2).filter((arg, i, all) => !arg.startsWith('--') && all[i - 1] !== '--json');
+const TARGETS = gameMode
+  ? (process.argv.includes('--stichprobe') ? SAMPLE : gameArgs.length ? gameArgs : playableGames()).map((id) => [`Partie ${id}`, `#/neu/${id}?autostart=1`])
+  : PAGES;
 
 /** Prüft die geladene Seite im Browser; gibt Befunde als Texte zurück. */
-function inspect(minTarget) {
+function inspect({ minTarget, game }) {
   const found = [];
+  // In der Partie zählen für die Zielgröße nur Bedienelemente außerhalb des Spielbretts (`main.bub-table`)
+  // und die gemeinsamen Aktionsknöpfe der Spiele.
+  const tableChrome = (el) => !game || !el.closest('main.bub-table') || el.classList.contains('bub-game-button') || !!el.closest('[role="dialog"]');
   const doc = document.documentElement;
   if (doc.scrollWidth > window.innerWidth + 1) found.push(`breiter als das Fenster (${doc.scrollWidth} > ${window.innerWidth})`);
   const visible = (el) => {
@@ -122,9 +153,11 @@ function inspect(minTarget) {
   for (const el of controls) {
     // Fließtext-Links sind ausgenommen (WCAG 2.5.8, „inline“); ebenso Elemente außerhalb des Fensters (Regale).
     const inline = el.tagName === 'A' && el.closest('p, li, .kns-reading, .kns-banner-body, .kns-empty-text');
-    const r = el.getBoundingClientRect();
+    // Versteckte Auswahlfelder (`sr-only`) bedient man über ihr Label; dann zählt dessen Fläche.
+    const hiddenInput = el.tagName === 'INPUT' && el.getBoundingClientRect().width <= 1 && el.closest('label');
+    const r = (hiddenInput || el).getBoundingClientRect();
     const onScreen = r.right > 0 && r.left < window.innerWidth;
-    if (!inline && onScreen && (r.width < minTarget - 0.5 || r.height < minTarget - 0.5)) small.push(`${describe(el)} ${Math.round(r.width)}×${Math.round(r.height)}`);
+    if (!inline && onScreen && tableChrome(el) && (r.width < minTarget - 0.5 || r.height < minTarget - 0.5)) small.push(`${describe(el)} ${Math.round(r.width)}×${Math.round(r.height)}`);
     if (!nameOf(el)) unnamed.push(describe(el));
   }
   if (small.length) found.push(`Ziele unter ${minTarget} px: ${[...new Set(small)].slice(0, 6).join('; ')}${small.length > 6 ? ` (+${small.length - 6})` : ''}`);
@@ -159,13 +192,20 @@ try {
         localStorage.setItem('brett-und-blatt:eingabe', JSON.stringify({ mode: 'standard', deadzone: 0.25, scanIntervalMs: 1200, haptics: false, prompts: true, hotSeatMode: 'pass' }));
       });
       if (mode === 'controller') await installVirtualPad(page);
-      for (const [label, hash] of PAGES) {
+      for (const [label, hash] of TARGETS) {
         errors.length = 0;
         await page.goto(`${baseUrl}/?modus=konsole${hash}`, { waitUntil: 'networkidle' });
-        await page.waitForSelector('.kns-frame', { timeout: 10000 });
-        await page.waitForTimeout(250);
-        const found = await page.evaluate(inspect, MIN_TARGET);
-        if (mode === 'controller') {
+        if (gameMode) {
+          await page.waitForURL(/#\/partie/, { timeout: 10000 });
+          await page.waitForSelector('main.bub-table', { timeout: 10000 });
+          await page.waitForTimeout(1200);
+        } else {
+          await page.waitForSelector('.kns-frame', { timeout: 10000 });
+          await page.waitForTimeout(250);
+        }
+        const found = await page.evaluate(inspect, { minTarget: MIN_TARGET, game: gameMode });
+        // Den Fokusweg in der Partie prüfen `scripts/controller-probe.mjs` und `controller-audit.mjs`.
+        if (mode === 'controller' && !gameMode) {
           await page.evaluate(() => window.dispatchEvent(new Event('gamepadconnected')));
           for (let step = 0; step < STEPS; step++) {
             await pressPad(page, DOWN);
@@ -198,9 +238,9 @@ try {
 }
 
 if (jsonFile) fs.writeFileSync(jsonFile, JSON.stringify(results, null, 2));
-const checked = SIZES.length * 2 * PAGES.length;
+const checked = SIZES.length * 2 * TARGETS.length;
 if (problems > 0) {
   console.error(`Gesamtprobe: ${problems} Befunde auf ${checked} Seitenaufrufen.`);
   process.exit(1);
 }
-console.log(`✓ Gesamtprobe erfolgreich (${PAGES.length} Seiten × ${SIZES.length} Größen × Controller und Finger = ${checked} Aufrufe).`);
+console.log(`✓ Gesamtprobe erfolgreich (${TARGETS.length} ${gameMode ? 'Partien' : 'Seiten'} × ${SIZES.length} Größen × Controller und Finger = ${checked} Aufrufe).`);
