@@ -1,6 +1,5 @@
 import { KnsBanner, KnsButton, useInputContext } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState, type ReactElement } from 'react';
-import { ShellNotice } from '../components/ShellNotice';
 import { t } from '../i18n';
 import { applyUpdateNow, useUpdateReady } from '../lib/appUpdate';
 import { checkNotice, type RewardNotice } from '../lib/rewards';
@@ -66,7 +65,7 @@ function RewardNoticeBanner({ notice, onClose }: { notice: RewardNotice; onClose
 /**
  * Gemeinsamer Meldungsstapel der Konsole (#653, U15): oben rechts (Hochformat: oben über die Breite), höchstens
  * drei Meldungen, weitere warten. Meldungen nehmen nie den Fokus; ihre Knöpfe erreicht man mit dem Steuerkreuz.
- * Wann eine Meldung erscheint, entscheiden weiter `lib/appUpdate.ts`, `lib/rewards.ts` und `lib/shellNotice.ts`.
+ * Wann eine Meldung erscheint, entscheiden weiter `lib/appUpdate.ts` und `lib/rewards.ts`.
  */
 export function ConsoleNotices() {
   const route = useRoute();
@@ -80,7 +79,6 @@ export function ConsoleNotices() {
 
   const notices: ReactElement[] = [];
   if (updateReady) notices.push(<UpdateNotice key="update" />);
-  notices.push(<ShellNotice key="shell" />);
   if (reward && REWARD_ROUTES.has(route.name)) notices.push(<RewardNoticeBanner key="reward" notice={reward} onClose={() => setReward(null)} />);
 
   return (
