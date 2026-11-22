@@ -507,7 +507,6 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
                 const piece = board[index];
                 return `${squareName(index)}: ${piece ? `${piece.white ? 'weißer' : 'schwarzer'} ${PIECE_NAMES[piece.type]}` : 'frei'}${targets.has(index) ? ' – Zielfeld' : ''}`;
               }}
-              onUnavailable={() => setWarning({ text: 'Die 3D-Ansicht läuft auf diesem Gerät nicht.' })}
             />
           ) : (
           <GridBoard
