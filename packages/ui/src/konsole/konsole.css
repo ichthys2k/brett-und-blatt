@@ -551,6 +551,11 @@
 }
 
 /* Auswahl im Fenster */
+:root[data-shell='console'] .kns-choice-search {
+  width: 100%;
+  margin-bottom: calc(1.5 * var(--kns-u));
+}
+
 :root[data-shell='console'] .kns-choice-list {
   display: flex;
   flex-direction: column;
