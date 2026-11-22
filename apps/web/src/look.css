@@ -64,7 +64,7 @@
 }
 
 /* Zierschrift nur für große Überschriften des Rahmens; Spiele und kleine Titel bleiben in der Systemschrift. */
-[data-look='tavern'] :is(h1:not(.bub-room-code), .bub-home h2, .bub-ceremony-title, .kns-brand) {
+[data-look='tavern'] :is(h1:not(.bub-room-code), .bub-ceremony-title, .kns-brand) {
   font-family: Almendra, Georgia, 'Noto Serif', serif;
 }
 
@@ -231,14 +231,7 @@
   }
 }
 
-
-
 /* Lobby: Tische mit Holzkante, das Tischzeichen auf grünem Filz */
-[data-look='tavern'] .bub-lobby > section.rounded-2xl {
-  border: 2px solid var(--tavern-wood);
-  border-radius: 0.6rem;
-  box-shadow: 0 3px 0 var(--tavern-wood);
-}
 
 [data-look='tavern'] .bub-room-code {
   width: fit-content;
@@ -291,62 +284,14 @@
 }
 
 /* Kopf der Startseite als Holzschild */
-[data-look='tavern'] .bub-home-sign {
-  padding: 1rem 1.25rem;
-  border: 2px solid var(--tavern-wood-dark);
-  border-radius: 0.75rem;
-  background: repeating-linear-gradient(0deg, transparent 0 18px, rgb(0 0 0 / 0.1) 18px 19px), linear-gradient(180deg, var(--tavern-wood), var(--tavern-wood-dark));
-  box-shadow: 0 3px 0 var(--tavern-wood-dark);
-  color: var(--tavern-sign-ink);
-}
-
-[data-look='tavern'] .bub-home-sign p {
-  color: inherit;
-}
 
 /* Raum-Überschriften mit Holzleiste */
-[data-look='tavern'] .bub-home-room {
-  padding-bottom: 0.4rem;
-  border-bottom: 3px double var(--tavern-wood);
-}
 
 /* Kacheln mit Holzkante, das Emoji als Wappen */
-[data-look='tavern'] .bub-tile {
-  border: 2px solid var(--tavern-wood);
-  border-radius: 0.6rem;
-  box-shadow: 0 3px 0 var(--tavern-wood);
-}
-
-[data-look='tavern'] .bub-tile-crest {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 3.25rem;
-  height: 3.75rem;
-  padding-bottom: 0.3rem;
-  border: 2px solid var(--tavern-wood);
-  border-radius: 0.3rem 0.3rem 50% 50% / 0.3rem 0.3rem 45% 45%;
-  background: var(--color-surface-2);
-  font-size: 1.75rem;
-}
 
 /* Gemaltes Wappen statt Emoji: füllt das Wappenfeld ganz aus */
-[data-look='tavern'] .bub-tile-crest[data-image] {
-  padding: 0;
-  overflow: hidden;
-}
-
-[data-look='tavern'] .bub-tile-crest-image {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
 
 /* Kleine Zusätze neben Überschriften bleiben lesbar. */
-[data-look='tavern'] .bub-home h2 .text-xs {
-  font-family: var(--font-sans);
-}
 
 /* Knöpfe wie geprägtes Leder: kantig, mit dunkler Unterkante */
 [data-look='tavern'] .bub-button:is([data-variant='primary'], [data-variant='secondary']) {
@@ -363,11 +308,6 @@
 [data-look='tavern'] .bub-button:is([data-variant='primary'], [data-variant='secondary']):active:not(:disabled) {
   box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.25);
   transform: translateY(1px);
-}
-
-[data-look='tavern'] .bub-filter {
-  border-radius: 0.5rem;
-  border-color: var(--tavern-wood);
 }
 
 /* Stichtisch: echter grüner Filz statt grauer Fläche; die Karten liegen hell darauf. */
@@ -401,79 +341,9 @@
 }
 
 /* Pass (#315): gemalter Lederband als Kopf der Profilkarte und Pokalschrank als Bild über der Pokalliste; nur im Taverne-Aussehen. */
-.bub-cabinet-art {
-  display: none;
-}
-[data-look='tavern'] .bub-cabinet-art {
-  display: block;
-  width: 100%;
-  height: 7rem;
-  border-radius: 0.75rem;
-  object-fit: cover;
-  object-position: center 35%;
-}
+
 /* Einband als Buchdeckel (#315): Das Deckblatt des Stempelhefts ist ein gemalter Lederband, das Wappen sitzt im Oval,
    Name und Titel stehen unten auf dem Leder. Nur im Taverne-Aussehen; sonst die schlichte Karte. */
-[data-look='tavern'] .bub-pass-cover {
-  position: relative;
-  container-type: inline-size;
-  width: 100%;
-  max-width: 17rem;
-  aspect-ratio: 3 / 4;
-  margin: 0 auto 0.5rem;
-  border-radius: 0.9rem;
-  background: url('./assets/ehrung/pass-einband.webp') center / cover no-repeat;
-  color: #f6e7c8;
-  text-shadow: 0 1px 3px rgb(0 0 0 / 0.8);
-}
-[data-look='tavern'] .bub-cover-crest {
-  position: absolute;
-  top: 48.5%;
-  left: 51%;
-  width: 31cqw;
-  transform: translate(-50%, -50%);
-  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.55));
-}
-[data-look='tavern'] .bub-cover-crest svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-[data-look='tavern'] .bub-cover-title {
-  position: absolute;
-  right: 11%;
-  bottom: 9%;
-  left: 11%;
-}
-[data-look='tavern'] .bub-cover-title h2 {
-  font-size: 1.25rem;
-  line-height: 1.2;
-}
-[data-look='tavern'] .bub-cover-title p {
-  color: #f6e7c8;
-  font-size: 0.8rem;
-}
-@media (prefers-contrast: more) {
-  [data-look='tavern'] .bub-pass-cover {
-    position: static;
-    max-width: none;
-    aspect-ratio: auto;
-    margin: 0;
-    background: none;
-    color: inherit;
-    text-shadow: none;
-  }
-  [data-look='tavern'] .bub-cover-crest,
-  [data-look='tavern'] .bub-cover-title {
-    position: static;
-    width: auto;
-    transform: none;
-    filter: none;
-  }
-  [data-look='tavern'] .bub-cover-title p {
-    color: var(--color-muted);
-  }
-}
 
 /* Gemalte Avatare (#312): nur im Taverne-Aussehen; sonst das Emoji (Schlicht, erhöhter Kontrast, Avatare ohne Bild). */
 .bub-av-img {

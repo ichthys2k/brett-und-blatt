@@ -171,7 +171,7 @@ Regeln für alle Muster:
 
 ## 11. Bausteine `Kns…` (U1)
 
-Ort: `packages/ui/src/konsole/`, CSS in `konsole.css` (Präfix `kns-`, nur unter `:root[data-shell='console']`). Schauseite: `/?modus=konsole#/bausteine`. Die Eigenschaften je Baustein stehen in #636.
+Ort: `packages/ui/src/konsole/`, CSS in `konsole.css` (Präfix `kns-`, nur unter `:root[data-shell='console']`). Schauseite: `#/bausteine`. Die Eigenschaften je Baustein stehen in #636.
 
 | Gruppe | Bausteine | Maße und Aussehen |
 |---|---|---|
@@ -219,7 +219,7 @@ Fehlt ein Baustein, wird er dort ergänzt und auf der Schauseite gezeigt – nic
 
 ## 14. Spieltisch (Phase 2, #665)
 
-Bausteine in `packages/ui/src/konsole/table.tsx`, Schauseite `/?modus=konsole#/bausteine` → „Spieltisch“ (P1, #666):
+Bausteine in `packages/ui/src/konsole/table.tsx`, Schauseite `#/bausteine` → „Spieltisch“ (P1, #666):
 
 | Baustein | Zweck | Maße und Regeln |
 |---|---|---|
@@ -238,5 +238,5 @@ Leitfaden für die Oberflächen der Spiele (`packages/games/<id>/src/ui/`). Ziel
 - **Aktionsknöpfe** (Passen, Aufgeben im Spiel, Chronik, Laden, Editor-Schalter, Bestätigen, Abbrechen …) tragen zusätzlich zur eigenen Spielklasse die gemeinsame Klasse `bub-game-button`. Die eine Hauptaktion einer Ansicht bekommt `bub-game-primary`, Knöpfe nur mit Zeichen (✕, ←, →, 🔍) `bub-game-icon`, heikle Aktionen (Zweifeln, Aufdecken) `bub-game-danger` (rot umrandet). Hebt ein Spiel eine Aktion erst je nach Lage oder als Tipp hervor, bleibt seine eigene Klasse und wird in `konsole.css` in die Liste der Hervorhebungen aufgenommen (dort wirkt sie wie `bub-game-primary`). Zustände über `aria-pressed`/`aria-checked`, gesperrt über `disabled`.
 - **Nicht markieren:** Felder, Figuren, Karten, Steine, Würfel, Spalten-Pfeile und andere Teile des Bretts; Knöpfe, deren Größe das Brett bestimmt (z. B. die Pfeile über den Spalten in Vier in einer Reihe).
 - **Eigene Fenster und Tafeln** (Chronik, Verlauf, Import) tragen `bub-game-panel` – in der Konsole wie `KnsDialog`. Neue Fenster in Spielen werden gleich als `KnsDialog` gebaut; Rückfragen nur über `askConfirm`.
-- **Aussehen** kommt aus `konsole.css` (`bub-game-*`, nur unter `:root[data-shell='console']`): Höhe mindestens `--kns-target` (44 px), Ecken `--kns-radius`, Schrift `--kns-text`, Hauptaktion in der Akzentfarbe, Fokusrahmen wie in den Menüs. In „Klassisch“ bleibt das eigene Aussehen des Spiels.
+- **Aussehen** kommt aus `konsole.css` (`bub-game-*`, nur unter `:root[data-shell='console']`): Höhe mindestens `--kns-target` (44 px), Ecken `--kns-radius`, Schrift `--kns-text`, Hauptaktion in der Akzentfarbe, Fokusrahmen wie in den Menüs.
 - **Prüfen je Spiel:** Rauchtest, `node scripts/konsole-gesamtprobe.mjs --partie <id>` (Breite, Ziele am Tisch ab 44 px, Namen, Konsolenfehler in vier Größen mit Controller und Finger), Controller-Probe bzw. Controller-Audit (`controllerGrades.json` darf nicht schlechter werden), Bilder im Hoch- und Querformat.

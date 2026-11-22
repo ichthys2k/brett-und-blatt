@@ -120,7 +120,6 @@ const newPage = async () => {
     window.__csp = [];
     document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(`${e.violatedDirective} ${e.blockedURI}`));
     // Der einmalige Hinweis „Neue Oberfläche“ (#639) liegt sonst über dem unteren Rand.
-    localStorage.setItem('brett-und-blatt:oberflaeche-hinweis', 'gesehen');
   });
   if (process.env.RAUCHTEST_LOOK) await page.addInitScript((look) => localStorage.setItem('brett-und-blatt:aussehen', look), process.env.RAUCHTEST_LOOK);
   return page;
@@ -411,7 +410,6 @@ try {
   // Pass-Seite (#145, #644): im Handy-Hochformat rollt nichts waagerecht, es gibt keine Fehler; Stufenkarte unter „Stempel“, Teilen-Dialog in der Übersicht.
   {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    await context.addInitScript(() => localStorage.setItem('brett-und-blatt:oberflaeche-hinweis', 'gesehen'));
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));

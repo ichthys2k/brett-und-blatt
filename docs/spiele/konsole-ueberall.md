@@ -151,3 +151,18 @@ Offene Mängel: keine.
 **Start-Bündel** (`corepack pnpm build`, `dist/assets/index-*.js`): vor U1 (Stand nach #655) 1.783 kB (gzip 766 kB), nach U16 1.284 kB (gzip 531 kB) – rund 28 % kleiner, weil Turnier, Serie, Klassen, Gruppen, Lernen, Pakete, Sammlung, Spielhelfer, Rechtliches, Betreiber und Pass-Ansicht nachgeladen werden. CSS 232 kB → 234 kB. Ziel (höchstens + 10 %) erreicht.
 
 **Aufräumen:** `ClassicInFrame` (U14) und `ConsoleOffer` (U4) sind entfernt; keine unbenutzten `kns-`-Klassen (Abgleich aller Klassen aus `console.css` und `konsole.css` mit dem Code); die einzige doppelte Regel (`.kns-main` bei ruhiger Bewegung) steht jetzt nur noch in `console.css`.
+
+## 10. Klassisch entfernt (Vorhaben #664, 22.11.2026)
+
+Entscheidung Cornelius: „Klassisch“ fällt ganz weg, Menüs und Partie, ohne Hinweis an bisherige Nutzer. Schritte, je ein PR:
+
+| Schritt | Issue | Inhalt |
+|---|---|---|
+| R1 | #695 | Schalter weg: `data-shell="console"` gilt immer, gespeichertes „Klassisch“ wird still entfernt, `?modus=…` wirkt nicht mehr |
+| R2 | #696 | Gemeinsames aus klassischen Seiten in eigene Module (`lib/boardText.ts`, `components/LegalTexts.tsx`, `components/LearnSession.tsx`, `components/TournamentPrint.tsx` u. a.) |
+| R2b | #704 | Lücken geschlossen: „Wer spielt?“ (Pass-Wechsel mit PIN) und Wappensuche gab es nur in „Klassisch“ |
+| R3 | #697 | Klassische Menüseiten, nur von ihnen genutzte Bausteine und das gemalte Tavernen-Hauptmenü gelöscht; Sofortstart über `screens/Autostart.tsx`; Start-Bündel 1.403 kB → 1.096 kB |
+| R4 | #698 | Partie und Raum ohne Weiche nach der Darstellung; Profilabfrage vor dem Raum im Konsolen-Rahmen; Startfokus in Fenstern behoben |
+| R5 | #699 | Aufräumen: ungenutzte Stile in `look.css`, Proben ohne `?modus=`, „Weitere Spiele“ (Emoji-Clicker) in der Bibliothek, Doku |
+
+Wie Lücken gefunden wurden: Abgleich aller Texte (i18n-Schlüssel), die nur klassische Dateien nutzten, dann von Hand geprüft. Viele Treffer gab es in der Konsole unter anderen Texten; echte Lücken waren „Wer spielt?“, die Wappensuche und – mit fest eingetragenem Text, daher erst in R5 gefunden – die Kachel „Weitere Spiele“. Bleibende Rahmenlose Seiten: Sofortstart, Partie, Raum, Tisch-Bildschirm, Turnier-Beamer, Turnier- und Serien-Einbettung (`screens/classicScreen.tsx`). Der CSS-Präfix `:root[data-shell='console']` bleibt; er gilt immer.
