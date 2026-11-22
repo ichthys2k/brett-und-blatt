@@ -123,7 +123,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, hint, events, tabl
             }}
           />
           {canShuffle && (
-            <button type="button" className="bp-shuffle" onClick={() => onMove({ type: 'shuffle' })}>
+            <button type="button" className="bp-shuffle bub-game-button" onClick={() => onMove({ type: 'shuffle' })}>
               🔀 Karten mischen
             </button>
           )}

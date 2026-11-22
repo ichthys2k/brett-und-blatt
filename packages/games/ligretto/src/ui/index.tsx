@@ -161,7 +161,7 @@ function PlayerZone({ seat, player, legalMoves, onMove, name, rotated, phase, st
           </div>
         </div>
         <div className="lg-actions">
-          <button type="button" className="lg-button" onClick={() => onMove({ type: 'stuck' })} disabled={!canStuck}>
+          <button type="button" className="lg-button bub-game-button" onClick={() => onMove({ type: 'stuck' })} disabled={!canStuck}>
             ✋ Festgefahren
           </button>
         </div>

@@ -128,7 +128,7 @@ function BinokelBoard({ view, legalMoves, onMove, viewer, seatNames, hint, table
             {view.bid === null ? `Mindestgebot ${view.minBid}.` : `Höchstes Gebot: ${view.bid}.`} Was bietest du?
           </p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={button} onClick={() => onMove({ type: 'pass' })}>
+            <button type="button" className={`${button} bub-game-button`} onClick={() => onMove({ type: 'pass' })}>
               Weg (passen)
             </button>
             {bids.map((m, i) => (
@@ -146,7 +146,7 @@ function BinokelBoard({ view, legalMoves, onMove, viewer, seatNames, hint, table
           <p className="mb-2 text-sm">
             Du hast den Dabb aufgenommen. Wähle {discardCount} Karten zum Drücken ({selected.length}/{discardCount}). Gedrückte Augen zählen für dich.
           </p>
-          <button type="button" className={primary} disabled={selected.length !== discardCount} onClick={() => onMove({ type: 'discard', cards: selected })}>
+          <button type="button" className={`${primary} bub-game-button bub-game-primary`} disabled={selected.length !== discardCount} onClick={() => onMove({ type: 'discard', cards: selected })}>
             Karten drücken
           </button>
         </div>
@@ -165,11 +165,11 @@ function BinokelBoard({ view, legalMoves, onMove, viewer, seatNames, hint, table
           </div>
           <div className="flex flex-wrap gap-2">
             {legalMoves.some((m) => m.type === 'declareDurch') && (
-              <button type="button" className={button} onClick={() => onMove({ type: 'declareDurch' })}>
+              <button type="button" className={`${button} bub-game-button`} onClick={() => onMove({ type: 'declareDurch' })}>
                 Durch (alle Stiche)
               </button>
             )}
-            <button type="button" className={button} onClick={() => onMove({ type: 'fold' })}>
+            <button type="button" className={`${button} bub-game-button`} onClick={() => onMove({ type: 'fold' })}>
               Abgehen (−{view.bid})
             </button>
           </div>

@@ -136,7 +136,7 @@ export function SchafkopfBoard({
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                className="px-4 py-2 bg-stone-200 hover:bg-stone-300 dark:bg-stone-700 dark:hover:bg-stone-600 rounded-lg text-sm font-medium"
+                className="px-4 py-2 bg-stone-200 hover:bg-stone-300 dark:bg-stone-700 dark:hover:bg-stone-600 rounded-lg text-sm font-medium bub-game-button"
                 onClick={() => onMove({ type: 'pass' })}
               >
                 Weiter
@@ -147,7 +147,7 @@ export function SchafkopfBoard({
                   <button
                     key={(m as { type: 'wantToPlay'; contractType: SchafkopfGameType }).contractType}
                     type="button"
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-medium shadow"
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-medium shadow bub-game-button bub-game-primary"
                     onClick={() => onMove(m)}
                   >
                     Ich spiele ({formatGameTypeName((m as { type: 'wantToPlay'; contractType: SchafkopfGameType }).contractType)})
@@ -171,7 +171,7 @@ export function SchafkopfBoard({
                   <button
                     key={idx}
                     type="button"
-                    className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-medium shadow"
+                    className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-medium shadow bub-game-button bub-game-primary"
                     onClick={() => onMove(m)}
                   >
                     {formatContract(decl)}
@@ -191,14 +191,14 @@ export function SchafkopfBoard({
           <div className="flex gap-2">
             <button
               type="button"
-              className="px-3 py-1.5 bg-stone-200 hover:bg-stone-300 dark:bg-stone-700 rounded-lg text-xs font-semibold"
+              className="px-3 py-1.5 bg-stone-200 hover:bg-stone-300 dark:bg-stone-700 rounded-lg text-xs font-semibold bub-game-button"
               onClick={() => onMove({ type: 'skipDoubling' })}
             >
               Nein
             </button>
             <button
               type="button"
-              className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-semibold shadow"
+              className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-semibold shadow bub-game-button"
               onClick={() => onMove({ type: 'double' })}
             >
               Stoßen!

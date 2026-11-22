@@ -103,7 +103,7 @@ export function ScenarioTip({ options }: { options: Record<string, string> }) {
     <div className="ds-tip" role="status">
       <span>{tips[at]}</span>
       <div className="ds-tip-actions">
-        <button type="button" className="ds-btn" onClick={() => (last ? setClosed(true) : setAt(at + 1))}>
+        <button type="button" className="ds-btn bub-game-button" onClick={() => (last ? setClosed(true) : setAt(at + 1))}>
           {last ? 'Los' : `Weiter (${at + 1}/${tips.length})`}
         </button>
       </div>
@@ -172,7 +172,7 @@ function Wanderschaft() {
             }}
           />
         ) : (
-          <button type="button" className="ds-btn ds-btn-endturn" onClick={() => setChoosing(true)}>
+          <button type="button" className="ds-btn ds-btn-endturn bub-game-button bub-game-primary" onClick={() => setChoosing(true)}>
             Neue Wanderschaft
           </button>
         )}
@@ -241,10 +241,10 @@ function Wanderschaft() {
         Dein Deck: {run.cards.length} Karten{treasures.length > 0 ? ` · Schätze: ${treasures.map((t) => t!.emoji).join(' ')}` : ''}
       </p>
       <div className="ds-builder-actions">
-        <a className="ds-btn ds-btn-endturn" href={fightPath({ scenario: `run-${run.fight}`, deckCode: runDeckCode(run), ...(run.treasures.length > 0 ? { treasures: run.treasures.join(',') } : {}) })}>
+        <a className="ds-btn ds-btn-endturn bub-game-button bub-game-primary" href={fightPath({ scenario: `run-${run.fight}`, deckCode: runDeckCode(run), ...(run.treasures.length > 0 ? { treasures: run.treasures.join(',') } : {}) })}>
           Kämpfen
         </a>
-        <button type="button" className="ds-btn" onClick={() => updateBook((book) => ({ ...book, run: null, updatedAt: Date.now() }))}>
+        <button type="button" className="ds-btn bub-game-button" onClick={() => updateBook((book) => ({ ...book, run: null, updatedAt: Date.now() }))}>
           Lauf aufgeben
         </button>
       </div>
@@ -257,7 +257,7 @@ function Turnier() {
   const inspect = useInspect();
   const cosmetics = useCardCosmetics();
   const begin = (
-    <button type="button" className="ds-btn ds-btn-endturn" onClick={() => updateBook((book) => ({ ...book, arena: startArena(newSeed()), updatedAt: Date.now() }))}>
+    <button type="button" className="ds-btn ds-btn-endturn bub-game-button bub-game-primary" onClick={() => updateBook((book) => ({ ...book, arena: startArena(newSeed()), updatedAt: Date.now() }))}>
       Neues Turnier
     </button>
   );
@@ -321,7 +321,7 @@ function Turnier() {
           {begin}
         </>
       ) : (
-        <a className="ds-btn ds-btn-endturn" href={fightPath({ scenario: `arena-${arena.wins}-${arenaFoe(arena)}`, deckCode: encodeDeck(arena.house, arena.cards) })}>
+        <a className="ds-btn ds-btn-endturn bub-game-button bub-game-primary" href={fightPath({ scenario: `arena-${arena.wins}-${arenaFoe(arena)}`, deckCode: encodeDeck(arena.house, arena.cards) })}>
           Nächster Kampf gegen {DECK_THEMES[arenaFoe(arena)].emoji} {DECK_THEMES[arenaFoe(arena)].name}
         </a>
       )}
@@ -375,7 +375,7 @@ export function SoloHub({ onClose }: { onClose: () => void }) {
       <Wanderschaft />
       <Turnier />
       <Turnierbuch />
-      <button type="button" className="ds-btn" onClick={onClose}>
+      <button type="button" className="ds-btn bub-game-button" onClick={onClose}>
         Schließen
       </button>
     </div>

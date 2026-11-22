@@ -124,14 +124,14 @@ export function DokoBoard({
             <div className="flex gap-2">
               <button
                 type="button"
-                className="px-4 py-2 bg-stone-200 hover:bg-stone-300 dark:bg-stone-700 dark:hover:bg-stone-600 rounded-lg text-sm font-medium"
+                className="px-4 py-2 bg-stone-200 hover:bg-stone-300 dark:bg-stone-700 dark:hover:bg-stone-600 rounded-lg text-sm font-medium bub-game-button"
                 onClick={() => onMove({ type: 'healthy' })}
               >
                 Gesund
               </button>
               <button
                 type="button"
-                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium shadow"
+                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium shadow bub-game-button bub-game-primary"
                 onClick={() => onMove({ type: 'reservation' })}
               >
                 Vorbehalt anmelden
@@ -176,7 +176,7 @@ export function DokoBoard({
                   <button
                     key={idx}
                     type="button"
-                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium shadow"
+                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium shadow bub-game-button bub-game-primary"
                     onClick={() => onMove(m)}
                   >
                     {formatContract(c)}
@@ -198,7 +198,7 @@ export function DokoBoard({
               <button
                 key={m.call}
                 type="button"
-                className="px-4 py-1.5 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs font-bold shadow uppercase"
+                className="px-4 py-1.5 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs font-bold shadow uppercase bub-game-button bub-game-primary"
                 onClick={() => onMove(m)}
               >
                 {formatAnnouncement(m.call)}

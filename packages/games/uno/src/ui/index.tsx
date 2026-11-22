@@ -661,7 +661,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
             <button
               type="button"
               onClick={() => onMove({ type: 'pass' })}
-              className="px-4 py-1.5 rounded-lg bg-zinc-700 text-white hover:bg-zinc-600 text-sm font-bold shadow active:scale-95 cursor-pointer"
+              className="px-4 py-1.5 rounded-lg bg-zinc-700 text-white hover:bg-zinc-600 text-sm font-bold shadow active:scale-95 cursor-pointer bub-game-button"
             >
               Passen
             </button>
@@ -673,7 +673,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
                 playableCardIds.size === 0
                   ? 'bg-yellow-500 text-zinc-950 hover:bg-yellow-400 ring-2 ring-yellow-300'
                   : 'bg-zinc-700 text-white hover:bg-zinc-600'
-              }`}
+              } bub-game-button`}
             >
               {state.pendingDraw > 0 ? `+${state.pendingDraw} Strafkarten ziehen` : 'Karte ziehen'}
             </button>
@@ -690,7 +690,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
                 callUnoToggled
                   ? 'bg-yellow-400 text-zinc-950 ring-4 ring-yellow-200'
                   : 'bg-red-600 text-white hover:bg-red-500'
-              }`}
+              } bub-game-button bub-game-primary`}
             >
               {callUnoToggled ? '✓ EINS! aktiviert' : '🚨 EINS! rufen'}
             </button>
@@ -700,7 +700,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
             <button
               type="button"
               onClick={() => onMove({ type: 'callUno' })}
-              className="uno-call-btn px-5 py-2 rounded-full font-black text-sm tracking-wider shadow-xl transition-all cursor-pointer bg-yellow-400 text-zinc-950 ring-4 ring-yellow-200"
+              className="uno-call-btn px-5 py-2 rounded-full font-black text-sm tracking-wider shadow-xl transition-all cursor-pointer bg-yellow-400 text-zinc-950 ring-4 ring-yellow-200 bub-game-button bub-game-primary"
             >
               📣 EINS! rufen
             </button>
@@ -714,7 +714,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
               <button
                 key={mode}
                 type="button"
-                className="uno-sort-btn"
+                className="uno-sort-btn bub-game-button"
                 aria-pressed={handSort === mode}
                 onClick={() => chooseSort(mode)}
               >

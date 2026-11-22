@@ -1596,12 +1596,19 @@
   font-size: var(--kns-text);
   font-weight: 700;
   line-height: 1.2;
-  opacity: 1;
-  box-shadow: none;
   cursor: pointer;
 }
 
 :root[data-shell='console'] .bub-game-button.bub-game-primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+:root[data-shell='console'] .bub-game-button.bub-game-primary,
+/* Tipp-Markierungen der Spiele, die über die Fläche wirken, bleiben sichtbar (Hervorhebung als Hauptaktion);
+   solche über `box-shadow` (z. B. Narrenhof) wirken ohnehin weiter. */
+:root[data-shell='console'] .bub-game-button:is(.go-hinted, .ds-hinted, .sparkle) {
   border-color: var(--color-accent);
   background: var(--color-accent);
   color: var(--color-accent-ink);
