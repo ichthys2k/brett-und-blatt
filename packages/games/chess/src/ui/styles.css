@@ -810,3 +810,42 @@ button.ch-log-cell:hover {
   outline: 3px solid #1c5fd4;
   outline-offset: -3px;
 }
+
+/* 3D-Brett (#710, Prototyp) */
+.ch-3d-toggle {
+  position: absolute;
+  top: 0.25rem;
+  right: 2.5rem;
+  z-index: 6;
+  min-width: 2.1rem;
+  height: 1.7rem;
+  padding: 0 0.4rem;
+  border: 1.5px solid #b48a3c;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: #b48a3c;
+  font-weight: 800;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  opacity: 0.7;
+  cursor: pointer;
+}
+.ch-3d-toggle:hover,
+.ch-3d-toggle:focus-visible,
+.ch-3d-toggle.ch-3d-on {
+  opacity: 1;
+}
+.ch-3d-toggle.ch-3d-on {
+  background: #b48a3c;
+  color: #1d1408;
+}
+.ch-3d-board {
+  aspect-ratio: 1;
+  width: 100%;
+}
+.ch-3d-loading {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  margin: 0;
+}
