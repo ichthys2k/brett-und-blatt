@@ -1,5 +1,7 @@
 # Konsolen-Oberfläche (Vorhaben #607)
 
+> **Stand 22.11.2026:** Die Konsole ist seit dem Vorhaben #664 die einzige Darstellung; „Klassisch“, der Schalter und die klassischen Seiten sind entfernt (Übersicht in `konsole-ueberall.md`, Abschnitt 10). Die folgenden Abschnitte beschreiben den Weg dorthin und sind in diesem Punkt überholt.
+
 Eine zweite, zuschaltbare Darstellung der Web-App für Controller, Handheld (Steam Deck) und Fernseher: Bibliothek mit Regalen und großen Kacheln, feste Tastenbelegung, durchgängig bedienbar vom Start bis in die Partie. Die klassische Oberfläche blieb dabei unverändert; seit #639 ist die Konsole Standard, und seit dem Vorhaben [„Konsole überall“](konsole-ueberall.md) (#635, U1–U16) hat jede Menüseite einen eigenen Konsolen-Bildschirm. Die Schritte stehen als Unter-Issues von [#607](https://github.com/ichthys2k/brett-und-blatt/issues/607); **Status und Freigabe stehen nur dort**. Maße, Farben und Tasten: [`konsole-styleguide.md`](konsole-styleguide.md).
 
 Auftrag (Cornelius, 20.11.2026): eine Oberfläche in der Art des Steam Deck, als Option ein- und ausschaltbar, einschließlich der Spiele; so durchgeplant, dass günstigere KI-Modelle die Issues übernehmen können.

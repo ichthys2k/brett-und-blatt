@@ -61,6 +61,7 @@ const PAGES = [
   ['Bibliothek · Spielseite', '#/neu/chess'],
   ['Bibliothek · Lernen', '#/lernen'],
   ['Bibliothek · Spielhelfer', '#/helfer'],
+  ['Bibliothek · Apps', '#/apps'],
   ['Online · Spielen', '#/online'],
   ['Online · Brett', '#/brett'],
   ['Online · Turniere', '#/turniere'],
@@ -188,13 +189,12 @@ try {
         if (msg.type() === 'error' && !/Failed to load resource|klaenge|\.mp3|CORS policy|WebSocket connection to/i.test(msg.text())) errors.push(msg.text());
       });
       await page.addInitScript(() => {
-        localStorage.setItem('brett-und-blatt:oberflaeche-hinweis', 'gesehen');
         localStorage.setItem('brett-und-blatt:eingabe', JSON.stringify({ mode: 'standard', deadzone: 0.25, scanIntervalMs: 1200, haptics: false, prompts: true, hotSeatMode: 'pass' }));
       });
       if (mode === 'controller') await installVirtualPad(page);
       for (const [label, hash] of TARGETS) {
         errors.length = 0;
-        await page.goto(`${baseUrl}/?modus=konsole${hash}`, { waitUntil: 'networkidle' });
+        await page.goto(`${baseUrl}/${hash}`, { waitUntil: 'networkidle' });
         if (gameMode) {
           await page.waitForURL(/#\/partie/, { timeout: 10000 });
           await page.waitForSelector('main.bub-table', { timeout: 10000 });

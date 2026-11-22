@@ -1,3 +1,4 @@
+import { EXTERNAL_GAMES } from '../lib/externalGames';
 import { KnsButton, KnsDialog, KnsEmpty, KnsGrid, KnsTile, knsLayout, useInputIntent, useViewportSize } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n';
@@ -162,6 +163,23 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
                 />
               </li>
             ))}
+            {/* Weitere Spiele auf eigenen Seiten (neuer Tab), nur bei „Alle“ ohne Suche und Spielerzahl. */}
+            {filter === 'all' && !query.trim() && players === null &&
+              EXTERNAL_GAMES.map((game) => (
+                <li key={game.id}>
+                  <KnsTile
+                    href={game.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    variant="link"
+                    art={game.emoji}
+                    title={`${game.title} ↗`}
+                    meta={game.badge}
+                    data-kns-id={`extern:${game.id}`}
+                    aria-label={`${game.title}: ${game.description} (${game.badge}, öffnet in neuem Tab)`}
+                  />
+                </li>
+              ))}
           </KnsGrid>
         )}
         {filterOpen && (

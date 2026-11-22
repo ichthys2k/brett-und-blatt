@@ -54,7 +54,6 @@ try {
     if (msg.type() === 'error' && !/Failed to load resource|klaenge|\.mp3|CORS policy|WebSocket connection to/i.test(msg.text())) errors.push(msg.text());
   });
   await page.addInitScript(() => {
-    localStorage.setItem('brett-und-blatt:oberflaeche-hinweis', 'gesehen');
     localStorage.setItem('brett-und-blatt:eingabe', JSON.stringify({ mode: 'standard', deadzone: 0.25, scanIntervalMs: 1200, haptics: false, prompts: true, hotSeatMode: 'pass' }));
   });
   await installVirtualPad(page);
@@ -114,7 +113,7 @@ try {
   }
 
   // 1. Start der Konsole
-  await page.goto(`${baseUrl}/?modus=konsole#/`, { waitUntil: 'networkidle' });
+  await page.goto(`${baseUrl}/#/`, { waitUntil: 'networkidle' });
   await page.evaluate(() => window.dispatchEvent(new Event('gamepadconnected')));
   await expectState('Start', () => document.documentElement.dataset.shell === 'console' && !!document.querySelector('.kns-frame'));
 
@@ -167,7 +166,7 @@ try {
     await expectState('Fenster Raum eröffnen', () => document.activeElement?.closest('[aria-modal="true"]') && document.activeElement.textContent === 'Offen für alle');
     await press(A);
     await expectState('Lobby', () => location.hash.startsWith('#/raum/'));
-    await page.goto(`${baseUrl}/?modus=konsole#/`, { waitUntil: 'networkidle' });
+    await page.goto(`${baseUrl}/#/`, { waitUntil: 'networkidle' });
   }
 
   // 3. Bibliothek, Suche „TIC“ über die Bildschirmtastatur
