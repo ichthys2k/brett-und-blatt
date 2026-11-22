@@ -91,7 +91,7 @@ function StatusBar({ view, seatNames, canPass, onPass }: { view: DragonTowersSta
         )}
       </span>
       {canPass && (
-        <button type="button" className="dt-pass" onClick={onPass}>
+        <button type="button" className="dt-pass bub-game-button" onClick={onPass}>
           Aussetzen
         </button>
       )}

@@ -185,10 +185,10 @@ function Board({ view, legalMoves, onMove, hint, activeSeat, seatNames }: BoardP
               </span>
               {canScore && (
                 <>
-                  <button type="button" className="go-button" onClick={() => onMove({ type: 'resume' })}>
+                  <button type="button" className="go-button bub-game-button" onClick={() => onMove({ type: 'resume' })}>
                     Weiterspielen
                   </button>
-                  <button type="button" className="go-button go-primary" onClick={() => onMove({ type: 'acceptScore' })}>
+                  <button type="button" className="go-button go-primary bub-game-button bub-game-primary" onClick={() => onMove({ type: 'acceptScore' })}>
                     Einverstanden
                   </button>
                 </>
@@ -199,10 +199,10 @@ function Board({ view, legalMoves, onMove, hint, activeSeat, seatNames }: BoardP
               <span className="go-score">
                 {score && view.end?.reason === 'score' ? `● ${formatPoints(score.black)} · ○ ${formatPoints(score.white)} Punkte` : `${view.record.length} Züge`}
               </span>
-              <button type="button" className="go-button" onClick={() => download(`go-${size}x${size}.sgf`, toSgf(view, names as [string, string]))}>
+              <button type="button" className="go-button bub-game-button" onClick={() => download(`go-${size}x${size}.sgf`, toSgf(view, names as [string, string]))}>
                 SGF speichern
               </button>
-              <button type="button" className="go-button" onClick={() => setImportingSgf(true)}>
+              <button type="button" className="go-button bub-game-button" onClick={() => setImportingSgf(true)}>
                 SGF laden
               </button>
             </>
@@ -213,16 +213,16 @@ function Board({ view, legalMoves, onMove, hint, activeSeat, seatNames }: BoardP
                 <small>{lastPass ? `${LABELS[1 - view.turn]} hat gepasst` : view.variant === 'atari' ? 'Wer zuerst schlägt, gewinnt' : `Komi ${formatPoints(view.komi)}`}</small>
               </span>
               {preview !== null && (
-                <button type="button" className="go-button go-primary" onClick={() => onMove({ type: 'place', point: preview })}>
+                <button type="button" className="go-button go-primary bub-game-button bub-game-primary" onClick={() => onMove({ type: 'place', point: preview })}>
                   Setzen auf {pointName(preview, size)}
                 </button>
               )}
               {pass && (
-                <button type="button" className={`go-button ${hint?.type === 'pass' ? 'go-hinted' : ''}`} onClick={() => onMove(pass)}>
+                <button type="button" className={`go-button bub-game-button ${hint?.type === 'pass' ? 'go-hinted' : ''}`} onClick={() => onMove(pass)}>
                   Passen
                 </button>
               )}
-              <button type="button" className="go-button" onClick={() => setImportingSgf(true)}>
+              <button type="button" className="go-button bub-game-button" onClick={() => setImportingSgf(true)}>
                 SGF laden
               </button>
             </>

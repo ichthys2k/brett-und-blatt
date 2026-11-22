@@ -478,7 +478,7 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
             <button type="button" onClick={() => step(1)} aria-label="Zug vor" title="Zug vor (→)">
               ▶
             </button>
-            <button type="button" className="ch-review-back" onClick={() => setReview(null)} title="Zurück zur Partie (Esc)">
+            <button type="button" className="ch-review-back bub-game-button" onClick={() => setReview(null)} title="Zurück zur Partie (Esc)">
               Zur Partie
             </button>
           </div>
@@ -604,7 +604,7 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
           <div className="ch-warning-banner" role="alert" aria-live="polite">
             <span className="ch-warning-icon">⚠️</span>
             <span className="ch-warning-text">{warning.text}</span>
-            <button type="button" className="ch-warning-close" onClick={() => setWarning(null)} aria-label="Hinweis schließen" title="Schließen">
+            <button type="button" className="ch-warning-close bub-game-button bub-game-icon" onClick={() => setWarning(null)} aria-label="Hinweis schließen" title="Schließen">
               ✕
             </button>
           </div>
@@ -636,7 +636,7 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
             <CaptureStrip board={board} white={!flipped} startFen={view.startFen} lead={materialLead(fen, !flipped)} />
           )}
           {view.history.length > 0 && (
-            <button type="button" className="ch-moves-button" onClick={() => setShowMoves(true)} aria-label="Chronik anzeigen" title="Chronik">
+            <button type="button" className="ch-moves-button bub-game-button" onClick={() => setShowMoves(true)} aria-label="Chronik anzeigen" title="Chronik">
               {Math.ceil(view.history.length / 2)}.{view.history.length % 2 === 0 ? '…' : ''} {germanSan(view.history.at(-1) ?? '')} 📜
             </button>
           )}
@@ -724,7 +724,7 @@ function Chronicle({
     );
   };
   return (
-    <div className="ch-moves" role="dialog" aria-label="Chronik">
+    <div className="ch-moves bub-game-panel" role="dialog" aria-label="Chronik">
       <div className="ch-log-head">
         <strong>📜 Chronik</strong>
         <span>Zug antippen, um die Stellung zu sehen</span>
@@ -741,13 +741,13 @@ function Chronicle({
         <textarea className="ch-log-pgn" readOnly value={pgn()} aria-label="PGN-Partie zum Kopieren" onFocus={(e) => e.currentTarget.select()} autoFocus />
       )}
       <div className="ch-log-actions">
-        <button type="button" className="ch-log-close" onClick={copy} title="Partie im PGN-Format in die Zwischenablage kopieren">
+        <button type="button" className="ch-log-close bub-game-button" onClick={copy} title="Partie im PGN-Format in die Zwischenablage kopieren">
           {copied === 'ok' ? '✅ Kopiert' : copied === 'failed' ? '⬆️ Oben markieren und kopieren' : '📋 PGN kopieren'}
         </button>
-        <button type="button" className="ch-log-close" onClick={() => download('schach.pgn', pgn())} title="Partie als PGN-Datei speichern">
+        <button type="button" className="ch-log-close bub-game-button" onClick={() => download('schach.pgn', pgn())} title="Partie als PGN-Datei speichern">
           💾 Speichern
         </button>
-        <button type="button" className="ch-log-close" onClick={onClose}>
+        <button type="button" className="ch-log-close bub-game-button" onClick={onClose}>
           Schließen
         </button>
       </div>
