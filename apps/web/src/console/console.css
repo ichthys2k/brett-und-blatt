@@ -2370,3 +2370,54 @@
   color: var(--color-accent-ink);
   font-size: var(--kns-text);
 }
+
+/* ---------- Lernrunde (#673, Phase 2 P8) ----------
+ * `Session` aus screens/Learn.tsx (auch in der Konsole eingebettet) bekommt Konsolen-Maße (die Karte behält ihre
+ * eigene Fläche aus dem Kartenstil): „Antwort zeigen“ und die vier Bewertungen als große Knöpfe. A zeigt die Antwort bzw. wählt „Gut“ (Fokus),
+ * das Steuerkreuz wechselt zwischen den Bewertungen; Tasten Leertaste und 1–4 wie bisher. */
+
+:root[data-shell='console'] .bub-learn-session {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--kns-u));
+  font-size: var(--kns-text);
+}
+
+:root[data-shell='console'] .bub-learn-status {
+  color: var(--color-muted);
+  font-size: var(--kns-text-s);
+}
+
+:root[data-shell='console'] .bub-learn-answers {
+  gap: calc(1.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .bub-learn-session .bub-button {
+  min-height: calc(8 * var(--kns-u));
+  padding: calc(1 * var(--kns-u)) calc(3 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--kns-text-l);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+:root[data-shell='console'] .bub-learn-session .bub-button[data-variant='primary'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+:root[data-shell='console'] .bub-learn-session .bub-button[data-variant='ghost'] {
+  min-height: var(--kns-target);
+  border-color: transparent;
+  background: transparent;
+  font-size: var(--kns-text);
+}
+
+:root[data-shell='console'] .bub-learn-answers .bub-button span:last-child {
+  font-size: var(--kns-text-s);
+  font-weight: 400;
+}

@@ -243,7 +243,7 @@ export function Session({ learner, media, deck, now, refreshNow, practice, onSto
   if (!current || !note) {
     const next = learner.cards.filter((c) => c.queue === 1 || c.queue === 2).length;
     return (
-      <div className="space-y-4 text-center">
+      <div className="bub-learn-session bub-learn-done space-y-4 text-center">
         <p className="text-4xl" aria-hidden="true">🎉</p>
         <p role="status" className="text-lg font-semibold">
           Für jetzt ist alles geschafft.
@@ -259,8 +259,8 @@ export function Session({ learner, media, deck, now, refreshNow, practice, onSto
     );
   }
   return (
-    <div className="space-y-3">
-      <p role="status" aria-live="polite" className="text-sm text-muted">
+    <div className="bub-learn-session space-y-3">
+      <p role="status" aria-live="polite" className="bub-learn-status text-sm text-muted">
         {practice ? `Üben: Karte ${Math.min(done + 1, practice.length)} von ${practice.length} (ohne Änderung am Plan)` : `Neu ${info.counts.new} · Lernen ${info.counts.learning} · Fällig ${info.counts.review}`}
       </p>
       {leechNote && (
@@ -269,7 +269,7 @@ export function Session({ learner, media, deck, now, refreshNow, practice, onSto
         </p>
       )}
       {rendered && (
-        <figure className="space-y-2" aria-label={shown ? 'Rückseite' : 'Vorderseite'}>
+        <figure className="bub-learn-card space-y-2" aria-label={shown ? 'Rückseite' : 'Vorderseite'}>
           <style>{`${CARD_BASE_CSS}\n${rendered.css}`}</style>
           <div className={CARD_SCOPE.slice(1)} data-side={shown ? 'answer' : 'question'}>
             <CardHtml
@@ -295,7 +295,7 @@ export function Session({ learner, media, deck, now, refreshNow, practice, onSto
           Antwort zeigen <span className="text-xs opacity-70">(Leertaste)</span>
         </Button>
       ) : (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Wie gut hast du die Karte gewusst?">
+        <div className="bub-learn-answers grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Wie gut hast du die Karte gewusst?">
           {([1, 2, 3, 4] as const).map((a) => (
             <Button key={a} variant={a === 3 ? 'primary' : 'secondary'} className="flex-col" autoFocus={a === 3} onClick={() => give(a)} aria-label={preview ? `${ANSWER_LABELS[a]}, nächster Termin in ${preview[a].label}` : ANSWER_LABELS[a]}>
               <span>{ANSWER_LABELS[a]}</span>
