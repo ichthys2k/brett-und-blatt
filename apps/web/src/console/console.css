@@ -2467,3 +2467,36 @@
   padding: 0 calc(1.5 * var(--kns-u));
   font-weight: 700;
 }
+
+/* ---------- Tisch-Bildschirm und Beamer (#676, Phase 2 P11) ----------
+ * Für die Entfernung bleiben die großen, mitwachsenden Schriftgrößen (clamp/vmin) der Ansichten; die Konsole
+ * gibt Plätzen, Raum-Code, Überschriften und dem Vollbild-Knopf ihre Formen und Farben. Die laufende Partie auf
+ * dem Tisch-Bildschirm nutzt den Spieltisch aus P2 (`kns-table`). */
+
+:root[data-shell='console'] .bub-display-lobby .bub-room-code {
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .bub-display-seat {
+  border-left: calc(0.75 * var(--kns-u)) solid var(--color-accent);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  text-align: left;
+}
+
+:root[data-shell='console'] .bub-display-full {
+  width: var(--kns-target);
+  height: var(--kns-target);
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  opacity: 0.8;
+}
+
+:root[data-shell='console'] .bub-beamer h1 {
+  font-family: inherit;
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .bub-beamer :is(li, tr) {
+  border-radius: var(--kns-radius);
+}

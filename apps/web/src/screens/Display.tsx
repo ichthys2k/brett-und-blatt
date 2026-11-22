@@ -47,7 +47,7 @@ export function FullscreenButton() {
   return (
     <button
       type="button"
-      className="fixed right-3 bottom-3 z-30 grid size-11 place-items-center rounded-full bg-surface-2/80 text-xl opacity-60 hover:opacity-100 focus-visible:opacity-100"
+      className="bub-display-full fixed right-3 bottom-3 z-30 grid size-11 place-items-center rounded-full bg-surface-2/80 text-xl opacity-60 hover:opacity-100 focus-visible:opacity-100"
       aria-label={t('display.fullscreen')}
       title={t('display.fullscreen')}
       onClick={() => (full ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined)}
@@ -95,7 +95,7 @@ function LobbyScene({ room, game }: { room: RoomMessage; game: LoadedGame | null
   const seatedIds = new Set(room.lobby.seats.flatMap((seat) => (seat.kind === 'human' && seat.memberId ? [seat.memberId] : [])));
   const watching = room.members.filter((m) => m.connected && !seatedIds.has(m.id));
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[96rem] flex-col items-center justify-center gap-8 p-8 text-center">
+    <main className="bub-display-lobby mx-auto flex min-h-dvh max-w-[96rem] flex-col items-center justify-center gap-8 p-8 text-center">
       <p className="text-[clamp(1.1rem,2.6vw,2rem)] text-muted">{t('display.join')}</p>
       <div className="flex flex-wrap items-center justify-center gap-[clamp(1.5rem,5vw,4rem)]">
         <div className="w-[clamp(10rem,32vmin,24rem)]">
@@ -114,7 +114,7 @@ function LobbyScene({ room, game }: { room: RoomMessage; game: LoadedGame | null
             const member = seat.kind === 'human' ? memberOf(seat.memberId) : undefined;
             const text = seat.kind === 'bot' ? `🤖 ${t('display.bot')}` : member ? `${member.avatar} ${member.name}` : `⬜ ${t('display.seatFree')}`;
             return (
-              <li key={index} className={`rounded-2xl border border-line bg-surface px-4 py-3 ${member && !member.connected ? 'opacity-50' : ''} ${seat.kind === 'human' && !member ? 'text-muted' : ''}`}>
+              <li key={index} className={`bub-display-seat rounded-2xl border border-line bg-surface px-4 py-3 ${member && !member.connected ? 'opacity-50' : ''} ${seat.kind === 'human' && !member ? 'text-muted' : ''}`}>
                 {text}
               </li>
             );
@@ -183,7 +183,7 @@ export function DisplayScreen({ code: rawCode }: { code: string }) {
       <Scene state={state} />
       <SignalToasts signals={state.signals} members={state.room.members} />
       <FullscreenButton />
-      {state.status === 'reconnecting' && <p className="fixed inset-x-0 bottom-0 z-30 bg-warning px-3 py-2 text-center text-sm font-medium text-white">{t('online.reconnecting')}</p>}
+      {state.status === 'reconnecting' && <p className="bub-room-banner bub-room-warning fixed inset-x-0 bottom-0 z-30 bg-warning px-3 py-2 text-center text-sm font-medium text-white">{t('online.reconnecting')}</p>}
     </>
   );
 }
