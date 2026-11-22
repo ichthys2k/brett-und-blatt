@@ -91,7 +91,7 @@ export default function Chess3D(props: Chess3DProps) {
         onKeyDown={onKey}
         onBlur={() => setCursor(null)}
       >
-        <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 8.6, 11.2], fov: 38 }} gl={{ antialias: true, alpha: true }}>
+        <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 9.3, 12.1], fov: 38 }} gl={{ antialias: true, alpha: true }}>
           <Suspense fallback={null}>
             <Scene {...props} cursor={cursor} onBusy={setBusy} skipRef={skipRef} />
           </Suspense>

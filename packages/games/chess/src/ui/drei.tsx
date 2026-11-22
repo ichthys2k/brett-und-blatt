@@ -1,52 +1,19 @@
-import { useInputIntent } from '@brett-und-blatt/ui';
-import { lazy, Suspense, useRef, useState, useSyncExternalStore } from 'react';
+import { setBoard3D, useBoard3D, useInputIntent } from '@brett-und-blatt/ui';
+import { lazy, Suspense, useRef, useState } from 'react';
 import type { Chess3DProps } from '@brett-und-blatt/schach3d';
 import { stepCursor } from '@brett-und-blatt/schach3d/choreo';
 
 /**
  * 3D-Brett im Schach (#710, Prototyp): Ein Knopf neben der Zeitmaschine schaltet das Brett in 3D mit
- * animierten Figuren um. Das 3D-Paket (three.js und Modelle) wird erst beim Einschalten geladen;
- * die Wahl gilt je Gerät.
+ * animierten Figuren um (ebenso der Schalter in Optionen und „Partie einstellen“). Das 3D-Paket (three.js und
+ * Modelle) wird erst beim Einschalten geladen; die Wahl gilt je Gerät (`useBoard3D` in `@brett-und-blatt/ui`).
  */
-const KEY = 'brett-und-blatt:schach-3d';
-const listeners = new Set<() => void>();
-
-function load(): boolean {
-  try {
-    return typeof window !== 'undefined' && window.localStorage.getItem(KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-let current = load();
-
-export function setChess3D(on: boolean): void {
-  current = on;
-  try {
-    if (on) window.localStorage.setItem(KEY, '1');
-    else window.localStorage.removeItem(KEY);
-  } catch {
-    // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
-  }
-  for (const listener of listeners) listener();
-}
-
-export function useChess3D(): boolean {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => current,
-    () => false,
-  );
-}
+export const useChess3D = () => useBoard3D('chess');
 
 export function Toggle3D({ on }: { on: boolean }) {
   const label = on ? 'Zurück zum flachen Brett' : '3D-Brett mit animierten Figuren';
   return (
-    <button type="button" className={`ch-3d-toggle ${on ? 'ch-3d-on' : ''}`} aria-pressed={on} aria-label={label} title={label} onClick={() => setChess3D(!on)}>
+    <button type="button" className={`ch-3d-toggle ${on ? 'ch-3d-on' : ''}`} aria-pressed={on} aria-label={label} title={label} onClick={() => setBoard3D('chess', !on)}>
       3D
     </button>
   );
