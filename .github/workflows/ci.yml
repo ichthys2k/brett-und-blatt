@@ -130,9 +130,14 @@ jobs:
       - name: Konsolen-Gesamtprobe der Partie
         run: node scripts/konsole-gesamtprobe.mjs --partie --stichprobe
 
-      # Bildschirmfotos aller Spiele für die Spielseite (#717): mitten in der Partie, Handy und Fernseher, hell und dunkel.
-      # Nur vor der Veröffentlichung; die Bilder kommen in dist/, nicht ins Repo.
-      - name: Bildschirmfotos der Spiele
+      # Bildschirmfotos aller Spiele für die Spielseite (#717): mitten in der Partie, Handy und Fernseher, hell und dunkel,
+      # dazu Micro-Trailer von 4 Sekunden für die Kacheln (#720, braucht ffmpeg).
+      # Nur vor der Veröffentlichung; Bilder und Clips kommen in dist/, nicht ins Repo.
+      - name: ffmpeg für die Micro-Trailer
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+
+      - name: Bildschirmfotos und Micro-Trailer der Spiele
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: node scripts/bildschirmfotos.mjs
 

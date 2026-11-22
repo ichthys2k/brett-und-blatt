@@ -1,8 +1,10 @@
 import type { GameInfo } from '@brett-und-blatt/engine';
 import { KnsTile } from '@brett-und-blatt/ui';
+import { useEffect, useState, type PointerEvent } from 'react';
 import { t } from '../i18n';
 import type { ControllerGrade } from '../lib/controllerGrade';
 import { crestUrl } from '../lib/crest';
+import { useGameClip } from '../lib/gameShots';
 import { sceneFor, sceneUrl } from '../lib/gameScene';
 import { useActiveLook, useScenesOn } from '../lib/look';
 
@@ -20,15 +22,45 @@ export function useTileScene(gameId: string): string | undefined {
   return tavern && scenes ? sceneUrl(sceneFor(gameId)) : undefined;
 }
 
+/** Verweilen, bevor der Clip lädt – flüchtiges Überstreichen lädt nichts. */
+const CLIP_DELAY_MS = 350;
+
+/** Micro-Trailer (#720): Clip in Schleife, solange die Kachel überfahren wird oder den Fokus hat. */
+function useTileClip(gameId: string) {
+  const [hover, setHover] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const [wanted, setWanted] = useState(false);
+  const want = hover || focus;
+  useEffect(() => {
+    if (!want) return setWanted(false);
+    const timer = window.setTimeout(() => setWanted(true), CLIP_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [want]);
+  const clip = useGameClip(gameId, wanted);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => setPlaying(false), [clip]);
+  const preview = clip ? <video src={clip} className={playing ? 'kns-tile-clip kns-tile-clip-on' : 'kns-tile-clip'} data-on={playing ? '' : undefined} autoPlay muted loop playsInline disablePictureInPicture preload="auto" onPlaying={() => setPlaying(true)} /> : undefined;
+  const handlers = {
+    // Nur echte Mäuse: Ein Finger „überfährt“ beim Antippen und würde sonst kurz laden.
+    onPointerEnter: (event: PointerEvent<HTMLElement>) => event.pointerType === 'mouse' && setHover(true),
+    onPointerLeave: () => setHover(false),
+    // Fokus zählt nur bei Controller oder Tastatur; sonst liefe beim Laden der Seite der Clip der ersten Kachel.
+    onFocus: () => setFocus(document.documentElement.dataset.inputMode !== undefined && document.documentElement.dataset.inputMode !== 'pointer'),
+    onBlur: () => setFocus(false),
+  };
+  return { preview, handlers };
+}
+
 /**
  * Spielkachel der Konsole (#607, K3b): Kulisse, Wappen oder Emoji, Name, Spielerzahl, Stern bei
- * Lieblingsspielen, Abzeichen der Controller-Eignung. Die ganze Kachel ist ein Link.
+ * Lieblingsspielen, Abzeichen der Controller-Eignung, beim Überfahren oder Fokus ein kurzer Clip (#720). Die ganze Kachel ist ein Link.
  */
 export function GameTile({ info, href, favorite, grade, restoreId, autoFocus }: { info: GameInfo; href: string; favorite?: boolean; grade?: ControllerGrade; restoreId?: string; autoFocus?: boolean }) {
   const tavern = useActiveLook() === 'tavern';
   const scene = useTileScene(info.id);
   const crest = tavern ? crestUrl(info.id) : undefined;
   const players = playerCountText(info);
+  const { preview, handlers } = useTileClip(info.id);
   const label = [info.name, players, favorite ? t('console.favorite') : '', grade ? t(`console.grade.${grade}` as Parameters<typeof t>[0]) : '']
     .filter(Boolean)
     .join(', ');
@@ -41,6 +73,8 @@ export function GameTile({ info, href, favorite, grade, restoreId, autoFocus }: 
       meta={players}
       badge={grade ? GRADE_BADGE[grade] : undefined}
       mark={favorite ? '★' : undefined}
+      preview={preview}
+      {...handlers}
       data-kns-game={info.id}
       data-kns-id={restoreId ?? info.id}
       data-kns-autofocus={autoFocus ? '' : undefined}

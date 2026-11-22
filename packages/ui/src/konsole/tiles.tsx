@@ -17,19 +17,26 @@ export interface KnsTileProps extends Omit<AnchorHTMLAttributes<HTMLElement>, 't
   mark?: ReactNode;
   /** `link` = Verweis-Kachel mit zweizeiligem Hinweis statt Meta. */
   variant?: 'game' | 'link';
+  /** Vorschau über der ganzen Kachel, z. B. ein kurzer Clip (#720); der Text bleibt darüber lesbar. */
+  preview?: ReactNode;
 }
 
 /**
  * Grundform der Kachel (#636). Die ganze Kachel ist Link oder Knopf; der Vorleser-Text kommt aus `aria-label`
  * (sonst Titel), die sichtbaren Texte sind dann ausgeblendet für den Vorleser.
  */
-export function KnsTile({ href, onActivate, image, art, title, meta, badge, mark, variant = 'game', className = '', style, ...rest }: KnsTileProps) {
-  const classes = ['kns-tile', variant === 'link' ? 'kns-linktile' : '', className].filter(Boolean).join(' ');
+export function KnsTile({ href, onActivate, image, art, title, meta, badge, mark, variant = 'game', preview, className = '', style, ...rest }: KnsTileProps) {
+  const classes = ['kns-tile', variant === 'link' ? 'kns-linktile' : '', preview ? 'kns-tile-previewing' : '', className].filter(Boolean).join(' ');
   const content = (
     <>
       <span className="kns-tile-art" aria-hidden="true">
         {art}
       </span>
+      {preview && (
+        <span className="kns-tile-preview" aria-hidden="true">
+          {preview}
+        </span>
+      )}
       {badge && (
         <span className="kns-grade" aria-hidden="true">
           {badge}
