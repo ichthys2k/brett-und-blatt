@@ -1,0 +1,38 @@
+/* 3D-Schach (#710) */
+.s3d-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 0.5rem;
+  outline: none;
+  background: radial-gradient(ellipse at 50% 40%, rgb(255 236 200 / 0.18), transparent 70%);
+}
+.s3d-wrap:focus-visible {
+  box-shadow: 0 0 0 3px #2f7bd8;
+}
+.s3d-wrap canvas {
+  touch-action: none;
+}
+.s3d-skip {
+  position: absolute;
+  bottom: 0.6rem;
+  left: 50%;
+  transform: translateX(-50%);
+  min-height: 44px;
+}
+.s3d-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.s3d-failed {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  margin: 0;
+  padding: 1rem;
+  text-align: center;
+}
