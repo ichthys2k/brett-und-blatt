@@ -95,6 +95,8 @@ export interface KnsChoice<T extends string> {
   label: ReactNode;
   hint?: ReactNode;
   disabled?: boolean;
+  /** Text, nach dem die Suche im Fenster filtert (nur mit `search`). */
+  searchText?: string;
 }
 
 export interface KnsChoiceRowProps<T extends string> extends RowBase {
@@ -104,12 +106,17 @@ export interface KnsChoiceRowProps<T extends string> extends RowBase {
   disabled?: boolean;
   /** Erzwingt Knopfleiste oder Fenster; sonst nach Anzahl (`choiceRowMode`). */
   mode?: 'inline' | 'dialog';
+  /** Suchfeld über der Liste im Fenster (Platzhalter bzw. Name des Felds), z. B. für lange Listen (#704). */
+  search?: string;
 }
 
 /** Auswahl-Zeile: bis vier Möglichkeiten als Knopfleiste, sonst Wert in der Zeile und Liste im Fenster. */
-export function KnsChoiceRow<T extends string>({ label, hint, value, choices, onChange, disabled, mode, className }: KnsChoiceRowProps<T>) {
+export function KnsChoiceRow<T extends string>({ label, hint, value, choices, onChange, disabled, mode, search, className }: KnsChoiceRowProps<T>) {
   const labelId = useId();
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const needle = query.trim().toLowerCase();
+  const shown = search && needle ? choices.filter((choice) => (choice.searchText ?? (typeof choice.label === 'string' ? choice.label : '')).toLowerCase().includes(needle)) : choices;
   const triggerRef = useRef<HTMLButtonElement>(null);
   const current = choices.find((choice) => choice.value === value);
 
@@ -137,6 +144,7 @@ export function KnsChoiceRow<T extends string>({ label, hint, value, choices, on
 
   const close = () => {
     setOpen(false);
+    setQuery('');
     requestAnimationFrame(() => triggerRef.current?.focus({ preventScroll: true }));
   };
   return (
@@ -152,8 +160,9 @@ export function KnsChoiceRow<T extends string>({ label, hint, value, choices, on
       </button>
       {open && (
         <KnsDialog title={label} onClose={close} size="s">
+          {search && <input type="search" className="kns-input kns-choice-search" placeholder={search} aria-label={search} value={query} onChange={(event) => setQuery(event.target.value)} />}
           <div className="kns-choice-list" role="radiogroup" aria-label={typeof label === 'string' ? label : undefined}>
-            {choices.map((choice) => (
+            {shown.map((choice) => (
               <button
                 key={choice.value}
                 type="button"

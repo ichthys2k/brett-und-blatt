@@ -90,6 +90,30 @@
   font-size: var(--kns-text-l);
 }
 
+:root[data-shell='console'] .kns-status-pass {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(1.5 * var(--kns-u));
+  min-height: var(--kns-target);
+  padding: 0 calc(1.5 * var(--kns-u)) 0 calc(0.5 * var(--kns-u));
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+:root[data-shell='console'] .kns-status-pass:hover {
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+}
+
+:root[data-shell='console'] .kns-status-pass:focus-visible,
+:root[data-shell='console'][data-input-mode='gamepad'] .kns-status-pass:focus {
+  outline: calc(0.5 * var(--kns-u)) solid var(--color-accent);
+  outline-offset: 2px;
+}
+
 :root[data-shell='console'] .kns-status-avatar .bub-av-img {
   width: 100%;
   height: 100%;
