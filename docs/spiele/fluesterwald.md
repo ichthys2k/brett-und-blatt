@@ -159,7 +159,8 @@ F2 und F3 können nach F1 parallel laufen.
 - **Vorgeschlagen:** Schauen nach jedem Teilzug; falscher Tipp schickt ins Dorf (Option milder); Wirbelwind als eigene Wendung, Standard an.
 - **Entschieden (22.11.2026, zweite Runde):** Wirbelwind standardmäßig an; die 13 Gegenstände wie oben vorgeschlagen (Krone, Schlüssel, Laute, Zauberstab, Kochlöffel, Brille, Glocke, Fernrohr, Schreibfeder, Laterne, Ring, Spieluhr, Honigtopf); unsichere Punkte wie im Plan (Schauen nach jedem Teilzug, falscher Tipp ins Dorf mit milderer Option).
 - **F6 umgesetzt (22.11.2026, #711):** Figuren aus „Nicht ärgern!“, Kulisse „Nachtweide“, gemalter Waldboden, Bäume, Schloss, Dorf, Medaillons und Wappen (Einzelheiten in `docs/CHRONIK.md`).
-- **Offen:** eigene Klänge (Rascheln, Wind), eigene Kulisse „Flüsterwald“.
+- **Kulisse „Flüsterwald“** (22.11.2026, #711): Wald in der Abenddämmerung mit Schloss in der Ferne, `apps/web/src/assets/kulissen/fluesterwald.webp`, ersetzt die Nachtweide.
+- **Offen:** eigene Klänge (Rascheln, Wind) – brauchen das private Klang-Repo, das in der Cloud-Sitzung nicht eingebunden werden durfte.
 
 ## Stand (22.11.2026)
 
