@@ -6,6 +6,8 @@ export interface KnsDialogProps extends Omit<HTMLAttributes<HTMLDivElement>, 'ti
   /** Knöpfe unten (z. B. „Abbrechen“ und die Hauptaktion). */
   actions?: ReactNode;
   size?: 's' | 'm' | 'l';
+  /** Zusätzliche Klasse der Ebene (z. B. Schublade, #666). */
+  layerClassName?: string;
   children: ReactNode;
 }
 
@@ -14,7 +16,7 @@ export interface KnsDialogProps extends Omit<HTMLAttributes<HTMLDivElement>, 'ti
  * sorgt über `ModalFocusManager` für Anfangsfokus, Fokusfalle, B und die Rückkehr des Fokus. Im Hochformat kommt
  * das Fenster von unten über die volle Breite (CSS).
  */
-export function KnsDialog({ title, onClose, actions, size = 'm', children, className = '', onKeyDown, ...rest }: KnsDialogProps) {
+export function KnsDialog({ title, onClose, actions, size = 'm', layerClassName = '', children, className = '', onKeyDown, ...rest }: KnsDialogProps) {
   const titleId = useId();
   const ref = useRef<HTMLDivElement>(null);
   // Escape schließt nur, wenn der Fokus im Fenster steht. Nach einem Mausklick bleibt er sonst auf dem auslösenden
@@ -34,7 +36,7 @@ export function KnsDialog({ title, onClose, actions, size = 'm', children, class
     onClose();
   };
   return (
-    <div className="kns-dialog-layer">
+    <div className={`kns-dialog-layer ${layerClassName}`.trim()}>
       <div className="kns-dialog-shade" aria-hidden="true" onClick={onClose} />
       <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} className={`kns-dialog kns-dialog-${size} ${className}`.trim()} onKeyDown={keyDown} {...rest}>
         <header className="kns-dialog-head">
