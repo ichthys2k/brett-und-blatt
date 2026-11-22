@@ -130,6 +130,12 @@ jobs:
       - name: Konsolen-Gesamtprobe der Partie
         run: node scripts/konsole-gesamtprobe.mjs --partie --stichprobe
 
+      # Bildschirmfotos aller Spiele für die Spielseite (#717): mitten in der Partie, Handy und Fernseher, hell und dunkel.
+      # Nur vor der Veröffentlichung; die Bilder kommen in dist/, nicht ins Repo.
+      - name: Bildschirmfotos der Spiele
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: node scripts/bildschirmfotos.mjs
+
       - name: Gebaute App für GitHub Pages bereitstellen
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

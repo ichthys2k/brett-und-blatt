@@ -49,6 +49,7 @@ node apps/cli/test/partie.mjs                         # Text-Client spielt gegen
 eval "$(apps/snes/werkzeuge/werkzeugkette.sh)" && make -C apps/snes   # SNES-ROM (#516), prüfen: corepack pnpm exec vitest run apps/snes
 corepack pnpm rauchtest                               # nach dem Build: jedes Spiel im Browser starten
 PRUEFSTAND=1 corepack pnpm pruefstand                 # gründlicher Prüfstand (PRUEFSTAND_SPIELE=<id> für einzelne)
+node scripts/bildschirmfotos.mjs                     # Bildschirmfotos der Spiele für die Spielseite nach dist/ (#717, läuft in der CI vor dem Deploy)
 node scripts/platz-messen.mjs                         # misst Spielfeld- und Porträtgrößen in fünf Bildschirmgrößen (#483)
 node scripts/controller-audit.mjs [ids]               # Controller-Eignung je Spiel messen (#608)
 node scripts/controller-probe.mjs && node scripts/konsole-probe.mjs   # Controller- und Konsolen-Probe (laufen in der CI)

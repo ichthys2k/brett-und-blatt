@@ -18,6 +18,7 @@ import { ConsoleFrame } from './ConsoleFrame';
 import { ConsoleFailed, ConsoleLoading } from './ConsoleState';
 import { GRADE_BADGE, playerCountText } from './GameTile';
 import { GameRunning } from './GameRunning';
+import { GameShots } from './GameShots';
 import { LinkDialog } from './LinkDialog';
 import { createRoom, GAME_SERVER } from '../lib/online';
 import { setPendingRoomGame } from '../lib/pendingRoomGame';
@@ -167,6 +168,7 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
               {t(`console.grade.${grade}` as Parameters<typeof t>[0])}
             </p>
           )}
+          <GameShots gameId={info.id} name={info.name} />
         </section>
 
         <div className="kns-actions">
