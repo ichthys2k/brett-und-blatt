@@ -28,6 +28,7 @@ import { TeamSummary } from '../components/Teams';
 import { CustomCardsOverlay } from '../components/CustomCardsOverlay';
 import { VoiceMenu } from '../components/VoiceMenu';
 import { useVoice } from '../lib/voice';
+import { forgetRoom, rememberRoom } from '../lib/myRooms';
 import { seatIdentity, seatMember } from '../lib/seatIdentity';
 import { CardSetLobbyControl, MemberRow, SeatRow, parseCatalogOption } from '../components/LobbyParts';
 import { useLobby } from '../lib/useLobby';
@@ -86,6 +87,27 @@ export function RoomScreen({ code: rawCode }: { code: string }) {
   // Konsolen-Oberfläche (#623): Die Lobby steht im Rahmen der Konsole, die laufende Partie nicht.
   const consoleShell = useActiveShell() === 'console';
 
+  // Meine Partien (#687): Den Raum merken, solange man Mitglied ist; verlassen, entfernt oder nicht mehr da → vergessen.
+  const remembered = state?.room;
+  useEffect(() => {
+    if (!code || !state) return;
+    if (state.status === 'gone' || state.status === 'kicked' || state.status === 'left') {
+      forgetRoom(code);
+      return;
+    }
+    if (!remembered || !state.you) return;
+    const info = remembered.lobby.gameId ? games.find((game) => game.id === remembered.lobby.gameId) : undefined;
+    rememberRoom({
+      code,
+      gameId: remembered.lobby.gameId,
+      name: remembered.match?.label ?? info?.name ?? t('display.noGame'),
+      emoji: remembered.match ? '🏆' : (info?.emoji ?? '🎲'),
+      phase: remembered.phase === 'lobby' ? 'lobby' : 'playing',
+      ...(remembered.correspondence ? { correspondence: true } : {}),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code, state?.status, state?.you, remembered?.phase, remembered?.lobby.gameId, remembered?.match?.label, remembered?.correspondence]);
+
   useEffect(() => {
     if (code && profile) {
       requestNotificationPermission();
@@ -143,6 +165,7 @@ export function RoomScreen({ code: rawCode }: { code: string }) {
   const isHost = room.hostId === state.you;
   const leave = async () => {
     if (!(await askConfirm(t('online.leaveConfirm')))) return;
+    forgetRoom(room.code);
     connection.leave();
     navigate(room.match ? paths.tournament(room.match.tournament) : paths.online);
   };
