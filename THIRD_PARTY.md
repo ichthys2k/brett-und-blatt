@@ -204,6 +204,12 @@ Die vier Waren (`packages/games/market-stalls/src/ui/waren/*.webp`: Brot, Käse,
 
 Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
 
+## Flüsterwald: Medaillons, Brett und Wappen (KI-erzeugt)
+
+Der Waldboden des Brettes (`packages/games/whisper-wood/src/ui/bilder/waldboden.webp`) sowie Krone, Schlüssel, Laute und Zauberstab (`…/ui/dinge/{crown,key,lute,wand}.webp`): **KI-erzeugt** mit „gemini-3-pro-image“ (Google); die übrigen neun Medaillons (`…/ui/dinge/*.webp`), die drei Bäume, Schloss und Dorf (`…/ui/bilder/{baum-eiche,baum-linde,baum-tanne,schloss,dorf}.webp`, freigestellt) und das Wappen (`apps/web/src/wappen/whisper-wood.webp`): **KI-erzeugt** mit „gemini-3.1-flash-image“ (Google); die Kulisse (`apps/web/src/assets/kulissen/fluesterwald.webp` und `fluesterwald@2x.webp`, Manifest `kulissen-spiele.json`) mit „gemini-3-pro-image“; alle nach eigenen Bildbeschreibungen, November 2026 (#711). Auswahl durch Cornelius Lipponer; Manifeste `fluesterwald-boden.json`, `fluesterwald-teile.json`, `fluesterwald-dinge.json` und Eintrag `whisper-wood` in `wappen.json`, die Originale in voller Auflösung liegen im privaten Repo `ichthys2k/brett-und-blatt-grafik`. Eigene Motive (Alltags- und Märchengegenstände, Bäume, Gebäude), keine echten Personen und keine fremden Marken.
+
+Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
+
 ## Rübenacker: Karten und Teile (KI-erzeugt)
 
 Die vier Karten (`packages/games/turnip-patch/src/ui/karten/*.webp`) und die zehn freigestellten Teile (`…/teile/*.webp`: sechs Hasen, Maulwurf, Erdhügel, Rübe, Zaunpfahl): **KI-erzeugt** mit einem Gemini-Bildmodell (Google) nach eigenen Bildbeschreibungen, November 2026 (#318). Auswahl durch Cornelius Lipponer; Manifeste `ruebenacker-karten.json` und `ruebenacker-teile.json`. Die Figuren sind eigene Erfindungen (Tiere im Märchenstil).

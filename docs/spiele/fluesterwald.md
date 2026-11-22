@@ -158,7 +158,9 @@ F2 und F3 können nach F1 parallel laufen.
 - **Entschieden (22.11.2026):** Name „Flüsterwald“ im Narrenhof-Königreich; Bild nur kurz zeigen, Option Merkzettel, Tipp-Knopf aus; Pasch-Zauber „zum Schloss“, „zum Baum“, „Karte wegzaubern“ (kein „Figur ins Dorf“).
 - **Vorgeschlagen:** Schauen nach jedem Teilzug; falscher Tipp schickt ins Dorf (Option milder); Wirbelwind als eigene Wendung, Standard an.
 - **Entschieden (22.11.2026, zweite Runde):** Wirbelwind standardmäßig an; die 13 Gegenstände wie oben vorgeschlagen (Krone, Schlüssel, Laute, Zauberstab, Kochlöffel, Brille, Glocke, Fernrohr, Schreibfeder, Laterne, Ring, Spieluhr, Honigtopf); unsichere Punkte wie im Plan (Schauen nach jedem Teilzug, falscher Tipp ins Dorf mit milderer Option).
-- **Offen:** gemaltes Wappen (vorläufig Ausnahme `WITHOUT_CREST` in `tests/repo.test.ts`), gemalte Medaillons, Bäume und Kulisse (F6), eigene Klänge (Rascheln, Wind).
+- **F6 umgesetzt (22.11.2026, #711):** Figuren aus „Nicht ärgern!“, Kulisse „Nachtweide“, gemalter Waldboden, Bäume, Schloss, Dorf, Medaillons und Wappen (Einzelheiten in `docs/CHRONIK.md`).
+- **Kulisse „Flüsterwald“** (22.11.2026, #711): Wald in der Abenddämmerung mit Schloss in der Ferne, `apps/web/src/assets/kulissen/fluesterwald.webp`, ersetzt die Nachtweide.
+- **Offen:** eigene Klänge (Rascheln, Wind) – brauchen das private Klang-Repo, das in der Cloud-Sitzung nicht eingebunden werden durfte.
 
 ## Stand (22.11.2026)
 

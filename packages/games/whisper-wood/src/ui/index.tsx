@@ -4,11 +4,13 @@
  * Baumfeld hebt sich die Krone nur für den, der schaut, und senkt sich nach ein paar Sekunden.
  */
 import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
-import { Die3D, FitBox, useEventCounter, useInspectProps, useLatestEvent, useRollCounter, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
-import { useEffect, useState, type CSSProperties, type KeyboardEvent, type SVGProps } from 'react';
+import { pawnImage } from '@brett-und-blatt/game-ludo/figuren';
+import { Die3D, FitBox, TintFilter, tintFilter, usePieceSet, useEventCounter, useInspectProps, useLatestEvent, useRollCounter, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { useEffect, useId, useState, type CSSProperties, type KeyboardEvent, type SVGProps } from 'react';
 import { BOARD_HEIGHT, BOARD_WIDTH, CASTLE, NODES, PATHS_DRAWN, TREE_SPOTS, VILLAGE } from '../board';
 import { fieldName } from '../describe';
 import { ITEM_NAMES, isDouble, wanted, type Item, type WoodMove, type WoodState } from '../rules';
+import { TREE_KINDS, itemImage, partImage } from './bilder';
 import './styles.css';
 
 const PLAYERS = [
@@ -60,33 +62,53 @@ function activate(handler: () => void) {
 const svgProps = (props: object) => props as SVGProps<SVGGElement>;
 
 function itemInspect(item: Item) {
-  return { title: ITEM_NAMES[item], emoji: ITEM_EMOJI[item], lines: ['Eines der 13 Dinge, die die Königin im Flüsterwald verloren hat.'] };
+  const src = itemImage(item);
+  return { title: ITEM_NAMES[item], emoji: ITEM_EMOJI[item], image: src ? { src } : undefined, lines: ['Eines der 13 Dinge, die die Königin im Flüsterwald verloren hat.'] };
+}
+
+/**
+ * Ein Ding: gemaltes Medaillon (rund zugeschnitten, nur im Aussehen „Taverne“) oder das Emoji.
+ * `r` ist der Radius, `clip` die Kennung des runden Zuschnitts im Brett.
+ */
+function ItemFace({ item, r, clip }: { item: Item; r: number; clip: string }) {
+  const src = itemImage(item);
+  return (
+    <>
+      {src && <image className="fw-art" href={src} x={-r * 1.12} y={-r * 1.12} width={r * 2.24} height={r * 2.24} clipPath={`url(#${clip})`} />}
+      <text className="fw-emoji fw-shape" y={r * 0.38} fontSize={r * 1.25}>
+        {ITEM_EMOJI[item]}
+      </text>
+    </>
+  );
 }
 
 /** Ein Ding auf einer kleinen Tafel (gefunden oder im Merkzettel). */
-function ItemBadge({ item, x, y, small }: { item: Item; x: number; y: number; small?: boolean }) {
+function ItemBadge({ item, x, y, small, clip }: { item: Item; x: number; y: number; small?: boolean; clip: string }) {
   const inspect = useInspectProps(() => itemInspect(item));
   const r = small ? 22 : 30;
   return (
     <g className={`fw-badge${small ? ' fw-badge-small' : ''}`} transform={`translate(${x} ${y})`} {...svgProps(inspect)}>
       <circle r={r} />
-      <text className="fw-emoji" y={small ? 9 : 12} fontSize={small ? 26 : 36}>
-        {ITEM_EMOJI[item]}
-      </text>
+      <ItemFace item={item} r={r - 2} clip={clip} />
     </g>
   );
 }
 
 /** Ein Baum: Stamm und Krone, Nummer auf der Krone. */
 function Tree({ number, lifted, wiggle }: { number: number; lifted: boolean; wiggle: boolean }) {
+  const art = partImage(TREE_KINDS[(number - 1) % TREE_KINDS.length]!);
   return (
     <g className={`fw-tree-shape${lifted ? ' fw-tree-lifted' : ''}${wiggle ? ' fw-tree-wiggle' : ''}`}>
       <ellipse className="fw-tree-shadow" cx="0" cy="34" rx="44" ry="12" />
       <g className="fw-crown">
+        {art && <ellipse className="fw-art fw-tree-halo" cx="0" cy="-20" rx="58" ry="60" />}
+        {art && <image className="fw-art" href={art} x={-76} y={-108} width={152} height={152} />}
+        <g className="fw-shape">
         <rect className="fw-trunk" x="-9" y="6" width="18" height="30" rx="4" />
         <circle className="fw-leaves" cx="0" cy="-14" r="40" />
         <circle className="fw-leaves fw-leaves-light" cx="-16" cy="-26" r="20" />
         <circle className="fw-leaves" cx="20" cy="-6" r="22" />
+        </g>
         <text className="fw-tree-number" y="-6">
           {number}
         </text>
@@ -95,8 +117,26 @@ function Tree({ number, lifted, wiggle }: { number: number; lifted: boolean; wig
   );
 }
 
-function Pawn({ seat }: { seat: SeatId }) {
+/**
+ * Eine Figur: die gemalte Spielfigur aus „Nicht ärgern!“ (Holz, Metall oder Märchen, wie dort gewählt),
+ * in die Platzfarbe getönt; bei „Klassisch“, erhöhtem Kontrast und im Aussehen „Schlicht“ die gezeichnete.
+ */
+function Pawn({ seat, image }: { seat: SeatId; image: string | undefined }) {
   const style = PLAYERS[seat % PLAYERS.length]!;
+  if (image) {
+    return (
+      <g className="fw-pawn-shape">
+        <defs>
+          <TintFilter color={style.fill} />
+        </defs>
+        <ellipse cx="0" cy="18" rx="20" ry="7" className="fw-pawn-shadow" />
+        <image href={image} x={-42} y={-58} width={84} height={84} filter={tintFilter(style.fill)} />
+        <text y="12" className="fw-pawn-mark fw-pawn-mark-painted">
+          {style.mark}
+        </text>
+      </g>
+    );
+  }
   return (
     <g className="fw-pawn-shape">
       <ellipse cx="0" cy="18" rx="18" ry="6" className="fw-pawn-shadow" />
@@ -129,6 +169,15 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames }: BoardPro
   const [peek, setPeek] = useState<PeekShow | null>(null);
 
   const me = viewer === 'spectator' ? null : viewer;
+  // Runder Zuschnitt der Medaillons und abgerundeter Waldboden (Kennungen je Brett eindeutig).
+  const uid = useId().replace(/:/g, '');
+  const clip = `fw-clip-${uid}`;
+  const groundClip = `fw-ground-${uid}`;
+  const ground = partImage('waldboden');
+  const castleArt = partImage('schloss');
+  const villageArt = partImage('dorf');
+  // Gleiche Figurenwahl wie bei „Nicht ärgern!“ (Profil → Figuren).
+  const pawn = pawnImage(usePieceSet('ludo'));
   const name = (seat: SeatId) => seatNames[seat] ?? PLAYERS[seat % PLAYERS.length]!.name;
   const canRoll = legalMoves.some((m) => m.type === 'roll');
   const guessing = legalMoves.some((m) => m.type === 'guess');
@@ -219,13 +268,24 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames }: BoardPro
       <div className="fw-board-area">
         <FitBox ratio={BOARD_WIDTH / BOARD_HEIGHT}>
           <svg className="fw-board" viewBox={`0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`} role="group" aria-label="Flüsterwald">
+            <defs>
+              <clipPath id={clip} clipPathUnits="objectBoundingBox">
+                <circle cx="0.5" cy="0.5" r="0.43" />
+              </clipPath>
+              <clipPath id={groundClip}>
+                <rect x="6" y="6" width={BOARD_WIDTH - 12} height={BOARD_HEIGHT - 12} rx="40" />
+              </clipPath>
+            </defs>
             <rect className="fw-ground" x="6" y="6" width={BOARD_WIDTH - 12} height={BOARD_HEIGHT - 12} rx="40" />
+            {ground && <image className="fw-art fw-ground-art" href={ground} x="6" y="6" width={BOARD_WIDTH - 12} height={BOARD_HEIGHT - 12} preserveAspectRatio="xMidYMid slice" clipPath={`url(#${groundClip})`} />}
             {/* Wege */}
             {PATHS_DRAWN.map((path, i) => (
               <polyline key={i} className="fw-path" points={path.fields.map((f) => `${NODES[f]!.x},${NODES[f]!.y}`).join(' ')} />
             ))}
             {/* Dorf */}
             <g className="fw-village" transform={`translate(${NODES[VILLAGE]!.x} ${NODES[VILLAGE]!.y})`}>
+              {villageArt && <image className="fw-art" href={villageArt} x="-200" y="-230" width="400" height="400" />}
+              <g className="fw-shape">
               <ellipse rx="150" ry="52" className="fw-village-ground" />
               {[-120, 96].map((dx) => (
                 <g key={dx} transform={`translate(${dx} -20)`} className="fw-house">
@@ -233,12 +293,15 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames }: BoardPro
                   <path d="M-28 -8 L0 -34 L28 -8 z" />
                 </g>
               ))}
+              </g>
               <text className="fw-label" y="44">
                 Dorf
               </text>
             </g>
             {/* Schloss */}
             <g className="fw-castle" transform={`translate(${CASTLE_POS.x} ${CASTLE_POS.y})`}>
+              {castleArt && <image className="fw-art" href={castleArt} x="-190" y="-250" width="380" height="380" />}
+              <g className="fw-shape">
               <rect className="fw-wall" x="-120" y="-60" width="240" height="150" rx="6" />
               {[-130, 92].map((x) => (
                 <g key={x}>
@@ -247,14 +310,21 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames }: BoardPro
                 </g>
               ))}
               <path className="fw-gate" d="M-34 90 v-50 a34 34 0 0 1 68 0 v50 z" />
+              </g>
               <g className="fw-wish" aria-label={item ? `Gesucht: ${ITEM_NAMES[item]}` : 'Keine Wunschkarte mehr'} {...svgProps(wishInspect)}>
                 <rect x="-74" y="-48" width="148" height="80" rx="12" />
                 <text className="fw-wish-title" y="-26">
                   Gesucht
                 </text>
-                <text className="fw-emoji" y="22" fontSize="44">
-                  {item ? ITEM_EMOJI[item] : '–'}
-                </text>
+                {item ? (
+                  <g transform="translate(0 6)">
+                    <ItemFace item={item} r={28} clip={clip} />
+                  </g>
+                ) : (
+                  <text className="fw-emoji" y="22" fontSize="44">
+                    –
+                  </text>
+                )}
               </g>
             </g>
             {/* Felder */}
@@ -300,15 +370,15 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames }: BoardPro
                         {clickable && <circle className="fw-tree-ring" r="56" cy="-8" />}
                         {lifted && peek?.item && (
                           <g className="fw-peek-item">
-                            <circle r="46" cy="4" />
-                            <text className="fw-emoji" y="24" fontSize="60">
-                              {ITEM_EMOJI[peek.item]}
-                            </text>
+                            <circle r="50" cy="4" />
+                            <g transform="translate(0 4)">
+                              <ItemFace item={peek.item} r={48} clip={clip} />
+                            </g>
                           </g>
                         )}
                         <Tree number={tree + 1} lifted={lifted || found} wiggle={wiggle} />
-                        {foundItem && <ItemBadge item={foundItem} x={0} y={8} />}
-                        {memoItem && <ItemBadge item={memoItem} x={32} y={22} small />}
+                        {foundItem && <ItemBadge item={foundItem} x={0} y={8} clip={clip} />}
+                        {memoItem && <ItemBadge item={memoItem} x={32} y={22} small clip={clip} />}
                       </g>
                     </g>
                   </g>
@@ -339,7 +409,7 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames }: BoardPro
                     aria-label={`${name(seat)}: ${fieldName(field)}`}
                     role="img"
                   >
-                    <Pawn seat={seat} />
+                    <Pawn seat={seat} image={pawn} />
                   </g>
                 );
               }),

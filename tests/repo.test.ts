@@ -24,9 +24,8 @@ const folderOf = (path: string) => path.split('/')[3]!;
  * Ausnahme nur mit Cornelius' Zustimmung (20.11.2026, Maulwurfsgänge, #568); sobald das Wappen da ist,
  * den Eintrag streichen – der Test unten meldet einen überflüssigen Eintrag.
  */
-// Zehn Stufen (#700) und Flüsterwald (#705): Das gemalte Wappen braucht das private Grafik-Repo,
-// es folgt nach Cornelius' Auswahl.
-const WITHOUT_CREST = new Set<string>(['ten-stages', 'whisper-wood']);
+// Zehn Stufen (#700): Das gemalte Wappen braucht das private Grafik-Repo, es folgt nach Cornelius' Auswahl.
+const WITHOUT_CREST = new Set<string>(['ten-stages']);
 
 const games = Object.entries(metas).map(([path, info]) => ({ folder: folderOf(path), info }));
 

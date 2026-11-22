@@ -70,6 +70,11 @@
       "id": "wuerfelstube",
       "titel": "Mäxle, Würfelblock, Poker",
       "prompt": "A dim tavern corner by the fireplace: pewter plates and wooden bowls on shelves, a dice cup on a windowsill and candle stubs at the sides, an empty scarred wooden table in the calm centre."
+    },
+    {
+      "id": "fluesterwald",
+      "titel": "Flüsterwald",
+      "prompt": "An enchanted fairy-tale forest at golden dusk: tall old oaks, lindens and firs framing the left and right edges, glowing fireflies and soft mist between the trunks, a small fairy-tale castle with blue pointed towers far away in the hazy background, a mossy clearing in the calm, darker centre. Natural forest only: no decorative frame, no ornamental vines around the border, no runes, glyphs or symbols anywhere."
     }
   ]
 }

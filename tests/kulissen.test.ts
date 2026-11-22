@@ -18,7 +18,7 @@ describe('Kulissen der Spiele (#316)', () => {
     expect(Object.keys(SCENE_BY_CATEGORY).sort()).toEqual(['board', 'cards', 'family', 'math']);
   });
 
-  it('alle zwölf Kulissen des Auftrags werden benutzt', () => {
-    expect([...SCENE_IDS].sort()).toEqual(['acker', 'bach', 'hafen', 'marktplatz', 'nachtweide', 'rubrik-familie', 'rubrik-karten', 'rubrik-mathe', 'rubrik-strategie', 'schreibstube', 'sternwarte', 'wuerfelstube']);
+  it('alle Kulissen werden benutzt (zwölf aus #316, Flüsterwald aus #711)', () => {
+    expect([...SCENE_IDS].sort()).toEqual(['acker', 'bach', 'fluesterwald', 'hafen', 'marktplatz', 'nachtweide', 'rubrik-familie', 'rubrik-karten', 'rubrik-mathe', 'rubrik-strategie', 'schreibstube', 'sternwarte', 'wuerfelstube']);
   });
 });

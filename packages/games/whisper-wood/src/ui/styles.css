@@ -294,6 +294,13 @@
   text-anchor: middle;
 }
 
+.fw-pawn-mark-painted {
+  font-size: 13px;
+  stroke: rgb(0 0 0 / 0.55);
+  stroke-width: 0.8px;
+  paint-order: stroke;
+}
+
 .fw-pawn-turn .fw-pawn-shape {
   animation: fw-hop 1.4s ease-in-out infinite;
 }
@@ -374,6 +381,35 @@
   color: #fff;
   font-size: 0.8em;
   font-weight: 700;
+}
+
+/* Gemalte Teile (#711): nur im Aussehen „Taverne“; dort verschwindet die gezeichnete Form daneben. */
+.fw-art {
+  display: none;
+}
+
+[data-look='tavern'] .fw-art {
+  display: inline;
+}
+
+[data-look='tavern'] .fw-art ~ .fw-shape {
+  display: none;
+}
+
+[data-look='tavern'] .fw-ground-art ~ .fw-path {
+  stroke: #d9b98a;
+  opacity: 0.6;
+}
+
+/* Heller Hof hinter gemalten Bäumen, damit sie sich vom bunten Waldboden abheben. */
+.fw-tree-halo {
+  fill: rgb(255 250 220 / 0.38);
+  stroke: rgb(255 250 220 / 0.55);
+  stroke-width: 3;
+}
+
+[data-look='tavern'] .fw-wish rect {
+  fill: rgb(255 251 235 / 0.92);
 }
 
 @media (prefers-reduced-motion: reduce) {

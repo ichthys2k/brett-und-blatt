@@ -1,0 +1,20 @@
+{
+  "beschreibung": "Flüsterwald (#705, F6): gemalter Waldboden als Hintergrund des Spielbretts (Hochformat). Wege, Felder, Bäume, Schloss und Dorf liegen als eigene Ebenen darüber – das Bild selbst hat keine Wege.",
+  "stil": "Painterly storybook oil illustration, seen straight from above (top-down, bird's eye view), of a soft enchanted forest floor for a children's board game: mossy green ground, small ferns, clover, scattered autumn leaves, tiny mushrooms and wild flowers, gentle dappled light. Even, calm texture over the whole image with slightly darker edges and a softly lighter clearing in the upper middle and at the bottom centre. No paths, no roads, no trees seen from the side, no buildings, no people, no animals, no text, no frame.",
+  "ohne": "text, letters, numbers, watermark, border, frame, modern objects, logos, real people, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, paths, roads, trails, rivers, buildings, castles, houses, trees in side view, tree trunks, people, animals, perspective horizon, sky",
+  "format": "3:4",
+  "ziel": "packages/games/whisper-wood/src/ui/bilder",
+  "groesse": [
+    1000,
+    1333
+  ],
+  "qualitaet": 72,
+  "praefix": "",
+  "motive": [
+    {
+      "id": "waldboden",
+      "titel": "Waldboden",
+      "prompt": "The forest floor of the Whispering Wood in the fairy-tale kingdom, mostly green moss with a few patches of golden autumn leaves near the edges."
+    }
+  ]
+}
