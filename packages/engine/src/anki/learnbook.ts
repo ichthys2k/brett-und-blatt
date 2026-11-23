@@ -210,17 +210,36 @@ function firstCardOf(col: AnkiCollection, noteId: number): number | null {
  * Zufall dazu). Für die Option „Fällige Karten bevorzugen“.
  */
 export function dueRowIds(col: AnkiCollection, book: LearnBook, rowIds: Iterable<string>, now: number): Set<string> {
-  const crt = book.crt;
+  return dueRowsBy(rowIds, book.crt, now, (noteId) => {
+    const cardId = firstCardOf(col, noteId);
+    const c = cardId === null ? undefined : book.cards[String(cardId)];
+    return c && { type: c[0], queue: c[1], due: c[2] };
+  });
+}
+
+/**
+ * Wie `dueRowIds`, aber für ein importiertes Anki-Paket (#581): Dessen Lernstand liegt nicht im Lernbuch, sondern in den Karten des
+ * Pakets selbst. Je Notiz zählt die Karte mit der kleinsten Vorlagennummer (Vorderseite → Rückseite), wie im Spiel abgefragt.
+ */
+export function dueRowIdsOfCards(cards: readonly ApkgCard[], crt: number, rowIds: Iterable<string>, now: number): Set<string> {
+  const first = new Map<number, ApkgCard>();
+  for (const card of cards) {
+    const known = first.get(card.nid);
+    if (!known || card.ord < known.ord) first.set(card.nid, card);
+  }
+  return dueRowsBy(rowIds, crt, now, (noteId) => first.get(noteId));
+}
+
+function dueRowsBy(rowIds: Iterable<string>, crt: number, now: number, cardOf: (noteId: number) => { type: number; queue: number; due: number } | undefined): Set<string> {
   const today = Math.floor((now / 1000 - crt) / DAY);
   const nowSec = Math.floor(now / 1000);
   const out = new Set<string>();
   for (const row of rowIds) {
     const noteId = noteIdOfRow(row);
-    const cardId = noteId === null ? null : firstCardOf(col, noteId);
-    const c = cardId === null ? undefined : book.cards[String(cardId)];
-    if (!c || c[0] === 0) continue;
+    const c = noteId === null ? undefined : cardOf(noteId);
+    if (!c || c.type === 0) continue;
     // queue 1: Zeitpunkt (Sekunden), queue 2/3: Tageszahl
-    if (c[1] === 1 ? c[2] <= nowSec : (c[1] === 2 || c[1] === 3) && c[2] <= today) out.add(row);
+    if (c.queue === 1 ? c.due <= nowSec : (c.queue === 2 || c.queue === 3) && c.due <= today) out.add(row);
   }
   return out;
 }
