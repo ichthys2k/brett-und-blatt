@@ -71,7 +71,8 @@ const gamesDir = new URL('packages/games/', root);
 const all = readdirSync(gamesDir)
   .filter((id) => {
     try {
-      return !/\bdraft:\s*true\b/.test(readFileSync(new URL(`${id}/src/meta.ts`, gamesDir), 'utf8'));
+      // Unverlinkte Spiele (#759) erscheinen nicht auf der Spielseite, also auch ohne Bilder.
+      return !/\b(draft|unlisted):\s*true\b/.test(readFileSync(new URL(`${id}/src/meta.ts`, gamesDir), 'utf8'));
     } catch {
       return false;
     }

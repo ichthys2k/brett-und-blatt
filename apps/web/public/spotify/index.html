@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Brett &amp; Blatt – Spotify</title>
+    <!--
+      Brücke zu Spotify für Plattenjahr (#759). Eigene Seite mit eigener CSP, damit die Hauptseite
+      keine fremden Skripte und Verbindungen erlaubt: Nur hier laufen Spotifys Web Playback SDK
+      (sdk.scdn.co), die Anmeldung (accounts.spotify.com) und die Web API (api.spotify.com).
+      Die Seite dient zugleich als Rückleit-Adresse der Anmeldung.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' https://sdk.scdn.co; connect-src https: wss:; media-src https: blob:; img-src https: data:; frame-src https://sdk.scdn.co; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <style>
+      body { margin: 0; padding: 24px; background: #14100c; color: #efe3c8; font: 16px/1.5 system-ui, sans-serif; }
+    </style>
+  </head>
+  <body>
+    <p id="meldung">Spotify-Brücke für Plattenjahr.</p>
+    <script src="bruecke.js"></script>
+  </body>
+</html>

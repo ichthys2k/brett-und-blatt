@@ -86,6 +86,8 @@ const BOT_BY_GAME: Readonly<Record<string, string>> = {
   'maexle': 'wuerfelfuchs',
   'market-stalls': 'marktschreier',
   'marketplace': 'kraemer',
+  // Obstglocke (#773): vorläufig der Krämer, bis ein eigenes Porträt gemalt ist.
+  'fruit-bell': 'kraemer',
   'mole-tunnels': 'wuehlmaus',
   'mau-mau': 'mau-mau-meister',
   'number-wall': 'mauerbaumeister',

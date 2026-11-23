@@ -24,9 +24,9 @@ const folderOf = (path: string) => path.split('/')[3]!;
  * Ausnahme nur mit Cornelius' Zustimmung (20.11.2026, Maulwurfsgänge, #568); sobald das Wappen da ist,
  * den Eintrag streichen – der Test unten meldet einen überflüssigen Eintrag.
  */
-// Zehn Stufen (#700): Das gemalte Wappen braucht das private Grafik-Repo, es folgt nach Cornelius' Auswahl.
-// Schatzleiter (#764): Grafik kommt später (Entscheidung 23.11.2026, #769).
-const WITHOUT_CREST = new Set<string>(['ten-stages', 'treasure-ladder']);
+// Zehn Stufen (#700) und Obstglocke (#773): Das gemalte Wappen braucht das private Grafik-Repo,
+// es folgt nach Cornelius' Auswahl. Schatzleiter (#764): Grafik kommt später (Entscheidung 23.11.2026, #769).
+const WITHOUT_CREST = new Set<string>(['ten-stages', 'fruit-bell', 'treasure-ladder']);
 
 const games = Object.entries(metas).map(([path, info]) => ({ folder: folderOf(path), info }));
 
@@ -50,7 +50,8 @@ describe('Repo-Regeln', () => {
 
   it('jedes fertige Spiel hat ein Wappen und jedes Wappen gehört zu einem Spiel', () => {
     const missing = games
-      .filter(({ info }) => !info.draft)
+      // Unverlinkte Spiele (#759) erscheinen auf keiner Startseite und brauchen deshalb kein Wappen.
+      .filter(({ info }) => !info.draft && !info.unlisted)
       .filter(({ folder }) => !crestIds.has(folder) && !WITHOUT_CREST.has(folder))
       .map(({ folder }) => folder);
     expect(missing).toEqual([]);
@@ -101,7 +102,7 @@ describe('Repo-Regeln', () => {
     });
     const statisch = Object.entries(sources)
       // Nur echte Importe zählen – Hinweise im Kommentar dürfen die Datei nennen.
-      .filter(([, source]) => /(?:from|import\s*\()\s*['"][^'"]*content\/(?:bibelquiz|wortspiele|klassenspiele)/.test(source))
+      .filter(([, source]) => /(?:from|import\s*\()\s*['"][^'"]*content\/(?:bibelquiz|wissensrad|wortspiele|klassenspiele)/.test(source))
       .map(([path]) => path);
     expect(statisch).toEqual([]);
   });

@@ -98,6 +98,14 @@ Aus Wikipedia, Regelseiten und Anleitungen verschiedener Ausgaben (Quellen unten
 4. **W4 Online und Feinschliff:** Server, Mitraten, offener Modus, Klänge, Bildschirmfotos, Wappen und gemaltes Brett nach Stilbibel.
 5. **Später:** Themenpakete, Lernpakete der Klassen, Teams am Tisch-Bildschirm.
 
+### Stand W1 (23.11.2026)
+
+- **Modul** `packages/games/knowledge-wheel` (noch `draft: true`, testbar über `#/neu/knowledge-wheel`): Rad als Graph in `src/board.ts` (73 Felder, `reachable` ohne Umkehren, `distance` für den Bot), Katalogspeicher in `src/questions.ts`, Regeln in `src/rules.ts` (Phasen `roll`, `move`, `pick`, `vote`, `question`, `done`), Bot „Rätselfreund“ in `src/bots.ts`, Zugtexte in `src/describe.ts`, schlichte Oberfläche in `src/ui/` (Rad als SVG, Würfel, Fragekarte, Auflösung mit Erklärung und Wikipedia-Link, Stücke je Platz).
+- **Abweichungen vom Plan:** Spielerzahl 1–6 (allein heißt: vor dem Rundenlimit die Schlussfrage schaffen). Statt einer eigenen Auflösungsphase steht die letzte Antwort in `last`, bis die nächste Frage kommt – das spart einen Zug je Frage. Gezogen wird per Zufall unter den noch nicht gestellten Fragen der Kategorie, es gibt keine gemischten Stapel im Spielstand. Optionen in W1: Stücke (3/6), Schlussfrage (an/aus), Schwierigkeit (gemischt, leicht, schwer, steigend), Rundenlimit (15/25/40, danach gewinnt, wer die meisten Stücke hat). Mitraten und der offene Modus folgen in W4.
+- **Zeitablauf:** Bei einer Frage zählt er als „keine Antwort“ (`option: -1`, erlaubt über `isLegal`, aber nicht in `legalMoves`).
+- **Probefragen:** 120 in `content/wissensrad/fragen.json` (20 je Kategorie, je etwa ein Drittel leicht, mittel, schwer; jede mit Erklärung und Wikipedia-Beleg). Die Web-App liefert die Datei über `apps/web/kataloge.ts`; die Server-Route `/wissensrad/fragen` kommt mit W3. Für die Tests setzt `tests/katalog.ts` den Katalog.
+- **Prüfungen:** eigene Regel- und Bot-Tests plus Vertragsprüfungen (1, 2 und 6 Plätze), Prüfstand 96 Partien ohne Fehler, Rauchtest grün.
+
 ## Entscheidungen (Cornelius, 23.11.2026)
 
 - **Name:** „Wissensrad“ (id `knowledge-wheel`, Präfix `wr-`).

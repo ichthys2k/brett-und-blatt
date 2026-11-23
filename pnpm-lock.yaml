@@ -273,6 +273,9 @@ importers:
       '@brett-und-blatt/game-four-player-chess':
         specifier: workspace:*
         version: link:../../packages/games/four-player-chess
+      '@brett-und-blatt/game-fruit-bell':
+        specifier: workspace:*
+        version: link:../../packages/games/fruit-bell
       '@brett-und-blatt/game-go':
         specifier: workspace:*
         version: link:../../packages/games/go
@@ -818,6 +821,19 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1
 
+  packages/games/fruit-bell:
+    dependencies:
+      '@brett-und-blatt/engine':
+        specifier: workspace:*
+        version: link:../../engine
+      '@brett-und-blatt/ui':
+        specifier: workspace:*
+        version: link:../../ui
+    devDependencies:
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+
   packages/games/go:
     dependencies:
       '@brett-und-blatt/engine':
@@ -867,6 +883,19 @@ importers:
         version: 19.3.1
 
   packages/games/kniffel:
+    dependencies:
+      '@brett-und-blatt/engine':
+        specifier: workspace:*
+        version: link:../../engine
+      '@brett-und-blatt/ui':
+        specifier: workspace:*
+        version: link:../../ui
+    devDependencies:
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+
+  packages/games/knowledge-wheel:
     dependencies:
       '@brett-und-blatt/engine':
         specifier: workspace:*
@@ -1067,6 +1096,19 @@ importers:
         version: 19.3.1
 
   packages/games/quartett:
+    dependencies:
+      '@brett-und-blatt/engine':
+        specifier: workspace:*
+        version: link:../../engine
+      '@brett-und-blatt/ui':
+        specifier: workspace:*
+        version: link:../../ui
+    devDependencies:
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+
+  packages/games/record-year:
     dependencies:
       '@brett-und-blatt/engine':
         specifier: workspace:*
