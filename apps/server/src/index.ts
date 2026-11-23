@@ -64,6 +64,8 @@ import {
   createClass,
   decide,
   enrollMember,
+  classLoginList,
+  setMemberLogin,
   isClassExpired,
   joinClass,
   leaveClass,
@@ -1883,6 +1885,12 @@ export class ClassRoom extends DurableObject<Env> {
     switch (body.action) {
       case 'view':
         return reply(200, { view: classView(state, token) });
+      // Klassen-Login (#733): öffentliche Gesichterliste und Anmeldekennung durch die Leitung.
+      case 'loginList':
+        return reply(200, classLoginList(state));
+      case 'login':
+        outcome = setMemberLogin(state, token, body.member, body.login);
+        break;
       case 'join':
         outcome = joinClass(state, { token, name: body.name, avatar: body.avatar, crest: body.crest, frame: body.frame }, now);
         break;

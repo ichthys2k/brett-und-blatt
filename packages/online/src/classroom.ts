@@ -79,6 +79,11 @@ export interface ClassMember {
   progressAt?: number;
   /** Spielstand-Schnappschuss für die anderen Mitglieder (#151). */
   card?: ClassCard;
+  /**
+   * Klassen-Login (#733): Anmeldekennung (16 Hex-Zeichen), die die Leitung für einen Klassenausweis vergibt. Mit ihr findet ein
+   * Gerät das Schloss des Kindes (`klasse:<Code>:<Kennung>`, Geheimzahl: vier Emoji). Nur in der öffentlichen Gesichterliste.
+   */
+  login?: string;
 }
 export interface ClassPending {
   id: string;
@@ -493,4 +498,32 @@ export function classRoles(state: ClassState, token: unknown): OrgRole[] {
     .filter(([, m]) => m.lead)
     .sort(([, a], [, b]) => a.joinedAt - b.joinedAt || a.id.localeCompare(b.id))[0];
   return oldest?.[0] === token ? ['operator'] : ['lead'];
+}
+
+// ---------------------------------------------------------------- Klassen-Login (#733)
+
+const LOGIN_PATTERN = /^[0-9a-f]{16}$/;
+
+/** Die Leitung vergibt (oder entfernt mit `null`) die Anmeldekennung eines Mitglieds. Die Kennung ist in der Klasse eindeutig. */
+export function setMemberLogin(state: ClassState, leaderToken: unknown, memberToken: unknown, login: unknown): Outcome {
+  const denied = mustLead(state, leaderToken);
+  if (denied) return denied;
+  if (!validToken(memberToken) || !state.members[memberToken]) return fail('Dieses Mitglied gibt es nicht.');
+  const member = state.members[memberToken]!;
+  if (login === null) {
+    delete member.login;
+    return ok;
+  }
+  if (typeof login !== 'string' || !LOGIN_PATTERN.test(login)) return fail('Ungültige Anmeldekennung.');
+  if (Object.entries(state.members).some(([key, m]) => key !== memberToken && m.login === login)) return fail('Die Anmeldekennung ist schon vergeben.');
+  member.login = login;
+  return ok;
+}
+
+/** Gesichterliste für die Anmeldung an einem Klassengerät: nur Mitglieder mit Anmeldekennung, nur Spitzname und Bild. */
+export function classLoginList(state: ClassState): { name: string; members: { login: string; name: string; avatar: string }[] } {
+  const members = Object.values(state.members)
+    .flatMap((m) => (m.login && !m.lead ? [{ login: m.login, name: m.name, avatar: m.avatar }] : []))
+    .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  return { name: state.name, members };
 }

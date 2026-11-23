@@ -5,7 +5,8 @@ import { useState } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { QrCode } from '../../components/OnlineParts';
 import { LEARNING_NOTICE } from '../../lib/classLearning';
-import { createClassPasses, loadChildPasses, printChildCards, resetChildPin } from '../../lib/classPasses';
+import { createClassPasses, loadChildPasses, printChildCards, setupChildLogin, setupMissingLogins } from '../../lib/classPasses';
+import { classLoginLink } from '../../lib/classLogin';
 import { parseNames } from '../../lib/classPassesCore';
 import { classAct, forgetClass, hiddenSections, openClassRoom, setSectionHidden } from '../../lib/classes';
 import { findGame } from '../../lib/registry';
@@ -346,6 +347,7 @@ function ClassWall({ view }: { view: ClassView }) {
 function ClassLead({ code, view, apply, onMessage }: { code: string; view: ClassView; apply: (action: string, extra?: Record<string, unknown>) => Promise<unknown>; onMessage: (text: string | null) => void }) {
   const [name, setName] = useState(view.name);
   const [invite, setInvite] = useState(false);
+  const [deviceLink, setDeviceLink] = useState(false);
   const [board, setBoard] = useState(false);
   const [dissolving, setDissolving] = useState(false);
   const [names, setNames] = useState('');
@@ -374,7 +376,7 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
           <KnsToggleRow key={section} label={SECTION_LABELS[section]} checked={view.sections[section]} onChange={(on) => void apply('configure', { sections: { [section]: on } })} />
         ))}
       </KnsSection>
-      <KnsSection title="Klassenausweise" hint="Für Kinder ohne eigenen Ausweis: ein Name je Zeile. Jedes Kind bekommt Spielercode und Start-PIN und ist gleich in der Klasse. Die Karten druckst du aus.">
+      <KnsSection title="Klassenausweise" hint="Für Kinder ohne eigenen Ausweis: ein Name je Zeile. Jedes Kind ist gleich in der Klasse und meldet sich an Klassengeräten an, indem es sein Gesicht antippt und seine vier Bilder eingibt. Die Karten druckst du aus.">
         <div className="kns-row kns-row-wide">
           <KnsField label="Namen, ein Kind je Zeile">
             <textarea rows={4} value={names} onChange={(event) => setNames(event.target.value)} />
@@ -396,28 +398,46 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
             if (result.created.length > 0) printChildCards(result.created, view.name);
           }}
         />
+        {children.some((child) => !child.login) && (
+          <KnsActionRow
+            label={progress ? `Richte ein … ${progress}` : 'Anmeldung mit vier Bildern für alle einrichten'}
+            hint="Für Klassenausweise von früher: Danach brauchen die Kinder keinen Spielercode und keine PIN mehr."
+            action="🙂"
+            variant="primary"
+            disabled={progress !== null}
+            onAction={async () => {
+              setProgress('0');
+              const result = await setupMissingLogins(code, (done, total) => setProgress(`${done} von ${total}`));
+              setChildren(loadChildPasses().filter((c) => c.classCode === code));
+              setProgress(null);
+              onMessage(result.error ? `${result.done} eingerichtet, dann ein Fehler: ${result.error}` : `Anmeldung für ${result.done} Kinder eingerichtet.`);
+            }}
+          />
+        )}
         {children.map((child) => (
           <KnsActionRow
             key={child.playerCode}
             label={`${child.avatar} ${child.name}`}
-            hint={`PIN ${child.pin}`}
-            action="PIN zurücksetzen"
+            hint={child.emoji ? `Bilder ${child.emoji}` : 'Noch ohne Anmeldung mit Bildern'}
+            action={child.emoji ? 'Neue Bilder' : 'Einrichten'}
             onAction={() =>
-              void resetChildPin(child)
+              void setupChildLogin(child, Boolean(child.emoji))
                 .then((next) => {
                   setChildren(loadChildPasses().filter((c) => c.classCode === code));
-                  onMessage(`Neue PIN für ${next.name}: ${next.pin}`);
+                  onMessage(`Bilder für ${next.name}: ${next.emoji}`);
                 })
-                .catch(() => onMessage('Die PIN ließ sich nicht zurücksetzen. Später noch einmal versuchen.'))
+                .catch(() => onMessage('Das ließ sich gerade nicht einrichten. Später noch einmal versuchen.'))
             }
           />
         ))}
-        {children.length > 0 && <KnsActionRow label="Alle Karten drucken" hint="Hat ein Kind seine PIN geändert, zeigt die Liste noch die Start-PIN; „PIN zurücksetzen“ gilt trotzdem." action="🖨️" onAction={() => printChildCards(children, view.name)} />}
+        {children.length > 0 && <KnsActionRow label="Alle Karten drucken" hint="Die Karten zeigen die aktuellen Bilder jedes Kindes." action="🖨️" onAction={() => printChildCards(children, view.name)} />}
+        {children.some((child) => child.login) && <KnsActionRow label="Klassengeräte einrichten" hint="Den Link oder QR-Code auf jedem Klassengerät öffnen: Es merkt sich die Klasse und zeigt die Gesichter." action="▦" onAction={() => setDeviceLink(true)} />}
       </KnsSection>
       <KnsSection>
         <KnsActionRow label="Klasse auflösen" hint="Alle Mitglieder verlieren sie." action="🗑️" variant="danger" onAction={() => setDissolving(true)} />
       </KnsSection>
       {invite && <LinkDialog title={`Klasse „${view.name}“`} link={link} onClose={() => setInvite(false)} />}
+      {deviceLink && <LinkDialog title={`Anmelden in „${view.name}“`} link={classLoginLink(code)} onClose={() => setDeviceLink(false)} />}
       {board && (
         <KnsDialog title={view.name} size="l" onClose={() => setBoard(false)}>
           <div className="kns-class-board">

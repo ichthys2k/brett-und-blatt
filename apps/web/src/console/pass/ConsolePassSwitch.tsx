@@ -167,6 +167,14 @@ export function ConsolePassSwitch({ onClose }: { onClose: () => void }) {
         {GAME_SERVER && (
           <>
             <KnsActionRow
+              label={t('passes.classLogin')}
+              action="›"
+              onAction={() => {
+                onClose();
+                navigate(paths.classLoginStart);
+              }}
+            />
+            <KnsActionRow
               label={t('passes.fetch')}
               action="›"
               onAction={() => {

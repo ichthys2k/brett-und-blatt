@@ -305,6 +305,7 @@ export function ConsolePassFetch() {
         {session && <PairingFlow key={session.code} session={session} onRenew={renew} />}
         <EnterCode title={t('pairing.otherShowsTitle')} hint={t('pairing.otherShowsHint')} />
         <KnsSection>
+          <KnsLinkRow label={t('passes.classLogin')} href={paths.classLoginStart} />
           <KnsLinkRow label={t('pairing.otherWays')} href={paths.account} />
         </KnsSection>
       </KnsPage>

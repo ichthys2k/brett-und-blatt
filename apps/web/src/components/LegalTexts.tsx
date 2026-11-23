@@ -183,7 +183,11 @@ export function PrivacyText() {
         <strong>Klassen:</strong> Legst du eine Klasse an oder trittst bei, speichert der Spieleserver in der EU den Namen der Klasse, die Geräte-Kennung jedes Mitglieds (zum Ausweisen, sie wird nie anderen
         Mitgliedern gezeigt) sowie Spitzname, Bild und – wenn du eines gewählt hast – das Wappen. Alle Mitglieder sehen Spitzname, Bild und Wappen der anderen Mitglieder; Fremde ohne Mitgliedschaft sehen nur den
         Namen der Klasse. Dazu legt dein Gerät eine „Klassenkarte“ ab (und führt sie nach Partieende nach): je nach Einstellung der Leitung und deiner eigenen Wahl deine Stempel, die Zahl deiner Pokale je Spiel, deine Lieblingsspiele, deinen Album-Fortschritt (nur die Zahl der Funde je Spiel) und deine Bot-Wertung (aggregierte Elo-Leistungszahl, Zahl der Partien und Siege gegen Bots; nie Codes, Kennungen oder Lernstände einzelner Karten); du kannst jeden Teil abwählen. Schaltet die Leitung die Rangliste ein, können Mitglieder die Bot-Wertung und Pokale je Spiel in einer Übersicht vergleichen. Öffnet ein Mitglied einen Raum für die Klasse, merkt sich der Server den Raumcode und wer ihn geöffnet hat für sechs Stunden und zeigt ihn nur Mitgliedern der Klasse; der Raum selbst ist nicht öffentlich. Die Leitung kann Mitglieder entfernen und die Klasse auflösen; du kannst jederzeit gehen. Eine Klasse ohne Aktivität wird nach einem Jahr gelöscht. Legt die Leitung Klassenausweise an, entstehen dabei auf dem Spieleserver Ausweise für die Kinder (nur Spitzname und ein Tierbild als Platzhalter) mit Spielercode und Start-PIN; die zugehörigen Codes
-        speichert die Leitung verschlüsselt in ihrem eigenen Pass, um vergessene PINs zurückzusetzen. Bei Schulklassen ist die Schule
+        speichert die Leitung verschlüsselt in ihrem eigenen Pass, um vergessene PINs zurückzusetzen. Für die Anmeldung an Klassengeräten
+        (Gesicht antippen, vier Bilder eingeben) vergibt die Leitung je Kind eine zufällige Anmeldekennung; der Spieleserver zeigt jedem, der den
+        Klassencode kennt, eine Liste mit Spitzname, Bild und Anmeldekennung der Kinder und speichert je Kind ein Schloss wie beim Spielercode
+        (Prüfwert der vier Bilder mit dem Pfeffer, Zähler der Fehlversuche, im Browser verschlüsselter Ausweis). Das Gerät merkt sich die Klassen,
+        an denen es angemeldet wurde, nur lokal. Bei Schulklassen ist die Schule
         für die Teilnahme der Kinder verantwortlich. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
       </p>
       <p>

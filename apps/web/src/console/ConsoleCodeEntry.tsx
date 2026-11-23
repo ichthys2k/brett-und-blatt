@@ -11,7 +11,7 @@ import { scanSupported, startScan, type Scan } from '../lib/qrScan';
  */
 
 /** Emoji-Tastatur: Ist der Code vollständig, meldet sie ihn einmal. */
-export function ConsoleEmojiKeypad({ onComplete, length = ROOM_CODE_LENGTH }: { onComplete: (code: string) => void; length?: number }) {
+export function ConsoleEmojiKeypad({ onComplete, length = ROOM_CODE_LENGTH, emojis = ROOM_EMOJIS }: { onComplete: (code: string) => void; length?: number; emojis?: readonly string[] }) {
   const [parts, setParts] = useState<string[]>([]);
   const add = (emoji: string) => setParts((current) => (current.length >= length ? current : [...current, emoji]));
   const complete = parts.length === length ? parts.join('') : null;
@@ -33,7 +33,7 @@ export function ConsoleEmojiKeypad({ onComplete, length = ROOM_CODE_LENGTH }: { 
         </KnsButton>
       </div>
       <div className="kns-keypad-keys">
-        {ROOM_EMOJIS.map((emoji, index) => (
+        {emojis.map((emoji, index) => (
           <button key={emoji} type="button" className="kns-keypad-key" data-kns-autofocus={index === 0 ? '' : undefined} onClick={() => add(emoji)}>
             {emoji}
           </button>

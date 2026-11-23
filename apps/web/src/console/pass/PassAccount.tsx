@@ -411,7 +411,7 @@ export function ConsoleAccountStart() {
   const providers = useAccountProviders();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (providers.length === 0 || storage.loadProfile()) return null;
+  if (storage.loadProfile()) return null;
   const go = async (provider: AccountProvider) => {
     setBusy(true);
     setError(null);
@@ -427,6 +427,7 @@ export function ConsoleAccountStart() {
       {providerOrder(providers).map((provider, index) => (
         <KnsActionRow key={provider} label={t('account.start.login', { provider: accountLabel(provider) })} action="➡️" variant={index === 0 ? 'primary' : undefined} disabled={busy} onAction={() => void go(provider)} />
       ))}
+      <KnsLinkRow label={t('passes.classLogin')} href={paths.classLoginStart} />
       <KnsLinkRow label={t('passes.fetch')} href={paths.passFetch} />
       <KnsLinkRow label={t('account.start.other')} href={paths.account} />
       {error && <KnsBanner tone="danger">{error}</KnsBanner>}

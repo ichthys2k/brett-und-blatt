@@ -1,7 +1,8 @@
 import { PLAYER_EMOJIS, PLAYER_SALT, SyncError, createPassLock, createPlayerLock, fetchRemote, hasPassLock, keysFromCode, putRemote, randomCode, randomPassKey, resetPassLock, revokePlayerLock, seal, stretchSecret, type PlayerPass } from '@brett-und-blatt/ui/sync';
 import { renderSVG } from 'uqr';
 import { classAct } from './classes';
-import { mergeChildPasses, pickFreePlayerCode, randomPin, sanitizeChildPasses, type ChildPass, type ChildPasses, type ParsedChildName } from './classPassesCore';
+import { classLockName, mergeChildPasses, pickFreePlayerCode, randomLoginEmoji, randomPin, sanitizeChildPasses, type ChildPass, type ChildPasses, type ParsedChildName } from './classPassesCore';
+import { classLoginLink } from './classLogin';
 import { passServer, passSyncSoon, playerLink } from './playerPass';
 
 /*
@@ -71,7 +72,8 @@ export async function createClassPasses(
   try {
     for (const raw of names) {
       const entry: ParsedChildName = typeof raw === 'string' ? { name: raw } : raw;
-      const child = await createChildPass(classCode, entry);
+      // Gleich mit Klassen-Login (#733): Gesicht antippen und vier Emoji statt Spielercode und PIN.
+      const child = await setupChildLogin(await createChildPass(classCode, entry));
       created.push(child);
       saveChildPasses(mergeChildPasses(loadChildPasses(), [child]));
       onProgress(created.length, names.length);
@@ -79,6 +81,44 @@ export async function createClassPasses(
     return { created };
   } catch (error) {
     return { created, error: error instanceof SyncError ? error.message : 'Das hat nicht geklappt. Später noch einmal versuchen.' };
+  }
+}
+
+const randomLogin = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
+
+/**
+ * Klassen-Login für ein Kind einrichten oder neue Emoji vergeben (#733): Schloss `klasse:<Code>:<Kennung>` mit den vier Emoji als
+ * Geheimzahl (Inhalt: Ausweis mit Passschlüssel), Anmeldekennung in der Klasse eintragen. `newEmoji`: andere Emoji als bisher.
+ */
+export async function setupChildLogin(child: ChildPass, newEmoji = false): Promise<ChildPass> {
+  const login = child.login ?? randomLogin();
+  const taken = new Set(loadChildPasses().filter((c) => c.classCode === child.classCode && c.token !== child.token && c.emoji).map((c) => c.emoji!));
+  const emoji = !newEmoji && child.emoji ? child.emoji : randomLoginEmoji(PLAYER_EMOJIS, taken);
+  const name = classLockName(child.classCode, login);
+  const pass: PlayerPass = { token: child.token, name: child.name, avatar: child.avatar, code: child.playerCode, passKey: child.passKey };
+  const secrets = await stretchSecret(name, emoji);
+  if (await hasPassLock(passServer, name)) await resetPassLock(passServer, name, child.syncCode, secrets, pass);
+  else await createPassLock(passServer, name, secrets, child.syncCode, pass);
+  const reply = await classAct(child.classCode, 'login', { member: child.token, login });
+  if (!reply.ok) throw new SyncError(reply.error || 'Die Anmeldung ließ sich in der Klasse nicht eintragen.');
+  const next: ChildPass = { ...child, login, emoji, at: Date.now() };
+  saveChildPasses(mergeChildPasses(loadChildPasses(), [next]));
+  return next;
+}
+
+/** Klassen-Login für alle Kinder einer Klasse, die noch keinen haben (Klassenausweise aus der Zeit vor #733). */
+export async function setupMissingLogins(classCode: string, onProgress: (done: number, total: number) => void): Promise<{ done: number; error?: string }> {
+  const missing = loadChildPasses().filter((c) => c.classCode === classCode && !c.login);
+  let done = 0;
+  try {
+    for (const child of missing) {
+      await setupChildLogin(child);
+      done += 1;
+      onProgress(done, missing.length);
+    }
+    return { done };
+  } catch (error) {
+    return { done, error: error instanceof SyncError ? error.message : 'Das hat nicht geklappt. Später noch einmal versuchen.' };
   }
 }
 
@@ -100,6 +140,12 @@ export function printChildCards(entries: readonly ChildPass[], className: string
   if (!win) return;
   const cards = entries
     .map((e) => {
+      // Mit Klassen-Login (#733): QR-Code führt zur Gesichterliste der Klasse, das Kind merkt sich nur die vier Bilder.
+      if (e.emoji) {
+        const qr = renderSVG(classLoginLink(e.classCode), { border: 1, whiteColor: '#ffffff', blackColor: '#000000' });
+        return `<div class="card"><div class="qr">${qr}</div><div class="info"><div class="name"><span class="av">${escape(e.avatar)}</span>${escape(e.name)}</div>
+<div class="row">Deine Bilder</div><div class="code">${escape(e.emoji)}</div><div class="small">Klasse ${escape(className)}: QR-Code scannen, Gesicht antippen, Bilder eingeben · spiele.lipponer.de</div></div></div>`;
+      }
       const qr = renderSVG(playerLink(e.playerCode), { border: 1, whiteColor: '#ffffff', blackColor: '#000000' });
       return `<div class="card"><div class="qr">${qr}</div><div class="info"><div class="name"><span class="av">${escape(e.avatar)}</span>${escape(e.name)}</div>
 <div class="row">Code <span class="code">${escape(e.playerCode)}</span></div><div class="row">PIN <span class="pin">${escape(e.pin)}</span></div><div class="small">Brett &amp; Blatt · spiele.lipponer.de · ${escape(className)}</div></div></div>`;
