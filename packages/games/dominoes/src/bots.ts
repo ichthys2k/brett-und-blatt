@@ -25,7 +25,7 @@ function best<T>(items: T[], score: (item: T) => number, rng: Rng): T {
  */
 export const dominoBot: BotDefinition<DominoState, DominoMove> = {
   id: 'dominoes',
-  name: 'Domino-Bot',
+  name: 'Steinleger',
   levels: ['easy', 'medium', 'hard'],
   chooseMove(ctx) {
     const view = ctx.view;

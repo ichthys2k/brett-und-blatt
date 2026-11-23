@@ -11,7 +11,7 @@ import { evaluate, type TicTacToeMove, type TicTacToeState } from './rules';
  */
 export const ticTacToeBot: BotDefinition<TicTacToeState, TicTacToeMove> = {
   id: 'tic-tac-toe',
-  name: 'Tic-Tac-Toe-Bot',
+  name: 'Kreidekätzchen',
   levels: ['easy', 'medium', 'hard'],
   chooseMove(ctx) {
     const state = stateFor(ctx);

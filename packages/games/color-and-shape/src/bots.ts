@@ -213,7 +213,7 @@ function best<T>(items: T[], score: (item: T) => number, rng: Rng): T {
  */
 export const colorShapeBot: BotDefinition<ColorShapeState, ColorShapeMove> = {
   id: 'color-and-shape',
-  name: 'Legebot',
+  name: 'Musterelster',
   levels: ['easy', 'medium', 'hard'],
   chooseMove(ctx) {
     const state = stateFor(ctx);
