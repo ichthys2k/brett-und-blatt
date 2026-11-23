@@ -1,7 +1,7 @@
 import { Clocks, type ClockReading, type ClocksState } from './clock';
 import type { GameSession } from './game-session';
 import type { ReplayData } from './replay-frames';
-import { isLegalMove, replay, resolveOptions, seatActors } from './module-helpers';
+import { isLegalMove, isSelfCallMove, replay, resolveOptions, seatActors } from './module-helpers';
 import { Rng } from './random';
 import type { Actor, BotLevel, GameEvent, GameModule, Options, Result, SeatId, TimeControl } from './types';
 
@@ -311,10 +311,9 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
     if (this._disposed || this._paused || this.result) return false;
     if (!this.isHuman(seat)) return false;
     if (!this.currentSeats().includes(seat)) {
-      // Außer-der-Reihe-Reaktionszüge: die Selbstaufrufe „Mau!“/„Eins!“ (callMau/callUno) und
-      // „Gesagt!“ in „Verboten!“ (buzz) – wer nicht am Zug ist, darf nur diese ins Spiel rufen.
-      const moveType = (move as { type?: unknown })?.type;
-      if (moveType !== 'callMau' && moveType !== 'callUno' && moveType !== 'buzz') return false;
+      // Außer-der-Reihe-Reaktionszüge (`SELF_CALL_MOVE_TYPES`): „Mau!“/„Eins!“, „Gesagt!“ in
+      // „Verboten!“ und die Glocke der Obstglocke – wer nicht am Zug ist, darf nur diese ins Spiel rufen.
+      if (!isSelfCallMove(move)) return false;
       if (!(this.module.isLegal?.(this._state, seat, move) ?? false)) return false;
     } else {
       if (!isLegalMove(this.module, this._state, seat, move)) return false;

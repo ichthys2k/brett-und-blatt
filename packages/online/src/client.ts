@@ -1,4 +1,5 @@
 import {
+  isSelfCallMove,
   sameValue,
   timePresetsOf,
   type AnyGameModule,
@@ -260,8 +261,7 @@ export class OnlineSession<M = unknown, V = unknown> implements GameSession<M, V
     if (seat !== this.message.yourSeat) return false;
     const { module } = this.deps;
     const moves = this.legalMoves(seat);
-    const moveType = (move as { type?: unknown })?.type;
-    const isSelfCall = moveType === 'callMau' || moveType === 'callUno' || moveType === 'buzz';
+    const isSelfCall = isSelfCallMove(move);
     if (moves.length === 0 && !isSelfCall) return false;
     if (module.isLegal) return module.isLegal(this.message.view, seat, move);
     return moves.some((m) => sameValue(m, move));

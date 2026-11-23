@@ -24,6 +24,19 @@ export function seatActors(actors: Actor[]): SeatId[] {
   return actors.filter((a): a is SeatId => a !== 'system');
 }
 
+/**
+ * Zugtypen, die ein Platz auch außer der Reihe ins Spiel rufen darf: „Mau!“/„Eins!“ (callMau/callUno),
+ * „Gesagt!“ in „Verboten!“ (buzz) und die Glocke in der Obstglocke (ring). Ob der Zug gerade
+ * passt, prüft das Spiel mit `isLegal`.
+ */
+export const SELF_CALL_MOVE_TYPES: readonly string[] = ['callMau', 'callUno', 'buzz', 'ring'];
+
+/** Ist das ein Zug, der außer der Reihe gerufen werden darf (`SELF_CALL_MOVE_TYPES`)? */
+export function isSelfCallMove(move: unknown): boolean {
+  const type = (move as { type?: unknown } | null)?.type;
+  return typeof type === 'string' && SELF_CALL_MOVE_TYPES.includes(type);
+}
+
 export function isLegalMove<S, M>(module: { legalMoves(s: S, a: Actor): M[]; isLegal?(s: S, a: Actor, m: M): boolean }, state: S, actor: Actor, move: M): boolean {
   if (module.isLegal) return module.isLegal(state, actor, move);
   return module.legalMoves(state, actor).some((m) => sameValue(m, move));
