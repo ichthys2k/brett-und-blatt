@@ -212,6 +212,17 @@ function Board({ view, viewer, legalMoves, hint, onMove, seatNames }: BoardProps
         </div>
       ) : null}
 
+      {/* Wer gerade nicht rechnet (zuschauen, warten auf andere), sieht die Karten der Runde trotzdem (#720). */}
+      {!canPlay && !mySubmission && view.phase === 'play' && (
+        <div className="tn-cards-grid" role="group" aria-label="Zahlenkarten der Runde">
+          {view.cards.map((value, idx) => (
+            <span key={idx} className="tn-card" aria-disabled="true">
+              <span className="tn-card-value">{value}</span>
+            </span>
+          ))}
+        </div>
+      )}
+
       {/* Zahlenkarten */}
       {canPlay && (
         <>

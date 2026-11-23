@@ -39,6 +39,13 @@ const PARALLEL = Number(process.env.BILDSCHIRMFOTOS_PARALLEL ?? 3);
 const CLIP_SECONDS = 4;
 const CLIP_WIDTH = 640;
 const CLIP_FPS = 20;
+/** Clips beginnen früher als die Fotos, damit noch Partie übrig ist; Rätsel, Quiz und Echtzeit-Spiele ganz vorn. */
+const CLIP_DEFAULT_MOVES = 2;
+const CLIP_MOVES = { 'tic-tac-toe': 0, 'color-sorter': 0, 'number-wall': 0, 'target-number': 0, 'bible-quiz': 0, 'category-sprint': 3, 'duck-rally': 0, bingo: 0, maexle: 4 };
+/** So lange wird höchstens aufgenommen; endet die Partie früher, wird vor der Siegerehrung geschnitten. */
+const CLIP_RECORD_SECONDS = 14;
+/** Spiele, deren Bots erst nach einer Weile loslegen und dann schnell fertig sind: Clip aus den letzten Sekunden vor dem Ende. */
+const CLIP_UNTIL_END = new Set(['target-number']);
 
 let target = new URL('apps/web/dist/bildschirmfotos/', root).pathname;
 let clips = true;
@@ -130,20 +137,35 @@ async function record(browser, id, scheme) {
   const opened = Date.now();
   try {
     const page = await context.newPage();
-    const moves = MOVES[id] ?? DEFAULT_MOVES;
+    const moves = CLIP_MOVES[id] ?? CLIP_DEFAULT_MOVES;
     await page.goto(`${base}#/neu/${id}?autostart=1&zuschauen=1&vorspielen=${moves}`);
     await page.waitForURL(/#\/partie/, { timeout: 15_000 });
     await page.locator('main').waitFor({ timeout: 10_000 });
     await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {});
     await page.waitForTimeout(800);
     const from = (Date.now() - opened) / 1000;
-    // Etwas Vorrat: Das Video beginnt erst mit der Seite, nicht mit dem Kontext.
-    await page.waitForTimeout(CLIP_SECONDS * 1000 + 1500);
+    // Aufnehmen, bis die Siegerehrung erscheint oder genug Partie im Kasten ist. Der Clip soll das Spielgeschehen
+    // zeigen, nicht das Ende: Er endet kurz vor der Siegerehrung (sonst zeigten kurze Partien nur den Jubel).
+    let ended = null;
+    const stop = Date.now() + CLIP_RECORD_SECONDS * 1000;
+    while (Date.now() < stop) {
+      if (await page.locator('.bub-ceremony').count()) {
+        ended = (Date.now() - opened) / 1000;
+        break;
+      }
+      // Ohne Ende in Sicht genügt der Anfang; etwas Vorrat, falls die Partie knapp danach endet.
+      if (!CLIP_UNTIL_END.has(id) && Date.now() - opened > (from + CLIP_SECONDS + 1.5) * 1000) break;
+      await page.waitForTimeout(200);
+    }
     const video = page.video();
     await context.close();
     const raw = await video.path();
     const out = `${dir}/clip.webm`;
-    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-ss', from.toFixed(2), '-i', raw, '-t', String(CLIP_SECONDS), '-an', '-vf', `fps=${CLIP_FPS},scale=${CLIP_WIDTH}:-2`, '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '42', '-row-mt', '1', '-deadline', 'good', '-cpu-used', '4', out]);
+    // Ende vor der Siegerehrung (mit Abstand für die Einblendung), sonst die ersten Sekunden nach dem Aufbau.
+    const end = ended === null ? from + CLIP_SECONDS : ended - 0.6;
+    const start = Math.max(from, end - CLIP_SECONDS);
+    const length = Math.max(1.5, Math.min(CLIP_SECONDS, end - start));
+    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-ss', start.toFixed(2), '-i', raw, '-t', length.toFixed(2), '-an', '-vf', `fps=${CLIP_FPS},scale=${CLIP_WIDTH}:-2`, '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '42', '-row-mt', '1', '-deadline', 'good', '-cpu-used', '4', out]);
     if (statSync(out).size < 2000) throw new Error('Clip ist leer');
     return readFileSync(out);
   } finally {

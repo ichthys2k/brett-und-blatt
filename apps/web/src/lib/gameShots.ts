@@ -33,7 +33,10 @@ function loadIndex(): Promise<ShotIndex | null> {
 
 const SHOT_KEY = /^(handy|tv)-(hell|dunkel)$/;
 
-/** Bilder eines Spiels, die zum Farbmodus des Geräts passenden zuerst. */
+/**
+ * Bilder eines Spiels im Farbmodus des Geräts: hell eingestellt, nur helle Bilder, dunkel nur dunkle. Gibt es für den
+ * Modus keine, die anderen (besser als gar keine). Fernseher vor Handy.
+ */
 export function shotsOf(index: ShotIndex | null, gameId: string, dark: boolean): GameShot[] {
   const keys = index?.spiele?.[gameId] ?? [];
   const shots = keys.flatMap((key) => {
@@ -41,19 +44,35 @@ export function shotsOf(index: ShotIndex | null, gameId: string, dark: boolean):
     return match ? [{ key, format: match[1] as ShotFormat, scheme: match[2] as ShotScheme, src: `${BASE}${encodeURIComponent(gameId)}/${key}.webp` }] : [];
   });
   const preferred: ShotScheme = dark ? 'dunkel' : 'hell';
-  return shots.sort((a, b) => Number(b.scheme === preferred) - Number(a.scheme === preferred));
+  const matching = shots.filter((shot) => shot.scheme === preferred);
+  return (matching.length > 0 ? matching : shots).sort((a, b) => Number(b.format === 'tv') - Number(a.format === 'tv'));
+}
+
+const DARK_QUERY = '(prefers-color-scheme: dark)';
+
+/** Farbmodus des Geräts, folgt Änderungen sofort. */
+export function useDarkScheme(): boolean {
+  const [query] = useState(() => (typeof window.matchMedia === 'function' ? window.matchMedia(DARK_QUERY) : null));
+  const [dark, setDark] = useState(() => query?.matches ?? false);
+  useEffect(() => {
+    if (!query) return;
+    const update = () => setDark(query.matches);
+    query.addEventListener?.('change', update);
+    return () => query.removeEventListener?.('change', update);
+  }, [query]);
+  return dark;
 }
 
 export function useGameShots(gameId: string): GameShot[] {
   const [shots, setShots] = useState<GameShot[]>([]);
+  const dark = useDarkScheme();
   useEffect(() => {
     let live = true;
-    const dark = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches;
     void loadIndex().then((index) => live && setShots(shotsOf(index, gameId, dark)));
     return () => {
       live = false;
     };
-  }, [gameId]);
+  }, [gameId, dark]);
   return shots;
 }
 
@@ -69,13 +88,14 @@ const media = (query: string) => typeof window.matchMedia === 'function' && wind
 /** Clip eines Spiels, sobald er gebraucht wird (`wanted`); bei „Bewegung reduzieren“ nie. */
 export function useGameClip(gameId: string, wanted: boolean): string | null {
   const [clip, setClip] = useState<string | null>(null);
+  const dark = useDarkScheme();
   useEffect(() => {
     if (!wanted || media('(prefers-reduced-motion: reduce)')) return;
     let live = true;
-    void loadIndex().then((index) => live && setClip(clipOf(index, gameId, media('(prefers-color-scheme: dark)'))));
+    void loadIndex().then((index) => live && setClip(clipOf(index, gameId, dark)));
     return () => {
       live = false;
     };
-  }, [gameId, wanted]);
+  }, [gameId, wanted, dark]);
   return wanted ? clip : null;
 }
