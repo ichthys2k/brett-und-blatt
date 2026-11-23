@@ -4,15 +4,21 @@
 // Die Bilder landen als WebP in der gebauten Seite (`apps/web/dist/bildschirmfotos/<id>/<format>-<farbe>.webp`),
 // dazu `index.json` mit den vorhandenen Bildern. Dazu je Spiel ein Clip von 4 Sekunden im Fernseher-Format, hell und
 // dunkel (`clip-<farbe>.webm`, VP9 ohne Ton): Zuschauen mit `?zuschauen=1`, nur Bots in sichtbarem Tempo; aufgenommen
-// mit Playwright, geschnitten und verkleinert mit ffmpeg (muss installiert sein; `--ohne-clips` lässt sie weg). Sie kommen nicht ins Repo; die CI erzeugt sie vor jeder
-// Veröffentlichung auf `main`. Ein Spiel, das nicht startet, fehlt nur in der Liste.
+// mit Playwright, geschnitten und verkleinert mit ffmpeg (muss installiert sein; `--ohne-clips` lässt sie weg). Sie kommen
+// nicht ins Repo; die CI erzeugt sie vor jeder Veröffentlichung auf `main`. Ein Spiel, das nicht startet, fehlt nur in der Liste.
+//
+// Nur Geändertes neu (#723): Mit `--bestand <Ordner>` (Ergebnis eines früheren Laufs, in der CI aus dem Zwischenspeicher)
+// werden Bilder und Clips übernommen und nur Spiele neu aufgenommen, die dort fehlen oder deren Ordner
+// `packages/games/<id>/` sich seit dem Commit des Bestands (`commit` in `index.json`) geändert hat. Ändert sich dieses
+// Skript oder ist der Commit unbekannt, wird alles neu aufgenommen; ebenso mit `--alle`. Spiel-ids als Argumente
+// werden immer neu aufgenommen.
 //
 //   corepack pnpm build
-//   node scripts/bildschirmfotos.mjs [--ziel <Ordner>] [Spiel-ids …]
+//   node scripts/bildschirmfotos.mjs [--ziel <Ordner>] [--bestand <Ordner>] [--alle] [--ohne-clips] [Spiel-ids …]
 //
 // Browser wie beim Rauchtest über RAUCHTEST_CHROMIUM.
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -42,11 +48,15 @@ const CLIP_FPS = 20;
 
 let target = new URL('apps/web/dist/bildschirmfotos/', root).pathname;
 let clips = true;
+let stock = null;
+let renderAll = false;
 const positional = [];
 const args = process.argv.slice(2);
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--ziel') target = resolve(args[++i]);
   else if (args[i] === '--ohne-clips') clips = false;
+  else if (args[i] === '--bestand') stock = resolve(args[++i]);
+  else if (args[i] === '--alle') renderAll = true;
   else if (!args[i].startsWith('-')) positional.push(args[i]);
 }
 
@@ -59,8 +69,48 @@ const all = readdirSync(gamesDir)
       return false;
     }
   })
-  .sort();
-const ids = positional.length > 0 ? positional : all;
+  .sort()
+  // Zum Ausprobieren: nur diese Spiele berücksichtigen (z. B. BILDSCHIRMFOTOS_SPIELE=skat,chess).
+  .filter((id) => !process.env.BILDSCHIRMFOTOS_SPIELE || process.env.BILDSCHIRMFOTOS_SPIELE.split(',').includes(id));
+const git = (...gitArgs) => execFileSync('git', gitArgs, { cwd: root, encoding: 'utf8' }).trim();
+const head = (() => {
+  try {
+    return git('rev-parse', 'HEAD');
+  } catch {
+    return null;
+  }
+})();
+
+/** Bestand eines früheren Laufs: dessen `index.json` oder null. */
+const previous = (() => {
+  if (!stock || renderAll || !existsSync(`${stock}/index.json`)) return null;
+  try {
+    return JSON.parse(readFileSync(`${stock}/index.json`, 'utf8'));
+  } catch {
+    return null;
+  }
+})();
+
+/** Geänderte Dateien seit dem Bestand; null heißt „alles neu“. */
+const changedFiles = (() => {
+  if (!previous?.commit || !head) return null;
+  try {
+    const files = git('diff', '--name-only', previous.commit, head).split('\n').filter(Boolean);
+    return files.includes('scripts/bildschirmfotos.mjs') ? null : files;
+  } catch {
+    return null;
+  }
+})();
+
+const reusable = (id) =>
+  changedFiles !== null &&
+  !positional.includes(id) &&
+  Boolean(previous?.spiele?.[id]) &&
+  (!clips || Boolean(previous?.clips?.[id])) &&
+  !changedFiles.some((file) => file.startsWith(`packages/games/${id}/`));
+const reused = positional.length > 0 && !previous ? [] : all.filter(reusable);
+const ids = positional.length > 0 && !previous ? positional : all.filter((id) => !reused.includes(id));
+if (stock) console.log(previous ? (changedFiles === null ? 'Bestand veraltet oder Skript geändert – alles neu.' : `Bestand von ${previous.commit.slice(0, 7)}: ${reused.length} Spiele übernommen, ${ids.length} neu.`) : 'Kein Bestand – alles neu.');
 
 const vite = new URL('apps/web/node_modules/vite/bin/vite.js', root).pathname;
 const server = spawn(process.execPath, [vite, 'preview', '--port', String(port), '--strictPort'], {
@@ -161,10 +211,16 @@ if (clips) {
   }
 }
 
-await waitForServer();
+const index = { stand: new Date().toISOString(), commit: head, formate: Object.keys(FORMATS), farben: Object.keys(SCHEMES), spiele: {}, clips: {} };
+for (const id of reused) {
+  if (`${stock}/${id}` !== `${target}/${id}`) cpSync(`${stock}/${id}`, `${target}/${id}`, { recursive: true });
+  index.spiele[id] = previous.spiele[id];
+  if (clips && previous.clips?.[id]) index.clips[id] = previous.clips[id];
+}
+
+if (ids.length > 0) await waitForServer();
 const browser = await chromium.launch(process.env.RAUCHTEST_CHROMIUM ? { executablePath: process.env.RAUCHTEST_CHROMIUM } : {});
 const converter = await browser.newPage();
-const index = { stand: new Date().toISOString(), formate: Object.keys(FORMATS), farben: Object.keys(SCHEMES), spiele: {}, clips: {} };
 const problems = [];
 let bytes = 0;
 let clipBytes = 0;
@@ -215,6 +271,6 @@ const clipCount = Object.values(index.clips).reduce((sum, list) => sum + list.le
 console.log(`\n${count} Bilder für ${Object.keys(index.spiele).length} Spiele, ${(bytes / 1024 / 1024).toFixed(1)} MB; ${clipCount} Clips, ${(clipBytes / 1024 / 1024).toFixed(1)} MB; ${Math.round((Date.now() - started) / 1000)} s`);
 if (problems.length) console.log(`Nicht fotografiert:\n- ${problems.join('\n- ')}`);
 // Die Veröffentlichung hängt nicht an einzelnen Bildern; nur wenn fast nichts gelingt, stimmt etwas Grundsätzliches nicht.
-if (count < ids.length * Object.keys(FORMATS).length) process.exitCode = 1;
+if (count < (ids.length + reused.length) * Object.keys(FORMATS).length) process.exitCode = 1;
 server.kill();
 process.exit();
