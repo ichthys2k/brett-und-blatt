@@ -138,3 +138,9 @@ export async function openRescue(input: string): Promise<{ code: string; pass: P
 export function adoptRescuedPass(code: string, pass: PlayerPass): boolean {
   return adoptClassPass(pass, { 'brett-und-blatt:farbensortierer:sicherung': JSON.stringify({ code, lastSync: 0, passkeys: [] }) });
 }
+
+/** „Lehrkraft fragen“ (#735): meldet der Klasse, dass dieses Gerät den Pass des Kindes über den Kopplungsvorgang empfangen möchte. */
+export async function askTeacher(code: string, login: string, pairing: string): Promise<void> {
+  const reply = await classData<{ ok?: boolean; error?: string }>(code, 'askLogin', { login, pairing });
+  if (!reply?.ok) throw new SyncError('Die Lehrkraft ließ sich gerade nicht fragen. Bitte noch einmal versuchen.');
+}

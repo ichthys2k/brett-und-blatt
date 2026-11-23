@@ -65,6 +65,8 @@ import {
   decide,
   enrollMember,
   classLoginList,
+  askLogin,
+  doneLogin,
   setMemberLogin,
   isClassExpired,
   joinClass,
@@ -1891,6 +1893,17 @@ export class ClassRoom extends DurableObject<Env> {
         return reply(200, classLoginList(state));
       case 'login':
         outcome = setMemberLogin(state, token, body.member, body.login);
+        break;
+      // Lehrkraft bestätigt Anmeldungen (#735).
+      case 'askLogin':
+        outcome = askLogin(state, body.login, body.pairing, now);
+        if ('ok' in outcome) {
+          await this.save(state);
+          return reply(200, { ok: true });
+        }
+        return reply(409, { error: outcome.error });
+      case 'doneLogin':
+        outcome = doneLogin(state, token, body.login);
         break;
       case 'join':
         outcome = joinClass(state, { token, name: body.name, avatar: body.avatar, crest: body.crest, frame: body.frame }, now);

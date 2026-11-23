@@ -2,7 +2,8 @@ import { PLAYER_EMOJIS, PLAYER_SALT, SyncError, createPassLock, createPlayerLock
 import { renderSVG } from 'uqr';
 import { classAct } from './classes';
 import { classLockName, mergeChildPasses, pickFreePlayerCode, randomLoginEmoji, randomPin, sanitizeChildPasses, type ChildPass, type ChildPasses, type ParsedChildName } from './classPassesCore';
-import { rescueLink } from './classLogin';
+import { passData, rescueLink } from './classLogin';
+import type { TransferPass } from './passes';
 import { passServer, passSyncSoon } from './playerPass';
 
 /*
@@ -189,4 +190,13 @@ export function printChildCards(entries: readonly ChildPass[], className: string
 .rescue{font-size:6.5pt;color:#333}.rescue b{font:bold 8pt monospace;letter-spacing:.03em}.foot{font-size:6pt;color:#555}</style></head>
 <body><p class="note">Klassenkarten ${escape(className)} – Scheckkartenformat, an den gestrichelten Linien ausschneiden. Dieser Bogen öffnet die Pässe der Klasse: im Lehrerzimmer verwahren, Reste schreddern.</p><div class="grid">${cards}</div><script>window.onload=function(){window.print()}</script></body></html>`);
   win.document.close();
+}
+
+/** Der Pass eines Kindes zum Übertragen per Kopplung (#735): Ausweis mit Passschlüssel, Rettungscode als Verbindung zur Sicherung. */
+export function childTransfer(child: ChildPass): TransferPass {
+  const pass: PlayerPass = { token: child.token, name: child.name, avatar: child.avatar, code: child.playerCode, passKey: child.passKey };
+  return {
+    entry: { name: child.name, avatar: child.avatar, hasCode: true },
+    data: { ...passData(pass), 'brett-und-blatt:farbensortierer:sicherung': JSON.stringify({ code: child.syncCode, lastSync: 0, passkeys: [] }) },
+  };
 }

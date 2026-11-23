@@ -110,7 +110,7 @@ export function consoleScreen(route: Route): ReactElement | null {
     case 'passSend':
       return later(<ConsolePassSend />);
     case 'pairing':
-      return later(<ConsolePairingJoin key={route.code} code={route.code} />);
+      return later(<ConsolePairingJoin key={route.code} code={route.code} {...(route.child ? { child: route.child } : {})} />);
     case 'account':
       // Die Rückkehr von der Anmeldung (Ticket oder Fehler in der Adresse) hat einen eigenen Bildschirm.
       if (route.ticket || route.error) return later(<ConsoleAccountReturn ticket={route.ticket} error={route.error} reason={route.reason} />);

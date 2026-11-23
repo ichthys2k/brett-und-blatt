@@ -116,16 +116,21 @@ interface Payload {
   passes: TransferPass[];
 }
 
-/** Die gewählten Pässe dieses Geräts verschlüsselt an das andere Gerät schicken. */
-export async function sendPasses(session: PairingSession, passIds: readonly string[]): Promise<number> {
-  syncPassEntry();
-  const passes = passIds.map((id) => passBook.exportPass(id)).filter((item): item is TransferPass => item !== null);
+/** Übertragbare Pässe verschlüsselt an das andere Gerät schicken (auch Pässe, die nicht auf diesem Gerät liegen, #735). */
+export async function sendTransfers(session: PairingSession, passes: readonly TransferPass[]): Promise<void> {
   if (passes.length === 0) throw new PairingError('Wähle mindestens einen Pass.');
-  const envelope = await sealEnvelope(await keyFor(session), { v: 1, passes } satisfies Payload);
+  const envelope = await sealEnvelope(await keyFor(session), { v: 1, passes: [...passes] } satisfies Payload);
   const { status } = await post(`/kopplung/${session.code}/umschlag`, { token: session.token, envelope });
   if (status === 400) throw new PairingError('Die Pässe sind zu groß zum Übertragen.');
   if (status === 404) throw new PairingError('Der Code ist abgelaufen. Lass dir einen neuen zeigen.');
   if (status !== 200) throw new PairingError('Senden hat nicht geklappt. Bitte noch einmal versuchen.');
+}
+
+/** Die gewählten Pässe dieses Geräts verschlüsselt an das andere Gerät schicken. */
+export async function sendPasses(session: PairingSession, passIds: readonly string[]): Promise<number> {
+  syncPassEntry();
+  const passes = passIds.map((id) => passBook.exportPass(id)).filter((item): item is TransferPass => item !== null);
+  await sendTransfers(session, passes);
   // Kästchen „zweites Gerät“ (#736) für den aktiven Pass, wenn er dabei war.
   const active = passBook.activeId();
   if (active && passIds.includes(active)) storage.saveSecondDevice();

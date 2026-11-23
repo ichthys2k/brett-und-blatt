@@ -43,7 +43,7 @@ export type Route =
   /** Pässe per QR-Code oder Kurzcode übertragen (#732): holen (dieses Gerät zeigt den Code), schicken, Code eingelöst. */
   | { name: 'passFetch' }
   | { name: 'passSend' }
-  | { name: 'pairing'; code: string }
+  | { name: 'pairing'; code: string; child?: string }
   /** Klassen-Login (#733): Klasse wählen bzw. Gesichter einer Klasse. */
   | { name: 'classLogin'; code?: string }
   /** Rettungs- bzw. Klassenkarte eingelöst (#734). */
@@ -109,7 +109,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'pass' && parts[1] === 'ansehen') return { name: 'passView', key: params.k ?? '' };
   if (parts[0] === 'pass' && parts[1] === 'holen') return { name: 'passFetch' };
   if (parts[0] === 'pass' && parts[1] === 'schicken') return { name: 'passSend' };
-  if (parts[0] === 'koppeln' && parts[1]) return { name: 'pairing', code: parts[1].slice(0, 20) };
+  if (parts[0] === 'koppeln' && parts[1]) return { name: 'pairing', code: parts[1].slice(0, 20), ...(params.kind && /^[0-9a-f]{16}$/.test(params.kind) ? { child: params.kind } : {}) };
   if (parts[0] === 'rettung' && parts[1]) return { name: 'rescueOpen', code: decodeURIComponent(parts[1]).slice(0, 40) };
   if (parts[0] === 'anmelden') return parts[1] ? { name: 'classLogin', code: decodeURIComponent(parts[1]) } : { name: 'classLogin' };
   if (parts[0] === 'pass') return params.reiter ? { name: 'pass', tab: params.reiter } : { name: 'pass' };
@@ -175,6 +175,8 @@ export const paths = {
   passFetch: '#/pass/holen',
   passSend: '#/pass/schicken',
   pairing: (code: string) => `#/koppeln/${encodeURIComponent(code)}`,
+  /** Lehrkraft bestätigt die Anmeldung eines Kindes (#735). */
+  pairingForChild: (code: string, login: string) => `#/koppeln/${encodeURIComponent(code)}?kind=${login}`,
   classLoginStart: '#/anmelden',
   rescueOpen: (code: string) => `#/rettung/${encodeURIComponent(code)}`,
   classLogin: (code: string) => `#/anmelden/${encodeURIComponent(code)}`,

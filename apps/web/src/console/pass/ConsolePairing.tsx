@@ -13,6 +13,7 @@ import {
   pollPairing,
   receivePasses,
   sendPasses,
+  sendTransfers,
   sessionCheck,
   startPairing,
   type PairingRole,
@@ -20,13 +21,15 @@ import {
   type Received,
 } from '../../lib/pairing';
 import { checkPin } from '../../lib/passLock';
-import { passBook, type PassEntry } from '../../lib/passes';
+import { passBook, type PassEntry, type TransferPass } from '../../lib/passes';
 import { switchPass, syncPassEntry } from '../../lib/playerPass';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleQrScanner } from '../ConsoleCodeEntry';
 import { RescueEntry } from '../classes/ConsoleClassLogin';
 import { AccountLoginSection } from './PassAccount';
 import { ConsoleFrame } from '../ConsoleFrame';
+import { childTransfer, loadChildPasses } from '../../lib/classPasses';
+import { classAct } from '../../lib/classes';
 
 /*
  * Pässe per QR-Code oder Kurzcode übertragen (#732): „Pass holen“ (`#/pass/holen`, dieses Gerät zeigt den Code),
@@ -181,7 +184,11 @@ const activeChoice = () => {
 };
 
 /** Gemeinsamer Ablauf für Anleger und Beitretenden, sobald es einen Vorgang gibt. */
-function PairingFlow({ session: initial, onRenew }: { session: PairingSession; onRenew?: () => void }) {
+/**
+ * `transfer`: Statt der Pässe dieses Geräts geht genau dieser Pass hinüber (Lehrkraft schickt den Pass eines Kindes, #735).
+ * `waiting`: Text, solange niemand verbunden ist, statt des QR-Codes (Kind wartet auf die Lehrkraft).
+ */
+export function PairingFlow({ session: initial, onRenew, transfer, waiting }: { session: PairingSession; onRenew?: () => void; transfer?: { label: string; passes: TransferPass[]; onSent?: () => void }; waiting?: string }) {
   const [session, setSession] = useState(initial);
   const [check, setCheck] = useState<string[] | null>(null);
   const [received, setReceived] = useState<Received | null>(null);
@@ -223,6 +230,12 @@ function PairingFlow({ session: initial, onRenew }: { session: PairingSession; o
     setBusy(true);
     setError(null);
     try {
+      if (transfer) {
+        await sendTransfers(session, transfer.passes);
+        transfer.onSent?.();
+        setSent(transfer.passes.length);
+        return;
+      }
       const wrong = await wrongPin(chosen, pins);
       if (wrong) throw new PairingError(t('pairing.pinWrong', { name: wrong }));
       setSent(await sendPasses(session, chosen));
@@ -239,7 +252,8 @@ function PairingFlow({ session: initial, onRenew }: { session: PairingSession; o
 
   return (
     <>
-      {session.creator && !session.peerKey && (
+      {session.creator && !session.peerKey && waiting && <KnsEmpty icon="⏳" title={waiting} />}
+      {session.creator && !session.peerKey && !waiting && (
         <KnsSection title={giving ? t('pairing.sendShowTitle') : t('pairing.fetchShowTitle')} hint={giving ? t('pairing.sendShowHint') : t('pairing.fetchShowHint')}>
           <CodeCard session={session} onRenew={onRenew ?? (() => undefined)} />
         </KnsSection>
@@ -249,9 +263,15 @@ function PairingFlow({ session: initial, onRenew }: { session: PairingSession; o
           <CheckEmojis check={check} />
           {giving ? (
             <>
-              <KnsBanner tone="warning">{t('pairing.phishing', { device: session.peerDevice ?? '' })}</KnsBanner>
-              <PassChoice chosen={chosen} setChosen={setChosen} pins={pins} setPins={setPins} />
-              <KnsActionRow label={t(chosen.length === 1 ? 'pairing.sendNowOne' : 'pairing.sendNow', { count: chosen.length })} action="📤" variant="primary" disabled={busy || chosen.length === 0} onAction={() => void send()} />
+              <KnsBanner tone="warning">{transfer ? t('teacherConfirm.phishing', { device: session.peerDevice ?? '' }) : t('pairing.phishing', { device: session.peerDevice ?? '' })}</KnsBanner>
+              {transfer ? (
+                <KnsActionRow label={transfer.label} action="📤" variant="primary" disabled={busy} onAction={() => void send()} />
+              ) : (
+                <>
+                  <PassChoice chosen={chosen} setChosen={setChosen} pins={pins} setPins={setPins} />
+                  <KnsActionRow label={t(chosen.length === 1 ? 'pairing.sendNowOne' : 'pairing.sendNow', { count: chosen.length })} action="📤" variant="primary" disabled={busy || chosen.length === 0} onAction={() => void send()} />
+                </>
+              )}
             </>
           ) : (
             <KnsInfoRow label={t('pairing.waitGiver')} value={busy ? '…' : '⏳'} />
@@ -344,7 +364,7 @@ export function ConsolePassSend() {
 }
 
 /** Eingelöster Code (`#/koppeln/<Code>`): verbinden, Prüfbild zeigen, dann schicken oder empfangen. */
-export function ConsolePairingJoin({ code: raw }: { code: string }) {
+export function ConsolePairingJoin({ code: raw, child: childLogin }: { code: string; child?: string }) {
   const code = parsePairingCode(raw);
   const [session, setSession] = useState<PairingSession | null>(null);
   const [error, setError] = useState<string | null>(code ? null : t('pairing.badCode'));
@@ -361,11 +381,25 @@ export function ConsolePairingJoin({ code: raw }: { code: string }) {
       <KnsPage title={t('pairing.joinTitle')} subtitle={code ? formatPairingCode(code) : undefined}>
         {!session && !error && <KnsEmpty icon="⏳" title={t('pairing.connecting')} />}
         {error && <KnsBanner tone="danger">{error}</KnsBanner>}
-        {session && <PairingFlow session={session} />}
+        {session && <PairingFlow session={session} {...(childTransferFor(childLogin) ?? {})} />}
         <KnsSection>
           <KnsLinkRow label={t('pairing.back')} href={paths.pass} />
         </KnsSection>
       </KnsPage>
     </ConsoleFrame>
   );
+}
+
+/** Lehrkraft schickt den Pass eines Kindes (#735): der Klassenausweis mit dieser Anmeldekennung, danach Wunsch erledigt. */
+function childTransferFor(login: string | undefined): { transfer: { label: string; passes: TransferPass[]; onSent: () => void } } | null {
+  if (!login) return null;
+  const child = loadChildPasses().find((c) => c.login === login);
+  if (!child) return null;
+  return {
+    transfer: {
+      label: t('teacherConfirm.send', { name: child.name }),
+      passes: [childTransfer(child)],
+      onSent: () => void classAct(child.classCode, 'doneLogin', { login }),
+    },
+  };
 }

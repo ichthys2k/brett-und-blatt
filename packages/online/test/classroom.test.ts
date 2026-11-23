@@ -412,3 +412,23 @@ describe('Klassen-Login (#733)', () => {
     expect(classLoginList(state).members.map((m) => m.name)).toEqual(['Ben']);
   });
 });
+
+describe('Lehrkraft bestätigt Anmeldungen (#735)', () => {
+  it('nimmt Wünsche nur für Kinder mit Anmeldekennung an, zeigt sie nur der Leitung, lässt sie ablaufen', async () => {
+    const { askLogin, doneLogin, setMemberLogin, LOGIN_REQUEST_TTL_MS } = await import('../src/classroom');
+    const state = fresh();
+    enrollMember(state, T(0), person(1, 'Mia'), 2);
+    setMemberLogin(state, T(0), T(1), '0123456789abcdef');
+    expect(askLogin(state, 'ffffffffffffffff', 'ABCDEF', 10)).toEqual({ error: 'Dieses Kind gibt es in der Klasse nicht.' });
+    expect(askLogin(state, '0123456789abcdef', 'abc', 10)).toEqual({ error: 'Ungültiger Code.' });
+    expect(askLogin(state, '0123456789abcdef', 'ABCDEF', 10)).toEqual({ ok: true });
+    // Ein neuer Wunsch desselben Kindes ersetzt den alten.
+    expect(askLogin(state, '0123456789abcdef', 'GHJKLM', 20)).toEqual({ ok: true });
+    expect(classView(state, T(0), 30).loginRequests).toEqual([{ login: '0123456789abcdef', name: 'Mia', avatar: '🦊', pairing: 'GHJKLM', at: 20 }]);
+    expect(classView(state, T(1), 30).loginRequests).toBeUndefined();
+    expect(classView(state, T(0), 20 + LOGIN_REQUEST_TTL_MS).loginRequests).toEqual([]);
+    expect(doneLogin(state, T(1), '0123456789abcdef')).toEqual({ error: 'Das darf nur die Leitung.' });
+    expect(doneLogin(state, T(0), '0123456789abcdef')).toEqual({ ok: true });
+    expect(classView(state, T(0), 30).loginRequests).toEqual([]);
+  });
+});

@@ -5,10 +5,12 @@ import { KnsActionRow, KnsBanner, KnsButton, KnsEmpty, KnsLinkRow, KnsList, KnsL
 import { useEffect, useState } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { t } from '../../i18n';
-import { LOGIN_EMOJIS, adoptClassPass, adoptRescuedPass, openRescue, forgetDeviceClass, loadDeviceClasses, loadLoginFaces, openClassLogin, rememberDeviceClass, type LoginFace } from '../../lib/classLogin';
+import { LOGIN_EMOJIS, adoptClassPass, adoptRescuedPass, askTeacher, openRescue, forgetDeviceClass, loadDeviceClasses, loadLoginFaces, openClassLogin, rememberDeviceClass, type LoginFace } from '../../lib/classLogin';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleEmojiKeypad, ConsoleQrScanner } from '../ConsoleCodeEntry';
 import { ConsoleFrame } from '../ConsoleFrame';
+import { PairingFlow } from '../pass/ConsolePairing';
+import { startPairing, type PairingSession } from '../../lib/pairing';
 
 /*
  * Klassen-Login (#733): `#/anmelden` zeigt die Klassen, die sich dieses Gerät merkt, und nimmt einen Klassencode an;
@@ -68,6 +70,22 @@ function ClassFaces({ code }: { code: string }) {
     };
   }, [code]);
 
+  const [asking, setAsking] = useState<PairingSession | null>(null);
+  const ask = async () => {
+    if (!chosen) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const session = await startPairing('receive');
+      await askTeacher(code, chosen.login, session.code);
+      setAsking(session);
+    } catch (failure) {
+      setError(isPassError(failure) || failure instanceof Error ? failure.message : t('classLogin.failed'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const open = async (emoji: string) => {
     if (!chosen) return;
     setBusy(true);
@@ -90,6 +108,16 @@ function ClassFaces({ code }: { code: string }) {
     );
   if (!faces) return <KnsPage title={t('classLogin.title')}><KnsEmpty icon="⏳" title={t('classLogin.loading')} /></KnsPage>;
 
+  if (chosen && asking)
+    return (
+      <KnsPage title={`${chosen.avatar} ${chosen.name}`} subtitle={t('teacherConfirm.waitSub')}>
+        <PairingFlow session={asking} waiting={t('teacherConfirm.waiting')} />
+        <KnsSection>
+          <KnsActionRow label={t('classLogin.notMe')} action="↩" onAction={() => (setAsking(null), setChosen(null))} />
+        </KnsSection>
+      </KnsPage>
+    );
+
   if (chosen)
     return (
       <KnsPage title={`${chosen.avatar} ${chosen.name}`} subtitle={t('classLogin.typeEmoji')}>
@@ -97,6 +125,7 @@ function ClassFaces({ code }: { code: string }) {
           <ConsoleEmojiKeypad key={round} length={4} emojis={LOGIN_EMOJIS} onComplete={(emoji) => void open(emoji)} />
           {busy && <KnsBanner>{t('classLogin.opening')}</KnsBanner>}
           {error && <KnsBanner tone="danger">{error}</KnsBanner>}
+          <KnsActionRow label={t('teacherConfirm.ask')} hint={t('teacherConfirm.askHint')} action="👩‍🏫" disabled={busy} onAction={() => void ask()} />
           <KnsActionRow label={t('classLogin.notMe')} action="↩" disabled={busy} onAction={() => (setChosen(null), setError(null))} />
         </KnsSection>
       </KnsPage>
