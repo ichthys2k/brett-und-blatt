@@ -110,6 +110,12 @@ export function lockMessage(status: number, body: Json): string {
   return OFFLINE;
 }
 
+/**
+ * Das Schloss gibt es schon (`anlegen` mit 409). Beim Anlegen vieler Pässe (Klassenausweise) ist das der Hinweis „Code
+ * vergeben, nächsten nehmen“ – ohne vorher nachzusehen, denn jedes „gibt es nicht“ zählt beim Server als Fehlversuch.
+ */
+export class LockTakenError extends SyncError {}
+
 async function call(serverUrl: Server, id: string, action: string, body: unknown): Promise<Json> {
   const server = serverUrl();
   if (!server) throw new SyncError('Diese Fassung kennt keinen Spieleserver.');
@@ -120,6 +126,7 @@ async function call(serverUrl: Server, id: string, action: string, body: unknown
     throw new SyncError(OFFLINE);
   }
   const json = (await res.json().catch(() => ({}))) as Json;
+  if (res.status === 409 && action === 'anlegen') throw new LockTakenError('Dieses Schloss gibt es schon.');
   if (!res.ok) throw new SyncError(lockMessage(res.status, json));
   return json;
 }
