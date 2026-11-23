@@ -68,6 +68,7 @@ Aufwand: S = klein, M = mittel, L = groß, XL = sehr groß.
 | [Zehn Stufen](zehn-stufen.md) (Phase-10-artig) | 2–6 | verdeckt, mehrere Hände | Zahlenkarten 1–12, Auslage-Kern (Satz/Folge/Farbe), Bauplatz, Serienwertung | M | L | M | ✅ 22.11. (#700) |
 | [Flüsterwald](fluesterwald.md) (Sagaland-artig, eigene Fassung) | 2–6 | verdeckt, Zug um Zug | SVG-Wegenetz, Würfel, Übergabe, Merkzettel | M | L | M | ✅ 22.11. (#705), Wappen und gemalte Bilder offen |
 | [Wissensrad](wissensrad.md) (Trivial-Pursuit-artig, eigene Fassung) | 2–6 | Zug um Zug, Lösung verdeckt | Netzbrett (Rad), Würfel, Fragenkatalog wie Bibel-Quiz | M | M–L | S | Idee 23.11., Fragen L |
+| [Marktglocke](marktglocke.md) (Halli-Galli-artig, eigene Fassung) | 2–6 | gleichzeitig (Echtzeit), Aufdecken im Takt | Echtzeit-Muster von Kartenblitz/Fix gefunden!, `systemDelayMs`-Takt, Glocke, geteilter Bildschirm | S | M | S | Idee 23.11. |
 
 ## Gemeinsame Bausteine
 
