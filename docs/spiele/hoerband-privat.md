@@ -66,10 +66,13 @@ Die Regeln übernimmt Hörband von Zeitband, nicht von Hitster:
 
 Jeder Schritt auf eigenem Zweig mit `corepack pnpm check`, Rauchtest der übrigen Spiele, Prüfstand und Blick im Browser.
 
+## Entscheidungen (23.11.2026)
+
+- **Wiedergabe:** Web Playback SDK im Browser des Gastgebers (PC, Fernseher). Spotify Connect nur als Ersatz, deshalb in Schritt 4 nachrangig.
+- **Geräte:** Hot-Seat an einem Gerät. Tisch-Bildschirm mit Handys entfällt vorerst.
+- **Wertung:** Jahr (Lücke im Band) plus Ansage-Bonus für Titel oder Interpret, die anderen bestätigen per Abstimmung.
+- **Ausliefern:** im öffentlichen Build auf spiele.lipponer.de, nur unverlinkt (`unlisted`). Kein eigener Bauschalter.
+
 ## Offene Fragen an Cornelius
 
 - [ ] Name „Hörband“ und id `song-band` in Ordnung?
-- [ ] Ansage-Bonus (Titel, Interpret) per Abstimmung, oder nur das Jahr werten?
-- [ ] Tisch-Bildschirm mit Handys der Mitspielenden als Ziel, oder reicht Hot-Seat an einem Gerät?
-- [ ] Wiedergabe: Gerät des Gastgebers mit Web Playback SDK (PC, Fernseher) genügt, oder ist Spotify Connect auf einen Lautsprecher Pflicht?
-- [ ] Soll das Spiel ganz aus dem öffentlichen Build herausgehalten werden (nur lokal mit `HOERBAND=1` gebaut)? Das wäre noch unauffälliger, dann läuft es aber nicht auf spiele.lipponer.de.
