@@ -9,6 +9,7 @@ import { rescueLink } from '../../lib/classLogin';
 import { paths } from '../../lib/router';
 import { storage } from '../../lib/storage';
 import { ConsoleAccountLinks } from './PassAccount';
+import { PLAYER_CODE_SUNSET_LABEL, playerCodeAccepted } from '../../lib/playerCodeSunset';
 
 /*
  * „Geräte & Sicherheit“ (#736, Plan `docs/spiele/pass-anmeldung.md`, Abschnitt 10): Zustand statt Knöpfe. Die Sicherung
@@ -64,6 +65,11 @@ export function ConsoleSecurity() {
 
   return (
     <>
+      {storage.loadPlayerCode() && playerCodeAccepted() && securityGaps() > 0 && (
+        <KnsBanner tone="warning" title={t('sunset.title')}>
+          {t('sunset.hint', { date: PLAYER_CODE_SUNSET_LABEL })}
+        </KnsBanner>
+      )}
       <KnsSection title={t('security.statusTitle')}>
         <KnsInfoRow label={sync.code ? t('security.saved') : t('security.saving')} value={sync.code ? ago(sync.lastSync) : '…'} />
         {sync.error && <KnsBanner tone="warning">{sync.error}</KnsBanner>}

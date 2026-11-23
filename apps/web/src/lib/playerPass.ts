@@ -30,6 +30,7 @@ import {
 } from '@brett-und-blatt/ui/sync';
 import { cleanCrest } from '@brett-und-blatt/engine';
 import { afterLogin, parseOffer } from './accountOffer';
+import { PLAYER_CODE_GONE, playerCodeAccepted } from './playerCodeSunset';
 import { updateClassesAfterProfileChange } from './classes';
 import { GAME_SERVER } from './online';
 import { passBook } from './passes';
@@ -184,6 +185,7 @@ export async function renewPlayerCode(): Promise<void> {
 export async function adoptCode(input: string): Promise<boolean | 'secret'> {
   const code = parsePlayerCode(input);
   if (code) {
+    if (!playerCodeAccepted()) throw new SyncError(PLAYER_CODE_GONE);
     if (await hasPassLock(passServer, code)) return 'secret';
     const pass = await openPlayerLock(passServer, code);
     // Ein Schloss ohne PIN gibt nie den Passschlüssel heraus. Ein Schlüssel des bisherigen Passes darf nicht bleiben
@@ -210,6 +212,7 @@ export function offerAccountLink(): void {
 /** Öffnet einen Ausweis mit PIN oder Passwort. */
 export async function adoptLocked(input: string, rawSecret: string): Promise<void> {
   const code = parsePlayerCode(input);
+  if (code && !playerCodeAccepted()) throw new SyncError(PLAYER_CODE_GONE);
   const secret = parseSecret(rawSecret);
   if (!code || !secret) throw new SyncError('PIN: sechs Ziffern oder sechs Bilder. Passwort: mindestens 8 Zeichen.');
   const secrets = await stretchSecret(code, secret.value);
@@ -274,9 +277,12 @@ export async function resetSecret(cardInput: string, newRaw: string): Promise<vo
   storage.saveLockSecrets(secrets);
 }
 
-/** Für die Verknüpfung mit einem Konto (#154): der Pass mit Passschlüssel; legt Spielercode und Schlüssel an, wenn es sie noch nicht gibt. */
+/**
+ * Für die Verknüpfung mit einem Konto (#154): der Pass mit Passschlüssel. Fehlt beides, legt es die Sicherung (Rettungscode)
+ * an – seit #737 keinen Spielercode mehr.
+ */
 export async function passForAccount(): Promise<PlayerPass> {
-  if (!storage.loadPlayerCode()) await createPlayerCode();
+  if (!storage.loadPlayerCode() && !currentSyncCode() && !(await createSync(passBlock))) throw new SyncError('Die Sicherung ließ sich nicht anlegen. Später noch einmal versuchen.');
   if (!ensurePassKey()) throw new SyncError('Der Passschlüssel fehlt.');
   return readPass();
 }

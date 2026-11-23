@@ -11,6 +11,7 @@ import { adoptCode, adoptLocked, changeSecret, createPlayerCode, emergencyCard, 
 import { paths } from '../../lib/router';
 import { storage } from '../../lib/storage';
 import { ConsolePartialPass, ConsoleRescue } from './PassShare';
+import { PLAYER_CODE_SUNSET_LABEL, playerCodeAccepted } from '../../lib/playerCodeSunset';
 
 /*
  * Unterreiter „Konto“ des Passes in der Konsole (#644, Nachbau von `PlayerPassPanel` und `AccountPanel`): Spielercode
@@ -92,12 +93,10 @@ export function ConsolePlayerPass({ onChange }: { onChange: () => void }) {
             <div className="kns-row kns-row-wide">
               <KnsCode className="kns-code-long" value={code} label={t('pass.yourCode')} />
             </div>
-            <KnsInfoRow label={t('pass.yourCode')} hint={t('pass.keepSecret')} value="" />
-            <KnsActionRow label={t('pass.showQr')} action="▦" onAction={() => setShowQr(true)} />
-            {!locked && <KnsActionRow label={t('pass.renew')} action="♻️" disabled={busy} onAction={() => setConfirm('renew')} />}
+            <KnsInfoRow label={t('pass.yourCode')} hint={playerCodeAccepted() ? t('sunset.until', { date: PLAYER_CODE_SUNSET_LABEL }) : t('sunset.gone')} value="" />
           </>
         ) : (
-          <KnsActionRow label={t('pass.create')} action="🪪" variant="primary" disabled={busy} onAction={() => void run(createPlayerCode)} />
+          <KnsInfoRow label={t('sunset.none')} value="" />
         )}
         <KnsLinkRow label={t('pass.chronik.link')} href={paths.pass} />
       </KnsSection>
