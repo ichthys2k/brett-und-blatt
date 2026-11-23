@@ -16,8 +16,11 @@ describe('Gemalte Spielteile (G9, #318)', () => {
     expect(dir('market-stalls/src/ui/staende')).toEqual([1, 2, 3, 4].map((n) => `stand-${n}.webp`));
   });
 
-  it('Rübenacker: vier Karten und zehn Teile', () => {
-    expect(dir('turnip-patch/src/ui/karten')).toEqual(['1', '2', '3', 'maulwurf'].map((n) => `bub-ruebenacker-karte-${n}.webp`));
+  it('Rübenacker: fünf Karten, zehn Teile und die Ebenen des Bretts', () => {
+    expect(dir('turnip-patch/src/ui/karten')).toEqual(['1', '2', '3', 'drehen', 'maulwurf'].map((n) => `bub-ruebenacker-karte-${n}.webp`));
+    expect(dir('turnip-patch/src/ui/brett')).toEqual(
+      ['acker', 'blumen', 'feld', 'giesskanne', 'kohlkopf', 'loch', 'lochrand', 'scheibe', 'schubkarre', 'vogelscheuche'].map((n) => `${n}.webp`),
+    );
     expect(dir('turnip-patch/src/ui/teile')).toEqual(
       ['erdhuegel', 'hase-blau', 'hase-gelb', 'hase-gruen', 'hase-lila', 'hase-rot', 'hase-tuerkis', 'maulwurf', 'ruebe', 'zaunpfahl'].map((n) => `${n}.webp`),
     );
