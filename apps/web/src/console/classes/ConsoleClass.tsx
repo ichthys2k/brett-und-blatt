@@ -5,10 +5,11 @@ import { useState } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { QrCode } from '../../components/OnlineParts';
 import { LEARNING_NOTICE } from '../../lib/classLearning';
-import { createClassPasses, loadChildPasses, newChildCard, printChildCards, setupChildLogin, setupMissingLogins } from '../../lib/classPasses';
+import { createClassPasses, exportAliases, loadChildPasses, newChildCard, printChildCards, setupChildLogin, setupMissingLogins } from '../../lib/classPasses';
 import { askConfirm } from '@brett-und-blatt/ui';
 import { classLoginLink } from '../../lib/classLogin';
 import { loadOrgs } from '../../lib/orgServer';
+import { downloadFile } from '../../lib/download';
 import { parseOrgCode } from '@brett-und-blatt/online';
 import { parseNames } from '../../lib/classPassesCore';
 import { classAct, forgetClass, hiddenSections, openClassRoom, setSectionHidden } from '../../lib/classes';
@@ -435,7 +436,7 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
                   key={child.playerCode}
                   leading={on ? '☑' : '☐'}
                   title={`${child.avatar} ${child.name}`}
-                  meta={child.emoji ? `Bilder ${child.emoji}` : 'Noch ohne Anmeldung mit Bildern'}
+                  meta={`${child.emoji ? `Bilder ${child.emoji}` : 'Noch ohne Anmeldung mit Bildern'}${child.alias ? ` · ${child.alias}` : ''}`}
                   label={`${child.name} ${on ? 'abwählen' : 'zum Drucken auswählen'}`}
                   onActivate={() => setSelected(on ? selected.filter((t) => t !== child.token) : [...selected, child.token])}
                   actions={
@@ -486,6 +487,21 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
           />
         )}
         {children.length > 0 && <KnsActionRow label="Alle Karten drucken" hint="Scheckkartenformat, zehn je Seite. Jede Karte ist zugleich die Rettungskarte des Kindes. 🙂 vergibt neue Bilder, 🔁 stellt eine neue Karte aus (die alte gilt dann nicht mehr)." action="🖨️" onAction={() => printChildCards(children, view.name)} />}
+        {children.length > 0 && (
+          <KnsActionRow
+            label="Pseudonyme für Noten exportieren"
+            hint="Zwei Dateien: zuordnung.csv (Pseudonym und Spitzname) – nur für dich, nicht in KI-Ordner oder Chats – und pseudonyme.csv als Vorlage für die Notentabelle. Jedes Kind behält sein Pseudonym (z. B. K-4F7Q) dauerhaft; es hat nichts mit Bildern oder Rettungscode zu tun."
+            action="📥"
+            onAction={() => {
+              const files = exportAliases(code);
+              const stem = view.name.replace(/[^A-Za-z0-9ÄÖÜäöüß_-]+/g, '-');
+              downloadFile(`zuordnung-${stem}.csv`, files.mapping, 'text/csv;charset=utf-8');
+              window.setTimeout(() => downloadFile(`pseudonyme-${stem}.csv`, files.aliases, 'text/csv;charset=utf-8'), 400);
+              setChildren(loadChildPasses().filter((c) => c.classCode === code));
+              onMessage(`Pseudonyme für ${files.count} Kinder exportiert. Die Zuordnung nur bei dir aufbewahren.`);
+            }}
+          />
+        )}
         {children.some((child) => child.login) && <KnsActionRow label="Klassengeräte einrichten" hint="Den Link oder QR-Code auf jedem Klassengerät öffnen: Es merkt sich die Klasse und zeigt die Gesichter." action="▦" onAction={() => setDeviceLink(true)} />}
       </KnsSection>
       <KnsSection>
