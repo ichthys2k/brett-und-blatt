@@ -70,7 +70,7 @@ Wie bei Steam oder Discord, aber ohne Konto und **für mehrere Pässe zugleich**
 
 1. **Neues Gerät** (Tablet, Laptop, Fernseher, Steam Deck) erzeugt ein Einmal-Schlüsselpaar (ECDH P-256, wie `lib/classCrypto.ts`), legt beim Server einen **Kopplungsvorgang** an (neues Durable Object `PassPairing`, Lebensdauer 2 Minuten) und zeigt einen QR-Code (Link mit Vorgangskennung und öffentlichem Schlüssel) sowie einen **Kurzcode** (6 Zeichen ohne Verwechsler, für Geräte, die man nicht scannen kann).
 2. **Gerät mit den Pässen** scannt den QR-Code (Kamera des Handys oder `qrScan.ts`) oder gibt den Kurzcode ein; ebenso über „Wer spielt?“ → „Pässe auf ein anderes Gerät schicken“.
-3. Es fragt: **„Welche Pässe auf ‚Edge · Windows' holen?“** mit Kästchen je Pass (☑ Mama ☑ Lena ☑ Tom) und zeigt ein **Prüfbild aus zwei Emoji**, das auch das neue Gerät zeigt. Der Gerätename stammt vom neuen Gerät (Browser und System, keine Ortung).
+3. Es fragt: **„Welche Pässe auf ‚Edge · Windows' holen?“** mit Kästchen je Pass (☑ Mama ☑ Lena ☑ Tom) und zeigt ein **Prüfbild aus drei Emoji** (12 Bit), das auch das neue Gerät zeigt. Der Gerätename stammt vom neuen Gerät (Browser und System, keine Ortung).
 4. Nach dem Bestätigen verschlüsselt es je Pass Ausweis und Passschlüssel (ECDH mit eigenem Einmalschlüssel, HKDF, AES-GCM) und legt den Umschlag beim Vorgang ab. Das neue Gerät holt ihn (Abfrage alle 2 s oder WebSocket), entschlüsselt, legt die Pässe in seine Passliste (`lib/passes.ts`) und gleicht ab.
 5. **Andersherum** geht es auch: Ein Gerät mit Pässen zeigt den QR-Code, ein Gerät mit Kamera scannt ihn. Die Rollen „gibt“ und „empfängt“ stehen im Vorgang.
 

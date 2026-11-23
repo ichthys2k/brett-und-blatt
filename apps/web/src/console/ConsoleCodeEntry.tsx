@@ -44,7 +44,7 @@ export function ConsoleEmojiKeypad({ onComplete, length = ROOM_CODE_LENGTH }: { 
 }
 
 /** „QR-Code scannen“ als Zeile; öffnet die Kamera darunter und meldet den gelesenen Text. */
-export function ConsoleQrScanner({ onFound }: { onFound: (text: string) => void }) {
+export function ConsoleQrScanner({ onFound, accept }: { onFound: (text: string) => void; accept?: (raw: string) => string | null }) {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -59,6 +59,7 @@ export function ConsoleQrScanner({ onFound }: { onFound: (text: string) => void 
         onFound(text);
       },
       (error) => setMessage(error),
+      accept,
     ).then((s) => {
       if (cancelled) s.stop();
       else scan.current = s;

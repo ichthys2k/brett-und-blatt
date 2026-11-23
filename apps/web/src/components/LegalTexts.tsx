@@ -205,6 +205,14 @@ export function PrivacyText() {
         wenn es 400 Tage lang nicht abgerufen wurde. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b und f DSGVO (Schutz vor Missbrauch).
       </p>
       <p>
+        <strong>Pässe auf ein anderes Gerät übertragen (QR-Code oder Kurzcode):</strong> Beim Verbinden zweier Geräte speichert der Spieleserver in der
+        EU für höchstens drei Minuten einen Kurzcode, je Gerät einen öffentlichen Einmal-Schlüssel, einen kurzen Gerätenamen (Browser und System, z. B.
+        „Edge · Windows“) und die übertragenen Pässe als verschlüsselten Umschlag. Den Schlüssel zum Öffnen haben nur die beiden Geräte; der Server kann
+        den Inhalt nicht lesen. Sobald das empfangende Gerät den Umschlag abholt oder der Vorgang abgebrochen wird, ist alles gelöscht. Anfragen an nicht
+        vorhandene Codes zählt der Server je Absender, um Durchprobieren zu verhindern. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (die gewünschte
+        Übertragung).
+      </p>
+      <p>
         <strong>Anmeldung mit Google oder Microsoft (freiwillig):</strong> Du kannst ein Google- oder Microsoft-Konto (auch ein Schul- oder Arbeitskonto) mit
         deinem Pass verknüpfen und dich damit auf einem neuen Gerät anmelden. Dabei leitet dich der Spieleserver zum Anbieter weiter (Google Ireland Limited,
         Gordon House, Barrow Street, Dublin 4, Irland, bzw. Microsoft Ireland Operations Limited, One Microsoft Place, Dublin 18, Irland; die Anbieter können

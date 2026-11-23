@@ -29,8 +29,11 @@ export interface Scan {
   stop(): void;
 }
 
-/** Startet die Kamera im `video`-Element und ruft `onFound` beim ersten Raum-QR-Code; Fehler (z. B. Kamera verweigert) gehen an `onError`. */
-export async function startScan(video: HTMLVideoElement, onFound: (text: string) => void, onError: (message: string) => void): Promise<Scan> {
+/**
+ * Startet die Kamera im `video`-Element und ruft `onFound` beim ersten passenden QR-Code (Standard: Raum-Link; `accept`
+ * wählt anderes, z. B. Kopplungscodes #732); Fehler (z. B. Kamera verweigert) gehen an `onError`.
+ */
+export async function startScan(video: HTMLVideoElement, onFound: (text: string) => void, onError: (message: string) => void, accept: (raw: string) => string | null = roomTextFromQr): Promise<Scan> {
   const Detector = detectorClass();
   let stream: MediaStream | null = null;
   let stopped = false;
@@ -56,7 +59,7 @@ export async function startScan(video: HTMLVideoElement, onFound: (text: string)
     if (stopped) return;
     try {
       for (const hit of await detector.detect(video)) {
-        const text = roomTextFromQr(hit.rawValue);
+        const text = accept(hit.rawValue);
         if (text) {
           stop();
           onFound(text);

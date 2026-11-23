@@ -87,6 +87,10 @@ export function ConsolePlayerPass({ onChange }: { onChange: () => void }) {
   return (
     <>
       <ConsolePartialPass />
+      <KnsSection title={t('pairing.sectionTitle')} hint={t('pairing.sectionHint')}>
+        <KnsLinkRow label={t('passes.fetch')} href={paths.passFetch} />
+        <KnsLinkRow label={t('passes.send')} href={paths.passSend} />
+      </KnsSection>
       <ConsoleRescue onChange={onChange} />
       <KnsSection title={`🪪 ${t('pass.title')}`} hint={t('pass.intro')}>
         {code ? (
@@ -423,6 +427,7 @@ export function ConsoleAccountStart() {
       {providerOrder(providers).map((provider, index) => (
         <KnsActionRow key={provider} label={t('account.start.login', { provider: accountLabel(provider) })} action="➡️" variant={index === 0 ? 'primary' : undefined} disabled={busy} onAction={() => void go(provider)} />
       ))}
+      <KnsLinkRow label={t('passes.fetch')} href={paths.passFetch} />
       <KnsLinkRow label={t('account.start.other')} href={paths.account} />
       {error && <KnsBanner tone="danger">{error}</KnsBanner>}
     </KnsSection>

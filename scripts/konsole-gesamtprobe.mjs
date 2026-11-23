@@ -69,6 +69,8 @@ const PAGES = [
   ['Online · Organisationen', '#/organisationen'],
   ['Pass', '#/pass'],
   ['Pass · Konto', '#/konto'],
+  ['Pass · Pass holen', '#/pass/holen'],
+  ['Pass · Pässe schicken', '#/pass/schicken'],
   ['Optionen', '#/ton'],
   ['Optionen · Impressum', '#/impressum'],
   ['Optionen · Datenschutz', '#/datenschutz'],

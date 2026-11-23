@@ -2626,3 +2626,31 @@
 :root[data-shell='console'] .kns-tile-clip-on {
   opacity: 1;
 }
+
+/* Pässe per QR-Code oder Kurzcode übertragen (#732): Code-Karte und Prüfbild. */
+:root[data-shell='console'] .kns-pairing-code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--kns-u);
+  padding: var(--kns-u) 0;
+}
+
+:root[data-shell='console'] .kns-pairing-code > [role='img'] {
+  width: min(16rem, 60vw);
+}
+
+:root[data-shell='console'] .kns-pairing-short {
+  margin: 0;
+  font-family: ui-monospace, monospace;
+  font-size: calc(1.5 * var(--kns-text-l));
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+:root[data-shell='console'] .kns-pairing-check {
+  margin: var(--kns-u) 0;
+  font-size: 3rem;
+  letter-spacing: 0.25em;
+  text-align: center;
+}

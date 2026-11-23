@@ -10,6 +10,18 @@ import {
   buildAuthorizeUrl,
   createAccountLock,
   isAccountProvider,
+  PAIRING_MAX_ENVELOPE,
+  PAIRING_TTL_MS,
+  createPairing,
+  isPairingExpired,
+  joinPairing,
+  mayCancelPairing,
+  pairingPublic,
+  pairingStatus,
+  parsePairingCode,
+  putEnvelope,
+  randomPairingCode,
+  type PairingState,
   providerErrorReason,
   openAccountLock,
   randomToken,
@@ -213,6 +225,8 @@ interface Env {
   ORG_DESK: DurableObjectNamespace<OrgDesk>;
   ACCOUNT_FLOWS: DurableObjectNamespace<AccountFlow>;
   ACCOUNT_LOCKS: DurableObjectNamespace<AccountLockBox>;
+  /** Pässe per QR-Code oder Kurzcode übertragen (#732): ein Objekt je Kurzcode, drei Minuten. */
+  PAIRINGS: DurableObjectNamespace<PassPairing>;
   /** Anmeldung mit Google (`wrangler secret put GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`). Fehlen sie, ist der Anbieter nicht eingerichtet. */
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
@@ -326,6 +340,11 @@ function orgStub(env: Env, code: string): DurableObjectStub<OrgRoom> {
 function seriesStub(env: Env, code: string): DurableObjectStub<SeriesRoom> {
   const namespace = env.ROOM_JURISDICTION === 'none' ? env.SERIES : env.SERIES.jurisdiction('eu');
   return namespace.get(namespace.idFromName(code));
+}
+
+function pairingStub(env: Env, code: string): DurableObjectStub<PassPairing> {
+  const namespace = env.ROOM_JURISDICTION === 'none' ? env.PAIRINGS : env.PAIRINGS.jurisdiction('eu');
+  return namespace.get(namespace.idFromName(`kopplung:${code}`));
 }
 
 function flowStub(env: Env, name: string): DurableObjectStub<AccountFlow> {
@@ -920,6 +939,50 @@ export default {
       const status = stored && stored.size === length ? await stub.commit(id, secret, length) : 400;
       if (status !== 200) await env.PACKAGES.delete(id);
       return json({}, status, noStore);
+    }
+
+    // Pässe per QR-Code oder Kurzcode übertragen (#732). Logik in `packages/online/src/pairing.ts`.
+    if (url.pathname === '/kopplung' || url.pathname.startsWith('/kopplung/')) {
+      if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      const limiter = attemptStub(env, request.headers.get('CF-Connecting-IP') ?? 'unbekannt');
+      if (url.pathname === '/kopplung') {
+        if (request.method !== 'POST') return json({ error: 'method' }, 405, cors);
+        const body = await readJson(request, 2048);
+        if (!body) return json({ error: 'body' }, 400, noStore);
+        for (let attempt = 0; attempt < 5; attempt++) {
+          const code = randomPairingCode();
+          const token = randomToken(24);
+          const status = await pairingStub(env, code).create(code, body, token);
+          if (status === 200) return json({ code, token, expires: Date.now() + PAIRING_TTL_MS }, 200, noStore);
+          if (status !== 409) return json({ error: 'body' }, status, noStore);
+        }
+        return json({ error: 'busy' }, 503, noStore);
+      }
+      const match = /^\/kopplung\/([^/]+)(?:\/(beitreten|stand|umschlag|abbrechen))?$/.exec(url.pathname);
+      const code = match ? parsePairingCode(match[1]) : null;
+      if (!match || !code) return json({ error: 'code' }, 404, noStore);
+      const stub = pairingStub(env, code);
+      const action = match[2];
+      // Nachschlagen und Beitreten zählen Fehlversuche je Absender, damit niemand fremde Kurzcodes durchprobiert.
+      if (!action || action === 'beitreten') {
+        if (await limiter.blocked()) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(ATTEMPT_WINDOW_MS / 1000) });
+      }
+      if (!action) {
+        if (request.method !== 'GET') return json({ error: 'method' }, 405, cors);
+        const view = await stub.view();
+        if (!view) {
+          await limiter.miss();
+          return json({ error: 'missing' }, 404, noStore);
+        }
+        return json(view, 200, noStore);
+      }
+      if (request.method !== 'POST') return json({ error: 'method' }, 405, cors);
+      const body = await readJson(request, action === 'umschlag' ? PAIRING_MAX_ENVELOPE + 1024 : 2048);
+      if (!body) return json({ error: 'body' }, 400, noStore);
+      const result = await stub.act(action, body, action === 'beitreten' ? randomToken(24) : '');
+      if (result.status === 404 && action === 'beitreten') await limiter.miss();
+      return json(result.reply ? (JSON.parse(result.reply) as Record<string, unknown>) : {}, result.status, noStore);
     }
 
     // Anmeldung mit Google oder Microsoft (#154): welche Anbieter sind eingerichtet?
@@ -2235,6 +2298,68 @@ export class AccountLockBox extends DurableObject<Env> {
 }
 
 /** Zählt je Absender (Adresse) die Anfragen an nicht vorhandene Sicherungen; Logik in `packages/online/src/attempts.ts`. */
+/**
+ * Ein Kopplungsvorgang (#732): ein Objekt je Kurzcode, in der EU, höchstens drei Minuten. Nach dem Abholen des Umschlags
+ * oder dem Abbrechen ist er sofort weg. Logik in `packages/online/src/pairing.ts`.
+ */
+export class PassPairing extends DurableObject<Env> {
+  private async load(): Promise<PairingState | null> {
+    const state = (await this.ctx.storage.get<PairingState>('pairing')) ?? null;
+    if (state && isPairingExpired(state, Date.now())) {
+      await this.ctx.storage.deleteAll();
+      return null;
+    }
+    return state;
+  }
+
+  /** 200 angelegt, 409 Code schon vergeben, 400 ungültig. */
+  async create(code: string, body: unknown, token: string): Promise<number> {
+    if (await this.load()) return 409;
+    const result = createPairing(code, body, token, Date.now());
+    if ('status' in result) return result.status;
+    await this.ctx.storage.put('pairing', result.state);
+    await this.ctx.storage.setAlarm(result.state.createdAt + PAIRING_TTL_MS);
+    return 200;
+  }
+
+  async view(): Promise<ReturnType<typeof pairingPublic> | null> {
+    const state = await this.load();
+    return state ? pairingPublic(state) : null;
+  }
+
+  async act(action: string, body: unknown, token: string): Promise<{ status: number; reply?: string }> {
+    const state = await this.load();
+    if (!state) return { status: 404 };
+    if (action === 'beitreten') {
+      const result = joinPairing(state, body, token);
+      if ('status' in result) return { status: result.status };
+      await this.ctx.storage.put('pairing', result.state);
+      return { status: 200, reply: JSON.stringify({ token }) };
+    }
+    if (action === 'stand') {
+      const result = pairingStatus(state, body);
+      if (result.done) await this.ctx.storage.deleteAll();
+      return { status: result.status, ...(result.reply ? { reply: JSON.stringify(result.reply) } : {}) };
+    }
+    if (action === 'umschlag') {
+      const result = putEnvelope(state, body);
+      if ('status' in result) return { status: result.status };
+      await this.ctx.storage.put('pairing', result.state);
+      return { status: 200 };
+    }
+    if (action === 'abbrechen') {
+      if (!mayCancelPairing(state, body)) return { status: 401 };
+      await this.ctx.storage.deleteAll();
+      return { status: 200 };
+    }
+    return { status: 404 };
+  }
+
+  override async alarm(): Promise<void> {
+    await this.ctx.storage.deleteAll();
+  }
+}
+
 export class AttemptLimiter extends DurableObject<Env> {
   async blocked(): Promise<boolean> {
     return isBlocked((await this.ctx.storage.get<AttemptState>('attempts')) ?? null, Date.now());

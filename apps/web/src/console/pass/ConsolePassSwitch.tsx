@@ -5,6 +5,7 @@ import { Avatar } from '../../components/Avatar';
 import { t } from '../../i18n';
 import { passBook, type PassEntry } from '../../lib/passes';
 import { afterFailure, askAtStart, checkPin, createPinLock, loadAttempts, PIN_MAX, PIN_MIN, remainingSeconds, saveAttempts, setAskAtStart, takeStartAsk, validPin } from '../../lib/passLock';
+import { GAME_SERVER } from '../../lib/online';
 import { navigate, paths } from '../../lib/router';
 import { newPass, removePass, switchPass, syncPassEntry } from '../../lib/playerPass';
 
@@ -163,6 +164,28 @@ export function ConsolePassSwitch({ onClose }: { onClose: () => void }) {
             );
           })}
         </KnsList>
+        {GAME_SERVER && (
+          <>
+            <KnsActionRow
+              label={t('passes.fetch')}
+              action="›"
+              onAction={() => {
+                onClose();
+                navigate(paths.passFetch);
+              }}
+            />
+            {entries.some((entry) => !entry.guest) && (
+              <KnsActionRow
+                label={t('passes.send')}
+                action="›"
+                onAction={() => {
+                  onClose();
+                  navigate(paths.passSend);
+                }}
+              />
+            )}
+          </>
+        )}
         <KnsActionRow label={t('passes.guest')} hint={t('passes.guestHint')} action="›" onAction={() => newPass({ guest: true })} />
         <KnsActionRow
           label={t('pass.chronik.link')}

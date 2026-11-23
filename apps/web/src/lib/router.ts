@@ -40,6 +40,10 @@ export type Route =
   | { name: 'pass'; tab?: string }
   | { name: 'account'; ticket?: string; provider?: string; error?: string; reason?: string }
   | { name: 'passView'; key: string }
+  /** Pässe per QR-Code oder Kurzcode übertragen (#732): holen (dieses Gerät zeigt den Code), schicken, Code eingelöst. */
+  | { name: 'passFetch' }
+  | { name: 'passSend' }
+  | { name: 'pairing'; code: string }
   | { name: 'imprint' }
   | { name: 'privacy' }
   /** Schauseite der Konsolen-Bausteine (#636), nur für Entwicklung und Abnahme. */
@@ -99,6 +103,9 @@ export function parseRoute(hash: string): Route {
   }
   if (parts[0] === 'konto') return { name: 'account', ...(params.ticket ? { ticket: params.ticket } : {}), ...(params.anbieter ? { provider: params.anbieter } : {}), ...(params.fehler ? { error: params.fehler } : {}), ...(params.grund ? { reason: params.grund.slice(0, 80).replace(/[^A-Za-z0-9_. -]/g, '') } : {}) };
   if (parts[0] === 'pass' && parts[1] === 'ansehen') return { name: 'passView', key: params.k ?? '' };
+  if (parts[0] === 'pass' && parts[1] === 'holen') return { name: 'passFetch' };
+  if (parts[0] === 'pass' && parts[1] === 'schicken') return { name: 'passSend' };
+  if (parts[0] === 'koppeln' && parts[1]) return { name: 'pairing', code: parts[1].slice(0, 20) };
   if (parts[0] === 'pass') return params.reiter ? { name: 'pass', tab: params.reiter } : { name: 'pass' };
   if (parts[0] === 'einzelspieler') {
     const count = Number(params.spieler);
@@ -159,6 +166,9 @@ export const paths = {
   helper: (tool: HelperTool) => `#/helfer/${tool}`,
   pass: '#/pass',
   account: '#/konto',
+  passFetch: '#/pass/holen',
+  passSend: '#/pass/schicken',
+  pairing: (code: string) => `#/koppeln/${encodeURIComponent(code)}`,
   imprint: '#/impressum',
   privacy: '#/datenschutz',
   /** Schauseite der Konsolen-Bausteine (#636). */

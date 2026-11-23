@@ -33,6 +33,15 @@ export interface PassEntry {
   lock?: PinLock;
 }
 
+/** Ein Pass zum Übertragen auf ein anderes Gerät (#732): Anzeigedaten und alle Werte, die zum Pass gehören. */
+export interface TransferPass {
+  entry: Omit<PassEntry, 'id'>;
+  data: Record<string, string>;
+}
+
+/** Raum-Kennung des Passes (`storage.deviceToken`); daran erkennt ein Gerät dieselbe Person wieder. */
+const DEVICE_TOKEN_KEY = 'brett-und-blatt:geraet';
+
 export const PASSES_KEY = 'brett-und-blatt:paesse';
 export const ACTIVE_PASS_KEY = 'brett-und-blatt:pass-aktiv';
 const STASH_PREFIX = 'brett-und-blatt:pass:';
@@ -247,7 +256,82 @@ export function createPassBook(store: Store) {
     return true;
   }
 
-  return { list, activeId, activeIsGuest, setLock, touch, switchTo, createNew, remove, updateStored };
+  /** Alle Daten eines Passes (aktiv oder beiseite gelegt) zum Übertragen auf ein anderes Gerät (#732). Gäste gibt es nicht. */
+  function exportPass(id: string): TransferPass | null {
+    const entry = list().find((e) => e.id === id);
+    if (!entry || entry.guest) return null;
+    const data: Record<string, string> = {};
+    if (id === activeId()) {
+      for (const key of store.keys().filter(isScoped)) {
+        const value = store.get(key);
+        if (value !== null) data[key] = value;
+      }
+    } else {
+      const prefix = `${STASH_PREFIX}${id}:`;
+      for (const key of store.keys().filter((k) => k.startsWith(prefix))) {
+        const value = store.get(key);
+        if (value !== null) data[key.slice(prefix.length)] = value;
+      }
+    }
+    const { id: _id, ...rest } = entry;
+    return { entry: rest, data };
+  }
+
+  /** Raum-Kennung eines Passes auf diesem Gerät; erkennt dieselbe Person wieder. */
+  function tokenOf(id: string): string | null {
+    const raw = id === activeId() ? store.get(DEVICE_TOKEN_KEY) : store.get(`${STASH_PREFIX}${id}:${DEVICE_TOKEN_KEY}`);
+    return raw;
+  }
+
+  /**
+   * Nimmt einen übertragenen Pass auf (#732). Gibt es dieselbe Person (gleiche Raum-Kennung) schon, kommen nur fehlende
+   * Werte dazu – der Abgleich der Pass-Blöcke führt den Rest zusammen. Sonst wird ein neuer Pass angelegt; hat das Gerät
+   * noch keinen aktiven Pass, wird er gleich aktiv (dann neu laden). Ergebnis: Kennung, ob es ihn schon gab, ob er aktiv wurde.
+   */
+  function importPass(item: TransferPass): { id: string; existed: boolean; activated: boolean } | null {
+    const data = cleanTransferData(item.data);
+    const token = data[DEVICE_TOKEN_KEY] ?? null;
+    const entries = list();
+    const existing = token ? entries.find((e) => tokenOf(e.id) === token) : undefined;
+    const fill = (id: string) => {
+      const active = id === activeId();
+      for (const [key, value] of Object.entries(data)) {
+        const target = active ? key : `${STASH_PREFIX}${id}:${key}`;
+        if (store.get(target) === null) store.set(target, value);
+      }
+    };
+    if (existing) {
+      fill(existing.id);
+      if (!existing.lock && item.entry.lock) setLock(existing.id, cleanPinLock(item.entry.lock) ?? null);
+      return { id: existing.id, existed: true, activated: false };
+    }
+    if (entries.length >= MAX_PASSES) return null;
+    const id = randomId();
+    const lock = cleanPinLock(item.entry.lock);
+    const crest = cleanCrest(item.entry.crest);
+    const entry: PassEntry = { id, name: String(item.entry.name ?? '').slice(0, 40), avatar: String(item.entry.avatar ?? '').slice(0, 20), hasCode: item.entry.hasCode === true, ...(crest ? { crest } : {}), ...(lock ? { lock } : {}) };
+    if (activeId() === null) {
+      // Noch kein Pass auf diesem Gerät: Was hier ohne Pass lag (z. B. eine frische Kennung), weicht dem übertragenen Pass.
+      purgeActiveData();
+      for (const [key, value] of Object.entries(data)) store.set(key, value);
+      saveList([...list(), entry]);
+      store.set(ACTIVE_PASS_KEY, id);
+      return { id, existed: false, activated: true };
+    }
+    for (const [key, value] of Object.entries(data)) store.set(`${STASH_PREFIX}${id}:${key}`, value);
+    saveList([...list(), entry]);
+    return { id, existed: false, activated: false };
+  }
+
+  /** Nur Schlüssel, die zu einem Pass gehören, mit Textwerten; alles andere wird verworfen. */
+  function cleanTransferData(value: unknown): Record<string, string> {
+    const out: Record<string, string> = {};
+    if (!value || typeof value !== 'object') return out;
+    for (const [key, raw] of Object.entries(value as Record<string, unknown>)) if (isScoped(key) && typeof raw === 'string') out[key] = raw;
+    return out;
+  }
+
+  return { list, activeId, activeIsGuest, setLock, touch, switchTo, createNew, remove, updateStored, exportPass, importPass };
 }
 
 // ---------------------------------------------------------------- Browser

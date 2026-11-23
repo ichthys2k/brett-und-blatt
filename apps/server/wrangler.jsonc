@@ -21,7 +21,8 @@
       { "name": "ORG_DESK", "class_name": "OrgDesk" },
       { "name": "ACCOUNT_FLOWS", "class_name": "AccountFlow" },
       { "name": "ACCOUNT_LOCKS", "class_name": "AccountLockBox" },
-      { "name": "PACKAGE_SHARES", "class_name": "PackageShare" }
+      { "name": "PACKAGE_SHARES", "class_name": "PackageShare" },
+      { "name": "PAIRINGS", "class_name": "PassPairing" }
     ]
   },
   // Geteilte Anki-Pakete mit Medien (#101, L7): verschlüsselte Bytes, Rechtsraum EU (nachträglich nicht änderbar).
@@ -39,7 +40,9 @@
     { "tag": "v9", "new_sqlite_classes": ["SeriesRoom"] },
     { "tag": "v10", "new_sqlite_classes": ["AccountFlow", "AccountLockBox"] },
     { "tag": "v11", "new_sqlite_classes": ["OrgRoom", "OrgDesk"] },
-    { "tag": "v12", "new_sqlite_classes": ["PackageShare"] }
+    { "tag": "v12", "new_sqlite_classes": ["PackageShare"] },
+    // Pässe per QR-Code oder Kurzcode übertragen (#732): kurzlebiger Kopplungsvorgang.
+    { "tag": "v13", "new_sqlite_classes": ["PassPairing"] }
   ],
   "vars": {
     // Von diesen Seiten aus dürfen Räume erstellt und betreten werden – nur die echten Adressen (#322).

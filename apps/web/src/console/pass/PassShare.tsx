@@ -69,7 +69,7 @@ export function ConsolePartialPass({ link = false }: { link?: boolean }) {
   if (!isPartialPass()) return null;
   return (
     <KnsSection title={t('pass.partial.title')} hint={`${t('pass.partial.text')} ${t('pass.partial.how')}`} className="kns-rescue">
-      {link && <KnsLinkRow label={t('pass.partial.go')} href={paths.account} />}
+      {link && <KnsLinkRow label={t('pass.partial.go')} href={paths.passFetch} />}
     </KnsSection>
   );
 }
