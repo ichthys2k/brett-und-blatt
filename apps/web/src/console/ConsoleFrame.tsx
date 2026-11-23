@@ -11,6 +11,7 @@ import { CONSOLE_TABS, neighborTab, placeForRoute, type ConsoleTab } from './con
 import { QuickAccess } from './QuickAccess';
 import { useKnsLayout } from './useKnsLayout';
 import './console.css';
+import { logoTap } from '../lib/snesEgg';
 
 /** Tastenhinweise, wenn ein Bildschirm keine eigenen meldet. */
 export const CONSOLE_PROMPTS: readonly PromptItem[] = [
@@ -126,7 +127,10 @@ export function ConsoleFrame({ tab, prompts, children }: { tab: ConsoleTab | nul
   return (
     <div className="kns-frame">
       <header className="kns-bar">
-        <span className="kns-brand">Brett &amp; Blatt</span>
+        {/* Easter Egg (#596): Siebenmal schnell aufs Logo tippen öffnet „Brett & Blatt 16“ (SNES). Bewusst kein Knopf – es ist ein Geheimnis. */}
+        <span className="kns-brand" onClick={logoTap}>
+          Brett &amp; Blatt
+        </span>
         {!portrait && tabs}
         <ConsoleStatus compact={portrait} />
         <button type="button" className="kns-quick-button" aria-label={t('console.quick')} aria-haspopup="dialog" onClick={() => setQuickOpen(true)}>

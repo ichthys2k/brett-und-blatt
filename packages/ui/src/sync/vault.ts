@@ -130,11 +130,15 @@ async function request(serverUrl: Server, id: string, init?: RequestInit): Promi
 
 export async function fetchRemote(serverUrl: Server, id: string): Promise<Remote | null> {
   const res = await request(serverUrl, id);
-  if (res.status === 404) return null;
+  if (res.status === 404) {
+    markKnown(id, false);
+    return null;
+  }
   if (res.status === 429) throw new SyncError('Zu viele Fehlversuche von diesem Anschluss. Bitte in einer Stunde noch einmal versuchen.');
   if (!res.ok) throw new SyncError(OFFLINE);
   const remote = (await res.json()) as Remote;
   if (remote.data === REVOKED) throw new SyncError('Diese Rettungskarte gilt nicht mehr. Frag nach der neuen.');
+  markKnown(id, true);
   return remote;
 }
 
@@ -152,6 +156,51 @@ export async function revokeRemote(serverUrl: Server, id: string): Promise<void>
     if (await putRemote(serverUrl, id, REVOKED, current?.rev ?? 0)) return;
   }
   throw new SyncError('Die alte Rettungskarte ließ sich nicht sperren. Später noch einmal versuchen.');
+}
+
+/**
+ * Sicherungen, von denen dieses Gerät weiß, dass es sie beim Server gibt (#749). Für sie darf es lesen; für alle anderen
+ * schreibt es zuerst („anlegen oder Konflikt“), denn jedes Lesen einer nicht vorhandenen Sicherung zählt der Server als
+ * Fehlversuch – an einer Schule hinter einer Adresse wären die schnell aufgebraucht.
+ */
+const KNOWN_IDS_KEY = 'brett-und-blatt:sicherung-bekannt';
+const KNOWN_IDS_MAX = 400;
+let knownIds: Set<string> | null = null;
+
+function known(): Set<string> {
+  if (knownIds) return knownIds;
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(KNOWN_IDS_KEY) ?? '[]') as unknown;
+    knownIds = new Set(Array.isArray(raw) ? raw.filter((id): id is string => typeof id === 'string' && /^[0-9a-f]{32}$/.test(id)) : []);
+  } catch {
+    knownIds = new Set();
+  }
+  return knownIds;
+}
+
+function markKnown(id: string, exists: boolean): void {
+  const set = known();
+  if (exists === set.has(id)) return;
+  if (exists) set.add(id);
+  else set.delete(id);
+  try {
+    window.localStorage.setItem(KNOWN_IDS_KEY, JSON.stringify([...set].slice(-KNOWN_IDS_MAX)));
+  } catch {
+    // ohne Speicher wird nur öfter geschrieben statt gelesen
+  }
+}
+
+/** Schreiben mit Stand `rev`: angelegt bzw. gespeichert, oder der aktuelle Stand des Servers (Konflikt). Zählt nie als Fehlversuch. */
+async function putOrConflict(serverUrl: Server, id: string, data: string, rev: number): Promise<{ ok: true } | { ok: false; remote: Remote | null }> {
+  const res = await request(serverUrl, id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data, rev }) });
+  if (res.status === 410) throw new SyncError('Diese Rettungskarte gilt nicht mehr.');
+  if (res.status === 409) {
+    const body = (await res.json().catch(() => ({}))) as Partial<Remote>;
+    if (body.data === REVOKED) throw new SyncError('Diese Rettungskarte gilt nicht mehr.');
+    return { ok: false, remote: typeof body.data === 'string' && typeof body.rev === 'number' ? { data: body.data, rev: body.rev } : null };
+  }
+  if (!res.ok) throw new SyncError(OFFLINE);
+  return { ok: true };
 }
 
 /** Schreibt; true bei Erfolg, false wenn inzwischen ein anderes Gerät geschrieben hat. */
@@ -191,8 +240,19 @@ export const SYNC_BLOCK_MAX_BYTES = 64 * 1024;
  * Schreiben erneut). `missingIsError`: Fehlt der Block beim Server, ist das ein Fehler (falsch abgeschriebener Code).
  */
 export async function syncBlockWithKeys<T>(block: SyncBlock<T>, keys: VaultKeys, missingIsError: boolean): Promise<void> {
+  // Unbekannt und kein eingetippter Code (#749): erst anlegen. Gibt es den Block schon, liefert der Konflikt seinen Stand –
+  // ohne dass ein Lesen ins Leere als Fehlversuch zählt.
+  let first: Remote | null | undefined;
+  if (!missingIsError && !known().has(keys.id)) {
+    const sealed = await seal(keys, { v: 1, [block.field]: block.read() });
+    if (sealed.length > SYNC_BLOCK_MAX_BYTES) throw new SyncError('Diese Daten sind für die Sicherung zu groß geworden.');
+    const tried = await putOrConflict(block.serverUrl, keys.id, sealed, 0);
+    markKnown(keys.id, true);
+    if (tried.ok) return;
+    first = tried.remote;
+  }
   for (let attempt = 0; attempt < 4; attempt++) {
-    const remote = await fetchRemote(block.serverUrl, keys.id);
+    const remote = first !== undefined && attempt === 0 ? first : await fetchRemote(block.serverUrl, keys.id);
     if (!remote && missingIsError) throw new SyncError('Zu diesem Code gibt es keine Sicherung. Bitte genau abschreiben.');
     const remoteValue = remote ? await openBlock(block, keys, remote.data) : null;
     const merged = remoteValue ? block.merge(remoteValue, block.read()) : block.read();
@@ -208,7 +268,9 @@ export async function syncBlockWithKeys<T>(block: SyncBlock<T>, keys: VaultKeys,
 /** Ein Abgleich über den Rettungscode. */
 async function syncWith<T>(block: SyncBlock<T>, code: string, requireExisting: boolean): Promise<void> {
   const keys = await keysFromCode(code, block.salt);
-  const others = await touchOtherBlocks(block.serverUrl, code, block.salt);
+  // Nur beim Eintippen eines Codes nachsehen, ob er zu einem anderen Spiel gehört (#749): Jedes Lesen ins Leere zählt beim
+  // Server als Fehlversuch, und der Abgleich läuft oft.
+  const others = requireExisting ? await touchOtherBlocks(block.serverUrl, code, block.salt) : false;
   await syncBlockWithKeys(block, keys, requireExisting && !others);
 }
 
