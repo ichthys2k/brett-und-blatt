@@ -301,3 +301,14 @@ export async function loadPackLight(id: string): Promise<StoredPack | null> {
     db.close();
   }
 }
+
+/** Alle Pakete ohne Medien, neueste zuerst (für die Paketauswahl der Paar-Spiele, #581). */
+export async function listPacksLight(): Promise<StoredPack[]> {
+  const db = await open();
+  try {
+    const all = await result(db.transaction(PACKS).objectStore(PACKS).getAll() as IDBRequest<StoredPack[]>);
+    return all.sort((a, b) => b.importedAt - a.importedAt);
+  } finally {
+    db.close();
+  }
+}

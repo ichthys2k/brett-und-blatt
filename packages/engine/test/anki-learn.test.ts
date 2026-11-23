@@ -208,7 +208,7 @@ describe('Lernbuch der eigenen Sammlung', () => {
   });
 });
 
-import { applyGameResults, decodePairsOption, dueRowIds, encodePairsOption, noteIdOfRow, rowIdOf, packsOf } from '../src';
+import { applyGameResults, decodePairsOption, dueRowIds, dueRowIdsOfCards, encodePairsOption, noteIdOfRow, rowIdOf, packsOf } from '../src';
 
 describe('Lernen beim Spielen', () => {
   const setup = () => {
@@ -266,6 +266,27 @@ describe('Lernen beim Spielen', () => {
     // nach 11 Minuten sind beide fällig, die neuen weiterhin nicht
     expect([...dueRowIds(c, first.book, ids, T0 + 11 * 60_000)].sort()).toEqual([ids[0]!, ids[1]!].sort());
     expect(packsOf(c)).toEqual([]); // Standardstapel ist kein Paket
+  });
+  it('findet fällige Zeilen auch im Lernstand eines importierten Pakets (#581)', () => {
+    const c = setup();
+    const ids = c.notes.map((n) => rowIdOf(n.id));
+    const first = applyGameResults(c, emptyLearnBook(crt), [{ row: ids[0]!, sure: true }, { row: ids[1]!, sure: true }], T0);
+    // dieselben Karten, wie sie in einem Paket lägen: gleiches Ergebnis wie aus dem Lernbuch
+    const cards = learnCards(c, first.book);
+    for (const at of [T0 + 60_000, T0 + 11 * 60_000]) expect([...dueRowIdsOfCards(cards, crt, ids, at)].sort()).toEqual([...dueRowIds(c, first.book, ids, at)].sort());
+    // Anki-Kennungen statt abgeleiteter; je Notiz zählt die Karte mit der kleinsten Vorlagennummer
+    const today = dayNumber(crt, T0);
+    const nid = c.notes[2]!.id;
+    const base = { ...cards[2]!, nid, type: CARD_REVIEW, ivl: 3, reps: 2 };
+    const imported = [
+      { ...base, id: 900, ord: 1, queue: 2, due: today - 1 }, // Rückseite fällig
+      { ...base, id: 901, ord: 0, queue: 2, due: today + 4 }, // Vorderseite nicht
+    ];
+    expect(dueRowIdsOfCards(imported, crt, [ids[2]!], T0).size).toBe(0);
+    expect([...dueRowIdsOfCards(imported, crt, [ids[2]!, 'p-123456'], T0 + 5 * DAYMS)]).toEqual([ids[2]!]);
+    // ausgesetzte und neue Karten zählen nicht
+    expect(dueRowIdsOfCards([{ ...base, ord: 0, queue: -1, due: today }], crt, [ids[2]!], T0).size).toBe(0);
+    expect(dueRowIdsOfCards([{ ...base, ord: 0, type: 0, queue: 0, due: 1 }], crt, [ids[2]!], T0).size).toBe(0);
   });
 });
 
