@@ -31,3 +31,16 @@ describe('Sicherungen (W-018)', () => {
     expect(BACKUP_ID_PATTERN.test('0123456789ABCDEF0123456789ABCDEF')).toBe(false);
   });
 });
+
+describe('Widerrufene Sicherung (#734, neue Rettungskarte)', () => {
+  it('nimmt nach dem Widerruf keinen Stand mehr an, auch nicht mit passender Nummer', async () => {
+    const { BACKUP_REVOKED } = await import('../src');
+    const first = applyBackupPut(null, { data: 'QUJD', rev: 0 }, 1);
+    if (first.status !== 200) throw new Error('nicht gespeichert');
+    const revoked = applyBackupPut(first.stored, { data: BACKUP_REVOKED, rev: 1 }, 2);
+    expect(revoked.status).toBe(200);
+    if (revoked.status !== 200) return;
+    expect(applyBackupPut(revoked.stored, { data: 'QUJD', rev: 2 }, 3)).toEqual({ status: 410 });
+    expect(applyBackupPut(revoked.stored, { data: 'QUJD', rev: 0 }, 3)).toEqual({ status: 410 });
+  });
+});

@@ -6,11 +6,11 @@
  * Das Schloss ist ein gewöhnliches PIN-Schloss (`/schloss/…`) unter dem Namen `klasse:<Code>:<Anmeldekennung>`: Der Server
  * zählt Fehlversuche je Kind, nach zehn hilft die Leitung mit „Neue Emoji“.
  */
-import { PLAYER_EMOJIS, openPassLock, stretchSecret, type PlayerPass } from '@brett-und-blatt/ui/sync';
+import { PLAYER_EMOJIS, PLAYER_SALT, SyncError, fetchRemote, keysFromCode, open, openPassLock, parseCode, stretchSecret, type PlayerPass } from '@brett-und-blatt/ui/sync';
 import { classData } from './classes';
 import { classLockName } from './classPassesCore';
 import { passBook } from './passes';
-import { passServer, switchPass } from './playerPass';
+import { passServer, switchPass, syncPassEntry } from './playerPass';
 
 export const LOGIN_EMOJIS = PLAYER_EMOJIS;
 
@@ -95,8 +95,10 @@ export function passData(pass: PlayerPass): Record<string, string> {
  * Legt den geöffneten Pass auf dieses Gerät (oder findet ihn wieder) und wechselt hinein. Die Seite lädt danach neu.
  * `false`: Auf dem Gerät ist kein Platz für weitere Pässe.
  */
-export function adoptClassPass(pass: PlayerPass): boolean {
-  const result = passBook.importPass({ entry: { name: pass.name, avatar: pass.avatar, hasCode: true }, data: passData(pass) });
+export function adoptClassPass(pass: PlayerPass, extra: Record<string, string> = {}): boolean {
+  // Der bisherige Pass dieses Geräts bekommt zuerst seinen Eintrag, sonst gälte das Gerät als leer und er wiche dem neuen.
+  syncPassEntry();
+  const result = passBook.importPass({ entry: { name: pass.name, avatar: pass.avatar, hasCode: true }, data: { ...passData(pass), ...extra } });
   if (!result) return false;
   if (!result.activated && passBook.activeId() !== result.id) {
     // `switchPass` lädt die Seite neu.
@@ -106,4 +108,33 @@ export function adoptClassPass(pass: PlayerPass): boolean {
   window.location.hash = '#/';
   window.location.reload();
   return true;
+}
+
+/** Adresse für den QR-Code einer Rettungs- bzw. Klassenkarte (#734): öffnet den ganzen Pass auf dem Gerät, das ihn scannt. */
+export function rescueLink(syncCode: string): string {
+  return `${window.location.origin}${window.location.pathname}#/rettung/${encodeURIComponent(syncCode)}`;
+}
+
+/** Öffnet den Ausweis hinter einem Rettungscode, ohne ihn schon auf das Gerät zu legen. */
+export async function openRescue(input: string): Promise<{ code: string; pass: PlayerPass }> {
+  const code = parseCode(input);
+  if (!code) throw new SyncError('Das ist kein Rettungscode.');
+  const keys = await keysFromCode(code, PLAYER_SALT);
+  const remote = await fetchRemote(passServer, keys.id);
+  if (!remote) throw new SyncError('Zu diesem Rettungscode gibt es keinen Pass.');
+  let value: unknown;
+  try {
+    value = await open(keys, remote.data);
+  } catch {
+    throw new SyncError('Die Rettungskarte ließ sich nicht öffnen.');
+  }
+  const player = (value as { player?: Partial<PlayerPass> } | null)?.player;
+  if (!player || typeof player.token !== 'string' || player.token.length < 32) throw new SyncError('Die Rettungskarte ließ sich nicht öffnen.');
+  const pass: PlayerPass = { token: player.token, name: typeof player.name === 'string' ? player.name : '', avatar: typeof player.avatar === 'string' ? player.avatar : '', code: typeof player.code === 'string' ? player.code : null, ...(typeof player.passKey === 'string' ? { passKey: player.passKey } : {}) };
+  return { code, pass };
+}
+
+/** Legt einen mit der Rettungskarte geöffneten Pass auf das Gerät, samt Verbindung zur Sicherung (neuer Pass, nichts wird überschrieben). */
+export function adoptRescuedPass(code: string, pass: PlayerPass): boolean {
+  return adoptClassPass(pass, { 'brett-und-blatt:farbensortierer:sicherung': JSON.stringify({ code, lastSync: 0, passkeys: [] }) });
 }

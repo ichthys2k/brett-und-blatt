@@ -140,6 +140,8 @@ export interface Received {
 export async function receivePasses(session: PairingSession, envelope: string): Promise<Received> {
   const payload = (await openEnvelope(await keyFor(session), envelope)) as Payload | null;
   if (!payload || payload.v !== 1 || !Array.isArray(payload.passes)) throw new PairingError('Die Pässe ließen sich nicht öffnen. Bitte noch einmal versuchen.');
+  // Der bisherige Pass dieses Geräts bekommt zuerst seinen Eintrag, sonst gälte das Gerät als leer und er wiche dem neuen.
+  syncPassEntry();
   const names: string[] = [];
   let activated = false;
   let firstNew: string | undefined;

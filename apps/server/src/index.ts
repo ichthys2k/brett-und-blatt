@@ -770,6 +770,7 @@ export default {
         const result = await backupStub(env, id).save(body);
         if (result.status === 200) return json({ rev: result.stored.rev }, 200, noStore);
         if (result.status === 409) return json(result.current ? { data: result.current.data, rev: result.current.rev } : { rev: 0 }, 409, noStore);
+        if (result.status === 410) return json({ error: 'revoked' }, 410, noStore);
         return json({ error: result.error }, 400, noStore);
       }
       return json({ error: 'method' }, 405, cors);

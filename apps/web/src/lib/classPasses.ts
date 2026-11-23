@@ -1,9 +1,9 @@
-import { PLAYER_EMOJIS, PLAYER_SALT, SyncError, createPassLock, createPlayerLock, fetchRemote, hasPassLock, keysFromCode, putRemote, randomCode, randomPassKey, resetPassLock, revokePlayerLock, seal, stretchSecret, type PlayerPass } from '@brett-und-blatt/ui/sync';
+import { PLAYER_EMOJIS, PLAYER_SALT, SyncError, createPassLock, createPlayerLock, fetchRemote, formatCode, hasPassLock, keysFromCode, putRemote, randomCode, randomPassKey, removePassLock, resetPassLock, revokePlayerLock, revokeRemote, seal, stretchSecret, type PlayerPass } from '@brett-und-blatt/ui/sync';
 import { renderSVG } from 'uqr';
 import { classAct } from './classes';
 import { classLockName, mergeChildPasses, pickFreePlayerCode, randomLoginEmoji, randomPin, sanitizeChildPasses, type ChildPass, type ChildPasses, type ParsedChildName } from './classPassesCore';
-import { classLoginLink } from './classLogin';
-import { passServer, passSyncSoon, playerLink } from './playerPass';
+import { rescueLink } from './classLogin';
+import { passServer, passSyncSoon } from './playerPass';
 
 /*
  * Klassenausweise (#152): Die Leitung legt mit einer Namensliste auf einmal Pässe für die ganze Klasse an. Jeder bekommt Spielercode und
@@ -34,6 +34,17 @@ function randomToken(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** Neuer Rettungscode: legt den Ausweis unter einem freien Code als Block der gemeinsamen Sicherung ab. */
+async function freshRescueCode(pass: PlayerPass): Promise<string> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const candidate = randomCode();
+    const keys = await keysFromCode(candidate, PLAYER_SALT);
+    if (await fetchRemote(passServer, keys.id).catch(() => ({ data: '', rev: 0 }))) continue;
+    if (await putRemote(passServer, keys.id, await seal(keys, { v: 1, player: pass }), 0)) return candidate;
+  }
+  throw new SyncError('Kein freier Rettungscode gefunden. Noch einmal versuchen.');
+}
+
 /** Legt einen Ausweis mit Start-PIN für ein Kind an und trägt es in die Klasse ein. */
 async function createChildPass(classCode: string, entry: ParsedChildName): Promise<ChildPass> {
   const avatar = entry.avatar ?? PLAYER_EMOJIS[crypto.getRandomValues(new Uint8Array(1))[0]! % PLAYER_EMOJIS.length]!;
@@ -46,14 +57,7 @@ async function createChildPass(classCode: string, entry: ParsedChildName): Promi
   );
   const withCode: PlayerPass = { ...pass, code: playerCode };
   // Rettungscode des Kindes: der Ausweis als Block der gemeinsamen Sicherung, wie bei einem eigenen Pass.
-  let syncCode = '';
-  for (let attempt = 0; attempt < 3 && !syncCode; attempt++) {
-    const candidate = randomCode();
-    const keys = await keysFromCode(candidate, PLAYER_SALT);
-    if (await fetchRemote(passServer, keys.id)) continue;
-    if (await putRemote(passServer, keys.id, await seal(keys, { v: 1, player: withCode }), 0)) syncCode = candidate;
-  }
-  if (!syncCode) throw new SyncError('Kein freier Rettungscode gefunden. Noch einmal versuchen.');
+  const syncCode = await freshRescueCode(withCode);
   const pin = randomPin();
   await createPassLock(passServer, playerCode, await stretchSecret(playerCode, pin), syncCode, withCode);
   await revokePlayerLock(passServer, playerCode).catch(() => undefined);
@@ -106,6 +110,28 @@ export async function setupChildLogin(child: ChildPass, newEmoji = false): Promi
   return next;
 }
 
+/**
+ * Neue Klassenkarte (#734, Karte verloren oder weitergegeben): neuer Rettungscode, die alte Karte gilt sofort nicht mehr.
+ * Die Schlösser hängen an der Rettungskarte (Zurücksetzen); das Klassen-Schloss wird mit dem neuen Code neu angelegt, das
+ * Spielercode-Schloss aus der Zeit vor #733 entfällt. Wer die alte Karte schon eingelöst hat, behält, was er hat – den
+ * Passschlüssel tauscht eine neue Karte nicht.
+ */
+export async function newChildCard(child: ChildPass): Promise<ChildPass> {
+  const pass: PlayerPass = { token: child.token, name: child.name, avatar: child.avatar, code: child.playerCode, passKey: child.passKey };
+  const syncCode = await freshRescueCode(pass);
+  const oldProof = { syncCode: child.syncCode };
+  await removePassLock(passServer, child.playerCode, oldProof).catch(() => undefined);
+  if (child.login && child.emoji) {
+    const name = classLockName(child.classCode, child.login);
+    await removePassLock(passServer, name, oldProof).catch(() => undefined);
+    await createPassLock(passServer, name, await stretchSecret(name, child.emoji), syncCode, pass);
+  }
+  await revokeRemote(passServer, (await keysFromCode(child.syncCode, PLAYER_SALT)).id);
+  const next: ChildPass = { ...child, syncCode, at: Date.now() };
+  saveChildPasses(mergeChildPasses(loadChildPasses(), [next]));
+  return next;
+}
+
 /** Klassen-Login für alle Kinder einer Klasse, die noch keinen haben (Klassenausweise aus der Zeit vor #733). */
 export async function setupMissingLogins(classCode: string, onProgress: (done: number, total: number) => void): Promise<{ done: number; error?: string }> {
   const missing = loadChildPasses().filter((c) => c.classCode === classCode && !c.login);
@@ -134,27 +160,33 @@ export async function resetChildPin(entry: ChildPass): Promise<ChildPass> {
 
 const escape = (text: string) => text.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
 
-/** Druckansicht: je Kind eine Karte von 5 cm Höhe (zwei nebeneinander, fünf Reihen je A4-Seite) mit Bild, Name, QR-Code (Spielercode) und Start-PIN. Nichts davon geht an einen Server. */
+/**
+ * Klassenkarten (#734): Scheckkartenformat (ISO/IEC 7810 ID-1, 85,6 × 54 mm), zehn je A4 (2 × 5) mit Schnittmarken. Jede Karte ist
+ * zugleich die Rettungskarte: Gesicht, Name, die vier Bilder zum Merken und ein QR-Code mit dem Rettungscode, der den ganzen Pass
+ * öffnet (`#/rettung/<Code>`). Nichts davon geht an einen Server.
+ */
 export function printChildCards(entries: readonly ChildPass[], className: string): void {
   const win = window.open('', '_blank', 'width=900,height=1000');
   if (!win) return;
   const cards = entries
     .map((e) => {
-      // Mit Klassen-Login (#733): QR-Code führt zur Gesichterliste der Klasse, das Kind merkt sich nur die vier Bilder.
-      if (e.emoji) {
-        const qr = renderSVG(classLoginLink(e.classCode), { border: 1, whiteColor: '#ffffff', blackColor: '#000000' });
-        return `<div class="card"><div class="qr">${qr}</div><div class="info"><div class="name"><span class="av">${escape(e.avatar)}</span>${escape(e.name)}</div>
-<div class="row">Deine Bilder</div><div class="code">${escape(e.emoji)}</div><div class="small">Klasse ${escape(className)}: QR-Code scannen, Gesicht antippen, Bilder eingeben · spiele.lipponer.de</div></div></div>`;
-      }
-      const qr = renderSVG(playerLink(e.playerCode), { border: 1, whiteColor: '#ffffff', blackColor: '#000000' });
-      return `<div class="card"><div class="qr">${qr}</div><div class="info"><div class="name"><span class="av">${escape(e.avatar)}</span>${escape(e.name)}</div>
-<div class="row">Code <span class="code">${escape(e.playerCode)}</span></div><div class="row">PIN <span class="pin">${escape(e.pin)}</span></div><div class="small">Brett &amp; Blatt · spiele.lipponer.de · ${escape(className)}</div></div></div>`;
+      const qr = renderSVG(rescueLink(e.syncCode), { border: 1, whiteColor: '#ffffff', blackColor: '#000000' });
+      const secret = e.emoji
+        ? `<div class="label">Deine Bilder</div><div class="emoji">${escape(e.emoji)}</div>`
+        : `<div class="label">Spielercode und PIN</div><div class="emoji">${escape(e.playerCode)}</div><div class="pin">PIN ${escape(e.pin)}</div>`;
+      return `<div class="card"><div class="top"><span class="av">${escape(e.avatar)}</span><span class="name">${escape(e.name)}</span><span class="cls">${escape(className)}</span></div>
+<div class="body"><div class="qr">${qr}</div><div class="info">${secret}<div class="rescue">Rettungscode<br><b>${escape(formatCode(e.syncCode))}</b></div></div></div>
+<div class="foot">QR-Code scannen öffnet deinen Pass · spiele.lipponer.de · Karte gut aufheben</div></div>`;
     })
     .join('');
-  win.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Klassenausweise – ${escape(className)}</title>
-<style>@page{size:A4;margin:10mm}*{box-sizing:border-box}body{font:11pt system-ui,sans-serif;margin:0;color:#000}.grid{display:grid;grid-template-columns:repeat(2,95mm);grid-auto-rows:50mm}
-.card{display:flex;align-items:center;gap:3mm;height:50mm;padding:3mm;border:0.3mm dashed #000;break-inside:avoid}.qr{flex:none;width:34mm;height:34mm}.qr svg{width:100%;height:100%;display:block}.info{min-width:0;display:flex;flex-direction:column;gap:1.5mm}
-.name{display:flex;align-items:center;gap:2mm;font-size:14pt;font-weight:bold;overflow-wrap:anywhere}.av{font-size:20pt}.row{font-size:10pt}.code{font-size:15pt;letter-spacing:.05em}.pin{font:bold 15pt monospace;letter-spacing:.1em}.small{font-size:6.5pt;color:#444}</style></head>
-<body><div class="grid">${cards}</div><script>window.onload=function(){window.print()}</script></body></html>`);
+  win.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Klassenkarten – ${escape(className)}</title>
+<style>@page{size:A4;margin:8mm 15mm}*{box-sizing:border-box}body{font:9pt system-ui,sans-serif;margin:0;color:#000}
+.note{font-size:7pt;margin:0 0 2mm}.grid{display:grid;grid-template-columns:repeat(2,85.6mm);grid-auto-rows:54mm;gap:0}
+.card{width:85.6mm;height:54mm;padding:2.5mm 3mm;border:0.2mm dashed #888;break-inside:avoid;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.top{display:flex;align-items:center;gap:2mm}.av{font-size:15pt}.name{font-size:12pt;font-weight:bold;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cls{font-size:7pt;color:#444}
+.body{display:flex;gap:3mm;align-items:center}.qr{flex:none;width:28mm;height:28mm}.qr svg{width:100%;height:100%;display:block}
+.info{display:flex;flex-direction:column;gap:1mm;min-width:0}.label{font-size:7pt;color:#444;text-transform:uppercase;letter-spacing:.05em}.emoji{font-size:17pt;letter-spacing:.08em}.pin{font:bold 11pt monospace}
+.rescue{font-size:6.5pt;color:#333}.rescue b{font:bold 8pt monospace;letter-spacing:.03em}.foot{font-size:6pt;color:#555}</style></head>
+<body><p class="note">Klassenkarten ${escape(className)} – Scheckkartenformat, an den gestrichelten Linien ausschneiden. Dieser Bogen öffnet die Pässe der Klasse: im Lehrerzimmer verwahren, Reste schreddern.</p><div class="grid">${cards}</div><script>window.onload=function(){window.print()}</script></body></html>`);
   win.document.close();
 }

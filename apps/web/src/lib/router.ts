@@ -46,6 +46,8 @@ export type Route =
   | { name: 'pairing'; code: string }
   /** Klassen-Login (#733): Klasse wählen bzw. Gesichter einer Klasse. */
   | { name: 'classLogin'; code?: string }
+  /** Rettungs- bzw. Klassenkarte eingelöst (#734). */
+  | { name: 'rescueOpen'; code: string }
   | { name: 'imprint' }
   | { name: 'privacy' }
   /** Schauseite der Konsolen-Bausteine (#636), nur für Entwicklung und Abnahme. */
@@ -108,6 +110,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'pass' && parts[1] === 'holen') return { name: 'passFetch' };
   if (parts[0] === 'pass' && parts[1] === 'schicken') return { name: 'passSend' };
   if (parts[0] === 'koppeln' && parts[1]) return { name: 'pairing', code: parts[1].slice(0, 20) };
+  if (parts[0] === 'rettung' && parts[1]) return { name: 'rescueOpen', code: decodeURIComponent(parts[1]).slice(0, 40) };
   if (parts[0] === 'anmelden') return parts[1] ? { name: 'classLogin', code: decodeURIComponent(parts[1]) } : { name: 'classLogin' };
   if (parts[0] === 'pass') return params.reiter ? { name: 'pass', tab: params.reiter } : { name: 'pass' };
   if (parts[0] === 'einzelspieler') {
@@ -173,6 +176,7 @@ export const paths = {
   passSend: '#/pass/schicken',
   pairing: (code: string) => `#/koppeln/${encodeURIComponent(code)}`,
   classLoginStart: '#/anmelden',
+  rescueOpen: (code: string) => `#/rettung/${encodeURIComponent(code)}`,
   classLogin: (code: string) => `#/anmelden/${encodeURIComponent(code)}`,
   imprint: '#/impressum',
   privacy: '#/datenschutz',

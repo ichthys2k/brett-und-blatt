@@ -133,13 +133,32 @@ export async function fetchRemote(serverUrl: Server, id: string): Promise<Remote
   if (res.status === 404) return null;
   if (res.status === 429) throw new SyncError('Zu viele Fehlversuche von diesem Anschluss. Bitte in einer Stunde noch einmal versuchen.');
   if (!res.ok) throw new SyncError(OFFLINE);
-  return (await res.json()) as Remote;
+  const remote = (await res.json()) as Remote;
+  if (remote.data === REVOKED) throw new SyncError('Diese Rettungskarte gilt nicht mehr. Frag nach der neuen.');
+  return remote;
+}
+
+/** Inhalt einer widerrufenen Sicherung (#734); muss zu `BACKUP_REVOKED` im Server passen. */
+const REVOKED = 'WIDERRUFEN';
+
+/** Widerruft eine Sicherung (neue Rettungskarte, #734): Danach öffnet der alte Code nichts mehr und nimmt keinen Stand mehr an. */
+export async function revokeRemote(serverUrl: Server, id: string): Promise<void> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const current = await fetchRemote(serverUrl, id).catch((error: unknown) => {
+      if (error instanceof SyncError && error.message.startsWith('Diese Rettungskarte gilt nicht mehr')) return 'revoked' as const;
+      throw error;
+    });
+    if (current === 'revoked') return;
+    if (await putRemote(serverUrl, id, REVOKED, current?.rev ?? 0)) return;
+  }
+  throw new SyncError('Die alte Rettungskarte ließ sich nicht sperren. Später noch einmal versuchen.');
 }
 
 /** Schreibt; true bei Erfolg, false wenn inzwischen ein anderes Gerät geschrieben hat. */
 export async function putRemote(serverUrl: Server, id: string, data: string, rev: number): Promise<boolean> {
   const res = await request(serverUrl, id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data, rev }) });
   if (res.status === 409) return false;
+  if (res.status === 410) throw new SyncError('Diese Rettungskarte gilt nicht mehr.');
   if (!res.ok) throw new SyncError(OFFLINE);
   return true;
 }

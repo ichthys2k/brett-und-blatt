@@ -24,8 +24,15 @@ export interface StoredBackup {
   at: number;
 }
 
+/**
+ * Widerrufene Sicherung (#734, neue Rettungskarte): Wer den Code kennt, schreibt diesen Wert als Block. Danach nimmt der
+ * Server keinen Stand mehr an (410), sodass auch ein noch verbundenes Gerät die alte Karte nicht wieder gültig macht.
+ */
+export const BACKUP_REVOKED = 'WIDERRUFEN';
+
 export type BackupPutResult =
   | { status: 200; stored: StoredBackup }
+  | { status: 410 }
   | { status: 409; current: StoredBackup | null }
   | { status: 400; error: string };
 
@@ -35,6 +42,7 @@ export function applyBackupPut(current: StoredBackup | null, body: unknown, now:
   const { data, rev } = body as Record<string, unknown>;
   if (typeof data !== 'string' || data.length === 0 || data.length > BACKUP_MAX_BYTES || !/^[A-Za-z0-9+/=]+$/.test(data)) return { status: 400, error: 'data' };
   if (typeof rev !== 'number' || !Number.isInteger(rev) || rev < 0) return { status: 400, error: 'rev' };
+  if (current?.data === BACKUP_REVOKED) return { status: 410 };
   if (rev !== (current?.rev ?? 0)) return { status: 409, current };
   return { status: 200, stored: { data, rev: rev + 1, at: now } };
 }

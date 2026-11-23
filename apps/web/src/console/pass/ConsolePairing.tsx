@@ -24,6 +24,7 @@ import { passBook, type PassEntry } from '../../lib/passes';
 import { switchPass, syncPassEntry } from '../../lib/playerPass';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleQrScanner } from '../ConsoleCodeEntry';
+import { RescueEntry } from '../classes/ConsoleClassLogin';
 import { ConsoleFrame } from '../ConsoleFrame';
 
 /*
@@ -304,6 +305,7 @@ export function ConsolePassFetch() {
         {error && <KnsBanner tone="danger" action={<KnsButton onClick={renew}>{t('pairing.renew')}</KnsButton>}>{error}</KnsBanner>}
         {session && <PairingFlow key={session.code} session={session} onRenew={renew} />}
         <EnterCode title={t('pairing.otherShowsTitle')} hint={t('pairing.otherShowsHint')} />
+        <RescueEntry />
         <KnsSection>
           <KnsLinkRow label={t('passes.classLogin')} href={paths.classLoginStart} />
           <KnsLinkRow label={t('pairing.otherWays')} href={paths.account} />

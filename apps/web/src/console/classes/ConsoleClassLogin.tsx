@@ -1,10 +1,11 @@
 import { parseClassCode } from '@brett-und-blatt/online';
+import { parseCode, type PlayerPass } from '@brett-und-blatt/ui/sync';
 import { isPassError } from '../../lib/playerPass';
-import { KnsActionRow, KnsBanner, KnsButton, KnsEmpty, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection } from '@brett-und-blatt/ui';
+import { KnsActionRow, KnsBanner, KnsButton, KnsEmpty, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsTextRow } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { t } from '../../i18n';
-import { LOGIN_EMOJIS, adoptClassPass, forgetDeviceClass, loadDeviceClasses, loadLoginFaces, openClassLogin, rememberDeviceClass, type LoginFace } from '../../lib/classLogin';
+import { LOGIN_EMOJIS, adoptClassPass, adoptRescuedPass, openRescue, forgetDeviceClass, loadDeviceClasses, loadLoginFaces, openClassLogin, rememberDeviceClass, type LoginFace } from '../../lib/classLogin';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleEmojiKeypad, ConsoleQrScanner } from '../ConsoleCodeEntry';
 import { ConsoleFrame } from '../ConsoleFrame';
@@ -37,6 +38,7 @@ function ChooseClass() {
         <ConsoleEmojiKeypad key={round} length={6} onComplete={(code) => (parseClassCode(code) ? navigate(paths.classLogin(code)) : setRound((r) => r + 1))} />
         <ConsoleQrScanner accept={classCodeFrom} onFound={(code) => navigate(paths.classLogin(code))} />
       </KnsSection>
+      <RescueEntry />
       <KnsSection>
         <KnsLinkRow label={t('classLogin.otherWays')} href={paths.passFetch} />
       </KnsSection>
@@ -130,4 +132,67 @@ function ClassFaces({ code }: { code: string }) {
 export function ConsoleClassLogin({ code: raw }: { code?: string }) {
   const code = raw ? parseClassCode(raw) : null;
   return <ConsoleFrame tab="pass">{code ? <ClassFaces code={code} /> : <ChooseClass />}</ConsoleFrame>;
+}
+
+/** Liest einen Rettungscode aus einem gescannten QR-Code (`#/rettung/<Code>` oder alter Link mit `sicherung=`) oder Text. */
+export function rescueCodeFrom(raw: string): string | null {
+  const fromLink = /#\/rettung\/([^/?#\s]+)/.exec(raw)?.[1];
+  return parseCode(fromLink ? decodeURIComponent(fromLink) : raw);
+}
+
+/** „🆘 Ich habe eine Karte“: Rettungscode eintippen oder den QR-Code der Karte mit der Kamera dieses Geräts scannen. */
+export function RescueEntry() {
+  const [text, setText] = useState('');
+  const code = rescueCodeFrom(text);
+  return (
+    <KnsSection title={t('rescueLogin.title')} hint={t('rescueLogin.hint')}>
+      <KnsTextRow label={t('rescueLogin.field')} hint="XXXX-XXXX-XXXX-XXXX" autoComplete="off" value={text} onChange={setText} />
+      <KnsActionRow label={t('rescueLogin.open')} action="➡️" variant="primary" disabled={!code} onAction={() => code && navigate(paths.rescueOpen(code))} />
+      <ConsoleQrScanner accept={rescueCodeFrom} onFound={(found) => navigate(paths.rescueOpen(found))} />
+    </KnsSection>
+  );
+}
+
+/** Eingelöste Rettungs- bzw. Klassenkarte (`#/rettung/<Code>`, #734): Pass zeigen, dann auf diesem Gerät öffnen. */
+export function ConsoleRescueOpen({ code: raw }: { code: string }) {
+  const [found, setFound] = useState<{ code: string; pass: PlayerPass } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    openRescue(raw)
+      .then((result) => alive && setFound(result))
+      .catch((failure) => alive && setError(isPassError(failure) ? failure.message : t('classLogin.failed')));
+    return () => {
+      alive = false;
+    };
+  }, [raw]);
+  return (
+    <ConsoleFrame tab="pass">
+      <KnsPage title={t('rescueLogin.pageTitle')}>
+        {!found && !error && <KnsEmpty icon="⏳" title={t('classLogin.loading')} />}
+        {error && <KnsBanner tone="danger">{error}</KnsBanner>}
+        {found && (
+          <KnsSection title={`${found.pass.avatar} ${found.pass.name || t('passes.noName')}`} hint={t('rescueLogin.confirm')}>
+            <KnsActionRow
+              label={t('rescueLogin.openHere')}
+              action="🔓"
+              variant="primary"
+              disabled={busy}
+              onAction={() => {
+                setBusy(true);
+                if (!adoptRescuedPass(found.code, found.pass)) {
+                  setError(t('classLogin.full'));
+                  setBusy(false);
+                }
+              }}
+            />
+          </KnsSection>
+        )}
+        <KnsSection>
+          <KnsLinkRow label={t('pairing.back')} href={paths.pass} />
+        </KnsSection>
+      </KnsPage>
+    </ConsoleFrame>
+  );
 }

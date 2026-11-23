@@ -5,7 +5,8 @@ import { useState } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { QrCode } from '../../components/OnlineParts';
 import { LEARNING_NOTICE } from '../../lib/classLearning';
-import { createClassPasses, loadChildPasses, printChildCards, setupChildLogin, setupMissingLogins } from '../../lib/classPasses';
+import { createClassPasses, loadChildPasses, newChildCard, printChildCards, setupChildLogin, setupMissingLogins } from '../../lib/classPasses';
+import { askConfirm } from '@brett-und-blatt/ui';
 import { classLoginLink } from '../../lib/classLogin';
 import { parseNames } from '../../lib/classPassesCore';
 import { classAct, forgetClass, hiddenSections, openClassRoom, setSectionHidden } from '../../lib/classes';
@@ -348,6 +349,7 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
   const [name, setName] = useState(view.name);
   const [invite, setInvite] = useState(false);
   const [deviceLink, setDeviceLink] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
   const [board, setBoard] = useState(false);
   const [dissolving, setDissolving] = useState(false);
   const [names, setNames] = useState('');
@@ -414,23 +416,66 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
             }}
           />
         )}
-        {children.map((child) => (
+        {children.length > 0 && (
+          <KnsList>
+            {children.map((child) => {
+              const on = selected.includes(child.token);
+              return (
+                <KnsListItem
+                  key={child.playerCode}
+                  leading={on ? '☑' : '☐'}
+                  title={`${child.avatar} ${child.name}`}
+                  meta={child.emoji ? `Bilder ${child.emoji}` : 'Noch ohne Anmeldung mit Bildern'}
+                  label={`${child.name} ${on ? 'abwählen' : 'zum Drucken auswählen'}`}
+                  onActivate={() => setSelected(on ? selected.filter((t) => t !== child.token) : [...selected, child.token])}
+                  actions={
+                    <>
+                      <KnsButton
+                        variant="quiet"
+                        aria-label={`${child.emoji ? 'Neue Bilder' : 'Bilder einrichten'}: ${child.name}`}
+                        onClick={() =>
+                          void setupChildLogin(child, Boolean(child.emoji))
+                            .then((next) => {
+                              setChildren(loadChildPasses().filter((c) => c.classCode === code));
+                              onMessage(`Bilder für ${next.name}: ${next.emoji}. Karte neu drucken!`);
+                            })
+                            .catch(() => onMessage('Das ließ sich gerade nicht einrichten. Später noch einmal versuchen.'))
+                        }
+                      >
+                        🙂
+                      </KnsButton>
+                      <KnsButton
+                        variant="quiet"
+                        aria-label={`Neue Karte: ${child.name}`}
+                        onClick={async () => {
+                          if (!(await askConfirm({ title: `Neue Karte für ${child.name}?`, text: 'Die alte Karte gilt danach nicht mehr. Drucke die neue gleich aus.', action: 'Neue Karte' }))) return;
+                          void newChildCard(child)
+                            .then((next) => {
+                              setChildren(loadChildPasses().filter((c) => c.classCode === code));
+                              onMessage(`Neue Karte für ${next.name}; die alte gilt nicht mehr.`);
+                              printChildCards([next], view.name);
+                            })
+                            .catch(() => onMessage('Die neue Karte ließ sich gerade nicht ausstellen. Später noch einmal versuchen.'));
+                        }}
+                      >
+                        🔁
+                      </KnsButton>
+                    </>
+                  }
+                />
+              );
+            })}
+          </KnsList>
+        )}
+        {selected.length > 0 && (
           <KnsActionRow
-            key={child.playerCode}
-            label={`${child.avatar} ${child.name}`}
-            hint={child.emoji ? `Bilder ${child.emoji}` : 'Noch ohne Anmeldung mit Bildern'}
-            action={child.emoji ? 'Neue Bilder' : 'Einrichten'}
-            onAction={() =>
-              void setupChildLogin(child, Boolean(child.emoji))
-                .then((next) => {
-                  setChildren(loadChildPasses().filter((c) => c.classCode === code));
-                  onMessage(`Bilder für ${next.name}: ${next.emoji}`);
-                })
-                .catch(() => onMessage('Das ließ sich gerade nicht einrichten. Später noch einmal versuchen.'))
-            }
+            label={`${selected.length} ${selected.length === 1 ? 'Karte' : 'Karten'} drucken`}
+            action="🖨️"
+            variant="primary"
+            onAction={() => printChildCards(children.filter((c) => selected.includes(c.token)), view.name)}
           />
-        ))}
-        {children.length > 0 && <KnsActionRow label="Alle Karten drucken" hint="Die Karten zeigen die aktuellen Bilder jedes Kindes." action="🖨️" onAction={() => printChildCards(children, view.name)} />}
+        )}
+        {children.length > 0 && <KnsActionRow label="Alle Karten drucken" hint="Scheckkartenformat, zehn je Seite. Jede Karte ist zugleich die Rettungskarte des Kindes. 🙂 vergibt neue Bilder, 🔁 stellt eine neue Karte aus (die alte gilt dann nicht mehr)." action="🖨️" onAction={() => printChildCards(children, view.name)} />}
         {children.some((child) => child.login) && <KnsActionRow label="Klassengeräte einrichten" hint="Den Link oder QR-Code auf jedem Klassengerät öffnen: Es merkt sich die Klasse und zeigt die Gesichter." action="▦" onAction={() => setDeviceLink(true)} />}
       </KnsSection>
       <KnsSection>

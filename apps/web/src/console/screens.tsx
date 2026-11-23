@@ -34,6 +34,7 @@ const ConsoleAccount = lazy(() => import('./ConsolePass').then((m) => ({ default
 const ConsolePassFetch = lazy(() => import('./pass/ConsolePairing').then((m) => ({ default: m.ConsolePassFetch })));
 const ConsolePassSend = lazy(() => import('./pass/ConsolePairing').then((m) => ({ default: m.ConsolePassSend })));
 const ConsoleClassLogin = lazy(() => import('./classes/ConsoleClassLogin').then((m) => ({ default: m.ConsoleClassLogin })));
+const ConsoleRescueOpen = lazy(() => import('./classes/ConsoleClassLogin').then((m) => ({ default: m.ConsoleRescueOpen })));
 const ConsolePairingJoin = lazy(() => import('./pass/ConsolePairing').then((m) => ({ default: m.ConsolePairingJoin })));
 
 /** Nachgeladener Bildschirm; bis er da ist, bleibt die Fläche leer (meist nur einen Augenblick). */
@@ -100,6 +101,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsolePassView key={route.key} passKey={route.key} />);
     case 'pass':
       return later(<ConsolePass key={route.tab ?? ''} tab={route.tab} />);
+    case 'rescueOpen':
+      return later(<ConsoleRescueOpen key={route.code} code={route.code} />);
     case 'classLogin':
       return later(<ConsoleClassLogin key={route.code ?? ''} code={route.code} />);
     case 'passFetch':
