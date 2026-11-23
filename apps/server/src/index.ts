@@ -66,6 +66,7 @@ import {
   enrollMember,
   classLoginList,
   maySeekSchool,
+  classSchoolView,
   noteSchoolRequest,
   applySchool,
   askLogin,
@@ -184,6 +185,8 @@ import {
   detachClass,
   dropClass,
   requestClass,
+  schoolClassList,
+  maySeeSchoolClass,
   offerRoles,
   ORG_TTL_MS,
   ORG_KINDS,
@@ -838,6 +841,14 @@ export default {
         await classStub(env, code).noteSchool(asked.code, asked.name);
         const viewed = await classStub(env, code).act(JSON.stringify({ action: 'view', token: body.token }));
         return json(JSON.parse(viewed.body) as Record<string, unknown>, viewed.status, noStore);
+      }
+      // Schulleitung sieht eine Klasse ihrer Schule (#742): Rolle in der Schule prüfen, dann die Schulsicht der Klasse.
+      if (body.action === 'schoolView') {
+        const orgCode = parseOrgCode(typeof body.org === 'string' ? body.org : '');
+        if (!orgCode || typeof body.token !== 'string' || !(await orgStub(env, orgCode).maySeeClass(body.token, code))) return json({ error: 'Das darf nur die Schulleitung.' }, 403, noStore);
+        const seen = await classStub(env, code).schoolView(orgCode);
+        if (!seen) return json({ error: 'Diese Klasse gehört nicht (mehr) zur Schule.' }, 404, noStore);
+        return json({ view: JSON.parse(seen) as Record<string, unknown> }, 200, noStore);
       }
       const result = await classStub(env, code).act(JSON.stringify(body));
       if (result.status === 404) await limiter.miss();
@@ -1925,6 +1936,13 @@ export class ClassRoom extends DurableObject<Env> {
     return 'error' in outcome ? outcome : { ok: true, name: state.name };
   }
 
+  /** Sicht der Schulleitung (#742), nur wenn die Klasse zu dieser Schule gehört; sonst `null`. */
+  async schoolView(orgCode: string): Promise<string | null> {
+    const state = (await this.ctx.storage.get<ClassState>('class')) ?? null;
+    if (!state || isClassExpired(state, Date.now()) || state.school?.code !== orgCode) return null;
+    return JSON.stringify(classSchoolView(state));
+  }
+
   /** Antrag bei einer Schule vermerken (#741). */
   async noteSchool(code: string, name: string): Promise<void> {
     const state = (await this.ctx.storage.get<ClassState>('class')) ?? null;
@@ -2216,6 +2234,11 @@ export class OrgRoom extends DurableObject<Env> {
       case 'update':
         outcome = updateOrgMember(state, token, { name: body.name, avatar: body.avatar, ...('crest' in body ? { crest: body.crest } : {}) }, now);
         break;
+      // Schulgeräte (#744): öffentliche Klassenliste, ohne Kennung.
+      case 'classList': {
+        const list = schoolClassList(state);
+        return list ? reply(200, list) : reply(404, { error: 'missing' });
+      }
       // Klassen einer Schule (#741): bestätigen, ablehnen, lösen. Die Klasse selbst ändert der Worker danach (`classSync`).
       case 'acceptClass':
       case 'rejectClass': {
@@ -2250,6 +2273,12 @@ export class OrgRoom extends DurableObject<Env> {
     if ('error' in outcome) return outcome;
     await this.save(state);
     return { ok: true, name: state.name, code: state.code };
+  }
+
+  /** Darf `token` als Schulleitung diese Klasse ansehen (#742)? */
+  async maySeeClass(token: string, classCode: string): Promise<boolean> {
+    const state = await this.ctx.storage.get<OrgState>('org');
+    return Boolean(state && !isOrgExpired(state, Date.now()) && maySeeSchoolClass(state, token, classCode));
   }
 
   /** Eine Klasse fällt aus Liste und Anträgen (aufgelöst oder anderswo). */

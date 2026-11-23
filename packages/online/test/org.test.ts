@@ -181,3 +181,20 @@ describe('Klassen einer Schule (#741)', () => {
     expect(orgView(verein, A, NOW).classes).toBeUndefined();
   });
 });
+
+describe('Schulgeräte und Schulsicht (#742, #744)', () => {
+  it('öffentliche Klassenliste nur für aktive Schulen, Ansicht nur für die Schulleitung und nur für eigene Klassen', async () => {
+    const { requestClass, decideClass, schoolClassList, maySeeSchoolClass } = await import('../src/org');
+    const state = createOrg('🐶🐶🐶🐶🐶🐶', { name: 'Musterschule', kind: 'schule' }, { token: A, name: 'Bea', avatar: '🦊' }, NOW) as OrgState;
+    invited(state, C, ['teacher'], 'Frau Kunz');
+    requestClass(state, C, '🐱🐱🐱🐱🐱🐱', '6b', NOW);
+    expect(schoolClassList(state)).toEqual({ name: 'Musterschule', classes: [] });
+    decideClass(state, A, '🐱🐱🐱🐱🐱🐱', true, NOW);
+    expect(schoolClassList(state)).toEqual({ name: 'Musterschule', classes: [{ code: '🐱🐱🐱🐱🐱🐱', name: '6b' }] });
+    expect(JSON.stringify(schoolClassList(state))).not.toContain('kennung');
+    expect(maySeeSchoolClass(state, A, '🐱🐱🐱🐱🐱🐱')).toBe(true);
+    expect(maySeeSchoolClass(state, C, '🐱🐱🐱🐱🐱🐱')).toBe(false);
+    expect(maySeeSchoolClass(state, A, '🐸🐸🐸🐸🐸🐸')).toBe(false);
+    expect(schoolClassList(org())).toBeNull();
+  });
+});

@@ -617,3 +617,29 @@ export function applySchool(state: ClassState, orgCode: string, school: { code: 
   if (state.schoolRequest?.code === orgCode) delete state.schoolRequest;
   return true;
 }
+
+/**
+ * Sicht der Schulleitung auf eine zugeordnete Klasse (#742): Mitglieder mit Spitzname, Bild, Wappen, Karte (für die
+ * Stempelwand) und Leitung. Keine Pakete, Räume, Lernstände, fälligen Karten, Anmeldekennungen, Anträge und Geräte-Kennungen.
+ */
+export function classSchoolView(state: ClassState): ClassView {
+  return {
+    code: state.code,
+    name: state.name,
+    open: state.open,
+    approval: state.approval,
+    sections: sectionsOf(state),
+    leaderboard: state.leaderboard === true,
+    frames: state.frames === true,
+    packs: [],
+    rooms: [],
+    learning: false,
+    dueCards: false,
+    leadKeys: [],
+    me: null,
+    lead: false,
+    waiting: false,
+    members: Object.values(state.members).map(({ id, name, avatar, crest, frame, lead, card }) => ({ id, name, avatar, ...(crest ? { crest } : {}), ...(frame && state.frames === true ? { frame } : {}), lead, ...(card ? { card } : {}) })),
+    pending: [],
+  };
+}

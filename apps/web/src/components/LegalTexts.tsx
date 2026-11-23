@@ -257,7 +257,9 @@ export function PrivacyText() {
         kannst jederzeit austreten, der Betreiber der Gruppe kann Mitglieder entfernen, und der Betreiber der Seite kann eine Gruppe sperren oder auflösen. Ordnet eine
         Lehrkraft ihre Klasse einer Schule zu, speichert der Spieleserver in der Schule den Code und Namen der Klasse und wer den Antrag gestellt hat (Kurzkennung),
         in der Klasse Code und Namen der Schule; Betreiber und Leitung der Schule sehen die Liste ihrer Klassen und Anträge, bestätigen, lehnen ab oder lösen die
-        Zuordnung. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b und f DSGVO.
+        Zuordnung. Betreiber und Leitung der Schule können eine zugeordnete Klasse ansehen: Mitglieder mit Spitzname und Bild sowie die Stempelwand
+        (nicht Pakete, Lernstände oder Kennungen). Wer den Code der Schule kennt, sieht die Namen ihrer Klassen (für Schulgeräte, die alle Klassen der Schule
+        kennen); das Gerät merkt sich die Schule nur lokal. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b und f DSGVO.
       </p>
       <p>
         Beim Verbindungsaufbau verarbeitet Cloudflare außerdem technisch notwendige Daten wie deine IP-Adresse, Datum und Uhrzeit sowie Angaben zum

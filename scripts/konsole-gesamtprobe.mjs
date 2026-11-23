@@ -72,6 +72,7 @@ const PAGES = [
   ['Pass · Pass holen', '#/pass/holen'],
   ['Pass · Pässe schicken', '#/pass/schicken'],
   ['Pass · Klassen-Login', '#/anmelden'],
+  ['Pass · Schulgerät', '#/anmelden/schule/%F0%9F%90%B6%F0%9F%90%B6%F0%9F%90%B6%F0%9F%90%B6%F0%9F%90%B6%F0%9F%90%B6'],
   ['Pass · Karte einlösen', '#/rettung/ABCDEFGHJKLMNPQR'],
   ['Optionen', '#/ton'],
   ['Optionen · Impressum', '#/impressum'],

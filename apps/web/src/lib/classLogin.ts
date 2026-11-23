@@ -22,6 +22,8 @@ export interface DeviceClass {
   code: string;
   name: string;
   at: number;
+  /** Schule statt Klasse (#744): Das Gerät kennt dann alle Klassen der Schule. */
+  school?: boolean;
 }
 
 export function loadDeviceClasses(): DeviceClass[] {
@@ -30,15 +32,15 @@ export function loadDeviceClasses(): DeviceClass[] {
     if (!Array.isArray(value)) return [];
     return value.flatMap((item) => {
       const v = (item ?? {}) as Record<string, unknown>;
-      return typeof v.code === 'string' && v.code.length <= 40 && typeof v.name === 'string' ? [{ code: v.code, name: v.name.slice(0, 40), at: typeof v.at === 'number' ? v.at : 0 }] : [];
+      return typeof v.code === 'string' && v.code.length <= 40 && typeof v.name === 'string' ? [{ code: v.code, name: v.name.slice(0, 40), at: typeof v.at === 'number' ? v.at : 0, ...(v.school === true ? { school: true } : {}) }] : [];
     });
   } catch {
     return [];
   }
 }
 
-export function rememberDeviceClass(code: string, name: string): void {
-  const list = [{ code, name, at: Date.now() }, ...loadDeviceClasses().filter((item) => item.code !== code)].slice(0, MAX_DEVICE_CLASSES);
+export function rememberDeviceClass(code: string, name: string, school = false): void {
+  const list = [{ code, name, at: Date.now(), ...(school ? { school: true } : {}) }, ...loadDeviceClasses().filter((item) => item.code !== code)].slice(0, MAX_DEVICE_CLASSES);
   try {
     window.localStorage.setItem(DEVICE_CLASSES_KEY, JSON.stringify(list));
   } catch {
@@ -143,4 +145,19 @@ export function adoptRescuedPass(code: string, pass: PlayerPass): boolean {
 export async function askTeacher(code: string, login: string, pairing: string): Promise<void> {
   const reply = await classData<{ ok?: boolean; error?: string }>(code, 'askLogin', { login, pairing });
   if (!reply?.ok) throw new SyncError('Die Lehrkraft ließ sich gerade nicht fragen. Bitte noch einmal versuchen.');
+}
+
+/** Klassen einer Schule für Schulgeräte (#744); `null`, wenn es die Schule nicht gibt oder der Server nicht antwortet. */
+export async function loadSchoolClasses(org: string): Promise<{ name: string; classes: { code: string; name: string }[] } | null> {
+  const server = passServer();
+  if (!server) return null;
+  try {
+    const response = await fetch(`${server}/org/${encodeURIComponent(org)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'classList' }) });
+    if (!response.ok) return null;
+    const data = (await response.json()) as { name?: unknown; classes?: unknown };
+    if (typeof data.name !== 'string' || !Array.isArray(data.classes)) return null;
+    return { name: data.name, classes: data.classes.filter((c): c is { code: string; name: string } => typeof c?.code === 'string' && typeof c?.name === 'string') };
+  } catch {
+    return null;
+  }
 }

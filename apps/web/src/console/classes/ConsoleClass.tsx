@@ -304,7 +304,7 @@ function ClassMembers({ view, apply, onVisibility }: { view: ClassView; apply: (
 }
 
 /** Stempelwand und Rangliste (wenn die Leitung sie zeigt). */
-function ClassWall({ view }: { view: ClassView }) {
+export function ClassWall({ view }: { view: ClassView }) {
   const games = view.sections.stamps ? [...new Set(view.members.flatMap((m) => m.card?.stamps?.map((s) => s.gameId) ?? []))] : [];
   const shared = classStamps(view.members.map((m) => m.card));
   const board = view.leaderboard ? classLeaderboard(view, gameName) : [];

@@ -1,6 +1,6 @@
 # Klassen einer Schule zuordnen (#740)
 
-Stand: 23.11.2026, Konzept mit Entscheidungen von Cornelius; S1 (#741) umgesetzt, Stand in [`docs/CHRONIK.md`](../CHRONIK.md); übrige Schritte in Abschnitt 8.
+Stand: 23.11.2026, Konzept mit Entscheidungen von Cornelius; S1 (#741), S2 (#742) und S4 (#744) umgesetzt, Stand in [`docs/CHRONIK.md`](../CHRONIK.md); übrige Schritte in Abschnitt 8.
 
 ## 1. Ziel
 

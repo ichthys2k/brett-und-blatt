@@ -1,11 +1,11 @@
-import { parseClassCode } from '@brett-und-blatt/online';
+import { parseClassCode, parseOrgCode } from '@brett-und-blatt/online';
 import { parseCode, type PlayerPass } from '@brett-und-blatt/ui/sync';
 import { isPassError } from '../../lib/playerPass';
 import { KnsActionRow, KnsBanner, KnsButton, KnsEmpty, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsTextRow } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { t } from '../../i18n';
-import { LOGIN_EMOJIS, adoptClassPass, adoptRescuedPass, askTeacher, openRescue, forgetDeviceClass, loadDeviceClasses, loadLoginFaces, openClassLogin, rememberDeviceClass, type LoginFace } from '../../lib/classLogin';
+import { LOGIN_EMOJIS, loadSchoolClasses, adoptClassPass, adoptRescuedPass, askTeacher, openRescue, forgetDeviceClass, loadDeviceClasses, loadLoginFaces, openClassLogin, rememberDeviceClass, type LoginFace } from '../../lib/classLogin';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleEmojiKeypad, ConsoleQrScanner } from '../ConsoleCodeEntry';
 import { ConsoleFrame } from '../ConsoleFrame';
@@ -32,7 +32,7 @@ function ChooseClass() {
       {classes.length > 0 && (
         <KnsSection title={t('classLogin.remembered')}>
           {classes.map((item) => (
-            <KnsLinkRow key={item.code} label={`🏫 ${item.name}`} href={paths.classLogin(item.code)} />
+            <KnsLinkRow key={item.code} label={`${item.school ? '🏛️' : '🏫'} ${item.name}`} href={item.school ? paths.schoolLogin(item.code) : paths.classLogin(item.code)} />
           ))}
         </KnsSection>
       )}
@@ -158,9 +158,58 @@ function ClassFaces({ code }: { code: string }) {
   );
 }
 
-export function ConsoleClassLogin({ code: raw }: { code?: string }) {
+export function ConsoleClassLogin({ code: raw, school }: { code?: string; school?: string }) {
   const code = raw ? parseClassCode(raw) : null;
-  return <ConsoleFrame tab="pass">{code ? <ClassFaces code={code} /> : <ChooseClass />}</ConsoleFrame>;
+  const org = school ? parseOrgCode(school) : null;
+  return <ConsoleFrame tab="pass">{org ? <SchoolClasses org={org} /> : code ? <ClassFaces code={code} /> : <ChooseClass />}</ConsoleFrame>;
+}
+
+/** Schulgerät (#744): Klassen der Schule; das Gerät merkt sich die Schule. Danach wie gewohnt Gesicht und Bilder. */
+function SchoolClasses({ org }: { org: string }) {
+  const [school, setSchool] = useState<{ name: string; classes: { code: string; name: string }[] } | null>(null);
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void loadSchoolClasses(org).then((result) => {
+      if (!alive) return;
+      if (!result) return setMissing(true);
+      setSchool(result);
+      rememberDeviceClass(org, result.name, true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [org]);
+  if (missing)
+    return (
+      <KnsPage title={t('classLogin.title')}>
+        <KnsEmpty icon="🏛️" title={t('schoolLogin.missing')} action={<KnsButton onClick={() => navigate(paths.classLoginStart)}>{t('classLogin.back')}</KnsButton>} />
+      </KnsPage>
+    );
+  if (!school) return <KnsPage title={t('classLogin.title')}><KnsEmpty icon="⏳" title={t('classLogin.loading')} /></KnsPage>;
+  return (
+    <KnsPage title={`🏛️ ${school.name}`} subtitle={t('schoolLogin.choose')}>
+      {school.classes.length === 0 ? (
+        <KnsEmpty icon="🏫" title={t('schoolLogin.none')} />
+      ) : (
+        <KnsSection>
+          {school.classes.map((c) => (
+            <KnsLinkRow key={c.code} label={`🏫 ${c.name}`} href={paths.classLogin(c.code)} />
+          ))}
+        </KnsSection>
+      )}
+      <KnsSection>
+        <KnsActionRow
+          label={t('schoolLogin.forget')}
+          action="✕"
+          onAction={() => {
+            forgetDeviceClass(org);
+            navigate(paths.classLoginStart);
+          }}
+        />
+      </KnsSection>
+    </KnsPage>
+  );
 }
 
 /** Liest einen Rettungscode aus einem gescannten QR-Code (`#/rettung/<Code>` oder alter Link mit `sicherung=`) oder Text. */

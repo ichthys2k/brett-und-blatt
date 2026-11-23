@@ -430,3 +430,14 @@ export function dropClass(state: OrgState, classCode: string): boolean {
   if (state.classRequests) delete state.classRequests[classCode];
   return had;
 }
+
+/** Öffentliche Klassenliste einer Schule für Schulgeräte (#744): nur Klassenname und Code; `null` bei anderen Arten oder ohne Freigabe. */
+export function schoolClassList(state: OrgState): { name: string; classes: { code: string; name: string }[] } | null {
+  if (state.kind !== 'schule' || state.status !== 'active') return null;
+  return { name: state.name, classes: Object.entries(state.classes ?? {}).map(([code, c]) => ({ code, name: c.name })).sort((a, b) => a.name.localeCompare(b.name, 'de')) };
+}
+
+/** Darf `token` als Schulleitung (Betreiber oder Leitung) die Klassen der Schule ansehen (#742)? */
+export function maySeeSchoolClass(state: OrgState, token: unknown, classCode: string): boolean {
+  return state.kind === 'schule' && state.status === 'active' && staffOf(state, token) && Boolean(state.classes?.[classCode]);
+}

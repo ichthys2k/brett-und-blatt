@@ -88,6 +88,7 @@ export function ConsoleOrg({ code, invite }: { code: string; invite?: string }) 
  */
 function SchoolClasses({ view, busy, act }: { view: OrgView; busy: boolean; act: Act }) {
   const [detach, setDetach] = useState<{ code: string; name: string } | null>(null);
+  const [devices, setDevices] = useState(false);
   const requests = view.classRequests ?? [];
   const classes = view.classes ?? [];
   return (
@@ -127,6 +128,7 @@ function SchoolClasses({ view, busy, act }: { view: OrgView; busy: boolean; act:
                 leading="🏫"
                 title={c.name}
                 meta={`seit ${orgWhen(c.at)}`}
+                href={paths.schoolClass(view.code, c.code)}
                 actions={
                   <KnsButton variant="quiet" aria-label={`Lösen: ${c.name}`} disabled={busy} onClick={() => setDetach({ code: c.code, name: c.name })}>
                     ✂️
@@ -137,6 +139,12 @@ function SchoolClasses({ view, busy, act }: { view: OrgView; busy: boolean; act:
           </KnsList>
         )}
       </KnsSection>
+      {classes.length > 0 && (
+        <KnsSection title="Schulgeräte einrichten" hint="Öffne den Link oder QR-Code einmal auf jedem Schul-Tablet: Es kennt dann alle Klassen der Schule. Kinder wählen ihre Klasse, tippen ihr Gesicht an und geben ihre vier Bilder ein.">
+          <KnsActionRow label="Link und QR-Code" action="▦" onAction={() => setDevices(true)} />
+        </KnsSection>
+      )}
+      {devices && <LinkDialog title={`Schulgeräte: ${view.name}`} link={`${window.location.origin}${window.location.pathname}${paths.schoolLogin(view.code)}`} onClose={() => setDevices(false)} />}
       {detach && (
         <KnsConfirm
           title={`„${detach.name}“ von der Schule lösen?`}
