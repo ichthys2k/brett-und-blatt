@@ -432,3 +432,45 @@ describe('Lehrkraft bestätigt Anmeldungen (#735)', () => {
     expect(classView(state, T(0), 30).loginRequests).toEqual([]);
   });
 });
+
+describe('Schule der Klasse (#741)', () => {
+  it('nur die Leitung sucht eine Schule, genau eine Schule, Ablehnung der einen lässt den Antrag der anderen stehen', async () => {
+    const { applySchool, maySeekSchool, noteSchoolRequest } = await import('../src/classroom');
+    const state = fresh();
+    enrollMember(state, T(0), person(1, 'Mia'), 2);
+    expect(maySeekSchool(state, T(1))).toEqual({ error: 'Das darf nur die Leitung.' });
+    expect(maySeekSchool(state, T(0))).toEqual({ ok: true });
+    noteSchoolRequest(state, { code: 'A', name: 'Schule A' }, 5);
+    expect(classView(state, T(0)).schoolRequest).toEqual({ code: 'A', name: 'Schule A', at: 5 });
+    expect(classView(state, T(1)).schoolRequest).toBeUndefined();
+    noteSchoolRequest(state, { code: 'B', name: 'Schule B' }, 6);
+    expect(applySchool(state, 'A', null)).toBe(true);
+    expect(state.schoolRequest?.code).toBe('B');
+    expect(applySchool(state, 'B', { code: 'B', name: 'Schule B' })).toBe(true);
+    expect(classView(state, T(1)).school).toEqual({ code: 'B', name: 'Schule B' });
+    expect(maySeekSchool(state, T(0))).toEqual({ error: 'Die Klasse gehört schon zur Schule „Schule B“.' });
+    // Eine späte Zusage einer anderen Schule gilt nicht.
+    expect(applySchool(state, 'A', { code: 'A', name: 'Schule A' })).toBe(false);
+    expect(state.school?.code).toBe('B');
+    expect(applySchool(state, 'B', null)).toBe(true);
+    expect(state.school).toBeUndefined();
+  });
+});
+
+describe('Sicht der Schulleitung (#742)', () => {
+  it('zeigt Mitglieder und Karten, aber keine Pakete, Lernstände, Anmeldekennungen oder Geräte-Kennungen', async () => {
+    const { classSchoolView, setMemberLogin, askLogin } = await import('../src/classroom');
+    const state = fresh();
+    enrollMember(state, T(0), person(1, 'Mia'), 2);
+    setMemberLogin(state, T(0), T(1), '0123456789abcdef');
+    askLogin(state, '0123456789abcdef', 'ABCDEF', 3);
+    state.packs = [{ id: 'p1', name: 'Vokabeln', key: 'geheimer-schluessel', at: 1 }];
+    state.learning = true;
+    const view = classSchoolView(state);
+    expect(view.members.map((m) => m.name).sort()).toEqual(['Frau Meier', 'Mia']);
+    expect(view.me).toBeNull();
+    expect(view.packs).toEqual([]);
+    const text = JSON.stringify(view);
+    for (const secret of ['token-', '0123456789abcdef', 'ABCDEF', 'geheimer-schluessel', 'Vokabeln']) expect(text).not.toContain(secret);
+  });
+});

@@ -95,6 +95,10 @@ export interface OrgState {
   /** Fehlversuche beim Einlösen von Einladungen. */
   redeemFails: { count: number; since: number };
   log: OrgLogEntry[];
+  /** Klassen der Schule (#741): Klassencode → Name und seit wann. */
+  classes?: Record<string, { name: string; at: number }>;
+  /** Anträge von Klassen (#741): Klassencode → Name, wer beantragt hat (öffentliche Kennung), wann. */
+  classRequests?: Record<string, { name: string; by: string; at: number }>;
 }
 
 /** Ein Mitglied in der Sicht; angebotene Rollen sehen nur Betreiber und Leitung. */
@@ -113,6 +117,9 @@ export interface OrgView {
   /** Nur für Betreiber und Leitung. */
   invites: { id: string; roles: OrgRole[]; expiresAt: number }[];
   log: OrgLogEntry[];
+  /** Nur für Betreiber und Leitung (#741): Klassen der Schule und offene Anträge. */
+  classes?: { code: string; name: string; at: number }[];
+  classRequests?: { code: string; name: string; by: string; byName: string; at: number }[];
 }
 
 const randomId = (): string => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -360,5 +367,77 @@ export function orgView(state: OrgState, token: unknown, now: number): OrgView {
     members: member ? Object.values(state.members).map(({ id, name, avatar, crest, roles: r, offered }) => ({ id, name, avatar, ...(crest ? { crest } : {}), roles: r, ...(staff && offered.length > 0 ? { offered } : {}) })) : [],
     invites: staff ? state.invites.filter((i) => i.expiresAt > now).map(({ id, roles: r, expiresAt }) => ({ id, roles: r, expiresAt })) : [],
     log: staff ? state.log.slice(-50) : [],
+    ...(staff && state.kind === 'schule'
+      ? {
+          classes: Object.entries(state.classes ?? {}).map(([code, c]) => ({ code, name: c.name, at: c.at })).sort((a, b) => a.name.localeCompare(b.name, 'de')),
+          classRequests: Object.entries(state.classRequests ?? {})
+            .filter(([, r]) => now < r.at + CLASS_REQUEST_TTL_MS)
+            .map(([code, r]) => ({ code, name: r.name, by: r.by, byName: Object.values(state.members).find((m) => m.id === r.by)?.name ?? '', at: r.at })),
+        }
+      : {}),
   };
+}
+
+// ---------------------------------------------------------------- Klassen einer Schule (#741)
+
+export const SCHOOL_MAX_CLASSES = 50;
+export const CLASS_REQUEST_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+const staffOf = (state: OrgState, token: unknown): boolean => {
+  const roles = memberOf(state, token)?.roles ?? [];
+  return roles.includes('operator') || roles.includes('lead');
+};
+
+/** Darf dieses Gerät eine Klasse dieser Schule zuordnen lassen? Lehrkraft, Leitung oder Betreiber einer aktiven Schule. */
+export function mayRequestClass(state: OrgState, token: unknown): boolean {
+  const roles = memberOf(state, token)?.roles ?? [];
+  return state.kind === 'schule' && state.status === 'active' && (roles.includes('teacher') || roles.includes('lead') || roles.includes('operator'));
+}
+
+/** Eine Klasse beantragt die Zuordnung (der Worker hat geprüft, dass das Gerät die Klasse leitet). */
+export function requestClass(state: OrgState, token: unknown, classCode: string, className: string, now: number): OrgOutcome {
+  if (!mayRequestClass(state, token)) return fail('Nur Lehrkräfte dieser Schule können Klassen zuordnen.');
+  if (state.classes?.[classCode]) return fail('Die Klasse gehört schon zur Schule.');
+  const open = Object.entries(state.classRequests ?? {}).filter(([, r]) => now < r.at + CLASS_REQUEST_TTL_MS);
+  if (Object.keys(state.classes ?? {}).length + open.length >= SCHOOL_MAX_CLASSES) return fail('Die Schule hat schon zu viele Klassen.');
+  state.classRequests = { ...Object.fromEntries(open), [classCode]: { name: className.slice(0, 40), by: memberOf(state, token)!.id, at: now } };
+  return ok;
+}
+
+/** Betreiber oder Leitung bestätigen oder lehnen einen Antrag ab. Ergebnis mit dem Namen der Klasse für den Worker. */
+export function decideClass(state: OrgState, token: unknown, classCode: unknown, accept: boolean, now: number): OrgOutcome & { className?: string } {
+  if (!staffOf(state, token)) return fail('Das dürfen nur Betreiber und Leitung der Schule.');
+  if (typeof classCode !== 'string') return fail('Diesen Antrag gibt es nicht.');
+  const request = state.classRequests?.[classCode];
+  if (!request) return fail('Diesen Antrag gibt es nicht.');
+  delete state.classRequests![classCode];
+  if (accept) state.classes = { ...(state.classes ?? {}), [classCode]: { name: request.name, at: now } };
+  return { ok: true, className: request.name };
+}
+
+/** Nur die Schule löst eine Klasse (Entscheidung Cornelius). */
+export function detachClass(state: OrgState, token: unknown, classCode: unknown): OrgOutcome {
+  if (!staffOf(state, token)) return fail('Das dürfen nur Betreiber und Leitung der Schule.');
+  if (typeof classCode !== 'string' || !state.classes?.[classCode]) return fail('Diese Klasse gehört nicht zur Schule.');
+  delete state.classes[classCode];
+  return ok;
+}
+
+/** Die Klasse gibt es nicht mehr oder sie gehört woanders hin: aus Liste und Anträgen streichen. */
+export function dropClass(state: OrgState, classCode: string): boolean {
+  const had = Boolean(state.classes?.[classCode] || state.classRequests?.[classCode]);
+  if (state.classes) delete state.classes[classCode];
+  if (state.classRequests) delete state.classRequests[classCode];
+  return had;
+}
+
+/** Öffentliche Klassenliste einer Schule für Schulgeräte (#744): nur Klassenname und Code; `null` bei anderen Arten oder ohne Freigabe. */
+export function schoolClassList(state: OrgState): { name: string; classes: { code: string; name: string }[] } | null {
+  if (state.kind !== 'schule' || state.status !== 'active') return null;
+  return { name: state.name, classes: Object.entries(state.classes ?? {}).map(([code, c]) => ({ code, name: c.name })).sort((a, b) => a.name.localeCompare(b.name, 'de')) };
+}
+
+/** Darf `token` als Schulleitung (Betreiber oder Leitung) die Klassen der Schule ansehen (#742)? */
+export function maySeeSchoolClass(state: OrgState, token: unknown, classCode: string): boolean {
+  return state.kind === 'schule' && state.status === 'active' && staffOf(state, token) && Boolean(state.classes?.[classCode]);
 }

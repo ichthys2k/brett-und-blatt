@@ -45,7 +45,9 @@ export type Route =
   | { name: 'passSend' }
   | { name: 'pairing'; code: string; child?: string }
   /** Klassen-Login (#733): Klasse wählen bzw. Gesichter einer Klasse. */
-  | { name: 'classLogin'; code?: string }
+  | { name: 'classLogin'; code?: string; school?: string }
+  /** Schulleitung sieht eine Klasse ihrer Schule (#742). */
+  | { name: 'schoolClass'; org: string; code: string }
   /** Rettungs- bzw. Klassenkarte eingelöst (#734). */
   | { name: 'rescueOpen'; code: string }
   | { name: 'imprint' }
@@ -84,6 +86,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'turniere') return { name: 'tournaments' };
   if (parts[0] === 'klassen') return { name: 'classes' };
   if (parts[0] === 'organisationen') return { name: 'orgs' };
+  if (parts[0] === 'org' && parts[1] && parts[2] === 'klasse' && parts[3]) return { name: 'schoolClass', org: decodeURIComponent(parts[1]), code: decodeURIComponent(parts[3]) };
   if (parts[0] === 'org' && parts[1]) return { name: 'org', code: decodeURIComponent(parts[1]), ...(params.einladung ? { invite: params.einladung.slice(0, 20) } : {}) };
   if (parts[0] === 'bibliothek') return { name: 'library' };
   if (parts[0] === 'lernen') return parts[1] ? { name: 'learning', source: decodeURIComponent(parts[1]) } : { name: 'learn' };
@@ -111,6 +114,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'pass' && parts[1] === 'schicken') return { name: 'passSend' };
   if (parts[0] === 'koppeln' && parts[1]) return { name: 'pairing', code: parts[1].slice(0, 20), ...(params.kind && /^[0-9a-f]{16}$/.test(params.kind) ? { child: params.kind } : {}) };
   if (parts[0] === 'rettung' && parts[1]) return { name: 'rescueOpen', code: decodeURIComponent(parts[1]).slice(0, 40) };
+  if (parts[0] === 'anmelden' && parts[1] === 'schule' && parts[2]) return { name: 'classLogin', school: decodeURIComponent(parts[2]) };
   if (parts[0] === 'anmelden') return parts[1] ? { name: 'classLogin', code: decodeURIComponent(parts[1]) } : { name: 'classLogin' };
   if (parts[0] === 'pass') return params.reiter ? { name: 'pass', tab: params.reiter } : { name: 'pass' };
   if (parts[0] === 'einzelspieler') {
@@ -180,6 +184,8 @@ export const paths = {
   classLoginStart: '#/anmelden',
   rescueOpen: (code: string) => `#/rettung/${encodeURIComponent(code)}`,
   classLogin: (code: string) => `#/anmelden/${encodeURIComponent(code)}`,
+  schoolLogin: (org: string) => `#/anmelden/schule/${encodeURIComponent(org)}`,
+  schoolClass: (org: string, code: string) => `#/org/${encodeURIComponent(org)}/klasse/${encodeURIComponent(code)}`,
   imprint: '#/impressum',
   privacy: '#/datenschutz',
   /** Schauseite der Konsolen-Bausteine (#636). */

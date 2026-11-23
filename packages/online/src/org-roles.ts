@@ -5,7 +5,7 @@ import type { Capability } from './capabilities';
  * Rollen sind feste Bündel aus Rechten; eine Person kann mehrere haben, ihre Rechte sind die Vereinigung.
  * Reine Logik ohne Server: Der Server prüft damit jede Nachricht, die Oberfläche zeigt nur Erlaubtes.
  */
-export const ORG_ROLES = ['operator', 'lead', 'referee', 'tableHelper', 'registration', 'minutes', 'screen'] as const;
+export const ORG_ROLES = ['operator', 'lead', 'teacher', 'referee', 'tableHelper', 'registration', 'minutes', 'screen'] as const;
 
 export type OrgRole = (typeof ORG_ROLES)[number];
 
@@ -18,6 +18,8 @@ const ALL: readonly Capability[] = ['kick', 'rename', 'unseat', 'lockNames', 're
 export const ROLE_CAPABILITIES: Readonly<Record<OrgRole, readonly Capability[]>> = {
   operator: ALL,
   lead: ['entrants', 'tools', 'enterResult', 'checkin', 'print', 'createTournament'],
+  /** Lehrkraft einer Schule (#741): ordnet eigene Klassen der Schule zu, kann Mitleitung anderer Klassen werden (#743). Keine Turnier-Rechte. */
+  teacher: [],
   referee: ['enterResult', 'checkin'],
   tableHelper: ['enterResult', 'checkin', 'print'],
   registration: ['entrants', 'checkin'],
@@ -26,7 +28,7 @@ export const ROLE_CAPABILITIES: Readonly<Record<OrgRole, readonly Capability[]>>
 };
 
 /** Rollen, die die Leitung vergeben darf (alles unterhalb von Leitung und Betreiber). */
-export const LEAD_GRANTABLE: readonly OrgRole[] = ['referee', 'tableHelper', 'registration', 'minutes', 'screen'];
+export const LEAD_GRANTABLE: readonly OrgRole[] = ['teacher', 'referee', 'tableHelper', 'registration', 'minutes', 'screen'];
 
 /** Die Rechte aus allen Rollen zusammen, in der Reihenfolge von `ALL` (ohne Doppelte). */
 export function orgCapabilities(roles: readonly OrgRole[]): Capability[] {
