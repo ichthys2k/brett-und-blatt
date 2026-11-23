@@ -11,6 +11,7 @@ import { GAME_SERVER } from './online';
 import { generatePairingKeys, openEnvelope, pairingCheck, pairingKey, sealEnvelope, deviceName, type PairingKeys } from './pairingCrypto';
 import { passBook, type TransferPass } from './passes';
 import { offerAccountLink, passSyncSoon, syncPassEntry } from './playerPass';
+import { storage } from './storage';
 
 export type { PairingRole };
 
@@ -125,6 +126,9 @@ export async function sendPasses(session: PairingSession, passIds: readonly stri
   if (status === 400) throw new PairingError('Die Pässe sind zu groß zum Übertragen.');
   if (status === 404) throw new PairingError('Der Code ist abgelaufen. Lass dir einen neuen zeigen.');
   if (status !== 200) throw new PairingError('Senden hat nicht geklappt. Bitte noch einmal versuchen.');
+  // Kästchen „zweites Gerät“ (#736) für den aktiven Pass, wenn er dabei war.
+  const active = passBook.activeId();
+  if (active && passIds.includes(active)) storage.saveSecondDevice();
   return passes.length;
 }
 
@@ -146,7 +150,8 @@ export async function receivePasses(session: PairingSession, envelope: string): 
   let activated = false;
   let firstNew: string | undefined;
   for (const item of payload.passes.slice(0, 12)) {
-    const result = passBook.importPass(item);
+    // Der Pass liegt jetzt auf zwei Geräten (#736).
+    const result = passBook.importPass({ ...item, data: { ...item.data, 'brett-und-blatt:zweites-geraet': 'true' } });
     if (!result) continue;
     names.push(String(item.entry?.name || 'Pass ohne Namen'));
     if (result.activated) activated = true;

@@ -25,6 +25,7 @@ import { switchPass, syncPassEntry } from '../../lib/playerPass';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleQrScanner } from '../ConsoleCodeEntry';
 import { RescueEntry } from '../classes/ConsoleClassLogin';
+import { AccountLoginSection } from './PassAccount';
 import { ConsoleFrame } from '../ConsoleFrame';
 
 /*
@@ -304,10 +305,13 @@ export function ConsolePassFetch() {
         {!session && !error && <KnsEmpty icon="⏳" title={t('pairing.creating')} />}
         {error && <KnsBanner tone="danger" action={<KnsButton onClick={renew}>{t('pairing.renew')}</KnsButton>}>{error}</KnsBanner>}
         {session && <PairingFlow key={session.code} session={session} onRenew={renew} />}
-        <EnterCode title={t('pairing.otherShowsTitle')} hint={t('pairing.otherShowsHint')} />
+        <AccountLoginSection />
+        <KnsSection title={t('passes.classLogin')} hint={t('pairing.classHint')}>
+          <KnsLinkRow label={t('pairing.classGo')} href={paths.classLoginStart} />
+        </KnsSection>
         <RescueEntry />
+        <EnterCode title={t('pairing.otherShowsTitle')} hint={t('pairing.otherShowsHint')} />
         <KnsSection>
-          <KnsLinkRow label={t('passes.classLogin')} href={paths.classLoginStart} />
           <KnsLinkRow label={t('pairing.otherWays')} href={paths.account} />
         </KnsSection>
       </KnsPage>

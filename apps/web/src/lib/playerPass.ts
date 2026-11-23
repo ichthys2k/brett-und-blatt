@@ -288,15 +288,16 @@ export function adoptAccountPass(pass: PlayerPass): void {
 }
 
 /** Rettungskarte: Spielercode und Rettungscode zum Aufbewahren und Ausdrucken. */
-export function emergencyCard(): { playerCode: string; syncCode: string } | null {
-  const playerCode = storage.loadPlayerCode();
+export function emergencyCard(): { playerCode: string | null; syncCode: string } | null {
   const syncCode = currentSyncCode();
-  return playerCode && syncCode ? { playerCode, syncCode } : null;
+  // Seit #736 braucht die Rettungskarte keinen Spielercode mehr; er steht nur noch darauf, wenn es ihn gibt.
+  return syncCode ? { playerCode: storage.loadPlayerCode(), syncCode } : null;
 }
 
 /** Adresse für den QR-Code der Rettungskarte: führt mit dem Rettungscode zurück in den Ausweis. */
 export function emergencyLink(syncCode: string): string {
-  return `${window.location.origin}${window.location.pathname}#/online?sicherung=${encodeURIComponent(syncCode)}`;
+  // Öffnet den Pass als eigenen Pass auf dem scannenden Gerät (#734).
+  return `${window.location.origin}${window.location.pathname}#/rettung/${encodeURIComponent(syncCode)}`;
 }
 
 export function isPassError(error: unknown): error is SyncError {

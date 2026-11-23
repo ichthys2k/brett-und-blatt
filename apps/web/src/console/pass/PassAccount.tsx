@@ -86,12 +86,6 @@ export function ConsolePlayerPass({ onChange }: { onChange: () => void }) {
   const shownError = error ?? sync.error;
   return (
     <>
-      <ConsolePartialPass />
-      <KnsSection title={t('pairing.sectionTitle')} hint={t('pairing.sectionHint')}>
-        <KnsLinkRow label={t('passes.fetch')} href={paths.passFetch} />
-        <KnsLinkRow label={t('passes.send')} href={paths.passSend} />
-      </KnsSection>
-      <ConsoleRescue onChange={onChange} />
       <KnsSection title={`🪪 ${t('pass.title')}`} hint={t('pass.intro')}>
         {code ? (
           <>
@@ -184,24 +178,11 @@ export function ConsolePlayerPass({ onChange }: { onChange: () => void }) {
         </KnsSection>
       )}
 
-      <KnsSection title={`💾 ${t('pass.backup')}`} hint={sync.code ? undefined : t('pass.backupNone')}>
-        {sync.code ? (
-          <>
-            <KnsInfoRow label={t('pass.backupCode')} value={formatCode(sync.code)} />
-            <KnsActionRow label={t('pass.backupSync')} action="🔄" disabled={busy || sync.busy} onAction={() => void run(() => syncNow(passBlock))} />
-            {passkey && <KnsActionRow label={t('pass.passkeyCreate')} action="🔑" disabled={busy || sync.busy} onAction={() => void run(() => createPasskey(passServer))} />}
-          </>
-        ) : (
-          <>
-            <KnsActionRow label={t('pass.backupCreate')} action="💾" disabled={busy || sync.busy} onAction={() => void run(() => createSync(passBlock))} />
-            {passkey && <KnsActionRow label={t('pass.passkeyUse')} action="🔑" disabled={busy || sync.busy} onAction={() => void run(() => connectWithPasskey(passBlock), t('pass.adopted'))} />}
-          </>
-        )}
-      </KnsSection>
-
-      <KnsSection>
-        <KnsActionRow label={t('pass.leave')} action="🚪" variant="danger" onAction={() => setConfirm('leave')} />
-      </KnsSection>
+      {!sync.code && passkey && (
+        <KnsSection title={t('security.passkeyLogin')}>
+          <KnsActionRow label={t('pass.passkeyUse')} action="🔑" disabled={busy || sync.busy} onAction={() => void run(() => connectWithPasskey(passBlock), t('pass.adopted'))} />
+        </KnsSection>
+      )}
 
       {notice && <KnsBanner floating>{notice}</KnsBanner>}
       {shownError && (
@@ -430,6 +411,32 @@ export function ConsoleAccountStart() {
       <KnsLinkRow label={t('passes.classLogin')} href={paths.classLoginStart} />
       <KnsLinkRow label={t('passes.fetch')} href={paths.passFetch} />
       <KnsLinkRow label={t('account.start.other')} href={paths.account} />
+      {error && <KnsBanner tone="danger">{error}</KnsBanner>}
+    </KnsSection>
+  );
+}
+
+/** „Mit Microsoft/Google anmelden“ als eigener Abschnitt (#736, „Pass holen“); nur mit eingerichtetem Anbieter. */
+export function AccountLoginSection() {
+  const providers = useAccountProviders();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (providers.length === 0) return null;
+  const go = async (provider: AccountProvider) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await startAccount('login', provider);
+    } catch (failure) {
+      setError(isPassError(failure) ? failure.message : 'Die Anmeldung lässt sich gerade nicht starten.');
+      setBusy(false);
+    }
+  };
+  return (
+    <KnsSection title={t('account.login.title')} hint={t('account.login.hint')}>
+      {providerOrder(providers).map((provider, index) => (
+        <KnsActionRow key={provider} label={t('account.start.login', { provider: accountLabel(provider) })} action="➡️" variant={index === 0 ? 'primary' : undefined} disabled={busy} onAction={() => void go(provider)} />
+      ))}
       {error && <KnsBanner tone="danger">{error}</KnsBanner>}
     </KnsSection>
   );
