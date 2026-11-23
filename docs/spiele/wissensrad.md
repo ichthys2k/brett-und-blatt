@@ -30,7 +30,7 @@ Aus Wikipedia, Regelseiten und Anleitungen verschiedener Ausgaben (Quellen unten
 ## Regeln von Wissensrad
 
 - **Brett:** eigenes Rad mit 73 Feldern wie oben, aber eigenes Bild (Wagenrad bzw. Mühlrad im Stil der Taverne, siehe Stilbibel). Die Nabe heißt „Nabe“, die Hauptfelder „Ecken“.
-- **Kategorien (Vorschlag, eigene Farben aus der Stilbibel):** Länder & Orte, Geschichte, Natur & Technik, Kunst & Sprache, Sport & Spiel, Alltag & Unterhaltung.
+- **Kategorien (eigene Farben aus der Stilbibel):** Länder & Orte, Geschichte, Natur & Technik, Kunst & Sprache, Sport & Spiel, Alltag & Unterhaltung.
 - **Zug:** würfeln, Ziel wählen (die Oberfläche hebt alle erreichbaren Felder hervor), Frage der Feldfarbe beantworten. „Nochmal würfeln“ ohne Frage. Richtig → nochmal; falsch → nächster Platz.
 - **Ecken, Nabe, Schlussfrage** wie beim Vorbild. Die Kategorie der Schlussfrage wählen im Online-Spiel die anderen Plätze per Abstimmung (Gleichstand: Zufall aus dem Seed), gegen Bots wählt der Bot die schwächste Kategorie des Gegners.
 - **Antworten (Entscheidung Cornelius 23.11.2026):** Standard sind **4 Antwortmöglichkeiten**, das Spiel prüft selbst (Bots, online, Steuerkreuz). Für Runden an einem Gerät gibt es den Modus **„Offen wie am Tisch“**: Frage zeigen, laut antworten, Lösung aufdecken, die Mitspieler bestätigen richtig/falsch (bei einem Bot im Spiel nicht wählbar).
@@ -98,11 +98,12 @@ Aus Wikipedia, Regelseiten und Anleitungen verschiedener Ausgaben (Quellen unten
 4. **W4 Online und Feinschliff:** Server, Mitraten, offener Modus, Klänge, Bildschirmfotos, Wappen und gemaltes Brett nach Stilbibel.
 5. **Später:** Themenpakete, Lernpakete der Klassen, Teams am Tisch-Bildschirm.
 
-## Offene Punkte
+## Entscheidungen (Cornelius, 23.11.2026)
 
-- Endgültiger Name (Alternativen: „Sechs Speichen“, „Kluges Rad“) und Kategorienamen.
-- Mit Abkürzungsfeldern oder Joker auf dem Würfel? Vorschlag: zunächst ohne.
-- Falsche Schlussfrage: zurück auf ein Speichenfeld wie im Vorbild oder einfach nächster Platz und erneuter Versuch in der Nabe? Vorschlag: aus der Nabe hinaus, wie im Vorbild.
+- **Name:** „Wissensrad“ (id `knowledge-wheel`, Präfix `wr-`).
+- **Kategorien:** Länder & Orte, Geschichte, Natur & Technik, Kunst & Sprache, Sport & Spiel, Alltag & Unterhaltung.
+- **Extras:** zunächst ohne Abkürzungsfelder und ohne Joker auf dem Würfel; nur „Nochmal würfeln“. Später als Option denkbar.
+- **Falsche Schlussfrage:** wie im Vorbild hinaus aus der Nabe und neu anlaufen; sie muss wieder genau erreicht werden.
 
 ## Quellen der Recherche
 
