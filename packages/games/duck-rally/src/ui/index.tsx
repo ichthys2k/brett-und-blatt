@@ -7,7 +7,9 @@ import {
   result,
   type DuckRallyMove,
   type DuckRallyState,
+  type MathProblem,
   type RacerState,
+  type RallyAnswer,
 } from '../rules';
 import { RallyAudio } from './audio';
 import './styles.css';
@@ -236,7 +238,7 @@ function RacerCockpit({
   canPlay: boolean;
   enableKeyboard: boolean;
   compact?: boolean;
-  onSubmit: (value: number) => void;
+  onSubmit: (answer: RallyAnswer) => void;
 }) {
   const [input, setInput] = useState('');
   const [flashWrong, setFlashWrong] = useState(false);
@@ -263,9 +265,11 @@ function RacerCockpit({
     return undefined;
   }, [problem?.id, racer.solvedCount, racer.mistakes, racer.lastResult]);
 
+  const isFraction = problem?.kind === 'fraction';
+
   const handleDigit = (digit: string) => {
     if (!canPlay || isFinished || !problem || problem.kind === 'prime') return;
-    setInput((prev) => (prev.length < 5 ? prev + digit : prev));
+    setInput((prev) => appendKey(prev, digit, isFraction));
   };
 
   const handleBackspace = () => {
@@ -275,10 +279,8 @@ function RacerCockpit({
 
   const handleEnter = () => {
     if (!canPlay || isFinished || !problem || problem.kind === 'prime') return;
-    const trimmed = input.trim();
-    if (!trimmed) return;
-    const parsed = Number.parseInt(trimmed, 10);
-    if (!Number.isFinite(parsed)) return;
+    const parsed = parseAnswer(input);
+    if (!parsed) return;
     setInput('');
     onSubmit(parsed);
   };
@@ -288,22 +290,21 @@ function RacerCockpit({
     if (!enableKeyboard || !canPlay || isFinished || !problem) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
-      if (e.key >= '0' && e.key <= '9') {
+      if ((e.key >= '0' && e.key <= '9') || (e.key === '/' && problem.kind === 'fraction')) {
         e.preventDefault();
         if (problem.kind !== 'prime') {
-          setInput((prev) => (prev.length < 5 ? prev + e.key : prev));
+          const key = e.key;
+          setInput((prev) => appendKey(prev, key, problem.kind === 'fraction'));
         }
       } else if (e.key === 'Backspace' || e.key === 'Delete') {
         e.preventDefault();
         setInput((prev) => prev.slice(0, -1));
       } else if (e.key === 'Enter') {
         e.preventDefault();
-        if (problem.kind !== 'prime' && input.trim().length > 0) {
-          const parsed = Number.parseInt(input.trim(), 10);
-          if (Number.isFinite(parsed)) {
-            setInput('');
-            onSubmit(parsed);
-          }
+        const parsed = problem.kind !== 'prime' ? parseAnswer(input) : null;
+        if (parsed) {
+          setInput('');
+          onSubmit(parsed);
         }
       }
     };
@@ -351,8 +352,9 @@ function RacerCockpit({
             className={`dr-problem-box ${flashWrong ? 'dr-problem-box-wrong' : ''} ${flashCorrect ? 'dr-problem-box-correct' : ''}`}
           >
             <div className={`text-center font-extrabold tracking-tight ${compact ? 'text-base' : 'text-lg sm:text-xl'}`}>
-              {problem.prompt}
+              <ProblemPrompt problem={problem} />
             </div>
+            {isFraction && <div className="dr-frac-hint">vollständig gekürzt</div>}
 
             {problem.kind !== 'prime' && (
               <div
@@ -361,7 +363,7 @@ function RacerCockpit({
                 }`}
                 aria-live="polite"
               >
-                {input || '?'}
+                {isFraction ? <FractionText text={input || '?'} /> : input || '?'}
               </div>
             )}
           </div>
@@ -376,14 +378,53 @@ function RacerCockpit({
                   disabled={!canPlay}
                   className={`dr-key-btn border-2 ${compact ? 'py-1.5 text-sm' : 'py-2 text-base'} font-black`}
                   style={{ borderColor: color }}
-                  onClick={() => onSubmit(opt)}
+                  onClick={() => onSubmit({ value: opt })}
                 >
                   {opt}
                 </button>
               ))}
             </div>
           ) : (
-            <div className={`dr-numpad ${compact ? 'dr-numpad-compact' : ''}`}>
+            <div className={`dr-numpad ${compact ? 'dr-numpad-compact' : ''} ${isFraction ? 'dr-numpad-fraction' : ''}`}>
+              {isFraction ? (
+                <>
+                  {['1', '2', '3', '⌫', '4', '5', '6', '/', '7', '8', '9', '0'].map((key) =>
+                    key === '⌫' ? (
+                      <button
+                        key={key}
+                        type="button"
+                        disabled={!canPlay || input.length === 0}
+                        className="dr-key-btn text-red-500"
+                        aria-label="Löschen"
+                        onClick={handleBackspace}
+                      >
+                        ⌫
+                      </button>
+                    ) : (
+                      <button
+                        key={key}
+                        type="button"
+                        disabled={!canPlay || (key === '/' && !canAddSlash(input))}
+                        className="dr-key-btn"
+                        aria-label={key === '/' ? 'Bruchstrich' : undefined}
+                        onClick={() => handleDigit(key)}
+                      >
+                        {key}
+                      </button>
+                    ),
+                  )}
+                  <button
+                    type="button"
+                    disabled={!canPlay || !parseAnswer(input)}
+                    className="dr-key-btn dr-key-go-wide font-black text-slate-950"
+                    style={{ backgroundColor: color, borderColor: color }}
+                    onClick={handleEnter}
+                  >
+                    GO!
+                  </button>
+                </>
+              ) : (
+                <>
               {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
                 <button
                   key={digit}
@@ -421,11 +462,59 @@ function RacerCockpit({
               >
                 GO!
               </button>
+                </>
+              )}
             </div>
           )}
         </>
       )}
     </div>
+  );
+}
+
+/** Ein Bruchstrich ist nur einmal und nur nach mindestens einer Ziffer erlaubt. */
+function canAddSlash(input: string): boolean {
+  return input.length > 0 && !input.includes('/');
+}
+
+/** Hängt eine Taste an die Eingabe an: höchstens 5 Ziffern je Zahl, bei Brüchen ein Bruchstrich. */
+function appendKey(prev: string, key: string, fraction: boolean): string {
+  if (key === '/') return fraction && canAddSlash(prev) ? prev + '/' : prev;
+  const part = prev.split('/').at(-1) ?? '';
+  return part.length < 5 ? prev + key : prev;
+}
+
+/** Liest „12“ oder „5/12“; unvollständige Eingaben („5/“, „5/0“) ergeben `null`. */
+function parseAnswer(input: string): RallyAnswer | null {
+  const m = /^(\d+)(?:\/(\d+))?$/.exec(input.trim());
+  if (!m) return null;
+  const value = Number.parseInt(m[1]!, 10);
+  if (m[2] === undefined) return { value };
+  const den = Number.parseInt(m[2], 10);
+  return den >= 1 ? { value, den } : null;
+}
+
+/** Zeigt „a/b“ als gestapelten Bruch, ganze Zahlen und Rechenzeichen bleiben Text. */
+function FractionText({ text }: { text: string }) {
+  const m = /^(\d*)\/(\d*)$/.exec(text);
+  if (!m) return <>{text}</>;
+  return (
+    <span className="dr-frac" aria-label={`${m[1] || '?'} durch ${m[2] || '?'}`}>
+      <span className="dr-frac-num">{m[1] || '\u00a0'}</span>
+      <span className="dr-frac-den">{m[2] || '\u00a0'}</span>
+    </span>
+  );
+}
+
+/** Aufgabenstellung; Bruch-Aufgaben mit gestapelten Brüchen. */
+function ProblemPrompt({ problem }: { problem: MathProblem }) {
+  if (problem.kind !== 'fraction') return <>{problem.prompt}</>;
+  return (
+    <span className="dr-frac-prompt">
+      {problem.prompt.split(' ').map((part, i) => (
+        <FractionText key={i} text={part} />
+      ))}
+    </span>
   );
 }
 
@@ -680,7 +769,7 @@ function Board({
                     canPlay={racing && hs.legalMoves.length > 0}
                     enableKeyboard={false}
                     compact={humanSeats.length >= 3}
-                    onSubmit={(val) => hs.onMove({ type: 'answer', value: val })}
+                    onSubmit={(ans) => hs.onMove({ type: 'answer', ...ans })}
                   />
                 );
               })}
@@ -767,7 +856,7 @@ function Board({
                   canPlay={racing && activeHs.legalMoves.length > 0}
                   enableKeyboard={true}
                   compact
-                  onSubmit={(val) => activeHs.onMove({ type: 'answer', value: val })}
+                  onSubmit={(ans) => activeHs.onMove({ type: 'answer', ...ans })}
                 />
               );
             })()}
@@ -784,7 +873,7 @@ function Board({
                 name={nameOf(mySeat)}
                 canPlay={racing && legalMoves.length > 0}
                 enableKeyboard={true}
-                onSubmit={(val) => onMove({ type: 'answer', value: val })}
+                onSubmit={(ans) => onMove({ type: 'answer', ...ans })}
               />
             )}
           </div>

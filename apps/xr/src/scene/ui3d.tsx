@@ -57,13 +57,16 @@ export function Button3D({ label, position, rotation, width = 0.3, height = 0.06
   );
 }
 
-/** Ein Schild mit mehreren Zeilen, ohne Bedienung. */
-export function Sign({ lines, position, rotation, width = 0.4, height = 0.12, background, overlay }: { lines: string[]; position: [number, number, number]; rotation?: [number, number, number]; width?: number; height?: number; background?: string | null; overlay?: boolean }) {
+/** Durchlässig für Strahl, Finger und Maus: das Schild fängt kein Antippen ab, das dahinter liegt. */
+const NO_RAYCAST = () => undefined;
+
+/** Ein Schild mit mehreren Zeilen, ohne Bedienung. `passive` lässt Zeigen und Antippen hindurch. */
+export function Sign({ lines, position, rotation, width = 0.4, height = 0.12, background, overlay, passive }: { lines: string[]; position: [number, number, number]; rotation?: [number, number, number]; width?: number; height?: number; background?: string | null; overlay?: boolean; passive?: boolean }) {
   const pixelsW = 512;
   const pixelsH = Math.round((pixelsW * height) / width);
   const texture = labelTexture(lines, { width: pixelsW, height: pixelsH, font: Math.round((pixelsH / Math.max(lines.length, 1)) * 0.62), background: background === undefined ? WOOD_DARK : background });
   return (
-    <mesh position={position} rotation={rotation} renderOrder={overlay ? 10 : 0}>
+    <mesh position={position} rotation={rotation} renderOrder={overlay ? 10 : 0} raycast={passive ? NO_RAYCAST : undefined}>
       <planeGeometry args={[width, height]} />
       <meshBasicMaterial map={texture} transparent toneMapped={false} depthTest={!overlay} />
     </mesh>

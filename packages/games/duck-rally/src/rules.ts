@@ -1,8 +1,8 @@
 import { Rng, type Actor, type GameEvent, type MoveResult, type Options, type Result, type SeatId } from '@brett-und-blatt/engine';
 
-export type RallyTopic = 'basic' | 'addSub' | 'mulDiv' | 'algebra' | 'percentPrime' | 'mix';
+export type RallyTopic = 'basic' | 'addSub' | 'mulDiv' | 'algebra' | 'percentPrime' | 'fractions' | 'mix';
 export type RallyDifficulty = 'easy' | 'medium' | 'hard';
-export type ProblemKind = 'arith' | 'algebra' | 'percent' | 'prime';
+export type ProblemKind = 'arith' | 'algebra' | 'percent' | 'prime' | 'fraction';
 
 export interface MathProblem {
   id: string;
@@ -11,8 +11,16 @@ export interface MathProblem {
   prompt: string;
   /** Nur bei Primzahl-Aufgaben: 6 Auswahlzahlen, unter denen genau eine Primzahl ist. */
   options: number[] | null;
-  /** Exakte ganzzahlige Lösung. In `playerView` auf `null` gesetzt, aber über `solveMathProblem` berechenbar. */
+  /** Exakte ganzzahlige Lösung (bei Brüchen der Zähler). In `playerView` auf `null` gesetzt, aber über `solveMathProblem` berechenbar. */
   answer: number | null;
+  /** Nur bei Bruch-Aufgaben: Nenner der vollständig gekürzten Lösung (in `playerView` ebenfalls `null`). */
+  answerDen?: number | null;
+}
+
+/** Antwort als Zahl oder Bruch `value/den`; ohne `den` (oder mit `den: 1`) eine ganze Zahl. */
+export interface RallyAnswer {
+  value: number;
+  den?: number;
 }
 
 /** Strecke je gelöster Aufgabe (Schub) in Hundertstel-Etappen; das Ziel liegt bei `target · DISTANCE_PER_TASK`. */
@@ -64,7 +72,8 @@ export interface DuckRallyState {
 }
 
 export type DuckRallyMove =
-  | { type: 'answer'; value: number }
+  /** `den` nur bei Bruch-Aufgaben: Antwort `value/den`, vollständig gekürzt (ganze Zahlen auch ohne `den`). */
+  | { type: 'answer'; value: number; den?: number }
   /** Systemzug der Spielleitung: Alle Enten schwimmen ein Stück mit der Strömung. */
   | { type: 'drift' };
 
@@ -82,12 +91,69 @@ export function isPrimeNumber(n: number): boolean {
   return true;
 }
 
+export function gcd(a: number, b: number): number {
+  let x = Math.abs(a);
+  let y = Math.abs(b);
+  while (y) [x, y] = [y, x % y];
+  return x || 1;
+}
+
+/** Kürzt `num/den` vollständig (Nenner positiv). */
+export function reduceFraction(num: number, den: number): [number, number] {
+  const g = gcd(num, den);
+  const sign = den < 0 ? -1 : 1;
+  return [(sign * num) / g, (sign * den) / g];
+}
+
+/** Bruch oder ganze Zahl lesbar: „3/4“ bzw. „2“. */
+export function formatFraction(num: number, den: number): string {
+  return den === 1 ? String(num) : `${num}/${den}`;
+}
+
+const FRACTION_OPERAND = String.raw`(\d+)(?:\/(\d+))?`;
+const FRACTION_PROMPT = new RegExp(`^${FRACTION_OPERAND}\\s*([+−·:])\\s*${FRACTION_OPERAND}$`);
+
+/** Rechnet eine Bruch-Aufgabe („3/4 + 1/6“, „2 · 3/5“, „4/9 : 2/3“) aus und gibt die gekürzte Lösung zurück. */
+export function solveFractionProblem(problem: MathProblem): [number, number] {
+  if (typeof problem.answer === 'number' && typeof problem.answerDen === 'number') {
+    return [problem.answer, problem.answerDen];
+  }
+  const m = FRACTION_PROMPT.exec(problem.prompt);
+  if (!m) return [0, 1];
+  const a = Number(m[1]);
+  const b = Number(m[2] ?? 1);
+  const op = m[3];
+  const c = Number(m[4]);
+  const d = Number(m[5] ?? 1);
+  if (op === '+') return reduceFraction(a * d + c * b, b * d);
+  if (op === '−') return reduceFraction(a * d - c * b, b * d);
+  if (op === '·') return reduceFraction(a * c, b * d);
+  return reduceFraction(a * d, b * c);
+}
+
+/** Die richtige Antwort als Zug-Inhalt: bei Brüchen mit Nenner (außer das Ergebnis ist ganz). */
+export function solveAnswer(problem: MathProblem): RallyAnswer {
+  if (problem.kind === 'fraction') {
+    const [num, den] = solveFractionProblem(problem);
+    return den === 1 ? { value: num } : { value: num, den };
+  }
+  return { value: solveMathProblem(problem) };
+}
+
+/** Stimmt die Antwort? Brüche müssen vollständig gekürzt sein; „3/1“ zählt wie „3“. */
+export function isCorrectAnswer(problem: MathProblem, answer: RallyAnswer): boolean {
+  const exact = solveAnswer(problem);
+  return answer.value === exact.value && (answer.den ?? 1) === (exact.den ?? 1);
+}
+
 /**
  * Berechnet die eindeutige Lösung einer Aufgabe allein aus ihren sichtbaren Feldern (`prompt` / `options`).
  * Dadurch funktioniert die Auswertung und der Bot auch auf der gefilterten `playerView`, in der `answer: null` ist.
  */
 export function solveMathProblem(problem: MathProblem): number {
   if (typeof problem.answer === 'number') return problem.answer;
+
+  if (problem.kind === 'fraction') return solveFractionProblem(problem)[0];
 
   if (problem.kind === 'prime' && problem.options) {
     const found = problem.options.find((n) => isPrimeNumber(n));
@@ -141,7 +207,7 @@ export function generateMathProblem(
   id: string,
 ): MathProblem {
   // Welche Unterart wird gezogen?
-  let subKind: '+' | '-' | '*' | '/' | 'algebra' | 'percent' | 'prime';
+  let subKind: '+' | '-' | '*' | '/' | 'algebra' | 'percent' | 'prime' | 'fraction';
   if (topic === 'addSub') {
     subKind = rng.pick(['+', '-'] as const);
   } else if (topic === 'mulDiv') {
@@ -152,10 +218,14 @@ export function generateMathProblem(
     subKind = 'algebra';
   } else if (topic === 'percentPrime') {
     subKind = rng.pick(['percent', 'prime'] as const);
+  } else if (topic === 'fractions') {
+    subKind = 'fraction';
   } else {
     // 'mix'
     subKind = rng.pick(['+', '-', '*', '/', 'algebra', 'percent', 'prime'] as const);
   }
+
+  if (subKind === 'fraction') return generateFractionProblem(rng, difficulty, id);
 
   if (subKind === 'algebra') {
     const isPlus = rng.chance(0.55);
@@ -305,6 +375,57 @@ export function generateMathProblem(
   };
 }
 
+/** Ein gekürzter Bruch `num/den` mit Nenner aus `dens`; `improper` erlaubt Zähler bis zum Doppelten des Nenners. */
+function pickFraction(rng: Rng, dens: number[], improper: boolean): [number, number] {
+  const den = rng.pick(dens);
+  const nums: number[] = [];
+  for (let n = 1; n <= (improper ? 2 * den : den - 1); n++) if (n !== den && gcd(n, den) === 1) nums.push(n);
+  return [rng.pick(nums), den];
+}
+
+const range = (from: number, to: number): number[] => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+
+/**
+ * Bruchrechnen mit allen vier Grundrechenarten.
+ * Leicht: Plus/Minus mit gleichem Nenner, Mal/Geteilt mit kleinen Nennern.
+ * Mittel: verschiedene Nenner (Hauptnenner bis 36). Schwer: größere Nenner, unechte Brüche, ganze Zahlen.
+ * Das Ergebnis ist immer positiv und wird vollständig gekürzt eingegeben.
+ */
+function generateFractionProblem(rng: Rng, difficulty: RallyDifficulty, id: string): MathProblem {
+  const op = rng.pick(['+', '−', '·', ':'] as const);
+  const dens = difficulty === 'easy' ? range(2, op === '+' || op === '−' ? 10 : 6) : difficulty === 'medium' ? range(2, 10) : range(2, 15);
+  const improper = difficulty === 'hard';
+  const maxLcm = difficulty === 'medium' ? 36 : 72;
+  for (let attempt = 0; attempt < 60; attempt++) {
+    let [a, b] = pickFraction(rng, dens, improper);
+    let [c, d] = pickFraction(rng, dens, improper);
+    if (op === '+' || op === '−') {
+      if (difficulty === 'easy') {
+        // Gleicher Nenner: Zähler frei wählen (Ergebnis darf größer als 1 sein).
+        d = b;
+        c = 1 + rng.int(b - 1);
+        a = 1 + rng.int(b - 1);
+        if (op === '−' && a <= c) continue;
+        if (op === '+' && a === c) continue;
+      } else {
+        if (b === d || (b * d) / gcd(b, d) > maxLcm) continue;
+      }
+      if (op === '−' && a * d <= c * b) continue;
+    } else if (difficulty === 'hard' && rng.chance(0.3)) {
+      // Ab und zu eine ganze Zahl als Faktor bzw. Dividend: „3 · 2/7“, „4 : 6/5“.
+      a = 2 + rng.int(4);
+      b = 1;
+    }
+    if (op === ':' && a * d === b * c) continue;
+    const prompt = `${formatFraction(a, b)} ${op} ${formatFraction(c, d)}`;
+    const [num, den] = solveFractionProblem({ id, kind: 'fraction', prompt, options: null, answer: null });
+    if (num <= 0 || num > 999 || den > 999) continue;
+    if (difficulty === 'easy' && den === 1 && rng.chance(0.7)) continue;
+    return { id, kind: 'fraction', prompt, options: null, answer: num, answerDen: den };
+  }
+  return { id, kind: 'fraction', prompt: '1/2 + 1/4', options: null, answer: 3, answerDen: 4 };
+}
+
 /**
  * Erzeugt für einen Sitzplatz eine Reihenfolge der Indizes `0..target-1`,
  * bei der jeweils 3 aufeinanderfolgende Aufgaben untereinander gemischt werden (ab Platz 1).
@@ -325,12 +446,12 @@ function buildSeatOrder(target: number, seat: SeatId, rng: Rng): number[] {
 
 function maskProblem(problem: MathProblem | null): MathProblem | null {
   if (!problem) return null;
-  return { ...problem, answer: null };
+  return problem.answerDen === undefined ? { ...problem, answer: null } : { ...problem, answer: null, answerDen: null };
 }
 
 export function setup(seats: number, options: Options, seed: string): DuckRallyState {
   const topic: RallyTopic = (
-    ['basic', 'addSub', 'mulDiv', 'algebra', 'percentPrime', 'mix'] as const
+    ['basic', 'addSub', 'mulDiv', 'algebra', 'percentPrime', 'fractions', 'mix'] as const
   ).find((t) => t === options.topic) ?? 'basic';
   const difficulty: RallyDifficulty = (['easy', 'medium', 'hard'] as const).find(
     (d) => d === options.difficulty,
@@ -401,8 +522,9 @@ export function legalMoves(state: DuckRallyState, actor: Actor): DuckRallyMove[]
   const racer = state.racers[actor];
   if (!racer || isFinished(state, racer) || !racer.currentProblem) return [];
 
-  const exact = solveMathProblem(racer.currentProblem);
-  const moves: DuckRallyMove[] = [{ type: 'answer', value: exact }];
+  const exactAnswer = solveAnswer(racer.currentProblem);
+  const exact = exactAnswer.value;
+  const moves: DuckRallyMove[] = [{ type: 'answer', ...exactAnswer }];
 
   // Bei 0 Fehlern auf dieser Stufe in kleinen Runden einen Fehlversuch als zweiten Beispielzug anbieten
   if (racer.stepMistakes === 0 && state.seats <= 4) {
@@ -410,14 +532,14 @@ export function legalMoves(state: DuckRallyState, actor: Actor): DuckRallyMove[]
       const wrongOpt = racer.currentProblem.options.find((o) => o !== exact);
       if (wrongOpt !== undefined) moves.push({ type: 'answer', value: wrongOpt });
     } else {
-      moves.push({ type: 'answer', value: exact + 1 });
+      moves.push({ type: 'answer', ...exactAnswer, value: exact + 1 });
     }
   }
 
   return moves;
 }
 
-/** Erlaubt jede ganzzahlige Antwort eines aktiven Spielers (bei Primzahl-Aufgaben eine der 6 Optionen). */
+/** Erlaubt jede ganzzahlige Antwort eines aktiven Spielers (bei Primzahl-Aufgaben eine der 6 Optionen, einen Nenner nur bei Brüchen). */
 export function isLegal(state: DuckRallyState, actor: Actor, move: DuckRallyMove): boolean {
   if (result(state) || !move) return false;
   if (actor === 'system') return move.type === 'drift';
@@ -428,6 +550,10 @@ export function isLegal(state: DuckRallyState, actor: Actor, move: DuckRallyMove
   if (move.value < -99_999 || move.value > 999_999) return false;
   const racer = state.racers[actor];
   if (!racer || isFinished(state, racer) || !racer.currentProblem) return false;
+  if (move.den !== undefined) {
+    if (racer.currentProblem.kind !== 'fraction') return false;
+    if (typeof move.den !== 'number' || !Number.isInteger(move.den) || move.den < 1 || move.den > 99_999) return false;
+  }
   if (racer.currentProblem.kind === 'prime' && racer.currentProblem.options) {
     return racer.currentProblem.options.includes(move.value);
   }
@@ -446,8 +572,7 @@ export function applyMove(
 
   const racer = state.racers[actor]!;
   const problem = racer.currentProblem!;
-  const expected = solveMathProblem(problem);
-  const isCorrect = move.value === expected;
+  const isCorrect = isCorrectAnswer(problem, move);
 
   const nextRacers = state.racers.slice();
   const nextFinishOrder = state.finishOrder.slice();

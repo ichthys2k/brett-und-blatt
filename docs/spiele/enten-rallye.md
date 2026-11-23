@@ -28,9 +28,17 @@
 
 | Option | Werte | Standard |
 |---|---|---|
-| Aufgabenart (`topic`) | Grundrechenarten (`basic`), Plus & Minus (`addSub`), Einmaleins & Teilen (`mulDiv`), Gleichungen mit $x$ (`algebra`), Prozente & Primzahlen (`percentPrime`), Bunter Mix (`mix`) | `basic` |
+| Aufgabenart (`topic`) | Grundrechenarten (`basic`), Plus & Minus (`addSub`), Einmaleins & Teilen (`mulDiv`), Gleichungen mit $x$ (`algebra`), Prozente & Primzahlen (`percentPrime`), Bruchrechnen (`fractions`), Bunter Mix (`mix`, ohne Brüche) | `basic` |
 | Schwierigkeit (`difficulty`) | Leicht (`easy`), Mittel (`medium`), Schwer (`hard`) | `medium` |
 | Streckenlänge (`target`) | Sprint – 10 Aufgaben (`10`), Standard – 15 Aufgaben (`15`), Langstrecke – 25 Aufgaben (`25`) | `15` |
+
+### Bruchrechnen (seit 23.11.2026)
+
+- Aufgabenart `fractions`, Aufgabentyp `kind: 'fraction'`: alle vier Grundrechenarten mit Brüchen, Aufgabe als Text „3/4 + 1/6“ (`solveFractionProblem` rechnet sie aus der Sicht nach, `answerDen` ist wie `answer` in `playerView` verborgen).
+- **Leicht:** Plus/Minus mit gleichem Nenner (bis 10), Mal/Geteilt mit Nennern bis 6. **Mittel:** verschiedene Nenner bis 10, Hauptnenner höchstens 36. **Schwer:** Nenner bis 15, unechte Brüche, ab und zu eine ganze Zahl („3 · 2/7“), Hauptnenner bis 72. Ergebnisse sind immer positiv.
+- Antwort als Zug `{ type: 'answer', value: Zähler, den: Nenner }`; sie muss **vollständig gekürzt** sein (unechte Brüche, keine gemischten Zahlen), ein ganzes Ergebnis darf ohne Nenner kommen („3“ oder „3/1“). Einen Nenner nehmen die Regeln nur bei Bruch-Aufgaben an.
+- Oberfläche: Zahlenfeld mit vier Spalten und Taste „/“ (auch auf der Tastatur), Brüche in Aufgabe und Eingabe gestapelt, Hinweis „vollständig gekürzt“. VR-App: Texteingabe „5/12“ (`fractionMove` in `apps/xr/src/scene/input-spec.ts`).
+- Der Bunte Mix bleibt ohne Brüche, damit gespeicherte Mix-Partien beim Nachspielen dieselben Aufgaben bekommen.
 
 ## Bot („Renn-Ente“)
 
@@ -38,6 +46,7 @@
   - **leicht:** ca. 4,5–7,5 s pro Aufgabe, ~15 % Tippfehler
   - **mittel:** ca. 2,8–4,8 s pro Aufgabe, ~5 % Tippfehler
   - **schwer:** ca. 1,5–2,8 s pro Aufgabe, fehlerfrei
+  - Bruch-Aufgaben dauern 1,2 s länger, Gleichungen und Prozente 0,6 s
 
 ## Oberfläche
 

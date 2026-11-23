@@ -22,9 +22,9 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 | `packages/games/checkers/src/ui/figuren` | 12 |  | ? |  | ? | `figuren-checkers` | gemini-3.1-flash-lite-image, November 2026 |
 | `packages/games/chess/src/ui/figuren` | 36 |  | ? |  | ? | `figuren-chess` | gemini-3.1-flash-lite-image, November 2026 |
 | `packages/games/chinese-checkers/src/ui/figuren` | 3 |  | ? |  | ? | `figuren-chinese-checkers` | gemini-3.1-flash-lite-image, November 2026 |
-| `packages/games/color-sorter/src/ui/items` | 70 |  | ? | 70 | ? | `jahrmarkt-2`, `jahrmarkt-3`, `jahrmarkt` | gemini-2.5-flash-image, November 2026 |
+| `packages/games/color-sorter/src/ui/items` | 70 |  | ? | 69 | ? | `jahrmarkt-2`, `jahrmarkt-3`, `jahrmarkt` | gemini-2.5-flash-image, November 2026; Canva AI |
 | `packages/games/color-sorter/src/ui/kulissen` | 5 |  | ? | 5 | ? | `kulissen` | gemini-2.5-flash-image, November 2026 |
-| `packages/games/color-sorter/src/ui/portraits` | 286 |  | ? | 286 | ? | `narren` | Canva AI, Oktober 2026; gemini-3.1-flash-image, November 2026 |
+| `packages/games/color-sorter/src/ui/portraits` | 286 |  | ? | 285 | ? | `narren` | Canva AI, Oktober 2026; gemini-3.1-flash-image, November 2026; Canva AI |
 | `packages/games/drachenspiel/src/ui/champions` | 5 |  | ? | 5 | ? | `drachenspiel-champions` | Bildmodell ohne Angabe, November 2026 |
 | `packages/games/drachenspiel/src/ui/hauskraefte` | 4 |  | ? |  | ? | `drachenspiel-hauskraefte` | gemini-3.1-flash-image, November 2026 |
 | `packages/games/drachenspiel/src/ui/karten` | 234 |  | ? |  | ? | `drachenspiel-karten` | gemini-3.1-flash-lite-image, November 2026 |
@@ -52,7 +52,7 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 | `packages/ui/src/bots/portraits` | 48 |  | ? |  | ? | `bots` | gemini-3.1-flash-lite-image, November 2026 |
 | `packages/ui/src/cards/backs` | 6 |  | ? |  | ? | `kartenruecken` | gemini-3-pro-image, November 2026 |
 | `packages/ui/src/cards/portraits` | 24 |  | ? | 24 | ? | `bildkarten-deutsch`, `bildkarten` | gemini-3.1-flash-image, November 2026 |
-| **Summe** | **1245** | **** | **?** | **478** | **?** | | |
+| **Summe** | **1245** | **** | **?** | **476** | **?** | | |
 
 ## Geplant (Manifest vorhanden, noch keine Bilder)
 
