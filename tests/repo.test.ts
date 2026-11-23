@@ -50,7 +50,8 @@ describe('Repo-Regeln', () => {
 
   it('jedes fertige Spiel hat ein Wappen und jedes Wappen gehört zu einem Spiel', () => {
     const missing = games
-      .filter(({ info }) => !info.draft)
+      // Unverlinkte Spiele (#759) erscheinen auf keiner Startseite und brauchen deshalb kein Wappen.
+      .filter(({ info }) => !info.draft && !info.unlisted)
       .filter(({ folder }) => !crestIds.has(folder) && !WITHOUT_CREST.has(folder))
       .map(({ folder }) => folder);
     expect(missing).toEqual([]);

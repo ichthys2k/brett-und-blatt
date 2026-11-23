@@ -386,6 +386,15 @@
     "textInput": false,
     "unreachable": 0
   },
+  "record-year": {
+    "focusLost": 0,
+    "grade": "direct",
+    "left": 0,
+    "note": "Lücken und Festlegen sind Knöpfe; die Ansage tippt man über die Bildschirmtastatur (freiwillig).",
+    "presses": 0,
+    "textInput": true,
+    "unreachable": 0
+  },
   "reversi": {
     "focusLost": 0,
     "grade": "direct",
