@@ -3,6 +3,7 @@
     "id": 1,
     "category": "Altes Testament",
     "difficulty": 1,
+    "level": 1,
     "emojis": "🌊🚢🦁🦒",
     "options": [
       "Arche Noah",
@@ -17,6 +18,7 @@
     "id": 2,
     "category": "Altes Testament",
     "difficulty": 1,
+    "level": 1,
     "emojis": "🦁🦁😇👑",
     "options": [
       "Daniel in der Löwengrube",
@@ -31,6 +33,7 @@
     "id": 3,
     "category": "Altes Testament",
     "difficulty": 1,
+    "level": 1,
     "emojis": "🍎🐍🌳👫",
     "options": [
       "Der Sündenfall (Adam & Eva)",
@@ -45,6 +48,7 @@
     "id": 4,
     "category": "Altes Testament",
     "difficulty": 1,
+    "level": 1,
     "emojis": "🗡️🤕🧒🗿",
     "options": [
       "David gegen Goliath",
@@ -59,6 +63,7 @@
     "id": 5,
     "category": "Altes Testament",
     "difficulty": 1,
+    "level": 1,
     "emojis": "🧗🧱🗼🗣️",
     "options": [
       "Turmbau zu Babel",
@@ -73,6 +78,7 @@
     "id": 6,
     "category": "Altes Testament",
     "difficulty": 1,
+    "level": 1,
     "emojis": "🌊🚶‍♂️🪄🔴",
     "options": [
       "Teilung des Roten Meeres",
@@ -87,6 +93,7 @@
     "id": 7,
     "category": "Altes Testament",
     "difficulty": 2,
+    "level": 2,
     "emojis": "🐋🙏🏖️🌳",
     "options": [
       "Jona und der Wal",
@@ -101,6 +108,7 @@
     "id": 8,
     "category": "Altes Testament",
     "difficulty": 2,
+    "level": 2,
     "emojis": "🧥🎨👬😢",
     "options": [
       "Joseph und sein buntes Gewand",
@@ -115,6 +123,7 @@
     "id": 9,
     "category": "Altes Testament",
     "difficulty": 2,
+    "level": 2,
     "emojis": "🎺🧱🏚️7️⃣",
     "options": [
       "Fall von Jericho",
@@ -129,6 +138,7 @@
     "id": 10,
     "category": "Altes Testament",
     "difficulty": 2,
+    "level": 3,
     "emojis": "👵👶🤣⛺",
     "options": [
       "Sara lacht (Geburt Isaaks)",
@@ -143,6 +153,7 @@
     "id": 11,
     "category": "Altes Testament",
     "difficulty": 2,
+    "level": 3,
     "emojis": "🔥🌿👣⛰️",
     "options": [
       "Der brennende Dornbusch",
@@ -157,6 +168,7 @@
     "id": 12,
     "category": "Altes Testament",
     "difficulty": 2,
+    "level": 4,
     "emojis": "🥣🔴👬🤥",
     "options": [
       "Jakob stiehlt Erstgeburtsrecht (Linsengericht)",
@@ -171,6 +183,7 @@
     "id": 13,
     "category": "Altes Testament",
     "difficulty": 3,
+    "level": 4,
     "emojis": "💇‍♂️💪🏛️👀",
     "options": [
       "Samson und Delila",
@@ -185,6 +198,7 @@
     "id": 14,
     "category": "Altes Testament",
     "difficulty": 3,
+    "level": 4,
     "emojis": "🔥🌪️🏎️🆙",
     "options": [
       "Himmelfahrt des Elia",
@@ -199,6 +213,7 @@
     "id": 15,
     "category": "Altes Testament",
     "difficulty": 3,
+    "level": 4,
     "emojis": "🪜😇😴☁️",
     "options": [
       "Jakobs Himmelsleiter",
@@ -213,6 +228,7 @@
     "id": 16,
     "category": "Altes Testament",
     "difficulty": 3,
+    "level": 5,
     "emojis": "🐻🐻👩‍🦲🤬",
     "options": [
       "Elisa und die Bären",
@@ -227,6 +243,7 @@
     "id": 17,
     "category": "Altes Testament",
     "difficulty": 3,
+    "level": 5,
     "emojis": "💀🦴🔮👻",
     "options": [
       "Die Totenbeschwörerin von Endor",
@@ -241,6 +258,7 @@
     "id": 18,
     "category": "Altes Testament",
     "difficulty": 3,
+    "level": 4,
     "emojis": "🐑🔪🚫🐏",
     "options": [
       "Opferung Isaaks",
@@ -255,6 +273,7 @@
     "id": 19,
     "category": "Neues Testament",
     "difficulty": 1,
+    "level": 1,
     "emojis": "👶🌟🐴👑",
     "options": [
       "Geburt Jesu",
@@ -269,6 +288,7 @@
     "id": 20,
     "category": "Neues Testament",
     "difficulty": 1,
+    "level": 1,
     "emojis": "✝️💀🔨🩸",
     "options": [
       "Kreuzigung Jesu",
@@ -283,6 +303,7 @@
     "id": 21,
     "category": "Neues Testament",
     "difficulty": 1,
+    "level": 1,
     "emojis": "🥖🐟🧺🧺",
     "options": [
       "Speisung der 5000",
@@ -297,6 +318,7 @@
     "id": 22,
     "category": "Neues Testament",
     "difficulty": 1,
+    "level": 1,
     "emojis": "💧➡️🍷💒",
     "options": [
       "Hochzeit zu Kana (Wasser zu Wein)",
@@ -311,6 +333,7 @@
     "id": 23,
     "category": "Neues Testament",
     "difficulty": 1,
+    "level": 1,
     "emojis": "🌊🚶‍♂️⛵👻",
     "options": [
       "Jesus geht auf dem Wasser",
@@ -325,6 +348,7 @@
     "id": 24,
     "category": "Neues Testament",
     "difficulty": 1,
+    "level": 2,
     "emojis": "🕊️💧👮‍♂️🔊",
     "options": [
       "Taufe Jesu",
@@ -339,6 +363,7 @@
     "id": 25,
     "category": "Neues Testament",
     "difficulty": 2,
+    "level": 2,
     "emojis": "🍞🍷🗓️💔",
     "options": [
       "Das letzte Abendmahl",
@@ -353,6 +378,7 @@
     "id": 26,
     "category": "Neues Testament",
     "difficulty": 2,
+    "level": 2,
     "emojis": "👀🚫🐓🐓",
     "options": [
       "Verleugnung durch Petrus",
@@ -367,6 +393,7 @@
     "id": 27,
     "category": "Neues Testament",
     "difficulty": 2,
+    "level": 2,
     "emojis": "💰💋⚔️👂",
     "options": [
       "Gefangennahme Jesu (Judaskuss)",
@@ -381,6 +408,7 @@
     "id": 28,
     "category": "Neues Testament",
     "difficulty": 2,
+    "level": 2,
     "emojis": "🔥👅💨🗣️",
     "options": [
       "Pfingsten (Ausgießung d. Geistes)",
@@ -395,6 +423,7 @@
     "id": 29,
     "category": "Neues Testament",
     "difficulty": 2,
+    "level": 3,
     "emojis": "🐎✨👀🚫",
     "options": [
       "Bekehrung des Paulus (Damaskus)",
@@ -409,6 +438,7 @@
     "id": 30,
     "category": "Neues Testament",
     "difficulty": 2,
+    "level": 2,
     "emojis": "🩹🤕🏨💰",
     "options": [
       "Der barmherzige Samariter",
@@ -423,6 +453,7 @@
     "id": 31,
     "category": "Neues Testament",
     "difficulty": 3,
+    "level": 4,
     "emojis": "☁️🆙👋🏔️",
     "options": [
       "Himmelfahrt Jesu",
@@ -437,6 +468,7 @@
     "id": 32,
     "category": "Neues Testament",
     "difficulty": 3,
+    "level": 4,
     "emojis": "🧟‍♂️🤕🤚🚪",
     "options": [
       "Der ungläubige Thomas",
@@ -451,6 +483,7 @@
     "id": 33,
     "category": "Neues Testament",
     "difficulty": 3,
+    "level": 5,
     "emojis": "🚢⚓🐍🔥",
     "options": [
       "Paulus auf Malta (Schlangenbiss)",
@@ -465,6 +498,7 @@
     "id": 34,
     "category": "Neues Testament",
     "difficulty": 3,
+    "level": 5,
     "emojis": "📜🦁🐑🐉",
     "options": [
       "Offenbarung des Johannes",
@@ -479,6 +513,7 @@
     "id": 35,
     "category": "Neues Testament",
     "difficulty": 3,
+    "level": 4,
     "emojis": "🌳🔍👤💰",
     "options": [
       "Zachäus auf dem Baum",
@@ -493,6 +528,7 @@
     "id": 36,
     "category": "Neues Testament",
     "difficulty": 3,
+    "level": 5,
     "emojis": "🤐✍️🤰👶",
     "options": [
       "Zacharias verstummt (Geburt Johannes)",
@@ -507,6 +543,7 @@
     "id": 37,
     "category": "Gleichnisse",
     "difficulty": 1,
+    "level": 1,
     "emojis": "🐷💍🏃‍♂️🏡",
     "options": [
       "Der verlorene Sohn",
@@ -521,6 +558,7 @@
     "id": 38,
     "category": "Gleichnisse",
     "difficulty": 1,
+    "level": 1,
     "emojis": "🐑🔍🎉1️⃣",
     "options": [
       "Das verlorene Schaf",
@@ -535,6 +573,7 @@
     "id": 39,
     "category": "Gleichnisse",
     "difficulty": 2,
+    "level": 2,
     "emojis": "🏗️🪨🏗️🏖️",
     "options": [
       "Haus auf Fels und Sand",
@@ -549,6 +588,7 @@
     "id": 40,
     "category": "Gleichnisse",
     "difficulty": 2,
+    "level": 3,
     "emojis": "🌱🐦☀️🌵",
     "options": [
       "Vierfaches Ackerfeld",
@@ -563,6 +603,7 @@
     "id": 41,
     "category": "Gleichnisse",
     "difficulty": 3,
+    "level": 5,
     "emojis": "💡🧺🚫👀",
     "options": [
       "Licht unter dem Scheffel",
@@ -577,6 +618,7 @@
     "id": 42,
     "category": "Gleichnisse",
     "difficulty": 3,
+    "level": 4,
     "emojis": "👰‍♀️🕯️😴🚪",
     "options": [
       "Die zehn Jungfrauen",
@@ -591,6 +633,7 @@
     "id": 43,
     "category": "Personen",
     "difficulty": 1,
+    "level": 1,
     "emojis": "🤴🎸🐑🗡️",
     "options": [
       "David",
@@ -605,6 +648,7 @@
     "id": 44,
     "category": "Personen",
     "difficulty": 1,
+    "level": 1,
     "emojis": "🦁💪🍯💇‍♂️",
     "options": [
       "Samson",
@@ -619,6 +663,7 @@
     "id": 45,
     "category": "Personen",
     "difficulty": 2,
+    "level": 3,
     "emojis": "👑💍👸🇮🇱",
     "options": [
       "Ester",
@@ -633,6 +678,7 @@
     "id": 46,
     "category": "Personen",
     "difficulty": 2,
+    "level": 4,
     "emojis": "🧱😭🍷🤴",
     "options": [
       "Nehemia",
@@ -647,6 +693,7 @@
     "id": 47,
     "category": "Verse",
     "difficulty": 1,
+    "level": 2,
     "emojis": "🐑🌿🥣🍷",
     "options": [
       "Der Herr ist mein Hirte (Ps 23)",
@@ -661,6 +708,7 @@
     "id": 48,
     "category": "Verse",
     "difficulty": 1,
+    "level": 2,
     "emojis": "❤️🎹🥁🔔",
     "options": [
       "Die Liebe (1. Kor 13)",
@@ -675,6 +723,7 @@
     "id": 49,
     "category": "Verse",
     "difficulty": 1,
+    "level": 2,
     "emojis": "💡🌎⛰️🏠",
     "options": [
       "Ihr seid das Licht der Welt",
@@ -689,6 +738,7 @@
     "id": 50,
     "category": "Verse",
     "difficulty": 2,
+    "level": 3,
     "emojis": "🦶💡🛣️🔦",
     "options": [
       "Dein Wort ist meines Fußes Leuchte",
@@ -703,6 +753,7 @@
     "id": 51,
     "category": "Verse",
     "difficulty": 2,
+    "level": 3,
     "emojis": "🍎❤️☮️😌",
     "options": [
       "Die Früchte des Geistes",
@@ -717,6 +768,7 @@
     "id": 52,
     "category": "Verse",
     "difficulty": 2,
+    "level": 2,
     "emojis": "🐫🪡👁️🚫",
     "options": [
       "Eher geht ein Kamel durch ein Nadelöhr",
@@ -731,6 +783,7 @@
     "id": 53,
     "category": "Verse",
     "difficulty": 3,
+    "level": 5,
     "emojis": "🦅🆙🏃‍♂️🚫",
     "options": [
       "Auffahren mit Flügeln wie Adler",
@@ -745,6 +798,7 @@
     "id": 54,
     "category": "Verse",
     "difficulty": 3,
+    "level": 5,
     "emojis": "⚔️🛡️⛑️👟",
     "options": [
       "Die Waffenrüstung Gottes",
@@ -759,6 +813,7 @@
     "id": 55,
     "category": "Verse",
     "difficulty": 3,
+    "level": 5,
     "emojis": "🦊🕳️🐦☁️",
     "options": [
       "Füchse haben Gruben...",
@@ -773,6 +828,7 @@
     "id": 56,
     "category": "Verse",
     "difficulty": 3,
+    "level": 5,
     "emojis": "👀🦷👀🦷",
     "options": [
       "Auge um Auge",
@@ -787,6 +843,7 @@
     "id": 57,
     "category": "Altes Testament",
     "difficulty": 2,
+    "level": 3,
     "emojis": "🔪👦🐑🚫",
     "options": [
       "Abrahams Opferung",
@@ -801,6 +858,7 @@
     "id": 58,
     "category": "Altes Testament",
     "difficulty": 1,
+    "level": 1,
     "emojis": "🌍🌙☀️⭐",
     "options": [
       "Die Schöpfung",
@@ -815,6 +873,7 @@
     "id": 59,
     "category": "Altes Testament",
     "difficulty": 2,
+    "level": 3,
     "emojis": "💑🌾👣🛌",
     "options": [
       "Ruth und Boas",
@@ -829,6 +888,7 @@
     "id": 60,
     "category": "Altes Testament",
     "difficulty": 3,
+    "level": 5,
     "emojis": "🍯🦁❓🎁",
     "options": [
       "Samsons Rätsel",
@@ -843,6 +903,7 @@
     "id": 61,
     "category": "Altes Testament",
     "difficulty": 2,
+    "level": 4,
     "emojis": "🎺🏺🔥🗡️",
     "options": [
       "Gideons 300",
@@ -857,6 +918,7 @@
     "id": 62,
     "category": "Neues Testament",
     "difficulty": 1,
+    "level": 2,
     "emojis": "👴👵👶🕍",
     "options": [
       "Simeon und Hanna (Darstellung Jesu)",
@@ -871,6 +933,7 @@
     "id": 63,
     "category": "Neues Testament",
     "difficulty": 2,
+    "level": 4,
     "emojis": "🎣🐟💰👄",
     "options": [
       "Die Tempelsteuer im Fischmaul",
@@ -885,6 +948,7 @@
     "id": 64,
     "category": "Neues Testament",
     "difficulty": 1,
+    "level": 2,
     "emojis": "👨‍🦯👀✨🏞️",
     "options": [
       "Heilung des Blindgeborenen",
@@ -899,6 +963,7 @@
     "id": 65,
     "category": "Neues Testament",
     "difficulty": 3,
+    "level": 5,
     "emojis": "📄🧛‍♂️🛑🚐",
     "options": [
       "Der Kämmerer aus Äthiopien",
@@ -913,6 +978,7 @@
     "id": 66,
     "category": "Personen",
     "difficulty": 2,
+    "level": 4,
     "emojis": "🩸🚑👩🙏",
     "options": [
       "Die blutflüssige Frau",
@@ -927,6 +993,7 @@
     "id": 67,
     "category": "Personen",
     "difficulty": 1,
+    "level": 2,
     "emojis": "🌳🧔💰⏬",
     "options": [
       "Zachäus",
@@ -941,6 +1008,7 @@
     "id": 68,
     "category": "Personen",
     "difficulty": 2,
+    "level": 4,
     "emojis": "⛺🧔🔨🔪",
     "options": [
       "Jael und Sisera",
@@ -955,6 +1023,7 @@
     "id": 69,
     "category": "Altes Testament",
     "difficulty": 1,
+    "level": 1,
     "emojis": "🔟📜⛰️⚡",
     "options": [
       "Die 10 Gebote",
@@ -969,6 +1038,7 @@
     "id": 70,
     "category": "Altes Testament",
     "difficulty": 2,
+    "level": 2,
     "emojis": "🐂✨💃😡",
     "options": [
       "Das goldene Kalb",
@@ -983,6 +1053,7 @@
     "id": 71,
     "category": "Altes Testament",
     "difficulty": 2,
+    "level": 4,
     "emojis": "🍇👀🏰🧱",
     "options": [
       "Kundschafter in Kanaan",
@@ -997,6 +1068,7 @@
     "id": 72,
     "category": "Altes Testament",
     "difficulty": 3,
+    "level": 5,
     "emojis": "🐝🌴👩‍⚖️⚔️",
     "options": [
       "Richterin Debora",
@@ -1011,6 +1083,7 @@
     "id": 73,
     "category": "Altes Testament",
     "difficulty": 2,
+    "level": 4,
     "emojis": "🐑💧🌃🌤️",
     "options": [
       "Gideons Vlies",
@@ -1025,6 +1098,7 @@
     "id": 74,
     "category": "Altes Testament",
     "difficulty": 1,
+    "level": 2,
     "emojis": "🛏️👂👦🕍",
     "options": [
       "Samuels Berufung",
@@ -1039,6 +1113,7 @@
     "id": 75,
     "category": "Altes Testament",
     "difficulty": 1,
+    "level": 2,
     "emojis": "👶⚔️🤱🤱",
     "options": [
       "Salomos Urteil",
@@ -1053,6 +1128,7 @@
     "id": 76,
     "category": "Altes Testament",
     "difficulty": 2,
+    "level": 4,
     "emojis": "👸🐫🎁👑",
     "options": [
       "Königin von Saba",
@@ -1067,6 +1143,7 @@
     "id": 77,
     "category": "Altes Testament",
     "difficulty": 2,
+    "level": 3,
     "emojis": "🛁👀🤴💔",
     "options": [
       "David und Batseba",
@@ -1081,6 +1158,7 @@
     "id": 78,
     "category": "Altes Testament",
     "difficulty": 2,
+    "level": 4,
     "emojis": "🛁🌊🤒🛀",
     "options": [
       "Naamans Heilung",
@@ -1095,6 +1173,7 @@
     "id": 79,
     "category": "Altes Testament",
     "difficulty": 3,
+    "level": 5,
     "emojis": "👑📜😭🕍",
     "options": [
       "Josia findet das Gesetzbuch",
@@ -1109,6 +1188,7 @@
     "id": 80,
     "category": "Altes Testament",
     "difficulty": 3,
+    "level": 5,
     "emojis": "✍️✋🧱🧱",
     "options": [
       "Belsazars Fest",
@@ -1123,6 +1203,7 @@
     "id": 81,
     "category": "Altes Testament",
     "difficulty": 1,
+    "level": 2,
     "emojis": "🔥🚶‍♂️🚶‍♂️🚶‍♂️👼",
     "options": [
       "Drei Männer im Feuerofen",
@@ -1137,6 +1218,7 @@
     "id": 82,
     "category": "Altes Testament",
     "difficulty": 2,
+    "level": 4,
     "emojis": "🌴🌞🐛😠",
     "options": [
       "Jona und die Rizinusstaude",
@@ -1151,6 +1233,7 @@
     "id": 83,
     "category": "Altes Testament",
     "difficulty": 3,
+    "level": 5,
     "emojis": "🕊️💩🍞🌧️",
     "options": [
       "Elia am Bach Krit",
@@ -1165,6 +1248,7 @@
     "id": 84,
     "category": "Altes Testament",
     "difficulty": 2,
+    "level": 4,
     "emojis": "🧔🍷🍷🍇🤢",
     "options": [
       "Noahs Trunkenheit",
@@ -1179,6 +1263,7 @@
     "id": 85,
     "category": "Altes Testament",
     "difficulty": 2,
+    "level": 3,
     "emojis": "👬🏹🤝😭",
     "options": [
       "David und Jonathan",
@@ -1193,6 +1278,7 @@
     "id": 86,
     "category": "Altes Testament",
     "difficulty": 2,
+    "level": 3,
     "emojis": "🍲🧑‍🍳👀🤥",
     "options": [
       "Jakob täuscht Isaak",
@@ -1207,6 +1293,7 @@
     "id": 87,
     "category": "Altes Testament",
     "difficulty": 3,
+    "level": 5,
     "emojis": "🦅🥩🍲🤴",
     "options": [
       "Daniel und die Speisegebote",
@@ -1221,6 +1308,7 @@
     "id": 88,
     "category": "Altes Testament",
     "difficulty": 3,
+    "level": 5,
     "emojis": "👄🔥👼🧼",
     "options": [
       "Jesajas Berufung",
@@ -1235,6 +1323,7 @@
     "id": 89,
     "category": "Altes Testament",
     "difficulty": 2,
+    "level": 4,
     "emojis": "🤕🐍🥉🎋",
     "options": [
       "Die eiserne Schlange",
@@ -1249,6 +1338,7 @@
     "id": 90,
     "category": "Altes Testament",
     "difficulty": 2,
+    "level": 4,
     "emojis": "🗡️👂🐴😱",
     "options": [
       "Bileam und die Eselin",
@@ -1263,6 +1353,7 @@
     "id": 91,
     "category": "Altes Testament",
     "difficulty": 3,
+    "level": 5,
     "emojis": "💇‍♂️🌳😵🗡️",
     "options": [
       "Absaloms Tod",
@@ -1277,6 +1368,7 @@
     "id": 92,
     "category": "Altes Testament",
     "difficulty": 3,
+    "level": 5,
     "emojis": "🌾🛌💤👟",
     "options": [
       "Boas und Rut",
@@ -1291,6 +1383,7 @@
     "id": 93,
     "category": "Altes Testament",
     "difficulty": 1,
+    "level": 2,
     "emojis": "🧔🦁🧔🐻",
     "options": [
       "David als Hirte",
@@ -1305,6 +1398,7 @@
     "id": 94,
     "category": "Neues Testament",
     "difficulty": 2,
+    "level": 2,
     "emojis": "😈🍞🏰⛰️",
     "options": [
       "Versuchung Jesu",
@@ -1319,6 +1413,7 @@
     "id": 95,
     "category": "Neues Testament",
     "difficulty": 1,
+    "level": 2,
     "emojis": "🐟🕸️🛶👥",
     "options": [
       "Berufung der Jünger",
@@ -1333,6 +1428,7 @@
     "id": 96,
     "category": "Neues Testament",
     "difficulty": 3,
+    "level": 4,
     "emojis": "⛰️😊😢🕊️",
     "options": [
       "Seligpreisungen",
@@ -1347,6 +1443,7 @@
     "id": 97,
     "category": "Neues Testament",
     "difficulty": 2,
+    "level": 3,
     "emojis": "👮‍♂️🏠🤕🗣️",
     "options": [
       "Hauptmann von Kapernaum",
@@ -1361,6 +1458,7 @@
     "id": 98,
     "category": "Neues Testament",
     "difficulty": 2,
+    "level": 3,
     "emojis": "👧🛌🙏🥪",
     "options": [
       "Auferweckung der Tochter des Jairus",
@@ -1375,6 +1473,7 @@
     "id": 99,
     "category": "Neues Testament",
     "difficulty": 1,
+    "level": 1,
     "emojis": "😴🌊🛶😱",
     "options": [
       "Sturmstillung",
@@ -1389,6 +1488,7 @@
     "id": 100,
     "category": "Neues Testament",
     "difficulty": 3,
+    "level": 5,
     "emojis": "👻🐖🌊📉",
     "options": [
       "Die Besessenen von Gerasa",
@@ -1403,6 +1503,7 @@
     "id": 101,
     "category": "Neues Testament",
     "difficulty": 2,
+    "level": 3,
     "emojis": "💃🍽️🤴🗡️",
     "options": [
       "Enthauptung Johannes d. Täufers",
@@ -1417,6 +1518,7 @@
     "id": 102,
     "category": "Neues Testament",
     "difficulty": 3,
+    "level": 4,
     "emojis": "⛰️✨⛺👻",
     "options": [
       "Verklärung Jesu",
@@ -1431,6 +1533,7 @@
     "id": 103,
     "category": "Neues Testament",
     "difficulty": 1,
+    "level": 2,
     "emojis": "🧹🥘👂🧘‍♀️",
     "options": [
       "Maria und Martha",
@@ -1445,6 +1548,7 @@
     "id": 104,
     "category": "Neues Testament",
     "difficulty": 1,
+    "level": 2,
     "emojis": "⚰️🪨🚶‍♂️🤕",
     "options": [
       "Auferweckung des Lazarus",
@@ -1459,6 +1563,7 @@
     "id": 105,
     "category": "Neues Testament",
     "difficulty": 2,
+    "level": 3,
     "emojis": "🦶💧🧖‍♂️👔",
     "options": [
       "Fußwaschung",
@@ -1473,6 +1578,7 @@
     "id": 106,
     "category": "Neues Testament",
     "difficulty": 2,
+    "level": 2,
     "emojis": "🌳🙏😴😰",
     "options": [
       "Gethsemane",
@@ -1487,6 +1593,7 @@
     "id": 107,
     "category": "Neues Testament",
     "difficulty": 2,
+    "level": 2,
     "emojis": "🏛️🤴🚿🤷‍♂️",
     "options": [
       "Jesus vor Pilatus",
@@ -1501,6 +1608,7 @@
     "id": 108,
     "category": "Neues Testament",
     "difficulty": 2,
+    "level": 3,
     "emojis": "✝️🚶‍♂️🏋️‍♂️🌍",
     "options": [
       "Simon von Kyrene",
@@ -1515,6 +1623,7 @@
     "id": 109,
     "category": "Neues Testament",
     "difficulty": 1,
+    "level": 2,
     "emojis": "🛑🏃‍♀️👼🌅",
     "options": [
       "Frauen am leeren Grab",
@@ -1529,6 +1638,7 @@
     "id": 110,
     "category": "Neues Testament",
     "difficulty": 2,
+    "level": 2,
     "emojis": "🚶‍♂️🚶‍♂️🍞👀",
     "options": [
       "Emmausjünger",
@@ -1543,6 +1653,7 @@
     "id": 111,
     "category": "Neues Testament",
     "difficulty": 2,
+    "level": 4,
     "emojis": "🪨🤴😇👀",
     "options": [
       "Steinigung des Stephanus",
@@ -1557,6 +1668,7 @@
     "id": 112,
     "category": "Neues Testament",
     "difficulty": 2,
+    "level": 3,
     "emojis": "🚔⛓️👼🔦",
     "options": [
       "Petrus Befreiung aus dem Gefängnis",
@@ -1571,6 +1683,7 @@
     "id": 113,
     "category": "Neues Testament",
     "difficulty": 2,
+    "level": 3,
     "emojis": "🎶🏚️⛓️🔓",
     "options": [
       "Paulus und Silas",
@@ -1585,6 +1698,7 @@
     "id": 114,
     "category": "Neues Testament",
     "difficulty": 1,
+    "level": 2,
     "emojis": "💰😔🏃‍♂️🔙",
     "options": [
       "Der reiche Jüngling",
@@ -1599,6 +1713,7 @@
     "id": 115,
     "category": "Neues Testament",
     "difficulty": 2,
+    "level": 3,
     "emojis": "👵🪙🪙⚖️",
     "options": [
       "Das Scherflein der Witwe",
@@ -1613,6 +1728,7 @@
     "id": 116,
     "category": "Neues Testament",
     "difficulty": 1,
+    "level": 2,
     "emojis": "🛑👶🤗👑",
     "options": [
       "Jesus segnet die Kinder",
@@ -1627,6 +1743,7 @@
     "id": 117,
     "category": "Neues Testament",
     "difficulty": 3,
+    "level": 5,
     "emojis": "🌑👨‍🏫👶❓",
     "options": [
       "Nikodemus (Wiedergeburt)",
@@ -1641,6 +1758,7 @@
     "id": 118,
     "category": "Neues Testament",
     "difficulty": 2,
+    "level": 4,
     "emojis": "👵🧛‍♀️📝👗",
     "options": [
       "Tabita (Dorkas)",
@@ -1655,6 +1773,7 @@
     "id": 119,
     "category": "Gleichnisse",
     "difficulty": 2,
+    "level": 3,
     "emojis": "🧹🕯️🪙🎉",
     "options": [
       "Der verlorene Groschen",
@@ -1669,6 +1788,7 @@
     "id": 120,
     "category": "Gleichnisse",
     "difficulty": 2,
+    "level": 3,
     "emojis": "💰📈📉🏝️",
     "options": [
       "Die anvertrauten Talente",
@@ -1683,6 +1803,7 @@
     "id": 121,
     "category": "Gleichnisse",
     "difficulty": 2,
+    "level": 3,
     "emojis": "🌾🌿🔥🍞",
     "options": [
       "Unkraut unter dem Weizen",
@@ -1697,6 +1818,7 @@
     "id": 122,
     "category": "Gleichnisse",
     "difficulty": 2,
+    "level": 3,
     "emojis": "🏗️🌾🚜💀",
     "options": [
       "Der reiche Kornbauer",
@@ -1711,6 +1833,7 @@
     "id": 123,
     "category": "Gleichnisse",
     "difficulty": 2,
+    "level": 3,
     "emojis": "🙏🛐😤😇",
     "options": [
       "Pharisäer und Zöllner",
@@ -1725,6 +1848,7 @@
     "id": 124,
     "category": "Gleichnisse",
     "difficulty": 3,
+    "level": 4,
     "emojis": "🤴🤲🤝🤬⛓️",
     "options": [
       "Der unbarmherzige Knecht",
@@ -1739,6 +1863,7 @@
     "id": 125,
     "category": "Gleichnisse",
     "difficulty": 2,
+    "level": 3,
     "emojis": "🍇⌚💰🤝",
     "options": [
       "Arbeiter im Weinberg",
@@ -1753,6 +1878,7 @@
     "id": 126,
     "category": "Gleichnisse",
     "difficulty": 1,
+    "level": 2,
     "emojis": "🌱🌳🐦☀️",
     "options": [
       "Das Senfkorn",
@@ -1767,6 +1893,7 @@
     "id": 127,
     "category": "Gleichnisse",
     "difficulty": 3,
+    "level": 5,
     "emojis": "🌙🚪🍞😴",
     "options": [
       "Der bittende Freund",
@@ -1781,6 +1908,7 @@
     "id": 128,
     "category": "Gleichnisse",
     "difficulty": 3,
+    "level": 5,
     "emojis": "🍇🔨🏃‍♂️🔥",
     "options": [
       "Die bösen Weingärtner",
@@ -1795,6 +1923,7 @@
     "id": 129,
     "category": "Personen",
     "difficulty": 1,
+    "level": 2,
     "emojis": "🦗🍯🏜️🗣️",
     "options": [
       "Johannes der Täufer",
@@ -1809,6 +1938,7 @@
     "id": 130,
     "category": "Personen",
     "difficulty": 1,
+    "level": 2,
     "emojis": "🧾💰➡️✍️",
     "options": [
       "Matthäus (Levi)",
@@ -1823,6 +1953,7 @@
     "id": 131,
     "category": "Personen",
     "difficulty": 2,
+    "level": 3,
     "emojis": "💔👻👻👻👻👻👻👻",
     "options": [
       "Maria Magdalena",
@@ -1837,6 +1968,7 @@
     "id": 132,
     "category": "Personen",
     "difficulty": 2,
+    "level": 4,
     "emojis": "👴👴👴👴💀",
     "options": [
       "Methusalem",
@@ -1851,6 +1983,7 @@
     "id": 133,
     "category": "Personen",
     "difficulty": 2,
+    "level": 3,
     "emojis": "🧂👀🏃‍♀️🧂",
     "options": [
       "Lots Frau",
@@ -1865,6 +1998,7 @@
     "id": 134,
     "category": "Personen",
     "difficulty": 2,
+    "level": 4,
     "emojis": "🪜🏰🔴🪢",
     "options": [
       "Rahab",
@@ -1879,6 +2013,7 @@
     "id": 135,
     "category": "Personen",
     "difficulty": 3,
+    "level": 5,
     "emojis": "🚶‍♂️☁️🚫💀",
     "options": [
       "Henoch",
@@ -1893,6 +2028,7 @@
     "id": 136,
     "category": "Altes Testament",
     "difficulty": 3,
+    "level": 4,
     "emojis": "🏛️💪👀😵",
     "options": [
       "Samsons Tod",
@@ -1907,6 +2043,7 @@
     "id": 137,
     "category": "Altes Testament",
     "difficulty": 1,
+    "level": 1,
     "emojis": "🧺🌊👸👶",
     "options": [
       "Mose im Schilfkorb",
@@ -1921,6 +2058,7 @@
     "id": 138,
     "category": "Altes Testament",
     "difficulty": 2,
+    "level": 3,
     "emojis": "🔥🌧️🏃‍♂️🐎",
     "options": [
       "Elia am Karmel",
@@ -1935,6 +2073,7 @@
     "id": 139,
     "category": "Personen",
     "difficulty": 3,
+    "level": 5,
     "emojis": "🤝🫂🩹💊",
     "options": [
       "Barnabas",
@@ -1949,6 +2088,7 @@
     "id": 140,
     "category": "Personen",
     "difficulty": 3,
+    "level": 5,
     "emojis": "👨‍⚕️✍️🚶‍♂️🚢",
     "options": [
       "Lukas",
@@ -1963,6 +2103,7 @@
     "id": 141,
     "category": "Personen",
     "difficulty": 3,
+    "level": 5,
     "emojis": "⛺💑👩‍🏫🗣️",
     "options": [
       "Priscilla und Aquila",
@@ -1977,6 +2118,7 @@
     "id": 142,
     "category": "Personen",
     "difficulty": 3,
+    "level": 5,
     "emojis": "💰🤥💀💀",
     "options": [
       "Ananias und Saphira",
@@ -1991,6 +2133,7 @@
     "id": 143,
     "category": "Personen",
     "difficulty": 2,
+    "level": 4,
     "emojis": "👨‍👦📜👵🙏",
     "options": [
       "Timotheus",
@@ -2005,6 +2148,7 @@
     "id": 144,
     "category": "Verse",
     "difficulty": 2,
+    "level": 3,
     "emojis": "📣📖👨💡",
     "options": [
       "Im Anfang war das Wort",
@@ -2019,6 +2163,7 @@
     "id": 145,
     "category": "Verse",
     "difficulty": 1,
+    "level": 2,
     "emojis": "❤️🌍✝️🧬",
     "options": [
       "So sehr hat Gott die Welt geliebt",
@@ -2033,6 +2178,7 @@
     "id": 146,
     "category": "Verse",
     "difficulty": 2,
+    "level": 3,
     "emojis": "🛣️💡🧬🕐",
     "options": [
       "Ich bin der Weg, die Wahrheit...",
@@ -2047,6 +2193,7 @@
     "id": 147,
     "category": "Verse",
     "difficulty": 2,
+    "level": 3,
     "emojis": "😟📦🚮🤲",
     "options": [
       "Werft alle eure Sorge auf ihn",
@@ -2061,6 +2208,7 @@
     "id": 148,
     "category": "Verse",
     "difficulty": 1,
+    "level": 2,
     "emojis": "👨☁️🍞😈",
     "options": [
       "Vaterunser",
@@ -2075,6 +2223,7 @@
     "id": 149,
     "category": "Verse",
     "difficulty": 2,
+    "level": 3,
     "emojis": "☮️🕊️👶👨‍👧‍👦",
     "options": [
       "Selig sind die Friedensstifter",
@@ -2089,6 +2238,7 @@
     "id": 150,
     "category": "Verse",
     "difficulty": 2,
+    "level": 3,
     "emojis": "👑1️⃣🍞👗",
     "options": [
       "Trachtet zuerst nach dem Reich Gottes",
@@ -2103,6 +2253,7 @@
     "id": 151,
     "category": "Verse",
     "difficulty": 3,
+    "level": 4,
     "emojis": "👩🚫💍🪨",
     "options": [
       "Wer ohne Sünde ist...",
@@ -2117,6 +2268,7 @@
     "id": 152,
     "category": "Verse",
     "difficulty": 2,
+    "level": 3,
     "emojis": "2️⃣3️⃣🙏⛪",
     "options": [
       "Wo zwei oder drei versammelt sind",
@@ -2131,6 +2283,7 @@
     "id": 153,
     "category": "Verse",
     "difficulty": 2,
+    "level": 3,
     "emojis": "✊🚪👂🍽️",
     "options": [
       "Siehe, ich stehe vor der Tür",
@@ -2145,6 +2298,7 @@
     "id": 154,
     "category": "Verse",
     "difficulty": 2,
+    "level": 3,
     "emojis": "💪🏋️‍♂️Christus",
     "options": [
       "Alles vermag ich durch den...",
@@ -2159,6 +2313,7 @@
     "id": 155,
     "category": "Verse",
     "difficulty": 1,
+    "level": 2,
     "emojis": "🐑🎒🌍🛁",
     "options": [
       "Siehe, das Lamm Gottes",
@@ -2173,6 +2328,7 @@
     "id": 156,
     "category": "Verse",
     "difficulty": 2,
+    "level": 3,
     "emojis": "🍇🌿✂️🔥",
     "options": [
       "Ich bin der Weinstock",
@@ -2187,6 +2343,7 @@
     "id": 157,
     "category": "Verse",
     "difficulty": 2,
+    "level": 3,
     "emojis": "😫🎒🛌😌",
     "options": [
       "Kommt her zu mir alle...",
@@ -2201,6 +2358,7 @@
     "id": 158,
     "category": "Verse",
     "difficulty": 2,
+    "level": 3,
     "emojis": "📏🥇❤️👯",
     "options": [
       "Die Goldene Regel",
@@ -2215,6 +2373,7 @@
     "id": 159,
     "category": "Verse",
     "difficulty": 3,
+    "level": 5,
     "emojis": "🎁😈💀🎁😇🧬",
     "options": [
       "Der Lohn der Sünde",
@@ -2229,6 +2388,7 @@
     "id": 160,
     "category": "Verse",
     "difficulty": 3,
+    "level": 5,
     "emojis": "👀🚫⚓👍",
     "options": [
       "Glaube ist eine feste Zuversicht",
@@ -2243,6 +2403,7 @@
     "id": 161,
     "category": "Verse",
     "difficulty": 3,
+    "level": 4,
     "emojis": "🅰️🔚🏁👑",
     "options": [
       "Alpha und Omega",
@@ -2257,6 +2418,7 @@
     "id": 162,
     "category": "Verse",
     "difficulty": 2,
+    "level": 3,
     "emojis": "😱🚫🤝💪",
     "options": [
       "Fürchte dich nicht",
@@ -2271,6 +2433,7 @@
     "id": 163,
     "category": "Verse",
     "difficulty": 2,
+    "level": 3,
     "emojis": "💡🚑🏰🛡️",
     "options": [
       "Der Herr ist mein Licht",
@@ -2285,6 +2448,7 @@
     "id": 164,
     "category": "Altes Testament",
     "difficulty": 2,
+    "level": 4,
     "emojis": "⛰️👀🛑💀",
     "options": [
       "Mose auf dem Berg Nebo",
@@ -2299,6 +2463,7 @@
     "id": 165,
     "category": "Altes Testament",
     "difficulty": 2,
+    "level": 4,
     "emojis": "💃🥁🌊🎤",
     "options": [
       "Mirjam",
@@ -2313,6 +2478,7 @@
     "id": 166,
     "category": "Altes Testament",
     "difficulty": 3,
+    "level": 5,
     "emojis": "🎋🌱🌸🕍",
     "options": [
       "Aarons Stab grünt",
@@ -2327,6 +2493,7 @@
     "id": 167,
     "category": "Altes Testament",
     "difficulty": 3,
+    "level": 5,
     "emojis": "😡🔥🌍🕳️",
     "options": [
       "Korach",
@@ -2341,6 +2508,7 @@
     "id": 168,
     "category": "Altes Testament",
     "difficulty": 1,
+    "level": 2,
     "emojis": "1️⃣2️⃣⛺👦",
     "options": [
       "Die 12 Stämme Israels",

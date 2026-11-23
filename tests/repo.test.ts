@@ -25,7 +25,8 @@ const folderOf = (path: string) => path.split('/')[3]!;
  * den Eintrag streichen – der Test unten meldet einen überflüssigen Eintrag.
  */
 // Zehn Stufen (#700): Das gemalte Wappen braucht das private Grafik-Repo, es folgt nach Cornelius' Auswahl.
-const WITHOUT_CREST = new Set<string>(['ten-stages']);
+// Schatzleiter (#764): Grafik kommt später (Entscheidung 23.11.2026, #769).
+const WITHOUT_CREST = new Set<string>(['ten-stages', 'treasure-ladder']);
 
 const games = Object.entries(metas).map(([path, info]) => ({ folder: folderOf(path), info }));
 

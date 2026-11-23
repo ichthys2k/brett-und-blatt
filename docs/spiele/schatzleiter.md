@@ -1,6 +1,6 @@
 # Die Schatzleiter (Recherche und Konzept)
 
-Stand: 23.11.2026, Recherche-Auftrag von Cornelius (Issue #760). **Noch nichts gebaut**; über die Umsetzung entscheidet Cornelius.
+Stand: 23.11.2026, Recherche-Auftrag von Cornelius (Issue #760). **S1 ist gebaut** (#764): Solo mit dem Bibel-Paket in `packages/games/treasure-ladder`; die übrigen Schritte stehen als Unter-Issues an.
 
 > „Recherchiere das Spiel ‚Wer wird Millionär‘ im Hinblick auf eine mögliche Umsetzung in ‚Brett & Blatt‘. Wäre das möglich entweder als Solo- oder als Teamspiel?“
 
