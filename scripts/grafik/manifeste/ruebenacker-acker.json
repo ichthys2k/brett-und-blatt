@@ -1,0 +1,20 @@
+{
+  "beschreibung": "Rübenacker Drehrübe: gemalter Königsgarten als unterste Ebene des Spielbretts (Hochformat 4:5). Der spiralförmige Weg, die Felder, die Löcher mit der Drehscheibe, die Rübe und die Deko liegen als eigene Ebenen darüber – das Bild selbst hat keine Wege.",
+  "stil": "Painterly storybook oil illustration for young children, seen straight from above (top-down, bird's eye view), of the king's vegetable garden as the playing surface of a children's board game: a large, gentle, round grassy hill fills most of the image, its rounded top lies exactly in the centre slightly above the middle and is a little lighter, soft shading shows the slopes. A strip of flowery meadow runs along the bottom edge. Small vegetable rows (cabbages, lettuce, carrot greens) and a few clover patches sit in the four corners around the hill. Bright but warm spring colours, calm even texture, soft light. No paths, no roads, no holes, no buildings, no people, no animals, no text, no frame.",
+  "ohne": "text, letters, numbers, watermark, border, frame, modern objects, logos, real people, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, paths, roads, trails, spiral, stepping stones, rivers, buildings, castles, houses, trees in side view, people, animals, rabbits, carrots standing upright, perspective horizon, sky",
+  "format": "4:5",
+  "ziel": "packages/games/turnip-patch/src/ui/brett",
+  "groesse": [
+    1000,
+    1250
+  ],
+  "qualitaet": 72,
+  "praefix": "",
+  "motive": [
+    {
+      "id": "acker",
+      "titel": "Königsgarten mit Rübenhügel",
+      "prompt": "The king's turnip garden below the castle: one big round green hill in the middle where the giant turnip will stand, meadow with daisies and buttercups at the bottom, little vegetable beds in the corners."
+    }
+  ]
+}

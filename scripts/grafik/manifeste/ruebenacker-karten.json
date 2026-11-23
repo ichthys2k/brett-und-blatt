@@ -29,6 +29,11 @@
       "id": "karte-maulwurf",
       "titel": "Maulwurf-Karte",
       "prompt": "A mole's paws and nose breaking through the earth."
+    },
+    {
+      "id": "karte-drehen",
+      "titel": "Karte Rübe drehen",
+      "prompt": "A big round white-purple turnip with lush leaves turning around itself, two curved orange arrows swirling around it like a whirl."
     }
   ]
 }

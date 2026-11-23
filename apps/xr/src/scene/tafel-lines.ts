@@ -48,8 +48,12 @@ export function tafelLines(game: GameMessage): string[] {
       return [`Deine Karten (${hand.length}):`, ...chunk(hand.map((id) => set?.cards.find((c) => c.id === id)?.name ?? id), 3).map((row) => row.join(', '))];
     }
     case 'turnip-patch': {
-      const v = view as { hares: number[][]; card: number | null; turn: number };
-      return [...v.hares.map((h, s) => `${name(game, s)}: Hasen auf ${h.map((f) => (f === 0 ? 'Start' : f >= 25 ? 'Rübe' : f)).join(', ')}`), v.card ? `Gezogen: ${v.card}` : ''].filter(Boolean);
+      // Felder 1 … 26, 27 ist die Rübe, -1 ein Hase im Loch (Drehrübe).
+      const v = view as { hares: number[][]; card: number | null; turn: number; variant?: string; turned?: number };
+      return [
+        ...v.hares.map((h, s) => `${name(game, s)}: Hasen auf ${h.map((f) => (f === 0 ? 'Start' : f < 0 ? 'im Loch' : f >= 27 ? 'Rübe' : f)).join(', ')}`),
+        v.card ? `Gezogen: ${v.card}` : '',
+      ].filter(Boolean);
     }
     case 'whisper-wood': {
       // Nur aus der Sicht: Was man selbst gesehen hat, steht in `trees` (sonst null). Gezeigt wird es nur

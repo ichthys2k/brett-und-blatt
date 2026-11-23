@@ -16,19 +16,40 @@ import {
 import { describeMove } from './describe';
 
 export * from './rules';
+export * from './board';
 export * from './bots';
 export { meta } from './meta';
 
 const options: OptionSpec[] = [
   {
+    id: 'variant',
+    label: 'Spielart',
+    choices: [
+      { value: 'turn', label: 'Drehrübe: Rübe drehen, Löcher gehen auf und zu (Original)' },
+      { value: 'mole', label: 'Maulwurf: der nächste Erdhügel ist zu sehen (für die Kleinsten)' },
+    ],
+    default: 'turn',
+  },
+  {
     id: 'hares',
     label: 'Hasen je Spieler',
     choices: [
+      { value: '4', label: '4 Hasen (lang)' },
       { value: '3', label: '3 Hasen (Standard)' },
       { value: '2', label: '2 Hasen' },
       { value: '1', label: '1 Hase (ganz kurz)' },
     ],
     default: '3',
+  },
+  {
+    id: 'fallTurn',
+    label: 'Wer ins Loch fällt …',
+    choices: [
+      { value: 'out', label: '… ist aus dem Spiel (Original)' },
+      { value: 'start', label: '… muss zurück auf die Wiese (milder)' },
+    ],
+    default: 'out',
+    when: { variant: ['turn'] },
   },
   {
     id: 'fall',
@@ -38,6 +59,7 @@ const options: OptionSpec[] = [
       { value: 'start', label: '… muss zurück auf die Wiese (streng)' },
     ],
     default: 'fence',
+    when: { variant: ['mole'] },
   },
   {
     id: 'goal',
