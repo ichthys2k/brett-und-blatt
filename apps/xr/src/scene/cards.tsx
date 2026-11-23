@@ -16,7 +16,7 @@ import { seatAngle } from './Seats';
 import { TABLE_CENTER, TABLE_RADIUS } from './Tavern';
 import { GOLD } from './text';
 import { Button3D, Sign } from './ui3d';
-import { NO_FLIGHTS, cardsOfMove, diffFlights, readCardView, trickCounts, type CardView, type Face, type Flights, type Origin } from './card-views';
+import { NO_FLIGHTS, cardsOfMove, diffFlights, fanHint, readCardView, trickCounts, type CardView, type Face, type Flights, type Origin } from './card-views';
 import { pulse } from '../haptics';
 
 export { cardMoveIndexes, isCardGame } from './card-views';
@@ -301,13 +301,23 @@ export function CardTable({ game, onMove }: { game: GameMessage; onMove: (move: 
     },
   });
   const heldFace = grab.held ? (grab.held.id === 'stock' ? null : (view.hand.find((c) => c.id === grab.held!.id)?.face ?? null)) : null;
+  // Hinweis am Fächer (#350): Was kann ich gerade tun? Steht über dem Fächer und wandert mit ihm an die Hand.
+  const hint = fanHint({
+    held: Boolean(grab.held),
+    playable: playable.size > 0,
+    single: moves.some((m) => m.cards.length === 1),
+    picked: picked.length,
+    choosing: choices.length > 0,
+    canDraw: Boolean(drawMove),
+    canDrawFromNeighbor: view.drawFrom !== undefined && moves.some((m) => (m.move as { type?: string }).type === 'draw'),
+  });
   let dealt = 0;
   return (
     <group>
       {grab.held && <Card face={heldFace} position={[grab.held.x, y + 0.16, grab.held.z]} rotation={[-Math.PI / 2.6, 0, 0]} scale={1.15} highlight />}
       {grab.layer}
       <group ref={fan}>
-      {playable.size > 0 && !grab.held && n > 0 && <Sign lines={['Karte greifen und in die Mitte legen']} position={[0, 0.1, 0.02]} width={0.34} height={0.032} />}
+      {hint.length > 0 && <Sign lines={hint} position={[0, 0.12 + hint.length * 0.011, -0.01]} rotation={[-0.25, 0, 0]} width={0.3} height={hint.length * 0.022} passive />}
       <group position={[0, -(y + 0.11), -fanZ]}>
       {view.hand.map((card, i) => {
         const slot = fanSlot(i, n, widen);
