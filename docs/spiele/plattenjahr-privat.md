@@ -1,6 +1,6 @@
 # Plan: Plattenjahr – privates Lieder-Zeitstrahl-Spiel mit Spotify (unverlinkt)
 
-Nov 23, 2026 · Entwurf zur Freigabe durch Cornelius · [Issue #759](https://github.com/ichthys2k/brett-und-blatt/issues/759)
+Nov 23, 2026 · Umgesetzt am 23.11.2026 (Schritte 1–3, Spotify Connect als Ersatz noch offen) · [Issue #759](https://github.com/ichthys2k/brett-und-blatt/issues/759)
 
 ## Kurzfassung
 
@@ -8,7 +8,7 @@ Cornelius möchte ein Lieder-Zeitstrahl-Spiel mit echter Musik aus seinem Spotif
 
 - **Musik nur aus eigenen Spotify-Playlists** – keine Liedliste im Repo, keine Klangdateien.
 - **Unverlinkt:** neuer Steckbrief-Schalter `unlisted: true`. Das Spiel erscheint weder in der Bibliothek noch in Suche, Reitern, Bildschirmfotos oder Kacheln, öffnet aber über `#/neu/record-year`.
-- **Die echte Sperre ist Spotify, nicht ein Geheimcode.** Der Quellcode ist öffentlich (AGPL), ein Code in der Seite wäre also für jeden lesbar. Eine Spotify-App im Entwicklermodus können aber nur die Premium-Konten benutzen, die der Besitzer der App von Hand einträgt (Stand 2026: höchstens 25). Ohne eingetragenes Konto läuft kein einziges Lied.
+- **Die echte Sperre ist Spotify, nicht ein Geheimcode.** Der Quellcode ist öffentlich (AGPL), ein Code in der Seite wäre also für jeden lesbar. Eine Spotify-App im Entwicklermodus können aber nur die Premium-Konten benutzen, die der Besitzer der App von Hand einträgt (Stand 2026: höchstens 5 je App). Ohne eingetragenes Konto läuft kein einziges Lied.
 - **Die Client-ID steht nicht im Repo:** Wer spielen will, legt im Spotify-Entwicklerbereich eine eigene App an und trägt deren Client-ID einmal im Spiel ein (nur auf dem Gerät gespeichert). Das Repo enthält damit nur eine allgemeine Anbindung „eigene Spotify-App verbinden“.
 - **Nur an einem Gerät:** Solo, Hot-Seat und Tisch-Bildschirm. Nicht online, nicht in der VR-App, nicht im SNES-ROM.
 
@@ -55,6 +55,14 @@ Die Regeln übernimmt Plattenjahr von Zeitband, nicht von Hitster:
 - **Spotify-Anbindung in eigener Datei** `packages/games/record-year/src/ui/spotify.ts`: PKCE-Anmeldung, Playlists, Prüfliste, Wiedergabe. Keine Fremdbibliothek. Das SDK lädt Spotify von `sdk.scdn.co`, das kommt in `THIRD_PARTY.md` als externer Dienst.
 - **CSP:** Die Hauptseite (`apps/web/csp.ts`) erlaubt nur eigene Skripte. Damit sie streng bleibt, läuft die Spotify-Wiedergabe in einer **eigenen Seite `spotify.html`** mit eigener CSP (`script-src https://sdk.scdn.co`, `connect-src https://api.spotify.com https://accounts.spotify.com`, `frame-src https://sdk.scdn.co`). Das Spiel spricht mit ihr per `postMessage` über ein unsichtbares iframe. Die Seite ist zugleich die OAuth-Rückleitung.
 - **Nicht dabei:** Spieleserver (`onlineGames`), VR-Katalog, SNES, Lernpakete, Turniere, Musik-Playlist der Plattform (`ownMusic: true`, die Hintergrundmusik verstummt).
+
+## Stand der Umsetzung (23.11.2026)
+
+- ✅ Schalter `unlisted`, Spielmodul mit Probedeck, Spotify-Brücke mit Anmeldung, Playlists, Prüfliste und Web Playback SDK.
+- **Abweichung:** Die Ansage wird nicht per Abstimmung bestätigt, sondern als Text eingetippt und mit Titel und Interpreten verglichen (kleine Tippfehler erlaubt). Am einen Gerät im Hot-Seat ist das fairer, weil niemand die Antworten der anderen sieht.
+- **Abweichung:** Kein Zuschlag für frühes Festlegen – der Baustein `makeRoundGame` kennt keine Zeitpunkte.
+- **Offen:** Spotify Connect als Ersatz für Lautsprecher (Brücke kann schon `devices` und `play` mit `device`, die Oberfläche bietet es noch nicht an). Die Spotify-Schnittstellen sind nicht mit einem echten Konto geprüft – das muss Cornelius einmal am PC tun.
+- Spotify erlaubt im Entwicklermodus seit Februar 2026 höchstens **5** eingetragene Konten je App (nicht 25).
 
 ## Fahrplan
 

@@ -64,7 +64,8 @@ export default defineConfig({
         globIgnores: ['**/version.json', '**/snes/**', '**/quartett/bilder/**', '**/gross/**', '**/klaenge/musik/**', '**/klaenge/tiere/**', '**/klaenge/avatare/**', '**/klaenge/duck-rally/**'],
         navigateFallback: 'index.html',
         // Das Easter Egg (#596) liegt als eigene Seite unter snes/ und lädt erst beim Auslösen.
-        navigateFallbackDenylist: [/\/snes\//],
+        // Die Spotify-Brücke von Plattenjahr (#759) ist eine eigene Seite mit eigener CSP und Rückleit-Adresse der Anmeldung.
+        navigateFallbackDenylist: [/\/snes\//, /\/spotify\//],
         runtimeCaching: [
           {
             // Quartett-Bilder (#319): je Set beim ersten Spielen laden, dann offline da.

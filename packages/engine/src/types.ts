@@ -41,6 +41,12 @@ export interface GameInfo {
    */
   draft?: boolean;
   /**
+   * Fertig, aber bewusst nicht angeboten (#759, Plattenjahr): Das Spiel fehlt in Bibliothek, Suche,
+   * Bildschirmfotos und Online-Lobby und läuft nicht auf dem Spieleserver. Erreichbar bleibt es nur
+   * über den Direktlink `#/neu/<id>`. Anders als `draft` gelten alle Prüfungen eines fertigen Spiels.
+   */
+  unlisted?: boolean;
+  /**
    * Das Spiel bringt eigene Musik mit (z. B. Enten-Rallye): Die allgemeine Playlist läuft dann
    * nicht, und die Oberfläche spielt ihre Musik selbst (Lautstärken über `BoardProps.audio`).
    */

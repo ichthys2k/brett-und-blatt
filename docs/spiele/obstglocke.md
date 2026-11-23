@@ -88,7 +88,7 @@ Die Spieldauer wird in **aufgedeckten Karten** gemessen, nicht in Sekunden. So b
 - **Zugtexte** (`src/describe.ts`): „Glocke läuten“, „Karte aufdecken“, „Bereit“.
 - **Ergebnis:** Rangfolge nach Ausscheiden (später ausgeschieden = besser) bzw. nach Kartenzahl.
 
-## Bot „Marktfrau“
+## Bot „Krämer“ (Plan: „Marktfrau“)
 
 Rein reaktiv. `delayMs` liefert die Reaktionszeit, gemessen ab der Karte, die den Treffer erzeugt hat:
 
@@ -147,6 +147,19 @@ Tipp-Knopf: hier sinnlos. Im Spiel zeigt die Hilfe stattdessen nur „Zähl die 
 - ✅ Standard-Strafe: „Karte an jeden“ (Cornelius, 23.11.2026); „Sperre“ bleibt Option für Kinder.
 - Soll die eigene Kernregel (Marktschild) der Standard werden oder Option bleiben?
 - Glockenklang aussuchen (neuer Klang nötig).
+
+## Umsetzung (23.11.2026)
+
+Gebaut sind M1–M5 ohne „Marktschreier“ und ohne „Aufdecken: Selbst“, also immer im Takt. Abweichungen vom Plan:
+
+- **Takt und Läuten:** `currentPlayers` nennt die Plätze nur bei einem Treffer; Läuten ohne Treffer geht über den Selbstaufruf (`SELF_CALL_MOVE_TYPES` in der Engine, wie „Mau!“). Dadurch fragt die Spielleitung Bots nur bei einem Treffer, und ihre Bedenkpause ist die Reaktionszeit. Ein „Übersehen“ ist eine lange Pause, die die nächste Karte überholt. Darum läutet der Bot nie falsch.
+- **Gnadenfenster** wie geplant über `epoch`, `lastChange` und `prevHit`.
+- **Spieldauer** „bis einer übrig“ hat eine Notbremse von 600 Karten (`MAX_FLIPS`), sonst liefe eine Partie ohne Läuten endlos.
+- **Strafe:** Eine Strafkarte kommt zuerst vom verdeckten Stapel, sonst von unten aus dem offenen. Ein Läuter ohne Karten zahlt nichts.
+- **Oberfläche:** Statt `SeatRing` eine eigene Reihe der Plätze mit oberster Karte, darunter die Glocke. Am Tablet liegen die Glocken oben gedreht und unten. Die Früchte stehen wie Würfelaugen. Die letzte Meldung gilt bis zur nächsten Karte (`last.epoch`).
+- **Bot:** „Krämer“ (Porträt aus dem Marktplatz) statt „Marktfrau“, bis ein eigenes Porträt gemalt ist.
+- **Klänge vorläufig:** Treffer `ansage-glocke`, Fehlalarm `kein-paar`, Karte `karte-umdrehen`, Stillstand `mischen`.
+- **Offen:** Wappen (`WITHOUT_CREST`), eigenes Bot-Porträt, Klangauswahl, „Marktschreier“, „Aufdecken: Selbst“, Ausgleich der Latenz online.
 
 ## Quellen
 
