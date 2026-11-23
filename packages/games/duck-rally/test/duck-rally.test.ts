@@ -7,8 +7,10 @@ import {
   driftOf,
   gameModule,
   generateMathProblem,
+  isCorrectAnswer,
   isPrimeNumber,
   rankRacers,
+  solveAnswer,
   solveMathProblem,
   type RallyDifficulty,
   type RallyTopic,
@@ -19,7 +21,7 @@ const start = (options: Options = {}, seats = 2, seed = 'test-rally') =>
 
 describe('Enten-Rallye – Regeln & Aufgaben-Generator', () => {
   it('löst alle generierten Aufgabentypen auch ohne gespeichertes answer-Feld exakt', () => {
-    const topics: RallyTopic[] = ['basic', 'addSub', 'mulDiv', 'algebra', 'percentPrime', 'mix'];
+    const topics: RallyTopic[] = ['basic', 'addSub', 'mulDiv', 'algebra', 'percentPrime', 'fractions', 'mix'];
     const diffs: RallyDifficulty[] = ['easy', 'medium', 'hard'];
     const rng = Rng.fromSeed('solver-check', 'math');
 
@@ -28,8 +30,9 @@ describe('Enten-Rallye – Regeln & Aufgaben-Generator', () => {
         for (let i = 0; i < 20; i++) {
           const prob = generateMathProblem(rng, topic, diff, `${topic}-${diff}-${i}`);
           expect(prob.answer).not.toBeNull();
-          const masked = { ...prob, answer: null };
+          const masked = { ...prob, answer: null, ...(prob.answerDen === undefined ? {} : { answerDen: null }) };
           expect(solveMathProblem(masked)).toBe(prob.answer);
+          expect(solveAnswer(masked)).toEqual(solveAnswer(prob));
           if (prob.kind === 'prime') {
             expect(prob.options).toHaveLength(6);
             const primes = prob.options!.filter((n) => isPrimeNumber(n));
@@ -81,6 +84,55 @@ describe('Enten-Rallye – Regeln & Aufgaben-Generator', () => {
     expect(s.racers[0]!.bestStreak).toBe(10);
     expect(gameModule.result(s)).toEqual({ kind: 'win', winners: [0] });
     expect(rankRacers(s)[0]?.seat).toBe(0);
+  });
+});
+
+describe('Enten-Rallye – Bruchrechnen', () => {
+  it('rechnet alle vier Grundrechenarten mit Brüchen richtig und gekürzt', () => {
+    const p = (prompt: string) => solveAnswer({ id: 't', kind: 'fraction', prompt, options: null, answer: null, answerDen: null });
+    expect(p('3/4 + 1/6')).toEqual({ value: 11, den: 12 });
+    expect(p('5/6 − 1/3')).toEqual({ value: 1, den: 2 });
+    expect(p('2/3 · 9/10')).toEqual({ value: 3, den: 5 });
+    expect(p('4/9 : 2/3')).toEqual({ value: 2, den: 3 });
+    expect(p('3 · 2/7')).toEqual({ value: 6, den: 7 });
+    expect(p('1/2 + 1/2')).toEqual({ value: 1 });
+  });
+
+  it('erzeugt positive, gekürzte Ergebnisse mit allen Rechenarten; leicht addiert gleichnamige Brüche', () => {
+    const rng = Rng.fromSeed('brueche', 'math');
+    const ops = new Set<string>();
+    for (const diff of ['easy', 'medium', 'hard'] as RallyDifficulty[]) {
+      for (let i = 0; i < 200; i++) {
+        const prob = generateMathProblem(rng, 'fractions', diff, `f-${i}`);
+        expect(prob.kind).toBe('fraction');
+        const ans = solveAnswer(prob);
+        expect(ans.value).toBeGreaterThan(0);
+        ops.add(/[+−·:]/.exec(prob.prompt)![0]);
+        if (diff === 'easy' && /[+−]/.test(prob.prompt)) {
+          const dens = [...prob.prompt.matchAll(/\/(\d+)/g)].map((m) => m[1]);
+          expect(new Set(dens).size).toBe(1);
+        }
+      }
+    }
+    expect(ops).toEqual(new Set(['+', '−', '·', ':']));
+  });
+
+  it('verlangt vollständig gekürzte Antworten und lässt Nenner nur bei Brüchen zu', () => {
+    let s = start({ topic: 'fractions', target: '10' }, 1, 'bruch-zug');
+    const prob = s.racers[0]!.currentProblem!;
+    const exact = solveAnswer(prob);
+    expect(isCorrectAnswer(prob, exact)).toBe(true);
+    if (exact.den) {
+      expect(isCorrectAnswer(prob, { value: exact.value * 2, den: exact.den * 2 })).toBe(false);
+    }
+    expect(gameModule.isLegal!(s, 0, { type: 'answer', value: 1, den: 0 })).toBe(false);
+    expect(gameModule.isLegal!(s, 0, { type: 'answer', value: 1, den: 1.5 })).toBe(false);
+    s = gameModule.applyMove(s, 0, { type: 'answer', ...exact }).state;
+    expect(s.racers[0]!.solvedCount).toBe(1);
+
+    const basic = start({ topic: 'basic' }, 1, 'kein-bruch');
+    expect(gameModule.isLegal!(basic, 0, { type: 'answer', value: 3, den: 4 })).toBe(false);
+    expect(gameModule.playerView(s, 0).racers[0]!.currentProblem?.answerDen).toBeNull();
   });
 });
 
