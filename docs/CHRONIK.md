@@ -8,6 +8,8 @@ Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026
 
 ## Nachträge ab 12.11.2026
 
+**Wissensrad W2 (23.11.2026, #762):** Oberfläche für Handy hoch und quer, Desktop und Controller (`packages/games/knowledge-wheel/src/ui/`): Größen-Container mit Rad und Spalte, Symbole auf allen Feldern, Spielerräder als Figuren, antippbarer Würfel, knappe Auflösung, Fokusführung (Controller-Eignung `direct`, `controllerGrades.json`), vorläufiges Bot-Porträt „Rätselfreund“ (`apps/web/src/lib/botPortraits.ts`). Stand im Plan `docs/spiele/wissensrad.md`.
+
 **Wissensrad W1 (23.11.2026, #762):** Neues Quiz-Brettspiel als eigene Fassung in der Art von Trivial Pursuit, noch als Entwurf (`draft: true`, `#/neu/knowledge-wheel`). Rad-Graph `packages/games/knowledge-wheel/src/board.ts`, Regeln `src/rules.ts`, Bot `src/bots.ts`, schlichte Oberfläche `src/ui/`, 120 eigene Probefragen in `content/wissensrad/fragen.json` (über `apps/web/kataloge.ts` ausgeliefert, in Tests über `tests/katalog.ts` gesetzt). Plan und Stand: `docs/spiele/wissensrad.md`.
 
 **Neues Spiel: Obstglocke (23.11.2026, #773):** Reaktionsspiel in der Art von „Halli Galli“ als eigene Fassung (`packages/games/fruit-bell`, Plan `docs/spiele/obstglocke.md`).

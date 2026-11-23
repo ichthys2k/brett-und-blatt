@@ -106,6 +106,14 @@ Aus Wikipedia, Regelseiten und Anleitungen verschiedener Ausgaben (Quellen unten
 - **Probefragen:** 120 in `content/wissensrad/fragen.json` (20 je Kategorie, je etwa ein Drittel leicht, mittel, schwer; jede mit Erklärung und Wikipedia-Beleg). Die Web-App liefert die Datei über `apps/web/kataloge.ts`; die Server-Route `/wissensrad/fragen` kommt mit W3. Für die Tests setzt `tests/katalog.ts` den Katalog.
 - **Prüfungen:** eigene Regel- und Bot-Tests plus Vertragsprüfungen (1, 2 und 6 Plätze), Prüfstand 96 Partien ohne Fehler, Rauchtest grün.
 
+### Stand W2 (23.11.2026)
+
+- **Aufbau** (`src/ui/index.tsx`, `styles.css`): Größen-Container `wr-root`. Quer stehen Rad und Spalte nebeneinander, hoch das Rad oben (über `FitBox`) und die Spalte unten. Während einer Frage bekommt die Karte bis zu zwei Drittel der Höhe, die Spielerliste tritt zurück. So bleibt die Frage am Handy ohne Scrollen sichtbar.
+- **Rad:** Jedes Feld trägt das Symbol seiner Kategorie (Farbe allein reicht nicht), die Nabe zeigt alle sechs Farben. Erreichbare Felder pulsieren mit einem Ring, der Tipp ist gestrichelt. Die Figuren sind kleine Spielerräder mit den gesammelten Stücken und gleiten zum Ziel (ohne Bewegung bei `prefers-reduced-motion`).
+- **Spalte:** Den Würfel kann man antippen. Die Fragekarte hat Antworten in zwei Spalten (schmal untereinander). Die Auflösung ist knapp: richtige Antwort ✓, gewählte falsche ✗, Erklärung mit Link. Dazu die Spielerräder mit Stand und eine aufklappbare Legende der Kategorien.
+- **Controller:** Nach dem Würfeln springt der Fokus auf das erste Ziel, bei einer Frage auf die erste Antwort, sonst auf den Würfel. `controller-audit`: `direct` mit 6 Drücken, eingetragen in `apps/web/src/lib/controllerGrades.json`.
+- **Bot-Porträt:** vorläufig die Eule des Bibelkenners, mit Namen „Rätselfreund“ (`apps/web/src/lib/botPortraits.ts`); ein eigenes Porträt folgt in W4.
+
 ## Entscheidungen (Cornelius, 23.11.2026)
 
 - **Name:** „Wissensrad“ (id `knowledge-wheel`, Präfix `wr-`).
