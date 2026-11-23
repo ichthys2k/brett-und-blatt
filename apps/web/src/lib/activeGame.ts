@@ -20,6 +20,8 @@ export interface StartOptions {
 
 /** Bedenkpause der Bots beim Zuschauen. */
 const DEMO_BOT_PAUSE = { minMs: 500, maxMs: 900 };
+/** Beim Zuschauen warten Bots mit eigener Bedenkpause (Bingo-Spielleitung, Enten-Rallye …) höchstens so lange. */
+const DEMO_BOT_DELAY_CAP_MS = 1200;
 
 let active: ActiveGame | null = null;
 let botRunner: ReturnType<typeof createBotRunner> | null = null;
@@ -43,7 +45,7 @@ export async function startGame(config: SessionConfig, { prefill = 0, demo = fal
   }
   active?.session.dispose();
   const log = prefill > 0 ? prefillLog(game.module, config, prefill) : [];
-  const session = new LocalSession(game.module, config, { botRunner: runner(), ...(demo ? { botPauseMs: DEMO_BOT_PAUSE } : {}) }, log);
+  const session = new LocalSession(game.module, config, { botRunner: runner(), ...(demo ? { botPauseMs: DEMO_BOT_PAUSE, botDelayCapMs: DEMO_BOT_DELAY_CAP_MS } : {}) }, log);
   active = demo ? { game, session, demo } : { game, session };
   saveProgress(session);
   return active;

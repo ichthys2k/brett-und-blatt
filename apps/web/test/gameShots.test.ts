@@ -9,9 +9,14 @@ describe('Bildschirmfotos der Spielseite (#717)', () => {
     expect(shotsOf(index, 'uno', false)).toEqual([]);
   });
 
-  it('nimmt nur bekannte Bilder und zeigt den Farbmodus des Geräts zuerst', () => {
-    expect(shotsOf(index, 'skat', false).map((shot) => shot.key)).toEqual(['handy-hell', 'tv-hell', 'handy-dunkel', 'tv-dunkel']);
-    expect(shotsOf(index, 'skat', true).map((shot) => shot.key)).toEqual(['handy-dunkel', 'tv-dunkel', 'handy-hell', 'tv-hell']);
-    expect(shotsOf(index, 'skat', true)[0]).toMatchObject({ format: 'handy', scheme: 'dunkel', src: expect.stringMatching(/bildschirmfotos\/skat\/handy-dunkel\.webp$/) });
+  it('nimmt nur bekannte Bilder im Farbmodus des Geräts', () => {
+    // Nur der eingestellte Farbmodus, Fernseher vor Handy.
+    expect(shotsOf(index, 'skat', false).map((shot) => shot.key)).toEqual(['tv-hell', 'handy-hell']);
+    expect(shotsOf(index, 'skat', true).map((shot) => shot.key)).toEqual(['tv-dunkel', 'handy-dunkel']);
+    expect(shotsOf(index, 'skat', true)[1]).toMatchObject({ format: 'handy', scheme: 'dunkel', src: expect.stringMatching(/bildschirmfotos\/skat\/handy-dunkel\.webp$/) });
+  });
+
+  it('ohne Bilder im eingestellten Modus die anderen', () => {
+    expect(shotsOf({ spiele: { go: ['handy-hell'] } }, 'go', true).map((shot) => shot.key)).toEqual(['handy-hell']);
   });
 });

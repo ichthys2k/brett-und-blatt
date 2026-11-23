@@ -105,6 +105,11 @@ export interface SessionDeps {
    * Restzeit höchstens ein Zehntel davon, damit schnelle Uhren nicht an der Pause scheitern.
    */
   botPauseMs?: { minMs: number; maxMs: number };
+  /**
+   * Höchstens so lange parken Bots mit eigenem `delayMs` ihren Zug (#720, Zuschauen für die Micro-Trailer):
+   * Sonst zöge etwa die Bingo-Spielleitung nur alle 6–8 Sekunden. Fehlt die Angabe, gilt `delayMs` unverändert.
+   */
+  botDelayCapMs?: number;
 }
 
 /** Anteil der Restzeit, den die Mindest-Bedenkzeit höchstens verbrauchen darf. */
@@ -143,6 +148,7 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
   private graceMs: number;
   private botBudgets: Record<BotLevel, number>;
   private botPause: { minMs: number; maxMs: number } | undefined;
+  private botDelayCap: number | undefined;
   private botRunner: BotRunner;
   private listeners = new Set<(change: SessionChange) => void>();
   private pendingBots = new Map<SeatId, number>();
@@ -182,6 +188,7 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
     this.botBudgets = { ...BOT_BUDGET_MS, ...deps.botBudgetMs };
     this.botRunner = deps.botRunner;
     this.botPause = deps.botPauseMs;
+    this.botDelayCap = deps.botDelayCapMs;
     this.deadlineChanged = deps.deadlineChanged;
     this.clocks = new Clocks(config.time, config.seats.length);
     this.consecutiveTimeouts = config.seats.map(() => 0);
@@ -689,6 +696,7 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
       // Mit Bedenkpause: Der Zug wird geparkt und erst bei Fälligkeit geprüft – auch wenn
       // inzwischen andere gezogen haben (bei gleichzeitigen Spielen wie Bingo der Normalfall).
       let wait = cause === 'bot' && move !== undefined && bot.delayMs ? bot.delayMs({ view: request.view as V, seat, level, move, rng: Rng.fromSeed(request.seed, 'pause') }) : 0;
+      if (wait > 0 && this.botDelayCap !== undefined) wait = Math.min(wait, this.botDelayCap);
       if (cause === 'bot' && move !== undefined && !bot.delayMs && this.botPause) wait = this.thinkPause(seat, request.seed);
       if (wait > 0) {
         this.park(seat, { move: move as M, cause, due: this.now() + wait, token });

@@ -1099,6 +1099,7 @@ const de = {
   'console.close': 'Schließen',
   'console.shots.title': 'Bilder aus dem Spiel',
   'console.shots.open': 'Bild groß zeigen',
+  'console.shots.trailer': 'Kurzer Film aus einer Partie {name}',
   'console.shots.alt': '{name} mitten in einer Partie ({label})',
   'console.shots.prev': 'Zurück',
   'console.shots.next': 'Weiter',
