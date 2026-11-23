@@ -384,7 +384,7 @@ function LastRollBadge({ seat, seats, dice }: { seat: SeatId; seats: number; dic
 function HomePanelShape({ geo, corner, color }: { geo: BoardGeometry; corner: number; color: number | null }) {
   const panel = geo.panels[corner];
   const style = color === null ? FREE_STYLE : PLAYER_STYLES[color];
-  const common = { fill: style.light, opacity: color === null ? 0.6 : 0.45, stroke: style.fill, strokeWidth: 4 };
+  const common = { fill: style.fill, fillOpacity: color === null ? 0.35 : 0.55, opacity: color === null ? 0.6 : 1, stroke: 'url(#ludo-gold)', strokeWidth: 5 };
   if (panel.kind === 'rect') {
     return <rect x={panel.x} y={panel.y} width={panel.size} height={panel.size} rx="28" {...common} />;
   }
@@ -460,7 +460,35 @@ function Board({ view, legalMoves, onMove, events }: BoardProps<LudoState, LudoM
         <div className="ludo-board-wrap" data-board={board}>
         <svg viewBox={`0 0 ${size} ${size}`} className="ludo-board-svg">
           {/* Hintergrund-Brett */}
-          <rect width={size} height={size} rx="32" fill="#F8FAFC" stroke="#E2E8F0" strokeWidth="6" />
+          <defs>
+            {/* Holzmaserung aus Rauschen, ohne Bilddatei */}
+            <filter id="ludo-wood" x="0" y="0" width="100%" height="100%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.012 0.16" numOctaves="3" seed="7" result="n" />
+              <feColorMatrix
+                in="n"
+                type="matrix"
+                values="0 0 0 0 0.36  0 0 0 0 0.22  0 0 0 0 0.10  0 0 0 -1.6 1.15"
+              />
+            </filter>
+            <radialGradient id="ludo-pit" cx="50%" cy="38%" r="70%">
+              <stop offset="0" stopColor="#FBF1DC" />
+              <stop offset="1" stopColor="#E3CC9E" />
+            </radialGradient>
+            <radialGradient id="ludo-well" cx="50%" cy="60%" r="65%">
+              <stop offset="0" stopColor="#4A3220" />
+              <stop offset="1" stopColor="#24160C" />
+            </radialGradient>
+            <linearGradient id="ludo-gold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#F3D98B" />
+              <stop offset="0.5" stopColor="#B98B2E" />
+              <stop offset="1" stopColor="#E8C770" />
+            </linearGradient>
+          </defs>
+          {/* Hintergrund-Brett: warme Holzplatte mit Goldleiste */}
+          <rect width={size} height={size} rx="32" fill="#C79A5E" />
+          <rect width={size} height={size} rx="32" filter="url(#ludo-wood)" opacity="0.55" />
+          <rect x="5" y="5" width={size - 10} height={size - 10} rx="28" fill="none" stroke="#5A3A1C" strokeWidth="10" />
+          <rect x="16" y="16" width={size - 32} height={size - 32} rx="22" fill="none" stroke="url(#ludo-gold)" strokeWidth="4" />
 
           {/* Häuser (Hintergrund-Flächen) */}
           {geo.panels.map((_, corner) => (
@@ -477,7 +505,7 @@ function Board({ view, legalMoves, onMove, events }: BoardProps<LudoState, LudoM
                 cx={hc.x}
                 cy={hc.y}
                 r="30"
-                fill="#FFFFFF"
+                fill="url(#ludo-well)"
                 stroke={border}
                 strokeWidth="4"
                 opacity={color === null ? 0.5 : 1}
@@ -496,10 +524,11 @@ function Board({ view, legalMoves, onMove, events }: BoardProps<LudoState, LudoM
                   cx={tc.x}
                   cy={tc.y}
                   r="30"
-                  fill={style ? style.fill : '#FFFFFF'}
-                  stroke={style ? style.border : '#94A3B8'}
-                  strokeWidth="3.5"
+                  fill={style ? style.fill : 'url(#ludo-pit)'}
+                  stroke={style ? '#F3D98B' : '#5A3A1C'}
+                  strokeWidth={style ? 5 : 3.5}
                 />
+                {style ? null : <circle cx={tc.x} cy={tc.y} r="24" fill="none" stroke="#B89A66" strokeWidth="2" opacity="0.6" />}
                 {style && (
                   <text
                     x={tc.x}
@@ -524,7 +553,8 @@ function Board({ view, legalMoves, onMove, events }: BoardProps<LudoState, LudoM
             const labels = ['a', 'b', 'c', 'd'];
             return goalSet.map((gc, slotIdx) => (
               <g key={`goal-${corner}-${slotIdx}`} opacity={color === null ? 0.5 : 1}>
-                <circle cx={gc.x} cy={gc.y} r="28" fill={style.light} stroke={style.border} strokeWidth="3.5" />
+                <circle cx={gc.x} cy={gc.y} r="28" fill={style.light} stroke={style.border} strokeWidth="4.5" />
+                <circle cx={gc.x} cy={gc.y} r="22" fill="none" stroke="url(#ludo-gold)" strokeWidth="2" />
                 <text
                   x={gc.x}
                   y={gc.y + 2}
@@ -550,8 +580,8 @@ function Board({ view, legalMoves, onMove, events }: BoardProps<LudoState, LudoM
               height="150"
               rx="24"
               fill={activeStyle.light}
-              stroke={activeStyle.border}
-              strokeWidth="4"
+              stroke="url(#ludo-gold)"
+              strokeWidth="7"
               className={canRoll ? 'ludo-center-dice' : ''}
               onClick={canRoll ? () => onMove({ type: 'roll' }) : undefined}
               // Mit Tastatur und Controller erreichbar (#621): A bzw. Enter würfelt.
