@@ -65,6 +65,9 @@ import {
   decide,
   enrollMember,
   classLoginList,
+  maySeekSchool,
+  noteSchoolRequest,
+  applySchool,
   askLogin,
   doneLogin,
   setMemberLogin,
@@ -177,6 +180,10 @@ import {
   isOrgExpired,
   leaveOrg,
   mayDissolveOrg,
+  decideClass,
+  detachClass,
+  dropClass,
+  requestClass,
   offerRoles,
   ORG_TTL_MS,
   ORG_KINDS,
@@ -820,9 +827,27 @@ export default {
       // Ein Klassencode hat 16,7 Millionen Möglichkeiten; dennoch zählen Fehlversuche je Absender wie beim Spielercode.
       const limiter = attemptStub(env, request.headers.get('CF-Connecting-IP') ?? 'unbekannt');
       if (await limiter.blocked()) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(ATTEMPT_WINDOW_MS / 1000) });
+      // Schule zuordnen (#741): Klasse prüft die Leitung, die Schule prüft die Lehrkraft und legt den Antrag an, die Klasse vermerkt ihn.
+      if (body.action === 'seekSchool') {
+        const orgCode = parseOrgCode(typeof body.org === 'string' ? body.org : '');
+        if (!orgCode || typeof body.token !== 'string') return json({ error: 'Das ist kein Schulcode.' }, 400, noStore);
+        const seek = await classStub(env, code).seekSchool(body.token);
+        if ('error' in seek) return json({ error: seek.error }, 409, noStore);
+        const asked = await orgStub(env, orgCode).requestClass(body.token, code, seek.name);
+        if ('error' in asked) return json({ error: asked.error }, 409, noStore);
+        await classStub(env, code).noteSchool(asked.code, asked.name);
+        const viewed = await classStub(env, code).act(JSON.stringify({ action: 'view', token: body.token }));
+        return json(JSON.parse(viewed.body) as Record<string, unknown>, viewed.status, noStore);
+      }
       const result = await classStub(env, code).act(JSON.stringify(body));
       if (result.status === 404) await limiter.miss();
-      return json(JSON.parse(result.body) as Record<string, unknown>, result.status, noStore);
+      const parsed = JSON.parse(result.body) as Record<string, unknown>;
+      // Aufgelöste Klasse fällt aus ihrer Schule (#741).
+      if (body.action === 'dissolve' && result.status === 200 && typeof parsed.school === 'string') {
+        await orgStub(env, parsed.school).dropClass(code).catch(() => undefined);
+        delete parsed.school;
+      }
+      return json(parsed, result.status, noStore);
     }
 
     // Organisationen (#217): Anlegen nur mit dem Betreiber-Schlüssel, bis Antrag und Freigabe (#228) folgen.
@@ -874,7 +899,23 @@ export default {
       if (await limiter.blocked()) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(ATTEMPT_WINDOW_MS / 1000) });
       const result = await orgStub(env, code).act(JSON.stringify(body));
       if (result.status === 404) await limiter.miss();
-      return json(JSON.parse(result.body) as Record<string, unknown>, result.status, noStore);
+      const parsed = JSON.parse(result.body) as Record<string, unknown>;
+      // Klassen der Schule (#741): Entscheidung der Schule in die Klasse tragen; gibt es die Klasse nicht mehr, fällt sie aus der Schule.
+      const sync = parsed.classSync as { classCode?: unknown; school?: { code: string; name: string } | null } | undefined;
+      if (sync && typeof sync.classCode === 'string') {
+        const classCode = parseClassCode(sync.classCode);
+        const exists = classCode ? await classStub(env, classCode).setSchool(code, sync.school ?? null).catch(() => false) : false;
+        if (!exists && sync.school) await orgStub(env, code).dropClass(sync.classCode);
+        delete parsed.classSync;
+      }
+      if (body.action === 'dissolve' && Array.isArray(parsed.classCodes)) {
+        for (const classCode of parsed.classCodes) {
+          const parsedCode = typeof classCode === 'string' ? parseClassCode(classCode) : null;
+          if (parsedCode) await classStub(env, parsedCode).setSchool(code, null).catch(() => false);
+        }
+        delete parsed.classCodes;
+      }
+      return json(parsed, result.status, noStore);
     }
 
     const share = /^\/teilen\/([^/]+)(?:\/(loeschen))?$/.exec(url.pathname);
@@ -1876,6 +1917,31 @@ export class ClassRoom extends DurableObject<Env> {
     return 'ok';
   }
 
+  /** Schule suchen (#741): Leitet `token` die Klasse und hat sie noch keine Schule? Antwort mit dem Klassennamen. */
+  async seekSchool(token: string): Promise<{ ok: true; name: string } | { error: string }> {
+    const state = (await this.ctx.storage.get<ClassState>('class')) ?? null;
+    if (!state || isClassExpired(state, Date.now())) return { error: 'Diese Klasse gibt es nicht.' };
+    const outcome = maySeekSchool(state, token);
+    return 'error' in outcome ? outcome : { ok: true, name: state.name };
+  }
+
+  /** Antrag bei einer Schule vermerken (#741). */
+  async noteSchool(code: string, name: string): Promise<void> {
+    const state = (await this.ctx.storage.get<ClassState>('class')) ?? null;
+    if (!state) return;
+    noteSchoolRequest(state, { code, name }, Date.now());
+    await this.save(state);
+  }
+
+  /** Entscheidung der Schule übernehmen (#741): zugeordnet, abgelehnt oder gelöst. `false`: Die Klasse gibt es nicht mehr. */
+  async setSchool(orgCode: string, school: { code: string; name: string } | null): Promise<boolean> {
+    const state = (await this.ctx.storage.get<ClassState>('class')) ?? null;
+    if (!state || isClassExpired(state, Date.now())) return false;
+    const applied = applySchool(state, orgCode, school);
+    if (applied) await this.save(state);
+    return applied;
+  }
+
   /** Nimmt eine Aktion als JSON-Text; Antwort ebenfalls als Text (RPC kennt `unknown` nicht). */
   async act(json: string): Promise<{ status: number; body: string }> {
     const reply = (status: number, value: Record<string, unknown>) => ({ status, body: JSON.stringify(value) });
@@ -2005,7 +2071,8 @@ export class ClassRoom extends DurableObject<Env> {
       case 'dissolve':
         if (!mayDissolve(state, token)) return reply(403, { error: 'Das darf nur die Leitung.' });
         await this.ctx.storage.deleteAll();
-        return reply(200, { dissolved: true });
+        // Die Schule streicht die Klasse (#741); der Worker sagt es ihr.
+        return reply(200, { dissolved: true, ...(state.school ? { school: state.school.code } : state.schoolRequest ? { school: state.schoolRequest.code } : {}) });
       default:
         return reply(400, { error: 'action' });
     }
@@ -2149,16 +2216,46 @@ export class OrgRoom extends DurableObject<Env> {
       case 'update':
         outcome = updateOrgMember(state, token, { name: body.name, avatar: body.avatar, ...('crest' in body ? { crest: body.crest } : {}) }, now);
         break;
+      // Klassen einer Schule (#741): bestätigen, ablehnen, lösen. Die Klasse selbst ändert der Worker danach (`classSync`).
+      case 'acceptClass':
+      case 'rejectClass': {
+        const decided = decideClass(state, token, body.classCode, body.action === 'acceptClass', now);
+        outcome = decided;
+        if ('ok' in decided) extra = { classSync: { classCode: body.classCode, school: body.action === 'acceptClass' ? { code: state.code, name: state.name } : null } };
+        break;
+      }
+      case 'detachClass':
+        outcome = detachClass(state, token, body.classCode);
+        if ('ok' in outcome) extra = { classSync: { classCode: body.classCode, school: null } };
+        break;
       case 'dissolve':
         if (!mayDissolveOrg(state, token)) return reply(403, { error: 'Das darf nur der Betreiber.' });
         await this.ctx.storage.deleteAll();
-        return reply(200, { dissolved: true });
+        // Die Klassen verlieren ihre Schule (#741); der Worker sagt es ihnen.
+        return reply(200, { dissolved: true, classCodes: [...Object.keys(state.classes ?? {}), ...Object.keys(state.classRequests ?? {})] });
       default:
         return reply(400, { error: 'action' });
     }
     if ('error' in outcome) return reply(409, { error: outcome.error, view: orgView(state, token, now) });
     await this.save(state);
     return reply(200, { view: orgView(state, token, now), ...extra });
+  }
+
+  /** Antrag einer Klasse (#741); der Worker hat geprüft, dass `token` die Klasse leitet. Antwort: Name der Schule oder Fehler. */
+  async requestClass(token: string, classCode: string, className: string): Promise<{ ok: true; name: string; code: string } | { error: string }> {
+    const state = await this.ctx.storage.get<OrgState>('org');
+    if (!state || isOrgExpired(state, Date.now())) return { error: 'Diese Schule gibt es nicht.' };
+    if (state.kind !== 'schule') return { error: 'Das ist keine Schule.' };
+    const outcome = requestClass(state, token, classCode, className, Date.now());
+    if ('error' in outcome) return outcome;
+    await this.save(state);
+    return { ok: true, name: state.name, code: state.code };
+  }
+
+  /** Eine Klasse fällt aus Liste und Anträgen (aufgelöst oder anderswo). */
+  async dropClass(classCode: string): Promise<void> {
+    const state = await this.ctx.storage.get<OrgState>('org');
+    if (state && dropClass(state, classCode)) await this.save(state);
   }
 
   /** Rollen eines Geräts in dieser Organisation (für Turniere, #230); leer in gesperrten, unbekannten und für Fremde. */

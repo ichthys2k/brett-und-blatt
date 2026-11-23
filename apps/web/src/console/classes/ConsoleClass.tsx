@@ -8,6 +8,8 @@ import { LEARNING_NOTICE } from '../../lib/classLearning';
 import { createClassPasses, loadChildPasses, newChildCard, printChildCards, setupChildLogin, setupMissingLogins } from '../../lib/classPasses';
 import { askConfirm } from '@brett-und-blatt/ui';
 import { classLoginLink } from '../../lib/classLogin';
+import { loadOrgs } from '../../lib/orgServer';
+import { parseOrgCode } from '@brett-und-blatt/online';
 import { parseNames } from '../../lib/classPassesCore';
 import { classAct, forgetClass, hiddenSections, openClassRoom, setSectionHidden } from '../../lib/classes';
 import { findGame } from '../../lib/registry';
@@ -385,6 +387,7 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
           <KnsToggleRow key={section} label={SECTION_LABELS[section]} checked={view.sections[section]} onChange={(on) => void apply('configure', { sections: { [section]: on } })} />
         ))}
       </KnsSection>
+      <ClassSchool view={view} apply={apply} />
       <KnsSection title="Klassenausweise" hint="Für Kinder ohne eigenen Ausweis: ein Name je Zeile. Jedes Kind ist gleich in der Klasse und meldet sich an Klassengeräten an, indem es sein Gesicht antippt und seine vier Bilder eingibt. Die Karten druckst du aus.">
         <div className="kns-row kns-row-wide">
           <KnsField label="Namen, ein Kind je Zeile">
@@ -518,5 +521,31 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
         />
       )}
     </>
+  );
+}
+
+/**
+ * Schule der Klasse (#741): Die Leitung beantragt die Zuordnung zu einer Schule, in der sie Lehrkraft (oder Leitung/Betreiber)
+ * ist; die Schule bestätigt. Lösen kann nur die Schule. Genau eine Schule je Klasse.
+ */
+function ClassSchool({ view, apply }: { view: ClassView; apply: (action: string, extra?: Record<string, unknown>) => Promise<unknown> }) {
+  const [text, setText] = useState('');
+  const schools = loadOrgs();
+  const typed = parseOrgCode(text);
+  if (view.school)
+    return (
+      <KnsSection title="🏫 Schule" hint="Lösen kann nur die Schule (Betreiber oder Leitung).">
+        <KnsInfoRow label={view.school.name} value="✓" />
+      </KnsSection>
+    );
+  return (
+    <KnsSection title="🏫 Schule" hint="Ordne die Klasse deiner Schule zu. Dafür brauchst du dort die Rolle „Lehrkraft“; die Schule bestätigt. Danach sieht die Schulleitung die Klasse, ihre Mitglieder und die Stempelwand.">
+      {view.schoolRequest && <KnsInfoRow label={`Antrag bei „${view.schoolRequest.name}“`} hint="Wartet auf Bestätigung der Schule." value="⏳" />}
+      {schools.map((school) => (
+        <KnsActionRow key={school.code} label={`🏛️ ${school.name}`} action="Zuordnen" onAction={() => void apply('seekSchool', { org: school.code })} />
+      ))}
+      <KnsTextRow label="Code der Schule" placeholder="🐶🐱🦊🐻🐸🐧" value={text} onChange={setText} />
+      <KnsActionRow label="Mit Code zuordnen" action="➡️" disabled={!typed} onAction={() => typed && void apply('seekSchool', { org: typed }).then(() => setText(''))} />
+    </KnsSection>
   );
 }

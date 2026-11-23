@@ -139,3 +139,45 @@ describe('Organisation (#227)', () => {
     expect(err(createInvite(pending, A, ['referee'], NOW))).toBeTruthy();
   });
 });
+
+describe('Klassen einer Schule (#741)', () => {
+  const schule = () => {
+    const state = createOrg('🐶🐶🐶🐶🐶🐶', { name: 'Musterschule', kind: 'schule' }, { token: A, name: 'Bea', avatar: '🦊' }, NOW) as OrgState;
+    invited(state, C, ['teacher'], 'Frau Kunz');
+    invited(state, D, [], 'Gast');
+    return state;
+  };
+
+  it('Lehrkräfte beantragen, Betreiber und Leitung bestätigen oder lehnen ab, nur sie lösen', async () => {
+    const { requestClass, decideClass, detachClass, dropClass, mayRequestClass } = await import('../src/org');
+    const state = schule();
+    expect(mayRequestClass(state, C)).toBe(true);
+    expect(mayRequestClass(state, D)).toBe(false);
+    expect(err(requestClass(state, D, '🐱🐱🐱🐱🐱🐱', '6b', NOW))).toBe('Nur Lehrkräfte dieser Schule können Klassen zuordnen.');
+    expect(requestClass(state, C, '🐱🐱🐱🐱🐱🐱', '6b', NOW)).toEqual({ ok: true });
+    const view = orgView(state, A, NOW);
+    expect(view.classRequests?.map((r) => [r.name, r.byName])).toEqual([['6b', 'Frau Kunz']]);
+    expect(orgView(state, C, NOW).classRequests).toBeUndefined();
+    expect(err(decideClass(state, C, '🐱🐱🐱🐱🐱🐱', true, NOW))).toBe('Das dürfen nur Betreiber und Leitung der Schule.');
+    expect(decideClass(state, A, '🐱🐱🐱🐱🐱🐱', true, NOW)).toMatchObject({ ok: true, className: '6b' });
+    expect(orgView(state, A, NOW).classes).toEqual([{ code: '🐱🐱🐱🐱🐱🐱', name: '6b', at: NOW }]);
+    expect(err(requestClass(state, C, '🐱🐱🐱🐱🐱🐱', '6b', NOW))).toBe('Die Klasse gehört schon zur Schule.');
+    expect(err(detachClass(state, C, '🐱🐱🐱🐱🐱🐱'))).toBe('Das dürfen nur Betreiber und Leitung der Schule.');
+    expect(detachClass(state, A, '🐱🐱🐱🐱🐱🐱')).toEqual({ ok: true });
+    expect(orgView(state, A, NOW).classes).toEqual([]);
+    requestClass(state, C, '🐸🐸🐸🐸🐸🐸', '7a', NOW);
+    expect(decideClass(state, A, '🐸🐸🐸🐸🐸🐸', false, NOW)).toMatchObject({ ok: true });
+    expect(orgView(state, A, NOW).classes).toEqual([]);
+    requestClass(state, C, '🐸🐸🐸🐸🐸🐸', '7a', NOW);
+    expect(dropClass(state, '🐸🐸🐸🐸🐸🐸')).toBe(true);
+    expect(orgView(state, A, NOW).classRequests).toEqual([]);
+  });
+
+  it('nur Schulen nehmen Klassen an; ein Verein zeigt keine Klassenliste', async () => {
+    const { mayRequestClass } = await import('../src/org');
+    const verein = org();
+    invited(verein, C, ['teacher']);
+    expect(mayRequestClass(verein, C)).toBe(false);
+    expect(orgView(verein, A, NOW).classes).toBeUndefined();
+  });
+});

@@ -4,6 +4,7 @@ import type { OrgKind, OrgRole } from '@brett-und-blatt/online';
 export const ROLE_LABEL: Record<OrgRole, string> = {
   operator: 'Betreiber',
   lead: 'Leitung',
+  teacher: 'Lehrkraft',
   referee: 'Schiedsrichter',
   tableHelper: 'Tischhelfer',
   registration: 'Anmeldung',
@@ -14,6 +15,7 @@ export const ROLE_LABEL: Record<OrgRole, string> = {
 export const ROLE_HELP: Record<OrgRole, string> = {
   operator: 'Darf alles, auch Rollen vergeben und Turniere löschen.',
   lead: 'Legt Turniere an und leitet sie, kann Schiedsrichter, Tischhelfer und weitere Hilfsrollen vergeben.',
+  teacher: 'Ordnet eigene Klassen der Schule zu und kann Mitleitung anderer Klassen der Schule werden.',
   referee: 'Trägt Ergebnisse ein und setzt Check-in.',
   tableHelper: 'Trägt Ergebnisse an den Tischen ein, setzt Check-in, druckt.',
   registration: 'Trägt Teilnehmer ein und gibt Anmeldungen frei.',

@@ -432,3 +432,27 @@ describe('Lehrkraft bestätigt Anmeldungen (#735)', () => {
     expect(classView(state, T(0), 30).loginRequests).toEqual([]);
   });
 });
+
+describe('Schule der Klasse (#741)', () => {
+  it('nur die Leitung sucht eine Schule, genau eine Schule, Ablehnung der einen lässt den Antrag der anderen stehen', async () => {
+    const { applySchool, maySeekSchool, noteSchoolRequest } = await import('../src/classroom');
+    const state = fresh();
+    enrollMember(state, T(0), person(1, 'Mia'), 2);
+    expect(maySeekSchool(state, T(1))).toEqual({ error: 'Das darf nur die Leitung.' });
+    expect(maySeekSchool(state, T(0))).toEqual({ ok: true });
+    noteSchoolRequest(state, { code: 'A', name: 'Schule A' }, 5);
+    expect(classView(state, T(0)).schoolRequest).toEqual({ code: 'A', name: 'Schule A', at: 5 });
+    expect(classView(state, T(1)).schoolRequest).toBeUndefined();
+    noteSchoolRequest(state, { code: 'B', name: 'Schule B' }, 6);
+    expect(applySchool(state, 'A', null)).toBe(true);
+    expect(state.schoolRequest?.code).toBe('B');
+    expect(applySchool(state, 'B', { code: 'B', name: 'Schule B' })).toBe(true);
+    expect(classView(state, T(1)).school).toEqual({ code: 'B', name: 'Schule B' });
+    expect(maySeekSchool(state, T(0))).toEqual({ error: 'Die Klasse gehört schon zur Schule „Schule B“.' });
+    // Eine späte Zusage einer anderen Schule gilt nicht.
+    expect(applySchool(state, 'A', { code: 'A', name: 'Schule A' })).toBe(false);
+    expect(state.school?.code).toBe('B');
+    expect(applySchool(state, 'B', null)).toBe(true);
+    expect(state.school).toBeUndefined();
+  });
+});

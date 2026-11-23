@@ -121,6 +121,10 @@ export interface ClassState {
   pending: Record<string, ClassPending>;
   /** Anmeldewünsche an Klassengeräten (#735): Kind wählt „Lehrkraft fragen“, die Leitung bestätigt. Kurzlebig. */
   loginRequests?: ClassLoginRequest[];
+  /** Schule, zu der die Klasse gehört (#741): Code der Organisation und Name. Lösen kann nur die Schule. */
+  school?: { code: string; name: string };
+  /** Offener Antrag bei einer Schule (#741). */
+  schoolRequest?: { code: string; name: string; at: number };
 }
 
 export interface ClassLoginRequest {
@@ -161,6 +165,10 @@ export interface ClassView {
   pending: Pick<ClassPending, 'id' | 'name' | 'avatar'>[];
   /** Nur für die Leitung (#735): offene Anmeldewünsche an Klassengeräten. */
   loginRequests?: { login: string; name: string; avatar: string; pairing: string; at: number }[];
+  /** Schule der Klasse (#741), für alle Mitglieder. */
+  school?: { code: string; name: string };
+  /** Nur für die Leitung: offener Antrag bei einer Schule. */
+  schoolRequest?: { code: string; name: string; at: number };
 }
 
 const randomId = (): string => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -366,6 +374,8 @@ export function classView(state: ClassState, token: unknown, now = Date.now()): 
     members: member ? Object.values(state.members).map(({ id, name, avatar, crest, frame, lead: l, card, progressAt }) => ({ id, name, avatar, ...(crest ? { crest } : {}), ...(frame && state.frames === true ? { frame } : {}), lead: l, ...(card ? { card } : {}), ...(lead && progressAt ? { progressAt } : {}) })) : [],
     pending: lead ? Object.values(state.pending).map(({ id, name, avatar }) => ({ id, name, avatar })) : [],
     ...(lead ? { loginRequests: liveLoginRequests(state, now) } : {}),
+    ...(member && state.school ? { school: { ...state.school } } : {}),
+    ...(lead && state.schoolRequest ? { schoolRequest: { ...state.schoolRequest } } : {}),
   };
 }
 
@@ -574,4 +584,36 @@ export function doneLogin(state: ClassState, leaderToken: unknown, login: unknow
   if (denied) return denied;
   state.loginRequests = (state.loginRequests ?? []).filter((r) => r.login !== login);
   return ok;
+}
+
+// ---------------------------------------------------------------- Schule der Klasse (#741)
+
+/** Darf dieses Gerät die Klasse einer Schule zuordnen lassen? Nur die Leitung, nur ohne Schule. */
+export function maySeekSchool(state: ClassState, token: unknown): Outcome {
+  const denied = mustLead(state, token);
+  if (denied) return denied;
+  if (state.school) return fail(`Die Klasse gehört schon zur Schule „${state.school.name}“.`);
+  return ok;
+}
+
+/** Antrag bei einer Schule vermerken (der Worker hat ihn dort angelegt). */
+export function noteSchoolRequest(state: ClassState, school: { code: string; name: string }, now: number): void {
+  state.schoolRequest = { code: school.code, name: school.name.slice(0, 40), at: now };
+}
+
+/**
+ * Ergebnis der Schule übernehmen: zugeordnet (`school`), abgelehnt oder gelöst (`null`). Ein Antrag bei einer anderen Schule
+ * bleibt bei `null` stehen, damit eine Ablehnung der einen nicht den Antrag bei der anderen löscht.
+ */
+export function applySchool(state: ClassState, orgCode: string, school: { code: string; name: string } | null): boolean {
+  if (school) {
+    // Genau eine Schule: Gehört die Klasse schon zu einer anderen, gilt die Zusage nicht (die Schule streicht sie wieder).
+    if (state.school && state.school.code !== school.code) return false;
+    state.school = { code: school.code, name: school.name.slice(0, 40) };
+    delete state.schoolRequest;
+    return true;
+  }
+  if (state.school?.code === orgCode) delete state.school;
+  if (state.schoolRequest?.code === orgCode) delete state.schoolRequest;
+  return true;
 }

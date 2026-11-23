@@ -11,9 +11,9 @@ import { ORG_LOG_TEXT, grantableRoles, orgInviteLink, orgWhen, useOrg } from '..
 import { ConsoleFrame } from '../ConsoleFrame';
 import { LinkDialog } from '../LinkDialog';
 
-type Tab = 'overview' | 'members' | 'invite' | 'settings' | 'log';
-const ICONS: Record<Tab, string> = { overview: '🏠', members: '👥', invite: '📨', settings: '🛠', log: '📜' };
-const LABELS: Record<Tab, string> = { overview: 'Übersicht', members: 'Mitglieder und Rollen', invite: 'Einladen', settings: 'Verwalten', log: 'Protokoll' };
+type Tab = 'overview' | 'classes' | 'members' | 'invite' | 'settings' | 'log';
+const ICONS: Record<Tab, string> = { overview: '🏠', classes: '🏫', members: '👥', invite: '📨', settings: '🛠', log: '📜' };
+const LABELS: Record<Tab, string> = { overview: 'Übersicht', classes: 'Klassen', members: 'Mitglieder und Rollen', invite: 'Einladen', settings: 'Verwalten', log: 'Protokoll' };
 type Act = ReturnType<typeof useOrg>['act'];
 
 /**
@@ -61,7 +61,7 @@ export function ConsoleOrg({ code, invite }: { code: string; invite?: string }) 
   const staff = me.roles.includes('operator') || me.roles.includes('lead');
   const isOperator = me.roles.includes('operator');
   const grantable = grantableRoles(view);
-  const tabs: Tab[] = ['overview', 'members', ...(grantable.length > 0 ? (['invite'] as Tab[]) : []), ...(isOperator ? (['settings'] as Tab[]) : []), ...(staff && view.log.length > 0 ? (['log'] as Tab[]) : [])];
+  const tabs: Tab[] = ['overview', ...(staff && view.kind === 'schule' ? (['classes'] as Tab[]) : []), 'members', ...(grantable.length > 0 ? (['invite'] as Tab[]) : []), ...(isOperator ? (['settings'] as Tab[]) : []), ...(staff && view.log.length > 0 ? (['log'] as Tab[]) : [])];
   const current = tabs.includes(tab) ? tab : 'overview';
   return page(
     <>
@@ -69,6 +69,7 @@ export function ConsoleOrg({ code, invite }: { code: string; invite?: string }) 
       <KnsSplit label={view.name} nav={tabs.map((id) => ({ id, icon: ICONS[id], label: LABELS[id] }))} current={current} onSelect={(id) => setTab(id as Tab)}>
         <div className="kns-tournament-body">
           {current === 'overview' && <Overview code={code} view={view} busy={busy} act={act} />}
+          {current === 'classes' && <SchoolClasses view={view} busy={busy} act={act} />}
           {current === 'members' && <Members view={view} busy={busy} act={act} />}
           {current === 'invite' && <Invite code={code} view={view} busy={busy} act={act} />}
           {current === 'settings' && <Settings view={view} busy={busy} act={act} />}
@@ -78,6 +79,79 @@ export function ConsoleOrg({ code, invite }: { code: string; invite?: string }) 
     </>,
     view.name,
     `${KIND_LABEL[view.kind]} · ${roleList(me.roles)}`,
+  );
+}
+
+/**
+ * Klassen der Schule (#741): offene Anträge bestätigen oder ablehnen, zugeordnete Klassen lösen. Nur Betreiber und Leitung
+ * der Schule sehen den Reiter. Lehrkräfte ordnen ihre Klassen auf der Klassenseite zu (Leitung → Schule).
+ */
+function SchoolClasses({ view, busy, act }: { view: OrgView; busy: boolean; act: Act }) {
+  const [detach, setDetach] = useState<{ code: string; name: string } | null>(null);
+  const requests = view.classRequests ?? [];
+  const classes = view.classes ?? [];
+  return (
+    <>
+      {requests.length > 0 && (
+        <KnsSection title={`Anträge (${requests.length})`} hint="Eine Lehrkraft möchte ihre Klasse der Schule zuordnen. Danach siehst du die Klasse hier.">
+          <KnsList>
+            {requests.map((r) => (
+              <KnsListItem
+                key={r.code}
+                leading="🏫"
+                title={r.name}
+                meta={`von ${r.byName || 'unbekannt'} · ${orgWhen(r.at)}`}
+                actions={
+                  <>
+                    <KnsButton variant="quiet" aria-label={`Bestätigen: ${r.name}`} disabled={busy} onClick={() => void act('acceptClass', { classCode: r.code })}>
+                      ✓
+                    </KnsButton>
+                    <KnsButton variant="quiet" aria-label={`Ablehnen: ${r.name}`} disabled={busy} onClick={() => void act('rejectClass', { classCode: r.code })}>
+                      ✕
+                    </KnsButton>
+                  </>
+                }
+              />
+            ))}
+          </KnsList>
+        </KnsSection>
+      )}
+      <KnsSection title={`Klassen der Schule (${classes.length})`} hint="Lehrkräfte ordnen ihre Klassen in der Klasse unter „Leitung“ → „Schule“ zu. Lösen kann nur die Schule.">
+        {classes.length === 0 ? (
+          <KnsEmpty icon="🏫" title="Noch keine Klasse." text="Gib Kolleginnen und Kollegen die Rolle „Lehrkraft“ (Einladen) – dann können sie ihre Klassen zuordnen." />
+        ) : (
+          <KnsList>
+            {classes.map((c) => (
+              <KnsListItem
+                key={c.code}
+                leading="🏫"
+                title={c.name}
+                meta={`seit ${orgWhen(c.at)}`}
+                actions={
+                  <KnsButton variant="quiet" aria-label={`Lösen: ${c.name}`} disabled={busy} onClick={() => setDetach({ code: c.code, name: c.name })}>
+                    ✂️
+                  </KnsButton>
+                }
+              />
+            ))}
+          </KnsList>
+        )}
+      </KnsSection>
+      {detach && (
+        <KnsConfirm
+          title={`„${detach.name}“ von der Schule lösen?`}
+          text="Die Klasse bleibt bestehen, gehört dann aber keiner Schule mehr. Ihre Leitung kann sie danach einer Schule neu zuordnen."
+          action="Lösen"
+          danger
+          onCancel={() => setDetach(null)}
+          onConfirm={() => {
+            const target = detach.code;
+            setDetach(null);
+            void act('detachClass', { classCode: target });
+          }}
+        />
+      )}
+    </>
   );
 }
 
