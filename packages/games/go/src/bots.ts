@@ -209,7 +209,7 @@ function winsOnScore(state: GoState, seat: number, rng: Rng): boolean {
  */
 export const goBot: BotDefinition<GoState, GoMove> = {
   id: 'go',
-  name: 'Go-Bot',
+  name: 'Steinmeister',
   levels: ['easy', 'medium', 'hard'],
   chooseMove(ctx) {
     const state = ctx.view;

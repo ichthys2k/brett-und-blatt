@@ -114,7 +114,7 @@ export const gomokuBotEasy: BotDefinition<GomokuState, GomokuMove> = {
 
 export const gomokuBotMedium: BotDefinition<GomokuState, GomokuMove> = {
   id: 'gomoku-medium',
-  name: 'Fortgeschritten',
+  name: 'Fünferpanda',
   levels: ['medium'],
   chooseMove(ctx: BotContext<GomokuState, GomokuMove, GomokuState>): GomokuMove {
     const { view, seat } = ctx;

@@ -123,8 +123,14 @@ const FILES = import.meta.glob<string>('../../../../packages/ui/src/bots/portrai
 /** Kennung des Bot-Porträts eines Spiels (immer eine, notfalls „zufall“). */
 export const botPortraitId = (gameId: string | null | undefined): string => (gameId && BOT_BY_GAME[gameId]) || 'zufall';
 
+/** Bots, die ein Porträt teilen, aber einen eigenen Namen tragen (#311). */
+const NAME_BY_GAME: Readonly<Record<string, string>> = {
+  'ultimate-tic-tac-toe': 'Würfelprobe',
+};
+
 /** Name des Bots eines Spiels, z. B. „Admiral“. */
-export const botName = (gameId: string | null | undefined): string => BOT_NAMES[botPortraitId(gameId)] ?? 'Computer';
+export const botName = (gameId: string | null | undefined): string =>
+  (gameId && NAME_BY_GAME[gameId]) || BOT_NAMES[botPortraitId(gameId)] || 'Computer';
 
 /** Avatar-Wert für einen Bot-Sitz: `bot:<kennung>`. */
 export const botAvatar = (gameId: string | null | undefined): string => `bot:${botPortraitId(gameId)}`;

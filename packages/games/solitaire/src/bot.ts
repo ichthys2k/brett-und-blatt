@@ -134,7 +134,7 @@ function sampledKlondikeMove(view: KlondikeState, moves: SolitaireMove[], rng: R
  */
 export const solitaireBot: BotDefinition<SolitaireState, SolitaireMove> = {
   id: 'solitaire',
-  name: 'Faustregeln',
+  name: 'Geduldsschnecke',
   levels: ['easy', 'medium', 'hard'],
   chooseMove(ctx) {
     // FreeCell liegt ganz offen: Der Löser rechnet die Partie bis zum Sieg durch und nimmt den ersten Zug.

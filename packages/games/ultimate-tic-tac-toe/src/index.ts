@@ -14,7 +14,7 @@ const ITERATIONS: Record<BotLevel, number> = { easy: 150, medium: 3_000, hard: 2
  */
 const ultimateBot: BotDefinition<UltimateState, UltimateMove> = {
   id: 'ultimate',
-  name: 'Monte-Carlo',
+  name: 'Würfelprobe',
   levels: ['easy', 'medium', 'hard'],
   chooseMove(ctx) {
     return mctsSearch(ctx.module, stateFor(ctx), ctx.seat, ctx.rng, {

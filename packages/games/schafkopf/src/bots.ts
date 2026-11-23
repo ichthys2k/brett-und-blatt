@@ -29,7 +29,7 @@ import { createSchafkopfDeck, getContract, legalMoves, type SchafkopfContract, t
  */
 export const schafkopfHeuristicBot: BotDefinition<SchafkopfState, SchafkopfMove> = {
   id: 'schafkopf',
-  name: 'Schafkopf-Bot',
+  name: 'Sauspieler',
   levels: ['easy', 'medium', 'hard'],
   chooseMove(ctx: BotContext<SchafkopfState, SchafkopfMove, SchafkopfState>): SchafkopfMove {
     const { view: state, seat, level } = ctx;

@@ -23,7 +23,7 @@ import { getContract, legalMoves, owingSolo, type DokoContract, type DokoMove, t
  */
 export const dokoBot: BotDefinition<DokoState, DokoMove> = {
   id: 'doppelkopf',
-  name: 'Doppelkopf-Bot',
+  name: 'Frau Dulle',
   levels: ['easy', 'medium', 'hard'],
   chooseMove(ctx: BotContext<DokoState, DokoMove, DokoState>): DokoMove {
     const { view: state, seat, level } = ctx;
