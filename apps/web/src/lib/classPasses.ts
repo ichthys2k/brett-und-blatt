@@ -1,4 +1,4 @@
-import { PLAYER_EMOJIS, PLAYER_SALT, SyncError, createPassLock, createPlayerLock, fetchRemote, formatCode, hasPassLock, keysFromCode, putRemote, randomCode, randomPassKey, removePassLock, resetPassLock, revokePlayerLock, revokeRemote, seal, stretchSecret, type PlayerPass } from '@brett-und-blatt/ui/sync';
+import { PLAYER_EMOJIS, PLAYER_SALT, SyncError, createPassLock, createPlayerLock, fetchRemote, formatCode, hasPassLock, keysFromCode, putRemote, randomCode, randomPassKey, removePassLock, resetPassLock, revokePlayerLock, revokeRemote, seal, stretchSecret, LockTakenError, type PlayerPass } from '@brett-und-blatt/ui/sync';
 import { renderSVG } from 'uqr';
 import { classAct } from './classes';
 import { aliasFiles, assignAliases, classLockName, mergeChildPasses, pickFreePlayerCode, randomLoginEmoji, randomPin, sanitizeChildPasses, type ChildPass, type ChildPasses, type ParsedChildName } from './classPassesCore';
@@ -35,12 +35,20 @@ function randomToken(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** Schreibt den Ausweis neu unter einen vorhandenen Rettungscode (nach dem Ziehen des endgültigen Spielercodes). */
+async function replaceRescue(syncCode: string, pass: PlayerPass): Promise<void> {
+  const keys = await keysFromCode(syncCode, PLAYER_SALT);
+  const remote = await fetchRemote(passServer, keys.id);
+  await putRemote(passServer, keys.id, await seal(keys, { v: 1, player: pass }), remote?.rev ?? 0);
+}
+
 /** Neuer Rettungscode: legt den Ausweis unter einem freien Code als Block der gemeinsamen Sicherung ab. */
 async function freshRescueCode(pass: PlayerPass): Promise<string> {
   for (let attempt = 0; attempt < 3; attempt++) {
     const candidate = randomCode();
     const keys = await keysFromCode(candidate, PLAYER_SALT);
-    if (await fetchRemote(passServer, keys.id).catch(() => ({ data: '', rev: 0 }))) continue;
+    // 80 Bit Zufall: ein vergebener Code ist praktisch ausgeschlossen. Schreiben mit Stand 0 scheitert dann mit 409 – ohne
+    // vorheriges Nachsehen, das beim Server als Fehlversuch zählen würde.
     if (await putRemote(passServer, keys.id, await seal(keys, { v: 1, player: pass }), 0)) return candidate;
   }
   throw new SyncError('Kein freier Rettungscode gefunden. Noch einmal versuchen.');
@@ -50,17 +58,27 @@ async function freshRescueCode(pass: PlayerPass): Promise<string> {
 async function createChildPass(classCode: string, entry: ParsedChildName): Promise<ChildPass> {
   const avatar = entry.avatar ?? PLAYER_EMOJIS[crypto.getRandomValues(new Uint8Array(1))[0]! % PLAYER_EMOJIS.length]!;
   const pass: PlayerPass = { token: randomToken(), name: entry.name, avatar, code: null, passKey: randomPassKey() };
-  // Dubletten-Prüfung beim Spielercode (#152): Vor dem Anlegen prüfen, ob der gezogene Code schon ein Schloss hat
-  const playerCode = await pickFreePlayerCode(
-    () => createPlayerLock(passServer, pass),
-    (candidate) => hasPassLock(passServer, candidate),
-    (candidate) => revokePlayerLock(passServer, candidate),
-  );
-  const withCode: PlayerPass = { ...pass, code: playerCode };
-  // Rettungscode des Kindes: der Ausweis als Block der gemeinsamen Sicherung, wie bei einem eigenen Pass.
-  const syncCode = await freshRescueCode(withCode);
+  // Kein Nachsehen „ist der Code frei?“ – jedes „gibt es nicht“ zählt beim Server als Fehlversuch, und bei einer ganzen Klasse
+  // wären das schnell mehr als erlaubt. Stattdessen direkt anlegen; ist ein Schloss schon vergeben (409), den nächsten Code nehmen.
   const pin = randomPin();
-  await createPassLock(passServer, playerCode, await stretchSecret(playerCode, pin), syncCode, withCode);
+  let playerCode = '';
+  let syncCode = '';
+  for (let attempt = 0; attempt < 5 && !playerCode; attempt++) {
+    const candidate = await createPlayerLock(passServer, pass);
+    const withCandidate: PlayerPass = { ...pass, code: candidate };
+    // Rettungscode des Kindes: der Ausweis als Block der gemeinsamen Sicherung, wie bei einem eigenen Pass.
+    if (!syncCode) syncCode = await freshRescueCode(withCandidate);
+    try {
+      await createPassLock(passServer, candidate, await stretchSecret(candidate, pin), syncCode, withCandidate);
+      playerCode = candidate;
+    } catch (error) {
+      await revokePlayerLock(passServer, candidate).catch(() => undefined);
+      if (!(error instanceof LockTakenError)) throw error;
+    }
+  }
+  if (!playerCode) throw new SyncError('Kein freier Spielercode gefunden. Noch einmal versuchen.');
+  const withCode: PlayerPass = { ...pass, code: playerCode };
+  if (syncCode) await replaceRescue(syncCode, withCode);
   await revokePlayerLock(passServer, playerCode).catch(() => undefined);
   const reply = await classAct(classCode, 'enroll', { who: { token: pass.token, name: entry.name, avatar } });
   if (!reply.ok) throw new SyncError(reply.error || 'Das Kind ließ sich nicht in die Klasse eintragen.');
@@ -102,8 +120,16 @@ export async function setupChildLogin(child: ChildPass, newEmoji = false): Promi
   const name = classLockName(child.classCode, login);
   const pass: PlayerPass = { token: child.token, name: child.name, avatar: child.avatar, code: child.playerCode, passKey: child.passKey };
   const secrets = await stretchSecret(name, emoji);
-  if (await hasPassLock(passServer, name)) await resetPassLock(passServer, name, child.syncCode, secrets, pass);
-  else await createPassLock(passServer, name, secrets, child.syncCode, pass);
+  // Ohne Nachsehen (zählt sonst als Fehlversuch): Mit Anmeldekennung gibt es das Schloss schon, sonst neu anlegen.
+  if (child.login) await resetPassLock(passServer, name, child.syncCode, secrets, pass);
+  else {
+    try {
+      await createPassLock(passServer, name, secrets, child.syncCode, pass);
+    } catch (error) {
+      if (!(error instanceof LockTakenError)) throw error;
+      await resetPassLock(passServer, name, child.syncCode, secrets, pass);
+    }
+  }
   const reply = await classAct(child.classCode, 'login', { member: child.token, login });
   if (!reply.ok) throw new SyncError(reply.error || 'Die Anmeldung ließ sich in der Klasse nicht eintragen.');
   const next: ChildPass = { ...child, login, emoji, at: Date.now() };

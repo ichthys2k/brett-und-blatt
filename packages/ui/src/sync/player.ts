@@ -206,7 +206,7 @@ export async function createPlayerLock(serverUrl: () => string | null, pass: Pla
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = randomPlayerCode();
     const keys = await lockKeys(code);
-    if (await fetchRemote(serverUrl, keys.id)) continue;
+    // Kein Nachsehen vorher (jedes „gibt es nicht“ zählt beim Server als Fehlversuch): Schreiben mit Stand 0 scheitert mit 409, wenn der Code vergeben ist.
     if (await putRemote(serverUrl, keys.id, await seal(keys, { v: 1, player: withoutPassKey({ ...pass, code }) }), 0)) return code;
   }
   throw new SyncError('Kein freier Code gefunden. Noch einmal versuchen.');
