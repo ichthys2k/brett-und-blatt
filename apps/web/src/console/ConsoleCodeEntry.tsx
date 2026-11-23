@@ -11,7 +11,7 @@ import { scanSupported, startScan, type Scan } from '../lib/qrScan';
  */
 
 /** Emoji-Tastatur: Ist der Code vollständig, meldet sie ihn einmal. */
-export function ConsoleEmojiKeypad({ onComplete, length = ROOM_CODE_LENGTH }: { onComplete: (code: string) => void; length?: number }) {
+export function ConsoleEmojiKeypad({ onComplete, length = ROOM_CODE_LENGTH, emojis = ROOM_EMOJIS }: { onComplete: (code: string) => void; length?: number; emojis?: readonly string[] }) {
   const [parts, setParts] = useState<string[]>([]);
   const add = (emoji: string) => setParts((current) => (current.length >= length ? current : [...current, emoji]));
   const complete = parts.length === length ? parts.join('') : null;
@@ -33,7 +33,7 @@ export function ConsoleEmojiKeypad({ onComplete, length = ROOM_CODE_LENGTH }: { 
         </KnsButton>
       </div>
       <div className="kns-keypad-keys">
-        {ROOM_EMOJIS.map((emoji, index) => (
+        {emojis.map((emoji, index) => (
           <button key={emoji} type="button" className="kns-keypad-key" data-kns-autofocus={index === 0 ? '' : undefined} onClick={() => add(emoji)}>
             {emoji}
           </button>
@@ -44,7 +44,7 @@ export function ConsoleEmojiKeypad({ onComplete, length = ROOM_CODE_LENGTH }: { 
 }
 
 /** „QR-Code scannen“ als Zeile; öffnet die Kamera darunter und meldet den gelesenen Text. */
-export function ConsoleQrScanner({ onFound }: { onFound: (text: string) => void }) {
+export function ConsoleQrScanner({ onFound, accept }: { onFound: (text: string) => void; accept?: (raw: string) => string | null }) {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -59,6 +59,7 @@ export function ConsoleQrScanner({ onFound }: { onFound: (text: string) => void 
         onFound(text);
       },
       (error) => setMessage(error),
+      accept,
     ).then((s) => {
       if (cancelled) s.stop();
       else scan.current = s;

@@ -1,6 +1,6 @@
 # Pass-Anmeldung – einfach auf jedes Gerät
 
-Stand: 23.11.2026, Plan (noch nichts gebaut). Vorhaben-Issue [#729](https://github.com/ichthys2k/brett-und-blatt/issues/729), Schritte in Abschnitt 12. Baut auf dem [Spielerpass](spielerpass.md) (#135) und der [Konto-Anmeldung](konto-anmeldung.md) (#153, #154) auf.
+Stand: 23.11.2026; Schritte #730–#737 umgesetzt (PR #739), Stand je Schritt in [`docs/CHRONIK.md`](../CHRONIK.md). Vorhaben-Issue [#729](https://github.com/ichthys2k/brett-und-blatt/issues/729), Schritte in Abschnitt 12. Baut auf dem [Spielerpass](spielerpass.md) (#135) und der [Konto-Anmeldung](konto-anmeldung.md) (#153, #154) auf.
 
 ## 1. Ziel
 
@@ -70,7 +70,7 @@ Wie bei Steam oder Discord, aber ohne Konto und **für mehrere Pässe zugleich**
 
 1. **Neues Gerät** (Tablet, Laptop, Fernseher, Steam Deck) erzeugt ein Einmal-Schlüsselpaar (ECDH P-256, wie `lib/classCrypto.ts`), legt beim Server einen **Kopplungsvorgang** an (neues Durable Object `PassPairing`, Lebensdauer 2 Minuten) und zeigt einen QR-Code (Link mit Vorgangskennung und öffentlichem Schlüssel) sowie einen **Kurzcode** (6 Zeichen ohne Verwechsler, für Geräte, die man nicht scannen kann).
 2. **Gerät mit den Pässen** scannt den QR-Code (Kamera des Handys oder `qrScan.ts`) oder gibt den Kurzcode ein; ebenso über „Wer spielt?“ → „Pässe auf ein anderes Gerät schicken“.
-3. Es fragt: **„Welche Pässe auf ‚Edge · Windows' holen?“** mit Kästchen je Pass (☑ Mama ☑ Lena ☑ Tom) und zeigt ein **Prüfbild aus zwei Emoji**, das auch das neue Gerät zeigt. Der Gerätename stammt vom neuen Gerät (Browser und System, keine Ortung).
+3. Es fragt: **„Welche Pässe auf ‚Edge · Windows' holen?“** mit Kästchen je Pass (☑ Mama ☑ Lena ☑ Tom) und zeigt ein **Prüfbild aus drei Emoji** (12 Bit), das auch das neue Gerät zeigt. Der Gerätename stammt vom neuen Gerät (Browser und System, keine Ortung).
 4. Nach dem Bestätigen verschlüsselt es je Pass Ausweis und Passschlüssel (ECDH mit eigenem Einmalschlüssel, HKDF, AES-GCM) und legt den Umschlag beim Vorgang ab. Das neue Gerät holt ihn (Abfrage alle 2 s oder WebSocket), entschlüsselt, legt die Pässe in seine Passliste (`lib/passes.ts`) und gleicht ab.
 5. **Andersherum** geht es auch: Ein Gerät mit Pässen zeigt den QR-Code, ein Gerät mit Kamera scannt ihn. Die Rollen „gibt“ und „empfängt“ stehen im Vorgang.
 
@@ -144,7 +144,7 @@ Entscheidung Cornelius (23.11.2026): auslaufen lassen.
 
 1. **Sofort (Fehler):** Wer einen Spielercode ohne PIN eingibt, bekommt den Hinweis, dass so nur Name und Bild mitkommen, und den Weg zum ganzen Pass (QR, Konto, Karte). Kein stilles Halb-Übernehmen mehr.
 2. Neue Pässe bekommen keinen Spielercode mehr; die Oberfläche zeigt ihn nicht mehr an. Klassen, Turniere und Räume erkennen Pässe über die Kennung wie bisher.
-3. Vorhandene Spielercode-Schlösser (mit und ohne PIN) öffnen noch **drei Monate** nach Einführung; danach nur noch über die Wege aus Abschnitt 4. Beim Öffnen von „Pass holen“ mit altem Code: „Sichere deinen Pass“ (Rettungskarte drucken, Konto verknüpfen).
+3. Vorhandene Spielercode-Schlösser (mit und ohne PIN) öffnen noch **drei Monate**, bis zum **23.2.2027** (Entscheidung Cornelius, 23.11.2026; `lib/playerCodeSunset.ts`); danach nur noch über die Wege aus Abschnitt 4. Beim Öffnen von „Pass holen“ mit altem Code: „Sichere deinen Pass“ (Rettungskarte drucken, Konto verknüpfen).
 4. Die alten Wege über den Sicherungscode für Narrenhof und Drachenspiel (#141) bleiben bis dahin; danach abschalten.
 
 ## 12. Schritte (Unter-Issues)
@@ -183,5 +183,5 @@ Alle Schritte als Unter-Issues mit `status: Idee`; Cornelius gibt jeden einzeln 
 
 - Wortlaut der Hinweise (QR-Phishing, „Nur Konto“, Druckbogen) mit Cornelius abstimmen.
 - Sollen Kinder ihre Emoji selbst wählen dürfen, oder nur die Lehrkraft vergeben?
-- Übergangsfrist für alte Spielercodes: drei Monate als Vorschlag.
+- ~~Übergangsfrist für alte Spielercodes~~: entschieden, drei Monate bis 23.2.2027.
 - Google ist eingerichtet und dient vor allem Familien; Schulen mit Google Workspace funktionieren technisch gleich.

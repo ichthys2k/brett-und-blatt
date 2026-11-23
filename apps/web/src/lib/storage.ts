@@ -39,6 +39,9 @@ const REMOVED_KEY = 'brett-und-blatt:turniere-entfernt';
 const DEVICE_KEY = 'brett-und-blatt:geraet';
 const PLAYER_CODE_KEY = 'brett-und-blatt:spielercode';
 const RESCUE_KEY = 'brett-und-blatt:rettung';
+const PARTIAL_KEY = 'brett-und-blatt:pass-teilweise';
+const ACCOUNT_OFFER_KEY = 'brett-und-blatt:konto-angebot';
+const SECOND_DEVICE_KEY = 'brett-und-blatt:zweites-geraet';
 const CREST_KEY = 'brett-und-blatt:wappen';
 const LOCK_KEY = 'brett-und-blatt:schloss';
 const PASS_KEY_KEY = 'brett-und-blatt:passschluessel';
@@ -159,6 +162,9 @@ export const storage = {
     remove(CREST_KEY);
     remove('brett-und-blatt:kartenruecken');
     remove(RESCUE_KEY);
+    remove(PARTIAL_KEY);
+    remove(ACCOUNT_OFFER_KEY);
+    remove(SECOND_DEVICE_KEY);
     remove(TOURNAMENTS_KEY);
   },
   loadPlayerCode: () => {
@@ -171,6 +177,18 @@ export const storage = {
     return value === 'gedruckt' || value === 'gesichert' ? value : null;
   },
   saveRescue: (value: 'gedruckt' | 'gesichert' | null) => (value ? write(RESCUE_KEY, value) : remove(RESCUE_KEY)),
+  /**
+   * Wurde der Pass nur über den Spielercode ohne PIN übernommen (#730)? Dann kamen Name, Bild und Kennung mit,
+   * aber nicht der Passschlüssel – Stempel, Pokale und Einstellungen liegen noch auf dem anderen Gerät.
+   */
+  loadPassPartial: (): boolean => read<boolean>(PARTIAL_KEY) === true,
+  savePassPartial: (partial: boolean) => (partial ? write(PARTIAL_KEY, true) : remove(PARTIAL_KEY)),
+  /** Angebot „Mit deinem Schulkonto verknüpfen?“ nach der ersten Anmeldung (#731); Bedeutung in `lib/accountOffer.ts`. */
+  loadAccountOffer: (): unknown => read<unknown>(ACCOUNT_OFFER_KEY),
+  saveAccountOffer: (value: unknown) => (value ? write(ACCOUNT_OFFER_KEY, value) : remove(ACCOUNT_OFFER_KEY)),
+  /** Liegt der Pass schon auf einem zweiten Gerät (per QR-Code geschickt, #736)? Ein Kästchen in „Geräte & Sicherheit“. */
+  loadSecondDevice: (): boolean => read<boolean>(SECOND_DEVICE_KEY) === true,
+  saveSecondDevice: () => write(SECOND_DEVICE_KEY, true),
   /** Wappen des Passes als Beschreibung (#147); die Bedeutung steht in der Engine (`player-crest.ts`). */
   loadCrestText: (): string | null => {
     const text = read<string>(CREST_KEY);

@@ -31,6 +31,11 @@ const ConsoleOperator = lazy(() => import('./rest/ConsoleRest').then((m) => ({ d
 const ConsolePassView = lazy(() => import('./rest/ConsoleRest').then((m) => ({ default: m.ConsolePassView })));
 const ConsoleAccountReturn = lazy(() => import('./rest/ConsoleRest').then((m) => ({ default: m.ConsoleAccountReturn })));
 const ConsoleAccount = lazy(() => import('./ConsolePass').then((m) => ({ default: m.ConsoleAccount })));
+const ConsolePassFetch = lazy(() => import('./pass/ConsolePairing').then((m) => ({ default: m.ConsolePassFetch })));
+const ConsolePassSend = lazy(() => import('./pass/ConsolePairing').then((m) => ({ default: m.ConsolePassSend })));
+const ConsoleClassLogin = lazy(() => import('./classes/ConsoleClassLogin').then((m) => ({ default: m.ConsoleClassLogin })));
+const ConsoleRescueOpen = lazy(() => import('./classes/ConsoleClassLogin').then((m) => ({ default: m.ConsoleRescueOpen })));
+const ConsolePairingJoin = lazy(() => import('./pass/ConsolePairing').then((m) => ({ default: m.ConsolePairingJoin })));
 
 /** Nachgeladener Bildschirm; bis er da ist, bleibt die Fläche leer (meist nur einen Augenblick). */
 const later = (element: ReactElement) => <Suspense fallback={<ConsoleLoadingPage />}>{element}</Suspense>;
@@ -96,6 +101,16 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsolePassView key={route.key} passKey={route.key} />);
     case 'pass':
       return later(<ConsolePass key={route.tab ?? ''} tab={route.tab} />);
+    case 'rescueOpen':
+      return later(<ConsoleRescueOpen key={route.code} code={route.code} />);
+    case 'classLogin':
+      return later(<ConsoleClassLogin key={route.code ?? ''} code={route.code} />);
+    case 'passFetch':
+      return later(<ConsolePassFetch />);
+    case 'passSend':
+      return later(<ConsolePassSend />);
+    case 'pairing':
+      return later(<ConsolePairingJoin key={route.code} code={route.code} {...(route.child ? { child: route.child } : {})} />);
     case 'account':
       // Die Rückkehr von der Anmeldung (Ticket oder Fehler in der Adresse) hat einen eigenen Bildschirm.
       if (route.ticket || route.error) return later(<ConsoleAccountReturn ticket={route.ticket} error={route.error} reason={route.reason} />);

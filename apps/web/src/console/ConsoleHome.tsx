@@ -10,11 +10,13 @@ import { pickFavorites, useFavorites } from '../lib/favorites';
 import { groupGames } from '../lib/gameCatalog';
 import { useActiveLook } from '../lib/look';
 import { findGame, games } from '../lib/registry';
+import { GAME_SERVER } from '../lib/online';
 import { navigate, paths } from '../lib/router';
 import { storage } from '../lib/storage';
 import { ConsoleFrame } from './ConsoleFrame';
 import { GameTile, useTileScene } from './GameTile';
 import { MyRoomsShelf, OpenRoomsShelf } from './OpenRoomsShelf';
+import { ConsoleAccountStart } from './pass/PassAccount';
 import { recentGameIds } from './recentGames';
 import { useFavoriteKey } from './useFavoriteKey';
 import { useInitialFocus } from './useInitialFocus';
@@ -88,6 +90,7 @@ export function ConsoleHome() {
     >
       <div ref={ref}>
         {snapshot && resumeInfo && <ResumePanel snapshot={snapshot} info={resumeInfo} onDiscard={discard} />}
+        {GAME_SERVER && <ConsoleAccountStart />}
         {recent.length > 0 && <KnsShelf title={t('console.shelf.recent')}>{recent.map((info) => tile('recent', info))}</KnsShelf>}
         <MyRoomsShelf />
         <OpenRoomsShelf />

@@ -242,7 +242,7 @@ export function ConsoleAccountReturn({ ticket, error, reason }: { ticket?: strin
         {acc.done && <KnsBanner tone="success" title={acc.done} action={<KnsButton variant="primary" onClick={() => navigate(paths.pass)}>Zum Pass</KnsButton>} />}
         {acc.state?.intent === 'link' && (
           <KnsSection title={`Verknüpfen mit deinem ${provider}-Konto`} hint={acc.state.exists ? 'Dieses Konto ist schon mit einem Pass verknüpft. Wenn du fortfährst, gilt es künftig für diesen Pass.' : undefined}>
-            <KnsToggleRow label="Zusätzlich mit PIN schützen (empfohlen)" hint="Das Konto allein reicht dann nicht, um den Pass zu öffnen." checked={acc.withPin} onChange={acc.setWithPin} />
+            <KnsToggleRow label="Zusätzlich mit PIN schützen" hint="Für Erwachsene sicherer: Das Konto allein reicht dann nicht, um den Pass zu öffnen. Für Schulkonten genügt das Konto." checked={acc.withPin} onChange={acc.setWithPin} />
             {acc.withPin && <KnsTextRow label="PIN oder Passwort" hint="PIN: sechs Ziffern. Passwort: mindestens 8 Zeichen." type="password" autoComplete="off" value={acc.pin} onChange={acc.setPin} />}
             <KnsActionRow label={acc.state.exists ? 'Ersetzen und verknüpfen' : 'Verknüpfen'} action="🔗" variant="primary" disabled={acc.busy} onAction={() => void acc.link()} />
           </KnsSection>

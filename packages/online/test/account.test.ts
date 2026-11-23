@@ -140,3 +140,13 @@ describe('Client-Kennung prüfen', () => {
     expect(isPlausibleClientId('google', '9188040d-6c67-4c5b-b112-36a304b66dad')).toBe(false);
   });
 });
+
+describe('Grund bei abgebrochener Anmeldung (#731)', () => {
+  it('gibt nur Fehlercode und AADSTS-Nummer weiter', async () => {
+    const { providerErrorReason } = await import('../src/account');
+    expect(providerErrorReason('consent_required', 'AADSTS65001: The user or administrator has not consented …')).toBe('consent_required AADSTS65001');
+    expect(providerErrorReason('access_denied', null)).toBe('access_denied');
+    expect(providerErrorReason('<script>', 'kein Code')).toBe('');
+    expect(providerErrorReason(null, null)).toBe('');
+  });
+});

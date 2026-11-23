@@ -79,6 +79,11 @@ export interface ClassMember {
   progressAt?: number;
   /** Spielstand-Schnappschuss für die anderen Mitglieder (#151). */
   card?: ClassCard;
+  /**
+   * Klassen-Login (#733): Anmeldekennung (16 Hex-Zeichen), die die Leitung für einen Klassenausweis vergibt. Mit ihr findet ein
+   * Gerät das Schloss des Kindes (`klasse:<Code>:<Kennung>`, Geheimzahl: vier Emoji). Nur in der öffentlichen Gesichterliste.
+   */
+  login?: string;
 }
 export interface ClassPending {
   id: string;
@@ -114,6 +119,16 @@ export interface ClassState {
   /** Mitglieder nach Geräte-Kennung. */
   members: Record<string, ClassMember>;
   pending: Record<string, ClassPending>;
+  /** Anmeldewünsche an Klassengeräten (#735): Kind wählt „Lehrkraft fragen“, die Leitung bestätigt. Kurzlebig. */
+  loginRequests?: ClassLoginRequest[];
+}
+
+export interface ClassLoginRequest {
+  /** Anmeldekennung des Kindes (`ClassMember.login`). */
+  login: string;
+  /** Kurzcode des Kopplungsvorgangs (#732), über den die Leitung den Pass schickt. */
+  pairing: string;
+  at: number;
 }
 
 /** Was ein Mitglied von der Klasse sieht – nie eine Geräte-Kennung. */
@@ -144,6 +159,8 @@ export interface ClassView {
   members: (Pick<ClassMember, 'id' | 'name' | 'avatar' | 'crest' | 'frame' | 'lead' | 'card'> & { progressAt?: number })[];
   /** Nur für die Leitung. */
   pending: Pick<ClassPending, 'id' | 'name' | 'avatar'>[];
+  /** Nur für die Leitung (#735): offene Anmeldewünsche an Klassengeräten. */
+  loginRequests?: { login: string; name: string; avatar: string; pairing: string; at: number }[];
 }
 
 const randomId = (): string => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -348,6 +365,7 @@ export function classView(state: ClassState, token: unknown, now = Date.now()): 
     waiting,
     members: member ? Object.values(state.members).map(({ id, name, avatar, crest, frame, lead: l, card, progressAt }) => ({ id, name, avatar, ...(crest ? { crest } : {}), ...(frame && state.frames === true ? { frame } : {}), lead: l, ...(card ? { card } : {}), ...(lead && progressAt ? { progressAt } : {}) })) : [],
     pending: lead ? Object.values(state.pending).map(({ id, name, avatar }) => ({ id, name, avatar })) : [],
+    ...(lead ? { loginRequests: liveLoginRequests(state, now) } : {}),
   };
 }
 
@@ -493,4 +511,67 @@ export function classRoles(state: ClassState, token: unknown): OrgRole[] {
     .filter(([, m]) => m.lead)
     .sort(([, a], [, b]) => a.joinedAt - b.joinedAt || a.id.localeCompare(b.id))[0];
   return oldest?.[0] === token ? ['operator'] : ['lead'];
+}
+
+// ---------------------------------------------------------------- Klassen-Login (#733)
+
+const LOGIN_PATTERN = /^[0-9a-f]{16}$/;
+
+/** Die Leitung vergibt (oder entfernt mit `null`) die Anmeldekennung eines Mitglieds. Die Kennung ist in der Klasse eindeutig. */
+export function setMemberLogin(state: ClassState, leaderToken: unknown, memberToken: unknown, login: unknown): Outcome {
+  const denied = mustLead(state, leaderToken);
+  if (denied) return denied;
+  if (!validToken(memberToken) || !state.members[memberToken]) return fail('Dieses Mitglied gibt es nicht.');
+  const member = state.members[memberToken]!;
+  if (login === null) {
+    delete member.login;
+    return ok;
+  }
+  if (typeof login !== 'string' || !LOGIN_PATTERN.test(login)) return fail('Ungültige Anmeldekennung.');
+  if (Object.entries(state.members).some(([key, m]) => key !== memberToken && m.login === login)) return fail('Die Anmeldekennung ist schon vergeben.');
+  member.login = login;
+  return ok;
+}
+
+/** Gesichterliste für die Anmeldung an einem Klassengerät: nur Mitglieder mit Anmeldekennung, nur Spitzname und Bild. */
+export function classLoginList(state: ClassState): { name: string; members: { login: string; name: string; avatar: string }[] } {
+  const members = Object.values(state.members)
+    .flatMap((m) => (m.login && !m.lead ? [{ login: m.login, name: m.name, avatar: m.avatar }] : []))
+    .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  return { name: state.name, members };
+}
+
+/** Wie lange ein Anmeldewunsch gilt: so lange wie der Kopplungsvorgang (#732). */
+export const LOGIN_REQUEST_TTL_MS = 3 * 60 * 1000;
+export const LOGIN_REQUEST_MAX = 10;
+const PAIRING_PATTERN = /^[A-HJ-NP-Z2-9]{6}$/;
+
+/** Offene, noch frische Anmeldewünsche mit Name und Bild des Kindes; die neuesten zuerst. */
+export function liveLoginRequests(state: ClassState, now: number): { login: string; name: string; avatar: string; pairing: string; at: number }[] {
+  const members = Object.values(state.members);
+  return (state.loginRequests ?? [])
+    .filter((r) => now < r.at + LOGIN_REQUEST_TTL_MS)
+    .flatMap((r) => {
+      const m = members.find((member) => member.login === r.login);
+      return m ? [{ login: r.login, name: m.name, avatar: m.avatar, pairing: r.pairing, at: r.at }] : [];
+    })
+    .sort((a, b) => b.at - a.at);
+}
+
+/** Ein Klassengerät bittet um Anmeldung (#735). Öffentlich (nur mit Klassencode), daher klein gehalten: je Kind ein Wunsch, höchstens zehn. */
+export function askLogin(state: ClassState, login: unknown, pairing: unknown, now: number): Outcome {
+  if (typeof login !== 'string' || !Object.values(state.members).some((m) => m.login === login)) return fail('Dieses Kind gibt es in der Klasse nicht.');
+  if (typeof pairing !== 'string' || !PAIRING_PATTERN.test(pairing)) return fail('Ungültiger Code.');
+  const live = (state.loginRequests ?? []).filter((r) => now < r.at + LOGIN_REQUEST_TTL_MS && r.login !== login);
+  if (live.length >= LOGIN_REQUEST_MAX) return fail('Gerade warten zu viele Anmeldungen. Bitte gleich noch einmal.');
+  state.loginRequests = [...live, { login, pairing, at: now }];
+  return ok;
+}
+
+/** Die Leitung erledigt (oder verwirft) einen Anmeldewunsch. */
+export function doneLogin(state: ClassState, leaderToken: unknown, login: unknown): Outcome {
+  const denied = mustLead(state, leaderToken);
+  if (denied) return denied;
+  state.loginRequests = (state.loginRequests ?? []).filter((r) => r.login !== login);
+  return ok;
 }

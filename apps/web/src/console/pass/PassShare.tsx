@@ -1,11 +1,12 @@
 import { createSync, useSyncState } from '@brett-und-blatt/ui/sync';
-import { KnsActionRow, KnsBanner, KnsButton, KnsDialog, KnsSection, KnsToggleRow } from '@brett-und-blatt/ui';
+import { KnsActionRow, KnsBanner, KnsButton, KnsDialog, KnsLinkRow, KnsSection, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { t } from '../../i18n';
 import { printEmergencyCard } from '../../lib/emergencyCard';
 import { SHARE_LABEL, SHARE_SECTIONS, canShareLevel, currentShareLink, publishShare, stopShare, type ShareSection } from '../../lib/passShare';
 import { shareCardImage } from '../../lib/passShareImage';
-import { emergencyCard, emergencyLink, passBlock } from '../../lib/playerPass';
+import { emergencyCard, emergencyLink, isPartialPass, passBlock } from '../../lib/playerPass';
+import { paths } from '../../lib/router';
 import { rescueState } from '../../lib/rescue';
 import { useRewardsHidden } from '../../lib/rewards';
 import { storage } from '../../lib/storage';
@@ -21,7 +22,8 @@ export function ConsoleRescue({ onChange }: { onChange?: () => void }) {
   const sync = useSyncState();
   const [marked, setMarked] = useState(() => storage.loadRescue());
   const state = rescueState(storage.loadPlayerCode() !== null, sync.code !== null, marked);
-  if (state === 'none' || state === 'ok') return null;
+  // Nur teilweise übernommen (#730): Eine eigene Rettungskarte hier würde einen zweiten Weg ohne Fortschritt anlegen.
+  if (state === 'none' || state === 'ok' || isPartialPass()) return null;
   const card = emergencyCard();
   return (
     <KnsSection title={t('rescue.title')} hint={state === 'create' ? t('rescue.noCode') : t('rescue.text')} className="kns-rescue">
@@ -55,6 +57,19 @@ export function ConsoleRescue({ onChange }: { onChange?: () => void }) {
           />
         </>
       )}
+    </KnsSection>
+  );
+}
+
+/**
+ * Warnt, solange der Pass nur über den Spielercode übernommen wurde (#730): Name und Bild sind da, Stempel, Pokale und
+ * Einstellungen nicht. `link` führt zu „Konto & Sicherheit“, wo Rettungscode und Konto-Anmeldung stehen.
+ */
+export function ConsolePartialPass({ link = false }: { link?: boolean }) {
+  if (!isPartialPass()) return null;
+  return (
+    <KnsSection title={t('pass.partial.title')} hint={`${t('pass.partial.text')} ${t('pass.partial.how')}`} className="kns-rescue">
+      {link && <KnsLinkRow label={t('pass.partial.go')} href={paths.passFetch} />}
     </KnsSection>
   );
 }

@@ -5,11 +5,13 @@ import { useEffect, useRef, useState } from 'react';
 import { QrCode } from '../../components/OnlineParts';
 import { t } from '../../i18n';
 import { accountLabel, accountProviders, linkedAccounts, startAccount, type AccountIntent } from '../../lib/accountLogin';
+import { later, never, offerDue, parseOffer, type AccountOffer } from '../../lib/accountOffer';
 import { printEmergencyCard } from '../../lib/emergencyCard';
-import { adoptCode, adoptLocked, changeSecret, createPlayerCode, emergencyCard, emergencyLink, hasLock, isPassError, leavePass, passBlock, passServer, playerLink, renewPlayerCode, resetSecret, setSecret, takeLinkedCode } from '../../lib/playerPass';
+import { adoptCode, adoptLocked, changeSecret, createPlayerCode, emergencyCard, emergencyLink, hasLock, isPartialPass, isPassError, leavePass, passBlock, passServer, playerLink, renewPlayerCode, resetSecret, setSecret, takeLinkedCode } from '../../lib/playerPass';
 import { paths } from '../../lib/router';
 import { storage } from '../../lib/storage';
-import { ConsoleRescue } from './PassShare';
+import { ConsolePartialPass, ConsoleRescue } from './PassShare';
+import { PLAYER_CODE_SUNSET_LABEL, playerCodeAccepted } from '../../lib/playerCodeSunset';
 
 /*
  * Unterreiter „Konto“ des Passes in der Konsole (#644, Nachbau von `PlayerPassPanel` und `AccountPanel`): Spielercode
@@ -64,6 +66,11 @@ export function ConsolePlayerPass({ onChange }: { onChange: () => void }) {
         return false;
       }
       if (ok) setInput('');
+      // Ohne Passschlüssel kamen nur Name und Bild mit (#730); die Meldung sagt es gleich.
+      if (ok && isPartialPass()) {
+        setNotice(t('pass.adoptedPartial'));
+        return false;
+      }
       return ok;
     }, t('pass.adopted'));
 
@@ -80,19 +87,16 @@ export function ConsolePlayerPass({ onChange }: { onChange: () => void }) {
   const shownError = error ?? sync.error;
   return (
     <>
-      <ConsoleRescue onChange={onChange} />
       <KnsSection title={`🪪 ${t('pass.title')}`} hint={t('pass.intro')}>
         {code ? (
           <>
             <div className="kns-row kns-row-wide">
               <KnsCode className="kns-code-long" value={code} label={t('pass.yourCode')} />
             </div>
-            <KnsInfoRow label={t('pass.yourCode')} hint={t('pass.keepSecret')} value="" />
-            <KnsActionRow label={t('pass.showQr')} action="▦" onAction={() => setShowQr(true)} />
-            {!locked && <KnsActionRow label={t('pass.renew')} action="♻️" disabled={busy} onAction={() => setConfirm('renew')} />}
+            <KnsInfoRow label={t('pass.yourCode')} hint={playerCodeAccepted() ? t('sunset.until', { date: PLAYER_CODE_SUNSET_LABEL }) : t('sunset.gone')} value="" />
           </>
         ) : (
-          <KnsActionRow label={t('pass.create')} action="🪪" variant="primary" disabled={busy} onAction={() => void run(createPlayerCode)} />
+          <KnsInfoRow label={t('sunset.none')} value="" />
         )}
         <KnsLinkRow label={t('pass.chronik.link')} href={paths.pass} />
       </KnsSection>
@@ -173,24 +177,11 @@ export function ConsolePlayerPass({ onChange }: { onChange: () => void }) {
         </KnsSection>
       )}
 
-      <KnsSection title={`💾 ${t('pass.backup')}`} hint={sync.code ? undefined : t('pass.backupNone')}>
-        {sync.code ? (
-          <>
-            <KnsInfoRow label={t('pass.backupCode')} value={formatCode(sync.code)} />
-            <KnsActionRow label={t('pass.backupSync')} action="🔄" disabled={busy || sync.busy} onAction={() => void run(() => syncNow(passBlock))} />
-            {passkey && <KnsActionRow label={t('pass.passkeyCreate')} action="🔑" disabled={busy || sync.busy} onAction={() => void run(() => createPasskey(passServer))} />}
-          </>
-        ) : (
-          <>
-            <KnsActionRow label={t('pass.backupCreate')} action="💾" disabled={busy || sync.busy} onAction={() => void run(() => createSync(passBlock))} />
-            {passkey && <KnsActionRow label={t('pass.passkeyUse')} action="🔑" disabled={busy || sync.busy} onAction={() => void run(() => connectWithPasskey(passBlock), t('pass.adopted'))} />}
-          </>
-        )}
-      </KnsSection>
-
-      <KnsSection>
-        <KnsActionRow label={t('pass.leave')} action="🚪" variant="danger" onAction={() => setConfirm('leave')} />
-      </KnsSection>
+      {!sync.code && passkey && (
+        <KnsSection title={t('security.passkeyLogin')}>
+          <KnsActionRow label={t('pass.passkeyUse')} action="🔑" disabled={busy || sync.busy} onAction={() => void run(() => connectWithPasskey(passBlock), t('pass.adopted'))} />
+        </KnsSection>
+      )}
 
       {notice && <KnsBanner floating>{notice}</KnsBanner>}
       {shownError && (
@@ -332,6 +323,118 @@ export function ConsoleAccountLinks() {
       })}
       {providers.map((provider) => (
         <KnsActionRow key={`login-${provider}`} label={`Neues Gerät? Mit ${accountLabel(provider)} anmelden`} action="➡️" disabled={busy} onAction={() => void go('login', provider)} />
+      ))}
+      {error && <KnsBanner tone="danger">{error}</KnsBanner>}
+    </KnsSection>
+  );
+}
+
+/** Anbieter, die der Spieleserver eingerichtet hat; leer, solange die Antwort fehlt oder keiner da ist. */
+function useAccountProviders(): AccountProvider[] {
+  const [providers, setProviders] = useState<AccountProvider[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void accountProviders()
+      .then((list) => alive && setProviders(list))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return providers;
+}
+
+/** Microsoft zuerst (Schulkonten), Google daneben (#731). */
+const providerOrder = (providers: AccountProvider[]) => [...providers].sort((a, b) => (a === 'microsoft' ? -1 : b === 'microsoft' ? 1 : 0));
+
+/**
+ * „Mit deinem Schulkonto verknüpfen?“ (#731): erscheint nach der ersten Anmeldung eines Passes auf einem Gerät, solange
+ * kein Konto verknüpft ist. Später fragt nach sieben Tagen wieder, Nie nie mehr. Logik in `lib/accountOffer.ts`.
+ */
+export function ConsoleAccountOffer() {
+  const providers = useAccountProviders();
+  const [offer, setOffer] = useState(() => parseOffer(storage.loadAccountOffer()));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!offerDue(offer, linkedAccounts().length, providers.length, Date.now())) return null;
+  const save = (next: AccountOffer) => {
+    storage.saveAccountOffer(next);
+    setOffer(next);
+  };
+  const go = async (provider: AccountProvider) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await startAccount('link', provider);
+    } catch (failure) {
+      setError(isPassError(failure) ? failure.message : 'Die Anmeldung lässt sich gerade nicht starten.');
+      setBusy(false);
+    }
+  };
+  return (
+    <KnsSection title={t('account.offer.title')} hint={t('account.offer.text')} className="kns-rescue">
+      {providerOrder(providers).map((provider, index) => (
+        <KnsActionRow key={provider} label={t('account.offer.link', { provider: accountLabel(provider) })} action="🔗" variant={index === 0 ? 'primary' : undefined} disabled={busy} onAction={() => void go(provider)} />
+      ))}
+      <KnsActionRow label={t('account.offer.later')} action="⏰" disabled={busy} onAction={() => save(later(Date.now()))} />
+      <KnsActionRow label={t('account.offer.never')} action="✕" disabled={busy} onAction={() => save(never())} />
+      {error && <KnsBanner tone="danger">{error}</KnsBanner>}
+    </KnsSection>
+  );
+}
+
+/**
+ * Startseite eines Geräts ohne Pass (#731): „Schon einen Pass?“ mit „Mit Microsoft anmelden“ und „Mit Google anmelden“,
+ * dazu der Weg zu den anderen Möglichkeiten (Rettungscode, Spielercode). Nur, wenn der Spieleserver Anbieter kennt.
+ */
+export function ConsoleAccountStart() {
+  const providers = useAccountProviders();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (storage.loadProfile()) return null;
+  const go = async (provider: AccountProvider) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await startAccount('login', provider);
+    } catch (failure) {
+      setError(isPassError(failure) ? failure.message : 'Die Anmeldung lässt sich gerade nicht starten.');
+      setBusy(false);
+    }
+  };
+  return (
+    <KnsSection title={t('account.start.title')} hint={t('account.start.text')}>
+      {providerOrder(providers).map((provider, index) => (
+        <KnsActionRow key={provider} label={t('account.start.login', { provider: accountLabel(provider) })} action="➡️" variant={index === 0 ? 'primary' : undefined} disabled={busy} onAction={() => void go(provider)} />
+      ))}
+      <KnsLinkRow label={t('passes.classLogin')} href={paths.classLoginStart} />
+      <KnsLinkRow label={t('passes.fetch')} href={paths.passFetch} />
+      <KnsLinkRow label={t('account.start.other')} href={paths.account} />
+      {error && <KnsBanner tone="danger">{error}</KnsBanner>}
+    </KnsSection>
+  );
+}
+
+/** „Mit Microsoft/Google anmelden“ als eigener Abschnitt (#736, „Pass holen“); nur mit eingerichtetem Anbieter. */
+export function AccountLoginSection() {
+  const providers = useAccountProviders();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (providers.length === 0) return null;
+  const go = async (provider: AccountProvider) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await startAccount('login', provider);
+    } catch (failure) {
+      setError(isPassError(failure) ? failure.message : 'Die Anmeldung lässt sich gerade nicht starten.');
+      setBusy(false);
+    }
+  };
+  return (
+    <KnsSection title={t('account.login.title')} hint={t('account.login.hint')}>
+      {providerOrder(providers).map((provider, index) => (
+        <KnsActionRow key={provider} label={t('account.start.login', { provider: accountLabel(provider) })} action="➡️" variant={index === 0 ? 'primary' : undefined} disabled={busy} onAction={() => void go(provider)} />
       ))}
       {error && <KnsBanner tone="danger">{error}</KnsBanner>}
     </KnsSection>

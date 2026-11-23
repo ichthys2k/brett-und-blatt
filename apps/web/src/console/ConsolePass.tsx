@@ -1,8 +1,9 @@
-import { KnsBanner, KnsButton, KnsChoiceRow, KnsEmpty, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsSplit } from '@brett-und-blatt/ui';
+import { KnsBanner, KnsButton, KnsChoiceRow, KnsEmpty, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsSplit, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useMemo, useState } from 'react';
 import { Avatar } from '../components/Avatar';
 import { ConsoleProfileForm } from './ConsoleProfileForm';
-import { ConsoleAccountLinks, ConsolePlayerPass } from './pass/PassAccount';
+import { ConsoleAccountOffer, ConsolePlayerPass } from './pass/PassAccount';
+import { ConsoleSecurity, securityGaps } from './pass/PassSecurity';
 import { t } from '../i18n';
 import { pinnedList } from '../lib/chronik';
 import { hasReplay, loadBookRecent, loadChronik, pinGame, unpinGame } from '../lib/chronikStore';
@@ -13,7 +14,7 @@ import { paths } from '../lib/router';
 import { storage, type Profile } from '../lib/storage';
 import { OUTCOME_ICON, describe } from '../lib/passText';
 import { ConsoleAlbum, ConsoleBotRating, ConsoleCardBacks, ConsoleStamps, ConsoleTrophies } from './pass/PassRewards';
-import { ConsoleRescue, ConsoleShare } from './pass/PassShare';
+import { ConsolePartialPass, ConsoleShare } from './pass/PassShare';
 import { ConsoleFrame } from './ConsoleFrame';
 import { PASS_TABS, parsePassTab, type PassTab } from './passTabs';
 
@@ -139,11 +140,12 @@ export function ConsolePass({ tab }: { tab?: string }) {
           <div className="kns-pass">
             {current === 'overview' && (
               <>
-                <ConsoleRescue />
+                <ConsolePartialPass link={Boolean(GAME_SERVER)} />
+                {GAME_SERVER && <ConsoleAccountOffer />}
                 <KnsSection>
                   <ConsoleShare online={Boolean(GAME_SERVER)} />
                   <KnsLinkRow label={`📚 ${t('console.pass.packages')}`} href={paths.library} />
-                  {GAME_SERVER && <KnsLinkRow label={`🔐 ${t('console.pass.account')}`} hint={t('console.pass.accountHint')} href={paths.account} />}
+                  {GAME_SERVER && <KnsLinkRow label={t('console.pass.account')} hint={securityGaps() > 0 ? t('security.gaps', { n: securityGaps() }) : t('console.pass.accountHint')} href={paths.account} />}
                 </KnsSection>
               </>
             )}
@@ -172,9 +174,10 @@ export function ConsolePass({ tab }: { tab?: string }) {
   );
 }
 
-/** Unterreiter „Konto“ (#644): Anmeldung, Geräte und Sicherheit des Passes. */
+/** Unterreiter „Geräte & Sicherheit“ (#644, neu geordnet #736): Zustand der Sicherung, Kästchen, Geräte verbinden; alte Wege eingeklappt. */
 export function ConsoleAccount() {
   const [, setVersion] = useState(0);
+  const [older, setOlder] = useState(false);
   return (
     <ConsoleFrame tab="pass">
       <div className="kns-page">
@@ -186,8 +189,13 @@ export function ConsoleAccount() {
         </header>
         {GAME_SERVER ? (
           <>
-            <ConsoleAccountLinks />
-            <ConsolePlayerPass onChange={() => setVersion((v) => v + 1)} />
+            <ConsolePartialPass />
+            <ConsoleAccountOffer />
+            <ConsoleSecurity />
+            <KnsSection>
+              <KnsToggleRow label={t('security.older')} hint={t('security.olderHint')} checked={older} onChange={setOlder} />
+            </KnsSection>
+            {older && <ConsolePlayerPass onChange={() => setVersion((v) => v + 1)} />}
           </>
         ) : (
           <KnsEmpty icon="🔐" title={t('online.unavailable')} />

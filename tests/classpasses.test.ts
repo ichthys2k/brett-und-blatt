@@ -104,3 +104,26 @@ describe('Klassenausweise (#152)', () => {
     expect(sameChildPasses(merged, [...merged].reverse())).toBe(true);
   });
 });
+
+describe('Klassen-Login (#733)', () => {
+  it('vergibt vier Emoji ohne Dopplung in der Klasse und erkennt sie wieder', async () => {
+    const { isLoginEmoji, randomLoginEmoji } = await import('../apps/web/src/lib/classPassesCore');
+    const emojis = ['🐶', '🐱'] as const;
+    let n = 0;
+    const seq = (values: number[]) => () => values[n++ % values.length]!;
+    // Erst kommt 🐶🐶🐶🐶 (vergeben), dann 🐱🐱🐱🐱.
+    n = 0;
+    expect(randomLoginEmoji(emojis, new Set(['🐶🐶🐶🐶']), seq([0, 0, 0, 0, 1, 1, 1, 1]))).toBe('🐱🐱🐱🐱');
+    expect(isLoginEmoji('🐶🐱🐶🐱', emojis)).toBe(true);
+    expect(isLoginEmoji('🐶🐱🐶', emojis)).toBe(false);
+    expect(isLoginEmoji('🐶🐱🐶🍕', emojis)).toBe(false);
+  });
+
+  it('behält Anmeldekennung und Emoji beim Säubern, verwirft kaputte', async () => {
+    const { sanitizeChildPasses, classLockName } = await import('../apps/web/src/lib/classPassesCore');
+    const base = { classCode: 'K', name: 'Mia', avatar: '🦊', playerCode: 'P', syncCode: 'S', passKey: 'k', token: 't', pin: '123456', at: 1 };
+    expect(sanitizeChildPasses([{ ...base, login: '0123456789abcdef', emoji: '🐶🐱🦊🐻' }])[0]).toMatchObject({ login: '0123456789abcdef', emoji: '🐶🐱🦊🐻' });
+    expect(sanitizeChildPasses([{ ...base, login: 'kaputt', emoji: '🐶🐱🦊🐻' }])[0]).not.toHaveProperty('login');
+    expect(classLockName('🐶🐱🦊🐻🐸🐧', '0123456789abcdef')).toBe('klasse:🐶🐱🦊🐻🐸🐧:0123456789abcdef');
+  });
+});

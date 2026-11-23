@@ -17,10 +17,34 @@ export interface ChildPass {
   passKey: string;
   /** Geräte-Kennung des Kindes. */
   token: string;
-  /** Start-PIN von der Karte; nach einem Zurücksetzen die neue. */
+  /** Start-PIN des Spielercode-Schlosses (aus #152); seit #733 nicht mehr auf der Karte, die Kinder nutzen die vier Emoji. */
   pin: string;
+  /** Klassen-Login (#733): Anmeldekennung in der Klasse (16 Hex-Zeichen). */
+  login?: string;
+  /** Klassen-Login (#733): die vier Emoji des Kindes. */
+  emoji?: string;
   at: number;
 }
+
+/** Vier Emoji aus den 16 Bildern des Spielercodes; ohne Dopplung mit `taken` (andere Kinder derselben Klasse). */
+export function randomLoginEmoji(emojis: readonly string[], taken: ReadonlySet<string>, randomInt: (n: number) => number = (n) => crypto.getRandomValues(new Uint32Array(1))[0]! % n): string {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const value = Array.from({ length: 4 }, () => emojis[randomInt(emojis.length)]!).join('');
+    if (!taken.has(value)) return value;
+  }
+  return Array.from({ length: 4 }, () => emojis[randomInt(emojis.length)]!).join('');
+}
+
+/** Sind das genau vier Emoji aus `emojis`? */
+export function isLoginEmoji(value: unknown, emojis: readonly string[]): value is string {
+  if (typeof value !== 'string') return false;
+  const known = new Set(emojis);
+  const parts = Array.from(value.normalize('NFC').replace(/[\s︎️‍]/g, ''));
+  return parts.length === 4 && parts.every((p) => known.has(p));
+}
+
+/** Name des Klassen-Schlosses eines Kindes (#733): Kennung und Geheimzahl werden daraus wie beim Spielercode abgeleitet. */
+export const classLockName = (classCode: string, login: string) => `klasse:${classCode}:${login}`;
 export type ChildPasses = ChildPass[];
 
 export const CHILD_PASSES_MAX = 120;
@@ -45,7 +69,9 @@ export function sanitizeChildPasses(value: unknown): ChildPasses {
     const token = text(v.token, 128);
     const pin = typeof v.pin === 'string' && /^\d{6}$/.test(v.pin) ? v.pin : null;
     const at = typeof v.at === 'number' && Number.isFinite(v.at) ? v.at : 0;
-    return classCode && name && avatar && playerCode && syncCode && passKey && token && pin ? [{ classCode, name, avatar, playerCode, syncCode, passKey, token, pin, at }] : [];
+    const login = typeof v.login === 'string' && /^[0-9a-f]{16}$/.test(v.login) ? v.login : null;
+    const emoji = typeof v.emoji === 'string' && v.emoji.length <= 40 ? v.emoji : null;
+    return classCode && name && avatar && playerCode && syncCode && passKey && token && pin ? [{ classCode, name, avatar, playerCode, syncCode, passKey, token, pin, ...(login && emoji ? { login, emoji } : {}), at }] : [];
   });
 }
 
