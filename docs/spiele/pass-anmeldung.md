@@ -94,7 +94,7 @@ Entscheidung Cornelius (23.11.2026): **vier Emoji**, die zusätzliche Start-PIN 
 
 **Durchprobieren:** 65 536 Möglichkeiten je Kind, Wartezeiten nach dem 5. Fehler (1, 5, 15, 60 min) statt harter Sperre, damit niemand eine Klasse mutwillig aussperrt; die Lehrkraft setzt mit einem Tipp zurück (Lehrkraft-Schloss aus #152). Restrisiko: Wer den Klassencode kennt, kann bei jedem Kind ein paar Versuche machen (bei 30 Kindern und 9 Versuchen etwa 0,4 % Trefferchance je Durchgang). Das steht in der Datenschutzerklärung; die Begrenzung je IP-Adresse bleibt.
 
-**Emoji selbst wählen oder vergeben:** Die Lehrkraft vergibt sie beim Anlegen (zufällig, ohne Dopplung innerhalb der Klasse); das Kind kann sie später ändern. Die Klassenkarte zeigt den aktuellen Stand.
+**Emoji vergeben:** Die Lehrkraft vergibt sie beim Anlegen (zufällig, ohne Dopplung innerhalb der Klasse) und ändert sie bei Bedarf („Neue Bilder“); Kinder ändern sie nicht selbst (Entscheidung Cornelius, 23.11.2026). Die Klassenkarte zeigt den aktuellen Stand.
 
 **„Wer spielt?“-Sperre:** Dieselben vier Emoji sperren den Pass auf geteilten Geräten. Die bisherige Geräte-PIN (Ziffern) fällt weg bzw. wird beim Übergang durch die Emoji ersetzt.
 
@@ -182,6 +182,6 @@ Alle Schritte als Unter-Issues mit `status: Idee`; Cornelius gibt jeden einzeln 
 ## 15. Offen
 
 - Wortlaut der Hinweise (QR-Phishing, „Nur Konto“, Druckbogen) mit Cornelius abstimmen.
-- Sollen Kinder ihre Emoji selbst wählen dürfen, oder nur die Lehrkraft vergeben?
+- ~~Sollen Kinder ihre Emoji selbst wählen dürfen?~~ Entschieden (Cornelius, 23.11.2026): **Nur die Lehrkraft** vergibt und ändert die vier Bilder („Neue Bilder“).
 - ~~Übergangsfrist für alte Spielercodes~~: entschieden, drei Monate bis 23.2.2027.
 - Google ist eingerichtet und dient vor allem Familien; Schulen mit Google Workspace funktionieren technisch gleich.
