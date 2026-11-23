@@ -2,6 +2,8 @@
 
 Stand: 8.11.2026, Plan (noch nichts gebaut). Vorhaben-Issue [#135](https://github.com/ichthys2k/brett-und-blatt/issues/135), Schritte in Abschnitt 9.
 
+> **Neu geplant (23.11.2026):** Anmeldung, Sicherung und Klassenkarten werden vereinfacht – siehe [`pass-anmeldung.md`](pass-anmeldung.md). Der Spielercode läuft dort als Schlüssel aus.
+
 ## 1. Ziel
 
 Alles, was ein Mensch in Brett & Blatt erspielt und einstellt, hängt an seinem **Spielerausweis** (W-052) und kommt mit auf jedes Gerät: Ergebnisse, Chronik, Bot-Wertung, Stempel, Pokale, Wappen, Sammelalbum, Einstellungen, eigene Inhaltspakete, Decks und Lernstände. Mehrere Menschen teilen sich ein Gerät (Familie, Klassen-Tablet), ohne sich in die Quere zu kommen. Den Pass kann man **teilen**, als Bild oder Link. In **Klassen** (Beitritt per Emoji-Code oder QR-Code) sehen sich die Mitglieder gegenseitig mit Profil und Erfolgen; Lehrkräfte können Klassenausweise ausgeben.
