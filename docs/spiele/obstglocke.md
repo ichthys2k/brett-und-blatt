@@ -1,8 +1,8 @@
-# Marktglocke (Halli-Galli-artig, eigene Fassung)
+# Obstglocke (Halli-Galli-artig, eigene Fassung)
 
-*Reaktionsspiel für 2–6 Spieler ab etwa 6 Jahren. Reihum deckt jeder eine Karte mit Obst auf. Liegt von einer Sorte genau die Zielzahl offen, haut man auf die Glocke. Wer zuerst läutet, bekommt alle offenen Karten. Wer falsch läutet, zahlt.*
+*Issue [#773](https://github.com/ichthys2k/brett-und-blatt/issues/773). Reaktionsspiel für 2–6 Spieler ab etwa 6 Jahren. Reihum deckt jeder eine Karte mit Obst auf. Liegt von einer Sorte genau die Zielzahl offen, haut man auf die Glocke. Wer zuerst läutet, bekommt alle offenen Karten. Wer falsch läutet, zahlt.*
 
-> **Name und Herkunft:** eigene Fassung in der Art von „Halli Galli“ (Haim Shafir, 1990, Amigo; „Halli Galli“ ist eine Marke). Nach der Regel des Projekts gibt es keinen Nachbau eines Verlagsspiels: Name, Kartenbild, Sorten und Glocke sind eigen, dazu eine eigene Kernregel (wechselnde Zielzahl, siehe unten). Übernommen ist nur die Mechanik: reihum aufdecken, gleichzeitig läuten, wenn eine Summe stimmt. Arbeitstitel **„Marktglocke“** (passt zur Taverne und zu Marktplatz/Marktstände), id `market-bell`, Klassenpräfix `mg-`. Name noch von Cornelius zu bestätigen (Alternativen: „Glockenschlag“, „Bimmel-Fünf“, „Obstglocke“). Recherche 23.11.2026.
+> **Name und Herkunft:** eigene Fassung in der Art von „Halli Galli“ (Haim Shafir, 1990, Amigo; „Halli Galli“ ist eine Marke). Nach der Regel des Projekts gibt es keinen Nachbau eines Verlagsspiels: Name, Kartenbild, Sorten und Glocke sind eigen, dazu eine eigene Kernregel (wechselnde Zielzahl, siehe unten). Übernommen ist nur die Mechanik: reihum aufdecken, gleichzeitig läuten, wenn eine Summe stimmt. Name **„Obstglocke“** (von Cornelius gewählt 23.11.2026), id `fruit-bell`, Klassenpräfix `og-`. Recherche 23.11.2026.
 
 | Steckbrief | |
 |---|---|
@@ -12,8 +12,8 @@
 | Muster | gleichzeitig (Echtzeit) mit reihum laufendem Aufdecken; verdeckt sind nur die Nachziehstapel |
 | Bausteine | vorhanden: Echtzeit-Muster aus Kartenblitz und Fix gefunden! (`stillValid`/`tooLate`, Bot-`delayMs`, `humanSeats` für den geteilten Bildschirm, `locked`-Sperre), `systemDelayMs` (Taktgeber wie Enten-Rallye), `SeatRing`, `CardInspect`; neu: Obstkarte (SVG), Glocke als großer Knopf mit Anschlag-Animation |
 | Aufwand | Regeln S, Oberfläche M, Bot S |
-| Ordner | `packages/games/market-bell` |
-| Anlegen | `corepack pnpm neues-spiel market-bell "Marktglocke"`, danach `corepack pnpm install`; bis zur Freigabe `draft: true` |
+| Ordner | `packages/games/fruit-bell` |
+| Anlegen | `corepack pnpm neues-spiel fruit-bell "Obstglocke"`, danach `corepack pnpm install`; bis zur Freigabe `draft: true` |
 
 ## Recherche: Regeln des Vorbilds
 
@@ -30,7 +30,7 @@ Aus Händler- und Verlagsangaben und Spieleverzeichnissen (Quellen unten). Die R
 
 **Was das Spiel ausmacht:** Es gibt keine Entscheidung beim Aufdecken. Der Reiz liegt in Kopfrechnen unter Zeitdruck, im Mitzählen über mehrere Karten und in der Angst vor dem Fehlalarm. Am echten Tisch kommt noch die Hektik der Hand an der Glocke dazu. Diese Hektik muss digital über Klang, Anschlag-Animation und eine klare Sieger-Anzeige entstehen.
 
-## Regeln von Marktglocke
+## Regeln von Obstglocke
 
 ### Grundspiel
 
@@ -46,7 +46,7 @@ Aus Händler- und Verlagsangaben und Spieleverzeichnissen (Quellen unten). Die R
 - **Ende:** Es bleibt einer mit Karten übrig, oder die Spieldauer ist erreicht (Option). Dann gewinnen die meisten Karten.
 - **Stillstand:** Haben alle übrigen Spieler keinen verdeckten Stapel mehr, werden die offenen Stapel (ohne die oberste Karte) gemischt und gehen an ihre Besitzer zurück.
 
-### Eigene Kernregel: die Marktglocke läutet nicht immer bei fünf
+### Eigene Kernregel: die Obstglocke läutet nicht immer bei fünf
 
 Damit es kein Nachbau ist, aber das Grundspiel trotzdem zuerst kommt:
 
@@ -143,9 +143,8 @@ Tipp-Knopf: hier sinnlos. Im Spiel zeigt die Hilfe stattdessen nur „Zähl die 
 
 ## Offene Punkte (Cornelius)
 
-- Name bestätigen: „Marktglocke“ oder eine Alternative.
 - Obstsorten bzw. Motiv: Markt (Äpfel, Birnen, Trauben, Möhren) oder ganz anders (Tiere, Bibel-Paket wie bei Fix gefunden!).
-- Standard-Strafe für Kinder: „Sperre“ statt „Karte an jeden“?
+- ✅ Standard-Strafe: „Karte an jeden“ (Cornelius, 23.11.2026); „Sperre“ bleibt Option für Kinder.
 - Soll die eigene Kernregel (Marktschild) der Standard werden oder Option bleiben?
 - Glockenklang aussuchen (neuer Klang nötig).
 
