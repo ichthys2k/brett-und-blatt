@@ -149,9 +149,11 @@ Ein Platz und eine Leiter, Publikum und Ratgeber nachgebildet. Der Rekord kommt 
 4. **Klassenmodus.** Klein, sobald 3 steht, Muster wie beim Bibel-Quiz.
 5. **Anki-Pakete als Leitern.** Mittel.
 
-## Offene Punkte für Cornelius
+## Entscheidungen (23.11.2026)
 
-- Goldtaler-Stufen wie im Vorbild oder eigene Leiter (z. B. 1 bis 15 Truhen)?
-- Wer schreibt bzw. prüft das Paket „Allgemein“, und darf die Open Trivia Database übersetzt werden?
-- Soll das Bibel-Quiz-Paket zusätzlich als Schatzleiter-Paket dienen (umgestuft), oder bleibt es getrennt?
-- Gemalte Grafik (Leiter, Truhe, Wirtin) nach der Stilbibel – jetzt oder später?
+- **Stufen:** Goldtaler wie im Vorbild (50 … 1 000 000), Sicherheitsstufen bei 500 und 16 000; in der Risiko-Variante nur 500.
+- **Paket „Allgemein“:** Ein Agent entwirft die Fragen in Portionen, jeweils mit Erklärung und Quelle. Cornelius gibt jede Portion frei, bevor sie ins Repo kommt.
+- **Open Trivia Database:** Ausgewählte Fragen dürfen übersetzt werden. Sie werden für deutsche Spieler angepasst und geprüft, die Herkunft steht je Frage (Feld `source`, Hinweis in `THIRD_PARTY.md`).
+- **Bibel-Paket:** Bibel-Quiz und Schatzleiter lesen gemeinsam `content/bibelquiz/fragen.json`. Die Datei bekommt eine feine Schwierigkeit 1–5 dazu, das Bibel-Quiz nutzt weiter seine Stufen 1–3.
+- **Grafik:** später als eigenes Issue; zuerst spielbar mit Emoji und CSS.
+- **Weiteres Vorgehen:** Vorhaben #760 mit den Unter-Issues S1 #764, S2 #765, S3 #766, S4 #767, S5 #768, S6 #769 (Grafik und Klänge), auf `status: Idee`; Cornelius gibt sie einzeln frei.
