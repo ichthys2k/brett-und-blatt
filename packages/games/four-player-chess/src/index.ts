@@ -20,7 +20,7 @@ export { decodePosition, encodePosition, stateFromPosition, validatePosition } f
  */
 const fourChessBot: BotDefinition<FourChessState, FourChessMove> = {
   id: 'four-player-chess',
-  name: 'Vorausschau',
+  name: 'Weitblick',
   levels: ['easy', 'medium', 'hard'],
   chooseMove(ctx) {
     const state = stateFor(ctx);

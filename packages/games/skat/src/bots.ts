@@ -35,7 +35,7 @@ const SUITS: Suit[] = ['C', 'S', 'H', 'D'];
  */
 export const skatHeuristicBot: BotDefinition<SkatState, SkatMove> = {
   id: 'skat',
-  name: 'Skat-Bot',
+  name: 'Reizkeiler',
   levels: ['easy', 'medium', 'hard'],
   chooseMove(ctx: BotContext<SkatState, SkatMove, SkatState>): SkatMove {
     const state = ctx.view;

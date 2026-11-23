@@ -16,7 +16,7 @@ const DRAW_MS: [number, number] = [6_000, 2_000];
  */
 export const bingoBot: BotDefinition<BingoState, BingoMove> = {
   id: 'bingo',
-  name: 'Bingo-Bot',
+  name: 'Kugelrufer',
   levels: ['easy', 'medium', 'hard'],
   chooseMove({ view, seat, rng, level }) {
     const moves = legalMoves(view, seat);

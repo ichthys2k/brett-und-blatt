@@ -23,6 +23,8 @@ describe('Bot-Porträts (#311)', () => {
     expect(botName('battleship')).toBe('Admiral');
     expect(botName('uno')).toBe('Kartenprofi');
     expect(botName('chess')).toBe('Vorausrechner');
+    expect(botName('ultimate-tic-tac-toe')).toBe('Würfelprobe');
+    expect(botName('tic-tac-toe')).toBe('Kreidekätzchen');
     expect(botAvatar('checkers')).toBe('bot:vorausrechner');
     expect(botAvatar(null)).toBe('bot:zufall');
   });

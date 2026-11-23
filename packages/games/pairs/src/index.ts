@@ -23,7 +23,7 @@ const MEMORY: Record<BotLevel, { span: number; reliability: number }> = {
  */
 const pairsBot: BotDefinition<PairsState, PairsMove> = {
   id: 'pairs',
-  name: 'Gedächtnis',
+  name: 'Merkfant',
   levels: ['easy', 'medium', 'hard'],
   chooseMove(ctx) {
     const view = ctx.view;

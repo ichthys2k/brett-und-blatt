@@ -178,21 +178,9 @@ Die Texturen für grünen Spielfilz (dunkel), roten Samtfilz, Schiefer und Marmo
 
 Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
 
-## Hauptmenü-Stationen (KI-erzeugt)
-
-Die sieben freigestellten Gegenstände der Taverne (`apps/web/src/menu/stationen/*.webp`: Spieltisch, runder Tisch, Turniertafel, Kamin, Wappenschild, Schwarzes Brett, Karteikasten): **KI-erzeugt** mit „gemini-3-pro-image“ (Google) nach eigenen Bildbeschreibungen, November 2026 (#317). Auswahl und Freistellen durch Cornelius Lipponer; Manifest `menue-stationen.json`.
-
-Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
-
 ## Siegerehrung und Pass (KI-erzeugt)
 
-Die 14 Bilder für Siegerehrung, Urkunde, Pokalschrank und Pass-Einband (`apps/web/src/assets/ehrung/*.webp`: Pokale, Lorbeerkranz, Handschlag, Trostkerze, Turnierkelch, Siegel, Stempel, Treppchen, Urkunde, Pokalschrank, Einband): **KI-erzeugt** mit „gemini-3-pro-image“ (Google) nach eigenen Bildbeschreibungen, November 2026 (#315). Auswahl und Freistellen durch Cornelius Lipponer; Manifest `ehrung.json`. Es sind Gegenstände und Flächen ohne Personen.
-
-Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
-
-## Lichtstimmungen der Taverne (KI-erzeugt)
-
-Die Hintergrundebene der Taverne im Hauptmenü (`apps/web/src/menu/taverne-hinten.webp`, Abend) und ihre Lichtstimmungen (`taverne-hinten-morgen|tag|nacht|winter|fest.webp`): **KI-erzeugt** durch Bildbearbeitung mit „gemini-3-pro-image“ (Google), November 2026 (#317). Die Abend-Ebene entstand aus dem früheren Hauptbild, aus dem Flaschen und Fässer entfernt wurden (Alkohol-Verbot). Die Stimmungen verändern nur Licht und Ausblick. Auswahl durch Cornelius Lipponer; Manifest `menue-licht.json`. Die Bilder zeigen leere Räume ohne Personen. Dasselbe gilt für die Hochformat-Ebene für schmale Ansichten (`taverne-hoch.webp` und `taverne-hoch-morgen|tag|nacht|winter|fest.webp`, Manifest `menue-licht-hoch.json`): Auch dort wurden Flaschen, Krüge, Gläser und das Fass entfernt.
+Die 12 Bilder für Siegerehrung, Urkunde und Pass-Einband (`apps/web/src/assets/ehrung/*.webp`: Pokale, Lorbeerkranz, Handschlag, Trostkerze, Turnierkelch, Siegel, Treppchen, Urkunde, Einband; Pokalschrank und Stempelkissen sind am 22.11.2026 mit dem Tavernen-Hauptmenü entfallen, #697): **KI-erzeugt** mit „gemini-3-pro-image“ (Google) nach eigenen Bildbeschreibungen, November 2026 (#315). Auswahl und Freistellen durch Cornelius Lipponer; Manifest `ehrung.json`. Es sind Gegenstände und Flächen ohne Personen.
 
 Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
 
@@ -239,10 +227,6 @@ Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis:
 Die Kartenbilder der Sets Tiere, Weltraum, Bibel und Dinosaurier (`content/quartett/bilder/<set>/bub-quartett-*.webp`, je 32): **KI-erzeugt** mit „gemini-3.1-flash-lite-image“ (Google) nach eigenen Bildbeschreibungen, November 2026 (#319). Auswahl durch Cornelius Lipponer; Manifeste `quartett-*.json`. Sie gehören zu den Inhaltspaketen und lassen sich mit den Karten nach Anki exportieren.
 
 Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
-
-## Hauptmenü: leerer Tavernenraum (KI-erzeugt)
-
-Die sechs Hintergründe des Hauptmenüs im Querformat (`apps/web/src/menu/taverne-leer-{abend,morgen,tag,nacht,winter,fest}.webp`; die Originale in voller Auflösung und alle Varianten liegen im privaten Repo `ichthys2k/brett-und-blatt-grafik`): **KI-erzeugt** mit „gemini-3.1-flash-image“ (Google) nach eigenen Bildbeschreibungen im Storybook-Fantasy-Stil, November 2026 (#454). Auswahl und Zuschnitt durch Cornelius Lipponer; Manifeste und Prompts in `scripts/grafik/manifeste/menue-leer.json` (Abend) und `menue-leer-licht.json` (Lichtstimmungen als Bearbeitung des Abendbilds). Die Bilder zeigen einen leeren Raum mit Balken, Laternen und Steinwand ohne Personen, Tiere, Möbel, Text oder Interface-Elemente.
 
 ## Drachenspiel-Karten (KI-erzeugt)
 
@@ -350,8 +334,6 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
-
-Das Hauptbild der Taverne im Hauptmenü und auf den Unterseiten (`apps/web/src/menu/taverne-hinten.webp`, `taverne-vorn.webp`, `taverne-hoch.webp`): **KI-erzeugt** mit einem Gemini-Bildmodell (Google, „gemini-3.1-flash-image“) nach eigenen Bildbeschreibungen, November 2026. Auswahl durch Cornelius Lipponer. Die Ebenen (Raum ohne Tisch, Tisch freigestellt auf grünem Grund) entstanden aus dem gewählten Querformat-Bild durch Bildbearbeitung mit demselben Modell; das Freistellen übernahm ein kleines Skript (Grün entfernen, Rand glätten). Das Bild zeigt einen leeren Raum mit Kamin, Laternen sowie Karten und Würfeln auf einem Tisch, ohne Personen, Schrift, Logos oder Marken; die Kartenbilder sind frei erfunden. Es trug kein sichtbares Wasserzeichen.
 
 ## sql.js
 
