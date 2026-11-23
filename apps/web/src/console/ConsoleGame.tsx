@@ -1,6 +1,7 @@
 import { KnsBanner, KnsButton, KnsDialog, useInputIntent } from '@brett-und-blatt/ui';
 import type { BotLevel } from '@brett-und-blatt/engine';
 import { useRef, useState } from 'react';
+import { ConsoleTournamentCreate } from './ConsoleTournamentCreate';
 import { ConsoleSetupForm } from './ConsoleSetupForm';
 import { t } from '../i18n';
 import { controllerGrade } from '../lib/controllerGrade';
@@ -20,7 +21,10 @@ import { GRADE_BADGE, playerCountText } from './GameTile';
 import { GameRunning } from './GameRunning';
 import { GameShots } from './GameShots';
 import { LinkDialog } from './LinkDialog';
+import { loadClasses, openClassRoom } from '../lib/classes';
 import { createRoom, GAME_SERVER } from '../lib/online';
+import { storage } from '../lib/storage';
+import { canHostTournament } from '../lib/useTournamentDraft';
 import { setPendingRoomGame } from '../lib/pendingRoomGame';
 import { seatSummary } from './setupSummary';
 import { useInitialFocus } from './useInitialFocus';
@@ -49,6 +53,11 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
   const [onlineOpen, setOnlineOpen] = useState(false);
   const [onlineBusy, setOnlineBusy] = useState(false);
   const [onlineError, setOnlineError] = useState<string | null>(null);
+  /** Im Online-Fenster: zweiter Schritt „Für Klasse oder Verein“ mit der Liste der eigenen Klassen. */
+  const [onlineGroup, setOnlineGroup] = useState(false);
+  const [tournamentOpen, setTournamentOpen] = useState(false);
+  const tournamentRef = useRef<HTMLButtonElement>(null);
+  const choicesRef = useRef<HTMLDivElement>(null);
   const onlineRef = useRef<HTMLButtonElement>(null);
   const [hintClosed, setHintClosed] = useState(false);
   const tavern = useActiveLook() === 'tavern';
@@ -71,7 +80,7 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
 
   // B schließt ein offenes Feld; sonst geht B wie gewohnt zurück.
   useInputIntent((intent) => {
-    if (intent === 'cancel' && panel !== null && !linkOpen && !onlineOpen) {
+    if (intent === 'cancel' && panel !== null && !linkOpen && !onlineOpen && !tournamentOpen) {
       close();
       return true;
     }
@@ -146,10 +155,41 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
       setOnlineBusy(false);
     }
   };
+  // Raum nur für eine Klasse: erscheint unter „Offene Räume der Klasse“, nicht in der öffentlichen Liste.
+  const createGroupOnline = async (classCode: string) => {
+    setOnlineBusy(true);
+    setOnlineError(null);
+    try {
+      const result = await openClassRoom(classCode);
+      if ('error' in result) {
+        setOnlineError(result.error);
+        return;
+      }
+      setPendingRoomGame(result.room, info.id);
+      navigate(paths.room(result.room));
+    } finally {
+      setOnlineBusy(false);
+    }
+  };
   const closeOnline = () => {
     setOnlineOpen(false);
+    setOnlineGroup(false);
     setOnlineError(null);
     requestAnimationFrame(() => onlineRef.current?.focus());
+  };
+  // Beim Wechsel zwischen den Schritten verschwindet der Knopf mit dem Fokus; der erste Knopf der neuen Auswahl übernimmt.
+  const showGroup = (next: boolean) => {
+    setOnlineGroup(next);
+    setOnlineError(null);
+    requestAnimationFrame(() => choicesRef.current?.querySelector<HTMLElement>('button:not([disabled])')?.focus());
+  };
+  const classes = onlineGroup ? loadClasses() : [];
+  // Turnier mit diesem Spiel: derselbe Assistent wie unter „Turniere“, das Spiel ist schon gewählt.
+  const profile = storage.loadProfile();
+  const canTournament = Boolean(GAME_SERVER) && canHostTournament(info.id);
+  const closeTournament = () => {
+    setTournamentOpen(false);
+    requestAnimationFrame(() => tournamentRef.current?.focus());
   };
 
   return (
@@ -209,6 +249,20 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
             </button>
           )}
 
+          {canTournament && (
+            <button
+              ref={tournamentRef}
+              type="button"
+              className="kns-action"
+              data-kns-id="tournament"
+              aria-haspopup={profile ? 'dialog' : undefined}
+              onClick={() => (profile ? setTournamentOpen(true) : navigate(paths.tournaments))}
+            >
+              <span className="kns-action-label">🏆 {t('console.game.tournament')}</span>
+              <span className="kns-action-sub">{t('console.game.tournamentSub', { name: info.name })}</span>
+            </button>
+          )}
+
           <GameRunning info={info} />
 
           <button ref={howtoRef} type="button" className="kns-action" data-kns-id="howto" aria-expanded={panel === 'howto'} onClick={() => open('howto')}>
@@ -235,19 +289,53 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
         </div>
       </div>
       {onlineOpen && (
-        <KnsDialog title={t('console.game.online')} size="s" onClose={closeOnline} actions={<KnsButton onClick={closeOnline}>{t('console.options.cancel')}</KnsButton>}>
-          <p className="kns-online-text">{t('console.game.onlineHint', { name: info.name })}</p>
-          <div className="kns-online-choices">
-            <KnsButton variant="primary" size="l" disabled={onlineBusy} data-bub-autofocus="" onClick={() => void createOnline(true)}>
-              {t('console.online.public')}
-            </KnsButton>
-            <KnsButton size="l" disabled={onlineBusy} onClick={() => void createOnline(false)}>
-              {t('console.online.private')}
-            </KnsButton>
-          </div>
+        <KnsDialog
+          title={onlineGroup ? t('console.online.group') : t('console.game.online')}
+          size="s"
+          onClose={closeOnline}
+          actions={
+            <>
+              {onlineGroup && <KnsButton onClick={() => showGroup(false)}>{t('console.online.back')}</KnsButton>}
+              <KnsButton onClick={closeOnline}>{t('console.options.cancel')}</KnsButton>
+            </>
+          }
+        >
+          {onlineGroup ? (
+            <>
+              <p className="kns-online-text">{classes.length > 0 ? t('console.online.groupHint') : t('console.online.groupNone')}</p>
+              <div ref={choicesRef} className="kns-online-choices">
+                {classes.map((entry, i) => (
+                  <KnsButton key={entry.code} size="l" variant={i === 0 ? 'primary' : 'secondary'} disabled={onlineBusy} data-bub-autofocus={i === 0 ? '' : undefined} onClick={() => void createGroupOnline(entry.code)}>
+                    🎒 {entry.name || entry.code}
+                  </KnsButton>
+                ))}
+                {classes.length === 0 && (
+                  <KnsButton variant="primary" size="l" data-bub-autofocus="" onClick={() => navigate(paths.classes)}>
+                    {t('console.online.groupToClasses')}
+                  </KnsButton>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="kns-online-text">{t('console.game.onlineHint', { name: info.name })}</p>
+              <div ref={choicesRef} className="kns-online-choices">
+                <KnsButton variant="primary" size="l" disabled={onlineBusy} data-bub-autofocus="" onClick={() => void createOnline(true)}>
+                  {t('console.online.public')}
+                </KnsButton>
+                <KnsButton size="l" disabled={onlineBusy} onClick={() => void createOnline(false)}>
+                  {t('console.online.private')}
+                </KnsButton>
+                <KnsButton size="l" disabled={onlineBusy} onClick={() => showGroup(true)}>
+                  {t('console.online.group')}
+                </KnsButton>
+              </div>
+            </>
+          )}
           {onlineError && <KnsBanner tone="danger">{onlineError}</KnsBanner>}
         </KnsDialog>
       )}
+      {tournamentOpen && profile && <ConsoleTournamentCreate profile={profile} presetGame={info.id} onClose={closeTournament} />}
       {linkOpen && (
         <LinkDialog title={t('console.game.link')} link={setupUrl} onClose={() => setLinkOpen(false)}>
           <p className="kns-game-meta">{t('console.game.linkHint')}</p>
