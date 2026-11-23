@@ -65,6 +65,7 @@ const ALL_GAMES: [id: string, name: string][] = [
   ['mole-tunnels', 'Maulwurfsgänge'],
   ['color-sorter', 'Narrenhof'],
   ['ludo', 'Nicht ärgern!'],
+  ['fruit-bell', 'Obstglocke'],
   ['pairs', 'Paare finden'],
   ['poker', 'Poker'],
   ['president', 'Präsident'],

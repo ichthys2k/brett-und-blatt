@@ -197,6 +197,15 @@
     "textInput": false,
     "unreachable": 8
   },
+  "fruit-bell": {
+    "focusLost": 0,
+    "grade": "direct",
+    "left": 0,
+    "note": "",
+    "presses": 5,
+    "textInput": false,
+    "unreachable": 0
+  },
   "go": {
     "focusLost": 0,
     "grade": "direct",

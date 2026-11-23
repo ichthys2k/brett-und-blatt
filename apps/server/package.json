@@ -68,6 +68,7 @@
     "@brett-und-blatt/game-ligretto": "workspace:*",
     "@brett-und-blatt/game-speed": "workspace:*",
     "@brett-und-blatt/game-symbol-match": "workspace:*",
+    "@brett-und-blatt/game-fruit-bell": "workspace:*",
     "@brett-und-blatt/game-category-sprint": "workspace:*",
     "@brett-und-blatt/game-who-am-i": "workspace:*",
     "@brett-und-blatt/game-describe-duel": "workspace:*",
