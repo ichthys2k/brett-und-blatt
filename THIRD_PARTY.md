@@ -214,6 +214,8 @@ Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis:
 
 Die vier Karten (`packages/games/turnip-patch/src/ui/karten/*.webp`) und die zehn freigestellten Teile (`…/teile/*.webp`: sechs Hasen, Maulwurf, Erdhügel, Rübe, Zaunpfahl): **KI-erzeugt** mit einem Gemini-Bildmodell (Google) nach eigenen Bildbeschreibungen, November 2026 (#318). Auswahl durch Cornelius Lipponer; Manifeste `ruebenacker-karten.json` und `ruebenacker-teile.json`. Die Figuren sind eigene Erfindungen (Tiere im Märchenstil).
 
+Das Spielbrett in Ebenen (`packages/games/turnip-patch/src/ui/brett/*.webp`: Königsgarten mit Rübenhügel, Trittplatte, Lochrand, Drehscheibe, Loch, Deko) und die Karte „Rübe drehen“: **KI-erzeugt** mit dem Bildgenerator von Canva nach eigenen Bildbeschreibungen, November 2026. Auswahl und Zuschnitt durch Cornelius Lipponer; Manifeste `ruebenacker-acker.json`, `ruebenacker-brett.json` und `ruebenacker-karten.json`. Lizenz wie die übrigen Inhalte (CC BY-SA 4.0), soweit Rechte bestehen.
+
 Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
 
 ## Avatare der Spielerinnen und Spieler (KI-erzeugt)

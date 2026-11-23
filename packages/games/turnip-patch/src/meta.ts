@@ -7,7 +7,7 @@ import type { GameInfo } from '@brett-und-blatt/engine';
 export const meta: GameInfo = {
   id: 'turnip-patch',
   name: 'Rübenacker',
-  description: 'Hasenrennen im Königsgarten: Wer erreicht zuerst die Riesenrübe des Königs? Achtung, Gärtner Maulwurf gräbt unter dem Beet – für Kinder ab 4 Jahren.',
+  description: 'Hasenrennen auf den Rübenhügel: Wer erreicht zuerst die Riesenrübe des Königs? Dreh die Rübe – unter dem Weg gehen Löcher auf und zu. Mit Maulwurf-Variante für die Kleinsten, ab 4 Jahren.',
   emoji: '🥕',
   players: { min: 2, max: 6 },
   modes: ['solo', 'hotseat', 'online'],
@@ -15,12 +15,12 @@ export const meta: GameInfo = {
   hiddenInformation: true,
   privateViews: false,
   hints: true,
-  ruleVersion: 1,
+  ruleVersion: 2,
   howToPlay: [
-    'Jeder hat drei Hasen auf der Wiese. Wer zuerst einen Hasen an der Riesenrübe hat, gewinnt.',
-    'Wer dran ist, zieht eine Karte: 1, 2 oder 3 Felder vorwärts für einen Hasen deiner Wahl.',
-    'Besetzte Felder werden übersprungen und nicht mitgezählt.',
-    'Bei „Maulwurf“ taucht Gärtner Maulwurf am Erdhügel auf: Ein Hase dort purzelt ins Loch und muss zurück zum letzten Zaunpfahl.',
-    'Danach wandert der Maulwurf auf seiner Spur zum nächsten Hügel. Den siehst du schon vorher – weich ihm aus!',
+    'Der Weg windet sich um den Rübenhügel. Wer zuerst einen Hasen oben an der Riesenrübe hat, gewinnt.',
+    'Wer dran ist, zieht eine Karte: 1, 2 oder 3 Felder vorwärts für einen Hasen deiner Wahl. Besetzte Felder werden übersprungen und nicht mitgezählt.',
+    'Drehrübe: Bei „Rübe drehen“ dreht sich die Scheibe unter dem Hügel. Löcher gehen auf und zu – ein Hase über einem offenen Loch fällt hinein und ist aus dem Spiel.',
+    'Offene Löcher siehst du: Hüpf nicht hinein! Welche Löcher sich beim nächsten Drehen öffnen, weiß niemand.',
+    'Maulwurf (Spielart für die Kleinsten): Gärtner Maulwurf taucht am Erdhügel auf, ein Hase dort muss zurück zum letzten Zaunpfahl. Den nächsten Hügel siehst du schon vorher.',
   ],
 };

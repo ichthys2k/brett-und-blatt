@@ -2,8 +2,15 @@ import { computeBotMove, type BotLevel } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import {
+  DISC_OPENINGS,
+  DISC_STEPS,
+  FIELD_POINTS,
+  HOLE_FIELDS,
   MEADOW,
   MOLE_ROUTE,
+  OUT,
+  TRACK_LENGTH,
+  openHoles,
   TURNIP,
   fenceBehind,
   fullDeck,
@@ -42,8 +49,66 @@ describe('Regeln', () => {
   it('Kartensatz mit 28 Karten, Hasen auf der Wiese', () => {
     expect(fullDeck()).toHaveLength(28);
     const state = gameModule.setup(4, {}, 'x');
+    expect(state.variant).toBe('turn');
+    expect(fullDeck('mole').filter((c) => c === 'mole')).toHaveLength(6);
     expect(state.hares).toEqual([[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]);
     expect(gameModule.setup(2, { hares: '1' }, 'x').hares).toEqual([[0], [0]]);
+  });
+
+  it('Brett: Lochfelder auf dem Weg, jede Scheibenstelle öffnet 2–3 nicht benachbarte Löcher', () => {
+    expect(FIELD_POINTS).toHaveLength(TRACK_LENGTH);
+    expect(DISC_OPENINGS).toHaveLength(DISC_STEPS);
+    for (const open of DISC_OPENINGS) {
+      expect(open.length).toBeGreaterThanOrEqual(2);
+      expect(open.length).toBeLessThanOrEqual(3);
+      for (const f of open) expect(HOLE_FIELDS).toContain(f);
+    }
+    for (const f of HOLE_FIELDS) expect(DISC_OPENINGS.some((o) => o.includes(f))).toBe(true);
+    expect([...MOLE_ROUTE].sort((a, b) => a - b)).toEqual([...HOLE_FIELDS]);
+    // Felder liegen nicht übereinander.
+    for (let i = 0; i < FIELD_POINTS.length; i++)
+      for (let j = i + 1; j < FIELD_POINTS.length; j++)
+        expect(Math.hypot(FIELD_POINTS[i]!.x - FIELD_POINTS[j]!.x, FIELD_POINTS[i]!.y - FIELD_POINTS[j]!.y)).toBeGreaterThan(66);
+  });
+
+  it('Drehrübe: Drehen öffnet Löcher, Hasen darüber sind aus dem Spiel', () => {
+    let state = withDeck(gameModule.setup(2, {}, 'x'), ['turn']);
+    const { state: probe } = gameModule.applyMove(state, 0, { type: 'draw' });
+    const open = openHoles(probe.turned);
+    expect(probe.turned).toBeGreaterThan(0);
+    expect(probe.turned).toBeLessThan(DISC_STEPS);
+    state = { ...state, hares: [[open[0]!, 2, 0], [open[1]!, 1, 0]] };
+    const { state: after, events } = gameModule.applyMove(state, 0, { type: 'draw' });
+    expect(after.hares[0]).toEqual([OUT, 2, 0]);
+    expect(after.hares[1]).toEqual([OUT, 1, 0]);
+    expect(after.turn).toBe(1);
+    expect(events.some((e) => e.type === 'turned')).toBe(true);
+  });
+
+  it('Drehrübe mild: zurück auf die Wiese; wer in ein offenes Loch hüpft, fällt', () => {
+    let state = withDeck(gameModule.setup(2, { fallTurn: 'start' }, 'x'), [1]);
+    const open = openHoles(0);
+    state = { ...state, hares: [[open[0]! - 1, 0, 0], [0, 0, 0]] };
+    state = gameModule.applyMove(state, 0, { type: 'draw' }).state;
+    const { state: after, events } = gameModule.applyMove(state, 0, { type: 'hop', hare: 0 });
+    expect(after.hares[0]![0]).toBe(MEADOW);
+    expect(events.some((e) => e.type === 'fell')).toBe(true);
+  });
+
+  it('Drehrübe: wer keine Hasen mehr hat, setzt aus; fallen alle, ist es unentschieden', () => {
+    let state = withDeck(gameModule.setup(3, { hares: '1' }, 'x'), [1]);
+    state = { ...state, hares: [[OUT], [OUT], [4]], turn: 2 };
+    state = gameModule.applyMove(state, 2, { type: 'draw' }).state;
+    state = gameModule.applyMove(state, 2, { type: 'hop', hare: 0 }).state;
+    expect(state.turn).toBe(2);
+    const open = openHoles(state.turned);
+    state = withDeck({ ...state, hares: [[OUT], [OUT], [open[0]!]] }, ['turn']);
+    // Ob das Loch nach dem Drehen offen ist, hängt vom Zufall ab; wir setzen den Hasen nach dem Drehen.
+    const drawn = gameModule.applyMove(state, 2, { type: 'draw' }).state;
+    const now = openHoles(drawn.turned);
+    const doomed = { ...state, hares: [[OUT], [OUT], [now[0]!]] };
+    const end = gameModule.applyMove(doomed, 2, { type: 'draw' }).state;
+    expect(gameModule.result(end)).toEqual({ kind: 'draw', reason: 'Alle Hasen sind ins Loch gefallen.' });
   });
 
   it('Zahlenkarte: Hase wählen, besetzte Felder zählen nicht mit', () => {
@@ -61,7 +126,7 @@ describe('Regeln', () => {
 
   it('über das letzte Feld hinaus geht es an die Rübe und gewinnt', () => {
     let state = withDeck(gameModule.setup(2, {}, 'x'), [3]);
-    state = { ...state, hares: [[23, 0, 0], [0, 0, 0]] };
+    state = { ...state, hares: [[TRACK_LENGTH - 1, 0, 0], [0, 0, 0]] };
     state = gameModule.applyMove(state, 0, { type: 'draw' }).state;
     state = gameModule.applyMove(state, 0, { type: 'hop', hare: 0 }).state;
     expect(state.hares[0]![0]).toBe(TURNIP);
@@ -69,7 +134,7 @@ describe('Regeln', () => {
   });
 
   it('Maulwurf: Hase am Hügel fällt zum Zaunpfahl, der Hügel wandert weiter', () => {
-    let state = withDeck(gameModule.setup(2, {}, 'x'), ['mole']);
+    let state = withDeck(gameModule.setup(2, { variant: 'mole' }, 'x'), ['mole']);
     const hole = hillField(state);
     expect(hole).toBe(MOLE_ROUTE[0]);
     state = { ...state, hares: [[hole, 2, 0], [hole + 1, 0, 0]] };
@@ -82,7 +147,7 @@ describe('Regeln', () => {
   });
 
   it('streng: zurück auf die Wiese', () => {
-    let state = withDeck(gameModule.setup(2, { fall: 'start' }, 'x'), ['mole']);
+    let state = withDeck(gameModule.setup(2, { variant: 'mole', fall: 'start' }, 'x'), ['mole']);
     state = { ...state, hares: [[hillField(state), 0, 0], [0, 0, 0]] };
     expect(gameModule.applyMove(state, 0, { type: 'draw' }).state.hares[0]![0]).toBe(MEADOW);
   });
@@ -97,7 +162,7 @@ describe('Regeln', () => {
 
   it('alle Hasen ins Ziel als Option', () => {
     let state = withDeck(gameModule.setup(2, { goal: 'all' }, 'x'), [3]);
-    state = { ...state, hares: [[23, TURNIP, 2], [0, 0, 0]] };
+    state = { ...state, hares: [[TRACK_LENGTH - 1, TURNIP, 2], [0, 0, 0]] };
     state = gameModule.applyMove(state, 0, { type: 'draw' }).state;
     expect(gameModule.legalMoves(state, 0)).toHaveLength(2);
     state = gameModule.applyMove(state, 0, { type: 'hop', hare: 0 }).state;

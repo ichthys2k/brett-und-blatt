@@ -1,57 +1,78 @@
 import { Rng, type GameEvent, type MoveResult, type Options, type Result, type RngState, type SeatId } from '@brett-und-blatt/engine';
+import { DISC_STEPS, HOLE_FIELDS, TRACK_LENGTH, openHoles } from './board';
 
 /**
  * Rübenacker – Laufspiel für Kinder im Königsgarten unter der Narrenhof-Burg.
  *
- * Jeder Spieler hat Hasen auf der Wiese vor dem Beet. Wer dran ist, zieht eine Karte: 1, 2 oder 3
- * Felder vorwärts für einen Hasen seiner Wahl, oder „Maulwurf“. Der Maulwurf gräbt unter dem Beet
- * und taucht dort auf, wo der Erdhügel liegt: Ein Hase auf diesem Feld purzelt ins Loch und muss
- * zurück zum letzten Zaunpfahl. Danach wandert der Maulwurf auf seiner sichtbaren Spur zum
- * nächsten Hügel. Wer zuerst einen Hasen an der Riesenrübe hat, gewinnt.
+ * Der Weg windet sich als Spirale um den Rübenhügel, oben in der Mitte steht die Riesenrübe des
+ * Königs. Wer dran ist, zieht eine Karte: 1, 2 oder 3 Felder vorwärts für einen Hasen seiner Wahl.
+ * Zwei Varianten:
+ *
+ * - **Drehrübe** (wie das Original): Bei „Rübe drehen“ dreht sich die Scheibe unter dem Hügel,
+ *   Löcher gehen auf und zu. Ein Hase über einem offenen Loch fällt hinein (Standard: aus dem
+ *   Spiel). Wer auf ein offenes Loch hüpft, fällt ebenso.
+ * - **Maulwurf** (Junior): Bei „Maulwurf“ taucht Gärtner Maulwurf am sichtbaren Erdhügel auf; ein
+ *   Hase dort purzelt zurück zum letzten Zaunpfahl. Der nächste Hügel ist immer zu sehen.
+ *
+ * Wer zuerst einen Hasen an der Rübe hat, gewinnt.
  */
 
-/** Felder 1 … 24 auf dem Weg; 0 ist die Wiese am Start, 25 die Rübe. */
-export const TRACK_LENGTH = 24;
+export { TRACK_LENGTH } from './board';
 export const MEADOW = 0;
 export const TURNIP = TRACK_LENGTH + 1;
-/** Zaunpfähle: Dorthin kehrt ein Hase zurück, der ins Loch fällt (die Wiese zählt als erster). */
-export const FENCE_POSTS = [MEADOW, 7, 13, 19] as const;
-/** Die Spur des Maulwurfs: Hügel in dieser Reihenfolge, danach von vorn. */
-export const MOLE_ROUTE = [8, 3, 14, 20, 5, 16, 10, 22, 12, 18] as const;
+/** Feld eines Hasen, der aus dem Spiel ist (ins Loch gefallen). */
+export const OUT = -1;
+/** Zaunpfähle (Maulwurf): Dorthin kehrt ein Hase zurück, der ins Loch fällt (die Wiese zählt als erster). */
+export const FENCE_POSTS = [MEADOW, 8, 14, 20] as const;
+/** Die Spur des Maulwurfs über die Lochfelder: Hügel in dieser Reihenfolge, danach von vorn. */
+export const MOLE_ROUTE = [9, 3, 15, 21, 6, 17, 12, 23, 19, 25] as const;
+export { HOLE_FIELDS } from './board';
 
-export type Card = 1 | 2 | 3 | 'mole';
+export type Variant = 'turn' | 'mole';
+export type Card = 1 | 2 | 3 | 'mole' | 'turn';
 /** Verdeckte Karte im Stapel (nur in Sichten). */
 export const HIDDEN = '?';
 export type DeckCard = Card | typeof HIDDEN;
 
-/** Kartensatz: 10 × 1, 7 × 2, 5 × 3, 6 × Maulwurf. */
-export const CARD_COUNTS: Record<string, number> = { '1': 10, '2': 7, '3': 5, mole: 6 };
+/** Kartensatz: 10 × 1, 7 × 2, 5 × 3 und 6 Sonderkarten („Rübe drehen“ bzw. „Maulwurf“). */
+export const CARD_COUNTS: Record<'1' | '2' | '3' | 'special', number> = { '1': 10, '2': 7, '3': 5, special: 6 };
 
-export function fullDeck(): Card[] {
+export function specialCard(variant: Variant): 'mole' | 'turn' {
+  return variant === 'mole' ? 'mole' : 'turn';
+}
+
+export function fullDeck(variant: Variant = 'turn'): Card[] {
   const deck: Card[] = [];
   for (const [card, count] of Object.entries(CARD_COUNTS)) {
-    for (let i = 0; i < count; i++) deck.push(card === 'mole' ? 'mole' : (Number(card) as 1 | 2 | 3));
+    for (let i = 0; i < count; i++) deck.push(card === 'special' ? specialCard(variant) : (Number(card) as 1 | 2 | 3));
   }
   return deck;
 }
 
+export type Fall = 'out' | 'start' | 'fence';
+
 export interface TurnipState {
   seats: number;
-  /** Feld je Hase und Platz. */
+  variant: Variant;
+  /** Feld je Hase und Platz (OUT = aus dem Spiel). */
   hares: number[][];
   deck: DeckCard[];
   /** Gezogene Karten seit dem letzten Mischen, offen. */
   discard: Card[];
-  /** Stelle auf der Maulwurfspur, an der der Erdhügel gerade liegt. */
+  /** Maulwurf: Stelle auf der Maulwurfspur, an der der Erdhügel gerade liegt. */
   hill: number;
+  /** Drehrübe: wie viele Raststellen die Scheibe seit Spielbeginn gedreht wurde (Stelle = turned mod 12). */
+  turned: number;
   turn: SeatId;
   /** Gezogene Zahlenkarte, die noch gesetzt werden muss, sonst null. */
   card: 1 | 2 | 3 | null;
-  /** Wer fällt, kommt zurück zum letzten Zaunpfahl oder ganz an den Start. */
-  fall: 'fence' | 'start';
+  /** Wer fällt: aus dem Spiel, zurück auf die Wiese oder zum letzten Zaunpfahl. */
+  fall: Fall;
   /** Gewinnt der erste Hase an der Rübe oder erst, wer alle Hasen dort hat? */
   goal: 'first' | 'all';
   winner: SeatId | null;
+  /** Alle Hasen sind gefallen, niemand ist an der Rübe: unentschieden. */
+  draw?: boolean;
   rng: RngState;
 }
 
@@ -61,24 +82,37 @@ export function hillField(state: Pick<TurnipState, 'hill'>, ahead = 0): number {
   return MOLE_ROUTE[(state.hill + ahead) % MOLE_ROUTE.length]!;
 }
 
+/** Offene Löcher im Moment (nur Drehrübe; im Maulwurf-Spiel keine offenen Löcher). */
+export function holesOpen(state: Pick<TurnipState, 'variant' | 'turned'>): readonly number[] {
+  return state.variant === 'turn' ? openHoles(state.turned) : [];
+}
+
 export function parseHares(value: unknown): number {
-  return value === '2' ? 2 : value === '1' ? 1 : 3;
+  return value === '4' ? 4 : value === '2' ? 2 : value === '1' ? 1 : 3;
+}
+
+export function parseFall(variant: Variant, options: Options): Fall {
+  if (variant === 'mole') return options.fall === 'start' ? 'start' : 'fence';
+  return options.fallTurn === 'start' ? 'start' : 'out';
 }
 
 export function setup(seats: number, options: Options, seed: string): TurnipState {
   const count = Math.max(2, Math.min(6, Number(seats) || 2));
+  const variant: Variant = options.variant === 'mole' ? 'mole' : 'turn';
   const rng = Rng.fromSeed(seed);
-  const deck = rng.shuffle(fullDeck());
+  const deck = rng.shuffle(fullDeck(variant));
   const perSeat = parseHares(options.hares);
   return {
     seats: count,
+    variant,
     hares: Array.from({ length: count }, () => Array.from({ length: perSeat }, () => MEADOW)),
     deck,
     discard: [],
     hill: 0,
+    turned: 0,
     turn: 0,
     card: null,
-    fall: options.fall === 'start' ? 'start' : 'fence',
+    fall: parseFall(variant, options),
     goal: options.goal === 'all' ? 'all' : 'first',
     winner: null,
     rng: rng.state,
@@ -112,27 +146,60 @@ export function fenceBehind(field: number): number {
   return post;
 }
 
+/** Wohin ein gefallener Hase kommt. */
+export function fallTarget(state: Pick<TurnipState, 'fall'>, hole: number): number {
+  return state.fall === 'out' ? OUT : state.fall === 'start' ? MEADOW : fenceBehind(hole);
+}
+
+/** Hat der Platz noch Hasen im Spiel (auf dem Weg, der Wiese oder an der Rübe)? */
+export function inGame(state: TurnipState, seat: SeatId): boolean {
+  return state.hares[seat]!.some((f) => f !== OUT);
+}
+
+/** Hat der Platz Hasen, die noch laufen können? */
+function canRun(state: TurnipState, seat: SeatId): boolean {
+  return state.hares[seat]!.some((f) => f !== OUT && f !== TURNIP);
+}
+
 export function currentPlayers(state: TurnipState): SeatId[] {
-  return state.winner === null ? [state.turn] : [];
+  return state.winner === null && !state.draw ? [state.turn] : [];
 }
 
 export function legalMoves(state: TurnipState, seat: SeatId): TurnipMove[] {
-  if (state.winner !== null || seat !== state.turn) return [];
+  if (state.winner !== null || state.draw || seat !== state.turn) return [];
   if (state.card === null) return [{ type: 'draw' }];
   const moves: TurnipMove[] = [];
   state.hares[seat]!.forEach((field, hare) => {
-    if (field !== TURNIP) moves.push({ type: 'hop', hare });
+    if (field !== TURNIP && field !== OUT) moves.push({ type: 'hop', hare });
   });
   return moves;
 }
 
 function hasWon(state: TurnipState, seat: SeatId): boolean {
   const hares = state.hares[seat]!;
-  return state.goal === 'all' ? hares.every((f) => f === TURNIP) : hares.some((f) => f === TURNIP);
+  if (state.goal === 'first') return hares.some((f) => f === TURNIP);
+  return hares.some((f) => f === TURNIP) && hares.every((f) => f === TURNIP || f === OUT);
 }
 
-function nextTurn(state: TurnipState): TurnipState {
-  return { ...state, turn: (state.turn + 1) % state.seats, card: null };
+/**
+ * Nach einem Zug: Gewinner prüfen, sonst der nächste Platz mit laufenden Hasen. Hat niemand mehr
+ * Hasen im Spiel, ist es unentschieden; bleibt nur ein Platz mit Hasen, spielt er allein weiter.
+ */
+function finish(state: TurnipState, seat: SeatId, events: GameEvent[]): TurnipState {
+  // Wer gerade gezogen hat, zuerst (er kann an der Rübe angekommen sein).
+  for (let i = 0; i < state.seats; i++) {
+    const s = (seat + i) % state.seats;
+    if (hasWon(state, s)) {
+      events.push({ type: 'win', seat: s });
+      return { ...state, winner: s, card: null };
+    }
+  }
+  for (let i = 1; i <= state.seats; i++) {
+    const next = (seat + i) % state.seats;
+    if (canRun(state, next)) return { ...state, turn: next, card: null };
+  }
+  events.push({ type: 'draw' });
+  return { ...state, draw: true, card: null };
 }
 
 export function applyMove(state: TurnipState, seat: SeatId, move: TurnipMove): MoveResult<TurnipState> {
@@ -154,50 +221,67 @@ export function applyMove(state: TurnipState, seat: SeatId, move: TurnipMove): M
     const [card, ...rest] = deck as Card[];
     let next: TurnipState = { ...state, deck: rest, discard: [...discard, card!], rng: rng.state };
     events.push({ type: 'drawn', seat, card });
-    if (card !== 'mole') return { state: { ...next, card: card! }, events };
+    if (card !== 'mole' && card !== 'turn') return { state: { ...next, card: card! }, events };
 
-    // Der Maulwurf taucht am Hügel auf.
-    const hole = hillField(state);
-    const fallen: { seat: SeatId; hare: number; to: number }[] = [];
-    const hares = next.hares.map((list, s) =>
-      list.map((field, hare) => {
-        if (field !== hole) return field;
-        const to = state.fall === 'start' ? MEADOW : fenceBehind(hole);
-        fallen.push({ seat: s, hare, to });
-        return to;
-      }),
-    );
-    next = { ...next, hares, hill: (state.hill + 1) % MOLE_ROUTE.length };
-    events.push({ type: 'mole', seat, hole, fallen, next: hillField(next) });
+    const fallen: { seat: SeatId; hare: number; from: number; to: number }[] = [];
+    const drop = (holes: readonly number[]) =>
+      next.hares.map((list, s) =>
+        list.map((field, hare) => {
+          if (!holes.includes(field)) return field;
+          const to = fallTarget(state, field);
+          fallen.push({ seat: s, hare, from: field, to });
+          return to;
+        }),
+      );
+
+    if (card === 'turn') {
+      // Die Rübe wird gedreht: Die Scheibe rastet 1 bis 11 Stellen weiter.
+      const steps = 1 + rng.int(DISC_STEPS - 1);
+      const turned = state.turned + steps;
+      next = { ...next, rng: rng.state, turned };
+      const open = openHoles(turned);
+      next = { ...next, hares: drop(open) };
+      events.push({ type: 'turned', seat, from: state.turned, to: turned, steps, open: [...open], fallen });
+    } else {
+      // Der Maulwurf taucht am Hügel auf.
+      const hole = hillField(state);
+      next = { ...next, hares: drop([hole]), hill: (state.hill + 1) % MOLE_ROUTE.length };
+      events.push({ type: 'mole', seat, hole, fallen, next: hillField(next) });
+    }
     if (fallen.length > 0) events.push({ type: 'fell', count: fallen.length });
-    return { state: nextTurn(next), events };
+    return { state: finish(next, seat, events), events };
   }
 
   const from = state.hares[seat]![move.hare]!;
-  const to = targetOf(state, from, state.card!);
-  const hares = state.hares.map((list, s) => (s === seat ? list.map((f, h) => (h === move.hare ? to : f)) : list));
-  let next: TurnipState = { ...state, hares };
+  let to = targetOf(state, from, state.card!);
   events.push({ type: 'hopped', seat, hare: move.hare, from, to });
-  if (to === TURNIP) events.push({ type: 'arrived', seat, hare: move.hare });
-  if (hasWon(next, seat)) {
-    events.push({ type: 'win', seat });
-    return { state: { ...next, winner: seat, card: null }, events };
+  if (holesOpen(state).includes(to)) {
+    // Auf ein offenes Loch gehüpft: hineingefallen.
+    const hole = to;
+    to = fallTarget(state, hole);
+    events.push({ type: 'fell', count: 1, seat, hare: move.hare, hole, to });
   }
-  next = nextTurn(next);
-  return { state: next, events };
+  const hares = state.hares.map((list, s) => (s === seat ? list.map((f, h) => (h === move.hare ? to : f)) : list));
+  if (to === TURNIP) events.push({ type: 'arrived', seat, hare: move.hare });
+  return { state: finish({ ...state, hares }, seat, events), events };
+}
+
+/** Gefährliche Felder im Moment: offene Löcher (Drehrübe) bzw. der Erdhügel (Maulwurf). */
+export function dangerFields(state: TurnipState): readonly number[] {
+  return state.variant === 'turn' ? holesOpen(state) : [hillField(state)];
 }
 
 export function timeoutMove(state: TurnipState, seat: SeatId): TurnipMove {
   const moves = legalMoves(state, seat);
-  // Bei Zeitablauf: den vordersten Hasen ziehen, der nicht auf den Hügel springt.
+  // Bei Zeitablauf: den vordersten Hasen ziehen, der nicht in Gefahr springt.
   if (moves[0]?.type !== 'hop') return moves[0]!;
-  const hill = hillField(state);
+  const danger = dangerFields(state);
   let best = moves[0]!;
-  let bestTo = -1;
+  let bestTo = -Infinity;
   for (const move of moves) {
     if (move.type !== 'hop') continue;
     const to = targetOf(state, state.hares[seat]![move.hare]!, state.card!);
-    const score = to === hill ? -1 : to;
+    const score = danger.includes(to) ? -1 : to;
     if (score > bestTo) {
       bestTo = score;
       best = move;
@@ -216,8 +300,8 @@ export function sampleHidden(view: TurnipState, _seat: SeatId, rng: Rng): Turnip
 }
 
 /** Karten im Stapel als Liste (aus dem Kartensatz ohne die gezogenen). */
-export function remainingCards(state: Pick<TurnipState, 'discard'>): Card[] {
-  const left = fullDeck();
+export function remainingCards(state: Pick<TurnipState, 'discard'> & { variant?: Variant }): Card[] {
+  const left = fullDeck(state.variant ?? 'turn');
   for (const card of state.discard) {
     const i = left.indexOf(card);
     if (i >= 0) left.splice(i, 1);
@@ -226,5 +310,9 @@ export function remainingCards(state: Pick<TurnipState, 'discard'>): Card[] {
 }
 
 export function result(state: TurnipState): Result | null {
+  if (state.draw) return { kind: 'draw', reason: 'Alle Hasen sind ins Loch gefallen.' };
   return state.winner === null ? null : { kind: 'win', winners: [state.winner] };
 }
+
+/** Kurzer Hinweis für Tests und Oberfläche: Lochfelder als Menge. */
+export const HOLE_SET: ReadonlySet<number> = new Set(HOLE_FIELDS);

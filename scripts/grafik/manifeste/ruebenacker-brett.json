@@ -1,0 +1,70 @@
+{
+  "beschreibung": "Rübenacker Drehrübe: Ebenen des Spielbretts über dem Königsgarten. Felder (Trittplatte), Lochrand (Fenster zur Drehscheibe), Drehscheibe (Erde darunter, dreht sich mit der Rübe), Loch (offene Stelle der Scheibe) und Deko am Rand. Felder und Lochrand erscheinen etwa 60–70 px groß.",
+  "stil": "Painterly storybook oil illustration for young children, friendly and round shapes, bright but warm colours, a single subject seen straight from above (top-down) or from a slightly raised view as a game piece on a board, centred and fully inside the image with margin, on a plain flat pure green background (#00B140) so that it can be cut out, soft contact shadow only. No text, no numbers.",
+  "ohne": "text, letters, numbers, watermark, border, frame, modern objects, logos, real people, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, landscape background, sky",
+  "format": "1:1",
+  "ziel": "packages/games/turnip-patch/src/ui/brett",
+  "groesse": [
+    256,
+    256
+  ],
+  "qualitaet": 80,
+  "praefix": "",
+  "motive": [
+    {
+      "id": "feld",
+      "titel": "Feld (Trittplatte)",
+      "freistellen": true,
+      "prompt": "A single round flat stepping stone of warm light sandstone, seen straight from above, slightly worn and friendly, with a few tiny grass tufts and a daisy peeking out at its rim. The stone is beige and sandy, clearly different from the green background."
+    },
+    {
+      "id": "lochrand",
+      "titel": "Lochrand (Fenster zur Drehscheibe)",
+      "freistellen": true,
+      "prompt": "A round ring of small grey-brown pebbles and short wooden pegs, seen straight from above, like the rim of a round opening in a garden path. The ring is about one fifth of the width thick; the inside of the ring is completely empty and shows only the plain flat pure green background."
+    },
+    {
+      "id": "scheibe",
+      "titel": "Drehscheibe (Erde unter dem Hügel)",
+      "stil": "Painterly storybook oil illustration for young children, seen straight from above, a seamless square texture filling the whole image edge to edge. No text, no numbers.",
+      "ohne": "text, letters, numbers, watermark, border, frame, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, holes, black spots, animals, faces, people, sky, objects, vignette",
+      "prompt": "Soft crumbly brown garden soil under a hill: fine little roots, small round pebbles, a few seeds and gentle grooves running in circles as if a big round wooden disc had turned under the earth. Even, calm texture in warm medium browns."
+    },
+    {
+      "id": "loch",
+      "titel": "Loch (offen)",
+      "freistellen": true,
+      "prompt": "A deep round hole in brown garden earth seen straight from above: a velvety almost black centre, crumbly soil edges with a few dangling roots, round and compact. The hole and its soil edge fill the middle of the image."
+    },
+    {
+      "id": "kohlkopf",
+      "titel": "Kohlkopf",
+      "freistellen": true,
+      "prompt": "A round fresh cabbage head with blue-grey and violet outer leaves, seen from a slightly raised view. Leaves clearly blue-grey, not pure green."
+    },
+    {
+      "id": "blumen",
+      "titel": "Blumenbusch",
+      "freistellen": true,
+      "prompt": "A small cheerful clump of garden flowers: yellow marigolds, red poppies and white daisies with dark olive leaves, seen from a slightly raised view."
+    },
+    {
+      "id": "giesskanne",
+      "titel": "Gießkanne",
+      "freistellen": true,
+      "prompt": "An old friendly tin watering can in sky blue with a rose spout, standing on a tiny patch of earth, seen from a slightly raised three-quarter view."
+    },
+    {
+      "id": "vogelscheuche",
+      "titel": "Vogelscheuche",
+      "freistellen": true,
+      "prompt": "A friendly smiling scarecrow with a straw hat, a patched red coat and straw hands on a wooden cross, small and round like a wooden toy, seen from the front."
+    },
+    {
+      "id": "schubkarre",
+      "titel": "Schubkarre",
+      "freistellen": true,
+      "prompt": "A small wooden wheelbarrow full of orange carrots and white-purple turnips with their leaves, seen from a slightly raised three-quarter view."
+    }
+  ]
+}
