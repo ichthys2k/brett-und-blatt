@@ -63,6 +63,7 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:partiebuch',
   'brett-und-blatt:wappen',
   'brett-und-blatt:rettung',
+  'brett-und-blatt:pass-teilweise',
   'brett-und-blatt:album',
   'brett-und-blatt:chronik',
   'brett-und-blatt:pokale',

@@ -46,7 +46,11 @@ function readPass(): PlayerPass {
 function writePass(pass: PlayerPass): void {
   storage.setDeviceToken(pass.token);
   storage.savePlayerCode(pass.code);
-  if (pass.passKey) storage.savePassKey(pass.passKey);
+  if (pass.passKey) {
+    storage.savePassKey(pass.passKey);
+    // Der Schlüssel ist da – der Pass ist jetzt ganz auf diesem Gerät (#730).
+    storage.savePassPartial(false);
+  }
   // Was nur dieses Gerät kennt, bleibt; hinzu kommt, was der Ausweis mitbringt.
   // Löschvermerke zuerst: Was auf einem Gerät entfernt wurde, verschwindet auch hier (außer es wurde danach neu gemerkt).
   const removed = mergeRemoved(storage.loadRemovedTournaments(), pass.removed);
@@ -67,6 +71,9 @@ export const passBlock = playerBlock(PLAYER_SALT, passServer, { read: readPass, 
 function ensurePassKey(): string | null {
   const existing = parsePassKey(storage.loadPassKey());
   if (existing) return existing;
+  // Nur über den Spielercode übernommen (#730): Der echte Schlüssel liegt beim anderen Gerät. Ein eigener neuer würde
+  // die Blöcke abspalten; bis der echte kommt (Rettungscode, PIN, Konto), wird hier nur aufgezeichnet.
+  if (storage.loadPassPartial()) return null;
   if (!storage.loadPlayerCode() && !currentSyncCode()) return null;
   const key = randomPassKey();
   storage.savePassKey(key);
@@ -177,7 +184,14 @@ export async function adoptCode(input: string): Promise<boolean | 'secret'> {
   const code = parsePlayerCode(input);
   if (code) {
     if (await hasPassLock(passServer, code)) return 'secret';
-    writePass(await openPlayerLock(passServer, code));
+    const pass = await openPlayerLock(passServer, code);
+    // Ein Schloss ohne PIN gibt nie den Passschlüssel heraus. Ein Schlüssel des bisherigen Passes darf nicht bleiben
+    // (er gehört zu einer anderen Person); der Pass gilt als nur teilweise übernommen, bis der echte kommt (#730).
+    if (!pass.passKey) {
+      storage.savePassKey(null);
+      storage.savePassPartial(true);
+    }
+    writePass(pass);
     passSyncSoon();
     return true;
   }
@@ -195,6 +209,9 @@ export async function adoptLocked(input: string, rawSecret: string): Promise<voi
   storage.saveLockSecrets(secrets);
   passSyncSoon();
 }
+
+/** Wurde der Pass nur über den Spielercode übernommen, ohne Stempel, Pokale und Einstellungen (#730)? */
+export const isPartialPass = (): boolean => storage.loadPassPartial();
 
 /** Hat dieses Gerät ein Schloss mit PIN oder Passwort für seinen Ausweis? */
 export const hasLock = (): boolean => storage.loadLockSecrets() !== null;

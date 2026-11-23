@@ -13,7 +13,7 @@ import { paths } from '../lib/router';
 import { storage, type Profile } from '../lib/storage';
 import { OUTCOME_ICON, describe } from '../lib/passText';
 import { ConsoleAlbum, ConsoleBotRating, ConsoleCardBacks, ConsoleStamps, ConsoleTrophies } from './pass/PassRewards';
-import { ConsoleRescue, ConsoleShare } from './pass/PassShare';
+import { ConsolePartialPass, ConsoleRescue, ConsoleShare } from './pass/PassShare';
 import { ConsoleFrame } from './ConsoleFrame';
 import { PASS_TABS, parsePassTab, type PassTab } from './passTabs';
 
@@ -139,6 +139,7 @@ export function ConsolePass({ tab }: { tab?: string }) {
           <div className="kns-pass">
             {current === 'overview' && (
               <>
+                <ConsolePartialPass link={Boolean(GAME_SERVER)} />
                 <ConsoleRescue />
                 <KnsSection>
                   <ConsoleShare online={Boolean(GAME_SERVER)} />

@@ -6,10 +6,10 @@ import { QrCode } from '../../components/OnlineParts';
 import { t } from '../../i18n';
 import { accountLabel, accountProviders, linkedAccounts, startAccount, type AccountIntent } from '../../lib/accountLogin';
 import { printEmergencyCard } from '../../lib/emergencyCard';
-import { adoptCode, adoptLocked, changeSecret, createPlayerCode, emergencyCard, emergencyLink, hasLock, isPassError, leavePass, passBlock, passServer, playerLink, renewPlayerCode, resetSecret, setSecret, takeLinkedCode } from '../../lib/playerPass';
+import { adoptCode, adoptLocked, changeSecret, createPlayerCode, emergencyCard, emergencyLink, hasLock, isPartialPass, isPassError, leavePass, passBlock, passServer, playerLink, renewPlayerCode, resetSecret, setSecret, takeLinkedCode } from '../../lib/playerPass';
 import { paths } from '../../lib/router';
 import { storage } from '../../lib/storage';
-import { ConsoleRescue } from './PassShare';
+import { ConsolePartialPass, ConsoleRescue } from './PassShare';
 
 /*
  * Unterreiter „Konto“ des Passes in der Konsole (#644, Nachbau von `PlayerPassPanel` und `AccountPanel`): Spielercode
@@ -64,6 +64,11 @@ export function ConsolePlayerPass({ onChange }: { onChange: () => void }) {
         return false;
       }
       if (ok) setInput('');
+      // Ohne Passschlüssel kamen nur Name und Bild mit (#730); die Meldung sagt es gleich.
+      if (ok && isPartialPass()) {
+        setNotice(t('pass.adoptedPartial'));
+        return false;
+      }
       return ok;
     }, t('pass.adopted'));
 
@@ -80,6 +85,7 @@ export function ConsolePlayerPass({ onChange }: { onChange: () => void }) {
   const shownError = error ?? sync.error;
   return (
     <>
+      <ConsolePartialPass />
       <ConsoleRescue onChange={onChange} />
       <KnsSection title={`🪪 ${t('pass.title')}`} hint={t('pass.intro')}>
         {code ? (
