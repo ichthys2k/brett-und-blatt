@@ -11,6 +11,8 @@ import type { Plugin } from 'vite';
  */
 const KATALOGE = [
   { datei: 'bibelquiz/fragen.json', quelle: 'content/bibelquiz/fragen.json' },
+  // Wissensrad (#762): eigene Fragen in sechs Kategorien.
+  { datei: 'wissensrad/fragen.json', quelle: 'content/wissensrad/fragen.json' },
   // Wortspiele: Kategorien-Sprint, Wer bin ich?, Verboten!.
   { datei: 'wortspiele/kategorien.json', quelle: 'content/wortspiele/kategorien.json' },
   { datei: 'wortspiele/wer-bin-ich.json', quelle: 'content/wortspiele/wer-bin-ich.json' },

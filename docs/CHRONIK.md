@@ -8,6 +8,8 @@ Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026
 
 ## Nachträge ab 12.11.2026
 
+**Wissensrad W1 (23.11.2026, #762):** Neues Quiz-Brettspiel als eigene Fassung in der Art von Trivial Pursuit, noch als Entwurf (`draft: true`, `#/neu/knowledge-wheel`). Rad-Graph `packages/games/knowledge-wheel/src/board.ts`, Regeln `src/rules.ts`, Bot `src/bots.ts`, schlichte Oberfläche `src/ui/`, 120 eigene Probefragen in `content/wissensrad/fragen.json` (über `apps/web/kataloge.ts` ausgeliefert, in Tests über `tests/katalog.ts` gesetzt). Plan und Stand: `docs/spiele/wissensrad.md`.
+
 **Neues Spiel: Obstglocke (23.11.2026, #773):** Reaktionsspiel in der Art von „Halli Galli“ als eigene Fassung (`packages/games/fruit-bell`, Plan `docs/spiele/obstglocke.md`).
 - **Karten:** 56 Obstkarten (Äpfel, Birnen, Trauben, Möhren, je 14 Karten mit 1–5 Früchten).
 - **Takt:** Die Spielleitung deckt im Takt als Systemzug auf (`systemDelayMs`, Tempo 2,5 / 1,6 / 1 s, nach einem Treffer 1,4 s Pause, `systemTimerKey` = Zählerstand `epoch`).

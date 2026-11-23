@@ -1,0 +1,243 @@
+/* Wissensrad – Präfix wr- */
+.wr-layout {
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  width: 100%;
+  height: 100%;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.wr-board {
+  position: relative;
+  flex: 1 1 320px;
+  max-width: min(100%, 640px, 78vh);
+  aspect-ratio: 1;
+}
+
+.wr-wheel {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.wr-rim {
+  fill: color-mix(in srgb, var(--color-surface-2) 60%, transparent);
+  stroke: var(--color-line);
+  stroke-width: 0.01;
+}
+
+.wr-path {
+  stroke: var(--color-line);
+  stroke-width: 0.03;
+}
+
+.wr-field circle {
+  stroke: var(--color-line);
+  stroke-width: 0.008;
+}
+
+.wr-field text {
+  pointer-events: none;
+}
+
+.wr-target {
+  cursor: pointer;
+  outline: none;
+}
+
+.wr-target circle {
+  stroke: var(--color-accent);
+  stroke-width: 0.03;
+  animation: wr-pulse 1.2s ease-in-out infinite;
+}
+
+.wr-target:focus-visible circle,
+.wr-target:hover circle {
+  stroke-width: 0.05;
+}
+
+@keyframes wr-pulse {
+  50% {
+    stroke-opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wr-target circle {
+    animation: none;
+  }
+}
+
+.wr-token {
+  stroke: #fff;
+  stroke-width: 0.012;
+  pointer-events: none;
+}
+
+.wr-token-turn {
+  stroke: var(--color-text);
+  stroke-width: 0.018;
+}
+
+.wr-die {
+  position: absolute;
+  right: 2%;
+  top: 2%;
+  width: 14%;
+  aspect-ratio: 1;
+}
+
+.wr-side {
+  flex: 1 1 280px;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.wr-status {
+  margin: 0;
+  font-weight: 600;
+}
+
+.wr-round {
+  font-weight: 400;
+  opacity: 0.7;
+  font-size: 0.9em;
+}
+
+.wr-categories {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.wr-cat-button {
+  border-left-width: 6px;
+  border-left-style: solid;
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.wr-card {
+  border: 3px solid var(--color-line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--color-surface);
+}
+
+.wr-card-head {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.4rem 0.8rem;
+  color: #fff;
+  font-weight: 700;
+}
+
+.wr-question {
+  margin: 0.8rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.wr-small {
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+.wr-answers {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0 0.8rem 0.8rem;
+}
+
+.wr-answer {
+  justify-content: flex-start;
+  text-align: left;
+  min-height: 44px;
+}
+
+.wr-answer b {
+  margin-right: 0.5rem;
+}
+
+.wr-result {
+  padding: 0.2rem 0 0.4rem;
+}
+
+.wr-result p {
+  margin: 0.4rem 0.8rem;
+}
+
+.wr-right {
+  border-color: #3bb273;
+}
+
+.wr-wrong {
+  border-color: #d1495b;
+}
+
+.wr-verdict {
+  font-weight: 700;
+}
+
+.wr-info {
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+
+.wr-hint {
+  outline: 3px dashed var(--color-accent);
+  outline-offset: 2px;
+}
+
+.wr-wait {
+  margin: 0;
+  opacity: 0.75;
+}
+
+.wr-seats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.wr-seats li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.2rem 0.4rem;
+  border-radius: 8px;
+}
+
+.wr-seat-turn {
+  background: color-mix(in srgb, var(--color-accent) 15%, transparent);
+}
+
+.wr-seat-name {
+  font-weight: 600;
+  min-width: 5rem;
+}
+
+.wr-seat-where {
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+.wr-dot {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px var(--color-line);
+}
+
+.wr-wedges {
+  flex: none;
+}
