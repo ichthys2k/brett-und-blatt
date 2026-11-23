@@ -127,3 +127,38 @@ describe('Klassen-Login (#733)', () => {
     expect(classLockName('🐶🐱🦊🐻🐸🐧', '0123456789abcdef')).toBe('klasse:🐶🐱🦊🐻🐸🐧:0123456789abcdef');
   });
 });
+
+describe('Pseudonyme für Noten (#747)', () => {
+  const kid = (over: Partial<ChildPass>): ChildPass => ({ classCode: 'K', name: 'Mia', avatar: '🦊', playerCode: 'P1', syncCode: 'SYNCCODE12345678', passKey: 'k', token: 't1', pin: '123456', login: '0123456789abcdef', emoji: '🐶🐱🦊🐻', at: 1, ...over });
+
+  it('vergibt eindeutige Pseudonyme ohne Verwechsler, nur in der eigenen Klasse und nur einmal', async () => {
+    const { assignAliases, ALIAS_PATTERN } = await import('../apps/web/src/lib/classPassesCore');
+    const list = [kid({}), kid({ playerCode: 'P2', token: 't2', name: 'Ben' }), kid({ playerCode: 'P3', token: 't3', classCode: 'X' }), kid({ playerCode: 'P4', token: 't4', alias: 'K-ABCD' })];
+    const changed = assignAliases(list, 'K', 5);
+    expect(changed.map((c) => c.playerCode)).toEqual(['P1', 'P2']);
+    for (const c of changed) {
+      expect(c.alias).toMatch(ALIAS_PATTERN);
+      expect(c.alias).not.toMatch(/[01ILO]/);
+      expect(c.at).toBe(5);
+    }
+    expect(new Set([...changed.map((c) => c.alias), 'K-ABCD']).size).toBe(3);
+  });
+
+  it('das Pseudonym hat nichts mit Bildern, Rettungscode oder Kennung zu tun und überlebt das Zusammenführen', async () => {
+    const { assignAliases, mergeChildPasses } = await import('../apps/web/src/lib/classPassesCore');
+    const [withAlias] = assignAliases([kid({})], 'K', 5);
+    const alias = withAlias!.alias!;
+    for (const secret of ['SYNCCODE', '🐶', '0123', 't1', 'P1']) expect(alias).not.toContain(secret);
+    // Ein jüngerer Stand ohne Pseudonym (z. B. neue Karte auf einem anderen Gerät) verliert es nicht.
+    const merged = mergeChildPasses([withAlias!], [kid({ syncCode: 'NEUERCODE1234567', at: 9 })]);
+    expect(merged[0]).toMatchObject({ syncCode: 'NEUERCODE1234567', alias });
+  });
+
+  it('erzeugt die zwei Dateien: Zuordnung mit Spitzname, Vorlage nur mit Pseudonymen', async () => {
+    const { aliasFiles } = await import('../apps/web/src/lib/classPassesCore');
+    const files = aliasFiles([kid({ alias: 'K-ZZZZ', name: 'Mia' }), kid({ playerCode: 'P2', alias: 'K-AAAA', name: 'Ben; der Große' }), kid({ playerCode: 'P3', classCode: 'X', alias: 'K-BBBB' })], 'K');
+    expect(files.mapping).toBe('﻿Pseudonym;Spitzname\r\nK-AAAA;"Ben; der Große"\r\nK-ZZZZ;Mia\r\n');
+    expect(files.aliases).toBe('﻿Pseudonym\r\nK-AAAA\r\nK-ZZZZ\r\n');
+    expect(files.aliases).not.toContain('Mia');
+  });
+});

@@ -23,7 +23,54 @@ export interface ChildPass {
   login?: string;
   /** Klassen-Login (#733): die vier Emoji des Kindes. */
   emoji?: string;
+  /**
+   * Pseudonym für Noten (#747), z. B. `K-4F7Q`: zufällig, dauerhaft, eindeutig in der Klasse, ohne Bezug zu Bildern,
+   * Rettungscode oder Kennung. Öffnet nichts und darf deshalb in Notentabellen stehen.
+   */
+  alias?: string;
   at: number;
+}
+
+/** Zeichen der Pseudonyme: Großbuchstaben und Ziffern ohne Verwechsler (kein 0/O, 1/I/L). */
+export const ALIAS_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+export const ALIAS_PATTERN = /^K-[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{4}$/;
+
+/** Neues Pseudonym, das in `taken` noch nicht vorkommt. */
+export function randomAlias(taken: ReadonlySet<string>, randomInt: (n: number) => number = (n) => crypto.getRandomValues(new Uint32Array(1))[0]! % n): string {
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const alias = `K-${Array.from({ length: 4 }, () => ALIAS_ALPHABET[randomInt(ALIAS_ALPHABET.length)]).join('')}`;
+    if (!taken.has(alias)) return alias;
+  }
+  throw new Error('Kein freies Pseudonym gefunden.');
+}
+
+/** Gibt jedem Kind der Klasse ohne Pseudonym eines (#747). Liefert die geänderten Einträge (mit neuem `at`). */
+export function assignAliases(list: ChildPasses, classCode: string, now: number, randomInt?: (n: number) => number): ChildPass[] {
+  const taken = new Set(list.filter((c) => c.classCode === classCode && c.alias).map((c) => c.alias!));
+  const changed: ChildPass[] = [];
+  for (const child of list) {
+    if (child.classCode !== classCode || child.alias) continue;
+    const alias = randomAlias(taken, randomInt);
+    taken.add(alias);
+    changed.push({ ...child, alias, at: now });
+  }
+  return changed;
+}
+
+const csvCell = (value: string) => (/[;"\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value);
+
+/**
+ * Die zwei Dateien für Noten (#747), Semikolon wie in deutschem Excel, mit BOM für Umlaute: Zuordnung (Pseudonym; Spitzname)
+ * – bleibt beim Menschen – und nur Pseudonyme als Vorlage für die Notentabelle. Sortiert nach Pseudonym, damit die Reihenfolge
+ * nichts über die Namen verrät.
+ */
+export function aliasFiles(list: ChildPasses, classCode: string): { mapping: string; aliases: string } {
+  const rows = list.filter((c) => c.classCode === classCode && c.alias).sort((a, b) => a.alias!.localeCompare(b.alias!));
+  const bom = '\uFEFF';
+  return {
+    mapping: `${bom}Pseudonym;Spitzname\r\n${rows.map((c) => `${c.alias};${csvCell(c.name)}`).join('\r\n')}\r\n`,
+    aliases: `${bom}Pseudonym\r\n${rows.map((c) => c.alias).join('\r\n')}\r\n`,
+  };
 }
 
 /** Vier Emoji aus den 16 Bildern des Spielercodes; ohne Dopplung mit `taken` (andere Kinder derselben Klasse). */
@@ -71,7 +118,8 @@ export function sanitizeChildPasses(value: unknown): ChildPasses {
     const at = typeof v.at === 'number' && Number.isFinite(v.at) ? v.at : 0;
     const login = typeof v.login === 'string' && /^[0-9a-f]{16}$/.test(v.login) ? v.login : null;
     const emoji = typeof v.emoji === 'string' && v.emoji.length <= 40 ? v.emoji : null;
-    return classCode && name && avatar && playerCode && syncCode && passKey && token && pin ? [{ classCode, name, avatar, playerCode, syncCode, passKey, token, pin, ...(login && emoji ? { login, emoji } : {}), at }] : [];
+    const alias = typeof v.alias === 'string' && ALIAS_PATTERN.test(v.alias) ? v.alias : null;
+    return classCode && name && avatar && playerCode && syncCode && passKey && token && pin ? [{ classCode, name, avatar, playerCode, syncCode, passKey, token, pin, ...(login && emoji ? { login, emoji } : {}), ...(alias ? { alias } : {}), at }] : [];
   });
 }
 
@@ -80,7 +128,10 @@ export function mergeChildPasses(remote: ChildPasses, local: ChildPasses): Child
   const byCode = new Map<string, ChildPass>();
   for (const item of [...remote, ...local]) {
     const known = byCode.get(item.playerCode);
-    if (!known || item.at > known.at) byCode.set(item.playerCode, item);
+    const newer = !known || item.at > known.at ? item : known;
+    // Das Pseudonym (#747) bleibt, auch wenn die jüngere Seite es (noch) nicht kennt; zwei verschiedene: das kleinere, überall gleich.
+    const aliases = [known?.alias, item.alias].filter((a): a is string => Boolean(a)).sort();
+    byCode.set(item.playerCode, aliases[0] ? { ...newer, alias: aliases[0] } : newer);
   }
   return [...byCode.values()].slice(0, CHILD_PASSES_MAX);
 }

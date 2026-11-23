@@ -1,7 +1,7 @@
 import { PLAYER_EMOJIS, PLAYER_SALT, SyncError, createPassLock, createPlayerLock, fetchRemote, formatCode, hasPassLock, keysFromCode, putRemote, randomCode, randomPassKey, removePassLock, resetPassLock, revokePlayerLock, revokeRemote, seal, stretchSecret, type PlayerPass } from '@brett-und-blatt/ui/sync';
 import { renderSVG } from 'uqr';
 import { classAct } from './classes';
-import { classLockName, mergeChildPasses, pickFreePlayerCode, randomLoginEmoji, randomPin, sanitizeChildPasses, type ChildPass, type ChildPasses, type ParsedChildName } from './classPassesCore';
+import { aliasFiles, assignAliases, classLockName, mergeChildPasses, pickFreePlayerCode, randomLoginEmoji, randomPin, sanitizeChildPasses, type ChildPass, type ChildPasses, type ParsedChildName } from './classPassesCore';
 import { passData, rescueLink } from './classLogin';
 import type { TransferPass } from './passes';
 import { passServer, passSyncSoon } from './playerPass';
@@ -199,4 +199,16 @@ export function childTransfer(child: ChildPass): TransferPass {
     entry: { name: child.name, avatar: child.avatar, hasCode: true },
     data: { ...passData(pass), 'brett-und-blatt:farbensortierer:sicherung': JSON.stringify({ code: child.syncCode, lastSync: 0, passkeys: [] }) },
   };
+}
+
+/**
+ * Pseudonyme für Noten (#747): gibt allen Kindern der Klasse ohne Pseudonym eines, speichert es (reist verschlüsselt im Pass
+ * der Lehrkraft mit) und liefert die zwei Dateien. Nichts davon geht an den Server.
+ */
+export function exportAliases(classCode: string): { mapping: string; aliases: string; count: number } {
+  const list = loadChildPasses();
+  const changed = assignAliases(list, classCode, Date.now());
+  const merged = changed.length > 0 ? mergeChildPasses(list, changed) : list;
+  if (changed.length > 0) saveChildPasses(merged);
+  return { ...aliasFiles(merged, classCode), count: merged.filter((c) => c.classCode === classCode).length };
 }
