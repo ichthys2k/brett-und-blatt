@@ -34,6 +34,9 @@ export const SPORTS: { name: string; result: ResultKind; draws: boolean; fieldLa
   { name: 'Brettspiel', result: 'winner', draws: true, fieldLabel: 'Tisch' },
 ];
 
+/** Lässt sich mit diesem Spiel ein Online-Turnier anlegen (Zweikampf, Teams oder Tischrunden)? */
+export const canHostTournament = (id: string): boolean => [tournamentGames, teamGames, tableGames].some((list) => list.some((g) => g.id === id));
+
 export type TournamentDraft = ReturnType<typeof useTournamentDraft>;
 
 /** Gruppen („Verein oder Schule“), in denen dieses Gerät Turniere und Serien anlegen darf (#230, #231). */
@@ -53,7 +56,10 @@ export function useCreatorGroups(): { code: string; name: string }[] {
 }
 
 /** Entwurf eines neuen Turniers; `active` lädt die Spiel-Optionen erst, wenn der Assistent offen ist. */
-export function useTournamentDraft(profile: Profile, active: boolean) {
+/** `presetGame`: Spiel, das schon gewählt ist (Spielseite, „Turnier erstellen“); Spiele nur für Tischrunden wählen die Form „Tischrunden“. */
+export function useTournamentDraft(profile: Profile, active: boolean, presetGame?: string) {
+  const presetTables = Boolean(presetGame) && !tournamentGames.some((g) => g.id === presetGame) && !teamGames.some((g) => g.id === presetGame) && tableGames.some((g) => g.id === presetGame);
+  const presetKnown = Boolean(presetGame) && (presetTables || tournamentGames.some((g) => g.id === presetGame) || teamGames.some((g) => g.id === presetGame));
   /** Assistent: 0 Was (Name, Spiel), 1 Wie (Form, Tempo, Regeln), 2 Wer (Sichtbarkeit). */
   const [step, setStep] = useState(0);
   const [mode, setMode] = useState<TournamentMode>('online');
@@ -91,8 +97,8 @@ export function useTournamentDraft(profile: Profile, active: boolean) {
   const [points, setPoints] = useState({ win: 3, draw: 1, loss: 0 });
   const pointsValid = points.win > points.draw && points.draw >= points.loss;
   const [name, setName] = useState('');
-  const [gameId, setGameId] = useState(tournamentGames.find((g) => g.id === 'chess')?.id ?? tournamentGames[0]?.id ?? '');
-  const [format, setFormat] = useState<TournamentFormat>('world');
+  const [gameId, setGameId] = useState(presetKnown ? presetGame! : (tournamentGames.find((g) => g.id === 'chess')?.id ?? tournamentGames[0]?.id ?? ''));
+  const [format, setFormat] = useState<TournamentFormat>(presetTables ? 'tables' : 'world');
   const [time, setTime] = useState<TournamentSettings['time']>('normal');
   /** Tempo: „d7“ = 7 Tage je Phase, „m20“ = Turnierabend mit 20 Minuten je Partie. */
   const [pace, setPace] = useState('d7');
