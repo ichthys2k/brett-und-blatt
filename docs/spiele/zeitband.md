@@ -10,6 +10,8 @@ Vorschlag: Wir bauen kein Hitster nach, sondern ein eigenes Zeitstrahl-Spiel mit
 
 Die Musik ist der heikle Teil: Echte Hits dürfen wir ohne Lizenz nicht abspielen, auch nicht als kurze Ausschnitte. Deshalb startet das Spiel mit einem Paket ohne Musik (Erfindungen) und bekommt danach Musikpakete aus gemeinfreien Werken und eigenen Suno-Stücken.
 
+> **Private Ausnahme (23.11.2026):** Für ein unverlinktes Spiel mit Musik aus eigenen Spotify-Playlists gibt es den eigenen Plan [`plattenjahr-privat.md`](plattenjahr-privat.md). Für Zeitband selbst gilt weiter: keine echten Hits, kein Spotify.
+
 ## Abgrenzung zu Hitster
 
 Das Genre (Dinge nach ihrem Jahr in eine Reihe legen) ist frei, wie bei „Timeline“, „Chronology“ oder Geschichts-Quizzen. Geschützt sind Name, Gestaltung, Karten und Texte eines bestimmten Spiels. Zeitband übernimmt davon nichts und ändert bewusst die Kernmechanik.

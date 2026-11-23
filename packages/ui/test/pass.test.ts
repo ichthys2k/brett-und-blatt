@@ -16,14 +16,19 @@ import {
 
 // Nachgebauter Spieleserver mit den echten Regeln für Sicherungen.
 const vault = new Map<string, StoredBackup>();
+/** Lesezugriffe auf nicht vorhandene Sicherungen – der Server zählt sie als Fehlversuche (#749). */
+let misses = 0;
 vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
   const id = url.split('/').pop()!;
   if (!init?.method) {
     const stored = vault.get(id);
+    if (!stored) misses += 1;
     return stored ? new Response(JSON.stringify(stored)) : new Response('', { status: 404 });
   }
   const result = applyBackupPut(vault.get(id) ?? null, JSON.parse(init.body as string), 1);
   if (result.status === 200) vault.set(id, result.stored);
+  // Wie der echte Server: Ein Konflikt liefert den aktuellen Stand mit.
+  if (result.status === 409) return new Response(JSON.stringify(result.current ? { data: result.current.data, rev: result.current.rev } : { rev: 0 }), { status: 409 });
   return new Response('{}', { status: result.status });
 });
 
@@ -154,5 +159,26 @@ describe('Passschlüssel im Ausweis', () => {
     expect(block.merge(pass(), pass()).passKey).toBeUndefined();
     expect(block.same(pass({ passKey: mine }), pass({ passKey: theirs }))).toBe(false);
     expect(block.same(pass({ passKey: mine }), pass({ passKey: mine }))).toBe(true);
+  });
+});
+
+describe('Abgleich ohne Fehlversuche (#749)', () => {
+  it('neue Blöcke werden angelegt statt ins Leere gelesen; ein zweites Gerät führt über den Konflikt zusammen', async () => {
+    vault.clear();
+    misses = 0;
+    const key = randomPassKey();
+    const a = wordsBlock('fehlversuch-a');
+    const b = wordsBlock('fehlversuch-b');
+    registerPassBlock(a.block);
+    registerPassBlock(b.block);
+    a.device.words = ['apfel'];
+    await syncPassBlocks(key, server);
+    await syncPassBlocks(key, server);
+    expect(misses).toBe(0);
+    // Ein anderes Gerät mit eigenem Stand: Konflikt liefert den Server-Stand, beide Wörter landen überall.
+    a.device.words = ['birne'];
+    await syncPassBlocks(key, server);
+    expect(a.device.words).toEqual(['apfel', 'birne']);
+    expect(misses).toBe(0);
   });
 });

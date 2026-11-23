@@ -106,6 +106,9 @@ export function passSyncSoon(delayMs = 1500): void {
   }, delayMs);
 }
 
+/** Ergebnis von `hasPassLock` je Spielercode in dieser Sitzung (#749). */
+const lockChecked = new Map<string, boolean>();
+
 /** Nach jeder Änderung: Schloss und Sicherung auf den neuen Stand bringen. Scheitert still, das nächste Mal klappt es. */
 export function passChanged(): void {
   syncPassEntry();
@@ -115,9 +118,10 @@ export function passChanged(): void {
   else if (pass.code) {
     // Gibt es das Schloss schon (dieses Gerät kam über den Rettungscode), darf der Ausweis nicht ohne PIN daneben liegen.
     const code = pass.code;
-    void hasPassLock(passServer, code)
-      .then((exists) => (exists ? undefined : updatePlayerLock(passServer, code, pass)))
-      .catch(() => undefined);
+    // Einmal je Sitzung nachsehen (#749): „kein Schloss“ zählt beim Server als Fehlversuch.
+    const checked = lockChecked.get(code);
+    const exists = checked !== undefined ? Promise.resolve(checked) : hasPassLock(passServer, code).then((found) => (lockChecked.set(code, found), found));
+    void exists.then((found) => (found ? undefined : updatePlayerLock(passServer, code, pass))).catch(() => undefined);
   }
   passSyncSoon();
 }
