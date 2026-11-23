@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-or-later",
-  "description": "Wissensrad – das Lehrbeispiel und die Vorlage für neue Spiele",
+  "description": "Wissensrad – Quiz-Brettspiel: über das Rad würfeln, Fragen aus sechs Wissensgebieten beantworten, Stücke sammeln",
   "exports": {
     ".": "./src/index.ts",
     "./meta": "./src/meta.ts",
