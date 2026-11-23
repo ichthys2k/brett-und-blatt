@@ -25,3 +25,11 @@ describe('Easter Egg: Tipps aufs Logo (#596)', () => {
     expect(tap(300)).toBe(true);
   });
 });
+
+describe('Easter Egg ist erreichbar (#596)', () => {
+  it('das Logo der Konsole ruft den Zähler auf (ging beim Entfernen der klassischen Darstellung verloren)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const frame = readFileSync(new URL('../src/console/ConsoleFrame.tsx', import.meta.url), 'utf8');
+    expect(frame).toMatch(/className="kns-brand"[^>]*onClick=\{logoTap\}/);
+  });
+});
