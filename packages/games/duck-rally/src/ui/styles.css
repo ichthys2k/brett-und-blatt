@@ -290,6 +290,50 @@
   max-width: 240px;
 }
 
+.dr-numpad-fraction {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.dr-key-go-wide {
+  grid-column: 1 / -1;
+}
+
+.dr-frac-prompt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+}
+
+.dr-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.05;
+  vertical-align: middle;
+}
+
+.dr-frac-num {
+  border-bottom: 2px solid currentColor;
+  padding: 0 0.15em;
+  min-width: 0.8em;
+  text-align: center;
+}
+
+.dr-frac-den {
+  padding: 0 0.15em;
+  min-width: 0.8em;
+  text-align: center;
+}
+
+.dr-frac-hint {
+  margin-top: 0.1rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--color-muted);
+  text-align: center;
+}
+
 .dr-prime-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

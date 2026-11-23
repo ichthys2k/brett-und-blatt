@@ -373,6 +373,42 @@ export function cardMoveIndexes(moves: unknown[]): Set<number> {
 }
 
 // ---------------------------------------------------------------------------
+// Hinweis am Fächer (#350): sagt in der Brille, was man gerade tun kann.
+
+export interface FanHintState {
+  /** Eine Karte ist gerade gegriffen. */
+  held: boolean;
+  /** Es gibt spielbare Handkarten. */
+  playable: boolean;
+  /** Mindestens eine spielbare Karte lässt sich allein spielen (sonst nur Züge mit mehreren Karten). */
+  single: boolean;
+  /** Schon angetippte Karten eines Mehrkartenzugs. */
+  picked: number;
+  /** Für eine Karte stehen Wahlknöpfe offen (Wunschfarbe u. ä.). */
+  choosing: boolean;
+  /** Vom Nachziehstapel darf gezogen werden. */
+  canDraw: boolean;
+  /** Aus der verdeckten Hand eines Nachbarn darf gezogen werden (Schwarzer Peter). */
+  canDrawFromNeighbor: boolean;
+}
+
+/** Zeilen des Hinweisschilds am eigenen Fächer; leer, wenn gerade nichts zu tun ist oder Knöpfe es schon sagen. */
+export function fanHint(s: FanHintState): string[] {
+  if (s.held) return ['Über der Tischmitte loslassen'];
+  if (s.choosing) return ['Daneben wählen, wie du', 'die Karte spielst'];
+  if (s.picked > 0) return [];
+  if (s.playable && s.single) {
+    const lines = ['Leuchtende Karte antippen', 'oder in die Mitte legen'];
+    if (s.canDraw) lines.push('Ziehen: Stapel antippen');
+    return lines;
+  }
+  if (s.playable) return ['Leuchtende Karten nacheinander', 'antippen, dann daneben bestätigen'];
+  if (s.canDrawFromNeighbor) return ['Leuchtende Karte des', 'Nachbarn antippen'];
+  if (s.canDraw) return ['Keine Karte passt:', 'leuchtenden Stapel antippen'];
+  return [];
+}
+
+// ---------------------------------------------------------------------------
 // Kartenflug (#366): Aus zwei aufeinanderfolgenden Sichten ergibt sich, woher eine neue Karte kam.
 
 /** Wo eine Karte losfliegt. */

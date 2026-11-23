@@ -2,5 +2,6 @@
 import type { DuckRallyMove, DuckRallyState } from './rules';
 
 export function describeMove(_view: DuckRallyState, move: DuckRallyMove): string {
-  return move.type === 'answer' ? `Antwort ${move.value}` : 'Strömung';
+  if (move.type !== 'answer') return 'Strömung';
+  return move.den !== undefined && move.den !== 1 ? `Antwort ${move.value}/${move.den}` : `Antwort ${move.value}`;
 }
