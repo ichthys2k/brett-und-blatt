@@ -7,6 +7,7 @@ export const SCENE_BY_GAME: Readonly<Record<string, string>> = {
   'duck-rally': 'bach',
   'wolves-sheep': 'nachtweide',
   'bible-quiz': 'schreibstube',
+  'treasure-ladder': 'schreibstube',
   hangman: 'schreibstube',
   'word-salad': 'schreibstube',
   'describe-duel': 'schreibstube',
