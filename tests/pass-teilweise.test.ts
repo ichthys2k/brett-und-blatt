@@ -28,6 +28,8 @@ vi.mock('../apps/web/src/lib/storage', () => ({
     loadPassPartial: () => store.get('teilweise') === true,
     savePassPartial: (v: boolean) => (v ? store.set('teilweise', true) : store.delete('teilweise')),
     loadLockSecrets: () => null,
+    loadAccountOffer: () => store.get('angebot') ?? null,
+    saveAccountOffer: (v: unknown) => store.set('angebot', v),
     loadCrestText: () => null,
   },
 }));
@@ -71,6 +73,16 @@ describe('Spielercode ohne PIN (#730)', () => {
     expect(store.get('schluessel')).toBeUndefined();
     expect(store.get('profil')).toEqual({ name: 'Mia', avatar: '🦊' });
     expect(store.get('geraet')).toBe('t-a');
+    // Ohne den ganzen Pass gibt es noch kein Angebot zum Verknüpfen (#731).
+    expect(store.get('angebot')).toBeUndefined();
+  });
+
+  it('ein Spielercode, dessen Schloss den Passschlüssel mitbringt, bietet das Verknüpfen an (#731)', async () => {
+    lockResult = { ...lockResult, passKey: 'schluessel' };
+    const { adoptCode, isPartialPass } = await import('../apps/web/src/lib/playerPass');
+    await adoptCode('🦊🐻🐸🐙');
+    expect(isPartialPass()).toBe(false);
+    expect(store.get('angebot')).toEqual({ state: 'offen' });
   });
 
   it('erzeugt im Zustand „teilweise“ keinen eigenen Passschlüssel', async () => {

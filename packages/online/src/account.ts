@@ -28,6 +28,16 @@ export type AccountProvider = (typeof ACCOUNT_PROVIDERS)[number];
 export const isAccountProvider = (value: unknown): value is AccountProvider => typeof value === 'string' && (ACCOUNT_PROVIDERS as readonly string[]).includes(value);
 
 /** Der Anmeldevorgang (state, nonce, Verifier) lebt so lange. */
+/**
+ * Kurzer Grund, wenn der Anbieter die Anmeldung mit `error` zurückschickt (#731): nur ein Fehlercode aus Kleinbuchstaben
+ * (z. B. `consent_required`) und eine AADSTS-Nummer aus der Beschreibung, nie freier Text. Leer, wenn nichts Brauchbares dabei ist.
+ */
+export function providerErrorReason(error: string | null, description: string | null): string {
+  const code = error && /^[a-z_]{1,40}$/.test(error) ? error : '';
+  const aadsts = /AADSTS\d{5,7}/.exec(description ?? '')?.[0] ?? '';
+  return [code, aadsts].filter(Boolean).join(' ');
+}
+
 export const FLOW_TTL_MS = 10 * 60 * 1000;
 /** Ein Ticket gilt so lange (Zeit für Verknüpfen oder Öffnen mit PIN). */
 export const TICKET_TTL_MS = 5 * 60 * 1000;

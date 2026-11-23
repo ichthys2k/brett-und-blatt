@@ -29,6 +29,7 @@ import {
   type PlayerPass,
 } from '@brett-und-blatt/ui/sync';
 import { cleanCrest } from '@brett-und-blatt/engine';
+import { afterLogin, parseOffer } from './accountOffer';
 import { updateClassesAfterProfileChange } from './classes';
 import { GAME_SERVER } from './online';
 import { passBook } from './passes';
@@ -192,10 +193,18 @@ export async function adoptCode(input: string): Promise<boolean | 'secret'> {
       storage.savePassPartial(true);
     }
     writePass(pass);
+    if (pass.passKey) offerAccountLink();
     passSyncSoon();
     return true;
   }
-  return connectSync(passBlock, input);
+  const ok = await connectSync(passBlock, input);
+  if (ok) offerAccountLink();
+  return ok;
+}
+
+/** Nach einer Anmeldung auf diesem Gerät: „Mit deinem Schulkonto verknüpfen?“ anbieten (#731), außer der Pass hat abgelehnt. */
+export function offerAccountLink(): void {
+  storage.saveAccountOffer(afterLogin(parseOffer(storage.loadAccountOffer())));
 }
 
 /** Öffnet einen Ausweis mit PIN oder Passwort. */
@@ -207,6 +216,7 @@ export async function adoptLocked(input: string, rawSecret: string): Promise<voi
   const { pass } = await openPassLock(passServer, code, secrets);
   writePass(pass);
   storage.saveLockSecrets(secrets);
+  offerAccountLink();
   passSyncSoon();
 }
 

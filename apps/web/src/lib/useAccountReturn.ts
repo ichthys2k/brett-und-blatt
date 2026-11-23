@@ -2,14 +2,8 @@ import type { AccountSession } from '@brett-und-blatt/ui/sync';
 import { useEffect, useRef, useState } from 'react';
 import { accountLabel, clearPendingAccount, linkWithAccount, openWithAccount, pinFor, returnedAccount, unlinkWithAccount, type ReturnedAccount } from './accountLogin';
 import { adoptAccountPass, isPassError, passForAccount } from './playerPass';
+import { accountErrorText } from './accountErrors';
 import { storage } from './storage';
-
-export const ACCOUNT_ERRORS: Record<string, string> = {
-  abgelaufen: 'Die Anmeldung ist abgelaufen. Bitte noch einmal anmelden.',
-  abgebrochen: 'Die Anmeldung wurde abgebrochen.',
-  anmeldung: 'Die Anmeldung beim Anbieter ist fehlgeschlagen. Bitte noch einmal versuchen.',
-  'nicht-eingerichtet': 'Die Anmeldung mit diesem Anbieter ist auf dem Spieleserver noch nicht eingerichtet.',
-};
 
 /**
  * Rückkehr vom Anbieter (`#/konto?ticket=…`, #154): Ticket einlösen, dann verknüpfen, öffnen oder lösen. Aus
@@ -18,7 +12,7 @@ export const ACCOUNT_ERRORS: Record<string, string> = {
  */
 export function useAccountReturn(ticket: string | undefined, error: string | undefined, reason: string | undefined, confirmReplace: (text: string) => Promise<boolean>) {
   const [state, setState] = useState<ReturnedAccount | null>(null);
-  const [message, setMessage] = useState<string | null>(error ? `${ACCOUNT_ERRORS[error] ?? 'Die Anmeldung ist fehlgeschlagen.'}${reason ? ` (Grund: ${reason})` : ''}` : null);
+  const [message, setMessage] = useState<string | null>(() => accountErrorText(error, reason));
   const [busy, setBusy] = useState(!!ticket && !error);
   const [withPin, setWithPin] = useState(false);
   const [pin, setPin] = useState('');
@@ -90,6 +84,16 @@ export function useAccountReturn(ticket: string | undefined, error: string | und
         else throw failure;
       }
     });
+
+  // Anmelden auf einem neuen Gerät ohne PIN: gleich öffnen, ein Klick genügt (#731). Mit PIN wartet die Seite auf die Eingabe.
+  const autoOpened = useRef(false);
+  useEffect(() => {
+    if (!state || autoOpened.current || state.intent !== 'login' || !state.exists || state.pin) return;
+    autoOpened.current = true;
+    void open();
+    // `open` hängt nur an `state`, das hier geprüft wird.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
 
   const unlink = () =>
     run(async (session) => {

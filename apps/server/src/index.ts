@@ -10,6 +10,7 @@ import {
   buildAuthorizeUrl,
   createAccountLock,
   isAccountProvider,
+  providerErrorReason,
   openAccountLock,
   randomToken,
   saveAccountLock,
@@ -960,7 +961,11 @@ export default {
       const flow = taken ? (JSON.parse(taken) as FlowRecord) : null;
       const back = (query: string): Response => Response.redirect(`${flow?.returnTo ?? env.ALLOWED_ORIGINS.split(',')[0]!.trim()}/#/konto?${query}`, 302);
       if (!flow || flow.provider !== provider || Date.now() > flow.at + FLOW_TTL_MS) return back('fehler=abgelaufen');
-      if (url.searchParams.get('error') || !code || code.length > 2048) return back('fehler=abgebrochen');
+      const providerError = url.searchParams.get('error');
+      if (providerError || !code || code.length > 2048) {
+        const reason = providerErrorReason(providerError, url.searchParams.get('error_description'));
+        return back(`fehler=abgebrochen${reason ? `&grund=${encodeURIComponent(reason)}` : ''}`);
+      }
       if (!credentials || !env.PASS_PEPPER) return back('fehler=nicht-eingerichtet');
       const done = await exchangeCode({ provider, clientId: credentials.clientId, clientSecret: credentials.clientSecret, redirectUri, code, verifier: flow.verifier, nonce: flow.nonce });
       if (!done.ok) return back(`fehler=anmeldung&grund=${encodeURIComponent(`${done.reason}${'detail' in done && done.detail ? ` ${done.detail}` : ''}`)}`);

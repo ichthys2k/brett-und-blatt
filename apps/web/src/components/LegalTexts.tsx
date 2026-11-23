@@ -216,7 +216,9 @@ export function PrivacyText() {
         jederzeit im Pass lösen, dann wird das Schloss gelöscht; es verfällt sonst nach 400 Tagen ohne Abruf. Der Prüfwert ist ein Pseudonym und zählt als
         personenbezogenes Datum. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO) durch die Verknüpfung. Kinder unter 16 Jahren brauchen
         dafür das Einverständnis ihrer Eltern; Schulen entscheiden selbst, ob Schülerkonten Apps von außen anmelden dürfen. Ohne Verknüpfung wird nichts an
-        Google oder Microsoft übermittelt.
+        Google oder Microsoft übermittelt. Scheitert eine Anmeldung, reicht der Spieleserver nur den kurzen Fehlercode des Anbieters an deinen Browser
+        weiter, damit er dir eine passende Meldung zeigen kann; gespeichert wird davon nichts. Nach der ersten Anmeldung auf einem Gerät fragt der Pass einmal,
+        ob du ein Konto verknüpfen möchtest; ob und wann er wieder fragen darf, merkt sich nur dein Gerät.
       </p>
       <p>
         <strong>Turniere:</strong> Wenn du ein Turnier anlegst, dich einschreibst oder die Turnierseite öffnest, speichert der Spieleserver in der EU den

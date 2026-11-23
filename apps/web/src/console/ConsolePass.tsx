@@ -2,7 +2,7 @@ import { KnsBanner, KnsButton, KnsChoiceRow, KnsEmpty, KnsLinkRow, KnsList, KnsL
 import { useMemo, useState } from 'react';
 import { Avatar } from '../components/Avatar';
 import { ConsoleProfileForm } from './ConsoleProfileForm';
-import { ConsoleAccountLinks, ConsolePlayerPass } from './pass/PassAccount';
+import { ConsoleAccountLinks, ConsoleAccountOffer, ConsolePlayerPass } from './pass/PassAccount';
 import { t } from '../i18n';
 import { pinnedList } from '../lib/chronik';
 import { hasReplay, loadBookRecent, loadChronik, pinGame, unpinGame } from '../lib/chronikStore';
@@ -140,6 +140,7 @@ export function ConsolePass({ tab }: { tab?: string }) {
             {current === 'overview' && (
               <>
                 <ConsolePartialPass link={Boolean(GAME_SERVER)} />
+                {GAME_SERVER && <ConsoleAccountOffer />}
                 <ConsoleRescue />
                 <KnsSection>
                   <ConsoleShare online={Boolean(GAME_SERVER)} />
@@ -187,6 +188,7 @@ export function ConsoleAccount() {
         </header>
         {GAME_SERVER ? (
           <>
+            <ConsoleAccountOffer />
             <ConsoleAccountLinks />
             <ConsolePlayerPass onChange={() => setVersion((v) => v + 1)} />
           </>
