@@ -1,5 +1,5 @@
 import { collectionFromStored, dueRowIds, encodePairsOption, livePacks, packProblem, packsOf, sanitizeLearnBook, type UserPack } from '@brett-und-blatt/engine';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 /** Wo die Bibliothek eines Passes liegt (Pass-Block `bibliothek`, je Pass getrennt). */
 export const LIBRARY_KEY = 'brett-und-blatt:bibliothek';
@@ -28,16 +28,85 @@ function dueRows(col: ReturnType<typeof loadLibrary>['col'], pack: UserPack): Se
 }
 
 /**
+ * Ein importiertes Anki-Paket als Quelle für Paare (#581): je Stapel mit Paaren ein `UserPack`, dazu die heute fälligen Zeilen aus dem
+ * Lernstand des Pakets selbst (nicht aus dem Lernbuch der eigenen Sammlung).
+ */
+export interface ImportedPairs {
+  id: string;
+  name: string;
+  decks: UserPack[];
+  due: (rowIds: string[]) => Set<string>;
+}
+
+let importedSource: (() => Promise<ImportedPairs[]>) | null = null;
+
+/** Die Web-App meldet hier an, woher die importierten Anki-Pakete kommen (IndexedDB, nur im Browser). */
+export function setImportedPairsSource(source: (() => Promise<ImportedPairs[]>) | null): void {
+  importedSource = source;
+}
+
+/** Eine Zeile im Auswahlfeld: ein Paket der eigenen Bibliothek oder ein Stapel eines importierten Anki-Pakets. */
+interface Choice {
+  key: string;
+  label: string;
+  pack: UserPack;
+  due: () => Set<string>;
+}
+
+/** Name im Spiel: Stapel eines importierten Pakets mit dem Paketnamen davor (wie beim Übernehmen nach „Eigene Paare“). */
+export const importedDeckName = (pkg: string, deck: string): string => (deck.includes(pkg) ? deck : `${pkg}: ${deck}`);
+
+/**
  * Auswahl eines eigenen Pakets in der Einrichtung (#101): trägt eine zufällige Auswahl der Paare als Wert der verborgenen Option ein.
- * Nur Pakete mit genug Paaren stehen zur Wahl; „Pakete verwalten“ führt in die Bibliothek.
+ * Zur Wahl stehen die Pakete der eigenen Bibliothek und (#581) die Stapel importierter Anki-Pakete, jeweils nur mit genug Paaren;
+ * „Fällige Karten bevorzugen“ nutzt den Lernstand der jeweiligen Quelle. „Pakete verwalten“ führt in die Bibliothek.
  */
 export function PackPicker({ options, setOption, optionId = 'pack' }: { options: Record<string, string>; setOption: (id: string, value: string) => void; optionId?: string }) {
-  const [{ col, packs: library }] = useState(loadLibrary);
-  const packs = livePacks(library).filter((pack) => !packProblem(pack));
+  const [own] = useState<Choice[]>(() => {
+    const { col, packs } = loadLibrary();
+    return livePacks(packs)
+      .filter((pack) => !packProblem(pack))
+      .map((pack) => ({ key: `own:${pack.id}`, label: pack.name, pack, due: () => dueRows(col, pack) }));
+  });
+  const [imported, setImported] = useState<{ id: string; name: string; choices: Choice[] }[]>([]);
+  useEffect(() => {
+    if (!importedSource) return;
+    let cancelled = false;
+    importedSource().then(
+      (list) => {
+        if (cancelled) return;
+        setImported(
+          list
+            .map((pkg) => ({
+              id: pkg.id,
+              name: pkg.name,
+              choices: pkg.decks
+                .filter((deck) => !packProblem(deck))
+                .map((deck) => ({
+                  key: `apkg:${pkg.id}:${deck.id}`,
+                  label: deck.name,
+                  pack: { ...deck, name: importedDeckName(pkg.name, deck.name) },
+                  due: () => pkg.due(deck.rows.map((row) => row.id)),
+                })),
+            }))
+            .filter((pkg) => pkg.choices.length > 0),
+        );
+      },
+      () => undefined,
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const all = [...own, ...imported.flatMap((pkg) => pkg.choices)];
   const [preferDue, setPreferDue] = useState(true);
   const [chosen, setChosen] = useState('');
-  const choose = (pack: UserPack, prefer: boolean) => setOption(optionId, encodePairsOption(pack, (n) => Math.floor(Math.random() * n), prefer ? dueRows(col, pack) : undefined));
-  const dueCount = chosen ? dueRows(col, packs.find((p) => p.id === chosen) ?? { id: '', name: '', rows: [], at: 0 }).size : 0;
+  const [dueCount, setDueCount] = useState(0);
+  const choose = (choice: Choice, prefer: boolean) => {
+    const due = choice.due();
+    setDueCount(due.size);
+    setOption(optionId, encodePairsOption(choice.pack, (n) => Math.floor(Math.random() * n), prefer ? due : undefined));
+  };
   const current = options[optionId] ?? '';
   let currentName = '';
   try {
@@ -45,6 +114,11 @@ export function PackPicker({ options, setOption, optionId = 'pack' }: { options:
   } catch {
     currentName = '';
   }
+  const option = (choice: Choice) => (
+    <option key={choice.key} value={choice.key}>
+      {choice.label} ({choice.pack.rows.length} Paare)
+    </option>
+  );
   return (
     <fieldset className="space-y-2 rounded-xl border border-line p-3">
       <legend className="px-1 text-sm">Eigenes Paket</legend>
@@ -58,30 +132,37 @@ export function PackPicker({ options, setOption, optionId = 'pack' }: { options:
           </button>
         </p>
       )}
-      {packs.length > 0 ? (
+      {all.length > 0 ? (
         <select
           className="min-h-11 w-full rounded-xl border border-line bg-surface px-3"
           aria-label="Eigenes Paket wählen"
           value=""
           onChange={(event) => {
-            const pack = packs.find((p) => p.id === event.target.value);
-            if (pack) {
-              setChosen(pack.id);
-              choose(pack, preferDue);
+            const choice = all.find((c) => c.key === event.target.value);
+            if (choice) {
+              setChosen(choice.key);
+              choose(choice, preferDue);
             }
           }}
         >
           <option value="">{currentName ? 'Anderes Paket wählen …' : 'Paket wählen …'}</option>
-          {packs.map((pack) => (
-            <option key={pack.id} value={pack.id}>
-              {pack.name} ({pack.rows.length} Paare)
-            </option>
-          ))}
+          {imported.length === 0 ? (
+            own.map(option)
+          ) : (
+            <>
+              {own.length > 0 && <optgroup label="Eigene Paare">{own.map(option)}</optgroup>}
+              {imported.map((pkg) => (
+                <optgroup key={pkg.id} label={`📦 ${pkg.name} (Anki-Paket)`}>
+                  {pkg.choices.map(option)}
+                </optgroup>
+              ))}
+            </>
+          )}
         </select>
       ) : (
         <p className="text-sm text-muted">Noch kein Paket mit mindestens 6 Paaren.</p>
       )}
-      {packs.length > 0 && (
+      {all.length > 0 && (
         <label className="flex min-h-11 items-center gap-2 text-sm">
           <input
             type="checkbox"
@@ -89,8 +170,8 @@ export function PackPicker({ options, setOption, optionId = 'pack' }: { options:
             checked={preferDue}
             onChange={(event) => {
               setPreferDue(event.target.checked);
-              const pack = packs.find((p) => p.id === chosen);
-              if (pack) choose(pack, event.target.checked);
+              const choice = all.find((c) => c.key === chosen);
+              if (choice) choose(choice, event.target.checked);
             }}
           />
           <span>

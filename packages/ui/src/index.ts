@@ -90,7 +90,7 @@ export { DIE_ROLL_MS, Die3D, useRollCounter, type Die3DProps } from './dice/Die3
 export { WordInput, type WordInputProps } from './words/WordInput';
 export { ScorePop, useEventCounter, useLatestEvent, type ScorePopProps } from './effects/ScorePop';
 export { PlayerCrest, CREST_ORNAMENT_MIN_SIZE, type PlayerCrestProps } from './crest/PlayerCrest';
-export { PackPicker, LIBRARY_KEY, LEARN_KEY } from './packs/PackPicker';
+export { PackPicker, LIBRARY_KEY, LEARN_KEY, setImportedPairsSource, importedDeckName, type ImportedPairs } from './packs/PackPicker';
 export {
   RoundSummary,
   calculateRanks,

@@ -1,5 +1,5 @@
 import { ApkgError, PACK_NAME_MAX, PACK_PAIRS_MIN, PACK_ROWS_MAX, livePacks, packProblem, packsOf, savePackRows, withoutScheduling, type ApkgData, type UserPack } from '@brett-und-blatt/engine';
-import { KnsActionRow, KnsBanner, KnsButton, KnsConfirm, KnsDialog, KnsEmpty, KnsField, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
+import { importedDeckName, KnsActionRow, KnsBanner, KnsButton, KnsConfirm, KnsDialog, KnsEmpty, KnsField, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { setActiveCardSetId, useActiveCardSetId } from '../../lib/activeCardSet';
 import { setActiveSheetPackageId, useActiveSheetPackageId } from '../../lib/activeSheetPackage';
@@ -325,7 +325,7 @@ function ApkgActions({ pack, onClose, onChanged, onNote }: { pack: PackSummary; 
       let col = loadCollection();
       let count = 0;
       for (const view of packsOf(stored.pack.collection)) {
-        col = savePackRows(col, null, view.name.includes(pack.name) ? view.name : `${pack.name}: ${view.name}`, view.rows.map((r) => ({ a: r.a, b: r.b }))).col;
+        col = savePackRows(col, null, importedDeckName(pack.name, view.name), view.rows.map((r) => ({ a: r.a, b: r.b }))).col;
         count += view.rows.length;
       }
       if (count === 0) return onNote('In diesem Paket stecken keine Paare (Notizen mit zwei Textfeldern, ohne Bild und Ton).');
