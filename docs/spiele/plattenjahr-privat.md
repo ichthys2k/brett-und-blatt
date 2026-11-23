@@ -1,20 +1,20 @@
-# Plan: Hörband – privates Lieder-Zeitstrahl-Spiel mit Spotify (unverlinkt)
+# Plan: Plattenjahr – privates Lieder-Zeitstrahl-Spiel mit Spotify (unverlinkt)
 
 Nov 23, 2026 · Entwurf zur Freigabe durch Cornelius · [Issue #759](https://github.com/ichthys2k/brett-und-blatt/issues/759)
 
 ## Kurzfassung
 
-Cornelius möchte ein Lieder-Zeitstrahl-Spiel mit echter Musik aus seinem Spotify-Premium-Konto **in Brett & Blatt**, aber nicht öffentlich angeboten: ohne QR-Codes, nicht in der Bibliothek, nur über einen Direktlink. Arbeitstitel **Hörband**, Spiel-id `song-band`.
+Cornelius möchte ein Lieder-Zeitstrahl-Spiel mit echter Musik aus seinem Spotify-Premium-Konto **in Brett & Blatt**, aber nicht öffentlich angeboten: ohne QR-Codes, nicht in der Bibliothek, nur über einen Direktlink. Name **Plattenjahr**, Spiel-id `record-year`.
 
 - **Musik nur aus eigenen Spotify-Playlists** – keine Liedliste im Repo, keine Klangdateien.
-- **Unverlinkt:** neuer Steckbrief-Schalter `unlisted: true`. Das Spiel erscheint weder in der Bibliothek noch in Suche, Reitern, Bildschirmfotos oder Kacheln, öffnet aber über `#/neu/song-band`.
+- **Unverlinkt:** neuer Steckbrief-Schalter `unlisted: true`. Das Spiel erscheint weder in der Bibliothek noch in Suche, Reitern, Bildschirmfotos oder Kacheln, öffnet aber über `#/neu/record-year`.
 - **Die echte Sperre ist Spotify, nicht ein Geheimcode.** Der Quellcode ist öffentlich (AGPL), ein Code in der Seite wäre also für jeden lesbar. Eine Spotify-App im Entwicklermodus können aber nur die Premium-Konten benutzen, die der Besitzer der App von Hand einträgt (Stand 2026: höchstens 25). Ohne eingetragenes Konto läuft kein einziges Lied.
 - **Die Client-ID steht nicht im Repo:** Wer spielen will, legt im Spotify-Entwicklerbereich eine eigene App an und trägt deren Client-ID einmal im Spiel ein (nur auf dem Gerät gespeichert). Das Repo enthält damit nur eine allgemeine Anbindung „eigene Spotify-App verbinden“.
 - **Nur an einem Gerät:** Solo, Hot-Seat und Tisch-Bildschirm. Nicht online, nicht in der VR-App, nicht im SNES-ROM.
 
 ## Bewusst getroffene Abweichung von Zeitband
 
-[`zeitband.md`](zeitband.md) (W-040, Issue #58) legt für das öffentliche Spiel fest: „Keine echten Hits, kein Spotify.“ Das gilt dort weiter. Hörband ist eine **private Ausnahme**, die Cornelius am 23.11.2026 ausdrücklich gewählt hat („Nur Spotify, unverlinkt“). Die Risiken stehen unten und bleiben bestehen.
+[`zeitband.md`](zeitband.md) (W-040, Issue #58) legt für das öffentliche Spiel fest: „Keine echten Hits, kein Spotify.“ Das gilt dort weiter. Plattenjahr ist eine **private Ausnahme**, die Cornelius am 23.11.2026 ausdrücklich gewählt hat („Nur Spotify, unverlinkt“). Die Risiken stehen unten und bleiben bestehen.
 
 ## Risiken (ehrlich)
 
@@ -28,7 +28,7 @@ Cornelius möchte ein Lieder-Zeitstrahl-Spiel mit echter Musik aus seinem Spotif
 
 ## Spielidee
 
-Die Regeln übernimmt Hörband von Zeitband, nicht von Hitster:
+Die Regeln übernimmt Plattenjahr von Zeitband, nicht von Hitster:
 
 - **Ein gemeinsames Band** in der Tischmitte statt einer eigenen Reihe je Person.
 - **Alle legen gleichzeitig und verdeckt** eine Kerbe in eine Lücke des Bands, während das Lied läuft. Im Hot-Seat legen alle nacheinander mit Übergabe, bei Tisch-Bildschirm und Handy gleichzeitig.
@@ -50,9 +50,9 @@ Die Regeln übernimmt Hörband von Zeitband, nicht von Hitster:
 ## Umsetzung in Brett & Blatt
 
 - **Schalter `unlisted`** in `GameInfo` (`packages/engine`): `registry.ts` blendet aus wie bei `draft`, `findGame` findet das Spiel weiter. Rauchtest, Bildschirmfotos, Platz-Messung und Controller-Audit überspringen `unlisted` wie `draft`. Die Konsolen-Eignung bekommt trotzdem eine Zeile in `controllerGrades.json` (mit Steuerkreuz und A spielbar). Die Spielseite und `#/spiele` zeigen es nicht, die Sitemap ebenfalls nicht.
-- **Spielmodul `packages/games/song-band`:** 1 bis 8 Plätze, `modes: ['solo', 'hotseat']`, gleichzeitige Züge `placeMark` und `confirm`. Jahr, Titel und Interpret der laufenden Karte stehen erst nach der Auflösung in der Sicht. Die Sicht nennt vor der Auflösung nur eine neutrale Kartenkennung. Die Oberfläche des Gastgebers sucht dazu die Spotify-URI in ihrem selbst geladenen Deck und spielt sie ab, zeigt aber nichts davon an. `describeMove` mit Zugtexten, Bot „Ohrwurm“ mit Unschärfe je Stufe (wie der Zeitfuchs).
-- **Tests:** `gameContractChecks` mit einem erfundenen Testdeck ohne Spotify, Regeltests für Wertung, gleiche Jahre und Ansage-Bonus. Prüfstand mit `PRUEFSTAND_SPIELE=song-band`.
-- **Spotify-Anbindung in eigener Datei** `packages/games/song-band/src/ui/spotify.ts`: PKCE-Anmeldung, Playlists, Prüfliste, Wiedergabe. Keine Fremdbibliothek. Das SDK lädt Spotify von `sdk.scdn.co`, das kommt in `THIRD_PARTY.md` als externer Dienst.
+- **Spielmodul `packages/games/record-year`:** 1 bis 8 Plätze, `modes: ['solo', 'hotseat']`, gleichzeitige Züge `placeMark` und `confirm`. Jahr, Titel und Interpret der laufenden Karte stehen erst nach der Auflösung in der Sicht. Die Sicht nennt vor der Auflösung nur eine neutrale Kartenkennung. Die Oberfläche des Gastgebers sucht dazu die Spotify-URI in ihrem selbst geladenen Deck und spielt sie ab, zeigt aber nichts davon an. `describeMove` mit Zugtexten, Bot „Ohrwurm“ mit Unschärfe je Stufe (wie der Zeitfuchs).
+- **Tests:** `gameContractChecks` mit einem erfundenen Testdeck ohne Spotify, Regeltests für Wertung, gleiche Jahre und Ansage-Bonus. Prüfstand mit `PRUEFSTAND_SPIELE=record-year`.
+- **Spotify-Anbindung in eigener Datei** `packages/games/record-year/src/ui/spotify.ts`: PKCE-Anmeldung, Playlists, Prüfliste, Wiedergabe. Keine Fremdbibliothek. Das SDK lädt Spotify von `sdk.scdn.co`, das kommt in `THIRD_PARTY.md` als externer Dienst.
 - **CSP:** Die Hauptseite (`apps/web/csp.ts`) erlaubt nur eigene Skripte. Damit sie streng bleibt, läuft die Spotify-Wiedergabe in einer **eigenen Seite `spotify.html`** mit eigener CSP (`script-src https://sdk.scdn.co`, `connect-src https://api.spotify.com https://accounts.spotify.com`, `frame-src https://sdk.scdn.co`). Das Spiel spricht mit ihr per `postMessage` über ein unsichtbares iframe. Die Seite ist zugleich die OAuth-Rückleitung.
 - **Nicht dabei:** Spieleserver (`onlineGames`), VR-Katalog, SNES, Lernpakete, Turniere, Musik-Playlist der Plattform (`ownMusic: true`, die Hintergrundmusik verstummt).
 
@@ -75,4 +75,4 @@ Jeder Schritt auf eigenem Zweig mit `corepack pnpm check`, Rauchtest der übrige
 
 ## Offene Fragen an Cornelius
 
-- [ ] Name „Hörband“ und id `song-band` in Ordnung?
+- [x] Name: **Plattenjahr**, id `record-year` (23.11.2026; Arbeitstitel war „Hörband“).
