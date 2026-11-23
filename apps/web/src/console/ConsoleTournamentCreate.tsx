@@ -276,8 +276,8 @@ function StepWho({ d }: { d: TournamentDraft }) {
  * Turnier anlegen in der Konsole (#645), Muster „Schritte“: derselbe Entwurf wie die klassische Seite
  * (`lib/useTournamentDraft.ts`), drei Schritte aus Zeilen, LB/RB wechselt den Schritt, „Weiter“ bzw. „Anlegen“ unten.
  */
-export function ConsoleTournamentCreate({ profile, onClose }: { profile: Profile; onClose: () => void }) {
-  const d = useTournamentDraft(profile, true);
+export function ConsoleTournamentCreate({ profile, onClose, presetGame }: { profile: Profile; onClose: () => void; presetGame?: string }) {
+  const d = useTournamentDraft(profile, true, presetGame);
   const go = (next: number) => {
     if (next < 0 || next > 2 || (next > d.step && !d.canAdvance)) return;
     d.setStep(next);
