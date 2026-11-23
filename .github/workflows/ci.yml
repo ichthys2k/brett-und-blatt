@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      bilder_neu:
+        description: 'Bildschirmfotos und Clips komplett neu erzeugen (sonst nur geänderte Spiele, #723)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -133,13 +138,34 @@ jobs:
       # Bildschirmfotos aller Spiele für die Spielseite (#717): mitten in der Partie, Handy und Fernseher, hell und dunkel,
       # dazu Micro-Trailer von 4 Sekunden für die Kacheln (#720, braucht ffmpeg).
       # Nur vor der Veröffentlichung; Bilder und Clips kommen in dist/, nicht ins Repo.
+      # Nur geänderte Spiele neu (#723): Der Bestand des letzten Laufs liegt im Zwischenspeicher der Actions;
+      # komplett neu über „Run workflow“ mit dem Haken bilder_neu.
+      - name: Bestand der Bildschirmfotos holen
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .bildschirmfotos-bestand
+          key: bildschirmfotos-${{ github.run_id }}
+          restore-keys: bildschirmfotos-
+
       - name: ffmpeg für die Micro-Trailer
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
 
       - name: Bildschirmfotos und Micro-Trailer der Spiele
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        run: node scripts/bildschirmfotos.mjs
+        run: node scripts/bildschirmfotos.mjs --bestand .bildschirmfotos-bestand ${{ inputs.bilder_neu && '--alle' || '' }}
+
+      - name: Bestand der Bildschirmfotos merken
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: rm -rf .bildschirmfotos-bestand && cp -r apps/web/dist/bildschirmfotos .bildschirmfotos-bestand
+
+      - name: Bestand der Bildschirmfotos speichern
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .bildschirmfotos-bestand
+          key: bildschirmfotos-${{ github.run_id }}
 
       - name: Gebaute App für GitHub Pages bereitstellen
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
