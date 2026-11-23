@@ -26,6 +26,13 @@ export interface InputPlan {
 
 const typesOf = (game: GameMessage) => new Set(game.legalMoves.map((m) => (m as { type?: string }).type ?? ''));
 
+/** Enten-Rallye, Bruchrechnen: „5/12“ wird zu Zähler und Nenner, „3“ zu einer ganzen Zahl. */
+export function fractionMove(text: string): { type: 'answer'; value: number; den?: number } {
+  const m = /^\s*(\d+)\s*(?:\/\s*(\d+))?\s*$/.exec(text);
+  if (!m) return { type: 'answer', value: Number.NaN };
+  return m[2] === undefined ? { type: 'answer', value: Number(m[1]) } : { type: 'answer', value: Number(m[1]), den: Number(m[2]) };
+}
+
 export function inputPlan(game: GameMessage): InputPlan | null {
   const me = game.yourSeat;
   if (me === null || game.result) return null;
@@ -34,11 +41,13 @@ export function inputPlan(game: GameMessage): InputPlan | null {
   switch (game.gameId) {
     case 'duck-rally': {
       if (!types.has('answer')) return null;
-      const problem = (view as { racers: { currentProblem: { prompt: string; options: number[] | null } | null }[] }).racers[me]?.currentProblem;
+      const problem = (view as { racers: { currentProblem: { kind?: string; prompt: string; options: number[] | null } | null }[] }).racers[me]?.currentProblem;
       if (!problem) return null;
       const spec: InputSpec = problem.options
         ? { kind: 'choice', prompt: problem.prompt, options: problem.options.map((n) => ({ label: String(n), move: { type: 'answer', value: n } })) }
-        : { kind: 'number', prompt: problem.prompt, make: (value) => ({ type: 'answer', value }) };
+        : problem.kind === 'fraction'
+          ? { kind: 'text', prompt: `${problem.prompt} (gekürzt, z. B. 5/12)`, make: (text) => fractionMove(text) }
+          : { kind: 'number', prompt: problem.prompt, make: (value) => ({ type: 'answer', value }) };
       return { spec, hide: ['answer'] };
     }
     case 'estimate': {

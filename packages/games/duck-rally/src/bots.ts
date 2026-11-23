@@ -1,5 +1,5 @@
 import type { BotDefinition, BotLevel } from '@brett-und-blatt/engine';
-import { COUNTDOWN_MS, solveMathProblem, type DuckRallyMove, type DuckRallyState } from './rules';
+import { COUNTDOWN_MS, solveAnswer, type DuckRallyMove, type DuckRallyState } from './rules';
 
 /** Bedenkzeit pro Aufgabe in Millisekunden: [Basis, Zufallsspanne]. */
 const THINK_MS: Record<BotLevel, [number, number]> = {
@@ -26,7 +26,8 @@ export const duckRallyBot: BotDefinition<DuckRallyState, DuckRallyMove> = {
       return { type: 'answer', value: 0 };
     }
 
-    const exact = solveMathProblem(problem);
+    const exactAnswer = solveAnswer(problem);
+    const exact = exactAnswer.value;
 
     // Auf leicht und mittel passiert gelegentlich ein Rechenfehler (höchstens einmal je Stufe)
     if (racer.stepMistakes === 0 && rng.chance(MISTAKE_CHANCE[level])) {
@@ -37,18 +38,18 @@ export const duckRallyBot: BotDefinition<DuckRallyState, DuckRallyMove> = {
         }
       } else {
         const offset = rng.pick([-2, -1, 1, 2, 10] as const);
-        return { type: 'answer', value: Math.max(0, exact + offset) };
+        return { type: 'answer', ...exactAnswer, value: Math.max(0, exact + offset) };
       }
     }
 
-    return { type: 'answer', value: exact };
+    return { type: 'answer', ...exactAnswer };
   },
   delayMs({ view, seat, level, rng }) {
     const racer = view.racers[seat];
     const problem = racer?.currentProblem;
     const [base, spread] = THINK_MS[level];
-    // Gleichungen und Prozentaufgaben dauern auch für Menschen einen kleinen Moment länger
-    const extra = problem?.kind === 'algebra' || problem?.kind === 'percent' ? 600 : 0;
+    // Gleichungen, Prozent- und Bruchaufgaben dauern auch für Menschen einen Moment länger
+    const extra = problem?.kind === 'fraction' ? 1_200 : problem?.kind === 'algebra' || problem?.kind === 'percent' ? 600 : 0;
     // Zu Beginn zählt die Oberfläche „3, 2, 1, los!“ herunter – so lange wartet auch der Bot.
     const fresh = view.ticks === 0 && view.racers.every((r) => r.solvedCount === 0 && r.mistakes === 0);
     return base + Math.floor(rng.next() * spread) + extra + (fresh ? COUNTDOWN_MS : 0);
