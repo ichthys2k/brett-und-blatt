@@ -10,10 +10,10 @@ export interface LoadedGame {
   ui: GameUi;
 }
 
-/** Alle Spiele, die angeboten werden – ohne Entwürfe (`draft`), die noch in Arbeit sind. */
-export const games = gameInfos.filter((game) => !game.draft);
+/** Alle Spiele, die angeboten werden – ohne Entwürfe (`draft`) und ohne unverlinkte Spiele (`unlisted`). */
+export const games = gameInfos.filter((game) => !game.draft && !game.unlisted);
 
-/** Findet auch Entwürfe, damit sie sich über `#/neu/<id>` testen lassen. */
+/** Findet auch Entwürfe und unverlinkte Spiele, damit sie sich über `#/neu/<id>` öffnen lassen. */
 export function findGame(id: string): GameInfo | undefined {
   return gameInfos.find((game) => game.id === id);
 }

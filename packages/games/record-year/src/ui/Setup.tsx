@@ -1,0 +1,237 @@
+import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsInfoRow, KnsSection, KnsTextRow } from '@brett-und-blatt/ui';
+import { useEffect, useMemo, useState } from 'react';
+import { MAX_YEAR, MIN_YEAR, parseDeck, serializeDeck, DEMO_DECK, type DeckSong } from '../deck';
+import { hasToken, isClientId, logout, openLogin, playlistSongs, playlists, redirectUri, saveClientId, storedClientId, type SpotifyPlaylist } from './spotify';
+
+/*
+ * Einrichtung von Plattenjahr (#759): eigene Spotify-App verbinden, Playlist wählen, Jahre prüfen.
+ * Alles bleibt auf diesem Gerät: Client-ID, Schlüssel, geladene Lieder und Korrekturen.
+ */
+
+const LAST_KEY = 'bub-plattenjahr:playlist';
+const songsKey = (id: string) => `bub-plattenjahr:lieder:${id}`;
+const fixesKey = (id: string) => `bub-plattenjahr:korrektur:${id}`;
+
+function load<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+function store(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* ohne Speicher gilt die Auswahl nur bis zum Neuladen */
+  }
+}
+
+/** Korrekturen je Lied: Jahr, oder 0 = nicht mitspielen. */
+type Fixes = Record<string, number>;
+
+export function applyFixes(songs: DeckSong[], fixes: Fixes): DeckSong[] {
+  return songs.map((song) => (song.u in fixes ? { ...song, y: fixes[song.u]! } : song)).filter((song) => song.y >= MIN_YEAR && song.y <= MAX_YEAR);
+}
+
+/** Verdächtige Jahre: Best-of- und Remaster-Alben tragen oft ein späteres Jahr als das Lied. */
+const suspicious = (song: DeckSong) => /remaster|best of|greatest|hits|collection|anniversary|deluxe|live|version/i.test(song.t) || song.y === 0;
+
+const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+export function RecordYearSetup({ options, setOption }: { options: Record<string, string>; setOption: (id: string, value: string) => void }) {
+  const [clientInput, setClientInput] = useState(storedClientId);
+  const [client, setClient] = useState(storedClientId);
+  const [loggedIn, setLoggedIn] = useState(hasToken);
+  const [lists, setLists] = useState<SpotifyPlaylist[] | null>(null);
+  const [chosen, setChosen] = useState(() => load<string>(LAST_KEY, ''));
+  const [songs, setSongs] = useState<DeckSong[] | null>(() => (chosen ? load<DeckSong[] | null>(songsKey(chosen), null) : null));
+  const [fixes, setFixes] = useState<Fixes>(() => (chosen ? load<Fixes>(fixesKey(chosen), {}) : {}));
+  const [review, setReview] = useState(false);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+
+  const deck = useMemo(() => (songs ? applyFixes(songs, fixes) : null), [songs, fixes]);
+  const current = parseDeck(options.deck);
+  const usingPlaylist = current !== DEMO_DECK;
+
+  // Gewählte Playlist in die verborgene Option schreiben (auch nach dem Neuladen der Seite).
+  useEffect(() => {
+    if (deck && deck.length >= 2) setOption('deck', serializeDeck(deck));
+    else setOption('deck', 'probe');
+    // setOption ändert sich mit jedem Entwurf; nur das Deck zählt.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deck]);
+
+  useEffect(() => {
+    if (!loggedIn || lists) return;
+    setBusy('Playlists laden …');
+    playlists()
+      .then(setLists, (e: unknown) => {
+        setError(message(e));
+        if (/angemeldet|abgelaufen/i.test(message(e))) setLoggedIn(false);
+      })
+      .finally(() => setBusy(''));
+  }, [loggedIn, lists]);
+
+  const run = async (label: string, task: () => Promise<void>) => {
+    setBusy(label);
+    setError('');
+    try {
+      await task();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const loadSongs = (id: string) =>
+    run('Lieder laden …', async () => {
+      const loaded = await playlistSongs(id);
+      store(songsKey(id), loaded);
+      store(LAST_KEY, id);
+      setChosen(id);
+      setSongs(loaded);
+      setFixes(load<Fixes>(fixesKey(id), {}));
+    });
+
+  const fix = (uri: string, year: number) => {
+    const next = { ...fixes, [uri]: year };
+    setFixes(next);
+    store(fixesKey(chosen), next);
+  };
+
+  const exportFixes = () => {
+    const blob = new Blob([JSON.stringify({ playlist: chosen, fixes }, null, 1)], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `plattenjahr-${chosen}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
+  const importFixes = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'application/json';
+    input.onchange = () =>
+      void input.files?.[0]?.text().then((text) => {
+        try {
+          const data = JSON.parse(text) as { fixes?: Fixes };
+          const clean = Object.fromEntries(Object.entries(data.fixes ?? {}).filter(([uri, year]) => /^spotify:track:/.test(uri) && Number.isInteger(year)));
+          const next = { ...fixes, ...clean };
+          setFixes(next);
+          store(fixesKey(chosen), next);
+        } catch {
+          setError('Die Datei enthält keine Korrekturen.');
+        }
+      });
+    input.click();
+  };
+
+  return (
+    <KnsSection title="💿 Musik von Spotify" hint="Nur für dieses Gerät. Die Musik kommt aus deinem Spotify-Premium-Konto.">
+      {error && <KnsBanner tone="warning">{error}</KnsBanner>}
+      {busy && <KnsInfoRow label={busy} value="⏳" />}
+      <KnsInfoRow label="Lieder" value={usingPlaylist ? `${current.length} aus deiner Playlist` : `Probedeck (${DEMO_DECK.length}, ohne Musik)`} />
+
+      {!client && (
+        <>
+          <KnsBanner tone="info" title="Eigene Spotify-App anlegen">
+            <ol className="ry-steps">
+              <li>Im Spotify-Entwicklerbereich (developer.spotify.com, „Dashboard“) eine App anlegen.</li>
+              <li>
+                Als Redirect URI genau <code>{redirectUri()}</code> eintragen.
+              </li>
+              <li>Bei „APIs used“ Web API und Web Playback SDK ankreuzen.</li>
+              <li>Unter „User Management“ die Spotify-Konten eintragen, die spielen dürfen (höchstens 5, jeweils mit Premium).</li>
+              <li>Die Client ID der App hier eintragen.</li>
+            </ol>
+          </KnsBanner>
+          <KnsTextRow label="Client ID" value={clientInput} onChange={setClientInput} placeholder="32 Zeichen, 0–9 und a–f" maxLength={32} autoComplete="off" />
+          <KnsActionRow
+            label="Client ID speichern"
+            action="Speichern"
+            variant="primary"
+            disabled={!isClientId(clientInput)}
+            onAction={() => {
+              saveClientId(clientInput.trim());
+              setClient(clientInput.trim());
+            }}
+          />
+        </>
+      )}
+
+      {client && !loggedIn && (
+        <>
+          <KnsActionRow label="Bei Spotify anmelden" hint="Öffnet ein eigenes Fenster." action="Anmelden" variant="primary" disabled={Boolean(busy)} onAction={() => void run('Anmelden …', async () => { await openLogin(); setLists(null); setLoggedIn(true); })} />
+          <KnsActionRow label="Andere Client ID" action="Ändern" onAction={() => { saveClientId(''); setClient(''); }} />
+        </>
+      )}
+
+      {client && loggedIn && (
+        <>
+          {lists && lists.length > 0 && (
+            <KnsChoiceRow
+              label="Playlist"
+              mode="dialog"
+              search="Playlist suchen"
+              value={chosen && lists.some((l) => l.id === chosen) ? chosen : ''}
+              choices={[{ value: '', label: '– bitte wählen –' }, ...lists.map((l) => ({ value: l.id, label: l.total === null ? l.name : `${l.name} (${l.total})` }))]}
+              onChange={(id) => {
+                if (!id) return;
+                const cached = load<DeckSong[] | null>(songsKey(id), null);
+                if (cached) {
+                  store(LAST_KEY, id);
+                  setChosen(id);
+                  setSongs(cached);
+                  setFixes(load<Fixes>(fixesKey(id), {}));
+                } else void loadSongs(id);
+              }}
+            />
+          )}
+          {lists && lists.length === 0 && <KnsInfoRow label="Keine Playlists gefunden" value="–" />}
+          {chosen && <KnsActionRow label="Lieder neu laden" hint="Nach Änderungen an der Playlist bei Spotify." action="↻" disabled={Boolean(busy)} onAction={() => void loadSongs(chosen)} />}
+          {songs && <KnsActionRow label="Jahre prüfen" hint="Zeigt alle Titel – am besten vor dem Spieleabend." action={review ? 'Zuklappen' : 'Öffnen'} onAction={() => setReview(!review)} />}
+          <KnsActionRow label="Ohne Playlist spielen" action="Probedeck" disabled={!songs} onAction={() => { store(LAST_KEY, ''); setChosen(''); setSongs(null); setFixes({}); }} />
+          <KnsActionRow label="Von Spotify abmelden" action="Abmelden" variant="danger" onAction={() => void run('Abmelden …', async () => { await logout(); setLoggedIn(false); setLists(null); })} />
+        </>
+      )}
+
+      {review && songs && (
+        <div className="ry-review">
+          <p className="ry-review-hint">
+            Spotify nennt das Jahr des Albums. Bei Best-of- und Remaster-Alben stimmt es oft nicht – hier korrigieren. 0 heißt: nicht mitspielen. {deck?.length ?? 0} von {songs.length} Liedern spielen mit.
+          </p>
+          <div className="ry-review-tools">
+            <KnsButton onClick={exportFixes}>Korrekturen sichern</KnsButton>
+            <KnsButton onClick={importFixes}>Korrekturen laden</KnsButton>
+          </div>
+          <ul className="ry-review-list">
+            {songs.map((song) => {
+              const year = song.u in fixes ? fixes[song.u]! : song.y;
+              return (
+                <li key={song.u} className="ry-review-row" data-warn={suspicious(song) || undefined} data-off={year === 0 || undefined}>
+                  <span className="ry-review-song">
+                    <strong>{song.t}</strong> · {song.a}
+                  </span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    className="ry-review-year"
+                    aria-label={`Jahr von ${song.t}`}
+                    min={0}
+                    max={MAX_YEAR}
+                    value={year}
+                    onChange={(event) => fix(song.u, Math.max(0, Math.min(MAX_YEAR, Math.floor(Number(event.target.value) || 0))))}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    </KnsSection>
+  );
+}
