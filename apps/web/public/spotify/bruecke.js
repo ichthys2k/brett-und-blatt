@@ -10,7 +10,9 @@
   var TOKEN_KEY = 'bub-spotify:token';
   var VERIFIER_KEY = 'bub-spotify:verifier';
   var API = 'https://api.spotify.com/v1';
-  var SCOPES = ['streaming', 'user-read-private', 'user-read-playback-state', 'user-modify-playback-state', 'playlist-read-private', 'playlist-read-collaborative'];
+  // Das Web Playback SDK verlangt `streaming`, `user-read-email` und `user-read-private`; fehlt eine, meldet es „Invalid token scopes“.
+  // Dieselbe Liste steht in packages/games/record-year/src/ui/spotify.ts (SCOPES).
+  var SCOPES = ['streaming', 'user-read-email', 'user-read-private', 'user-read-playback-state', 'user-modify-playback-state', 'playlist-read-private', 'playlist-read-collaborative'];
   var redirectUri = new URL('index.html', location.href).href.split('?')[0];
   var params = new URLSearchParams(location.search);
 
@@ -37,9 +39,12 @@
     var id = read(CLIENT_KEY) || '';
     return /^[0-9a-f]{32}$/.test(id) ? id : '';
   }
+  // Ein Schlüssel ohne alle nötigen Berechtigungen (etwa aus einer älteren Fassung) gilt als abgemeldet.
   function token() {
     try {
-      return JSON.parse(read(TOKEN_KEY) || 'null');
+      var stored = JSON.parse(read(TOKEN_KEY) || 'null');
+      var granted = stored && typeof stored.scope === 'string' ? stored.scope.split(' ') : [];
+      return stored && SCOPES.every(function (s) { return granted.indexOf(s) >= 0; }) ? stored : null;
     } catch (e) {
       return null;
     }
@@ -51,7 +56,8 @@
   }
   function storeToken(data) {
     var old = token();
-    write(TOKEN_KEY, JSON.stringify({ access: data.access_token, refresh: data.refresh_token || (old && old.refresh) || '', expires: Date.now() + (data.expires_in || 3600) * 1000 }));
+    var scope = typeof data.scope === 'string' ? data.scope : (old && old.scope) || '';
+    write(TOKEN_KEY, JSON.stringify({ access: data.access_token, refresh: data.refresh_token || (old && old.refresh) || '', scope: scope, expires: Date.now() + (data.expires_in || 3600) * 1000 }));
   }
   function tokenRequest(body) {
     return fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(body) }).then(function (res) {
@@ -195,7 +201,11 @@
         player.addListener('ready', function (e) { deviceId = e.device_id; lastError = null; resolve(deviceId); });
         player.addListener('not_ready', function () { deviceId = null; });
         player.addListener('initialization_error', function (e) { fail('Dieser Browser kann Spotify nicht abspielen (' + e.message + '). Chrome, Edge oder Firefox am PC nehmen.'); });
-        player.addListener('authentication_error', function (e) { fail('Spotify-Anmeldung abgelehnt: ' + e.message); });
+        player.addListener('authentication_error', function (e) {
+          // Der Schlüssel taugt nicht für den Abspieler: verwerfen, damit die Einrichtung neu anmelden lässt.
+          write(TOKEN_KEY, null);
+          fail('Spotify-Anmeldung abgelehnt (' + e.message + '). Bitte in der Einrichtung neu anmelden.');
+        });
         player.addListener('account_error', function () { fail('Für die Wiedergabe braucht das Konto Spotify Premium.'); });
         player.addListener('playback_error', function (e) { emit('error', 'Wiedergabe gestört: ' + e.message); });
         player.addListener('player_state_changed', function (state) { emit('state', state ? { paused: state.paused, position: state.position, duration: state.duration } : null); });

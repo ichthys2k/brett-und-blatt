@@ -8,6 +8,8 @@ import type { DeckSong } from '../deck';
 
 export const CLIENT_KEY = 'bub-spotify:client';
 const TOKEN_KEY = 'bub-spotify:token';
+/** Berechtigungen der Anmeldung; dieselbe Liste steht in `apps/web/public/spotify/bruecke.js`. */
+export const SCOPES = ['streaming', 'user-read-email', 'user-read-private', 'user-read-playback-state', 'user-modify-playback-state', 'playlist-read-private', 'playlist-read-collaborative'];
 const CLIENT_ID = /^[0-9a-f]{32}$/;
 
 export interface SpotifyStatus {
@@ -122,7 +124,16 @@ function read(key: string): string {
 }
 
 export const storedClientId = () => (CLIENT_ID.test(read(CLIENT_KEY)) ? read(CLIENT_KEY) : '');
-export const hasToken = () => read(TOKEN_KEY) !== '';
+/** Angemeldet mit allen nötigen Berechtigungen? Ein älterer Schlüssel ohne sie verlangt eine neue Anmeldung. */
+export function hasToken(): boolean {
+  try {
+    const stored = JSON.parse(read(TOKEN_KEY) || 'null') as { scope?: unknown } | null;
+    const granted = typeof stored?.scope === 'string' ? stored.scope.split(' ') : [];
+    return SCOPES.every((scope) => granted.includes(scope));
+  } catch {
+    return false;
+  }
+}
 export const isClientId = (value: string) => CLIENT_ID.test(value.trim());
 
 export function saveClientId(value: string): void {
