@@ -58,7 +58,10 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 
 | Manifest | Zielordner | Motive |
 |---|---|---:|
-| – | | |
+| `maulwurfsgaenge-brett` | `packages/games/mole-tunnels/src/ui/bilder` | 6 |
+| `obstglocke` | `packages/games/fruit-bell/src/ui/bilder` | 6 |
+| `schatzleiter` | `packages/games/treasure-ladder/src/ui/bilder` | 10 |
+| `wissensrad-brett` | `packages/games/knowledge-wheel/src/ui/bilder` | 9 |
 
 ## Entfernt (Bilder gelöscht, Manifest bleibt für die Originale)
 

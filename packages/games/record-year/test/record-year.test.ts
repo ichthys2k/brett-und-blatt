@@ -1,4 +1,6 @@
+/// <reference types="vite/client" />
 import { Rng } from '@brett-und-blatt/engine';
+import bridgeSource from '../../../../apps/web/public/spotify/bruecke.js?raw';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import { buildQuestions, DEMO_DECK, describeGap, fitsGap, gameModule, guessMatches, normalizeTitle, parseDeck, scoreAnswer, serializeDeck, type DeckSong } from '../src';
@@ -114,5 +116,15 @@ describe('record-year: Regeln', () => {
     const move = gameModule.bots[0]!.chooseMove({ module: gameModule, view, seat: 0, level: 'hard', rng: Rng.fromSeed('b'), timeBudgetMs: 10, now: () => 0 });
     expect(move.type).toBe('answer');
     if (move.type === 'answer') expect(fitsGap(state.questions[0]!.band, move.answer.gap, state.questions[0]!.card!.y)).toBe(true);
+  });
+});
+
+describe('record-year: Spotify-Brücke', () => {
+  it('Spiel und Brücke verlangen dieselben Berechtigungen, darunter die des Web Playback SDK', async () => {
+    const { SCOPES } = await import('../src/ui/spotify');
+    const source = bridgeSource;
+    const bridge = JSON.parse(/var SCOPES = (\[[^\]]*\])/.exec(source)![1]!.replace(/'/g, '"')) as string[];
+    expect(bridge).toEqual(SCOPES);
+    for (const scope of ['streaming', 'user-read-email', 'user-read-private']) expect(SCOPES).toContain(scope);
   });
 });

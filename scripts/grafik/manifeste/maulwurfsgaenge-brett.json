@@ -1,0 +1,61 @@
+{
+  "beschreibung": "Maulwurfsgänge (#457): Gangplättchen und Teile in Ebenen wie Rübenacker und Flüsterwald, damit das Labyrinth wie ein Stück Garten unter der Erde aussieht. Plättchen von oben, quadratisch, Gang genau mittig mit gleicher Breite an jeder Kante, damit Nachbarn nahtlos anschließen (die Oberfläche dreht sie). Plättchen erscheinen auf dem Handy etwa 40–60 px groß. Erzeugung mit Canva, Ablauf in .agent/workflows/grafik-erzeugen.md.",
+  "stil": "Painterly storybook oil illustration for young children, friendly and round shapes, bright but warm colours, seen exactly from straight above (top-down), a square game tile of a children's board game filling the whole image edge to edge: rich dark brown garden soil with small pebbles and fine roots, and a lighter, smooth, sandy tunnel path exactly one third of the tile wide, centred on each side it reaches, with soft rounded walls. Even soft light from above, no strong shadows. No text, no numbers, no frame.",
+  "ohne": "text, letters, numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, perspective view, side view, grass on top, sky, border around the tile, rounded tile corners, bevel",
+  "format": "1:1",
+  "ziel": "packages/games/mole-tunnels/src/ui/bilder",
+  "groesse": [
+    192,
+    192
+  ],
+  "qualitaet": 80,
+  "praefix": "mg-",
+  "referenzen": [
+    "packages/games/turnip-patch/src/ui/brett/feld.webp"
+  ],
+  "motive": [
+    {
+      "id": "gang-i",
+      "titel": "Gerader Gang",
+      "prompt": "A straight tunnel running from the middle of the top edge to the middle of the bottom edge."
+    },
+    {
+      "id": "gang-l",
+      "titel": "Kurve",
+      "prompt": "A curved tunnel running from the middle of the top edge, bending smoothly, to the middle of the right edge."
+    },
+    {
+      "id": "gang-t",
+      "titel": "Abzweig",
+      "prompt": "A T-shaped tunnel junction connecting the middle of the left edge, the middle of the right edge and the middle of the bottom edge, with a small round chamber where they meet."
+    },
+    {
+      "id": "ruebe",
+      "titel": "Rübe",
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration for young children, friendly and round shapes, bright but warm colours, a single subject seen from a slightly raised view as a game piece on a board, centred and fully inside the image with margin, on a plain flat pure green background (#00B140) so that it can be cut out, soft contact shadow only. No text, no numbers.",
+      "ohne": "text, letters, numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, landscape background, sky",
+      "prompt": "A plump purple-and-white turnip with fresh green leaves, lying slightly tilted."
+    },
+    {
+      "id": "maulwurfshuegel",
+      "titel": "Gärtner Maulwurf (Sperre)",
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration for young children, friendly and round shapes, bright but warm colours, a single subject seen from a slightly raised view as a game piece on a board, centred and fully inside the image with margin, on a plain flat pure green background (#00B140) so that it can be cut out, soft contact shadow only. No text, no numbers.",
+      "ohne": "text, letters, numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, landscape background, sky",
+      "prompt": "A small round molehill of fresh dark earth with a friendly mole gardener in a green apron and tiny spectacles peeking out of the top."
+    },
+    {
+      "id": "rand",
+      "titel": "Rand (Gartenboden)",
+      "groesse": [
+        512,
+        512
+      ],
+      "qualitaet": 72,
+      "stil": "Seamless tileable texture, painted in a soft painterly oil style, viewed exactly from straight above, perfectly flat and evenly lit with no light source, no shadows, no vignette, no perspective. Very low contrast and calm, so that game tiles placed on top stay clearly readable. The left edge continues into the right edge and the top edge into the bottom edge without any visible seam. No objects, no text, no letters, no numbers.",
+      "ohne": "text, letters, numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, objects, cards, dice, cups, stains, strong highlights, shadows, vignette, perspective, visible seams, repeating eye-catching spots",
+      "prompt": "Short green garden grass with a few tiny clover leaves and daisies scattered evenly."
+    }
+  ]
+}

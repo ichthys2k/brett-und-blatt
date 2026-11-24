@@ -1,0 +1,102 @@
+{
+  "beschreibung": "Die Schatzleiter (#769, Vorhaben #760): eigenes Aussehen im Stil der Taverne. Hintergrund mit der Leiter (Hochformat; die 15 Stufen, Beträge und die Markierung setzt die Oberfläche darüber), die Schatztruhe, die Wirtin als Gastgeberin und Symbole für die Joker und die Sicherheitsstufe. Nichts darf an Optik, Farben (Blau-Violett mit Lichtkegeln) oder Logo der Fernsehsendung erinnern. Die Wirtin soll zum neuen Bild der Tavernenwirtin aus #329 passen (dieselbe Figur, Brotlaib statt Krug). Erzeugung mit Canva, Ablauf in .agent/workflows/grafik-erzeugen.md.",
+  "stil": "Painterly storybook oil illustration of a single object, medieval tavern and fairy-tale kingdom mood: warm candlelight from the upper left, rich colours, soft shadow directly beneath, the object centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out. No text, no letters, no numbers, no engraving, no figures, no faces.",
+  "ohne": "text, letters, numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, engraved writing, green on the object itself, background gradient, spotlights, studio lights, blue and purple stage, television studio, game show, logo, question mark",
+  "format": "1:1",
+  "ziel": "packages/games/treasure-ladder/src/ui/bilder",
+  "groesse": [
+    256,
+    256
+  ],
+  "qualitaet": 80,
+  "praefix": "sl-",
+  "freistellen": true,
+  "referenzen": [
+    "packages/games/color-sorter/src/ui/items/dream-crestBook.webp"
+  ],
+  "motive": [
+    {
+      "id": "turm",
+      "titel": "Hintergrund: Leiter im Turm",
+      "freistellen": false,
+      "format": "9:16",
+      "groesse": [
+        720,
+        1280
+      ],
+      "qualitaet": 72,
+      "stil": "Painterly storybook oil illustration of an empty medieval fantasy scene, tall portrait background for a game screen: rich warm colours, soft atmospheric light, candlelight and lantern glow, detailed decoration at the left and right edges, while the centre stays calm, darker and uncluttered so that interface elements can be laid over it. No people, no animals, no characters, no faces, no text, no letters, no numbers, no frame.",
+      "ohne": "text, letters, numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, characters, faces, signs with writing, spotlights, studio lights, blue and purple stage, television studio, game show, logo",
+      "prompt": "Inside a round old stone tower of a fairy-tale castle: a long wooden ladder with fifteen evenly spaced rungs rises straight up through the middle from the floor to an open trapdoor at the top, where a warm golden glow of treasure shines down; lanterns on iron hooks along the walls, a little ivy, the floor in soft shadow."
+    },
+    {
+      "id": "truhe",
+      "titel": "Schatztruhe",
+      "groesse": [
+        384,
+        384
+      ],
+      "prompt": "An open wooden treasure chest bound with brass bands, overflowing with golden coins and a few gems, a warm golden glow rising from it."
+    },
+    {
+      "id": "truhe-zu",
+      "titel": "Schatztruhe (geschlossen)",
+      "groesse": [
+        384,
+        384
+      ],
+      "prompt": "A closed wooden treasure chest bound with brass bands and a heavy brass lock, a faint golden glow at the seams of the lid."
+    },
+    {
+      "id": "wirtin",
+      "titel": "Wirtin (Gastgeberin)",
+      "freistellen": false,
+      "groesse": [
+        360,
+        450
+      ],
+      "format": "4:5",
+      "stil": "Painterly warm baroque oil portrait of a whimsical storybook animal character of a fairy-tale kingdom, in the style of the reference images: warm candlelight, rich fabric textures, dark warm background with subtle damask pattern, warm gold and deep colours, detailed expressive friendly face with a clever twinkle, humorous but dignified, suitable for children. Bust portrait facing the viewer, head and shoulders fully inside the image, centred with space around so it can be cropped. No text, no letters, no numbers, no watermark.",
+      "ohne": "text, letters, numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, playing-card layout, weapons pointed at the viewer, scary or aggressive expression, spotlights, television studio, microphone",
+      "referenzen": [
+        "packages/games/marketplace/src/ui/figures/herald.webp",
+        "packages/games/color-sorter/src/ui/portraits/court-fox-1.webp"
+      ],
+      "prompt": "A warm-hearted badger innkeeper woman in a linen bonnet and a deep red bodice with a white apron, holding a fresh round loaf of bread in one arm and a small brass key in the other paw, behind her shelves with bread, cheese wheels and bundles of herbs."
+    },
+    {
+      "id": "joker-halb",
+      "titel": "Joker: Halbe-halbe",
+      "prompt": "A single golden coin broken cleanly into two halves that are drifting apart."
+    },
+    {
+      "id": "joker-publikum",
+      "titel": "Joker: Publikum",
+      "prompt": "A cluster of five small glowing lanterns of different heights hanging close together, like a crowd of little lights."
+    },
+    {
+      "id": "joker-ratgeber",
+      "titel": "Joker: Ratgeber",
+      "prompt": "A white carrier pigeon in flight holding a small rolled message with a red wax seal."
+    },
+    {
+      "id": "joker-tauschen",
+      "titel": "Joker: Frage tauschen",
+      "prompt": "Two small rolled parchment scrolls crossing each other in mid-air with a gentle swirl of golden sparkles between them."
+    },
+    {
+      "id": "sicherheit",
+      "titel": "Sicherheitsstufe",
+      "prompt": "A sturdy round brass padlock with a small golden shield shape on its front, glowing warmly."
+    },
+    {
+      "id": "taler",
+      "titel": "Goldtaler",
+      "groesse": [
+        128,
+        128
+      ],
+      "prompt": "A single thick round golden coin with a raised plain rim and a simple embossed crown, seen from the front."
+    }
+  ]
+}

@@ -16,3 +16,13 @@ Für Google Antigravity (Gemini) und jeden Agenten mit eingebautem Bildwerkzeug.
 7a. **Großfassung (nur wenn das Manifest `gross` hat, #419):** `uebernehmen.mjs` schreibt sie gleich mit (`<ziel>/gross/<name>.webp`). Für schon vorhandene Bilder: `node scripts/grafik/gross-erzeugen.mjs scripts/grafik/manifeste/<manifest-name>.json [motiv-id …]` (braucht das private Repo und ImageMagick; vorhandene Dateien nur mit `--neu`). Die Datei muss unter 200 KB bleiben, sonst `grossQualitaet` im Manifest senken.
 8. **Privates Repo:** dort die Originale committen und pushen (`cd ../brett-und-blatt-grafik && git add -A && git commit -m "Originale: <manifest-name>" && git push`). Ohne diesen Schritt fehlen sie am anderen Rechner.
 9. **Chargen:** In großen Paketen höchstens etwa **25 Motive je Kontaktbogen** – das Manifest in Teilmanifeste aufteilen oder nur einen Teil der Motive erzeugen; der Kontaktbogen zeigt fehlende als „noch keine Bilder“.
+
+## Mit Canva (seit 21.11.2026, z. B. Wühlmaus, Wappen Maulwurfsgänge, Rübenacker)
+
+Wenn die Gemini-API kein Guthaben hat oder das Bildwerkzeug fehlt, ersetzt Canva die Schritte 2–3; alles andere bleibt gleich (Kontaktbogen, Auswahl durch Cornelius, `uebernehmen.mjs`, Original ins private Repo).
+
+1. Prompt wie in Schritt 2 zusammensetzen: `stil` + `prompt` + „Avoid: “ + `ohne` (Motiv vor Manifest). Canva kennt keine Referenzbilder; deshalb die Referenzen vorher ansehen und den Stil im Prompt treffen.
+2. In Canva mit der Bilderzeugung (`generate-image`) je Motiv **3 Varianten** erzeugen (Rübenacker: vorerst eine) im Seitenverhältnis aus `format`.
+3. Je Variante ein Design nur mit dem Bild anlegen und als **PNG in der größten angebotenen Auflösung** exportieren (bisher 1080 px Kantenlänge). In der Cloud-Umgebung muss dafür `export-download.canva.com` erlaubt sein.
+4. Herunterladen nach `grafik-roh/<manifest>/<motiv>/v1.png`, `v2.png`, `v3.png` (z. B. mit `curl -o`), dann weiter mit Schritt 4 (Selbstprüfung). Freigestellte Motive brauchen durchgehend reines Grün `#00B140`; Canva trifft das nicht immer genau, dann `--fuzz` beim Übernehmen erhöhen oder neu erzeugen.
+5. In `THIRD_PARTY.md` als Modell „Canva AI, <Monat Jahr>“ eintragen (so erkennt es `bestand.mjs`).
