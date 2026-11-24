@@ -36,17 +36,29 @@ export function ConsoleAvatarGallery({ value, name, onPick, onClose }: { value: 
   const soundTimer = useRef<number | undefined>(undefined);
   const diceTimer = useRef<number | undefined>(undefined);
   const shelvesRef = useRef<HTMLDivElement>(null);
-  // Beim Öffnen den gewählten Gast in seinem Regal ins Bild holen (ohne das Fenster selbst zu verschieben).
+  const stageRef = useRef<HTMLElement>(null);
+  // Ein Scrollbereich (der Fensterinhalt) mit klebender Bühne: Ihre Höhe wird zum `scroll-padding-top`, damit der Fokus
+  // (Steuerkreuz, Tab) nie unter der Bühne landet. Beim Öffnen den gewählten Gast in seinem Regal ins Bild holen.
   useEffect(() => {
-    const shelves = shelvesRef.current;
-    const current = shelves?.querySelector<HTMLElement>('[data-bub-autofocus]');
+    const stage = stageRef.current;
+    const body = stage?.closest<HTMLElement>('.kns-dialog-body');
+    if (!stage || !body) return;
+    const measure = () => body.style.setProperty('--kns-gallery-stage', `${stage.offsetHeight}px`);
+    measure();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    observer?.observe(stage);
+    const current = shelvesRef.current?.querySelector<HTMLElement>('[data-bub-autofocus]');
     const row = current?.closest<HTMLElement>('.kns-shelf-row');
-    if (!shelves || !current || !row) return;
-    const box = current.getBoundingClientRect();
-    const rowBox = row.getBoundingClientRect();
-    row.scrollLeft += box.left - rowBox.left - (rowBox.width - box.width) / 2;
-    const shelfBox = shelves.getBoundingClientRect();
-    if (box.bottom > shelfBox.bottom || box.top < shelfBox.top) shelves.scrollTop += box.top - shelfBox.top - (shelfBox.height - box.height) / 2;
+    if (current && row) {
+      const box = current.getBoundingClientRect();
+      const rowBox = row.getBoundingClientRect();
+      row.scrollLeft += box.left - rowBox.left - (rowBox.width - box.width) / 2;
+      const bodyBox = body.getBoundingClientRect();
+      // Unter der klebenden Bühne beginnt der sichtbare Teil (das gleiche Maß wie `scroll-padding-top`).
+      const top = bodyBox.top + (parseFloat(getComputedStyle(body).scrollPaddingTop) || 0);
+      if (box.bottom > bodyBox.bottom || box.top < top) body.scrollTop += box.top - top - (bodyBox.bottom - top - box.height) / 2;
+    }
+    return () => observer?.disconnect();
   }, []);
   useEffect(
     () => () => {
@@ -135,7 +147,7 @@ export function ConsoleAvatarGallery({ value, name, onPick, onClose }: { value: 
   return (
     <KnsDialog title={t('console.gallery.title')} size="l" className="kns-gallery" onClose={onClose}>
       <div className="kns-gallery-layout">
-        <section className="kns-gallery-stage" aria-label={t('console.gallery.stage')} aria-live="polite">
+        <section ref={stageRef} className="kns-gallery-stage" aria-label={t('console.gallery.stage')} aria-live="polite">
           <div className="kns-gallery-card" data-rolling={rolling || undefined}>
             <span className="kns-gallery-portrait" aria-hidden="true">
               <Avatar value={shown} large />
@@ -160,7 +172,7 @@ export function ConsoleAvatarGallery({ value, name, onPick, onClose }: { value: 
             </KnsButton>
           </div>
         </section>
-        <div ref={shelvesRef} className="kns-gallery-shelves" data-scroll-container>
+        <div ref={shelvesRef} className="kns-gallery-shelves">
           {recent.length > 0 && <KnsShelf title={t('console.gallery.recent')}>{recent.map((avatar) => tile(avatar, false))}</KnsShelf>}
           {GUEST_SHELVES.map((shelf) => (
             <KnsShelf key={shelf.id} title={shelf.title}>

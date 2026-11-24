@@ -1,6 +1,7 @@
 import { KnsBanner, KnsButton, KnsChoiceRow, KnsEmpty, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsSplit, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useMemo, useState } from 'react';
 import { Avatar } from '../components/Avatar';
+import { ConsoleAvatarGallery } from './ConsoleAvatarGallery';
 import { ConsoleProfileForm } from './ConsoleProfileForm';
 import { ConsoleAccountOffer, ConsolePlayerPass } from './pass/PassAccount';
 import { ConsoleSecurity, securityGaps } from './pass/PassSecurity';
@@ -22,9 +23,13 @@ type MessageKey = Parameters<typeof t>[0];
 
 const ICONS: Record<PassTab, string> = { overview: '🪪', stamps: '🔖', trophies: '🏆', album: '🖼️', stats: '📊' };
 
-/** Profil-Kopf: Avatar, Name und „Name ändern“ (bzw. das Formular, solange es noch kein Profil gibt). */
+/**
+ * Profil-Kopf: Avatar, Name und „Name und Bild“ (bzw. das Formular, solange es noch kein Profil gibt). Das Porträt
+ * selbst öffnet die Porträtgalerie (#801) und speichert das neue Bild sofort.
+ */
 function ProfileHead({ profile, onSaved }: { profile: Profile | null; onSaved: (profile: Profile) => void }) {
   const [editing, setEditing] = useState(false);
+  const [picking, setPicking] = useState(false);
   if (editing) {
     return (
       <ConsoleProfileForm
@@ -40,15 +45,34 @@ function ProfileHead({ profile, onSaved }: { profile: Profile | null; onSaved: (
   }
   return (
     <div className="kns-pass-head">
-      <span className="kns-pass-avatar" aria-hidden="true">
-        {profile ? <Avatar value={profile.avatar} /> : '🙂'}
-      </span>
+      {profile ? (
+        <button type="button" className="kns-pass-avatar kns-pass-avatar-button" aria-label={t('console.pass.changePicture')} title={t('console.pass.changePicture')} onClick={() => setPicking(true)}>
+          <Avatar value={profile.avatar} />
+        </button>
+      ) : (
+        <span className="kns-pass-avatar" aria-hidden="true">
+          🙂
+        </span>
+      )}
       <div className="kns-pass-name">
         <h1 className="kns-title">{profile ? profile.name : t('console.pass.noProfile')}</h1>
       </div>
       <KnsButton variant={profile ? 'secondary' : 'primary'} onClick={() => setEditing(true)}>
-        ✏️ {profile ? t('online.name') : t('console.pass.chooseName')}
+        ✏️ {profile ? t('console.pass.editProfile') : t('console.pass.chooseName')}
       </KnsButton>
+      {profile && picking && (
+        <ConsoleAvatarGallery
+          value={profile.avatar}
+          name={profile.name}
+          onClose={() => setPicking(false)}
+          onPick={(avatar) => {
+            const next = { ...profile, avatar };
+            saveOwnProfile(next);
+            onSaved(next);
+            setPicking(false);
+          }}
+        />
+      )}
     </div>
   );
 }

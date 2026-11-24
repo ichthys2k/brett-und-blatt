@@ -1130,6 +1130,8 @@ const de = {
   'console.tournaments.series': 'Serien',
   'console.tournaments.seriesNone': 'Noch keine Serie.',
   'console.profile.pick': 'Bild wählen',
+  'console.pass.changePicture': 'Bild ändern',
+  'console.pass.editProfile': 'Name und Bild',
   'console.gallery.title': 'Dein Gast in der Taverne',
   'console.gallery.stage': 'Gezeigter Gast',
   'console.gallery.preview': 'So sehen dich die anderen am Tisch',
