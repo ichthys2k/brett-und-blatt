@@ -85,3 +85,15 @@ describe('Eigenes Paket (#101)', () => {
     expect(state.custom).toBeUndefined();
   });
 });
+
+describe('Lernstand (#795)', () => {
+  it('meldet abgelegte Paare des eigenen Pakets als Gut', async () => {
+    const { encodePairsOption, resolveOptions } = await import('@brett-und-blatt/engine');
+    const { learningReport } = await import('../src/rules');
+    const pack = encodePairsOption({ name: 'Hauptstädte', rows: [{ a: 'Frankreich', b: 'Paris', id: 'n-000001' }, { a: 'Italien', b: 'Rom', id: 'n-000002' }, { a: 'Spanien', b: 'Madrid', id: 'n-000003' }, { a: 'Polen', b: 'Warschau', id: 'n-000004' }, { a: 'Ungarn', b: 'Budapest', id: 'n-000005' }, { a: 'Irland', b: 'Dublin', id: 'n-000006' }, { a: 'Schweden', b: 'Stockholm', id: 'n-000007' }, { a: 'Norwegen', b: 'Oslo', id: 'n-000008' }, { a: 'Finnland', b: 'Helsinki', id: 'n-000009' }] }, () => 0);
+    const state = gameModule.setup(2, resolveOptions(gameModule, { pack }), 'paare');
+    const report = [0, 1].flatMap((seat) => learningReport(state, seat));
+    expect(report.length).toBe(state.discarded.length);
+    expect(report.every((r) => r.sure && /^n-0{5}\d$/.test(r.row))).toBe(true);
+  });
+});

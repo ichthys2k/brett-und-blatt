@@ -657,13 +657,15 @@ function toEstimates(items: readonly LearnItem[]): EstimateItem[] {
   return out;
 }
 
-/** Begriffe: vorhandene, Paare (A ist der Begriff, B die Erklärung) und Auswahlfragen (Richtig ist der Begriff, die Frage erklärt ihn). */
+/** Begriffe: vorhandene, Paare (A ist der Begriff, B die Erklärung), Auswahlfragen (Richtig ist der Begriff, die Frage erklärt ihn) und Lücken. */
 function toTerms(items: readonly LearnItem[]): TermItem[] {
   const out: TermItem[] = [];
   for (const item of items) {
     if (item.kind === 'term') out.push(item);
     else if (item.kind === 'pair') out.push({ ...baseOf(item), kind: 'term', term: item.a, explanation: item.b, taboo: [], hints: [] });
     else if (item.kind === 'choice' && item.question) out.push({ ...baseOf(item), kind: 'term', term: item.correct, explanation: item.question, taboo: [], hints: [], ...(item.image ? { image: item.image } : {}) });
+    // Lückentext: die Lücke ist der Begriff, der Satz mit der Lücke erklärt ihn (Galgenmännchen, #795).
+    else if (item.kind === 'cloze') for (const gap of item.gaps) out.push({ ...baseOf(item, item.gaps.length > 1 ? `#c${gap.n}` : ''), kind: 'term', term: gap.answer, explanation: clozeQuestion(item.text, gap.n), taboo: [], hints: [] });
   }
   return out;
 }

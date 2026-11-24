@@ -11,6 +11,8 @@ export const meta: GameInfo = {
   hiddenInformation: true,
   privateViews: true,
   ruleVersion: 1,
+  // Eigener Lernstoff über die Option `lern` (#795).
+  learn: { kinds: ['term', 'profile'], min: 10 },
   howToPlay: [
     'Jeder bekommt einen geheimen Begriff, etwa ein Tier. Die anderen sehen ihn, du selbst nicht.',
     'Wer dran ist, stellt eine Ja-Nein-Frage über sich selbst. Bei „Ja“ darfst du weiterfragen (höchstens dreimal), sonst ist der Nächste dran.',

@@ -1,6 +1,9 @@
 import {
   Rng,
   cleanEntry,
+  decodeLearnOption,
+  learnOptionSpec,
+  type TermItem,
   findWord,
   forbiddenWordIn,
   rankProposals,
@@ -67,6 +70,31 @@ export interface DuelState {
   passed: SeatId[];
   scores: number[];
   lastTurn: TurnSummary | null;
+  /**
+   * Eigener Lernstoff (#795): das Paket dieser Partie (Begriffe mit Tabuwörtern als Vorschlägen, Hinweise als Bot-Umschreibungen). Es steht
+   * auch in der Sicht – wie der mitgelieferte Katalog, den jedes Gerät kennt; verborgen bleibt nur, welcher Begriff dran ist.
+   */
+  ownPack?: DuelPack;
+  /** Kennung der Karteikarte je Begriff des eigenen Pakets. */
+  rows?: string[];
+  /** Je gespielter Begriff eigenen Stoffs: welches Team ihn erklärt hat und ob er erraten wurde. */
+  learned?: { row: string; team: number; guessed: boolean }[];
+}
+
+/** So viele Begriffe braucht eigener Stoff mindestens. */
+export const DUEL_LEARN_MIN = 8;
+
+/** Eigene Begriffe als Paket: Tabuwörter werden Sperrwort-Vorschläge, Hinweise (sonst die Erklärung) die Umschreibungen des Bots. */
+export function duelPackFromLearn(items: readonly TermItem[], name: string): { pack: DuelPack; rows: string[] } {
+  const usable = items.filter((t) => t.term.trim().length > 0 && t.term.length <= 40);
+  return {
+    pack: {
+      id: 'lern',
+      name,
+      terms: usable.map((t) => ({ name: t.term, hints: t.taboo.slice(0, 8), clues: (t.hints.length ? t.hints : t.explanation ? [t.explanation] : []).slice(0, 4), ...(t.aliases?.length ? { aliases: t.aliases } : {}) })),
+    },
+    rows: usable.map((t) => t.id),
+  };
 }
 
 export type DuelMove =
@@ -112,6 +140,8 @@ export const options: OptionSpec[] = [
     ],
   },
   teamOption(),
+  // Eigener Lernstoff (#795): Begriffe, mit Tabuwörtern als Sperrwort-Vorschlägen; ohne Tabuwörter wird nur erklärt.
+  learnOptionSpec(['term'], DUEL_LEARN_MIN),
 ];
 
 export const timePresets: TimePresets = {
@@ -121,7 +151,7 @@ export const timePresets: TimePresets = {
 };
 
 export function packOf(state: DuelState): DuelPack {
-  return duelPack(state.packId);
+  return state.ownPack ?? duelPack(state.packId);
 }
 
 export function termOf(state: DuelState, index: number | null): DuelTerm | undefined {
@@ -130,7 +160,10 @@ export function termOf(state: DuelState, index: number | null): DuelTerm | undef
 
 export function setup(seats: number, opts: Options, seed: string): DuelState {
   const rng = Rng.fromSeed(seed, 'umschreibe-duell');
-  const pack = duelPack(opts.pack ?? 'alltag');
+  const decoded = decodeLearnOption(opts.lern, DUEL_LEARN_MIN);
+  const own = decoded?.kind === 'term' ? duelPackFromLearn(decoded.items as TermItem[], decoded.name) : null;
+  const ownUsable = own && own.pack.terms.length >= DUEL_LEARN_MIN ? own : null;
+  const pack = ownUsable?.pack ?? duelPack(opts.pack ?? 'alltag');
   const totalTurns = Math.min(pack.terms.length, [8, 12, 20].includes(Number(opts.turns)) ? Number(opts.turns) : 12);
   const deck = rng.shuffle(pack.terms.map((_, i) => i)).slice(0, totalTurns);
   const teams = teamsFromOptions(opts, seats, 2, 2);
@@ -155,6 +188,7 @@ export function setup(seats: number, opts: Options, seed: string): DuelState {
     passed: [],
     scores: [0, 0],
     lastTurn: null,
+    ...(ownUsable ? { ownPack: ownUsable.pack, rows: ownUsable.rows, learned: [] } : {}),
   };
   return { ...state, rotation: state.rotation.map((r, t) => (t === team ? 1 : r)) };
 }
@@ -279,6 +313,8 @@ function endTurn(state: DuelState, outcome: TurnSummary['outcome'], points: numb
   const lastTurn: TurnSummary = { term: term?.name ?? '', team: state.team, explainer: state.explainer, blocked: state.blocked, outcome, points, guessedBy };
   const scores = state.scores.map((s, t) => (t === scoringTeam ? s + points : s));
   events.push({ type: outcome, team: scoringTeam, points, term: lastTurn.term });
+  const row = state.term !== null ? state.rows?.[state.term] : undefined;
+  if (row && state.learned) state = { ...state, learned: [...state.learned, { row, team: state.team, guessed: outcome === 'guessed' }] };
   const turnIndex = state.turnIndex + 1;
   if (turnIndex >= state.totalTurns) {
     events.push({ type: 'gameOver' });
@@ -387,6 +423,12 @@ export function sampleHidden(view: DuelState, _seat: SeatId, rng: Rng): DuelStat
   const term = view.term ?? rest.shift() ?? 0;
   const future = rest.slice(0, Math.max(0, view.totalTurns - view.turnIndex - 1));
   return { ...view, term, deck: [...view.deck, term, ...future] };
+}
+
+/** Für den Karteikasten (#795): Begriffe, die das eigene Team erklärt hat – erraten zählt als Gut, sonst Schwer. */
+export function learningReport(state: DuelState, seat: SeatId): { row: string; sure: boolean }[] {
+  const team = state.teams[seat];
+  return (state.learned ?? []).filter((l) => l.team === team).map((l) => ({ row: l.row, sure: l.guessed }));
 }
 
 export function timeoutMove(state: DuelState, seat: SeatId): DuelMove {

@@ -19,7 +19,8 @@ function item(kind: LearnKind, i: number): LearnItem {
     case 'event':
       return { kind, id, event: `Ereignis ${i}`, year: 1000 + i * 37, series: `Reihe ${Math.floor(i / 6)}` };
     case 'term':
-      return { kind, id, term: `Begriff${i}`, explanation: `Erklärung ${i}`, taboo: [`Tabu${i}`], hints: [`Hinweis ${i}`] };
+      // Nur Buchstaben, damit auch Galgenmännchen die Begriffe nimmt.
+      return { kind, id, term: `Begriff${'ABCDEFGHIJ'[i % 10]}${'KLMNOPQRST'[Math.floor(i / 10) % 10]}`, explanation: `Erklärung ${i}`, taboo: [`Tabu${i}`], hints: [`Hinweis ${i}`] };
     case 'profile':
       return { kind, id, name: `Karte ${i}`, values: [{ label: 'Wert', value: i, unit: '', higherWins: true }] };
     case 'poll':

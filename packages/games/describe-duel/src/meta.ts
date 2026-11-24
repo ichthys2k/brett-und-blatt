@@ -12,6 +12,8 @@ export const meta: GameInfo = {
   privateViews: true,
   ruleVersion: 1,
   teams: { count: 2, names: ['Team Sonne', 'Team Mond'] },
+  // Eigener Lernstoff über die Option `lern` (#795).
+  learn: { kinds: ['term'], min: 8 },
   howToPlay: [
     'Zwei Teams erklären abwechselnd. Wer erklärt, sieht den Begriff – das eigene Team muss ihn erraten.',
     'Vorher tippt das andere Team bis zu drei Sperrwörter ein. Die meistgenannten gelten: Sie, der Begriff selbst und ihre Wortstämme sind beim Erklären tabu.',
