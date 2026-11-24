@@ -1,3 +1,5 @@
+import type { ChoiceItem } from '@brett-und-blatt/engine';
+
 /*
  * Der Fragenkatalog selbst liegt nicht hier, sondern in `content/bibelquiz/fragen.txt` (Anki-Text, #792).
  * Er kommt vom Spieleserver (`GET /bibelquiz/fragen`), damit er nicht im Browser-Bundle
@@ -27,6 +29,31 @@ export interface BibleQuestion {
   options: readonly [string, string, string, string];
   info: string;
   bibleLink?: string;
+  /** Eigener Lernstoff (#793): die Frage als Satz; die Bibelfragen haben nur Emojis. */
+  prompt?: string;
+}
+
+/**
+ * Auswahlfragen aus eigenem Stoff (Option `lern`, #793) als Fragen des Bibel-Quiz: Nummer = Platz im Stoff, Schwierigkeit aus dem Feld
+ * „Schwierigkeit“ (1–3), sonst aus der Stufe (1–2 leicht, 3 mittel, 4–5 schwer), sonst mittel. Ohne drei Falschantworten fällt eine
+ * Frage weg. Die Kategorie ist frei (die Oberfläche zeigt unbekannte Kategorien neutral).
+ */
+export function questionsFromLearn(items: readonly ChoiceItem[]): BibleQuestion[] {
+  return items
+    .filter((item) => item.wrong.length >= 3 && new Set([item.correct, ...item.wrong.slice(0, 3)]).size === 4)
+    .map((item, index) => {
+      const difficulty = (item.difficulty !== undefined ? Math.min(3, Math.max(1, Math.round(item.difficulty))) : item.level !== undefined ? (item.level <= 2 ? 1 : item.level === 3 ? 2 : 3) : 2) as QuestionDifficulty;
+      return {
+        id: index + 1,
+        category: (item.category ?? 'Eigener Stoff') as QuestionCategory,
+        difficulty,
+        emojis: item.image && !/\.(?:webp|png|jpe?g|gif|svg)$/i.test(item.image) ? item.image : '',
+        options: [item.correct, item.wrong[0]!, item.wrong[1]!, item.wrong[2]!] as const,
+        info: item.info ?? '',
+        ...(item.source ? { bibleLink: item.source } : {}),
+        prompt: item.question || 'Was zeigt das Bild?',
+      };
+    });
 }
 
 let catalog: readonly BibleQuestion[] = [];

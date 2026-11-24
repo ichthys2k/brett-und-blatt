@@ -5,7 +5,10 @@
  */
 import {
   Rng,
+  decodeLearnOption,
+  learnOptionSpec,
   type Actor,
+  type ChoiceItem,
   type GameEvent,
   type MoveResult,
   type Options,
@@ -16,8 +19,10 @@ import {
   type TimePresets,
 } from '@brett-und-blatt/engine';
 import {
+  LADDER_LEARN_MIN,
   LADDER_LEVELS,
   hasLadderCatalog,
+  ladderQuestionsFromLearn,
   ladderCatalog,
   ladderQuestionById,
   type LadderLevel,
@@ -117,6 +122,14 @@ export interface LadderState {
   outcome: LadderOutcome | null;
   /** Gesicherte Goldtaler am Ende. */
   winnings: number;
+  /**
+   * Eigener Lernstoff (#793): die Fragen dieser Leiter samt Lösungen. Nur im Spielstand, nie in der Sicht – dort steht nur `own`
+   * (Name des Stoffs). Fehlt bei den mitgelieferten Paketen.
+   */
+  custom?: LadderQuestion[];
+  own?: string;
+  /** Beantwortete Fragen eigenen Stoffs (für den Karteikasten, `GameUi.learning`). */
+  answers?: { id: string; correct: boolean }[];
   rng: RngState;
 }
 
@@ -137,7 +150,14 @@ export const options: OptionSpec[] = [
       { value: 'risk', label: 'Risiko (4 Joker, 1 Sicherheitsstufe)' },
     ],
   },
+  // Eigener Lernstoff (#793): Auswahlfragen aus dem Karteikasten oder einem Anki-Paket, gefüllt von der Einrichtung.
+  learnOptionSpec(['choice'], LADDER_LEARN_MIN),
 ];
+
+/** Eine Frage dieser Partie: aus dem eigenen Stoff im Spielstand oder aus dem Katalog. */
+function questionOf(state: Pick<LadderState, 'custom'>, id: string): LadderQuestion | undefined {
+  return state.custom?.find((q) => q.id === id) ?? ladderQuestionById(id);
+}
 
 export const timePresets: TimePresets = {
   relaxed: { kind: 'perMove', moveMs: 90_000 },
@@ -164,8 +184,8 @@ function toView(raw: LadderQuestion, rng: Rng): LadderQuestionView {
  * Lösung einer Frage aus dem Katalog (dort ist die erste Antwort richtig). Die Sicht verbirgt sie,
  * solange die Frage offen ist; Bot und `sampleHidden` holen sie von hier.
  */
-export function solutionOf(question: LadderQuestionView): Pick<LadderQuestionView, 'correct' | 'info' | 'link'> {
-  const raw = ladderQuestionById(question.id);
+export function solutionOf(question: LadderQuestionView, state?: Pick<LadderState, 'custom'>): Pick<LadderQuestionView, 'correct' | 'info' | 'link'> {
+  const raw = state ? questionOf(state, question.id) : ladderQuestionById(question.id);
   if (!raw) return { correct: question.correct, info: question.info, ...(question.link ? { link: question.link } : {}) };
   return {
     correct: question.options.indexOf(raw.options[0]),
@@ -180,10 +200,10 @@ function withoutSolution(question: LadderQuestionView): LadderQuestionView {
 }
 
 /** Plant 15 Fragen (je Stufe passend zur Klasse) und je Klasse eine Ersatzfrage. */
-function plan(rng: Rng): { planned: string[]; spares: string[] } {
+function plan(rng: Rng, pool: readonly LadderQuestion[]): { planned: string[]; spares: string[] } {
   const byLevel = new Map<LadderLevel, string[]>();
   for (const level of LADDER_LEVELS) {
-    byLevel.set(level, rng.shuffle(ladderCatalog().filter((q) => q.level === level).map((q) => q.id)));
+    byLevel.set(level, rng.shuffle(pool.filter((q) => q.level === level).map((q) => q.id)));
   }
   const used = new Set<string>();
   const take = (level: LadderLevel): string => {
@@ -204,16 +224,26 @@ function plan(rng: Rng): { planned: string[]; spares: string[] } {
   return { planned, spares };
 }
 
+/** Eigener Stoff aus der Option `lern`: genug brauchbare Auswahlfragen oder null. */
+function customPool(gameOptions: Options): { name: string; questions: LadderQuestion[] } | null {
+  const decoded = decodeLearnOption(gameOptions.lern, LADDER_LEARN_MIN);
+  if (!decoded || decoded.kind !== 'choice') return null;
+  const questions = ladderQuestionsFromLearn(decoded.items as ChoiceItem[]);
+  return questions.length >= STAGES ? { name: decoded.name, questions } : null;
+}
+
 export function setup(seats: number, gameOptions: Options, seed: string): LadderState {
-  if (!hasLadderCatalog()) {
+  const own = customPool(gameOptions);
+  if (!own && !hasLadderCatalog()) {
     throw new Error('Schatzleiter: Der Fragenkatalog fehlt – die Plattform muss ihn vor dem Start laden (`prepare`).');
   }
   if (seats !== 1) throw new Error('Schatzleiter: Diese Fassung ist für einen Platz.');
   const variant: LadderVariant = gameOptions.variant === 'risk' ? 'risk' : 'classic';
   const rng = Rng.fromSeed(seed, 'treasure-ladder');
-  const { planned, spares } = plan(rng);
-  const question = toView(ladderQuestionById(planned[0]!)!, rng);
+  const { planned, spares } = plan(rng, own?.questions ?? ladderCatalog());
+  const question = toView((own?.questions.find((q) => q.id === planned[0]) ?? ladderQuestionById(planned[0]!))!, rng);
   return {
+    ...(own ? { custom: own.questions, own: own.name, answers: [] } : {}),
     variant,
     stage: 1,
     phase: 'question',
@@ -315,7 +345,7 @@ function useLifeline(state: LadderState, lifeline: Lifeline): MoveResult<LadderS
   } else {
     const level = state.question.level;
     const spareId = state.spares[level - 1]!;
-    const question = toView(ladderQuestionById(spareId)!, rng);
+    const question = toView(questionOf(state, spareId)!, rng);
     const spares = state.spares.map((id, index) => (index === level - 1 ? '' : id));
     const planned = state.planned.map((id, index) => (index === state.stage - 1 ? spareId : id));
     next = { ...next, question, spares, planned, removed: [], audience: null, advice: null };
@@ -342,17 +372,18 @@ export function applyMove(state: LadderState, actor: Actor, move: LadderMove): M
   if (move.type === 'answer') {
     const correct = move.option === state.question.correct;
     const events: GameEvent[] = [{ type: 'answered', correct, stage: state.stage }];
+    const base: LadderState = state.answers ? { ...state, answers: [...state.answers, { id: state.question.id, correct }] } : state;
     if (!correct) {
       return {
-        state: { ...state, phase: 'reveal', chosen: move.option, outcome: 'lost', winnings: fallbackPrize(state.variant, state.stage) },
+        state: { ...base, phase: 'reveal', chosen: move.option, outcome: 'lost', winnings: fallbackPrize(state.variant, state.stage) },
         events,
       };
     }
     if (state.stage === STAGES) {
-      return { state: { ...state, phase: 'reveal', chosen: move.option, outcome: 'won', winnings: PRIZES[STAGES - 1] }, events };
+      return { state: { ...base, phase: 'reveal', chosen: move.option, outcome: 'won', winnings: PRIZES[STAGES - 1] }, events };
     }
     if (safeStages(state.variant).includes(state.stage)) events.push({ type: 'safe', stage: state.stage });
-    return { state: { ...state, phase: 'reveal', chosen: move.option }, events };
+    return { state: { ...base, phase: 'reveal', chosen: move.option }, events };
   }
 
   // Weiter nach der Auflösung.
@@ -361,7 +392,7 @@ export function applyMove(state: LadderState, actor: Actor, move: LadderMove): M
   }
   const rng = new Rng(state.rng);
   const stage = state.stage + 1;
-  const question = toView(ladderQuestionById(state.planned[stage - 1]!)!, rng);
+  const question = toView(questionOf(state, state.planned[stage - 1]!)!, rng);
   return {
     state: { ...state, stage, phase: 'question', question, removed: [], audience: null, advice: null, chosen: null, rng: rng.state },
     events: [{ type: 'nextQuestion', stage }],
@@ -371,8 +402,9 @@ export function applyMove(state: LadderState, actor: Actor, move: LadderMove): M
 const HIDDEN_RNG: RngState = [0, 0, 0, 0];
 
 export function playerView(state: LadderState, _viewer: SeatId | 'spectator'): LadderState {
+  const { custom: _custom, ...rest } = state;
   return {
-    ...state,
+    ...rest,
     rng: HIDDEN_RNG,
     question: state.phase === 'question' ? withoutSolution(state.question) : state.question,
     planned: state.planned.slice(0, state.stage),
@@ -381,6 +413,7 @@ export function playerView(state: LadderState, _viewer: SeatId | 'spectator'): L
 }
 
 export function sampleHidden(view: LadderState, _viewer: SeatId, rng: Rng): LadderState {
+  if (view.own !== undefined) return sampleOwn(view, rng);
   const catalog = ladderCatalog();
   const anyOf = (level: LadderLevel) => catalog.find((q) => q.level === level)?.id ?? catalog[0]?.id ?? '';
   return {
@@ -392,9 +425,37 @@ export function sampleHidden(view: LadderState, _viewer: SeatId, rng: Rng): Ladd
   };
 }
 
+/**
+ * Mit eigenem Stoff kennt die Sicht weder Lösungen noch künftige Fragen: Die Probe denkt sich eine Lösung unter den sichtbaren
+ * Antworten und Platzhalter-Fragen für die übrigen Stufen aus (`sampleHiddenApproximate`).
+ */
+function sampleOwn(view: LadderState, rng: Rng): LadderState {
+  const filler = (id: string, level: LadderLevel): LadderQuestion => ({ id, pack: 'lern', level, prompt: '?', options: ['?', '?', '?', '?'], info: '', category: '' });
+  const planned = Array.from({ length: STAGES }, (_, index) => view.planned[index] ?? `probe:${index}`);
+  const spares = view.spares.map((id, index) => (id === '' ? '' : `probe:ersatz:${index}`));
+  const correct = view.phase === 'question' ? rng.pick([0, 1, 2, 3].filter((i) => !view.removed.includes(i))) : view.question.correct;
+  const current = view.question;
+  const currentRaw: LadderQuestion = {
+    id: current.id,
+    pack: 'lern',
+    level: current.level,
+    prompt: current.prompt,
+    options: [current.options[correct]!, ...current.options.filter((_, i) => i !== correct)] as unknown as readonly [string, string, string, string],
+    info: current.info,
+    category: current.category,
+  };
+  const custom = [currentRaw, ...planned.filter((id) => id !== current.id).map((id, i) => filler(id, levelOfStage(i + 1))), ...spares.filter(Boolean).map((id, i) => filler(id, (i + 1) as LadderLevel))];
+  return { ...view, rng: rng.state, question: view.phase === 'question' ? { ...current, correct } : current, planned, spares, custom };
+}
+
 /** Läuft die Bedenkzeit ab, steigt man mit dem bisher Erreichten aus. */
 export function timeoutMove(state: LadderState, _seat: SeatId): LadderMove {
   return state.phase === 'reveal' ? { type: 'next' } : { type: 'quit' };
+}
+
+/** Für den Karteikasten (#793): je beantwortete Frage eigenen Stoffs die Zeile und ob die Antwort saß. */
+export function learningReport(state: LadderState): { row: string; sure: boolean }[] {
+  return (state.answers ?? []).filter((a) => a.id.startsWith('lern:')).map((a) => ({ row: a.id.slice('lern:'.length), sure: a.correct }));
 }
 
 export function result(state: LadderState): Result | null {

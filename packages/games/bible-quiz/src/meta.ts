@@ -11,6 +11,8 @@ export const meta: GameInfo = {
   hiddenInformation: true,
   privateViews: true,
   ruleVersion: 1,
+  // Eigener Lernstoff über die Option `lern` (#793).
+  learn: { kinds: ['choice'], min: 5 },
   howToPlay: [
     'In jeder Runde wird eine biblische Begebenheit oder ein Vers durch Emojis dargestellt.',
     'Wähle aus den vier Antwortmöglichkeiten die passende Geschichte aus.',

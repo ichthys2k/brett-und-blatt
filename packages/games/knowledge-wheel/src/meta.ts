@@ -15,6 +15,8 @@ export const meta: GameInfo = {
   hiddenInformation: true,
   ruleVersion: 1,
   draft: true,
+  // Eigener Lernstoff über die Option `lern` (#793).
+  learn: { kinds: ['choice'], min: 12 },
   howToPlay: [
     'Würfle und zieh genau so weit in eine Richtung deiner Wahl; an der Nabe und an den Ecken darfst du abbiegen, aber nicht umkehren.',
     'Beantworte die Frage aus der Farbe deines Felds. Richtig: Du würfelst noch einmal. Falsch: Der Nächste ist dran.',

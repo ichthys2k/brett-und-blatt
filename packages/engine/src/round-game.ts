@@ -26,6 +26,8 @@ export interface RoundState<Q, A> {
   revealMs: number;
   /** Auflösung: Weiter von selbst oder durch Platz 1, etwa die Lehrkraft nach dem Besprechen. */
   advance: 'auto' | 'lead';
+  /** Eigener Lernstoff (#793): je aufgelöste Frage die Karteikarte und je Platz, ob die Antwort saß (null: keine Antwort). */
+  learned?: { row: string; sure: (boolean | null)[] }[];
 }
 
 export type RoundMove<A> = { type: 'answer'; answer: A } | { type: 'close' } | { type: 'next' };
@@ -47,6 +49,18 @@ export interface RoundGameSpec<Q, A> {
   botName: string;
   /** Zugtext einer Antwort (#335, #358), nur aus der öffentlichen Frage; fehlt er, steht dort die Antwort als JSON. */
   describeAnswer?(question: Q, answer: A): string;
+  /** Eigener Lernstoff (#793): Kennung der Karteikarte einer Frage (fehlt bei mitgelieferten Fragen). */
+  learnRow?(question: Q): string | undefined;
+  /** Saß die Antwort? Für den Karteikasten (Gut bzw. Schwer). */
+  learnSure?(question: Q, answer: A): boolean;
+}
+
+/** Für `GameUi.learning` (#793): je aufgelöste Frage eigenen Stoffs, ob die Antwort dieses Platzes saß. */
+export function roundLearningReport<Q, A>(state: RoundState<Q, A>, seat: SeatId): { row: string; sure: boolean }[] {
+  return (state.learned ?? []).flatMap((entry) => {
+    const sure = entry.sure[seat];
+    return sure === null || sure === undefined ? [] : [{ row: entry.row, sure }];
+  });
 }
 
 /** Auswahl für alle Klassenspiele: Anzahl, Zeit und wie es nach der Auflösung weitergeht. */
@@ -85,9 +99,12 @@ export function makeRoundGame<Q, A>(spec: RoundGameSpec<Q, A>): GameModule<Round
   const open = (state: State): SeatId[] => state.answered.flatMap((done, seat) => (done ? [] : [seat]));
 
   const reveal = (state: State, events: GameEvent[]): State => {
-    const gained = spec.scoreRound(state.questions[state.round]!, state.answers);
+    const question = state.questions[state.round]!;
+    const gained = spec.scoreRound(question, state.answers);
     events.push({ type: 'revealed', round: state.round });
-    return { ...state, phase: 'reveal', gained, scores: state.scores.map((score, seat) => score + (gained[seat] ?? 0)) };
+    const row = spec.learnRow?.(question);
+    const learned = row && spec.learnSure ? { learned: [...(state.learned ?? []), { row, sure: state.answers.map((a) => (a === null ? null : spec.learnSure!(question, a))) }] } : {};
+    return { ...state, ...learned, phase: 'reveal', gained, scores: state.scores.map((score, seat) => score + (gained[seat] ?? 0)) };
   };
 
   const next = (state: State, events: GameEvent[]): State => {

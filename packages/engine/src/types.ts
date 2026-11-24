@@ -124,6 +124,11 @@ export interface OptionSpec {
    * `resolveOptions` – also im Browser wie auf dem Server mit demselben Code; ein Wert, der durchfällt, wird zum Standard.
    */
   validate?: (value: string) => boolean;
+  /**
+   * Geheime Option (#793): Online geht an die Clients nur, was `redact` aus dem Wert macht (etwa Name und Anzahl des Lernstoffs
+   * statt der Lösungen). Nur der Server kennt den ganzen Wert; die Sichten des Spiels verbergen den Rest wie gewohnt.
+   */
+  redact?: (value: string) => string;
 }
 
 export type Options = Record<string, string>;

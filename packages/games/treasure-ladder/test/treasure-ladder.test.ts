@@ -1,5 +1,5 @@
 import { computeBotMove, resolveOptions, type BotLevel, type Options } from '@brett-und-blatt/engine';
-import { gameContractChecks } from '@brett-und-blatt/engine/testing';
+import { gameContractChecks, sampleLearnOptions } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it } from 'vitest';
 import fragenText from '../../../../content/bibelquiz/fragen.txt';
 import {
@@ -176,4 +176,41 @@ describe('Schatzleiter – Bot', () => {
   });
 });
 
-for (const check of gameContractChecks(gameModule)) it(check.name, check.run);
+for (const check of gameContractChecks(gameModule, { extraOptionSets: [sampleLearnOptions('choice', 24)] })) it(check.name, check.run);
+
+describe('Eigener Lernstoff (#793)', () => {
+  const own = sampleLearnOptions('choice', 24);
+
+  it('baut aus dem Stoff 15 Stufen, nach Stufe geordnet, und verbirgt den Stoff in der Sicht', () => {
+    const state = start(own);
+    expect(state.own).toBe('Probestoff');
+    expect(state.custom).toHaveLength(24);
+    expect(state.planned.every((id) => id.startsWith('lern:'))).toBe(true);
+    const levels = state.planned.map((id) => state.custom!.find((q) => q.id === id)!.level);
+    expect(levels.slice(0, 3).every((l) => l === 1)).toBe(true);
+    const view = gameModule.playerView(state, 0);
+    expect(view.custom).toBeUndefined();
+    const text = JSON.stringify(view);
+    const others = state.custom!.filter((q) => q.id !== state.question.id);
+    for (const q of others) expect(text).not.toContain(`"${q.prompt}"`);
+    expect(view.question.correct).toBe(-1);
+  });
+
+  it('zu wenig Stoff fällt auf das Bibel-Paket zurück', () => {
+    const state = start(sampleLearnOptions('choice', 10));
+    expect(state.custom).toBeUndefined();
+    expect(state.planned[0]).toMatch(/^bibel:/);
+  });
+
+  it('meldet jede Antwort für den Karteikasten', async () => {
+    const { learningReport } = await import('../src/rules');
+    let state = start(own);
+    state = right(state);
+    state = move(state, { type: 'next' });
+    state = wrong(state);
+    const report = learningReport(gameModule.playerView(state, 0));
+    expect(report).toHaveLength(2);
+    expect(report[0]).toEqual({ row: expect.stringMatching(/^n-/), sure: true });
+    expect(report[1]!.sure).toBe(false);
+  });
+});

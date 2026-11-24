@@ -3,15 +3,16 @@ import { BOARD, fieldName } from './board';
 import { CATEGORIES } from './questions';
 import type { KnowledgeWheelMove, KnowledgeWheelState } from './rules';
 
-export function categoryName(category: number | null): string {
-  return category === null ? '' : (CATEGORIES[category]?.name ?? `Kategorie ${category + 1}`);
+/** Name einer Kategorie; bei eigenem Lernstoff (#793) aus `labels` (`KnowledgeWheelState.ownCategories`). */
+export function categoryName(category: number | null, labels?: readonly string[]): string {
+  return category === null ? '' : (labels?.[category] ?? CATEGORIES[category]?.name ?? `Kategorie ${category + 1}`);
 }
 
-export function fieldLabel(id: number): string {
+export function fieldLabel(id: number, labels?: readonly string[]): string {
   const field = BOARD[id]!;
   if (field.kind === 'again') return `${fieldName(id)} (nochmal würfeln)`;
   if (field.kind === 'hub') return fieldName(id);
-  return `${fieldName(id)} (${categoryName(field.category)})`;
+  return `${fieldName(id)} (${categoryName(field.category, labels)})`;
 }
 
 export function describeMove(view: KnowledgeWheelState, move: KnowledgeWheelMove): string {
@@ -19,11 +20,11 @@ export function describeMove(view: KnowledgeWheelState, move: KnowledgeWheelMove
     case 'roll':
       return 'Würfeln';
     case 'move':
-      return `Nach ${fieldLabel(move.to)}`;
+      return `Nach ${fieldLabel(move.to, view.ownCategories)}`;
     case 'pick':
-      return `Kategorie ${categoryName(move.category)}`;
+      return `Kategorie ${categoryName(move.category, view.ownCategories)}`;
     case 'vote':
-      return `Schlussfrage aus ${categoryName(move.category)}`;
+      return `Schlussfrage aus ${categoryName(move.category, view.ownCategories)}`;
     case 'answer': {
       if (move.option < 0) return 'Keine Antwort';
       const text = view.question?.options[move.option];

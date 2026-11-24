@@ -580,7 +580,8 @@ function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): C
       const question = item.explanation ?? item.hints[0];
       if (question) drafts.push({ ...baseOf(item), kind: 'choice', question, correct: item.term, wrong: [], ...(item.image ? { image: item.image } : {}) });
     } else if (item.kind !== 'profile' && item.kind !== 'poll') {
-      for (const pair of toPairs([item])) drafts.push({ ...baseOf(pair), kind: 'choice', question: pair.a, correct: pair.b, wrong: [] });
+      // Paare mit gleichen Seiten (Bildpaare wie 🐶 ↔ 🐶) ergeben keine Frage.
+      for (const pair of toPairs([item])) if (key(pair.a) !== key(pair.b)) drafts.push({ ...baseOf(pair), kind: 'choice', question: pair.a, correct: pair.b, wrong: [] });
     }
   }
   // Steckbriefe: „Wer hat am meisten …?“ je Wert, aus Gruppen von vier Karten.
@@ -860,6 +861,26 @@ export function decodeLearnOption(text: unknown, minItems = 1): LearnOptionValue
   return items.length >= Math.max(1, minItems) ? { name, kind, items } as LearnOptionValue : null;
 }
 
+/** Kurzform der Option für die Clients (online): Name, Lernart und Anzahl, ohne Inhalt (`OptionSpec.redact`). */
+export function redactLearnOption(value: string): string {
+  const decoded = decodeLearnOption(value);
+  return decoded ? JSON.stringify({ n: decoded.name, k: decoded.kind, c: decoded.items.length }) : '';
+}
+
+/** Name, Lernart und Anzahl aus dem vollen Wert oder seiner Kurzform; null ohne Lernstoff. */
+export function learnOptionSummary(value: unknown): { name: string; kind: LearnKind; count: number } | null {
+  if (typeof value !== 'string' || !value) return null;
+  const decoded = decodeLearnOption(value);
+  if (decoded) return { name: decoded.name, kind: decoded.kind, count: decoded.items.length };
+  try {
+    const v = JSON.parse(value) as { n?: unknown; k?: unknown; c?: unknown };
+    if (typeof v.n === 'string' && typeof v.k === 'string' && (LEARN_KINDS as readonly string[]).includes(v.k) && typeof v.c === 'number') return { name: v.n, kind: v.k as LearnKind, count: v.c };
+  } catch {
+    // keine Kurzform
+  }
+  return null;
+}
+
 /**
  * Die verborgene Option `lern` für den Steckbrief eines Spiels (`GameModule.options`). Die Oberfläche füllt sie (`GameUi.prepareOptions`),
  * `validate` lässt nur Werte durch, die `decodeLearnOption` mit mindestens `min` Einträgen der Lernart `kinds` liest – im Browser wie
@@ -877,6 +898,7 @@ export function learnOptionSpec(kinds: readonly LearnKind[], min = 1): OptionSpe
       const decoded = decodeLearnOption(value, min);
       return decoded !== null && kinds.includes(decoded.kind);
     },
+    redact: redactLearnOption,
     choices: [{ value: '', label: 'keiner' }],
     default: '',
   };

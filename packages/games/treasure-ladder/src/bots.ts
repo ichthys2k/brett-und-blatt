@@ -32,7 +32,9 @@ export const ladderBot: BotDefinition<LadderState, LadderMove> = {
       const top = visible.reduce((best, index) => (view.audience![index]! > view.audience![best]! ? index : best), visible[0]!);
       if (view.audience[top]! >= 50) return answer(top);
     }
-    if (rng.chance(KNOWS[ctx.level][view.question.level - 1]!)) return answer(solutionOf(view.question).correct);
+    // Eigener Stoff (#793): die Lösung steht nicht im Katalog, dann rät sie wie ein Mensch ohne Wissen.
+    const known = solutionOf(view.question).correct;
+    if (known >= 0 && visible.includes(known) && rng.chance(KNOWS[ctx.level][view.question.level - 1]!)) return answer(known);
 
     const lifeline = LIFELINE_ORDER.find((entry) => moves.some((move) => move.type === 'lifeline' && move.lifeline === entry));
     if (lifeline) return { type: 'lifeline', lifeline };

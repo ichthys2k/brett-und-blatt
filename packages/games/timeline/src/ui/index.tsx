@@ -1,4 +1,7 @@
+import { TIMELINE_SET_SIZE } from '../rules';
+import { roundLearningReport } from '@brett-und-blatt/engine';
 import { RoundFrame, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { LearnPicker } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import type { TimelineMove, TimelineQuestion, TimelineState } from '../rules';
 import './styles.css';
@@ -88,6 +91,9 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
 }
 
 export const gameUi: GameUi<TimelineState, TimelineMove> = {
+  // Eigener Lernstoff (#793): Stapel wählen in Einrichtung und Lobby, Antworten an den Karteikasten.
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="event" min={TIMELINE_SET_SIZE} />,
+  learning: { report: roundLearningReport },
   Board,
   SeatSymbol: ({ className = '' }) => <span className={className}>⏳</span>,
   seatLabel: (seat) => `Platz ${seat + 1}`,

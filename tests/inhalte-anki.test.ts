@@ -151,3 +151,22 @@ describe('Anki-Pakete der Inhalte', () => {
     expect(nt.tmpls[0]!.qfmt).toBe(pack.notetype.tmpls[0]!.qfmt);
   });
 });
+
+describe('Spiele mit Lernstoff (#793)', () => {
+  const modules = import.meta.glob<import('../packages/engine/src').AnyGameModule>('../packages/games/*/src/index.ts', { import: 'gameModule' });
+
+  it('jedes Spiel mit GameInfo.learn nimmt die verborgene Option lern an und verbirgt sie online', async () => {
+    const withLearn: string[] = [];
+    for (const load of Object.values(modules)) {
+      const module = await load();
+      if (!module.info.learn) continue;
+      withLearn.push(module.info.id);
+      const spec = module.options.find((o) => o.id === 'lern');
+      expect(spec?.hidden, module.info.id).toBe(true);
+      expect(spec?.validate, module.info.id).toBeTypeOf('function');
+      expect(spec?.redact, module.info.id).toBeTypeOf('function');
+      expect(module.info.learn.min, module.info.id).toBeGreaterThan(0);
+    }
+    expect(withLearn.sort()).toEqual(['bible-quiz', 'estimate', 'knowledge-wheel', 'timeline', 'treasure-ladder']);
+  });
+});
