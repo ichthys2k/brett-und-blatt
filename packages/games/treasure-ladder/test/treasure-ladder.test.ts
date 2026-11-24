@@ -1,7 +1,7 @@
 import { computeBotMove, resolveOptions, type BotLevel, type Options } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it } from 'vitest';
-import fragen from '../../../../content/bibelquiz/fragen.json' with { type: 'json' };
+import fragenText from '../../../../content/bibelquiz/fragen.txt';
 import {
   PRIZES,
   STAGES,
@@ -16,6 +16,9 @@ import {
   type LadderMove,
   type LadderState,
 } from '../src';
+import { bibleQuizFromText } from '@brett-und-blatt/engine';
+
+const fragen = bibleQuizFromText(fragenText, 'bibelquiz/fragen');
 
 setLadderCatalog(parseBiblePack(fragen));
 

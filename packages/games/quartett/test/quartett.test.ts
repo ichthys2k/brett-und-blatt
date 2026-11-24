@@ -1,4 +1,4 @@
-import { Rng, computeBotMove, resolveOptions, type BotLevel, type Options, type SeatId } from '@brett-und-blatt/engine';
+import { Rng, computeBotMove, quartettSetFromText, resolveOptions, type BotLevel, type Options, type SeatId } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import { CARD_SETS, cardsInPlay, formatValue, gameModule, groupOf, type CardSet, type QuartettMove, type QuartettState, type StackCard } from '../src';
@@ -26,8 +26,9 @@ function collect(hands: string[][], extra: Partial<QuartettState> = {}): Quartet
 
 describe('Kartensets', () => {
   // Jede Datei im Ordner, auch eine neue, die noch nicht eingebunden ist.
-  const files = import.meta.glob<CardSet>('../../../../content/quartett/*.json', { eager: true, import: 'default' });
-  const idOf = (path: string) => path.slice(path.lastIndexOf('/') + 1).replace('.json', '');
+  const texts = import.meta.glob<string>('../../../../content/quartett/*.txt', { eager: true, import: 'default' });
+  const files = Object.fromEntries(Object.entries(texts).map(([path, text]) => [path, quartettSetFromText(text, path) as unknown as CardSet]));
+  const idOf = (path: string) => path.slice(path.lastIndexOf('/') + 1).replace('.txt', '');
 
   it('jede Datei in content/quartett ist eingebunden', () => {
     expect(Object.keys(files).map(idOf).sort()).toEqual(Object.keys(CARD_SETS).sort());

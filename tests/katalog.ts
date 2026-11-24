@@ -4,14 +4,14 @@
  * (`GameModule.prepare`). Tests spielen diese Plattform: Hier werden die Kataloge einmal für
  * alle Testdateien gesetzt (siehe `vitest.config.ts`).
  */
-import fragen from '../content/bibelquiz/fragen.json' with { type: 'json' };
-import wissensrad from '../content/wissensrad/fragen.json' with { type: 'json' };
-import begriffe from '../content/wortspiele/begriffe.json' with { type: 'json' };
-import kategorien from '../content/wortspiele/kategorien.json' with { type: 'json' };
-import werBinIch from '../content/wortspiele/wer-bin-ich.json' with { type: 'json' };
-import mehrheit from '../content/klassenspiele/mehrheit.json' with { type: 'json' };
-import schaetzen from '../content/klassenspiele/schaetzen.json' with { type: 'json' };
-import zeitstrahl from '../content/klassenspiele/zeitstrahl.json' with { type: 'json' };
+import fragenText from '../content/bibelquiz/fragen.txt';
+import wissensradText from '../content/wissensrad/fragen.txt';
+import begriffeText from '../content/wortspiele/begriffe.txt';
+import kategorienText from '../content/wortspiele/kategorien.txt';
+import werBinIchText from '../content/wortspiele/wer-bin-ich.txt';
+import mehrheitText from '../content/klassenspiele/mehrheit.txt';
+import schaetzenText from '../content/klassenspiele/schaetzen.txt';
+import zeitstrahlText from '../content/klassenspiele/zeitstrahl.txt';
 import { parseEstimateCatalog, setEstimateCatalog } from '../packages/games/estimate/src';
 import { parseMajorityCatalog, setMajorityCatalog } from '../packages/games/majority/src';
 import { parseTimelineCatalog, setTimelineCatalog } from '../packages/games/timeline/src';
@@ -24,6 +24,16 @@ import { parseSprintCatalog, setSprintCatalog } from '../packages/games/category
 import { parseDuelCatalog, setDuelCatalog } from '../packages/games/describe-duel/src/catalog';
 import { parseWhoCatalog, setWhoCatalog } from '../packages/games/who-am-i/src/catalog';
 import { parseBiblePack, setLadderCatalog } from '../packages/games/treasure-ladder/src/questions';
+import { bibleQuizFromText, duelCatalogFromText, estimateCatalogFromText, knowledgeWheelFromText, majorityCatalogFromText, sprintCatalogFromText, timelineCatalogFromText, whoCatalogFromText } from '../packages/engine/src';
+
+const fragen = bibleQuizFromText(fragenText, 'bibelquiz/fragen');
+const wissensrad = knowledgeWheelFromText(wissensradText, 'wissensrad/fragen');
+const begriffe = duelCatalogFromText(begriffeText, 'wortspiele/begriffe');
+const kategorien = sprintCatalogFromText(kategorienText, 'wortspiele/kategorien');
+const werBinIch = whoCatalogFromText(werBinIchText, 'wortspiele/wer-bin-ich');
+const mehrheit = majorityCatalogFromText(mehrheitText, 'klassenspiele/mehrheit');
+const schaetzen = estimateCatalogFromText(schaetzenText, 'klassenspiele/schaetzen');
+const zeitstrahl = timelineCatalogFromText(zeitstrahlText, 'klassenspiele/zeitstrahl');
 
 setQuestionCatalog(parseQuestionCatalog(fragen));
 setLadderCatalog(parseBiblePack(fragen));

@@ -1,0 +1,39 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Paare::Brüche, Komma & Prozent
+#columns:guid	Vorderseite	Rückseite
+#guid column:1
+#bub paket:{"id":"brueche","name":"Brüche, Komma & Prozent","license":"CC-BY-SA-4.0"}
+bub:paare:brueche:1	1/2	0,5
+bub:paare:brueche:2	1/4	0,25
+bub:paare:brueche:3	3/4	0,75
+bub:paare:brueche:4	1/5	0,2
+bub:paare:brueche:5	2/5	0,4
+bub:paare:brueche:6	3/5	0,6
+bub:paare:brueche:7	4/5	0,8
+bub:paare:brueche:8	1/8	0,125
+bub:paare:brueche:9	3/8	0,375
+bub:paare:brueche:10	5/8	0,625
+bub:paare:brueche:11	7/8	0,875
+bub:paare:brueche:12	1/10	0,1
+bub:paare:brueche:13	3/10	0,3
+bub:paare:brueche:14	7/10	0,7
+bub:paare:brueche:15	9/10	0,9
+bub:paare:brueche:16	1/20	5 %
+bub:paare:brueche:17	3/20	15 %
+bub:paare:brueche:18	7/20	35 %
+bub:paare:brueche:19	9/20	45 %
+bub:paare:brueche:20	11/20	55 %
+bub:paare:brueche:21	13/20	65 %
+bub:paare:brueche:22	17/20	85 %
+bub:paare:brueche:23	19/20	95 %
+bub:paare:brueche:24	1/25	4 %
+bub:paare:brueche:25	3/25	12 %
+bub:paare:brueche:26	6/9 gekürzt	2/3
+bub:paare:brueche:27	4/12 gekürzt	1/3
+bub:paare:brueche:28	10/12 gekürzt	5/6
+bub:paare:brueche:29	15/35 gekürzt	3/7
+bub:paare:brueche:30	7/4 als gemischte Zahl	1 3/4
+bub:paare:brueche:31	5/2 als Dezimalzahl	2,5
+bub:paare:brueche:32	3/4 von 60	45

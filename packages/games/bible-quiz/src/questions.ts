@@ -1,5 +1,5 @@
 /*
- * Der Fragenkatalog selbst liegt nicht hier, sondern in `content/bibelquiz/fragen.json`.
+ * Der Fragenkatalog selbst liegt nicht hier, sondern in `content/bibelquiz/fragen.txt` (Anki-Text, #792).
  * Er kommt vom Spieleserver (`GET /bibelquiz/fragen`), damit er nicht im Browser-Bundle
  * steckt und sich ohne neuen Web-Build ändern lässt; ohne Server greift die gleichnamige
  * Datei neben dem JS-Paket (`prepare` in `index.ts`). Deshalb ist der Katalog ein

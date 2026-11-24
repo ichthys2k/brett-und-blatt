@@ -1,7 +1,7 @@
 import { computeBotMove, resolveOptions, type Options } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
-import fragen from '../../../../content/wissensrad/fragen.json' with { type: 'json' };
+import fragenText from '../../../../content/wissensrad/fragen.txt';
 import {
   BOARD,
   CATEGORIES,
@@ -19,6 +19,9 @@ import {
   type KnowledgeWheelMove,
   type KnowledgeWheelState,
 } from '../src';
+import { knowledgeWheelFromText } from '@brett-und-blatt/engine';
+
+const fragen = knowledgeWheelFromText(fragenText, 'wissensrad/fragen');
 
 // Im Betrieb lädt `prepare` den Katalog; hier setzen ihn die Tests selbst.
 setQuestionCatalog(parseQuestionCatalog(fragen));

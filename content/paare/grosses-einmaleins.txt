@@ -1,0 +1,43 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Paare::Großes Einmaleins
+#columns:guid	Vorderseite	Rückseite
+#guid column:1
+#bub paket:{"id":"grosses-einmaleins","name":"Großes Einmaleins","license":"CC-BY-SA-4.0"}
+bub:paare:grosses-einmaleins:1	2 · 13	26
+bub:paare:grosses-einmaleins:2	2 · 17	34
+bub:paare:grosses-einmaleins:3	2 · 19	38
+bub:paare:grosses-einmaleins:4	3 · 13	39
+bub:paare:grosses-einmaleins:5	3 · 14	42
+bub:paare:grosses-einmaleins:6	4 · 11	44
+bub:paare:grosses-einmaleins:7	3 · 17	51
+bub:paare:grosses-einmaleins:8	4 · 13	52
+bub:paare:grosses-einmaleins:9	5 · 11	55
+bub:paare:grosses-einmaleins:10	3 · 19	57
+bub:paare:grosses-einmaleins:11	5 · 13	65
+bub:paare:grosses-einmaleins:12	6 · 11	66
+bub:paare:grosses-einmaleins:13	4 · 17	68
+bub:paare:grosses-einmaleins:14	5 · 14	70
+bub:paare:grosses-einmaleins:15	6 · 12	72
+bub:paare:grosses-einmaleins:16	5 · 15	75
+bub:paare:grosses-einmaleins:17	4 · 19	76
+bub:paare:grosses-einmaleins:18	7 · 11	77
+bub:paare:grosses-einmaleins:19	6 · 13	78
+bub:paare:grosses-einmaleins:20	5 · 16	80
+bub:paare:grosses-einmaleins:21	7 · 12	84
+bub:paare:grosses-einmaleins:22	5 · 17	85
+bub:paare:grosses-einmaleins:23	8 · 11	88
+bub:paare:grosses-einmaleins:24	6 · 15	90
+bub:paare:grosses-einmaleins:25	7 · 13	91
+bub:paare:grosses-einmaleins:26	5 · 19	95
+bub:paare:grosses-einmaleins:27	8 · 12	96
+bub:paare:grosses-einmaleins:28	9 · 11	99
+bub:paare:grosses-einmaleins:29	7 · 15	105
+bub:paare:grosses-einmaleins:30	9 · 12	108
+bub:paare:grosses-einmaleins:31	8 · 15	120
+bub:paare:grosses-einmaleins:32	11 · 11	121
+bub:paare:grosses-einmaleins:33	11 · 12	132
+bub:paare:grosses-einmaleins:34	12 · 12	144
+bub:paare:grosses-einmaleins:35	13 · 13	169
+bub:paare:grosses-einmaleins:36	15 · 15	225

@@ -1,0 +1,883 @@
+import type { Rng } from '../random';
+import type { LearnKind, OptionSpec } from '../types';
+import {
+  BUB_ESTIMATE_NOTETYPE_ID,
+  BUB_EVENT_NOTETYPE_ID,
+  BUB_POLL_NOTETYPE_ID,
+  BUB_QUARTETT_CARD_NOTETYPE_ID,
+  BUB_QUIZ_NOTETYPE_ID,
+  BUB_TERM_NOTETYPE_ID,
+} from './gameNotetypes';
+import { decodeEntities } from './text';
+import type { AnkiCollection, AnkiNote, AnkiNotetype } from './types';
+
+/*
+ * Die Lernschicht (Lernen-Hub #790, H1 #791; Konzept `docs/spiele/lernen-hub.md`, Abschnitte 3 und 6.1–6.3). Sie steht zwischen
+ * einer Anki-Sammlung und den Spielen: Die Spiele kennen kein Anki, nur **Lernarten** (Paar, Auswahlfrage, Lückentext, Schätzfrage,
+ * Ereignis, Begriff, Steckbrief, Umfrage). `learnItemsOf` liest die Notizen eines Stapels als Lerneinträge – eigene Notiztypen über
+ * ihre Kennung, fremde über die Namen ihrer Felder (`suggestMapping`, abweichend über eine Zuordnung). `deriveItems` macht aus einer
+ * Lernart eine andere (Paar → Auswahlfrage mit Falschantworten aus dem Stapel usw.), nur mit dem Seed-Rng, damit online alle dasselbe
+ * sehen. Die verborgene Option `lern` trägt den Stoff in eine Partie; Browser und Server lesen sie mit demselben `decodeLearnOption`.
+ * Reine Logik ohne Browser.
+ */
+
+export type { LearnKind } from '../types';
+
+export const LEARN_KINDS: readonly LearnKind[] = ['pair', 'choice', 'cloze', 'estimate', 'event', 'term', 'profile', 'poll'];
+
+export const LEARN_KIND_LABELS: Readonly<Record<LearnKind, { one: string; many: string }>> = {
+  pair: { one: 'Paar', many: 'Paare' },
+  choice: { one: 'Auswahlfrage', many: 'Auswahlfragen' },
+  cloze: { one: 'Lückentext', many: 'Lückentexte' },
+  estimate: { one: 'Schätzfrage', many: 'Schätzfragen' },
+  event: { one: 'Ereignis', many: 'Ereignisse' },
+  term: { one: 'Begriff', many: 'Begriffe' },
+  profile: { one: 'Steckbrief', many: 'Steckbriefe' },
+  poll: { one: 'Umfrage', many: 'Umfragen' },
+};
+
+// ---------------------------------------------------------------- Lerneinträge
+
+interface LearnBase {
+  /** Feste Kennung: die `guid` der Notiz (bleibt über Geräte, Sammlungen und Anki gleich; dient dem Lernstand). */
+  id: string;
+  /** Kennung der Notiz in dieser Sammlung (fehlt bei Einträgen aus der Option `lern`). */
+  noteId?: number;
+  /** Name des Stapels. */
+  deck?: string;
+  /** Stufe 1–5 (Feld „Stufe“ oder Tag `stufe::3`). */
+  level?: number;
+  /** Kategorie (Feld „Kategorie“ oder Tag `kategorie::…`). */
+  category?: string;
+  /** Dateinamen von Bildern und Tönen der Notiz. */
+  media?: string[];
+  tags?: string[];
+}
+
+export interface PairItem extends LearnBase {
+  kind: 'pair';
+  a: string;
+  b: string;
+}
+
+export interface ChoiceItem extends LearnBase {
+  kind: 'choice';
+  question: string;
+  correct: string;
+  /** Falschantworten; eigene gehen beim Ableiten vor gefundenen. */
+  wrong: string[];
+  info?: string;
+  source?: string;
+  /** Emoji oder Dateiname eines Bildes. */
+  image?: string;
+  /** Schwierigkeit 1–3 (Feld „Schwierigkeit“). */
+  difficulty?: number;
+}
+
+export interface ClozeGap {
+  /** Nummer der Lücke (c1 = 1). */
+  n: number;
+  answer: string;
+  hint?: string;
+}
+
+export interface ClozeItem extends LearnBase {
+  kind: 'cloze';
+  /** Text mit Lücken in Anki-Schreibweise `{{c1::Antwort::Hinweis}}`, ohne HTML. */
+  text: string;
+  gaps: ClozeGap[];
+  info?: string;
+}
+
+export interface EstimateItem extends LearnBase {
+  kind: 'estimate';
+  question: string;
+  value: number;
+  unit: string;
+  min?: number;
+  max?: number;
+  info?: string;
+  source?: string;
+}
+
+export interface EventItem extends LearnBase {
+  kind: 'event';
+  event: string;
+  year?: number;
+  /** Platz in einer Reihe (1 = zuerst), wenn kein Jahr bekannt ist. */
+  rank?: number;
+  /** Reihe, zu der das Ereignis gehört (z. B. „Altes Testament: vom Anfang an“). */
+  series?: string;
+  info?: string;
+  source?: string;
+}
+
+export interface TermItem extends LearnBase {
+  kind: 'term';
+  term: string;
+  explanation?: string;
+  taboo: string[];
+  hints: string[];
+  image?: string;
+  /** Andere Schreibweisen, die beim Raten auch gelten. */
+  aliases?: string[];
+}
+
+export interface ProfileValue {
+  label: string;
+  value: number;
+  unit: string;
+  higherWins: boolean;
+}
+
+export interface ProfileItem extends LearnBase {
+  kind: 'profile';
+  name: string;
+  group?: string;
+  image?: string;
+  values: ProfileValue[];
+  info?: string;
+}
+
+export interface PollItem extends LearnBase {
+  kind: 'poll';
+  question: string;
+  answers: string[];
+}
+
+export type LearnItem = PairItem | ChoiceItem | ClozeItem | EstimateItem | EventItem | TermItem | ProfileItem | PollItem;
+export type LearnItemOf<K extends LearnKind> = Extract<LearnItem, { kind: K }>;
+
+// ---------------------------------------------------------------- Felder lesen
+
+/** Text eines Feldes ohne HTML: `<br>` und Blöcke werden Zeilenumbrüche, Zeichenverweise werden aufgelöst, Töne fallen weg. */
+export function fieldText(html: string): string {
+  return decodeEntities(
+    html
+      .replace(/<\s*br\s*\/?>/gi, '\n')
+      .replace(/<\/\s*(?:div|p|li|h[1-6])\s*>/gi, '\n')
+      .replace(/\[sound:[^\]]*\]/g, '')
+      .replace(/<!--[\s\S]*?-->|<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>|<[^>]*>/gi, ''),
+  ).trim();
+}
+
+/** Text als Feld (`#html:true`): nur `&`, `<` und `>` maskieren, Zeilenumbruch wird `<br>`. Gegenstück zu `fieldText`. */
+export const fieldHtml = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\r?\n/g, '<br>');
+
+/** Eine Liste in einem Feld: eine Zeile je Eintrag; steht alles in einer Zeile, trennt `;` (bei `commas` auch `,`). */
+export function fieldList(html: string, commas = false): string[] {
+  const text = fieldText(html);
+  if (!text) return [];
+  let parts = text.split('\n');
+  if (parts.length === 1) parts = text.split(commas ? /[;,]/ : /;/);
+  return parts.map((p) => p.trim()).filter(Boolean);
+}
+/** Gegenstück zu `fieldList`. */
+export const listHtml = (items: readonly string[]): string => items.map(fieldHtml).join('<br>');
+
+/** Zahl in deutscher oder englischer Schreibweise: „8,8“, „1.000“, „1 000“, „-3.5“. */
+export function parseNumber(text: string): number | null {
+  const t = text.replace(/[\s  ]/g, '');
+  if (!t) return null;
+  let normalized: string;
+  if (/^[-+]?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) normalized = t.replace(/\./g, '').replace(',', '.');
+  else if (/^[-+]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(t) && !/^[-+]?\d{1,3},\d{3}$/.test(t)) normalized = t.replace(/,/g, '');
+  else normalized = t.replace(',', '.');
+  if (!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(normalized)) return null;
+  const n = Number(normalized);
+  return Number.isFinite(n) ? n : null;
+}
+
+const MEDIA = /<\s*(?:img|audio|video|source)\b[^>]*\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/gi;
+function mediaOf(fields: readonly string[]): string[] {
+  const names = new Set<string>();
+  for (const f of fields) {
+    for (const m of f.matchAll(MEDIA)) names.add(m[1] ?? m[2] ?? m[3] ?? '');
+    for (const m of f.matchAll(/\[sound:([^\]]+)\]/g)) names.add(m[1]!);
+  }
+  names.delete('');
+  return [...names];
+}
+
+/** Bildfeld: Dateiname eines `<img>` oder der Text (Emoji). */
+function imageOf(html: string): string | undefined {
+  const m = /<\s*img\b[^>]*\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i.exec(html);
+  const value = m ? (m[1] ?? m[2] ?? m[3]) : fieldText(html);
+  return value || undefined;
+}
+
+const tagValue = (tags: readonly string[], key: string): string | undefined => {
+  const prefix = `${key}::`;
+  const tag = tags.find((t) => t.toLowerCase().startsWith(prefix));
+  return tag ? tag.slice(prefix.length).replace(/_/g, ' ') : undefined;
+};
+
+// ---------------------------------------------------------------- Zuordnung der Felder
+
+/** Rollen der Felder je Lernart, mit Namen, unter denen sie in fremden Notiztypen vorkommen (klein geschrieben). */
+const ROLES = {
+  pair: { a: ['vorderseite', 'front', 'frage', 'question', 'wort', 'word', 'begriff', 'term', 'a'], b: ['rückseite', 'back', 'antwort', 'answer', 'bedeutung', 'meaning', 'definition', 'übersetzung', 'translation', 'b'] },
+  choice: {
+    question: ['frage', 'question'],
+    correct: ['richtig', 'richtige antwort', 'correct', 'antwort', 'answer', 'lösung'],
+    wrong1: ['falsch 1', 'falsch1', 'falsch', 'wrong 1', 'wrong1', 'wrong', 'distraktor 1', 'incorrect 1'],
+    wrong2: ['falsch 2', 'falsch2', 'wrong 2', 'wrong2', 'distraktor 2', 'incorrect 2'],
+    wrong3: ['falsch 3', 'falsch3', 'wrong 3', 'wrong3', 'distraktor 3', 'incorrect 3'],
+    info: ['erklärung', 'info', 'explanation', 'zusatzinfo', 'extra', 'hinweis'],
+    source: ['quelle', 'source', 'link'],
+    image: ['bild', 'emoji', 'image', 'picture'],
+    level: ['stufe', 'level'],
+    difficulty: ['schwierigkeit', 'difficulty'],
+    category: ['kategorie', 'category'],
+  },
+  cloze: { text: ['text', 'lückentext', 'cloze'], info: ['zusatzinfo', 'extra', 'back extra', 'erklärung'] },
+  estimate: {
+    question: ['frage', 'question'],
+    value: ['zahl', 'wert', 'number', 'value', 'antwort', 'answer'],
+    unit: ['einheit', 'unit'],
+    min: ['min', 'minimum'],
+    max: ['max', 'maximum'],
+    info: ['erklärung', 'info', 'explanation', 'extra'],
+    source: ['quelle', 'source'],
+  },
+  event: {
+    event: ['ereignis', 'event'],
+    year: ['jahr', 'year', 'datum', 'date'],
+    rank: ['rang', 'rank', 'reihenfolge', 'order'],
+    series: ['reihe', 'series'],
+    info: ['erklärung', 'info', 'explanation'],
+    source: ['quelle', 'source'],
+  },
+  term: { term: ['begriff', 'term', 'wort', 'word'], explanation: ['erklärung', 'explanation', 'definition', 'bedeutung'], taboo: ['tabuwörter', 'tabu', 'taboo', 'sperrwörter'], hints: ['hinweise', 'hints', 'tipps'], image: ['bild', 'emoji', 'image'], aliases: ['auch richtig', 'aliases', 'synonyme'] },
+  profile: { name: ['name'], group: ['gruppename', 'gruppe', 'group'], image: ['bild', 'image'], info: ['infotext', 'info'] },
+  poll: { question: ['frage', 'question'], answers: ['antworten', 'answers', 'optionen', 'options'] },
+} as const satisfies Record<LearnKind, Record<string, readonly string[]>>;
+
+export type LearnRole<K extends LearnKind> = keyof (typeof ROLES)[K] & string;
+
+/** Wie die Felder eines Notiztyps zu lesen sind: Lernart und je Rolle die Nummer des Feldes. */
+export interface LearnMapping {
+  kind: LearnKind;
+  fields: Partial<Record<string, number>>;
+}
+/** Zuordnung je Notiztyp (Kennung), z. B. vom Dialog „Was ist was?“ gemerkt. */
+export type LearnMappings = Readonly<Record<number, LearnMapping>>;
+
+const norm = (name: string): string => name.trim().toLowerCase().replace(/[_\s]+/g, ' ');
+
+function rolesFor(nt: AnkiNotetype, kind: LearnKind): Partial<Record<string, number>> {
+  const names = nt.flds.map((f) => norm(f.name));
+  const fields: Partial<Record<string, number>> = {};
+  const used = new Set<number>();
+  for (const [role, aliases] of Object.entries(ROLES[kind]) as [string, readonly string[]][]) {
+    for (const alias of aliases) {
+      const i = names.findIndex((n, idx) => n === alias && !used.has(idx));
+      if (i >= 0) {
+        fields[role] = i;
+        used.add(i);
+        break;
+      }
+    }
+  }
+  return fields;
+}
+
+const KIND_BY_ID: Readonly<Record<number, LearnKind>> = {
+  [BUB_QUIZ_NOTETYPE_ID]: 'choice',
+  [BUB_ESTIMATE_NOTETYPE_ID]: 'estimate',
+  [BUB_EVENT_NOTETYPE_ID]: 'event',
+  [BUB_TERM_NOTETYPE_ID]: 'term',
+  [BUB_POLL_NOTETYPE_ID]: 'poll',
+  [BUB_QUARTETT_CARD_NOTETYPE_ID]: 'profile',
+};
+
+/**
+ * Vorschlag, wie ein Notiztyp zu lesen ist: eigene Notiztypen über ihre Kennung, Lückentext über seinen Typ, sonst über die Namen der
+ * Felder (Quizfrage vor Schätzfrage, Ereignis, Begriff und Umfrage); was übrig bleibt und zwei Felder hat, ist ein Paar.
+ */
+export function suggestMapping(nt: AnkiNotetype): LearnMapping | null {
+  const known = KIND_BY_ID[nt.id];
+  if (known) return { kind: known, fields: rolesFor(nt, known) };
+  if (nt.type === 1) {
+    const fields = rolesFor(nt, 'cloze');
+    return { kind: 'cloze', fields: { text: fields.text ?? 0, ...(fields.info !== undefined ? { info: fields.info } : nt.flds.length > 1 ? { info: 1 } : {}) } };
+  }
+  const has = (f: Partial<Record<string, number>>, ...roles: string[]) => roles.every((r) => f[r] !== undefined);
+  const choice = rolesFor(nt, 'choice');
+  if (has(choice, 'question', 'correct', 'wrong1')) return { kind: 'choice', fields: choice };
+  const estimate = rolesFor(nt, 'estimate');
+  if (has(estimate, 'question') && nt.flds.some((f) => ['zahl', 'number', 'wert', 'value'].includes(norm(f.name)))) return { kind: 'estimate', fields: estimate };
+  const event = rolesFor(nt, 'event');
+  if (has(event, 'event') && (has(event, 'year') || has(event, 'rank'))) return { kind: 'event', fields: event };
+  const term = rolesFor(nt, 'term');
+  if (has(term, 'term') && (has(term, 'taboo') || has(term, 'hints'))) return { kind: 'term', fields: term };
+  const poll = rolesFor(nt, 'poll');
+  if (has(poll, 'question', 'answers')) return { kind: 'poll', fields: poll };
+  if (nt.flds.length < 2) return null;
+  const pair = rolesFor(nt, 'pair');
+  const a = pair.a ?? 0;
+  const b = pair.b ?? (a === 1 ? 0 : 1);
+  return { kind: 'pair', fields: { a, b } };
+}
+
+// ---------------------------------------------------------------- Notiz → Lerneintrag
+
+function itemOf(note: AnkiNote, nt: AnkiNotetype, mapping: LearnMapping, deckName: string | undefined): LearnItem | null {
+  const raw = (role: string): string => {
+    const i = mapping.fields[role];
+    return i === undefined ? '' : (note.fields[i] ?? '');
+  };
+  const text = (role: string): string => fieldText(raw(role));
+  const opt = (role: string): string | undefined => text(role) || undefined;
+  const num = (role: string): number | undefined => parseNumber(text(role)) ?? undefined;
+  const levelText = text('level') || tagValue(note.tags, 'stufe') || '';
+  const level = parseNumber(levelText);
+  const base: LearnBase = {
+    id: note.guid,
+    noteId: note.id,
+    ...(deckName ? { deck: deckName } : {}),
+    ...(level !== null && Number.isInteger(level) && level >= 1 ? { level } : {}),
+    ...((text('category') || tagValue(note.tags, 'kategorie')) ? { category: text('category') || tagValue(note.tags, 'kategorie')! } : {}),
+  };
+  const media = mediaOf(note.fields);
+  if (media.length) base.media = media;
+  if (note.tags.length) base.tags = [...note.tags];
+  const extra = <T extends object>(values: T): T => Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined && v !== '')) as T;
+
+  switch (mapping.kind) {
+    case 'pair': {
+      const a = text('a');
+      const b = text('b');
+      return a && b ? { ...base, kind: 'pair', a, b } : null;
+    }
+    case 'choice': {
+      const question = text('question');
+      const image = imageOf(raw('image'));
+      const correct = text('correct');
+      if ((!question && !image) || !correct) return null;
+      const wrong = [...new Set(['wrong1', 'wrong2', 'wrong3'].map(text).filter((w) => w && w !== correct))];
+      const difficulty = num('difficulty');
+      return { ...base, kind: 'choice', question, correct, wrong, ...extra({ info: opt('info'), source: opt('source'), image, difficulty }) };
+    }
+    case 'cloze': {
+      const value = text('text');
+      const gaps = clozeGaps(value);
+      return gaps.length ? { ...base, kind: 'cloze', text: value, gaps, ...extra({ info: opt('info') }) } : null;
+    }
+    case 'estimate': {
+      const question = text('question');
+      const value = num('value');
+      if (!question || value === undefined) return null;
+      return { ...base, kind: 'estimate', question, value, unit: text('unit'), ...extra({ min: num('min'), max: num('max'), info: opt('info'), source: opt('source') }) };
+    }
+    case 'event': {
+      const event = text('event');
+      const year = num('year');
+      const rank = num('rank');
+      if (!event || (year === undefined && rank === undefined)) return null;
+      return { ...base, kind: 'event', event, ...extra({ year, rank, series: opt('series'), info: opt('info'), source: opt('source') }) };
+    }
+    case 'term': {
+      const term = text('term');
+      if (!term) return null;
+      const aliases = fieldList(raw('aliases'), true);
+      return { ...base, kind: 'term', term, taboo: fieldList(raw('taboo'), true), hints: fieldList(raw('hints')), ...extra({ explanation: opt('explanation'), image: imageOf(raw('image')) }), ...(aliases.length ? { aliases } : {}) };
+    }
+    case 'profile':
+      return profileOf(note, nt, base);
+    case 'poll': {
+      const question = text('question');
+      const answers = fieldList(raw('answers'));
+      return question && answers.length >= 2 ? { ...base, kind: 'poll', question, answers } : null;
+    }
+  }
+}
+
+/** Steckbrief aus einer Quartettkarte: Name, Gruppe, Bild und bis zu sechs Werte (`Wert1_Name`, `Wert1_Zahl` …). */
+function profileOf(note: AnkiNote, nt: AnkiNotetype, base: LearnBase): ProfileItem | null {
+  const at = (name: string): string => {
+    const i = nt.flds.findIndex((f) => f.name === name);
+    return i < 0 ? '' : (note.fields[i] ?? '');
+  };
+  const name = fieldText(at('Name'));
+  if (!name) return null;
+  const values: ProfileValue[] = [];
+  for (let i = 1; i <= 6; i++) {
+    const label = fieldText(at(`Wert${i}_Name`));
+    const value = parseNumber(fieldText(at(`Wert${i}_Zahl`)));
+    if (label && value !== null) values.push({ label, value, unit: fieldText(at(`Wert${i}_Einheit`)), higherWins: fieldText(at(`Wert${i}_HoeherGewinnt`)) !== 'false' });
+  }
+  const group = fieldText(at('GruppeName')) || undefined;
+  const image = imageOf(at('Bild'));
+  const info = fieldText(at('InfoText')) || undefined;
+  return { ...base, kind: 'profile', name, values, ...(group ? { group } : {}), ...(image ? { image } : {}), ...(info ? { info } : {}) };
+}
+
+/** Lücken eines Lückentexts (`{{c1::Antwort::Hinweis}}`, nicht verschachtelt). */
+export function clozeGaps(text: string): ClozeGap[] {
+  const gaps: ClozeGap[] = [];
+  for (const m of text.matchAll(/\{\{c(\d+)::([\s\S]*?)(?:::([\s\S]*?))?\}\}/g)) {
+    const answer = m[2]!.trim();
+    if (answer) gaps.push({ n: Number(m[1]), answer, ...(m[3]?.trim() ? { hint: m[3].trim() } : {}) });
+  }
+  return gaps;
+}
+
+/** Der Lückentext mit verdeckter Lücke `n` (als „…“ bzw. „[Hinweis]“), alle anderen Lücken aufgedeckt. */
+export function clozeQuestion(text: string, n: number): string {
+  return text.replace(/\{\{c(\d+)::([\s\S]*?)(?:::([\s\S]*?))?\}\}/g, (_, k: string, answer: string, hint?: string) => (Number(k) === n ? (hint?.trim() ? `[${hint.trim()}]` : '…') : answer));
+}
+
+/**
+ * Die Notizen der Stapel (samt Unterstapeln; ohne `deckIds` alle) als Lerneinträge. Ohne Zuordnung gilt `suggestMapping`; Notizen,
+ * denen etwas Nötiges fehlt, fallen weg. Die Reihenfolge ist die der Sammlung.
+ */
+export function learnItemsOf(col: AnkiCollection, deckIds?: readonly number[], mappings?: LearnMappings): LearnItem[] {
+  const decks = new Map(col.decks.map((d) => [d.id, d]));
+  const wanted = deckIds ? deckIds.map((id) => decks.get(id)).filter((d) => d !== undefined) : null;
+  const inScope = (did: number): boolean => {
+    if (!wanted) return true;
+    const name = decks.get(did)?.name;
+    return name !== undefined && wanted.some((d) => d.id === did || name.startsWith(`${d.name}::`));
+  };
+  const types = new Map(col.notetypes.map((nt) => [nt.id, nt]));
+  const suggested = new Map<number, LearnMapping | null>();
+  const items: LearnItem[] = [];
+  for (const note of col.notes) {
+    if (!inScope(note.did)) continue;
+    const nt = types.get(note.mid);
+    if (!nt) continue;
+    let mapping = mappings?.[nt.id];
+    if (!mapping) {
+      if (!suggested.has(nt.id)) suggested.set(nt.id, suggestMapping(nt));
+      mapping = suggested.get(nt.id) ?? undefined;
+    }
+    if (!mapping) continue;
+    const item = itemOf(note, nt, mapping, decks.get(note.did)?.name);
+    if (item) items.push(item);
+  }
+  return items;
+}
+
+/** Wie viele Einträge je Lernart (für Abzeichen wie „30 Paare · 12 Auswahlfragen“). */
+export function learnKindCounts(items: readonly LearnItem[]): Partial<Record<LearnKind, number>> {
+  const counts: Partial<Record<LearnKind, number>> = {};
+  for (const item of items) counts[item.kind] = (counts[item.kind] ?? 0) + 1;
+  return counts;
+}
+
+// ---------------------------------------------------------------- Falschantworten
+
+export interface DistractorCandidate {
+  text: string;
+  category?: string;
+}
+
+const key = (text: string): string => text.trim().toLowerCase().replace(/\s+/g, ' ');
+const isNumeric = (text: string): boolean => parseNumber(text.replace(/[^\d.,\s+-]/g, '')) !== null && /\d/.test(text) && text.replace(/[\d\s.,+\-–·:×/]/g, '').length <= 4;
+
+/**
+ * Bis zu `n` Falschantworten zu `correct` aus `pool`, ohne Dubletten und ohne die richtige Antwort. Bevorzugt werden Antworten gleicher
+ * Art: Zahl zu Zahl, gleiche Kategorie, ähnliche Länge. Bei Gleichstand entscheidet der Seed-Rng (vorher gemischt).
+ */
+export function distractorsFor(correct: string, pool: readonly DistractorCandidate[], rng: Rng, n = 3, category?: string): string[] {
+  const correctKey = key(correct);
+  const numeric = isNumeric(correct);
+  const seen = new Set([correctKey]);
+  const unique: DistractorCandidate[] = [];
+  for (const c of pool) {
+    const k = key(c.text);
+    if (!k || seen.has(k)) continue;
+    seen.add(k);
+    unique.push(c);
+  }
+  const score = (c: DistractorCandidate): number => {
+    let s = 0;
+    if (isNumeric(c.text) !== numeric) s += 100;
+    if (category && c.category !== category) s += 10;
+    const ratio = Math.max(c.text.length, correct.length) / Math.max(1, Math.min(c.text.length, correct.length));
+    s += Math.min(9, Math.floor((ratio - 1) * 3));
+    return s;
+  };
+  return rng
+    .shuffle(unique)
+    .map((c, i) => ({ c, s: score(c), i }))
+    .sort((x, y) => x.s - y.s || x.i - y.i)
+    .slice(0, n)
+    .map((x) => x.c.text);
+}
+
+/** Falsche Zahlen nahe bei `value` (für Schätz- und Jahresfragen ohne Pool), gerundet wie der Wert. */
+function nearbyNumbers(value: number, rng: Rng, n: number, isYear = false): string[] {
+  const out = new Set<string>();
+  const step = isYear ? Math.max(1, Math.round(Math.abs(2026 - value) / 10)) : 0;
+  const decimals = Number.isInteger(value) ? 0 : Math.min(3, String(value).split('.')[1]?.length ?? 0);
+  const fmt = (x: number) => (decimals ? x.toFixed(decimals).replace('.', ',') : String(Math.round(x)));
+  const factors = rng.shuffle([0.5, 0.75, 1.25, 1.5, 2, 3]);
+  let guard = 0;
+  while (out.size < n && guard++ < 40) {
+    const candidate = isYear ? value + (rng.int(9) - 4 || 5) * step : value === 0 ? rng.int(10) + 1 : value * factors[guard % factors.length]!;
+    const text = fmt(candidate);
+    if (text !== fmt(value)) out.add(text);
+  }
+  return [...out];
+}
+
+// ---------------------------------------------------------------- Ableitungen
+
+const fmtNumber = (value: number): string => (Number.isInteger(value) ? String(value) : String(value).replace('.', ','));
+const withUnit = (value: number, unit: string): string => (unit ? `${fmtNumber(value)} ${unit}` : fmtNumber(value));
+const baseOf = (item: LearnItem, suffix = ''): LearnBase => {
+  const { id, noteId, deck, level, category, media, tags } = item;
+  return { id: suffix ? `${id}${suffix}` : id, ...(noteId !== undefined ? { noteId } : {}), ...(deck ? { deck } : {}), ...(level !== undefined ? { level } : {}), ...(category ? { category } : {}), ...(media ? { media } : {}), ...(tags ? { tags } : {}) };
+};
+
+/** Paare aus allen Einträgen, die sich als Paar lesen lassen (Auswahlfrage → Frage ↔ Richtig, Begriff ↔ Erklärung usw.). */
+function toPairs(items: readonly LearnItem[]): PairItem[] {
+  const out: PairItem[] = [];
+  for (const item of items) {
+    switch (item.kind) {
+      case 'pair':
+        out.push(item);
+        break;
+      case 'choice': {
+        const a = item.question || item.image || '';
+        if (a) out.push({ ...baseOf(item), kind: 'pair', a, b: item.correct });
+        break;
+      }
+      case 'term': {
+        const b = item.explanation ?? item.hints[0];
+        if (b) out.push({ ...baseOf(item), kind: 'pair', a: item.term, b });
+        break;
+      }
+      case 'estimate':
+        out.push({ ...baseOf(item), kind: 'pair', a: item.question, b: withUnit(item.value, item.unit) });
+        break;
+      case 'event':
+        if (item.year !== undefined) out.push({ ...baseOf(item), kind: 'pair', a: item.event, b: fmtNumber(item.year) });
+        break;
+      case 'cloze':
+        for (const gap of item.gaps.filter((g, i, all) => all.findIndex((x) => x.n === g.n) === i)) {
+          out.push({ ...baseOf(item, item.gaps.length > 1 ? `#c${gap.n}` : ''), kind: 'pair', a: clozeQuestion(item.text, gap.n), b: item.gaps.filter((g) => g.n === gap.n).map((g) => g.answer).join(', ') });
+        }
+        break;
+      default:
+        break;
+    }
+  }
+  return out;
+}
+
+/** Auswahlfragen: vorhandene behalten ihre eigenen Falschantworten, fehlende kommen aus dem Stapel. */
+function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): ChoiceItem[] {
+  const drafts: ChoiceItem[] = [];
+  const profiles = items.filter((i): i is ProfileItem => i.kind === 'profile');
+  for (const item of items) {
+    if (item.kind === 'choice') drafts.push(item);
+    else if (item.kind === 'estimate') drafts.push({ ...baseOf(item), kind: 'choice', question: item.question, correct: withUnit(item.value, item.unit), wrong: nearbyNumbers(item.value, rng, wrongCount).map((n) => (item.unit ? `${n} ${item.unit}` : n)), ...(item.info ? { info: item.info } : {}) });
+    else if (item.kind === 'event' && item.year !== undefined) drafts.push({ ...baseOf(item), kind: 'choice', question: `Wann war das: ${item.event}?`, correct: fmtNumber(item.year), wrong: nearbyNumbers(item.year, rng, wrongCount, true), ...(item.info ? { info: item.info } : {}) });
+    else if (item.kind === 'term') {
+      const question = item.explanation ?? item.hints[0];
+      if (question) drafts.push({ ...baseOf(item), kind: 'choice', question, correct: item.term, wrong: [], ...(item.image ? { image: item.image } : {}) });
+    } else if (item.kind !== 'profile' && item.kind !== 'poll') {
+      for (const pair of toPairs([item])) drafts.push({ ...baseOf(pair), kind: 'choice', question: pair.a, correct: pair.b, wrong: [] });
+    }
+  }
+  // Steckbriefe: „Wer hat am meisten …?“ je Wert, aus Gruppen von vier Karten.
+  if (profiles.length >= 2) {
+    const labels = [...new Set(profiles.flatMap((p) => p.values.map((v) => v.label)))];
+    for (const label of labels) {
+      const withValue = rng.shuffle(profiles.filter((p) => p.values.some((v) => v.label === label)));
+      for (let i = 0; i + 1 < withValue.length; i += wrongCount + 1) {
+        const group = withValue.slice(i, i + wrongCount + 1);
+        if (group.length < 2) break;
+        const value = (p: ProfileItem) => p.values.find((v) => v.label === label)!;
+        const higher = value(group[0]!).higherWins;
+        const best = [...group].sort((x, y) => (higher ? value(y).value - value(x).value : value(x).value - value(y).value));
+        if (best.length > 1 && value(best[0]!).value === value(best[1]!).value) continue;
+        const winner = best[0]!;
+        drafts.push({ ...baseOf(winner, `#${key(label)}#${i}`), kind: 'choice', question: `${label}: Wer hat ${higher ? 'am meisten' : 'am wenigsten'}?`, correct: winner.name, wrong: best.slice(1).map((p) => p.name), ...(winner.image ? { image: winner.image } : {}) });
+      }
+    }
+  }
+  const pool: DistractorCandidate[] = drafts.map((d) => ({ text: d.correct, ...(d.category ? { category: d.category } : {}) }));
+  return drafts.map((d) => {
+    if (d.wrong.length >= wrongCount) return d.wrong.length > wrongCount ? { ...d, wrong: d.wrong.slice(0, wrongCount) } : d;
+    const extra = distractorsFor(d.correct, pool.filter((p) => !d.wrong.some((w) => key(w) === key(p.text))), rng, wrongCount - d.wrong.length, d.category);
+    return { ...d, wrong: [...d.wrong, ...extra] };
+  });
+}
+
+/** Schätzfragen: vorhandene, Ereignisse mit Jahr („In welchem Jahr …?“) und Werte aus Steckbriefen. */
+function toEstimates(items: readonly LearnItem[]): EstimateItem[] {
+  const out: EstimateItem[] = [];
+  for (const item of items) {
+    if (item.kind === 'estimate') out.push(item);
+    else if (item.kind === 'event' && item.year !== undefined) out.push({ ...baseOf(item), kind: 'estimate', question: `In welchem Jahr: ${item.event}?`, value: item.year, unit: '', ...(item.info ? { info: item.info } : {}) });
+    else if (item.kind === 'profile') for (const v of item.values) out.push({ ...baseOf(item, `#${key(v.label)}`), kind: 'estimate', question: `${v.label}: ${item.name}?`, value: v.value, unit: v.unit });
+  }
+  return out;
+}
+
+/** Begriffe: vorhandene, Paare (A ist der Begriff, B die Erklärung) und Auswahlfragen (Richtig ist der Begriff, die Frage erklärt ihn). */
+function toTerms(items: readonly LearnItem[]): TermItem[] {
+  const out: TermItem[] = [];
+  for (const item of items) {
+    if (item.kind === 'term') out.push(item);
+    else if (item.kind === 'pair') out.push({ ...baseOf(item), kind: 'term', term: item.a, explanation: item.b, taboo: [], hints: [] });
+    else if (item.kind === 'choice' && item.question) out.push({ ...baseOf(item), kind: 'term', term: item.correct, explanation: item.question, taboo: [], hints: [], ...(item.image ? { image: item.image } : {}) });
+  }
+  return out;
+}
+
+/** Die Einträge als Lernart `kind`. `wrongCount`: so viele Falschantworten bekommt jede Auswahlfrage (Standard 3). */
+export function deriveItems<K extends LearnKind>(items: readonly LearnItem[], kind: K, rng: Rng, options: { wrongCount?: number } = {}): LearnItemOf<K>[] {
+  switch (kind) {
+    case 'pair':
+      return toPairs(items) as LearnItemOf<K>[];
+    case 'choice':
+      return toChoices(items, rng, options.wrongCount ?? 3) as LearnItemOf<K>[];
+    case 'estimate':
+      return toEstimates(items) as LearnItemOf<K>[];
+    case 'term':
+      return toTerms(items) as LearnItemOf<K>[];
+    default:
+      return items.filter((i): i is LearnItemOf<K> => i.kind === kind);
+  }
+}
+
+/** Welche Lernarten sich aus den Einträgen gewinnen lassen, mit Anzahl (direkt und abgeleitet). */
+export function derivableCounts(items: readonly LearnItem[], rng: Rng): Record<LearnKind, number> {
+  return Object.fromEntries(LEARN_KINDS.map((k) => [k, deriveItems(items, k, rng).length])) as Record<LearnKind, number>;
+}
+
+export interface EventSeries {
+  title: string;
+  /** In der richtigen Reihenfolge. */
+  events: EventItem[];
+}
+
+/**
+ * Reihen für die Reihenfolge (Zeitstrahl): Ereignisse nach Reihe gruppiert (ohne Reihe: alle mit Jahr zusammen), sortiert nach Jahr bzw.
+ * Rang. Längere Reihen werden auf `size` zufällige Einträge gekürzt (Reihenfolge bleibt); kürzere fallen weg.
+ */
+export function eventSeries(items: readonly LearnItem[], rng: Rng, size = 5): EventSeries[] {
+  const groups = new Map<string, EventItem[]>();
+  for (const item of items) {
+    if (item.kind !== 'event') continue;
+    const title = item.series ?? (item.year !== undefined ? (item.deck ?? 'Ereignisse') : undefined);
+    if (title === undefined) continue;
+    groups.set(title, [...(groups.get(title) ?? []), item]);
+  }
+  const order = (x: EventItem, y: EventItem) => (x.year !== undefined && y.year !== undefined ? x.year - y.year : (x.rank ?? 0) - (y.rank ?? 0));
+  const out: EventSeries[] = [];
+  for (const [title, events] of groups) {
+    const sorted = [...events].sort(order);
+    if (sorted.length < size) continue;
+    const keep = new Set(rng.shuffle(sorted.map((_, i) => i)).slice(0, size));
+    out.push({ title, events: sorted.filter((_, i) => keep.has(i)) });
+  }
+  return out;
+}
+
+export interface LearnWord {
+  id: string;
+  word: string;
+  hint: string;
+}
+
+/** Wörter mit Hinweis (Galgenmännchen): Lücken aus Lückentexten, Begriffe mit Erklärung, Paare (B mit Hinweis A). Nur einzelne Wörter. */
+export function learnWords(items: readonly LearnItem[]): LearnWord[] {
+  const out: LearnWord[] = [];
+  const single = (w: string) => /^[\p{L}-]{2,30}$/u.test(w);
+  for (const item of items) {
+    if (item.kind === 'cloze') for (const g of item.gaps) single(g.answer) && out.push({ id: `${item.id}#c${g.n}`, word: g.answer, hint: clozeQuestion(item.text, g.n) });
+    else if (item.kind === 'term' && single(item.term) && (item.explanation || item.hints[0])) out.push({ id: item.id, word: item.term, hint: item.explanation ?? item.hints[0]! });
+    else if (item.kind === 'pair' && single(item.b)) out.push({ id: item.id, word: item.b, hint: item.a });
+    else if (item.kind === 'choice' && single(item.correct) && item.question) out.push({ id: item.id, word: item.correct, hint: item.question });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- Die verborgene Option `lern`
+
+export const LEARN_OPTION_ID = 'lern';
+/** Höchstlänge der Option (so viel nimmt der Server für eine Option an). */
+export const LEARN_OPTION_MAX = 14_000;
+export const LEARN_ENTRIES_MAX = 200;
+export const LEARN_FIELD_MAX = 600;
+export const LEARN_NAME_MAX = 60;
+
+/** Felder je Lernart in der Reihenfolge, in der sie in der Option stehen (nach der Kennung). */
+const OPTION_FIELDS = {
+  pair: ['a', 'b', 'level', 'category'],
+  choice: ['question', 'correct', 'wrong', 'info', 'source', 'image', 'level', 'difficulty', 'category'],
+  cloze: ['text', 'info', 'level', 'category'],
+  estimate: ['question', 'value', 'unit', 'min', 'max', 'info', 'source', 'level', 'category'],
+  event: ['event', 'year', 'rank', 'series', 'info', 'source', 'level', 'category'],
+  term: ['term', 'explanation', 'taboo', 'hints', 'image', 'aliases', 'level', 'category'],
+  profile: ['name', 'group', 'image', 'values', 'info', 'level', 'category'],
+  poll: ['question', 'answers', 'level', 'category'],
+} as const satisfies Record<LearnKind, readonly string[]>;
+
+const NUMBER_FIELDS = new Set(['value', 'min', 'max', 'year', 'rank', 'level', 'difficulty']);
+const LIST_FIELDS = new Set(['wrong', 'taboo', 'hints', 'answers', 'aliases']);
+
+export interface LearnOptionValue<K extends LearnKind = LearnKind> {
+  /** Name des Stoffs (z. B. Stapelname), für die Anzeige. */
+  name: string;
+  kind: K;
+  items: LearnItemOf<K>[];
+}
+
+function encodeEntry(item: LearnItem): unknown[] {
+  const values = OPTION_FIELDS[item.kind].map((f) => {
+    const v = (item as unknown as Record<string, unknown>)[f];
+    if (f === 'values') return (v as ProfileValue[]).map((p) => [p.label, p.value, p.unit, p.higherWins ? 1 : 0]);
+    return v === undefined ? null : v;
+  });
+  while (values.length && values[values.length - 1] === null) values.pop();
+  return [item.id, ...values];
+}
+
+/**
+ * Macht aus Einträgen einer Lernart den Wert der Option `lern`: `{ n: Name, k: Lernart, e: [[Kennung, …Felder]] }`. Passen nicht alle
+ * Einträge hinein (`LEARN_OPTION_MAX`, `LEARN_ENTRIES_MAX`), bleiben die vorderen – vorher mischen oder fällige Karten nach vorn legen.
+ */
+export function encodeLearnOption<K extends LearnKind>(value: LearnOptionValue<K>): string {
+  const entries = value.items.filter((i) => i.kind === value.kind).slice(0, LEARN_ENTRIES_MAX).map(encodeEntry);
+  const name = value.name.slice(0, LEARN_NAME_MAX);
+  let text = JSON.stringify({ n: name, k: value.kind, e: entries });
+  // Zu lang: hinten kürzen (grob halbieren, dann einzeln), bis es passt.
+  let count = entries.length;
+  while (text.length > LEARN_OPTION_MAX && count > 0) {
+    count = text.length > LEARN_OPTION_MAX * 2 ? Math.floor(count * (LEARN_OPTION_MAX / text.length)) : count - 1;
+    text = JSON.stringify({ n: name, k: value.kind, e: entries.slice(0, count) });
+  }
+  return text;
+}
+
+const cleanText = (value: unknown, max = LEARN_FIELD_MAX): string | null => {
+  if (typeof value !== 'string') return null;
+  // eslint-disable-next-line no-control-regex
+  const t = value.replace(/[\x00-\x09\x0b-\x1f\x7f]/g, '').trim();
+  return t.length > 0 && t.length <= max ? t : null;
+};
+const cleanNumber = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null);
+const ENTRY_ID = /^[^\s]{1,80}$/;
+
+function decodeEntry(kind: LearnKind, entry: unknown): LearnItem | null {
+  if (!Array.isArray(entry) || typeof entry[0] !== 'string' || !ENTRY_ID.test(entry[0])) return null;
+  const out: Record<string, unknown> = { kind, id: entry[0] };
+  const fields = OPTION_FIELDS[kind];
+  for (let i = 0; i < fields.length; i++) {
+    const f = fields[i]!;
+    const v = entry[i + 1];
+    if (v === null || v === undefined) continue;
+    if (f === 'values') {
+      if (!Array.isArray(v)) return null;
+      const values: ProfileValue[] = [];
+      for (const p of v.slice(0, 6)) {
+        if (!Array.isArray(p)) return null;
+        const label = cleanText(p[0], 60);
+        const n = cleanNumber(p[1]);
+        if (!label || n === null) return null;
+        values.push({ label, value: n, unit: cleanText(p[2], 20) ?? '', higherWins: p[3] !== 0 });
+      }
+      out.values = values;
+    } else if (LIST_FIELDS.has(f)) {
+      if (!Array.isArray(v) || v.length > 20) return null;
+      const list = v.map((x) => cleanText(x, 200));
+      if (list.some((x) => x === null)) return null;
+      out[f] = list;
+    } else if (NUMBER_FIELDS.has(f)) {
+      const n = cleanNumber(v);
+      if (n === null) return null;
+      out[f] = n;
+    } else {
+      const t = cleanText(v);
+      if (t === null) return null;
+      out[f] = t;
+    }
+  }
+  const required: Record<LearnKind, string[]> = {
+    pair: ['a', 'b'],
+    choice: ['correct'],
+    cloze: ['text'],
+    estimate: ['question', 'value'],
+    event: ['event'],
+    term: ['term'],
+    profile: ['name'],
+    poll: ['question'],
+  };
+  if (required[kind].some((f) => out[f] === undefined)) return null;
+  // Listen und Pflichtfelder auffüllen, die nicht leer sein dürfen bzw. als leer fehlen dürfen.
+  if (kind === 'choice') {
+    if (out.question === undefined && out.image === undefined) return null;
+    out.question ??= '';
+    out.wrong ??= [];
+  }
+  if (kind === 'cloze') {
+    out.gaps = clozeGaps(out.text as string);
+    if ((out.gaps as ClozeGap[]).length === 0) return null;
+  }
+  if (kind === 'estimate') out.unit ??= '';
+  if (kind === 'event' && out.year === undefined && out.rank === undefined) return null;
+  if (kind === 'term') {
+    out.taboo ??= [];
+    out.hints ??= [];
+  }
+  if (kind === 'profile') out.values ??= [];
+  if (kind === 'poll' && (!Array.isArray(out.answers) || out.answers.length < 2)) return null;
+  return out as unknown as LearnItem;
+}
+
+/**
+ * Liest den Wert der Option `lern`; null, wenn er nicht brauchbar ist (der Server vertraut keinem Browser). Unbrauchbare Einträge fallen
+ * weg; doppelte Kennungen ebenso. `minItems`: so viele brauchbare Einträge muss der Wert mindestens haben (Standard 1).
+ */
+export function decodeLearnOption(text: unknown, minItems = 1): LearnOptionValue | null {
+  if (typeof text !== 'string' || text.length === 0 || text.length > LEARN_OPTION_MAX) return null;
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const { n, k, e } = value as { n?: unknown; k?: unknown; e?: unknown };
+  const name = cleanText(n, LEARN_NAME_MAX);
+  if (!name || typeof k !== 'string' || !(LEARN_KINDS as readonly string[]).includes(k) || !Array.isArray(e)) return null;
+  const kind = k as LearnKind;
+  const seen = new Set<string>();
+  const items: LearnItem[] = [];
+  for (const entry of e.slice(0, LEARN_ENTRIES_MAX)) {
+    const item = decodeEntry(kind, entry);
+    if (!item || seen.has(item.id)) continue;
+    seen.add(item.id);
+    items.push(item);
+  }
+  return items.length >= Math.max(1, minItems) ? { name, kind, items } as LearnOptionValue : null;
+}
+
+/**
+ * Die verborgene Option `lern` für den Steckbrief eines Spiels (`GameModule.options`). Die Oberfläche füllt sie (`GameUi.prepareOptions`),
+ * `validate` lässt nur Werte durch, die `decodeLearnOption` mit mindestens `min` Einträgen der Lernart `kinds` liest – im Browser wie
+ * auf dem Server.
+ */
+export function learnOptionSpec(kinds: readonly LearnKind[], min = 1): OptionSpec {
+  return {
+    id: LEARN_OPTION_ID,
+    label: 'Eigener Lernstoff',
+    hidden: true,
+    pattern: '[\\s\\S]*',
+    maxLength: LEARN_OPTION_MAX,
+    validate: (value) => {
+      if (value === '') return true;
+      const decoded = decodeLearnOption(value, min);
+      return decoded !== null && kinds.includes(decoded.kind);
+    },
+    choices: [{ value: '', label: 'keiner' }],
+    default: '',
+  };
+}

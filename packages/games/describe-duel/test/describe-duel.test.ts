@@ -1,8 +1,11 @@
 import { computeBotMove, forbiddenWordIn, resolveOptions, sameWord, type Options } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
-import katalog from '../../../../content/wortspiele/begriffe.json' with { type: 'json' };
+import katalogText from '../../../../content/wortspiele/begriffe.txt';
 import { blockers, clueProblem, duelCatalog, gameModule, guessers, parseDuelCatalog, setDuelCatalog, termOf, type DuelMove, type DuelState } from '../src';
+import { duelCatalogFromText } from '@brett-und-blatt/engine';
+
+const katalog = duelCatalogFromText(katalogText, 'wortspiele/begriffe');
 
 setDuelCatalog(parseDuelCatalog(katalog));
 

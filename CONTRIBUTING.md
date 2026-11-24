@@ -23,7 +23,7 @@ packages/engine/       Spielmodul-Schnittstelle, Zufall, Spielleitung, Uhren, al
 packages/online/       Online-Spielleitung ohne Anbieterbindung (Raum, Nachrichtenformat, Raumcodes, OnlineSession)
 packages/ui/           Baukasten für die Oberfläche (Gitterbrett, Netzbrett, Spielerleiste mit Uhr-Ring, Karten)
 packages/games/<id>/   ein Ordner pro Spiel
-content/               Inhaltspakete, z. B. Paare (CC BY-SA 4.0)
+content/               Inhaltspakete als Anki-Text (*.txt), z. B. Paare (CC BY-SA 4.0)
 docs/                  Konzept und Spielpläne
 ```
 

@@ -1,0 +1,43 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Paare::Potenzen & Rechengesetze
+#columns:guid	Vorderseite	Rückseite
+#guid column:1
+#bub paket:{"id":"kopfrechnen","name":"Potenzen & Rechengesetze","license":"CC-BY-SA-4.0"}
+bub:paare:kopfrechnen:1	20 − 4 · 3	8
+bub:paare:kopfrechnen:2	(20 − 17)²	9
+bub:paare:kopfrechnen:3	30 : (2 + 3)	6
+bub:paare:kopfrechnen:4	2 + 3 · 4	14
+bub:paare:kopfrechnen:5	2⁴	16
+bub:paare:kopfrechnen:6	(2 + 3) · 4	20
+bub:paare:kopfrechnen:7	3 + 4 · 5	23
+bub:paare:kopfrechnen:8	5²	25
+bub:paare:kopfrechnen:9	3³	27
+bub:paare:kopfrechnen:10	50 − 3 · 7	29
+bub:paare:kopfrechnen:11	2⁵	32
+bub:paare:kopfrechnen:12	(3 + 4) · 5	35
+bub:paare:kopfrechnen:13	6² + 4	40
+bub:paare:kopfrechnen:14	(9 − 2) · 6	42
+bub:paare:kopfrechnen:15	7² − 4	45
+bub:paare:kopfrechnen:16	2 · 5²	50
+bub:paare:kopfrechnen:17	4³	64
+bub:paare:kopfrechnen:18	3⁴	81
+bub:paare:kopfrechnen:19	10² − 10	90
+bub:paare:kopfrechnen:20	6² + 8²	100
+bub:paare:kopfrechnen:21	11²	121
+bub:paare:kopfrechnen:22	5³	125
+bub:paare:kopfrechnen:23	2⁷	128
+bub:paare:kopfrechnen:24	12²	144
+bub:paare:kopfrechnen:25	13²	169
+bub:paare:kopfrechnen:26	14²	196
+bub:paare:kopfrechnen:27	6³	216
+bub:paare:kopfrechnen:28	15²	225
+bub:paare:kopfrechnen:29	16²	256
+bub:paare:kopfrechnen:30	2⁹	512
+bub:paare:kopfrechnen:31	17²	289
+bub:paare:kopfrechnen:32	18²	324
+bub:paare:kopfrechnen:33	19²	361
+bub:paare:kopfrechnen:34	20²	400
+bub:paare:kopfrechnen:35	2¹⁰	1024
+bub:paare:kopfrechnen:36	10³	1000

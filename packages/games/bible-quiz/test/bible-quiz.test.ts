@@ -1,7 +1,7 @@
 import { resolveOptions, type Options } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
-import fragen from '../../../../content/bibelquiz/fragen.json' with { type: 'json' };
+import fragenText from '../../../../content/bibelquiz/fragen.txt';
 import {
   gameModule,
   parseQuestionCatalog,
@@ -10,6 +10,9 @@ import {
   setQuestionCatalog,
   solutionOf,
 } from '../src';
+import { bibleQuizFromText } from '@brett-und-blatt/engine';
+
+const fragen = bibleQuizFromText(fragenText, 'bibelquiz/fragen');
 
 // Im Betrieb holt die Plattform den Katalog vom Server; hier setzen ihn die Tests selbst.
 setQuestionCatalog(parseQuestionCatalog(fragen));

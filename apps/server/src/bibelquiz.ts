@@ -3,7 +3,10 @@ import {
   setQuestionCatalog,
   type BibleQuestion,
 } from '@brett-und-blatt/game-bible-quiz';
-import fragen from '../../../content/bibelquiz/fragen.json' with { type: 'json' };
+import fragenText from '../../../content/bibelquiz/fragen.txt';
+import { bibleQuizFromText } from '@brett-und-blatt/engine';
+
+const fragen = bibleQuizFromText(fragenText, 'bibelquiz/fragen');
 
 /*
  * Der Fragenkatalog des Bibel-Quiz ist hier zu Hause – nicht im Browser-Bundle. Die Web-App

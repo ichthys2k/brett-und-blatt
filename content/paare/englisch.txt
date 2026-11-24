@@ -1,0 +1,37 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Paare::Englisch
+#columns:guid	Vorderseite	Rückseite
+#guid column:1
+#bub paket:{"id":"englisch","name":"Englisch","license":"CC-BY-SA-4.0"}
+bub:paare:englisch:1	Hund	dog
+bub:paare:englisch:2	Katze	cat
+bub:paare:englisch:3	Haus	house
+bub:paare:englisch:4	Baum	tree
+bub:paare:englisch:5	Buch	book
+bub:paare:englisch:6	Apfel	apple
+bub:paare:englisch:7	Sonne	sun
+bub:paare:englisch:8	Mond	moon
+bub:paare:englisch:9	Wasser	water
+bub:paare:englisch:10	Schule	school
+bub:paare:englisch:11	Freund	friend
+bub:paare:englisch:12	Auto	car
+bub:paare:englisch:13	Vogel	bird
+bub:paare:englisch:14	Fisch	fish
+bub:paare:englisch:15	Blume	flower
+bub:paare:englisch:16	Tisch	table
+bub:paare:englisch:17	Stuhl	chair
+bub:paare:englisch:18	Fenster	window
+bub:paare:englisch:19	Tür	door
+bub:paare:englisch:20	Brot	bread
+bub:paare:englisch:21	Milch	milk
+bub:paare:englisch:22	rot	red
+bub:paare:englisch:23	grün	green
+bub:paare:englisch:24	blau	blue
+bub:paare:englisch:25	groß	big
+bub:paare:englisch:26	klein	small
+bub:paare:englisch:27	Lehrer	teacher
+bub:paare:englisch:28	Pferd	horse
+bub:paare:englisch:29	Maus	mouse
+bub:paare:englisch:30	Herz	heart

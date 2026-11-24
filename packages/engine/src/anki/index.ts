@@ -18,5 +18,7 @@ export * from './occlusion';
 export * from './hints';
 export * from './gameNotetypes';
 export * from './gameConverters';
+export * from './learnItems';
+export * from './contentPacks';
 export * from './sheetOverrides';
 export * from './cardSpecParser';

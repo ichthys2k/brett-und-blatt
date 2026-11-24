@@ -1,0 +1,39 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Paare::Tiere
+#columns:guid	Vorderseite	Rückseite
+#guid column:1
+#bub paket:{"id":"tiere","name":"Tiere","license":"CC-BY-SA-4.0"}
+bub:paare:tiere:1	🐶	🐶
+bub:paare:tiere:2	🐱	🐱
+bub:paare:tiere:3	🐭	🐭
+bub:paare:tiere:4	🐹	🐹
+bub:paare:tiere:5	🐰	🐰
+bub:paare:tiere:6	🦊	🦊
+bub:paare:tiere:7	🐻	🐻
+bub:paare:tiere:8	🐼	🐼
+bub:paare:tiere:9	🐨	🐨
+bub:paare:tiere:10	🐯	🐯
+bub:paare:tiere:11	🦁	🦁
+bub:paare:tiere:12	🐮	🐮
+bub:paare:tiere:13	🐷	🐷
+bub:paare:tiere:14	🐸	🐸
+bub:paare:tiere:15	🐵	🐵
+bub:paare:tiere:16	🐓	🐓
+bub:paare:tiere:17	🦚	🦚
+bub:paare:tiere:18	🦜	🦜
+bub:paare:tiere:19	🦆	🦆
+bub:paare:tiere:20	🦩	🦩
+bub:paare:tiere:21	🐎	🐎
+bub:paare:tiere:22	🦄	🦄
+bub:paare:tiere:23	🐝	🐝
+bub:paare:tiere:24	🦡	🦡
+bub:paare:tiere:25	🦋	🦋
+bub:paare:tiere:26	🐢	🐢
+bub:paare:tiere:27	🐙	🐙
+bub:paare:tiere:28	🦀	🦀
+bub:paare:tiere:29	🐬	🐬
+bub:paare:tiere:30	🐳	🐳
+bub:paare:tiere:31	🦒	🦒
+bub:paare:tiere:32	🐘	🐘

@@ -1,27 +1,101 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { relative, resolve } from 'node:path';
 import type { Plugin } from 'vite';
+import { buildApkg, contentFormatOf, contentPackCollection, readContentPack, usedMedia, type ApkgDeps } from '../../packages/engine/src';
+import { sqlDeps } from './src/lib/ankiSql';
 
 /*
  * Inhalte, die ein Spiel erst zur Laufzeit lädt, statt sie ins JS-Bundle zu backen.
  * Der Fragenkatalog des Bibel-Quiz (und die Wortspiel-Kataloge) kommt im Normalfall vom Spieleserver; die Datei hier
  * ist der Rückfall, damit das Spiel auch ohne Server und ohne Internet startet (und der
- * Rauchtest ohne laufenden Server grün bleibt). Quelle bleibt `content/bibelquiz/fragen.json`
+ * Rauchtest ohne laufenden Server grün bleibt). Quelle ist seit #792 die Anki-Textdatei unter `content/`
+ * (z. B. `content/bibelquiz/fragen.txt`); ausgeliefert wird daraus wie bisher JSON in der Form, die die Spiele kennen
  * – eine Datei, zwei Wege. Die PWA speichert sie mit dem Rest der App vorab.
+ *
+ * Dazu kommen die offiziellen Pakete zum Herunterladen (Lernen-Hub #792): Jede Datei `content/<pfad>.txt` liegt unter
+ * `inhalte/<pfad>.txt` (Anki-Text) und `inhalte/<pfad>.apkg` (Anki-Paket mit den Notiztypen von Brett & Blatt und den Bildern),
+ * `inhalte/index.json` zählt sie auf. Beides wird nicht vorab gespeichert.
  */
 const KATALOGE = [
-  { datei: 'bibelquiz/fragen.json', quelle: 'content/bibelquiz/fragen.json' },
+  { datei: 'bibelquiz/fragen.json', quelle: 'bibelquiz/fragen' },
   // Wissensrad (#762): eigene Fragen in sechs Kategorien.
-  { datei: 'wissensrad/fragen.json', quelle: 'content/wissensrad/fragen.json' },
+  { datei: 'wissensrad/fragen.json', quelle: 'wissensrad/fragen' },
   // Wortspiele: Kategorien-Sprint, Wer bin ich?, Verboten!.
-  { datei: 'wortspiele/kategorien.json', quelle: 'content/wortspiele/kategorien.json' },
-  { datei: 'wortspiele/wer-bin-ich.json', quelle: 'content/wortspiele/wer-bin-ich.json' },
-  { datei: 'wortspiele/begriffe.json', quelle: 'content/wortspiele/begriffe.json' },
+  { datei: 'wortspiele/kategorien.json', quelle: 'wortspiele/kategorien' },
+  { datei: 'wortspiele/wer-bin-ich.json', quelle: 'wortspiele/wer-bin-ich' },
+  { datei: 'wortspiele/begriffe.json', quelle: 'wortspiele/begriffe' },
   // Klassenspiele: Schätzmeister, Mehrheitsfrage, Zeitstrahl.
-  { datei: 'klassenspiele/schaetzen.json', quelle: 'content/klassenspiele/schaetzen.json' },
-  { datei: 'klassenspiele/mehrheit.json', quelle: 'content/klassenspiele/mehrheit.json' },
-  { datei: 'klassenspiele/zeitstrahl.json', quelle: 'content/klassenspiele/zeitstrahl.json' },
+  { datei: 'klassenspiele/schaetzen.json', quelle: 'klassenspiele/schaetzen' },
+  { datei: 'klassenspiele/mehrheit.json', quelle: 'klassenspiele/mehrheit' },
+  { datei: 'klassenspiele/zeitstrahl.json', quelle: 'klassenspiele/zeitstrahl' },
 ];
+
+/** Fester Zeitpunkt für die Pakete, damit derselbe Inhalt dieselbe Datei ergibt. */
+const PAKET_ZEIT = 1_764_000_000_000;
+
+/** Der Katalog als JSON in der Form, die das Spiel kennt. */
+export function katalogJson(root: string, quelle: string): string {
+  const format = contentFormatOf(quelle);
+  if (!format) throw new Error(`Kein Leser für content/${quelle}.txt`);
+  return JSON.stringify(format.read(readFileSync(resolve(root, 'content', `${quelle}.txt`), 'utf8'), `content/${quelle}.txt`));
+}
+
+/** Alle Inhaltsdateien `content/**\/*.txt` als Pfad ohne Endung (z. B. `paare/tiere`). */
+export function inhaltsdateien(root: string): string[] {
+  const out: string[] = [];
+  const gehe = (ordner: string) => {
+    for (const name of readdirSync(ordner).sort()) {
+      const pfad = resolve(ordner, name);
+      if (statSync(pfad).isDirectory()) gehe(pfad);
+      else if (name.endsWith('.txt')) out.push(relative(resolve(root, 'content'), pfad).replace(/\\/g, '/').replace(/\.txt$/, ''));
+    }
+  };
+  gehe(resolve(root, 'content'));
+  return out;
+}
+
+let sql: Promise<ApkgDeps> | null = null;
+async function apkgDeps(): Promise<ApkgDeps> {
+  sql ??= (async () => {
+    const require = createRequire(import.meta.url);
+    const { default: initSqlJs } = await import('sql.js');
+    const { decompress } = await import('fzstd');
+    const SQL = await initSqlJs({ locateFile: (file: string) => require.resolve(`sql.js/dist/${file}`) });
+    return sqlDeps(SQL, decompress, () => {
+      throw new Error('zstd wird für Legacy 2 nicht gebraucht');
+    });
+  })();
+  return sql;
+}
+
+/** Bilder der Pakete liegen unter `content/<ordner>/bilder/<set>/` (Quartett). */
+function medien(root: string, namen: Set<string>): Map<string, Uint8Array> {
+  const map = new Map<string, Uint8Array>();
+  const bilder = resolve(root, 'content/quartett/bilder');
+  if (!existsSync(bilder)) return map;
+  for (const set of readdirSync(bilder)) {
+    for (const name of readdirSync(resolve(bilder, set))) if (namen.has(name)) map.set(name, readFileSync(resolve(bilder, set, name)));
+  }
+  return map;
+}
+
+/** Das Anki-Paket (`.apkg`, Legacy 2) zu einer Inhaltsdatei: Notizen, Notiztypen mit Vorlagen und CSS, Bilder. */
+export async function inhaltApkg(root: string, quelle: string): Promise<Uint8Array> {
+  const { zipSync } = await import('fflate');
+  const collection = contentPackCollection(readContentPack(readFileSync(resolve(root, 'content', `${quelle}.txt`), 'utf8'), `content/${quelle}.txt`));
+  const media = medien(root, usedMedia(collection));
+  const files = buildApkg({ collection, media }, { scheduling: false, media: true, now: PAKET_ZEIT }, await apkgDeps());
+  return zipSync(Object.fromEntries(Object.entries(files).map(([name, data]) => [name, [data, { level: name.startsWith('collection') || name === 'media' ? 6 : 0, mtime: PAKET_ZEIT }]])));
+}
+
+/** Verzeichnis der offiziellen Pakete für den Hub. */
+export function inhaltsVerzeichnis(root: string): { pfad: string; stapel: string; notiztyp: string; notizen: number }[] {
+  return inhaltsdateien(root).map((pfad) => {
+    const pack = readContentPack(readFileSync(resolve(root, 'content', `${pfad}.txt`), 'utf8'), `content/${pfad}.txt`);
+    return { pfad, stapel: pack.deck, notiztyp: pack.notetype.name, notizen: pack.notes.length };
+  });
+}
 
 export function kataloge(): Plugin {
   let base = '/';
@@ -35,17 +109,44 @@ export function kataloge(): Plugin {
     },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        const path = req.url?.split('?')[0] ?? '';
-        const treffer = KATALOGE.find((k) => path === `${base}${k.datei}` || path === `/${k.datei}`);
-        if (!treffer) return next();
-        res.setHeader('Content-Type', 'application/json; charset=utf-8');
-        res.end(readFileSync(resolve(root, treffer.quelle)));
+        const path = (req.url?.split('?')[0] ?? '').replace(base, '/');
+        const treffer = KATALOGE.find((k) => path === `/${k.datei}`);
+        if (treffer) {
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.end(katalogJson(root, treffer.quelle));
+          return;
+        }
+        const inhalt = /^\/inhalte\/(.+)\.(txt|apkg)$/.exec(path);
+        if (inhalt && inhaltsdateien(root).includes(inhalt[1]!)) {
+          if (inhalt[2] === 'txt') {
+            res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+            res.end(readFileSync(resolve(root, 'content', `${inhalt[1]}.txt`)));
+          } else {
+            inhaltApkg(root, inhalt[1]!).then(
+              (bytes) => {
+                res.setHeader('Content-Type', 'application/octet-stream');
+                res.end(bytes);
+              },
+              (error: unknown) => next(error),
+            );
+          }
+          return;
+        }
+        if (path === '/inhalte/index.json') {
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.end(JSON.stringify(inhaltsVerzeichnis(root)));
+          return;
+        }
+        next();
       });
     },
-    generateBundle() {
-      for (const k of KATALOGE) {
-        this.emitFile({ type: 'asset', fileName: k.datei, source: readFileSync(resolve(root, k.quelle)) });
+    async generateBundle() {
+      for (const k of KATALOGE) this.emitFile({ type: 'asset', fileName: k.datei, source: katalogJson(root, k.quelle) });
+      for (const pfad of inhaltsdateien(root)) {
+        this.emitFile({ type: 'asset', fileName: `inhalte/${pfad}.txt`, source: readFileSync(resolve(root, 'content', `${pfad}.txt`)) });
+        this.emitFile({ type: 'asset', fileName: `inhalte/${pfad}.apkg`, source: await inhaltApkg(root, pfad) });
       }
+      this.emitFile({ type: 'asset', fileName: 'inhalte/index.json', source: JSON.stringify(inhaltsVerzeichnis(root)) });
     },
   };
 }

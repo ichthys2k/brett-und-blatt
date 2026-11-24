@@ -1,8 +1,15 @@
-import bibel from '../../../../content/quartett/bibel.json';
-import dinosaurier from '../../../../content/quartett/dinosaurier.json';
-import geometrie from '../../../../content/quartett/geometrie.json';
-import tiere from '../../../../content/quartett/tiere.json';
-import weltraum from '../../../../content/quartett/weltraum.json';
+import bibelText from '../../../../content/quartett/bibel.txt';
+import dinosaurierText from '../../../../content/quartett/dinosaurier.txt';
+import geometrieText from '../../../../content/quartett/geometrie.txt';
+import tiereText from '../../../../content/quartett/tiere.txt';
+import weltraumText from '../../../../content/quartett/weltraum.txt';
+import { quartettSetFromText } from '@brett-und-blatt/engine';
+
+const bibel = quartettSetFromText(bibelText, 'quartett/bibel');
+const dinosaurier = quartettSetFromText(dinosaurierText, 'quartett/dinosaurier');
+const geometrie = quartettSetFromText(geometrieText, 'quartett/geometrie');
+const tiere = quartettSetFromText(tiereText, 'quartett/tiere');
+const weltraum = quartettSetFromText(weltraumText, 'quartett/weltraum');
 
 /** Eine Eigenschaft, nach der verglichen wird, z. B. Gewicht. */
 export interface CardProperty {
@@ -47,11 +54,11 @@ export interface CardSet {
 }
 
 export const CARD_SETS: Record<string, CardSet> = {
-  tiere: tiere as CardSet,
-  weltraum: weltraum as CardSet,
-  bibel: bibel as CardSet,
-  dinosaurier: dinosaurier as CardSet,
-  geometrie: geometrie as CardSet,
+  tiere: tiere as unknown as CardSet,
+  weltraum: weltraum as unknown as CardSet,
+  bibel: bibel as unknown as CardSet,
+  dinosaurier: dinosaurier as unknown as CardSet,
+  geometrie: geometrie as unknown as CardSet,
 };
 
 export const SET_IDS = Object.keys(CARD_SETS);

@@ -23,8 +23,10 @@ Gedächtnisspiel nach dem bekannten Prinzip. Der Name „Memory“ ist eine Mark
 
 Ein Paar besteht aus zwei Seiten, die **gleich** oder **zusammengehörig** sein können. Dieses Format teilen sich Paare finden und später Schwarzer Peter.
 
+Quelle ist seit #792 die Anki-Textdatei `content/paare/einmaleins.txt` (Notiztyp „Einfach“, eine Zeile je Paar, Name und Lizenz in der Kopfzeile `#bub paket:`); die Spiele lesen sie mit `pairsPackFromText` (`packages/engine/src/anki/contentPacks.ts`). Ursprünglich geplant war diese Form:
+
 ```jsonc
-// content/paare/einmaleins.json (Ausschnitt)
+// content/paare/einmaleins (Ausschnitt, ursprünglicher Plan)
 {
   "id": "einmaleins", "name": "Einmaleins", "license": "CC-BY-SA-4.0",
   "pairs": [

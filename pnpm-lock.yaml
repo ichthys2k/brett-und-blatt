@@ -470,6 +470,9 @@ importers:
 
   apps/xr:
     dependencies:
+      '@brett-und-blatt/engine':
+        specifier: workspace:*
+        version: link:../../packages/engine
       '@brett-und-blatt/online':
         specifier: workspace:*
         version: link:../../packages/online

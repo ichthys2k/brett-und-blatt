@@ -1,0 +1,39 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Paare::Teiler, ggT & kgV
+#columns:guid	Vorderseite	Rückseite
+#guid column:1
+#bub paket:{"id":"teilbarkeit","name":"Teiler, ggT & kgV","license":"CC-BY-SA-4.0"}
+bub:paare:teilbarkeit:1	Kleinste Primzahl	2
+bub:paare:teilbarkeit:2	ggT(9, 15)	3
+bub:paare:teilbarkeit:3	ggT(12, 20)	4
+bub:paare:teilbarkeit:4	ggT(15, 25)	5
+bub:paare:teilbarkeit:5	ggT(18, 24)	6
+bub:paare:teilbarkeit:6	ggT(14, 21)	7
+bub:paare:teilbarkeit:7	ggT(16, 24)	8
+bub:paare:teilbarkeit:8	ggT(18, 27)	9
+bub:paare:teilbarkeit:9	ggT(20, 30)	10
+bub:paare:teilbarkeit:10	ggT(22, 33)	11
+bub:paare:teilbarkeit:11	ggT(24, 36)	12
+bub:paare:teilbarkeit:12	ggT(26, 39)	13
+bub:paare:teilbarkeit:13	ggT(28, 42)	14
+bub:paare:teilbarkeit:14	ggT(30, 45)	15
+bub:paare:teilbarkeit:15	ggT(32, 48)	16
+bub:paare:teilbarkeit:16	kgV(6, 9)	18
+bub:paare:teilbarkeit:17	kgV(4, 5)	20
+bub:paare:teilbarkeit:18	kgV(3, 7)	21
+bub:paare:teilbarkeit:19	kgV(6, 8)	24
+bub:paare:teilbarkeit:20	kgV(4, 7)	28
+bub:paare:teilbarkeit:21	2 · 3 · 5	30
+bub:paare:teilbarkeit:22	kgV(5, 7)	35
+bub:paare:teilbarkeit:23	2² · 3²	36
+bub:paare:teilbarkeit:24	kgV(8, 10)	40
+bub:paare:teilbarkeit:25	2 · 3 · 7	42
+bub:paare:teilbarkeit:26	3² · 5	45
+bub:paare:teilbarkeit:27	2⁴ · 3	48
+bub:paare:teilbarkeit:28	2 · 3³	54
+bub:paare:teilbarkeit:29	2³ · 7	56
+bub:paare:teilbarkeit:30	kgV(12, 15)	60
+bub:paare:teilbarkeit:31	2³ · 3²	72
+bub:paare:teilbarkeit:32	2² · 5²	100

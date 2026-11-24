@@ -12,6 +12,7 @@
     "deploy": "wrangler pages deploy dist --project-name brett-und-blatt-vr --branch main"
   },
   "dependencies": {
+    "@brett-und-blatt/engine": "workspace:*",
     "@brett-und-blatt/online": "workspace:*",
     "@brett-und-blatt/rtc": "workspace:*",
     "@react-three/fiber": "9.8.1",

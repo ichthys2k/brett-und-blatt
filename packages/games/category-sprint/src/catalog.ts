@@ -1,5 +1,5 @@
 /*
- * Kategorien und Wortlisten liegen nicht hier, sondern in `content/wortspiele/kategorien.json`.
+ * Kategorien und Wortlisten liegen nicht hier, sondern in `content/wortspiele/kategorien.txt` (Anki-Text, #792).
  * Sie kommen vom Spieleserver (`GET /wortspiele/kategorien`), sonst aus der gleichnamigen
  * Datei neben dem JS-Paket (`prepare` in `index.ts`). Was nicht in den Listen
  * steht, ist nicht falsch – darüber stimmt die Runde ab.

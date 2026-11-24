@@ -1,4 +1,4 @@
-import { LocalSession, computeBotMove, inlineBotRunner, resolveOptions, type BotLevel, type Options, type SeatId } from '@brett-und-blatt/engine';
+import { LocalSession, computeBotMove, inlineBotRunner, pairsPackFromText, resolveOptions, type BotLevel, type Options, type SeatId } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import { CALLER, PACKS, callOf, columnOf, drawnIds, faceOf, gameModule, missing, type BingoMove, type BingoState } from '../src';
@@ -185,8 +185,9 @@ describe('Markieren und Bingo', () => {
 });
 
 describe('Lern-Bingo', () => {
-  const files = import.meta.glob<{ id: string; name: string; license: string; pairs: { a: string; b: string }[] }>('../../../../content/paare/*.json', { eager: true, import: 'default' });
-  const idOf = (path: string) => path.slice(path.lastIndexOf('/') + 1).replace('.json', '');
+  const texts = import.meta.glob<string>('../../../../content/paare/*.txt', { eager: true, import: 'default' });
+  const files = Object.fromEntries(Object.entries(texts).map(([path, text]) => [path, pairsPackFromText(text, path)]));
+  const idOf = (path: string) => path.slice(path.lastIndexOf('/') + 1).replace('.txt', '');
 
   it('jede Datei in content/paare ist eingebunden und hat Lizenzangabe', () => {
     expect(Object.keys(files).map(idOf).sort()).toEqual(Object.keys(PACKS).sort());

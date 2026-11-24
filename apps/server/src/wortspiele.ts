@@ -4,12 +4,20 @@ import { parseEstimateCatalog, setEstimateCatalog } from '@brett-und-blatt/game-
 import { parseMajorityCatalog, setMajorityCatalog } from '@brett-und-blatt/game-majority';
 import { parseTimelineCatalog, setTimelineCatalog } from '@brett-und-blatt/game-timeline';
 import { parseWhoCatalog, setWhoCatalog } from '@brett-und-blatt/game-who-am-i';
-import mehrheit from '../../../content/klassenspiele/mehrheit.json' with { type: 'json' };
-import schaetzen from '../../../content/klassenspiele/schaetzen.json' with { type: 'json' };
-import zeitstrahl from '../../../content/klassenspiele/zeitstrahl.json' with { type: 'json' };
-import begriffe from '../../../content/wortspiele/begriffe.json' with { type: 'json' };
-import kategorien from '../../../content/wortspiele/kategorien.json' with { type: 'json' };
-import werBinIch from '../../../content/wortspiele/wer-bin-ich.json' with { type: 'json' };
+import mehrheitText from '../../../content/klassenspiele/mehrheit.txt';
+import schaetzenText from '../../../content/klassenspiele/schaetzen.txt';
+import zeitstrahlText from '../../../content/klassenspiele/zeitstrahl.txt';
+import begriffeText from '../../../content/wortspiele/begriffe.txt';
+import kategorienText from '../../../content/wortspiele/kategorien.txt';
+import werBinIchText from '../../../content/wortspiele/wer-bin-ich.txt';
+import { duelCatalogFromText, estimateCatalogFromText, majorityCatalogFromText, sprintCatalogFromText, timelineCatalogFromText, whoCatalogFromText } from '@brett-und-blatt/engine';
+
+const mehrheit = majorityCatalogFromText(mehrheitText, 'klassenspiele/mehrheit');
+const schaetzen = estimateCatalogFromText(schaetzenText, 'klassenspiele/schaetzen');
+const zeitstrahl = timelineCatalogFromText(zeitstrahlText, 'klassenspiele/zeitstrahl');
+const begriffe = duelCatalogFromText(begriffeText, 'wortspiele/begriffe');
+const kategorien = sprintCatalogFromText(kategorienText, 'wortspiele/kategorien');
+const werBinIch = whoCatalogFromText(werBinIchText, 'wortspiele/wer-bin-ich');
 
 /*
  * Die Kataloge der Wortspiele (Kategorien-Sprint, Wer bin ich?, Verboten!) sind hier zu

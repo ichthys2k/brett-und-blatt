@@ -1,6 +1,6 @@
 # Lernen-Hub – beliebiger Lernstoff in allen passenden Spielen
 
-Stand: 24.11.2026, Konzept auf Wunsch von Cornelius (Vorhaben #790), noch nichts davon gebaut. Baut auf den Anki-Lernpaketen (Vorhaben #101, L1–L8) auf.
+Stand: 24.11.2026, Konzept auf Wunsch von Cornelius (Vorhaben #790). **H1 (#791) und H2 (#792) sind gebaut** (Abschnitt 11), H3–H8 folgen. Baut auf den Anki-Lernpaketen (Vorhaben #101, L1–L8) auf.
 
 > „Ich möchte, dass die Fragen als Anki-Karten abgelegt werden. Sie sollen exportierbar sein und man soll über Anki-Sets auch Fragen importieren können. Ziel ist, dass Lehrer beliebige Lernstoffe abfragen können und dafür die verschiedenen Spielformate benutzen können. […] Am besten mit einem zentralen ‚Lernen‘-Hub für Lehrer.“
 
@@ -261,3 +261,22 @@ Zuständig für die Rechte ist die Rolle „Lehrkraft“ (#741). Lernen selbst s
 1. **Quelle der mitgelieferten Fragen:** Anki-Text als Quelle (Abschnitt 4, Weg 2).
 2. **Erste Runde:** H1–H4 (Lernschicht, offizielle Pakete, Quiz-Spiele mit eigenem Stoff, Hub). Quiz-Hülle und Varianten danach.
 3. **Issues:** Vorhaben #790 mit den Unter-Issues H1–H8 (#791–#798) auf `status: Idee`; S5 #768 wird Teil von H3 (#793).
+
+## 11. Umgesetzt
+
+**H1 Lernschicht (#791, 24.11.2026):**
+- Notiztypen in `packages/engine/src/anki/gameNotetypes.ts` (`BUB_LEARN_NOTETYPES`). Abweichend vom Entwurf in Abschnitt 3 hat die Quizfrage zusätzlich das Feld **Schwierigkeit** (1–3, Bibel-Quiz und Wissensrad), neben **Stufe** (1–5, Schatzleiter). Das Ereignis hat getrennte Felder **Jahr** und **Rang** und dazu **Reihe**. Der Begriff hat zusätzlich **Bild** und **Auch richtig** (andere Schreibweisen).
+- Lernschicht in `packages/engine/src/anki/learnItems.ts`:
+  - `learnItemsOf`, `suggestMapping` (Zuordnung fremder Felder nach Namen), `deriveItems`, `distractorsFor`, `eventSeries`, `learnWords`
+  - Option `lern` mit `encodeLearnOption`, `decodeLearnOption` und `learnOptionSpec`. Die Option prüft sich über das neue `OptionSpec.validate` in `resolveOptions`, auf dem Server und im Browser mit demselben Code.
+  - Die Lernart **Lückentext** heißt `cloze` und steht als eigene Lernart neben den anderen.
+- `GameInfo.learn` ist angelegt. Es wird noch von keinem Spiel gesetzt, das kommt mit H3.
+- Noch offen (H3): die Stufe fremder Pakete aus der FSRS-Schwierigkeit schätzen, die geheime Lern-Option online.
+
+**H2 Offizielle Pakete (#792, 24.11.2026):**
+- Jede frühere JSON-Datei ist eine Anki-Textdatei gleichen Namens unter `content/`. Mehrere Pakete eines Katalogs (Schätzmeister, Verboten! …) stehen in einer Datei, getrennt durch die Stapel-Spalte. Das weicht vom Vorschlag `content/<spiel>/<paket>.txt` ab, damit jeder Verbraucher wie bisher genau eine Datei liest.
+- Format, Leser und Schreiber stehen in `packages/engine/src/anki/contentPacks.ts`.
+- Im Build liegen alle Dateien als `inhalte/<pfad>.txt` und `.apkg` neben der App, dazu `inhalte/index.json`. Der Hub (H4) zeigt sie dort als „Offizielle Pakete“.
+- `adoptContentPack` ist „In meine Sammlung übernehmen“: Ein erneuter Import aktualisiert über die guid, Notiz-ids und Lernstand bleiben.
+- Von Hand zu prüfen: ein `.apkg` in Anki-Desktop importieren (z. B. `inhalte/wissensrad/fragen.apkg`).
+
