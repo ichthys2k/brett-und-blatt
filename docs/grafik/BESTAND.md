@@ -8,12 +8,12 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 
 | Bildordner | WebP | groß | Original im Archiv | Original verloren (vor 12.11.2026) | ohne Original | Manifest | Modell laut THIRD_PARTY.md |
 |---|---:|---:|---:|---:|---:|---|---|
-| `apps/web/src/assets/avatare` | 76 |  | ? |  | ? | `avatare` | gemini-3.1-flash-lite-image, November 2026 |
+| `apps/web/src/assets/avatare` | 76 | 76 | ? |  | ? | `avatare` | gemini-3.1-flash-lite-image, November 2026 |
 | `apps/web/src/assets/ehrung` | 12 |  | ? |  | ? | `ehrung` | gemini-3-pro-image, November 2026 |
 | `apps/web/src/assets/kulissen` | 26 |  | ? |  | ? | `kulissen-spiele` | gemini-3-pro-image, November 2026 |
 | `apps/web/src/assets/raeume` | 3 |  | ? | 3 | ? | `raeume` | Bildmodell ohne Angabe, November 2026 |
 | `apps/web/src/assets/tische` | 12 |  | ? |  | ? | `tische` | gemini-3.1-flash-image, November 2026; gemini-3-pro-image, November 2026 |
-| `apps/web/src/wappen` | 59 |  | ? | 54 | ? | `wappen` | gemini-3.1-flash-image, November 2026; Canva AI, November 2026; gemini-3-pro-image, November 2026 |
+| `apps/web/src/wappen` | 63 |  | ? | 54 | ? | `wappen` | gemini-3.1-flash-image, November 2026; Canva AI, November 2026; gemini-3-pro-image, November 2026 |
 | `content/quartett/bilder/bibel` | 32 |  | ? |  | ? | `quartett-bibel` | gemini-3.1-flash-lite-image, November 2026 |
 | `content/quartett/bilder/dinosaurier` | 32 |  | ? |  | ? | `quartett-dinosaurier` | gemini-3.1-flash-lite-image, November 2026 |
 | `content/quartett/bilder/tiere` | 32 |  | ? |  | ? | `quartett-tiere` | gemini-3.1-flash-lite-image, November 2026 |
@@ -52,7 +52,7 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 | `packages/ui/src/bots/portraits` | 48 |  | ? |  | ? | `bots` | gemini-3.1-flash-lite-image, November 2026 |
 | `packages/ui/src/cards/backs` | 6 |  | ? |  | ? | `kartenruecken` | gemini-3-pro-image, November 2026 |
 | `packages/ui/src/cards/portraits` | 24 |  | ? | 24 | ? | `bildkarten-deutsch`, `bildkarten` | gemini-3.1-flash-image, November 2026 |
-| **Summe** | **1245** | **** | **?** | **476** | **?** | | |
+| **Summe** | **1249** | **76** | **?** | **476** | **?** | | |
 
 ## Geplant (Manifest vorhanden, noch keine Bilder)
 
