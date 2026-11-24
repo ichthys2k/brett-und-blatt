@@ -1,13 +1,15 @@
 import { AVATARS, MAX_NAME_LENGTH } from '@brett-und-blatt/online';
-import { KnsActionRow, KnsBanner, KnsButton, KnsDialog, KnsSection, KnsTextRow } from '@brett-und-blatt/ui';
+import { KnsActionRow, KnsBanner, KnsButton, KnsSection, KnsTextRow } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { Avatar } from '../components/Avatar';
 import { t } from '../i18n';
+import { guestOf } from '../lib/avatarGuests';
+import { ConsoleAvatarGallery } from './ConsoleAvatarGallery';
 import type { Profile } from '../lib/storage';
 
 /**
- * Spitzname und Bild in der Konsole (#646): Ersatz für das klassische `ProfileForm`. Name als Zeile, Bild als
- * Raster in einem Fenster (A wählt), „Zufall“ als Knopf; „Speichern“ meldet einen leeren Namen.
+ * Spitzname und Bild in der Konsole (#646): Ersatz für das klassische `ProfileForm`. Name als Zeile, Bild über die
+ * Porträtgalerie (#801, `ConsoleAvatarGallery`), „Zufall“ als Knopf; „Speichern“ meldet einen leeren Namen.
  */
 export function ConsoleProfileForm({ initial, onSave, submitLabel }: { initial: Profile | null; onSave: (profile: Profile) => void; submitLabel: string }) {
   const [name, setName] = useState(initial?.name ?? '');
@@ -40,6 +42,7 @@ export function ConsoleProfileForm({ initial, onSave, submitLabel }: { initial: 
                 <Avatar value={avatar} />
               </span>
               {t('online.avatar')}
+              {guestOf(avatar) && <span className="kns-profile-avatar-name">{guestOf(avatar)!.name}</span>}
             </span>
           }
           action={t('console.profile.pick')}
@@ -52,27 +55,15 @@ export function ConsoleProfileForm({ initial, onSave, submitLabel }: { initial: 
         {submitLabel}
       </KnsButton>
       {picking && (
-        <KnsDialog title={t('online.avatar')} size="l" onClose={() => setPicking(false)}>
-          <div className="kns-avatar-grid" role="radiogroup" aria-label={t('online.avatar')}>
-            {AVATARS.map((value) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={value === avatar}
-                aria-label={value}
-                className="kns-avatar-choice"
-                data-bub-autofocus={value === avatar ? '' : undefined}
-                onClick={() => {
-                  setAvatar(value);
-                  setPicking(false);
-                }}
-              >
-                <Avatar value={value} />
-              </button>
-            ))}
-          </div>
-        </KnsDialog>
+        <ConsoleAvatarGallery
+          value={avatar}
+          name={name}
+          onClose={() => setPicking(false)}
+          onPick={(next) => {
+            setAvatar(next);
+            setPicking(false);
+          }}
+        />
       )}
     </div>
   );

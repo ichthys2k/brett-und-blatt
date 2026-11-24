@@ -9,6 +9,8 @@ const ACTIVE_KEY = 'brett-und-blatt:laufende-partie';
 const setupKey = (gameId: string) => `brett-und-blatt:einstellungen:${gameId}`;
 const PROFILE_KEY = 'brett-und-blatt:profil';
 const TOURNAMENTS_KEY = 'brett-und-blatt:turniere';
+/** Zuletzt gewählte Bilder der Porträtgalerie (#801), nur auf diesem Gerät. */
+const RECENT_AVATARS_KEY = 'brett-und-blatt:bilder-zuletzt';
 
 export interface KnownTournament {
   code: string;
@@ -93,6 +95,12 @@ export const storage = {
     return profile && typeof profile.name === 'string' && typeof profile.avatar === 'string' ? profile : null;
   },
   saveProfile: (profile: Profile) => write(PROFILE_KEY, profile),
+  /** Zuletzt gewählte Bilder, neuestes zuerst (höchstens sechs). */
+  loadRecentAvatars: (): string[] => {
+    const list = read<unknown>(RECENT_AVATARS_KEY);
+    return Array.isArray(list) ? list.filter((item): item is string => typeof item === 'string').slice(0, 6) : [];
+  },
+  rememberAvatar: (avatar: string) => write(RECENT_AVATARS_KEY, [avatar, ...storage.loadRecentAvatars().filter((item) => item !== avatar)].slice(0, 6)),
   /** Turniere, die dieses Gerät kennt – nur eine Merkliste für die Seite „Online spielen“. */
   loadTournaments: (): KnownTournament[] => {
     const list = read<KnownTournament[]>(TOURNAMENTS_KEY);

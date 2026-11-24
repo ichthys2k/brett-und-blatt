@@ -302,7 +302,7 @@ export function PrivacyText() {
         <li>die laufende Partie mit Spielernamen, Einstellungen und Zügen,</li>
         <li>die zuletzt gewählten Einstellungen je Spiel,</li>
         <li>ob der Ton an ist und wie laut, welche Playlist du je Spiel gewählt hast und welche Musikstücke du markiert oder ausgeschlossen hast,</li>
-        <li>für Online-Partien deinen Spitznamen, dein Emoji-Bild und die zufällige Geräte-Kennung,</li>
+        <li>für Online-Partien deinen Spitznamen, dein Emoji-Bild und die zufällige Geräte-Kennung, dazu die zuletzt gewählten Bilder,</li>
         <li>im Narrenhof deinen Spielfortschritt, im Drachenspiel deine eigenen Decks und deinen Solo-Fortschritt und, falls angelegt, deinen Rettungscode.</li>
       </ul>
       <p>
