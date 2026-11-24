@@ -8,6 +8,10 @@
     192,
     192
   ],
+  "gross": [
+    384,
+    384
+  ],
   "praefix": "avatar-",
   "referenzen": [
     "packages/games/color-sorter/src/ui/portraits/court-fox-1.webp",

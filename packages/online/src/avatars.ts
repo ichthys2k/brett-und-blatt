@@ -5,8 +5,9 @@
  * `avatare/` und werden erst beim Beitritt geladen.
  *
  * Die Liste ist absichtlich auf Tiere mit Ton begrenzt: Wer hier steht, hat
- * garantiert eine Datei. Kein Avatar ohne Klang. Die Auswahl ist flach – ohne
- * Kategorien.
+ * garantiert eine Datei. Kein Avatar ohne Klang. Die Liste selbst ist flach; die
+ * Porträtgalerie der Web-App ordnet sie in Regale nach Lebensraum und gibt jedem
+ * Gast einen eigenen Namen (`apps/web/src/lib/avatarGuests.ts`, #801).
  */
 
 export const AVATARS = [
