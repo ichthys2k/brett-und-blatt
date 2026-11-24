@@ -62,9 +62,9 @@ Die Spiele kennen kein Anki. Sie kennen nur Lernarten. Die Lernschicht übersetz
 
 **Stabile Kennungen:** Jede mitgelieferte Frage bekommt eine feste Anki-`guid` (z. B. `bub:wissensrad:17`) und eine Notiz-id aus `idFromSeed`. Ein erneuter Import in Anki oder Brett & Blatt **aktualisiert** dann die Frage, statt sie doppelt anzulegen, und der Lernstand bleibt erhalten.
 
-**Wo die mitgelieferten Fragen im Repo liegen** (Entscheidung für Cornelius, siehe Abschnitt 10):
-1. **JSON bleibt Quelle, Anki wird beim Bauen erzeugt (Empfehlung).** Ein Erzeuger (`scripts/inhalte-anki.mjs` bzw. Funktionen in der Engine) macht aus jedem Katalog eine `AnkiCollection` und schreibt beim Bauen `.apkg` und Anki-Text neben die App. Vorteile: Die Dateien bleiben im Repo lesbar und prüfbar (Diffs, Tests, Server-Routen bleiben). Nachteil: Zwei Formen desselben Inhalts, ein Rundlauf-Test muss sie gleich halten.
-2. **Anki-Text als Quelle** (`content/<paket>.txt` mit Kopfzeilen `#notetype:`, `#deck:`, `#columns:`). Die Dateien sind näher an Anki und lassen sich trotzdem lesen. Alle Kataloge, Server-Routen und Tests müssen dafür umziehen, und Felder mit mehreren Zeilen werden unhandlich.
+**Wo die mitgelieferten Fragen im Repo liegen – entschieden (Cornelius, 24.11.2026): Anki-Text als Quelle (Weg 2).** Die übrigen Wege stehen zum Nachvollziehen da.
+1. **JSON bleibt Quelle, Anki wird beim Bauen erzeugt.** Ein Erzeuger (`scripts/inhalte-anki.mjs` bzw. Funktionen in der Engine) macht aus jedem Katalog eine `AnkiCollection` und schreibt beim Bauen `.apkg` und Anki-Text neben die App. Vorteile: Die Dateien bleiben im Repo lesbar und prüfbar (Diffs, Tests, Server-Routen bleiben). Nachteil: Zwei Formen desselben Inhalts, ein Rundlauf-Test muss sie gleich halten.
+2. **Anki-Text als Quelle – gewählt.** `content/<spiel>/<paket>.txt` mit Kopfzeilen `#separator:tab`, `#html:true`, `#notetype:`, `#deck:`, `#columns:` und `#guid column:` (feste Kennung je Frage). Die Dateien sind näher an Anki und lassen sich trotzdem lesen und in Diffs prüfen. Alle Kataloge, Server-Routen und Tests ziehen dafür um. Felder mit mehreren Zeilen stehen als HTML (`<br>`) in einer Zeile. Damit Anki die Datei ohne vorhandenen Notiztyp lesen kann, liefert der Build zusätzlich ein `.apkg` mit den Notiztypen. Laden und Prüfen übernimmt `anki/textfile.ts` (vorhanden) plus die Lernschicht. Ein Test sichert, dass jede Datei fehlerfrei liest und jede guid eindeutig ist.
 3. **`.apkg` im Repo.** Diese Dateien sind binär und in Diffs nicht prüfbar. Nicht empfohlen.
 
 **Zur Laufzeit gilt in allen drei Fällen:** Die Spiele lesen jeden Stoff über die Lernschicht. Mitgelieferte Pakete stehen im Hub als **„Offizielle Pakete“**: ansehen, als `.apkg` oder Anki-Text herunterladen, „In meine Sammlung übernehmen“ und dort bearbeiten.
@@ -220,9 +220,10 @@ Zuständig für die Rechte ist die Rolle „Lehrkraft“ (#741). Lernen selbst s
    - neue Notiztypen Quizfrage, Schätzfrage, Ereignis, Begriff, Umfrage
    - `learnItemsOf`, Ableitungen, Distraktoren, Tests
    - Größe M
-2. **H2 Offizielle Pakete als Anki:**
-   - Erzeuger für alle Kataloge unter `content/` mit stabilen guids
-   - `.apkg` und Anki-Text beim Bauen, Rundlauf-Test (Anki ↔ JSON)
+2. **H2 Offizielle Pakete als Anki-Text:**
+   - alle Kataloge unter `content/` einmalig nach Anki-Text umstellen (mit stabilen guids), JSON-Dateien entfernen
+   - Spiele, Server-Routen, `tests/katalog.ts` und `apps/web/kataloge.ts` lesen die Textdateien über die Lernschicht
+   - `.apkg` mit Notiztypen beim Bauen, Test: jede Datei liest fehlerfrei, guids eindeutig
    - Größe M
 3. **H3 Quiz-Spiele lesen eigenen Stoff:**
    - Schatzleiter (= S5 #768), Wissensrad, Bibel-Quiz, Schätzmeister, Zeitstrahl, lokal und online
@@ -255,11 +256,8 @@ Zuständig für die Rechte ist die Rolle „Lehrkraft“ (#741). Lernen selbst s
 - **Stufen fremder Pakete** sind nur geschätzt. Die Schatzleiter braucht je Stufe mindestens drei Kandidaten, sonst rückt sie benachbarte Stufen nach.
 - **Kinder ohne Lesefähigkeit:** Fragen mit Bild und Vorlesen (`{{tts}}` gibt es schon) für Rübenacker und Paare finden.
 
-## 10. Entscheidungen für Cornelius
+## 10. Entscheidungen (Cornelius, 24.11.2026)
 
-1. **Quelle der mitgelieferten Fragen:**
-   - JSON bleibt, Anki wird erzeugt (empfohlen)
-   - Anki-Text als Quelle
-   - `.apkg` im Repo
-2. **Umfang der ersten Runde:** H1–H4 (Quiz-Spiele und Hub), oder zuerst H1 + H6 (Quiz-Hülle, schnell viele Spiele).
-3. **Issues:** Vorhaben „Lernen-Hub“ mit den Unter-Issues H1–H8 auf `status: Idee` anlegen; S5 #768 wird Teil von H3.
+1. **Quelle der mitgelieferten Fragen:** Anki-Text als Quelle (Abschnitt 4, Weg 2).
+2. **Erste Runde:** H1–H4 (Lernschicht, offizielle Pakete, Quiz-Spiele mit eigenem Stoff, Hub). Quiz-Hülle und Varianten danach.
+3. **Issues:** Vorhaben „Lernen-Hub“ mit den Unter-Issues H1–H8 auf `status: Idee`; S5 #768 wird Teil von H3.
