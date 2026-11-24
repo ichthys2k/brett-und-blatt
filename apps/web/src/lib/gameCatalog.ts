@@ -1,4 +1,5 @@
 import type { GameInfo } from '@brett-und-blatt/engine';
+import releaseDates from './releaseDates.json';
 import { CATEGORIES, type CategoryId, type CategorySpec } from './rubriken';
 
 /*
@@ -7,11 +8,13 @@ import { CATEGORIES, type CategoryId, type CategorySpec } from './rubriken';
  * (`screens/Home.tsx`) und den Konsolen-Bildschirmen.
  */
 
-export type FilterId = 'all' | CategoryId;
+/** `newest`: alle Spiele nach Erscheinungsdatum auf der Webseite, das neueste zuerst. */
+export type FilterId = 'all' | 'newest' | CategoryId;
 
 /** Reiter der Rubriken (Spielübersicht und Bibliothek der Konsole). */
 export const FILTER_TABS: readonly { id: FilterId; icon: string; label: string }[] = [
   { id: 'all', icon: '🎲', label: 'Alle' },
+  { id: 'newest', icon: '✨', label: 'Neueste Spiele' },
   { id: 'board', icon: '♟️', label: 'Strategie & Brett' },
   { id: 'cards', icon: '🃏', label: 'Karten & Stich' },
   { id: 'family', icon: '🎲', label: 'Familie & Gesellschaft' },
@@ -31,8 +34,35 @@ export function fitsPlayers(info: GameInfo, count: number | null): boolean {
   return count === null || (info.players.min <= count && count <= info.players.max);
 }
 
-/** Liest den Anfangsfilter aus der Adresse: board, cards, family, math; `mathe` gilt als math; sonst all. */
+/*
+ * Erscheinungsdatum je Spiel (`releaseDates.json`): der erste Stand auf `main`, in dem das Spiel
+ * ohne `draft: true` im Steckbrief stand – also seit wann es auf spiele.lipponer.de angeboten wird.
+ * Ein neues Spiel bekommt seinen Eintrag, wenn es fertig ist (`apps/web/test/releaseDates.test.ts`).
+ */
+const RELEASED: Readonly<Record<string, string>> = releaseDates;
+
+/** Seit wann das Spiel auf der Webseite steht (ISO-Zeitpunkt), sonst `undefined`. */
+export function releaseDate(gameId: string): string | undefined {
+  return RELEASED[gameId];
+}
+
+/** Erscheinungsdatum als „23.11.2026“ für die Kachel. */
+export function releaseDateText(gameId: string): string | undefined {
+  const iso = RELEASED[gameId];
+  if (!iso) return undefined;
+  const [year, month, day] = iso.slice(0, 10).split('-');
+  return `${day}.${month}.${year}`;
+}
+
+/** Spiele nach Erscheinungsdatum, das neueste zuerst; ohne Datum ganz vorn (gerade erst dazugekommen), Gleichstand nach Name. */
+export function sortByRelease(list: readonly GameInfo[], dates: Readonly<Record<string, string>> = RELEASED): GameInfo[] {
+  const key = (g: GameInfo) => dates[g.id] ?? '9999';
+  return [...list].sort((a, b) => key(b).localeCompare(key(a)) || a.name.localeCompare(b.name, 'de'));
+}
+
+/** Liest den Anfangsfilter aus der Adresse: newest, board, cards, family, math; `mathe` gilt als math, `neu` als newest; sonst all. */
 export function parseFilter(initial: string | undefined): FilterId {
+  if (initial === 'newest' || initial === 'neu') return 'newest';
   if (initial === 'board' || initial === 'cards' || initial === 'family' || initial === 'math') return initial;
   if (initial === 'mathe') return 'math';
   return 'all';
@@ -101,11 +131,12 @@ export function savePlayerCount(count: number | null): void {
   }
 }
 
-/** Die Spiele der Bibliothek in Anzeige-Reihenfolge: bei Suche die Treffer; sonst die sichtbaren Rubriken hintereinander, Lieblingsspiele zuerst (in der Reihenfolge von `favorites`), ohne Doppelte (#616). */
+/** Die Spiele der Bibliothek in Anzeige-Reihenfolge: bei Suche die Treffer; bei `newest` alle passenden Spiele nach Erscheinungsdatum (ohne Lieblingsspiele vorweg); sonst die sichtbaren Rubriken hintereinander, Lieblingsspiele zuerst (in der Reihenfolge von `favorites`), ohne Doppelte (#616). */
 export function libraryGames(input: { all: readonly GameInfo[]; favorites: readonly string[]; filter: FilterId; players: number | null; query: string }): GameInfo[] {
   const { all, favorites, filter, players, query } = input;
   const found = searchGames(all, query, players);
   if (found !== null) return found;
+  if (filter === 'newest') return sortByRelease(all.filter((g) => fitsPlayers(g, players)));
   const list = visibleGroups(groupGames(all, players), filter, players).flatMap((group) => group.games);
   const shown = new Set(list.map((g) => g.id));
   const favs = favorites.flatMap((id) => (shown.has(id) ? list.filter((g) => g.id === id) : []));
