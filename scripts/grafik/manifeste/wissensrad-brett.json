@@ -1,0 +1,81 @@
+{
+  "beschreibung": "Wissensrad (#762, W4): gemaltes Brett in Ebenen wie Flüsterwald und Rübenacker. Unterste Ebene ist die Holzscheibe des Rades (von oben, ohne Felder – die 73 Felder, Speichen und Farben zeichnet die Oberfläche als SVG darüber), dazu die Nabe, sechs Kategorie-Medaillons für die Ecken und die Spielsteine mit sechs Fächern. Die Kategorien: Länder & Orte, Geschichte, Natur & Technik, Kunst & Sprache, Sport & Spiel, Alltag & Unterhaltung. Erzeugung mit Canva, Ablauf in .agent/workflows/grafik-erzeugen.md.",
+  "stil": "Painterly storybook oil illustration of a single object, medieval tavern and fairy-tale kingdom mood: warm candlelight from the upper left, rich colours, soft shadow directly beneath, the object centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out. No text, no letters, no numbers, no engraving, no figures, no faces.",
+  "ohne": "text, letters, numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, engraved writing, green on the object itself, background gradient",
+  "format": "1:1",
+  "ziel": "packages/games/knowledge-wheel/src/ui/bilder",
+  "groesse": [
+    256,
+    256
+  ],
+  "qualitaet": 80,
+  "praefix": "wr-",
+  "freistellen": true,
+  "referenzen": [
+    "packages/games/color-sorter/src/ui/items/dream-crestBook.webp",
+    "packages/games/whisper-wood/src/ui/bilder/baum-linde.webp"
+  ],
+  "motive": [
+    {
+      "id": "rad",
+      "titel": "Radscheibe (unterste Ebene)",
+      "freistellen": false,
+      "groesse": [
+        1200,
+        1200
+      ],
+      "qualitaet": 72,
+      "stil": "Painterly storybook oil illustration seen exactly from straight above (top-down), as the playing surface of a board game: a huge round wooden mill wheel lying flat on a dark tavern table, filling almost the whole square image, warm honey-coloured oak with visible grain, a thick iron-bound rim, six broad straight wooden spokes from the centre to the rim, a round empty hub area in the middle. Even, soft warm light without strong shadows, calm low-contrast surface so that game fields drawn on top stay readable. No text, no numbers, no frame.",
+      "ohne": "text, letters, numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, perspective view, side view, coloured fields, painted squares, symbols on the wood, strong highlights, vignette",
+      "prompt": "The flat wooden wheel of the knowledge game, perfectly round and centred, the six spokes evenly spaced, the dark table visible only in the four corners."
+    },
+    {
+      "id": "nabe",
+      "titel": "Nabe",
+      "groesse": [
+        384,
+        384
+      ],
+      "prompt": "A round golden hub cap of a wooden wheel seen from straight above, a domed polished brass boss with a ring of six small rivet-like studs, warm glow."
+    },
+    {
+      "id": "orte",
+      "titel": "Medaillon Länder & Orte",
+      "prompt": "A round medallion with an old brass compass rose and a small rolled map, deep blue enamel ground."
+    },
+    {
+      "id": "geschichte",
+      "titel": "Medaillon Geschichte",
+      "prompt": "A round medallion with a small stone castle tower and a sealed parchment scroll, deep amber enamel ground."
+    },
+    {
+      "id": "natur",
+      "titel": "Medaillon Natur & Technik",
+      "prompt": "A round medallion with an oak leaf and a small brass magnifying glass, deep green enamel ground."
+    },
+    {
+      "id": "kunst",
+      "titel": "Medaillon Kunst & Sprache",
+      "prompt": "A round medallion with a painter's palette and a feather quill, deep crimson enamel ground."
+    },
+    {
+      "id": "sport",
+      "titel": "Medaillon Sport & Spiel",
+      "prompt": "A round medallion with a stitched leather ball and a small wooden spinning top, deep orange enamel ground."
+    },
+    {
+      "id": "alltag",
+      "titel": "Medaillon Alltag & Unterhaltung",
+      "prompt": "A round medallion with a little puppet-theatre curtain and a lute, deep violet enamel ground."
+    },
+    {
+      "id": "stein",
+      "titel": "Spielstein mit sechs Fächern",
+      "groesse": [
+        192,
+        192
+      ],
+      "prompt": "A round wooden game token seen from straight above, divided into six empty wedge-shaped hollow compartments around a small centre, smooth light birch wood with a darker rim."
+    }
+  ]
+}

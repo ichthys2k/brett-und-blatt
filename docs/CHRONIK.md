@@ -8,6 +8,17 @@ Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026
 
 ## Nachträge ab 12.11.2026
 
+**Grafik: Überblick über fehlende Bilder und Canva-Aufträge (24.11.2026, #306):** Bestand, Manifeste, Kulissen-Zuordnung, die Wappen-Ausnahme und die Pläne der neuen Spiele durchgesehen. Ergebnis als Manifeste ohne Bilder:
+- Neue Motive in `scripts/grafik/manifeste/wappen.json`: `ten-stages`, `fruit-bell`, `treasure-ladder`, `knowledge-wheel`.
+- Neue Motive in `bots.json`: `leiterwirt`, `marktfrau`, `raetselfreund`, `schatzsucherin`.
+- Neue Manifeste `obstglocke.json`, `wissensrad-brett.json` (Brett in Ebenen), `schatzleiter.json` und `maulwurfsgaenge-brett.json`. Übersicht in `scripts/grafik/README.md`, Abschnitt „Geplant“ in `docs/grafik/BESTAND.md`.
+- Je Auftrag ein Issue für die Erzeugung mit Canva auf `status: Idee`: #781 (Wappen), #782 (Bot-Porträts), #783 (Obstglocke), #784 (Wissensrad), #785 (Maulwurfsgänge). Die Schatzleiter läuft über das vorhandene #769, Geschenkkorb und Wirtin über #329.
+- Dazu #786 (Konzept für die Spielfelder von Drachentürme, Enten-Rallye und Tiefflug) und #787 (sechs ungenutzte Kulissen des Drachenspiels).
+- Der Ablauf mit Canva steht jetzt in `.agent/workflows/grafik-erzeugen.md` (Abschnitt „Mit Canva“). `uebernehmen.mjs` beachtet eine `qualitaet` je Motiv.
+- Kulissen in `apps/web/src/lib/sceneTable.ts`: Obstglocke → „marktplatz“, Wissensrad → „schreibstube“.
+- Labels `spiel: Zehn Stufen`, `spiel: Obstglocke`, `spiel: Die Schatzleiter`, `spiel: Wissensrad` nachgetragen.
+- #567 und #568 (Wühlmaus und Wappen von Maulwurfsgänge, beide schon am 21.11. erledigt) stehen auf `status: Review`.
+
 **Die Schatzleiter S1 (23.11.2026, #764, Vorhaben #760):** Neues Solo-Quiz `packages/games/treasure-ladder` (eigene Fassung einer Quiz-Leiter nach dem Vorbild „Wer wird Millionär“, Konzept `docs/spiele/schatzleiter.md`): 15 Stufen von 50 bis 1.000.000 Goldtalern, Sicherheitsstufen 500 und 16.000, Joker Halbe-Halbe, Publikum und Ratgeber (beide nachgebildet), Risiko-Variante mit „Frage tauschen“ und nur einer Sicherheitsstufe, Aussteigen über `askConfirm`. Regeln in `src/rules.ts` (Lösung in der Sicht verborgen, `solutionOf` für Bot und `sampleHidden`), Bot „Schatzsucherin“ in `src/bots.ts`, kein „Zug zurück“ (`noUndo`). Fragen: das Bibel-Paket, das sich die Schatzleiter mit dem Bibel-Quiz teilt; `content/bibelquiz/fragen.json` hat dafür das neue Feld `level` (Schwierigkeitsklasse 1–5, je Klasse drei Stufen), das Bibel-Quiz nutzt weiter `difficulty`. `src/questions.ts` (`parseBiblePack`) liest es, `prepare` lädt es wie das Bibel-Quiz vom Server oder aus der Datei; Tests setzen es in `tests/katalog.ts`. Controller-Stufe „direct“ (`controllerGrades.json`; die Joker stehen vor den Antworten), Rubrik neben dem Bibel-Quiz, Kulisse Schreibstube, Playlist „Spielabend“. Vorläufig ohne Wappen (`WITHOUT_CREST` in `tests/repo.test.ts`, Grafik folgt mit #769).
 
 **Wissensrad W1 (23.11.2026, #762):** Neues Quiz-Brettspiel als eigene Fassung in der Art von Trivial Pursuit, noch als Entwurf (`draft: true`, `#/neu/knowledge-wheel`). Rad-Graph `packages/games/knowledge-wheel/src/board.ts`, Regeln `src/rules.ts`, Bot `src/bots.ts`, schlichte Oberfläche `src/ui/`, 120 eigene Probefragen in `content/wissensrad/fragen.json` (über `apps/web/kataloge.ts` ausgeliefert, in Tests über `tests/katalog.ts` gesetzt). Plan und Stand: `docs/spiele/wissensrad.md`.

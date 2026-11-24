@@ -1,0 +1,58 @@
+{
+  "beschreibung": "Obstglocke (#773, M6): gemalte Früchte für die Obstkarten (die Oberfläche setzt 1–5 Stück im Würfelbild auf die Karte), die Glocke als großer Knopf und das leere Marktschild für die Zielzahl (die Zahl setzt die Oberfläche). Früchte erscheinen auf dem Handy etwa 28–40 px groß: kräftige, klare Umrisse, Sorten auch in Graustufen unterscheidbar (Form!). Erzeugung mit Canva, Ablauf in .agent/workflows/grafik-erzeugen.md.",
+  "stil": "Painterly storybook oil illustration of a single object, medieval tavern and fairy-tale kingdom mood: warm candlelight from the upper left, rich colours, soft shadow directly beneath, the object centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out. No text, no letters, no numbers, no engraving, no figures, no faces.",
+  "ohne": "text, letters, numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, engraved writing, green on the object itself, background gradient, leaves covering the fruit, multiple fruits, cut fruit",
+  "format": "1:1",
+  "ziel": "packages/games/fruit-bell/src/ui/bilder",
+  "groesse": [
+    192,
+    192
+  ],
+  "qualitaet": 80,
+  "praefix": "og-",
+  "freistellen": true,
+  "referenzen": [
+    "packages/games/color-sorter/src/ui/items/dream-crestBook.webp"
+  ],
+  "motive": [
+    {
+      "id": "apfel",
+      "titel": "Apfel",
+      "prompt": "One round shiny red apple with a short brown stalk and a single small green leaf, seen from the front."
+    },
+    {
+      "id": "birne",
+      "titel": "Birne",
+      "prompt": "One plump yellow-green pear with the typical narrow top and wide bottom, short brown stalk, seen from the front."
+    },
+    {
+      "id": "traube",
+      "titel": "Trauben",
+      "prompt": "One compact bunch of fresh dark purple table grapes with a short green stem, plump round berries in a clear triangle shape, like fruit from a market stall."
+    },
+    {
+      "id": "moehre",
+      "titel": "Möhre",
+      "prompt": "One bright orange carrot lying diagonally from lower left to upper right with a fresh green leafy top."
+    },
+    {
+      "id": "glocke",
+      "titel": "Glocke",
+      "groesse": [
+        384,
+        384
+      ],
+      "prompt": "A round polished golden counter bell of a medieval market stall: a domed brass bell on a small dark wooden base, a short brass plunger on top, warm reflections."
+    },
+    {
+      "id": "marktschild",
+      "titel": "Marktschild (leer)",
+      "groesse": [
+        384,
+        288
+      ],
+      "format": "4:3",
+      "prompt": "An empty wooden market sign board hanging from two short ropes, a plain smooth light wooden panel with a carved edge and a small painted apple in one corner, the large middle area left blank and calm."
+    }
+  ]
+}

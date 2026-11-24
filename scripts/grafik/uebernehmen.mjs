@@ -58,7 +58,7 @@ for (const wahl of positionen.slice(1)) {
   // Manifest-Option „zweifach“: zusätzlich <name>@2x.webp in doppelter Größe (z. B. Kulissen für den Tisch-Bildschirm).
   const fassungen = [[ziel, 1], ...(manifest.zweifach ? [[resolve(zielDir, `${name}@2x.webp`), 2]] : [])];
   for (const [datei, faktor] of fassungen) {
-    schreibeWebp({ quelle, ziel: datei, breite: breite * faktor, hoehe: hoehe * faktor, qualitaet: manifest.qualitaet ?? 80, rand, frei, fuzz });
+    schreibeWebp({ quelle, ziel: datei, breite: breite * faktor, hoehe: hoehe * faktor, qualitaet: motivFuer(id)?.qualitaet ?? manifest.qualitaet ?? 80, rand, frei, fuzz });
     if (faktor === 2) uebernommen.push(relative(WURZEL, datei));
   }
   // Manifest-Option „gross“: Großfassung für die Großansicht (#419) in <ziel>/gross/, erst beim Ansehen geladen.
