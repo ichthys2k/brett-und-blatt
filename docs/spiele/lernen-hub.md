@@ -1,0 +1,263 @@
+# Lernen-Hub – beliebiger Lernstoff in allen passenden Spielen
+
+Stand: 24.11.2026, Konzept auf Wunsch von Cornelius (Vorhaben #790), noch nichts davon gebaut. Baut auf den Anki-Lernpaketen (Vorhaben #101, L1–L8) auf.
+
+> „Ich möchte, dass die Fragen als Anki-Karten abgelegt werden. Sie sollen exportierbar sein und man soll über Anki-Sets auch Fragen importieren können. Ziel ist, dass Lehrer beliebige Lernstoffe abfragen können und dafür die verschiedenen Spielformate benutzen können. […] Am besten mit einem zentralen ‚Lernen‘-Hub für Lehrer.“
+
+## 1. Ausgangslage
+
+**Was es schon gibt (#101):**
+- Das Anki-Datenmodell in `packages/engine/src/anki/`: Sammlung, Notizen, Notiztypen, Stapel, Medien. `.apkg` lesen (alle drei Fassungen) und schreiben (Legacy 2), dazu Anki-Text ein- und ausgeben.
+- Karteikasten mit FSRS (`#/lernen`) und Lernbuch im Pass.
+- Pakete der Klasse (über R2 geteilt) und Lernstand je Mitglied für die Leitung (nur mit Zustimmung, Ende-zu-Ende verschlüsselt).
+- Eigene Notiztypen für Spielkarten (`gameNotetypes.ts`): Spielblatt, Kampfkarte, Hof- und Rollenkarte, Quartettkarte. Konverter in beide Richtungen (`gameConverters.ts`).
+- Drei Spiele nehmen ein Paket aus dem Karteikasten: Paare finden, Schwarzer Peter und Bingo, über die verborgene Option `pack`. Die Sicht lautet „Paket = Stapel“ und nutzt nur **Paare** (A ↔ B). Paare finden meldet zurück, welche Paare sicher saßen (`GameUi.learning`).
+
+**Was fehlt:**
+- **Alle anderen Fragen liegen in eigenen JSON-Formaten**, in Anki gibt es sie nicht: `content/wissensrad/fragen.json`, `content/bibelquiz/fragen.json` (auch Schatzleiter), `content/klassenspiele/*.json` (Schätzmeister, Mehrheitsfrage, Zeitstrahl), `content/wortspiele/*.json` (Verboten!, Wer bin ich?, Kategorien-Sprint).
+- **Kein Notiztyp für Auswahlfragen**, Schätzfragen, Ereignisse mit Jahr oder Begriffe mit Tabuwörtern. Die Quiz-Spiele können deshalb keinen eigenen Stoff nehmen.
+- **Kein zentraler Ort**, an dem eine Lehrkraft einen Stoff wählt und sieht, welche Spiele dazu passen.
+
+## 2. Leitidee
+
+**Ein Stoff, viele Spiele.** Die Lehrkraft pflegt ihren Stoff einmal als Anki-Paket, in Brett & Blatt oder in Anki selbst. Jedes Spiel holt sich daraus, was es braucht. Dafür gibt es eine **Lernschicht** zwischen Sammlung und Spiel:
+
+```
+Anki-Paket (.apkg / Anki-Text / eigene Sammlung / Klassenpaket / offizielles Paket)
+        │  Notizen mit Notiztyp
+        ▼
+Lernschicht  learnItemsOf(sammlung, stapel) → Lerneinträge nach Lernart
+        │  Ableitungen (z. B. Paar → Auswahlfrage mit Falschantworten aus dem Stapel)
+        ▼
+Spiel        bekommt nur die Lernart, die es kennt (verborgene Option), meldet Gut/Schwer zurück
+```
+
+Die Spiele kennen kein Anki. Sie kennen nur Lernarten. Die Lernschicht übersetzt fremde und eigene Notiztypen.
+
+## 3. Lernarten und Notiztypen
+
+| Lernart | Notiztyp (Felder) | In Anki selbst | Beispiel |
+|---|---|---|---|
+| **Paar** | Anki „Einfach“ / „Einfach und umgekehrt“ (Vorderseite, Rückseite) – vorhanden | wie gewohnt | „Hund“ ↔ „dog“ |
+| **Auswahlfrage** | neu „Brett & Blatt: Quizfrage“: Frage, Richtig, Falsch 1–3 (optional), Erklärung, Quelle, Bild/Emoji, Stufe (1–5), Kategorie | Vorderseite Frage, Rückseite Richtig + Erklärung (offen abrufen, nichts verrät die Lösung) | „Welcher Fluss fließt durch Köln?“ |
+| **Lückentext** | Anki „Lückentext“ (Cloze) – vorhanden | wie gewohnt | „Die Hauptstadt von {{c1::Frankreich}} ist Paris.“ |
+| **Schätzfrage** | neu „Brett & Blatt: Schätzfrage“: Frage, Zahl, Einheit, Min, Max, Erklärung, Quelle | Rückseite Zahl mit Einheit | „Wie hoch ist die Zugspitze?“ |
+| **Ereignis** | neu „Brett & Blatt: Ereignis“: Ereignis, Jahr (oder Rang), Erklärung, Quelle | „Wann war …?“ | „Mauerfall – 1989“ |
+| **Begriff** | neu „Brett & Blatt: Begriff“: Begriff, Erklärung, Tabuwörter, Hinweise | Vorderseite Erklärung, Rückseite Begriff | „Photosynthese“ |
+| **Steckbrief** | „Brett & Blatt: Quartettkarte“ – vorhanden | Karte mit Werten | Planeten, Tiere |
+| **Meinungsfrage** | neu „Brett & Blatt: Umfrage“: Frage, Antworten (kein Lernstand, kein Richtig) | – | Einstieg, Rückblick |
+
+**Ableitungen in der Lernschicht** (damit wenige Lernarten viele Spiele tragen):
+- **Paar → Auswahlfrage:** A wird die Frage, B die richtige Antwort. Die Falschantworten kommen aus den Rückseiten anderer Notizen desselben Stapels. Bevorzugt werden Antworten gleicher Art (Zahl zu Zahl, ähnliche Länge, gleiche Kategorie bzw. gleicher Tag). So machen es Paare finden und Bingo heute schon mit Paaren.
+- **Auswahlfrage → Paar:** Frage ↔ Richtig.
+- **Lückentext → Auswahlfrage / Wort:** Die Lücke ist die Lösung. Die Falschantworten kommen aus anderen Lücken des Stapels.
+- **Ereignis → Reihenfolge, Schätzfrage, Auswahlfrage:** Ein paar Ereignisse werden nach Jahr sortiert. Oder: „In welchem Jahr …?“ als Schätzfrage.
+- **Steckbrief → Auswahlfrage, Schätzfrage, Wer bin ich?:** „Welches Tier ist am schwersten?“, Ja/Nein-Fragen aus den Werten.
+- **Begriff ↔ Paar:** Begriff ↔ Erklärung.
+- **Stufe fehlt** (fremde Pakete): Sie wird geschätzt aus der FSRS-Schwierigkeit im Lernstand, aus der Reihenfolge im Stapel oder aus einem Tag `stufe::3`.
+
+**Fremde Notiztypen:** Felder werden nach Namen zugeordnet (Front/Back, Vorderseite/Rückseite, Question/Answer, Frage/Antwort). Der vorhandene Zuordnungsdialog im Anki-Text-Import (`ConsoleAnkiText.tsx`) wird zum allgemeinen Dialog „Was ist was?“. Die Zuordnung wird je Notiztyp gemerkt. Unbekannte Felder bleiben unverändert erhalten (Grundregel aus #101).
+
+## 4. Fragen als Anki-Karten ablegen, exportieren, importieren
+
+**Stabile Kennungen:** Jede mitgelieferte Frage bekommt eine feste Anki-`guid` (z. B. `bub:wissensrad:17`) und eine Notiz-id aus `idFromSeed`. Ein erneuter Import in Anki oder Brett & Blatt **aktualisiert** dann die Frage, statt sie doppelt anzulegen, und der Lernstand bleibt erhalten.
+
+**Wo die mitgelieferten Fragen im Repo liegen – entschieden (Cornelius, 24.11.2026): Anki-Text als Quelle (Weg 2).** Die übrigen Wege stehen zum Nachvollziehen da.
+1. **JSON bleibt Quelle, Anki wird beim Bauen erzeugt.** Ein Erzeuger (`scripts/inhalte-anki.mjs` bzw. Funktionen in der Engine) macht aus jedem Katalog eine `AnkiCollection` und schreibt beim Bauen `.apkg` und Anki-Text neben die App. Vorteile: Die Dateien bleiben im Repo lesbar und prüfbar (Diffs, Tests, Server-Routen bleiben). Nachteil: Zwei Formen desselben Inhalts, ein Rundlauf-Test muss sie gleich halten.
+2. **Anki-Text als Quelle – gewählt.** `content/<spiel>/<paket>.txt` mit Kopfzeilen `#separator:tab`, `#html:true`, `#notetype:`, `#deck:`, `#columns:` und `#guid column:` (feste Kennung je Frage). Die Dateien sind näher an Anki und lassen sich trotzdem lesen und in Diffs prüfen. Alle Kataloge, Server-Routen und Tests ziehen dafür um. Felder mit mehreren Zeilen stehen als HTML (`<br>`) in einer Zeile. Damit Anki die Datei ohne vorhandenen Notiztyp lesen kann, liefert der Build zusätzlich ein `.apkg` mit den Notiztypen. Laden und Prüfen übernimmt `anki/textfile.ts` (vorhanden) plus die Lernschicht. Ein Test sichert, dass jede Datei fehlerfrei liest und jede guid eindeutig ist.
+3. **`.apkg` im Repo.** Diese Dateien sind binär und in Diffs nicht prüfbar. Nicht empfohlen.
+
+**Zur Laufzeit gilt in allen drei Fällen:** Die Spiele lesen jeden Stoff über die Lernschicht. Mitgelieferte Pakete stehen im Hub als **„Offizielle Pakete“**: ansehen, als `.apkg` oder Anki-Text herunterladen, „In meine Sammlung übernehmen“ und dort bearbeiten.
+
+**Import (vorhanden, wird erweitert):**
+- `.apkg` aus Anki oder AnkiWeb (L3) und Anki-Text bzw. Tabelle aus Excel oder Google Sheets mit Tab oder Semikolon (L2).
+- **Neu:** Nach dem Einlesen zeigt der Hub je Stapel, welche Lernarten er enthält und welche Spiele er trägt, z. B. „42 Paare, 18 Auswahlfragen → passt zu 14 Spielen“.
+- **Neu:** KI-Vorlage je Lernart (`lib/aiPrompt.ts` erweitern). Die Lehrkraft lässt sich Fragen im Spaltenformat schreiben und fügt sie ein. Sie prüft die Fragen selbst, und der Hub weist darauf hin.
+
+**Export:**
+- `.apkg` (Legacy 2, vorhanden) mit den Brett-&-Blatt-Notiztypen samt Vorlagen und CSS, damit die Karten in Anki gut aussehen.
+- Anki-Text.
+- **Neu: Druckvorlagen** – Bingo-Bögen, Domino-Steine, Quartettkarten und Fragekarten zum Ausschneiden.
+
+## 5. Alle 64 Spiele nach Eignung
+
+Gezählt sind alle Ordner unter `packages/games/`, auch das Wissensrad (Entwurf) und das Plattenjahr (nicht gelistet).
+
+**Stufen:**
+- **A – Stoff ist der Spielinhalt:** Das Spiel wird mit eigenem Stoff zum Lernspiel.
+- **B – Variante mit Stoff:** Das Spiel bekommt eine eigene Lern-Variante.
+- **H – Quiz-Hülle:** Das Spiel bleibt, wie es ist. Vor dem Zug kommt eine Frage aus dem Stoff (Abschnitt 6).
+- **M – Mathe mit eigenem Aufgabenerzeuger:** Der Stoff kommt aus Einstellungen, nicht aus einem Paket.
+- **C – nicht sinnvoll:** Lange Strategie, Echtzeit oder ein reines Kartenspiel ohne Wissensbezug.
+
+### A – Stoff ist der Spielinhalt (12)
+
+| Spiel | id | Lernart | Heute | Was zu tun ist |
+|---|---|---|---|---|
+| Paare finden | `pairs` | Paar | ✅ eigenes Paket, Lernstand | auch Auswahlfrage/Begriff als Paar annehmen |
+| Bingo | `bingo` | Paar | ✅ eigenes Paket | Lernstand für alle, Bögen drucken |
+| Schwarzer Peter | `black-peter` | Paar | ✅ eigenes Paket | Lernstand für alle |
+| Quartett | `quartett` | Steckbrief | Kartensets über Anki, ohne Lernstand | Lernstand, Steckbrief-Editor im Hub |
+| Bibel-Quiz | `bible-quiz` | Auswahlfrage (+ Emoji) | eigener JSON-Katalog | Katalog als offizielles Paket, eigener Stoff |
+| Die Schatzleiter | `treasure-ladder` | Auswahlfrage mit Stufe 1–5 | nur Bibel-Paket | = S5 #768 über die Lernschicht |
+| Wissensrad | `knowledge-wheel` | Auswahlfrage in 6 Kategorien | eigener JSON-Katalog | 6 Kategorien = 6 Unterstapel oder Tags |
+| Schätzmeister | `estimate` | Schätzfrage (auch aus Ereignis, Steckbrief) | JSON-Pakete | eigener Stoff |
+| Zeitstrahl | `timeline` | Ereignis (Reihenfolge) | feste Reihen in JSON | Reihen aus Ereignissen mit Jahr ziehen |
+| Galgenmännchen | `hangman` | Begriff / Paar (Hinweis + Wort) | eingebaute Wortliste | Fachwörter mit Hinweis, Lückentext |
+| Verboten! | `describe-duel` | Begriff (Tabuwörter) | JSON-Pakete | eigener Stoff; ohne Tabuwörter nur Erklären |
+| Wer bin ich? | `who-am-i` | Steckbrief / Begriff | JSON-Pakete | Ja/Nein-Fragen aus Steckbrief-Werten |
+
+### B – Variante mit Stoff (8)
+
+| Spiel | id | Idee |
+|---|---|---|
+| Domino | `dominoes` | **Lern-Domino:** Jede Steinhälfte trägt A oder B, angelegt wird, was zusammengehört (Paar). Klassiker im Unterricht, auch zum Drucken. |
+| Fix gefunden! | `symbol-match` | Begriffe statt Symbole: Auf zwei Karten gibt es genau ein zusammengehöriges Paar (A auf der einen, B auf der anderen Karte). |
+| Enten-Rallye | `duck-rally` | Statt Rechenaufgaben Auswahlfragen aus dem Stoff – das Wettrennen bleibt. |
+| Flüsterwald | `whisper-wood` | Die 13 verlorenen Dinge kommen aus dem Stoff (Bild oder Begriff), gemeldet wird mit der Erklärung. |
+| Kategorien-Sprint | `category-sprint` | Kategorien aus dem Stoff (Tags oder Unterstapel), z. B. „Ein Organ“, „Ein Nebenfluss des Rheins“. |
+| Wortgitter | `scrabble` | Fachwortschatz als zusätzliches Wörterbuch mit Bonuspunkten für Stoffwörter. |
+| Wort-Salat | `word-salad` | Das Stammwort kommt aus dem Stoff (langes Fachwort). |
+| Mehrheitsfrage | `majority` | Meinungsfragen der Lehrkraft (Umfrage) als Einstieg oder Rückblick – kein Lernstand. |
+
+### H – Quiz-Hülle (16)
+
+Hier gibt es nur Felder, Steine oder Würfe, wenn die Frage davor richtig beantwortet ist. Das kennen viele aus dem Unterricht („Quiz-Tic-Tac-Toe“).
+
+| Spiel | id | So greift die Hülle |
+|---|---|---|
+| Tic-Tac-Toe | `tic-tac-toe` | Feld setzen nur nach richtiger Antwort (Pilot) |
+| Ultimate Tic-Tac-Toe | `ultimate-tic-tac-toe` | wie oben |
+| Vier in einer Reihe | `four-in-a-row` | Stein einwerfen nach richtiger Antwort (Pilot) |
+| Gomoku | `gomoku` | wie oben |
+| Schiffe versenken | `battleship` | Schuss nur nach richtiger Antwort (Pilot) |
+| Nicht ärgern! | `ludo` | Würfeln nach richtiger Antwort, falsch = aussetzen |
+| Rübenacker | `turnip-patch` | wie Nicht ärgern!, für Jüngere mit Bildfragen |
+| Maulwurfsgänge | `mole-tunnels` | wie oben |
+| Mühle | `mill` | Zug nach richtiger Antwort (eher für Ältere) |
+| Dame | `checkers` | wie Mühle |
+| Reversi | `reversi` | wie Mühle |
+| Mau-Mau | `mau-mau` | Ablegen nach richtiger Antwort, sonst ziehen |
+| Eins! | `uno` | wie Mau-Mau |
+| Würfelblock | `kniffel` | Ein Extrawurf je richtiger Antwort |
+| Mäxle | `maexle` | Falsche Antwort kostet ein Leben |
+| Farbe & Form | `color-and-shape` | Ziehen nach richtiger Antwort |
+
+### M – Mathe mit eigenem Aufgabenerzeuger (3)
+
+| Spiel | id | Anbindung |
+|---|---|---|
+| Zielzahl | `target-number` | Lernstand je Aufgabenart statt Paket; Hub verlinkt mit Voreinstellung |
+| Teiler-Duell | `factor-grid` | wie oben |
+| Rechenmauer | `number-wall` | wie oben |
+
+### C – nicht sinnvoll (25)
+
+Schach (`chess`), Vierer-Schach (`four-player-chess`), Go (`go`), Sternhalma (`chinese-checkers`), Drachentürme (`dragon-towers`), Skat (`skat`), Schafkopf (`schafkopf`), Doppelkopf (`doppelkopf`), Binokel (`binokel`), Poker (`poker`), Elf zuerst! (`elevens`), Marktstände (`market-stalls`), Drachenspiel (`drachenspiel`), Narrenhof (`color-sorter`), Solitaire (`solitaire`), Kartenblitz (`ligretto`), Speed (`speed`), Präsident (`president`), Zehn Stufen (`ten-stages`), Grafschaft (`grafschaft`), Marktplatz (`marketplace`), Tiefflug (`low-flight`), Obstglocke (`fruit-bell`), Wölfe im Schafspelz (`wolves-sheep`), Plattenjahr (`record-year`, eigener Musikinhalt).
+
+Technisch ließe sich die Quiz-Hülle auch um viele dieser Spiele legen. Lange Partien, Echtzeit und das Bieten bei Stichspielen vertragen aber keine Fragepause. Der Hub bietet sie deshalb nicht an.
+
+**Summe:** 12 + 8 + 16 + 3 + 25 = 64.
+
+## 6. Systemweite Umsetzung
+
+### 6.1 Lernschicht in der Engine (`packages/engine/src/learn/` bzw. `anki/learnItems.ts`)
+- `type LearnKind = 'pair' | 'choice' | 'estimate' | 'event' | 'term' | 'profile' | 'poll'`.
+- `learnItemsOf(col, deckIds, mapping?)` liefert typisierte Einträge mit Notiz-Kennung (für den Lernstand), Stufe, Kategorie und Medien.
+- `derive(items, kind, rng)` – die Ableitungen aus Abschnitt 3, mit `distractorsFor(item, pool, rng)`. Distraktoren nur aus dem Seed-Rng, damit online alle dasselbe sehen.
+- Reine Logik, getestet wie `anki-*.test.ts`.
+
+### 6.2 Spiele melden, was sie können
+- Neu im Steckbrief: `GameInfo.learn?: { kinds: LearnKind[]; min: number; variant?: string; hull?: boolean }`.
+  - `kinds`: Lernarten, die das Spiel annimmt.
+  - `min`: so viele Einträge braucht das Spiel mindestens.
+  - `variant`: Name der Lern-Variante, z. B. „Lern-Domino“.
+- Der Hub findet passende Spiele so automatisch, wie die Bibliothek heute die Spiele findet.
+- `tests/repo.test.ts` prüft: Jedes Spiel mit `learn` nimmt die verborgene Lern-Option an und besteht die Vertragsprüfungen mit einem Probepaket je Lernart.
+
+### 6.3 Übergabe an das Spiel
+- Die verborgene Option `pack` (heute nur Paare) wird zur allgemeinen Option `lern`: `{ n: Name, k: Lernart, e: [[Kennung, …Felder]] }`. Die Lernschicht kodiert und dekodiert sie, der Server prüft sie mit demselben Decoder.
+- **Größe:** Online sind 14 000 Zeichen erlaubt, das sind grob 60–100 Fragen. Für größere Stoffe nimmt der Raum eine **Paket-Kennung** und lädt das Paket über den vorhandenen Paketspeicher (R2, `PackageShare`). Die Option trägt dann nur Kennung und Auswahl.
+- **Geheimnis online:** Bei Quiz-Spielen steht die Lösung im Stoff. Heute sehen alle Mitglieder eines Raums die Optionen. **Zu prüfen in `packages/online/src/room.ts`:** Die Lern-Option darf bei Quiz-Spielen nicht an die Clients zurückgehen, nur der Server kennt sie. Die Spiele zeigen Antworten wie bisher erst nach der Auflösung (`playerView`).
+
+### 6.4 Quiz-Hülle `withQuiz(module, settings)`
+- Eine Hülle in der Engine nimmt ein beliebiges `GameModule` und macht daraus ein neues. Sie ändert keine Spielregeln, sondern setzt eine Phase davor.
+- **Ablauf:** Vor dem Zug des Platzes kommt eine Frage (Auswahlfrage oder abgeleitetes Paar). Bei richtiger Antwort zieht der Platz normal. Bei falscher Antwort gilt die Einstellung: aussetzen (`skip`), Zufallszug (`random`) oder Strafe des Spiels, wo es eine gibt.
+- **Spielstand** = `{ inner, quiz }`. `legalMoves`, `playerView`, `result` und `bots` leiten an das innere Spiel weiter. Bots beantworten Fragen mit einer Trefferquote je Stufe.
+- **Bedingung:** Das Spiel braucht einen ruhenden Zug. Echtzeit-Spiele mit `systemDelayMs` sind ausgeschlossen.
+- **Nutzen:** Eine Hülle bringt 16 Spiele, ohne die Spiele selbst anzufassen. Die Vertragsprüfungen laufen auf der gehüllten Fassung mit.
+
+### 6.5 Lernstand aus jedem Spiel
+- `GameUi.learning.report` gibt es schon (Paare finden). Es wird zur Pflicht für alle Spiele mit `learn`: Jede gestellte Frage meldet sich mit Gut, Schwer oder Nochmal.
+- Weiter gilt: nie vor der Fälligkeit, und importierte fremde Pakete melden in ihren eigenen Lernstand.
+- In der Klasse fließen die Ergebnisse in die vorhandene Übersicht der Leitung, nur mit Zustimmung und Ende-zu-Ende verschlüsselt.
+
+### 6.6 Server
+- Die Server-Routen der offiziellen Pakete laufen über eine gemeinsame Route `/inhalte/<paket>` (Anki-Sicht und JSON), statt je Spiel eine eigene.
+- Die Online-Spielleitung dekodiert die Lern-Option mit der Lernschicht. Sie lädt große Pakete per Kennung aus R2.
+
+## 7. Der Lernen-Hub
+
+Der heutige Reiter „Lernen“ (`#/lernen`, Karteikasten) wird zum Hub. Gebaut wird nur aus den Konsolen-Bausteinen (`Kns…`). Jede neue Route bekommt ihren Eintrag in `consoleTabs.ts` und ihren Bildschirm in `console/screens.tsx`.
+
+| Unterreiter | Inhalt |
+|---|---|
+| **Heute** | fällige Karten (wie heute), zuletzt gespielte Lernspiele, Aufgaben der Klasse |
+| **Stoffe** | Meine Pakete, Pakete der Klasse, Offizielle Pakete; je Stapel Abzeichen der Lernarten („30 Paare · 12 Auswahlfragen“) |
+| **Erstellen** | Assistent: Lernart wählen → Formular mit Vorschau als Spielkarte, Tabelle einfügen, KI-Vorlage oder Anki-Paket einlesen |
+| **Spielen** | Stoff wählen → Kacheln aller passenden Spiele nach Stufe (A, B, H), mit Hinweis, was fehlt („braucht 6 Paare, hat 4“; „Falschantworten werden aus dem Stapel ergänzt“) → wer spielt: allein, am Tisch (Hot-Seat), Klasse online (Raum mit Code/QR), Beamer (Tisch-Bildschirm, Turnier) |
+| **Klasse** | Paket in die Klasse legen; Aufgabe stellen („bis Freitag: Schatzleiter mit Stapel Römer, Stufe 10“); Klassenspiel starten |
+| **Auswertung** | schwache Karten der Klasse, Fortschritt je Kind (mit Zustimmung), Ergebnisse der Klassenspiele |
+| **Ausgeben** | `.apkg`, Anki-Text, Druckvorlagen |
+
+**Weg einer Lehrkraft in drei Schritten:** **Stoff** (einlesen oder schreiben) → **Spiel** (Kachel antippen) → **Runde** (allein, Klasse oder Beamer). Alles Weitere, also Optionen, Stufen und Unterstapel, hat Voreinstellungen und steht ausgeklappt darunter.
+
+Zuständig für die Rechte ist die Rolle „Lehrkraft“ (#741). Lernen selbst steht allen offen, auch Familien und Einzelnen.
+
+## 8. Schritte (Vorschlag für ein Vorhaben mit Unter-Issues)
+
+1. **H1 (#791) Lernschicht und Notiztypen:**
+   - neue Notiztypen Quizfrage, Schätzfrage, Ereignis, Begriff, Umfrage
+   - `learnItemsOf`, Ableitungen, Distraktoren, Tests
+   - Größe M
+2. **H2 (#792) Offizielle Pakete als Anki-Text:**
+   - alle Kataloge unter `content/` einmalig nach Anki-Text umstellen (mit stabilen guids), JSON-Dateien entfernen
+   - Spiele, Server-Routen, `tests/katalog.ts` und `apps/web/kataloge.ts` lesen die Textdateien über die Lernschicht
+   - `.apkg` mit Notiztypen beim Bauen, Test: jede Datei liest fehlerfrei, guids eindeutig
+   - Größe M
+3. **H3 (#793) Quiz-Spiele lesen eigenen Stoff:**
+   - Schatzleiter (= S5 #768), Wissensrad, Bibel-Quiz, Schätzmeister, Zeitstrahl, lokal und online
+   - geheime Lern-Option, Lernstand
+   - Größe L
+4. **H4 (#794) Hub-Oberfläche:**
+   - Unterreiter, Erstellen-Assistent je Lernart, Spiel-Eignung aus `GameInfo.learn`
+   - Größe L
+5. **H5 (#795) Weitere A-Spiele:**
+   - Galgenmännchen, Verboten!, Wer bin ich?, Lernstand für Quartett, Bingo, Schwarzer Peter
+   - Größe M
+6. **H6 (#796) Quiz-Hülle:**
+   - `withQuiz` mit Pilot Tic-Tac-Toe, Vier in einer Reihe und Schiffe versenken, dann die übrigen H-Spiele
+   - Größe M
+7. **H7 (#797) B-Varianten:**
+   - Lern-Domino, Fix gefunden! mit Begriffen, Enten-Rallye mit Fragen, Flüsterwald, Kategorien-Sprint
+   - je S–M
+8. **H8 (#798) Klasse:**
+   - Aufgaben mit Frist, Auswertung, Druckvorlagen, große Pakete im Raum per Kennung
+   - Größe M
+
+**Reihenfolge:** H1 und H2 zuerst, weil alle anderen Schritte darauf bauen. H3 und H4 bringen den größten Nutzen für Lehrkräfte. H6 bringt mit wenig Arbeit viele Spiele dazu.
+
+## 9. Risiken und offene Punkte
+
+- **Lösungen online:** siehe 6.3. Muss vor H3 online gelöst sein.
+- **Güte der Falschantworten** bei abgeleiteten Fragen: Antworten gleicher Art, keine Dubletten. Die Lehrkraft kann je Frage eigene Falschantworten eintragen, eigene gehen vor abgeleiteten.
+- **Rechte an fremden Paketen:** Fremde Pakete aus AnkiWeb dürfen nur privat oder in der Klasse geteilt werden, wie heute auch. Offizielle Pakete stehen unter CC BY-SA 4.0.
+- **Medien:** Bilder in Fragen laufen durch `CardHtml` und den Bereiniger. Fremdes JavaScript läuft nie.
+- **Stufen fremder Pakete** sind nur geschätzt. Die Schatzleiter braucht je Stufe mindestens drei Kandidaten, sonst rückt sie benachbarte Stufen nach.
+- **Kinder ohne Lesefähigkeit:** Fragen mit Bild und Vorlesen (`{{tts}}` gibt es schon) für Rübenacker und Paare finden.
+
+## 10. Entscheidungen (Cornelius, 24.11.2026)
+
+1. **Quelle der mitgelieferten Fragen:** Anki-Text als Quelle (Abschnitt 4, Weg 2).
+2. **Erste Runde:** H1–H4 (Lernschicht, offizielle Pakete, Quiz-Spiele mit eigenem Stoff, Hub). Quiz-Hülle und Varianten danach.
+3. **Issues:** Vorhaben #790 mit den Unter-Issues H1–H8 (#791–#798) auf `status: Idee`; S5 #768 wird Teil von H3 (#793).
