@@ -305,6 +305,26 @@
       "id": "whisper-wood",
       "titel": "Flüsterwald",
       "prompt": "Emblem motif: a single round green fairy-tale tree whose crown is lifted slightly like a lid, a small golden crown glowing underneath it."
+    },
+    {
+      "id": "ten-stages",
+      "titel": "Zehn Stufen",
+      "prompt": "Emblem motif: a short golden staircase of ten steps rising from left to right, a single plain playing card leaning against the top step."
+    },
+    {
+      "id": "fruit-bell",
+      "titel": "Obstglocke",
+      "prompt": "Emblem motif: a shiny round golden hand bell with a wooden knob, a red apple and a green pear resting at its foot."
+    },
+    {
+      "id": "treasure-ladder",
+      "titel": "Die Schatzleiter",
+      "prompt": "Emblem motif: a tall wooden ladder leaning up towards a small open treasure chest glowing with gold coins at its top."
+    },
+    {
+      "id": "knowledge-wheel",
+      "titel": "Wissensrad",
+      "prompt": "Emblem motif: a sturdy wooden cart wheel with six spokes, each of the six rim segments painted in a different deep colour, a small golden hub in the centre."
     }
   ],
   "zuschnittRand": 0.06

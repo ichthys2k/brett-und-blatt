@@ -288,6 +288,27 @@
         "packages/ui/src/bots/portraits/bot-weitblick.webp"
       ],
       "ohne": "text, letters, readable numbers, watermark, border, frame, modern clothing, logos, real people, celebrities, playing-card layout, weapons pointed at the viewer, steam pipes, steam engines, boilers, top hats, rivets, exposed machinery, robot face, metal face, screens, wires, rust, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, badger"
+    },
+    {
+      "id": "leiterwirt",
+      "titel": "Leiterwirt (Zehn Stufen)",
+      "prompt": "A kindly old badger innkeeper in a linen apron and a woollen cap, standing beside a small wooden step ladder, holding a neat fan of plain face-down cards and a loaf of bread under one arm.",
+      "ohne": "text, letters, readable numbers, watermark, border, frame, modern clothing, logos, real people, celebrities, playing-card layout, weapons pointed at the viewer, steam pipes, steam engines, boilers, top hats, rivets, exposed machinery, robot face, metal face, screens, wires, rust, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, cat"
+    },
+    {
+      "id": "marktfrau",
+      "titel": "Marktfrau (Obstglocke)",
+      "prompt": "A cheerful hen market woman in a headscarf and a striped apron, one wing resting on a small golden hand bell, a basket of apples, pears and carrots at her side."
+    },
+    {
+      "id": "raetselfreund",
+      "titel": "Rätselfreund (Wissensrad)",
+      "prompt": "A curious young otter scholar in a blue velvet jacket holding a small wooden cart wheel with coloured segments, one paw raised as if about to answer a question."
+    },
+    {
+      "id": "schatzsucherin",
+      "titel": "Schatzsucherin (Die Schatzleiter)",
+      "prompt": "An adventurous meerkat explorer in a leather travelling coat with a small brass compass on a cord, standing on the rung of a wooden ladder, eyes bright with excitement."
     }
   ]
 }

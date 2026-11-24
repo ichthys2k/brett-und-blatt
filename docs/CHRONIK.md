@@ -8,6 +8,17 @@ Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026
 
 ## Nachträge ab 12.11.2026
 
+**Grafik: Überblick über fehlende Bilder und Canva-Aufträge (24.11.2026, #306):** Bestand, Manifeste, Kulissen-Zuordnung, die Wappen-Ausnahme und die Pläne der neuen Spiele durchgesehen. Ergebnis als Manifeste ohne Bilder:
+- Neue Motive in `scripts/grafik/manifeste/wappen.json`: `ten-stages`, `fruit-bell`, `treasure-ladder`, `knowledge-wheel`.
+- Neue Motive in `bots.json`: `leiterwirt`, `marktfrau`, `raetselfreund`, `schatzsucherin`.
+- Neue Manifeste `obstglocke.json`, `wissensrad-brett.json` (Brett in Ebenen), `schatzleiter.json` und `maulwurfsgaenge-brett.json`. Übersicht in `scripts/grafik/README.md`, Abschnitt „Geplant“ in `docs/grafik/BESTAND.md`.
+- Je Auftrag ein Issue für die Erzeugung mit Canva auf `status: Idee`: #781 (Wappen), #782 (Bot-Porträts), #783 (Obstglocke), #784 (Wissensrad), #785 (Maulwurfsgänge). Die Schatzleiter läuft über das vorhandene #769, Geschenkkorb und Wirtin über #329.
+- Dazu #786 (Konzept für die Spielfelder von Drachentürme, Enten-Rallye und Tiefflug) und #787 (sechs ungenutzte Kulissen des Drachenspiels).
+- Der Ablauf mit Canva steht jetzt in `.agent/workflows/grafik-erzeugen.md` (Abschnitt „Mit Canva“). `uebernehmen.mjs` beachtet eine `qualitaet` je Motiv.
+- Kulissen in `apps/web/src/lib/sceneTable.ts`: Obstglocke → „marktplatz“, Wissensrad → „schreibstube“.
+- Labels `spiel: Zehn Stufen`, `spiel: Obstglocke`, `spiel: Die Schatzleiter`, `spiel: Wissensrad` nachgetragen.
+- #567 und #568 (Wühlmaus und Wappen von Maulwurfsgänge, beide schon am 21.11. erledigt) stehen auf `status: Review`.
+
 **Bibliothek: „Neueste Spiele“ (24.11.2026):** Neuer Reiter ✨ „Neueste Spiele“ direkt nach „Alle“ (`FILTER_TABS`, `FilterId` `newest`, Adresse `newest` oder `neu` in `parseFilter`; `apps/web/src/lib/gameCatalog.ts`). Er zeigt alle passenden Spiele nach Erscheinungsdatum, das neueste zuerst, ohne Lieblingsspiele vorweg (`sortByRelease`); die Kachel nennt dort das Datum kurz („23.11.26“, vorgelesen „seit 23.11.2026“) (`GameTile` `released`). Die Daten stehen in `apps/web/src/lib/releaseDates.json` (Spiel-id → ISO-Zeitpunkt) und sind aus der Git-Geschichte von `main` abgeleitet: der erste Commit (erste Eltern), in dem `src/meta.ts` ohne `draft: true` stand. `apps/web/test/releaseDates.test.ts` verlangt einen Eintrag je angebotenem Spiel; ein neues Spiel bekommt ihn, wenn `draft` entfällt.
 
 **Wissensrad W2 (23.11.2026, #762):** Oberfläche für Handy hoch und quer, Desktop und Controller (`packages/games/knowledge-wheel/src/ui/`): Größen-Container mit Rad und Spalte, Symbole auf allen Feldern, Spielerräder als Figuren, antippbarer Würfel, knappe Auflösung, Fokusführung (Controller-Eignung `direct`, `controllerGrades.json`), vorläufiges Bot-Porträt „Rätselfreund“ (`apps/web/src/lib/botPortraits.ts`). Stand im Plan `docs/spiele/wissensrad.md`.

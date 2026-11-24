@@ -49,12 +49,25 @@ Für die Grafik-Pakete G2 bis G10 und G12 liegen fertige Manifeste in `scripts/g
 
 Zusätze in diesen Manifesten:
 
-- Ein Motiv darf neben `stil`, `ohne`, `format` und `referenzen` auch eine eigene `groesse` tragen (`uebernehmen.mjs` beachtet sie).
+- Ein Motiv darf neben `stil`, `ohne`, `format` und `referenzen` auch eine eigene `groesse`, `qualitaet` und `freistellen` tragen (`uebernehmen.mjs` beachtet sie).
 - `"freistellen": true` (am Motiv oder am Manifest): `uebernehmen.mjs` entfernt den grünen Grund (#00B140), glättet die Kante und schreibt WebP mit Alphakanal.
 - `haus`, `gruppe`, `satz` und `beschreibung` sind nur Erläuterungen.
 - Figuren (G12): Motiv-id `<satz>-<figur>[-<seite>]` mit den Sätzen `wood`, `metal`, `fable` und den Seiten `w` (hell), `b` (dunkel), `n` (neutraler Meister, wird in die Platzfarben eingefärbt). Zieldatei ist `figuren/<Motiv-id>.webp`.
 
 **Mit Antigravity (ohne API-Schlüssel):** Bilder mit dem eingebauten Bildwerkzeug erzeugen (Prompt = `stil` + `prompt` + „Avoid: “ + `ohne`, Referenzbilder aus `referenzen` mitgeben) und als `grafik-roh/<Manifestname>/<Motiv-id>/v1.png`, `v2.png`, `v3.png` ablegen – genau dort, wo `erzeugen.mjs` sie hinschreibt. Kontaktbogen und Übernahme laufen dann unverändert. Der ausführliche Ablauf kommt mit G0 (#307).
+
+## Manifeste für die Canva-Aufträge (24.11.2026)
+
+Für die Lücken aus dem Grafik-Überblick vom 24.11.2026 stehen Manifeste bereit, noch ohne Bilder. Erzeugt wird mit Canva (Ablauf in [`.agent/workflows/grafik-erzeugen.md`](../../.agent/workflows/grafik-erzeugen.md), Abschnitt „Mit Canva“); je Auftrag gibt es ein Issue mit `status: Idee`.
+
+| Auftrag | Manifest | Motive |
+|---|---|---|
+| Wappen Zehn Stufen, Obstglocke, Schatzleiter, Wissensrad | `wappen.json` (Motive `ten-stages`, `fruit-bell`, `treasure-ladder`, `knowledge-wheel`) | 4 |
+| Bot-Porträts Leiterwirt, Marktfrau, Rätselfreund, Schatzsucherin | `bots.json` (Motive `leiterwirt`, `marktfrau`, `raetselfreund`, `schatzsucherin`) | 4 |
+| Obstglocke: Früchte, Glocke, Marktschild | `obstglocke.json` | 6 |
+| Wissensrad: Radscheibe, Nabe, Kategorie-Medaillons, Spielstein | `wissensrad-brett.json` | 9 |
+| Schatzleiter: Turm mit Leiter, Truhe, Wirtin, Joker, Sicherheitsstufe, Taler | `schatzleiter.json` | 10 |
+| Maulwurfsgänge: Gangplättchen, Rübe, Maulwurf, Rasenrand | `maulwurfsgaenge-brett.json` | 6 |
 
 ## Vergleichsprobe Gemini gegen Cloudflare Workers AI
 
