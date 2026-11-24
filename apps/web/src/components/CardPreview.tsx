@@ -8,7 +8,8 @@ import { CardHtml } from './CardHtml';
  */
 
 // Vorgabe wie in Anki; das CSS des Notiztyps steht danach und überschreibt sie.
-export const CARD_BASE_CSS = `${CARD_SCOPE} { overflow: auto; contain: layout paint; border-radius: 12px; padding: 16px; min-height: 5rem; text-align: center; background: #fff; color: #000; font-family: arial; font-size: 20px; }\n${CARD_SCOPE} img { max-width: 100%; height: auto; }\n${CARD_SCOPE} .bub-error { color: #b00020; }\n${CARD_SCOPE} .typeGood { background: #afa; }\n${CARD_SCOPE} .typeBad { color: #000; background: #faa; }\n${CARD_SCOPE} .typeMissed { color: #000; background: #ccc; }\n${CARD_SCOPE} .bub-typeans { width: 100%; font-size: inherit; box-sizing: border-box; }`;
+// `aspect-ratio: auto`: Der Behälter teilt sich die Klasse `bub-card` mit den Spielkarten (ui.css, 5 : 7); eine Lernkarte richtet sich nach ihrem Inhalt.
+export const CARD_BASE_CSS = `${CARD_SCOPE} { aspect-ratio: auto; overflow: auto; contain: layout paint; border-radius: 12px; padding: 16px; min-height: 5rem; text-align: center; background: #fff; color: #000; font-family: arial; font-size: 20px; }\n${CARD_SCOPE} img { max-width: 100%; height: auto; }\n${CARD_SCOPE} .bub-error { color: #b00020; }\n${CARD_SCOPE} .typeGood { background: #afa; }\n${CARD_SCOPE} .typeBad { color: #000; background: #faa; }\n${CARD_SCOPE} .typeMissed { color: #000; background: #ccc; }\n${CARD_SCOPE} .bub-typeans { width: 100%; font-size: inherit; box-sizing: border-box; }`;
 
 export function CardPreview({ collection, note, ord, media, label }: { collection: AnkiCollection; note: AnkiNote; ord: number; media: (name: string) => string | null; label?: string }) {
   const [typed, setTyped] = useState('');

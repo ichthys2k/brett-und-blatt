@@ -1614,13 +1614,45 @@
   font-weight: 700;
 }
 
+/* Die Lernrunde füllt genau den Bildschirm: Kopf, Stand und Knöpfe bleiben sichtbar, die Karte nimmt den Rest und
+ * rollt bei langem Inhalt in sich (auf dem Desktop war sie sonst wie eine Spielkarte 5 : 7 und höher als das Fenster). */
 :root[data-shell='console'] .kns-learn-session {
-  min-height: 100dvh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
   max-width: 48rem;
   margin-inline: auto;
   padding: calc(2 * var(--kns-u));
   background: var(--color-bg);
   font-size: 1rem;
+}
+
+:root[data-shell='console'] .kns-learn-session > .bub-learn-session {
+  flex: 1;
+  min-height: 0;
+}
+
+:root[data-shell='console'] .kns-learn-session > .bub-learn-session > * {
+  flex-shrink: 0;
+  margin-block: 0;
+}
+
+:root[data-shell='console'] .kns-learn-session .bub-learn-card {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--kns-u);
+  min-height: 0;
+}
+
+:root[data-shell='console'] .kns-learn-session .bub-learn-card > * {
+  margin-block: 0;
+}
+
+:root[data-shell='console'] .kns-learn-session .bub-learn-card > .bub-card {
+  flex: 1 1 auto;
+  min-height: 8rem;
 }
 
 :root[data-shell='console'] .kns-learn-session-head h1 {
