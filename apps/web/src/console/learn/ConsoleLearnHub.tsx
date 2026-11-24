@@ -46,6 +46,7 @@ import { deckEntries, fitText, gameFit, kindBadges, type DeckEntry } from '../..
 import { loadOfficialPack, loadSources, officialPackIndex, type OfficialPackEntry } from '../../lib/learnSources';
 import { loadLearnBook } from '../../lib/learnStore';
 import { loadCollection, saveCollection } from '../../lib/library';
+import { gameInfos } from '../../lib/modules';
 import { games } from '../../lib/registry';
 import { navigate, paths, type LearnHubPart } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
@@ -366,7 +367,10 @@ function PlayPart() {
   const entries = useMemo(() => (sources ? deckEntries(sources, loadLearnMappings()) : []), [sources]);
   const [key, setKey] = useState(rememberedDeck);
   const entry = entries.find((e) => e.key === key);
-  const learnGames = games.filter((g): g is GameInfo & { learn: NonNullable<GameInfo['learn']> } => Boolean(g.learn));
+  // Spiele mit Lernstoff aus der Bibliothek und die Quiz-Hüllen (#796), die nur hier erscheinen.
+  const learnGames = [...games.filter((g) => g.learn && !g.learn.hull), ...gameInfos.filter((g) => g.learn?.hull && !g.draft)].filter(
+    (g): g is GameInfo & { learn: NonNullable<GameInfo['learn']> } => Boolean(g.learn),
+  );
   const pairGames = games.filter((g) => PAIR_GAMES.includes(g.id));
   const start = (game: GameInfo) => {
     if (!entry) return;
