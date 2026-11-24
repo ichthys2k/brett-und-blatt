@@ -6,6 +6,7 @@ import {
   TEAM_OPTION_ID,
   teamsFor,
   shuffledTeams,
+  publicOptions,
   resolveOptions,
   type AnyGameModule,
   type BotLevel,
@@ -1757,7 +1758,7 @@ export class Room {
     const match = this.match
       ? { tournament: this.match.config.tournament, label: this.match.config.label, noShow: this.match.noShow !== null, ...(series ? { series: { bestOf: series.bestOf, score: this.seriesScoreBySeat(series), next: series.nextAt, done: series.winner !== undefined } } : {}) }
       : undefined;
-    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: this.lobby, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}) };
+    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}) };
   }
 
   private broadcastRoom(): void {
@@ -1799,7 +1800,8 @@ export class Room {
       round: this.game!.round,
       version: this.gameVersion(),
       seats,
-      options: session.config.options,
+      // Geheime Optionen (Lernstoff mit Lösungen, #793) gehen nur verkürzt an die Clients.
+      options: publicOptions(module, session.config.options),
       time,
       yourSeat: seat,
       view,

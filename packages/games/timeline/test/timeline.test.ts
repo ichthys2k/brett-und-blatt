@@ -1,10 +1,10 @@
 import { Rng } from '@brett-und-blatt/engine';
-import { gameContractChecks } from '@brett-und-blatt/engine/testing';
+import { gameContractChecks, sampleLearnOptions } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import { buildQuestion, gameModule, scoreTimeline, splitItem } from '../src';
 
 describe('timeline: allgemeine Prüfungen', () => {
-  for (const check of gameContractChecks(gameModule, { randomGames: 8 })) test(check.name, check.run, 120_000);
+  for (const check of gameContractChecks(gameModule, { randomGames: 8, extraOptionSets: [sampleLearnOptions('event', 14)] })) test(check.name, check.run, 120_000);
 });
 
 describe('timeline: Regeln', () => {

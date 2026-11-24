@@ -1,4 +1,4 @@
-import { resolveOptions, timePresetsOf, type TimePresetId } from '@brett-und-blatt/engine';
+import { resolveOptions, timePresetsOf, type AnyGameModule, type Options, type TimePresetId } from '@brett-und-blatt/engine';
 import { MAX_SEATS, type RoomMessage } from '@brett-und-blatt/online';
 import {
   KnsActionRow,
@@ -16,6 +16,16 @@ import {
   KnsToggleRow,
 } from '@brett-und-blatt/ui';
 import { useState, type ReactNode } from 'react';
+
+/**
+ * Die Optionen für `SetupExtra` in der Lobby: wie `resolveOptions`, aber geheime Optionen (#793) behalten ihre Kurzform vom Server
+ * (Name und Anzahl des Lernstoffs), damit die Auswahl zeigen kann, was gerade spielt.
+ */
+function withRedacted(module: AnyGameModule, options: Options): Options {
+  const resolved = resolveOptions(module, options);
+  for (const spec of module.options) if (spec.redact && typeof options[spec.id] === 'string') resolved[spec.id] = options[spec.id]!;
+  return resolved;
+}
 import { ConsoleCustomCards } from './lobby/ConsoleCustomCards';
 import { parseCatalogOption } from '../components/LobbyParts';
 import { ConsoleCardSetRow, ConsoleMemberRow, ConsolePinRoomRow, ConsoleSeatRow, ConsoleTeamSummary } from './lobby/LobbyRows';
@@ -179,9 +189,9 @@ export function ConsoleLobby({
                 <KnsInfoRow key={spec.id} label={spec.label} value={spec.choices.find((choice) => String(choice.value) === value)?.label ?? value} />
               );
             })}
-            {isHost && game.ui.SetupExtra && game.module.options.some((spec) => (spec.id === 'pack' && spec.hidden) || spec.customUi) && (
+            {isHost && game.ui.SetupExtra && game.module.options.some((spec) => ((spec.id === 'pack' || spec.id === 'lern') && spec.hidden) || spec.customUi) && (
               <div className="kns-lobby-embed">
-                <game.ui.SetupExtra options={resolveOptions(game.module, lobby.options)} seats={lobby.seats.length} setOption={(id, value) => send({ type: 'setOption', id, value })} />
+                <game.ui.SetupExtra options={withRedacted(game.module, lobby.options)} seats={lobby.seats.length} setOption={(id, value) => send({ type: 'setOption', id, value })} />
               </div>
             )}
             {!isHost && typeof lobby.options.pack === 'string' && lobby.options.pack !== '' && <KnsInfoRow label="📚" value="Eigenes Paket der Raumleitung" />}

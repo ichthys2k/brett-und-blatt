@@ -1,5 +1,8 @@
+import { LADDER_LEARN_MIN } from '../questions';
+import { learningReport } from '../rules';
 import type { CSSProperties } from 'react';
 import { askConfirm, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { LearnPicker } from '@brett-und-blatt/ui';
 import {
   LIFELINE_NAMES,
   LIFELINE_ORDER,
@@ -251,6 +254,9 @@ function Board({ view, legalMoves, onMove }: BoardProps<LadderState, LadderMove>
 }
 
 export const gameUi: GameUi<LadderState, LadderMove> = {
+  // Eigener Lernstoff (#793): Stapel wählen in Einrichtung und Lobby, Antworten an den Karteikasten.
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={LADDER_LEARN_MIN} />,
+  learning: { report: learningReport },
   Board,
   SeatSymbol: TreasureSymbol,
   seatLabel: () => 'Schatzsuche',

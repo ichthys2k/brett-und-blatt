@@ -13,6 +13,8 @@ export const meta: GameInfo = {
   ruleVersion: 1,
   // „Zug zurück“ nach der Auflösung wäre ein Blick auf die Lösung.
   noUndo: true,
+  // Eigener Lernstoff über die Option `lern` (#793).
+  learn: { kinds: ['estimate'], min: 3 },
   howToPlay: [
     'Alle sehen dieselbe Frage und geben gleichzeitig und verdeckt eine Zahl ein.',
     'Bei der Auflösung zeigt eine Zahlenleiste alle Tipps und die richtige Zahl.',

@@ -1,5 +1,6 @@
 import { computeBotMove, resolveOptions, type Options } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
+import { sampleLearnOptions } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import fragenText from '../../../../content/wissensrad/fragen.txt';
 import {
@@ -216,5 +217,18 @@ describe('Bot', () => {
 });
 
 describe('Vertrag für Spielmodule', () => {
-  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 2, 6] })) test(check.name, check.run);
+  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 2, 6], extraOptionSets: [sampleLearnOptions('choice', 24)] })) test(check.name, check.run);
+});
+
+describe('Eigener Lernstoff (#793)', () => {
+  it('bildet die sechs Kategorien aus dem Stoff und verbirgt die Fragen in der Sicht', async () => {
+    const { wheelPoolFromLearn } = await import('../src/rules');
+    const state = gameModule.setup(2, resolveOptions(gameModule, sampleLearnOptions('choice', 24)), 'eigen');
+    expect(state.ownCategories).toEqual(['Thema 0', 'Thema 1', 'Thema 2', 'Thema 3', 'Thema 4', 'Thema 5']);
+    expect(state.custom).toHaveLength(24);
+    expect(gameModule.playerView(state, 0).custom).toBeUndefined();
+    // Ohne sechs Kategorien wird reihum verteilt.
+    const pool = wheelPoolFromLearn(Array.from({ length: 12 }, (_, i) => ({ kind: 'choice' as const, id: `x${i}`, question: `F${i}?`, correct: `R${i}`, wrong: ['a', 'b', 'c'] })), 'Stoff');
+    expect(pool!.labels).toEqual(['Stoff 1', 'Stoff 2', 'Stoff 3', 'Stoff 4', 'Stoff 5', 'Stoff 6']);
+  });
 });

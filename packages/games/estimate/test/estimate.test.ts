@@ -1,10 +1,10 @@
-import { LocalSession, Rng, inlineBotRunner } from '@brett-und-blatt/engine';
-import { gameContractChecks } from '@brett-und-blatt/engine/testing';
+import { LocalSession, Rng, inlineBotRunner, resolveOptions, roundLearningReport } from '@brett-und-blatt/engine';
+import { gameContractChecks, sampleLearnOptions } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import { gameModule, scoreEstimate } from '../src';
 
 describe('estimate: allgemeine Prüfungen', () => {
-  for (const check of gameContractChecks(gameModule, { randomGames: 8 })) test(check.name, check.run, 120_000);
+  for (const check of gameContractChecks(gameModule, { randomGames: 8, extraOptionSets: [sampleLearnOptions('estimate', 8)] })) test(check.name, check.run, 120_000);
 });
 
 describe('estimate: Regeln', () => {
@@ -103,5 +103,20 @@ describe('estimate: Regeln', () => {
       return sum;
     };
     expect(off('hard')).toBeLessThan(off('easy'));
+  });
+});
+
+describe('Eigener Lernstoff (#793)', () => {
+  it('stellt die eigenen Schätzfragen und meldet, wer nah genug lag', () => {
+    const options = resolveOptions(gameModule, sampleLearnOptions('estimate', 6, { count: '5' }));
+    let state = gameModule.setup(2, options, 'eigen');
+    expect(state.questions).toHaveLength(5);
+    expect(state.questions.every((q) => q!.id.startsWith('lern:'))).toBe(true);
+    const truth = state.questions[0]!.answer!;
+    state = gameModule.applyMove(state, 0, { type: 'answer', answer: truth }).state;
+    state = gameModule.applyMove(state, 1, { type: 'answer', answer: state.questions[0]!.max }).state;
+    const report = roundLearningReport(gameModule.playerView(state, 0), 0);
+    expect(report).toEqual([{ row: expect.stringMatching(/^n-/), sure: true }]);
+    expect(roundLearningReport(gameModule.playerView(state, 1), 1)[0]!.sure).toBe(false);
   });
 });

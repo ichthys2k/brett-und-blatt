@@ -1,5 +1,6 @@
 import { resolveOptions, type Options } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
+import { sampleLearnOptions } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import fragenText from '../../../../content/bibelquiz/fragen.txt';
 import {
@@ -179,7 +180,26 @@ describe('Bibel-Quiz – Regeln', () => {
 });
 
 describe('Bibel-Quiz – Vertrag', () => {
-  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 2, 4], randomGames: 16 })) {
+  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 2, 4], randomGames: 16, extraOptionSets: [sampleLearnOptions('choice', 8)] })) {
     test(check.name, check.run, 60_000);
   }
+});
+
+describe('Eigener Lernstoff (#793)', () => {
+  it('stellt die Fragen des Stoffs, verbirgt sie in der Sicht und meldet die Antworten', async () => {
+    const { learningReport } = await import('../src/rules');
+    const options = resolveOptions(gameModule, sampleLearnOptions('choice', 8, { rounds: '5' }));
+    let state = gameModule.setup(2, options, 'eigen');
+    expect(state.own).toBe('Probestoff');
+    expect(state.totalRounds).toBe(5);
+    expect(state.currentQuestion.prompt).toMatch(/^Probefrage/);
+    const view = gameModule.playerView(state, 0);
+    expect(view.custom).toBeUndefined();
+    expect(view.currentQuestion.correctOptionIndex).toBe(-1);
+    const correct = state.currentQuestion.correctOptionIndex;
+    state = gameModule.applyMove(state, 0, { type: 'answer', optionIndex: correct }).state;
+    state = gameModule.applyMove(state, 1, { type: 'answer', optionIndex: (correct + 1) % 4 }).state;
+    expect(learningReport(gameModule.playerView(state, 0), 0)).toEqual([{ row: expect.stringMatching(/^n-/), sure: true }]);
+    expect(learningReport(gameModule.playerView(state, 1), 1)[0]!.sure).toBe(false);
+  });
 });

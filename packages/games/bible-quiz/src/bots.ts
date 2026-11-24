@@ -11,8 +11,10 @@ export const quizBot: BotDefinition<BibleQuizState, BibleQuizMove> = {
     }
 
     // Die Sicht verbirgt die Lösung bis zur Auflösung – der Bibelkenner kennt den Katalog.
-    const correctIdx = solutionOf(ctx.view.currentQuestion).correctOptionIndex;
+    // Bei eigenem Stoff (#793) steht die Lösung nicht im Katalog (-1): dann rät er.
+    const correctIdx = solutionOf(ctx.view.currentQuestion, ctx.view).correctOptionIndex;
     const threshold = ctx.level === 'hard' ? 0.95 : ctx.level === 'medium' ? 0.75 : 0.5;
+    if (correctIdx < 0) return { type: 'answer', optionIndex: ctx.rng.int(4) };
 
     if (ctx.rng.chance(threshold)) {
       return { type: 'answer', optionIndex: correctIdx };

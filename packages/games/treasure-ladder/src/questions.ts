@@ -6,6 +6,8 @@
  * Regeln bleiben rein, sobald überall derselbe Katalog gesetzt ist.
  */
 
+import type { ChoiceItem } from '@brett-und-blatt/engine';
+
 /** Schwierigkeitsklasse: 1 sehr leicht … 5 sehr schwer. Je Klasse drei Stufen der Leiter. */
 export type LadderLevel = 1 | 2 | 3 | 4 | 5;
 
@@ -31,6 +33,35 @@ export interface LadderQuestion {
 }
 
 export const PACKS = [{ id: 'bibel', label: 'Bibel' }] as const;
+
+/** Eigener Lernstoff (#793): so viele Auswahlfragen braucht eine Leiter (eine je Stufe). */
+export const LADDER_LEARN_MIN = 15;
+
+const isFileName = (text: string) => /\.(?:webp|png|jpe?g|gif|svg)$/i.test(text);
+
+/**
+ * Auswahlfragen aus eigenem Stoff (Option `lern`, #793) als Fragen der Schatzleiter. Die Klasse kommt aus der Stufe des Eintrags
+ * (1–5), sonst aus der Reihenfolge im Stapel (vorn leicht, hinten schwer). Fragen ohne drei Falschantworten bleiben draußen; zu wenige
+ * Kandidaten einer Klasse füllt die Leiter beim Planen aus den Nachbarklassen auf.
+ */
+export function ladderQuestionsFromLearn(items: readonly ChoiceItem[]): LadderQuestion[] {
+  const usable = items.filter((item) => item.wrong.length >= 3 && new Set([item.correct, ...item.wrong.slice(0, 3)]).size === 4);
+  return usable.map((item, index) => {
+    const level = (item.level !== undefined ? Math.min(5, Math.max(1, Math.round(item.level))) : 1 + Math.floor((index * 5) / usable.length)) as LadderLevel;
+    const emojis = item.image && !isFileName(item.image) ? item.image : undefined;
+    return {
+      id: `lern:${item.id}`,
+      pack: 'lern',
+      level,
+      prompt: item.question || 'Was zeigt das Bild?',
+      ...(emojis ? { emojis } : {}),
+      options: [item.correct, item.wrong[0]!, item.wrong[1]!, item.wrong[2]!] as const,
+      info: item.info ?? '',
+      ...(item.source ? { link: item.source } : {}),
+      category: item.category ?? 'Eigener Stoff',
+    };
+  });
+}
 export type PackId = (typeof PACKS)[number]['id'];
 
 let catalog: readonly LadderQuestion[] = [];

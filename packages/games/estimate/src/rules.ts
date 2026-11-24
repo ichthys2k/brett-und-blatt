@@ -1,4 +1,4 @@
-import { loadCatalog, makeRoundGame, type BotLevel, type PrepareContext, type Rng, type RoundMove, type RoundState } from '@brett-und-blatt/engine';
+import { decodeLearnOption, learnOptionSpec, loadCatalog, makeRoundGame, type BotLevel, type EstimateItem, type Options, type PrepareContext, type Rng, type RoundMove, type RoundState } from '@brett-und-blatt/engine';
 import { meta } from './meta';
 
 export interface EstimateQuestion {
@@ -61,6 +61,29 @@ export function scoreEstimate(truth: number, answers: (number | null)[]): number
   });
 }
 
+/** So viele Schätzfragen braucht eigener Stoff mindestens. */
+export const ESTIMATE_LEARN_MIN = 3;
+
+/**
+ * Schätzfragen aus eigenem Stoff (Option `lern`, #793; die Einrichtung leitet sie auch aus Ereignissen und Steckbriefen ab). Fehlen
+ * Min und Max, reicht der Bereich von 0 (bzw. dem Doppelten einer negativen Zahl) bis zum Doppelten der Lösung.
+ */
+export function estimateQuestionsFromLearn(items: readonly EstimateItem[]): EstimateQuestion[] {
+  return items.map((item) => {
+    const v = item.value;
+    let min = Math.floor(item.min ?? (v < 0 ? v * 2 : 0));
+    let max = Math.ceil(item.max ?? Math.max(v * 2, v + 10));
+    if (min > v) min = Math.floor(v);
+    if (max < v) max = Math.ceil(v);
+    return { id: `lern:${item.id}`, text: item.question, answer: v, unit: item.unit, min, max };
+  });
+}
+
+function ownQuestions(options: Options): EstimateQuestion[] | null {
+  const decoded = decodeLearnOption(options.lern, ESTIMATE_LEARN_MIN);
+  return decoded && decoded.kind === 'estimate' ? estimateQuestionsFromLearn(decoded.items as EstimateItem[]) : null;
+}
+
 const NOISE: Record<BotLevel, number> = { easy: 0.45, medium: 0.2, hard: 0.08 };
 
 export const gameModule = makeRoundGame<EstimateQuestion, number>({
@@ -80,8 +103,12 @@ export const gameModule = makeRoundGame<EstimateQuestion, number>({
       ],
       default: 'all',
     },
+    // Eigener Lernstoff (#793): Schätzfragen statt der Pakete.
+    learnOptionSpec(['estimate'], ESTIMATE_LEARN_MIN),
   ],
   pickQuestions(options, count, rng: Rng) {
+    const own = ownQuestions(options);
+    if (own) return rng.shuffle(own).slice(0, count);
     const pool = packs().filter((p) => options.pack === undefined || options.pack === 'all' || p.id === options.pack).flatMap((p) => p.questions);
     return rng.shuffle(pool).slice(0, count);
   },
@@ -90,9 +117,11 @@ export const gameModule = makeRoundGame<EstimateQuestion, number>({
   describeAnswer: (q, a) => `${a.toLocaleString('de-DE')} ${q.unit} schätzen`,
   sampleAnswers: (q) => [q.min, Math.round((q.min + q.max) / 2), q.max],
   scoreRound: (q, answers) => scoreEstimate(q.answer!, answers),
+  learnRow: (q) => (q.id.startsWith('lern:') ? q.id.slice('lern:'.length) : undefined),
+  learnSure: (q, a) => (q.answer === 0 ? a === 0 : Math.abs(a - q.answer!) <= Math.abs(q.answer!) * 0.1),
   botAnswer(q, level, rng) {
-    // Der Bot kennt die Lösung aus dem Katalog und liegt je nach Stufe mehr oder weniger daneben.
-    const truth = packs().flatMap((p) => p.questions).find((x) => x.id === q.id)?.answer ?? (q.min + q.max) / 2;
+    // Der Bot kennt die Lösung aus dem Katalog und liegt je nach Stufe mehr oder weniger daneben (bei eigenem Stoff rät er).
+    const truth = (catalog ?? []).flatMap((p) => p.questions).find((x) => x.id === q.id)?.answer ?? (q.min + q.max) / 2;
     const guess = truth * (1 + (rng.next() * 2 - 1) * NOISE[level]);
     return Math.max(q.min, Math.min(q.max, Math.round(guess)));
   },

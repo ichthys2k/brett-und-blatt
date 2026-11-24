@@ -8,6 +8,7 @@ import './lib/avatarRender';
 import './lib/pieceImages';
 import './lib/pairArt';
 import './lib/importedPairs';
+import './lib/learnSources';
 import { registerWebPassBlocks } from './lib/passBlocks';
 import { startClassProgressSync } from './lib/classLearning';
 import { startClassCardSync } from './lib/classes';
