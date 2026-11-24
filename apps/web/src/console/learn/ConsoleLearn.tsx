@@ -3,6 +3,7 @@ import { OWN } from '../../lib/collectionSource';
 import { paths } from '../../lib/router';
 import { dueTotal, useLearnHome, type DueCounts } from '../../lib/useLearnHome';
 import { ConsoleFrame } from '../ConsoleFrame';
+import { LearnHubTabs } from './LearnHubTabs';
 
 const dueText = (counts: DueCounts | null) => (counts ? `neu ${counts.new} · lernen ${counts.learning} · fällig ${counts.review}` : '…');
 
@@ -21,6 +22,7 @@ export function ConsoleLearn() {
   return (
     <ConsoleFrame tab="library">
       <KnsPage title="Lernen" subtitle="Karteikasten mit Wiederholung nach FSRS.">
+        <LearnHubTabs current="heute" />
         {best ? (
           <a className="kns-action kns-action-primary kns-learn-due" href={paths.learning(best.id)} data-kns-autofocus="">
             <span className="kns-action-label">▶ Heute fällig: {dueTotal(best.counts!)} Karten</span>

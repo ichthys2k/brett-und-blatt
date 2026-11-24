@@ -35,7 +35,7 @@ export const CONSOLE_TABS: readonly ConsoleTabEntry[] = [
     path: paths.home,
     sub: [
       { id: 'games', labelKey: 'console.sub.games', path: paths.home, routes: ['home', 'setup'] },
-      { id: 'learn', labelKey: 'console.sub.learn', path: paths.learn, routes: ['learn', 'learning', 'library', 'collection', 'packView'] },
+      { id: 'learn', labelKey: 'console.sub.learn', path: paths.learn, routes: ['learn', 'learning', 'learnHub', 'library', 'collection', 'packView'] },
       { id: 'helpers', labelKey: 'console.sub.helpers', path: paths.helpers, routes: ['helpers'] },
       { id: 'apps', labelKey: 'console.sub.apps', path: paths.apps, routes: ['apps'] },
     ],

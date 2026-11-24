@@ -48,7 +48,8 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
   const panelRef = useRef<HTMLDivElement>(null);
   const configureRef = useRef<HTMLButtonElement>(null);
   const howtoRef = useRef<HTMLButtonElement>(null);
-  const [panel, setPanel] = useState<Panel>(null);
+  // `?einrichten=1` (aus dem Lernen-Hub, #794): die Einrichtung gleich offen, damit der vorgemerkte Stapel sichtbar gewählt ist.
+  const [panel, setPanel] = useState<Panel>(params?.einrichten === '1' ? 'configure' : null);
   const [linkOpen, setLinkOpen] = useState(false);
   const [onlineOpen, setOnlineOpen] = useState(false);
   const [onlineBusy, setOnlineBusy] = useState(false);

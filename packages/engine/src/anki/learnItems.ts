@@ -255,6 +255,43 @@ const ROLES = {
 
 export type LearnRole<K extends LearnKind> = keyof (typeof ROLES)[K] & string;
 
+/** Die Rollen einer Lernart (für den Dialog „Was ist was?“), z. B. Quizfrage: question, correct, wrong1 … */
+export const learnRoles = (kind: LearnKind): string[] => Object.keys(ROLES[kind]);
+
+/** Deutsche Namen der Rollen für die Oberfläche. */
+export const LEARN_ROLE_LABELS: Readonly<Record<string, string>> = {
+  a: 'Seite A (Frage)',
+  b: 'Seite B (Antwort)',
+  question: 'Frage',
+  correct: 'Richtige Antwort',
+  wrong1: 'Falsche Antwort 1',
+  wrong2: 'Falsche Antwort 2',
+  wrong3: 'Falsche Antwort 3',
+  info: 'Erklärung',
+  source: 'Quelle',
+  image: 'Bild oder Emoji',
+  level: 'Stufe (1–5)',
+  difficulty: 'Schwierigkeit (1–3)',
+  category: 'Kategorie',
+  text: 'Lückentext',
+  value: 'Zahl',
+  unit: 'Einheit',
+  min: 'Kleinster Wert',
+  max: 'Größter Wert',
+  event: 'Ereignis',
+  year: 'Jahr',
+  rank: 'Rang',
+  series: 'Reihe',
+  term: 'Begriff',
+  explanation: 'Erklärung',
+  taboo: 'Tabuwörter',
+  hints: 'Hinweise',
+  aliases: 'Auch richtig',
+  name: 'Name',
+  group: 'Gruppe',
+  answers: 'Antworten',
+};
+
 /** Wie die Felder eines Notiztyps zu lesen sind: Lernart und je Rolle die Nummer des Feldes. */
 export interface LearnMapping {
   kind: LearnKind;

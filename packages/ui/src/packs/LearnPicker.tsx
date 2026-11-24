@@ -11,6 +11,7 @@ import {
   type AnkiCollection,
   type LearnItem,
   type LearnKind,
+  type LearnMappings,
 } from '@brett-und-blatt/engine';
 import { useEffect, useMemo, useState } from 'react';
 import { LIBRARY_KEY } from './PackPicker';
@@ -34,6 +35,46 @@ export interface LearnSource {
 
 let extraSources: (() => Promise<LearnSource[]>) | null = null;
 
+/** Gemerkte Zuordnungen „Was ist was?“ je Notiztyp (Kennung → Lernart und Felder), auf diesem Gerät. */
+export const LEARN_MAPPING_KEY = 'brett-und-blatt:lernzuordnung';
+
+export function loadLearnMappings(): LearnMappings {
+  try {
+    const value = JSON.parse(window.localStorage.getItem(LEARN_MAPPING_KEY) ?? '{}') as unknown;
+    return value && typeof value === 'object' ? (value as LearnMappings) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveLearnMappings(mappings: LearnMappings): void {
+  try {
+    window.localStorage.setItem(LEARN_MAPPING_KEY, JSON.stringify(mappings));
+  } catch {
+    // ohne Speicher gilt die Zuordnung nur bis zum Neuladen
+  }
+}
+
+/** Vom Hub („Spielen“) vorgemerkter Stapel: Die nächste Auswahl wählt ihn selbst (Schlüssel `<Quelle>:<Stapel-id>`). */
+const PENDING_KEY = 'brett-und-blatt:lernwahl';
+
+export function setPendingLearnChoice(key: string | null): void {
+  try {
+    if (key) window.sessionStorage.setItem(PENDING_KEY, key);
+    else window.sessionStorage.removeItem(PENDING_KEY);
+  } catch {
+    // ohne Speicher muss man den Stapel in der Einrichtung selbst wählen
+  }
+}
+
+function takePendingLearnChoice(): string | null {
+  try {
+    return window.sessionStorage.getItem(PENDING_KEY);
+  } catch {
+    return null;
+  }
+}
+
 /** Die Web-App meldet hier weitere Quellen an: importierte Anki-Pakete (IndexedDB) und die offiziellen Pakete. */
 export function setLearnSources(source: (() => Promise<LearnSource[]>) | null): void {
   extraSources = source;
@@ -55,15 +96,15 @@ interface Choice {
   items: LearnItem[];
 }
 
-const lastSegment = (name: string) => (name.includes('::') ? name.slice(name.lastIndexOf('::') + 2) : name);
+const lastSegment = (name: string) => name.split(/::| › /).pop()!;
 
 /**
  * Lerneinträge eines Stapels in der Lernart `kind`. Ohne Kategorie bekommt ein Eintrag den Namen seines Unterstapels (das Wissensrad
  * bildet daraus seine Kategorien); aus dem eigenen Karteikasten tragen die Einträge die Kennung der Karteikarte (für den Lernstand).
  */
-export function learnChoiceItems(source: LearnSource, deckId: number, kind: LearnKind, rng: Rng): LearnItem[] {
+export function learnChoiceItems(source: LearnSource, deckId: number, kind: LearnKind, rng: Rng, mappings: LearnMappings = loadLearnMappings()): LearnItem[] {
   const deck = source.col.decks.find((d) => d.id === deckId);
-  const base = learnItemsOf(source.col, [deckId]).map((item) => (item.category || !item.deck || item.deck === deck?.name ? item : { ...item, category: lastSegment(item.deck) }));
+  const base = learnItemsOf(source.col, [deckId], mappings).map((item) => (item.category || !item.deck || item.deck === deck?.name ? item : { ...item, category: lastSegment(item.deck) }));
   const derived = deriveItems(base, kind, rng);
   const seen = new Map<string, number>();
   return derived.map((item) => {
@@ -77,12 +118,13 @@ export function learnChoiceItems(source: LearnSource, deckId: number, kind: Lear
 
 function choicesOf(sources: readonly LearnSource[], kind: LearnKind, min: number): Choice[] {
   const rng = Rng.fromSeed('auswahl', 'lern');
+  const mappings = loadLearnMappings();
   const out: Choice[] = [];
   for (const source of sources) {
     for (const deck of source.col.decks) {
       if (deck.id === 1 && !source.col.notes.some((n) => n.did === 1)) continue;
-      const items = learnChoiceItems(source, deck.id, kind, rng);
-      if (items.length >= min) out.push({ key: `${source.key}:${deck.id}`, group: source.group, label: deck.name.replace(/^Brett & Blatt::/, ''), items });
+      const items = learnChoiceItems(source, deck.id, kind, rng, mappings);
+      if (items.length >= min) out.push({ key: `${source.key}:${deck.id}`, group: source.group, label: deck.name.replace(/^Brett & Blatt::/, '').replace(/::/g, ' › '), items });
     }
   }
   return out;
@@ -109,6 +151,16 @@ export function LearnPicker({ options, setOption, kind, min }: { options: Record
     const rng = Rng.fromSeed(String(Math.random()), 'mischen');
     setOption(LEARN_OPTION_ID, encodeLearnOption({ name: lastSegment(choice.label), kind, items: rng.shuffle(choice.items) as never }));
   };
+  // Vom Hub vorgemerkt: sobald der Stapel in der Liste steht, ist er gewählt.
+  useEffect(() => {
+    const pending = takePendingLearnChoice();
+    const choice = pending ? choices.find((c) => c.key === pending) : undefined;
+    if (choice) {
+      setPendingLearnChoice(null);
+      choose(choice);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [choices]);
   return (
     <fieldset className="space-y-2 rounded-xl border border-line p-3">
       <legend className="px-1 text-sm">Eigener Lernstoff</legend>

@@ -60,7 +60,8 @@ export async function loadOfficialPack(pfad: string): Promise<{ text: string; so
 const NOT_FOR_LEARNING = ['quartett/', 'wortspiele/kategorien', 'wortspiele/wer-bin-ich', 'klassenspiele/mehrheit'];
 const OFFICIAL_FOR_LEARNING = (entry: OfficialPackEntry) => !NOT_FOR_LEARNING.some((prefix) => entry.pfad.startsWith(prefix));
 
-async function loadSources(): Promise<LearnSource[]> {
+/** Importierte Anki-Pakete und offizielle Pakete (ohne die eigene Sammlung, die liest `LearnPicker` selbst). */
+export async function loadSources(): Promise<LearnSource[]> {
   const out: LearnSource[] = [];
   try {
     const { listPacksLight } = await import('./ankiStore');
