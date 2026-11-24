@@ -55,13 +55,14 @@ function useTileClip(gameId: string) {
  * Spielkachel der Konsole (#607, K3b): Kulisse, Wappen oder Emoji, Name, Spielerzahl, Stern bei
  * Lieblingsspielen, Abzeichen der Controller-Eignung, beim Überfahren oder Fokus ein kurzer Clip (#720). Die ganze Kachel ist ein Link.
  */
-export function GameTile({ info, href, favorite, grade, restoreId, autoFocus }: { info: GameInfo; href: string; favorite?: boolean; grade?: ControllerGrade; restoreId?: string; autoFocus?: boolean }) {
+/** `released`: Erscheinungsdatum („23.11.2026“), erscheint in der Bibliothek unter „Neueste Spiele“ hinter der Spielerzahl (auf der Kachel kurz „23.11.26“, vorgelesen vollständig). */
+export function GameTile({ info, href, favorite, grade, released, restoreId, autoFocus }: { info: GameInfo; href: string; favorite?: boolean; grade?: ControllerGrade; released?: string; restoreId?: string; autoFocus?: boolean }) {
   const tavern = useActiveLook() === 'tavern';
   const scene = useTileScene(info.id);
   const crest = tavern ? crestUrl(info.id) : undefined;
   const players = playerCountText(info);
   const { preview, handlers } = useTileClip(info.id);
-  const label = [info.name, players, favorite ? t('console.favorite') : '', grade ? t(`console.grade.${grade}` as Parameters<typeof t>[0]) : '']
+  const label = [info.name, players, released ? `seit ${released}` : '', favorite ? t('console.favorite') : '', grade ? t(`console.grade.${grade}` as Parameters<typeof t>[0]) : '']
     .filter(Boolean)
     .join(', ');
   return (
@@ -70,7 +71,7 @@ export function GameTile({ info, href, favorite, grade, restoreId, autoFocus }: 
       image={scene}
       art={crest ? <img src={crest} alt="" loading="lazy" decoding="async" /> : info.emoji}
       title={info.name}
-      meta={players}
+      meta={released ? `${players} · ${released.slice(0, 6)}${released.slice(8)}` : players}
       badge={grade ? GRADE_BADGE[grade] : undefined}
       mark={favorite ? '★' : undefined}
       preview={preview}

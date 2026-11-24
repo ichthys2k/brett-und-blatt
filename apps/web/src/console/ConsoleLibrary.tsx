@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n';
 import { controllerGrade } from '../lib/controllerGrade';
 import { useFavorites } from '../lib/favorites';
-import { FILTER_TABS, PLAYER_COUNTS, libraryGames, loadPlayerCount, parseFilter, savePlayerCount, type FilterId } from '../lib/gameCatalog';
+import { FILTER_TABS, PLAYER_COUNTS, libraryGames, loadPlayerCount, parseFilter, releaseDateText, savePlayerCount, type FilterId } from '../lib/gameCatalog';
 import { mathPresetsFor } from '../lib/mathPresets';
 import { games } from '../lib/registry';
 import { paths } from '../lib/router';
@@ -147,7 +147,7 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
           <KnsGrid>
             {list.map((info, index) => (
               <li key={info.id}>
-                <GameTile info={info} href={paths.setup(info.id)} favorite={favorites.includes(info.id)} grade={controllerGrade(info.id)} autoFocus={index === 0} />
+                <GameTile info={info} href={paths.setup(info.id)} favorite={favorites.includes(info.id)} grade={controllerGrade(info.id)} released={filter === 'newest' && !query.trim() ? releaseDateText(info.id) : undefined} autoFocus={index === 0} />
               </li>
             ))}
             {presets.map((preset) => (
