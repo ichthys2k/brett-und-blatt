@@ -8,10 +8,11 @@
  */
 import type { SeatId } from '@brett-und-blatt/engine';
 import { Die3D, FitBox, useRollCounter, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
-import { useEffect, useRef, type CSSProperties, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, type CSSProperties, type KeyboardEvent } from 'react';
 import { BOARD, HUB } from '../board';
 import { categoryName, describeMove, fieldLabel } from '../describe';
 import { CATEGORIES } from '../questions';
+import { medalImage, paintImage, PAINT_TURN } from './bilder';
 import { isFinalist, type KnowledgeWheelMove, type KnowledgeWheelState, type LastAnswer } from '../rules';
 import './styles.css';
 
@@ -32,11 +33,13 @@ function sectorPath(i: number, cx = 0, cy = 0, r = 1): string {
 
 /** Spielerrad: Ring in der Farbe des Platzes, darin die gesammelten Stücke. */
 function WedgeWheel({ wedges, seat, size = 30, label }: { wedges: number[]; seat: SeatId; size?: number; label?: string }) {
+  const stone = paintImage('stein');
   return (
     <svg viewBox="-1.2 -1.2 2.4 2.4" width={size} height={size} className="wr-wedges" role="img" aria-label={label ?? `${wedges.length} Stücke: ${wedges.map((w) => categoryName(w)).join(', ') || 'noch keins'}`}>
       <circle r="1.15" fill={SEAT_COLORS[seat]} />
+      {stone && <image className="wr-art" href={stone} x="-1" y="-1" width="2" height="2" transform={`rotate(${PAINT_TURN})`} />}
       {CATEGORIES.map((c, i) => (
-        <path key={c.id} d={sectorPath(i, 0, 0, 0.9)} style={{ fill: wedges.includes(i) ? CATEGORY_COLORS[i] : 'var(--wr-empty)', stroke: 'var(--wr-empty-line)' }} strokeWidth="0.05" />
+        <path key={c.id} d={sectorPath(i, 0, 0, 0.9)} className={wedges.includes(i) ? undefined : 'wr-wedge-empty'} style={{ fill: wedges.includes(i) ? CATEGORY_COLORS[i] : 'var(--wr-empty)', stroke: 'var(--wr-empty-line)' }} strokeWidth="0.05" />
       ))}
     </svg>
   );
@@ -61,8 +64,22 @@ function Wheel({ view, targets, hint, onMove }: { view: KnowledgeWheelState; tar
     svgRef.current?.querySelector<SVGGElement>('.wr-target')?.focus({ preventScroll: true });
   }, [targetKey]);
 
+  const clip = useId();
+  const disc = paintImage('rad');
+  const hubArt = paintImage('nabe');
+  const stone = paintImage('stein');
   return (
     <svg ref={svgRef} viewBox="-1.2 -1.2 2.4 2.4" className="wr-wheel" role="group" aria-label="Spielbrett">
+      {disc && (
+        <>
+          <clipPath id={clip}>
+            <circle r="1.165" />
+          </clipPath>
+          <g className="wr-art" clipPath={`url(#${clip})`}>
+            <image href={disc} x="-1.2" y="-1.2" width="2.4" height="2.4" transform={`rotate(${PAINT_TURN})`} />
+          </g>
+        </>
+      )}
       <circle r="1.13" className="wr-rim" />
       <circle r="1.0" className="wr-ring-line" />
       {lines.map(([a, b]) => (
@@ -75,6 +92,8 @@ function Wheel({ view, targets, hint, onMove }: { view: KnowledgeWheelState; tar
         const icon = field.kind === 'again' ? '🎲' : field.kind === 'hub' ? '✦' : field.category !== null ? CATEGORIES[field.category]!.icon : null;
         const iconSize = field.kind === 'hub' ? 0.16 : field.kind === 'corner' ? 0.13 : 0.075;
         const move: KnowledgeWheelMove = { type: 'move', to: field.id };
+        const art = field.kind === 'hub' ? hubArt : field.category !== null ? medalImage(CATEGORIES[field.category]!.id) : undefined;
+        const artSize = field.kind === 'hub' ? 0.5 : r * 2.5;
         return (
           <g
             key={field.id}
@@ -84,9 +103,10 @@ function Wheel({ view, targets, hint, onMove }: { view: KnowledgeWheelState; tar
               : {})}
           >
             {playable && <circle cx={field.x} cy={field.y} r={r + 0.035} className="wr-target-ring" />}
+            {art && <image className="wr-art" href={art} x={field.x - artSize / 2} y={field.y - artSize / 2} width={artSize} height={artSize} />}
             <circle cx={field.x} cy={field.y} r={r} style={{ fill }} className="wr-dot-field" />
             {field.kind === 'hub' &&
-              CATEGORIES.map((c, i) => <path key={c.id} d={sectorPath(i, 0, 0, r * 0.78)} fill={CATEGORY_COLORS[i]} opacity="0.85" />)}
+              CATEGORIES.map((c, i) => <path key={c.id} d={sectorPath(i, 0, 0, r * 0.78)} fill={CATEGORY_COLORS[i]} opacity="0.85" className="wr-hub-segment" />)}
             {icon && (
               <text x={field.x} y={field.y} fontSize={iconSize} textAnchor="middle" dominantBaseline="central" className={field.kind === 'ring' || field.kind === 'spoke' ? 'wr-icon-small' : ''} aria-hidden="true">
                 {icon}
@@ -106,8 +126,9 @@ function Wheel({ view, targets, hint, onMove }: { view: KnowledgeWheelState; tar
         return (
           <g key={seat} className={`wr-token${seat === view.turn ? ' wr-token-turn' : ''}`} style={{ transform: `translate(${x}px, ${y}px)` } as CSSProperties} aria-hidden="true">
             <circle r={0.068} fill={SEAT_COLORS[seat]} className="wr-token-rim" />
+            {stone && <image className="wr-art" href={stone} x="-0.058" y="-0.058" width="0.116" height="0.116" transform={`rotate(${PAINT_TURN})`} />}
             {CATEGORIES.map((c, i) => (
-              <path key={c.id} d={sectorPath(i, 0, 0, 0.05)} style={{ fill: view.wedges[seat]?.includes(i) ? CATEGORY_COLORS[i] : 'var(--wr-empty)' }} />
+              <path key={c.id} d={sectorPath(i, 0, 0, 0.05)} className={view.wedges[seat]?.includes(i) ? undefined : 'wr-wedge-empty'} style={{ fill: view.wedges[seat]?.includes(i) ? CATEGORY_COLORS[i] : 'var(--wr-empty)' }} />
             ))}
           </g>
         );

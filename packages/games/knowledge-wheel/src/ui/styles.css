@@ -430,3 +430,28 @@
   background: var(--wr-again);
   border: 1px solid var(--color-line);
 }
+
+/* Gemaltes Brett (#784): nur im Aussehen „Taverne“. Im Aussehen „Schlicht“ und bei hohem Kontrast bleibt das
+   gezeichnete Rad. Das Bild steht vor der gezeichneten Form, die dann verschwindet. */
+.wr-art {
+  display: none;
+}
+
+[data-look='tavern'] .wr-art {
+  display: inline;
+}
+
+[data-look='tavern'] .wr-art ~ .wr-rim,
+[data-look='tavern'] .wr-art ~ .wr-ring-line,
+[data-look='tavern'] .wr-art ~ .wr-path,
+[data-look='tavern'] .wr-art ~ .wr-dot-field,
+[data-look='tavern'] .wr-art ~ .wr-hub-segment,
+[data-look='tavern'] .wr-art ~ text {
+  display: none;
+}
+
+/* Fächer des Spielsteins: leere bleiben durchsichtig, damit das Holz zu sehen ist. */
+[data-look='tavern'] .wr-art ~ .wr-wedge-empty {
+  fill: transparent !important;
+  stroke: none !important;
+}
