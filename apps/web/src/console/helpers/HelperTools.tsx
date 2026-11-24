@@ -23,6 +23,7 @@ import {
   type ScoreRound,
 } from '../../lib/helpers';
 import { sound } from '../../lib/sound';
+import { FormulaDice } from './FormulaDice';
 
 /*
  * Die fünf Spielhelfer in der Konsole (#651), Muster „Werkzeug“: große Anzeige, darunter die Hauptaktion als großer
@@ -42,7 +43,30 @@ interface StoredDicePrefs {
 }
 const DICE_DEFAULT: StoredDicePrefs = { count: 2, kind: 'd6', customRaw: CUSTOM_DICE_PRESETS[0]!.faces, history: [] };
 
+type DiceMode = 'dice' | 'formula';
+
 export function ConsoleDice() {
+  const [mode, setMode] = useState<DiceMode>(() => loadHelperState<DiceMode>('wuerfel-art', 'dice') === 'formula' ? 'formula' : 'dice');
+  useEffect(() => saveHelperState<DiceMode>('wuerfel-art', mode), [mode]);
+  return (
+    <>
+      <KnsSection>
+        <KnsChoiceRow<DiceMode>
+          label="Art"
+          value={mode}
+          onChange={setMode}
+          choices={[
+            { value: 'dice', label: '🎲 Würfel halten' },
+            { value: 'formula', label: '🐉 Formel' },
+          ]}
+        />
+      </KnsSection>
+      {mode === 'dice' ? <SimpleDice /> : <FormulaDice />}
+    </>
+  );
+}
+
+function SimpleDice() {
   const initial = useMemo(() => loadHelperState<StoredDicePrefs>('wuerfel', DICE_DEFAULT), []);
   const [count, setCount] = useState(Math.max(1, Math.min(10, initial.count || 2)));
   const [kind, setKind] = useState<DieKind>(initial.kind ?? 'd6');

@@ -2032,6 +2032,56 @@
   font-weight: 700;
 }
 
+/* Würfelformeln (#810): weggefallene Würfel blass, Erfolge in Akzentfarbe, Summe groß, Kritisch und Patzer. */
+:root[data-shell='console'] .kns-tool-fdie {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(0.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-tool-fdie:not([data-kept]) {
+  opacity: 0.45;
+}
+
+:root[data-shell='console'] .kns-tool-fdie:not([data-kept]) .kns-tool-face {
+  text-decoration: line-through;
+}
+
+:root[data-shell='console'] .kns-tool-fdie[data-success] .kns-tool-face {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 18%, var(--color-surface-2));
+}
+
+:root[data-shell='console'] .kns-tool-fmod {
+  align-self: flex-start;
+  padding-top: calc(2.5 * var(--kns-u));
+  font-size: var(--kns-title);
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .kns-tool-total {
+  margin: 0;
+  font-size: calc(2 * var(--kns-title));
+  font-weight: 800;
+  line-height: 1;
+}
+
+:root[data-shell='console'] .kns-tool-crit {
+  margin: 0;
+  padding: calc(0.5 * var(--kns-u)) var(--kns-u);
+  border-radius: var(--kns-radius);
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .kns-tool-crit[data-crit='hit'] {
+  background: color-mix(in srgb, gold 30%, var(--color-surface));
+}
+
+:root[data-shell='console'] .kns-tool-crit[data-crit='miss'] {
+  background: color-mix(in srgb, crimson 25%, var(--color-surface));
+}
+
 :root[data-shell='console'] .kns-tool-die-note {
   color: var(--color-muted);
   font-size: var(--kns-text-s);
