@@ -194,6 +194,7 @@ import {
   parseOrgCode,
   randomOrgCode,
   redeemInvite,
+  enrollOrgMember,
   removeOrgMember,
   revokeInvite,
   revokeRoles,
@@ -2207,6 +2208,14 @@ export class OrgRoom extends DurableObject<Env> {
         const made = createInvite(state, token, body.roles, now);
         if ('error' in made) outcome = made;
         else extra = { invite: { id: made.id, code: made.code, expiresAt: made.expiresAt } };
+        break;
+      }
+      case 'enroll': {
+        // Leitung trägt eine Person ein (#816), z. B. nach dem Scannen ihrer Rettungskarte.
+        const who = (body.who && typeof body.who === 'object' ? body.who : {}) as Record<string, unknown>;
+        const made = enrollOrgMember(state, token, { token: who.token, name: who.name, avatar: who.avatar, crest: who.crest }, now);
+        if ('error' in made) outcome = made;
+        else extra = { added: made.added };
         break;
       }
       case 'revokeInvite':
