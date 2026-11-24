@@ -8,7 +8,20 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const set = JSON.parse(readFileSync(resolve(root, 'content/quartett/geometrie.json'), 'utf8'));
+// Die Karten kommen aus der Anki-Textdatei (#792): Spalten nach `#columns:`, Kennung „geometrie:A1“, Name, Bild.
+const setPath = resolve(root, 'content/quartett/geometrie.txt');
+const setText = readFileSync(setPath, 'utf8');
+const columns = /^#columns:(.*)$/m.exec(setText)[1].split('\t');
+const set = {
+  cards: setText
+    .split('\n')
+    .filter((line) => line && !line.startsWith('#'))
+    .map((line) => {
+      const cells = line.split('\t');
+      const at = (name) => cells[columns.indexOf(name)].replace(/^"|"$/g, '').replace(/""/g, '"');
+      return { id: at('Kennung').split(':')[1], name: at('Name'), bild: at('Bild') };
+    }),
+};
 const out = resolve(root, 'content/quartett/bilder/geometrie');
 mkdirSync(out, { recursive: true });
 
@@ -329,9 +342,10 @@ const STYLE = `
 `;
 
 let written = 0;
-const setPath = resolve(root, 'content/quartett/geometrie.json');
+const ohneBild = [];
 for (const card of set.cards) {
   card.image = `bub-quartett-geometrie-${card.id.toLowerCase()}.svg`;
+  if (card.bild !== `<img src="${card.image}">`) ohneBild.push(card.id);
   const draw = FIGURES[card.id];
   if (!draw) throw new Error(`Keine Zeichnung für ${card.id}`);
   const svg = [
@@ -344,6 +358,6 @@ for (const card of set.cards) {
   writeFileSync(resolve(out, `bub-quartett-geometrie-${card.id.toLowerCase()}.svg`), `${svg}\n`);
   written++;
 }
-// Das Set nennt je Karte ihr Bild (Medienname, auch für Anki).
-writeFileSync(setPath, `${JSON.stringify(set, null, 2)}\n`);
-console.log(`${written} Zeichnungen in content/quartett/bilder/geometrie/, Feld „image“ in geometrie.json`);
+console.log(`${written} Zeichnungen in content/quartett/bilder/geometrie/`);
+// Das Set nennt je Karte ihr Bild im Feld „Bild“ (Medienname, auch für Anki).
+if (ohneBild.length) console.log(`Feld „Bild“ in content/quartett/geometrie.txt von Hand auf <img src="bub-quartett-geometrie-….svg"> setzen: ${ohneBild.join(', ')}`);

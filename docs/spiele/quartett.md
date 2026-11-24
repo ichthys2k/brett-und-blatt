@@ -21,8 +21,10 @@ Ein Modul mit **zwei Spielweisen**, die dieselben Kartensets nutzen:
 
 Ein Set hat 32 Karten in 8 Gruppen (A–H) zu je 4 Karten (1–4). Jede Karte hat einen Namen, ein Bild bzw. Emoji, 5–6 Werte und optional einen Laut. Jeder Wert legt fest, ob der höhere oder der niedrigere gewinnt. **Jeder Wert braucht eine Quelle**, weil die Sets auch im Unterricht genutzt werden.
 
+Quelle ist seit #792 die Anki-Textdatei `content/quartett/tiere.txt` (Notiztyp „Brett & Blatt: Quartettkarte“, eine Zeile je Karte, Eigenschaften und Gruppen in der Kopfzeile `#bub set:`); das Spiel bekommt sie über `quartettSetFromText` (`packages/engine/src/anki/contentPacks.ts`) in dieser Form:
+
 ```jsonc
-// content/quartett/tiere.json (Ausschnitt)
+// quartettSetFromText(content/quartett/tiere.txt) (Ausschnitt)
 {
   "id": "tiere", "name": "Tiere", "license": "CC-BY-SA-4.0",
   "properties": [

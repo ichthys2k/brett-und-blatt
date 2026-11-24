@@ -1108,12 +1108,136 @@ export const BUB_QUARTETT_CARD_NOTETYPE: AnkiNotetype = {
   tags: ['quartett', 'quartettkarte', 'brett-und-blatt'],
 };
 
+// ---------------------------------------------------------------- Lernstoff (Lernen-Hub #790, H1 #791)
+
+/*
+ * Fünf Notiztypen für Lernstoff, den die Spiele über die Lernschicht (`learnItems.ts`) lesen: Quizfrage, Schätzfrage, Ereignis,
+ * Begriff und Umfrage. In Anki selbst fragt jede Karte offen ab: vorne die Frage, hinten die Lösung mit Erklärung. Die
+ * Falschantworten der Quizfrage stehen nur auf der Rückseite, damit nichts die Lösung verrät.
+ */
+
+export const BUB_QUIZ_NOTETYPE_ID = 1_600_000_002_005;
+export const BUB_QUIZ_NOTETYPE_NAME = 'Brett & Blatt: Quizfrage';
+export const BUB_QUIZ_FIELDS = ['Frage', 'Richtig', 'Falsch 1', 'Falsch 2', 'Falsch 3', 'Erklärung', 'Quelle', 'Bild', 'Stufe', 'Schwierigkeit', 'Kategorie'] as const;
+
+export const BUB_ESTIMATE_NOTETYPE_ID = 1_600_000_002_006;
+export const BUB_ESTIMATE_NOTETYPE_NAME = 'Brett & Blatt: Schätzfrage';
+export const BUB_ESTIMATE_FIELDS = ['Frage', 'Zahl', 'Einheit', 'Min', 'Max', 'Erklärung', 'Quelle'] as const;
+
+export const BUB_EVENT_NOTETYPE_ID = 1_600_000_002_007;
+export const BUB_EVENT_NOTETYPE_NAME = 'Brett & Blatt: Ereignis';
+export const BUB_EVENT_FIELDS = ['Ereignis', 'Jahr', 'Rang', 'Reihe', 'Erklärung', 'Quelle'] as const;
+
+export const BUB_TERM_NOTETYPE_ID = 1_600_000_002_008;
+export const BUB_TERM_NOTETYPE_NAME = 'Brett & Blatt: Begriff';
+export const BUB_TERM_FIELDS = ['Begriff', 'Erklärung', 'Tabuwörter', 'Hinweise', 'Bild', 'Auch richtig'] as const;
+
+export const BUB_POLL_NOTETYPE_ID = 1_600_000_002_009;
+export const BUB_POLL_NOTETYPE_NAME = 'Brett & Blatt: Umfrage';
+export const BUB_POLL_FIELDS = ['Frage', 'Antworten'] as const;
+
+const LEARN_CSS = `.card {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 20px;
+  line-height: 1.4;
+  color: #1f2328;
+  background-color: #ffffff;
+  text-align: center;
+}
+.nightMode .card, .card.nightMode { color: #e6e6e6; background-color: #1f1f1f; }
+.bub-learn-question { font-size: 1.15em; font-weight: 600; }
+.bub-learn-image { font-size: 2.4em; margin: 0.3em 0; }
+.bub-learn-image img { max-width: 100%; max-height: 40vh; }
+.bub-learn-answer { font-size: 1.2em; font-weight: 700; color: #1a7f37; }
+.nightMode .bub-learn-answer { color: #7ee2a8; }
+.bub-learn-info { margin-top: 0.6em; font-size: 0.85em; text-align: left; }
+.bub-learn-wrong { margin-top: 0.6em; font-size: 0.75em; opacity: 0.7; }
+.bub-learn-meta { margin-top: 0.8em; font-size: 0.7em; opacity: 0.6; }
+.bub-learn-taboo { margin-top: 0.6em; font-size: 0.8em; color: #c62828; }
+`;
+
+const ANSWER = '{{FrontSide}}\n\n<hr id=answer>\n\n';
+const META = (fields: string[]): string => fields.map((f) => `{{#${f}}}<div class="bub-learn-meta">${f}: {{${f}}}</div>{{/${f}}}`).join('\n');
+
+const learnType = (id: number, name: string, fields: readonly string[], qfmt: string, afmt: string, req: AnkiNotetype['req'], tags: string[]): AnkiNotetype => ({
+  id,
+  name,
+  type: 0,
+  mod: 0,
+  usn: 0,
+  sortf: 0,
+  did: null,
+  flds: fields.map((n, i) => field(n, i)),
+  tmpls: [template('Karte 1', 0, qfmt, afmt)],
+  css: LEARN_CSS,
+  latexPre:
+    '\\documentclass[12pt]{article}\n\\special{papersize=3in,5in}\n\\usepackage[utf8]{inputenc}\n\\usepackage{amssymb,amsmath}\n\\pagestyle{empty}\n\\setlength{\\parindent}{0in}\n\\begin{document}\n',
+  latexPost: '\\end{document}',
+  req,
+  vers: [],
+  tags: [...tags, 'brett-und-blatt'],
+});
+
+export const BUB_QUIZ_NOTETYPE: AnkiNotetype = learnType(
+  BUB_QUIZ_NOTETYPE_ID,
+  BUB_QUIZ_NOTETYPE_NAME,
+  BUB_QUIZ_FIELDS,
+  '{{#Bild}}<div class="bub-learn-image">{{Bild}}</div>{{/Bild}}\n<div class="bub-learn-question">{{Frage}}</div>',
+  `${ANSWER}<div class="bub-learn-answer">{{Richtig}}</div>\n{{#Erklärung}}<div class="bub-learn-info">{{Erklärung}}</div>{{/Erklärung}}\n{{#Falsch 1}}<div class="bub-learn-wrong">Nicht: {{Falsch 1}}{{#Falsch 2}} · {{Falsch 2}}{{/Falsch 2}}{{#Falsch 3}} · {{Falsch 3}}{{/Falsch 3}}</div>{{/Falsch 1}}\n${META(['Quelle', 'Kategorie', 'Stufe'])}`,
+  [[0, 'any', [0, 7]]],
+  ['quizfrage'],
+);
+
+export const BUB_ESTIMATE_NOTETYPE: AnkiNotetype = learnType(
+  BUB_ESTIMATE_NOTETYPE_ID,
+  BUB_ESTIMATE_NOTETYPE_NAME,
+  BUB_ESTIMATE_FIELDS,
+  '<div class="bub-learn-question">{{Frage}}</div>',
+  `${ANSWER}<div class="bub-learn-answer">{{Zahl}} {{Einheit}}</div>\n{{#Erklärung}}<div class="bub-learn-info">{{Erklärung}}</div>{{/Erklärung}}\n${META(['Quelle'])}`,
+  [[0, 'all', [0]]],
+  ['schaetzfrage'],
+);
+
+export const BUB_EVENT_NOTETYPE: AnkiNotetype = learnType(
+  BUB_EVENT_NOTETYPE_ID,
+  BUB_EVENT_NOTETYPE_NAME,
+  BUB_EVENT_FIELDS,
+  '{{#Reihe}}<div class="bub-learn-meta">{{Reihe}}</div>{{/Reihe}}\n<div class="bub-learn-question">Wann war das? {{Ereignis}}</div>',
+  `${ANSWER}<div class="bub-learn-answer">{{#Jahr}}{{Jahr}}{{/Jahr}}{{^Jahr}}Platz {{Rang}}{{/Jahr}}</div>\n{{#Erklärung}}<div class="bub-learn-info">{{Erklärung}}</div>{{/Erklärung}}\n${META(['Quelle'])}`,
+  [[0, 'all', [0]]],
+  ['ereignis'],
+);
+
+export const BUB_TERM_NOTETYPE: AnkiNotetype = learnType(
+  BUB_TERM_NOTETYPE_ID,
+  BUB_TERM_NOTETYPE_NAME,
+  BUB_TERM_FIELDS,
+  '{{#Bild}}<div class="bub-learn-image">{{Bild}}</div>{{/Bild}}\n<div class="bub-learn-question">{{#Erklärung}}{{Erklärung}}{{/Erklärung}}{{^Erklärung}}{{Hinweise}}{{/Erklärung}}</div>',
+  `${ANSWER}<div class="bub-learn-answer">{{Begriff}}</div>\n{{#Erklärung}}{{#Hinweise}}<div class="bub-learn-info">{{Hinweise}}</div>{{/Hinweise}}{{/Erklärung}}\n{{#Auch richtig}}<div class="bub-learn-meta">Auch richtig: {{Auch richtig}}</div>{{/Auch richtig}}\n{{#Tabuwörter}}<div class="bub-learn-taboo">Tabu: {{Tabuwörter}}</div>{{/Tabuwörter}}`,
+  [[0, 'any', [1, 3, 4]]],
+  ['begriff'],
+);
+
+export const BUB_POLL_NOTETYPE: AnkiNotetype = learnType(
+  BUB_POLL_NOTETYPE_ID,
+  BUB_POLL_NOTETYPE_NAME,
+  BUB_POLL_FIELDS,
+  '<div class="bub-learn-question">{{Frage}}</div>',
+  `${ANSWER}<div class="bub-learn-info">{{Antworten}}</div>`,
+  [[0, 'all', [0]]],
+  ['umfrage'],
+);
+
+/** Die Notiztypen für Lernstoff (#791). */
+export const BUB_LEARN_NOTETYPES: readonly AnkiNotetype[] = [BUB_QUIZ_NOTETYPE, BUB_ESTIMATE_NOTETYPE, BUB_EVENT_NOTETYPE, BUB_TERM_NOTETYPE, BUB_POLL_NOTETYPE];
+
 /** Alle offiziellen Kartenschemata von Brett & Blatt. */
 export const ALL_BUB_NOTETYPES: readonly AnkiNotetype[] = [
   BUB_PLAYING_CARD_NOTETYPE,
   BUB_COMBAT_CARD_NOTETYPE,
   BUB_COURT_CARD_NOTETYPE,
   BUB_QUARTETT_CARD_NOTETYPE,
+  ...BUB_LEARN_NOTETYPES,
 ];
 
 

@@ -1,0 +1,39 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Paare::Größen & Einheiten
+#columns:guid	Vorderseite	Rückseite
+#guid column:1
+#bub paket:{"id":"groessen","name":"Größen & Einheiten","license":"CC-BY-SA-4.0"}
+bub:paare:groessen:1	3 cm	30 mm
+bub:paare:groessen:2	4,5 cm	45 mm
+bub:paare:groessen:3	7 dm	70 cm
+bub:paare:groessen:4	1,2 m	120 cm
+bub:paare:groessen:5	3,5 m	35 dm
+bub:paare:groessen:6	0,8 km	800 m
+bub:paare:groessen:7	2,5 km	2500 m
+bub:paare:groessen:8	1/4 km	250 m
+bub:paare:groessen:9	0,5 kg	500 g
+bub:paare:groessen:10	2,3 kg	2300 g
+bub:paare:groessen:11	3/4 kg	750 g
+bub:paare:groessen:12	1,5 t	1500 kg
+bub:paare:groessen:13	0,04 t	40 kg
+bub:paare:groessen:14	2 min	120 s
+bub:paare:groessen:15	1,5 min	90 s
+bub:paare:groessen:16	1/4 h	15 min
+bub:paare:groessen:17	3/4 h	45 min
+bub:paare:groessen:18	1 h 15 min	75 min
+bub:paare:groessen:19	2 h 30 min	150 min
+bub:paare:groessen:20	2 Tage	48 h
+bub:paare:groessen:21	3,50 €	350 ct
+bub:paare:groessen:22	0,85 €	85 ct
+bub:paare:groessen:23	12,05 €	1205 ct
+bub:paare:groessen:24	1/2 l	500 ml
+bub:paare:groessen:25	1,25 l	1250 ml
+bub:paare:groessen:26	4 cm²	400 mm²
+bub:paare:groessen:27	6 dm²	600 cm²
+bub:paare:groessen:28	2 m²	200 dm²
+bub:paare:groessen:29	5 a	500 m²
+bub:paare:groessen:30	3 ha	30 000 m²
+bub:paare:groessen:31	1 km²	100 ha
+bub:paare:groessen:32	2 dm³	2 l

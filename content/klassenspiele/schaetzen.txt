@@ -1,0 +1,69 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Schätzmeister
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle
+#guid column:1
+#deck column:2
+#bub katalog:{"status":"freigegeben","hinweis":"Von Claude erstellt (1.11.2026), von Cornelius freigegeben (10.11.2026). Lösungen vor der Freigabe geprüft. Bibelzahlen nach der Lutherbibel."}
+#bub pakete:[{"id":"allgemein","name":"Allgemein"},{"id":"bibel","name":"Bibel"},{"id":"mathe","name":"Mathe Kl. 5/6"}]
+bub:schaetzen:a01	Brett & Blatt::Schätzmeister::Allgemein	Wie viele Tage hat ein Schaltjahr?	366	Tage	300	400		
+bub:schaetzen:a02	Brett & Blatt::Schätzmeister::Allgemein	Wie viele Länder grenzen an Deutschland?	9	Länder	0	20		
+bub:schaetzen:a03	Brett & Blatt::Schätzmeister::Allgemein	Wie viele Bundesländer hat Deutschland?	16	Bundesländer	0	40		
+bub:schaetzen:a04	Brett & Blatt::Schätzmeister::Allgemein	Wie viele Tasten hat ein normales Klavier?	88	Tasten	20	200		
+bub:schaetzen:a05	Brett & Blatt::Schätzmeister::Allgemein	Wie viele Spieler stehen beim Fußball je Mannschaft auf dem Platz?	11	Spieler	1	30		
+bub:schaetzen:a06	Brett & Blatt::Schätzmeister::Allgemein	Wie viele Knochen hat ein erwachsener Mensch?	206	Knochen	50	500		
+bub:schaetzen:a07	Brett & Blatt::Schätzmeister::Allgemein	Wie viele Beine hat eine Spinne?	8	Beine	0	20		
+bub:schaetzen:a08	Brett & Blatt::Schätzmeister::Allgemein	Wie viele Planeten kreisen um die Sonne?	8	Planeten	1	30		
+bub:schaetzen:a09	Brett & Blatt::Schätzmeister::Allgemein	Wie hoch ist der höchste Berg Deutschlands, die Zugspitze?	2962	Meter	500	9000		
+bub:schaetzen:a10	Brett & Blatt::Schätzmeister::Allgemein	Wie viele Zähne hat ein Erwachsener mit Weisheitszähnen?	32	Zähne	10	60		
+bub:schaetzen:a11	Brett & Blatt::Schätzmeister::Allgemein	In welchem Jahr fiel die Berliner Mauer?	1989		1900	2020		
+bub:schaetzen:a12	Brett & Blatt::Schätzmeister::Allgemein	Wie viele Buchstaben hat das deutsche Alphabet ohne Umlaute und ß?	26	Buchstaben	10	50		
+bub:schaetzen:a13	Brett & Blatt::Schätzmeister::Allgemein	Wie viele Grad Celsius hat kochendes Wasser auf Meereshöhe?	100	Grad	0	300		
+bub:schaetzen:a14	Brett & Blatt::Schätzmeister::Allgemein	Wie lang ist die Elbe ungefähr?	1094	Kilometer	100	5000		
+bub:schaetzen:a15	Brett & Blatt::Schätzmeister::Allgemein	Wie viele Herzkammern hat der Mensch?	2	Kammern	0	10		
+bub:schaetzen:a16	Brett & Blatt::Schätzmeister::Allgemein	Wie viele Felder hat ein Schachbrett?	64	Felder	10	200		
+bub:schaetzen:a17	Brett & Blatt::Schätzmeister::Allgemein	Wie hoch ist der Eiffelturm ungefähr, mit Antenne?	330	Meter	50	1000		
+bub:schaetzen:a18	Brett & Blatt::Schätzmeister::Allgemein	Wie viele Saiten hat eine normale Gitarre?	6	Saiten	1	20		
+bub:schaetzen:a19	Brett & Blatt::Schätzmeister::Allgemein	Wie viele Karten hat ein Skatblatt?	32	Karten	10	100		
+bub:schaetzen:a20	Brett & Blatt::Schätzmeister::Allgemein	Wie viele Monate haben 31 Tage?	7	Monate	0	12		
+bub:schaetzen:b01	Brett & Blatt::Schätzmeister::Bibel	Wie viele Bücher hat die evangelische Bibel?	66	Bücher	10	200		
+bub:schaetzen:b02	Brett & Blatt::Schätzmeister::Bibel	Wie viele Bücher hat das Neue Testament?	27	Bücher	1	80		
+bub:schaetzen:b03	Brett & Blatt::Schätzmeister::Bibel	Wie viele Psalmen stehen in der Bibel?	150	Psalmen	10	500		
+bub:schaetzen:b04	Brett & Blatt::Schätzmeister::Bibel	Wie viele Jünger berief Jesus in den engeren Kreis?	12	Jünger	1	50		
+bub:schaetzen:b05	Brett & Blatt::Schätzmeister::Bibel	Wie viele Gebote empfing Mose auf den Steintafeln?	10	Gebote	1	50		
+bub:schaetzen:b06	Brett & Blatt::Schätzmeister::Bibel	Wie viele Tage regnete es bei der Sintflut?	40	Tage	1	200		
+bub:schaetzen:b07	Brett & Blatt::Schätzmeister::Bibel	Wie viele Jahre zog das Volk Israel durch die Wüste?	40	Jahre	1	200		
+bub:schaetzen:b08	Brett & Blatt::Schätzmeister::Bibel	Wie alt wurde Metuschelach, der älteste Mensch der Bibel?	969	Jahre	50	2000		
+bub:schaetzen:b09	Brett & Blatt::Schätzmeister::Bibel	Wie viele Männer wurden bei der Speisung mit fünf Broten satt?	5000	Männer	50	50000		
+bub:schaetzen:b10	Brett & Blatt::Schätzmeister::Bibel	Wie viele Söhne hatte Jakob?	12	Söhne	1	40		
+bub:schaetzen:b11	Brett & Blatt::Schätzmeister::Bibel	Wie viele Tage war Jona im Bauch des Fisches?	3	Tage	1	40		
+bub:schaetzen:b12	Brett & Blatt::Schätzmeister::Bibel	Wie viele Tage fastete Jesus in der Wüste?	40	Tage	1	200		
+bub:schaetzen:b13	Brett & Blatt::Schätzmeister::Bibel	Wie viele Plagen kamen über Ägypten?	10	Plagen	1	40		
+bub:schaetzen:b14	Brett & Blatt::Schätzmeister::Bibel	Für wie viele Silberlinge verriet Judas Jesus?	30	Silberlinge	1	200		
+bub:schaetzen:b15	Brett & Blatt::Schätzmeister::Bibel	Wie viele Körbe mit Resten blieben bei der Speisung der Fünftausend übrig?	12	Körbe	0	100		
+bub:schaetzen:b16	Brett & Blatt::Schätzmeister::Bibel	Wie viele Wochen liegen laut Tradition zwischen Ostern und Pfingsten (50 Tage)?	7	Wochen	1	20		
+bub:schaetzen:b17	Brett & Blatt::Schätzmeister::Bibel	Wie viele Evangelien stehen im Neuen Testament?	4	Evangelien	1	12		
+bub:schaetzen:b18	Brett & Blatt::Schätzmeister::Bibel	Wie viele Tage dauerte die Schöpfung bis zum Ruhetag einschließlich?	7	Tage	1	30		
+bub:schaetzen:b19	Brett & Blatt::Schätzmeister::Bibel	Wie viele Steine nahm David für seine Schleuder aus dem Bach?	5	Steine	1	20		
+bub:schaetzen:b20	Brett & Blatt::Schätzmeister::Bibel	Wie viele Menschen waren mit Noah in der Arche, Noah eingerechnet?	8	Menschen	1	40		
+bub:schaetzen:m01	Brett & Blatt::Schätzmeister::Mathe Kl. 5/6	Wie viele Sekunden hat eine Stunde?	3600	Sekunden	100	20000		
+bub:schaetzen:m02	Brett & Blatt::Schätzmeister::Mathe Kl. 5/6	Wie viele Minuten hat ein Tag?	1440	Minuten	100	10000		
+bub:schaetzen:m03	Brett & Blatt::Schätzmeister::Mathe Kl. 5/6	Wie viele Quadratmeter hat ein Hektar?	10000	m²	100	100000		
+bub:schaetzen:m04	Brett & Blatt::Schätzmeister::Mathe Kl. 5/6	Wie viel ist 15 · 15?	225		50	500		
+bub:schaetzen:m05	Brett & Blatt::Schätzmeister::Mathe Kl. 5/6	Wie viel ist 2 hoch 10?	1024		10	5000		
+bub:schaetzen:m06	Brett & Blatt::Schätzmeister::Mathe Kl. 5/6	Wie viele Primzahlen gibt es unter 100?	25	Primzahlen	1	100		
+bub:schaetzen:m07	Brett & Blatt::Schätzmeister::Mathe Kl. 5/6	Wie viel Prozent sind 3 von 4?	75	%	0	100		
+bub:schaetzen:m08	Brett & Blatt::Schätzmeister::Mathe Kl. 5/6	Wie viele Gramm hat ein Viertelkilo?	250	Gramm	10	1000		
+bub:schaetzen:m09	Brett & Blatt::Schätzmeister::Mathe Kl. 5/6	Wie viele Grad hat ein voller Kreis?	360	Grad	10	1000		
+bub:schaetzen:m10	Brett & Blatt::Schätzmeister::Mathe Kl. 5/6	Wie viele Kanten hat ein Würfel?	12	Kanten	1	30		
+bub:schaetzen:m11	Brett & Blatt::Schätzmeister::Mathe Kl. 5/6	Wie groß ist die Winkelsumme im Dreieck?	180	Grad	10	720		
+bub:schaetzen:m12	Brett & Blatt::Schätzmeister::Mathe Kl. 5/6	Wie viele Liter passen in einen Kubikmeter?	1000	Liter	10	10000		
+bub:schaetzen:m13	Brett & Blatt::Schätzmeister::Mathe Kl. 5/6	Wie viel ist 125 · 8?	1000		100	5000		
+bub:schaetzen:m14	Brett & Blatt::Schätzmeister::Mathe Kl. 5/6	Wie viele Zentimeter hat ein halber Kilometer?	50000	cm	100	500000		
+bub:schaetzen:m15	Brett & Blatt::Schätzmeister::Mathe Kl. 5/6	Wie viele Stunden hat eine Woche?	168	Stunden	20	500		
+bub:schaetzen:m16	Brett & Blatt::Schätzmeister::Mathe Kl. 5/6	Wie viele Teiler hat die Zahl 36?	9	Teiler	1	36		
+bub:schaetzen:m17	Brett & Blatt::Schätzmeister::Mathe Kl. 5/6	Wie viele Ecken hat ein Oktaeder?	6	Ecken	1	30		
+bub:schaetzen:m18	Brett & Blatt::Schätzmeister::Mathe Kl. 5/6	Wie viel ist ein Drittel von 666?	222		10	666		
+bub:schaetzen:m19	Brett & Blatt::Schätzmeister::Mathe Kl. 5/6	Wie viele Millimeter hat ein Meter?	1000	mm	10	10000		
+bub:schaetzen:m20	Brett & Blatt::Schätzmeister::Mathe Kl. 5/6	Wie viele Diagonalen hat ein Fünfeck?	5	Diagonalen	0	20		

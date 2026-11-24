@@ -91,7 +91,7 @@ describe('Repo-Regeln', () => {
   });
 
   it('Bibel-Quiz und Wortspiele laden ihre Kataloge vom Server statt aus dem Bundle', () => {
-    // Der Katalog (168 Fragen) liegt in `content/bibelquiz/fragen.json` und kommt zur Laufzeit
+    // Der Katalog (168 Fragen) liegt in `content/bibelquiz/fragen.txt` (Anki-Text, #792) und kommt zur Laufzeit
     // über `GameModule.prepare` – ein statischer Import würde ihn wieder ins JS-Bundle holen.
     const sources = import.meta.glob<string>('../packages/games/*/src/**/*.{ts,tsx}', {
       eager: true,

@@ -30,6 +30,7 @@
     "packages/games/*/src",
     "packages/games/*/test",
     "apps/web/src",
-    "apps/xr/src"
+    "apps/xr/src",
+    "content/inhalte.d.ts"
   ]
 }

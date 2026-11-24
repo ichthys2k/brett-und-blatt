@@ -1,8 +1,11 @@
 import { cleanEntry, resolveOptions, type Options } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
-import katalog from '../../../../content/wortspiele/kategorien.json' with { type: 'json' };
+import katalogText from '../../../../content/wortspiele/kategorien.txt';
 import { classify, gameModule, parseSprintCatalog, setSprintCatalog, sprintCatalog, type SprintState } from '../src';
+import { sprintCatalogFromText } from '@brett-und-blatt/engine';
+
+const katalog = sprintCatalogFromText(katalogText, 'wortspiele/kategorien');
 
 setSprintCatalog(parseSprintCatalog(katalog));
 

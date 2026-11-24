@@ -3,8 +3,10 @@
  * zeigen genau so viele Ecken und Kanten, wie die Karte nennt.
  */
 import { describe, expect, it } from 'vitest';
-import geometrie from '../content/quartett/geometrie.json';
-import { ankiToQuartettSet, quartettSetToAnki } from '../packages/engine/src';
+import geometrieText from '../content/quartett/geometrie.txt';
+import { ankiToQuartettSet, quartettSetFromText, quartettSetToAnki } from '../packages/engine/src';
+
+const geometrie = quartettSetFromText(geometrieText, 'quartett/geometrie');
 
 // Ohne Node-Typen im Browser-tsconfig: Dateizugriff wie in tests/grafik.test.ts.
 const fs = (globalThis as unknown as { process: { getBuiltinModule(name: 'node:fs'): { readFileSync(path: URL, encoding: 'utf8'): string } } }).process.getBuiltinModule('node:fs');

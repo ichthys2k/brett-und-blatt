@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { ankiText } from './ankitext.ts';
 import { inhaltsbilder } from './inhaltsbilder.ts';
 import { kataloge } from './kataloge.ts';
 import { csp } from './csp.ts';
@@ -27,6 +28,7 @@ export default defineConfig({
       },
     },
     csp(),
+    ankiText(),
     react(),
     tailwindcss(),
     klaenge(),
@@ -137,5 +139,7 @@ export default defineConfig({
   worker: {
     // Der Bot-Worker lädt Spiele bei Bedarf nach – das geht nur mit ES-Modulen.
     format: 'es',
+    // Auch im Worker kommen die Inhalte (Anki-Text, #792) als Zeichenkette an.
+    plugins: () => [ankiText()],
   },
 });

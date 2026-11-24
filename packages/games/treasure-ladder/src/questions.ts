@@ -1,6 +1,6 @@
 /*
  * Fragenpakete der Schatzleiter. Die Fragen liegen nicht im Spielpaket, sondern unter `content/`:
- * Das Bibel-Paket teilt sich die Schatzleiter mit dem Bibel-Quiz (`content/bibelquiz/fragen.json`,
+ * Das Bibel-Paket teilt sich die Schatzleiter mit dem Bibel-Quiz (`content/bibelquiz/fragen.txt` (Anki-Text, #792),
  * Feld `level` = Schwierigkeitsklasse 1–5). `prepare` in `index.ts` lädt es vom Spieleserver oder aus
  * der mitgelieferten Datei. Wie beim Bibel-Quiz ist der Katalog ein veränderlicher Speicher; die
  * Regeln bleiben rein, sobald überall derselbe Katalog gesetzt ist.

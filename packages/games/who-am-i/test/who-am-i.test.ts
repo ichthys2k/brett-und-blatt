@@ -1,8 +1,11 @@
 import { computeBotMove, resolveOptions, type Options } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
-import katalog from '../../../../content/wortspiele/wer-bin-ich.json' with { type: 'json' };
+import katalogText from '../../../../content/wortspiele/wer-bin-ich.txt';
 import { candidates, gameModule, parseWhoCatalog, setWhoCatalog, whoCatalog, type WhoState } from '../src';
+import { whoCatalogFromText } from '@brett-und-blatt/engine';
+
+const katalog = whoCatalogFromText(katalogText, 'wortspiele/wer-bin-ich');
 
 setWhoCatalog(parseWhoCatalog(katalog));
 

@@ -1,5 +1,5 @@
 /*
- * Begriffe liegen in `content/wortspiele/begriffe.json` und kommen vom Spieleserver
+ * Begriffe liegen in `content/wortspiele/begriffe.txt` (Anki-Text, #792) und kommen vom Spieleserver
  * (`GET /wortspiele/begriffe`), sonst aus der mitgelieferten Datei. Feste Sperrwörter gibt es
  * nicht – die legt das andere Team selbst fest. `hints` nutzt nur der Bot (als Vorschläge für
  * Sperrwörter und zum Raten), `clues` sind seine eigenen Umschreibungen.

@@ -1,0 +1,37 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Paare::Kleines Einmaleins
+#columns:guid	Vorderseite	Rückseite
+#guid column:1
+#bub paket:{"id":"einmaleins","name":"Kleines Einmaleins","license":"CC-BY-SA-4.0"}
+bub:paare:einmaleins:1	2 · 3	6
+bub:paare:einmaleins:2	2 · 4	8
+bub:paare:einmaleins:3	3 · 3	9
+bub:paare:einmaleins:4	2 · 5	10
+bub:paare:einmaleins:5	3 · 4	12
+bub:paare:einmaleins:6	2 · 7	14
+bub:paare:einmaleins:7	3 · 5	15
+bub:paare:einmaleins:8	4 · 4	16
+bub:paare:einmaleins:9	3 · 6	18
+bub:paare:einmaleins:10	4 · 5	20
+bub:paare:einmaleins:11	3 · 7	21
+bub:paare:einmaleins:12	4 · 6	24
+bub:paare:einmaleins:13	5 · 5	25
+bub:paare:einmaleins:14	3 · 9	27
+bub:paare:einmaleins:15	4 · 7	28
+bub:paare:einmaleins:16	5 · 6	30
+bub:paare:einmaleins:17	4 · 8	32
+bub:paare:einmaleins:18	5 · 7	35
+bub:paare:einmaleins:19	6 · 6	36
+bub:paare:einmaleins:20	5 · 8	40
+bub:paare:einmaleins:21	6 · 7	42
+bub:paare:einmaleins:22	5 · 9	45
+bub:paare:einmaleins:23	6 · 8	48
+bub:paare:einmaleins:24	7 · 7	49
+bub:paare:einmaleins:25	6 · 9	54
+bub:paare:einmaleins:26	7 · 8	56
+bub:paare:einmaleins:27	7 · 9	63
+bub:paare:einmaleins:28	8 · 8	64
+bub:paare:einmaleins:29	8 · 9	72
+bub:paare:einmaleins:30	9 · 9	81

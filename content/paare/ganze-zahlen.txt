@@ -1,0 +1,39 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Paare::Negative Zahlen
+#columns:guid	Vorderseite	Rückseite
+#guid column:1
+#bub paket:{"id":"ganze-zahlen","name":"Negative Zahlen","license":"CC-BY-SA-4.0"}
+bub:paare:ganze-zahlen:1	−12 − 8	−20
+bub:paare:ganze-zahlen:2	−9 − 9	−18
+bub:paare:ganze-zahlen:3	3 · (−5)	−15
+bub:paare:ganze-zahlen:4	−20 + 6	−14
+bub:paare:ganze-zahlen:5	−4 − 9	−13
+bub:paare:ganze-zahlen:6	(−4) · 3	−12
+bub:paare:ganze-zahlen:7	−15 + 4	−11
+bub:paare:ganze-zahlen:8	−3 − 7	−10
+bub:paare:ganze-zahlen:9	27 : (−3)	−9
+bub:paare:ganze-zahlen:10	−2 − 6	−8
+bub:paare:ganze-zahlen:11	5 − 12	−7
+bub:paare:ganze-zahlen:12	−10 + 4	−6
+bub:paare:ganze-zahlen:13	(−20) : 4	−5
+bub:paare:ganze-zahlen:14	3 − 7	−4
+bub:paare:ganze-zahlen:15	−8 + 5	−3
+bub:paare:ganze-zahlen:16	4 − 6	−2
+bub:paare:ganze-zahlen:17	−9 + 8	−1
+bub:paare:ganze-zahlen:18	−6 + 6	0
+bub:paare:ganze-zahlen:19	−7 + 8	1
+bub:paare:ganze-zahlen:20	−5 + 7	2
+bub:paare:ganze-zahlen:21	(−12) : (−4)	3
+bub:paare:ganze-zahlen:22	(−2) · (−2)	4
+bub:paare:ganze-zahlen:23	−7 + 12	5
+bub:paare:ganze-zahlen:24	2 − (−4)	6
+bub:paare:ganze-zahlen:25	−3 − (−10)	7
+bub:paare:ganze-zahlen:26	(−2)³ + 16	8
+bub:paare:ganze-zahlen:27	(−3)²	9
+bub:paare:ganze-zahlen:28	4 − (−6)	10
+bub:paare:ganze-zahlen:29	(−3) · (−4)	12
+bub:paare:ganze-zahlen:30	(−5) · (−3)	15
+bub:paare:ganze-zahlen:31	|−18|	18
+bub:paare:ganze-zahlen:32	(−5)²	25

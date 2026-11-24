@@ -1,0 +1,103 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Verboten!
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig
+#guid column:1
+#deck column:2
+#bub katalog:{"status":"freigegeben","hinweis":"Von Claude erstellt (31.10.2026), von Cornelius freigegeben (1.11.2026). „hints“ nutzt der Bot als Sperrwort-Vorschläge und zum Raten, „clues“ als eigene Umschreibungen."}
+#bub pakete:[{"id":"alltag","name":"Alltag"},{"id":"natur","name":"Tiere und Natur"},{"id":"schule","name":"Schule und Mathe Kl. 5/6"},{"id":"bibel","name":"Bibel"}]
+bub:begriffe:alltag:1	Brett & Blatt::Verboten!::Alltag	Zahnbürste		Zähne<br>putzen<br>Zahnpasta<br>Bad<br>morgens	Damit machst du deinen Mund sauber<br>Steht im Becher am Waschbecken<br>Zweimal am Tag benutzen		
+bub:begriffe:alltag:2	Brett & Blatt::Verboten!::Alltag	Regenschirm		Regen<br>nass<br>aufspannen<br>Wetter<br>Dach	Hält dich trocken, wenn es von oben tropft<br>Man klappt ihn auf<br>Vergisst man oft im Bus		
+bub:begriffe:alltag:3	Brett & Blatt::Verboten!::Alltag	Fahrrad		Pedale<br>Räder<br>Lenker<br>Klingel<br>Helm	Zwei Räder und du trittst selbst<br>Hat eine Klingel und einen Lenker<br>Damit fahren viele zur Schule		
+bub:begriffe:alltag:4	Brett & Blatt::Verboten!::Alltag	Kühlschrank		kalt<br>Küche<br>Milch<br>Tür<br>Strom	Hier bleiben Lebensmittel frisch<br>Ein kalter Schrank in der Küche<br>Licht geht an, wenn man ihn öffnet		
+bub:begriffe:alltag:5	Brett & Blatt::Verboten!::Alltag	Geburtstag		Kuchen<br>Kerzen<br>Geschenke<br>Party<br>Jahr	Einmal im Jahr feierst du ihn<br>Man pustet Kerzen aus<br>Alle singen für dich		
+bub:begriffe:alltag:6	Brett & Blatt::Verboten!::Alltag	Schlüssel		Tür<br>Schloss<br>aufschließen<br>Bund<br>Haus	Damit öffnest du die Haustür<br>Hängt oft an einem Bund<br>Wenn er fehlt, kommst du nicht rein		
+bub:begriffe:alltag:7	Brett & Blatt::Verboten!::Alltag	Spiegel		Glas<br>sehen<br>Bad<br>Bild<br>schauen	Darin siehst du dich selbst<br>Hängt oft über dem Waschbecken<br>Zeigt alles seitenverkehrt		
+bub:begriffe:alltag:8	Brett & Blatt::Verboten!::Alltag	Wecker		Uhr<br>klingeln<br>morgens<br>aufstehen<br>Zeit	Klingelt, wenn du aufstehen sollst<br>Steht neben dem Bett<br>Man drückt gern auf Schlummern		
+bub:begriffe:alltag:9	Brett & Blatt::Verboten!::Alltag	Pizza		Käse<br>Tomate<br>Ofen<br>Italien<br>Teig	Rund, flach und aus Italien<br>Wird in Stücke geschnitten<br>Man kann sie bestellen und liefern lassen		
+bub:begriffe:alltag:10	Brett & Blatt::Verboten!::Alltag	Kino		Film<br>Leinwand<br>Popcorn<br>Kasse<br>dunkel	Hier schaut man Filme auf einer großen Wand<br>Es gibt Popcorn<br>Das Licht geht aus, bevor es losgeht		
+bub:begriffe:alltag:11	Brett & Blatt::Verboten!::Alltag	Bahnhof		Zug<br>Gleis<br>Fahrkarte<br>warten<br>Bahnsteig	Hier steigt man in die Bahn<br>Es gibt viele Gleise<br>Durchsagen kündigen Verspätungen an		
+bub:begriffe:alltag:12	Brett & Blatt::Verboten!::Alltag	Ferien		Schule<br>frei<br>Urlaub<br>Sommer<br>Reise	Dann ist keine Schule<br>Die längsten sind im Sommer<br>Viele verreisen dann		
+bub:begriffe:alltag:13	Brett & Blatt::Verboten!::Alltag	Handy		Telefon<br>anrufen<br>Bildschirm<br>App<br>Nachricht	Damit rufst du jemanden an<br>Passt in die Hosentasche<br>Hat viele kleine Programme		Smartphone
+bub:begriffe:alltag:14	Brett & Blatt::Verboten!::Alltag	Schneemann		Schnee<br>Winter<br>Karotte<br>Nase<br>rollen	Wird im Winter im Garten gebaut<br>Hat eine Möhre im Gesicht<br>Schmilzt, wenn es warm wird		
+bub:begriffe:alltag:15	Brett & Blatt::Verboten!::Alltag	Feuerwehr		Feuer<br>löschen<br>Wasser<br>Auto<br>Sirene	Kommt mit Blaulicht, wenn es brennt<br>Hat lange Leitern und Schläuche<br>Die Nummer ist 112		
+bub:begriffe:alltag:16	Brett & Blatt::Verboten!::Alltag	Briefkasten		Post<br>Brief<br>gelb<br>einwerfen<br>Klappe	Gelb und steht an der Straße<br>Hier wirfst du Post ein<br>Wird jeden Tag geleert		
+bub:begriffe:alltag:17	Brett & Blatt::Verboten!::Alltag	Kissen		Bett<br>schlafen<br>Kopf<br>weich<br>Bezug	Darauf legst du nachts den Kopf<br>Weich und mit Federn gefüllt<br>Damit kann man eine Schlacht machen		
+bub:begriffe:alltag:18	Brett & Blatt::Verboten!::Alltag	Treppe		Stufen<br>hoch<br>runter<br>Geländer<br>Stockwerk	Damit kommst du ins nächste Stockwerk<br>Man geht Stufe für Stufe<br>Hat oft ein Geländer		
+bub:begriffe:alltag:19	Brett & Blatt::Verboten!::Alltag	Brille		Augen<br>sehen<br>Gläser<br>Optiker<br>Nase	Hilft schlecht sehenden Augen<br>Sitzt auf der Nase<br>Gläser in einem Gestell		
+bub:begriffe:alltag:20	Brett & Blatt::Verboten!::Alltag	Supermarkt		einkaufen<br>Kasse<br>Wagen<br>Regal<br>Lebensmittel	Hier kaufst du Essen ein<br>Man schiebt einen Wagen durch die Gänge<br>Am Ende zahlt man an der Kasse		
+bub:begriffe:alltag:21	Brett & Blatt::Verboten!::Alltag	Zelt		Camping<br>schlafen<br>Plane<br>Heringe<br>draußen	Ein Haus aus Stoff zum Schlafen draußen<br>Wird mit Heringen festgemacht<br>Gehört zum Campingurlaub		
+bub:begriffe:alltag:22	Brett & Blatt::Verboten!::Alltag	Ballon		Luft<br>aufblasen<br>platzen<br>Gummi<br>Party	Man pustet ihn auf<br>Kann laut knallen<br>Hängt bei Feiern an der Decke		
+bub:begriffe:alltag:23	Brett & Blatt::Verboten!::Alltag	Rucksack		tragen<br>Rücken<br>Tasche<br>Schule<br>Riemen	Eine Tasche, die man auf dem Rücken trägt<br>Hat zwei Riemen<br>Kommt mit zum Wandern		
+bub:begriffe:alltag:24	Brett & Blatt::Verboten!::Alltag	Waschmaschine		Wäsche<br>waschen<br>Kleidung<br>drehen<br>Pulver	Macht deine Kleidung sauber<br>Dreht sich laut im Schleudergang<br>Steht oft im Keller oder Bad		
+bub:begriffe:natur:1	Brett & Blatt::Verboten!::Tiere und Natur	Elefant		Rüssel<br>grau<br>groß<br>Afrika<br>Stoßzähne	Das größte Tier an Land<br>Hat große Ohren und einen langen Rüssel<br>Lebt in Afrika und Asien		
+bub:begriffe:natur:2	Brett & Blatt::Verboten!::Tiere und Natur	Giraffe		Hals<br>lang<br>Flecken<br>Afrika<br>hoch	Hat den längsten Hals aller Tiere<br>Frisst Blätter von hohen Bäumen<br>Hat braune Flecken		
+bub:begriffe:natur:3	Brett & Blatt::Verboten!::Tiere und Natur	Pinguin		Eis<br>schwimmen<br>Vogel<br>schwarz<br>weiß	Ein Vogel, der nicht fliegen kann<br>Watschelt über das Eis<br>Trägt sozusagen einen Frack		
+bub:begriffe:natur:4	Brett & Blatt::Verboten!::Tiere und Natur	Schmetterling		Flügel<br>bunt<br>Raupe<br>fliegen<br>Blume	War früher eine Raupe<br>Hat bunte Flügel<br>Fliegt von Blüte zu Blüte		
+bub:begriffe:natur:5	Brett & Blatt::Verboten!::Tiere und Natur	Regenbogen		Farben<br>Regen<br>Sonne<br>Himmel<br>bunt	Erscheint, wenn Sonne und Regen zusammenkommen<br>Hat sieben Farben<br>Ein bunter Bogen am Himmel		
+bub:begriffe:natur:6	Brett & Blatt::Verboten!::Tiere und Natur	Vulkan		Lava<br>Berg<br>Ausbruch<br>heiß<br>Asche	Ein Berg, aus dem glühendes Gestein kommt<br>Kann ausbrechen<br>Der Ätna ist einer		
+bub:begriffe:natur:7	Brett & Blatt::Verboten!::Tiere und Natur	Igel		Stacheln<br>rollen<br>Herbst<br>Winterschlaf<br>klein	Rollt sich bei Gefahr zusammen<br>Hat viele spitze Stacheln<br>Hält Winterschlaf		
+bub:begriffe:natur:8	Brett & Blatt::Verboten!::Tiere und Natur	Eichhörnchen		Nüsse<br>Baum<br>Schwanz<br>klettern<br>rot	Sammelt im Herbst Vorräte<br>Hat einen buschigen Schwanz<br>Springt von Ast zu Ast		
+bub:begriffe:natur:9	Brett & Blatt::Verboten!::Tiere und Natur	Biene		Honig<br>Stachel<br>summen<br>Blüte<br>Stock	Macht etwas Süßes fürs Frühstück<br>Summt und kann stechen<br>Lebt mit vielen anderen im Volk		
+bub:begriffe:natur:10	Brett & Blatt::Verboten!::Tiere und Natur	Gewitter		Blitz<br>Donner<br>Regen<br>laut<br>Wolken	Es blitzt und donnert<br>Man zählt die Sekunden bis zum Knall<br>Dunkle Wolken ziehen auf		
+bub:begriffe:natur:11	Brett & Blatt::Verboten!::Tiere und Natur	Wüste		Sand<br>heiß<br>trocken<br>Kamel<br>Sahara	Dort gibt es viel Sand und wenig Wasser<br>Die Sahara ist die bekannteste<br>Am Tag sehr heiß, nachts kalt		
+bub:begriffe:natur:12	Brett & Blatt::Verboten!::Tiere und Natur	Krokodil		Zähne<br>Fluss<br>Echse<br>grün<br>Maul	Lauert im Fluss mit nur den Augen über Wasser<br>Hat ein riesiges Maul<br>Ein Reptil mit Panzerhaut		
+bub:begriffe:natur:13	Brett & Blatt::Verboten!::Tiere und Natur	Kastanie		Herbst<br>braun<br>Baum<br>stachelig<br>Schale	Fällt im Herbst vom Baum<br>Hat eine stachelige grüne Hülle<br>Kinder basteln damit Figuren		
+bub:begriffe:natur:14	Brett & Blatt::Verboten!::Tiere und Natur	Delfin		Meer<br>schlau<br>springen<br>Flosse<br>Säugetier	Ein kluges Tier im Meer, aber kein Fisch<br>Springt gern aus dem Wasser<br>Verständigt sich mit Klicklauten		
+bub:begriffe:natur:15	Brett & Blatt::Verboten!::Tiere und Natur	Schnecke		Haus<br>langsam<br>Schleim<br>Fühler<br>Garten	Trägt ihr Zuhause auf dem Rücken<br>Ist sehr langsam<br>Hinterlässt eine glänzende Spur		
+bub:begriffe:natur:16	Brett & Blatt::Verboten!::Tiere und Natur	Mond		Nacht<br>Himmel<br>rund<br>Sterne<br>Erde	Leuchtet nachts am Himmel<br>Kreist um die Erde<br>Mal ist er voll, mal nur eine Sichel		
+bub:begriffe:natur:17	Brett & Blatt::Verboten!::Tiere und Natur	Wal		Meer<br>groß<br>Blas<br>Säugetier<br>Fontäne	Das größte Tier der Welt<br>Lebt im Ozean, ist aber kein Fisch<br>Bläst eine Fontäne in die Luft		
+bub:begriffe:natur:18	Brett & Blatt::Verboten!::Tiere und Natur	Fuchs		rot<br>schlau<br>Schwanz<br>Wald<br>Bau	Ein schlaues Tier mit rotem Fell<br>Wohnt in einem Bau im Wald<br>Im Märchen ist er listig		
+bub:begriffe:natur:19	Brett & Blatt::Verboten!::Tiere und Natur	Sonnenblume		gelb<br>Sommer<br>Kerne<br>groß<br>Blüte	Eine große gelbe Pflanze<br>Dreht sich zum Licht<br>Ihre Kerne kann man essen		
+bub:begriffe:natur:20	Brett & Blatt::Verboten!::Tiere und Natur	Eisbär		weiß<br>Arktis<br>kalt<br>Fell<br>Schnee	Lebt am Nordpol<br>Hat weißes Fell<br>Jagt Robben auf dem Eis		
+bub:begriffe:natur:21	Brett & Blatt::Verboten!::Tiere und Natur	Wald		Bäume<br>grün<br>Förster<br>Pilze<br>Tiere	Hier stehen viele Bäume beisammen<br>Man kann dort wandern und Pilze suchen<br>Rehe und Füchse leben dort		
+bub:begriffe:natur:22	Brett & Blatt::Verboten!::Tiere und Natur	Spinne		Netz<br>Beine<br>acht<br>Fliege<br>Faden	Hat acht Beine<br>Baut ein Netz<br>Fängt Fliegen		
+bub:begriffe:natur:23	Brett & Blatt::Verboten!::Tiere und Natur	Frosch		quaken<br>Teich<br>grün<br>springen<br>Kaulquappe	Quakt am Teich<br>War früher eine Kaulquappe<br>Im Märchen wird er zum Prinzen		
+bub:begriffe:natur:24	Brett & Blatt::Verboten!::Tiere und Natur	Ameise		klein<br>Haufen<br>fleißig<br>tragen<br>Volk	Winzig, aber trägt viel mehr als sie wiegt<br>Lebt mit Tausenden in einem Haufen<br>Läuft in langen Straßen		
+bub:begriffe:schule:1	Brett & Blatt::Verboten!::Schule und Mathe Kl. 5/6	Dreieck		Ecken<br>drei<br>Seiten<br>Form<br>Winkel	Eine Form mit drei Seiten<br>Hat drei Seiten<br>Ein Verkehrsschild hat oft diese Form		
+bub:begriffe:schule:2	Brett & Blatt::Verboten!::Schule und Mathe Kl. 5/6	Quadrat		Ecken<br>Seiten<br>gleich<br>vier<br>Rechteck	Alle vier Seiten sind gleich lang<br>Ein besonderes Rechteck<br>Ein Schachfeld hat diese Form		
+bub:begriffe:schule:3	Brett & Blatt::Verboten!::Schule und Mathe Kl. 5/6	Kreis		rund<br>Radius<br>Zirkel<br>Mittelpunkt<br>Umfang	Ganz rund ohne Ecken<br>Man zeichnet ihn mit dem Zirkel<br>Alle Punkte sind gleich weit von der Mitte		
+bub:begriffe:schule:4	Brett & Blatt::Verboten!::Schule und Mathe Kl. 5/6	Würfel		sechs<br>Seiten<br>Augen<br>Ecken<br>Körper	Ein Körper mit sechs gleichen Flächen<br>Man spielt damit Mensch ärgere dich nicht<br>Hat acht Ecken		
+bub:begriffe:schule:5	Brett & Blatt::Verboten!::Schule und Mathe Kl. 5/6	Bruch		Zähler<br>Nenner<br>Strich<br>Teil<br>Hälfte	Hat oben und unten eine Zahl<br>Ein Halb ist einer<br>Zeigt einen Teil vom Ganzen		
+bub:begriffe:schule:6	Brett & Blatt::Verboten!::Schule und Mathe Kl. 5/6	Primzahl		teilbar<br>Zahl<br>eins<br>sich<br>Teiler	Nur durch eins und sich selbst teilbar<br>Zwei, drei, fünf und sieben sind welche<br>Die Zwei ist die einzige gerade		
+bub:begriffe:schule:7	Brett & Blatt::Verboten!::Schule und Mathe Kl. 5/6	Lineal		messen<br>Zentimeter<br>gerade<br>Strich<br>Linie	Damit ziehst du gerade Striche<br>Hat eine Skala in Zentimetern<br>Liegt im Mäppchen		
+bub:begriffe:schule:8	Brett & Blatt::Verboten!::Schule und Mathe Kl. 5/6	Zirkel		Kreis<br>Spitze<br>Mine<br>zeichnen<br>drehen	Damit zeichnest du runde Formen<br>Hat eine Spitze und eine Mine<br>Man dreht ihn um einen Punkt		
+bub:begriffe:schule:9	Brett & Blatt::Verboten!::Schule und Mathe Kl. 5/6	Hausaufgaben		Schule<br>machen<br>Heft<br>nachmittags<br>Lehrer	Was du nach der Schule noch erledigen musst<br>Steht in einem eigenen Heft<br>Morgens wird kontrolliert		
+bub:begriffe:schule:10	Brett & Blatt::Verboten!::Schule und Mathe Kl. 5/6	Pause		Schulhof<br>klingeln<br>Brot<br>spielen<br>frei	Zeit zwischen zwei Stunden<br>Man geht auf den Schulhof<br>Endet mit dem Klingeln		
+bub:begriffe:schule:11	Brett & Blatt::Verboten!::Schule und Mathe Kl. 5/6	Tafel		Kreide<br>Klassenzimmer<br>schreiben<br>Lehrer<br>wischen	Steht vorne im Klassenzimmer<br>Man schreibt mit Kreide darauf<br>Wird mit einem Schwamm sauber		
+bub:begriffe:schule:12	Brett & Blatt::Verboten!::Schule und Mathe Kl. 5/6	Taschenrechner		rechnen<br>Tasten<br>Zahlen<br>Display<br>Mathe	Ein Gerät, das für dich rechnet<br>Hat viele Tasten mit Ziffern<br>Im Kopfrechnen verboten		
+bub:begriffe:schule:13	Brett & Blatt::Verboten!::Schule und Mathe Kl. 5/6	Winkel		Grad<br>Geodreieck<br>Schenkel<br>messen<br>spitz	Wird in Grad gemessen<br>Hat zwei Schenkel und einen Scheitel<br>Ein rechter hat neunzig Grad		
+bub:begriffe:schule:14	Brett & Blatt::Verboten!::Schule und Mathe Kl. 5/6	Prozent		Hundert<br>Anteil<br>Zeichen<br>Rabatt<br>Zahl	Bedeutet von hundert<br>Im Laden steht es bei Rabatten<br>Die Hälfte sind fünfzig davon		
+bub:begriffe:schule:15	Brett & Blatt::Verboten!::Schule und Mathe Kl. 5/6	Zeugnis		Noten<br>Schuljahr<br>Halbjahr<br>Eltern<br>Unterschrift	Gibt es am Ende des Halbjahrs<br>Darauf stehen deine Noten<br>Die Eltern unterschreiben es		
+bub:begriffe:schule:16	Brett & Blatt::Verboten!::Schule und Mathe Kl. 5/6	Klassenfahrt		Reise<br>Jugendherberge<br>Klasse<br>Ausflug<br>Koffer	Die ganze Klasse verreist zusammen<br>Man übernachtet oft in einer Jugendherberge<br>Dauert ein paar Tage		
+bub:begriffe:schule:17	Brett & Blatt::Verboten!::Schule und Mathe Kl. 5/6	Mäppchen		Stifte<br>Reißverschluss<br>Schule<br>Radiergummi<br>Füller	Darin sind deine Stifte<br>Hat oft einen Reißverschluss<br>Liegt auf jedem Schultisch		Federmäppchen
+bub:begriffe:schule:18	Brett & Blatt::Verboten!::Schule und Mathe Kl. 5/6	Diagonale		Ecke<br>Linie<br>Viereck<br>schräg<br>verbinden	Verbindet zwei gegenüberliegende Ecken<br>Ein Rechteck hat zwei davon<br>Läuft schräg durch die Fläche		
+bub:begriffe:schule:19	Brett & Blatt::Verboten!::Schule und Mathe Kl. 5/6	Quader		Körper<br>Kanten<br>Rechteck<br>Schachtel<br>Ecken	Ein Körper wie ein Schuhkarton<br>Hat sechs rechteckige Flächen<br>Zwölf Kanten		
+bub:begriffe:schule:20	Brett & Blatt::Verboten!::Schule und Mathe Kl. 5/6	Umfang		Rand<br>außen<br>Länge<br>messen<br>Seiten	Die Länge einmal ganz außen herum<br>Man addiert alle Seiten<br>Beim Kreis braucht man Pi		
+bub:begriffe:schule:21	Brett & Blatt::Verboten!::Schule und Mathe Kl. 5/6	Spiegelachse		Symmetrie<br>Linie<br>falten<br>gleich<br>Hälfte	Eine Linie, an der beide Hälften gleich sind<br>Ein Schmetterling hat eine<br>Man findet sie durch Falten		
+bub:begriffe:schule:22	Brett & Blatt::Verboten!::Schule und Mathe Kl. 5/6	Minus		weniger<br>abziehen<br>Zeichen<br>negativ<br>Strich	Ein kleiner waagerechter Strich beim Rechnen<br>Bedeutet abziehen<br>Unter null ist es kalt		
+bub:begriffe:schule:23	Brett & Blatt::Verboten!::Schule und Mathe Kl. 5/6	Stundenplan		Fächer<br>Woche<br>Tage<br>Stunden<br>Montag	Zeigt, welches Fach wann dran ist<br>Hängt oft an der Wand<br>Für jeden Wochentag eine Spalte		
+bub:begriffe:schule:24	Brett & Blatt::Verboten!::Schule und Mathe Kl. 5/6	Sportunterricht		Turnhalle<br>Ball<br>laufen<br>Schuhe<br>Fach	Ein Fach in der Turnhalle<br>Man braucht Turnschuhe<br>Völkerball gehört dazu		Sport
+bub:begriffe:bibel:1	Brett & Blatt::Verboten!::Bibel	Arche		Noah<br>Schiff<br>Tiere<br>Flut<br>Regen	Ein riesiges Schiff aus Holz<br>Tiere gingen paarweise hinein<br>Es regnete vierzig Tage		
+bub:begriffe:bibel:2	Brett & Blatt::Verboten!::Bibel	Krippe		Stall<br>Jesus<br>Weihnachten<br>Stroh<br>Futter	Darin lag das Kind in Betlehem<br>Eigentlich ein Futtertrog<br>Steht zu Weihnachten in vielen Kirchen		
+bub:begriffe:bibel:3	Brett & Blatt::Verboten!::Bibel	Stern		Himmel<br>Weise<br>Betlehem<br>leuchten<br>Nacht	Die Weisen folgten ihm<br>Leuchtet am Himmel<br>Steht oben auf dem Weihnachtsbaum		
+bub:begriffe:bibel:4	Brett & Blatt::Verboten!::Bibel	Hirte		Schafe<br>Feld<br>Stab<br>Herde<br>Weide	Passt auf eine Herde auf<br>Ein gutes Bild für Gott im Psalm 23<br>Bekam als Erster die Weihnachtsbotschaft		
+bub:begriffe:bibel:5	Brett & Blatt::Verboten!::Bibel	Engel		Flügel<br>Bote<br>Himmel<br>Gabriel<br>Gott	Ein Bote Gottes<br>Wird oft mit Flügeln gemalt<br>Gabriel ist einer		
+bub:begriffe:bibel:6	Brett & Blatt::Verboten!::Bibel	Paradies		Garten<br>Eden<br>Adam<br>Eva<br>Baum	Der Garten am Anfang<br>Dort wohnten die ersten Menschen<br>Es gab einen verbotenen Baum		
+bub:begriffe:bibel:7	Brett & Blatt::Verboten!::Bibel	Regenbogen		Noah<br>Bund<br>Farben<br>Himmel<br>Flut	Zeichen des Bundes nach der Flut<br>Ein bunter Bogen am Himmel<br>Gott versprach: nie wieder so eine Flut		
+bub:begriffe:bibel:8	Brett & Blatt::Verboten!::Bibel	Abendmahl		Brot<br>Wein<br>Jünger<br>Jesus<br>letzte	Das letzte Essen Jesu mit seinen Freunden<br>Es gab Brot und Wein<br>Wird im Gottesdienst gefeiert		
+bub:begriffe:bibel:9	Brett & Blatt::Verboten!::Bibel	Kreuz		Jesus<br>Holz<br>Ostern<br>Karfreitag<br>Zeichen	Zeichen der Christen<br>An Karfreitag erinnert man daran<br>Zwei Balken aus Holz		
+bub:begriffe:bibel:10	Brett & Blatt::Verboten!::Bibel	Ostern		Auferstehung<br>Grab<br>Eier<br>Frühling<br>Jesus	Fest der Auferstehung<br>Das Grab war leer<br>Kinder suchen bunte Eier		
+bub:begriffe:bibel:11	Brett & Blatt::Verboten!::Bibel	Taufe		Wasser<br>Kirche<br>Name<br>Kind<br>Johannes	Man wird mit Wasser in die Gemeinde aufgenommen<br>Johannes machte das im Jordan<br>Oft bekommen Babys dabei eine Kerze		
+bub:begriffe:bibel:12	Brett & Blatt::Verboten!::Bibel	Gebet		beten<br>Gott<br>Hände<br>Amen<br>Vaterunser	So spricht man mit Gott<br>Endet mit Amen<br>Das Vaterunser ist eins		
+bub:begriffe:bibel:13	Brett & Blatt::Verboten!::Bibel	Psalm		Lied<br>Gebet<br>David<br>Buch<br>Hirte	Ein Lied oder Gebet aus der Bibel<br>Es gibt hundertfünfzig davon<br>Der dreiundzwanzigste ist berühmt		
+bub:begriffe:bibel:14	Brett & Blatt::Verboten!::Bibel	Prophet		Gott<br>Botschaft<br>Jesaja<br>verkünden<br>Zukunft	Spricht im Auftrag Gottes<br>Jesaja und Jeremia waren solche<br>Warnte oft vor falschen Wegen		
+bub:begriffe:bibel:15	Brett & Blatt::Verboten!::Bibel	Wüste		Sand<br>Mose<br>vierzig<br>Manna<br>Wanderung	Das Volk Israel wanderte vierzig Jahre hindurch<br>Dort fiel Manna vom Himmel<br>Wenig Wasser, viel Sand		
+bub:begriffe:bibel:16	Brett & Blatt::Verboten!::Bibel	Gleichnis		Jesus<br>Geschichte<br>erzählen<br>Bild<br>Bedeutung	Eine Bildgeschichte, die Jesus erzählte<br>Der verlorene Sohn ist eine<br>Hat eine tiefere Bedeutung		
+bub:begriffe:bibel:17	Brett & Blatt::Verboten!::Bibel	Brot		Bäcker<br>essen<br>teilen<br>Speisung<br>backen	Jesus teilte es mit fünftausend Menschen<br>Im Vaterunser bittet man darum<br>Wird beim Abendmahl gebrochen		
+bub:begriffe:bibel:18	Brett & Blatt::Verboten!::Bibel	Fisch		Wasser<br>Netz<br>Petrus<br>Jona<br>Zeichen	Petrus fing sie mit dem Netz<br>Ein großer verschluckte Jona<br>Altes Erkennungszeichen der Christen		
+bub:begriffe:bibel:19	Brett & Blatt::Verboten!::Bibel	Tempel		Jerusalem<br>Haus<br>Gott<br>Salomo<br>beten	Das große Gotteshaus in Jerusalem<br>König Salomo ließ es bauen<br>Jesus war als Kind dort		
+bub:begriffe:bibel:20	Brett & Blatt::Verboten!::Bibel	Esel		Tier<br>reiten<br>Palmsonntag<br>grau<br>Jerusalem	Jesus ritt darauf nach Jerusalem<br>Ein graues Tier mit langen Ohren<br>Trug Maria nach Betlehem, sagt die Tradition		
+bub:begriffe:bibel:21	Brett & Blatt::Verboten!::Bibel	Wunder		Jesus<br>heilen<br>staunen<br>unmöglich<br>Zeichen	Etwas, das eigentlich nicht geht<br>Jesus machte Kranke gesund<br>Wasser wurde zu Wein		
+bub:begriffe:bibel:22	Brett & Blatt::Verboten!::Bibel	Bibel		Buch<br>Testament<br>lesen<br>Gott<br>Kapitel	Das Buch der Bücher<br>Hat ein Altes und ein Neues Testament<br>Liegt in jeder Kirche		

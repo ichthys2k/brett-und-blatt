@@ -5,11 +5,18 @@
  * Tafel, was sich allgemein finden lässt (Runde, Punkte). Ohne three.js, damit Tests es prüfen.
  */
 import type { GameMessage } from '@brett-und-blatt/online';
-import bibel from '../../../../content/quartett/bibel.json';
-import dinosaurier from '../../../../content/quartett/dinosaurier.json';
-import geometrie from '../../../../content/quartett/geometrie.json';
-import tiere from '../../../../content/quartett/tiere.json';
-import weltraum from '../../../../content/quartett/weltraum.json';
+import bibelText from '../../../../content/quartett/bibel.txt';
+import dinosaurierText from '../../../../content/quartett/dinosaurier.txt';
+import geometrieText from '../../../../content/quartett/geometrie.txt';
+import tiereText from '../../../../content/quartett/tiere.txt';
+import weltraumText from '../../../../content/quartett/weltraum.txt';
+import { quartettSetFromText } from '@brett-und-blatt/engine';
+
+const bibel = quartettSetFromText(bibelText, 'quartett/bibel');
+const dinosaurier = quartettSetFromText(dinosaurierText, 'quartett/dinosaurier');
+const geometrie = quartettSetFromText(geometrieText, 'quartett/geometrie');
+const tiere = quartettSetFromText(tiereText, 'quartett/tiere');
+const weltraum = quartettSetFromText(weltraumText, 'quartett/weltraum');
 
 interface QuartettSet {
   properties: { id: string; label: string; unit: string }[];

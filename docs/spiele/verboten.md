@@ -10,7 +10,7 @@
 | Modi | Schreiben (online, mit Bots), Sprechen (am Tisch, im Klassenzimmer), Hot-Seat |
 | Muster | verdeckt (Begriff), gleichzeitig (Sperrwörter vorschlagen), Teams |
 | Bausteine | neu: Teams in der Lobby (`teams.ts`, `GameInfo.teams`), `forbiddenWordIn`, `rankProposals`, `WordInput` |
-| Ordner | `packages/games/describe-duel`, Begriffe in `content/wortspiele/begriffe.json` |
+| Ordner | `packages/games/describe-duel`, Begriffe in `content/wortspiele/begriffe.txt` (Anki-Text, #792) |
 
 ## Regeln
 

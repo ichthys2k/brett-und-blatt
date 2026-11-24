@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { hasQuestionCatalog, questionCatalog } from '../../../packages/games/bible-quiz/src/questions';
-import fragen from '../../../content/bibelquiz/fragen.json' with { type: 'json' };
+import fragenText from '../../../content/bibelquiz/fragen.txt';
 import { bibelQuizKatalog } from '../src/bibelquiz';
+import { bibleQuizFromText } from '../../../packages/engine/src';
+
+const fragen = bibleQuizFromText(fragenText, 'bibelquiz/fragen');
 
 /*
  * Der Fragenkatalog des Bibel-Quiz liegt auf dem Server, nicht im Browser-Bundle:

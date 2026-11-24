@@ -75,6 +75,22 @@ export interface GameInfo {
   ratedAfter?: { ms: number; moves: number };
   /** Kurze Anleitung „So geht's“: die wichtigsten Regeln in wenigen Sätzen, je ein Punkt pro Eintrag. */
   howToPlay: string[];
+  /**
+   * Lernstoff (Lernen-Hub #790, H1 #791): Welche Lernarten das Spiel über die verborgene Option `lern` annimmt. `min`: so viele
+   * Einträge braucht eine Partie mindestens; `variant`: Name der Lern-Variante (z. B. „Lern-Domino“); `hull`: das Spiel läuft nur
+   * in der Quiz-Hülle mit Stoff. Der Hub findet passende Spiele über dieses Feld.
+   */
+  learn?: GameLearn;
+}
+
+/** Lernarten der Lernschicht (`anki/learnItems.ts`): wie ein Spiel Lernstoff versteht. */
+export type LearnKind = 'pair' | 'choice' | 'cloze' | 'estimate' | 'event' | 'term' | 'profile' | 'poll';
+
+export interface GameLearn {
+  kinds: LearnKind[];
+  min: number;
+  variant?: string;
+  hull?: boolean;
 }
 
 export interface OptionChoice {
@@ -103,6 +119,11 @@ export interface OptionSpec {
   pattern?: string;
   /** Höchstlänge für freie Werte (`pattern`), Standard 256 – z. B. mehr für eingefügte Partien (SGF, PGN). */
   maxLength?: number;
+  /**
+   * Zusätzliche Prüfung freier Werte (nach `pattern`), z. B. die Option `lern` mit `decodeLearnOption` (#791). Läuft in
+   * `resolveOptions` – also im Browser wie auf dem Server mit demselben Code; ein Wert, der durchfällt, wird zum Standard.
+   */
+  validate?: (value: string) => boolean;
 }
 
 export type Options = Record<string, string>;

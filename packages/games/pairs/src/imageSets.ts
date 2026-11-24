@@ -1,8 +1,15 @@
-import bibelQuartett from '../../../../content/quartett/bibel.json';
-import dinosaurierQuartett from '../../../../content/quartett/dinosaurier.json';
-import geometrieQuartett from '../../../../content/quartett/geometrie.json';
-import tiereQuartett from '../../../../content/quartett/tiere.json';
-import weltraumQuartett from '../../../../content/quartett/weltraum.json';
+import bibelQuartettText from '../../../../content/quartett/bibel.txt';
+import dinosaurierQuartettText from '../../../../content/quartett/dinosaurier.txt';
+import geometrieQuartettText from '../../../../content/quartett/geometrie.txt';
+import tiereQuartettText from '../../../../content/quartett/tiere.txt';
+import weltraumQuartettText from '../../../../content/quartett/weltraum.txt';
+import { quartettSetFromText } from '@brett-und-blatt/engine';
+
+const bibelQuartett = quartettSetFromText(bibelQuartettText, 'quartett/bibel');
+const dinosaurierQuartett = quartettSetFromText(dinosaurierQuartettText, 'quartett/dinosaurier');
+const geometrieQuartett = quartettSetFromText(geometrieQuartettText, 'quartett/geometrie');
+const tiereQuartett = quartettSetFromText(tiereQuartettText, 'quartett/tiere');
+const weltraumQuartett = quartettSetFromText(weltraumQuartettText, 'quartett/weltraum');
 
 export interface PairEntry {
   a: string;

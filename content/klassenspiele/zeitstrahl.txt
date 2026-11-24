@@ -1,0 +1,110 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Zeitstrahl
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle
+#guid column:1
+#deck column:2
+#bub katalog:{"status":"freigegeben","hinweis":"Von Claude erstellt (1.11.2026), von Cornelius freigegeben (10.11.2026). Einträge stehen in der richtigen Reihenfolge; Jahre vor Freigabe prüfen. Das Paket Bibel ordnet nach der biblischen Erzählung und nennt keine Jahre."}
+#bub pakete:[{"id":"bibel","name":"Bibel"},{"id":"geschichte","name":"Geschichte"},{"id":"erfindungen","name":"Erfindungen"}]
+bub:zeitstrahl:b01:1	Brett & Blatt::Zeitstrahl::Bibel	Schöpfung		1	Altes Testament: vom Anfang an		
+bub:zeitstrahl:b01:2	Brett & Blatt::Zeitstrahl::Bibel	Noah baut die Arche		2	Altes Testament: vom Anfang an		
+bub:zeitstrahl:b01:3	Brett & Blatt::Zeitstrahl::Bibel	Abraham zieht fort		3	Altes Testament: vom Anfang an		
+bub:zeitstrahl:b01:4	Brett & Blatt::Zeitstrahl::Bibel	Josef in Ägypten		4	Altes Testament: vom Anfang an		
+bub:zeitstrahl:b01:5	Brett & Blatt::Zeitstrahl::Bibel	Auszug mit Mose		5	Altes Testament: vom Anfang an		
+bub:zeitstrahl:b02:1	Brett & Blatt::Zeitstrahl::Bibel	Zehn Gebote am Sinai		1	Das Volk Israel		
+bub:zeitstrahl:b02:2	Brett & Blatt::Zeitstrahl::Bibel	Josua erobert Jericho		2	Das Volk Israel		
+bub:zeitstrahl:b02:3	Brett & Blatt::Zeitstrahl::Bibel	Samuel salbt Saul		3	Das Volk Israel		
+bub:zeitstrahl:b02:4	Brett & Blatt::Zeitstrahl::Bibel	David wird König		4	Das Volk Israel		
+bub:zeitstrahl:b02:5	Brett & Blatt::Zeitstrahl::Bibel	Salomo baut den Tempel		5	Das Volk Israel		
+bub:zeitstrahl:b03:1	Brett & Blatt::Zeitstrahl::Bibel	Geburt in Bethlehem		1	Das Leben Jesu		
+bub:zeitstrahl:b03:2	Brett & Blatt::Zeitstrahl::Bibel	Taufe im Jordan		2	Das Leben Jesu		
+bub:zeitstrahl:b03:3	Brett & Blatt::Zeitstrahl::Bibel	Einzug in Jerusalem		3	Das Leben Jesu		
+bub:zeitstrahl:b03:4	Brett & Blatt::Zeitstrahl::Bibel	Letztes Abendmahl		4	Das Leben Jesu		
+bub:zeitstrahl:b03:5	Brett & Blatt::Zeitstrahl::Bibel	Kreuzigung		5	Das Leben Jesu		
+bub:zeitstrahl:b03:6	Brett & Blatt::Zeitstrahl::Bibel	Auferstehung		6	Das Leben Jesu		
+bub:zeitstrahl:b04:1	Brett & Blatt::Zeitstrahl::Bibel	Himmelfahrt		1	Die erste Gemeinde		
+bub:zeitstrahl:b04:2	Brett & Blatt::Zeitstrahl::Bibel	Pfingsten		2	Die erste Gemeinde		
+bub:zeitstrahl:b04:3	Brett & Blatt::Zeitstrahl::Bibel	Steinigung des Stephanus		3	Die erste Gemeinde		
+bub:zeitstrahl:b04:4	Brett & Blatt::Zeitstrahl::Bibel	Bekehrung des Paulus		4	Die erste Gemeinde		
+bub:zeitstrahl:b04:5	Brett & Blatt::Zeitstrahl::Bibel	Paulus reist nach Rom		5	Die erste Gemeinde		
+bub:zeitstrahl:b05:1	Brett & Blatt::Zeitstrahl::Bibel	Palmsonntag		1	Die Karwoche		
+bub:zeitstrahl:b05:2	Brett & Blatt::Zeitstrahl::Bibel	Gründonnerstag		2	Die Karwoche		
+bub:zeitstrahl:b05:3	Brett & Blatt::Zeitstrahl::Bibel	Karfreitag		3	Die Karwoche		
+bub:zeitstrahl:b05:4	Brett & Blatt::Zeitstrahl::Bibel	Ostersonntag		4	Die Karwoche		
+bub:zeitstrahl:b06:1	Brett & Blatt::Zeitstrahl::Bibel	Der bunte Rock		1	Josef und seine Brüder		
+bub:zeitstrahl:b06:2	Brett & Blatt::Zeitstrahl::Bibel	Verkauft nach Ägypten		2	Josef und seine Brüder		
+bub:zeitstrahl:b06:3	Brett & Blatt::Zeitstrahl::Bibel	Im Gefängnis		3	Josef und seine Brüder		
+bub:zeitstrahl:b06:4	Brett & Blatt::Zeitstrahl::Bibel	Pharaos Träume		4	Josef und seine Brüder		
+bub:zeitstrahl:b06:5	Brett & Blatt::Zeitstrahl::Bibel	Die Brüder kommen		5	Josef und seine Brüder		
+bub:zeitstrahl:b07:1	Brett & Blatt::Zeitstrahl::Bibel	Hütet die Schafe		1	David		
+bub:zeitstrahl:b07:2	Brett & Blatt::Zeitstrahl::Bibel	Besiegt Goliat		2	David		
+bub:zeitstrahl:b07:3	Brett & Blatt::Zeitstrahl::Bibel	Flieht vor Saul		3	David		
+bub:zeitstrahl:b07:4	Brett & Blatt::Zeitstrahl::Bibel	Wird König		4	David		
+bub:zeitstrahl:b07:5	Brett & Blatt::Zeitstrahl::Bibel	Macht Jerusalem zur Hauptstadt		5	David		
+bub:zeitstrahl:b08:1	Brett & Blatt::Zeitstrahl::Bibel	1. Mose		1	Die Bücher der Bibel		
+bub:zeitstrahl:b08:2	Brett & Blatt::Zeitstrahl::Bibel	Psalmen		2	Die Bücher der Bibel		
+bub:zeitstrahl:b08:3	Brett & Blatt::Zeitstrahl::Bibel	Jesaja		3	Die Bücher der Bibel		
+bub:zeitstrahl:b08:4	Brett & Blatt::Zeitstrahl::Bibel	Matthäus		4	Die Bücher der Bibel		
+bub:zeitstrahl:b08:5	Brett & Blatt::Zeitstrahl::Bibel	Römerbrief		5	Die Bücher der Bibel		
+bub:zeitstrahl:b08:6	Brett & Blatt::Zeitstrahl::Bibel	Offenbarung		6	Die Bücher der Bibel		
+bub:zeitstrahl:g01:1	Brett & Blatt::Zeitstrahl::Geschichte	Bau der Cheops-Pyramide (um 2500 v. Chr.)		1	Große Ereignisse		
+bub:zeitstrahl:g01:2	Brett & Blatt::Zeitstrahl::Geschichte	Gründung Roms (753 v. Chr.)		2	Große Ereignisse		
+bub:zeitstrahl:g01:3	Brett & Blatt::Zeitstrahl::Geschichte	Karl der Große wird Kaiser (800)		3	Große Ereignisse		
+bub:zeitstrahl:g01:4	Brett & Blatt::Zeitstrahl::Geschichte	Kolumbus erreicht Amerika (1492)		4	Große Ereignisse		
+bub:zeitstrahl:g01:5	Brett & Blatt::Zeitstrahl::Geschichte	Französische Revolution (1789)		5	Große Ereignisse		
+bub:zeitstrahl:g02:1	Brett & Blatt::Zeitstrahl::Geschichte	Luthers Thesen (1517)		1	Deutschland		
+bub:zeitstrahl:g02:2	Brett & Blatt::Zeitstrahl::Geschichte	Gründung des Kaiserreichs (1871)		2	Deutschland		
+bub:zeitstrahl:g02:3	Brett & Blatt::Zeitstrahl::Geschichte	Gründung der Bundesrepublik (1949)		3	Deutschland		
+bub:zeitstrahl:g02:4	Brett & Blatt::Zeitstrahl::Geschichte	Fall der Berliner Mauer (1989)		4	Deutschland		
+bub:zeitstrahl:g02:5	Brett & Blatt::Zeitstrahl::Geschichte	Einführung des Euro-Bargelds (2002)		5	Deutschland		
+bub:zeitstrahl:g03:1	Brett & Blatt::Zeitstrahl::Geschichte	Marco Polo in China (um 1275)		1	Entdeckungen		
+bub:zeitstrahl:g03:2	Brett & Blatt::Zeitstrahl::Geschichte	Kolumbus in Amerika (1492)		2	Entdeckungen		
+bub:zeitstrahl:g03:3	Brett & Blatt::Zeitstrahl::Geschichte	Erste Weltumseglung (1519–1522)		3	Entdeckungen		
+bub:zeitstrahl:g03:4	Brett & Blatt::Zeitstrahl::Geschichte	Erster Mensch am Südpol (1911)		4	Entdeckungen		
+bub:zeitstrahl:g03:5	Brett & Blatt::Zeitstrahl::Geschichte	Erste Mondlandung (1969)		5	Entdeckungen		
+bub:zeitstrahl:g04:1	Brett & Blatt::Zeitstrahl::Geschichte	Krönung Karls des Großen (800)		1	Das Mittelalter und danach		
+bub:zeitstrahl:g04:2	Brett & Blatt::Zeitstrahl::Geschichte	Erster Kreuzzug (1096)		2	Das Mittelalter und danach		
+bub:zeitstrahl:g04:3	Brett & Blatt::Zeitstrahl::Geschichte	Magna Carta (1215)		3	Das Mittelalter und danach		
+bub:zeitstrahl:g04:4	Brett & Blatt::Zeitstrahl::Geschichte	Gutenbergs Bibel (um 1455)		4	Das Mittelalter und danach		
+bub:zeitstrahl:g04:5	Brett & Blatt::Zeitstrahl::Geschichte	Reformation (1517)		5	Das Mittelalter und danach		
+bub:zeitstrahl:g05:1	Brett & Blatt::Zeitstrahl::Geschichte	Erster Weltkrieg beginnt (1914)		1	20. Jahrhundert		
+bub:zeitstrahl:g05:2	Brett & Blatt::Zeitstrahl::Geschichte	Zweiter Weltkrieg endet (1945)		2	20. Jahrhundert		
+bub:zeitstrahl:g05:3	Brett & Blatt::Zeitstrahl::Geschichte	Bau der Berliner Mauer (1961)		3	20. Jahrhundert		
+bub:zeitstrahl:g05:4	Brett & Blatt::Zeitstrahl::Geschichte	Erste Mondlandung (1969)		4	20. Jahrhundert		
+bub:zeitstrahl:g05:5	Brett & Blatt::Zeitstrahl::Geschichte	Deutsche Einheit (1990)		5	20. Jahrhundert		
+bub:zeitstrahl:g06:1	Brett & Blatt::Zeitstrahl::Geschichte	Pyramiden von Gizeh		1	Alte Kulturen		
+bub:zeitstrahl:g06:2	Brett & Blatt::Zeitstrahl::Geschichte	Blütezeit von Athen		2	Alte Kulturen		
+bub:zeitstrahl:g06:3	Brett & Blatt::Zeitstrahl::Geschichte	Augustus wird römischer Kaiser		3	Alte Kulturen		
+bub:zeitstrahl:g06:4	Brett & Blatt::Zeitstrahl::Geschichte	Völkerwanderung		4	Alte Kulturen		
+bub:zeitstrahl:g06:5	Brett & Blatt::Zeitstrahl::Geschichte	Wikinger in Nordamerika		5	Alte Kulturen		
+bub:zeitstrahl:e01:1	Brett & Blatt::Zeitstrahl::Erfindungen	Dampflokomotive (1804)		1	Verkehr		
+bub:zeitstrahl:e01:2	Brett & Blatt::Zeitstrahl::Erfindungen	Fahrrad mit Pedalen (um 1860)		2	Verkehr		
+bub:zeitstrahl:e01:3	Brett & Blatt::Zeitstrahl::Erfindungen	Benzin-Auto (1886)		3	Verkehr		
+bub:zeitstrahl:e01:4	Brett & Blatt::Zeitstrahl::Erfindungen	Motorflugzeug (1903)		4	Verkehr		
+bub:zeitstrahl:e01:5	Brett & Blatt::Zeitstrahl::Erfindungen	Raumfähre (1981)		5	Verkehr		
+bub:zeitstrahl:e02:1	Brett & Blatt::Zeitstrahl::Erfindungen	Buchdruck (um 1450)		1	Nachrichten		
+bub:zeitstrahl:e02:2	Brett & Blatt::Zeitstrahl::Erfindungen	Telefon (1876)		2	Nachrichten		
+bub:zeitstrahl:e02:3	Brett & Blatt::Zeitstrahl::Erfindungen	Radio-Rundfunk (1920er)		3	Nachrichten		
+bub:zeitstrahl:e02:4	Brett & Blatt::Zeitstrahl::Erfindungen	Internet für alle: WWW (1991)		4	Nachrichten		
+bub:zeitstrahl:e02:5	Brett & Blatt::Zeitstrahl::Erfindungen	Smartphone mit Touchscreen (2007)		5	Nachrichten		
+bub:zeitstrahl:e03:1	Brett & Blatt::Zeitstrahl::Erfindungen	Glühbirne (1879)		1	Im Haus		
+bub:zeitstrahl:e03:2	Brett & Blatt::Zeitstrahl::Erfindungen	Kühlschrank für Zuhause (um 1913)		2	Im Haus		
+bub:zeitstrahl:e03:3	Brett & Blatt::Zeitstrahl::Erfindungen	Fernseher (um 1930)		3	Im Haus		
+bub:zeitstrahl:e03:4	Brett & Blatt::Zeitstrahl::Erfindungen	Mikrowelle (1947)		4	Im Haus		
+bub:zeitstrahl:e03:5	Brett & Blatt::Zeitstrahl::Erfindungen	Heimcomputer (um 1977)		5	Im Haus		
+bub:zeitstrahl:e04:1	Brett & Blatt::Zeitstrahl::Erfindungen	Fernrohr (1608)		1	Medizin und Wissen		
+bub:zeitstrahl:e04:2	Brett & Blatt::Zeitstrahl::Erfindungen	Pockenimpfung (1796)		2	Medizin und Wissen		
+bub:zeitstrahl:e04:3	Brett & Blatt::Zeitstrahl::Erfindungen	Röntgenstrahlen (1895)		3	Medizin und Wissen		
+bub:zeitstrahl:e04:4	Brett & Blatt::Zeitstrahl::Erfindungen	Penicillin (1928)		4	Medizin und Wissen		
+bub:zeitstrahl:e04:5	Brett & Blatt::Zeitstrahl::Erfindungen	Bau der DNA entdeckt (1953)		5	Medizin und Wissen		
+bub:zeitstrahl:e05:1	Brett & Blatt::Zeitstrahl::Erfindungen	Schachspiel in Europa (um 1000)		1	Spiele und Spaß		
+bub:zeitstrahl:e05:2	Brett & Blatt::Zeitstrahl::Erfindungen	Spielkarten in Europa (um 1370)		2	Spiele und Spaß		
+bub:zeitstrahl:e05:3	Brett & Blatt::Zeitstrahl::Erfindungen	Monopoly (1935)		3	Spiele und Spaß		
+bub:zeitstrahl:e05:4	Brett & Blatt::Zeitstrahl::Erfindungen	LEGO-Noppenstein (1958)		4	Spiele und Spaß		
+bub:zeitstrahl:e05:5	Brett & Blatt::Zeitstrahl::Erfindungen	Game Boy (1989)		5	Spiele und Spaß		
+bub:zeitstrahl:e06:1	Brett & Blatt::Zeitstrahl::Erfindungen	Rechenschieber (um 1620)		1	Rechnen		
+bub:zeitstrahl:e06:2	Brett & Blatt::Zeitstrahl::Erfindungen	Rechenmaschine von Pascal (1642)		2	Rechnen		
+bub:zeitstrahl:e06:3	Brett & Blatt::Zeitstrahl::Erfindungen	Zuse Z3 (1941)		3	Rechnen		
+bub:zeitstrahl:e06:4	Brett & Blatt::Zeitstrahl::Erfindungen	Taschenrechner (um 1970)		4	Rechnen		
+bub:zeitstrahl:e06:5	Brett & Blatt::Zeitstrahl::Erfindungen	Tablet-Computer iPad (2010)		5	Rechnen		

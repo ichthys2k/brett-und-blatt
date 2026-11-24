@@ -1,0 +1,153 @@
+import { unzipSync, zipSync } from 'fflate';
+import { decompress } from 'fzstd';
+import initSqlJs from 'sql.js';
+import { beforeAll, describe, expect, it } from 'vitest';
+import {
+  adoptContentPack,
+  buildApkg,
+  cardsOf,
+  contentFormatOf,
+  contentPackCollection,
+  emptyCollection,
+  importTextFile,
+  learnItemsOf,
+  parseTextFile,
+  readApkg,
+  readContentPack,
+  suggestImport,
+  type ApkgDeps,
+  type LearnKind,
+} from '../packages/engine/src';
+import { sqlDeps } from '../apps/web/src/lib/ankiSql';
+
+/*
+ * Die mitgelieferten Inhalte als Anki-Text (#792): Jede Datei unter `content/` liest fehlerfrei, die guids sind eindeutig, Lesen und
+ * Schreiben ergeben wieder genau dieselbe Datei (beim Umstellen wurde geprüft, dass jede Datei genau das frühere JSON ergibt), die
+ * Lernschicht versteht jede Notiz, ein erneuter Import aktualisiert statt zu verdoppeln, und das `.apkg` liest sich wieder ein.
+ */
+
+const TEXTS = Object.fromEntries(
+  Object.entries(import.meta.glob<string>('../content/**/*.txt', { eager: true, import: 'default' })).map(([path, source]) => [path.replace('../content/', '').replace(/\.txt$/, ''), source]),
+);
+const files = Object.keys(TEXTS).sort();
+const text = (path: string): string => TEXTS[path]!;
+
+/** Notizen je Datei und Lernart: damit beim Umstellen oder später nichts verloren geht. */
+const EXPECTED: Record<string, { notes: number; kind: LearnKind }> = {
+  'bibelquiz/fragen': { notes: 168, kind: 'choice' },
+  'wissensrad/fragen': { notes: 120, kind: 'choice' },
+  'klassenspiele/schaetzen': { notes: 60, kind: 'estimate' },
+  'klassenspiele/mehrheit': { notes: 35, kind: 'poll' },
+  'klassenspiele/zeitstrahl': { notes: 101, kind: 'event' },
+  'wortspiele/begriffe': { notes: 94, kind: 'term' },
+  'wortspiele/wer-bin-ich': { notes: 94, kind: 'term' },
+  'wortspiele/kategorien': { notes: 27, kind: 'pair' },
+  'quartett/bibel': { notes: 32, kind: 'profile' },
+  'quartett/dinosaurier': { notes: 32, kind: 'profile' },
+  'quartett/geometrie': { notes: 32, kind: 'profile' },
+  'quartett/tiere': { notes: 32, kind: 'profile' },
+  'quartett/weltraum': { notes: 32, kind: 'profile' },
+};
+
+describe('Inhalte als Anki-Text (#792)', () => {
+  it('es gibt keine JSON-Kataloge mehr unter content/, jede Textdatei hat einen Leser', () => {
+    const json = Object.keys(import.meta.glob('../content/**/*.json'));
+    expect(json).toEqual([]);
+    expect(files.length).toBeGreaterThanOrEqual(22);
+    for (const f of files) expect(contentFormatOf(f), f).toBeDefined();
+  });
+
+  it.each(files)('%s liest fehlerfrei und ergibt beim Schreiben wieder dieselbe Datei', (path) => {
+    const format = contentFormatOf(path)!;
+    const data = format.read(text(path), path);
+    expect((format.write as (d: unknown) => string)(data)).toBe(text(path));
+  });
+
+  it('die guids sind über alle Dateien eindeutig und tragen den Präfix bub:', () => {
+    const seen = new Map<string, string>();
+    for (const path of files) {
+      for (const note of readContentPack(text(path), path).notes) {
+        expect(note.guid, path).toMatch(/^bub:[a-z]+:/);
+        expect(seen.get(note.guid), `${note.guid} in ${path}`).toBeUndefined();
+        seen.set(note.guid, path);
+      }
+    }
+  });
+
+  it('jede Datei ist im Kopf eine gültige Anki-Textdatei (Notiztyp, Stapel, Spalten, guid-Spalte)', () => {
+    for (const path of files) {
+      const parsed = parseTextFile(text(path));
+      expect(parsed.headers.separator, path).toBe('tab');
+      expect(parsed.headers.html, path).toBe(true);
+      expect(parsed.headers.notetype, path).toBeTruthy();
+      expect(parsed.headers.deck, path).toMatch(/^Brett & Blatt::/);
+      expect(parsed.headers.guidColumn, path).toBe(1);
+      expect(parsed.headers.columns?.length, path).toBe(parsed.columnCount);
+      for (const row of parsed.rows) expect(row.length, path).toBe(parsed.columnCount);
+    }
+  });
+
+  it.each(Object.entries(EXPECTED))('%s: alle Notizen sind da und die Lernschicht liest jede als Lernart', (path, { notes, kind }) => {
+    const pack = readContentPack(text(path), path);
+    expect(pack.notes).toHaveLength(notes);
+    const items = learnItemsOf(contentPackCollection(pack));
+    expect(items.map((i) => i.kind)).toEqual(Array.from({ length: notes }, () => kind));
+  });
+
+  it('Paare: jede Datei ergibt Paare', () => {
+    for (const path of files.filter((f) => f.startsWith('paare/'))) {
+      const pack = readContentPack(text(path), path);
+      const items = learnItemsOf(contentPackCollection(pack));
+      expect(items.length, path).toBe(pack.notes.length);
+      expect(items.every((i) => i.kind === 'pair'), path).toBe(true);
+    }
+  });
+
+  it('ein erneuter Import aktualisiert die Fragen statt sie zu verdoppeln, Notizen und Karten behalten ihre Kennung', () => {
+    const pack = readContentPack(text('wissensrad/fragen'), 'wissensrad');
+    const first = adoptContentPack(emptyCollection(), pack, 1_800_000_000_000);
+    expect(first.log).toEqual({ new: 120, updated: 0, unchanged: 0 });
+    const again = adoptContentPack(first.col, pack, 1_800_000_100_000);
+    expect(again.log).toEqual({ new: 0, updated: 0, unchanged: 120 });
+    expect(again.col.notes).toHaveLength(120);
+    // Eine geänderte Frage wird aktualisiert; ihre Karten (und damit der Lernstand) bleiben dieselben.
+    const changed = readContentPack(text('wissensrad/fragen').replace('Welcher Fluss fließt durch Köln?', 'Welcher Strom fließt durch Köln?'), 'wissensrad');
+    const cardsBefore = cardsOf(first.col).map((c) => c.id);
+    const third = adoptContentPack(again.col, changed, 1_800_000_200_000);
+    expect(third.log).toEqual({ new: 0, updated: 1, unchanged: 119 });
+    expect(third.col.notes.map((n) => n.id)).toEqual(first.col.notes.map((n) => n.id));
+    expect(cardsOf(third.col).map((c) => c.id)).toEqual(cardsBefore);
+    expect(third.col.notes.find((n) => n.guid === 'bub:wissensrad:1')!.fields[0]).toBe('Welcher Strom fließt durch Köln?');
+  });
+
+  it('auch der Text-Import im Stil von Anki erkennt die Fragen an der guid wieder', () => {
+    const file = parseTextFile(text('klassenspiele/schaetzen'));
+    const { col } = adoptContentPack(emptyCollection(), readContentPack(text('klassenspiele/schaetzen')), 1_800_000_000_000);
+    const options = suggestImport(col, file);
+    const { log } = importTextFile(col, file, options, 1_800_000_100_000);
+    expect(log.new).toBe(0);
+    expect(log.updated + log.duplicate).toBe(60);
+  });
+});
+
+describe('Anki-Pakete der Inhalte', () => {
+  let deps: ApkgDeps;
+  beforeAll(async () => {
+    const SQL = await initSqlJs();
+    deps = sqlDeps(SQL, decompress, () => {
+      throw new Error('zstd nicht nötig');
+    });
+  });
+
+  it.each(['wissensrad/fragen', 'klassenspiele/zeitstrahl', 'paare/einmaleins'])('%s als .apkg liest sich mit allen Notizen und dem Notiztyp wieder ein', (path) => {
+    const pack = readContentPack(text(path), path);
+    const files = buildApkg({ collection: contentPackCollection(pack) }, { scheduling: false, media: true, now: 1_764_000_000_000 }, deps);
+    const zipped = zipSync(Object.fromEntries(Object.entries(files).map(([n, d]) => [n, [d, { level: 0 }]])));
+    const data = readApkg(unzipSync(zipped), deps);
+    expect(data.collection.notes.map((n) => n.guid).sort()).toEqual(pack.notes.map((n) => n.guid).sort());
+    expect(data.collection.notetypes.map((nt) => nt.name)).toContain(pack.notetype.name);
+    const nt = data.collection.notetypes.find((x) => x.name === pack.notetype.name)!;
+    expect(nt.flds.map((f) => f.name)).toEqual(pack.notetype.flds.map((f) => f.name));
+    expect(nt.tmpls[0]!.qfmt).toBe(pack.notetype.tmpls[0]!.qfmt);
+  });
+});

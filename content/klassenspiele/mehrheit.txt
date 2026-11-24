@@ -1,0 +1,44 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Umfrage
+#deck:Brett & Blatt::Mehrheitsfrage
+#columns:guid	Stapel	Frage	Antworten
+#guid column:1
+#deck column:2
+#bub katalog:{"status":"freigegeben","hinweis":"Von Claude erstellt (1.11.2026), von Cornelius freigegeben (10.11.2026). Es gibt keine richtige Antwort, Punkte gibt es für die Mehrheit."}
+#bub pakete:[{"id":"alltag","name":"Alltag"},{"id":"bibel","name":"Bibel"},{"id":"schule","name":"Schule"}]
+bub:mehrheit:a01	Brett & Blatt::Mehrheitsfrage::Alltag	Was isst du am liebsten zum Frühstück?	Brot oder Brötchen<br>Müsli<br>Obst<br>Gar nichts
+bub:mehrheit:a02	Brett & Blatt::Mehrheitsfrage::Alltag	Welches Haustier hättest du am liebsten?	Hund<br>Katze<br>Hamster oder Hase<br>Vogel<br>Fisch
+bub:mehrheit:a03	Brett & Blatt::Mehrheitsfrage::Alltag	Was ist die beste Jahreszeit?	Frühling<br>Sommer<br>Herbst<br>Winter
+bub:mehrheit:a04	Brett & Blatt::Mehrheitsfrage::Alltag	Was trinkst du am liebsten?	Wasser<br>Saft oder Schorle<br>Kakao<br>Tee
+bub:mehrheit:a05	Brett & Blatt::Mehrheitsfrage::Alltag	Wohin würdest du am liebsten in die Ferien fahren?	Ans Meer<br>In die Berge<br>In eine große Stadt<br>Auf einen Bauernhof
+bub:mehrheit:a06	Brett & Blatt::Mehrheitsfrage::Alltag	Was ist das beste Eis?	Schokolade<br>Vanille<br>Erdbeere<br>Stracciatella<br>Zitrone
+bub:mehrheit:a07	Brett & Blatt::Mehrheitsfrage::Alltag	Womit kommst du am liebsten zur Schule?	Zu Fuß<br>Mit dem Fahrrad<br>Mit Bus oder Bahn<br>Mit dem Auto
+bub:mehrheit:a08	Brett & Blatt::Mehrheitsfrage::Alltag	Was machst du nach der Schule zuerst?	Essen<br>Hausaufgaben<br>Rausgehen<br>Ausruhen
+bub:mehrheit:a09	Brett & Blatt::Mehrheitsfrage::Alltag	Was ist das beste Mittagessen?	Pizza<br>Nudeln<br>Pfannkuchen<br>Schnitzel mit Pommes
+bub:mehrheit:a10	Brett & Blatt::Mehrheitsfrage::Alltag	Welche Farbe magst du am liebsten?	Blau<br>Grün<br>Rot<br>Gelb<br>Lila
+bub:mehrheit:a11	Brett & Blatt::Mehrheitsfrage::Alltag	Was spielst du am liebsten?	Brettspiele<br>Kartenspiele<br>Computerspiele<br>Draußen spielen
+bub:mehrheit:a12	Brett & Blatt::Mehrheitsfrage::Alltag	Bist du eher …	Frühaufsteher<br>Langschläfer<br>Mal so, mal so
+bub:mehrheit:a13	Brett & Blatt::Mehrheitsfrage::Alltag	Was wäre die beste Superkraft?	Fliegen<br>Unsichtbar sein<br>Gedanken lesen<br>Zeit anhalten
+bub:mehrheit:a14	Brett & Blatt::Mehrheitsfrage::Alltag	Was ist das schönste Fest im Jahr?	Weihnachten<br>Ostern<br>Geburtstag<br>Silvester
+bub:mehrheit:a15	Brett & Blatt::Mehrheitsfrage::Alltag	Welches Fach magst du am liebsten?	Sport<br>Kunst oder Musik<br>Mathe oder Naturwissenschaft<br>Deutsch oder Sprachen<br>Religion oder Geschichte
+bub:mehrheit:b01	Brett & Blatt::Mehrheitsfrage::Bibel	Wen aus der Bibel würdest du am liebsten treffen?	David<br>Mose<br>Maria<br>Petrus<br>Paulus
+bub:mehrheit:b02	Brett & Blatt::Mehrheitsfrage::Bibel	Welche Geschichte magst du am liebsten?	Noah und die Arche<br>David und Goliat<br>Jona und der Fisch<br>Daniel in der Löwengrube
+bub:mehrheit:b03	Brett & Blatt::Mehrheitsfrage::Bibel	Welches Gleichnis findest du am schönsten?	Der verlorene Sohn<br>Der barmherzige Samariter<br>Das verlorene Schaf<br>Der Sämann
+bub:mehrheit:b04	Brett & Blatt::Mehrheitsfrage::Bibel	Welches Wunder hättest du am liebsten miterlebt?	Speisung der Fünftausend<br>Gang über das Wasser<br>Sturmstillung<br>Heilung eines Blinden
+bub:mehrheit:b05	Brett & Blatt::Mehrheitsfrage::Bibel	Welches Tier hättest du am liebsten in der Arche versorgt?	Löwen<br>Elefanten<br>Giraffen<br>Schafe<br>Tauben
+bub:mehrheit:b06	Brett & Blatt::Mehrheitsfrage::Bibel	Wo wärst du gern dabei gewesen?	Durchzug durchs Rote Meer<br>Geburt Jesu im Stall<br>Einzug in Jerusalem<br>Pfingsten
+bub:mehrheit:b07	Brett & Blatt::Mehrheitsfrage::Bibel	Welches Fest bedeutet dir am meisten?	Weihnachten<br>Ostern<br>Pfingsten<br>Erntedank
+bub:mehrheit:b08	Brett & Blatt::Mehrheitsfrage::Bibel	Was wärst du zur Zeit Jesu am liebsten gewesen?	Fischer<br>Hirte<br>Zimmermann<br>Händler
+bub:mehrheit:b09	Brett & Blatt::Mehrheitsfrage::Bibel	Welche Eigenschaft ist am wichtigsten?	Liebe<br>Geduld<br>Freundlichkeit<br>Treue<br>Mut
+bub:mehrheit:b10	Brett & Blatt::Mehrheitsfrage::Bibel	Wo betest du am liebsten?	Abends im Bett<br>Draußen in der Natur<br>Im Gottesdienst<br>Zusammen mit anderen
+bub:mehrheit:s01	Brett & Blatt::Mehrheitsfrage::Schule	Was ist das Beste an der Schule?	Freunde treffen<br>Die Pausen<br>Etwas Neues lernen<br>Ausflüge
+bub:mehrheit:s02	Brett & Blatt::Mehrheitsfrage::Schule	Wie lernst du am besten?	Lesen<br>Aufschreiben<br>Erklärt bekommen<br>Selbst ausprobieren
+bub:mehrheit:s03	Brett & Blatt::Mehrheitsfrage::Schule	Was tust du am liebsten in der großen Pause?	Fußball oder Ballspiele<br>Reden<br>Vespern<br>Toben
+bub:mehrheit:s04	Brett & Blatt::Mehrheitsfrage::Schule	Wohin geht der beste Klassenausflug?	Freizeitpark<br>Zoo<br>Schwimmbad<br>Klettern<br>Museum
+bub:mehrheit:s05	Brett & Blatt::Mehrheitsfrage::Schule	Wann machst du Hausaufgaben am liebsten?	Direkt nach der Schule<br>Nach einer Pause<br>Abends<br>In der Schule
+bub:mehrheit:s06	Brett & Blatt::Mehrheitsfrage::Schule	Was ist am anstrengendsten?	Früh aufstehen<br>Lange still sitzen<br>Klassenarbeiten<br>Viele Hausaufgaben
+bub:mehrheit:s07	Brett & Blatt::Mehrheitsfrage::Schule	In welcher Sitzordnung lernst du am besten?	In Reihen<br>Im Kreis<br>In Gruppen<br>Allein am Tisch
+bub:mehrheit:s08	Brett & Blatt::Mehrheitsfrage::Schule	Welches Werkzeug ist am wichtigsten?	Stift<br>Lineal<br>Taschenrechner<br>Tablet
+bub:mehrheit:s09	Brett & Blatt::Mehrheitsfrage::Schule	Was würdest du an der Schule zuerst ändern?	Später anfangen<br>Längere Pausen<br>Besseres Essen<br>Mehr Sport
+bub:mehrheit:s10	Brett & Blatt::Mehrheitsfrage::Schule	Was macht einen guten Lehrer aus?	Gut erklären<br>Humor<br>Geduld<br>Gerecht sein

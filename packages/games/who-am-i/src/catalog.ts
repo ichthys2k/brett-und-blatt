@@ -1,5 +1,5 @@
 /*
- * Begriffe, Fragen und Merkmale liegen in `content/wortspiele/wer-bin-ich.json` und kommen
+ * Begriffe, Fragen und Merkmale liegen in `content/wortspiele/wer-bin-ich.txt` (Anki-Text, #792) und kommen
  * vom Spieleserver (`GET /wortspiele/wer-bin-ich`), sonst aus der mitgelieferten Datei.
  * Jeder Begriff nennt die Fragen, auf die die Antwort „Ja“ ist; alle anderen sind „Nein“.
  */
