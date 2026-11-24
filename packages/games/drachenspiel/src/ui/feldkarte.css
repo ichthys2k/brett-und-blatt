@@ -40,7 +40,8 @@
   height: 100%;
   border-radius: 50%;
   object-fit: cover;
-  object-position: 50% 38%;
+  /* Motive sitzen bei etwa 57 % der Bildhöhe: Ausschnitt dorthin, damit das Tier mittig im Oval steht. */
+  object-position: 50% 62%;
   pointer-events: none;
   user-select: none;
   -webkit-user-drag: none;

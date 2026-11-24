@@ -150,9 +150,10 @@
   max-width: none;
   max-height: none;
   object-fit: cover;
-  /* Die Motive sitzen in den 3:4-Bildern eher unten; das Namensband verdeckt den unteren Rand.
-     Das Fenster zeigt die Bildmitte, leicht nach oben (Cornelius, 16.11.2026: Motiv saß zu tief). */
-  object-position: 50% 45%;
+  /* Die Motive sitzen in den 3:4-Bildern etwas unterhalb der Mitte (bei etwa 57 % der Höhe). Das Fenster
+     ist breiter als hoch, also schneidet `cover` oben und unten ab: 70 % zeigt mehr vom unteren Teil,
+     sodass das Motiv mittig im Fenster steht (Cornelius, 24.11.2026: Motiv saß zu tief, nur zum Teil sichtbar). */
+  object-position: 50% 70%;
 }
 
 /* Namensband überlappt den unteren Rand des Bilds. */
