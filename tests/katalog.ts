@@ -23,8 +23,10 @@ import {
 import { parseSprintCatalog, setSprintCatalog } from '../packages/games/category-sprint/src/catalog';
 import { parseDuelCatalog, setDuelCatalog } from '../packages/games/describe-duel/src/catalog';
 import { parseWhoCatalog, setWhoCatalog } from '../packages/games/who-am-i/src/catalog';
+import { parseBiblePack, setLadderCatalog } from '../packages/games/treasure-ladder/src/questions';
 
 setQuestionCatalog(parseQuestionCatalog(fragen));
+setLadderCatalog(parseBiblePack(fragen));
 setWheelCatalog(parseWheelCatalog(wissensrad));
 setSprintCatalog(parseSprintCatalog(kategorien));
 setWhoCatalog(parseWhoCatalog(werBinIch));
