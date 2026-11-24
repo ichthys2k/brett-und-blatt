@@ -1,6 +1,6 @@
 # Lernen-Hub – beliebiger Lernstoff in allen passenden Spielen
 
-Stand: 24.11.2026, Konzept auf Wunsch von Cornelius, noch nichts davon gebaut. Baut auf den Anki-Lernpaketen (Vorhaben #101, L1–L8) auf.
+Stand: 24.11.2026, Konzept auf Wunsch von Cornelius (Vorhaben #790), noch nichts davon gebaut. Baut auf den Anki-Lernpaketen (Vorhaben #101, L1–L8) auf.
 
 > „Ich möchte, dass die Fragen als Anki-Karten abgelegt werden. Sie sollen exportierbar sein und man soll über Anki-Sets auch Fragen importieren können. Ziel ist, dass Lehrer beliebige Lernstoffe abfragen können und dafür die verschiedenen Spielformate benutzen können. […] Am besten mit einem zentralen ‚Lernen‘-Hub für Lehrer.“
 
@@ -216,32 +216,32 @@ Zuständig für die Rechte ist die Rolle „Lehrkraft“ (#741). Lernen selbst s
 
 ## 8. Schritte (Vorschlag für ein Vorhaben mit Unter-Issues)
 
-1. **H1 Lernschicht und Notiztypen:**
+1. **H1 (#791) Lernschicht und Notiztypen:**
    - neue Notiztypen Quizfrage, Schätzfrage, Ereignis, Begriff, Umfrage
    - `learnItemsOf`, Ableitungen, Distraktoren, Tests
    - Größe M
-2. **H2 Offizielle Pakete als Anki-Text:**
+2. **H2 (#792) Offizielle Pakete als Anki-Text:**
    - alle Kataloge unter `content/` einmalig nach Anki-Text umstellen (mit stabilen guids), JSON-Dateien entfernen
    - Spiele, Server-Routen, `tests/katalog.ts` und `apps/web/kataloge.ts` lesen die Textdateien über die Lernschicht
    - `.apkg` mit Notiztypen beim Bauen, Test: jede Datei liest fehlerfrei, guids eindeutig
    - Größe M
-3. **H3 Quiz-Spiele lesen eigenen Stoff:**
+3. **H3 (#793) Quiz-Spiele lesen eigenen Stoff:**
    - Schatzleiter (= S5 #768), Wissensrad, Bibel-Quiz, Schätzmeister, Zeitstrahl, lokal und online
    - geheime Lern-Option, Lernstand
    - Größe L
-4. **H4 Hub-Oberfläche:**
+4. **H4 (#794) Hub-Oberfläche:**
    - Unterreiter, Erstellen-Assistent je Lernart, Spiel-Eignung aus `GameInfo.learn`
    - Größe L
-5. **H5 Weitere A-Spiele:**
+5. **H5 (#795) Weitere A-Spiele:**
    - Galgenmännchen, Verboten!, Wer bin ich?, Lernstand für Quartett, Bingo, Schwarzer Peter
    - Größe M
-6. **H6 Quiz-Hülle:**
+6. **H6 (#796) Quiz-Hülle:**
    - `withQuiz` mit Pilot Tic-Tac-Toe, Vier in einer Reihe und Schiffe versenken, dann die übrigen H-Spiele
    - Größe M
-7. **H7 B-Varianten:**
+7. **H7 (#797) B-Varianten:**
    - Lern-Domino, Fix gefunden! mit Begriffen, Enten-Rallye mit Fragen, Flüsterwald, Kategorien-Sprint
    - je S–M
-8. **H8 Klasse:**
+8. **H8 (#798) Klasse:**
    - Aufgaben mit Frist, Auswertung, Druckvorlagen, große Pakete im Raum per Kennung
    - Größe M
 
@@ -260,4 +260,4 @@ Zuständig für die Rechte ist die Rolle „Lehrkraft“ (#741). Lernen selbst s
 
 1. **Quelle der mitgelieferten Fragen:** Anki-Text als Quelle (Abschnitt 4, Weg 2).
 2. **Erste Runde:** H1–H4 (Lernschicht, offizielle Pakete, Quiz-Spiele mit eigenem Stoff, Hub). Quiz-Hülle und Varianten danach.
-3. **Issues:** Vorhaben „Lernen-Hub“ mit den Unter-Issues H1–H8 auf `status: Idee`; S5 #768 wird Teil von H3.
+3. **Issues:** Vorhaben #790 mit den Unter-Issues H1–H8 (#791–#798) auf `status: Idee`; S5 #768 wird Teil von H3 (#793).
