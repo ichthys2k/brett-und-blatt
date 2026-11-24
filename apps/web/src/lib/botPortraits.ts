@@ -92,6 +92,8 @@ const BOT_BY_GAME: Readonly<Record<string, string>> = {
   'mau-mau': 'mau-mau-meister',
   'number-wall': 'mauerbaumeister',
   'pairs': 'merkfant',
+  // Wissensrad (#762): vorläufig die Eule mit dem Buch, als „Rätselfreund“; ein eigenes Porträt folgt mit W4.
+  'knowledge-wheel': 'bibelkenner',
   'whisper-wood': 'merkfant',
   'poker': 'pokerface',
   'president': 'kartenkanzler',
@@ -128,6 +130,7 @@ export const botPortraitId = (gameId: string | null | undefined): string => (gam
 /** Bots, die ein Porträt teilen, aber einen eigenen Namen tragen (#311). */
 const NAME_BY_GAME: Readonly<Record<string, string>> = {
   'ultimate-tic-tac-toe': 'Würfelprobe',
+  'knowledge-wheel': 'Rätselfreund',
 };
 
 /** Name des Bots eines Spiels, z. B. „Admiral“. */

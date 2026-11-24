@@ -67,7 +67,7 @@ Aufwand: S = klein, M = mittel, L = groß, XL = sehr groß.
 | [Maulwurfsgänge](maulwurfsgaenge.md) (Schiebe-Labyrinth, eigene Fassung) | 2–4 | offen, Zug um Zug | Schiebe-Brett mit stabilen Teil-ids, Hasen/Rübe/Maulwurf aus Rübenacker | M | L | M | #457, M1 bis M5 fertig (freigeschaltet 20.11.2026, online, in der VR-Spieltafel); offen: Wappen (#568), Bot-Porträt (#567), endgültige Klänge |
 | [Zehn Stufen](zehn-stufen.md) (Phase-10-artig) | 2–6 | verdeckt, mehrere Hände | Zahlenkarten 1–12, Auslage-Kern (Satz/Folge/Farbe), Bauplatz, Serienwertung | M | L | M | ✅ 22.11. (#700) |
 | [Flüsterwald](fluesterwald.md) (Sagaland-artig, eigene Fassung) | 2–6 | verdeckt, Zug um Zug | SVG-Wegenetz, Würfel, Übergabe, Merkzettel | M | L | M | ✅ 22.11. (#705), Wappen und gemalte Bilder offen |
-| [Wissensrad](wissensrad.md) (Trivial-Pursuit-artig, eigene Fassung) | 1–6 | Zug um Zug, Lösung verdeckt | Netzbrett (Rad), Würfel, Fragenkatalog wie Bibel-Quiz | M | M–L | S | W1 23.11. (#762), Entwurf mit 120 Probefragen |
+| [Wissensrad](wissensrad.md) (Trivial-Pursuit-artig, eigene Fassung) | 1–6 | Zug um Zug, Lösung verdeckt | Netzbrett (Rad), Würfel, Fragenkatalog wie Bibel-Quiz | M | M–L | S | W1–W2 23.11. (#762), Entwurf mit 120 Probefragen |
 | [Obstglocke](obstglocke.md) (Halli-Galli-artig, eigene Fassung) | 2–6 | gleichzeitig (Echtzeit), Aufdecken im Takt | Echtzeit-Muster von Kartenblitz/Fix gefunden!, `systemDelayMs`-Takt, Glocke, geteilter Bildschirm | S | M | S | ✅ 23.11. (#773), Wappen, Porträt und Klänge offen |
 
 ## Gemeinsame Bausteine
