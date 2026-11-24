@@ -22,6 +22,8 @@ import { ConsoleFrame } from '../ConsoleFrame';
 import { LinkDialog } from '../LinkDialog';
 import { ConsoleClassPacks, ConsoleDueLead, ConsoleDueMember, ConsoleLearningLead, ConsoleLearningMember } from './ClassLearningParts';
 import { ConsoleLoading } from '../ConsoleState';
+import { AddByCardDialog } from '../AddByCard';
+import { enrollInClass } from '../../lib/memberCard';
 
 type Tab = 'overview' | 'members' | 'wall' | 'learning' | 'lead';
 const ICONS: Record<Tab, string> = { overview: '🏠', members: '👥', wall: '🎖️', learning: '📚', lead: '🛠' };
@@ -67,7 +69,7 @@ export function ConsoleClass({ code }: { code: string }) {
               </KnsSection>
             </>
           )}
-          {current === 'members' && <ClassMembers view={view} apply={apply} onVisibility={resendCard} />}
+          {current === 'members' && <ClassMembers code={code} view={view} apply={apply} onVisibility={resendCard} onMessage={setMessage} />}
           {current === 'wall' && <ClassWall view={view} />}
           {current === 'learning' && (
             <>
@@ -188,7 +190,7 @@ function ClassRooms({ code, view, apply, onError }: { code: string; view: ClassV
 }
 
 /** Mitglieder mit Profil (A), Leitung vergeben, Entfernen; Anfragen; eigene Sichtbarkeit. */
-function ClassMembers({ view, apply, onVisibility }: { view: ClassView; apply: (action: string, extra?: Record<string, unknown>) => Promise<unknown>; onVisibility: () => void }) {
+function ClassMembers({ code, view, apply, onVisibility, onMessage }: { code: string; view: ClassView; apply: (action: string, extra?: Record<string, unknown>) => Promise<unknown>; onVisibility: () => void; onMessage: (text: string | null) => void }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
   const [hidden, setHidden] = useState<CardSection[]>(hiddenSections);
@@ -216,6 +218,11 @@ function ClassMembers({ view, apply, onVisibility }: { view: ClassView; apply: (
               ))}
             </KnsList>
           </div>
+        </KnsSection>
+      )}
+      {view.lead && (
+        <KnsSection>
+          <AddByCardRow code={code} view={view} apply={apply} onMessage={onMessage} />
         </KnsSection>
       )}
       <KnsSection title={`Mitglieder (${view.members.length})`}>
@@ -354,6 +361,28 @@ export function ClassWall({ view }: { view: ClassView }) {
   );
 }
 
+/** „Mit Karte hinzufügen“ (#816): Die Leitung scannt die Rettungs- oder Klassenkarte einer Person und trägt sie ein. */
+function AddByCardRow({ code, view, apply, onMessage }: { code: string; view: ClassView; apply: (action: string, extra?: Record<string, unknown>) => Promise<unknown>; onMessage: (text: string | null) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <KnsActionRow label="Mit Karte hinzufügen" hint="QR-Code der Rettungskarte mit Kamera oder Webcam scannen" action="📷" onAction={() => setOpen(true)} />
+      {open && (
+        <AddByCardDialog
+          target={`„${view.name}“`}
+          onEnroll={(person) => enrollInClass(code, view.name, person, view.members.length)}
+          onClose={() => setOpen(false)}
+          onDone={(text) => {
+            setOpen(false);
+            // Erst neu laden, dann melden: Jede erfolgreiche Antwort räumt die Meldung sonst wieder ab.
+            void apply('view').then(() => onMessage(text));
+          }}
+        />
+      )}
+    </>
+  );
+}
+
 /** Leitung: Einladen, Einstellungen, Sichtbarkeit der Karten, Umbenennen, Klassenausweise, Auflösen. */
 function ClassLead({ code, view, apply, onMessage }: { code: string; view: ClassView; apply: (action: string, extra?: Record<string, unknown>) => Promise<unknown>; onMessage: (text: string | null) => void }) {
   const [name, setName] = useState(view.name);
@@ -374,6 +403,7 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
         </div>
         <KnsActionRow label="Link und QR-Code" action="🔗" onAction={() => setInvite(true)} />
         <KnsActionRow label="An der Tafel groß anzeigen" action="📺" onAction={() => setBoard(true)} />
+        <AddByCardRow code={code} view={view} apply={apply} onMessage={onMessage} />
       </KnsSection>
       <KnsSection title="Einstellungen">
         <KnsToggleRow label="Beitritt ist offen" checked={view.open} onChange={(open) => void apply('configure', { open })} />

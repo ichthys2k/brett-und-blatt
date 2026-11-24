@@ -10,6 +10,8 @@ import { storage } from '../../lib/storage';
 import { ORG_LOG_TEXT, grantableRoles, orgInviteLink, orgWhen, useOrg } from '../../lib/useOrg';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { LinkDialog } from '../LinkDialog';
+import { AddByCardDialog } from '../AddByCard';
+import { enrollInOrg } from '../../lib/memberCard';
 
 type Tab = 'overview' | 'classes' | 'members' | 'invite' | 'settings' | 'log';
 const ICONS: Record<Tab, string> = { overview: '🏠', classes: '🏫', members: '👥', invite: '📨', settings: '🛠', log: '📜' };
@@ -322,9 +324,30 @@ function Invite({ code, view, busy, act }: { code: string; view: OrgView; busy: 
   const [roles, setRoles] = useState<OrgRole[]>([]);
   const [created, setCreated] = useState<{ code: string; roles: OrgRole[] } | null>(null);
   const [showLink, setShowLink] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const staff = view.me!.roles.includes('operator') || view.me!.roles.includes('lead');
   return (
     <>
+      <KnsSection title="Direkt hinzufügen" hint="Die Person ist dabei und hat ihre Rettungskarte mit? Dann scannst du den QR-Code und trägst sie gleich ein – ohne Rolle. Rollen bietest du danach unter „Mitglieder und Rollen“ an.">
+        <KnsActionRow label="Mit Karte hinzufügen" hint="QR-Code der Rettungskarte mit Kamera oder Webcam scannen" action="📷" disabled={busy} onAction={() => setScanning(true)} />
+      </KnsSection>
+      {notice && (
+        <KnsBanner floating onClose={() => setNotice(null)}>
+          {notice}
+        </KnsBanner>
+      )}
+      {scanning && (
+        <AddByCardDialog
+          target={`„${view.name}“`}
+          onEnroll={(person) => enrollInOrg(code, view.name, person)}
+          onClose={() => setScanning(false)}
+          onDone={(text) => {
+            setScanning(false);
+            void act('view').then(() => setNotice(text));
+          }}
+        />
+      )}
       <KnsSection title="Einladen" hint="Ein Einladungslink gilt 24 Stunden und nur einmal. Ohne Rolle wird die Person nur Mitglied.">
         {grantableRoles(view).map((role) => (
           <KnsToggleRow key={role} label={ROLE_LABEL[role]} hint={ROLE_HELP[role]} checked={roles.includes(role)} onChange={() => setRoles(toggle(roles, role))} />
