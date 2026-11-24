@@ -2,7 +2,7 @@ import type { BotDefinition, BotLevel } from '@brett-und-blatt/engine';
 import { viewTops, type FruitBellMove, type FruitBellState, type FruitBellView } from './rules';
 
 /**
- * Bot „Krämer“ (Porträt wie im Marktplatz): rein reaktiv. Die Spielleitung fragt sie nur, wenn es einen Treffer gibt
+ * Bot „Marktfrau“: rein reaktiv. Die Spielleitung fragt sie nur, wenn es einen Treffer gibt
  * (`currentPlayers`); ihre Bedenkpause ist die Reaktionszeit. Kommt vorher eine neue Karte oder
  * läutet jemand anderes, verfällt der geparkte Zug – so „übersieht“ sie Treffer ganz von selbst.
  */
@@ -19,7 +19,7 @@ const MISS_MS = 6_000;
 
 export const fruitBellBot: BotDefinition<FruitBellState, FruitBellMove, FruitBellView> = {
   id: 'kraemer',
-  name: 'Krämer',
+  name: 'Marktfrau',
   levels: ['easy', 'medium', 'hard'],
   chooseMove({ view }) {
     return { type: 'ring', seen: view.epoch };

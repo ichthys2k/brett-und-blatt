@@ -24,16 +24,20 @@ export const BOT_NAMES: Readonly<Record<string, string>> = {
   'kugelrufer': 'Kugelrufer',
   'landvogt': 'Landvogt',
   'langohr': 'Langohr',
+  'leiterwirt': 'Leiterwirt',
+  'marktfrau': 'Marktfrau',
   'marktschreier': 'Marktschreier',
   'mau-mau-meister': 'Mau-Mau-Meister',
   'mauerbaumeister': 'Mauerbaumeister',
   'merkfant': 'Merkfant',
   'musterelster': 'Musterelster',
   'pokerface': 'Pokerface',
+  'raetselfreund': 'Rätselfreund',
   'rechenfuchs': 'Rechenfuchs',
   'reizkeiler': 'Reizkeiler',
   'renn-ente': 'Renn-Ente',
   'sauspieler': 'Sauspieler',
+  'schatzsucherin': 'Schatzsucherin',
   'schwaben-ass': 'Schwaben-Ass',
   'spuernase': 'Spürnase',
   'steinleger': 'Steinleger',
@@ -80,20 +84,18 @@ const BOT_BY_GAME: Readonly<Record<string, string>> = {
   'kniffel': 'wuerfelkoenig',
   'ligretto': 'flinke-hand',
   'low-flight': 'wolkenspringer',
-  // Zehn Stufen (#700): vorläufig der Kartenmischer, ein eigenes Porträt folgt mit dem Wappen.
-  'ten-stages': 'kartenmischer',
+  'ten-stages': 'leiterwirt',
   'ludo': 'wuerfelmeister',
   'maexle': 'wuerfelfuchs',
   'market-stalls': 'marktschreier',
   'marketplace': 'kraemer',
-  // Obstglocke (#773): vorläufig der Krämer, bis ein eigenes Porträt gemalt ist.
-  'fruit-bell': 'kraemer',
+  'fruit-bell': 'marktfrau',
+  'treasure-ladder': 'schatzsucherin',
   'mole-tunnels': 'wuehlmaus',
   'mau-mau': 'mau-mau-meister',
   'number-wall': 'mauerbaumeister',
   'pairs': 'merkfant',
-  // Wissensrad (#762): vorläufig die Eule mit dem Buch, als „Rätselfreund“; ein eigenes Porträt folgt mit W4.
-  'knowledge-wheel': 'bibelkenner',
+  'knowledge-wheel': 'raetselfreund',
   'whisper-wood': 'merkfant',
   'poker': 'pokerface',
   'president': 'kartenkanzler',
@@ -130,7 +132,6 @@ export const botPortraitId = (gameId: string | null | undefined): string => (gam
 /** Bots, die ein Porträt teilen, aber einen eigenen Namen tragen (#311). */
 const NAME_BY_GAME: Readonly<Record<string, string>> = {
   'ultimate-tic-tac-toe': 'Würfelprobe',
-  'knowledge-wheel': 'Rätselfreund',
 };
 
 /** Name des Bots eines Spiels, z. B. „Admiral“. */

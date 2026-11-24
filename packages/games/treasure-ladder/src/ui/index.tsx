@@ -15,6 +15,7 @@ import {
   type Lifeline,
 } from '../rules';
 import { OPTION_LETTERS } from '../describe';
+import { lifelineImage, paintImage } from './bilder';
 import './styles.css';
 
 const LIFELINE_ICONS: Record<Lifeline, string> = {
@@ -35,8 +36,10 @@ function TreasureSymbol({ className }: { className?: string }) {
 /** Die Leiter: Stufe 15 oben, Sicherheitsstufen hervorgehoben, die aktuelle Stufe leuchtet. */
 function Ladder({ view }: { view: LadderState }) {
   const safe = safeStages(view.variant);
+  const tower = paintImage('turm');
+  const lock = paintImage('sicherheit');
   return (
-    <ol className="sl-ladder" aria-label="Leiter der Goldtaler" reversed>
+    <ol className="sl-ladder" aria-label="Leiter der Goldtaler" reversed style={{ '--sl-turm': tower ? `url(${tower})` : 'none' } as CSSProperties}>
       {PRIZES.map((prize, index) => {
         const stage = index + 1;
         const reached = stage < view.stage || (stage === view.stage && view.phase !== 'question' && view.outcome !== 'lost' && view.outcome !== 'quit');
@@ -50,7 +53,10 @@ function Ladder({ view }: { view: LadderState }) {
             aria-current={state === 'current' ? 'step' : undefined}
             style={{ '--sl-i': stage } as CSSProperties}
           >
-            <span className="sl-rung-stage">{stage}</span>
+            <span className="sl-rung-stage">
+              {lock && safe.includes(stage) && <img className="sl-art sl-rung-lock" src={lock} alt="" draggable={false} />}
+              {stage}
+            </span>
             <span className="sl-rung-prize">{formatTaler(prize)}</span>
           </li>
         );
@@ -94,6 +100,9 @@ function Board({ view, legalMoves, onMove }: BoardProps<LadderState, LadderMove>
   };
 
   const over = view.phase === 'over';
+  const coin = paintImage('taler');
+  const hostess = paintImage('wirtin');
+  const chest = view.outcome === 'won' ? paintImage('truhe') : view.winnings > 0 ? paintImage('taler') : paintImage('truhe-zu');
   const revealed = view.phase !== 'question';
 
   return (
@@ -102,13 +111,19 @@ function Board({ view, legalMoves, onMove }: BoardProps<LadderState, LadderMove>
       <div className="sl-main">
         <div className="sl-header">
           <span className="sl-pill">Stufe {view.stage} von {STAGES}</span>
-          <span className="sl-pill sl-pill-gold">Frage um {formatTaler(prizeNow)} Taler</span>
+          <span className="sl-pill sl-pill-gold">
+            {coin && <img className="sl-art sl-coin" src={coin} alt="" draggable={false} />}
+            Frage um {formatTaler(prizeNow)} Taler
+          </span>
           <span className="sl-pill" title="So viel nimmst du mit, wenn du jetzt aussteigst">Sicher: {formatTaler(view.phase === 'question' ? secured : view.winnings)}</span>
         </div>
 
         {over && (
           <div className="sl-result bub-game-panel" role="status" data-outcome={view.outcome ?? undefined}>
-            <div className="sl-result-icon" aria-hidden="true">{view.outcome === 'won' ? '👑' : view.winnings > 0 ? '💰' : '🕳️'}</div>
+            <div className="sl-result-icon" aria-hidden="true">
+              {chest && <img className="sl-art sl-result-art" src={chest} alt="" draggable={false} />}
+              <span className="sl-glyph">{view.outcome === 'won' ? '👑' : view.winnings > 0 ? '💰' : '🕳️'}</span>
+            </div>
             <h2 className="sl-result-title">
               {view.outcome === 'won'
                 ? 'Ganz oben! Eine Million Goldtaler!'
@@ -122,6 +137,7 @@ function Board({ view, legalMoves, onMove }: BoardProps<LadderState, LadderMove>
         )}
 
         <div className="sl-question bub-game-panel" aria-live="polite">
+          {hostess && <img className="sl-art sl-hostess" src={hostess} alt="" draggable={false} />}
           <span className="sl-category">{q.category}</span>
           <p className="sl-prompt">{q.prompt}</p>
           {q.emojis && <p className="sl-emojis" aria-label={`Emojis: ${q.emojis}`}>{q.emojis}</p>}
@@ -145,7 +161,10 @@ function Board({ view, legalMoves, onMove }: BoardProps<LadderState, LadderMove>
                     title={LIFELINE_NAMES[lifeline]}
                     onClick={() => onMove(move)}
                   >
-                    <span className="sl-lifeline-icon" aria-hidden="true">{LIFELINE_ICONS[lifeline]}</span>
+                    <span className="sl-lifeline-icon" aria-hidden="true">
+                      {lifelineImage(lifeline) && <img className="sl-art sl-lifeline-art" src={lifelineImage(lifeline)} alt="" draggable={false} />}
+                      <span className="sl-glyph">{LIFELINE_ICONS[lifeline]}</span>
+                    </span>
                     <span className="sl-lifeline-name">{LIFELINE_NAMES[lifeline]}</span>
                   </button>
                 );

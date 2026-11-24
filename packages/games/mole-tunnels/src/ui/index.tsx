@@ -7,7 +7,7 @@
  * Klänge laufen über `gameUi.sounds`. Alles Bewegte ist reine Anzeige: nichts wartet darauf, und bei
  * `prefers-reduced-motion` springt alles sofort. Alle Klassen tragen das Präfix mt-.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent as ReactFocusEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent as ReactFocusEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import type { SeatId } from '@brett-und-blatt/engine';
 import { teilImage, type TeilName } from '@brett-und-blatt/game-turnip-patch/teile';
 import { FitBox, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
@@ -33,6 +33,7 @@ import {
   type Rot,
   type Tile,
 } from '../rules';
+import { paintImage, tilePaint } from './bilder';
 import { arrowCenter, hareSlots, openingNames, pushRing, type PushSpot } from './helpers';
 import { useMoveFx } from './useMoveFx';
 import './styles.css';
@@ -130,9 +131,37 @@ function TileArt({ tile, fixed, fx }: { tile: Tile; fixed: boolean; fx?: TileFx 
   const turnipUrl = teilImage('ruebe');
   const moleUrl = teilImage('maulwurf');
   const small = tile.mole;
+  const clip = useId();
+  const paint = tilePaint(tile.kind, tile.rot);
+  const moleArt = paintImage('maulwurfshuegel');
+  const turnipArt = paintImage('ruebe');
   return (
     <svg className="mt-art" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-      <rect className={fixed ? 'mt-soil mt-soil-fixed' : 'mt-soil'} x="1" y="1" width="98" height="98" rx="8" />
+      {paint && (
+        <>
+          <clipPath id={clip}>
+            <rect x="1" y="1" width="98" height="98" rx="8" />
+          </clipPath>
+          <g className="mt-paint" clipPath={`url(#${clip})`}>
+            <image href={paint.url} x="0" y="0" width="100" height="100" transform={`rotate(${paint.degrees} 50 50)`} />
+          </g>
+        </>
+      )}
+      <g className="mt-drawn">
+        <rect className={fixed ? 'mt-soil mt-soil-fixed' : 'mt-soil'} x="1" y="1" width="98" height="98" rx="8" />
+        <g className="mt-rim">
+          {arms.map((arm) => (
+            <line key={arm.bit} x1="50" y1="50" x2={arm.x} y2={arm.y} />
+          ))}
+          <circle cx="50" cy="50" r="23" />
+        </g>
+        <g className="mt-way">
+          {arms.map((arm) => (
+            <line key={arm.bit} x1="50" y1="50" x2={arm.x} y2={arm.y} />
+          ))}
+          <circle cx="50" cy="50" r="19" />
+        </g>
+      </g>
       {fixed && (
         <g className="mt-stud">
           <circle cx="9" cy="9" r="4" />
@@ -141,50 +170,47 @@ function TileArt({ tile, fixed, fx }: { tile: Tile; fixed: boolean; fx?: TileFx 
           <circle cx="91" cy="91" r="4" />
         </g>
       )}
-      <g className="mt-rim">
-        {arms.map((arm) => (
-          <line key={arm.bit} x1="50" y1="50" x2={arm.x} y2={arm.y} />
-        ))}
-        <circle cx="50" cy="50" r="23" />
-      </g>
-      <g className="mt-way">
-        {arms.map((arm) => (
-          <line key={arm.bit} x1="50" y1="50" x2={arm.x} y2={arm.y} />
-        ))}
-        <circle cx="50" cy="50" r="19" />
-      </g>
       {tile.mole && (
         <>
           <rect className="mt-mole-shade" x="1" y="1" width="98" height="98" rx="8" />
-          {moleUrl ? (
-            <image className="mt-pic" href={moleUrl} x="12" y="14" width="76" height="76" />
-          ) : (
-            <g transform="translate(50 52) scale(1.2)">
-              <MoleShape />
-            </g>
-          )}
+          {moleArt && <image className="mt-fig-paint" href={moleArt} x="10" y="10" width="80" height="80" />}
+          <g className="mt-fig-old">
+            {moleUrl ? (
+              <image className="mt-pic" href={moleUrl} x="12" y="14" width="76" height="76" />
+            ) : (
+              <g transform="translate(50 52) scale(1.2)">
+                <MoleShape />
+              </g>
+            )}
+          </g>
         </>
       )}
       {tile.turnip && (
         <g className={fx === 'sprout' ? 'mt-fx-sprout' : undefined}>
-          {turnipUrl ? (
-            <image className="mt-pic" href={turnipUrl} x={small ? 56 : 20} y={small ? 4 : 12} width={small ? 40 : 60} height={small ? 40 : 60} />
-          ) : (
-            <g transform={`translate(${small ? 76 : 50} ${small ? 26 : 42}) scale(${small ? 0.6 : 0.95})`}>
-              <TurnipShape />
-            </g>
-          )}
+          {turnipArt && <image className="mt-fig-paint" href={turnipArt} x={small ? 56 : 20} y={small ? 4 : 12} width={small ? 40 : 60} height={small ? 40 : 60} />}
+          <g className="mt-fig-old">
+            {turnipUrl ? (
+              <image className="mt-pic" href={turnipUrl} x={small ? 56 : 20} y={small ? 4 : 12} width={small ? 40 : 60} height={small ? 40 : 60} />
+            ) : (
+              <g transform={`translate(${small ? 76 : 50} ${small ? 26 : 42}) scale(${small ? 0.6 : 0.95})`}>
+                <TurnipShape />
+              </g>
+            )}
+          </g>
         </g>
       )}
       {fx === 'harvest' && (
         <g className="mt-fx-harvest">
-          {turnipUrl ? (
-            <image href={turnipUrl} x="20" y="12" width="60" height="60" />
-          ) : (
-            <g transform="translate(50 42) scale(0.95)">
-              <TurnipShape />
-            </g>
-          )}
+          {turnipArt && <image className="mt-fig-paint" href={turnipArt} x="20" y="12" width="60" height="60" />}
+          <g className="mt-fig-old">
+            {turnipUrl ? (
+              <image href={turnipUrl} x="20" y="12" width="60" height="60" />
+            ) : (
+              <g transform="translate(50 42) scale(0.95)">
+                <TurnipShape />
+              </g>
+            )}
+          </g>
         </g>
       )}
       {fx === 'harvest' && <circle className="mt-fx-ring" cx="50" cy="50" r="30" />}
@@ -260,6 +286,7 @@ type PointerKind = 'mouse' | 'touch' | 'pen' | 'key';
 
 function Board({ view, legalMoves, onMove, hint, seatNames, events }: BoardProps<MoleState, MoleMove>) {
   const n = view.size;
+  const rand = paintImage('rand');
   const over = result(view) !== null;
   const yourMove = legalMoves.length > 0 && !over;
   const canPush = yourMove && view.phase === 'push';
@@ -417,7 +444,7 @@ function Board({ view, legalMoves, onMove, hint, seatNames, events }: BoardProps
   const hintText = hint && yourMove ? `Tipp: ${describeMove(view, hint)}` : null;
 
   const field = (
-    <div className="mt-board" style={{ '--mt-n': n } as CSSProperties}>
+    <div className="mt-board" style={{ '--mt-n': n, '--mt-rand': rand ? `url(${rand})` : 'none' } as CSSProperties}>
       <div className="mt-field" role="group" aria-label={`Spielfeld, ${n} mal ${n} Teile`}>
         {chosen && (
           <div

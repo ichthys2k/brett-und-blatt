@@ -6,10 +6,11 @@
  * Mehrere Menschen an einem Gerät (`humanSeats`): jeder bekommt am Rand seine eigene Glocke,
  * die obere Hälfte ist um 180° gedreht (gegenüber am Tablet).
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
 import type { BoardProps, GameUi } from '@brett-und-blatt/ui';
 import { FRUITS, cardText, face, fruitSums, signRange, viewTops, type FruitBellMove, type FruitBellView } from '../rules';
+import { bellImage, fruitImage, signImage } from './bilder';
 import './styles.css';
 
 /** Plätze der Früchte im 3×3-Raster wie auf einem Würfel. */
@@ -27,11 +28,13 @@ function FruitCard({ card, flash, label }: { card: number | null; flash: Flash; 
   if (card === null) return <div className="og-card og-card-empty" role="img" aria-label={`${label}: keine Karte`} />;
   const { fruit, count } = face(card);
   const lit = flash?.kind === 'ok' && flash.fruit === fruit;
+  const art = fruitImage(FRUITS[fruit]!.id);
   return (
     <div key={card} className={`og-card og-pop og-fruit-${FRUITS[fruit]!.id}${lit ? ' og-lit' : ''}`} role="img" aria-label={`${label}: ${cardText(card)}`}>
       {PIPS[count]!.map(([x, y], i) => (
         <span key={i} className="og-pip" style={{ gridColumn: x + 1, gridRow: y + 1 }} aria-hidden="true">
-          {FRUITS[fruit]!.emoji}
+          {art && <img className="og-pip-art" src={art} alt="" draggable={false} />}
+          <span className="og-pip-emoji">{FRUITS[fruit]!.emoji}</span>
         </span>
       ))}
     </div>
@@ -39,14 +42,18 @@ function FruitCard({ card, flash, label }: { card: number | null; flash: Flash; 
 }
 
 function BellIcon() {
+  const art = bellImage();
   return (
-    <svg viewBox="0 0 100 100" aria-hidden="true" className="og-bell-svg">
-      <rect x="18" y="86" width="64" height="8" rx="4" className="og-bell-base" />
-      <path d="M50 14c-17 0-26 14-26 32v18l-8 14h68l-8-14V46c0-18-9-32-26-32z" className="og-bell-body" />
-      <circle cx="50" cy="12" r="5" className="og-bell-knob" />
-      <circle cx="50" cy="84" r="6" className="og-bell-clapper" />
-      <path d="M36 30c3-6 8-9 14-9" className="og-bell-shine" />
-    </svg>
+    <>
+      {art && <img className="og-bell-art" src={art} alt="" draggable={false} />}
+      <svg viewBox="0 0 100 100" aria-hidden="true" className="og-bell-svg">
+        <rect x="18" y="86" width="64" height="8" rx="4" className="og-bell-base" />
+        <path d="M50 14c-17 0-26 14-26 32v18l-8 14h68l-8-14V46c0-18-9-32-26-32z" className="og-bell-body" />
+        <circle cx="50" cy="12" r="5" className="og-bell-knob" />
+        <circle cx="50" cy="84" r="6" className="og-bell-clapper" />
+        <path d="M36 30c3-6 8-9 14-9" className="og-bell-shine" />
+      </svg>
+    </>
   );
 }
 
@@ -74,7 +81,7 @@ function Bell({ view, zone, names, big, shake, autoFocus }: { view: FruitBellVie
     <button
       ref={ref}
       type="button"
-      className={`og-bell${big ? ' og-bell-big' : ''}${shake ? ' og-shake' : ''}${locked ? ' og-bell-locked' : ''}`}
+      className={`og-bell${bellImage() ? ' og-bell-painted' : ''}${big ? ' og-bell-big' : ''}${shake ? ' og-shake' : ''}${locked ? ' og-bell-locked' : ''}`}
       disabled={disabled}
       aria-label={label}
       onPointerDown={(e) => {
@@ -172,14 +179,14 @@ export function FruitBellBoard({ view, onMove, viewer, seatNames, humanSeats, ev
 
       <div className="og-head">
         {view.options.rule === 'sign' ? (
-          <div className="og-sign" aria-label={`Marktschild: Zielzahl ${view.target}`} title={`Zielzahl zwischen ${signRange(view.players.length).join(' und ')}`}>
+          <div className="og-sign" style={{ '--og-schild': signImage() ? `url(${signImage()})` : 'none' } as CSSProperties} aria-label={`Marktschild: Zielzahl ${view.target}`} title={`Zielzahl zwischen ${signRange(view.players.length).join(' und ')}`}>
             <span>Ziel</span>
             <b key={view.target} className="og-pop">
               {view.target}
             </b>
           </div>
         ) : (
-          <div className="og-sign og-sign-plain">{view.options.rule === 'pair' ? '👯 Paar' : '5'}</div>
+          <div className="og-sign og-sign-plain" style={{ '--og-schild': signImage() ? `url(${signImage()})` : 'none' } as CSSProperties}>{view.options.rule === 'pair' ? '👯 Paar' : '5'}</div>
         )}
         <div className="og-status" aria-live="polite">
           {statusText(view, seatNames)}

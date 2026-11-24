@@ -421,3 +421,54 @@
       repeating-linear-gradient(90deg, #6b4423 0 22px, #5f3b1d 22px 44px);
   }
 }
+
+/* Gemalte Teile (#783): nur im Aussehen „Taverne“; dort verschwindet die gezeichnete Form daneben.
+   Im Aussehen „Schlicht“ und bei hohem Kontrast bleibt die Zeichnung. */
+.og-pip-art,
+.og-bell-art {
+  display: none;
+}
+
+[data-look='tavern'] .og-pip-art {
+  display: block;
+  width: calc(var(--og-card) * 0.3);
+  height: calc(var(--og-card) * 0.3);
+  object-fit: contain;
+  pointer-events: none;
+}
+
+[data-look='tavern'] .og-pip-art ~ .og-pip-emoji {
+  display: none;
+}
+
+[data-look='tavern'] .og-bell-painted {
+  background: none;
+  box-shadow: none;
+}
+
+[data-look='tavern'] .og-bell-painted:active:not(:disabled) {
+  box-shadow: none;
+}
+
+[data-look='tavern'] .og-bell-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 4px rgb(0 0 0 / 0.35));
+}
+
+[data-look='tavern'] .og-bell-art ~ .og-bell-svg {
+  display: none;
+}
+
+/* Marktschild: das gemalte Holzschild trägt die Zielzahl. */
+[data-look='tavern'] .og-sign {
+  min-width: 5.6rem;
+  padding: 1.1rem 1.4rem;
+  border: 0;
+  background: var(--og-schild, none) center / 100% 100% no-repeat;
+  box-shadow: none;
+  color: #3d2610;
+}

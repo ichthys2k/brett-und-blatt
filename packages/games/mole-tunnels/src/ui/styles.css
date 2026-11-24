@@ -922,3 +922,27 @@
     min-height: 40px;
   }
 }
+
+/* Gemalte Teile (#785): nur im Aussehen „Taverne“; dort verschwindet die gezeichnete Form daneben.
+   Im Aussehen „Schlicht“ und bei hohem Kontrast bleibt die gezeichnete Fassung. */
+.mt-paint,
+.mt-fig-paint {
+  display: none;
+}
+
+[data-look='tavern'] .mt-paint,
+[data-look='tavern'] .mt-fig-paint {
+  display: inline;
+}
+
+[data-look='tavern'] .mt-paint ~ .mt-drawn,
+[data-look='tavern'] .mt-fig-paint ~ .mt-fig-old {
+  display: none;
+}
+
+/* Rasenrand rundum: das nahtlose Muster füllt den Rahmen, die Pfeile liegen darauf. */
+[data-look='tavern'] .mt-board {
+  background-color: #6f8f45;
+  background-image: var(--mt-rand, none);
+  background-size: 220px 220px;
+}

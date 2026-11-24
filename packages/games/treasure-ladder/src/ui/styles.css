@@ -390,3 +390,79 @@
     display: none;
   }
 }
+
+/* Gemalte Teile (#769): nur im Aussehen „Taverne“; dort verschwindet die Zeichnung (Emoji) daneben.
+   Im Aussehen „Schlicht“ und bei hohem Kontrast bleibt die Zeichnung. */
+.sl-art {
+  display: none;
+}
+
+[data-look='tavern'] .sl-art {
+  display: inline-block;
+  pointer-events: none;
+}
+
+[data-look='tavern'] .sl-art ~ .sl-glyph {
+  display: none;
+}
+
+[data-look='tavern'] .sl-lifeline-art {
+  width: 2.2rem;
+  height: 2.2rem;
+  object-fit: contain;
+}
+
+[data-look='tavern'] .sl-result-art {
+  width: 5rem;
+  height: 5rem;
+  object-fit: contain;
+}
+
+[data-look='tavern'] .sl-coin {
+  width: 1.3em;
+  height: 1.3em;
+  margin-right: 0.3em;
+  vertical-align: -0.3em;
+  object-fit: contain;
+}
+
+[data-look='tavern'] .sl-rung-lock {
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.25em;
+  vertical-align: -0.2em;
+  object-fit: contain;
+}
+
+/* Die Wirtin stellt die Frage: kleines rundes Porträt links oben in der Fragekarte. */
+[data-look='tavern'] .sl-question {
+  position: relative;
+}
+
+[data-look='tavern'] .sl-hostess {
+  float: left;
+  width: 4.2rem;
+  height: 4.2rem;
+  margin: 0 0.7rem 0.2rem 0;
+  border-radius: 50%;
+  border: 2px solid var(--color-line);
+  object-fit: cover;
+  object-position: 50% 22%;
+}
+
+/* Die Leiter steht im Turm: gemalter Schacht hinter den Sprossen, abgedunkelt, damit die Zahlen lesbar bleiben. */
+[data-look='tavern'] .sl-ladder {
+  background:
+    linear-gradient(rgb(18 12 8 / 0.62), rgb(18 12 8 / 0.62)),
+    var(--sl-turm, none) center / cover no-repeat,
+    var(--color-surface);
+  color: #f6ead5;
+}
+
+[data-look='tavern'] .sl-ladder .sl-rung {
+  color: #e6d6bb;
+}
+
+[data-look='tavern'] .sl-ladder .sl-rung[data-safe] {
+  color: #ffe9b3;
+}
