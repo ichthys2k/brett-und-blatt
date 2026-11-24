@@ -1,4 +1,4 @@
-import { Rng, type Actor, type GameEvent, type MoveResult, type Options, type Result, type SeatId } from '@brett-und-blatt/engine';
+import { Rng, decodeLearnOption, learnOptionSpec, type Actor, type GameEvent, type MoveResult, type Options, type Result, type SeatId, type TermItem } from '@brett-und-blatt/engine';
 import {
   ALPHABET,
   WORD_LISTS,
@@ -47,7 +47,32 @@ export interface HangmanState {
   displayWords: string[];
   /** Im Modus `coop` genau 1 gemeinsames Brett (`boards[0]`), im Modus `race` 1 Brett je Sitzplatz. */
   boards: WordBoardState[];
+  /**
+   * Eigener Lernstoff (#795): Name des Stoffs, je Runde der Hinweis (die Sicht zeigt nur die schon erreichten Runden), die Karteikarte je
+   * Runde und je gelöstes oder verlorenes Wort, wer es hatte.
+   */
+  own?: string;
+  hints?: string[];
+  rows?: string[];
+  learned?: { row: string; seat: SeatId; won: boolean }[];
 }
+
+/** So viele Wörter braucht eigener Stoff mindestens (eine Partie hat 3 bis 5 Runden). */
+export const HANGMAN_LEARN_MIN = 3;
+
+/** Eigene Begriffe als Wörter mit Hinweis: nur Buchstaben, Leerzeichen und Bindestrich, 3 bis 24 Zeichen, mit Erklärung oder Hinweis. */
+export function hangmanWordsFromLearn(items: readonly TermItem[]): { word: string; hint: string; row: string }[] {
+  return items.flatMap((item) => {
+    const word = item.term.trim();
+    const hint = item.explanation ?? item.hints[0] ?? '';
+    const normalized = normalizeWord(word);
+    const letters = [...normalized].filter(isGuessableChar).length;
+    if (!hint || letters < 3 || word.length > 24 || ![...normalized].every((ch) => isGuessableChar(ch) || ch === ' ' || ch === '-')) return [];
+    return [{ word, hint, row: item.id }];
+  });
+}
+
+export const learnOption = learnOptionSpec(['term'], HANGMAN_LEARN_MIN);
 
 export type HangmanMove = {
   type: 'guess';
@@ -81,8 +106,11 @@ export function setup(seats: number, options: Options, seed: string): HangmanSta
   const totalRounds = [3, 4, 5].includes(Number(options.rounds)) ? Number(options.rounds) : 3;
 
   const rng = Rng.fromSeed(seed, 'hangman-words');
+  const decoded = decodeLearnOption(options.lern, HANGMAN_LEARN_MIN);
+  const ownWords = decoded?.kind === 'term' ? hangmanWordsFromLearn(decoded.items as TermItem[]) : [];
+  const own = ownWords.length >= HANGMAN_LEARN_MIN ? rng.shuffle(ownWords).slice(0, totalRounds) : null;
   const pool = WORD_LISTS[category];
-  const chosenDisplay = rng.shuffle([...pool]).slice(0, totalRounds);
+  const chosenDisplay = own ? own.map((w) => w.word) : rng.shuffle([...pool]).slice(0, totalRounds);
   const secretWords = chosenDisplay.map((w) => normalizeWord(w));
   const firstWord = secretWords[0] ?? 'SCHMETTERLING';
 
@@ -101,7 +129,18 @@ export function setup(seats: number, options: Options, seed: string): HangmanSta
     secretWords,
     displayWords: chosenDisplay,
     boards,
+    ...(own && decoded ? { own: decoded.name, hints: own.map((w) => w.hint), rows: own.map((w) => w.row), learned: [] } : {}),
   };
+}
+
+/** Der Hinweis zur Runde eines Bretts (eigener Stoff), sonst null. */
+export function hintOf(state: HangmanState, board: WordBoardState): string | null {
+  return state.hints?.[board.roundIndex] ?? null;
+}
+
+/** Für den Karteikasten (#795): je Wort dieses Platzes (im Miteinander: jedes Wort), ob es gelöst wurde. */
+export function learningReport(state: HangmanState, seat: SeatId): { row: string; sure: boolean }[] {
+  return (state.learned ?? []).filter((l) => state.mode === 'coop' || l.seat === seat).map((l) => ({ row: l.row, sure: l.won }));
 }
 
 export function currentPlayers(state: HangmanState): Actor[] {
@@ -244,12 +283,15 @@ export function applyMove(
 
   const nextBoards = state.boards.slice();
   nextBoards[boardIdx] = nextBoard;
+  const row = (wordSolved || wordLost) && state.rows ? state.rows[board.roundIndex] : undefined;
+  const learned = row && state.learned ? { learned: [...state.learned, { row, seat: actor, won: wordSolved }] } : {};
 
   const nextTurn = state.mode === 'coop' ? (state.currentTurn + 1) % state.seats : state.currentTurn;
 
   return {
     state: {
       ...state,
+      ...learned,
       currentTurn: nextTurn,
       scores: nextScores,
       boards: nextBoards,
@@ -263,7 +305,10 @@ export function applyMove(
  * Im Wettrennen (`race`) sieht jeder sein eigenes Brett vollständig, während auf fremden Brettern
  * die bereits aufgedeckten Buchstaben als `•` erscheinen (Fortschritt sichtbar, Buchstaben geheim).
  */
-export function playerView(state: HangmanState, viewer: SeatId | 'spectator'): HangmanState {
+export function playerView(full: HangmanState, viewer: SeatId | 'spectator'): HangmanState {
+  // Hinweise nur bis zur weitesten erreichten Runde – künftige verrieten die nächsten Wörter.
+  const reached = Math.max(...full.boards.map((b) => b.roundIndex));
+  const state = full.hints ? { ...full, hints: full.hints.slice(0, reached + 1) } : full;
   if (state.mode === 'coop') {
     return {
       ...state,

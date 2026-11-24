@@ -150,3 +150,12 @@ export function sampleHidden(view: BlackPeterState, seat: SeatId, rng: Rng): Bla
   let next = 0;
   return { ...view, hands: view.hands.map((hand, s) => (s === seat ? hand : hand.map(() => shuffled[next++] ?? { pair: 999, side: 'a' }))), rng: rng.state };
 }
+
+/** Für den Karteikasten (#795): Bei eigenem Paket zählt jedes Paar, das dieser Platz abgelegt hat, als Gut. */
+export function learningReport(state: BlackPeterState, seat: SeatId): { row: string; sure: boolean }[] {
+  if (!state.custom) return [];
+  return state.discarded.flatMap((d) => {
+    const row = d.seat === seat ? (state.custom![d.pair] as { id?: string } | undefined)?.id : undefined;
+    return row ? [{ row, sure: true }] : [];
+  });
+}

@@ -3,7 +3,7 @@ import { PackPicker, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { renderSVG } from 'uqr';
 import { LETTERS, NUMBERS, callOf, columnOf, entryIds, faceOf } from '../content';
-import { CALLER, canCall, drawnIds, hasCard, isPlaying, missing, type BingoMove, type BingoState } from '../rules';
+import { learningReport, CALLER, canCall, drawnIds, hasCard, isPlaying, missing, type BingoMove, type BingoState } from '../rules';
 import './styles.css';
 
 const SEAT_COLORS = ['#d6336c', '#1c7ed6', '#2f9e44', '#f08c00', '#7048e8', '#0c8599', '#e8590c', '#5c940d', '#ae3ec9', '#495057'];
@@ -404,6 +404,8 @@ function BingoSetup({ options, setOption }: { options: Record<string, string>; s
 }
 
 export const gameUi: GameUi<BingoState, BingoMove> = {
+  // Eigenes Paket (#795): abgelegte bzw. markierte Paare gehen an den Karteikasten.
+  learning: { report: learningReport },
   Board,
   SetupExtra: BingoSetup,
   SeatSymbol,

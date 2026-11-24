@@ -267,3 +267,18 @@ export function eventView(event: GameEvent, seat: SeatId | 'spectator'): GameEve
 export function playerView(state: BingoState, _seat: SeatId | 'spectator'): BingoState {
   return { ...state, order: drawnIds(state) };
 }
+
+/**
+ * Für den Karteikasten (#795): Bei eigenem Paket zählt jeder schon gezogene Eintrag auf der eigenen Karte – markiert ist Gut, übersehen ist
+ * Schwer. Ohne Kennung der Karteikarte (mitgelieferte Pakete) bleibt der Bericht leer.
+ */
+export function learningReport(state: BingoState, seat: SeatId): { row: string; sure: boolean }[] {
+  const card = state.cards[seat];
+  if (!state.custom || !card || card.length === 0) return [];
+  const drawn = new Set(state.order.slice(0, state.drawn));
+  return card.flatMap((id, cell) => {
+    if (id === null || !drawn.has(id)) return [];
+    const row = (state.custom![id] as { id?: string } | undefined)?.id;
+    return row ? [{ row, sure: state.marks[seat]?.[cell] ?? false }] : [];
+  });
+}

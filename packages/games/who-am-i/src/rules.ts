@@ -1,5 +1,9 @@
 import {
   Rng,
+  decodeLearnOption,
+  learnOptionSpec,
+  type ProfileItem,
+  type TermItem,
   castBallot,
   cleanEntry,
   findWord,
@@ -18,7 +22,7 @@ import {
   type TimePresets,
   type VoteBox,
 } from '@brett-und-blatt/engine';
-import { packById, termOf, truthOf, type WhoPack, type WhoTerm } from './catalog';
+import { packById, termOf, truthOf, type WhoPack, type WhoQuestion, type WhoTerm } from './catalog';
 
 export type WhoMode = 'catalog' | 'free';
 export type WhoPhase = 'ask' | 'answer' | 'done';
@@ -54,6 +58,59 @@ export interface WhoState {
   history: HistoryEntry[][];
   /** Reihenfolge, in der Plätze ihren Begriff erraten haben. */
   solveOrder: SeatId[];
+  /**
+   * Eigener Lernstoff (#795): das Paket dieser Partie, auch in der Sicht (wie der mitgelieferte Katalog); geheim bleibt nur der eigene
+   * Begriff. Die Begriffe tragen die Kennung ihrer Karteikarte als `id`.
+   */
+  ownPack?: WhoPack;
+}
+
+/** So viele Begriffe braucht eigener Stoff mindestens (wie die mitgelieferten Pakete). */
+export const WHO_LEARN_MIN = 10;
+
+const fmtNumber = (n: number) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100).replace('.', ','));
+
+/**
+ * Eigener Stoff als Paket: Bei Begriffen sind ihre Hinweise die Fragen mit der Antwort „Ja“ (wie im mitgelieferten Katalog). Bei
+ * Steckbriefen entstehen Ja/Nein-Fragen aus den Werten („Gewicht: mehr als 190 kg?“ an der Mitte aller Werte) und aus der Gruppe.
+ */
+export function whoPackFromLearn(items: readonly (TermItem | ProfileItem)[], name: string): WhoPack | null {
+  const questions: WhoQuestion[] = [];
+  const idOf = new Map<string, string>();
+  const ask = (text: string): string => {
+    let id = idOf.get(text);
+    if (!id) {
+      id = `f${questions.length + 1}`;
+      idOf.set(text, id);
+      questions.push({ id, text });
+    }
+    return id;
+  };
+  const profiles = items.filter((i): i is ProfileItem => i.kind === 'profile');
+  const cut = new Map<string, { at: number; unit: string }>();
+  for (const label of new Set(profiles.flatMap((p) => p.values.map((v) => v.label)))) {
+    const values = profiles.flatMap((p) => p.values.filter((v) => v.label === label)).map((v) => v.value).sort((a, b) => a - b);
+    if (new Set(values).size < 2) continue;
+    const at = values[Math.floor((values.length - 1) / 2)]!;
+    cut.set(label, { at, unit: profiles.flatMap((p) => p.values).find((v) => v.label === label)?.unit ?? '' });
+  }
+  const terms: WhoTerm[] = items.flatMap((item): WhoTerm[] => {
+    if (item.kind === 'term') {
+      const yes = item.hints.map((h) => ask(h.endsWith('?') ? h : `${h}?`));
+      return yes.length ? [{ id: item.id, name: item.term, emoji: item.image ?? '', yes, ...(item.aliases?.length ? { aliases: item.aliases } : {}) }] : [];
+    }
+    const yes: string[] = [];
+    if (item.group) yes.push(ask(`Gehöre ich zu „${item.group}“?`));
+    for (const v of item.values) {
+      const c = cut.get(v.label);
+      if (!c) continue;
+      const id = ask(`${v.label}: mehr als ${fmtNumber(c.at)}${c.unit ? ` ${c.unit}` : ''}?`);
+      if (v.value > c.at) yes.push(id);
+    }
+    return [{ id: item.id, name: item.name, emoji: item.image && !/\.(?:webp|png|jpe?g|svg)$/i.test(item.image) ? item.image : '', yes }];
+  });
+  // Gruppenfragen auch für Steckbriefe anderer Gruppen (Antwort Nein) – stehen schon in `questions`.
+  return terms.length >= WHO_LEARN_MIN && questions.length >= 3 ? { id: 'lern', name, questions, terms } : null;
 }
 
 export type WhoMove =
@@ -97,6 +154,8 @@ export const options: OptionSpec[] = [
       { value: '20', label: '20 (lang)' },
     ],
   },
+  // Eigener Lernstoff (#795): Begriffe mit Hinweisen oder Steckbriefe.
+  learnOptionSpec(['term', 'profile'], WHO_LEARN_MIN),
 ];
 
 export const timePresets: TimePresets = {
@@ -106,15 +165,18 @@ export const timePresets: TimePresets = {
 };
 
 export function packOf(state: WhoState): WhoPack {
-  return packById(state.packId);
+  return state.ownPack ?? packById(state.packId);
 }
 
 export function setup(seats: number, opts: Options, seed: string): WhoState {
   const rng = Rng.fromSeed(seed, 'wer-bin-ich');
-  const pack = packById(opts.pack ?? 'tiere');
+  const decoded = decodeLearnOption(opts.lern, WHO_LEARN_MIN);
+  const ownPack = decoded && (decoded.kind === 'term' || decoded.kind === 'profile') ? whoPackFromLearn(decoded.items as (TermItem | ProfileItem)[], decoded.name) : null;
+  const pack = ownPack && ownPack.terms.length >= seats ? ownPack : packById(opts.pack ?? 'tiere');
   const terms = rng.shuffle(pack.terms.map((t) => t.id)).slice(0, seats);
   const maxTurns = [8, 12, 20].includes(Number(opts.turns)) ? Number(opts.turns) : 12;
   return {
+    ...(pack === ownPack ? { ownPack } : {}),
     seats,
     packId: pack.id,
     mode: opts.mode === 'free' ? 'free' : 'catalog',
@@ -331,6 +393,13 @@ export function sampleHidden(view: WhoState, seat: SeatId, rng: Rng): WhoState {
   const fallback = packOf(view).terms.filter((t) => !taken.has(t.id));
   const pick = rng.pick(options.length > 0 ? options : fallback);
   return { ...view, terms: view.terms.map((t, s) => (s === seat ? pick.id : t)) };
+}
+
+/** Für den Karteikasten (#795): der eigene Begriff am Ende – erraten zählt als Gut, sonst Schwer. */
+export function learningReport(state: WhoState, seat: SeatId): { row: string; sure: boolean }[] {
+  const term = state.terms[seat];
+  if (!state.ownPack || !term || state.phase !== 'done') return [];
+  return [{ row: term, sure: state.solved[seat] ?? false }];
 }
 
 export function timeoutMove(state: WhoState, _seat: SeatId): WhoMove {

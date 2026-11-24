@@ -94,6 +94,7 @@ interface Choice {
   group: string;
   label: string;
   items: LearnItem[];
+  kind: LearnKind;
 }
 
 const lastSegment = (name: string) => name.split(/::| › /).pop()!;
@@ -116,21 +117,24 @@ export function learnChoiceItems(source: LearnSource, deckId: number, kind: Lear
   });
 }
 
-function choicesOf(sources: readonly LearnSource[], kind: LearnKind, min: number): Choice[] {
+function choicesOf(sources: readonly LearnSource[], kinds: readonly LearnKind[], min: number): Choice[] {
   const rng = Rng.fromSeed('auswahl', 'lern');
   const mappings = loadLearnMappings();
   const out: Choice[] = [];
   for (const source of sources) {
     for (const deck of source.col.decks) {
       if (deck.id === 1 && !source.col.notes.some((n) => n.did === 1)) continue;
-      const items = learnChoiceItems(source, deck.id, kind, rng, mappings);
-      if (items.length >= min) out.push({ key: `${source.key}:${deck.id}`, group: source.group, label: deck.name.replace(/^Brett & Blatt::/, '').replace(/::/g, ' › '), items });
+      // Nimmt das Spiel mehrere Lernarten, gilt die mit den meisten Einträgen.
+      const [kind, items] = kinds.map((k) => [k, learnChoiceItems(source, deck.id, k, rng, mappings)] as const).sort((a, b) => b[1].length - a[1].length)[0]!;
+      if (items.length >= min) out.push({ key: `${source.key}:${deck.id}`, group: source.group, label: deck.name.replace(/^Brett & Blatt::/, '').replace(/::/g, ' › '), items, kind });
     }
   }
   return out;
 }
 
-export function LearnPicker({ options, setOption, kind, min }: { options: Record<string, string>; setOption: (id: string, value: string) => void; kind: LearnKind; min: number }) {
+export function LearnPicker({ options, setOption, kind, min }: { options: Record<string, string>; setOption: (id: string, value: string) => void; kind: LearnKind | readonly LearnKind[]; min: number }) {
+  const kinds: readonly LearnKind[] = typeof kind === 'string' ? [kind] : kind;
+  const kindsKey = kinds.join(',');
   const [sources, setSources] = useState<LearnSource[]>(() => ownSource());
   useEffect(() => {
     if (!extraSources) return;
@@ -143,13 +147,14 @@ export function LearnPicker({ options, setOption, kind, min }: { options: Record
       cancelled = true;
     };
   }, []);
-  const choices = useMemo(() => choicesOf(sources, kind, min), [sources, kind, min]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const choices = useMemo(() => choicesOf(sources, kinds, min), [sources, kindsKey, min]);
   const groups = [...new Set(choices.map((c) => c.group))];
   const summary = learnOptionSummary(options[LEARN_OPTION_ID]);
-  const label = LEARN_KIND_LABELS[kind];
+  const label = LEARN_KIND_LABELS[kinds[0]!];
   const choose = (choice: Choice) => {
     const rng = Rng.fromSeed(String(Math.random()), 'mischen');
-    setOption(LEARN_OPTION_ID, encodeLearnOption({ name: lastSegment(choice.label), kind, items: rng.shuffle(choice.items) as never }));
+    setOption(LEARN_OPTION_ID, encodeLearnOption({ name: lastSegment(choice.label), kind: choice.kind, items: rng.shuffle(choice.items) as never }));
   };
   // Vom Hub vorgemerkt: sobald der Stapel in der Liste steht, ist er gewählt.
   useEffect(() => {
@@ -191,7 +196,7 @@ export function LearnPicker({ options, setOption, kind, min }: { options: Record
                 .filter((c) => c.group === group)
                 .map((c) => (
                   <option key={c.key} value={c.key}>
-                    {c.label} ({c.items.length} {c.items.length === 1 ? label.one : label.many})
+                    {c.label} ({c.items.length} {c.items.length === 1 ? LEARN_KIND_LABELS[c.kind].one : LEARN_KIND_LABELS[c.kind].many})
                   </option>
                 ))}
             </optgroup>

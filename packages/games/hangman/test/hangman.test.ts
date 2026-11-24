@@ -1,5 +1,5 @@
 import { resolveOptions, type Options } from '@brett-und-blatt/engine';
-import { gameContractChecks } from '@brett-und-blatt/engine/testing';
+import { gameContractChecks, sampleLearnOptions } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import {
   ALPHABET,
@@ -76,7 +76,23 @@ describe('Galgenmännchen – Regeln & Bot', () => {
 });
 
 describe('Galgenmännchen – Vertrag', () => {
-  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 4], randomGames: 16 })) {
+  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 4], randomGames: 16, extraOptionSets: [sampleLearnOptions('term', 6)] })) {
     test(check.name, check.run, 60_000);
   }
+});
+
+describe('Eigener Lernstoff (#795)', () => {
+  it('rät eigene Begriffe mit Hinweis und meldet sie an den Karteikasten', async () => {
+    const { learningReport, hintOf } = await import('../src');
+    const { resolveOptions } = await import('@brett-und-blatt/engine');
+    let state = gameModule.setup(1, resolveOptions(gameModule, sampleLearnOptions('term', 6, { rounds: '3' })), 'eigen');
+    expect(state.own).toBe('Probestoff');
+    expect(state.displayWords.every((w) => /^Begriff[A-T]{2}$/.test(w))).toBe(true);
+    const view = gameModule.playerView(state, 0);
+    expect(view.secretWords).toEqual([]);
+    expect(hintOf(view, view.boards[0]!)).toMatch(/^Erklärung \d+$/);
+    expect(view.hints).toHaveLength(1);
+    for (const letter of new Set(state.secretWords[0])) state = gameModule.applyMove(state, 0, { type: 'guess', letter }).state;
+    expect(learningReport(gameModule.playerView(state, 0), 0)).toEqual([{ row: expect.stringMatching(/^n-/), sure: true }]);
+  });
 });

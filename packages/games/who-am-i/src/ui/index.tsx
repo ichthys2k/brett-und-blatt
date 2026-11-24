@@ -1,3 +1,5 @@
+import { LearnPicker } from '@brett-und-blatt/ui';
+import { WHO_LEARN_MIN, learningReport } from '../rules';
 /**
  * Oberfläche von „Wer bin ich?“: Begriffe der anderen (der eigene bleibt verdeckt), Fragen,
  * Raten und im freien Modus die Ja-Nein-Vielleicht-Knöpfe der Mitspieler.
@@ -193,6 +195,9 @@ function Board({ view, viewer, legalMoves, onMove, seatNames }: BoardProps<WhoSt
 }
 
 export const gameUi: GameUi<WhoState, WhoMove> = {
+  // Eigener Lernstoff (#795): Begriffe mit Hinweisen oder Steckbriefe; der erratene Begriff geht an den Karteikasten.
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind={['term', 'profile']} min={WHO_LEARN_MIN} />,
+  learning: { report: learningReport },
   Board,
   SeatSymbol,
   seatLabel: (seat) => `Platz ${seat + 1}`,

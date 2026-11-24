@@ -2,7 +2,7 @@ import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
 import { SeatRing, CardFan, ContentCard, PackPicker, useElementSize, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { faceOf, PETER } from '../content';
-import { sourceOf, type BlackPeterMove, type BlackPeterState, type Card } from '../rules';
+import { learningReport, sourceOf, type BlackPeterMove, type BlackPeterState, type Card } from '../rules';
 import './styles.css';
 
 const SEAT_COLORS = ['#d6336c', '#1c7ed6', '#2f9e44', '#f08c00', '#7048e8', '#0c8599'];
@@ -191,6 +191,8 @@ function PeterSetup({ options, setOption }: { options: Record<string, string>; s
 }
 
 export const gameUi: GameUi<BlackPeterState, BlackPeterMove> = {
+  // Eigenes Paket (#795): abgelegte bzw. markierte Paare gehen an den Karteikasten.
+  learning: { report: learningReport },
   Board,
   SetupExtra: PeterSetup,
   seatsAround: true,

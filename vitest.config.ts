@@ -1,5 +1,5 @@
 import { defineConfig } from 'vitest/config';
-import { ankiText } from './apps/web/ankitext';
+import { ankiText } from './apps/web/ankitext.ts';
 
 export default defineConfig({
   // Inhaltsdateien als Anki-Text (`content/**/*.txt`, #792).
