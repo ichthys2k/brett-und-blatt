@@ -2032,6 +2032,21 @@
   font-weight: 700;
 }
 
+/* Initiative (#812): aktuelle Zeile hervorgehoben, Teilnehmer außer Gefecht blass. */
+:root[data-shell='console'] .kns-row.kns-tool-current {
+  background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface));
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .kns-tool-out {
+  opacity: 0.55;
+}
+
+:root[data-shell='console'] .kns-tool-chips {
+  margin: 0;
+  font-weight: 600;
+}
+
 /* 3D-Würfeltisch (#811): Platzhalter beim Laden in derselben Größe; darunter die Würfel als kleine Chips zum Halten. */
 :root[data-shell='console'] .kns-tool-table {
   width: 100%;

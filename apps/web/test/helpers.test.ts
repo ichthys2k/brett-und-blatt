@@ -20,6 +20,7 @@ describe('Spielhelfer-Logik (#106)', () => {
     expect(parseRoute('#/helfer/startspieler')).toEqual({ name: 'helpers', tool: 'startspieler' });
     expect(parseRoute('#/helfer/uhren')).toEqual({ name: 'helpers', tool: 'uhren' });
     expect(parseRoute('#/helfer/punkte')).toEqual({ name: 'helpers', tool: 'punkte' });
+    expect(parseRoute('#/helfer/initiative')).toEqual({ name: 'helpers', tool: 'initiative' });
     expect(parseRoute('#/helfer/unbekannt')).toEqual({ name: 'helpers' });
   });
 

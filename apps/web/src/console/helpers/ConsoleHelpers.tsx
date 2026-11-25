@@ -3,6 +3,7 @@ import type { HelperTool } from '../../lib/helpers';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { ConsoleDice, ConsoleRandom, ConsoleScorepad, ConsoleStarter, ConsoleTimer } from './HelperTools';
+import { ConsoleInitiative } from './Initiative';
 
 const TOOLS: readonly { id: HelperTool; emoji: string; title: string; description: string }[] = [
   { id: 'wuerfel', emoji: '🎲', title: 'Würfel', description: 'W2 bis W100, eigene Seiten, Formeln wie 2W6+3, Vorteil und gespeicherte Würfe' },
@@ -10,6 +11,7 @@ const TOOLS: readonly { id: HelperTool; emoji: string; title: string; descriptio
   { id: 'startspieler', emoji: '👆', title: 'Startspieler & Teams', description: 'Namen oder Finger auflegen, Teams auslosen' },
   { id: 'uhren', emoji: '⏳', title: 'Sanduhr & Zugzeit', description: 'Sanduhr und Schachuhr für 2 bis 6' },
   { id: 'punkte', emoji: '📝', title: 'Punktezettel', description: 'Runden, Summen und Rangliste' },
+  { id: 'initiative', emoji: '⚔️', title: 'Initiative', description: 'Wer im Kampf dran ist – Reihenfolge, Runden und Zustände' },
 ];
 
 /**
@@ -29,6 +31,7 @@ export function ConsoleHelpers({ tool }: { tool?: HelperTool }) {
               {active.id === 'startspieler' && <ConsoleStarter />}
               {active.id === 'uhren' && <ConsoleTimer />}
               {active.id === 'punkte' && <ConsoleScorepad />}
+              {active.id === 'initiative' && <ConsoleInitiative />}
             </div>
           </KnsSplit>
         ) : (

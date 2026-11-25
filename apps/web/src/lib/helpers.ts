@@ -3,7 +3,9 @@
  * Alles läuft rein lokal im Browser und nutzt für Zufallszahlen nach Möglichkeit crypto.getRandomValues.
  */
 
-export type HelperTool = 'wuerfel' | 'zufall' | 'startspieler' | 'uhren' | 'punkte';
+export const HELPER_TOOLS = ['wuerfel', 'zufall', 'startspieler', 'uhren', 'punkte', 'initiative'] as const;
+
+export type HelperTool = (typeof HELPER_TOOLS)[number];
 
 export type DieKind = 'd2' | 'd3' | 'd4' | 'd6' | 'd8' | 'd10' | 'd12' | 'd20' | 'd100' | 'custom';
 

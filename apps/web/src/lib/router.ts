@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { HelperTool } from './helpers';
+import { HELPER_TOOLS, type HelperTool } from './helpers';
 
 /**
  * Einfache Navigation über den Teil hinter dem # in der Adresse. So funktioniert
@@ -105,7 +105,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'apps') return { name: 'apps' };
   if (parts[0] === 'helfer') {
     const tool = parts[1];
-    const valid = tool === 'wuerfel' || tool === 'zufall' || tool === 'startspieler' || tool === 'uhren' || tool === 'punkte' ? tool : undefined;
+    const valid = HELPER_TOOLS.find((t) => t === tool);
     return valid ? { name: 'helpers', tool: valid } : { name: 'helpers' };
   }
   if (parts[0] === 'konto') return { name: 'account', ...(params.ticket ? { ticket: params.ticket } : {}), ...(params.anbieter ? { provider: params.anbieter } : {}), ...(params.fehler ? { error: params.fehler } : {}), ...(params.grund ? { reason: params.grund.slice(0, 80).replace(/[^A-Za-z0-9_. -]/g, '') } : {}) };
