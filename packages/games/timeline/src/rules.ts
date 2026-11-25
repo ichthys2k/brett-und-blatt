@@ -1,4 +1,4 @@
-import { loadCatalog, makeRoundGame, type BotLevel, type PrepareContext, type Rng, type RoundMove, type RoundState } from '@brett-und-blatt/engine';
+import { decodeLearnOption, learnOptionSpec, loadCatalog, makeRoundGame, type BotLevel, type EventItem, type Options, type PrepareContext, type Rng, type RoundMove, type RoundState } from '@brett-und-blatt/engine';
 import { meta } from './meta';
 
 /**
@@ -83,6 +83,40 @@ export function scoreTimeline(order: number[], answers: (number[] | null)[]): nu
 
 const isPermutation = (a: unknown, n: number): a is number[] => Array.isArray(a) && a.length === n && new Set(a).size === n && a.every((v) => Number.isInteger(v) && v >= 0 && v < n);
 
+/** Einträge je Runde und Mindestzahl an Ereignissen bei eigenem Stoff (#793). */
+export const TIMELINE_SET_SIZE = 5;
+
+/**
+ * Runden aus eigenen Ereignissen (Option `lern`, #793): je Runde fünf Ereignisse einer Reihe (Feld „Reihe“), sonst aus allen, nach
+ * Jahr bzw. Rang geordnet. Ereignisse mit gleichem Jahr kommen nicht in dieselbe Runde, damit die Reihenfolge eindeutig ist.
+ */
+export function timelineSetsFromLearn(items: readonly EventItem[], count: number, rng: Rng, name: string): RawSet[] {
+  const groups = new Map<string, EventItem[]>();
+  for (const item of items) {
+    if (item.year === undefined && item.rank === undefined) continue;
+    const key = item.series ?? '';
+    groups.set(key, [...(groups.get(key) ?? []), item]);
+  }
+  const keyOf = (e: EventItem) => (e.year !== undefined ? e.year : (e.rank ?? 0));
+  const usable = [...groups.entries()].filter(([, list]) => new Set(list.map(keyOf)).size >= TIMELINE_SET_SIZE);
+  const sets: RawSet[] = [];
+  for (let i = 0; i < count && usable.length > 0; i++) {
+    const [series, list] = usable[i % usable.length]!;
+    const picked: EventItem[] = [];
+    for (const e of rng.shuffle(list)) if (picked.length < TIMELINE_SET_SIZE && !picked.some((p) => keyOf(p) === keyOf(e))) picked.push(e);
+    picked.sort((a, b) => keyOf(a) - keyOf(b));
+    sets.push({ id: `lern:${i}`, title: series || name, items: picked.map((e) => (e.year !== undefined ? `${e.event} (${e.year < 0 ? `${-e.year} v. Chr.` : e.year})` : e.event)) });
+  }
+  return sets;
+}
+
+function ownSets(options: Options, count: number, rng: Rng): RawSet[] | null {
+  const decoded = decodeLearnOption(options.lern, TIMELINE_SET_SIZE);
+  if (!decoded || decoded.kind !== 'event') return null;
+  const sets = timelineSetsFromLearn(decoded.items as EventItem[], count, rng, decoded.name);
+  return sets.length > 0 ? sets : null;
+}
+
 const SWAPS: Record<BotLevel, number> = { easy: 3, medium: 1, hard: 0 };
 
 export const gameModule = makeRoundGame<TimelineQuestion, number[]>({
@@ -102,8 +136,12 @@ export const gameModule = makeRoundGame<TimelineQuestion, number[]>({
       ],
       default: 'all',
     },
+    // Eigener Lernstoff (#793): Ereignisse mit Jahr oder Rang statt der Pakete.
+    learnOptionSpec(['event'], TIMELINE_SET_SIZE),
   ],
   pickQuestions(options, count, rng) {
+    const own = ownSets(options, count, rng);
+    if (own) return own.map((set) => buildQuestion(set, rng));
     if (!catalog) throw new Error('Zeitstrahl: Katalog nicht geladen');
     const pool = catalog.filter((p) => options.pack === undefined || options.pack === 'all' || p.id === options.pack).flatMap((p) => p.sets);
     return rng.shuffle(pool).slice(0, count).map((set) => buildQuestion(set, rng));

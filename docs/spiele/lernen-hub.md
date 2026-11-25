@@ -1,6 +1,6 @@
 # Lernen-Hub – beliebiger Lernstoff in allen passenden Spielen
 
-Stand: 24.11.2026, Konzept auf Wunsch von Cornelius (Vorhaben #790). **H1 (#791) und H2 (#792) sind gebaut** (Abschnitt 11), H3–H8 folgen. Baut auf den Anki-Lernpaketen (Vorhaben #101, L1–L8) auf.
+Stand: 24.11.2026, Konzept auf Wunsch von Cornelius (Vorhaben #790). **H1–H4 (#791–#794) sind gebaut** (Abschnitt 11), H5–H8 folgen. Baut auf den Anki-Lernpaketen (Vorhaben #101, L1–L8) auf.
 
 > „Ich möchte, dass die Fragen als Anki-Karten abgelegt werden. Sie sollen exportierbar sein und man soll über Anki-Sets auch Fragen importieren können. Ziel ist, dass Lehrer beliebige Lernstoffe abfragen können und dafür die verschiedenen Spielformate benutzen können. […] Am besten mit einem zentralen ‚Lernen‘-Hub für Lehrer.“
 
@@ -279,4 +279,17 @@ Zuständig für die Rechte ist die Rolle „Lehrkraft“ (#741). Lernen selbst s
 - Im Build liegen alle Dateien als `inhalte/<pfad>.txt` und `.apkg` neben der App, dazu `inhalte/index.json`. Der Hub (H4) zeigt sie dort als „Offizielle Pakete“.
 - `adoptContentPack` ist „In meine Sammlung übernehmen“: Ein erneuter Import aktualisiert über die guid, Notiz-ids und Lernstand bleiben.
 - Von Hand zu prüfen: ein `.apkg` in Anki-Desktop importieren (z. B. `inhalte/wissensrad/fragen.apkg`).
+
+**H3 Quiz-Spiele mit eigenem Stoff (#793, 24.11.2026):**
+- Schatzleiter (= S5 #768), Bibel-Quiz, Wissensrad, Schätzmeister und Zeitstrahl nehmen die Option `lern` an. Die Mindestmengen stehen in `GameInfo.learn`.
+- Der Stoff liegt nur im Spielstand. Online gehen über `OptionSpec.redact` und `publicOptions` nur Name und Anzahl an die Clients (6.3 gelöst).
+- Antworten melden sich als Gut oder Schwer an den Karteikasten. „Nochmal“ meldet kein Spiel; das bleibt wie in #223 dem Karteikasten vorbehalten.
+- Der Zeitstrahl meldet keinen Lernstand, weil eine Runde aus mehreren Karten besteht.
+- Die Stapelwahl in Einrichtung und Lobby übernimmt `LearnPicker`.
+- Noch offen: die Stufe fremder Pakete aus der FSRS-Schwierigkeit schätzen. Bis dahin gilt die Reihenfolge im Stapel.
+
+**H4 Hub-Oberfläche (#794, 24.11.2026):**
+- Die Unterreiter Heute, Stoffe, Erstellen, Spielen, Klasse, Auswertung und Ausgeben stehen unter `#/lernstoff/<teil>`.
+- Klasse und Auswertung verlinken vorerst die vorhandenen Klassen und zeigen den eigenen Lernstand.
+- Aufgaben mit Frist, die Auswertung der Klassenspiele und die Druckvorlagen folgen mit H8.
 

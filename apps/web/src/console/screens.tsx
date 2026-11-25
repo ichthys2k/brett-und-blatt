@@ -21,6 +21,7 @@ const ConsoleClass = lazy(() => import('./classes/ConsoleClass').then((m) => ({ 
 const ConsoleOrgs = lazy(() => import('./orgs/ConsoleOrgs').then((m) => ({ default: m.ConsoleOrgs })));
 const ConsoleOrg = lazy(() => import('./orgs/ConsoleOrg').then((m) => ({ default: m.ConsoleOrg })));
 const ConsoleLearn = lazy(() => import('./learn/ConsoleLearn').then((m) => ({ default: m.ConsoleLearn })));
+const ConsoleLearnHub = lazy(() => import('./learn/ConsoleLearnHub').then((m) => ({ default: m.ConsoleLearnHub })));
 const ConsoleLearnPack = lazy(() => import('./learn/ConsoleLearnPack').then((m) => ({ default: m.ConsoleLearnPack })));
 const ConsolePackView = lazy(() => import('./learn/ConsolePackView').then((m) => ({ default: m.ConsolePackView })));
 const ConsoleMyPacks = lazy(() => import('./packs/ConsoleMyPacks').then((m) => ({ default: m.ConsoleMyPacks })));
@@ -80,6 +81,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsoleOrg key={route.code} code={route.code} invite={route.invite} />);
     case 'learn':
       return later(<ConsoleLearn />);
+    case 'learnHub':
+      return later(<ConsoleLearnHub key={route.part} part={route.part} />);
     case 'learning':
       return later(<ConsoleLearnPack key={route.source} source={route.source} />);
     case 'packView':

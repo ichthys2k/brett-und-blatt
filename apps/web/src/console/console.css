@@ -1461,6 +1461,21 @@
   object-fit: cover;
 }
 
+/* Mitglied per Karte eintragen (#816): Vorschau der gescannten Person. */
+:root[data-shell='console'] .kns-addcard-person {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(1.5 * var(--kns-u));
+  margin: calc(2 * var(--kns-u)) 0;
+  font-size: calc(3 * var(--kns-u));
+  font-weight: 700;
+}
+:root[data-shell='console'] .kns-addcard-avatar {
+  font-size: calc(6 * var(--kns-u));
+  line-height: 1;
+}
+
 /* ---------- Figurensätze (#640, Nachbau) ---------- */
 
 :root[data-shell='console'] .kns-row.kns-pieces-row {

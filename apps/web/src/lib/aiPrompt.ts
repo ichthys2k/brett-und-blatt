@@ -4,3 +4,47 @@ export const AI_PROMPT = `Erzeuge 20 Karteikarten zum Thema „…“ für den I
 Ausgabe: nur die Liste, eine Karte je Zeile, Vorderseite und Rückseite mit einem Tabulator getrennt.
 Keine Kopfzeile, keine Nummerierung, kein Text davor oder danach.
 Zeilenumbrüche innerhalb einer Karte als <br>. Nutze für Fettdruck <b>…</b>.`;
+
+/**
+ * Vorlagen je Lernart für den Lernen-Hub (#794): Die KI schreibt Zeilen im Spaltenformat des passenden Notiztyps (Tabulator zwischen den
+ * Feldern), die sich unter „Tabelle einfügen“ einlesen lassen. Die Lehrkraft prüft die Fragen selbst.
+ */
+export const AI_LEARN_PROMPTS: Readonly<Record<'choice' | 'estimate' | 'event' | 'term' | 'pair', { label: string; notetype: string; prompt: string }>> = {
+  choice: {
+    label: 'Quizfragen',
+    notetype: 'Brett & Blatt: Quizfrage',
+    prompt: `Erzeuge 20 Quizfragen zum Thema „…“ für Klasse … .
+Ausgabe: nur die Liste, eine Frage je Zeile, die Spalten mit einem Tabulator getrennt:
+Frage, richtige Antwort, falsche Antwort 1, falsche Antwort 2, falsche Antwort 3, kurze Erklärung (ein Satz), Quelle (Link oder leer), Bild (leer), Stufe 1–5 (1 sehr leicht, 5 sehr schwer).
+Die falschen Antworten sollen glaubwürdig und von gleicher Art sein wie die richtige. Keine Kopfzeile, keine Nummerierung, kein Text davor oder danach.`,
+  },
+  estimate: {
+    label: 'Schätzfragen',
+    notetype: 'Brett & Blatt: Schätzfrage',
+    prompt: `Erzeuge 15 Schätzfragen zum Thema „…“ mit genau bekannter Zahl als Antwort.
+Ausgabe: nur die Liste, eine Frage je Zeile, die Spalten mit einem Tabulator getrennt:
+Frage, Zahl (ganze Zahl ohne Tausenderpunkt), Einheit, kleinster sinnvoller Schätzwert, größter sinnvoller Schätzwert, kurze Erklärung, Quelle.
+Keine Kopfzeile, keine Nummerierung, kein Text davor oder danach.`,
+  },
+  event: {
+    label: 'Ereignisse mit Jahr',
+    notetype: 'Brett & Blatt: Ereignis',
+    prompt: `Erzeuge 20 Ereignisse zum Thema „…“ mit gesichertem Jahr.
+Ausgabe: nur die Liste, ein Ereignis je Zeile, die Spalten mit einem Tabulator getrennt:
+Ereignis (kurz), Jahr (vor Christus negativ), Rang (leer), Reihe (Oberthema, z. B. „Antike“), kurze Erklärung, Quelle.
+Keine Kopfzeile, keine Nummerierung, kein Text davor oder danach.`,
+  },
+  term: {
+    label: 'Begriffe',
+    notetype: 'Brett & Blatt: Begriff',
+    prompt: `Erzeuge 20 Fachbegriffe zum Thema „…“ für Klasse … .
+Ausgabe: nur die Liste, ein Begriff je Zeile, die Spalten mit einem Tabulator getrennt:
+Begriff, Erklärung in einem Satz (ohne den Begriff selbst), fünf naheliegende Wörter mit <br> getrennt, zwei Umschreibungen mit <br> getrennt, Emoji (oder leer), andere Schreibweisen (oder leer).
+Keine Kopfzeile, keine Nummerierung, kein Text davor oder danach.`,
+  },
+  pair: {
+    label: 'Paare',
+    notetype: 'Einfach',
+    prompt: AI_PROMPT,
+  },
+};

@@ -5,6 +5,10 @@ import { HELPER_TOOLS, type HelperTool } from './helpers';
  * Einfache Navigation über den Teil hinter dem # in der Adresse. So funktioniert
  * die App auf jedem einfachen Webspace, ohne Einstellungen am Server.
  */
+/** Unterreiter des Lernen-Hubs (#794); „Heute“ ist `#/lernen`. */
+export const LEARN_HUB_PARTS = ['stoffe', 'erstellen', 'spielen', 'klasse', 'auswertung', 'ausgeben'] as const;
+export type LearnHubPart = (typeof LEARN_HUB_PARTS)[number];
+
 export type Route =
   | { name: 'menu' }
   | { name: 'home'; filter?: string; players?: number }
@@ -20,6 +24,8 @@ export type Route =
   | { name: 'library' }
   | { name: 'learn' }
   | { name: 'learning'; source: string }
+  /** Lernen-Hub (#794): Stoffe, Erstellen, Spielen, Klasse, Auswertung, Ausgeben. */
+  | { name: 'learnHub'; part: LearnHubPart }
   | { name: 'collection'; source: string }
   | { name: 'operator' }
   | { name: 'packView'; key: string; archive?: boolean }
@@ -89,6 +95,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'org' && parts[1] && parts[2] === 'klasse' && parts[3]) return { name: 'schoolClass', org: decodeURIComponent(parts[1]), code: decodeURIComponent(parts[3]) };
   if (parts[0] === 'org' && parts[1]) return { name: 'org', code: decodeURIComponent(parts[1]), ...(params.einladung ? { invite: params.einladung.slice(0, 20) } : {}) };
   if (parts[0] === 'bibliothek') return { name: 'library' };
+  if (parts[0] === 'lernstoff') return { name: 'learnHub', part: (LEARN_HUB_PARTS as readonly string[]).includes(parts[1] ?? '') ? (parts[1] as LearnHubPart) : 'stoffe' };
   if (parts[0] === 'lernen') return parts[1] ? { name: 'learning', source: decodeURIComponent(parts[1]) } : { name: 'learn' };
   if (parts[0] === 'sammlung') return { name: 'collection', source: decodeURIComponent(parts[1] ?? 'meine') };
   if (parts[0] === 'betreiber') return { name: 'operator' };
@@ -157,6 +164,7 @@ export const paths = {
   /** Lernen mit Karteikasten (#101, L5): Übersicht und eine Quelle (`meine` oder die Kennung eines importierten Pakets). */
   learn: '#/lernen',
   learning: (source: string) => `#/lernen/${encodeURIComponent(source)}`,
+  learnHub: (part: LearnHubPart) => `#/lernstoff/${part}`,
   /** Notizen, Notiztypen und Stapel bearbeiten (#101, L4): `meine` oder die Kennung eines importierten Anki-Pakets. */
   collection: (source: string) => `#/sammlung/${encodeURIComponent(source)}`,
   class: (code: string) => `#/klasse/${encodeURIComponent(code)}`,

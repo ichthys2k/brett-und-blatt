@@ -1,5 +1,5 @@
 import { computeBotMove, forbiddenWordIn, resolveOptions, sameWord, type Options } from '@brett-und-blatt/engine';
-import { gameContractChecks } from '@brett-und-blatt/engine/testing';
+import { gameContractChecks, sampleLearnOptions } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import katalogText from '../../../../content/wortspiele/begriffe.txt';
 import { blockers, clueProblem, duelCatalog, gameModule, guessers, parseDuelCatalog, setDuelCatalog, termOf, type DuelMove, type DuelState } from '../src';
@@ -83,5 +83,24 @@ describe('Regeln', () => {
 });
 
 describe('Vertrag', () => {
-  for (const check of gameContractChecks(gameModule, { seatCounts: [4, 7], randomGames: 16 })) test(check.name, check.run);
+  for (const check of gameContractChecks(gameModule, { seatCounts: [4, 7], randomGames: 16, extraOptionSets: [sampleLearnOptions('term', 10)] })) test(check.name, check.run);
+});
+
+describe('Eigener Lernstoff (#795)', () => {
+  it('spielt mit eigenen Begriffen und meldet sie dem erklärenden Team', async () => {
+    const { resolveOptions } = await import('@brett-und-blatt/engine');
+    const { learningReport, packOf } = await import('../src/rules');
+    let state = gameModule.setup(4, resolveOptions(gameModule, sampleLearnOptions('term', 10, { mode: 'speak' })), 'eigen');
+    expect(packOf(state).name).toBe('Probestoff');
+    expect(packOf(state).terms[0]!.hints).toEqual(['Tabu0']);
+    // Sperrwörter abgeben, dann erklären und erraten.
+    for (const seat of gameModule.currentPlayers(state)) if (typeof seat === 'number') state = gameModule.applyMove(state, seat, { type: 'block', words: [] }).state;
+    while (state.phase === 'block') {
+      const seat = gameModule.currentPlayers(state).find((s): s is number => typeof s === 'number')!;
+      state = gameModule.applyMove(state, seat, { type: 'block', words: [] }).state;
+    }
+    state = gameModule.applyMove(state, state.explainer, { type: 'correct' }).state;
+    const member = state.teams.findIndex((t) => t === state.learned![0]!.team);
+    expect(learningReport(gameModule.playerView(state, member), member)).toEqual([{ row: expect.stringMatching(/^n-/), sure: true }]);
+  });
 });

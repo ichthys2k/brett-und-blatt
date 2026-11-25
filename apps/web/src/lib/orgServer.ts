@@ -4,6 +4,7 @@ import { currentCrest, hasCrest } from './crestStore';
 import { GAME_SERVER } from './server';
 import { markOrgApplied } from './orgNotice';
 import { storage } from './storage';
+import { requestPassSync } from '@brett-und-blatt/ui/sync';
 
 /*
  * Organisationen im Browser (#217, #228): Antrag stellen und den eigenen Stand erfahren. Die Kennung des Passes
@@ -49,36 +50,55 @@ export async function loadMyOrgRequests(): Promise<OrgRequestMine[]> {
 /*
  * Meine Organisationen (Merkliste dieses Geräts) und Aktionen in einer Organisation (#229).
  */
-const ORGS_KEY = 'brett-und-blatt:organisationen';
+export const ORGS_KEY = 'brett-und-blatt:organisationen';
 export interface KnownOrg {
   code: string;
   name: string;
+  /** Zeitpunkt der letzten Änderung; beim Abgleich über den Pass gewinnt der jüngere Eintrag (#816). */
+  at?: number;
+  /** Löschvermerk für den Abgleich: auf einem anderen Gerät verlassen. */
+  removed?: boolean;
 }
-export function loadOrgs(): KnownOrg[] {
+const MAX_ORGS = 30;
+/** Alle Einträge samt Löschvermerken (für den Pass-Block „gruppenliste“). */
+export function loadAllOrgEntries(): KnownOrg[] {
   try {
     const list = JSON.parse(window.localStorage.getItem(ORGS_KEY) ?? '[]');
-    return Array.isArray(list) ? list.filter((o): o is KnownOrg => typeof o?.code === 'string' && typeof o?.name === 'string').slice(0, 30) : [];
+    return Array.isArray(list)
+      ? list
+          .filter((o): o is KnownOrg => typeof o?.code === 'string' && typeof o?.name === 'string')
+          .map((o) => ({ code: o.code, name: o.name.slice(0, 40), ...(typeof o.at === 'number' ? { at: o.at } : {}), ...(o.removed ? { removed: true } : {}) }))
+          .slice(0, MAX_ORGS)
+      : [];
   } catch {
     return [];
   }
 }
-export function rememberOrg(entry: KnownOrg): void {
-  const others = loadOrgs().filter((o) => o.code !== entry.code);
+export function loadOrgs(): KnownOrg[] {
+  return loadAllOrgEntries().filter((o) => !o.removed);
+}
+function saveOrgs(list: KnownOrg[]): void {
   try {
-    window.localStorage.setItem(ORGS_KEY, JSON.stringify([entry, ...others].slice(0, 30)));
+    window.localStorage.setItem(ORGS_KEY, JSON.stringify(list.slice(0, MAX_ORGS)));
   } catch {
     // ohne Speicher gibt es keine Merkliste; die Mitgliedschaft bleibt auf dem Server
   }
+  requestPassSync();
+}
+export function rememberOrg(entry: { code: string; name: string }): void {
+  const all = loadAllOrgEntries();
+  const found = all.find((o) => o.code === entry.code);
+  // Unverändert: kein neuer Zeitstempel, sonst stieße jeder Seitenaufruf einen Abgleich an.
+  if (found && !found.removed && found.name === entry.name) return;
+  saveOrgs([{ code: entry.code, name: entry.name, at: Date.now() }, ...all.filter((o) => o.code !== entry.code)]);
 }
 export function forgetOrg(code: string): void {
-  try {
-    window.localStorage.setItem(ORGS_KEY, JSON.stringify(loadOrgs().filter((o) => o.code !== code)));
-  } catch {
-    // nichts zu tun
-  }
+  const all = loadAllOrgEntries();
+  const found = all.find((o) => o.code === code);
+  saveOrgs([{ code, name: found?.name ?? '', removed: true, at: Date.now() }, ...all.filter((o) => o.code !== code)]);
 }
 
-export type OrgReply = { ok: true; view: OrgView; invite?: { id: string; code: string; expiresAt: number } } | { ok: false; status: number; error: string; view?: OrgView };
+export type OrgReply = { ok: true; view: OrgView; invite?: { id: string; code: string; expiresAt: number }; added?: boolean } | { ok: false; status: number; error: string; view?: OrgView };
 
 /** Eine Aktion in einer Organisation; `view` fragt nur den Stand ab. Beim Einlösen und Ändern geht das Profil mit. */
 export async function orgAct(code: string, action: string, extra: Record<string, unknown> = {}): Promise<OrgReply> {
@@ -89,8 +109,8 @@ export async function orgAct(code: string, action: string, extra: Record<string,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...(action === 'redeem' || action === 'update' ? identity() : { token: storage.deviceToken() }), ...extra, action }),
     });
-    const data = (await response.json().catch(() => ({}))) as { view?: OrgView; invite?: { id: string; code: string; expiresAt: number }; error?: string };
-    if (response.ok && data.view) return { ok: true, view: data.view, ...(data.invite ? { invite: data.invite } : {}) };
+    const data = (await response.json().catch(() => ({}))) as { view?: OrgView; invite?: { id: string; code: string; expiresAt: number }; added?: boolean; error?: string };
+    if (response.ok && data.view) return { ok: true, view: data.view, ...(data.invite ? { invite: data.invite } : {}), ...(typeof data.added === 'boolean' ? { added: data.added } : {}) };
     if (response.ok) return { ok: false, status: 200, error: '' };
     return { ok: false, status: response.status, error: data.error === 'rate' ? 'Zu viele Versuche. Bitte später noch einmal.' : (data.error ?? 'Fehler'), ...(data.view ? { view: data.view } : {}) };
   } catch {

@@ -1,4 +1,4 @@
-import { encodePairsOption, inlineBotRunner, teamOption, teamsFromOptions, type AnyGameModule, type GameModule } from '@brett-und-blatt/engine';
+import { encodeLearnOption, encodePairsOption, inlineBotRunner, learnOptionSpec, teamOption, teamsFromOptions, type AnyGameModule, type GameModule } from '@brett-und-blatt/engine';
 import { gameModule as blackPeter } from '@brett-und-blatt/game-black-peter';
 import { gameModule as ticTacToe } from '@brett-und-blatt/game-tic-tac-toe';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -123,7 +123,11 @@ const conditionalTeamGame: GameModule<TeamState, RoundMove> = {
   options: [{ id: 'zuViert', label: 'Zu viert', choices: [{ value: 'aussetzen', label: 'Aussetzen' }, { value: 'kreuz', label: 'Kreuz' }], default: 'aussetzen' }, teamOption()],
 };
 
+/** Ein Spiel mit geheimer Lern-Option (#793): Tic-Tac-Toe mit Lernstoff, den nur der Server kennen darf. */
+const learnGame = { ...ticTacToe, info: { ...ticTacToe.info, id: 'lernspiel' }, options: [...ticTacToe.options, learnOptionSpec(['pair'], 2)] } as AnyGameModule;
+
 const modules = new Map<string, AnyGameModule>([
+  [learnGame.info.id, learnGame],
   [teamGame.info.id, teamGame],
   [conditionalTeamGame.info.id, conditionalTeamGame],
   ['menschen', { ...together, info: { ...together.info, id: 'menschen', minHumans: 2 } } as AnyGameModule],
@@ -395,6 +399,29 @@ describe('Raum und Lobby', () => {
     anna.send({ type: 'start' });
     expect(anna.room().phase).toBe('playing');
     expect(JSON.stringify(anna.game().view)).toMatch(/"set":"eigen"|Hauptst|Paris|Rom/);
+  });
+
+  it('Lernstoff in der geheimen Option geht nicht an die Clients, nur Name und Anzahl (#793)', () => {
+    const anna = env.client('anna');
+    const ben = env.client('ben');
+    anna.hello();
+    ben.hello();
+    anna.send({ type: 'setGame', gameId: 'lernspiel' });
+    const value = encodeLearnOption({ name: 'Hauptstädte', kind: 'pair', items: [{ kind: 'pair', id: 'n-1', a: 'Frankreich', b: 'GEHEIM-Paris' }, { kind: 'pair', id: 'n-2', a: 'Italien', b: 'GEHEIM-Rom' }] });
+    anna.send({ type: 'setOption', id: 'lern', value });
+    for (const c of [anna, ben]) {
+      expect(c.room().lobby.options.lern).toBe(JSON.stringify({ n: 'Hauptstädte', k: 'pair', c: 2 }));
+      expect(JSON.stringify(c.room())).not.toContain('GEHEIM');
+    }
+    // Unbrauchbarer Stoff wird nicht angenommen.
+    anna.send({ type: 'setOption', id: 'lern', value: '{"n":"x","k":"pair","e":[]}' });
+    expect(anna.room().lobby.options.lern).toBe(JSON.stringify({ n: 'Hauptstädte', k: 'pair', c: 2 }));
+    anna.send({ type: 'takeSeat', index: 0 });
+    ben.send({ type: 'takeSeat', index: 1 });
+    anna.send({ type: 'start' });
+    expect(anna.room().phase).toBe('playing');
+    expect(JSON.stringify(anna.game())).not.toContain('GEHEIM');
+    expect(anna.game().options.lern).toBe(JSON.stringify({ n: 'Hauptstädte', k: 'pair', c: 2 }));
   });
 
   it('wer einen Platz wechselt, gibt den alten frei', () => {

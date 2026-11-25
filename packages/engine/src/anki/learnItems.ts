@@ -255,6 +255,43 @@ const ROLES = {
 
 export type LearnRole<K extends LearnKind> = keyof (typeof ROLES)[K] & string;
 
+/** Die Rollen einer Lernart (für den Dialog „Was ist was?“), z. B. Quizfrage: question, correct, wrong1 … */
+export const learnRoles = (kind: LearnKind): string[] => Object.keys(ROLES[kind]);
+
+/** Deutsche Namen der Rollen für die Oberfläche. */
+export const LEARN_ROLE_LABELS: Readonly<Record<string, string>> = {
+  a: 'Seite A (Frage)',
+  b: 'Seite B (Antwort)',
+  question: 'Frage',
+  correct: 'Richtige Antwort',
+  wrong1: 'Falsche Antwort 1',
+  wrong2: 'Falsche Antwort 2',
+  wrong3: 'Falsche Antwort 3',
+  info: 'Erklärung',
+  source: 'Quelle',
+  image: 'Bild oder Emoji',
+  level: 'Stufe (1–5)',
+  difficulty: 'Schwierigkeit (1–3)',
+  category: 'Kategorie',
+  text: 'Lückentext',
+  value: 'Zahl',
+  unit: 'Einheit',
+  min: 'Kleinster Wert',
+  max: 'Größter Wert',
+  event: 'Ereignis',
+  year: 'Jahr',
+  rank: 'Rang',
+  series: 'Reihe',
+  term: 'Begriff',
+  explanation: 'Erklärung',
+  taboo: 'Tabuwörter',
+  hints: 'Hinweise',
+  aliases: 'Auch richtig',
+  name: 'Name',
+  group: 'Gruppe',
+  answers: 'Antworten',
+};
+
 /** Wie die Felder eines Notiztyps zu lesen sind: Lernart und je Rolle die Nummer des Feldes. */
 export interface LearnMapping {
   kind: LearnKind;
@@ -580,7 +617,8 @@ function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): C
       const question = item.explanation ?? item.hints[0];
       if (question) drafts.push({ ...baseOf(item), kind: 'choice', question, correct: item.term, wrong: [], ...(item.image ? { image: item.image } : {}) });
     } else if (item.kind !== 'profile' && item.kind !== 'poll') {
-      for (const pair of toPairs([item])) drafts.push({ ...baseOf(pair), kind: 'choice', question: pair.a, correct: pair.b, wrong: [] });
+      // Paare mit gleichen Seiten (Bildpaare wie 🐶 ↔ 🐶) ergeben keine Frage.
+      for (const pair of toPairs([item])) if (key(pair.a) !== key(pair.b)) drafts.push({ ...baseOf(pair), kind: 'choice', question: pair.a, correct: pair.b, wrong: [] });
     }
   }
   // Steckbriefe: „Wer hat am meisten …?“ je Wert, aus Gruppen von vier Karten.
@@ -619,13 +657,15 @@ function toEstimates(items: readonly LearnItem[]): EstimateItem[] {
   return out;
 }
 
-/** Begriffe: vorhandene, Paare (A ist der Begriff, B die Erklärung) und Auswahlfragen (Richtig ist der Begriff, die Frage erklärt ihn). */
+/** Begriffe: vorhandene, Paare (A ist der Begriff, B die Erklärung), Auswahlfragen (Richtig ist der Begriff, die Frage erklärt ihn) und Lücken. */
 function toTerms(items: readonly LearnItem[]): TermItem[] {
   const out: TermItem[] = [];
   for (const item of items) {
     if (item.kind === 'term') out.push(item);
     else if (item.kind === 'pair') out.push({ ...baseOf(item), kind: 'term', term: item.a, explanation: item.b, taboo: [], hints: [] });
     else if (item.kind === 'choice' && item.question) out.push({ ...baseOf(item), kind: 'term', term: item.correct, explanation: item.question, taboo: [], hints: [], ...(item.image ? { image: item.image } : {}) });
+    // Lückentext: die Lücke ist der Begriff, der Satz mit der Lücke erklärt ihn (Galgenmännchen, #795).
+    else if (item.kind === 'cloze') for (const gap of item.gaps) out.push({ ...baseOf(item, item.gaps.length > 1 ? `#c${gap.n}` : ''), kind: 'term', term: gap.answer, explanation: clozeQuestion(item.text, gap.n), taboo: [], hints: [] });
   }
   return out;
 }
@@ -860,6 +900,26 @@ export function decodeLearnOption(text: unknown, minItems = 1): LearnOptionValue
   return items.length >= Math.max(1, minItems) ? { name, kind, items } as LearnOptionValue : null;
 }
 
+/** Kurzform der Option für die Clients (online): Name, Lernart und Anzahl, ohne Inhalt (`OptionSpec.redact`). */
+export function redactLearnOption(value: string): string {
+  const decoded = decodeLearnOption(value);
+  return decoded ? JSON.stringify({ n: decoded.name, k: decoded.kind, c: decoded.items.length }) : '';
+}
+
+/** Name, Lernart und Anzahl aus dem vollen Wert oder seiner Kurzform; null ohne Lernstoff. */
+export function learnOptionSummary(value: unknown): { name: string; kind: LearnKind; count: number } | null {
+  if (typeof value !== 'string' || !value) return null;
+  const decoded = decodeLearnOption(value);
+  if (decoded) return { name: decoded.name, kind: decoded.kind, count: decoded.items.length };
+  try {
+    const v = JSON.parse(value) as { n?: unknown; k?: unknown; c?: unknown };
+    if (typeof v.n === 'string' && typeof v.k === 'string' && (LEARN_KINDS as readonly string[]).includes(v.k) && typeof v.c === 'number') return { name: v.n, kind: v.k as LearnKind, count: v.c };
+  } catch {
+    // keine Kurzform
+  }
+  return null;
+}
+
 /**
  * Die verborgene Option `lern` für den Steckbrief eines Spiels (`GameModule.options`). Die Oberfläche füllt sie (`GameUi.prepareOptions`),
  * `validate` lässt nur Werte durch, die `decodeLearnOption` mit mindestens `min` Einträgen der Lernart `kinds` liest – im Browser wie
@@ -877,6 +937,7 @@ export function learnOptionSpec(kinds: readonly LearnKind[], min = 1): OptionSpe
       const decoded = decodeLearnOption(value, min);
       return decoded !== null && kinds.includes(decoded.kind);
     },
+    redact: redactLearnOption,
     choices: [{ value: '', label: 'keiner' }],
     default: '',
   };

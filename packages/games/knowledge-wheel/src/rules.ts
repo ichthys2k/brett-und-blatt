@@ -1,6 +1,9 @@
 import {
   Rng,
+  decodeLearnOption,
+  learnOptionSpec,
   type Actor,
+  type ChoiceItem,
   type GameEvent,
   type MoveResult,
   type Options,
@@ -76,6 +79,16 @@ export interface KnowledgeWheelState {
   winners: SeatId[] | null;
   /** Warum die Partie endete: Schlussfrage/Stücke oder Rundenlimit. */
   endReason: 'finale' | 'limit' | null;
+  /**
+   * Eigener Lernstoff (#793): die Fragen samt Lösungen (nur im Spielstand, nie in der Sicht), die Namen der sechs Kategorien, der Name
+   * des Stoffs und je beantwortete Frage, wer sie wie beantwortet hat (für den Karteikasten).
+   */
+  custom?: WheelQuestion[];
+  ownCategories?: string[];
+  own?: string;
+  /** Kennung der Karteikarte je eigener Frage (Index = id − OWN_ID_BASE). */
+  rows?: string[];
+  results?: { row: string; seat: SeatId; right: boolean }[];
   rng: RngState;
 }
 
@@ -85,6 +98,9 @@ export type KnowledgeWheelMove =
   | { type: 'pick'; category: number }
   | { type: 'vote'; category: number }
   | { type: 'answer'; option: number };
+
+/** Eigener Stoff braucht mindestens so viele Auswahlfragen (zwei je Kategorie). */
+export const WHEEL_LEARN_MIN = 2 * CATEGORY_COUNT;
 
 export const options: OptionSpec[] = [
   {
@@ -127,7 +143,57 @@ export const options: OptionSpec[] = [
       { value: '40', label: '40 Runden' },
     ],
   },
+  // Eigener Lernstoff (#793): Auswahlfragen; die sechs Kategorien kommen aus Kategorie oder Unterstapel.
+  learnOptionSpec(['choice'], WHEEL_LEARN_MIN),
 ];
+
+/** Eigene Fragen bekommen Nummern ab hier, damit sie sich nie mit dem Katalog überschneiden. */
+export const OWN_ID_BASE = 1_000_000;
+
+/**
+ * Eigener Stoff aus der Option `lern`: Hat er mindestens sechs Kategorien (Feld „Kategorie“, Tag `kategorie::…` oder Unterstapel), werden
+ * die sechs häufigsten die Kategorien des Rads; Fragen anderer Kategorien fallen weg. Hat er weniger, werden die Fragen reihum auf
+ * sechs Teile verteilt. Jede Kategorie braucht mindestens eine Frage.
+ */
+export function wheelPoolFromLearn(items: readonly ChoiceItem[], name: string): { questions: WheelQuestion[]; labels: string[]; rows: string[] } | null {
+  const usable = items.filter((item) => item.question && item.wrong.length >= 3 && new Set([item.correct, ...item.wrong.slice(0, 3)]).size === 4);
+  const counts = new Map<string, number>();
+  for (const item of usable) if (item.category) counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
+  const top = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, CATEGORY_COUNT).map(([c]) => c);
+  const byCategory = top.length === CATEGORY_COUNT;
+  const labels = byCategory ? top : Array.from({ length: CATEGORY_COUNT }, (_, i) => `${name} ${i + 1}`);
+  const questions: WheelQuestion[] = [];
+  const rows: string[] = [];
+  usable.forEach((item, index) => {
+    const slot = byCategory ? top.indexOf(item.category ?? '') : index % CATEGORY_COUNT;
+    if (slot < 0) return;
+    const difficulty = (item.difficulty !== undefined ? Math.min(3, Math.max(1, Math.round(item.difficulty))) : item.level !== undefined ? (item.level <= 2 ? 1 : item.level === 3 ? 2 : 3) : 2) as Difficulty;
+    rows.push(item.id);
+    questions.push({
+      id: OWN_ID_BASE + rows.length - 1,
+      category: CATEGORIES[slot]!.id,
+      difficulty,
+      question: item.question,
+      options: [item.correct, item.wrong[0]!, item.wrong[1]!, item.wrong[2]!],
+      info: item.info ?? '',
+      ...(item.source ? { source: item.source } : {}),
+    });
+  });
+  const covered = new Set(questions.map((q) => q.category));
+  return covered.size === CATEGORY_COUNT ? { questions, labels, rows } : null;
+}
+
+function ownPool(opts: Options): ReturnType<typeof wheelPoolFromLearn> & { name: string } | null {
+  const decoded = decodeLearnOption(opts.lern, WHEEL_LEARN_MIN);
+  if (!decoded || decoded.kind !== 'choice') return null;
+  const pool = wheelPoolFromLearn(decoded.items as ChoiceItem[], decoded.name);
+  return pool ? { ...pool, name: decoded.name } : null;
+}
+
+/** Eine Frage dieser Partie: aus dem eigenen Stoff im Spielstand oder aus dem Katalog. */
+function rawQuestion(state: Pick<KnowledgeWheelState, 'custom'>, id: number): WheelQuestion | undefined {
+  return state.custom ? state.custom.find((q) => q.id === id) : questionById(id);
+}
 
 export const timePresets: TimePresets = {
   relaxed: { kind: 'perMove', moveMs: 60_000 },
@@ -139,7 +205,9 @@ const DIFFICULTIES = ['mixed', 'easy', 'hard', 'rising'] as const;
 
 export function setup(seats: number, opts: Options, seed: string): KnowledgeWheelState {
   const difficulty = (DIFFICULTIES as readonly string[]).includes(opts.difficulty ?? '') ? (opts.difficulty as KnowledgeWheelState['difficulty']) : 'mixed';
+  const own = ownPool(opts);
   return {
+    ...(own ? { custom: own.questions, ownCategories: own.labels, own: own.name, rows: own.rows, results: [] } : {}),
     seats,
     wedgesToWin: opts.wedges === '3' ? 3 : 6,
     finale: opts.finale !== 'off',
@@ -239,7 +307,7 @@ function targetDifficulty(state: KnowledgeWheelState, seat: SeatId): Difficulty 
  */
 function drawQuestion(state: KnowledgeWheelState, category: number, finale: boolean, rng: Rng): { question: CurrentQuestion; asked: number[] } {
   const categoryId = CATEGORIES[category]!.id;
-  const all = questionCatalog().filter((q) => q.category === categoryId);
+  const all = (state.custom ?? questionCatalog()).filter((q) => q.category === categoryId);
   if (all.length === 0) throw new Error(`Wissensrad: keine Fragen für ${categoryId} geladen`);
   const asked = new Set(state.asked);
   const fresh = all.filter((q) => !asked.has(q.id));
@@ -249,7 +317,7 @@ function drawQuestion(state: KnowledgeWheelState, category: number, finale: bool
   const raw: WheelQuestion = rng.pick(pool);
   const order = rng.shuffle([0, 1, 2, 3]);
   // Ist der Katalog dieser Kategorie erschöpft, fängt ihre Liste von vorn an.
-  const nextAsked = fresh.length > 0 ? [...state.asked, raw.id] : [...state.asked.filter((id) => questionById(id)?.category !== categoryId), raw.id];
+  const nextAsked = fresh.length > 0 ? [...state.asked, raw.id] : [...state.asked.filter((id) => rawQuestion(state, id)?.category !== categoryId), raw.id];
   return {
     question: {
       id: raw.id,
@@ -367,7 +435,7 @@ export function applyMove(state: KnowledgeWheelState, actor: Actor, move: Knowle
     case 'answer': {
       const question = state.question!;
       const right = move.option === question.correct;
-      const raw = questionById(question.id);
+      const raw = rawQuestion(state, question.id);
       const stats = state.stats.map((s, i) =>
         i === seat
           ? {
@@ -392,7 +460,9 @@ export function applyMove(state: KnowledgeWheelState, actor: Actor, move: Knowle
       };
       events.push({ type: 'answered', seat, correct: right });
       if (gainsWedge) events.push({ type: 'wedge', seat, category: question.category });
-      const answered = { ...state, stats, wedges, last, question: null };
+      const row = state.rows?.[question.id - OWN_ID_BASE];
+      const results = state.results && row ? { results: [...state.results, { row, seat, right }] } : {};
+      const answered = { ...state, ...results, stats, wedges, last, question: null };
       if (right && question.finale) {
         events.push({ type: 'won', seat });
         next = { ...answered, phase: 'done', winners: [seat], endReason: 'finale' };
@@ -409,7 +479,8 @@ export function applyMove(state: KnowledgeWheelState, actor: Actor, move: Knowle
 
 const NO_RNG: RngState = [0, 0, 0, 0];
 
-export function playerView(state: KnowledgeWheelState, _viewer: SeatId | 'spectator'): KnowledgeWheelState {
+export function playerView(full: KnowledgeWheelState, _viewer: SeatId | 'spectator'): KnowledgeWheelState {
+  const { custom: _custom, ...state } = full;
   return {
     ...state,
     rng: NO_RNG,
@@ -418,11 +489,21 @@ export function playerView(state: KnowledgeWheelState, _viewer: SeatId | 'specta
 }
 
 export function sampleHidden(view: KnowledgeWheelState, _viewer: SeatId, rng: Rng): KnowledgeWheelState {
+  if (view.own !== undefined) {
+    // Eigener Stoff: Die Sicht kennt keine Lösung – die Probe rät eine und legt je Kategorie eine Platzhalter-Frage an.
+    const custom: WheelQuestion[] = CATEGORIES.map((c, i) => ({ id: OWN_ID_BASE - 1 - i, category: c.id, difficulty: 2, question: '?', options: ['?', '¿', '·', '…'], info: '' }));
+    return { ...view, custom, rng: rng.state, question: view.question ? { ...view.question, correct: rng.int(4) } : null };
+  }
   return {
     ...view,
     rng: rng.state,
     question: view.question ? { ...view.question, correct: Math.max(0, solutionOf(view.question)) } : null,
   };
+}
+
+/** Für den Karteikasten (#793): je Frage eigenen Stoffs, die dieser Platz beantwortet hat, ob sie saß. */
+export function learningReport(state: KnowledgeWheelState, seat: SeatId): { row: string; sure: boolean }[] {
+  return (state.results ?? []).filter((r) => r.seat === seat).map((r) => ({ row: r.row, sure: r.right }));
 }
 
 export function timeoutMove(state: KnowledgeWheelState, seat: SeatId): KnowledgeWheelMove {

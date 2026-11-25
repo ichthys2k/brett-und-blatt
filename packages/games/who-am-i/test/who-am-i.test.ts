@@ -1,5 +1,5 @@
 import { computeBotMove, resolveOptions, type Options } from '@brett-und-blatt/engine';
-import { gameContractChecks } from '@brett-und-blatt/engine/testing';
+import { gameContractChecks, sampleLearnOptions } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import katalogText from '../../../../content/wortspiele/wer-bin-ich.txt';
 import { candidates, gameModule, parseWhoCatalog, setWhoCatalog, whoCatalog, type WhoState } from '../src';
@@ -94,5 +94,25 @@ describe('Regeln', () => {
 });
 
 describe('Vertrag', () => {
-  for (const check of gameContractChecks(gameModule, { randomGames: 16 })) test(check.name, check.run);
+  for (const check of gameContractChecks(gameModule, { randomGames: 16, extraOptionSets: [sampleLearnOptions('term', 12), sampleLearnOptions('profile', 12)] })) test(check.name, check.run);
+});
+
+describe('Eigener Lernstoff (#795)', () => {
+  it('baut aus Steckbriefen Ja/Nein-Fragen an der Mitte der Werte', async () => {
+    const { whoPackFromLearn } = await import('../src/rules');
+    const profiles = Array.from({ length: 10 }, (_, i) => ({ kind: 'profile' as const, id: `p${i}`, name: `Tier ${i}`, group: i < 5 ? 'Savanne' : 'Wald', values: [{ label: 'Gewicht', value: i * 10, unit: 'kg', higherWins: true }] }));
+    const pack = whoPackFromLearn(profiles, 'Tiere')!;
+    expect(pack.questions.map((q) => q.text)).toEqual(['Gehöre ich zu „Savanne“?', 'Gewicht: mehr als 40 kg?', 'Gehöre ich zu „Wald“?']);
+    expect(pack.terms[9]!.yes).toEqual(['f3', 'f2']);
+    expect(pack.terms[0]!.yes).toEqual(['f1']);
+  });
+
+  it('spielt mit eigenen Begriffen; am Ende zählt der erratene Begriff', async () => {
+    const { resolveOptions } = await import('@brett-und-blatt/engine');
+    const { learningReport, packOf } = await import('../src/rules');
+    const state = gameModule.setup(2, resolveOptions(gameModule, sampleLearnOptions('term', 12)), 'eigen');
+    expect(packOf(state).name).toBe('Probestoff');
+    expect(state.terms.every((t) => t !== null && t.startsWith('n-'))).toBe(true);
+    expect(learningReport({ ...state, phase: 'done', solved: [true, false] }, 0)).toEqual([{ row: state.terms[0], sure: true }]);
+  });
 });

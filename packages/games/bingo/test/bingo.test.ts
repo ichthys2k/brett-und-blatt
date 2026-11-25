@@ -301,3 +301,17 @@ describe('Eigenes Paket (#101)', () => {
     expect(state.custom).toHaveLength(12);
   });
 });
+
+describe('Lernstand (#795)', () => {
+  it('meldet gezogene Einträge der eigenen Karte: markiert Gut, übersehen Schwer', async () => {
+    const { encodePairsOption } = await import('@brett-und-blatt/engine');
+    const { learningReport } = await import('../src/rules');
+    const pack = encodePairsOption({ name: 'Hauptstädte', rows: [{ a: 'Frankreich', b: 'Paris', id: 'n-000001' }, { a: 'Italien', b: 'Rom', id: 'n-000002' }, { a: 'Spanien', b: 'Madrid', id: 'n-000003' }, { a: 'Polen', b: 'Warschau', id: 'n-000004' }, { a: 'Ungarn', b: 'Budapest', id: 'n-000005' }, { a: 'Irland', b: 'Dublin', id: 'n-000006' }, { a: 'Schweden', b: 'Stockholm', id: 'n-000007' }, { a: 'Norwegen', b: 'Oslo', id: 'n-000008' }, { a: 'Finnland', b: 'Helsinki', id: 'n-000009' }] }, () => 0);
+    let state = start(2, { pack, size: '3', autoMark: 'off' });
+    expect(state.custom).toBeDefined();
+    for (let i = 0; i < 9 && learningReport(state, 1).length === 0; i++) state = gameModule.applyMove(state, CALLER, { type: 'draw' }).state;
+    const report = learningReport(gameModule.playerView(state, 1), 1);
+    expect(report.length).toBeGreaterThan(0);
+    expect(report.every((r) => /^n-0{5}\d$/.test(r.row) && r.sure === false)).toBe(true);
+  });
+});

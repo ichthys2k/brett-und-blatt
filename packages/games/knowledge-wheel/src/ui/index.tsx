@@ -1,3 +1,4 @@
+import { WHEEL_LEARN_MIN, learningReport } from '../rules';
 /**
  * Oberfläche von Wissensrad. Sie zeigt nur die Sicht und meldet Züge über `onMove`;
  * ob ein Zug erlaubt ist, entscheidet das Regelwerk.
@@ -8,6 +9,7 @@
  */
 import type { SeatId } from '@brett-und-blatt/engine';
 import { Die3D, FitBox, useRollCounter, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { LearnPicker } from '@brett-und-blatt/ui';
 import { useEffect, useId, useRef, type CSSProperties, type KeyboardEvent } from 'react';
 import { BOARD, HUB } from '../board';
 import { categoryName, describeMove, fieldLabel } from '../describe';
@@ -32,10 +34,10 @@ function sectorPath(i: number, cx = 0, cy = 0, r = 1): string {
 }
 
 /** Spielerrad: Ring in der Farbe des Platzes, darin die gesammelten Stücke. */
-function WedgeWheel({ wedges, seat, size = 30, label }: { wedges: number[]; seat: SeatId; size?: number; label?: string }) {
+function WedgeWheel({ wedges, seat, size = 30, label, labels }: { wedges: number[]; seat: SeatId; size?: number; label?: string; labels?: readonly string[] }) {
   const stone = paintImage('stein');
   return (
-    <svg viewBox="-1.2 -1.2 2.4 2.4" width={size} height={size} className="wr-wedges" role="img" aria-label={label ?? `${wedges.length} Stücke: ${wedges.map((w) => categoryName(w)).join(', ') || 'noch keins'}`}>
+    <svg viewBox="-1.2 -1.2 2.4 2.4" width={size} height={size} className="wr-wedges" role="img" aria-label={label ?? `${wedges.length} Stücke: ${wedges.map((w) => categoryName(w, labels)).join(', ') || 'noch keins'}`}>
       <circle r="1.15" fill={SEAT_COLORS[seat]} />
       {stone && <image className="wr-art" href={stone} x="-1" y="-1" width="2" height="2" transform={`rotate(${PAINT_TURN})`} />}
       {CATEGORIES.map((c, i) => (
@@ -169,7 +171,7 @@ function QuestionCard({
     >
       <header className="wr-card-head">
         <span>
-          <span aria-hidden="true">{CATEGORIES[shown.category]!.icon}</span> {shown.finale ? `Schlussfrage · ${categoryName(shown.category)}` : categoryName(shown.category)}
+          <span aria-hidden="true">{CATEGORIES[shown.category]!.icon}</span> {shown.finale ? `Schlussfrage · ${categoryName(shown.category, view.ownCategories)}` : categoryName(shown.category, view.ownCategories)}
         </span>
         <span aria-label={`Schwierigkeit ${shown.difficulty} von 3`}>{'★'.repeat(shown.difficulty)}</span>
       </header>
@@ -179,7 +181,7 @@ function QuestionCard({
           {last.wedge !== null && (
             <span className="wr-won-wedge">
               {' '}
-              gewinnt das Stück <span aria-hidden="true">{CATEGORIES[last.wedge]!.icon}</span> {categoryName(last.wedge)}!
+              gewinnt das Stück <span aria-hidden="true">{CATEGORIES[last.wedge]!.icon}</span> {categoryName(last.wedge, view.ownCategories)}!
             </span>
           )}
         </p>
@@ -312,7 +314,7 @@ function Board({ view, legalMoves, onMove, events, seatNames, hint }: BoardProps
                     style={{ '--wr-cat': CATEGORY_COLORS[i] } as CSSProperties}
                     onClick={() => onMove(move)}
                   >
-                    <span aria-hidden="true">{c.icon}</span> {c.name}
+                    <span aria-hidden="true">{c.icon}</span> {categoryName(i, view.ownCategories)}
                   </button>
                 );
               })}
@@ -324,7 +326,7 @@ function Board({ view, legalMoves, onMove, events, seatNames, hint }: BoardProps
           <ul className="wr-seats" aria-label="Stücke der Spieler">
             {view.positions.map((pos, seat) => (
               <li key={seat} className={seat === view.turn && view.phase !== 'done' ? 'wr-seat-turn' : ''}>
-                <WedgeWheel wedges={view.wedges[seat] ?? []} seat={seat} />
+                <WedgeWheel wedges={view.wedges[seat] ?? []} seat={seat} labels={view.ownCategories} />
                 <span className="wr-seat-name">{name(seat)}</span>
                 <span className="wr-seat-where">
                   {view.wedges[seat]?.length ?? 0}/{view.wedgesToWin}
@@ -340,7 +342,7 @@ function Board({ view, legalMoves, onMove, events, seatNames, hint }: BoardProps
               {CATEGORIES.map((c, i) => (
                 <li key={c.id}>
                   <span className="wr-swatch" style={{ background: CATEGORY_COLORS[i] }} aria-hidden="true" />
-                  <span aria-hidden="true">{c.icon}</span> {c.name}
+                  <span aria-hidden="true">{c.icon}</span> {categoryName(i, view.ownCategories)}
                 </li>
               ))}
               <li>
@@ -360,10 +362,13 @@ function SeatSymbol({ seat, className = '' }: { seat: SeatId; className?: string
 }
 
 export const gameUi: GameUi<KnowledgeWheelState, KnowledgeWheelMove> = {
+  // Eigener Lernstoff (#793): Stapel wählen in Einrichtung und Lobby, Antworten an den Karteikasten.
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={WHEEL_LEARN_MIN} />,
+  learning: { report: learningReport },
   Board,
   SeatSymbol,
   seatLabel: (seat) => SEAT_NAMES[seat] ?? `Platz ${seat + 1}`,
-  seatDetail: (view, seat) => `${view.wedges[seat]?.length ?? 0}/${view.wedgesToWin} Stücke${view.positions[seat] !== undefined ? ` · ${fieldLabel(view.positions[seat]!)}` : ''}`,
+  seatDetail: (view, seat) => `${view.wedges[seat]?.length ?? 0}/${view.wedgesToWin} Stücke${view.positions[seat] !== undefined ? ` · ${fieldLabel(view.positions[seat]!, view.ownCategories)}` : ''}`,
   seatScore: (view, seat) => view.wedges[seat]?.length ?? 0,
   sounds: {
     rolled: 'wuerfeln',

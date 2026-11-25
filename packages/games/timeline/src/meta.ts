@@ -13,6 +13,8 @@ export const meta: GameInfo = {
   ruleVersion: 1,
   // „Zug zurück“ nach der Auflösung wäre ein Blick auf die Lösung.
   noUndo: true,
+  // Eigener Lernstoff über die Option `lern` (#793).
+  learn: { kinds: ['event'], min: 5 },
   howToPlay: [
     'Alle bekommen dieselben Ereignisse durcheinander und ordnen sie gleichzeitig.',
     'Das Früheste kommt nach oben. Mit den Pfeilen verschiebst du einen Eintrag, dann gibst du ab.',

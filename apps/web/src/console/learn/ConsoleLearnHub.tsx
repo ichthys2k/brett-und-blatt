@@ -1,0 +1,541 @@
+import {
+  addNote,
+  adoptContentPack,
+  BUB_LEARN_NOTETYPES,
+  emptyCollection,
+  learnCards,
+  learnRoles,
+  LEARN_KIND_LABELS,
+  LEARN_ROLE_LABELS,
+  readContentPack,
+  stripHtml,
+  suggestMapping,
+  type AnkiCollection,
+  type AnkiNote,
+  type AnkiNotetype,
+  type GameInfo,
+  type LearnKind,
+  type LearnMapping,
+  type LearnMappings,
+} from '@brett-und-blatt/engine';
+import {
+  KnsActionRow,
+  KnsBanner,
+  KnsButton,
+  KnsChoiceRow,
+  KnsDialog,
+  KnsEmpty,
+  KnsInfoRow,
+  KnsLinkRow,
+  KnsList,
+  KnsListItem,
+  KnsPage,
+  KnsSection,
+  KnsTextRow,
+  loadLearnMappings,
+  saveLearnMappings,
+  setPendingLearnChoice,
+  type LearnSource,
+} from '@brett-und-blatt/ui';
+import { useEffect, useMemo, useState } from 'react';
+import { CardPreview } from '../../components/CardPreview';
+import { AI_LEARN_PROMPTS } from '../../lib/aiPrompt';
+import { exportApkg } from '../../lib/ankiPackage';
+import { downloadFile } from '../../lib/download';
+import { deckEntries, fitText, gameFit, kindBadges, type DeckEntry } from '../../lib/learnHub';
+import { loadOfficialPack, loadSources, officialPackIndex, type OfficialPackEntry } from '../../lib/learnSources';
+import { loadLearnBook } from '../../lib/learnStore';
+import { loadCollection, saveCollection } from '../../lib/library';
+import { games } from '../../lib/registry';
+import { navigate, paths, type LearnHubPart } from '../../lib/router';
+import { ConsoleFrame } from '../ConsoleFrame';
+import { ConsoleTextExport, ConsoleTextImport } from '../packs/ConsoleAnkiText';
+import { LearnHubTabs } from './LearnHubTabs';
+
+/*
+ * Der Lernen-Hub (#794, Konzept `docs/spiele/lernen-hub.md`, Abschnitt 7): Stoff → Spiel → Runde. Unterreiter Heute (der Karteikasten,
+ * `ConsoleLearn`), Stoffe, Erstellen, Spielen, Klasse, Auswertung und Ausgeben, nur aus Konsolen-Bausteinen. Die Daten kommen aus der
+ * Lernschicht (`learnItemsOf`, `deriveItems`), die Spiele melden mit `GameInfo.learn`, welche Lernarten sie annehmen.
+ */
+
+/** Vom Reiter „Stoffe“ gewählter Stapel für „Spielen“ (nur in dieser Sitzung). */
+const PLAY_DECK_KEY = 'brett-und-blatt:lernhub-stapel';
+const rememberDeck = (key: string) => {
+  try {
+    window.sessionStorage.setItem(PLAY_DECK_KEY, key);
+  } catch {
+    // dann wählt man auf „Spielen“ selbst
+  }
+};
+const rememberedDeck = (): string => {
+  try {
+    return window.sessionStorage.getItem(PLAY_DECK_KEY) ?? '';
+  } catch {
+    return '';
+  }
+};
+
+/** Eigene Sammlung als Quelle (wie in `LearnPicker`, Schlüssel `own`). */
+const ownSource = (): LearnSource => ({ key: 'own', group: 'Eigene Sammlung', col: loadCollection(), own: true });
+
+/** Alle Quellen: eigene Sammlung, importierte Anki-Pakete, offizielle Pakete. */
+function useSources(): { sources: LearnSource[] | null; reload: () => void } {
+  const [sources, setSources] = useState<LearnSource[] | null>(null);
+  const [round, setRound] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    setSources([ownSource()]);
+    loadSources().then(
+      (more) => !cancelled && setSources([ownSource(), ...more]),
+      () => undefined,
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [round]);
+  return { sources, reload: () => setRound((r) => r + 1) };
+}
+
+export function ConsoleLearnHub({ part }: { part: LearnHubPart }) {
+  return (
+    <ConsoleFrame tab="library">
+      <KnsPage title="Lernen" subtitle="Ein Stoff, viele Spiele: Stoff wählen, Spiel antippen, Runde starten.">
+        <LearnHubTabs current={part} />
+        {part === 'stoffe' && <StuffPart />}
+        {part === 'erstellen' && <CreatePart />}
+        {part === 'spielen' && <PlayPart />}
+        {part === 'klasse' && <ClassPart />}
+        {part === 'auswertung' && <StatsPart />}
+        {part === 'ausgeben' && <ExportPart />}
+      </KnsPage>
+    </ConsoleFrame>
+  );
+}
+
+// ---------------------------------------------------------------- Stoffe
+
+function StuffPart() {
+  const { sources, reload } = useSources();
+  const [mappings, setMappings] = useState<LearnMappings>(loadLearnMappings);
+  const [mappingFor, setMappingFor] = useState<{ source: LearnSource; nt: AnkiNotetype } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const entries = useMemo(() => (sources ? deckEntries(sources, mappings) : []), [sources, mappings]);
+  const groups = [...new Set(entries.map((e) => e.source.group))];
+  const foreignTypes = (source: LearnSource) => {
+    const used = new Set(source.col.notes.map((n) => n.mid));
+    return source.col.notetypes.filter((nt) => used.has(nt.id) && !BUB_LEARN_NOTETYPES.some((b) => b.id === nt.id));
+  };
+  const adopt = async (entry: DeckEntry) => {
+    const pfad = entry.source.key.replace(/^bub:/, '');
+    const loaded = await loadOfficialPack(pfad);
+    if (!loaded) return setNotice('Das Paket ließ sich nicht laden.');
+    const { col, log } = adoptContentPack(loadCollection(), readContentPack(loaded.text, pfad));
+    saveCollection(col);
+    setNotice(`In die eigene Sammlung übernommen: ${log.new} neu, ${log.updated} aktualisiert, ${log.unchanged} unverändert.`);
+    reload();
+  };
+  return (
+    <>
+      {notice && (
+        <KnsBanner title={notice} onClose={() => setNotice(null)}>
+          Unter „Erstellen“ und in „Meine Pakete“ lässt sich der Stoff jetzt bearbeiten.
+        </KnsBanner>
+      )}
+      {sources === null && <KnsEmpty icon="⏳" title="Lädt …" />}
+      {groups.map((group) => {
+        const inGroup = entries.filter((e) => e.source.group === group);
+        const source = inGroup[0]!.source;
+        return (
+          <KnsSection key={group} title={group} hint={source.own ? 'Dein Karteikasten. Spiele mit diesem Stoff zählen für deinen Lernstand.' : group === 'Offizielle Pakete' ? 'Mitgelieferte Pakete (CC BY-SA 4.0). Übernimm sie in deine Sammlung, um sie zu bearbeiten.' : undefined}>
+            <KnsList>
+              {inGroup.map((entry) => (
+                <KnsListItem
+                  key={entry.key}
+                  title={entry.label}
+                  meta={kindBadges(entry.direct)}
+                  onActivate={() => {
+                    rememberDeck(entry.key);
+                    navigate(paths.learnHub('spielen'));
+                  }}
+                  label={`${entry.label}: ${kindBadges(entry.direct)}. Spiele dazu zeigen`}
+                  actions={
+                    entry.source.key.startsWith('bub:') && entry.deckId === entry.source.col.decks[1]?.id ? (
+                      <KnsButton onClick={() => void adopt(entry)}>
+                        Übernehmen
+                      </KnsButton>
+                    ) : undefined
+                  }
+                />
+              ))}
+            </KnsList>
+            {!source.key.startsWith('bub:') &&
+              foreignTypes(source)
+                .filter((nt) => !nt.name.startsWith('Brett & Blatt:'))
+                .map((nt) => (
+                  <KnsActionRow key={nt.id} label={`Was ist was? (${nt.name})`} hint={mappingHint(mappings[nt.id] ?? suggestMapping(nt))} action="Zuordnen" onAction={() => setMappingFor({ source, nt })} />
+                ))}
+          </KnsSection>
+        );
+      })}
+      {sources !== null && entries.length === 0 && <KnsEmpty icon="📚" title="Noch kein Lernstoff." text="Unter „Erstellen“ legst du Fragen an oder liest ein Anki-Paket ein." />}
+      <KnsSection title="Klasse">
+        <KnsLinkRow label="🏫 Pakete der Klasse" hint="Geteilte Pakete und Lernstand der Klasse." href={paths.classes} />
+      </KnsSection>
+      {mappingFor && (
+        <MappingDialog
+          nt={mappingFor.nt}
+          initial={mappings[mappingFor.nt.id] ?? suggestMapping(mappingFor.nt)}
+          onClose={() => setMappingFor(null)}
+          onSave={(mapping) => {
+            const next = { ...mappings, [mappingFor.nt.id]: mapping };
+            saveLearnMappings(next);
+            setMappings(next);
+            setMappingFor(null);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+const mappingHint = (m: LearnMapping | null | undefined): string => (m ? `Gelesen als ${LEARN_KIND_LABELS[m.kind].many}.` : 'Noch nicht zugeordnet.');
+
+const MAPPABLE: readonly LearnKind[] = ['pair', 'choice', 'estimate', 'event', 'term', 'poll'];
+
+/** „Was ist was?“: Lernart eines fremden Notiztyps und je Rolle das Feld. Wird auf diesem Gerät gemerkt. */
+function MappingDialog({ nt, initial, onClose, onSave }: { nt: AnkiNotetype; initial: LearnMapping | null; onClose: () => void; onSave: (mapping: LearnMapping) => void }) {
+  const [kind, setKind] = useState<LearnKind>(initial?.kind && MAPPABLE.includes(initial.kind) ? initial.kind : 'pair');
+  const [fields, setFields] = useState<Partial<Record<string, number>>>(initial?.kind === kind ? initial.fields : {});
+  const fieldChoices = [{ value: '-1', label: '– keins –' }, ...nt.flds.map((f, i) => ({ value: String(i), label: f.name }))];
+  return (
+    <KnsDialog
+      title={`Was ist was? ${nt.name}`}
+      onClose={onClose}
+      actions={
+        <KnsButton variant="primary" onClick={() => onSave({ kind, fields })}>
+          Übernehmen
+        </KnsButton>
+      }
+    >
+      <KnsSection hint="So lesen die Spiele diesen Notiztyp. Die Zuordnung gilt auf diesem Gerät für alle Stapel mit diesem Notiztyp.">
+        <KnsChoiceRow
+          label="Lernart"
+          value={kind}
+          choices={MAPPABLE.map((k) => ({ value: k, label: LEARN_KIND_LABELS[k].one }))}
+          onChange={(k) => {
+            setKind(k);
+            setFields(k === initial?.kind ? initial.fields : {});
+          }}
+          mode="dialog"
+        />
+        {learnRoles(kind).map((role) => (
+          <KnsChoiceRow
+            key={role}
+            label={LEARN_ROLE_LABELS[role] ?? role}
+            value={String(fields[role] ?? -1)}
+            choices={fieldChoices}
+            onChange={(v) => setFields((f) => ({ ...f, [role]: Number(v) < 0 ? undefined : Number(v) }))}
+            mode="dialog"
+          />
+        ))}
+      </KnsSection>
+    </KnsDialog>
+  );
+}
+
+// ---------------------------------------------------------------- Erstellen
+
+const CREATE_KINDS = ['choice', 'estimate', 'event', 'term', 'pair'] as const;
+type CreateKind = (typeof CREATE_KINDS)[number];
+
+const NOTETYPE_OF: Record<CreateKind, string> = {
+  choice: 'Brett & Blatt: Quizfrage',
+  estimate: 'Brett & Blatt: Schätzfrage',
+  event: 'Brett & Blatt: Ereignis',
+  term: 'Brett & Blatt: Begriff',
+  pair: 'Einfach',
+};
+
+/** Legt die Lernstoff-Notiztypen in der eigenen Sammlung an, falls sie fehlen. */
+export function withLearnNotetypes(col: AnkiCollection): AnkiCollection {
+  const missing = BUB_LEARN_NOTETYPES.filter((nt) => !col.notetypes.some((x) => x.id === nt.id));
+  return missing.length ? { ...col, notetypes: [...col.notetypes, ...missing] } : col;
+}
+
+const escapeField = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+
+function CreatePart() {
+  const [col, setCol] = useState(() => withLearnNotetypes(loadCollection()));
+  const [kind, setKind] = useState<CreateKind>('choice');
+  const nt = col.notetypes.find((x) => x.name === NOTETYPE_OF[kind]) ?? emptyCollection().notetypes[0]!;
+  const [values, setValues] = useState<Record<string, string>>({});
+  const decks = col.decks.filter((d) => d.id !== 1 || col.notes.some((n) => n.did === 1));
+  // Vorgabe: ein neuer Stapel „Mein Stoff“; nach dem ersten Speichern bleibt der gewählte Stapel.
+  const [deckId, setDeckId] = useState<string>('neu');
+  const [newDeck, setNewDeck] = useState('');
+  const [dialog, setDialog] = useState<'import' | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const fieldNames = nt.flds.map((f) => f.name);
+  const note: AnkiNote = { id: 1, guid: 'vorschau', mid: nt.id, did: 1, mod: 0, tags: [], fields: fieldNames.map((name) => escapeField(values[name] ?? '')) };
+  const filled = (values[fieldNames[0]!] ?? '').trim() !== '';
+  const save = () => {
+    let next = col;
+    let target = Number(deckId);
+    if (deckId === 'neu') {
+      const name = newDeck.trim() || 'Mein Stoff';
+      const existing = next.decks.find((d) => d.name === name);
+      if (existing) target = existing.id;
+      else {
+        target = Date.now();
+        next = { ...next, decks: [...next.decks, { ...next.decks[0]!, id: target, name, mod: Math.floor(Date.now() / 1000) }] };
+      }
+    }
+    next = addNote(next, { notetypeId: nt.id, deckId: target, fields: note.fields }).col;
+    saveCollection(next);
+    setCol(next);
+    setDeckId(String(target));
+    setValues({});
+    setSaved(`Gespeichert in „${next.decks.find((d) => d.id === target)?.name ?? ''}“.`);
+  };
+  const prompt = AI_LEARN_PROMPTS[kind];
+  return (
+    <>
+      <KnsSection title="Neue Karte" hint="Lernart wählen, Felder ausfüllen, speichern. Die Vorschau zeigt die Karte wie in Anki.">
+        <KnsChoiceRow
+          label="Lernart"
+          value={kind}
+          choices={CREATE_KINDS.map((k) => ({ value: k, label: LEARN_KIND_LABELS[k].one }))}
+          onChange={(k) => {
+            setKind(k);
+            setValues({});
+            setSaved(null);
+          }}
+          mode="dialog"
+        />
+        <KnsChoiceRow
+          label="Stapel"
+          value={deckId}
+          choices={[...decks.map((d) => ({ value: String(d.id), label: d.name })), { value: 'neu', label: '＋ Neuer Stapel' }]}
+          onChange={setDeckId}
+          mode="dialog"
+        />
+        {deckId === 'neu' && <KnsTextRow label="Name des neuen Stapels" value={newDeck} onChange={setNewDeck} maxLength={60} />}
+        {fieldNames.map((name) => (
+          <KnsTextRow key={name} label={name} value={values[name] ?? ''} onChange={(v) => setValues((old) => ({ ...old, [name]: v }))} maxLength={600} />
+        ))}
+        <KnsActionRow label="Karte speichern" hint={saved ?? undefined} action="💾 Speichern" variant="primary" disabled={!filled} onAction={save} />
+      </KnsSection>
+      {filled && (
+        <KnsSection title="Vorschau">
+          <CardPreview collection={col} note={note} ord={0} media={() => null} />
+        </KnsSection>
+      )}
+      <KnsSection title="Viele auf einmal">
+        <KnsActionRow label="Tabelle einfügen" hint="Aus Excel, Google Sheets oder einer KI: eine Karte je Zeile, Spalten mit Tabulator." action="📋 Einfügen" onAction={() => setDialog('import')} />
+        <KnsActionRow
+          label={`KI-Vorlage: ${prompt.label}`}
+          hint={`Kopiert eine Anweisung für ein KI-Werkzeug. Beim Einfügen den Notiztyp „${prompt.notetype}“ wählen. Prüfe die Fragen selbst.`}
+          action={copied ? '✓ Kopiert' : '📄 Kopieren'}
+          onAction={() => {
+            void navigator.clipboard?.writeText(prompt.prompt).then(() => setCopied(true));
+          }}
+        />
+        <KnsLinkRow label="📦 Anki-Paket einlesen" hint=".apkg aus Anki oder AnkiWeb; unter „Stoffe“ dann „Was ist was?“." href={paths.library} />
+        <KnsLinkRow label="✏️ Alle Notizen bearbeiten" href={paths.collection('meine')} />
+      </KnsSection>
+      {dialog === 'import' && (
+        <ConsoleTextImport
+          onClose={() => {
+            setDialog(null);
+            setCol(withLearnNotetypes(loadCollection()));
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- Spielen
+
+/** Spiele mit eigenem Paar-Paket (Option `pack`, #101): Sie lesen Paare aus der eigenen Sammlung und aus Anki-Paketen. */
+const PAIR_GAMES = ['pairs', 'bingo', 'black-peter'];
+
+function PlayPart() {
+  const { sources } = useSources();
+  const entries = useMemo(() => (sources ? deckEntries(sources, loadLearnMappings()) : []), [sources]);
+  const [key, setKey] = useState(rememberedDeck);
+  const entry = entries.find((e) => e.key === key);
+  const learnGames = games.filter((g): g is GameInfo & { learn: NonNullable<GameInfo['learn']> } => Boolean(g.learn));
+  const pairGames = games.filter((g) => PAIR_GAMES.includes(g.id));
+  const start = (game: GameInfo) => {
+    if (!entry) return;
+    setPendingLearnChoice(entry.key);
+    navigate(paths.setup(game.id, { einrichten: '1' }));
+  };
+  return (
+    <>
+      <KnsSection title="1. Stoff">
+        {entries.length > 0 ? (
+          <KnsChoiceRow
+            label="Stapel"
+            value={entry ? key : ''}
+            choices={[{ value: '', label: 'Bitte wählen …' }, ...entries.map((e) => ({ value: e.key, label: `${e.label} (${e.source.group})`, searchText: `${e.label} ${e.source.group}` }))]}
+            onChange={(k) => {
+              setKey(k);
+              rememberDeck(k);
+            }}
+            mode="dialog"
+            search="Stapel suchen"
+          />
+        ) : (
+          <KnsEmpty icon="⏳" title={sources === null ? 'Lädt …' : 'Noch kein Lernstoff.'} />
+        )}
+        {entry && <KnsInfoRow label="Enthält" value={kindBadges(entry.direct)} />}
+      </KnsSection>
+      {entry && (
+        <KnsSection title="2. Spiel" hint="Lernarten werden passend umgewandelt, z. B. Paare in Auswahlfragen mit Falschantworten aus dem Stapel.">
+          <KnsList>
+            {learnGames.map((game) => {
+              const fit = gameFit(game.learn, entry.derived);
+              return (
+                <KnsListItem
+                  key={game.id}
+                  leading={<span aria-hidden="true">{game.emoji}</span>}
+                  title={game.name}
+                  meta={fitText(fit)}
+                  disabled={!fit.fits}
+                  onActivate={fit.fits ? () => start(game) : undefined}
+                  label={`${game.name}: ${fitText(fit)}`}
+                />
+              );
+            })}
+            {entry.source.own || entry.source.key.startsWith('apkg:')
+              ? pairGames.map((game) => (
+                  <KnsListItem
+                    key={game.id}
+                    leading={<span aria-hidden="true">{game.emoji}</span>}
+                    title={game.name}
+                    meta={entry.direct.pair ? `${entry.direct.pair} Paare – in der Einrichtung unter „Eigenes Paket“ wählen` : 'braucht Paare'}
+                    disabled={!entry.direct.pair}
+                    href={entry.direct.pair ? paths.setup(game.id) : undefined}
+                  />
+                ))
+              : null}
+          </KnsList>
+        </KnsSection>
+      )}
+      <KnsSection title="3. Runde" hint="Allein oder am Tisch: Das Spiel öffnet die Einrichtung mit dem Stapel, dort „Los“. Mit der Klasse online: Raum öffnen, Spiel wählen und in der Lobby den Stapel wählen; nur der Server kennt die Lösungen. Am Beamer: der Tisch-Bildschirm des Raums.">
+        <KnsLinkRow label="🌐 Raum für die Klasse öffnen" href={paths.online} />
+        <KnsLinkRow label="📺 Tisch-Bildschirm und Turnier" href={paths.tournaments} />
+      </KnsSection>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- Klasse
+
+function ClassPart() {
+  return (
+    <>
+      <KnsSection title="Mit der Klasse lernen" hint="Lernstoff teilen, gemeinsam spielen und den Lernstand der Klasse sehen (nur mit Zustimmung der Kinder, Ende-zu-Ende verschlüsselt).">
+        <KnsLinkRow label="🏫 Klassen" hint="Klasse anlegen, Pakete in die Klasse legen, Lernstand ansehen." href={paths.classes} />
+        <KnsLinkRow label="📦 Paket teilen" hint="In „Meine Pakete“ ein Paket mit der Klasse teilen." href={paths.library} />
+        <KnsLinkRow label="🌐 Klassenspiel starten" hint="Raum öffnen, Quiz-Spiel wählen, in der Lobby den Stapel wählen; die Kinder kommen per Code oder QR." href={paths.online} />
+      </KnsSection>
+      <KnsBanner title="Bald: Aufgaben mit Frist">Aufgaben („bis Freitag: Schatzleiter mit Stapel Römer“), Auswertung der Klassenspiele und Druckvorlagen folgen mit Schritt H8 (#798).</KnsBanner>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- Auswertung
+
+function StatsPart() {
+  const data = useMemo(() => {
+    const col = loadCollection();
+    const book = loadLearnBook();
+    const cards = learnCards(col, book);
+    const byNote = new Map(col.notes.map((n) => [n.id, n]));
+    const seen = cards.filter((c) => c.reps > 0);
+    const hard = [...seen].filter((c) => c.lapses > 0).sort((a, b) => b.lapses - a.lapses).slice(0, 10);
+    return {
+      total: cards.length,
+      fresh: cards.length - seen.length,
+      learned: seen.filter((c) => c.ivl >= 21).length,
+      hard: hard.map((c) => ({ id: c.id, lapses: c.lapses, text: stripHtml(byNote.get(c.nid)?.fields[0] ?? '').slice(0, 80) })),
+    };
+  }, []);
+  return (
+    <>
+      <KnsSection title="Mein Lernstand" hint="Aus deinem Karteikasten und den Lernspielen (Gut/Schwer je Antwort).">
+        <KnsInfoRow label="Karten" value={String(data.total)} />
+        <KnsInfoRow label="Noch nie gelernt" value={String(data.fresh)} />
+        <KnsInfoRow label="Sicher (Abstand ab 3 Wochen)" value={String(data.learned)} />
+      </KnsSection>
+      <KnsSection title="Schwere Karten" hint="Am häufigsten vergessen.">
+        {data.hard.length > 0 ? (
+          <KnsList>
+            {data.hard.map((h) => (
+              <KnsListItem key={h.id} title={h.text || '(ohne Text)'} meta={`${h.lapses}× vergessen`} />
+            ))}
+          </KnsList>
+        ) : (
+          <KnsEmpty icon="🌱" title="Noch keine schweren Karten." />
+        )}
+      </KnsSection>
+      <KnsSection title="Klasse">
+        <KnsLinkRow label="🏫 Lernstand der Klasse" hint="In der Klasse unter „Lernstand“ (nur für die Leitung)." href={paths.classes} />
+      </KnsSection>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- Ausgeben
+
+function ExportPart() {
+  const [col] = useState(loadCollection);
+  const [official, setOfficial] = useState<OfficialPackEntry[] | null>(null);
+  const [dialog, setDialog] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    officialPackIndex().then((list) => !cancelled && setOfficial(list), () => !cancelled && setOfficial([]));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const decks = col.decks.filter((d) => col.notes.some((n) => n.did === d.id));
+  const apkg = async (deckId: number, name: string) => {
+    setBusy(true);
+    try {
+      const bytes = await exportApkg({ collection: withLearnNotetypes(col), deckId }, { scheduling: false, media: false });
+      downloadFile(`${name.replace(/[^\p{L}\p{N} _-]+/gu, '_')}.apkg`, bytes as BlobPart, 'application/octet-stream');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const base = `${import.meta.env.BASE_URL}inhalte/`;
+  return (
+    <>
+      <KnsSection title="Meine Stapel" hint="Als Anki-Paket für Anki-Desktop, AnkiDroid oder AnkiMobile, mit den Notiztypen von Brett & Blatt.">
+        {decks.length > 0 ? (
+          decks.map((d) => <KnsActionRow key={d.id} label={d.name} action={busy ? '…' : '⬇️ .apkg'} disabled={busy} onAction={() => void apkg(d.id, d.name)} />)
+        ) : (
+          <KnsEmpty icon="📝" title="Noch keine eigenen Karten." />
+        )}
+        <KnsActionRow label="Als Anki-Text" hint="Text mit Tabulatoren, z. B. für Tabellen." action="📄 Text" onAction={() => setDialog(true)} />
+      </KnsSection>
+      <KnsSection title="Offizielle Pakete" hint="CC BY-SA 4.0. Anki-Paket (.apkg) oder Anki-Text (.txt).">
+        {official === null ? (
+          <KnsEmpty icon="⏳" title="Lädt …" />
+        ) : official.length === 0 ? (
+          <KnsEmpty icon="📦" title="Nicht erreichbar." text="Die Pakete liegen neben der App; ohne Netz fehlen sie." />
+        ) : (
+          official.map((o) => <KnsLinkRow key={o.pfad} label={o.stapel.replace(/^Brett & Blatt::/, '')} hint={`${o.notizen} Notizen · ${o.notiztyp}`} href={`${base}${o.pfad}.apkg`} value=".apkg" external />)
+        )}
+      </KnsSection>
+      <KnsBanner title="Bald: Druckvorlagen">Bingo-Bögen, Domino-Steine, Quartett- und Fragekarten zum Ausschneiden folgen mit Schritt H8 (#798).</KnsBanner>
+      {dialog && <ConsoleTextExport onClose={() => setDialog(false)} />}
+    </>
+  );
+}

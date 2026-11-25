@@ -11,6 +11,17 @@ export function resolveOptions(module: AnyGameModule, options: Options = {}): Op
   return resolved;
 }
 
+/** Die Optionen, wie sie online an die Clients gehen: geheime Optionen (`OptionSpec.redact`) nur in ihrer verkürzten Form. */
+export function publicOptions(module: AnyGameModule | undefined, options: Options): Options {
+  if (!module || !module.options.some((spec) => spec.redact)) return options;
+  const out: Options = { ...options };
+  for (const spec of module.options) {
+    const value = out[spec.id];
+    if (spec.redact && typeof value === 'string' && value !== '' && value !== spec.default) out[spec.id] = spec.redact(value);
+  }
+  return out;
+}
+
 /** Die Zeitvorgaben eines Spiels für diese Optionen (manche Spiele brauchen auf großen Brettern mehr Zeit). */
 export function timePresetsOf(module: AnyGameModule, options: Options = {}): TimePresets {
   return module.timePresetsFor?.(resolveOptions(module, options)) ?? module.timePresets;

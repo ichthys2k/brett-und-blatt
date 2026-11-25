@@ -4,6 +4,9 @@ import { meta } from './meta';
 import {
   applyMove,
   currentPlayers,
+  hintOf,
+  learnOption,
+  learningReport,
   legalMoves,
   playerView,
    result,
@@ -28,6 +31,12 @@ import {
 } from './words';
 import { describeMove } from './describe';
 
+export {
+  HANGMAN_LEARN_MIN,
+  hangmanWordsFromLearn,
+  hintOf,
+  learningReport,
+} from './rules';
 export {
   ALPHABET,
   GERMAN_LETTER_FREQUENCY,
@@ -108,6 +117,8 @@ export const gameModule: GameModule<HangmanState, HangmanMove> = {
       ],
       default: '3',
     },
+    // Eigener Lernstoff (#795): Begriffe mit Erklärung als Wort und Hinweis.
+    learnOption,
   ],
   timePresets: {
     relaxed: { kind: 'none' },

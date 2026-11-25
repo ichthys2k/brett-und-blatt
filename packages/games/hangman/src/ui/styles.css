@@ -23,6 +23,15 @@
   overflow-y: auto;
 }
 
+.hm-hint {
+  margin: 0.25rem auto 0.5rem;
+  max-width: 36rem;
+  font-size: 1.05rem;
+  line-height: 1.35;
+  text-align: center;
+  color: var(--color-ink);
+}
+
 .hm-word-box {
   display: flex;
   flex-wrap: wrap;

@@ -22,6 +22,8 @@ export interface ContractOptions {
   /** Bot-Partien nach so vielen Zügen abbrechen (für Spiele mit langsamen Bots oder sehr langen Partien). */
   botMoveLimit?: number;
   seed?: string;
+  /** Weitere Optionen, mit denen alles ebenso geprüft wird, z. B. eigener Lernstoff in der verborgenen Option `lern` (#793). */
+  extraOptionSets?: Options[];
   /**
    * Spiele, bei denen `playerView(sampleHidden(Sicht))` die Sicht nicht genau wiederherstellt
    * (z. B. weil die Stichprobe öffentliche Kartenrückseiten neu würfelt), mit kurzer Begründung.
@@ -47,7 +49,7 @@ export function gameContractChecks(module: AnyGameModule, options: ContractOptio
   const botGames = options.botGames ?? 1;
   const maxMoves = options.maxMoves ?? 2_000;
   const seed = options.seed ?? 'vertrag';
-  const optionSets = allOptionSets(module);
+  const optionSets = [...allOptionSets(module), ...(options.extraOptionSets ?? []).map((extra) => resolveOptions(module, extra))];
   // Viele Spielerzahlen und Varianten: dann je Kombination weniger Partien, mindestens aber zwei.
   const combos = seatCounts.length * optionSets.length;
   const gamesPerSetup = Math.max(2, Math.ceil(randomGames / combos));

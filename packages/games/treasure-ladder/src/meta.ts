@@ -15,6 +15,8 @@ export const meta: GameInfo = {
   // Kein „Zug zurück“: Wer die Auflösung gesehen hat, könnte sonst eine falsche Antwort zurücknehmen.
   noUndo: true,
   ratedAfter: { ms: 20_000, moves: 3 },
+  // Eigener Lernstoff über die Option `lern` (#793).
+  learn: { kinds: ['choice'], min: 15 },
   howToPlay: [
     'Beantworte 15 Fragen mit je vier Antworten. Jede Stufe ist mehr Goldtaler wert und etwas schwerer.',
     'Eine falsche Antwort wirft dich auf die letzte Sicherheitsstufe zurück (500 und 16.000 Taler).',

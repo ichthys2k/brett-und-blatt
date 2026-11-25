@@ -1,3 +1,5 @@
+import { LearnPicker } from '@brett-und-blatt/ui';
+import { DUEL_LEARN_MIN, learningReport } from '../rules';
 /**
  * Oberfläche von „Verboten!“. Was jemand sieht, hängt von der Rolle ab: Wer erklärt und
  * das andere Team sehen Begriff und Sperrwörter, das ratende Team und die Tafel nicht.
@@ -267,6 +269,9 @@ function Board({ view, viewer, legalMoves, onMove, seatNames }: BoardProps<DuelS
 }
 
 export const gameUi: GameUi<DuelState, DuelMove> = {
+  // Eigener Lernstoff (#795): Begriffe aus dem Karteikasten, erklärte Begriffe an den Karteikasten.
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="term" min={DUEL_LEARN_MIN} />,
+  learning: { report: learningReport },
   Board,
   SeatSymbol,
   seatLabel: (seat) => `Platz ${seat + 1}`,

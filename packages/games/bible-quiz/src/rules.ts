@@ -1,6 +1,9 @@
 import {
   Rng,
+  decodeLearnOption,
+  learnOptionSpec,
   type Actor,
+  type ChoiceItem,
   type GameEvent,
   type MoveResult,
   type Options,
@@ -14,6 +17,7 @@ import {
   hasQuestionCatalog,
   questionById,
   questionCatalog,
+  questionsFromLearn,
   type BibleQuestion,
   type QuestionCategory,
   type QuestionDifficulty,
@@ -32,6 +36,8 @@ export interface RoundQuestion {
   correctOptionIndex: number;
   info: string;
   bibleLink?: string;
+  /** Eigener Lernstoff: die Frage als Satz. */
+  prompt?: string;
 }
 
 export interface PlayerAnswer {
@@ -52,12 +58,23 @@ export interface BibleQuizState {
   scores: number[];
   streaks: number[];
   correctCounts: number[];
+  /**
+   * Eigener Lernstoff (#793): alle Fragen dieser Partie samt Lösungen – nur im Spielstand, nie in der Sicht. `own` ist der Name des
+   * Stoffs, `rows` die Kennung der Karteikarte je Frage (Nummer 1 = Index 0), `results` je beantwortete Frage, wer richtig lag.
+   */
+  custom?: BibleQuestion[];
+  own?: string;
+  rows?: string[];
+  results?: { id: number; correct: (boolean | null)[] }[];
   rng: RngState;
 }
 
 export type BibleQuizMove =
   | { type: 'answer'; optionIndex: number }
   | { type: 'next' };
+
+/** So viele Auswahlfragen braucht eigener Stoff mindestens. */
+export const QUIZ_LEARN_MIN = 5;
 
 export const options: OptionSpec[] = [
   {
@@ -97,7 +114,22 @@ export const options: OptionSpec[] = [
       { value: 'verses', label: 'Verse & Zitate' },
     ],
   },
+  // Eigener Lernstoff (#793): Auswahlfragen statt der Bibelfragen; Themenbereich und Schwierigkeitsfilter gelten dann nicht.
+  learnOptionSpec(['choice'], QUIZ_LEARN_MIN),
 ];
+
+function ownQuestions(gameOptions: Options): { name: string; questions: BibleQuestion[]; rows: string[] } | null {
+  const decoded = decodeLearnOption(gameOptions.lern, QUIZ_LEARN_MIN);
+  if (!decoded || decoded.kind !== 'choice') return null;
+  const usable = (decoded.items as ChoiceItem[]).filter((item) => item.wrong.length >= 3 && new Set([item.correct, ...item.wrong.slice(0, 3)]).size === 4);
+  const questions = questionsFromLearn(usable);
+  return questions.length >= QUIZ_LEARN_MIN ? { name: decoded.name, questions, rows: usable.map((item) => item.id) } : null;
+}
+
+/** Eine Frage dieser Partie: aus dem eigenen Stoff oder aus dem Katalog. */
+function rawQuestion(state: Pick<BibleQuizState, 'custom'>, id: number): BibleQuestion | undefined {
+  return state.custom ? state.custom.find((q) => q.id === id) : questionById(id);
+}
 
 export const timePresets: TimePresets = {
   relaxed: { kind: 'perMove', moveMs: 45_000 },
@@ -147,7 +179,8 @@ function buildRoundQuestion(raw: BibleQuestion, rng: Rng): RoundQuestion {
     shuffledOptions,
     correctOptionIndex,
     info: raw.info,
-    bibleLink: raw.bibleLink,
+    ...(raw.bibleLink ? { bibleLink: raw.bibleLink } : {}),
+    ...(raw.prompt ? { prompt: raw.prompt } : {}),
   };
 }
 
@@ -155,9 +188,10 @@ function buildRoundQuestion(raw: BibleQuestion, rng: Rng): RoundQuestion {
  * Richtige Antwort und Erklärung einer Frage aus dem Katalog (dort ist Option 0 richtig).
  * Die Sicht verbirgt beides während der Fragephase; Bots und `sampleHidden` holen es von hier.
  */
-export function solutionOf(question: RoundQuestion): Pick<RoundQuestion, 'correctOptionIndex' | 'info' | 'bibleLink'> {
-  const raw = questionById(question.questionId);
-  if (!raw) return { correctOptionIndex: question.correctOptionIndex, info: question.info, bibleLink: question.bibleLink };
+export function solutionOf(question: RoundQuestion, state?: Pick<BibleQuizState, 'custom' | 'own'>): Pick<RoundQuestion, 'correctOptionIndex' | 'info' | 'bibleLink'> {
+  // Eigener Stoff: In der Sicht fehlt er, dann ist die Lösung unbekannt (-1).
+  const raw = state?.own !== undefined ? state.custom?.find((q) => q.id === question.questionId) : questionById(question.questionId);
+  if (!raw) return { correctOptionIndex: question.correctOptionIndex, info: question.info, ...(question.bibleLink ? { bibleLink: question.bibleLink } : {}) };
   return {
     correctOptionIndex: question.shuffledOptions.indexOf(raw.options[0]),
     info: raw.info,
@@ -215,11 +249,12 @@ function planQuestions(
 }
 
 export function setup(seats: number, gameOptions: Options, seed: string): BibleQuizState {
-  if (!hasQuestionCatalog()) {
+  const own = ownQuestions(gameOptions);
+  if (!own && !hasQuestionCatalog()) {
     throw new Error('Bibel-Quiz: Der Fragenkatalog fehlt – die Plattform muss ihn vor dem Start laden (`prepare`).');
   }
   const rng = Rng.fromSeed(seed, 'bible-quiz');
-  const pool = filterQuestions(gameOptions.category ?? 'all');
+  const pool = own ? own.questions : filterQuestions(gameOptions.category ?? 'all');
 
   let targetRounds = 10;
   if (gameOptions.rounds === '5') targetRounds = 5;
@@ -236,10 +271,11 @@ export function setup(seats: number, gameOptions: Options, seed: string): BibleQ
   );
 
   const firstQuestionRaw =
-    questionById(plannedQuestionIds[0] ?? 0) ?? pool[0] ?? questionCatalog()[0]!;
+    (own ? own.questions.find((q) => q.id === plannedQuestionIds[0]) : questionById(plannedQuestionIds[0] ?? 0)) ?? pool[0] ?? questionCatalog()[0]!;
   const firstQuestion = buildRoundQuestion(firstQuestionRaw, rng);
 
   return {
+    ...(own ? { custom: own.questions, own: own.name, rows: own.rows, results: [] } : {}),
     seats,
     totalRounds: plannedQuestionIds.length,
     currentRound: 1,
@@ -376,6 +412,7 @@ export function applyMove(
         scores,
         streaks,
         correctCounts,
+        ...(state.results ? { results: [...state.results, { id: state.currentQuestion.questionId, correct: answers.map((a) => a?.correct ?? null) }] } : {}),
       },
       events,
     };
@@ -395,9 +432,9 @@ export function applyMove(
 
     const nextRound = state.currentRound + 1;
     const nextQuestionId = state.plannedQuestionIds[nextRound - 1];
-    const alle = questionCatalog();
+    const alle = state.custom ?? questionCatalog();
     const nextRaw =
-      questionById(nextQuestionId ?? 0) ?? alle[nextRound % alle.length] ?? alle[0]!;
+      rawQuestion(state, nextQuestionId ?? 0) ?? alle[nextRound % alle.length] ?? alle[0]!;
 
     const rng = new Rng(state.rng);
     const nextQuestion = buildRoundQuestion(nextRaw, rng);
@@ -420,7 +457,8 @@ export function applyMove(
   return { state, events: [] };
 }
 
-export function playerView(state: BibleQuizState, viewer: SeatId | 'spectator'): BibleQuizState {
+export function playerView(full: BibleQuizState, viewer: SeatId | 'spectator'): BibleQuizState {
+  const { custom: _custom, ...state } = full;
   if (state.phase === 'done' || state.phase === 'reveal') {
     return {
       ...state,
@@ -453,11 +491,26 @@ export function sampleHidden(
   viewer: SeatId,
   rng: Rng,
 ): BibleQuizState {
+  // Eigener Stoff: Die Sicht kennt keine Lösung – die Probe denkt sich eine aus und Platzhalter für die übrigen Fragen.
+  const own = view.own !== undefined;
+  const guessed = own && view.phase === 'question' ? { ...view.currentQuestion, correctOptionIndex: rng.int(4) } : null;
   const currentQuestion =
-    view.phase === 'question' ? { ...view.currentQuestion, ...solutionOf(view.currentQuestion) } : view.currentQuestion;
-  const anzahl = questionCatalog().length || 1;
+    guessed ?? (view.phase === 'question' ? { ...view.currentQuestion, ...solutionOf(view.currentQuestion, view) } : view.currentQuestion);
+  const anzahl = own ? view.totalRounds : questionCatalog().length || 1;
+  const custom = own
+    ? Array.from({ length: Math.max(view.totalRounds, ...view.plannedQuestionIds) }, (_, i): BibleQuestion => {
+        const id = i + 1;
+        if (id === currentQuestion.questionId) {
+          const c = currentQuestion.correctOptionIndex;
+          const opts = currentQuestion.shuffledOptions;
+          return { id, category: currentQuestion.category, difficulty: currentQuestion.difficulty, emojis: currentQuestion.emojis, options: [opts[c]!, ...opts.filter((_, k) => k !== c)] as unknown as BibleQuestion['options'], info: currentQuestion.info, ...(currentQuestion.prompt ? { prompt: currentQuestion.prompt } : {}) };
+        }
+        return { id, category: currentQuestion.category, difficulty: 2, emojis: '', options: ['?', '¿', '·', '…'], info: '', prompt: '?' };
+      })
+    : undefined;
   return {
     ...view,
+    ...(custom ? { custom } : {}),
     rng: rng.state,
     currentQuestion,
     plannedQuestionIds: Array.from(
@@ -478,6 +531,16 @@ export function sampleHidden(
       };
     }),
   };
+}
+
+/** Für den Karteikasten (#793): je Frage eigenen Stoffs, ob dieser Platz richtig lag. */
+export function learningReport(state: BibleQuizState, seat: SeatId): { row: string; sure: boolean }[] {
+  if (!state.rows || !state.results) return [];
+  return state.results.flatMap((r) => {
+    const row = state.rows![r.id - 1];
+    const correct = r.correct[seat];
+    return row && correct !== null && correct !== undefined ? [{ row, sure: correct }] : [];
+  });
 }
 
 export function timeoutMove(state: BibleQuizState, seat: SeatId): BibleQuizMove {

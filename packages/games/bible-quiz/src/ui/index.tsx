@@ -1,4 +1,6 @@
+import { QUIZ_LEARN_MIN, learningReport } from '../rules';
 import type { BoardProps, GameUi } from '@brett-und-blatt/ui';
+import { LearnPicker } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import {
   PRAISES,
@@ -162,8 +164,10 @@ function Board({
       </div>
 
       {/* Große Emoji-Rätselbox */}
-      <div className="bq-emoji-card" aria-label="Emoji-Rätsel">
-        <span className="bq-emoji-text">{view.currentQuestion.emojis}</span>
+      <div className="bq-emoji-card" aria-label={view.currentQuestion.prompt ? 'Frage' : 'Emoji-Rätsel'}>
+        {view.currentQuestion.emojis && <span className="bq-emoji-text">{view.currentQuestion.emojis}</span>}
+        {/* Eigener Lernstoff (#793): die Frage als Satz. */}
+        {view.currentQuestion.prompt && <span className="bq-prompt-text">{view.currentQuestion.prompt}</span>}
       </div>
 
       {/* Mehrspieler-Fortschrittsleiste (falls > 1 Mitspieler) */}
@@ -292,6 +296,9 @@ function Board({
 }
 
 export const gameUi: GameUi<BibleQuizState, BibleQuizMove> = {
+  // Eigener Lernstoff (#793): Stapel wählen in Einrichtung und Lobby, Antworten an den Karteikasten.
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={QUIZ_LEARN_MIN} />,
+  learning: { report: learningReport },
   Board,
   album: albumSpec,
   SeatSymbol: BibleSymbol,

@@ -250,6 +250,26 @@ export function redeemInvite(state: OrgState, who: { token: unknown; name: unkno
   return ok;
 }
 
+/**
+ * Trägt eine Person direkt ein, ohne Rolle (#816): etwa nach dem Scannen ihrer Rettungskarte. Darf, wer auch eine Einladung
+ * ohne Rolle ausstellen darf. `added: false`, wenn die Person schon Mitglied war.
+ */
+export function enrollOrgMember(state: OrgState, token: unknown, who: { token: unknown; name: unknown; avatar?: unknown; crest?: unknown }, now: number): { error: string } | { ok: true; added: boolean } {
+  const blocked = mayManage(state);
+  if (blocked) return blocked as { error: string };
+  const actor = memberOf(state, token);
+  if (!actor || !canGrantRole(actor.roles, 'screen', state.leaderMayGrant)) return { error: 'Das darfst du nicht.' };
+  if (!validToken(who.token)) return { error: 'Ungültige Kennung.' };
+  const name = typeof who.name === 'string' ? cleanName(who.name) : null;
+  if (!name) return { error: 'Der Name ist nicht erlaubt.' };
+  if (state.members[who.token]) return { ok: true, added: false };
+  if (Object.keys(state.members).length >= capacity(state)) return { error: 'Die Organisation ist voll.' };
+  const member: OrgMember = { id: randomId(), name, avatar: cleanAvatar(typeof who.avatar === 'string' ? who.avatar : ''), ...crestField(who.crest), roles: [], offered: [], joinedAt: now, via: 'direct' };
+  state.members[who.token] = member;
+  log(state, { at: now, by: actor.id, action: 'join', subject: member.id, roles: [] });
+  return { ok: true, added: true };
+}
+
 /** Bietet einem Mitglied Rollen an; es gelten erst, wenn die Person sie annimmt. */
 export function offerRoles(state: OrgState, token: unknown, memberId: unknown, rawRoles: unknown, now: number): OrgOutcome {
   const blocked = mayManage(state);
