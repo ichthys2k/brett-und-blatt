@@ -2032,6 +2032,105 @@
   font-weight: 700;
 }
 
+/* Lebenspunkte (#813): Karten mit Balken; „Gegenüber am Tisch“ mit gedrehter oberer Hälfte. */
+:root[data-shell='console'] .kns-tool-lifes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(34 * var(--kns-u))), 1fr));
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-tool-life {
+  --life: #3a8a4f;
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.75 * var(--kns-u));
+  padding: var(--kns-u);
+  border: 2px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+}
+
+:root[data-shell='console'] .kns-tool-life[data-level='mittel'] {
+  --life: #c9922a;
+}
+
+:root[data-shell='console'] .kns-tool-life[data-level='knapp'] {
+  --life: #c4402f;
+}
+
+:root[data-shell='console'] .kns-tool-life[data-level='null'] {
+  --life: #6b6b6b;
+  border-color: #c4402f;
+}
+
+:root[data-shell='console'] .kns-tool-life-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: calc(5.5 * var(--kns-u));
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .kns-tool-life-value {
+  display: flex;
+  align-items: baseline;
+  gap: calc(0.75 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-tool-life-current {
+  font-size: calc(1.6 * var(--kns-title));
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-shell='console'] .kns-tool-life[data-big] .kns-tool-life-current {
+  font-size: clamp(3rem, 14vh, 7rem);
+}
+
+:root[data-shell='console'] .kns-tool-life-max,
+:root[data-shell='console'] .kns-tool-life-temp {
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+:root[data-shell='console'] .kns-tool-life-bar {
+  height: calc(1.25 * var(--kns-u));
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--life) 18%, var(--color-surface-2));
+}
+
+:root[data-shell='console'] .kns-tool-life-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--life);
+  transition: width 0.25s ease;
+}
+
+:root[data-shell='console'] .kns-tool-life-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: calc(0.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-tool-duel {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-tool-duel-half[data-flip] {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-shell='console'] .kns-tool-life-bar span {
+    transition: none;
+  }
+}
+
 /* Initiative (#812): aktuelle Zeile hervorgehoben, Teilnehmer außer Gefecht blass. */
 :root[data-shell='console'] .kns-row.kns-tool-current {
   background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface));
