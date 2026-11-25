@@ -25,6 +25,7 @@ import {
 import { sound } from '../../lib/sound';
 import { Dice3dSettings, DiceStage, MAX_TABLE_DICE, useDice3dPrefs } from './DiceStage';
 import { FormulaDice } from './FormulaDice';
+import { RandomTableTool, WheelTool } from './RandomExtras';
 import { percentDice, type TableDie } from './tableDice';
 
 /*
@@ -213,7 +214,7 @@ interface StoredRandomPrefs {
   remaining: string[] | null;
 }
 const RANDOM_DEFAULT: StoredRandomPrefs = { min: 1, max: 100, listRaw: 'Rot\nBlau\nGrün\nGelb', withoutReplace: true, remaining: null };
-type RandomMode = 'coin' | 'number' | 'list';
+type RandomMode = 'coin' | 'number' | 'list' | 'table' | 'wheel';
 
 export function ConsoleRandom() {
   const initial = useMemo(() => loadHelperState<StoredRandomPrefs>('zufall', RANDOM_DEFAULT), []);
@@ -268,9 +269,13 @@ export function ConsoleRandom() {
             { value: 'coin', label: '🪙 Münze' },
             { value: 'number', label: '🔢 Zahl' },
             { value: 'list', label: '🎟️ Liste' },
+            { value: 'table', label: '📜 Zufallstabelle' },
+            { value: 'wheel', label: '🎡 Glücksrad' },
           ]}
         />
       </KnsSection>
+      {mode === 'table' && <RandomTableTool />}
+      {mode === 'wheel' && <WheelTool />}
       {mode === 'coin' && (
         <>
           <div className="kns-tool-stage" aria-live="polite">

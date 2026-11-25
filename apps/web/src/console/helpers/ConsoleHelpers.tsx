@@ -8,7 +8,7 @@ import { ConsoleLifePoints } from './LifePoints';
 
 const TOOLS: readonly { id: HelperTool; emoji: string; title: string; description: string }[] = [
   { id: 'wuerfel', emoji: '🎲', title: 'Würfel', description: 'W2 bis W100, eigene Seiten, Formeln wie 2W6+3, Vorteil und gespeicherte Würfe' },
-  { id: 'zufall', emoji: '🪙', title: 'Münze & Zufall', description: 'Münze, Zahl von–bis, aus einer Liste losen' },
+  { id: 'zufall', emoji: '🪙', title: 'Münze & Zufall', description: 'Münze, Zahl von–bis, Liste, Zufallstabellen und Glücksrad' },
   { id: 'startspieler', emoji: '👆', title: 'Startspieler & Teams', description: 'Namen oder Finger auflegen, Teams auslosen' },
   { id: 'uhren', emoji: '⏳', title: 'Sanduhr & Zugzeit', description: 'Sanduhr und Schachuhr für 2 bis 6' },
   { id: 'punkte', emoji: '📝', title: 'Punktezettel', description: 'Runden, Summen und Rangliste' },

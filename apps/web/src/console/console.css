@@ -2032,6 +2032,39 @@
   font-weight: 700;
 }
 
+/* Zufallstabelle (#814): längere Ergebnisse kleiner, damit sie in zwei, drei Zeilen passen. */
+:root[data-shell='console'] .kns-tool-big[data-long] {
+  max-width: 100%;
+  font-size: calc(1.2 * var(--kns-title));
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* Glücksrad (#814): Zeiger oben, das Rad dreht per CSS-Übergang. */
+:root[data-shell='console'] .kns-tool-wheel {
+  position: relative;
+  width: min(100%, calc(64 * var(--kns-u)), 46vh);
+  aspect-ratio: 1;
+}
+
+:root[data-shell='console'] .kns-tool-wheel svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.25));
+}
+
+:root[data-shell='console'] .kns-tool-wheel-pointer {
+  position: absolute;
+  z-index: 1;
+  top: calc(-1 * var(--kns-u));
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--color-text);
+  font-size: var(--kns-title);
+  line-height: 1;
+}
+
 /* Lebenspunkte (#813): Karten mit Balken; „Gegenüber am Tisch“ mit gedrehter oberer Hälfte. */
 :root[data-shell='console'] .kns-tool-lifes {
   display: grid;
