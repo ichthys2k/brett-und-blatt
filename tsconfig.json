@@ -25,6 +25,8 @@
     "packages/rtc/src",
     "packages/schach3d/src",
     "packages/schach3d/test",
+    "packages/dice3d/src",
+    "packages/dice3d/test",
     "apps/server/test",
     "tests",
     "packages/games/*/src",

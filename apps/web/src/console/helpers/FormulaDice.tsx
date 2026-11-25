@@ -13,6 +13,8 @@ import {
 } from '../../lib/diceFormula';
 import { loadHelperState, saveHelperState } from '../../lib/helpers';
 import { sound } from '../../lib/sound';
+import { Dice3dSettings, DiceStage, MAX_TABLE_DICE, useDice3dPrefs } from './DiceStage';
+import { percentDice, type TableDie } from './tableDice';
 
 /*
  * Würfelformeln im Würfel-Helfer (#810): `2W6+3`, Vorteil/Nachteil, `4W6h3`, W100, gemischte Würfel,
@@ -73,12 +75,12 @@ function FormulaFace({ value, sides, kept, bonus, success }: { value: number; si
   );
 }
 
-function RollView({ roll }: { roll: FormulaRoll | null }) {
+function RollView({ roll, showDice }: { roll: FormulaRoll | null; showDice: boolean }) {
   if (!roll) return <p className="kns-tool-result">Formel wählen und würfeln.</p>;
   const successes = roll.formula.terms.some((t) => t.kind === 'dice' && t.successAt !== null);
   return (
     <>
-      <div className="kns-tool-dice" aria-hidden="true">
+      <div className="kns-tool-dice" aria-hidden="true" hidden={!showDice}>
         {roll.terms.map((t, idx) =>
           t.term.kind === 'const' ? (
             <span key={idx} className="kns-tool-fmod">
@@ -106,6 +108,24 @@ function RollView({ roll }: { roll: FormulaRoll | null }) {
   );
 }
 
+/** Würfel eines Formelwurfs für den 3D-Tisch (W100 als Zehner und Einer). */
+function tableDiceOf(roll: FormulaRoll | null): TableDie[] {
+  if (!roll) return [];
+  const out: TableDie[] = [];
+  for (const t of roll.terms) {
+    let critDone = false;
+    for (const d of t.dice) {
+      const crit = roll.critical && d.sides === 20 && d.kept && !d.bonus && !critDone ? roll.critical : null;
+      if (crit) critDone = true;
+      if (d.sides === 100) {
+        const { tens, ones } = percentDice(d.value);
+        out.push({ sides: 10, value: tens, faces: 'percent-tens', dim: !d.kept }, { sides: 10, value: ones, faces: 'percent-ones', dim: !d.kept });
+      } else out.push({ sides: d.sides, value: d.value, dim: !d.kept, crit });
+    }
+  }
+  return out;
+}
+
 export function FormulaDice() {
   const initial = useMemo(loadPrefs, []);
   const [formula, setFormula] = useState(initial.formula);
@@ -113,6 +133,10 @@ export function FormulaDice() {
   const [saved, setSaved] = useState<SavedRoll[]>(initial.saved);
   const [history, setHistory] = useState<FormulaHistoryEntry[]>(initial.history);
   const [roll, setRoll] = useState<FormulaRoll | null>(null);
+  const [rollKey, setRollKey] = useState(0);
+  const d3 = useDice3dPrefs();
+  const tableDice = useMemo(() => tableDiceOf(roll), [roll]);
+  const onTable = d3.active && tableDice.length > 0 && tableDice.length <= MAX_TABLE_DICE;
   const [editSaved, setEditSaved] = useState(false);
   useEffect(() => saveHelperState<StoredFormulaPrefs>('wuerfel-formel', { formula, parts, saved, history }), [formula, parts, saved, history]);
   const parsed = useMemo(() => parseDiceFormula(formula), [formula]);
@@ -123,6 +147,7 @@ export function FormulaDice() {
     const next = rollFormula(result.formula);
     setFormula(result.formula.text);
     setRoll(next);
+    setRollKey((k) => k + 1);
     sound.play(next.critical === 'hit' ? 'sieg' : next.critical === 'miss' ? 'runde-verloren' : 'wuerfeln');
     setHistory((prev) => [{ id: Date.now() + Math.random(), formula: result.formula.text, text: describeRoll(next), total: next.total }, ...prev].slice(0, 10));
   };
@@ -157,7 +182,8 @@ export function FormulaDice() {
   return (
     <>
       <div className="kns-tool-stage" aria-live="polite" aria-label={roll ? `${roll.formula.text}: ${describeRoll(roll)}${roll.critical === 'hit' ? ', kritischer Treffer' : roll.critical === 'miss' ? ', Patzer' : ''}` : undefined}>
-        <RollView roll={roll} />
+        {onTable && <DiceStage dice={tableDice} rollKey={rollKey} prefs={d3.prefs} active flat={<div className="kns-tool-table" />} onRoll={() => rollText(formula)} />}
+        <RollView roll={roll} showDice={!onTable} />
       </div>
       <div className="kns-tool-actions">
         <KnsButton variant="primary" size="l" {...MAIN} disabled={!parsed.ok} onClick={() => rollText(formula)}>
@@ -205,6 +231,7 @@ export function FormulaDice() {
         <KnsActionRow label="Aktuelle Formel speichern" hint={parsed.ok ? parsed.formula.text : 'Erst eine gültige Formel eingeben'} action="💾" disabled={!parsed.ok} onAction={() => void saveCurrent()} />
         {saved.length > 0 && <KnsToggleRow label="Bearbeiten" hint="Umbenennen und löschen" checked={editSaved} onChange={setEditSaved} />}
       </KnsSection>
+      <Dice3dSettings prefs={d3.prefs} setPrefs={d3.setPrefs} webgl={d3.webgl} />
       {history.length > 0 && (
         <KnsSection title="Verlauf">
           {history.map((entry) => (

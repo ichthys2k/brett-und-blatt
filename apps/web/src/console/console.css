@@ -2032,6 +2032,24 @@
   font-weight: 700;
 }
 
+/* 3D-Würfeltisch (#811): Platzhalter beim Laden in derselben Größe; darunter die Würfel als kleine Chips zum Halten. */
+:root[data-shell='console'] .kns-tool-table {
+  width: 100%;
+  height: clamp(220px, 46vh, 420px);
+  border-radius: var(--kns-radius);
+  background: color-mix(in srgb, #2f5d3a 55%, #000);
+}
+
+:root[data-shell='console'] .kns-tool-dice[data-compact] {
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-tool-dice[data-compact] .kns-tool-face {
+  min-width: calc(6 * var(--kns-u));
+  height: calc(6 * var(--kns-u));
+  font-size: var(--kns-text);
+}
+
 /* Würfelformeln (#810): weggefallene Würfel blass, Erfolge in Akzentfarbe, Summe groß, Kritisch und Patzer. */
 :root[data-shell='console'] .kns-tool-fdie {
   display: flex;
