@@ -2047,6 +2047,221 @@
   font-weight: 700;
 }
 
+/* Zufallstabelle (#814): längere Ergebnisse kleiner, damit sie in zwei, drei Zeilen passen. */
+:root[data-shell='console'] .kns-tool-big[data-long] {
+  max-width: 100%;
+  font-size: calc(1.2 * var(--kns-title));
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* Glücksrad (#814): Zeiger oben, das Rad dreht per CSS-Übergang. */
+:root[data-shell='console'] .kns-tool-wheel {
+  position: relative;
+  width: min(100%, calc(64 * var(--kns-u)), 46vh);
+  aspect-ratio: 1;
+}
+
+:root[data-shell='console'] .kns-tool-wheel svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.25));
+}
+
+:root[data-shell='console'] .kns-tool-wheel-pointer {
+  position: absolute;
+  z-index: 1;
+  top: calc(-1 * var(--kns-u));
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--color-text);
+  font-size: var(--kns-title);
+  line-height: 1;
+}
+
+/* Lebenspunkte (#813): Karten mit Balken; „Gegenüber am Tisch“ mit gedrehter oberer Hälfte. */
+:root[data-shell='console'] .kns-tool-lifes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(34 * var(--kns-u))), 1fr));
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-tool-life {
+  --life: #3a8a4f;
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.75 * var(--kns-u));
+  padding: var(--kns-u);
+  border: 2px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+}
+
+:root[data-shell='console'] .kns-tool-life[data-level='mittel'] {
+  --life: #c9922a;
+}
+
+:root[data-shell='console'] .kns-tool-life[data-level='knapp'] {
+  --life: #c4402f;
+}
+
+:root[data-shell='console'] .kns-tool-life[data-level='null'] {
+  --life: #6b6b6b;
+  border-color: #c4402f;
+}
+
+:root[data-shell='console'] .kns-tool-life-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: calc(5.5 * var(--kns-u));
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .kns-tool-life-value {
+  display: flex;
+  align-items: baseline;
+  gap: calc(0.75 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-tool-life-current {
+  font-size: calc(1.6 * var(--kns-title));
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-shell='console'] .kns-tool-life[data-big] .kns-tool-life-current {
+  font-size: clamp(3rem, 14vh, 7rem);
+}
+
+:root[data-shell='console'] .kns-tool-life-max,
+:root[data-shell='console'] .kns-tool-life-temp {
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+:root[data-shell='console'] .kns-tool-life-bar {
+  height: calc(1.25 * var(--kns-u));
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--life) 18%, var(--color-surface-2));
+}
+
+:root[data-shell='console'] .kns-tool-life-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--life);
+  transition: width 0.25s ease;
+}
+
+:root[data-shell='console'] .kns-tool-life-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: calc(0.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-tool-duel {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-tool-duel-half[data-flip] {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-shell='console'] .kns-tool-life-bar span {
+    transition: none;
+  }
+}
+
+/* Initiative (#812): aktuelle Zeile hervorgehoben, Teilnehmer außer Gefecht blass. */
+:root[data-shell='console'] .kns-row.kns-tool-current {
+  background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface));
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .kns-tool-out {
+  opacity: 0.55;
+}
+
+:root[data-shell='console'] .kns-tool-chips {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* 3D-Würfeltisch (#811): Platzhalter beim Laden in derselben Größe; darunter die Würfel als kleine Chips zum Halten. */
+:root[data-shell='console'] .kns-tool-table {
+  width: 100%;
+  height: clamp(220px, 46vh, 420px);
+  border-radius: var(--kns-radius);
+  background: color-mix(in srgb, #2f5d3a 55%, #000);
+}
+
+:root[data-shell='console'] .kns-tool-dice[data-compact] {
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-tool-dice[data-compact] .kns-tool-face {
+  min-width: calc(6 * var(--kns-u));
+  height: calc(6 * var(--kns-u));
+  font-size: var(--kns-text);
+}
+
+/* Würfelformeln (#810): weggefallene Würfel blass, Erfolge in Akzentfarbe, Summe groß, Kritisch und Patzer. */
+:root[data-shell='console'] .kns-tool-fdie {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(0.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-tool-fdie:not([data-kept]) {
+  opacity: 0.45;
+}
+
+:root[data-shell='console'] .kns-tool-fdie:not([data-kept]) .kns-tool-face {
+  text-decoration: line-through;
+}
+
+:root[data-shell='console'] .kns-tool-fdie[data-success] .kns-tool-face {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 18%, var(--color-surface-2));
+}
+
+:root[data-shell='console'] .kns-tool-fmod {
+  align-self: flex-start;
+  padding-top: calc(2.5 * var(--kns-u));
+  font-size: var(--kns-title);
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .kns-tool-total {
+  margin: 0;
+  font-size: calc(2 * var(--kns-title));
+  font-weight: 800;
+  line-height: 1;
+}
+
+:root[data-shell='console'] .kns-tool-crit {
+  margin: 0;
+  padding: calc(0.5 * var(--kns-u)) var(--kns-u);
+  border-radius: var(--kns-radius);
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .kns-tool-crit[data-crit='hit'] {
+  background: color-mix(in srgb, gold 30%, var(--color-surface));
+}
+
+:root[data-shell='console'] .kns-tool-crit[data-crit='miss'] {
+  background: color-mix(in srgb, crimson 25%, var(--color-surface));
+}
+
 :root[data-shell='console'] .kns-tool-die-note {
   color: var(--color-muted);
   font-size: var(--kns-text-s);
