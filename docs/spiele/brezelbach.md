@@ -1,6 +1,6 @@
 # Brezelbach blüht – der Emoji-Clicker von Brett & Blatt
 
-Stand: 26.11.2026, Plan (noch nichts gebaut). Vorhaben-Issue [#820](https://github.com/ichthys2k/brett-und-blatt/issues/820), Schritte [#821](https://github.com/ichthys2k/brett-und-blatt/issues/821)–[#825](https://github.com/ichthys2k/brett-und-blatt/issues/825). Thema und Grundsätze entschieden (Abschnitt 2).
+Stand: 26.11.2026, Plan (noch nichts gebaut). Vorhaben-Issue [#820](https://github.com/ichthys2k/brett-und-blatt/issues/820), Schritte [#821](https://github.com/ichthys2k/brett-und-blatt/issues/821)–[#825](https://github.com/ichthys2k/brett-und-blatt/issues/825) und [#827](https://github.com/ichthys2k/brett-und-blatt/issues/827). Thema und Grundsätze entschieden (Abschnitt 2).
 
 ## 1. Ziel
 
@@ -21,6 +21,10 @@ Brezelbach ist schon die Welt von Marktplatz und Narrenhof ([`marktplatz.md`](ma
 | Abgleich | **Zähler je Gerät**, nur wachsend; der Stand ist die Summe (Abschnitt 8). |
 | Gebäude | **Eigene Gebäude mit eigenen Zahlen** (Abschnitt 4), keine Übernahme der Tabelle des Originals: Deren 16 Gebäude entsprechen in Reihenfolge, Grundkosten und Produktion genau der Gebäudeliste von *Cookie Clicker*. Die Mechanik (Klicken, Gebäude, steigende Preise) ist Genre-Standard und bleibt. |
 | Formel | Vorschlag aus Abschnitt 5 gilt als Ausgangswert, Feinabstimmung nach dem Probelauf. |
+| Sichtbarkeit | **Für alle Pässe sichtbar**, auch für Klassenausweise. Der Schalter für die Klassenleitung bleibt in Phase 4; bis dahin begrenzt die Tagesration die Ablenkung. |
+| Turniere | **Turnierpartien bringen Backzeit** wie Partien gegen Menschen online (Faktor 1,2). |
+| Grafik | **Von Anfang an gemalt** im Stil der Stilbibel: Backstube, Brezel, 14 Gebäude ([#827](https://github.com/ichthys2k/brett-und-blatt/issues/827)). Sechs Gebäude gibt es schon als Marktplatz-Felder (`marktplatz-felder.json`: Bäckerzunft, Imker, Mühle, Brücke, Taverne, Jahrmarkt). |
+| Menüplatz | **Kachel auf der Startseite**, ersetzt den externen Emoji-Clicker-Link. Eine eigene Station im Tavernenmenü ist Kür (Phase 5). |
 | Alter Emoji Clicker | **Erst weiter, später ablösen:** läuft unverändert weiter, bis Phase 1 fertig ist; dann Hinweis auf Brett & Blatt und Spielstand-Übernahme (Phase 3). |
 
 ## 3. Was schon da ist
@@ -38,6 +42,8 @@ Brezelbach ist schon die Welt von Marktplatz und Narrenhof ([`marktplatz.md`](ma
 
 ## 4. Brezelbach: Klicken, Gebäude, Zünfte
 
+**Bilder:** alles gemalt nach der [Stilbibel](../grafik/STILBIBEL.md) ([#827](https://github.com/ichthys2k/brett-und-blatt/issues/827)); die Emojis in der Tabelle sind nur Platzhalter in Texten. Wie überall gilt: **kein Alkohol** – die Taverne zeigt Spieltische, Kakao und Apfelschorle.
+
 **Klicken = eine Brezel schlingen.** Jedes Antippen schlingt einen Teigstrang zur Brezel (kurze Animation, der echte Handgriff der Bäcker); jede zehnte Brezel geht in die Lauge und bekommt Salz (kleiner Glanz). Ein Klick bringt anfangs 1 Brezel.
 
 **Gebäude.** Eigene Kurve: Grundpreis der Stufe *k* ≈ 10 · 12^(k−1), Produktion ≈ 0,1 · 7^(k−1), beides auf runde Werte gebracht; jedes weitere Stück derselben Art kostet **×1,12**. Die Amortisation (Preis ÷ Produktion) wächst von Stufe zu Stufe, bleibt aber kindgerecht kurz; Langzeitziele liefert das Stadtrecht (Phase 3).
@@ -51,7 +57,7 @@ Brezelbach ist schon die Welt von Marktplatz und Narrenhof ([`marktplatz.md`](ma
 | 5 | 🧂 Salzsiederei | Müller und Salzsieder | 200.000 | 250 | 13 min |
 | 6 | 🐝 Bienenhaus | Kloster | 2,5 Mio. | 1.500 | 28 min |
 | 7 | 🛒 Marktstand | Krämer | 30 Mio. | 12.000 | 42 min |
-| 8 | 🍺 Taverne „Zum Brett & Blatt“ | Wirtsleute | 400 Mio. | 80.000 | 83 min |
+| 8 | 🎲 Taverne „Zum Brett & Blatt“ | Wirtsleute | 400 Mio. | 80.000 | 83 min |
 | 9 | ⛪ Kloster | Kloster | 4 Mrd. | 600.000 | 111 min |
 | 10 | 🌉 Brücke | Krämer | 50 Mrd. | 4 Mio. | 3,5 h |
 | 11 | 🎪 Jahrmarkt | Wirtsleute | 600 Mrd. | 30 Mio. | 5,6 h |
@@ -92,7 +98,7 @@ Gutschrift = Brezeln/s × Grundzeit × Ergebnis × Bot-Stufe × Abwechslung
 |---|---|---|
 | Grundzeit | nach Partiedauer, mindestens 5, höchstens 20 Minuten | Eine 10-Sekunden-Partie Tic-Tac-Toe bringt nicht so viel wie eine Partie Skat. |
 | Ergebnis | Sieg 1,0 · Unentschieden 0,6 · Niederlage 0,3 | Auch Verlieren zählt – wichtig für Kinder. |
-| Bot-Stufe | leicht 0,7 · mittel 1,0 · schwer 1,4 · Menschen online 1,2 | Herausforderung und Gemeinschaft lohnen sich. |
+| Bot-Stufe | leicht 0,7 · mittel 1,0 · schwer 1,4 · Menschen online und im Turnier 1,2 | Herausforderung und Gemeinschaft lohnen sich. |
 | Abwechslung | erstes Spiel einer Art am Tag 1,0, jede Wiederholung ×0,8 | Fördert Vielfalt, bremst Dauerschleifen mit einem Spiel. |
 | Tagesration | etwa 3 Stunden Backzeit je Tag und Pass | Gegen Ausnutzen und als Kinderschutz: Nach einer Weile bringt mehr Spielen nichts mehr. |
 | Mindestgutschrift | z. B. 50 Brezeln, solange die Produktion klein ist | Sonst bringt Spielen ganz am Anfang nichts. |
@@ -107,10 +113,11 @@ Erledigt am 26.11.2026, siehe Abschnitt 2.
 
 ### Phase 1 – Kern (klein, [#822](https://github.com/ichthys2k/brett-und-blatt/issues/822)–[#825](https://github.com/ichthys2k/brett-und-blatt/issues/825))
 
-1. **E1 – Logikpaket `packages/brezelbach`:** reines JSON, reine Funktionen (`tick`, `click`, `buy`, `priceOf`, `production`, `rewardFor`, `sanitize`), Gebäudetabelle aus Abschnitt 4, Vitest.
-2. **E2 – Seite `#/brezelbach`:** Brezel schlingen, Gebäude, Produktion, Ertrag seit dem letzten Besuch (höchstens 8 Stunden), Kachel auf der Startseite statt externem Link.
-3. **E3 – Pass-Block `brezelbach`:** Abgleich zwischen Geräten, je Pass eigenes Dorf.
-4. **E4 – Belohnung im Rekorder** mit Band in der Siegerehrung.
+1. **G1 – Gemalte Bilder** ([#827](https://github.com/ichthys2k/brett-und-blatt/issues/827)): Backstube als Kulisse, Brezel und Laugenbrezel, 14 Gebäude; Auswahl über den Kontaktbogen.
+2. **E1 – Logikpaket `packages/brezelbach`:** reines JSON, reine Funktionen (`tick`, `click`, `buy`, `priceOf`, `production`, `rewardFor`, `sanitize`), Gebäudetabelle aus Abschnitt 4, Vitest.
+3. **E2 – Seite `#/brezelbach`:** mit den Bildern aus G1, Brezel schlingen, Gebäude, Produktion, Ertrag seit dem letzten Besuch (höchstens 8 Stunden), Kachel auf der Startseite statt externem Link.
+4. **E3 – Pass-Block `brezelbach`:** Abgleich zwischen Geräten, je Pass eigenes Dorf.
+5. **E4 – Belohnung im Rekorder** mit Band in der Siegerehrung.
 
 Danach: Probelauf mit Familie oder Klasse, bevor Phase 2 beginnt.
 
@@ -167,8 +174,9 @@ Zahlen: Die Tabelle reicht bis etwa 10^15, mit Verbesserungen und Stadtrecht wei
 2. **Verwechslung der Brezeln:** Die Brezeln in Marktplatz und Narrenhof gelten nur in der Partie. Die Seite spricht deshalb vom **Vorrat in der Backstube**; ein Austausch zwischen beiden ist nicht vorgesehen.
 3. **Ausnutzen** (Dauerschleife mit dem kürzesten Spiel gegen „leicht“): Grundzeit nach Dauer, Abwechslung, Tagesration. Ohne öffentliche Bestenliste betrügt man mit Eingriffen in den Browserspeicher nur sich selbst.
 4. **Suchtmechanik:** Idle-Spiele sind oft auf Zwang gebaut. Für eine kostenlose, werbefreie Plattform für Kinder gilt das Gegenteil (Kinderregeln in Abschnitt 2).
-5. **Umfang:** Brett & Blatt ist groß. Phase 1 bleibt bewusst schmal (ein Paket, eine Seite, ein Block, ein Haken im Rekorder), damit Brezelbach die Spiele ergänzt und nicht mit ihnen konkurriert.
+5. **Klassen ohne Schalter bis Phase 4:** Klassenausweise sehen Brezelbach sofort. Lenkt es im Unterricht ab, kann der Schalter für die Leitung aus Phase 4 vorgezogen werden.
+6. **Umfang:** Brett & Blatt ist groß. Phase 1 bleibt bewusst schmal (ein Paket, eine Seite, ein Block, ein Haken im Rekorder), damit Brezelbach die Spiele ergänzt und nicht mit ihnen konkurriert.
 
 ## 9. Einschätzung
 
-Die Idee passt gut: Sie gibt einen echten Grund, regelmäßig und mit verschiedenen Spielen wiederzukommen, und die Technik ist dafür fast vorbereitet (Rekorder, Pass, Stempel, Album, portierte Minigames). Brezelbach liefert eine fertige Welt mit Figuren, und die Zünfte verbinden die Spielrubriken mit Wortwitz („Brett“ und „Blatt“). Mit Lernpaketen und Mathe-Spielen hat es auch schulischen Nutzen. Phase 1 ist etwa so groß wie ein mittleres neues Spiel; Phase 2 und 3 je ähnlich, Phase 4 hängt am Datenschutz der Klassen. Empfehlung: Phase 1 schmal bauen, mit echten Spielern prüfen, dann über Phase 2 entscheiden.
+Die Idee passt gut: Sie gibt einen echten Grund, regelmäßig und mit verschiedenen Spielen wiederzukommen, und die Technik ist dafür fast vorbereitet (Rekorder, Pass, Stempel, Album, portierte Minigames). Brezelbach liefert eine fertige Welt mit Figuren, und die Zünfte verbinden die Spielrubriken mit Wortwitz („Brett“ und „Blatt“). Mit Lernpaketen und Mathe-Spielen hat es auch schulischen Nutzen. Phase 1 ist etwa so groß wie ein mittleres neues Spiel, mit den gemalten Bildern etwas größer; Phase 2 und 3 je ähnlich, Phase 4 hängt am Datenschutz der Klassen. Empfehlung: Phase 1 schmal bauen, mit echten Spielern prüfen, dann über Phase 2 entscheiden.
