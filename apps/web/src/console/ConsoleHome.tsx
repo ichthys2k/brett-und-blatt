@@ -20,6 +20,7 @@ import { MyRoomsShelf, OpenRoomsShelf } from './OpenRoomsShelf';
 import { ConsoleAccountStart } from './pass/PassAccount';
 import { recentGameIds } from './recentGames';
 import { useFavoriteKey } from './useFavoriteKey';
+import { BrezelbachTileArt } from './brezelbach/tileArt';
 import { useInitialFocus } from './useInitialFocus';
 
 /** Breites Feld „Laufende Partie“ mit Weiterspielen und Verwerfen. */
@@ -97,7 +98,7 @@ export function ConsoleHome() {
         {/* Brezelbach blüht (#823): das eigene Dorf, Partien bringen Backzeit. */}
         <KnsShelf title="Dein Dorf">
           <li>
-            <KnsTile href={paths.brezelbach} variant="link" art="🥨" title="Brezelbach blüht" meta={village} data-kns-id="start:brezelbach" aria-label={`Brezelbach blüht. ${village}`} />
+            <KnsTile href={paths.brezelbach} variant="link" art={<BrezelbachTileArt />} title="Brezelbach blüht" meta={village} data-kns-id="start:brezelbach" aria-label={`Brezelbach blüht. ${village}`} />
           </li>
         </KnsShelf>
         <MyRoomsShelf />

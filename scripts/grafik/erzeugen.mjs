@@ -5,7 +5,7 @@
 //     --schluessel=gratis|bezahlt   welcher Gemini-Schlüssel (Standard gratis); die Schlüssel stehen in
 //                     GEMINI_API_KEY_GRATIS bzw. GEMINI_API_KEY_BEZAHLT. „bezahlt“ fragt vorher nach (Bilderzahl),
 //                     außer mit --ja. Es wird nie von selbst auf den bezahlten Schlüssel gewechselt.
-//     --varianten=3   Varianten je Motiv (Standard 3)
+//     --varianten=1   Varianten je Motiv (Standard 1, Kosten; mehr nur auf Wunsch von Cornelius)
 //     --nur=k-h,d-s   nur diese Motive (Kennungen, kommagetrennt)
 //     --modell=…      Bildmodell (Standard: GEMINI_BILDMODELL oder gemini-3.1-flash-image)
 //     --groesse=2K    Bildgröße (1K, 2K, 4K; nur Pro und neuere Modelle), teurer; ohne Angabe die Standardgröße
@@ -65,7 +65,7 @@ const manifestPfad = positionen[0];
 if (!manifestPfad) { console.error('Manifest angeben, siehe Kopf von erzeugen.mjs'); process.exit(1); }
 const manifest = ladeManifest(manifestPfad);
 const modell = optionen.modell ?? (cloudflare ? '@cf/black-forest-labs/flux-1-schnell' : process.env.GEMINI_BILDMODELL ?? 'gemini-3.1-flash-image');
-const varianten = Number(optionen.varianten ?? 3);
+const varianten = Number(optionen.varianten ?? 1);
 const pause = Number(optionen.pause ?? 4);
 const nur = optionen.nur ? new Set(String(optionen.nur).split(',')) : null;
 
