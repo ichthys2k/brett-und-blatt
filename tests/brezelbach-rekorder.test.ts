@@ -1,0 +1,109 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+// Ein Speicher wie localStorage, damit Rekorder, Pässe und Brezelbach echt laufen.
+const data = new Map<string, string>();
+vi.stubGlobal('window', {
+  localStorage: {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => void data.set(k, v),
+    removeItem: (k: string) => void data.delete(k),
+    key: (i: number) => [...data.keys()][i] ?? null,
+    get length() {
+      return data.size;
+    },
+  },
+  addEventListener() {},
+  removeEventListener() {},
+});
+vi.mock('../apps/web/src/lib/playerPass', () => ({ passSyncSoon: () => undefined }));
+
+const { rowsFor } = await import('../apps/web/src/lib/passRecorder');
+const { bakeNoteFor, creditBrezelbach, opponentFor } = await import('../apps/web/src/lib/brezelbachReward');
+const { BREZELBACH_KEY, loadBrezelbach } = await import('../apps/web/src/lib/brezelbachStore');
+const { createPassBook } = await import('../apps/web/src/lib/passes');
+const bz = await import('../packages/brezelbach/src');
+
+const NOON = new Date(2026, 10, 26, 12, 0, 0).getTime();
+const MIN = 60_000;
+const human = { kind: 'human' as const, name: 'Mia' };
+const bot = (level: 'easy' | 'medium' | 'hard') => ({ kind: 'bot' as const, name: 'Computer', level });
+
+function rows(seats: Parameters<typeof rowsFor>[0]['seats'], over: Partial<Parameters<typeof rowsFor>[0]> = {}) {
+  return rowsFor({ gameId: 'skat', sessionId: 's1', result: { kind: 'win', winners: [0] }, seats, endedAt: NOON, durationMs: 10 * MIN, ...over });
+}
+
+const memoryBook = () =>
+  createPassBook({ get: (k) => data.get(k) ?? null, set: (k, v) => void data.set(k, v), remove: (k) => void data.delete(k), keys: () => [...data.keys()] });
+
+describe('Backzeit am Partieende (#825)', () => {
+  beforeEach(() => data.clear());
+
+  it('Gegner: Bot-Stufe, online und Turnier zählen als Menschen, sonst keiner', () => {
+    expect(opponentFor(rows([human, bot('hard')])[0]!, [human, bot('hard')])).toBe('hard');
+    expect(opponentFor(rows([human, bot('easy'), bot('medium')])[0]!, [human, bot('easy'), bot('medium')])).toBe('medium');
+    expect(opponentFor(rows([human])[0]!, [human])).toBe('none');
+    const online = rowsFor({ gameId: 'skat', sessionId: 'o', result: { kind: 'win', winners: [0] }, seats: [human, human], endedAt: NOON, durationMs: MIN, online: { yourSeat: 0, tournament: true } });
+    expect(opponentFor(online[0]!, [human, human])).toBe('online');
+  });
+
+  it('ein Sieg gegen „schwer“ bringt 10 Min. × 1,4 Backzeit, mit Mindestgutschrift am Anfang', () => {
+    const seats = [human, bot('hard')];
+    const reward = creditBrezelbach(rows(seats), seats, NOON)!;
+    expect(reward.seconds).toBe(Math.round(600 * 1.4));
+    expect(reward.pretzels).toBeCloseTo((bz.MIN_PRETZELS_PER_MINUTE * reward.seconds) / 60);
+    expect(bz.balance(loadBrezelbach())).toBeCloseTo(reward.pretzels);
+    expect(bakeNoteFor(reward)).toBe('+14 Min. Backzeit = 70 🥨');
+  });
+
+  it('Formel: Produktion × Backzeit × Ergebnis × Gegner', () => {
+    // Dorf mit 100 Brezeln/s
+    data.set(BREZELBACH_KEY, JSON.stringify({ version: 1, devices: { alt: { earned: 0, spent: 0, clicks: 0, bought: { 'pretzel-shop': 20 }, lastTick: 0, days: {} } }, credited: [] }));
+    const seats = [human, bot('easy')];
+    const reward = creditBrezelbach(rows(seats, { result: { kind: 'win', winners: [1] }, durationMs: 30 * MIN }), seats, NOON)!;
+    // Niederlage 0,3 × leicht 0,7 × Obergrenze 20 Min.
+    expect(reward.seconds).toBe(Math.round(1200 * 0.3 * 0.7));
+    expect(reward.pretzels).toBeCloseTo(100 * reward.seconds);
+  });
+
+  it('jede Partie nur einmal, Wiederholungen zählen weniger', () => {
+    const seats = [human, bot('medium')];
+    const first = creditBrezelbach(rows(seats), seats, NOON)!;
+    expect(creditBrezelbach(rows(seats), seats, NOON)!.duplicate).toBe(true);
+    expect(bakeNoteFor(creditBrezelbach(rows(seats), seats, NOON))).toBeNull();
+    const second = creditBrezelbach(rows(seats, { sessionId: 's2' }), seats, NOON)!;
+    expect(second.seconds).toBe(Math.round(first.seconds * 0.8));
+  });
+
+  it('die Tagesration: danach ein freundlicher Hinweis statt Gutschrift', () => {
+    const seats = [human, bot('hard')];
+    let last = null as ReturnType<typeof creditBrezelbach>;
+    for (let i = 0; i < 40; i++) last = creditBrezelbach(rows(seats, { sessionId: `t${i}`, gameId: `spiel-${i}` }), seats, NOON);
+    expect(bz.secondsOn(loadBrezelbach(), bz.dayKey(NOON))).toBe(bz.DAILY_CAP_SECONDS);
+    expect(last!.seconds).toBe(0);
+    expect(bakeNoteFor(last)).toMatch(/für heute voll/);
+  });
+
+  it('Hot-Seat mit zwei Pässen: jeder bekommt seine Backzeit ins eigene Dorf', () => {
+    const book = memoryBook();
+    const mia = book.touch({ name: 'Mia', avatar: '🦊', hasCode: true })!;
+    const lena = book.createNew({ name: 'Mia', avatar: '🦊', hasCode: true })!;
+    book.switchTo(mia, { name: 'Lena', avatar: '🐸', hasCode: false });
+    const hot = [{ ...human, passId: mia }, { kind: 'human' as const, name: 'Lena', passId: lena }];
+    const mine = creditBrezelbach(rows(hot, { sessionId: 'h1', result: { kind: 'win', winners: [1] } }), hot, NOON)!;
+    // Mia (aktiv) hat verloren: 0,3; Lena gewonnen: 1,0 – in ihrem beiseite gelegten Fach.
+    expect(mine.seconds).toBe(Math.round(600 * 0.3));
+    const stashed = bz.sanitizeBrezelbach(JSON.parse(data.get(`brett-und-blatt:pass:${lena}:${BREZELBACH_KEY}`)!));
+    expect(bz.secondsOn(stashed, bz.dayKey(NOON))).toBe(600);
+    expect(bz.secondsOn(loadBrezelbach(), bz.dayKey(NOON))).toBe(180);
+  });
+
+  it('ein Gast bekommt nichts, Zuschauer und abgebrochene Partien erzeugen keine Zeilen', () => {
+    const book = memoryBook();
+    book.createNew({ name: '', avatar: '', hasCode: false }, { guest: true });
+    const seats = [human, bot('hard')];
+    expect(creditBrezelbach(rows(seats), seats, NOON)).toBeNull();
+    expect(data.get(BREZELBACH_KEY)).toBeUndefined();
+    const spectator = rowsFor({ gameId: 'skat', sessionId: 'z', result: { kind: 'win', winners: [0] }, seats: [human, human], endedAt: NOON, durationMs: MIN, online: { yourSeat: null, tournament: false } });
+    expect(creditBrezelbach(spectator, [human, human], NOON)).toBeNull();
+  });
+});

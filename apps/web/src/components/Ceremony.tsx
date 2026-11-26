@@ -52,6 +52,8 @@ interface CeremonyProps {
   trophyNote?: boolean;
   /** Ruhige Zeile bei Stufenaufstieg, z. B. „Neuer Titel: Stammgast“ (#574). */
   rewardNote?: string | null;
+  /** Band „+15 Min. Backzeit = …“ für Brezelbach (#825), verweist auf `#/brezelbach`. */
+  bakeNote?: string | null;
   onClose(): void;
 }
 
@@ -103,7 +105,7 @@ const CONFETTI = Array.from({ length: 36 }, (_, i) => {
  * Treppchen mit den besten drei und Konfetti. Erscheint kurz nach dem letzten Zug, damit dessen
  * Animation noch zu sehen ist, und lässt sich schließen, um das Spielfeld anzusehen.
  */
-export function Ceremony({ result, title, reason, seats, actions, trophyNote, rewardNote, onClose }: CeremonyProps) {
+export function Ceremony({ result, title, reason, seats, actions, trophyNote, rewardNote, bakeNote, onClose }: CeremonyProps) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -153,6 +155,13 @@ export function Ceremony({ result, title, reason, seats, actions, trophyNote, re
         {rewardNote && (
           <p role="status" className="bub-ceremony-reason">
             {rewardNote}
+          </p>
+        )}
+        {bakeNote && (
+          <p role="status" className="bub-ceremony-bake">
+            <a href="#/brezelbach" aria-label={`${bakeNote} Zur Backstube in Brezelbach`}>
+              {bakeNote} <span className="bub-ceremony-bake-go">Zur Backstube ›</span>
+            </a>
           </p>
         )}
 
