@@ -61,7 +61,7 @@ export function rewardFor(state: BrezelbachState, input: RewardInput, now: numbe
   const uncapped = Math.round(base * OUTCOME_FACTOR[input.outcome] * OPPONENT_FACTOR[input.opponent] * REPEAT_FACTOR ** repeats);
   const remaining = Math.max(0, DAILY_CAP_SECONDS - secondsOn(state, day));
   const seconds = Math.min(uncapped, remaining);
-  const pretzels = seconds > 0 ? Math.max(production(state) * seconds, (MIN_PRETZELS_PER_MINUTE * seconds) / 60) : 0;
+  const pretzels = seconds > 0 ? Math.max(production(state, now) * seconds, (MIN_PRETZELS_PER_MINUTE * seconds) / 60) : 0;
   return { seconds, pretzels, uncapped, capped: seconds < uncapped, duplicate: false };
 }
 

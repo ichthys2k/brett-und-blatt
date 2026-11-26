@@ -1,6 +1,14 @@
 import {
   BUILDINGS,
+  GUILDS,
   OFFLINE_CAP_SECONDS,
+  UPGRADES,
+  buildingRate,
+  buyUpgrade,
+  canBuyUpgrade,
+  guildDayUntil,
+  hasUpgrade,
+  upgradeAvailable,
   balance,
   buy,
   canBuy,
@@ -82,8 +90,9 @@ export function ConsoleBrezelbach() {
     };
   }, [device]);
 
+  const now = Date.now();
   const stock = balance(state);
-  const rate = production(state);
+  const rate = production(state, now);
   const clicks = totalClicks(state);
 
   const knead = () => {
@@ -97,6 +106,17 @@ export function ConsoleBrezelbach() {
     // Käufe bald mit den anderen Geräten abgleichen (Klicks und Produktion beim Verlassen der Seite).
     passSyncSoon(5000);
   };
+
+  const purchaseUpgrade = (id: string) => {
+    updateBrezelbach((s) => buyUpgrade(tick(s, device, Date.now()).state, device, id));
+    passSyncSoon(5000);
+  };
+
+  // Zunfttage (#834): laufende, mit Restzeit und den Gebäuden der Zunft.
+  const guildDays = GUILDS.map((guild) => ({ guild, left: guildDayUntil(state, guild.id) - now, buildings: BUILDINGS.filter((b) => b.guild === guild.id) })).filter((g) => g.left > 0);
+  // Verbesserungen (#835): freigeschaltete, noch nicht gekaufte, die günstigsten zuerst.
+  const upgrades = UPGRADES.filter((u) => upgradeAvailable(state, u)).sort((a, b) => a.cost - b.cost);
+  const boughtUpgrades = UPGRADES.filter((u) => hasUpgrade(state, u.id));
 
   const list = visibleBuildings((b) => owned(state, b.id) > 0);
   const hidden = BUILDINGS.length - list.length;
@@ -142,6 +162,23 @@ export function ConsoleBrezelbach() {
             <p className="bzb-clicks">{clicks === 1 ? '1 Brezel geschlungen' : `${formatPretzels(clicks)} Brezeln geschlungen`}</p>
           </section>
 
+          {guildDays.length > 0 && (
+            <KnsSection title="Zunfttage" hint="Eine Partie aus der Rubrik einer Zunft lässt ihre Gebäude eine Weile doppelt backen.">
+              <KnsList className="bzb-guilddays">
+                {guildDays.map(({ guild, left, buildings }) => (
+                  <KnsListItem
+                    key={guild.id}
+                    leading="🎉"
+                    title={guild.name}
+                    meta={`Zunfttag: ${buildings.map((b) => b.name).join(', ')} ×2`}
+                    label={`Zunfttag der ${guild.name}: ${buildings.map((b) => b.name).join(', ')} backen doppelt, noch ${formatDuration(left / 1000)}`}
+                    trailing={`noch ${formatDuration(left / 1000)}`}
+                  />
+                ))}
+              </KnsList>
+            </KnsSection>
+          )}
+
           <KnsSection title="Gebäude" hint="Jedes Gebäude backt von selbst. Jedes weitere Stück derselben Art kostet etwas mehr.">
             <KnsList className="bzb-buildings">
               {list.map((building) => {
@@ -154,7 +191,7 @@ export function ConsoleBrezelbach() {
                     focusId={`building:${building.id}`}
                     leading={buildingArt(building)}
                     title={count > 0 ? `${building.name} · ${count}` : building.name}
-                    meta={count > 0 ? `backt ${formatRate(building.rate * count)}` : `${formatRate(building.rate)} je Stück`}
+                    meta={count > 0 ? `backt ${formatRate(buildingRate(state, building.id) * count)}` : `${formatRate(buildingRate(state, building.id))} je Stück`}
                     trailing={<span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{formatPretzels(price)} 🥨</span>}
                     onActivate={() => purchase(building)}
                     disabled={!affordable}
@@ -166,9 +203,36 @@ export function ConsoleBrezelbach() {
             {hidden > 0 && <p className="bzb-hidden">Noch {hidden} Gebäude warten darauf, entdeckt zu werden.</p>}
           </KnsSection>
 
+          {(upgrades.length > 0 || boughtUpgrades.length > 0) && (
+            <KnsSection title="Verbesserungen" hint="Jede Verbesserung lässt eine Gebäudeart mehr backen.">
+              {upgrades.length > 0 && (
+                <KnsList className="bzb-upgrades">
+                  {upgrades.map((u) => {
+                    const affordable = canBuyUpgrade(state, u.id);
+                    const building = BUILDINGS.find((b) => b.id === u.building)!;
+                    return (
+                      <KnsListItem
+                        key={u.id}
+                        focusId={`upgrade:${u.id}`}
+                        leading={buildingArt(building)}
+                        title={u.name}
+                        meta={u.text}
+                        trailing={<span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{formatPretzels(u.cost)} 🥨</span>}
+                        onActivate={() => purchaseUpgrade(u.id)}
+                        disabled={!affordable}
+                        label={`${u.name} kaufen für ${formatPretzels(u.cost)} Brezeln: ${u.text}${affordable ? '' : ' – noch zu wenig im Vorrat'}`}
+                      />
+                    );
+                  })}
+                </KnsList>
+              )}
+              {boughtUpgrades.length > 0 && <p className="bzb-hidden">Gekauft: {boughtUpgrades.map((u) => u.name).join(', ')}.</p>}
+            </KnsSection>
+          )}
+
           <KnsSection title="Backzeit verdienen">
             <div className="bzb-earn">
-              <p>Spiele eine Partie, um Backzeit zu verdienen: Nach jeder Partie backt deine Backstube ein paar Minuten extra – auch wenn du verlierst.</p>
+              <p>Spiele eine Partie, um Backzeit zu verdienen: Nach jeder Partie backt deine Backstube ein paar Minuten extra – auch wenn du verlierst. Dazu feiert die Zunft der Rubrik einen Zunfttag: Strategie & Brett die Müller, Mathe die Krämer, Karten und Familienspiele die Wirtsleute, das Bibel-Quiz das Kloster, Narrenhof und Drachenspiel der Hof.</p>
               <KnsButton variant="primary" data-kns-id="to-games" onClick={() => navigate(paths.home)}>
                 Zu den Spielen
               </KnsButton>

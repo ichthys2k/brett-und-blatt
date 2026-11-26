@@ -1,4 +1,4 @@
-import { BUILDINGS } from './buildings';
+import { BUILDINGS, GUILDS, type GuildId } from './buildings';
 import { CREDITED_LIMIT, DEVICES_LIMIT, createBrezelbach, pruneDays, type BrezelbachState, type DayLog, type DeviceLedger } from './state';
 
 /*
@@ -27,7 +27,16 @@ function mergeLedger(a: DeviceLedger | undefined, b: DeviceLedger | undefined): 
   }
   const days: Record<string, DayLog> = {};
   for (const day of new Set([...Object.keys(a.days), ...Object.keys(b.days)])) days[day] = mergeDay(a.days[day], b.days[day]);
+  const guildUntil: Partial<Record<GuildId, number>> = {};
+  for (const g of GUILDS) {
+    const t = Math.max(a.guildUntil?.[g.id] ?? 0, b.guildUntil?.[g.id] ?? 0);
+    if (t > 0) guildUntil[g.id] = t;
+  }
+  const upgrades: Record<string, number> = {};
+  for (const id of new Set([...Object.keys(a.upgrades ?? {}), ...Object.keys(b.upgrades ?? {})])) upgrades[id] = 1;
   return {
+    ...(Object.keys(guildUntil).length > 0 ? { guildUntil } : {}),
+    ...(Object.keys(upgrades).length > 0 ? { upgrades } : {}),
     earned: Math.max(a.earned, b.earned),
     spent: Math.max(a.spent, b.spent),
     clicks: Math.max(a.clicks, b.clicks),
@@ -42,6 +51,8 @@ function structuredCloneLedger(l: DeviceLedger): DeviceLedger {
     ...l,
     bought: { ...l.bought },
     days: Object.fromEntries(Object.entries(l.days).map(([day, log]) => [day, { seconds: log.seconds, games: { ...log.games } }])),
+    ...(l.guildUntil ? { guildUntil: { ...l.guildUntil } } : {}),
+    ...(l.upgrades ? { upgrades: { ...l.upgrades } } : {}),
   };
 }
 
