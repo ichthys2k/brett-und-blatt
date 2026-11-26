@@ -10,6 +10,7 @@ import { recordGameLearning } from './learnStore';
 import { passSyncSoon } from './playerPass';
 import { checkNotice } from './rewards';
 import { deviceCounterId } from './deviceCounter';
+import { bakeNoteFor, creditBrezelbach } from './brezelbachReward';
 import { stampsFor } from './stamps';
 
 /*
@@ -197,10 +198,11 @@ export function usePassRecorder(options: {
   online?: { yourSeat: number | null; tournament: boolean; display?: boolean };
   /** Schwellen für „gewertet“ aus dem Steckbrief (`GameInfo.ratedAfter`). */
   ratedAfter?: { ms: number; moves: number };
-}): { trophy: boolean; reward: string | null } {
+}): { trophy: boolean; reward: string | null; bake: string | null } {
   const { session, gameId, seatScore, seriesRoundsDone, album, learning, online, ratedAfter } = options;
   const [trophy, setTrophy] = useState(false);
   const [reward, setReward] = useState<string | null>(null);
+  const [bake, setBake] = useState<string | null>(null);
   const started = useRef<{ id: string; at: number }>({ id: session.id, at: Date.now() });
   const done = useRef<string | null>(null);
   if (started.current.id !== session.id) started.current = { id: session.id, at: Date.now() };
@@ -258,6 +260,12 @@ export function usePassRecorder(options: {
       if (!countsAsGame(result, roundsDone)) return;
       const saved = saveRows(rows, seats);
       if (saved) setTrophy(true);
+      // Brezelbach (#825): jede gewertete Zeile bringt dem Dorf ihres Passes Backzeit.
+      try {
+        setBake(bakeNoteFor(creditBrezelbach(rows, seats, now)));
+      } catch {
+        // Brezelbach ist eine Zugabe und darf nie den Tisch stören.
+      }
       // Stufenaufstieg (#574): ruhige Zeile, nur wenn der aktive Pass mitgespielt hat (Gäste und „nicht anzeigen“ regelt `checkNotice`).
       const activeId = passBook.activeId();
       if (rows.some((row) => row.passId === null || row.passId === activeId)) setReward(checkNotice('game')?.text ?? null);
@@ -269,6 +277,7 @@ export function usePassRecorder(options: {
     if (!result) {
       setTrophy(false);
       setReward(null);
+      setBake(null);
     }
   }, [result]);
   // Sammelalbum (#148): Funde nach jeder Änderung (und einmal beim Öffnen des Tisches).
@@ -292,5 +301,5 @@ export function usePassRecorder(options: {
     look([]);
     return session.subscribe((change) => look(change.events));
   }, [session, album, wantsAlbum, gameId, yourSeat, online]);
-  return { trophy, reward };
+  return { trophy, reward, bake };
 }

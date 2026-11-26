@@ -267,6 +267,38 @@ body {
   color: var(--color-muted);
 }
 
+/* Brezelbach (#825): kleines Band mit der Backzeit dieser Partie, verweist auf die Backstube. */
+.bub-ceremony-bake {
+  margin: 0;
+}
+
+.bub-ceremony-bake a {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
+  color: inherit;
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+
+.bub-ceremony-bake a:hover,
+.bub-ceremony-bake a:focus-visible {
+  border-color: var(--color-accent);
+}
+
+.bub-ceremony-bake-go {
+  color: var(--color-accent);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* Treppchen: 2 – 1 – 3, die Stufen wachsen nacheinander aus dem Boden. */
 .bub-podium {
   display: flex;
