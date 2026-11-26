@@ -94,6 +94,7 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:klassenpakete',
   'brett-und-blatt:klassenlernen',
   'brett-und-blatt:paketteilen',
+  'brett-und-blatt:brezelbach',
 ] as const;
 export const SCOPED_PREFIXES = ['brett-und-blatt:einstellungen:'] as const;
 

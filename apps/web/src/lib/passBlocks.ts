@@ -20,6 +20,8 @@ import { applyItems, collectItems, mergeItems, sameItems, sanitizeItems, syncedN
 import { ORGS_KEY, loadAllOrgEntries } from './orgServer';
 import { CLASSES_KEY, loadAllClassEntries, mergeKnownClasses, sameKnownClasses, sanitizeKnownClasses, type KnownClass } from './classes';
 import { reloadPieceSets } from '@brett-und-blatt/ui';
+import { compactBrezelbach, mergeBrezelbach, sameBrezelbach, sanitizeBrezelbach, type BrezelbachState } from '@brett-und-blatt/brezelbach';
+import { loadBrezelbach, saveBrezelbach } from './brezelbachStore';
 
 
 /*
@@ -271,6 +273,15 @@ export function registerWebPassBlocks(): void {
     sanitize: sanitizeAlbum,
     merge: mergeAlbum,
     same: sameAlbum,
+  });
+  // Brezelbach (#824): Kassenbuch je Gerät mit nur wachsenden Zählern; je Gerät gilt der größere Wert, nichts geht verloren.
+  registerPassBlock<BrezelbachState>({
+    name: 'brezelbach',
+    read: () => compactBrezelbach(loadBrezelbach()),
+    write: (state) => saveBrezelbach(compactBrezelbach(state)),
+    sanitize: sanitizeBrezelbach,
+    merge: mergeBrezelbach,
+    same: sameBrezelbach,
   });
   onFavoritesChanged(passSyncSoon);
   // Spiele melden sich mit eigenen Blöcken (Narrenhof, Drachenspiel) und bitten um Abgleich.

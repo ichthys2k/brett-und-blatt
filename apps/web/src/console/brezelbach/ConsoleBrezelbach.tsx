@@ -18,6 +18,7 @@ import {
 import { KnsBanner, KnsButton, KnsList, KnsListItem, KnsPage, KnsSection } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { deviceCounterId } from '../../lib/deviceCounter';
+import { passSyncSoon } from '../../lib/playerPass';
 import { updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
@@ -77,6 +78,7 @@ export function ConsoleBrezelbach() {
     return () => {
       window.clearInterval(id);
       updateBrezelbach((s) => tick(s, device, Date.now()).state);
+      passSyncSoon();
     };
   }, [device]);
 
@@ -92,6 +94,8 @@ export function ConsoleBrezelbach() {
   const purchase = (building: Building) => {
     // Vor dem Kauf die laufende Sekunde gutschreiben, damit der Preis mit dem aktuellen Vorrat verglichen wird.
     updateBrezelbach((s) => buy(tick(s, device, Date.now()).state, device, building.id));
+    // Käufe bald mit den anderen Geräten abgleichen (Klicks und Produktion beim Verlassen der Seite).
+    passSyncSoon(5000);
   };
 
   const list = visibleBuildings((b) => owned(state, b.id) > 0);

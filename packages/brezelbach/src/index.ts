@@ -8,4 +8,5 @@ export * from './buildings';
 export * from './state';
 export * from './reward';
 export * from './sanitize';
+export * from './merge';
 export * from './format';
