@@ -9,6 +9,7 @@ import { addTrophy, sanitizeTrophies, trophyFor } from './pokale';
 import { recordGameLearning } from './learnStore';
 import { passSyncSoon } from './playerPass';
 import { checkNotice } from './rewards';
+import { deviceCounterId } from './deviceCounter';
 import { stampsFor } from './stamps';
 
 /*
@@ -92,19 +93,6 @@ export function rowsFor(input: RecordInput): RecordRow[] {
       },
     };
   });
-}
-
-function deviceCounterId(): string {
-  const key = 'brett-und-blatt:zaehler-geraet';
-  try {
-    const known = window.localStorage.getItem(key);
-    if (known && /^[\w-]{4,60}$/.test(known)) return known;
-    const fresh = `g${Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
-    window.localStorage.setItem(key, fresh);
-    return fresh;
-  } catch {
-    return 'geraet';
-  }
 }
 
 type RecordListener = () => void;

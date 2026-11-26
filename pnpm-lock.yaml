@@ -406,6 +406,9 @@ importers:
       '@bokuweb/zstd-wasm':
         specifier: 0.0.27
         version: 0.0.27
+      '@brett-und-blatt/brezelbach':
+        specifier: workspace:*
+        version: link:../../packages/brezelbach
       '@brett-und-blatt/dice3d':
         specifier: workspace:*
         version: link:../../packages/dice3d
@@ -516,6 +519,8 @@ importers:
       wrangler:
         specifier: 4.149.0
         version: 4.149.0(@cloudflare/workers-types@5.20261010.1)
+
+  packages/brezelbach: {}
 
   packages/dice3d:
     dependencies:

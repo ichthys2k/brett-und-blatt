@@ -1,8 +1,9 @@
 import type { GameInfo, SessionSnapshot } from '@brett-und-blatt/engine';
-import { KnsButton, KnsShelf } from '@brett-und-blatt/ui';
+import { KnsButton, KnsShelf, KnsTile } from '@brett-und-blatt/ui';
 import { useRef, useState } from 'react';
 import { t } from '../i18n';
 import { discardGame } from '../lib/activeGame';
+import { brezelbachSummary, useBrezelbach } from '../lib/brezelbachStore';
 import { loadBookRecent } from '../lib/chronikStore';
 import { controllerGrade } from '../lib/controllerGrade';
 import { crestUrl } from '../lib/crest';
@@ -65,6 +66,7 @@ export function ConsoleHome() {
     .filter((g): g is GameInfo => Boolean(g));
   const favoriteGames = pickFavorites(favorites, games);
   const groups = groupGames(games, null).filter((group) => group.games.length > 0);
+  const village = brezelbachSummary(useBrezelbach());
 
   const tile = (shelf: string, info: GameInfo) => (
     <li key={`${shelf}:${info.id}`}>
@@ -92,6 +94,12 @@ export function ConsoleHome() {
         {snapshot && resumeInfo && <ResumePanel snapshot={snapshot} info={resumeInfo} onDiscard={discard} />}
         {GAME_SERVER && <ConsoleAccountStart />}
         {recent.length > 0 && <KnsShelf title={t('console.shelf.recent')}>{recent.map((info) => tile('recent', info))}</KnsShelf>}
+        {/* Brezelbach blüht (#823): das eigene Dorf, Partien bringen Backzeit. */}
+        <KnsShelf title="Dein Dorf">
+          <li>
+            <KnsTile href={paths.brezelbach} variant="link" art="🥨" title="Brezelbach blüht" meta={village} data-kns-id="start:brezelbach" aria-label={`Brezelbach blüht. ${village}`} />
+          </li>
+        </KnsShelf>
         <MyRoomsShelf />
         <OpenRoomsShelf />
         {favoriteGames.length > 0 && <KnsShelf title={t('console.shelf.favorites')}>{favoriteGames.map((info) => tile('favorites', info))}</KnsShelf>}
