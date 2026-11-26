@@ -8,6 +8,7 @@ export * from './buildings';
 export * from './guildDays';
 export * from './upgrades';
 export * from './residents';
+export * from './achievements';
 export * from './state';
 export * from './reward';
 export * from './sanitize';

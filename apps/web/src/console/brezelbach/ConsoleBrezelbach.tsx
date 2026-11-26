@@ -2,7 +2,9 @@ import {
   BUILDINGS,
   GUILDS,
   OFFLINE_CAP_SECONDS,
+  ACHIEVEMENTS,
   RESIDENTS,
+  earnedAchievements,
   arrivedResidents,
   UPGRADES,
   buildingRate,
@@ -29,7 +31,7 @@ import { KnsBanner, KnsButton, KnsList, KnsListItem, KnsPage, KnsSection } from 
 import { useEffect, useRef, useState } from 'react';
 import { deviceCounterId } from '../../lib/deviceCounter';
 import { passSyncSoon } from '../../lib/playerPass';
-import { updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
+import { loadSeenAchievements, saveSeenAchievements, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { useInitialFocus } from '../useInitialFocus';
@@ -70,6 +72,7 @@ export function ConsoleBrezelbach() {
   const [away, setAway] = useState<AwayNotice | null>(null);
   const [pulse, setPulse] = useState(0);
   const [newcomers, setNewcomers] = useState<string[]>([]);
+  const [newStamps, setNewStamps] = useState<string[]>([]);
   useInitialFocus(ref, 'brezelbach', true, true);
 
   // Beim Öffnen den Ertrag seit dem letzten Besuch gutschreiben, danach jede Sekunde.
@@ -115,6 +118,17 @@ export function ConsoleBrezelbach() {
     // Beim Öffnen der Seite nur melden, wer seit dem letzten Besuch dazukam; danach jeden Einzug.
     setNewcomers((list) => [...(first ? [] : list), ...fresh]);
   }, [arrivedKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Erfolge (#837): neue einmal melden.
+  const earned = earnedAchievements(state);
+  const earnedKey = earned.join(',');
+  useEffect(() => {
+    const seen = loadSeenAchievements();
+    const fresh = earned.filter((id) => !seen.includes(id));
+    if (fresh.length === 0) return;
+    saveSeenAchievements([...seen, ...fresh]);
+    setNewStamps((list) => [...list, ...fresh]);
+  }, [earnedKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const now = Date.now();
   const stock = balance(state);
@@ -164,6 +178,12 @@ export function ConsoleBrezelbach() {
           {newcomers.length > 0 && (
             <KnsBanner className="bzb-away" tone="success" title={`Hört, hört! ${newcomers.map((id) => RESIDENTS.find((r) => r.id === id)?.name).join(', ')} ${newcomers.length === 1 ? 'ist' : 'sind'} in Brezelbach eingezogen.`} onClose={() => setNewcomers([])}>
               Im Sammelalbum deines Passes steht jetzt ein neuer Platz.
+            </KnsBanner>
+          )}
+
+          {newStamps.length > 0 && (
+            <KnsBanner className="bzb-away" tone="success" title={`Neuer Stempel: ${newStamps.map((id) => ACHIEVEMENTS.find((a) => a.id === id)?.name).join(', ')}`} onClose={() => setNewStamps([])}>
+              Er steht jetzt in deinem Pass bei den Stempeln.
             </KnsBanner>
           )}
 
@@ -282,6 +302,21 @@ export function ConsoleBrezelbach() {
               const next = RESIDENTS.find((r) => !arrived.includes(r.id));
               return next ? <p className="bzb-hidden">Wer zieht als Nächstes ein? {next.hint}</p> : <p className="bzb-hidden">Alle sind da – Brezelbach ist voller Leben.</p>;
             })()}
+          </KnsSection>
+
+          <KnsSection title="Erfolge" hint={`${earned.length} von ${ACHIEVEMENTS.length} Stempeln – sie stehen auch in deinem Pass.`}>
+            <ul className="bzb-stamps">
+              {ACHIEVEMENTS.map((a) => {
+                const got = earned.includes(a.id);
+                return (
+                  <li key={a.id} className={got ? 'bzb-stamp bzb-stamp-got' : 'bzb-stamp'} title={`${a.name}: ${a.text}`}>
+                    <span aria-hidden="true">{got ? a.icon : '?'}</span>
+                    <span className="bzb-stamp-name">{got ? a.name : 'Noch offen'}</span>
+                    <span className="bzb-sr">{got ? '' : `${a.name}: ${a.text}`}</span>
+                  </li>
+                );
+              })}
+            </ul>
           </KnsSection>
 
           <KnsSection title="Backzeit verdienen">
