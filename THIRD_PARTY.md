@@ -112,6 +112,12 @@ Gegner-Porträts im Narrenhof (`packages/games/color-sorter/src/ui/portraits/*.w
 
 Nach den Nutzungsbedingungen von Canva gehören die Ergebnisse dem Ersteller; sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis gemäß Canva: Die Bilder sind KI-erzeugt.
 
+## Brezelbach blüht (KI-erzeugt)
+
+Die Bilder von Brezelbach (`apps/web/src/assets/brezelbach/*.webp`: Kulisse Backstube, Brezel, Laugenbrezel und 14 Gebäude): **KI-erzeugt** mit einem Gemini-Bildmodell (Google, „gemini-3.1-flash-image“) nach eigenen Bildbeschreibungen und mit drei Marktplatz-Feldern als Stilvorlage, November 2026. Auswahl und Zuschnitt durch Cornelius Lipponer; Werkzeuge in `scripts/grafik/` (Manifest `brezelbach.json`). Die Bilder zeigen Gebäude und Gegenstände ohne Personen; der Drache am Ofen ist eine eigene Erfindung.
+
+Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
+
 ## Rollenkarten „Wölfe im Schafspelz“ (KI-erzeugt)
 
 Die Rollenbilder von Wölfe im Schafspelz (`packages/games/wolves-sheep/src/ui/cards/role-*.webp`: neun Rollen, Leithammel und Rückseite): **KI-erzeugt** mit einem Gemini-Bildmodell (Google, „gemini-3.1-flash-image“) nach eigenen Bildbeschreibungen, November 2026. Auswahl und Zuschnitt durch Cornelius Lipponer; Werkzeuge in `scripts/grafik/` (Manifest `rollenkarten.json`). Die Figuren sind eigene Erfindungen (Tiere im Märchenstil), keine echten Personen.

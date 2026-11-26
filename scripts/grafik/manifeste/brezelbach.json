@@ -1,0 +1,129 @@
+{
+  "beschreibung": "G1 (#827), Vorhaben #820 „Brezelbach blüht“: Kulisse Backstube, Brezel und Laugenbrezel als Klickziel, 14 Gebäude (Plan docs/spiele/brezelbach.md, Abschnitt 4). Gebäude und Brezeln freigestellt (Grün #00B140), die Kulisse nicht. Referenzen: Marktplatz-Felder aus derselben Welt.",
+  "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Brezelbach, a cosy medieval market village famous for its pretzels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+  "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+  "format": "1:1",
+  "ziel": "apps/web/src/assets/brezelbach",
+  "groesse": [
+    384,
+    384
+  ],
+  "qualitaet": 80,
+  "referenzen": [
+    "packages/games/marketplace/src/ui/fields/guild-baker.webp",
+    "packages/games/marketplace/src/ui/fields/comm-mill.webp",
+    "packages/games/marketplace/src/ui/fields/corner-fair.webp"
+  ],
+  "motive": [
+    {
+      "id": "backstube",
+      "titel": "Kulisse Backstube",
+      "format": "16:9",
+      "groesse": [
+        1280,
+        720
+      ],
+      "qualitaet": 72,
+      "stil": "Painterly storybook oil illustration of an empty medieval fantasy scene, wide landscape background for a game screen: rich warm colours, soft atmospheric light, candlelight and lantern glow, detailed decoration at the left and right edges and the top, while the centre and lower third stay calm, darker and uncluttered so that interface elements can be laid over it. No people, no animals, no characters, no faces, no text, no letters, no numbers, no frame.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, characters, faces, signs with writing",
+      "prompt": "A warm village bakery workshop in Brezelbach: a large brick bread oven with a glowing fire at one side, flour sacks, wooden kneading troughs and shelves with baskets of pretzels and bread loaves at the edges, a long floured wooden work table across the calm, uncluttered centre, morning light through a small window."
+    },
+    {
+      "id": "brezel",
+      "titel": "Brezel (Klickziel)",
+      "freistellen": true,
+      "prompt": "A single large golden-brown soft pretzel with the classic knotted shape, glossy crust, thick belly and thin crossed arms, appetising and friendly."
+    },
+    {
+      "id": "laugenbrezel",
+      "titel": "Laugenbrezel mit Salz",
+      "freistellen": true,
+      "prompt": "A single large dark-brown lye pretzel with a shiny crust and coarse white salt crystals sprinkled on top, classic knotted shape, a faint warm sparkle."
+    },
+    {
+      "id": "teigschuessel",
+      "titel": "Teigschüssel",
+      "freistellen": true,
+      "prompt": "A large wooden mixing bowl full of soft pale dough with a wooden spoon, a little flour dusted around it and a small heap of flour beside it."
+    },
+    {
+      "id": "backofen",
+      "titel": "Backofen",
+      "freistellen": true,
+      "prompt": "A small round brick bread oven with an arched opening, a warm fire glowing inside and a wooden baker's peel leaning against it."
+    },
+    {
+      "id": "brezelstube",
+      "titel": "Brezelstube",
+      "freistellen": true,
+      "prompt": "A small half-timbered pretzel bakery house with a big bay window full of pretzels, a wooden pretzel-shaped sign without any writing, warm light inside."
+    },
+    {
+      "id": "muehle",
+      "titel": "Mühle am Bach",
+      "freistellen": true,
+      "prompt": "A small half-timbered water mill on a little stream with a turning wooden mill wheel, flour sacks by the door."
+    },
+    {
+      "id": "salzsiederei",
+      "titel": "Salzsiederei",
+      "freistellen": true,
+      "prompt": "A small medieval salt works: a stone hut with a wide shallow iron pan of brine steaming over a fire, baskets of white salt crystals beside it."
+    },
+    {
+      "id": "bienenhaus",
+      "titel": "Bienenhaus",
+      "freistellen": true,
+      "prompt": "A small wooden bee house with straw bee skeps on shelves under a little roof, flowers around it, a honey pot in front, a few tiny bees."
+    },
+    {
+      "id": "marktstand",
+      "titel": "Marktstand",
+      "freistellen": true,
+      "prompt": "A small wooden market stall with a striped awning, a counter full of pretzels, bread rolls and a set of brass scales."
+    },
+    {
+      "id": "taverne",
+      "titel": "Taverne „Zum Brett & Blatt“",
+      "freistellen": true,
+      "prompt": "A cosy half-timbered village tavern with warm light in the windows, a hanging sign showing only a game board and playing cards without any writing, a small table outside with a chessboard, a deck of cards, cups of cocoa and a jug of apple juice."
+    },
+    {
+      "id": "kloster",
+      "titel": "Kloster",
+      "freistellen": true,
+      "prompt": "A small stone monastery with a little bell tower, a cloister garden with beehives and herb beds, and a basket of pretzels at the gate."
+    },
+    {
+      "id": "bruecke",
+      "titel": "Brücke",
+      "freistellen": true,
+      "prompt": "A small arched stone bridge over a stream with a little wooden toll hut and a lantern, a handcart with flour sacks crossing it."
+    },
+    {
+      "id": "jahrmarkt",
+      "titel": "Jahrmarkt",
+      "freistellen": true,
+      "prompt": "A small festive village fair: a colourful striped tent with pennant flags, a little carousel and a stand with gingerbread hearts and pretzels."
+    },
+    {
+      "id": "burgkueche",
+      "titel": "Burgküche des Narrenhofs",
+      "freistellen": true,
+      "prompt": "A small corner of a royal castle kitchen: stone walls with a crenellated top, a huge hearth with copper pots, a long table piled with golden pretzels, jester bells hanging from a hook."
+    },
+    {
+      "id": "drachenofen",
+      "titel": "Drachenofen",
+      "freistellen": true,
+      "prompt": "A friendly little copper-red dragon curled around a big round stone oven, gently breathing warm fire into it to bake pretzels, a cute and kind expression.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, human faces, hands, scary or aggressive expression, green on the object itself, background gradient"
+    },
+    {
+      "id": "hofbaeckerei",
+      "titel": "Königliche Hofbäckerei",
+      "freistellen": true,
+      "prompt": "A splendid small royal bakery building with a golden crown on its roof, tall ovens with gilded doors, royal banners in deep red and gold without any emblems with writing, and a giant golden pretzel above the entrance."
+    }
+  ]
+}
