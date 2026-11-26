@@ -10,6 +10,7 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 |---|---:|---:|---:|---:|---:|---|---|
 | `apps/web/src/assets/avatare` | 76 | 76 | 76 |  |  | `avatare` | gemini-3.1-flash-lite-image, November 2026 |
 | `apps/web/src/assets/brezelbach` | 17 |  | 17 |  |  | `brezelbach` | gemini-3.1-flash-image, November 2026 |
+| `apps/web/src/assets/brezelbach/bewohner` | 7 |  | 7 |  |  | `brezelbach-bewohner` | gemini-3.1-flash-image, November 2026 |
 | `apps/web/src/assets/ehrung` | 12 |  | 12 |  |  | `ehrung` | gemini-3-pro-image, November 2026 |
 | `apps/web/src/assets/kulissen` | 26 |  | 26 |  |  | `kulissen-spiele` | gemini-3-pro-image, November 2026 |
 | `apps/web/src/assets/raeume` | 3 |  | 0 | 3 |  | `raeume` | Bildmodell ohne Angabe, November 2026 |
@@ -57,7 +58,7 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 | `packages/ui/src/bots/portraits` | 52 |  | 52 |  |  | `bots` | gemini-3.1-flash-image, November 2026; gemini-3.1-flash-lite-image, November 2026 |
 | `packages/ui/src/cards/backs` | 6 |  | 6 |  |  | `kartenruecken` | gemini-3-pro-image, November 2026 |
 | `packages/ui/src/cards/portraits` | 24 |  | 0 | 24 |  | `bildkarten-deutsch`, `bildkarten` | gemini-3.1-flash-image, November 2026 |
-| **Summe** | **1301** | **76** | **817** | **476** | **8** | | |
+| **Summe** | **1308** | **76** | **824** | **476** | **8** | | |
 
 ## Geplant (Manifest vorhanden, noch keine Bilder)
 

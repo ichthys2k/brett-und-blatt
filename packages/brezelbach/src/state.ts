@@ -84,6 +84,9 @@ function withLedger(state: BrezelbachState, deviceId: string): { next: Brezelbac
 
 const ledgers = (state: BrezelbachState): DeviceLedger[] => Object.values(state.devices);
 
+/** Kassenbücher aller Geräte (nur lesen). */
+export const ledgersOf = (state: BrezelbachState): readonly DeviceLedger[] => ledgers(state);
+
 /** Je verdiente Brezeln über alle Geräte. */
 export function totalEarned(state: BrezelbachState): number {
   return ledgers(state).reduce((sum, l) => sum + l.earned, 0);

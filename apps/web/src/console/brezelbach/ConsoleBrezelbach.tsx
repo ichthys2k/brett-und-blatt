@@ -2,6 +2,8 @@ import {
   BUILDINGS,
   GUILDS,
   OFFLINE_CAP_SECONDS,
+  RESIDENTS,
+  arrivedResidents,
   UPGRADES,
   buildingRate,
   buyUpgrade,
@@ -31,7 +33,9 @@ import { updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { useInitialFocus } from '../useInitialFocus';
-import { BrezelbachArt, buildingArt } from './art';
+import { BrezelbachArt, buildingArt, residentArt } from './art';
+import { ALBUM_KEY, sanitizeAlbum } from '../../lib/album';
+import { saveFinds } from '../../lib/passRecorder';
 import './brezelbach.css';
 
 /** Ab dieser Pause zeigt die Seite „Während du weg warst“. */
@@ -65,6 +69,7 @@ export function ConsoleBrezelbach() {
   const state = useBrezelbach();
   const [away, setAway] = useState<AwayNotice | null>(null);
   const [pulse, setPulse] = useState(0);
+  const [newcomers, setNewcomers] = useState<string[]>([]);
   useInitialFocus(ref, 'brezelbach', true, true);
 
   // Beim Öffnen den Ertrag seit dem letzten Besuch gutschreiben, danach jede Sekunde.
@@ -89,6 +94,27 @@ export function ConsoleBrezelbach() {
       passSyncSoon();
     };
   }, [device]);
+
+  // Bewohner (#836): Wer neu eingezogen ist, kommt ins Album (Kapitel „brezelbach“) und wird einmal gemeldet.
+  const arrived = arrivedResidents(state);
+  const arrivedKey = arrived.join(',');
+  const saved = useRef<string | null>(null);
+  useEffect(() => {
+    if (saved.current === arrivedKey || arrived.length === 0) return;
+    const first = saved.current === null;
+    saved.current = arrivedKey;
+    let known: string[] = [];
+    try {
+      known = Object.keys(sanitizeAlbum(JSON.parse(window.localStorage.getItem(ALBUM_KEY) ?? 'null')).brezelbach?.found ?? {});
+    } catch {
+      known = [];
+    }
+    const fresh = arrived.filter((id) => !known.includes(id));
+    if (fresh.length === 0) return;
+    saveFinds('brezelbach', RESIDENTS.length, fresh);
+    // Beim Öffnen der Seite nur melden, wer seit dem letzten Besuch dazukam; danach jeden Einzug.
+    setNewcomers((list) => [...(first ? [] : list), ...fresh]);
+  }, [arrivedKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const now = Date.now();
   const stock = balance(state);
@@ -132,6 +158,12 @@ export function ConsoleBrezelbach() {
               {away.capped
                 ? `Deine Backstube hat ${formatDuration(OFFLINE_CAP_SECONDS)} lang gebacken – länger backen die Öfen ohne dich nicht.`
                 : `Deine Backstube hat ${formatDuration(away.seconds)} lang gebacken.`}
+            </KnsBanner>
+          )}
+
+          {newcomers.length > 0 && (
+            <KnsBanner className="bzb-away" tone="success" title={`Hört, hört! ${newcomers.map((id) => RESIDENTS.find((r) => r.id === id)?.name).join(', ')} ${newcomers.length === 1 ? 'ist' : 'sind'} in Brezelbach eingezogen.`} onClose={() => setNewcomers([])}>
+              Im Sammelalbum deines Passes steht jetzt ein neuer Platz.
             </KnsBanner>
           )}
 
@@ -229,6 +261,28 @@ export function ConsoleBrezelbach() {
               {boughtUpgrades.length > 0 && <p className="bzb-hidden">Gekauft: {boughtUpgrades.map((u) => u.name).join(', ')}.</p>}
             </KnsSection>
           )}
+
+          <KnsSection title="Bewohner" hint={`${arrived.length} von ${RESIDENTS.length} sind eingezogen.`}>
+            {arrived.length > 0 && (
+              <ul className="bzb-residents">
+                {RESIDENTS.filter((r) => arrived.includes(r.id)).map((r) => (
+                  <li key={r.id} className="bzb-resident">
+                    <span className="bzb-resident-art" aria-hidden="true">
+                      {residentArt(r.id, r.emoji)}
+                    </span>
+                    <span className="bzb-resident-text">
+                      <strong>{r.name}</strong>
+                      <span>{r.text}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {(() => {
+              const next = RESIDENTS.find((r) => !arrived.includes(r.id));
+              return next ? <p className="bzb-hidden">Wer zieht als Nächstes ein? {next.hint}</p> : <p className="bzb-hidden">Alle sind da – Brezelbach ist voller Leben.</p>;
+            })()}
+          </KnsSection>
 
           <KnsSection title="Backzeit verdienen">
             <div className="bzb-earn">

@@ -152,3 +152,45 @@
     animation: none;
   }
 }
+
+:root[data-shell='console'] .bzb-residents {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(70 * var(--kns-u))), 1fr));
+  gap: calc(1.5 * var(--kns-u));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root[data-shell='console'] .bzb-resident {
+  display: flex;
+  align-items: center;
+  gap: calc(1.5 * var(--kns-u));
+  padding: var(--kns-u);
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+}
+
+:root[data-shell='console'] .bzb-resident-art {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(16 * var(--kns-u));
+  height: calc(16 * var(--kns-u));
+  overflow: hidden;
+  border-radius: 50%;
+  font-size: calc(8 * var(--kns-u));
+}
+
+:root[data-shell='console'] .bzb-resident-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+:root[data-shell='console'] .bzb-resident-text {
+  display: grid;
+  gap: calc(0.5 * var(--kns-u));
+  font-size: var(--kns-text-s);
+}

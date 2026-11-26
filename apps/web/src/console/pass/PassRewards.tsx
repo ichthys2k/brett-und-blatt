@@ -23,6 +23,10 @@ import { storage } from '../../lib/storage';
 import { levelOf, LEVELS, nextLevelGaps } from '../../lib/stufen';
 import { CATEGORIES } from '../../lib/rubriken';
 import { ConsoleCrest } from './ConsoleCrest';
+import { RESIDENTS } from '@brett-und-blatt/brezelbach';
+
+/** Album-Kapitel der Bewohner von Brezelbach (#836). */
+const BREZELBACH_CHAPTER = 'brezelbach';
 import { ConsoleLoading } from '../ConsoleState';
 
 /*
@@ -223,8 +227,8 @@ export function ConsoleAlbum() {
     <KnsSection title={`📖 ${t('album.title')}`} hint={t('album.intro')}>
       <div className="kns-tournament-list">
         <KnsList>
-          {ALBUM_GAMES.map((id) => {
-            const info = findGame(id);
+          {[...ALBUM_GAMES, BREZELBACH_CHAPTER].map((id) => {
+            const info = id === BREZELBACH_CHAPTER ? { emoji: '🥨', name: 'Brezelbach' } : findGame(id);
             const chapter = album[id];
             const found = foundCount(album, id);
             return (
@@ -249,9 +253,12 @@ function AlbumChapter({ gameId, album, onClose }: { gameId: string; album: Album
   const [items, setItems] = useState<AlbumItem[] | null>(null);
   useEffect(() => {
     let cancelled = false;
-    void loadGame(gameId).then((game) => {
-      if (!cancelled) setItems(game.ui.album?.catalog() ?? []);
-    });
+    // Brezelbach (#836) ist kein Spiel: seine Bewohner stehen im Logikpaket.
+    if (gameId === BREZELBACH_CHAPTER) setItems(RESIDENTS.map((r) => ({ id: r.id, label: r.name, icon: r.emoji, group: 'Bewohner' })));
+    else
+      void loadGame(gameId).then((game) => {
+        if (!cancelled) setItems(game.ui.album?.catalog() ?? []);
+      });
     return () => {
       cancelled = true;
     };
@@ -260,7 +267,7 @@ function AlbumChapter({ gameId, album, onClose }: { gameId: string; album: Album
   const groups = new Map<string, AlbumItem[]>();
   for (const item of items ?? []) groups.set(item.group ?? '', [...(groups.get(item.group ?? '') ?? []), item]);
   return (
-    <KnsDialog title={`📖 ${findGame(gameId)?.name ?? gameId}`} size="l" onClose={onClose}>
+    <KnsDialog title={`📖 ${gameId === BREZELBACH_CHAPTER ? 'Brezelbach' : (findGame(gameId)?.name ?? gameId)}`} size="l" onClose={onClose}>
       {!items ? (
         <ConsoleLoading title={t('album.loading')} />
       ) : (
