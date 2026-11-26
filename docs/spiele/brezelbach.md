@@ -1,6 +1,6 @@
 # Brezelbach blüht – der Emoji-Clicker von Brett & Blatt
 
-Stand: 26.11.2026, Plan (noch nichts gebaut). Vorhaben-Issue [#820](https://github.com/ichthys2k/brett-und-blatt/issues/820), Schritte [#821](https://github.com/ichthys2k/brett-und-blatt/issues/821)–[#825](https://github.com/ichthys2k/brett-und-blatt/issues/825) und [#827](https://github.com/ichthys2k/brett-und-blatt/issues/827). Thema und Grundsätze entschieden (Abschnitt 2).
+Stand: 26.11.2026, **Phase 1 umgesetzt und veröffentlicht** (PRs #828–#832; Einzelheiten mit Dateipfaden in [`docs/CHRONIK.md`](../CHRONIK.md) unter „Brezelbach“). Nächster Schritt: Probelauf, dann Entscheidung über Phase 2. Vorhaben-Issue [#820](https://github.com/ichthys2k/brett-und-blatt/issues/820), Schritte [#821](https://github.com/ichthys2k/brett-und-blatt/issues/821)–[#825](https://github.com/ichthys2k/brett-und-blatt/issues/825) und [#827](https://github.com/ichthys2k/brett-und-blatt/issues/827). Thema und Grundsätze entschieden (Abschnitt 2).
 
 ## 1. Ziel
 
@@ -118,6 +118,8 @@ Erledigt am 26.11.2026, siehe Abschnitt 2.
 3. **E2 – Seite `#/brezelbach`:** mit den Bildern aus G1, Brezel schlingen, Gebäude, Produktion, Ertrag seit dem letzten Besuch (höchstens 8 Stunden), Kachel auf der Startseite statt externem Link.
 4. **E3 – Pass-Block `brezelbach`:** Abgleich zwischen Geräten, je Pass eigenes Dorf.
 5. **E4 – Belohnung im Rekorder** mit Band in der Siegerehrung.
+
+**Umgesetzt (26.11.2026):** Logik in `packages/brezelbach` (Kassenbuch je Gerät, `mergeBrezelbach`, `compactBrezelbach`), Seite `apps/web/src/console/brezelbach/`, Speicher `apps/web/src/lib/brezelbachStore.ts` (pass-gebunden), Pass-Block `brezelbach`, Gutschrift `apps/web/src/lib/brezelbachReward.ts` im Rekorder mit Band in der Siegerehrung, Bilder unter `apps/web/src/assets/brezelbach/` (Manifest `brezelbach.json`). Abweichungen vom Plan: Die Gebäudeliste zeigt nur gekaufte und die nächsten zwei Gebäude; die Mindestgutschrift liegt bei 5 Brezeln je Minute Backzeit (eine verlorene Kurzpartie bringt am Anfang 7,5 Brezeln) – im Probelauf prüfen, ob das reicht. Der eigenständige Emoji Clicker steht nicht mehr in der Bibliothek; Hinweis und Spielstand-Übernahme dort folgen in Phase 3.
 
 Danach: Probelauf mit Familie oder Klasse, bevor Phase 2 beginnt.
 
