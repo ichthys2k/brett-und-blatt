@@ -31,6 +31,8 @@ import { KnsBanner, KnsButton, KnsList, KnsListItem, KnsPage, KnsSection } from 
 import { useEffect, useRef, useState } from 'react';
 import { deviceCounterId } from '../../lib/deviceCounter';
 import { passSyncSoon } from '../../lib/playerPass';
+import { useGameMusic } from '../../lib/music';
+import { sound } from '../../lib/sound';
 import { loadSeenAchievements, saveSeenAchievements, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
@@ -74,6 +76,9 @@ export function ConsoleBrezelbach() {
   const [newcomers, setNewcomers] = useState<string[]>([]);
   const [newStamps, setNewStamps] = useState<string[]>([]);
   useInitialFocus(ref, 'brezelbach', true, true);
+  // Klänge (#838): vorhandene aus dem Katalog; Musik aus der Narrenhof-Playlist (`music.json`).
+  useGameMusic('brezelbach');
+  const lastPop = useRef(0);
 
   // Beim Öffnen den Ertrag seit dem letzten Besuch gutschreiben, danach jede Sekunde.
   useEffect(() => {
@@ -117,6 +122,7 @@ export function ConsoleBrezelbach() {
     saveFinds('brezelbach', RESIDENTS.length, fresh);
     // Beim Öffnen der Seite nur melden, wer seit dem letzten Besuch dazukam; danach jeden Einzug.
     setNewcomers((list) => [...(first ? [] : list), ...fresh]);
+    sound.play('nh-herold');
   }, [arrivedKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Erfolge (#837): neue einmal melden.
@@ -128,6 +134,7 @@ export function ConsoleBrezelbach() {
     if (fresh.length === 0) return;
     saveSeenAchievements([...seen, ...fresh]);
     setNewStamps((list) => [...list, ...fresh]);
+    sound.play('nh-hoftag');
   }, [earnedKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const now = Date.now();
@@ -138,17 +145,25 @@ export function ConsoleBrezelbach() {
   const knead = () => {
     updateBrezelbach((s) => click(s, device));
     setPulse((n) => n + 1);
+    // Bei schnellem Tippen nicht jeden Klick vertonen.
+    const t = performance.now();
+    if (t - lastPop.current > 120) {
+      lastPop.current = t;
+      sound.play('fs-pop');
+    }
   };
 
   const purchase = (building: Building) => {
     // Vor dem Kauf die laufende Sekunde gutschreiben, damit der Preis mit dem aktuellen Vorrat verglichen wird.
-    updateBrezelbach((s) => buy(tick(s, device, Date.now()).state, device, building.id));
+    const before = updateBrezelbach((s) => tick(s, device, Date.now()).state);
+    if (updateBrezelbach((s) => buy(s, device, building.id)) !== before) sound.play('poker-call');
     // Käufe bald mit den anderen Geräten abgleichen (Klicks und Produktion beim Verlassen der Seite).
     passSyncSoon(5000);
   };
 
   const purchaseUpgrade = (id: string) => {
-    updateBrezelbach((s) => buyUpgrade(tick(s, device, Date.now()).state, device, id));
+    const before = updateBrezelbach((s) => tick(s, device, Date.now()).state);
+    if (updateBrezelbach((s) => buyUpgrade(s, device, id)) !== before) sound.play('poker-call');
     passSyncSoon(5000);
   };
 
@@ -157,6 +172,18 @@ export function ConsoleBrezelbach() {
   // Verbesserungen (#835): freigeschaltete, noch nicht gekaufte, die günstigsten zuerst.
   const upgrades = UPGRADES.filter((u) => upgradeAvailable(state, u)).sort((a, b) => a.cost - b.cost);
   const boughtUpgrades = UPGRADES.filter((u) => hasUpgrade(state, u.id));
+  const guildKey = guildDays.map(({ guild }) => `${guild.id}:${guildDayUntil(state, guild.id)}`).join(',');
+  useEffect(() => {
+    if (!guildKey) return;
+    try {
+      const rung = window.sessionStorage.getItem('bub.brezelbach.glocke') ?? '';
+      const fresh = guildKey.split(',').some((entry) => !rung.split(',').includes(entry));
+      window.sessionStorage.setItem('bub.brezelbach.glocke', guildKey);
+      if (fresh) sound.play('ansage-glocke');
+    } catch {
+      // ohne Speicher klingt die Glocke nicht
+    }
+  }, [guildKey]);
 
   const list = visibleBuildings((b) => owned(state, b.id) > 0);
   const hidden = BUILDINGS.length - list.length;
