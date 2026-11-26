@@ -1,0 +1,154 @@
+/* Brezelbach blüht (#823). Präfix `bzb-`. */
+
+:root[data-shell='console'] .bzb-bakery {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: calc(1.5 * var(--kns-u));
+  margin-bottom: calc(3 * var(--kns-u));
+  padding: calc(3 * var(--kns-u)) calc(2 * var(--kns-u));
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  text-align: center;
+}
+
+:root[data-shell='console'] .bzb-bakery > :not(.bzb-backdrop) {
+  position: relative;
+}
+
+:root[data-shell='console'] .bzb-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+:root[data-shell='console'] .bzb-backdrop-plain {
+  opacity: 1;
+  background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--color-accent) 18%, transparent) 0%, transparent 65%);
+}
+
+:root[data-shell='console'] .bzb-stock-label,
+:root[data-shell='console'] .bzb-stock-rate,
+:root[data-shell='console'] .bzb-clicks {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--kns-text-s);
+}
+
+:root[data-shell='console'] .bzb-stock-value {
+  margin: 0;
+  font-size: var(--kns-title);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+:root[data-shell='console'] .bzb-knead {
+  display: grid;
+  justify-items: center;
+  gap: var(--kns-u);
+  min-width: var(--kns-target);
+  padding: calc(1.5 * var(--kns-u)) calc(3 * var(--kns-u));
+  border: 2px solid transparent;
+  border-radius: var(--kns-radius);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root[data-shell='console'] .bzb-knead:focus-visible {
+  border-color: var(--color-accent);
+  outline: none;
+}
+
+:root[data-shell='console'] .bzb-knead-art {
+  display: grid;
+  place-items: center;
+  width: min(calc(36 * var(--kns-u)), 50vw, 26vh);
+  aspect-ratio: 1;
+  font-size: min(calc(26 * var(--kns-u)), 36vw, 19vh);
+  line-height: 1;
+}
+
+:root[data-shell='console'] .bzb-art-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+:root[data-shell='console'] .bzb-knead-hint {
+  color: var(--color-muted);
+  font-size: var(--kns-text-s);
+}
+
+:root[data-shell='console'] .bzb-knead-pop {
+  animation: bzb-pop 0.18s ease-out;
+}
+
+:root[data-shell='console'] .bzb-knead-salt {
+  filter: drop-shadow(0 0 calc(2 * var(--kns-u)) color-mix(in srgb, #fff 70%, var(--color-accent)));
+}
+
+:root[data-shell='console'] .bzb-away {
+  margin-bottom: calc(2 * var(--kns-u));
+}
+
+@keyframes bzb-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(0.9) rotate(-4deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+:root[data-shell='console'] .bzb-building-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+:root[data-shell='console'] .bzb-price {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+:root[data-shell='console'] .bzb-price-short {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+:root[data-shell='console'] .bzb-hidden {
+  margin: calc(1.5 * var(--kns-u)) 0 0;
+  color: var(--color-muted);
+  font-size: var(--kns-text-s);
+}
+
+:root[data-shell='console'] .bzb-earn {
+  display: grid;
+  gap: calc(1.5 * var(--kns-u));
+  justify-items: start;
+}
+
+:root[data-shell='console'] .bzb-earn p {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-shell='console'] .bzb-knead-pop {
+    animation: none;
+  }
+}

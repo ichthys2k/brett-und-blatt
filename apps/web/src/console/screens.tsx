@@ -37,6 +37,7 @@ const ConsolePassSend = lazy(() => import('./pass/ConsolePairing').then((m) => (
 const ConsoleClassLogin = lazy(() => import('./classes/ConsoleClassLogin').then((m) => ({ default: m.ConsoleClassLogin })));
 const ConsoleRescueOpen = lazy(() => import('./classes/ConsoleClassLogin').then((m) => ({ default: m.ConsoleRescueOpen })));
 const ConsoleSchoolClass = lazy(() => import('./orgs/ConsoleSchoolClass').then((m) => ({ default: m.ConsoleSchoolClass })));
+const ConsoleBrezelbach = lazy(() => import('./brezelbach/ConsoleBrezelbach').then((m) => ({ default: m.ConsoleBrezelbach })));
 const ConsolePairingJoin = lazy(() => import('./pass/ConsolePairing').then((m) => ({ default: m.ConsolePairingJoin })));
 
 /** Nachgeladener Bildschirm; bis er da ist, bleibt die Fläche leer (meist nur einen Augenblick). */
@@ -93,6 +94,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsoleCollection key={route.source} source={route.source} />);
     case 'apps':
       return <ConsoleApps />;
+    case 'brezelbach':
+      return later(<ConsoleBrezelbach />);
     case 'helpers':
       return later(<ConsoleHelpers key={route.tool ?? ''} tool={route.tool} />);
     case 'imprint':

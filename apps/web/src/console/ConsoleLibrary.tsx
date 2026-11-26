@@ -163,7 +163,12 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
                 />
               </li>
             ))}
-            {/* Weitere Spiele auf eigenen Seiten (neuer Tab), nur bei „Alle“ ohne Suche und Spielerzahl. */}
+            {/* Brezelbach blüht (#823) und weitere Spiele auf eigenen Seiten (neuer Tab), nur bei „Alle“ ohne Suche und Spielerzahl. */}
+            {filter === 'all' && !query.trim() && players === null && (
+              <li>
+                <KnsTile href={paths.brezelbach} variant="link" art="🥨" title="Brezelbach blüht" meta="Emoji-Clicker · allein" data-kns-id="brezelbach" aria-label="Brezelbach blüht: der Emoji-Clicker von Brett & Blatt. Brezeln schlingen, Gebäude kaufen, Partien bringen Backzeit." />
+              </li>
+            )}
             {filter === 'all' && !query.trim() && players === null &&
               EXTERNAL_GAMES.map((game) => (
                 <li key={game.id}>
