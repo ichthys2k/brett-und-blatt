@@ -23,6 +23,8 @@
     "packages/online/src",
     "packages/online/test",
     "packages/rtc/src",
+    "packages/brezelbach/src",
+    "packages/brezelbach/test",
     "packages/schach3d/src",
     "packages/schach3d/test",
     "packages/dice3d/src",

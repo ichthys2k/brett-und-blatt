@@ -1,0 +1,11 @@
+/**
+ * Brezelbach blüht – der Emoji-Clicker von Brett & Blatt (Vorhaben #820, Plan `docs/spiele/brezelbach.md`).
+ * Reine Logik ohne Bildschirm, Uhr oder Speicher; die Seite `#/brezelbach` (#823), der Pass-Block (#824) und die
+ * Gutschrift am Partieende (#825) bauen darauf auf.
+ */
+
+export * from './buildings';
+export * from './state';
+export * from './reward';
+export * from './sanitize';
+export * from './format';
