@@ -418,3 +418,8 @@
   flex: 1 1 4rem;
   min-height: 44px;
 }
+
+:root[data-shell='console'] .bzb-stamp-heading {
+  margin: 0.75rem 0 0.25rem;
+  font-size: var(--kns-text-m);
+}

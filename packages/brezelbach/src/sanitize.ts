@@ -1,7 +1,7 @@
 import { GUILDS, isBuildingId, type BuildingId, type GuildId } from './buildings';
 import { isUpgradeId } from './upgrades';
 import { MAX_RANK } from './rights';
-import { CREDITED_LIMIT, DEVICES_LIMIT, IMPORTS_KEPT, STATE_VERSION, createBrezelbach, pruneDays, pruneHerald, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
+import { CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, STATE_VERSION, createBrezelbach, pruneDays, pruneHerald, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
 
 /*
  * Macht aus fremden Daten (Speicher, Abgleich, Hand eines Neugierigen) einen gültigen Stand. Unbekanntes fällt weg,
@@ -66,6 +66,11 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
   if (Array.isArray(raw.herald)) {
     const days = pruneHerald(raw.herald.filter((d): d is string => typeof d === 'string' && DAY.test(d)));
     if (days.length > 0) ledger.herald = days;
+  }
+  if (count(raw.heraldCount) > 0) ledger.heraldCount = count(raw.heraldCount);
+  if (Array.isArray(raw.gamesEver)) {
+    const ids = [...new Set(raw.gamesEver.filter(validId))].sort().slice(0, GAMES_EVER_LIMIT);
+    if (ids.length > 0) ledger.gamesEver = ids;
   }
   const rank = Math.min(MAX_RANK, count(raw.rank));
   if (rank > 0) ledger.rank = rank;

@@ -2,6 +2,7 @@ import { BUILDINGS, GUILDS, PRICE_GROWTH, buildingById, type BuildingId, type Gu
 import { GUILD_DAY_FACTOR, GUILD_DAY_MS, extendGuildDay } from './guildDays';
 import { CITY_RANKS, MAX_RANK, rankFactor } from './rights';
 import { UPGRADES, upgradeById, type Upgrade } from './upgrades';
+import { glazeFactor } from './achievements';
 
 /*
  * Stand von Brezelbach als reines JSON und reine Funktionen (#822). Kein Bildschirm, keine Uhr, kein Speicher:
@@ -71,6 +72,10 @@ export interface DeviceLedger {
   imports?: string[];
   /** Tage, an denen der Tagesauftrag des Ausrufers abgeholt wurde (#844), `JJJJ-MM-TT`; fehlt, wenn keiner. */
   herald?: string[];
+  /** Je Gerät: wie oft der Tagesauftrag des Ausrufers abgeholt wurde (#881), wächst nur und bleibt beim Aufstieg; fehlt bei alten Ständen. */
+  heraldCount?: number;
+  /** Spiel-ids, für die je Backzeit gebucht wurde (#881): sortiert, höchstens `GAMES_EVER_LIMIT`; bleibt beim Aufstieg. */
+  gamesEver?: string[];
   /** Stufe des Stadtrechts, in der dieses Kassenbuch zuletzt geschrieben wurde (#843); fehlt bei 0. */
   rank?: number;
   /** Aus früheren Abschnitten (nach Aufstiegen); fehlt, wenn es keine gab. */
@@ -103,6 +108,7 @@ function withLedger(state: BrezelbachState, deviceId: string): { next: Brezelbac
     ...(old.upgrades ? { upgrades: { ...old.upgrades } } : {}),
     ...(old.herald ? { herald: [...old.herald] } : {}),
     ...(old.imports ? { imports: [...old.imports] } : {}),
+    ...(old.gamesEver ? { gamesEver: [...old.gamesEver] } : {}),
     ...(old.kept ? { kept: { ...old.kept, bought: { ...old.kept.bought }, upgrades: { ...old.kept.upgrades }, guilds: { ...old.kept.guilds } } } : {}),
   };
   // Ein Gerät, das einen Aufstieg eines anderen Geräts verpasst hat, schließt seinen alten Abschnitt jetzt ab.
@@ -197,8 +203,8 @@ export function hasUpgrade(state: BrezelbachState, id: string): boolean {
   return ledgers(state).some((l) => (l.upgrades?.[id] ?? 0) > 0);
 }
 
-/** Ertrag eines Stücks einer Gebäudeart mit Verbesserungen und Synergien (ohne Zunfttag). */
-export function buildingRate(state: BrezelbachState, id: BuildingId): number {
+/** Ertrag eines Stücks einer Gebäudeart mit Verbesserungen, Synergien und Salzglanz (ohne Zunfttag); `glaze` darf vorab berechnet werden. */
+export function buildingRate(state: BrezelbachState, id: BuildingId, glaze: number = glazeFactor(state)): number {
   const building = buildingById(id);
   if (!building) return 0;
   let factor = 1;
@@ -214,13 +220,14 @@ export function buildingRate(state: BrezelbachState, id: BuildingId): number {
     if (u.kind === 'building') factor *= 2;
     else if (u.source && u.percent) percent += u.percent * owned(state, u.source);
   }
-  return building.rate * factor * (1 + percent / 100) * (1 + village / 100) * rankFactor(rankOf(state));
+  return building.rate * factor * (1 + percent / 100) * (1 + village / 100) * glaze * rankFactor(rankOf(state));
 }
 
 /** Brezeln je Sekunde je Zunft (ohne Zunfttag). */
 export function guildProduction(state: BrezelbachState): Record<GuildId, number> {
   const out = Object.fromEntries(GUILDS.map((g) => [g.id, 0])) as Record<GuildId, number>;
-  for (const b of BUILDINGS) out[b.guild] += owned(state, b.id) * buildingRate(state, b.id);
+  const glaze = glazeFactor(state);
+  for (const b of BUILDINGS) out[b.guild] += owned(state, b.id) * buildingRate(state, b.id, glaze);
   return out;
 }
 
@@ -381,6 +388,24 @@ export function importStart(state: BrezelbachState, deviceId: string, id: string
 /** So viele übernommene Spielstände merkt sich ein Kassenbuch. */
 export const IMPORTS_KEPT = 10;
 
+/** So viele Spiel-ids merkt sich ein Kassenbuch für „verschiedene Spiele je gespielt“. */
+export const GAMES_EVER_LIMIT = 200;
+
+/** Abgeholte Tagesaufträge des Ausrufers insgesamt (#881), auch aus alten Ständen ohne Zähler. */
+export function heraldTotal(state: BrezelbachState): number {
+  return allLedgers(state).reduce((sum, l) => sum + Math.max(l.heraldCount ?? 0, l.herald?.length ?? 0), 0);
+}
+
+/** Spiel-ids, für die je Backzeit gebucht wurde (alle Geräte, auch aus dem Tagesbuch alter Stände). */
+export function gamesEverOf(state: BrezelbachState): string[] {
+  const ids = new Set<string>();
+  for (const l of allLedgers(state)) {
+    for (const id of l.gamesEver ?? []) ids.add(id);
+    for (const log of Object.values(l.days)) for (const id of Object.keys(log.games)) ids.add(id);
+  }
+  return [...ids].sort();
+}
+
 /** Wurde der Tagesauftrag des Ausrufers an diesem Tag schon abgeholt (auf irgendeinem Gerät)? */
 export function heraldDone(state: BrezelbachState, day: string): boolean {
   return allLedgers(state).some((l) => l.herald?.includes(day));
@@ -394,6 +419,7 @@ export function bookHerald(state: BrezelbachState, deviceId: string, day: string
   ledger.days[day] = log;
   ledger.days = pruneDays(ledger.days);
   ledger.earned += pretzels;
+  ledger.heraldCount = Math.max(ledger.heraldCount ?? 0, ledger.herald?.length ?? 0) + 1;
   ledger.herald = pruneHerald([...(ledger.herald ?? []), day]);
   return next;
 }
@@ -417,6 +443,7 @@ export function bookReward(
   ledger.days[day] = log;
   ledger.earned += entry.pretzels;
   ledger.days = pruneDays(ledger.days);
+  ledger.gamesEver = [...new Set([...(ledger.gamesEver ?? []), entry.gameId])].sort().slice(0, GAMES_EVER_LIMIT);
   next.credited = [...next.credited.filter((id) => id !== entry.sessionId), entry.sessionId].slice(-CREDITED_LIMIT);
   return next;
 }

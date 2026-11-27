@@ -4,6 +4,7 @@ import {
   GUILD_DAY_MAX_AHEAD_MS,
   GUILD_DAY_MS,
   UPGRADES,
+  glazeFactor,
   balance,
   buildingRate,
   buy,
@@ -45,9 +46,10 @@ describe('Zunfttage (#834)', () => {
 
   it('verdoppeln nur die Gebäude der Zunft und nur solange sie laufen', () => {
     const s = startGuildDay(village({ mill: 1, 'dough-bowl': 10 }), 'a', 'miller', NOON);
-    expect(production(s)).toBeCloseTo(31);
-    expect(production(s, NOON + MIN)).toBeCloseTo(61);
-    expect(production(s, NOON + GUILD_DAY_MS + 1)).toBeCloseTo(31);
+    const g = glazeFactor(s);
+    expect(production(s)).toBeCloseTo(31 * g);
+    expect(production(s, NOON + MIN)).toBeCloseTo(61 * g);
+    expect(production(s, NOON + GUILD_DAY_MS + 1)).toBeCloseTo(31 * g);
   });
 
   it('tick rechnet den Zunfttag nur für die Zeit, in der er lief – auch in Abwesenheit', () => {
@@ -55,7 +57,7 @@ describe('Zunfttage (#834)', () => {
     s = startGuildDay(s, 'a', 'miller', NOON);
     // eine Stunde weg: 30 min doppelt, 30 min einfach
     const r = tick(s, 'a', NOON + 60 * MIN);
-    expect(r.gained).toBeCloseTo(30 * (3600 + 1800));
+    expect(r.gained).toBeCloseTo(30 * (3600 + 1800) * glazeFactor(s));
   });
 
   it('der Abgleich nimmt das spätere Ende, nichts zählt doppelt', () => {
@@ -86,16 +88,16 @@ describe('Verbesserungen (#835)', () => {
     const after = buyUpgrade(s, 'a', 'dough-bowl-1');
     expect(hasUpgrade(after, 'dough-bowl-1')).toBe(true);
     expect(balance(after)).toBe(0);
-    expect(buildingRate(after, 'dough-bowl')).toBeCloseTo(0.2);
+    expect(buildingRate(after, 'dough-bowl')).toBeCloseTo(0.2 * glazeFactor(after));
     expect(buyUpgrade(after, 'a', 'dough-bowl-1')).toBe(after);
   });
 
   it('Synergie: +2 % je Stück des Quellgebäudes', () => {
     let s = village({ mill: 10, 'pretzel-shop': 5 }, 1e9);
     s = buyUpgrade(s, 'a', 'synergy-miller');
-    expect(buildingRate(s, 'mill')).toBeCloseTo(30 * 1.1);
+    expect(buildingRate(s, 'mill')).toBeCloseTo(30 * 1.1 * glazeFactor(s));
     s = buy(s, 'a', 'pretzel-shop');
-    expect(buildingRate(s, 'mill')).toBeCloseTo(30 * 1.12);
+    expect(buildingRate(s, 'mill')).toBeCloseTo(30 * 1.12 * glazeFactor(s));
   });
 
   it('gekaufte Verbesserungen reisen mit dem Abgleich und gelten einmal', () => {
@@ -103,7 +105,7 @@ describe('Verbesserungen (#835)', () => {
     const a = buyUpgrade(base, 'a', 'dough-bowl-1');
     const b = buyUpgrade(base, 'b', 'dough-bowl-1');
     const merged = mergeBrezelbach(a, b);
-    expect(buildingRate(merged, 'dough-bowl')).toBeCloseTo(0.2);
+    expect(buildingRate(merged, 'dough-bowl')).toBeCloseTo(0.2 * glazeFactor(merged));
     expect(sanitizeBrezelbach(JSON.parse(JSON.stringify(merged)))).toEqual(merged);
   });
 

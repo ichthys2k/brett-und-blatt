@@ -8,6 +8,7 @@ import {
   DAYS_KEPT,
   OFFLINE_CAP_SECONDS,
   PRICE_GROWTH,
+  glazeFactor,
   applyReward,
   balance,
   buy,
@@ -112,7 +113,7 @@ describe('Klicken und Produktion', () => {
     let state = withPretzels(1e6);
     state = buy(state, 'a', 'dough-bowl', 3);
     state = buy(state, 'b', 'oven', 2);
-    expect(production(state)).toBeCloseTo(3 * 0.1 + 2 * 0.8);
+    expect(production(state)).toBeCloseTo((3 * 0.1 + 2 * 0.8) * glazeFactor(state));
   });
 
   it('der erste Tick stellt nur die Uhr, danach zählt die Zeit', () => {
@@ -122,7 +123,7 @@ describe('Klicken und Produktion', () => {
     state = first.state;
     const second = tick(state, 'a', NOON + 10_000);
     expect(second.seconds).toBe(10);
-    expect(second.gained).toBeCloseTo(8);
+    expect(second.gained).toBeCloseTo(8 * glazeFactor(state));
   });
 
   it('Ertrag in Abwesenheit endet nach 8 Stunden', () => {
@@ -130,7 +131,7 @@ describe('Klicken und Produktion', () => {
     const after = tick(state, 'a', NOON + 30 * 24 * HOUR);
     expect(after.capped).toBe(true);
     expect(after.seconds).toBe(OFFLINE_CAP_SECONDS);
-    expect(after.gained).toBeCloseTo(0.8 * OFFLINE_CAP_SECONDS);
+    expect(after.gained).toBeCloseTo(0.8 * OFFLINE_CAP_SECONDS * glazeFactor(state));
     state = after.state;
     expect(tick(state, 'a', NOON + 30 * 24 * HOUR).gained).toBe(0);
   });
@@ -172,7 +173,7 @@ describe('Backzeit am Partieende', () => {
     const empty = createBrezelbach();
     expect(rewardFor(empty, game(), NOON).pretzels).toBeCloseTo(5 * 10);
     const baker = buy(withPretzels(1e6), 'a', 'pretzel-shop', 2);
-    expect(rewardFor(baker, game(), NOON).pretzels).toBeCloseTo(10 * 600);
+    expect(rewardFor(baker, game(), NOON).pretzels).toBeCloseTo(10 * 600 * glazeFactor(baker));
   });
 
   it('Wiederholungen desselben Spiels zählen weniger, andere Spiele nicht', () => {

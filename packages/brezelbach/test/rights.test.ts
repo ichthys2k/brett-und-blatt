@@ -5,6 +5,7 @@ import {
   GUILD_DAY_MS,
   MAX_RANK,
   arrivedResidents,
+  glazeFactor,
   balance,
   buildingRate,
   buy,
@@ -81,8 +82,9 @@ describe('Stadtrecht (#843)', () => {
     expect(rankFactor(2)).toBe(1.5);
     let s = rise(rich(), 'a', NOW);
     s = buy({ ...s, devices: { ...s.devices, a: { ...s.devices.a!, earned: 100 } } }, 'a', 'dough-bowl');
-    expect(buildingRate(s, 'dough-bowl')).toBeCloseTo(0.1 * 1.25);
-    expect(production(s)).toBeCloseTo(0.125);
+    const g = glazeFactor(s);
+    expect(buildingRate(s, 'dough-bowl')).toBeCloseTo(0.1 * 1.25 * g);
+    expect(production(s)).toBeCloseTo(0.125 * g);
   });
 
   it('feiert das Brezelfest: alle Zünfte haben einen Zunfttag', () => {

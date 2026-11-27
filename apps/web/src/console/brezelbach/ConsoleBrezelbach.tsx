@@ -1,4 +1,6 @@
 import {
+  glazeFactor,
+  stampOverview,
   bakeBook,
   resolveAmount,
   BUILDINGS,
@@ -162,6 +164,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   // Erfolge (#837): neue einmal melden.
   const earned = earnedAchievements(state);
   const earnedKey = earned.join(',');
+  const overview = stampOverview(state);
   useEffect(() => {
     const seen = loadSeenAchievements();
     const fresh = earned.filter((id) => !seen.includes(id));
@@ -306,7 +309,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
           )}
 
           {newStamps.length > 0 && (
-            <KnsBanner className="bzb-away" tone="success" title={`Neuer Stempel: ${newStamps.map((id) => ACHIEVEMENTS.find((a) => a.id === id)?.name).join(', ')}`} onClose={() => setNewStamps([])}>
+            <KnsBanner className="bzb-away" tone="success" title={newStamps.length >= 4 ? `${newStamps.length} neue Stempel` : `Neuer Stempel: ${newStamps.map((id) => ACHIEVEMENTS.find((a) => a.id === id)?.name).join(', ')}`} onClose={() => setNewStamps([])}>
               Er steht jetzt in deinem Pass bei den Stempeln.
             </KnsBanner>
           )}
@@ -490,18 +493,28 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
           </KnsSection>
 
           <KnsSection title="Erfolge" hint={`${earned.length} von ${ACHIEVEMENTS.length} Stempeln – sie stehen auch in deinem Pass.`}>
-            <ul className="bzb-stamps">
-              {ACHIEVEMENTS.map((a) => {
-                const got = earned.includes(a.id);
-                return (
-                  <li key={a.id} className={got ? 'bzb-stamp bzb-stamp-got' : 'bzb-stamp'} title={`${a.name}: ${a.text}`}>
-                    <span aria-hidden="true">{got ? a.icon : '?'}</span>
-                    <span className="bzb-stamp-name">{got ? a.name : 'Noch offen'}</span>
-                    <span className="bzb-sr">{got ? '' : `${a.name}: ${a.text}`}</span>
-                  </li>
-                );
-              })}
-            </ul>
+            <p className="bzb-hidden">Salzglanz: Jeder Stempel lässt alle Gebäude 1 % mehr backen – zurzeit +{Math.round((glazeFactor(state) - 1) * 100)} %.</p>
+            {overview.groups.map((g) => (
+              <div key={g.group} className="bzb-stamp-group">
+                <h3 className="bzb-stamp-heading">{g.name}</h3>
+                <ul className="bzb-stamps">
+                  {g.earned.map((a) => (
+                    <li key={a.id} className="bzb-stamp bzb-stamp-got" title={`${a.name}: ${a.text}`}>
+                      <span aria-hidden="true">{a.icon}</span>
+                      <span className="bzb-stamp-name">{a.name}</span>
+                    </li>
+                  ))}
+                  {g.open.map((a) => (
+                    <li key={a.id} className="bzb-stamp" title={`${a.name}: ${a.text}`}>
+                      <span aria-hidden="true">?</span>
+                      <span className="bzb-stamp-name">Noch offen</span>
+                      <span className="bzb-sr">{`${a.name}: ${a.text}`}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            {overview.hiddenCount > 0 && <p className="bzb-hidden">Noch {overview.hiddenCount} weitere Stempel warten.</p>}
           </KnsSection>
 
           {classGoals.length > 0 && (

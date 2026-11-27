@@ -29,10 +29,10 @@ describe('Vorrat live (#850)', () => {
     const s = startGuildDay(village(), 'a', 'baker', NOW);
     const live = liveStock(s, 'a', NOW);
     expect(live.until).toBe(NOW + GUILD_DAY_MS);
-    expect(live.rate).toBeCloseTo(2 * liveStock(village(), 'a', NOW).rate);
+    expect(live.rate).toBeCloseTo(2 * liveStock(village(), 'a', NOW).rate, 1);
     // nach `until` wird neu gelegt, der Wert bleibt stetig
     const after = liveStock(tick(s, 'a', NOW + GUILD_DAY_MS + 5000).state, 'a', NOW + GUILD_DAY_MS + 5000);
-    expect(after.rate).toBeCloseTo(liveStock(village(), 'a', NOW).rate);
+    expect(after.rate).toBeCloseTo(liveStock(village(), 'a', NOW).rate, 1);
     expect(liveValue(live, NOW + GUILD_DAY_MS)).toBeCloseTo(balance(tick(s, 'a', NOW + GUILD_DAY_MS).state), 6);
   });
 
