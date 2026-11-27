@@ -75,6 +75,7 @@ import { BulkPicker } from './BulkPicker';
 import { GoldenPretzel, useGoldenPretzel } from './GoldenPretzel';
 import { VillageScene } from './VillageScene';
 import { SeasonSnow } from './SeasonSnow';
+import { AdventCalendar } from './AdventCalendar';
 import { setSeasonEventsEnabled, seasonEventsEnabled } from '../../lib/seasonEvent';
 import { useSeasonEvent } from '../../lib/useSeasonEvent';
 import { useBrezelbachAllowed } from '../../lib/useBrezelbachAllowed';
@@ -435,6 +436,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               </div>
             </div>
           </KnsSection>
+
+          {seasonEvent && <AdventCalendar state={state} now={now} device={device} />}
 
           {(rank > 0 || mayRise || eraEarned(state) >= (CITY_RANKS[1]?.need ?? Infinity) / 100) && (
             <KnsSection title="Stadtrecht" hint={`${city.emoji} ${city.name}${rank > 0 ? ` – alle Gebäude backen ${Math.round((rankFactor(rank) - 1) * 100)} % mehr` : ''}${jubileesOf(rank) > 0 ? ` · ${jubileesOf(rank)}. Jubiläum` : ''}`}>

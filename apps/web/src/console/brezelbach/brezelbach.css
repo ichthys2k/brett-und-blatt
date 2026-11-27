@@ -605,3 +605,44 @@
   width: 84%;
   opacity: 0.95;
 }
+
+/* Adventskalender (W3, #888) */
+:root[data-shell='console'] .bzb-doors {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+:root[data-shell='console'] .bzb-door {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 12px;
+  border: 2px solid var(--kns-line, #b9a37a);
+  background: var(--kns-surface, #fff8e8);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+:root[data-shell='console'] .bzb-door:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+:root[data-shell='console'] .bzb-door-ready {
+  border-color: #b3261e;
+  background: #fde7e4;
+}
+:root[data-shell='console'] .bzb-door-open {
+  opacity: 1;
+  background: #e5f0dc;
+  border-color: #4f7f3a;
+}
+:root[data-shell='console'] .bzb-feast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}

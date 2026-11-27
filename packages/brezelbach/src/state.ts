@@ -54,6 +54,17 @@ export interface Kept {
   guilds: Partial<Record<GuildId, number>>;
 }
 
+/** Weihnachtsbäckerei eines Jahres (W3, #888): welche Türchen und Feste geöffnet wurden – Bitmasken, wachsen nur. */
+export interface XmasLog {
+  /** Bit `n − 1` gesetzt: Türchen `n` (1–24) ist offen. */
+  doors: number;
+  /** Bit 0 Nikolaustag, Bit 1 Neujahrsbrezel. */
+  feasts: number;
+}
+
+/** So viele Jahre hebt ein Kassenbuch die Weihnachtsbäckerei auf. */
+export const XMAS_YEARS_KEPT = 3;
+
 export interface DeviceLedger {
   /** Je verdient: Klicks, Produktion, Backzeit. */
   earned: number;
@@ -83,6 +94,8 @@ export interface DeviceLedger {
   goldenCount?: number;
   /** Spiel-ids, für die je Backzeit gebucht wurde (#881): sortiert, höchstens `GAMES_EVER_LIMIT`; bleibt beim Aufstieg. */
   gamesEver?: string[];
+  /** Weihnachtsbäckerei je Saisonjahr (W3): Türchen und Feste; fehlt, wenn nichts geöffnet wurde. */
+  xmas?: Record<string, XmasLog>;
   /** Stufe des Stadtrechts, in der dieses Kassenbuch zuletzt geschrieben wurde (#843); fehlt bei 0. */
   rank?: number;
   /** Aus früheren Abschnitten (nach Aufstiegen); fehlt, wenn es keine gab. */
@@ -117,6 +130,7 @@ function withLedger(state: BrezelbachState, deviceId: string): { next: Brezelbac
     ...(old.imports ? { imports: [...old.imports] } : {}),
     ...(old.gamesEver ? { gamesEver: [...old.gamesEver] } : {}),
     ...(old.privileges ? { privileges: { ...old.privileges } } : {}),
+    ...(old.xmas ? { xmas: Object.fromEntries(Object.entries(old.xmas).map(([y, l]) => [y, { ...l }])) } : {}),
     ...(old.kept ? { kept: { ...old.kept, bought: { ...old.kept.bought }, upgrades: { ...old.kept.upgrades }, guilds: { ...old.kept.guilds } } } : {}),
   };
   // Ein Gerät, das einen Aufstieg eines anderen Geräts verpasst hat, schließt seinen alten Abschnitt jetzt ab.
@@ -580,5 +594,37 @@ export function rise(state: BrezelbachState, deviceId: string, now: number): Bre
   const { next, ledger } = withLedger(state, deviceId);
   startEra(ledger, rank);
   ledger.guildUntil = Object.fromEntries(GUILDS.map((g) => [g.id, now + (fest ? 2 * GUILD_DAY_MS : GUILD_DAY_MS)])) as Partial<Record<GuildId, number>>;
+  return next;
+}
+
+/** Behält nur die jüngsten `XMAS_YEARS_KEPT` Jahre. */
+export function pruneXmas(xmas: Record<string, XmasLog>): Record<string, XmasLog> {
+  const keep = Object.keys(xmas).sort().slice(-XMAS_YEARS_KEPT);
+  return Object.fromEntries(keep.map((y) => [y, xmas[y]!]));
+}
+
+/** Türchen und Feste eines Saisonjahrs über alle Geräte (Bits vereinigt). */
+export function xmasOf(state: BrezelbachState, year: number): XmasLog {
+  const log: XmasLog = { doors: 0, feasts: 0 };
+  for (const l of allLedgers(state)) {
+    const x = l.xmas?.[String(year)];
+    if (x) {
+      log.doors |= x.doors;
+      log.feasts |= x.feasts;
+    }
+  }
+  return log;
+}
+
+/** Bucht Türchen/Feste mit Backzeit und Festbrezeln (wie der Tagesauftrag: die Backzeit zählt zur Tagesration). */
+export function bookXmas(state: BrezelbachState, deviceId: string, year: number, bits: Partial<XmasLog>, day: string, seconds: number, pretzels: number): BrezelbachState {
+  const { next, ledger } = withLedger(state, deviceId);
+  const log = ledger.days[day] ?? { seconds: 0, games: {} };
+  log.seconds += seconds;
+  ledger.days[day] = log;
+  ledger.days = pruneDays(ledger.days);
+  ledger.earned += pretzels;
+  const old = ledger.xmas?.[String(year)] ?? { doors: 0, feasts: 0 };
+  ledger.xmas = pruneXmas({ ...(ledger.xmas ?? {}), [String(year)]: { doors: old.doors | (bits.doors ?? 0), feasts: old.feasts | (bits.feasts ?? 0) } });
   return next;
 }
