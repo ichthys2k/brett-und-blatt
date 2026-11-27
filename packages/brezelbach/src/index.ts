@@ -19,3 +19,4 @@ export * from './format';
 export * from './live';
 export * from './importSave';
 export * from './seasons';
+export * from './village';

@@ -130,6 +130,44 @@ describe('Brezelbach für die Klasse (#856)', () => {
   });
 });
 
+describe('Brezelbach-Dorf auf der Klassenkarte (#858)', () => {
+  const village = { rank: 1, residents: 5, stamps: 7 };
+
+  it('ist standardmäßig aus; die Leitung schaltet es ein', () => {
+    const state = fresh();
+    joinClass(state, person(1), 2);
+    expect(classView(state, T(1)).sections.brezelbach).toBe(false);
+    expect(putCard(state, T(1), { village }, 3)).toEqual({ ok: true });
+    expect(classView(state, T(0)).members.find((m) => m.card)?.card?.village).toBeUndefined();
+    expect(configureClass(state, T(0), { sections: { brezelbach: true } }, 4)).toEqual({ ok: true });
+    expect(classView(state, T(1)).sections.brezelbach).toBe(true);
+    expect(putCard(state, T(1), { village }, 5)).toEqual({ ok: true });
+    expect(classView(state, T(0)).members.find((m) => m.card)?.card?.village).toEqual(village);
+  });
+
+  it('nimmt nur kleine ganze Zahlen an und sonst nichts vom Dorf', () => {
+    const on = { ...DEFAULT_CARD_SECTIONS, brezelbach: true };
+    expect(sanitizeCard({ village: { rank: 2, residents: 3, stamps: 4, name: 'Mia', earned: 1e30 } }, on, 1)?.village).toEqual({ rank: 2, residents: 3, stamps: 4 });
+    for (const bad of [{ rank: 5, residents: 1, stamps: 1 }, { rank: -1, residents: 1, stamps: 1 }, { rank: 1.5, residents: 1, stamps: 1 }, { rank: 1, residents: 'x', stamps: 1 }, { rank: 1, residents: 1 }, 'dorf', null]) {
+      expect(sanitizeCard({ village: bad }, on, 1)?.village).toBeUndefined();
+    }
+    expect(sanitizeCard({ village }, DEFAULT_CARD_SECTIONS, 1)?.village).toBeUndefined();
+  });
+
+  it('fällt aus den Karten, wenn Brezelbach abgeschaltet wird, und bleibt dann aus', () => {
+    const state = fresh();
+    joinClass(state, person(1), 2);
+    configureClass(state, T(0), { sections: { brezelbach: true } }, 3);
+    putCard(state, T(1), { village }, 4);
+    expect(state.members[T(1)]!.card?.village).toEqual(village);
+    configureClass(state, T(0), { brezelbach: false }, 5);
+    expect(state.members[T(1)]!.card?.village).toBeUndefined();
+    putCard(state, T(1), { village }, 6);
+    expect(state.members[T(1)]!.card?.village).toBeUndefined();
+    expect(classView(state, T(1)).sections.brezelbach).toBe(false);
+  });
+});
+
 describe('Klassenziel von Brezelbach (#857)', () => {
   const NOON = Date.UTC(2026, 10, 27, 12);
   const hof = CLASS_GOALS[0]!;

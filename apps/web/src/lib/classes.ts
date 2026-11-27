@@ -1,5 +1,7 @@
-import { CARD_SECTIONS, DEFAULT_CARD_SECTIONS, type CardSection, type CardSections, type ClassCard, type ClassView } from '@brett-und-blatt/online';
+import { CARD_SECTIONS, type CardSection, type CardSections, type ClassCard, type ClassView } from '@brett-und-blatt/online';
 import { serializeCrest } from '@brett-und-blatt/engine';
+import { totalEarned, villageCard } from '@brett-und-blatt/brezelbach';
+import { loadBrezelbach } from './brezelbachStore';
 import { currentCrest, hasCrest, onCrestSaved } from './crestStore';
 import { createRoom } from './online';
 import { GAME_SERVER } from './server';
@@ -16,7 +18,7 @@ import { levelStats, ratingOf } from './botRating';
 
 import { requestPassSync } from '@brett-und-blatt/ui/sync';
 
-import { CLASSES_KEY, onClassContribution, pendingContributions, setClassBrezelbach, settleContribution } from './classFlags';
+import { CLASSES_KEY, brezelbachAllowed, onClassContribution, pendingContributions, setClassBrezelbach, settleContribution } from './classFlags';
 
 export { CLASSES_KEY, brezelbachAllowed, onClassFlags, setClassBrezelbach } from './classFlags';
 export interface KnownClass {
@@ -308,6 +310,15 @@ export function buildClassCard(allowed: Record<CardSection, boolean>): Omit<Clas
     }
   }
 
+  if (allowed.brezelbach && !hidden.includes('brezelbach') && brezelbachAllowed()) {
+    try {
+      const state = loadBrezelbach();
+      if (totalEarned(state) > 0) card.village = villageCard(state);
+    } catch {
+      // ohne Dorf
+    }
+  }
+
   return card;
 }
 
@@ -332,7 +343,8 @@ export function updateClassCardsSoon(delayMs = 1200): void {
 export async function updateClassCardsNow(): Promise<void> {
   const classes = loadClasses();
   if (classes.length === 0) return;
-  const card = buildClassCard(DEFAULT_CARD_SECTIONS);
+  // Der Server entscheidet je Klasse, was auf die Karte darf (`sections`); das Gerät legt alles Mögliche bereit.
+  const card = buildClassCard(Object.fromEntries(CARD_SECTIONS.map((section) => [section, true])) as CardSections);
   const cardKey = JSON.stringify(card);
 
   for (const c of classes) {
