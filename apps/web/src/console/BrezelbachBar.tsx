@@ -8,8 +8,14 @@ import { navigate, paths } from '../lib/router';
 import { sound } from '../lib/sound';
 import { useBrezelbachAllowed } from '../lib/useBrezelbachAllowed';
 import { LiveStockText } from './LiveStock';
+import { useSeasonEvent } from '../lib/useSeasonEvent';
+import { StarOfBethlehem } from './StarOfBethlehem';
 
 // Die Brezelstube als Fenster über der Partie wird erst bei Bedarf geladen (und vermeidet einen Importkreis mit dem Rahmen).
+// Die Brezel mit Zipfelmütze (#887) gibt es nur, wenn das Bild da ist.
+const FESTIVE_FILES = import.meta.glob<string>('../assets/brezelbach/brezel-weihnacht.webp', { eager: true, query: '?url', import: 'default' });
+const FESTIVE_PRETZEL: string | undefined = Object.values(FESTIVE_FILES)[0];
+
 const BrezelbachWindow = lazy(() => import('./brezelbach/BrezelbachWindow'));
 
 /*
@@ -27,6 +33,8 @@ export function BrezelbachBar({ inGame = false, stacked = false }: { inGame?: bo
   const state = useBrezelbach();
   const device = useRef(deviceCounterId()).current;
   const allowed = useBrezelbachAllowed();
+  const season = useSeasonEvent();
+  const festive = season === 'weihnacht' && FESTIVE_PRETZEL !== undefined;
   const [pulse, setPulse] = useState(0);
   const [stubeOpen, setStubeOpen] = useState(false);
   const lastPop = useRef(0);
@@ -64,9 +72,10 @@ export function BrezelbachBar({ inGame = false, stacked = false }: { inGame?: bo
       </button>
       <button type="button" className="kns-status-pretzel" data-kns-id="header-pretzel" aria-label="Brezel schlingen" onClick={knead}>
         <span key={pulse} className={pulse > 0 ? 'kns-status-pretzel-art kns-status-pretzel-pop' : 'kns-status-pretzel-art'} aria-hidden="true">
-          <img src={pretzelUrl} alt="" decoding="async" draggable={false} />
+          <img src={festive ? FESTIVE_PRETZEL : pretzelUrl} alt="" decoding="async" draggable={false} />
         </span>
       </button>
+      <StarOfBethlehem state={state} device={device} enabled={season === 'weihnacht'} />
       {inGame && stubeOpen && (
         <Suspense fallback={null}>
           <BrezelbachWindow onClose={() => setStubeOpen(false)} />

@@ -1,0 +1,105 @@
+import { STAR_FLIGHT_MS, canClaimStar, claimStar, starDelay, starsTotal, type BrezelbachState, type StarReward, formatPretzels } from '@brett-und-blatt/brezelbach';
+import { useEffect, useRef, useState } from 'react';
+import starUrl from '../assets/brezelbach/stern-bethlehem.webp';
+import { updateBrezelbach } from '../lib/brezelbachStore';
+import { storyActive } from '../lib/seasonEvent';
+import { passSyncSoon } from '../lib/playerPass';
+import { sound } from '../lib/sound';
+
+/*
+ * Der Stern von Bethlehem (W6, #891): In der Saison zieht ab und zu ein Stern über die Kopfzeile – auch in der Partie,
+ * nie über dem Spielfeld. Antippen gibt Festbrezeln und lässt manchmal eine Krippenfigur finden. Gezeichnet wird nur
+ * mit einer CSS-Bewegung (kein Zeichnen je Bild); bei „weniger Bewegung“ steht ein ruhiger Knopf in der Ecke.
+ * Der Zufall (Wartezeiten) kommt nur hier vor; das Paket bleibt rein.
+ */
+
+/** Nur im Dev-Server: `?stern=sofort` lässt ihn nach 3 Sekunden erscheinen. */
+function quickStart(): boolean {
+  return import.meta.env.DEV && typeof window !== 'undefined' && window.location.href.includes('stern=sofort');
+}
+
+const calmMotion = (): boolean => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Bei „weniger Bewegung“ bleibt der ruhige Knopf länger stehen. */
+const CALM_STAY_MS = 60_000;
+
+export function StarOfBethlehem({ state, device, enabled }: { state: BrezelbachState; device: string; enabled: boolean }) {
+  const [shown, setShown] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const clock = useRef(0);
+  const due = useRef(quickStart() ? 3000 : starDelay(Math.random(), 'first'));
+  const until = useRef<number | null>(null);
+  const stateRef = useRef(state);
+  stateRef.current = state;
+
+  useEffect(() => {
+    if (!enabled) {
+      until.current = null;
+      setShown(false);
+      return;
+    }
+    const id = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      clock.current += 1000;
+      if (until.current !== null) {
+        if (clock.current >= until.current) {
+          // Verpasst: still verschwinden, der nächste kommt früher.
+          until.current = null;
+          due.current = clock.current + starDelay(Math.random(), 'missed');
+          setShown(false);
+        }
+      } else if (clock.current >= due.current) {
+        if (canClaimStar(stateRef.current, Date.now())) {
+          until.current = clock.current + (calmMotion() ? CALM_STAY_MS : STAR_FLIGHT_MS);
+          setShown(true);
+        } else {
+          due.current = clock.current + starDelay(Math.random(), 'missed');
+        }
+      }
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [enabled]);
+
+  useEffect(() => {
+    if (note === null) return;
+    const id = window.setTimeout(() => setNote(null), 7000);
+    return () => window.clearTimeout(id);
+  }, [note]);
+
+  const take = () => {
+    let reward: StarReward | null = null;
+    updateBrezelbach((s) => {
+      const r = claimStar(s, device, Date.now(), starsTotal(s), storyActive());
+      reward = r.reward;
+      return r.state;
+    });
+    until.current = null;
+    due.current = clock.current + starDelay(Math.random(), 'after');
+    setShown(false);
+    const got = reward as StarReward | null;
+    if (!got) return;
+    sound.play('nh-gold-glanz');
+    passSyncSoon(2000);
+    const base = `Der Stern bringt ${formatPretzels(got.pretzels)} Festbrezeln.`;
+    setNote(got.figure ? `${base} Du hast eine Krippenfigur gefunden: ${got.figure.name}. ${got.figure.text}` : base);
+  };
+
+  if (!enabled) return null;
+  return (
+    <>
+      <p className="kns-star-sr" aria-live="polite">
+        {shown ? 'Ein Stern zieht über die Kopfzeile. Antippen bringt Festbrezeln.' : ''}
+      </p>
+      {shown && (
+        <button type="button" className="kns-star" data-kns-id="star" aria-label="Stern von Bethlehem: Festbrezeln holen" onClick={take}>
+          <img src={starUrl} alt="" decoding="async" draggable={false} />
+        </button>
+      )}
+      {note && (
+        <p className="kns-star-note" role="status">
+          🌟 {note}
+        </p>
+      )}
+    </>
+  );
+}

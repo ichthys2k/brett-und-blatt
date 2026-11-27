@@ -2,7 +2,10 @@ import { GUILDS, isBuildingId, type BuildingId, type GuildId } from './buildings
 import { isUpgradeId } from './upgrades';
 import { MAX_ERA } from './rights';
 import { isPrivilegeId } from './privileges';
-import { CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, STATE_VERSION, createBrezelbach, pruneDays, pruneHerald, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
+import { TREAT_BITS } from './treats';
+import { SANTA_MAX } from './santa';
+import { CRIB_BITS } from './crib';
+import { CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, STATE_VERSION, createBrezelbach, pruneDays, pruneHerald, pruneXmas, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
 
 /*
  * Macht aus fremden Daten (Speicher, Abgleich, Hand eines Neugierigen) einen gültigen Stand. Unbekanntes fällt weg,
@@ -34,6 +37,7 @@ function sanitizeDay(raw: unknown): DayLog {
     for (const [gameId, n] of Object.entries(raw.games)) if (validId(gameId) && count(n) > 0) log.games[gameId] = count(n);
   }
   if (count(raw.golden) > 0) log.golden = count(raw.golden);
+  if (count(raw.stars) > 0) log.stars = count(raw.stars);
   return log;
 }
 
@@ -80,6 +84,23 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
     const ids = [...new Set(raw.gamesEver.filter(validId))].sort().slice(0, GAMES_EVER_LIMIT);
     if (ids.length > 0) ledger.gamesEver = ids;
   }
+  if (isRecord(raw.xmas)) {
+    const xmas: Record<string, { doors: number; feasts: number }> = {};
+    for (const [year, log] of Object.entries(raw.xmas)) {
+      if (!/^\d{4}$/.test(year) || !isRecord(log)) continue;
+      const doors = count(log.doors) & 0xffffff;
+      const feasts = count(log.feasts) & 0b11;
+      if (doors > 0 || feasts > 0) xmas[year] = { doors, feasts };
+    }
+    if (Object.keys(xmas).length > 0) ledger.xmas = pruneXmas(xmas);
+  }
+  if (count(raw.starCount) > 0) ledger.starCount = count(raw.starCount);
+  const crib = count(raw.crib) & CRIB_BITS;
+  if (crib > 0) ledger.crib = crib;
+  const santa = Math.min(SANTA_MAX, count(raw.santa));
+  if (santa > 0) ledger.santa = santa;
+  const treats = count(raw.treats) & TREAT_BITS;
+  if (treats > 0) ledger.treats = treats;
   const rank = Math.min(MAX_ERA, count(raw.rank));
   if (rank > 0) ledger.rank = rank;
   const kept = sanitizeKept(raw.kept);

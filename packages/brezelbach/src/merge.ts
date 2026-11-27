@@ -1,5 +1,5 @@
 import { BUILDINGS, GUILDS, type GuildId } from './buildings';
-import { CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, createBrezelbach, pruneDays, pruneHerald, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
+import { CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, createBrezelbach, pruneDays, pruneHerald, pruneXmas, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
 
 /*
  * Abgleich zwischen Geräten (#824, Plan Abschnitt 8): Jedes Gerät führt sein eigenes Kassenbuch mit nur wachsenden
@@ -15,7 +15,8 @@ function mergeDay(a: DayLog | undefined, b: DayLog | undefined): DayLog {
   const games: Record<string, number> = { ...(a?.games ?? {}) };
   for (const [id, n] of Object.entries(b?.games ?? {})) games[id] = Math.max(games[id] ?? 0, n);
   const golden = Math.max(a?.golden ?? 0, b?.golden ?? 0);
-  return { seconds: Math.max(a?.seconds ?? 0, b?.seconds ?? 0), games, ...(golden > 0 ? { golden } : {}) };
+  const stars = Math.max(a?.stars ?? 0, b?.stars ?? 0);
+  return { seconds: Math.max(a?.seconds ?? 0, b?.seconds ?? 0), games, ...(golden > 0 ? { golden } : {}), ...(stars > 0 ? { stars } : {}) };
 }
 
 /** Früher Abschnitte (#843): je Zähler der größere Wert, Mengen vereinigt. */
@@ -40,13 +41,19 @@ function mergeImports(a: DeviceLedger, b: DeviceLedger): string[] | undefined {
 }
 
 /** Lebenszähler und -mengen (#881): Zähler größerer Wert, Mengen vereinigt – in beiden Zweigen von `mergeLedger`. */
-function mergeLifetime(a: DeviceLedger, b: DeviceLedger): Pick<DeviceLedger, 'heraldCount' | 'gamesEver' | 'goldenCount' | 'privileges'> {
+function mergeLifetime(a: DeviceLedger, b: DeviceLedger): Pick<DeviceLedger, 'heraldCount' | 'gamesEver' | 'goldenCount' | 'privileges' | 'xmas' | 'treats' | 'santa' | 'starCount' | 'crib'> {
   const heraldCount = Math.max(a.heraldCount ?? 0, b.heraldCount ?? 0);
   const gamesEver = [...new Set([...(a.gamesEver ?? []), ...(b.gamesEver ?? [])])].sort().slice(0, GAMES_EVER_LIMIT);
   const privileges: Record<string, 1> = {};
   for (const id of new Set([...Object.keys(a.privileges ?? {}), ...Object.keys(b.privileges ?? {})])) privileges[id] = 1;
   const goldenCount = Math.max(a.goldenCount ?? 0, b.goldenCount ?? 0);
-  return { ...(Object.keys(privileges).length > 0 ? { privileges } : {}), ...(goldenCount > 0 ? { goldenCount } : {}), ...(heraldCount > 0 ? { heraldCount } : {}), ...(gamesEver.length > 0 ? { gamesEver } : {}) };
+  const xmas: Record<string, { doors: number; feasts: number }> = {};
+  for (const y of new Set([...Object.keys(a.xmas ?? {}), ...Object.keys(b.xmas ?? {})])) xmas[y] = { doors: (a.xmas?.[y]?.doors ?? 0) | (b.xmas?.[y]?.doors ?? 0), feasts: (a.xmas?.[y]?.feasts ?? 0) | (b.xmas?.[y]?.feasts ?? 0) };
+  const treats = (a.treats ?? 0) | (b.treats ?? 0);
+  const santa = Math.max(a.santa ?? 0, b.santa ?? 0);
+  const starCount = Math.max(a.starCount ?? 0, b.starCount ?? 0);
+  const crib = (a.crib ?? 0) | (b.crib ?? 0);
+  return { ...(starCount > 0 ? { starCount } : {}), ...(crib > 0 ? { crib } : {}), ...(santa > 0 ? { santa } : {}), ...(treats > 0 ? { treats } : {}), ...(Object.keys(xmas).length > 0 ? { xmas: pruneXmas(xmas) } : {}), ...(Object.keys(privileges).length > 0 ? { privileges } : {}), ...(goldenCount > 0 ? { goldenCount } : {}), ...(heraldCount > 0 ? { heraldCount } : {}), ...(gamesEver.length > 0 ? { gamesEver } : {}) };
 }
 
 function mergeLedger(a: DeviceLedger | undefined, b: DeviceLedger | undefined): DeviceLedger {
@@ -109,6 +116,7 @@ function structuredCloneLedger(l: DeviceLedger): DeviceLedger {
     ...(l.imports ? { imports: [...l.imports] } : {}),
     ...(l.gamesEver ? { gamesEver: [...l.gamesEver] } : {}),
     ...(l.privileges ? { privileges: { ...l.privileges } } : {}),
+    ...(l.xmas ? { xmas: Object.fromEntries(Object.entries(l.xmas).map(([y, x]) => [y, { ...x }])) } : {}),
     ...(l.kept ? { kept: { ...l.kept, bought: { ...l.kept.bought }, upgrades: { ...l.kept.upgrades }, guilds: { ...l.kept.guilds } } } : {}),
   };
 }

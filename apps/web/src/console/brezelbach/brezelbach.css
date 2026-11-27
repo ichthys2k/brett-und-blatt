@@ -541,3 +541,270 @@
     animation: none;
   }
 }
+
+/* Weihnachtssaison (#886): ruhiger Schneefall über der Seite */
+:root[data-shell='console'] .bzb-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+:root[data-shell='console'] .bzb-snowflake {
+  position: absolute;
+  top: -2%;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.85;
+  box-shadow: 0 0 4px rgb(255 255 255 / 70%);
+  animation-name: bzb-snowfall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes bzb-snowfall {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(var(--sway, 16px), 55vh, 0);
+  }
+  100% {
+    transform: translate3d(calc(var(--sway, 16px) * -0.6), 108vh, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-shell='console'] .bzb-snow {
+    display: none;
+  }
+}
+
+/* Weihnachtsschmuck auf den Gebäuden der Dorfszene (#887): Lichterkette vorn, Schneehaube oben */
+:root[data-shell='console'] .bzb-scene-building img.bzb-scene-snowcap,
+:root[data-shell='console'] .bzb-scene-building img.bzb-scene-lights {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  filter: none;
+}
+
+:root[data-shell='console'] .bzb-scene-building img.bzb-scene-snowcap {
+  left: 22%;
+  top: 0;
+  width: 56%;
+  opacity: 0.92;
+}
+
+:root[data-shell='console'] .bzb-scene-building img.bzb-scene-lights {
+  left: 8%;
+  top: 46%;
+  width: 84%;
+  opacity: 0.95;
+}
+
+/* Adventskalender (W3, #888) */
+:root[data-shell='console'] .bzb-doors {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+:root[data-shell='console'] .bzb-door {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 12px;
+  border: 2px solid var(--kns-line, #b9a37a);
+  background: var(--kns-surface, #fff8e8);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+:root[data-shell='console'] .bzb-door:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+:root[data-shell='console'] .bzb-door-ready {
+  border-color: #b3261e;
+  background: #fde7e4;
+}
+:root[data-shell='console'] .bzb-door-open {
+  opacity: 1;
+  background: #e5f0dc;
+  border-color: #4f7f3a;
+}
+:root[data-shell='console'] .bzb-feast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+/* Weihnachtsgebäck (W4, #889) */
+:root[data-shell='console'] .bzb-treats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+:root[data-shell='console'] .bzb-treat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px;
+  border: 2px solid var(--kns-line, #b9a37a);
+  border-radius: 14px;
+  text-align: center;
+}
+:root[data-shell='console'] .bzb-treat:not(.bzb-treat-have) .bzb-treat-art {
+  filter: grayscale(0.85);
+  opacity: 0.7;
+}
+:root[data-shell='console'] .bzb-treat-art {
+  width: 72px;
+  height: 72px;
+}
+:root[data-shell='console'] .bzb-treat-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+:root[data-shell='console'] .bzb-treat-text {
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+:root[data-shell='console'] .bzb-treat-note {
+  margin: 0 0 8px;
+  font-weight: 700;
+}
+
+/* Nikolaus von Brezelbach (W5, #890) */
+:root[data-shell='console'] .bzb-santa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+:root[data-shell='console'] .bzb-santa-art {
+  width: 120px;
+  height: 120px;
+  flex: none;
+}
+:root[data-shell='console'] .bzb-santa-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+:root[data-shell='console'] .bzb-santa-text {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+:root[data-shell='console'] .bzb-santa-text p {
+  margin: 0;
+}
+
+/* Weihnachtsgeschichte im Dorf (W8, #893) */
+:root[data-shell='console'] .bzb-story {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+:root[data-shell='console'] .bzb-story-scene {
+  border-radius: 14px;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  position: relative;
+  background: var(--kns-line, #b9a37a);
+}
+:root[data-shell='console'] .bzb-story-img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+:root[data-shell='console'] .bzb-story-text {
+  margin: 0;
+  font-size: 1.05rem;
+}
+:root[data-shell='console'] .bzb-story-way {
+  position: relative;
+  height: 40px;
+  border-bottom: 3px dashed var(--kns-line, #b9a37a);
+  margin: 4px 24px 0 8px;
+}
+:root[data-shell='console'] .bzb-story-walker {
+  position: absolute;
+  bottom: 2px;
+  transform: translateX(-50%);
+  font-size: 1.6rem;
+}
+:root[data-shell='console'] .bzb-story-goal {
+  position: absolute;
+  right: -20px;
+  bottom: 2px;
+  font-size: 1.6rem;
+}
+:root[data-shell='console'] .bzb-story-candles {
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  font-size: 1.6rem;
+}
+:root[data-shell='console'] .bzb-candle {
+  opacity: 0.4;
+}
+:root[data-shell='console'] .bzb-candle-lit {
+  opacity: 1;
+}
+:root[data-shell='console'] .bzb-story-hint {
+  margin: 10px 0 0;
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+:root[data-shell='console'] .bzb-crib {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+:root[data-shell='console'] .bzb-crib-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border: 2px solid var(--kns-line, #b9a37a);
+  border-radius: 12px;
+  text-align: center;
+  font-size: 0.8rem;
+}
+:root[data-shell='console'] .bzb-crib-item:not(.bzb-crib-have) .bzb-crib-art {
+  filter: brightness(0) opacity(0.25);
+}
+:root[data-shell='console'] .bzb-crib-art {
+  width: 64px;
+  height: 64px;
+}
+:root[data-shell='console'] .bzb-crib-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}

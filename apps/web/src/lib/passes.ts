@@ -60,6 +60,8 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:musik',
   'brett-und-blatt:aussehen',
   'brett-und-blatt:aussehen-taverne',
+  'brett-und-blatt:jahreszeiten',
+  'brett-und-blatt:weihnachtsgeschichte',
   'brett-und-blatt:bildkarten',
   'brett-und-blatt:kartenruecken',
   'brett-und-blatt:belohnungen',

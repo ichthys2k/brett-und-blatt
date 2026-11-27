@@ -21,7 +21,9 @@ import {
   GUILDS,
   OFFLINE_CAP_SECONDS,
   ACHIEVEMENTS,
+  CRIB_FIGURES,
   RESIDENTS,
+  TREATS,
   earnedAchievements,
   arrivedResidents,
   UPGRADES,
@@ -35,6 +37,7 @@ import {
   eraEarned,
   heraldDone,
   orderOfDay,
+  winterSaying,
   orderProgress,
   rankOf,
   rise,
@@ -57,7 +60,7 @@ import {
   totalClicks,
   type Building,
 } from '@brett-und-blatt/brezelbach';
-import { askAlert, askConfirm, askText, KnsBanner, KnsButton, KnsEmpty, KnsList, KnsListItem, KnsPage, KnsSection } from '@brett-und-blatt/ui';
+import { askAlert, askConfirm, askText, KnsBanner, KnsButton, KnsEmpty, KnsList, KnsListItem, KnsPage, KnsSection, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { deviceCounterId } from '../../lib/deviceCounter';
 import { passSyncSoon } from '../../lib/playerPass';
@@ -74,6 +77,13 @@ import { BonusBar } from './BonusBar';
 import { BulkPicker } from './BulkPicker';
 import { GoldenPretzel, useGoldenPretzel } from './GoldenPretzel';
 import { VillageScene } from './VillageScene';
+import { SeasonSnow } from './SeasonSnow';
+import { AdventCalendar } from './AdventCalendar';
+import { TreatShelf } from './TreatShelf';
+import { SantaShelf } from './SantaShelf';
+import { StoryShelf } from './StoryShelf';
+import { setSeasonEventsEnabled, seasonEventsEnabled, setStoryEnabled, storyEnabled } from '../../lib/seasonEvent';
+import { useSeasonEvent } from '../../lib/useSeasonEvent';
 import { useBrezelbachAllowed } from '../../lib/useBrezelbachAllowed';
 import { useClassGoals } from '../../lib/useClassGoals';
 import { ALBUM_KEY, sanitizeAlbum } from '../../lib/album';
@@ -132,6 +142,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const [newStamps, setNewStamps] = useState<string[]>([]);
   const [fest, setFest] = useState<number | null>(null);
   const classGoals = useClassGoals();
+  const seasonEvent = useSeasonEvent();
   const [imported, setImported] = useState<number | null>(null);
   useInitialFocus(ref, 'brezelbach', true, true);
   // Klänge (#838): vorhandene aus dem Katalog. Keine Musik: Brezelbach spielt standardmäßig keinen Soundtrack.
@@ -178,7 +189,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
     }
     const fresh = arrived.filter((id) => !known.includes(id));
     if (fresh.length === 0) return;
-    saveFinds('brezelbach', RESIDENTS.length, fresh);
+    saveFinds('brezelbach', RESIDENTS.length + TREATS.length + CRIB_FIGURES.length, fresh);
     // Beim Öffnen der Seite nur melden, wer seit dem letzten Besuch dazukam; danach jeden Einzug.
     setNewcomers((list) => [...(first ? [] : list), ...fresh]);
     sound.play('nh-herold');
@@ -282,7 +293,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
 
   // Ausrufer (#844): der Auftrag des Tages, allein aus dem Datum.
   const today = dayKey(now);
-  const order = orderOfDay(today);
+  const order = orderOfDay(today, seasonEvent);
   const orderState = orderProgress(state, order, today, guildForGame);
   const orderPaid = heraldDone(state, today);
 
@@ -339,7 +350,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const salted = clicks > 0 && clicks % 10 === 0;
 
   const page = (
-      <div ref={ref}>
+      <div ref={ref} data-season={seasonEvent ?? undefined}>
+        {seasonEvent && <SeasonSnow />}
         <KnsPage className="bzb-page" title="Brezelbach blüht" subtitle="Der Emoji-Clicker von Brett & Blatt">
           {away && (
             <KnsBanner className="bzb-away" tone="success" title={`Während du weg warst: +${formatPretzels(away.gained)} 🥨`} onClose={() => setAway(null)}>
@@ -380,7 +392,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
           )}
 
           <section className="bzb-bakery" aria-label="Backstube">
-            <BrezelbachArt kind="backdrop" />
+            <BrezelbachArt kind="backdrop" event={seasonEvent} />
             <BonusBar days={guildDays} />
             <div className="bzb-stock">
               <p className="bzb-stock-label">Vorrat in der Backstube</p>
@@ -398,7 +410,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               onClick={knead}
             >
               <span key={pulse} className={`bzb-knead-art${pulse > 0 ? ' bzb-knead-pop' : ''}${salted ? ' bzb-knead-salt' : ''}`} aria-hidden="true">
-                <BrezelbachArt kind={salted ? 'lye-pretzel' : 'pretzel'} />
+                <BrezelbachArt kind={salted ? 'lye-pretzel' : 'pretzel'} event={seasonEvent} />
               </span>
               {floats.map((f) => (
                 <span key={f.id} className="bzb-float" aria-hidden="true" style={{ '--bzb-dx': `${f.dx}px` } as CSSProperties}>
@@ -430,6 +442,14 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               </div>
             </div>
           </KnsSection>
+
+          {seasonEvent && <AdventCalendar state={state} now={now} device={device} />}
+
+          <StoryShelf state={state} />
+
+          <SantaShelf state={state} now={now} device={device} />
+
+          <TreatShelf state={state} now={now} device={device} />
 
           {(rank > 0 || mayRise || eraEarned(state) >= (CITY_RANKS[1]?.need ?? Infinity) / 100) && (
             <KnsSection title="Stadtrecht" hint={`${city.emoji} ${city.name}${rank > 0 ? ` – alle Gebäude backen ${Math.round((rankFactor(rank) - 1) * 100)} % mehr` : ''}${jubileesOf(rank) > 0 ? ` · ${jubileesOf(rank)}. Jubiläum` : ''}`}>
@@ -552,7 +572,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                     </span>
                     <span className="bzb-resident-text">
                       <strong>{r.name}</strong>
-                      <span>{r.text}</span>
+                      <span>{seasonEvent ? winterSaying(r) : r.text}</span>
                     </span>
                   </li>
                 ))}
@@ -639,6 +659,21 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                 Spielstand übernehmen
               </KnsButton>
             </div>
+          </KnsSection>
+
+          <KnsSection title="Jahreszeiten-Events" hint="Zum 1. Advent beginnt die Weihnachtsbäckerei, zu Dreikönig endet sie.">
+            <KnsToggleRow
+              label="Feste in Brezelbach feiern"
+              hint={seasonEvent ? 'Gerade ist Weihnachtsbäckerei.' : 'Gerade läuft kein Fest.'}
+              checked={seasonEventsEnabled()}
+              onChange={(on) => setSeasonEventsEnabled(on)}
+            />
+            <KnsToggleRow
+              label="Weihnachtsgeschichte erzählen"
+              hint="Stall, Krippe, Hirten und Könige im Dorf. Aus: nur die weltliche Weihnachtsbäckerei."
+              checked={storyEnabled()}
+              onChange={(on) => setStoryEnabled(on)}
+            />
           </KnsSection>
 
           <KnsSection title="Backzeit verdienen">

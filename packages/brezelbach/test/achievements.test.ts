@@ -27,7 +27,7 @@ describe('Mehr Stempel und Salzglanz (#881)', () => {
   const rich = (): BrezelbachState => ({ version: 1, devices: { a: { earned: 1e9, spent: 0, clicks: 0, bought: {}, lastTick: 0, days: {} } }, credited: [] });
 
   it('etwa 100 Stempel in vier Gruppen, bestehende Kennungen unverändert', () => {
-    expect(ACHIEVEMENTS.length).toBe(102);
+    expect(ACHIEVEMENTS.length).toBe(106);
     expect(new Set(ACHIEVEMENTS.map((a) => a.group))).toEqual(new Set(['backen', 'gebaeude', 'dorf', 'spielen']));
     for (const id of ['erste-brezel', 'teigschuesseln', 'hofbaeckerei', 'volles-dorf', 'alle-zuenfte']) expect(ACHIEVEMENTS.some((a) => a.id === id)).toBe(true);
   });

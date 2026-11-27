@@ -168,6 +168,33 @@ describe('Brezelbach-Dorf auf der Klassenkarte (#858)', () => {
   });
 });
 
+describe('Jahreszeiten-Events in der Klasse (#886)', () => {
+  it('sind erlaubt, bis die Leitung sie abschaltet; nur die Leitung darf', () => {
+    const state = fresh();
+    joinClass(state, person(1), 2);
+    expect(classView(state, T(1)).seasons).toBe(true);
+    expect(classView(state, T(99)).seasons).toBe(true);
+    expect(configureClass(state, T(1), { seasons: false }, 3)).toEqual({ error: expect.any(String) });
+    expect(classView(state, T(1)).seasons).toBe(true);
+    expect(configureClass(state, T(0), { seasons: false }, 4)).toEqual({ ok: true });
+    for (const who of [0, 1, 99]) expect(classView(state, T(who)).seasons).toBe(false);
+    // unabhängig vom Schalter für Brezelbach
+    expect(classView(state, T(1)).brezelbach).toBe(true);
+    expect(configureClass(state, T(0), { seasons: 'ja' }, 5)).toEqual({ ok: true });
+    expect(classView(state, T(1)).seasons).toBe(false);
+    expect(configureClass(state, T(0), { seasons: true }, 6)).toEqual({ ok: true });
+    expect(classView(state, T(1)).seasons).toBe(true);
+    // Weihnachtsgeschichte (#893): eigener Schalter, unabhängig von den Jahreszeiten
+    for (const who of [0, 1, 99]) expect(classView(state, T(who)).story).toBe(true);
+    expect(configureClass(state, T(1), { story: false }, 7)).toEqual({ error: expect.any(String) });
+    expect(configureClass(state, T(0), { story: false }, 8)).toEqual({ ok: true });
+    for (const who of [0, 1, 99]) expect(classView(state, T(who)).story).toBe(false);
+    expect(classView(state, T(1)).seasons).toBe(true);
+    expect(configureClass(state, T(0), { story: true }, 9)).toEqual({ ok: true });
+    expect(classView(state, T(1)).story).toBe(true);
+  });
+});
+
 describe('Klassenziel von Brezelbach (#857)', () => {
   const NOON = Date.UTC(2026, 10, 27, 12);
   const hof = CLASS_GOALS[0]!;

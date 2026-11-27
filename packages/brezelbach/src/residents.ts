@@ -40,3 +40,24 @@ export function arrivedResidents(state: BrezelbachState): string[] {
   return RESIDENTS.filter((r) => r.arrived(state)).map((r) => r.id);
 }
 
+
+/**
+ * Wintersprüche der Bewohner (W7, #892): In der Weihnachtsbäckerei sagt jeder einen Satz zur Jahreszeit. Kulturell
+ * gehalten (Schnee, Backen, Wärme), ohne religiöse Aussagen.
+ */
+export const WINTER_SAYINGS: Readonly<Record<string, string>> = {
+  herald: 'Hört, hört! Im Ofen backen die Plätzchen und draußen fällt der Schnee!',
+  gans: 'Die Brezeln bekommen heute Zuckerguss – aber bitte nicht naschen, bevor sie fertig sind!',
+  dachs: 'Das Mehl ist eingefroren, aber der Bach rauscht unterm Eis weiter.',
+  eule: 'In der langen Winternacht schreibe ich am besten – bei Kerzenschein und mit warmem Tee.',
+  igel: 'Der Honig fürs Lebkuchenbacken ist schon gerührt, die Bienen schlafen.',
+  fuchs: 'Zimt, Nelken, Anis: Die Gewürze sind knapp, aber für euch finde ich immer welche.',
+  abbot: 'Im Winter rückt man zusammen, und das Teilen schmeckt am besten.',
+  biber: 'Die Brücke trägt den Schnee, das habe ich zweimal nachgerechnet.',
+  jester: 'Ich jongliere mit Schneebällen – manchmal landet einer auf dem König.',
+  drache: 'Heute heize ich besonders sanft: Die Plätzchen sollen goldgelb werden, nicht schwarz.',
+  king: 'Der Winter ist die Zeit der Brezeln. Bringt mir bitte eine mit Zuckerguss!',
+};
+
+/** Der Spruch eines Bewohners in der Weihnachtsbäckerei; ohne eigenen Spruch sein gewöhnlicher Text. */
+export const winterSaying = (resident: Resident): string => WINTER_SAYINGS[resident.id] ?? resident.text;

@@ -2,6 +2,35 @@
 
 Auftrag von Cornelius (27.11.2026): Im Dezember bis Mitte Januar ist sechs Wochen lang **Weihnachtssaison**, die Backstube wird zur **Weihnachtsbäckerei**, und alles Weihnachtliche kommt hinein, **wie beim Original Cookie Clicker**. Dieser Plan ist das Ergebnis der Recherche; er ändert nichts am Spiel, bevor Cornelius ihn freigibt. Zum Spiel selbst: [`brezelbach.md`](brezelbach.md).
 
+## Stand der Umsetzung (27.11.2026)
+
+Gebaut und, bis auf W8 und W9, veröffentlicht sind **W1 bis W9** (Einträge in [`docs/CHRONIK.md`](../CHRONIK.md)). Offen ist **W10 (Musik)**, bis Cornelius Stücke aus den [Suno-Aufträgen](brezelbach-weihnacht-musik.md) ausgewählt und im Klang-Repo unter `musik/` abgelegt hat.
+
+| Phase | Inhalt | Issue | Stand |
+|---|---|---|---|
+| W1 | Saison-Rahmen (1. Advent bis Dreikönig), Schalter Pass und Klasse | #886 | live |
+| W2 | Weihnachtsoptik (Kulisse, Dorf, Schneehaube und Lichterkette als Ebenen, Brezel mit Mütze) | #887 | live |
+| W3 | Adventskalender, Nikolaustag, Neujahrsbrezel | #888 | live |
+| W4 | Weihnachtsgebäck (8 Sorten, +1 % je Sorte), Album, Stempel | #889 | live |
+| W5 | Nikolaus von Brezelbach (8 Stufen, zusammen +24 %) | #890 | live |
+| W6 | Stern von Bethlehem (fliegt über die Kopfzeile, auch in der Partie), Krippenfiguren-Fund | #891 | live |
+| W7 | Weihnachtsaufträge des Ausrufers, Wintersprüche, Klänge | #892 | live |
+| W8 | Weihnachtsgeschichte im Dorf: Etappen, 13 Krippenfiguren (+1 % je Figur), Schalter „nur Weihnachtsgeschichte“ | #893 | gemergt, CI läuft |
+| W9 | Schneezauber über die ganze Seite, Schneehaube, Schalter „Schnee“ | #894 | gemergt, CI läuft |
+| W10 | Weihnachtsmusik: Playlist „Weihnachtsbäckerei“, nur Saison und Brezelbach-Seite | #895 | wartet auf Stücke |
+
+**Abweichungen vom Plan unten**
+- **Rentierpost** nicht gebaut: Der Stern von Bethlehem ersetzt sie als fliegendes Ereignis (Auftrag von Cornelius); das Rentier als weltliche Zugabe bleibt eine Möglichkeit.
+- **Nikolaus:** Der Saisonanteil der Endstufe („in der Saison ein weiteres Mal +10 %“) fehlt; die Endstufe gibt immer 10 %, weil eine zeitabhängige Rechnung `production`, `tick` und die Live-Anzeige zugleich verändert hätte. Der Nikolaus ist ein alter Bär im Gewand des heiligen Nikolaus.
+- **Stempel „Weihnachtsbäcker <Jahr>“:** als einmalige Stempel umgesetzt (Plätzchenfreund, Weihnachtsbäcker, Alle Türchen, Festtagsbäcker), weil die Stempelliste statisch ist.
+- **Adventskalender:** je Türchen nur Festbrezeln (kein Gebäck als Türchen-Inhalt).
+- **Weihnachtsgeschichte:** erscheint als Szenenbild im Abschnitt der Seite; der **Stall als Bauwerk im sichtbaren Dorf** (`VillageScene`) und die Etappen als Figuren auf der Dorfstraße fehlen noch.
+- **Schneezauber:** der Funkenschweif des Sterns fehlt; die Eisblumen sind weiche Eisschimmer in den Ecken.
+- **Gesamtbonus** der dauerhaften Erträge: Gebäck 8 % + Nikolaus 24 % + Krippe 13 % = höchstens 45 % (der Plan sah etwa 40 % für Nikolaus und Gebäck vor); nach einem Probelauf gegebenenfalls die Stadtrecht-Schwellen nachstellen.
+- **Bilder:** 8 Gebäck, 8 Nikolaus, 1 Stern, 18 Krippe (5 Szenen, 13 Figuren) und 5 Optik-Bilder; einzelne Motive wurden einmal neu erzeugt (offen gelegt in `docs/CHRONIK.md` und `THIRD_PARTY.md`).
+
+**Noch offen:** W10 (Musik), der Stall im Dorfbild, ein Probelauf der Erträge mit echten Pässen, Prüfung der Bilder und Texte durch Cornelius, die Zeitpunkte der Saison 2027 (der 1. Advent wird für jedes Jahr berechnet).
+
 ## 1. Was Cookie Clicker macht (Recherche)
 
 Quellen: Wiki zu [Christmas Season](https://cookieclicker.wiki.gg/wiki/Christmas_Season), [Santa](https://cookieclicker.wiki.gg/wiki/Santa), [Seasons](https://cookieclicker.wiki.gg/wiki/Seasons) und [Seasonal upgrade guide](https://cookieclicker.wiki.gg/wiki/Seasonal_upgrade_guide). Die Wikis widersprechen sich bei einzelnen Zahlen; hier zählt das Prinzip, nicht der Wert.
