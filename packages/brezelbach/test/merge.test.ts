@@ -10,6 +10,7 @@ import {
   mergeBrezelbach,
   owned,
   production,
+  rise,
   sameBrezelbach,
   sanitizeBrezelbach,
   tick,
@@ -97,5 +98,44 @@ describe('Abgleich zwischen Geräten (#824)', () => {
     const compact = compactBrezelbach(s);
     expect(JSON.stringify(compact).length).toBeLessThanOrEqual(BREZELBACH_MAX_CHARS);
     expect(balance(compact)).toBe(balance(s));
+  });
+});
+
+describe('Lebenszähler (#881)', () => {
+  const ledger = (extra: Partial<BrezelbachState['devices'][string]>) => ({ earned: 0, spent: 0, clicks: 0, bought: {}, lastTick: 0, days: {}, ...extra });
+  const state = (l: BrezelbachState['devices'][string]): BrezelbachState => ({ version: 1, devices: { a: l }, credited: [] });
+
+  it('Zähler größerer Wert, Mengen vereinigt – auch zwischen Stufen', () => {
+    const a = state(ledger({ heraldCount: 3, gamesEver: ['skat'] }));
+    const b = state(ledger({ heraldCount: 5, gamesEver: ['uno', 'skat'] }));
+    for (const [x, y] of [[a, b], [b, a]] as const) {
+      const m = mergeBrezelbach(x, y);
+      expect(m.devices.a!.heraldCount).toBe(5);
+      expect(m.devices.a!.gamesEver).toEqual(['skat', 'uno']);
+      expect(sameBrezelbach(mergeBrezelbach(m, m), m)).toBe(true);
+    }
+    const high = state(ledger({ rank: 1, heraldCount: 2, gamesEver: ['uno'] }));
+    const low = state(ledger({ heraldCount: 7, gamesEver: ['skat'] }));
+    for (const [x, y] of [[high, low], [low, high]] as const) {
+      const m = mergeBrezelbach(x, y).devices.a!;
+      expect(m.rank).toBe(1);
+      expect(m.heraldCount).toBe(7);
+      expect(m.gamesEver).toEqual(['skat', 'uno']);
+    }
+  });
+
+  it('kaputte Werte werden bereinigt', () => {
+    const clean = sanitizeBrezelbach({ version: 1, devices: { a: { heraldCount: -4, gamesEver: [1, '', 'skat', 'skat', { x: 1 }] } }, credited: [] });
+    expect(clean.devices.a!.heraldCount).toBeUndefined();
+    expect(clean.devices.a!.gamesEver).toEqual(['skat']);
+    const kaputt = sanitizeBrezelbach({ version: 1, devices: { a: { heraldCount: 'viel', gamesEver: 'skat' } }, credited: [] });
+    expect(kaputt.devices.a!.heraldCount).toBeUndefined();
+    expect(kaputt.devices.a!.gamesEver).toBeUndefined();
+  });
+
+  it('beim Aufstieg bleiben sie erhalten', () => {
+    const s = rise(state(ledger({ earned: 1e9, heraldCount: 4, gamesEver: ['skat'] })), 'a', 0);
+    expect(s.devices.a!.heraldCount).toBe(4);
+    expect(s.devices.a!.gamesEver).toEqual(['skat']);
   });
 });

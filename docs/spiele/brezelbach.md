@@ -65,6 +65,15 @@ Brezelbach ist schon die Welt von Marktplatz und Narrenhof ([`marktplatz.md`](ma
 | 13 | 🐉 Drachenofen | Hof | 80 Bio. | 1,5 Mrd. | 14,8 h |
 | 14 | 👑 Königliche Hofbäckerei | Bäcker | 1 Brd. | 10 Mrd. | 27,8 h |
 
+**Abstimmung der Verbesserungen (#878, 27.11.2026).** Je Gebäude gibt es sechs Stufen (bei 1, 10, 25, 50, 100, 150 Stück) und sechs dorfweite Verbesserungen (+60 % auf alles, Schwelle = im Abschnitt gebackene Brezeln). Gemessen wird mit `packages/brezelbach/test/sim.ts` (kauft immer, was sich am schnellsten amortisiert; ohne Klicks, Partien und Zunfttage). Zeit bis zum Aufstieg, `eraEarned` ≥ 1e9 bzw. 1e11:
+
+| | vorher (3 Stufen) | nachher (6 Stufen + Dorf) | Anteil |
+|---|---|---|---|
+| Städtchen | 3,66 h | 3,49 h | 95 % |
+| Stadt | 10,30 h | 9,22 h | 90 % |
+
+`test/abstimmung.test.ts` sichert die Spanne 60–100 %. Die Stufen 4–6 sind bewusst teurer (Amortisation bis ×500 des Gebäudes), deshalb gilt für sie im Test eine großzügigere Grenze.
+
 **Zünfte und Patenspiele (Phase 2).** Eine Partie eines Patenspiels löst für die Zunft einen **Zunfttag** aus: ihre Gebäude backen eine Weile doppelt (Vorschlag 30 Minuten).
 
 | Zunft | Gebäude | Patenspiele | Bezug |
@@ -85,6 +94,8 @@ So bleiben auch die Minigames des Originals verbunden: Tic-Tac-Toe (Strategie & 
 **Stadtrecht statt Galaxiekarte** (Phase 3): Marktflecken → Städtchen → Stadt → Reichsstadt → Residenzstadt. Bei jedem Aufstieg beginnt das Backen neu, das Stadtrecht bleibt als dauerhafter Bonus; dazu ein **Brezelfest**. Das Dorfbild folgt der echten Jahreszeit („blüht“).
 
 **Brezel-Legenden** als Texte (ausdrücklich als *Sage* bzw. *Legende* bezeichnet): Die Brezelform soll auf Mönche zurückgehen und an zum Gebet verschränkte Arme erinnern (Fastengebäck) – Text beim Kloster. Die Uracher Brezelsage: Ein Bäcker konnte sich retten, wenn er ein Gebäck erfand, „durch das die Sonne dreimal scheint“ – Auftrag des Ausrufers.
+
+**Erweiterungen vom 27.11.2026 (#876–#883):** Klick-Verbesserungen und Klickwert, Mehrfachkauf, Backbuch, rund 100 Stempel mit Salzglanz (+1 % je Stempel), Jubiläumsfeste nach der Residenzstadt (+10 % je Jubiläum) mit Siegeln und sechs dauerhaften Privilegien, die goldene Brezel (feste Wirkung, höchstens 6 je Tag, kein Countdown), schwebende Zahlen und die Bonusleiste der Zunfttage. Einzelheiten und Dateien: `docs/CHRONIK.md`.
 
 ## 5. Belohnung: Spielen bringt Backzeit
 

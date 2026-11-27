@@ -50,3 +50,15 @@ describe('brezelbachStore', () => {
     expect(totalClicks(m.loadBrezelbach())).toBe(2);
   });
 });
+
+describe('Kaufmenge (#876)', () => {
+  it('merkt die Wahl und fällt bei Unbekanntem auf ×1', async () => {
+    const store: Record<string, string> = {};
+    const m = await lade(store);
+    expect(m.loadBulk()).toBe(1);
+    m.saveBulk('max');
+    expect(m.loadBulk()).toBe('max');
+    store[m.BREZELBACH_BULK_KEY] = '7';
+    expect(m.loadBulk()).toBe(1);
+  });
+});

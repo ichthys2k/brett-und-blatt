@@ -1,5 +1,5 @@
 import { BUILDINGS, type BuildingId } from './buildings';
-import { CITY_RANKS } from './rights';
+import { CITY_RANKS, stageOf } from './rights';
 import { owned, rankOf, type BrezelbachState } from './state';
 
 /*
@@ -44,7 +44,7 @@ export const SCENE_PLACES: Readonly<Record<BuildingId, ScenePlace>> = {
  */
 export function rankLayerMotif(state: BrezelbachState): string | null {
   const rank = rankOf(state);
-  return rank > 0 ? `rang-${CITY_RANKS[rank]!.id}` : null;
+  return rank > 0 ? `rang-${CITY_RANKS[stageOf(rank)]!.id}` : null;
 }
 
 export interface SceneItem extends ScenePlace {

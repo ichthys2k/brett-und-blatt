@@ -406,3 +406,138 @@
   pointer-events: none;
   user-select: none;
 }
+
+:root[data-shell='console'] .bzb-bulk {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+:root[data-shell='console'] .bzb-bulk-button {
+  flex: 1 1 4rem;
+  min-height: 44px;
+}
+
+:root[data-shell='console'] .bzb-stamp-heading {
+  margin: 0.75rem 0 0.25rem;
+  font-size: var(--kns-text-m);
+}
+
+/* Schwebende Zahlen und Bonusleiste (#879) */
+:root[data-shell='console'] .bzb-knead {
+  position: relative;
+}
+
+:root[data-shell='console'] .bzb-float {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  margin-left: var(--bzb-dx, 0);
+  transform: translateX(-50%);
+  color: var(--color-accent);
+  font-size: var(--kns-text-m);
+  font-weight: 700;
+  text-shadow: 0 1px 2px var(--color-surface), 0 0 4px var(--color-surface);
+  pointer-events: none;
+  animation: bzb-float 0.9s ease-out forwards;
+}
+
+@keyframes bzb-float {
+  from {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -40px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-shell='console'] .bzb-float {
+    display: none;
+  }
+}
+
+:root[data-shell='console'] .bzb-bonusbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--kns-u);
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root[data-shell='console'] .bzb-bonus {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 9rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  font-size: var(--kns-text-s);
+}
+
+:root[data-shell='console'] .bzb-bonus-track {
+  display: block;
+  height: 0.3rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-line);
+}
+
+:root[data-shell='console'] .bzb-bonus-fill {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
+  transition: width 1s linear;
+}
+
+:root[data-shell='console'] .bzb-bonus-more {
+  align-content: center;
+  min-width: 0;
+}
+
+/* Goldene Brezel (#883) */
+:root[data-shell='console'] .bzb-bakery > .bzb-golden {
+  position: absolute;
+  width: max(var(--kns-target), calc(10 * var(--kns-u)));
+  height: max(var(--kns-target), calc(10 * var(--kns-u)));
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  font-size: calc(7 * var(--kns-u));
+  animation: bzb-glint 2.4s ease-in-out infinite;
+}
+
+:root[data-shell='console'] .bzb-golden:focus-visible {
+  border-color: var(--color-accent);
+  outline: none;
+}
+
+:root[data-shell='console'] .bzb-art-golden {
+  filter: sepia(1) saturate(4) hue-rotate(-10deg) brightness(1.1);
+}
+
+:root[data-shell='console'] .bzb-golden-slot-0 { top: 38%; left: 8%; }
+:root[data-shell='console'] .bzb-golden-slot-1 { top: 38%; right: 8%; }
+:root[data-shell='console'] .bzb-golden-slot-2 { top: 62%; left: 12%; }
+:root[data-shell='console'] .bzb-golden-slot-3 { top: 62%; right: 12%; }
+:root[data-shell='console'] .bzb-golden-slot-4 { top: 22%; left: 50%; margin-left: calc(-5 * var(--kns-u)); }
+
+@keyframes bzb-glint {
+  0%, 100% { filter: drop-shadow(0 0 2px gold); transform: scale(1); }
+  50% { filter: drop-shadow(0 0 10px gold); transform: scale(1.08); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-shell='console'] .bzb-golden {
+    animation: none;
+  }
+}

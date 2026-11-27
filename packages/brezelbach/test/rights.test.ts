@@ -3,8 +3,14 @@ import {
   CITY_RANKS,
   GUILDS,
   GUILD_DAY_MS,
+  MAX_ERA,
   MAX_RANK,
+  cityRank,
+  jubileesOf,
+  needFor,
+  stageOf,
   arrivedResidents,
+  glazeFactor,
   balance,
   buildingRate,
   buy,
@@ -81,8 +87,9 @@ describe('Stadtrecht (#843)', () => {
     expect(rankFactor(2)).toBe(1.5);
     let s = rise(rich(), 'a', NOW);
     s = buy({ ...s, devices: { ...s.devices, a: { ...s.devices.a!, earned: 100 } } }, 'a', 'dough-bowl');
-    expect(buildingRate(s, 'dough-bowl')).toBeCloseTo(0.1 * 1.25);
-    expect(production(s)).toBeCloseTo(0.125);
+    const g = glazeFactor(s);
+    expect(buildingRate(s, 'dough-bowl')).toBeCloseTo(0.1 * 1.25 * g);
+    expect(production(s)).toBeCloseTo(0.125 * g);
   });
 
   it('feiert das Brezelfest: alle Zünfte haben einen Zunfttag', () => {
@@ -90,14 +97,32 @@ describe('Stadtrecht (#843)', () => {
     for (const g of GUILDS) expect(guildDayUntil(after, g.id)).toBe(NOW + GUILD_DAY_MS);
   });
 
-  it('endet bei der Residenzstadt', () => {
+  it('geht nach der Residenzstadt mit Jubiläumsfesten weiter', () => {
     let s = rich();
-    for (let i = 0; i < MAX_RANK + 2; i += 1) {
-      s = { ...s, devices: { ...s.devices, a: { ...s.devices.a!, earned: s.devices.a!.earned + 1e16 } } };
+    for (let i = 0; i < MAX_RANK; i += 1) {
+      s = { ...s, devices: { ...s.devices, a: { ...s.devices.a!, earned: s.devices.a!.earned + needFor(i + 1) } } };
       s = rise(s, 'a', NOW);
     }
     expect(rankOf(s)).toBe(MAX_RANK);
     expect(canRise(s)).toBe(false);
+    s = { ...s, devices: { ...s.devices, a: { ...s.devices.a!, earned: needFor(MAX_RANK + 1) } } };
+    expect(canRise(s)).toBe(true);
+    const jubilee = rise(s, 'a', NOW);
+    expect(rankOf(jubilee)).toBe(MAX_RANK + 1);
+    expect(balance(jubilee)).toBe(0);
+    expect(rankFactor(MAX_RANK + 1)).toBeCloseTo(2.1);
+    expect(canRise(jubilee)).toBe(false);
+  });
+
+  it('needFor, stageOf, jubileesOf', () => {
+    expect(needFor(1)).toBe(1e9);
+    expect(needFor(4)).toBe(1e15);
+    expect(needFor(5)).toBe(1e16);
+    expect(needFor(6)).toBe(1e17);
+    expect(stageOf(7)).toBe(MAX_RANK);
+    expect(jubileesOf(4)).toBe(0);
+    expect(jubileesOf(7)).toBe(3);
+    expect(cityRank(9).id).toBe('residenz');
   });
 
   it('kommt am zweiten Gerät an: der alte Abschnitt zählt dort nicht mehr, ein veralteter Abgleich bringt ihn nicht zurück', () => {
@@ -125,6 +150,6 @@ describe('Stadtrecht (#843)', () => {
   it('überlebt Speichern und Laden', () => {
     const s = rise(rich(), 'a', NOW);
     expect(sameBrezelbach(sanitizeBrezelbach(JSON.parse(JSON.stringify(s))), s)).toBe(true);
-    expect(rankOf(sanitizeBrezelbach({ ...s, devices: { a: { ...s.devices.a, rank: 99 } } }))).toBe(MAX_RANK);
+    expect(rankOf(sanitizeBrezelbach({ ...s, devices: { a: { ...s.devices.a, rank: 500 } } }))).toBe(MAX_ERA);
   });
 });

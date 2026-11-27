@@ -26,10 +26,24 @@ export const CITY_RANKS: readonly CityRank[] = [
 
 export const MAX_RANK = CITY_RANKS.length - 1;
 
+/** Obergrenze der Abschnitte einschließlich Jubiläen (#882), für die Bereinigung fremder Daten. */
+export const MAX_ERA = 99;
+
+/** Sichtbare Stadtstufe: ab der Residenzstadt gibt es keine neue mehr, nur noch Jubiläen. */
+export const stageOf = (rank: number): number => Math.max(0, Math.min(MAX_RANK, Math.floor(rank)));
+
+/** Zahl der Jubiläumsfeste nach der Residenzstadt. */
+export const jubileesOf = (rank: number): number => Math.max(0, Math.floor(rank) - MAX_RANK);
+
+/** So viele Brezeln müssen im Abschnitt gebacken sein, um `rank` zu erreichen: Jubiläum 1 bei 1e16, Jubiläum 2 bei 1e17 … */
+export const needFor = (rank: number): number => (rank <= MAX_RANK ? CITY_RANKS[Math.max(0, rank)]!.need : CITY_RANKS[MAX_RANK]!.need * 10 ** (rank - MAX_RANK));
+
 /** Jede Stufe Stadtrecht lässt alle Gebäude so viel Prozent mehr backen. */
 export const RANK_BONUS_PERCENT = 25;
+/** Jedes Jubiläum nach der Residenzstadt so viel. */
+export const JUBILEE_BONUS_PERCENT = 10;
 
-/** Ertragsfaktor einer Stufe: 1, 1,25, 1,5 … */
-export const rankFactor = (rank: number): number => 1 + (RANK_BONUS_PERCENT / 100) * Math.max(0, Math.min(MAX_RANK, rank));
+/** Ertragsfaktor einer Stufe: 1, 1,25, 1,5 … 2 in der Residenzstadt, dann je Jubiläum +0,1. */
+export const rankFactor = (rank: number): number => 1 + (RANK_BONUS_PERCENT / 100) * stageOf(rank) + (JUBILEE_BONUS_PERCENT / 100) * jubileesOf(rank);
 
-export const cityRank = (rank: number): CityRank => CITY_RANKS[Math.max(0, Math.min(MAX_RANK, Math.floor(rank)))]!;
+export const cityRank = (rank: number): CityRank => CITY_RANKS[stageOf(rank)]!;

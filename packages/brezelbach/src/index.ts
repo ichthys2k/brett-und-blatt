@@ -7,6 +7,7 @@
 export * from './buildings';
 export * from './guildDays';
 export * from './rights';
+export * from './privileges';
 export * from './herald';
 export * from './upgrades';
 export * from './residents';
@@ -21,3 +22,5 @@ export * from './importSave';
 export * from './seasons';
 export * from './village';
 export * from './villageScene';
+export * from './bakeBook';
+export * from './golden';

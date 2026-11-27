@@ -1,4 +1,21 @@
 import {
+  MAX_RANK,
+  PRIVILEGES,
+  buyPrivilege,
+  canBuyPrivilege,
+  hasPrivilege,
+  jubileesOf,
+  needFor,
+  rankFactor,
+  sealsFor,
+  seals,
+  stageOf,
+  upgradeCost,
+  claimGolden,
+  glazeFactor,
+  stampOverview,
+  bakeBook,
+  resolveAmount,
   BUILDINGS,
   CITY_RANKS,
   GUILDS,
@@ -22,6 +39,7 @@ import {
   rankOf,
   rise,
   canBuyUpgrade,
+  clickValue,
   guildDayUntil,
   hasUpgrade,
   upgradeAvailable,
@@ -40,17 +58,21 @@ import {
   type Building,
 } from '@brett-und-blatt/brezelbach';
 import { askAlert, askConfirm, askText, KnsBanner, KnsButton, KnsEmpty, KnsList, KnsListItem, KnsPage, KnsSection } from '@brett-und-blatt/ui';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { deviceCounterId } from '../../lib/deviceCounter';
 import { passSyncSoon } from '../../lib/playerPass';
 import { sound } from '../../lib/sound';
-import { loadBrezelbach, loadSeenAchievements, saveSeenAchievements, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
+import type { BulkChoice } from '../../lib/brezelbachStore';
+import { loadBrezelbach, loadBulk, loadSeenAchievements, saveBulk, saveSeenAchievements, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
 import { guildForGame } from '../../lib/brezelbachGuilds';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { LiveStockText } from '../LiveStock';
 import { useInitialFocus } from '../useInitialFocus';
 import { BrezelbachArt, buildingArt, residentArt } from './art';
+import { BonusBar } from './BonusBar';
+import { BulkPicker } from './BulkPicker';
+import { GoldenPretzel, useGoldenPretzel } from './GoldenPretzel';
 import { VillageScene } from './VillageScene';
 import { useBrezelbachAllowed } from '../../lib/useBrezelbachAllowed';
 import { useClassGoals } from '../../lib/useClassGoals';
@@ -86,12 +108,26 @@ function visibleBuildings(isOwned: (b: Building) => boolean): Building[] {
 /**
  * Das Dorf. `embedded`: im Fenster über der Partie (#850) – ohne Rahmen der Konsole und ohne Knopf, der aus der Partie führt.
  */
+/** Schwebende „+n“-Zahlen (#879): seitlicher Versatz in Pixeln aus fester Folge, höchstens so viele gleichzeitig. */
+const FLOAT_DX = [-12, 8, -4, 14, -10, 4];
+const FLOATS_MAX = 6;
+
+/** So viele Verbesserungen zeigt die Liste höchstens, der Rest steht als Zahl dahinter. */
+const UPGRADES_SHOWN = 8;
+
+function formatShare(share: number): string {
+  return share > 0 && share < 0.01 ? '< 1 %' : `${Math.round(share * 100)} %`;
+}
+
 export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const device = useRef(deviceCounterId()).current;
   const state = useBrezelbach();
   const [away, setAway] = useState<AwayNotice | null>(null);
   const [pulse, setPulse] = useState(0);
+  const [floats, setFloats] = useState<{ id: number; text: string; dx: number }[]>([]);
+  const floatId = useRef(0);
+  const [bulk, setBulk] = useState<BulkChoice>(loadBulk);
   const [newcomers, setNewcomers] = useState<string[]>([]);
   const [newStamps, setNewStamps] = useState<string[]>([]);
   const [fest, setFest] = useState<number | null>(null);
@@ -100,6 +136,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   useInitialFocus(ref, 'brezelbach', true, true);
   // Klänge (#838): vorhandene aus dem Katalog. Keine Musik: Brezelbach spielt standardmäßig keinen Soundtrack.
   const lastPop = useRef(0);
+  const golden = useGoldenPretzel(state, !embedded);
+  const [goldenGot, setGoldenGot] = useState<number | null>(null);
 
   // Beim Öffnen den Ertrag seit dem letzten Besuch gutschreiben, danach jede Sekunde.
   useEffect(() => {
@@ -149,6 +187,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   // Erfolge (#837): neue einmal melden.
   const earned = earnedAchievements(state);
   const earnedKey = earned.join(',');
+  const overview = stampOverview(state);
   useEffect(() => {
     const seen = loadSeenAchievements();
     const fresh = earned.filter((id) => !seen.includes(id));
@@ -162,10 +201,18 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const stock = balance(state);
   const rate = production(state, now);
   const clicks = totalClicks(state);
+  const perClick = clickValue(state, now);
+  const book = bakeBook(state, now);
+  const shareOf = new Map(book.perBuilding.map((r) => [r.id, r.share]));
 
   const knead = () => {
-    updateBrezelbach((s) => click(s, device));
+    const value = clickValue(loadBrezelbach(), Date.now());
+    updateBrezelbach((s) => click(s, device, Date.now()));
     setPulse((n) => n + 1);
+    // Schwebende Zahl (#879): höchstens FLOATS_MAX gleichzeitig, jede verschwindet nach spätestens einer Sekunde.
+    const id = (floatId.current += 1);
+    setFloats((list) => [...list, { id, text: `+${formatPretzels(value)}`, dx: FLOAT_DX[id % FLOAT_DX.length]! }].slice(-FLOATS_MAX));
+    window.setTimeout(() => setFloats((list) => list.filter((f) => f.id !== id)), 1000);
     // Bei schnellem Tippen nicht jeden Klick vertonen.
     const t = performance.now();
     if (t - lastPop.current > 120) {
@@ -174,10 +221,32 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
     }
   };
 
-  const purchase = (building: Building) => {
+  const chooseBulk = (value: BulkChoice) => {
+    setBulk(value);
+    saveBulk(value);
+  };
+
+  const takeGolden = () => {
+    // Vorher die laufende Sekunde gutschreiben, damit der Wert zum aktuellen Ertrag passt.
+    updateBrezelbach((s) => tick(s, device, Date.now()).state);
+    let pretzels = 0;
+    updateBrezelbach((s) => {
+      const r = claimGolden(s, device, Date.now());
+      pretzels = r.pretzels;
+      return r.state;
+    });
+    golden.take();
+    if (pretzels > 0) {
+      setGoldenGot(pretzels);
+      sound.play('poker-call');
+      passSyncSoon(5000);
+    }
+  };
+
+  const purchase = (building: Building, amount: number) => {
     // Vor dem Kauf die laufende Sekunde gutschreiben, damit der Preis mit dem aktuellen Vorrat verglichen wird.
     const before = updateBrezelbach((s) => tick(s, device, Date.now()).state);
-    if (updateBrezelbach((s) => buy(s, device, building.id)) !== before) sound.play('poker-call');
+    if (updateBrezelbach((s) => buy(s, device, building.id, amount)) !== before) sound.play('poker-call');
     // Käufe bald mit den anderen Geräten abgleichen (Klicks und Produktion beim Verlassen der Seite).
     passSyncSoon(5000);
   };
@@ -190,15 +259,16 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
 
   // Stadtrecht (#843): freiwilliger Aufstieg, das Backen beginnt neu, der Bonus bleibt.
   const rank = rankOf(state);
-  const city = CITY_RANKS[rank]!;
-  const nextCity = CITY_RANKS[rank + 1];
+  const city = CITY_RANKS[stageOf(rank)]!;
+  const nextCity = rank < MAX_RANK ? CITY_RANKS[rank + 1] : undefined;
+  const jubilee = rank >= MAX_RANK;
   const mayRise = canRise(state);
   const ascend = async () => {
-    if (!nextCity) return;
+    const gain = jubilee ? 10 : 25;
     const ok = await askConfirm({
-      title: `Zum ${nextCity.name} aufsteigen?`,
-      text: 'Das Backen beginnt neu: Vorrat, Gebäude und Verbesserungen fangen wieder an. Dafür backt jedes Gebäude dauerhaft 25 % mehr. Bewohner und Stempel bleiben, und alle Zünfte feiern ein Brezelfest.',
-      action: `Aufsteigen`,
+      title: jubilee ? 'Jubiläumsfest feiern?' : `Zum ${nextCity?.name ?? ''} aufsteigen?`,
+      text: `Das Backen beginnt neu: Vorrat, Gebäude und Verbesserungen fangen wieder an. Dafür backt jedes Gebäude dauerhaft ${gain} % mehr. Bewohner, Stempel und Privilegien bleiben, und alle Zünfte feiern ein Brezelfest. Dafür bekommst du ${sealsFor(rank + 1)} Siegel für die Privilegien des Königs.`,
+      action: jubilee ? 'Feiern' : 'Aufsteigen',
     });
     if (!ok) return;
     const before = updateBrezelbach((s) => tick(s, device, Date.now()).state);
@@ -247,7 +317,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   // Zunfttage (#834): laufende, mit Restzeit und den Gebäuden der Zunft.
   const guildDays = GUILDS.map((guild) => ({ guild, left: guildDayUntil(state, guild.id) - now, buildings: BUILDINGS.filter((b) => b.guild === guild.id) })).filter((g) => g.left > 0);
   // Verbesserungen (#835): freigeschaltete, noch nicht gekaufte, die günstigsten zuerst.
-  const upgrades = UPGRADES.filter((u) => upgradeAvailable(state, u)).sort((a, b) => a.cost - b.cost);
+  const upgrades = UPGRADES.filter((u) => upgradeAvailable(state, u)).sort((a, b) => upgradeCost(state, a) - upgradeCost(state, b));
+  const privilegeSeals = seals(state);
   const boughtUpgrades = UPGRADES.filter((u) => hasUpgrade(state, u.id));
   const guildKey = guildDays.map(({ guild }) => `${guild.id}:${guildDayUntil(state, guild.id)}`).join(',');
   useEffect(() => {
@@ -278,6 +349,12 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
             </KnsBanner>
           )}
 
+          {goldenGot !== null && (
+            <KnsBanner className="bzb-away" tone="success" title={`Goldene Brezel! +${formatPretzels(goldenGot)} 🥨`} onClose={() => setGoldenGot(null)}>
+              Fünf Minuten Backzeit sofort im Vorrat.
+            </KnsBanner>
+          )}
+
           {newcomers.length > 0 && (
             <KnsBanner className="bzb-away" tone="success" title={`Hört, hört! ${newcomers.map((id) => RESIDENTS.find((r) => r.id === id)?.name).join(', ')} ${newcomers.length === 1 ? 'ist' : 'sind'} in Brezelbach eingezogen.`} onClose={() => setNewcomers([])}>
               Im Sammelalbum deines Passes steht jetzt ein neuer Platz.
@@ -285,14 +362,14 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
           )}
 
           {newStamps.length > 0 && (
-            <KnsBanner className="bzb-away" tone="success" title={`Neuer Stempel: ${newStamps.map((id) => ACHIEVEMENTS.find((a) => a.id === id)?.name).join(', ')}`} onClose={() => setNewStamps([])}>
-              Er steht jetzt in deinem Pass bei den Stempeln.
+            <KnsBanner className="bzb-away" tone="success" title={newStamps.length >= 4 ? `${newStamps.length} neue Stempel` : `Neuer Stempel: ${newStamps.map((id) => ACHIEVEMENTS.find((a) => a.id === id)?.name).join(', ')}`} onClose={() => setNewStamps([])}>
+              {newStamps.length === 1 ? 'Er steht' : 'Sie stehen'} jetzt in deinem Pass bei den Stempeln.
             </KnsBanner>
           )}
 
           {fest !== null && (
-            <KnsBanner className="bzb-away" tone="success" title={`Brezelfest! Brezelbach ist jetzt ein ${CITY_RANKS[fest]?.name ?? ''}.`} onClose={() => setFest(null)}>
-              {CITY_RANKS[fest]?.text} Alle Zünfte feiern einen Zunfttag, und jedes Gebäude backt dauerhaft mehr.
+            <KnsBanner className="bzb-away" tone="success" title={fest > MAX_RANK ? `Jubiläumsfest! Brezelbach feiert sein ${jubileesOf(fest)}. Jubiläum.` : `Brezelfest! Brezelbach ist jetzt ein ${CITY_RANKS[fest]?.name ?? ''}.`} onClose={() => setFest(null)}>
+              {fest > MAX_RANK ? 'König Nobel lässt die Glocken läuten.' : CITY_RANKS[fest]?.text} Alle Zünfte feiern einen Zunfttag, und jedes Gebäude backt dauerhaft mehr.
             </KnsBanner>
           )}
 
@@ -304,6 +381,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
 
           <section className="bzb-bakery" aria-label="Backstube">
             <BrezelbachArt kind="backdrop" />
+            <BonusBar days={guildDays} />
             <div className="bzb-stock">
               <p className="bzb-stock-label">Vorrat in der Backstube</p>
               <p className="bzb-stock-value" aria-label={`${formatPretzels(stock)} Brezeln`}>
@@ -316,17 +394,26 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               className="bzb-knead"
               data-kns-autofocus
               data-kns-id="knead"
-              aria-label="Brezel schlingen: eine Brezel mehr"
+              aria-label={perClick > 1 ? `Brezel schlingen: +${formatPretzels(perClick)} Brezeln` : 'Brezel schlingen: eine Brezel mehr'}
               onClick={knead}
             >
               <span key={pulse} className={`bzb-knead-art${pulse > 0 ? ' bzb-knead-pop' : ''}${salted ? ' bzb-knead-salt' : ''}`} aria-hidden="true">
                 <BrezelbachArt kind={salted ? 'lye-pretzel' : 'pretzel'} />
               </span>
+              {floats.map((f) => (
+                <span key={f.id} className="bzb-float" aria-hidden="true" style={{ '--bzb-dx': `${f.dx}px` } as CSSProperties}>
+                  {f.text}
+                </span>
+              ))}
               <span className="bzb-knead-hint" aria-hidden="true">
                 Antippen: Brezel schlingen
               </span>
             </button>
-            <p className="bzb-clicks">{clicks === 1 ? '1 Brezel geschlungen' : `${formatPretzels(clicks)} Brezeln geschlungen`}</p>
+            <GoldenPretzel slot={golden.slot} onTake={takeGolden} />
+            <p className="bzb-clicks">
+              {clicks === 1 ? '1 Brezel geschlungen' : `${formatPretzels(clicks)} Brezeln geschlungen`}
+              {perClick > 1 ? ` · +${formatPretzels(perClick)} je Brezel` : ''}
+            </p>
           </section>
 
           <KnsSection title="Der Ausrufer" hint="Jeden Tag ein neuer Auftrag – wer ihn nicht schafft, verpasst nichts.">
@@ -344,39 +431,51 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
             </div>
           </KnsSection>
 
-          {guildDays.length > 0 && (
-            <KnsSection title="Zunfttage" hint="Eine Partie aus der Rubrik einer Zunft lässt ihre Gebäude eine Weile doppelt backen.">
-              <KnsList className="bzb-guilddays">
-                {guildDays.map(({ guild, left, buildings }) => (
-                  <KnsListItem
-                    key={guild.id}
-                    leading="🎉"
-                    title={guild.name}
-                    meta={`Zunfttag: ${buildings.map((b) => b.name).join(', ')} ×2`}
-                    label={`Zunfttag der ${guild.name}: ${buildings.map((b) => b.name).join(', ')} backen doppelt, noch ${formatDuration(left / 1000)}`}
-                    trailing={`noch ${formatDuration(left / 1000)}`}
-                  />
-                ))}
-              </KnsList>
+          {(rank > 0 || mayRise || eraEarned(state) >= (CITY_RANKS[1]?.need ?? Infinity) / 100) && (
+            <KnsSection title="Stadtrecht" hint={`${city.emoji} ${city.name}${rank > 0 ? ` – alle Gebäude backen ${Math.round((rankFactor(rank) - 1) * 100)} % mehr` : ''}${jubileesOf(rank) > 0 ? ` · ${jubileesOf(rank)}. Jubiläum` : ''}`}>
+              {nextCity || jubilee ? (
+                <div className="bzb-earn">
+                  <p>
+                    {jubilee
+                      ? `Brezelbach ist Residenzstadt. Mit jedem Jubiläumsfest backt jedes Gebäude dauerhaft 10 % mehr – ${jubileesOf(rank) + 1}. Jubiläum bei ${formatPretzels(needFor(rank + 1))} Brezeln (bisher ${formatPretzels(eraEarned(state))}).`
+                      : mayRise
+                        ? `Brezelbach darf zum ${nextCity!.name} aufsteigen! Das Backen beginnt dann neu, dafür backt jedes Gebäude dauerhaft 25 % mehr.`
+                        : `Backst du in diesem Abschnitt ${formatPretzels(nextCity!.need)} Brezeln, darf Brezelbach zum ${nextCity!.name} aufsteigen – bisher ${formatPretzels(eraEarned(state))}. Es eilt nicht.`}
+                  </p>
+                  <KnsButton variant="primary" data-kns-id="rise" disabled={!mayRise} onClick={() => void ascend()}>
+                    {jubilee ? 'Jubiläumsfest feiern' : `Zum ${nextCity!.name} aufsteigen`}
+                  </KnsButton>
+                </div>
+              ) : null}
             </KnsSection>
           )}
 
-          {(rank > 0 || mayRise || eraEarned(state) >= (CITY_RANKS[1]?.need ?? Infinity) / 100) && (
-            <KnsSection title="Stadtrecht" hint={`${city.emoji} ${city.name}${rank > 0 ? ` – alle Gebäude backen ${rank * 25} % mehr` : ''}`}>
-              {nextCity ? (
-                <div className="bzb-earn">
-                  <p>
-                    {mayRise
-                      ? `Brezelbach darf zum ${nextCity.name} aufsteigen! Das Backen beginnt dann neu, dafür backt jedes Gebäude dauerhaft 25 % mehr.`
-                      : `Backst du in diesem Abschnitt ${formatPretzels(nextCity.need)} Brezeln, darf Brezelbach zum ${nextCity.name} aufsteigen – bisher ${formatPretzels(eraEarned(state))}. Es eilt nicht.`}
-                  </p>
-                  <KnsButton variant="primary" data-kns-id="rise" disabled={!mayRise} onClick={() => void ascend()}>
-                    {`Zum ${nextCity.name} aufsteigen`}
-                  </KnsButton>
-                </div>
-              ) : (
-                <p className="bzb-hidden">Brezelbach ist die Residenzstadt – höher hinaus geht es nicht. Alle Gebäude backen dauerhaft doppelt.</p>
-              )}
+          {rank > 0 && (
+            <KnsSection title="Privilegien des Königs" hint={`Du hast ${privilegeSeals} Siegel 📜. Privilegien bleiben für immer, auch nach jedem Aufstieg.`}>
+              <KnsList className="bzb-privileges">
+                {PRIVILEGES.map((p) => {
+                  const got = hasPrivilege(state, p.id);
+                  const affordable = canBuyPrivilege(state, p.id);
+                  return (
+                    <KnsListItem
+                      key={p.id}
+                      focusId={`privilege:${p.id}`}
+                      leading={got ? '✅' : '📜'}
+                      title={p.name}
+                      meta={p.text}
+                      trailing={got ? '✅' : <span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{p.cost} 📜</span>}
+                      disabled={got || !affordable}
+                      onActivate={() => {
+                        if (updateBrezelbach((s) => buyPrivilege(s, device, p.id)) !== state) {
+                          sound.play('poker-call');
+                          passSyncSoon(5000);
+                        }
+                      }}
+                      label={got ? `${p.name}: ${p.text} – schon gekauft` : `${p.name} kaufen für ${p.cost} Siegel: ${p.text}${affordable ? '' : ' – noch zu wenig Siegel'}`}
+                    />
+                  );
+                })}
+              </KnsList>
             </KnsSection>
           )}
 
@@ -387,22 +486,25 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
           )}
 
           <KnsSection title="Gebäude" hint="Jedes Gebäude backt von selbst. Jedes weitere Stück derselben Art kostet etwas mehr.">
+            <BulkPicker value={bulk} onChange={chooseBulk} />
             <KnsList className="bzb-buildings">
               {list.map((building) => {
                 const count = owned(state, building.id);
-                const price = priceOf(state, building.id);
-                const affordable = canBuy(state, building.id);
+                const resolved = resolveAmount(state, building.id, bulk);
+                const n = Math.max(1, resolved);
+                const price = priceOf(state, building.id, n);
+                const affordable = resolved >= 1 && canBuy(state, building.id, n);
                 return (
                   <KnsListItem
                     key={building.id}
                     focusId={`building:${building.id}`}
                     leading={buildingArt(building)}
                     title={count > 0 ? `${building.name} · ${count}` : building.name}
-                    meta={count > 0 ? `backt ${formatRate(buildingRate(state, building.id) * count)}` : `${formatRate(buildingRate(state, building.id))} je Stück`}
-                    trailing={<span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{formatPretzels(price)} 🥨</span>}
-                    onActivate={() => purchase(building)}
+                    meta={count > 0 ? `backt ${formatRate(buildingRate(state, building.id) * count)} · ${formatShare(shareOf.get(building.id) ?? 0)}` : `${formatRate(buildingRate(state, building.id))} je Stück`}
+                    trailing={<span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{n > 1 ? `×${n} · ` : ''}{formatPretzels(price)} 🥨</span>}
+                    onActivate={() => purchase(building, n)}
                     disabled={!affordable}
-                    label={`${building.name} kaufen für ${formatPretzels(price)} Brezeln${count > 0 ? `, du hast ${count}` : ''}${affordable ? '' : ' – noch zu wenig im Vorrat'}`}
+                    label={`${n > 1 ? `${n} × ` : ''}${building.name} kaufen für ${formatPretzels(price)} Brezeln${count > 0 ? `, du hast ${count}` : ''}${affordable ? '' : ' – noch zu wenig im Vorrat'}`}
                   />
                 );
               })}
@@ -411,29 +513,32 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
           </KnsSection>
 
           {(upgrades.length > 0 || boughtUpgrades.length > 0) && (
-            <KnsSection title="Verbesserungen" hint="Jede Verbesserung lässt eine Gebäudeart mehr backen.">
+            <KnsSection title="Verbesserungen" hint="Jede Verbesserung lässt eine Gebäudeart oder deine Hände mehr backen.">
               {upgrades.length > 0 && (
                 <KnsList className="bzb-upgrades">
-                  {upgrades.map((u) => {
+                  {upgrades.slice(0, UPGRADES_SHOWN).map((u) => {
                     const affordable = canBuyUpgrade(state, u.id);
-                    const building = BUILDINGS.find((b) => b.id === u.building)!;
+                    const building = BUILDINGS.find((b) => b.id === u.building);
                     return (
                       <KnsListItem
                         key={u.id}
                         focusId={`upgrade:${u.id}`}
-                        leading={buildingArt(building)}
+                        leading={building ? buildingArt(building) : u.kind === 'village' ? '🏛️' : <BrezelbachArt kind="pretzel" />}
                         title={u.name}
                         meta={u.text}
-                        trailing={<span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{formatPretzels(u.cost)} 🥨</span>}
+                        trailing={<span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{formatPretzels(upgradeCost(state, u))} 🥨</span>}
                         onActivate={() => purchaseUpgrade(u.id)}
                         disabled={!affordable}
-                        label={`${u.name} kaufen für ${formatPretzels(u.cost)} Brezeln: ${u.text}${affordable ? '' : ' – noch zu wenig im Vorrat'}`}
+                        label={`${u.name} kaufen für ${formatPretzels(upgradeCost(state, u))} Brezeln: ${u.text}${affordable ? '' : ' – noch zu wenig im Vorrat'}`}
                       />
                     );
                   })}
                 </KnsList>
               )}
-              {boughtUpgrades.length > 0 && <p className="bzb-hidden">Gekauft: {boughtUpgrades.map((u) => u.name).join(', ')}.</p>}
+              {upgrades.length > UPGRADES_SHOWN && <p className="bzb-hidden">… und {upgrades.length - UPGRADES_SHOWN} weitere.</p>}
+              {boughtUpgrades.length > 0 && (
+                <p className="bzb-hidden">{boughtUpgrades.length > 10 ? `Gekauft: ${boughtUpgrades.length} Verbesserungen.` : `Gekauft: ${boughtUpgrades.map((u) => u.name).join(', ')}.`}</p>
+              )}
             </KnsSection>
           )}
 
@@ -460,18 +565,28 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
           </KnsSection>
 
           <KnsSection title="Erfolge" hint={`${earned.length} von ${ACHIEVEMENTS.length} Stempeln – sie stehen auch in deinem Pass.`}>
-            <ul className="bzb-stamps">
-              {ACHIEVEMENTS.map((a) => {
-                const got = earned.includes(a.id);
-                return (
-                  <li key={a.id} className={got ? 'bzb-stamp bzb-stamp-got' : 'bzb-stamp'} title={`${a.name}: ${a.text}`}>
-                    <span aria-hidden="true">{got ? a.icon : '?'}</span>
-                    <span className="bzb-stamp-name">{got ? a.name : 'Noch offen'}</span>
-                    <span className="bzb-sr">{got ? '' : `${a.name}: ${a.text}`}</span>
-                  </li>
-                );
-              })}
-            </ul>
+            <p className="bzb-hidden">Salzglanz: Jeder Stempel lässt alle Gebäude 1 % mehr backen – zurzeit +{Math.round((glazeFactor(state) - 1) * 100)} %.</p>
+            {overview.groups.map((g) => (
+              <div key={g.group} className="bzb-stamp-group">
+                <h3 className="bzb-stamp-heading">{g.name}</h3>
+                <ul className="bzb-stamps">
+                  {g.earned.map((a) => (
+                    <li key={a.id} className="bzb-stamp bzb-stamp-got" title={`${a.name}: ${a.text}`}>
+                      <span aria-hidden="true">{a.icon}</span>
+                      <span className="bzb-stamp-name">{a.name}</span>
+                    </li>
+                  ))}
+                  {g.open.map((a) => (
+                    <li key={a.id} className="bzb-stamp" title={`${a.name}: ${a.text}`}>
+                      <span aria-hidden="true">?</span>
+                      <span className="bzb-stamp-name">Noch offen</span>
+                      <span className="bzb-sr">{`${a.name}: ${a.text}`}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            {overview.hiddenCount > 0 && <p className="bzb-hidden">Noch {overview.hiddenCount} weitere Stempel warten.</p>}
           </KnsSection>
 
           {classGoals.length > 0 && (
@@ -493,6 +608,29 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               </ul>
             </KnsSection>
           )}
+
+          <KnsSection title="Backbuch" hint="Wie viel Backzeit du heute schon verdient hast – und was dein Dorf bisher geschafft hat.">
+            <div className="bzb-book">
+              <progress
+                className="bzb-goal-bar"
+                max={book.capSeconds}
+                value={Math.min(book.todaySeconds, book.capSeconds)}
+                aria-label={`Backzeit heute: ${formatDuration(book.todaySeconds)} von ${formatDuration(book.capSeconds)}`}
+              />
+              <p>{book.full ? 'Die Öfen sind für heute voll – morgen geht’s weiter.' : `${formatDuration(book.todaySeconds)} von ${formatDuration(book.capSeconds)} Backzeit heute`}</p>
+              <p className="bzb-hidden">
+                Heute: {book.gamesToday} {book.gamesToday === 1 ? 'Partie' : 'Partien'}, {book.distinctToday} verschiedene{book.distinctToday === 1 ? 's Spiel' : ' Spiele'}, {book.lessonsToday}{' '}
+                {book.lessonsToday === 1 ? 'Lernrunde' : 'Lernrunden'}.
+              </p>
+            </div>
+            <KnsList className="bzb-bookstats">
+              <KnsListItem title="Insgesamt gebacken" trailing={`${formatPretzels(book.totalEarned)} 🥨`} label={`Insgesamt gebacken: ${formatPretzels(book.totalEarned)} Brezeln`} />
+              {rank > 0 && <KnsListItem title="In diesem Abschnitt" trailing={`${formatPretzels(book.eraEarned)} 🥨`} label={`In diesem Abschnitt gebacken: ${formatPretzels(book.eraEarned)} Brezeln`} />}
+              <KnsListItem title="Von Hand geschlungen" trailing={formatPretzels(book.clicks)} label={`Von Hand geschlungen: ${formatPretzels(book.clicks)} Brezeln`} />
+              <KnsListItem title="Gebäude" trailing={formatPretzels(book.buildings)} label={`${book.buildings} Gebäude`} />
+              <KnsListItem title="Ertrag" trailing={formatRate(book.rate)} label={`Ertrag: ${formatRate(book.rate)}`} />
+            </KnsList>
+          </KnsSection>
 
           <KnsSection title="Alter Emoji Clicker" hint="Du hast schon im eigenständigen Emoji Clicker gespielt?">
             <div className="bzb-earn">

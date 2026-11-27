@@ -33,14 +33,16 @@ const BUILDING_MOTIF: Record<BuildingId, string> = {
   'royal-bakery': 'hofbaeckerei',
 };
 
-type ArtKind = 'backdrop' | 'pretzel' | 'lye-pretzel';
-const KIND_MOTIF: Record<ArtKind, string> = { backdrop: 'backstube', pretzel: 'brezel', 'lye-pretzel': 'laugenbrezel' };
+type ArtKind = 'backdrop' | 'pretzel' | 'lye-pretzel' | 'golden-pretzel';
+const KIND_MOTIF: Record<ArtKind, string> = { backdrop: 'backstube', pretzel: 'brezel', 'lye-pretzel': 'laugenbrezel', 'golden-pretzel': 'goldbrezel' };
 
 /** Kulisse, Brezel oder Laugenbrezel. */
 export function BrezelbachArt({ kind }: { kind: ArtKind }) {
   // Die Kulisse folgt der Jahreszeit (#846); fehlt ihr Bild, steht die Backstube ohne Jahreszeit da.
   const src = (kind === 'backdrop' ? byName.get(`backstube-${seasonFor(new Date())}`) : undefined) ?? byName.get(KIND_MOTIF[kind]);
   if (kind === 'backdrop') return src ? <img className="bzb-backdrop" src={src} alt="" decoding="async" /> : <span className="bzb-backdrop bzb-backdrop-plain" aria-hidden="true" />;
+  // Fehlt das Bild der goldenen Brezel (#883), steht die Brezel mit goldenem Filter da.
+  if (!src && kind === 'golden-pretzel') return <span className="bzb-art-emoji bzb-art-golden">🥨</span>;
   return src ? <img className="bzb-art-img" src={src} alt="" decoding="async" draggable={false} /> : <span className="bzb-art-emoji">🥨</span>;
 }
 

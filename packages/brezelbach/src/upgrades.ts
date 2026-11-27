@@ -6,7 +6,7 @@ import { BUILDINGS, buildingById, type BuildingId, type GuildId } from './buildi
  * Zahlen. Gekauft wird je Gerät als nur wachsender Zähler, damit der Abgleich (#824) nichts verliert.
  */
 
-export type UpgradeKind = 'building' | 'synergy';
+export type UpgradeKind = 'building' | 'synergy' | 'click' | 'village';
 
 export interface Upgrade {
   id: string;
@@ -14,9 +14,12 @@ export interface Upgrade {
   name: string;
   /** Wirkung in einem Satz. */
   text: string;
-  /** Welches Gebäude profitiert. */
-  building: BuildingId;
-  /** Ab so vielen Stück des Gebäudes kaufbar. */
+  /** Welches Gebäude profitiert (bei `click` keines). */
+  building?: BuildingId;
+  /**
+   * Ab so viel kaufbar; die Bedeutung hängt von der Art ab: `building` und `synergy` = Stück des Gebäudes,
+   * `click` = geschlungene Brezeln insgesamt, `village` = im aktuellen Abschnitt gebackene Brezeln.
+   */
   threshold: number;
   /** Preis in Brezeln. */
   cost: number;
@@ -24,30 +27,50 @@ export interface Upgrade {
   source?: BuildingId;
   /** … so viel Prozent mehr. */
   percent?: number;
+  /** Klick-Verbesserung: Prozent der Produktion, die jeder Klick zusätzlich bringt (#880). */
+  clickPercent?: number;
+  /** Dorfweite Verbesserung (#878): alle Gebäude backen so viel Prozent mehr. */
+  villagePercent?: number;
+  /** Klick-Verbesserung: Grundwert je Klick wird mit dieser Zahl malgenommen. */
+  clickBase?: number;
 }
+
+/** Klick-Verbesserungen (#880): ein Klick wächst mit dem Dorf. Die Kennungen stehen in gespeicherten Ständen. */
+const CLICK_UPGRADES: readonly Upgrade[] = [
+  { id: 'click-1', kind: 'click', name: 'Flinke Finger', text: 'Jede geschlungene Brezel zählt doppelt.', threshold: 25, cost: 100, clickBase: 2 },
+  { id: 'click-2', kind: 'click', name: 'Bäckerdaumen', text: 'Jeder Klick bringt zusätzlich 1 % deiner Produktion.', threshold: 100, cost: 2_000, clickPercent: 1 },
+  { id: 'click-3', kind: 'click', name: 'Schlingbrett aus Ahorn', text: 'Jeder Klick bringt zusätzlich 1 % deiner Produktion.', threshold: 500, cost: 50_000, clickPercent: 1 },
+  { id: 'click-4', kind: 'click', name: 'Goldene Teigkarte', text: 'Jeder Klick bringt zusätzlich 2 % deiner Produktion.', threshold: 2_000, cost: 5_000_000, clickPercent: 2 },
+  { id: 'click-5', kind: 'click', name: 'Meisterbrief der Bäckerzunft', text: 'Jeder Klick bringt zusätzlich 2 % deiner Produktion.', threshold: 5_000, cost: 500_000_000, clickPercent: 2 },
+  { id: 'click-6', kind: 'click', name: 'Hand des Hofbäckers', text: 'Jeder Klick bringt zusätzlich 4 % deiner Produktion.', threshold: 10_000, cost: 50_000_000_000, clickPercent: 4 },
+];
 
 /** Schwellen und Preisfaktoren der drei Verbesserungen je Gebäude. */
 export const UPGRADE_TIERS: readonly { threshold: number; costFactor: number }[] = [
   { threshold: 1, costFactor: 5 },
   { threshold: 10, costFactor: 50 },
   { threshold: 25, costFactor: 500 },
+  { threshold: 50, costFactor: 5_000 },
+  { threshold: 100, costFactor: 100_000 },
+  { threshold: 150, costFactor: 2_000_000 },
 ];
 
-const NAMES: Record<BuildingId, readonly [string, string, string]> = {
-  'dough-bowl': ['Holzlöffel', 'Knetbrett', 'Sauerteig-Ansatz'],
-  oven: ['Steinofen', 'Schamottplatten', 'Ofenschieber aus Buche'],
-  'pretzel-shop': ['Schlingtisch', 'Laugenbecken', 'Brezelfenster'],
-  mill: ['Wasserrad', 'Mahlsteine aus Basalt', 'Feine Mehlsiebe'],
-  saltworks: ['Siedepfanne', 'Gradierwerk', 'Salzträger'],
-  beehive: ['Bienenkörbe', 'Blumenwiese', 'Honigschleuder'],
-  'market-stall': ['Messingwaage', 'Sonnensegel', 'Marktglocke'],
-  tavern: ['Spieltische', 'Kakaokessel', 'Kachelofen'],
-  monastery: ['Klostergarten', 'Schreibstube', 'Glockenturm'],
-  bridge: ['Zollhäuschen', 'Laternen', 'Steinbögen'],
-  fair: ['Karussell', 'Lebkuchenstand', 'Gauklerbühne'],
-  'castle-kitchen': ['Kupferkessel', 'Hofkonditor', 'Königliche Speisekammer'],
-  'dragon-oven': ['Drachenschuppen-Ofen', 'Glutnest', 'Funkenfang'],
-  'royal-bakery': ['Goldene Backbleche', 'Kronenbrezel', 'Hoflieferant'],
+type Names = readonly [string, string, string, string, string, string];
+const NAMES: Record<BuildingId, Names> = {
+  'dough-bowl': ['Holzlöffel', 'Knetbrett', 'Sauerteig-Ansatz', 'Teigwaage', 'Gärkörbe aus Weide', 'Brezelteig nach Großmutters Art'],
+  oven: ['Steinofen', 'Schamottplatten', 'Ofenschieber aus Buche', 'Doppelter Rauchabzug', 'Backsteingewölbe', 'Ewige Glut'],
+  'pretzel-shop': ['Schlingtisch', 'Laugenbecken', 'Brezelfenster', 'Zweites Schaufenster', 'Schlinglehrlinge', 'Stammkundschaft'],
+  mill: ['Wasserrad', 'Mahlsteine aus Basalt', 'Feine Mehlsiebe', 'Zweiter Mahlgang', 'Mühlbach-Wehr', 'Windmühle am Hang'],
+  saltworks: ['Siedepfanne', 'Gradierwerk', 'Salzträger', 'Solebrunnen', 'Salzspeicher', 'Siedehaus am Fluss'],
+  beehive: ['Bienenkörbe', 'Blumenwiese', 'Honigschleuder', 'Wanderimkerei', 'Lindenallee', 'Wabenpresse aus Kupfer'],
+  'market-stall': ['Messingwaage', 'Sonnensegel', 'Marktglocke', 'Wochenmarkt', 'Händlerkarren', 'Marktrecht des Königs'],
+  tavern: ['Spieltische', 'Kakaokessel', 'Kachelofen', 'Spieleabend am Freitag', 'Gästezimmer', 'Kakao mit Sahnehaube'],
+  monastery: ['Klostergarten', 'Schreibstube', 'Glockenturm', 'Klosterbäckerei', 'Bibliothek', 'Pilgerherberge'],
+  bridge: ['Zollhäuschen', 'Laternen', 'Steinbögen', 'Zweite Fahrspur', 'Brückenmarkt', 'Zugbrücke'],
+  fair: ['Karussell', 'Lebkuchenstand', 'Gauklerbühne', 'Riesenrad', 'Puppentheater', 'Lichterfest'],
+  'castle-kitchen': ['Kupferkessel', 'Hofkonditor', 'Königliche Speisekammer', 'Bratenspieß', 'Zuckerbäcker des Königs', 'Festtafel'],
+  'dragon-oven': ['Drachenschuppen-Ofen', 'Glutnest', 'Funkenfang', 'Drachenei', 'Glutzunge', 'Schatz des Drachen'],
+  'royal-bakery': ['Goldene Backbleche', 'Kronenbrezel', 'Hoflieferant', 'Hofsiegel', 'Kronenglasur', 'Königliche Ehrenbrezel'],
 };
 
 /** Je Zunft eine Synergie: das Zielgebäude backt mehr je Stück des Quellgebäudes. */
@@ -63,6 +86,16 @@ const SYNERGIES: readonly { guild: GuildId; name: string; building: BuildingId; 
 /** Ab so vielen Stück des Zielgebäudes ist eine Synergie kaufbar; Preis = Grundpreis × Faktor. */
 export const SYNERGY_THRESHOLD = 10;
 export const SYNERGY_COST_FACTOR = 200;
+
+/** Dorfweite Verbesserungen (#878): Schwelle = im aktuellen Abschnitt gebackene Brezeln. */
+const VILLAGE_UPGRADES: readonly Upgrade[] = [
+  { id: 'village-1', kind: 'village', name: 'Dorfbrunnen', text: 'Alle Gebäude backen 5 % mehr.', threshold: 10_000, cost: 50_000, villagePercent: 5 },
+  { id: 'village-2', kind: 'village', name: 'Gepflasterte Gassen', text: 'Alle Gebäude backen 5 % mehr.', threshold: 1e6, cost: 5e6, villagePercent: 5 },
+  { id: 'village-3', kind: 'village', name: 'Laternen am Markt', text: 'Alle Gebäude backen 10 % mehr.', threshold: 1e8, cost: 5e8, villagePercent: 10 },
+  { id: 'village-4', kind: 'village', name: 'Zunfthaus', text: 'Alle Gebäude backen 10 % mehr.', threshold: 1e10, cost: 5e10, villagePercent: 10 },
+  { id: 'village-5', kind: 'village', name: 'Stadtschreiber', text: 'Alle Gebäude backen 15 % mehr.', threshold: 1e12, cost: 5e12, villagePercent: 15 },
+  { id: 'village-6', kind: 'village', name: 'Glockenspiel im Rathaus', text: 'Alle Gebäude backen 15 % mehr.', threshold: 1e14, cost: 5e14, villagePercent: 15 },
+];
 
 export const UPGRADES: readonly Upgrade[] = [
   ...BUILDINGS.flatMap((b) =>
@@ -87,6 +120,8 @@ export const UPGRADES: readonly Upgrade[] = [
     source: s.source,
     percent: s.percent,
   })),
+  ...CLICK_UPGRADES,
+  ...VILLAGE_UPGRADES,
 ];
 
 const BY_ID = new Map(UPGRADES.map((u) => [u.id, u]));

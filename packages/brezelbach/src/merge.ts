@@ -1,5 +1,5 @@
 import { BUILDINGS, GUILDS, type GuildId } from './buildings';
-import { CREDITED_LIMIT, DEVICES_LIMIT, IMPORTS_KEPT, createBrezelbach, pruneDays, pruneHerald, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
+import { CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, createBrezelbach, pruneDays, pruneHerald, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
 
 /*
  * Abgleich zwischen Geräten (#824, Plan Abschnitt 8): Jedes Gerät führt sein eigenes Kassenbuch mit nur wachsenden
@@ -14,7 +14,8 @@ export const BREZELBACH_MAX_CHARS = 30_000;
 function mergeDay(a: DayLog | undefined, b: DayLog | undefined): DayLog {
   const games: Record<string, number> = { ...(a?.games ?? {}) };
   for (const [id, n] of Object.entries(b?.games ?? {})) games[id] = Math.max(games[id] ?? 0, n);
-  return { seconds: Math.max(a?.seconds ?? 0, b?.seconds ?? 0), games };
+  const golden = Math.max(a?.golden ?? 0, b?.golden ?? 0);
+  return { seconds: Math.max(a?.seconds ?? 0, b?.seconds ?? 0), games, ...(golden > 0 ? { golden } : {}) };
 }
 
 /** Früher Abschnitte (#843): je Zähler der größere Wert, Mengen vereinigt. */
@@ -38,6 +39,16 @@ function mergeImports(a: DeviceLedger, b: DeviceLedger): string[] | undefined {
   return ids.length > 0 ? ids : undefined;
 }
 
+/** Lebenszähler und -mengen (#881): Zähler größerer Wert, Mengen vereinigt – in beiden Zweigen von `mergeLedger`. */
+function mergeLifetime(a: DeviceLedger, b: DeviceLedger): Pick<DeviceLedger, 'heraldCount' | 'gamesEver' | 'goldenCount' | 'privileges'> {
+  const heraldCount = Math.max(a.heraldCount ?? 0, b.heraldCount ?? 0);
+  const gamesEver = [...new Set([...(a.gamesEver ?? []), ...(b.gamesEver ?? [])])].sort().slice(0, GAMES_EVER_LIMIT);
+  const privileges: Record<string, 1> = {};
+  for (const id of new Set([...Object.keys(a.privileges ?? {}), ...Object.keys(b.privileges ?? {})])) privileges[id] = 1;
+  const goldenCount = Math.max(a.goldenCount ?? 0, b.goldenCount ?? 0);
+  return { ...(Object.keys(privileges).length > 0 ? { privileges } : {}), ...(goldenCount > 0 ? { goldenCount } : {}), ...(heraldCount > 0 ? { heraldCount } : {}), ...(gamesEver.length > 0 ? { gamesEver } : {}) };
+}
+
 function mergeLedger(a: DeviceLedger | undefined, b: DeviceLedger | undefined): DeviceLedger {
   if (!a) return structuredCloneLedger(b!);
   if (!b) return structuredCloneLedger(a);
@@ -51,7 +62,7 @@ function mergeLedger(a: DeviceLedger | undefined, b: DeviceLedger | undefined): 
     const kept = mergeKept(a.kept, b.kept);
     const herald = pruneHerald([...(a.herald ?? []), ...(b.herald ?? [])]);
     const imports = mergeImports(a, b);
-    return { ...high, lastTick: Math.max(a.lastTick, b.lastTick), days: pruneDays(days), ...(herald.length > 0 ? { herald } : {}), ...(imports ? { imports } : {}), ...(kept ? { kept } : {}) };
+    return { ...high, lastTick: Math.max(a.lastTick, b.lastTick), days: pruneDays(days), ...(herald.length > 0 ? { herald } : {}), ...(imports ? { imports } : {}), ...(kept ? { kept } : {}), ...mergeLifetime(a, b) };
   }
   const bought: DeviceLedger['bought'] = {};
   for (const { id } of BUILDINGS) {
@@ -71,6 +82,7 @@ function mergeLedger(a: DeviceLedger | undefined, b: DeviceLedger | undefined): 
   const herald = pruneHerald([...(a.herald ?? []), ...(b.herald ?? [])]);
   const imports = mergeImports(a, b);
   return {
+    ...mergeLifetime(a, b),
     ...(imports ? { imports } : {}),
     ...(herald.length > 0 ? { herald } : {}),
     ...(rankA > 0 ? { rank: rankA } : {}),
@@ -90,11 +102,13 @@ function structuredCloneLedger(l: DeviceLedger): DeviceLedger {
   return {
     ...l,
     bought: { ...l.bought },
-    days: Object.fromEntries(Object.entries(l.days).map(([day, log]) => [day, { seconds: log.seconds, games: { ...log.games } }])),
+    days: Object.fromEntries(Object.entries(l.days).map(([day, log]) => [day, { ...log, games: { ...log.games } }])),
     ...(l.guildUntil ? { guildUntil: { ...l.guildUntil } } : {}),
     ...(l.upgrades ? { upgrades: { ...l.upgrades } } : {}),
     ...(l.herald ? { herald: [...l.herald] } : {}),
     ...(l.imports ? { imports: [...l.imports] } : {}),
+    ...(l.gamesEver ? { gamesEver: [...l.gamesEver] } : {}),
+    ...(l.privileges ? { privileges: { ...l.privileges } } : {}),
     ...(l.kept ? { kept: { ...l.kept, bought: { ...l.kept.bought }, upgrades: { ...l.kept.upgrades }, guilds: { ...l.kept.guilds } } } : {}),
   };
 }
@@ -143,7 +157,7 @@ function trimDays(days: Record<string, DayLog>, keepDays: number, keepGames: num
       const games = Object.entries(log.games)
         .sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1))
         .slice(0, keepGames);
-      return [day, { seconds: log.seconds, games: Object.fromEntries(games) }];
+      return [day, { ...log, games: Object.fromEntries(games) }];
     }),
   );
 }

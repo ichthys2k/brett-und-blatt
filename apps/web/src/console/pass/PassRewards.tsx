@@ -23,7 +23,7 @@ import { storage } from '../../lib/storage';
 import { levelOf, LEVELS, nextLevelGaps } from '../../lib/stufen';
 import { CATEGORIES } from '../../lib/rubriken';
 import { ConsoleCrest } from './ConsoleCrest';
-import { ACHIEVEMENTS, RESIDENTS } from '@brett-und-blatt/brezelbach';
+import { ACHIEVEMENTS, RESIDENTS, stampOverview } from '@brett-und-blatt/brezelbach';
 import { loadBrezelbach } from '../../lib/brezelbachStore';
 
 /** Album-Kapitel der Bewohner von Brezelbach (#836). */
@@ -80,12 +80,13 @@ export function ConsoleStamps() {
       {/* Brezelbach (#837): Erfolge als Stempel neben denen der Spiele. */}
       {(() => {
         const village = loadBrezelbach();
-        const got = ACHIEVEMENTS.filter((a) => a.earned(village)).length;
+        const overview = stampOverview(village);
+        const got = overview.groups.reduce((n, g) => n + g.earned.length, 0);
+        const shown = overview.groups.flatMap((g) => [...g.earned.map((a) => ({ a, earned: true })), ...g.open.map((a) => ({ a, earned: false }))]);
         return (
           <KnsSection title="🥨 Brezelbach" hint={`${got} von ${ACHIEVEMENTS.length} Stempeln`}>
             <div className="kns-stamp-row">
-              {ACHIEVEMENTS.map((a) => {
-                const earned = a.earned(village);
+              {shown.map(({ a, earned }) => {
                 const text = `${a.name}: ${a.text}${earned ? '' : ' (noch offen)'}`;
                 return (
                   <button key={a.id} type="button" className="kns-stamp kns-stamp-l" aria-pressed={earned} aria-label={text} onClick={() => setExplained({ title: '🥨 Brezelbach', text })}>
@@ -94,6 +95,7 @@ export function ConsoleStamps() {
                 );
               })}
             </div>
+            {overview.hiddenCount > 0 && <p className="kns-row-hint">Noch {overview.hiddenCount} weitere Stempel warten.</p>}
           </KnsSection>
         );
       })()}

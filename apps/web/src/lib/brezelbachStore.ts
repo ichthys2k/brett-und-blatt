@@ -1,4 +1,4 @@
-import { CITY_RANKS, balance, createBrezelbach, formatPretzels, formatRate, production, rankOf, sanitizeBrezelbach, type BrezelbachState } from '@brett-und-blatt/brezelbach';
+import { CITY_RANKS, balance, createBrezelbach, formatPretzels, formatRate, production, rankOf, sanitizeBrezelbach, stageOf, type BrezelbachState } from '@brett-und-blatt/brezelbach';
 import { useSyncExternalStore } from 'react';
 
 /*
@@ -85,7 +85,7 @@ export function useBrezelbach(): BrezelbachState {
 /** Kurzer Text zum Dorfstand für die Kachel auf der Startseite. */
 export function brezelbachSummary(state: BrezelbachState): string {
   const rate = production(state);
-  return rate > 0 ? `${formatPretzels(balance(state))} 🥨 · ${formatRate(rate)}${rankOf(state) > 0 ? ` · ${CITY_RANKS[rankOf(state)]!.name}` : ''}` : 'Der Emoji-Clicker von Brett & Blatt';
+  return rate > 0 ? `${formatPretzels(balance(state))} 🥨 · ${formatRate(rate)}${rankOf(state) > 0 ? ` · ${CITY_RANKS[stageOf(rankOf(state))]!.name}` : ''}` : 'Der Emoji-Clicker von Brett & Blatt';
 }
 
 /** Schon gemeldete Erfolge (#837), je Pass; nur für die Meldung „Neuer Stempel“, nicht abgeglichen. */
@@ -105,5 +105,27 @@ export function saveSeenAchievements(ids: readonly string[]): void {
     window.localStorage.setItem(BREZELBACH_SEEN_KEY, JSON.stringify(ids));
   } catch {
     // Speicher gesperrt: dann wird ein Stempel womöglich noch einmal gemeldet.
+  }
+}
+
+/** Gewählte Kaufmenge (#876), nur je Gerät gemerkt, nicht im Pass. */
+export const BREZELBACH_BULK_KEY = 'brett-und-blatt:brezelbach-menge';
+
+export type BulkChoice = 1 | 10 | 100 | 'max';
+
+export function loadBulk(): BulkChoice {
+  try {
+    const raw = window.localStorage.getItem(BREZELBACH_BULK_KEY);
+    return raw === '10' ? 10 : raw === '100' ? 100 : raw === 'max' ? 'max' : 1;
+  } catch {
+    return 1;
+  }
+}
+
+export function saveBulk(amount: BulkChoice): void {
+  try {
+    window.localStorage.setItem(BREZELBACH_BULK_KEY, String(amount));
+  } catch {
+    // Speicher gesperrt: die Wahl gilt nur bis zum Neuladen.
   }
 }
