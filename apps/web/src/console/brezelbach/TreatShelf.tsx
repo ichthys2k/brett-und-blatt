@@ -44,7 +44,7 @@ export function TreatShelf({ state, now, device }: { state: BrezelbachState; now
     });
     if (!bought) return;
     setLast(TREATS.find((t) => t.id === id)!.name);
-    sound.play('nh-herold');
+    sound.play('nh-wappen-stempel');
     passSyncSoon(2000);
   };
 

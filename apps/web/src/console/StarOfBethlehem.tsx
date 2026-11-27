@@ -77,7 +77,7 @@ export function StarOfBethlehem({ state, device, enabled }: { state: BrezelbachS
     setShown(false);
     const got = reward as StarReward | null;
     if (!got) return;
-    sound.play('nh-herold');
+    sound.play('nh-gold-glanz');
     passSyncSoon(2000);
     const base = `Der Stern bringt ${formatPretzels(got.pretzels)} Festbrezeln.`;
     setNote(got.figure ? `${base} Du hast eine Krippenfigur gefunden: ${got.figure.name}. ${got.figure.text}` : base);
