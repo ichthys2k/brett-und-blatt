@@ -385,7 +385,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
           )}
 
           <section className="bzb-bakery" aria-label="Backstube">
-            <BrezelbachArt kind="backdrop" />
+            <BrezelbachArt kind="backdrop" event={seasonEvent} />
             <BonusBar days={guildDays} />
             <div className="bzb-stock">
               <p className="bzb-stock-label">Vorrat in der Backstube</p>
@@ -403,7 +403,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               onClick={knead}
             >
               <span key={pulse} className={`bzb-knead-art${pulse > 0 ? ' bzb-knead-pop' : ''}${salted ? ' bzb-knead-salt' : ''}`} aria-hidden="true">
-                <BrezelbachArt kind={salted ? 'lye-pretzel' : 'pretzel'} />
+                <BrezelbachArt kind={salted ? 'lye-pretzel' : 'pretzel'} event={seasonEvent} />
               </span>
               {floats.map((f) => (
                 <span key={f.id} className="bzb-float" aria-hidden="true" style={{ '--bzb-dx': `${f.dx}px` } as CSSProperties}>
