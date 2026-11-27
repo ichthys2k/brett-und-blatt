@@ -23,6 +23,8 @@ export const GUILD_BY_GAME: Readonly<Record<string, GuildId>> = {
   'bible-quiz': 'monastery',
   'color-sorter': 'court',
   drachenspiel: 'court',
+  /** Lernrunden (#845): kein Spiel, aber Kloster. */
+  lernen: 'monastery',
 };
 
 export const GUILD_BY_CATEGORY: Readonly<Record<string, GuildId>> = {
