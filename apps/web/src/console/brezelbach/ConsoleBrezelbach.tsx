@@ -160,7 +160,7 @@ export function ConsoleBrezelbach() {
     const t = performance.now();
     if (t - lastPop.current > 120) {
       lastPop.current = t;
-      sound.play('fs-pop');
+      sound.play('skat-druecken');
     }
   };
 
