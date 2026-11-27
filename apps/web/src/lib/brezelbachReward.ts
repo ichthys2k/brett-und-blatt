@@ -25,8 +25,19 @@ export function rewardInputFor(row: RecordRow, seats: readonly Pick<SeatConfig, 
   return { sessionId: row.game.id, gameId: row.game.gameId, outcome: row.game.outcome, durationMs: row.game.durationMs, opponent: opponentFor(row, seats) };
 }
 
-/** Gutschrift einer Partie samt Zunfttag (#834). */
-export type BakeResult = Reward & { guild?: GuildId; herald?: HeraldReward };
+/**
+ * Spielabend in der Taverne (#867, Plan Abschnitt 7b): Eine Online-Partie (kein Turnier) mit mindestens so vielen Menschen
+ * lässt zusätzlich die Wirtsleute einen Zunfttag feiern. Jedes Gerät bucht das lokal; der Server erfährt nichts.
+ */
+export const EVENING_MIN_HUMANS = 3;
+
+/** Ist die Partie ein Spielabend? Rein. */
+export function isEveningGame(row: RecordRow, seats: readonly Pick<SeatConfig, 'kind'>[]): boolean {
+  return row.game.mode === 'online' && seats.filter((seat) => seat.kind === 'human').length >= EVENING_MIN_HUMANS;
+}
+
+/** Gutschrift einer Partie samt Zunfttag (#834) und Spielabend (#867). */
+export type BakeResult = Reward & { guild?: GuildId; herald?: HeraldReward; evening?: boolean };
 
 /** Band in der Siegerehrung; `null`, wenn es nichts zu sagen gibt. */
 export function bakeNoteFor(reward: BakeResult | null): string | null {
@@ -34,7 +45,7 @@ export function bakeNoteFor(reward: BakeResult | null): string | null {
   if (reward.seconds <= 0) return reward.capped ? 'Die Öfen in Brezelbach sind für heute voll – morgen geht’s weiter.' : null;
   const text = `+${formatDuration(reward.seconds)} Backzeit = ${formatPretzels(reward.pretzels)} 🥨`;
   const guild = reward.guild ? GUILDS.find((g) => g.id === reward.guild) : undefined;
-  const withGuild = guild ? `${text} · Zunfttag der ${guild.name}` : text;
+  const withGuild = guild ? `${text} · Zunfttag der ${guild.name}${reward.evening ? ' und Spielabend der Wirtsleute' : ''}` : text;
   const withHerald = reward.herald && reward.herald.pretzels > 0 ? `${withGuild} · Auftrag des Ausrufers erfüllt: +${formatPretzels(reward.herald.pretzels)} 🥨 Festbrezeln` : withGuild;
   return reward.capped ? `${withHerald} – damit sind die Öfen für heute voll.` : withHerald;
 }
@@ -52,7 +63,7 @@ export function creditBrezelbach(rows: readonly RecordRow[], seats: readonly Sea
   let mine: BakeResult | null = null;
   for (const row of rows) {
     if (guestId !== undefined && (row.passId === null || row.passId === guestId)) continue;
-    const result = creditInput(row.passId, rewardInputFor(row, seats), device, activeId, now);
+    const result = creditInput(row.passId, rewardInputFor(row, seats), device, activeId, now, isEveningGame(row, seats));
     if (result) mine = result;
   }
   giveToClasses(mine);
@@ -86,7 +97,7 @@ function giveToClasses(result: BakeResult | null): void {
 }
 
 /** Gutschrift im Speicher eines Passes (`passId`); gibt sie zurück, wenn es der aktive Pass ist. */
-function creditInput(passId: string | null, input: RewardInput, device: string, activeId: string | null, now: number): BakeResult | null {
+function creditInput(passId: string | null, input: RewardInput, device: string, activeId: string | null, now: number, evening = false): BakeResult | null {
   let mine: BakeResult | null = null;
   passBook.updateStored(passId, BREZELBACH_KEY, (raw) => {
     let state = createBrezelbach();
@@ -101,6 +112,11 @@ function creditInput(passId: string | null, input: RewardInput, device: string, 
       const guild = guildForGame(input.gameId);
       next = startGuildDay(next, device, guild, now);
       reward = { ...reward, guild };
+      // Spielabend (#867): zusätzlich feiern die Wirtsleute, solange es nicht ohnehin ihre Rubrik ist.
+      if (evening && guild !== 'innkeeper') {
+        next = startGuildDay(next, device, 'innkeeper', now);
+        reward = { ...reward, evening: true };
+      }
     }
     // Tagesauftrag des Ausrufers (#844): erfüllt er sich mit dieser Partie, gibt es einmal die Festbrezeln.
     if (!reward.duplicate) {
