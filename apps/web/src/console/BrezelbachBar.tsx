@@ -1,16 +1,17 @@
-import { balance, click, formatPretzels, tick } from '@brett-und-blatt/brezelbach';
-import { useEffect, useRef, useState } from 'react';
+import { balance, click, formatPretzels } from '@brett-und-blatt/brezelbach';
+import { useRef, useState } from 'react';
 import pretzelUrl from '../assets/brezelbach/brezel.webp';
 import { updateBrezelbach, useBrezelbach } from '../lib/brezelbachStore';
 import { deviceCounterId } from '../lib/deviceCounter';
 import { passSyncSoon } from '../lib/playerPass';
 import { navigate, paths, useRoute } from '../lib/router';
 import { sound } from '../lib/sound';
+import { LiveStockText } from './LiveStock';
 
 /*
  * Brezelzähler in der Kopfleiste (#850): der Vorrat von Brezelbach live neben dem Profilbild, die Brezel daneben
  * schlingt beim Antippen eine Brezel, ein Knopf öffnet die Brezelstube (Seite `#/brezelbach`, dort werden Gebäude gekauft).
- * Der Vorrat wird hier nur hochgerechnet (`tick` ohne zu speichern); gutgeschrieben wird weiter auf der Seite, damit
+ * Der Vorrat wird hier nur hochgerechnet (`liveStock`, nichts wird gespeichert); gutgeschrieben wird weiter auf der Seite, damit
  * „Während du weg warst“ dort erhalten bleibt.
  */
 
@@ -22,19 +23,10 @@ export function BrezelbachBar({ compact }: { compact: boolean }) {
   const device = useRef(deviceCounterId()).current;
   const route = useRoute();
   const [pulse, setPulse] = useState(0);
-  const [, setSecond] = useState(0);
   const lastPop = useRef(0);
 
-  // Jede Sekunde neu rechnen, solange die Seite sichtbar ist.
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      if (document.visibilityState === 'visible') setSecond((n) => n + 1);
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, []);
-
-  const stock = balance(state) + tick(state, device, Date.now()).gained;
-  const text = formatPretzels(stock);
+  // Der Vorrat wächst flüssig, ohne dass die Kopfzeile neu zeichnet (`LiveStock.tsx`); das Etikett folgt dem gespeicherten Stand.
+  const text = formatPretzels(balance(state));
 
   const knead = () => {
     updateBrezelbach((s) => click(s, device));
@@ -51,7 +43,7 @@ export function BrezelbachBar({ compact }: { compact: boolean }) {
     <div className="kns-status-bake">
       <button type="button" className="kns-status-pretzel" data-kns-id="header-pretzel" aria-label={`Brezel schlingen. Vorrat: ${text} Brezeln`} onClick={knead}>
         <span className="kns-status-count" aria-hidden="true">
-          {text}
+          <LiveStockText state={state} device={device} />
         </span>
         <span key={pulse} className={pulse > 0 ? 'kns-status-pretzel-art kns-status-pretzel-pop' : 'kns-status-pretzel-art'} aria-hidden="true">
           <img src={pretzelUrl} alt="" decoding="async" draggable={false} />

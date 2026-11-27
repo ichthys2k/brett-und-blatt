@@ -36,6 +36,7 @@ import { sound } from '../../lib/sound';
 import { loadSeenAchievements, saveSeenAchievements, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
+import { LiveStockText } from '../LiveStock';
 import { useInitialFocus } from '../useInitialFocus';
 import { BrezelbachArt, buildingArt, residentArt } from './art';
 import { ALBUM_KEY, sanitizeAlbum } from '../../lib/album';
@@ -218,8 +219,8 @@ export function ConsoleBrezelbach() {
             <BrezelbachArt kind="backdrop" />
             <div className="bzb-stock">
               <p className="bzb-stock-label">Vorrat in der Backstube</p>
-              <p className="bzb-stock-value">
-                {formatPretzels(stock)} <span aria-hidden="true">🥨</span>
+              <p className="bzb-stock-value" aria-label={`${formatPretzels(stock)} Brezeln`}>
+                <LiveStockText state={state} device={device} /> <span aria-hidden="true">🥨</span>
               </p>
               <p className="bzb-stock-rate">{rate > 0 ? `${formatRate(rate)} aus deinen Öfen` : 'Noch backt kein Ofen – schling Brezeln und kauf eine Teigschüssel.'}</p>
             </div>
