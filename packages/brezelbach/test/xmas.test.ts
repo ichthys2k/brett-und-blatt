@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GUILDS, TREATS, balance, buy, buyTreat, canBuyTreat, earnedAchievements, hasTreat, production, treatCost, treatCount, treatFactor, treatsOf, bookReward, canCelebrate, canOpenDoor, celebrate, createBrezelbach, doorIsOpen, doorsTaken, feastIsDone, feastsOpen, guildDayUntil, mergeBrezelbach, openDoor, sameBrezelbach, sanitizeBrezelbach, secondsOn, dayKey, totalEarned, DAILY_CAP_SECONDS, DOOR_SECONDS, xmasOf } from '../src';
+import { GUILDS, SANTA_STEPS, TREATS, buySanta, canBuySanta, santaCost, santaFactor, santaOf, santaPercent, balance, buy, buyTreat, canBuyTreat, earnedAchievements, hasTreat, production, treatCost, treatCount, treatFactor, treatsOf, bookReward, canCelebrate, canOpenDoor, celebrate, createBrezelbach, doorIsOpen, doorsTaken, feastIsDone, feastsOpen, guildDayUntil, mergeBrezelbach, openDoor, sameBrezelbach, sanitizeBrezelbach, secondsOn, dayKey, totalEarned, DAILY_CAP_SECONDS, DOOR_SECONDS, xmasOf } from '../src';
 
 const at = (y: number, m: number, day: number) => new Date(y, m - 1, day, 12).getTime();
 
@@ -128,5 +128,55 @@ describe('Weihnachtsgebäck (W4, #889)', () => {
     let r = rich(now);
     for (const t of TREATS) r = buyTreat(r, 'a', now, t.id);
     expect(earnedAchievements(r)).toContain('weihnachtsbaecker');
+  });
+});
+
+describe('Nikolaus von Brezelbach (W5, #890)', () => {
+  const rich = (now: number) => bookReward(createBrezelbach(), 'a', { sessionId: 's', gameId: 'g', seconds: 60, pretzels: 1e12, now });
+  const now = at(2026, 12, 10);
+
+  it('acht Stufen, Prozente summieren sich auf 24, Preise steigen', () => {
+    expect(SANTA_STEPS).toHaveLength(8);
+    expect(santaPercent(0)).toBe(0);
+    expect(santaPercent(7)).toBe(14);
+    expect(santaPercent(8)).toBe(24);
+    for (let i = 1; i < 8; i += 1) expect(SANTA_STEPS[i]!.floor).toBeGreaterThan(SANTA_STEPS[i - 1]!.floor);
+  });
+
+  it('Stufen nacheinander kaufen, nur in der Saison, bleibt danach', () => {
+    let s = buy(rich(now), 'a', 'dough-bowl', 1);
+    expect(canBuySanta(s, at(2026, 7, 1))).toBe(false);
+    const before = production(s);
+    s = buySanta(s, 'a', now);
+    expect(santaOf(s)).toBe(1);
+    expect(santaFactor(s)).toBeCloseTo(1.02);
+    expect(production(s)).toBeCloseTo(before * 1.02, 8);
+    expect(canBuySanta(s, at(2027, 3, 1))).toBe(false);
+    expect(santaOf(s)).toBe(1);
+  });
+
+  it('Endstufe gibt 10 %, danach gibt es keine weitere Stufe', () => {
+    let s = rich(now);
+    for (let i = 0; i < 8; i += 1) {
+      s = bookReward(s, 'a', { sessionId: `s${i}`, gameId: 'g', seconds: 1, pretzels: 1e13, now });
+      s = buySanta(s, 'a', now);
+    }
+    expect(santaOf(s)).toBe(8);
+    expect(santaFactor(s)).toBeCloseTo(1.24);
+    expect(santaCost(s)).toBeNull();
+    expect(buySanta(s, 'a', now)).toBe(s);
+  });
+
+  it('Gesamtbonus mit Gebäck bleibt unter etwa 40 %', () => {
+    expect(santaPercent(8) + TREATS.length * 1).toBeLessThanOrEqual(40);
+  });
+
+  it('Abgleich: Maximum, nie zurück', () => {
+    const a = buySanta(rich(now), 'a', now);
+    const b = buySanta(buySanta(rich(now), 'a', now), 'a', now);
+    expect(santaOf(mergeBrezelbach(a, b))).toBe(2);
+    expect(santaOf(mergeBrezelbach(b, a))).toBe(2);
+    expect(santaOf(sanitizeBrezelbach({ version: 1, devices: { a: { santa: 99 } }, credited: [] }))).toBe(8);
+    expect(santaOf(sanitizeBrezelbach({ version: 1, devices: { a: { santa: -3 } }, credited: [] }))).toBe(0);
   });
 });

@@ -6,6 +6,7 @@ import { UPGRADES, upgradeById, type Upgrade } from './upgrades';
 import { glazeFactor } from './achievements';
 import { TREATS, TREAT_BITS, TREAT_PERCENT, treatById, type Treat } from './treats';
 import { eventFor } from './events';
+import { SANTA_MAX, santaPercent, santaStep } from './santa';
 
 /*
  * Stand von Brezelbach als reines JSON und reine Funktionen (#822). Kein Bildschirm, keine Uhr, kein Speicher:
@@ -96,6 +97,8 @@ export interface DeviceLedger {
   goldenCount?: number;
   /** Spiel-ids, für die je Backzeit gebucht wurde (#881): sortiert, höchstens `GAMES_EVER_LIMIT`; bleibt beim Aufstieg. */
   gamesEver?: string[];
+  /** Nikolaus von Brezelbach (W5): höchste erreichte Stufe 0–8, wächst nur und bleibt für immer; fehlt bei 0. */
+  santa?: number;
   /** Weihnachtsgebäck (W4): Bitmaske der gesammelten Sorten, wächst nur und bleibt für immer; fehlt, wenn keine. */
   treats?: number;
   /** Weihnachtsbäckerei je Saisonjahr (W3): Türchen und Feste; fehlt, wenn nichts geöffnet wurde. */
@@ -287,7 +290,7 @@ export function buildingRate(state: BrezelbachState, id: BuildingId, glaze: numb
     if (u.kind === 'building') factor *= 2;
     else if (u.source && u.percent) percent += u.percent * owned(state, u.source) * (leagued ? 2 : 1);
   }
-  return building.rate * factor * (1 + percent / 100) * (1 + village / 100) * glaze * rankFactor(rankOf(state)) * treatFactor(state);
+  return building.rate * factor * (1 + percent / 100) * (1 + village / 100) * glaze * rankFactor(rankOf(state)) * treatFactor(state) * santaFactor(state);
 }
 
 /** Brezeln je Sekunde je Zunft (ohne Zunfttag). */
@@ -694,4 +697,34 @@ export function xmasFeastsEver(state: BrezelbachState): number {
     n += (f & 1 ? 1 : 0) + (f & 2 ? 1 : 0);
   }
   return n;
+}
+
+/** Höchste erreichte Stufe des Nikolaus über alle Geräte (0 bis 8). */
+export function santaOf(state: BrezelbachState): number {
+  return Math.min(SANTA_MAX, allLedgers(state).reduce((max, l) => Math.max(max, Math.floor(l.santa ?? 0)), 0));
+}
+
+/** Ertragsfaktor des Nikolaus auf alle Gebäude. */
+export const santaFactor = (state: BrezelbachState): number => 1 + santaPercent(santaOf(state)) / 100;
+
+/** Preis der nächsten Stufe; `null`, wenn die Endstufe erreicht ist. */
+export function santaCost(state: BrezelbachState): number | null {
+  const next = santaStep(santaOf(state) + 1);
+  return next ? Math.ceil(Math.max(next.floor, production(state) * next.minutes * 60)) : null;
+}
+
+/** Kann die nächste Stufe jetzt gekauft werden (Saison, nicht am Ende, genug Brezeln)? */
+export function canBuySanta(state: BrezelbachState, now: number): boolean {
+  const cost = santaCost(state);
+  return cost !== null && eventFor(new Date(now)) !== null && balance(state) >= cost;
+}
+
+/** Kauft die nächste Stufe des Nikolaus auf diesem Gerät; sie bleibt für immer. */
+export function buySanta(state: BrezelbachState, deviceId: string, now: number): BrezelbachState {
+  if (!canBuySanta(state, now)) return state;
+  const cost = santaCost(state)!;
+  const { next, ledger } = withLedger(state, deviceId);
+  ledger.spent += cost;
+  ledger.santa = santaOf(state) + 1;
+  return next;
 }

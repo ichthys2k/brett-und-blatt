@@ -95,3 +95,9 @@ export function treatArt(id: string, emoji: string): ReactNode {
   const src = byName.get(`gebaeck-${id}`);
   return src ? <img className="bzb-treat-img" src={src} alt="" decoding="async" /> : <span className="bzb-art-emoji">{emoji}</span>;
 }
+
+/** Bild einer Stufe des Nikolaus (W5, #890); ohne Bild das Emoji. */
+export function santaArt(step: number, emoji: string): ReactNode {
+  const src = byName.get(`nikolaus-${step}`);
+  return src ? <img className="bzb-santa-img" src={src} alt="" decoding="async" /> : <span className="bzb-art-emoji">{emoji}</span>;
+}

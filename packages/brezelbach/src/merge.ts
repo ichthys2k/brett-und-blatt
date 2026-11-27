@@ -40,7 +40,7 @@ function mergeImports(a: DeviceLedger, b: DeviceLedger): string[] | undefined {
 }
 
 /** Lebenszähler und -mengen (#881): Zähler größerer Wert, Mengen vereinigt – in beiden Zweigen von `mergeLedger`. */
-function mergeLifetime(a: DeviceLedger, b: DeviceLedger): Pick<DeviceLedger, 'heraldCount' | 'gamesEver' | 'goldenCount' | 'privileges' | 'xmas' | 'treats'> {
+function mergeLifetime(a: DeviceLedger, b: DeviceLedger): Pick<DeviceLedger, 'heraldCount' | 'gamesEver' | 'goldenCount' | 'privileges' | 'xmas' | 'treats' | 'santa'> {
   const heraldCount = Math.max(a.heraldCount ?? 0, b.heraldCount ?? 0);
   const gamesEver = [...new Set([...(a.gamesEver ?? []), ...(b.gamesEver ?? [])])].sort().slice(0, GAMES_EVER_LIMIT);
   const privileges: Record<string, 1> = {};
@@ -49,7 +49,8 @@ function mergeLifetime(a: DeviceLedger, b: DeviceLedger): Pick<DeviceLedger, 'he
   const xmas: Record<string, { doors: number; feasts: number }> = {};
   for (const y of new Set([...Object.keys(a.xmas ?? {}), ...Object.keys(b.xmas ?? {})])) xmas[y] = { doors: (a.xmas?.[y]?.doors ?? 0) | (b.xmas?.[y]?.doors ?? 0), feasts: (a.xmas?.[y]?.feasts ?? 0) | (b.xmas?.[y]?.feasts ?? 0) };
   const treats = (a.treats ?? 0) | (b.treats ?? 0);
-  return { ...(treats > 0 ? { treats } : {}), ...(Object.keys(xmas).length > 0 ? { xmas: pruneXmas(xmas) } : {}), ...(Object.keys(privileges).length > 0 ? { privileges } : {}), ...(goldenCount > 0 ? { goldenCount } : {}), ...(heraldCount > 0 ? { heraldCount } : {}), ...(gamesEver.length > 0 ? { gamesEver } : {}) };
+  const santa = Math.max(a.santa ?? 0, b.santa ?? 0);
+  return { ...(santa > 0 ? { santa } : {}), ...(treats > 0 ? { treats } : {}), ...(Object.keys(xmas).length > 0 ? { xmas: pruneXmas(xmas) } : {}), ...(Object.keys(privileges).length > 0 ? { privileges } : {}), ...(goldenCount > 0 ? { goldenCount } : {}), ...(heraldCount > 0 ? { heraldCount } : {}), ...(gamesEver.length > 0 ? { gamesEver } : {}) };
 }
 
 function mergeLedger(a: DeviceLedger | undefined, b: DeviceLedger | undefined): DeviceLedger {

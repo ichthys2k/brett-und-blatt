@@ -1,0 +1,130 @@
+{
+  "beschreibung": "W5 (#890), Vorhaben #820 „Brezelbach blüht“: der Nikolaus von Brezelbach in acht Stufen, ein alter Bär im Gewand des heiligen Nikolaus. Je Motiv eine Variante (Flash), Auswahl durch Cornelius.",
+  "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Brezelbach, a cosy medieval market village famous for its pretzels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+  "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+  "format": "1:1",
+  "ziel": "apps/web/src/assets/brezelbach",
+  "groesse": [
+    320,
+    320
+  ],
+  "qualitaet": 80,
+  "referenzen": [
+    "apps/web/src/assets/brezelbach/bewohner/biber.webp",
+    "apps/web/src/assets/brezelbach/brezel-weihnacht.webp"
+  ],
+  "motive": [
+    {
+      "format": "1:1",
+      "groesse": [
+        320,
+        320
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a gentle old brown bear who is the Saint Nicholas of Brezelbach, a cosy medieval pretzel village in a fairy-tale animal kingdom, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, kind friendly face, reverent and warm, seen full figure from the front at an angle like a small collectible figurine. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, humans, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, tobacco, smoking, drugs, scary, creepy, green on the object itself, background gradient",
+      "id": "nikolaus-1",
+      "titel": "Stufe 1: Bischofsmütze",
+      "prompt": "The old brown bear wears only a tall red and gold bishop mitre hat, nothing else, standing upright and smiling kindly, paws down. Isolated single figurine on a tiny round patch of snow only, absolutely no houses, no scenery, no background objects, the whole background is plain flat green."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        320,
+        320
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a gentle old brown bear who is the Saint Nicholas of Brezelbach, a cosy medieval pretzel village in a fairy-tale animal kingdom, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, kind friendly face, reverent and warm, seen full figure from the front at an angle like a small collectible figurine. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, humans, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, tobacco, smoking, drugs, scary, creepy, green on the object itself, background gradient",
+      "id": "nikolaus-2",
+      "titel": "Stufe 2: Roter Mantel",
+      "prompt": "The old brown bear wears the tall red and gold bishop mitre and a long warm red cloak with white fur trim and a gold clasp, standing in the snow, smiling kindly. Centred, fully inside the image."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        320,
+        320
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a gentle old brown bear who is the Saint Nicholas of Brezelbach, a cosy medieval pretzel village in a fairy-tale animal kingdom, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, kind friendly face, reverent and warm, seen full figure from the front at an angle like a small collectible figurine. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, humans, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, tobacco, smoking, drugs, scary, creepy, green on the object itself, background gradient",
+      "id": "nikolaus-3",
+      "titel": "Stufe 3: Bischofsstab",
+      "prompt": "The old brown bear wears the red and gold mitre and the long red cloak with white fur trim and holds a tall golden bishop crozier with a curled top in one paw, standing in the snow, smiling kindly. Centred, fully inside the image."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        320,
+        320
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a gentle old brown bear who is the Saint Nicholas of Brezelbach, a cosy medieval pretzel village in a fairy-tale animal kingdom, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, kind friendly face, reverent and warm, seen full figure from the front at an angle like a small collectible figurine. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, humans, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, tobacco, smoking, drugs, scary, creepy, green on the object itself, background gradient",
+      "id": "nikolaus-4",
+      "titel": "Stufe 4: Goldenes Buch",
+      "prompt": "The old brown bear in red mitre and red cloak holds a golden crozier in one paw and a large closed golden book in the other, standing in the snow, smiling kindly. Isolated single figurine on a tiny round patch of snow only, absolutely no houses, no scenery, no background objects, the whole background is plain flat green."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        320,
+        320
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a gentle old brown bear who is the Saint Nicholas of Brezelbach, a cosy medieval pretzel village in a fairy-tale animal kingdom, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, kind friendly face, reverent and warm, seen full figure from the front at an angle like a small collectible figurine. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, humans, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, tobacco, smoking, drugs, scary, creepy, green on the object itself, background gradient",
+      "id": "nikolaus-5",
+      "titel": "Stufe 5: Sack mit Gaben",
+      "prompt": "The old brown bear in red mitre and red cloak with golden crozier and golden book carries a big brown cloth sack over one shoulder, from which apples, nuts and a pretzel peek out, standing in the snow, smiling kindly. Centred, fully inside the image."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        320,
+        320
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a gentle old brown bear who is the Saint Nicholas of Brezelbach, a cosy medieval pretzel village in a fairy-tale animal kingdom, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, kind friendly face, reverent and warm, seen full figure from the front at an angle like a small collectible figurine. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, humans, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, tobacco, smoking, drugs, scary, creepy, green on the object itself, background gradient",
+      "id": "nikolaus-6",
+      "titel": "Stufe 6: Schlitten",
+      "prompt": "The old brown bear in red mitre and red cloak stands beside a small wooden sleigh with curled runners that is loaded with sacks of gifts, wrapped parcels and a golden book, snow around, smiling kindly. Centred, fully inside the image."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        320,
+        320
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a gentle old brown bear who is the Saint Nicholas of Brezelbach, a cosy medieval pretzel village in a fairy-tale animal kingdom, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, kind friendly face, reverent and warm, seen full figure from the front at an angle like a small collectible figurine. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, humans, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, tobacco, smoking, drugs, scary, creepy, green on the object itself, background gradient",
+      "id": "nikolaus-7",
+      "titel": "Stufe 7: Esel und Rentiere",
+      "prompt": "The old brown bear in red mitre and red cloak sits on a small wooden sleigh loaded with sacks, pulled by a small grey donkey and two reindeer with red harnesses, seen from the side, smiling kindly. Isolated single figurine on a tiny round patch of snow only, absolutely no houses, no scenery, no background objects, the whole background is plain flat green."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        320,
+        320
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a gentle old brown bear who is the Saint Nicholas of Brezelbach, a cosy medieval pretzel village in a fairy-tale animal kingdom, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, kind friendly face, reverent and warm, seen full figure from the front at an angle like a small collectible figurine. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, humans, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, tobacco, smoking, drugs, scary, creepy, green on the object itself, background gradient",
+      "id": "nikolaus-8",
+      "titel": "Stufe 8: Gabenfest",
+      "prompt": "The old brown bear in red mitre and red cloak with golden crozier stands on the loaded sleigh with donkey and reindeer, surrounded by glowing lanterns on poles, a few fir trees with small candles and falling snow, a festive golden glow, joyful and warm. Centred, fully inside the image."
+    }
+  ]
+}
