@@ -33,6 +33,7 @@ import { Button } from '../components/controls';
 import { CustomCardsOverlay } from '../components/CustomCardsOverlay';
 import { HowToOverlay } from '../components/HowTo';
 import { MoreMenu } from '../components/MoreMenu';
+import { BrezelbachBar } from '../console/BrezelbachBar';
 import { PieceSetQuick } from '../components/PieceSetQuick';
 import { SoundControl } from '../components/SoundControl';
 import { useDismiss } from '../components/useDismiss';
@@ -836,9 +837,11 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
                   {turnClock && <span className="text-center text-[0.7rem] font-semibold leading-tight tabular-nums">{turnClock}</span>}
                 </div>
               )}
+              {!online?.display && <BrezelbachBar inGame stacked />}
               {online?.chat && <div className="relative mt-auto flex flex-none">{online.chat(false)}</div>}
             </>
           )}
+          {collapsedTop && !online?.display && <BrezelbachBar inGame />}
           {collapsedTop && barAction}
           {collapsedTop && online?.chat && <div className="relative flex flex-none">{online.chat(true)}</div>}
         </div>
@@ -893,6 +896,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
               ?
             </Button>
           )}
+          {!collapsedSide && !online?.display && <BrezelbachBar inGame />}
           <SoundControl gameId={info.id} isClient={isClient} ownMusic={info.ownMusic} inBar={around} />
           {session.timed && !result && !online && (
             <Button

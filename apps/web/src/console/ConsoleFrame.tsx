@@ -32,7 +32,7 @@ function ConsoleStatus({ compact }: { compact: boolean }) {
   usePassStartAsk(() => setSwitching(true));
   return (
     <div className="kns-status">
-      <BrezelbachBar compact={compact} />
+      <BrezelbachBar />
       {(profile || passBook.list().length > 0) && (
         // „Wer spielt?“ (#704): Pass wechseln, neu anlegen, mit PIN schützen.
         <button type="button" className="kns-status-pass" aria-label={profile ? `${t('passes.button')}: ${profile.name}` : t('passes.button')} aria-haspopup="dialog" onClick={() => setSwitching(true)}>
