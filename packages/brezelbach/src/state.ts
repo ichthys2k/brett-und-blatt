@@ -1,5 +1,6 @@
 import { BUILDINGS, GUILDS, PRICE_GROWTH, buildingById, type BuildingId, type GuildId } from './buildings';
-import { GUILD_DAY_FACTOR, extendGuildDay } from './guildDays';
+import { GUILD_DAY_FACTOR, GUILD_DAY_MS, extendGuildDay } from './guildDays';
+import { CITY_RANKS, MAX_RANK, rankFactor } from './rights';
 import { UPGRADES, upgradeById, type Upgrade } from './upgrades';
 
 /*
@@ -35,6 +36,20 @@ export interface DayLog {
   games: Record<string, number>;
 }
 
+/** Was ein Aufstieg (#843) aus früheren Abschnitten behält: nur wachsende Werte, damit der Abgleich verlustfrei bleibt. */
+export interface Kept {
+  /** Brezeln, die in früheren Abschnitten gebacken wurden. */
+  earned: number;
+  /** Früher geschlungene Brezeln. */
+  clicks: number;
+  /** Höchster Bestand je Gebäudeart in früheren Abschnitten. */
+  bought: Partial<Record<BuildingId, number>>;
+  /** Früher gekaufte Verbesserungen: Kennung → 1. */
+  upgrades: Record<string, number>;
+  /** Zünfte, die früher einen Zunfttag gefeiert haben: Kennung → 1. */
+  guilds: Partial<Record<GuildId, number>>;
+}
+
 export interface DeviceLedger {
   /** Je verdient: Klicks, Produktion, Backzeit. */
   earned: number;
@@ -52,6 +67,10 @@ export interface DeviceLedger {
   guildUntil?: Partial<Record<GuildId, number>>;
   /** Auf diesem Gerät gekaufte Verbesserungen (#835): Kennung → 1; fehlt, wenn keine. */
   upgrades?: Record<string, number>;
+  /** Stufe des Stadtrechts, in der dieses Kassenbuch zuletzt geschrieben wurde (#843); fehlt bei 0. */
+  rank?: number;
+  /** Aus früheren Abschnitten (nach Aufstiegen); fehlt, wenn es keine gab. */
+  kept?: Kept;
 }
 
 export interface BrezelbachState {
@@ -78,17 +97,57 @@ function withLedger(state: BrezelbachState, deviceId: string): { next: Brezelbac
     days: Object.fromEntries(Object.entries(old.days).map(([day, log]) => [day, { seconds: log.seconds, games: { ...log.games } }])),
     ...(old.guildUntil ? { guildUntil: { ...old.guildUntil } } : {}),
     ...(old.upgrades ? { upgrades: { ...old.upgrades } } : {}),
+    ...(old.kept ? { kept: { ...old.kept, bought: { ...old.kept.bought }, upgrades: { ...old.kept.upgrades }, guilds: { ...old.kept.guilds } } } : {}),
   };
+  // Ein Gerät, das einen Aufstieg eines anderen Geräts verpasst hat, schließt seinen alten Abschnitt jetzt ab.
+  if (rankOfLedger(ledger) < rankOf(state)) startEra(ledger, rankOf(state));
   return { next: { ...state, devices: { ...state.devices, [deviceId]: ledger }, credited: [...state.credited] }, ledger };
 }
 
-const ledgers = (state: BrezelbachState): DeviceLedger[] => Object.values(state.devices);
+const allLedgers = (state: BrezelbachState): DeviceLedger[] => Object.values(state.devices);
+
+const rankOfLedger = (l: DeviceLedger): number => l.rank ?? 0;
+
+/** Aktuelle Stufe des Stadtrechts (#843): die höchste, die ein Gerät erreicht hat. */
+export function rankOf(state: BrezelbachState): number {
+  return Math.min(MAX_RANK, allLedgers(state).reduce((max, l) => Math.max(max, rankOfLedger(l)), 0));
+}
+
+/** Kassenbücher des aktuellen Abschnitts: Geräte, die einen Aufstieg verpasst haben, zählen erst nach ihrem Abschluss. */
+const ledgers = (state: BrezelbachState): DeviceLedger[] => {
+  const rank = rankOf(state);
+  return allLedgers(state).filter((l) => rankOfLedger(l) === rank);
+};
 
 /** Kassenbücher aller Geräte (nur lesen). */
-export const ledgersOf = (state: BrezelbachState): readonly DeviceLedger[] => ledgers(state);
+export const ledgersOf = (state: BrezelbachState): readonly DeviceLedger[] => allLedgers(state);
 
-/** Je verdiente Brezeln über alle Geräte. */
+/** Schließt den bisherigen Abschnitt eines Kassenbuchs ab und beginnt einen neuen auf `rank` (verändert `ledger`). */
+function startEra(ledger: DeviceLedger, rank: number): void {
+  const kept: Kept = ledger.kept ?? { earned: 0, clicks: 0, bought: {}, upgrades: {}, guilds: {} };
+  kept.earned += ledger.earned;
+  kept.clicks += ledger.clicks;
+  for (const [id, n] of Object.entries(ledger.bought)) kept.bought[id as BuildingId] = Math.max(kept.bought[id as BuildingId] ?? 0, n ?? 0);
+  for (const id of Object.keys(ledger.upgrades ?? {})) kept.upgrades[id] = 1;
+  for (const id of Object.keys(ledger.guildUntil ?? {})) kept.guilds[id as GuildId] = 1;
+  ledger.kept = kept;
+  ledger.earned = 0;
+  ledger.spent = 0;
+  ledger.clicks = 0;
+  ledger.bought = {};
+  delete ledger.upgrades;
+  delete ledger.guildUntil;
+  if (rank > 0) ledger.rank = rank;
+  else delete ledger.rank;
+}
+
+/** Je verdiente Brezeln über alle Geräte und alle Abschnitte. */
 export function totalEarned(state: BrezelbachState): number {
+  return allLedgers(state).reduce((sum, l) => sum + l.earned + (l.kept?.earned ?? 0), 0);
+}
+
+/** Brezeln, die im aktuellen Abschnitt gebacken wurden (für den Aufstieg). */
+export function eraEarned(state: BrezelbachState): number {
   return ledgers(state).reduce((sum, l) => sum + l.earned, 0);
 }
 
@@ -97,9 +156,29 @@ export function balance(state: BrezelbachState): number {
   return ledgers(state).reduce((sum, l) => sum + l.earned - l.spent, 0);
 }
 
-/** Geschlungene Brezeln über alle Geräte. */
+/** Geschlungene Brezeln über alle Geräte und Abschnitte. */
 export function totalClicks(state: BrezelbachState): number {
-  return ledgers(state).reduce((sum, l) => sum + l.clicks, 0);
+  return allLedgers(state).reduce((sum, l) => sum + l.clicks + (l.kept?.clicks ?? 0), 0);
+}
+
+/** Höchster Bestand einer Gebäudeart, auch aus früheren Abschnitten (für Bewohner und Erfolge). */
+export function everOwned(state: BrezelbachState, id: BuildingId): number {
+  return allLedgers(state).reduce((sum, l) => sum + Math.max(l.bought[id] ?? 0, l.kept?.bought[id] ?? 0), 0);
+}
+
+/** Alle je gekauften Verbesserungen, auch aus früheren Abschnitten. */
+export function everUpgrades(state: BrezelbachState): string[] {
+  const ids = new Set<string>();
+  for (const l of allLedgers(state)) for (const id of [...Object.keys(l.upgrades ?? {}), ...Object.keys(l.kept?.upgrades ?? {})]) ids.add(id);
+  return [...ids];
+}
+
+/** Hat die Zunft je einen Zunfttag gefeiert (ohne Zunft: irgendeine)? */
+export function everGuildDay(state: BrezelbachState, guild?: GuildId): boolean {
+  return allLedgers(state).some((l) => {
+    const keys = [...Object.keys(l.guildUntil ?? {}), ...Object.keys(l.kept?.guilds ?? {})];
+    return guild ? keys.includes(guild) : keys.length > 0;
+  });
 }
 
 /** Anzahl einer Gebäudeart über alle Geräte. */
@@ -123,7 +202,7 @@ export function buildingRate(state: BrezelbachState, id: BuildingId): number {
     if (u.kind === 'building') factor *= 2;
     else if (u.source && u.percent) percent += u.percent * owned(state, u.source);
   }
-  return building.rate * factor * (1 + percent / 100);
+  return building.rate * factor * (1 + percent / 100) * rankFactor(rankOf(state));
 }
 
 /** Brezeln je Sekunde je Zunft (ohne Zunfttag). */
@@ -193,7 +272,7 @@ export interface TickResult {
  * Beim allerersten Aufruf wird nur die Uhr gestellt.
  */
 export function tick(state: BrezelbachState, deviceId: string, now: number): TickResult {
-  const last = ledgers(state).reduce((max, l) => Math.max(max, l.lastTick), 0);
+  const last = allLedgers(state).reduce((max, l) => Math.max(max, l.lastTick), 0);
   const { next, ledger } = withLedger(state, deviceId);
   ledger.lastTick = Math.max(ledger.lastTick, now);
   if (last <= 0 || now <= last) return { state: next, gained: 0, seconds: 0, capped: false };
@@ -219,12 +298,12 @@ export function dayKey(now: number): string {
 
 /** Gutgeschriebene Backzeit an einem Tag über alle Geräte (Sekunden). */
 export function secondsOn(state: BrezelbachState, day: string): number {
-  return ledgers(state).reduce((sum, l) => sum + (l.days[day]?.seconds ?? 0), 0);
+  return allLedgers(state).reduce((sum, l) => sum + (l.days[day]?.seconds ?? 0), 0);
 }
 
 /** Partien eines Spiels an einem Tag über alle Geräte. */
 export function gamesOn(state: BrezelbachState, day: string, gameId: string): number {
-  return ledgers(state).reduce((sum, l) => sum + (l.days[day]?.games[gameId] ?? 0), 0);
+  return allLedgers(state).reduce((sum, l) => sum + (l.days[day]?.games[gameId] ?? 0), 0);
 }
 
 /** Bucht eine Gutschrift aus Backzeit ins Kassenbuch des Geräts (für `applyReward`). */
@@ -279,5 +358,24 @@ export function buyUpgrade(state: BrezelbachState, deviceId: string, id: string)
   const { next, ledger } = withLedger(state, deviceId);
   ledger.spent += upgrade.cost;
   ledger.upgrades = { ...(ledger.upgrades ?? {}), [id]: 1 };
+  return next;
+}
+
+/** Kann Brezelbach in die nächste Stufe aufsteigen? */
+export function canRise(state: BrezelbachState): boolean {
+  const rank = rankOf(state);
+  return rank < MAX_RANK && eraEarned(state) >= CITY_RANKS[rank + 1]!.need;
+}
+
+/**
+ * Stadtrecht (#843): Brezelbach steigt auf. Vorrat, Gebäude und Verbesserungen beginnen neu, jeder Ertrag backt dauerhaft
+ * mehr, und zum Brezelfest feiern alle Zünfte einen Zunfttag. Bewohner, Stempel und das Tagesbuch bleiben.
+ */
+export function rise(state: BrezelbachState, deviceId: string, now: number): BrezelbachState {
+  if (!canRise(state)) return state;
+  const rank = rankOf(state) + 1;
+  const { next, ledger } = withLedger(state, deviceId);
+  startEra(ledger, rank);
+  ledger.guildUntil = Object.fromEntries(GUILDS.map((g) => [g.id, now + GUILD_DAY_MS])) as Partial<Record<GuildId, number>>;
   return next;
 }

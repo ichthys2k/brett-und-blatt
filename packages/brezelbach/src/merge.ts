@@ -1,5 +1,5 @@
 import { BUILDINGS, GUILDS, type GuildId } from './buildings';
-import { CREDITED_LIMIT, DEVICES_LIMIT, createBrezelbach, pruneDays, type BrezelbachState, type DayLog, type DeviceLedger } from './state';
+import { CREDITED_LIMIT, DEVICES_LIMIT, createBrezelbach, pruneDays, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
 
 /*
  * Abgleich zwischen Geräten (#824, Plan Abschnitt 8): Jedes Gerät führt sein eigenes Kassenbuch mit nur wachsenden
@@ -17,9 +17,34 @@ function mergeDay(a: DayLog | undefined, b: DayLog | undefined): DayLog {
   return { seconds: Math.max(a?.seconds ?? 0, b?.seconds ?? 0), games };
 }
 
+/** Früher Abschnitte (#843): je Zähler der größere Wert, Mengen vereinigt. */
+function mergeKept(a: Kept | undefined, b: Kept | undefined): Kept | undefined {
+  if (!a && !b) return undefined;
+  const bought: Kept['bought'] = {};
+  for (const { id } of BUILDINGS) {
+    const n = Math.max(a?.bought[id] ?? 0, b?.bought[id] ?? 0);
+    if (n > 0) bought[id] = n;
+  }
+  const guilds: Kept['guilds'] = {};
+  for (const g of GUILDS) if (a?.guilds[g.id] || b?.guilds[g.id]) guilds[g.id] = 1;
+  const upgrades: Kept['upgrades'] = {};
+  for (const id of new Set([...Object.keys(a?.upgrades ?? {}), ...Object.keys(b?.upgrades ?? {})])) upgrades[id] = 1;
+  return { earned: Math.max(a?.earned ?? 0, b?.earned ?? 0), clicks: Math.max(a?.clicks ?? 0, b?.clicks ?? 0), bought, upgrades, guilds };
+}
+
 function mergeLedger(a: DeviceLedger | undefined, b: DeviceLedger | undefined): DeviceLedger {
   if (!a) return structuredCloneLedger(b!);
   if (!b) return structuredCloneLedger(a);
+  const rankA = a.rank ?? 0;
+  const rankB = b.rank ?? 0;
+  // Eine höhere Stufe gewinnt als Ganzes: ein Aufstieg beginnt das Backen neu, ältere Zähler dürfen es nicht zurückbringen.
+  if (rankA !== rankB) {
+    const high = structuredCloneLedger(rankA > rankB ? a : b);
+    const days: Record<string, DayLog> = {};
+    for (const day of new Set([...Object.keys(a.days), ...Object.keys(b.days)])) days[day] = mergeDay(a.days[day], b.days[day]);
+    const kept = mergeKept(a.kept, b.kept);
+    return { ...high, lastTick: Math.max(a.lastTick, b.lastTick), days: pruneDays(days), ...(kept ? { kept } : {}) };
+  }
   const bought: DeviceLedger['bought'] = {};
   for (const { id } of BUILDINGS) {
     const n = Math.max(a.bought[id] ?? 0, b.bought[id] ?? 0);
@@ -34,7 +59,10 @@ function mergeLedger(a: DeviceLedger | undefined, b: DeviceLedger | undefined): 
   }
   const upgrades: Record<string, number> = {};
   for (const id of new Set([...Object.keys(a.upgrades ?? {}), ...Object.keys(b.upgrades ?? {})])) upgrades[id] = 1;
+  const kept = mergeKept(a.kept, b.kept);
   return {
+    ...(rankA > 0 ? { rank: rankA } : {}),
+    ...(kept ? { kept } : {}),
     ...(Object.keys(guildUntil).length > 0 ? { guildUntil } : {}),
     ...(Object.keys(upgrades).length > 0 ? { upgrades } : {}),
     earned: Math.max(a.earned, b.earned),
@@ -53,6 +81,7 @@ function structuredCloneLedger(l: DeviceLedger): DeviceLedger {
     days: Object.fromEntries(Object.entries(l.days).map(([day, log]) => [day, { seconds: log.seconds, games: { ...log.games } }])),
     ...(l.guildUntil ? { guildUntil: { ...l.guildUntil } } : {}),
     ...(l.upgrades ? { upgrades: { ...l.upgrades } } : {}),
+    ...(l.kept ? { kept: { ...l.kept, bought: { ...l.kept.bought }, upgrades: { ...l.kept.upgrades }, guilds: { ...l.kept.guilds } } } : {}),
   };
 }
 

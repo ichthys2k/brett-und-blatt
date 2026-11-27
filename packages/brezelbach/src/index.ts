@@ -6,6 +6,7 @@
 
 export * from './buildings';
 export * from './guildDays';
+export * from './rights';
 export * from './upgrades';
 export * from './residents';
 export * from './achievements';

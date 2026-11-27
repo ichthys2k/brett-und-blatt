@@ -1,5 +1,6 @@
 import {
   BUILDINGS,
+  CITY_RANKS,
   GUILDS,
   OFFLINE_CAP_SECONDS,
   ACHIEVEMENTS,
@@ -9,6 +10,10 @@ import {
   UPGRADES,
   buildingRate,
   buyUpgrade,
+  canRise,
+  eraEarned,
+  rankOf,
+  rise,
   canBuyUpgrade,
   guildDayUntil,
   hasUpgrade,
@@ -27,7 +32,7 @@ import {
   totalClicks,
   type Building,
 } from '@brett-und-blatt/brezelbach';
-import { KnsBanner, KnsButton, KnsList, KnsListItem, KnsPage, KnsSection } from '@brett-und-blatt/ui';
+import { askConfirm, KnsBanner, KnsButton, KnsList, KnsListItem, KnsPage, KnsSection } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { deviceCounterId } from '../../lib/deviceCounter';
 import { passSyncSoon } from '../../lib/playerPass';
@@ -75,6 +80,7 @@ export function ConsoleBrezelbach() {
   const [pulse, setPulse] = useState(0);
   const [newcomers, setNewcomers] = useState<string[]>([]);
   const [newStamps, setNewStamps] = useState<string[]>([]);
+  const [fest, setFest] = useState<number | null>(null);
   useInitialFocus(ref, 'brezelbach', true, true);
   // Klänge (#838): vorhandene aus dem Katalog; Musik aus der Narrenhof-Playlist (`music.json`).
   useGameMusic('brezelbach');
@@ -167,6 +173,28 @@ export function ConsoleBrezelbach() {
     passSyncSoon(5000);
   };
 
+  // Stadtrecht (#843): freiwilliger Aufstieg, das Backen beginnt neu, der Bonus bleibt.
+  const rank = rankOf(state);
+  const city = CITY_RANKS[rank]!;
+  const nextCity = CITY_RANKS[rank + 1];
+  const mayRise = canRise(state);
+  const ascend = async () => {
+    if (!nextCity) return;
+    const ok = await askConfirm({
+      title: `Zum ${nextCity.name} aufsteigen?`,
+      text: 'Das Backen beginnt neu: Vorrat, Gebäude und Verbesserungen fangen wieder an. Dafür backt jedes Gebäude dauerhaft 25 % mehr. Bewohner und Stempel bleiben, und alle Zünfte feiern ein Brezelfest.',
+      action: `Aufsteigen`,
+    });
+    if (!ok) return;
+    const before = updateBrezelbach((s) => tick(s, device, Date.now()).state);
+    const after = updateBrezelbach((s) => rise(s, device, Date.now()));
+    if (after !== before) {
+      setFest(rankOf(after));
+      sound.play('nh-herold');
+      passSyncSoon(2000);
+    }
+  };
+
   // Zunfttage (#834): laufende, mit Restzeit und den Gebäuden der Zunft.
   const guildDays = GUILDS.map((guild) => ({ guild, left: guildDayUntil(state, guild.id) - now, buildings: BUILDINGS.filter((b) => b.guild === guild.id) })).filter((g) => g.left > 0);
   // Verbesserungen (#835): freigeschaltete, noch nicht gekaufte, die günstigsten zuerst.
@@ -214,6 +242,12 @@ export function ConsoleBrezelbach() {
             </KnsBanner>
           )}
 
+          {fest !== null && (
+            <KnsBanner className="bzb-away" tone="success" title={`Brezelfest! Brezelbach ist jetzt ein ${CITY_RANKS[fest]?.name ?? ''}.`} onClose={() => setFest(null)}>
+              {CITY_RANKS[fest]?.text} Alle Zünfte feiern einen Zunfttag, und jedes Gebäude backt dauerhaft mehr.
+            </KnsBanner>
+          )}
+
           <section className="bzb-bakery" aria-label="Backstube">
             <BrezelbachArt kind="backdrop" />
             <div className="bzb-stock">
@@ -255,6 +289,25 @@ export function ConsoleBrezelbach() {
                   />
                 ))}
               </KnsList>
+            </KnsSection>
+          )}
+
+          {(rank > 0 || mayRise || eraEarned(state) >= (CITY_RANKS[1]?.need ?? Infinity) / 100) && (
+            <KnsSection title="Stadtrecht" hint={`${city.emoji} ${city.name}${rank > 0 ? ` – alle Gebäude backen ${rank * 25} % mehr` : ''}`}>
+              {nextCity ? (
+                <div className="bzb-earn">
+                  <p>
+                    {mayRise
+                      ? `Brezelbach darf zum ${nextCity.name} aufsteigen! Das Backen beginnt dann neu, dafür backt jedes Gebäude dauerhaft 25 % mehr.`
+                      : `Backst du in diesem Abschnitt ${formatPretzels(nextCity.need)} Brezeln, darf Brezelbach zum ${nextCity.name} aufsteigen – bisher ${formatPretzels(eraEarned(state))}. Es eilt nicht.`}
+                  </p>
+                  <KnsButton variant="primary" data-kns-id="rise" disabled={!mayRise} onClick={() => void ascend()}>
+                    {`Zum ${nextCity.name} aufsteigen`}
+                  </KnsButton>
+                </div>
+              ) : (
+                <p className="bzb-hidden">Brezelbach ist die Residenzstadt – höher hinaus geht es nicht. Alle Gebäude backen dauerhaft doppelt.</p>
+              )}
             </KnsSection>
           )}
 

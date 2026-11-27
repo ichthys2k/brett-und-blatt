@@ -1,6 +1,7 @@
 import { GUILDS, isBuildingId, type BuildingId, type GuildId } from './buildings';
 import { isUpgradeId } from './upgrades';
-import { CREDITED_LIMIT, DEVICES_LIMIT, STATE_VERSION, createBrezelbach, pruneDays, type BrezelbachState, type DayLog, type DeviceLedger } from './state';
+import { MAX_RANK } from './rights';
+import { CREDITED_LIMIT, DEVICES_LIMIT, STATE_VERSION, createBrezelbach, pruneDays, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
 
 /*
  * Macht aus fremden Daten (Speicher, Abgleich, Hand eines Neugierigen) einen gültigen Stand. Unbekanntes fällt weg,
@@ -58,7 +59,28 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
     for (const [id, n] of Object.entries(raw.upgrades)) if (isUpgradeId(id) && count(n) > 0) ups[id] = 1;
     if (Object.keys(ups).length > 0) ledger.upgrades = ups;
   }
+  const rank = Math.min(MAX_RANK, count(raw.rank));
+  if (rank > 0) ledger.rank = rank;
+  const kept = sanitizeKept(raw.kept);
+  if (kept) ledger.kept = kept;
   return ledger;
+}
+
+/** Aus früheren Abschnitten (#843); `undefined`, wenn nichts da ist. */
+function sanitizeKept(raw: unknown): Kept | undefined {
+  if (!isRecord(raw)) return undefined;
+  const kept: Kept = { earned: amount(raw.earned), clicks: count(raw.clicks), bought: {}, upgrades: {}, guilds: {} };
+  if (isRecord(raw.bought)) {
+    for (const [id, n] of Object.entries(raw.bought)) if (isBuildingId(id) && count(n) > 0) kept.bought[id as BuildingId] = count(n);
+  }
+  if (isRecord(raw.upgrades)) {
+    for (const [id, n] of Object.entries(raw.upgrades)) if (isUpgradeId(id) && count(n) > 0) kept.upgrades[id] = 1;
+  }
+  if (isRecord(raw.guilds)) {
+    for (const g of GUILDS) if (count(raw.guilds[g.id]) > 0) kept.guilds[g.id] = 1;
+  }
+  const empty = kept.earned === 0 && kept.clicks === 0 && Object.keys(kept.bought).length + Object.keys(kept.upgrades).length + Object.keys(kept.guilds).length === 0;
+  return empty ? undefined : kept;
 }
 
 export function sanitizeBrezelbach(raw: unknown): BrezelbachState {
