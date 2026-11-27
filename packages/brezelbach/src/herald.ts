@@ -54,11 +54,32 @@ export const HERALD_ORDERS: readonly HeraldOrder[] = [
   { id: 'sechs', text: 'Heute ist Festtag in Brezelbach! Sechs Partien, und der Ausrufer verteilt Festbrezeln.', task: 'Spiele sechs Partien.', rule: { kind: 'plays', n: 6 } },
 ];
 
-/** Der Auftrag eines Tages (`JJJJ-MM-TT`): allein aus dem Datum, sonst nichts. */
-export function orderOfDay(day: string): HeraldOrder {
+/**
+ * Weihnachtsaufträge (W7, #892): In der Weihnachtsbäckerei verkündet der Ausrufer eigene Aufträge. Die Texte sind
+ * kulturell gehalten (Winter, Backen, Markt), ohne religiöse Aussagen; die Regeln sind dieselben wie sonst.
+ */
+export const WINTER_ORDERS: readonly HeraldOrder[] = [
+  { id: 'winter-plaetzchen', text: 'Der Duft von Zimt zieht durchs Dorf! Zwei Partien heute, dann schickt die Bäckerin eine Festbrezel.', task: 'Spiele zwei Partien.', rule: { kind: 'plays', n: 2 } },
+  { id: 'winter-schnee', text: 'Der Schnee liegt kniehoch! Wer heute drei verschiedene Spiele spielt, bekommt eine Festbrezel zum Aufwärmen.', task: 'Spiele drei verschiedene Spiele.', rule: { kind: 'distinct', n: 3 } },
+  { id: 'winter-kamin', text: 'Am Kamin ist noch ein Platz frei: Eine Partie Strategie & Brett, dann wärmt dich die Festbrezel.', task: 'Spiele ein Spiel aus Strategie & Brett.', rule: { kind: 'guild', guild: 'miller', n: 1 } },
+  { id: 'winter-gewuerze', text: 'Die Krämerin wiegt Zimt und Nelken ab und braucht jemanden zum Rechnen: Eine Mathe-Partie bringt heute die Festbrezel.', task: 'Spiele ein Mathe-Spiel.', rule: { kind: 'guild', guild: 'merchant', n: 1 } },
+  { id: 'winter-taverne', text: 'In der Taverne glüht der Ofen und die Karten liegen bereit! Eine Partie Karten oder Familienspiel, und die Festbrezel gehört dir.', task: 'Spiele ein Karten- oder Familienspiel.', rule: { kind: 'guild', guild: 'innkeeper', n: 1 } },
+  { id: 'winter-kloster', text: 'Im Kloster brennt das Licht bis spät in die Nacht: Eine Lernrunde oder ein Quiz bringt heute eine Festbrezel.', task: 'Spiele eine Lernrunde oder das Bibel-Quiz.', rule: { kind: 'guild', guild: 'monastery', n: 1 } },
+  { id: 'winter-hof', text: 'König Nobel gibt einen Winterball und sucht Unterhaltung! Eine Partie Narrenhof oder Drachenspiel, und der Hof schickt eine Festbrezel.', task: 'Spiele Narrenhof oder Drachenspiel.', rule: { kind: 'guild', guild: 'court', n: 1 } },
+  { id: 'winter-schlitten', text: 'Auf dem Schlitten geht es den Berg hinunter, und danach vier Partien am warmen Ofen – dafür gibt es eine Festbrezel.', task: 'Spiele vier Partien.', rule: { kind: 'plays', n: 4 } },
+  { id: 'winter-sterne', text: 'Der Himmel ist klar und die Rubriken sind es auch: Spiele aus zwei verschiedenen Rubriken, und der Ausrufer spendiert eine Festbrezel.', task: 'Spiele Spiele aus zwei verschiedenen Rubriken.', rule: { kind: 'guilds', n: 2 } },
+  { id: 'winter-markt', text: 'Der Wintermarkt hat geöffnet! Drei Partien heute, dann gibt es Festbrezeln für alle, die dabei waren.', task: 'Spiele drei Partien.', rule: { kind: 'plays', n: 3 } },
+];
+
+/**
+ * Der Auftrag eines Tages (`JJJJ-MM-TT`): allein aus dem Datum, sonst nichts. In der Weihnachtsbäckerei (`event`)
+ * aus den Weihnachtsaufträgen, sonst aus den gewöhnlichen.
+ */
+export function orderOfDay(day: string, event?: 'weihnacht' | null): HeraldOrder {
   let hash = 2166136261;
   for (let i = 0; i < day.length; i += 1) hash = Math.imul(hash ^ day.charCodeAt(i), 16777619) >>> 0;
-  return HERALD_ORDERS[hash % HERALD_ORDERS.length]!;
+  const pool = event === 'weihnacht' ? WINTER_ORDERS : HERALD_ORDERS;
+  return pool[hash % pool.length]!;
 }
 
 export interface OrderProgress {
@@ -107,9 +128,10 @@ export function claimHerald(
   now: number,
   day: string,
   guildOf: (gameId: string) => GuildId,
+  event?: 'weihnacht' | null,
 ): { state: BrezelbachState; reward: HeraldReward | null } {
   if (heraldDone(state, day)) return { state, reward: null };
-  const order = orderOfDay(day);
+  const order = orderOfDay(day, event);
   if (!orderProgress(state, order, day, guildOf).complete) return { state, reward: null };
   const seconds = Math.max(0, Math.min(HERALD_REWARD_SECONDS, DAILY_CAP_SECONDS - secondsOn(state, day)));
   const pretzels = seconds > 0 ? Math.max(production(state, now) * seconds, (MIN_PRETZELS_PER_MINUTE * seconds) / 60) : 0;

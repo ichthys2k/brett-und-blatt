@@ -36,7 +36,7 @@ export function AdventCalendar({ state, now, device }: { state: BrezelbachState;
     const got = reward as XmasReward | null;
     if (!got) return;
     setNotice(message(got));
-    sound.play('nh-herold');
+    sound.play(got.kind === 'door' ? 'nh-schellen-kurz' : 'nh-schellen-lang');
     passSyncSoon(2000);
   };
 

@@ -36,6 +36,7 @@ import {
   eraEarned,
   heraldDone,
   orderOfDay,
+  winterSaying,
   orderProgress,
   rankOf,
   rise,
@@ -290,7 +291,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
 
   // Ausrufer (#844): der Auftrag des Tages, allein aus dem Datum.
   const today = dayKey(now);
-  const order = orderOfDay(today);
+  const order = orderOfDay(today, seasonEvent);
   const orderState = orderProgress(state, order, today, guildForGame);
   const orderPaid = heraldDone(state, today);
 
@@ -567,7 +568,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                     </span>
                     <span className="bzb-resident-text">
                       <strong>{r.name}</strong>
-                      <span>{r.text}</span>
+                      <span>{seasonEvent ? winterSaying(r) : r.text}</span>
                     </span>
                   </li>
                 ))}

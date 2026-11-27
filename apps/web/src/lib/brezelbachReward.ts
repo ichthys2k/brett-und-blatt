@@ -1,3 +1,4 @@
+import { currentSeasonEvent } from './seasonEvent';
 import { GUILDS, applyReward, claimHerald, createBrezelbach, dayKey, formatDuration, formatPretzels, sanitizeBrezelbach, startGuildDay, type GuildId, type HeraldReward, type Opponent, type Reward, type RewardInput } from '@brett-und-blatt/brezelbach';
 import { guildForGame } from './brezelbachGuilds';
 import { addClassContribution, brezelbachAllowed } from './classFlags';
@@ -120,7 +121,7 @@ function creditInput(passId: string | null, input: RewardInput, device: string, 
     }
     // Tagesauftrag des Ausrufers (#844): erfüllt er sich mit dieser Partie, gibt es einmal die Festbrezeln.
     if (!reward.duplicate) {
-      const claimed = claimHerald(next, device, now, dayKey(now), guildForGame);
+      const claimed = claimHerald(next, device, now, dayKey(now), guildForGame, currentSeasonEvent(new Date(now)));
       next = claimed.state;
       if (claimed.reward) reward = { ...reward, herald: claimed.reward };
     }

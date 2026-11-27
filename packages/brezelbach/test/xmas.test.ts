@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { GUILDS, SANTA_STEPS, TREATS, buySanta, canBuySanta, santaCost, santaFactor, santaOf, santaPercent, balance, buy, buyTreat, canBuyTreat, earnedAchievements, hasTreat, production, treatCost, treatCount, treatFactor, treatsOf, bookReward, canCelebrate, canOpenDoor, celebrate, createBrezelbach, doorIsOpen, doorsTaken, feastIsDone, feastsOpen, guildDayUntil, mergeBrezelbach, openDoor, sameBrezelbach, sanitizeBrezelbach, secondsOn, dayKey, totalEarned, DAILY_CAP_SECONDS, DOOR_SECONDS, xmasOf } from '../src';
+import { HERALD_ORDERS, RESIDENTS, WINTER_ORDERS, WINTER_SAYINGS, claimHerald, orderOfDay, winterSaying, GUILDS, SANTA_STEPS, TREATS, buySanta, canBuySanta, santaCost, santaFactor, santaOf, santaPercent, balance, buy, buyTreat, canBuyTreat, earnedAchievements, hasTreat, production, treatCost, treatCount, treatFactor, treatsOf, bookReward, canCelebrate, canOpenDoor, celebrate, createBrezelbach, doorIsOpen, doorsTaken, feastIsDone, feastsOpen, guildDayUntil, mergeBrezelbach, openDoor, sameBrezelbach, sanitizeBrezelbach, secondsOn, dayKey, totalEarned, DAILY_CAP_SECONDS, DOOR_SECONDS, xmasOf } from '../src';
 
+const now0 = new Date(2026, 11, 10, 12).getTime();
 const at = (y: number, m: number, day: number) => new Date(y, m - 1, day, 12).getTime();
 
 describe('Adventskalender und Feste (W3, #888)', () => {
@@ -178,5 +179,46 @@ describe('Nikolaus von Brezelbach (W5, #890)', () => {
     expect(santaOf(mergeBrezelbach(b, a))).toBe(2);
     expect(santaOf(sanitizeBrezelbach({ version: 1, devices: { a: { santa: 99 } }, credited: [] }))).toBe(8);
     expect(santaOf(sanitizeBrezelbach({ version: 1, devices: { a: { santa: -3 } }, credited: [] }))).toBe(0);
+  });
+});
+
+describe('Weihnachtsaufträge und Wintersprüche (W7, #892)', () => {
+  it('in der Saison kommt der Auftrag aus den Weihnachtsaufträgen, allein aus dem Datum', () => {
+    expect(WINTER_ORDERS).toHaveLength(10);
+    expect(new Set(WINTER_ORDERS.map((o) => o.id)).size).toBe(10);
+    for (const d of ['2026-12-01', '2026-12-24', '2027-01-03']) {
+      const o = orderOfDay(d, 'weihnacht');
+      expect(WINTER_ORDERS).toContain(o);
+      expect(orderOfDay(d, 'weihnacht')).toBe(o);
+      expect(HERALD_ORDERS).toContain(orderOfDay(d));
+      expect(HERALD_ORDERS).toContain(orderOfDay(d, null));
+    }
+  });
+
+  it('jeder Weihnachtsauftrag ist erfüllbar und trägt einen Text ohne leere Felder', () => {
+    for (const o of WINTER_ORDERS) {
+      expect(o.text.length).toBeGreaterThan(20);
+      expect(o.task.length).toBeGreaterThan(5);
+      expect(o.rule.n).toBeGreaterThan(0);
+    }
+  });
+
+  it('der Tagesauftrag zahlt in der Saison nach dem Weihnachtsauftrag', () => {
+    const day = '2026-12-10';
+    const order = orderOfDay(day, 'weihnacht');
+    let s = createBrezelbach();
+    const guildOf = () => 'innkeeper' as const;
+    expect(claimHerald(s, 'a', now0, day, guildOf, 'weihnacht').reward).toBeNull();
+    // genug Partien eintragen, um jede Regel zu erfüllen
+    for (let i = 0; i < 6; i += 1) s = bookReward(s, 'a', { sessionId: `s${i}`, gameId: `g${i}`, seconds: 60, pretzels: 1, now: now0 });
+    const done = claimHerald(s, 'a', now0, day, (id) => (['miller', 'merchant', 'innkeeper', 'monastery', 'court'] as const)[Number(id.slice(1)) % 5]!, 'weihnacht');
+    expect(done.reward?.order.id).toBe(order.id);
+  });
+
+  it('jeder Bewohner hat einen Winterspruch', () => {
+    for (const r of RESIDENTS) {
+      expect(WINTER_SAYINGS[r.id], r.id).toBeTruthy();
+      expect(winterSaying(r)).toBe(WINTER_SAYINGS[r.id]);
+    }
   });
 });
