@@ -330,7 +330,11 @@ export function configureClass(state: ClassState, token: unknown, change: { name
   if (typeof change.approval === 'boolean') state.approval = change.approval;
   if (typeof change.leaderboard === 'boolean') state.leaderboard = change.leaderboard;
   if (typeof change.frames === 'boolean') state.frames = change.frames;
-  if (typeof change.brezelbach === 'boolean') state.brezelbach = change.brezelbach;
+  if (typeof change.brezelbach === 'boolean') {
+    state.brezelbach = change.brezelbach;
+    // Abgeschaltet: auch das Dorf fällt aus den vorhandenen Karten.
+    if (!change.brezelbach) for (const member of Object.values(state.members)) if (member.card?.village) delete member.card.village;
+  }
   if (typeof change.learning === 'boolean') {
     state.learning = change.learning;
     // Wird der Lernstand ausgeschaltet, fällt alles Abgelegte weg (der Server löscht die Daten, siehe `ClassRoom`).
@@ -350,7 +354,8 @@ export function configureClass(state: ClassState, token: unknown, change: { name
 export const mayDissolve = (state: ClassState, token: unknown): boolean => validToken(token) && state.members[token]?.lead === true;
 export const isClassExpired = (state: ClassState, now: number): boolean => now >= state.lastActive + CLASS_TTL_MS;
 
-export const sectionsOf = (state: ClassState): CardSections => ({ ...DEFAULT_CARD_SECTIONS, ...state.sections });
+/** Was die Karten zeigen dürfen; ist Brezelbach abgeschaltet (#856), fehlt auch der Brezelbach-Abschnitt. */
+export const sectionsOf = (state: ClassState): CardSections => ({ ...DEFAULT_CARD_SECTIONS, ...state.sections, ...(state.brezelbach === false ? { brezelbach: false } : {}) });
 
 /** Legt die eigene Klassenkarte ab; die Klasse bestimmt, was sie enthalten darf. */
 export function putCard(state: ClassState, token: unknown, card: unknown, now: number): Outcome {

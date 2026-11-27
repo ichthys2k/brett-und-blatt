@@ -1,5 +1,5 @@
 import { CARD_SECTIONS, CLASS_GOALS, classGoalById, classStamps, type CardSection, type ClassView } from '@brett-und-blatt/online';
-import { formatDuration } from '@brett-und-blatt/brezelbach';
+import { CITY_RANKS, formatDuration, villageScore } from '@brett-und-blatt/brezelbach';
 import { parseCrest } from '@brett-und-blatt/engine';
 import { KnsActionRow, KnsBanner, KnsButton, KnsCode, KnsConfirm, KnsDialog, KnsEmpty, KnsField, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsSplit, KnsTextRow, KnsToggleRow, PlayerCrest } from '@brett-und-blatt/ui';
 import { useState } from 'react';
@@ -30,8 +30,8 @@ type Tab = 'overview' | 'members' | 'wall' | 'learning' | 'lead';
 const ICONS: Record<Tab, string> = { overview: '🏠', members: '👥', wall: '🎖️', learning: '📚', lead: '🛠' };
 const LABELS: Record<Tab, string> = { overview: 'Übersicht', members: 'Mitglieder', wall: 'Stempel & Rangliste', learning: 'Lernen', lead: 'Leitung' };
 
-const SECTION_LABELS: Record<CardSection, string> = { stamps: 'Stempel (Stempelwand)', trophies: 'Pokale', favorites: 'Lieblingsspiele', album: 'Album-Fortschritt', botRating: 'Bot-Wertung' };
-const MEMBER_SECTION_LABELS: Record<CardSection, string> = { stamps: 'Stempel', trophies: 'Pokale', favorites: 'Lieblingsspiele', album: 'Album-Fortschritt', botRating: 'Bot-Wertung' };
+const SECTION_LABELS: Record<CardSection, string> = { stamps: 'Stempel (Stempelwand)', trophies: 'Pokale', favorites: 'Lieblingsspiele', album: 'Album-Fortschritt', botRating: 'Bot-Wertung', brezelbach: 'Brezelbach (Dorf: Stufe, Bewohner, Stempel)' };
+const MEMBER_SECTION_LABELS: Record<CardSection, string> = { stamps: 'Stempel', trophies: 'Pokale', favorites: 'Lieblingsspiele', album: 'Album-Fortschritt', botRating: 'Bot-Wertung', brezelbach: 'Brezelbach-Dorf' };
 const gameName = (id: string) => findGame(id)?.name ?? id;
 
 /**
@@ -287,6 +287,7 @@ function ClassMembers({ code, view, apply, onVisibility, onMessage }: { code: st
               ))}
               {member.card.trophies && member.card.trophies.length > 0 && <KnsInfoRow label="🏆 Pokale" value={member.card.trophies.map((t) => `${gameName(t.gameId)} ${t.count}`).join(' · ')} />}
               {member.card.favorites && member.card.favorites.length > 0 && <KnsInfoRow label="⭐ Lieblingsspiele" value={member.card.favorites.map(gameName).join(' · ')} />}
+              {member.card.village && <KnsInfoRow label="🏘️ Brezelbach" value={villageText(member.card.village)} />}
               {member.card.album && member.card.album.length > 0 && <KnsInfoRow label="📖 Album" value={member.card.album.map((a) => `${gameName(a.gameId)} (${a.count} ${a.count === 1 ? 'Fund' : 'Funde'})`).join(' · ')} />}
               {member.card.botRating?.map((b) => (
                 <KnsInfoRow key={`bot-${b.gameId}`} label={`🤖 ${gameName(b.gameId)}`} value={b.rating ? `${b.rating} Elo` : 'Noch keine Wertung'} hint={`${b.games} ${b.games === 1 ? 'Partie' : 'Partien'}${typeof b.wins === 'number' ? `, ${b.wins} Siege` : ''}`} />
@@ -312,12 +313,24 @@ function ClassMembers({ code, view, apply, onVisibility, onMessage }: { code: st
   );
 }
 
+/** „Städtchen · 5 Bewohner · 7 Stempel“ aus dem Dorf einer Klassenkarte. */
+function villageText(village: { rank: number; residents: number; stamps: number }): string {
+  const city = CITY_RANKS[Math.min(village.rank, CITY_RANKS.length - 1)]!;
+  return `${city.emoji} ${city.name} · ${village.residents} Bewohner · ${village.stamps} Stempel`;
+}
+
 /** Stempelwand und Rangliste (wenn die Leitung sie zeigt). */
 export function ClassWall({ view }: { view: ClassView }) {
   const games = view.sections.stamps ? [...new Set(view.members.flatMap((m) => m.card?.stamps?.map((s) => s.gameId) ?? []))] : [];
   const shared = classStamps(view.members.map((m) => m.card));
   const board = view.leaderboard ? classLeaderboard(view, gameName) : [];
-  if (games.length === 0 && board.length === 0) return <KnsEmpty icon="🎖️" title="Noch keine Stempel und keine Rangliste." text="Sobald Mitglieder spielen und ihre Karte zeigen, erscheint hier die Wand." />;
+  // Dörfer (#858): nur mit dem Brezelbach-Abschnitt der Klasse; Rangfolge nur, wenn die Leitung die Rangliste zeigt, sonst alphabetisch.
+  const villages = view.sections.brezelbach
+    ? view.members
+        .flatMap((m) => (m.card?.village ? [{ member: m, village: m.card.village }] : []))
+        .sort((a, b) => (view.leaderboard ? villageScore(b.village) - villageScore(a.village) : 0) || a.member.name.localeCompare(b.member.name))
+    : [];
+  if (games.length === 0 && board.length === 0 && villages.length === 0) return <KnsEmpty icon="🎖️" title="Noch keine Stempel und keine Rangliste." text="Sobald Mitglieder spielen und ihre Karte zeigen, erscheint hier die Wand." />;
   return (
     <>
       {shared.length > 0 && (
@@ -344,6 +357,13 @@ export function ClassWall({ view }: { view: ClassView }) {
                 })
                 .join('  ')}
             />
+          ))}
+        </KnsSection>
+      )}
+      {villages.length > 0 && (
+        <KnsSection title="🏘️ Dörfer der Klasse" hint={view.leaderboard ? 'Stufe, Stempel und Bewohner – geordnet' : 'Jedes Dorf wächst in seinem eigenen Tempo'}>
+          {villages.map(({ member: m, village }) => (
+            <KnsInfoRow key={m.id} label={`${m.avatar} ${m.name}`} value={villageText(village)} />
           ))}
         </KnsSection>
       )}
