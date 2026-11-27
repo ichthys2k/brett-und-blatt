@@ -19,6 +19,11 @@ Gebaut und, bis auf W8 und W9, veröffentlicht sind **W1 bis W9** (Einträge in 
 | W9 | Schneezauber über die ganze Seite, Schneehaube, Schalter „Schnee“ | #894 | gemergt, CI läuft |
 | W10 | Weihnachtsmusik: Playlist „Weihnachtsbäckerei“, nur Saison und Brezelbach-Seite | #895 | wartet auf Stücke |
 
+**Vor dem 1. Advent testen**
+- `?saison=weihnacht` an der Adresse schaltet nur die Optik der Saison ein (Weihnachtsbäckerei, Schnee, Stern, Aufträge, Sprüche); `?saison=aus` hebt es auf. Das Datum bleibt echt, darum fehlen Adventskalender, Feste, Gebäck, Nikolaus und Weihnachtsgeschichte.
+- `?datum=JJJJ-MM-TT` (z. B. `https://spiele.lipponer.de/?datum=2026-12-24#/brezelbach`) lässt die Uhr des Browser-Tabs an diesem Tag weiterlaufen (Uhrzeit echt), damit läuft die ganze Saison nach dem Kalender: Etappen der Geschichte, Türchen, Feste, Schneehöhe, Gebäck und Nikolaus lassen sich kaufen. Unten links steht „Testdatum …“; `?datum=aus` hebt es auf. Wichtige Tage: 29.11.2026 (1. Advent), 6.12. (Nikolaus), 24.12. (Heiligabend), 31.12. (Neujahrsbrezel), 6.1.2027 (Dreikönig).
+- **Im privaten Fenster testen und nicht online spielen:** Der Stand im Browser wird mit dem Testdatum geschrieben (geöffnete Türchen, Käufe), und der Server kennt die echte Zeit. Code in `apps/web/src/lib/testDate.ts`.
+
 **Abweichungen vom Plan unten**
 - **Rentierpost** nicht gebaut: Der Stern von Bethlehem ersetzt sie als fliegendes Ereignis (Auftrag von Cornelius); das Rentier als weltliche Zugabe bleibt eine Möglichkeit.
 - **Nikolaus:** Der Saisonanteil der Endstufe („in der Saison ein weiteres Mal +10 %“) fehlt; die Endstufe gibt immer 10 %, weil eine zeitabhängige Rechnung `production`, `tick` und die Live-Anzeige zugleich verändert hätte. Der Nikolaus ist ein alter Bär im Gewand des heiligen Nikolaus.
