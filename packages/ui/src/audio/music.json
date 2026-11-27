@@ -3,7 +3,7 @@
     { "id": "denkraum", "title": "Denkraum", "mood": "ruhig und konzentriert", "games": ["checkers", "dragon-towers", "chess", "four-player-chess", "mill", "reversi", "go", "factor-grid", "number-wall", "target-number", "gomoku"] },
     { "id": "kartentisch", "title": "Kartentisch", "mood": "gesellig und leicht", "games": ["black-peter", "pairs", "quartett", "skat", "schafkopf", "doppelkopf", "uno", "mau-mau", "elevens", "market-stalls", "poker", "binokel", "speed", "president"] },
     { "id": "drachenspiel", "title": "Drachenspiel", "mood": "abenteuerlich und heldenhaft", "games": ["drachenspiel"] },
-    { "id": "narrenhof", "title": "Narrenhof", "mood": "verspielt und höfisch", "games": ["color-sorter", "brezelbach"] },
+    { "id": "narrenhof", "title": "Narrenhof", "mood": "verspielt und höfisch", "games": ["color-sorter"] },
     { "id": "patience", "title": "Patience", "mood": "gemütlich und verträumt", "games": ["solitaire"] },
     { "id": "spielabend", "title": "Spielabend", "mood": "fröhlich und verspielt", "games": ["bible-quiz", "treasure-ladder", "hangman", "word-salad", "maexle", "battleship", "tic-tac-toe", "four-in-a-row", "ultimate-tic-tac-toe", "bingo", "dominoes", "color-and-shape", "ludo", "ligretto", "scrabble", "kniffel", "low-flight", "symbol-match", "wolves-sheep", "chinese-checkers", "turnip-patch", "whisper-wood", "mole-tunnels", "marketplace", "estimate", "majority", "timeline"] }
   ],

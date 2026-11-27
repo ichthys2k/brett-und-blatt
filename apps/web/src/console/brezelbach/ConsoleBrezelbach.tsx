@@ -40,12 +40,12 @@ import { askConfirm, KnsBanner, KnsButton, KnsList, KnsListItem, KnsPage, KnsSec
 import { useEffect, useRef, useState } from 'react';
 import { deviceCounterId } from '../../lib/deviceCounter';
 import { passSyncSoon } from '../../lib/playerPass';
-import { useGameMusic } from '../../lib/music';
 import { sound } from '../../lib/sound';
 import { loadSeenAchievements, saveSeenAchievements, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
 import { guildForGame } from '../../lib/brezelbachGuilds';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
+import { LiveStockText } from '../LiveStock';
 import { useInitialFocus } from '../useInitialFocus';
 import { BrezelbachArt, buildingArt, residentArt } from './art';
 import { ALBUM_KEY, sanitizeAlbum } from '../../lib/album';
@@ -87,8 +87,7 @@ export function ConsoleBrezelbach() {
   const [newStamps, setNewStamps] = useState<string[]>([]);
   const [fest, setFest] = useState<number | null>(null);
   useInitialFocus(ref, 'brezelbach', true, true);
-  // Klänge (#838): vorhandene aus dem Katalog; Musik aus der Narrenhof-Playlist (`music.json`).
-  useGameMusic('brezelbach');
+  // Klänge (#838): vorhandene aus dem Katalog. Keine Musik: Brezelbach spielt standardmäßig keinen Soundtrack.
   const lastPop = useRef(0);
 
   // Beim Öffnen den Ertrag seit dem letzten Besuch gutschreiben, danach jede Sekunde.
@@ -160,7 +159,7 @@ export function ConsoleBrezelbach() {
     const t = performance.now();
     if (t - lastPop.current > 120) {
       lastPop.current = t;
-      sound.play('fs-pop');
+      sound.play('skat-druecken');
     }
   };
 
@@ -263,8 +262,8 @@ export function ConsoleBrezelbach() {
             <BrezelbachArt kind="backdrop" />
             <div className="bzb-stock">
               <p className="bzb-stock-label">Vorrat in der Backstube</p>
-              <p className="bzb-stock-value">
-                {formatPretzels(stock)} <span aria-hidden="true">🥨</span>
+              <p className="bzb-stock-value" aria-label={`${formatPretzels(stock)} Brezeln`}>
+                <LiveStockText state={state} device={device} /> <span aria-hidden="true">🥨</span>
               </p>
               <p className="bzb-stock-rate">{rate > 0 ? `${formatRate(rate)} aus deinen Öfen` : 'Noch backt kein Ofen – schling Brezeln und kauf eine Teigschüssel.'}</p>
             </div>
