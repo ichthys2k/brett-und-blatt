@@ -8,6 +8,7 @@ import { t } from '../i18n';
 import { navigate, useRoute } from '../lib/router';
 import { storage } from '../lib/storage';
 import { CONSOLE_TABS, neighborTab, placeForRoute, type ConsoleTab } from './consoleTabs';
+import { BrezelbachBar } from './BrezelbachBar';
 import { QuickAccess } from './QuickAccess';
 import { useKnsLayout } from './useKnsLayout';
 import './console.css';
@@ -23,25 +24,15 @@ export const CONSOLE_PROMPTS: readonly PromptItem[] = [
 
 type MessageKey = Parameters<typeof t>[0];
 
-function clockText(): string {
-  const now = new Date();
-  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-}
-
-/** Rechte Seite der Kopfleiste: Pass, Controller, Uhrzeit (im Hochformat nur der Pass). */
+/** Rechte Seite der Kopfleiste: Brezelzähler (#850), Pass, Controller (im Hochformat ohne Namen und Controller). */
 function ConsoleStatus({ compact }: { compact: boolean }) {
   const { connectedGamepads } = useInputSource();
   const profile = storage.loadProfile();
-  const [clock, setClock] = useState(clockText);
   const [switching, setSwitching] = useState(false);
   usePassStartAsk(() => setSwitching(true));
-  useEffect(() => {
-    if (compact) return undefined;
-    const id = window.setInterval(() => setClock(clockText()), 30_000);
-    return () => window.clearInterval(id);
-  }, [compact]);
   return (
     <div className="kns-status">
+      <BrezelbachBar compact={compact} />
       {(profile || passBook.list().length > 0) && (
         // „Wer spielt?“ (#704): Pass wechseln, neu anlegen, mit PIN schützen.
         <button type="button" className="kns-status-pass" aria-label={profile ? `${t('passes.button')}: ${profile.name}` : t('passes.button')} aria-haspopup="dialog" onClick={() => setSwitching(true)}>
@@ -53,7 +44,6 @@ function ConsoleStatus({ compact }: { compact: boolean }) {
       )}
       {switching && createPortal(<ConsolePassSwitch onClose={() => setSwitching(false)} />, document.body)}
       {!compact && connectedGamepads > 0 && <span aria-label={t('console.gamepads', { count: connectedGamepads })}>🎮 {connectedGamepads}</span>}
-      {!compact && <span aria-hidden="true">{clock}</span>}
     </div>
   );
 }

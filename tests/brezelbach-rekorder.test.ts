@@ -18,7 +18,7 @@ vi.stubGlobal('window', {
 vi.mock('../apps/web/src/lib/playerPass', () => ({ passSyncSoon: () => undefined }));
 
 const { rowsFor } = await import('../apps/web/src/lib/passRecorder');
-const { bakeNoteFor, creditBrezelbach, opponentFor } = await import('../apps/web/src/lib/brezelbachReward');
+const { LEARN_MIN_KNOWN, bakeNoteFor, creditBrezelbach, creditLearningRound, opponentFor } = await import('../apps/web/src/lib/brezelbachReward');
 const { BREZELBACH_KEY, loadBrezelbach } = await import('../apps/web/src/lib/brezelbachStore');
 const { createPassBook } = await import('../apps/web/src/lib/passes');
 const { guildForGame } = await import('../apps/web/src/lib/brezelbachGuilds');
@@ -119,5 +119,24 @@ describe('Backzeit am Partieende (#825)', () => {
     expect(reward.guild).toBe('miller');
     expect(bz.guildDayUntil(loadBrezelbach(), 'miller')).toBe(NOON + bz.GUILD_DAY_MS);
     expect(bz.guildDayUntil(loadBrezelbach(), 'innkeeper')).toBe(0);
+  });
+
+  it('Lernrunde (#845): ab fünf gewussten Karten, einmal je Runde, Zunft Kloster, Gast nichts', () => {
+    expect(creditLearningRound('r1', LEARN_MIN_KNOWN - 1, 10 * MIN, NOON)).toBeNull();
+    expect(data.get(BREZELBACH_KEY)).toBeUndefined();
+    const reward = creditLearningRound('r1', LEARN_MIN_KNOWN, 10 * MIN, NOON)!;
+    expect(reward.seconds).toBe(600);
+    expect(reward.guild).toBe('monastery');
+    expect(bz.guildDayUntil(loadBrezelbach(), 'monastery')).toBe(NOON + bz.GUILD_DAY_MS);
+    // dieselbe Runde noch einmal: nichts
+    expect(creditLearningRound('r1', 20, 10 * MIN, NOON)).toEqual(expect.objectContaining({ duplicate: true }));
+    const before = bz.balance(loadBrezelbach());
+    // eine zweite Runde am selben Tag zählt weniger (wie eine zweite Partie desselben Spiels)
+    const second = creditLearningRound('r2', 8, 10 * MIN, NOON)!;
+    expect(second.seconds).toBe(Math.round(600 * bz.REPEAT_FACTOR));
+    expect(bz.balance(loadBrezelbach())).toBeGreaterThan(before);
+    const book = memoryBook();
+    book.createNew({ name: '', avatar: '', hasCode: false }, { guest: true });
+    expect(creditLearningRound('r3', 10, 10 * MIN, NOON)).toBeNull();
   });
 });

@@ -50,31 +50,56 @@ export function creditBrezelbach(rows: readonly RecordRow[], seats: readonly Sea
   let mine: BakeResult | null = null;
   for (const row of rows) {
     if (guestId !== undefined && (row.passId === null || row.passId === guestId)) continue;
-    const input = rewardInputFor(row, seats);
-    passBook.updateStored(row.passId, BREZELBACH_KEY, (raw) => {
-      let state = createBrezelbach();
-      try {
-        state = sanitizeBrezelbach(raw ? JSON.parse(raw) : null);
-      } catch {
-        // kaputter Stand: neu anfangen
-      }
-      let { state: next, reward } = applyReward(state, device, input, now) as { state: typeof state; reward: BakeResult };
-      // Zunfttag (#834): nur wenn die Partie Backzeit gebracht hat (nicht nach der Tagesration, nicht doppelt).
-      if (!reward.duplicate && reward.seconds > 0) {
-        const guild = guildForGame(input.gameId);
-        next = startGuildDay(next, device, guild, now);
-        reward = { ...reward, guild };
-      }
-      // Tagesauftrag des Ausrufers (#844): erfüllt er sich mit dieser Partie, gibt es einmal die Festbrezeln.
-      if (!reward.duplicate) {
-        const claimed = claimHerald(next, device, now, dayKey(now), guildForGame);
-        next = claimed.state;
-        if (claimed.reward) reward = { ...reward, herald: claimed.reward };
-      }
-      if (row.passId === null || row.passId === activeId) mine = reward;
-      return JSON.stringify(next);
-    });
+    const result = creditInput(row.passId, rewardInputFor(row, seats), device, activeId, now);
+    if (result) mine = result;
   }
   notifyBrezelbach();
+  return mine;
+}
+
+/** Eine Lernrunde (#845) zählt ab so vielen gewussten Karten (nicht „Nochmal“). */
+export const LEARN_MIN_KNOWN = 5;
+
+/** Kennung des Spiels für Lernrunden im Tagesbuch und bei den Zünften (Kloster, `GUILD_BY_GAME`). */
+export const LEARN_GAME_ID = 'lernen';
+
+/**
+ * Schreibt dem aktiven Pass die Backzeit einer Lernrunde gut (#845): wie eine kurze Partie, Zunft Kloster, gleiche
+ * Tagesration. `roundId` gibt es nur einmal; Gäste bekommen nichts; unter `LEARN_MIN_KNOWN` gewussten Karten nichts.
+ */
+export function creditLearningRound(roundId: string, known: number, durationMs: number, now = Date.now()): BakeResult | null {
+  if (known < LEARN_MIN_KNOWN || passBook.activeIsGuest()) return null;
+  const input: RewardInput = { sessionId: `lernen:${roundId}`, gameId: LEARN_GAME_ID, outcome: 'win', durationMs, opponent: 'none' };
+  const result = creditInput(passBook.activeId(), input, deviceCounterId(), passBook.activeId(), now);
+  notifyBrezelbach();
+  return result;
+}
+
+/** Gutschrift im Speicher eines Passes (`passId`); gibt sie zurück, wenn es der aktive Pass ist. */
+function creditInput(passId: string | null, input: RewardInput, device: string, activeId: string | null, now: number): BakeResult | null {
+  let mine: BakeResult | null = null;
+  passBook.updateStored(passId, BREZELBACH_KEY, (raw) => {
+    let state = createBrezelbach();
+    try {
+      state = sanitizeBrezelbach(raw ? JSON.parse(raw) : null);
+    } catch {
+      // kaputter Stand: neu anfangen
+    }
+    let { state: next, reward } = applyReward(state, device, input, now) as { state: typeof state; reward: BakeResult };
+    // Zunfttag (#834): nur wenn die Partie Backzeit gebracht hat (nicht nach der Tagesration, nicht doppelt).
+    if (!reward.duplicate && reward.seconds > 0) {
+      const guild = guildForGame(input.gameId);
+      next = startGuildDay(next, device, guild, now);
+      reward = { ...reward, guild };
+    }
+    // Tagesauftrag des Ausrufers (#844): erfüllt er sich mit dieser Partie, gibt es einmal die Festbrezeln.
+    if (!reward.duplicate) {
+      const claimed = claimHerald(next, device, now, dayKey(now), guildForGame);
+      next = claimed.state;
+      if (claimed.reward) reward = { ...reward, herald: claimed.reward };
+    }
+    if (passId === null || passId === activeId) mine = reward;
+    return JSON.stringify(next);
+  });
   return mine;
 }

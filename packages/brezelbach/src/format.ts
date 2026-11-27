@@ -33,6 +33,18 @@ export function formatPretzels(value: number): string {
   return `${sign}${decimal(Math.floor(n), 0)}`;
 }
 
+/**
+ * Wie `formatPretzels`, aber mit einer Stelle mehr bei Kurzwörtern („2,352 Mio.“), damit der wachsende Vorrat auch bei
+ * großen Zahlen sichtbar tickt (#850).
+ */
+export function formatPretzelsLive(value: number): string {
+  if (!Number.isFinite(value) || Math.abs(value) < 1e6 || Math.abs(value) >= 1e36) return formatPretzels(value);
+  const sign = value < 0 ? '−' : '';
+  const n = Math.abs(value);
+  for (const [size, unit] of UNITS) if (n >= size) return `${sign}${decimal(n / size, n / size < 10 ? 3 : n / size < 100 ? 2 : 1)} ${unit}`;
+  return formatPretzels(value);
+}
+
 /** Brezeln je Sekunde: „0,1/s“, „1,5 Mio./s“. */
 export function formatRate(value: number): string {
   return `${formatPretzels(value)}/s`;
