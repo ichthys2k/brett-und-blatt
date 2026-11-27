@@ -16,7 +16,9 @@ import { levelStats, ratingOf } from './botRating';
 
 import { requestPassSync } from '@brett-und-blatt/ui/sync';
 
-export const CLASSES_KEY = 'brett-und-blatt:klassen';
+import { CLASSES_KEY, setClassBrezelbach } from './classFlags';
+
+export { CLASSES_KEY, brezelbachAllowed, onClassFlags, setClassBrezelbach } from './classFlags';
 export interface KnownClass {
   code: string;
   name: string;
@@ -176,42 +178,8 @@ export async function classData<T>(code: string, action: string, extra: Record<s
   }
 }
 
-/*
- * Schalter der Leitung (#856): Hat die Leitung einer Klasse Brezelbach abgeschaltet, ruht es für alle Mitglieder. Das Gerät merkt
- * sich je Klassencode, was der Server zuletzt gemeldet hat (`ClassView.brezelbach`); gilt nur für die Klassen des aktiven Passes.
- */
-const FLAGS_KEY = 'brett-und-blatt:klassen-schalter';
 const FLAGS_MAX_AGE_MS = 5 * 60_000;
 let flagsCheckedAt = 0;
-const flagListeners = new Set<() => void>();
-
-function loadFlags(): Record<string, boolean> {
-  try {
-    const raw: unknown = JSON.parse(window.localStorage.getItem(FLAGS_KEY) ?? '{}');
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
-    return Object.fromEntries(Object.entries(raw).filter(([, v]) => typeof v === 'boolean').slice(0, 100)) as Record<string, boolean>;
-  } catch {
-    return {};
-  }
-}
-
-/** Merkt, ob eine Klasse Brezelbach erlaubt; meldet Änderungen an die Oberfläche. */
-export function setClassBrezelbach(code: string, allowed: boolean): void {
-  const flags = loadFlags();
-  if (flags[code] === allowed) return;
-  try {
-    window.localStorage.setItem(FLAGS_KEY, JSON.stringify({ ...flags, [code]: allowed }));
-  } catch {
-    // ohne Speicher gilt der Schalter bis zum Neuladen nicht
-  }
-  for (const listener of flagListeners) listener();
-}
-
-/** Darf dieser Pass Brezelbach spielen? Nein, sobald eine seiner Klassen es abgeschaltet hat. */
-export function brezelbachAllowed(): boolean {
-  const flags = loadFlags();
-  return !loadClasses().some((c) => flags[c.code] === false);
-}
 
 /** Fragt bei den Klassen des Passes nach dem Schalter (höchstens alle fünf Minuten, `force` sofort). */
 export async function refreshClassFlags(force = false): Promise<void> {
@@ -227,19 +195,6 @@ export async function refreshClassFlags(force = false): Promise<void> {
       // stiller Hintergrund-Abgleich
     }
   }
-}
-
-/** Für die Oberfläche: Meldung bei geänderten Schaltern. */
-export function onClassFlags(listener: () => void): () => void {
-  flagListeners.add(listener);
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === null || event.key === FLAGS_KEY || event.key === CLASSES_KEY) listener();
-  };
-  window.addEventListener('storage', onStorage);
-  return () => {
-    flagListeners.delete(listener);
-    window.removeEventListener('storage', onStorage);
-  };
 }
 
 const HIDE_KEY = 'brett-und-blatt:klassen-ausblenden';
