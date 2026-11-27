@@ -1,5 +1,5 @@
 import { BUILDINGS, GUILDS, type GuildId } from './buildings';
-import { CREDITED_LIMIT, DEVICES_LIMIT, createBrezelbach, pruneDays, pruneHerald, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
+import { CREDITED_LIMIT, DEVICES_LIMIT, IMPORTS_KEPT, createBrezelbach, pruneDays, pruneHerald, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
 
 /*
  * Abgleich zwischen Geräten (#824, Plan Abschnitt 8): Jedes Gerät führt sein eigenes Kassenbuch mit nur wachsenden
@@ -32,6 +32,12 @@ function mergeKept(a: Kept | undefined, b: Kept | undefined): Kept | undefined {
   return { earned: Math.max(a?.earned ?? 0, b?.earned ?? 0), clicks: Math.max(a?.clicks ?? 0, b?.clicks ?? 0), bought, upgrades, guilds };
 }
 
+/** Übernommene Spielstände (#847): Vereinigung. */
+function mergeImports(a: DeviceLedger, b: DeviceLedger): string[] | undefined {
+  const ids = [...new Set([...(a.imports ?? []), ...(b.imports ?? [])])].sort().slice(-IMPORTS_KEPT);
+  return ids.length > 0 ? ids : undefined;
+}
+
 function mergeLedger(a: DeviceLedger | undefined, b: DeviceLedger | undefined): DeviceLedger {
   if (!a) return structuredCloneLedger(b!);
   if (!b) return structuredCloneLedger(a);
@@ -44,7 +50,8 @@ function mergeLedger(a: DeviceLedger | undefined, b: DeviceLedger | undefined): 
     for (const day of new Set([...Object.keys(a.days), ...Object.keys(b.days)])) days[day] = mergeDay(a.days[day], b.days[day]);
     const kept = mergeKept(a.kept, b.kept);
     const herald = pruneHerald([...(a.herald ?? []), ...(b.herald ?? [])]);
-    return { ...high, lastTick: Math.max(a.lastTick, b.lastTick), days: pruneDays(days), ...(herald.length > 0 ? { herald } : {}), ...(kept ? { kept } : {}) };
+    const imports = mergeImports(a, b);
+    return { ...high, lastTick: Math.max(a.lastTick, b.lastTick), days: pruneDays(days), ...(herald.length > 0 ? { herald } : {}), ...(imports ? { imports } : {}), ...(kept ? { kept } : {}) };
   }
   const bought: DeviceLedger['bought'] = {};
   for (const { id } of BUILDINGS) {
@@ -62,7 +69,9 @@ function mergeLedger(a: DeviceLedger | undefined, b: DeviceLedger | undefined): 
   for (const id of new Set([...Object.keys(a.upgrades ?? {}), ...Object.keys(b.upgrades ?? {})])) upgrades[id] = 1;
   const kept = mergeKept(a.kept, b.kept);
   const herald = pruneHerald([...(a.herald ?? []), ...(b.herald ?? [])]);
+  const imports = mergeImports(a, b);
   return {
+    ...(imports ? { imports } : {}),
     ...(herald.length > 0 ? { herald } : {}),
     ...(rankA > 0 ? { rank: rankA } : {}),
     ...(kept ? { kept } : {}),
@@ -85,6 +94,7 @@ function structuredCloneLedger(l: DeviceLedger): DeviceLedger {
     ...(l.guildUntil ? { guildUntil: { ...l.guildUntil } } : {}),
     ...(l.upgrades ? { upgrades: { ...l.upgrades } } : {}),
     ...(l.herald ? { herald: [...l.herald] } : {}),
+    ...(l.imports ? { imports: [...l.imports] } : {}),
     ...(l.kept ? { kept: { ...l.kept, bought: { ...l.kept.bought }, upgrades: { ...l.kept.upgrades }, guilds: { ...l.kept.guilds } } } : {}),
   };
 }
