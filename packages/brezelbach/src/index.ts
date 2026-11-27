@@ -24,3 +24,4 @@ export * from './village';
 export * from './villageScene';
 export * from './bakeBook';
 export * from './golden';
+export * from './events';

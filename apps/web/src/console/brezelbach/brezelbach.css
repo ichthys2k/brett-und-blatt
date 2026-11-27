@@ -541,3 +541,42 @@
     animation: none;
   }
 }
+
+/* Weihnachtssaison (#886): ruhiger Schneefall über der Seite */
+:root[data-shell='console'] .bzb-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+:root[data-shell='console'] .bzb-snowflake {
+  position: absolute;
+  top: -2%;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.85;
+  box-shadow: 0 0 4px rgb(255 255 255 / 70%);
+  animation-name: bzb-snowfall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes bzb-snowfall {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(var(--sway, 16px), 55vh, 0);
+  }
+  100% {
+    transform: translate3d(calc(var(--sway, 16px) * -0.6), 108vh, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-shell='console'] .bzb-snow {
+    display: none;
+  }
+}

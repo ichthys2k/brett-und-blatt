@@ -57,7 +57,7 @@ import {
   totalClicks,
   type Building,
 } from '@brett-und-blatt/brezelbach';
-import { askAlert, askConfirm, askText, KnsBanner, KnsButton, KnsEmpty, KnsList, KnsListItem, KnsPage, KnsSection } from '@brett-und-blatt/ui';
+import { askAlert, askConfirm, askText, KnsBanner, KnsButton, KnsEmpty, KnsList, KnsListItem, KnsPage, KnsSection, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { deviceCounterId } from '../../lib/deviceCounter';
 import { passSyncSoon } from '../../lib/playerPass';
@@ -74,6 +74,9 @@ import { BonusBar } from './BonusBar';
 import { BulkPicker } from './BulkPicker';
 import { GoldenPretzel, useGoldenPretzel } from './GoldenPretzel';
 import { VillageScene } from './VillageScene';
+import { SeasonSnow } from './SeasonSnow';
+import { setSeasonEventsEnabled, seasonEventsEnabled } from '../../lib/seasonEvent';
+import { useSeasonEvent } from '../../lib/useSeasonEvent';
 import { useBrezelbachAllowed } from '../../lib/useBrezelbachAllowed';
 import { useClassGoals } from '../../lib/useClassGoals';
 import { ALBUM_KEY, sanitizeAlbum } from '../../lib/album';
@@ -132,6 +135,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const [newStamps, setNewStamps] = useState<string[]>([]);
   const [fest, setFest] = useState<number | null>(null);
   const classGoals = useClassGoals();
+  const seasonEvent = useSeasonEvent();
   const [imported, setImported] = useState<number | null>(null);
   useInitialFocus(ref, 'brezelbach', true, true);
   // Klänge (#838): vorhandene aus dem Katalog. Keine Musik: Brezelbach spielt standardmäßig keinen Soundtrack.
@@ -339,7 +343,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const salted = clicks > 0 && clicks % 10 === 0;
 
   const page = (
-      <div ref={ref}>
+      <div ref={ref} data-season={seasonEvent ?? undefined}>
+        {seasonEvent && <SeasonSnow />}
         <KnsPage className="bzb-page" title="Brezelbach blüht" subtitle="Der Emoji-Clicker von Brett & Blatt">
           {away && (
             <KnsBanner className="bzb-away" tone="success" title={`Während du weg warst: +${formatPretzels(away.gained)} 🥨`} onClose={() => setAway(null)}>
@@ -639,6 +644,15 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                 Spielstand übernehmen
               </KnsButton>
             </div>
+          </KnsSection>
+
+          <KnsSection title="Jahreszeiten-Events" hint="Zum 1. Advent beginnt die Weihnachtsbäckerei, zu Dreikönig endet sie.">
+            <KnsToggleRow
+              label="Feste in Brezelbach feiern"
+              hint={seasonEvent ? 'Gerade ist Weihnachtsbäckerei.' : 'Gerade läuft kein Fest.'}
+              checked={seasonEventsEnabled()}
+              onChange={(on) => setSeasonEventsEnabled(on)}
+            />
           </KnsSection>
 
           <KnsSection title="Backzeit verdienen">

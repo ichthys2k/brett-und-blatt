@@ -1,0 +1,58 @@
+import { eventFor, type SeasonEvent } from '@brett-und-blatt/brezelbach';
+import { seasonsAllowed } from './classFlags';
+
+/*
+ * Das Jahreszeiten-Event von heute (#886, Plan `docs/spiele/brezelbach-weihnacht.md`): nach dem Kalender (`eventFor`),
+ * es sei denn, der Pass hat die Events abgeschaltet oder die Leitung einer Klasse des Passes (`seasonsAllowed`).
+ * Zum Ausprobieren überschreibt der Adresszusatz `?saison=weihnacht` (und `?saison=aus` hebt es auf) das Datum, nur für
+ * diese Sitzung des Browser-Tabs, nie gespeichert. Ohne Importe schwerer Module.
+ */
+
+const KEY = 'brett-und-blatt:jahreszeiten';
+const TEST_KEY = 'bub.saison';
+const listeners = new Set<() => void>();
+
+/** Sind die Jahreszeiten-Events für diesen Pass eingeschaltet (Standard ja)? */
+export function seasonEventsEnabled(): boolean {
+  try {
+    return window.localStorage.getItem(KEY) !== 'aus';
+  } catch {
+    return true;
+  }
+}
+
+export function setSeasonEventsEnabled(on: boolean): void {
+  try {
+    if (on) window.localStorage.removeItem(KEY);
+    else window.localStorage.setItem(KEY, 'aus');
+  } catch {
+    // ohne Speicher gilt die Wahl bis zum Neuladen nicht
+  }
+  for (const listener of listeners) listener();
+}
+
+/** Überschreibung zum Ausprobieren aus der Adresse (`?saison=weihnacht`), für die Sitzung gemerkt. */
+export function testSeasonEvent(): SeasonEvent | null {
+  try {
+    const match = /[?&]saison=([a-z]+)/.exec(`${window.location.search}${window.location.hash}`);
+    if (match) {
+      if (match[1] === 'weihnacht') window.sessionStorage.setItem(TEST_KEY, 'weihnacht');
+      else window.sessionStorage.removeItem(TEST_KEY);
+    }
+    return window.sessionStorage.getItem(TEST_KEY) === 'weihnacht' ? 'weihnacht' : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Das Event, das jetzt läuft, oder `null`. */
+export function currentSeasonEvent(now = new Date()): SeasonEvent | null {
+  if (!seasonEventsEnabled() || !seasonsAllowed()) return null;
+  return testSeasonEvent() ?? eventFor(now);
+}
+
+/** Meldung bei geänderter Einstellung (für die Oberfläche). */
+export function onSeasonSetting(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
