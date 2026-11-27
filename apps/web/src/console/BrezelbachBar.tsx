@@ -42,7 +42,7 @@ export function BrezelbachBar({ compact }: { compact: boolean }) {
     const t = performance.now();
     if (t - lastPop.current > POP_GAP_MS) {
       lastPop.current = t;
-      sound.play('fs-pop');
+      sound.play('skat-druecken');
     }
     passSyncSoon(8000);
   };
