@@ -57,3 +57,20 @@ export function doorsOpen(date: Date): number {
 export function seasonLength(year: number): number {
   return Math.round((seasonEnd(year).getTime() - adventStart(year).getTime()) / DAY_MS) + 1;
 }
+
+/**
+ * Wie dick die Schneehaube auf den Kanten der Oberfläche liegt (W9, #894): 0 außerhalb der Saison, sonst 1 bis 4.
+ * Am 1. Advent kaum (1), bis Weihnachten dick (4), nach Neujahr wieder weniger, zu Dreikönig dünn (2).
+ */
+export function snowLevel(date: Date): number {
+  if (eventFor(date) === null) return 0;
+  const year = eventYear(date)!;
+  const day = Math.round((dayStart(date).getTime() - adventStart(year).getTime()) / DAY_MS);
+  const eve = Math.round((new Date(year, 11, 24).getTime() - adventStart(year).getTime()) / DAY_MS);
+  const newYear = Math.round((new Date(year + 1, 0, 1).getTime() - adventStart(year).getTime()) / DAY_MS);
+  if (day >= newYear + 3) return 2;
+  if (day >= eve - 5) return 4;
+  if (day >= Math.round(eve / 2)) return 3;
+  if (day >= 7) return 2;
+  return 1;
+}

@@ -1,4 +1,5 @@
 import { SnesEgg } from './components/SnesEgg';
+import { SnowField } from './components/SnowField';
 import { useRoute } from './lib/router';
 import {
   ButtonPrompt,
@@ -32,6 +33,7 @@ export function App() {
         <ModalFocusManager />
         <ScanOverlay />
         <Screen />
+        <SnowField />
         <VirtualKeyboard />
         <SoftCursor />
         <ButtonPrompt onDismiss={() => saveInputSettings({ prompts: false })} />
