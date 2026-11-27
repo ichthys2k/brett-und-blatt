@@ -19,6 +19,7 @@ vi.mock('../apps/web/src/lib/playerPass', () => ({ passSyncSoon: () => undefined
 
 const { rowsFor } = await import('../apps/web/src/lib/passRecorder');
 const { LEARN_MIN_KNOWN, bakeNoteFor, creditBrezelbach, creditLearningRound, opponentFor } = await import('../apps/web/src/lib/brezelbachReward');
+const { pendingContributions, settleContribution } = await import('../apps/web/src/lib/classFlags');
 const { BREZELBACH_KEY, loadBrezelbach } = await import('../apps/web/src/lib/brezelbachStore');
 const { createPassBook } = await import('../apps/web/src/lib/passes');
 const { guildForGame } = await import('../apps/web/src/lib/brezelbachGuilds');
@@ -158,5 +159,21 @@ describe('Backzeit am Partieende (#825)', () => {
     data.set('brett-und-blatt:klassen', JSON.stringify([{ code: 'ABC123', name: 'Klasse 6b' }]));
     data.set('brett-und-blatt:klassen-schalter', JSON.stringify({ ABC123: true }));
     expect(creditBrezelbach(rows(seats, { sessionId: 'k5' }), seats, NOON)).not.toBeNull();
+  });
+
+  it('Klassenziel (#857): die gutgeschriebene Backzeit wird für die Klassen des Passes gemerkt', () => {
+    const seats = [human, bot('hard')];
+    // ohne Klasse nichts
+    creditBrezelbach(rows(seats, { sessionId: 'g1' }), seats, NOON);
+    expect(pendingContributions()).toEqual({});
+    data.set('brett-und-blatt:klassen', JSON.stringify([{ code: 'ABC123', name: 'Klasse 6b' }, { code: 'GONE99', name: 'Alt', removed: true }]));
+    const reward = creditBrezelbach(rows(seats, { sessionId: 'g2' }), seats, NOON)!;
+    expect(pendingContributions()).toEqual({ ABC123: reward.seconds + (reward.herald?.seconds ?? 0) });
+    // dieselbe Partie noch einmal: nichts dazu
+    creditBrezelbach(rows(seats, { sessionId: 'g2' }), seats, NOON);
+    expect(Object.values(pendingContributions())[0]).toBe(reward.seconds + (reward.herald?.seconds ?? 0));
+    // gesendet: abziehen
+    settleContribution('ABC123', reward.seconds + (reward.herald?.seconds ?? 0));
+    expect(pendingContributions()).toEqual({});
   });
 });

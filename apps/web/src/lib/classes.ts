@@ -16,7 +16,7 @@ import { levelStats, ratingOf } from './botRating';
 
 import { requestPassSync } from '@brett-und-blatt/ui/sync';
 
-import { CLASSES_KEY, setClassBrezelbach } from './classFlags';
+import { CLASSES_KEY, onClassContribution, pendingContributions, setClassBrezelbach, settleContribution } from './classFlags';
 
 export { CLASSES_KEY, brezelbachAllowed, onClassFlags, setClassBrezelbach } from './classFlags';
 export interface KnownClass {
@@ -181,6 +181,41 @@ export async function classData<T>(code: string, action: string, extra: Record<s
 const FLAGS_MAX_AGE_MS = 5 * 60_000;
 let flagsCheckedAt = 0;
 
+/** Ein Beitrag zum Klassenziel auf einmal (Sekunden), wie ihn der Server annimmt (`CLASS_GOAL_MAX_STEP_SECONDS`). */
+const GIVE_STEP_SECONDS = 1800;
+let flushing = false;
+
+/**
+ * Sendet die gemerkten Beiträge zum Klassenziel (#857). Eine Klasse ohne Ziel oder ohne Brezelbach lehnt ab (Status 409):
+ * der Beitrag wird dann verworfen; ohne Verbindung bleibt er für später.
+ */
+export async function flushClassContributions(): Promise<void> {
+  if (flushing || typeof window === 'undefined' || !GAME_SERVER) return;
+  flushing = true;
+  try {
+    for (const [code, pending] of Object.entries(pendingContributions())) {
+      let left = pending;
+      while (left > 0) {
+        const step = Math.min(GIVE_STEP_SECONDS, left);
+        const reply = await classAct(code, 'give', { seconds: step });
+        if (reply.ok || reply.status === 409 || reply.status === 200) {
+          settleContribution(code, step);
+          left -= step;
+        } else if (reply.status === 404) {
+          settleContribution(code, left);
+          left = 0;
+        } else {
+          break;
+        }
+      }
+    }
+  } finally {
+    flushing = false;
+  }
+}
+
+if (typeof window !== 'undefined') onClassContribution(() => void flushClassContributions());
+
 /** Fragt bei den Klassen des Passes nach dem Schalter (höchstens alle fünf Minuten, `force` sofort). */
 export async function refreshClassFlags(force = false): Promise<void> {
   if (typeof window === 'undefined' || !GAME_SERVER) return;
@@ -191,6 +226,7 @@ export async function refreshClassFlags(force = false): Promise<void> {
     try {
       const reply = await classAct(c.code, 'view');
       if (reply.ok) setClassBrezelbach(c.code, reply.view.brezelbach !== false);
+      void flushClassContributions();
     } catch {
       // stiller Hintergrund-Abgleich
     }

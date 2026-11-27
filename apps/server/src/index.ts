@@ -77,6 +77,8 @@ import {
   leaveClass,
   mayDissolve,
   putCard,
+  setClassGoal,
+  giveToGoal,
   parseClassCode,
   randomClassCode,
   removeMember,
@@ -2029,6 +2031,13 @@ export class ClassRoom extends DurableObject<Env> {
         break;
       case 'announceRoom':
         outcome = announceClassRoom(state, token, body.room, now);
+        break;
+      // Klassenziel von Brezelbach (#857): die Leitung wählt es, Mitglieder tragen Backzeit bei.
+      case 'goal':
+        outcome = setClassGoal(state, token, body.goal, now);
+        break;
+      case 'give':
+        outcome = giveToGoal(state, token, body.seconds, now);
         break;
       case 'closeRoom':
         outcome = closeClassRoom(state, token, body.room);

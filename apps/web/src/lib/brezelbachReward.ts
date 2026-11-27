@@ -1,6 +1,6 @@
 import { GUILDS, applyReward, claimHerald, createBrezelbach, dayKey, formatDuration, formatPretzels, sanitizeBrezelbach, startGuildDay, type GuildId, type HeraldReward, type Opponent, type Reward, type RewardInput } from '@brett-und-blatt/brezelbach';
 import { guildForGame } from './brezelbachGuilds';
-import { brezelbachAllowed } from './classFlags';
+import { addClassContribution, brezelbachAllowed } from './classFlags';
 import type { SeatConfig } from '@brett-und-blatt/engine';
 import { BREZELBACH_KEY, notifyBrezelbach } from './brezelbachStore';
 import { deviceCounterId } from './deviceCounter';
@@ -55,6 +55,7 @@ export function creditBrezelbach(rows: readonly RecordRow[], seats: readonly Sea
     const result = creditInput(row.passId, rewardInputFor(row, seats), device, activeId, now);
     if (result) mine = result;
   }
+  giveToClasses(mine);
   notifyBrezelbach();
   return mine;
 }
@@ -73,8 +74,15 @@ export function creditLearningRound(roundId: string, known: number, durationMs: 
   if (known < LEARN_MIN_KNOWN || passBook.activeIsGuest() || !brezelbachAllowed()) return null;
   const input: RewardInput = { sessionId: `lernen:${roundId}`, gameId: LEARN_GAME_ID, outcome: 'win', durationMs, opponent: 'none' };
   const result = creditInput(passBook.activeId(), input, deviceCounterId(), passBook.activeId(), now);
+  giveToClasses(result);
   notifyBrezelbach();
   return result;
+}
+
+/** Die Backzeit des aktiven Passes kommt dem Klassenziel seiner Klassen zugute (#857): nur die Sekunden, nichts sonst. */
+function giveToClasses(result: BakeResult | null): void {
+  if (!result || result.duplicate) return;
+  addClassContribution(result.seconds + (result.herald?.seconds ?? 0));
 }
 
 /** Gutschrift im Speicher eines Passes (`passId`); gibt sie zurück, wenn es der aktive Pass ist. */
