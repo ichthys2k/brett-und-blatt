@@ -3268,28 +3268,15 @@
   padding: 0 var(--kns-u);
 }
 
-/* Brezelzähler in der Partie (#850): nur Anzeige, ruhig und klein. */
-:root[data-shell='console'] .kns-status-count-static {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--kns-target);
-  padding: 0 var(--kns-u);
-  color: var(--color-ink);
-  font-size: var(--kns-text-s);
-  white-space: nowrap;
-}
-
-/* Schmale Schiene (Querformat, Partie): Zahl unter der Brezel, klein. */
+/* Brezelzähler in der Partie (#850): Brezel und Zahl, in der schmalen Schiene die Zahl unter der Brezel. */
 :root[data-shell='console'] .kns-status-bake-stacked {
   flex-direction: column-reverse;
   gap: 0;
 }
 
-:root[data-shell='console'] .kns-status-bake-stacked .kns-status-count-static {
-  min-height: 0;
+:root[data-shell='console'] .kns-status-bake-stacked .kns-status-stube {
   padding: 0;
-  font-size: 0.65rem;
+  font-size: 0.7rem;
 }
 
 :root[data-shell='console'] .kns-status-bake-stacked .kns-status-pretzel {

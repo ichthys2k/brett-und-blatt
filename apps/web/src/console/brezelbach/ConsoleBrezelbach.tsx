@@ -83,7 +83,10 @@ function visibleBuildings(isOwned: (b: Building) => boolean): Building[] {
  * Brezelbach blüht (#823): Brezeln schlingen, Gebäude kaufen, die Backstube backt von selbst. Der Stand liegt im
  * Browser (`lib/brezelbachStore.ts`), die Logik in `packages/brezelbach`.
  */
-function BrezelbachVillage() {
+/**
+ * Das Dorf. `embedded`: im Fenster über der Partie (#850) – ohne Rahmen der Konsole und ohne Knopf, der aus der Partie führt.
+ */
+export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const device = useRef(deviceCounterId()).current;
   const state = useBrezelbach();
@@ -264,8 +267,7 @@ function BrezelbachVillage() {
   // Jede zehnte Brezel geht in die Lauge und bekommt Salz.
   const salted = clicks > 0 && clicks % 10 === 0;
 
-  return (
-    <ConsoleFrame tab="start">
+  const page = (
       <div ref={ref}>
         <KnsPage className="bzb-page" title="Brezelbach blüht" subtitle="Der Emoji-Clicker von Brett & Blatt">
           {away && (
@@ -504,15 +506,17 @@ function BrezelbachVillage() {
           <KnsSection title="Backzeit verdienen">
             <div className="bzb-earn">
               <p>Spiele eine Partie, um Backzeit zu verdienen: Nach jeder Partie backt deine Backstube ein paar Minuten extra – auch wenn du verlierst. Dazu feiert die Zunft der Rubrik einen Zunfttag: Strategie & Brett die Müller, Mathe die Krämer, Karten und Familienspiele die Wirtsleute, das Bibel-Quiz das Kloster, Narrenhof und Drachenspiel der Hof.</p>
-              <KnsButton variant="primary" data-kns-id="to-games" onClick={() => navigate(paths.home)}>
-                Zu den Spielen
-              </KnsButton>
+              {!embedded && (
+                <KnsButton variant="primary" data-kns-id="to-games" onClick={() => navigate(paths.home)}>
+                  Zu den Spielen
+                </KnsButton>
+              )}
             </div>
           </KnsSection>
         </KnsPage>
       </div>
-    </ConsoleFrame>
   );
+  return embedded ? page : <ConsoleFrame tab="start">{page}</ConsoleFrame>;
 }
 
 /**
