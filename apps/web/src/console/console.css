@@ -3153,3 +3153,79 @@
   letter-spacing: 0.25em;
   text-align: center;
 }
+
+/* ---------- Brezelzähler in der Kopfleiste (#850) ---------- */
+
+:root[data-shell='console'] .kns-status-bake {
+  display: flex;
+  align-items: center;
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-status-pretzel,
+:root[data-shell='console'] .kns-status-stube {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kns-u);
+  min-height: var(--kns-target);
+  padding: 0 calc(1.5 * var(--kns-u));
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--color-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+:root[data-shell='console'] .kns-status-pretzel:hover,
+:root[data-shell='console'] .kns-status-stube:hover {
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+}
+
+:root[data-shell='console'] .kns-status-pretzel:focus-visible,
+:root[data-shell='console'] .kns-status-stube:focus-visible,
+:root[data-shell='console'][data-input-mode='gamepad'] .kns-status-pretzel:focus,
+:root[data-shell='console'][data-input-mode='gamepad'] .kns-status-stube:focus {
+  outline: calc(0.5 * var(--kns-u)) solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+:root[data-shell='console'] .kns-status-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .kns-status-pretzel-art {
+  display: inline-grid;
+  place-items: center;
+  width: calc(5 * var(--kns-u));
+  height: calc(5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-status-pretzel-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+:root[data-shell='console'] .kns-status-pretzel-pop {
+  animation: kns-pretzel-pop 0.18s ease-out;
+}
+
+@keyframes kns-pretzel-pop {
+  50% {
+    transform: scale(1.25) rotate(-6deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-shell='console'] .kns-status-pretzel-pop {
+    animation: none;
+  }
+}
+
+:root[data-shell='console'][data-kns-layout='portrait'] .kns-status-pretzel,
+:root[data-shell='console'][data-kns-layout='portrait'] .kns-status-stube {
+  padding: 0 var(--kns-u);
+}
