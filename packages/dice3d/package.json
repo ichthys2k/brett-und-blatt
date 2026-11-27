@@ -1,0 +1,24 @@
+{
+  "name": "@brett-und-blatt/dice3d",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "3D-Würfeltisch mit W2 bis W20 und Prozentwürfeln für die Spielhelfer (#811)",
+  "exports": {
+    ".": "./src/index.ts",
+    "./light": "./src/light.ts",
+    "./shapes": "./src/shapes.ts",
+    "./motion": "./src/motion.ts"
+  },
+  "dependencies": {
+    "three": "0.186.1"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.186.0",
+    "react": "^19.3.1"
+  }
+}

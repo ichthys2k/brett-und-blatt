@@ -84,6 +84,7 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:drachenspiel:decks',
   'brett-und-blatt:teilen',
   'brett-und-blatt:klassen',
+  'brett-und-blatt:organisationen',
   'brett-und-blatt:klassen-ausblenden',
   'brett-und-blatt:klassenausweise',
   'brett-und-blatt:bibliothek',
@@ -93,6 +94,8 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:klassenpakete',
   'brett-und-blatt:klassenlernen',
   'brett-und-blatt:paketteilen',
+  'brett-und-blatt:brezelbach',
+  'brett-und-blatt:brezelbach-erfolge',
 ] as const;
 export const SCOPED_PREFIXES = ['brett-und-blatt:einstellungen:'] as const;
 

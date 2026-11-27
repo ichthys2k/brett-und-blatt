@@ -5,10 +5,11 @@
  */
 
 export const CARD_STAMP_KINDS = ['first', 'win', 'win-easy', 'win-medium', 'win-hard', 'online', 'tournament'] as const;
-export const CARD_SECTIONS = ['stamps', 'trophies', 'favorites', 'album', 'botRating'] as const;
+export const CARD_SECTIONS = ['stamps', 'trophies', 'favorites', 'album', 'botRating', 'brezelbach'] as const;
 export type CardSection = (typeof CARD_SECTIONS)[number];
 export type CardSections = Record<CardSection, boolean>;
-export const DEFAULT_CARD_SECTIONS: CardSections = { stamps: true, trophies: true, favorites: true, album: true, botRating: true };
+/** Brezelbach (#858) ist standardmäßig aus: Die Leitung schaltet es ein, jedes Mitglied kann es weiter ausblenden. */
+export const DEFAULT_CARD_SECTIONS: CardSections = { stamps: true, trophies: true, favorites: true, album: true, botRating: true, brezelbach: false };
 
 export interface ClassCard {
   at: number;
@@ -20,6 +21,8 @@ export interface ClassCard {
   album?: { gameId: string; count: number }[];
   /** Bot-Wertung je Spiel (nur aggregierte Zahlen). */
   botRating?: { gameId: string; rating?: number; games: number; wins?: number }[];
+  /** Das Dorf in Brezelbach (#858): Stufe des Stadtrechts, Zahl der Bewohner und Stempel. */
+  village?: { rank: number; residents: number; stamps: number };
 }
 
 const GAME_ID = /^[a-z0-9-]{1,40}$/;
@@ -66,6 +69,14 @@ export function sanitizeCard(value: unknown, sections: CardSections, now: number
       if (typeof wins === 'number' && Number.isInteger(wins) && wins >= 0 && wins <= games) entry.wins = wins;
       return [entry];
     });
+  }
+  if (sections.brezelbach && v.village && typeof v.village === 'object') {
+    const village = v.village as Record<string, unknown>;
+    const count = (value: unknown, max: number) => (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= max ? value : null);
+    const rank = count(village.rank, 4);
+    const residents = count(village.residents, 100);
+    const stamps = count(village.stamps, 100);
+    if (rank !== null && residents !== null && stamps !== null) card.village = { rank, residents, stamps };
   }
   return card;
 }

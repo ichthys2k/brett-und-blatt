@@ -1,4 +1,5 @@
-import { CARD_SECTIONS, classStamps, type CardSection, type ClassView } from '@brett-und-blatt/online';
+import { CARD_SECTIONS, CLASS_GOALS, classGoalById, classStamps, type CardSection, type ClassView } from '@brett-und-blatt/online';
+import { CITY_RANKS, formatDuration, villageScore } from '@brett-und-blatt/brezelbach';
 import { parseCrest } from '@brett-und-blatt/engine';
 import { KnsActionRow, KnsBanner, KnsButton, KnsCode, KnsConfirm, KnsDialog, KnsEmpty, KnsField, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsSplit, KnsTextRow, KnsToggleRow, PlayerCrest } from '@brett-und-blatt/ui';
 import { useState } from 'react';
@@ -12,7 +13,7 @@ import { loadOrgs } from '../../lib/orgServer';
 import { downloadFile } from '../../lib/download';
 import { parseOrgCode } from '@brett-und-blatt/online';
 import { parseNames } from '../../lib/classPassesCore';
-import { classAct, forgetClass, hiddenSections, openClassRoom, setSectionHidden } from '../../lib/classes';
+import { classAct, forgetClass, hiddenSections, openClassRoom, setClassBrezelbach, setSectionHidden } from '../../lib/classes';
 import { findGame } from '../../lib/registry';
 import { navigate, pageAddress, paths } from '../../lib/router';
 import { STAMP_ICON, STAMP_LABEL, type StampKind } from '../../lib/stamps';
@@ -22,13 +23,15 @@ import { ConsoleFrame } from '../ConsoleFrame';
 import { LinkDialog } from '../LinkDialog';
 import { ConsoleClassPacks, ConsoleDueLead, ConsoleDueMember, ConsoleLearningLead, ConsoleLearningMember } from './ClassLearningParts';
 import { ConsoleLoading } from '../ConsoleState';
+import { AddByCardDialog } from '../AddByCard';
+import { enrollInClass } from '../../lib/memberCard';
 
 type Tab = 'overview' | 'members' | 'wall' | 'learning' | 'lead';
 const ICONS: Record<Tab, string> = { overview: '🏠', members: '👥', wall: '🎖️', learning: '📚', lead: '🛠' };
 const LABELS: Record<Tab, string> = { overview: 'Übersicht', members: 'Mitglieder', wall: 'Stempel & Rangliste', learning: 'Lernen', lead: 'Leitung' };
 
-const SECTION_LABELS: Record<CardSection, string> = { stamps: 'Stempel (Stempelwand)', trophies: 'Pokale', favorites: 'Lieblingsspiele', album: 'Album-Fortschritt', botRating: 'Bot-Wertung' };
-const MEMBER_SECTION_LABELS: Record<CardSection, string> = { stamps: 'Stempel', trophies: 'Pokale', favorites: 'Lieblingsspiele', album: 'Album-Fortschritt', botRating: 'Bot-Wertung' };
+const SECTION_LABELS: Record<CardSection, string> = { stamps: 'Stempel (Stempelwand)', trophies: 'Pokale', favorites: 'Lieblingsspiele', album: 'Album-Fortschritt', botRating: 'Bot-Wertung', brezelbach: 'Brezelbach (Dorf: Stufe, Bewohner, Stempel)' };
+const MEMBER_SECTION_LABELS: Record<CardSection, string> = { stamps: 'Stempel', trophies: 'Pokale', favorites: 'Lieblingsspiele', album: 'Album-Fortschritt', botRating: 'Bot-Wertung', brezelbach: 'Brezelbach-Dorf' };
 const gameName = (id: string) => findGame(id)?.name ?? id;
 
 /**
@@ -67,7 +70,7 @@ export function ConsoleClass({ code }: { code: string }) {
               </KnsSection>
             </>
           )}
-          {current === 'members' && <ClassMembers view={view} apply={apply} onVisibility={resendCard} />}
+          {current === 'members' && <ClassMembers code={code} view={view} apply={apply} onVisibility={resendCard} onMessage={setMessage} />}
           {current === 'wall' && <ClassWall view={view} />}
           {current === 'learning' && (
             <>
@@ -188,7 +191,7 @@ function ClassRooms({ code, view, apply, onError }: { code: string; view: ClassV
 }
 
 /** Mitglieder mit Profil (A), Leitung vergeben, Entfernen; Anfragen; eigene Sichtbarkeit. */
-function ClassMembers({ view, apply, onVisibility }: { view: ClassView; apply: (action: string, extra?: Record<string, unknown>) => Promise<unknown>; onVisibility: () => void }) {
+function ClassMembers({ code, view, apply, onVisibility, onMessage }: { code: string; view: ClassView; apply: (action: string, extra?: Record<string, unknown>) => Promise<unknown>; onVisibility: () => void; onMessage: (text: string | null) => void }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
   const [hidden, setHidden] = useState<CardSection[]>(hiddenSections);
@@ -216,6 +219,11 @@ function ClassMembers({ view, apply, onVisibility }: { view: ClassView; apply: (
               ))}
             </KnsList>
           </div>
+        </KnsSection>
+      )}
+      {view.lead && (
+        <KnsSection>
+          <AddByCardRow code={code} view={view} apply={apply} onMessage={onMessage} />
         </KnsSection>
       )}
       <KnsSection title={`Mitglieder (${view.members.length})`}>
@@ -279,6 +287,7 @@ function ClassMembers({ view, apply, onVisibility }: { view: ClassView; apply: (
               ))}
               {member.card.trophies && member.card.trophies.length > 0 && <KnsInfoRow label="🏆 Pokale" value={member.card.trophies.map((t) => `${gameName(t.gameId)} ${t.count}`).join(' · ')} />}
               {member.card.favorites && member.card.favorites.length > 0 && <KnsInfoRow label="⭐ Lieblingsspiele" value={member.card.favorites.map(gameName).join(' · ')} />}
+              {member.card.village && <KnsInfoRow label="🏘️ Brezelbach" value={villageText(member.card.village)} />}
               {member.card.album && member.card.album.length > 0 && <KnsInfoRow label="📖 Album" value={member.card.album.map((a) => `${gameName(a.gameId)} (${a.count} ${a.count === 1 ? 'Fund' : 'Funde'})`).join(' · ')} />}
               {member.card.botRating?.map((b) => (
                 <KnsInfoRow key={`bot-${b.gameId}`} label={`🤖 ${gameName(b.gameId)}`} value={b.rating ? `${b.rating} Elo` : 'Noch keine Wertung'} hint={`${b.games} ${b.games === 1 ? 'Partie' : 'Partien'}${typeof b.wins === 'number' ? `, ${b.wins} Siege` : ''}`} />
@@ -304,12 +313,46 @@ function ClassMembers({ view, apply, onVisibility }: { view: ClassView; apply: (
   );
 }
 
+/**
+ * Klassenziel von Brezelbach (#865) groß für die Tafel: Name, Satz, breiter Balken und Zahlen – nur Summen, keine Namen
+ * und keine Beiträge einzelner Mitglieder (Datenschutz, Plan Abschnitt 7a).
+ */
+export function BoardGoal({ goal }: { goal: NonNullable<ClassView['goal']> }) {
+  const def = classGoalById(goal.id);
+  if (!def) return null;
+  const done = goal.reachedAt !== undefined;
+  return (
+    <div className="kns-class-board-goal" data-kns-id="board-goal">
+      <p className="kns-class-board-goal-title">
+        <span aria-hidden="true">{def.emoji}</span> {def.name}
+      </p>
+      <p className="kns-class-board-goal-text">{done ? 'Geschafft! Die ganze Klasse hat es gemeinsam erreicht. 🎉' : def.text}</p>
+      <progress className="kns-class-board-goal-bar" max={goal.target} value={Math.min(goal.sum, goal.target)} aria-label={`${def.name}: ${formatDuration(goal.sum)} von ${formatDuration(goal.target)}`} />
+      <p className="kns-class-board-goal-numbers">
+        {formatDuration(Math.min(goal.sum, goal.target))} von {formatDuration(goal.target)} Backzeit
+      </p>
+    </div>
+  );
+}
+
+/** „Städtchen · 5 Bewohner · 7 Stempel“ aus dem Dorf einer Klassenkarte. */
+function villageText(village: { rank: number; residents: number; stamps: number }): string {
+  const city = CITY_RANKS[Math.min(village.rank, CITY_RANKS.length - 1)]!;
+  return `${city.emoji} ${city.name} · ${village.residents} Bewohner · ${village.stamps} Stempel`;
+}
+
 /** Stempelwand und Rangliste (wenn die Leitung sie zeigt). */
 export function ClassWall({ view }: { view: ClassView }) {
   const games = view.sections.stamps ? [...new Set(view.members.flatMap((m) => m.card?.stamps?.map((s) => s.gameId) ?? []))] : [];
   const shared = classStamps(view.members.map((m) => m.card));
   const board = view.leaderboard ? classLeaderboard(view, gameName) : [];
-  if (games.length === 0 && board.length === 0) return <KnsEmpty icon="🎖️" title="Noch keine Stempel und keine Rangliste." text="Sobald Mitglieder spielen und ihre Karte zeigen, erscheint hier die Wand." />;
+  // Dörfer (#858): nur mit dem Brezelbach-Abschnitt der Klasse; Rangfolge nur, wenn die Leitung die Rangliste zeigt, sonst alphabetisch.
+  const villages = view.sections.brezelbach
+    ? view.members
+        .flatMap((m) => (m.card?.village ? [{ member: m, village: m.card.village }] : []))
+        .sort((a, b) => (view.leaderboard ? villageScore(b.village) - villageScore(a.village) : 0) || a.member.name.localeCompare(b.member.name))
+    : [];
+  if (games.length === 0 && board.length === 0 && villages.length === 0) return <KnsEmpty icon="🎖️" title="Noch keine Stempel und keine Rangliste." text="Sobald Mitglieder spielen und ihre Karte zeigen, erscheint hier die Wand." />;
   return (
     <>
       {shared.length > 0 && (
@@ -339,6 +382,13 @@ export function ClassWall({ view }: { view: ClassView }) {
           ))}
         </KnsSection>
       )}
+      {villages.length > 0 && (
+        <KnsSection title="🏘️ Dörfer der Klasse" hint={view.leaderboard ? 'Stufe, Stempel und Bewohner – geordnet' : 'Jedes Dorf wächst in seinem eigenen Tempo'}>
+          {villages.map(({ member: m, village }) => (
+            <KnsInfoRow key={m.id} label={`${m.avatar} ${m.name}`} value={villageText(village)} />
+          ))}
+        </KnsSection>
+      )}
       {board.map(({ gameId, ranked }) => (
         <KnsSection key={gameId} title={`🏆 ${gameName(gameId)}`} hint={`${ranked.length} Teilnehmer · Bot-Wertung und Pokale`}>
           {ranked.map((entry, index) => (
@@ -350,6 +400,28 @@ export function ClassWall({ view }: { view: ClassView }) {
           ))}
         </KnsSection>
       ))}
+    </>
+  );
+}
+
+/** „Mit Karte hinzufügen“ (#816): Die Leitung scannt die Rettungs- oder Klassenkarte einer Person und trägt sie ein. */
+function AddByCardRow({ code, view, apply, onMessage }: { code: string; view: ClassView; apply: (action: string, extra?: Record<string, unknown>) => Promise<unknown>; onMessage: (text: string | null) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <KnsActionRow label="Mit Karte hinzufügen" hint="QR-Code der Rettungskarte mit Kamera oder Webcam scannen" action="📷" onAction={() => setOpen(true)} />
+      {open && (
+        <AddByCardDialog
+          target={`„${view.name}“`}
+          onEnroll={(person) => enrollInClass(code, view.name, person, view.members.length)}
+          onClose={() => setOpen(false)}
+          onDone={(text) => {
+            setOpen(false);
+            // Erst neu laden, dann melden: Jede erfolgreiche Antwort räumt die Meldung sonst wieder ab.
+            void apply('view').then(() => onMessage(text));
+          }}
+        />
+      )}
     </>
   );
 }
@@ -374,15 +446,49 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
         </div>
         <KnsActionRow label="Link und QR-Code" action="🔗" onAction={() => setInvite(true)} />
         <KnsActionRow label="An der Tafel groß anzeigen" action="📺" onAction={() => setBoard(true)} />
+        <AddByCardRow code={code} view={view} apply={apply} onMessage={onMessage} />
       </KnsSection>
       <KnsSection title="Einstellungen">
         <KnsToggleRow label="Beitritt ist offen" checked={view.open} onChange={(open) => void apply('configure', { open })} />
         <KnsToggleRow label="Beitritte bestätigen" checked={view.approval} onChange={(approval) => void apply('configure', { approval })} />
         <KnsToggleRow label="Rangliste anzeigen" hint="Bot-Wertung und Pokale" checked={view.leaderboard} onChange={(leaderboard) => void apply('configure', { leaderboard })} />
         <KnsToggleRow label="Rahmen und Titel anzeigen" checked={view.frames} onChange={(frames) => void apply('configure', { frames })} />
+        <KnsToggleRow
+          label="Brezelbach erlauben"
+          hint="Aus: keine Backzeit, keine Kachel, nur ein Hinweis; der Spielstand bleibt"
+          checked={view.brezelbach}
+          onChange={(brezelbach) => {
+            setClassBrezelbach(code, brezelbach);
+            void apply('configure', { brezelbach });
+          }}
+        />
         <KnsTextRow label="Name der Klasse" value={name} maxLength={30} onChange={setName} />
         <KnsActionRow label="Neuen Namen speichern" action="OK" disabled={!name.trim() || name.trim() === view.name} onAction={() => void apply('configure', { name: name.trim() })} />
       </KnsSection>
+      {view.brezelbach && (
+        <KnsSection title="Klassenziel von Brezelbach" hint="Alle Partien und Lernrunden der Klasse bringen gemeinsam eine Brezelbacher Baustelle voran – kooperativ, ohne Rangliste.">
+          {view.goal && (
+            <p className="kns-row kns-row-wide">
+              {classGoalById(view.goal.id)?.emoji} <strong>{classGoalById(view.goal.id)?.name}</strong>: {formatDuration(Math.min(view.goal.sum, view.goal.target))} von {formatDuration(view.goal.target)}
+              {view.goal.reachedAt ? ' – geschafft! 🎉' : ''}
+            </p>
+          )}
+          {CLASS_GOALS.map((goal) => (
+            <KnsActionRow
+              key={goal.id}
+              label={`${goal.emoji} ${goal.name}`}
+              hint={`${goal.text} Braucht ${formatDuration(goal.perMemberSeconds)} Backzeit je Mitglied.`}
+              action={view.goal?.id === goal.id ? 'Neu beginnen' : 'Wählen'}
+              onAction={() => {
+                void (async () => {
+                  if (view.goal && !(await askConfirm({ title: `${goal.name} wählen?`, text: 'Das bisherige Klassenziel und sein Fortschritt werden abgelöst; alle beginnen von vorn.', action: 'Wählen' }))) return;
+                  void apply('goal', { goal: goal.id });
+                })();
+              }}
+            />
+          ))}
+        </KnsSection>
+      )}
       <KnsSection title="Das dürfen die Klassenkarten zeigen">
         {CARD_SECTIONS.map((section) => (
           <KnsToggleRow key={section} label={SECTION_LABELS[section]} checked={view.sections[section]} onChange={(on) => void apply('configure', { sections: { [section]: on } })} />
@@ -511,6 +617,7 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
       {deviceLink && <LinkDialog title={`Anmelden in „${view.name}“`} link={classLoginLink(code)} onClose={() => setDeviceLink(false)} />}
       {board && (
         <KnsDialog title={view.name} size="l" onClose={() => setBoard(false)}>
+          {view.brezelbach && view.goal && <BoardGoal goal={view.goal} />}
           <div className="kns-class-board">
             <p className="kns-row-hint">Mit der Kamera scannen oder auf {pageAddress(window.location, paths.classes).replace(/^https?:\/\//, '')} eingeben:</p>
             <p className="kns-class-board-code">{code}</p>

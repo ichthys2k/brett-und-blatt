@@ -94,6 +94,12 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## jsQR
+
+QR-Codes mit der Kamera lesen, wo der Browser keinen eigenen `BarcodeDetector` hat (etwa Chrome am Linux-Desktop oder Firefox), erst bei Bedarf geladen (`apps/web/src/lib/qrScan.ts`, Paket `jsqr` Version 1.4.0). https://github.com/cozmo/jsQR
+
+Copyright 2017 Cosmo Wolfe. Lizenz: **Apache License 2.0**, mit der AGPL-3.0 verträglich. Vollständiger Lizenztext: https://www.apache.org/licenses/LICENSE-2.0 (`LICENSE` im Paket).
+
 ## german-wordlist
 
 Wörterbuch für Wortgitter (`packages/games/scrabble/src/dict/dawg.ts`, gebaut mit `packages/games/scrabble/scripts/build-dict.mjs`): „german-wordlist“, die Wortliste des Spiels Tanglet. https://github.com/enz/german-wordlist (Stand Commit `1071d87`, 13.09.2026). Großgeschrieben, ß als SS, nur Wörter aus 2 bis 15 Buchstaben A–Z und ÄÖÜ.
@@ -105,6 +111,12 @@ Lizenz: CC0 1.0 Universal (gemeinfrei, keine Bedingungen). https://creativecommo
 Gegner-Porträts im Narrenhof (`packages/games/color-sorter/src/ui/portraits/*.webp`): **KI-erzeugt** mit dem Bildgenerator von Canva (Canva AI, „generate image“) nach eigenen Bildbeschreibungen, Oktober 2026. Jede Figur hat ein Grundbild (schmunzelnd) und zwei daraus abgeleitete Fassungen (lachend, Lachkrampf). Die Figuren sind eigene Erfindungen bzw. Gestalten aus gemeinfreien Fabeln und Märchen (Reineke Fuchs, Froschkönig u. a.).
 
 Nach den Nutzungsbedingungen von Canva gehören die Ergebnisse dem Ersteller; sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis gemäß Canva: Die Bilder sind KI-erzeugt.
+
+## Brezelbach blüht (KI-erzeugt)
+
+Die Bilder von Brezelbach (`apps/web/src/assets/brezelbach/*.webp`: Kulisse Backstube, Brezel, Laugenbrezel und 14 Gebäude): **KI-erzeugt** mit einem Gemini-Bildmodell (Google, „gemini-3.1-flash-image“) nach eigenen Bildbeschreibungen und mit drei Marktplatz-Feldern als Stilvorlage, November 2026. Auswahl und Zuschnitt durch Cornelius Lipponer; Werkzeuge in `scripts/grafik/` (Manifest `brezelbach.json`). Die Bilder zeigen Gebäude und Gegenstände ohne Personen; der Drache am Ofen ist eine eigene Erfindung. Dazu die Porträts der Bewohner (`apps/web/src/assets/brezelbach/bewohner/*.webp`: Biber, Dachs, Ofendrache, Eule, Fuchs, Gans, Igel), ebenso KI-erzeugt mit „gemini-3.1-flash-image“, November 2026, freigegeben durch Cornelius Lipponer (Manifest `brezelbach-bewohner.json`); die Figuren sind eigene Erfindungen (Tiere im Märchenstil), keine echten Personen. Dazu vier Jahreszeiten-Kulissen der Backstube (`backstube-fruehling|sommer|herbst|winter.webp`, Manifest `brezelbach-jahreszeiten.json`), ebenso KI-erzeugt mit „gemini-3.1-flash-image“ (eine Variante je Motiv), November 2026, freigegeben durch Cornelius Lipponer; ohne Personen. Dazu vier leere Dorflandschaften (`dorf-fruehling|sommer|herbst|winter.webp`, Manifest `brezelbach-dorf.json`) für das sichtbare Dorf, auf denen die Gebäudebilder stehen, ebenso KI-erzeugt, ohne Personen und Gebäude.
+
+Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
 
 ## Rollenkarten „Wölfe im Schafspelz“ (KI-erzeugt)
 
@@ -579,7 +591,7 @@ Nur in der VR-App `apps/xr` (#339), nicht in der Web-App oder im Server. Alle un
 - **@react-three/xr**, **@pmndrs/xr**, **@pmndrs/pointer-events**, **@pmndrs/handle** – Copyright 2024 Bela Bohlender – https://github.com/pmndrs/xr
 - **zustand**, **suspend-react** – Copyright (c) 2019/2021 Paul Henschel – https://github.com/pmndrs/zustand
 
-Der Quest-Nachbau aus @react-three/xr (IWER mit Font-Awesome-Symbolen) wird nur beim Entwickeln geladen; der Build ersetzt ihn durch ein leeres Modul (`apps/xr/vite.config.ts`). Die Taverne der VR-App besteht aus selbst gebauten einfachen Körpern und gemalten Texturen – **keine fremden 3D-Modelle**. Das 3D-Schach der Web-App (`packages/schach3d`, #710) nutzt three.js und React Three Fiber ebenfalls; seine Figuren sind Monster aus „Ultimate Monsters“ von Quaternius unter CC0 1.0 (Herkunft in `packages/schach3d/src/modelle/LIZENZ.md`).
+Der Quest-Nachbau aus @react-three/xr (IWER mit Font-Awesome-Symbolen) wird nur beim Entwickeln geladen; der Build ersetzt ihn durch ein leeres Modul (`apps/xr/vite.config.ts`). Die Taverne der VR-App besteht aus selbst gebauten einfachen Körpern und gemalten Texturen – **keine fremden 3D-Modelle**. Die 3D-Würfel der Spielhelfer (`packages/dice3d`, #811) nutzen three.js mit selbst gebauten Körpern und gezeichneten Zahlen. Das 3D-Schach der Web-App (`packages/schach3d`, #710) nutzt three.js und React Three Fiber ebenfalls; seine Figuren sind Monster aus „Ultimate Monsters“ von Quaternius unter CC0 1.0 (Herkunft in `packages/schach3d/src/modelle/LIZENZ.md`).
 
 ```
 Permission is hereby granted, free of charge, to any person obtaining a copy

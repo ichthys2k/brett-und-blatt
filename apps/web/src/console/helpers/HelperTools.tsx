@@ -23,6 +23,10 @@ import {
   type ScoreRound,
 } from '../../lib/helpers';
 import { sound } from '../../lib/sound';
+import { Dice3dSettings, DiceStage, MAX_TABLE_DICE, useDice3dPrefs } from './DiceStage';
+import { FormulaDice } from './FormulaDice';
+import { RandomTableTool, WheelTool } from './RandomExtras';
+import { percentDice, type TableDie } from './tableDice';
 
 /*
  * Die fünf Spielhelfer in der Konsole (#651), Muster „Werkzeug“: große Anzeige, darunter die Hauptaktion als großer
@@ -42,7 +46,30 @@ interface StoredDicePrefs {
 }
 const DICE_DEFAULT: StoredDicePrefs = { count: 2, kind: 'd6', customRaw: CUSTOM_DICE_PRESETS[0]!.faces, history: [] };
 
+type DiceMode = 'dice' | 'formula';
+
 export function ConsoleDice() {
+  const [mode, setMode] = useState<DiceMode>(() => loadHelperState<DiceMode>('wuerfel-art', 'dice') === 'formula' ? 'formula' : 'dice');
+  useEffect(() => saveHelperState<DiceMode>('wuerfel-art', mode), [mode]);
+  return (
+    <>
+      <KnsSection>
+        <KnsChoiceRow<DiceMode>
+          label="Art"
+          value={mode}
+          onChange={setMode}
+          choices={[
+            { value: 'dice', label: '🎲 Würfel halten' },
+            { value: 'formula', label: '🐉 Formel' },
+          ]}
+        />
+      </KnsSection>
+      {mode === 'dice' ? <SimpleDice /> : <FormulaDice />}
+    </>
+  );
+}
+
+function SimpleDice() {
   const initial = useMemo(() => loadHelperState<StoredDicePrefs>('wuerfel', DICE_DEFAULT), []);
   const [count, setCount] = useState(Math.max(1, Math.min(10, initial.count || 2)));
   const [kind, setKind] = useState<DieKind>(initial.kind ?? 'd6');
@@ -53,11 +80,13 @@ export function ConsoleDice() {
   const [history, setHistory] = useState<DiceHistoryEntry[]>(Array.isArray(initial.history) ? initial.history.slice(0, 10) : []);
   useEffect(() => saveHelperState<StoredDicePrefs>('wuerfel', { count, kind, customRaw, history }), [count, kind, customRaw, history]);
   const labelOf = (k: DieKind) => (k === 'custom' ? 'Eigene' : (STANDARD_DICE.find((d) => d.id === k)?.label ?? 'W6'));
+  const d3 = useDice3dPrefs();
   const roll = () => {
     const next = rollDiceSet(dice, count, kind, customFaces);
     setDice(next);
     setRollKey((k) => k + 1);
-    sound.play('wuerfeln');
+    const single = next.length === 1 && kind === 'd20' ? next[0]!.numeric : null;
+    sound.play(single === 20 ? 'sieg' : single === 1 ? 'runde-verloren' : 'wuerfeln');
     setHistory((prev) => [{ id: Date.now() + Math.random(), kindLabel: labelOf(kind), values: next.map((d) => d.label), sum: sumNumericDice(next), at: Date.now() }, ...prev].slice(0, 10));
   };
   const reshape = (nextCount: number, nextKind: DieKind, faces = customFaces, keep = true) => {
@@ -65,10 +94,48 @@ export function ConsoleDice() {
     setRollKey((k) => k + 1);
   };
   const sum = sumNumericDice(dice);
+  const toggleHold = (id: number) => {
+    sound.play('wuerfel-halten');
+    setDice((prev) => prev.map((d) => (d.id === id ? { ...d, held: !d.held } : d)));
+  };
+  // 3D-Tisch: W100 erscheint als Zehner- und Einerwürfel; `owner` führt vom Tisch zurück zum Würfel.
+  const table = useMemo(() => {
+    const out: TableDie[] = [];
+    const owner: number[] = [];
+    if (kind === 'custom') return { dice: out, owner };
+    dice.forEach((d, idx) => {
+      const v = d.numeric ?? 1;
+      const crit = kind === 'd20' ? (v === 20 ? 'hit' : v === 1 ? 'miss' : null) : kind === 'd6' && v === 6 ? 'hit' : null;
+      if (kind === 'd100') {
+        const { tens, ones } = percentDice(v);
+        out.push({ sides: 10, value: tens, faces: 'percent-tens', held: d.held }, { sides: 10, value: ones, faces: 'percent-ones', held: d.held });
+        owner.push(idx, idx);
+      } else {
+        out.push({ sides: STANDARD_DICE.find((s) => s.id === kind)?.sides ?? 6, value: v, held: d.held, crit });
+        owner.push(idx);
+      }
+    });
+    return { dice: out, owner };
+  }, [dice, kind]);
+  const onTable = d3.active && table.dice.length > 0 && table.dice.length <= MAX_TABLE_DICE;
   return (
     <>
       <div className="kns-tool-stage" aria-live="polite">
-        <div className="kns-tool-dice">
+        {onTable && (
+          <DiceStage
+            dice={table.dice}
+            rollKey={rollKey}
+            prefs={d3.prefs}
+            active
+            flat={<div className="kns-tool-table" />}
+            onDieTap={(i) => {
+              const die = dice[table.owner[i] ?? -1];
+              if (die) toggleHold(die.id);
+            }}
+            onRoll={roll}
+          />
+        )}
+        <div className="kns-tool-dice" data-compact={onTable ? '' : undefined}>
           {dice.map((die, idx) => (
             <button
               key={die.id}
@@ -76,12 +143,15 @@ export function ConsoleDice() {
               className="kns-tool-die"
               aria-pressed={die.held}
               aria-label={`Würfel ${idx + 1}: ${die.label}${die.held ? ', gehalten' : ''}. A zum ${die.held ? 'Lösen' : 'Halten'}.`}
-              onClick={() => {
-                sound.play('wuerfel-halten');
-                setDice((prev) => prev.map((d) => (d.id === die.id ? { ...d, held: !d.held } : d)));
-              }}
+              onClick={() => toggleHold(die.id)}
             >
-              {die.kind === 'd6' && die.numeric !== null ? <Die3D value={die.numeric} rollKey={rollKey} still={die.held} delayMs={idx * 45} held={die.held} crit={die.numeric === 6} style={{ width: '4rem' }} /> : <span className="kns-tool-face">{die.label}</span>}
+              {onTable ? (
+                <span className="kns-tool-face">{die.label}</span>
+              ) : die.kind === 'd6' && die.numeric !== null ? (
+                <Die3D value={die.numeric} rollKey={rollKey} still={die.held} delayMs={idx * 45} held={die.held} crit={die.numeric === 6} style={{ width: '4rem' }} />
+              ) : (
+                <span className="kns-tool-face">{die.label}</span>
+              )}
               <span className="kns-tool-die-note">{die.held ? '🔒 gehalten' : labelOf(kind)}</span>
             </button>
           ))}
@@ -121,6 +191,7 @@ export function ConsoleDice() {
           </>
         )}
       </KnsSection>
+      {kind !== 'custom' && <Dice3dSettings prefs={d3.prefs} setPrefs={d3.setPrefs} webgl={d3.webgl} />}
       {history.length > 0 && (
         <KnsSection title="Verlauf">
           {history.map((entry) => (
@@ -143,7 +214,7 @@ interface StoredRandomPrefs {
   remaining: string[] | null;
 }
 const RANDOM_DEFAULT: StoredRandomPrefs = { min: 1, max: 100, listRaw: 'Rot\nBlau\nGrün\nGelb', withoutReplace: true, remaining: null };
-type RandomMode = 'coin' | 'number' | 'list';
+type RandomMode = 'coin' | 'number' | 'list' | 'table' | 'wheel';
 
 export function ConsoleRandom() {
   const initial = useMemo(() => loadHelperState<StoredRandomPrefs>('zufall', RANDOM_DEFAULT), []);
@@ -198,9 +269,13 @@ export function ConsoleRandom() {
             { value: 'coin', label: '🪙 Münze' },
             { value: 'number', label: '🔢 Zahl' },
             { value: 'list', label: '🎟️ Liste' },
+            { value: 'table', label: '📜 Zufallstabelle' },
+            { value: 'wheel', label: '🎡 Glücksrad' },
           ]}
         />
       </KnsSection>
+      {mode === 'table' && <RandomTableTool />}
+      {mode === 'wheel' && <WheelTool />}
       {mode === 'coin' && (
         <>
           <div className="kns-tool-stage" aria-live="polite">

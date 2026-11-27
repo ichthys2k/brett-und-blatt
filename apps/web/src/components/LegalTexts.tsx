@@ -200,6 +200,11 @@ export function PrivacyText() {
         Meldung je Gerät, damit eine neue die alte ersetzt, zeigt der Leitung aber nur eine Liste der in der Klasse am häufigsten fälligen Karten, und erst ab drei Meldungen. Du kannst die Zustimmung jederzeit widerrufen; dann wird deine Meldung gelöscht.
       </p>
       <p>
+        <strong>Brezelbach in der Klasse:</strong> Die Leitung kann Brezelbach für die Klasse abschalten. Ein gemeinsames Klassenziel zählt nur eine Summe der Backzeit, die Mitglieder beitragen;
+        der Spieleserver speichert dafür je Klasse die Summe und je Mitglied einen Beitragszähler (ohne Namen, Spielstand oder Brezelzahl). Wer die Klasse verlässt, dessen Zähler wird gelöscht, die Summe bleibt.
+        Schaltet die Leitung den Karten-Abschnitt „Brezelbach“ ein, enthält deine Klassenkarte zusätzlich die Stufe deines Dorfs und die Zahl deiner Bewohner und Stempel; du kannst diesen Teil abwählen.
+      </p>
+      <p>
         <strong>PIN oder Passwort (Schloss):</strong> Wenn du deinen Ausweis mit PIN oder Passwort schützt, rechnet dein Browser aus Spielercode und
         PIN bzw. Passwort zwei Werte aus. Die PIN selbst verlässt dein Gerät nie. Der Spieleserver in der EU speichert nur einen Prüfwert, den er mit einem
         geheimen Schlüssel des Betreibers (dem „Pfeffer“, der nicht im Speicher liegt) bildet, einen mit demselben Schlüssel verschlüsselten Zufallsanteil,

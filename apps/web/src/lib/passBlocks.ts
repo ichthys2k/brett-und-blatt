@@ -17,8 +17,11 @@ import type { LeadKeyPair } from './classCrypto';
 import { collectionFromStored, compactCollection, compactLearnBook, emptyCollection, emptyLearnBook, learnBookToStored, mergeCollections, mergeLearnBooks, sameCollection, sameLearnBook, sanitizeCollection, sanitizeLearnBook, type AnkiCollection, type LearnBook } from '@brett-und-blatt/engine';
 import { mergeChildPasses, sameChildPasses, sanitizeChildPasses, type ChildPasses } from './classPassesCore';
 import { applyItems, collectItems, mergeItems, sameItems, sanitizeItems, syncedNames, type Items } from './settingsBlock';
+import { ORGS_KEY, loadAllOrgEntries } from './orgServer';
 import { CLASSES_KEY, loadAllClassEntries, mergeKnownClasses, sameKnownClasses, sanitizeKnownClasses, type KnownClass } from './classes';
 import { reloadPieceSets } from '@brett-und-blatt/ui';
+import { compactBrezelbach, mergeBrezelbach, sameBrezelbach, sanitizeBrezelbach, type BrezelbachState } from '@brett-und-blatt/brezelbach';
+import { loadBrezelbach, saveBrezelbach } from './brezelbachStore';
 
 
 /*
@@ -103,6 +106,16 @@ export function registerWebPassBlocks(): void {
     name: 'klassenliste',
     read: () => loadAllClassEntries(),
     write: (list) => write(CLASSES_KEY, JSON.stringify(list)),
+    sanitize: sanitizeKnownClasses,
+    merge: mergeKnownClasses,
+    same: sameKnownClasses,
+  });
+  // Merkliste der Gruppen (#816): reist wie die Klassen mit dem Ausweis mit – auch zu einer Person, die die Leitung per Karte eingetragen hat.
+  // Gleiche Form wie die Klassenliste (Code, Name, Zeitpunkt, Löschvermerk), daher dieselben Helfer.
+  registerPassBlock<KnownClass[]>({
+    name: 'gruppenliste',
+    read: () => loadAllOrgEntries(),
+    write: (list) => write(ORGS_KEY, JSON.stringify(list)),
     sanitize: sanitizeKnownClasses,
     merge: mergeKnownClasses,
     same: sameKnownClasses,
@@ -260,6 +273,15 @@ export function registerWebPassBlocks(): void {
     sanitize: sanitizeAlbum,
     merge: mergeAlbum,
     same: sameAlbum,
+  });
+  // Brezelbach (#824): Kassenbuch je Gerät mit nur wachsenden Zählern; je Gerät gilt der größere Wert, nichts geht verloren.
+  registerPassBlock<BrezelbachState>({
+    name: 'brezelbach',
+    read: () => compactBrezelbach(loadBrezelbach()),
+    write: (state) => saveBrezelbach(compactBrezelbach(state)),
+    sanitize: sanitizeBrezelbach,
+    merge: mergeBrezelbach,
+    same: sameBrezelbach,
   });
   onFavoritesChanged(passSyncSoon);
   // Spiele melden sich mit eigenen Blöcken (Narrenhof, Drachenspiel) und bitten um Abgleich.

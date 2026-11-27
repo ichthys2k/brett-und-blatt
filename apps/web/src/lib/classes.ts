@@ -1,5 +1,7 @@
-import { CARD_SECTIONS, DEFAULT_CARD_SECTIONS, type CardSection, type CardSections, type ClassCard, type ClassView } from '@brett-und-blatt/online';
+import { CARD_SECTIONS, type CardSection, type CardSections, type ClassCard, type ClassView } from '@brett-und-blatt/online';
 import { serializeCrest } from '@brett-und-blatt/engine';
+import { totalEarned, villageCard } from '@brett-und-blatt/brezelbach';
+import { loadBrezelbach } from './brezelbachStore';
 import { currentCrest, hasCrest, onCrestSaved } from './crestStore';
 import { createRoom } from './online';
 import { GAME_SERVER } from './server';
@@ -16,7 +18,9 @@ import { levelStats, ratingOf } from './botRating';
 
 import { requestPassSync } from '@brett-und-blatt/ui/sync';
 
-export const CLASSES_KEY = 'brett-und-blatt:klassen';
+import { CLASSES_KEY, brezelbachAllowed, onClassContribution, pendingContributions, setClassBrezelbach, settleContribution } from './classFlags';
+
+export { CLASSES_KEY, brezelbachAllowed, onClassFlags, setClassBrezelbach } from './classFlags';
 export interface KnownClass {
   code: string;
   name: string;
@@ -176,6 +180,61 @@ export async function classData<T>(code: string, action: string, extra: Record<s
   }
 }
 
+const FLAGS_MAX_AGE_MS = 5 * 60_000;
+let flagsCheckedAt = 0;
+
+/** Ein Beitrag zum Klassenziel auf einmal (Sekunden), wie ihn der Server annimmt (`CLASS_GOAL_MAX_STEP_SECONDS`). */
+const GIVE_STEP_SECONDS = 1800;
+let flushing = false;
+
+/**
+ * Sendet die gemerkten Beiträge zum Klassenziel (#857). Eine Klasse ohne Ziel oder ohne Brezelbach lehnt ab (Status 409):
+ * der Beitrag wird dann verworfen; ohne Verbindung bleibt er für später.
+ */
+export async function flushClassContributions(): Promise<void> {
+  if (flushing || typeof window === 'undefined' || !GAME_SERVER) return;
+  flushing = true;
+  try {
+    for (const [code, pending] of Object.entries(pendingContributions())) {
+      let left = pending;
+      while (left > 0) {
+        const step = Math.min(GIVE_STEP_SECONDS, left);
+        const reply = await classAct(code, 'give', { seconds: step });
+        if (reply.ok || reply.status === 409 || reply.status === 200) {
+          settleContribution(code, step);
+          left -= step;
+        } else if (reply.status === 404) {
+          settleContribution(code, left);
+          left = 0;
+        } else {
+          break;
+        }
+      }
+    }
+  } finally {
+    flushing = false;
+  }
+}
+
+if (typeof window !== 'undefined') onClassContribution(() => void flushClassContributions());
+
+/** Fragt bei den Klassen des Passes nach dem Schalter (höchstens alle fünf Minuten, `force` sofort). */
+export async function refreshClassFlags(force = false): Promise<void> {
+  if (typeof window === 'undefined' || !GAME_SERVER) return;
+  const now = Date.now();
+  if (!force && now - flagsCheckedAt < FLAGS_MAX_AGE_MS) return;
+  flagsCheckedAt = now;
+  for (const c of loadClasses()) {
+    try {
+      const reply = await classAct(c.code, 'view');
+      if (reply.ok) setClassBrezelbach(c.code, reply.view.brezelbach !== false);
+      void flushClassContributions();
+    } catch {
+      // stiller Hintergrund-Abgleich
+    }
+  }
+}
+
 const HIDE_KEY = 'brett-und-blatt:klassen-ausblenden';
 /** Teile, die dieses Mitglied den anderen nicht zeigen will (dieser Pass, nur weglassen). */
 export function hiddenSections(): CardSection[] {
@@ -251,6 +310,15 @@ export function buildClassCard(allowed: Record<CardSection, boolean>): Omit<Clas
     }
   }
 
+  if (allowed.brezelbach && !hidden.includes('brezelbach') && brezelbachAllowed()) {
+    try {
+      const state = loadBrezelbach();
+      if (totalEarned(state) > 0) card.village = villageCard(state);
+    } catch {
+      // ohne Dorf
+    }
+  }
+
   return card;
 }
 
@@ -275,7 +343,8 @@ export function updateClassCardsSoon(delayMs = 1200): void {
 export async function updateClassCardsNow(): Promise<void> {
   const classes = loadClasses();
   if (classes.length === 0) return;
-  const card = buildClassCard(DEFAULT_CARD_SECTIONS);
+  // Der Server entscheidet je Klasse, was auf die Karte darf (`sections`); das Gerät legt alles Mögliche bereit.
+  const card = buildClassCard(Object.fromEntries(CARD_SECTIONS.map((section) => [section, true])) as CardSections);
   const cardKey = JSON.stringify(card);
 
   for (const c of classes) {

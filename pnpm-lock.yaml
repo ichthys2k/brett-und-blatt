@@ -415,6 +415,12 @@ importers:
       '@bokuweb/zstd-wasm':
         specifier: 0.0.27
         version: 0.0.27
+      '@brett-und-blatt/brezelbach':
+        specifier: workspace:*
+        version: link:../../packages/brezelbach
+      '@brett-und-blatt/dice3d':
+        specifier: workspace:*
+        version: link:../../packages/dice3d
       '@brett-und-blatt/engine':
         specifier: workspace:*
         version: link:../../packages/engine
@@ -436,6 +442,9 @@ importers:
       fzstd:
         specifier: 0.1.1
         version: 0.1.1
+      jsqr:
+        specifier: 1.4.0
+        version: 1.4.0
       katex:
         specifier: 0.18.11
         version: 0.18.11
@@ -519,6 +528,21 @@ importers:
       wrangler:
         specifier: 4.149.0
         version: 4.149.0(@cloudflare/workers-types@5.20261010.1)
+
+  packages/brezelbach: {}
+
+  packages/dice3d:
+    dependencies:
+      three:
+        specifier: 0.186.1
+        version: 0.186.1
+    devDependencies:
+      '@types/three':
+        specifier: 0.186.0
+        version: 0.186.0
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
 
   packages/engine:
     dependencies:
@@ -3578,6 +3602,9 @@ packages:
     resolution: {integrity: sha512-p/nXbhSEcu3pZRdkW1OfJhpsVtW1gd4Wa1fnQc9YLiTfAjn0312eMKimbdIQzuZl9aa9xUGaRlP9T/CJE/ditQ==}
     engines: {node: '>=0.10.0'}
 
+  jsqr@1.4.0:
+    resolution: {integrity: sha512-dxLob7q65Xg2DvstYkRpkYtmKm2sPJ9oFhrhmudT1dZvNFFTlroai3AWSpLey/w5vMcLBXRgOJsbXpdN9HzU/A==}
+
   katex@0.18.11:
     resolution: {integrity: sha512-yvyz/2VMKqoho/35Hat5w37wIEdWJ5ElVMidTAlWrxr5uW4aBGsEpveTmKh18/zw08v/7lGswCPon4OhqmqrTA==}
     deprecated: Accidentally published with breaking changes. Use 0.19.0 instead.
@@ -6619,6 +6646,8 @@ snapshots:
       graceful-fs: 4.2.11
 
   jsonpointer@5.0.1: {}
+
+  jsqr@1.4.0: {}
 
   katex@0.18.11:
     dependencies:

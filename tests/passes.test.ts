@@ -124,3 +124,19 @@ describe('Mehrere Pässe an einem Gerät (#139)', () => {
     expect(createPassBook(store).list()).toEqual([{ id: 'abcdef012345', name: '', avatar: '', hasCode: false }]);
   });
 });
+
+describe('Brezelbach je Pass (#824)', () => {
+  it('jeder Pass an einem Gerät hat seinen eigenen Dorfstand', () => {
+    const store = legacy();
+    store.set('brett-und-blatt:brezelbach', '{"dorf":"mia"}');
+    const book = createPassBook(store);
+    const mia = book.touch(A)!;
+    const lena = book.createNew(A)!;
+    expect(store.get('brett-und-blatt:brezelbach')).toBeNull();
+    store.set('brett-und-blatt:brezelbach', '{"dorf":"lena"}');
+    book.switchTo(mia, { name: 'Lena', avatar: '🐸', hasCode: false });
+    expect(store.get('brett-und-blatt:brezelbach')).toBe('{"dorf":"mia"}');
+    book.switchTo(lena, A);
+    expect(store.get('brett-und-blatt:brezelbach')).toBe('{"dorf":"lena"}');
+  });
+});

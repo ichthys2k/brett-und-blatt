@@ -1,0 +1,77 @@
+import { seasonFor, type Building, type BuildingId } from '@brett-und-blatt/brezelbach';
+import type { ReactNode } from 'react';
+
+/*
+ * Bilder von Brezelbach (#827, Manifest `scripts/grafik/manifeste/brezelbach.json`): Kulisse Backstube, Brezel,
+ * Laugenbrezel und 14 Gebäude unter `apps/web/src/assets/brezelbach/<motiv>.webp`. Was dort liegt, wird genommen;
+ * fehlt ein Bild, steht das Emoji da.
+ */
+
+import abbotUrl from '../../../../../packages/games/marketplace/src/ui/figures/abbot.webp';
+import heraldUrl from '../../../../../packages/games/marketplace/src/ui/figures/herald.webp';
+import jesterUrl from '../../../../../packages/games/marketplace/src/ui/figures/jester.webp';
+import kingUrl from '../../../../../packages/games/marketplace/src/ui/figures/king.webp';
+
+const FILES = import.meta.glob<string>('../../assets/brezelbach/*.webp', { eager: true, query: '?url', import: 'default' });
+const byName = new Map(Object.entries(FILES).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.webp'.length), url]));
+
+/** Motiv-Kennung im Manifest je Gebäude. */
+const BUILDING_MOTIF: Record<BuildingId, string> = {
+  'dough-bowl': 'teigschuessel',
+  oven: 'backofen',
+  'pretzel-shop': 'brezelstube',
+  mill: 'muehle',
+  saltworks: 'salzsiederei',
+  beehive: 'bienenhaus',
+  'market-stall': 'marktstand',
+  tavern: 'taverne',
+  monastery: 'kloster',
+  bridge: 'bruecke',
+  fair: 'jahrmarkt',
+  'castle-kitchen': 'burgkueche',
+  'dragon-oven': 'drachenofen',
+  'royal-bakery': 'hofbaeckerei',
+};
+
+type ArtKind = 'backdrop' | 'pretzel' | 'lye-pretzel';
+const KIND_MOTIF: Record<ArtKind, string> = { backdrop: 'backstube', pretzel: 'brezel', 'lye-pretzel': 'laugenbrezel' };
+
+/** Kulisse, Brezel oder Laugenbrezel. */
+export function BrezelbachArt({ kind }: { kind: ArtKind }) {
+  // Die Kulisse folgt der Jahreszeit (#846); fehlt ihr Bild, steht die Backstube ohne Jahreszeit da.
+  const src = (kind === 'backdrop' ? byName.get(`backstube-${seasonFor(new Date())}`) : undefined) ?? byName.get(KIND_MOTIF[kind]);
+  if (kind === 'backdrop') return src ? <img className="bzb-backdrop" src={src} alt="" decoding="async" /> : <span className="bzb-backdrop bzb-backdrop-plain" aria-hidden="true" />;
+  return src ? <img className="bzb-art-img" src={src} alt="" decoding="async" draggable={false} /> : <span className="bzb-art-emoji">🥨</span>;
+}
+
+/** Adresse des freigestellten Bilds eines Gebäudes (für die Dorfszene, #864); `undefined`, wenn es keins gibt. */
+export function buildingImageUrl(id: BuildingId): string | undefined {
+  return byName.get(BUILDING_MOTIF[id]);
+}
+
+/** Adresse der Dorflandschaft einer Jahreszeit (#864); `undefined`, solange das Bild fehlt. */
+export function villageBackdropUrl(season: string): string | undefined {
+  return byName.get(`dorf-${season}`);
+}
+
+/** Bild eines Gebäudes für die Liste. */
+export function buildingArt(building: Building): ReactNode {
+  const src = byName.get(BUILDING_MOTIF[building.id]);
+  return src ? <img className="bzb-building-img" src={src} alt="" decoding="async" /> : building.emoji;
+}
+
+/** Porträts der Bewohner (#836): neue unter `assets/brezelbach/bewohner/`, Ausrufer, Abt, Narr und König aus dem Marktplatz. */
+const RESIDENT_FILES = import.meta.glob<string>('../../assets/brezelbach/bewohner/*.webp', { eager: true, query: '?url', import: 'default' });
+const residentByName = new Map<string, string>([
+  ...Object.entries(RESIDENT_FILES).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.webp'.length), url] as [string, string]),
+  ['herald', heraldUrl],
+  ['abbot', abbotUrl],
+  ['jester', jesterUrl],
+  ['king', kingUrl],
+]);
+
+/** Porträt eines Bewohners; ohne Bild das Emoji. */
+export function residentArt(id: string, emoji: string): ReactNode {
+  const src = residentByName.get(id);
+  return src ? <img className="bzb-resident-img" src={src} alt="" decoding="async" /> : <span className="bzb-art-emoji">{emoji}</span>;
+}

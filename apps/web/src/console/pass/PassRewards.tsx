@@ -23,6 +23,11 @@ import { storage } from '../../lib/storage';
 import { levelOf, LEVELS, nextLevelGaps } from '../../lib/stufen';
 import { CATEGORIES } from '../../lib/rubriken';
 import { ConsoleCrest } from './ConsoleCrest';
+import { ACHIEVEMENTS, RESIDENTS } from '@brett-und-blatt/brezelbach';
+import { loadBrezelbach } from '../../lib/brezelbachStore';
+
+/** Album-Kapitel der Bewohner von Brezelbach (#836). */
+const BREZELBACH_CHAPTER = 'brezelbach';
 import { ConsoleLoading } from '../ConsoleState';
 
 /*
@@ -72,6 +77,26 @@ export function ConsoleStamps() {
           ))}
         </div>
       </KnsSection>
+      {/* Brezelbach (#837): Erfolge als Stempel neben denen der Spiele. */}
+      {(() => {
+        const village = loadBrezelbach();
+        const got = ACHIEVEMENTS.filter((a) => a.earned(village)).length;
+        return (
+          <KnsSection title="🥨 Brezelbach" hint={`${got} von ${ACHIEVEMENTS.length} Stempeln`}>
+            <div className="kns-stamp-row">
+              {ACHIEVEMENTS.map((a) => {
+                const earned = a.earned(village);
+                const text = `${a.name}: ${a.text}${earned ? '' : ' (noch offen)'}`;
+                return (
+                  <button key={a.id} type="button" className="kns-stamp kns-stamp-l" aria-pressed={earned} aria-label={text} onClick={() => setExplained({ title: '🥨 Brezelbach', text })}>
+                    <span aria-hidden="true">{earned ? a.icon : '?'}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </KnsSection>
+        );
+      })()}
       {pages.map(({ category, list }) => {
         const banner = categoryStamp(book, list.map((game) => game.id));
         return (
@@ -223,8 +248,8 @@ export function ConsoleAlbum() {
     <KnsSection title={`📖 ${t('album.title')}`} hint={t('album.intro')}>
       <div className="kns-tournament-list">
         <KnsList>
-          {ALBUM_GAMES.map((id) => {
-            const info = findGame(id);
+          {[...ALBUM_GAMES, BREZELBACH_CHAPTER].map((id) => {
+            const info = id === BREZELBACH_CHAPTER ? { emoji: '🥨', name: 'Brezelbach' } : findGame(id);
             const chapter = album[id];
             const found = foundCount(album, id);
             return (
@@ -249,9 +274,12 @@ function AlbumChapter({ gameId, album, onClose }: { gameId: string; album: Album
   const [items, setItems] = useState<AlbumItem[] | null>(null);
   useEffect(() => {
     let cancelled = false;
-    void loadGame(gameId).then((game) => {
-      if (!cancelled) setItems(game.ui.album?.catalog() ?? []);
-    });
+    // Brezelbach (#836) ist kein Spiel: seine Bewohner stehen im Logikpaket.
+    if (gameId === BREZELBACH_CHAPTER) setItems(RESIDENTS.map((r) => ({ id: r.id, label: r.name, icon: r.emoji, group: 'Bewohner' })));
+    else
+      void loadGame(gameId).then((game) => {
+        if (!cancelled) setItems(game.ui.album?.catalog() ?? []);
+      });
     return () => {
       cancelled = true;
     };
@@ -260,7 +288,7 @@ function AlbumChapter({ gameId, album, onClose }: { gameId: string; album: Album
   const groups = new Map<string, AlbumItem[]>();
   for (const item of items ?? []) groups.set(item.group ?? '', [...(groups.get(item.group ?? '') ?? []), item]);
   return (
-    <KnsDialog title={`📖 ${findGame(gameId)?.name ?? gameId}`} size="l" onClose={onClose}>
+    <KnsDialog title={`📖 ${gameId === BREZELBACH_CHAPTER ? 'Brezelbach' : (findGame(gameId)?.name ?? gameId)}`} size="l" onClose={onClose}>
       {!items ? (
         <ConsoleLoading title={t('album.loading')} />
       ) : (

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CLASS_MAX_ROOMS, CLASS_ROOM_TTL_MS, announceClassRoom, closeClassRoom, CLASS_CODE_LENGTH, CLASS_MAX_MEMBERS, classView, configureClass, createClass, decide, enrollMember, joinClass, leaveClass, parseClassCode, putCard, randomClassCode, removeMember, setLead, updateMember, type ClassState } from '../src/classroom';
+import { CLASS_GOALS, CLASS_GOAL_MAX_DAY_SECONDS, CLASS_GOAL_MAX_STEP_SECONDS } from '../src/classgoal';
+import { classGoalSum, classGoalTarget, giveToGoal, setClassGoal, CLASS_MAX_ROOMS, CLASS_ROOM_TTL_MS, announceClassRoom, closeClassRoom, CLASS_CODE_LENGTH, CLASS_MAX_MEMBERS, classSchoolView, classView, configureClass, createClass, decide, enrollMember, joinClass, leaveClass, parseClassCode, putCard, randomClassCode, removeMember, setLead, updateMember, type ClassState } from '../src/classroom';
 import { classStamps, sanitizeCard, DEFAULT_CARD_SECTIONS } from '../src/classcard';
 
 const T = (n: number) => `token-${String(n).padStart(8, '0')}`;
@@ -108,6 +109,155 @@ describe('Klasse', () => {
     const me = classView(state, T(1)).members.find((m) => m.name === 'Neu');
     expect(me?.avatar).toBe('🐻');
     expect(updateMember(state, T(77), { name: 'X' }, 3)).toEqual({ error: expect.any(String) });
+  });
+});
+
+describe('Brezelbach für die Klasse (#856)', () => {
+  it('ist erlaubt, bis die Leitung es abschaltet', () => {
+    const state = fresh();
+    joinClass(state, person(1), 2);
+    expect(classView(state, T(0)).brezelbach).toBe(true);
+    expect(classView(state, T(99)).brezelbach).toBe(true);
+    expect(configureClass(state, T(1), { brezelbach: false }, 3)).toEqual({ error: expect.any(String) });
+    expect(classView(state, T(1)).brezelbach).toBe(true);
+    expect(configureClass(state, T(0), { brezelbach: false }, 4)).toEqual({ ok: true });
+    for (const who of [0, 1, 99]) expect(classView(state, T(who)).brezelbach).toBe(false);
+    expect(classSchoolView(state).brezelbach).toBe(false);
+    expect(configureClass(state, T(0), { brezelbach: 'ja' }, 5)).toEqual({ ok: true });
+    expect(classView(state, T(1)).brezelbach).toBe(false);
+    expect(configureClass(state, T(0), { brezelbach: true }, 6)).toEqual({ ok: true });
+    expect(classView(state, T(1)).brezelbach).toBe(true);
+  });
+});
+
+describe('Brezelbach-Dorf auf der Klassenkarte (#858)', () => {
+  const village = { rank: 1, residents: 5, stamps: 7 };
+
+  it('ist standardmäßig aus; die Leitung schaltet es ein', () => {
+    const state = fresh();
+    joinClass(state, person(1), 2);
+    expect(classView(state, T(1)).sections.brezelbach).toBe(false);
+    expect(putCard(state, T(1), { village }, 3)).toEqual({ ok: true });
+    expect(classView(state, T(0)).members.find((m) => m.card)?.card?.village).toBeUndefined();
+    expect(configureClass(state, T(0), { sections: { brezelbach: true } }, 4)).toEqual({ ok: true });
+    expect(classView(state, T(1)).sections.brezelbach).toBe(true);
+    expect(putCard(state, T(1), { village }, 5)).toEqual({ ok: true });
+    expect(classView(state, T(0)).members.find((m) => m.card)?.card?.village).toEqual(village);
+  });
+
+  it('nimmt nur kleine ganze Zahlen an und sonst nichts vom Dorf', () => {
+    const on = { ...DEFAULT_CARD_SECTIONS, brezelbach: true };
+    expect(sanitizeCard({ village: { rank: 2, residents: 3, stamps: 4, name: 'Mia', earned: 1e30 } }, on, 1)?.village).toEqual({ rank: 2, residents: 3, stamps: 4 });
+    for (const bad of [{ rank: 5, residents: 1, stamps: 1 }, { rank: -1, residents: 1, stamps: 1 }, { rank: 1.5, residents: 1, stamps: 1 }, { rank: 1, residents: 'x', stamps: 1 }, { rank: 1, residents: 1 }, 'dorf', null]) {
+      expect(sanitizeCard({ village: bad }, on, 1)?.village).toBeUndefined();
+    }
+    expect(sanitizeCard({ village }, DEFAULT_CARD_SECTIONS, 1)?.village).toBeUndefined();
+  });
+
+  it('fällt aus den Karten, wenn Brezelbach abgeschaltet wird, und bleibt dann aus', () => {
+    const state = fresh();
+    joinClass(state, person(1), 2);
+    configureClass(state, T(0), { sections: { brezelbach: true } }, 3);
+    putCard(state, T(1), { village }, 4);
+    expect(state.members[T(1)]!.card?.village).toEqual(village);
+    configureClass(state, T(0), { brezelbach: false }, 5);
+    expect(state.members[T(1)]!.card?.village).toBeUndefined();
+    putCard(state, T(1), { village }, 6);
+    expect(state.members[T(1)]!.card?.village).toBeUndefined();
+    expect(classView(state, T(1)).sections.brezelbach).toBe(false);
+  });
+});
+
+describe('Klassenziel von Brezelbach (#857)', () => {
+  const NOON = Date.UTC(2026, 10, 27, 12);
+  const hof = CLASS_GOALS[0]!;
+
+  function withGoal() {
+    const state = fresh();
+    joinClass(state, person(1), 2);
+    joinClass(state, person(2), 2);
+    expect(setClassGoal(state, T(0), hof.id, NOON)).toEqual({ ok: true });
+    return state;
+  }
+
+  it('nur die Leitung wählt das Ziel; es gibt nur bekannte', () => {
+    const state = fresh();
+    joinClass(state, person(1), 2);
+    expect(classView(state, T(1)).goal).toBeUndefined();
+    expect(setClassGoal(state, T(1), hof.id, NOON)).toEqual({ error: expect.any(String) });
+    expect(setClassGoal(state, T(0), 'gibt-es-nicht', NOON)).toEqual({ error: expect.any(String) });
+    expect(setClassGoal(state, T(0), hof.id, NOON)).toEqual({ ok: true });
+    expect(classView(state, T(1)).goal).toEqual({ id: hof.id, sum: 0, target: hof.perMemberSeconds * 2, mine: 0 });
+    expect(classView(state, T(99)).goal).toBeUndefined();
+  });
+
+  it('zählt die Beiträge zur Summe; jeder sieht nur den eigenen Anteil', () => {
+    const state = withGoal();
+    expect(giveToGoal(state, T(1), 600, NOON)).toEqual({ ok: true });
+    expect(giveToGoal(state, T(2), 300, NOON)).toEqual({ ok: true });
+    expect(giveToGoal(state, T(1), 60, NOON)).toEqual({ ok: true });
+    expect(classGoalSum(state)).toBe(960);
+    expect(classView(state, T(1)).goal).toMatchObject({ sum: 960, mine: 660 });
+    expect(classView(state, T(2)).goal).toMatchObject({ sum: 960, mine: 300 });
+    // keine Beiträge anderer in der Sicht
+    expect(JSON.stringify(classView(state, T(1)))).not.toContain('"give"');
+  });
+
+  it('weist Ungültiges ab und begrenzt Beitrag und Tag', () => {
+    const state = withGoal();
+    for (const bad of [0, -5, 1.5, CLASS_GOAL_MAX_STEP_SECONDS + 1, '60', null, NaN]) expect(giveToGoal(state, T(1), bad, NOON)).toEqual({ error: expect.any(String) });
+    expect(giveToGoal(state, T(99), 60, NOON)).toEqual({ error: expect.any(String) });
+    for (let i = 0; i < 10; i += 1) giveToGoal(state, T(1), CLASS_GOAL_MAX_STEP_SECONDS, NOON);
+    expect(state.members[T(1)]!.give).toBe(CLASS_GOAL_MAX_DAY_SECONDS);
+    // am nächsten Tag geht es weiter
+    giveToGoal(state, T(1), 100, NOON + 24 * 3600_000);
+    expect(state.members[T(1)]!.give).toBe(CLASS_GOAL_MAX_DAY_SECONDS + 100);
+  });
+
+  it('ohne Ziel oder bei ausgeschaltetem Brezelbach zählt nichts', () => {
+    const state = fresh();
+    joinClass(state, person(1), 2);
+    expect(giveToGoal(state, T(1), 60, NOON)).toEqual({ error: expect.any(String) });
+    setClassGoal(state, T(0), hof.id, NOON);
+    configureClass(state, T(0), { brezelbach: false }, NOON);
+    expect(giveToGoal(state, T(1), 60, NOON)).toEqual({ error: expect.any(String) });
+    expect(classView(state, T(1)).goal).toBeUndefined();
+    configureClass(state, T(0), { brezelbach: true }, NOON);
+    expect(giveToGoal(state, T(1), 60, NOON)).toEqual({ ok: true });
+  });
+
+  it('erreicht das Ziel einmal; danach zählt nichts, bis die Leitung ein neues wählt', () => {
+    const state = withGoal();
+    const target = classGoalTarget(state);
+    let given = 0;
+    for (let day = 0; given < target; day += 1) {
+      for (const who of [1, 2, 0]) {
+        giveToGoal(state, T(who), CLASS_GOAL_MAX_DAY_SECONDS > CLASS_GOAL_MAX_STEP_SECONDS ? CLASS_GOAL_MAX_STEP_SECONDS : CLASS_GOAL_MAX_DAY_SECONDS, NOON + day * 24 * 3600_000);
+      }
+      given = classGoalSum(state);
+      if (day > 20) break;
+    }
+    expect(state.goal!.reachedAt).toBeGreaterThan(0);
+    const sum = classGoalSum(state);
+    giveToGoal(state, T(1), 60, NOON + 30 * 24 * 3600_000);
+    expect(classGoalSum(state)).toBe(sum);
+    expect(classView(state, T(1)).goal?.reachedAt).toBe(state.goal!.reachedAt);
+    expect(setClassGoal(state, T(0), CLASS_GOALS[1]!.id, NOON + 40 * 24 * 3600_000)).toEqual({ ok: true });
+    expect(classGoalSum(state)).toBe(0);
+    expect(classView(state, T(1)).goal?.reachedAt).toBeUndefined();
+  });
+
+  it('beim Gehen oder Entfernen bleibt der Beitrag in der Summe, ohne Zuordnung', () => {
+    const state = withGoal();
+    giveToGoal(state, T(1), 600, NOON);
+    giveToGoal(state, T(2), 300, NOON);
+    expect(leaveClass(state, T(1))).toEqual({ ok: true });
+    expect(classGoalSum(state)).toBe(900);
+    const id2 = state.members[T(2)]!.id;
+    expect(removeMember(state, T(0), id2)).toEqual({ ok: true });
+    expect(classGoalSum(state)).toBe(900);
+    expect(Object.values(state.members).every((m) => m.give === undefined)).toBe(true);
+    expect(classView(state, T(0)).goal).toMatchObject({ sum: 900, mine: 0 });
   });
 });
 

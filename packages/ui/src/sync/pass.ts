@@ -105,3 +105,18 @@ export async function syncPassBlocks(passKey: string, serverUrl: () => string | 
   }
   return result;
 }
+
+/**
+ * Fügt einem Block eines fremden Passes etwas hinzu, ohne ihn auf dieses Gerät zu legen (#816): etwa eine Klasse in die
+ * Klassenliste einer Person, deren Rettungskarte die Leitung gescannt hat. Zusammengeführt wird mit `merge` des Blocks,
+ * sodass nichts verloren geht; das Gerät der Person übernimmt den Eintrag beim nächsten Abgleich.
+ */
+export async function addToPassBlock<T>(passKey: string, block: Omit<PassBlock<T>, 'read' | 'write'> & { value: T }, serverUrl: () => string | null): Promise<void> {
+  let current = block.value;
+  const keys = await deriveBlockKeys(passKey, block.name);
+  await syncBlockWithKeys(
+    { sanitize: block.sanitize, merge: block.merge, same: block.same, read: () => current, write: (value: T) => void (current = value), salt: passBlockSalt(block.name), field: block.name, serverUrl },
+    keys,
+    false,
+  );
+}

@@ -3,9 +3,11 @@
  * Alles läuft rein lokal im Browser und nutzt für Zufallszahlen nach Möglichkeit crypto.getRandomValues.
  */
 
-export type HelperTool = 'wuerfel' | 'zufall' | 'startspieler' | 'uhren' | 'punkte';
+export const HELPER_TOOLS = ['wuerfel', 'zufall', 'startspieler', 'uhren', 'punkte', 'initiative', 'leben'] as const;
 
-export type DieKind = 'd4' | 'd6' | 'd8' | 'd10' | 'd12' | 'd20' | 'custom';
+export type HelperTool = (typeof HELPER_TOOLS)[number];
+
+export type DieKind = 'd2' | 'd3' | 'd4' | 'd6' | 'd8' | 'd10' | 'd12' | 'd20' | 'd100' | 'custom';
 
 export interface DieSpec {
   id: DieKind;
@@ -14,12 +16,15 @@ export interface DieSpec {
 }
 
 export const STANDARD_DICE: readonly DieSpec[] = [
+  { id: 'd2', label: 'W2', sides: 2 },
+  { id: 'd3', label: 'W3', sides: 3 },
   { id: 'd4', label: 'W4', sides: 4 },
   { id: 'd6', label: 'W6', sides: 6 },
   { id: 'd8', label: 'W8', sides: 8 },
   { id: 'd10', label: 'W10', sides: 10 },
   { id: 'd12', label: 'W12', sides: 12 },
   { id: 'd20', label: 'W20', sides: 20 },
+  { id: 'd100', label: 'W100', sides: 100 },
 ];
 
 export interface DieResult {

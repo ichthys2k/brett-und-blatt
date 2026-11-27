@@ -77,6 +77,8 @@ import {
   leaveClass,
   mayDissolve,
   putCard,
+  setClassGoal,
+  giveToGoal,
   parseClassCode,
   randomClassCode,
   removeMember,
@@ -194,6 +196,7 @@ import {
   parseOrgCode,
   randomOrgCode,
   redeemInvite,
+  enrollOrgMember,
   removeOrgMember,
   revokeInvite,
   revokeRoles,
@@ -2021,13 +2024,20 @@ export class ClassRoom extends DurableObject<Env> {
         outcome = setLead(state, token, body.id, body.lead === true);
         break;
       case 'configure':
-        outcome = configureClass(state, token, { name: body.name, open: body.open, approval: body.approval, sections: body.sections, leaderboard: body.leaderboard, frames: body.frames, learning: body.learning, dueCards: body.dueCards }, now);
+        outcome = configureClass(state, token, { name: body.name, open: body.open, approval: body.approval, sections: body.sections, leaderboard: body.leaderboard, frames: body.frames, brezelbach: body.brezelbach, learning: body.learning, dueCards: body.dueCards }, now);
         // Ausgeschalteter Lernstand: alles Abgelegte wird gelöscht.
         if ('ok' in outcome && body.learning === false) await this.ctx.storage.delete([...(await this.ctx.storage.list({ prefix: 'progress:' })).keys()]);
         if ('ok' in outcome && body.dueCards === false) await this.ctx.storage.delete([...(await this.ctx.storage.list({ prefix: 'due:' })).keys()]);
         break;
       case 'announceRoom':
         outcome = announceClassRoom(state, token, body.room, now);
+        break;
+      // Klassenziel von Brezelbach (#857): die Leitung wählt es, Mitglieder tragen Backzeit bei.
+      case 'goal':
+        outcome = setClassGoal(state, token, body.goal, now);
+        break;
+      case 'give':
+        outcome = giveToGoal(state, token, body.seconds, now);
         break;
       case 'closeRoom':
         outcome = closeClassRoom(state, token, body.room);
@@ -2207,6 +2217,14 @@ export class OrgRoom extends DurableObject<Env> {
         const made = createInvite(state, token, body.roles, now);
         if ('error' in made) outcome = made;
         else extra = { invite: { id: made.id, code: made.code, expiresAt: made.expiresAt } };
+        break;
+      }
+      case 'enroll': {
+        // Leitung trägt eine Person ein (#816), z. B. nach dem Scannen ihrer Rettungskarte.
+        const who = (body.who && typeof body.who === 'object' ? body.who : {}) as Record<string, unknown>;
+        const made = enrollOrgMember(state, token, { token: who.token, name: who.name, avatar: who.avatar, crest: who.crest }, now);
+        if ('error' in made) outcome = made;
+        else extra = { added: made.added };
         break;
       }
       case 'revokeInvite':

@@ -9,7 +9,7 @@ describe('QR-Code lesen (#394)', () => {
     expect(roomTextFromQr('')).toBeNull();
     expect(roomTextFromQr('x'.repeat(400) + '#/raum/a')).toBeNull();
   });
-  it('meldet fehlenden BarcodeDetector als nicht unterstützt', () => {
+  it('ohne Kamera-Schnittstelle gilt Scannen als nicht möglich (ein fehlender BarcodeDetector allein nicht mehr, #816)', () => {
     expect(scanSupported()).toBe(false);
   });
 });

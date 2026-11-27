@@ -3,6 +3,7 @@ import type { OrgRole } from './org-roles';
 import { DEFAULT_CARD_SECTIONS, parseSections, sanitizeCard, type CardSections, type ClassCard } from './classcard';
 import { cleanAvatar, cleanName, crestField } from './names';
 import { frameField } from './protocol';
+import { CLASS_GOAL_MAX_DAY_SECONDS, CLASS_GOAL_MAX_STEP_SECONDS, classGoalById, type ClassGoalView } from './classgoal';
 
 /*
  * Klassen (Vorhaben #135, Schritt #150) – Logik ohne Anbieterbindung.
@@ -73,6 +74,10 @@ export interface ClassMember {
   frame?: string;
   lead: boolean;
   joinedAt: number;
+  /** Beitrag zum Klassenziel von Brezelbach (#857): nur wachsende Sekunden Backzeit; fällt beim Verlassen weg (die Summe bleibt). */
+  give?: number;
+  /** Heutiger Beitrag (Tag UTC `JJJJ-MM-TT`, Sekunden), begrenzt auf die Tagesration. */
+  giveDay?: { day: string; seconds: number };
   /** Nur Leitungen: öffentlicher Schlüssel, mit dem Mitglieder ihren Lernstand für sie verschlüsseln (#224). */
   key?: string;
   /** Wann das Mitglied zuletzt seinen (verschlüsselten) Lernstand abgelegt hat. */
@@ -106,6 +111,10 @@ export interface ClassState {
   leaderboard?: boolean;
   /** Rahmen und Titel der Mitglieder anzeigen (#575, Vorgabe der Leitung, Standard aus). Aus: der Server liefert keinen `frame` aus. */
   frames?: boolean;
+  /** Brezelbach (#856): `false`, wenn die Leitung es für die Klasse abgeschaltet hat; fehlt oder `true` heißt erlaubt (Standard). */
+  brezelbach?: boolean;
+  /** Gemeinsames Klassenziel von Brezelbach (#857); `left`: Beiträge von Mitgliedern, die gegangen sind (ohne Zuordnung). */
+  goal?: { id: string; startedAt: number; reachedAt?: number; left: number };
   /** Pakete der Klasse (#224). */
   packs?: ClassPack[];
   /** Räume, die Mitglieder für die Klasse geöffnet haben (#151). */
@@ -150,6 +159,10 @@ export interface ClassView {
   leaderboard: boolean;
   /** Zeigt die Klasse Rahmen und Titel (#575)? Nur dann enthalten die Mitglieder einen `frame`. */
   frames: boolean;
+  /** Darf die Klasse Brezelbach spielen (#856)? Aus: keine Backzeit, keine Kachel, nur ein Hinweis. */
+  brezelbach: boolean;
+  /** Das Klassenziel von Brezelbach, nur für Mitglieder und nur, solange die Klasse Brezelbach erlaubt (#857). */
+  goal?: ClassGoalView;
   /** Pakete der Klasse, nur für Mitglieder. */
   packs: ClassPack[];
   /** Offene Räume der Klasse (neueste zuerst), nur für Mitglieder; `mine`: den Raum hat dieses Mitglied geöffnet. */
@@ -262,6 +275,7 @@ export function leaveClass(state: ClassState, token: unknown): Outcome {
   const member = state.members[token];
   if (!member) return ok;
   if (member.lead && leads(state) === 1 && Object.keys(state.members).length > 1) return fail('Du bist die einzige Leitung. Ernenne zuerst jemand anderen oder löse die Klasse auf.');
+  keepGiven(state, member);
   delete state.members[token];
   return ok;
 }
@@ -289,6 +303,7 @@ export function removeMember(state: ClassState, token: unknown, id: unknown): Ou
   const found = byId(state.members, id);
   if (!found) return fail('Dieses Mitglied gibt es nicht.');
   if (found[1].lead) return fail('Eine Leitung kann nur selbst gehen oder die Klasse auflösen.');
+  keepGiven(state, found[1]);
   delete state.members[found[0]];
   return ok;
 }
@@ -303,7 +318,7 @@ export function setLead(state: ClassState, token: unknown, id: unknown, lead: bo
   return ok;
 }
 
-export function configureClass(state: ClassState, token: unknown, change: { name?: unknown; open?: unknown; approval?: unknown; sections?: unknown; leaderboard?: unknown; frames?: unknown; learning?: unknown; dueCards?: unknown }, now: number): Outcome {
+export function configureClass(state: ClassState, token: unknown, change: { name?: unknown; open?: unknown; approval?: unknown; sections?: unknown; leaderboard?: unknown; frames?: unknown; brezelbach?: unknown; learning?: unknown; dueCards?: unknown }, now: number): Outcome {
   const denied = mustLead(state, token);
   if (denied) return denied;
   if (change.name !== undefined) {
@@ -315,6 +330,11 @@ export function configureClass(state: ClassState, token: unknown, change: { name
   if (typeof change.approval === 'boolean') state.approval = change.approval;
   if (typeof change.leaderboard === 'boolean') state.leaderboard = change.leaderboard;
   if (typeof change.frames === 'boolean') state.frames = change.frames;
+  if (typeof change.brezelbach === 'boolean') {
+    state.brezelbach = change.brezelbach;
+    // Abgeschaltet: auch das Dorf fällt aus den vorhandenen Karten.
+    if (!change.brezelbach) for (const member of Object.values(state.members)) if (member.card?.village) delete member.card.village;
+  }
   if (typeof change.learning === 'boolean') {
     state.learning = change.learning;
     // Wird der Lernstand ausgeschaltet, fällt alles Abgelegte weg (der Server löscht die Daten, siehe `ClassRoom`).
@@ -334,7 +354,8 @@ export function configureClass(state: ClassState, token: unknown, change: { name
 export const mayDissolve = (state: ClassState, token: unknown): boolean => validToken(token) && state.members[token]?.lead === true;
 export const isClassExpired = (state: ClassState, now: number): boolean => now >= state.lastActive + CLASS_TTL_MS;
 
-export const sectionsOf = (state: ClassState): CardSections => ({ ...DEFAULT_CARD_SECTIONS, ...state.sections });
+/** Was die Karten zeigen dürfen; ist Brezelbach abgeschaltet (#856), fehlt auch der Brezelbach-Abschnitt. */
+export const sectionsOf = (state: ClassState): CardSections => ({ ...DEFAULT_CARD_SECTIONS, ...state.sections, ...(state.brezelbach === false ? { brezelbach: false } : {}) });
 
 /** Legt die eigene Klassenkarte ab; die Klasse bestimmt, was sie enthalten darf. */
 export function putCard(state: ClassState, token: unknown, card: unknown, now: number): Outcome {
@@ -360,6 +381,8 @@ export function classView(state: ClassState, token: unknown, now = Date.now()): 
     sections: sectionsOf(state),
     leaderboard: state.leaderboard === true,
     frames: state.frames === true,
+    brezelbach: state.brezelbach !== false,
+    ...(member && state.brezelbach !== false ? goalView(state, member) : {}),
     packs: member ? (state.packs ?? []).map(({ id, name, key, at }) => ({ id, name, key, at })) : [],
     rooms: member ? liveClassRooms(state, now).flatMap((room) => {
       const by = Object.values(state.members).find((m) => m.id === room.by);
@@ -377,6 +400,63 @@ export function classView(state: ClassState, token: unknown, now = Date.now()): 
     ...(member && state.school ? { school: { ...state.school } } : {}),
     ...(lead && state.schoolRequest ? { schoolRequest: { ...state.schoolRequest } } : {}),
   };
+}
+
+// ---------------------------------------------------------------- Klassenziel von Brezelbach (#857)
+
+/** Ein gehendes Mitglied lässt seinen Beitrag in der Summe, ohne Zuordnung. */
+function keepGiven(state: ClassState, member: ClassMember): void {
+  if (state.goal && member.give) state.goal.left += member.give;
+}
+
+/** Was das Ziel der Klasse braucht: Zeit je Mitglied mal Zahl der Mitglieder. */
+export function classGoalTarget(state: ClassState): number {
+  const def = classGoalById(state.goal?.id);
+  return def ? def.perMemberSeconds * Math.max(1, Object.keys(state.members).length) : 0;
+}
+
+/** Beitrag der ganzen Klasse in Sekunden. */
+export function classGoalSum(state: ClassState): number {
+  return (state.goal?.left ?? 0) + Object.values(state.members).reduce((sum, m) => sum + (m.give ?? 0), 0);
+}
+
+function goalView(state: ClassState, member: ClassMember): { goal?: ClassGoalView } {
+  if (!state.goal || !classGoalById(state.goal.id)) return {};
+  return { goal: { id: state.goal.id, sum: classGoalSum(state), target: classGoalTarget(state), ...(state.goal.reachedAt ? { reachedAt: state.goal.reachedAt } : {}), mine: member.give ?? 0 } };
+}
+
+/** Die Leitung wählt das (nächste) Klassenziel; die Beiträge beginnen von vorn. */
+export function setClassGoal(state: ClassState, token: unknown, goalId: unknown, now: number): Outcome {
+  const denied = mustLead(state, token);
+  if (denied) return denied;
+  if (!classGoalById(goalId)) return fail('Dieses Klassenziel gibt es nicht.');
+  state.goal = { id: String(goalId), startedAt: now, left: 0 };
+  for (const member of Object.values(state.members)) delete member.give;
+  state.lastActive = now;
+  return ok;
+}
+
+/**
+ * Ein Mitglied trägt gutgeschriebene Backzeit zum Klassenziel bei. Grenzen gegen Schummeln: höchstens
+ * `CLASS_GOAL_MAX_STEP_SECONDS` je Beitrag und `CLASS_GOAL_MAX_DAY_SECONDS` je Tag (UTC); ganze Sekunden.
+ * Ist das Ziel erreicht, zählt nichts mehr, bis die Leitung ein neues wählt.
+ */
+export function giveToGoal(state: ClassState, token: unknown, seconds: unknown, now: number): Outcome {
+  const member = validToken(token) ? state.members[token] : undefined;
+  if (!member) return fail('Du bist nicht in dieser Klasse.');
+  if (state.brezelbach === false) return fail('Brezelbach ist in dieser Klasse ausgeschaltet.');
+  if (!state.goal || !classGoalById(state.goal.id)) return fail('Die Klasse hat noch kein Ziel.');
+  if (typeof seconds !== 'number' || !Number.isInteger(seconds) || seconds < 1 || seconds > CLASS_GOAL_MAX_STEP_SECONDS) return fail('Ungültiger Beitrag.');
+  if (state.goal.reachedAt) return ok;
+  const day = new Date(now).toISOString().slice(0, 10);
+  const today = member.giveDay?.day === day ? member.giveDay.seconds : 0;
+  const allowed = Math.min(seconds, CLASS_GOAL_MAX_DAY_SECONDS - today);
+  if (allowed <= 0) return ok;
+  member.give = (member.give ?? 0) + allowed;
+  member.giveDay = { day, seconds: today + allowed };
+  if (classGoalSum(state) >= classGoalTarget(state)) state.goal.reachedAt = now;
+  state.lastActive = now;
+  return ok;
 }
 
 // ---------------------------------------------------------------- Offene Räume der Klasse (#151)
@@ -631,6 +711,7 @@ export function classSchoolView(state: ClassState): ClassView {
     sections: sectionsOf(state),
     leaderboard: state.leaderboard === true,
     frames: state.frames === true,
+    brezelbach: state.brezelbach !== false,
     packs: [],
     rooms: [],
     learning: false,

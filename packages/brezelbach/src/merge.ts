@@ -1,0 +1,164 @@
+import { BUILDINGS, GUILDS, type GuildId } from './buildings';
+import { CREDITED_LIMIT, DEVICES_LIMIT, IMPORTS_KEPT, createBrezelbach, pruneDays, pruneHerald, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
+
+/*
+ * Abgleich zwischen Geräten (#824, Plan Abschnitt 8): Jedes Gerät führt sein eigenes Kassenbuch mit nur wachsenden
+ * Zählern. Zusammengeführt wird je Gerät und Zähler der größere Wert, der Stand ist die Summe über alle Geräte.
+ * Die Zusammenführung ist kommutativ, assoziativ und idempotent – Reihenfolge und Wiederholung des Abgleichs sind egal,
+ * und keine Brezel geht verloren.
+ */
+
+/** Größte Länge des Blocks als JSON (Zeichen); darüber wird gekürzt (`compactBrezelbach`). */
+export const BREZELBACH_MAX_CHARS = 30_000;
+
+function mergeDay(a: DayLog | undefined, b: DayLog | undefined): DayLog {
+  const games: Record<string, number> = { ...(a?.games ?? {}) };
+  for (const [id, n] of Object.entries(b?.games ?? {})) games[id] = Math.max(games[id] ?? 0, n);
+  return { seconds: Math.max(a?.seconds ?? 0, b?.seconds ?? 0), games };
+}
+
+/** Früher Abschnitte (#843): je Zähler der größere Wert, Mengen vereinigt. */
+function mergeKept(a: Kept | undefined, b: Kept | undefined): Kept | undefined {
+  if (!a && !b) return undefined;
+  const bought: Kept['bought'] = {};
+  for (const { id } of BUILDINGS) {
+    const n = Math.max(a?.bought[id] ?? 0, b?.bought[id] ?? 0);
+    if (n > 0) bought[id] = n;
+  }
+  const guilds: Kept['guilds'] = {};
+  for (const g of GUILDS) if (a?.guilds[g.id] || b?.guilds[g.id]) guilds[g.id] = 1;
+  const upgrades: Kept['upgrades'] = {};
+  for (const id of new Set([...Object.keys(a?.upgrades ?? {}), ...Object.keys(b?.upgrades ?? {})])) upgrades[id] = 1;
+  return { earned: Math.max(a?.earned ?? 0, b?.earned ?? 0), clicks: Math.max(a?.clicks ?? 0, b?.clicks ?? 0), bought, upgrades, guilds };
+}
+
+/** Übernommene Spielstände (#847): Vereinigung. */
+function mergeImports(a: DeviceLedger, b: DeviceLedger): string[] | undefined {
+  const ids = [...new Set([...(a.imports ?? []), ...(b.imports ?? [])])].sort().slice(-IMPORTS_KEPT);
+  return ids.length > 0 ? ids : undefined;
+}
+
+function mergeLedger(a: DeviceLedger | undefined, b: DeviceLedger | undefined): DeviceLedger {
+  if (!a) return structuredCloneLedger(b!);
+  if (!b) return structuredCloneLedger(a);
+  const rankA = a.rank ?? 0;
+  const rankB = b.rank ?? 0;
+  // Eine höhere Stufe gewinnt als Ganzes: ein Aufstieg beginnt das Backen neu, ältere Zähler dürfen es nicht zurückbringen.
+  if (rankA !== rankB) {
+    const high = structuredCloneLedger(rankA > rankB ? a : b);
+    const days: Record<string, DayLog> = {};
+    for (const day of new Set([...Object.keys(a.days), ...Object.keys(b.days)])) days[day] = mergeDay(a.days[day], b.days[day]);
+    const kept = mergeKept(a.kept, b.kept);
+    const herald = pruneHerald([...(a.herald ?? []), ...(b.herald ?? [])]);
+    const imports = mergeImports(a, b);
+    return { ...high, lastTick: Math.max(a.lastTick, b.lastTick), days: pruneDays(days), ...(herald.length > 0 ? { herald } : {}), ...(imports ? { imports } : {}), ...(kept ? { kept } : {}) };
+  }
+  const bought: DeviceLedger['bought'] = {};
+  for (const { id } of BUILDINGS) {
+    const n = Math.max(a.bought[id] ?? 0, b.bought[id] ?? 0);
+    if (n > 0) bought[id] = n;
+  }
+  const days: Record<string, DayLog> = {};
+  for (const day of new Set([...Object.keys(a.days), ...Object.keys(b.days)])) days[day] = mergeDay(a.days[day], b.days[day]);
+  const guildUntil: Partial<Record<GuildId, number>> = {};
+  for (const g of GUILDS) {
+    const t = Math.max(a.guildUntil?.[g.id] ?? 0, b.guildUntil?.[g.id] ?? 0);
+    if (t > 0) guildUntil[g.id] = t;
+  }
+  const upgrades: Record<string, number> = {};
+  for (const id of new Set([...Object.keys(a.upgrades ?? {}), ...Object.keys(b.upgrades ?? {})])) upgrades[id] = 1;
+  const kept = mergeKept(a.kept, b.kept);
+  const herald = pruneHerald([...(a.herald ?? []), ...(b.herald ?? [])]);
+  const imports = mergeImports(a, b);
+  return {
+    ...(imports ? { imports } : {}),
+    ...(herald.length > 0 ? { herald } : {}),
+    ...(rankA > 0 ? { rank: rankA } : {}),
+    ...(kept ? { kept } : {}),
+    ...(Object.keys(guildUntil).length > 0 ? { guildUntil } : {}),
+    ...(Object.keys(upgrades).length > 0 ? { upgrades } : {}),
+    earned: Math.max(a.earned, b.earned),
+    spent: Math.max(a.spent, b.spent),
+    clicks: Math.max(a.clicks, b.clicks),
+    bought,
+    lastTick: Math.max(a.lastTick, b.lastTick),
+    days: pruneDays(days),
+  };
+}
+
+function structuredCloneLedger(l: DeviceLedger): DeviceLedger {
+  return {
+    ...l,
+    bought: { ...l.bought },
+    days: Object.fromEntries(Object.entries(l.days).map(([day, log]) => [day, { seconds: log.seconds, games: { ...log.games } }])),
+    ...(l.guildUntil ? { guildUntil: { ...l.guildUntil } } : {}),
+    ...(l.upgrades ? { upgrades: { ...l.upgrades } } : {}),
+    ...(l.herald ? { herald: [...l.herald] } : {}),
+    ...(l.imports ? { imports: [...l.imports] } : {}),
+    ...(l.kept ? { kept: { ...l.kept, bought: { ...l.kept.bought }, upgrades: { ...l.kept.upgrades }, guilds: { ...l.kept.guilds } } } : {}),
+  };
+}
+
+/**
+ * Führt zwei Stände zusammen. Gibt es mehr als `DEVICES_LIMIT` Geräte, bleiben die zuletzt aktiven
+ * (in der Praxis hat ein Pass nur wenige Geräte).
+ */
+export function mergeBrezelbach(remote: BrezelbachState, local: BrezelbachState): BrezelbachState {
+  const merged = createBrezelbach();
+  const ids = [...new Set([...Object.keys(local.devices), ...Object.keys(remote.devices)])];
+  const ledgers = ids.map((id) => [id, mergeLedger(remote.devices[id], local.devices[id])] as const);
+  ledgers.sort(([idA, a], [idB, b]) => b.lastTick - a.lastTick || (idA < idB ? -1 : idA > idB ? 1 : 0));
+  for (const [id, ledger] of ledgers.slice(0, DEVICES_LIMIT).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) merged.devices[id] = ledger;
+  // Gemerkte Partien: die eigenen zuletzt, damit sie beim Kürzen bleiben (die Reihenfolge zählt für `sameBrezelbach` nicht).
+  merged.credited = [...new Set([...remote.credited.filter((id) => !local.credited.includes(id)), ...local.credited])].slice(-CREDITED_LIMIT);
+  return compactBrezelbach(merged);
+}
+
+/**
+ * Hält den Block unter `BREZELBACH_MAX_CHARS`: erst weniger gemerkte Partien, dann ein kürzeres Tagesbuch (zuletzt nur
+ * noch der jüngste Tag mit den meistgespielten Spielen). Die Zähler für Brezeln und Gebäude bleiben immer vollständig.
+ */
+export function compactBrezelbach(state: BrezelbachState): BrezelbachState {
+  const fits = (s: BrezelbachState) => JSON.stringify(s).length <= BREZELBACH_MAX_CHARS;
+  if (fits(state)) return state;
+  let next: BrezelbachState = { ...state, credited: state.credited.slice(-50) };
+  const steps: [days: number, games: number][] = [
+    [2, Infinity],
+    [1, Infinity],
+    [1, 10],
+    [1, 3],
+  ];
+  for (const [keepDays, keepGames] of steps) {
+    if (fits(next)) return next;
+    next = { ...next, devices: Object.fromEntries(Object.entries(next.devices).map(([id, ledger]) => [id, { ...ledger, days: trimDays(ledger.days, keepDays, keepGames) }])) };
+  }
+  return next;
+}
+
+function trimDays(days: Record<string, DayLog>, keepDays: number, keepGames: number): Record<string, DayLog> {
+  const keep = Object.keys(days).sort().slice(-keepDays);
+  return Object.fromEntries(
+    keep.map((day) => {
+      const log = days[day]!;
+      const games = Object.entries(log.games)
+        .sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1))
+        .slice(0, keepGames);
+      return [day, { seconds: log.seconds, games: Object.fromEntries(games) }];
+    }),
+  );
+}
+
+/** Gleicher Inhalt, unabhängig von der Reihenfolge der Schlüssel und gemerkten Partien. */
+export function sameBrezelbach(a: BrezelbachState, b: BrezelbachState): boolean {
+  return canonical(a) === canonical(b);
+}
+
+function canonical(state: BrezelbachState): string {
+  const sort = (value: unknown): unknown =>
+    Array.isArray(value)
+      ? [...value].map(sort).sort()
+      : value && typeof value === 'object'
+        ? Object.fromEntries(Object.entries(value).sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0)).map(([k, v]) => [k, sort(v)]))
+        : value;
+  return JSON.stringify(sort(state));
+}

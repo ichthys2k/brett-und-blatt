@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest';
+import {
+  BUILDINGS,
+  GUILD_DAY_MAX_AHEAD_MS,
+  GUILD_DAY_MS,
+  UPGRADES,
+  balance,
+  buildingRate,
+  buy,
+  buyUpgrade,
+  canBuyUpgrade,
+  createBrezelbach,
+  extendGuildDay,
+  guildDayUntil,
+  hasUpgrade,
+  mergeBrezelbach,
+  production,
+  sameBrezelbach,
+  sanitizeBrezelbach,
+  startGuildDay,
+  tick,
+  upgradeAvailable,
+  upgradeById,
+  type BrezelbachState,
+  type BuildingId,
+} from '../src';
+
+const NOON = new Date(2026, 10, 26, 12, 0, 0).getTime();
+const MIN = 60_000;
+
+/** Stand mit Gebäuden und Vorrat auf Gerät `a`. */
+function village(bought: Partial<Record<BuildingId, number>>, pretzels = 0, lastTick = 0): BrezelbachState {
+  return { version: 1, devices: { a: { earned: pretzels, spent: 0, clicks: 0, bought, lastTick, days: {} } }, credited: [] };
+}
+
+describe('Zunfttage (#834)', () => {
+  it('dauern 30 Minuten, verlängern sich, aber höchstens 2 Stunden voraus', () => {
+    expect(extendGuildDay(0, NOON)).toBe(NOON + GUILD_DAY_MS);
+    expect(extendGuildDay(NOON + 10 * MIN, NOON)).toBe(NOON + 40 * MIN);
+    expect(extendGuildDay(NOON + 110 * MIN, NOON)).toBe(NOON + GUILD_DAY_MAX_AHEAD_MS);
+    let s = createBrezelbach();
+    for (let i = 0; i < 10; i++) s = startGuildDay(s, 'a', 'miller', NOON);
+    expect(guildDayUntil(s, 'miller')).toBe(NOON + GUILD_DAY_MAX_AHEAD_MS);
+  });
+
+  it('verdoppeln nur die Gebäude der Zunft und nur solange sie laufen', () => {
+    const s = startGuildDay(village({ mill: 1, 'dough-bowl': 10 }), 'a', 'miller', NOON);
+    expect(production(s)).toBeCloseTo(31);
+    expect(production(s, NOON + MIN)).toBeCloseTo(61);
+    expect(production(s, NOON + GUILD_DAY_MS + 1)).toBeCloseTo(31);
+  });
+
+  it('tick rechnet den Zunfttag nur für die Zeit, in der er lief – auch in Abwesenheit', () => {
+    let s = village({ mill: 1 }, 0, NOON);
+    s = startGuildDay(s, 'a', 'miller', NOON);
+    // eine Stunde weg: 30 min doppelt, 30 min einfach
+    const r = tick(s, 'a', NOON + 60 * MIN);
+    expect(r.gained).toBeCloseTo(30 * (3600 + 1800));
+  });
+
+  it('der Abgleich nimmt das spätere Ende, nichts zählt doppelt', () => {
+    const base = village({ mill: 1 });
+    const a = startGuildDay(base, 'a', 'miller', NOON);
+    const b = startGuildDay(base, 'b', 'miller', NOON + 20 * MIN);
+    const merged = mergeBrezelbach(a, b);
+    expect(guildDayUntil(merged, 'miller')).toBe(NOON + 50 * MIN);
+    expect(sameBrezelbach(mergeBrezelbach(b, a), merged)).toBe(true);
+    expect(sanitizeBrezelbach(JSON.parse(JSON.stringify(merged)))).toEqual(merged);
+  });
+});
+
+describe('Verbesserungen (#835)', () => {
+  it('drei je Gebäude und eine Synergie je Zunft, mit eindeutigen Kennungen und Namen', () => {
+    expect(UPGRADES.filter((u) => u.kind === 'building')).toHaveLength(BUILDINGS.length * 3);
+    expect(UPGRADES.filter((u) => u.kind === 'synergy')).toHaveLength(6);
+    expect(new Set(UPGRADES.map((u) => u.id)).size).toBe(UPGRADES.length);
+    expect(new Set(UPGRADES.map((u) => u.name)).size).toBe(UPGRADES.length);
+  });
+
+  it('frei ab der Schwelle, kaufbar mit genug Vorrat, verdoppelt den Ertrag', () => {
+    const first = upgradeById('dough-bowl-1')!;
+    expect(upgradeAvailable(village({}), first)).toBe(false);
+    const s = village({ 'dough-bowl': 1 }, 50);
+    expect(canBuyUpgrade(s, 'dough-bowl-1')).toBe(true);
+    expect(canBuyUpgrade(village({ 'dough-bowl': 1 }, 49), 'dough-bowl-1')).toBe(false);
+    const after = buyUpgrade(s, 'a', 'dough-bowl-1');
+    expect(hasUpgrade(after, 'dough-bowl-1')).toBe(true);
+    expect(balance(after)).toBe(0);
+    expect(buildingRate(after, 'dough-bowl')).toBeCloseTo(0.2);
+    expect(buyUpgrade(after, 'a', 'dough-bowl-1')).toBe(after);
+  });
+
+  it('Synergie: +2 % je Stück des Quellgebäudes', () => {
+    let s = village({ mill: 10, 'pretzel-shop': 5 }, 1e9);
+    s = buyUpgrade(s, 'a', 'synergy-miller');
+    expect(buildingRate(s, 'mill')).toBeCloseTo(30 * 1.1);
+    s = buy(s, 'a', 'pretzel-shop');
+    expect(buildingRate(s, 'mill')).toBeCloseTo(30 * 1.12);
+  });
+
+  it('gekaufte Verbesserungen reisen mit dem Abgleich und gelten einmal', () => {
+    const base = village({ 'dough-bowl': 1 }, 1000);
+    const a = buyUpgrade(base, 'a', 'dough-bowl-1');
+    const b = buyUpgrade(base, 'b', 'dough-bowl-1');
+    const merged = mergeBrezelbach(a, b);
+    expect(buildingRate(merged, 'dough-bowl')).toBeCloseTo(0.2);
+    expect(sanitizeBrezelbach(JSON.parse(JSON.stringify(merged)))).toEqual(merged);
+  });
+
+  it('Amortisation bleibt kindgerecht: höchstens das Fünffache der Amortisation des Gebäudes selbst', () => {
+    for (const u of UPGRADES.filter((x) => x.kind === 'building')) {
+      const b = BUILDINGS.find((x) => x.id === u.building)!;
+      const tier = Number(u.id.slice(-1)) - 1;
+      // Zusatzertrag = Ertrag bei der Schwelle mit allen vorigen Verbesserungen
+      const extra = b.rate * u.threshold * 2 ** tier;
+      expect(u.cost / extra, u.id).toBeLessThanOrEqual(5 * (b.baseCost / b.rate) + 1e-6);
+    }
+  });
+});

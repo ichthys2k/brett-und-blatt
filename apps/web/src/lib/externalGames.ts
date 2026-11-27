@@ -13,13 +13,8 @@ export interface ExternalGameLink {
   url: string;
 }
 
-export const EXTERNAL_GAMES: readonly ExternalGameLink[] = [
-  {
-    id: 'emoji-clicker',
-    emoji: '😀',
-    title: 'Emoji-Clicker',
-    description: 'Idle-Clicker: Emojis sammeln, Produzenten kaufen und verbessern, mit Prestige und Minispielen.',
-    badge: 'Allein · eigene Seite',
-    url: 'https://www.thecrazygerman.de/',
-  },
-];
+/**
+ * Derzeit leer: Der frühere Eintrag „Emoji-Clicker“ (https://www.thecrazygerman.de/) ist seit #823 als eigene Seite
+ * „Brezelbach blüht“ (`#/brezelbach`) in Brett & Blatt aufgegangen; die Bibliothek zeigt an seiner Stelle die Kachel dorthin.
+ */
+export const EXTERNAL_GAMES: readonly ExternalGameLink[] = [];

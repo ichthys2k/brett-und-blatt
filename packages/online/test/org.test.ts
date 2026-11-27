@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ORG_INVITE_ATTEMPTS, ORG_INVITE_BLOCK_MS, ORG_INVITE_TTL_MS, ORG_LOG_MAX, ORG_MAX_MEMBERS, answerOffer, configureOrg, createInvite, createOrg, leaveOrg, offerRoles, orgCapabilitiesOf, orgView, parseOrgCode, randomOrgCode, redeemInvite, removeOrgMember, revokeInvite, revokeRoles, rolesOf, type OrgState } from '../src/org';
+import { ORG_INVITE_ATTEMPTS, ORG_INVITE_BLOCK_MS, ORG_INVITE_TTL_MS, ORG_LOG_MAX, ORG_MAX_MEMBERS, answerOffer, configureOrg, createInvite, createOrg, enrollOrgMember, leaveOrg, offerRoles, orgCapabilitiesOf, orgView, parseOrgCode, randomOrgCode, redeemInvite, removeOrgMember, revokeInvite, revokeRoles, rolesOf, type OrgState } from '../src/org';
 
 const NOW = 1_000_000;
 const A = 'kennung-betreiber-0001';
@@ -50,6 +50,23 @@ describe('Organisation (#227)', () => {
     for (let i = 0; i < ORG_INVITE_ATTEMPTS; i++) redeemInvite(other, { token: D, name: 'Dina' }, 'AAAAAAAA', NOW + 10);
     expect(err(redeemInvite(other, { token: D, name: 'Dina' }, fresh.code, NOW + 20))).toMatch(/Zu viele/);
     expect(redeemInvite(other, { token: D, name: 'Dina' }, fresh.code, NOW + 10 + ORG_INVITE_BLOCK_MS + 1)).toEqual({ ok: true });
+  });
+
+  it('Direkt eintragen (#816): Betreiber und Leitung ja, Gäste nein; ohne Rolle, nur einmal, mit Protokoll', () => {
+    const state = org();
+    invited(state, B, ['lead'], 'Lea');
+    invited(state, C, [], 'Cem');
+    expect(err(enrollOrgMember(state, C, { token: D, name: 'Dina' }, NOW))).toMatch(/darfst/);
+    expect(err(enrollOrgMember(state, 'fremd-0000000001', { token: D, name: 'Dina' }, NOW))).toBeTruthy();
+    expect(err(enrollOrgMember(state, A, { token: 'kurz', name: 'Dina' }, NOW))).toBeTruthy();
+    expect(err(enrollOrgMember(state, A, { token: D, name: '' }, NOW))).toBeTruthy();
+    expect(enrollOrgMember(state, B, { token: D, name: 'Dina', avatar: '🐸' }, NOW + 5)).toEqual({ ok: true, added: true });
+    expect(rolesOf(state, D)).toEqual([]);
+    expect(state.members[D]).toMatchObject({ name: 'Dina', avatar: '🐸', via: 'direct' });
+    expect(state.log.at(-1)).toMatchObject({ action: 'join', by: state.members[B]!.id, subject: state.members[D]!.id });
+    expect(enrollOrgMember(state, A, { token: D, name: 'Dina' }, NOW + 6)).toEqual({ ok: true, added: false });
+    configureOrg(state, A, { leaderMayGrant: false }, NOW + 7);
+    expect(err(enrollOrgMember(state, B, { token: 'kennung-neu-00000005', name: 'Emil' }, NOW + 8))).toMatch(/darfst/);
   });
 
   it('Vergabe nach Regeln: Leitung nur darunter, nicht bei abgeschalteter Vergabe', () => {

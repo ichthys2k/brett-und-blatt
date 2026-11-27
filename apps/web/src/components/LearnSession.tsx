@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CARD_BASE_CSS } from './CardPreview';
 import { CardHtml } from './CardHtml';
 import { Button } from './controls';
+import { bakeNoteFor, creditLearningRound, type BakeResult } from '../lib/brezelbachReward';
 import { dueInfo, type Learner } from '../lib/learner';
 
 /** Die Lernrunde (Karte, Antwort, Bewertung); auch in der Konsole unverändert, wie eine Partie (#649). */
@@ -15,6 +16,17 @@ export function Session({ learner, media, deck, now, refreshNow, practice, onSto
   const [shown, setShown] = useState(false);
   const [typed, setTyped] = useState('');
   const since = useRef(Date.now());
+  // Backzeit fürs Lernen (#845): Eine Runde zählt ab fünf gewussten Karten, einmal, beim Ende oder Verlassen.
+  const round = useRef({ id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`, startedAt: Date.now(), known: 0, paid: false });
+  const [bake, setBake] = useState<BakeResult | null>(null);
+  const payRound = useCallback((): BakeResult | null => {
+    const r = round.current;
+    if (r.paid) return null;
+    const result = creditLearningRound(r.id, r.known, Date.now() - r.startedAt);
+    if (r.known >= 5) r.paid = true;
+    return result;
+  }, []);
+  useEffect(() => () => void payRound(), [payRound]);
   const noteOf = useMemo(() => new Map(learner.collection.notes.map((n) => [n.id, n])), [learner.collection]);
   const note = current ? noteOf.get(current.nid) : undefined;
 
@@ -34,6 +46,7 @@ export function Session({ learner, media, deck, now, refreshNow, practice, onSto
   const give = useCallback(
     (answer: Answer) => {
       if (!current) return;
+      if (answer >= 2) round.current.known += 1;
       if (practice) {
         learner.practice(current, answer, Date.now() - since.current);
         setDone((n) => n + 1);
@@ -67,6 +80,12 @@ export function Session({ learner, media, deck, now, refreshNow, practice, onSto
     return () => window.removeEventListener('keydown', onKey);
   }, [shown, give]);
 
+  const finished = !current || !note;
+  useEffect(() => {
+    if (finished) setBake(payRound());
+  }, [finished, payRound]);
+  const bakeNote = bakeNoteFor(bake);
+
   if (!current || !note) {
     const next = learner.cards.filter((c) => c.queue === 1 || c.queue === 2).length;
     return (
@@ -75,6 +94,11 @@ export function Session({ learner, media, deck, now, refreshNow, practice, onSto
         <p role="status" className="text-lg font-semibold">
           Für jetzt ist alles geschafft.
         </p>
+        {bakeNote && (
+          <p role="status" className="bub-learn-bake rounded-xl border border-line bg-surface-2 p-2 text-sm">
+            🥨 {bakeNote}
+          </p>
+        )}
         <p className="text-sm text-muted">
           {info.streak > 0 ? `🔥 ${info.streak} ${info.streak === 1 ? 'Lerntag' : 'Lerntage'} in Folge. ` : ''}
           {practice ? 'Die Auswahl ist durch; dein Plan hat sich nicht geändert.' : next > 0 ? `Die nächsten Karten werden nach dem Plan von ${learner.options.scheduler === 'sm2' ? 'SM-2' : 'FSRS'} fällig.` : 'Alle Karten sind gelernt oder zurückgestellt.'}

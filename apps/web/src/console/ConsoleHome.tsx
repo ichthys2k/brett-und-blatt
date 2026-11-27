@@ -1,8 +1,9 @@
 import type { GameInfo, SessionSnapshot } from '@brett-und-blatt/engine';
-import { KnsButton, KnsShelf } from '@brett-und-blatt/ui';
+import { KnsButton, KnsShelf, KnsTile } from '@brett-und-blatt/ui';
 import { useRef, useState } from 'react';
 import { t } from '../i18n';
 import { discardGame } from '../lib/activeGame';
+import { brezelbachSummary, useBrezelbach } from '../lib/brezelbachStore';
 import { loadBookRecent } from '../lib/chronikStore';
 import { controllerGrade } from '../lib/controllerGrade';
 import { crestUrl } from '../lib/crest';
@@ -19,6 +20,9 @@ import { MyRoomsShelf, OpenRoomsShelf } from './OpenRoomsShelf';
 import { ConsoleAccountStart } from './pass/PassAccount';
 import { recentGameIds } from './recentGames';
 import { useFavoriteKey } from './useFavoriteKey';
+import { BrezelbachTileArt } from './brezelbach/tileArt';
+import { BrezelbachTileMeta } from './brezelbach/TileMeta';
+import { useBrezelbachAllowed } from '../lib/useBrezelbachAllowed';
 import { useInitialFocus } from './useInitialFocus';
 
 /** Breites Feld „Laufende Partie“ mit Weiterspielen und Verwerfen. */
@@ -65,6 +69,9 @@ export function ConsoleHome() {
     .filter((g): g is GameInfo => Boolean(g));
   const favoriteGames = pickFavorites(favorites, games);
   const groups = groupGames(games, null).filter((group) => group.games.length > 0);
+  const village = brezelbachSummary(useBrezelbach());
+  const villageAllowed = useBrezelbachAllowed();
+  const villageIdle = 'Der Emoji-Clicker von Brett & Blatt';
 
   const tile = (shelf: string, info: GameInfo) => (
     <li key={`${shelf}:${info.id}`}>
@@ -92,6 +99,14 @@ export function ConsoleHome() {
         {snapshot && resumeInfo && <ResumePanel snapshot={snapshot} info={resumeInfo} onDiscard={discard} />}
         {GAME_SERVER && <ConsoleAccountStart />}
         {recent.length > 0 && <KnsShelf title={t('console.shelf.recent')}>{recent.map((info) => tile('recent', info))}</KnsShelf>}
+        {/* Brezelbach blüht (#823): das eigene Dorf, Partien bringen Backzeit. */}
+        {villageAllowed && (
+          <KnsShelf title="Dein Dorf">
+            <li>
+              <KnsTile href={paths.brezelbach} variant="link" art={<BrezelbachTileArt />} title="Brezelbach blüht" meta={<BrezelbachTileMeta fallback={villageIdle} />} data-kns-id="start:brezelbach" aria-label={`Brezelbach blüht. ${village}`} />
+            </li>
+          </KnsShelf>
+        )}
         <MyRoomsShelf />
         <OpenRoomsShelf />
         {favoriteGames.length > 0 && <KnsShelf title={t('console.shelf.favorites')}>{favoriteGames.map((info) => tile('favorites', info))}</KnsShelf>}
