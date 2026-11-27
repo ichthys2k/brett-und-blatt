@@ -11,6 +11,9 @@ import {
   buildingRate,
   buyUpgrade,
   canRise,
+  hasImported,
+  importStart,
+  parseEmojiClickerSave,
   dayKey,
   eraEarned,
   heraldDone,
@@ -36,12 +39,12 @@ import {
   totalClicks,
   type Building,
 } from '@brett-und-blatt/brezelbach';
-import { askConfirm, KnsBanner, KnsButton, KnsList, KnsListItem, KnsPage, KnsSection } from '@brett-und-blatt/ui';
+import { askAlert, askConfirm, askText, KnsBanner, KnsButton, KnsList, KnsListItem, KnsPage, KnsSection } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { deviceCounterId } from '../../lib/deviceCounter';
 import { passSyncSoon } from '../../lib/playerPass';
 import { sound } from '../../lib/sound';
-import { loadSeenAchievements, saveSeenAchievements, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
+import { loadBrezelbach, loadSeenAchievements, saveSeenAchievements, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
 import { guildForGame } from '../../lib/brezelbachGuilds';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
@@ -86,6 +89,7 @@ export function ConsoleBrezelbach() {
   const [newcomers, setNewcomers] = useState<string[]>([]);
   const [newStamps, setNewStamps] = useState<string[]>([]);
   const [fest, setFest] = useState<number | null>(null);
+  const [imported, setImported] = useState<number | null>(null);
   useInitialFocus(ref, 'brezelbach', true, true);
   // Klänge (#838): vorhandene aus dem Katalog. Keine Musik: Brezelbach spielt standardmäßig keinen Soundtrack.
   const lastPop = useRef(0);
@@ -205,6 +209,34 @@ export function ConsoleBrezelbach() {
   const orderState = orderProgress(state, order, today, guildForGame);
   const orderPaid = heraldDone(state, today);
 
+  // Spielstand aus dem alten Emoji Clicker übernehmen (#847): Export-Code einfügen, prüfen, einmaliges Startguthaben.
+  const importOld = async () => {
+    const code = await askText({ title: 'Spielstand aus dem alten Emoji Clicker übernehmen', text: 'Füge den Export-Code deines Spielstands ein. Er wird nur in diesem Browser gelesen und nirgends hingeschickt.', action: 'Prüfen' });
+    if (code === null) return;
+    const parsed = parseEmojiClickerSave(code);
+    if ('error' in parsed) {
+      await askAlert({ title: 'Das hat nicht geklappt', text: parsed.error });
+      return;
+    }
+    if (hasImported(loadBrezelbach(), parsed.id)) {
+      await askAlert({ title: 'Schon übernommen', text: 'Diesen Spielstand hast du in diesem Pass schon übernommen. Er zählt nur einmal.' });
+      return;
+    }
+    const ok = await askConfirm({
+      title: `${formatPretzels(parsed.amount)} Brezeln übernehmen?`,
+      text: `Aus deiner Lebensleistung (${formatPretzels(parsed.lifetime)} Emojis) wird ein einmaliges Startguthaben. Gebäude und Verbesserungen des alten Spiels werden nicht übernommen. Das geht nur einmal je Spielstand.`,
+      action: 'Übernehmen',
+    });
+    if (!ok) return;
+    const before = updateBrezelbach((s) => tick(s, device, Date.now()).state);
+    const after = updateBrezelbach((s) => importStart(s, device, parsed.id, parsed.amount));
+    if (after !== before) {
+      setImported(parsed.amount);
+      sound.play('poker-call');
+      passSyncSoon(2000);
+    }
+  };
+
   // Zunfttage (#834): laufende, mit Restzeit und den Gebäuden der Zunft.
   const guildDays = GUILDS.map((guild) => ({ guild, left: guildDayUntil(state, guild.id) - now, buildings: BUILDINGS.filter((b) => b.guild === guild.id) })).filter((g) => g.left > 0);
   // Verbesserungen (#835): freigeschaltete, noch nicht gekaufte, die günstigsten zuerst.
@@ -255,6 +287,12 @@ export function ConsoleBrezelbach() {
           {fest !== null && (
             <KnsBanner className="bzb-away" tone="success" title={`Brezelfest! Brezelbach ist jetzt ein ${CITY_RANKS[fest]?.name ?? ''}.`} onClose={() => setFest(null)}>
               {CITY_RANKS[fest]?.text} Alle Zünfte feiern einen Zunfttag, und jedes Gebäude backt dauerhaft mehr.
+            </KnsBanner>
+          )}
+
+          {imported !== null && (
+            <KnsBanner className="bzb-away" tone="success" title={`+${formatPretzels(imported)} 🥨 aus dem alten Emoji Clicker`} onClose={() => setImported(null)}>
+              Dein Startguthaben liegt in der Backstube. Viel Freude beim Weiterbacken!
             </KnsBanner>
           )}
 
@@ -422,6 +460,15 @@ export function ConsoleBrezelbach() {
                 );
               })}
             </ul>
+          </KnsSection>
+
+          <KnsSection title="Alter Emoji Clicker" hint="Du hast schon im eigenständigen Emoji Clicker gespielt?">
+            <div className="bzb-earn">
+              <p>Übernimm deinen Spielstand als einmaliges Startguthaben. Dafür brauchst du den Export-Code aus dem alten Spiel.</p>
+              <KnsButton data-kns-id="import-old" onClick={() => void importOld()}>
+                Spielstand übernehmen
+              </KnsButton>
+            </div>
           </KnsSection>
 
           <KnsSection title="Backzeit verdienen">
