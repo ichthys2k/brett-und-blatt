@@ -363,7 +363,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
 
           {newStamps.length > 0 && (
             <KnsBanner className="bzb-away" tone="success" title={newStamps.length >= 4 ? `${newStamps.length} neue Stempel` : `Neuer Stempel: ${newStamps.map((id) => ACHIEVEMENTS.find((a) => a.id === id)?.name).join(', ')}`} onClose={() => setNewStamps([])}>
-              Er steht jetzt in deinem Pass bei den Stempeln.
+              {newStamps.length === 1 ? 'Er steht' : 'Sie stehen'} jetzt in deinem Pass bei den Stempeln.
             </KnsBanner>
           )}
 
