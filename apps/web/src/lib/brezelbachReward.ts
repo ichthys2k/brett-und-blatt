@@ -1,4 +1,4 @@
-import { GUILDS, applyReward, createBrezelbach, formatDuration, formatPretzels, sanitizeBrezelbach, startGuildDay, type GuildId, type Opponent, type Reward, type RewardInput } from '@brett-und-blatt/brezelbach';
+import { GUILDS, applyReward, claimHerald, createBrezelbach, dayKey, formatDuration, formatPretzels, sanitizeBrezelbach, startGuildDay, type GuildId, type HeraldReward, type Opponent, type Reward, type RewardInput } from '@brett-und-blatt/brezelbach';
 import { guildForGame } from './brezelbachGuilds';
 import type { SeatConfig } from '@brett-und-blatt/engine';
 import { BREZELBACH_KEY, notifyBrezelbach } from './brezelbachStore';
@@ -25,7 +25,7 @@ export function rewardInputFor(row: RecordRow, seats: readonly Pick<SeatConfig, 
 }
 
 /** Gutschrift einer Partie samt Zunfttag (#834). */
-export type BakeResult = Reward & { guild?: GuildId };
+export type BakeResult = Reward & { guild?: GuildId; herald?: HeraldReward };
 
 /** Band in der Siegerehrung; `null`, wenn es nichts zu sagen gibt. */
 export function bakeNoteFor(reward: BakeResult | null): string | null {
@@ -34,7 +34,8 @@ export function bakeNoteFor(reward: BakeResult | null): string | null {
   const text = `+${formatDuration(reward.seconds)} Backzeit = ${formatPretzels(reward.pretzels)} 🥨`;
   const guild = reward.guild ? GUILDS.find((g) => g.id === reward.guild) : undefined;
   const withGuild = guild ? `${text} · Zunfttag der ${guild.name}` : text;
-  return reward.capped ? `${withGuild} – damit sind die Öfen für heute voll.` : withGuild;
+  const withHerald = reward.herald && reward.herald.pretzels > 0 ? `${withGuild} · Auftrag des Ausrufers erfüllt: +${formatPretzels(reward.herald.pretzels)} 🥨 Festbrezeln` : withGuild;
+  return reward.capped ? `${withHerald} – damit sind die Öfen für heute voll.` : withHerald;
 }
 
 /**
@@ -63,6 +64,12 @@ export function creditBrezelbach(rows: readonly RecordRow[], seats: readonly Sea
         const guild = guildForGame(input.gameId);
         next = startGuildDay(next, device, guild, now);
         reward = { ...reward, guild };
+      }
+      // Tagesauftrag des Ausrufers (#844): erfüllt er sich mit dieser Partie, gibt es einmal die Festbrezeln.
+      if (!reward.duplicate) {
+        const claimed = claimHerald(next, device, now, dayKey(now), guildForGame);
+        next = claimed.state;
+        if (claimed.reward) reward = { ...reward, herald: claimed.reward };
       }
       if (row.passId === null || row.passId === activeId) mine = reward;
       return JSON.stringify(next);

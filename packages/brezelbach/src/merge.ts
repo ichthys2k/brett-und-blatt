@@ -1,5 +1,5 @@
 import { BUILDINGS, GUILDS, type GuildId } from './buildings';
-import { CREDITED_LIMIT, DEVICES_LIMIT, createBrezelbach, pruneDays, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
+import { CREDITED_LIMIT, DEVICES_LIMIT, createBrezelbach, pruneDays, pruneHerald, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
 
 /*
  * Abgleich zwischen Geräten (#824, Plan Abschnitt 8): Jedes Gerät führt sein eigenes Kassenbuch mit nur wachsenden
@@ -43,7 +43,8 @@ function mergeLedger(a: DeviceLedger | undefined, b: DeviceLedger | undefined): 
     const days: Record<string, DayLog> = {};
     for (const day of new Set([...Object.keys(a.days), ...Object.keys(b.days)])) days[day] = mergeDay(a.days[day], b.days[day]);
     const kept = mergeKept(a.kept, b.kept);
-    return { ...high, lastTick: Math.max(a.lastTick, b.lastTick), days: pruneDays(days), ...(kept ? { kept } : {}) };
+    const herald = pruneHerald([...(a.herald ?? []), ...(b.herald ?? [])]);
+    return { ...high, lastTick: Math.max(a.lastTick, b.lastTick), days: pruneDays(days), ...(herald.length > 0 ? { herald } : {}), ...(kept ? { kept } : {}) };
   }
   const bought: DeviceLedger['bought'] = {};
   for (const { id } of BUILDINGS) {
@@ -60,7 +61,9 @@ function mergeLedger(a: DeviceLedger | undefined, b: DeviceLedger | undefined): 
   const upgrades: Record<string, number> = {};
   for (const id of new Set([...Object.keys(a.upgrades ?? {}), ...Object.keys(b.upgrades ?? {})])) upgrades[id] = 1;
   const kept = mergeKept(a.kept, b.kept);
+  const herald = pruneHerald([...(a.herald ?? []), ...(b.herald ?? [])]);
   return {
+    ...(herald.length > 0 ? { herald } : {}),
     ...(rankA > 0 ? { rank: rankA } : {}),
     ...(kept ? { kept } : {}),
     ...(Object.keys(guildUntil).length > 0 ? { guildUntil } : {}),
@@ -81,6 +84,7 @@ function structuredCloneLedger(l: DeviceLedger): DeviceLedger {
     days: Object.fromEntries(Object.entries(l.days).map(([day, log]) => [day, { seconds: log.seconds, games: { ...log.games } }])),
     ...(l.guildUntil ? { guildUntil: { ...l.guildUntil } } : {}),
     ...(l.upgrades ? { upgrades: { ...l.upgrades } } : {}),
+    ...(l.herald ? { herald: [...l.herald] } : {}),
     ...(l.kept ? { kept: { ...l.kept, bought: { ...l.kept.bought }, upgrades: { ...l.kept.upgrades }, guilds: { ...l.kept.guilds } } } : {}),
   };
 }

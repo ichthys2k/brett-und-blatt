@@ -67,6 +67,8 @@ export interface DeviceLedger {
   guildUntil?: Partial<Record<GuildId, number>>;
   /** Auf diesem Gerät gekaufte Verbesserungen (#835): Kennung → 1; fehlt, wenn keine. */
   upgrades?: Record<string, number>;
+  /** Tage, an denen der Tagesauftrag des Ausrufers abgeholt wurde (#844), `JJJJ-MM-TT`; fehlt, wenn keiner. */
+  herald?: string[];
   /** Stufe des Stadtrechts, in der dieses Kassenbuch zuletzt geschrieben wurde (#843); fehlt bei 0. */
   rank?: number;
   /** Aus früheren Abschnitten (nach Aufstiegen); fehlt, wenn es keine gab. */
@@ -97,6 +99,7 @@ function withLedger(state: BrezelbachState, deviceId: string): { next: Brezelbac
     days: Object.fromEntries(Object.entries(old.days).map(([day, log]) => [day, { seconds: log.seconds, games: { ...log.games } }])),
     ...(old.guildUntil ? { guildUntil: { ...old.guildUntil } } : {}),
     ...(old.upgrades ? { upgrades: { ...old.upgrades } } : {}),
+    ...(old.herald ? { herald: [...old.herald] } : {}),
     ...(old.kept ? { kept: { ...old.kept, bought: { ...old.kept.bought }, upgrades: { ...old.kept.upgrades }, guilds: { ...old.kept.guilds } } } : {}),
   };
   // Ein Gerät, das einen Aufstieg eines anderen Geräts verpasst hat, schließt seinen alten Abschnitt jetzt ab.
@@ -304,6 +307,35 @@ export function secondsOn(state: BrezelbachState, day: string): number {
 /** Partien eines Spiels an einem Tag über alle Geräte. */
 export function gamesOn(state: BrezelbachState, day: string, gameId: string): number {
   return allLedgers(state).reduce((sum, l) => sum + (l.days[day]?.games[gameId] ?? 0), 0);
+}
+
+/** Partien je Spiel an einem Tag über alle Geräte. */
+export function gamesOfDay(state: BrezelbachState, day: string): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const l of allLedgers(state)) for (const [id, n] of Object.entries(l.days[day]?.games ?? {})) out[id] = (out[id] ?? 0) + n;
+  return out;
+}
+
+/** Wurde der Tagesauftrag des Ausrufers an diesem Tag schon abgeholt (auf irgendeinem Gerät)? */
+export function heraldDone(state: BrezelbachState, day: string): boolean {
+  return allLedgers(state).some((l) => l.herald?.includes(day));
+}
+
+/** Bucht die Festbrezeln des Tagesauftrags (#844): einmal je Tag, die Backzeit zählt zur Tagesration. */
+export function bookHerald(state: BrezelbachState, deviceId: string, day: string, seconds: number, pretzels: number): BrezelbachState {
+  const { next, ledger } = withLedger(state, deviceId);
+  const log = ledger.days[day] ?? { seconds: 0, games: {} };
+  log.seconds += seconds;
+  ledger.days[day] = log;
+  ledger.days = pruneDays(ledger.days);
+  ledger.earned += pretzels;
+  ledger.herald = pruneHerald([...(ledger.herald ?? []), day]);
+  return next;
+}
+
+/** Behält nur die jüngsten `DAYS_KEPT` Tage, ohne doppelte. */
+export function pruneHerald(days: readonly string[]): string[] {
+  return [...new Set(days)].sort().slice(-DAYS_KEPT);
 }
 
 /** Bucht eine Gutschrift aus Backzeit ins Kassenbuch des Geräts (für `applyReward`). */

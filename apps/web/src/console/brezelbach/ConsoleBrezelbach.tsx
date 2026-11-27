@@ -11,7 +11,11 @@ import {
   buildingRate,
   buyUpgrade,
   canRise,
+  dayKey,
   eraEarned,
+  heraldDone,
+  orderOfDay,
+  orderProgress,
   rankOf,
   rise,
   canBuyUpgrade,
@@ -39,6 +43,7 @@ import { passSyncSoon } from '../../lib/playerPass';
 import { useGameMusic } from '../../lib/music';
 import { sound } from '../../lib/sound';
 import { loadSeenAchievements, saveSeenAchievements, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
+import { guildForGame } from '../../lib/brezelbachGuilds';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { useInitialFocus } from '../useInitialFocus';
@@ -195,6 +200,12 @@ export function ConsoleBrezelbach() {
     }
   };
 
+  // Ausrufer (#844): der Auftrag des Tages, allein aus dem Datum.
+  const today = dayKey(now);
+  const order = orderOfDay(today);
+  const orderState = orderProgress(state, order, today, guildForGame);
+  const orderPaid = heraldDone(state, today);
+
   // Zunfttage (#834): laufende, mit Restzeit und den Gebäuden der Zunft.
   const guildDays = GUILDS.map((guild) => ({ guild, left: guildDayUntil(state, guild.id) - now, buildings: BUILDINGS.filter((b) => b.guild === guild.id) })).filter((g) => g.left > 0);
   // Verbesserungen (#835): freigeschaltete, noch nicht gekaufte, die günstigsten zuerst.
@@ -274,6 +285,21 @@ export function ConsoleBrezelbach() {
             </button>
             <p className="bzb-clicks">{clicks === 1 ? '1 Brezel geschlungen' : `${formatPretzels(clicks)} Brezeln geschlungen`}</p>
           </section>
+
+          <KnsSection title="Der Ausrufer" hint="Jeden Tag ein neuer Auftrag – wer ihn nicht schafft, verpasst nichts.">
+            <div className="bzb-herald">
+              <span className="bzb-herald-art" aria-hidden="true">
+                {residentArt('herald', '📯')}
+              </span>
+              <div className="bzb-herald-text">
+                <p>„{order.text}“</p>
+                <p className="bzb-herald-task">
+                  {order.task}{' '}
+                  <strong>{orderPaid ? 'Erledigt – die Festbrezeln liegen im Vorrat. ✅' : `${orderState.done} von ${orderState.need}`}</strong>
+                </p>
+              </div>
+            </div>
+          </KnsSection>
 
           {guildDays.length > 0 && (
             <KnsSection title="Zunfttage" hint="Eine Partie aus der Rubrik einer Zunft lässt ihre Gebäude eine Weile doppelt backen.">
