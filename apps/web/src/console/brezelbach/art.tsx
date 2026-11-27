@@ -44,6 +44,16 @@ export function BrezelbachArt({ kind }: { kind: ArtKind }) {
   return src ? <img className="bzb-art-img" src={src} alt="" decoding="async" draggable={false} /> : <span className="bzb-art-emoji">🥨</span>;
 }
 
+/** Adresse des freigestellten Bilds eines Gebäudes (für die Dorfszene, #864); `undefined`, wenn es keins gibt. */
+export function buildingImageUrl(id: BuildingId): string | undefined {
+  return byName.get(BUILDING_MOTIF[id]);
+}
+
+/** Adresse der Dorflandschaft einer Jahreszeit (#864); `undefined`, solange das Bild fehlt. */
+export function villageBackdropUrl(season: string): string | undefined {
+  return byName.get(`dorf-${season}`);
+}
+
 /** Bild eines Gebäudes für die Liste. */
 export function buildingArt(building: Building): ReactNode {
   const src = byName.get(BUILDING_MOTIF[building.id]);

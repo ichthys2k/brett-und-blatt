@@ -1,0 +1,52 @@
+import { BUILDINGS, SCENE_ASPECT, buildingRate, formatRate, seasonFor, villageScene, type BrezelbachState, type BuildingId } from '@brett-und-blatt/brezelbach';
+import { useMemo, useState } from 'react';
+import { buildingImageUrl, villageBackdropUrl } from './art';
+
+/*
+ * Das sichtbare Dorf (#864): eine gemalte Landschaft je Jahreszeit, darauf die gekauften Gebäude an festen Plätzen
+ * (`villageScene`). Die Szene ist Schmuck; die Liste „Gebäude“ darunter ist die Textfassung. Tippen (oder Controller-A) auf ein
+ * Gebäude zeigt unter der Szene Name, Zahl und Ertrag, kauft aber nichts.
+ */
+export function VillageScene({ state }: { state: BrezelbachState }) {
+  const scene = useMemo(() => villageScene(state), [state]);
+  const [selected, setSelected] = useState<BuildingId | null>(null);
+  const backdrop = villageBackdropUrl(seasonFor(new Date()));
+  if (scene.length === 0) return null;
+  const chosen = scene.find((item) => item.id === selected);
+  const info = chosen ? BUILDINGS.find((b) => b.id === chosen.id) : undefined;
+  return (
+    <div className="bzb-scene-wrap">
+      <div className="bzb-scene" style={{ aspectRatio: String(SCENE_ASPECT) }} role="group" aria-label="Dein Dorf">
+        {backdrop ? <img className="bzb-scene-backdrop" src={backdrop} alt="" decoding="async" draggable={false} /> : <span className="bzb-scene-backdrop bzb-scene-plain" aria-hidden="true" />}
+        {scene.map((item) => {
+          const building = BUILDINGS.find((b) => b.id === item.id)!;
+          const src = buildingImageUrl(item.id);
+          const height = item.size * SCENE_ASPECT;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={`bzb-scene-building${selected === item.id ? ' bzb-scene-building-on' : ''}`}
+              style={{ left: `${item.x - item.size / 2}%`, top: `${item.y - height}%`, width: `${item.size}%`, height: `${height}%`, zIndex: Math.round(item.y) }}
+              data-kns-id={`scene:${item.id}`}
+              aria-label={`${building.name}, ${item.count} Stück`}
+              aria-pressed={selected === item.id}
+              onClick={() => setSelected(selected === item.id ? null : item.id)}
+            >
+              {src ? <img src={src} alt="" decoding="async" draggable={false} /> : <span className="bzb-scene-emoji">{building.emoji}</span>}
+              {item.count > 1 && (
+                <span className="bzb-scene-count" aria-hidden="true">
+                  {item.count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <p className="bzb-scene-info" role="status" aria-live="polite">
+        {chosen && info ? `${info.name} · ${chosen.count} Stück · backt ${formatRate(buildingRate(state, info.id) * chosen.count)}` : 'Tipp auf ein Gebäude, um mehr zu erfahren.'}
+      </p>
+    </div>
+  );
+}
+
