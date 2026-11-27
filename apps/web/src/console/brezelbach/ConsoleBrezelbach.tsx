@@ -52,6 +52,7 @@ import { LiveStockText } from '../LiveStock';
 import { useInitialFocus } from '../useInitialFocus';
 import { BrezelbachArt, buildingArt, residentArt } from './art';
 import { useBrezelbachAllowed } from '../../lib/useBrezelbachAllowed';
+import { useClassGoals } from '../../lib/useClassGoals';
 import { ALBUM_KEY, sanitizeAlbum } from '../../lib/album';
 import { saveFinds } from '../../lib/passRecorder';
 import './brezelbach.css';
@@ -90,6 +91,7 @@ function BrezelbachVillage() {
   const [newcomers, setNewcomers] = useState<string[]>([]);
   const [newStamps, setNewStamps] = useState<string[]>([]);
   const [fest, setFest] = useState<number | null>(null);
+  const classGoals = useClassGoals();
   const [imported, setImported] = useState<number | null>(null);
   useInitialFocus(ref, 'brezelbach', true, true);
   // Klänge (#838): vorhandene aus dem Katalog. Keine Musik: Brezelbach spielt standardmäßig keinen Soundtrack.
@@ -462,6 +464,26 @@ function BrezelbachVillage() {
               })}
             </ul>
           </KnsSection>
+
+          {classGoals.length > 0 && (
+            <KnsSection title="Klassenziel" hint="Jede Partie und Lernrunde aus deiner Klasse bringt alle gemeinsam voran.">
+              <ul className="bzb-goals">
+                {classGoals.map(({ code, className, goal, def }) => (
+                  <li key={code} className="bzb-goal">
+                    <p className="bzb-goal-title">
+                      <span aria-hidden="true">{def.emoji}</span> <strong>{def.name}</strong> · {className}
+                    </p>
+                    <p className="bzb-goal-text">{goal.reachedAt ? `Geschafft! ${def.name} steht – die ganze Klasse hat es gemeinsam erreicht. 🎉` : def.text}</p>
+                    <progress className="bzb-goal-bar" max={goal.target} value={Math.min(goal.sum, goal.target)} aria-label={`${def.name}: ${formatDuration(goal.sum)} von ${formatDuration(goal.target)}`} />
+                    <p className="bzb-goal-numbers">
+                      {formatDuration(Math.min(goal.sum, goal.target))} von {formatDuration(goal.target)}
+                      {goal.mine > 0 ? ` · dein Beitrag: ${formatDuration(goal.mine)}` : ''}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </KnsSection>
+          )}
 
           <KnsSection title="Alter Emoji Clicker" hint="Du hast schon im eigenständigen Emoji Clicker gespielt?">
             <div className="bzb-earn">

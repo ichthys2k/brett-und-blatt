@@ -60,3 +60,58 @@ export function onClassFlags(listener: () => void): () => void {
     window.removeEventListener('storage', onStorage);
   };
 }
+
+// ---------------------------------------------------------------- Beiträge zum Klassenziel (#857)
+
+const GIVE_KEY = 'brett-und-blatt:klassen-beitrag';
+/** Höchstens so viel merkt sich das Gerät je Klasse, wenn es gerade nichts senden kann (Sekunden). */
+const GIVE_PENDING_MAX = 6 * 3600;
+const giveListeners = new Set<() => void>();
+
+function loadPending(): Record<string, number> {
+  try {
+    const raw: unknown = JSON.parse(window.localStorage.getItem(GIVE_KEY) ?? '{}');
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    return Object.fromEntries(Object.entries(raw).filter(([, v]) => typeof v === 'number' && Number.isInteger(v) && v > 0).slice(0, 100)) as Record<string, number>;
+  } catch {
+    return {};
+  }
+}
+
+function savePending(pending: Record<string, number>): void {
+  try {
+    window.localStorage.setItem(GIVE_KEY, JSON.stringify(pending));
+  } catch {
+    // ohne Speicher geht ein Beitrag verloren, wenn die Seite neu lädt
+  }
+}
+
+/** Merkt Backzeit (Sekunden), die dem Klassenziel aller Klassen des aktiven Passes zugutekommt; `classes.ts` sendet sie. */
+export function addClassContribution(seconds: number): void {
+  const whole = Math.floor(seconds);
+  if (!Number.isFinite(whole) || whole < 1) return;
+  const codes = classCodes();
+  if (codes.length === 0) return;
+  const pending = loadPending();
+  for (const code of codes) pending[code] = Math.min(GIVE_PENDING_MAX, (pending[code] ?? 0) + whole);
+  savePending(pending);
+  for (const listener of giveListeners) listener();
+}
+
+/** Noch nicht gesendete Beiträge je Klassencode. */
+export const pendingContributions = (): Record<string, number> => loadPending();
+
+/** Zieht einen gesendeten (oder verworfenen) Beitrag ab. */
+export function settleContribution(code: string, seconds: number): void {
+  const pending = loadPending();
+  const rest = (pending[code] ?? 0) - seconds;
+  if (rest > 0) pending[code] = rest;
+  else delete pending[code];
+  savePending(pending);
+}
+
+/** Meldet, wenn neue Beiträge zu senden sind (`classes.ts` hängt sich hier ein). */
+export function onClassContribution(listener: () => void): () => void {
+  giveListeners.add(listener);
+  return () => giveListeners.delete(listener);
+}

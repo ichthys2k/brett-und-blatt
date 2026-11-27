@@ -1,4 +1,5 @@
-import { CARD_SECTIONS, classStamps, type CardSection, type ClassView } from '@brett-und-blatt/online';
+import { CARD_SECTIONS, CLASS_GOALS, classGoalById, classStamps, type CardSection, type ClassView } from '@brett-und-blatt/online';
+import { formatDuration } from '@brett-und-blatt/brezelbach';
 import { parseCrest } from '@brett-und-blatt/engine';
 import { KnsActionRow, KnsBanner, KnsButton, KnsCode, KnsConfirm, KnsDialog, KnsEmpty, KnsField, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsSplit, KnsTextRow, KnsToggleRow, PlayerCrest } from '@brett-und-blatt/ui';
 import { useState } from 'react';
@@ -422,6 +423,30 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
         <KnsTextRow label="Name der Klasse" value={name} maxLength={30} onChange={setName} />
         <KnsActionRow label="Neuen Namen speichern" action="OK" disabled={!name.trim() || name.trim() === view.name} onAction={() => void apply('configure', { name: name.trim() })} />
       </KnsSection>
+      {view.brezelbach && (
+        <KnsSection title="Klassenziel von Brezelbach" hint="Alle Partien und Lernrunden der Klasse bringen gemeinsam eine Brezelbacher Baustelle voran – kooperativ, ohne Rangliste.">
+          {view.goal && (
+            <p className="kns-row kns-row-wide">
+              {classGoalById(view.goal.id)?.emoji} <strong>{classGoalById(view.goal.id)?.name}</strong>: {formatDuration(Math.min(view.goal.sum, view.goal.target))} von {formatDuration(view.goal.target)}
+              {view.goal.reachedAt ? ' – geschafft! 🎉' : ''}
+            </p>
+          )}
+          {CLASS_GOALS.map((goal) => (
+            <KnsActionRow
+              key={goal.id}
+              label={`${goal.emoji} ${goal.name}`}
+              hint={`${goal.text} Braucht ${formatDuration(goal.perMemberSeconds)} Backzeit je Mitglied.`}
+              action={view.goal?.id === goal.id ? 'Neu beginnen' : 'Wählen'}
+              onAction={() => {
+                void (async () => {
+                  if (view.goal && !(await askConfirm({ title: `${goal.name} wählen?`, text: 'Das bisherige Klassenziel und sein Fortschritt werden abgelöst; alle beginnen von vorn.', action: 'Wählen' }))) return;
+                  void apply('goal', { goal: goal.id });
+                })();
+              }}
+            />
+          ))}
+        </KnsSection>
+      )}
       <KnsSection title="Das dürfen die Klassenkarten zeigen">
         {CARD_SECTIONS.map((section) => (
           <KnsToggleRow key={section} label={SECTION_LABELS[section]} checked={view.sections[section]} onChange={(on) => void apply('configure', { sections: { [section]: on } })} />
