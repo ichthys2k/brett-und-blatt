@@ -78,6 +78,7 @@ import { VillageScene } from './VillageScene';
 import { SeasonSnow } from './SeasonSnow';
 import { AdventCalendar } from './AdventCalendar';
 import { TreatShelf } from './TreatShelf';
+import { SantaShelf } from './SantaShelf';
 import { setSeasonEventsEnabled, seasonEventsEnabled } from '../../lib/seasonEvent';
 import { useSeasonEvent } from '../../lib/useSeasonEvent';
 import { useBrezelbachAllowed } from '../../lib/useBrezelbachAllowed';
@@ -440,6 +441,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
           </KnsSection>
 
           {seasonEvent && <AdventCalendar state={state} now={now} device={device} />}
+
+          <SantaShelf state={state} now={now} device={device} />
 
           <TreatShelf state={state} now={now} device={device} />
 
