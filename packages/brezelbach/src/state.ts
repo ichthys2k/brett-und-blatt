@@ -240,6 +240,32 @@ export function priceOf(state: BrezelbachState, id: BuildingId, amount = 1): num
   return (start * (PRICE_GROWTH ** amount - 1)) / (PRICE_GROWTH - 1);
 }
 
+/** Obergrenze für „Max“ beim Mehrfachkauf. */
+export const BULK_MAX = 1000;
+
+/** Kaufmenge der Umschaltleiste (#876). */
+export type BuyAmount = 1 | 10 | 100 | 'max';
+
+/** Größte Menge n ≥ 0, deren Preis der Vorrat deckt (höchstens `BULK_MAX`). */
+export function maxAffordable(state: BrezelbachState, id: BuildingId): number {
+  const building = buildingById(id);
+  const stock = balance(state);
+  if (!building || !(stock > 0)) return 0;
+  const start = building.baseCost * PRICE_GROWTH ** owned(state, id);
+  let n = Math.floor(Math.log(1 + (stock * (PRICE_GROWTH - 1)) / start) / Math.log(PRICE_GROWTH));
+  if (!Number.isFinite(n)) return 0;
+  n = Math.min(BULK_MAX, Math.max(0, n));
+  // Rundungsfehler der Logarithmen abfangen.
+  while (n > 0 && priceOf(state, id, n) > stock) n -= 1;
+  while (n < BULK_MAX && priceOf(state, id, n + 1) <= stock) n += 1;
+  return n;
+}
+
+/** Wie viele Stück gekauft werden: bei „Max“ so viele wie möglich (0, wenn nicht einmal eines reicht). */
+export function resolveAmount(state: BrezelbachState, id: BuildingId, amount: BuyAmount): number {
+  return amount === 'max' ? maxAffordable(state, id) : amount;
+}
+
 export function canBuy(state: BrezelbachState, id: BuildingId, amount = 1): boolean {
   return Number.isInteger(amount) && amount >= 1 && buildingById(id) !== undefined && balance(state) >= priceOf(state, id, amount);
 }

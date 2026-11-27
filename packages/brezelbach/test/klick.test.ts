@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   UPGRADES,
+  BULK_MAX,
+  balance,
   buy,
+  canBuy,
+  maxAffordable,
+  priceOf,
+  resolveAmount,
   buyUpgrade,
   click,
   clickValue,
@@ -56,5 +62,33 @@ describe('Klickkraft (#880)', () => {
   it('Kennungen und Namen bleiben eindeutig', () => {
     expect(new Set(UPGRADES.map((u) => u.id)).size).toBe(UPGRADES.length);
     expect(new Set(UPGRADES.map((u) => u.name)).size).toBe(UPGRADES.length);
+  });
+});
+
+describe('Mehrfachkauf (#876)', () => {
+  const withStock = (earned: number): BrezelbachState => {
+    const s = createBrezelbach();
+    s.devices.a = { earned, spent: 0, clicks: 0, bought: {}, lastTick: 0, days: {} };
+    return s;
+  };
+
+  it('maxAffordable passt genau zum Preis', () => {
+    const base = withStock(0);
+    const price7 = priceOf(base, 'oven', 7);
+    expect(maxAffordable(withStock(price7), 'oven')).toBe(7);
+    expect(maxAffordable(withStock(price7 - 1), 'oven')).toBe(6);
+    expect(maxAffordable(withStock(0), 'oven')).toBe(0);
+    expect(maxAffordable(withStock(-5), 'oven')).toBe(0);
+    expect(maxAffordable(withStock(1e300), 'oven')).toBe(BULK_MAX);
+  });
+
+  it('Kauf mit Max macht den Vorrat nie negativ', () => {
+    for (const earned of [10, 1234, 98765, 4e6]) {
+      const s = withStock(earned);
+      const n = resolveAmount(s, 'dough-bowl', 'max');
+      const after = n > 0 ? buy(s, 'a', 'dough-bowl', n) : s;
+      expect(balance(after)).toBeGreaterThanOrEqual(0);
+      expect(canBuy(after, 'dough-bowl', 1)).toBe(false);
+    }
   });
 });

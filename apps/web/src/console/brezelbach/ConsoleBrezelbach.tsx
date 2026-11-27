@@ -1,4 +1,5 @@
 import {
+  resolveAmount,
   BUILDINGS,
   CITY_RANKS,
   GUILDS,
@@ -45,13 +46,15 @@ import { useEffect, useRef, useState } from 'react';
 import { deviceCounterId } from '../../lib/deviceCounter';
 import { passSyncSoon } from '../../lib/playerPass';
 import { sound } from '../../lib/sound';
-import { loadBrezelbach, loadSeenAchievements, saveSeenAchievements, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
+import type { BulkChoice } from '../../lib/brezelbachStore';
+import { loadBrezelbach, loadBulk, loadSeenAchievements, saveBulk, saveSeenAchievements, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
 import { guildForGame } from '../../lib/brezelbachGuilds';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { LiveStockText } from '../LiveStock';
 import { useInitialFocus } from '../useInitialFocus';
 import { BrezelbachArt, buildingArt, residentArt } from './art';
+import { BulkPicker } from './BulkPicker';
 import { VillageScene } from './VillageScene';
 import { useBrezelbachAllowed } from '../../lib/useBrezelbachAllowed';
 import { useClassGoals } from '../../lib/useClassGoals';
@@ -93,6 +96,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const state = useBrezelbach();
   const [away, setAway] = useState<AwayNotice | null>(null);
   const [pulse, setPulse] = useState(0);
+  const [bulk, setBulk] = useState<BulkChoice>(loadBulk);
   const [newcomers, setNewcomers] = useState<string[]>([]);
   const [newStamps, setNewStamps] = useState<string[]>([]);
   const [fest, setFest] = useState<number | null>(null);
@@ -176,10 +180,15 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
     }
   };
 
-  const purchase = (building: Building) => {
+  const chooseBulk = (value: BulkChoice) => {
+    setBulk(value);
+    saveBulk(value);
+  };
+
+  const purchase = (building: Building, amount: number) => {
     // Vor dem Kauf die laufende Sekunde gutschreiben, damit der Preis mit dem aktuellen Vorrat verglichen wird.
     const before = updateBrezelbach((s) => tick(s, device, Date.now()).state);
-    if (updateBrezelbach((s) => buy(s, device, building.id)) !== before) sound.play('poker-call');
+    if (updateBrezelbach((s) => buy(s, device, building.id, amount)) !== before) sound.play('poker-call');
     // Käufe bald mit den anderen Geräten abgleichen (Klicks und Produktion beim Verlassen der Seite).
     passSyncSoon(5000);
   };
@@ -392,22 +401,25 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
           )}
 
           <KnsSection title="Gebäude" hint="Jedes Gebäude backt von selbst. Jedes weitere Stück derselben Art kostet etwas mehr.">
+            <BulkPicker value={bulk} onChange={chooseBulk} />
             <KnsList className="bzb-buildings">
               {list.map((building) => {
                 const count = owned(state, building.id);
-                const price = priceOf(state, building.id);
-                const affordable = canBuy(state, building.id);
+                const resolved = resolveAmount(state, building.id, bulk);
+                const n = Math.max(1, resolved);
+                const price = priceOf(state, building.id, n);
+                const affordable = resolved >= 1 && canBuy(state, building.id, n);
                 return (
                   <KnsListItem
                     key={building.id}
                     focusId={`building:${building.id}`}
-                    leading={building ? buildingArt(building) : <BrezelbachArt kind="pretzel" />}
+                    leading={buildingArt(building)}
                     title={count > 0 ? `${building.name} · ${count}` : building.name}
                     meta={count > 0 ? `backt ${formatRate(buildingRate(state, building.id) * count)}` : `${formatRate(buildingRate(state, building.id))} je Stück`}
-                    trailing={<span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{formatPretzels(price)} 🥨</span>}
-                    onActivate={() => purchase(building)}
+                    trailing={<span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{n > 1 ? `×${n} · ` : ''}{formatPretzels(price)} 🥨</span>}
+                    onActivate={() => purchase(building, n)}
                     disabled={!affordable}
-                    label={`${building.name} kaufen für ${formatPretzels(price)} Brezeln${count > 0 ? `, du hast ${count}` : ''}${affordable ? '' : ' – noch zu wenig im Vorrat'}`}
+                    label={`${n > 1 ? `${n} × ` : ''}${building.name} kaufen für ${formatPretzels(price)} Brezeln${count > 0 ? `, du hast ${count}` : ''}${affordable ? '' : ' – noch zu wenig im Vorrat'}`}
                   />
                 );
               })}

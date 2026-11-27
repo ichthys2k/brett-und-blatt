@@ -107,3 +107,25 @@ export function saveSeenAchievements(ids: readonly string[]): void {
     // Speicher gesperrt: dann wird ein Stempel womöglich noch einmal gemeldet.
   }
 }
+
+/** Gewählte Kaufmenge (#876), nur je Gerät gemerkt, nicht im Pass. */
+export const BREZELBACH_BULK_KEY = 'brett-und-blatt:brezelbach-menge';
+
+export type BulkChoice = 1 | 10 | 100 | 'max';
+
+export function loadBulk(): BulkChoice {
+  try {
+    const raw = window.localStorage.getItem(BREZELBACH_BULK_KEY);
+    return raw === '10' ? 10 : raw === '100' ? 100 : raw === 'max' ? 'max' : 1;
+  } catch {
+    return 1;
+  }
+}
+
+export function saveBulk(amount: BulkChoice): void {
+  try {
+    window.localStorage.setItem(BREZELBACH_BULK_KEY, String(amount));
+  } catch {
+    // Speicher gesperrt: die Wahl gilt nur bis zum Neuladen.
+  }
+}
