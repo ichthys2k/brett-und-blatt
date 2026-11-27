@@ -31,7 +31,6 @@ import { KnsBanner, KnsButton, KnsList, KnsListItem, KnsPage, KnsSection } from 
 import { useEffect, useRef, useState } from 'react';
 import { deviceCounterId } from '../../lib/deviceCounter';
 import { passSyncSoon } from '../../lib/playerPass';
-import { useGameMusic } from '../../lib/music';
 import { sound } from '../../lib/sound';
 import { loadSeenAchievements, saveSeenAchievements, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
 import { navigate, paths } from '../../lib/router';
@@ -77,8 +76,7 @@ export function ConsoleBrezelbach() {
   const [newcomers, setNewcomers] = useState<string[]>([]);
   const [newStamps, setNewStamps] = useState<string[]>([]);
   useInitialFocus(ref, 'brezelbach', true, true);
-  // Klänge (#838): vorhandene aus dem Katalog; Musik aus der Narrenhof-Playlist (`music.json`).
-  useGameMusic('brezelbach');
+  // Klänge (#838): vorhandene aus dem Katalog. Keine Musik: Brezelbach spielt standardmäßig keinen Soundtrack.
   const lastPop = useRef(0);
 
   // Beim Öffnen den Ertrag seit dem letzten Besuch gutschreiben, danach jede Sekunde.
@@ -150,7 +148,7 @@ export function ConsoleBrezelbach() {
     const t = performance.now();
     if (t - lastPop.current > 120) {
       lastPop.current = t;
-      sound.play('fs-pop');
+      sound.play('skat-druecken');
     }
   };
 
