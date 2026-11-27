@@ -1,4 +1,4 @@
-import type { Building, BuildingId } from '@brett-und-blatt/brezelbach';
+import { seasonFor, type Building, type BuildingId } from '@brett-und-blatt/brezelbach';
 import type { ReactNode } from 'react';
 
 /*
@@ -38,7 +38,8 @@ const KIND_MOTIF: Record<ArtKind, string> = { backdrop: 'backstube', pretzel: 'b
 
 /** Kulisse, Brezel oder Laugenbrezel. */
 export function BrezelbachArt({ kind }: { kind: ArtKind }) {
-  const src = byName.get(KIND_MOTIF[kind]);
+  // Die Kulisse folgt der Jahreszeit (#846); fehlt ihr Bild, steht die Backstube ohne Jahreszeit da.
+  const src = (kind === 'backdrop' ? byName.get(`backstube-${seasonFor(new Date())}`) : undefined) ?? byName.get(KIND_MOTIF[kind]);
   if (kind === 'backdrop') return src ? <img className="bzb-backdrop" src={src} alt="" decoding="async" /> : <span className="bzb-backdrop bzb-backdrop-plain" aria-hidden="true" />;
   return src ? <img className="bzb-art-img" src={src} alt="" decoding="async" draggable={false} /> : <span className="bzb-art-emoji">🥨</span>;
 }

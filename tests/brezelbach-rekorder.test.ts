@@ -139,4 +139,24 @@ describe('Backzeit am Partieende (#825)', () => {
     book.createNew({ name: '', avatar: '', hasCode: false }, { guest: true });
     expect(creditLearningRound('r3', 10, 10 * MIN, NOON)).toBeNull();
   });
+
+  it('Schalter der Leitung (#856): ist Brezelbach in einer Klasse des Passes abgeschaltet, gibt es keine Backzeit', () => {
+    data.set('brett-und-blatt:klassen', JSON.stringify([{ code: 'ABC123', name: 'Klasse 6b' }]));
+    const seats = [human, bot('hard')];
+    // erlaubt (oder noch unbekannt): wie sonst
+    expect(creditBrezelbach(rows(seats, { sessionId: 'k1' }), seats, NOON)).not.toBeNull();
+    // abgeschaltet: nichts gebucht, auch keine Lernrunde
+    data.set('brett-und-blatt:klassen-schalter', JSON.stringify({ ABC123: false }));
+    const before = data.get(BREZELBACH_KEY);
+    expect(creditBrezelbach(rows(seats, { sessionId: 'k2' }), seats, NOON)).toBeNull();
+    expect(creditLearningRound('k3', 10, 10 * MIN, NOON)).toBeNull();
+    expect(data.get(BREZELBACH_KEY)).toBe(before);
+    // eine Klasse, die nicht zum Pass gehört, zählt nicht
+    data.set('brett-und-blatt:klassen', JSON.stringify([{ code: 'XYZ999', name: 'Andere' }]));
+    expect(creditBrezelbach(rows(seats, { sessionId: 'k4' }), seats, NOON)).not.toBeNull();
+    // wieder erlaubt
+    data.set('brett-und-blatt:klassen', JSON.stringify([{ code: 'ABC123', name: 'Klasse 6b' }]));
+    data.set('brett-und-blatt:klassen-schalter', JSON.stringify({ ABC123: true }));
+    expect(creditBrezelbach(rows(seats, { sessionId: 'k5' }), seats, NOON)).not.toBeNull();
+  });
 });

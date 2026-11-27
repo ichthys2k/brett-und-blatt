@@ -1,0 +1,69 @@
+{
+  "beschreibung": "P9 (#846), Vorhaben #820 „Brezelbach blüht“: die Backstube in den vier Jahreszeiten als Kulisse der Seite #/brezelbach. Je Motiv eine Variante (Flash), Auswahl durch Cornelius.",
+  "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Brezelbach, a cosy medieval market village famous for its pretzels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+  "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+  "format": "16:9",
+  "ziel": "apps/web/src/assets/brezelbach",
+  "groesse": [
+    1280,
+    720
+  ],
+  "qualitaet": 72,
+  "referenzen": [
+    "apps/web/src/assets/brezelbach/backstube.webp"
+  ],
+  "motive": [
+    {
+      "format": "16:9",
+      "groesse": [
+        1280,
+        720
+      ],
+      "qualitaet": 72,
+      "stil": "Painterly storybook oil illustration of an empty medieval fantasy scene, wide landscape background for a game screen: rich warm colours, soft atmospheric light, candlelight and lantern glow, detailed decoration at the left and right edges and the top, while the centre and lower third stay calm, darker and uncluttered so that interface elements can be laid over it. No people, no animals, no characters, no faces, no text, no letters, no numbers, no frame.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, characters, faces, signs with writing",
+      "id": "backstube-fruehling",
+      "titel": "Kulisse Backstube im Frühling",
+      "prompt": "A warm village bakery workshop in Brezelbach: a large brick bread oven with a glowing fire at one side, flour sacks, wooden kneading troughs and shelves with baskets of pretzels and bread loaves at the edges, a long floured wooden work table across the calm, uncluttered centre, morning light through a small window. Spring morning: the window is open to a blossoming apple tree and fresh green meadow, garlands of white and pink blossoms hang from the beams, a vase of tulips on the work table, soft pale morning light. Same room and composition as the reference image: oven at one side, shelves with pretzels at the edges, a long floured wooden work table across the calm, uncluttered centre."
+    },
+    {
+      "format": "16:9",
+      "groesse": [
+        1280,
+        720
+      ],
+      "qualitaet": 72,
+      "stil": "Painterly storybook oil illustration of an empty medieval fantasy scene, wide landscape background for a game screen: rich warm colours, soft atmospheric light, candlelight and lantern glow, detailed decoration at the left and right edges and the top, while the centre and lower third stay calm, darker and uncluttered so that interface elements can be laid over it. No people, no animals, no characters, no faces, no text, no letters, no numbers, no frame.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, characters, faces, signs with writing",
+      "id": "backstube-sommer",
+      "titel": "Kulisse Backstube im Sommer",
+      "prompt": "A warm village bakery workshop in Brezelbach: a large brick bread oven with a glowing fire at one side, flour sacks, wooden kneading troughs and shelves with baskets of pretzels and bread loaves at the edges, a long floured wooden work table across the calm, uncluttered centre, morning light through a small window. Summer day: the wide-open window shows a golden wheat field and sunflowers under a bright blue sky, bundles of dried herbs and lavender hang from the beams, warm bright sunlight falls across the floured table. Same room and composition as the reference image: oven at one side, shelves with pretzels at the edges, a long floured wooden work table across the calm, uncluttered centre."
+    },
+    {
+      "format": "16:9",
+      "groesse": [
+        1280,
+        720
+      ],
+      "qualitaet": 72,
+      "stil": "Painterly storybook oil illustration of an empty medieval fantasy scene, wide landscape background for a game screen: rich warm colours, soft atmospheric light, candlelight and lantern glow, detailed decoration at the left and right edges and the top, while the centre and lower third stay calm, darker and uncluttered so that interface elements can be laid over it. No people, no animals, no characters, no faces, no text, no letters, no numbers, no frame.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, characters, faces, signs with writing",
+      "id": "backstube-herbst",
+      "titel": "Kulisse Backstube im Herbst",
+      "prompt": "A warm village bakery workshop in Brezelbach: a large brick bread oven with a glowing fire at one side, flour sacks, wooden kneading troughs and shelves with baskets of pretzels and bread loaves at the edges, a long floured wooden work table across the calm, uncluttered centre, morning light through a small window. Autumn afternoon: the window shows trees in red and golden leaves, pumpkins, apples and a harvest wreath of ears of grain decorate the edges, warm amber light, fallen leaves at the doorstep. Same room and composition as the reference image: oven at one side, shelves with pretzels at the edges, a long floured wooden work table across the calm, uncluttered centre."
+    },
+    {
+      "format": "16:9",
+      "groesse": [
+        1280,
+        720
+      ],
+      "qualitaet": 72,
+      "stil": "Painterly storybook oil illustration of an empty medieval fantasy scene, wide landscape background for a game screen: rich warm colours, soft atmospheric light, candlelight and lantern glow, detailed decoration at the left and right edges and the top, while the centre and lower third stay calm, darker and uncluttered so that interface elements can be laid over it. No people, no animals, no characters, no faces, no text, no letters, no numbers, no frame.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, characters, faces, signs with writing",
+      "id": "backstube-winter",
+      "titel": "Kulisse Backstube im Winter",
+      "prompt": "A warm village bakery workshop in Brezelbach: a large brick bread oven with a glowing fire at one side, flour sacks, wooden kneading troughs and shelves with baskets of pretzels and bread loaves at the edges, a long floured wooden work table across the calm, uncluttered centre, morning light through a small window. Winter evening: the window shows soft falling snow on rooftops and fir trees, a fir garland with red ribbons and small lanterns hangs on the beams, the oven fire glows extra warm, frosty window corners, cosy candlelight. Same room and composition as the reference image: oven at one side, shelves with pretzels at the edges, a long floured wooden work table across the calm, uncluttered centre."
+    }
+  ]
+}

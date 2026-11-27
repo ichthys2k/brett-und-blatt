@@ -16,7 +16,9 @@ import { levelStats, ratingOf } from './botRating';
 
 import { requestPassSync } from '@brett-und-blatt/ui/sync';
 
-export const CLASSES_KEY = 'brett-und-blatt:klassen';
+import { CLASSES_KEY, setClassBrezelbach } from './classFlags';
+
+export { CLASSES_KEY, brezelbachAllowed, onClassFlags, setClassBrezelbach } from './classFlags';
 export interface KnownClass {
   code: string;
   name: string;
@@ -173,6 +175,25 @@ export async function classData<T>(code: string, action: string, extra: Record<s
     return response.ok ? ((await response.json()) as T) : null;
   } catch {
     return null;
+  }
+}
+
+const FLAGS_MAX_AGE_MS = 5 * 60_000;
+let flagsCheckedAt = 0;
+
+/** Fragt bei den Klassen des Passes nach dem Schalter (höchstens alle fünf Minuten, `force` sofort). */
+export async function refreshClassFlags(force = false): Promise<void> {
+  if (typeof window === 'undefined' || !GAME_SERVER) return;
+  const now = Date.now();
+  if (!force && now - flagsCheckedAt < FLAGS_MAX_AGE_MS) return;
+  flagsCheckedAt = now;
+  for (const c of loadClasses()) {
+    try {
+      const reply = await classAct(c.code, 'view');
+      if (reply.ok) setClassBrezelbach(c.code, reply.view.brezelbach !== false);
+    } catch {
+      // stiller Hintergrund-Abgleich
+    }
   }
 }
 
