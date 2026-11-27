@@ -101,3 +101,15 @@ export function santaArt(step: number, emoji: string): ReactNode {
   const src = byName.get(`nikolaus-${step}`);
   return src ? <img className="bzb-santa-img" src={src} alt="" decoding="async" /> : <span className="bzb-art-emoji">{emoji}</span>;
 }
+
+/** Bild einer Etappe der Weihnachtsgeschichte (W8, #893), `szene-…`; ohne Bild nichts. */
+export function storyArt(scene: string): ReactNode {
+  const src = byName.get(scene);
+  return src ? <img className="bzb-story-img" src={src} alt="" decoding="async" /> : null;
+}
+
+/** Bild einer Krippenfigur (W8); ohne Bild das Emoji. */
+export function cribArt(id: string, emoji: string): ReactNode {
+  const src = byName.get(`krippe-${id}`);
+  return src ? <img className="bzb-crib-img" src={src} alt="" decoding="async" /> : <span className="bzb-art-emoji">{emoji}</span>;
+}

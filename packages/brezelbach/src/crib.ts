@@ -4,6 +4,9 @@
  * für immer. Gespeichert wird eine Bitmaske je Kassenbuch (nur wachsend, Abgleich per ODER).
  */
 
+/** Jede gefundene Figur lässt alle Gebäude so viel Prozent mehr backen (W8). */
+export const CRIB_PERCENT = 1;
+
 export interface CribFigure {
   id: string;
   name: string;

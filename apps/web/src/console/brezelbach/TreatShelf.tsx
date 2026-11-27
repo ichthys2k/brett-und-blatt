@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { RESIDENTS, TREATS, TREAT_PERCENT, buyTreat, canBuyTreat, eventFor, formatPretzels, hasTreat, tick, treatCost, treatCount, type BrezelbachState } from '@brett-und-blatt/brezelbach';
+import { CRIB_FIGURES, RESIDENTS, TREATS, TREAT_PERCENT, buyTreat, canBuyTreat, eventFor, formatPretzels, hasTreat, tick, treatCost, treatCount, type BrezelbachState } from '@brett-und-blatt/brezelbach';
 import { KnsButton, KnsSection } from '@brett-und-blatt/ui';
 import { updateBrezelbach } from '../../lib/brezelbachStore';
 import { ALBUM_KEY, sanitizeAlbum } from '../../lib/album';
@@ -29,7 +29,7 @@ export function TreatShelf({ state, now, device }: { state: BrezelbachState; now
       known = [];
     }
     const fresh = owned.filter((id) => !known.includes(id));
-    if (fresh.length > 0) saveFinds('brezelbach', RESIDENTS.length + TREATS.length, fresh);
+    if (fresh.length > 0) saveFinds('brezelbach', RESIDENTS.length + TREATS.length + CRIB_FIGURES.length, fresh);
   }, [ownedKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!inSeason && count === 0) return null;

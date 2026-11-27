@@ -7,7 +7,7 @@ import { glazeFactor } from './achievements';
 import { TREATS, TREAT_BITS, TREAT_PERCENT, treatById, type Treat } from './treats';
 import { eventFor } from './events';
 import { SANTA_MAX, santaPercent, santaStep } from './santa';
-import { CRIB_BITS } from './crib';
+import { CRIB_BITS, CRIB_FIGURES, CRIB_PERCENT } from './crib';
 
 /*
  * Stand von Brezelbach als reines JSON und reine Funktionen (#822). Kein Bildschirm, keine Uhr, kein Speicher:
@@ -297,7 +297,7 @@ export function buildingRate(state: BrezelbachState, id: BuildingId, glaze: numb
     if (u.kind === 'building') factor *= 2;
     else if (u.source && u.percent) percent += u.percent * owned(state, u.source) * (leagued ? 2 : 1);
   }
-  return building.rate * factor * (1 + percent / 100) * (1 + village / 100) * glaze * rankFactor(rankOf(state)) * treatFactor(state) * santaFactor(state);
+  return building.rate * factor * (1 + percent / 100) * (1 + village / 100) * glaze * rankFactor(rankOf(state)) * treatFactor(state) * santaFactor(state) * cribFactor(state);
 }
 
 /** Brezeln je Sekunde je Zunft (ohne Zunfttag). */
@@ -758,3 +758,9 @@ export function bookStar(state: BrezelbachState, deviceId: string, day: string, 
   if (figureBit) ledger.crib = (ledger.crib ?? 0) | figureBit;
   return next;
 }
+
+/** Zahl der gefundenen Krippenfiguren. */
+export const cribCount = (state: BrezelbachState): number => CRIB_FIGURES.filter((f) => (cribOf(state) & f.bit) !== 0).length;
+
+/** Ertragsfaktor der Krippe: 1 % je gefundener Figur auf alle Gebäude (W8). */
+export const cribFactor = (state: BrezelbachState): number => 1 + (CRIB_PERCENT / 100) * cribCount(state);

@@ -23,7 +23,7 @@ import { storage } from '../../lib/storage';
 import { levelOf, LEVELS, nextLevelGaps } from '../../lib/stufen';
 import { CATEGORIES } from '../../lib/rubriken';
 import { ConsoleCrest } from './ConsoleCrest';
-import { ACHIEVEMENTS, RESIDENTS, TREATS, stampOverview } from '@brett-und-blatt/brezelbach';
+import { ACHIEVEMENTS, CRIB_FIGURES, RESIDENTS, TREATS, stampOverview } from '@brett-und-blatt/brezelbach';
 import { loadBrezelbach } from '../../lib/brezelbachStore';
 
 /** Album-Kapitel der Bewohner von Brezelbach (#836). */
@@ -277,7 +277,7 @@ function AlbumChapter({ gameId, album, onClose }: { gameId: string; album: Album
   useEffect(() => {
     let cancelled = false;
     // Brezelbach (#836) ist kein Spiel: seine Bewohner stehen im Logikpaket.
-    if (gameId === BREZELBACH_CHAPTER) setItems([...RESIDENTS.map((r) => ({ id: r.id, label: r.name, icon: r.emoji, group: 'Bewohner' })), ...TREATS.map((t) => ({ id: t.id, label: t.name, icon: t.emoji, group: 'Weihnachtsgebäck' }))]);
+    if (gameId === BREZELBACH_CHAPTER) setItems([...RESIDENTS.map((r) => ({ id: r.id, label: r.name, icon: r.emoji, group: 'Bewohner' })), ...TREATS.map((t) => ({ id: t.id, label: t.name, icon: t.emoji, group: 'Weihnachtsgebäck' })), ...CRIB_FIGURES.map((f) => ({ id: f.id, label: f.name, icon: f.emoji, group: 'Krippenfiguren' }))]);
     else
       void loadGame(gameId).then((game) => {
         if (!cancelled) setItems(game.ui.album?.catalog() ?? []);

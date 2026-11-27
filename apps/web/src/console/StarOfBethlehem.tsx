@@ -2,6 +2,7 @@ import { STAR_FLIGHT_MS, canClaimStar, claimStar, starDelay, starsTotal, type Br
 import { useEffect, useRef, useState } from 'react';
 import starUrl from '../assets/brezelbach/stern-bethlehem.webp';
 import { updateBrezelbach } from '../lib/brezelbachStore';
+import { storyActive } from '../lib/seasonEvent';
 import { passSyncSoon } from '../lib/playerPass';
 import { sound } from '../lib/sound';
 
@@ -68,7 +69,7 @@ export function StarOfBethlehem({ state, device, enabled }: { state: BrezelbachS
   const take = () => {
     let reward: StarReward | null = null;
     updateBrezelbach((s) => {
-      const r = claimStar(s, device, Date.now(), starsTotal(s));
+      const r = claimStar(s, device, Date.now(), starsTotal(s), storyActive());
       reward = r.reward;
       return r.state;
     });

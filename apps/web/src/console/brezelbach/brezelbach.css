@@ -716,3 +716,92 @@
 :root[data-shell='console'] .bzb-santa-text p {
   margin: 0;
 }
+
+/* Weihnachtsgeschichte im Dorf (W8, #893) */
+:root[data-shell='console'] .bzb-story {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+:root[data-shell='console'] .bzb-story-scene {
+  border-radius: 14px;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  background: var(--kns-line, #b9a37a);
+}
+:root[data-shell='console'] .bzb-story-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+:root[data-shell='console'] .bzb-story-text {
+  margin: 0;
+  font-size: 1.05rem;
+}
+:root[data-shell='console'] .bzb-story-way {
+  position: relative;
+  height: 40px;
+  border-bottom: 3px dashed var(--kns-line, #b9a37a);
+  margin: 4px 24px 0 8px;
+}
+:root[data-shell='console'] .bzb-story-walker {
+  position: absolute;
+  bottom: 2px;
+  transform: translateX(-50%);
+  font-size: 1.6rem;
+}
+:root[data-shell='console'] .bzb-story-goal {
+  position: absolute;
+  right: -20px;
+  bottom: 2px;
+  font-size: 1.6rem;
+}
+:root[data-shell='console'] .bzb-story-candles {
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  font-size: 1.6rem;
+}
+:root[data-shell='console'] .bzb-candle {
+  opacity: 0.4;
+}
+:root[data-shell='console'] .bzb-candle-lit {
+  opacity: 1;
+}
+:root[data-shell='console'] .bzb-story-hint {
+  margin: 10px 0 0;
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+:root[data-shell='console'] .bzb-crib {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+:root[data-shell='console'] .bzb-crib-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border: 2px solid var(--kns-line, #b9a37a);
+  border-radius: 12px;
+  text-align: center;
+  font-size: 0.8rem;
+}
+:root[data-shell='console'] .bzb-crib-item:not(.bzb-crib-have) .bzb-crib-art {
+  filter: brightness(0) opacity(0.25);
+}
+:root[data-shell='console'] .bzb-crib-art {
+  width: 64px;
+  height: 64px;
+}
+:root[data-shell='console'] .bzb-crib-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}

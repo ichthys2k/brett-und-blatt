@@ -30,3 +30,4 @@ export * from './treats';
 export * from './santa';
 export * from './crib';
 export * from './star';
+export * from './story';

@@ -115,6 +115,8 @@ export interface ClassState {
   brezelbach?: boolean;
   /** Jahreszeiten-Events von Brezelbach (#886): `false`, wenn die Leitung sie für die Klasse abgeschaltet hat; Standard erlaubt. */
   seasons?: boolean;
+  /** Weihnachtsgeschichte im Dorf (#893): `false`, wenn die Leitung nur sie abgeschaltet hat; Standard erlaubt. */
+  story?: boolean;
   /** Gemeinsames Klassenziel von Brezelbach (#857); `left`: Beiträge von Mitgliedern, die gegangen sind (ohne Zuordnung). */
   goal?: { id: string; startedAt: number; reachedAt?: number; left: number };
   /** Pakete der Klasse (#224). */
@@ -165,6 +167,8 @@ export interface ClassView {
   brezelbach: boolean;
   /** Dürfen die Jahreszeiten-Events (Weihnachtsbäckerei) laufen (#886)? */
   seasons: boolean;
+  /** Darf die Weihnachtsgeschichte im Dorf erzählt werden (#893)? Aus: nur die weltliche Saison. */
+  story: boolean;
   /** Das Klassenziel von Brezelbach, nur für Mitglieder und nur, solange die Klasse Brezelbach erlaubt (#857). */
   goal?: ClassGoalView;
   /** Pakete der Klasse, nur für Mitglieder. */
@@ -322,7 +326,7 @@ export function setLead(state: ClassState, token: unknown, id: unknown, lead: bo
   return ok;
 }
 
-export function configureClass(state: ClassState, token: unknown, change: { name?: unknown; open?: unknown; approval?: unknown; sections?: unknown; leaderboard?: unknown; frames?: unknown; brezelbach?: unknown; seasons?: unknown; learning?: unknown; dueCards?: unknown }, now: number): Outcome {
+export function configureClass(state: ClassState, token: unknown, change: { name?: unknown; open?: unknown; approval?: unknown; sections?: unknown; leaderboard?: unknown; frames?: unknown; brezelbach?: unknown; seasons?: unknown; story?: unknown; learning?: unknown; dueCards?: unknown }, now: number): Outcome {
   const denied = mustLead(state, token);
   if (denied) return denied;
   if (change.name !== undefined) {
@@ -335,6 +339,7 @@ export function configureClass(state: ClassState, token: unknown, change: { name
   if (typeof change.leaderboard === 'boolean') state.leaderboard = change.leaderboard;
   if (typeof change.frames === 'boolean') state.frames = change.frames;
   if (typeof change.seasons === 'boolean') state.seasons = change.seasons;
+  if (typeof change.story === 'boolean') state.story = change.story;
   if (typeof change.brezelbach === 'boolean') {
     state.brezelbach = change.brezelbach;
     // Abgeschaltet: auch das Dorf fällt aus den vorhandenen Karten.
@@ -388,6 +393,7 @@ export function classView(state: ClassState, token: unknown, now = Date.now()): 
     frames: state.frames === true,
     brezelbach: state.brezelbach !== false,
     seasons: state.seasons !== false,
+    story: state.story !== false,
     ...(member && state.brezelbach !== false ? goalView(state, member) : {}),
     packs: member ? (state.packs ?? []).map(({ id, name, key, at }) => ({ id, name, key, at })) : [],
     rooms: member ? liveClassRooms(state, now).flatMap((room) => {
@@ -719,6 +725,7 @@ export function classSchoolView(state: ClassState): ClassView {
     frames: state.frames === true,
     brezelbach: state.brezelbach !== false,
     seasons: state.seasons !== false,
+    story: state.story !== false,
     packs: [],
     rooms: [],
     learning: false,

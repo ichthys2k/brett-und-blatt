@@ -1,0 +1,265 @@
+{
+  "beschreibung": "W8 (#893), Vorhaben #820: Weihnachtsgeschichte im Dorf – fünf Szenen und 13 geschnitzte Krippenfiguren. Je Motiv eine Variante (Flash), Auswahl durch Cornelius.",
+  "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Brezelbach, a cosy medieval market village famous for its pretzels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+  "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+  "format": "1:1",
+  "ziel": "apps/web/src/assets/brezelbach",
+  "groesse": [
+    256,
+    256
+  ],
+  "qualitaet": 80,
+  "referenzen": [
+    "apps/web/src/assets/brezelbach/backstube-weihnacht.webp",
+    "apps/web/src/assets/brezelbach/dorf-weihnacht.webp"
+  ],
+  "motive": [
+    {
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a single hand-carved wooden nativity crib figurine (Krippenfigur) in warm natural wood with simple painted details, in the style and warm palette of the reference images: warm golden light from the upper left, visible wood grain and brushwork, a plain gentle simple face, reverent, peaceful and dignified, seen from the front slightly from above like a small collectible figurine standing on a tiny round wooden base. The figurine is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "ohne": "text, letters, numbers, writing, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, tobacco, drugs, scary, creepy, caricature, cartoon, mocking, funny, green on the object itself, background gradient, background scenery",
+      "id": "krippe-maria",
+      "titel": "Maria",
+      "prompt": "A carved wooden figurine of Mary in a blue cloak and white head veil, kneeling with hands folded in prayer, looking down tenderly. Centred, fully inside the image."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a single hand-carved wooden nativity crib figurine (Krippenfigur) in warm natural wood with simple painted details, in the style and warm palette of the reference images: warm golden light from the upper left, visible wood grain and brushwork, a plain gentle simple face, reverent, peaceful and dignified, seen from the front slightly from above like a small collectible figurine standing on a tiny round wooden base. The figurine is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "ohne": "text, letters, numbers, writing, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, tobacco, drugs, scary, creepy, caricature, cartoon, mocking, funny, green on the object itself, background gradient, background scenery",
+      "id": "krippe-josef",
+      "titel": "Josef",
+      "prompt": "A carved wooden figurine of Joseph, a bearded man in a brown robe holding a wooden walking staff and a small lantern, standing protectively. Centred, fully inside the image."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a single hand-carved wooden nativity crib figurine (Krippenfigur) in warm natural wood with simple painted details, in the style and warm palette of the reference images: warm golden light from the upper left, visible wood grain and brushwork, a plain gentle simple face, reverent, peaceful and dignified, seen from the front slightly from above like a small collectible figurine standing on a tiny round wooden base. The figurine is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "ohne": "text, letters, numbers, writing, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, tobacco, drugs, scary, creepy, caricature, cartoon, mocking, funny, green on the object itself, background gradient, background scenery",
+      "id": "krippe-jesuskind",
+      "titel": "Das Jesuskind",
+      "prompt": "A carved wooden figurine of the baby Jesus wrapped in white cloth lying in a small wooden manger filled with straw, with a soft golden glow around the child. Centred, fully inside the image."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a single hand-carved wooden nativity crib figurine (Krippenfigur) in warm natural wood with simple painted details, in the style and warm palette of the reference images: warm golden light from the upper left, visible wood grain and brushwork, a plain gentle simple face, reverent, peaceful and dignified, seen from the front slightly from above like a small collectible figurine standing on a tiny round wooden base. The figurine is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "ohne": "text, letters, numbers, writing, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, tobacco, drugs, scary, creepy, caricature, cartoon, mocking, funny, green on the object itself, background gradient, background scenery",
+      "id": "krippe-ochs",
+      "titel": "Der Ochs",
+      "prompt": "A carved wooden figurine of a calm brown ox lying in the straw, looking gently forward. Centred, fully inside the image."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a single hand-carved wooden nativity crib figurine (Krippenfigur) in warm natural wood with simple painted details, in the style and warm palette of the reference images: warm golden light from the upper left, visible wood grain and brushwork, a plain gentle simple face, reverent, peaceful and dignified, seen from the front slightly from above like a small collectible figurine standing on a tiny round wooden base. The figurine is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "ohne": "text, letters, numbers, writing, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, tobacco, drugs, scary, creepy, caricature, cartoon, mocking, funny, green on the object itself, background gradient, background scenery",
+      "id": "krippe-esel",
+      "titel": "Der Esel",
+      "prompt": "A carved wooden figurine of a small grey donkey standing with ears forward, gentle and patient. Centred, fully inside the image."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a single hand-carved wooden nativity crib figurine (Krippenfigur) in warm natural wood with simple painted details, in the style and warm palette of the reference images: warm golden light from the upper left, visible wood grain and brushwork, a plain gentle simple face, reverent, peaceful and dignified, seen from the front slightly from above like a small collectible figurine standing on a tiny round wooden base. The figurine is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "ohne": "text, letters, numbers, writing, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, tobacco, drugs, scary, creepy, caricature, cartoon, mocking, funny, green on the object itself, background gradient, background scenery",
+      "id": "krippe-hirte-floete",
+      "titel": "Hirte mit Flöte",
+      "prompt": "A carved wooden figurine of a young shepherd in a rough tunic and cap playing a wooden flute. Centred, fully inside the image."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a single hand-carved wooden nativity crib figurine (Krippenfigur) in warm natural wood with simple painted details, in the style and warm palette of the reference images: warm golden light from the upper left, visible wood grain and brushwork, a plain gentle simple face, reverent, peaceful and dignified, seen from the front slightly from above like a small collectible figurine standing on a tiny round wooden base. The figurine is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "ohne": "text, letters, numbers, writing, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, tobacco, drugs, scary, creepy, caricature, cartoon, mocking, funny, green on the object itself, background gradient, background scenery",
+      "id": "krippe-hirte-lamm",
+      "titel": "Hirte mit Lamm",
+      "prompt": "A carved wooden figurine of a kneeling shepherd in a sheepskin vest holding a small woolly lamb in his arms. Centred, fully inside the image."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a single hand-carved wooden nativity crib figurine (Krippenfigur) in warm natural wood with simple painted details, in the style and warm palette of the reference images: warm golden light from the upper left, visible wood grain and brushwork, a plain gentle simple face, reverent, peaceful and dignified, seen from the front slightly from above like a small collectible figurine standing on a tiny round wooden base. The figurine is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "ohne": "text, letters, numbers, writing, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, tobacco, drugs, scary, creepy, caricature, cartoon, mocking, funny, green on the object itself, background gradient, background scenery",
+      "id": "krippe-hirte-stab",
+      "titel": "Hirte mit Stab",
+      "prompt": "A carved wooden figurine of an older bearded shepherd in a long brown cloak leaning on a tall shepherd staff. Centred, fully inside the image."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a single hand-carved wooden nativity crib figurine (Krippenfigur) in warm natural wood with simple painted details, in the style and warm palette of the reference images: warm golden light from the upper left, visible wood grain and brushwork, a plain gentle simple face, reverent, peaceful and dignified, seen from the front slightly from above like a small collectible figurine standing on a tiny round wooden base. The figurine is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "ohne": "text, letters, numbers, writing, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, tobacco, drugs, scary, creepy, caricature, cartoon, mocking, funny, green on the object itself, background gradient, background scenery",
+      "id": "krippe-engel",
+      "titel": "Der Engel",
+      "prompt": "A carved wooden figurine of an angel in a long white robe with spread golden wings and a small golden halo, arms open in greeting. Centred, fully inside the image."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a single hand-carved wooden nativity crib figurine (Krippenfigur) in warm natural wood with simple painted details, in the style and warm palette of the reference images: warm golden light from the upper left, visible wood grain and brushwork, a plain gentle simple face, reverent, peaceful and dignified, seen from the front slightly from above like a small collectible figurine standing on a tiny round wooden base. The figurine is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "ohne": "text, letters, numbers, writing, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, tobacco, drugs, scary, creepy, caricature, cartoon, mocking, funny, green on the object itself, background gradient, background scenery",
+      "id": "krippe-caspar",
+      "titel": "Caspar",
+      "prompt": "A carved wooden figurine of King Caspar, a king in a green and gold robe with a golden crown holding a small golden censer of frankincense. Centred, fully inside the image."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a single hand-carved wooden nativity crib figurine (Krippenfigur) in warm natural wood with simple painted details, in the style and warm palette of the reference images: warm golden light from the upper left, visible wood grain and brushwork, a plain gentle simple face, reverent, peaceful and dignified, seen from the front slightly from above like a small collectible figurine standing on a tiny round wooden base. The figurine is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "ohne": "text, letters, numbers, writing, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, tobacco, drugs, scary, creepy, caricature, cartoon, mocking, funny, green on the object itself, background gradient, background scenery",
+      "id": "krippe-melchior",
+      "titel": "Melchior",
+      "prompt": "A carved wooden figurine of King Melchior, an old bearded king in a red and gold robe with a golden crown holding a small golden chest of gold. Centred, fully inside the image."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a single hand-carved wooden nativity crib figurine (Krippenfigur) in warm natural wood with simple painted details, in the style and warm palette of the reference images: warm golden light from the upper left, visible wood grain and brushwork, a plain gentle simple face, reverent, peaceful and dignified, seen from the front slightly from above like a small collectible figurine standing on a tiny round wooden base. The figurine is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "ohne": "text, letters, numbers, writing, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, tobacco, drugs, scary, creepy, caricature, cartoon, mocking, funny, green on the object itself, background gradient, background scenery",
+      "id": "krippe-balthasar",
+      "titel": "Balthasar",
+      "prompt": "A carved wooden figurine of King Balthasar, a king with dark skin in a purple and gold robe with a golden crown holding a small golden jar of myrrh. Centred, fully inside the image."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a single hand-carved wooden nativity crib figurine (Krippenfigur) in warm natural wood with simple painted details, in the style and warm palette of the reference images: warm golden light from the upper left, visible wood grain and brushwork, a plain gentle simple face, reverent, peaceful and dignified, seen from the front slightly from above like a small collectible figurine standing on a tiny round wooden base. The figurine is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "ohne": "text, letters, numbers, writing, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, tobacco, drugs, scary, creepy, caricature, cartoon, mocking, funny, green on the object itself, background gradient, background scenery",
+      "id": "krippe-stern",
+      "titel": "Der Stern von Bethlehem",
+      "prompt": "A carved wooden eight-pointed star painted in gold leaf with a short golden tail, standing upright on a small wooden stand. Centred, fully inside the image."
+    },
+    {
+      "format": "16:9",
+      "groesse": [
+        960,
+        540
+      ],
+      "qualitaet": 72,
+      "stil": "Painterly storybook oil illustration, wide landscape scene for a game screen, warm candlelit night colours with deep blue sky and golden light, reverent and peaceful, in the style of the reference images. The people and animals are simple hand-carved wooden nativity figurines (Krippenfiguren) with plain gentle faces, small and not in the foreground. No text, no letters, no numbers, no frame.",
+      "ohne": "text, letters, numbers, writing, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, tobacco, drugs, scary, creepy, caricature, mocking, funny",
+      "id": "szene-herbergssuche",
+      "titel": "Herbergssuche (Advent)",
+      "prompt": "A snowy winding road at dusk leading to a small sleeping village of Bethlehem on a hill with a few warm lit windows; on the road a small carved wooden figurine group of Joseph with a lantern walking beside Mary riding a donkey; at the far right on the edge of the village a small empty wooden stable with an empty manger, a dark star above it; deep blue evening sky."
+    },
+    {
+      "format": "16:9",
+      "groesse": [
+        960,
+        540
+      ],
+      "qualitaet": 72,
+      "stil": "Painterly storybook oil illustration, wide landscape scene for a game screen, warm candlelit night colours with deep blue sky and golden light, reverent and peaceful, in the style of the reference images. The people and animals are simple hand-carved wooden nativity figurines (Krippenfiguren) with plain gentle faces, small and not in the foreground. No text, no letters, no numbers, no frame.",
+      "ohne": "text, letters, numbers, writing, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, tobacco, drugs, scary, creepy, caricature, mocking, funny",
+      "id": "szene-geburt",
+      "titel": "Heiligabend: Geburt",
+      "prompt": "A humble wooden stable at night with a thatched roof, warm golden light inside: carved wooden figurines of Mary kneeling and Joseph standing with a lantern beside a manger with the baby Jesus glowing softly, an ox and a donkey standing behind; a bright golden Star of Bethlehem shining above the roof; snow outside."
+    },
+    {
+      "format": "16:9",
+      "groesse": [
+        960,
+        540
+      ],
+      "qualitaet": 72,
+      "stil": "Painterly storybook oil illustration, wide landscape scene for a game screen, warm candlelit night colours with deep blue sky and golden light, reverent and peaceful, in the style of the reference images. The people and animals are simple hand-carved wooden nativity figurines (Krippenfiguren) with plain gentle faces, small and not in the foreground. No text, no letters, no numbers, no frame.",
+      "ohne": "text, letters, numbers, writing, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, tobacco, drugs, scary, creepy, caricature, mocking, funny",
+      "id": "szene-hirten",
+      "titel": "Weihnachten: Hirten und Engel",
+      "prompt": "A snowy hillside field at night: carved wooden figurines of three shepherds with a flock of woolly sheep looking up; above them in the night sky a bright angel figurine with golden wings and glowing light; in the distance below a small stable with warm light and a bright star above it."
+    },
+    {
+      "format": "16:9",
+      "groesse": [
+        960,
+        540
+      ],
+      "qualitaet": 72,
+      "stil": "Painterly storybook oil illustration, wide landscape scene for a game screen, warm candlelit night colours with deep blue sky and golden light, reverent and peaceful, in the style of the reference images. The people and animals are simple hand-carved wooden nativity figurines (Krippenfiguren) with plain gentle faces, small and not in the foreground. No text, no letters, no numbers, no frame.",
+      "ohne": "text, letters, numbers, writing, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, tobacco, drugs, scary, creepy, caricature, mocking, funny",
+      "id": "szene-koenige",
+      "titel": "Auf dem Weg: die Könige",
+      "prompt": "A wide snowy landscape at dusk with rolling hills: three carved wooden king figurines in rich robes and crowns riding camels in a line along a winding path toward a bright golden star in the sky, far away a tiny stable with a warm light."
+    },
+    {
+      "format": "16:9",
+      "groesse": [
+        960,
+        540
+      ],
+      "qualitaet": 72,
+      "stil": "Painterly storybook oil illustration, wide landscape scene for a game screen, warm candlelit night colours with deep blue sky and golden light, reverent and peaceful, in the style of the reference images. The people and animals are simple hand-carved wooden nativity figurines (Krippenfiguren) with plain gentle faces, small and not in the foreground. No text, no letters, no numbers, no frame.",
+      "ohne": "text, letters, numbers, writing, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, tobacco, drugs, scary, creepy, caricature, mocking, funny",
+      "id": "szene-dreikoenig",
+      "titel": "Dreikönig: Anbetung",
+      "prompt": "Inside and in front of the humble wooden stable at night with golden light: the three carved wooden kings kneeling before the manger with the baby Jesus, offering gifts of gold, frankincense and myrrh, Mary and Joseph beside the manger, an ox and a donkey behind, a bright golden star shining above the roof."
+    }
+  ]
+}

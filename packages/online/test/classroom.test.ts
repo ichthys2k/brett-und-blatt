@@ -184,6 +184,14 @@ describe('Jahreszeiten-Events in der Klasse (#886)', () => {
     expect(classView(state, T(1)).seasons).toBe(false);
     expect(configureClass(state, T(0), { seasons: true }, 6)).toEqual({ ok: true });
     expect(classView(state, T(1)).seasons).toBe(true);
+    // Weihnachtsgeschichte (#893): eigener Schalter, unabhängig von den Jahreszeiten
+    for (const who of [0, 1, 99]) expect(classView(state, T(who)).story).toBe(true);
+    expect(configureClass(state, T(1), { story: false }, 7)).toEqual({ error: expect.any(String) });
+    expect(configureClass(state, T(0), { story: false }, 8)).toEqual({ ok: true });
+    for (const who of [0, 1, 99]) expect(classView(state, T(who)).story).toBe(false);
+    expect(classView(state, T(1)).seasons).toBe(true);
+    expect(configureClass(state, T(0), { story: true }, 9)).toEqual({ ok: true });
+    expect(classView(state, T(1)).story).toBe(true);
   });
 });
 
