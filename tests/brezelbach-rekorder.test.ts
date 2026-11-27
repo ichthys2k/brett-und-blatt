@@ -18,7 +18,7 @@ vi.stubGlobal('window', {
 vi.mock('../apps/web/src/lib/playerPass', () => ({ passSyncSoon: () => undefined }));
 
 const { rowsFor } = await import('../apps/web/src/lib/passRecorder');
-const { LEARN_MIN_KNOWN, bakeNoteFor, creditBrezelbach, creditLearningRound, opponentFor } = await import('../apps/web/src/lib/brezelbachReward');
+const { EVENING_MIN_HUMANS, LEARN_MIN_KNOWN, bakeNoteFor, creditBrezelbach, creditLearningRound, opponentFor } = await import('../apps/web/src/lib/brezelbachReward');
 const { pendingContributions, settleContribution } = await import('../apps/web/src/lib/classFlags');
 const { BREZELBACH_KEY, loadBrezelbach } = await import('../apps/web/src/lib/brezelbachStore');
 const { createPassBook } = await import('../apps/web/src/lib/passes');
@@ -175,5 +175,37 @@ describe('Backzeit am Partieende (#825)', () => {
     // gesendet: abziehen
     settleContribution('ABC123', reward.seconds + (reward.herald?.seconds ?? 0));
     expect(pendingContributions()).toEqual({});
+  });
+
+  it('Spielabend (#867): online zu dritt feiern auch die Wirtsleute, nur lokal gebucht', () => {
+    expect(EVENING_MIN_HUMANS).toBe(3);
+    const online = (gameId: string, sessionId: string, humans: number, tournament = false) => {
+      const seats = Array.from({ length: humans }, () => human);
+      return { seats, rows: rowsFor({ gameId, sessionId, result: { kind: 'win', winners: [0] }, seats, endedAt: NOON, durationMs: 10 * MIN, online: { yourSeat: 0, tournament } }) };
+    };
+    // zu zweit: kein Spielabend
+    let o = online('chess', 'e1', 2);
+    let reward = creditBrezelbach(o.rows, o.seats, NOON)!;
+    expect(reward.evening).toBeUndefined();
+    expect(bz.guildDayUntil(loadBrezelbach(), 'innkeeper')).toBe(0);
+    // zu dritt: Zunft des Spiels (Müller) und Wirtsleute
+    o = online('chess', 'e2', 3);
+    reward = creditBrezelbach(o.rows, o.seats, NOON)!;
+    expect(reward.guild).toBe('miller');
+    expect(reward.evening).toBe(true);
+    expect(bz.guildDayUntil(loadBrezelbach(), 'innkeeper')).toBe(NOON + bz.GUILD_DAY_MS);
+    expect(bakeNoteFor(reward)).toContain('Zunfttag der Müller und Salzsieder und Spielabend der Wirtsleute');
+    // Turnier und lokale Partie mit drei Menschen: nein
+    data.clear();
+    o = online('chess', 'e3', 4, true);
+    expect(creditBrezelbach(o.rows, o.seats, NOON)!.evening).toBeUndefined();
+    const local = [human, human, human];
+    expect(creditBrezelbach(rows(local, { gameId: 'chess', sessionId: 'e4' }), local, NOON)!.evening).toBeUndefined();
+    // eigene Rubrik der Wirtsleute: kein doppelter Bonus
+    data.clear();
+    o = online('skat', 'e5', 3);
+    reward = creditBrezelbach(o.rows, o.seats, NOON)!;
+    expect(reward.guild).toBe('innkeeper');
+    expect(reward.evening).toBeUndefined();
   });
 });
