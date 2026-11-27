@@ -394,3 +394,15 @@
     transition: none;
   }
 }
+
+/* Stadtrand der Stufe des Stadtrechts am Horizont (#873) */
+:root[data-shell='console'] .bzb-scene-rank {
+  position: absolute;
+  /* Der Stadtrand sitzt im Bild etwas tiefer als der Horizont der Landschaft: nach oben schieben. */
+  inset: -18% 0 auto 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+}

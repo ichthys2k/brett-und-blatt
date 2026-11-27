@@ -1,5 +1,6 @@
 import { BUILDINGS, type BuildingId } from './buildings';
-import { owned, type BrezelbachState } from './state';
+import { CITY_RANKS } from './rights';
+import { owned, rankOf, type BrezelbachState } from './state';
 
 /*
  * Das sichtbare Dorf (#864): Auf einer gemalten Landschaft stehen die gekauften Gebäude an festen Plätzen. Hier nur die
@@ -36,6 +37,15 @@ export const SCENE_PLACES: Readonly<Record<BuildingId, ScenePlace>> = {
   'pretzel-shop': { x: 56, y: 90, size: 15 },
   beehive: { x: 73, y: 90, size: 15 },
 };
+
+/**
+ * Kennung des Bilds mit dem Stadtrand der aktuellen Stufe des Stadtrechts (#873, Datei `rang-<Kennung>.webp`): Stadtmauer,
+ * Rathaus, Reichstor, Schloss; `null` im Marktflecken. Jede Stufe enthält die vorige.
+ */
+export function rankLayerMotif(state: BrezelbachState): string | null {
+  const rank = rankOf(state);
+  return rank > 0 ? `rang-${CITY_RANKS[rank]!.id}` : null;
+}
 
 export interface SceneItem extends ScenePlace {
   id: BuildingId;
