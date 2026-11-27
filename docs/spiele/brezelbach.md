@@ -170,6 +170,19 @@ interface BrezelbachState {
 
 Zahlen: Die Tabelle reicht bis etwa 10^15, mit Verbesserungen und Stadtrecht weit darüber; JavaScript-Zahlen reichen bis etwa 10^308. Eine Bibliothek für große Zahlen ist nicht nötig.
 
+## 7a. Datenschutz in Klassen (Entscheidungen vom 27.11.2026, #855)
+
+Cornelius hat die Entscheidung am 27.11.2026 an Claude übergeben (Kommentar in #855). Sie gilt für Phase 4 (P12–P14):
+
+1. **Klassenziel** (P13): zählt nur eine **Summe der Klasse** (gutgeschriebene Backzeit in Sekunden). Mitglieder sehen die Summe und höchstens ihren **eigenen** Beitrag, nie den anderer.
+2. **Klassenkarte** (P14): Brezelbach-Angaben (Stadtstufe, Zahl der Bewohner und Stempel) nur als eigener Abschnitt „Brezelbach“ in den Karten-`sections`, **standardmäßig aus**; schaltet die Leitung ihn ein, kann jedes Mitglied ihn bei sich weiter ausblenden (`hiddenSections`).
+3. **Aufbewahrung:** wie die Klasse selbst (`CLASS_TTL_MS`, ein Jahr ohne Aktivität). Verlässt jemand die Klasse oder wird entfernt, bleibt sein Beitrag in der Summe, aber ohne Zuordnung (sein Einzelwert wird gelöscht).
+4. **Auf dem Server nur:** je Klasse die Ziel-Kennung und die Summe; je Mitglied (mit der vorhandenen Mitglieds-Kennung) ein nur wachsender Beitrag. **Keine** Namen, Spielstände, Geräte-Kennungen oder Brezelzahlen zusätzlich.
+5. **Schalter der Leitung** (P12, umgesetzt in #856): Standard **an**; aus ruht alles Backzeit-Verdienen (Partien, Lernrunden, Tagesaufträge), Kachel, Kopfzeilen-Zähler und Seite zeigen nur einen Hinweis, der Dorfstand bleibt erhalten. Das Gerät fragt beim Start der Seiten (höchstens alle fünf Minuten) bei den Klassen des Passes nach (`ClassView.brezelbach`, `lib/classes.ts`).
+6. **Datenschutzerklärung:** der folgende Absatz ist ein **Entwurf** für `apps/web/src/components/LegalTexts.tsx` (Abschnitt „Klassen“); **Cornelius gibt den Text frei**, bevor er eingebaut wird (keine Rechtsberatung):
+
+> **Brezelbach in der Klasse:** Die Leitung kann Brezelbach für die Klasse abschalten. Ein gemeinsames Klassenziel zählt nur eine Summe der Backzeit, die Mitglieder beitragen; der Spieleserver speichert dafür je Klasse die Summe und je Mitglied einen Beitragszähler (ohne Namen, Spielstand oder Brezelzahl). Wer die Klasse verlässt, dessen Zähler wird gelöscht, die Summe bleibt. Schaltet die Leitung den Karten-Abschnitt „Brezelbach“ ein, enthält deine Klassenkarte zusätzlich die Stufe deines Dorfs und die Zahl deiner Bewohner und Stempel; du kannst diesen Teil abwählen.
+
 ## 8. Risiken
 
 1. **Abgleich zwischen Geräten:** Ein Vorrat, der auf zwei Geräten wächst und ausgegeben wird, verträgt kein „jüngste Änderung gewinnt“ – dann gingen Brezeln verloren. Lösung wie Partiebuch und Narrenhof-`ledger`: Jedes Gerät führt eigene, nur wachsende Zähler für „verdient“, „ausgegeben“ und gekaufte Gebäude; zusammengeführt wird je Gerät der größere Wert, der Stand ist die Summe. Im ungünstigen Fall ist der Vorrat kurz negativ und Kaufen gesperrt; verloren geht nie etwas. Der Ertrag in Abwesenheit wird nur einmal gezählt, z. B. ab dem jüngsten `lastTick` aller Geräte.

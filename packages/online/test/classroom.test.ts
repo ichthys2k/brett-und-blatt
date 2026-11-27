@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLASS_MAX_ROOMS, CLASS_ROOM_TTL_MS, announceClassRoom, closeClassRoom, CLASS_CODE_LENGTH, CLASS_MAX_MEMBERS, classView, configureClass, createClass, decide, enrollMember, joinClass, leaveClass, parseClassCode, putCard, randomClassCode, removeMember, setLead, updateMember, type ClassState } from '../src/classroom';
+import { CLASS_MAX_ROOMS, CLASS_ROOM_TTL_MS, announceClassRoom, closeClassRoom, CLASS_CODE_LENGTH, CLASS_MAX_MEMBERS, classSchoolView, classView, configureClass, createClass, decide, enrollMember, joinClass, leaveClass, parseClassCode, putCard, randomClassCode, removeMember, setLead, updateMember, type ClassState } from '../src/classroom';
 import { classStamps, sanitizeCard, DEFAULT_CARD_SECTIONS } from '../src/classcard';
 
 const T = (n: number) => `token-${String(n).padStart(8, '0')}`;
@@ -108,6 +108,24 @@ describe('Klasse', () => {
     const me = classView(state, T(1)).members.find((m) => m.name === 'Neu');
     expect(me?.avatar).toBe('🐻');
     expect(updateMember(state, T(77), { name: 'X' }, 3)).toEqual({ error: expect.any(String) });
+  });
+});
+
+describe('Brezelbach für die Klasse (#856)', () => {
+  it('ist erlaubt, bis die Leitung es abschaltet', () => {
+    const state = fresh();
+    joinClass(state, person(1), 2);
+    expect(classView(state, T(0)).brezelbach).toBe(true);
+    expect(classView(state, T(99)).brezelbach).toBe(true);
+    expect(configureClass(state, T(1), { brezelbach: false }, 3)).toEqual({ error: expect.any(String) });
+    expect(classView(state, T(1)).brezelbach).toBe(true);
+    expect(configureClass(state, T(0), { brezelbach: false }, 4)).toEqual({ ok: true });
+    for (const who of [0, 1, 99]) expect(classView(state, T(who)).brezelbach).toBe(false);
+    expect(classSchoolView(state).brezelbach).toBe(false);
+    expect(configureClass(state, T(0), { brezelbach: 'ja' }, 5)).toEqual({ ok: true });
+    expect(classView(state, T(1)).brezelbach).toBe(false);
+    expect(configureClass(state, T(0), { brezelbach: true }, 6)).toEqual({ ok: true });
+    expect(classView(state, T(1)).brezelbach).toBe(true);
   });
 });
 

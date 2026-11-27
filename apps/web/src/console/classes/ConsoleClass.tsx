@@ -12,7 +12,7 @@ import { loadOrgs } from '../../lib/orgServer';
 import { downloadFile } from '../../lib/download';
 import { parseOrgCode } from '@brett-und-blatt/online';
 import { parseNames } from '../../lib/classPassesCore';
-import { classAct, forgetClass, hiddenSections, openClassRoom, setSectionHidden } from '../../lib/classes';
+import { classAct, forgetClass, hiddenSections, openClassRoom, setClassBrezelbach, setSectionHidden } from '../../lib/classes';
 import { findGame } from '../../lib/registry';
 import { navigate, pageAddress, paths } from '../../lib/router';
 import { STAMP_ICON, STAMP_LABEL, type StampKind } from '../../lib/stamps';
@@ -410,6 +410,15 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
         <KnsToggleRow label="Beitritte bestätigen" checked={view.approval} onChange={(approval) => void apply('configure', { approval })} />
         <KnsToggleRow label="Rangliste anzeigen" hint="Bot-Wertung und Pokale" checked={view.leaderboard} onChange={(leaderboard) => void apply('configure', { leaderboard })} />
         <KnsToggleRow label="Rahmen und Titel anzeigen" checked={view.frames} onChange={(frames) => void apply('configure', { frames })} />
+        <KnsToggleRow
+          label="Brezelbach erlauben"
+          hint="Aus: keine Backzeit, keine Kachel, nur ein Hinweis; der Spielstand bleibt"
+          checked={view.brezelbach}
+          onChange={(brezelbach) => {
+            setClassBrezelbach(code, brezelbach);
+            void apply('configure', { brezelbach });
+          }}
+        />
         <KnsTextRow label="Name der Klasse" value={name} maxLength={30} onChange={setName} />
         <KnsActionRow label="Neuen Namen speichern" action="OK" disabled={!name.trim() || name.trim() === view.name} onAction={() => void apply('configure', { name: name.trim() })} />
       </KnsSection>

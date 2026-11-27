@@ -1,5 +1,6 @@
 import { GUILDS, applyReward, claimHerald, createBrezelbach, dayKey, formatDuration, formatPretzels, sanitizeBrezelbach, startGuildDay, type GuildId, type HeraldReward, type Opponent, type Reward, type RewardInput } from '@brett-und-blatt/brezelbach';
 import { guildForGame } from './brezelbachGuilds';
+import { brezelbachAllowed } from './classes';
 import type { SeatConfig } from '@brett-und-blatt/engine';
 import { BREZELBACH_KEY, notifyBrezelbach } from './brezelbachStore';
 import { deviceCounterId } from './deviceCounter';
@@ -43,7 +44,8 @@ export function bakeNoteFor(reward: BakeResult | null): string | null {
  * Gäste bekommen nichts (wie im Rekorder).
  */
 export function creditBrezelbach(rows: readonly RecordRow[], seats: readonly SeatConfig[], now: number): BakeResult | null {
-  if (rows.length === 0) return null;
+  // Hat die Leitung einer Klasse Brezelbach abgeschaltet (#856), gibt es keine Backzeit.
+  if (rows.length === 0 || !brezelbachAllowed()) return null;
   const device = deviceCounterId();
   const activeId = passBook.activeId();
   const guestId = passBook.activeIsGuest() ? activeId : undefined;
@@ -68,7 +70,7 @@ export const LEARN_GAME_ID = 'lernen';
  * Tagesration. `roundId` gibt es nur einmal; Gäste bekommen nichts; unter `LEARN_MIN_KNOWN` gewussten Karten nichts.
  */
 export function creditLearningRound(roundId: string, known: number, durationMs: number, now = Date.now()): BakeResult | null {
-  if (known < LEARN_MIN_KNOWN || passBook.activeIsGuest()) return null;
+  if (known < LEARN_MIN_KNOWN || passBook.activeIsGuest() || !brezelbachAllowed()) return null;
   const input: RewardInput = { sessionId: `lernen:${roundId}`, gameId: LEARN_GAME_ID, outcome: 'win', durationMs, opponent: 'none' };
   const result = creditInput(passBook.activeId(), input, deviceCounterId(), passBook.activeId(), now);
   notifyBrezelbach();

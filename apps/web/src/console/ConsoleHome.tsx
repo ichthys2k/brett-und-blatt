@@ -22,6 +22,7 @@ import { recentGameIds } from './recentGames';
 import { useFavoriteKey } from './useFavoriteKey';
 import { BrezelbachTileArt } from './brezelbach/tileArt';
 import { BrezelbachTileMeta } from './brezelbach/TileMeta';
+import { useBrezelbachAllowed } from '../lib/useBrezelbachAllowed';
 import { useInitialFocus } from './useInitialFocus';
 
 /** Breites Feld „Laufende Partie“ mit Weiterspielen und Verwerfen. */
@@ -69,6 +70,7 @@ export function ConsoleHome() {
   const favoriteGames = pickFavorites(favorites, games);
   const groups = groupGames(games, null).filter((group) => group.games.length > 0);
   const village = brezelbachSummary(useBrezelbach());
+  const villageAllowed = useBrezelbachAllowed();
   const villageIdle = 'Der Emoji-Clicker von Brett & Blatt';
 
   const tile = (shelf: string, info: GameInfo) => (
@@ -98,11 +100,13 @@ export function ConsoleHome() {
         {GAME_SERVER && <ConsoleAccountStart />}
         {recent.length > 0 && <KnsShelf title={t('console.shelf.recent')}>{recent.map((info) => tile('recent', info))}</KnsShelf>}
         {/* Brezelbach blüht (#823): das eigene Dorf, Partien bringen Backzeit. */}
-        <KnsShelf title="Dein Dorf">
-          <li>
-            <KnsTile href={paths.brezelbach} variant="link" art={<BrezelbachTileArt />} title="Brezelbach blüht" meta={<BrezelbachTileMeta fallback={villageIdle} />} data-kns-id="start:brezelbach" aria-label={`Brezelbach blüht. ${village}`} />
-          </li>
-        </KnsShelf>
+        {villageAllowed && (
+          <KnsShelf title="Dein Dorf">
+            <li>
+              <KnsTile href={paths.brezelbach} variant="link" art={<BrezelbachTileArt />} title="Brezelbach blüht" meta={<BrezelbachTileMeta fallback={villageIdle} />} data-kns-id="start:brezelbach" aria-label={`Brezelbach blüht. ${village}`} />
+            </li>
+          </KnsShelf>
+        )}
         <MyRoomsShelf />
         <OpenRoomsShelf />
         {favoriteGames.length > 0 && <KnsShelf title={t('console.shelf.favorites')}>{favoriteGames.map((info) => tile('favorites', info))}</KnsShelf>}
