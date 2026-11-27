@@ -183,6 +183,17 @@ Cornelius hat die Entscheidung am 27.11.2026 an Claude übergeben (Kommentar in 
 
 > **Brezelbach in der Klasse:** Die Leitung kann Brezelbach für die Klasse abschalten. Ein gemeinsames Klassenziel zählt nur eine Summe der Backzeit, die Mitglieder beitragen; der Spieleserver speichert dafür je Klasse die Summe und je Mitglied einen Beitragszähler (ohne Namen, Spielstand oder Brezelzahl). Wer die Klasse verlässt, dessen Zähler wird gelöscht, die Summe bleibt. Schaltet die Leitung den Karten-Abschnitt „Brezelbach“ ein, enthält deine Klassenkarte zusätzlich die Stufe deines Dorfs und die Zahl deiner Bewohner und Stempel; du kannst diesen Teil abwählen.
 
+## 7b. Gemeinsames Backen online (Konzept, Entscheidung vom 27.11.2026, #866)
+
+**Entscheidung (Cornelius, 27.11.2026): Bonus lokal buchen.** Wer online zu dritt oder mehr spielt, bekommt einen kleinen gemeinsamen Bonus – ohne dass der Server etwas Neues erfährt.
+
+- **Auslöser:** eine Online-Partie (`row.game.mode === 'online'`, kein Turnier) mit mindestens **drei Menschen** an den Plätzen (`seats` mit `kind: 'human'`). Das weiß jedes Gerät aus der Raumkonfiguration, die der Rekorder ohnehin bekommt.
+- **Wirkung („Spielabend in der Taverne“):** Zusätzlich zum Zunfttag der Rubrik des Spiels feiern die **Wirtsleute** einen Zunfttag (30 Minuten ×2, wie jeder Zunfttag), und das Band der Siegerehrung nennt ihn. Er hängt an der Gutschrift der Partie (nur wenn die Partie Backzeit gebracht hat) und gilt damit auch nur innerhalb der Tagesration.
+- **Daten:** jedes Gerät bucht den Bonus **lokal** in den eigenen Dorfstand (`startGuildDay`); der Server erfährt nichts (keine Brezelzahlen, keine Zähler, kein Raumziel). Kein gemeinsamer Raum-Balken, kein Chat, kein Wettbewerb.
+- **Missbrauch:** Wer mit eigenen Geräten oder Pässen „zu dritt“ spielt, bekommt nicht mehr als die Tagesration (3 Stunden Backzeit) – der Bonus verlängert nur den Zunfttag, kein zusätzlicher Verdienst. Die Obergrenze für Zunfttage (2 Stunden voraus) bleibt.
+- **Klassen:** Schaltet die Leitung Brezelbach ab (#856), entfällt auch dieser Bonus (keine Gutschrift).
+- **Umsetzung:** eigenes Issue (P17a), klein: `creditInput` um die Zahl der Menschen erweitern, Test, Band.
+
 ## 8. Risiken
 
 1. **Abgleich zwischen Geräten:** Ein Vorrat, der auf zwei Geräten wächst und ausgegeben wird, verträgt kein „jüngste Änderung gewinnt“ – dann gingen Brezeln verloren. Lösung wie Partiebuch und Narrenhof-`ledger`: Jedes Gerät führt eigene, nur wachsende Zähler für „verdient“, „ausgegeben“ und gekaufte Gebäude; zusammengeführt wird je Gerät der größere Wert, der Stand ist die Summe. Im ungünstigen Fall ist der Vorrat kurz negativ und Kaufen gesperrt; verloren geht nie etwas. Der Ertrag in Abwesenheit wird nur einmal gezählt, z. B. ab dem jüngsten `lastTick` aller Geräte.
