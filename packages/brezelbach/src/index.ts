@@ -26,3 +26,4 @@ export * from './bakeBook';
 export * from './golden';
 export * from './events';
 export * from './xmas';
+export * from './treats';

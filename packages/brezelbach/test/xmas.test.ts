@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GUILDS, bookReward, canCelebrate, canOpenDoor, celebrate, createBrezelbach, doorIsOpen, doorsTaken, feastIsDone, feastsOpen, guildDayUntil, mergeBrezelbach, openDoor, sameBrezelbach, sanitizeBrezelbach, secondsOn, dayKey, totalEarned, DAILY_CAP_SECONDS, DOOR_SECONDS, xmasOf } from '../src';
+import { GUILDS, TREATS, balance, buy, buyTreat, canBuyTreat, earnedAchievements, hasTreat, production, treatCost, treatCount, treatFactor, treatsOf, bookReward, canCelebrate, canOpenDoor, celebrate, createBrezelbach, doorIsOpen, doorsTaken, feastIsDone, feastsOpen, guildDayUntil, mergeBrezelbach, openDoor, sameBrezelbach, sanitizeBrezelbach, secondsOn, dayKey, totalEarned, DAILY_CAP_SECONDS, DOOR_SECONDS, xmasOf } from '../src';
 
 const at = (y: number, m: number, day: number) => new Date(y, m - 1, day, 12).getTime();
 
@@ -67,5 +67,66 @@ describe('Adventskalender und Feste (W3, #888)', () => {
     const s = sanitizeBrezelbach(JSON.parse(JSON.stringify(raw)));
     expect(xmasOf(s, 2026).doors).toBe(0);
     expect(xmasOf(s, 2025).feasts).toBe(1);
+  });
+});
+
+describe('Weihnachtsgebäck (W4, #889)', () => {
+  const rich = (now: number) => bookReward(createBrezelbach(), 'a', { sessionId: 's', gameId: 'g', seconds: 60, pretzels: 1e9, now });
+
+  it('kaufen geht nur in der Saison, einmal, mit genug Brezeln', () => {
+    const now = at(2026, 12, 10);
+    const s = rich(now);
+    expect(canBuyTreat(s, at(2026, 7, 10), 'lebkuchen')).toBe(false);
+    expect(canBuyTreat(createBrezelbach(), now, 'lebkuchen')).toBe(false);
+    const bought = buyTreat(s, 'a', now, 'lebkuchen');
+    expect(hasTreat(bought, 'lebkuchen')).toBe(true);
+    expect(balance(bought)).toBe(balance(s) - treatCost(s, TREATS[0]!));
+    expect(buyTreat(bought, 'a', now, 'lebkuchen')).toBe(bought);
+  });
+
+  it('jede Sorte lässt alle Gebäude 1 % mehr backen und bleibt nach der Saison und dem Aufstieg', () => {
+    const now = at(2026, 12, 10);
+    let s = rich(now);
+    s = buy(s, 'a', 'dough-bowl', 1);
+    const before = production(s);
+    s = buyTreat(s, 'a', now, 'lebkuchen');
+    expect(treatFactor(s)).toBeCloseTo(1.01);
+    expect(production(s)).toBeCloseTo(before * 1.01, 8);
+    // nach der Saison weiter wirksam, Kaufen aber nicht mehr
+    expect(hasTreat(s, 'lebkuchen')).toBe(true);
+    expect(canBuyTreat(s, at(2027, 3, 1), 'spekulatius')).toBe(false);
+  });
+
+  it('Preis folgt dem Ertrag, mindestens der Sockelpreis, und steigt mit jeder Sorte', () => {
+    const s = createBrezelbach();
+    expect(treatCost(s, TREATS[0]!)).toBe(TREATS[0]!.floor);
+    let last = 0;
+    for (const t of TREATS) {
+      expect(treatCost(s, t)).toBeGreaterThan(last);
+      last = treatCost(s, t);
+    }
+  });
+
+  it('Abgleich und Bereinigung: Bits vereinigt', () => {
+    const now = at(2026, 12, 10);
+    const a = buyTreat(rich(now), 'a', now, 'lebkuchen');
+    const b = buyTreat(rich(now), 'a', now, 'zimtstern');
+    const m = mergeBrezelbach(a, b);
+    expect(treatCount(m)).toBe(2);
+    expect(sameBrezelbach(m, mergeBrezelbach(b, a))).toBe(true);
+    expect(treatCount(sanitizeBrezelbach(JSON.parse(JSON.stringify(m))))).toBe(2);
+    const bad = sanitizeBrezelbach({ version: 1, devices: { a: { treats: 99999 } }, credited: [] });
+    expect(treatsOf(bad) & ~255).toBe(0);
+  });
+
+  it('Stempel für Sammlung, Kalender und Feste', () => {
+    let s = createBrezelbach();
+    expect(earnedAchievements(s)).not.toContain('advent-24');
+    for (let d = 1; d <= 24; d += 1) s = openDoor(s, 'a', at(2027, 1, 5), d).state;
+    expect(earnedAchievements(s)).toContain('advent-24');
+    const now = at(2026, 12, 10);
+    let r = rich(now);
+    for (const t of TREATS) r = buyTreat(r, 'a', now, t.id);
+    expect(earnedAchievements(r)).toContain('weihnachtsbaecker');
   });
 });

@@ -1,7 +1,8 @@
 import { BUILDINGS, GUILDS, type BuildingId } from './buildings';
 import { arrivedResidents, RESIDENTS } from './residents';
 import { CITY_RANKS } from './rights';
-import { everGuildDay, everOwned, everUpgrades, gamesEverOf, goldenTotal, heraldTotal, rankOf, totalClicks, totalEarned, type BrezelbachState } from './state';
+import { TREATS } from './treats';
+import { everGuildDay, everOwned, everUpgrades, gamesEverOf, goldenTotal, heraldTotal, rankOf, totalClicks, totalEarned, treatCount, xmasBestDoors, xmasFeastsEver, type BrezelbachState } from './state';
 
 /*
  * Erfolge in Brezelbach (#837): Stempel im Pass, kein eigenes Erfolgssystem. Jeder Erfolg folgt allein aus Zählern,
@@ -106,6 +107,10 @@ const MORE_ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'vielfalt-5', group: 'spielen', icon: '🎲', name: 'Vielspieler', text: '5 verschiedene Spiele gespielt.', earned: (s) => playedKinds(s) >= 5 },
   { id: 'vielfalt-10', group: 'spielen', icon: '🧭', name: 'Spielekenner', text: '10 verschiedene Spiele gespielt.', earned: (s) => playedKinds(s) >= 10 },
   { id: 'vielfalt-25', group: 'spielen', icon: '🗺️', name: 'Weltenbummler', text: '25 verschiedene Spiele gespielt.', earned: (s) => playedKinds(s) >= 25 },
+  { id: 'gebaeck-4', group: 'dorf', icon: '🍪', name: 'Plätzchenfreund', text: 'Vier Sorten Weihnachtsgebäck gesammelt.', earned: (s) => treatCount(s) >= 4 },
+  { id: 'weihnachtsbaecker', group: 'dorf', icon: '🎄', name: 'Weihnachtsbäcker', text: 'Alle Sorten Weihnachtsgebäck gesammelt.', earned: (s) => treatCount(s) >= TREATS.length },
+  { id: 'advent-24', group: 'spielen', icon: '🕯️', name: 'Alle Türchen', text: 'Alle 24 Türchen des Adventskalenders geöffnet.', earned: (s) => xmasBestDoors(s) >= 24 },
+  { id: 'feste-2', group: 'spielen', icon: '🎅', name: 'Festtagsbäcker', text: 'Nikolaustag und Neujahrsbrezel gefeiert.', earned: (s) => xmasFeastsEver(s) >= 2 },
   { id: 'lernrunde', group: 'spielen', icon: '📖', name: 'Klosterschüler', text: 'Eine Lernrunde gespielt.', earned: (s) => gamesEverOf(s).includes('lernen') },
 ];
 
