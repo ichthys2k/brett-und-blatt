@@ -313,6 +313,28 @@ function ClassMembers({ code, view, apply, onVisibility, onMessage }: { code: st
   );
 }
 
+/**
+ * Klassenziel von Brezelbach (#865) groß für die Tafel: Name, Satz, breiter Balken und Zahlen – nur Summen, keine Namen
+ * und keine Beiträge einzelner Mitglieder (Datenschutz, Plan Abschnitt 7a).
+ */
+export function BoardGoal({ goal }: { goal: NonNullable<ClassView['goal']> }) {
+  const def = classGoalById(goal.id);
+  if (!def) return null;
+  const done = goal.reachedAt !== undefined;
+  return (
+    <div className="kns-class-board-goal" data-kns-id="board-goal">
+      <p className="kns-class-board-goal-title">
+        <span aria-hidden="true">{def.emoji}</span> {def.name}
+      </p>
+      <p className="kns-class-board-goal-text">{done ? 'Geschafft! Die ganze Klasse hat es gemeinsam erreicht. 🎉' : def.text}</p>
+      <progress className="kns-class-board-goal-bar" max={goal.target} value={Math.min(goal.sum, goal.target)} aria-label={`${def.name}: ${formatDuration(goal.sum)} von ${formatDuration(goal.target)}`} />
+      <p className="kns-class-board-goal-numbers">
+        {formatDuration(Math.min(goal.sum, goal.target))} von {formatDuration(goal.target)} Backzeit
+      </p>
+    </div>
+  );
+}
+
 /** „Städtchen · 5 Bewohner · 7 Stempel“ aus dem Dorf einer Klassenkarte. */
 function villageText(village: { rank: number; residents: number; stamps: number }): string {
   const city = CITY_RANKS[Math.min(village.rank, CITY_RANKS.length - 1)]!;
@@ -595,6 +617,7 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
       {deviceLink && <LinkDialog title={`Anmelden in „${view.name}“`} link={classLoginLink(code)} onClose={() => setDeviceLink(false)} />}
       {board && (
         <KnsDialog title={view.name} size="l" onClose={() => setBoard(false)}>
+          {view.brezelbach && view.goal && <BoardGoal goal={view.goal} />}
           <div className="kns-class-board">
             <p className="kns-row-hint">Mit der Kamera scannen oder auf {pageAddress(window.location, paths.classes).replace(/^https?:\/\//, '')} eingeben:</p>
             <p className="kns-class-board-code">{code}</p>

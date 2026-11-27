@@ -1854,6 +1854,42 @@
   width: min(22rem, 70vw);
 }
 
+/* Klassenziel von Brezelbach auf der Tafel (#865): groß, ruhig, aus drei Metern lesbar. */
+:root[data-shell='console'] .kns-class-board-goal {
+  display: grid;
+  gap: calc(1.5 * var(--kns-u));
+  justify-items: center;
+  margin-bottom: calc(4 * var(--kns-u));
+  padding-bottom: calc(4 * var(--kns-u));
+  border-bottom: 1px solid var(--color-line);
+  text-align: center;
+}
+
+:root[data-shell='console'] .kns-class-board-goal p {
+  margin: 0;
+}
+
+:root[data-shell='console'] .kns-class-board-goal-title {
+  font-size: calc(7 * var(--kns-u));
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .kns-class-board-goal-text {
+  color: var(--color-muted);
+  font-size: calc(4 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-class-board-goal-bar {
+  width: min(100%, 60rem);
+  height: calc(6 * var(--kns-u));
+  accent-color: var(--color-accent);
+}
+
+:root[data-shell='console'] .kns-class-board-goal-numbers {
+  font-size: calc(5 * var(--kns-u));
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------- Lernen (#649) ---------- */
 
 :root[data-shell='console'] a.kns-learn-due {
