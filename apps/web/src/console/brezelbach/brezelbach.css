@@ -646,3 +646,44 @@
   gap: 8px;
   margin-bottom: 8px;
 }
+
+/* Weihnachtsgebäck (W4, #889) */
+:root[data-shell='console'] .bzb-treats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+:root[data-shell='console'] .bzb-treat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px;
+  border: 2px solid var(--kns-line, #b9a37a);
+  border-radius: 14px;
+  text-align: center;
+}
+:root[data-shell='console'] .bzb-treat:not(.bzb-treat-have) .bzb-treat-art {
+  filter: grayscale(0.85);
+  opacity: 0.7;
+}
+:root[data-shell='console'] .bzb-treat-art {
+  width: 72px;
+  height: 72px;
+}
+:root[data-shell='console'] .bzb-treat-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+:root[data-shell='console'] .bzb-treat-text {
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+:root[data-shell='console'] .bzb-treat-note {
+  margin: 0 0 8px;
+  font-weight: 700;
+}

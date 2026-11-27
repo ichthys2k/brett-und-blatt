@@ -4,6 +4,8 @@ import { APPRENTICE_DISCOUNT, PRIVILEGES, START_KIT, privilegeById, sealsFor } f
 import { MAX_ERA, needFor, rankFactor } from './rights';
 import { UPGRADES, upgradeById, type Upgrade } from './upgrades';
 import { glazeFactor } from './achievements';
+import { TREATS, TREAT_BITS, TREAT_PERCENT, treatById, type Treat } from './treats';
+import { eventFor } from './events';
 
 /*
  * Stand von Brezelbach als reines JSON und reine Funktionen (#822). Kein Bildschirm, keine Uhr, kein Speicher:
@@ -94,6 +96,8 @@ export interface DeviceLedger {
   goldenCount?: number;
   /** Spiel-ids, für die je Backzeit gebucht wurde (#881): sortiert, höchstens `GAMES_EVER_LIMIT`; bleibt beim Aufstieg. */
   gamesEver?: string[];
+  /** Weihnachtsgebäck (W4): Bitmaske der gesammelten Sorten, wächst nur und bleibt für immer; fehlt, wenn keine. */
+  treats?: number;
   /** Weihnachtsbäckerei je Saisonjahr (W3): Türchen und Feste; fehlt, wenn nichts geöffnet wurde. */
   xmas?: Record<string, XmasLog>;
   /** Stufe des Stadtrechts, in der dieses Kassenbuch zuletzt geschrieben wurde (#843); fehlt bei 0. */
@@ -283,7 +287,7 @@ export function buildingRate(state: BrezelbachState, id: BuildingId, glaze: numb
     if (u.kind === 'building') factor *= 2;
     else if (u.source && u.percent) percent += u.percent * owned(state, u.source) * (leagued ? 2 : 1);
   }
-  return building.rate * factor * (1 + percent / 100) * (1 + village / 100) * glaze * rankFactor(rankOf(state));
+  return building.rate * factor * (1 + percent / 100) * (1 + village / 100) * glaze * rankFactor(rankOf(state)) * treatFactor(state);
 }
 
 /** Brezeln je Sekunde je Zunft (ohne Zunfttag). */
@@ -627,4 +631,67 @@ export function bookXmas(state: BrezelbachState, deviceId: string, year: number,
   const old = ledger.xmas?.[String(year)] ?? { doors: 0, feasts: 0 };
   ledger.xmas = pruneXmas({ ...(ledger.xmas ?? {}), [String(year)]: { doors: old.doors | (bits.doors ?? 0), feasts: old.feasts | (bits.feasts ?? 0) } });
   return next;
+}
+
+/** Gesammeltes Weihnachtsgebäck über alle Geräte (Bits vereinigt). */
+export function treatsOf(state: BrezelbachState): number {
+  return allLedgers(state).reduce((bits, l) => bits | ((l.treats ?? 0) & TREAT_BITS), 0);
+}
+
+export const hasTreat = (state: BrezelbachState, id: string): boolean => {
+  const treat = treatById(id);
+  return treat !== undefined && (treatsOf(state) & treat.bit) !== 0;
+};
+
+/** Zahl der gesammelten Sorten. */
+export const treatCount = (state: BrezelbachState): number => TREATS.filter((t) => (treatsOf(state) & t.bit) !== 0).length;
+
+/** Ertragsfaktor der Sammlung: 1 % je Sorte auf alle Gebäude. */
+export function treatFactor(state: BrezelbachState): number {
+  return 1 + (TREAT_PERCENT / 100) * treatCount(state);
+}
+
+/** Preis einer Sorte: Minuten der eigenen Produktion (ohne Zunfttag), mindestens der Sockelpreis. */
+export function treatCost(state: BrezelbachState, treat: Treat): number {
+  return Math.ceil(Math.max(treat.floor, production(state) * treat.minutes * 60));
+}
+
+/** Kann die Sorte jetzt gekauft werden (Saison, noch nicht gesammelt, genug Brezeln)? */
+export function canBuyTreat(state: BrezelbachState, now: number, id: string): boolean {
+  const treat = treatById(id);
+  return treat !== undefined && eventFor(new Date(now)) !== null && !hasTreat(state, id) && balance(state) >= treatCost(state, treat);
+}
+
+/** Kauft eine Sorte Weihnachtsgebäck auf diesem Gerät; sie bleibt für immer. */
+export function buyTreat(state: BrezelbachState, deviceId: string, now: number, id: string): BrezelbachState {
+  if (!canBuyTreat(state, now, id)) return state;
+  const treat = treatById(id)!;
+  const { next, ledger } = withLedger(state, deviceId);
+  ledger.spent += treatCost(state, treat);
+  ledger.treats = (ledger.treats ?? 0) | treat.bit;
+  return next;
+}
+
+/** Die meisten Türchen, die in einem Saisonjahr geöffnet wurden (für Stempel). */
+export function xmasBestDoors(state: BrezelbachState): number {
+  const years = new Set(allLedgers(state).flatMap((l) => Object.keys(l.xmas ?? {})));
+  let best = 0;
+  for (const y of years) {
+    const bits = xmasOf(state, Number(y)).doors;
+    let n = 0;
+    for (let door = 0; door < 24; door += 1) if (bits & (1 << door)) n += 1;
+    best = Math.max(best, n);
+  }
+  return best;
+}
+
+/** Wie viele Feste (Nikolaustag, Neujahrsbrezel) wurden je gefeiert, über alle Jahre? */
+export function xmasFeastsEver(state: BrezelbachState): number {
+  const years = new Set(allLedgers(state).flatMap((l) => Object.keys(l.xmas ?? {})));
+  let n = 0;
+  for (const y of years) {
+    const f = xmasOf(state, Number(y)).feasts;
+    n += (f & 1 ? 1 : 0) + (f & 2 ? 1 : 0);
+  }
+  return n;
 }

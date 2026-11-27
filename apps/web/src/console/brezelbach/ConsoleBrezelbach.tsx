@@ -22,6 +22,7 @@ import {
   OFFLINE_CAP_SECONDS,
   ACHIEVEMENTS,
   RESIDENTS,
+  TREATS,
   earnedAchievements,
   arrivedResidents,
   UPGRADES,
@@ -76,6 +77,7 @@ import { GoldenPretzel, useGoldenPretzel } from './GoldenPretzel';
 import { VillageScene } from './VillageScene';
 import { SeasonSnow } from './SeasonSnow';
 import { AdventCalendar } from './AdventCalendar';
+import { TreatShelf } from './TreatShelf';
 import { setSeasonEventsEnabled, seasonEventsEnabled } from '../../lib/seasonEvent';
 import { useSeasonEvent } from '../../lib/useSeasonEvent';
 import { useBrezelbachAllowed } from '../../lib/useBrezelbachAllowed';
@@ -183,7 +185,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
     }
     const fresh = arrived.filter((id) => !known.includes(id));
     if (fresh.length === 0) return;
-    saveFinds('brezelbach', RESIDENTS.length, fresh);
+    saveFinds('brezelbach', RESIDENTS.length + TREATS.length, fresh);
     // Beim Öffnen der Seite nur melden, wer seit dem letzten Besuch dazukam; danach jeden Einzug.
     setNewcomers((list) => [...(first ? [] : list), ...fresh]);
     sound.play('nh-herold');
@@ -438,6 +440,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
           </KnsSection>
 
           {seasonEvent && <AdventCalendar state={state} now={now} device={device} />}
+
+          <TreatShelf state={state} now={now} device={device} />
 
           {(rank > 0 || mayRise || eraEarned(state) >= (CITY_RANKS[1]?.need ?? Infinity) / 100) && (
             <KnsSection title="Stadtrecht" hint={`${city.emoji} ${city.name}${rank > 0 ? ` – alle Gebäude backen ${Math.round((rankFactor(rank) - 1) * 100)} % mehr` : ''}${jubileesOf(rank) > 0 ? ` · ${jubileesOf(rank)}. Jubiläum` : ''}`}>

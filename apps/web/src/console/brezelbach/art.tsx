@@ -89,3 +89,9 @@ export function residentArt(id: string, emoji: string): ReactNode {
   const src = residentByName.get(id);
   return src ? <img className="bzb-resident-img" src={src} alt="" decoding="async" /> : <span className="bzb-art-emoji">{emoji}</span>;
 }
+
+/** Bild einer Sorte Weihnachtsgebäck (W4, #889); ohne Bild das Emoji. */
+export function treatArt(id: string, emoji: string): ReactNode {
+  const src = byName.get(`gebaeck-${id}`);
+  return src ? <img className="bzb-treat-img" src={src} alt="" decoding="async" /> : <span className="bzb-art-emoji">{emoji}</span>;
+}

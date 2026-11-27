@@ -2,6 +2,7 @@ import { GUILDS, isBuildingId, type BuildingId, type GuildId } from './buildings
 import { isUpgradeId } from './upgrades';
 import { MAX_ERA } from './rights';
 import { isPrivilegeId } from './privileges';
+import { TREAT_BITS } from './treats';
 import { CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, STATE_VERSION, createBrezelbach, pruneDays, pruneHerald, pruneXmas, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
 
 /*
@@ -90,6 +91,8 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
     }
     if (Object.keys(xmas).length > 0) ledger.xmas = pruneXmas(xmas);
   }
+  const treats = count(raw.treats) & TREAT_BITS;
+  if (treats > 0) ledger.treats = treats;
   const rank = Math.min(MAX_ERA, count(raw.rank));
   if (rank > 0) ledger.rank = rank;
   const kept = sanitizeKept(raw.kept);
