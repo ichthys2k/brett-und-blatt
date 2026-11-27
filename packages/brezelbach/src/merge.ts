@@ -15,7 +15,8 @@ function mergeDay(a: DayLog | undefined, b: DayLog | undefined): DayLog {
   const games: Record<string, number> = { ...(a?.games ?? {}) };
   for (const [id, n] of Object.entries(b?.games ?? {})) games[id] = Math.max(games[id] ?? 0, n);
   const golden = Math.max(a?.golden ?? 0, b?.golden ?? 0);
-  return { seconds: Math.max(a?.seconds ?? 0, b?.seconds ?? 0), games, ...(golden > 0 ? { golden } : {}) };
+  const stars = Math.max(a?.stars ?? 0, b?.stars ?? 0);
+  return { seconds: Math.max(a?.seconds ?? 0, b?.seconds ?? 0), games, ...(golden > 0 ? { golden } : {}), ...(stars > 0 ? { stars } : {}) };
 }
 
 /** Früher Abschnitte (#843): je Zähler der größere Wert, Mengen vereinigt. */
@@ -40,7 +41,7 @@ function mergeImports(a: DeviceLedger, b: DeviceLedger): string[] | undefined {
 }
 
 /** Lebenszähler und -mengen (#881): Zähler größerer Wert, Mengen vereinigt – in beiden Zweigen von `mergeLedger`. */
-function mergeLifetime(a: DeviceLedger, b: DeviceLedger): Pick<DeviceLedger, 'heraldCount' | 'gamesEver' | 'goldenCount' | 'privileges' | 'xmas' | 'treats' | 'santa'> {
+function mergeLifetime(a: DeviceLedger, b: DeviceLedger): Pick<DeviceLedger, 'heraldCount' | 'gamesEver' | 'goldenCount' | 'privileges' | 'xmas' | 'treats' | 'santa' | 'starCount' | 'crib'> {
   const heraldCount = Math.max(a.heraldCount ?? 0, b.heraldCount ?? 0);
   const gamesEver = [...new Set([...(a.gamesEver ?? []), ...(b.gamesEver ?? [])])].sort().slice(0, GAMES_EVER_LIMIT);
   const privileges: Record<string, 1> = {};
@@ -50,7 +51,9 @@ function mergeLifetime(a: DeviceLedger, b: DeviceLedger): Pick<DeviceLedger, 'he
   for (const y of new Set([...Object.keys(a.xmas ?? {}), ...Object.keys(b.xmas ?? {})])) xmas[y] = { doors: (a.xmas?.[y]?.doors ?? 0) | (b.xmas?.[y]?.doors ?? 0), feasts: (a.xmas?.[y]?.feasts ?? 0) | (b.xmas?.[y]?.feasts ?? 0) };
   const treats = (a.treats ?? 0) | (b.treats ?? 0);
   const santa = Math.max(a.santa ?? 0, b.santa ?? 0);
-  return { ...(santa > 0 ? { santa } : {}), ...(treats > 0 ? { treats } : {}), ...(Object.keys(xmas).length > 0 ? { xmas: pruneXmas(xmas) } : {}), ...(Object.keys(privileges).length > 0 ? { privileges } : {}), ...(goldenCount > 0 ? { goldenCount } : {}), ...(heraldCount > 0 ? { heraldCount } : {}), ...(gamesEver.length > 0 ? { gamesEver } : {}) };
+  const starCount = Math.max(a.starCount ?? 0, b.starCount ?? 0);
+  const crib = (a.crib ?? 0) | (b.crib ?? 0);
+  return { ...(starCount > 0 ? { starCount } : {}), ...(crib > 0 ? { crib } : {}), ...(santa > 0 ? { santa } : {}), ...(treats > 0 ? { treats } : {}), ...(Object.keys(xmas).length > 0 ? { xmas: pruneXmas(xmas) } : {}), ...(Object.keys(privileges).length > 0 ? { privileges } : {}), ...(goldenCount > 0 ? { goldenCount } : {}), ...(heraldCount > 0 ? { heraldCount } : {}), ...(gamesEver.length > 0 ? { gamesEver } : {}) };
 }
 
 function mergeLedger(a: DeviceLedger | undefined, b: DeviceLedger | undefined): DeviceLedger {

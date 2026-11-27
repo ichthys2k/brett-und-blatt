@@ -9,6 +9,7 @@ import { sound } from '../lib/sound';
 import { useBrezelbachAllowed } from '../lib/useBrezelbachAllowed';
 import { LiveStockText } from './LiveStock';
 import { useSeasonEvent } from '../lib/useSeasonEvent';
+import { StarOfBethlehem } from './StarOfBethlehem';
 
 // Die Brezelstube als Fenster über der Partie wird erst bei Bedarf geladen (und vermeidet einen Importkreis mit dem Rahmen).
 // Die Brezel mit Zipfelmütze (#887) gibt es nur, wenn das Bild da ist.
@@ -32,7 +33,8 @@ export function BrezelbachBar({ inGame = false, stacked = false }: { inGame?: bo
   const state = useBrezelbach();
   const device = useRef(deviceCounterId()).current;
   const allowed = useBrezelbachAllowed();
-  const festive = useSeasonEvent() === 'weihnacht' && FESTIVE_PRETZEL !== undefined;
+  const season = useSeasonEvent();
+  const festive = season === 'weihnacht' && FESTIVE_PRETZEL !== undefined;
   const [pulse, setPulse] = useState(0);
   const [stubeOpen, setStubeOpen] = useState(false);
   const lastPop = useRef(0);
@@ -73,6 +75,7 @@ export function BrezelbachBar({ inGame = false, stacked = false }: { inGame?: bo
           <img src={festive ? FESTIVE_PRETZEL : pretzelUrl} alt="" decoding="async" draggable={false} />
         </span>
       </button>
+      <StarOfBethlehem state={state} device={device} enabled={season === 'weihnacht'} />
       {inGame && stubeOpen && (
         <Suspense fallback={null}>
           <BrezelbachWindow onClose={() => setStubeOpen(false)} />

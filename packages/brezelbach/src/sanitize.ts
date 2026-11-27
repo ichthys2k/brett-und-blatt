@@ -4,6 +4,7 @@ import { MAX_ERA } from './rights';
 import { isPrivilegeId } from './privileges';
 import { TREAT_BITS } from './treats';
 import { SANTA_MAX } from './santa';
+import { CRIB_BITS } from './crib';
 import { CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, STATE_VERSION, createBrezelbach, pruneDays, pruneHerald, pruneXmas, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
 
 /*
@@ -36,6 +37,7 @@ function sanitizeDay(raw: unknown): DayLog {
     for (const [gameId, n] of Object.entries(raw.games)) if (validId(gameId) && count(n) > 0) log.games[gameId] = count(n);
   }
   if (count(raw.golden) > 0) log.golden = count(raw.golden);
+  if (count(raw.stars) > 0) log.stars = count(raw.stars);
   return log;
 }
 
@@ -92,6 +94,9 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
     }
     if (Object.keys(xmas).length > 0) ledger.xmas = pruneXmas(xmas);
   }
+  if (count(raw.starCount) > 0) ledger.starCount = count(raw.starCount);
+  const crib = count(raw.crib) & CRIB_BITS;
+  if (crib > 0) ledger.crib = crib;
   const santa = Math.min(SANTA_MAX, count(raw.santa));
   if (santa > 0) ledger.santa = santa;
   const treats = count(raw.treats) & TREAT_BITS;

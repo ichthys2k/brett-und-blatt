@@ -7,6 +7,7 @@ import { glazeFactor } from './achievements';
 import { TREATS, TREAT_BITS, TREAT_PERCENT, treatById, type Treat } from './treats';
 import { eventFor } from './events';
 import { SANTA_MAX, santaPercent, santaStep } from './santa';
+import { CRIB_BITS } from './crib';
 
 /*
  * Stand von Brezelbach als reines JSON und reine Funktionen (#822). Kein Bildschirm, keine Uhr, kein Speicher:
@@ -41,6 +42,8 @@ export interface DayLog {
   games: Record<string, number>;
   /** Abgeholte goldene Brezeln an diesem Tag (#883); zählen nicht zur Tagesration. Fehlt, wenn keine. */
   golden?: number;
+  /** Abgeholte Sterne von Bethlehem an diesem Tag (W6); zählen zur Tagesration. Fehlt, wenn keine. */
+  stars?: number;
 }
 
 /** Was ein Aufstieg (#843) aus früheren Abschnitten behält: nur wachsende Werte, damit der Abgleich verlustfrei bleibt. */
@@ -97,6 +100,10 @@ export interface DeviceLedger {
   goldenCount?: number;
   /** Spiel-ids, für die je Backzeit gebucht wurde (#881): sortiert, höchstens `GAMES_EVER_LIMIT`; bleibt beim Aufstieg. */
   gamesEver?: string[];
+  /** Sterne von Bethlehem, die dieses Gerät je abgeholt hat (W6); wächst nur. */
+  starCount?: number;
+  /** Gefundene Krippenfiguren (W6): Bitmaske, wächst nur und bleibt für immer; fehlt, wenn keine. */
+  crib?: number;
   /** Nikolaus von Brezelbach (W5): höchste erreichte Stufe 0–8, wächst nur und bleibt für immer; fehlt bei 0. */
   santa?: number;
   /** Weihnachtsgebäck (W4): Bitmaske der gesammelten Sorten, wächst nur und bleibt für immer; fehlt, wenn keine. */
@@ -726,5 +733,28 @@ export function buySanta(state: BrezelbachState, deviceId: string, now: number):
   const { next, ledger } = withLedger(state, deviceId);
   ledger.spent += cost;
   ledger.santa = santaOf(state) + 1;
+  return next;
+}
+
+/** Gefundene Krippenfiguren über alle Geräte (Bits vereinigt). */
+export const cribOf = (state: BrezelbachState): number => allLedgers(state).reduce((bits, l) => bits | ((l.crib ?? 0) & CRIB_BITS), 0);
+
+/** Abgeholte Sterne von Bethlehem an einem Tag (über alle Geräte, der größte Zähler je Gerät zählt). */
+export const starsOn = (state: BrezelbachState, day: string): number => allLedgers(state).reduce((sum, l) => sum + (l.days[day]?.stars ?? 0), 0);
+
+/** Sterne, die über alle Geräte je abgeholt wurden. */
+export const starsTotal = (state: BrezelbachState): number => allLedgers(state).reduce((sum, l) => sum + (l.starCount ?? 0), 0);
+
+/** Bucht einen Stern: Backzeit zählt zur Tagesration, Festbrezeln, eventuell eine Krippenfigur (`figureBit`). */
+export function bookStar(state: BrezelbachState, deviceId: string, day: string, seconds: number, pretzels: number, figureBit: number): BrezelbachState {
+  const { next, ledger } = withLedger(state, deviceId);
+  const log = ledger.days[day] ?? { seconds: 0, games: {} };
+  log.seconds += seconds;
+  log.stars = (log.stars ?? 0) + 1;
+  ledger.days[day] = log;
+  ledger.days = pruneDays(ledger.days);
+  ledger.earned += pretzels;
+  ledger.starCount = (ledger.starCount ?? 0) + 1;
+  if (figureBit) ledger.crib = (ledger.crib ?? 0) | figureBit;
   return next;
 }
