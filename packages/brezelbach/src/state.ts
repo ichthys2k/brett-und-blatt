@@ -203,12 +203,18 @@ export function buildingRate(state: BrezelbachState, id: BuildingId): number {
   if (!building) return 0;
   let factor = 1;
   let percent = 0;
+  let village = 0;
   for (const u of UPGRADES) {
-    if (u.building === undefined || u.building !== id || !hasUpgrade(state, u.id)) continue;
+    if (!hasUpgrade(state, u.id)) continue;
+    if (u.kind === 'village') {
+      village += u.villagePercent ?? 0;
+      continue;
+    }
+    if (u.building === undefined || u.building !== id) continue;
     if (u.kind === 'building') factor *= 2;
     else if (u.source && u.percent) percent += u.percent * owned(state, u.source);
   }
-  return building.rate * factor * (1 + percent / 100) * rankFactor(rankOf(state));
+  return building.rate * factor * (1 + percent / 100) * (1 + village / 100) * rankFactor(rankOf(state));
 }
 
 /** Brezeln je Sekunde je Zunft (ohne Zunfttag). */
@@ -432,6 +438,7 @@ export function startGuildDay(state: BrezelbachState, deviceId: string, guild: G
 /** Fortschritt, an dem die Schwelle einer Verbesserung gemessen wird (je nach Art Stück oder Klicks). */
 export function unlockProgress(state: BrezelbachState, upgrade: Upgrade): number {
   if (upgrade.kind === 'click') return totalClicks(state);
+  if (upgrade.kind === 'village') return eraEarned(state);
   return upgrade.building ? owned(state, upgrade.building) : 0;
 }
 

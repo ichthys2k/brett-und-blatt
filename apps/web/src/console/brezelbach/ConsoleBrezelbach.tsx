@@ -91,6 +91,9 @@ function visibleBuildings(isOwned: (b: Building) => boolean): Building[] {
 /**
  * Das Dorf. `embedded`: im Fenster über der Partie (#850) – ohne Rahmen der Konsole und ohne Knopf, der aus der Partie führt.
  */
+/** So viele Verbesserungen zeigt die Liste höchstens, der Rest steht als Zahl dahinter. */
+const UPGRADES_SHOWN = 8;
+
 function formatShare(share: number): string {
   return share > 0 && share < 0.01 ? '< 1 %' : `${Math.round(share * 100)} %`;
 }
@@ -438,14 +441,14 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
             <KnsSection title="Verbesserungen" hint="Jede Verbesserung lässt eine Gebäudeart oder deine Hände mehr backen.">
               {upgrades.length > 0 && (
                 <KnsList className="bzb-upgrades">
-                  {upgrades.map((u) => {
+                  {upgrades.slice(0, UPGRADES_SHOWN).map((u) => {
                     const affordable = canBuyUpgrade(state, u.id);
                     const building = BUILDINGS.find((b) => b.id === u.building);
                     return (
                       <KnsListItem
                         key={u.id}
                         focusId={`upgrade:${u.id}`}
-                        leading={building ? buildingArt(building) : <BrezelbachArt kind="pretzel" />}
+                        leading={building ? buildingArt(building) : u.kind === 'village' ? '🏛️' : <BrezelbachArt kind="pretzel" />}
                         title={u.name}
                         meta={u.text}
                         trailing={<span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{formatPretzels(u.cost)} 🥨</span>}
@@ -457,7 +460,10 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                   })}
                 </KnsList>
               )}
-              {boughtUpgrades.length > 0 && <p className="bzb-hidden">Gekauft: {boughtUpgrades.map((u) => u.name).join(', ')}.</p>}
+              {upgrades.length > UPGRADES_SHOWN && <p className="bzb-hidden">… und {upgrades.length - UPGRADES_SHOWN} weitere.</p>}
+              {boughtUpgrades.length > 0 && (
+                <p className="bzb-hidden">{boughtUpgrades.length > 10 ? `Gekauft: ${boughtUpgrades.length} Verbesserungen.` : `Gekauft: ${boughtUpgrades.map((u) => u.name).join(', ')}.`}</p>
+              )}
             </KnsSection>
           )}
 
