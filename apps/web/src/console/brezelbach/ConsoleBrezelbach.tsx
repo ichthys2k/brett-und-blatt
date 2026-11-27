@@ -36,7 +36,7 @@ import {
   totalClicks,
   type Building,
 } from '@brett-und-blatt/brezelbach';
-import { askConfirm, KnsBanner, KnsButton, KnsList, KnsListItem, KnsPage, KnsSection } from '@brett-und-blatt/ui';
+import { askConfirm, KnsBanner, KnsButton, KnsEmpty, KnsList, KnsListItem, KnsPage, KnsSection } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { deviceCounterId } from '../../lib/deviceCounter';
 import { passSyncSoon } from '../../lib/playerPass';
@@ -48,6 +48,7 @@ import { ConsoleFrame } from '../ConsoleFrame';
 import { LiveStockText } from '../LiveStock';
 import { useInitialFocus } from '../useInitialFocus';
 import { BrezelbachArt, buildingArt, residentArt } from './art';
+import { useBrezelbachAllowed } from '../../lib/useBrezelbachAllowed';
 import { ALBUM_KEY, sanitizeAlbum } from '../../lib/album';
 import { saveFinds } from '../../lib/passRecorder';
 import './brezelbach.css';
@@ -77,7 +78,7 @@ function visibleBuildings(isOwned: (b: Building) => boolean): Building[] {
  * Brezelbach blüht (#823): Brezeln schlingen, Gebäude kaufen, die Backstube backt von selbst. Der Stand liegt im
  * Browser (`lib/brezelbachStore.ts`), die Logik in `packages/brezelbach`.
  */
-export function ConsoleBrezelbach() {
+function BrezelbachVillage() {
   const ref = useRef<HTMLDivElement>(null);
   const device = useRef(deviceCounterId()).current;
   const state = useBrezelbach();
@@ -434,6 +435,31 @@ export function ConsoleBrezelbach() {
           </KnsSection>
         </KnsPage>
       </div>
+    </ConsoleFrame>
+  );
+}
+
+/**
+ * Die Seite „Brezelbach blüht“. Hat die Leitung einer Klasse des Passes Brezelbach abgeschaltet (#856), steht hier nur
+ * ein freundlicher Hinweis: Das Dorf bleibt unverändert, es wird nichts gebacken und nichts gutgeschrieben.
+ */
+export function ConsoleBrezelbach() {
+  const allowed = useBrezelbachAllowed();
+  if (allowed) return <BrezelbachVillage />;
+  return (
+    <ConsoleFrame tab="start">
+      <KnsPage className="bzb-page" title="Brezelbach blüht" subtitle="Gerade geschlossen">
+        <KnsEmpty
+          icon="🥨"
+          title="Deine Klasse hat Brezelbach ausgeschaltet."
+          text="Dein Dorf bleibt, wie es ist, und wartet auf dich. Sprich mit deiner Lehrkraft, wenn du es wieder spielen möchtest."
+          action={
+            <KnsButton variant="primary" data-kns-id="to-games" onClick={() => navigate(paths.home)}>
+              Zu den Spielen
+            </KnsButton>
+          }
+        />
+      </KnsPage>
     </ConsoleFrame>
   );
 }

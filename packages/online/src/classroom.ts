@@ -106,6 +106,8 @@ export interface ClassState {
   leaderboard?: boolean;
   /** Rahmen und Titel der Mitglieder anzeigen (#575, Vorgabe der Leitung, Standard aus). Aus: der Server liefert keinen `frame` aus. */
   frames?: boolean;
+  /** Brezelbach (#856): `false`, wenn die Leitung es für die Klasse abgeschaltet hat; fehlt oder `true` heißt erlaubt (Standard). */
+  brezelbach?: boolean;
   /** Pakete der Klasse (#224). */
   packs?: ClassPack[];
   /** Räume, die Mitglieder für die Klasse geöffnet haben (#151). */
@@ -150,6 +152,8 @@ export interface ClassView {
   leaderboard: boolean;
   /** Zeigt die Klasse Rahmen und Titel (#575)? Nur dann enthalten die Mitglieder einen `frame`. */
   frames: boolean;
+  /** Darf die Klasse Brezelbach spielen (#856)? Aus: keine Backzeit, keine Kachel, nur ein Hinweis. */
+  brezelbach: boolean;
   /** Pakete der Klasse, nur für Mitglieder. */
   packs: ClassPack[];
   /** Offene Räume der Klasse (neueste zuerst), nur für Mitglieder; `mine`: den Raum hat dieses Mitglied geöffnet. */
@@ -303,7 +307,7 @@ export function setLead(state: ClassState, token: unknown, id: unknown, lead: bo
   return ok;
 }
 
-export function configureClass(state: ClassState, token: unknown, change: { name?: unknown; open?: unknown; approval?: unknown; sections?: unknown; leaderboard?: unknown; frames?: unknown; learning?: unknown; dueCards?: unknown }, now: number): Outcome {
+export function configureClass(state: ClassState, token: unknown, change: { name?: unknown; open?: unknown; approval?: unknown; sections?: unknown; leaderboard?: unknown; frames?: unknown; brezelbach?: unknown; learning?: unknown; dueCards?: unknown }, now: number): Outcome {
   const denied = mustLead(state, token);
   if (denied) return denied;
   if (change.name !== undefined) {
@@ -315,6 +319,7 @@ export function configureClass(state: ClassState, token: unknown, change: { name
   if (typeof change.approval === 'boolean') state.approval = change.approval;
   if (typeof change.leaderboard === 'boolean') state.leaderboard = change.leaderboard;
   if (typeof change.frames === 'boolean') state.frames = change.frames;
+  if (typeof change.brezelbach === 'boolean') state.brezelbach = change.brezelbach;
   if (typeof change.learning === 'boolean') {
     state.learning = change.learning;
     // Wird der Lernstand ausgeschaltet, fällt alles Abgelegte weg (der Server löscht die Daten, siehe `ClassRoom`).
@@ -360,6 +365,7 @@ export function classView(state: ClassState, token: unknown, now = Date.now()): 
     sections: sectionsOf(state),
     leaderboard: state.leaderboard === true,
     frames: state.frames === true,
+    brezelbach: state.brezelbach !== false,
     packs: member ? (state.packs ?? []).map(({ id, name, key, at }) => ({ id, name, key, at })) : [],
     rooms: member ? liveClassRooms(state, now).flatMap((room) => {
       const by = Object.values(state.members).find((m) => m.id === room.by);
@@ -631,6 +637,7 @@ export function classSchoolView(state: ClassState): ClassView {
     sections: sectionsOf(state),
     leaderboard: state.leaderboard === true,
     frames: state.frames === true,
+    brezelbach: state.brezelbach !== false,
     packs: [],
     rooms: [],
     learning: false,

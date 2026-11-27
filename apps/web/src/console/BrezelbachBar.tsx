@@ -6,6 +6,7 @@ import { deviceCounterId } from '../lib/deviceCounter';
 import { passSyncSoon } from '../lib/playerPass';
 import { navigate, paths, useRoute } from '../lib/router';
 import { sound } from '../lib/sound';
+import { useBrezelbachAllowed } from '../lib/useBrezelbachAllowed';
 import { LiveStockText } from './LiveStock';
 
 /*
@@ -22,6 +23,7 @@ export function BrezelbachBar({ compact }: { compact: boolean }) {
   const state = useBrezelbach();
   const device = useRef(deviceCounterId()).current;
   const route = useRoute();
+  const allowed = useBrezelbachAllowed();
   const [pulse, setPulse] = useState(0);
   const lastPop = useRef(0);
 
@@ -39,6 +41,8 @@ export function BrezelbachBar({ compact }: { compact: boolean }) {
     passSyncSoon(8000);
   };
 
+  // Hat die Leitung einer Klasse Brezelbach abgeschaltet (#856), fehlt der Zähler in der Kopfzeile.
+  if (!allowed) return null;
   return (
     <div className="kns-status-bake">
       <button type="button" className="kns-status-pretzel" data-kns-id="header-pretzel" aria-label={`Brezel schlingen. Vorrat: ${text} Brezeln`} onClick={knead}>
