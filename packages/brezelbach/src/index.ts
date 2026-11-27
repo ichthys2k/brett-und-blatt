@@ -20,3 +20,4 @@ export * from './live';
 export * from './importSave';
 export * from './seasons';
 export * from './village';
+export * from './villageScene';

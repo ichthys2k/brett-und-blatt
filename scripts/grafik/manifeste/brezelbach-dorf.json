@@ -1,0 +1,38 @@
+{
+  "beschreibung": "P15 (#864), Vorhaben #820 „Brezelbach blüht“: leere Dorflandschaft in vier Jahreszeiten, auf der die Seite #/brezelbach die gekauften Gebäude (vorhandene freigestellte Bilder) als Ebenen platziert. Je Motiv eine Variante (Flash), Auswahl durch Cornelius.",
+  "stil": "Painterly storybook oil illustration, rich warm palette in the style of the reference images, visible brushwork, soft light from the upper left. No text, no letters, no numbers, no buildings, no people, no animals, no faces, no frame.",
+  "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, buildings, houses, huts, castles, windmills, bridges, fences, signs",
+  "format": "16:9",
+  "ziel": "apps/web/src/assets/brezelbach",
+  "groesse": [
+    1280,
+    720
+  ],
+  "qualitaet": 72,
+  "referenzen": [
+    "apps/web/src/assets/brezelbach/backstube.webp",
+    "packages/games/marketplace/src/ui/fields/comm-mill.webp"
+  ],
+  "motive": [
+    {
+      "id": "dorf-fruehling",
+      "titel": "Dorfszene Frühling",
+      "prompt": "The countryside around Brezelbach, a cosy fairy-tale pretzel village. Spring: fresh light-green meadow dotted with white and pink blossoms, flowering apple and cherry trees along the edges, a clear shallow stream, soft pale morning light and a few small clouds. A wide painterly landscape for a village-building game screen, seen slightly from above: gently rolling terrain with a winding dirt path, a stream and distant hills; the broad middle and lower two-thirds of the image is open, flat, calm ground with empty clearings, completely free of buildings, houses, fences, signs and objects, so that small buildings can be placed on it later; interesting scenery only at the left and right edges and the far background."
+    },
+    {
+      "id": "dorf-sommer",
+      "titel": "Dorfszene Sommer",
+      "prompt": "The countryside around Brezelbach, a cosy fairy-tale pretzel village. Summer: lush deep-green meadow with wildflowers and golden wheat fields at the edges, tall leafy trees, a sparkling stream, warm bright sunlight under a blue sky. A wide painterly landscape for a village-building game screen, seen slightly from above: gently rolling terrain with a winding dirt path, a stream and distant hills; the broad middle and lower two-thirds of the image is open, flat, calm ground with empty clearings, completely free of buildings, houses, fences, signs and objects, so that small buildings can be placed on it later; interesting scenery only at the left and right edges and the far background."
+    },
+    {
+      "id": "dorf-herbst",
+      "titel": "Dorfszene Herbst",
+      "prompt": "The countryside around Brezelbach, a cosy fairy-tale pretzel village. Autumn: meadow turning golden and russet, trees in red, orange and yellow leaves, scattered fallen leaves, pumpkins and haystacks at the edges, a calm stream, warm amber afternoon light. A wide painterly landscape for a village-building game screen, seen slightly from above: gently rolling terrain with a winding dirt path, a stream and distant hills; the broad middle and lower two-thirds of the image is open, flat, calm ground with empty clearings, completely free of buildings, houses, fences, signs and objects, so that small buildings can be placed on it later; interesting scenery only at the left and right edges and the far background."
+    },
+    {
+      "id": "dorf-winter",
+      "titel": "Dorfszene Winter",
+      "prompt": "The countryside around Brezelbach, a cosy fairy-tale pretzel village. Winter: snow-covered meadow with soft drifts, snow-laden fir trees and bare trees along the edges, a partly frozen stream, pale blue evening light, a few smoking-free open clearings, tiny glowing lanterns on posts. A wide painterly landscape for a village-building game screen, seen slightly from above: gently rolling terrain with a winding dirt path, a stream and distant hills; the broad middle and lower two-thirds of the image is open, flat, calm ground with empty clearings, completely free of buildings, houses, fences, signs and objects, so that small buildings can be placed on it later; interesting scenery only at the left and right edges and the far background."
+    }
+  ]
+}

@@ -51,6 +51,7 @@ import { ConsoleFrame } from '../ConsoleFrame';
 import { LiveStockText } from '../LiveStock';
 import { useInitialFocus } from '../useInitialFocus';
 import { BrezelbachArt, buildingArt, residentArt } from './art';
+import { VillageScene } from './VillageScene';
 import { useBrezelbachAllowed } from '../../lib/useBrezelbachAllowed';
 import { useClassGoals } from '../../lib/useClassGoals';
 import { ALBUM_KEY, sanitizeAlbum } from '../../lib/album';
@@ -374,6 +375,12 @@ function BrezelbachVillage() {
               ) : (
                 <p className="bzb-hidden">Brezelbach ist die Residenzstadt – höher hinaus geht es nicht. Alle Gebäude backen dauerhaft doppelt.</p>
               )}
+            </KnsSection>
+          )}
+
+          {BUILDINGS.some((b) => owned(state, b.id) > 0) && (
+            <KnsSection title="Dein Dorf" hint="Jedes Gebäude, das du baust, steht hier.">
+              <VillageScene state={state} />
             </KnsSection>
           )}
 
