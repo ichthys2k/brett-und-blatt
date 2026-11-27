@@ -18,9 +18,9 @@ import { levelStats, ratingOf } from './botRating';
 
 import { requestPassSync } from '@brett-und-blatt/ui/sync';
 
-import { CLASSES_KEY, brezelbachAllowed, onClassContribution, pendingContributions, setClassBrezelbach, settleContribution } from './classFlags';
+import { CLASSES_KEY, brezelbachAllowed, onClassContribution, pendingContributions, setClassBrezelbach, setClassSeasons, settleContribution } from './classFlags';
 
-export { CLASSES_KEY, brezelbachAllowed, onClassFlags, setClassBrezelbach } from './classFlags';
+export { CLASSES_KEY, brezelbachAllowed, onClassFlags, seasonsAllowed, setClassBrezelbach, setClassSeasons } from './classFlags';
 export interface KnownClass {
   code: string;
   name: string;
@@ -227,7 +227,10 @@ export async function refreshClassFlags(force = false): Promise<void> {
   for (const c of loadClasses()) {
     try {
       const reply = await classAct(c.code, 'view');
-      if (reply.ok) setClassBrezelbach(c.code, reply.view.brezelbach !== false);
+      if (reply.ok) {
+        setClassBrezelbach(c.code, reply.view.brezelbach !== false);
+        setClassSeasons(c.code, reply.view.seasons !== false);
+      }
       void flushClassContributions();
     } catch {
       // stiller Hintergrund-Abgleich

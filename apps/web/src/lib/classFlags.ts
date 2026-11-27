@@ -8,11 +8,12 @@
 
 export const CLASSES_KEY = 'brett-und-blatt:klassen';
 const FLAGS_KEY = 'brett-und-blatt:klassen-schalter';
+const SEASONS_KEY = 'brett-und-blatt:klassen-jahreszeiten';
 const flagListeners = new Set<() => void>();
 
-function loadFlags(): Record<string, boolean> {
+function loadFlags(key = FLAGS_KEY): Record<string, boolean> {
   try {
-    const raw: unknown = JSON.parse(window.localStorage.getItem(FLAGS_KEY) ?? '{}');
+    const raw: unknown = JSON.parse(window.localStorage.getItem(key) ?? '{}');
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
     return Object.fromEntries(Object.entries(raw).filter(([, v]) => typeof v === 'boolean').slice(0, 100)) as Record<string, boolean>;
   } catch {
@@ -42,6 +43,24 @@ export function setClassBrezelbach(code: string, allowed: boolean): void {
   for (const listener of flagListeners) listener();
 }
 
+/** Merkt, ob eine Klasse die Jahreszeiten-Events erlaubt (#886). */
+export function setClassSeasons(code: string, allowed: boolean): void {
+  const flags = loadFlags(SEASONS_KEY);
+  if (flags[code] === allowed) return;
+  try {
+    window.localStorage.setItem(SEASONS_KEY, JSON.stringify({ ...flags, [code]: allowed }));
+  } catch {
+    // ohne Speicher gilt der Schalter nicht
+  }
+  for (const listener of flagListeners) listener();
+}
+
+/** Dürfen die Jahreszeiten-Events laufen? Nein, sobald eine Klasse des Passes sie abgeschaltet hat. */
+export function seasonsAllowed(): boolean {
+  const flags = loadFlags(SEASONS_KEY);
+  return !classCodes().some((code) => flags[code] === false);
+}
+
 /** Darf dieser Pass Brezelbach spielen? Nein, sobald eine seiner Klassen es abgeschaltet hat. */
 export function brezelbachAllowed(): boolean {
   const flags = loadFlags();
@@ -52,7 +71,7 @@ export function brezelbachAllowed(): boolean {
 export function onClassFlags(listener: () => void): () => void {
   flagListeners.add(listener);
   const onStorage = (event: StorageEvent) => {
-    if (event.key === null || event.key === FLAGS_KEY || event.key === CLASSES_KEY) listener();
+    if (event.key === null || event.key === FLAGS_KEY || event.key === SEASONS_KEY || event.key === CLASSES_KEY) listener();
   };
   window.addEventListener('storage', onStorage);
   return () => {
