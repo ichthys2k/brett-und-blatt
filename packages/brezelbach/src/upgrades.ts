@@ -6,7 +6,7 @@ import { BUILDINGS, buildingById, type BuildingId, type GuildId } from './buildi
  * Zahlen. Gekauft wird je Gerät als nur wachsender Zähler, damit der Abgleich (#824) nichts verliert.
  */
 
-export type UpgradeKind = 'building' | 'synergy';
+export type UpgradeKind = 'building' | 'synergy' | 'click';
 
 export interface Upgrade {
   id: string;
@@ -14,9 +14,12 @@ export interface Upgrade {
   name: string;
   /** Wirkung in einem Satz. */
   text: string;
-  /** Welches Gebäude profitiert. */
-  building: BuildingId;
-  /** Ab so vielen Stück des Gebäudes kaufbar. */
+  /** Welches Gebäude profitiert (bei `click` keines). */
+  building?: BuildingId;
+  /**
+   * Ab so viel kaufbar; die Bedeutung hängt von der Art ab: `building` und `synergy` = Stück des Gebäudes,
+   * `click` = geschlungene Brezeln insgesamt.
+   */
   threshold: number;
   /** Preis in Brezeln. */
   cost: number;
@@ -24,7 +27,21 @@ export interface Upgrade {
   source?: BuildingId;
   /** … so viel Prozent mehr. */
   percent?: number;
+  /** Klick-Verbesserung: Prozent der Produktion, die jeder Klick zusätzlich bringt (#880). */
+  clickPercent?: number;
+  /** Klick-Verbesserung: Grundwert je Klick wird mit dieser Zahl malgenommen. */
+  clickBase?: number;
 }
+
+/** Klick-Verbesserungen (#880): ein Klick wächst mit dem Dorf. Die Kennungen stehen in gespeicherten Ständen. */
+const CLICK_UPGRADES: readonly Upgrade[] = [
+  { id: 'click-1', kind: 'click', name: 'Flinke Finger', text: 'Jede geschlungene Brezel zählt doppelt.', threshold: 25, cost: 100, clickBase: 2 },
+  { id: 'click-2', kind: 'click', name: 'Bäckerdaumen', text: 'Jeder Klick bringt zusätzlich 1 % deiner Produktion.', threshold: 100, cost: 2_000, clickPercent: 1 },
+  { id: 'click-3', kind: 'click', name: 'Schlingbrett aus Ahorn', text: 'Jeder Klick bringt zusätzlich 1 % deiner Produktion.', threshold: 500, cost: 50_000, clickPercent: 1 },
+  { id: 'click-4', kind: 'click', name: 'Goldene Teigkarte', text: 'Jeder Klick bringt zusätzlich 2 % deiner Produktion.', threshold: 2_000, cost: 5_000_000, clickPercent: 2 },
+  { id: 'click-5', kind: 'click', name: 'Meisterbrief der Bäckerzunft', text: 'Jeder Klick bringt zusätzlich 2 % deiner Produktion.', threshold: 5_000, cost: 500_000_000, clickPercent: 2 },
+  { id: 'click-6', kind: 'click', name: 'Hand des Hofbäckers', text: 'Jeder Klick bringt zusätzlich 4 % deiner Produktion.', threshold: 10_000, cost: 50_000_000_000, clickPercent: 4 },
+];
 
 /** Schwellen und Preisfaktoren der drei Verbesserungen je Gebäude. */
 export const UPGRADE_TIERS: readonly { threshold: number; costFactor: number }[] = [
@@ -87,6 +104,7 @@ export const UPGRADES: readonly Upgrade[] = [
     source: s.source,
     percent: s.percent,
   })),
+  ...CLICK_UPGRADES,
 ];
 
 const BY_ID = new Map(UPGRADES.map((u) => [u.id, u]));

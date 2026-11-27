@@ -22,6 +22,7 @@ import {
   rankOf,
   rise,
   canBuyUpgrade,
+  clickValue,
   guildDayUntil,
   hasUpgrade,
   upgradeAvailable,
@@ -162,9 +163,10 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const stock = balance(state);
   const rate = production(state, now);
   const clicks = totalClicks(state);
+  const perClick = clickValue(state, now);
 
   const knead = () => {
-    updateBrezelbach((s) => click(s, device));
+    updateBrezelbach((s) => click(s, device, Date.now()));
     setPulse((n) => n + 1);
     // Bei schnellem Tippen nicht jeden Klick vertonen.
     const t = performance.now();
@@ -316,7 +318,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               className="bzb-knead"
               data-kns-autofocus
               data-kns-id="knead"
-              aria-label="Brezel schlingen: eine Brezel mehr"
+              aria-label={perClick > 1 ? `Brezel schlingen: +${formatPretzels(perClick)} Brezeln` : 'Brezel schlingen: eine Brezel mehr'}
               onClick={knead}
             >
               <span key={pulse} className={`bzb-knead-art${pulse > 0 ? ' bzb-knead-pop' : ''}${salted ? ' bzb-knead-salt' : ''}`} aria-hidden="true">
@@ -326,7 +328,10 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                 Antippen: Brezel schlingen
               </span>
             </button>
-            <p className="bzb-clicks">{clicks === 1 ? '1 Brezel geschlungen' : `${formatPretzels(clicks)} Brezeln geschlungen`}</p>
+            <p className="bzb-clicks">
+              {clicks === 1 ? '1 Brezel geschlungen' : `${formatPretzels(clicks)} Brezeln geschlungen`}
+              {perClick > 1 ? ` · +${formatPretzels(perClick)} je Brezel` : ''}
+            </p>
           </section>
 
           <KnsSection title="Der Ausrufer" hint="Jeden Tag ein neuer Auftrag – wer ihn nicht schafft, verpasst nichts.">
@@ -396,7 +401,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                   <KnsListItem
                     key={building.id}
                     focusId={`building:${building.id}`}
-                    leading={buildingArt(building)}
+                    leading={building ? buildingArt(building) : <BrezelbachArt kind="pretzel" />}
                     title={count > 0 ? `${building.name} · ${count}` : building.name}
                     meta={count > 0 ? `backt ${formatRate(buildingRate(state, building.id) * count)}` : `${formatRate(buildingRate(state, building.id))} je Stück`}
                     trailing={<span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{formatPretzels(price)} 🥨</span>}
@@ -411,17 +416,17 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
           </KnsSection>
 
           {(upgrades.length > 0 || boughtUpgrades.length > 0) && (
-            <KnsSection title="Verbesserungen" hint="Jede Verbesserung lässt eine Gebäudeart mehr backen.">
+            <KnsSection title="Verbesserungen" hint="Jede Verbesserung lässt eine Gebäudeart oder deine Hände mehr backen.">
               {upgrades.length > 0 && (
                 <KnsList className="bzb-upgrades">
                   {upgrades.map((u) => {
                     const affordable = canBuyUpgrade(state, u.id);
-                    const building = BUILDINGS.find((b) => b.id === u.building)!;
+                    const building = BUILDINGS.find((b) => b.id === u.building);
                     return (
                       <KnsListItem
                         key={u.id}
                         focusId={`upgrade:${u.id}`}
-                        leading={buildingArt(building)}
+                        leading={building ? buildingArt(building) : <BrezelbachArt kind="pretzel" />}
                         title={u.name}
                         meta={u.text}
                         trailing={<span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{formatPretzels(u.cost)} 🥨</span>}

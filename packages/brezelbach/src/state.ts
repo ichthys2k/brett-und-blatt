@@ -204,7 +204,7 @@ export function buildingRate(state: BrezelbachState, id: BuildingId): number {
   let factor = 1;
   let percent = 0;
   for (const u of UPGRADES) {
-    if (u.building !== id || !hasUpgrade(state, u.id)) continue;
+    if (u.building === undefined || u.building !== id || !hasUpgrade(state, u.id)) continue;
     if (u.kind === 'building') factor *= 2;
     else if (u.source && u.percent) percent += u.percent * owned(state, u.source);
   }
@@ -254,10 +254,23 @@ export function buy(state: BrezelbachState, deviceId: string, id: BuildingId, am
   return next;
 }
 
-/** Eine Brezel schlingen. */
-export function click(state: BrezelbachState, deviceId: string): BrezelbachState {
+/** Brezeln, die ein Klick jetzt bringt (#880): Grundwert mal Klick-Verbesserungen plus Anteil an der Produktion. */
+export function clickValue(state: BrezelbachState, now?: number): number {
+  let base = CLICK_VALUE;
+  let percent = 0;
+  for (const u of UPGRADES) {
+    if (u.kind !== 'click' || !hasUpgrade(state, u.id)) continue;
+    base *= u.clickBase ?? 1;
+    percent += u.clickPercent ?? 0;
+  }
+  return base + (percent > 0 ? (production(state, now) * percent) / 100 : 0);
+}
+
+/** Eine Brezel schlingen. Mit `now` zählen laufende Zunfttage beim Klickwert mit. */
+export function click(state: BrezelbachState, deviceId: string, now?: number): BrezelbachState {
+  const value = clickValue(state, now);
   const { next, ledger } = withLedger(state, deviceId);
-  ledger.earned += CLICK_VALUE;
+  ledger.earned += value;
   ledger.clicks += 1;
   return next;
 }
@@ -390,9 +403,15 @@ export function startGuildDay(state: BrezelbachState, deviceId: string, guild: G
   return next;
 }
 
-/** Ist die Verbesserung freigeschaltet (genug Gebäude) und noch nicht gekauft? */
+/** Fortschritt, an dem die Schwelle einer Verbesserung gemessen wird (je nach Art Stück oder Klicks). */
+export function unlockProgress(state: BrezelbachState, upgrade: Upgrade): number {
+  if (upgrade.kind === 'click') return totalClicks(state);
+  return upgrade.building ? owned(state, upgrade.building) : 0;
+}
+
+/** Ist die Verbesserung freigeschaltet (genug Gebäude bzw. Klicks) und noch nicht gekauft? */
 export function upgradeAvailable(state: BrezelbachState, upgrade: Upgrade): boolean {
-  return !hasUpgrade(state, upgrade.id) && owned(state, upgrade.building) >= upgrade.threshold;
+  return !hasUpgrade(state, upgrade.id) && unlockProgress(state, upgrade) >= upgrade.threshold;
 }
 
 export function canBuyUpgrade(state: BrezelbachState, id: string): boolean {
