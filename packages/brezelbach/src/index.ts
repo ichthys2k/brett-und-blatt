@@ -7,6 +7,7 @@
 export * from './buildings';
 export * from './guildDays';
 export * from './rights';
+export * from './privileges';
 export * from './herald';
 export * from './upgrades';
 export * from './residents';

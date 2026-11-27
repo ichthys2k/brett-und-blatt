@@ -1,4 +1,16 @@
 import {
+  MAX_RANK,
+  PRIVILEGES,
+  buyPrivilege,
+  canBuyPrivilege,
+  hasPrivilege,
+  jubileesOf,
+  needFor,
+  rankFactor,
+  sealsFor,
+  seals,
+  stageOf,
+  upgradeCost,
   claimGolden,
   glazeFactor,
   stampOverview,
@@ -247,15 +259,16 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
 
   // Stadtrecht (#843): freiwilliger Aufstieg, das Backen beginnt neu, der Bonus bleibt.
   const rank = rankOf(state);
-  const city = CITY_RANKS[rank]!;
-  const nextCity = CITY_RANKS[rank + 1];
+  const city = CITY_RANKS[stageOf(rank)]!;
+  const nextCity = rank < MAX_RANK ? CITY_RANKS[rank + 1] : undefined;
+  const jubilee = rank >= MAX_RANK;
   const mayRise = canRise(state);
   const ascend = async () => {
-    if (!nextCity) return;
+    const gain = jubilee ? 10 : 25;
     const ok = await askConfirm({
-      title: `Zum ${nextCity.name} aufsteigen?`,
-      text: 'Das Backen beginnt neu: Vorrat, Gebäude und Verbesserungen fangen wieder an. Dafür backt jedes Gebäude dauerhaft 25 % mehr. Bewohner und Stempel bleiben, und alle Zünfte feiern ein Brezelfest.',
-      action: `Aufsteigen`,
+      title: jubilee ? 'Jubiläumsfest feiern?' : `Zum ${nextCity?.name ?? ''} aufsteigen?`,
+      text: `Das Backen beginnt neu: Vorrat, Gebäude und Verbesserungen fangen wieder an. Dafür backt jedes Gebäude dauerhaft ${gain} % mehr. Bewohner, Stempel und Privilegien bleiben, und alle Zünfte feiern ein Brezelfest. Dafür bekommst du ${sealsFor(rank + 1)} Siegel für die Privilegien des Königs.`,
+      action: jubilee ? 'Feiern' : 'Aufsteigen',
     });
     if (!ok) return;
     const before = updateBrezelbach((s) => tick(s, device, Date.now()).state);
@@ -304,7 +317,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   // Zunfttage (#834): laufende, mit Restzeit und den Gebäuden der Zunft.
   const guildDays = GUILDS.map((guild) => ({ guild, left: guildDayUntil(state, guild.id) - now, buildings: BUILDINGS.filter((b) => b.guild === guild.id) })).filter((g) => g.left > 0);
   // Verbesserungen (#835): freigeschaltete, noch nicht gekaufte, die günstigsten zuerst.
-  const upgrades = UPGRADES.filter((u) => upgradeAvailable(state, u)).sort((a, b) => a.cost - b.cost);
+  const upgrades = UPGRADES.filter((u) => upgradeAvailable(state, u)).sort((a, b) => upgradeCost(state, a) - upgradeCost(state, b));
+  const privilegeSeals = seals(state);
   const boughtUpgrades = UPGRADES.filter((u) => hasUpgrade(state, u.id));
   const guildKey = guildDays.map(({ guild }) => `${guild.id}:${guildDayUntil(state, guild.id)}`).join(',');
   useEffect(() => {
@@ -354,8 +368,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
           )}
 
           {fest !== null && (
-            <KnsBanner className="bzb-away" tone="success" title={`Brezelfest! Brezelbach ist jetzt ein ${CITY_RANKS[fest]?.name ?? ''}.`} onClose={() => setFest(null)}>
-              {CITY_RANKS[fest]?.text} Alle Zünfte feiern einen Zunfttag, und jedes Gebäude backt dauerhaft mehr.
+            <KnsBanner className="bzb-away" tone="success" title={fest > MAX_RANK ? `Jubiläumsfest! Brezelbach feiert sein ${jubileesOf(fest)}. Jubiläum.` : `Brezelfest! Brezelbach ist jetzt ein ${CITY_RANKS[fest]?.name ?? ''}.`} onClose={() => setFest(null)}>
+              {fest > MAX_RANK ? 'König Nobel lässt die Glocken läuten.' : CITY_RANKS[fest]?.text} Alle Zünfte feiern einen Zunfttag, und jedes Gebäude backt dauerhaft mehr.
             </KnsBanner>
           )}
 
@@ -418,21 +432,50 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
           </KnsSection>
 
           {(rank > 0 || mayRise || eraEarned(state) >= (CITY_RANKS[1]?.need ?? Infinity) / 100) && (
-            <KnsSection title="Stadtrecht" hint={`${city.emoji} ${city.name}${rank > 0 ? ` – alle Gebäude backen ${rank * 25} % mehr` : ''}`}>
-              {nextCity ? (
+            <KnsSection title="Stadtrecht" hint={`${city.emoji} ${city.name}${rank > 0 ? ` – alle Gebäude backen ${Math.round((rankFactor(rank) - 1) * 100)} % mehr` : ''}${jubileesOf(rank) > 0 ? ` · ${jubileesOf(rank)}. Jubiläum` : ''}`}>
+              {nextCity || jubilee ? (
                 <div className="bzb-earn">
                   <p>
-                    {mayRise
-                      ? `Brezelbach darf zum ${nextCity.name} aufsteigen! Das Backen beginnt dann neu, dafür backt jedes Gebäude dauerhaft 25 % mehr.`
-                      : `Backst du in diesem Abschnitt ${formatPretzels(nextCity.need)} Brezeln, darf Brezelbach zum ${nextCity.name} aufsteigen – bisher ${formatPretzels(eraEarned(state))}. Es eilt nicht.`}
+                    {jubilee
+                      ? `Brezelbach ist Residenzstadt. Mit jedem Jubiläumsfest backt jedes Gebäude dauerhaft 10 % mehr – ${jubileesOf(rank) + 1}. Jubiläum bei ${formatPretzels(needFor(rank + 1))} Brezeln (bisher ${formatPretzels(eraEarned(state))}).`
+                      : mayRise
+                        ? `Brezelbach darf zum ${nextCity!.name} aufsteigen! Das Backen beginnt dann neu, dafür backt jedes Gebäude dauerhaft 25 % mehr.`
+                        : `Backst du in diesem Abschnitt ${formatPretzels(nextCity!.need)} Brezeln, darf Brezelbach zum ${nextCity!.name} aufsteigen – bisher ${formatPretzels(eraEarned(state))}. Es eilt nicht.`}
                   </p>
                   <KnsButton variant="primary" data-kns-id="rise" disabled={!mayRise} onClick={() => void ascend()}>
-                    {`Zum ${nextCity.name} aufsteigen`}
+                    {jubilee ? 'Jubiläumsfest feiern' : `Zum ${nextCity!.name} aufsteigen`}
                   </KnsButton>
                 </div>
-              ) : (
-                <p className="bzb-hidden">Brezelbach ist die Residenzstadt – höher hinaus geht es nicht. Alle Gebäude backen dauerhaft doppelt.</p>
-              )}
+              ) : null}
+            </KnsSection>
+          )}
+
+          {rank > 0 && (
+            <KnsSection title="Privilegien des Königs" hint={`Du hast ${privilegeSeals} Siegel 📜. Privilegien bleiben für immer, auch nach jedem Aufstieg.`}>
+              <KnsList className="bzb-privileges">
+                {PRIVILEGES.map((p) => {
+                  const got = hasPrivilege(state, p.id);
+                  const affordable = canBuyPrivilege(state, p.id);
+                  return (
+                    <KnsListItem
+                      key={p.id}
+                      focusId={`privilege:${p.id}`}
+                      leading={got ? '✅' : '📜'}
+                      title={p.name}
+                      meta={p.text}
+                      trailing={got ? '✅' : <span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{p.cost} 📜</span>}
+                      disabled={got || !affordable}
+                      onActivate={() => {
+                        if (updateBrezelbach((s) => buyPrivilege(s, device, p.id)) !== state) {
+                          sound.play('poker-call');
+                          passSyncSoon(5000);
+                        }
+                      }}
+                      label={got ? `${p.name}: ${p.text} – schon gekauft` : `${p.name} kaufen für ${p.cost} Siegel: ${p.text}${affordable ? '' : ' – noch zu wenig Siegel'}`}
+                    />
+                  );
+                })}
+              </KnsList>
             </KnsSection>
           )}
 
@@ -483,10 +526,10 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                         leading={building ? buildingArt(building) : u.kind === 'village' ? '🏛️' : <BrezelbachArt kind="pretzel" />}
                         title={u.name}
                         meta={u.text}
-                        trailing={<span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{formatPretzels(u.cost)} 🥨</span>}
+                        trailing={<span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{formatPretzels(upgradeCost(state, u))} 🥨</span>}
                         onActivate={() => purchaseUpgrade(u.id)}
                         disabled={!affordable}
-                        label={`${u.name} kaufen für ${formatPretzels(u.cost)} Brezeln: ${u.text}${affordable ? '' : ' – noch zu wenig im Vorrat'}`}
+                        label={`${u.name} kaufen für ${formatPretzels(upgradeCost(state, u))} Brezeln: ${u.text}${affordable ? '' : ' – noch zu wenig im Vorrat'}`}
                       />
                     );
                   })}

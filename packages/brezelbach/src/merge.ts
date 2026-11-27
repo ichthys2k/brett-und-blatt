@@ -40,11 +40,13 @@ function mergeImports(a: DeviceLedger, b: DeviceLedger): string[] | undefined {
 }
 
 /** Lebenszähler und -mengen (#881): Zähler größerer Wert, Mengen vereinigt – in beiden Zweigen von `mergeLedger`. */
-function mergeLifetime(a: DeviceLedger, b: DeviceLedger): Pick<DeviceLedger, 'heraldCount' | 'gamesEver' | 'goldenCount'> {
+function mergeLifetime(a: DeviceLedger, b: DeviceLedger): Pick<DeviceLedger, 'heraldCount' | 'gamesEver' | 'goldenCount' | 'privileges'> {
   const heraldCount = Math.max(a.heraldCount ?? 0, b.heraldCount ?? 0);
   const gamesEver = [...new Set([...(a.gamesEver ?? []), ...(b.gamesEver ?? [])])].sort().slice(0, GAMES_EVER_LIMIT);
+  const privileges: Record<string, 1> = {};
+  for (const id of new Set([...Object.keys(a.privileges ?? {}), ...Object.keys(b.privileges ?? {})])) privileges[id] = 1;
   const goldenCount = Math.max(a.goldenCount ?? 0, b.goldenCount ?? 0);
-  return { ...(goldenCount > 0 ? { goldenCount } : {}), ...(heraldCount > 0 ? { heraldCount } : {}), ...(gamesEver.length > 0 ? { gamesEver } : {}) };
+  return { ...(Object.keys(privileges).length > 0 ? { privileges } : {}), ...(goldenCount > 0 ? { goldenCount } : {}), ...(heraldCount > 0 ? { heraldCount } : {}), ...(gamesEver.length > 0 ? { gamesEver } : {}) };
 }
 
 function mergeLedger(a: DeviceLedger | undefined, b: DeviceLedger | undefined): DeviceLedger {
@@ -106,6 +108,7 @@ function structuredCloneLedger(l: DeviceLedger): DeviceLedger {
     ...(l.herald ? { herald: [...l.herald] } : {}),
     ...(l.imports ? { imports: [...l.imports] } : {}),
     ...(l.gamesEver ? { gamesEver: [...l.gamesEver] } : {}),
+    ...(l.privileges ? { privileges: { ...l.privileges } } : {}),
     ...(l.kept ? { kept: { ...l.kept, bought: { ...l.kept.bought }, upgrades: { ...l.kept.upgrades }, guilds: { ...l.kept.guilds } } } : {}),
   };
 }

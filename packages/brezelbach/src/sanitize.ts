@@ -1,6 +1,7 @@
 import { GUILDS, isBuildingId, type BuildingId, type GuildId } from './buildings';
 import { isUpgradeId } from './upgrades';
-import { MAX_RANK } from './rights';
+import { MAX_ERA } from './rights';
+import { isPrivilegeId } from './privileges';
 import { CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, STATE_VERSION, createBrezelbach, pruneDays, pruneHerald, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
 
 /*
@@ -68,13 +69,18 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
     const days = pruneHerald(raw.herald.filter((d): d is string => typeof d === 'string' && DAY.test(d)));
     if (days.length > 0) ledger.herald = days;
   }
+  if (isRecord(raw.privileges)) {
+    const privileges: Record<string, 1> = {};
+    for (const [id, n] of Object.entries(raw.privileges)) if (isPrivilegeId(id) && count(n) > 0) privileges[id] = 1;
+    if (Object.keys(privileges).length > 0) ledger.privileges = privileges;
+  }
   if (count(raw.goldenCount) > 0) ledger.goldenCount = count(raw.goldenCount);
   if (count(raw.heraldCount) > 0) ledger.heraldCount = count(raw.heraldCount);
   if (Array.isArray(raw.gamesEver)) {
     const ids = [...new Set(raw.gamesEver.filter(validId))].sort().slice(0, GAMES_EVER_LIMIT);
     if (ids.length > 0) ledger.gamesEver = ids;
   }
-  const rank = Math.min(MAX_RANK, count(raw.rank));
+  const rank = Math.min(MAX_ERA, count(raw.rank));
   if (rank > 0) ledger.rank = rank;
   const kept = sanitizeKept(raw.kept);
   if (kept) ledger.kept = kept;
