@@ -1,0 +1,53 @@
+{
+  "beschreibung": "Brezelbach P3 (#836): Porträts der Bewohner, die mit dem Dorf einziehen (Album-Kapitel „Brezelbach“). Ausrufer, Abt, König und Narr kommen aus marktplatz-figuren.json; hier die sechs Händlerfamilien und der Drache vom Drachenofen. Je Motiv eine Variante mit dem Flash-Modell.",
+  "stil": "Painterly warm baroque oil portrait of a whimsical storybook animal character of a fairy-tale kingdom, in the style of the reference images: warm candlelight, rich fabric textures, dark warm background with subtle damask pattern, warm gold and deep colours, detailed expressive friendly face with a clever twinkle, humorous but dignified, suitable for children. Bust portrait facing the viewer, head and shoulders fully inside the image, centred with space around so it can be cropped to a circle. No text, no letters, no numbers, no watermark.",
+  "ohne": "text, letters, numbers, readable numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, playing-card layout, weapons, scary or aggressive expression",
+  "referenzen": [
+    "packages/games/marketplace/src/ui/figures/herald.webp",
+    "packages/games/marketplace/src/ui/figures/abbot.webp"
+  ],
+  "format": "1:1",
+  "groesse": [
+    256,
+    256
+  ],
+  "qualitaet": 80,
+  "ziel": "apps/web/src/assets/brezelbach/bewohner",
+  "motive": [
+    {
+      "id": "dachs",
+      "titel": "Müller Dachs",
+      "prompt": "A friendly anthropomorphic badger miller with a flour-dusted cap and linen apron, holding a small sack of flour, a little flour on his nose."
+    },
+    {
+      "id": "fuchs",
+      "titel": "Krämerin Fuchs",
+      "prompt": "A clever, kind anthropomorphic vixen shopkeeper in a green market dress with a shawl, holding a small set of brass scales, a basket of pretzels at her side."
+    },
+    {
+      "id": "igel",
+      "titel": "Imker Igel",
+      "prompt": "A cheerful little anthropomorphic hedgehog beekeeper wearing a wide-brimmed straw hat with a light veil pushed back, holding a honey pot, two tiny friendly bees nearby."
+    },
+    {
+      "id": "gans",
+      "titel": "Bäckerin Gans",
+      "prompt": "A warm, motherly anthropomorphic goose baker in a white bonnet and baker's apron, proudly holding a fresh golden pretzel."
+    },
+    {
+      "id": "biber",
+      "titel": "Baumeister Biber",
+      "prompt": "A sturdy, good-natured anthropomorphic beaver bridge builder in a leather work vest with a carpenter's pencil behind his ear, holding a wooden mallet and a rolled-up plan without any writing."
+    },
+    {
+      "id": "eule",
+      "titel": "Schreiberin Eule",
+      "prompt": "A wise, gentle anthropomorphic owl scribe in a dark blue scholar's robe with small round spectacles, holding a quill and an old closed book."
+    },
+    {
+      "id": "drache",
+      "titel": "Der Ofendrache",
+      "prompt": "A small, friendly copper-red dragon with a round belly and big kind eyes, wearing a tiny baker's cap, a warm glow of embers in the background, cute and not scary at all."
+    }
+  ]
+}

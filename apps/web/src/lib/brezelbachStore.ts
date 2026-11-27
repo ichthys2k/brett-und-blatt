@@ -87,3 +87,23 @@ export function brezelbachSummary(state: BrezelbachState): string {
   const rate = production(state);
   return rate > 0 ? `${formatPretzels(balance(state))} 🥨 · ${formatRate(rate)}` : 'Der Emoji-Clicker von Brett & Blatt';
 }
+
+/** Schon gemeldete Erfolge (#837), je Pass; nur für die Meldung „Neuer Stempel“, nicht abgeglichen. */
+export const BREZELBACH_SEEN_KEY = 'brett-und-blatt:brezelbach-erfolge';
+
+export function loadSeenAchievements(): string[] {
+  try {
+    const raw: unknown = JSON.parse(window.localStorage.getItem(BREZELBACH_SEEN_KEY) ?? '[]');
+    return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string').slice(0, 100) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveSeenAchievements(ids: readonly string[]): void {
+  try {
+    window.localStorage.setItem(BREZELBACH_SEEN_KEY, JSON.stringify(ids));
+  } catch {
+    // Speicher gesperrt: dann wird ein Stempel womöglich noch einmal gemeldet.
+  }
+}

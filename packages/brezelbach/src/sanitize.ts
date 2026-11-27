@@ -1,4 +1,5 @@
-import { isBuildingId, type BuildingId } from './buildings';
+import { GUILDS, isBuildingId, type BuildingId, type GuildId } from './buildings';
+import { isUpgradeId } from './upgrades';
 import { CREDITED_LIMIT, DEVICES_LIMIT, STATE_VERSION, createBrezelbach, pruneDays, type BrezelbachState, type DayLog, type DeviceLedger } from './state';
 
 /*
@@ -46,6 +47,16 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
   if (isRecord(raw.days)) {
     for (const [day, log] of Object.entries(raw.days)) if (DAY.test(day)) ledger.days[day] = sanitizeDay(log);
     ledger.days = pruneDays(ledger.days);
+  }
+  if (isRecord(raw.guildUntil)) {
+    const until: Partial<Record<GuildId, number>> = {};
+    for (const g of GUILDS) if (amount(raw.guildUntil[g.id]) > 0) until[g.id] = amount(raw.guildUntil[g.id]);
+    if (Object.keys(until).length > 0) ledger.guildUntil = until;
+  }
+  if (isRecord(raw.upgrades)) {
+    const ups: Record<string, number> = {};
+    for (const [id, n] of Object.entries(raw.upgrades)) if (isUpgradeId(id) && count(n) > 0) ups[id] = 1;
+    if (Object.keys(ups).length > 0) ledger.upgrades = ups;
   }
   return ledger;
 }

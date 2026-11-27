@@ -1,6 +1,18 @@
 import {
   BUILDINGS,
+  GUILDS,
   OFFLINE_CAP_SECONDS,
+  ACHIEVEMENTS,
+  RESIDENTS,
+  earnedAchievements,
+  arrivedResidents,
+  UPGRADES,
+  buildingRate,
+  buyUpgrade,
+  canBuyUpgrade,
+  guildDayUntil,
+  hasUpgrade,
+  upgradeAvailable,
   balance,
   buy,
   canBuy,
@@ -19,11 +31,15 @@ import { KnsBanner, KnsButton, KnsList, KnsListItem, KnsPage, KnsSection } from 
 import { useEffect, useRef, useState } from 'react';
 import { deviceCounterId } from '../../lib/deviceCounter';
 import { passSyncSoon } from '../../lib/playerPass';
-import { updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
+import { useGameMusic } from '../../lib/music';
+import { sound } from '../../lib/sound';
+import { loadSeenAchievements, saveSeenAchievements, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { useInitialFocus } from '../useInitialFocus';
-import { BrezelbachArt, buildingArt } from './art';
+import { BrezelbachArt, buildingArt, residentArt } from './art';
+import { ALBUM_KEY, sanitizeAlbum } from '../../lib/album';
+import { saveFinds } from '../../lib/passRecorder';
 import './brezelbach.css';
 
 /** Ab dieser Pause zeigt die Seite „Während du weg warst“. */
@@ -57,7 +73,12 @@ export function ConsoleBrezelbach() {
   const state = useBrezelbach();
   const [away, setAway] = useState<AwayNotice | null>(null);
   const [pulse, setPulse] = useState(0);
+  const [newcomers, setNewcomers] = useState<string[]>([]);
+  const [newStamps, setNewStamps] = useState<string[]>([]);
   useInitialFocus(ref, 'brezelbach', true, true);
+  // Klänge (#838): vorhandene aus dem Katalog; Musik aus der Narrenhof-Playlist (`music.json`).
+  useGameMusic('brezelbach');
+  const lastPop = useRef(0);
 
   // Beim Öffnen den Ertrag seit dem letzten Besuch gutschreiben, danach jede Sekunde.
   useEffect(() => {
@@ -82,21 +103,87 @@ export function ConsoleBrezelbach() {
     };
   }, [device]);
 
+  // Bewohner (#836): Wer neu eingezogen ist, kommt ins Album (Kapitel „brezelbach“) und wird einmal gemeldet.
+  const arrived = arrivedResidents(state);
+  const arrivedKey = arrived.join(',');
+  const saved = useRef<string | null>(null);
+  useEffect(() => {
+    if (saved.current === arrivedKey || arrived.length === 0) return;
+    const first = saved.current === null;
+    saved.current = arrivedKey;
+    let known: string[] = [];
+    try {
+      known = Object.keys(sanitizeAlbum(JSON.parse(window.localStorage.getItem(ALBUM_KEY) ?? 'null')).brezelbach?.found ?? {});
+    } catch {
+      known = [];
+    }
+    const fresh = arrived.filter((id) => !known.includes(id));
+    if (fresh.length === 0) return;
+    saveFinds('brezelbach', RESIDENTS.length, fresh);
+    // Beim Öffnen der Seite nur melden, wer seit dem letzten Besuch dazukam; danach jeden Einzug.
+    setNewcomers((list) => [...(first ? [] : list), ...fresh]);
+    sound.play('nh-herold');
+  }, [arrivedKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Erfolge (#837): neue einmal melden.
+  const earned = earnedAchievements(state);
+  const earnedKey = earned.join(',');
+  useEffect(() => {
+    const seen = loadSeenAchievements();
+    const fresh = earned.filter((id) => !seen.includes(id));
+    if (fresh.length === 0) return;
+    saveSeenAchievements([...seen, ...fresh]);
+    setNewStamps((list) => [...list, ...fresh]);
+    sound.play('nh-hoftag');
+  }, [earnedKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const now = Date.now();
   const stock = balance(state);
-  const rate = production(state);
+  const rate = production(state, now);
   const clicks = totalClicks(state);
 
   const knead = () => {
     updateBrezelbach((s) => click(s, device));
     setPulse((n) => n + 1);
+    // Bei schnellem Tippen nicht jeden Klick vertonen.
+    const t = performance.now();
+    if (t - lastPop.current > 120) {
+      lastPop.current = t;
+      sound.play('fs-pop');
+    }
   };
 
   const purchase = (building: Building) => {
     // Vor dem Kauf die laufende Sekunde gutschreiben, damit der Preis mit dem aktuellen Vorrat verglichen wird.
-    updateBrezelbach((s) => buy(tick(s, device, Date.now()).state, device, building.id));
+    const before = updateBrezelbach((s) => tick(s, device, Date.now()).state);
+    if (updateBrezelbach((s) => buy(s, device, building.id)) !== before) sound.play('poker-call');
     // Käufe bald mit den anderen Geräten abgleichen (Klicks und Produktion beim Verlassen der Seite).
     passSyncSoon(5000);
   };
+
+  const purchaseUpgrade = (id: string) => {
+    const before = updateBrezelbach((s) => tick(s, device, Date.now()).state);
+    if (updateBrezelbach((s) => buyUpgrade(s, device, id)) !== before) sound.play('poker-call');
+    passSyncSoon(5000);
+  };
+
+  // Zunfttage (#834): laufende, mit Restzeit und den Gebäuden der Zunft.
+  const guildDays = GUILDS.map((guild) => ({ guild, left: guildDayUntil(state, guild.id) - now, buildings: BUILDINGS.filter((b) => b.guild === guild.id) })).filter((g) => g.left > 0);
+  // Verbesserungen (#835): freigeschaltete, noch nicht gekaufte, die günstigsten zuerst.
+  const upgrades = UPGRADES.filter((u) => upgradeAvailable(state, u)).sort((a, b) => a.cost - b.cost);
+  const boughtUpgrades = UPGRADES.filter((u) => hasUpgrade(state, u.id));
+  const guildKey = guildDays.map(({ guild }) => `${guild.id}:${guildDayUntil(state, guild.id)}`).join(',');
+  useEffect(() => {
+    if (!guildKey) return;
+    try {
+      const rung = window.sessionStorage.getItem('bub.brezelbach.glocke') ?? '';
+      const fresh = guildKey.split(',').some((entry) => !rung.split(',').includes(entry));
+      window.sessionStorage.setItem('bub.brezelbach.glocke', guildKey);
+      if (fresh) sound.play('ansage-glocke');
+    } catch {
+      // ohne Speicher klingt die Glocke nicht
+    }
+  }, [guildKey]);
 
   const list = visibleBuildings((b) => owned(state, b.id) > 0);
   const hidden = BUILDINGS.length - list.length;
@@ -112,6 +199,18 @@ export function ConsoleBrezelbach() {
               {away.capped
                 ? `Deine Backstube hat ${formatDuration(OFFLINE_CAP_SECONDS)} lang gebacken – länger backen die Öfen ohne dich nicht.`
                 : `Deine Backstube hat ${formatDuration(away.seconds)} lang gebacken.`}
+            </KnsBanner>
+          )}
+
+          {newcomers.length > 0 && (
+            <KnsBanner className="bzb-away" tone="success" title={`Hört, hört! ${newcomers.map((id) => RESIDENTS.find((r) => r.id === id)?.name).join(', ')} ${newcomers.length === 1 ? 'ist' : 'sind'} in Brezelbach eingezogen.`} onClose={() => setNewcomers([])}>
+              Im Sammelalbum deines Passes steht jetzt ein neuer Platz.
+            </KnsBanner>
+          )}
+
+          {newStamps.length > 0 && (
+            <KnsBanner className="bzb-away" tone="success" title={`Neuer Stempel: ${newStamps.map((id) => ACHIEVEMENTS.find((a) => a.id === id)?.name).join(', ')}`} onClose={() => setNewStamps([])}>
+              Er steht jetzt in deinem Pass bei den Stempeln.
             </KnsBanner>
           )}
 
@@ -142,6 +241,23 @@ export function ConsoleBrezelbach() {
             <p className="bzb-clicks">{clicks === 1 ? '1 Brezel geschlungen' : `${formatPretzels(clicks)} Brezeln geschlungen`}</p>
           </section>
 
+          {guildDays.length > 0 && (
+            <KnsSection title="Zunfttage" hint="Eine Partie aus der Rubrik einer Zunft lässt ihre Gebäude eine Weile doppelt backen.">
+              <KnsList className="bzb-guilddays">
+                {guildDays.map(({ guild, left, buildings }) => (
+                  <KnsListItem
+                    key={guild.id}
+                    leading="🎉"
+                    title={guild.name}
+                    meta={`Zunfttag: ${buildings.map((b) => b.name).join(', ')} ×2`}
+                    label={`Zunfttag der ${guild.name}: ${buildings.map((b) => b.name).join(', ')} backen doppelt, noch ${formatDuration(left / 1000)}`}
+                    trailing={`noch ${formatDuration(left / 1000)}`}
+                  />
+                ))}
+              </KnsList>
+            </KnsSection>
+          )}
+
           <KnsSection title="Gebäude" hint="Jedes Gebäude backt von selbst. Jedes weitere Stück derselben Art kostet etwas mehr.">
             <KnsList className="bzb-buildings">
               {list.map((building) => {
@@ -154,7 +270,7 @@ export function ConsoleBrezelbach() {
                     focusId={`building:${building.id}`}
                     leading={buildingArt(building)}
                     title={count > 0 ? `${building.name} · ${count}` : building.name}
-                    meta={count > 0 ? `backt ${formatRate(building.rate * count)}` : `${formatRate(building.rate)} je Stück`}
+                    meta={count > 0 ? `backt ${formatRate(buildingRate(state, building.id) * count)}` : `${formatRate(buildingRate(state, building.id))} je Stück`}
                     trailing={<span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{formatPretzels(price)} 🥨</span>}
                     onActivate={() => purchase(building)}
                     disabled={!affordable}
@@ -166,9 +282,73 @@ export function ConsoleBrezelbach() {
             {hidden > 0 && <p className="bzb-hidden">Noch {hidden} Gebäude warten darauf, entdeckt zu werden.</p>}
           </KnsSection>
 
+          {(upgrades.length > 0 || boughtUpgrades.length > 0) && (
+            <KnsSection title="Verbesserungen" hint="Jede Verbesserung lässt eine Gebäudeart mehr backen.">
+              {upgrades.length > 0 && (
+                <KnsList className="bzb-upgrades">
+                  {upgrades.map((u) => {
+                    const affordable = canBuyUpgrade(state, u.id);
+                    const building = BUILDINGS.find((b) => b.id === u.building)!;
+                    return (
+                      <KnsListItem
+                        key={u.id}
+                        focusId={`upgrade:${u.id}`}
+                        leading={buildingArt(building)}
+                        title={u.name}
+                        meta={u.text}
+                        trailing={<span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{formatPretzels(u.cost)} 🥨</span>}
+                        onActivate={() => purchaseUpgrade(u.id)}
+                        disabled={!affordable}
+                        label={`${u.name} kaufen für ${formatPretzels(u.cost)} Brezeln: ${u.text}${affordable ? '' : ' – noch zu wenig im Vorrat'}`}
+                      />
+                    );
+                  })}
+                </KnsList>
+              )}
+              {boughtUpgrades.length > 0 && <p className="bzb-hidden">Gekauft: {boughtUpgrades.map((u) => u.name).join(', ')}.</p>}
+            </KnsSection>
+          )}
+
+          <KnsSection title="Bewohner" hint={`${arrived.length} von ${RESIDENTS.length} sind eingezogen.`}>
+            {arrived.length > 0 && (
+              <ul className="bzb-residents">
+                {RESIDENTS.filter((r) => arrived.includes(r.id)).map((r) => (
+                  <li key={r.id} className="bzb-resident">
+                    <span className="bzb-resident-art" aria-hidden="true">
+                      {residentArt(r.id, r.emoji)}
+                    </span>
+                    <span className="bzb-resident-text">
+                      <strong>{r.name}</strong>
+                      <span>{r.text}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {(() => {
+              const next = RESIDENTS.find((r) => !arrived.includes(r.id));
+              return next ? <p className="bzb-hidden">Wer zieht als Nächstes ein? {next.hint}</p> : <p className="bzb-hidden">Alle sind da – Brezelbach ist voller Leben.</p>;
+            })()}
+          </KnsSection>
+
+          <KnsSection title="Erfolge" hint={`${earned.length} von ${ACHIEVEMENTS.length} Stempeln – sie stehen auch in deinem Pass.`}>
+            <ul className="bzb-stamps">
+              {ACHIEVEMENTS.map((a) => {
+                const got = earned.includes(a.id);
+                return (
+                  <li key={a.id} className={got ? 'bzb-stamp bzb-stamp-got' : 'bzb-stamp'} title={`${a.name}: ${a.text}`}>
+                    <span aria-hidden="true">{got ? a.icon : '?'}</span>
+                    <span className="bzb-stamp-name">{got ? a.name : 'Noch offen'}</span>
+                    <span className="bzb-sr">{got ? '' : `${a.name}: ${a.text}`}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </KnsSection>
+
           <KnsSection title="Backzeit verdienen">
             <div className="bzb-earn">
-              <p>Spiele eine Partie, um Backzeit zu verdienen: Nach jeder Partie backt deine Backstube ein paar Minuten extra – auch wenn du verlierst.</p>
+              <p>Spiele eine Partie, um Backzeit zu verdienen: Nach jeder Partie backt deine Backstube ein paar Minuten extra – auch wenn du verlierst. Dazu feiert die Zunft der Rubrik einen Zunfttag: Strategie & Brett die Müller, Mathe die Krämer, Karten und Familienspiele die Wirtsleute, das Bibel-Quiz das Kloster, Narrenhof und Drachenspiel der Hof.</p>
               <KnsButton variant="primary" data-kns-id="to-games" onClick={() => navigate(paths.home)}>
                 Zu den Spielen
               </KnsButton>

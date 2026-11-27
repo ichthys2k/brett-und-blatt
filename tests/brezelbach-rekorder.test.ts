@@ -21,6 +21,7 @@ const { rowsFor } = await import('../apps/web/src/lib/passRecorder');
 const { bakeNoteFor, creditBrezelbach, opponentFor } = await import('../apps/web/src/lib/brezelbachReward');
 const { BREZELBACH_KEY, loadBrezelbach } = await import('../apps/web/src/lib/brezelbachStore');
 const { createPassBook } = await import('../apps/web/src/lib/passes');
+const { guildForGame } = await import('../apps/web/src/lib/brezelbachGuilds');
 const bz = await import('../packages/brezelbach/src');
 
 const NOON = new Date(2026, 10, 26, 12, 0, 0).getTime();
@@ -52,7 +53,7 @@ describe('Backzeit am Partieende (#825)', () => {
     expect(reward.seconds).toBe(Math.round(600 * 1.4));
     expect(reward.pretzels).toBeCloseTo((bz.MIN_PRETZELS_PER_MINUTE * reward.seconds) / 60);
     expect(bz.balance(loadBrezelbach())).toBeCloseTo(reward.pretzels);
-    expect(bakeNoteFor(reward)).toBe('+14 Min. Backzeit = 70 🥨');
+    expect(bakeNoteFor(reward)).toBe('+14 Min. Backzeit = 70 🥨 · Zunfttag der Wirtsleute');
   });
 
   it('Formel: Produktion × Backzeit × Ergebnis × Gegner', () => {
@@ -105,5 +106,18 @@ describe('Backzeit am Partieende (#825)', () => {
     expect(data.get(BREZELBACH_KEY)).toBeUndefined();
     const spectator = rowsFor({ gameId: 'skat', sessionId: 'z', result: { kind: 'win', winners: [0] }, seats: [human, human], endedAt: NOON, durationMs: MIN, online: { yourSeat: null, tournament: false } });
     expect(creditBrezelbach(spectator, [human, human], NOON)).toBeNull();
+  });
+
+  it('Zunfttag: das Spiel startet den Zunfttag seiner Rubrik, nicht nach der Tagesration', () => {
+    expect(guildForGame('chess')).toBe('miller');
+    expect(guildForGame('skat')).toBe('innkeeper');
+    expect(guildForGame('bible-quiz')).toBe('monastery');
+    expect(guildForGame('color-sorter')).toBe('court');
+    expect(guildForGame('gibt-es-nicht')).toBe('innkeeper');
+    const seats = [human, bot('medium')];
+    const reward = creditBrezelbach(rows(seats, { gameId: 'chess' }), seats, NOON)!;
+    expect(reward.guild).toBe('miller');
+    expect(bz.guildDayUntil(loadBrezelbach(), 'miller')).toBe(NOON + bz.GUILD_DAY_MS);
+    expect(bz.guildDayUntil(loadBrezelbach(), 'innkeeper')).toBe(0);
   });
 });

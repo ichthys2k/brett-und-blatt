@@ -7,6 +7,11 @@ import type { ReactNode } from 'react';
  * fehlt ein Bild, steht das Emoji da.
  */
 
+import abbotUrl from '../../../../../packages/games/marketplace/src/ui/figures/abbot.webp';
+import heraldUrl from '../../../../../packages/games/marketplace/src/ui/figures/herald.webp';
+import jesterUrl from '../../../../../packages/games/marketplace/src/ui/figures/jester.webp';
+import kingUrl from '../../../../../packages/games/marketplace/src/ui/figures/king.webp';
+
 const FILES = import.meta.glob<string>('../../assets/brezelbach/*.webp', { eager: true, query: '?url', import: 'default' });
 const byName = new Map(Object.entries(FILES).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.webp'.length), url]));
 
@@ -42,4 +47,20 @@ export function BrezelbachArt({ kind }: { kind: ArtKind }) {
 export function buildingArt(building: Building): ReactNode {
   const src = byName.get(BUILDING_MOTIF[building.id]);
   return src ? <img className="bzb-building-img" src={src} alt="" decoding="async" /> : building.emoji;
+}
+
+/** Porträts der Bewohner (#836): neue unter `assets/brezelbach/bewohner/`, Ausrufer, Abt, Narr und König aus dem Marktplatz. */
+const RESIDENT_FILES = import.meta.glob<string>('../../assets/brezelbach/bewohner/*.webp', { eager: true, query: '?url', import: 'default' });
+const residentByName = new Map<string, string>([
+  ...Object.entries(RESIDENT_FILES).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.webp'.length), url] as [string, string]),
+  ['herald', heraldUrl],
+  ['abbot', abbotUrl],
+  ['jester', jesterUrl],
+  ['king', kingUrl],
+]);
+
+/** Porträt eines Bewohners; ohne Bild das Emoji. */
+export function residentArt(id: string, emoji: string): ReactNode {
+  const src = residentByName.get(id);
+  return src ? <img className="bzb-resident-img" src={src} alt="" decoding="async" /> : <span className="bzb-art-emoji">{emoji}</span>;
 }

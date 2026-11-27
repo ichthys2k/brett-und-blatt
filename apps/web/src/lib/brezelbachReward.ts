@@ -1,4 +1,5 @@
-import { applyReward, createBrezelbach, formatDuration, formatPretzels, sanitizeBrezelbach, type Opponent, type Reward, type RewardInput } from '@brett-und-blatt/brezelbach';
+import { GUILDS, applyReward, createBrezelbach, formatDuration, formatPretzels, sanitizeBrezelbach, startGuildDay, type GuildId, type Opponent, type Reward, type RewardInput } from '@brett-und-blatt/brezelbach';
+import { guildForGame } from './brezelbachGuilds';
 import type { SeatConfig } from '@brett-und-blatt/engine';
 import { BREZELBACH_KEY, notifyBrezelbach } from './brezelbachStore';
 import { deviceCounterId } from './deviceCounter';
@@ -23,24 +24,29 @@ export function rewardInputFor(row: RecordRow, seats: readonly Pick<SeatConfig, 
   return { sessionId: row.game.id, gameId: row.game.gameId, outcome: row.game.outcome, durationMs: row.game.durationMs, opponent: opponentFor(row, seats) };
 }
 
+/** Gutschrift einer Partie samt Zunfttag (#834). */
+export type BakeResult = Reward & { guild?: GuildId };
+
 /** Band in der Siegerehrung; `null`, wenn es nichts zu sagen gibt. */
-export function bakeNoteFor(reward: Reward | null): string | null {
+export function bakeNoteFor(reward: BakeResult | null): string | null {
   if (!reward || reward.duplicate) return null;
   if (reward.seconds <= 0) return reward.capped ? 'Die Öfen in Brezelbach sind für heute voll – morgen geht’s weiter.' : null;
   const text = `+${formatDuration(reward.seconds)} Backzeit = ${formatPretzels(reward.pretzels)} 🥨`;
-  return reward.capped ? `${text} – damit sind die Öfen für heute voll.` : text;
+  const guild = reward.guild ? GUILDS.find((g) => g.id === reward.guild) : undefined;
+  const withGuild = guild ? `${text} · Zunfttag der ${guild.name}` : text;
+  return reward.capped ? `${withGuild} – damit sind die Öfen für heute voll.` : withGuild;
 }
 
 /**
  * Schreibt allen Zeilen ihre Backzeit gut (je Pass, nie doppelt) und gibt die Gutschrift des aktiven Passes zurück.
  * Gäste bekommen nichts (wie im Rekorder).
  */
-export function creditBrezelbach(rows: readonly RecordRow[], seats: readonly SeatConfig[], now: number): Reward | null {
+export function creditBrezelbach(rows: readonly RecordRow[], seats: readonly SeatConfig[], now: number): BakeResult | null {
   if (rows.length === 0) return null;
   const device = deviceCounterId();
   const activeId = passBook.activeId();
   const guestId = passBook.activeIsGuest() ? activeId : undefined;
-  let mine: Reward | null = null;
+  let mine: BakeResult | null = null;
   for (const row of rows) {
     if (guestId !== undefined && (row.passId === null || row.passId === guestId)) continue;
     const input = rewardInputFor(row, seats);
@@ -51,7 +57,13 @@ export function creditBrezelbach(rows: readonly RecordRow[], seats: readonly Sea
       } catch {
         // kaputter Stand: neu anfangen
       }
-      const { state: next, reward } = applyReward(state, device, input, now);
+      let { state: next, reward } = applyReward(state, device, input, now) as { state: typeof state; reward: BakeResult };
+      // Zunfttag (#834): nur wenn die Partie Backzeit gebracht hat (nicht nach der Tagesration, nicht doppelt).
+      if (!reward.duplicate && reward.seconds > 0) {
+        const guild = guildForGame(input.gameId);
+        next = startGuildDay(next, device, guild, now);
+        reward = { ...reward, guild };
+      }
       if (row.passId === null || row.passId === activeId) mine = reward;
       return JSON.stringify(next);
     });
