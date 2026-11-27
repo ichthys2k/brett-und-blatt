@@ -727,9 +727,12 @@
   border-radius: 14px;
   overflow: hidden;
   aspect-ratio: 16 / 9;
+  position: relative;
   background: var(--kns-line, #b9a37a);
 }
 :root[data-shell='console'] .bzb-story-img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;

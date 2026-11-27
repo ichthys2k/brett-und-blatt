@@ -166,7 +166,7 @@
       "ohne": "text, letters, numbers, writing, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, tobacco, drugs, scary, creepy, caricature, cartoon, mocking, funny, green on the object itself, background gradient, background scenery",
       "id": "krippe-melchior",
       "titel": "Melchior",
-      "prompt": "A carved wooden figurine of King Melchior, an old bearded king in a red and gold robe with a golden crown holding a small golden chest of gold. Centred, fully inside the image."
+      "prompt": "A carved wooden figurine of King Melchior, an old bearded king in a red and gold robe with a golden crown holding a small golden chest of gold, standing upright. Perfectly flat even plain green background with no glow, no light rays and no gradient anywhere. Centred, fully inside the image."
     },
     {
       "format": "1:1",
@@ -194,7 +194,7 @@
       "ohne": "text, letters, numbers, writing, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, tobacco, drugs, scary, creepy, caricature, cartoon, mocking, funny, green on the object itself, background gradient, background scenery",
       "id": "krippe-stern",
       "titel": "Der Stern von Bethlehem",
-      "prompt": "A carved wooden eight-pointed star painted in gold leaf with a short golden tail, standing upright on a small wooden stand. Centred, fully inside the image."
+      "prompt": "Only a single carved wooden eight-pointed star with perfectly smooth plain surfaces, painted in gold leaf, with a short golden tail, standing upright on a small round wooden stand. The star has absolutely no face, no eyes, no mouth, no decoration of faces; it is a plain geometric star. No people, no figures, no manger. Centred, fully inside the image."
     },
     {
       "format": "16:9",
