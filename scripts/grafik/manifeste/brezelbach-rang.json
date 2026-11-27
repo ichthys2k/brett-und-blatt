@@ -1,0 +1,39 @@
+{
+  "beschreibung": "P18 (#873), Vorhaben #820 „Brezelbach blüht“: Horizont-Ebenen je Stufe des Stadtrechts (Stadtmauer, Rathaus, Reichstor, Schloss), freigestellt, hinter den Gebäuden des sichtbaren Dorfs. Je Motiv eine Variante (Flash), Auswahl durch Cornelius.",
+  "stil": "Painterly storybook oil illustration in the warm palette of the reference images, visible brushwork, warm golden light from the upper left. The strip is cut out on a plain flat pure green background (#00B140): no sky, no ground, no landscape, no trees. No text, no letters, no numbers, no people, no animals, no faces.",
+  "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, sky, clouds, hills, trees, meadow, background gradient, green on the buildings themselves",
+  "format": "16:9",
+  "ziel": "apps/web/src/assets/brezelbach",
+  "groesse": [
+    1280,
+    720
+  ],
+  "qualitaet": 78,
+  "freistellen": true,
+  "referenzen": [
+    "apps/web/src/assets/brezelbach/dorf-herbst.webp",
+    "apps/web/src/assets/brezelbach/hofbaeckerei.webp"
+  ],
+  "motive": [
+    {
+      "id": "rang-staedtchen",
+      "titel": "Städtchen: Stadtmauer",
+      "prompt": "The skyline of Brezelbach, a cosy fairy-tale pretzel town. A low stone town wall with round towers and one wooden town gate, red-tiled tower roofs, a few small gables peeking above the wall. A wide panoramic row seen from the front, painted as one continuous strip across the FULL width of the image, positioned in the upper middle part of the image (roughly between 18% and 45% of the image height), at the far edge of a village: it must look like the distant edge of a medieval town on the horizon. The top and the bottom of the image stay plain flat pure green (#00B140), with nothing but a thin soft contact shadow under the strip."
+    },
+    {
+      "id": "rang-stadt",
+      "titel": "Stadt: Rathaus und Kirchturm",
+      "prompt": "The skyline of Brezelbach, a cosy fairy-tale pretzel town. The same stone town wall with towers and gate, and above it a half-timbered town hall with a clock tower (no numbers on the clock) and a church spire, more roofs and chimneys behind the wall. A wide panoramic row seen from the front, painted as one continuous strip across the FULL width of the image, positioned in the upper middle part of the image (roughly between 18% and 45% of the image height), at the far edge of a village: it must look like the distant edge of a medieval town on the horizon. The top and the bottom of the image stay plain flat pure green (#00B140), with nothing but a thin soft contact shadow under the strip."
+    },
+    {
+      "id": "rang-reichsstadt",
+      "titel": "Reichsstadt: Reichstor mit Bannern",
+      "prompt": "The skyline of Brezelbach, a cosy fairy-tale pretzel town. A taller, stronger wall with tall towers and a grand fortified imperial gate, many gabled roofs, the town hall tower and church spire, colourful plain pennants and banners in red, gold and green without any symbols or letters. A wide panoramic row seen from the front, painted as one continuous strip across the FULL width of the image, positioned in the upper middle part of the image (roughly between 18% and 45% of the image height), at the far edge of a village: it must look like the distant edge of a medieval town on the horizon. The top and the bottom of the image stay plain flat pure green (#00B140), with nothing but a thin soft contact shadow under the strip. IMPORTANT: absolutely no sky, no clouds, no glow, no sunlight rays and no background scenery of any kind behind the buildings; every pixel outside the buildings is the same flat pure green (#00B140), also above the rooftops."
+    },
+    {
+      "id": "rang-residenz",
+      "titel": "Residenzstadt: Schloss",
+      "prompt": "The skyline of Brezelbach, a cosy fairy-tale pretzel town. A rich walled city with tall towers and gate, town hall and church spire, banners, and in the centre a grand fairy-tale royal palace with golden-tipped spires and turrets rising above everything. A wide panoramic row seen from the front, painted as one continuous strip across the FULL width of the image, positioned in the upper middle part of the image (roughly between 18% and 45% of the image height), at the far edge of a village: it must look like the distant edge of a medieval town on the horizon. The top and the bottom of the image stay plain flat pure green (#00B140), with nothing but a thin soft contact shadow under the strip."
+    }
+  ]
+}

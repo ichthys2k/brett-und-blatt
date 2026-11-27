@@ -1,6 +1,6 @@
-import { BUILDINGS, SCENE_ASPECT, buildingRate, formatRate, seasonFor, villageScene, type BrezelbachState, type BuildingId } from '@brett-und-blatt/brezelbach';
+import { BUILDINGS, SCENE_ASPECT, buildingRate, formatRate, rankLayerMotif, seasonFor, villageScene, type BrezelbachState, type BuildingId } from '@brett-und-blatt/brezelbach';
 import { useMemo, useState } from 'react';
-import { buildingImageUrl, villageBackdropUrl } from './art';
+import { buildingImageUrl, villageBackdropUrl, villageRankUrl } from './art';
 
 /*
  * Das sichtbare Dorf (#864): eine gemalte Landschaft je Jahreszeit, darauf die gekauften Gebäude an festen Plätzen
@@ -11,6 +11,9 @@ export function VillageScene({ state }: { state: BrezelbachState }) {
   const scene = useMemo(() => villageScene(state), [state]);
   const [selected, setSelected] = useState<BuildingId | null>(null);
   const backdrop = villageBackdropUrl(seasonFor(new Date()));
+  // Stadtrecht (#873): der Stadtrand der aktuellen Stufe liegt am Horizont hinter den Gebäuden.
+  const motif = rankLayerMotif(state);
+  const rankLayer = motif ? villageRankUrl(motif) : undefined;
   if (scene.length === 0) return null;
   const chosen = scene.find((item) => item.id === selected);
   const info = chosen ? BUILDINGS.find((b) => b.id === chosen.id) : undefined;
@@ -18,6 +21,7 @@ export function VillageScene({ state }: { state: BrezelbachState }) {
     <div className="bzb-scene-wrap">
       <div className="bzb-scene" style={{ aspectRatio: String(SCENE_ASPECT) }} role="group" aria-label="Dein Dorf">
         {backdrop ? <img className="bzb-scene-backdrop" src={backdrop} alt="" decoding="async" draggable={false} /> : <span className="bzb-scene-backdrop bzb-scene-plain" aria-hidden="true" />}
+        {rankLayer && <img className="bzb-scene-rank" src={rankLayer} alt="" decoding="async" draggable={false} />}
         {scene.map((item) => {
           const building = BUILDINGS.find((b) => b.id === item.id)!;
           const src = buildingImageUrl(item.id);

@@ -49,6 +49,11 @@ export function buildingImageUrl(id: BuildingId): string | undefined {
   return byName.get(BUILDING_MOTIF[id]);
 }
 
+/** Adresse des Stadtrand-Bilds einer Stufe des Stadtrechts (#873); `undefined`, solange das Bild fehlt. */
+export function villageRankUrl(motif: string): string | undefined {
+  return byName.get(motif);
+}
+
 /** Adresse der Dorflandschaft einer Jahreszeit (#864); `undefined`, solange das Bild fehlt. */
 export function villageBackdropUrl(season: string): string | undefined {
   return byName.get(`dorf-${season}`);

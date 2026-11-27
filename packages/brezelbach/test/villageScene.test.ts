@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUILDINGS, SCENE_ASPECT, SCENE_PLACES, buy, createBrezelbach, villageScene, type BrezelbachState } from '../src';
+import { BUILDINGS, CITY_RANKS, SCENE_ASPECT, SCENE_PLACES, buy, createBrezelbach, rankLayerMotif, rise, villageScene, type BrezelbachState } from '../src';
 
 const rich = (): BrezelbachState => {
   const s = createBrezelbach();
@@ -29,5 +29,15 @@ describe('Sichtbares Dorf (#864)', () => {
     const scene = villageScene(s);
     expect(scene.map((i) => [i.id, i.count])).toEqual([['royal-bakery', 1], ['dough-bowl', 3], ['oven', 1]]);
     for (let i = 1; i < scene.length; i += 1) expect(scene[i]!.y).toBeGreaterThanOrEqual(scene[i - 1]!.y);
+  });
+
+  it('legt je Stufe des Stadtrechts einen Stadtrand an den Horizont (#873)', () => {
+    let s = rich();
+    expect(rankLayerMotif(s)).toBeNull();
+    for (let rank = 1; rank < CITY_RANKS.length; rank += 1) {
+      s = { ...s, devices: { a: { ...s.devices.a!, earned: s.devices.a!.earned + 1e16 } } };
+      s = rise(s, 'a', 0);
+      expect(rankLayerMotif(s)).toBe(`rang-${CITY_RANKS[rank]!.id}`);
+    }
   });
 });
