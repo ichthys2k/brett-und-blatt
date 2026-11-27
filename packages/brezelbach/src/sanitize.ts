@@ -2,7 +2,7 @@ import { GUILDS, isBuildingId, type BuildingId, type GuildId } from './buildings
 import { isUpgradeId } from './upgrades';
 import { MAX_ERA } from './rights';
 import { isPrivilegeId } from './privileges';
-import { CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, STATE_VERSION, createBrezelbach, pruneDays, pruneHerald, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
+import { CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, STATE_VERSION, createBrezelbach, pruneDays, pruneHerald, pruneXmas, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
 
 /*
  * Macht aus fremden Daten (Speicher, Abgleich, Hand eines Neugierigen) einen gültigen Stand. Unbekanntes fällt weg,
@@ -79,6 +79,16 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
   if (Array.isArray(raw.gamesEver)) {
     const ids = [...new Set(raw.gamesEver.filter(validId))].sort().slice(0, GAMES_EVER_LIMIT);
     if (ids.length > 0) ledger.gamesEver = ids;
+  }
+  if (isRecord(raw.xmas)) {
+    const xmas: Record<string, { doors: number; feasts: number }> = {};
+    for (const [year, log] of Object.entries(raw.xmas)) {
+      if (!/^\d{4}$/.test(year) || !isRecord(log)) continue;
+      const doors = count(log.doors) & 0xffffff;
+      const feasts = count(log.feasts) & 0b11;
+      if (doors > 0 || feasts > 0) xmas[year] = { doors, feasts };
+    }
+    if (Object.keys(xmas).length > 0) ledger.xmas = pruneXmas(xmas);
   }
   const rank = Math.min(MAX_ERA, count(raw.rank));
   if (rank > 0) ledger.rank = rank;
