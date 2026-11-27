@@ -1,4 +1,4 @@
-import { seasonFor, type Building, type BuildingId } from '@brett-und-blatt/brezelbach';
+import { seasonFor, type Building, type BuildingId, type SeasonEvent } from '@brett-und-blatt/brezelbach';
 import type { ReactNode } from 'react';
 
 /*
@@ -37,9 +37,11 @@ type ArtKind = 'backdrop' | 'pretzel' | 'lye-pretzel' | 'golden-pretzel';
 const KIND_MOTIF: Record<ArtKind, string> = { backdrop: 'backstube', pretzel: 'brezel', 'lye-pretzel': 'laugenbrezel', 'golden-pretzel': 'goldbrezel' };
 
 /** Kulisse, Brezel oder Laugenbrezel. */
-export function BrezelbachArt({ kind }: { kind: ArtKind }) {
+export function BrezelbachArt({ kind, event }: { kind: ArtKind; event?: SeasonEvent | null }) {
   // Die Kulisse folgt der Jahreszeit (#846); fehlt ihr Bild, steht die Backstube ohne Jahreszeit da.
-  const src = (kind === 'backdrop' ? byName.get(`backstube-${seasonFor(new Date())}`) : undefined) ?? byName.get(KIND_MOTIF[kind]);
+  // In der Weihnachtssaison (#887): Weihnachtsbäckerei statt Backstube, Brezel mit Zipfelmütze.
+  const festive = event === 'weihnacht' ? byName.get(kind === 'backdrop' ? 'backstube-weihnacht' : kind === 'pretzel' ? 'brezel-weihnacht' : '') : undefined;
+  const src = festive ?? (kind === 'backdrop' ? byName.get(`backstube-${seasonFor(new Date())}`) : undefined) ?? byName.get(KIND_MOTIF[kind]);
   if (kind === 'backdrop') return src ? <img className="bzb-backdrop" src={src} alt="" decoding="async" /> : <span className="bzb-backdrop bzb-backdrop-plain" aria-hidden="true" />;
   // Fehlt das Bild der goldenen Brezel (#883), steht die Brezel mit goldenem Filter da.
   if (!src && kind === 'golden-pretzel') return <span className="bzb-art-emoji bzb-art-golden">🥨</span>;
@@ -56,9 +58,14 @@ export function villageRankUrl(motif: string): string | undefined {
   return byName.get(motif);
 }
 
-/** Adresse der Dorflandschaft einer Jahreszeit (#864); `undefined`, solange das Bild fehlt. */
+/** Adresse der Dorflandschaft einer Jahreszeit oder (#887) `weihnacht`; `undefined`, solange das Bild fehlt. */
 export function villageBackdropUrl(season: string): string | undefined {
   return byName.get(`dorf-${season}`);
+}
+
+/** Adresse einer Ebene mit Weihnachtsschmuck für die Gebäude (#887): `schneehaube` oder `lichterkette`. */
+export function festiveLayerUrl(name: 'schneehaube' | 'lichterkette'): string | undefined {
+  return byName.get(name);
 }
 
 /** Bild eines Gebäudes für die Liste. */

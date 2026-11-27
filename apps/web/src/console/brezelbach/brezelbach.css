@@ -580,3 +580,28 @@
     display: none;
   }
 }
+
+/* Weihnachtsschmuck auf den Gebäuden der Dorfszene (#887): Lichterkette vorn, Schneehaube oben */
+:root[data-shell='console'] .bzb-scene-building img.bzb-scene-snowcap,
+:root[data-shell='console'] .bzb-scene-building img.bzb-scene-lights {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  filter: none;
+}
+
+:root[data-shell='console'] .bzb-scene-building img.bzb-scene-snowcap {
+  left: 22%;
+  top: 0;
+  width: 56%;
+  opacity: 0.92;
+}
+
+:root[data-shell='console'] .bzb-scene-building img.bzb-scene-lights {
+  left: 8%;
+  top: 46%;
+  width: 84%;
+  opacity: 0.95;
+}

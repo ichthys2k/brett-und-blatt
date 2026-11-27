@@ -1,0 +1,87 @@
+{
+  "beschreibung": "W2 (#887), Vorhaben #820 „Brezelbach blüht“: Weihnachtsoptik der Weihnachtsbäckerei – Kulisse, Dorf, Schneehaube und Lichterkette als Ebenen für die Gebäude, Brezel mit Zipfelmütze. Je Motiv eine Variante (Flash), Auswahl durch Cornelius.",
+  "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Brezelbach, a cosy medieval market village famous for its pretzels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+  "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+  "format": "1:1",
+  "ziel": "apps/web/src/assets/brezelbach",
+  "groesse": [
+    384,
+    384
+  ],
+  "qualitaet": 80,
+  "referenzen": [
+    "apps/web/src/assets/brezelbach/backstube.webp",
+    "apps/web/src/assets/brezelbach/dorf-winter.webp",
+    "apps/web/src/assets/brezelbach/brezel.webp"
+  ],
+  "motive": [
+    {
+      "id": "backstube-weihnacht",
+      "titel": "Kulisse Weihnachtsbäckerei",
+      "format": "16:9",
+      "groesse": [
+        1280,
+        720
+      ],
+      "qualitaet": 72,
+      "stil": "Painterly storybook oil illustration of an empty medieval fantasy scene, wide landscape background for a game screen: rich warm colours, soft atmospheric light, detailed decoration at the left and right edges and the top, while the centre and lower third stay calm, darker and uncluttered so that interface elements can be laid over it. No people, no animals, no characters, no faces, no text, no letters, no numbers, no frame.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+      "prompt": "A warm village bakery workshop in Brezelbach: a large brick bread oven with a glowing fire at one side, flour sacks, wooden kneading troughs and shelves with baskets of pretzels and bread loaves at the edges, a long floured wooden work table across the calm, uncluttered centre, morning light through a small window. It is now the Christmas bakery: fir branches and garlands with warm fairy lights along the beams, a gingerbread house and trays of star-shaped cookies and gingerbread hearts on the long floured table, cinnamon sticks, baskets of pretzels with red ribbons, a wreath on the small window with snow outside, glowing oven, cozy candlelight, red green and gold accents."
+    },
+    {
+      "id": "dorf-weihnacht",
+      "titel": "Dorflandschaft Weihnachten",
+      "format": "16:9",
+      "groesse": [
+        1280,
+        720
+      ],
+      "qualitaet": 72,
+      "stil": "Painterly storybook oil illustration of an empty medieval fantasy scene, wide landscape background for a game screen: rich warm colours, soft atmospheric light, detailed decoration at the left and right edges and the top, while the centre and lower third stay calm, darker and uncluttered so that interface elements can be laid over it. No people, no animals, no characters, no faces, no text, no letters, no numbers, no frame.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient, buildings, houses, huts, fences, signs",
+      "prompt": "The countryside around Brezelbach, a cosy fairy-tale pretzel village, on a snowy Christmas evening: soft snow-covered meadow with gentle drifts, snow-laden fir trees and bare trees along the edges, a partly frozen stream, distant hills under a deep blue twilight sky with a few bright stars, small glowing lanterns on posts, warm golden light. A wide painterly landscape for a village-building game screen, seen slightly from above: the broad middle and lower two-thirds of the image is open, flat, calm ground with empty clearings, completely free of buildings, houses, fences, signs and objects, so that small buildings can be placed on it later."
+    },
+    {
+      "id": "schneehaube",
+      "titel": "Schneehaube (Ebene für Gebäude)",
+      "format": "1:1",
+      "groesse": [
+        384,
+        384
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Brezelbach, a cosy medieval market village famous for its pretzels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+      "prompt": "A soft fluffy cap of white snow, shaped like a thick blanket draped over a small roof, with a few icicles hanging from its front edge, sparkling snow crystals, seen slightly from above, centred, as a decoration layer that can be placed on top of a small building. Only the snow cap itself, no building under it."
+    },
+    {
+      "id": "lichterkette",
+      "titel": "Lichterkette (Ebene für Gebäude)",
+      "format": "1:1",
+      "groesse": [
+        384,
+        384
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Brezelbach, a cosy medieval market village famous for its pretzels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+      "prompt": "A string of warm glowing Christmas fairy lights draped in two gentle swags with tiny golden bulbs, small red ribbon bows at the ends, a few fir twigs, seen from the front, centred, as a decoration layer that can be placed on the front of a small building. Only the lights and twigs, no building behind them."
+    },
+    {
+      "id": "brezel-weihnacht",
+      "titel": "Brezel mit Zipfelmütze",
+      "format": "1:1",
+      "groesse": [
+        384,
+        384
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Brezelbach, a cosy medieval market village famous for its pretzels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+      "prompt": "A single golden-brown salted pretzel wearing a small red Santa hat with a white fur trim and a white pompom, with a tiny sprig of holly, seen slightly from above, centred, readable as a small icon, same style as a classic pretzel."
+    }
+  ]
+}
