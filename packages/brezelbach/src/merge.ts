@@ -14,7 +14,8 @@ export const BREZELBACH_MAX_CHARS = 30_000;
 function mergeDay(a: DayLog | undefined, b: DayLog | undefined): DayLog {
   const games: Record<string, number> = { ...(a?.games ?? {}) };
   for (const [id, n] of Object.entries(b?.games ?? {})) games[id] = Math.max(games[id] ?? 0, n);
-  return { seconds: Math.max(a?.seconds ?? 0, b?.seconds ?? 0), games };
+  const golden = Math.max(a?.golden ?? 0, b?.golden ?? 0);
+  return { seconds: Math.max(a?.seconds ?? 0, b?.seconds ?? 0), games, ...(golden > 0 ? { golden } : {}) };
 }
 
 /** Früher Abschnitte (#843): je Zähler der größere Wert, Mengen vereinigt. */
@@ -39,10 +40,11 @@ function mergeImports(a: DeviceLedger, b: DeviceLedger): string[] | undefined {
 }
 
 /** Lebenszähler und -mengen (#881): Zähler größerer Wert, Mengen vereinigt – in beiden Zweigen von `mergeLedger`. */
-function mergeLifetime(a: DeviceLedger, b: DeviceLedger): Pick<DeviceLedger, 'heraldCount' | 'gamesEver'> {
+function mergeLifetime(a: DeviceLedger, b: DeviceLedger): Pick<DeviceLedger, 'heraldCount' | 'gamesEver' | 'goldenCount'> {
   const heraldCount = Math.max(a.heraldCount ?? 0, b.heraldCount ?? 0);
   const gamesEver = [...new Set([...(a.gamesEver ?? []), ...(b.gamesEver ?? [])])].sort().slice(0, GAMES_EVER_LIMIT);
-  return { ...(heraldCount > 0 ? { heraldCount } : {}), ...(gamesEver.length > 0 ? { gamesEver } : {}) };
+  const goldenCount = Math.max(a.goldenCount ?? 0, b.goldenCount ?? 0);
+  return { ...(goldenCount > 0 ? { goldenCount } : {}), ...(heraldCount > 0 ? { heraldCount } : {}), ...(gamesEver.length > 0 ? { gamesEver } : {}) };
 }
 
 function mergeLedger(a: DeviceLedger | undefined, b: DeviceLedger | undefined): DeviceLedger {
@@ -98,7 +100,7 @@ function structuredCloneLedger(l: DeviceLedger): DeviceLedger {
   return {
     ...l,
     bought: { ...l.bought },
-    days: Object.fromEntries(Object.entries(l.days).map(([day, log]) => [day, { seconds: log.seconds, games: { ...log.games } }])),
+    days: Object.fromEntries(Object.entries(l.days).map(([day, log]) => [day, { ...log, games: { ...log.games } }])),
     ...(l.guildUntil ? { guildUntil: { ...l.guildUntil } } : {}),
     ...(l.upgrades ? { upgrades: { ...l.upgrades } } : {}),
     ...(l.herald ? { herald: [...l.herald] } : {}),
@@ -152,7 +154,7 @@ function trimDays(days: Record<string, DayLog>, keepDays: number, keepGames: num
       const games = Object.entries(log.games)
         .sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1))
         .slice(0, keepGames);
-      return [day, { seconds: log.seconds, games: Object.fromEntries(games) }];
+      return [day, { ...log, games: Object.fromEntries(games) }];
     }),
   );
 }

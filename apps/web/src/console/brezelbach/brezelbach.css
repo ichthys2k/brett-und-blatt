@@ -501,3 +501,43 @@
   align-content: center;
   min-width: 0;
 }
+
+/* Goldene Brezel (#883) */
+:root[data-shell='console'] .bzb-bakery > .bzb-golden {
+  position: absolute;
+  width: max(var(--kns-target), calc(10 * var(--kns-u)));
+  height: max(var(--kns-target), calc(10 * var(--kns-u)));
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  font-size: calc(7 * var(--kns-u));
+  animation: bzb-glint 2.4s ease-in-out infinite;
+}
+
+:root[data-shell='console'] .bzb-golden:focus-visible {
+  border-color: var(--color-accent);
+  outline: none;
+}
+
+:root[data-shell='console'] .bzb-art-golden {
+  filter: sepia(1) saturate(4) hue-rotate(-10deg) brightness(1.1);
+}
+
+:root[data-shell='console'] .bzb-golden-slot-0 { top: 38%; left: 8%; }
+:root[data-shell='console'] .bzb-golden-slot-1 { top: 38%; right: 8%; }
+:root[data-shell='console'] .bzb-golden-slot-2 { top: 62%; left: 12%; }
+:root[data-shell='console'] .bzb-golden-slot-3 { top: 62%; right: 12%; }
+:root[data-shell='console'] .bzb-golden-slot-4 { top: 22%; left: 50%; margin-left: calc(-5 * var(--kns-u)); }
+
+@keyframes bzb-glint {
+  0%, 100% { filter: drop-shadow(0 0 2px gold); transform: scale(1); }
+  50% { filter: drop-shadow(0 0 10px gold); transform: scale(1.08); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-shell='console'] .bzb-golden {
+    animation: none;
+  }
+}

@@ -35,6 +35,12 @@
       "prompt": "A single large golden-brown soft pretzel with the classic knotted shape, glossy crust, thick belly and thin crossed arms, appetising and friendly."
     },
     {
+      "id": "goldbrezel",
+      "titel": "Goldene Brezel (#883)",
+      "freistellen": true,
+      "prompt": "A single large soft pretzel with the classic knotted shape, glowing in polished gold with a warm sparkle and a few small stars around it, precious but friendly, square composition."
+    },
+    {
       "id": "laugenbrezel",
       "titel": "Laugenbrezel mit Salz",
       "freistellen": true,

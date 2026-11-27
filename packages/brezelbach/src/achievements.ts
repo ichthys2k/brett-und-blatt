@@ -1,7 +1,7 @@
 import { BUILDINGS, GUILDS, type BuildingId } from './buildings';
 import { arrivedResidents, RESIDENTS } from './residents';
 import { CITY_RANKS } from './rights';
-import { everGuildDay, everOwned, everUpgrades, gamesEverOf, heraldTotal, rankOf, totalClicks, totalEarned, type BrezelbachState } from './state';
+import { everGuildDay, everOwned, everUpgrades, gamesEverOf, goldenTotal, heraldTotal, rankOf, totalClicks, totalEarned, type BrezelbachState } from './state';
 
 /*
  * Erfolge in Brezelbach (#837): Stempel im Pass, kein eigenes Erfolgssystem. Jeder Erfolg folgt allein aus Zählern,
@@ -87,6 +87,8 @@ const MORE_ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'trillion', group: 'backen', icon: '🌌', name: 'Brezeltrillion', text: 'Eine Trillion Brezeln gebacken.', earned: (s) => totalEarned(s) >= 1e18 },
   { id: 'zehntausend-haende', group: 'backen', icon: '🙌', name: 'Unermüdliche Hände', text: '10.000 Brezeln von Hand geschlungen.', earned: (s) => totalClicks(s) >= 10_000 },
   { id: 'meisterwerkstatt', group: 'backen', icon: '🛠️', name: 'Meister der Werkstatt', text: '25 Verbesserungen gekauft.', earned: (s) => upgradesBought(s) >= 25 },
+  { id: 'goldene-brezel', group: 'backen', icon: '✨', name: 'Goldfund', text: 'Die erste goldene Brezel gefunden.', earned: (s) => goldenTotal(s) >= 1 },
+  { id: 'goldschmied', group: 'backen', icon: '🏅', name: 'Goldschmied', text: '25 goldene Brezeln gefunden.', earned: (s) => goldenTotal(s) >= 25 },
   ...ranks.map(
     (r, i): Achievement => ({
       id: `rang-${r.id === 'residenz' ? 'residenz' : r.id}`,

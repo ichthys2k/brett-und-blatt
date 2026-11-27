@@ -1,4 +1,5 @@
 import {
+  claimGolden,
   glazeFactor,
   stampOverview,
   bakeBook,
@@ -59,6 +60,7 @@ import { useInitialFocus } from '../useInitialFocus';
 import { BrezelbachArt, buildingArt, residentArt } from './art';
 import { BonusBar } from './BonusBar';
 import { BulkPicker } from './BulkPicker';
+import { GoldenPretzel, useGoldenPretzel } from './GoldenPretzel';
 import { VillageScene } from './VillageScene';
 import { useBrezelbachAllowed } from '../../lib/useBrezelbachAllowed';
 import { useClassGoals } from '../../lib/useClassGoals';
@@ -122,6 +124,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   useInitialFocus(ref, 'brezelbach', true, true);
   // Klänge (#838): vorhandene aus dem Katalog. Keine Musik: Brezelbach spielt standardmäßig keinen Soundtrack.
   const lastPop = useRef(0);
+  const golden = useGoldenPretzel(state, !embedded);
+  const [goldenGot, setGoldenGot] = useState<number | null>(null);
 
   // Beim Öffnen den Ertrag seit dem letzten Besuch gutschreiben, danach jede Sekunde.
   useEffect(() => {
@@ -208,6 +212,23 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const chooseBulk = (value: BulkChoice) => {
     setBulk(value);
     saveBulk(value);
+  };
+
+  const takeGolden = () => {
+    // Vorher die laufende Sekunde gutschreiben, damit der Wert zum aktuellen Ertrag passt.
+    updateBrezelbach((s) => tick(s, device, Date.now()).state);
+    let pretzels = 0;
+    updateBrezelbach((s) => {
+      const r = claimGolden(s, device, Date.now());
+      pretzels = r.pretzels;
+      return r.state;
+    });
+    golden.take();
+    if (pretzels > 0) {
+      setGoldenGot(pretzels);
+      sound.play('poker-call');
+      passSyncSoon(5000);
+    }
   };
 
   const purchase = (building: Building, amount: number) => {
@@ -314,6 +335,12 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
             </KnsBanner>
           )}
 
+          {goldenGot !== null && (
+            <KnsBanner className="bzb-away" tone="success" title={`Goldene Brezel! +${formatPretzels(goldenGot)} 🥨`} onClose={() => setGoldenGot(null)}>
+              Fünf Minuten Backzeit sofort im Vorrat.
+            </KnsBanner>
+          )}
+
           {newcomers.length > 0 && (
             <KnsBanner className="bzb-away" tone="success" title={`Hört, hört! ${newcomers.map((id) => RESIDENTS.find((r) => r.id === id)?.name).join(', ')} ${newcomers.length === 1 ? 'ist' : 'sind'} in Brezelbach eingezogen.`} onClose={() => setNewcomers([])}>
               Im Sammelalbum deines Passes steht jetzt ein neuer Platz.
@@ -368,6 +395,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                 Antippen: Brezel schlingen
               </span>
             </button>
+            <GoldenPretzel slot={golden.slot} onTake={takeGolden} />
             <p className="bzb-clicks">
               {clicks === 1 ? '1 Brezel geschlungen' : `${formatPretzels(clicks)} Brezeln geschlungen`}
               {perClick > 1 ? ` · +${formatPretzels(perClick)} je Brezel` : ''}

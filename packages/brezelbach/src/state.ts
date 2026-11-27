@@ -35,6 +35,8 @@ export interface DayLog {
   seconds: number;
   /** Gespielte Partien je Spiel-id an diesem Tag (für die Abwechslung). */
   games: Record<string, number>;
+  /** Abgeholte goldene Brezeln an diesem Tag (#883); zählen nicht zur Tagesration. Fehlt, wenn keine. */
+  golden?: number;
 }
 
 /** Was ein Aufstieg (#843) aus früheren Abschnitten behält: nur wachsende Werte, damit der Abgleich verlustfrei bleibt. */
@@ -74,6 +76,8 @@ export interface DeviceLedger {
   herald?: string[];
   /** Je Gerät: wie oft der Tagesauftrag des Ausrufers abgeholt wurde (#881), wächst nur und bleibt beim Aufstieg; fehlt bei alten Ständen. */
   heraldCount?: number;
+  /** Je Gerät: wie viele goldene Brezeln abgeholt wurden (#883), wächst nur und bleibt beim Aufstieg. */
+  goldenCount?: number;
   /** Spiel-ids, für die je Backzeit gebucht wurde (#881): sortiert, höchstens `GAMES_EVER_LIMIT`; bleibt beim Aufstieg. */
   gamesEver?: string[];
   /** Stufe des Stadtrechts, in der dieses Kassenbuch zuletzt geschrieben wurde (#843); fehlt bei 0. */
@@ -103,7 +107,7 @@ function withLedger(state: BrezelbachState, deviceId: string): { next: Brezelbac
   const ledger: DeviceLedger = {
     ...old,
     bought: { ...old.bought },
-    days: Object.fromEntries(Object.entries(old.days).map(([day, log]) => [day, { seconds: log.seconds, games: { ...log.games } }])),
+    days: Object.fromEntries(Object.entries(old.days).map(([day, log]) => [day, { ...log, games: { ...log.games } }])),
     ...(old.guildUntil ? { guildUntil: { ...old.guildUntil } } : {}),
     ...(old.upgrades ? { upgrades: { ...old.upgrades } } : {}),
     ...(old.herald ? { herald: [...old.herald] } : {}),
@@ -404,6 +408,28 @@ export function gamesEverOf(state: BrezelbachState): string[] {
     for (const log of Object.values(l.days)) for (const id of Object.keys(log.games)) ids.add(id);
   }
   return [...ids].sort();
+}
+
+/** Goldene Brezeln, die an einem Tag über alle Geräte abgeholt wurden (#883). */
+export function goldenToday(state: BrezelbachState, day: string): number {
+  return allLedgers(state).reduce((sum, l) => sum + (l.days[day]?.golden ?? 0), 0);
+}
+
+/** Goldene Brezeln insgesamt (Lebenszähler über alle Geräte). */
+export function goldenTotal(state: BrezelbachState): number {
+  return allLedgers(state).reduce((sum, l) => sum + (l.goldenCount ?? 0), 0);
+}
+
+/** Bucht eine goldene Brezel (#883): Brezeln, Tageszähler, Lebenszähler. Die Backzeit der Tagesration bleibt unberührt. */
+export function bookGolden(state: BrezelbachState, deviceId: string, day: string, pretzels: number): BrezelbachState {
+  const { next, ledger } = withLedger(state, deviceId);
+  const log = ledger.days[day] ?? { seconds: 0, games: {} };
+  log.golden = (log.golden ?? 0) + 1;
+  ledger.days[day] = log;
+  ledger.days = pruneDays(ledger.days);
+  ledger.earned += pretzels;
+  ledger.goldenCount = (ledger.goldenCount ?? 0) + 1;
+  return next;
 }
 
 /** Wurde der Tagesauftrag des Ausrufers an diesem Tag schon abgeholt (auf irgendeinem Gerät)? */

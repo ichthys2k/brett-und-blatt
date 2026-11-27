@@ -32,6 +32,7 @@ function sanitizeDay(raw: unknown): DayLog {
   if (isRecord(raw.games)) {
     for (const [gameId, n] of Object.entries(raw.games)) if (validId(gameId) && count(n) > 0) log.games[gameId] = count(n);
   }
+  if (count(raw.golden) > 0) log.golden = count(raw.golden);
   return log;
 }
 
@@ -67,6 +68,7 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
     const days = pruneHerald(raw.herald.filter((d): d is string => typeof d === 'string' && DAY.test(d)));
     if (days.length > 0) ledger.herald = days;
   }
+  if (count(raw.goldenCount) > 0) ledger.goldenCount = count(raw.goldenCount);
   if (count(raw.heraldCount) > 0) ledger.heraldCount = count(raw.heraldCount);
   if (Array.isArray(raw.gamesEver)) {
     const ids = [...new Set(raw.gamesEver.filter(validId))].sort().slice(0, GAMES_EVER_LIMIT);
