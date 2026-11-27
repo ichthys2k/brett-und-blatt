@@ -60,11 +60,13 @@ describe('Backzeit am Partieende (#825)', () => {
   it('Formel: Produktion × Backzeit × Ergebnis × Gegner', () => {
     // Dorf mit 100 Brezeln/s
     data.set(BREZELBACH_KEY, JSON.stringify({ version: 1, devices: { alt: { earned: 0, spent: 0, clicks: 0, bought: { 'pretzel-shop': 20 }, lastTick: 0, days: {} } }, credited: [] }));
+    const glaze = bz.glazeFactor(bz.sanitizeBrezelbach(JSON.parse(data.get(BREZELBACH_KEY)!)));
     const seats = [human, bot('easy')];
     const reward = creditBrezelbach(rows(seats, { result: { kind: 'win', winners: [1] }, durationMs: 30 * MIN }), seats, NOON)!;
     // Niederlage 0,3 × leicht 0,7 × Obergrenze 20 Min.
     expect(reward.seconds).toBe(Math.round(1200 * 0.3 * 0.7));
-    expect(reward.pretzels).toBeCloseTo(100 * reward.seconds);
+    // Der Salzglanz (#881) lässt jeden Stempel 1 % mehr backen.
+    expect(reward.pretzels).toBeCloseTo(100 * glaze * reward.seconds, 0);
   });
 
   it('jede Partie nur einmal, Wiederholungen zählen weniger', () => {
