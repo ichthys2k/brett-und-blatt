@@ -1,4 +1,5 @@
 import {
+  bakeBook,
   resolveAmount,
   BUILDINGS,
   CITY_RANKS,
@@ -90,6 +91,10 @@ function visibleBuildings(isOwned: (b: Building) => boolean): Building[] {
 /**
  * Das Dorf. `embedded`: im Fenster über der Partie (#850) – ohne Rahmen der Konsole und ohne Knopf, der aus der Partie führt.
  */
+function formatShare(share: number): string {
+  return share > 0 && share < 0.01 ? '< 1 %' : `${Math.round(share * 100)} %`;
+}
+
 export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const device = useRef(deviceCounterId()).current;
@@ -168,6 +173,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const rate = production(state, now);
   const clicks = totalClicks(state);
   const perClick = clickValue(state, now);
+  const book = bakeBook(state, now);
+  const shareOf = new Map(book.perBuilding.map((r) => [r.id, r.share]));
 
   const knead = () => {
     updateBrezelbach((s) => click(s, device, Date.now()));
@@ -415,7 +422,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                     focusId={`building:${building.id}`}
                     leading={buildingArt(building)}
                     title={count > 0 ? `${building.name} · ${count}` : building.name}
-                    meta={count > 0 ? `backt ${formatRate(buildingRate(state, building.id) * count)}` : `${formatRate(buildingRate(state, building.id))} je Stück`}
+                    meta={count > 0 ? `backt ${formatRate(buildingRate(state, building.id) * count)} · ${formatShare(shareOf.get(building.id) ?? 0)}` : `${formatRate(buildingRate(state, building.id))} je Stück`}
                     trailing={<span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{n > 1 ? `×${n} · ` : ''}{formatPretzels(price)} 🥨</span>}
                     onActivate={() => purchase(building, n)}
                     disabled={!affordable}
@@ -510,6 +517,29 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               </ul>
             </KnsSection>
           )}
+
+          <KnsSection title="Backbuch" hint="Wie viel Backzeit du heute schon verdient hast – und was dein Dorf bisher geschafft hat.">
+            <div className="bzb-book">
+              <progress
+                className="bzb-goal-bar"
+                max={book.capSeconds}
+                value={Math.min(book.todaySeconds, book.capSeconds)}
+                aria-label={`Backzeit heute: ${formatDuration(book.todaySeconds)} von ${formatDuration(book.capSeconds)}`}
+              />
+              <p>{book.full ? 'Die Öfen sind für heute voll – morgen geht’s weiter.' : `${formatDuration(book.todaySeconds)} von ${formatDuration(book.capSeconds)} Backzeit heute`}</p>
+              <p className="bzb-hidden">
+                Heute: {book.gamesToday} {book.gamesToday === 1 ? 'Partie' : 'Partien'}, {book.distinctToday} verschiedene{book.distinctToday === 1 ? 's Spiel' : ' Spiele'}, {book.lessonsToday}{' '}
+                {book.lessonsToday === 1 ? 'Lernrunde' : 'Lernrunden'}.
+              </p>
+            </div>
+            <KnsList className="bzb-bookstats">
+              <KnsListItem title="Insgesamt gebacken" trailing={`${formatPretzels(book.totalEarned)} 🥨`} label={`Insgesamt gebacken: ${formatPretzels(book.totalEarned)} Brezeln`} />
+              {rank > 0 && <KnsListItem title="In diesem Abschnitt" trailing={`${formatPretzels(book.eraEarned)} 🥨`} label={`In diesem Abschnitt gebacken: ${formatPretzels(book.eraEarned)} Brezeln`} />}
+              <KnsListItem title="Von Hand geschlungen" trailing={formatPretzels(book.clicks)} label={`Von Hand geschlungen: ${formatPretzels(book.clicks)} Brezeln`} />
+              <KnsListItem title="Gebäude" trailing={formatPretzels(book.buildings)} label={`${book.buildings} Gebäude`} />
+              <KnsListItem title="Ertrag" trailing={formatRate(book.rate)} label={`Ertrag: ${formatRate(book.rate)}`} />
+            </KnsList>
+          </KnsSection>
 
           <KnsSection title="Alter Emoji Clicker" hint="Du hast schon im eigenständigen Emoji Clicker gespielt?">
             <div className="bzb-earn">

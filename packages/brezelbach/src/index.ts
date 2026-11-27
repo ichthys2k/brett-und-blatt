@@ -21,3 +21,4 @@ export * from './importSave';
 export * from './seasons';
 export * from './village';
 export * from './villageScene';
+export * from './bakeBook';
