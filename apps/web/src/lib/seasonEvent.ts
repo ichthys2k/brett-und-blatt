@@ -1,5 +1,5 @@
 import { eventFor, type SeasonEvent } from '@brett-und-blatt/brezelbach';
-import { seasonsAllowed } from './classFlags';
+import { seasonsAllowed, storyAllowed } from './classFlags';
 
 /*
  * Das Jahreszeiten-Event von heute (#886, Plan `docs/spiele/brezelbach-weihnacht.md`): nach dem Kalender (`eventFor`),
@@ -10,6 +10,7 @@ import { seasonsAllowed } from './classFlags';
 
 const KEY = 'brett-und-blatt:jahreszeiten';
 const TEST_KEY = 'bub.saison';
+const STORY_KEY = 'brett-und-blatt:weihnachtsgeschichte';
 const listeners = new Set<() => void>();
 
 /** Sind die Jahreszeiten-Events für diesen Pass eingeschaltet (Standard ja)? */
@@ -29,6 +30,30 @@ export function setSeasonEventsEnabled(on: boolean): void {
     // ohne Speicher gilt die Wahl bis zum Neuladen nicht
   }
   for (const listener of listeners) listener();
+}
+
+/** Soll die Weihnachtsgeschichte (Stall, Krippe, Könige) erzählt werden (Standard ja)? Unabhängig von der weltlichen Saison. */
+export function storyEnabled(): boolean {
+  try {
+    return window.localStorage.getItem(STORY_KEY) !== 'aus';
+  } catch {
+    return true;
+  }
+}
+
+export function setStoryEnabled(on: boolean): void {
+  try {
+    if (on) window.localStorage.removeItem(STORY_KEY);
+    else window.localStorage.setItem(STORY_KEY, 'aus');
+  } catch {
+    // ohne Speicher gilt die Wahl bis zum Neuladen nicht
+  }
+  for (const listener of listeners) listener();
+}
+
+/** Läuft die Weihnachtsgeschichte jetzt: Saison, vom Pass gewollt und von keiner Klasse abgeschaltet. */
+export function storyActive(now = new Date()): boolean {
+  return currentSeasonEvent(now) === 'weihnacht' && storyEnabled() && storyAllowed();
 }
 
 /** Überschreibung zum Ausprobieren aus der Adresse (`?saison=weihnacht`), für die Sitzung gemerkt. */

@@ -13,7 +13,7 @@ import { loadOrgs } from '../../lib/orgServer';
 import { downloadFile } from '../../lib/download';
 import { parseOrgCode } from '@brett-und-blatt/online';
 import { parseNames } from '../../lib/classPassesCore';
-import { classAct, forgetClass, hiddenSections, openClassRoom, setClassBrezelbach, setClassSeasons, setSectionHidden } from '../../lib/classes';
+import { classAct, forgetClass, hiddenSections, openClassRoom, setClassBrezelbach, setClassSeasons, setClassStory, setSectionHidden } from '../../lib/classes';
 import { findGame } from '../../lib/registry';
 import { navigate, pageAddress, paths } from '../../lib/router';
 import { STAMP_ICON, STAMP_LABEL, type StampKind } from '../../lib/stamps';
@@ -469,6 +469,15 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
           onChange={(seasons) => {
             setClassSeasons(code, seasons);
             void apply('configure', { seasons });
+          }}
+        />
+        <KnsToggleRow
+          label="Weihnachtsgeschichte in Brezelbach"
+          hint="Aus: Stall, Krippe, Hirten und Könige fehlen, die weltliche Weihnachtsbäckerei läuft weiter"
+          checked={view.story}
+          onChange={(story) => {
+            setClassStory(code, story);
+            void apply('configure', { story });
           }}
         />
         <KnsTextRow label="Name der Klasse" value={name} maxLength={30} onChange={setName} />

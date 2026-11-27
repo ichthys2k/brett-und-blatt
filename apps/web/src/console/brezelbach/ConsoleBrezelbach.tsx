@@ -21,6 +21,7 @@ import {
   GUILDS,
   OFFLINE_CAP_SECONDS,
   ACHIEVEMENTS,
+  CRIB_FIGURES,
   RESIDENTS,
   TREATS,
   earnedAchievements,
@@ -80,7 +81,8 @@ import { SeasonSnow } from './SeasonSnow';
 import { AdventCalendar } from './AdventCalendar';
 import { TreatShelf } from './TreatShelf';
 import { SantaShelf } from './SantaShelf';
-import { setSeasonEventsEnabled, seasonEventsEnabled } from '../../lib/seasonEvent';
+import { StoryShelf } from './StoryShelf';
+import { setSeasonEventsEnabled, seasonEventsEnabled, setStoryEnabled, storyEnabled } from '../../lib/seasonEvent';
 import { useSeasonEvent } from '../../lib/useSeasonEvent';
 import { useBrezelbachAllowed } from '../../lib/useBrezelbachAllowed';
 import { useClassGoals } from '../../lib/useClassGoals';
@@ -187,7 +189,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
     }
     const fresh = arrived.filter((id) => !known.includes(id));
     if (fresh.length === 0) return;
-    saveFinds('brezelbach', RESIDENTS.length + TREATS.length, fresh);
+    saveFinds('brezelbach', RESIDENTS.length + TREATS.length + CRIB_FIGURES.length, fresh);
     // Beim Öffnen der Seite nur melden, wer seit dem letzten Besuch dazukam; danach jeden Einzug.
     setNewcomers((list) => [...(first ? [] : list), ...fresh]);
     sound.play('nh-herold');
@@ -443,6 +445,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
 
           {seasonEvent && <AdventCalendar state={state} now={now} device={device} />}
 
+          <StoryShelf state={state} />
+
           <SantaShelf state={state} now={now} device={device} />
 
           <TreatShelf state={state} now={now} device={device} />
@@ -663,6 +667,12 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               hint={seasonEvent ? 'Gerade ist Weihnachtsbäckerei.' : 'Gerade läuft kein Fest.'}
               checked={seasonEventsEnabled()}
               onChange={(on) => setSeasonEventsEnabled(on)}
+            />
+            <KnsToggleRow
+              label="Weihnachtsgeschichte erzählen"
+              hint="Stall, Krippe, Hirten und Könige im Dorf. Aus: nur die weltliche Weihnachtsbäckerei."
+              checked={storyEnabled()}
+              onChange={(on) => setStoryEnabled(on)}
             />
           </KnsSection>
 

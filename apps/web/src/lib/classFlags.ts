@@ -9,6 +9,7 @@
 export const CLASSES_KEY = 'brett-und-blatt:klassen';
 const FLAGS_KEY = 'brett-und-blatt:klassen-schalter';
 const SEASONS_KEY = 'brett-und-blatt:klassen-jahreszeiten';
+const STORY_KEY = 'brett-und-blatt:klassen-weihnachtsgeschichte';
 const flagListeners = new Set<() => void>();
 
 function loadFlags(key = FLAGS_KEY): Record<string, boolean> {
@@ -55,6 +56,24 @@ export function setClassSeasons(code: string, allowed: boolean): void {
   for (const listener of flagListeners) listener();
 }
 
+/** Merkt, ob eine Klasse die Weihnachtsgeschichte im Dorf erlaubt (#893). */
+export function setClassStory(code: string, allowed: boolean): void {
+  const flags = loadFlags(STORY_KEY);
+  if (flags[code] === allowed) return;
+  try {
+    window.localStorage.setItem(STORY_KEY, JSON.stringify({ ...flags, [code]: allowed }));
+  } catch {
+    // ohne Speicher gilt der Schalter nicht
+  }
+  for (const listener of flagListeners) listener();
+}
+
+/** Darf die Weihnachtsgeschichte erzählt werden? Nein, sobald eine Klasse des Passes sie abgeschaltet hat. */
+export function storyAllowed(): boolean {
+  const flags = loadFlags(STORY_KEY);
+  return !classCodes().some((code) => flags[code] === false);
+}
+
 /** Dürfen die Jahreszeiten-Events laufen? Nein, sobald eine Klasse des Passes sie abgeschaltet hat. */
 export function seasonsAllowed(): boolean {
   const flags = loadFlags(SEASONS_KEY);
@@ -71,7 +90,7 @@ export function brezelbachAllowed(): boolean {
 export function onClassFlags(listener: () => void): () => void {
   flagListeners.add(listener);
   const onStorage = (event: StorageEvent) => {
-    if (event.key === null || event.key === FLAGS_KEY || event.key === SEASONS_KEY || event.key === CLASSES_KEY) listener();
+    if (event.key === null || event.key === FLAGS_KEY || event.key === SEASONS_KEY || event.key === STORY_KEY || event.key === CLASSES_KEY) listener();
   };
   window.addEventListener('storage', onStorage);
   return () => {

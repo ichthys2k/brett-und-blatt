@@ -35,8 +35,8 @@ export function canClaimStar(state: BrezelbachState, now: number): boolean {
 }
 
 /** Die Krippenfigur, die der nächste Stern bringt (nur jeder vierte); `null`, wenn keine oder alle gefunden. */
-export function nextStarFigure(state: BrezelbachState, starsSoFar: number): CribFigure | null {
-  if ((starsSoFar + 1) % STAR_FIGURE_EVERY !== 0) return null;
+export function nextStarFigure(state: BrezelbachState, starsSoFar: number, withFigures = true): CribFigure | null {
+  if (!withFigures || (starsSoFar + 1) % STAR_FIGURE_EVERY !== 0) return null;
   const have = cribOf(state);
   return CRIB_FIGURES.find((f) => (have & f.bit) === 0) ?? null;
 }
@@ -48,11 +48,11 @@ export interface StarReward {
 }
 
 /** Holt einen Stern ab; über der Tagesgrenze bleibt der Stand unverändert. */
-export function claimStar(state: BrezelbachState, deviceId: string, now: number, starsSoFar: number): { state: BrezelbachState; reward: StarReward | null } {
+export function claimStar(state: BrezelbachState, deviceId: string, now: number, starsSoFar: number, withFigures = true): { state: BrezelbachState; reward: StarReward | null } {
   if (!canClaimStar(state, now)) return { state, reward: null };
   const day = dayKey(now);
   const seconds = Math.min(STAR_SECONDS, DAILY_CAP_SECONDS - secondsOn(state, day));
   const pretzels = Math.max(production(state, now) * seconds, (MIN_PRETZELS_PER_MINUTE * seconds) / 60);
-  const figure = nextStarFigure(state, starsSoFar);
+  const figure = nextStarFigure(state, starsSoFar, withFigures);
   return { state: bookStar(state, deviceId, day, seconds, pretzels, figure?.bit ?? 0), reward: { seconds, pretzels, figure } };
 }
