@@ -28,3 +28,5 @@ export * from './events';
 export * from './xmas';
 export * from './treats';
 export * from './santa';
+export * from './crib';
+export * from './star';
