@@ -423,3 +423,81 @@
   margin: 0.75rem 0 0.25rem;
   font-size: var(--kns-text-m);
 }
+
+/* Schwebende Zahlen und Bonusleiste (#879) */
+:root[data-shell='console'] .bzb-knead {
+  position: relative;
+}
+
+:root[data-shell='console'] .bzb-float {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  margin-left: var(--bzb-dx, 0);
+  transform: translateX(-50%);
+  color: var(--color-accent);
+  font-size: var(--kns-text-m);
+  font-weight: 700;
+  text-shadow: 0 1px 2px var(--color-surface), 0 0 4px var(--color-surface);
+  pointer-events: none;
+  animation: bzb-float 0.9s ease-out forwards;
+}
+
+@keyframes bzb-float {
+  from {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -40px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-shell='console'] .bzb-float {
+    display: none;
+  }
+}
+
+:root[data-shell='console'] .bzb-bonusbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--kns-u);
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root[data-shell='console'] .bzb-bonus {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 9rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  font-size: var(--kns-text-s);
+}
+
+:root[data-shell='console'] .bzb-bonus-track {
+  display: block;
+  height: 0.3rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-line);
+}
+
+:root[data-shell='console'] .bzb-bonus-fill {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
+  transition: width 1s linear;
+}
+
+:root[data-shell='console'] .bzb-bonus-more {
+  align-content: center;
+  min-width: 0;
+}

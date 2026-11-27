@@ -45,7 +45,7 @@ import {
   type Building,
 } from '@brett-und-blatt/brezelbach';
 import { askAlert, askConfirm, askText, KnsBanner, KnsButton, KnsEmpty, KnsList, KnsListItem, KnsPage, KnsSection } from '@brett-und-blatt/ui';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { deviceCounterId } from '../../lib/deviceCounter';
 import { passSyncSoon } from '../../lib/playerPass';
 import { sound } from '../../lib/sound';
@@ -57,6 +57,7 @@ import { ConsoleFrame } from '../ConsoleFrame';
 import { LiveStockText } from '../LiveStock';
 import { useInitialFocus } from '../useInitialFocus';
 import { BrezelbachArt, buildingArt, residentArt } from './art';
+import { BonusBar } from './BonusBar';
 import { BulkPicker } from './BulkPicker';
 import { VillageScene } from './VillageScene';
 import { useBrezelbachAllowed } from '../../lib/useBrezelbachAllowed';
@@ -93,6 +94,10 @@ function visibleBuildings(isOwned: (b: Building) => boolean): Building[] {
 /**
  * Das Dorf. `embedded`: im Fenster über der Partie (#850) – ohne Rahmen der Konsole und ohne Knopf, der aus der Partie führt.
  */
+/** Schwebende „+n“-Zahlen (#879): seitlicher Versatz in Pixeln aus fester Folge, höchstens so viele gleichzeitig. */
+const FLOAT_DX = [-12, 8, -4, 14, -10, 4];
+const FLOATS_MAX = 6;
+
 /** So viele Verbesserungen zeigt die Liste höchstens, der Rest steht als Zahl dahinter. */
 const UPGRADES_SHOWN = 8;
 
@@ -106,6 +111,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const state = useBrezelbach();
   const [away, setAway] = useState<AwayNotice | null>(null);
   const [pulse, setPulse] = useState(0);
+  const [floats, setFloats] = useState<{ id: number; text: string; dx: number }[]>([]);
+  const floatId = useRef(0);
   const [bulk, setBulk] = useState<BulkChoice>(loadBulk);
   const [newcomers, setNewcomers] = useState<string[]>([]);
   const [newStamps, setNewStamps] = useState<string[]>([]);
@@ -183,8 +190,13 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const shareOf = new Map(book.perBuilding.map((r) => [r.id, r.share]));
 
   const knead = () => {
+    const value = clickValue(loadBrezelbach(), Date.now());
     updateBrezelbach((s) => click(s, device, Date.now()));
     setPulse((n) => n + 1);
+    // Schwebende Zahl (#879): höchstens FLOATS_MAX gleichzeitig, jede verschwindet nach spätestens einer Sekunde.
+    const id = (floatId.current += 1);
+    setFloats((list) => [...list, { id, text: `+${formatPretzels(value)}`, dx: FLOAT_DX[id % FLOAT_DX.length]! }].slice(-FLOATS_MAX));
+    window.setTimeout(() => setFloats((list) => list.filter((f) => f.id !== id)), 1000);
     // Bei schnellem Tippen nicht jeden Klick vertonen.
     const t = performance.now();
     if (t - lastPop.current > 120) {
@@ -328,6 +340,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
 
           <section className="bzb-bakery" aria-label="Backstube">
             <BrezelbachArt kind="backdrop" />
+            <BonusBar days={guildDays} />
             <div className="bzb-stock">
               <p className="bzb-stock-label">Vorrat in der Backstube</p>
               <p className="bzb-stock-value" aria-label={`${formatPretzels(stock)} Brezeln`}>
@@ -346,6 +359,11 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               <span key={pulse} className={`bzb-knead-art${pulse > 0 ? ' bzb-knead-pop' : ''}${salted ? ' bzb-knead-salt' : ''}`} aria-hidden="true">
                 <BrezelbachArt kind={salted ? 'lye-pretzel' : 'pretzel'} />
               </span>
+              {floats.map((f) => (
+                <span key={f.id} className="bzb-float" aria-hidden="true" style={{ '--bzb-dx': `${f.dx}px` } as CSSProperties}>
+                  {f.text}
+                </span>
+              ))}
               <span className="bzb-knead-hint" aria-hidden="true">
                 Antippen: Brezel schlingen
               </span>
@@ -370,23 +388,6 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               </div>
             </div>
           </KnsSection>
-
-          {guildDays.length > 0 && (
-            <KnsSection title="Zunfttage" hint="Eine Partie aus der Rubrik einer Zunft lässt ihre Gebäude eine Weile doppelt backen.">
-              <KnsList className="bzb-guilddays">
-                {guildDays.map(({ guild, left, buildings }) => (
-                  <KnsListItem
-                    key={guild.id}
-                    leading="🎉"
-                    title={guild.name}
-                    meta={`Zunfttag: ${buildings.map((b) => b.name).join(', ')} ×2`}
-                    label={`Zunfttag der ${guild.name}: ${buildings.map((b) => b.name).join(', ')} backen doppelt, noch ${formatDuration(left / 1000)}`}
-                    trailing={`noch ${formatDuration(left / 1000)}`}
-                  />
-                ))}
-              </KnsList>
-            </KnsSection>
-          )}
 
           {(rank > 0 || mayRise || eraEarned(state) >= (CITY_RANKS[1]?.need ?? Infinity) / 100) && (
             <KnsSection title="Stadtrecht" hint={`${city.emoji} ${city.name}${rank > 0 ? ` – alle Gebäude backen ${rank * 25} % mehr` : ''}`}>
