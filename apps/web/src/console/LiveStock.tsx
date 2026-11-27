@@ -1,4 +1,4 @@
-import { formatPretzelsLive, liveStock, liveValue, type BrezelbachState, type LiveStock as Stock } from '@brett-und-blatt/brezelbach';
+import { formatPretzelsLive, formatRate, liveStock, liveValue, type BrezelbachState, type LiveStock as Stock } from '@brett-und-blatt/brezelbach';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
 /** Bildwechsel der Zahl: etwa 30 Mal je Sekunde sieht flüssig aus und kostet fast nichts. */
@@ -13,7 +13,9 @@ const REDUCED_MS = 1000;
  * Bildschirm steht der Takt von selbst; ohne Ertrag tut er nichts. Rechenaufwand je Bild: eine Multiplikation und eine
  * Zahlenformatierung, unabhängig von der Größe der Zahl.
  */
-export function LiveStockText({ state, device, className }: { state: BrezelbachState; device: string; className?: string }) {
+export function LiveStockText({ state, device, className, view = 'stock' }: { state: BrezelbachState; device: string; className?: string; view?: 'stock' | 'rate' }) {
+  // Vorrat (wächst fließend) oder Ertrag je Sekunde (ändert sich nur mit dem Stand und am Ende eines Zunfttags).
+  const show = (stock: Stock, now: number) => (view === 'rate' ? formatRate(stock.rate) : formatPretzelsLive(liveValue(stock, now)));
   const ref = useRef<HTMLSpanElement>(null);
   const stateRef = useRef(state);
   const stock = useRef<Stock | null>(null);
@@ -24,10 +26,10 @@ export function LiveStockText({ state, device, className }: { state: BrezelbachS
     stateRef.current = state;
     const now = Date.now();
     stock.current = liveStock(state, device, now);
-    const text = formatPretzelsLive(liveValue(stock.current, now));
+    const text = show(stock.current, now);
     if (ref.current) ref.current.textContent = text;
     shown.current = { stock: stock.current, text };
-  }, [state, device]);
+  }, [state, device, view]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const interval = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? REDUCED_MS : FRAME_MS;
@@ -46,7 +48,7 @@ export function LiveStockText({ state, device, className }: { state: BrezelbachS
       }
       // Ohne Ertrag und mit unverändertem Stand gibt es nichts zu tun.
       if (current.rate === 0 && shown.current.stock === current) return;
-      const text = formatPretzelsLive(liveValue(current, now));
+      const text = show(current, now);
       if (text !== shown.current.text && ref.current) {
         ref.current.textContent = text;
         shown.current = { stock: current, text };
@@ -56,7 +58,7 @@ export function LiveStockText({ state, device, className }: { state: BrezelbachS
     };
     frame = window.requestAnimationFrame(step);
     return () => window.cancelAnimationFrame(frame);
-  }, [device]);
+  }, [device, view]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <span ref={ref} className={className} />;
 }

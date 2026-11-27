@@ -13,6 +13,7 @@ import { rootFontScale } from './useKnsLayout';
 import { GameTile } from './GameTile';
 import { useFavoriteKey } from './useFavoriteKey';
 import { BrezelbachTileArt } from './brezelbach/tileArt';
+import { BrezelbachTileMeta } from './brezelbach/TileMeta';
 import { useInitialFocus } from './useInitialFocus';
 
 /** Bibliothek der Konsole (#607, K5): alle Spiele als Raster, mit Rubrik, Spielerzahl und Suche. */
@@ -167,7 +168,7 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
             {/* Brezelbach blüht (#823) und weitere Spiele auf eigenen Seiten (neuer Tab), nur bei „Alle“ ohne Suche und Spielerzahl. */}
             {filter === 'all' && !query.trim() && players === null && (
               <li>
-                <KnsTile href={paths.brezelbach} variant="link" art={<BrezelbachTileArt />} title="Brezelbach blüht" meta="Emoji-Clicker · allein" data-kns-id="brezelbach" aria-label="Brezelbach blüht: der Emoji-Clicker von Brett & Blatt. Brezeln schlingen, Gebäude kaufen, Partien bringen Backzeit." />
+                <KnsTile href={paths.brezelbach} variant="link" art={<BrezelbachTileArt />} title="Brezelbach blüht" meta={<BrezelbachTileMeta fallback="Emoji-Clicker · allein" />} data-kns-id="brezelbach" aria-label="Brezelbach blüht: der Emoji-Clicker von Brett & Blatt. Brezeln schlingen, Gebäude kaufen, Partien bringen Backzeit." />
               </li>
             )}
             {filter === 'all' && !query.trim() && players === null &&
