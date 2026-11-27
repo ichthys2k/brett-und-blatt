@@ -3344,3 +3344,54 @@
   clip-path: inset(50%);
   margin: 0;
 }
+
+/* Schneezauber über die ganze Seite (W9, #894): Zeichenfeld, Eisblumen, Schneehaube. Nie anklickbar, unter Fenstern (z-index 30). */
+.bub-snow-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 30;
+  pointer-events: none;
+}
+.bub-snow-frost {
+  position: fixed;
+  inset: 0;
+  z-index: 29;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 0 0, rgb(225 240 255 / 55%) 0, rgb(225 240 255 / 0%) 90px),
+    radial-gradient(circle at 100% 0, rgb(225 240 255 / 55%) 0, rgb(225 240 255 / 0%) 90px),
+    radial-gradient(circle at 0 100%, rgb(225 240 255 / 40%) 0, rgb(225 240 255 / 0%) 80px),
+    radial-gradient(circle at 100% 100%, rgb(225 240 255 / 40%) 0, rgb(225 240 255 / 0%) 80px),
+    linear-gradient(180deg, rgb(200 225 255 / 6%), rgb(200 225 255 / 0%) 40%);
+}
+:root[data-shell='console'][data-snow='on'] {
+  --snow-cap: 3px;
+}
+:root[data-shell='console'][data-snow-level='2'] {
+  --snow-cap: 5px;
+}
+:root[data-shell='console'][data-snow-level='3'] {
+  --snow-cap: 7px;
+}
+:root[data-shell='console'][data-snow-level='4'] {
+  --snow-cap: 9px;
+}
+/* Die Schneehaube liegt als Verlauf an der Oberkante von Kacheln und Fenstern; sie ändert weder Größe noch Platz. */
+:root[data-shell='console'][data-snow='on'] .kns-tile::after,
+:root[data-shell='console'][data-snow='on'] .kns-dialog::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--snow-cap, 3px);
+  border-radius: inherit;
+  border-bottom-left-radius: 60% 100%;
+  border-bottom-right-radius: 40% 100%;
+  background: linear-gradient(180deg, #fff, rgb(240 248 255 / 85%));
+  box-shadow: 0 1px 3px rgb(120 150 190 / 35%);
+  pointer-events: none;
+  z-index: 2;
+}

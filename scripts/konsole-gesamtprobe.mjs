@@ -197,6 +197,8 @@ try {
         // Online-Reiter verbinden sich mit dem Spieleserver, der die zufällige Herkunft der Probe ablehnt (wie in der Konsolen-Probe).
         if (msg.type() === 'error' && !/Failed to load resource|klaenge|\.mp3|CORS policy|WebSocket connection to/i.test(msg.text())) errors.push(msg.text());
       });
+      // PROBE_SAISON=1: Weihnachtssaison erzwingen (Schnee und Schneehaube, W9 #894), nur für diese Sitzung.
+      if (process.env.PROBE_SAISON) await page.addInitScript(() => sessionStorage.setItem('bub.saison', 'weihnacht'));
       await page.addInitScript(() => {
         localStorage.setItem('brett-und-blatt:eingabe', JSON.stringify({ mode: 'standard', deadzone: 0.25, scanIntervalMs: 1200, haptics: false, prompts: true, hotSeatMode: 'pass' }));
       });

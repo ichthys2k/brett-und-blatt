@@ -11,6 +11,7 @@ import { seasonsAllowed, storyAllowed } from './classFlags';
 const KEY = 'brett-und-blatt:jahreszeiten';
 const TEST_KEY = 'bub.saison';
 const STORY_KEY = 'brett-und-blatt:weihnachtsgeschichte';
+const SNOW_KEY = 'brett-und-blatt:schnee';
 const listeners = new Set<() => void>();
 
 /** Sind die Jahreszeiten-Events für diesen Pass eingeschaltet (Standard ja)? */
@@ -45,6 +46,25 @@ export function setStoryEnabled(on: boolean): void {
   try {
     if (on) window.localStorage.removeItem(STORY_KEY);
     else window.localStorage.setItem(STORY_KEY, 'aus');
+  } catch {
+    // ohne Speicher gilt die Wahl bis zum Neuladen nicht
+  }
+  for (const listener of listeners) listener();
+}
+
+/** Soll der Schneezauber über der Seite fallen (Standard ja)? Nur in der Saison wirksam (W9, #894). */
+export function snowEnabled(): boolean {
+  try {
+    return window.localStorage.getItem(SNOW_KEY) !== 'aus';
+  } catch {
+    return true;
+  }
+}
+
+export function setSnowEnabled(on: boolean): void {
+  try {
+    if (on) window.localStorage.removeItem(SNOW_KEY);
+    else window.localStorage.setItem(SNOW_KEY, 'aus');
   } catch {
     // ohne Speicher gilt die Wahl bis zum Neuladen nicht
   }

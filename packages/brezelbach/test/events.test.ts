@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adventStart, doorsOpen, eventDay, eventFor, eventYear, seasonLength } from '../src';
+import { adventStart, doorsOpen, eventDay, eventFor, eventYear, seasonLength, snowLevel } from '../src';
 
 const d = (y: number, m: number, day: number) => new Date(y, m - 1, day, 12);
 const ymd = (date: Date) => `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
@@ -58,5 +58,35 @@ describe('Weihnachts-Saison (#886)', () => {
     expect(doorsOpen(d(2027, 1, 2))).toBe(24);
     expect(doorsOpen(d(2027, 1, 7))).toBe(0);
     expect(doorsOpen(d(2026, 3, 1))).toBe(0);
+  });
+});
+
+describe('Schneehöhe (W9, #894)', () => {
+  it('wächst bis Weihnachten und wird nach Neujahr wieder weniger', () => {
+    expect(snowLevel(d(2026, 7, 1))).toBe(0);
+    expect(snowLevel(d(2026, 11, 29))).toBe(1);
+    expect(snowLevel(d(2026, 12, 3))).toBe(1);
+    expect(snowLevel(d(2026, 12, 8))).toBe(2);
+    expect(snowLevel(d(2026, 12, 15))).toBe(3);
+    expect(snowLevel(d(2026, 12, 20))).toBe(4);
+    expect(snowLevel(d(2026, 12, 24))).toBe(4);
+    expect(snowLevel(d(2027, 1, 1))).toBe(4);
+    expect(snowLevel(d(2027, 1, 5))).toBe(2);
+    expect(snowLevel(d(2027, 1, 6))).toBe(2);
+    expect(snowLevel(d(2027, 1, 7))).toBe(0);
+  });
+
+  it('bleibt immer zwischen 0 und 4 und fällt nie vor Weihnachten', () => {
+    let last = 0;
+    for (let day = 29; day <= 24 + 30; day += 1) {
+      const date = day <= 30 ? d(2026, 11, day) : new Date(2026, 11, day - 30, 12);
+      const level = snowLevel(date);
+      expect(level).toBeGreaterThanOrEqual(1);
+      expect(level).toBeLessThanOrEqual(4);
+      if (date <= d(2026, 12, 24)) {
+        expect(level).toBeGreaterThanOrEqual(last);
+        last = level;
+      }
+    }
   });
 });

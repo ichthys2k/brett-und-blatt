@@ -77,12 +77,11 @@ import { BonusBar } from './BonusBar';
 import { BulkPicker } from './BulkPicker';
 import { GoldenPretzel, useGoldenPretzel } from './GoldenPretzel';
 import { VillageScene } from './VillageScene';
-import { SeasonSnow } from './SeasonSnow';
 import { AdventCalendar } from './AdventCalendar';
 import { TreatShelf } from './TreatShelf';
 import { SantaShelf } from './SantaShelf';
 import { StoryShelf } from './StoryShelf';
-import { setSeasonEventsEnabled, seasonEventsEnabled, setStoryEnabled, storyEnabled } from '../../lib/seasonEvent';
+import { setSeasonEventsEnabled, seasonEventsEnabled, setStoryEnabled, storyEnabled, setSnowEnabled, snowEnabled } from '../../lib/seasonEvent';
 import { useSeasonEvent } from '../../lib/useSeasonEvent';
 import { useBrezelbachAllowed } from '../../lib/useBrezelbachAllowed';
 import { useClassGoals } from '../../lib/useClassGoals';
@@ -351,7 +350,6 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
 
   const page = (
       <div ref={ref} data-season={seasonEvent ?? undefined}>
-        {seasonEvent && <SeasonSnow />}
         <KnsPage className="bzb-page" title="Brezelbach blüht" subtitle="Der Emoji-Clicker von Brett & Blatt">
           {away && (
             <KnsBanner className="bzb-away" tone="success" title={`Während du weg warst: +${formatPretzels(away.gained)} 🥨`} onClose={() => setAway(null)}>
@@ -673,6 +671,12 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               hint="Stall, Krippe, Hirten und Könige im Dorf. Aus: nur die weltliche Weihnachtsbäckerei."
               checked={storyEnabled()}
               onChange={(on) => setStoryEnabled(on)}
+            />
+            <KnsToggleRow
+              label="Schnee über der ganzen Seite"
+              hint="Leise fallende Flocken, Schneehaube und Eisblumen. Bei „weniger Bewegung“ liegt nur die ruhige Schneehaube."
+              checked={snowEnabled()}
+              onChange={(on) => setSnowEnabled(on)}
             />
           </KnsSection>
 
