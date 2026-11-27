@@ -3202,7 +3202,9 @@
 :root[data-shell='console'] .kns-status-stube {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--kns-u);
+  min-width: var(--kns-target);
   min-height: var(--kns-target);
   padding: 0 calc(1.5 * var(--kns-u));
   border: 0;
