@@ -1,6 +1,6 @@
 # Lernen-Hub – beliebiger Lernstoff in allen passenden Spielen
 
-Stand: 24.11.2026, Konzept auf Wunsch von Cornelius (Vorhaben #790). **H1–H4 (#791–#794) sind gebaut** (Abschnitt 11), H5–H8 folgen. Baut auf den Anki-Lernpaketen (Vorhaben #101, L1–L8) auf.
+Stand: 24.11.2026, Konzept auf Wunsch von Cornelius (Vorhaben #790). **H1–H5 (#791–#795) und der Pilot von H6 (#796) sind gebaut** (Abschnitt 11), H7 und H8 folgen. Baut auf den Anki-Lernpaketen (Vorhaben #101, L1–L8) auf.
 
 > „Ich möchte, dass die Fragen als Anki-Karten abgelegt werden. Sie sollen exportierbar sein und man soll über Anki-Sets auch Fragen importieren können. Ziel ist, dass Lehrer beliebige Lernstoffe abfragen können und dafür die verschiedenen Spielformate benutzen können. […] Am besten mit einem zentralen ‚Lernen‘-Hub für Lehrer.“
 
@@ -292,4 +292,16 @@ Zuständig für die Rechte ist die Rolle „Lehrkraft“ (#741). Lernen selbst s
 - Die Unterreiter Heute, Stoffe, Erstellen, Spielen, Klasse, Auswertung und Ausgeben stehen unter `#/lernstoff/<teil>`.
 - Klasse und Auswertung verlinken vorerst die vorhandenen Klassen und zeigen den eigenen Lernstand.
 - Aufgaben mit Frist, die Auswertung der Klassenspiele und die Druckvorlagen folgen mit H8.
+
+**H5 Weitere A-Spiele (#795, 24.11.2026):**
+- Galgenmännchen, Verboten! und Wer bin ich? nehmen eigenen Stoff an.
+- Bingo und Schwarzer Peter melden den Lernstand bei eigenem Paket.
+- Offen: das Quartett. Seine Karten aus Anki brauchen erst eine Zuordnung zur Karteikarte.
+
+**H6 Quiz-Hülle (#796, 24.11.2026, Pilot):**
+- `withQuiz` und `withQuizUi` stehen. Gebaut sind Tic-Tac-Toe, Vier in einer Reihe und Schiffe versenken als `quiz-…`.
+- Sie erscheinen nur im Hub, sind aber online spielbar (Entscheidung Cornelius).
+- Bei falscher Antwort gibt es einen Zufallszug; „Aussetzen“ geht nicht allgemein, weil nicht jedes Spiel einen Passzug hat.
+- Bots würfeln mit `quizBot`, ob sie die Antwort wissen. Ein Client könnte diesen Zug auch selbst schicken; er umgeht damit die Frage, erfährt aber keine Lösung.
+- Die übrigen 13 Spiele der Stufe H folgen.
 

@@ -351,7 +351,13 @@ export function sampleHidden(view: BattleshipState, seat: SeatId, rng: Rng): Bat
       return { ...view, fleets: view.fleets.map((f, s) => (s === target ? [...sunkShips, ...ships] : f)), rng: rng.state };
     }
   }
-  // Notlösung: irgendeine gültige Flotte, damit der Bot weiterrechnen kann.
-  const fleet = randomFleet(view.fleetKind, view.noTouch, rng).map((cells) => ({ cells, sunk: false }));
+  // Notlösung: irgendeine Flotte, damit der Bot weiterrechnen kann. Die versenkten Schiffe bleiben, wie sie sind (sonst wiche die Sicht
+  // ab); für jedes von ihnen fällt ein gleich langes Schiff der Zufallsflotte weg.
+  const fresh = randomFleet(view.fleetKind, view.noTouch, rng).map((cells) => ({ cells, sunk: false }));
+  for (const ship of sunkShips) {
+    const same = fresh.findIndex((f) => f.cells.length === ship.cells.length);
+    if (same >= 0) fresh.splice(same, 1);
+  }
+  const fleet = [...sunkShips, ...fresh];
   return { ...view, fleets: view.fleets.map((f, s) => (s === target ? fleet : f)), rng: rng.state };
 }

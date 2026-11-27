@@ -1,0 +1,24 @@
+{
+  "name": "@brett-und-blatt/game-quiz-tic-tac-toe",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Quiz: Tic-Tac-Toe – Quiz-Hülle um tic-tac-toe (Lernen-Hub #796)",
+  "exports": {
+    ".": "./src/index.ts",
+    "./meta": "./src/meta.ts",
+    "./ui": "./src/ui/index.tsx"
+  },
+  "dependencies": {
+    "@brett-und-blatt/engine": "workspace:*",
+    "@brett-und-blatt/ui": "workspace:*",
+    "@brett-und-blatt/game-tic-tac-toe": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
+  },
+  "devDependencies": {
+    "react": "^19.3.1"
+  }
+}

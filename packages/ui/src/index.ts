@@ -171,3 +171,4 @@ export { SoftCursor } from './input/SoftCursor';
 export { MoveCarouselBar, type MoveCarouselBarProps } from './input/MoveCarouselBar';
 
 export * from './konsole';
+export { withQuizUi } from './packs/withQuizUi';

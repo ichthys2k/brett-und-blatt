@@ -1,0 +1,24 @@
+{
+  "name": "@brett-und-blatt/game-quiz-four-in-a-row",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Quiz: Vier in einer Reihe – Quiz-Hülle um four-in-a-row (Lernen-Hub #796)",
+  "exports": {
+    ".": "./src/index.ts",
+    "./meta": "./src/meta.ts",
+    "./ui": "./src/ui/index.tsx"
+  },
+  "dependencies": {
+    "@brett-und-blatt/engine": "workspace:*",
+    "@brett-und-blatt/ui": "workspace:*",
+    "@brett-und-blatt/game-four-in-a-row": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
+  },
+  "devDependencies": {
+    "react": "^19.3.1"
+  }
+}

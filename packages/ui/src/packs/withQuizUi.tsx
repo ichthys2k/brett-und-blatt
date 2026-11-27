@@ -1,0 +1,77 @@
+import { quizLearningReport, questionFor, type QuizMove, type QuizView, type SeatId } from '@brett-und-blatt/engine';
+import type { BoardProps, GameUi } from '../types';
+import { LearnPicker } from './LearnPicker';
+
+/*
+ * Oberfläche der Quiz-Hülle (Lernen-Hub #796): Ist der Platz am Zug gefragt, steht über dem Spielfeld die Frage mit ihren Antworten;
+ * das Spielfeld darunter bleibt sichtbar, aber ohne Züge. Nach der Antwort zeigt ein Band, ob sie richtig war (mit Erklärung). Sonst ist
+ * es das Spielfeld des Spiels selbst, nur mit eingepackten Zügen. Stapelwahl über `LearnPicker`, Lernstand über `quizLearningReport`.
+ */
+
+function QuizPanel({ question, onAnswer, disabled }: { question: NonNullable<ReturnType<typeof questionFor>>; onAnswer?: (option: number) => void; disabled: boolean }) {
+  return (
+    <section className="bub-quiz-panel bub-game-panel" aria-label="Frage vor dem Zug">
+      <p className="bub-quiz-kicker">Erst die Frage, dann der Zug</p>
+      {question.image && <p className="bub-quiz-image">{question.image}</p>}
+      <p className="bub-quiz-question">{question.question}</p>
+      <div className="bub-quiz-options">
+        {question.options.map((text, i) => (
+          <button key={i} type="button" className="bub-game-button bub-quiz-option" disabled={disabled} onClick={() => onAnswer?.(i)}>
+            <span className="bub-quiz-letter">{String.fromCharCode(65 + i)}</span> {text}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function withQuizUi<V, M>(inner: GameUi<V, M>): GameUi<QuizView<V>, QuizMove<M>> {
+  function Board(props: BoardProps<QuizView<V>, QuizMove<M>>) {
+    const { view, legalMoves, onMove, hint, humanSeats, ...rest } = props;
+    const seat = props.activeSeat ?? (typeof props.viewer === 'number' ? props.viewer : null);
+    const question = seat !== null ? questionFor(view.quiz, seat) : null;
+    const canAnswer = legalMoves.some((m) => m.type === 'quizAnswer');
+    const playMoves = legalMoves.flatMap((m) => (m.type === 'play' ? [m.move] : []));
+    const last = view.quiz.last;
+    return (
+      <div className="bub-quiz-root">
+        {view.quiz.own && <p className="bub-quiz-own">📚 {view.quiz.own}</p>}
+        {last && (
+          <p className={`bub-quiz-last ${last.right ? 'bub-quiz-right' : 'bub-quiz-wrong'}`} role="status">
+            {`${props.seatNames[last.seat] ?? `Platz ${last.seat + 1}`}: `}
+            {last.right ? '✓ richtig.' : `✗ falsch – richtig war „${last.question.options[last.question.correct] ?? '?'}“. Dafür gab es einen Zufallszug.`}
+            {last.question.info ? ` ${last.question.info}` : ''}
+          </p>
+        )}
+        {question && <QuizPanel question={question} disabled={!canAnswer} onAnswer={(option) => onMove({ type: 'quizAnswer', option })} />}
+        <inner.Board
+          {...rest}
+          view={view.inner}
+          legalMoves={playMoves}
+          onMove={(move: M) => onMove({ type: 'play', move })}
+          hint={hint && hint.type === 'play' ? hint.move : null}
+          events={props.events}
+          {...(humanSeats
+            ? { humanSeats: humanSeats.map((h) => ({ seat: h.seat, legalMoves: h.legalMoves.flatMap((m) => (m.type === 'play' ? [m.move] : [])), onMove: (move: M) => h.onMove({ type: 'play', move }) })) }
+            : {})}
+        />
+      </div>
+    );
+  }
+  const ui: GameUi<QuizView<V>, QuizMove<M>> = {
+    Board,
+    SeatSymbol: inner.SeatSymbol,
+    seatLabel: inner.seatLabel,
+    ...(inner.seatDetail ? { seatDetail: (view: QuizView<V>, seat: SeatId) => inner.seatDetail!(view.inner, seat) } : {}),
+    ...(inner.seatScore ? { seatScore: (view: QuizView<V>, seat: SeatId) => inner.seatScore!(view.inner, seat) } : {}),
+    ...(inner.concealTurns ? { concealTurns: (view: QuizView<V>) => inner.concealTurns!(view.inner) } : {}),
+    ...(inner.sounds ? { sounds: { ...inner.sounds, quizRight: 'quiz-richtig', quizWrong: 'quiz-falsch' } as GameUi<QuizView<V>, QuizMove<M>>['sounds'] } : {}),
+    ...(inner.haptics ? { haptics: inner.haptics } : {}),
+    ...(inner.seatsAround ? { seatsAround: inner.seatsAround } : {}),
+    ...(inner.fullBleed ? { fullBleed: inner.fullBleed } : {}),
+    ...(inner.phrases ? { phrases: inner.phrases } : {}),
+    SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={4} />,
+    learning: { report: quizLearningReport },
+  };
+  return ui;
+}

@@ -395,6 +395,33 @@
     "textInput": false,
     "unreachable": 0
   },
+  "quiz-battleship": {
+    "focusLost": 0,
+    "grade": "carousel",
+    "left": 0,
+    "note": "Quiz-Hülle: erst die Antwortknöpfe, dann das Spielfeld wie im Spiel selbst (#796).",
+    "presses": 6,
+    "textInput": false,
+    "unreachable": 0
+  },
+  "quiz-four-in-a-row": {
+    "focusLost": 0,
+    "grade": "direct",
+    "left": 0,
+    "note": "Quiz-Hülle: erst die Antwortknöpfe, dann das Spielfeld wie im Spiel selbst (#796).",
+    "presses": 16,
+    "textInput": false,
+    "unreachable": 0
+  },
+  "quiz-tic-tac-toe": {
+    "focusLost": 0,
+    "grade": "direct",
+    "left": 0,
+    "note": "Quiz-Hülle: erst die Antwortknöpfe, dann das Spielfeld wie im Spiel selbst (#796).",
+    "presses": 10,
+    "textInput": false,
+    "unreachable": 0
+  },
   "record-year": {
     "focusLost": 0,
     "grade": "direct",
