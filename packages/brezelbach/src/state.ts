@@ -67,6 +67,8 @@ export interface DeviceLedger {
   guildUntil?: Partial<Record<GuildId, number>>;
   /** Auf diesem Gerät gekaufte Verbesserungen (#835): Kennung → 1; fehlt, wenn keine. */
   upgrades?: Record<string, number>;
+  /** Übernommene Spielstände des alten Emoji Clickers (#847): Kennungen; fehlt, wenn keiner. */
+  imports?: string[];
   /** Tage, an denen der Tagesauftrag des Ausrufers abgeholt wurde (#844), `JJJJ-MM-TT`; fehlt, wenn keiner. */
   herald?: string[];
   /** Stufe des Stadtrechts, in der dieses Kassenbuch zuletzt geschrieben wurde (#843); fehlt bei 0. */
@@ -100,6 +102,7 @@ function withLedger(state: BrezelbachState, deviceId: string): { next: Brezelbac
     ...(old.guildUntil ? { guildUntil: { ...old.guildUntil } } : {}),
     ...(old.upgrades ? { upgrades: { ...old.upgrades } } : {}),
     ...(old.herald ? { herald: [...old.herald] } : {}),
+    ...(old.imports ? { imports: [...old.imports] } : {}),
     ...(old.kept ? { kept: { ...old.kept, bought: { ...old.kept.bought }, upgrades: { ...old.kept.upgrades }, guilds: { ...old.kept.guilds } } } : {}),
   };
   // Ein Gerät, das einen Aufstieg eines anderen Geräts verpasst hat, schließt seinen alten Abschnitt jetzt ab.
@@ -315,6 +318,23 @@ export function gamesOfDay(state: BrezelbachState, day: string): Record<string, 
   for (const l of allLedgers(state)) for (const [id, n] of Object.entries(l.days[day]?.games ?? {})) out[id] = (out[id] ?? 0) + n;
   return out;
 }
+
+/** Wurde dieser Spielstand des alten Emoji Clickers schon übernommen (auf irgendeinem Gerät)? */
+export function hasImported(state: BrezelbachState, id: string): boolean {
+  return allLedgers(state).some((l) => l.imports?.includes(id));
+}
+
+/** Schreibt das Startguthaben aus dem alten Emoji Clicker gut (#847), einmal je Spielstand und Pass. */
+export function importStart(state: BrezelbachState, deviceId: string, id: string, amount: number): BrezelbachState {
+  if (hasImported(state, id) || !Number.isFinite(amount) || amount < 1) return state;
+  const { next, ledger } = withLedger(state, deviceId);
+  ledger.earned += amount;
+  ledger.imports = [...new Set([...(ledger.imports ?? []), id])].slice(-IMPORTS_KEPT);
+  return next;
+}
+
+/** So viele übernommene Spielstände merkt sich ein Kassenbuch. */
+export const IMPORTS_KEPT = 10;
 
 /** Wurde der Tagesauftrag des Ausrufers an diesem Tag schon abgeholt (auf irgendeinem Gerät)? */
 export function heraldDone(state: BrezelbachState, day: string): boolean {
