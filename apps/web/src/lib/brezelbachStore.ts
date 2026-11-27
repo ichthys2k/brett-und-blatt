@@ -1,4 +1,4 @@
-import { balance, createBrezelbach, formatPretzels, formatRate, production, sanitizeBrezelbach, type BrezelbachState } from '@brett-und-blatt/brezelbach';
+import { CITY_RANKS, balance, createBrezelbach, formatPretzels, formatRate, production, rankOf, sanitizeBrezelbach, type BrezelbachState } from '@brett-und-blatt/brezelbach';
 import { useSyncExternalStore } from 'react';
 
 /*
@@ -85,7 +85,7 @@ export function useBrezelbach(): BrezelbachState {
 /** Kurzer Text zum Dorfstand für die Kachel auf der Startseite. */
 export function brezelbachSummary(state: BrezelbachState): string {
   const rate = production(state);
-  return rate > 0 ? `${formatPretzels(balance(state))} 🥨 · ${formatRate(rate)}` : 'Der Emoji-Clicker von Brett & Blatt';
+  return rate > 0 ? `${formatPretzels(balance(state))} 🥨 · ${formatRate(rate)}${rankOf(state) > 0 ? ` · ${CITY_RANKS[rankOf(state)]!.name}` : ''}` : 'Der Emoji-Clicker von Brett & Blatt';
 }
 
 /** Schon gemeldete Erfolge (#837), je Pass; nur für die Meldung „Neuer Stempel“, nicht abgeglichen. */
