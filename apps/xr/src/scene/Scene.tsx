@@ -647,6 +647,10 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
     if (index >= 0) {
       pulse('move');
       onMove(index);
+    } else if (playing && tableFor(game)) {
+      // Freie Wahl am Tisch (Fix gefunden!, S5b): der Zug weicht vom Eintrag in `legalMoves` ab und geht direkt an den Server.
+      pulse('move');
+      send({ type: 'move', version: playing.version, move });
     }
   };
   const shown = game ?? null;

@@ -336,7 +336,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
             <meshStandardMaterial color="#6b4528" roughness={0.75} />
           </mesh>
           <TableHostProvider value={webHost}>
-            <TableView spec={spec} labels={labels} intents={hub} onSelection={setSelection} floatingButtons={false} onMove={(i) => legalMoves[i] !== undefined && onMove(legalMoves[i])} />
+            <TableView spec={spec} labels={spec.secretMoves ? [] : labels} intents={hub} onSelection={setSelection} floatingButtons={false} onMove={(i, set) => legalMoves[i] !== undefined && onMove(set ? { ...(legalMoves[i] as object), [set.field]: set.value } : legalMoves[i])} />
           </TableHostProvider>
         </Canvas>
       ) : (
@@ -351,7 +351,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
         {legalMoves.map((m, i) => (
           <li key={i}>
             <button type="button" onClick={() => onMove(m)}>
-              {labels[i] ?? `Zug ${i + 1}`}
+              {spec?.secretMoves ? `Zug ${i + 1}` : (labels[i] ?? `Zug ${i + 1}`)}
             </button>
           </li>
         ))}

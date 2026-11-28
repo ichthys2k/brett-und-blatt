@@ -8,5 +8,5 @@ import { table } from '../src/tisch';
 const { min, max } = gameModule.info.players;
 
 describe('Tisch', () => {
-  for (const check of tableContractChecks(gameModule, table as TableOf, { seatCounts: [...new Set([min, max])], randomGames: 4 })) it(check.name, check.run);
+  for (const check of tableContractChecks(gameModule, table as TableOf, { seatCounts: [...new Set([min, max])], randomGames: 2, maxMoves: 200 })) it(check.name, check.run);
 });

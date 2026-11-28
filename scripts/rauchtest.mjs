@@ -402,6 +402,7 @@ try {
       // Bei manchen Spielen beginnen Bots (Vorbehalt, Ansagen): warten, bis man selbst dran ist.
       await page3d.waitForFunction(() => document.querySelectorAll('.bub-3d-moves button').length > 0, null, { timeout: 15_000 }).catch(() => {});
       const before = await moves.allTextContents();
+      const pageBefore = await page3d.locator('body').innerText();
       if (before.length === 0) problems.push(`${where}: Zugliste für Bildschirmleser ist leer`);
       const undo = page3d.getByRole('button', { name: /Zug zurück/ }).first();
       const undoBefore = (await undo.count()) > 0 && (await undo.isEnabled());
@@ -424,7 +425,9 @@ try {
       const after = await moves.allTextContents();
       // Bei gleichen Zugtexten (Vier in einer Reihe: wieder „Spalte 1 … 7“) zeigt „Zug zurück“, dass gezogen wurde.
       const undoAfter = (await undo.count()) > 0 && (await undo.isEnabled());
-      if (before.join('|') === after.join('|') && undoBefore === undoAfter) problems.push(`${where}: Pfeiltaste + Eingabe hat keinen Zug ausgelöst`);
+      // Bei Spielen mit gleichbleibender Zugliste (Obstglocke, Fix gefunden!) zeigt die Seite selbst, dass etwas geschah.
+      const changed = (await page3d.locator('body').innerText()) !== pageBefore;
+      if (before.join('|') === after.join('|') && undoBefore === undoAfter && !changed) problems.push(`${where}: Pfeiltaste + Eingabe hat keinen Zug ausgelöst`);
       const wide = await page3d.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (wide > 1) problems.push(`${where}: rollt waagerecht (${wide} px)`);
     } catch (error) {

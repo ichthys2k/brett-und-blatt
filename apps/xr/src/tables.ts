@@ -21,6 +21,7 @@ import { table as poker } from '@brett-und-blatt/game-poker/tisch';
 import { table as mill } from '@brett-und-blatt/game-mill/tisch';
 import { table as ticTacToe } from '@brett-und-blatt/game-tic-tac-toe/tisch';
 import { table as go } from '@brett-und-blatt/game-go/tisch';
+import { table as symbolMatch } from '@brett-und-blatt/game-symbol-match/tisch';
 import { table as fruitBell } from '@brett-und-blatt/game-fruit-bell/tisch';
 import { table as ligretto } from '@brett-und-blatt/game-ligretto/tisch';
 import { table as battleship } from '@brett-und-blatt/game-battleship/tisch';
@@ -75,6 +76,7 @@ export const TABLES: Record<string, TableOf> = {
   // Reaktionsspiele (S5, #968)
   'fruit-bell': fruitBell as TableOf,
   ligretto: ligretto as TableOf,
+  'symbol-match': symbolMatch as TableOf,
   // Kampftisch (S8, #971): Sockel, Figuren, Helden, Mana; ersetzt die Spieltafel.
   drachenspiel: drachenspiel as TableOf,
 };

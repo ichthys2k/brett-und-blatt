@@ -101,3 +101,24 @@ describe('Ungeordnete Hand (S4c, #967)', () => {
     expect(() => checkTable(spec([{ kind: 'play-card', path: [s('hand', 3)], move: 0 }, { kind: 'play-card', path: [s('hand', 1), s('hand', 3)], move: 1 }]), [{}, {}])).toThrow(/als Menge Anfang/);
   });
 });
+
+describe('Freie Wahl (S5b, #968)', () => {
+  const spec = (a: TableAction[]): TableSpec => ({
+    zones: [{ kind: 'points', id: 'karte', points: [[0, 0], [0.1, 0]], lines: [], plate: [0, 0] }],
+    objects: [],
+    actions: a,
+  });
+  const claim = { type: 'claim', symbol: 3 };
+  it('mehrere Handlungen teilen sich einen Zug, wenn sie je einen Wert tragen', () => {
+    const actions: TableAction[] = [0, 1].map((k) => ({ kind: 'point', path: [s('karte', k)], move: 0, set: { field: 'symbol', value: k + 5 } }));
+    expect(() => checkTable(spec(actions), [claim])).not.toThrow();
+  });
+  it('ohne `set` bleibt es bei einer Handlung je Zug', () => {
+    const actions: TableAction[] = [0, 1].map((k) => ({ kind: 'point', path: [s('karte', k)], move: 0 }));
+    expect(() => checkTable(spec(actions), [claim])).toThrow(/mehrere Handlungen/);
+  });
+  it('das Feld muss im Zug vorkommen und der Wert eine ganze Zahl sein', () => {
+    expect(() => checkTable(spec([{ kind: 'point', path: [s('karte', 0)], move: 0, set: { field: 'nummer', value: 1 } }]), [claim])).toThrow(/kein Feld/);
+    expect(() => checkTable(spec([{ kind: 'point', path: [s('karte', 0)], move: 0, set: { field: 'symbol', value: 1.5 } }]), [claim])).toThrow(/ganze Zahl/);
+  });
+});

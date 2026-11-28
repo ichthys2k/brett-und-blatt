@@ -445,7 +445,8 @@ export interface TableViewProps {
   /** Knöpfe ohne feste Lage im Raum zeigen (VR); `false`, wenn die App sie selbst als 2D-Leiste zeigt (Web). */
   floatingButtons?: boolean;
   /** Zug mit diesem Index aus `legalMoves` schicken. */
-  onMove: (moveIndex: number) => void;
+  /** Zug `moveIndex` aus `legalMoves`; `set` bei freier Wahl (siehe `TableAction.set`). */
+  onMove: (moveIndex: number, set?: { field: string; value: number }) => void;
   /** Zugtexte (`moveLabels`) für Bildschirmleser und Hinweise. */
   labels?: readonly string[];
 }
@@ -479,7 +480,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
     if (!r) return;
     if (r.kind === 'move') {
       setPath([]);
-      onMove(r.action.move);
+      onMove(r.action.move, r.action.set);
     } else if (r.kind === 'more') setPath(r.path);
     else setPath([]);
   };

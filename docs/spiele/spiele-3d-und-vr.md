@@ -428,9 +428,22 @@ Stand S3a:
 - **VR-App und Web-3D:** Beide Spiele laufen am Tisch statt auf der Tafel; im Browser bekommen sie den 3D-Knopf.
 - **Rauchtest:** Fehlschläge nennen jetzt den Grund; mit `RAUCHTEST_FEHLERBILD=<Ordner>` speichert er ein Bild der Seite.
 - **Offen:**
-  - **Fix gefunden!** (`symbol-match`) bleibt vorerst beim Eingabepult: Das Spiel lässt auch ein falsch gezeigtes Symbol zu (es kostet nur die Sperre), das aber nicht in `legalMoves` steht. Der Tisch kann nur Handlungen aus `legalMoves` abbilden und würde mit dem richtigen Symbol die Antwort verraten. Dafür braucht der Baukasten eine Handlung „Symbol zeigen“ mit freier Wahl (Entscheidung nötig).
   - Beide Hände gleichzeitig bei Kartenblitz (Karte greifen und ablegen mit beiden Händen).
   - Spielstände der anderen bei Kartenblitz am Tisch.
+
+## 6n. Stand S5b Fix gefunden! – freie Wahl im Baukasten (#968, 28.11.2026)
+
+Cornelius hat am 28.11.2026 entschieden: Der Baukasten bekommt eine Handlung mit freier Wahl.
+
+- **Problem:** Beim Zeigen ist auch ein falsches Symbol ein gültiger Zug (es kostet nur die Sperre), er steht aber nicht in `legalMoves`; dort steht nur der Zug mit dem richtigen Symbol.
+- **Lösung:** `TableAction.set = { field, value }`. Die Handlung steht für den Zug `legalMoves[move]` mit diesem Wert (`{ ...legalMoves[move], [field]: value }`). Je Symbol gibt es eine Handlung, alle teilen sich denselben Zug. Die Auswahl (Antippen, Greifen, Fokus) bleibt unverändert.
+  - Der Vertragstest prüft, dass das Feld im Zug vorkommt und der Wert eine ganze Zahl ist; mehrere Handlungen je Zug sind nur mit `set` erlaubt.
+  - Web-3D und VR-App senden den veränderten Zug; die VR-App schickt ihn direkt an den Server, wenn er nicht in `legalMoves` steht.
+- **`TableSpec.secretMoves`:** Die Zugtexte (`describeMove`) würden das richtige Symbol nennen („🐶 auf Platz 2“). Der Tisch gibt sie deshalb nicht aus; die Zugliste für Bildschirmleser zeigt „Zug n“.
+- **Fix gefunden!** (`symbol-match/src/tisch.ts`): Die Karte, mit der verglichen wird (Mitte, bei „Heißer Kartoffel“ die eigene oberste), liegt als Kreis aus Symbolplättchen in der Mitte, ringsum die obersten Karten der Plätze. Zeigen = Symbol antippen; bei mehreren Zielen (Geschenk, Heiße Kartoffel) vorher die Karte des Platzes wählen. Test mit richtigem und falschem Symbol; Vertragstest für vier Spielarten.
+- **VR-App:** Das alte Eingabepult für Fix gefunden! (`SymbolsInput`) ist entfernt.
+- **Bekannt:** `legalMoves` enthält weiterhin das richtige Symbol (das war schon vorher so); ein Client, der die Züge liest, könnte es entnehmen. Der Tisch selbst verrät es nicht. Eine echte Geheimhaltung bräuchte eine Änderung am Protokoll.
+- **Rauchtest:** Bei gleichbleibender Zugliste gilt ein Zug auch als ausgelöst, wenn sich die Seite ändert.
 
 ## 7. Entscheidungen (Cornelius, 28.11.2026)
 
