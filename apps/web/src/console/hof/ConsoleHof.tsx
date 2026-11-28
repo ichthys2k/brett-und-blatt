@@ -1,7 +1,10 @@
-import { PLANTS, WATER_PER_DAY, albumCount, albumHas, cross, crossPreview, dayKey, harvest, isUnlocked, plantById, plotAt, plotCount, plotStatus, plotsAdjacent, sow, stock, unlockedPlants, water, waterBalance, waterToday, type HofState, type PlantId } from '@brett-und-blatt/hof';
+import { PLANTS, RECIPES, WATER_PER_DAY, albumCount, canCook, cookRecipe, hofBoosts, isCooked, albumHas, cross, crossPreview, dayKey, harvest, isUnlocked, plantById, plotAt, plotCount, plotStatus, plotsAdjacent, sow, stock, unlockedPlants, water, waterBalance, waterToday, type HofState, type PlantId } from '@brett-und-blatt/hof';
+import { setHofBoost, type BuildingId } from '@brett-und-blatt/brezelbach';
 import { KnsButton, KnsList, KnsListItem, KnsPage, KnsSection } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { loadHof, updateHof, useHof } from '../../lib/hofStore';
+import { updateBrezelbach } from '../../lib/brezelbachStore';
+import { deviceCounterId } from '../../lib/deviceCounter';
 import { passSyncSoon } from '../../lib/playerPass';
 import { sound } from '../../lib/sound';
 import { paths } from '../../lib/router';
@@ -99,6 +102,19 @@ export function ConsoleHof() {
     setNow(at);
   };
 
+  const cookIt = (recipeId: string) => {
+    const before = loadHof();
+    const after = cookRecipe(before, 'hof', recipeId);
+    if (after === before) return;
+    updateHof(() => after);
+    // Die dauerhaften Prozent wandern nach Brezelbach (nur steigend, mit Obergrenze dort).
+    const boosts = hofBoosts(after);
+    updateBrezelbach((s) => Object.entries(boosts).reduce((acc, [building, percent]) => setHofBoost(acc, deviceCounterId(), building as BuildingId, percent), s));
+    sound.play('poker-call');
+    passSyncSoon(3000);
+    setMessage(`${RECIPES.find((r) => r.id === recipeId)!.name} gekocht: Das gilt jetzt dauerhaft in Brezelbach.`);
+  };
+
   return (
     <KnsPage className="hof-page" title="Der Hof" subtitle="Beete, Wasser aus deinen Partien und Ernte für Brezelbach">
       <KnsSection title="Gießkanne" hint={`Jede gespielte Partie füllt die Gießkanne, höchstens ${WATER_PER_DAY} Wasser am Tag. Heute schon ${today}.`}>
@@ -171,7 +187,30 @@ export function ConsoleHof() {
         </KnsList>
       </KnsSection>
 
-      <KnsSection title="Vorrat" hint="Die Ernte gehört dir. Später wird sie zu Zutaten für Brezelbach (Phase H4).">
+      <KnsSection title="Rezepte" hint="Aus der Ernte kochst du Rezepte. Jedes lässt eine Gebäudeart in Brezelbach dauerhaft mehr backen und gilt für immer. Die Ernte wird dabei verbraucht.">
+        <KnsList>
+          {RECIPES.map((r) => {
+            const done = isCooked(state, r.id);
+            const can = canCook(state, r.id);
+            const plant = PLANTS.find((p) => p.id === r.plant)!;
+            return (
+              <KnsListItem
+                key={r.id}
+                focusId={`recipe:${r.id}`}
+                leading={plant.emoji}
+                title={r.name}
+                meta={`${r.text} Kostet ${r.amount} × ${plant.name}.`}
+                trailing={done ? '✅ gekocht' : can ? 'kochen' : `${stored[r.plant]} von ${r.amount}`}
+                disabled={done || !can}
+                onActivate={() => cookIt(r.id)}
+                label={done ? `${r.name}: schon gekocht. ${r.text}` : `${r.name} kochen für ${r.amount} ${plant.name}: ${r.text}${can ? '' : ` Noch zu wenig Ernte (${stored[r.plant]} von ${r.amount}).`}`}
+              />
+            );
+          })}
+        </KnsList>
+      </KnsSection>
+
+      <KnsSection title="Vorrat" hint="Die Ernte gehört dir. Im Abschnitt „Rezepte“ wird sie zu Zutaten für Brezelbach.">
         <KnsList>
           {PLANTS.filter((p) => !p.parents || stored[p.id] > 0).map((p) => (
             <KnsListItem key={p.id} focusId={`stock:${p.id}`} leading={p.emoji} title={p.name} meta={`Wächst ${formatWait(p.growMs)}, braucht ${p.water} Wasser, bringt ${p.yield}.`} trailing={String(stored[p.id])} label={`${p.name}: ${stored[p.id]} im Vorrat`} />

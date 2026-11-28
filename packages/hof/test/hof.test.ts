@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HYBRIDS, PLANTS, PLOTS_START, WATER_PER_DAY, WATER_PER_GAME, albumCount, albumHas, createHof, cross, crossPreview, crossResult, dayKey, earnWater, harvest, isUnlocked, plotsAdjacent, unlockedPlants, mergeHof, plantById, plotStatus, sanitizeHof, sow, spendStock, stock, water, waterBalance, type HofState } from '../src';
+import { HYBRIDS, PLANTS, RECIPES, canCook, cookRecipe, hofBoosts, isCooked, recipeById, PLOTS_START, WATER_PER_DAY, WATER_PER_GAME, albumCount, albumHas, createHof, cross, crossPreview, crossResult, dayKey, earnWater, harvest, isUnlocked, plotsAdjacent, unlockedPlants, mergeHof, plantById, plotStatus, sanitizeHof, sow, spendStock, stock, water, waterBalance, type HofState } from '../src';
 
 const NOW = new Date(2027, 4, 10, 12).getTime();
 const MIN = 60_000;
@@ -224,5 +224,64 @@ describe('Kreuzen und Album (H3)', () => {
     const dirty = sanitizeHof({ version: 1, devices: { a: { crossed: 2 ** 40 + 1, album: -5 } }, plots: {} });
     expect(dirty.devices.a!.crossed).toBeLessThan(2 ** PLANTS.length);
     expect(dirty.devices.a!.album).toBe(0);
+  });
+});
+
+/** Ein Hof mit so viel Ernte einer Pflanze (über zwei Ernten pro Beet nach Bedarf). */
+function withStock(plant: 'weizen' | 'honig' | 'salz' | 'aepfel' | 'kuerbis', amount: number): HofState {
+  let s = wet();
+  const p = plantById(plant)!;
+  const at = NOW;
+  let guard = 0;
+  while (stock(s)[plant] < amount && guard++ < 20) {
+    s = earnWater(s, 'a', at + guard * 24 * 3600_000, WATER_PER_DAY).state;
+    s = sow(s, 'a', 0, plant, at);
+    for (let k = 0; k < p.water; k++) s = water(s, 'a', 0, at);
+    s = harvest(s, 'a', 0, at + p.growMs);
+  }
+  return s;
+}
+
+describe('Zutaten und Rezepte (H4)', () => {
+  it('jedes Rezept hat eine bekannte Pflanze, eine Gebäudeart und eine eindeutige Kennung', () => {
+    expect(new Set(RECIPES.map((r) => r.id)).size).toBe(RECIPES.length);
+    for (const r of RECIPES) {
+      expect(PLANTS.some((p) => p.id === r.plant)).toBe(true);
+      expect(r.percent).toBeGreaterThan(0);
+      expect(r.amount).toBeGreaterThan(0);
+    }
+    // jede der 15 Pflanzen hat ein Rezept
+    expect(new Set(RECIPES.map((r) => r.plant)).size).toBe(PLANTS.length);
+  });
+
+  it('Kochen verbraucht die Ernte, merkt das Rezept dauerhaft und gilt nur einmal', () => {
+    const rezept = recipeById('mehlsack')!;
+    let s = withStock('weizen', rezept.amount);
+    const before = stock(s).weizen;
+    expect(canCook(s, 'mehlsack')).toBe(true);
+    s = cookRecipe(s, 'a', 'mehlsack');
+    expect(isCooked(s, 'mehlsack')).toBe(true);
+    expect(stock(s).weizen).toBe(before - rezept.amount);
+    expect(canCook(s, 'mehlsack')).toBe(false);
+    expect(cookRecipe(s, 'a', 'mehlsack')).toBe(s);
+    expect(hofBoosts(s)).toEqual({ mill: 5 });
+  });
+
+  it('ohne genug Ernte geht nichts, unbekannte Rezepte auch nicht', () => {
+    const s = createHof();
+    expect(cookRecipe(s, 'a', 'mehlsack')).toBe(s);
+    expect(cookRecipe(s, 'a', 'gibt-es-nicht')).toBe(s);
+    expect(canCook(s, 'mehlsack')).toBe(false);
+  });
+
+  it('Abgleich vereinigt gekochte Rezepte; Bereinigung wirft Unbekanntes raus', () => {
+    const a = cookRecipe(withStock('weizen', 6), 'a', 'mehlsack');
+    const b = cookRecipe(withStock('salz', 4), 'b', 'salzsud');
+    const m = mergeHof(a, b);
+    expect(mergeHof(b, a)).toEqual(m);
+    expect(mergeHof(m, m)).toEqual(m);
+    expect(hofBoosts(m)).toEqual({ mill: 5, saltworks: 5 });
+    const dirty = sanitizeHof({ version: 1, devices: { a: { cooked: { mehlsack: 1, unfug: 1 } } }, plots: {} });
+    expect(dirty.devices.a!.cooked).toEqual({ mehlsack: 1 });
   });
 });

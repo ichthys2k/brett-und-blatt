@@ -38,6 +38,8 @@ export interface HofLedger {
   spent: Partial<Record<PlantId, number>>;
   /** Freigeschaltete Kreuzungen (H3): Bitmaske über `PLANTS`, nur ODER. */
   crossed: number;
+  /** Gekochte Rezepte (H4): Kennung → 1, nur wachsend. */
+  cooked?: Record<string, 1>;
   /** Das Pflanzen-Album (H3): welche Pflanzen je geerntet wurden, Bitmaske über `PLANTS`, nur ODER. */
   album: number;
 }
@@ -57,7 +59,7 @@ const emptyLedger = (): HofLedger => ({ waterEarned: 0, waterUsed: 0, waterDays:
 
 function withLedger(state: HofState, deviceId: string): { next: HofState; ledger: HofLedger } {
   const old = state.devices[deviceId] ?? emptyLedger();
-  const ledger: HofLedger = { ...old, waterDays: { ...old.waterDays }, harvested: { ...old.harvested }, spent: { ...old.spent } };
+  const ledger: HofLedger = { ...old, waterDays: { ...old.waterDays }, harvested: { ...old.harvested }, spent: { ...old.spent }, ...(old.cooked ? { cooked: { ...old.cooked } } : {}) };
   return { next: { ...state, devices: { ...state.devices, [deviceId]: ledger }, plots: { ...state.plots } }, ledger };
 }
 
@@ -230,3 +232,17 @@ export function albumHas(state: HofState, id: PlantId): boolean {
 
 /** Wie viele Pflanzen das Album hat. */
 export const albumCount = (state: HofState): number => PLANTS.filter((p) => albumHas(state, p.id)).length;
+
+/**
+ * Kocht ein Rezept: verbraucht die Ernte und merkt es dauerhaft. Nur, wenn es noch nicht gekocht ist und die Ernte reicht.
+ * (Die Rezepte stehen in `recipes.ts`; sie sind hier eingebunden, damit der Vorrat nur an einer Stelle gebucht wird.)
+ */
+export function cook(state: HofState, deviceId: string, recipeId: string, recipe: { plant: PlantId; amount: number }): HofState {
+  if (state.devices && Object.values(state.devices).some((l) => (l.cooked?.[recipeId] ?? 0) > 0)) return state;
+  if (stock(state)[recipe.plant] < recipe.amount) return state;
+  const spent = spendStock(state, deviceId, recipe.plant, recipe.amount);
+  if (spent === state) return state;
+  const { next, ledger } = withLedger(spent, deviceId);
+  ledger.cooked = { ...(ledger.cooked ?? {}), [recipeId]: 1 };
+  return next;
+}

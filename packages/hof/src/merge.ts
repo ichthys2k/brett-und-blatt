@@ -1,4 +1,5 @@
 import { PLANTS, isPlantId, type PlantId } from './plants';
+import { recipeById } from './recipes';
 import { PLOTS_MAX, STATE_VERSION, createHof, type HofLedger, type HofState, type Plot } from './state';
 
 /*
@@ -24,6 +25,7 @@ function mergeLedger(a: HofLedger | undefined, b: HofLedger | undefined): HofLed
     harvested: maxRecord<PlantId>(a?.harvested ?? {}, b?.harvested ?? {}),
     spent: maxRecord<PlantId>(a?.spent ?? {}, b?.spent ?? {}),
     crossed: (a?.crossed ?? 0) | (b?.crossed ?? 0),
+    ...(a?.cooked || b?.cooked ? { cooked: Object.fromEntries([...new Set([...Object.keys(a?.cooked ?? {}), ...Object.keys(b?.cooked ?? {})])].map((id) => [id, 1 as const])) } : {}),
     album: (a?.album ?? 0) | (b?.album ?? 0),
   };
 }
@@ -62,8 +64,10 @@ export function sanitizeHof(raw: unknown): HofState {
       if (isRecord(value.waterDays)) {
         for (const [day, n] of Object.entries(value.waterDays).slice(-14)) if (/^\d{4}-\d{2}-\d{2}$/.test(day) && count(n) > 0) waterDays[day] = count(n);
       }
+      const cooked: Record<string, 1> = {};
+      if (isRecord(value.cooked)) for (const id of Object.keys(value.cooked)) if (recipeById(id) && count(value.cooked[id]) > 0) cooked[id] = 1;
       const mask = (v: unknown): number => count(v) & ((1 << PLANTS.length) - 1);
-      state.devices[id.slice(0, 40)] = { waterEarned: count(value.waterEarned), waterUsed: count(value.waterUsed), waterDays, harvested, spent, crossed: mask(value.crossed), album: mask(value.album) };
+      state.devices[id.slice(0, 40)] = { waterEarned: count(value.waterEarned), waterUsed: count(value.waterUsed), waterDays, harvested, spent, crossed: mask(value.crossed), album: mask(value.album), ...(Object.keys(cooked).length > 0 ? { cooked } : {}) };
     }
   }
   if (isRecord(raw.plots)) {
