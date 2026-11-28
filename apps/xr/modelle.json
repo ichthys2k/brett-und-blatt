@@ -1,11 +1,119 @@
 [
   {
-    "datei": "hocker.glb",
-    "titel": "Dreibeiniger Hocker",
-    "autor": "Brett & Blatt",
-    "quelle": "eigen:scripts/xr/probemodell.mjs",
+    "datei": "bank.glb",
+    "titel": "Painted Wooden Bench",
+    "autor": "Kirill Sannikov (Poly Haven)",
+    "quelle": "https://polyhaven.com/a/painted_wooden_bench",
     "lizenz": "CC0-1.0",
-    "dreiecke": 344,
+    "dreiecke": 630,
+    "uebernommen": "2026-11-28"
+  },
+  {
+    "datei": "bilderrahmen.glb",
+    "titel": "Hanging Picture Frame 01",
+    "autor": "James Ray Cock (Poly Haven)",
+    "quelle": "https://polyhaven.com/a/hanging_picture_frame_01",
+    "lizenz": "CC0-1.0",
+    "dreiecke": 2586,
+    "uebernommen": "2026-11-28"
+  },
+  {
+    "datei": "eimer.glb",
+    "titel": "Wooden Bucket 01",
+    "autor": "James Ray Cock (Poly Haven)",
+    "quelle": "https://polyhaven.com/a/wooden_bucket_01",
+    "lizenz": "CC0-1.0",
+    "dreiecke": 5116,
+    "uebernommen": "2026-11-28"
+  },
+  {
+    "datei": "hocker-holz.glb",
+    "titel": "Painted Wooden Stool",
+    "autor": "Kirill Sannikov (Poly Haven)",
+    "quelle": "https://polyhaven.com/a/painted_wooden_stool",
+    "lizenz": "CC0-1.0",
+    "dreiecke": 676,
+    "uebernommen": "2026-11-28"
+  },
+  {
+    "datei": "kiste.glb",
+    "titel": "Wooden Crate 01",
+    "autor": "James Ray Cock (Poly Haven)",
+    "quelle": "https://polyhaven.com/a/wooden_crate_01",
+    "lizenz": "CC0-1.0",
+    "dreiecke": 6576,
+    "uebernommen": "2026-11-28"
+  },
+  {
+    "datei": "kronleuchter.glb",
+    "titel": "Lantern Chandelier 01",
+    "autor": "Kirill Sannikov (Poly Haven)",
+    "quelle": "https://polyhaven.com/a/lantern_chandelier_01",
+    "lizenz": "CC0-1.0",
+    "dreiecke": 5971,
+    "uebernommen": "2026-11-28"
+  },
+  {
+    "datei": "laterne.glb",
+    "titel": "Wooden Lantern 01",
+    "autor": "James Ray Cock (Poly Haven)",
+    "quelle": "https://polyhaven.com/a/wooden_lantern_01",
+    "lizenz": "CC0-1.0",
+    "dreiecke": 8321,
+    "uebernommen": "2026-11-28"
+  },
+  {
+    "datei": "regal.glb",
+    "titel": "Wooden Bookshelf Worn",
+    "autor": "Ulan Cabanilla (Poly Haven)",
+    "quelle": "https://polyhaven.com/a/wooden_bookshelf_worn",
+    "lizenz": "CC0-1.0",
+    "dreiecke": 10106,
+    "uebernommen": "2026-11-28"
+  },
+  {
+    "datei": "schale.glb",
+    "titel": "Wooden Bowl 02",
+    "autor": "Kuutti Siitonen (Poly Haven)",
+    "quelle": "https://polyhaven.com/a/wooden_bowl_02",
+    "lizenz": "CC0-1.0",
+    "dreiecke": 4666,
+    "uebernommen": "2026-11-28"
+  },
+  {
+    "datei": "sessel.glb",
+    "titel": "Arm Chair 01",
+    "autor": "Kirill Sannikov (Poly Haven)",
+    "quelle": "https://polyhaven.com/a/ArmChair_01",
+    "lizenz": "CC0-1.0",
+    "dreiecke": 5626,
+    "uebernommen": "2026-11-28"
+  },
+  {
+    "datei": "stuhl.glb",
+    "titel": "Painted Wooden Chair 01",
+    "autor": "Kuutti Siitonen (Poly Haven)",
+    "quelle": "https://polyhaven.com/a/painted_wooden_chair_01",
+    "lizenz": "CC0-1.0",
+    "dreiecke": 724,
+    "uebernommen": "2026-11-28"
+  },
+  {
+    "datei": "teller.glb",
+    "titel": "Carved Wooden Plate",
+    "autor": "Jan Martens (Poly Haven)",
+    "quelle": "https://polyhaven.com/a/carved_wooden_plate",
+    "lizenz": "CC0-1.0",
+    "dreiecke": 2112,
+    "uebernommen": "2026-11-28"
+  },
+  {
+    "datei": "tisch-rund.glb",
+    "titel": "Round Wooden Table 02",
+    "autor": "Ulan Cabanilla (Poly Haven)",
+    "quelle": "https://polyhaven.com/a/round_wooden_table_02",
+    "lizenz": "CC0-1.0",
+    "dreiecke": 4254,
     "uebernommen": "2026-11-28"
   }
 ]

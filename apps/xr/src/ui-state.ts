@@ -6,7 +6,7 @@
 export type Handedness = 'right' | 'left';
 export type Posture = 'sitting' | 'standing';
 
-const KEYS = { hand: 'brett-und-blatt-xr-haendigkeit', posture: 'brett-und-blatt-xr-haltung', collapsed: 'brett-und-blatt-xr-fenster-zu', wrist: 'brett-und-blatt-xr-handgelenk-menue', perf: 'brett-und-blatt-xr-leistung' } as const;
+const KEYS = { hand: 'brett-und-blatt-xr-haendigkeit', posture: 'brett-und-blatt-xr-haltung', collapsed: 'brett-und-blatt-xr-fenster-zu', wrist: 'brett-und-blatt-xr-handgelenk-menue', perf: 'brett-und-blatt-xr-leistung', ambience: 'brett-und-blatt-xr-raumklang' } as const;
 
 function read(key: string): string | null {
   try {
@@ -67,6 +67,16 @@ export const isWristMenuOn = (): boolean => wristMenu;
 export function setWristMenu(next: boolean): void {
   wristMenu = next;
   write(KEYS.wrist, next ? 'an' : 'aus');
+  notify();
+}
+
+let ambience = read(KEYS.ambience) !== 'aus';
+
+/** Raumklang der Taverne (Kaminfeuer, Regen, Uhr; T1 #908), Standard an. */
+export const isAmbienceOn = (): boolean => ambience;
+export function setAmbience(next: boolean): void {
+  ambience = next;
+  write(KEYS.ambience, next ? 'an' : 'aus');
   notify();
 }
 
