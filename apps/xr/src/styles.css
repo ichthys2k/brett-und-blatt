@@ -278,3 +278,52 @@ button:disabled {
   border-color: var(--xr-accent);
   background: var(--xr-wood);
 }
+
+/* Gestenrad (VR-Taverne T5, #912) */
+.xr-wheel {
+  position: absolute;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: grid;
+  place-items: center;
+}
+
+.xr-wheel-toggle {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  font-size: 1.6rem;
+  line-height: 1;
+  padding: 0;
+  background: rgba(30, 20, 12, 0.75);
+  border: 2px solid rgba(230, 180, 80, 0.8);
+}
+
+.xr-wheel-ring {
+  position: absolute;
+  bottom: 26px;
+  left: 50%;
+  width: 0;
+  height: 0;
+}
+
+.xr-wheel-ring button {
+  position: absolute;
+  left: -26px;
+  top: -160px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  font-size: 1.6rem;
+  line-height: 1;
+  padding: 0;
+  background: rgba(30, 20, 12, 0.85);
+  border: 2px solid rgba(230, 180, 80, 0.8);
+}
+
+.xr-wheel-ring button:hover,
+.xr-wheel-ring button:focus-visible {
+  background: rgba(90, 59, 34, 0.95);
+}

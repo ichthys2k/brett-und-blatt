@@ -13,6 +13,7 @@ import { createRoom, loadProfile, saveProfile, sendMove, serverUrl, useRoom } fr
 import { listedMoveIndexes } from './scene/input-spec';
 import { Scene } from './scene/Scene';
 import { TouchSticks } from './TouchSticks';
+import { GestureWheel } from './GestureWheel';
 import { FIGURES, figureFor, figurePreview, isFigure } from './figures';
 import { presence } from './presence';
 import { goHome } from './ui-state';
@@ -237,6 +238,7 @@ export function App() {
       <div className="xr-canvas">
         <Scene store={store} room={room.room} game={game} you={room.you} signals={room.signals} send={send} onMove={onMove} gameAt={room.gameAt} mesh={mesh} xrMembers={xrMembers} voice={voiceControls} speaking={voiceState.speaking} voiceChat={voice} error={room.error} />
         <TouchSticks />
+        <GestureWheel send={send} />
       </div>
       <aside className="xr-bar" aria-label="Raum und Züge">
         <header>
@@ -259,8 +261,8 @@ export function App() {
             Raum verlassen
           </button>
         </header>
-        <p className="xr-help xr-help-maus">Laufen: WASD oder Pfeiltasten · Umsehen: rechte Maustaste halten · Drehen: Q/E · Hingehen: Boden anklicken · Zurück zum Platz: R · mit Gamepad: linker Stick gehen, rechter umsehen.</p>
-        <p className="xr-help xr-help-finger">Linker Kreis: gehen · rechter Kreis: umsehen · Boden antippen: hingehen.</p>
+        <p className="xr-help xr-help-maus">Laufen: WASD oder Pfeiltasten · Umsehen: rechte Maustaste halten · Drehen: Q/E · Hingehen: Boden anklicken · Zurück zum Platz: R · Gesten: G · mit Gamepad: linker Stick gehen, rechter umsehen.</p>
+        <p className="xr-help xr-help-finger">Linker Kreis: gehen · rechter Kreis: umsehen · Boden antippen: hingehen · 🙂 unten: Gesten.</p>
         {room.error && <p role="alert">{room.error}</p>}
         <section aria-label="Sprachchat">
           <h2>Sprachchat</h2>

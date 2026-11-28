@@ -44,6 +44,7 @@ import { clampOffset, dragOffset, inEdgeZone, nextGrabMode, pinchScale, tableGra
 import { angleDelta, lineAngle, snapYaw, tableFrame, worldToTable } from '../table-frame';
 import { GESTURE_REACTION, GestureTracker, fingerCurls, gesturesEnabled, type Joints, type Vec3 } from '../gestures';
 import { presence } from '../presence';
+import { ControllerThumbs, fingersFromController, isThumbsUp } from '../controller-fingers';
 import { SpatialAudio } from './SpatialAudio';
 import type { VoiceChat } from '@brett-und-blatt/rtc';
 import { Figures, POSE_STALE_MS, PoseSender } from './Meet';
@@ -251,6 +252,7 @@ function readJoints(frame: XRFrame, hand: XRHand, space: XRReferenceSpace): Join
 function GestureWatcher({ send }: { send: (m: ClientMessage) => void }) {
   const gl = useThree((s) => s.gl);
   const tracker = useRef(new GestureTracker());
+  const controllerThumbs = useRef({ left: new ControllerThumbs(), right: new ControllerThumbs() });
   useFrame((_, __, frame) => {
     presence.fingers.left = null;
     presence.fingers.right = null;
@@ -259,16 +261,32 @@ function GestureWatcher({ send }: { send: (m: ClientMessage) => void }) {
     const space = gl.xr.getReferenceSpace();
     if (!session || !space) return;
     const hands: { left: Joints | null; right: Joints | null } = { left: null, right: null };
+    const now = performance.now();
     for (const source of session.inputSources) {
-      if (!source.hand || (source.handedness !== 'left' && source.handedness !== 'right')) continue;
-      hands[source.handedness] = readJoints(frame, source.hand, space);
+      if (source.handedness !== 'left' && source.handedness !== 'right') continue;
+      if (source.hand) {
+        hands[source.handedness] = readJoints(frame, source.hand, space);
+        continue;
+      }
+      // Controller (T5, #912): Fingerstellung aus Abzug, Griff und Daumen auf Stick oder Tasten.
+      const pad = source.gamepad;
+      if (!pad) continue;
+      const b = pad.buttons;
+      const fingers = fingersFromController({ trigger: b[0]?.value ?? 0, grip: b[1]?.value ?? 0, thumbDown: [3, 4, 5].some((i) => Boolean(b[i]?.touched || b[i]?.pressed)) });
+      presence.fingers[source.handedness] = fingers;
+      // Daumen hoch kurz halten = 👍 (nicht beim Greifen von Tisch oder Figur).
+      const thumbs = gesturesEnabled() && !tableGrab.active && !presence.held && isThumbsUp(fingers);
+      if (controllerThumbs.current[source.handedness].feed(now, thumbs)) {
+        send({ type: 'react', emoji: '👍' });
+        pulse('turn');
+      }
     }
     // Fingerhaltung für die Mitspieler (#385), unabhängig davon, ob Gesten an sind.
     if (hands.left) presence.fingers.left = fingerCurls(hands.left);
     if (hands.right) presence.fingers.right = fingerCurls(hands.right);
     if (!gesturesEnabled()) return;
     if (!hands.left && !hands.right) return;
-    const gesture = tracker.current.feed(performance.now(), hands);
+    const gesture = tracker.current.feed(now, hands);
     if (gesture) {
       send({ type: 'react', emoji: GESTURE_REACTION[gesture] });
       pulse('turn');
@@ -643,7 +661,7 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
         )}
         <Seats seats={seats} signals={signals} memberAvatar={(id) => room?.members.find((m) => m.id === id)?.avatar ?? null} figures={figures} />
         {mesh && <PoseSender mesh={mesh} xrMembers={xrMembers} sendRoomPose={(head) => send({ type: 'pose', head })} origin={origin} scale={scale} />}
-        {mesh && <Figures mesh={mesh} members={figures} seatOf={seatOf} mySeatBase={myBase} count={seatCount} infos={seats} />}
+        {mesh && <Figures mesh={mesh} members={figures} seatOf={seatOf} mySeatBase={myBase} count={seatCount} infos={seats} signals={signals} />}
         {shown && (CAPTURED_GAMES as readonly string[]).includes(shown.gameId) && <CapturedTray game={shown} />}
         {shown?.gameId === 'tic-tac-toe' && <TicTacToeBoard game={shown} onMove={moveByValue} />}
         {shown?.gameId === 'four-in-a-row' && <FourInARowBoard game={shown} onMove={moveByValue} />}
