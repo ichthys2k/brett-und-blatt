@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./tisch": "./src/tisch.ts",
     "./ui": "./src/ui/index.tsx"
   },
   "typesVersions": {

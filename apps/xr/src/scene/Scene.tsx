@@ -12,8 +12,8 @@ import type { Signal } from '../net';
 import { ChessBoard, boardMoveIndexes } from './boards';
 import { BaukastenTable } from './BaukastenTable';
 import { hasTable, tableFor } from '../tables';
-import { CheckersBoard, GoBoard, GomokuBoard, ReversiBoard } from './boards2';
-import { BattleshipBoard, ChineseCheckersBoard, FactorGridBoard, FourPlayerChessBoard, LudoBoard, UltimateTicTacToeBoard } from './boards3';
+import { CheckersBoard } from './boards2';
+import { BattleshipBoard, ChineseCheckersBoard, FactorGridBoard, FourPlayerChessBoard, LudoBoard } from './boards3';
 import { ColorShapeBoard, DominoBoard, GrafschaftBoard, WordGridBoard } from './boards4';
 import { KniffelBoard, LowFlightBoard, MaexleBoard, PairsBoard, Tafel } from './boards5';
 import { InputDesk } from './input';
@@ -721,10 +721,6 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
         {shown && hasTable(shown.gameId) && <BaukastenTable key={`${shown.gameId}-${shown.round}`} game={shown} onMove={moveByValue} />}
         {shown?.gameId === 'chess' && <ChessBoard key={`${shown.round}`} game={shown} onMove={moveByValue} />}
         {shown?.gameId === 'checkers' && <CheckersBoard key={`${shown.round}`} game={shown} onMove={moveByValue} />}
-        {shown?.gameId === 'reversi' && <ReversiBoard game={shown} onMove={moveByValue} />}
-        {shown?.gameId === 'gomoku' && <GomokuBoard game={shown} onMove={moveByValue} />}
-        {shown?.gameId === 'go' && <GoBoard game={shown} onMove={moveByValue} />}
-        {shown?.gameId === 'ultimate-tic-tac-toe' && <UltimateTicTacToeBoard game={shown} onMove={moveByValue} />}
         {shown?.gameId === 'factor-grid' && <FactorGridBoard game={shown} onMove={moveByValue} />}
         {shown?.gameId === 'battleship' && <BattleshipBoard game={shown} onMove={moveByValue} />}
         {shown?.gameId === 'four-player-chess' && <FourPlayerChessBoard key={`${shown.round}-${shown.version}`} game={shown} onMove={moveByValue} />}

@@ -98,16 +98,17 @@ export function PieceMesh({ look, size, glow = false, win = false }: { look: Pie
 }
 
 /** Größe, mit der ein Stein in seiner Zone gezeichnet wird. */
-function pieceSize(zone: Zone | undefined, zones: readonly Zone[]): number {
+function pieceSize(zone: Zone | undefined, zones: readonly Zone[], shape?: PieceLook['shape']): number {
   if (!zone) return 0.018;
-  if (zone.kind === 'grid') return zone.cell;
+  // Steine auf einem Raster (Reversi, Go) füllen ihr Feld nicht ganz; Zeichen (X, O) schon.
+  if (zone.kind === 'grid') return shape === 'stone' ? zone.cell * 0.43 : zone.cell;
   if (zone.kind === 'rack') return zone.cell;
   if (zone.kind === 'supply') {
     if (zone.style === 'row') return 0.014;
     const rack = zones.find((z) => z.kind === 'rack');
     if (rack?.kind === 'rack' && zone.piece.shape === 'disc') return rack.cell;
     const grid = zones.find((z) => z.kind === 'grid');
-    return grid?.kind === 'grid' ? grid.cell : 0.018;
+    return grid?.kind === 'grid' ? (zone.piece.shape === 'stone' ? grid.cell * 0.43 : grid.cell) : 0.018;
   }
   return 0.018;
 }
@@ -182,15 +183,37 @@ function Plate({ size, color = '#7a5230' }: { size: [number, number]; color?: st
 function ZoneFrame({ zone }: { zone: Zone }) {
   if (zone.kind === 'grid') {
     const lines: ReactNode[] = [];
-    if (zone.lines) {
+    const color = zone.lineColor ?? LINE;
+    if (zone.lines === 'points') {
+      // Linien durch die Feldmitten (Go, Gomoku), dünn nach Feldgröße.
+      const w = Math.min(0.004, zone.cell * 0.08);
+      const len = (zone.rows - 1) * zone.cell + w;
+      const wid = (zone.cols - 1) * zone.cell + w;
+      for (let i = 0; i < zone.cols; i++)
+        lines.push(
+          <mesh key={`c${i}`} position={[(i - (zone.cols - 1) / 2) * zone.cell, 0.0165, 0]}>
+            <boxGeometry args={[w, 0.001, len]} />
+            <meshBasicMaterial color={color} />
+          </mesh>,
+        );
+      for (let i = 0; i < zone.rows; i++)
+        lines.push(
+          <mesh key={`r${i}`} position={[0, 0.0165, (i - (zone.rows - 1) / 2) * zone.cell]}>
+            <boxGeometry args={[wid, 0.001, w]} />
+            <meshBasicMaterial color={color} />
+          </mesh>,
+        );
+    } else if (zone.lines) {
       const len = zone.rows * zone.cell * 0.97;
       const wid = zone.cols * zone.cell * 0.97;
+      const thin = Math.min(0.008, zone.cell * 0.06);
+      const width = (i: number) => (zone.blocks && i % zone.blocks === 0 ? thin * 2.5 : thin);
       for (let i = 1; i < zone.cols; i++) {
         const x = (i - zone.cols / 2) * zone.cell;
         lines.push(
           <mesh key={`c${i}`} position={[x, BOARD_TOP, 0]}>
-            <boxGeometry args={[0.008, 0.004, len]} />
-            <meshStandardMaterial color={LINE} />
+            <boxGeometry args={[width(i), 0.004, len]} />
+            <meshStandardMaterial color={color} />
           </mesh>,
         );
       }
@@ -198,15 +221,15 @@ function ZoneFrame({ zone }: { zone: Zone }) {
         const z = (i - zone.rows / 2) * zone.cell;
         lines.push(
           <mesh key={`r${i}`} position={[0, BOARD_TOP, z]}>
-            <boxGeometry args={[wid, 0.004, 0.008]} />
-            <meshStandardMaterial color={LINE} />
+            <boxGeometry args={[wid, 0.004, width(i)]} />
+            <meshStandardMaterial color={color} />
           </mesh>,
         );
       }
     }
     return (
       <group>
-        <Plate size={zone.plate} color={zone.color} />
+        {zone.plate[0] > 0 && <Plate size={zone.plate} color={zone.color} />}
         {lines}
       </group>
     );
@@ -418,7 +441,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
     if (grab.held && grab.held.id === key) return null;
     const active = litKeys.has(key) || pathKeys.has(key) || starts.has(key);
     const glow = pathKeys.has(key) || (path.length > 0 && litKeys.has(key));
-    const pos: Vec3 = extra?.inRack ? [position[0], position[1], 0] : [position[0], restY(o), position[2]];
+    const pos: Vec3 = extra?.inRack ? [position[0], position[1], 0] : [position[0], restY(o) + Math.max(0, position[1] - BOARD_TOP), position[2]];
     return (
       <group
         key={o.id}
@@ -580,7 +603,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
               {renderObject(o, p, zone.cell, { inRack: true })}
             </group>
           );
-        return renderObject(o, p, pieceSize(zone, zones));
+        return renderObject(o, zone.kind === 'grid' && zone.lift ? [p[0], p[1] + zone.lift, p[2]] : p, pieceSize(zone, zones, o.shape));
       })}
       {/* Vorräte */}
       {zones.map((z) => {

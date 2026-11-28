@@ -183,54 +183,6 @@ function OptionButtons<M>({ options, position, onPick }: { options: { move: M; l
 // ---------------------------------------------------------------------------
 // Ultimate Tic-Tac-Toe: neun kleine Felder, das erzwungene leuchtet
 
-interface UltimateView {
-  cells: (number | null)[];
-  boards: (number | 'draw' | null)[];
-  forced: number | null;
-}
-
-export function UltimateTicTacToeBoard({ game, onMove }: BoardProps) {
-  const view = game.view as UltimateView;
-  const step = 0.042;
-  const gap = 0.018;
-  const at = (board: number, cell: number): [number, number] => [((board % 3) - 1) * (3 * step + gap) + ((cell % 3) - 1) * step, (Math.floor(board / 3) - 1) * (3 * step + gap) + (Math.floor(cell / 3) - 1) * step];
-  const moves = (game.legalMoves as { type: string; board: number; cell: number }[]).map((move, i) => ({ move, label: game.moveLabels?.[i] }));
-  const active = new Set(moves.map((m) => m.move.board));
-  const color = (seat: number) => (seat === 0 ? '#a32a1c' : '#2f5d3a');
-  return (
-    <Plate size={[9 * step + 2 * gap + 0.03, 9 * step + 2 * gap + 0.03]} color="#3f2a18">
-      {Array.from({ length: 9 }, (_, board) => {
-        const [x, z] = at(board, 4);
-        const owner = view.boards[board];
-        return (
-          <group key={board} position={[x, 0, z]}>
-            <mesh position={[0, 0.017, 0]}>
-              <boxGeometry args={[3 * step - 0.004, 0.002, 3 * step - 0.004]} />
-              <meshStandardMaterial color={active.has(board) && !game.result ? '#c49a4a' : '#d9b98a'} />
-            </mesh>
-            {typeof owner === 'number' && (
-              <group position={[0, 0.04, 0]}>{owner === 0 ? <Cross size={3 * step * 0.8} color={color(0)} /> : <Ring size={3 * step} color={color(1)} />}</group>
-            )}
-          </group>
-        );
-      })}
-      {view.cells.map((seat, i) => {
-        if (seat === null) return null;
-        const [x, z] = at(Math.floor(i / 9), i % 9);
-        return (
-          <group key={i} position={[x, 0.026, z]} scale={view.boards[Math.floor(i / 9)] === null ? 1 : 0.7}>
-            {seat === 0 ? <Cross size={step * 0.7} color={color(0)} /> : <Ring size={step} color={color(1)} />}
-          </group>
-        );
-      })}
-      {moves.map(({ move, label }, i) => {
-        const [x, z] = at(move.board, move.cell);
-        return <Target key={i} position={[x, 0.02, z]} size={step * 0.32} onPress={() => onMove(move)} label={label} />;
-      })}
-    </Plate>
-  );
-}
-
 // ---------------------------------------------------------------------------
 // Teiler-Duell: Zahlenplättchen 1 bis n, eingefärbt nach Besitzer
 

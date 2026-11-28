@@ -540,6 +540,12 @@ importers:
       '@brett-und-blatt/game-four-in-a-row':
         specifier: workspace:*
         version: link:../../packages/games/four-in-a-row
+      '@brett-und-blatt/game-go':
+        specifier: workspace:*
+        version: link:../../packages/games/go
+      '@brett-und-blatt/game-gomoku':
+        specifier: workspace:*
+        version: link:../../packages/games/gomoku
       '@brett-und-blatt/game-mau-mau':
         specifier: workspace:*
         version: link:../../packages/games/mau-mau
@@ -552,6 +558,9 @@ importers:
       '@brett-und-blatt/game-president':
         specifier: workspace:*
         version: link:../../packages/games/president
+      '@brett-und-blatt/game-reversi':
+        specifier: workspace:*
+        version: link:../../packages/games/reversi
       '@brett-und-blatt/game-schafkopf':
         specifier: workspace:*
         version: link:../../packages/games/schafkopf
@@ -564,6 +573,9 @@ importers:
       '@brett-und-blatt/game-tic-tac-toe':
         specifier: workspace:*
         version: link:../../packages/games/tic-tac-toe
+      '@brett-und-blatt/game-ultimate-tic-tac-toe':
+        specifier: workspace:*
+        version: link:../../packages/games/ultimate-tic-tac-toe
       '@brett-und-blatt/game-uno':
         specifier: workspace:*
         version: link:../../packages/games/uno

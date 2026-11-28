@@ -20,12 +20,21 @@ import { table as speed } from '@brett-und-blatt/game-speed/tisch';
 import { table as poker } from '@brett-und-blatt/game-poker/tisch';
 import { table as mill } from '@brett-und-blatt/game-mill/tisch';
 import { table as ticTacToe } from '@brett-und-blatt/game-tic-tac-toe/tisch';
+import { table as go } from '@brett-und-blatt/game-go/tisch';
+import { table as gomoku } from '@brett-und-blatt/game-gomoku/tisch';
+import { table as reversi } from '@brett-und-blatt/game-reversi/tisch';
+import { table as ultimate } from '@brett-und-blatt/game-ultimate-tic-tac-toe/tisch';
 
 /** Brettspiele und Kampftisch: gezeichnet vom Baukasten (`BaukastenTable`). */
 export const TABLES: Record<string, TableOf> = {
   'tic-tac-toe': ticTacToe as TableOf,
   'four-in-a-row': fourInARow as TableOf,
   mill: mill as TableOf,
+  // Steine auf Raster (S3a, #966)
+  reversi: reversi as TableOf,
+  gomoku: gomoku as TableOf,
+  go: go as TableOf,
+  'ultimate-tic-tac-toe': ultimate as TableOf,
   // Kampftisch (S8, #971): Sockel, Figuren, Helden, Mana; ersetzt die Spieltafel.
   drachenspiel: drachenspiel as TableOf,
 };

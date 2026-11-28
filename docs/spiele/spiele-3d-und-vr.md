@@ -311,6 +311,27 @@ S4 ist geteilt: **S4a** bringt die Karten-Bausteine und drei Spiele mit verschie
   - Gemalte Wappentiere statt Emojis.
   - Online-Partie mit zwei Geräten; Quest.
 
+## 6g. Stand S3a Steine auf Raster (#966, 28.11.2026)
+
+S3 ist in fünf Teile geteilt:
+- **S3a** Steine auf Raster: Reversi, Gomoku, Go, Ultimate Tic-Tac-Toe
+- **S3b** Figuren: Dame, Schach, Vierer-Schach, Sternhalma
+- **S3c** Würfel: Würfelblock, Mäxle, Nicht ärgern!
+- **S3d** Plättchen: Wortgitter, Farbe & Form, Grafschaft, Domino, Teiler-Duell
+- **S3e** Schiffe versenken, Paare, Tiefflug
+
+Stand S3a:
+- **Raster** (`GridZone`): `lines: 'points'` zieht Linien durch die Feldmitten (Go, Gomoku). `blocks` zeichnet kräftigere Linien alle n Felder (Ultimate). `lineColor`, `plate: [0, 0]` ohne Platte und `lift` erlauben ein Überlagerungsraster (die großen Zeichen gewonnener Felder bei Ultimate). Steine auf einem Raster haben 43 % der Feldgröße.
+- **`tisch.ts`** für Reversi, Gomoku, Go und Ultimate Tic-Tac-Toe, mit Vertragstests:
+  - Setzen heißt: Stein aus der Schale auf das Feld; Antippen genügt.
+  - Go: In der Auszählung tippt man Steine an, um sie als tot zu markieren; tote Steine leuchten. Passen, Zustimmen und Weiterspielen sind Knöpfe; der Hinweis zeigt die Gefangenen.
+  - Ultimate: Der Hinweis nennt das kleine Feld, in dem man spielen muss.
+- **VR-App:** Die vier Spiele laufen über den Baukasten. Das alte Steinbrett (`GridBoard`) und das Ultimate-Brett sind entfernt.
+- **Geprüft:** Vertragstests; im Web-3D je drei Züge mit Bild.
+- **Offen:**
+  - Reversi: Steine sichtbar umdrehen.
+  - Go: Gefangene im Deckel.
+
 ## 7. Entscheidungen (Cornelius, 28.11.2026)
 
 | Frage | Entscheidung |

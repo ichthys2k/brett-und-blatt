@@ -27,9 +27,18 @@ export interface GridZone {
   cell: number;
   /** Plattengröße [x, z] (m). */
   plate: [number, number];
-  /** Linien zwischen den Feldern zeichnen. */
-  lines?: boolean;
+  /**
+   * Linien: `true` bzw. `'cells'` zwischen den Feldern (Tic-Tac-Toe, Reversi), `'points'` durch die Feldmitten
+   * (Go, Gomoku: Steine auf Schnittpunkten).
+   */
+  lines?: boolean | 'cells' | 'points';
+  /** Kräftigere Linien alle `blocks` Felder (Ultimate Tic-Tac-Toe: 3). */
+  blocks?: number;
+  /** Farbe der Platte (`plate` [0, 0] = keine Platte, etwa für eine Überlagerung). */
   color?: string;
+  lineColor?: string;
+  /** Höhe der Steine über dem Brett (Überlagerung über einem anderen Raster). */
+  lift?: number;
 }
 
 /** Brett mit Punkten und Verbindungslinien (Mühle). */
