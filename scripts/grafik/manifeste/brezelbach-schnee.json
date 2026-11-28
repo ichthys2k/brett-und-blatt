@@ -1,7 +1,7 @@
 {
   "beschreibung": "Weihnachtsfehler (27.11.2026), Vorhaben #820: jedes Gebäude als verschneite Fassung (Schnee auf den Dächern), nach dem Gebäudebild als Vorlage. Je Motiv eine Variante (Flash), Auswahl durch Cornelius.",
   "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Brezelbach, a cosy medieval market village famous for its pretzels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
-  "ohne": "text, letters, numbers, writing, watermark, border, frame, logos, modern objects, photo, new people, new animals, changed building shape, different building, background scenery, background gradient, green on the building itself",
+  "ohne": "text, letters, numbers, writing, watermark, border, frame, logos, modern objects, photo, new people, new animals, changed building shape, different building, background scenery, background gradient, green on the building itself, alcohol, beer, wine, spirits, tobacco, smoking, drugs",
   "format": "1:1",
   "ziel": "apps/web/src/assets/brezelbach",
   "groesse": [

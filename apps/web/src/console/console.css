@@ -3462,6 +3462,9 @@
   filter: drop-shadow(0 6px 10px rgb(0 0 0 / 35%));
   animation: kns-reward-bob 1.4s ease-in-out infinite;
 }
+.kns-reward-icon-gold {
+  filter: sepia(0.6) saturate(2.4) brightness(1.25) drop-shadow(0 0 14px rgb(255 205 70 / 95%)) drop-shadow(0 6px 10px rgb(0 0 0 / 30%));
+}
 .kns-reward-quest .kns-reward-icon {
   width: 96px;
   height: 96px;

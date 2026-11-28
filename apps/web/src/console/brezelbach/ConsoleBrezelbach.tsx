@@ -71,6 +71,7 @@ import { guildForGame } from '../../lib/brezelbachGuilds';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { LiveStockText } from '../LiveStock';
+import { announceReward } from '../../lib/rewardFx';
 import { useInitialFocus } from '../useInitialFocus';
 import { BrezelbachArt, buildingArt, residentArt } from './art';
 import { BonusBar } from './BonusBar';
@@ -147,7 +148,6 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   // Klänge (#838): vorhandene aus dem Katalog. Keine Musik: Brezelbach spielt standardmäßig keinen Soundtrack.
   const lastPop = useRef(0);
   const golden = useGoldenPretzel(state, !embedded);
-  const [goldenGot, setGoldenGot] = useState<number | null>(null);
 
   // Beim Öffnen den Ertrag seit dem letzten Besuch gutschreiben, danach jede Sekunde.
   useEffect(() => {
@@ -243,11 +243,12 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
     updateBrezelbach((s) => {
       const r = claimGolden(s, device, Date.now());
       pretzels = r.pretzels;
+      // Belohnungs-Effekt: vor dem Speichern anmelden (der Vorrat zeigt die Brezeln erst beim Eintreffen).
+      announceReward({ kind: 'bake', icon: 'gold', pretzels: r.pretzels, title: 'Goldene Brezel!', detail: '5 Minuten Produktion auf einen Schlag' });
       return r.state;
     });
     golden.take();
     if (pretzels > 0) {
-      setGoldenGot(pretzels);
       sound.play('poker-call');
       passSyncSoon(5000);
     }
@@ -356,12 +357,6 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               {away.capped
                 ? `Deine Backstube hat ${formatDuration(OFFLINE_CAP_SECONDS)} lang gebacken – länger backen die Öfen ohne dich nicht.`
                 : `Deine Backstube hat ${formatDuration(away.seconds)} lang gebacken.`}
-            </KnsBanner>
-          )}
-
-          {goldenGot !== null && (
-            <KnsBanner className="bzb-away" tone="success" title={`Goldene Brezel! +${formatPretzels(goldenGot)} 🥨`} onClose={() => setGoldenGot(null)}>
-              Fünf Minuten Backzeit sofort im Vorrat.
             </KnsBanner>
           )}
 

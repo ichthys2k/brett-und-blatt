@@ -1,7 +1,8 @@
-import { STAR_FLIGHT_MS, canClaimStar, claimStar, starDelay, starsTotal, type BrezelbachState, type StarReward, formatPretzels } from '@brett-und-blatt/brezelbach';
+import { STAR_FLIGHT_MS, canClaimStar, claimStar, starDelay, starsTotal, type BrezelbachState, type StarReward } from '@brett-und-blatt/brezelbach';
 import { useEffect, useRef, useState } from 'react';
 import starUrl from '../assets/brezelbach/stern-bethlehem.webp';
 import { updateBrezelbach } from '../lib/brezelbachStore';
+import { announceReward } from '../lib/rewardFx';
 import { storyActive } from '../lib/seasonEvent';
 import { passSyncSoon } from '../lib/playerPass';
 import { sound } from '../lib/sound';
@@ -71,6 +72,10 @@ export function StarOfBethlehem({ state, device, enabled }: { state: BrezelbachS
     updateBrezelbach((s) => {
       const r = claimStar(s, device, Date.now(), starsTotal(s), storyActive());
       reward = r.reward;
+      // Belohnungs-Effekt: vor dem Speichern anmelden (der Vorrat zeigt die Brezeln erst beim Eintreffen).
+      if (r.reward) {
+        announceReward({ kind: 'bake', icon: 'star', pretzels: r.reward.pretzels, title: 'Der Stern von Bethlehem!', detail: r.reward.figure ? `Krippenfigur gefunden: ${r.reward.figure.name}` : `${Math.round(r.reward.seconds / 60)} Min. Backzeit als Festbrezeln` });
+      }
       return r.state;
     });
     until.current = null;
@@ -80,8 +85,8 @@ export function StarOfBethlehem({ state, device, enabled }: { state: BrezelbachS
     if (!got) return;
     sound.play('nh-gold-glanz');
     passSyncSoon(2000);
-    const base = `Der Stern bringt ${formatPretzels(got.pretzels)} Festbrezeln.`;
-    setNote(got.figure ? `${base} Du hast eine Krippenfigur gefunden: ${got.figure.name}. ${got.figure.text}` : base);
+    // Die Karte des Belohnungs-Effekts zeigt die Brezeln; der Hinweis bleibt nur für den Fund einer Krippenfigur.
+    setNote(got.figure ? `Du hast eine Krippenfigur gefunden: ${got.figure.name}. ${got.figure.text}` : null);
   };
 
   if (!enabled) return null;

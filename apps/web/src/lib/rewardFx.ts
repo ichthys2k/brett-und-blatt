@@ -10,6 +10,8 @@
 export interface RewardCard {
   id: number;
   kind: 'bake' | 'quest';
+  /** Bild auf der Karte: Brezel (Standard), Stern von Bethlehem oder goldene Brezel. */
+  icon?: 'pretzel' | 'star' | 'gold';
   /** Brezeln, die diese Karte zeigt und die der Zähler bis zum Eintreffen zurückhält. */
   pretzels: number;
   title: string;
