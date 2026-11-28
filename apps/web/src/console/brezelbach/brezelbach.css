@@ -542,8 +542,7 @@
   }
 }
 
-/* Weihnachtsschmuck auf den Gebäuden der Dorfszene (#887): Lichterkette vorn, Schneehaube oben */
-:root[data-shell='console'] .bzb-scene-building img.bzb-scene-snowcap,
+/* Weihnachtsschmuck auf den Gebäuden der Dorfszene (#887): Lichterkette vorn (der Schnee auf den Dächern ist im Gebäudebild selbst) */
 :root[data-shell='console'] .bzb-scene-building img.bzb-scene-lights {
   position: absolute;
   left: 0;
@@ -551,13 +550,6 @@
   height: auto;
   pointer-events: none;
   filter: none;
-}
-
-:root[data-shell='console'] .bzb-scene-building img.bzb-scene-snowcap {
-  left: 22%;
-  top: 0;
-  width: 56%;
-  opacity: 0.92;
 }
 
 :root[data-shell='console'] .bzb-scene-building img.bzb-scene-lights {
@@ -705,20 +697,25 @@
 }
 :root[data-shell='console'] .bzb-story-way {
   position: relative;
-  height: 40px;
+  height: 64px;
   border-bottom: 3px dashed var(--kns-line, #b9a37a);
-  margin: 4px 24px 0 8px;
+  margin: 4px 44px 0 36px;
 }
 :root[data-shell='console'] .bzb-story-walker {
   position: absolute;
-  bottom: 2px;
+  bottom: -2px;
   transform: translateX(-50%);
   font-size: 1.6rem;
 }
+:root[data-shell='console'] .bzb-way-img {
+  display: block;
+  height: 56px;
+  width: auto;
+}
 :root[data-shell='console'] .bzb-story-goal {
   position: absolute;
-  right: -20px;
-  bottom: 2px;
+  right: -44px;
+  bottom: -2px;
   font-size: 1.6rem;
 }
 :root[data-shell='console'] .bzb-story-candles {

@@ -1,7 +1,7 @@
 import { BUILDINGS, SCENE_ASPECT, buildingRate, formatRate, rankLayerMotif, seasonFor, villageScene, type BrezelbachState, type BuildingId } from '@brett-und-blatt/brezelbach';
 import { useMemo, useState } from 'react';
 import { useSeasonEvent } from '../../lib/useSeasonEvent';
-import { buildingImageUrl, festiveLayerUrl, villageBackdropUrl, villageRankUrl } from './art';
+import { buildingImageUrl, buildingSnowUrl, festiveLayerUrl, villageBackdropUrl, villageRankUrl } from './art';
 
 /*
  * Das sichtbare Dorf (#864): eine gemalte Landschaft je Jahreszeit, darauf die gekauften Gebäude an festen Plätzen
@@ -11,10 +11,9 @@ import { buildingImageUrl, festiveLayerUrl, villageBackdropUrl, villageRankUrl }
 export function VillageScene({ state }: { state: BrezelbachState }) {
   const scene = useMemo(() => villageScene(state), [state]);
   const [selected, setSelected] = useState<BuildingId | null>(null);
-  // Weihnachtssaison (#887): verschneite Landschaft, Gebäude mit Schneehaube und Lichterkette.
+  // Weihnachtssaison (#887): verschneite Landschaft, verschneite Gebäude und Lichterkette.
   const festive = useSeasonEvent() === 'weihnacht';
   const backdrop = (festive ? villageBackdropUrl('weihnacht') : undefined) ?? villageBackdropUrl(seasonFor(new Date()));
-  const snowCap = festive ? festiveLayerUrl('schneehaube') : undefined;
   const lights = festive ? festiveLayerUrl('lichterkette') : undefined;
   // Stadtrecht (#873): der Stadtrand der aktuellen Stufe liegt am Horizont hinter den Gebäuden.
   const motif = rankLayerMotif(state);
@@ -29,7 +28,8 @@ export function VillageScene({ state }: { state: BrezelbachState }) {
         {rankLayer && <img className="bzb-scene-rank" src={rankLayer} alt="" decoding="async" draggable={false} />}
         {scene.map((item) => {
           const building = BUILDINGS.find((b) => b.id === item.id)!;
-          const src = buildingImageUrl(item.id);
+          // In der Weihnachtssaison steht die verschneite Fassung des Gebäudes da (Schnee auf den Dächern).
+          const src = (festive ? buildingSnowUrl(item.id) : undefined) ?? buildingImageUrl(item.id);
           const height = item.size * SCENE_ASPECT;
           return (
             <button
@@ -44,7 +44,6 @@ export function VillageScene({ state }: { state: BrezelbachState }) {
             >
               {src ? <img src={src} alt="" decoding="async" draggable={false} /> : <span className="bzb-scene-emoji">{building.emoji}</span>}
               {lights && <img className="bzb-scene-lights" src={lights} alt="" decoding="async" draggable={false} />}
-              {snowCap && <img className="bzb-scene-snowcap" src={snowCap} alt="" decoding="async" draggable={false} />}
               {item.count > 1 && (
                 <span className="bzb-scene-count" aria-hidden="true">
                   {item.count}

@@ -4,7 +4,7 @@ import { KnsSection } from '@brett-und-blatt/ui';
 import { ALBUM_KEY, sanitizeAlbum } from '../../lib/album';
 import { saveFinds } from '../../lib/passRecorder';
 import { useStory } from '../../lib/useStory';
-import { cribArt, storyArt } from './art';
+import { cribArt, storyArt, wayArt } from './art';
 
 /*
  * Die Weihnachtsgeschichte im Dorf (W8, #893): Lukas 2 und Matthäus 2, nach dem Kalender erzählt – von der Herbergssuche
@@ -34,7 +34,7 @@ export function StoryShelf({ state }: { state: BrezelbachState }) {
   if (!story && count === 0) return null;
 
   const travelling = story && (story.stage === 'herbergssuche' || story.stage === 'koenige');
-  const walker = story?.stage === 'koenige' ? '🐪' : '🫏';
+  const walker = story?.stage === 'koenige' ? wayArt('koenige', '🐪') : wayArt('pilger', '🫏');
   const pct = story ? Math.round(story.progress * 100) : 0;
 
   return (
@@ -46,7 +46,7 @@ export function StoryShelf({ state }: { state: BrezelbachState }) {
           {travelling && (
             <div className="bzb-story-way" role="img" aria-label={story.stage === 'koenige' ? `Die Könige sind zu ${pct} Prozent auf dem Weg zum Stall` : `Maria und Josef sind zu ${pct} Prozent auf dem Weg zum Stall`}>
               <span className="bzb-story-walker" style={{ left: `${pct}%` }} aria-hidden="true">{walker}</span>
-              <span className="bzb-story-goal" aria-hidden="true">🛖</span>
+              <span className="bzb-story-goal" aria-hidden="true">{wayArt('stall', '🛖')}</span>
             </div>
           )}
           {story.candles > 0 && (
