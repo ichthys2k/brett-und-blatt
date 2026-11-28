@@ -64,3 +64,8 @@ export function cookRecipe(state: HofState, deviceId: string, id: string): HofSt
   const r = recipeById(id);
   return r ? cook(state, deviceId, id, r) : state;
 }
+
+// ---------------------------------------------------------------- Marken für die Stempel in Brezelbach
+
+/** Marken des Hofs, aus denen Brezelbach Stempel macht; die Reihenfolge ist die Bit-Nummer. */
+export const HOF_MARKS: readonly string[] = ['ernte', 'grundpflanzen', 'kreuzungen', 'album', 'koch', 'meisterkoch'];

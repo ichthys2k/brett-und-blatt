@@ -55,7 +55,7 @@ Neben dem Dorf bekommt jeder Pass einen **Hof** mit Beeten, Bienen und Hühnern:
 | H0 | Konzept abnehmen (Pflanzenliste, Kreuzungstabelle, Obergrenze), Simulationstest-Gerüst |
 | H1 ✅ | Paket `packages/hof`: Beete, Säen, Wasser, Wachstum, Ernte, Tests (28.11.2026, #988; nur Logik, noch keine Seite) |
 | H2 ✅ | Seite `#/hof`, Wasser aus Partien, Pass-Speicher und Abgleich (28.11.2026, #988) |
-| H3 ✅ | Kreuzen und Album (28.11.2026, #988; Stempel noch offen) |
+| H3 ✅ | Kreuzen und Album (28.11.2026, #988); Stempel dazu in H4b |
 | H4 | Verbindung zu Brezelbach (Zutaten, Feste, Bewohner) und Abstimmung der Obergrenze |
 | H5 | Bienenhaus, Hühnerstall, Mühle auf dem Hof |
 | H6 | Gemalte Bilder, Klänge, Musik |

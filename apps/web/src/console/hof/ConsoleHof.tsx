@@ -1,10 +1,8 @@
-import { PLANTS, RECIPES, WATER_PER_DAY, albumCount, canCook, cookRecipe, hofBoosts, isCooked, albumHas, cross, crossPreview, dayKey, harvest, isUnlocked, plantById, plotAt, plotCount, plotStatus, plotsAdjacent, sow, stock, unlockedPlants, water, waterBalance, waterToday, type HofState, type PlantId } from '@brett-und-blatt/hof';
-import { setHofBoost, type BuildingId } from '@brett-und-blatt/brezelbach';
+import { PLANTS, RECIPES, WATER_PER_DAY, albumCount, canCook, cookRecipe, isCooked, albumHas, cross, crossPreview, dayKey, harvest, isUnlocked, plantById, plotAt, plotCount, plotStatus, plotsAdjacent, sow, stock, unlockedPlants, water, waterBalance, waterToday, type HofState, type PlantId } from '@brett-und-blatt/hof';
 import { KnsButton, KnsList, KnsListItem, KnsPage, KnsSection } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { loadHof, updateHof, useHof } from '../../lib/hofStore';
-import { updateBrezelbach } from '../../lib/brezelbachStore';
-import { deviceCounterId } from '../../lib/deviceCounter';
+import { syncHofToBrezelbach } from '../../lib/hofBrezelbach';
 import { passSyncSoon } from '../../lib/playerPass';
 import { sound } from '../../lib/sound';
 import { paths } from '../../lib/router';
@@ -45,6 +43,8 @@ export function ConsoleHof() {
   const [crossing, setCrossing] = useState(false);
   const [first, setFirst] = useState<number | null>(null);
   useEffect(() => {
+    // Beim Öffnen die Marken nachtragen (der Hof kann schon Ernte haben, bevor es Stempel dafür gab).
+    syncHofToBrezelbach();
     const id = window.setInterval(() => setNow(Date.now()), 5000);
     return () => window.clearInterval(id);
   }, []);
@@ -73,6 +73,7 @@ export function ConsoleHof() {
           setFirst(null);
         } else {
           updateHof((s) => cross(s, 'hof', first, index, at));
+          syncHofToBrezelbach();
           sound.play('poker-call');
           passSyncSoon(3000);
           setMessage(`Gelungen: ${result.name} ${result.emoji} ist jetzt freigeschaltet und lässt sich säen.`);
@@ -96,6 +97,7 @@ export function ConsoleHof() {
     }
     if (next !== current) {
       updateHof(() => next);
+      syncHofToBrezelbach();
       sound.play('poker-call');
       passSyncSoon(3000);
     }
@@ -107,9 +109,8 @@ export function ConsoleHof() {
     const after = cookRecipe(before, 'hof', recipeId);
     if (after === before) return;
     updateHof(() => after);
-    // Die dauerhaften Prozent wandern nach Brezelbach (nur steigend, mit Obergrenze dort).
-    const boosts = hofBoosts(after);
-    updateBrezelbach((s) => Object.entries(boosts).reduce((acc, [building, percent]) => setHofBoost(acc, deviceCounterId(), building as BuildingId, percent), s));
+    // Die dauerhaften Prozent und die Marken für die Stempel wandern nach Brezelbach.
+    syncHofToBrezelbach();
     sound.play('poker-call');
     passSyncSoon(3000);
     setMessage(`${RECIPES.find((r) => r.id === recipeId)!.name} gekocht: Das gilt jetzt dauerhaft in Brezelbach.`);

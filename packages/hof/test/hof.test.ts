@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HYBRIDS, PLANTS, RECIPES, canCook, cookRecipe, hofBoosts, isCooked, recipeById, PLOTS_START, WATER_PER_DAY, WATER_PER_GAME, albumCount, albumHas, createHof, cross, crossPreview, crossResult, dayKey, earnWater, harvest, isUnlocked, plotsAdjacent, unlockedPlants, mergeHof, plantById, plotStatus, sanitizeHof, sow, spendStock, stock, water, waterBalance, type HofState } from '../src';
+import { HOF_MARKS, HYBRIDS, PLANTS, RECIPES, hofMarks, canCook, cookRecipe, hofBoosts, isCooked, recipeById, PLOTS_START, WATER_PER_DAY, WATER_PER_GAME, albumCount, albumHas, createHof, cross, crossPreview, crossResult, dayKey, earnWater, harvest, isUnlocked, plotsAdjacent, unlockedPlants, mergeHof, plantById, plotStatus, sanitizeHof, sow, spendStock, stock, water, waterBalance, type HofState } from '../src';
 
 const NOW = new Date(2027, 4, 10, 12).getTime();
 const MIN = 60_000;
@@ -283,5 +283,27 @@ describe('Zutaten und Rezepte (H4)', () => {
     expect(hofBoosts(m)).toEqual({ mill: 5, saltworks: 5 });
     const dirty = sanitizeHof({ version: 1, devices: { a: { cooked: { mehlsack: 1, unfug: 1 } } }, plots: {} });
     expect(dirty.devices.a!.cooked).toEqual({ mehlsack: 1 });
+  });
+});
+
+describe('Marken für die Stempel', () => {
+  it('ein leerer Hof hat keine Marke; die erste Ernte setzt die erste', () => {
+    expect(hofMarks(createHof(), RECIPES.length)).toBe(0);
+    const s = withStock('weizen', 3);
+    expect(hofMarks(s, RECIPES.length) & 1).toBe(1);
+  });
+
+  it('Rezepte setzen die Koch-Marken, das erste und – nach allen – die letzte', () => {
+    let s = withStock('weizen', 6);
+    s = cookRecipe(s, 'a', 'mehlsack');
+    expect((hofMarks(s, RECIPES.length) >> 4) & 1).toBe(1);
+    expect((hofMarks(s, RECIPES.length) >> 5) & 1).toBe(0);
+    // mit nur einem Rezept im Spiel wäre „alle“ schon erreicht
+    expect((hofMarks(s, 1) >> 5) & 1).toBe(1);
+  });
+
+  it('es gibt genau so viele Marken wie Bits, und alle Namen sind eindeutig', () => {
+    expect(HOF_MARKS.length).toBe(6);
+    expect(new Set(HOF_MARKS).size).toBe(HOF_MARKS.length);
   });
 });

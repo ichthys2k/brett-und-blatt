@@ -246,3 +246,22 @@ export function cook(state: HofState, deviceId: string, recipeId: string, recipe
   ledger.cooked = { ...(ledger.cooked ?? {}), [recipeId]: 1 };
   return next;
 }
+
+/**
+ * Marken für Stempel in Brezelbach (Bitmaske, Reihenfolge `HOF_MARKS`): erste Ernte, alle fünf Grundpflanzen im Album,
+ * alle zehn Kreuzungen freigeschaltet, ganzes Album, erstes Rezept, alle Rezepte. Die Seite trägt sie ein; sie wachsen nur.
+ */
+export function hofMarks(state: HofState, recipeCount: number): number {
+  const base = PLANTS.filter((p) => !p.parents);
+  const hybrids = PLANTS.filter((p) => p.parents);
+  const cookedAll = new Set(Object.values(state.devices).flatMap((l) => Object.keys(l.cooked ?? {})));
+  const marks = [
+    Object.values(state.devices).some((l) => Object.values(l.harvested).some((n) => (n ?? 0) > 0)),
+    base.every((p) => albumHas(state, p.id)),
+    hybrids.every((p) => isUnlocked(state, p.id)),
+    PLANTS.every((p) => albumHas(state, p.id)),
+    cookedAll.size >= 1,
+    recipeCount > 0 && cookedAll.size >= recipeCount,
+  ];
+  return marks.reduce((mask, on, i) => (on ? mask | (1 << i) : mask), 0);
+}

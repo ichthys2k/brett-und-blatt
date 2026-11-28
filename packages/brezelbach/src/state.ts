@@ -132,6 +132,8 @@ export interface DeviceLedger {
   queue?: { ids: string[]; at: number };
   /** Dauerhafte Prozent je Gebäudeart aus den Zutaten des Hofs (H4); die Seite trägt sie ein, größerer Wert gewinnt, bleibt beim Aufstieg. */
   hofBoost?: Partial<Record<BuildingId, number>>;
+  /** Marken des Hofs (Bitmaske), aus denen die Stempel entstehen; die Seite trägt sie ein, nur ODER, bleibt beim Aufstieg. */
+  hofMarks?: number;
   /** Dauerhafte Verbesserungsplätze (#984): Kennungen gekaufter Klick- oder Gebäude-Verbesserungen, die jeden Aufstieg überdauern; `at` = Zeitpunkt der letzten Änderung (die jüngste gilt). */
   slots?: { ids: string[]; at: number };
   /** Wissen, das dieses Gerät erspielt hat (#941): Backzeit und Schreibstube; wächst nur und bleibt beim Aufstieg; fehlt bei 0. */
@@ -343,6 +345,23 @@ export function setHofBoost(state: BrezelbachState, deviceId: string, id: Buildi
   if (!(value > hofBoostPercent(state, id))) return state;
   const { next, ledger } = withLedger(state, deviceId);
   ledger.hofBoost = { ...(ledger.hofBoost ?? {}), [id]: value };
+  return next;
+}
+
+/** Die Marken des Hofs (Bitmaske, siehe `HOF_MARKS` im Paket `hof`) über alle Geräte. */
+export function hofMarksOf(state: BrezelbachState): number {
+  return allLedgers(state).reduce((mask, l) => mask | (l.hofMarks ?? 0), 0);
+}
+
+/** Hat der Hof die Marke Nummer `bit`? */
+export const hasHofMark = (state: BrezelbachState, bit: number): boolean => (hofMarksOf(state) & (1 << bit)) !== 0;
+
+/** Die Seite trägt neue Marken des Hofs ein (nur ODER, höchstens 6 Bits). */
+export function setHofMarks(state: BrezelbachState, deviceId: string, mask: number): BrezelbachState {
+  const clean = Math.floor(mask) & 0b111111;
+  if (!Number.isFinite(mask) || (hofMarksOf(state) | clean) === hofMarksOf(state)) return state;
+  const { next, ledger } = withLedger(state, deviceId);
+  ledger.hofMarks = (ledger.hofMarks ?? 0) | clean;
   return next;
 }
 
@@ -1392,6 +1411,17 @@ export function canBringHarvest(state: BrezelbachState, item: string, now: numbe
 export function bringHarvest(state: BrezelbachState, deviceId: string, item: string, now: number): BrezelbachState {
   if (!canBringHarvest(state, item, now)) return state;
   const year = harvestYear(now)!;
+  const next = bumpFestCounter(state, deviceId, `erntedank:${year}:gabe-${item}`);
+  return awardFestItem(next, deviceId, 'erntedank', FESTIVALS.erntedank.items.findIndex((i) => i.id === item), now);
+}
+
+/**
+ * Bringt eine Erntegabe ein, die aus dem Hof kommt (H-Anbindung): Sie braucht keine Gebäude, die sie hergeben (die Seite verbraucht
+ * dafür eine Ernte im Hof). Nur im Erntedank und nur für die fünf Gaben; die erste jeder Art ist auch das Fundstück.
+ */
+export function bringHarvestFromHof(state: BrezelbachState, deviceId: string, item: string, now: number): BrezelbachState {
+  const year = harvestYear(now);
+  if (year === null || !HARVEST_NEEDS.some((n) => n.item === item) || !FESTIVALS.erntedank.items.some((i) => i.id === item)) return state;
   const next = bumpFestCounter(state, deviceId, `erntedank:${year}:gabe-${item}`);
   return awardFestItem(next, deviceId, 'erntedank', FESTIVALS.erntedank.items.findIndex((i) => i.id === item), now);
 }

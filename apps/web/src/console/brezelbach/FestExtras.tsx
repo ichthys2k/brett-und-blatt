@@ -3,6 +3,7 @@ import {
   HARVEST_NEEDS,
   FESTIVALS,
   bindBand,
+  bringHarvestFromHof,
   canBindBand,
   canShareHarvest,
   harvestStock,
@@ -51,6 +52,9 @@ import { findGame } from '../../lib/registry';
 import { loadRaceMode, saveRaceMode, type RaceMode } from '../../lib/brezelbachStore';
 import { sound } from '../../lib/sound';
 import { classMaibaumTrees, onClassFlags } from '../../lib/classFlags';
+import { takeHofHarvest } from '../../lib/hofBrezelbach';
+import { stock as hofStock } from '@brett-und-blatt/hof';
+import { useHof } from '../../lib/hofStore';
 import { loadClasses } from '../../lib/classes';
 import { updateBrezelbach } from '../../lib/brezelbachStore';
 
@@ -319,6 +323,7 @@ export function FestExtras({ id, state, device, now }: ExtraProps & { id: FestId
             return `${item.emoji} ${harvestStock(state, n.item, now)}`;
           }).join(' · ')}
         </p>
+        <HofGifts act={act} device={device} />
         <p>Die Erntekrone hat fünf Bänder. Jedes braucht Gaben und lässt die Gebäude einer Zunft dauerhaft 5 % mehr backen. Was übrig ist, kannst du im Erntetisch des Klosters teilen.</p>
         <KnsList>
           {CROWN_BANDS.map((band, i) => {
@@ -430,5 +435,33 @@ function ClassMaibaum() {
         );
       })}
     </>
+  );
+}
+
+/** Erntegaben aus dem Hof einbringen (H-Anbindung): Die Ernte im Hof wird verbraucht, die Gabe zählt wie eine aus den Gebäuden. */
+function HofGifts({ act, device }: { act: (change: (s: BrezelbachState) => BrezelbachState) => void; device: string }) {
+  const hof = useHof();
+  const stored = hofStock(hof);
+  return (
+    <div className="bzb-share">
+      {HARVEST_NEEDS.map((n) => {
+        const item = FESTIVALS.erntedank.items.find((i) => i.id === n.item)!;
+        const have = stored[n.item as keyof typeof stored] ?? 0;
+        return (
+          <KnsButton
+            key={n.item}
+            data-kns-id={`hof-gift:${n.item}`}
+            disabled={have < 1}
+            onClick={() => {
+              if (!takeHofHarvest(n.item as 'weizen' | 'honig' | 'salz' | 'aepfel' | 'kuerbis')) return;
+              act((s) => bringHarvestFromHof(s, device, n.item, Date.now()));
+            }}
+            aria-label={`${item.name} aus dem Hof einbringen, ${have} im Hof-Vorrat`}
+          >
+            {item.emoji} aus dem Hof ({have})
+          </KnsButton>
+        );
+      })}
+    </div>
   );
 }
