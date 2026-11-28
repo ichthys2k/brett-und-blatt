@@ -134,4 +134,9 @@ export function cribArt(id: string, emoji: string): ReactNode {
 export function festItemArt(fest: string, item: string, emoji: string): ReactNode {
   const src = byName.get(`${fest}-${item}`);
   return src ? <img className="bzb-fest-img" src={src} alt="" decoding="async" draggable={false} /> : <span className="bzb-art-emoji">{emoji}</span>;
+
+/** Symbol einer Entdeckung auf der Karte (#985, `entdeckung-<id>`); ohne gemaltes Bild das Emoji. */
+export function discoveryArt(id: string, emoji: string): ReactNode {
+  const src = byName.get(`entdeckung-${id}`);
+  return src ? <img className="bzb-map-img" src={src} alt="" decoding="async" draggable={false} /> : <span className="bzb-art-emoji">{emoji}</span>;
 }
