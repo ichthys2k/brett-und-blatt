@@ -1,5 +1,6 @@
 import { formatPretzelsLive, formatRate, liveStock, liveValue, type BrezelbachState, type LiveStock as Stock } from '@brett-und-blatt/brezelbach';
 import { useEffect, useLayoutEffect, useRef } from 'react';
+import { heldPretzels } from '../lib/rewardFx';
 
 /** Bildwechsel der Zahl: etwa 30 Mal je Sekunde sieht flüssig aus und kostet fast nichts. */
 const FRAME_MS = 33;
@@ -15,11 +16,13 @@ const REDUCED_MS = 1000;
  */
 export function LiveStockText({ state, device, className, view = 'stock' }: { state: BrezelbachState; device: string; className?: string; view?: 'stock' | 'rate' }) {
   // Vorrat (wächst fließend) oder Ertrag je Sekunde (ändert sich nur mit dem Stand und am Ende eines Zunfttags).
-  const show = (stock: Stock, now: number) => (view === 'rate' ? formatRate(stock.rate) : formatPretzelsLive(liveValue(stock, now)));
+  // Frisch gebuchte Belohnungen (`rewardFx`) zeigt der Vorrat erst, wenn ihre Brezeln in der Kopfzeile angekommen sind.
+  const show = (stock: Stock, now: number) => (view === 'rate' ? formatRate(stock.rate) : formatPretzelsLive(liveValue(stock, now) - heldPretzels()));
   const ref = useRef<HTMLSpanElement>(null);
   const stateRef = useRef(state);
   const stock = useRef<Stock | null>(null);
   const shown = useRef({ stock: null as Stock | null, text: '' });
+  const lastHeld = useRef(heldPretzels());
 
   // Neuer Stand (Klick, Kauf, Abgleich): Gerade neu legen und sofort zeigen.
   useLayoutEffect(() => {
@@ -29,6 +32,7 @@ export function LiveStockText({ state, device, className, view = 'stock' }: { st
     const text = show(stock.current, now);
     if (ref.current) ref.current.textContent = text;
     shown.current = { stock: stock.current, text };
+    lastHeld.current = heldPretzels();
   }, [state, device, view]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -46,8 +50,10 @@ export function LiveStockText({ state, device, className, view = 'stock' }: { st
         current = liveStock(stateRef.current, device, now);
         stock.current = current;
       }
-      // Ohne Ertrag und mit unverändertem Stand gibt es nichts zu tun.
-      if (current.rate === 0 && shown.current.stock === current) return;
+      // Ohne Ertrag, mit unverändertem Stand und ohne Bewegung bei den zurückgehaltenen Belohnungen gibt es nichts zu tun.
+      const held = heldPretzels();
+      if (current.rate === 0 && shown.current.stock === current && held === lastHeld.current) return;
+      lastHeld.current = held;
       const text = show(current, now);
       if (text !== shown.current.text && ref.current) {
         ref.current.textContent = text;

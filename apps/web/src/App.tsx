@@ -1,5 +1,6 @@
 import { SnesEgg } from './components/SnesEgg';
 import { SnowField } from './components/SnowField';
+import { RewardFx } from './console/RewardFx';
 import { useRoute } from './lib/router';
 import {
   ButtonPrompt,
@@ -34,6 +35,7 @@ export function App() {
         <ScanOverlay />
         <Screen />
         <SnowField />
+        <RewardFx />
         <VirtualKeyboard />
         <SoftCursor />
         <ButtonPrompt onDismiss={() => saveInputSettings({ prompts: false })} />
