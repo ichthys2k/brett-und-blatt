@@ -349,7 +349,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const salted = clicks > 0 && clicks % 10 === 0;
 
   const page = (
-      <div ref={ref} data-season={seasonEvent ?? undefined}>
+      <div ref={ref} className="bzb-page" data-season={seasonEvent ?? undefined}>
         <KnsPage className="bzb-page" title="Brezelbach blüht" subtitle="Der Emoji-Clicker von Brett & Blatt">
           {away && (
             <KnsBanner className="bzb-away" tone="success" title={`Während du weg warst: +${formatPretzels(away.gained)} 🥨`} onClose={() => setAway(null)}>
