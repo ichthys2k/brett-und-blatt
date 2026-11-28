@@ -52,6 +52,9 @@ import {
   type TakeBackInfo,
 } from './protocol';
 
+/** Höchstens so oft „alle an die Plätze“ (#916). */
+const GATHER_INTERVAL_MS = 5000;
+
 /** Höchstens so viele Mitglieder (Spieler und Zuschauer) pro Raum. */
 export const MAX_MEMBERS = 40;
 /** Wie viele Tisch-Bildschirme (Fernseher, Beamer, Tafel) ein Raum bedient. Sie zählen nicht als Mitglieder. */
@@ -291,6 +294,8 @@ export class Room {
   /** Öffentliche Taverne (#916): Fantasienamen, keine Leitungsrechte über andere, Melden mit Folgen. */
   private tavern = false;
   private tavernReports = new TavernReports();
+  /** Letzter Aufruf „alle an die Plätze“ (#916), gegen Dauerfeuer. */
+  private lastGatherAt = -Infinity;
 
   constructor(
     readonly code: string,
@@ -785,6 +790,14 @@ export class Room {
       }
       if ((message.type === 'react' || message.type === 'say') && this.tavernReports.hiddenUntil(member.id, this.deps.now()) !== null) return;
     } else if (message.type === 'reportMember') return deny();
+    if (message.type === 'gather') {
+      // Nur in privaten Räumen und nur die Raumleitung (Lehrkraft, Gastgeber).
+      if (this.tavern || this.lobby.isPublic || member.id !== this.hostId) return deny();
+      const now = this.deps.now();
+      if (now - this.lastGatherAt < GATHER_INTERVAL_MS) return;
+      this.lastGatherAt = now;
+      return this.broadcast({ type: 'gather', from: member.id });
+    }
     if (this.match) {
       // Die Plätze einer Turnierpartie stehen fest; Weggehen zählt wie ein Verbindungsabbruch.
       if (message.type === 'takeSeat' || message.type === 'leaveSeat') return deny();

@@ -5,6 +5,7 @@
  */
 import { AVATARS, PROTOCOL_VERSION, type ClientMessage, type GameMessage, type RoomMessage, type ServerMessage } from '@brett-und-blatt/online';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { goHome } from './ui-state';
 
 /** Flüchtige VR-Nachrichten (#351), die nicht in den Zustand gehören. */
 export type XrMessage = Extract<ServerMessage, { type: 'rtc' | 'pose' }>;
@@ -135,6 +136,11 @@ export function useRoom(server: string, code: string | null, profile: Stored) {
         }
         if (message.type === 'rtc' || message.type === 'pose') {
           for (const fn of xrListeners.current) fn(message);
+          return;
+        }
+        if (message.type === 'gather') {
+          // Die Raumleitung ruft alle an ihre Plätze (Klassen-Taverne, #916).
+          goHome();
           return;
         }
         if (message.type === 'welcome') {

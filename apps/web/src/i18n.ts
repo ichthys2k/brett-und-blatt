@@ -1073,6 +1073,8 @@ const de = {
   'console.online.create': 'Raum eröffnen',
   'console.online.createHint': 'Spiel wählst du in der Lobby.',
   'console.online.joinHint': 'Vier Bilder oder QR-Code.',
+  'console.online.tavern': 'Taverne betreten',
+  'console.online.tavernHint': 'In 3D – mit Brille, am Rechner oder Handy.',
   'console.online.emptyHint': 'Eröffne selbst einen Raum – offen für alle erscheint er hier.',
   'console.online.who.play': 'Wer darf mitspielen? Das Spiel wählst du gleich in der Lobby.',
   'console.online.public': 'Offen für alle',

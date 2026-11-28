@@ -206,6 +206,14 @@ Aufgeteilt in **T9a** (öffentliche Taverne betreten, Schutzregeln) und **T9b** 
 - **Tests:** `packages/online/test/tavern.test.ts`, `tests/xr-taverne.test.ts`, `tests/rtc-mesh.test.ts`.
 - **Grenzen:** Andere Köpfe sind noch keine Hindernisse beim Laufen, die Schutzblase blendet nur aus. Der Haupttisch der Taverne ist der normale Spieltisch des Raums; eigene Tische kommen mit T9b. Mit echter Quest und echtem TURN ist das noch nicht geprüft.
 
+#### T9b – umgesetzt (28.11.2026)
+
+- **Taverne-Koordinaten:** Am Spieltisch sieht weiter jede Person ihren eigenen Platz vorn. Wer sich vom Tisch entfernt, steht für alle an derselben Stelle der Taverne. Die Drehung um die Tischmitte gilt bis 1,4 m voll und läuft bis 2,2 m weich aus (`tableWeight`, `blendedSeatAngle`, `worldToTableBlended` in `apps/xr/src/table-frame.ts`). Beim Senden gilt dasselbe für verkleinerte oder gedrehte Tische. Vorher erschien jemand am Kamin bei den anderen gedreht, also an einer falschen Stelle.
+- **Klassen-Taverne:** Die Raumleitung eines privaten Raums hat den Knopf „📣 Alle an ihre Plätze“ (Nachricht `gather`, höchstens alle 5 s). Sprache erlauben und abschalten, Stummschalten nach Meldung und Entfernen gab es schon.
+- **Eingang in der Web-App:** Die Kachel „🏰 Taverne betreten“ auf der Online-Seite führt zu `VR_APP#taverne` (`apps/web/src/lib/server.ts`). Die VR-App öffnet damit die öffentliche Taverne. Nebenbei sind Linkkacheln jetzt mittig wie Knopfkacheln (`konsole.css`).
+- **Entscheidung: Nebentische mit eigenen Partien wandern in den Tisch-Baukasten (#963).** Die Spieltische der VR-App hängen heute an rund 30 Stellen fest am einen Spieltisch (`TABLE_CENTER`, `seatAngle`, eigener Platz vorn). Eine Partie am Kamintisch hieße, all das umzubauen. Genau das macht der Baukasten ohnehin: Er beschreibt Tische als Daten mit Lage und Plätzen. Dort bekommt jeder Tisch seinen eigenen Raum (zweite Verbindung je Tisch), und die Taverne bleibt der Treffpunkt. Bis dahin gibt es mehr Partien gleichzeitig über mehrere Tavernen (öffentlich 1–9, privat beliebig viele).
+- **Tests:** `tests/xr-taverne.test.ts` (Koordinaten), `packages/online/test/tavern.test.ts` (`gather`).
+
 ### T10 (#917) – Freies Spielen und Feinschliff
 
 - Spielsachen ohne Partie: Schachbrett, Würfel, Kartenstapel auf freien Tischen zum Herumspielen (reine Physik, kein Server).

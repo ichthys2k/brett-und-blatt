@@ -10,7 +10,7 @@ Eine eigene Web-App für die Meta Quest (und jeden Browser mit WebGL): ein Tisch
 ## So spielt man
 
 1. In der Quest den Browser öffnen, die Adresse aufrufen, Name und Bild wählen.
-2. **Neuen Raum anlegen** oder den **Raumcode** einer Runde eingeben – mit den Emoji-Tasten auf der Seite, ohne Systemtastatur (#393). Ein Link mit `#<Raumcode>` führt direkt in den Raum.
+2. **Neuen Raum anlegen**, **🏰 Öffentliche Taverne betreten** (Fremde, Fantasienamen, ohne Sprache; nur mit TURN, siehe unten; aus der Web-App über die Kachel „Taverne betreten“ bzw. `#taverne`) oder den **Raumcode** einer Runde eingeben – mit den Emoji-Tasten auf der Seite, ohne Systemtastatur (#393). Ein Link mit `#<Raumcode>` führt direkt in den Raum.
 3. In der Lobby (Leiste rechts oder 2D-Fenster über dem Tisch) wählt die Raumleitung eines der 55 Online-Spiele (im Fenster mit ◀ ▶, in Zehnerschritten mit ⏪ ⏩), besetzt Plätze mit Bots und beginnt.
 4. **In VR betreten** – oder auf der Quest 3 **In Mixed Reality betreten**: Dann bleibt deine echte Umgebung sichtbar (Passthrough), und nur Tischplatte, Kerzen, Karten und Menü schweben vor dir (#369). Unter „↕ Tisch“ lässt sich der Tisch mit „Auf Fläche legen“ (Blick auf Tisch oder Boden, Abzug oder Antippen) auf eine echte Fläche setzen und mit „Tisch kleiner/größer“ verkleinern (#370). Gezogen wird durch Zeigen mit dem Controller (Abzug) oder Antippen mit dem Finger.
 
@@ -150,6 +150,8 @@ Scheitern direkte Verbindungen zwischen Brillen oft (etwa in Schul- oder Firmenn
    - `corepack pnpm --filter @brett-und-blatt/server exec wrangler secret put TURN_KEY_ID`
    - `corepack pnpm --filter @brett-und-blatt/server exec wrangler secret put TURN_KEY_API_TOKEN`
 3. Fertig; ohne die Secrets bleibt es beim freien STUN-Server. Die ersten 1 000 GB im Monat sind frei.
+
+**Die öffentliche Taverne (#916) braucht diese Secrets:** Dort laufen die Verbindungen mit Fremden nur über TURN, damit niemand die IP-Adresse der anderen sieht. Ohne die Secrets antwortet `POST /taverne` mit „noch nicht eingerichtet“.
 
 ### Einmalig einrichten
 

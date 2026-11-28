@@ -200,6 +200,11 @@
   bottom: calc(7.5 * var(--kns-u));
 }
 
+/* Als Link (`href`) wie als Knopf mittig: Links erben sonst die Ausrichtung der Seite. */
+:root[data-shell='console'] a.kns-linktile {
+  text-align: center;
+}
+
 :root[data-shell='console'] :is(.kns-frame, .kns-dialog, .kns-banner-floating, .kns-notices, .kns-gamebar, .kns-toolbar, .kns-table) :focus-visible,
 :root[data-shell='console'] :is(.kns-frame, .kns-dialog, .kns-banner-floating, .kns-notices, .kns-gamebar, .kns-toolbar, .kns-table) :is(.kns-tile, .kns-button, .kns-iconbutton, .kns-tab, .kns-subtab, .kns-split-tab, .kns-row-button, .kns-seg, .kns-list-main, .kns-choice, [data-kns-id]):focus,
 :root[data-shell='console'][data-input-mode='gamepad'] :is(.kns-frame, .kns-dialog, .kns-banner-floating) :focus {

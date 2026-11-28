@@ -77,6 +77,26 @@ export function App() {
     };
   }, []);
 
+  // Eingang aus der Web-App (T9b, #916): `#taverne` öffnet die öffentliche Taverne.
+  useEffect(() => {
+    const open = () => {
+      if (decodeURIComponent(location.hash.replace(/^#\/?/, '')) !== 'taverne') return;
+      openTavern(server).then(
+        ({ code: next }) => {
+          location.hash = next;
+          setCode(next);
+        },
+        (error: unknown) => {
+          history.replaceState(null, '', location.pathname + location.search);
+          setProblem(error instanceof Error ? error.message : String(error));
+        },
+      );
+    };
+    open();
+    window.addEventListener('hashchange', open);
+    return () => window.removeEventListener('hashchange', open);
+  }, [server]);
+
   const room = useRoom(server, code, profile);
   const { send, game } = room;
 
@@ -288,6 +308,11 @@ export function App() {
           <button type="button" onClick={() => goHome()}>
             🪑 Zurück zum Platz
           </button>
+          {!tavern && !room.room?.lobby.isPublic && room.room?.hostId === room.you && (
+            <button type="button" onClick={() => send({ type: 'gather' })} title="Alle im Raum kehren an ihre Plätze am Spieltisch zurück">
+              📣 Alle an ihre Plätze
+            </button>
+          )}
           <button type="button" onClick={() => knockStore.bump()} title="Alle Figuren auf dem Tisch hüpfen lassen">
             👊 Auf den Tisch hauen
           </button>
