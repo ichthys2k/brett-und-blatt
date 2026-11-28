@@ -1,5 +1,6 @@
 import { PLANTS, isPlantId, type PlantId } from './plants';
 import { recipeById } from './recipes';
+import { PRODUCTS, stationById } from './stations';
 import { PLOTS_MAX, STATE_VERSION, createHof, type HofLedger, type HofState, type Plot } from './state';
 
 /*
@@ -25,6 +26,8 @@ function mergeLedger(a: HofLedger | undefined, b: HofLedger | undefined): HofLed
     harvested: maxRecord<PlantId>(a?.harvested ?? {}, b?.harvested ?? {}),
     spent: maxRecord<PlantId>(a?.spent ?? {}, b?.spent ?? {}),
     crossed: (a?.crossed ?? 0) | (b?.crossed ?? 0),
+    ...(a?.produced || b?.produced ? { produced: maxRecord(a?.produced ?? {}, b?.produced ?? {}) } : {}),
+    ...(a?.usedProducts || b?.usedProducts ? { usedProducts: maxRecord(a?.usedProducts ?? {}, b?.usedProducts ?? {}) } : {}),
     ...(a?.cooked || b?.cooked ? { cooked: Object.fromEntries([...new Set([...Object.keys(a?.cooked ?? {}), ...Object.keys(b?.cooked ?? {})])].map((id) => [id, 1 as const])) } : {}),
     album: (a?.album ?? 0) | (b?.album ?? 0),
   };
@@ -39,7 +42,13 @@ export function mergeHof(a: HofState, b: HofState): HofState {
     const y = b.plots[key];
     plots[key] = x && y ? (y.at > x.at ? { ...y } : { ...x }) : { ...(x ?? y!) };
   }
-  return { version: STATE_VERSION, devices, plots };
+  const stations: Record<string, { startedAt?: number; at: number }> = {};
+  for (const key of new Set([...Object.keys(a.stations ?? {}), ...Object.keys(b.stations ?? {})])) {
+    const x = a.stations?.[key];
+    const y = b.stations?.[key];
+    stations[key] = x && y ? (y.at > x.at ? { ...y } : { ...x }) : { ...(x ?? y!) };
+  }
+  return { version: STATE_VERSION, devices, plots, ...(Object.keys(stations).length > 0 ? { stations } : {}) };
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -64,10 +73,17 @@ export function sanitizeHof(raw: unknown): HofState {
       if (isRecord(value.waterDays)) {
         for (const [day, n] of Object.entries(value.waterDays).slice(-14)) if (/^\d{4}-\d{2}-\d{2}$/.test(day) && count(n) > 0) waterDays[day] = count(n);
       }
+      const products = (v: unknown): Partial<Record<'mehl' | 'honig' | 'eier', number>> => {
+        const out: Partial<Record<'mehl' | 'honig' | 'eier', number>> = {};
+        if (isRecord(v)) for (const p of PRODUCTS) if (count(v[p.id]) > 0) out[p.id] = count(v[p.id]);
+        return out;
+      };
+      const produced = products(value.produced);
+      const usedProducts = products(value.usedProducts);
       const cooked: Record<string, 1> = {};
       if (isRecord(value.cooked)) for (const id of Object.keys(value.cooked)) if (recipeById(id) && count(value.cooked[id]) > 0) cooked[id] = 1;
       const mask = (v: unknown): number => count(v) & ((1 << PLANTS.length) - 1);
-      state.devices[id.slice(0, 40)] = { waterEarned: count(value.waterEarned), waterUsed: count(value.waterUsed), waterDays, harvested, spent, crossed: mask(value.crossed), album: mask(value.album), ...(Object.keys(cooked).length > 0 ? { cooked } : {}) };
+      state.devices[id.slice(0, 40)] = { waterEarned: count(value.waterEarned), waterUsed: count(value.waterUsed), waterDays, harvested, spent, crossed: mask(value.crossed), album: mask(value.album), ...(Object.keys(cooked).length > 0 ? { cooked } : {}), ...(Object.keys(produced).length > 0 ? { produced } : {}), ...(Object.keys(usedProducts).length > 0 ? { usedProducts } : {}) };
     }
   }
   if (isRecord(raw.plots)) {
@@ -78,6 +94,14 @@ export function sanitizeHof(raw: unknown): HofState {
       if (isPlantId(value.plant) && count(value.sownAt) > 0) state.plots[key] = { plant: value.plant, sownAt: count(value.sownAt), watered: count(value.watered), at };
       else state.plots[key] = { at };
     }
+  }
+  if (isRecord(raw.stations)) {
+    const stations: Record<string, { startedAt?: number; at: number }> = {};
+    for (const [id, value] of Object.entries(raw.stations)) {
+      if (!stationById(id) || !isRecord(value)) continue;
+      stations[id] = count(value.startedAt) > 0 ? { startedAt: count(value.startedAt), at: count(value.at) } : { at: count(value.at) };
+    }
+    if (Object.keys(stations).length > 0) state.stations = stations;
   }
   return state;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HYBRIDS, PLANTS, RECIPES, canCook, cookRecipe, hofBoosts, isCooked, recipeById, PLOTS_START, WATER_PER_DAY, WATER_PER_GAME, albumCount, albumHas, createHof, cross, crossPreview, crossResult, dayKey, earnWater, harvest, isUnlocked, plotsAdjacent, unlockedPlants, mergeHof, plantById, plotStatus, sanitizeHof, sow, spendStock, stock, water, waterBalance, type HofState } from '../src';
+import { STATION_HELPERS, stationMs, STATIONS, collectStation, productStock, spendProduct, startStation, stationStatus, HOF_MARKS, HYBRIDS, PLANTS, RECIPES, hofMarks, canCook, cookRecipe, hofBoosts, isCooked, recipeById, PLOTS_START, WATER_PER_DAY, WATER_PER_GAME, albumCount, albumHas, createHof, cross, crossPreview, crossResult, dayKey, earnWater, harvest, isUnlocked, plotsAdjacent, unlockedPlants, mergeHof, plantById, plotStatus, sanitizeHof, sow, spendStock, stock, water, waterBalance, type HofState } from '../src';
 
 const NOW = new Date(2027, 4, 10, 12).getTime();
 const MIN = 60_000;
@@ -283,5 +283,161 @@ describe('Zutaten und Rezepte (H4)', () => {
     expect(hofBoosts(m)).toEqual({ mill: 5, saltworks: 5 });
     const dirty = sanitizeHof({ version: 1, devices: { a: { cooked: { mehlsack: 1, unfug: 1 } } }, plots: {} });
     expect(dirty.devices.a!.cooked).toEqual({ mehlsack: 1 });
+  });
+});
+
+describe('Marken für die Stempel', () => {
+  it('ein leerer Hof hat keine Marke; die erste Ernte setzt die erste', () => {
+    expect(hofMarks(createHof(), RECIPES.length)).toBe(0);
+    const s = withStock('weizen', 3);
+    expect(hofMarks(s, RECIPES.length) & 1).toBe(1);
+  });
+
+  it('Rezepte setzen die Koch-Marken, das erste und – nach allen – die letzte', () => {
+    let s = withStock('weizen', 6);
+    s = cookRecipe(s, 'a', 'mehlsack');
+    expect((hofMarks(s, RECIPES.length) >> 4) & 1).toBe(1);
+    expect((hofMarks(s, RECIPES.length) >> 5) & 1).toBe(0);
+    // mit nur einem Rezept im Spiel wäre „alle“ schon erreicht
+    expect((hofMarks(s, 1) >> 5) & 1).toBe(1);
+  });
+
+  it('es gibt genau so viele Marken wie Bits, und alle Namen sind eindeutig', () => {
+    expect(HOF_MARKS.length).toBe(6);
+    expect(new Set(HOF_MARKS).size).toBe(HOF_MARKS.length);
+  });
+});
+
+describe('Stationen: Mühle, Bienenhaus, Hühnerstall (H5)', () => {
+  const muehle = STATIONS.find((s) => s.id === 'muehle')!;
+
+  it('ein Auftrag verbraucht die Ernte, dauert seine Zeit und liefert dann mehr, als hineinkam', () => {
+    let s = withStock('weizen', muehle.amount);
+    const before = stock(s).weizen;
+    expect(stationStatus(s, 'muehle', NOW)).toBe('idle');
+    s = startStation(s, 'a', 'muehle', NOW);
+    expect(stock(s).weizen).toBe(before - muehle.amount);
+    expect(stationStatus(s, 'muehle', NOW + muehle.ms - 1)).toBe('working');
+    expect(stationStatus(s, 'muehle', NOW + muehle.ms)).toBe('done');
+    expect(collectStation(s, 'a', 'muehle', NOW + muehle.ms - 1)).toBe(s);
+    s = collectStation(s, 'a', 'muehle', NOW + muehle.ms);
+    expect(productStock(s).mehl).toBe(muehle.out);
+    expect(muehle.out * 3).toBeGreaterThan(muehle.amount);
+    expect(stationStatus(s, 'muehle', NOW + muehle.ms)).toBe('idle');
+  });
+
+  it('nichts verfällt: ein fertiger Auftrag wartet beliebig lange', () => {
+    let s = startStation(withStock('weizen', muehle.amount), 'a', 'muehle', NOW);
+    expect(stationStatus(s, 'muehle', NOW + 90 * 24 * 3600_000)).toBe('done');
+    s = collectStation(s, 'a', 'muehle', NOW + 90 * 24 * 3600_000);
+    expect(productStock(s).mehl).toBeGreaterThan(0);
+  });
+
+  it('ohne Ernte oder bei besetzter Station startet nichts', () => {
+    const empty = createHof();
+    expect(startStation(empty, 'a', 'muehle', NOW)).toBe(empty);
+    const busy = startStation(withStock('weizen', 4), 'a', 'muehle', NOW);
+    expect(startStation(busy, 'a', 'muehle', NOW + 1)).toBe(busy);
+    expect(startStation(createHof(), 'a', 'gibt-es-nicht' as never, NOW)).toEqual(createHof());
+  });
+
+  it('Mehl ersetzt beim Kochen drei Weizen, aber keine anderen Pflanzen; Eier ersetzen je eine beliebige', () => {
+    let s = withStock('weizen', 2);
+    s = startStation(s, 'a', 'muehle', NOW);
+    s = collectStation(s, 'a', 'muehle', NOW + muehle.ms);
+    // Mehlsack braucht 6 Weizen; 3 durch ein Mehl gedeckt, der Rest aus dem Vorrat
+    const need = recipeById('mehlsack')!.amount;
+    expect(canCook(s, 'mehlsack')).toBe(stock(s).weizen + 3 >= need);
+    const salz = recipeById('salzsud')!;
+    expect(canCook(s, 'salzsud')).toBe(false);
+    expect(salz.plant).toBe('salz');
+  });
+
+  it('Kochen nimmt erst die Ernte, dann Produkte; ein Rezept ohne genug Deckung geht nicht', () => {
+    let s = withStock('weizen', 8);
+    s = startStation(s, 'a', 'muehle', NOW);
+    s = collectStation(s, 'a', 'muehle', NOW + muehle.ms);
+    const mehl = productStock(s).mehl;
+    const weizen = stock(s).weizen;
+    const need = recipeById('mehlsack')!.amount;
+    s = cookRecipe(s, 'a', 'mehlsack');
+    expect(isCooked(s, 'mehlsack')).toBe(true);
+    if (weizen >= need) expect(productStock(s).mehl).toBe(mehl);
+    else expect(productStock(s).mehl).toBeLessThan(mehl);
+    expect(spendProduct(createHof(), 'a', 'mehl', 1)).toEqual(createHof());
+  });
+
+  it('Abgleich: Zähler je Gerät der größere Wert, Aufträge die jüngste Änderung; Bereinigung', () => {
+    const a = startStation(withStock('weizen', 2), 'a', 'muehle', NOW);
+    const b = collectStation(a, 'a', 'muehle', NOW + muehle.ms);
+    const m = mergeHof(a, b);
+    expect(mergeHof(b, a)).toEqual(m);
+    expect(mergeHof(m, m)).toEqual(m);
+    expect(productStock(m).mehl).toBe(muehle.out);
+    expect(m.stations!.muehle!.startedAt).toBeUndefined();
+    const dirty = sanitizeHof({ version: 1, devices: { a: { produced: { mehl: 2, unfug: 4 }, usedProducts: { mehl: -1 } } }, plots: {}, stations: { muehle: { startedAt: NOW, at: 3 }, unfug: { at: 1 } } });
+    expect(dirty.devices.a!.produced).toEqual({ mehl: 2 });
+    expect(Object.keys(dirty.stations!)).toEqual(['muehle']);
+  });
+});
+
+describe('Bewohner helfen auf dem Hof (H5b)', () => {
+  it('der eingezogene Helfer halbiert die Zeit seiner Station, die anderen nicht', () => {
+    for (const st of STATIONS) {
+      expect(stationMs(st.id)).toBe(st.ms);
+      expect(stationMs(st.id, [STATION_HELPERS[st.id].resident])).toBe(Math.round(st.ms / 2));
+      const others = Object.values(STATION_HELPERS).filter((h) => h.resident !== STATION_HELPERS[st.id].resident).map((h) => h.resident);
+      expect(stationMs(st.id, others)).toBe(st.ms);
+    }
+  });
+
+  it('mit Helfer ist ein Auftrag früher fertig, ohne Helfer nicht', () => {
+    const muehle = STATIONS.find((s) => s.id === 'muehle')!;
+    const s = startStation(withStock('weizen', 2), 'a', 'muehle', NOW, ['dachs']);
+    expect(stationStatus(s, 'muehle', NOW + muehle.ms / 2, ['dachs'])).toBe('done');
+    expect(stationStatus(s, 'muehle', NOW + muehle.ms / 2)).toBe('working');
+    expect(collectStation(s, 'a', 'muehle', NOW + muehle.ms / 2)).toBe(s);
+    expect(productStock(collectStation(s, 'a', 'muehle', NOW + muehle.ms / 2, ['dachs'])).mehl).toBe(muehle.out);
+  });
+
+  it('jeder Helfer ist ein Bewohner aus Brezelbach', () => {
+    const ids = ['dachs', 'igel', 'gans'];
+    for (const h of Object.values(STATION_HELPERS)) expect(ids).toContain(h.resident);
+  });
+});
+
+describe('Abstimmung: wie lange dauert der ganze Hof?', () => {
+  /** Wasser für alle Rezepte (nur über Beete, ohne Stationen) und für alle Kreuzungen. */
+  const waterFor = (): number => {
+    let total = 0;
+    for (const r of RECIPES) {
+      const plant = plantById(r.plant)!;
+      total += Math.ceil(r.amount / plant.yield) * plant.water;
+    }
+    for (const h of HYBRIDS) {
+      const [a, b] = h.parents!.map((id) => plantById(id)!);
+      total += a!.water + b!.water;
+    }
+    return total;
+  };
+
+  it('alle Rezepte und Kreuzungen brauchen zusammen etwa 100 bis 200 Wasser, also gut zwei Wochen Spielzeit', () => {
+    const total = waterFor();
+    expect(total).toBeGreaterThanOrEqual(100);
+    expect(total).toBeLessThanOrEqual(200);
+    // Mit voller Tagesration dauert es zwischen 8 und 17 Tagen.
+    expect(total / WATER_PER_DAY).toBeGreaterThan(8);
+    expect(total / WATER_PER_DAY).toBeLessThan(17);
+  });
+
+  it('die längste Wachszeit bleibt unter einem Tag (nichts wartet länger als die Tagesration)', () => {
+    for (const p of PLANTS) expect(p.growMs).toBeLessThanOrEqual(12 * 3600_000);
+  });
+
+  it('kein Rezept gibt mehr als 8 %, eine Gebäudeart zusammen höchstens 16 %', () => {
+    for (const r of RECIPES) expect(r.percent).toBeLessThanOrEqual(8);
+    const sum: Record<string, number> = {};
+    for (const r of RECIPES) sum[r.building] = (sum[r.building] ?? 0) + r.percent;
+    expect(Math.max(...Object.values(sum))).toBeLessThanOrEqual(16);
   });
 });

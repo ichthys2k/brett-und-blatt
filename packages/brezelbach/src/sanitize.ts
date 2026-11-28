@@ -97,6 +97,7 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
     }
     if (Object.keys(boost).length > 0) ledger.hofBoost = boost;
   }
+  if (amount(raw.hofMarks) > 0 && (Math.floor(amount(raw.hofMarks)) & 0b111111) > 0) ledger.hofMarks = Math.floor(amount(raw.hofMarks)) & 0b111111;
   if (amount(raw.born) > 0) ledger.born = amount(raw.born);
   if (isRecord(raw.fest)) {
     const fest: Partial<Record<FestId, number>> = {};
