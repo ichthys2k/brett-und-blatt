@@ -1468,7 +1468,48 @@ export function shareHarvest(state: BrezelbachState, deviceId: string, item: str
 export const maibaumDone = (state: BrezelbachState): boolean => FEST_GUILDS.every((_, i) => hasFestItem(state, 'mai', i));
 
 /** Der fertige Maibaum lässt alle Gebäude dauerhaft `MAIBAUM_PERCENT` % mehr backen. */
-export const maibaumFactor = (state: BrezelbachState): number => (maibaumDone(state) ? 1 + MAIBAUM_PERCENT / 100 : 1);
+export const maibaumFactor = (state: BrezelbachState): number => (maibaumDone(state) ? 1 + (MAIBAUM_PERCENT + garlandPercent(state)) / 100 : 1);
+
+/* ---------- Girlanden vom Hof ---------- */
+
+/** Die drei Hof-Gaben, aus denen eine Girlande für den Maibaum gebunden wird. */
+export const GARLANDS = [
+  { id: 'weizen', name: 'Ähren-Girlande', emoji: '🌾' },
+  { id: 'aepfel', name: 'Apfelblüten-Girlande', emoji: '🌸' },
+  { id: 'honig', name: 'Honig-Girlande', emoji: '🍯' },
+] as const;
+
+/** Je gehängter Girlande (jede Art einmal je Jahr) backt der fertige Maibaum 1 % mehr; höchstens 6 % insgesamt. */
+export const GARLAND_PERCENT = 1;
+export const GARLAND_PERCENT_CAP = 6;
+
+/** Wie viele Girlanden hat das Dorf in allen Jahren gehängt? */
+export function garlandCount(state: BrezelbachState): number {
+  let total = 0;
+  for (const ledger of allLedgers(state)) {
+    for (const [key, n] of Object.entries(ledger.festCounts ?? {})) if (/^mai:\d+:girlande-/.test(key) && n > 0) total += 1;
+  }
+  return total;
+}
+
+export const garlandPercent = (state: BrezelbachState): number => Math.min(GARLAND_PERCENT_CAP, garlandCount(state) * GARLAND_PERCENT);
+
+/** Hängt die Girlande `id` in diesem Jahr schon (auf irgendeinem Gerät)? */
+export function garlandHung(state: BrezelbachState, id: string, now: number): boolean {
+  const year = festYear('mai', new Date(now));
+  return year !== null && festCounter(state, `mai:${year}:girlande-${id}`) > 0;
+}
+
+/** Kann die Girlande `id` jetzt gehängt werden (Maibaum-Zeit, Baum fertig, in diesem Jahr noch nicht)? */
+export function canHangGarland(state: BrezelbachState, id: string, now: number): boolean {
+  return festYear('mai', new Date(now)) !== null && maibaumDone(state) && GARLANDS.some((g) => g.id === id) && !garlandHung(state, id, now);
+}
+
+/** Hängt eine Girlande an den Maibaum; die Seite verbraucht dafür eine Ernte im Hof. */
+export function hangGarland(state: BrezelbachState, deviceId: string, id: string, now: number): BrezelbachState {
+  if (!canHangGarland(state, id, now)) return state;
+  return bumpFestCounter(state, deviceId, `mai:${festYear('mai', new Date(now))!}:girlande-${id}`);
+}
 
 /** Hängen alle sechs vergoldeten Schilder? Dann trägt der Maibaum einen Kranz. */
 export const maibaumWreath = (state: BrezelbachState): boolean => FEST_GUILDS.every((_, i) => hasFestItem(state, 'mai', FEST_GUILDS.length + i));

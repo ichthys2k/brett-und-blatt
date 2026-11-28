@@ -1,4 +1,9 @@
 import {
+  GARLANDS,
+  canHangGarland,
+  garlandHung,
+  garlandPercent,
+  hangGarland,
   CROWN_BANDS,
   HARVEST_NEEDS,
   FESTIVALS,
@@ -308,6 +313,12 @@ export function FestExtras({ id, state, device, now }: ExtraProps & { id: FestId
         <p>
         <span aria-hidden="true">🌳</span> Der Maibaum steht im Dorfbild: Jedes Schild hängt daran. {maibaumDone(state) ? 'Er ist fertig – alle Gebäude backen dauerhaft 3 % mehr.' : 'Mit allen sechs Zunftschildern ist er fertig (alle Gebäude dauerhaft +3 %).'} Am 30. April versteckt der Hofnarr die Spitze im Dorfbild.
         </p>
+        {maibaumDone(state) && (
+          <>
+            <p>Girlanden vom Hof: Ähren, Apfelblüten und Honig schmücken den Maibaum – je Jahr eine von jeder Art, jede +1 % (höchstens +6 %). Derzeit +{garlandPercent(state)} %.</p>
+            <HofGarlands act={act} device={device} state={state} now={now} />
+          </>
+        )}
         <ClassMaibaum />
       </div>
     );
@@ -435,6 +446,34 @@ function ClassMaibaum() {
         );
       })}
     </>
+  );
+}
+
+/** Girlanden aus dem Hof an den fertigen Maibaum hängen: Ähren, Apfelblüten und Honig, je Jahr eine, jede +1 % für den Maibaum. */
+function HofGarlands({ act, device, state, now }: { act: (change: (s: BrezelbachState) => BrezelbachState) => void; device: string; state: BrezelbachState; now: number }) {
+  const hof = useHof();
+  const stored = hofStock(hof);
+  return (
+    <div className="bzb-share">
+      {GARLANDS.map((g) => {
+        const have = stored[g.id as keyof typeof stored] ?? 0;
+        const hung = garlandHung(state, g.id, now);
+        return (
+          <KnsButton
+            key={g.id}
+            data-kns-id={`hof-garland:${g.id}`}
+            disabled={hung || have < 1 || !canHangGarland(state, g.id, now)}
+            onClick={() => {
+              if (!takeHofHarvest(g.id as 'weizen' | 'aepfel' | 'honig')) return;
+              act((s) => hangGarland(s, device, g.id, Date.now()));
+            }}
+            aria-label={`${g.name} an den Maibaum hängen${hung ? ', hängt schon' : `, ${have} im Hof-Vorrat`}`}
+          >
+            {g.emoji} {hung ? 'hängt' : `aus dem Hof (${have})`}
+          </KnsButton>
+        );
+      })}
+    </div>
   );
 }
 

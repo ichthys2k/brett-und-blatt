@@ -25,6 +25,12 @@ import {
   harvestBrought,
   harvestRoom,
   harvestStock,
+  GARLANDS,
+  GARLAND_PERCENT_CAP,
+  canHangGarland,
+  garlandCount,
+  garlandPercent,
+  hangGarland,
   maibaumDone,
   maibaumFactor,
   maibaumWreath,
@@ -162,5 +168,41 @@ describe('Maibaum: fertiger Baum und versteckte Spitze (#956)', () => {
     expect(findSpitze(s, 'a', at(2027, 5, 1)).pretzels).toBe(0);
     // im nächsten Jahr wieder
     expect(canFindSpitze(r.state, at(2028, 4, 30))).toBe(true);
+  });
+});
+
+describe('Girlanden vom Hof am Maibaum', () => {
+  const mai = at(2027, 4, 28);
+  const done = (): BrezelbachState => {
+    let s = farm();
+    for (let i = 0; i < 6; i++) s = awardFestItem(s, 'a', 'mai', i, mai);
+    return s;
+  };
+
+  it('hängen nur bei fertigem Baum in der Maibaum-Zeit, jede Art einmal im Jahr', () => {
+    expect(canHangGarland(farm(), 'honig', mai)).toBe(false);
+    let s = done();
+    expect(canHangGarland(s, 'honig', at(2027, 8, 1))).toBe(false);
+    expect(canHangGarland(s, 'honig', mai)).toBe(true);
+    s = hangGarland(s, 'a', 'honig', mai);
+    expect(canHangGarland(s, 'honig', mai)).toBe(false);
+    expect(hangGarland(s, 'a', 'honig', mai)).toEqual(s);
+    expect(garlandCount(s)).toBe(1);
+  });
+
+  it('jede Girlande erhöht den Maibaum um 1 %, höchstens 6 %', () => {
+    let s = done();
+    const base = maibaumFactor(s);
+    for (const g of GARLANDS) s = hangGarland(s, 'a', g.id, mai);
+    expect(garlandPercent(s)).toBe(3);
+    expect(maibaumFactor(s)).toBeCloseTo(1 + (MAIBAUM_PERCENT + 3) / 100);
+    expect(maibaumFactor(s)).toBeGreaterThan(base);
+    expect(GARLAND_PERCENT_CAP).toBe(6);
+  });
+
+  it('wirken nur mit fertigem Baum und überstehen das Zusammenführen', () => {
+    const s = hangGarland(done(), 'a', 'weizen', mai);
+    expect(garlandCount(mergeBrezelbach(s, s))).toBe(1);
+    expect(maibaumFactor(sanitizeBrezelbach(s))).toBe(maibaumFactor(s));
   });
 });

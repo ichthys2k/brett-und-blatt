@@ -67,3 +67,8 @@ Neben dem Dorf bekommt jeder Pass einen **Hof** mit Beeten, Bienen und Hühnern:
 2. Soll der Hof in der Bibliothek als eigene Kachel stehen oder nur über Brezelbach erreichbar sein?
 3. Dürfen Klassen später gemeinsam einen Hof bestellen (wie das Klassenziel)? Das bräuchte eine Datenschutz-Entscheidung.
 4. Reicht die Obergrenze von +50 % auf Brezelbach, oder soll der Hof nur Schmuck und kleine Gaben bringen?
+
+
+## Maibaum-Girlanden (Anbindung)
+
+Im Maibaum-Fest hängt der fertige Maibaum Girlanden aus dem Hof-Vorrat: Ähren (Weizen), Apfelblüten (Äpfel), Honig – je Art einmal je Jahr, jede +1 % auf den Maibaum-Bonus, höchstens +6 %. Logik `hangGarland` in `packages/brezelbach/src/state.ts`, Knöpfe `HofGarlands` in `apps/web/src/console/brezelbach/FestExtras.tsx`, Tests in `packages/brezelbach/test/fests4.test.ts`.
