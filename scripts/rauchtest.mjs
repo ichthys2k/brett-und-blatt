@@ -14,7 +14,7 @@
 // - nach dem Start eines anderen Spiels bleibt das Spielfeld so groß wie beim frischen Laden
 //   (fängt CSS-Kollisionen zwischen Spielen).
 import { spawn } from 'node:child_process';
-import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
 
@@ -381,6 +381,49 @@ try {
       }
       await context.close();
     }
+  }
+  // 3D-Modus (Tisch-Baukasten S2, #965): Jedes Spiel mit `src/tisch.ts` startet im Querformat in 3D, zeigt den
+  // Tisch, hat eine Zugliste und lässt sich per Tastatur ziehen; im Hochformat bleibt es beim flachen Spielfeld.
+  const tableGames = ids.filter((id) => existsSync(new URL(`packages/games/${id}/src/tisch.ts`, root)));
+  for (const id of tableGames) {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const page3d = await context.newPage();
+    const errors = [];
+    page3d.on('pageerror', (error) => errors.push(error.message));
+    await page3d.addInitScript((game) => localStorage.setItem(`brett-und-blatt:brett-3d:${game}`, '1'), id);
+    await page3d.goto(base);
+    await startGame(page3d, id);
+    const where = `${id} in 3D`;
+    try {
+      await page3d.locator('.bub-3d-canvas canvas').waitFor({ timeout: 20_000 });
+      const moves = page3d.locator('.bub-3d-moves button');
+      const before = await moves.allTextContents();
+      if (before.length === 0) problems.push(`${where}: Zugliste für Bildschirmleser ist leer`);
+      const undo = page3d.getByRole('button', { name: /Zug zurück/ }).first();
+      const undoBefore = (await undo.count()) > 0 && (await undo.isEnabled());
+      await page3d.locator('.bub-3d-table').focus();
+      await page3d.keyboard.press('ArrowUp');
+      await page3d.keyboard.press('Enter');
+      await sleep(2500);
+      const after = await moves.allTextContents();
+      // Bei gleichen Zugtexten (Vier in einer Reihe: wieder „Spalte 1 … 7“) zeigt „Zug zurück“, dass gezogen wurde.
+      const undoAfter = (await undo.count()) > 0 && (await undo.isEnabled());
+      if (before.join('|') === after.join('|') && undoBefore === undoAfter) problems.push(`${where}: Pfeiltaste + Eingabe hat keinen Zug ausgelöst`);
+      const wide = await page3d.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      if (wide > 1) problems.push(`${where}: rollt waagerecht (${wide} px)`);
+    } catch {
+      problems.push(`${where}: 3D-Tisch erscheint nicht`);
+    }
+    if (errors.length > 0) problems.push(`${where}: ${errors[0]}`);
+    await context.close();
+    // Hochformat: kein 3D, auch wenn es eingeschaltet ist.
+    const portrait = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const pagePortrait = await portrait.newPage();
+    await pagePortrait.addInitScript((game) => localStorage.setItem(`brett-und-blatt:brett-3d:${game}`, '1'), id);
+    await pagePortrait.goto(base);
+    await startGame(pagePortrait, id);
+    if ((await pagePortrait.locator('.bub-3d-table').count()) > 0) problems.push(`${id}: 3D im Hochformat (soll flach bleiben)`);
+    await portrait.close();
   }
   // CSP (#322): Selbst wenn der Bereiniger für Anki-Karten umgangen würde, läuft eingeschleustes Skript nicht.
   {

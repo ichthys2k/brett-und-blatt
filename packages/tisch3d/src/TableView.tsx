@@ -8,7 +8,7 @@
  */
 import { drop, dropTargets, highlighted, nextSpots, select, spotKey, type PieceLook, type SelectResult, type Spot, type TableObject, type TableSpec, type Zone } from '@brett-und-blatt/engine';
 import { createContext, useContext, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
-import { BOARD_TOP, RACK_BASE, RACK_Z, rackColumnX, spotPosition, type Vec3 } from './layout';
+import { BOARD_TOP, RACK_BASE, RACK_Z, rackColumnX, spotPosition, stepFocus, type FocusDirection, type FocusPoint, type Vec3 } from './layout';
 
 export interface GrabTarget {
   id: string | number;
@@ -255,15 +255,23 @@ function ZoneFrame({ zone }: { zone: Zone }) {
   return null;
 }
 
+/** Eingaben ohne Zeiger (Steuerkreuz, Pfeiltasten): Die App meldet sie, die Ansicht bewegt den Fokus. */
+export type TableIntent = FocusDirection | 'confirm' | 'cancel';
+export interface TableIntents {
+  subscribe(handler: (intent: TableIntent) => boolean): () => void;
+}
+
 export interface TableViewProps {
   spec: TableSpec;
+  /** Räumlicher Fokus: Pfeile springen zum nächsten Ziel, „confirm“ tippt an, „cancel“ hebt die Auswahl auf. */
+  intents?: TableIntents;
   /** Zug mit diesem Index aus `legalMoves` schicken. */
   onMove: (moveIndex: number) => void;
   /** Zugtexte (`moveLabels`) für Bildschirmleser und Hinweise. */
   labels?: readonly string[];
 }
 
-export function TableView({ spec, onMove, labels }: TableViewProps) {
+export function TableView({ spec, onMove, labels, intents }: TableViewProps) {
   const host = useHost();
   const [path, setPath] = useState<Spot[]>([]);
   const actionsKey = useMemo(() => JSON.stringify(spec.actions), [spec.actions]);
@@ -303,6 +311,51 @@ export function TableView({ spec, onMove, labels }: TableViewProps) {
     const zone = zoneById.get(spot.zone);
     return zone ? spotPosition(zone, spot.at, true) : [0, 0, 0];
   };
+
+  // Räumlicher Fokus (S2): alles, was man gerade antippen kann – Ziele, wählbare Steine, Knöpfe.
+  const [cursor, setCursor] = useState<string | null>(null);
+  const focusPoints: FocusPoint[] = [];
+  const seenFocus = new Set<string>();
+  const addFocus = (spot: Spot) => {
+    const key = spotKey(spot);
+    const zone = zoneById.get(spot.zone);
+    if (seenFocus.has(key) || !zone || zone.kind === 'supply') return;
+    seenFocus.add(key);
+    const [x, y, z] = zone.kind === 'rack' ? spotPosition(zone, spot.at, true) : occupied.has(key) ? spotPosition(zone, spot.at) : targetPos(spot);
+    focusPoints.push({ key, x, z: zone.kind === 'rack' ? -y : z });
+  };
+  for (const s of lit) addFocus(s);
+  for (const k of starts) addFocus(parse(k));
+  const focusKey = cursor && seenFocus.has(cursor) ? cursor : null;
+  useEffect(() => {
+    if (!intents) return;
+    return intents.subscribe((intent) => {
+      if (intent === 'cancel') {
+        if (path.length === 0) return false;
+        setPath([]);
+        return true;
+      }
+      if (intent === 'confirm') {
+        if (!focusKey) return false;
+        tap(parse(focusKey));
+        return true;
+      }
+      setCursor(stepFocus(focusPoints, focusKey, intent));
+      return true;
+    });
+  });
+  const cursorPos: Vec3 | null = (() => {
+    if (!focusKey) return null;
+    const spot = parse(focusKey);
+    const zone = zoneById.get(spot.zone);
+    if (!zone) return null;
+    if (zone.kind === 'rack') {
+      const p = spotPosition(zone, spot.at, true);
+      return [p[0], RACK_BASE + zone.rows * zone.cell + 0.02, RACK_Z];
+    }
+    const p = zone.kind === 'buttons' ? zone.buttons[spot.at]!.at : spotPosition(zone, spot.at);
+    return [p[0], Math.max(p[1], BOARD_TOP) + 0.004, p[2]];
+  })();
 
   const floorSize = Math.max(0.3, ...zones.flatMap((z) => (z.kind === 'grid' || z.kind === 'points' ? [Math.max(...z.plate)] : [])));
   const grid = zones.find((z) => z.kind === 'grid');
@@ -457,6 +510,13 @@ export function TableView({ spec, onMove, labels }: TableViewProps) {
         )
       )}
       {rack ? <group position={[0, 0, RACK_Z]}>{grab.layer}</group> : grab.layer}
+      {/* Fokus des Steuerkreuzes */}
+      {cursorPos && (
+        <mesh position={cursorPos} rotation={[-Math.PI / 2, 0, 0]} renderOrder={5}>
+          <ringGeometry args={[0.022, 0.03, 32]} />
+          <meshBasicMaterial color="#ffffff" transparent opacity={0.9} depthTest={false} toneMapped={false} />
+        </mesh>
+      )}
       {/* Ziele */}
       {(grab.held && heldSpot ? dropTargets(spec.actions, heldSpot) : lit).map((s) => {
         const zone = zoneById.get(s.zone);

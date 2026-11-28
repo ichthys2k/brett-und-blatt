@@ -51,3 +51,41 @@ export function spotPosition(zone: Zone, at: number, target = false): Vec3 {
 
 /** Zone zu einer Stelle. */
 export const zoneOf = (zones: readonly Zone[], spot: Spot): Zone | undefined => zones.find((z) => z.id === spot.zone);
+
+/** Richtung für den räumlichen Fokus (Steuerkreuz, Pfeiltasten); „oben“ ist vom eigenen Platz weg (−z). */
+export type FocusDirection = 'up' | 'down' | 'left' | 'right';
+
+/** Ein Ziel für den Fokus: Kennung und Lage auf dem Tisch (bei Gestellen zählt die Höhe als −z). */
+export interface FocusPoint {
+  key: string;
+  x: number;
+  z: number;
+}
+
+/**
+ * Nächstes Ziel in Pfeilrichtung (Tisch-Baukasten S2, #965): Kandidaten liegen in der Richtung
+ * (Winkel höchstens 60° zur Achse); bevorzugt wird das nächste, Abweichung zur Seite zählt doppelt.
+ * Ohne Fokus beginnt er beim Ziel, das dem eigenen Platz am nächsten liegt (größtes z, dann kleinstes x).
+ */
+export function stepFocus(points: readonly FocusPoint[], current: string | null, dir: FocusDirection): string | null {
+  if (points.length === 0) return null;
+  const here = points.find((p) => p.key === current);
+  if (!here) return [...points].sort((a, b) => b.z - a.z || a.x - b.x)[0]!.key;
+  const [ax, az] = dir === 'up' ? [0, -1] : dir === 'down' ? [0, 1] : dir === 'left' ? [-1, 0] : [1, 0];
+  let best: FocusPoint | null = null;
+  let bestScore = Infinity;
+  for (const p of points) {
+    if (p.key === here.key) continue;
+    const dx = p.x - here.x;
+    const dz = p.z - here.z;
+    const along = dx * ax + dz * az;
+    const side = Math.abs(dx * az - dz * ax);
+    if (along <= 1e-6 || side > along * Math.tan(Math.PI / 3)) continue;
+    const score = along + 2 * side;
+    if (score < bestScore) {
+      bestScore = score;
+      best = p;
+    }
+  }
+  return best ? best.key : here.key;
+}
