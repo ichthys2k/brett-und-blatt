@@ -3,6 +3,7 @@ import { CRIB_FIGURES, CRIB_PERCENT, RESIDENTS, TREATS, cribCount, cribOf, type 
 import { KnsSection } from '@brett-und-blatt/ui';
 import { ALBUM_KEY, sanitizeAlbum } from '../../lib/album';
 import { saveFinds } from '../../lib/passRecorder';
+import { BREZELBACH_ALBUM_TOTAL } from '../../lib/brezelbachAlbum';
 import { useStory } from '../../lib/useStory';
 import { cribArt, storyArt, wayArt } from './art';
 
@@ -28,7 +29,7 @@ export function StoryShelf({ state }: { state: BrezelbachState }) {
       known = [];
     }
     const fresh = foundIds.filter((id) => !known.includes(id));
-    if (fresh.length > 0) saveFinds('brezelbach', RESIDENTS.length + TREATS.length + CRIB_FIGURES.length, fresh);
+    if (fresh.length > 0) saveFinds('brezelbach', BREZELBACH_ALBUM_TOTAL, fresh);
   }, [foundKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!story && count === 0) return null;

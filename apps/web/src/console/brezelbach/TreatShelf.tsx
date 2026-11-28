@@ -5,6 +5,7 @@ import { updateBrezelbach } from '../../lib/brezelbachStore';
 import { ALBUM_KEY, sanitizeAlbum } from '../../lib/album';
 import { passSyncSoon } from '../../lib/playerPass';
 import { saveFinds } from '../../lib/passRecorder';
+import { BREZELBACH_ALBUM_TOTAL } from '../../lib/brezelbachAlbum';
 import { sound } from '../../lib/sound';
 import { treatArt } from './art';
 
@@ -29,7 +30,7 @@ export function TreatShelf({ state, now, device }: { state: BrezelbachState; now
       known = [];
     }
     const fresh = owned.filter((id) => !known.includes(id));
-    if (fresh.length > 0) saveFinds('brezelbach', RESIDENTS.length + TREATS.length + CRIB_FIGURES.length, fresh);
+    if (fresh.length > 0) saveFinds('brezelbach', BREZELBACH_ALBUM_TOTAL, fresh);
   }, [ownedKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!inSeason && count === 0) return null;

@@ -1,5 +1,5 @@
 import { currentSeasonEvent } from './seasonEvent';
-import { FESTIVALS, GUILDS, festGame, type FestFind, applyReward, claimHerald, createBrezelbach, dayKey, formatDuration, formatPretzels, sanitizeBrezelbach, startGuildDay, type GuildId, type HeraldReward, type Opponent, type Reward, type RewardInput } from '@brett-und-blatt/brezelbach';
+import { FESTIVALS, GUILDS, awardBirthdayWishes, hasFestItem, processResearch, festGame, type FestFind, applyReward, claimHerald, createBrezelbach, dayKey, formatDuration, formatPretzels, sanitizeBrezelbach, startGuildDay, type GuildId, type HeraldReward, type Opponent, type Reward, type RewardInput } from '@brett-und-blatt/brezelbach';
 import { guildForGame } from './brezelbachGuilds';
 import { announceReward } from './rewardFx';
 import { addClassContribution, brezelbachAllowed } from './classFlags';
@@ -9,6 +9,9 @@ import { deviceCounterId } from './deviceCounter';
 import { strongestBot } from './partiebuch';
 import { passBook } from './passes';
 import { withStrokes } from './brezelbachStampBook';
+import { applyFestSettings } from './festSettings';
+import { birthdayContext } from './brezelbachBirthday';
+import { loadBook } from './chronikStore';
 import type { RecordRow } from './passRecorder';
 
 /*
@@ -149,11 +152,20 @@ function creditInput(passId: string | null, input: RewardInput, device: string, 
         reward = { ...reward, evening: true };
       }
     }
-    // Feste (#929 ff.): Zunft-Ei zu Ostern, Schilder im Maifest.
+    // Warteschlange des Entdeckungsbaums (#954): das neue Wissen der Partie kann eine Entdeckung freischalten.
+    if (!reward.duplicate && reward.seconds > 0) next = processResearch(next, device, now);
+    // Feste (#929 ff.): Zunft-Ei zu Ostern, Schilder im Maifest. Abgeschaltete Feste (#955) laufen nicht.
     if (!reward.duplicate && reward.seconds > 0) {
-      const fest = festGame(next, device, guildForGame(input.gameId), now);
+      applyFestSettings();
+      const fest = festGame(next, device, guildForGame(input.gameId), now, input.gameId);
       next = fest.state;
-      if (fest.found.length > 0) reward = { ...reward, fests: fest.found };
+      // Geburtstagswünsche aus dem Partiebuch (#958): nur beim aktiven Pass, dessen Buch geladen ist.
+      if (passId === null || passId === activeId) next = awardBirthdayWishes(next, device, now, birthdayContext(next, loadBook(), now));
+      const found = [...fest.found];
+      for (let i = 0; i < FESTIVALS.geburtstag.items.length; i++) {
+        if (!hasFestItem(state, 'geburtstag', i) && hasFestItem(next, 'geburtstag', i) && !found.some((f) => f.fest === 'geburtstag' && f.index === i)) found.push({ fest: 'geburtstag', index: i });
+      }
+      if (found.length > 0) reward = { ...reward, fests: found };
     }
     // Stempelbuch (#939): neue Stempel dieser Partie zählen schon jetzt (nur beim aktiven Pass, dessen Buch geladen ist).
     if (passId === null || passId === activeId) next = withStrokes(next, device);

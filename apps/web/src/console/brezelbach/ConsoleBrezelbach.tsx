@@ -28,6 +28,15 @@ import {
   canRise,
   hasImported,
   importStart,
+  paradesFor,
+  canFindSpitze,
+  findSpitze,
+  maibaumDone,
+  maibaumWreath,
+  FEST_IDS,
+  processResearch,
+  milestoneById,
+  reachedMilestones,
   festCount,
   FESTIVALS,
   FEST_GUILDS,
@@ -89,7 +98,7 @@ import { currentPassInfo, passSyncSoon } from '../../lib/playerPass';
 import { strokesOf, withStrokes } from '../../lib/brezelbachStampBook';
 import { sound } from '../../lib/sound';
 import type { BulkChoice } from '../../lib/brezelbachStore';
-import { goldenSoundEnabled, loadBrezelbach, loadBulk, loadSeenAchievements, saveBulk, saveSeenAchievements, setGoldenSoundEnabled, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
+import { goldenSoundEnabled, loadBrezelbach, loadBulk, loadSeenAchievements, loadSeenMilestones, saveBulk, saveSeenAchievements, saveSeenMilestones, setGoldenSoundEnabled, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
 import { guildForGame } from '../../lib/brezelbachGuilds';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
@@ -104,6 +113,8 @@ import { GoldenPretzel, useGoldenPretzel } from './GoldenPretzel';
 import { VillageScene } from './VillageScene';
 import { DiscoveryTree } from './DiscoveryTree';
 import { FestSection } from './FestSection';
+import { festAlbumFinds } from '../../lib/brezelbachAlbum';
+import { festEnabled, onFestSettings, setFestEnabled } from '../../lib/festSettings';
 import { SourdoughSection } from './SourdoughSection';
 import { AdventCalendar } from './AdventCalendar';
 import { TreatShelf } from './TreatShelf';
@@ -115,6 +126,7 @@ import { useBrezelbachAllowed } from '../../lib/useBrezelbachAllowed';
 import { useClassGoals } from '../../lib/useClassGoals';
 import { ALBUM_KEY, sanitizeAlbum } from '../../lib/album';
 import { saveFinds } from '../../lib/passRecorder';
+import { BREZELBACH_ALBUM_TOTAL } from '../../lib/brezelbachAlbum';
 import './brezelbach.css';
 
 /** Ab dieser Pause zeigt die Seite „Während du weg warst“. */
@@ -184,6 +196,18 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const [goldenSound, setGoldenSound] = useState(goldenSoundEnabled);
   const [namedNote, setNamedNote] = useState<string | null>(null);
   const [festNote, setFestNote] = useState<string | null>(null);
+  const [calls, setCalls] = useState<string[]>([]);
+
+  // Schalter je Fest (#955): die Seite zeichnet neu, wenn einer umgelegt wird.
+  const [, setFestTick] = useState(0);
+  useEffect(() => onFestSettings(() => setFestTick((n) => n + 1)), []);
+
+  // Album (#955): gefundene Fundstücke der Feste ins Kapitel „Brezelbach“ eintragen.
+  const festFinds = festAlbumFinds(state);
+  const festFindsKey = festFinds.join(',');
+  useEffect(() => {
+    if (festFinds.length > 0) saveFinds('brezelbach', BREZELBACH_ALBUM_TOTAL, festFinds);
+  }, [festFindsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Stempelbuch (#939): Striche (Stempel des Passes) eintragen, beim Öffnen und wenn sich die Stempel ändern.
   const strokes = strokesOf(state);
@@ -198,7 +222,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
       let result: ReturnType<typeof tick> | null = null;
       updateBrezelbach((s) => {
         result = tick(s, device, Date.now());
-        return result.state;
+        // Warteschlange des Entdeckungsbaums (#954): macht, was jetzt geht.
+        return processResearch(result.state, device, Date.now());
       });
       const r = result as ReturnType<typeof tick> | null;
       if (first && r && r.gained > 0 && r.seconds >= AWAY_NOTICE_SECONDS) setAway({ gained: r.gained, seconds: r.seconds, capped: r.capped });
@@ -230,11 +255,22 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
     }
     const fresh = arrived.filter((id) => !known.includes(id));
     if (fresh.length === 0) return;
-    saveFinds('brezelbach', RESIDENTS.length + TREATS.length + CRIB_FIGURES.length, fresh);
+    saveFinds('brezelbach', BREZELBACH_ALBUM_TOTAL, fresh);
     // Beim Öffnen der Seite nur melden, wer seit dem letzten Besuch dazukam; danach jeden Einzug.
     setNewcomers((list) => [...(first ? [] : list), ...fresh]);
     sound.play('nh-herold');
   }, [arrivedKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Ausrufe des Ausrufers (#953): wichtige Schritte genau einmal verkünden.
+  const reachedKey = reachedMilestones(state).join(',');
+  useEffect(() => {
+    const seen = loadSeenMilestones();
+    const fresh = reachedKey.split(',').filter((id) => id && !seen.includes(id));
+    if (fresh.length === 0) return;
+    saveSeenMilestones([...seen, ...fresh]);
+    setCalls((list) => [...list, ...fresh]);
+    sound.play('nh-herold');
+  }, [reachedKey]);
 
   // Erfolge (#837): neue einmal melden.
   const earned = earnedAchievements(state);
@@ -311,6 +347,21 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
     if (fresh) {
       sound.play('nh-hoftag');
       setFestNote(`Gefunden: ${FESTIVALS.ostern.items[FEST_GUILDS.length + spot]?.name ?? 'ein Osterei'}! Es lässt alle Gebäude dauerhaft ein wenig mehr backen.`);
+      passSyncSoon(3000);
+    }
+  };
+
+  const findMaySpitze = () => {
+    let got = 0;
+    updateBrezelbach((s) => {
+      const r = findSpitze(s, device, Date.now());
+      got = r.pretzels;
+      if (got > 0) announceReward({ kind: 'bake', icon: 'gold', pretzels: got, title: 'Maibaumspitze gefunden!', detail: 'Festbrezeln vom Hofnarren' });
+      return r.state;
+    });
+    if (got > 0) {
+      sound.play('nh-hoftag');
+      setFestNote('Die Spitze des Maibaums ist gefunden – der Hofnarr hat sie gut versteckt. Dafür gibt es Festbrezeln.');
       passSyncSoon(3000);
     }
   };
@@ -466,6 +517,15 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
             </KnsBanner>
           )}
 
+          {calls.map((id) => {
+            const call = milestoneById(id);
+            return call ? (
+              <KnsBanner key={id} className="bzb-away" tone="success" title={call.title} onClose={() => setCalls((list) => list.filter((c) => c !== id))}>
+                {call.text}
+              </KnsBanner>
+            ) : null;
+          })}
+
           {festNote !== null && (
             <KnsBanner className="bzb-away" tone="success" title="Fest" onClose={() => setFestNote(null)}>
               {festNote}
@@ -593,6 +653,10 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                 state={state}
                 name={bakeryName}
                 cats={hinzeCats}
+                maibaum={{ signs: festCount(state, 'mai'), gold: FEST_GUILDS.filter((_, i) => hasFestItem(state, 'mai', FEST_GUILDS.length + i)).length, done: maibaumDone(state), wreath: maibaumWreath(state) }}
+                parades={paradesFor(state, now)}
+                spitze={canFindSpitze(state, now)}
+                onSpitze={findMaySpitze}
                 lanterns={festCount(state, 'martin')}
                 kite={festCount(state, 'herbst')}
                 eggs={todaysEggSpots(now).filter((spot) => !hasFestItem(state, 'ostern', FEST_GUILDS.length + spot))}
@@ -766,6 +830,17 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               <KnsListItem title="Von Hand geschlungen" trailing={formatPretzels(book.clicks)} label={`Von Hand geschlungen: ${formatPretzels(book.clicks)} Brezeln`} />
               <KnsListItem title="Gebäude" trailing={formatPretzels(book.buildings)} label={`${book.buildings} Gebäude`} />
               <KnsListItem title="Ertrag" trailing={formatRate(book.rate)} label={`Ertrag: ${formatRate(book.rate)}`} />
+              <KnsListItem
+                title="Öfen ohne dich"
+                trailing={`${formatDuration(book.ovenFullMs / 1000)} voll`}
+                meta={book.nextStaff ? `Nächste Stufe: ${book.nextStaff.name} (${formatDuration(book.nextStaff.fullMs / 1000)})` : 'Höchste Stufe erreicht'}
+                label={`Die Öfen glühen ohne dich ${formatDuration(book.ovenFullMs / 1000)} voll, dann kühlen sie ab. ${book.nextStaff ? `Nächste Stufe: ${book.nextStaff.name}, ${formatDuration(book.nextStaff.fullMs / 1000)}.` : 'Höchste Stufe erreicht.'}`}
+              />
+              <KnsListItem title="Wissen" trailing={`${formatPretzels(Math.floor(book.knowledgeBalance))} 📜`} meta={`Insgesamt erspielt: ${formatPretzels(Math.floor(book.knowledgeEarned))}`} label={`Wissen: ${Math.floor(book.knowledgeBalance)} zum Ausgeben, insgesamt ${Math.floor(book.knowledgeEarned)} erspielt`} />
+              <KnsListItem title="Entdeckungen" trailing={`${book.discoveries}`} meta={`${book.discoveriesTotal} verschiedene im Baum`} label={`${book.discoveries} Entdeckungen gemacht`} />
+              {book.sourdough && <KnsListItem title="Sauerteig" trailing={`${book.harvested} Ansätze`} meta={`${book.levels} Gebäudestufen gehoben`} label={`${book.harvested} Ansätze geerntet, ${book.levels} Stufen gehoben`} />}
+              <KnsListItem title="Stempelbuch" trailing={`${book.strokes} Striche`} label={`${book.strokes} Striche im Stempelbuch`} />
+              <KnsListItem title="Fundstücke der Feste" trailing={`${book.festFinds}`} label={`${book.festFinds} Fundstücke aus den Festen`} />
             </KnsList>
           </KnsSection>
 
@@ -802,6 +877,15 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               checked={seasonEventsEnabled()}
               onChange={(on) => setSeasonEventsEnabled(on)}
             />
+            {FEST_IDS.map((id) => (
+              <KnsToggleRow
+                key={id}
+                label={`${FESTIVALS[id].emoji} ${FESTIVALS[id].name} feiern`}
+                hint={`${FESTIVALS[id].text} Aus: das Fest läuft nicht, Gefundenes bleibt.`}
+                checked={festEnabled(id)}
+                onChange={(on) => setFestEnabled(id, on)}
+              />
+            ))}
             <KnsToggleRow
               label="Weihnachtsgeschichte erzählen"
               hint="Stall, Krippe, Hirten und Könige im Dorf. Aus: nur die weltliche Weihnachtsbäckerei."

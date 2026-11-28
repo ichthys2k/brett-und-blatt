@@ -13,7 +13,8 @@ import { CRIB_BITS, CRIB_FIGURES, CRIB_PERCENT } from './crib';
 import type { BakeryName } from './bakery';
 import { stampBookFactor } from './hinze';
 import { FEST_IDS, activeFests, festDay, festYear, type FestId } from './calendar';
-import { DRAGON_THRESHOLDS, FESTIVALS, FEST_GUILDS, FEST_PERCENT, FOOL_RULES, HARVEST_NEEDS, MAY_THRESHOLDS, ORDERERS, ORDER_MINUTES, ORDER_MIN_COST, ORDER_THRESHOLDS_ALL, RACE_MEDALS, huntSpots } from './festivals';
+import { BIRTHDAY_WISHES, CROWN_BANDS, CROWN_PERCENT, DRAGON_THRESHOLDS, FESTIVALS, FEST_GUILDS, FEST_PERCENT, FOOL_RULES, HARVEST_NEEDS, MAIBAUM_PERCENT, MAIBAUM_SPITZE_DAY, MAY_THRESHOLDS, SHARE_NEEDED, ORDERERS, ORDER_MINUTES, ORDER_MIN_COST, ORDER_THRESHOLDS_ALL, RACE_MEDALS, huntSpots } from './festivals';
+import { RHYTHM_MEDALS } from './rhythm';
 import { awayBoundaries, awayFactorAt, awayWarmMs, clampStaff } from './away';
 import { BOOST_FACTOR, GOLDEN_BOOSTS, extendBoost, type GoldenBoost } from './boosts';
 import { FED_DAYS_KEPT, LEVEL_MAX, LEVEL_PERCENT, SOURDOUGH_FEED_MS, SOURDOUGH_JAR, SOURDOUGH_RIPE_MS, SOURDOUGH_UNLOCK, levelCost, sourdoughUnits } from './sourdough';
@@ -127,6 +128,8 @@ export interface DeviceLedger {
   sourdough?: SourdoughLedger;
   /** Striche im Stempelbuch (#939), von der Seite eingetragen; wächst nur und bleibt beim Aufstieg; fehlt bei 0. */
   bookStamps?: number;
+  /** Warteschlange des Entdeckungsbaums (#954): Kennungen in der Reihenfolge, `at` = Zeitpunkt der letzten Änderung (die jüngste gilt). */
+  queue?: { ids: string[]; at: number };
   /** Wissen, das dieses Gerät erspielt hat (#941): Backzeit und Schreibstube; wächst nur und bleibt beim Aufstieg; fehlt bei 0. */
   knowledge?: number;
   /** Stufen der wiederholbaren Entdeckungen (#941), Kennung → Stufe; wächst nur und bleibt beim Aufstieg; fehlt, wenn keine. */
@@ -135,6 +138,8 @@ export interface DeviceLedger {
   born?: number;
   /** Fundstücke der Feste (#929): je Fest eine Bitmaske, wächst nur und bleibt für immer; fehlt, wenn nichts gefunden wurde. */
   fest?: Partial<Record<FestId, number>>;
+  /** Je Kalenderjahr eine Bitmaske der Feste (Reihenfolge `FEST_IDS`), aus denen in dem Jahr etwas gefunden wurde (#955); höchstens fünf Jahre. */
+  festYears?: Record<string, number>;
   /** Fortschritt in Festen (z. B. Partien je Zunft im Maifest), Schlüssel `fest:jahr:name`; je Gerät nur wachsend, die Summe zählt. */
   festCounts?: Record<string, number>;
   /** Name der Backstube (#942); die jüngste Änderung über alle Geräte gilt; bleibt beim Aufstieg; fehlt, solange keiner vergeben wurde. */
@@ -335,7 +340,7 @@ export function buildingRate(state: BrezelbachState, id: BuildingId, glaze: numb
     else if (u.source && u.percent) percent += u.percent * owned(state, u.source) * (leagued ? 2 : 1);
   }
   percent += residentPercent(state, id, (source) => owned(state, source)) * (leagued ? 2 : 1);
-  return building.rate * factor * (1 + percent / 100) * (1 + village / 100) * glaze * rankFactor(rankOf(state)) * treatFactor(state) * santaFactor(state) * cribFactor(state) * (1 + (LEVEL_PERCENT / 100) * levelOf(state, id)) * (1 + discoveryLevel(state, 'meister-bakery') / 100) * festFactor(state) * stampBookFactor(bookStampCount(state), boughtUpgradeIds(state));
+  return building.rate * factor * (1 + percent / 100) * (1 + village / 100) * glaze * rankFactor(rankOf(state)) * treatFactor(state) * santaFactor(state) * cribFactor(state) * (1 + (LEVEL_PERCENT / 100) * levelOf(state, id)) * (1 + discoveryLevel(state, 'meister-bakery') / 100) * festFactor(state) * maibaumFactor(state) * crownFactor(state, building.guild) * stampBookFactor(bookStampCount(state), boughtUpgradeIds(state));
 }
 
 /** Brezeln je Sekunde je Zunft (ohne Zunfttag). */
@@ -1134,6 +1139,8 @@ export function discover(state: BrezelbachState, deviceId: string, id: string): 
 
 /* ---------- Feste im Jahreslauf (#929 ff.) ---------- */
 
+const GAME_ID = /^[a-z0-9-]{1,40}$/;
+
 const festMask = (id: FestId): number => (1 << FESTIVALS[id].items.length) - 1;
 
 /** Bitmaske der gefundenen Stücke eines Festes (alle Geräte, ODER). */
@@ -1156,11 +1163,28 @@ export const festTotal = (state: BrezelbachState): number => FEST_IDS.reduce((su
 export const festFactor = (state: BrezelbachState): number => 1 + (FEST_PERCENT / 100) * festTotal(state);
 
 /** Trägt ein Fundstück ein; schon Gefundenes oder ein ungültiger Platz ändert nichts. */
-export function awardFestItem(state: BrezelbachState, deviceId: string, id: FestId, index: number): BrezelbachState {
+export function awardFestItem(state: BrezelbachState, deviceId: string, id: FestId, index: number, now?: number): BrezelbachState {
   if (!FESTIVALS[id] || index < 0 || index >= FESTIVALS[id].items.length || hasFestItem(state, id, index)) return state;
   const { next, ledger } = withLedger(state, deviceId);
   ledger.fest = { ...(ledger.fest ?? {}), [id]: (ledger.fest?.[id] ?? 0) | (1 << index) };
+  // Das Jahr merken, in dem aus diesem Fest etwas gefunden wurde (für den Stempel „Brezelbacher Jahr“, #955).
+  if (now !== undefined) {
+    const year = String(new Date(now).getFullYear());
+    const years = { ...(ledger.festYears ?? {}), [year]: (ledger.festYears?.[year] ?? 0) | (1 << FEST_IDS.indexOf(id)) };
+    const keep = Object.keys(years).sort().slice(-FEST_YEARS_KEPT);
+    ledger.festYears = Object.fromEntries(keep.map((y) => [y, years[y]!]));
+  }
   return next;
+}
+
+/** So viele Kalenderjahre hebt ein Kassenbuch für „Brezelbacher Jahr“ auf. */
+export const FEST_YEARS_KEPT = 5;
+
+/** Aus wie vielen verschiedenen Festen in einem Kalenderjahr etwas gefunden wurde (das beste Jahr, alle Geräte). */
+export function bestFestYear(state: BrezelbachState): number {
+  const merged: Record<string, number> = {};
+  for (const l of allLedgers(state)) for (const [y, bits] of Object.entries(l.festYears ?? {})) merged[y] = (merged[y] ?? 0) | bits;
+  return Math.max(0, ...Object.values(merged).map((bits) => FEST_IDS.filter((_, i) => (bits & (1 << i)) !== 0).length));
 }
 
 /** Fortschritt in einem Fest (Summe über alle Geräte). */
@@ -1191,17 +1215,18 @@ export interface FestFind {
 /**
  * Eine gewertete Partie der Zunft `guild` am Zeitpunkt `now` (#929 ff.). Je nach laufendem Fest: Ostern gibt das Ei der Zunft,
  * der Maibaum zählt Partien für Schild (3) und vergoldetes Schild (9), im Fasching gibt es die Maske des Tages, der Martinstag
- * gibt das Laternenteil der Zunft, der Herbstwind frischt auf (Drachenteile), der Dorfgeburtstag erfüllt Wünsche.
+ * gibt das Laternenteil der Zunft, der Herbstwind frischt auf (Drachenteile), der Dorfgeburtstag erfüllt die Wünsche nach der
+ * Zahl der Partien und Zünfte (die datenabhängigen Wünsche erfüllt `awardBirthdayWishes`; `gameId` merkt sich das gespielte Spiel).
  * Gibt den Stand und die neuen Funde zurück.
  */
-export function festGame(state: BrezelbachState, deviceId: string, guild: string, now: number): { state: BrezelbachState; found: FestFind[] } {
+export function festGame(state: BrezelbachState, deviceId: string, guild: string, now: number, gameId?: string): { state: BrezelbachState; found: FestFind[] } {
   const date = new Date(now);
   const slot = (FEST_GUILDS as readonly string[]).indexOf(guild);
   const found: FestFind[] = [];
   let next = state;
   const award = (fest: FestId, index: number) => {
     if (hasFestItem(next, fest, index)) return;
-    next = awardFestItem(next, deviceId, fest, index);
+    next = awardFestItem(next, deviceId, fest, index, now);
     found.push({ fest, index });
   };
   const active = activeFests(date, bornOf(state));
@@ -1217,6 +1242,8 @@ export function festGame(state: BrezelbachState, deviceId: string, guild: string
       if (games >= need) award('mai', tier * FEST_GUILDS.length + slot);
     });
   }
+  const summerYear = festYear('sommer', date);
+  if (summerYear !== null && slot >= 0) next = bumpFestCounter(next, deviceId, `sommer:${summerYear}:g-${guild}`);
   const windYear = festYear('herbst', date);
   if (windYear !== null) {
     next = bumpFestCounter(next, deviceId, `herbst:${windYear}:wind`);
@@ -1229,13 +1256,16 @@ export function festGame(state: BrezelbachState, deviceId: string, guild: string
   if (birthYear !== null) {
     next = bumpFestCounter(next, deviceId, `geburtstag:${birthYear}:games`);
     if (slot >= 0) next = bumpFestCounter(next, deviceId, `geburtstag:${birthYear}:g-${guild}`);
+    if (gameId && GAME_ID.test(gameId)) next = bumpFestCounter(next, deviceId, `geburtstag:${birthYear}:p-${gameId}`);
     const games = festCounter(next, `geburtstag:${birthYear}:games`);
     const zunfte = FEST_GUILDS.filter((g) => festCounter(next, `geburtstag:${birthYear}:g-${g}`) > 0).length;
-    if (games >= 1) award('geburtstag', 0);
-    if (games >= 3) award('geburtstag', 1);
-    if (zunfte >= 3) award('geburtstag', 2);
-    if (zunfte >= 6) award('geburtstag', 3);
-    if (games >= 10) award('geburtstag', 4);
+    const fulfil = (i: number) => {
+      next = fulfilWish(next, deviceId, birthYear, i, now);
+      if (!hasFestItem(state, 'geburtstag', i) && hasFestItem(next, 'geburtstag', i) && !found.some((f) => f.fest === 'geburtstag' && f.index === i)) found.push({ fest: 'geburtstag', index: i });
+    };
+    if (games >= 1) fulfil(0);
+    if (zunfte >= 6) fulfil(3);
+    if (games >= 10) fulfil(4);
   }
   return { state: next, found };
 }
@@ -1251,21 +1281,109 @@ export function findHuntEgg(state: BrezelbachState, deviceId: string, spot: numb
   if (!todaysEggSpots(now).includes(spot)) return { state, fresh: false };
   const index = FEST_GUILDS.length + spot;
   if (hasFestItem(state, 'ostern', index)) return { state, fresh: false };
-  return { state: awardFestItem(state, deviceId, 'ostern', index), fresh: true };
+  return { state: awardFestItem(state, deviceId, 'ostern', index, now), fresh: true };
 }
 
-/** Kann die Erntegabe `item` jetzt eingebracht werden (Fest läuft, Gebäude gebaut, noch nicht eingebracht)? */
-export function canBringHarvest(state: BrezelbachState, item: string, now: number): boolean {
+/** Das Erntejahr, wenn Erntedank läuft; sonst `null`. */
+const harvestYear = (now: number): number | null => festYear('erntedank', new Date(now));
+
+/** Wie oft die Gabe `item` in diesem Fest schon eingebracht wurde. */
+export function harvestBrought(state: BrezelbachState, item: string, now: number): number {
+  const year = harvestYear(now);
+  return year === null ? 0 : festCounter(state, `erntedank:${year}:gabe-${item}`);
+}
+
+/** Wie viele Gaben der Art `item` schon in der Krone oder auf dem Erntetisch liegen. */
+function harvestUsed(state: BrezelbachState, item: string, now: number): number {
+  const year = harvestYear(now);
+  return year === null ? 0 : festCounter(state, `erntedank:${year}:use-${item}`);
+}
+
+/** Wie viele Gaben der Art `item` dir gerade zur Verfügung stehen (eingebracht, noch nicht verwendet). */
+export const harvestStock = (state: BrezelbachState, item: string, now: number): number => Math.max(0, harvestBrought(state, item, now) - harvestUsed(state, item, now));
+
+/** Wie viele weitere Gaben der Art `item` deine Gebäude jetzt noch hergeben (je `count` Gebäude eine, im ganzen Fest). */
+export function harvestRoom(state: BrezelbachState, item: string, now: number): number {
   const need = HARVEST_NEEDS.find((n) => n.item === item);
-  const index = FESTIVALS.erntedank.items.findIndex((i) => i.id === item);
-  if (!need || index < 0 || !activeFests(new Date(now)).includes('erntedank') || hasFestItem(state, 'erntedank', index)) return false;
-  return owned(state, need.building as BuildingId) >= need.count;
+  if (!need || harvestYear(now) === null) return 0;
+  return Math.max(0, Math.floor(owned(state, need.building as BuildingId) / need.count) - harvestBrought(state, item, now));
 }
 
-/** Bringt eine Erntegabe ein. */
+/** Kann eine Erntegabe `item` jetzt eingebracht werden (Fest läuft, die Gebäude geben noch eine her)? */
+export function canBringHarvest(state: BrezelbachState, item: string, now: number): boolean {
+  return FESTIVALS.erntedank.items.some((i) => i.id === item) && HARVEST_NEEDS.some((n) => n.item === item) && harvestRoom(state, item, now) > 0;
+}
+
+/** Bringt eine Erntegabe ein; die erste jeder Art ist auch das Fundstück. */
 export function bringHarvest(state: BrezelbachState, deviceId: string, item: string, now: number): BrezelbachState {
   if (!canBringHarvest(state, item, now)) return state;
-  return awardFestItem(state, deviceId, 'erntedank', FESTIVALS.erntedank.items.findIndex((i) => i.id === item));
+  const year = harvestYear(now)!;
+  const next = bumpFestCounter(state, deviceId, `erntedank:${year}:gabe-${item}`);
+  return awardFestItem(next, deviceId, 'erntedank', FESTIVALS.erntedank.items.findIndex((i) => i.id === item), now);
+}
+
+/** Kann das Band `id` der Erntekrone jetzt gebunden werden (Fest läuft, noch nicht gebunden, alle Gaben des Rezepts da)? */
+export function canBindBand(state: BrezelbachState, id: string, now: number): boolean {
+  const band = CROWN_BANDS.find((b) => b.id === id);
+  if (!band || harvestYear(now) === null || hasFestItem(state, 'erntedank', 5 + CROWN_BANDS.indexOf(band))) return false;
+  return Object.entries(band.recipe).every(([item, n]) => harvestStock(state, item, now) >= n);
+}
+
+/** Bindet ein Band der Erntekrone: Die Gaben des Rezepts werden verbraucht, das Band bleibt für immer. */
+export function bindBand(state: BrezelbachState, deviceId: string, id: string, now: number): BrezelbachState {
+  if (!canBindBand(state, id, now)) return state;
+  const band = CROWN_BANDS.find((b) => b.id === id)!;
+  const year = harvestYear(now)!;
+  let next = state;
+  for (const [item, n] of Object.entries(band.recipe)) next = bumpFestCounter(next, deviceId, `erntedank:${year}:use-${item}`, n);
+  return awardFestItem(next, deviceId, 'erntedank', 5 + CROWN_BANDS.indexOf(band), now);
+}
+
+/** Wie viele Bänder der Erntekrone sind für die Zunft `guild` gebunden? */
+export const crownBands = (state: BrezelbachState, guild: string): number => CROWN_BANDS.filter((b, i) => b.guild === guild && hasFestItem(state, 'erntedank', 5 + i)).length;
+
+/** Jedes Band lässt die Gebäude seiner Zunft dauerhaft `CROWN_PERCENT` % mehr backen. */
+export const crownFactor = (state: BrezelbachState, guild: string): number => 1 + (CROWN_PERCENT / 100) * crownBands(state, guild);
+
+/** Kann eine Gabe `item` jetzt im Erntetisch des Klosters geteilt werden? */
+export const canShareHarvest = (state: BrezelbachState, item: string, now: number): boolean => harvestYear(now) !== null && harvestStock(state, item, now) >= 1;
+
+/** Legt eine Gabe in den Erntetisch: kein Ertrag, nur der Stempel „Teilen macht reich“ nach `SHARE_NEEDED` Gaben im Fest. */
+export function shareHarvest(state: BrezelbachState, deviceId: string, item: string, now: number): BrezelbachState {
+  if (!canShareHarvest(state, item, now)) return state;
+  const year = harvestYear(now)!;
+  let next = bumpFestCounter(state, deviceId, `erntedank:${year}:use-${item}`);
+  next = bumpFestCounter(next, deviceId, `erntedank:${year}:geteilt`);
+  if (festCounter(next, `erntedank:${year}:geteilt`) >= SHARE_NEEDED) next = awardFestItem(next, deviceId, 'erntedank', 10, now);
+  return next;
+}
+
+/* ---------- Maibaum (#956) ---------- */
+
+/** Ist der Maibaum fertig (alle sechs Zunftschilder gefunden)? */
+export const maibaumDone = (state: BrezelbachState): boolean => FEST_GUILDS.every((_, i) => hasFestItem(state, 'mai', i));
+
+/** Der fertige Maibaum lässt alle Gebäude dauerhaft `MAIBAUM_PERCENT` % mehr backen. */
+export const maibaumFactor = (state: BrezelbachState): number => (maibaumDone(state) ? 1 + MAIBAUM_PERCENT / 100 : 1);
+
+/** Hängen alle sechs vergoldeten Schilder? Dann trägt der Maibaum einen Kranz. */
+export const maibaumWreath = (state: BrezelbachState): boolean => FEST_GUILDS.every((_, i) => hasFestItem(state, 'mai', FEST_GUILDS.length + i));
+
+/** Kann die versteckte Spitze heute gefunden werden (30. April, noch nicht in diesem Jahr)? */
+export function canFindSpitze(state: BrezelbachState, now: number): boolean {
+  const year = festYear('mai', new Date(now));
+  return year !== null && festDay('mai', new Date(now)) === MAIBAUM_SPITZE_DAY && festCounter(state, `mai:${year}:spitze`) === 0;
+}
+
+/** Findet die Spitze des Maibaums: Festbrezeln (5 Minuten Produktion, mindestens 100), einmal im Jahr. Gibt den Stand und die Brezeln zurück. */
+export function findSpitze(state: BrezelbachState, deviceId: string, now: number): { state: BrezelbachState; pretzels: number } {
+  if (!canFindSpitze(state, now)) return { state, pretzels: 0 };
+  const year = festYear('mai', new Date(now))!;
+  const pretzels = Math.max(100, Math.round(production(state, now) * 300));
+  const next = bumpFestCounter(state, deviceId, `mai:${year}:spitze`);
+  const { next: booked, ledger } = withLedger(next, deviceId);
+  ledger.earned += pretzels;
+  return { state: booked, pretzels };
 }
 
 /** Wann die erste Brezel in diesem Dorf geschlungen wurde (das früheste Gerät, ms); 0, solange unbekannt. */
@@ -1332,7 +1450,7 @@ export function deliverOrder(state: BrezelbachState, deviceId: string, slot: num
   next = bumpFestCounter(next, deviceId, `brezelsonntag:${year}:orders`);
   const total = festCounter(next, `brezelsonntag:${year}:orders`);
   ORDER_THRESHOLDS_ALL.forEach((need, i) => {
-    if (total >= need) next = awardFestItem(next, deviceId, 'brezelsonntag', i);
+    if (total >= need) next = awardFestItem(next, deviceId, 'brezelsonntag', i, now);
   });
   return next;
 }
@@ -1359,18 +1477,18 @@ export function serveDish(state: BrezelbachState, deviceId: string, now: number)
   if (!canServeDish(state, now)) return state;
   const paid = spendPretzels(state, deviceId, dishCost(state));
   if (!paid) return state;
-  return awardFestItem(paid, deviceId, 'sommer', festDay('sommer', new Date(now))! - 1);
+  return awardFestItem(paid, deviceId, 'sommer', festDay('sommer', new Date(now))! - 1, now);
 }
 
 /** Wettschlingen (30 Sekunden): Medaillen für 60, 100 und 140 Brezeln; nur in der Festwoche. Gibt Stand und Medaillen zurück. */
-export function winRace(state: BrezelbachState, deviceId: string, clicks: number, now: number): { state: BrezelbachState; medals: number[] } {
+export function winRace(state: BrezelbachState, deviceId: string, clicks: number, now: number, mode: 'fast' | 'rhythm' = 'fast'): { state: BrezelbachState; medals: number[] } {
   if (festDay('sommer', new Date(now)) === null) return { state, medals: [] };
   const medals: number[] = [];
   let next = state;
-  RACE_MEDALS.forEach((need, i) => {
+  (mode === 'rhythm' ? RHYTHM_MEDALS : RACE_MEDALS).forEach((need, i) => {
     const index = 7 + i;
     if (clicks >= need && !hasFestItem(next, 'sommer', index)) {
-      next = awardFestItem(next, deviceId, 'sommer', index);
+      next = awardFestItem(next, deviceId, 'sommer', index, now);
       medals.push(index);
     }
   });
@@ -1388,5 +1506,183 @@ export function canShareMartin(state: BrezelbachState, now: number): boolean {
 /** Teilt die Martinsbrezel mit dem Abt: Das Kloster feiert einen Zunfttag. */
 export function shareMartin(state: BrezelbachState, deviceId: string, now: number): BrezelbachState {
   if (!canShareMartin(state, now)) return state;
-  return startGuildDay(awardFestItem(state, deviceId, 'martin', 6), deviceId, 'monastery', now);
+  return startGuildDay(awardFestItem(state, deviceId, 'martin', 6, now), deviceId, 'monastery', now);
+}
+
+/* ---------- Warteschlange des Entdeckungsbaums (#954) ---------- */
+
+/** So viele Entdeckungen passen in die Warteschlange. */
+export const QUEUE_MAX = 8;
+
+/** Die Warteschlange (die jüngste über alle Geräte), ohne Fertiges, Doppeltes und Unbekanntes. */
+export function researchQueue(state: BrezelbachState): string[] {
+  let best: { ids: string[]; at: number } | undefined;
+  for (const l of allLedgers(state)) if (l.queue && (!best || l.queue.at > best.at)) best = l.queue;
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const id of best?.ids ?? []) {
+    const d = discoveryById(id);
+    if (!d || seen.has(id) || discoveryStatus(state, id)?.done) continue;
+    seen.add(id);
+    out.push(id);
+    if (out.length >= QUEUE_MAX) break;
+  }
+  return out;
+}
+
+/** Setzt die Warteschlange (nur gültige, eindeutige Kennungen, höchstens `QUEUE_MAX`). */
+export function setResearchQueue(state: BrezelbachState, deviceId: string, ids: readonly string[], now: number): BrezelbachState {
+  const clean = [...new Set(ids)].filter((id) => discoveryById(id)).slice(0, QUEUE_MAX);
+  const { next, ledger } = withLedger(state, deviceId);
+  const at = Math.max(now, ...allLedgers(state).map((l) => (l.queue?.at ?? 0) + 1));
+  ledger.queue = { ids: clean, at };
+  return next;
+}
+
+/** Hängt eine Entdeckung hinten an (oder nimmt sie wieder heraus, wenn sie schon vorgemerkt ist). */
+export function toggleQueued(state: BrezelbachState, deviceId: string, id: string, now: number): BrezelbachState {
+  const queue = researchQueue(state);
+  if (!discoveryById(id) || discoveryStatus(state, id)?.done) return state;
+  return setResearchQueue(state, deviceId, queue.includes(id) ? queue.filter((q) => q !== id) : [...queue, id], now);
+}
+
+/**
+ * Arbeitet die Warteschlange ab: Von vorn wird jede Entdeckung gemacht, deren Voraussetzungen, Tor und Wissen stimmen.
+ * Fehlt nur das Wissen, wartet die Schlange an dieser Stelle (der Balken füllt sich); fehlt eine Voraussetzung oder ein Tor,
+ * bleibt der Eintrag stehen und die nächste kommt an die Reihe. Nichts verfällt, das Wissen bleibt im Vorrat.
+ */
+export function processResearch(state: BrezelbachState, deviceId: string, now: number): BrezelbachState {
+  let next = state;
+  let queue = researchQueue(next);
+  for (let guard = 0; guard < QUEUE_MAX * 2 && queue.length > 0; guard += 1) {
+    const front = queue.find((id) => {
+      const st = discoveryStatus(next, id)!;
+      return st.missingRequires.length === 0 && st.gate === null;
+    });
+    if (front === undefined) break;
+    const st = discoveryStatus(next, front)!;
+    if (st.short) break;
+    next = discover(next, deviceId, front);
+    // Wiederholbare bleiben nicht in der Schlange: eine Stufe je Eintrag.
+    queue = queue.filter((id) => id !== front);
+    next = setResearchQueue(next, deviceId, queue, now);
+    queue = researchQueue(next);
+  }
+  return next;
+}
+
+/** Wie weit der Balken der vordersten abarbeitbaren Entdeckung ist (0..1), samt ihrer Kennung; `null` bei leerer Schlange. */
+export function queueProgress(state: BrezelbachState): { id: string; share: number } | null {
+  for (const id of researchQueue(state)) {
+    const st = discoveryStatus(state, id)!;
+    if (st.missingRequires.length === 0 && st.gate === null) return { id, share: Math.max(0, Math.min(1, knowledgeBalance(state) / st.cost)) };
+  }
+  return null;
+}
+
+/* ---------- Umzüge im Dorfbild (#957) ---------- */
+
+export interface Parade {
+  /** Welches Fest. */
+  fest: FestId;
+  /** Die Figuren des Umzugs von vorn nach hinten (Emoji-Platzhalter). */
+  figures: string[];
+  /** Ein Satz für Vorlesegeräte. */
+  label: string;
+}
+
+/** Wie viele verschiedene Zünfte in der Festwoche des Sommers gespielt wurden. */
+export function summerGuilds(state: BrezelbachState, now: number): number {
+  const year = festYear('sommer', new Date(now));
+  return year === null ? 0 : FEST_GUILDS.filter((g) => festCounter(state, `sommer:${year}:g-${g}`) > 0).length;
+}
+
+/**
+ * Die Umzüge, die heute durchs Dorfbild ziehen (reiner Schmuck): der Festumzug der Zünfte in der Sommerwoche (ab vier
+ * verschiedenen Zünften), der Narrensprung am Aschermittwoch (je Maske eine Figur) und der Umzug des Brezelsonntags, der mit
+ * den gelieferten Bestellungen wächst.
+ */
+export function paradesFor(state: BrezelbachState, now: number): Parade[] {
+  const date = new Date(now);
+  const out: Parade[] = [];
+  const guilds = summerGuilds(state, now);
+  if (guilds >= 4) out.push({ fest: 'sommer', figures: ['🎺', '🥁', ...FEST_GUILDS.slice(0, guilds).map(() => '🛒'), '🎪'], label: `Festumzug der Zünfte mit ${guilds} Wagen` });
+  if (festDay('fasching', date) === 7) {
+    const masks = festCount(state, 'fasching');
+    if (masks > 0) out.push({ fest: 'fasching', figures: ['🥁', ...Array.from({ length: masks }, () => '🎭')], label: `Narrensprung mit ${masks} Masken` });
+  }
+  if (festYear('brezelsonntag', date) !== null) {
+    const stages = FESTIVALS.brezelsonntag.items.filter((_, i) => hasFestItem(state, 'brezelsonntag', i)).length;
+    if (stages > 0) out.push({ fest: 'brezelsonntag', figures: ['🚩', '⛪', '🌾', '🎺', '👑'].slice(0, stages), label: `Umzug des Brezelsonntags mit ${stages} von 5 Teilen` });
+  }
+  return out;
+}
+
+/* ---------- Dorfgeburtstag: Wünsche aus dem Rückblick und Kranz (#958) ---------- */
+
+/** Was die Seite aus Partiebuch und Backbuch über die Geburtstagswoche weiß; die Wünsche 2 und 3 hängen daran. */
+export interface BirthdayContext {
+  /** Das Spiel, das vor der Woche am längsten ruhte (Spiel-id); fehlt, wenn noch zu wenige gespielt wurden. */
+  oldestGame?: string;
+  /** Eine Zunft, die vor der Woche noch nie besucht war; fehlt, wenn alle schon besucht sind. */
+  newGuild?: string;
+}
+
+/** Erfüllt Wunsch `index` im Jahr `year`: zählt einmal je Jahr (für den Kranz) und gibt beim ersten Mal die Kerze (+1 %). */
+function fulfilWish(state: BrezelbachState, deviceId: string, year: number, index: number, now: number): BrezelbachState {
+  let next = state;
+  if (festCounter(next, `geburtstag:${year}:erfuellt-${index}`) === 0) next = bumpFestCounter(next, deviceId, `geburtstag:${year}:erfuellt-${index}`);
+  return awardFestItem(next, deviceId, 'geburtstag', index, now);
+}
+
+export interface BirthdayWish {
+  index: number;
+  name: string;
+  done: boolean;
+  /** Für die Wünsche nach dem ältesten Spiel und der neuen Zunft: was der Ausrufer nennt (Spiel-id bzw. Zunft-id). */
+  target?: string;
+}
+
+/** Die fünf Wünsche der Geburtstagswoche mit ihrem Stand; leer außerhalb der Woche. */
+export function birthdayWishes(state: BrezelbachState, now: number, ctx: BirthdayContext = {}): BirthdayWish[] {
+  const year = festYear('geburtstag', new Date(now), bornOf(state));
+  if (year === null) return [];
+  const doneNow = (i: number) => festCounter(state, `geburtstag:${year}:erfuellt-${i}`) > 0;
+  const oldest = ctx.oldestGame;
+  const guild = ctx.newGuild;
+  return FESTIVALS.geburtstag.items.map((_, index) => {
+    const base = { index, name: BIRTHDAY_WISHES[index]!.name };
+    if (index === 1) return { ...base, done: doneNow(1) || (oldest !== undefined && festCounter(state, `geburtstag:${year}:p-${oldest}`) > 0), ...(oldest ? { target: oldest } : {}) };
+    if (index === 2) return { ...base, done: doneNow(2) || (guild !== undefined && festCounter(state, `geburtstag:${year}:g-${guild}`) > 0), ...(guild ? { target: guild } : {}) };
+    return { ...base, done: doneNow(index) };
+  });
+}
+
+/**
+ * Trägt die erfüllten datenabhängigen Wünsche ein (2: das älteste Spiel gespielt, 3: eine neue Zunft besucht); ohne
+ * Kontext (zu wenige Spiele gespielt, alle Zünfte besucht) gilt Wunsch 2 als drei Partien und Wunsch 3 als drei Zünfte.
+ */
+export function awardBirthdayWishes(state: BrezelbachState, deviceId: string, now: number, ctx: BirthdayContext = {}): BrezelbachState {
+  const year = festYear('geburtstag', new Date(now), bornOf(state));
+  if (year === null) return state;
+  let next = state;
+  const games = festCounter(next, `geburtstag:${year}:games`);
+  const zunfte = FEST_GUILDS.filter((g) => festCounter(next, `geburtstag:${year}:g-${g}`) > 0).length;
+  const oldestDone = ctx.oldestGame ? festCounter(next, `geburtstag:${year}:p-${ctx.oldestGame}`) > 0 : games >= 3;
+  const guildDone = ctx.newGuild ? festCounter(next, `geburtstag:${year}:g-${ctx.newGuild}`) > 0 : zunfte >= 3;
+  if (oldestDone) next = fulfilWish(next, deviceId, year, 1, now);
+  if (guildDone) next = fulfilWish(next, deviceId, year, 2, now);
+  return next;
+}
+
+/** Jahre, in denen alle fünf Wünsche erfüllt waren (der Geburtstagskranz), neueste zuerst. */
+export function birthdayWreathYears(state: BrezelbachState): number[] {
+  const byYear = new Map<number, Set<number>>();
+  for (const l of allLedgers(state)) {
+    for (const key of Object.keys(l.festCounts ?? {})) {
+      const m = /^geburtstag:(\d{4}):erfuellt-(\d)$/.exec(key);
+      if (m && (l.festCounts![key] ?? 0) > 0) byYear.set(Number(m[1]), (byYear.get(Number(m[1])) ?? new Set()).add(Number(m[2])));
+    }
+  }
+  return [...byYear].filter(([, set]) => set.size >= FESTIVALS.geburtstag.items.length).map(([year]) => year).sort((a, b) => b - a);
 }
