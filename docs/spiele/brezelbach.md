@@ -198,6 +198,8 @@ Cornelius hat die Entscheidung am 27.11.2026 an Claude übergeben (Kommentar in 
 
 > **Brezelbach in der Klasse:** Die Leitung kann Brezelbach für die Klasse abschalten. Ein gemeinsames Klassenziel zählt nur eine Summe der Backzeit, die Mitglieder beitragen; der Spieleserver speichert dafür je Klasse die Summe und je Mitglied einen Beitragszähler (ohne Namen, Spielstand oder Brezelzahl). Wer die Klasse verlässt, dessen Zähler wird gelöscht, die Summe bleibt. Schaltet die Leitung den Karten-Abschnitt „Brezelbach“ ein, enthält deine Klassenkarte zusätzlich die Stufe deines Dorfs und die Zahl deiner Bewohner und Stempel; du kannst diesen Teil abwählen.
 
+7. **Klassen-Maibaum (Entscheidung 28.11.2026, Issue folgt):** Ein gemeinsamer Maibaum je Klasse: Jedes Mitglied, das im Mai eine Partie spielt, hängt das Schild der Zunft seines Spiels an denselben Baum (sechs Schilder). Auf dem Server käme **nur eine Bitmaske der sechs Schilder je Klasse** dazu (kein Name, keine Zuordnung zum Mitglied, keine Spielstände), gelöscht mit der Klasse. Der Abschnitt der Datenschutzerklärung (Punkt 6) wird **erst zusammen mit der Umsetzung** um diesen Satz ergänzt, damit der Text nie mehr verspricht, als der Server tut: „Beim Klassen-Maibaum merkt sich der Spieleserver je Klasse nur, welche der sechs Zunftschilder schon hängen, ohne Namen und ohne Angabe, wer sie angehängt hat.“
+
 ## 7b. Gemeinsames Backen online (Konzept, Entscheidung vom 27.11.2026, #866)
 
 **Entscheidung (Cornelius, 27.11.2026): Bonus lokal buchen.** Wer online zu dritt oder mehr spielt, bekommt einen kleinen gemeinsamen Bonus – ohne dass der Server etwas Neues erfährt.
