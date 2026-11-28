@@ -1204,3 +1204,16 @@
   transform: translateX(-50%);
   pointer-events: none;
 }
+
+/* Hinze und die Kätzchen als gemalte Bilder im Dorfbild (#959) */
+:root[data-shell='console'] .bzb-cat-img {
+  display: block;
+  inline-size: max(3.2rem, 9cqw);
+  block-size: max(3.2rem, 9cqw);
+  object-fit: contain;
+}
+
+:root[data-shell='console'] .bzb-scene-cats > span:not(:first-child) .bzb-cat-img {
+  inline-size: max(2rem, 6cqw);
+  block-size: max(2rem, 6cqw);
+}
