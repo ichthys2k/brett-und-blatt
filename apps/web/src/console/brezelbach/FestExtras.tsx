@@ -1,7 +1,22 @@
 import {
+  CROWN_BANDS,
+  HARVEST_NEEDS,
   FESTIVALS,
+  bindBand,
+  canBindBand,
+  canShareHarvest,
+  harvestStock,
+  maibaumDone,
+  shareHarvest,
   RACE_MEDALS,
   RACE_SECONDS,
+  FEST_GUILD_NAMES,
+  birthdayWishes,
+  birthdayWreathYears,
+  RHYTHM_BEAT_MS,
+  RHYTHM_BPM,
+  RHYTHM_MEDALS,
+  rhythmScore,
   bornOf,
   balance,
   canServeDish,
@@ -27,8 +42,20 @@ import {
 import { KnsButton, KnsList, KnsListItem } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { passSyncSoon } from '../../lib/playerPass';
+import { askAlert } from '@brett-und-blatt/ui';
+import { loadBook } from '../../lib/chronikStore';
+import { birthdayContext } from '../../lib/brezelbachBirthday';
+import { sharePartners, shareMartinWith } from '../../lib/brezelbachShare';
+import { findGame } from '../../lib/registry';
+import { loadRaceMode, saveRaceMode, type RaceMode } from '../../lib/brezelbachStore';
 import { sound } from '../../lib/sound';
 import { updateBrezelbach } from '../../lib/brezelbachStore';
+
+/** Was der Ausrufer zu einem Wunsch nennt: den Namen des Spiels bzw. der Zunft. */
+function wishTarget(index: number, target: string): string {
+  if (index === 1) return findGame(target)?.name ?? target;
+  return FEST_GUILD_NAMES[target as keyof typeof FEST_GUILD_NAMES] ?? target;
+}
 
 interface ExtraProps {
   state: BrezelbachState;
@@ -51,25 +78,46 @@ function act(change: (s: BrezelbachState) => BrezelbachState): boolean {
   return changed;
 }
 
-/** Wettschlingen im Festzelt (#933): 30 Sekunden, die eigene Bestleistung zählt, Medaillen bleiben für immer. */
-function Race({ device, now }: { device: string; now: number }) {
+/**
+ * Wettschlingen im Festzelt (#933, #957): 30 Sekunden, entweder möglichst schnell klicken oder im Takt tippen (Genauigkeit statt
+ * Tempo, mit Klang und sichtbarem Schlag). Die eigene Bestleistung zählt, Medaillen bleiben für immer.
+ */
+function Race({ device }: { device: string; now: number }) {
+  const [mode, setMode] = useState<RaceMode>(loadRaceMode);
   const [phase, setPhase] = useState<'idle' | 'run' | 'done'>('idle');
-  const [clicks, setClicks] = useState(0);
+  const [score, setScore] = useState(0);
   const [left, setLeft] = useState(RACE_SECONDS);
+  const [beat, setBeat] = useState(0);
   const [medals, setMedals] = useState<number[]>([]);
-  const clicksRef = useRef(0);
+  const taps = useRef<number[]>([]);
+  const startedAt = useRef(0);
+  const clicks = useRef(0);
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
 
   useEffect(() => {
     if (phase !== 'run') return;
-    const end = Date.now() + RACE_SECONDS * 1000;
     const id = window.setInterval(() => {
-      const rest = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      const elapsed = performance.now() - startedAt.current;
+      const rest = Math.max(0, Math.ceil(RACE_SECONDS - elapsed / 1000));
       setLeft(rest);
-      if (rest <= 0) {
+      if (modeRef.current === 'rhythm') {
+        const n = Math.round(elapsed / RHYTHM_BEAT_MS);
+        setBeat((prev) => {
+          if (n !== prev && Math.abs(elapsed - n * RHYTHM_BEAT_MS) < 140) {
+            sound.play('skat-druecken');
+            return n;
+          }
+          return prev;
+        });
+      }
+      if (elapsed >= RACE_SECONDS * 1000) {
         window.clearInterval(id);
+        const result = modeRef.current === 'rhythm' ? rhythmScore(taps.current, RACE_SECONDS) : clicks.current;
+        setScore(result);
         let won: number[] = [];
         updateBrezelbach((s) => {
-          const r = winRace(s, device, clicksRef.current, Date.now());
+          const r = winRace(s, device, result, Date.now(), modeRef.current);
           won = r.medals;
           return r.state;
         });
@@ -80,27 +128,48 @@ function Race({ device, now }: { device: string; now: number }) {
         }
         setPhase('done');
       }
-    }, 250);
+    }, 50);
     return () => window.clearInterval(id);
   }, [phase, device]);
 
+  const choose = (next: RaceMode) => {
+    setMode(next);
+    saveRaceMode(next);
+  };
   const start = () => {
-    clicksRef.current = 0;
-    setClicks(0);
+    taps.current = [];
+    clicks.current = 0;
+    startedAt.current = performance.now();
+    setScore(0);
+    setBeat(0);
     setLeft(RACE_SECONDS);
     setMedals([]);
     setPhase('run');
   };
   const press = () => {
-    clicksRef.current += 1;
-    setClicks(clicksRef.current);
+    clicks.current += 1;
+    taps.current.push(performance.now() - startedAt.current);
+    setScore(clicks.current);
   };
-  void now;
+  const need = mode === 'rhythm' ? RHYTHM_MEDALS : RACE_MEDALS;
   return (
     <div className="bzb-race" aria-label="Wettschlingen">
       {phase === 'idle' && (
         <>
-          <p>Wettschlingen: {RACE_SECONDS} Sekunden lang so viele Brezeln wie möglich. Bronze ab {RACE_MEDALS[0]}, Silber ab {RACE_MEDALS[1]}, Gold ab {RACE_MEDALS[2]}. Es zählt nur gegen dich selbst – und ohne Eile geht es genauso.</p>
+          <div className="bzb-race-modes" role="group" aria-label="Wie willst du wettschlingen?">
+            <KnsButton data-kns-id="race-mode-fast" aria-pressed={mode === 'fast'} variant={mode === 'fast' ? 'primary' : undefined} onClick={() => choose('fast')}>
+              Schnell
+            </KnsButton>
+            <KnsButton data-kns-id="race-mode-rhythm" aria-pressed={mode === 'rhythm'} variant={mode === 'rhythm' ? 'primary' : undefined} onClick={() => choose('rhythm')}>
+              Im Takt
+            </KnsButton>
+          </div>
+          <p>
+            {mode === 'rhythm'
+              ? `Im Takt: ${RACE_SECONDS} Sekunden lang im Takt des Schlags tippen (${RHYTHM_BPM} Schläge je Minute). Es zählt, wie viele Schläge du triffst – nicht, wie schnell du bist.`
+              : `Schnell: ${RACE_SECONDS} Sekunden lang so viele Brezeln wie möglich.`}{' '}
+            Bronze ab {need[0]}, Silber ab {need[1]}, Gold ab {need[2]}. Es zählt nur gegen dich selbst.
+          </p>
           <KnsButton variant="primary" data-kns-id="race-start" onClick={start}>
             Wettschlingen starten
           </KnsButton>
@@ -109,17 +178,22 @@ function Race({ device, now }: { device: string; now: number }) {
       {phase === 'run' && (
         <>
           <p role="status">
-            Noch {left} Sekunden – {clicks} geschlungen.
+            Noch {left} Sekunden – {mode === 'rhythm' ? `${score} getippt` : `${score} geschlungen`}.
           </p>
+          {mode === 'rhythm' && (
+            <p className={`bzb-race-beat${beat % 2 === 0 ? ' bzb-race-beat-on' : ''}`} aria-hidden="true">
+              {beat % 2 === 0 ? '● Jetzt' : '○ …'}
+            </p>
+          )}
           <KnsButton variant="primary" data-kns-id="race-press" data-kns-autofocus onClick={press}>
-            🥨 Schlingen!
+            {mode === 'rhythm' ? '🥨 Im Takt!' : '🥨 Schlingen!'}
           </KnsButton>
         </>
       )}
       {phase === 'done' && (
         <>
           <p role="status">
-            {clicks} Brezeln in {RACE_SECONDS} Sekunden.{' '}
+            {mode === 'rhythm' ? `${score} Schläge getroffen` : `${score} Brezeln`} in {RACE_SECONDS} Sekunden.{' '}
             {medals.length > 0 ? `Neu: ${medals.map((i) => FESTIVALS.sommer.items[i]?.name).join(', ')}!` : 'Keine neue Medaille – beim nächsten Mal.'}
           </p>
           <KnsButton data-kns-id="race-again" onClick={start}>
@@ -188,12 +262,91 @@ export function FestExtras({ id, state, device, now }: ExtraProps & { id: FestId
 
   if (id === 'martin') {
     const can = canShareMartin(state, now);
+    const partners = sharePartners();
     return (
       <div className="bzb-fest-extra">
         <p>Am 10. und 11. November wird die Martinsbrezel geteilt – nach der Legende vom Mantel. Wer teilt, bekommt einen Zunfttag des Klosters.</p>
         <KnsButton data-kns-id="share-martin" disabled={!can} onClick={() => act((s) => shareMartin(s, device, Date.now()))}>
-          {hasFestItem(state, 'martin', 6) ? 'Die Martinsbrezel ist geteilt' : can ? 'Martinsbrezel teilen' : 'Geteilt wird am 10. und 11. November'}
+          {hasFestItem(state, 'martin', 6) ? 'Die Martinsbrezel ist geteilt' : can ? 'Mit dem Abt teilen' : 'Geteilt wird am 10. und 11. November'}
         </KnsButton>
+        {partners.length > 0 && (
+          <>
+            <p>Oder teil sie mit jemandem von diesem Gerät: Ihr bekommt beide den Zunfttag des Klosters und das Fundstück.</p>
+            <div className="bzb-share">
+              {partners.map((p) => (
+                <KnsButton
+                  key={p.id}
+                  data-kns-id={`share-with:${p.id}`}
+                  disabled={!can}
+                  onClick={() => {
+                    const gave = shareMartinWith(p.id, Date.now());
+                    act((s) => shareMartin(s, device, Date.now()));
+                    if (!gave) void askAlert({ title: 'Schon geteilt', text: `${p.name} hat die Martinsbrezel dieses Jahr schon geteilt. Du hast sie trotzdem geteilt.` });
+                  }}
+                  aria-label={`Martinsbrezel mit ${p.name} teilen`}
+                >
+                  {p.avatar} mit {p.name} teilen
+                </KnsButton>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  if (id === 'mai') {
+    return (
+      <p className="bzb-fest-extra">
+        <span aria-hidden="true">🌳</span> Der Maibaum steht im Dorfbild: Jedes Schild hängt daran. {maibaumDone(state) ? 'Er ist fertig – alle Gebäude backen dauerhaft 3 % mehr.' : 'Mit allen sechs Zunftschildern ist er fertig (alle Gebäude dauerhaft +3 %).'} Am 30. April versteckt der Hofnarr die Spitze im Dorfbild.
+      </p>
+    );
+  }
+
+  if (id === 'erntedank') {
+    return (
+      <div className="bzb-fest-extra">
+        <p>
+          Dein Vorrat:{' '}
+          {HARVEST_NEEDS.map((n) => {
+            const item = FESTIVALS.erntedank.items.find((i) => i.id === n.item)!;
+            return `${item.emoji} ${harvestStock(state, n.item, now)}`;
+          }).join(' · ')}
+        </p>
+        <p>Die Erntekrone hat fünf Bänder. Jedes braucht Gaben und lässt die Gebäude einer Zunft dauerhaft 5 % mehr backen. Was übrig ist, kannst du im Erntetisch des Klosters teilen.</p>
+        <KnsList>
+          {CROWN_BANDS.map((band, i) => {
+            const got = hasFestItem(state, 'erntedank', 5 + i);
+            const can = canBindBand(state, band.id, now);
+            const recipe = Object.entries(band.recipe)
+              .map(([item, n]) => `${n} ${FESTIVALS.erntedank.items.find((x) => x.id === item)?.name ?? item}`)
+              .join(' + ');
+            return (
+              <KnsListItem
+                key={band.id}
+                focusId={`band:${band.id}`}
+                leading={got ? '✅' : '👑'}
+                title={band.name}
+                meta={got ? 'Gebunden.' : `Braucht ${recipe}.`}
+                trailing={got ? '✅' : <span className={can ? 'bzb-price' : 'bzb-price bzb-price-short'}>{can ? 'binden' : 'fehlt'}</span>}
+                disabled={got || !can}
+                onActivate={() => act((s) => bindBand(s, device, band.id, Date.now()))}
+                label={got ? `${band.name}: gebunden` : `${band.name}: ${recipe}.${can ? ' Jetzt binden.' : ' Es fehlen noch Gaben.'}`}
+              />
+            );
+          })}
+        </KnsList>
+        <div className="bzb-share">
+          {HARVEST_NEEDS.map((n) => {
+            const item = FESTIVALS.erntedank.items.find((i) => i.id === n.item)!;
+            const can = canShareHarvest(state, n.item, now);
+            return (
+              <KnsButton key={n.item} data-kns-id={`share:${n.item}`} disabled={!can} onClick={() => act((s) => shareHarvest(s, device, n.item, Date.now()))} aria-label={`${item.name} im Erntetisch teilen${can ? '' : ' – du hast keine übrig'}`}>
+                {item.emoji} teilen
+              </KnsButton>
+            );
+          })}
+        </div>
       </div>
     );
   }
@@ -210,12 +363,19 @@ export function FestExtras({ id, state, device, now }: ExtraProps & { id: FestId
 
   if (id === 'geburtstag') {
     const book = bakeBook(state, now);
+    const ctx = birthdayContext(state, loadBook(), now);
+    const wishes = birthdayWishes(state, now, ctx);
+    const wreath = birthdayWreathYears(state);
     const born = bornOf(state);
     const years = Math.max(1, Math.round((now - born) / (365.25 * 24 * 3600 * 1000)));
     const year = festYear('geburtstag', new Date(now), born);
     const games = year === null ? 0 : festCounter(state, `geburtstag:${year}:games`);
     return (
       <div className="bzb-fest-extra">
+        <p className="bzb-hidden">
+          {wishes.map((w) => `${w.done ? '🕯️' : '▫️'} ${w.name}${w.target && !w.done ? `: ${wishTarget(w.index, w.target)}` : ''}`).join(' · ')}
+          {wreath.length > 0 ? ` · Geburtstagskranz: ${wreath.join(', ')}` : ''}
+        </p>
         <p>
           <strong>Hört, hört! Dein Dorf wird heute {years === 1 ? 'ein Jahr' : `${years} Jahre`} alt.</strong> Der Ausrufer blickt zurück: {formatPretzels(book.totalEarned)} Brezeln gebacken, {arrivedResidents(state).length} Bewohner im Dorf, {bookStampCount(state)} Striche im Stempelbuch, Stadtrecht Stufe {rankOf(state)}. In dieser Woche hast du {games} Partien gespielt.
         </p>

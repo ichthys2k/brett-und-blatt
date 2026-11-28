@@ -109,6 +109,49 @@ export function saveSeenAchievements(ids: readonly string[]): void {
 }
 
 /** Gewählte Kaufmenge (#876), nur je Gerät gemerkt, nicht im Pass. */
+/** Wettschlingen (#957): „schnell“ oder „im Takt“; Voreinstellung „im Takt“ bei „weniger Bewegung“. */
+export const BREZELBACH_RACE_MODE_KEY = 'brett-und-blatt:wettschlingen-modus';
+
+export type RaceMode = 'fast' | 'rhythm';
+
+export function loadRaceMode(): RaceMode {
+  try {
+    const raw = window.localStorage.getItem(BREZELBACH_RACE_MODE_KEY);
+    if (raw === 'fast' || raw === 'rhythm') return raw;
+  } catch {
+    // ohne Speicher gilt die Voreinstellung
+  }
+  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'rhythm' : 'fast';
+}
+
+export function saveRaceMode(mode: RaceMode): void {
+  try {
+    window.localStorage.setItem(BREZELBACH_RACE_MODE_KEY, mode);
+  } catch {
+    // Speicher gesperrt: die Wahl gilt nur bis zum Neuladen
+  }
+}
+
+/** Welche Ausrufe des Ausrufers (#953) dieses Gerät schon gezeigt hat. */
+export const BREZELBACH_MILESTONES_KEY = 'brett-und-blatt:brezelbach-ausrufe';
+
+export function loadSeenMilestones(): string[] {
+  try {
+    const raw: unknown = JSON.parse(window.localStorage.getItem(BREZELBACH_MILESTONES_KEY) ?? '[]');
+    return Array.isArray(raw) ? raw.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveSeenMilestones(ids: readonly string[]): void {
+  try {
+    window.localStorage.setItem(BREZELBACH_MILESTONES_KEY, JSON.stringify(ids));
+  } catch {
+    // Speicher gesperrt: der Ausruf kommt dann beim nächsten Öffnen noch einmal.
+  }
+}
+
 export const BREZELBACH_BULK_KEY = 'brett-und-blatt:brezelbach-menge';
 
 export type BulkChoice = 1 | 10 | 100 | 'max';

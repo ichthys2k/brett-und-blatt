@@ -296,20 +296,17 @@ describe('Dorfgeburtstag (#938)', () => {
   const base = (): BrezelbachState => rich({ born });
   const day = at(2027, 11, 28);
 
-  it('Wünsche: 1 Partie, 3 Partien, drei Zünfte, alle sechs Zünfte, 10 Partien', () => {
+  it('feste Wünsche: eine Partie, alle sechs Zünfte, zehn Partien', () => {
     let s = base();
     const lit = () => [0, 1, 2, 3, 4].filter((i) => hasFestItem(s, 'geburtstag', i));
-    s = festGame(s, 'a', 'baker', day).state;
+    s = festGame(s, 'a', 'baker', day, 'skat').state;
     expect(lit()).toEqual([0]);
-    s = festGame(s, 'a', 'baker', day).state;
-    s = festGame(s, 'a', 'miller', day).state;
-    expect(lit()).toEqual([0, 1]);
-    s = festGame(s, 'a', 'merchant', day).state;
-    expect(lit()).toEqual([0, 1, 2]);
-    for (const g of ['innkeeper', 'monastery', 'court']) s = festGame(s, 'a', g, day).state;
-    expect(lit()).toEqual([0, 1, 2, 3]);
-    for (let i = 0; i < 3; i++) s = festGame(s, 'a', 'baker', day).state;
-    expect(lit()).toEqual([0, 1, 2, 3, 4]);
+    for (const g of ['miller', 'merchant', 'innkeeper', 'monastery']) s = festGame(s, 'a', g, day).state;
+    expect(lit()).toEqual([0]);
+    s = festGame(s, 'a', 'court', day).state;
+    expect(lit()).toEqual([0, 3]);
+    for (let i = 0; i < 4; i++) s = festGame(s, 'a', 'baker', day).state;
+    expect(lit()).toEqual([0, 3, 4]);
   });
 
   it('nur in der eigenen Woche und erst nach 300 Tagen', () => {

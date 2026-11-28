@@ -112,7 +112,7 @@ describe('Sammlung der Feste (#929)', () => {
     }
     expect(FESTIVALS.ostern.items).toHaveLength(14);
     expect(FESTIVALS.mai.items).toHaveLength(12);
-    expect(FESTIVALS.erntedank.items).toHaveLength(5);
+    expect(FESTIVALS.erntedank.items).toHaveLength(11);
   });
 
   it('jeder Fund gibt dauerhaft 1 % Ertrag; doppelte und ungültige ändern nichts', () => {
@@ -234,7 +234,7 @@ describe('Erntedank (#934)', () => {
   });
 
   it('die Bedingungen nennen echte Gebäude', () => {
-    expect(HARVEST_NEEDS.map((n) => n.item)).toEqual(FESTIVALS.erntedank.items.map((i) => i.id));
+    expect(HARVEST_NEEDS.map((n) => n.item)).toEqual(FESTIVALS.erntedank.items.slice(0, 5).map((i) => i.id));
     for (const n of HARVEST_NEEDS) expect(owned(buy(base(), 'a', n.building as never, n.count), n.building as never)).toBeGreaterThanOrEqual(n.count);
   });
 });

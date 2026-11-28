@@ -89,8 +89,22 @@ export function festWindow(id: FestId, year: number, born?: number): FestWindow 
   }
 }
 
+/**
+ * Feste, die dieses Gerät abgeschaltet hat (#955: Schalter je Fest, Klassenschalter). Ein abgeschaltetes Fest läuft nie:
+ * `festYear`, `festDay`, `activeFests` und alles, was daran hängt, tun dann nichts. Schon Gefundenes bleibt. Die Seite setzt
+ * das beim Start und bei jeder Änderung; in Tests bleibt es leer.
+ */
+let disabled: ReadonlySet<FestId> = new Set();
+
+export function setDisabledFests(ids: readonly FestId[]): void {
+  disabled = new Set(ids);
+}
+
+export const disabledFests = (): readonly FestId[] => [...disabled];
+
 /** Das Jahr, in dem das Fest an diesem Datum läuft; `null` außerhalb. */
 export function festYear(id: FestId, date: Date, born?: number): number | null {
+  if (disabled.has(id)) return null;
   const day = dayStart(date);
   const year = day.getFullYear();
   if (id === 'geburtstag' && !birthdayAllowed(date, born)) return null;
