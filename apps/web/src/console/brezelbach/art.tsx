@@ -53,6 +53,17 @@ export function buildingImageUrl(id: BuildingId): string | undefined {
   return byName.get(BUILDING_MOTIF[id]);
 }
 
+/** Verschneite Fassung eines Gebäudes für die Weihnachtssaison (Schnee auf den Dächern, Bild je Gebäude); `undefined`, solange sie fehlt. */
+export function buildingSnowUrl(id: BuildingId): string | undefined {
+  return byName.get(`${BUILDING_MOTIF[id]}-schnee`);
+}
+
+/** Bild vom Weg der Weihnachtsgeschichte: `pilger` (Maria und Josef mit Esel), `koenige` (auf Kamelen) oder `stall`; ohne Bild das Emoji. */
+export function wayArt(name: 'pilger' | 'koenige' | 'stall', emoji: string): ReactNode {
+  const src = byName.get(`weg-${name}`);
+  return src ? <img className="bzb-way-img" src={src} alt="" decoding="async" draggable={false} /> : <span className="bzb-art-emoji">{emoji}</span>;
+}
+
 /** Adresse des Stadtrand-Bilds einer Stufe des Stadtrechts (#873); `undefined`, solange das Bild fehlt. */
 export function villageRankUrl(motif: string): string | undefined {
   return byName.get(motif);
@@ -64,7 +75,7 @@ export function villageBackdropUrl(season: string): string | undefined {
 }
 
 /** Adresse einer Ebene mit Weihnachtsschmuck für die Gebäude (#887): `schneehaube` oder `lichterkette`. */
-export function festiveLayerUrl(name: 'schneehaube' | 'lichterkette'): string | undefined {
+export function festiveLayerUrl(name: 'lichterkette'): string | undefined {
   return byName.get(name);
 }
 

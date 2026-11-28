@@ -1,0 +1,253 @@
+{
+  "beschreibung": "Weihnachtsfehler (27.11.2026), Vorhaben #820: jedes Gebäude als verschneite Fassung (Schnee auf den Dächern), nach dem Gebäudebild als Vorlage. Je Motiv eine Variante (Flash), Auswahl durch Cornelius.",
+  "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Brezelbach, a cosy medieval market village famous for its pretzels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+  "ohne": "text, letters, numbers, writing, watermark, border, frame, logos, modern objects, photo, new people, new animals, changed building shape, different building, background scenery, background gradient, green on the building itself",
+  "format": "1:1",
+  "ziel": "apps/web/src/assets/brezelbach",
+  "groesse": [
+    384,
+    384
+  ],
+  "qualitaet": 80,
+  "referenzen": [],
+  "motive": [
+    {
+      "format": "1:1",
+      "groesse": [
+        384,
+        384
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+      "id": "teigschuessel-schnee",
+      "titel": "teigschuessel verschneit",
+      "stil": "Painterly storybook oil illustration in exactly the style, palette, lighting and brushwork of the reference image. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. No text, no letters, no numbers.",
+      "referenzen": [
+        "grafik-roh/_vorlagen/teigschuessel.png"
+      ],
+      "prompt": "The reference image shows a dough bowl of the pretzel village Brezelbach. Reproduce exactly this same building: identical shape, identical viewing angle, identical colours, materials, details, size and position in the image, nothing added and nothing removed. Only change one thing: it is winter, so every roof, chimney, ledge and awning is covered with a thick, soft, fluffy layer of white snow with a few small icicles at the eaves, and a little snow lies at the base. The walls, doors, windows and all other parts stay exactly as in the reference. Plain flat green background (#00B140)."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        384,
+        384
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+      "id": "backofen-schnee",
+      "titel": "backofen verschneit",
+      "stil": "Painterly storybook oil illustration in exactly the style, palette, lighting and brushwork of the reference image. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. No text, no letters, no numbers.",
+      "referenzen": [
+        "grafik-roh/_vorlagen/backofen.png"
+      ],
+      "prompt": "The reference image shows a brick bread oven of the pretzel village Brezelbach. Reproduce exactly this same building: identical shape, identical viewing angle, identical colours, materials, details, size and position in the image, nothing added and nothing removed. Only change one thing: it is winter, so every roof, chimney, ledge and awning is covered with a thick, soft, fluffy layer of white snow with a few small icicles at the eaves, and a little snow lies at the base. The walls, doors, windows and all other parts stay exactly as in the reference. Plain flat green background (#00B140)."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        384,
+        384
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+      "id": "brezelstube-schnee",
+      "titel": "brezelstube verschneit",
+      "stil": "Painterly storybook oil illustration in exactly the style, palette, lighting and brushwork of the reference image. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. No text, no letters, no numbers.",
+      "referenzen": [
+        "grafik-roh/_vorlagen/brezelstube.png"
+      ],
+      "prompt": "The reference image shows a small pretzel shop of the pretzel village Brezelbach. Reproduce exactly this same building: identical shape, identical viewing angle, identical colours, materials, details, size and position in the image, nothing added and nothing removed. Only change one thing: it is winter, so every roof, chimney, ledge and awning is covered with a thick, soft, fluffy layer of white snow with a few small icicles at the eaves, and a little snow lies at the base. The walls, doors, windows and all other parts stay exactly as in the reference. Plain flat green background (#00B140)."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        384,
+        384
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+      "id": "muehle-schnee",
+      "titel": "muehle verschneit",
+      "stil": "Painterly storybook oil illustration in exactly the style, palette, lighting and brushwork of the reference image. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. No text, no letters, no numbers.",
+      "referenzen": [
+        "grafik-roh/_vorlagen/muehle.png"
+      ],
+      "prompt": "The reference image shows a water mill of the pretzel village Brezelbach. Reproduce exactly this same building: identical shape, identical viewing angle, identical colours, materials, details, size and position in the image, nothing added and nothing removed. Only change one thing: it is winter, so every roof, chimney, ledge and awning is covered with a thick, soft, fluffy layer of white snow with a few small icicles at the eaves, and a little snow lies at the base. The walls, doors, windows and all other parts stay exactly as in the reference. Plain flat green background (#00B140)."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        384,
+        384
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+      "id": "salzsiederei-schnee",
+      "titel": "salzsiederei verschneit",
+      "stil": "Painterly storybook oil illustration in exactly the style, palette, lighting and brushwork of the reference image. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. No text, no letters, no numbers.",
+      "referenzen": [
+        "grafik-roh/_vorlagen/salzsiederei.png"
+      ],
+      "prompt": "The reference image shows a salt works of the pretzel village Brezelbach. Reproduce exactly this same building: identical shape, identical viewing angle, identical colours, materials, details, size and position in the image, nothing added and nothing removed. Only change one thing: it is winter, so every roof, chimney, ledge and awning is covered with a thick, soft, fluffy layer of white snow with a few small icicles at the eaves, and a little snow lies at the base. The walls, doors, windows and all other parts stay exactly as in the reference. Plain flat green background (#00B140)."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        384,
+        384
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+      "id": "bienenhaus-schnee",
+      "titel": "bienenhaus verschneit",
+      "stil": "Painterly storybook oil illustration in exactly the style, palette, lighting and brushwork of the reference image. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. No text, no letters, no numbers.",
+      "referenzen": [
+        "grafik-roh/_vorlagen/bienenhaus.png"
+      ],
+      "prompt": "The reference image shows a beehive house of the pretzel village Brezelbach. Reproduce exactly this same building: identical shape, identical viewing angle, identical colours, materials, details, size and position in the image, nothing added and nothing removed. Only change one thing: it is winter, so every roof, chimney, ledge and awning is covered with a thick, soft, fluffy layer of white snow with a few small icicles at the eaves, and a little snow lies at the base. The walls, doors, windows and all other parts stay exactly as in the reference. Plain flat green background (#00B140)."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        384,
+        384
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+      "id": "marktstand-schnee",
+      "titel": "marktstand verschneit",
+      "stil": "Painterly storybook oil illustration in exactly the style, palette, lighting and brushwork of the reference image. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. No text, no letters, no numbers.",
+      "referenzen": [
+        "grafik-roh/_vorlagen/marktstand.png"
+      ],
+      "prompt": "The reference image shows a market stall of the pretzel village Brezelbach. Reproduce exactly this same building: identical shape, identical viewing angle, identical colours, materials, details, size and position in the image, nothing added and nothing removed. Only change one thing: it is winter, so every roof, chimney, ledge and awning is covered with a thick, soft, fluffy layer of white snow with a few small icicles at the eaves, and a little snow lies at the base. The walls, doors, windows and all other parts stay exactly as in the reference. Plain flat green background (#00B140)."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        384,
+        384
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+      "id": "taverne-schnee",
+      "titel": "taverne verschneit",
+      "stil": "Painterly storybook oil illustration in exactly the style, palette, lighting and brushwork of the reference image. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. No text, no letters, no numbers.",
+      "referenzen": [
+        "grafik-roh/_vorlagen/taverne.png"
+      ],
+      "prompt": "The reference image shows a tavern of the pretzel village Brezelbach. Reproduce exactly this same building: identical shape, identical viewing angle, identical colours, materials, details, size and position in the image, nothing added and nothing removed. Only change one thing: it is winter, so every roof, chimney, ledge and awning is covered with a thick, soft, fluffy layer of white snow with a few small icicles at the eaves, and a little snow lies at the base. The walls, doors, windows and all other parts stay exactly as in the reference. Plain flat green background (#00B140)."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        384,
+        384
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+      "id": "kloster-schnee",
+      "titel": "kloster verschneit",
+      "stil": "Painterly storybook oil illustration in exactly the style, palette, lighting and brushwork of the reference image. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. No text, no letters, no numbers.",
+      "referenzen": [
+        "grafik-roh/_vorlagen/kloster.png"
+      ],
+      "prompt": "The reference image shows a monastery of the pretzel village Brezelbach. Reproduce exactly this same building: identical shape, identical viewing angle, identical colours, materials, details, size and position in the image, nothing added and nothing removed. Only change one thing: it is winter, so every roof, chimney, ledge and awning is covered with a thick, soft, fluffy layer of white snow with a few small icicles at the eaves, and a little snow lies at the base. The walls, doors, windows and all other parts stay exactly as in the reference. Plain flat green background (#00B140)."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        384,
+        384
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+      "id": "bruecke-schnee",
+      "titel": "bruecke verschneit",
+      "stil": "Painterly storybook oil illustration in exactly the style, palette, lighting and brushwork of the reference image. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. No text, no letters, no numbers.",
+      "referenzen": [
+        "grafik-roh/_vorlagen/bruecke.png"
+      ],
+      "prompt": "The reference image shows a bridge of the pretzel village Brezelbach. Reproduce exactly this same building: identical shape, identical viewing angle, identical colours, materials, details, size and position in the image, nothing added and nothing removed. Only change one thing: it is winter, so every roof, chimney, ledge and awning is covered with a thick, soft, fluffy layer of white snow with a few small icicles at the eaves, and a little snow lies at the base. The walls, doors, windows and all other parts stay exactly as in the reference. Plain flat green background (#00B140)."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        384,
+        384
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+      "id": "jahrmarkt-schnee",
+      "titel": "jahrmarkt verschneit",
+      "stil": "Painterly storybook oil illustration in exactly the style, palette, lighting and brushwork of the reference image. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. No text, no letters, no numbers.",
+      "referenzen": [
+        "grafik-roh/_vorlagen/jahrmarkt.png"
+      ],
+      "prompt": "The reference image shows a fair with tents of the pretzel village Brezelbach. Reproduce exactly this same building: identical shape, identical viewing angle, identical colours, materials, details, size and position in the image, nothing added and nothing removed. Only change one thing: it is winter, so every roof, chimney, ledge and awning is covered with a thick, soft, fluffy layer of white snow with a few small icicles at the eaves, and a little snow lies at the base. The walls, doors, windows and all other parts stay exactly as in the reference. Plain flat green background (#00B140)."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        384,
+        384
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+      "id": "burgkueche-schnee",
+      "titel": "burgkueche verschneit",
+      "stil": "Painterly storybook oil illustration in exactly the style, palette, lighting and brushwork of the reference image. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. No text, no letters, no numbers.",
+      "referenzen": [
+        "grafik-roh/_vorlagen/burgkueche.png"
+      ],
+      "prompt": "The reference image shows a castle kitchen of the pretzel village Brezelbach. Reproduce exactly this same building: identical shape, identical viewing angle, identical colours, materials, details, size and position in the image, nothing added and nothing removed. Only change one thing: it is winter, so every roof, chimney, ledge and awning is covered with a thick, soft, fluffy layer of white snow with a few small icicles at the eaves, and a little snow lies at the base. The walls, doors, windows and all other parts stay exactly as in the reference. Plain flat green background (#00B140)."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        384,
+        384
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+      "id": "drachenofen-schnee",
+      "titel": "drachenofen verschneit",
+      "stil": "Painterly storybook oil illustration in exactly the style, palette, lighting and brushwork of the reference image. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. No text, no letters, no numbers.",
+      "referenzen": [
+        "grafik-roh/_vorlagen/drachenofen.png"
+      ],
+      "prompt": "The reference image shows a dragon oven of the pretzel village Brezelbach. Reproduce exactly this same building: identical shape, identical viewing angle, identical colours, materials, details, size and position in the image, nothing added and nothing removed. Only change one thing: it is winter, so every roof, chimney, ledge and awning is covered with a thick, soft, fluffy layer of white snow with a few small icicles at the eaves, and a little snow lies at the base. The walls, doors, windows and all other parts stay exactly as in the reference. Plain flat green background (#00B140)."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        384,
+        384
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+      "id": "hofbaeckerei-schnee",
+      "titel": "hofbaeckerei verschneit",
+      "stil": "Painterly storybook oil illustration in exactly the style, palette, lighting and brushwork of the reference image. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. No text, no letters, no numbers.",
+      "referenzen": [
+        "grafik-roh/_vorlagen/hofbaeckerei.png"
+      ],
+      "prompt": "The reference image shows the royal bakery of the pretzel village Brezelbach. Reproduce exactly this same building: identical shape, identical viewing angle, identical colours, materials, details, size and position in the image, nothing added and nothing removed. Only change one thing: it is winter, so every roof, chimney, ledge and awning is covered with a thick, soft, fluffy layer of white snow with a few small icicles at the eaves, and a little snow lies at the base. The walls, doors, windows and all other parts stay exactly as in the reference. Plain flat green background (#00B140)."
+    }
+  ]
+}
