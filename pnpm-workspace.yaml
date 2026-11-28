@@ -5,6 +5,7 @@ packages:
   - packages/online
   - packages/rtc
   - packages/brezelbach
+  - packages/hof
   - packages/schach3d
   - packages/tisch3d
   - packages/dice3d

@@ -86,6 +86,17 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
     const ids = [...new Set(raw.queue.ids.filter((id): id is string => typeof id === 'string' && isDiscoveryId(id)))].slice(0, 8);
     ledger.queue = { ids, at: amount(raw.queue.at) };
   }
+  if (isRecord(raw.slots) && Array.isArray(raw.slots.ids) && amount(raw.slots.at) > 0) {
+    const ids = [...new Set(raw.slots.ids.filter((id): id is string => typeof id === 'string' && isUpgradeId(id)))].slice(0, 3);
+    ledger.slots = { ids, at: amount(raw.slots.at) };
+  }
+  if (isRecord(raw.hofBoost)) {
+    const boost: Partial<Record<BuildingId, number>> = {};
+    for (const [id, value] of Object.entries(raw.hofBoost)) {
+      if (isBuildingId(id) && amount(value) > 0) boost[id] = Math.min(20, Math.floor(amount(value)));
+    }
+    if (Object.keys(boost).length > 0) ledger.hofBoost = boost;
+  }
   if (amount(raw.born) > 0) ledger.born = amount(raw.born);
   if (isRecord(raw.fest)) {
     const fest: Partial<Record<FestId, number>> = {};

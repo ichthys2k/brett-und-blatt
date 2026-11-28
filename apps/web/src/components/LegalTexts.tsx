@@ -202,6 +202,7 @@ export function PrivacyText() {
       <p>
         <strong>Brezelbach in der Klasse:</strong> Die Leitung kann Brezelbach für die Klasse abschalten. Ein gemeinsames Klassenziel zählt nur eine Summe der Backzeit, die Mitglieder beitragen;
         der Spieleserver speichert dafür je Klasse die Summe und je Mitglied einen Beitragszähler (ohne Namen, Spielstand oder Brezelzahl). Wer die Klasse verlässt, dessen Zähler wird gelöscht, die Summe bleibt.
+        Beim Klassen-Maibaum merkt sich der Spieleserver je Klasse, welche der sechs Zunftschilder hängen und welches Mitglied sie angehängt hat; die Namen sehen nur die Mitglieder derselben Klasse, und wer die Klasse verlässt, dessen Schild bleibt ohne Namen hängen.
         Schaltet die Leitung den Karten-Abschnitt „Brezelbach“ ein, enthält deine Klassenkarte zusätzlich die Stufe deines Dorfs und die Zahl deiner Bewohner und Stempel; du kannst diesen Teil abwählen.
       </p>
       <p>

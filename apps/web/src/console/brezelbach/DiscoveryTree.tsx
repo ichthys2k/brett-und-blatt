@@ -1,7 +1,6 @@
-import { BRANCHES, DISCOVERIES, KNOWLEDGE_PER_SEAL, QUEUE_MAX, REPEAT_MAX, discover, discoveryById, discoveryStatus, knowledgeBalance, processResearch, queueProgress, researchQueue, scriptoriumRate, setResearchQueue, toggleQueued, type BrezelbachState, type Discovery } from '@brett-und-blatt/brezelbach';
-import { KnsButton, KnsList, KnsListItem, KnsSection } from '@brett-und-blatt/ui';
-import { useRef } from 'react';
-import { TREE_GUTTER, TreeLines } from './TreeLines';
+import { KNOWLEDGE_PER_SEAL, QUEUE_MAX, REPEAT_MAX, discover, discoveryById, discoveryStatus, knowledgeBalance, processResearch, queueProgress, researchQueue, scriptoriumRate, setResearchQueue, toggleQueued, type BrezelbachState, type Discovery } from '@brett-und-blatt/brezelbach';
+import { KnsButton, KnsSection } from '@brett-und-blatt/ui';
+import { DiscoveryMap } from './DiscoveryMap';
 import { passSyncSoon } from '../../lib/playerPass';
 import { sound } from '../../lib/sound';
 import { updateBrezelbach } from '../../lib/brezelbachStore';
@@ -87,47 +86,8 @@ export function DiscoveryTree({ state, device }: { state: BrezelbachState; devic
           </KnsButton>
         )}
       </div>
-      <div className="bzb-tree">
-        {BRANCHES.map((branch) => {
-          const list = DISCOVERIES.filter((d) => d.branch === branch.id).sort((a, b) => a.tier - b.tier);
-          const done = list.filter((d) => discoveryStatus(state, d.id)?.level).length;
-          return (
-            <BranchColumn key={branch.id} branch={branch} list={list} done={done} state={state} queue={queue} pick={pick} />
-          );
-        })}
-      </div>
+      <DiscoveryMap state={state} info={(d) => describe(state, d, queue.indexOf(d.id) + 1)} queue={queue} pick={pick} />
       <p className="bzb-hidden">Wiederholbare Entdeckungen (∞) am Ende jedes Astes gehen bis Stufe {REPEAT_MAX}.</p>
     </KnsSection>
-  );
-}
-
-function BranchColumn({ branch, list, done, state, queue, pick }: { branch: (typeof BRANCHES)[number]; list: Discovery[]; done: number; state: BrezelbachState; queue: string[]; pick: (id: string) => void }) {
-  const ref = useRef<HTMLElement | null>(null);
-  return (
-    <section ref={ref} className="bzb-tree-branch" style={{ paddingLeft: TREE_GUTTER }} aria-label={`Ast ${branch.name}`}>
-      <TreeLines branch={branch.id} state={state} containerRef={ref} />
-      <h3 className="bzb-tree-title">{branch.name}</h3>
-      <p className="bzb-hidden">
-        {branch.text} {done} von {list.length} entdeckt.
-      </p>
-      <KnsList>
-        {list.map((d) => {
-          const info = describe(state, d, queue.indexOf(d.id) + 1);
-          return (
-            <KnsListItem
-              key={d.id}
-              focusId={`discovery:${d.id}`}
-              leading={info.done ? '✅' : info.ready ? '📜' : '🔒'}
-              title={`${d.name}${d.repeatable ? ' ∞' : ''}`}
-              meta={`Ebene ${d.tier} · ${info.meta}`}
-              trailing={info.done ? '✅' : <span className={info.ready ? 'bzb-price' : 'bzb-price bzb-price-short'}>{info.trailing}</span>}
-              disabled={info.done}
-              onActivate={() => pick(d.id)}
-              label={info.label}
-            />
-          );
-        })}
-      </KnsList>
-    </section>
   );
 }

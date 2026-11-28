@@ -100,6 +100,7 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:paketteilen',
   'brett-und-blatt:brezelbach',
   'brett-und-blatt:brezelbach-erfolge',
+  'brett-und-blatt:hof',
 ] as const;
 export const SCOPED_PREFIXES = ['brett-und-blatt:einstellungen:'] as const;
 

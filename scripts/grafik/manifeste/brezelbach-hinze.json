@@ -1,0 +1,23 @@
+{
+  "beschreibung": "#959 (Charge 2), Vorhaben #820: Porträt von Hinze dem Kater (Bewohner im Album). Eine Variante (Flash), Auswahl durch Claude auf Anweisung von Cornelius vom 28.11.2026.",
+  "stil": "Painterly warm baroque oil portrait of a whimsical storybook animal character of a fairy-tale kingdom, in the style of the reference images: warm candlelight, rich fabric textures, dark warm background with subtle damask pattern, warm gold and deep colours, detailed expressive friendly face with a clever twinkle, humorous but dignified, suitable for children. Bust portrait facing the viewer, head and shoulders fully inside the image, centred with space around so it can be cropped to a circle. No text, no letters, no numbers, no watermark.",
+  "ohne": "text, letters, numbers, readable numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, playing-card layout, weapons, scary or aggressive expression",
+  "referenzen": [
+    "packages/games/marketplace/src/ui/figures/herald.webp",
+    "packages/games/marketplace/src/ui/figures/abbot.webp"
+  ],
+  "format": "1:1",
+  "groesse": [
+    256,
+    256
+  ],
+  "qualitaet": 80,
+  "ziel": "apps/web/src/assets/brezelbach/bewohner",
+  "motive": [
+    {
+      "id": "hinze",
+      "titel": "Hinze der Kater",
+      "prompt": "A friendly anthropomorphic tomcat, the court cat of the fairy-tale animal kingdom, ginger fur with a white chest, wearing a small red scarf and a tiny baker's cap, sitting upright with a pleased contented smile and warm golden eyes, a little flour on his whiskers."
+    }
+  ]
+}
