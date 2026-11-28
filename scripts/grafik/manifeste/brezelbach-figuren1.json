@@ -1,0 +1,138 @@
+{
+  "beschreibung": "#959 (Charge 2), Vorhaben #820: Hinze und ein Kätzchen für das Dorfbild und die acht Angestellten der Kette „Holz für die Öfen“ als Symbole der Entdeckungskarte. Je Motiv eine Variante (Flash), Auswahl durch Claude auf Anweisung von Cornelius vom 28.11.2026.",
+  "stil": "Painterly storybook oil illustration of a single small friendly animal character or object in the fairy-tale animal kingdom of Brezelbach, a cosy medieval market village famous for its pretzels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+  "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, hands, scary, aggressive, green on the object itself, background gradient",
+  "format": "1:1",
+  "ziel": "apps/web/src/assets/brezelbach",
+  "groesse": [
+    256,
+    256
+  ],
+  "qualitaet": 80,
+  "referenzen": [
+    "apps/web/src/assets/brezelbach/bewohner/igel.webp",
+    "apps/web/src/assets/brezelbach/brezel.webp"
+  ],
+  "motive": [
+    {
+      "id": "hinze-dorf",
+      "titel": "Hinze im Dorf",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A full-body ginger tomcat with a white chest sitting upright and content on the ground, wearing a small red scarf, tail curled around his paws. Isolated on a plain flat pure green background (#00B140) with nothing else behind it, no village, no buildings, no scenery."
+    },
+    {
+      "id": "kaetzchen-dorf",
+      "titel": "Kätzchen im Dorf",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A tiny playful ginger kitten with big eyes sitting and looking curious, one paw lifted, wearing a tiny red ribbon."
+    },
+    {
+      "id": "entdeckung-oven-1",
+      "titel": "Lehrbub mit dem Holzkorb",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a young hedgehog apprentice boy carrying a wicker basket of firewood on his back."
+    },
+    {
+      "id": "entdeckung-oven-2",
+      "titel": "Holzträgerin",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a strong badger woman carrying a bundle of logs on a wooden shoulder yoke. Isolated on a plain flat pure green background (#00B140) with nothing else behind it, no village, no buildings, no scenery."
+    },
+    {
+      "id": "entdeckung-oven-3",
+      "titel": "Ofenknecht",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a sturdy beaver oven hand with a leather apron stoking a glowing baking oven with a long iron poker."
+    },
+    {
+      "id": "entdeckung-oven-4",
+      "titel": "Holzfuhre vom Köhler",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a small horse-drawn wooden cart stacked high with firewood logs and sacks of charcoal."
+    },
+    {
+      "id": "entdeckung-oven-5",
+      "titel": "Zwei Ofenknechte im Wechsel",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single two cheerful little animal oven hands side by side, one resting on a bench with a sleeping cap, one handing over a log."
+    },
+    {
+      "id": "entdeckung-oven-6",
+      "titel": "Nachtbäcker",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a friendly owl baker in a white baker's hat and nightcap tending bread by lantern light."
+    },
+    {
+      "id": "entdeckung-oven-7",
+      "titel": "Eigenes Holzlager",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a neat covered woodshed with a big stack of split logs, a small lantern hanging from the roof."
+    },
+    {
+      "id": "entdeckung-oven-8",
+      "titel": "Hofholzmeister des Königs",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a dignified old bear royal woodmaster wearing a small gold chain of office and a feathered cap, holding a gold-handled axe."
+    }
+  ]
+}

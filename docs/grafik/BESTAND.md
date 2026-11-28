@@ -9,8 +9,8 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 | Bildordner | WebP | groß | Original im Archiv | Original verloren (vor 12.11.2026) | ohne Original | Manifest | Modell laut THIRD_PARTY.md |
 |---|---:|---:|---:|---:|---:|---|---|
 | `apps/web/src/assets/avatare` | 76 | 76 | 76 |  |  | `avatare` | gemini-3.1-flash-lite-image, November 2026 |
-| `apps/web/src/assets/brezelbach` | 109 |  | 109 |  |  | `brezelbach-dorf`, `brezelbach-feste1`, `brezelbach-gebaeck`, `brezelbach-jahreszeiten`, `brezelbach-krippe`, `brezelbach-nikolaus`, `brezelbach-rang`, `brezelbach-schnee`, `brezelbach-stall`, `brezelbach-stern`, `brezelbach-weg`, `brezelbach-weihnacht`, `brezelbach` | gemini-3.1-flash-image, November 2026 |
-| `apps/web/src/assets/brezelbach/bewohner` | 7 |  | 7 |  |  | `brezelbach-bewohner` | gemini-3.1-flash-image, November 2026 |
+| `apps/web/src/assets/brezelbach` | 119 |  | 119 |  |  | `brezelbach-dorf`, `brezelbach-feste1`, `brezelbach-figuren1`, `brezelbach-gebaeck`, `brezelbach-jahreszeiten`, `brezelbach-krippe`, `brezelbach-nikolaus`, `brezelbach-rang`, `brezelbach-schnee`, `brezelbach-stall`, `brezelbach-stern`, `brezelbach-weg`, `brezelbach-weihnacht`, `brezelbach` | gemini-3.1-flash-image, November 2026 |
+| `apps/web/src/assets/brezelbach/bewohner` | 8 |  | 8 |  |  | `brezelbach-bewohner`, `brezelbach-hinze` | gemini-3.1-flash-image, November 2026 |
 | `apps/web/src/assets/ehrung` | 12 |  | 12 |  |  | `ehrung` | gemini-3-pro-image, November 2026 |
 | `apps/web/src/assets/kulissen` | 26 |  | 26 |  |  | `kulissen-spiele` | gemini-3-pro-image, November 2026 |
 | `apps/web/src/assets/raeume` | 3 |  | 0 | 3 |  | `raeume` | Bildmodell ohne Angabe, November 2026 |
@@ -61,7 +61,7 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 | `packages/ui/src/bots/portraits` | 52 |  | 52 |  |  | `bots` | gemini-3.1-flash-image, November 2026; gemini-3.1-flash-lite-image, November 2026 |
 | `packages/ui/src/cards/backs` | 6 |  | 6 |  |  | `kartenruecken` | gemini-3-pro-image, November 2026 |
 | `packages/ui/src/cards/portraits` | 24 |  | 0 | 24 |  | `bildkarten-deutsch`, `bildkarten` | gemini-3.1-flash-image, November 2026 |
-| **Summe** | **1432** | **76** | **916** | **476** | **40** | | |
+| **Summe** | **1443** | **76** | **927** | **476** | **40** | | |
 
 ## Geplant (Manifest vorhanden, noch keine Bilder)
 

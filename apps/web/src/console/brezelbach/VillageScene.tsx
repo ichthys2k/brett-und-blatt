@@ -2,6 +2,7 @@ import { BUILDINGS, SCENE_ASPECT, STABLE_PLACE, type Parade, buildingRate, level
 import { useMemo, useState } from 'react';
 import { useSeasonEvent } from '../../lib/useSeasonEvent';
 import { useStory } from '../../lib/useStory';
+import { catArt } from './catArt';
 import { buildingImageUrl, buildingSnowUrl, festiveLayerUrl, nativityUrl, villageBackdropUrl, villageRankUrl } from './art';
 
 /*
@@ -109,7 +110,7 @@ export function VillageScene({
           <span className="bzb-scene-cats" role="img" aria-label={cats === 1 ? 'Hinze der Kater sitzt im Dorf' : `Hinze und ${cats - 1} Kätzchen sitzen im Dorf`}>
             {Array.from({ length: Math.min(cats, 6) }, (_, i) => (
               <span key={i} aria-hidden="true">
-                {i === 0 ? '🐈' : '🐱'}
+                {catArt(i > 0)}
               </span>
             ))}
           </span>
