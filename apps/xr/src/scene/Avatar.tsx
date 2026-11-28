@@ -13,6 +13,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { AVATAR_SCALE, followYaw, gaitFor, headTurn, pitchOf, yawOf, type Gait } from '../avatar-rig';
 import { figureModel, type FigureId } from '../figures';
+import { talkNod } from '../voice-room';
 import { modelUrl } from './Model';
 
 /** Was der Avatar in jedem Bild braucht (im Koordinatensystem seiner Elterngruppe). */
@@ -23,6 +24,8 @@ export interface AvatarInput {
   left: Vector3 | null;
   right: Vector3 | null;
   seated: boolean;
+  /** Pegel der Stimme (T6, 0…1): Kopf nickt leicht beim Sprechen (die Figuren haben keinen Mund). */
+  talk?: number;
   /** Geste (T5): einmal abspielen, sobald sich `at` ändert. */
   emote?: { clip: string; at: number } | null;
 }
@@ -99,7 +102,7 @@ export function Avatar({ figure, input }: { figure: FigureId; input: () => Avata
     const turn = headTurn(headYaw, s.bodyYaw, pitchOf(d.headQuat));
     if (rig.head) {
       rig.head.rotation.y += turn.yaw;
-      rig.head.rotation.x += -turn.pitch;
+      rig.head.rotation.x += -turn.pitch + talkNod(d.talk ?? 0, performance.now() / 1000);
     }
     g.updateMatrixWorld(true);
     for (const [arm, hand] of [

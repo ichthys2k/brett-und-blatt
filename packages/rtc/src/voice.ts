@@ -27,6 +27,11 @@ export class VoiceChat {
   private stream: MediaStream | null = null;
   private outputs = new Map<string, HTMLAudioElement>();
   private analysers = new Map<string, AnalyserNode>();
+  /** Zusätzliche Lautstärke je Sprecher (Tischgespräch, VR-Taverne T6), 0…1. */
+  private audible = new Map<string, number>();
+  /** Abschwächung mit dem Abstand für räumliche Stimmen. */
+  private distance = { ref: 1.2, rolloff: 0.5 };
+  private levelBuffer = new Float32Array(512);
   private context: AudioContext | null = null;
   /** Räumlicher Ton (#381): je Mitspieler Quelle → Verstärker → Panner; Ort setzt die Oberfläche. */
   private spatialOn = false;
@@ -140,9 +145,43 @@ export class VoiceChat {
   silence(id: string, silenced: boolean): void {
     const output = this.outputs.get(id);
     if (output && !this.nodes.has(id)) output.muted = silenced;
-    const node = this.nodes.get(id);
-    if (node) node.gain.gain.value = silenced ? 0 : 1;
     this.set({ silenced: silenced ? [...new Set([...this.state.silenced, id])] : this.state.silenced.filter((x) => x !== id) });
+    this.applyGain(id);
+  }
+
+  /** Zusätzliche Lautstärke einer Stimme (0…1), z. B. Murmeln von anderen Tischen (VR-Taverne T6). */
+  setAudible(id: string, factor: number): void {
+    const f = Math.min(1, Math.max(0, factor));
+    if (this.audible.get(id) === f) return;
+    this.audible.set(id, f);
+    this.applyGain(id);
+  }
+
+  /** Abschwächung mit dem Abstand (Web Audio „inverse“) für alle räumlichen Stimmen. */
+  setDistance(ref: number, rolloff: number): void {
+    this.distance = { ref, rolloff };
+    for (const node of this.nodes.values()) {
+      node.panner.refDistance = ref;
+      node.panner.rolloffFactor = rolloff;
+    }
+  }
+
+  /** Aktueller Pegel einer Stimme (0…1, Effektivwert), etwa für Kopfbewegungen beim Sprechen. */
+  level(id: string): number {
+    const analyser = this.analysers.get(id);
+    if (!analyser) return 0;
+    analyser.getFloatTimeDomainData(this.levelBuffer);
+    let sum = 0;
+    for (const v of this.levelBuffer) sum += v * v;
+    return Math.sqrt(sum / this.levelBuffer.length);
+  }
+
+  private applyGain(id: string): void {
+    const value = this.state.silenced.includes(id) ? 0 : (this.audible.get(id) ?? 1);
+    const node = this.nodes.get(id);
+    if (node) node.gain.gain.value = value;
+    const output = this.outputs.get(id);
+    if (output && !node) output.volume = value;
   }
 
   /** Ton eines anderen Geräts (aus RtcMesh.onAudio). Nur abspielen, solange man selbst mitspricht. */
@@ -176,13 +215,13 @@ export class VoiceChat {
     if (spatial && this.context) {
       const source = this.context.createMediaStreamSource(stream);
       const gain = this.context.createGain();
-      gain.gain.value = silenced ? 0 : 1;
+      gain.gain.value = silenced ? 0 : (this.audible.get(id) ?? 1);
       const panner = this.context.createPanner();
       panner.panningModel = 'HRTF';
       panner.distanceModel = 'inverse';
-      // Sanfte Abschwächung: am Tisch soll niemand zu leise werden.
-      panner.refDistance = 1.2;
-      panner.rolloffFactor = 0.5;
+      // Abschwächung mit dem Abstand: früher sanft am Tisch, in der Taverne nach `setDistance` (T6).
+      panner.refDistance = this.distance.ref;
+      panner.rolloffFactor = this.distance.rolloff;
       const at = this.spots.get(id) ?? [0, 1.2, 0];
       panner.positionX.value = at[0];
       panner.positionY.value = at[1];
