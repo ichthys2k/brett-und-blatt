@@ -30,7 +30,7 @@ export function BaukastenTable({ game, onMove }: { game: GameMessage; onMove: (m
   return (
     <TableHostProvider value={host}>
       <group position={[TABLE_CENTER[0], TOP, TABLE_CENTER[2]]}>
-        <TableView spec={spec} labels={game.moveLabels} onMove={(i) => onMove(game.legalMoves[i])} />
+        <TableView spec={spec} labels={spec.secretMoves ? undefined : game.moveLabels} onMove={(i, set) => onMove(set ? { ...(game.legalMoves[i] as object), [set.field]: set.value } : game.legalMoves[i])} />
       </group>
     </TableHostProvider>
   );

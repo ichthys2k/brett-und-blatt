@@ -621,6 +621,9 @@ importers:
       '@brett-und-blatt/game-speed':
         specifier: workspace:*
         version: link:../../packages/games/speed
+      '@brett-und-blatt/game-symbol-match':
+        specifier: workspace:*
+        version: link:../../packages/games/symbol-match
       '@brett-und-blatt/game-tic-tac-toe':
         specifier: workspace:*
         version: link:../../packages/games/tic-tac-toe

@@ -6,7 +6,6 @@
  * Der Server prüft den Zug wie jeden anderen. Ohne three.js, damit Tests es prüfen können.
  */
 import type { GameMessage } from '@brett-und-blatt/online';
-import { buildCards, symbolText, type Order, type SymbolSet } from '../../../../packages/games/symbol-match/src/deck';
 
 export type InputSpec =
   | { kind: 'number'; prompt: string; make: (value: number) => unknown }
@@ -16,7 +15,6 @@ export type InputSpec =
   | { kind: 'numbers'; prompt: string; slots: (number | null)[]; height: number; scale: number; make: (values: number[]) => unknown }
   | { kind: 'order'; prompt: string; items: string[]; make: (order: number[]) => unknown }
   | { kind: 'calc'; prompt: string; cards: number[]; make: (steps: { a: number; op: string; b: number }[], finalIndex: number) => unknown }
-  | { kind: 'symbols'; prompt: string; center: string[]; targets: { seat: number; name: string; symbols: { label: string; move: unknown }[] }[] };
 
 export interface InputPlan {
   spec: InputSpec;
@@ -100,30 +98,6 @@ export function inputPlan(game: GameMessage): InputPlan | null {
       if (!types.has('submit')) return null;
       const v = view as { cards: number[]; target: number };
       return { spec: { kind: 'calc', prompt: `Ziel: ${v.target}`, cards: v.cards, make: (steps, finalIndex) => ({ type: 'submit', steps, finalIndex }) }, hide: ['submit'] };
-    }
-    case 'symbol-match': {
-      if (!types.has('claim')) return null;
-      const v = view as { center: number | null; options: { mode?: string; order: Order; symbols: SymbolSet }; players: { top: number | null }[] };
-      const center = v.options.mode === 'hotPotato' ? (v.players[me]?.top ?? null) : v.center;
-      if (center === null) return null;
-      const cards = buildCards(v.options.order);
-      const targets = [...new Set(game.legalMoves.map((m) => (m as { target: number }).target))];
-      return {
-        spec: {
-          kind: 'symbols',
-          prompt: 'Welches Symbol ist auf beiden Karten?',
-          center: (cards[center] ?? []).map((s) => symbolText(v.options.symbols, s, center)),
-          targets: targets.map((seat) => {
-            const top = v.players[seat]?.top ?? null;
-            return {
-              seat,
-              name: seat === me ? 'Deine Karte' : (game.seats[seat]?.name ?? `Platz ${seat + 1}`),
-              symbols: top === null ? [] : (cards[top] ?? []).map((symbol) => ({ label: symbolText(v.options.symbols, symbol, top), move: { type: 'claim', symbol, center, target: seat, top } })),
-            };
-          }),
-        },
-        hide: ['claim'],
-      };
     }
   }
   return null;

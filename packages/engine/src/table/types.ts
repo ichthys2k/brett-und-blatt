@@ -357,6 +357,12 @@ export interface TableAction {
   path: Spot[];
   /** Index in `legalMoves`. */
   move: number;
+  /**
+   * Freie Wahl (Fix gefunden!, S5b #968): Die Handlung steht für den Zug mit diesem Wert statt des Wertes in
+   * `legalMoves[move]`, etwa ein anderes Symbol als das gemeinsame. Gesendet wird `{ ...legalMoves[move], [field]: value }`.
+   * Mehrere Handlungen dürfen sich dann denselben Zug teilen (je Wert eine). Nur für Spiele, die solche Züge zulassen.
+   */
+  set?: { field: string; value: number };
 }
 
 /** Was eine Darstellung braucht, um einen Tisch zu zeichnen und bedienbar zu machen. */
@@ -366,6 +372,11 @@ export interface TableSpec {
   actions: TableAction[];
   /** Kurzer Hinweis, was gerade zu tun ist, oder ein Zustand neben der Ablage („Wunschfarbe ♥“). */
   hint?: string;
+  /**
+   * Die Zugtexte (`describeMove`) würden die Lösung verraten (Fix gefunden!: „🐶 auf Platz 2“ nennt das gemeinsame
+   * Symbol): Die Darstellung gibt sie nicht aus (Bildschirmleser, Hinweise), sondern nur „Symbol zeigen“.
+   */
+  secretMoves?: boolean;
   /** Sitzordnung, damit die Darstellung die anderen Plätze um den Tisch setzt (Kartenspiele). */
   seating?: { count: number; me: number | null };
   /**
