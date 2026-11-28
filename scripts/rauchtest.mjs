@@ -402,9 +402,13 @@ try {
       const undo = page3d.getByRole('button', { name: /Zug zurück/ }).first();
       const undoBefore = (await undo.count()) > 0 && (await undo.isEnabled());
       await page3d.locator('.bub-3d-table').focus();
-      await page3d.keyboard.press('ArrowUp');
-      await page3d.keyboard.press('Enter');
-      await sleep(2500);
+      // Zweimal: Manche Züge brauchen zwei Schritte (Bube, dann Wunschfarbe darüber).
+      for (let k = 0; k < 2; k++) {
+        await page3d.keyboard.press('ArrowUp');
+        await page3d.keyboard.press('Enter');
+        await sleep(1200);
+      }
+      await sleep(1300);
       const after = await moves.allTextContents();
       // Bei gleichen Zugtexten (Vier in einer Reihe: wieder „Spalte 1 … 7“) zeigt „Zug zurück“, dass gezogen wurde.
       const undoAfter = (await undo.count()) > 0 && (await undo.isEnabled());

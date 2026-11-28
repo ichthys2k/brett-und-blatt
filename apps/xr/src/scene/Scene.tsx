@@ -635,7 +635,8 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
   const boardMoves = useMemo(
     () => {
       if (!game) return new Set<number>();
-      const table = tableFor(game);
+      // Nur Brettspiele des Baukastens bieten alle Züge selbst an; Kartenspiele (S4a) weiter über den Kartentisch.
+      const table = hasTable(game.gameId) ? tableFor(game) : null;
       const handled = table ? new Set(table.actions.map((a) => a.move)) : isBoardGame(game.gameId) ? boardMoveIndexes(game.gameId, game.legalMoves) : isCardGame(game.gameId) ? cardMoveIndexes(game.legalMoves) : new Set<number>();
       // Beispielzüge zu Spielen mit eigener Eingabe (#358) stehen nicht im Fenster.
       for (const i of hiddenMoveIndexes(game)) handled.add(i);

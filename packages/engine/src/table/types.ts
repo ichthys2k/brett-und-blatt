@@ -74,14 +74,60 @@ export interface SupplyZone {
   piece: PieceLook;
 }
 
-/** Knöpfe am Tisch (z. B. „Scheibe unten herausziehen“); Stelle i ist Knopf i. */
+/**
+ * Knöpfe am Tisch (z. B. „Scheibe unten herausziehen“, Wunschfarbe, „Mau!“); Stelle i ist Knopf i.
+ * Ohne `at` legt die Darstellung die Knöpfe in eine Reihe vor den eigenen Platz.
+ */
 export interface ButtonsZone {
   kind: 'buttons';
   id: string;
-  buttons: { label: string; at: [number, number, number] }[];
+  buttons: { label: string; at?: [number, number, number] }[];
 }
 
-export type Zone = GridZone | PointsZone | RackZone | SupplyZone | ButtonsZone;
+// --- Karten (S4, #967) -------------------------------------------------------
+
+/** Die eigene Hand; Karte i liegt an Stelle i (Objekte mit `kind: 'card'`). */
+export interface HandZone {
+  kind: 'hand';
+  id: string;
+  owner: number;
+}
+
+/** Offener Stapel (Ablage); die oberste Karte ist Objekt an Stelle 0, `count` zählt alle Karten. */
+export interface PileZone {
+  kind: 'pile';
+  id: string;
+  at: [number, number];
+  count: number;
+}
+
+/** Verdeckter Nachziehstapel; Stelle 0 = „vom Stapel ziehen“. */
+export interface StockZone {
+  kind: 'stock';
+  id: string;
+  at: [number, number];
+  count: number;
+}
+
+/** Offene Reihe in der Tischmitte (Farbreihe, Gemeinschaftskarten); Karte i an Stelle i. */
+export interface RowZone {
+  kind: 'row';
+  id: string;
+  at: [number, number];
+}
+
+/**
+ * Hand eines anderen Platzes: `count` Karten, verdeckt; offen gezeigte Karten sind Objekte.
+ * Stelle i = i-te Karte dieser Hand (zum Ziehen aus fremder Hand, Schwarzer Peter).
+ */
+export interface SeatHandZone {
+  kind: 'seat-hand';
+  id: string;
+  seat: number;
+  count: number;
+}
+
+export type Zone = GridZone | PointsZone | RackZone | SupplyZone | ButtonsZone | HandZone | PileZone | StockZone | RowZone | SeatHandZone;
 
 /** Aussehen eines Spielsteins; die Darstellung wählt Form und Farbe danach. */
 export interface PieceLook {
@@ -91,13 +137,37 @@ export interface PieceLook {
   color: 'light' | 'dark' | 'red' | 'yellow' | 'green';
 }
 
-/** Ein Ding auf dem Tisch mit fester Kennung (für Animationen, Umwerfen, Aufräumen). */
-export interface TableObject extends PieceLook {
+/** Bild einer Kartenvorderseite (Text und Farben); die Darstellung malt daraus die Karte. */
+export interface CardFace {
+  /** Großes Zeichen in der Mitte, z. B. „♥“, „7“ oder „+2“. */
+  center: string;
+  /** Ecke oben links, z. B. „A♥“. */
+  corner: string;
+  color: string;
+  background: string;
+}
+
+/** Ein Spielstein mit fester Kennung (für Animationen, Umwerfen, Aufräumen). */
+export interface PieceObject extends PieceLook {
+  kind?: 'piece';
   id: string;
   spot: Spot;
   /** Hervorhebung: Gewinnreihe, zuletzt gezogen. */
   mark?: 'win' | 'last';
 }
+
+/** Eine Karte mit fester Kennung; `face: null` = Rückseite (nie ein verdeckter Wert). */
+export interface CardObject {
+  kind: 'card';
+  id: string;
+  spot: Spot;
+  face: CardFace | null;
+  mark?: 'win' | 'last';
+}
+
+export type TableObject = PieceObject | CardObject;
+
+export const isCard = (o: TableObject): o is CardObject => o.kind === 'card';
 
 /**
  * Handlungsvokabular (Plan 3.1). S1 nutzt `tap` (antippen) und `move` (ziehen und ablegen bzw.
@@ -122,8 +192,10 @@ export interface TableSpec {
   zones: Zone[];
   objects: TableObject[];
   actions: TableAction[];
-  /** Kurzer Hinweis, was gerade zu tun ist. */
+  /** Kurzer Hinweis, was gerade zu tun ist, oder ein Zustand neben der Ablage („Wunschfarbe ♥“). */
   hint?: string;
+  /** Sitzordnung, damit die Darstellung die anderen Plätze um den Tisch setzt (Kartenspiele). */
+  seating?: { count: number; me: number | null };
 }
 
 /** Tischbeschreibung eines Spiels: aus Sicht, erlaubten Zügen und eigenem Platz. */

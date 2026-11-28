@@ -14,7 +14,8 @@ import grossesEinmaleinsText from '../../../../content/paare/grosses-einmaleins.
 import kopfrechnenText from '../../../../content/paare/kopfrechnen.txt';
 import teilbarkeitText from '../../../../content/paare/teilbarkeit.txt';
 import tiereText from '../../../../content/paare/tiere.txt';
-import { pairsPackFromText } from '@brett-und-blatt/engine';
+import { isCard, pairsPackFromText, type TableSpec } from '@brett-und-blatt/engine';
+import { tableFor } from '../tables';
 
 const brueche = pairsPackFromText(bruecheText, 'paare/brueche');
 const einmaleins = pairsPackFromText(einmaleinsText, 'paare/einmaleins');
@@ -220,9 +221,40 @@ export function trickCounts(game: GameMessage): number[] | null {
   return counts.some((n) => n > 0) ? counts : null;
 }
 
+/**
+ * Tisch-Baukasten (S4, #967): Spiele mit eigener Tischbeschreibung (`src/tisch.ts`) liefern die Karten
+ * selbst; hier wird sie in das Format des Kartentischs übersetzt. Die übrigen Spiele lesen weiter unten.
+ */
+export function cardViewFromTable(spec: TableSpec): CardView {
+  const cardsIn = (zone: string) => spec.objects.filter(isCard).filter((o) => o.spot.zone === zone).sort((a, b) => a.spot.at - b.spot.at);
+  const hand = spec.zones.find((z) => z.kind === 'hand');
+  const drawZones = new Set(spec.actions.filter((a) => a.kind === 'draw-from').map((a) => a.path[0]!.zone));
+  const drawFrom = spec.zones.find((z) => z.kind === 'seat-hand' && drawZones.has(z.id));
+  return {
+    hand: hand ? cardsIn(hand.id).flatMap((o) => (o.face ? [{ id: o.id, face: o.face }] : [])) : [],
+    piles: spec.zones.flatMap((z) => (z.kind === 'pile' ? [cardsIn(z.id)[0]?.face ?? null] : [])),
+    trick: [],
+    rows: spec.zones.flatMap((z) => {
+      if (z.kind !== 'row') return [];
+      const faces = cardsIn(z.id).flatMap((o) => (o.face ? [o.face] : []));
+      return faces.length ? [faces] : [];
+    }),
+    stock: spec.zones.reduce((n, z) => n + (z.kind === 'stock' ? z.count : 0), 0),
+    others: spec.zones.flatMap((z) => {
+      if (z.kind !== 'seat-hand') return [];
+      const open = cardsIn(z.id).flatMap((o) => (o.face ? [o.face] : []));
+      return [{ seat: z.seat, count: open.length ? 0 : z.count, ...(open.length ? { open } : {}) }];
+    }),
+    ...(drawFrom?.kind === 'seat-hand' ? { drawFrom: drawFrom.seat } : {}),
+    ...(spec.hint ? { note: spec.hint } : {}),
+  };
+}
+
 export function readCardView(game: GameMessage): CardView | null {
   const me = game.yourSeat;
   const view = game.view as Record<string, unknown>;
+  const spec = tableFor(game);
+  if (spec) return cardViewFromTable(spec);
   switch (game.gameId) {
     case 'mau-mau': {
       const v = view as { hands: string[][]; discard: string[]; stock: string[]; activeSuit?: string; options?: { deckStyle?: string } };
