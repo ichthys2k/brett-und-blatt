@@ -737,7 +737,7 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
         {shown?.gameId === 'maexle' && <MaexleBoard game={shown} onMove={moveByValue} />}
         {shown?.gameId === 'pairs' && <PairsBoard game={shown} onMove={moveByValue} />}
         {shown?.gameId === 'low-flight' && <LowFlightBoard key={`${shown.round}-${shown.version}`} game={shown} onMove={moveByValue} />}
-        {shown && !isBoardGame(shown.gameId) && !isCardGame(shown.gameId) && !(playing && inputPlan(playing)) && <Tafel game={shown} />}
+        {shown && !isBoardGame(shown.gameId) && !isCardGame(shown.gameId) && !hasTable(shown.gameId) && !(playing && inputPlan(playing)) && <Tafel game={shown} />}
         {playing && <InputDesk game={playing} onMove={(move) => {
           pulse('move');
           send({ type: 'move', version: playing.version, move });

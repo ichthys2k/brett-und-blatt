@@ -16,6 +16,7 @@
     "@brett-und-blatt/game-binokel": "workspace:*",
     "@brett-und-blatt/game-black-peter": "workspace:*",
     "@brett-und-blatt/game-doppelkopf": "workspace:*",
+    "@brett-und-blatt/game-drachenspiel": "workspace:*",
     "@brett-und-blatt/game-elevens": "workspace:*",
     "@brett-und-blatt/game-four-in-a-row": "workspace:*",
     "@brett-und-blatt/game-mau-mau": "workspace:*",

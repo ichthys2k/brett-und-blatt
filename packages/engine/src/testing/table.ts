@@ -52,6 +52,12 @@ function spotSize(zone: Zone, spec: TableSpec): number {
       return Number.MAX_SAFE_INTEGER;
     case 'buttons':
       return zone.buttons.length;
+    case 'arena':
+      return zone.slots;
+    case 'hero':
+      return 1;
+    case 'mana':
+      return 0;
   }
 }
 
@@ -76,6 +82,8 @@ export function checkTable(spec: TableSpec, moves: readonly unknown[], offTable:
     ids.add(o.id);
     validSpot(o.spot, `Objekt ${o.id}`);
   }
+  // Figuren stehen nur auf Sockeln (Kampftisch).
+  for (const o of spec.objects) if (o.kind === 'figure' && zones.get(o.spot.zone)?.kind !== 'arena') fail(`Figur ${o.id} steht nicht auf einem Sockel${at}`);
   // Karten: verdeckte Karten haben kein Bild, fremde Hände zeigen nur, was offen liegt.
   for (const o of spec.objects) {
     if (o.kind === 'card' && o.face && (typeof o.face.center !== 'string' || typeof o.face.corner !== 'string')) fail(`Karte ${o.id} hat ein unvollständiges Bild${at}`);

@@ -278,6 +278,39 @@ S4 ist geteilt: **S4a** bringt die Karten-Bausteine und drei Spiele mit verschie
 - **Geprüft:** Tests (`tests/xr-karten.test.ts` prüft je Kartenspiel, dass jeder Zug am Tisch liegt), Vertragstests aller Kartenspiele. In der VR-App im Browser: Poker (Tafeln, Marken) und Skat (Reizen über die Tafel).
 - **Nicht geprüft:** in der Quest mit Hand und Strahl, Präsident mit Mehrkartenwahl in der Brille.
 
+## 6f. Stand S8 Drachenspiel (#971, 28.11.2026)
+
+- **Neue Bausteine im Baukasten** (`packages/engine/src/table/types.ts`):
+  - Zonen `arena` (Sockelreihe eines Platzes, Stelle i = Sockel i), `hero` (Held als Wappenschild; Stelle 0 = Angreifer oder Ziel; Leben, Rüstung, Angriff mit Rüstzeug) und `mana` (Kristalle, nur zum Ansehen).
+  - Objektart `figure` (Tier mit Bild, Name, Angriff, Leben und sichtbaren Fähigkeiten `taunt`, `bubble`, `stealth`, `poison`, `frozen`, `asleep`, `building`), Handlungsart `attack`.
+  - `isFigure`, `isPiece`. Der Vertragstest prüft, dass Figuren nur auf Sockeln stehen.
+- **`tisch3d`** (`src/arena.tsx`, getestet in `test/arena.test.ts`):
+  - Steinsockel; Tiere als aufrechte Aufsteller mit Bild, darunter Angriff (gelb) und Leben (rot, beschädigt mit hellerer Zahl).
+  - Fähigkeiten sichtbar: Schild davor (Spott), Blase, halb durchsichtig (getarnt), Eisschleier, Giftperle, 💤.
+  - Held als Wappenschild, Mana-Kristalle in einer Halterung.
+  - Figuren und Held lassen sich greifen und auf ein Ziel ziehen. Freie Sockel leuchten als Ziel.
+  - Knöpfe ohne feste Lage werden über alle Knopfgruppen durchgezählt (vorher lagen „Ausspielen“ und „Zug beenden“ übereinander). Beim Kampftisch stehen sie als Spalte links neben den Sockeln.
+- **`packages/games/drachenspiel/src/tisch.ts`:**
+  - Handkarte → freier Sockel (Tier) bzw. → Ziel (Zauber, Kampfschrei). Ohne Ziel (Zauber, Falle, Auftrag) endet der Weg mit „Ausspielen“.
+  - Tier oder Held mit Rüstzeug → Ziel heißt angreifen.
+  - Startkarten tauschen: Karten in beliebiger Reihenfolge antippen (`unordered`), dann „Fertig (gewählte tauschen)“.
+  - Deckwahl, Zug beenden, Hauskraft, Wahl, Tauschen und Bau nutzen sind Knöpfe mit Zugtext.
+  - Gegnerhand nur als Rückseiten.
+- **Formate:** Web-3D von selbst (Knopf „3D“). In der VR-App über `TABLES` (`apps/xr/src/tables.ts`); die Spieltafel entfällt dort, das Fenster zeigt keine Züge mehr.
+- **Web-3D füllt die Spielfläche** (`.bub-3d-table` mit `height: 100%` statt fester 78 vh).
+- **Geprüft:**
+  - Vertragstest über 6 Zufallspartien.
+  - Rauchtest mit 3D-Teil.
+  - Im Web-3D eine Partie gegen den Bot über 14 Züge: Deckwahl, Tauschen, Tiere ausspielen, Angriffe auf den Helden.
+  - In der VR-App im Browser: Deckwahl per Klick, Kartentausch.
+- **Offen:**
+  - Großansicht der Karten mit Name, Werten und Regeltext. Die Karten zeigen bisher nur Bild und Kosten; in 2D gibt es die Großansicht.
+  - Sprung- und Schadenszahl-Animation beim Angriff.
+  - Glocke statt Knopf zum Zugende.
+  - Wegwischen beim Tauschen.
+  - Gemalte Wappentiere statt Emojis.
+  - Online-Partie mit zwei Geräten; Quest.
+
 ## 7. Entscheidungen (Cornelius, 28.11.2026)
 
 | Frage | Entscheidung |

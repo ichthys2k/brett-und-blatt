@@ -141,7 +141,42 @@ export interface ChipsZone {
   amount: number;
 }
 
-export type Zone = GridZone | PointsZone | RackZone | SupplyZone | ButtonsZone | HandZone | PileZone | StockZone | RowZone | SeatHandZone | TrickZone | ChipsZone;
+// --- Kampftisch (S8, #971): Sockel mit Figuren, Helden, Mana ------------------
+
+/**
+ * Sockelreihe eines Platzes (Kampftisch): Stelle i = Sockel i. Figuren (`kind: 'figure'`) stehen auf
+ * belegten Sockeln; ein freier Sockel ist Ziel, um eine Karte als Figur auszuspielen.
+ */
+export interface ArenaZone {
+  kind: 'arena';
+  id: string;
+  seat: number;
+  slots: number;
+}
+
+/** Held eines Platzes als Wappenschild; Stelle 0 = der Held selbst (Angreifer oder Ziel). */
+export interface HeroZone {
+  kind: 'hero';
+  id: string;
+  seat: number;
+  emoji: string;
+  health: number;
+  maxHealth: number;
+  armor?: number;
+  /** Angriff mit Rüstzeug, falls er gerade angreifen kann. */
+  attack?: number;
+}
+
+/** Mana eines Platzes als Kristalle: `mana` von `max` leuchten. Nur zum Ansehen (keine Stellen). */
+export interface ManaZone {
+  kind: 'mana';
+  id: string;
+  seat: number;
+  mana: number;
+  max: number;
+}
+
+export type Zone = GridZone | PointsZone | RackZone | SupplyZone | ButtonsZone | HandZone | PileZone | StockZone | RowZone | SeatHandZone | TrickZone | ChipsZone | ArenaZone | HeroZone | ManaZone;
 
 /** Aussehen eines Spielsteins; die Darstellung wählt Form und Farbe danach. */
 export interface PieceLook {
@@ -181,15 +216,35 @@ export interface CardObject {
   from?: number;
 }
 
-export type TableObject = PieceObject | CardObject;
+/** Sichtbare Fähigkeit einer Figur (Kampftisch): Schild davor, Blase, halb durchsichtig, Funken, Eis, schläft. */
+export type FigureTrait = 'taunt' | 'bubble' | 'stealth' | 'poison' | 'frozen' | 'asleep' | 'building';
+
+/** Figur auf einem Sockel (Kampftisch, S8): Tier mit Bild, Angriff und Leben. */
+export interface FigureObject {
+  kind: 'figure';
+  id: string;
+  spot: Spot;
+  emoji: string;
+  name: string;
+  attack: number;
+  health: number;
+  maxHealth: number;
+  traits?: FigureTrait[];
+  mark?: 'win' | 'last';
+}
+
+export type TableObject = PieceObject | CardObject | FigureObject;
 
 export const isCard = (o: TableObject): o is CardObject => o.kind === 'card';
+export const isFigure = (o: TableObject): o is FigureObject => o.kind === 'figure';
+/** Spielstein (Brettspiele): weder Karte noch Figur. */
+export const isPiece = (o: TableObject): o is PieceObject => o.kind === undefined || o.kind === 'piece';
 
 /**
  * Handlungsvokabular (Plan 3.1). S1 nutzt `tap` (antippen) und `move` (ziehen und ablegen bzw.
  * nacheinander antippen); die übrigen Arten kommen mit den nächsten Schritten.
  */
-export type ActionKind = 'tap' | 'move' | 'play-card' | 'take' | 'roll' | 'peek' | 'flip' | 'draw-from' | 'slap' | 'choose' | 'enter' | 'point';
+export type ActionKind = 'tap' | 'move' | 'play-card' | 'take' | 'roll' | 'peek' | 'flip' | 'draw-from' | 'slap' | 'choose' | 'enter' | 'point' | 'attack';
 
 /**
  * Eine Handlung = genau ein erlaubter Zug. `path` sind die Stellen, die man nacheinander wählt

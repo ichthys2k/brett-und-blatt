@@ -12,6 +12,7 @@ import { table as mauMau } from '@brett-und-blatt/game-mau-mau/tisch';
 import { table as uno } from '@brett-und-blatt/game-uno/tisch';
 import { table as skat } from '@brett-und-blatt/game-skat/tisch';
 import { table as doppelkopf } from '@brett-und-blatt/game-doppelkopf/tisch';
+import { table as drachenspiel } from '@brett-und-blatt/game-drachenspiel/tisch';
 import { table as schafkopf } from '@brett-und-blatt/game-schafkopf/tisch';
 import { table as binokel } from '@brett-und-blatt/game-binokel/tisch';
 import { table as president } from '@brett-und-blatt/game-president/tisch';
@@ -20,11 +21,13 @@ import { table as poker } from '@brett-und-blatt/game-poker/tisch';
 import { table as mill } from '@brett-und-blatt/game-mill/tisch';
 import { table as ticTacToe } from '@brett-und-blatt/game-tic-tac-toe/tisch';
 
-/** Brettspiele: gezeichnet vom Baukasten (`BaukastenTable`). */
+/** Brettspiele und Kampftisch: gezeichnet vom Baukasten (`BaukastenTable`). */
 export const TABLES: Record<string, TableOf> = {
   'tic-tac-toe': ticTacToe as TableOf,
   'four-in-a-row': fourInARow as TableOf,
   mill: mill as TableOf,
+  // Kampftisch (S8, #971): Sockel, Figuren, Helden, Mana; ersetzt die Spieltafel.
+  drachenspiel: drachenspiel as TableOf,
 };
 
 /**

@@ -531,6 +531,9 @@ importers:
       '@brett-und-blatt/game-doppelkopf':
         specifier: workspace:*
         version: link:../../packages/games/doppelkopf
+      '@brett-und-blatt/game-drachenspiel':
+        specifier: workspace:*
+        version: link:../../packages/games/drachenspiel
       '@brett-und-blatt/game-elevens':
         specifier: workspace:*
         version: link:../../packages/games/elevens

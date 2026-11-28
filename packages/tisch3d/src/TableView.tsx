@@ -6,9 +6,10 @@
  * Was je Format verschieden ist (Greifen mit Hand oder Maus, Umwerfen, Knöpfe, Vibration), bringt
  * die App als `TableHost` mit. Ursprung ist die Mitte der Tischplatte, +z zeigt zum eigenen Platz.
  */
-import { drop, dropTargets, highlighted, isCard, nextSpots, select, selectionSets, spotKey, type CardObject, type PieceLook, type PieceObject, type SelectResult, type Spot, type TableSpec, type Zone } from '@brett-und-blatt/engine';
+import { drop, dropTargets, highlighted, isCard, isFigure, isPiece, nextSpots, select, selectionSets, spotKey, type CardObject, type FigureObject, type PieceLook, type PieceObject, type SelectResult, type Spot, type TableSpec, type Zone } from '@brett-und-blatt/engine';
 import { createContext, useContext, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
-import { CARD_H, CardMesh, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
+import { FigureMesh, HeroMesh, ManaCrystals, Socket, arenaSlot, heroSpot, manaSpot } from './arena';
+import { CARD_H, CardMesh, buttonSlot, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
 import { BOARD_TOP, RACK_BASE, RACK_Z, rackColumnX, spotPosition, stepFocus, type FocusDirection, type FocusPoint, type Vec3 } from './layout';
 
 export interface GrabTarget {
@@ -318,9 +319,21 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
     const i = key.lastIndexOf(':');
     return { zone: key.slice(0, i), at: Number(key.slice(i + 1)) };
   };
+  const arena = zones.some((z) => z.kind === 'arena');
+  // Knöpfe ohne feste Lage, über alle Knopfgruppen durchgezählt (sonst lägen „Ausspielen“ und „Zug beenden“ übereinander).
+  const floating = new Map<string, number>();
+  for (const z of zones) if (z.kind === 'buttons') z.buttons.forEach((b, i) => !b.at && floating.set(spotKey({ zone: z.id, at: i }), floating.size));
+  /** Lage einer Stelle auf dem Kampftisch (Sockel, Held, Knöpfe als Spalte links neben den Sockeln), sonst `null`. */
+  const arenaPos = (zone: Zone, at: number): Vec3 | null => {
+    if (zone.kind === 'arena') return arenaSlot(zone, at, spec);
+    if (zone.kind === 'hero') return heroSpot(zone, spec);
+    if (zone.kind === 'buttons' && arena && !zone.buttons[at]?.at) return [-0.44, 0.05, -0.12 + (floating.get(spotKey({ zone: zone.id, at })) ?? 0) * 0.05];
+    if (zone.kind === 'buttons' && !zone.buttons[at]?.at) return buttonSlot(floating.get(spotKey({ zone: zone.id, at })) ?? at, floating.size);
+    return null;
+  };
   const targetPos = (spot: Spot): Vec3 => {
     const zone = zoneById.get(spot.zone);
-    return zone ? (cardSpotPosition(zone, spot.at, spec) ?? spotPosition(zone, spot.at, true)) : [0, 0, 0];
+    return zone ? (arenaPos(zone, spot.at) ?? cardSpotPosition(zone, spot.at, spec) ?? spotPosition(zone, spot.at, true)) : [0, 0, 0];
   };
 
   // Räumlicher Fokus (S2): alles, was man gerade antippen kann – Ziele, wählbare Steine, Knöpfe.
@@ -332,7 +345,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
     const zone = zoneById.get(spot.zone);
     if (seenFocus.has(key) || !zone || zone.kind === 'supply') return;
     seenFocus.add(key);
-    const [x, y, z] = zone.kind === 'rack' ? spotPosition(zone, spot.at, true) : occupied.has(key) && !cardSpotPosition(zone, spot.at, spec) ? spotPosition(zone, spot.at) : targetPos(spot);
+    const [x, y, z] = zone.kind === 'rack' ? spotPosition(zone, spot.at, true) : occupied.has(key) && !cardSpotPosition(zone, spot.at, spec) && !arenaPos(zone, spot.at) ? spotPosition(zone, spot.at) : targetPos(spot);
     focusPoints.push({ key, x, z: zone.kind === 'rack' ? -y : z });
   };
   for (const s of lit) addFocus(s);
@@ -368,11 +381,11 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
       const p = spotPosition(zone, spot.at, true);
       return [p[0], RACK_BASE + zone.rows * zone.cell + 0.02, RACK_Z];
     }
-    const p = cardSpotPosition(zone, spot.at, spec) ?? spotPosition(zone, spot.at);
+    const p = arenaPos(zone, spot.at) ?? cardSpotPosition(zone, spot.at, spec) ?? spotPosition(zone, spot.at);
     return [p[0], Math.max(p[1], BOARD_TOP) + 0.004, p[2]];
   })();
 
-  const floorSize = Math.max(0.3, ...zones.flatMap((z) => (z.kind === 'grid' || z.kind === 'points' ? [Math.max(...z.plate)] : [])));
+  const floorSize = Math.max(arena ? 0.75 : 0.3, ...zones.flatMap((z) => (z.kind === 'grid' || z.kind === 'points' ? [Math.max(...z.plate)] : [])));
   const grid = zones.find((z) => z.kind === 'grid');
   const grab = host.useGrab(
     rack?.kind === 'rack'
@@ -388,7 +401,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
         }
       : {
           size: floorSize,
-          radius: grid?.kind === 'grid' ? grid.cell * 0.42 : 0.03,
+          radius: grid?.kind === 'grid' ? grid.cell * 0.42 : arena ? 0.045 : 0.03,
           targets: (from) => dropTargets(spec.actions, parse(from), unordered).map((s) => ({ id: spotKey(s), x: targetPos(s)[0], z: targetPos(s)[2] })),
           onDrop: (from, to) => to !== null && apply(drop(spec.actions, parse(from), parse(String(to)), unordered)),
           onTap: (from) => tap(parse(from)),
@@ -396,7 +409,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
   );
   const heldSpot = grab.held ? parse(grab.held.id) : null;
   const heldObject = heldSpot ? occupied.get(spotKey(heldSpot)) : undefined;
-  const heldLook: PieceLook | null = heldSpot ? (heldObject && !isCard(heldObject) ? heldObject : ((zoneById.get(heldSpot.zone) as { piece?: PieceLook } | undefined)?.piece ?? null)) : null;
+  const heldLook: PieceLook | null = heldSpot ? (heldObject && isPiece(heldObject) ? heldObject : ((zoneById.get(heldSpot.zone) as { piece?: PieceLook } | undefined)?.piece ?? null)) : null;
   const grabbable = (spot: Spot) => starts.has(spotKey(spot)) && path.length <= 1 && dropTargets(spec.actions, spot, unordered).length > 0;
 
   /** Ein Objekt an seinem Platz: antippbar, greifbar, umwerfbar. */
@@ -428,7 +441,27 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
     );
   };
 
-  const boardObjects = spec.objects.filter((o): o is PieceObject => !isCard(o) && zoneById.get(o.spot.zone)?.kind !== 'supply');
+  const boardObjects = spec.objects.filter((o): o is PieceObject => isPiece(o) && zoneById.get(o.spot.zone)?.kind !== 'supply');
+  const figuresAt = new Map(spec.objects.filter(isFigure).map((o) => [spotKey(o.spot), o]));
+  const heldFigure: FigureObject | undefined = heldSpot ? figuresAt.get(spotKey(heldSpot)) : undefined;
+  /** Kampftisch (S8): Figur auf ihrem Sockel – antippen; greifen und auf ein Ziel ziehen = angreifen. */
+  const renderFigure = (o: FigureObject, position: Vec3) => {
+    const key = spotKey(o.spot);
+    if (grab.held?.id === key) return null;
+    const active = litKeys.has(key) || pathKeys.has(key) || starts.has(key);
+    return (
+      <group
+        key={o.id}
+        onPointerDown={(e) => {
+          if (!grabbable(o.spot) || path.length > 0) return;
+          e.stopPropagation();
+          grab.begin(key, position[0], position[2], e);
+        }}
+      >
+        <FigureMesh figure={o} position={position} facing={0} lit={litKeys.has(key) || (path.length === 0 && starts.has(key))} selected={pathKeys.has(key)} onPress={active ? () => tap(o.spot) : undefined} hover={host.hover} />
+      </group>
+    );
+  };
   const cardsAt = new Map(spec.objects.filter(isCard).map((o) => [spotKey(o.spot), o]));
   /** Eine Karte in einer Kartenzone: antippbar, wenn sie gerade wählbar ist; gewählt = angehoben. */
   const renderCard = (spot: Spot, face: CardObject['face'], position: Vec3, rotation: Vec3, key: string) => {
@@ -493,6 +526,39 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
           </group>,
         ];
       }
+      case 'arena':
+        return Array.from({ length: z.slots }, (_, i) => {
+          const spot = { zone: z.id, at: i };
+          const p = arenaSlot(z, i, spec);
+          const figure = figuresAt.get(spotKey(spot));
+          return (
+            <group key={`${z.id}-${i}`}>
+              <Socket position={p} lit={!figure && litKeys.has(spotKey(spot))} />
+              {figure && renderFigure(figure, p)}
+            </group>
+          );
+        });
+      case 'hero': {
+        const spot = { zone: z.id, at: 0 };
+        const k = spotKey(spot);
+        const active = litKeys.has(k) || pathKeys.has(k) || starts.has(k);
+        const p = heroSpot(z, spec);
+        if (grab.held?.id === k) return [];
+        return [
+          <group
+            key={z.id}
+            onPointerDown={(e) => {
+              if (!grabbable(spot) || path.length > 0) return;
+              e.stopPropagation();
+              grab.begin(k, p[0], p[2], e);
+            }}
+          >
+            <HeroMesh zone={z} position={p} facing={0} lit={litKeys.has(k) || (path.length === 0 && starts.has(k))} selected={pathKeys.has(k)} onPress={active ? () => tap(spot) : undefined} hover={host.hover} />
+          </group>,
+        ];
+      }
+      case 'mana':
+        return [<ManaCrystals key={z.id} zone={z} position={manaSpot(z, spec)} facing={0} />];
       default:
         return [];
     }
@@ -559,7 +625,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
           );
         }
         // Reihe: abzählbare Steine; der letzte ist greifbar, wenn man daraus setzen darf.
-        const stones = spec.objects.filter((o): o is PieceObject => !isCard(o) && o.spot.zone === z.id);
+        const stones = spec.objects.filter((o): o is PieceObject => isPiece(o) && o.spot.zone === z.id);
         return (
           <group key={z.id}>
             {stones.map((o, k) => {
@@ -595,6 +661,10 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
           </group>
         )
       )}
+      {grab.held && heldFigure && <FigureMesh figure={heldFigure} position={[grab.held.x, 0.03, grab.held.z]} facing={0} selected />}
+      {grab.held && heldSpot && zoneById.get(heldSpot.zone)?.kind === 'hero' && (
+        <HeroMesh zone={zoneById.get(heldSpot.zone) as Extract<Zone, { kind: 'hero' }>} position={[grab.held.x, 0.02, grab.held.z]} facing={0} selected />
+      )}
       {rack ? <group position={[0, 0, RACK_Z]}>{grab.layer}</group> : grab.layer}
       {/* Fokus des Steuerkreuzes */}
       {cursorPos && (
@@ -609,8 +679,13 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
         // Belegte Stellen sind selbst antippbar (Stein); Gestell-Ziele sind Spalten, keine Felder.
         if (!zone || zone.kind === 'supply' || (zone.kind !== 'rack' && occupied.has(spotKey(s)))) return null;
         // Karten leuchten selbst (Hand, Stapel, fremde Hand); nur Knöpfe brauchen ein eigenes Ziel.
-        if (zone.kind === 'hand' || zone.kind === 'pile' || zone.kind === 'stock' || zone.kind === 'row' || zone.kind === 'seat-hand' || zone.kind === 'trick' || zone.kind === 'chips') return null;
+        if (zone.kind === 'hand' || zone.kind === 'pile' || zone.kind === 'stock' || zone.kind === 'row' || zone.kind === 'seat-hand' || zone.kind === 'trick' || zone.kind === 'chips' || zone.kind === 'hero' || zone.kind === 'mana') return null;
         const label = labelAt(s);
+        // Freier Sockel: Karte hier als Figur ausspielen.
+        if (zone.kind === 'arena') {
+          const p = arenaSlot(zone, s.at, spec);
+          return <Target key={spotKey(s)} position={[p[0], p[1] + 0.002, p[2]]} size={0.03} onPress={() => tap(s)} label={label} hover={host.hover} />;
+        }
         if (zone.kind === 'grid') return <Target key={spotKey(s)} position={[spotPosition(zone, s.at)[0], 0.02, spotPosition(zone, s.at)[2]]} size={zone.cell / 3} onPress={() => tap(s)} label={label} hover={host.hover} />;
         if (zone.kind === 'points') {
           const [x, , z] = spotPosition(zone, s.at);
@@ -625,8 +700,8 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
         if (zone.kind === 'buttons') {
           const b = zone.buttons[s.at]!;
           if (!b.at && !floatingButtons) return null;
-          const width = b.at ? 0.05 : Math.max(0.07, Math.min(0.2, [...b.label].length * 0.013 + 0.03));
-          return <host.Button key={spotKey(s)} label={b.label} position={b.at ?? cardSpotPosition(zone, s.at, spec)!} rotation={[-Math.PI / 3, 0, 0]} width={width} height={0.035} onPress={() => tap(s)} />;
+          const width = b.at ? 0.05 : arena ? 0.22 : Math.max(0.07, Math.min(0.2, [...b.label].length * 0.013 + 0.03));
+          return <host.Button key={spotKey(s)} label={b.label} position={b.at ?? targetPos(s)} rotation={[-Math.PI / 3, 0, 0]} width={width} height={0.035} onPress={() => tap(s)} />;
         }
         return null;
       })}
