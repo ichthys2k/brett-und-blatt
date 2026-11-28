@@ -33,6 +33,17 @@
     { "id": "morgenaudienz", "title": "Morgenaudienz", "file": "morgenaudienz.mp3", "playlist": "narrenhof" },
     { "id": "festmahl-im-rittersaal", "title": "Festmahl im Rittersaal", "file": "festmahl-im-rittersaal.mp3", "playlist": "narrenhof" },
     { "id": "vor-dem-thron", "title": "Vor dem Thron", "file": "vor-dem-thron.mp3", "playlist": "narrenhof" },
-    { "id": "drachenspiel-soundtrack", "title": "Drachenspiel (Original Soundtrack)", "file": "drachenspiel-soundtrack.mp3", "playlist": "drachenspiel" }
+    { "id": "drachenspiel-soundtrack", "title": "Drachenspiel (Original Soundtrack)", "file": "drachenspiel-soundtrack.mp3", "playlist": "drachenspiel" },
+    { "id": "weihnacht-04-weihrauch-gold-und-myrrhe", "title": "Weihrauch, Gold und Myrrhe", "file": "weihnacht-04-weihrauch-gold-und-myrrhe.mp3", "playlist": "weihnachtsbaeckerei" },
+    { "id": "weihnacht-05-hirten-auf-dem-feld", "title": "Hirten auf dem Feld", "file": "weihnacht-05-hirten-auf-dem-feld.mp3", "playlist": "weihnachtsbaeckerei" },
+    { "id": "weihnacht-06-wiegenlied-fuer-das-kind", "title": "Wiegenlied für das Kind", "file": "weihnacht-06-wiegenlied-fuer-das-kind.mp3", "playlist": "weihnachtsbaeckerei" },
+    { "id": "weihnacht-07-ochs-und-esel", "title": "Ochs und Esel", "file": "weihnacht-07-ochs-und-esel.mp3", "playlist": "weihnachtsbaeckerei" },
+    { "id": "weihnacht-14-schneefloeckchen-walzer", "title": "Schneeflöckchen-Walzer", "file": "weihnacht-14-schneefloeckchen-walzer.mp3", "playlist": "weihnachtsbaeckerei" },
+    { "id": "weihnacht-15-schlittenfahrt-nach-brezelbach", "title": "Schlittenfahrt nach Brezelbach", "file": "weihnacht-15-schlittenfahrt-nach-brezelbach.mp3", "playlist": "weihnachtsbaeckerei" },
+    { "id": "weihnacht-16-kerzenschein", "title": "Kerzenschein", "file": "weihnacht-16-kerzenschein.mp3", "playlist": "weihnachtsbaeckerei" },
+    { "id": "weihnacht-17-adventskranz", "title": "Adventskranz", "file": "weihnacht-17-adventskranz.mp3", "playlist": "weihnachtsbaeckerei" },
+    { "id": "weihnacht-18-neujahrsbrezel", "title": "Neujahrsbrezel", "file": "weihnacht-18-neujahrsbrezel.mp3", "playlist": "weihnachtsbaeckerei" },
+    { "id": "weihnacht-19-mehl-auf-der-nase", "title": "Mehl auf der Nase", "file": "weihnacht-19-mehl-auf-der-nase.mp3", "playlist": "weihnachtsbaeckerei" },
+    { "id": "weihnacht-20-der-dorfplatz-im-schnee", "title": "Der Dorfplatz im Schnee", "file": "weihnacht-20-der-dorfplatz-im-schnee.mp3", "playlist": "weihnachtsbaeckerei" }
   ]
 }

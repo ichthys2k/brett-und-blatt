@@ -670,3 +670,7 @@ Zum Aufbereiten der Modelle (nur Entwicklungswerkzeug, nicht ausgeliefert): [glT
 - `bank.glb` – Painted Wooden Bench, Kirill Sannikov (Poly Haven), https://polyhaven.com/a/painted_wooden_bench, CC0-1.0
 - `tisch-rund.glb` – Round Wooden Table 02, Ulan Cabanilla (Poly Haven), https://polyhaven.com/a/round_wooden_table_02, CC0-1.0
 - `stuhl.glb` – Painted Wooden Chair 01, Kuutti Siitonen (Poly Haven), https://polyhaven.com/a/painted_wooden_chair_01, CC0-1.0
+
+## Weihnachtsmusik (Brezelbach, Weihnachtsbäckerei)
+
+Elf Stücke der Playlist „Weihnachtsbäckerei“ (`weihnacht-04-…` bis `weihnacht-20-…` im privaten Klang-Repo, Ordner `musik/`), von Cornelius Lipponer mit Suno (bezahltes Abo) erstellt und ausgewählt, Lizenz CC BY-SA 4.0: Weihrauch, Gold und Myrrhe; Hirten auf dem Feld; Wiegenlied für das Kind; Ochs und Esel; Schneeflöckchen-Walzer; Schlittenfahrt nach Brezelbach; Kerzenschein (Weihnachtsfassung); Adventskranz; Neujahrsbrezel; Mehl auf der Nase; Der Dorfplatz im Schnee. Texte und Melodien sind eigene Erfindungen.
