@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { defaultPlaylist, musicTracks, pickTrack, playableTracks, playlists, playlistTracks, type MusicPrefs, type MusicTrack } from '../src/audio/music';
+import { defaultPlaylist, musicTracks, pickTrack, playableTracks, playlists, playlistTracks, seasonPlaylists, seasonTracks, type MusicPrefs, type MusicTrack } from '../src/audio/music';
 
 const track = (id: string): MusicTrack => ({ id, title: id, file: `${id}.mp3`, playlist: 'test' });
 const prefs = (over: Partial<MusicPrefs> = {}): MusicPrefs => ({ starred: [], excluded: [], onlyStars: false, ...over });
 
 describe('Musik-Katalog', () => {
   it('hat gültige Playlists und Stücke', () => {
-    const ids = playlists.map((list) => list.id);
+    const ids = [...playlists, ...seasonPlaylists].map((list) => list.id);
     expect(new Set(ids).size).toBe(ids.length);
     const games = playlists.flatMap((list) => list.games);
     expect(new Set(games).size, 'jedes Spiel nur in einer Playlist').toBe(games.length);
@@ -66,5 +66,34 @@ describe('pickTrack', () => {
     expect(pickTrack(tracks, prefs({ starred: ['a'] }), [], () => 0.49)?.id).toBe('a');
     expect(pickTrack(tracks, prefs({ starred: ['a'] }), [], () => 0.51)?.id).toBe('b');
     expect(pickTrack(tracks, prefs({ starred: ['a'] }), [], () => 0.99)?.id).toBe('c');
+  });
+});
+
+describe('Saisonmusik (Weihnachtsbäckerei)', () => {
+  it('die Playlist gibt es, taucht aber nicht in der Auswahl für Partien auf und hat keine Spiele', () => {
+    const list = seasonPlaylists.find((entry) => entry.id === 'weihnachtsbaeckerei');
+    expect(list).toBeDefined();
+    expect(list!.season).toBe('weihnacht');
+    expect(list!.games).toEqual([]);
+    expect(playlists.map((entry) => entry.id)).not.toContain('weihnachtsbaeckerei');
+    expect(defaultPlaylist('brezelbach')).toBe('spielabend');
+  });
+
+  it('streng: eine leere Saisonplaylist spielt nichts, auch keinen Ersatz', () => {
+    expect(seasonTracks('weihnachtsbaeckerei').every((track) => track.playlist === 'weihnachtsbaeckerei')).toBe(true);
+    expect(seasonTracks('spielabend')).toEqual([]);
+    expect(seasonTracks('gibt-es-nicht')).toEqual([]);
+  });
+
+  it('Weihnachtsstücke landen nie in den Stücken für Partien (auch nicht als „alle Stücke“)', () => {
+    expect(musicTracks.some((track) => track.playlist === 'weihnachtsbaeckerei')).toBe(false);
+    expect(playlistTracks('spielabend').some((track) => track.playlist === 'weihnachtsbaeckerei')).toBe(false);
+  });
+
+  it('Weihnachtsstücke tragen die Kennung weihnacht-<nr>-<kurztitel> (Datei = Kennung)', () => {
+    for (const track of seasonTracks('weihnachtsbaeckerei')) {
+      expect(track.id).toMatch(/^weihnacht-\d{2}-[a-z0-9]+(-[a-z0-9]+)*$/);
+      expect(track.file).toBe(`${track.id}.mp3`);
+    }
   });
 });
