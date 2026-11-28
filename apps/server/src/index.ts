@@ -79,6 +79,7 @@ import {
   putCard,
   setClassGoal,
   giveToGoal,
+  hangMaibaumSign,
   parseClassCode,
   randomClassCode,
   removeMember,
@@ -2070,6 +2071,10 @@ export class ClassRoom extends DurableObject<Env> {
         break;
       case 'give':
         outcome = giveToGoal(state, token, body.seconds, now);
+        break;
+      // Klassen-Maibaum (#987): ein Zunftschild (Zahl 0 bis 5) an den gemeinsamen Baum hängen.
+      case 'maibaum':
+        outcome = hangMaibaumSign(state, token, body.guild, now);
         break;
       case 'closeRoom':
         outcome = closeClassRoom(state, token, body.room);

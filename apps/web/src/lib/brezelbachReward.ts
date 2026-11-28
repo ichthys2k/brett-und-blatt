@@ -1,8 +1,8 @@
 import { currentSeasonEvent } from './seasonEvent';
-import { FESTIVALS, GUILDS, awardBirthdayWishes, hasFestItem, processResearch, festGame, type FestFind, applyReward, claimHerald, createBrezelbach, dayKey, formatDuration, formatPretzels, sanitizeBrezelbach, startGuildDay, type GuildId, type HeraldReward, type Opponent, type Reward, type RewardInput } from '@brett-und-blatt/brezelbach';
+import { FESTIVALS, FEST_GUILDS, GUILDS, activeFests, bornOf, awardBirthdayWishes, hasFestItem, processResearch, festGame, type FestFind, applyReward, claimHerald, createBrezelbach, dayKey, formatDuration, formatPretzels, sanitizeBrezelbach, startGuildDay, type GuildId, type HeraldReward, type Opponent, type Reward, type RewardInput } from '@brett-und-blatt/brezelbach';
 import { guildForGame } from './brezelbachGuilds';
 import { announceReward } from './rewardFx';
-import { addClassContribution, brezelbachAllowed } from './classFlags';
+import { addClassContribution, addClassMaibaumSign, brezelbachAllowed } from './classFlags';
 import type { SeatConfig } from '@brett-und-blatt/engine';
 import { BREZELBACH_KEY, notifyBrezelbach } from './brezelbachStore';
 import { deviceCounterId } from './deviceCounter';
@@ -159,6 +159,11 @@ function creditInput(passId: string | null, input: RewardInput, device: string, 
       applyFestSettings();
       const fest = festGame(next, device, guildForGame(input.gameId), now, input.gameId);
       next = fest.state;
+      // Klassen-Maibaum (#987): im Maifest hängt die Zunft dieser Partie ihr Schild auch an den Baum der Klasse (nur die Zunft-Nummer).
+      if (passId === null || passId === activeId) {
+        const slot = (FEST_GUILDS as readonly string[]).indexOf(guildForGame(input.gameId));
+        if (slot >= 0 && activeFests(new Date(now), bornOf(next)).includes('mai')) addClassMaibaumSign(slot);
+      }
       // Geburtstagswünsche aus dem Partiebuch (#958): nur beim aktiven Pass, dessen Buch geladen ist.
       if (passId === null || passId === activeId) next = awardBirthdayWishes(next, device, now, birthdayContext(next, loadBook(), now));
       const found = [...fest.found];

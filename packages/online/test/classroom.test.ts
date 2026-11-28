@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CLASS_GOALS, CLASS_GOAL_MAX_DAY_SECONDS, CLASS_GOAL_MAX_STEP_SECONDS } from '../src/classgoal';
-import { classGoalSum, classGoalTarget, giveToGoal, setClassGoal, CLASS_MAX_ROOMS, CLASS_ROOM_TTL_MS, announceClassRoom, closeClassRoom, CLASS_CODE_LENGTH, CLASS_MAX_MEMBERS, classSchoolView, classView, configureClass, createClass, decide, enrollMember, joinClass, leaveClass, parseClassCode, putCard, randomClassCode, removeMember, setLead, updateMember, type ClassState } from '../src/classroom';
+import { classGoalSum, classGoalTarget, giveToGoal, hangMaibaumSign, CLASS_MAIBAUM_FULL, setClassGoal, CLASS_MAX_ROOMS, CLASS_ROOM_TTL_MS, announceClassRoom, closeClassRoom, CLASS_CODE_LENGTH, CLASS_MAX_MEMBERS, classSchoolView, classView, configureClass, createClass, decide, enrollMember, joinClass, leaveClass, parseClassCode, putCard, randomClassCode, removeMember, setLead, updateMember, type ClassState } from '../src/classroom';
 import { classStamps, sanitizeCard, DEFAULT_CARD_SECTIONS } from '../src/classcard';
 
 const T = (n: number) => `token-${String(n).padStart(8, '0')}`;
@@ -649,5 +649,81 @@ describe('Sicht der Schulleitung (#742)', () => {
     expect(view.packs).toEqual([]);
     const text = JSON.stringify(view);
     for (const secret of ['token-', '0123456789abcdef', 'ABCDEF', 'geheimer-schluessel', 'Vokabeln']) expect(text).not.toContain(secret);
+  });
+});
+
+describe('Klassen-Maibaum (#987)', () => {
+  const MAY = Date.UTC(2027, 4, 10, 12);
+  const JUNE = Date.UTC(2027, 5, 2, 12);
+  const NEXT_MAY = Date.UTC(2028, 4, 3, 12);
+
+  function twoMembers() {
+    const state = fresh();
+    joinClass(state, person(1), 2);
+    joinClass(state, person(2), 2);
+    return state;
+  }
+
+  it('hängt Zunftschilder an einen gemeinsamen Baum; doppelte zählen nicht', () => {
+    const state = twoMembers();
+    expect(classView(state, T(1)).maibaum).toBeUndefined();
+    expect(hangMaibaumSign(state, T(1), 0, MAY)).toEqual({ ok: true });
+    expect(hangMaibaumSign(state, T(2), 3, MAY)).toEqual({ ok: true });
+    expect(hangMaibaumSign(state, T(2), 0, MAY)).toEqual({ ok: true });
+    const tree = classView(state, T(1)).maibaum!;
+    expect(tree).toMatchObject({ year: 2027, mask: 0b001001 });
+    // wer welches Schild angehängt hat: das erste Schild einer Zunft zählt, im Namen der Klasse sichtbar
+    expect(tree.hangers.map((h) => [h.guild, h.name])).toEqual([[0, classView(state, T(1)).members.find((m) => m.name !== undefined && state.members[T(1)]!.id === m.id)!.name], [3, state.members[T(2)]!.name]]);
+    expect(classView(state, T(2)).maibaum).toEqual(tree);
+  });
+
+  it('der volle Baum hat alle sechs Schilder', () => {
+    const state = twoMembers();
+    for (let g = 0; g < 6; g++) hangMaibaumSign(state, T(1), g, MAY);
+    expect(classView(state, T(1)).maibaum?.mask).toBe(CLASS_MAIBAUM_FULL);
+  });
+
+  it('nur im Mai nach der Uhr des Servers, nur für Mitglieder, nur gültige Zünfte', () => {
+    const state = twoMembers();
+    expect(hangMaibaumSign(state, T(1), 0, JUNE)).toEqual({ error: expect.any(String) });
+    expect(hangMaibaumSign(state, T(99), 0, MAY)).toEqual({ error: expect.any(String) });
+    for (const bad of [-1, 6, 1.5, '2', null, undefined]) expect(hangMaibaumSign(state, T(1), bad, MAY)).toEqual({ error: expect.any(String) });
+    expect(classView(state, T(1)).maibaum).toBeUndefined();
+  });
+
+  it('ein neues Jahr beginnt mit leerem Baum; der alte bleibt bis dahin sichtbar', () => {
+    const state = twoMembers();
+    hangMaibaumSign(state, T(1), 2, MAY);
+    expect(classView(state, T(1)).maibaum).toMatchObject({ year: 2027, mask: 0b000100 });
+    hangMaibaumSign(state, T(2), 5, NEXT_MAY);
+    expect(classView(state, T(1)).maibaum).toMatchObject({ year: 2028, mask: 0b100000 });
+    expect(classView(state, T(1)).maibaum!.hangers.map((h) => h.guild)).toEqual([5]);
+  });
+
+  it('abgeschaltetes Brezelbach: kein Schild, kein Baum in der Sicht', () => {
+    const state = twoMembers();
+    hangMaibaumSign(state, T(1), 1, MAY);
+    expect(configureClass(state, T(0), { brezelbach: false }, MAY)).toEqual({ ok: true });
+    expect(hangMaibaumSign(state, T(1), 2, MAY)).toEqual({ error: expect.any(String) });
+    expect(classView(state, T(1)).maibaum).toBeUndefined();
+  });
+
+  it('Namen sehen nur Mitglieder der Klasse; fremde und Wartende sehen nichts vom Baum', () => {
+    const state = twoMembers();
+    hangMaibaumSign(state, T(1), 4, MAY);
+    expect(classView(state, T(2)).maibaum!.hangers).toEqual([{ guild: 4, name: state.members[T(1)]!.name, avatar: state.members[T(1)]!.avatar }]);
+    expect(classView(state, T(99)).maibaum).toBeUndefined();
+    // nie die geheime Anmeldung (Token) in der Sicht
+    expect(JSON.stringify(classView(state, T(2)))).not.toContain(T(1));
+  });
+
+  it('wer geht, lässt sein Schild hängen, aber ohne Namen', () => {
+    const state = twoMembers();
+    hangMaibaumSign(state, T(1), 1, MAY);
+    hangMaibaumSign(state, T(2), 2, MAY);
+    expect(leaveClass(state, T(1))).toEqual({ ok: true });
+    const tree = classView(state, T(2)).maibaum!;
+    expect(tree.mask).toBe(0b000110);
+    expect(tree.hangers.map((h) => h.guild)).toEqual([2]);
   });
 });
