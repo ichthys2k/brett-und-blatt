@@ -13,6 +13,7 @@ import { GAME_CHOICES, LEVEL_TEXT, PHRASE_TEXT, gameName, isBoardGame } from '..
 import { TABLE_CENTER } from './Tavern';
 import { WOOD_DARK } from './text';
 import { Button3D, Sign } from './ui3d';
+import { knockStore } from '../knock';
 import { HEAD_PAD, ROW_GAP, ROW_STEP, BUTTON_H, headHeight, liftAboveTable, seatPageRange } from './panel-layout';
 import { isCardGame } from './cards';
 import { onVibrationChange, setVibration, vibrationEnabled } from '../haptics';
@@ -20,7 +21,7 @@ import { fanMode, onFanModeChange, setFanMode } from '../hand-fan';
 import { gesturesEnabled, onGesturesChange, setGesturesEnabled } from '../gestures';
 import { onTableLockedChange, setTableLocked, tableLocked } from '../table-grab';
 import { QrPlate } from './QrPlate';
-import { getHandedness, getPosture, isCollapsed, getMoveMode, getTurnMode, goHome, isAmbienceOn, isTableTalk, isPerfShown, isVignetteOn, isWristMenuOn, onPanelCommand, onUiStateChange, setCollapsed, setHandedness, setAmbience, setMoveMode, setPerfShown, setPosture, setTableTalk, setTurnMode, setVignette, setWristMenu } from '../ui-state';
+import { getHandedness, getPosture, isCollapsed, getMoveMode, getTurnMode, goHome, isAmbienceOn, isAutoTidy, isTableTalk, isPerfShown, isVignetteOn, isWristMenuOn, onPanelCommand, onUiStateChange, setCollapsed, setHandedness, setAmbience, setAutoTidy, setMoveMode, setPerfShown, setPosture, setTableTalk, setTurnMode, setVignette, setWristMenu } from '../ui-state';
 import { getVolume, onVolumeChange, setVolume } from '../sound';
 
 const PAGE = 6;
@@ -220,6 +221,12 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
       { label: getHandedness() === 'right' ? '🤚 Rechtshänder' : '🤚 Linkshänder', press: () => setHandedness(getHandedness() === 'right' ? 'left' : 'right') },
       { label: getPosture() === 'sitting' ? '🪑 Sitzen' : '🧍 Stehen', press: () => setPosture(getPosture() === 'sitting' ? 'standing' : 'sitting') },
       { label: '↩ zum Platz', press: () => goHome() },
+    ]);
+    // Umwerfen und Aufräumen (T7, #914)
+    rows.push([
+      { label: '👊 Hauen', press: () => knockStore.bump() },
+      { label: '🧹 Aufräumen', press: () => knockStore.tidy() },
+      { label: isAutoTidy() ? '🧹 von selbst' : 'nur per Knopf', press: () => setAutoTidy(!isAutoTidy()), active: isAutoTidy() },
     ]);
     // Bewegen (T2, #909): Teleport oder stufenlos, Drehen in Schritten oder stufenlos, Vignette, zurück zum Platz.
     rows.push([

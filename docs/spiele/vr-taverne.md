@@ -1,6 +1,6 @@
 # VR-Taverne – begehbare Taverne mit Körpern, Physik und offenen Tischen
 
-Stand 28.11.2026 (T0 und T1 auf `main`, T0 bis T5 auf `main`, T6 umgesetzt und in Prüfung; Plattformen ergänzt) · Vorhaben [#906](https://github.com/ichthys2k/brett-und-blatt/issues/906) · Vorgänger: #333, #340, #358, #368, #379 · Doku der heutigen App: [`docs/vr.md`](../vr.md)
+Stand 28.11.2026 (T0 und T1 auf `main`, T0 bis T6 auf `main`, T7 umgesetzt und in Prüfung; Plattformen ergänzt) · Vorhaben [#906](https://github.com/ichthys2k/brett-und-blatt/issues/906) · Vorgänger: #333, #340, #358, #368, #379 · Doku der heutigen App: [`docs/vr.md`](../vr.md)
 
 ## Wunsch (Cornelius, 28.11.2026)
 
@@ -146,6 +146,7 @@ Reihenfolge: T0 → T1 → T2 → T3 → T4 → T5 → T6 → T7; T8 (Recherche)
 - Haptik und Klang beim Aufprall (Holz, Stein, Karte – Klänge nach Cornelius' Wahl).
 - Gilt für alle Spiele mit 3D-Figuren; Karten im Fächer bleiben am Fächer, bis sie gegriffen werden.
 - **Fertig, wenn:** Umwerfen und Aufräumen in Schach, Mühle, Vier in einer Reihe, Würfelblock und einem Kartenspiel geprüft; Spielstand nachweislich unberührt (Test); Messwerte auf der Quest im Rahmen.
+- **Stand (28.11.2026):** umgesetzt, Einzelheiten in [`docs/vr.md`](../vr.md) („Physik der Spielsachen und Aufräumen“). Umgeworfen wird eine Kopie, das Original bleibt – der Spielstand ist damit bauartbedingt unberührt. Abweichungen: Karten nicht umwerfbar; nahes Greifen mit der Hand ohne Strahl nicht gebaut; dafür „👊 Auf den Tisch hauen“ für Rechner und Handy.
 
 ### T8 (#915) – Recherche: offene Taverne – Moderation, Jugendschutz, Datenschutz
 

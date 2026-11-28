@@ -16,6 +16,7 @@ import { TouchSticks } from './TouchSticks';
 import { GestureWheel } from './GestureWheel';
 import { FIGURES, figureFor, figurePreview, isFigure } from './figures';
 import { presence } from './presence';
+import { knockStore } from './knock';
 import { goHome, isTableTalk, onUiStateChange, setTableTalk } from './ui-state';
 import type { VoiceControls } from './scene/Panel';
 import { placeOf, play, soundsFor, unlockAudio } from './sound';
@@ -258,6 +259,12 @@ export function App() {
           )}
           <button type="button" onClick={() => goHome()}>
             🪑 Zurück zum Platz
+          </button>
+          <button type="button" onClick={() => knockStore.bump()} title="Alle Figuren auf dem Tisch hüpfen lassen">
+            👊 Auf den Tisch hauen
+          </button>
+          <button type="button" onClick={() => knockStore.tidy()}>
+            🧹 Aufräumen
           </button>
           <button type="button" onClick={() => { location.hash = ''; setCode(null); }}>
             Raum verlassen

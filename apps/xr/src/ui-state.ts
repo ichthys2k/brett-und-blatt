@@ -6,7 +6,7 @@
 export type Handedness = 'right' | 'left';
 export type Posture = 'sitting' | 'standing';
 
-const KEYS = { hand: 'brett-und-blatt-xr-haendigkeit', posture: 'brett-und-blatt-xr-haltung', collapsed: 'brett-und-blatt-xr-fenster-zu', wrist: 'brett-und-blatt-xr-handgelenk-menue', perf: 'brett-und-blatt-xr-leistung', ambience: 'brett-und-blatt-xr-raumklang', move: 'brett-und-blatt-xr-bewegen', turn: 'brett-und-blatt-xr-drehen', vignette: 'brett-und-blatt-xr-vignette', tableTalk: 'brett-und-blatt-xr-tischgespraech' } as const;
+const KEYS = { hand: 'brett-und-blatt-xr-haendigkeit', posture: 'brett-und-blatt-xr-haltung', collapsed: 'brett-und-blatt-xr-fenster-zu', wrist: 'brett-und-blatt-xr-handgelenk-menue', perf: 'brett-und-blatt-xr-leistung', ambience: 'brett-und-blatt-xr-raumklang', move: 'brett-und-blatt-xr-bewegen', turn: 'brett-und-blatt-xr-drehen', vignette: 'brett-und-blatt-xr-vignette', tableTalk: 'brett-und-blatt-xr-tischgespraech', autoTidy: 'brett-und-blatt-xr-aufraeumen' } as const;
 
 function read(key: string): string | null {
   try {
@@ -75,6 +75,15 @@ let moveMode: MoveMode = read(KEYS.move) === 'stufenlos' ? 'smooth' : 'teleport'
 let turnMode: TurnMode = read(KEYS.turn) === 'stufenlos' ? 'smooth' : 'snap';
 let vignette = read(KEYS.vignette) !== 'aus';
 let tableTalk = read(KEYS.tableTalk) === 'an';
+let autoTidy = read(KEYS.autoTidy) !== 'aus';
+
+/** Umgeworfene Figuren nach einer Ruhepause von selbst aufräumen (T7, #914). Standard an. */
+export const isAutoTidy = (): boolean => autoTidy;
+export function setAutoTidy(next: boolean): void {
+  autoTidy = next;
+  write(KEYS.autoTidy, next ? 'an' : 'aus');
+  notify();
+}
 
 /** Tischgespräch (T6, #913): Stimmen von anderen Tischen nur als Murmeln. Standard aus (ganzer Raum). */
 export const isTableTalk = (): boolean => tableTalk;
