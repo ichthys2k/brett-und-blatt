@@ -74,6 +74,9 @@ export const DISCOVERIES: readonly Discovery[] = [
   { id: 'golden-long', branch: 'bakery', tier: 2, name: 'Glühende Teller', text: 'Ofenglut und Flinke Hände der goldenen Brezel dauern um die Hälfte länger.', cost: 180, requires: ['royal-hand'] },
   { id: 'click-master', branch: 'bakery', tier: 3, name: 'Klickmeisterin', text: 'Jeder Klick bringt zusätzlich 3 % deiner Produktion.', cost: 300, requires: ['apprentices'], gate: { text: '10.000 Brezeln von Hand geschlungen', met: (s) => totalClicks(s) >= 10_000 } },
   { id: 'starter-kit-2', branch: 'bakery', tier: 3, name: 'Grundausstattung II', text: 'Jeder Abschnitt beginnt zusätzlich mit 5 Brezelstuben und 5 Mühlen am Bach.', cost: 400, requires: ['starter-kit'], gate: rank(1, 'Städtchen') },
+  { id: 'slot-1', branch: 'bakery', tier: 2, name: 'Ehrenplatz I', text: 'Eine gekaufte Klick- oder Gebäude-Verbesserung bleibt dauerhaft, auch nach jedem Aufstieg.', cost: 250, requires: ['royal-hand'] },
+  { id: 'slot-2', branch: 'bakery', tier: 3, name: 'Ehrenplatz II', text: 'Ein zweiter Platz für eine Verbesserung, die jeden Aufstieg überdauert.', cost: 450, requires: ['slot-1'], gate: rank(1, 'Städtchen') },
+  { id: 'slot-3', branch: 'bakery', tier: 4, name: 'Ehrenplatz III', text: 'Ein dritter Platz für eine Verbesserung, die jeden Aufstieg überdauert.', cost: 700, requires: ['slot-2'], gate: rank(2, 'Stadt') },
   { id: 'meister-bakery', branch: 'bakery', tier: 4, name: 'Meisterbrief der Backstube', text: 'Alle Gebäude backen je Stufe 1 % mehr.', cost: 300, requires: ['golden-long', 'click-master'], repeatable: true },
   // --- Zünfte ---
   { id: 'long-guild-day', branch: 'guilds', tier: 1, name: 'Langer Zunfttag', text: 'Zunfttage dauern 45 statt 30 Minuten.', cost: 100, requires: [] },

@@ -130,6 +130,8 @@ export interface DeviceLedger {
   bookStamps?: number;
   /** Warteschlange des Entdeckungsbaums (#954): Kennungen in der Reihenfolge, `at` = Zeitpunkt der letzten Änderung (die jüngste gilt). */
   queue?: { ids: string[]; at: number };
+  /** Dauerhafte Verbesserungsplätze (#984): Kennungen gekaufter Klick- oder Gebäude-Verbesserungen, die jeden Aufstieg überdauern; `at` = Zeitpunkt der letzten Änderung (die jüngste gilt). */
+  slots?: { ids: string[]; at: number };
   /** Wissen, das dieses Gerät erspielt hat (#941): Backzeit und Schreibstube; wächst nur und bleibt beim Aufstieg; fehlt bei 0. */
   knowledge?: number;
   /** Stufen der wiederholbaren Entdeckungen (#941), Kennung → Stufe; wächst nur und bleibt beim Aufstieg; fehlt, wenn keine. */
@@ -318,7 +320,55 @@ export function upgradeCost(state: BrezelbachState, upgrade: Upgrade): number {
 
 /** Ist die Verbesserung gekauft (auf irgendeinem Gerät)? */
 export function hasUpgrade(state: BrezelbachState, id: string): boolean {
-  return ledgers(state).some((l) => (l.upgrades?.[id] ?? 0) > 0);
+  return ledgers(state).some((l) => (l.upgrades?.[id] ?? 0) > 0) || activeSlots(state).includes(id);
+}
+
+// ---------------------------------------------------------------- Dauerhafte Verbesserungsplätze (#984)
+
+/** So viele Plätze gibt es höchstens (die Entdeckungen „Ehrenplatz I bis III“ im Baum schalten sie frei). */
+export const SLOT_MAX = 3;
+/** Welche Verbesserungen sich dauerhaft legen lassen. */
+export const SLOT_KINDS: readonly string[] = ['click', 'building'];
+
+/** Freigeschaltete Plätze: die Entdeckungen `slot-1` bis `slot-3`. */
+export function slotCount(state: BrezelbachState): number {
+  let n = 0;
+  for (let i = 1; i <= SLOT_MAX; i++) if (allLedgers(state).some((l) => l.privileges?.[`slot-${i}`] === 1)) n += 1;
+  return n;
+}
+
+/** Die gelegten Verbesserungen (die jüngste Belegung über alle Geräte), höchstens so viele wie freigeschaltete Plätze. */
+function activeSlots(state: BrezelbachState): readonly string[] {
+  let best: { ids: string[]; at: number } | undefined;
+  for (const l of allLedgers(state)) if (l.slots && (!best || l.slots.at > best.at)) best = l.slots;
+  if (!best || best.ids.length === 0) return [];
+  return best.ids.slice(0, slotCount(state));
+}
+
+/** Die dauerhaft gelegten Verbesserungen für die Anzeige. */
+export const slottedUpgrades = (state: BrezelbachState): string[] => [...activeSlots(state)];
+
+/** Wurde die Verbesserung je gekauft (in diesem oder einem früheren Abschnitt, auf irgendeinem Gerät)? */
+function everBought(state: BrezelbachState, id: string): boolean {
+  return allLedgers(state).some((l) => (l.upgrades?.[id] ?? 0) > 0 || (l.kept?.upgrades?.[id] ?? 0) > 0);
+}
+
+/** Lässt sich die Verbesserung in einen Platz legen? Nur gekaufte Klick- und Gebäude-Verbesserungen. */
+export function slotEligible(state: BrezelbachState, id: string): boolean {
+  const u = upgradeById(id);
+  return !!u && SLOT_KINDS.includes(u.kind) && everBought(state, id);
+}
+
+/** Legt eine Verbesserung in einen freien Platz oder nimmt sie wieder heraus; jederzeit, ohne Kosten und ohne Wartezeit. */
+export function toggleSlot(state: BrezelbachState, deviceId: string, id: string, now: number): BrezelbachState {
+  const current = [...activeSlots(state)];
+  const has = current.includes(id);
+  if (!has && (!slotEligible(state, id) || current.length >= slotCount(state))) return state;
+  const ids = has ? current.filter((x) => x !== id) : [...current, id];
+  const { next, ledger } = withLedger(state, deviceId);
+  const at = Math.max(now, ...allLedgers(state).map((l) => (l.slots?.at ?? 0) + 1));
+  ledger.slots = { ids, at };
+  return next;
 }
 
 /** Ertrag eines Stücks einer Gebäudeart mit Verbesserungen, Synergien und Salzglanz (ohne Zunfttag); `glaze` darf vorab berechnet werden. */
