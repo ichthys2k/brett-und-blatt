@@ -39,6 +39,8 @@ export interface GridZone {
   lineColor?: string;
   /** Höhe der Steine über dem Brett (Überlagerung über einem anderen Raster). */
   lift?: number;
+  /** Mitte des Rasters [x, z] (m), Standard (0, 0): mehrere Raster nebeneinander (Schiffe versenken, Tiefflug). */
+  at?: [number, number];
   /** Felder abwechselnd in zwei Farben [hell, dunkel] (Schach, Dame); Feld 0 ist hell. */
   checkered?: [string, string];
   /** Felder, die nicht zum Brett gehören (Ecken beim Vierer-Schach). */

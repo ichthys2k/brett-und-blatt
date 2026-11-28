@@ -522,6 +522,9 @@ importers:
       '@brett-und-blatt/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@brett-und-blatt/game-battleship':
+        specifier: workspace:*
+        version: link:../../packages/games/battleship
       '@brett-und-blatt/game-binokel':
         specifier: workspace:*
         version: link:../../packages/games/binokel
@@ -573,6 +576,9 @@ importers:
       '@brett-und-blatt/game-kniffel':
         specifier: workspace:*
         version: link:../../packages/games/kniffel
+      '@brett-und-blatt/game-low-flight':
+        specifier: workspace:*
+        version: link:../../packages/games/low-flight
       '@brett-und-blatt/game-ludo':
         specifier: workspace:*
         version: link:../../packages/games/ludo
@@ -585,6 +591,9 @@ importers:
       '@brett-und-blatt/game-mill':
         specifier: workspace:*
         version: link:../../packages/games/mill
+      '@brett-und-blatt/game-pairs':
+        specifier: workspace:*
+        version: link:../../packages/games/pairs
       '@brett-und-blatt/game-poker':
         specifier: workspace:*
         version: link:../../packages/games/poker

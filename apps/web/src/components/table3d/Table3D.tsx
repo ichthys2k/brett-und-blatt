@@ -183,6 +183,8 @@ export function framingFor(spec: TableSpec): Framing {
     const h = rack.rows * rack.cell;
     return { azimuth: 0, polar: 1.25, radius: Math.max(0.8, h * 2.6), lookY: 0.03 + h / 2 };
   }
+  // Eigenes Raster vorn am Tischrand, die der anderen an ihren Plätzen (Tiefflug, S3f): etwas weiter weg und nach vorn.
+  if (spec.zones.some((z) => z.kind === 'grid' && z.at && z.at[1] >= 0.25)) return { azimuth: 0, polar: 0.85, radius: 1.2, lookY: 0.03, lookZ: 0.12 };
   // Plättchenbank vor dem Platz (S3d): Bank und Brett zusammen im Bild.
   if (spec.zones.some((z) => z.kind === 'bench')) return { azimuth: 0, polar: 0.85, radius: 1.0, lookY: 0.03, lookZ: 0.2 };
   // Würfel mit Becher daneben (S3c): etwas weiter weg, damit der Becher nicht am Rand klebt.

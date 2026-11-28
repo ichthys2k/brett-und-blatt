@@ -353,7 +353,7 @@ function ZoneFrame({ zone }: { zone: Zone }) {
         );
       }
     return (
-      <group>
+      <group position={[zone.at?.[0] ?? 0, 0, zone.at?.[1] ?? 0]}>
         {zone.plate[0] > 0 && <Plate size={zone.plate} color={zone.color} />}
         {squares}
         {lines}

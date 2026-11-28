@@ -4,7 +4,7 @@
  */
 import type { GameMessage } from '@brett-und-blatt/online';
 import { TABLE_CENTER } from './Tavern';
-import { Piece } from './boards';
+import { Piece } from './ChessPiece';
 import { chessCaptured, checkersCaptured, fourChessLost, millCaptured } from './captured';
 import { seatAngle } from './Seats';
 

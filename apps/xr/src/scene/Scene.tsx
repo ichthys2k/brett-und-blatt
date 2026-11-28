@@ -9,11 +9,9 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Vector3, type Group } from 'three';
 import { isBoardGame } from '../catalog';
 import type { Signal } from '../net';
-import { boardMoveIndexes } from './boards';
 import { BaukastenTable } from './BaukastenTable';
 import { hasTable, tableFor } from '../tables';
-import { BattleshipBoard } from './boards3';
-import { LowFlightBoard, PairsBoard, Tafel } from './boards5';
+import { Tafel } from './boards5';
 import { InputDesk } from './input';
 import { CAPTURED_GAMES, CapturedTray } from './Captured';
 import { hiddenMoveIndexes, inputPlan } from './input-spec';
@@ -635,7 +633,7 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
       if (!game) return new Set<number>();
       // Spiele des Baukastens (Bretter und seit S4c alle Kartenspiele) bieten alle Züge am Tisch an, auch Reizen und Ansagen.
       const table = tableFor(game);
-      const handled = table ? new Set(table.actions.map((a) => a.move)) : isBoardGame(game.gameId) ? boardMoveIndexes(game.gameId, game.legalMoves) : new Set<number>();
+      const handled = table ? new Set(table.actions.map((a) => a.move)) : new Set<number>();
       // Beispielzüge zu Spielen mit eigener Eingabe (#358) stehen nicht im Fenster.
       for (const i of hiddenMoveIndexes(game)) handled.add(i);
       return handled;
@@ -717,9 +715,6 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
         {shown && (CAPTURED_GAMES as readonly string[]).includes(shown.gameId) && <CapturedTray game={shown} />}
         {/* Tisch-Baukasten (S1, #964): Tic-Tac-Toe, Vier in einer Reihe, Mühle */}
         {shown && hasTable(shown.gameId) && <BaukastenTable key={`${shown.gameId}-${shown.round}`} game={shown} onMove={moveByValue} />}
-        {shown?.gameId === 'battleship' && <BattleshipBoard game={shown} onMove={moveByValue} />}
-        {shown?.gameId === 'pairs' && <PairsBoard game={shown} onMove={moveByValue} />}
-        {shown?.gameId === 'low-flight' && <LowFlightBoard key={`${shown.round}-${shown.version}`} game={shown} onMove={moveByValue} />}
         {shown && !isBoardGame(shown.gameId) && !isCardGame(shown.gameId) && !hasTable(shown.gameId) && !(playing && inputPlan(playing)) && <Tafel game={shown} />}
         {playing && <InputDesk game={playing} onMove={(move) => {
           pulse('move');

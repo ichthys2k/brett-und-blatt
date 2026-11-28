@@ -313,7 +313,7 @@ S4 ist geteilt: **S4a** bringt die Karten-Bausteine und drei Spiele mit verschie
 
 ## 6g. Stand S3a Steine auf Raster (#966, 28.11.2026)
 
-S3 ist in sechs Teile geteilt:
+S3 ist in sechs Teile geteilt (alle umgesetzt):
 - **S3a** Steine auf Raster: Reversi, Gomoku, Go, Ultimate Tic-Tac-Toe
 - **S3b** Figuren: Dame, Schach, Vierer-Schach, Sternhalma
 - **S3c** Würfel: Würfelblock, Mäxle, Nicht ärgern!
@@ -405,6 +405,18 @@ Stand S3a:
   - Doppelsteine quer legen.
   - Wertpunkte auf den Buchstaben und Prämienfelder beim Wortgitter.
   - Wort in VR Buchstabe für Buchstabe legen statt über das Startfeld.
+
+## 6l. Stand S3f Schiffe versenken, Paare, Tiefflug (#966, 28.11.2026)
+
+- **Raster nebeneinander:** `GridZone.at` setzt die Mitte eines Rasters. Schiffe versenken hat zwei Meere (links eigene Flotte und Schüsse des Gegners, rechts das Meer des Gegners mit den eigenen Schüssen), Tiefflug je ein Raster pro Platz (eigenes vorn).
+- **`tisch.ts` mit Vertragstests:**
+  - Schiffe versenken: Schiff-Felder als Scheiben, Schüsse als Stifte (Wasser weiß, Treffer rot); schießen = Kugel aus der Schale aufs gegnerische Feld; Flotte aufstellen als Knopf.
+  - Paare finden: Raster mit rotem Rücken bzw. offenem Wort oder Bild; genommene Paare sind vom Tisch; Karte antippen = aufdecken.
+  - Tiefflug: Raster der Plätze, in der Mitte Stapel, Ablage und die gezogene Karte; Aufdecken, Tauschen, Umdrehen am eigenen Feld (bei mehreren Möglichkeiten Wahl); Ablegen, Fertig und Aktionen als Knöpfe.
+- **VR-App:** **Alle handgebauten Bretter sind entfernt** (`boards.tsx` bis `boards5.tsx`). Es bleiben nur `scene/ChessPiece.tsx` (Figur für die geschlagenen Figuren am Rand) und die Tafel `scene/boards5.tsx` für Spiele ohne eigenen Tisch. Aufgeräumt sind auch `Tile`, `Choices` und `boardMoveIndexes`.
+- **Web-Kamera:** Bei Rastern am Tischrand (Tiefflug) etwas weiter weg.
+- **Damit sind alle 31 Spiele mit Brett, Karten, Würfeln oder Plättchen im Baukasten:** drei Brettspiele (S1), 11 Kartenspiele (S4), Drachenspiel (S8) und die übrigen aus S3a–S3f.
+- **Offen:** Spiele ohne Tisch (Eingabe-Spiele, Quiz, Gesellschaftsspiele, Reaktionsspiele) laufen weiter über Tafel und Eingabepult; sie folgen mit S5–S7, S9 und S10.
 
 ## 7. Entscheidungen (Cornelius, 28.11.2026)
 

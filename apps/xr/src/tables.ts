@@ -21,6 +21,9 @@ import { table as poker } from '@brett-und-blatt/game-poker/tisch';
 import { table as mill } from '@brett-und-blatt/game-mill/tisch';
 import { table as ticTacToe } from '@brett-und-blatt/game-tic-tac-toe/tisch';
 import { table as go } from '@brett-und-blatt/game-go/tisch';
+import { table as battleship } from '@brett-und-blatt/game-battleship/tisch';
+import { table as pairs } from '@brett-und-blatt/game-pairs/tisch';
+import { table as lowFlight } from '@brett-und-blatt/game-low-flight/tisch';
 import { table as dominoes } from '@brett-und-blatt/game-dominoes/tisch';
 import { table as scrabble } from '@brett-und-blatt/game-scrabble/tisch';
 import { table as colorAndShape } from '@brett-und-blatt/game-color-and-shape/tisch';
@@ -63,6 +66,10 @@ export const TABLES: Record<string, TableOf> = {
   dominoes: dominoes as TableOf,
   scrabble: scrabble as TableOf,
   'color-and-shape': colorAndShape as TableOf,
+  // Rest (S3f, #966)
+  battleship: battleship as TableOf,
+  pairs: pairs as TableOf,
+  'low-flight': lowFlight as TableOf,
   // Kampftisch (S8, #971): Sockel, Figuren, Helden, Mana; ersetzt die Spieltafel.
   drachenspiel: drachenspiel as TableOf,
 };
