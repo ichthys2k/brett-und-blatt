@@ -13,11 +13,12 @@ import { useXR } from '@react-three/xr';
 import { useEffect, useMemo, useRef } from 'react';
 import { BackSide, BufferAttribute, BufferGeometry, Line, LineBasicMaterial, Mesh, Quaternion, ShaderMaterial, SphereGeometry, Vector3, type Group } from 'three';
 import { EYE_SEATED, EYE_STANDING, SEAT_VIEW, SnapTurner, TURN_SPEED, blocked, deadzone, resolve, step, teleportArc, teleportOk, turnAbout } from '../locomotion';
-import { getMoveMode, getTurnMode, goHome, isVignetteOn, onGoHome, onSitDown, type SitTarget } from '../ui-state';
+import { getMoveMode, getPosture, getTurnMode, goHome, isVignetteOn, onGoHome, onSitDown, type SitTarget } from '../ui-state';
 import { seatedView } from '../seating';
 import { originToWorld, xrOrigin } from '../xr-origin';
 import { virtualInput } from '../virtual-input';
 import { pulse } from '../haptics';
+import { presence } from '../presence';
 import { ROOM } from '../world';
 
 /** Gemeinsamer Zustand für Vignette und Abblenden (0…1), gesetzt von den Steuerungen. */
@@ -91,6 +92,8 @@ export function XRLocomotion({ base, originRef }: { base: [number, number, numbe
       o.updateMatrixWorld();
     }
     comfort.vignette = 0;
+    // Für den Avatar (T4): am eigenen Platz in Sitzhaltung oder auf einem Platz in der Taverne.
+    if (session) presence.seated = Boolean(w.seat) || (!mixed && w.dx === 0 && w.dz === 0 && getPosture() === 'sitting');
     if (!active || !session) {
       comfort.fade = 0;
       arc.visible = false;
@@ -380,6 +383,7 @@ export function DesktopLocomotion() {
       v.moved = true;
     }
     const eye = v.seatEye ?? (v.moved ? EYE_STANDING : EYE_SEATED);
+    presence.seated = v.seatEye !== null || !v.moved;
     v.eye += (eye - v.eye) * Math.min(1, t * 3);
     camera.position.set(v.x, v.eye, v.z);
     camera.rotation.set(v.pitch, v.yaw, 0, 'YXZ');

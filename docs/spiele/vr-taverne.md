@@ -1,6 +1,6 @@
 # VR-Taverne – begehbare Taverne mit Körpern, Physik und offenen Tischen
 
-Stand 28.11.2026 (T0 und T1 auf `main`, T2 und T3 umgesetzt und in Prüfung; Plattformen ergänzt) · Vorhaben [#906](https://github.com/ichthys2k/brett-und-blatt/issues/906) · Vorgänger: #333, #340, #358, #368, #379 · Doku der heutigen App: [`docs/vr.md`](../vr.md)
+Stand 28.11.2026 (T0 und T1 auf `main`, T2 und T3 auf `main`, T4 umgesetzt und in Prüfung; Plattformen ergänzt) · Vorhaben [#906](https://github.com/ichthys2k/brett-und-blatt/issues/906) · Vorgänger: #333, #340, #358, #368, #379 · Doku der heutigen App: [`docs/vr.md`](../vr.md)
 
 ## Wunsch (Cornelius, 28.11.2026)
 
@@ -120,6 +120,7 @@ Reihenfolge: T0 → T1 → T2 → T3 → T4 → T5 → T6 → T7; T8 (Recherche)
 - Datenkanal erweitert um Wurzel (Position, Blickrichtung), Sitzplatz und Bewegungsart – neue Felder, keine brechende Änderung (`presence.ts`).
 - Eigener Körper sichtbar beim Herunterschauen (abschaltbar), Spiegel an der Wand zum Ansehen.
 - **Fertig, wenn:** andere Brillen erscheinen mit Körper, gehen und sitzen sichtbar; Paketgröße weiter unter 400 Byte; Tests für IK-Rechnung und Kodierung.
+- **Stand (28.11.2026):** umgesetzt mit Kenney „Mini Characters“ (Wahl Cornelius, 3,8 MB geladen), für Brille, Rechner und Handy; Einzelheiten in [`docs/vr.md`](../vr.md) („Avatare mit Körper“). Abweichungen: Arme zeigen zu den Händen (Ein-Knochen-Arme der Figuren, keine Ellbogen); Figuren mit fester Größe statt auf Augenhöhe gestreckt; eigener Körper und Spiegel nicht gebaut. Nebenbei behoben: Endlosschleife beim Verbindungsaufbau in `RtcMesh`.
 
 ### T5 (#912) – Hände und Gesten
 

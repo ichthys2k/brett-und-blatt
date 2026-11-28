@@ -65,11 +65,13 @@ export class RtcMesh {
   /** Abgleich: mit wem es eine Verbindung geben soll und wofür. */
   setPeers(wishes: PeerWish[]): void {
     const wanted = new Map(wishes.filter((w) => w.id !== this.you && (w.data || w.audio)).map((w) => [w.id, w]));
-    for (const [id, peer] of this.peers) {
+    // Über eine Kopie laufen: `drop` legt die Verbindung neu an, und ein neu eingefügter Eintrag käme in
+    // derselben Schleife sonst noch einmal dran (Endlosschleife bis zur Höchstzahl an Verbindungen, #911).
+    for (const [id, peer] of [...this.peers]) {
       const wish = wanted.get(id);
       if (!wish || (wish.data && !peer.wish.data)) {
-        // Weg oder neu als Brille: Verbindung neu aufbauen (der Datenkanal entsteht nur beim Aufbau).
-        this.drop(id, Boolean(wish));
+        // Weg oder neu als Brille: Verbindung neu aufbauen (der Datenkanal entsteht nur beim Aufbau) – mit dem neuen Wunsch.
+        this.drop(id, wish ?? null);
       }
     }
     for (const [id, wish] of wanted) {
@@ -144,13 +146,14 @@ export class RtcMesh {
     for (const [id, peer] of this.peers) this.syncAudio(id, peer);
   }
 
-  private drop(id: string, rebuild: boolean): void {
+  /** Verbindung schließen; mit `rebuild` (Wunsch) gleich neu aufbauen – `true` heißt mit dem bisherigen Wunsch. */
+  private drop(id: string, rebuild: PeerWish | boolean | null): void {
     const peer = this.peers.get(id);
     if (!peer) return;
     peer.pc.close();
     this.peers.delete(id);
     this.events.onAudio?.(id, null);
-    if (rebuild) this.create(id, peer.wish);
+    if (rebuild) this.create(id, rebuild === true ? peer.wish : rebuild);
   }
 
   /** Vermittlungsdaten eines anderen Geräts. */

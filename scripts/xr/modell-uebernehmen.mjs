@@ -5,6 +5,10 @@
 //
 //   node scripts/xr/modell-uebernehmen.mjs <datei.glb|.gltf> --name hocker --titel "Hocker" \
 //     --autor "Poly Haven" --quelle https://polyhaven.com/a/… --lizenz CC0-1.0 [--textur 512] [--max-kb 2048]
+//     [--skelett ja] [--animationen idle,walk,sit]
+//
+// --skelett ja (T4, #911): Figuren mit Knochen – Teile werden nicht zusammengefasst (das zerstört das
+// Skelett), nur aufgeräumt und komprimiert. --animationen behält nur die genannten Bewegungen.
 //
 // --quelle ist eine https-Adresse oder „eigen:<Pfad>“ für selbst Gebautes (das dann unter CC0 steht).
 // Texturen (T1, #908): höchstens --textur Bildpunkte Kantenlänge (Standard 1024, für kleine Dinge 512)
@@ -78,7 +82,9 @@ function texturesToWebp(doc, px) {
     const src = join(tmp, `in-${i}`);
     const out = join(tmp, `out-${i}.webp`);
     writeFileSync(src, image);
-    execFileSync('magick', [src, '-resize', `${px}x${px}>`, '-quality', normals.has(texture) ? '92' : '82', '-define', 'webp:method=6', out]);
+    // PNG-Vorlagen sind meist Farbpaletten oder harte Kanten (z. B. Kenney): verlustfrei, sonst verwaschen die Farben.
+    const lossless = texture.getMimeType() === 'image/png';
+    execFileSync('magick', [src, '-resize', `${px}x${px}>`, ...(lossless ? ['-define', 'webp:lossless=true'] : ['-quality', normals.has(texture) ? '92' : '82']), '-define', 'webp:method=6', out]);
     texture.setImage(readFileSync(out)).setMimeType('image/webp').setURI(`textur-${i}.webp`);
     any = true;
   });
@@ -94,7 +100,14 @@ const io = new NodeIO()
 const doc = await io.read(resolve(input));
 const before = inputSize(resolve(input));
 // flatten + join fassen Teile mit gleichem Material zu einem Körper zusammen: jeder Körper kostet je Auge einen Zeichenaufruf.
-await doc.transform(dedup(), flatten(), joinMeshes(), weld(), prune(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+if (a.animationen) {
+  const keep = new Set(a.animationen.split(','));
+  for (const anim of doc.getRoot().listAnimations()) if (!keep.has(anim.getName())) anim.dispose();
+  const missing = [...keep].filter((n) => !doc.getRoot().listAnimations().some((x) => x.getName() === n));
+  if (missing.length) fail(`Animationen fehlen im Modell: ${missing.join(', ')}`);
+}
+if (a.skelett === 'ja') await doc.transform(dedup(), prune(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+else await doc.transform(dedup(), flatten(), joinMeshes(), weld(), prune(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
 texturesToWebp(doc, texturePx);
 doc.getRoot().getAsset().generator = 'Brett & Blatt modell-uebernehmen (glTF Transform)';
 mkdirSync(OUT_DIR, { recursive: true });
@@ -112,7 +125,7 @@ for (const mesh of doc.getRoot().listMeshes())
   }
 
 const list = JSON.parse(readFileSync(LIST, 'utf8'));
-const entry = { datei: file, titel: a.titel, autor: a.autor, quelle: a.quelle, lizenz: a.lizenz, dreiecke: triangles, uebernommen: new Date().toISOString().slice(0, 10) };
+const entry = { datei: file, titel: a.titel, autor: a.autor, quelle: a.quelle, lizenz: a.lizenz, dreiecke: triangles, ...(a.skelett === 'ja' ? { skelett: true, animationen: doc.getRoot().listAnimations().map((x) => x.getName()) } : {}), uebernommen: new Date().toISOString().slice(0, 10) };
 const next = [...list.filter((e) => e.datei !== file), entry].sort((x, y) => x.datei.localeCompare(y.datei));
 writeFileSync(LIST, `${JSON.stringify(next, null, 2)}\n`);
 

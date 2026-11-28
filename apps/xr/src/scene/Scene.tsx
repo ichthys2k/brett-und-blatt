@@ -5,7 +5,7 @@
 import type { ClientMessage, GameMessage, RoomMessage } from '@brett-und-blatt/online';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { XR, XROrigin, useXR, type XRStore } from '@react-three/xr';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Vector3, type Group } from 'three';
 import { isBoardGame } from '../catalog';
 import type { Signal } from '../net';
@@ -25,6 +25,11 @@ import { FIRE_POSITION, beforeFireplace } from '../world';
 import { PhysicsLoader } from './PhysicsLoader';
 import { DesktopLocomotion, XRLocomotion } from './Locomotion';
 import { FixedSeats, GameSeatTargets } from './Seating';
+import { GAME_TABLE as GAME_TABLE_SPOT, chairPosition } from '../world';
+import { yawTowards } from '../seating';
+import { BOT_FIGURE } from '../figures';
+// Sitzende Roboter für Bots (T4): nachgeladen wie alle Figuren.
+const SeatedFigure = lazy(() => import('./Avatar').then((m) => ({ default: m.SeatedFigure })));
 import { originDirToWorld, originToWorld } from '../xr-origin';
 import { PerfStats } from './PerfStats';
 import { bindHapticSession, pulse } from '../haptics';
@@ -613,6 +618,17 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
         <group position={TABLE_CENTER} rotation={[0, tableYaw, 0]} scale={scale}>
         <group position={[-TABLE_CENTER[0], -TABLE_CENTER[1], -TABLE_CENTER[2]]}>
         <GameTable chairs={seats.filter((s) => !s.mine).map((s) => ({ angle: s.angle, mine: false }))} />
+        {!mixed &&
+          seats
+            .filter((s) => s.bot !== null && !s.mine)
+            .map((s) => {
+              const at = chairPosition(GAME_TABLE_SPOT, s.angle);
+              return (
+                <Suspense key={`bot-${s.index}`} fallback={null}>
+                  <SeatedFigure figure={BOT_FIGURE} at={at} yaw={yawTowards(at, GAME_TABLE_SPOT.center)} />
+                </Suspense>
+              );
+            })}
         {!mixed && (
           <GameSeatTargets
             seats={seats.filter((s) => !s.mine).map((s) => ({ index: s.index, angle: s.angle }))}

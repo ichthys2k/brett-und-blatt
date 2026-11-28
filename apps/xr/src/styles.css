@@ -259,3 +259,22 @@ button:disabled {
     bottom: 0.6rem;
   }
 }
+
+/* Figur des Avatars (VR-Taverne T4, #911) */
+.xr-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  border: 1px solid var(--xr-wood);
+  border-radius: 8px;
+}
+
+.xr-figures button {
+  padding: 0.15rem;
+  line-height: 0;
+}
+
+.xr-figures button[aria-pressed='true'] {
+  border-color: var(--xr-accent);
+  background: var(--xr-wood);
+}
