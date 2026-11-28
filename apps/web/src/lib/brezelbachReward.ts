@@ -1,6 +1,7 @@
 import { currentSeasonEvent } from './seasonEvent';
 import { GUILDS, applyReward, claimHerald, createBrezelbach, dayKey, formatDuration, formatPretzels, sanitizeBrezelbach, startGuildDay, type GuildId, type HeraldReward, type Opponent, type Reward, type RewardInput } from '@brett-und-blatt/brezelbach';
 import { guildForGame } from './brezelbachGuilds';
+import { announceReward } from './rewardFx';
 import { addClassContribution, brezelbachAllowed } from './classFlags';
 import type { SeatConfig } from '@brett-und-blatt/engine';
 import { BREZELBACH_KEY, notifyBrezelbach } from './brezelbachStore';
@@ -40,6 +41,25 @@ export function isEveningGame(row: RecordRow, seats: readonly Pick<SeatConfig, '
 /** Gutschrift einer Partie samt Zunfttag (#834) und Spielabend (#867). */
 export type BakeResult = Reward & { guild?: GuildId; herald?: HeraldReward; evening?: boolean };
 
+/**
+ * Zeigt die Belohnung groß in der Mitte und lässt die Brezeln in die Kopfzeile fliegen (`rewardFx`): eine Karte für die
+ * Backzeit, bei erfülltem Auftrag des Ausrufers eine zweite, deutlichere. Muss vor `notifyBrezelbach()` laufen, damit der
+ * Zähler die Brezeln erst beim Eintreffen zeigt.
+ */
+export function announceBake(reward: BakeResult | null): void {
+  if (!reward || reward.duplicate || reward.seconds <= 0) return;
+  try {
+    const guild = reward.guild ? GUILDS.find((g) => g.id === reward.guild) : undefined;
+    const detail = `${formatDuration(reward.seconds)} Backzeit${guild ? ` · Zunfttag der ${guild.name}` : ''}${reward.evening ? ' und Spielabend' : ''}`;
+    announceReward({ kind: 'bake', pretzels: reward.pretzels, title: 'Brezeln verdient!', detail });
+    if (reward.herald && reward.herald.pretzels > 0) {
+      announceReward({ kind: 'quest', pretzels: reward.herald.pretzels, title: 'Auftrag des Ausrufers erfüllt!', quest: reward.herald.order.task, detail: `${formatDuration(reward.herald.seconds)} Backzeit als Festbrezeln` });
+    }
+  } catch {
+    // Der Effekt ist Zugabe und darf nie die Gutschrift stören.
+  }
+}
+
 /** Band in der Siegerehrung; `null`, wenn es nichts zu sagen gibt. */
 export function bakeNoteFor(reward: BakeResult | null): string | null {
   if (!reward || reward.duplicate) return null;
@@ -68,6 +88,7 @@ export function creditBrezelbach(rows: readonly RecordRow[], seats: readonly Sea
     if (result) mine = result;
   }
   giveToClasses(mine);
+  announceBake(mine);
   notifyBrezelbach();
   return mine;
 }
@@ -87,6 +108,7 @@ export function creditLearningRound(roundId: string, known: number, durationMs: 
   const input: RewardInput = { sessionId: `lernen:${roundId}`, gameId: LEARN_GAME_ID, outcome: 'win', durationMs, opponent: 'none' };
   const result = creditInput(passBook.activeId(), input, deviceCounterId(), passBook.activeId(), now);
   giveToClasses(result);
+  announceBake(result);
   notifyBrezelbach();
   return result;
 }
