@@ -74,3 +74,9 @@ export function sanitizeHof(raw: unknown): HofState {
   }
   return state;
 }
+
+/** Gleiche Stände (ohne Rücksicht auf die Reihenfolge der Schlüssel); für den Abgleich, damit nichts unnötig geschrieben wird. */
+export function sameHof(a: HofState, b: HofState): boolean {
+  const canon = (s: HofState): string => JSON.stringify(s, (_k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([x], [y]) => x.localeCompare(y))) : v));
+  return canon(a) === canon(b);
+}
