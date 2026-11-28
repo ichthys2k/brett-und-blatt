@@ -21,6 +21,10 @@ import { table as poker } from '@brett-und-blatt/game-poker/tisch';
 import { table as mill } from '@brett-und-blatt/game-mill/tisch';
 import { table as ticTacToe } from '@brett-und-blatt/game-tic-tac-toe/tisch';
 import { table as go } from '@brett-und-blatt/game-go/tisch';
+import { table as chess } from '@brett-und-blatt/game-chess/tisch';
+import { table as checkers } from '@brett-und-blatt/game-checkers/tisch';
+import { table as fourPlayerChess } from '@brett-und-blatt/game-four-player-chess/tisch';
+import { table as chineseCheckers } from '@brett-und-blatt/game-chinese-checkers/tisch';
 import { table as gomoku } from '@brett-und-blatt/game-gomoku/tisch';
 import { table as reversi } from '@brett-und-blatt/game-reversi/tisch';
 import { table as ultimate } from '@brett-und-blatt/game-ultimate-tic-tac-toe/tisch';
@@ -35,6 +39,11 @@ export const TABLES: Record<string, TableOf> = {
   gomoku: gomoku as TableOf,
   go: go as TableOf,
   'ultimate-tic-tac-toe': ultimate as TableOf,
+  // Figuren (S3b, #966)
+  chess: chess as TableOf,
+  checkers: checkers as TableOf,
+  'four-player-chess': fourPlayerChess as TableOf,
+  'chinese-checkers': chineseCheckers as TableOf,
   // Kampftisch (S8, #971): Sockel, Figuren, Helden, Mana; ersetzt die Spieltafel.
   drachenspiel: drachenspiel as TableOf,
 };

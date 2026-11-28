@@ -332,6 +332,29 @@ Stand S3a:
   - Reversi: Steine sichtbar umdrehen.
   - Go: Gefangene im Deckel.
 
+## 6h. Stand S3b Figuren (#966, 28.11.2026)
+
+- **Figuren im Baukasten** (`PieceLook`):
+  - Schachfiguren `pawn` … `king`, Damestein `checker` (mit `crowned` als Dame), Murmel `marble`.
+  - Neue Farben `blue`, `orange`, `purple`, `grey` (ausgeschiedene Spieler).
+  - Gezeichnet in `tisch3d` (`ChessFigure`, Maße wie die bisherigen VR-Figuren, nach Feldgröße skaliert).
+- **Bretter:**
+  - Raster mit Schachbrettmuster (`checkered`) und Lücken (`holes`, Ecken beim Vierer-Schach).
+  - Punktebrett als Sechseck (`shape: 'hex'`) mit Mulden (`holes`) und Figurengröße nach Punktabstand (`cell`).
+- **Wege mit Wahl:** `routeActions` (`packages/engine/src/table/routes.ts`) gibt gleichen Wegen Wahlknöpfe mit dem Zugtext. Das betrifft die Umwandlung beim Schach und Vierer-Schach sowie verschiedene Sprungwege bei der Dame.
+- **`tisch.ts` mit Vertragstests** (kleinste und größte Platzzahl):
+  - Schach und Dame: Brett für Schwarz gedreht.
+  - Vierer-Schach: so gedreht, dass die eigene Farbe vorn sitzt.
+  - Sternhalma: Stern gedreht, eigene Zacke vorn.
+  - Remis, Beanspruchen und Passen sind Knöpfe.
+- **Web-App:** Dame, Vierer-Schach und Sternhalma bekommen den 3D-Knopf. **Schach behält dort sein eigenes 3D-Brett** (`schach3d`); sein `tisch.ts` dient der VR-App (`OWN_3D` in `table3d/tables.ts`).
+- **VR-App:** Die vier Spiele laufen über den Baukasten; `ChessBoard`, `boards2.tsx` (Dame), `FourPlayerChessBoard` und `ChineseCheckersBoard` sind entfernt. Die Schachfigur für die geschlagenen Figuren am Rand (`Captured.tsx`) bleibt.
+- **Knöpfe neben der Schale:** Knöpfe ohne feste Lage rücken zur Seite, wenn vorn eine Schale steht (Go: „Passen“).
+- **Geprüft:** Vertragstests; Web-3D je zwei Züge mit Bild (Dame, Vierer-Schach, Sternhalma); VR-App im Browser: Schach und Go.
+- **Offen:**
+  - Figuren mit Charakter wie in `schach3d` auch in VR.
+  - Geschlagene Figuren am Rand für die Baukasten-Spiele.
+
 ## 7. Entscheidungen (Cornelius, 28.11.2026)
 
 | Frage | Entscheidung |

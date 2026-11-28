@@ -528,6 +528,15 @@ importers:
       '@brett-und-blatt/game-black-peter':
         specifier: workspace:*
         version: link:../../packages/games/black-peter
+      '@brett-und-blatt/game-checkers':
+        specifier: workspace:*
+        version: link:../../packages/games/checkers
+      '@brett-und-blatt/game-chess':
+        specifier: workspace:*
+        version: link:../../packages/games/chess
+      '@brett-und-blatt/game-chinese-checkers':
+        specifier: workspace:*
+        version: link:../../packages/games/chinese-checkers
       '@brett-und-blatt/game-doppelkopf':
         specifier: workspace:*
         version: link:../../packages/games/doppelkopf
@@ -540,6 +549,9 @@ importers:
       '@brett-und-blatt/game-four-in-a-row':
         specifier: workspace:*
         version: link:../../packages/games/four-in-a-row
+      '@brett-und-blatt/game-four-player-chess':
+        specifier: workspace:*
+        version: link:../../packages/games/four-player-chess
       '@brett-und-blatt/game-go':
         specifier: workspace:*
         version: link:../../packages/games/go

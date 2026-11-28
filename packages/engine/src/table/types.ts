@@ -39,6 +39,10 @@ export interface GridZone {
   lineColor?: string;
   /** Höhe der Steine über dem Brett (Überlagerung über einem anderen Raster). */
   lift?: number;
+  /** Felder abwechselnd in zwei Farben [hell, dunkel] (Schach, Dame); Feld 0 ist hell. */
+  checkered?: [string, string];
+  /** Felder, die nicht zum Brett gehören (Ecken beim Vierer-Schach). */
+  holes?: number[];
 }
 
 /** Brett mit Punkten und Verbindungslinien (Mühle). */
@@ -51,6 +55,12 @@ export interface PointsZone {
   lines: [number, number][];
   plate: [number, number];
   color?: string;
+  /** Plattenform: Rechteck (Standard) oder Sechseck (Sternhalma). */
+  shape?: 'rect' | 'hex';
+  /** Jeder Punkt als Mulde (Sternhalma). */
+  holes?: boolean;
+  /** Abstand der Punkte (m): Figuren werden danach bemessen (sonst Mühle-Steine). */
+  cell?: number;
 }
 
 /**
@@ -189,10 +199,15 @@ export type Zone = GridZone | PointsZone | RackZone | SupplyZone | ButtonsZone |
 
 /** Aussehen eines Spielsteins; die Darstellung wählt Form und Farbe danach. */
 export interface PieceLook {
-  /** `stone`: flacher Stein; `cross`/`ring`: X und O; `disc`: Scheibe im Gestell. */
-  shape: 'stone' | 'cross' | 'ring' | 'disc';
-  /** Farbe als Name aus der Palette der Darstellung (`light`, `dark`, `red`, `yellow`, `green`). */
-  color: 'light' | 'dark' | 'red' | 'yellow' | 'green';
+  /**
+   * `stone`: flacher Stein; `cross`/`ring`: X und O; `disc`: Scheibe im Gestell; Schachfiguren (`pawn` … `king`);
+   * `checker`: Damestein (mit `crowned` als Dame); `marble`: Murmel (Sternhalma). Größe nach dem Feld.
+   */
+  shape: 'stone' | 'cross' | 'ring' | 'disc' | 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king' | 'checker' | 'marble';
+  /** Farbe als Name aus der Palette der Darstellung. */
+  color: 'light' | 'dark' | 'red' | 'yellow' | 'green' | 'blue' | 'orange' | 'purple' | 'grey';
+  /** Damestein als Dame (Krone obenauf). */
+  crowned?: boolean;
 }
 
 /** Bild einer Kartenvorderseite (Text und Farben); die Darstellung malt daraus die Karte. */

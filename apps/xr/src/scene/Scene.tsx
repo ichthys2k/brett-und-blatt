@@ -9,11 +9,10 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Vector3, type Group } from 'three';
 import { isBoardGame } from '../catalog';
 import type { Signal } from '../net';
-import { ChessBoard, boardMoveIndexes } from './boards';
+import { boardMoveIndexes } from './boards';
 import { BaukastenTable } from './BaukastenTable';
 import { hasTable, tableFor } from '../tables';
-import { CheckersBoard } from './boards2';
-import { BattleshipBoard, ChineseCheckersBoard, FactorGridBoard, FourPlayerChessBoard, LudoBoard } from './boards3';
+import { BattleshipBoard, FactorGridBoard, LudoBoard } from './boards3';
 import { ColorShapeBoard, DominoBoard, GrafschaftBoard, WordGridBoard } from './boards4';
 import { KniffelBoard, LowFlightBoard, MaexleBoard, PairsBoard, Tafel } from './boards5';
 import { InputDesk } from './input';
@@ -719,12 +718,8 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
         {shown && (CAPTURED_GAMES as readonly string[]).includes(shown.gameId) && <CapturedTray game={shown} />}
         {/* Tisch-Baukasten (S1, #964): Tic-Tac-Toe, Vier in einer Reihe, Mühle */}
         {shown && hasTable(shown.gameId) && <BaukastenTable key={`${shown.gameId}-${shown.round}`} game={shown} onMove={moveByValue} />}
-        {shown?.gameId === 'chess' && <ChessBoard key={`${shown.round}`} game={shown} onMove={moveByValue} />}
-        {shown?.gameId === 'checkers' && <CheckersBoard key={`${shown.round}`} game={shown} onMove={moveByValue} />}
         {shown?.gameId === 'factor-grid' && <FactorGridBoard game={shown} onMove={moveByValue} />}
         {shown?.gameId === 'battleship' && <BattleshipBoard game={shown} onMove={moveByValue} />}
-        {shown?.gameId === 'four-player-chess' && <FourPlayerChessBoard key={`${shown.round}-${shown.version}`} game={shown} onMove={moveByValue} />}
-        {shown?.gameId === 'chinese-checkers' && <ChineseCheckersBoard key={`${shown.round}-${shown.version}`} game={shown} onMove={moveByValue} />}
         {shown?.gameId === 'ludo' && <LudoBoard game={shown} onMove={moveByValue} />}
         {shown?.gameId === 'dominoes' && <DominoBoard key={`${shown.round}-${shown.version}`} game={shown} onMove={moveByValue} />}
         {shown?.gameId === 'scrabble' && <WordGridBoard key={`${shown.round}-${shown.version}`} game={shown} onMove={moveByValue} />}

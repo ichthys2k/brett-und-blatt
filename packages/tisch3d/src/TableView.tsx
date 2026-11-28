@@ -10,7 +10,7 @@ import { drop, dropTargets, highlighted, isCard, isFigure, isPiece, nextSpots, s
 import { createContext, useContext, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { FigureMesh, HeroMesh, ManaCrystals, Socket, arenaSlot, heroSpot, manaSpot } from './arena';
 import { CARD_H, CardMesh, buttonSlot, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
-import { BOARD_TOP, RACK_BASE, RACK_Z, rackColumnX, spotPosition, stepFocus, type FocusDirection, type FocusPoint, type Vec3 } from './layout';
+import { BOARD_TOP, RACK_BASE, RACK_Z, gridCell, rackColumnX, spotPosition, stepFocus, type FocusDirection, type FocusPoint, type Vec3 } from './layout';
 
 export interface GrabTarget {
   id: string | number;
@@ -52,7 +52,7 @@ function useHost(): TableHost {
   return host;
 }
 
-export const PALETTE: Record<PieceLook['color'], string> = { light: '#efe3c8', dark: '#1f1712', red: '#a32a1c', yellow: '#e6b450', green: '#2f5d3a' };
+export const PALETTE: Record<PieceLook['color'], string> = { light: '#efe3c8', dark: '#1f1712', red: '#a32a1c', yellow: '#e6b450', green: '#2f5d3a', blue: '#1e5bb8', orange: '#d9731a', purple: '#7b2fa8', grey: '#7d7d7d' };
 export const GOLD = '#e6b450';
 const LINE = '#2f1f12';
 
@@ -94,8 +94,97 @@ export function PieceMesh({ look, size, glow = false, win = false }: { look: Pie
           <meshStandardMaterial color={color} roughness={0.35} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.5 : 0} />
         </mesh>
       );
+    case 'checker':
+      // Damestein; als Dame mit goldener Krone obenauf. Unterkante bei 0.
+      return (
+        <group>
+          <mesh position={[0, 0.006, 0]}>
+            <cylinderGeometry args={[size * 0.38, size * 0.4, 0.012, 24]} />
+            <meshStandardMaterial color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
+          </mesh>
+          {look.crowned && (
+            <mesh position={[0, 0.018, 0]}>
+              <cylinderGeometry args={[size * 0.32, size * 0.36, 0.012, 24]} />
+              <meshStandardMaterial color={GOLD} metalness={0.5} roughness={0.35} />
+            </mesh>
+          )}
+        </group>
+      );
+    case 'marble':
+      return (
+        <mesh position={[0, size * 0.36, 0]}>
+          <sphereGeometry args={[size * 0.36, 18, 14]} />
+          <meshStandardMaterial color={color} roughness={0.2} metalness={0.1} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
+        </mesh>
+      );
+    default:
+      return <ChessFigure type={look.shape} color={color} size={size} glow={glow || win} />;
   }
 }
+
+/** Schachfigur, gebaut für ein Feld von 5 cm und auf `size` skaliert; Unterkante bei 0. */
+function ChessFigure({ type, color, size, glow }: { type: PieceLook['shape']; color: string; size: number; glow: boolean }) {
+  const mat = <meshStandardMaterial color={color} roughness={0.45} metalness={0.05} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.4 : 0} />;
+  const gold = <meshStandardMaterial color={GOLD} metalness={0.6} roughness={0.3} />;
+  const body = type === 'pawn' ? 0.028 : type === 'king' || type === 'queen' ? 0.05 : 0.04;
+  return (
+    <group scale={size / 0.05}>
+      <mesh position={[0, 0.005, 0]}>
+        <cylinderGeometry args={[0.016, 0.019, 0.01, 20]} />
+        {mat}
+      </mesh>
+      <mesh position={[0, 0.01 + body / 2, 0]}>
+        <cylinderGeometry args={[0.008, 0.014, body, 20]} />
+        {mat}
+      </mesh>
+      {type === 'pawn' && (
+        <mesh position={[0, 0.01 + body + 0.006, 0]}>
+          <sphereGeometry args={[0.011, 16, 12]} />
+          {mat}
+        </mesh>
+      )}
+      {type === 'rook' && (
+        <mesh position={[0, 0.01 + body + 0.006, 0]}>
+          <boxGeometry args={[0.024, 0.014, 0.024]} />
+          {mat}
+        </mesh>
+      )}
+      {type === 'bishop' && (
+        <mesh position={[0, 0.01 + body + 0.01, 0]}>
+          <coneGeometry args={[0.011, 0.026, 16]} />
+          {mat}
+        </mesh>
+      )}
+      {type === 'knight' && (
+        <mesh position={[0, 0.01 + body + 0.008, 0.004]} rotation={[0.5, 0, 0]}>
+          <boxGeometry args={[0.014, 0.026, 0.02]} />
+          {mat}
+        </mesh>
+      )}
+      {type === 'queen' && (
+        <mesh position={[0, 0.01 + body + 0.008, 0]}>
+          <sphereGeometry args={[0.013, 16, 12]} />
+          {gold}
+        </mesh>
+      )}
+      {type === 'king' && (
+        <group position={[0, 0.01 + body + 0.012, 0]}>
+          <mesh>
+            <boxGeometry args={[0.006, 0.026, 0.006]} />
+            {gold}
+          </mesh>
+          <mesh position={[0, 0.004, 0]}>
+            <boxGeometry args={[0.018, 0.006, 0.006]} />
+            {gold}
+          </mesh>
+        </group>
+      )}
+    </group>
+  );
+}
+
+/** Figuren, deren Unterkante bei 0 liegt (stehen auf dem Brett). */
+const STANDING = new Set<PieceLook['shape']>(['pawn', 'knight', 'bishop', 'rook', 'queen', 'king', 'checker', 'marble']);
 
 /** Größe, mit der ein Stein in seiner Zone gezeichnet wird. */
 function pieceSize(zone: Zone | undefined, zones: readonly Zone[], shape?: PieceLook['shape']): number {
@@ -103,6 +192,7 @@ function pieceSize(zone: Zone | undefined, zones: readonly Zone[], shape?: Piece
   // Steine auf einem Raster (Reversi, Go) füllen ihr Feld nicht ganz; Zeichen (X, O) schon.
   if (zone.kind === 'grid') return shape === 'stone' ? zone.cell * 0.43 : zone.cell;
   if (zone.kind === 'rack') return zone.cell;
+  if (zone.kind === 'points' && zone.cell) return zone.cell;
   if (zone.kind === 'supply') {
     if (zone.style === 'row') return 0.014;
     const rack = zones.find((z) => z.kind === 'rack');
@@ -114,7 +204,7 @@ function pieceSize(zone: Zone | undefined, zones: readonly Zone[], shape?: Piece
 }
 
 /** Höhe über der Tischplatte, auf der ein Stein liegt (X und O stehen etwas höher, Steine liegen auf dem Brett). */
-const restY = (look: PieceLook): number => (look.shape === 'cross' || look.shape === 'ring' ? 0.03 : 0.016);
+const restY = (look: PieceLook): number => (STANDING.has(look.shape) ? BOARD_TOP : look.shape === 'cross' || look.shape === 'ring' ? 0.03 : 0.016);
 
 function Target({ position, size, onPress, label, hover, strong = false }: { position: Vec3; size: number; onPress: () => void; label?: string; hover?: () => void; strong?: boolean }) {
   const [on, setOn] = useState(false);
@@ -227,9 +317,25 @@ function ZoneFrame({ zone }: { zone: Zone }) {
         );
       }
     }
+    // Schachbrettmuster und Lücken: jedes Feld einzeln.
+    const holes = new Set(zone.holes ?? []);
+    const squares: ReactNode[] = [];
+    if (zone.checkered)
+      for (let i = 0; i < zone.cols * zone.rows; i++) {
+        if (holes.has(i)) continue;
+        const [x, z] = gridCell(zone.cols, zone.rows, zone.cell, i);
+        const dark = ((i % zone.cols) + Math.floor(i / zone.cols)) % 2 === 1;
+        squares.push(
+          <mesh key={`f${i}`} position={[x, BOARD_TOP - 0.0005, z]}>
+            <boxGeometry args={[zone.cell, 0.002, zone.cell]} />
+            <meshStandardMaterial color={zone.checkered[dark ? 1 : 0]} roughness={0.6} />
+          </mesh>,
+        );
+      }
     return (
       <group>
         {zone.plate[0] > 0 && <Plate size={zone.plate} color={zone.color} />}
+        {squares}
         {lines}
       </group>
     );
@@ -237,7 +343,21 @@ function ZoneFrame({ zone }: { zone: Zone }) {
   if (zone.kind === 'points') {
     return (
       <group>
-        <Plate size={zone.plate} color={zone.color} />
+        {zone.shape === 'hex' ? (
+          <mesh position={[0, 0.008, 0]}>
+            <cylinderGeometry args={[zone.plate[0] / 2, zone.plate[0] / 2, 0.016, 6]} />
+            <meshStandardMaterial color={zone.color ?? '#7a5230'} roughness={0.7} />
+          </mesh>
+        ) : (
+          <Plate size={zone.plate} color={zone.color} />
+        )}
+        {zone.holes &&
+          zone.points.map(([x, z], i) => (
+            <mesh key={`m${i}`} position={[x, 0.0162, z]} rotation={[-Math.PI / 2, 0, 0]}>
+              <circleGeometry args={[0.006, 16]} />
+              <meshBasicMaterial color="#3a2414" />
+            </mesh>
+          ))}
         {zone.lines.map(([a, b]) => {
           const [x1, z1] = zone.points[a]!;
           const [x2, z2] = zone.points[b]!;
@@ -343,6 +463,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
     return { zone: key.slice(0, i), at: Number(key.slice(i + 1)) };
   };
   const arena = zones.some((z) => z.kind === 'arena');
+  const bowlInFront = zones.some((z) => z.kind === 'supply' && z.style === 'bowl' && Math.abs(z.at[0]) < 0.08 && z.at[1] > 0.15);
   // Knöpfe ohne feste Lage, über alle Knopfgruppen durchgezählt (sonst lägen „Ausspielen“ und „Zug beenden“ übereinander).
   const floating = new Map<string, number>();
   for (const z of zones) if (z.kind === 'buttons') z.buttons.forEach((b, i) => !b.at && floating.set(spotKey({ zone: z.id, at: i }), floating.size));
@@ -351,7 +472,11 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
     if (zone.kind === 'arena') return arenaSlot(zone, at, spec);
     if (zone.kind === 'hero') return heroSpot(zone, spec);
     if (zone.kind === 'buttons' && arena && !zone.buttons[at]?.at) return [-0.44, 0.05, -0.12 + (floating.get(spotKey({ zone: zone.id, at })) ?? 0) * 0.05];
-    if (zone.kind === 'buttons' && !zone.buttons[at]?.at) return buttonSlot(floating.get(spotKey({ zone: zone.id, at })) ?? at, floating.size);
+    if (zone.kind === 'buttons' && !zone.buttons[at]?.at) {
+      const p = buttonSlot(floating.get(spotKey({ zone: zone.id, at })) ?? at, floating.size);
+      // Steht vorn eine Schale (Go, Reversi), rücken die Knöpfe neben sie.
+      return bowlInFront ? [p[0] + 0.12 + (floating.size - 1) * 0.06, p[1], p[2]] : p;
+    }
     return null;
   };
   const targetPos = (spot: Spot): Vec3 => {
@@ -372,7 +497,10 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
     focusPoints.push({ key, x, z: zone.kind === 'rack' ? -y : z });
   };
   for (const s of lit) addFocus(s);
-  for (const k of starts) addFocus(parse(k));
+  // Ist schon etwas gewählt, führt das Steuerkreuz nur zu dessen Zielen (und zurück zur Wahl), nicht zu anderen
+  // eigenen Figuren – sonst landet „Pfeil, Eingabe“ beim Vierer-Schach auf dem nächsten Bauern statt am Ziel.
+  if (path.length === 0) for (const k of starts) addFocus(parse(k));
+  else for (const s of path) addFocus(s);
   const focusKey = cursor && seenFocus.has(cursor) ? cursor : null;
   useEffect(() => {
     if (!intents) return;
