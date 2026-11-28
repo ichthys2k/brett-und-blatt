@@ -6,6 +6,7 @@ import { TREAT_BITS } from './treats';
 import { SANTA_MAX } from './santa';
 import { CRIB_BITS } from './crib';
 import { GOLDEN_BOOSTS, type GoldenBoost } from './boosts';
+import { FED_DAYS_KEPT, LEVEL_MAX } from './sourdough';
 import { CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, STATE_VERSION, createBrezelbach, pruneDays, pruneHerald, pruneXmas, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
 
 /*
@@ -60,6 +61,17 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
     const until: Partial<Record<GuildId, number>> = {};
     for (const g of GUILDS) if (amount(raw.guildUntil[g.id]) > 0) until[g.id] = amount(raw.guildUntil[g.id]);
     if (Object.keys(until).length > 0) ledger.guildUntil = until;
+  }
+  if (isRecord(raw.sourdough)) {
+    const d = raw.sourdough;
+    const fed = Array.isArray(d.fed) ? [...new Set(d.fed.filter((day): day is string => typeof day === 'string' && DAY.test(day)))].sort().slice(-FED_DAYS_KEPT) : [];
+    const dough = { started: amount(d.started), fedMs: amount(d.fedMs), lostMs: amount(d.lostMs), harvested: count(d.harvested), spent: count(d.spent), ...(fed.length > 0 ? { fed } : {}) };
+    if (dough.started > 0 || dough.harvested > 0 || dough.spent > 0 || dough.fedMs > 0) ledger.sourdough = dough;
+  }
+  if (isRecord(raw.levels)) {
+    const levels: Partial<Record<BuildingId, number>> = {};
+    for (const [id, n] of Object.entries(raw.levels)) if (isBuildingId(id) && count(n) > 0) levels[id as BuildingId] = Math.min(LEVEL_MAX, count(n));
+    if (Object.keys(levels).length > 0) ledger.levels = levels;
   }
   if (isRecord(raw.goldenUntil)) {
     const until: Partial<Record<GoldenBoost, number>> = {};

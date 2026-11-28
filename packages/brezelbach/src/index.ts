@@ -25,6 +25,7 @@ export * from './villageScene';
 export * from './bakeBook';
 export * from './golden';
 export * from './boosts';
+export * from './sourdough';
 export * from './events';
 export * from './xmas';
 export * from './treats';

@@ -32,6 +32,7 @@ import {
   canRise,
   hasImported,
   importStart,
+  levelOf,
   GOLDEN_EFFECTS,
   GOLDEN_EFFECT_INFO,
   BOOST_FACTOR,
@@ -84,6 +85,7 @@ import { BonusBar } from './BonusBar';
 import { BulkPicker } from './BulkPicker';
 import { GoldenPretzel, useGoldenPretzel } from './GoldenPretzel';
 import { VillageScene } from './VillageScene';
+import { SourdoughSection } from './SourdoughSection';
 import { AdventCalendar } from './AdventCalendar';
 import { TreatShelf } from './TreatShelf';
 import { SantaShelf } from './SantaShelf';
@@ -540,7 +542,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                     key={building.id}
                     focusId={`building:${building.id}`}
                     leading={buildingArt(building)}
-                    title={count > 0 ? `${building.name} · ${count}` : building.name}
+                    title={`${count > 0 ? `${building.name} · ${count}` : building.name}${levelOf(state, building.id) > 0 ? ` · Stufe ${levelOf(state, building.id)}` : ''}`}
                     meta={count > 0 ? `backt ${formatRate(buildingRate(state, building.id) * count)} · ${formatShare(shareOf.get(building.id) ?? 0)}` : `${formatRate(buildingRate(state, building.id))} je Stück`}
                     trailing={<span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{n > 1 ? `×${n} · ` : ''}{formatPretzels(price)} 🥨</span>}
                     onActivate={() => purchase(building, n)}
@@ -552,6 +554,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
             </KnsList>
             {hidden > 0 && <p className="bzb-hidden">Noch {hidden} Gebäude warten darauf, entdeckt zu werden.</p>}
           </KnsSection>
+
+          <SourdoughSection state={state} device={device} now={now} />
 
           {(upgrades.length > 0 || boughtUpgrades.length > 0) && (
             <KnsSection title="Verbesserungen" hint="Jede Verbesserung lässt eine Gebäudeart oder deine Hände mehr backen.">

@@ -1,4 +1,4 @@
-import { BUILDINGS, SCENE_ASPECT, buildingRate, formatRate, rankLayerMotif, seasonFor, villageScene, type BrezelbachState, type BuildingId } from '@brett-und-blatt/brezelbach';
+import { BUILDINGS, SCENE_ASPECT, buildingRate, levelOf, formatRate, rankLayerMotif, seasonFor, villageScene, type BrezelbachState, type BuildingId } from '@brett-und-blatt/brezelbach';
 import { useMemo, useState } from 'react';
 import { useSeasonEvent } from '../../lib/useSeasonEvent';
 import { buildingImageUrl, buildingSnowUrl, festiveLayerUrl, villageBackdropUrl, villageRankUrl } from './art';
@@ -38,12 +38,17 @@ export function VillageScene({ state }: { state: BrezelbachState }) {
               className={`bzb-scene-building${selected === item.id ? ' bzb-scene-building-on' : ''}`}
               style={{ left: `${item.x - item.size / 2}%`, top: `${item.y - height}%`, width: `${item.size}%`, height: `${height}%`, zIndex: Math.round(item.y) }}
               data-kns-id={`scene:${item.id}`}
-              aria-label={`${building.name}, ${item.count} Stück`}
+              aria-label={`${building.name}, ${item.count} Stück${levelOf(state, item.id) > 0 ? `, Stufe ${levelOf(state, item.id)}` : ''}`}
               aria-pressed={selected === item.id}
               onClick={() => setSelected(selected === item.id ? null : item.id)}
             >
               {src ? <img src={src} alt="" decoding="async" draggable={false} /> : <span className="bzb-scene-emoji">{building.emoji}</span>}
               {lights && <img className="bzb-scene-lights" src={lights} alt="" decoding="async" draggable={false} />}
+              {levelOf(state, item.id) > 0 && (
+                <span className="bzb-scene-level" aria-hidden="true">
+                  ★{levelOf(state, item.id)}
+                </span>
+              )}
               {item.count > 1 && (
                 <span className="bzb-scene-count" aria-hidden="true">
                   {item.count}

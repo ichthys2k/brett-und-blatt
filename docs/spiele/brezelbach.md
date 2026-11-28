@@ -97,6 +97,8 @@ So bleiben auch die Minigames des Originals verbunden: Tic-Tac-Toe (Strategie & 
 
 **Erweiterungen vom 27.11.2026 (#876–#883):** Klick-Verbesserungen und Klickwert, Mehrfachkauf, Backbuch, rund 100 Stempel mit Salzglanz (+1 % je Stempel), Jubiläumsfeste nach der Residenzstadt (+10 % je Jubiläum) mit Siegeln und sechs dauerhaften Privilegien, die goldene Brezel (höchstens 6 je Tag, kein Countdown; seit #925 vier Wirkungen in fester Reihenfolge: Goldsegen, Ofenglut, Flinke Hände, Zunftsegen, mit Hinweiston), schwebende Zahlen und die Bonusleiste der Zunfttage. Einzelheiten und Dateien: `docs/CHRONIK.md`.
 
+**Sauerteig und Gebäudestufen (#928, 28.11.2026):** ab 1 Mio. Brezeln reift alle 20 Stunden ein Ansatz (Topf für 3, nichts verdirbt, die erste Partie des Tages füttert +4 Std., jeder siebte zählt doppelt); Stufe *n* eines Gebäudes kostet *n* Ansätze, +3 % je Stufe, höchstens 10, bleibt beim Aufstieg.
+
 ## 5. Belohnung: Spielen bringt Backzeit
 
 Gutgeschrieben wird **Zeit**, nicht ein fester Betrag: „15 Minuten deiner Backstube“. Das gleicht sich selbst aus – Anfänger und Profis profitieren gleich stark, ohne dass Beträge gepflegt werden müssen (schon im Original so: Math Tower `cps × score`).

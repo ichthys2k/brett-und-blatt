@@ -9,6 +9,7 @@ import { eventFor } from './events';
 import { SANTA_MAX, santaPercent, santaStep } from './santa';
 import { CRIB_BITS, CRIB_FIGURES, CRIB_PERCENT } from './crib';
 import { BOOST_FACTOR, GOLDEN_BOOSTS, extendBoost, type GoldenBoost } from './boosts';
+import { FED_DAYS_KEPT, LEVEL_MAX, LEVEL_PERCENT, SOURDOUGH_FEED_MS, SOURDOUGH_JAR, SOURDOUGH_RIPE_MS, SOURDOUGH_UNLOCK, levelCost, sourdoughUnits } from './sourdough';
 
 /*
  * Stand von Brezelbach als reines JSON und reine Funktionen (#822). Kein Bildschirm, keine Uhr, kein Speicher:
@@ -115,8 +116,31 @@ export interface DeviceLedger {
   xmas?: Record<string, XmasLog>;
   /** Stufe des Stadtrechts, in der dieses Kassenbuch zuletzt geschrieben wurde (#843); fehlt bei 0. */
   rank?: number;
+  /** Sauerteig dieses Geräts (#928); bleibt beim Aufstieg; fehlt, solange keiner angestellt ist. */
+  sourdough?: SourdoughLedger;
+  /** Auf diesem Gerät gekaufte Gebäudestufen je Art (#928); bleiben beim Aufstieg; fehlt, wenn keine. */
+  levels?: Partial<Record<BuildingId, number>>;
   /** Aus früheren Abschnitten (nach Aufstiegen); fehlt, wenn es keine gab. */
   kept?: Kept;
+}
+
+/**
+ * Sauerteig je Gerät (#928). Fortschritt = jetzt − frühestes `started` + Summe `fedMs` − Summe `lostMs`; jede
+ * `SOURDOUGH_RIPE_MS` reift ein Ansatz. Alle Zähler wachsen nur (Abgleich: größerer Wert, `started` der frühere).
+ */
+export interface SourdoughLedger {
+  /** Wann dieses Gerät den ersten Ansatz angestellt hat (ms); 0, wenn ein anderes Gerät es tat. */
+  started: number;
+  /** Durch Füttern gewonnene Reifezeit (ms). */
+  fedMs: number;
+  /** Zeit, in der der volle Topf nichts nachreifen ließ (ms), beim Ernten festgehalten. */
+  lostMs: number;
+  /** Geerntete Ansätze (Stück, ohne den Doppelwert der Großvater-Ansätze). */
+  harvested: number;
+  /** Für Stufen ausgegebene Ansätze. */
+  spent: number;
+  /** Tage, an denen gefüttert wurde (`JJJJ-MM-TT`), höchstens `FED_DAYS_KEPT`. */
+  fed?: string[];
 }
 
 export interface BrezelbachState {
@@ -143,6 +167,8 @@ function withLedger(state: BrezelbachState, deviceId: string): { next: Brezelbac
     days: Object.fromEntries(Object.entries(old.days).map(([day, log]) => [day, { ...log, games: { ...log.games } }])),
     ...(old.guildUntil ? { guildUntil: { ...old.guildUntil } } : {}),
     ...(old.goldenUntil ? { goldenUntil: { ...old.goldenUntil } } : {}),
+    ...(old.sourdough ? { sourdough: { ...old.sourdough, ...(old.sourdough.fed ? { fed: [...old.sourdough.fed] } : {}) } } : {}),
+    ...(old.levels ? { levels: { ...old.levels } } : {}),
     ...(old.upgrades ? { upgrades: { ...old.upgrades } } : {}),
     ...(old.herald ? { herald: [...old.herald] } : {}),
     ...(old.imports ? { imports: [...old.imports] } : {}),
@@ -302,7 +328,7 @@ export function buildingRate(state: BrezelbachState, id: BuildingId, glaze: numb
     if (u.kind === 'building') factor *= 2;
     else if (u.source && u.percent) percent += u.percent * owned(state, u.source) * (leagued ? 2 : 1);
   }
-  return building.rate * factor * (1 + percent / 100) * (1 + village / 100) * glaze * rankFactor(rankOf(state)) * treatFactor(state) * santaFactor(state) * cribFactor(state);
+  return building.rate * factor * (1 + percent / 100) * (1 + village / 100) * glaze * rankFactor(rankOf(state)) * treatFactor(state) * santaFactor(state) * cribFactor(state) * (1 + (LEVEL_PERCENT / 100) * levelOf(state, id));
 }
 
 /** Brezeln je Sekunde je Zunft (ohne Zunfttag). */
@@ -440,6 +466,8 @@ export function tick(state: BrezelbachState, deviceId: string, now: number): Tic
   const last = allLedgers(state).reduce((max, l) => Math.max(max, l.lastTick), 0);
   const { next, ledger } = withLedger(state, deviceId);
   ledger.lastTick = Math.max(ledger.lastTick, now);
+  // Sauerteig (#928): Ab der Million stellt das erste Gerät, das hier vorbeikommt, den Ansatz an.
+  if (sourdoughStarted(state) <= 0 && totalEarned(state) >= SOURDOUGH_UNLOCK) ledger.sourdough = { ...emptySourdough(), ...ledger.sourdough, started: now };
   if (last <= 0 || now <= last) return { state: next, gained: 0, seconds: 0, capped: false };
   const elapsed = (now - last) / 1000;
   const seconds = Math.min(elapsed, OFFLINE_CAP_SECONDS);
@@ -802,3 +830,114 @@ export const cribCount = (state: BrezelbachState): number => CRIB_FIGURES.filter
 
 /** Ertragsfaktor der Krippe: 1 % je gefundener Figur auf alle Gebäude (W8). */
 export const cribFactor = (state: BrezelbachState): number => 1 + (CRIB_PERCENT / 100) * cribCount(state);
+
+/* ---------- Sauerteig und Gebäudestufen (#928) ---------- */
+
+const emptySourdough = (): SourdoughLedger => ({ started: 0, fedMs: 0, lostMs: 0, harvested: 0, spent: 0 });
+
+const sumSourdough = (state: BrezelbachState, key: 'fedMs' | 'lostMs' | 'harvested' | 'spent'): number =>
+  allLedgers(state).reduce((sum, l) => sum + (l.sourdough?.[key] ?? 0), 0);
+
+/** Wann der erste Ansatz angestellt wurde (ms, das früheste Gerät); 0, wenn noch keiner. */
+export function sourdoughStarted(state: BrezelbachState): number {
+  return allLedgers(state).reduce((min, l) => {
+    const t = l.sourdough?.started ?? 0;
+    return t > 0 && (min === 0 || t < min) ? t : min;
+  }, 0);
+}
+
+/** Ist der Sauerteig angestellt? */
+export const sourdoughActive = (state: BrezelbachState): boolean => sourdoughStarted(state) > 0;
+
+/** Gesamte Reifezeit seit dem Anstellen (ms). */
+export function sourdoughProgress(state: BrezelbachState, now: number): number {
+  const started = sourdoughStarted(state);
+  if (started <= 0) return 0;
+  return Math.max(0, now - started + sumSourdough(state, 'fedMs') - sumSourdough(state, 'lostMs'));
+}
+
+/** Geerntete Ansätze insgesamt (Stück). */
+export const sourdoughHarvested = (state: BrezelbachState): number => sumSourdough(state, 'harvested');
+
+/** Reife Ansätze im Topf (0 … `SOURDOUGH_JAR`). */
+export function jarCount(state: BrezelbachState, now: number): number {
+  if (!sourdoughActive(state)) return 0;
+  const ripe = Math.floor(sourdoughProgress(state, now) / SOURDOUGH_RIPE_MS) - sourdoughHarvested(state);
+  return Math.max(0, Math.min(SOURDOUGH_JAR, ripe));
+}
+
+/** Wie weit der laufende Ansatz ist (0..1); 1, wenn der Topf voll ist; 0 ohne Sauerteig. */
+export function ripeShare(state: BrezelbachState, now: number): number {
+  if (!sourdoughActive(state)) return 0;
+  const jar = jarCount(state, now);
+  if (jar >= SOURDOUGH_JAR) return 1;
+  const partial = sourdoughProgress(state, now) - (sourdoughHarvested(state) + jar) * SOURDOUGH_RIPE_MS;
+  return Math.max(0, Math.min(1, partial / SOURDOUGH_RIPE_MS));
+}
+
+/** Bis der nächste Ansatz reif ist (ms); `null` ohne Sauerteig oder bei vollem Topf. */
+export function nextRipeIn(state: BrezelbachState, now: number): number | null {
+  if (!sourdoughActive(state) || jarCount(state, now) >= SOURDOUGH_JAR) return null;
+  return Math.max(0, Math.round((1 - ripeShare(state, now)) * SOURDOUGH_RIPE_MS));
+}
+
+/** Ansätze, die für Stufen bereitstehen (Großvater-Ansätze zählen doppelt). */
+export function sourdoughBalance(state: BrezelbachState): number {
+  return sourdoughUnits(sourdoughHarvested(state)) - sumSourdough(state, 'spent');
+}
+
+/** Erntet alle reifen Ansätze aus dem Topf; gibt den Stand und den Wert der Ernte zurück. */
+export function harvestSourdough(state: BrezelbachState, deviceId: string, now: number): { state: BrezelbachState; units: number; count: number } {
+  const count = jarCount(state, now);
+  if (count <= 0) return { state, units: 0, count: 0 };
+  const before = sourdoughHarvested(state);
+  // War der Topf voll, hat die Zeit darüber hinaus nichts reifen lassen: sie zählt nicht weiter.
+  const over = count >= SOURDOUGH_JAR ? sourdoughProgress(state, now) - (before + SOURDOUGH_JAR) * SOURDOUGH_RIPE_MS : 0;
+  const { next, ledger } = withLedger(state, deviceId);
+  const dough = { ...emptySourdough(), ...ledger.sourdough };
+  dough.harvested += count;
+  if (over > 0) dough.lostMs += over;
+  ledger.sourdough = dough;
+  return { state: next, units: sourdoughUnits(before + count) - sourdoughUnits(before), count };
+}
+
+/** Wurde an diesem Tag schon gefüttert (auf irgendeinem Gerät)? */
+export function fedOn(state: BrezelbachState, day: string): boolean {
+  return allLedgers(state).some((l) => l.sourdough?.fed?.includes(day));
+}
+
+/**
+ * Füttert den Sauerteig (#928): einmal je Tag, bei der ersten gewerteten Partie oder Lernrunde. Ohne Sauerteig, bei vollem
+ * Topf oder wenn heute schon gefüttert wurde, bleibt der Stand unverändert (das Füttern des Tages bleibt dann frei).
+ */
+export function feedSourdough(state: BrezelbachState, deviceId: string, now: number): BrezelbachState {
+  const day = dayKey(now);
+  if (!sourdoughActive(state) || fedOn(state, day) || jarCount(state, now) >= SOURDOUGH_JAR) return state;
+  const { next, ledger } = withLedger(state, deviceId);
+  const dough = { ...emptySourdough(), ...ledger.sourdough };
+  dough.fedMs += SOURDOUGH_FEED_MS;
+  dough.fed = [...(dough.fed ?? []), day].sort().slice(-FED_DAYS_KEPT);
+  ledger.sourdough = dough;
+  return next;
+}
+
+/** Stufe einer Gebäudeart (0 … `LEVEL_MAX`), Summe über alle Geräte. */
+export function levelOf(state: BrezelbachState, id: BuildingId): number {
+  return Math.min(LEVEL_MAX, allLedgers(state).reduce((sum, l) => sum + (l.levels?.[id] ?? 0), 0));
+}
+
+/** Kann die Gebäudeart jetzt eine Stufe aufsteigen? */
+export function canLevelUp(state: BrezelbachState, id: BuildingId): boolean {
+  const level = levelOf(state, id);
+  return buildingById(id) !== undefined && level < LEVEL_MAX && sourdoughBalance(state) >= levelCost(level + 1);
+}
+
+/** Hebt eine Gebäudeart um eine Stufe (kostet `levelCost` Ansätze); ohne genug Ansätze bleibt der Stand gleich. */
+export function levelUp(state: BrezelbachState, deviceId: string, id: BuildingId): BrezelbachState {
+  if (!canLevelUp(state, id)) return state;
+  const cost = levelCost(levelOf(state, id) + 1);
+  const { next, ledger } = withLedger(state, deviceId);
+  ledger.sourdough = { ...emptySourdough(), ...ledger.sourdough, spent: (ledger.sourdough?.spent ?? 0) + cost };
+  ledger.levels = { ...(ledger.levels ?? {}), [id]: (ledger.levels?.[id] ?? 0) + 1 };
+  return next;
+}
