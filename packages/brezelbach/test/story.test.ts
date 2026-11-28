@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CRIB_FIGURES, bookStar, buy, bookReward, candlesLit, createBrezelbach, cribCount, cribFactor, production, storyStage } from '../src';
+import { STABLE_PLACE, nativityScene, CRIB_FIGURES, bookStar, buy, bookReward, candlesLit, createBrezelbach, cribCount, cribFactor, production, storyStage } from '../src';
 
 const d = (y: number, m: number, day: number) => new Date(y, m - 1, day, 12);
 
@@ -64,5 +64,52 @@ describe('Weihnachtsgeschichte im Dorf (W8, #893)', () => {
     expect(cribCount(s)).toBe(2);
     expect(cribFactor(s)).toBeCloseTo(1.02);
     expect(production(s)).toBeCloseTo(before * 1.02, 8);
+  });
+});
+
+describe('Stall im Dorfbild (28.11.2026)', () => {
+  const at = (y: number, m: number, d: number) => nativityScene(storyStage(new Date(y, m - 1, d, 12))!);
+
+  it('im Advent leer und dunkel, Maria und Josef kommen von Tag zu Tag näher', () => {
+    const first = at(2026, 11, 29);
+    const later = at(2026, 12, 15);
+    const eve = at(2026, 12, 23);
+    for (const s of [first, later, eve]) {
+      expect(s.stable).toBe('leer');
+      expect(s.starLit).toBe(false);
+      expect(s.walker?.kind).toBe('pilger');
+    }
+    expect(later.walker!.x).toBeGreaterThan(first.walker!.x);
+    expect(eve.walker!.x).toBeGreaterThan(later.walker!.x);
+    expect(eve.walker!.x).toBeLessThan(STABLE_PLACE.x);
+  });
+
+  it('Heiligabend und Weihnachten: Krippe, leuchtender Stern, Engel und Hirten, niemand unterwegs', () => {
+    for (const s of [at(2026, 12, 24), at(2026, 12, 25), at(2026, 12, 26)]) {
+      expect(s).toMatchObject({ stable: 'krippe', starLit: true, angel: true, shepherds: true });
+      expect(s.walker).toBeUndefined();
+    }
+  });
+
+  it('27. Dezember bis 5. Januar sind die Könige unterwegs, an Dreikönig stehen sie am Stall', () => {
+    const a = at(2026, 12, 27);
+    const b = at(2027, 1, 3);
+    expect(a.walker?.kind).toBe('koenige');
+    expect(b.walker!.x).toBeGreaterThan(a.walker!.x);
+    expect(a.angel || a.shepherds).toBe(false);
+    const done = at(2027, 1, 6);
+    expect(done.walker).toMatchObject({ kind: 'koenige', arrived: true });
+    expect(done.walker!.x).toBeLessThan(STABLE_PLACE.x);
+  });
+
+  it('alles liegt in der Szene (0 bis 100 Prozent)', () => {
+    for (const date of [at(2026, 11, 29), at(2026, 12, 23), at(2026, 12, 24), at(2027, 1, 5), at(2027, 1, 6)]) {
+      if (date.walker) {
+        expect(date.walker.x).toBeGreaterThanOrEqual(0);
+        expect(date.walker.x + date.walker.size / 2).toBeLessThanOrEqual(100);
+        expect(date.walker.y).toBeLessThanOrEqual(100);
+      }
+    }
+    expect(STABLE_PLACE.x + STABLE_PLACE.size / 2).toBeLessThanOrEqual(100);
   });
 });
