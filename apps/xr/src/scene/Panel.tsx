@@ -20,7 +20,7 @@ import { fanMode, onFanModeChange, setFanMode } from '../hand-fan';
 import { gesturesEnabled, onGesturesChange, setGesturesEnabled } from '../gestures';
 import { onTableLockedChange, setTableLocked, tableLocked } from '../table-grab';
 import { QrPlate } from './QrPlate';
-import { getHandedness, getPosture, isCollapsed, isWristMenuOn, onPanelCommand, onUiStateChange, setCollapsed, setHandedness, setPosture, setWristMenu } from '../ui-state';
+import { getHandedness, getPosture, isCollapsed, isAmbienceOn, isPerfShown, isWristMenuOn, onPanelCommand, onUiStateChange, setCollapsed, setHandedness, setAmbience, setPerfShown, setPosture, setWristMenu } from '../ui-state';
 import { getVolume, onVolumeChange, setVolume } from '../sound';
 
 const PAGE = 6;
@@ -209,7 +209,11 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
       { label: volume > 0 ? `Ton ${Math.round(volume * 100)} %` : 'Ton aus', press: () => setVolume(volume > 0 ? 0 : 0.7), active: volume > 0 },
       { label: '🔊 lauter', press: () => setVolume(volume + 0.1) },
     ]);
-    rows.push([{ label: vibrationEnabled() ? '📳 Vibration an' : 'Vibration aus', press: () => setVibration(!vibrationEnabled()), active: vibrationEnabled() }]);
+    rows.push([{ label: isAmbienceOn() ? '🔥 Raumklang an' : 'Raumklang aus', press: () => setAmbience(!isAmbienceOn()), active: isAmbienceOn() }]);
+    rows.push([
+      { label: vibrationEnabled() ? '📳 Vibration an' : 'Vibration aus', press: () => setVibration(!vibrationEnabled()), active: vibrationEnabled() },
+      { label: isPerfShown() ? '📊 Leistung an' : 'Leistung aus', press: () => setPerfShown(!isPerfShown()), active: isPerfShown() },
+    ]);
     rows.push([{ label: fanMode() === 'hand' ? '🃏 Fächer an der Hand' : '🃏 Fächer am Tisch', press: () => setFanMode(fanMode() === 'hand' ? 'table' : 'hand'), active: fanMode() === 'hand' }]);
     rows.push([
       { label: getHandedness() === 'right' ? '🤚 Rechtshänder' : '🤚 Linkshänder', press: () => setHandedness(getHandedness() === 'right' ? 'left' : 'right') },
