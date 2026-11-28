@@ -95,7 +95,7 @@ Reihenfolge: T0 → T1 → T2 → T3 → T4 → T5 → T6 → T7; T8 (Recherche)
 - Licht: Lightmaps, flackerndes Kamin- und Kerzenlicht, warme Farbgebung, Tonemapping; Mixed Reality behält wie heute nur Tisch und Spielsachen.
 - Feuer mit Shader, Funken und Knistern (Klang nach Cornelius' Wahl), leise Raumkulisse und die vorhandene Musik.
 - **Fertig, wenn:** Taverne in VR und im Browser sichtbar, 72 Bilder/s im Messlauf, Bildschirmfotos im PR, alle Modelle mit Quelle.
-- **Stand (28.11.2026):** umgesetzt, Einzelheiten in [`docs/vr.md`](../vr.md) („Die Taverne“). Entscheidungen Cornelius: 13 Modelle und 5 Texturen von Poly Haven geladen (33 MB roh, 6 MB im Repo); Klänge `campfire_crackling`, `fire_roaring`, `rain_gentle`, `clock_wind`; Licht mit **Blender-Lightmaps** – Blender braucht `sudo pacman -S blender` (Cornelius), bis dahin Echtzeit-Licht. Offen: Lightmaps backen; längere Fassungen der Raumklänge (die vorhandenen sind 1–2 s lang).
+- **Stand (28.11.2026):** umgesetzt, Einzelheiten in [`docs/vr.md`](../vr.md) („Die Taverne“). Entscheidungen Cornelius: 13 Modelle und 5 Texturen von Poly Haven geladen (33 MB roh, 6 MB im Repo); Klänge `campfire_crackling`, `fire_roaring`, `rain_gentle`, `clock_wind`; Licht mit **Blender-Lightmaps** (gebacken am 28.11.2026, `node scripts/xr/licht-backen.mjs`). Offen: längere Fassungen der Raumklänge (die vorhandenen sind 1–2 s lang); die Möbel selbst haben noch kein gebackenes Licht (nur Echtzeit und Schattenflecken).
 
 ### T2 (#909) – Bewegen: Laufen, Teleport, Drehen, Kollision
 

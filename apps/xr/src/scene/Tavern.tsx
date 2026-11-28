@@ -90,7 +90,7 @@ export function TavernRoom() {
     <group>
       <ambientLight color="#ffd9a8" intensity={0.18} />
       {/* Himmel kühl (Nacht durch die Fenster), Boden warm (Feuerschein) */}
-      <hemisphereLight args={['#8a90b8', '#3a2010', 0.35]} />
+      <hemisphereLight args={['#8a90b8', '#3a2010', 0.25]} />
       {/* Licht des Kronleuchters über dem Spieltisch, von oben wie in der Stilbibel */}
       <pointLight position={[CHANDELIER[0], CHANDELIER[1] - 0.7, CHANDELIER[2]]} color="#ffc27a" intensity={3.2} distance={7} decay={1.8} />
       {!mixed && (

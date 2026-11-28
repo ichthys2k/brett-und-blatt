@@ -5,7 +5,9 @@
  * Maße aus `world.ts`; Texturen CC0 von Poly Haven (siehe `apps/xr/texturen.json`).
  */
 import { useEffect, useMemo } from 'react';
-import { BoxGeometry, CanvasTexture, Euler, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Quaternion, SRGBColorSpace, Vector3, type BufferGeometry } from 'three';
+import { BoxGeometry, CanvasTexture, Euler, Float32BufferAttribute, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Quaternion, SRGBColorSpace, TextureLoader, Vector3, type BufferGeometry, type Texture } from 'three';
+import { lightmapUV } from '../../lightmap';
+import licht from '../../licht.json';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { FIREPLACE, ROOM, WINDOWS, type Vec3 } from '../../world';
 import { meterBox, meterPlane, tileMaterial } from './materials';
@@ -72,6 +74,42 @@ function windowPose(w: (typeof WINDOWS)[number], inset: number): { at: Vec3; yaw
   }
 }
 
+/** `uv1` aus der Lage jedes Eckpunkts im Raum (gleiche Rechnung wie beim Backen, `lightmap.ts`). */
+function addLightmapUV(g: BufferGeometry): void {
+  const pos = g.attributes.position!;
+  const nor = g.attributes.normal!;
+  const uv1 = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i += 1) {
+    const [u, v] = lightmapUV([pos.getX(i), pos.getY(i), pos.getZ(i)], [nor.getX(i), nor.getY(i), nor.getZ(i)]);
+    uv1[i * 2] = u;
+    uv1[i * 2 + 1] = v;
+  }
+  g.setAttribute('uv1', new Float32BufferAttribute(uv1, 2));
+}
+
+let atlas: Texture | null = null;
+/** Lichtatlas aus `public/licht/taverne.webp` (Blender, `scripts/xr/licht-backen.py`), einmal geladen. */
+function lightmapTexture(): Texture {
+  if (!atlas) {
+    atlas = new TextureLoader().load(`${import.meta.env.BASE_URL}licht/taverne.webp`);
+    atlas.channel = 1;
+    atlas.colorSpace = SRGBColorSpace;
+  }
+  return atlas;
+}
+
+/**
+ * Gebackenes Licht auf ein Material legen. Blender liefert die Lichtmenge ohne Eigenfarbe, im Bild
+ * auf 0…1 gebracht (`faktor` in `licht.json`); three teilt das Streulicht durch π, daher × π.
+ * `LIGHTMAP_GAIN` gleicht Blender-Watt und three-Lichter aus (nach Augenmaß, siehe docs/vr.md).
+ */
+export const LIGHTMAP_GAIN = 1.5;
+function withLightmap(m: MeshStandardMaterial): MeshStandardMaterial {
+  m.lightMap = lightmapTexture();
+  m.lightMapIntensity = licht.faktor * Math.PI * LIGHTMAP_GAIN;
+  return m;
+}
+
 export function RoomShell() {
   const parts = useMemo(() => {
     const { halfX, halfZ, height } = ROOM;
@@ -131,14 +169,17 @@ export function RoomShell() {
       list.forEach((g) => g.dispose());
       return merged;
     };
-    return { floor: merge(floor), plaster: merge(plaster), boards: merge(boards), beams: merge(beams), stone: merge(stone), soot: merge(soot), glass: merge(glass) };
+    const result = { floor: merge(floor), plaster: merge(plaster), boards: merge(boards), beams: merge(beams), stone: merge(stone), soot: merge(soot), glass: merge(glass) };
+    // Zweite Texturkoordinate für den Lichtatlas (gebackenes Licht) auf Boden, Wänden, Verkleidung und Balken.
+    for (const g of [result.floor, result.plaster, result.boards, result.beams]) addLightmapUV(g);
+    return result;
   }, []);
   const materials = useMemo(
     () => ({
-      floor: tileMaterial('dielen', 2.0, { color: '#c8a88a' }),
-      plaster: tileMaterial('putz', 2.5, { color: '#e8d6bc' }),
-      boards: tileMaterial('deckenbretter', 1.5, { color: '#b08a66' }),
-      beams: tileMaterial('balken', 1.2, { color: '#a07a58' }),
+      floor: withLightmap(tileMaterial('dielen', 2.0, { color: '#c8a88a' })),
+      plaster: withLightmap(tileMaterial('putz', 2.5, { color: '#e8d6bc' })),
+      boards: withLightmap(tileMaterial('deckenbretter', 1.5, { color: '#b08a66' })),
+      beams: withLightmap(tileMaterial('balken', 1.2, { color: '#a07a58' })),
       stone: tileMaterial('kaminstein', 1.6, { color: '#d8c8b4' }),
       soot: new MeshStandardMaterial({ color: '#060302', roughness: 1 }),
       glass: new MeshBasicMaterial({ map: nightTexture(), toneMapped: false }),
