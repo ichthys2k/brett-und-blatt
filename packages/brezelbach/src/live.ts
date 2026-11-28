@@ -1,6 +1,6 @@
 import { GUILDS } from './buildings';
 import { awayBoundaries, awayFactorAt, awayTotalMs } from './away';
-import { balance, boostUntil, guildDayUntil, guildProduction, ledgersOf, production, staffLevel, tick, type BrezelbachState } from './state';
+import { balance, boostUntil, guildDayUntil, guildProduction, lastTickAt, production, staffLevel, tick, type BrezelbachState } from './state';
 
 /*
  * Anzeige des Vorrats „in Echtzeit“ (#850): Die Oberfläche soll den Vorrat flüssig wachsen lassen, ohne den Stand jede
@@ -24,7 +24,7 @@ export interface LiveStock {
 export function liveStock(state: BrezelbachState, deviceId: string, now: number): LiveStock {
   const t = tick(state, deviceId, now);
   const base = balance(state) + t.gained;
-  const last = ledgersOf(state).reduce((max, l) => Math.max(max, l.lastTick), 0);
+  const last = lastTickAt(state, now);
   // Ohne Uhr (noch nie gebacken) oder bei erkalteten Öfen (#943) wächst nichts, bis die Seite gutschreibt.
   const level = staffLevel(state);
   const gap = now - last;

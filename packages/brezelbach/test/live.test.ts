@@ -61,3 +61,33 @@ describe('Vorrat live (#850)', () => {
     expect(formatPretzelsLive(1.5e40)).toBe(formatPretzels(1.5e40));
   });
 });
+
+describe('Zeitstempel aus der Zukunft', () => {
+  const future = (days: number): BrezelbachState => {
+    const s = village();
+    return { ...s, devices: { a: { ...s.devices.a!, lastTick: NOW + days * 86_400_000 } } };
+  };
+
+  it('halten das Backen nicht an: nach dem ersten Takt wächst der Vorrat wieder', () => {
+    let s = future(5);
+    s = tick(s, 'a', NOW).state; // setzt den Zeitstempel auf die Gegenwart zurück
+    expect(s.devices.a!.lastTick).toBe(NOW);
+    const before = balance(s);
+    s = tick(s, 'a', NOW + 1000).state;
+    expect(balance(s)).toBeGreaterThan(before);
+  });
+
+  it('die Anzeige fällt nicht jede Sekunde zurück: die Gerade passt zur Gutschrift', () => {
+    const s = tick(future(5), 'a', NOW).state;
+    const live = liveStock(s, 'a', NOW);
+    expect(live.rate).toBeGreaterThan(0);
+    expect(liveValue(live, NOW + 1000)).toBeCloseTo(balance(tick(s, 'a', NOW + 1000).state), 6);
+  });
+
+  it('ein Gerät mit vorgehender Uhr (mehr als eine Minute) zählt nicht als jüngster Takt', () => {
+    const s = village();
+    const mixed: BrezelbachState = { ...s, devices: { a: { ...s.devices.a!, lastTick: NOW }, b: { ...s.devices.a!, lastTick: NOW + 3 * 86_400_000 } } };
+    const t = tick(mixed, 'a', NOW + 10_000);
+    expect(t.gained).toBeGreaterThan(0);
+  });
+});
