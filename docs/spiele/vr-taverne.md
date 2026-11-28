@@ -170,6 +170,8 @@ Reihenfolge: T0 → T1 → T2 → T3 → T4 → T5 → T6 → T7; T8 (Recherche)
 
 ## Offene Punkte
 
+- **Fortsetzung für die Spiele selbst:** [`spiele-3d-und-vr.md`](spiele-3d-und-vr.md) (Vorhaben #963) – Tisch-Baukasten für 2D, 3D und VR, Bewertung aller Spiele, Drachenspiel und Narrenhof.
+
 - Blender ist auf beiden Rechnern noch zu prüfen (für Lightmaps); sonst Lightmaps mit three beim Bauen.
 - Welche CC0-Avatare (Quaternius „Ultimate Modular Characters“, Kenney „Blocky Characters“ o. ä.) – Entscheidung in T4 mit Bildern zur Auswahl.
 - Klangauswahl für Feuer, Schritte, Aufprall und Raumkulisse (Cornelius).

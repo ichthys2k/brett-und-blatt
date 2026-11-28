@@ -1,0 +1,192 @@
+# Spiele in 2D, 3D und VR – ein Tisch für alle Formate
+
+Stand 28.11.2026 · Konzept und Etappenplan mit Entscheidungen, noch nichts gebaut · Vorhaben [#963](https://github.com/ichthys2k/brett-und-blatt/issues/963) · Fortsetzung von Vorhaben [#906](https://github.com/ichthys2k/brett-und-blatt/issues/906) (VR-Taverne T0–T7) · Plan der Taverne: [`vr-taverne.md`](vr-taverne.md)
+
+## Auftrag (Cornelius, 28.11.2026)
+
+> Überlege, wie du die kommenden Etappen planen kannst, um den VR-Modus weiter auszubauen. Reflektiere die verschiedenen Spiele: Welche davon sind schon so umgesetzt, dass sie wirklich für VR gut funktionieren? Bei welchen kann man noch nachfassen, um ein authentisches VR-Spielerlebnis zu bekommen, das seinem Namen gerecht wird und den VR-Modus wirklich voll ausnutzt? Reflektiere dann, wie eine 3D-Version ohne VR-Unterstützung (z. B. am Handy oder am Desktop) aussehen kann. Wie müssen Steuerung und Spielmechaniken funktionieren, damit man 2D im Browser, 3D im Browser, 2D und 3D im Handy und den VR-Modus gut spielen kann und jeder Spielmodus seinem Format gerecht wird? Schau, wie du das standardisieren kannst. Gehe auch das Drachenspiel und den Narrenhof an. Scheue dich nicht, größere Umbaumaßnahmen zu übernehmen, wenn sie der Sache dienen.
+
+## Kurzfassung
+
+1. **Heute** laufen alle 55 Online-Spiele in der VR-App, aber sehr unterschiedlich gut: 22 Spiele haben ein eigenes 3D-Brett, 11 Kartenspiele einen Kartentisch, 10 Spiele ein Eingabepult – und **rund 20 Spiele erscheinen nur als Spieltafel** (Text auf einer Tafel, Züge über Knöpfe). Darunter sind gerade die Spiele, die in VR am meisten Spaß machen könnten: Obstglocke (Glocke schlagen), Kartenblitz (gleichzeitig ablegen), Wer bin ich? (Karte an der Stirn), Bingo (Tupfer), Drachenspiel und Narrenhof.
+2. **Das Kernproblem ist die Bauweise:** Jede Darstellung ist von Hand gebaut, doppelt sogar: Die VR-App zeichnet ihre Bretter in rund 3 000 Zeilen (`apps/xr/src/scene/boards*.tsx`, `cards.tsx`), die Web-App hat eigene 2D-Oberflächen und für Schach (`packages/schach3d`) und Würfel (`packages/dice3d`) eigene 3D-Bausteine. So bekommt nie jedes Spiel jedes Format.
+3. **Vorschlag: der Tisch-Baukasten.** Jedes Spiel beschreibt einmal, *was auf dem Tisch liegt* (Felder, Figuren, Karten, Stapel, Würfel, Plättchen, Glocke …) und *welche Handlung welchen Zug auslöst*. Daraus zeichnen gemeinsame Bausteine das Spiel in **3D im Browser, 3D am Handy und in VR** – mit Physik, Greifen, Umwerfen und Mitspielern gratis. Die **2D-Oberflächen bleiben** handgebaut, denn am Handy im Hochformat ist eine gute 2D-Fläche jedem 3D-Tisch überlegen.
+4. **Ein Handlungsvokabular für alle Formate:** Rund ein Dutzend Grundhandlungen (antippen, ziehen und ablegen, Karte spielen, vom Stapel nehmen, würfeln, umdrehen, heimlich ansehen, schnell schlagen, aus mehreren wählen, eingeben …). Jede Handlung hat je Format eine feste Bedienung (Maus, Finger, Steuerkreuz, Strahl, Hand). Spiele beschreiben nur Handlungen, nie Eingabegeräte.
+5. **Großer Umbau, schrittweise:** Erst den Baukasten mit drei Brettspielen bauen, ohne dass sich in VR etwas ändert; dann die Web-App um einen 3D-Modus ergänzen; dann Spiel für Spiel umziehen und dabei die Spieltafel-Spiele echt räumlich machen. **Drachenspiel** wird ein Kampftisch mit Sockeln, auf denen die Tiere stehen; der **Narrenhof** eine Narrenbühne am Königshof.
+
+## 1. Bestand: Welche Spiele funktionieren in VR wirklich?
+
+Maßstab für „wirklich VR“: Man **tut** im Spiel, was man am echten Tisch tut (greifen, würfeln, Karten halten, schlagen, zeigen), sieht Mitspieler als Körper, Verdecktes bleibt körperlich verdeckt (Hand, Becher, Rückseite), und die Bedienung über Knöpfe und Fenster ist die Ausnahme.
+
+**Legende:** ✅ gut – 🔶 spielbar, aber nachfassen – ❌ nur Spieltafel oder Pult, eigentlich kein VR
+
+### Brettspiele mit eigenem 3D-Brett (22)
+
+| Spiel | Heute | Bewertung | Was fehlt für echtes VR |
+| --- | --- | --- | --- |
+| Schach, Dame, Mühle | 3D, Greifen mit Einrasten, Geschlagenes am Rand, Umwerfen | ✅ | Figuren mit Charakter wie in `schach3d` (Kampfszenen) auch in VR; Uhr als echte Schachuhr zum Drücken |
+| Go, Gomoku, Reversi | Steine aus der Schale setzen, Umwerfen | ✅ | Reversi: Steine wirklich umdrehen (Animation); Go: Gefangene in den Deckel legen |
+| Tic-Tac-Toe, Vier in einer Reihe | Setzen bzw. Scheibe einwerfen | ✅ | Vier in einer Reihe: Scheiben fallen hörbar, Hebel zum Leeren am Ende |
+| Würfelblock, Mäxle, Nicht ärgern! | Becher schütteln, Würfel rollen (Optik) | 🔶 | Würfel rollen mit **echter Physik** (Ergebnis bleibt vom Server, Würfel „kippen“ am Ende auf den Wert); Mäxle: **Becher anheben und heimlich schauen**, Becher weitergeben – der Kern des Spiels fehlt heute |
+| Vierer-Schach, Sternhalma | 3D, Ziehen | ✅ | – |
+| Ultimate Tic-Tac-Toe, Teiler-Duell | 3D, Antippen | 🔶 | wenig Körperlichkeit; reicht |
+| Schiffe versenken | Kugel auf das gegnerische Feld | 🔶 | wie das echte Spiel: **eigenes aufrechtes Brett mit Sichtschutz**, Flotte selbst setzen (heute zufällig), Stecker stecken |
+| Domino | Steine aus der Hand an die Kette | 🔶 | Steine **stehend vor sich** (verdeckt für andere), Kette mit Physik |
+| Wortgitter, Farbe & Form, Grafschaft | Plättchen auf leuchtende Felder | 🔶 | Plättchenbank wie echt (Bänkchen vor sich), Säckchen zum Ziehen |
+| Paare finden | Karten antippen | 🔶 | **Karten mit der Hand umdrehen** – Memory ist in VR besonders schön |
+| Tiefflug | Raster und Stapel | 🔶 | eigenes Raster als Tafel vor sich |
+
+### Kartenspiele (11)
+
+Mau-Mau, Eins!, Skat, Doppelkopf, Schafkopf, Binokel, Präsident, Speed, Schwarzer Peter, Elf zuerst!, Poker: Fächer an der Hand, Karte greifen und in die Mitte werfen, Stiche wandern zum Gewinner, Gegner halten aufrechte Fächer. **Bewertung ✅ für die Stichspiele, 🔶 für den Rest:**
+
+- **Schwarzer Peter:** Ziehen aus dem Fächer des Nachbarn ist der Spaß – heute leuchten dessen Karten nur. Besser: Der Nachbar hält seinen Fächer **zu mir hin**, ich ziehe eine Karte heraus.
+- **Speed, Elf zuerst!:** Echtzeit-Ablegen mit beiden Händen; heute gleich wie Antippen.
+- **Poker:** Einsätze nur im Fenster. Besser: Chips (als Holzmarken, kein Geld-Look) zum Schieben.
+- **Reizen, Ansagen** (Skat, Doppelkopf, Schafkopf, Binokel) laufen über das Fenster – in VR wären **Ansagekarten** oder Handzeichen schöner.
+
+### Spiele mit Eingabepult (10)
+
+Schätzmeister, Zeitstrahl, Wort-Salat, Kategorien-Sprint, Verboten!, Wer bin ich?, Rechenmauer, Zielzahl, Enten-Rallye, Fix gefunden!: Eingabe über ein Pult schräg vor einem (Zahlenfeld, Tastatur, Reihenfolge). **Bewertung ❌/🔶** – das ist ein Formular in 3D, kein VR. Ideen:
+
+| Spiel | Echtes VR |
+| --- | --- |
+| Zeitstrahl | Ereigniskarten an eine **Wäscheleine** über dem Tisch hängen |
+| Wort-Salat, Zielzahl | **Buchstaben- bzw. Zahlenplättchen** in eine Rinne legen |
+| Rechenmauer | **Steine** mit Zahlen zur Mauer stapeln |
+| Wer bin ich? | Die eigene Karte schwebt **über dem eigenen Kopf** – alle anderen sehen sie, man selbst nicht |
+| Verboten! | Begriffskarte in der Hand, nur man selbst sieht sie; Sanduhr auf dem Tisch |
+| Schätzmeister | Schätzglas mit Schieber an der Seite |
+| Enten-Rallye | **Wasserrinne** mit Entchen auf dem Tisch |
+| Fix gefunden! | zwei große Karten, auf das gemeinsame Symbol **zeigen** (passt schon fast) |
+| Kategorien-Sprint | Kreidetafel mit Tastatur bleibt (Schreiben ist in VR mühsam) |
+
+### Nur Spieltafel (≈ 20)
+
+Bibel-Quiz, Bingo, Drachenspiel, Drachentürme, Flüsterwald, Galgenmännchen, Kartenblitz, Marktplatz, Marktstände, Mehrheitsfrage, Maulwurfsgänge, Narrenhof, Obstglocke, Quartett, Rübenacker, Zehn Stufen, Wölfe im Schafspelz und die drei Quiz-Hüllen. **Bewertung ❌.** Die Ideen dazu stehen in den Etappen S5–S9. Ein schneller Gewinn: Die **Quiz-Hüllen** (Quiz: Tic-Tac-Toe, Vier in einer Reihe, Schiffe versenken) erscheinen heute als Tafel, obwohl ihr Brett in 3D längst existiert – Frage als Tafel über dem Brett, Brett darunter.
+
+### Fazit
+
+Wirklich VR sind heute die **klassischen Brettspiele und die Stichspiele** (etwa 20 Spiele). Weitere 15 sind spielbar, nutzen VR aber kaum, und rund 30 sind in VR nur Bildschirme im Raum. Am meisten gewinnen: **Reaktionsspiele** (Obstglocke, Kartenblitz, Speed – Körper und Gleichzeitigkeit), **Spiele mit Verdecktem** (Mäxle, Wer bin ich?, Schwarzer Peter, Wölfe im Schafspelz – das Verbergen ist körperlich) und die beiden **großen eigenen Spiele** (Drachenspiel, Narrenhof).
+
+## 2. Vier Formate – was jedes Format gut kann
+
+| | 2D Browser (Rechner) | 3D Browser (Rechner) | Handy (2D / 3D) | VR (Quest) |
+| --- | --- | --- | --- | --- |
+| Wofür | schnell, klar, barrierearm; der Standard | Atmosphäre am großen Bildschirm, Spielen mit VR-Freunden | 2D im Hochformat ist der Standard; 3D nur im **Querformat** | Gemeinschaft, Körper, Hände |
+| Kamera | – | **Tischblick** vom eigenen Platz, Drehen mit rechter Maustaste, Rad zum Heranholen, Doppelklick zentriert; Ich-Sicht nur in der Taverne | Tischblick, zwei Finger drehen/zoomen; ein Finger bleibt fürs Spielen | Kopf |
+| Spielen | Klick, Ziehen | Klick auf Ziele, Ziehen und Ablegen | Tippen (Ziehen optional) | Strahl, Hand, Greifen, Physik |
+| Eigene Hand / Verdecktes | im Bild | **2D-Leiste unten** über der Szene (lesbar!), 3D-Fächer nur zur Zierde | 2D-Leiste unten | Fächer in der Hand |
+| Menüs, Ansagen | Seite | Leiste/Fenster in 2D über der Szene | wie 2D | Fenster über dem Tisch, Handgelenk |
+| Steuerkreuz/Gamepad | Konsolen-Oberfläche | **Fokus springt räumlich** zwischen Zielen (nächstes Ziel in Pfeilrichtung), A = antippen | wie Rechner | Sticks (Bewegen) |
+| Barrierefreiheit | volle Zugliste | Zugliste daneben (wie heute in der XR-Leiste), `aria-label` aus `describeMove` | dito | Antippen statt Greifen bleibt immer |
+| Leistung | – | 60 Bilder/s Mittelklasse-Rechner | 60 Bilder/s Mittelklasse, halbe Auflösung erlaubt | 72 Bilder/s Quest 3, Richtwerte aus `perf.ts` |
+
+**Grundregel:** *Lesbares bleibt 2D.* Eigene Karten, Zahlen, Texte und Menüs sind in 3D am Bildschirm schwer zu lesen – deshalb zeigt der 3D-Modus im Browser sie als 2D-Leiste über der Szene (wie Kartenspiele am Handy), und nur in der Brille wandern sie in die Hand.
+
+## 3. Standardisieren: der Tisch-Baukasten
+
+### 3.1 Handlungsvokabular
+
+Jedes Spiel lässt sich aus diesen Grundhandlungen bauen. Die Handlung kennt nur Objekte und Ziele, nie das Eingabegerät; der Zug kommt wie heute aus `legalMoves` des Servers (die App kennt weiter keine Regeln).
+
+| Handlung | Beispiel | 2D / 3D Maus | Finger | Steuerkreuz | VR |
+| --- | --- | --- | --- | --- | --- |
+| **antippen** | Feld, Knopf | Klick | Tippen | Fokus + A | Strahl + Abzug, Finger tippt |
+| **ziehen und ablegen** | Figur, Stein, Plättchen | Ziehen (oder zwei Klicks) | Ziehen (oder zweimal tippen) | A, Pfeile, A | greifen, loslassen (Einrasten) |
+| **Karte spielen** | Mau-Mau | Karte in der Leiste klicken / in die Mitte ziehen | tippen / wischen nach oben | Fokus in der Leiste | Karte aus dem Fächer werfen |
+| **vom Stapel nehmen** | Nachziehen | Klick auf Stapel | Tippen | A | Karte greifen |
+| **würfeln** | Würfelblock | Knopf / Becher ziehen | Knopf / Handy schütteln | A | Becher schütteln |
+| **heimlich ansehen** | Mäxle, Rolle | gedrückt halten | gedrückt halten | Taste halten | Becher anheben, Karte zu sich drehen |
+| **umdrehen** | Memory, Reversi | Klick | Tippen | A | Karte drehen |
+| **aus fremder Hand ziehen** | Schwarzer Peter | Klick auf Rückseite | Tippen | A | aus dem Fächer des Nachbarn ziehen |
+| **schnell schlagen** | Obstglocke, Kartenblitz | Leertaste / Klick | großer Knopf | A | Glocke schlagen, Karte knallen |
+| **aus mehreren wählen** | Wunschfarbe, Ansage | Knöpfe | Knöpfe | Fokus | Knöpfe neben der Hand / Ansagekarten |
+| **eingeben** | Zahl, Wort | Tastatur | Tastatur | Bildschirmtastatur | Plättchen legen oder Pult |
+| **zeigen / abstimmen** | Wölfe im Schafspelz | Klick auf Person | Tippen | Fokus | auf Person zeigen + Abzug |
+
+### 3.2 Tischbeschreibung je Spiel
+
+Jedes Spiel bekommt eine kleine, reine Datei `packages/games/<id>/src/tisch.ts`, die **aus der Sicht** (`playerView`) und den **erlaubten Zügen** eine Tischbeschreibung macht:
+
+```ts
+interface Tisch {
+  zonen: Zone[];        // Brett (Raster, Punkte, Ring), Hand, Stapel, Ablage, Schale, Leiste, Ablage je Platz …
+  objekte: Objekt[];    // Figur, Stein, Karte (Vorder-/Rückseite), Plättchen, Würfel, Marke, Becher, Glocke …
+  handlungen: Handlung[]; // je erlaubtem Zug: Art (s. o.), Objekt(e), Ziel, Zugindex, Zugtext
+  hinweis?: string;     // „Karte antippen oder in die Mitte legen“
+}
+```
+
+Das ist die Verallgemeinerung dessen, was es heute schon verstreut gibt: `boardMoveIndexes`, `cardMoveIndexes`, `input-spec.ts`, `tafel-lines.ts` in der VR-App, die Adapter der SNES-App (`apps/snes/test/spiele/`) und die Zugtexte (`describeMove`, #335). Wichtig: **nichts Verdecktes** (Tests wie `gameContractChecks` prüfen das mit), Objekte mit **fester Kennung**, damit Animationen (Karte fliegt, Figur zieht) und Physik (Umwerfen, Aufräumen) von selbst funktionieren.
+
+### 3.3 Gemeinsame 3D-Bausteine
+
+Ein neues Paket **`packages/tisch3d`** (React Three Fiber, nur nachgeladen) zeichnet jede Tischbeschreibung: Raster- und Punktbretter, Figurensätze (inklusive der `schach3d`-Figuren und ihrer Choreografie), Karten (Fächer, Stapel, Stich, Ablage, verdeckt), Plättchen, Würfel (aus `dice3d`), Marken, Becher, Glocke, Tafeln; dazu Ziele, Einrasten, Fliegen, Umwerfen (T7), Großansicht (`CardInspect`), Zugtexte als Bedienhilfe.
+
+Es läuft in **zwei Hüllen**:
+
+- **Web-App:** neuer Umschalter „2D | 3D“ je Spiel in `Play.tsx` (gemerkt je Spiel und Gerät), 3D lazy; Kamera „Tischblick“, 2D-Leiste für die eigene Hand und Ansagen, räumlicher Steuerkreuz-Fokus, Zugliste für Bildschirmleser. Auch für Hot-Seat und Spiele gegen Bots, nicht nur online.
+- **VR-App:** ersetzt `boards*.tsx`, `cards.tsx`, `input.tsx` und die Spieltafel Schritt für Schritt; Greifen, Physik, Fächer an der Hand, Mitspieler wie heute.
+
+Spiele ohne Tischbeschreibung fallen wie heute auf die **Spieltafel** zurück – nichts geht verloren, und jedes Spiel kann einzeln umziehen.
+
+### 3.4 Was bleibt, was geht
+
+- **Bleibt:** die 2D-Oberflächen der Spiele, das offene Protokoll, `legalMoves`/`describeMove`, die Spielleitung, alle Regeln.
+- **Geht (nach dem Umzug):** die handgebauten VR-Bretter (`apps/xr/src/scene/boards*.tsx`, `cards.tsx`, `input.tsx`, `input-spec.ts`, Teile von `tafel-lines.ts`); `schach3d` und `dice3d` werden Teil von `tisch3d` (oder von ihm benutzt).
+- **Tests:** je Spiel ein Vertragstest „jede erlaubte Handlung führt zu genau einem Zug“, „nichts Verdecktes in der Tischbeschreibung“; der Rauchtest startet jedes Spiel zusätzlich im 3D-Modus.
+
+## 4. Drachenspiel in 3D und VR: der Kampftisch
+
+Das Drachenspiel ist ein Sammelkarten-Duell (Turnier der Wappentiere): Mana, Tierkarten mit Angriff und Leben, Fähigkeiten, Helden mit 30 Leben. In 2D ist es eine dichte Oberfläche; in 3D/VR wird es ein **Kampftisch** zwischen den beiden Spielern:
+
+- **Hand:** Karten im Fächer (VR) bzw. in der 2D-Leiste (Browser); Großansicht zeigt Werte und Fähigkeiten.
+- **Feld:** sieben **Sockel** je Seite. Ausspielen = Karte auf einen Sockel legen → das Tier **erscheint als Figur** auf dem Sockel (Emoji-Figur bzw. gemaltes Wappentier als Pappaufsteller), Angriff/Leben als kleine Schilder am Sockel.
+- **Angreifen** = eigenes Tier greifen und auf das Ziel ziehen (Strahl/Linie zeigt das Ziel); das Tier springt hinüber und zurück, Schaden fliegt als Zahl auf (Choreografie wie `schach3d`).
+- **Mana** als Kristalle in einer Halterung, die leuchten; **Zug beenden** = Glocke bzw. großer Knopf an der Tischkante.
+- **Helden** als Wappenschilde an den Tischenden; Leben als Kerben/Zahl.
+- **Mulligan:** Startkarten liegen offen vor einem, wegwischen = zurücklegen.
+- **Fähigkeiten sichtbar:** 🛡️ Schild vor dem Tier, 🫧 Blase um die Figur, 🌙 halb durchsichtig, ⚡ Funken.
+- Gleiche Szene im 3D-Browser (Kamera schräg von oben), 2D bleibt für Handy hochkant.
+
+## 5. Narrenhof in 3D und VR: die Narrenbühne
+
+Der Narrenhof ist ein Deckbau-Spiel (52er-Blatt, Kombinationen, Mods, Läden, Bosse), gespielt als paralleler Lauf mit Duellen. In VR wird daraus eine **Narrenbühne am Königshof**:
+
+- **Hand** im Fächer (8 Karten): antippen hebt eine Karte an (Auswahl), **auf die Bühne schieben** spielt sie, in den **Korb** werfen wirft ab.
+- **Wertung als Schauspiel:** Die Karten liegen auf der Bühne, Punkte und Faktor zählen sichtbar hoch, der Hof (Porträts der Herrschaften) lacht – ein **Lachmeter** statt nüchterner Zahl.
+- **Mods** stehen als kleine **Figuren auf einem Brett** vor einem (Reihenfolge durch Umstellen ändern – wichtig im Spiel).
+- **Hofmarkt** (Laden) als **Marktstand**: Lieferungen als Pakete zum Aufreißen, Werkzeuge an Haken.
+- **Bosse** als große Porträts am Thron hinter der Bühne.
+- **Mehrspieler:** jeder an seiner Bühne nebeneinander in der Taverne; Duell-Ergebnisse als Banner.
+- Viel Text (Mod-Wirkungen) → **Großansicht** ist Pflicht; im Browser-3D bleibt die rechte Leiste mit den Texten.
+
+## 6. Etappen
+
+Neues Vorhaben **„Ein Tisch für alle Formate“** mit eigenen Issues; die offenen Etappen der VR-Taverne (T8 Recherche offene Taverne, T9 offene Taverne, T10 Feinschliff) laufen unabhängig weiter.
+
+| Etappe | Inhalt | braucht | Aufwand |
+| --- | --- | --- | --- |
+| **S1 (#964) Baukasten-Kern** | `Tisch`-Schnittstelle, Handlungsvokabular, `packages/tisch3d` mit Raster- und Punktbrett, Figuren, Steinen; Tic-Tac-Toe, Vier in einer Reihe, Mühle umgezogen; VR-App nutzt sie, **sichtbar unverändert**; Vertragstests | – | L |
+| **S2 (#965) 3D-Modus in der Web-App** | Umschalter 2D/3D in `Play.tsx`, Kamera „Tischblick“ (Maus, Finger, Rad), räumlicher Steuerkreuz-Fokus, Zugliste, Leistung am Handy; Pilot mit den drei Spielen aus S1 und Schach (`schach3d` eingebunden) | S1 | L |
+| **S3 (#966) Alle Bretter umziehen** | die übrigen 18 Brettspiele in den Baukasten; dabei: Reversi wenden, Go-Deckel, Schiffe versenken mit Sichtschutz und eigener Flotte, Domino stehend, Plättchenbänke, Memory umdrehen, Würfel mit echter Physik, **Mäxle-Becher heimlich anheben** | S1 | XL |
+| **S4 (#967) Karten im Baukasten** | Fächer, Stapel, Stich, Ablage, verdeckte Hände als Bausteine; alle 11 Kartenspiele; Schwarzer Peter aus fremder Hand, Ansagekarten fürs Reizen, Poker-Marken; 2D-Leiste für Browser-3D | S1, S2 | XL |
+| **S5 (#968) Reaktionsspiele** | Obstglocke (Glocke), Kartenblitz und Speed (Echtzeit-Ablegen mit beiden Händen), Fix gefunden! (zeigen); Latenz-Ausgleich prüfen | S4 | L |
+| **S6 (#969) Verdecktes und Gesellschaft** | Wer bin ich? (Karte über dem Kopf), Verboten!, Wölfe im Schafspelz (Rollenkarte, Abstimmen durch Zeigen), Quartett (Karte halten, Wert antippen), Bingo (Tupfer), Galgenmännchen (Kreidetafel), Mehrheitsfrage, Bibel-Quiz | S4 | L |
+| **S7 (#970) Eingabe-Spiele körperlich** | Zeitstrahl (Wäscheleine), Wort-Salat, Zielzahl (Plättchen), Rechenmauer (Steine stapeln), Enten-Rallye (Wasserrinne), Schätzmeister (Glas) | S3 | L |
+| **S8 (#971) Drachenspiel** | Kampftisch (Abschnitt 4) | S4 | L |
+| **S9 (#972) Narrenhof** | Narrenbühne (Abschnitt 5) | S4 | XL |
+| **S10 (#973) Familienspiele** | Rübenacker, Maulwurfsgänge, Flüsterwald, Drachentürme, Marktplatz, Marktstände, Zehn Stufen | S3, S4 | L |
+| **Sofort (klein, #974)** | Quiz-Hüllen zeigen ihr 3D-Brett mit der Frage darüber | – | S |
+
+**Reihenfolge-Empfehlung:** S1 → S2 (dann gibt es den 3D-Modus im Browser schon für vier Spiele) → S4 → S8 → S3 → S5/S6 → S9 → S7/S10. Drachenspiel vor dem Narrenhof, weil es mit Sockeln und Angriffen den Baukasten um „Figuren auf Karten“ erweitert, die der Narrenhof (Mods als Figuren) wieder braucht.
+
+## 7. Entscheidungen (Cornelius, 28.11.2026)
+
+| Frage | Entscheidung |
+| --- | --- |
+| Umbau | **Ganz umbauen:** Die handgebauten VR-Bretter werden durch den Tisch-Baukasten ersetzt, Spiel für Spiel; jedes Spiel bekommt so alle Formate. |
+| 3D-Modus der Web-App | **Umschalter „2D \| 3D“ je Spiel, 2D bleibt Standard** (gemerkt je Spiel und Gerät). |
+| Reihenfolge | **Baukasten zuerst:** S1 → S2 → S4 → S8 → S3 → S5/S6 → S9 → S7/S10; die Quiz-Hüllen als kleiner Schritt jederzeit. |
+| Echtzeit-Spiele | **Wie heute: Der Server entscheidet nach Eingang**, kein Latenz-Ausgleich. |
