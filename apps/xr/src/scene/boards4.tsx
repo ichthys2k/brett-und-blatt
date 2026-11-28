@@ -1,5 +1,6 @@
 /**
- * Lege-Spiele in 3D, Paket 2 von #358: Domino, Wortgitter, Farbe & Form und Grafschaft.
+ * Lege-Spiele in 3D, Paket 2 von #358: Domino, Wortgitter und Farbe & Form. Grafschaft kommt seit S3d (#966)
+ * aus dem Tisch-Baukasten.
  * Wie überall in der VR-App: Gezeigt wird nur die Sicht, anklickbar sind nur Ziele aus
  * `legalMoves`, geschickt wird der Eintrag selbst. Wo ein Feld zu mehreren Zügen gehört
  * (Wörter beim Wortgitter, Reihen bei Farbe & Form), erscheinen Knöpfe mit den Zugtexten.
@@ -8,13 +9,12 @@ import { useState } from 'react';
 import { Plate, Target, type BoardProps } from './boards';
 import { TABLE_CENTER, TABLE_RADIUS } from './Tavern';
 import { GOLD, labelTexture } from './text';
-import { Button3D, Sign } from './ui3d';
+import { Button3D } from './ui3d';
 import { pulse } from '../haptics';
 import { useGrab } from './grab';
 import { choiceOffset } from '../ui-state';
 
 const TOP = TABLE_CENTER[1] + 0.002;
-const SEAT_COLORS = ['#3a6fb0', '#a32a1c', '#2f7d4a', '#d9a400', '#7b2fa8', '#0d8478'];
 /** Vorderkante, von der Tischmitte aus: Hier stehen Hand und Markt, leicht erhöht wie der Kartenfächer. */
 const FRONT = TABLE_RADIUS - 0.2;
 const HAND_Y = 0.11;
@@ -344,119 +344,5 @@ export function ColorShapeBoard({ game, onMove }: BoardProps) {
         />
       )}
     </Plate>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Grafschaft: Sechseck-Landschaft, Markt vorn; erst Plättchen wählen, dann Platz
-
-interface GrafschaftView {
-  board: Record<string, { type: string; q: number; r: number; owner: number; river?: boolean; road?: boolean }>;
-  market: { type: string; river?: boolean; road?: boolean }[];
-}
-
-const LAND: Record<string, { color: string; sign: string }> = {
-  wald: { color: '#2f6b35', sign: '🌲' },
-  wiese: { color: '#8cbf4f', sign: '🌼' },
-  feld: { color: '#d9b84a', sign: '🌾' },
-  teich: { color: '#3a7fb8', sign: '🐟' },
-  dorf: { color: '#b0603a', sign: '🏠' },
-  berg: { color: '#8a8580', sign: '⛰️' },
-};
-
-function Hex({ land, position, owner, onPress, glow, r = 0.036 }: { land: string; position: [number, number, number]; owner?: number; onPress?: () => void; glow?: boolean; r?: number }) {
-  const info = LAND[land] ?? { color: '#777', sign: '?' };
-  const [hover, setHover] = useState(false);
-  return (
-    <group position={position}>
-      <mesh
-        rotation={[0, Math.PI / 6, 0]}
-        position={[0, 0.006, 0]}
-        onClick={
-          onPress
-            ? (e) => {
-                e.stopPropagation();
-                onPress();
-              }
-            : undefined
-        }
-        onPointerOver={(e) => {
-          if (!onPress) return;
-          e.stopPropagation();
-          setHover(true);
-        pulse('hover');
-        }}
-        onPointerOut={() => setHover(false)}
-      >
-        <cylinderGeometry args={[r, r, 0.012, 6]} />
-        <meshStandardMaterial color={glow || hover ? GOLD : info.color} roughness={0.8} />
-      </mesh>
-      <Tile label={info.sign} position={[0, 0.0125, 0]} size={r} background={info.color} />
-      {owner !== undefined && owner >= 0 && (
-        <mesh position={[0, 0.0128, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[r * 0.75, r * 0.9, 6, 1, Math.PI / 6]} />
-          <meshBasicMaterial color={SEAT_COLORS[owner % SEAT_COLORS.length]} toneMapped={false} />
-        </mesh>
-      )}
-    </group>
-  );
-}
-
-export function GrafschaftBoard({ game, onMove }: BoardProps) {
-  const view = game.view as GrafschaftView;
-  const [market, setMarket] = useState<number | null>(null);
-  const moves = game.legalMoves.flatMap((move, i) => {
-    const m = move as { type: string; marketIndex: number; q: number; r: number };
-    return m.type === 'place' ? [{ move, m, label: game.moveLabels?.[i] ?? '' }] : [];
-  });
-  const usable = new Set(moves.map((x) => x.m.marketIndex));
-  const targets = market === null ? [] : moves.filter((x) => x.m.marketIndex === market);
-  const d = 0.036;
-  const hexAt = (q: number, r: number): [number, number] => [d * Math.sqrt(3) * (q + r / 2), d * 1.5 * r];
-  // Greifen (#383): Plättchen vom Markt auf einen leuchtenden Platz legen.
-  const grab = useGrab<number>({
-    size: 0.7,
-    radius: d * 0.9,
-    targets: (index) => moves.filter((x) => x.m.marketIndex === index).map((x) => ({ id: `${x.m.q},${x.m.r}`, x: hexAt(x.m.q, x.m.r)[0], z: hexAt(x.m.q, x.m.r)[1] })),
-    onTap: (index) => setMarket(market === index ? null : index),
-    onDrop: (index, to) => {
-      const hit = moves.find((x) => x.m.marketIndex === index && `${x.m.q},${x.m.r}` === to);
-      if (hit) {
-        onMove(hit.move);
-        setMarket(null);
-      }
-    },
-  });
-  const shown = grab.held ? moves.filter((x) => x.m.marketIndex === grab.held!.id) : targets;
-  return (
-    <group position={[TABLE_CENTER[0], TOP, TABLE_CENTER[2]]}>
-      {grab.held && <Hex land={view.market[grab.held.id]?.type ?? ''} position={[grab.held.x, 0.03, grab.held.z]} glow />}
-      {grab.layer}
-      {Object.values(view.board).map((t) => {
-        const [x, z] = hexAt(t.q, t.r);
-        return <Hex key={`${t.q},${t.r}`} land={t.type} owner={t.owner} position={[x, 0, z]} />;
-      })}
-      {shown.map(({ m, move, label }) => {
-        const [x, z] = hexAt(m.q, m.r);
-        return <Target key={`${m.q},${m.r}`} position={[x, 0.004, z]} size={0.018} onPress={() => (onMove(move), setMarket(null))} label={label} />;
-      })}
-      {view.market.map((t, i) =>
-        grab.held?.id === i ? null : (
-          <group
-            key={i}
-            position={[(i - (view.market.length - 1) / 2) * 0.09, HAND_Y, FRONT]}
-            rotation={[Math.PI / 2 - 0.55, 0, 0]}
-            onPointerDown={(e) => {
-              if (!usable.has(i)) return;
-              e.stopPropagation();
-              grab.begin(i, (i - (view.market.length - 1) / 2) * 0.09, FRONT, e);
-            }}
-          >
-            <Hex land={t.type} position={[0, 0, 0]} glow={market === i} onPress={usable.has(i) ? () => setMarket(market === i ? null : i) : undefined} />
-          </group>
-        ),
-      )}
-      <Sign lines={[market === null ? 'Plättchen vom Markt wählen' : 'Leuchtenden Platz antippen']} position={[0, HAND_Y + 0.07, FRONT - 0.03]} rotation={[-0.55, 0, 0]} width={0.3} height={0.03} />
-    </group>
   );
 }

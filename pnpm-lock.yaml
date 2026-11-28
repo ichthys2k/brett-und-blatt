@@ -546,6 +546,9 @@ importers:
       '@brett-und-blatt/game-elevens':
         specifier: workspace:*
         version: link:../../packages/games/elevens
+      '@brett-und-blatt/game-factor-grid':
+        specifier: workspace:*
+        version: link:../../packages/games/factor-grid
       '@brett-und-blatt/game-four-in-a-row':
         specifier: workspace:*
         version: link:../../packages/games/four-in-a-row
@@ -558,6 +561,9 @@ importers:
       '@brett-und-blatt/game-gomoku':
         specifier: workspace:*
         version: link:../../packages/games/gomoku
+      '@brett-und-blatt/game-grafschaft':
+        specifier: workspace:*
+        version: link:../../packages/games/grafschaft
       '@brett-und-blatt/game-kniffel':
         specifier: workspace:*
         version: link:../../packages/games/kniffel

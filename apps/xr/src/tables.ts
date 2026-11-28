@@ -21,6 +21,8 @@ import { table as poker } from '@brett-und-blatt/game-poker/tisch';
 import { table as mill } from '@brett-und-blatt/game-mill/tisch';
 import { table as ticTacToe } from '@brett-und-blatt/game-tic-tac-toe/tisch';
 import { table as go } from '@brett-und-blatt/game-go/tisch';
+import { table as factorGrid } from '@brett-und-blatt/game-factor-grid/tisch';
+import { table as grafschaft } from '@brett-und-blatt/game-grafschaft/tisch';
 import { table as kniffel } from '@brett-und-blatt/game-kniffel/tisch';
 import { table as maexle } from '@brett-und-blatt/game-maexle/tisch';
 import { table as ludo } from '@brett-und-blatt/game-ludo/tisch';
@@ -51,6 +53,9 @@ export const TABLES: Record<string, TableOf> = {
   kniffel: kniffel as TableOf,
   maexle: maexle as TableOf,
   ludo: ludo as TableOf,
+  // Plättchen (S3d, #966)
+  'factor-grid': factorGrid as TableOf,
+  grafschaft: grafschaft as TableOf,
   // Kampftisch (S8, #971): Sockel, Figuren, Helden, Mana; ersetzt die Spieltafel.
   drachenspiel: drachenspiel as TableOf,
 };

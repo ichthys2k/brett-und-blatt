@@ -12,8 +12,8 @@ import type { Signal } from '../net';
 import { boardMoveIndexes } from './boards';
 import { BaukastenTable } from './BaukastenTable';
 import { hasTable, tableFor } from '../tables';
-import { BattleshipBoard, FactorGridBoard } from './boards3';
-import { ColorShapeBoard, DominoBoard, GrafschaftBoard, WordGridBoard } from './boards4';
+import { BattleshipBoard } from './boards3';
+import { ColorShapeBoard, DominoBoard, WordGridBoard } from './boards4';
 import { LowFlightBoard, PairsBoard, Tafel } from './boards5';
 import { InputDesk } from './input';
 import { CAPTURED_GAMES, CapturedTray } from './Captured';
@@ -718,7 +718,6 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
         {shown && (CAPTURED_GAMES as readonly string[]).includes(shown.gameId) && <CapturedTray game={shown} />}
         {/* Tisch-Baukasten (S1, #964): Tic-Tac-Toe, Vier in einer Reihe, Mühle */}
         {shown && hasTable(shown.gameId) && <BaukastenTable key={`${shown.gameId}-${shown.round}`} game={shown} onMove={moveByValue} />}
-        {shown?.gameId === 'factor-grid' && <FactorGridBoard game={shown} onMove={moveByValue} />}
         {shown?.gameId === 'battleship' && <BattleshipBoard game={shown} onMove={moveByValue} />}
         {shown?.gameId === 'dominoes' && <DominoBoard key={`${shown.round}-${shown.version}`} game={shown} onMove={moveByValue} />}
         {shown?.gameId === 'scrabble' && <WordGridBoard key={`${shown.round}-${shown.version}`} game={shown} onMove={moveByValue} />}
@@ -730,7 +729,6 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
           pulse('move');
           send({ type: 'move', version: playing.version, move });
         }} />}
-        {shown?.gameId === 'grafschaft' && <GrafschaftBoard key={`${shown.round}-${shown.version}`} game={shown} onMove={moveByValue} />}
         {shown && isCardGame(shown.gameId) && <CardTable key={`${shown.round}-${shown.version}`} game={shown} onMove={moveByValue} />}
         </group>
         </group>

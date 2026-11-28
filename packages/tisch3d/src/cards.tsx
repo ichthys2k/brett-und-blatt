@@ -7,6 +7,7 @@ import type { CardFace, TableSpec, Zone } from '@brett-und-blatt/engine';
 import { useState } from 'react';
 import { CanvasTexture, SRGBColorSpace } from 'three';
 import type { Vec3 } from './layout';
+import { benchSlot } from './tiles';
 
 export const CARD_W = 0.064;
 export const CARD_H = 0.096;
@@ -200,6 +201,8 @@ export function cardSpotPosition(zone: Zone, at: number, spec: TableSpec): Vec3 
       return rowSlot(zone.at, at);
     case 'seat-hand':
       return aroundTable(seatHandSlot(at, zone.count).position, seatAngle(zone.seat, spec.seating?.me ?? null, spec.seating?.count ?? 1));
+    case 'bench':
+      return benchSlot(at, zone.count).position;
     case 'trick': {
       const o = spec.objects.find((x) => x.spot.zone === zone.id && x.spot.at === at);
       const from = o && o.kind === 'card' ? (o.from ?? 0) : 0;

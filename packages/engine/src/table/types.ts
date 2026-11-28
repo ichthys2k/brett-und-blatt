@@ -55,7 +55,7 @@ export interface PointsZone {
   lines: [number, number][];
   plate: [number, number];
   color?: string;
-  /** Plattenform: Rechteck (Standard), Sechseck (Sternhalma) oder rund (Nicht ärgern!); rund/sechseckig mit Durchmesser `plate[0]`. */
+  /** `plate[0]` ≤ 0: keine Platte. Plattenform: Rechteck (Standard), Sechseck (Sternhalma) oder rund (Nicht ärgern!); rund/sechseckig mit Durchmesser `plate[0]`. */
   shape?: 'rect' | 'hex' | 'round';
   /** Farbige Felder je Punkt (Laufstrecke, Häuser, Ziele): Farbe als CSS-Wert, `ring` nur als Kreis. */
   spots?: ({ color: string; ring?: boolean } | null)[];
@@ -162,6 +162,19 @@ export interface ChipsZone {
   amount: number;
 }
 
+// --- Plättchen (S3d, #966) ---------------------------------------------------
+
+/**
+ * Plättchenbank vor dem eigenen Platz (Markt bei Grafschaft, Bänkchen bei Wortgitter): Plättchen i liegt
+ * an Stelle i, leicht aufgestellt, damit man sie lesen kann.
+ */
+export interface BenchZone {
+  kind: 'bench';
+  id: string;
+  owner: number;
+  count: number;
+}
+
 // --- Würfel (S3c, #966) -----------------------------------------------------
 
 /**
@@ -224,7 +237,7 @@ export interface ManaZone {
   max: number;
 }
 
-export type Zone = GridZone | PointsZone | RackZone | SupplyZone | ButtonsZone | HandZone | PileZone | StockZone | RowZone | SeatHandZone | TrickZone | ChipsZone | ArenaZone | HeroZone | ManaZone | DiceZone | CupZone;
+export type Zone = BenchZone | GridZone | PointsZone | RackZone | SupplyZone | ButtonsZone | HandZone | PileZone | StockZone | RowZone | SeatHandZone | TrickZone | ChipsZone | ArenaZone | HeroZone | ManaZone | DiceZone | CupZone;
 
 /** Aussehen eines Spielsteins; die Darstellung wählt Form und Farbe danach. */
 export interface PieceLook {
@@ -287,10 +300,27 @@ export interface FigureObject {
   mark?: 'win' | 'last';
 }
 
-export type TableObject = PieceObject | CardObject | FigureObject;
+/**
+ * Plättchen mit Schrift oder Bild: Zahl (Teiler-Duell), Sechseck mit Landschaft (Grafschaft), Buchstabe.
+ * `ring`: Farbe des Besitzers als Rand. Liegt auf einem Feld, Punkt oder in einer Bank.
+ */
+export interface TileObject {
+  kind: 'tile';
+  id: string;
+  spot: Spot;
+  shape?: 'square' | 'hex';
+  label: string;
+  background: string;
+  color?: string;
+  ring?: string;
+  mark?: 'win' | 'last';
+}
+
+export type TableObject = PieceObject | CardObject | FigureObject | TileObject;
 
 export const isCard = (o: TableObject): o is CardObject => o.kind === 'card';
 export const isFigure = (o: TableObject): o is FigureObject => o.kind === 'figure';
+export const isTile = (o: TableObject): o is TileObject => o.kind === 'tile';
 /** Spielstein (Brettspiele): weder Karte noch Figur. */
 export const isPiece = (o: TableObject): o is PieceObject => o.kind === undefined || o.kind === 'piece';
 

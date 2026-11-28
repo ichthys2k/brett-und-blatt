@@ -6,9 +6,10 @@
  * Was je Format verschieden ist (Greifen mit Hand oder Maus, Umwerfen, Knöpfe, Vibration), bringt
  * die App als `TableHost` mit. Ursprung ist die Mitte der Tischplatte, +z zeigt zum eigenen Platz.
  */
-import { drop, dropTargets, highlighted, isCard, isFigure, isPiece, nextSpots, select, selectionSets, spotKey, type CardObject, type FigureObject, type PieceLook, type PieceObject, type SelectResult, type Spot, type TableSpec, type Zone } from '@brett-und-blatt/engine';
+import { drop, dropTargets, highlighted, isCard, isFigure, isPiece, isTile, nextSpots, select, selectionSets, spotKey, type CardObject, type FigureObject, type TileObject, type PieceLook, type PieceObject, type SelectResult, type Spot, type TableSpec, type Zone } from '@brett-und-blatt/engine';
 import { createContext, useContext, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { CupMesh, DieMesh, dieSpot } from './dice';
+import { TileMesh, benchSlot } from './tiles';
 import { FigureMesh, HeroMesh, ManaCrystals, Socket, arenaSlot, heroSpot, manaSpot } from './arena';
 import { CARD_H, CardMesh, buttonSlot, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
 import { BOARD_TOP, RACK_BASE, RACK_Z, gridCell, rackColumnX, spotPosition, stepFocus, type FocusDirection, type FocusPoint, type Vec3 } from './layout';
@@ -362,7 +363,7 @@ function ZoneFrame({ zone }: { zone: Zone }) {
   if (zone.kind === 'points') {
     return (
       <group>
-        {zone.shape === 'hex' || zone.shape === 'round' ? (
+        {zone.plate[0] <= 0 ? null : zone.shape === 'hex' || zone.shape === 'round' ? (
           <mesh position={[0, 0.008, 0]}>
             <cylinderGeometry args={[zone.plate[0] / 2, zone.plate[0] / 2, 0.016, zone.shape === 'hex' ? 6 : 48]} />
             <meshStandardMaterial color={zone.color ?? '#7a5230'} roughness={0.7} />
@@ -567,7 +568,8 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
     return [p[0], Math.max(p[1], BOARD_TOP) + 0.004, p[2]];
   })();
 
-  const floorSize = Math.max(arena ? 0.75 : 0.3, ...zones.flatMap((z) => (z.kind === 'grid' || z.kind === 'points' ? [Math.max(...z.plate)] : [])));
+  const bench = zones.some((z) => z.kind === 'bench');
+  const floorSize = Math.max(arena || bench ? 0.75 : 0.3, ...zones.flatMap((z) => (z.kind === 'grid' || z.kind === 'points' ? [Math.max(...z.plate)] : [])));
   const grid = zones.find((z) => z.kind === 'grid');
   const grab = host.useGrab(
     rack?.kind === 'rack'
@@ -583,7 +585,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
         }
       : {
           size: floorSize,
-          radius: grid?.kind === 'grid' ? grid.cell * 0.42 : arena ? 0.045 : 0.03,
+          radius: grid?.kind === 'grid' ? grid.cell * 0.42 : arena ? 0.045 : bench ? 0.032 : 0.03,
           targets: (from) => dropTargets(spec.actions, parse(from), unordered).map((s) => ({ id: spotKey(s), x: targetPos(s)[0], z: targetPos(s)[2] })),
           onDrop: (from, to) => to !== null && apply(drop(spec.actions, parse(from), parse(String(to)), unordered)),
           onTap: (from) => tap(parse(from)),
@@ -626,6 +628,34 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
   const boardObjects = spec.objects.filter((o): o is PieceObject => isPiece(o) && zoneById.get(o.spot.zone)?.kind !== 'supply');
   const figuresAt = new Map(spec.objects.filter(isFigure).map((o) => [spotKey(o.spot), o]));
   const heldFigure: FigureObject | undefined = heldSpot ? figuresAt.get(spotKey(heldSpot)) : undefined;
+  const tilesAt = new Map(spec.objects.filter(isTile).map((o) => [spotKey(o.spot), o]));
+  const heldTile: TileObject | undefined = heldSpot ? tilesAt.get(spotKey(heldSpot)) : undefined;
+  /** Größe eines Plättchens nach seiner Zone: Feld bzw. Punktabstand, in der Bank etwas größer. */
+  const tileSize = (zone: Zone | undefined): number => (zone?.kind === 'grid' ? zone.cell : zone?.kind === 'points' ? (zone.cell ?? 0.05) : 0.075);
+  /** Plättchen (S3d): antippen, greifen und aufs Ziel legen. */
+  const renderTile = (o: TileObject) => {
+    const key = spotKey(o.spot);
+    if (grab.held?.id === key) return null;
+    const zone = zoneById.get(o.spot.zone);
+    if (!zone) return null;
+    const inBench = zone.kind === 'bench';
+    const slot = zone.kind === 'bench' ? benchSlot(o.spot.at, zone.count) : null;
+    const p = slot ? slot.position : spotPosition(zone, o.spot.at);
+    const position: Vec3 = slot ? p : [p[0], Math.max(p[1], BOARD_TOP - 0.006), p[2]];
+    const active = litKeys.has(key) || pathKeys.has(key) || starts.has(key);
+    return (
+      <group
+        key={o.id}
+        onPointerDown={(e) => {
+          if (!grabbable(o.spot) || path.length > 0) return;
+          e.stopPropagation();
+          grab.begin(key, p[0], p[2], e);
+        }}
+      >
+        <TileMesh tile={o} size={tileSize(zone)} position={position} rotation={slot?.rotation} lit={litKeys.has(key) || (path.length === 0 && starts.has(key) && inBench)} selected={pathKeys.has(key)} onPress={active ? () => tap(o.spot) : undefined} hover={host.hover} />
+      </group>
+    );
+  };
   /** Kampftisch (S8): Figur auf ihrem Sockel – antippen; greifen und auf ein Ziel ziehen = angreifen. */
   const renderFigure = (o: FigureObject, position: Vec3) => {
     const key = spotKey(o.spot);
@@ -768,6 +798,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
       {/* Karten (S4) */}
       {cardZones}
       {/* Steine auf Brett und Gestell */}
+      {spec.objects.filter(isTile).map(renderTile)}
       {boardObjects.map((o) => {
         const zone = zoneById.get(o.spot.zone)!;
         const p = spotPosition(zone, o.spot.at);
@@ -858,6 +889,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
           </group>
         )
       )}
+      {grab.held && heldTile && <TileMesh tile={heldTile} size={tileSize(zoneById.get(heldTile.spot.zone))} position={[grab.held.x, 0.03, grab.held.z]} selected />}
       {grab.held && heldFigure && <FigureMesh figure={heldFigure} position={[grab.held.x, 0.03, grab.held.z]} facing={0} selected />}
       {grab.held && heldSpot && zoneById.get(heldSpot.zone)?.kind === 'hero' && (
         <HeroMesh zone={zoneById.get(heldSpot.zone) as Extract<Zone, { kind: 'hero' }>} position={[grab.held.x, 0.02, grab.held.z]} facing={0} selected />

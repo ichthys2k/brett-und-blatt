@@ -313,12 +313,13 @@ S4 ist geteilt: **S4a** bringt die Karten-Bausteine und drei Spiele mit verschie
 
 ## 6g. Stand S3a Steine auf Raster (#966, 28.11.2026)
 
-S3 ist in fünf Teile geteilt:
+S3 ist in sechs Teile geteilt:
 - **S3a** Steine auf Raster: Reversi, Gomoku, Go, Ultimate Tic-Tac-Toe
 - **S3b** Figuren: Dame, Schach, Vierer-Schach, Sternhalma
 - **S3c** Würfel: Würfelblock, Mäxle, Nicht ärgern!
-- **S3d** Plättchen: Wortgitter, Farbe & Form, Grafschaft, Domino, Teiler-Duell
-- **S3e** Schiffe versenken, Paare, Tiefflug
+- **S3d** Plättchen: Teiler-Duell, Grafschaft
+- **S3e** Legespiele mit Mehrfach-Zügen: Domino, Wortgitter, Farbe & Form
+- **S3f** Schiffe versenken, Paare, Tiefflug
 
 Stand S3a:
 - **Raster** (`GridZone`): `lines: 'points'` zieht Linien durch die Feldmitten (Go, Gomoku). `blocks` zeichnet kräftigere Linien alle n Felder (Ultimate). `lineColor`, `plate: [0, 0]` ohne Platte und `lift` erlauben ein Überlagerungsraster (die großen Zeichen gewonnener Felder bei Ultimate). Steine auf einem Raster haben 43 % der Feldgröße.
@@ -375,6 +376,19 @@ Stand S3a:
   - Becher greifen und schütteln in VR (bisher Antippen bzw. Loslassen), Würfel mit Physik.
   - Mäxle: Becher heimlich anheben und weitergeben.
   - Nicht ärgern!: Figur auf das Zielfeld ziehen statt nur antippen.
+
+## 6j. Stand S3d Plättchen (#966, 28.11.2026)
+
+- **Plättchen im Baukasten** (`TileObject`): quadratisch mit Zahl oder Buchstabe, oder sechseckig mit Landschaft; der Besitzer steht als farbiger Rand darauf. Gezeichnet von `tisch3d/src/tiles.tsx`; antippen, greifen und aufs Ziel legen laufen über die Auswahl wie bei Steinen.
+- **Bank** (`BenchZone`): Plättchenbank vor dem eigenen Platz, leicht aufgestellt (Markt bei Grafschaft; Bänkchen bei Wortgitter folgt in S3e).
+- **Punktebrett ohne Platte** (`plate: [0, 0]`) für freie Landschaften.
+- **`tisch.ts` mit Vertragstests:**
+  - Teiler-Duell: Zahlenplättchen 1 bis n im Raster, nach Besitzer eingefärbt; nehmen = antippen.
+  - Grafschaft: Plättchen vom Markt auf einen leuchtenden Platz legen; die Punkte des Bretts sind alle liegenden Plättchen und alle erlaubten Plätze.
+- **VR-App:** Beide Spiele laufen über den Baukasten; `FactorGridBoard` und `GrafschaftBoard` sind entfernt, ebenso `Tile`, `Hex` und ein Teil der Hilfen in `boards3.tsx`. Dort bleibt nur noch Schiffe versenken.
+- **Web-Kamera:** Bei einer Bank sind Bank und Brett zusammen im Bild.
+- **Geprüft:** Vertragstests; Web-3D je drei Züge mit Bild.
+- **Offen:** Plättchen mit Hand greifen und ablegen in VR; Bank mit Säckchen zum Ziehen.
 
 ## 7. Entscheidungen (Cornelius, 28.11.2026)
 

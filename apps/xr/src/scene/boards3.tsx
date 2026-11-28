@@ -1,52 +1,12 @@
 /**
- * Brettspiele in 3D, Paket 2 von #358: Ultimate Tic-Tac-Toe, Teiler-Duell, Schiffe versenken,
- * Vierer-Schach, Sternhalma und Nicht ärgern!. Wie in boards.tsx: Gezeigt wird nur die Sicht,
- * anklickbar sind nur Ziele aus `legalMoves`, geschickt wird der Eintrag selbst. Lage der Felder
- * (Sternbrett, Laufstrecke) ist Darstellung, keine Regel.
+ * Schiffe versenken in 3D (Paket 2 von #358). Alle anderen Brettspiele kommen aus dem Tisch-Baukasten
+ * (`BaukastenTable.tsx`); dieses folgt in S3e (#966). Wie in boards.tsx: Gezeigt wird nur die Sicht,
+ * anklickbar sind nur Ziele aus `legalMoves`, geschickt wird der Eintrag selbst.
  */
-import { useState, type ReactNode } from 'react';
-import { Piece, Plate, Target, type BoardProps } from './boards';
-import { TABLE_CENTER } from './Tavern';
-import { GOLD, labelTexture } from './text';
-import { Button3D, Sign } from './ui3d';
-import { pulse } from '../haptics';
+import { Plate, Target, type BoardProps } from './boards';
+import { GOLD } from './text';
+import { Sign } from './ui3d';
 import { useGrab } from './grab';
-
-const TOP = TABLE_CENTER[1] + 0.002;
-/** Farben der Plätze 1–6 (wie die Spielfarben der Web-App ungefähr). */
-const SEAT_COLORS = ['#a32a1c', '#2f5d3a', '#1e5bb8', '#e0b000', '#7b2fa8', '#0d8478'];
-
-/** Ein Plättchen mit Schrift, flach auf dem Tisch; leuchtet, wenn es antippbar ist. */
-function Tile({ label, position, size, background, color = '#1d1510', onPress, glow }: { label: string; position: [number, number, number]; size: number; background: string; color?: string; onPress?: () => void; glow?: boolean }) {
-  const [hover, setHover] = useState(false);
-  const texture = labelTexture([label], { width: 128, height: 128, background, color, border: hover && onPress ? '#ffffff' : glow ? GOLD : null, font: label.length > 2 ? 40 : 54 });
-  return (
-    <mesh
-      position={position}
-      rotation={[-Math.PI / 2, 0, 0]}
-      scale={hover && onPress ? 1.08 : 1}
-      onClick={
-        onPress
-          ? (e) => {
-              e.stopPropagation();
-              onPress();
-            }
-          : undefined
-      }
-      onPointerOver={(e) => {
-        if (!onPress) return;
-        e.stopPropagation();
-        setHover(true);
-        pulse('hover');
-      }}
-      onPointerOut={() => setHover(false)}
-    >
-      <planeGeometry args={[size, size]} />
-      <meshBasicMaterial map={texture} transparent toneMapped={false} />
-    </mesh>
-  );
-}
-
 
 function Peg({ color, height = 0.012, radius = 0.007 }: { color: string; height?: number; radius?: number }) {
   return (
@@ -59,43 +19,6 @@ function Peg({ color, height = 0.012, radius = 0.007 }: { color: string; height?
 
 
 
-
-// ---------------------------------------------------------------------------
-// Teiler-Duell: Zahlenplättchen 1 bis n, eingefärbt nach Besitzer
-
-interface FactorGridView {
-  size: number;
-  owners: (number | null)[];
-}
-
-export function FactorGridBoard({ game, onMove }: BoardProps) {
-  const view = game.view as FactorGridView;
-  const cols = view.size <= 36 ? 6 : 10;
-  const rows = Math.ceil(view.size / cols);
-  const t = Math.min(0.066, 0.46 / Math.max(cols, rows));
-  const picks = new Map((game.legalMoves as { type: string; number: number }[]).map((m) => [m.number, m]));
-  return (
-    <Plate size={[cols * t + 0.03, rows * t + 0.03]} color="#3f2a18">
-      {Array.from({ length: view.size }, (_, i) => {
-        const n = i + 1;
-        const owner = view.owners[i] ?? null;
-        const move = picks.get(n);
-        return (
-          <Tile
-            key={n}
-            label={String(n)}
-            position={[((i % cols) - (cols - 1) / 2) * t, 0.018, (Math.floor(i / cols) - (rows - 1) / 2) * t]}
-            size={t * 0.9}
-            background={owner === null ? '#efe3c8' : SEAT_COLORS[owner % SEAT_COLORS.length]!}
-            color={owner === null ? '#1d1510' : '#fbf5e6'}
-            glow={Boolean(move)}
-            onPress={move ? () => onMove(move) : undefined}
-          />
-        );
-      })}
-    </Plate>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Schiffe versenken: links die eigene Flotte, rechts das Feld des Gegners
