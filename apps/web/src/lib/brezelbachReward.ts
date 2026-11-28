@@ -1,8 +1,10 @@
 import { currentSeasonEvent } from './seasonEvent';
-import { FESTIVALS, GUILDS, awardBirthdayWishes, hasFestItem, processResearch, festGame, type FestFind, applyReward, claimHerald, createBrezelbach, dayKey, formatDuration, formatPretzels, sanitizeBrezelbach, startGuildDay, type GuildId, type HeraldReward, type Opponent, type Reward, type RewardInput } from '@brett-und-blatt/brezelbach';
+import { FESTIVALS, FEST_GUILDS, GUILDS, activeFests, bornOf, awardBirthdayWishes, hasFestItem, processResearch, festGame, type FestFind, applyReward, claimHerald, createBrezelbach, dayKey, formatDuration, formatPretzels, sanitizeBrezelbach, startGuildDay, type GuildId, type HeraldReward, type Opponent, type Reward, type RewardInput } from '@brett-und-blatt/brezelbach';
 import { guildForGame } from './brezelbachGuilds';
 import { announceReward } from './rewardFx';
-import { addClassContribution, brezelbachAllowed } from './classFlags';
+import { addClassContribution, addClassMaibaumSign, brezelbachAllowed } from './classFlags';
+import { earnWater } from '@brett-und-blatt/hof';
+import { updateHof } from './hofStore';
 import type { SeatConfig } from '@brett-und-blatt/engine';
 import { BREZELBACH_KEY, notifyBrezelbach } from './brezelbachStore';
 import { deviceCounterId } from './deviceCounter';
@@ -99,6 +101,7 @@ export function creditBrezelbach(rows: readonly RecordRow[], seats: readonly Sea
     if (result) mine = result;
   }
   giveToClasses(mine);
+  earnHofWater(mine);
   announceBake(mine);
   notifyBrezelbach();
   return mine;
@@ -119,9 +122,16 @@ export function creditLearningRound(roundId: string, known: number, durationMs: 
   const input: RewardInput = { sessionId: `lernen:${roundId}`, gameId: LEARN_GAME_ID, outcome: 'win', durationMs, opponent: 'none' };
   const result = creditInput(passBook.activeId(), input, deviceCounterId(), passBook.activeId(), now);
   giveToClasses(result);
+  earnHofWater(result);
   announceBake(result);
   notifyBrezelbach();
   return result;
+}
+
+/** Jede gutgeschriebene Partie des aktiven Passes füllt die Gießkanne seines Hofs (#988), höchstens bis zur Tagesration. */
+function earnHofWater(result: BakeResult | null): void {
+  if (!result || result.duplicate || result.seconds <= 0) return;
+  updateHof((state) => earnWater(state, deviceCounterId(), Date.now()).state);
 }
 
 /** Die Backzeit des aktiven Passes kommt dem Klassenziel seiner Klassen zugute (#857): nur die Sekunden, nichts sonst. */
@@ -159,6 +169,11 @@ function creditInput(passId: string | null, input: RewardInput, device: string, 
       applyFestSettings();
       const fest = festGame(next, device, guildForGame(input.gameId), now, input.gameId);
       next = fest.state;
+      // Klassen-Maibaum (#987): im Maifest hängt die Zunft dieser Partie ihr Schild auch an den Baum der Klasse (nur die Zunft-Nummer).
+      if (passId === null || passId === activeId) {
+        const slot = (FEST_GUILDS as readonly string[]).indexOf(guildForGame(input.gameId));
+        if (slot >= 0 && activeFests(new Date(now), bornOf(next)).includes('mai')) addClassMaibaumSign(slot);
+      }
       // Geburtstagswünsche aus dem Partiebuch (#958): nur beim aktiven Pass, dessen Buch geladen ist.
       if (passId === null || passId === activeId) next = awardBirthdayWishes(next, device, now, birthdayContext(next, loadBook(), now));
       const found = [...fest.found];

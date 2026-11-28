@@ -1,0 +1,284 @@
+{
+  "beschreibung": "#959 (Charge 1), Vorhaben #820 „Brezelbach blüht“: Ostern (6 Zunft-Eier, 8 Suche-Eier) und die 7 kindgerechten Fasching-Masken. Je Motiv eine Variante (Flash), Auswahl und Selbstprüfung durch Claude auf Cornelius' Anweisung vom 28.11.2026.",
+  "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Brezelbach, a cosy medieval market village famous for its pretzels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+  "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+  "format": "1:1",
+  "ziel": "apps/web/src/assets/brezelbach",
+  "groesse": [
+    256,
+    256
+  ],
+  "qualitaet": 80,
+  "referenzen": [
+    "apps/web/src/assets/brezelbach/brezel.webp",
+    "apps/web/src/assets/brezelbach/gebaeck-lebkuchenherz.webp"
+  ],
+  "motive": [
+    {
+      "id": "ostern-ei-baker",
+      "titel": "Goldenes Ei der Bäcker",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a golden painted Easter egg with a tiny pretzel pattern, resting in a little nest of straw, Easter in Brezelbach."
+    },
+    {
+      "id": "ostern-ei-miller",
+      "titel": "Grünes Ei der Müller",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a green painted Easter egg with wheat ear patterns, resting in a little nest of straw, Easter in Brezelbach."
+    },
+    {
+      "id": "ostern-ei-merchant",
+      "titel": "Blaues Ei der Krämer",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a blue painted Easter egg with little coin and market-stall patterns, resting in a little nest of straw, Easter in Brezelbach."
+    },
+    {
+      "id": "ostern-ei-innkeeper",
+      "titel": "Rotes Ei der Wirtsleute",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a red painted Easter egg with a little cooking-pot and bread patterns, resting in a little nest of straw, Easter in Brezelbach."
+    },
+    {
+      "id": "ostern-ei-monastery",
+      "titel": "Violettes Ei des Klosters",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a violet painted Easter egg with a tiny arched window and cross-free star patterns, resting in a little nest of straw, Easter in Brezelbach."
+    },
+    {
+      "id": "ostern-ei-court",
+      "titel": "Rosafarbenes Ei des Hofs",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a pink painted Easter egg with a small crown pattern, resting in a little nest of straw, Easter in Brezelbach."
+    },
+    {
+      "id": "ostern-suche-0",
+      "titel": "Das goldene Ei",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a shiny gold Easter egg hidden between grass and spring flowers."
+    },
+    {
+      "id": "ostern-suche-1",
+      "titel": "Gesprenkeltes Ei",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a speckled brown Easter egg with tiny dots."
+    },
+    {
+      "id": "ostern-suche-2",
+      "titel": "Nest-Ei",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a blue Easter egg lying in a small bird nest."
+    },
+    {
+      "id": "ostern-suche-3",
+      "titel": "Mohn-Ei",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single an Easter egg decorated with poppy flower petals in red and black."
+    },
+    {
+      "id": "ostern-suche-4",
+      "titel": "Zucker-Ei",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a pastel Easter egg covered in sparkling sugar crystals."
+    },
+    {
+      "id": "ostern-suche-5",
+      "titel": "Brezel-Ei",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single an Easter egg with a baked golden pretzel painted on it."
+    },
+    {
+      "id": "ostern-suche-6",
+      "titel": "Sorbisches Ei",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single an Easter egg decorated with the traditional Sorbian wax-resist pattern of fine ornamental lines in red, black and white."
+    },
+    {
+      "id": "ostern-suche-7",
+      "titel": "Hasen-Ei",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a pastel Easter egg with a friendly bunny motif painted on it."
+    },
+    {
+      "id": "fasching-maske-1",
+      "titel": "Maske: Hexe",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a friendly smiling wooden witch mask with a big curved nose, rosy cheeks and a colourful patterned headscarf, Swabian-Alemannic carnival tradition, cheerful not scary.",
+      "stil": "Painterly storybook oil illustration of a single friendly, cheerful carved wooden carnival mask in the fairy-tale animal kingdom of Brezelbach, a cosy medieval market village famous for its pretzels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no body, no person, only the mask itself with a gentle friendly smile.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, hands, scary, frightening, horror, evil, sharp teeth, blood, green on the object itself, background gradient"
+    },
+    {
+      "id": "fasching-maske-2",
+      "titel": "Maske: Narro",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a smiling white carved wooden Narro carnival mask with painted red cheeks and a bright flower-patterned jester cap.",
+      "stil": "Painterly storybook oil illustration of a single friendly, cheerful carved wooden carnival mask in the fairy-tale animal kingdom of Brezelbach, a cosy medieval market village famous for its pretzels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no body, no person, only the mask itself with a gentle friendly smile.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, hands, scary, frightening, horror, evil, sharp teeth, blood, green on the object itself, background gradient"
+    },
+    {
+      "id": "fasching-maske-3",
+      "titel": "Maske: Weißnarr",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a friendly white carved wooden carnival mask with delicate blue painted ornaments and a smiling mouth.",
+      "stil": "Painterly storybook oil illustration of a single friendly, cheerful carved wooden carnival mask in the fairy-tale animal kingdom of Brezelbach, a cosy medieval market village famous for its pretzels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no body, no person, only the mask itself with a gentle friendly smile.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, hands, scary, frightening, horror, evil, sharp teeth, blood, green on the object itself, background gradient"
+    },
+    {
+      "id": "fasching-maske-4",
+      "titel": "Maske: Schantle",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a friendly smiling carved wooden carnival mask with round rosy cheeks and a small colourful hat with ribbons.",
+      "stil": "Painterly storybook oil illustration of a single friendly, cheerful carved wooden carnival mask in the fairy-tale animal kingdom of Brezelbach, a cosy medieval market village famous for its pretzels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no body, no person, only the mask itself with a gentle friendly smile.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, hands, scary, frightening, horror, evil, sharp teeth, blood, green on the object itself, background gradient"
+    },
+    {
+      "id": "fasching-maske-5",
+      "titel": "Maske: Federahannes",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a cheerful carved wooden carnival mask crowned with a tall fan of colourful feathers, smiling.",
+      "stil": "Painterly storybook oil illustration of a single friendly, cheerful carved wooden carnival mask in the fairy-tale animal kingdom of Brezelbach, a cosy medieval market village famous for its pretzels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no body, no person, only the mask itself with a gentle friendly smile.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, hands, scary, frightening, horror, evil, sharp teeth, blood, green on the object itself, background gradient"
+    },
+    {
+      "id": "fasching-maske-6",
+      "titel": "Maske: Spättle-Hansel",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a smiling carved wooden carnival mask with a patchwork-pattern hood in many colours.",
+      "stil": "Painterly storybook oil illustration of a single friendly, cheerful carved wooden carnival mask in the fairy-tale animal kingdom of Brezelbach, a cosy medieval market village famous for its pretzels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no body, no person, only the mask itself with a gentle friendly smile.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, hands, scary, frightening, horror, evil, sharp teeth, blood, green on the object itself, background gradient"
+    },
+    {
+      "id": "fasching-maske-7",
+      "titel": "Maske: Fleckles-Narr",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a smiling carved wooden carnival mask with a hood sewn from many small colourful cloth patches.",
+      "stil": "Painterly storybook oil illustration of a single friendly, cheerful carved wooden carnival mask in the fairy-tale animal kingdom of Brezelbach, a cosy medieval market village famous for its pretzels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no body, no person, only the mask itself with a gentle friendly smile.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, hands, scary, frightening, horror, evil, sharp teeth, blood, green on the object itself, background gradient"
+    }
+  ]
+}

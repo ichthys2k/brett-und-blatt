@@ -27,7 +27,7 @@ export interface ConsoleTabEntry {
 }
 
 export const CONSOLE_TABS: readonly ConsoleTabEntry[] = [
-  { id: 'start', labelKey: 'console.tab.start', icon: '🏠', path: paths.menu, sub: [], routes: ['menu', 'brezelbach'] },
+  { id: 'start', labelKey: 'console.tab.start', icon: '🏠', path: paths.menu, sub: [], routes: ['menu', 'brezelbach', 'hof'] },
   {
     id: 'library',
     labelKey: 'console.tab.library',

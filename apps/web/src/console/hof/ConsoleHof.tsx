@@ -1,0 +1,122 @@
+import { PLANTS, WATER_PER_DAY, dayKey, harvest, plantById, plotAt, plotCount, plotStatus, sow, stock, water, waterBalance, waterToday, type HofState, type PlantId } from '@brett-und-blatt/hof';
+import { KnsButton, KnsList, KnsListItem, KnsPage, KnsSection } from '@brett-und-blatt/ui';
+import { useEffect, useState } from 'react';
+import { loadHof, updateHof, useHof } from '../../lib/hofStore';
+import { passSyncSoon } from '../../lib/playerPass';
+import { sound } from '../../lib/sound';
+import { paths } from '../../lib/router';
+import './hof.css';
+
+/*
+ * Der Hof von Brezelbach (#988, Phase H2): Beete, auf denen Weizen, Honigblumen, Salzkraut, Äpfel und Kürbisse wachsen. Gießwasser
+ * gibt es aus gespielten Partien (jede füllt die Gießkanne, höchstens bis zur Tagesration). Nichts verwelkt. Plan:
+ * `docs/spiele/brezelbach-hof.md`.
+ */
+
+const formatWait = (ms: number): string => {
+  const minutes = Math.ceil(ms / 60_000);
+  if (minutes < 60) return `${minutes} Min.`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest === 0 ? `${hours} Std.` : `${hours} Std. ${rest} Min.`;
+};
+
+function plotText(state: HofState, index: number, now: number): { icon: string; label: string; short: string } {
+  const status = plotStatus(state, index, now);
+  const plot = plotAt(state, index);
+  const plant = plantById(plot?.plant);
+  const n = index + 1;
+  if (status === 'empty' || !plant || !plot) return { icon: '🟫', label: `Beet ${n}: leer. Antippen sät die gewählte Pflanze.`, short: 'leer' };
+  const left = Math.max(0, (plot.sownAt ?? now) + plant.growMs - now);
+  const watered = `${plot.watered ?? 0} von ${plant.water} gegossen`;
+  if (status === 'ready') return { icon: plant.emoji, label: `Beet ${n}: ${plant.name} ist reif. Antippen erntet.`, short: 'reif' };
+  if (status === 'thirsty') return { icon: plant.emoji, label: `Beet ${n}: ${plant.name} ist groß genug, braucht aber noch Wasser (${watered}). Antippen gießt.`, short: 'durstig' };
+  return { icon: '🌱', label: `Beet ${n}: ${plant.name} wächst, noch ${formatWait(left)}, ${watered}. Antippen gießt.`, short: formatWait(left) };
+}
+
+export function ConsoleHof() {
+  const state = useHof();
+  const [now, setNow] = useState(() => Date.now());
+  const [chosen, setChosen] = useState<PlantId>('weizen');
+  const [message, setMessage] = useState('');
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 5000);
+    return () => window.clearInterval(id);
+  }, []);
+  const balance = waterBalance(state);
+  const today = waterToday(state, dayKey(now));
+  const stored = stock(state);
+
+  const touch = (index: number) => {
+    const at = Date.now();
+    const current = loadHof();
+    const status = plotStatus(current, index, at);
+    let next = current;
+    if (status === 'empty') {
+      next = sow(current, 'hof', index, chosen, at);
+      setMessage(next === current ? '' : `${plantById(chosen)!.name} gesät.`);
+    } else if (status === 'ready') {
+      const plant = plantById(plotAt(current, index)?.plant)!;
+      next = harvest(current, 'hof', index, at);
+      setMessage(next === current ? '' : `${plant.yield} × ${plant.name} geerntet.`);
+    } else {
+      next = water(current, 'hof', index, at);
+      setMessage(next === current ? (waterBalance(current) < 1 ? 'Die Gießkanne ist leer. Spiel eine Partie, dann füllt sie sich.' : 'Dieses Beet hat genug Wasser.') : 'Gegossen.');
+    }
+    if (next !== current) {
+      updateHof(() => next);
+      sound.play('poker-call');
+      passSyncSoon(3000);
+    }
+    setNow(at);
+  };
+
+  return (
+    <KnsPage className="hof-page" title="Der Hof" subtitle="Beete, Wasser aus deinen Partien und Ernte für Brezelbach">
+      <KnsSection title="Gießkanne" hint={`Jede gespielte Partie füllt die Gießkanne, höchstens ${WATER_PER_DAY} Wasser am Tag. Heute schon ${today}.`}>
+        <p className="hof-status" role="status" aria-live="polite">
+          💧 {balance} Wasser in der Gießkanne.
+        </p>
+      </KnsSection>
+
+      <KnsSection title="Beete" hint="Wähle eine Pflanze, tippe ein leeres Beet an, gieß sie und ernte, wenn sie reif ist. Nichts verwelkt.">
+        <div className="hof-pick" role="group" aria-label="Pflanze zum Säen wählen">
+          {PLANTS.map((p) => (
+            <KnsButton key={p.id} data-kns-id={`hof-plant:${p.id}`} aria-pressed={chosen === p.id} onClick={() => setChosen(p.id)} aria-label={`${p.name} wählen: wächst ${formatWait(p.growMs)}, braucht ${p.water} Wasser, bringt ${p.yield} Ernte`}>
+              {p.emoji} {p.name}
+            </KnsButton>
+          ))}
+        </div>
+        <div className="hof-plots" role="group" aria-label="Beete">
+          {Array.from({ length: plotCount(state) }, (_, i) => {
+            const t = plotText(state, i, now);
+            return (
+              <button key={i} type="button" className={`hof-plot hof-plot-${plotStatus(state, i, now)}`} data-kns-id={`plot:${i}`} aria-label={t.label} onClick={() => touch(i)}>
+                <span className="hof-plot-icon" aria-hidden="true">
+                  {t.icon}
+                </span>
+                <span className="hof-plot-text" aria-hidden="true">
+                  {t.short}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="hof-status" role="status" aria-live="polite">
+          {message || 'Tippe ein Beet an.'}
+        </p>
+      </KnsSection>
+
+      <KnsSection title="Vorrat" hint="Die Ernte gehört dir. Später wird sie zu Zutaten für Brezelbach (Phase H4).">
+        <KnsList>
+          {PLANTS.map((p) => (
+            <KnsListItem key={p.id} focusId={`stock:${p.id}`} leading={p.emoji} title={p.name} meta={`Wächst ${formatWait(p.growMs)}, braucht ${p.water} Wasser, bringt ${p.yield}.`} trailing={String(stored[p.id])} label={`${p.name}: ${stored[p.id]} im Vorrat`} />
+          ))}
+        </KnsList>
+      </KnsSection>
+      <KnsButton data-kns-id="hof-back" onClick={() => (window.location.hash = paths.brezelbach)}>
+        Zurück zu Brezelbach
+      </KnsButton>
+    </KnsPage>
+  );
+}

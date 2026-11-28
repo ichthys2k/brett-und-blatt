@@ -18,7 +18,7 @@ import { levelStats, ratingOf } from './botRating';
 
 import { requestPassSync } from '@brett-und-blatt/ui/sync';
 
-import { CLASSES_KEY, brezelbachAllowed, onClassContribution, pendingContributions, setClassBrezelbach, setClassSeasons, setClassStory, settleContribution } from './classFlags';
+import { CLASSES_KEY, brezelbachAllowed, onClassContribution, onClassMaibaumSign, pendingContributions, pendingMaibaumSigns, setClassMaibaum, settleMaibaumSign, setClassBrezelbach, setClassSeasons, setClassStory, settleContribution } from './classFlags';
 
 export { CLASSES_KEY, brezelbachAllowed, onClassFlags, seasonsAllowed, setClassBrezelbach, setClassSeasons, setClassStory, storyAllowed } from './classFlags';
 export interface KnownClass {
@@ -218,6 +218,37 @@ export async function flushClassContributions(): Promise<void> {
 
 if (typeof window !== 'undefined') onClassContribution(() => void flushClassContributions());
 
+let flushingSigns = false;
+
+/**
+ * Sendet die gemerkten Zunftschilder des Klassen-Maibaums (#987): nur die Nummer der Zunft (0 bis 5), nichts weiter. Lehnt der
+ * Server ab (409: Klasse ohne Brezelbach oder nicht im Mai), wird das Schild verworfen; ohne Verbindung bleibt es für später.
+ */
+export async function flushClassMaibaumSigns(): Promise<void> {
+  if (flushingSigns || typeof window === 'undefined' || !GAME_SERVER) return;
+  flushingSigns = true;
+  try {
+    for (const [code, mask] of Object.entries(pendingMaibaumSigns())) {
+      for (let guild = 0; guild < 6; guild++) {
+        if ((mask & (1 << guild)) === 0) continue;
+        const reply = await classAct(code, 'maibaum', { guild });
+        if (reply.ok) {
+          setClassMaibaum(code, reply.view.maibaum ?? null);
+          settleMaibaumSign(code, guild);
+        } else if (reply.status === 409 || reply.status === 200 || reply.status === 404 || reply.status === 400) {
+          settleMaibaumSign(code, guild);
+        } else {
+          break;
+        }
+      }
+    }
+  } finally {
+    flushingSigns = false;
+  }
+}
+
+if (typeof window !== 'undefined') onClassMaibaumSign(() => void flushClassMaibaumSigns());
+
 /** Fragt bei den Klassen des Passes nach dem Schalter (höchstens alle fünf Minuten, `force` sofort). */
 export async function refreshClassFlags(force = false): Promise<void> {
   if (typeof window === 'undefined' || !GAME_SERVER) return;
@@ -231,8 +262,10 @@ export async function refreshClassFlags(force = false): Promise<void> {
         setClassBrezelbach(c.code, reply.view.brezelbach !== false);
         setClassSeasons(c.code, reply.view.seasons !== false);
         setClassStory(c.code, reply.view.story !== false);
+        setClassMaibaum(c.code, reply.view.maibaum ?? null);
       }
       void flushClassContributions();
+      void flushClassMaibaumSigns();
     } catch {
       // stiller Hintergrund-Abgleich
     }

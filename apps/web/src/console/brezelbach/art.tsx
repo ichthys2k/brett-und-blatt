@@ -129,3 +129,15 @@ export function cribArt(id: string, emoji: string): ReactNode {
   const src = byName.get(`krippe-${id}`);
   return src ? <img className="bzb-crib-img" src={src} alt="" decoding="async" /> : <span className="bzb-art-emoji">{emoji}</span>;
 }
+
+/** Bild eines Fundstücks eines Festes (#959, `<fest>-<fundstück>`, z. B. `ostern-ei-baker`, `fasching-maske-1`); ohne Bild das Emoji. */
+export function festItemArt(fest: string, item: string, emoji: string): ReactNode {
+  const src = byName.get(`${fest}-${item}`);
+  return src ? <img className="bzb-fest-img" src={src} alt="" decoding="async" draggable={false} /> : <span className="bzb-art-emoji">{emoji}</span>;
+}
+
+/** Symbol einer Entdeckung auf der Karte (#985, `entdeckung-<id>`); ohne gemaltes Bild das Emoji. */
+export function discoveryArt(id: string, emoji: string): ReactNode {
+  const src = byName.get(`entdeckung-${id}`);
+  return src ? <img className="bzb-map-img" src={src} alt="" decoding="async" draggable={false} /> : <span className="bzb-art-emoji">{emoji}</span>;
+}

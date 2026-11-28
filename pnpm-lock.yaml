@@ -440,6 +440,9 @@ importers:
       '@brett-und-blatt/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@brett-und-blatt/hof':
+        specifier: workspace:*
+        version: link:../../packages/hof
       '@brett-und-blatt/online':
         specifier: workspace:*
         version: link:../../packages/online
@@ -1539,6 +1542,8 @@ importers:
       vitest:
         specifier: ^4.0.18
         version: 4.1.12(vite@8.3.5(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2))
+
+  packages/hof: {}
 
   packages/online:
     dependencies:

@@ -44,6 +44,7 @@ export type Route =
   | { name: 'apps' }
   /** Brezelbach blüht, der Emoji-Clicker von Brett & Blatt (#823). */
   | { name: 'brezelbach' }
+  | { name: 'hof' }
   /** Mein Pass; `tab` ist der Unterreiter der Konsole (`?reiter=…`, #644). */
   | { name: 'pass'; tab?: string }
   | { name: 'account'; ticket?: string; provider?: string; error?: string; reason?: string }
@@ -113,6 +114,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'ton') return params.bereich ? { name: 'sound', section: params.bereich } : { name: 'sound' };
   if (parts[0] === 'apps') return { name: 'apps' };
   if (parts[0] === 'brezelbach') return { name: 'brezelbach' };
+  if (parts[0] === 'hof') return { name: 'hof' };
   if (parts[0] === 'helfer') {
     const tool = parts[1];
     const valid = HELPER_TOOLS.find((t) => t === tool);
@@ -186,6 +188,7 @@ export const paths = {
   apps: '#/apps',
   /** Brezelbach blüht (#823). */
   brezelbach: '#/brezelbach',
+  hof: '#/hof',
   helper: (tool: HelperTool) => `#/helfer/${tool}`,
   pass: '#/pass',
   account: '#/konto',

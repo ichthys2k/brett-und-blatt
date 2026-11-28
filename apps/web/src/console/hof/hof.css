@@ -1,0 +1,62 @@
+/* Der Hof (#988): Beete als Raster */
+:root[data-shell='console'] .hof-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kns-u);
+  margin-bottom: calc(var(--kns-u) * 2);
+}
+
+:root[data-shell='console'] .hof-plots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 9rem));
+  gap: calc(var(--kns-u) * 1.5);
+}
+
+:root[data-shell='console'] .hof-plot {
+  display: grid;
+  place-items: center;
+  gap: 0.2rem;
+  min-block-size: 7rem;
+  padding: 0.6rem;
+  border-radius: 0.75rem;
+  border: 3px solid var(--color-line);
+  background: color-mix(in srgb, #8a5a2b 22%, var(--kns-surface, #fff8e8));
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+:root[data-shell='console'] .hof-plot-ready {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 35%, transparent);
+}
+
+:root[data-shell='console'] .hof-plot-thirsty {
+  border-style: dashed;
+}
+
+:root[data-shell='console'] .hof-plot:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+:root[data-shell='console'] .hof-plot-icon {
+  font-size: 2.4rem;
+  line-height: 1;
+}
+
+:root[data-shell='console'] .hof-plot-text {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .hof-status {
+  margin: calc(var(--kns-u) * 1.5) 0 0;
+  min-block-size: 1.5em;
+}
+
+:root[data-shell='console'] .hof-pick [aria-pressed='true'] {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}

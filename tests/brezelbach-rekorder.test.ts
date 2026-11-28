@@ -211,3 +211,19 @@ describe('Backzeit am Partieende (#825)', () => {
     expect(reward.evening).toBeUndefined();
   });
 });
+
+describe('Gießwasser für den Hof aus Partien (#988)', () => {
+  beforeEach(() => data.clear());
+
+  it('eine gutgeschriebene Partie füllt die Gießkanne, höchstens bis zur Tagesration', async () => {
+    const { loadHof } = await import('../apps/web/src/lib/hofStore');
+    const hof = await import('../packages/hof/src');
+    expect(hof.waterBalance(loadHof())).toBe(0);
+    const seats = [human, bot('hard')];
+    creditBrezelbach(rows(seats, { sessionId: 'h1' }), seats, NOON);
+    expect(hof.waterBalance(loadHof())).toBe(hof.WATER_PER_GAME);
+    for (let i = 2; i < 20; i++) creditBrezelbach(rows(seats, { sessionId: `h${i}` }), seats, NOON + i);
+    expect(hof.waterBalance(loadHof())).toBeLessThanOrEqual(hof.WATER_PER_DAY);
+    expect(hof.waterBalance(loadHof())).toBeGreaterThan(hof.WATER_PER_GAME);
+  });
+});
