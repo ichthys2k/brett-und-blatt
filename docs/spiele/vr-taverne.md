@@ -1,6 +1,6 @@
 # VR-Taverne – begehbare Taverne mit Körpern, Physik und offenen Tischen
 
-Stand 28.11.2026 (T0 und T1 auf `main`, T0 bis T6 auf `main`, T7 umgesetzt und in Prüfung; Plattformen ergänzt) · Vorhaben [#906](https://github.com/ichthys2k/brett-und-blatt/issues/906) · Vorgänger: #333, #340, #358, #368, #379 · Doku der heutigen App: [`docs/vr.md`](../vr.md)
+Stand 28.11.2026 (T0 und T1 auf `main`, T0 bis T7 auf `main`, T8 (Recherche) abgeschlossen; Plattformen ergänzt) · Vorhaben [#906](https://github.com/ichthys2k/brett-und-blatt/issues/906) · Vorgänger: #333, #340, #358, #368, #379 · Doku der heutigen App: [`docs/vr.md`](../vr.md)
 
 ## Wunsch (Cornelius, 28.11.2026)
 
@@ -152,6 +152,40 @@ Reihenfolge: T0 → T1 → T2 → T3 → T4 → T5 → T6 → T7; T8 (Recherche)
 
 - Fragen: Wer darf hinein (alle, nur mit Spielerpass, nur Klassen)? Altersfreigabe und Schulklassen (Klassen nur unter sich?). Sprache mit Fremden ja/nein? Melden, Sperren, Schutzblase, Stummschalten, Betreiber-Werkzeuge (`OPERATOR_KEY`). Datenschutz für Bewegung und Stimme (nichts gespeichert). Wie viele Personen je Taverne, was passiert bei vollem Haus (Kopien „Taverne 1, 2 …“)?
 - Ergebnis: Bericht in diesem Plan und Entscheidungen für T9; gebaut wird erst nach Cornelius' Zustimmung.
+
+#### Bericht (28.11.2026)
+
+*Keine Rechtsberatung. Vor einem Einsatz in der Schule mit dem schulischen Datenschutz abstimmen (wie `docs/KONZEPT.md` schon festhält).*
+
+**Was es schon gibt (Grundlage):** kein freier Chat, nur Emoji-Reaktionen und vorgefertigte Schnellnachrichten; Spitznamen-Filter; Raumleitung kann entfernen; Sprachchat nur in privaten Räumen, nach Freigabe durch die Raumleitung, mit Melden (gemeldete Person ist für alle stumm, bis die Raumleitung freigibt) und persönlichem Stummschalten (#352); öffentliche Räume auf der Startseite ohne Sprache; Klassen mit Lehrkraft-Rolle (#150 ff.); Betreiber-Schlüssel (`OPERATOR_KEY`, `docs/betreiber.md`); nichts wird gespeichert außer dem Raum selbst.
+
+**Neu in einer offenen Taverne:** Fremde begegnen sich **mit Körper, Stimme und Nähe**. Daraus folgen vier Risiken, die es in heutigen öffentlichen Räumen nicht gibt:
+
+1. **Stimme mit Fremden** – das größte Risiko für Kinder (Ansprache, Belästigung, Kontaktanbahnung). Die heutige Regel „Sprache nur in privaten Räumen“ hat genau diesen Grund.
+2. **Nähe und Gesten** – ein Avatar kann einem anderen zu nahe kommen, ihn umstellen oder mit den Händen unangemessen gestikulieren. In VR wirkt das deutlich stärker als auf dem Bildschirm.
+3. **IP-Adressen** – Posen und Stimmen laufen heute direkt zwischen den Geräten (WebRTC). Dabei sehen die Geräte gegenseitig ihre IP-Adressen; unter Freunden harmlos, unter Fremden ein Datenschutz-Problem. Abhilfe: in der offenen Taverne nur über den Umweg-Server (TURN, Cloudflare; `iceTransportPolicy: 'relay'`), dann sieht jedes Gerät nur den Server. Die ersten 1 000 GB im Monat sind frei; Secrets `TURN_KEY_ID`/`TURN_KEY_API_TOKEN` wie in `docs/vr.md` beschrieben.
+4. **Namen** – frei gewählte Namen verraten oft echte Vornamen; in einer offenen Taverne sehen sie Fremde.
+
+**Rahmen (Stand meines Wissens):** Das Jugendschutzgesetz verlangt von großen Diensten mit Kommunikation (§ 24a JuSchG, gilt ab etwa einer Million Nutzern in Deutschland) kindgerechte Voreinstellungen, Melde- und Abhilfeverfahren und Hilfe- und Beschwerdewege; der Digital Services Act verlangt von Plattformen, die Minderjährige nutzen, ein hohes Maß an Privatsphäre und Sicherheit (Art. 28 DSA; kleine Anbieter sind von vielen Pflichten ausgenommen). Für Brett & Blatt sind beide **nicht zwingend, aber der richtige Maßstab**. Die DSGVO verlangt bei Einwilligungen von Kindern unter 16 die Eltern (Art. 8 DSGVO mit deutschem Schwellenalter) – deshalb besser **nichts speichern, keine Konten erzwingen, keine Profile von Fremden zeigen**. Lagen, Gesten und Stimmen werden nur durchgereicht, nie gespeichert.
+
+**Empfehlungen:**
+
+| Thema | Empfehlung |
+| --- | --- |
+| Zugang | **Zwei Arten von Taverne:** die **öffentliche Taverne** (alle, ohne Konto) und **geschlossene Tavernen** – Freundesrunde per Raumcode (wie heute) und **Klassen-Taverne** nur für Mitglieder einer Klasse, Lehrkraft als Wirt. Kinder- und Schulgebrauch läuft über die geschlossenen. |
+| Alle wie Kinder behandeln | Keine Altersabfrage (wäre ohnehin nicht prüfbar); die öffentliche Taverne ist **für alle kindgerecht voreingestellt**. |
+| Sprache | **Keine Sprache in der öffentlichen Taverne.** Sprache nur in geschlossenen Tavernen (Freunde, Klasse), wie heute nach Freigabe. Verständigung in der öffentlichen Taverne über Gesten, Reaktionen und Schnellnachrichten. |
+| Verbindungen | In der öffentlichen Taverne **nur über den Umweg-Server** (TURN); ohne TURN-Secrets keine öffentliche Taverne (dann nur Server-Rückfall mit seltenen Kopf-Posen). |
+| Namen | In der öffentlichen Taverne **Fantasienamen** aus Tier und Zahl („Fuchs 17“), passend zur gewählten Figur; eigene Namen nur in geschlossenen Tavernen. |
+| Schutzblase | **Immer an:** Fremde Avatare, die näher als 60 cm kommen, werden für einen selbst durchsichtig und können nicht weiter heran (Kollision); Hände Fremder sind in der Blase unsichtbar. |
+| Selbstschutz | Je Person „🙈 ausblenden“ (Figur, Gesten, Reaktionen für mich weg) und „⚠ melden“; ein Knopf **„🏠 Zurück an meinen Tisch“**. |
+| Melden und Folgen | Wer von **zwei verschiedenen** Personen gemeldet wird, ist für 10 Minuten für alle ausgeblendet (unsichtbar, keine Reaktionen); wiederholt → ausgeschlossen bis zum nächsten Tag (an Gerätekennung gebunden, ohne Konto nicht perfekt – deshalb zusätzlich die Schutzblase). Meldungen mit Zeitpunkt an den Betreiber (nur Anzahl und Kennung, kein Inhalt). |
+| Klassen-Taverne | Nur Klassenmitglieder; Lehrkraft sieht alle, kann **alle stumm schalten**, „🔔 Ruhe bitte“ (alle Reaktionen kurz aus), Mitglieder an Tische setzen und die Taverne schließen. |
+| Größe | Höchstens **16 Personen** je öffentlicher Taverne; ist sie voll, öffnet „Taverne 2“ usw. Klassen-Taverne so groß wie die Klasse (bis 40). |
+| Daten | Nichts speichern: Lagen, Gesten und Stimmen werden nur durchgereicht; die Taverne (Durable Object) hält nur, wer gerade da ist, und vergisst es beim Gehen. Datenschutzerklärung um „Taverne“ ergänzen. |
+| Tische | Jeder Tisch ist ein normaler Raum mit Raumcode; am Tisch der öffentlichen Taverne gelten die Regeln öffentlicher Räume (keine Sprache). |
+
+**Entscheidungen (Cornelius, 28.11.2026):** **öffentliche Taverne für alle und geschlossene Tavernen** (Freundesrunde, Klasse); **keine Sprache mit Fremden** (nur in geschlossenen Tavernen); **Fantasienamen** in der öffentlichen Taverne; **Posen mit Fremden nur über TURN** – ohne hinterlegte TURN-Secrets keine öffentliche Taverne. Alle übrigen Empfehlungen der Tabelle gelten als Vorgabe für T9.
 
 ### T9 (#916) – Offene Taverne: viele Tische, ein Haus
 
