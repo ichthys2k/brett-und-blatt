@@ -74,3 +74,7 @@ Entschieden: (1) Name bleibt „Der Hof“. (2) Keine eigene Bibliotheks-Kachel,
 ## Maibaum-Girlanden (Anbindung)
 
 Im Maibaum-Fest hängt der fertige Maibaum Girlanden aus dem Hof-Vorrat: Ähren (Weizen), Apfelblüten (Äpfel), Honig – je Art einmal je Jahr, jede +1 % auf den Maibaum-Bonus, höchstens +6 %. Logik `hangGarland` in `packages/brezelbach/src/state.ts`, Knöpfe `HofGarlands` in `apps/web/src/console/brezelbach/FestExtras.tsx`, Tests in `packages/brezelbach/test/fests4.test.ts`.
+
+## Abstimmung (28.11.2026)
+
+Gerechnet mit den Werten im Code (`packages/hof/test/hof.test.ts`, Abschnitt „Abstimmung“): Alle 15 Rezepte brauchen zusammen etwa 66 Wasser, alle zehn Kreuzungen weitere 68, also **rund 134 Wasser**. Bei der vollen Tagesration (12) sind das gut 11 Tage, bei vier Partien am Tag (8 Wasser) etwa 17 Tage. Der Engpass ist das Wasser, nicht die Wachszeit (längste Pflanze 9 Stunden, vier Beete). Der Gewinn ist klein: ein Rezept gibt 5 oder 8 % auf **eine** Gebäudeart, die Taverne mit zwei Rezepten 16 % (Obergrenze 20 %). Brezelbach wächst auf den hohen Stufen um ein Vielfaches mehr, der Hof bleibt Beigabe. Der Test hält diese Grenzen fest; ändert jemand Werte, muss er sie bewusst anpassen. Eine Simulation über `test/sim.ts` ist nicht nötig, weil der Hof keinen Einfluss auf Preise hat.

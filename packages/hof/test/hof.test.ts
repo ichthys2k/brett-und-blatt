@@ -405,3 +405,39 @@ describe('Bewohner helfen auf dem Hof (H5b)', () => {
     for (const h of Object.values(STATION_HELPERS)) expect(ids).toContain(h.resident);
   });
 });
+
+describe('Abstimmung: wie lange dauert der ganze Hof?', () => {
+  /** Wasser für alle Rezepte (nur über Beete, ohne Stationen) und für alle Kreuzungen. */
+  const waterFor = (): number => {
+    let total = 0;
+    for (const r of RECIPES) {
+      const plant = plantById(r.plant)!;
+      total += Math.ceil(r.amount / plant.yield) * plant.water;
+    }
+    for (const h of HYBRIDS) {
+      const [a, b] = h.parents!.map((id) => plantById(id)!);
+      total += a!.water + b!.water;
+    }
+    return total;
+  };
+
+  it('alle Rezepte und Kreuzungen brauchen zusammen etwa 100 bis 200 Wasser, also gut zwei Wochen Spielzeit', () => {
+    const total = waterFor();
+    expect(total).toBeGreaterThanOrEqual(100);
+    expect(total).toBeLessThanOrEqual(200);
+    // Mit voller Tagesration dauert es zwischen 8 und 17 Tagen.
+    expect(total / WATER_PER_DAY).toBeGreaterThan(8);
+    expect(total / WATER_PER_DAY).toBeLessThan(17);
+  });
+
+  it('die längste Wachszeit bleibt unter einem Tag (nichts wartet länger als die Tagesration)', () => {
+    for (const p of PLANTS) expect(p.growMs).toBeLessThanOrEqual(12 * 3600_000);
+  });
+
+  it('kein Rezept gibt mehr als 8 %, eine Gebäudeart zusammen höchstens 16 %', () => {
+    for (const r of RECIPES) expect(r.percent).toBeLessThanOrEqual(8);
+    const sum: Record<string, number> = {};
+    for (const r of RECIPES) sum[r.building] = (sum[r.building] ?? 0) + r.percent;
+    expect(Math.max(...Object.values(sum))).toBeLessThanOrEqual(16);
+  });
+});
