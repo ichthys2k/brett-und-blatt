@@ -17,7 +17,7 @@ Gebaut und, bis auf W8 und W9, veröffentlicht sind **W1 bis W9** (Einträge in 
 | W7 | Weihnachtsaufträge des Ausrufers, Wintersprüche, Klänge | #892 | live |
 | W8 | Weihnachtsgeschichte im Dorf: Etappen, 13 Krippenfiguren (+1 % je Figur), Schalter „nur Weihnachtsgeschichte“ | #893 | gemergt, CI läuft |
 | W9 | Schneezauber über die ganze Seite, Schneehaube, Schalter „Schnee“ | #894 | gemergt, CI läuft |
-| W10 | Weihnachtsmusik: Playlist „Weihnachtsbäckerei“, nur Saison und Brezelbach-Seite | #895 | wartet auf Stücke |
+| W10 | Weihnachtsmusik: Playlist „Weihnachtsbäckerei“, nur Saison und Brezelbach-Seite | #895 | Anbindung fertig (leere Playlist spielt nichts), wartet auf die Stücke im Klang-Repo |
 
 **Vor dem 1. Advent testen**
 - `?saison=weihnacht` an der Adresse schaltet nur die Optik der Saison ein (Weihnachtsbäckerei, Schnee, Stern, Aufträge, Sprüche); `?saison=aus` hebt es auf. Das Datum bleibt echt, darum fehlen Adventskalender, Feste, Gebäck, Nikolaus und Weihnachtsgeschichte.

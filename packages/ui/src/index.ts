@@ -81,6 +81,8 @@ export {
   pickTrack,
   playableTracks,
   playlists,
+  seasonPlaylists,
+  seasonTracks,
   playlistTracks,
   type MusicPrefs,
   type MusicTrack,
