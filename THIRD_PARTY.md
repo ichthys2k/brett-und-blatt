@@ -624,3 +624,33 @@ Die vier Hauskraft-Medaillons des Drachenspiels (`packages/games/drachenspiel/sr
 ## EmulatorJS und Snes9x
 
 Easter Egg „Brett & Blatt 16“ (#596): Das SNES-ROM aus `apps/snes` läuft im Browser mit [EmulatorJS](https://emulatorjs.org) 4.2.3 (GPL-3.0) und dessen Snes9x-Kern (`@emulatorjs/core-snes9x`). Snes9x ist nur für **nicht-kommerzielle** Nutzung freigegeben ([Lizenz](https://ftp.netbsd.org/pub/NetBSD/NetBSD-current/pkgsrc/licenses/snes9x-license)); das passt zu dieser werbefreien, kostenlosen Seite. Beides ist keine pnpm-Abhängigkeit, sondern wird beim Bauen mit festem SHA-512-Prüfwert aus der npm-Registry geladen (`apps/web/snes.ts`) und unter `snes/emulatorjs/` mitgeliefert. Der Emulator wird erst nach dem Auslöser (siebenmal aufs Logo tippen) geladen.
+
+## Rapier (Physik der VR-App)
+
+Die VR-App (`apps/xr`) nutzt seit der VR-Taverne T0 (#907) die Physik-Engine [Rapier](https://rapier.rs) als WebAssembly über `@dimforge/rapier3d-compat` 0.19.2 (**Apache-2.0**, © Dimforge EURL) und die Anbindung [`@react-three/rapier`](https://github.com/pmndrs/react-three-rapier) 2.2.0 (**MIT**, © Poimandres) mit `three-stdlib` (MIT). Beides wird erst geladen, wenn eine VR-Sitzung beginnt oder die Adresse `?physik=1` trägt. Lizenztexte: https://www.apache.org/licenses/LICENSE-2.0 und die `LICENSE`-Dateien der Pakete.
+
+Zum Aufbereiten der Modelle (nur Entwicklungswerkzeug, nicht ausgeliefert): [glTF Transform](https://gltf-transform.dev) 4.5.1 (`@gltf-transform/core`, `@gltf-transform/functions`, **MIT**, © Don McCurdy) und [meshoptimizer](https://github.com/zeux/meshoptimizer) 1.3.0 (**MIT**, © Arseny Kapoulkine); den Decoder liefert three.js selbst mit.
+
+## VR-Modelle (nur CC0)
+
+3D-Modelle der VR-Taverne liegen unter `apps/xr/public/modelle/`, Kacheltexturen unter `apps/xr/public/texturen/`; sie stehen mit Titel, Urheber, Quelle und Lizenz in `apps/xr/modelle.json` bzw. `apps/xr/texturen.json`. Die meisten stammen von [Poly Haven](https://polyhaven.com) (alle Inhalte CC0; Dank an die dort genannten Urheber). Zugelassen ist nur **CC0 1.0** (gemeinfrei, keine Pflichten; https://creativecommons.org/publicdomain/zero/1.0/) oder Eigenes, das unter CC0 gestellt wird. Aufgenommen werden sie nur über `node scripts/xr/modell-uebernehmen.mjs`, `apps/xr/test/xr-modelle.test.ts` prüft die Liste.
+
+<!-- vr-modelle: Einträge schreibt scripts/xr/modell-uebernehmen.mjs -->
+- `texturen/deckenbretter-*.webp` – Brown Planks 05, Rob Tuytel (Poly Haven), https://polyhaven.com/a/brown_planks_05, CC0-1.0
+- `texturen/balken-*.webp` – Dark Wood, Dario Barresi, Dimitrios Savva, Rico Cilliers (Poly Haven), https://polyhaven.com/a/dark_wood, CC0-1.0
+- `texturen/kaminstein-*.webp` – Medieval Blocks 03, Rob Tuytel (Poly Haven), https://polyhaven.com/a/medieval_blocks_03, CC0-1.0
+- `texturen/putz-*.webp` – Medieval Wall 01, Rob Tuytel (Poly Haven), https://polyhaven.com/a/medieval_wall_01, CC0-1.0
+- `texturen/dielen-*.webp` – Dark Wooden Planks, Amal Kumar (Poly Haven), https://polyhaven.com/a/dark_wooden_planks, CC0-1.0
+- `eimer.glb` – Wooden Bucket 01, James Ray Cock (Poly Haven), https://polyhaven.com/a/wooden_bucket_01, CC0-1.0
+- `bilderrahmen.glb` – Hanging Picture Frame 01, James Ray Cock (Poly Haven), https://polyhaven.com/a/hanging_picture_frame_01, CC0-1.0
+- `schale.glb` – Wooden Bowl 02, Kuutti Siitonen (Poly Haven), https://polyhaven.com/a/wooden_bowl_02, CC0-1.0
+- `teller.glb` – Carved Wooden Plate, Jan Martens (Poly Haven), https://polyhaven.com/a/carved_wooden_plate, CC0-1.0
+- `kiste.glb` – Wooden Crate 01, James Ray Cock (Poly Haven), https://polyhaven.com/a/wooden_crate_01, CC0-1.0
+- `kronleuchter.glb` – Lantern Chandelier 01, Kirill Sannikov (Poly Haven), https://polyhaven.com/a/lantern_chandelier_01, CC0-1.0
+- `laterne.glb` – Wooden Lantern 01, James Ray Cock (Poly Haven), https://polyhaven.com/a/wooden_lantern_01, CC0-1.0
+- `regal.glb` – Wooden Bookshelf Worn, Ulan Cabanilla (Poly Haven), https://polyhaven.com/a/wooden_bookshelf_worn, CC0-1.0
+- `sessel.glb` – Arm Chair 01, Kirill Sannikov (Poly Haven), https://polyhaven.com/a/ArmChair_01, CC0-1.0
+- `hocker-holz.glb` – Painted Wooden Stool, Kirill Sannikov (Poly Haven), https://polyhaven.com/a/painted_wooden_stool, CC0-1.0
+- `bank.glb` – Painted Wooden Bench, Kirill Sannikov (Poly Haven), https://polyhaven.com/a/painted_wooden_bench, CC0-1.0
+- `tisch-rund.glb` – Round Wooden Table 02, Ulan Cabanilla (Poly Haven), https://polyhaven.com/a/round_wooden_table_02, CC0-1.0
+- `stuhl.glb` – Painted Wooden Chair 01, Kuutti Siitonen (Poly Haven), https://polyhaven.com/a/painted_wooden_chair_01, CC0-1.0

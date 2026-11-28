@@ -6,7 +6,7 @@
 export type Handedness = 'right' | 'left';
 export type Posture = 'sitting' | 'standing';
 
-const KEYS = { hand: 'brett-und-blatt-xr-haendigkeit', posture: 'brett-und-blatt-xr-haltung', collapsed: 'brett-und-blatt-xr-fenster-zu', wrist: 'brett-und-blatt-xr-handgelenk-menue' } as const;
+const KEYS = { hand: 'brett-und-blatt-xr-haendigkeit', posture: 'brett-und-blatt-xr-haltung', collapsed: 'brett-und-blatt-xr-fenster-zu', wrist: 'brett-und-blatt-xr-handgelenk-menue', perf: 'brett-und-blatt-xr-leistung', ambience: 'brett-und-blatt-xr-raumklang' } as const;
 
 function read(key: string): string | null {
   try {
@@ -27,6 +27,8 @@ let handedness: Handedness = read(KEYS.hand) === 'left' ? 'left' : 'right';
 let posture: Posture = read(KEYS.posture) === 'standing' ? 'standing' : 'sitting';
 let collapsed = read(KEYS.collapsed) === 'zu';
 let wristMenu = read(KEYS.wrist) !== 'aus';
+// Leistungsanzeige (VR-Taverne T0, #907): gemerkt oder für eine Sitzung mit `?leistung=1`.
+let perfShown = read(KEYS.perf) === 'an' || (typeof location !== 'undefined' && new URLSearchParams(location.search).get('leistung') === '1');
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((fn) => fn());
 
@@ -65,6 +67,24 @@ export const isWristMenuOn = (): boolean => wristMenu;
 export function setWristMenu(next: boolean): void {
   wristMenu = next;
   write(KEYS.wrist, next ? 'an' : 'aus');
+  notify();
+}
+
+let ambience = read(KEYS.ambience) !== 'aus';
+
+/** Raumklang der Taverne (Kaminfeuer, Regen, Uhr; T1 #908), Standard an. */
+export const isAmbienceOn = (): boolean => ambience;
+export function setAmbience(next: boolean): void {
+  ambience = next;
+  write(KEYS.ambience, next ? 'an' : 'aus');
+  notify();
+}
+
+/** Leistungsanzeige (Bilder/s, Dreiecke, Zeichenaufrufe, Lichter) über dem Fenster. */
+export const isPerfShown = (): boolean => perfShown;
+export function setPerfShown(next: boolean): void {
+  perfShown = next;
+  write(KEYS.perf, next ? 'an' : 'aus');
   notify();
 }
 

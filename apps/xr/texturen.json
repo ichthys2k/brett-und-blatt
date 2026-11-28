@@ -1,0 +1,72 @@
+[
+  {
+    "name": "balken",
+    "dateien": [
+      "balken-farbe.webp",
+      "balken-normal.webp",
+      "balken-arm.webp"
+    ],
+    "titel": "Dark Wood",
+    "autor": "Dario Barresi, Dimitrios Savva, Rico Cilliers (Poly Haven)",
+    "quelle": "https://polyhaven.com/a/dark_wood",
+    "lizenz": "CC0-1.0",
+    "px": 1024,
+    "uebernommen": "2026-11-28"
+  },
+  {
+    "name": "deckenbretter",
+    "dateien": [
+      "deckenbretter-farbe.webp",
+      "deckenbretter-normal.webp",
+      "deckenbretter-arm.webp"
+    ],
+    "titel": "Brown Planks 05",
+    "autor": "Rob Tuytel (Poly Haven)",
+    "quelle": "https://polyhaven.com/a/brown_planks_05",
+    "lizenz": "CC0-1.0",
+    "px": 1024,
+    "uebernommen": "2026-11-28"
+  },
+  {
+    "name": "dielen",
+    "dateien": [
+      "dielen-farbe.webp",
+      "dielen-normal.webp",
+      "dielen-arm.webp"
+    ],
+    "titel": "Dark Wooden Planks",
+    "autor": "Amal Kumar (Poly Haven)",
+    "quelle": "https://polyhaven.com/a/dark_wooden_planks",
+    "lizenz": "CC0-1.0",
+    "px": 1024,
+    "uebernommen": "2026-11-28"
+  },
+  {
+    "name": "kaminstein",
+    "dateien": [
+      "kaminstein-farbe.webp",
+      "kaminstein-normal.webp",
+      "kaminstein-arm.webp"
+    ],
+    "titel": "Medieval Blocks 03",
+    "autor": "Rob Tuytel (Poly Haven)",
+    "quelle": "https://polyhaven.com/a/medieval_blocks_03",
+    "lizenz": "CC0-1.0",
+    "px": 1024,
+    "uebernommen": "2026-11-28"
+  },
+  {
+    "name": "putz",
+    "dateien": [
+      "putz-farbe.webp",
+      "putz-normal.webp",
+      "putz-arm.webp"
+    ],
+    "titel": "Medieval Wall 01",
+    "autor": "Rob Tuytel (Poly Haven)",
+    "quelle": "https://polyhaven.com/a/medieval_wall_01",
+    "lizenz": "CC0-1.0",
+    "px": 1024,
+    "uebernommen": "2026-11-28"
+  }
+]
