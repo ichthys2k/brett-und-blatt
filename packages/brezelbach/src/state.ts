@@ -13,7 +13,7 @@ import { CRIB_BITS, CRIB_FIGURES, CRIB_PERCENT } from './crib';
 import type { BakeryName } from './bakery';
 import { stampBookFactor } from './hinze';
 import { FEST_IDS, activeFests, festDay, festYear, type FestId } from './calendar';
-import { DRAGON_THRESHOLDS, FESTIVALS, FEST_GUILDS, FEST_PERCENT, FOOL_RULES, HARVEST_NEEDS, MAY_THRESHOLDS, ORDERERS, ORDER_MINUTES, ORDER_MIN_COST, ORDER_THRESHOLDS_ALL, RACE_MEDALS, huntSpots } from './festivals';
+import { CROWN_BANDS, CROWN_PERCENT, DRAGON_THRESHOLDS, FESTIVALS, FEST_GUILDS, FEST_PERCENT, FOOL_RULES, HARVEST_NEEDS, MAIBAUM_PERCENT, MAIBAUM_SPITZE_DAY, MAY_THRESHOLDS, SHARE_NEEDED, ORDERERS, ORDER_MINUTES, ORDER_MIN_COST, ORDER_THRESHOLDS_ALL, RACE_MEDALS, huntSpots } from './festivals';
 import { awayBoundaries, awayFactorAt, awayWarmMs, clampStaff } from './away';
 import { BOOST_FACTOR, GOLDEN_BOOSTS, extendBoost, type GoldenBoost } from './boosts';
 import { FED_DAYS_KEPT, LEVEL_MAX, LEVEL_PERCENT, SOURDOUGH_FEED_MS, SOURDOUGH_JAR, SOURDOUGH_RIPE_MS, SOURDOUGH_UNLOCK, levelCost, sourdoughUnits } from './sourdough';
@@ -339,7 +339,7 @@ export function buildingRate(state: BrezelbachState, id: BuildingId, glaze: numb
     else if (u.source && u.percent) percent += u.percent * owned(state, u.source) * (leagued ? 2 : 1);
   }
   percent += residentPercent(state, id, (source) => owned(state, source)) * (leagued ? 2 : 1);
-  return building.rate * factor * (1 + percent / 100) * (1 + village / 100) * glaze * rankFactor(rankOf(state)) * treatFactor(state) * santaFactor(state) * cribFactor(state) * (1 + (LEVEL_PERCENT / 100) * levelOf(state, id)) * (1 + discoveryLevel(state, 'meister-bakery') / 100) * festFactor(state) * stampBookFactor(bookStampCount(state), boughtUpgradeIds(state));
+  return building.rate * factor * (1 + percent / 100) * (1 + village / 100) * glaze * rankFactor(rankOf(state)) * treatFactor(state) * santaFactor(state) * cribFactor(state) * (1 + (LEVEL_PERCENT / 100) * levelOf(state, id)) * (1 + discoveryLevel(state, 'meister-bakery') / 100) * festFactor(state) * maibaumFactor(state) * crownFactor(state, building.guild) * stampBookFactor(bookStampCount(state), boughtUpgradeIds(state));
 }
 
 /** Brezeln je Sekunde je Zunft (ohne Zunfttag). */
@@ -1261,18 +1261,106 @@ export function findHuntEgg(state: BrezelbachState, deviceId: string, spot: numb
   return { state: awardFestItem(state, deviceId, 'ostern', index, now), fresh: true };
 }
 
-/** Kann die Erntegabe `item` jetzt eingebracht werden (Fest läuft, Gebäude gebaut, noch nicht eingebracht)? */
-export function canBringHarvest(state: BrezelbachState, item: string, now: number): boolean {
-  const need = HARVEST_NEEDS.find((n) => n.item === item);
-  const index = FESTIVALS.erntedank.items.findIndex((i) => i.id === item);
-  if (!need || index < 0 || !activeFests(new Date(now)).includes('erntedank') || hasFestItem(state, 'erntedank', index)) return false;
-  return owned(state, need.building as BuildingId) >= need.count;
+/** Das Erntejahr, wenn Erntedank läuft; sonst `null`. */
+const harvestYear = (now: number): number | null => festYear('erntedank', new Date(now));
+
+/** Wie oft die Gabe `item` in diesem Fest schon eingebracht wurde. */
+export function harvestBrought(state: BrezelbachState, item: string, now: number): number {
+  const year = harvestYear(now);
+  return year === null ? 0 : festCounter(state, `erntedank:${year}:gabe-${item}`);
 }
 
-/** Bringt eine Erntegabe ein. */
+/** Wie viele Gaben der Art `item` schon in der Krone oder auf dem Erntetisch liegen. */
+function harvestUsed(state: BrezelbachState, item: string, now: number): number {
+  const year = harvestYear(now);
+  return year === null ? 0 : festCounter(state, `erntedank:${year}:use-${item}`);
+}
+
+/** Wie viele Gaben der Art `item` dir gerade zur Verfügung stehen (eingebracht, noch nicht verwendet). */
+export const harvestStock = (state: BrezelbachState, item: string, now: number): number => Math.max(0, harvestBrought(state, item, now) - harvestUsed(state, item, now));
+
+/** Wie viele weitere Gaben der Art `item` deine Gebäude jetzt noch hergeben (je `count` Gebäude eine, im ganzen Fest). */
+export function harvestRoom(state: BrezelbachState, item: string, now: number): number {
+  const need = HARVEST_NEEDS.find((n) => n.item === item);
+  if (!need || harvestYear(now) === null) return 0;
+  return Math.max(0, Math.floor(owned(state, need.building as BuildingId) / need.count) - harvestBrought(state, item, now));
+}
+
+/** Kann eine Erntegabe `item` jetzt eingebracht werden (Fest läuft, die Gebäude geben noch eine her)? */
+export function canBringHarvest(state: BrezelbachState, item: string, now: number): boolean {
+  return FESTIVALS.erntedank.items.some((i) => i.id === item) && HARVEST_NEEDS.some((n) => n.item === item) && harvestRoom(state, item, now) > 0;
+}
+
+/** Bringt eine Erntegabe ein; die erste jeder Art ist auch das Fundstück. */
 export function bringHarvest(state: BrezelbachState, deviceId: string, item: string, now: number): BrezelbachState {
   if (!canBringHarvest(state, item, now)) return state;
-  return awardFestItem(state, deviceId, 'erntedank', FESTIVALS.erntedank.items.findIndex((i) => i.id === item), now);
+  const year = harvestYear(now)!;
+  const next = bumpFestCounter(state, deviceId, `erntedank:${year}:gabe-${item}`);
+  return awardFestItem(next, deviceId, 'erntedank', FESTIVALS.erntedank.items.findIndex((i) => i.id === item), now);
+}
+
+/** Kann das Band `id` der Erntekrone jetzt gebunden werden (Fest läuft, noch nicht gebunden, alle Gaben des Rezepts da)? */
+export function canBindBand(state: BrezelbachState, id: string, now: number): boolean {
+  const band = CROWN_BANDS.find((b) => b.id === id);
+  if (!band || harvestYear(now) === null || hasFestItem(state, 'erntedank', 5 + CROWN_BANDS.indexOf(band))) return false;
+  return Object.entries(band.recipe).every(([item, n]) => harvestStock(state, item, now) >= n);
+}
+
+/** Bindet ein Band der Erntekrone: Die Gaben des Rezepts werden verbraucht, das Band bleibt für immer. */
+export function bindBand(state: BrezelbachState, deviceId: string, id: string, now: number): BrezelbachState {
+  if (!canBindBand(state, id, now)) return state;
+  const band = CROWN_BANDS.find((b) => b.id === id)!;
+  const year = harvestYear(now)!;
+  let next = state;
+  for (const [item, n] of Object.entries(band.recipe)) next = bumpFestCounter(next, deviceId, `erntedank:${year}:use-${item}`, n);
+  return awardFestItem(next, deviceId, 'erntedank', 5 + CROWN_BANDS.indexOf(band), now);
+}
+
+/** Wie viele Bänder der Erntekrone sind für die Zunft `guild` gebunden? */
+export const crownBands = (state: BrezelbachState, guild: string): number => CROWN_BANDS.filter((b, i) => b.guild === guild && hasFestItem(state, 'erntedank', 5 + i)).length;
+
+/** Jedes Band lässt die Gebäude seiner Zunft dauerhaft `CROWN_PERCENT` % mehr backen. */
+export const crownFactor = (state: BrezelbachState, guild: string): number => 1 + (CROWN_PERCENT / 100) * crownBands(state, guild);
+
+/** Kann eine Gabe `item` jetzt im Erntetisch des Klosters geteilt werden? */
+export const canShareHarvest = (state: BrezelbachState, item: string, now: number): boolean => harvestYear(now) !== null && harvestStock(state, item, now) >= 1;
+
+/** Legt eine Gabe in den Erntetisch: kein Ertrag, nur der Stempel „Teilen macht reich“ nach `SHARE_NEEDED` Gaben im Fest. */
+export function shareHarvest(state: BrezelbachState, deviceId: string, item: string, now: number): BrezelbachState {
+  if (!canShareHarvest(state, item, now)) return state;
+  const year = harvestYear(now)!;
+  let next = bumpFestCounter(state, deviceId, `erntedank:${year}:use-${item}`);
+  next = bumpFestCounter(next, deviceId, `erntedank:${year}:geteilt`);
+  if (festCounter(next, `erntedank:${year}:geteilt`) >= SHARE_NEEDED) next = awardFestItem(next, deviceId, 'erntedank', 10, now);
+  return next;
+}
+
+/* ---------- Maibaum (#956) ---------- */
+
+/** Ist der Maibaum fertig (alle sechs Zunftschilder gefunden)? */
+export const maibaumDone = (state: BrezelbachState): boolean => FEST_GUILDS.every((_, i) => hasFestItem(state, 'mai', i));
+
+/** Der fertige Maibaum lässt alle Gebäude dauerhaft `MAIBAUM_PERCENT` % mehr backen. */
+export const maibaumFactor = (state: BrezelbachState): number => (maibaumDone(state) ? 1 + MAIBAUM_PERCENT / 100 : 1);
+
+/** Hängen alle sechs vergoldeten Schilder? Dann trägt der Maibaum einen Kranz. */
+export const maibaumWreath = (state: BrezelbachState): boolean => FEST_GUILDS.every((_, i) => hasFestItem(state, 'mai', FEST_GUILDS.length + i));
+
+/** Kann die versteckte Spitze heute gefunden werden (30. April, noch nicht in diesem Jahr)? */
+export function canFindSpitze(state: BrezelbachState, now: number): boolean {
+  const year = festYear('mai', new Date(now));
+  return year !== null && festDay('mai', new Date(now)) === MAIBAUM_SPITZE_DAY && festCounter(state, `mai:${year}:spitze`) === 0;
+}
+
+/** Findet die Spitze des Maibaums: Festbrezeln (5 Minuten Produktion, mindestens 100), einmal im Jahr. Gibt den Stand und die Brezeln zurück. */
+export function findSpitze(state: BrezelbachState, deviceId: string, now: number): { state: BrezelbachState; pretzels: number } {
+  if (!canFindSpitze(state, now)) return { state, pretzels: 0 };
+  const year = festYear('mai', new Date(now))!;
+  const pretzels = Math.max(100, Math.round(production(state, now) * 300));
+  const next = bumpFestCounter(state, deviceId, `mai:${year}:spitze`);
+  const { next: booked, ledger } = withLedger(next, deviceId);
+  ledger.earned += pretzels;
+  return { state: booked, pretzels };
 }
 
 /** Wann die erste Brezel in diesem Dorf geschlungen wurde (das früheste Gerät, ms); 0, solange unbekannt. */

@@ -28,6 +28,10 @@ import {
   canRise,
   hasImported,
   importStart,
+  canFindSpitze,
+  findSpitze,
+  maibaumDone,
+  maibaumWreath,
   FEST_IDS,
   processResearch,
   milestoneById,
@@ -346,6 +350,21 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
     }
   };
 
+  const findMaySpitze = () => {
+    let got = 0;
+    updateBrezelbach((s) => {
+      const r = findSpitze(s, device, Date.now());
+      got = r.pretzels;
+      if (got > 0) announceReward({ kind: 'bake', icon: 'gold', pretzels: got, title: 'Maibaumspitze gefunden!', detail: 'Festbrezeln vom Hofnarren' });
+      return r.state;
+    });
+    if (got > 0) {
+      sound.play('nh-hoftag');
+      setFestNote('Die Spitze des Maibaums ist gefunden – der Hofnarr hat sie gut versteckt. Dafür gibt es Festbrezeln.');
+      passSyncSoon(3000);
+    }
+  };
+
   const chooseBulk = (value: BulkChoice) => {
     setBulk(value);
     saveBulk(value);
@@ -633,6 +652,9 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                 state={state}
                 name={bakeryName}
                 cats={hinzeCats}
+                maibaum={{ signs: festCount(state, 'mai'), gold: FEST_GUILDS.filter((_, i) => hasFestItem(state, 'mai', FEST_GUILDS.length + i)).length, done: maibaumDone(state), wreath: maibaumWreath(state) }}
+                spitze={canFindSpitze(state, now)}
+                onSpitze={findMaySpitze}
                 lanterns={festCount(state, 'martin')}
                 kite={festCount(state, 'herbst')}
                 eggs={todaysEggSpots(now).filter((spot) => !hasFestItem(state, 'ostern', FEST_GUILDS.length + spot))}

@@ -1,5 +1,13 @@
 import {
+  CROWN_BANDS,
+  HARVEST_NEEDS,
   FESTIVALS,
+  bindBand,
+  canBindBand,
+  canShareHarvest,
+  harvestStock,
+  maibaumDone,
+  shareHarvest,
   RACE_MEDALS,
   RACE_SECONDS,
   bornOf,
@@ -194,6 +202,62 @@ export function FestExtras({ id, state, device, now }: ExtraProps & { id: FestId
         <KnsButton data-kns-id="share-martin" disabled={!can} onClick={() => act((s) => shareMartin(s, device, Date.now()))}>
           {hasFestItem(state, 'martin', 6) ? 'Die Martinsbrezel ist geteilt' : can ? 'Martinsbrezel teilen' : 'Geteilt wird am 10. und 11. November'}
         </KnsButton>
+      </div>
+    );
+  }
+
+  if (id === 'mai') {
+    return (
+      <p className="bzb-fest-extra">
+        <span aria-hidden="true">🌳</span> Der Maibaum steht im Dorfbild: Jedes Schild hängt daran. {maibaumDone(state) ? 'Er ist fertig – alle Gebäude backen dauerhaft 3 % mehr.' : 'Mit allen sechs Zunftschildern ist er fertig (alle Gebäude dauerhaft +3 %).'} Am 30. April versteckt der Hofnarr die Spitze im Dorfbild.
+      </p>
+    );
+  }
+
+  if (id === 'erntedank') {
+    return (
+      <div className="bzb-fest-extra">
+        <p>
+          Dein Vorrat:{' '}
+          {HARVEST_NEEDS.map((n) => {
+            const item = FESTIVALS.erntedank.items.find((i) => i.id === n.item)!;
+            return `${item.emoji} ${harvestStock(state, n.item, now)}`;
+          }).join(' · ')}
+        </p>
+        <p>Die Erntekrone hat fünf Bänder. Jedes braucht Gaben und lässt die Gebäude einer Zunft dauerhaft 5 % mehr backen. Was übrig ist, kannst du im Erntetisch des Klosters teilen.</p>
+        <KnsList>
+          {CROWN_BANDS.map((band, i) => {
+            const got = hasFestItem(state, 'erntedank', 5 + i);
+            const can = canBindBand(state, band.id, now);
+            const recipe = Object.entries(band.recipe)
+              .map(([item, n]) => `${n} ${FESTIVALS.erntedank.items.find((x) => x.id === item)?.name ?? item}`)
+              .join(' + ');
+            return (
+              <KnsListItem
+                key={band.id}
+                focusId={`band:${band.id}`}
+                leading={got ? '✅' : '👑'}
+                title={band.name}
+                meta={got ? 'Gebunden.' : `Braucht ${recipe}.`}
+                trailing={got ? '✅' : <span className={can ? 'bzb-price' : 'bzb-price bzb-price-short'}>{can ? 'binden' : 'fehlt'}</span>}
+                disabled={got || !can}
+                onActivate={() => act((s) => bindBand(s, device, band.id, Date.now()))}
+                label={got ? `${band.name}: gebunden` : `${band.name}: ${recipe}.${can ? ' Jetzt binden.' : ' Es fehlen noch Gaben.'}`}
+              />
+            );
+          })}
+        </KnsList>
+        <div className="bzb-share">
+          {HARVEST_NEEDS.map((n) => {
+            const item = FESTIVALS.erntedank.items.find((i) => i.id === n.item)!;
+            const can = canShareHarvest(state, n.item, now);
+            return (
+              <KnsButton key={n.item} data-kns-id={`share:${n.item}`} disabled={!can} onClick={() => act((s) => shareHarvest(s, device, n.item, Date.now()))} aria-label={`${item.name} im Erntetisch teilen${can ? '' : ' – du hast keine übrig'}`}>
+                {item.emoji} teilen
+              </KnsButton>
+            );
+          })}
+        </div>
       </div>
     );
   }

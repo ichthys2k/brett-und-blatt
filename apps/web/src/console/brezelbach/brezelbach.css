@@ -971,7 +971,8 @@
 
 :root[data-shell='console'] .bzb-scene-egg {
   position: absolute;
-  z-index: 2;
+  /* über allen Gebäuden (deren z-index folgt ihrer Standlinie, höchstens 100), damit versteckte Funde antippbar bleiben */
+  z-index: 120;
   min-width: 44px;
   min-height: 44px;
   border: 0;
@@ -1146,4 +1147,29 @@
 
 :root[data-shell='console'] .bzb-queue p {
   margin: 0;
+}
+
+/* Maibaum und Erntekrone (#956) */
+:root[data-shell='console'] .bzb-scene-maibaum {
+  position: absolute;
+  right: 22%;
+  bottom: 18%;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  line-height: 1;
+  font-size: max(1.4rem, 5cqw);
+}
+
+:root[data-shell='console'] .bzb-maibaum-signs {
+  max-width: 6em;
+  font-size: 0.45em;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+:root[data-shell='console'] .bzb-share {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kns-u);
 }

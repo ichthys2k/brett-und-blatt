@@ -55,11 +55,13 @@ const MAI_ITEMS: FestItem[] = [
 ];
 
 const ERNTE_ITEMS: FestItem[] = [
-  { id: 'weizen', name: 'Weizen', emoji: '🌾', hint: 'Bau 5 Mühlen am Bach und bring die Gabe ein.' },
-  { id: 'honig', name: 'Honig', emoji: '🍯', hint: 'Bau 5 Bienenhäuser und bring die Gabe ein.' },
-  { id: 'salz', name: 'Salz', emoji: '🧂', hint: 'Bau 5 Salzsiedereien und bring die Gabe ein.' },
-  { id: 'aepfel', name: 'Äpfel', emoji: '🍎', hint: 'Bau 3 Klöster und bring die Gabe ein.' },
-  { id: 'kuerbis', name: 'Kürbis', emoji: '🎃', hint: 'Bau 5 Marktstände und bring die Gabe ein.' },
+  { id: 'weizen', name: 'Weizen', emoji: '🌾', hint: 'Bau 5 Mühlen am Bach und bring die Gabe ein (je 5 Mühlen eine).' },
+  { id: 'honig', name: 'Honig', emoji: '🍯', hint: 'Bau 5 Bienenhäuser und bring die Gabe ein (je 5 Bienenhäuser eine).' },
+  { id: 'salz', name: 'Salz', emoji: '🧂', hint: 'Bau 5 Salzsiedereien und bring die Gabe ein (je 5 Salzsiedereien eine).' },
+  { id: 'aepfel', name: 'Äpfel', emoji: '🍎', hint: 'Bau 3 Klöster und bring die Gabe ein (je 3 Klöster eine).' },
+  { id: 'kuerbis', name: 'Kürbis', emoji: '🎃', hint: 'Bau 5 Marktstände und bring die Gabe ein (je 5 Marktstände eine).' },
+  ...['Erste Garbe', 'Honigband', 'Salzband', 'Apfelband', 'Das große Band'].map((name, i): FestItem => ({ id: `krone-${i + 1}`, name: `Erntekrone: ${name}`, emoji: '👑', hint: `Binde im Erntedank das ${i + 1}. Band der Erntekrone (Rezept in der Erntekrone).` })),
+  { id: 'teilen', name: 'Teilen macht reich', emoji: '🤝', hint: 'Leg 5 Gaben in den Erntetisch des Klosters.' },
 ];
 
 const FASCHING_ITEMS: FestItem[] = ['Hexe', 'Narro', 'Weißnarr', 'Schantle', 'Federahannes', 'Spättle-Hansel', 'Fleckles-Narr'].map((name, i): FestItem => ({ id: `maske-${i + 1}`, name: `Maske: ${name}`, emoji: '🎭', hint: `Spiel am ${i + 1}. Tag des Faschings eine Partie.` }));
@@ -158,7 +160,7 @@ export const FESTIVALS: Readonly<Record<FestId, Festival>> = {
     id: 'erntedank',
     name: 'Erntedank',
     emoji: '🌾',
-    text: 'Eine Woche vor und nach dem ersten Oktobersonntag bringen deine Gebäude Erntegaben ein: Weizen, Honig, Salz, Äpfel und Kürbis.',
+    text: 'Eine Woche vor und nach dem ersten Oktobersonntag bringen deine Gebäude Erntegaben ein: Weizen, Honig, Salz, Äpfel und Kürbis. Aus den Gaben bindest du die Erntekrone; was du übrig hast, kannst du im Erntetisch des Klosters teilen.',
     noun: 'Gaben',
     items: ERNTE_ITEMS,
   },
@@ -172,6 +174,40 @@ export const HARVEST_NEEDS: readonly { item: string; building: string; count: nu
   { item: 'aepfel', building: 'monastery', count: 3 },
   { item: 'kuerbis', building: 'market-stall', count: 5 },
 ];
+
+/** Wissenswertes zu jeder Gabe, wenn sie gefunden ist (kurz, sachlich). */
+export const HARVEST_FACTS: Readonly<Record<string, string>> = {
+  weizen: 'Weizen wird zu Mehl gemahlen. Die Mühle am Bach treibt der Bach an: Das Wasserrad dreht die Mühlsteine.',
+  honig: 'Bienen sammeln Nektar und machen daraus Honig. Ein Bienenvolk fliegt dafür viele tausend Mal aus.',
+  salz: 'Salz wird in der Saline aus Sole gesiedet: Das Wasser verdampft, das Salz bleibt zurück – auch auf der Brezel.',
+  aepfel: 'Äpfel reifen im Herbst. Im Klostergarten gab es früher oft alte Sorten, die man noch heute kennt.',
+  kuerbis: 'Kürbisse gehören zu den größten Früchten, die in einem Sommer wachsen; man kann sie lange lagern.',
+};
+
+/** Ein Band der Erntekrone: Rezept aus Gaben, die Zunft, der es zugutekommt (+5 % für ihre Gebäude), Name. */
+export interface CrownBand {
+  id: string;
+  name: string;
+  recipe: Readonly<Record<string, number>>;
+  guild: (typeof FEST_GUILDS)[number];
+}
+
+/** Fünf Bänder; jedes bleibt für immer und lässt die Gebäude seiner Zunft dauerhaft `CROWN_PERCENT` % mehr backen. */
+export const CROWN_BANDS: readonly CrownBand[] = [
+  { id: 'krone-1', name: 'Erste Garbe', recipe: { weizen: 3, honig: 1 }, guild: 'miller' },
+  { id: 'krone-2', name: 'Honigband', recipe: { honig: 2, salz: 2 }, guild: 'monastery' },
+  { id: 'krone-3', name: 'Salzband', recipe: { salz: 3, aepfel: 1 }, guild: 'baker' },
+  { id: 'krone-4', name: 'Apfelband', recipe: { aepfel: 2, kuerbis: 2 }, guild: 'merchant' },
+  { id: 'krone-5', name: 'Das große Band', recipe: { weizen: 1, honig: 1, salz: 1, aepfel: 1, kuerbis: 1 }, guild: 'court' },
+];
+export const CROWN_PERCENT = 5;
+/** Gaben im Erntetisch, ab denen „Teilen macht reich“ gilt. */
+export const SHARE_NEEDED = 5;
+
+/** Maibaum (#956): fertig mit allen sechs Zunftschildern, +3 % auf alle Gebäude. */
+export const MAIBAUM_PERCENT = 3;
+/** Tag des Maifestes (1 = 25. April), an dem die Spitze „versteckt“ ist: der 30. April. */
+export const MAIBAUM_SPITZE_DAY = 6;
 
 /** Partien einer Zunft, ab denen im Maifest das Schild bzw. das vergoldete Schild gilt. */
 export const MAY_THRESHOLDS = [3, 9] as const;

@@ -1,4 +1,4 @@
-import { FESTIVALS, FEST_PERCENT, HARVEST_NEEDS, adventStart, bornOf, bringHarvest, canBringHarvest, eventFor, festBits, festCount, festTotal, hasFestItem, yearOverview, type BrezelbachState, type FestStatus } from '@brett-und-blatt/brezelbach';
+import { FESTIVALS, FEST_PERCENT, HARVEST_FACTS, HARVEST_NEEDS, harvestRoom, harvestStock, adventStart, bornOf, bringHarvest, canBringHarvest, eventFor, festBits, festCount, festTotal, hasFestItem, yearOverview, type BrezelbachState, type FestStatus } from '@brett-und-blatt/brezelbach';
 import { FestExtras } from './FestExtras';
 import { applyFestSettings } from '../../lib/festSettings';
 import { KnsList, KnsListItem, KnsSection } from '@brett-und-blatt/ui';
@@ -74,9 +74,17 @@ export function FestSection({ state, device, now }: { state: BrezelbachState; de
                       focusId={`fest:${status.id}:${item.id}`}
                       leading={got ? '✅' : item.emoji}
                       title={got || status.state === 'running' || fest.items.length <= 6 ? item.name : 'Noch nicht gefunden'}
-                      meta={got ? `${item.name} gehört dir.` : item.hint}
-                      trailing={got ? '✅' : can ? <span className="bzb-price">einbringen</span> : <span className="bzb-price bzb-price-short">offen</span>}
-                      disabled={got || !can}
+                      meta={got ? HARVEST_FACTS[item.id] ?? `${item.name} gehört dir.` : item.hint}
+                      trailing={
+                        harvest ? (
+                          can ? <span className="bzb-price">einbringen ({harvestRoom(state, item.id, now)})</span> : <span className={got ? 'bzb-price' : 'bzb-price bzb-price-short'}>{got ? `✅ ${harvestStock(state, item.id, now)}` : 'offen'}</span>
+                        ) : got ? (
+                          '✅'
+                        ) : (
+                          <span className="bzb-price bzb-price-short">offen</span>
+                        )
+                      }
+                      disabled={!can && (got || !harvest)}
                       onActivate={harvest ? () => bring(item.id) : undefined}
                       label={got ? `${item.name}: gefunden` : `${item.name}: ${item.hint}${can ? ' Jetzt einbringen.' : ''}`}
                     />

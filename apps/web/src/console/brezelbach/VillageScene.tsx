@@ -56,7 +56,31 @@ const EGG_SPOTS: readonly { x: number; y: number }[] = [
   { x: 80, y: 62 },
 ];
 
-export function VillageScene({ state, name, cats = 0, eggs = [], onEgg, lanterns = 0, kite = 0 }: { state: BrezelbachState; name?: string; cats?: number; eggs?: readonly number[]; onEgg?: (spot: number) => void; lanterns?: number; kite?: number }) {
+export function VillageScene({
+  state,
+  name,
+  cats = 0,
+  eggs = [],
+  onEgg,
+  lanterns = 0,
+  kite = 0,
+  maibaum,
+  spitze = false,
+  onSpitze,
+}: {
+  state: BrezelbachState;
+  name?: string;
+  cats?: number;
+  eggs?: readonly number[];
+  onEgg?: (spot: number) => void;
+  lanterns?: number;
+  kite?: number;
+  /** Der Maibaum des Maifestes (#956): hängende Schilder, vergoldete, fertig, Kranz. */
+  maibaum?: { signs: number; gold: number; done: boolean; wreath: boolean };
+  /** Die Spitze ist heute im Dorfbild versteckt (30. April). */
+  spitze?: boolean;
+  onSpitze?: () => void;
+}) {
   const scene = useMemo(() => villageScene(state), [state]);
   const [selected, setSelected] = useState<BuildingId | null>(null);
   // Weihnachtssaison (#887): verschneite Landschaft, verschneite Gebäude und Lichterkette.
@@ -95,6 +119,28 @@ export function VillageScene({ state, name, cats = 0, eggs = [], onEgg, lanterns
               </span>
             ))}
           </span>
+        )}
+        {maibaum && maibaum.signs > 0 && (
+          <span
+            className="bzb-scene-maibaum"
+            role="img"
+            aria-label={`Maibaum mit ${maibaum.signs} Zunftschildern, ${maibaum.gold} davon vergoldet${maibaum.done ? ', fertig' : ''}${maibaum.wreath ? ', mit Kranz' : ''}`}
+          >
+            <span aria-hidden="true" className="bzb-maibaum-top">
+              {maibaum.wreath ? '💐' : maibaum.done ? '🎀' : ''}
+            </span>
+            <span aria-hidden="true" className="bzb-maibaum-trunk">
+              🌲
+            </span>
+            <span aria-hidden="true" className="bzb-maibaum-signs">
+              {Array.from({ length: Math.min(maibaum.signs, 12) }, (_, i) => (i < maibaum.gold ? '🏅' : '🪧')).join('')}
+            </span>
+          </span>
+        )}
+        {spitze && (
+          <button type="button" className="bzb-scene-egg bzb-scene-spitze" style={{ left: '38%', top: '30%' }} data-kns-id="spitze" aria-label="Die versteckte Spitze des Maibaums liegt im Dorf" onClick={() => onSpitze?.()}>
+            <span aria-hidden="true">🎍</span>
+          </button>
         )}
         {kite > 0 && (
           <span className="bzb-scene-kite" style={{ top: `${Math.max(6, 40 - kite * 6)}%` }} role="img" aria-label={`Dein Drache steigt hoch über Brezelbach (${kite} von 6 Teilen)`}>
