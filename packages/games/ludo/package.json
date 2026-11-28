@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./meta": "./src/meta.ts",
+    "./tisch": "./src/tisch.ts",
     "./ui": "./src/ui/index.tsx",
     "./figuren": "./src/ui/bilder.ts"
   },

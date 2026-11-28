@@ -278,6 +278,160 @@ S4 ist geteilt: **S4a** bringt die Karten-Bausteine und drei Spiele mit verschie
 - **Geprüft:** Tests (`tests/xr-karten.test.ts` prüft je Kartenspiel, dass jeder Zug am Tisch liegt), Vertragstests aller Kartenspiele. In der VR-App im Browser: Poker (Tafeln, Marken) und Skat (Reizen über die Tafel).
 - **Nicht geprüft:** in der Quest mit Hand und Strahl, Präsident mit Mehrkartenwahl in der Brille.
 
+## 6f. Stand S8 Drachenspiel (#971, 28.11.2026)
+
+- **Neue Bausteine im Baukasten** (`packages/engine/src/table/types.ts`):
+  - Zonen `arena` (Sockelreihe eines Platzes, Stelle i = Sockel i), `hero` (Held als Wappenschild; Stelle 0 = Angreifer oder Ziel; Leben, Rüstung, Angriff mit Rüstzeug) und `mana` (Kristalle, nur zum Ansehen).
+  - Objektart `figure` (Tier mit Bild, Name, Angriff, Leben und sichtbaren Fähigkeiten `taunt`, `bubble`, `stealth`, `poison`, `frozen`, `asleep`, `building`), Handlungsart `attack`.
+  - `isFigure`, `isPiece`. Der Vertragstest prüft, dass Figuren nur auf Sockeln stehen.
+- **`tisch3d`** (`src/arena.tsx`, getestet in `test/arena.test.ts`):
+  - Steinsockel; Tiere als aufrechte Aufsteller mit Bild, darunter Angriff (gelb) und Leben (rot, beschädigt mit hellerer Zahl).
+  - Fähigkeiten sichtbar: Schild davor (Spott), Blase, halb durchsichtig (getarnt), Eisschleier, Giftperle, 💤.
+  - Held als Wappenschild, Mana-Kristalle in einer Halterung.
+  - Figuren und Held lassen sich greifen und auf ein Ziel ziehen. Freie Sockel leuchten als Ziel.
+  - Knöpfe ohne feste Lage werden über alle Knopfgruppen durchgezählt (vorher lagen „Ausspielen“ und „Zug beenden“ übereinander). Beim Kampftisch stehen sie als Spalte links neben den Sockeln.
+- **`packages/games/drachenspiel/src/tisch.ts`:**
+  - Handkarte → freier Sockel (Tier) bzw. → Ziel (Zauber, Kampfschrei). Ohne Ziel (Zauber, Falle, Auftrag) endet der Weg mit „Ausspielen“.
+  - Tier oder Held mit Rüstzeug → Ziel heißt angreifen.
+  - Startkarten tauschen: Karten in beliebiger Reihenfolge antippen (`unordered`), dann „Fertig (gewählte tauschen)“.
+  - Deckwahl, Zug beenden, Hauskraft, Wahl, Tauschen und Bau nutzen sind Knöpfe mit Zugtext.
+  - Gegnerhand nur als Rückseiten.
+- **Formate:** Web-3D von selbst (Knopf „3D“). In der VR-App über `TABLES` (`apps/xr/src/tables.ts`); die Spieltafel entfällt dort, das Fenster zeigt keine Züge mehr.
+- **Web-3D füllt die Spielfläche** (`.bub-3d-table` mit `height: 100%` statt fester 78 vh).
+- **Geprüft:**
+  - Vertragstest über 6 Zufallspartien.
+  - Rauchtest mit 3D-Teil.
+  - Im Web-3D eine Partie gegen den Bot über 14 Züge: Deckwahl, Tauschen, Tiere ausspielen, Angriffe auf den Helden.
+  - In der VR-App im Browser: Deckwahl per Klick, Kartentausch.
+- **Offen:**
+  - Großansicht der Karten mit Name, Werten und Regeltext. Die Karten zeigen bisher nur Bild und Kosten; in 2D gibt es die Großansicht.
+  - Sprung- und Schadenszahl-Animation beim Angriff.
+  - Glocke statt Knopf zum Zugende.
+  - Wegwischen beim Tauschen.
+  - Gemalte Wappentiere statt Emojis.
+  - Online-Partie mit zwei Geräten; Quest.
+
+## 6g. Stand S3a Steine auf Raster (#966, 28.11.2026)
+
+S3 ist in sechs Teile geteilt (alle umgesetzt):
+- **S3a** Steine auf Raster: Reversi, Gomoku, Go, Ultimate Tic-Tac-Toe
+- **S3b** Figuren: Dame, Schach, Vierer-Schach, Sternhalma
+- **S3c** Würfel: Würfelblock, Mäxle, Nicht ärgern!
+- **S3d** Plättchen: Teiler-Duell, Grafschaft
+- **S3e** Legespiele mit Mehrfach-Zügen: Domino, Wortgitter, Farbe & Form
+- **S3f** Schiffe versenken, Paare, Tiefflug
+
+Stand S3a:
+- **Raster** (`GridZone`): `lines: 'points'` zieht Linien durch die Feldmitten (Go, Gomoku). `blocks` zeichnet kräftigere Linien alle n Felder (Ultimate). `lineColor`, `plate: [0, 0]` ohne Platte und `lift` erlauben ein Überlagerungsraster (die großen Zeichen gewonnener Felder bei Ultimate). Steine auf einem Raster haben 43 % der Feldgröße.
+- **`tisch.ts`** für Reversi, Gomoku, Go und Ultimate Tic-Tac-Toe, mit Vertragstests:
+  - Setzen heißt: Stein aus der Schale auf das Feld; Antippen genügt.
+  - Go: In der Auszählung tippt man Steine an, um sie als tot zu markieren; tote Steine leuchten. Passen, Zustimmen und Weiterspielen sind Knöpfe; der Hinweis zeigt die Gefangenen.
+  - Ultimate: Der Hinweis nennt das kleine Feld, in dem man spielen muss.
+- **VR-App:** Die vier Spiele laufen über den Baukasten. Das alte Steinbrett (`GridBoard`) und das Ultimate-Brett sind entfernt.
+- **Geprüft:** Vertragstests; im Web-3D je drei Züge mit Bild.
+- **Offen:**
+  - Reversi: Steine sichtbar umdrehen.
+  - Go: Gefangene im Deckel.
+
+## 6h. Stand S3b Figuren (#966, 28.11.2026)
+
+- **Figuren im Baukasten** (`PieceLook`):
+  - Schachfiguren `pawn` … `king`, Damestein `checker` (mit `crowned` als Dame), Murmel `marble`.
+  - Neue Farben `blue`, `orange`, `purple`, `grey` (ausgeschiedene Spieler).
+  - Gezeichnet in `tisch3d` (`ChessFigure`, Maße wie die bisherigen VR-Figuren, nach Feldgröße skaliert).
+- **Bretter:**
+  - Raster mit Schachbrettmuster (`checkered`) und Lücken (`holes`, Ecken beim Vierer-Schach).
+  - Punktebrett als Sechseck (`shape: 'hex'`) mit Mulden (`holes`) und Figurengröße nach Punktabstand (`cell`).
+- **Wege mit Wahl:** `routeActions` (`packages/engine/src/table/routes.ts`) gibt gleichen Wegen Wahlknöpfe mit dem Zugtext. Das betrifft die Umwandlung beim Schach und Vierer-Schach sowie verschiedene Sprungwege bei der Dame.
+- **`tisch.ts` mit Vertragstests** (kleinste und größte Platzzahl):
+  - Schach und Dame: Brett für Schwarz gedreht.
+  - Vierer-Schach: so gedreht, dass die eigene Farbe vorn sitzt.
+  - Sternhalma: Stern gedreht, eigene Zacke vorn.
+  - Remis, Beanspruchen und Passen sind Knöpfe.
+- **Web-App:** Dame, Vierer-Schach und Sternhalma bekommen den 3D-Knopf. **Schach behält dort sein eigenes 3D-Brett** (`schach3d`); sein `tisch.ts` dient der VR-App (`OWN_3D` in `table3d/tables.ts`).
+- **VR-App:** Die vier Spiele laufen über den Baukasten; `ChessBoard`, `boards2.tsx` (Dame), `FourPlayerChessBoard` und `ChineseCheckersBoard` sind entfernt. Die Schachfigur für die geschlagenen Figuren am Rand (`Captured.tsx`) bleibt.
+- **Knöpfe neben der Schale:** Knöpfe ohne feste Lage rücken zur Seite, wenn vorn eine Schale steht (Go: „Passen“).
+- **Geprüft:** Vertragstests; Web-3D je zwei Züge mit Bild (Dame, Vierer-Schach, Sternhalma); VR-App im Browser: Schach und Go.
+- **Offen:**
+  - Figuren mit Charakter wie in `schach3d` auch in VR.
+  - Geschlagene Figuren am Rand für die Baukasten-Spiele.
+
+## 6i. Stand S3c Würfel (#966, 28.11.2026)
+
+- **Würfel im Baukasten** (`DiceZone`):
+  - Stelle i = Würfel i; Antippen hält bzw. gibt frei, gehaltene Würfel stehen höher.
+  - `null` = unbekannt. `covered`: Ein umgedrehter Becher deckt die Würfel zu (Mäxle bei allen, die nicht gewürfelt haben).
+  - `tick` löst die Rollanimation aus; das Ergebnis kommt weiter vom Server.
+- **Becher** (`CupZone`): Stelle 0 = würfeln.
+- **Laufbrett:** runde Platte (`shape: 'round'`), farbige Felder je Punkt (`spots`), Spielfigur `peg`, Farbe `teal`.
+- **Darstellung** in `tisch3d/src/dice.tsx` (`DieMesh` mit Augen, `CupMesh`).
+- **`tisch.ts` mit Vertragstests:**
+  - Würfelblock: Würfel halten, Becher, 13 Kategorien als Knöpfe.
+  - Mäxle: Becher deckt für die anderen zu; Ansagen, Glauben, Anzweifeln als Knöpfe.
+  - Nicht ärgern!: Laufstrecke, Häuser und Ziele als Punkte; eigene Figur antippen = ziehen; die eigene Startecke liegt vorn.
+- **Knöpfe ohne feste Lage:** ab fünf Knöpfen zu dritt je Reihe. Web-3D: Die Kamera fasst Würfeltische weiter.
+- **VR-App:** Die drei Spiele laufen über den Baukasten; `KniffelBoard`, `MaexleBoard`, `LudoBoard`, `Die` und `RollCup` sind entfernt. Der Antipp-Test prüft den Abstand von Becher und Würfeln jetzt am Baukasten-Tisch.
+- **Geprüft:** Vertragstests; Web-3D je drei Züge mit Bild; VR-App im Browser: Würfelblock, Würfeln per Klick auf den Becher.
+- **Offen:**
+  - Becher greifen und schütteln in VR (bisher Antippen bzw. Loslassen), Würfel mit Physik.
+  - Mäxle: Becher heimlich anheben und weitergeben.
+  - Nicht ärgern!: Figur auf das Zielfeld ziehen statt nur antippen.
+
+## 6j. Stand S3d Plättchen (#966, 28.11.2026)
+
+- **Plättchen im Baukasten** (`TileObject`): quadratisch mit Zahl oder Buchstabe, oder sechseckig mit Landschaft; der Besitzer steht als farbiger Rand darauf. Gezeichnet von `tisch3d/src/tiles.tsx`; antippen, greifen und aufs Ziel legen laufen über die Auswahl wie bei Steinen.
+- **Bank** (`BenchZone`): Plättchenbank vor dem eigenen Platz, leicht aufgestellt (Markt bei Grafschaft; Bänkchen bei Wortgitter folgt in S3e).
+- **Punktebrett ohne Platte** (`plate: [0, 0]`) für freie Landschaften.
+- **`tisch.ts` mit Vertragstests:**
+  - Teiler-Duell: Zahlenplättchen 1 bis n im Raster, nach Besitzer eingefärbt; nehmen = antippen.
+  - Grafschaft: Plättchen vom Markt auf einen leuchtenden Platz legen; die Punkte des Bretts sind alle liegenden Plättchen und alle erlaubten Plätze.
+- **VR-App:** Beide Spiele laufen über den Baukasten; `FactorGridBoard` und `GrafschaftBoard` sind entfernt, ebenso `Tile`, `Hex` und ein Teil der Hilfen in `boards3.tsx`. Dort bleibt nur noch Schiffe versenken.
+- **Web-Kamera:** Bei einer Bank sind Bank und Brett zusammen im Bild.
+- **Geprüft:** Vertragstests; Web-3D je drei Züge mit Bild.
+- **Offen:** Plättchen mit Hand greifen und ablegen in VR; Bank mit Säckchen zum Ziehen.
+
+## 6k. Stand S3e Legespiele (#966, 28.11.2026)
+
+- **Mehrstein-Züge über Wahlknöpfe:** Ein Zug mit mehreren Plättchen (Wort, Reihe) ist kein Weg über alle Felder, sondern **erstes Plättchen auf seinen Platz** (Wortgitter: oben links; Farbe & Form: das erste des Zugs). Führen mehrere Züge über denselben Weg, folgt der Wahlknopf mit dem Zugtext (`routeActions`). So bleibt jede Auswahl eindeutig, ohne dass die Darstellung Regeln kennt.
+- **Knöpfe in `tisch3d`:** Nur die gerade wählbaren Knöpfe ohne feste Lage erscheinen, bei mehr als acht seitenweise („weitere 1/n ›“). Das war für das Wortgitter nötig (am Anfang über 17 000 Züge, später meist einige Dutzend je Startfeld) und gilt für alle Baukasten-Spiele.
+- **Dominostein** (`TileObject.shape: 'domino'`, `halves`): zwei Hälften mit Augen bis 6, darüber Zahlen.
+- **`tisch.ts` mit Vertragstests:**
+  - Wortgitter: 15 × 15 Felder, Bänkchen als Bank; erster Buchstabe aufs Startfeld; Tauschen, Passen, Abstimmung über ein Wort als Knöpfe.
+  - Farbe & Form: offenes Raster wächst mit den Plättchen; erstes Plättchen aufs Feld; Tauschen und Passen als Knöpfe.
+  - Domino: Kette als Schlange, Spinner-Äste und Mexican-Train-Reihen darunter, Steine als Bank; Stein auf die Kette legen, bei mehreren Enden Wahl. Der Vertragstest läuft über alle vier Varianten.
+- **VR-App:** Die drei Spiele laufen über den Baukasten; `DominoBoard`, `WordGridBoard` und `ColorShapeBoard` sind entfernt. In `boards4.tsx` bleiben nur `Tile` und `Choices` für Paare finden.
+- **Geprüft:** Vertragstests; Web-3D je drei Züge mit Bild.
+- **Offen:**
+  - Doppelsteine quer legen.
+  - Wertpunkte auf den Buchstaben und Prämienfelder beim Wortgitter.
+  - Wort in VR Buchstabe für Buchstabe legen statt über das Startfeld.
+
+## 6l. Stand S3f Schiffe versenken, Paare, Tiefflug (#966, 28.11.2026)
+
+- **Raster nebeneinander:** `GridZone.at` setzt die Mitte eines Rasters. Schiffe versenken hat zwei Meere (links eigene Flotte und Schüsse des Gegners, rechts das Meer des Gegners mit den eigenen Schüssen), Tiefflug je ein Raster pro Platz (eigenes vorn).
+- **`tisch.ts` mit Vertragstests:**
+  - Schiffe versenken: Schiff-Felder als Scheiben, Schüsse als Stifte (Wasser weiß, Treffer rot); schießen = Kugel aus der Schale aufs gegnerische Feld; Flotte aufstellen als Knopf.
+  - Paare finden: Raster mit rotem Rücken bzw. offenem Wort oder Bild; genommene Paare sind vom Tisch; Karte antippen = aufdecken.
+  - Tiefflug: Raster der Plätze, in der Mitte Stapel, Ablage und die gezogene Karte; Aufdecken, Tauschen, Umdrehen am eigenen Feld (bei mehreren Möglichkeiten Wahl); Ablegen, Fertig und Aktionen als Knöpfe.
+- **VR-App:** **Alle handgebauten Bretter sind entfernt** (`boards.tsx` bis `boards5.tsx`). Es bleiben nur `scene/ChessPiece.tsx` (Figur für die geschlagenen Figuren am Rand) und die Tafel `scene/boards5.tsx` für Spiele ohne eigenen Tisch. Aufgeräumt sind auch `Tile`, `Choices` und `boardMoveIndexes`.
+- **Web-Kamera:** Bei Rastern am Tischrand (Tiefflug) etwas weiter weg.
+- **Damit sind alle 31 Spiele mit Brett, Karten, Würfeln oder Plättchen im Baukasten:** drei Brettspiele (S1), 11 Kartenspiele (S4), Drachenspiel (S8) und die übrigen aus S3a–S3f.
+- **Offen:** Spiele ohne Tisch (Eingabe-Spiele, Quiz, Gesellschaftsspiele, Reaktionsspiele) laufen weiter über Tafel und Eingabepult; sie folgen mit S5–S7, S9 und S10.
+
+## 6m. Stand S5 Reaktionsspiele (#968, 28.11.2026)
+
+- **Glocke** (`BellZone`, `tisch3d/src/dice.tsx`): Messingkuppel in der Tischmitte; Stelle 0 = läuten. Sie läutet beim Antippen sofort; wer zuerst kommt, entscheidet der Server nach Eingang (Entscheidung 28.11.2026), es gibt keinen Latenz-Ausgleich.
+- **`tisch.ts` mit Vertragstests:**
+  - Obstglocke: vor jedem Platz der offene Stapel (oberste Karte mit den Früchten) und der verdeckte Stapel, in der Mitte die Glocke; Hinweis „Ziel: n“.
+  - Kartenblitz (Ligretto): in der Mitte die Stapel nach Farbe, davor das eigene Blatt (Kartenblitz-Stapel, offene Reihe, Talon, verdeckte Hand). Karte aus Stapel, Reihe oder Talon auf einen Mittelstapel legen oder auf „Neuer Stapel“; umdrehen = Hand antippen; „Komme nicht weiter“ und „Bereit“ als Knöpfe.
+  - Speed hat seinen Tisch seit S4b.
+- **VR-App und Web-3D:** Beide Spiele laufen am Tisch statt auf der Tafel; im Browser bekommen sie den 3D-Knopf.
+- **Rauchtest:** Fehlschläge nennen jetzt den Grund; mit `RAUCHTEST_FEHLERBILD=<Ordner>` speichert er ein Bild der Seite.
+- **Offen:**
+  - **Fix gefunden!** (`symbol-match`) bleibt vorerst beim Eingabepult: Das Spiel lässt auch ein falsch gezeigtes Symbol zu (es kostet nur die Sperre), das aber nicht in `legalMoves` steht. Der Tisch kann nur Handlungen aus `legalMoves` abbilden und würde mit dem richtigen Symbol die Antwort verraten. Dafür braucht der Baukasten eine Handlung „Symbol zeigen“ mit freier Wahl (Entscheidung nötig).
+  - Beide Hände gleichzeitig bei Kartenblitz (Karte greifen und ablegen mit beiden Händen).
+  - Spielstände der anderen bei Kartenblitz am Tisch.
+
 ## 7. Entscheidungen (Cornelius, 28.11.2026)
 
 | Frage | Entscheidung |

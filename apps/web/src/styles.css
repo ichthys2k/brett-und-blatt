@@ -642,7 +642,8 @@ body {
 .bub-3d-table {
   position: relative;
   width: 100%;
-  height: min(78vh, 760px);
+  /* Füllt die Spielfläche (S8): früher feste 78 vh, darunter blieb ein leerer Streifen. */
+  height: 100%;
   min-height: 320px;
   border-radius: 1rem;
   overflow: hidden;

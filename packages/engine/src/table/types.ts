@@ -27,9 +27,24 @@ export interface GridZone {
   cell: number;
   /** Plattengröße [x, z] (m). */
   plate: [number, number];
-  /** Linien zwischen den Feldern zeichnen. */
-  lines?: boolean;
+  /**
+   * Linien: `true` bzw. `'cells'` zwischen den Feldern (Tic-Tac-Toe, Reversi), `'points'` durch die Feldmitten
+   * (Go, Gomoku: Steine auf Schnittpunkten).
+   */
+  lines?: boolean | 'cells' | 'points';
+  /** Kräftigere Linien alle `blocks` Felder (Ultimate Tic-Tac-Toe: 3). */
+  blocks?: number;
+  /** Farbe der Platte (`plate` [0, 0] = keine Platte, etwa für eine Überlagerung). */
   color?: string;
+  lineColor?: string;
+  /** Höhe der Steine über dem Brett (Überlagerung über einem anderen Raster). */
+  lift?: number;
+  /** Mitte des Rasters [x, z] (m), Standard (0, 0): mehrere Raster nebeneinander (Schiffe versenken, Tiefflug). */
+  at?: [number, number];
+  /** Felder abwechselnd in zwei Farben [hell, dunkel] (Schach, Dame); Feld 0 ist hell. */
+  checkered?: [string, string];
+  /** Felder, die nicht zum Brett gehören (Ecken beim Vierer-Schach). */
+  holes?: number[];
 }
 
 /** Brett mit Punkten und Verbindungslinien (Mühle). */
@@ -42,6 +57,14 @@ export interface PointsZone {
   lines: [number, number][];
   plate: [number, number];
   color?: string;
+  /** `plate[0]` ≤ 0: keine Platte. Plattenform: Rechteck (Standard), Sechseck (Sternhalma) oder rund (Nicht ärgern!); rund/sechseckig mit Durchmesser `plate[0]`. */
+  shape?: 'rect' | 'hex' | 'round';
+  /** Farbige Felder je Punkt (Laufstrecke, Häuser, Ziele): Farbe als CSS-Wert, `ring` nur als Kreis. */
+  spots?: ({ color: string; ring?: boolean } | null)[];
+  /** Jeder Punkt als Mulde (Sternhalma). */
+  holes?: boolean;
+  /** Abstand der Punkte (m): Figuren werden danach bemessen (sonst Mühle-Steine). */
+  cell?: number;
 }
 
 /**
@@ -141,14 +164,108 @@ export interface ChipsZone {
   amount: number;
 }
 
-export type Zone = GridZone | PointsZone | RackZone | SupplyZone | ButtonsZone | HandZone | PileZone | StockZone | RowZone | SeatHandZone | TrickZone | ChipsZone;
+// --- Plättchen (S3d, #966) ---------------------------------------------------
+
+/**
+ * Plättchenbank vor dem eigenen Platz (Markt bei Grafschaft, Bänkchen bei Wortgitter): Plättchen i liegt
+ * an Stelle i, leicht aufgestellt, damit man sie lesen kann.
+ */
+export interface BenchZone {
+  kind: 'bench';
+  id: string;
+  owner: number;
+  count: number;
+}
+
+// --- Würfel (S3c, #966) -----------------------------------------------------
+
+/**
+ * Würfel auf dem Tisch: Stelle i = Würfel i (antippen = halten bzw. freigeben). `null` = Wert unbekannt bzw.
+ * verdeckt. `covered`: Ein Becher steht darüber (Mäxle: nur wer gewürfelt hat, sieht unter den Becher).
+ * `tick` ändert sich mit jedem Wurf und löst die Rollanimation aus.
+ */
+export interface DiceZone {
+  kind: 'dice';
+  id: string;
+  at: [number, number];
+  values: (number | null)[];
+  held?: boolean[];
+  covered?: boolean;
+  tick?: string;
+  /** Kantenlänge (m), Standard 5 cm. */
+  size?: number;
+}
+
+/** Würfelbecher: Stelle 0 = würfeln (antippen, oder greifen, schütteln, loslassen). */
+export interface CupZone {
+  kind: 'cup';
+  id: string;
+  at: [number, number];
+  label?: string;
+}
+
+// --- Reaktionsspiele (S5, #968) ----------------------------------------------
+
+/**
+ * Glocke in der Tischmitte (Obstglocke): Stelle 0 = läuten. Sie läutet sofort beim Antippen; wer zuerst
+ * kommt, entscheidet der Server nach Eingang. `label` für Bildschirmleser und Hinweise.
+ */
+export interface BellZone {
+  kind: 'bell';
+  id: string;
+  at: [number, number];
+  label?: string;
+}
+
+// --- Kampftisch (S8, #971): Sockel mit Figuren, Helden, Mana ------------------
+
+/**
+ * Sockelreihe eines Platzes (Kampftisch): Stelle i = Sockel i. Figuren (`kind: 'figure'`) stehen auf
+ * belegten Sockeln; ein freier Sockel ist Ziel, um eine Karte als Figur auszuspielen.
+ */
+export interface ArenaZone {
+  kind: 'arena';
+  id: string;
+  seat: number;
+  slots: number;
+}
+
+/** Held eines Platzes als Wappenschild; Stelle 0 = der Held selbst (Angreifer oder Ziel). */
+export interface HeroZone {
+  kind: 'hero';
+  id: string;
+  seat: number;
+  emoji: string;
+  health: number;
+  maxHealth: number;
+  armor?: number;
+  /** Angriff mit Rüstzeug, falls er gerade angreifen kann. */
+  attack?: number;
+}
+
+/** Mana eines Platzes als Kristalle: `mana` von `max` leuchten. Nur zum Ansehen (keine Stellen). */
+export interface ManaZone {
+  kind: 'mana';
+  id: string;
+  seat: number;
+  mana: number;
+  max: number;
+}
+
+export type Zone = BenchZone | GridZone | PointsZone | RackZone | SupplyZone | ButtonsZone | HandZone | PileZone | StockZone | RowZone | SeatHandZone | TrickZone | ChipsZone | ArenaZone | HeroZone | ManaZone | DiceZone | CupZone | BellZone;
 
 /** Aussehen eines Spielsteins; die Darstellung wählt Form und Farbe danach. */
 export interface PieceLook {
-  /** `stone`: flacher Stein; `cross`/`ring`: X und O; `disc`: Scheibe im Gestell. */
-  shape: 'stone' | 'cross' | 'ring' | 'disc';
-  /** Farbe als Name aus der Palette der Darstellung (`light`, `dark`, `red`, `yellow`, `green`). */
-  color: 'light' | 'dark' | 'red' | 'yellow' | 'green';
+  /**
+   * `stone`: flacher Stein; `cross`/`ring`: X und O; `disc`: Scheibe im Gestell; Schachfiguren (`pawn` … `king`);
+   * `checker`: Damestein (mit `crowned` als Dame); `marble`: Murmel (Sternhalma); `peg`: Spielfigur (Nicht ärgern!).
+   * Größe nach dem Feld.
+   */
+  shape: 'stone' | 'cross' | 'ring' | 'disc' | 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king' | 'checker' | 'marble' | 'peg';
+  /** Farbe als Name aus der Palette der Darstellung. */
+  color: 'light' | 'dark' | 'red' | 'yellow' | 'green' | 'blue' | 'orange' | 'purple' | 'teal' | 'grey';
+  /** Damestein als Dame (Krone obenauf). */
+  crowned?: boolean;
 }
 
 /** Bild einer Kartenvorderseite (Text und Farben); die Darstellung malt daraus die Karte. */
@@ -181,15 +298,54 @@ export interface CardObject {
   from?: number;
 }
 
-export type TableObject = PieceObject | CardObject;
+/** Sichtbare Fähigkeit einer Figur (Kampftisch): Schild davor, Blase, halb durchsichtig, Funken, Eis, schläft. */
+export type FigureTrait = 'taunt' | 'bubble' | 'stealth' | 'poison' | 'frozen' | 'asleep' | 'building';
+
+/** Figur auf einem Sockel (Kampftisch, S8): Tier mit Bild, Angriff und Leben. */
+export interface FigureObject {
+  kind: 'figure';
+  id: string;
+  spot: Spot;
+  emoji: string;
+  name: string;
+  attack: number;
+  health: number;
+  maxHealth: number;
+  traits?: FigureTrait[];
+  mark?: 'win' | 'last';
+}
+
+/**
+ * Plättchen mit Schrift oder Bild: Zahl (Teiler-Duell), Sechseck mit Landschaft (Grafschaft), Buchstabe.
+ * `ring`: Farbe des Besitzers als Rand. Liegt auf einem Feld, Punkt oder in einer Bank.
+ */
+export interface TileObject {
+  kind: 'tile';
+  id: string;
+  spot: Spot;
+  /** `domino`: zwei Hälften nebeneinander (Augenzahlen in `halves`, Schrift `label` für Bildschirmleser). */
+  shape?: 'square' | 'hex' | 'domino';
+  halves?: [number, number];
+  label: string;
+  background: string;
+  color?: string;
+  ring?: string;
+  mark?: 'win' | 'last';
+}
+
+export type TableObject = PieceObject | CardObject | FigureObject | TileObject;
 
 export const isCard = (o: TableObject): o is CardObject => o.kind === 'card';
+export const isFigure = (o: TableObject): o is FigureObject => o.kind === 'figure';
+export const isTile = (o: TableObject): o is TileObject => o.kind === 'tile';
+/** Spielstein (Brettspiele): weder Karte noch Figur. */
+export const isPiece = (o: TableObject): o is PieceObject => o.kind === undefined || o.kind === 'piece';
 
 /**
  * Handlungsvokabular (Plan 3.1). S1 nutzt `tap` (antippen) und `move` (ziehen und ablegen bzw.
  * nacheinander antippen); die übrigen Arten kommen mit den nächsten Schritten.
  */
-export type ActionKind = 'tap' | 'move' | 'play-card' | 'take' | 'roll' | 'peek' | 'flip' | 'draw-from' | 'slap' | 'choose' | 'enter' | 'point';
+export type ActionKind = 'tap' | 'move' | 'play-card' | 'take' | 'roll' | 'peek' | 'flip' | 'draw-from' | 'slap' | 'choose' | 'enter' | 'point' | 'attack';
 
 /**
  * Eine Handlung = genau ein erlaubter Zug. `path` sind die Stellen, die man nacheinander wählt

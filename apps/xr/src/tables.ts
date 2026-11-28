@@ -12,6 +12,7 @@ import { table as mauMau } from '@brett-und-blatt/game-mau-mau/tisch';
 import { table as uno } from '@brett-und-blatt/game-uno/tisch';
 import { table as skat } from '@brett-und-blatt/game-skat/tisch';
 import { table as doppelkopf } from '@brett-und-blatt/game-doppelkopf/tisch';
+import { table as drachenspiel } from '@brett-und-blatt/game-drachenspiel/tisch';
 import { table as schafkopf } from '@brett-und-blatt/game-schafkopf/tisch';
 import { table as binokel } from '@brett-und-blatt/game-binokel/tisch';
 import { table as president } from '@brett-und-blatt/game-president/tisch';
@@ -19,12 +20,63 @@ import { table as speed } from '@brett-und-blatt/game-speed/tisch';
 import { table as poker } from '@brett-und-blatt/game-poker/tisch';
 import { table as mill } from '@brett-und-blatt/game-mill/tisch';
 import { table as ticTacToe } from '@brett-und-blatt/game-tic-tac-toe/tisch';
+import { table as go } from '@brett-und-blatt/game-go/tisch';
+import { table as fruitBell } from '@brett-und-blatt/game-fruit-bell/tisch';
+import { table as ligretto } from '@brett-und-blatt/game-ligretto/tisch';
+import { table as battleship } from '@brett-und-blatt/game-battleship/tisch';
+import { table as pairs } from '@brett-und-blatt/game-pairs/tisch';
+import { table as lowFlight } from '@brett-und-blatt/game-low-flight/tisch';
+import { table as dominoes } from '@brett-und-blatt/game-dominoes/tisch';
+import { table as scrabble } from '@brett-und-blatt/game-scrabble/tisch';
+import { table as colorAndShape } from '@brett-und-blatt/game-color-and-shape/tisch';
+import { table as factorGrid } from '@brett-und-blatt/game-factor-grid/tisch';
+import { table as grafschaft } from '@brett-und-blatt/game-grafschaft/tisch';
+import { table as kniffel } from '@brett-und-blatt/game-kniffel/tisch';
+import { table as maexle } from '@brett-und-blatt/game-maexle/tisch';
+import { table as ludo } from '@brett-und-blatt/game-ludo/tisch';
+import { table as chess } from '@brett-und-blatt/game-chess/tisch';
+import { table as checkers } from '@brett-und-blatt/game-checkers/tisch';
+import { table as fourPlayerChess } from '@brett-und-blatt/game-four-player-chess/tisch';
+import { table as chineseCheckers } from '@brett-und-blatt/game-chinese-checkers/tisch';
+import { table as gomoku } from '@brett-und-blatt/game-gomoku/tisch';
+import { table as reversi } from '@brett-und-blatt/game-reversi/tisch';
+import { table as ultimate } from '@brett-und-blatt/game-ultimate-tic-tac-toe/tisch';
 
-/** Brettspiele: gezeichnet vom Baukasten (`BaukastenTable`). */
+/** Brettspiele und Kampftisch: gezeichnet vom Baukasten (`BaukastenTable`). */
 export const TABLES: Record<string, TableOf> = {
   'tic-tac-toe': ticTacToe as TableOf,
   'four-in-a-row': fourInARow as TableOf,
   mill: mill as TableOf,
+  // Steine auf Raster (S3a, #966)
+  reversi: reversi as TableOf,
+  gomoku: gomoku as TableOf,
+  go: go as TableOf,
+  'ultimate-tic-tac-toe': ultimate as TableOf,
+  // Figuren (S3b, #966)
+  chess: chess as TableOf,
+  checkers: checkers as TableOf,
+  'four-player-chess': fourPlayerChess as TableOf,
+  'chinese-checkers': chineseCheckers as TableOf,
+  // Würfel (S3c, #966)
+  kniffel: kniffel as TableOf,
+  maexle: maexle as TableOf,
+  ludo: ludo as TableOf,
+  // Plättchen (S3d, #966)
+  'factor-grid': factorGrid as TableOf,
+  grafschaft: grafschaft as TableOf,
+  // Legespiele (S3e, #966)
+  dominoes: dominoes as TableOf,
+  scrabble: scrabble as TableOf,
+  'color-and-shape': colorAndShape as TableOf,
+  // Rest (S3f, #966)
+  battleship: battleship as TableOf,
+  pairs: pairs as TableOf,
+  'low-flight': lowFlight as TableOf,
+  // Reaktionsspiele (S5, #968)
+  'fruit-bell': fruitBell as TableOf,
+  ligretto: ligretto as TableOf,
+  // Kampftisch (S8, #971): Sockel, Figuren, Helden, Mana; ersetzt die Spieltafel.
+  drachenspiel: drachenspiel as TableOf,
 };
 
 /**

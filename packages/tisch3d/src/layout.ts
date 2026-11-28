@@ -33,7 +33,7 @@ export function spotPosition(zone: Zone, at: number, target = false): Vec3 {
   switch (zone.kind) {
     case 'grid': {
       const [x, z] = gridCell(zone.cols, zone.rows, zone.cell, at);
-      return [x, BOARD_TOP, z];
+      return [x + (zone.at?.[0] ?? 0), BOARD_TOP, z + (zone.at?.[1] ?? 0)];
     }
     case 'points': {
       const [x, z] = zone.points[at] ?? [0, 0];

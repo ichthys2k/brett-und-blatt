@@ -522,36 +522,99 @@ importers:
       '@brett-und-blatt/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@brett-und-blatt/game-battleship':
+        specifier: workspace:*
+        version: link:../../packages/games/battleship
       '@brett-und-blatt/game-binokel':
         specifier: workspace:*
         version: link:../../packages/games/binokel
       '@brett-und-blatt/game-black-peter':
         specifier: workspace:*
         version: link:../../packages/games/black-peter
+      '@brett-und-blatt/game-checkers':
+        specifier: workspace:*
+        version: link:../../packages/games/checkers
+      '@brett-und-blatt/game-chess':
+        specifier: workspace:*
+        version: link:../../packages/games/chess
+      '@brett-und-blatt/game-chinese-checkers':
+        specifier: workspace:*
+        version: link:../../packages/games/chinese-checkers
+      '@brett-und-blatt/game-color-and-shape':
+        specifier: workspace:*
+        version: link:../../packages/games/color-and-shape
+      '@brett-und-blatt/game-dominoes':
+        specifier: workspace:*
+        version: link:../../packages/games/dominoes
       '@brett-und-blatt/game-doppelkopf':
         specifier: workspace:*
         version: link:../../packages/games/doppelkopf
+      '@brett-und-blatt/game-drachenspiel':
+        specifier: workspace:*
+        version: link:../../packages/games/drachenspiel
       '@brett-und-blatt/game-elevens':
         specifier: workspace:*
         version: link:../../packages/games/elevens
+      '@brett-und-blatt/game-factor-grid':
+        specifier: workspace:*
+        version: link:../../packages/games/factor-grid
       '@brett-und-blatt/game-four-in-a-row':
         specifier: workspace:*
         version: link:../../packages/games/four-in-a-row
+      '@brett-und-blatt/game-four-player-chess':
+        specifier: workspace:*
+        version: link:../../packages/games/four-player-chess
+      '@brett-und-blatt/game-fruit-bell':
+        specifier: workspace:*
+        version: link:../../packages/games/fruit-bell
+      '@brett-und-blatt/game-go':
+        specifier: workspace:*
+        version: link:../../packages/games/go
+      '@brett-und-blatt/game-gomoku':
+        specifier: workspace:*
+        version: link:../../packages/games/gomoku
+      '@brett-und-blatt/game-grafschaft':
+        specifier: workspace:*
+        version: link:../../packages/games/grafschaft
+      '@brett-und-blatt/game-kniffel':
+        specifier: workspace:*
+        version: link:../../packages/games/kniffel
+      '@brett-und-blatt/game-ligretto':
+        specifier: workspace:*
+        version: link:../../packages/games/ligretto
+      '@brett-und-blatt/game-low-flight':
+        specifier: workspace:*
+        version: link:../../packages/games/low-flight
+      '@brett-und-blatt/game-ludo':
+        specifier: workspace:*
+        version: link:../../packages/games/ludo
+      '@brett-und-blatt/game-maexle':
+        specifier: workspace:*
+        version: link:../../packages/games/maexle
       '@brett-und-blatt/game-mau-mau':
         specifier: workspace:*
         version: link:../../packages/games/mau-mau
       '@brett-und-blatt/game-mill':
         specifier: workspace:*
         version: link:../../packages/games/mill
+      '@brett-und-blatt/game-pairs':
+        specifier: workspace:*
+        version: link:../../packages/games/pairs
       '@brett-und-blatt/game-poker':
         specifier: workspace:*
         version: link:../../packages/games/poker
       '@brett-und-blatt/game-president':
         specifier: workspace:*
         version: link:../../packages/games/president
+      '@brett-und-blatt/game-reversi':
+        specifier: workspace:*
+        version: link:../../packages/games/reversi
       '@brett-und-blatt/game-schafkopf':
         specifier: workspace:*
         version: link:../../packages/games/schafkopf
+      '@brett-und-blatt/game-scrabble':
+        specifier: workspace:*
+        version: link:../../packages/games/scrabble
       '@brett-und-blatt/game-skat':
         specifier: workspace:*
         version: link:../../packages/games/skat
@@ -561,6 +624,9 @@ importers:
       '@brett-und-blatt/game-tic-tac-toe':
         specifier: workspace:*
         version: link:../../packages/games/tic-tac-toe
+      '@brett-und-blatt/game-ultimate-tic-tac-toe':
+        specifier: workspace:*
+        version: link:../../packages/games/ultimate-tic-tac-toe
       '@brett-und-blatt/game-uno':
         specifier: workspace:*
         version: link:../../packages/games/uno

@@ -7,6 +7,7 @@ import type { CardFace, TableSpec, Zone } from '@brett-und-blatt/engine';
 import { useState } from 'react';
 import { CanvasTexture, SRGBColorSpace } from 'three';
 import type { Vec3 } from './layout';
+import { benchSlot } from './tiles';
 
 export const CARD_W = 0.064;
 export const CARD_H = 0.096;
@@ -177,7 +178,12 @@ export const rowSlot = (at: [number, number], i: number): Vec3 => [at[0] + i * (
 
 /** Knopf i von n ohne feste Lage: in einer Reihe vor dem eigenen Platz, zwischen Mitte und Hand. */
 export function buttonSlot(i: number, n: number): Vec3 {
-  return [(i - (n - 1) / 2) * 0.12, 0.05, 0.27];
+  // Bis vier Knöpfe in einer Reihe; mehr (Würfelblock: 13 Kategorien, Mäxle: 21 Ansagen) zu dritt je Reihe, die
+  // weiteren näher zu einem. Der Abstand passt zur größten Knopfbreite (0,2 m).
+  const cols = n <= 4 ? n : 3;
+  const row = Math.floor(i / cols);
+  const inRow = Math.min(cols, n - row * cols);
+  return [((i % cols) - (inRow - 1) / 2) * (n <= 4 ? 0.12 : 0.21), 0.05, 0.27 + row * 0.05];
 }
 
 /** Zahl der Karten einer Hand bzw. Reihe (Objekte in der Zone). */
@@ -195,6 +201,8 @@ export function cardSpotPosition(zone: Zone, at: number, spec: TableSpec): Vec3 
       return rowSlot(zone.at, at);
     case 'seat-hand':
       return aroundTable(seatHandSlot(at, zone.count).position, seatAngle(zone.seat, spec.seating?.me ?? null, spec.seating?.count ?? 1));
+    case 'bench':
+      return benchSlot(at, zone.count).position;
     case 'trick': {
       const o = spec.objects.find((x) => x.spot.zone === zone.id && x.spot.at === at);
       const from = o && o.kind === 'card' ? (o.from ?? 0) : 0;
