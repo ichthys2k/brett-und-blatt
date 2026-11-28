@@ -28,6 +28,7 @@ import {
   canRise,
   hasImported,
   importStart,
+  paradesFor,
   canFindSpitze,
   findSpitze,
   maibaumDone,
@@ -653,6 +654,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                 name={bakeryName}
                 cats={hinzeCats}
                 maibaum={{ signs: festCount(state, 'mai'), gold: FEST_GUILDS.filter((_, i) => hasFestItem(state, 'mai', FEST_GUILDS.length + i)).length, done: maibaumDone(state), wreath: maibaumWreath(state) }}
+                parades={paradesFor(state, now)}
                 spitze={canFindSpitze(state, now)}
                 onSpitze={findMaySpitze}
                 lanterns={festCount(state, 'martin')}

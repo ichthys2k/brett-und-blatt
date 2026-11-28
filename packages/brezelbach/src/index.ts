@@ -31,6 +31,7 @@ export * from './bakery';
 export * from './hinze';
 export * from './tree';
 export * from './milestones';
+export * from './rhythm';
 export * from './calendar';
 export * from './festivals';
 export * from './events';

@@ -1,4 +1,4 @@
-import { BUILDINGS, SCENE_ASPECT, STABLE_PLACE, buildingRate, levelOf, nativityScene, formatRate, rankLayerMotif, seasonFor, villageScene, type BrezelbachState, type BuildingId } from '@brett-und-blatt/brezelbach';
+import { BUILDINGS, SCENE_ASPECT, STABLE_PLACE, type Parade, buildingRate, levelOf, nativityScene, formatRate, rankLayerMotif, seasonFor, villageScene, type BrezelbachState, type BuildingId } from '@brett-und-blatt/brezelbach';
 import { useMemo, useState } from 'react';
 import { useSeasonEvent } from '../../lib/useSeasonEvent';
 import { useStory } from '../../lib/useStory';
@@ -67,6 +67,7 @@ export function VillageScene({
   maibaum,
   spitze = false,
   onSpitze,
+  parades = [],
 }: {
   state: BrezelbachState;
   name?: string;
@@ -80,6 +81,8 @@ export function VillageScene({
   /** Die Spitze ist heute im Dorfbild versteckt (30. April). */
   spitze?: boolean;
   onSpitze?: () => void;
+  /** Die Umzüge von heute (#957), reiner Schmuck. */
+  parades?: readonly Parade[];
 }) {
   const scene = useMemo(() => villageScene(state), [state]);
   const [selected, setSelected] = useState<BuildingId | null>(null);
@@ -120,6 +123,15 @@ export function VillageScene({
             ))}
           </span>
         )}
+        {parades.map((p, row) => (
+          <span key={p.fest} className="bzb-scene-parade" style={{ bottom: `${3 + row * 9}%` }} role="img" aria-label={p.label}>
+            {p.figures.map((f, i) => (
+              <span key={i} aria-hidden="true">
+                {f}
+              </span>
+            ))}
+          </span>
+        ))}
         {maibaum && maibaum.signs > 0 && (
           <span
             className="bzb-scene-maibaum"

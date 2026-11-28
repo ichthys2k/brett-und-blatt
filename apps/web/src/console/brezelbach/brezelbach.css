@@ -1173,3 +1173,34 @@
   flex-wrap: wrap;
   gap: var(--kns-u);
 }
+
+/* Wettschlingen im Takt und Umzüge (#957) */
+:root[data-shell='console'] .bzb-race-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .bzb-race-beat {
+  margin: 0;
+  font-size: var(--kns-text-l);
+  font-weight: 700;
+  opacity: 0.45;
+}
+
+:root[data-shell='console'] .bzb-race-beat-on {
+  opacity: 1;
+  color: var(--color-accent);
+}
+
+:root[data-shell='console'] .bzb-scene-parade {
+  position: absolute;
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  gap: 0.2em;
+  font-size: max(0.9rem, 2.4cqw);
+  line-height: 1;
+  transform: translateX(-50%);
+  pointer-events: none;
+}

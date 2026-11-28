@@ -14,6 +14,7 @@ import type { BakeryName } from './bakery';
 import { stampBookFactor } from './hinze';
 import { FEST_IDS, activeFests, festDay, festYear, type FestId } from './calendar';
 import { CROWN_BANDS, CROWN_PERCENT, DRAGON_THRESHOLDS, FESTIVALS, FEST_GUILDS, FEST_PERCENT, FOOL_RULES, HARVEST_NEEDS, MAIBAUM_PERCENT, MAIBAUM_SPITZE_DAY, MAY_THRESHOLDS, SHARE_NEEDED, ORDERERS, ORDER_MINUTES, ORDER_MIN_COST, ORDER_THRESHOLDS_ALL, RACE_MEDALS, huntSpots } from './festivals';
+import { RHYTHM_MEDALS } from './rhythm';
 import { awayBoundaries, awayFactorAt, awayWarmMs, clampStaff } from './away';
 import { BOOST_FACTOR, GOLDEN_BOOSTS, extendBoost, type GoldenBoost } from './boosts';
 import { FED_DAYS_KEPT, LEVEL_MAX, LEVEL_PERCENT, SOURDOUGH_FEED_MS, SOURDOUGH_JAR, SOURDOUGH_RIPE_MS, SOURDOUGH_UNLOCK, levelCost, sourdoughUnits } from './sourdough';
@@ -1224,6 +1225,8 @@ export function festGame(state: BrezelbachState, deviceId: string, guild: string
       if (games >= need) award('mai', tier * FEST_GUILDS.length + slot);
     });
   }
+  const summerYear = festYear('sommer', date);
+  if (summerYear !== null && slot >= 0) next = bumpFestCounter(next, deviceId, `sommer:${summerYear}:g-${guild}`);
   const windYear = festYear('herbst', date);
   if (windYear !== null) {
     next = bumpFestCounter(next, deviceId, `herbst:${windYear}:wind`);
@@ -1458,11 +1461,11 @@ export function serveDish(state: BrezelbachState, deviceId: string, now: number)
 }
 
 /** Wettschlingen (30 Sekunden): Medaillen für 60, 100 und 140 Brezeln; nur in der Festwoche. Gibt Stand und Medaillen zurück. */
-export function winRace(state: BrezelbachState, deviceId: string, clicks: number, now: number): { state: BrezelbachState; medals: number[] } {
+export function winRace(state: BrezelbachState, deviceId: string, clicks: number, now: number, mode: 'fast' | 'rhythm' = 'fast'): { state: BrezelbachState; medals: number[] } {
   if (festDay('sommer', new Date(now)) === null) return { state, medals: [] };
   const medals: number[] = [];
   let next = state;
-  RACE_MEDALS.forEach((need, i) => {
+  (mode === 'rhythm' ? RHYTHM_MEDALS : RACE_MEDALS).forEach((need, i) => {
     const index = 7 + i;
     if (clicks >= need && !hasFestItem(next, 'sommer', index)) {
       next = awardFestItem(next, deviceId, 'sommer', index, now);
@@ -1555,4 +1558,42 @@ export function queueProgress(state: BrezelbachState): { id: string; share: numb
     if (st.missingRequires.length === 0 && st.gate === null) return { id, share: Math.max(0, Math.min(1, knowledgeBalance(state) / st.cost)) };
   }
   return null;
+}
+
+/* ---------- Umzüge im Dorfbild (#957) ---------- */
+
+export interface Parade {
+  /** Welches Fest. */
+  fest: FestId;
+  /** Die Figuren des Umzugs von vorn nach hinten (Emoji-Platzhalter). */
+  figures: string[];
+  /** Ein Satz für Vorlesegeräte. */
+  label: string;
+}
+
+/** Wie viele verschiedene Zünfte in der Festwoche des Sommers gespielt wurden. */
+export function summerGuilds(state: BrezelbachState, now: number): number {
+  const year = festYear('sommer', new Date(now));
+  return year === null ? 0 : FEST_GUILDS.filter((g) => festCounter(state, `sommer:${year}:g-${g}`) > 0).length;
+}
+
+/**
+ * Die Umzüge, die heute durchs Dorfbild ziehen (reiner Schmuck): der Festumzug der Zünfte in der Sommerwoche (ab vier
+ * verschiedenen Zünften), der Narrensprung am Aschermittwoch (je Maske eine Figur) und der Umzug des Brezelsonntags, der mit
+ * den gelieferten Bestellungen wächst.
+ */
+export function paradesFor(state: BrezelbachState, now: number): Parade[] {
+  const date = new Date(now);
+  const out: Parade[] = [];
+  const guilds = summerGuilds(state, now);
+  if (guilds >= 4) out.push({ fest: 'sommer', figures: ['🎺', '🥁', ...FEST_GUILDS.slice(0, guilds).map(() => '🛒'), '🎪'], label: `Festumzug der Zünfte mit ${guilds} Wagen` });
+  if (festDay('fasching', date) === 7) {
+    const masks = festCount(state, 'fasching');
+    if (masks > 0) out.push({ fest: 'fasching', figures: ['🥁', ...Array.from({ length: masks }, () => '🎭')], label: `Narrensprung mit ${masks} Masken` });
+  }
+  if (festYear('brezelsonntag', date) !== null) {
+    const stages = FESTIVALS.brezelsonntag.items.filter((_, i) => hasFestItem(state, 'brezelsonntag', i)).length;
+    if (stages > 0) out.push({ fest: 'brezelsonntag', figures: ['🚩', '⛪', '🌾', '🎺', '👑'].slice(0, stages), label: `Umzug des Brezelsonntags mit ${stages} von 5 Teilen` });
+  }
+  return out;
 }
