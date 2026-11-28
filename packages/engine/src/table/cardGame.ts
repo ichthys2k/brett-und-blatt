@@ -105,12 +105,17 @@ export function cardGameTable<M>(input: CardGameInput<M>): TableSpec {
       else buttonMoves.push(i);
     });
     const choiceLabels: string[] = [];
-    // Alle echten Anfänge der Grundwege (linear, auch bei sehr vielen Kombinationen).
-    const basePrefixes = new Set<string>();
-    for (const g of groups.values()) for (let k = 1; k < g.base.length; k++) basePrefixes.add(g.base.slice(0, k).map(spotKey).join('>'));
+    // Die Hand ist ungeordnet: Ein Kartenweg ist Anfang eines anderen, sobald seine Karten Teilmenge sind.
+    // Vorsichtig und linear (auch bei sehr vielen Kombinationen): Kommt eine Karte in Wegen verschiedener
+    // Länge vor, schließen alle Wege mit ihr „Ausspielen“ ab.
+    const lengthsOf = new Map<number, Set<number>>();
+    for (const g of groups.values()) {
+      const run = g.base.filter((s) => s.zone === 'hand');
+      for (const s of run) (lengthsOf.get(s.at) ?? lengthsOf.set(s.at, new Set()).get(s.at)!).add(run.length);
+    }
+    const isPrefix = (base: Spot[]) => base.every((s) => s.zone === 'hand') && base.some((s) => (lengthsOf.get(s.at)?.size ?? 0) > 1);
     let needsConfirm = false;
     for (const g of groups.values()) {
-      const key = g.base.map(spotKey).join('>');
       if (g.moves.length > 1) {
         for (const m of g.moves) {
           choiceLabels.push(input.label(moves[m]!));
@@ -118,7 +123,7 @@ export function cardGameTable<M>(input: CardGameInput<M>): TableSpec {
         }
       } else {
         // Ist dieser Weg Anfang eines längeren (eine Karte vs. Paar), schließt „Ausspielen“ ihn ab.
-        const prefix = basePrefixes.has(key);
+        const prefix = isPrefix(g.base);
         if (prefix) needsConfirm = true;
         actions.push({ kind: 'play-card', path: prefix ? [...g.base, { zone: 'ausspielen', at: 0 }] : g.base, move: g.moves[0]! });
       }
@@ -134,7 +139,7 @@ export function cardGameTable<M>(input: CardGameInput<M>): TableSpec {
       buttonMoves.forEach((m, k) => actions.push({ kind: 'choose', path: [{ zone: 'aktionen', at: k }], move: m }));
     }
   }
-  return { zones, objects, actions, seating: { count: input.count, me: seat }, ...(input.hint ? { hint: input.hint } : {}) };
+  return { zones, objects, actions, seating: { count: input.count, me: seat }, unordered: ['hand'], ...(input.hint ? { hint: input.hint } : {}) };
 }
 
 /** Handkarten der üblichen Kartenzüge (`play`, `discard`, `give`, `jumpIn` mit `card`, `cardId` oder `cards`). */

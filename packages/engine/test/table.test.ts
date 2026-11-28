@@ -46,3 +46,58 @@ describe('Auswahl über Wege', () => {
     expect(() => checkTable(spec([{ kind: 'tap', path: [s('brett', 12)], move: 0 }]), [{}])).toThrow(/außerhalb/);
   });
 });
+
+describe('Ungeordnete Hand (S4c, #967)', () => {
+  const hand = new Set(['hand']);
+  const none = new Set<string>();
+  // Präsident im Kleinen: Karte 1 allein, Paar 1+3, Drilling 0+1+3 – jeweils mit „Ausspielen“; Karte 2 allein ohne.
+  const play: TableAction[] = [
+    { kind: 'play-card', path: [s('hand', 1), s('ausspielen', 0)], move: 0 },
+    { kind: 'play-card', path: [s('hand', 1), s('hand', 3), s('ausspielen', 0)], move: 1 },
+    { kind: 'play-card', path: [s('hand', 0), s('hand', 1), s('hand', 3), s('ausspielen', 0)], move: 2 },
+    { kind: 'play-card', path: [s('hand', 2)], move: 3 },
+  ];
+
+  it('Reihenfolge der Karten zählt nicht, der Weg bleibt aufsteigend', () => {
+    const first = select(play, [], s('hand', 3), none, hand);
+    expect(first).toEqual({ kind: 'more', path: [s('hand', 3)] });
+    const both = select(play, [s('hand', 3)], s('hand', 1), none, hand);
+    expect(both).toEqual({ kind: 'more', path: [s('hand', 1), s('hand', 3)] });
+    expect(select(play, [s('hand', 1), s('hand', 3)], s('ausspielen', 0), none, hand)).toEqual({ kind: 'move', action: play[1] });
+  });
+
+  it('gewählte Karte nochmals antippen nimmt sie heraus', () => {
+    expect(select(play, [s('hand', 1), s('hand', 3)], s('hand', 1), none, hand)).toEqual({ kind: 'more', path: [s('hand', 3)] });
+    expect(select(play, [s('hand', 3)], s('hand', 3), none, hand)).toEqual({ kind: 'reset' });
+  });
+
+  it('Leuchten: übrige Karten der passenden Mengen, bei vollständiger Menge der Abschluss', () => {
+    const lit = highlighted(play, [s('hand', 3)], none, hand);
+    expect(lit).toEqual(expect.arrayContaining([s('hand', 1), s('hand', 0)]));
+    expect(lit).toHaveLength(2);
+    expect(highlighted(play, [s('hand', 1)], none, hand)).toEqual(expect.arrayContaining([s('ausspielen', 0), s('hand', 3), s('hand', 0)]));
+  });
+
+  it('nicht passende Karte beginnt neu; Einzelkarte ohne Abschluss spielt sofort', () => {
+    expect(select(play, [s('hand', 1)], s('hand', 2), none, hand)).toEqual({ kind: 'move', action: play[3] });
+  });
+
+  it('ohne ungeordnete Zone gilt weiter die Reihenfolge', () => {
+    expect(select(play, [], s('hand', 3), none)).toEqual({ kind: 'reset' });
+  });
+
+  it('Vertrag: Menge als Anfang einer anderen wird erkannt', () => {
+    const spec = (a: TableAction[]): TableSpec => ({
+      zones: [
+        { kind: 'hand', id: 'hand', owner: 0 },
+        { kind: 'buttons', id: 'ausspielen', buttons: [{ label: 'Ausspielen' }] },
+      ],
+      objects: [0, 1, 2, 3].map((i) => ({ kind: 'card', id: `k${i}`, spot: s('hand', i), face: null })),
+      actions: a,
+      unordered: ['hand'],
+    });
+    expect(() => checkTable(spec(play), [{}, {}, {}, {}])).not.toThrow();
+    // Karte 3 allein ohne Abschluss, aber auch im Paar 1+3: nach Antippen von 3 wäre der Zug schon fest.
+    expect(() => checkTable(spec([{ kind: 'play-card', path: [s('hand', 3)], move: 0 }, { kind: 'play-card', path: [s('hand', 1), s('hand', 3)], move: 1 }]), [{}, {}])).toThrow(/als Menge Anfang/);
+  });
+});

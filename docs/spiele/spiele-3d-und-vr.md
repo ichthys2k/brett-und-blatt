@@ -262,6 +262,22 @@ S4 ist geteilt: **S4a** bringt die Karten-Bausteine und drei Spiele mit verschie
   - In der Brille fehlen noch Poker-Marken sowie Reizen und Ansagen als Karten neben der Hand.
   - Bei Mehrkartenzügen müssen die Karten noch in Handreihenfolge gewählt werden.
 
+## 6e. Stand S4c (#967, 28.11.2026)
+
+- **Karten in beliebiger Reihenfolge:** `TableSpec.unordered` nennt Zonen, in denen beim Antippen nur die Menge zählt (Kartenspiele: `['hand']`).
+  - `select`, `highlighted`, `nextSpots`, `actionsFrom`, `drop` und `dropTargets` nehmen die Menge als weiteren Wert; `selectionSets(spec)` liefert Vorräte und ungeordnete Zonen.
+  - Der Weg bleibt aufsteigend sortiert. Eine schon gewählte Karte nochmals antippen nimmt sie heraus.
+  - `cardGameTable` schließt mit „Ausspielen“ ab, sobald eine Karte in Kartenzügen verschiedener Länge vorkommt (vorsichtig und linear, auch bei über tausend Kombinationen).
+  - Der Vertragstest prüft zusätzlich: Anfang aufsteigend, keine Menge Anfang einer anderen, rückwärts angetippt derselbe Zug.
+- **VR-Kartentisch** (`apps/xr/src/scene/cards.tsx`): Keine eigene Zuglogik mehr.
+  - Hand, Nachziehstapel, Ablagen (Speed: Karte auf den gewählten Stapel ziehen), fremde Hände (Schwarzer Peter) und Knöpfe laufen über die Auswahl des Baukastens, wie im Web-3D.
+  - **Ansage-Tafeln:** Wahl, „Ausspielen“, Reizen, Ansagen, Vorbehalt und Einsätze stehen als Tafeln neben dem Fächer, bei mehr als acht seitenweise („weitere 1/11 ›“). Das Fenster über dem Tisch zeigt bei Kartenspielen keine Züge mehr.
+  - **Poker-Marken** aus Holz vor jedem Platz und als Pot, mit kleiner Zahl darüber.
+  - Kartenbild und Marken kommen aus `tisch3d` (`cardTexture`, `ChipStack`). Die alten Übersetzer je Spiel in `card-views.ts` (Eins!, Elf zuerst!, Französisch …) und `cardsOfMove`/`cardMoveIndexes` sind entfernt.
+- **Bewusst in der VR-App geblieben:** Fächer an der Haltehand, Greifen und Werfen und die Kartenflüge hängen an der Hand- und Kopfverfolgung der Brille. Sie bleiben Gastgeber-Sache, so wie Greifen und Umwerfen bei den Brettspielen (`TableHost`).
+- **Geprüft:** Tests (`tests/xr-karten.test.ts` prüft je Kartenspiel, dass jeder Zug am Tisch liegt), Vertragstests aller Kartenspiele. In der VR-App im Browser: Poker (Tafeln, Marken) und Skat (Reizen über die Tafel).
+- **Nicht geprüft:** in der Quest mit Hand und Strahl, Präsident mit Mehrkartenwahl in der Brille.
+
 ## 7. Entscheidungen (Cornelius, 28.11.2026)
 
 | Frage | Entscheidung |

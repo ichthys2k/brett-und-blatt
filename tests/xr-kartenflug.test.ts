@@ -3,7 +3,7 @@ import { diffFlights, type CardView, type Face } from '../apps/xr/src/scene/card
 
 const face = (n: string): Face => ({ center: n, corner: n, color: '#000', background: '#fff' });
 const view = (over: Partial<CardView>): CardView => ({ hand: [], piles: [], trick: [], rows: [], stock: 10, others: [], ...over });
-const hand = (...ids: string[]) => ids.map((id) => ({ id, face: face(id) }));
+const hand = (...ids: string[]) => ids.map((id, at) => ({ id, at, face: face(id) }));
 
 describe('Kartenflug (#366)', () => {
   it('ohne vorige Sicht fliegt nichts', () => {

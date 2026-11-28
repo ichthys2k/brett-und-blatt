@@ -1,25 +1,31 @@
 /**
- * Karten in VR (#350): eigener Fächer vor einem, Ablage und Stich in der Tischmitte, verdeckte
- * Stapel vor den Mitspielern. Keine Spielregeln – je Spiel liest ein kleiner Übersetzer nur aus
- * der Sicht, welche Karten wo liegen. Was gespielt werden darf, sagt allein `legalMoves`;
- * geschickt wird immer ein Eintrag daraus.
+ * Karten in VR (#350, S4c #967): eigener Fächer vor einem bzw. an der Haltehand, Ablage und Stich in
+ * der Tischmitte, verdeckte Hände vor den Mitspielern, Holzmarken beim Poker. Keine Spielregeln: Was
+ * wo liegt, kommt aus der Tischbeschreibung des Spiels (`src/tisch.ts`), was man tun kann, aus deren
+ * Handlungen – Antippen und Greifen laufen über `select`/`drop` des Tisch-Baukastens, wie im Web-3D.
+ * Mehrere Karten wählt man in beliebiger Reihenfolge; Reizen, Ansagen und Einsätze stehen als
+ * Ansage-Tafeln neben dem Fächer. Kartenbild und Marken stammen aus `tisch3d`; VR-eigen bleiben der
+ * Fächer an der Hand, Greifen und Werfen und die Kartenflüge.
  */
+import { drop, dropTargets, highlighted, select, selectionSets, spotKey, type SelectResult, type Spot, type TableSpec } from '@brett-und-blatt/engine';
 import type { GameMessage } from '@brett-und-blatt/online';
+import { ChipStack, cardTexture } from '@brett-und-blatt/tisch3d';
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useGrab } from './grab';
 import { fanSlot, isThrow, type Sample } from './fan-layout';
 import { choiceOffset } from '../ui-state';
 import { fanAttached, fanMode, fanYaw, handAnchor, onFanModeChange } from '../hand-fan';
-import { CanvasTexture, SRGBColorSpace, type Group } from 'three';
+import type { Group } from 'three';
 import { seatAngle } from './Seats';
 import { TABLE_CENTER, TABLE_RADIUS } from './Tavern';
 import { GOLD } from './text';
 import { Button3D, Sign } from './ui3d';
-import { NO_FLIGHTS, cardsOfMove, diffFlights, fanHint, readCardView, trickCounts, type CardView, type Face, type Flights, type Origin } from './card-views';
+import { NO_FLIGHTS, cardViewFromTable, diffFlights, fanHint, trickCounts, type CardView, type Face, type Flights, type Origin } from './card-views';
+import { tableFor } from '../tables';
 import { pulse } from '../haptics';
 
-export { cardMoveIndexes, isCardGame } from './card-views';
+export { isCardGame } from './card-views';
 
 
 // ---------------------------------------------------------------------------
@@ -27,69 +33,6 @@ export { cardMoveIndexes, isCardGame } from './card-views';
 
 const W = 0.064;
 const H = 0.096;
-const faceCache = new Map<string, CanvasTexture>();
-
-function faceTexture(face: Face | null): CanvasTexture {
-  const key = face ? JSON.stringify(face) : 'rücken';
-  const hit = faceCache.get(key);
-  if (hit) return hit;
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 384;
-  const ctx = canvas.getContext('2d')!;
-  const round = (x: number, y: number, w: number, h: number, r: number) => {
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, r);
-  };
-  if (!face) {
-    // Rückseite: Weinrot mit goldenem Rahmen und Rautenmuster
-    ctx.fillStyle = '#7a1f1a';
-    round(0, 0, 256, 384, 22);
-    ctx.fill();
-    ctx.strokeStyle = '#e6b450';
-    ctx.lineWidth = 8;
-    round(14, 14, 228, 356, 16);
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(230, 180, 80, 0.35)';
-    ctx.lineWidth = 3;
-    for (let i = -400; i < 400; i += 28) {
-      ctx.beginPath();
-      ctx.moveTo(i, 0);
-      ctx.lineTo(i + 384, 384);
-      ctx.moveTo(i + 384, 0);
-      ctx.lineTo(i, 384);
-      ctx.stroke();
-    }
-  } else {
-    ctx.fillStyle = face.background;
-    round(0, 0, 256, 384, 22);
-    ctx.fill();
-    ctx.strokeStyle = '#3f2a18';
-    ctx.lineWidth = 4;
-    round(3, 3, 250, 378, 20);
-    ctx.stroke();
-    ctx.fillStyle = face.color;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.font = '700 54px system-ui, "Noto Color Emoji", sans-serif';
-    ctx.fillText(face.corner, 18, 16);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    let size = 120;
-    ctx.font = `700 ${size}px system-ui, "Noto Color Emoji", sans-serif`;
-    while (ctx.measureText(face.center).width > 220 && size > 40) {
-      size -= 6;
-      ctx.font = `700 ${size}px system-ui, "Noto Color Emoji", sans-serif`;
-    }
-    ctx.fillText(face.center, 128, 210);
-  }
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  if (faceCache.size > 200) faceCache.clear();
-  faceCache.set(key, texture);
-  return texture;
-}
-
 /** Dauer eines Kartenflugs in Sekunden und Höhe des Bogens. */
 const FLY_SECONDS = 0.4;
 const FLY_ARC = 0.1;
@@ -136,7 +79,7 @@ export function Card({ face, position, rotation, highlight, selected, onPress, s
         onPointerOut={() => setHover(false)}
       >
         <planeGeometry args={[W, H]} />
-        <meshBasicMaterial map={faceTexture(face)} transparent toneMapped={false} />
+        <meshBasicMaterial map={cardTexture(face)} transparent toneMapped={false} />
       </mesh>
       {(highlight || selected) && (
         <mesh position={[0, 0, -0.0008]}>
@@ -191,9 +134,23 @@ function OpponentHand({ seat, angle, count, newCount, stock, y, onPress, highlig
   );
 }
 
+/** Ansage-Tafeln auf einmal (Reizwerte im Skat sind über 60): mehr blättert man mit „weitere“. */
+const BUTTONS_PER_PAGE = 8;
+const NONE: ReadonlySet<string> = new Set();
+const EMPTY_SPEC: TableSpec = { zones: [], objects: [], actions: [] };
+
 export function CardTable({ game, onMove }: { game: GameMessage; onMove: (move: unknown) => void }) {
-  const [choice, setChoice] = useState<string | null>(null);
-  const [picked, setPicked] = useState<string[]>([]);
+  const spec = useMemo(() => tableFor(game) ?? EMPTY_SPEC, [game]);
+  const actions = spec.actions;
+  const { supplies, unordered } = useMemo(() => selectionSets(spec), [spec]);
+  // Auswahl des Tisch-Baukastens: bisher gewählte Stellen (bei Mehrkartenzügen die Karten, aufsteigend).
+  const [path, setPath] = useState<Spot[]>([]);
+  const [page, setPage] = useState(0);
+  const actionsKey = useMemo(() => JSON.stringify(actions), [actions]);
+  useEffect(() => {
+    setPath([]);
+    setPage(0);
+  }, [actionsKey]);
   // Fächer an der Haltehand (#384): folgt der linken Hand, solange sie über dem Tisch angehoben ist.
   const fan = useRef<Group>(null);
   const [onHand, setOnHand] = useState(false);
@@ -220,41 +177,46 @@ export function CardTable({ game, onMove }: { game: GameMessage; onMove: (move: 
   useEffect(() => {
     stackSeen.current = stacks;
   });
-  const view = readCardView(game);
-  if (!view) return null;
+  const samples = useRef<Sample[]>([]);
+
+  const view: CardView = cardViewFromTable(spec);
   const flights = flightsFor(game, view);
   const y = TABLE_CENTER[1] + 0.003;
-  const count = game.seats.length;
-  const moves = game.legalMoves.map((move, i) => ({ move, label: game.moveLabels?.[i] ?? '', cards: cardsOfMove(move) }));
-  const playable = new Set(moves.flatMap((m) => m.cards));
-  const maxPick = Math.max(0, ...moves.map((m) => m.cards.length));
-  const drawMove = view.drawFrom === undefined ? moves.find((m) => (m.move as { type?: string }).type === 'draw') : undefined;
-  const drawAt = (index: number) => moves.find((m) => (m.move as { type?: string; index?: number }).type === 'draw' && (m.move as { index?: number }).index === index);
+  const count = spec.seating?.count ?? game.seats.length;
+  const me = spec.seating?.me ?? game.yourSeat;
 
-  // Eine Karte, die nur in Einzelzügen vorkommt, wird direkt gespielt (bei mehreren Zielen mit Wahl).
-  // Kommt sie auch in Zügen mit mehreren Karten vor (Präsident, Skat drücken), sammelt Antippen.
-  const press = (id: string) => {
-    const candidates = moves.filter((m) => m.cards.includes(id));
-    if (picked.length === 0 && candidates.every((m) => m.cards.length === 1)) {
-      if (candidates.length === 1) onMove(candidates[0]!.move);
-      else if (candidates.length > 1) setChoice(id);
-      return;
-    }
-    setChoice(null);
-    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id].slice(-maxPick)));
+  // Stellen des Tischs: Hand, Stapel, Ablagen, fremde Hände, Ansage-Tafeln.
+  const lit = highlighted(actions, path, supplies, unordered);
+  const litKeys = new Set(lit.map(spotKey));
+  const pathKeys = new Set(path.map(spotKey));
+  const active = (spot: Spot) => litKeys.has(spotKey(spot)) || pathKeys.has(spotKey(spot));
+  const handSpot = (at: number): Spot => ({ zone: 'hand', at });
+  const stockZone = spec.zones.find((z) => z.kind === 'stock');
+  const stockSpot: Spot | null = stockZone ? { zone: stockZone.id, at: 0 } : null;
+  const canDraw = stockSpot !== null && litKeys.has(spotKey(stockSpot));
+  const pileZones = spec.zones.filter((z) => z.kind === 'pile');
+  const seatHandZone = (seat: number) => spec.zones.find((z) => z.kind === 'seat-hand' && z.seat === seat);
+  const buttons = spec.zones.flatMap((z) => (z.kind === 'buttons' ? z.buttons.map((b, at) => ({ spot: { zone: z.id, at }, label: b.label })) : [])).filter((b) => litKeys.has(spotKey(b.spot)));
+  const pickedCount = path.filter((s) => s.zone === 'hand').length;
+
+  const apply = (r: SelectResult | null) => {
+    if (!r) return;
+    if (r.kind === 'move') {
+      setPath([]);
+      onMove(game.legalMoves[r.action.move]);
+    } else if (r.kind === 'more') setPath(r.path);
+    else setPath([]);
   };
-  const sameSet = (cards: string[]) => cards.length === picked.length && cards.every((c) => picked.includes(c));
-  const pickedMoves = picked.length > 0 ? moves.filter((m) => sameSet(m.cards)) : [];
-  const choices = choice ? moves.filter((m) => m.cards.length === 1 && m.cards[0] === choice) : [];
+  const tap = (spot: Spot) => apply(select(actions, path, spot, supplies, unordered));
+  const atOf = (id: string) => view.hand.find((c) => c.id === id)?.at;
 
-  // Fächer: auf einem Bogen an der eigenen Tischkante, leicht aufgestellt.
   const n = view.hand.length;
   // An der Hand liegen die Karten weiter auseinander: Mit Strahl und Pinch trifft man sonst die Nachbarkarte.
   const widen = onHand ? 1.3 : 1;
   const fanZ = TABLE_CENTER[2] + TABLE_RADIUS - 0.2;
   const pileX = (k: number) => TABLE_CENTER[0] + 0.05 + (k - (view.piles.length - 1) / 2) * 0.1;
   // Ist der Stapel leer, darf aber gezogen werden (die Ablage wird gemischt), liegt trotzdem eine Karte da.
-  const stockShown = Math.max(drawMove ? 1 : 0, Math.min(6, Math.ceil(view.stock / 5)));
+  const stockShown = Math.max(canDraw ? 1 : 0, Math.min(6, Math.ceil(view.stock / 5)));
   const stockPos: [number, number, number] = [TABLE_CENTER[0] - (view.rows.length ? 0.32 : 0.08) - (view.piles.length > 1 ? 0.08 : 0), y + 0.01, TABLE_CENTER[2]];
   const handPos = (index: number, total: number): [number, number, number] => {
     const slot = fanSlot(index, total);
@@ -265,20 +227,25 @@ export function CardTable({ game, onMove }: { game: GameMessage; onMove: (move: 
     if (!origin) return undefined;
     if (origin.kind === 'stock') return stockPos;
     if (origin.kind === 'hand') return handPos(origin.index, origin.count);
-    if (origin.seat === game.yourSeat) return handPos(0, 1);
-    const a = seatAngle(origin.seat, game.yourSeat, count);
+    if (origin.seat === me) return handPos(0, 1);
+    const a = seatAngle(origin.seat, me, count);
     const r = TABLE_RADIUS - 0.06;
     return [TABLE_CENTER[0] + Math.sin(a) * r, y + 0.1, TABLE_CENTER[2] + Math.cos(a) * r];
   };
-  const samples = useRef<Sample[]>([]);
-  // Greifen (#384): Karte aus dem Fächer (oder oberste vom Stapel) nehmen und in die Tischmitte legen.
+  // Greifen (#384): Karte aus dem Fächer (oder oberste vom Stapel) nehmen und auf die Ablage bzw. in die Mitte legen.
   const grab = useGrab<string>({
     size: 1.4,
     heldKind: 'card',
     floorY: y + 0.14,
     floorCenter: [TABLE_CENTER[0], TABLE_CENTER[2]],
     radius: 0.3,
-    targets: () => [{ id: 'mitte', x: TABLE_CENTER[0], z: TABLE_CENTER[2] }],
+    targets: (id) => {
+      const at = id === 'stock' ? undefined : atOf(id);
+      // Gibt es eine Ablage als nächsten Schritt (Speed: zwei Stapel), zielt man auf sie; sonst zählt die Mitte.
+      const piles = at === undefined ? [] : dropTargets(actions, handSpot(at), unordered).filter((s) => pileZones.some((z) => z.id === s.zone));
+      if (piles.length) return piles.map((s) => ({ id: spotKey(s), x: pileX(pileZones.findIndex((z) => z.id === s.zone)), z: TABLE_CENTER[2] }));
+      return [{ id: 'mitte', x: TABLE_CENTER[0], z: TABLE_CENTER[2] }];
+    },
     onTrack: (x, z) => {
       samples.current.push({ x, z, t: performance.now() });
       if (samples.current.length > 8) samples.current.shift();
@@ -287,8 +254,11 @@ export function CardTable({ game, onMove }: { game: GameMessage; onMove: (move: 
     onTap: (id) => {
       samples.current = [];
       if (id === 'stock') {
-        if (drawMove) onMove(drawMove.move);
-      } else press(id);
+        if (stockSpot) tap(stockSpot);
+      } else {
+        const at = atOf(id);
+        if (at !== undefined) tap(handSpot(at));
+      }
     },
     onDrop: (id, to) => {
       // Ein schneller Wurf Richtung Mitte zählt wie Ablegen (#384).
@@ -296,21 +266,41 @@ export function CardTable({ game, onMove }: { game: GameMessage; onMove: (move: 
       samples.current = [];
       if (to === null && !thrown) return;
       if (id === 'stock') {
-        if (drawMove) onMove(drawMove.move);
-      } else press(id);
+        if (stockSpot) tap(stockSpot);
+        return;
+      }
+      const at = atOf(id);
+      if (at === undefined) return;
+      if (typeof to === 'string' && to !== 'mitte' && path.length === 0) {
+        const [zone, spotAt] = [to.slice(0, to.lastIndexOf(':')), Number(to.slice(to.lastIndexOf(':') + 1))];
+        apply(drop(actions, handSpot(at), { zone, at: spotAt }, unordered));
+      } else tap(handSpot(at));
     },
   });
+  if (spec === EMPTY_SPEC) return null;
+
   const heldFace = grab.held ? (grab.held.id === 'stock' ? null : (view.hand.find((c) => c.id === grab.held!.id)?.face ?? null)) : null;
+  const playable = view.hand.some((c) => litKeys.has(spotKey(handSpot(c.at))));
   // Hinweis am Fächer (#350): Was kann ich gerade tun? Steht über dem Fächer und wandert mit ihm an die Hand.
   const hint = fanHint({
     held: Boolean(grab.held),
-    playable: playable.size > 0,
-    single: moves.some((m) => m.cards.length === 1),
-    picked: picked.length,
-    choosing: choices.length > 0,
-    canDraw: Boolean(drawMove),
-    canDrawFromNeighbor: view.drawFrom !== undefined && moves.some((m) => (m.move as { type?: string }).type === 'draw'),
+    playable,
+    single: actions.some((a) => a.path.length >= 1 && a.path[0]!.zone === 'hand' && a.path[1]?.zone !== 'hand'),
+    picked: pickedCount,
+    choosing: lit.some((s) => s.zone === 'wahl'),
+    canDraw,
+    canDrawFromNeighbor: lit.some((s) => spec.zones.some((z) => z.kind === 'seat-hand' && z.id === s.zone)),
   });
+  // Ansage-Tafeln: Wahl, „Ausspielen“, Reizen, Ansagen, Einsätze; bei vielen seitenweise.
+  const paged = buttons.length > BUTTONS_PER_PAGE;
+  const perPage = paged ? BUTTONS_PER_PAGE - 1 : BUTTONS_PER_PAGE;
+  const pages = Math.max(1, Math.ceil(buttons.length / perPage));
+  const shownButtons = buttons.slice((page % pages) * perPage, (page % pages) * perPage + perPage);
+  const tiles: { key: string; label: string; onPress: () => void; active?: boolean }[] = shownButtons.map((b) => ({ key: spotKey(b.spot), label: b.label, onPress: () => tap(b.spot), active: b.spot.zone === 'ausspielen' }));
+  if (paged) tiles.push({ key: 'weitere', label: `weitere ${(page % pages) + 1}/${pages} ›`, onPress: () => setPage((p) => p + 1) });
+  if (path.length > 0) tiles.push({ key: 'aufheben', label: 'Auswahl aufheben', onPress: () => setPath([]) });
+  const columns = tiles.length > 4 ? 2 : 1;
+  const tileW = columns === 2 ? 0.21 : 0.42;
   let dealt = 0;
   return (
     <group>
@@ -321,24 +311,27 @@ export function CardTable({ game, onMove }: { game: GameMessage; onMove: (move: 
       <group position={[0, -(y + 0.11), -fanZ]}>
       {view.hand.map((card, i) => {
         const slot = fanSlot(i, n, widen);
-        const isPlayable = playable.has(card.id);
+        const spot = handSpot(card.at);
+        const isPlayable = active(spot);
+        const picked = pathKeys.has(spotKey(spot));
         if (grab.held?.id === card.id) return null;
         return (
           <group
             key={card.id}
             onPointerDown={(e) => {
-              if (!isPlayable) return;
+              // Greifen nur, solange keine Mehrkartenwahl läuft; sonst sammelt Antippen.
+              if (!isPlayable || path.length > 0) return;
               e.stopPropagation();
               grab.begin(card.id, slot.x, fanZ + slot.dz, e);
             }}
           >
           <Card
             face={card.face}
-            position={[slot.x, y + 0.11 + (isPlayable ? 0.012 : 0) + slot.dy, fanZ + slot.dz + i * 0.0005]}
+            position={[slot.x, y + 0.11 + (isPlayable ? 0.012 : 0) + (picked ? 0.02 : 0) + slot.dy, fanZ + slot.dz + i * 0.0005]}
             rotation={[-0.55, 0, slot.tilt]}
             highlight={isPlayable}
-            selected={picked.includes(card.id) || choice === card.id}
-            onPress={isPlayable ? () => press(card.id) : undefined}
+            selected={picked}
+            onPress={isPlayable ? () => tap(spot) : undefined}
             flyFrom={onHand ? undefined : startOf(flights.handDraws[card.id])}
             flyDelay={flights.handDraws[card.id] ? dealt++ * 0.08 : 0}
           />
@@ -347,7 +340,14 @@ export function CardTable({ game, onMove }: { game: GameMessage; onMove: (move: 
       })}
       </group>
       </group>
-      {view.piles.map((face, k) => (face ? <Card key={`pile-${k}`} face={face} position={[pileX(k), y + 0.001, TABLE_CENTER[2]]} rotation={[-Math.PI / 2, 0, 0]} scale={1.2} flyFrom={startOf(flights.piles[k])} /> : null))}
+      {view.piles.map((face, k) => {
+        const zone = pileZones[k];
+        const spot = zone ? { zone: zone.id, at: 0 } : null;
+        const target = spot !== null && path.length > 0 && litKeys.has(spotKey(spot));
+        const position: [number, number, number] = [pileX(k), y + 0.001, TABLE_CENTER[2]];
+        if (!face && !target) return null;
+        return <Card key={`pile-${k}`} face={face} position={position} rotation={[-Math.PI / 2, 0, 0]} scale={1.2} highlight={target} onPress={target ? () => tap(spot!) : undefined} flyFrom={startOf(flights.piles[k])} />;
+      })}
       {view.rows.map((row, r) => (
         <group key={`row-${r}`} position={[TABLE_CENTER[0], y + 0.001, TABLE_CENTER[2] - 0.05 + (r - (view.rows.length - 1) / 2) * 0.1]}>
           {row.map((face, k) => (
@@ -358,20 +358,20 @@ export function CardTable({ game, onMove }: { game: GameMessage; onMove: (move: 
       {stockShown > 0 && (
         <group
           onPointerDown={(e) => {
-            if (!drawMove) return;
+            if (!canDraw) return;
             e.stopPropagation();
             grab.begin('stock', stockPos[0], stockPos[2], e);
           }}
         >
-        <group position={[TABLE_CENTER[0] - (view.rows.length ? 0.32 : 0.08) - (view.piles.length > 1 ? 0.08 : 0), y, TABLE_CENTER[2]]}>
+        <group position={[stockPos[0], y, stockPos[2]]}>
           {Array.from({ length: stockShown }, (_, k) => (
-            <Card key={k} face={null} position={[0, 0.001 + k * 0.0015, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={1.2} highlight={Boolean(drawMove) && k === stockShown - 1} onPress={drawMove ? () => onMove(drawMove.move) : undefined} />
+            <Card key={k} face={null} position={[0, 0.001 + k * 0.0015, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={1.2} highlight={canDraw && k === stockShown - 1} onPress={canDraw && stockSpot ? () => tap(stockSpot) : undefined} />
           ))}
         </group>
         </group>
       )}
       {view.trick.map((t, k) => {
-        const angle = seatAngle(t.seat, game.yourSeat, count);
+        const angle = seatAngle(t.seat, me, count);
         return t.faces.map((face, j) => (
           <Card
             key={`${t.seat}-${k}-${j}`}
@@ -385,19 +385,19 @@ export function CardTable({ game, onMove }: { game: GameMessage; onMove: (move: 
       })}
       {stacks &&
         game.seats.map((_, seat) => {
-          const n = stacks[seat] ?? 0;
-          if (n === 0) return null;
-          const angle = seatAngle(seat, game.yourSeat, count);
+          const won = stacks[seat] ?? 0;
+          if (won === 0) return null;
+          const angle = seatAngle(seat, me, count);
           const r = TABLE_RADIUS - 0.22;
           const sx = TABLE_CENTER[0] + Math.sin(angle) * r + Math.cos(angle) * 0.2;
           const sz = TABLE_CENTER[2] + Math.cos(angle) * r - Math.sin(angle) * 0.2;
-          const shown = Math.min(n, 8);
-          const grew = stackBefore !== null && n > (stackBefore[seat] ?? 0);
+          const shown = Math.min(won, 8);
+          const grew = stackBefore !== null && won > (stackBefore[seat] ?? 0);
           return (
             <group key={`stack-${seat}`}>
               {Array.from({ length: shown }, (_, k) => (
                 <Card
-                  key={k === shown - 1 ? `top-${n}` : k}
+                  key={k === shown - 1 ? `top-${won}` : k}
                   face={null}
                   position={[sx, y + 0.001 + k * 0.0015, sz]}
                   rotation={[-Math.PI / 2, 0, angle]}
@@ -405,16 +405,36 @@ export function CardTable({ game, onMove }: { game: GameMessage; onMove: (move: 
                   flyFrom={k === shown - 1 && grew ? [TABLE_CENTER[0], y + 0.05, TABLE_CENTER[2]] : undefined}
                 />
               ))}
-              <Sign lines={[`${n}`]} position={[sx, y + 0.03 + shown * 0.0015, sz]} rotation={[-0.6, angle + Math.PI, 0]} width={0.06} height={0.035} />
+              <Sign lines={[`${won}`]} position={[sx, y + 0.03 + shown * 0.0015, sz]} rotation={[-0.6, angle + Math.PI, 0]} width={0.06} height={0.035} />
             </group>
           );
         })}
+      {/* Holzmarken (Poker): vor jedem Platz zwischen Hand und Mitte, der Pot neben der Mitte; ohne Geldbild. */}
+      {spec.zones.map((z) => {
+        if (z.kind !== 'chips' || z.amount <= 0) return null;
+        const angle = z.seat === null ? 0 : seatAngle(z.seat, me, count);
+        const r = z.seat === null ? 0 : TABLE_RADIUS - 0.3;
+        const side = z.seat === null ? -0.14 : -0.2;
+        const at: [number, number, number] = [TABLE_CENTER[0] + Math.sin(angle) * r + Math.cos(angle) * side, y, TABLE_CENTER[2] + Math.cos(angle) * r - Math.sin(angle) * side + (z.seat === null ? 0.08 : 0)];
+        return (
+          <group key={z.id}>
+            <ChipStack position={at} amount={z.amount} />
+            <Sign lines={[`${z.amount}`]} position={[at[0], y + 0.09, at[2]]} rotation={[-0.4, angle, 0]} width={0.07} height={0.03} passive />
+          </group>
+        );
+      })}
       {view.others.map((o) => {
-        const angle = seatAngle(o.seat, game.yourSeat, count);
+        const angle = seatAngle(o.seat, me, count);
         const r = TABLE_RADIUS - 0.14;
         const position: [number, number, number] = [TABLE_CENTER[0] + Math.sin(angle) * r, y, TABLE_CENTER[2] + Math.cos(angle) * r];
-        // Handkarten der anderen: aufrechter Fächer an ihrem Platz (#366); bei Schwarzer Peter einzeln zum Ziehen antippbar.
-        const drawing = o.seat === view.drawFrom;
+        // Handkarten der anderen: aufrechter Fächer an ihrem Platz (#366); leuchtend, wo man ziehen darf (Schwarzer Peter).
+        const zone = seatHandZone(o.seat);
+        const spotAt = (i: number): Spot | null => (zone ? { zone: zone.id, at: i } : null);
+        const drawable = (i: number) => {
+          const spot = spotAt(i);
+          return spot !== null && litKeys.has(spotKey(spot));
+        };
+        const drawing = zone !== undefined && Array.from({ length: o.count }, (_, i) => drawable(i)).some(Boolean);
         return (
           <group key={o.seat}>
             {o.count > 0 && (
@@ -425,8 +445,8 @@ export function CardTable({ game, onMove }: { game: GameMessage; onMove: (move: 
                 newCount={flights.otherDraws[o.seat] ?? 0}
                 stock={stockPos}
                 y={y}
-                highlight={drawing ? (i) => Boolean(drawAt(i)) : undefined}
-                onPress={drawing ? (i) => (drawAt(i) ? () => onMove(drawAt(i)!.move) : undefined) : undefined}
+                highlight={drawing ? drawable : undefined}
+                onPress={drawing ? (i) => (drawable(i) ? () => tap(spotAt(i)!) : undefined) : undefined}
               />
             )}
             {(o.open ?? []).map((face, j) => (
@@ -436,42 +456,26 @@ export function CardTable({ game, onMove }: { game: GameMessage; onMove: (move: 
         );
       })}
       {view.note && <Button3D label={view.note} position={[TABLE_CENTER[0] + 0.05, y + 0.08, TABLE_CENTER[2] - 0.12]} width={0.32} height={0.045} disabled />}
-      {choices.length > 0 && (
-        <group position={[TABLE_CENTER[0] + choiceOffset(), y + 0.25, fanZ - 0.08]} rotation={[-0.4, 0, 0]}>
-          {choices.map((m, k) => (
+      {/* Ansage-Tafeln; zwei Spalten rücken näher zur Mitte, damit die äußere im Blickfeld bleibt. */}
+      {tiles.length > 0 && (
+        <group position={[TABLE_CENTER[0] + choiceOffset() * (columns === 2 ? 0.45 : 1), y + 0.36, fanZ - 0.14]} rotation={[-0.4, 0, 0]}>
+          {pickedCount > 0 && !lit.some((s) => s.zone === 'ausspielen') && (
+            <Button3D label={`${pickedCount} Karte${pickedCount === 1 ? '' : 'n'} gewählt – weitere antippen`} position={[0, 0.045, 0]} width={0.42} height={0.035} disabled />
+          )}
+          {tiles.map((t, k) => (
             <Button3D
-              key={m.label || k}
-              label={m.label}
-              position={[0, -k * 0.045, 0]}
-              width={0.42}
+              key={t.key}
+              label={t.label}
+              position={[columns === 2 ? (k % 2 === 0 ? -0.107 : 0.107) : 0, -Math.floor(k / columns) * 0.045, 0]}
+              width={tileW}
               height={0.04}
+              active={t.active}
               onPress={() => {
-                onMove(m.move);
-                setChoice(null);
+                pulse('hover');
+                t.onPress();
               }}
             />
           ))}
-          <Button3D label="Abbrechen" position={[0, -choices.length * 0.045, 0]} width={0.2} height={0.035} onPress={() => setChoice(null)} />
-        </group>
-      )}
-      {picked.length > 0 && (
-        <group position={[TABLE_CENTER[0] + choiceOffset(), y + 0.25, fanZ - 0.06]} rotation={[-0.4, 0, 0]}>
-          {pickedMoves.length === 0 && <Button3D label={`${picked.length} Karte${picked.length === 1 ? '' : 'n'} gewählt – weitere antippen`} position={[0, 0, 0]} width={0.42} height={0.04} disabled />}
-          {pickedMoves.map((m, k) => (
-            <Button3D
-              key={m.label || k}
-              label={m.label || 'Diese Karten'}
-              position={[0, -k * 0.045, 0]}
-              width={0.42}
-              height={0.04}
-              active
-              onPress={() => {
-                onMove(m.move);
-                setPicked([]);
-              }}
-            />
-          ))}
-          <Button3D label="Auswahl aufheben" position={[0, -Math.max(1, pickedMoves.length) * 0.045, 0]} width={0.24} height={0.035} onPress={() => setPicked([])} />
         </group>
       )}
     </group>
