@@ -9,6 +9,7 @@ Für die Playlist „Weihnachtsbäckerei“ ([`brezelbach-weihnacht.md`](brezelb
 - In „Exclude styles“ (Ausschluss): `heavy metal, rap, screaming, autotune, loud drums, EDM` (bei den ruhigen auch `drums`).
 - Bei Instrumentalen den Schalter „Instrumental“ einschalten und das Textfeld leer lassen.
 - Je Nummer 2 Fassungen erzeugen und eine auswählen; Anfang und Schluss anhören (die Stücke sollen ohne Knall beginnen und enden, wegen der Überblendung der Playlist).
+- **Refrains ausschreiben:** Suno wiederholt einen Refrain nur, wenn er an jeder Stelle im Text steht, an der er gesungen werden soll; eine leere Marke `[Refrain]` genügt nicht (Hinweis von Cornelius, 28.11.2026). In den Texten unten ist jeder Refrain darum ausgeschrieben.
 - Kennung beim Ablegen: `weihnacht-<nr>-<kurztitel>.mp3`.
 
 ---
@@ -41,6 +42,10 @@ Fürchtet euch nicht, so hören sie sagen,
 euch ist heute ein Retter geboren, tragt es weiter in die Tage.
 
 [Refrain]
+Stern über dem Stall, leuchte hell und klar,
+Gott kommt zu uns, so nah, wie er nie war.
+Ein Kind in der Krippe, ein Licht in der Nacht,
+Friede den Menschen, der Himmel erwacht.
 
 [Outro]
 (Flöte, leise, ausklingen)
@@ -69,6 +74,10 @@ Da wird in der Nacht ein Kind geboren,
 und die Welt bleibt stehen, das Licht ist gekommen.
 
 [Refrain]
+Klopf, klopf, klopf an die Tür,
+ist noch ein Platz für uns hier?
+Nein, nein, es tut uns leid,
+doch dort der Stall ist nicht weit.
 ```
 
 ### 3 · Fürchtet euch nicht (Chorgesang, deutsch)
@@ -119,6 +128,10 @@ Da legten sie ab, was sie trugen, was glänzt,
 und gingen heim auf einem anderen Weg, vom Frieden ergänzt.
 
 [Refrain]
+Gold für den König, Weihrauch fürs Gebet,
+Myrrhe für die Zeit, die uns noch bleibt.
+Sie knien nieder und sie staunen still,
+das Kind in der Krippe ist größer, als man will.
 ```
 
 ### 5 · Hirten auf dem Feld (Gesang, deutsch)
@@ -144,6 +157,10 @@ Sie finden das Kind und die Mutter dabei,
 und erzählen es allen, dass heut Weihnachten sei.
 
 [Refrain]
+Kommt, ihr Hirten, geht nach Bethlehem,
+dort liegt ein Kind, das euch alle kennt.
+Im Stroh, im Stall, in der Krippe so klein,
+so soll es sein, so soll es sein.
 ```
 
 ### 6 · Wiegenlied für das Kind (Gesang, deutsch)
@@ -192,6 +209,10 @@ Und alle staunen, und keiner spricht,
 denn im Stroh liegt das Licht.
 
 [Refrain]
+Ochs und Esel, Ochs und Esel,
+steh'n im Stall und wärmen das Kind.
+Ochs und Esel, Ochs und Esel,
+pusten leise, weil es so kalt ist im Wind.
 ```
 
 ### 8 · Die Sternsinger (Kinderchor, deutsch)
@@ -217,6 +238,10 @@ Wer gibt, der schenkt auch sich ein Licht,
 und Dreikönig vergisst man nicht.
 
 [Refrain]
+Christus segne dieses Haus, drei Zeichen malen wir daraus,
+C plus M plus B, ein Stern darüber, schau, wie schön!
+Friede, Freude, Licht und Glück
+bringen wir für ein Jahr zurück.
 ```
 
 ---
@@ -258,6 +283,10 @@ Wir naschen ein wenig, wir teilen den Rest,
 mit allen im Dorf, das ist unser Fest.
 
 [Refrain]
+Lebkuchenduft in der ganzen Stube,
+Brezeln im Korb und Mehl auf der Nase,
+Weihnachtszeit, Weihnachtszeit, kommt, wir sind bereit,
+Brezelbach backt für die Winterzeit.
 ```
 
 ### 12 · Plätzchen im Ofen (Gesang, deutsch, Swing)
@@ -283,6 +312,10 @@ Wer wird zuerst naschen? Der Hund oder ich?
 Die Plätzchen sind goldgelb, und das freut mich.
 
 [Refrain]
+Dum, di-dum, di-dum, die Plätzchen sind fast gar,
+Dum, di-dum, di-dum, ein Weihnachtswunderjahr!
+Zucker obendrauf, Sterne, Herzen, Bäume,
+backen wir, backen wir, wie in einem Traume.
 ```
 
 ### 13 · Die Weihnachtsbäckerei von Brezelbach (Kinderchor, deutsch)
@@ -302,6 +335,10 @@ wir teilen die Brezeln mit allen im Dorf,
 denn Weihnachten schmeckt am besten zu zweit.
 
 [Refrain]
+In Brezelbach, in Brezelbach, da backt man Tag und Nacht,
+mit Mehl und Salz und Sternenlicht wird jeder Teig gemacht.
+Die Gans, der Dachs, der Igel und der Fuchs,
+sie rühren, kneten, schlingen, es duftet wie verhext.
 ```
 
 ### 17 · Adventskranz (Gesang, deutsch)
@@ -327,6 +364,10 @@ Die vierte Kerze ist angezündet,
 und jeder, der wartet, hat Freude gefunden.
 
 [Refrain]
+Eins, zwei, drei, vier, die Kerzen am Kranz,
+das Warten wird kürzer, das Herz wird ganz.
+Wir sitzen zusammen, wir singen ein Lied,
+bis das Christkind kommt und das Licht uns umzieht.
 ```
 
 ### 18 · Neujahrsbrezel (Gesang, deutsch)
@@ -352,6 +393,10 @@ Die Brezel verbindet, wo sich zwei Arme schlingen,
 so sollen sich unsere Wege verbinden.
 
 [Refrain]
+Neujahrsbrezel, Neujahrsbrezel, dreh dich rund,
+bring uns Glück in jede Stund'.
+Teilt sie auf, ein jeder bekommt ein Stück,
+und das neue Jahr bringt Glück.
 ```
 
 ### 19 · Mehl auf der Nase (Kinderlied, deutsch)
@@ -377,6 +422,10 @@ Wir naschen und teilen und räumen dann auf,
 bis morgen, dann geht das Backen wieder los.
 
 [Refrain]
+Mehl auf der Nase, Mehl auf dem Ohr,
+Mehl im Haar, wie kommt das nur?
+Mehl auf dem Boden, Mehl auf dem Hund,
+wir backen Plätzchen, das ist gesund!
 ```
 
 ---
