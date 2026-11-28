@@ -564,6 +564,9 @@ importers:
       '@brett-und-blatt/game-four-player-chess':
         specifier: workspace:*
         version: link:../../packages/games/four-player-chess
+      '@brett-und-blatt/game-fruit-bell':
+        specifier: workspace:*
+        version: link:../../packages/games/fruit-bell
       '@brett-und-blatt/game-go':
         specifier: workspace:*
         version: link:../../packages/games/go
@@ -576,6 +579,9 @@ importers:
       '@brett-und-blatt/game-kniffel':
         specifier: workspace:*
         version: link:../../packages/games/kniffel
+      '@brett-und-blatt/game-ligretto':
+        specifier: workspace:*
+        version: link:../../packages/games/ligretto
       '@brett-und-blatt/game-low-flight':
         specifier: workspace:*
         version: link:../../packages/games/low-flight

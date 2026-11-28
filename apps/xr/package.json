@@ -16,6 +16,8 @@
     "@brett-und-blatt/game-binokel": "workspace:*",
     "@brett-und-blatt/game-black-peter": "workspace:*",
     "@brett-und-blatt/game-doppelkopf": "workspace:*",
+    "@brett-und-blatt/game-ligretto": "workspace:*",
+    "@brett-und-blatt/game-fruit-bell": "workspace:*",
     "@brett-und-blatt/game-low-flight": "workspace:*",
     "@brett-und-blatt/game-pairs": "workspace:*",
     "@brett-und-blatt/game-battleship": "workspace:*",

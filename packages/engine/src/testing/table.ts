@@ -63,6 +63,7 @@ function spotSize(zone: Zone, spec: TableSpec): number {
     case 'dice':
       return zone.values.length;
     case 'cup':
+    case 'bell':
       return 1;
   }
 }

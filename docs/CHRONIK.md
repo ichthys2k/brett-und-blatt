@@ -8,6 +8,8 @@ Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026
 
 ## Nachträge ab 12.11.2026
 
+**Tisch-Baukasten S5: Obstglocke und Kartenblitz am Tisch (28.11.2026, #968, Vorhaben #963):** Glocke als Zone (`BellZone`, läutet beim Antippen). Neue `tisch.ts` mit Vertragstests für Obstglocke und Kartenblitz (Speed seit S4b). Beide Spiele laufen in der VR-App und im Web-3D am Tisch. Fix gefunden! bleibt beim Eingabepult, weil falsche Symbole nicht in `legalMoves` stehen. Der Rauchtest nennt Fehlschläge mit Grund und kann ein Bild speichern. Plan: `docs/spiele/spiele-3d-und-vr.md` (6m).
+
 **Tisch-Baukasten S3f: Schiffe versenken, Paare und Tiefflug im Baukasten – S3 abgeschlossen (28.11.2026, #966, Vorhaben #963):** Raster lassen sich versetzen (`GridZone.at`), damit zwei Meere nebeneinander und die Raster der Plätze rund um den Tisch liegen. Neue `tisch.ts` mit Vertragstests. **Alle handgebauten VR-Bretter (`boards.tsx` bis `boards5.tsx`) sind entfernt**; es bleiben `scene/ChessPiece.tsx` und die Tafel für Spiele ohne Tisch. Plan: `docs/spiele/spiele-3d-und-vr.md` (6l).
 
 **Tisch-Baukasten S3e: Domino, Wortgitter und Farbe & Form im Baukasten (28.11.2026, #966, Vorhaben #963):** Mehrstein-Züge als „erstes Plättchen aufs Feld“ mit Wahlknopf für die Wörter bzw. Reihen; Dominosteine als Plättchen. In `tisch3d` erscheinen nur die gerade wählbaren Knöpfe, bei mehr als acht seitenweise. Neue `tisch.ts` mit Vertragstests (Domino über alle vier Varianten). Die VR-App zeichnet die drei Spiele über den Baukasten; die alten Bretter sind entfernt. Plan: `docs/spiele/spiele-3d-und-vr.md` (6k).

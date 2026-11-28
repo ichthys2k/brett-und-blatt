@@ -204,6 +204,19 @@ export interface CupZone {
   label?: string;
 }
 
+// --- Reaktionsspiele (S5, #968) ----------------------------------------------
+
+/**
+ * Glocke in der Tischmitte (Obstglocke): Stelle 0 = läuten. Sie läutet sofort beim Antippen; wer zuerst
+ * kommt, entscheidet der Server nach Eingang. `label` für Bildschirmleser und Hinweise.
+ */
+export interface BellZone {
+  kind: 'bell';
+  id: string;
+  at: [number, number];
+  label?: string;
+}
+
 // --- Kampftisch (S8, #971): Sockel mit Figuren, Helden, Mana ------------------
 
 /**
@@ -239,7 +252,7 @@ export interface ManaZone {
   max: number;
 }
 
-export type Zone = BenchZone | GridZone | PointsZone | RackZone | SupplyZone | ButtonsZone | HandZone | PileZone | StockZone | RowZone | SeatHandZone | TrickZone | ChipsZone | ArenaZone | HeroZone | ManaZone | DiceZone | CupZone;
+export type Zone = BenchZone | GridZone | PointsZone | RackZone | SupplyZone | ButtonsZone | HandZone | PileZone | StockZone | RowZone | SeatHandZone | TrickZone | ChipsZone | ArenaZone | HeroZone | ManaZone | DiceZone | CupZone | BellZone;
 
 /** Aussehen eines Spielsteins; die Darstellung wählt Form und Farbe danach. */
 export interface PieceLook {

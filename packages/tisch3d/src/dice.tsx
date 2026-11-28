@@ -153,3 +153,44 @@ export function CupMesh({ position, lit = false, covering = false, onPress, hove
     </group>
   );
 }
+
+/** Glocke (Obstglocke): Messingkuppel auf einem Fuß mit Knopf; läutet beim Antippen. */
+export function BellMesh({ position, lit = false, onPress, hover }: { position: Vec3; lit?: boolean; onPress?: () => void; hover?: () => void }) {
+  const [on, setOn] = useState(false);
+  const glow = lit || on;
+  return (
+    <group
+      position={position}
+      scale={on && onPress ? 1.08 : 1}
+      onClick={
+        onPress
+          ? (e) => {
+              e.stopPropagation();
+              onPress();
+            }
+          : undefined
+      }
+      onPointerOver={(e) => {
+        if (!onPress) return;
+        e.stopPropagation();
+        setOn(true);
+        hover?.();
+      }}
+      onPointerOut={() => setOn(false)}
+      userData={{ label: 'Glocke läuten' }}
+    >
+      <mesh position={[0, 0.006, 0]}>
+        <cylinderGeometry args={[0.05, 0.055, 0.012, 32]} />
+        <meshStandardMaterial color="#5a3b22" roughness={0.6} />
+      </mesh>
+      <mesh position={[0, 0.032, 0]}>
+        <sphereGeometry args={[0.042, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        <meshStandardMaterial color={glow ? '#ffd76a' : '#d9a441'} metalness={0.7} roughness={0.28} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.35 : 0} />
+      </mesh>
+      <mesh position={[0, 0.078, 0]}>
+        <sphereGeometry args={[0.008, 14, 10]} />
+        <meshStandardMaterial color="#d9a441" metalness={0.7} roughness={0.3} />
+      </mesh>
+    </group>
+  );
+}

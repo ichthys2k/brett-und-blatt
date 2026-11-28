@@ -418,6 +418,20 @@ Stand S3a:
 - **Damit sind alle 31 Spiele mit Brett, Karten, Würfeln oder Plättchen im Baukasten:** drei Brettspiele (S1), 11 Kartenspiele (S4), Drachenspiel (S8) und die übrigen aus S3a–S3f.
 - **Offen:** Spiele ohne Tisch (Eingabe-Spiele, Quiz, Gesellschaftsspiele, Reaktionsspiele) laufen weiter über Tafel und Eingabepult; sie folgen mit S5–S7, S9 und S10.
 
+## 6m. Stand S5 Reaktionsspiele (#968, 28.11.2026)
+
+- **Glocke** (`BellZone`, `tisch3d/src/dice.tsx`): Messingkuppel in der Tischmitte; Stelle 0 = läuten. Sie läutet beim Antippen sofort; wer zuerst kommt, entscheidet der Server nach Eingang (Entscheidung 28.11.2026), es gibt keinen Latenz-Ausgleich.
+- **`tisch.ts` mit Vertragstests:**
+  - Obstglocke: vor jedem Platz der offene Stapel (oberste Karte mit den Früchten) und der verdeckte Stapel, in der Mitte die Glocke; Hinweis „Ziel: n“.
+  - Kartenblitz (Ligretto): in der Mitte die Stapel nach Farbe, davor das eigene Blatt (Kartenblitz-Stapel, offene Reihe, Talon, verdeckte Hand). Karte aus Stapel, Reihe oder Talon auf einen Mittelstapel legen oder auf „Neuer Stapel“; umdrehen = Hand antippen; „Komme nicht weiter“ und „Bereit“ als Knöpfe.
+  - Speed hat seinen Tisch seit S4b.
+- **VR-App und Web-3D:** Beide Spiele laufen am Tisch statt auf der Tafel; im Browser bekommen sie den 3D-Knopf.
+- **Rauchtest:** Fehlschläge nennen jetzt den Grund; mit `RAUCHTEST_FEHLERBILD=<Ordner>` speichert er ein Bild der Seite.
+- **Offen:**
+  - **Fix gefunden!** (`symbol-match`) bleibt vorerst beim Eingabepult: Das Spiel lässt auch ein falsch gezeigtes Symbol zu (es kostet nur die Sperre), das aber nicht in `legalMoves` steht. Der Tisch kann nur Handlungen aus `legalMoves` abbilden und würde mit dem richtigen Symbol die Antwort verraten. Dafür braucht der Baukasten eine Handlung „Symbol zeigen“ mit freier Wahl (Entscheidung nötig).
+  - Beide Hände gleichzeitig bei Kartenblitz (Karte greifen und ablegen mit beiden Händen).
+  - Spielstände der anderen bei Kartenblitz am Tisch.
+
 ## 7. Entscheidungen (Cornelius, 28.11.2026)
 
 | Frage | Entscheidung |

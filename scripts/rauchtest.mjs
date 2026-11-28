@@ -427,8 +427,10 @@ try {
       if (before.join('|') === after.join('|') && undoBefore === undoAfter) problems.push(`${where}: Pfeiltaste + Eingabe hat keinen Zug ausgelöst`);
       const wide = await page3d.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (wide > 1) problems.push(`${where}: rollt waagerecht (${wide} px)`);
-    } catch {
-      problems.push(`${where}: 3D-Tisch erscheint nicht`);
+    } catch (error) {
+      if (process.env.RAUCHTEST_FEHLERBILD) console.log(where, 'Knöpfe:', JSON.stringify(await page3d.locator('button').allTextContents().catch(() => [])), 'Größe:', JSON.stringify(await page3d.evaluate(() => [window.innerWidth, window.innerHeight, document.documentElement.dataset.knsLayout, document.querySelector('.bub-3d-table') ? 'tisch' : 'kein Tisch']).catch(() => null)));
+      if (process.env.RAUCHTEST_FEHLERBILD) await page3d.screenshot({ path: `${process.env.RAUCHTEST_FEHLERBILD}/${id}-3d.png` }).catch(() => {});
+      problems.push(`${where}: 3D-Tisch erscheint nicht (${String(error?.message ?? error).split('\n')[0]})`);
     }
     if (errors.length > 0) problems.push(`${where}: ${errors[0]}`);
     await context.close();
