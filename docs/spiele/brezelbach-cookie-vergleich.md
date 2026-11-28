@@ -143,4 +143,4 @@ Wrinkler, Oma-Apokalypse, Zorn-Kekse (Strafen, Verluste); Börse mit Krediten (S
 
 ## 4. Empfehlung
 
-Reihenfolge: (1) goldene Brezel mit Wechselwirkungen und Ton, (2) Bewohner mit Wirkung, (3) Ostern und Brezelsonntag (nächster Termin Laetare im März), (4) Sauerteig mit Gebäudestufen, (5) Ofendrache. Die ersten beiden sind klein und vertiefen das Bestehende; 3–5 tragen die Langzeitmotivation. Alles Weitere nach dem Probelauf. Die Vorschläge 1–4 aus Abschnitt 3 stehen als Issues mit `status: Idee` im Backlog.
+Reihenfolge: (1) goldene Brezel mit Wechselwirkungen und Ton, (2) Bewohner mit Wirkung, (3) Ostern und Brezelsonntag (nächster Termin Laetare im März), (4) Sauerteig mit Gebäudestufen, (5) Ofendrache. Die ersten beiden sind klein und vertiefen das Bestehende; 3–5 tragen die Langzeitmotivation. Alles Weitere nach dem Probelauf. Die Vorschläge 1–4 aus Abschnitt 3 stehen als Issues mit `status: Idee` im Backlog: Jahreszeiten #927, goldene Brezel #925, Sauerteig #928, Bewohner mit Wirkung #926.
