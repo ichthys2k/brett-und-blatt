@@ -5,7 +5,9 @@
 // Rapier ist Abhängigkeit der XR-App, nicht des Hauptordners: direkt aus ihrem Paketordner.
 import RAPIER from '../apps/xr/node_modules/@dimforge/rapier3d-compat';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { FIREPLACE, GAME_TABLE, ROOM, SIDE_TABLES, TABLES, chairPosition, insideRoom, worldColliders, type ColliderSpec, type Vec3 } from '../apps/xr/src/world';
+import { CHANDELIER, FIREPLACE, FIRE_POSITION, FURNISHINGS, GAME_TABLE, ROOM, SIDE_TABLES, TABLES, WALL_CLOCK, WINDOWS, beforeFireplace, chairPosition, insideRoom, worldColliders, type ColliderSpec, type Vec3 } from '../apps/xr/src/world';
+import { handAngles } from '../apps/xr/src/scene/tavern/WallClock';
+import { candleFlicker, fireFlicker } from '../apps/xr/src/scene/tavern/flicker';
 import { tableToWorld, worldToTable } from '../apps/xr/src/table-frame';
 
 beforeAll(async () => {
@@ -56,9 +58,57 @@ describe('Raumplan der Taverne (T0)', () => {
     for (const t of TABLES) expect(Math.hypot(t.center[0] - FIREPLACE.position[0], t.center[2] - FIREPLACE.position[2])).toBeGreaterThan(t.radius + 0.9);
   });
 
+  it('der Kaminblock steht ganz im Raum, das Feuer in seiner Öffnung', () => {
+    for (const side of [-1, 1]) {
+      const back = beforeFireplace(-FIREPLACE.depth, (side * FIREPLACE.width) / 2);
+      expect(insideRoom(back), `Ecke ${back}`).toBe(true);
+    }
+    const front = beforeFireplace(0);
+    const dist = Math.hypot(FIRE_POSITION[0] - front[0], FIRE_POSITION[2] - front[2]);
+    expect(dist).toBeCloseTo(FIREPLACE.opening.depth / 2, 6);
+  });
+
+  it('Möbel stehen im Raum und nicht in Tischen, Stühlen oder dem Kamin', () => {
+    const floor = FURNISHINGS.filter((f) => f.footprint && f.position[1] === 0);
+    const chairs = SIDE_TABLES.flatMap((t) => t.chairs.map((a) => chairPosition(t, a)));
+    for (const f of floor) {
+      const r = Math.max(...f.footprint!) * 0.8;
+      expect(insideRoom(f.position, Math.min(...f.footprint!) * 0.9), f.model).toBe(true);
+      for (const t of TABLES) expect(Math.hypot(f.position[0] - t.center[0], f.position[2] - t.center[2]), `${f.model} an ${t.id}`).toBeGreaterThan(t.radius + r);
+      for (const c of chairs) expect(Math.hypot(f.position[0] - c[0], f.position[2] - c[2]), `${f.model} an Stuhl`).toBeGreaterThan(r + 0.2);
+      const fire = beforeFireplace(-FIREPLACE.depth / 2);
+      expect(Math.hypot(f.position[0] - fire[0], f.position[2] - fire[2]), f.model).toBeGreaterThan(FIREPLACE.depth / 2 + r);
+    }
+  });
+
+  it('Kleines auf den Tischen liegt auf der Platte', () => {
+    for (const f of FURNISHINGS.filter((x) => !x.footprint && x.position[1] > 0.5)) {
+      const t = TABLES.find((x) => Math.hypot(f.position[0] - x.center[0], f.position[2] - x.center[2]) < x.radius);
+      expect(t, f.model).toBeDefined();
+      expect(f.position[1]).toBeCloseTo(t!.center[1], 6);
+    }
+  });
+
+  it('Fenster, Uhr und Kronleuchter hängen an Wand bzw. Decke', () => {
+    for (const w of WINDOWS) expect(Math.abs(w.center[0]) === ROOM.halfX || Math.abs(w.center[2]) === ROOM.halfZ).toBe(true);
+    expect(Math.abs(WALL_CLOCK.position[2])).toBeGreaterThan(ROOM.halfZ - 0.1);
+    expect(CHANDELIER[1]).toBeGreaterThan(ROOM.height - 0.1);
+  });
+
+  it('Uhrzeiger und Flackern', () => {
+    expect(handAngles(3, 0, 0).hour).toBeCloseTo(Math.PI / 2, 9);
+    expect(handAngles(15, 30, 0).minute).toBeCloseTo(Math.PI, 9);
+    expect(handAngles(0, 0, 45).second).toBeCloseTo((3 * Math.PI) / 2, 9);
+    for (let t = 0; t < 60; t += 0.137) {
+      expect(fireFlicker(t)).toBeGreaterThan(0.7);
+      expect(fireFlicker(t)).toBeLessThan(1.3);
+      expect(candleFlicker(t, 1)).toBeGreaterThan(0.7);
+    }
+  });
+
   it('Kollisionswelt: Boden, Decke, vier Wände, Kamin, Platte und Fuß je Tisch', () => {
     const ids = worldColliders().map((c) => c.id);
-    expect(ids).toEqual(expect.arrayContaining(['boden', 'decke', 'wand-hinten', 'wand-vorn', 'wand-links', 'wand-rechts', 'kamin']));
+    expect(ids).toEqual(expect.arrayContaining(['boden', 'decke', 'wand-hinten', 'wand-vorn', 'wand-links', 'wand-rechts', 'kamin', 'regal-2', 'sessel-0']));
     for (const t of TABLES) expect(ids).toEqual(expect.arrayContaining([`${t.id}-platte`, `${t.id}-fuss`]));
     expect(new Set(ids).size).toBe(ids.length);
   });

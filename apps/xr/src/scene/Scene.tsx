@@ -21,6 +21,7 @@ import { CardTable, cardMoveIndexes, isCardGame } from './cards';
 import { Panel, ReactionBar, type VoiceControls } from './Panel';
 import { Seats, seatAngle, type SeatInfo } from './Seats';
 import { GameTable, TABLE_CENTER, TavernRoom } from './Tavern';
+import { FIRE_POSITION, beforeFireplace } from '../world';
 import { PhysicsLoader } from './PhysicsLoader';
 import { PerfStats } from './PerfStats';
 import { bindHapticSession, pulse } from '../haptics';
@@ -389,7 +390,7 @@ function Backdrop() {
   return (
     <>
       <color attach="background" args={['#1d1510']} />
-      <fog attach="fog" args={['#1d1510', 4, 11]} />
+      <fog attach="fog" args={['#1d1510', 7, 18]} />
     </>
   );
 }
@@ -399,9 +400,17 @@ function DesktopCamera() {
   const camera = useThree((s) => s.camera);
   useEffect(() => {
     // `?blick=raum` (VR-Taverne T0, #907): Übersicht über den ganzen Schankraum, für Bildschirmfotos und Messungen.
-    if (new URLSearchParams(window.location.search).get('blick') === 'raum') {
+    const view = new URLSearchParams(window.location.search).get('blick');
+    if (view === 'raum') {
       camera.position.set(1.2, 2.5, 3.7);
       camera.lookAt(-0.6, 0.6, -1.2);
+      return;
+    }
+    // `?blick=kamin` (T1, #908): nah vor das Feuer.
+    if (view === 'kamin') {
+      const eye = beforeFireplace(1.0, 0.2);
+      camera.position.set(eye[0], 0.85, eye[2]);
+      camera.lookAt(FIRE_POSITION[0], 0.35, FIRE_POSITION[2]);
       return;
     }
     camera.position.set(0, 1.32, 0.25);

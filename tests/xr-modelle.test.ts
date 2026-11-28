@@ -58,3 +58,39 @@ describe('Modelle der VR-App (T0)', () => {
     for (const f of files) expect(readFileSync(join(DIR, f)).includes('EXT_meshopt_compression'), f).toBe(true);
   });
 });
+
+const TEX = 'apps/xr/public/texturen';
+const texFiles = existsSync(TEX) ? readdirSync(TEX) : [];
+const texList = JSON.parse(readFileSync('apps/xr/texturen.json', 'utf8')) as { name: string; dateien: string[]; lizenz: string; quelle: string; titel: string; autor: string }[];
+
+describe('Kacheltexturen der VR-App (T1)', () => {
+  it('jede Datei steht in texturen.json und umgekehrt, nur WebP', () => {
+    expect(texFiles.sort()).toEqual(texList.flatMap((e) => e.dateien).sort());
+    expect(texFiles.every((f) => f.endsWith('.webp'))).toBe(true);
+  });
+
+  it('jeder Eintrag: CC0 mit https-Quelle, Farbe immer dabei, in THIRD_PARTY.md genannt', () => {
+    for (const e of texList) {
+      expect(e.lizenz, e.name).toBe('CC0-1.0');
+      expect(e.quelle).toMatch(/^https:\/\/\S+$/);
+      expect(e.dateien).toContain(`${e.name}-farbe.webp`);
+      expect(third).toContain(`- \`texturen/${e.name}-*.webp\` – `);
+    }
+  });
+
+  it('keine Textur über 1 MB, alle zusammen unter 10 MB', () => {
+    let total = 0;
+    for (const f of texFiles) {
+      const size = statSync(join(TEX, f)).size;
+      total += size;
+      expect(size, f).toBeLessThanOrEqual(1024 * 1024);
+    }
+    expect(total).toBeLessThan(10 * 1024 * 1024);
+  });
+
+  it('die Taverne nutzt nur vorhandene Texturen', () => {
+    const source = readFileSync('apps/xr/src/scene/tavern/materials.ts', 'utf8');
+    const names = /export type TileName = ([^;]+);/.exec(source)![1]!.match(/'([a-z-]+)'/g)!.map((n) => n.slice(1, -1));
+    for (const n of names) expect(texList.map((e) => e.name), n).toContain(n);
+  });
+});

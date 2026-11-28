@@ -4,7 +4,7 @@
  */
 import type { GameMessage } from '@brett-und-blatt/online';
 import catalog from '../../../packages/ui/src/audio/catalog.json';
-import type { XrSoundName } from './sound-names';
+import { XR_AMBIENT, type XrAmbientName, type XrSoundName } from './sound-names';
 
 interface Spec {
   file: string;
@@ -41,6 +41,7 @@ export function setVolume(next: number): void {
   } catch {
     // ohne Speicher nur bis zum Neuladen
   }
+  if (ambientBus && context) ambientBus.gain.setTargetAtTime(volume * AMBIENT_LEVEL, context.currentTime, 0.1);
   for (const fn of listeners) fn();
 }
 
@@ -156,4 +157,96 @@ export function soundsFor(gameId: string, event: GameEvent): XrSoundName[] {
     default:
       return [];
   }
+}
+
+/** Raumklang (T1, #908): eigene Summe, leiser als die Spielklänge und mit der Lautstärke geregelt. */
+const AMBIENT_LEVEL = 0.5;
+let ambientBus: GainNode | null = null;
+
+/** Läuft der Ton (nach der ersten Berührung)? Erst dann lohnt es, Schleifen zu starten. */
+export function audioReady(): boolean {
+  return context !== null && context.state === 'running';
+}
+
+function bus(): GainNode {
+  if (!ambientBus) {
+    ambientBus = context!.createGain();
+    ambientBus.gain.value = volume * AMBIENT_LEVEL;
+    ambientBus.connect(context!.destination);
+  }
+  return ambientBus;
+}
+
+export interface AmbientOptions {
+  /** Ort im Raum; `null` ohne Ort. */
+  at: [number, number, number] | null;
+  gain: number;
+  /** Bis zu diesem Abstand volle Lautstärke, danach leiser (Meter). */
+  refDistance?: number;
+  rolloff?: number;
+  /** Abspielgeschwindigkeit (verschiedene Werte für übereinanderliegende Schleifen). */
+  rate?: number;
+}
+
+function route(node: AudioNode, opts: AmbientOptions): AudioNode {
+  const gain = context!.createGain();
+  gain.gain.value = opts.gain;
+  node.connect(gain);
+  if (!opts.at) {
+    gain.connect(bus());
+    return gain;
+  }
+  const panner = context!.createPanner();
+  panner.panningModel = 'HRTF';
+  panner.distanceModel = 'inverse';
+  panner.refDistance = opts.refDistance ?? 1;
+  panner.rolloffFactor = opts.rolloff ?? 1;
+  panner.positionX.value = opts.at[0];
+  panner.positionY.value = opts.at[1];
+  panner.positionZ.value = opts.at[2];
+  gain.connect(panner).connect(bus());
+  return panner;
+}
+
+/**
+ * Raumklang in Dauerschleife. Die Klänge sind kurz (1–2 s); damit man die Wiederholung nicht hört,
+ * legt die Szene zwei Schleifen mit verschiedener Geschwindigkeit übereinander. Gibt `stop` zurück.
+ */
+export function startLoop(name: XrAmbientName, opts: AmbientOptions): () => void {
+  if (!context) return () => {};
+  let source: AudioBufferSourceNode | null = null;
+  let stopped = false;
+  void load(XR_AMBIENT[name]).then((buffer) => {
+    if (!buffer || !context || stopped) return;
+    source = context.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    // MP3 hat am Anfang und Ende etwas Stille; für eine nahtlose Schleife abschneiden.
+    source.loopStart = Math.min(0.05, buffer.duration / 10);
+    source.loopEnd = Math.max(source.loopStart + 0.1, buffer.duration - 0.05);
+    source.playbackRate.value = opts.rate ?? 1;
+    route(source, opts);
+    source.start(0, source.loopStart + (buffer.duration * (opts.rate ?? 1)) % 0.7);
+  });
+  return () => {
+    stopped = true;
+    try {
+      source?.stop();
+    } catch {
+      // schon gestoppt
+    }
+  };
+}
+
+/** Einmaliger Raumklang an einem Ort (z. B. die Wanduhr zur vollen Stunde). */
+export function playAmbient(name: XrAmbientName, opts: AmbientOptions): void {
+  if (!context || volume <= 0) return;
+  void load(XR_AMBIENT[name]).then((buffer) => {
+    if (!buffer || !context) return;
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = opts.rate ?? 1;
+    route(source, opts);
+    source.start();
+  });
 }

@@ -2,16 +2,17 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import catalog from '../../packages/ui/src/audio/catalog.json' with { type: 'json' };
-import { XR_SOUND_NAMES } from './src/sound-names';
+import { XR_AMBIENT, XR_SOUND_NAMES } from './src/sound-names';
 
 /*
  * Baut die wenigen Klänge der VR-App (#349) unter „klaenge/“ ein. Wie bei der Web-App liegen die
  * Dateien nur im privaten Repo brett-und-blatt-klaenge (ElevenLabs-Lizenz, nie ins öffentliche
  * Repo): gesucht in KLAENGE_DIR oder neben diesem Repo in ../brett-und-blatt-klaenge, Ordner
  * effekte/. Fehlen sie, bleibt die App stumm. Übernommen werden nur die Klänge aus
- * src/sound-names.ts; welche das sind, hat Cornelius für die Web-App ausgewählt.
+ * src/sound-names.ts; welche das sind, hat Cornelius für die Web-App ausgewählt, dazu der Raumklang
+ * der Taverne (`XR_AMBIENT`, T1 #908).
  */
-const files = [...new Set(XR_SOUND_NAMES.map((name) => (catalog as Record<string, { file: string }>)[name]?.file).filter((f): f is string => Boolean(f)))];
+const files = [...new Set([...XR_SOUND_NAMES.map((name) => (catalog as Record<string, { file: string }>)[name]?.file).filter((f): f is string => Boolean(f)), ...Object.values(XR_AMBIENT)])];
 
 export function klaenge(): Plugin {
   let dir = '';

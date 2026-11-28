@@ -4,16 +4,19 @@
 // apps/xr/public/modelle/<name>.glb ab und trägt es in apps/xr/modelle.json und THIRD_PARTY.md ein.
 //
 //   node scripts/xr/modell-uebernehmen.mjs <datei.glb|.gltf> --name hocker --titel "Hocker" \
-//     --autor "Poly Haven" --quelle https://polyhaven.com/a/… --lizenz CC0-1.0 [--max-kb 2048]
+//     --autor "Poly Haven" --quelle https://polyhaven.com/a/… --lizenz CC0-1.0 [--textur 512] [--max-kb 2048]
 //
 // --quelle ist eine https-Adresse oder „eigen:<Pfad>“ für selbst Gebautes (das dann unter CC0 steht).
-// Texturen bleiben, wie sie sind (KTX2 braucht toktx bzw. sharp; kommt mit T1, wenn nötig) – die
-// Größengrenze verhindert, dass große Texturen unbemerkt ins Repo kommen.
+// Texturen (T1, #908): höchstens --textur Bildpunkte Kantenlänge (Standard 1024, für kleine Dinge 512)
+// und als WebP (EXT_texture_webp) über ImageMagick (`magick`); Normalen mit höherer Qualität.
+// KTX2 bräuchte toktx – die Grafikspeicher-Rechnung steht in docs/vr.md.
 import { NodeIO } from '@gltf-transform/core';
-import { EXTMeshoptCompression, KHRMeshQuantization, KHRTextureTransform, KHRMaterialsEmissiveStrength } from '@gltf-transform/extensions';
+import { EXTMeshoptCompression, EXTTextureWebP, KHRMeshQuantization, KHRTextureTransform, KHRMaterialsEmissiveStrength } from '@gltf-transform/extensions';
 import { dedup, flatten, join as joinMeshes, meshopt, prune, weld } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
-import { readFileSync, writeFileSync, statSync, mkdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, statSync, mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -47,16 +50,52 @@ if (!/^[a-z0-9][a-z0-9-]*$/.test(a.name)) fail('--name nur aus Kleinbuchstaben, 
 if (!ALLOWED_LICENSES.includes(a.lizenz)) fail(`Lizenz „${a.lizenz}“ ist nicht erlaubt; nur ${ALLOWED_LICENSES.join(', ')} (Entscheidung 28.11.2026, docs/spiele/vr-taverne.md).`);
 if (!/^https:\/\/\S+$/.test(a.quelle) && !/^eigen:\S+$/.test(a.quelle)) fail('--quelle muss eine https-Adresse oder „eigen:<Pfad>“ sein.');
 const maxKb = Number(a['max-kb'] ?? 2048);
+const texturePx = Number(a.textur ?? 1024);
+if (![256, 512, 1024, 2048].includes(texturePx)) fail('--textur nur 256, 512, 1024 oder 2048.');
+
+/** Größe der Eingabe samt Begleitdateien (glTF mit .bin und Texturen im selben Ordner). */
+function inputSize(path) {
+  if (!path.endsWith('.gltf')) return statSync(path).size;
+  let sum = 0;
+  const walk = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (e.isDirectory()) walk(join(dir, e.name));
+      else sum += statSync(join(dir, e.name)).size;
+    }
+  };
+  walk(dirname(path));
+  return sum;
+}
+
+/** Jede Textur auf höchstens `px` verkleinern und als WebP speichern. */
+function texturesToWebp(doc, px) {
+  const tmp = mkdtempSync(join(tmpdir(), 'bub-textur-'));
+  const normals = new Set(doc.getRoot().listMaterials().map((m) => m.getNormalTexture()).filter(Boolean));
+  let any = false;
+  doc.getRoot().listTextures().forEach((texture, i) => {
+    const image = texture.getImage();
+    if (!image) return;
+    const src = join(tmp, `in-${i}`);
+    const out = join(tmp, `out-${i}.webp`);
+    writeFileSync(src, image);
+    execFileSync('magick', [src, '-resize', `${px}x${px}>`, '-quality', normals.has(texture) ? '92' : '82', '-define', 'webp:method=6', out]);
+    texture.setImage(readFileSync(out)).setMimeType('image/webp').setURI(`textur-${i}.webp`);
+    any = true;
+  });
+  rmSync(tmp, { recursive: true, force: true });
+  if (any) doc.createExtension(EXTTextureWebP).setRequired(true);
+}
 
 await MeshoptDecoder.ready;
 await MeshoptEncoder.ready;
 const io = new NodeIO()
-  .registerExtensions([EXTMeshoptCompression, KHRMeshQuantization, KHRTextureTransform, KHRMaterialsEmissiveStrength])
+  .registerExtensions([EXTMeshoptCompression, EXTTextureWebP, KHRMeshQuantization, KHRTextureTransform, KHRMaterialsEmissiveStrength])
   .registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 const doc = await io.read(resolve(input));
-const before = statSync(resolve(input)).size;
+const before = inputSize(resolve(input));
 // flatten + join fassen Teile mit gleichem Material zu einem Körper zusammen: jeder Körper kostet je Auge einen Zeichenaufruf.
 await doc.transform(dedup(), flatten(), joinMeshes(), weld(), prune(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+texturesToWebp(doc, texturePx);
 doc.getRoot().getAsset().generator = 'Brett & Blatt modell-uebernehmen (glTF Transform)';
 mkdirSync(OUT_DIR, { recursive: true });
 const file = `${a.name}.glb`;

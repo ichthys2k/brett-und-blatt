@@ -1,6 +1,6 @@
 # VR-Taverne – begehbare Taverne mit Körpern, Physik und offenen Tischen
 
-Stand 28.11.2026 (T0 umgesetzt, in Prüfung) · Vorhaben [#906](https://github.com/ichthys2k/brett-und-blatt/issues/906) · Vorgänger: #333, #340, #358, #368, #379 · Doku der heutigen App: [`docs/vr.md`](../vr.md)
+Stand 28.11.2026 (T0 und T1 umgesetzt, in Prüfung; Plattformen ergänzt) · Vorhaben [#906](https://github.com/ichthys2k/brett-und-blatt/issues/906) · Vorgänger: #333, #340, #358, #368, #379 · Doku der heutigen App: [`docs/vr.md`](../vr.md)
 
 ## Wunsch (Cornelius, 28.11.2026)
 
@@ -13,6 +13,7 @@ Stand 28.11.2026 (T0 umgesetzt, in Prüfung) · Vorhaben [#906](https://github.c
 | Woher kommen Modelle und Texturen? | **CC0-Modelle** (z. B. Poly Haven, Kenney, Quaternius) plus eigene gemalte Texturen nach der [Stilbibel](../grafik/STILBIBEL.md). Jede Datei mit Quelle in `THIRD_PARTY.md`. Damit ist die bisherige Regel „keine Fremdmodelle“ für die VR-App aufgehoben – nur CC0, nichts mit Namensnennungs- oder Weitergabepflicht. |
 | Wie groß ist die Taverne? | **Offene Taverne:** eine gemeinsame Taverne, in der jeder Tisch ein Raum ist; man läuft von Tisch zu Tisch. Vorher kommt eine Recherche zu Moderation, Jugendschutz und Datenschutz (T8), weil Schulklassen mitspielen. |
 | Was passiert mit Umgeworfenem? | **Physik nur zum Anfassen.** Der Spielstand bleibt beim Server. Umgefallenes springt beim nächsten Zug oder nach ein paar Sekunden Ruhe an seinen Platz zurück; dazu ein Knopf „Aufräumen“. Das Umwerfen sieht nur, wer es tut; die anderen sehen die Hand und das Gehaltene wie heute (#385). |
+| Wer darf hinein? (Nachtrag 28.11.2026) | **Plattformübergreifend: Web, Handy und VR.** Wer keine Brille hat, läuft im Browser am Rechner oder am Handy genauso durch die Taverne, setzt sich, redet und spielt – mit eigenem Avatar, den die Brillen-Spieler sehen, und umgekehrt. Siehe Abschnitt „Plattformen“. |
 | Wie wird freigegeben? | Vorhaben mit Unter-Issues je Etappe; **T0 ist freigegeben**, die übrigen Schritte gibt Cornelius einzeln frei. |
 
 ## Was es schon gibt (Grundlage)
@@ -30,10 +31,39 @@ Daran ändert der Umbau nichts Grundsätzliches: **Die VR-App kennt weiter keine
 1. **Spielstand gehört dem Server.** Physik ist Darstellung. Ein Zug entsteht nur, wenn eine Figur über einem erlaubten Ziel losgelassen (oder angetippt) wird – genau wie heute. Alles andere, etwa Umwerfen, Schubsen oder Stapeln, bleibt lokal und wird zurückgesetzt.
 2. **Spielen ist ein Angebot, kein Muss.** Man kann herumlaufen, sitzen, reden und zuschauen, ohne einen Platz zu nehmen.
 3. **Quest zuerst.** Ziel sind 72 Bilder pro Sekunde auf der Quest 3 im Browser. Richtwerte: höchstens etwa 150 000 Dreiecke im Blick, 100 Zeichenaufrufe, 2–3 dynamische Lichter mit Schatten, sonst vorberechnetes Licht (Lightmaps). Texturen als KTX2, Modelle als glTF mit meshopt. Gemessen wird in jeder Etappe (Werkzeug aus T0).
-4. **Komfort und Barrierefreiheit.** Teleport und Drehen in Schritten als Standard, stufenloses Gehen zuschaltbar; Sitzen per Knopf; Antippen bleibt überall gleichwertig zum Greifen; alles auch im Browser ohne Brille bedienbar.
-5. **Nichts Verdecktes im Datenkanal.** Wie bei #385: Karten nur als Rückseite, keine Werte, Pakete klein.
-6. **Kinder und Schulklassen.** In der offenen Taverne gelten strengere Standards als im privaten Raum (T8): Sprache nur nach Freigabe, Melden, Abstand halten („Schutzblase“), keine freien Texte.
-7. **Klänge wählt Cornelius aus.** Vorschläge kommen aus dem Klang-Repo bzw. `~/code/PepperMINT/docs/sound_effects_index.md` (z. B. `campfire_crackling`, `torch_ignite`, `footsteps_dungeon`, `click_wooden`, `chest_open`, `coin_multiple`); eingebaut wird nur, was er auswählt. `tavern_ambience` („clinking mugs“) passt wegen der Stilbibel (kein Alkohol) eher nicht oder nur neu erzeugt ohne Krüge.
+4. **Eine Welt für alle Geräte.** Dieselbe App (`apps/xr`) für Brille, Rechner und Handy; dieselbe Taverne, dieselben Avatare, derselbe Datenkanal. Kein Gerät ist Gast zweiter Klasse: was in der Brille geht (laufen, sitzen, reden, Gesten, spielen), geht mit Maus und Tastatur, mit Fingern und mit dem Gamepad auch – nur auf anderem Weg.
+5. **Komfort und Barrierefreiheit.** Teleport und Drehen in Schritten als Standard, stufenloses Gehen zuschaltbar; Sitzen per Knopf; Antippen bleibt überall gleichwertig zum Greifen; alles auch im Browser ohne Brille bedienbar.
+6. **Nichts Verdecktes im Datenkanal.** Wie bei #385: Karten nur als Rückseite, keine Werte, Pakete klein.
+7. **Kinder und Schulklassen.** In der offenen Taverne gelten strengere Standards als im privaten Raum (T8): Sprache nur nach Freigabe, Melden, Abstand halten („Schutzblase“), keine freien Texte.
+8. **Klänge wählt Cornelius aus.** Vorschläge kommen aus dem Klang-Repo bzw. `~/code/PepperMINT/docs/sound_effects_index.md` (z. B. `campfire_crackling`, `torch_ignite`, `footsteps_dungeon`, `click_wooden`, `chest_open`, `coin_multiple`); eingebaut wird nur, was er auswählt. `tavern_ambience` („clinking mugs“) passt wegen der Stilbibel (kein Alkohol) eher nicht oder nur neu erzeugt ohne Krüge.
+
+## Plattformen (Nachtrag 28.11.2026)
+
+> Plane in dein Konzept ein, dass auch Spieler ohne VR-Brille in dieser Welt herumlaufen können sollen. Es soll plattformübergreifend funktionieren: Web, Mobile, VR. (Cornelius, 28.11.2026)
+
+Heute zeigt die VR-App ohne Brille nur einen festen Blick auf den Tisch, und Handy- und Web-Spieler der Web-App erscheinen als Schild am Stuhl. Künftig gilt:
+
+| | VR (Quest) | Web (Rechner) | Handy/Tablet |
+| --- | --- | --- | --- |
+| **Ansicht** | Ich-Sicht in der Brille | Ich-Sicht (wahlweise Schulterblick) im Browserfenster | Ich-Sicht im Quer- und Hochformat, Vollbild |
+| **Laufen** | echtes Gehen, Stick (Teleport/stufenlos) | WASD/Pfeiltasten, Maus zum Umsehen (Pointer Lock), Klick-Teleport | virtueller Stick links, Wischen rechts zum Umsehen, Tippen auf den Boden = Hingehen |
+| **Gamepad** | – | Steuerkreuz/Sticks wie in der Konsolen-Oberfläche (Steam Deck, Fernseher) | ebenso |
+| **Sitzen** | Zeigen + Abzug, in echt hinsetzen | Klick auf einen Stuhl | Tippen auf einen Stuhl |
+| **Hände und Gesten** | Controller/Handtracking | Gestenrad (Taste G): Winken, Zeigen, Daumen hoch, Klatschen; die Figur spielt die Geste | Gestenrad als Knopf |
+| **Greifen und Spielen** | Greifen, Antippen, Physik | Klicken und Ziehen mit der Maus (Figur hängt an einer gedachten Hand vor der Kamera), Antippen | Antippen und Ziehen mit dem Finger |
+| **Sprache** | Mikrofon der Brille | Mikrofon des Rechners | Mikrofon des Handys |
+| **Avatar** | Körper per IK aus Kopf und Händen | Körper aus Lage und Blick; Hände folgen Gesten und Greifen (gerechnete Pose) | wie Web |
+
+**Folgen für die Etappen:**
+- **T2 (Bewegen)** baut die Steuerung für alle drei Plattformen (Tastatur/Maus, Touch-Stick, Gamepad, Brille) über eine gemeinsame Eingabeschicht (`locomotion.ts`: Absicht „vor, seitlich, drehen, springen zum Ziel“ → Bewegung mit Kollision), dazu eine Ich-Sicht-Kamera im Browser.
+- **T3 (Sitzen)**: Hinsetzen per Klick/Tippen; am Spieltisch auf jeder Plattform gleich.
+- **T4 (Avatare)**: Jeder Teilnehmer, auch im Browser und am Handy, hat einen Avatar; ohne Brille rechnet der Client Kopf- und Handposen aus Lage, Blick und Gesten und sendet sie über **denselben Datenkanal** wie die Brille. Damit sehen sich alle gegenseitig.
+- **T5 (Gesten)**: Gestenrad für Web und Handy, das dieselben Gesten auslöst wie die Hände in der Brille.
+- **T6 (Sprechen)**: Sprachchat im Browser und am Handy gibt es schon (#352); er bekommt dieselbe Abstandsdämpfung.
+- **T7 (Physik)**: Greifen mit Maus und Finger über eine „Hand vor der Kamera“; Umwerfen durch Anstoßen beim Ziehen.
+- **T9 (Offene Taverne)**: Alle Plattformen kommen in dieselbe Taverne. Die Web-App bekommt einen Eingang „🏰 Taverne betreten“, der die Taverne öffnet (gleiche Adresse wie die VR-App).
+- **Leistung:** Neben der Quest gilt ein Richtwert fürs Handy (Mittelklasse, 60 Bilder/s): Auflösung anpassen (`dpr` nach Messung), Schatten und Nebel sparsam, Texturen in 512 px auf schwachen Geräten. Messung mit `leistung.mjs` in Handy-Größe kommt in T2 dazu.
+- **Wer nur spielen will**, kann weiter ohne Taverne spielen: die Web-App bleibt, wie sie ist; die Taverne ist ein Angebot.
 
 ## Technik
 
@@ -65,6 +95,7 @@ Reihenfolge: T0 → T1 → T2 → T3 → T4 → T5 → T6 → T7; T8 (Recherche)
 - Licht: Lightmaps, flackerndes Kamin- und Kerzenlicht, warme Farbgebung, Tonemapping; Mixed Reality behält wie heute nur Tisch und Spielsachen.
 - Feuer mit Shader, Funken und Knistern (Klang nach Cornelius' Wahl), leise Raumkulisse und die vorhandene Musik.
 - **Fertig, wenn:** Taverne in VR und im Browser sichtbar, 72 Bilder/s im Messlauf, Bildschirmfotos im PR, alle Modelle mit Quelle.
+- **Stand (28.11.2026):** umgesetzt, Einzelheiten in [`docs/vr.md`](../vr.md) („Die Taverne“). Entscheidungen Cornelius: 13 Modelle und 5 Texturen von Poly Haven geladen (33 MB roh, 6 MB im Repo); Klänge `campfire_crackling`, `fire_roaring`, `rain_gentle`, `clock_wind`; Licht mit **Blender-Lightmaps** (gebacken am 28.11.2026, `node scripts/xr/licht-backen.mjs`). Offen: längere Fassungen der Raumklänge (die vorhandenen sind 1–2 s lang); die Möbel selbst haben noch kein gebackenes Licht (nur Echtzeit und Schattenflecken).
 
 ### T2 (#909) – Bewegen: Laufen, Teleport, Drehen, Kollision
 
