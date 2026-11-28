@@ -9,6 +9,14 @@ import { table as blackPeter } from '@brett-und-blatt/game-black-peter/tisch';
 import { table as elevens } from '@brett-und-blatt/game-elevens/tisch';
 import { table as fourInARow } from '@brett-und-blatt/game-four-in-a-row/tisch';
 import { table as mauMau } from '@brett-und-blatt/game-mau-mau/tisch';
+import { table as uno } from '@brett-und-blatt/game-uno/tisch';
+import { table as skat } from '@brett-und-blatt/game-skat/tisch';
+import { table as doppelkopf } from '@brett-und-blatt/game-doppelkopf/tisch';
+import { table as schafkopf } from '@brett-und-blatt/game-schafkopf/tisch';
+import { table as binokel } from '@brett-und-blatt/game-binokel/tisch';
+import { table as president } from '@brett-und-blatt/game-president/tisch';
+import { table as speed } from '@brett-und-blatt/game-speed/tisch';
+import { table as poker } from '@brett-und-blatt/game-poker/tisch';
 import { table as mill } from '@brett-und-blatt/game-mill/tisch';
 import { table as ticTacToe } from '@brett-und-blatt/game-tic-tac-toe/tisch';
 
@@ -20,13 +28,21 @@ export const TABLES: Record<string, TableOf> = {
 };
 
 /**
- * Kartenspiele mit Tischbeschreibung (S4a): Die Karten kommen aus `tisch.ts`, gezeichnet wird weiter vom
+ * Kartenspiele mit Tischbeschreibung (S4a/S4b, alle 11): Die Karten kommen aus `tisch.ts`, gezeichnet wird weiter vom
  * Kartentisch der VR-App (Fächer an der Hand, Flüge, Greifen), bis er in `tisch3d` umzieht (S4b).
  */
 export const CARD_TABLES: Record<string, TableOf> = {
   'mau-mau': mauMau as TableOf,
   'black-peter': blackPeter as TableOf,
   elevens: elevens as TableOf,
+  uno: uno as TableOf,
+  skat: skat as TableOf,
+  doppelkopf: doppelkopf as TableOf,
+  schafkopf: schafkopf as TableOf,
+  binokel: binokel as TableOf,
+  president: president as TableOf,
+  speed: speed as TableOf,
+  poker: poker as TableOf,
 };
 
 export const hasTable = (gameId: string | null | undefined): boolean => gameId != null && gameId in TABLES;

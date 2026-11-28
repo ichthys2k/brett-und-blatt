@@ -8,7 +8,7 @@
  */
 import { drop, dropTargets, highlighted, isCard, nextSpots, select, spotKey, type CardObject, type PieceLook, type PieceObject, type SelectResult, type Spot, type TableSpec, type Zone } from '@brett-und-blatt/engine';
 import { createContext, useContext, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
-import { CARD_H, CardMesh, cardSpotPosition, fanSlot, rowSlot, seatAngle, seatHandSlot } from './cards';
+import { CARD_H, CardMesh, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
 import { BOARD_TOP, RACK_BASE, RACK_Z, rackColumnX, spotPosition, stepFocus, type FocusDirection, type FocusPoint, type Vec3 } from './layout';
 
 export interface GrabTarget {
@@ -268,13 +268,15 @@ export interface TableViewProps {
   intents?: TableIntents;
   /** Meldet die Auswahl (gewählte Stellen und was gerade leuchtet), z. B. für eine 2D-Leiste der eigenen Hand. */
   onSelection?: (selection: { path: Spot[]; lit: Spot[] }) => void;
+  /** Knöpfe ohne feste Lage im Raum zeigen (VR); `false`, wenn die App sie selbst als 2D-Leiste zeigt (Web). */
+  floatingButtons?: boolean;
   /** Zug mit diesem Index aus `legalMoves` schicken. */
   onMove: (moveIndex: number) => void;
   /** Zugtexte (`moveLabels`) für Bildschirmleser und Hinweise. */
   labels?: readonly string[];
 }
 
-export function TableView({ spec, onMove, labels, intents, onSelection }: TableViewProps) {
+export function TableView({ spec, onMove, labels, intents, onSelection, floatingButtons = true }: TableViewProps) {
   const host = useHost();
   const [path, setPath] = useState<Spot[]>([]);
   const actionsKey = useMemo(() => JSON.stringify(spec.actions), [spec.actions]);
@@ -472,6 +474,13 @@ export function TableView({ spec, onMove, labels, intents, onSelection }: TableV
           .filter(isCard)
           .filter((o) => o.spot.zone === z.id)
           .map((o) => renderCard(o.spot, o.face, rowSlot(z.at, o.spot.at), [0, 0, 0], o.id));
+      case 'trick':
+        return spec.objects
+          .filter(isCard)
+          .filter((o) => o.spot.zone === z.id)
+          .map((o) => renderCard(o.spot, o.face, trickSlot(spec, o.from ?? 0, o.spot.at), [0, seatAngle(o.from ?? 0, spec.seating?.me ?? null, spec.seating?.count ?? 1), 0], o.id));
+      case 'chips':
+        return [<ChipStack key={z.id} position={chipsSpot(z.seat, spec)} amount={z.amount} />];
       case 'seat-hand': {
         const angle = seatAngle(z.seat, spec.seating?.me ?? null, spec.seating?.count ?? 1);
         return [
@@ -600,7 +609,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection }: TableV
         // Belegte Stellen sind selbst antippbar (Stein); Gestell-Ziele sind Spalten, keine Felder.
         if (!zone || zone.kind === 'supply' || (zone.kind !== 'rack' && occupied.has(spotKey(s)))) return null;
         // Karten leuchten selbst (Hand, Stapel, fremde Hand); nur Knöpfe brauchen ein eigenes Ziel.
-        if (zone.kind === 'hand' || zone.kind === 'pile' || zone.kind === 'stock' || zone.kind === 'row' || zone.kind === 'seat-hand') return null;
+        if (zone.kind === 'hand' || zone.kind === 'pile' || zone.kind === 'stock' || zone.kind === 'row' || zone.kind === 'seat-hand' || zone.kind === 'trick' || zone.kind === 'chips') return null;
         const label = labelAt(s);
         if (zone.kind === 'grid') return <Target key={spotKey(s)} position={[spotPosition(zone, s.at)[0], 0.02, spotPosition(zone, s.at)[2]]} size={zone.cell / 3} onPress={() => tap(s)} label={label} hover={host.hover} />;
         if (zone.kind === 'points') {
@@ -615,6 +624,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection }: TableV
           );
         if (zone.kind === 'buttons') {
           const b = zone.buttons[s.at]!;
+          if (!b.at && !floatingButtons) return null;
           const width = b.at ? 0.05 : Math.max(0.07, Math.min(0.2, [...b.label].length * 0.013 + 0.03));
           return <host.Button key={spotKey(s)} label={b.label} position={b.at ?? cardSpotPosition(zone, s.at, spec)!} rotation={[-Math.PI / 3, 0, 0]} width={width} height={0.035} onPress={() => tap(s)} />;
         }

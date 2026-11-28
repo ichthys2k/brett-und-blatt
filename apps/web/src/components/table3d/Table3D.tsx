@@ -330,7 +330,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
             <meshStandardMaterial color="#6b4528" roughness={0.75} />
           </mesh>
           <TableHostProvider value={webHost}>
-            <TableView spec={spec} labels={labels} intents={hub} onSelection={setSelection} onMove={(i) => legalMoves[i] !== undefined && onMove(legalMoves[i])} />
+            <TableView spec={spec} labels={labels} intents={hub} onSelection={setSelection} floatingButtons={false} onMove={(i) => legalMoves[i] !== undefined && onMove(legalMoves[i])} />
           </TableHostProvider>
         </Canvas>
       ) : (
@@ -358,7 +358,11 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
  * Eigene Hand und Knöpfe als 2D-Leiste unter dem Tisch (Plan Abschnitt 2: „Lesbares bleibt 2D“):
  * Karten in voller Schrift, spielbare hervorgehoben; Wahlknöpfe (Wunschfarbe, „Weiter“) daneben.
  */
+/** Ab so vielen Knöpfen (Reizwerte im Skat) zeigt die Leiste nur die ersten und „weitere“ zum Aufklappen. */
+const MANY_CHOICES = 8;
+
 function HandBar({ spec, selection, onTap }: { spec: TableSpec; selection: { path: Spot[]; lit: Spot[] }; onTap: (spot: Spot) => void }) {
+  const [allChoices, setAllChoices] = useState(false);
   const hand = spec.zones.find((z) => z.kind === 'hand');
   const lit = new Set(selection.lit.map(spotKey));
   const picked = new Set(selection.path.map(spotKey));
@@ -388,11 +392,16 @@ function HandBar({ spec, selection, onTap }: { spec: TableSpec; selection: { pat
             </button>
           );
         })}
-        {buttons.map((b) => (
+        {(allChoices || buttons.length <= MANY_CHOICES ? buttons : buttons.slice(0, MANY_CHOICES - 2)).map((b) => (
           <button key={spotKey(b.spot)} type="button" className="bub-3d-choice" onClick={() => onTap(b.spot)}>
             {b.label}
           </button>
         ))}
+        {buttons.length > MANY_CHOICES && (
+          <button type="button" className="bub-3d-choice" aria-expanded={allChoices} onClick={() => setAllChoices((a) => !a)}>
+            {allChoices ? 'weniger' : `… weitere (${buttons.length - (MANY_CHOICES - 2)})`}
+          </button>
+        )}
       </div>
     </div>
   );
