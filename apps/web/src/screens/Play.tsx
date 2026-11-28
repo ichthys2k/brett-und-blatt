@@ -19,7 +19,7 @@ import {
   pickZoneEntryTarget,
   type MoveCarouselItem,
 } from '@brett-und-blatt/ui';
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import type { AlbumSpec } from '@brett-und-blatt/ui';
 import { useInputSettings } from '../lib/inputSettings';
 import { AfterGameBar } from '../components/AfterGameBar';
@@ -30,6 +30,9 @@ import { Replay, canReplay } from '../components/Replay';
 import { usePassRecorder } from '../lib/passRecorder';
 import { setHandView, useHandView, useHandViewChoice } from '../lib/handView';
 import { Button } from '../components/controls';
+import { knsLayout, useBoard3D, useViewportSize } from '@brett-und-blatt/ui';
+import { has3DTable } from '../components/table3d/tables';
+import { Toggle3DButton } from '../components/table3d/Toggle3DButton';
 import { CustomCardsOverlay } from '../components/CustomCardsOverlay';
 import { HowToOverlay } from '../components/HowTo';
 import { MoreMenu } from '../components/MoreMenu';
@@ -53,6 +56,9 @@ import { useGameScene } from '../lib/gameScene';
 import { seatIdentity } from '../lib/seatIdentity';
 import { crestForRoom } from '../lib/crestText';
 import { useWakeLock } from '../lib/useWakeLock';
+
+/** 3D-Modus (Tisch-Baukasten S2, #965): erst beim Einschalten geladen. */
+const Table3D = lazy(() => import('../components/table3d/Table3D'));
 
 export function Play() {
   const [active, setActive] = useState<ActiveGame | null>(() => getActiveGame());
@@ -300,6 +306,18 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   else if (!needsHandover) viewer = humans.length === 1 ? (humans[0] as number) : (actingSeat ?? 'spectator');
   else viewer = revealedFor !== null && revealedFor === turnSeat ? revealedFor : 'spectator';
   const legalMoves = actingSeat !== undefined ? session.legalMoves(actingSeat) : [];
+  // 3D-Modus (Tisch-Baukasten S2, #965): Umschalter je Spiel und Gerät, nicht am Tisch-Bildschirm.
+  // Am Handy nur im Querformat (Plan Abschnitt 2): Im Hochformat bleibt das flache Spielfeld.
+  const viewport3D = useViewportSize();
+  const can3D = has3DTable(info.id) && knsLayout(viewport3D.width, viewport3D.height) === 'landscape';
+  const table3D = useBoard3D(info.id) && can3D && !online?.display && !handOnly;
+  const moveLabels3D = useMemo(() => {
+    if (!table3D) return [];
+    const describe = game.module.describeMove as ((v: unknown, m: unknown) => string) | undefined;
+    const view = session.view(viewer);
+    return legalMoves.map((m, i) => (describe ? describe(view, m) : `Zug ${i + 1}`));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [table3D, session.version, legalMoves.length, viewer]);
   // Online geht der Hinweis nur an den, dessen Platz der Computer übernommen hat.
   const awaySeats = humans.filter((seat) => session.isAway(seat) && (!online || seat === online.yourSeat));
   const publicView = session.view('spectator');
@@ -891,6 +909,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             </footer>
           )}
           {online?.chat && !collapsedSide && <div className={`flex flex-none ${around ? '' : 'ml-auto'}`}>{online.chat(around)}</div>}
+          {can3D && !online?.display && <Toggle3DButton gameId={info.id} />}
           {!online?.display && (
             <Button variant="ghost" className={`px-3 text-lg ${around || (online?.chat && !collapsedSide) ? '' : 'ml-auto'}`} aria-label={t('howto.open')} title={t('howto.open')} onClick={() => { setShowHowTo(true); setSideOpen(false); }}>
               ?
@@ -983,6 +1002,24 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             }}
           />
         )}
+        {table3D ? (
+          <Suspense fallback={<p className="bub-3d-loading">3D-Tisch wird geladen …</p>}>
+            <Table3D
+              gameId={info.id}
+              view={session.view(viewer)}
+              legalMoves={legalMoves}
+              seat={actingSeat !== undefined ? actingSeat : typeof viewer === 'number' ? viewer : null}
+              labels={moveLabels3D}
+              onMove={(move) => {
+                const seat = actingSeat !== undefined ? actingSeat : (typeof viewer === 'number' ? viewer : undefined);
+                if (seat === undefined) return;
+                const ok = session.submit(seat, move);
+                countHumanMove(ok);
+                triggerGamepadHaptic(ok ? 'confirm' : 'error', loadHapticsPref());
+              }}
+            />
+          </Suspense>
+        ) : (
         <ui.Board
           view={session.view(viewer)}
           legalMoves={legalMoves}
@@ -1015,6 +1052,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
               : undefined
           }
         />
+        )}
         {notesOpen && notesSeat !== null && handoverSeat === null && <Notes gameKey={gameKey} seat={notesSeat} owner={noteOwner} onClose={() => setNotesOpen(false)} />}
         {replaying && canReplay(replayData) && (
           <Replay

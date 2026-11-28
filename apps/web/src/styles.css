@@ -637,3 +637,39 @@ body {
     display: none;
   }
 }
+
+/* Tisch-Baukasten S2 (#965): 3D-Modus der Spiele mit Tischbeschreibung */
+.bub-3d-table {
+  position: relative;
+  width: 100%;
+  height: min(78vh, 760px);
+  min-height: 320px;
+  border-radius: 1rem;
+  overflow: hidden;
+  touch-action: none;
+  outline: none;
+}
+.bub-3d-table:focus-visible {
+  box-shadow: 0 0 0 3px var(--color-accent, #e6b450);
+}
+.bub-3d-canvas {
+  width: 100%;
+  height: 100%;
+}
+.bub-3d-loading {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  opacity: 0.8;
+}
+.bub-3d-reset {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.45);
+  color: #fff;
+  font-size: 1.25rem;
+}

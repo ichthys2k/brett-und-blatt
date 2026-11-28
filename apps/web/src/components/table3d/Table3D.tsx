@@ -1,0 +1,341 @@
+/**
+ * 3D-Modus der Web-App (Tisch-Baukasten S2, #965): zeichnet die Tischbeschreibung eines Spiels mit
+ * `packages/tisch3d`. Wird erst beim Einschalten nachgeladen (three.js).
+ * - Kamera „Tischblick“ vom eigenen Platz: rechte Maustaste bzw. zwei Finger drehen, Rad bzw. Spreizen
+ *   zoomt, Doppelklick stellt zurück.
+ * - Spielen: Klick bzw. Tippen auf Ziele, Steine ziehen und ablegen.
+ * - Steuerkreuz und Pfeiltasten: Der Fokus springt räumlich zum nächsten Ziel, A bzw. Eingabe tippt an.
+ * - Bildschirmleser: unsichtbare Zugliste mit den Zugtexten (`describeMove`).
+ */
+import type { TableOf, TableSpec } from '@brett-und-blatt/engine';
+import { TableHostProvider, TableView, type GrabHandle, type GrabOptions, type TableHost, type TableIntent, type TableIntents, type Vec3 } from '@brett-und-blatt/tisch3d';
+import { RACK_Z } from '@brett-und-blatt/tisch3d/layout';
+import { useInputIntent } from '@brett-und-blatt/ui';
+import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { CanvasTexture, Plane, Raycaster, SRGBColorSpace, Vector2, Vector3 } from 'three';
+import { loadTable } from './tables';
+
+export interface Table3DProps {
+  gameId: string;
+  view: unknown;
+  legalMoves: readonly unknown[];
+  /** Platz, dessen Züge gerade gelten (für den eigenen Vorrat); null = nur zuschauen. */
+  seat: number | null;
+  onMove: (move: unknown) => void;
+  labels: readonly string[];
+}
+
+// ---------------------------------------------------------------------------
+// Gastgeber für die Web-App: Greifen mit Maus/Finger, Knöpfe, Schale, kein Umwerfen.
+
+const GRAB_START = 0.004;
+
+/** Greifen: der gegriffene Stein folgt dem Zeiger auf einer gedachten Ebene, Loslassen rastet ein. */
+function useWebGrab(options: GrabOptions): GrabHandle {
+  const [held, setHeld] = useState<{ id: string; x: number; z: number } | null>(null);
+  const opts = useRef(options);
+  opts.current = options;
+  const start = useRef<{ x: number; z: number; moved: boolean } | null>(null);
+  const begin = (id: string, x: number, z: number, event?: { pointerId?: number }) => {
+    // Nur die linke Maustaste bzw. ein Finger greift; die rechte dreht den Blick.
+    if ((event as { button?: number } | undefined)?.button !== undefined && (event as { button: number }).button !== 0) return;
+    start.current = { x, z, moved: false };
+    setHeld({ id, x, z });
+  };
+  const layer = held ? <GrabFollower held={held} setHeld={setHeld} start={start} opts={opts} /> : null;
+  return { held: held && start.current?.moved ? held : null, begin, layer };
+}
+
+function GrabFollower({ held, setHeld, start, opts }: { held: { id: string; x: number; z: number }; setHeld: (h: { id: string; x: number; z: number } | null) => void; start: React.RefObject<{ x: number; z: number; moved: boolean } | null>; opts: React.RefObject<GrabOptions> }) {
+  const { camera, gl } = useThree();
+  useEffect(() => {
+    const el = gl.domElement;
+    const ray = new Raycaster();
+    const wall = opts.current.plane === 'wall';
+    const plane = wall ? new Plane(new Vector3(0, 0, 1), -RACK_Z) : new Plane(new Vector3(0, 1, 0), -0.018);
+    const hit = new Vector3();
+    const point = (e: PointerEvent): [number, number] | null => {
+      const r = el.getBoundingClientRect();
+      ray.setFromCamera(new Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+      if (!ray.ray.intersectPlane(plane, hit)) return null;
+      return wall ? [hit.x, hit.y] : [hit.x, hit.z];
+    };
+    let current = { x: held.x, z: held.z };
+    const move = (e: PointerEvent) => {
+      const p = point(e);
+      if (!p || !start.current) return;
+      if (!start.current.moved && Math.hypot(p[0] - start.current.x, p[1] - start.current.z) < GRAB_START) return;
+      start.current.moved = true;
+      current = { x: wall && opts.current.alongX ? p[0] : p[0], z: p[1] };
+      setHeld({ id: held.id, ...current });
+    };
+    const up = () => {
+      const s = start.current;
+      start.current = null;
+      setHeld(null);
+      if (!s?.moved) return; // ohne Bewegung zählt der Klick (onClick des Steins)
+      const o = opts.current;
+      let best: { id: string | number; d: number } | null = null;
+      for (const t of o.targets(held.id)) {
+        const d = wall && o.alongX ? Math.abs(t.x - current.x) : Math.hypot(t.x - current.x, t.z - current.z);
+        if (d <= o.radius * 1.4 && (!best || d < best.d)) best = { id: t.id, d };
+      }
+      o.onDrop(held.id, best ? best.id : null);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up, { once: true });
+    return () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+    // Nur beim Beginn eines Griffs neu verbinden.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [held.id]);
+  return null;
+}
+
+function labelTexture(text: string): CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 96;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#3f2a18';
+  ctx.fillRect(0, 0, 128, 96);
+  ctx.strokeStyle = '#e6b450';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(3, 3, 122, 90);
+  ctx.fillStyle = '#f6ead2';
+  ctx.font = '600 56px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 64, 50);
+  const t = new CanvasTexture(canvas);
+  t.colorSpace = SRGBColorSpace;
+  return t;
+}
+
+function WebButton({ label, position, rotation, width = 0.06, height = 0.04, onPress }: { label: string; position: Vec3; rotation?: Vec3; width?: number; height?: number; onPress: () => void }) {
+  const map = useMemo(() => labelTexture(label), [label]);
+  return (
+    <mesh
+      position={position}
+      rotation={rotation}
+      onClick={(e: ThreeEvent<MouseEvent>) => {
+        e.stopPropagation();
+        onPress();
+      }}
+    >
+      <planeGeometry args={[width, height]} />
+      <meshBasicMaterial map={map} toneMapped={false} />
+    </mesh>
+  );
+}
+
+function WebBowl({ x, z, onGrab, children }: { x: number; z: number; onGrab: (e: { pointerId?: number }) => void; children?: ReactNode }) {
+  return (
+    <group
+      position={[x, 0, z]}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        e.stopPropagation();
+        onGrab(e);
+      }}
+    >
+      <mesh position={[0, 0.02, 0]}>
+        <cylinderGeometry args={[0.04, 0.03, 0.012, 28]} />
+        <meshStandardMaterial color="#a8825a" roughness={0.8} />
+      </mesh>
+      {children}
+    </group>
+  );
+}
+
+const PassThrough = ({ children }: { id: string; children: ReactNode }) => <>{children}</>;
+
+const webHost: TableHost = { useGrab: useWebGrab, Knock: PassThrough, Button: WebButton, Bowl: WebBowl };
+
+// ---------------------------------------------------------------------------
+// Kamera „Tischblick“
+
+interface Framing {
+  azimuth: number;
+  polar: number;
+  radius: number;
+  /** Höhe, auf die die Kamera schaut. */
+  lookY: number;
+}
+
+/** Bildausschnitt nach dem Inhalt: flache Bretter von schräg oben, ein Gestell eher von vorn. */
+export function framingFor(spec: TableSpec): Framing {
+  const rack = spec.zones.find((z) => z.kind === 'rack');
+  if (rack?.kind === 'rack') {
+    const h = rack.rows * rack.cell;
+    return { azimuth: 0, polar: 1.25, radius: Math.max(0.8, h * 2.6), lookY: 0.03 + h / 2 };
+  }
+  return { azimuth: 0, polar: 0.9, radius: 0.95, lookY: 0.04 };
+}
+
+function TableCamera({ resetKey, home }: { resetKey: number; home: Framing }) {
+  const { camera, gl } = useThree();
+  const orbit = useRef({ ...home });
+  useEffect(() => {
+    orbit.current = { ...home };
+  }, [resetKey, home.polar, home.radius, home.lookY]);
+  const homeRef = useRef(home);
+  homeRef.current = home;
+  useEffect(() => {
+    const el = gl.domElement;
+    let drag: { x: number; y: number } | null = null;
+    const touches = new Map<number, { x: number; y: number }>();
+    let pinch: { d: number; mx: number; my: number } | null = null;
+    const clamp = () => {
+      const o = orbit.current;
+      o.polar = Math.min(1.35, Math.max(0.25, o.polar));
+      o.radius = Math.min(1.6, Math.max(0.35, o.radius));
+    };
+    const turn = (dx: number, dy: number) => {
+      orbit.current.azimuth -= dx * 0.008;
+      orbit.current.polar -= dy * 0.006;
+      clamp();
+    };
+    const down = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') {
+        touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (touches.size === 2) {
+          const [a, b] = [...touches.values()];
+          pinch = { d: Math.hypot(a!.x - b!.x, a!.y - b!.y), mx: (a!.x + b!.x) / 2, my: (a!.y + b!.y) / 2 };
+        }
+        return;
+      }
+      if (e.button === 2) drag = { x: e.clientX, y: e.clientY };
+    };
+    const move = (e: PointerEvent) => {
+      if (e.pointerType === 'touch' && touches.has(e.pointerId)) {
+        touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (touches.size === 2 && pinch) {
+          const [a, b] = [...touches.values()];
+          const d = Math.hypot(a!.x - b!.x, a!.y - b!.y);
+          const mx = (a!.x + b!.x) / 2;
+          const my = (a!.y + b!.y) / 2;
+          turn(mx - pinch.mx, my - pinch.my);
+          orbit.current.radius *= pinch.d / Math.max(1, d);
+          clamp();
+          pinch = { d, mx, my };
+        }
+        return;
+      }
+      if (!drag) return;
+      turn(e.clientX - drag.x, e.clientY - drag.y);
+      drag = { x: e.clientX, y: e.clientY };
+    };
+    const up = (e: PointerEvent) => {
+      touches.delete(e.pointerId);
+      if (touches.size < 2) pinch = null;
+      if (e.button === 2) drag = null;
+    };
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      orbit.current.radius *= Math.exp(e.deltaY * 0.001);
+      clamp();
+    };
+    const menu = (e: Event) => e.preventDefault();
+    const reset = () => (orbit.current = { ...homeRef.current });
+    el.addEventListener('pointerdown', down);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    el.addEventListener('wheel', wheel, { passive: false });
+    el.addEventListener('contextmenu', menu);
+    el.addEventListener('dblclick', reset);
+    return () => {
+      el.removeEventListener('pointerdown', down);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      el.removeEventListener('wheel', wheel);
+      el.removeEventListener('contextmenu', menu);
+      el.removeEventListener('dblclick', reset);
+    };
+  }, [gl]);
+  useFrame(() => {
+    const o = orbit.current;
+    camera.position.set(Math.sin(o.azimuth) * Math.sin(o.polar) * o.radius, Math.cos(o.polar) * o.radius + o.lookY, Math.cos(o.azimuth) * Math.sin(o.polar) * o.radius);
+    camera.lookAt(0, o.lookY, 0);
+  });
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+
+/** Kleiner Sender für Steuerkreuz und Pfeiltasten an die Ansicht. */
+function useIntentHub(): TableIntents & { emit: (i: TableIntent) => boolean } {
+  return useMemo(() => {
+    const handlers = new Set<(i: TableIntent) => boolean>();
+    return {
+      subscribe(fn) {
+        handlers.add(fn);
+        return () => handlers.delete(fn);
+      },
+      emit(i) {
+        for (const fn of handlers) if (fn(i)) return true;
+        return false;
+      },
+    };
+  }, []);
+}
+
+export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels }: Table3DProps) {
+  const [table, setTable] = useState<TableOf | null>(null);
+  const [resetKey, setResetKey] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    void loadTable(gameId).then((t) => alive && setTable(() => t));
+    return () => {
+      alive = false;
+    };
+  }, [gameId]);
+  const spec: TableSpec | null = useMemo(() => (table ? table(view, legalMoves, seat) : null), [table, view, legalMoves, seat]);
+  const root = useRef<HTMLDivElement>(null);
+  const hub = useIntentHub();
+  useInputIntent((intent) => {
+    const active = typeof document !== 'undefined' ? document.activeElement : null;
+    if (!root.current || !active || !root.current.contains(active) || active.closest('.bub-3d-moves')) return false;
+    if (intent === 'up' || intent === 'down' || intent === 'left' || intent === 'right' || intent === 'confirm' || intent === 'cancel') return hub.emit(intent);
+    return false;
+  }, 5);
+  return (
+    <div ref={root} className="bub-3d-table" tabIndex={0} aria-label="Spielfeld in 3D. Pfeiltasten wählen ein Ziel, Eingabe setzt.">
+      {spec ? (
+        <Canvas className="bub-3d-canvas" camera={{ fov: 40, near: 0.02, far: 20 }} dpr={[1, 2]}>
+          <color attach="background" args={['#2a1c12']} />
+          <ambientLight intensity={0.55} />
+          <directionalLight position={[0.6, 1.4, 0.9]} intensity={1.6} />
+          <pointLight position={[-0.5, 0.6, -0.4]} intensity={0.6} color="#ffcf8a" />
+          <TableCamera resetKey={resetKey} home={framingFor(spec)} />
+          {/* Tischplatte */}
+          <mesh position={[0, -0.01, 0]} receiveShadow>
+            <cylinderGeometry args={[0.62, 0.62, 0.02, 64]} />
+            <meshStandardMaterial color="#6b4528" roughness={0.75} />
+          </mesh>
+          <TableHostProvider value={webHost}>
+            <TableView spec={spec} labels={labels} intents={hub} onMove={(i) => legalMoves[i] !== undefined && onMove(legalMoves[i])} />
+          </TableHostProvider>
+        </Canvas>
+      ) : (
+        <p className="bub-3d-loading">3D-Tisch wird geladen …</p>
+      )}
+      <button type="button" className="bub-3d-reset" onClick={() => setResetKey((k) => k + 1)} title="Blick zurück auf den eigenen Platz">
+        ⟲
+      </button>
+      {/* Zugliste für Bildschirmleser */}
+      <ul className="bub-3d-moves sr-only" aria-label="Mögliche Züge">
+        {legalMoves.map((m, i) => (
+          <li key={i}>
+            <button type="button" onClick={() => onMove(m)}>
+              {labels[i] ?? `Zug ${i + 1}`}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

@@ -205,6 +205,22 @@ Neues Vorhaben **„Ein Tisch für alle Formate“** mit eigenen Issues; die off
 - **Geprüft:** im Hintergrund-Chromium gegen Bots mit Bildern; Antippen setzt bei allen drei Spielen. Aussehen wie vorher, Kennungen der Steine (`ttt-…`, `vier-…`, `muehle-…`) unverändert, damit Umwerfen und Aufräumen gleich bleiben.
 - **Nicht in der Brille geprüft:** Greifen mit Hand und Strahl.
 
+## 6b. Stand S2 (#965, 28.11.2026)
+
+- **Umschalter:** Knopf „3D“/„2D“ in der Kopfzeile der Partie (`apps/web/src/components/table3d/Toggle3DButton.tsx`). Die Wahl gilt je Spiel und Gerät (`useBoard3D`, derselbe Speicher wie beim Schach-3D-Brett), 2D bleibt Standard.
+  - Nicht am Tisch-Bildschirm und nicht in der Hand-Ansicht.
+  - Am Handy nur im Querformat (`knsLayout`); im Hochformat bleibt das flache Spielfeld.
+- **Welche Spiele:** jedes mit `packages/games/<id>/src/tisch.ts`. Die Web-App findet sie über `import.meta.glob` (`table3d/tables.ts`) und lädt den Tisch erst beim Einschalten. Ein neues Spiel mit `tisch.ts` bekommt den 3D-Modus also von selbst. Schach behält sein eigenes 3D-Brett (`schach3d`, #710).
+- **Ansicht** (`table3d/Table3D.tsx`, nachgeladen, 19 KB plus three.js): `TableView` aus `tisch3d` mit einem Web-Gastgeber.
+  - Greifen: Der Stein folgt dem Zeiger auf einer gedachten Ebene. Loslassen rastet ein, und ohne Bewegung zählt der Klick.
+  - Knöpfe aus einer Canvas-Textur, eine einfache Schale, kein Umwerfen.
+- **Tischblick:** Rechte Maustaste bzw. zwei Finger drehen, Rad bzw. Spreizen zoomt, Doppelklick oder ⟲ stellt zurück. Der Bildausschnitt richtet sich nach dem Inhalt (`framingFor`): Flache Bretter werden schräg von oben gezeigt, ein Gestell von vorn.
+- **Steuerkreuz und Tastatur:** räumlicher Fokus in `tisch3d` (`stepFocus` in `layout.ts`, weißer Ring). Pfeile springen zum nächsten Ziel in der Richtung; der erste Druck landet am Ziel nächst dem eigenen Platz. A bzw. Eingabe tippt an, B bzw. Escape hebt die Auswahl auf.
+- **Bildschirmleser:** unsichtbare Zugliste mit den Zugtexten (`describeMove`) im 3D-Tisch.
+- **Rauchtest:** Jedes Spiel mit `tisch.ts` startet zusätzlich im Querformat in 3D. Geprüft wird: Bild da, Zugliste, Zug per Pfeiltaste und Eingabe, kein waagerechtes Rollen. Im Hochformat darf kein 3D erscheinen.
+- **Geprüft:** in Chromium (Software-Grafik), alle drei Spiele gegen Bots. Klick, Tastatur und Ziehen setzen jeweils.
+- **Offen:** Die Bildrate an einem echten Mittelklasse-Handy im Querformat (Ziel 60 Bilder/s) ist nicht gemessen; das muss Cornelius am Gerät ansehen. Online ist nur über dieselbe `Play.tsx` abgedeckt, nicht eigens geprüft.
+
 ## 7. Entscheidungen (Cornelius, 28.11.2026)
 
 | Frage | Entscheidung |
