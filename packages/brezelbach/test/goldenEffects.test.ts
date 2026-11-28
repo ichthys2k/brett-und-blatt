@@ -15,8 +15,10 @@ import {
   guildDayUntil,
   liveStock,
   mergeBrezelbach,
-  nextGoldenEffect,
-  plannedGoldenEffect,
+  GOLDEN_RAIN_SECONDS,
+  drawGoldenEffect,
+  focusGuild,
+  goldenHash,
   production,
   rise,
   runningBoosts,
@@ -44,27 +46,83 @@ function claimMany(s: BrezelbachState, n: number): BrezelbachState {
   return s;
 }
 
-describe('Goldene Brezel: wechselnde Wirkungen (#925)', () => {
-  it('feste Reihenfolge: Goldsegen, Ofenglut, Flinke Hände, Zunftsegen, dann von vorn', () => {
-    let s = baking();
-    const seen: string[] = [];
-    for (let i = 0; i < 8; i++) {
-      const r = claimGolden(s, 'a', NOW + i * DAY);
-      seen.push(r.effect!);
-      s = r.state;
-    }
-    expect(seen).toEqual([...GOLDEN_EFFECTS, ...GOLDEN_EFFECTS]);
+/** Ein Stand, bei dem die nächste goldene Brezel (jetzt, `NOW`) die gewünschte Wirkung zieht. */
+function readyFor(effect: string, base: BrezelbachState = baking()): BrezelbachState {
+  let s = claimMany(base, 1);
+  for (let n = 1; n < 600; n++) {
+    if (drawGoldenEffect(s, 'a', NOW) === effect) return s;
+    s = claimGolden(s, 'a', NOW - (n + 1) * DAY).state;
+  }
+  throw new Error(`keine Ziehung für ${effect} gefunden`);
+}
+
+describe('Goldene Brezel: Zufall bei der Wirkung (#925, #986)', () => {
+  it('die erste goldene Brezel ist immer ein Goldsegen', () => {
+    for (const device of ['a', 'b', 'xyz']) expect(drawGoldenEffect(baking(), device, NOW)).toBe('gift');
   });
 
-  it('Goldsegen bringt Brezeln, die anderen keine sofort', () => {
+  it('die Ziehung ist reproduzierbar: gleiche Eingabe, gleiche Wirkung, auf jedem Gerät', () => {
+    const s = claimMany(baking(), 3);
+    expect(drawGoldenEffect(s, 'a', NOW)).toBe(drawGoldenEffect(s, 'a', NOW));
+    expect(goldenHash('x')).toBe(goldenHash('x'));
+    expect(goldenHash('x')).not.toBe(goldenHash('y'));
+  });
+
+  it('über viele Brezeln kommen alle sieben Wirkungen vor, keine nimmt überhand', () => {
+    const counts = new Map<string, number>();
+    let s = claimMany(baking(), 1);
+    for (let i = 0; i < 700; i++) {
+      const effect = drawGoldenEffect(s, 'a', NOW + i * DAY);
+      counts.set(effect, (counts.get(effect) ?? 0) + 1);
+      s = claimGolden(s, 'a', NOW + i * DAY).state;
+    }
+    expect([...counts.keys()].sort()).toEqual([...GOLDEN_EFFECTS].sort());
+    for (const n of counts.values()) expect(n).toBeGreaterThan(40);
+  });
+
+  it('verschiedene Geräte ziehen an gleichen Tagen unterschiedlich', () => {
+    const s = claimMany(baking(), 2);
+    const effects = new Set(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((d) => drawGoldenEffect(s, d, NOW)));
+    expect(effects.size).toBeGreaterThan(2);
+  });
+
+  it('Brezelregen bringt zehn Minuten Produktion, Doppelglück startet beide Schübe', () => {
+    const s = claimMany(baking(), 1);
+    const per = production(s, NOW);
+    // Brezelregen und Doppelglück direkt über die Ziehung finden
+    let rain, double;
+    for (let i = 0; i < 400 && !(rain && double); i++) {
+      const at = NOW + i * DAY;
+      const e = drawGoldenEffect(s, 'a', at);
+      if (e === 'rain' && !rain) rain = claimGolden(s, 'a', at);
+      if (e === 'double' && !double) double = claimGolden(s, 'a', at);
+    }
+    expect(rain!.pretzels).toBeCloseTo(per * GOLDEN_RAIN_SECONDS, 4);
+    expect(double!.effect).toBe('double');
+    expect(production(double!.state, NOW + 1000)).toBeGreaterThan(0);
+    expect(boostUntil(double!.state, 'glow')).toBeGreaterThan(0);
+    expect(boostUntil(double!.state, 'hands')).toBeGreaterThan(0);
+  });
+
+  it('Zunftbesuch: eine backende Zunft feiert; ohne backende Zunft wird er zum Goldsegen', () => {
+    const s = baking();
+    expect(focusGuild(s, 'a', NOW)).toBe('baker');
+    expect(focusGuild(createBrezelbach(), 'a', NOW)).toBeNull();
+  });
+
+  it('Goldsegen bringt Brezeln, Ofenglut und Flinke Hände keine sofort', () => {
     const s = baking();
     expect(claimGolden(s, 'a', NOW).pretzels).toBeGreaterThan(0);
-    expect(claimGolden(claimMany(s, 1), 'a', NOW).pretzels).toBe(0);
+    const again = claimMany(s, 1);
+    for (let i = 0; i < 60; i++) {
+      const r = claimGolden(again, 'a', NOW + i * DAY);
+      if (r.effect === 'glow' || r.effect === 'hands') expect(r.pretzels).toBe(0);
+      else if (r.effect === 'gift' || r.effect === 'rain') expect(r.pretzels).toBeGreaterThan(0);
+    }
   });
 
   it('Ofenglut: Produktion ×3 für eine Minute, auch beim Klick-Anteil', () => {
-    const s = claimMany(baking(), 1);
-    expect(plannedGoldenEffect(s)).toBe('glow');
+    const s = readyFor('glow');
     const base = production(s, NOW);
     const r = claimGolden(s, 'a', NOW);
     expect(r.effect).toBe('glow');
@@ -75,7 +133,7 @@ describe('Goldene Brezel: wechselnde Wirkungen (#925)', () => {
   });
 
   it('Flinke Hände: Klickwert ×10 für 20 Sekunden', () => {
-    const s = claimMany(baking(), 2);
+    const s = readyFor('hands');
     const before = clickValue(s, NOW);
     const r = claimGolden(s, 'a', NOW);
     expect(r.effect).toBe('hands');
@@ -84,7 +142,7 @@ describe('Goldene Brezel: wechselnde Wirkungen (#925)', () => {
   });
 
   it('Zunftsegen: die fleißigste Zunft feiert, sonst wird er zum Goldsegen', () => {
-    const s = claimMany(baking(), 3);
+    const s = readyFor('guild');
     const r = claimGolden(s, 'a', NOW);
     expect(r.effect).toBe('guild');
     expect(r.guild).toBe('baker');
@@ -101,13 +159,16 @@ describe('Goldene Brezel: wechselnde Wirkungen (#925)', () => {
   it('ohne Produktion werden Ofenglut und Zunftsegen zum Goldsegen', () => {
     let s = createBrezelbach();
     s = claimGolden(s, 'a', NOW - DAY).state;
-    expect(plannedGoldenEffect(s)).toBe('glow');
-    expect(nextGoldenEffect(s, NOW)).toBe('gift');
-    expect(claimGolden(s, 'a', NOW).pretzels).toBe(50);
+    for (let i = 0; i < 120; i++) {
+      const effect = drawGoldenEffect(s, 'a', NOW + i * 3 * DAY);
+      expect(['gift', 'hands', 'rain', 'double']).toContain(effect);
+      s = claimGolden(s, 'a', NOW + i * 3 * DAY).state;
+    }
   });
 
   it('Kombo: Ofenglut und Zunfttag stapeln sich', () => {
-    let s = startGuildDay(claimMany(baking(), 1), 'a', 'baker', NOW);
+    let s = startGuildDay(readyFor('glow'), 'a', 'baker', NOW);
+    expect(drawGoldenEffect(s, 'a', NOW)).toBe('glow');
     s = claimGolden(s, 'a', NOW).state;
     // Grundertrag ohne Zunfttag und Schub (Stempel wie „Zunfttag“ zählen schon mit).
     const base = production(s);
@@ -115,7 +176,7 @@ describe('Goldene Brezel: wechselnde Wirkungen (#925)', () => {
   });
 
   it('tick zählt die Ofenglut nur, solange sie läuft', () => {
-    let s = claimMany(baking(), 1);
+    let s = readyFor('glow');
     s = tick(s, 'a', NOW).state;
     const base = production(s);
     s = claimGolden(s, 'a', NOW).state;
@@ -125,7 +186,7 @@ describe('Goldene Brezel: wechselnde Wirkungen (#925)', () => {
   });
 
   it('Live-Vorrat rechnet am Ende der Ofenglut neu', () => {
-    let s = claimMany(baking(), 1);
+    let s = readyFor('glow');
     s = tick(s, 'a', NOW).state;
     s = claimGolden(s, 'a', NOW).state;
     expect(liveStock(s, 'a', NOW + 1000).until).toBe(NOW + GLOW_MS);
