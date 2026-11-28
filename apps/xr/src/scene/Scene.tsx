@@ -44,6 +44,7 @@ import { clampOffset, dragOffset, inEdgeZone, nextGrabMode, pinchScale, tableGra
 import { angleDelta, lineAngle, snapYaw, tableFrame, worldToTable } from '../table-frame';
 import { GESTURE_REACTION, GestureTracker, fingerCurls, gesturesEnabled, type Joints, type Vec3 } from '../gestures';
 import { presence } from '../presence';
+import { hands, knockStore } from '../knock';
 import { ControllerThumbs, fingersFromController, isThumbsUp } from '../controller-fingers';
 import { SpatialAudio } from './SpatialAudio';
 import type { VoiceChat } from '@brett-und-blatt/rtc';
@@ -295,6 +296,44 @@ function GestureWatcher({ send }: { send: (m: ClientMessage) => void }) {
   return null;
 }
 
+/**
+ * Hände für das Umwerfen (T7, #914): Lage und Geschwindigkeit jeder Hand in Weltkoordinaten – mit
+ * Handtracking die Zeigefingerspitze, sonst der Griff des Controllers. Ohne Brille leer.
+ */
+function HandProbe() {
+  const gl = useThree((s) => s.gl);
+  const last = useRef(new Map<string, { at: [number, number, number]; t: number }>());
+  useFrame((_, __, frame) => {
+    const session = gl.xr.getSession();
+    const space = gl.xr.getReferenceSpace();
+    const points: { at: [number, number, number]; velocity: [number, number, number] }[] = [];
+    const now = performance.now();
+    if (session && space && frame) {
+      session.inputSources.forEach((source, i) => {
+        let local: { x: number; y: number; z: number } | null = null;
+        if (source.hand) {
+          const joint = source.hand.get('index-finger-tip');
+          const pose = joint ? frame.getJointPose?.(joint, space) : undefined;
+          if (pose) local = pose.transform.position;
+        } else {
+          const grip = gl.xr.getControllerGrip(i);
+          if (grip.visible) local = grip.position;
+        }
+        if (!local) return;
+        const at = originToWorld(local);
+        const key = source.handedness;
+        const before = last.current.get(key);
+        last.current.set(key, { at, t: now });
+        if (!before || now - before.t > 100 || now === before.t) return;
+        const dt = (now - before.t) / 1000;
+        points.push({ at, velocity: [(at[0] - before.at[0]) / dt, (at[1] - before.at[1]) / dt, (at[2] - before.at[2]) / dt] });
+      });
+    }
+    hands.points = points;
+  });
+  return null;
+}
+
 /** Tisch mit den Händen greifen (#387): Griff-Taste an der Tischkante; eine Hand verschiebt und hebt, zwei skalieren. */
 function TableGrab({ origin, mixed, offset, onOffset, onSaveOffset, tableScale, onScale, onSaveScale, yaw, onYaw, onSaveYaw }: { origin: [number, number, number]; mixed: boolean; offset: GrabOffset; onOffset: (o: GrabOffset) => void; onSaveOffset: (o: GrabOffset) => void; tableScale: number; onScale: (k: number) => void; onSaveScale: (k: number) => void; yaw: number; onYaw: (a: number) => void; onSaveYaw: (a: number) => void }) {
   const gl = useThree((s) => s.gl);
@@ -501,6 +540,10 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
   useEffect(() => {
     if (error) pulse('error');
   }, [error]);
+  // Neuer Zug oder neue Runde (T7): Umgeworfenes sofort weg, die Figuren stehen dann ohnehin anders.
+  useEffect(() => {
+    knockStore.clear();
+  }, [game?.version, game?.round, game?.gameId]);
   const { offset, adjust, live, save: saveOffset } = useViewOffset();
   const [, redrawUi] = useState(0);
   useEffect(() => onUiStateChange(() => redrawUi((n) => n + 1)), []);
@@ -611,6 +654,7 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
         <HapticsBridge />
         <HandAnchor />
         <GestureWatcher send={send} />
+        <HandProbe />
         <WristMenu origin={origin} canResign={Boolean(game?.canResign && !game.result)} send={send} />
         <TableGrab origin={origin} yaw={tableYaw} onYaw={setTableYaw} onSaveYaw={saveYaw} mixed={mixed} offset={offset} onOffset={live} onSaveOffset={saveOffset} tableScale={tableScale} onScale={setTableScale} onSaveScale={saveScale} />
         <SpatialAudio seats={seats} scale={scale} voice={voiceChat} />

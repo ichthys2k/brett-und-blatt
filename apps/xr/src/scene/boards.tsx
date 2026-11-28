@@ -7,6 +7,7 @@ import type { GameMessage } from '@brett-und-blatt/online';
 import { useState, type ReactNode } from 'react';
 import { TABLE_CENTER } from './Tavern';
 import { GOLD } from './text';
+import { Knockable } from './Knockable';
 import { Button3D } from './ui3d';
 import { pulse } from '../haptics';
 import { Bowl, movesFor, useGrab } from './grab';
@@ -165,22 +166,26 @@ export function TicTacToeBoard({ game, onMove }: BoardProps) {
         if (seat === null) return null;
         const [x, z] = at(cell);
         const color = win.has(cell) ? GOLD : seat === 0 ? RED : '#2f5d3a';
-        return seat === 0 ? (
-          <group key={cell} position={[x, 0.03, z]} rotation={[0, Math.PI / 4, 0]}>
-            <mesh>
-              <boxGeometry args={[0.09, 0.02, 0.018]} />
-              <meshStandardMaterial color={color} />
-            </mesh>
-            <mesh>
-              <boxGeometry args={[0.018, 0.02, 0.09]} />
-              <meshStandardMaterial color={color} />
-            </mesh>
-          </group>
-        ) : (
-          <mesh key={cell} position={[x, 0.03, z]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.035, 0.009, 12, 32]} />
-            <meshStandardMaterial color={color} />
-          </mesh>
+        return (
+          <Knockable key={cell} id={`ttt-${cell}-${seat}`}>
+            {seat === 0 ? (
+              <group position={[x, 0.03, z]} rotation={[0, Math.PI / 4, 0]}>
+                <mesh>
+                  <boxGeometry args={[0.09, 0.02, 0.018]} />
+                  <meshStandardMaterial color={color} />
+                </mesh>
+                <mesh>
+                  <boxGeometry args={[0.018, 0.02, 0.09]} />
+                  <meshStandardMaterial color={color} />
+                </mesh>
+              </group>
+            ) : (
+              <mesh position={[x, 0.03, z]} rotation={[Math.PI / 2, 0, 0]}>
+                <torusGeometry args={[0.035, 0.009, 12, 32]} />
+                <meshStandardMaterial color={color} />
+              </mesh>
+            )}
+          </Knockable>
         );
       })}
       {moves.map((move, i) =>
@@ -261,8 +266,8 @@ export function FourInARowBoard({ game, onMove }: BoardProps) {
         const col = Math.floor(index / view.rows);
         const row = index % view.rows;
         const pos: [number, number, number] = [colX(col), base + (row + 0.5) * s, 0];
-        return (
-          <mesh key={index} position={pos} rotation={[Math.PI / 2, 0, 0]}>
+        const disc = (
+          <mesh position={pos} rotation={[Math.PI / 2, 0, 0]}>
             <cylinderGeometry args={[s * 0.42, s * 0.42, 0.012, 24]} />
             {seat === null ? (
               <meshStandardMaterial color="#1d1510" />
@@ -271,6 +276,8 @@ export function FourInARowBoard({ game, onMove }: BoardProps) {
             )}
           </mesh>
         );
+        // Nur echte Scheiben lassen sich herausschlagen (T7), die dunklen Löcher bleiben.
+        return seat === null ? <group key={index}>{disc}</group> : <Knockable key={index} id={`vier-${index}-${seat}`}>{disc}</Knockable>;
       })}
       {moves.map((move, i) =>
         move.type === 'drop' ? (
@@ -484,7 +491,9 @@ export function ChessBoard({ game, onMove }: BoardProps) {
                 } else if (selected && targetSquares.includes(square)) choose(square);
               }}
             >
-              <Piece type={piece.type} white={piece.white} />
+              <Knockable id={`schach-${square}-${piece.white ? 'w' : 's'}${piece.type}`}>
+                <Piece type={piece.type} white={piece.white} />
+              </Knockable>
             </group>
           )}
         </group>,

@@ -1,10 +1,12 @@
 /**
  * Lädt die Physik (Rapier, VR-Taverne T0 #907) erst, wenn sie gebraucht wird: sobald eine
  * VR- oder Mixed-Reality-Sitzung läuft oder die Adresse `?physik=1` trägt (zum Ansehen und Messen
- * im Browser). Ohne Brille bleibt das WASM von Rapier (gut 2 MB) so ganz außen vor.
+ * im Browser). Ohne Brille bleibt das WASM von Rapier (gut 2 MB) so ganz außen vor – bis jemand
+ * etwas umwirft (T7, #914).
  */
 import { useXR } from '@react-three/xr';
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useState, useSyncExternalStore } from 'react';
+import { knockStore } from '../knock';
 
 const PhysicsWorld = lazy(() => import('./PhysicsWorld'));
 
@@ -20,7 +22,11 @@ export const physicsProbe = (): boolean => {
 export function PhysicsLoader({ mixed, tableScale }: { mixed: boolean; tableScale: number }) {
   const session = useXR((s) => s.session);
   const probe = physicsProbe();
-  if (!session && !probe) return null;
+  // Auch im Browser nachladen, sobald etwas umgeworfen wird (T7, „👊 Auf den Tisch hauen“).
+  const knocked = useSyncExternalStore((fn) => knockStore.subscribe(fn), () => knockStore.knocked.size > 0);
+  const [needed, setNeeded] = useState(false);
+  if (knocked && !needed) setNeeded(true);
+  if (!session && !probe && !needed) return null;
   return (
     <Suspense fallback={null}>
       <PhysicsWorld mixed={mixed} tableScale={tableScale} probe={probe} />

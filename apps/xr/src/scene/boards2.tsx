@@ -3,6 +3,7 @@
  * Steinbrett, dazu Dame und Mühle. Wie in boards.tsx gilt: Gezeigt wird nur die Sicht,
  * anklickbar sind nur Ziele aus `legalMoves`, geschickt wird der Eintrag selbst.
  */
+import { Knockable } from './Knockable';
 import { useState, type ReactNode } from 'react';
 import { TABLE_CENTER } from './Tavern';
 import { GOLD } from './text';
@@ -51,13 +52,15 @@ function Spot({ x, z, r, onPress, y = 0.019 }: { x: number; z: number; r: number
   );
 }
 
-function Stone({ x, z, r, white, glow = false }: { x: number; z: number; r: number; white: boolean; glow?: boolean }) {
-  return (
+function Stone({ x, z, r, white, glow = false, knockId }: { x: number; z: number; r: number; white: boolean; glow?: boolean; knockId?: string }) {
+  const mesh = (
     <mesh position={[x, 0.016 + r * 0.25, z]} scale={[1, 0.38, 1]}>
       <sphereGeometry args={[r, 20, 12]} />
       <meshStandardMaterial color={white ? LIGHT : DARK} roughness={0.35} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.5 : 0} />
     </mesh>
   );
+  // Steine auf dem Brett lassen sich umwerfen (T7); gehaltene Steine nicht.
+  return knockId ? <Knockable id={knockId}>{mesh}</Knockable> : mesh;
 }
 
 // ---------------------------------------------------------------------------
@@ -135,7 +138,7 @@ function GridBoard({ game, onMove, spec }: BoardProps & { spec: GridSpec }) {
         const white = spec.stone(i);
         if (white === null) return null;
         const [x, z] = at(i);
-        return <Stone key={i} x={x} z={z} r={r} white={white} glow={spec.last === i} />;
+        return <Stone key={i} x={x} z={z} r={r} white={white} glow={spec.last === i} knockId={`stein-${i}-${white ? 'w' : 's'}`} />;
       })}
       {game.legalMoves.map((move, i) => {
         const target = spec.targetOf(move);
@@ -271,16 +274,18 @@ export function CheckersBoard({ game, onMove }: BoardProps) {
               if (movable.has(i)) setSelected(i === selected ? null : i);
             }}
           >
-            <mesh position={[0, 0.024, 0]}>
-              <cylinderGeometry args={[cell * 0.38, cell * 0.4, 0.012, 24]} />
-              <meshStandardMaterial color={piece.seat === 0 ? LIGHT : DARK} roughness={0.4} />
-            </mesh>
-            {piece.king && (
-              <mesh position={[0, 0.036, 0]}>
-                <cylinderGeometry args={[cell * 0.32, cell * 0.36, 0.012, 24]} />
-                <meshStandardMaterial color={GOLD} metalness={0.5} roughness={0.35} />
+            <Knockable id={`dame-${i}-${piece.seat}${piece.king ? 'k' : ''}`}>
+              <mesh position={[0, 0.024, 0]}>
+                <cylinderGeometry args={[cell * 0.38, cell * 0.4, 0.012, 24]} />
+                <meshStandardMaterial color={piece.seat === 0 ? LIGHT : DARK} roughness={0.4} />
               </mesh>
-            )}
+              {piece.king && (
+                <mesh position={[0, 0.036, 0]}>
+                  <cylinderGeometry args={[cell * 0.32, cell * 0.36, 0.012, 24]} />
+                  <meshStandardMaterial color={GOLD} metalness={0.5} roughness={0.35} />
+                </mesh>
+              )}
+            </Knockable>
           </group>
         )}
       </group>,
@@ -445,7 +450,7 @@ export function MillBoard({ game, onMove }: BoardProps) {
               }
             }}
           >
-            <Stone x={x} z={z} r={r} white={seat === 0} glow={p === from || removable.includes(p)} />
+            <Stone x={x} z={z} r={r} white={seat === 0} glow={p === from || removable.includes(p)} knockId={`muehle-${p}-${seat}`} />
           </group>
         );
       })}

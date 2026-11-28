@@ -8,6 +8,8 @@ Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026
 
 ## Nachträge ab 12.11.2026
 
+**VR-Taverne T7: Physik der Spielsachen und Aufräumen (28.11.2026, #914, Vorhaben #906):** Umwerfen als Kopie in der Physik-Welt (`apps/xr/src/knock.ts`, `apps/xr/src/scene/Knockable.tsx`, `KnockedBodies` in `scene/PhysicsWorld.tsx`), Hände `HandProbe` in `scene/Scene.tsx`, „👊 Auf den Tisch hauen“ und „🧹 Aufräumen“ (Leiste, Fenster), automatisches Aufräumen (`isAutoTidy`), Physik bei Bedarf auch im Browser (`PhysicsLoader`). Umwerfbar in `boards.tsx`, `boards2.tsx`, `boards5.tsx`. Test `tests/xr-umwerfen.test.ts`.
+
 **VR-Taverne T6: Sprechen im Raum (28.11.2026, #913, Vorhaben #906):** Stimmen räumlich auch im Browser, vom Kopf der Figur (`remoteHeads` in `apps/xr/src/scene/Meet.tsx`, `scene/SpatialAudio.tsx`), Abschwächung mit dem Abstand und Tischgespräch (`apps/xr/src/voice-room.ts`, Schalter in Fenster und Leiste, `isTableTalk` in `ui-state.ts`), `VoiceChat.setAudible/setDistance/level` in `packages/rtc/src/voice.ts`, Kopfnicken beim Sprechen (`talkNod`, `scene/Avatar.tsx`). Test `tests/xr-sprechen.test.ts`.
 
 **VR-Taverne T5: Hände und Gesten (28.11.2026, #912, Vorhaben #906):** Fingerstellung aus Controller-Tasten und Daumen hoch als 👍 (`apps/xr/src/controller-fingers.ts`, `GestureWatcher` in `scene/Scene.tsx`), Gestenrad für Rechner und Handy (`apps/xr/src/GestureWheel.tsx`, Taste G), Avatare spielen Gesten der anderen und zeigen das Emoji über der Figur (`EMOTE_CLIP`, `scene/Avatar.tsx`, `scene/Meet.tsx`, `scene/Seats.tsx`). Test `tests/xr-handgesten.test.ts`.
