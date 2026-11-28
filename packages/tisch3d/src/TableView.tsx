@@ -454,7 +454,11 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
   const host = useHost();
   const [path, setPath] = useState<Spot[]>([]);
   const actionsKey = useMemo(() => JSON.stringify(spec.actions), [spec.actions]);
-  useEffect(() => setPath([]), [actionsKey]);
+  const [buttonPage, setButtonPage] = useState(0);
+  useEffect(() => {
+    setPath([]);
+    setButtonPage(0);
+  }, [actionsKey]);
   const zones = spec.zones;
   const zoneById = useMemo(() => new Map(zones.map((z) => [z.id, z])), [zones]);
   const { supplies, unordered } = useMemo(() => selectionSets(spec), [spec]);
@@ -494,21 +498,34 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
   };
   const arena = zones.some((z) => z.kind === 'arena');
   const bowlInFront = zones.some((z) => z.kind === 'supply' && z.style === 'bowl' && Math.abs(z.at[0]) < 0.08 && z.at[1] > 0.15);
-  // Knöpfe ohne feste Lage, über alle Knopfgruppen durchgezählt (sonst lägen „Ausspielen“ und „Zug beenden“ übereinander).
-  const floating = new Map<string, number>();
-  for (const z of zones) if (z.kind === 'buttons') z.buttons.forEach((b, i) => !b.at && floating.set(spotKey({ zone: z.id, at: i }), floating.size));
+  // Knöpfe ohne feste Lage: nur die gerade wählbaren, über alle Knopfgruppen durchgezählt (sonst lägen „Ausspielen“
+  // und „Zug beenden“ übereinander). Sind es mehr als acht (Wortgitter: Wörter zu einem Buchstaben), blättert „weitere“.
+  const litButtons = lit.filter((s) => {
+    const z = zoneById.get(s.zone);
+    return z?.kind === 'buttons' && !z.buttons[s.at]?.at;
+  });
+  const BUTTONS_PER_PAGE = 8;
+  const paged = litButtons.length > BUTTONS_PER_PAGE;
+  const perPage = paged ? BUTTONS_PER_PAGE - 1 : BUTTONS_PER_PAGE;
+  const pages = Math.max(1, Math.ceil(litButtons.length / perPage));
+  const pageNow = buttonPage % pages;
+  const visibleButtons = litButtons.slice(pageNow * perPage, pageNow * perPage + perPage);
+  const floating = new Map(visibleButtons.map((s, i) => [spotKey(s), i] as const));
+  const floatCount = visibleButtons.length + (paged ? 1 : 0);
+  /** Lage des Knopfs mit Rang `rank` unter den sichtbaren. */
+  const floatSlot = (rank: number): Vec3 => {
+    if (arena) return [-0.44, 0.05, -0.12 + rank * 0.05];
+    const p = buttonSlot(rank, floatCount);
+    // Steht vorn eine Schale (Go, Reversi), rücken die Knöpfe neben sie.
+    return bowlInFront ? [p[0] + 0.12 + (floatCount - 1) * 0.06, p[1], p[2]] : p;
+  };
   /** Lage einer Stelle auf dem Kampftisch (Sockel, Held, Knöpfe als Spalte links neben den Sockeln), sonst `null`. */
   const arenaPos = (zone: Zone, at: number): Vec3 | null => {
     if (zone.kind === 'arena') return arenaSlot(zone, at, spec);
     if (zone.kind === 'hero') return heroSpot(zone, spec);
     if (zone.kind === 'dice') return dieSpot(zone, at);
     if (zone.kind === 'cup') return [zone.at[0], 0, zone.at[1]];
-    if (zone.kind === 'buttons' && arena && !zone.buttons[at]?.at) return [-0.44, 0.05, -0.12 + (floating.get(spotKey({ zone: zone.id, at })) ?? 0) * 0.05];
-    if (zone.kind === 'buttons' && !zone.buttons[at]?.at) {
-      const p = buttonSlot(floating.get(spotKey({ zone: zone.id, at })) ?? at, floating.size);
-      // Steht vorn eine Schale (Go, Reversi), rücken die Knöpfe neben sie.
-      return bowlInFront ? [p[0] + 0.12 + (floating.size - 1) * 0.06, p[1], p[2]] : p;
-    }
+    if (zone.kind === 'buttons' && !zone.buttons[at]?.at) return floatSlot(floating.get(spotKey({ zone: zone.id, at })) ?? 0);
     return null;
   };
   const targetPos = (spot: Spot): Vec3 => {
@@ -528,7 +545,12 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
     const [x, y, z] = zone.kind === 'rack' ? spotPosition(zone, spot.at, true) : occupied.has(key) && !cardSpotPosition(zone, spot.at, spec) && !arenaPos(zone, spot.at) ? spotPosition(zone, spot.at) : targetPos(spot);
     focusPoints.push({ key, x, z: zone.kind === 'rack' ? -y : z });
   };
-  for (const s of lit) addFocus(s);
+  for (const s of lit) {
+    const z = zoneById.get(s.zone);
+    // Knöpfe auf anderen Seiten oder nur in der 2D-Leiste der App sind im 3D-Bild nicht zu sehen und gehören nicht zum Fokus.
+    if (z?.kind === 'buttons' && !z.buttons[s.at]?.at && (!floatingButtons || !floating.has(spotKey(s)))) continue;
+    addFocus(s);
+  }
   // Ist schon etwas gewählt, führt das Steuerkreuz nur zu dessen Zielen (und zurück zur Wahl), nicht zu anderen
   // eigenen Figuren – sonst landet „Pfeil, Eingabe“ beim Vierer-Schach auf dem nächsten Bauern statt am Ziel.
   if (path.length === 0) for (const k of starts) addFocus(parse(k));
@@ -928,12 +950,13 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
           );
         if (zone.kind === 'buttons') {
           const b = zone.buttons[s.at]!;
-          if (!b.at && !floatingButtons) return null;
+          if (!b.at && (!floatingButtons || !floating.has(spotKey(s)))) return null;
           const width = b.at ? 0.05 : arena ? 0.22 : Math.max(0.07, Math.min(0.2, [...b.label].length * 0.013 + 0.03));
           return <host.Button key={spotKey(s)} label={b.label} position={b.at ?? targetPos(s)} rotation={[-Math.PI / 3, 0, 0]} width={width} height={0.035} onPress={() => tap(s)} />;
         }
         return null;
       })}
+      {paged && floatingButtons && <host.Button label={`weitere ${pageNow + 1}/${pages} ›`} position={floatSlot(visibleButtons.length)} rotation={[-Math.PI / 3, 0, 0]} width={0.16} height={0.035} onPress={() => setButtonPage((p) => p + 1)} />}
     </group>
   );
 }

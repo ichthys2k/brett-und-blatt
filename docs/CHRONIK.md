@@ -8,6 +8,8 @@ Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026
 
 ## Nachträge ab 12.11.2026
 
+**Tisch-Baukasten S3e: Domino, Wortgitter und Farbe & Form im Baukasten (28.11.2026, #966, Vorhaben #963):** Mehrstein-Züge als „erstes Plättchen aufs Feld“ mit Wahlknopf für die Wörter bzw. Reihen; Dominosteine als Plättchen. In `tisch3d` erscheinen nur die gerade wählbaren Knöpfe, bei mehr als acht seitenweise. Neue `tisch.ts` mit Vertragstests (Domino über alle vier Varianten). Die VR-App zeichnet die drei Spiele über den Baukasten; die alten Bretter sind entfernt. Plan: `docs/spiele/spiele-3d-und-vr.md` (6k).
+
 **Tisch-Baukasten S3d: Teiler-Duell und Grafschaft im Baukasten (28.11.2026, #966, Vorhaben #963):** Plättchen (`TileObject`, quadratisch oder sechseckig, mit Besitzerrand) und Plättchenbank (`BenchZone`) im Baukasten, gezeichnet von `tisch3d/src/tiles.tsx`. Neue `tisch.ts` mit Vertragstests. Die VR-App zeichnet beide Spiele über den Baukasten; die alten Bretter sind entfernt. S3 ist jetzt in S3a–S3f geteilt (Domino, Wortgitter, Farbe & Form folgen als S3e, Schiffe versenken, Paare, Tiefflug als S3f). Plan: `docs/spiele/spiele-3d-und-vr.md` (6j).
 
 **Tisch-Baukasten S3c: Würfelblock, Mäxle und Nicht ärgern! im Baukasten (28.11.2026, #966, Vorhaben #963):** Würfel (`DiceZone`, halten, zudecken, Rollanimation) und Becher (`CupZone`) im Baukasten, gezeichnet von `tisch3d/src/dice.tsx`. Laufbrett mit runder Platte und farbigen Feldern, Spielfigur `peg`. Neue `tisch.ts` mit Vertragstests. Knöpfe ohne feste Lage stehen ab fünf zu dritt je Reihe, und die Web-Kamera fasst Würfeltische weiter. Die VR-App zeichnet die drei Spiele über den Baukasten; die alten Bretter sind entfernt. Plan: `docs/spiele/spiele-3d-und-vr.md` (6i).

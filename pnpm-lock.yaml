@@ -537,6 +537,12 @@ importers:
       '@brett-und-blatt/game-chinese-checkers':
         specifier: workspace:*
         version: link:../../packages/games/chinese-checkers
+      '@brett-und-blatt/game-color-and-shape':
+        specifier: workspace:*
+        version: link:../../packages/games/color-and-shape
+      '@brett-und-blatt/game-dominoes':
+        specifier: workspace:*
+        version: link:../../packages/games/dominoes
       '@brett-und-blatt/game-doppelkopf':
         specifier: workspace:*
         version: link:../../packages/games/doppelkopf
@@ -591,6 +597,9 @@ importers:
       '@brett-und-blatt/game-schafkopf':
         specifier: workspace:*
         version: link:../../packages/games/schafkopf
+      '@brett-und-blatt/game-scrabble':
+        specifier: workspace:*
+        version: link:../../packages/games/scrabble
       '@brett-und-blatt/game-skat':
         specifier: workspace:*
         version: link:../../packages/games/skat

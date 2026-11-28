@@ -43,10 +43,55 @@ function labelTexture(label: string, background: string | null, color: string): 
   return texture;
 }
 
+const PIPS: Record<number, [number, number][]> = {
+  1: [[0.5, 0.5]],
+  2: [[0.28, 0.28], [0.72, 0.72]],
+  3: [[0.28, 0.28], [0.5, 0.5], [0.72, 0.72]],
+  4: [[0.28, 0.28], [0.72, 0.28], [0.28, 0.72], [0.72, 0.72]],
+  5: [[0.28, 0.28], [0.72, 0.28], [0.5, 0.5], [0.28, 0.72], [0.72, 0.72]],
+  6: [[0.28, 0.24], [0.72, 0.24], [0.28, 0.5], [0.72, 0.5], [0.28, 0.76], [0.72, 0.76]],
+};
+
+/** Dominostein: zwei Hälften mit Augen (bis 6), darüber nur die Zahl. Breite 2 : 1. */
+function dominoTexture(a: number, b: number): CanvasTexture {
+  const key = `domino:${a}:${b}`;
+  const hit = textures.get(key);
+  if (hit) return hit;
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#fbf5e6';
+  ctx.fillRect(0, 0, 256, 128);
+  ctx.fillStyle = '#7a6a55';
+  ctx.fillRect(126, 14, 4, 100);
+  ctx.fillStyle = '#1d1510';
+  [a, b].forEach((n, half) => {
+    const pips = PIPS[n];
+    if (pips)
+      for (const [x, y] of pips) {
+        ctx.beginPath();
+        ctx.arc(half * 128 + x * 128, y * 128, 10, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    else {
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '700 64px system-ui, sans-serif';
+      ctx.fillText(String(n), half * 128 + 64, 68);
+    }
+  });
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  textures.set(key, texture);
+  return texture;
+}
+
 /** Ein Plättchen flach in der Ebene; Unterkante bei y = 0. `size`: Kantenlänge bzw. Durchmesser. */
 export function TileMesh({ tile, size, position, rotation, lit = false, selected = false, onPress, hover }: { tile: TileObject; size: number; position: Vec3; rotation?: Vec3; lit?: boolean; selected?: boolean; onPress?: () => void; hover?: () => void }) {
   const [on, setOn] = useState(false);
   const hex = tile.shape === 'hex';
+  const domino = tile.shape === 'domino';
   const glow = lit || on || selected || tile.mark === 'win';
   const r = size / 2;
   return (
@@ -76,6 +121,11 @@ export function TileMesh({ tile, size, position, rotation, lit = false, selected
           <cylinderGeometry args={[r, r, 0.012, 6]} />
           <meshStandardMaterial color={glow ? GOLD : tile.background} roughness={0.8} />
         </mesh>
+      ) : domino ? (
+        <mesh position={[0, 0.006, 0]}>
+          <boxGeometry args={[size * 0.96, 0.012, size * 0.48]} />
+          <meshStandardMaterial color={selected ? '#2f5d3a' : glow ? GOLD : '#fbf5e6'} roughness={0.5} />
+        </mesh>
       ) : (
         <mesh position={[0, 0.006, 0]}>
           <boxGeometry args={[size * 0.92, 0.012, size * 0.92]} />
@@ -83,8 +133,8 @@ export function TileMesh({ tile, size, position, rotation, lit = false, selected
         </mesh>
       )}
       <mesh position={[0, 0.0125, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[size * 0.8, size * 0.8]} />
-        <meshBasicMaterial map={labelTexture(tile.label, hex ? null : tile.background, tile.color ?? '#1d1510')} transparent={hex} toneMapped={false} />
+        <planeGeometry args={domino ? [size * 0.92, size * 0.46] : [size * 0.8, size * 0.8]} />
+        <meshBasicMaterial map={domino && tile.halves ? dominoTexture(tile.halves[0], tile.halves[1]) : labelTexture(tile.label, hex ? null : tile.background, tile.color ?? '#1d1510')} transparent={hex} toneMapped={false} />
       </mesh>
       {tile.ring && (
         <mesh position={[0, 0.0128, 0]} rotation={[-Math.PI / 2, 0, 0]}>

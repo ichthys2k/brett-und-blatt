@@ -26,8 +26,6 @@ export function boardMoveIndexes(gameId: string, moves: unknown[]): Set<number> 
   moves.forEach((m, i) => {
     const t = (m as { type?: string; t?: string }).type ?? (m as { t?: string }).t;
     if (gameId === 'battleship' && t === 'shoot') handled.add(i);
-    if (gameId === 'dominoes' && (t === 'play' || t === 'draw')) handled.add(i);
-    if ((gameId === 'scrabble' || gameId === 'color-and-shape') && (t === 'play' || t === 'place')) handled.add(i);
     if (gameId === 'pairs' && t === 'flip') handled.add(i);
     if (gameId === 'low-flight' && (t === 'draw' || t === 'takeDiscard' || t === 'reveal' || t === 'swap' || t === 'flip')) handled.add(i);
   });

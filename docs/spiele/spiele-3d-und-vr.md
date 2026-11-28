@@ -390,6 +390,22 @@ Stand S3a:
 - **Geprüft:** Vertragstests; Web-3D je drei Züge mit Bild.
 - **Offen:** Plättchen mit Hand greifen und ablegen in VR; Bank mit Säckchen zum Ziehen.
 
+## 6k. Stand S3e Legespiele (#966, 28.11.2026)
+
+- **Mehrstein-Züge über Wahlknöpfe:** Ein Zug mit mehreren Plättchen (Wort, Reihe) ist kein Weg über alle Felder, sondern **erstes Plättchen auf seinen Platz** (Wortgitter: oben links; Farbe & Form: das erste des Zugs). Führen mehrere Züge über denselben Weg, folgt der Wahlknopf mit dem Zugtext (`routeActions`). So bleibt jede Auswahl eindeutig, ohne dass die Darstellung Regeln kennt.
+- **Knöpfe in `tisch3d`:** Nur die gerade wählbaren Knöpfe ohne feste Lage erscheinen, bei mehr als acht seitenweise („weitere 1/n ›“). Das war für das Wortgitter nötig (am Anfang über 17 000 Züge, später meist einige Dutzend je Startfeld) und gilt für alle Baukasten-Spiele.
+- **Dominostein** (`TileObject.shape: 'domino'`, `halves`): zwei Hälften mit Augen bis 6, darüber Zahlen.
+- **`tisch.ts` mit Vertragstests:**
+  - Wortgitter: 15 × 15 Felder, Bänkchen als Bank; erster Buchstabe aufs Startfeld; Tauschen, Passen, Abstimmung über ein Wort als Knöpfe.
+  - Farbe & Form: offenes Raster wächst mit den Plättchen; erstes Plättchen aufs Feld; Tauschen und Passen als Knöpfe.
+  - Domino: Kette als Schlange, Spinner-Äste und Mexican-Train-Reihen darunter, Steine als Bank; Stein auf die Kette legen, bei mehreren Enden Wahl. Der Vertragstest läuft über alle vier Varianten.
+- **VR-App:** Die drei Spiele laufen über den Baukasten; `DominoBoard`, `WordGridBoard` und `ColorShapeBoard` sind entfernt. In `boards4.tsx` bleiben nur `Tile` und `Choices` für Paare finden.
+- **Geprüft:** Vertragstests; Web-3D je drei Züge mit Bild.
+- **Offen:**
+  - Doppelsteine quer legen.
+  - Wertpunkte auf den Buchstaben und Prämienfelder beim Wortgitter.
+  - Wort in VR Buchstabe für Buchstabe legen statt über das Startfeld.
+
 ## 7. Entscheidungen (Cornelius, 28.11.2026)
 
 | Frage | Entscheidung |

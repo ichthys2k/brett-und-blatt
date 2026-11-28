@@ -406,11 +406,19 @@ try {
       const undo = page3d.getByRole('button', { name: /Zug zurück/ }).first();
       const undoBefore = (await undo.count()) > 0 && (await undo.isEnabled());
       await page3d.locator('.bub-3d-table').focus();
-      // Zweimal: Manche Züge brauchen zwei Schritte (Bube, dann Wunschfarbe darüber).
-      for (let k = 0; k < 2; k++) {
+      // Bis zu viermal: Manche Züge brauchen mehrere Schritte (Bube, dann Wunschfarbe; Buchstabe, Startfeld, Wort).
+      for (let k = 0; k < 4; k++) {
         await page3d.keyboard.press('ArrowUp');
         await page3d.keyboard.press('Enter');
         await sleep(1200);
+        if ((await moves.allTextContents()).join('|') !== before.join('|')) break;
+        // Die Wahl unter mehreren Zügen (Wörter, Enden) steht im Web nur in der 2D-Leiste unter dem Tisch.
+        const choice = page3d.locator('.bub-3d-choice').filter({ hasNotText: /Tauschen|Passen|weitere|weniger/ }).first();
+        if ((await choice.count()) > 0 && k > 0) {
+          await choice.click().catch(() => {});
+          await sleep(1200);
+          if ((await moves.allTextContents()).join('|') !== before.join('|')) break;
+        }
       }
       await sleep(1300);
       const after = await moves.allTextContents();

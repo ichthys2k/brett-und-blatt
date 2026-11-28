@@ -13,7 +13,6 @@ import { boardMoveIndexes } from './boards';
 import { BaukastenTable } from './BaukastenTable';
 import { hasTable, tableFor } from '../tables';
 import { BattleshipBoard } from './boards3';
-import { ColorShapeBoard, DominoBoard, WordGridBoard } from './boards4';
 import { LowFlightBoard, PairsBoard, Tafel } from './boards5';
 import { InputDesk } from './input';
 import { CAPTURED_GAMES, CapturedTray } from './Captured';
@@ -719,9 +718,6 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
         {/* Tisch-Baukasten (S1, #964): Tic-Tac-Toe, Vier in einer Reihe, Mühle */}
         {shown && hasTable(shown.gameId) && <BaukastenTable key={`${shown.gameId}-${shown.round}`} game={shown} onMove={moveByValue} />}
         {shown?.gameId === 'battleship' && <BattleshipBoard game={shown} onMove={moveByValue} />}
-        {shown?.gameId === 'dominoes' && <DominoBoard key={`${shown.round}-${shown.version}`} game={shown} onMove={moveByValue} />}
-        {shown?.gameId === 'scrabble' && <WordGridBoard key={`${shown.round}-${shown.version}`} game={shown} onMove={moveByValue} />}
-        {shown?.gameId === 'color-and-shape' && <ColorShapeBoard key={`${shown.round}-${shown.version}`} game={shown} onMove={moveByValue} />}
         {shown?.gameId === 'pairs' && <PairsBoard game={shown} onMove={moveByValue} />}
         {shown?.gameId === 'low-flight' && <LowFlightBoard key={`${shown.round}-${shown.version}`} game={shown} onMove={moveByValue} />}
         {shown && !isBoardGame(shown.gameId) && !isCardGame(shown.gameId) && !hasTable(shown.gameId) && !(playing && inputPlan(playing)) && <Tafel game={shown} />}

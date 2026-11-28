@@ -308,7 +308,9 @@ export interface TileObject {
   kind: 'tile';
   id: string;
   spot: Spot;
-  shape?: 'square' | 'hex';
+  /** `domino`: zwei Hälften nebeneinander (Augenzahlen in `halves`, Schrift `label` für Bildschirmleser). */
+  shape?: 'square' | 'hex' | 'domino';
+  halves?: [number, number];
   label: string;
   background: string;
   color?: string;
