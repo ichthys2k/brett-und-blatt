@@ -1,7 +1,7 @@
 /**
- * VR-App (#350, #358): Die Übersetzer des Kartentischs passen zu den echten Spielständen.
+ * VR-App (#350, #358, S4c #967): Der Kartentisch passt zu den echten Spielständen.
  * Je Kartenspiel werden Partien gespielt; in jedem Schritt muss der Tisch jede eigene Handkarte
- * zeigen und jeder erlaubte Zug entweder am Tisch erreichbar sein oder einen Zugtext fürs 2D-Fenster haben.
+ * zeigen und jeder erlaubte Zug am Tisch erreichbar sein (Karte, Stapel, fremde Hand oder Ansage-Tafel).
  */
 import { describe, expect, it } from 'vitest';
 import type { AnyGameModule } from '../packages/engine/src';
@@ -9,7 +9,8 @@ import { describeMoves, resolveOptions, settleSystemMoves } from '../packages/en
 import type { GameMessage } from '../packages/online/src';
 import { onlineGames } from '../apps/server/src/games';
 import { GAME_CHOICES } from '../apps/xr/src/catalog';
-import { CARD_GAMES, cardMoveIndexes, cardsOfMove, readCardView } from '../apps/xr/src/scene/card-views';
+import { CARD_GAMES, readCardView } from '../apps/xr/src/scene/card-views';
+import { tableFor } from '../apps/xr/src/tables';
 
 function moduleOf(id: string): AnyGameModule {
   const found = onlineGames.find((m) => m.info.id === id);
@@ -55,24 +56,10 @@ describe('VR-Kartentisch', () => {
           expect(view, `${id} Schritt ${step}`).not.toBeNull();
           const handIds = view!.hand.map((c) => c.id);
           expect(new Set(handIds).size).toBe(handIds.length);
-          const handled = cardMoveIndexes(message.legalMoves);
-          message.legalMoves.forEach((move, i) => {
-            const where = `${id} Schritt ${step}: ${JSON.stringify(move)}`;
-            if (!handled.has(i)) {
-              expect(message.moveLabels?.[i], where).toBeTruthy();
-              return;
-            }
-            const cards = cardsOfMove(move);
-            for (const card of cards) expect(handIds, where).toContain(card);
-            if (cards.length === 0) {
-              const index = (move as { index?: number }).index;
-              if (index === undefined) expect(view!.drawFrom, where).toBeUndefined();
-              else {
-                const source = view!.others.find((o) => o.seat === view!.drawFrom);
-                expect(source?.count ?? 0, where).toBeGreaterThan(index);
-              }
-            }
-          });
+          const spec = tableFor(message)!;
+          const handled = new Set(spec.actions.map((a) => a.move));
+          message.legalMoves.forEach((move, i) => expect(handled.has(i), `${id} Schritt ${step}: ${JSON.stringify(move)}`).toBe(true));
+          for (const a of spec.actions) for (const spot of a.path.filter((p) => p.zone === 'hand')) expect(view!.hand.some((c) => c.at === spot.at), id).toBe(true);
           const moves = message.legalMoves;
           if (moves.length === 0) break;
           state = settleSystemMoves(module, module.applyMove(state, seat, moves[(step * 7 + 3) % moves.length]).state);

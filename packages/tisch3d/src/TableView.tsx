@@ -6,7 +6,7 @@
  * Was je Format verschieden ist (Greifen mit Hand oder Maus, Umwerfen, Knöpfe, Vibration), bringt
  * die App als `TableHost` mit. Ursprung ist die Mitte der Tischplatte, +z zeigt zum eigenen Platz.
  */
-import { drop, dropTargets, highlighted, isCard, nextSpots, select, spotKey, type CardObject, type PieceLook, type PieceObject, type SelectResult, type Spot, type TableSpec, type Zone } from '@brett-und-blatt/engine';
+import { drop, dropTargets, highlighted, isCard, nextSpots, select, selectionSets, spotKey, type CardObject, type PieceLook, type PieceObject, type SelectResult, type Spot, type TableSpec, type Zone } from '@brett-und-blatt/engine';
 import { createContext, useContext, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { CARD_H, CardMesh, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
 import { BOARD_TOP, RACK_BASE, RACK_Z, rackColumnX, spotPosition, stepFocus, type FocusDirection, type FocusPoint, type Vec3 } from './layout';
@@ -283,8 +283,8 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
   useEffect(() => setPath([]), [actionsKey]);
   const zones = spec.zones;
   const zoneById = useMemo(() => new Map(zones.map((z) => [z.id, z])), [zones]);
-  const supplies = useMemo(() => new Set(zones.filter((z) => z.kind === 'supply').map((z) => z.id)), [zones]);
-  const lit = useMemo(() => highlighted(spec.actions, path, supplies), [spec.actions, path, supplies]);
+  const { supplies, unordered } = useMemo(() => selectionSets(spec), [spec]);
+  const lit = useMemo(() => highlighted(spec.actions, path, supplies, unordered), [spec.actions, path, supplies, unordered]);
   const litKeys = new Set(lit.map(spotKey));
   const selectionKey = JSON.stringify([path, lit]);
   useEffect(() => {
@@ -293,7 +293,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectionKey]);
   const pathKeys = new Set(path.map(spotKey));
-  const starts = useMemo(() => new Set(nextSpots(spec.actions, []).map(spotKey)), [spec.actions]);
+  const starts = useMemo(() => new Set(nextSpots(spec.actions, [], unordered).map(spotKey)), [spec.actions, unordered]);
   const occupied = new Map(spec.objects.map((o) => [spotKey(o.spot), o]));
   const rack = zones.find((z) => z.kind === 'rack');
 
@@ -308,10 +308,10 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
   const tap = (spot: Spot) => {
     // Gewählte Herkunft nochmals antippen: Auswahl aufheben.
     if (path.length === 1 && spotKey(path[0]!) === spotKey(spot)) return setPath([]);
-    apply(select(spec.actions, path, spot, supplies));
+    apply(select(spec.actions, path, spot, supplies, unordered));
   };
   const labelAt = (spot: Spot): string | undefined => {
-    const r = select(spec.actions, path, spot, supplies);
+    const r = select(spec.actions, path, spot, supplies, unordered);
     return r.kind === 'move' ? labels?.[r.action.move] : undefined;
   };
   const parse = (key: string): Spot => {
@@ -382,22 +382,22 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
           wallCenterY: RACK_BASE + (rack.rows * rack.cell) / 2,
           alongX: true,
           radius: rack.cell * 0.55,
-          targets: (from) => dropTargets(spec.actions, parse(from)).map((s) => ({ id: spotKey(s), x: targetPos(s)[0], z: 0 })),
-          onDrop: (from, to) => to !== null && apply(drop(spec.actions, parse(from), parse(String(to)))),
+          targets: (from) => dropTargets(spec.actions, parse(from), unordered).map((s) => ({ id: spotKey(s), x: targetPos(s)[0], z: 0 })),
+          onDrop: (from, to) => to !== null && apply(drop(spec.actions, parse(from), parse(String(to)), unordered)),
           onTap: (from) => tap(parse(from)),
         }
       : {
           size: floorSize,
           radius: grid?.kind === 'grid' ? grid.cell * 0.42 : 0.03,
-          targets: (from) => dropTargets(spec.actions, parse(from)).map((s) => ({ id: spotKey(s), x: targetPos(s)[0], z: targetPos(s)[2] })),
-          onDrop: (from, to) => to !== null && apply(drop(spec.actions, parse(from), parse(String(to)))),
+          targets: (from) => dropTargets(spec.actions, parse(from), unordered).map((s) => ({ id: spotKey(s), x: targetPos(s)[0], z: targetPos(s)[2] })),
+          onDrop: (from, to) => to !== null && apply(drop(spec.actions, parse(from), parse(String(to)), unordered)),
           onTap: (from) => tap(parse(from)),
         },
   );
   const heldSpot = grab.held ? parse(grab.held.id) : null;
   const heldObject = heldSpot ? occupied.get(spotKey(heldSpot)) : undefined;
   const heldLook: PieceLook | null = heldSpot ? (heldObject && !isCard(heldObject) ? heldObject : ((zoneById.get(heldSpot.zone) as { piece?: PieceLook } | undefined)?.piece ?? null)) : null;
-  const grabbable = (spot: Spot) => starts.has(spotKey(spot)) && path.length <= 1 && dropTargets(spec.actions, spot).length > 0;
+  const grabbable = (spot: Spot) => starts.has(spotKey(spot)) && path.length <= 1 && dropTargets(spec.actions, spot, unordered).length > 0;
 
   /** Ein Objekt an seinem Platz: antippbar, greifbar, umwerfbar. */
   const renderObject = (o: PieceObject, position: Vec3, size: number, extra?: { inRack?: boolean }) => {
@@ -604,7 +604,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
         </mesh>
       )}
       {/* Ziele */}
-      {(grab.held && heldSpot ? dropTargets(spec.actions, heldSpot) : lit).map((s) => {
+      {(grab.held && heldSpot ? dropTargets(spec.actions, heldSpot, unordered) : lit).map((s) => {
         const zone = zoneById.get(s.zone);
         // Belegte Stellen sind selbst antippbar (Stein); Gestell-Ziele sind Spalten, keine Felder.
         if (!zone || zone.kind === 'supply' || (zone.kind !== 'rack' && occupied.has(spotKey(s)))) return null;
