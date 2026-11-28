@@ -937,3 +937,52 @@
   max-width: 7rem;
   text-align: right;
 }
+
+/* Feste (#929 ff.) */
+:root[data-shell='console'] .bzb-fests {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: calc(var(--kns-u) * 2);
+  align-items: start;
+}
+
+:root[data-shell='console'] .bzb-fest {
+  display: grid;
+  gap: var(--kns-u);
+  min-width: 0;
+}
+
+:root[data-shell='console'] .bzb-fest-title {
+  margin: 0;
+  font-size: var(--kns-text-l);
+}
+
+:root[data-shell='console'] .bzb-fest-on .bzb-fest-title::after {
+  content: ' · läuft';
+  color: var(--color-accent);
+  font-size: var(--kns-text-s);
+}
+
+:root[data-shell='console'] .bzb-fest .kns-list-meta {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+:root[data-shell='console'] .bzb-scene-egg {
+  position: absolute;
+  z-index: 2;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-size: max(1.2rem, 3cqw);
+  line-height: 1;
+  transform: translate(-50%, -50%);
+}
+
+:root[data-shell='console'] .bzb-scene-egg:focus-visible {
+  outline: 3px solid var(--color-accent);
+  border-radius: 50%;
+}

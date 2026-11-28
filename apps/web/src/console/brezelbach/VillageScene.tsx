@@ -8,7 +8,19 @@ import { buildingImageUrl, buildingSnowUrl, festiveLayerUrl, villageBackdropUrl,
  * (`villageScene`). Die Szene ist Schmuck; die Liste „Gebäude“ darunter ist die Textfassung. Tippen (oder Controller-A) auf ein
  * Gebäude zeigt unter der Szene Name, Zahl und Ertrag, kauft aber nichts.
  */
-export function VillageScene({ state, name, cats = 0 }: { state: BrezelbachState; name?: string; cats?: number }) {
+/** Acht feste Plätze für die versteckten Ostereier (Prozent der Szene: Mitte x, Mitte y). */
+const EGG_SPOTS: readonly { x: number; y: number }[] = [
+  { x: 12, y: 24 },
+  { x: 30, y: 38 },
+  { x: 47, y: 26 },
+  { x: 66, y: 36 },
+  { x: 86, y: 28 },
+  { x: 22, y: 60 },
+  { x: 56, y: 58 },
+  { x: 80, y: 62 },
+];
+
+export function VillageScene({ state, name, cats = 0, eggs = [], onEgg }: { state: BrezelbachState; name?: string; cats?: number; eggs?: readonly number[]; onEgg?: (spot: number) => void }) {
   const scene = useMemo(() => villageScene(state), [state]);
   const [selected, setSelected] = useState<BuildingId | null>(null);
   // Weihnachtssaison (#887): verschneite Landschaft, verschneite Gebäude und Lichterkette.
@@ -39,6 +51,19 @@ export function VillageScene({ state, name, cats = 0 }: { state: BrezelbachState
             ))}
           </span>
         )}
+        {eggs.map((spot) => (
+          <button
+            key={`egg-${spot}`}
+            type="button"
+            className="bzb-scene-egg"
+            style={{ left: `${EGG_SPOTS[spot]!.x}%`, top: `${EGG_SPOTS[spot]!.y}%` }}
+            data-kns-id={`egg:${spot}`}
+            aria-label="Ein Osterei liegt versteckt im Dorf"
+            onClick={() => onEgg?.(spot)}
+          >
+            <span aria-hidden="true">🥚</span>
+          </button>
+        ))}
         {rankLayer && <img className="bzb-scene-rank" src={rankLayer} alt="" decoding="async" draggable={false} />}
         {scene.map((item) => {
           const building = BUILDINGS.find((b) => b.id === item.id)!;

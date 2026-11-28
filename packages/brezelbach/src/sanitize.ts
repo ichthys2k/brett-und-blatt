@@ -8,8 +8,10 @@ import { GOLDEN_BOOSTS, type GoldenBoost } from './boosts';
 import { FED_DAYS_KEPT, LEVEL_MAX } from './sourdough';
 import { clampStaff } from './away';
 import { cleanBakeryName } from './bakery';
+import { FEST_IDS, type FestId } from './calendar';
+import { FESTIVALS } from './festivals';
 import { REPEAT_MAX, discoveryById, isDiscoveryId } from './tree';
-import { CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, STATE_VERSION, createBrezelbach, pruneDays, pruneHerald, pruneXmas, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
+import { FEST_COUNTS_KEPT, CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, STATE_VERSION, createBrezelbach, pruneDays, pruneHerald, pruneXmas, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
 
 /*
  * Macht aus fremden Daten (Speicher, Abgleich, Hand eines Neugierigen) einen gültigen Stand. Unbekanntes fällt weg,
@@ -75,6 +77,19 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
     if (name !== null) ledger.bakery = { name, at: amount(raw.bakery.at) };
   }
   if (count(raw.bookStamps) > 0) ledger.bookStamps = Math.min(100_000, count(raw.bookStamps));
+  if (isRecord(raw.fest)) {
+    const fest: Partial<Record<FestId, number>> = {};
+    for (const id of FEST_IDS) {
+      const bits = count(raw.fest[id]) & ((1 << FESTIVALS[id].items.length) - 1);
+      if (bits > 0) fest[id] = bits;
+    }
+    if (Object.keys(fest).length > 0) ledger.fest = fest;
+  }
+  if (isRecord(raw.festCounts)) {
+    const counts: Record<string, number> = {};
+    for (const [key, n] of Object.entries(raw.festCounts)) if (/^[a-z]+:\d{4}:[a-z0-9-]+$/.test(key) && count(n) > 0 && Object.keys(counts).length < FEST_COUNTS_KEPT) counts[key] = Math.min(10_000, count(n));
+    if (Object.keys(counts).length > 0) ledger.festCounts = counts;
+  }
   if (amount(raw.knowledge) > 0) ledger.knowledge = amount(raw.knowledge);
   if (isRecord(raw.discoveryLevels)) {
     const levels: Record<string, number> = {};

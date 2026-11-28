@@ -30,6 +30,8 @@ export * from './away';
 export * from './bakery';
 export * from './hinze';
 export * from './tree';
+export * from './calendar';
+export * from './festivals';
 export * from './events';
 export * from './xmas';
 export * from './treats';

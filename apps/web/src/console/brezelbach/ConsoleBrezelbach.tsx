@@ -28,6 +28,11 @@ import {
   canRise,
   hasImported,
   importStart,
+  FESTIVALS,
+  FEST_GUILDS,
+  findHuntEgg,
+  hasFestItem,
+  todaysEggSpots,
   KNOWLEDGE_PER_SEAL,
   knowledgeEarned,
   residentEffectText,
@@ -95,6 +100,7 @@ import { BulkPicker } from './BulkPicker';
 import { GoldenPretzel, useGoldenPretzel } from './GoldenPretzel';
 import { VillageScene } from './VillageScene';
 import { DiscoveryTree } from './DiscoveryTree';
+import { FestSection } from './FestSection';
 import { SourdoughSection } from './SourdoughSection';
 import { AdventCalendar } from './AdventCalendar';
 import { TreatShelf } from './TreatShelf';
@@ -169,6 +175,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const [goldenGot, setGoldenGot] = useState<{ effect: GoldenEffect; pretzels: number; guild?: string } | null>(null);
   const [goldenSound, setGoldenSound] = useState(goldenSoundEnabled);
   const [namedNote, setNamedNote] = useState<string | null>(null);
+  const [festNote, setFestNote] = useState<string | null>(null);
 
   // Stempelbuch (#939): Striche (Stempel des Passes) eintragen, beim Öffnen und wenn sich die Stempel ändern.
   const strokes = strokesOf(state);
@@ -284,6 +291,20 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
     updateBrezelbach((s) => renameBakery(s, device, '', Date.now()));
     passSyncSoon(2000);
     setNamedNote(null);
+  };
+
+  const findEgg = (spot: number) => {
+    let fresh = false;
+    updateBrezelbach((s) => {
+      const r = findHuntEgg(s, device, spot, Date.now());
+      fresh = r.fresh;
+      return r.state;
+    });
+    if (fresh) {
+      sound.play('nh-hoftag');
+      setFestNote(`Gefunden: ${FESTIVALS.ostern.items[FEST_GUILDS.length + spot]?.name ?? 'ein Osterei'}! Es lässt alle Gebäude dauerhaft ein wenig mehr backen.`);
+      passSyncSoon(3000);
+    }
   };
 
   const chooseBulk = (value: BulkChoice) => {
@@ -434,6 +455,12 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
             </KnsBanner>
           )}
 
+          {festNote !== null && (
+            <KnsBanner className="bzb-away" tone="success" title="Fest" onClose={() => setFestNote(null)}>
+              {festNote}
+            </KnsBanner>
+          )}
+
           {namedNote !== null && (
             <KnsBanner className="bzb-away" tone="success" title="Neuer Name" onClose={() => setNamedNote(null)}>
               {namedNote}
@@ -551,7 +578,13 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
 
           {BUILDINGS.some((b) => owned(state, b.id) > 0) && (
             <KnsSection title="Dein Dorf" hint="Jedes Gebäude, das du baust, steht hier.">
-              <VillageScene state={state} name={bakeryName} cats={hinzeCats} />
+              <VillageScene
+                state={state}
+                name={bakeryName}
+                cats={hinzeCats}
+                eggs={todaysEggSpots(now).filter((spot) => !hasFestItem(state, 'ostern', FEST_GUILDS.length + spot))}
+                onEgg={findEgg}
+              />
             </KnsSection>
           )}
 
@@ -682,6 +715,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               </ul>
             </KnsSection>
           )}
+
+          <FestSection state={state} device={device} now={now} />
 
           <KnsSection title="Deine Backstube" hint="Gib ihr einen Namen. Er steht auf der Seite und auf dem Dorfschild und bleibt in deinem Pass – nicht auf dem Server und nicht auf der Klassenkarte.">
             <KnsInfoRow label="Name" value={bakeryName} />
