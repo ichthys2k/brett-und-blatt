@@ -25,6 +25,7 @@ import { isHidden, visibleMembers } from './tavern-guard';
 import { tavernNumber } from '@brett-und-blatt/online';
 import { VoiceChat, type VoiceState } from '@brett-und-blatt/rtc';
 import type { XrSoundName } from './sound-names';
+import { toyStore } from './toys';
 
 const noSubscribe = () => () => {};
 const NO_VOICE: VoiceState = { joined: false, muted: false, silenced: [], speaking: [], error: null };
@@ -316,7 +317,7 @@ export function App() {
           <button type="button" onClick={() => knockStore.bump()} title="Alle Figuren auf dem Tisch hüpfen lassen">
             👊 Auf den Tisch hauen
           </button>
-          <button type="button" onClick={() => knockStore.tidy()}>
+          <button type="button" onClick={() => { knockStore.tidy(); toyStore.tidy(); }}>
             🧹 Aufräumen
           </button>
           <button type="button" onClick={() => { location.hash = ''; setCode(null); }}>

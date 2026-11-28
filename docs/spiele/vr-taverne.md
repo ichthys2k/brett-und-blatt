@@ -220,6 +220,20 @@ Aufgeteilt in **T9a** (öffentliche Taverne betreten, Schutzregeln) und **T9b** 
 - Kleinigkeiten, die den Ort lebendig machen: Bücherregal mit Spielanleitungen, Anschlagtafel mit laufenden Partien, Tür zur Web-App-Lobby.
 - Doku (`docs/vr.md`) neu schreiben, Grenzen aktualisieren.
 
+#### Umgesetzt (28.11.2026)
+
+- **Spielsachen:**
+  - Würfel, Spielkegel und Karten auf den Nebentischen (`apps/xr/src/toys.ts`, `scene/Toys.tsx`).
+  - Still ohne Physik, Antippen wirft und lädt die Physik.
+  - In der Brille Hand-Kugeln als Schieber; „Aufräumen“ legt zurück.
+  - Je Gerät, kein Server.
+- **Anschlagtafel** mit offenen Runden und **Regal** mit allen Anleitungen (`scene/Aushang.tsx`, `notices.ts`).
+- **Doku:** `docs/vr.md` hat jetzt einen Überblick T0–T10 und neue Grenzen.
+- **Messung:** 76 Zeichenaufrufe und 94 600 Dreiecke je Auge im Quest-Nachbau.
+- **Tests:** `tests/xr-spielsachen.test.ts`.
+- **Nicht gebaut:** „Tür zur Web-App-Lobby“. Die Anschlagtafel führt schon in offene Runden, und die Web-App hat die Kachel „Taverne betreten“ (T9b).
+- **Aufgefallen:** Die Platten der Nebentische wirken im Quest-Nachbau (Software-Grafik) sehr dunkel. Das war schon vor T10 so; auf der Quest ansehen.
+
 ## Offene Punkte
 
 - Blender ist auf beiden Rechnern noch zu prüfen (für Lightmaps); sonst Lightmaps mit three beim Bauen.

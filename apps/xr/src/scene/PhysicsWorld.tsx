@@ -12,6 +12,7 @@ import { Box3, Quaternion, Vector3 } from 'three';
 import { REST_MS, TIDY_SECONDS, atRest, knockStore, type Knocked } from '../knock';
 import { isAutoTidy } from '../ui-state';
 import { play } from '../sound';
+import { HandBodies, ToyBodies } from './Toys';
 import { GAME_TABLE, SIDE_TABLES, worldColliders, type Vec3 } from '../world';
 
 /** Schrittweite passend zur Bildrate der Quest (72 Hz); Rapier holt bei langsameren Bildern auf. */
@@ -49,6 +50,9 @@ export default function PhysicsWorld({ mixed, tableScale, probe }: { mixed: bool
         )}
       </RigidBody>
       <KnockedBodies />
+      {/* Spielsachen und Hände (T10, #917): nur in der ganzen Taverne, nicht im Mixed-Reality-Modus. */}
+      {!mixed && <ToyBodies />}
+      <HandBodies />
       {probe &&
         probeDrops().map((p, i) => (
           <RigidBody key={i} position={p} rotation={[0.4 * i, 0.7 * i, 0.2]} colliders="cuboid" restitution={0.3} friction={0.7}>
