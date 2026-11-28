@@ -7,6 +7,11 @@ import {
   stageOf,
   upgradeCost,
   claimGolden,
+  SLOT_MAX,
+  slotCount,
+  slotEligible,
+  slottedUpgrades,
+  toggleSlot,
   glazeFactor,
   stampOverview,
   bakeBook,
@@ -476,6 +481,12 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   // Verbesserungen (#835): freigeschaltete, noch nicht gekaufte, die günstigsten zuerst.
   const upgrades = UPGRADES.filter((u) => upgradeAvailable(state, u)).sort((a, b) => upgradeCost(state, a) - upgradeCost(state, b));
   const boughtUpgrades = UPGRADES.filter((u) => hasUpgrade(state, u.id));
+  // Ehrenplätze (#984): gelegte Verbesserungen zuerst, dann die teuersten, die sich legen lassen.
+  const slotsOpen = slotCount(state);
+  const slotted = slottedUpgrades(state);
+  const slotCandidates = UPGRADES.filter((u) => slotEligible(state, u.id))
+    .sort((a, b) => Number(slotted.includes(b.id)) - Number(slotted.includes(a.id)) || b.cost - a.cost)
+    .slice(0, 14);
   const guildKey = guildDays.map(({ guild }) => `${guild.id}:${guildDayUntil(state, guild.id)}`).join(',');
   useEffect(() => {
     if (!guildKey) return;
@@ -719,6 +730,41 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               {upgrades.length > UPGRADES_SHOWN && <p className="bzb-hidden">… und {upgrades.length - UPGRADES_SHOWN} weitere.</p>}
               {boughtUpgrades.length > 0 && (
                 <p className="bzb-hidden">{boughtUpgrades.length > 10 ? `Gekauft: ${boughtUpgrades.length} Verbesserungen.` : `Gekauft: ${boughtUpgrades.map((u) => u.name).join(', ')}.`}</p>
+              )}
+            </KnsSection>
+          )}
+
+          {slotsOpen > 0 && (
+            <KnsSection
+              title="Ehrenplätze"
+              hint={`Eine Verbesserung auf einem Ehrenplatz bleibt dauerhaft, auch nach dem Aufstieg. ${slotted.length} von ${slotsOpen} Plätzen belegt (höchstens ${SLOT_MAX}). Umlegen geht jederzeit, ohne Kosten.`}
+            >
+              {slotCandidates.length === 0 ? (
+                <p className="bzb-hidden">Kauf eine Klick- oder Gebäude-Verbesserung, dann kannst du sie hier auf einen Ehrenplatz legen.</p>
+              ) : (
+                <KnsList className="bzb-upgrades">
+                  {slotCandidates.map((u) => {
+                    const on = slotted.includes(u.id);
+                    const full = !on && slotted.length >= slotsOpen;
+                    const building = BUILDINGS.find((b) => b.id === u.building);
+                    return (
+                      <KnsListItem
+                        key={u.id}
+                        focusId={`slot:${u.id}`}
+                        leading={building ? buildingArt(building) : <BrezelbachArt kind="pretzel" />}
+                        title={u.name}
+                        meta={u.text}
+                        trailing={<span className={on ? 'bzb-price' : 'bzb-price bzb-price-short'}>{on ? '📌 liegt hier' : full ? 'Plätze voll' : 'auf einen Platz legen'}</span>}
+                        onActivate={() => {
+                          updateBrezelbach((s) => toggleSlot(s, device, u.id, Date.now()));
+                          passSyncSoon(3000);
+                        }}
+                        disabled={full}
+                        label={on ? `${u.name} vom Ehrenplatz nehmen: ${u.text}` : full ? `${u.name}: alle Ehrenplätze sind belegt` : `${u.name} auf einen Ehrenplatz legen, damit sie jeden Aufstieg überdauert: ${u.text}`}
+                      />
+                    );
+                  })}
+                </KnsList>
               )}
             </KnsSection>
           )}
