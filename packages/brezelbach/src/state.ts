@@ -130,6 +130,8 @@ export interface DeviceLedger {
   bookStamps?: number;
   /** Warteschlange des Entdeckungsbaums (#954): Kennungen in der Reihenfolge, `at` = Zeitpunkt der letzten Änderung (die jüngste gilt). */
   queue?: { ids: string[]; at: number };
+  /** Dauerhafte Prozent je Gebäudeart aus den Zutaten des Hofs (H4); die Seite trägt sie ein, größerer Wert gewinnt, bleibt beim Aufstieg. */
+  hofBoost?: Partial<Record<BuildingId, number>>;
   /** Dauerhafte Verbesserungsplätze (#984): Kennungen gekaufter Klick- oder Gebäude-Verbesserungen, die jeden Aufstieg überdauern; `at` = Zeitpunkt der letzten Änderung (die jüngste gilt). */
   slots?: { ids: string[]; at: number };
   /** Wissen, das dieses Gerät erspielt hat (#941): Backzeit und Schreibstube; wächst nur und bleibt beim Aufstieg; fehlt bei 0. */
@@ -323,6 +325,27 @@ export function hasUpgrade(state: BrezelbachState, id: string): boolean {
   return ledgers(state).some((l) => (l.upgrades?.[id] ?? 0) > 0) || activeSlots(state).includes(id);
 }
 
+// ---------------------------------------------------------------- Zutaten vom Hof (H4)
+
+/** Obergrenze der Prozent je Gebäudeart aus dem Hof, damit Brezelbach das Hauptspiel bleibt. */
+export const HOF_BOOST_CAP = 20;
+
+/** Dauerhafte Prozent für eine Gebäudeart aus den Zutaten des Hofs (der größte Wert über alle Geräte). */
+export function hofBoostPercent(state: BrezelbachState, id: BuildingId): number {
+  let best = 0;
+  for (const l of allLedgers(state)) best = Math.max(best, l.hofBoost?.[id] ?? 0);
+  return Math.min(HOF_BOOST_CAP, best);
+}
+
+/** Die Seite trägt die Prozent ein, die der Hof gerade für eine Gebäudeart gibt (nur steigend, höchstens `HOF_BOOST_CAP`). */
+export function setHofBoost(state: BrezelbachState, deviceId: string, id: BuildingId, percent: number): BrezelbachState {
+  const value = Math.min(HOF_BOOST_CAP, Math.max(0, Math.floor(percent)));
+  if (!(value > hofBoostPercent(state, id))) return state;
+  const { next, ledger } = withLedger(state, deviceId);
+  ledger.hofBoost = { ...(ledger.hofBoost ?? {}), [id]: value };
+  return next;
+}
+
 // ---------------------------------------------------------------- Dauerhafte Verbesserungsplätze (#984)
 
 /** So viele Plätze gibt es höchstens (die Entdeckungen „Ehrenplatz I bis III“ im Baum schalten sie frei). */
@@ -390,6 +413,7 @@ export function buildingRate(state: BrezelbachState, id: BuildingId, glaze: numb
     else if (u.source && u.percent) percent += u.percent * owned(state, u.source) * (leagued ? 2 : 1);
   }
   percent += residentPercent(state, id, (source) => owned(state, source)) * (leagued ? 2 : 1);
+  percent += hofBoostPercent(state, id);
   return building.rate * factor * (1 + percent / 100) * (1 + village / 100) * glaze * rankFactor(rankOf(state)) * treatFactor(state) * santaFactor(state) * cribFactor(state) * (1 + (LEVEL_PERCENT / 100) * levelOf(state, id)) * (1 + discoveryLevel(state, 'meister-bakery') / 100) * festFactor(state) * maibaumFactor(state) * crownFactor(state, building.guild) * stampBookFactor(bookStampCount(state), boughtUpgradeIds(state));
 }
 
