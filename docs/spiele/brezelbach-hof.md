@@ -1,0 +1,69 @@
+# Der Hof von Brezelbach – Plan
+
+Stand: 28.11.2026. Idee von Cornelius im Vergleichs-Artefakt (Kommentar bei „Garten“, Entscheidung „Weg A“): Ein Garten- und Hofspiel im Stil von Farmville, das man regelmäßig bewirtschaftet und dessen Ernte sich in Brezeln verwandelt. Weg B (ein Partie-Spiel „Klostergarten“ in der Bibliothek) bleibt als spätere Ergänzung offen. Vorhaben-Issue: siehe Abschnitt 8. Verwandt: [`brezelbach.md`](brezelbach.md), [`brezelbach-cookie-vergleich.md`](brezelbach-cookie-vergleich.md).
+
+## 1. Idee in einem Satz
+
+Neben dem Dorf bekommt jeder Pass einen **Hof** mit Beeten, Bienen und Hühnern: Man sät, die Pflanzen wachsen in Echtzeit, **jede Partie in Brett & Blatt gießt sie**, und die Ernte wird zu **Zutaten**, die Brezelbach stärken.
+
+## 2. Leitplanken (Kinderregeln, wie bei Brezelbach)
+
+- **Nichts verwelkt, nichts geht verloren.** Wer lange weg ist, findet alles gewachsen oder wartend vor, nie tot.
+- **Kein Zufallsgewinn.** Sorten ergeben sich aus der Kreuzung (feste Regeln), nicht aus Glück. Das Ergebnis jeder Kreuzung ist vorher sichtbar.
+- **Kein Druck, keine Käufe.** Keine Abklingzeiten, die bestrafen, keine Mikrotransaktionen, keine Werbung.
+- **Tagesration** wie beim Backen: Es gibt eine Obergrenze Gießwasser pro Tag, damit niemand stundenlang für den Hof spielen muss.
+- **Privat im Pass.** Der Hof bleibt im Pass-Speicher; auf den Server kommt nichts außer dem, was Abschnitt 6 nennt.
+- **Ohne Bewegungszwang.** Alles ist mit Controller, Tastatur und „weniger Bewegung“ bedienbar (Konsolen-Bausteine, `Kns…`).
+
+## 3. Der Kreislauf
+
+1. **Säen:** Samen in ein Beet legen (Beet = freies Feld im Raster, anfangs 2 × 2, wächst mit dem Hof bis 6 × 6).
+2. **Gießen:** Gießwasser bekommt man **aus gespielten Partien** (wie Backzeit): Jede Partie in Brett & Blatt füllt die Gießkanne, höchstens bis zur Tagesration. So wird der Hof zum Grund, andere Spiele zu spielen, und es gibt keine Wartezeit zum Absitzen.
+3. **Wachsen:** Eine Pflanze braucht eine feste Zeit (Minuten bis ein Tag) **und** eine feste Zahl Gießungen. Zeit allein reicht nicht, Gießen allein auch nicht.
+4. **Ernten:** Reife Pflanzen gibt es per Tippen (oder alle auf einmal). Ernte landet im **Vorrat** des Hofs.
+5. **Verwerten:** Ernte wird zur **Zutat** (Abschnitt 5) oder in der Mühle zu Mehl, im Bienenhaus zu Honig, im Hühnerstall zu Eiern.
+
+## 4. Pflanzen, Kreuzen, Album
+
+- **Grundpflanzen:** Weizen, Honigblume, Salzkraut, Apfel, Kürbis – dieselben fünf Gaben wie beim Erntedank in Brezelbach, die damit eine echte Quelle bekommen.
+- **Kreuzen (Vorbild: Garten im Original):** Zwei Pflanzen nebeneinander, beide reif, ergeben nach einer festen Zeit eine **neue Sorte** auf dem freien Nachbarfeld. Die Tabelle der Kreuzungen steht im Spiel (kein Rätselraten); sie ist **deterministisch** und gleich auf allen Geräten.
+- **Album:** Jede gefundene Sorte füllt das Pflanzen-Album (wie das Album der Feste). Das Album ist das einzige, was man vergleichen darf (Zahl der Sorten, nicht der Hof selbst).
+- **Umfang für die erste Fassung:** 5 Grundpflanzen und etwa 10 Kreuzungen, danach mit dem Probelauf erweitern.
+
+## 5. Vom Hof nach Brezelbach
+
+- **Zutaten verbessern Gebäude:** z. B. „Salzkraut-Sud: Salzsiedereien +5 %“, „Honigbrot: Bienenhäuser +5 %“ (Prozent und Dauer fest, nichts verfällt). Dauerhafte Stufen statt kurzer Schübe, damit nichts abläuft.
+- **Backzeit:** Einmalige Sonderzutaten geben Backzeit (nach dem Muster der goldenen Brezel, ohne Zufall).
+- **Feste:** Beim Erntedank und im Mai liefert der Hof, was dort gebraucht wird (Erntegaben, Maibaum-Girlanden).
+- **Bewohner helfen:** Die Wirkungen der Bewohner (Müller, Imkerin …) verbessern die passende Station des Hofs.
+- **Obergrenze:** Der Hof darf Brezelbach nur um einen begrenzten Anteil verbessern (Vorschlag: höchstens +50 % auf den Ertrag), damit Brezelbach das Hauptspiel bleibt. Der Wert wird mit `test/sim.ts` abgestimmt.
+
+## 6. Technik (Skizze)
+
+- **Eigenes Paket** `packages/hof` nach dem Vorbild von `packages/brezelbach`: reine Logik, Zustand als JSON, **Kassenbuch je Gerät** (`devices[deviceId]`), Abgleich je Feld per max / ODER / Vereinigung, `sanitizeHof`, `tick`. Kein `GameModule` (das Format meint endliche Partien).
+- **Seite** `#/hof` (Konsole, Bausteine aus `packages/ui/src/konsole`), Kachel auf der Brezelbach-Seite und in der Bibliothek bei „Weitere Spiele“. Neue Route in `consoleTabs.ts` und `screens.tsx`.
+- **Speicher:** im Pass wie Brezelbach (`passBook.updateStored`, eigener `STASH_PREFIX`), Abgleich über den Pass-Block.
+- **Wasser aus Partien:** derselbe Weg wie die Backzeit (`brezelbachReward.ts`, `creditInput`): Jede gutgeschriebene Partie legt einen Wasserschritt gut. Die Obergrenze je Tag gilt je Pass.
+- **Server:** nichts, bis auf das Album, falls Klassen es zeigen sollen (dann nur eine Zahl und Datenschutztext, siehe `brezelbach.md` Abschnitt 7a).
+- **Bilder:** gemalte Bilder für Pflanzen, Beete und Tiere als eigenes Paket (Kostenregel: nur Flash, je Motiv eine Variante); bis dahin Emoji wie bei Brezelbach.
+- **Online/Hot-Seat:** Hof ist je Pass, also auch am gemeinsamen Gerät getrennt.
+
+## 7. Phasen
+
+| Phase | Inhalt |
+|---|---|
+| H0 | Konzept abnehmen (Pflanzenliste, Kreuzungstabelle, Obergrenze), Simulationstest-Gerüst |
+| H1 ✅ | Paket `packages/hof`: Beete, Säen, Wasser, Wachstum, Ernte, Tests (28.11.2026, #988; nur Logik, noch keine Seite) |
+| H2 ✅ | Seite `#/hof`, Wasser aus Partien, Pass-Speicher und Abgleich (28.11.2026, #988) |
+| H3 | Kreuzen, Album, Stempel |
+| H4 | Verbindung zu Brezelbach (Zutaten, Feste, Bewohner) und Abstimmung der Obergrenze |
+| H5 | Bienenhaus, Hühnerstall, Mühle auf dem Hof |
+| H6 | Gemalte Bilder, Klänge, Musik |
+| später | Weg B: Partie-Spiel „Klostergarten“ mit gemeinsamem Pflanzen-Album |
+
+## 8. Offene Fragen an Cornelius
+
+1. Name: „Der Hof“, „Klostergarten“ oder „Brezelhof“?
+2. Soll der Hof in der Bibliothek als eigene Kachel stehen oder nur über Brezelbach erreichbar sein?
+3. Dürfen Klassen später gemeinsam einen Hof bestellen (wie das Klassenziel)? Das bräuchte eine Datenschutz-Entscheidung.
+4. Reicht die Obergrenze von +50 % auf Brezelbach, oder soll der Hof nur Schmuck und kleine Gaben bringen?

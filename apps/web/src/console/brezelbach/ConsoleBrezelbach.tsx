@@ -915,6 +915,12 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
             />
           </KnsSection>
 
+          <KnsSection title="Der Hof" hint="Jede gespielte Partie gießt die Beete auf deinem Hof. Nichts verwelkt.">
+            <KnsButton data-kns-id="to-hof" onClick={() => (window.location.hash = '#/hof')}>
+              🌾 Zum Hof
+            </KnsButton>
+          </KnsSection>
+
           <KnsSection title="Jahreszeiten-Events" hint="Zum 1. Advent beginnt die Weihnachtsbäckerei, zu Dreikönig endet sie.">
             <KnsToggleRow
               label="Feste in Brezelbach feiern"

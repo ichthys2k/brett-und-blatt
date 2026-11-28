@@ -3,6 +3,8 @@ import { FESTIVALS, FEST_GUILDS, GUILDS, activeFests, bornOf, awardBirthdayWishe
 import { guildForGame } from './brezelbachGuilds';
 import { announceReward } from './rewardFx';
 import { addClassContribution, addClassMaibaumSign, brezelbachAllowed } from './classFlags';
+import { earnWater } from '@brett-und-blatt/hof';
+import { updateHof } from './hofStore';
 import type { SeatConfig } from '@brett-und-blatt/engine';
 import { BREZELBACH_KEY, notifyBrezelbach } from './brezelbachStore';
 import { deviceCounterId } from './deviceCounter';
@@ -99,6 +101,7 @@ export function creditBrezelbach(rows: readonly RecordRow[], seats: readonly Sea
     if (result) mine = result;
   }
   giveToClasses(mine);
+  earnHofWater(mine);
   announceBake(mine);
   notifyBrezelbach();
   return mine;
@@ -119,9 +122,16 @@ export function creditLearningRound(roundId: string, known: number, durationMs: 
   const input: RewardInput = { sessionId: `lernen:${roundId}`, gameId: LEARN_GAME_ID, outcome: 'win', durationMs, opponent: 'none' };
   const result = creditInput(passBook.activeId(), input, deviceCounterId(), passBook.activeId(), now);
   giveToClasses(result);
+  earnHofWater(result);
   announceBake(result);
   notifyBrezelbach();
   return result;
+}
+
+/** Jede gutgeschriebene Partie des aktiven Passes füllt die Gießkanne seines Hofs (#988), höchstens bis zur Tagesration. */
+function earnHofWater(result: BakeResult | null): void {
+  if (!result || result.duplicate || result.seconds <= 0) return;
+  updateHof((state) => earnWater(state, deviceCounterId(), Date.now()).state);
 }
 
 /** Die Backzeit des aktiven Passes kommt dem Klassenziel seiner Klassen zugute (#857): nur die Sekunden, nichts sonst. */

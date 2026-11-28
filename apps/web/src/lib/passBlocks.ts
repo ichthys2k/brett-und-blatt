@@ -22,6 +22,8 @@ import { CLASSES_KEY, loadAllClassEntries, mergeKnownClasses, sameKnownClasses, 
 import { reloadPieceSets } from '@brett-und-blatt/ui';
 import { compactBrezelbach, mergeBrezelbach, sameBrezelbach, sanitizeBrezelbach, type BrezelbachState } from '@brett-und-blatt/brezelbach';
 import { loadBrezelbach, saveBrezelbach } from './brezelbachStore';
+import { mergeHof, sameHof, sanitizeHof, type HofState } from '@brett-und-blatt/hof';
+import { loadHof, saveHof } from './hofStore';
 
 
 /*
@@ -282,6 +284,15 @@ export function registerWebPassBlocks(): void {
     sanitize: sanitizeBrezelbach,
     merge: mergeBrezelbach,
     same: sameBrezelbach,
+  });
+  // Hof von Brezelbach (#988): Wasser und Ernte je Gerät nur wachsend, Beete nach „jüngste Änderung gewinnt“.
+  registerPassBlock<HofState>({
+    name: 'hof',
+    read: () => loadHof(),
+    write: (state) => saveHof(state),
+    sanitize: sanitizeHof,
+    merge: mergeHof,
+    same: sameHof,
   });
   onFavoritesChanged(passSyncSoon);
   // Spiele melden sich mit eigenen Blöcken (Narrenhof, Drachenspiel) und bitten um Abgleich.
