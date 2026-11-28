@@ -160,3 +160,18 @@ export function facingDot(hand: [number, number, number], up: [number, number, n
   const upLength = Math.hypot(...up) || 1;
   return (to[0] * up[0] + to[1] * up[1] + to[2] * up[2]) / (length * upLength);
 }
+
+/** Hinsetzen auf einen Platz (T3, #910): Szene meldet, Brille und Browser setzen den Blick dorthin. */
+export interface SitTarget {
+  id: string;
+  at: [number, number, number];
+  yaw: number;
+  height: number;
+  kind: string;
+}
+const sitListeners = new Set<(seat: SitTarget) => void>();
+export const onSitDown = (fn: (seat: SitTarget) => void): (() => void) => {
+  sitListeners.add(fn);
+  return () => sitListeners.delete(fn);
+};
+export const sitDown = (seat: SitTarget): void => sitListeners.forEach((fn) => fn(seat));

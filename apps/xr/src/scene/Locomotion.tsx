@@ -13,7 +13,8 @@ import { useXR } from '@react-three/xr';
 import { useEffect, useMemo, useRef } from 'react';
 import { BackSide, BufferAttribute, BufferGeometry, Line, LineBasicMaterial, Mesh, Quaternion, ShaderMaterial, SphereGeometry, Vector3, type Group } from 'three';
 import { EYE_SEATED, EYE_STANDING, SEAT_VIEW, SnapTurner, TURN_SPEED, blocked, deadzone, resolve, step, teleportArc, teleportOk, turnAbout } from '../locomotion';
-import { getMoveMode, getTurnMode, goHome, isVignetteOn, onGoHome } from '../ui-state';
+import { getMoveMode, getTurnMode, goHome, isVignetteOn, onGoHome, onSitDown, type SitTarget } from '../ui-state';
+import { seatedView } from '../seating';
 import { originToWorld, xrOrigin } from '../xr-origin';
 import { virtualInput } from '../virtual-input';
 import { pulse } from '../haptics';
@@ -32,7 +33,7 @@ export function XRLocomotion({ base, originRef }: { base: [number, number, numbe
   const { gl, camera } = useThree();
   const mode = useXR((s) => s.mode);
   const mixed = mode === 'immersive-ar';
-  const walk = useRef({ dx: 0, dz: 0, yaw: 0, aiming: false, target: null as [number, number] | null, ok: false });
+  const walk = useRef({ dx: 0, dz: 0, yaw: 0, aiming: false, target: null as [number, number] | null, ok: false, seat: null as SitTarget | null, sitAt: null as SitTarget | null });
   const snap = useRef(new SnapTurner());
   const tmp = useMemo(() => ({ head: new Vector3(), dir: new Vector3(), q: new Quaternion(), oq: new Quaternion() }), []);
   const arc = useMemo(() => {
@@ -50,8 +51,12 @@ export function XRLocomotion({ base, originRef }: { base: [number, number, numbe
     (arc.material as LineBasicMaterial).dispose();
   }, [arc]);
 
-  const reset = () => Object.assign(walk.current, { dx: 0, dz: 0, yaw: 0, aiming: false, target: null });
+  const reset = () => Object.assign(walk.current, { dx: 0, dz: 0, yaw: 0, aiming: false, target: null, seat: null, sitAt: null });
   useEffect(() => onGoHome(reset), []);
+  // Hinsetzen (T3): im nächsten Bild Kopf über die Sitzfläche und Blick wie der Platz (siehe useFrame).
+  useEffect(() => onSitDown((seat) => {
+    walk.current.sitAt = seat;
+  }), []);
   useEffect(() => {
     // Neu ausrichten (Meta-Taste) und Ende der Sitzung: zurück an den Platz.
     const onEnd = () => reset();
@@ -108,6 +113,26 @@ export function XRLocomotion({ base, originRef }: { base: [number, number, numbe
       } else if (source.handedness === 'right') turn = deadzone(axes[2] ?? 0);
     });
     // Drehen um den Kopf
+    // Hinsetzen: erst so drehen, dass man wie der Platz schaut, dann den Kopf über die Sitzfläche schieben.
+    if (w.sitAt) {
+      const seat = w.sitAt;
+      w.sitAt = null;
+      const turned = turnAbout({ x: xrOrigin.x, z: xrOrigin.z, yaw: w.yaw }, { x: tmp.head.x, z: tmp.head.z }, seat.yaw - headYaw);
+      w.dx = turned.x - base[0] + (seat.at[0] - tmp.head.x);
+      w.dz = turned.z - base[2] + (seat.at[2] - tmp.head.z);
+      w.yaw = turned.yaw;
+      w.seat = seat;
+      pulse('select');
+      return;
+    }
+    // Aufstehen: linker Stick nach hinten; man tritt einen halben Meter zurück.
+    if (w.seat && move.y > 0.7) {
+      const back = step(tmp.head.x, tmp.head.z, headYaw, { forward: -1, side: 0 }, 0.5 / 1.4);
+      w.dx += back[0] - tmp.head.x;
+      w.dz += back[1] - tmp.head.z;
+      w.seat = null;
+      move = { x: 0, y: 0 };
+    }
     let delta = 0;
     if (getTurnMode() === 'snap') delta = snap.current.feed(turn);
     else if (turn) {
@@ -124,6 +149,7 @@ export function XRLocomotion({ base, originRef }: { base: [number, number, numbe
       arc.visible = false;
       if (ring.current) ring.current.visible = false;
       if (move.x || move.y) {
+        w.seat = null;
         const [nx, nz] = step(tmp.head.x, tmp.head.z, headYaw, { forward: -move.y, side: move.x }, step_);
         w.dx += nx - tmp.head.x;
         w.dz += nz - tmp.head.z;
@@ -156,6 +182,7 @@ export function XRLocomotion({ base, originRef }: { base: [number, number, numbe
         w.aiming = true;
       } else {
         if (w.aiming && w.ok && w.target) {
+          w.seat = null;
           w.dx += w.target[0] - tmp.head.x;
           w.dz += w.target[1] - tmp.head.z;
           pulse('select');
@@ -166,7 +193,7 @@ export function XRLocomotion({ base, originRef }: { base: [number, number, numbe
       }
     }
     // Kopf in Wand oder Möbel (echtes Gehen): abblenden.
-    const inside = Math.abs(tmp.head.x) > ROOM.halfX - 0.05 || Math.abs(tmp.head.z) > ROOM.halfZ - 0.05 || (tmp.head.y < 1.0 && blocked(tmp.head.x, tmp.head.z, 0.05));
+    const inside = Math.abs(tmp.head.x) > ROOM.halfX - 0.05 || Math.abs(tmp.head.z) > ROOM.halfZ - 0.05 || (!w.seat && tmp.head.y < 1.0 && blocked(tmp.head.x, tmp.head.z, 0.05));
     comfort.fade += ((inside ? 1 : 0) - comfort.fade) * Math.min(1, step_ * 8);
     if (!isVignetteOn()) comfort.vignette = 0;
   });
@@ -261,9 +288,18 @@ function useKeys() {
 export function DesktopLocomotion() {
   const { camera, gl } = useThree();
   const keys = useKeys();
-  const view = useRef({ x: SEAT_VIEW.x, z: SEAT_VIEW.z, eye: SEAT_VIEW.eye, yaw: SEAT_VIEW.yaw, pitch: SEAT_VIEW.pitch, moved: false, target: null as [number, number] | null });
+  const view = useRef({ x: SEAT_VIEW.x, z: SEAT_VIEW.z, eye: SEAT_VIEW.eye, yaw: SEAT_VIEW.yaw, pitch: SEAT_VIEW.pitch, moved: false, target: null as [number, number] | null, seatEye: null as number | null });
   const fixed = useMemo(() => new URLSearchParams(window.location.search).has('blick'), []);
-  useEffect(() => onGoHome(() => Object.assign(view.current, { x: SEAT_VIEW.x, z: SEAT_VIEW.z, yaw: SEAT_VIEW.yaw, pitch: SEAT_VIEW.pitch, moved: false, target: null })), []);
+  useEffect(() => onGoHome(() => Object.assign(view.current, { x: SEAT_VIEW.x, z: SEAT_VIEW.z, yaw: SEAT_VIEW.yaw, pitch: SEAT_VIEW.pitch, moved: false, target: null, seatEye: null })), []);
+  // Hinsetzen (T3): Blick vom Platz, Augen über der Sitzfläche; Gehen steht wieder auf.
+  useEffect(
+    () =>
+      onSitDown((seat) => {
+        const v = seatedView({ ...seat, kind: seat.kind as 'stuhl' });
+        Object.assign(view.current, { x: v.x, z: v.z, yaw: v.yaw, pitch: v.pitch, moved: true, target: null, seatEye: v.eye });
+      }),
+    [],
+  );
   // Umsehen mit gehaltener rechter Maustaste
   useEffect(() => {
     const el = gl.domElement;
@@ -322,6 +358,7 @@ export function DesktopLocomotion() {
     if (lookY) v.pitch = Math.max(-1.3, Math.min(1.2, v.pitch + lookY * 1.2 * t));
     if (forward || side) {
       v.target = null;
+      v.seatEye = null;
       [v.x, v.z] = step(v.x, v.z, v.yaw, { forward, side }, t);
       v.moved = true;
     } else if (v.target) {
@@ -342,7 +379,7 @@ export function DesktopLocomotion() {
       }
       v.moved = true;
     }
-    const eye = v.moved ? EYE_STANDING : EYE_SEATED;
+    const eye = v.seatEye ?? (v.moved ? EYE_STANDING : EYE_SEATED);
     v.eye += (eye - v.eye) * Math.min(1, t * 3);
     camera.position.set(v.x, v.eye, v.z);
     camera.rotation.set(v.pitch, v.yaw, 0, 'YXZ');
@@ -355,9 +392,12 @@ export function DesktopLocomotion() {
     if (e.intersections[0]?.object !== floor.current) return;
     const [x, z] = resolve(e.point.x, e.point.z);
     view.current.target = [x, z];
+    view.current.seatEye = null;
+    // Aus dem Sitz heraus erst neben den Stuhl treten (sonst steckt man im Stuhl fest).
+    [view.current.x, view.current.z] = resolve(view.current.x, view.current.z);
   };
   return (
-    <mesh ref={floor} position={[0, 0.003, 0]} rotation={[-Math.PI / 2, 0, 0]} onClick={onFloor}>
+    <mesh ref={floor} visible={false} position={[0, 0.003, 0]} rotation={[-Math.PI / 2, 0, 0]} onClick={onFloor}>
       <planeGeometry args={[ROOM.halfX * 2, ROOM.halfZ * 2]} />
       <meshBasicMaterial transparent opacity={0} depthWrite={false} />
     </mesh>
