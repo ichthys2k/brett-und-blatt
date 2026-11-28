@@ -13,6 +13,8 @@ import { createRoom, loadProfile, saveProfile, sendMove, serverUrl, useRoom } fr
 import { listedMoveIndexes } from './scene/input-spec';
 import { Scene } from './scene/Scene';
 import { TouchSticks } from './TouchSticks';
+import { FIGURES, figureFor, figurePreview, isFigure } from './figures';
+import { presence } from './presence';
 import { goHome } from './ui-state';
 import type { VoiceControls } from './scene/Panel';
 import { placeOf, play, soundsFor, unlockAudio } from './sound';
@@ -41,6 +43,9 @@ function codeFromHash(): string | null {
 export function App() {
   const server = useMemo(serverUrl, []);
   const [profile, setProfile] = useState(loadProfile);
+  // Figur des Avatars (T4): gewählt oder fest aus der Gerätekennung; geht über den Datenkanal an die anderen.
+  const myFigure = isFigure(profile.figure) ? profile.figure : figureFor(profile.token);
+  presence.figure = myFigure;
   const [code, setCode] = useState<string | null>(codeFromHash);
   const [joining, setJoining] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
@@ -159,6 +164,14 @@ export function App() {
           {AVATAR_CHOICES.map((a) => (
             <button key={a} type="button" aria-pressed={profile.avatar === a} onClick={() => { const p = { ...profile, avatar: a }; setProfile(p); saveProfile(p); }}>
               {a}
+            </button>
+          ))}
+        </fieldset>
+        <fieldset className="xr-figures">
+          <legend>Deine Figur in der Taverne</legend>
+          {FIGURES.map((f) => (
+            <button key={f.id} type="button" aria-pressed={myFigure === f.id} aria-label={f.label} title={f.label} onClick={() => { const p = { ...profile, figure: f.id }; setProfile(p); saveProfile(p); }}>
+              <img src={figurePreview(f.id)} alt="" width={56} height={56} />
             </button>
           ))}
         </fieldset>

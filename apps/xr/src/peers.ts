@@ -24,6 +24,9 @@ export interface RemotePose {
   pointRight?: boolean;
   fingerLeft?: number[] | null;
   fingerRight?: number[] | null;
+  /** Figur und Sitzen (T4, #911). */
+  figure?: string | null;
+  seated?: boolean;
 }
 
 /** Nach so langer Zeit ohne offenen Kanal gilt der Rückfall über den Raum. */
@@ -79,8 +82,8 @@ export class PeerMesh {
     });
   }
 
-  broadcast(head: Pose7, left: Pose7 | null, right: Pose7 | null, held: Held | null = null, point: [boolean, boolean] = [false, false], fingers: { left: number[] | null; right: number[] | null } = { left: null, right: null }): void {
-    this.rtc.broadcast(encodePacket({ head, left, right, held, pointLeft: point[0], pointRight: point[1], fingerLeft: fingers.left, fingerRight: fingers.right }));
+  broadcast(head: Pose7, left: Pose7 | null, right: Pose7 | null, held: Held | null = null, point: [boolean, boolean] = [false, false], fingers: { left: number[] | null; right: number[] | null } = { left: null, right: null }, body: { figure: string | null; seated: boolean } = { figure: null, seated: false }): void {
+    this.rtc.broadcast(encodePacket({ head, left, right, held, pointLeft: point[0], pointRight: point[1], fingerLeft: fingers.left, fingerRight: fingers.right, figure: body.figure, seated: body.seated }));
   }
 
   status(): Record<string, string> {

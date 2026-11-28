@@ -633,9 +633,25 @@ Zum Aufbereiten der Modelle (nur Entwicklungswerkzeug, nicht ausgeliefert): [glT
 
 ## VR-Modelle (nur CC0)
 
-3D-Modelle der VR-Taverne liegen unter `apps/xr/public/modelle/`, Kacheltexturen unter `apps/xr/public/texturen/`; sie stehen mit Titel, Urheber, Quelle und Lizenz in `apps/xr/modelle.json` bzw. `apps/xr/texturen.json`. Die meisten stammen von [Poly Haven](https://polyhaven.com) (alle Inhalte CC0; Dank an die dort genannten Urheber). Zugelassen ist nur **CC0 1.0** (gemeinfrei, keine Pflichten; https://creativecommons.org/publicdomain/zero/1.0/) oder Eigenes, das unter CC0 gestellt wird. Aufgenommen werden sie nur über `node scripts/xr/modell-uebernehmen.mjs`, `apps/xr/test/xr-modelle.test.ts` prüft die Liste.
+3D-Modelle der VR-Taverne liegen unter `apps/xr/public/modelle/`, Kacheltexturen unter `apps/xr/public/texturen/`; sie stehen mit Titel, Urheber, Quelle und Lizenz in `apps/xr/modelle.json` bzw. `apps/xr/texturen.json`. Die meisten stammen von [Poly Haven](https://polyhaven.com) (alle Inhalte CC0; Dank an die dort genannten Urheber). Die Figuren der Avatare (`figur-*.glb`) und ihre Vorschaubilder (`apps/xr/public/figuren/*.webp`) stammen aus „Mini Characters“ 2.0 von [Kenney](https://kenney.nl/assets/mini-characters) (CC0). Zugelassen ist nur **CC0 1.0** (gemeinfrei, keine Pflichten; https://creativecommons.org/publicdomain/zero/1.0/) oder Eigenes, das unter CC0 gestellt wird. Aufgenommen werden sie nur über `node scripts/xr/modell-uebernehmen.mjs`, `apps/xr/test/xr-modelle.test.ts` prüft die Liste.
 
 <!-- vr-modelle: Einträge schreibt scripts/xr/modell-uebernehmen.mjs -->
+- `figur-robot.glb` – Mini Character robot, Kenney (kenney.nl), https://kenney.nl/assets/mini-characters, CC0-1.0
+- `figur-worker.glb` – Mini Character worker, Kenney (kenney.nl), https://kenney.nl/assets/mini-characters, CC0-1.0
+- `figur-knight.glb` – Mini Character knight, Kenney (kenney.nl), https://kenney.nl/assets/mini-characters, CC0-1.0
+- `figur-male-g.glb` – Mini Character male-g, Kenney (kenney.nl), https://kenney.nl/assets/mini-characters, CC0-1.0
+- `figur-male-f.glb` – Mini Character male-f, Kenney (kenney.nl), https://kenney.nl/assets/mini-characters, CC0-1.0
+- `figur-male-e.glb` – Mini Character male-e, Kenney (kenney.nl), https://kenney.nl/assets/mini-characters, CC0-1.0
+- `figur-male-d.glb` – Mini Character male-d, Kenney (kenney.nl), https://kenney.nl/assets/mini-characters, CC0-1.0
+- `figur-male-c.glb` – Mini Character male-c, Kenney (kenney.nl), https://kenney.nl/assets/mini-characters, CC0-1.0
+- `figur-male-b.glb` – Mini Character male-b, Kenney (kenney.nl), https://kenney.nl/assets/mini-characters, CC0-1.0
+- `figur-male-a.glb` – Mini Character male-a, Kenney (kenney.nl), https://kenney.nl/assets/mini-characters, CC0-1.0
+- `figur-female-f.glb` – Mini Character female-f, Kenney (kenney.nl), https://kenney.nl/assets/mini-characters, CC0-1.0
+- `figur-female-e.glb` – Mini Character female-e, Kenney (kenney.nl), https://kenney.nl/assets/mini-characters, CC0-1.0
+- `figur-female-d.glb` – Mini Character female-d, Kenney (kenney.nl), https://kenney.nl/assets/mini-characters, CC0-1.0
+- `figur-female-c.glb` – Mini Character female-c, Kenney (kenney.nl), https://kenney.nl/assets/mini-characters, CC0-1.0
+- `figur-female-b.glb` – Mini Character female-b, Kenney (kenney.nl), https://kenney.nl/assets/mini-characters, CC0-1.0
+- `figur-female-a.glb` – Mini Character female-a, Kenney (kenney.nl), https://kenney.nl/assets/mini-characters, CC0-1.0
 - `texturen/deckenbretter-*.webp` – Brown Planks 05, Rob Tuytel (Poly Haven), https://polyhaven.com/a/brown_planks_05, CC0-1.0
 - `texturen/balken-*.webp` – Dark Wood, Dario Barresi, Dimitrios Savva, Rico Cilliers (Poly Haven), https://polyhaven.com/a/dark_wood, CC0-1.0
 - `texturen/kaminstein-*.webp` – Medieval Blocks 03, Rob Tuytel (Poly Haven), https://polyhaven.com/a/medieval_blocks_03, CC0-1.0
