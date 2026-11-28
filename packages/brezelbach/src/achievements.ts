@@ -2,7 +2,7 @@ import { BUILDINGS, GUILDS, type BuildingId } from './buildings';
 import { arrivedResidents, RESIDENTS } from './residents';
 import { CITY_RANKS } from './rights';
 import { TREATS } from './treats';
-import { everNamedBakery, levelOf, sourdoughHarvested, everGuildDay, everOwned, everUpgrades, gamesEverOf, goldenTotal, heraldTotal, rankOf, totalClicks, totalEarned, treatCount, xmasBestDoors, xmasFeastsEver, type BrezelbachState } from './state';
+import { bookStampCount, everNamedBakery, levelOf, sourdoughHarvested, everGuildDay, everOwned, everUpgrades, gamesEverOf, goldenTotal, heraldTotal, rankOf, totalClicks, totalEarned, treatCount, xmasBestDoors, xmasFeastsEver, type BrezelbachState } from './state';
 
 /*
  * Erfolge in Brezelbach (#837): Stempel im Pass, kein eigenes Erfolgssystem. Jeder Erfolg folgt allein aus Zählern,
@@ -58,6 +58,7 @@ const BASE_ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'erste-verbesserung', group: 'backen', icon: '🔧', name: 'Tüftler', text: 'Die erste Verbesserung gekauft.', earned: (s) => upgradesBought(s) >= 1 },
   { id: 'zehn-verbesserungen', group: 'backen', icon: '⚙️', name: 'Baumeister', text: '10 Verbesserungen gekauft.', earned: (s) => upgradesBought(s) >= 10 },
   { id: 'volles-dorf', group: 'dorf', icon: '🏘️', name: 'Volles Dorf', text: 'Alle Bewohner sind eingezogen.', earned: (s) => arrivedResidents(s).length === RESIDENTS.length },
+  { id: 'dickes-buch', group: 'spielen', icon: '📖', name: 'Dickes Stempelbuch', text: 'Hundert Striche im Stempelbuch der Backstube.', earned: (s) => bookStampCount(s) >= 100 },
   { id: 'wie-heisst-du', group: 'dorf', icon: '🪧', name: 'Wie heißt du?', text: 'Der Backstube einen Namen gegeben.', earned: (s) => everNamedBakery(s) },
   { id: 'erster-ansatz', group: 'dorf', icon: '🫙', name: 'Erster Ansatz', text: 'Den ersten Sauerteig-Ansatz geerntet.', earned: (s) => sourdoughHarvested(s) >= 1 },
   { id: 'erste-stufe', group: 'gebaeude', icon: '⭐', name: 'Erste Stufe', text: 'Ein Gebäude mit Sauerteig um eine Stufe gehoben.', earned: (s) => BUILDINGS.some((b) => levelOf(s, b.id) >= 1) },

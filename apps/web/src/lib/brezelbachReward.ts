@@ -8,6 +8,7 @@ import { BREZELBACH_KEY, notifyBrezelbach } from './brezelbachStore';
 import { deviceCounterId } from './deviceCounter';
 import { strongestBot } from './partiebuch';
 import { passBook } from './passes';
+import { withStrokes } from './brezelbachStampBook';
 import type { RecordRow } from './passRecorder';
 
 /*
@@ -141,6 +142,8 @@ function creditInput(passId: string | null, input: RewardInput, device: string, 
         reward = { ...reward, evening: true };
       }
     }
+    // Stempelbuch (#939): neue Stempel dieser Partie zählen schon jetzt (nur beim aktiven Pass, dessen Buch geladen ist).
+    if (passId === null || passId === activeId) next = withStrokes(next, device);
     // Tagesauftrag des Ausrufers (#844): erfüllt er sich mit dieser Partie, gibt es einmal die Festbrezeln.
     if (!reward.duplicate) {
       const claimed = claimHerald(next, device, now, dayKey(now), guildForGame, currentSeasonEvent(new Date(now)));

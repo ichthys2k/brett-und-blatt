@@ -872,3 +872,14 @@
   text-align: center;
   transform: translateX(-50%);
 }
+
+:root[data-shell='console'] .bzb-scene-cats {
+  position: absolute;
+  bottom: 2%;
+  left: 2%;
+  z-index: 1;
+  display: flex;
+  gap: 0.15em;
+  font-size: max(1rem, 3cqw);
+  line-height: 1;
+}

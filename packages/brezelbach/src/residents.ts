@@ -1,5 +1,6 @@
 import type { BuildingId } from './buildings';
-import { everGuildDay, everOwned, totalClicks, type BrezelbachState } from './state';
+import { HINZE_ARRIVES } from './hinze';
+import { bookStampCount, everGuildDay, everOwned, totalClicks, type BrezelbachState } from './state';
 
 /*
  * Bewohner von Brezelbach (#836, Plan Abschnitt 4): Mit dem Wachsen des Dorfs ziehen Tiere ein. Jeder Bewohner ist
@@ -32,6 +33,7 @@ export const RESIDENTS: readonly Resident[] = [
   { id: 'biber', name: 'Baumeister Biber', emoji: '🦫', text: 'Baut Brücken, über die das Mehl schneller in die Backstube kommt.', hint: 'Bau die Brücke.', arrived: has('bridge') },
   { id: 'jester', name: 'Der Hofnarr', emoji: '🃏', text: 'Kommt mit dem Jahrmarkt und jongliert mit Brezeln – meistens fängt er sie.', hint: 'Bau den Jahrmarkt.', arrived: has('fair') },
   { id: 'drache', name: 'Der Ofendrache', emoji: '🐉', text: 'Heizt den größten Ofen des Landes und ist dabei ganz sanft.', hint: 'Bau den Drachenofen.', arrived: has('dragon-oven') },
+  { id: 'hinze', name: 'Hinze der Kater', emoji: '🐈', text: 'Der Hofkater aus der Tierwelt von Reineke Fuchs hütet das Mehl vor den Mäusen – und zählt jeden Stempel in deinem Stempelbuch mit.', hint: 'Fülle zehn Striche im Stempelbuch.', arrived: (s) => bookStampCount(s) >= HINZE_ARRIVES },
   { id: 'king', name: 'König Nobel', emoji: '🦁', text: 'Hat Brezelbach das Marktrecht verliehen und lässt sich die Hofbrezeln bringen.', hint: 'Bau die Königliche Hofbäckerei.', arrived: has('royal-bakery') },
 ];
 
@@ -54,6 +56,7 @@ export const WINTER_SAYINGS: Readonly<Record<string, string>> = {
   fuchs: 'Zimt, Nelken, Anis: Die Gewürze sind knapp, aber für euch finde ich immer welche.',
   abbot: 'Im Winter rückt man zusammen, und das Teilen schmeckt am besten.',
   biber: 'Die Brücke trägt den Schnee, das habe ich zweimal nachgerechnet.',
+  hinze: 'Miau – am Ofen ist es im Winter am schönsten, und die Mäuse bleiben im Warmen draußen.',
   jester: 'Ich jongliere mit Schneebällen – manchmal landet einer auf dem König.',
   drache: 'Heute heize ich besonders sanft: Die Plätzchen sollen goldgelb werden, nicht schwarz.',
   king: 'Der Winter ist die Zeit der Brezeln. Bringt mir bitte eine mit Zuckerguss!',

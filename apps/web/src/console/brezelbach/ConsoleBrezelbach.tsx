@@ -33,6 +33,10 @@ import {
   canRise,
   hasImported,
   importStart,
+  HINZE_ARRIVES,
+  HINZE_STEPS,
+  bookStampCount,
+  stampBookFactor,
   BAKERY_NAME_MAX,
   bakeryJoke,
   bakeryNameOf,
@@ -78,6 +82,7 @@ import { askAlert, askConfirm, askText, KnsActionRow, KnsBanner, KnsButton, KnsE
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { deviceCounterId } from '../../lib/deviceCounter';
 import { currentPassInfo, passSyncSoon } from '../../lib/playerPass';
+import { strokesOf, withStrokes } from '../../lib/brezelbachStampBook';
 import { sound } from '../../lib/sound';
 import type { BulkChoice } from '../../lib/brezelbachStore';
 import { goldenSoundEnabled, loadBrezelbach, loadBulk, loadSeenAchievements, saveBulk, saveSeenAchievements, setGoldenSoundEnabled, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
@@ -166,6 +171,12 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const [goldenSound, setGoldenSound] = useState(goldenSoundEnabled);
   const [namedNote, setNamedNote] = useState<string | null>(null);
 
+  // Stempelbuch (#939): Striche (Stempel des Passes) eintragen, beim Öffnen und wenn sich die Stempel ändern.
+  const strokes = strokesOf(state);
+  useEffect(() => {
+    updateBrezelbach((s) => withStrokes(s, device));
+  }, [strokes, device]);
+
   // Beim Öffnen den Ertrag seit dem letzten Besuch gutschreiben, danach jede Sekunde.
   useEffect(() => {
     let first = true;
@@ -233,6 +244,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const passName = currentPassInfo().name.trim();
   const customName = bakeryNameOf(state);
   const bakeryName = customName || (passName ? `Backstube von ${passName}` : 'Deine Backstube');
+  const hinzeCats = bookStampCount(state) >= HINZE_ARRIVES ? 1 + HINZE_STEPS.filter((h) => hasUpgrade(state, h.id)).length : 0;
+  const hinzeBonus = Math.round((stampBookFactor(bookStampCount(state), HINZE_STEPS.filter((h) => hasUpgrade(state, h.id)).map((h) => h.id)) - 1) * 1000) / 10;
   const staff = staffInfo(staffLevel(state));
   const ovenText = `Ohne dich glühen die Öfen ${formatDuration(staff.fullMs / 1000)} voll, dann kühlen sie ab${staff.level > 0 ? ` (${staff.name})` : ''}.`;
   const shareOf = new Map(book.perBuilding.map((r) => [r.id, r.share]));
@@ -567,7 +580,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
 
           {BUILDINGS.some((b) => owned(state, b.id) > 0) && (
             <KnsSection title="Dein Dorf" hint="Jedes Gebäude, das du baust, steht hier.">
-              <VillageScene state={state} name={bakeryName} />
+              <VillageScene state={state} name={bakeryName} cats={hinzeCats} />
             </KnsSection>
           )}
 
@@ -699,6 +712,15 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
 
           <KnsSection title="Deine Backstube" hint="Gib ihr einen Namen. Er steht auf der Seite und auf dem Dorfschild und bleibt in deinem Pass – nicht auf dem Server und nicht auf der Klassenkarte.">
             <KnsInfoRow label="Name" value={bakeryName} />
+            <KnsInfoRow
+              label="Stempelbuch"
+              value={`${bookStampCount(state)} Striche`}
+              hint={
+                bookStampCount(state) >= HINZE_ARRIVES
+                  ? `Jeder Stempel deines Passes ist ein Strich. Hinze und seine Kätzchen machen daraus ${hinzeBonus > 0 ? `+${String(hinzeBonus).replace('.', ',')} %` : 'noch keinen'} Ertrag.`
+                  : `Jeder Stempel deines Passes ist ein Strich. Ab ${HINZE_ARRIVES} Strichen zieht Hinze der Kater ein.`
+              }
+            />
             <KnsActionRow label="Backstube benennen" hint={`Höchstens ${BAKERY_NAME_MAX} Zeichen, Emojis sind erlaubt.`} action="Benennen" onAction={nameBakery} />
             {customName !== '' && <KnsActionRow label="Namen zurücksetzen" hint={passName ? `Dann heißt sie wieder „Backstube von ${passName}“.` : 'Dann heißt sie wieder „Deine Backstube“.'} action="Zurücksetzen" onAction={resetBakeryName} />}
           </KnsSection>

@@ -74,6 +74,7 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
     const name = cleanBakeryName(raw.bakery.name);
     if (name !== null) ledger.bakery = { name, at: amount(raw.bakery.at) };
   }
+  if (count(raw.bookStamps) > 0) ledger.bookStamps = Math.min(100_000, count(raw.bookStamps));
   if (raw.namedEver === true) ledger.namedEver = true;
   if (count(raw.staff) > 0) ledger.staff = clampStaff(count(raw.staff));
   if (isRecord(raw.levels)) {

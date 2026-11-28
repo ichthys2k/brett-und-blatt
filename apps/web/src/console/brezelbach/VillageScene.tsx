@@ -8,7 +8,7 @@ import { buildingImageUrl, buildingSnowUrl, festiveLayerUrl, villageBackdropUrl,
  * (`villageScene`). Die Szene ist Schmuck; die Liste „Gebäude“ darunter ist die Textfassung. Tippen (oder Controller-A) auf ein
  * Gebäude zeigt unter der Szene Name, Zahl und Ertrag, kauft aber nichts.
  */
-export function VillageScene({ state, name }: { state: BrezelbachState; name?: string }) {
+export function VillageScene({ state, name, cats = 0 }: { state: BrezelbachState; name?: string; cats?: number }) {
   const scene = useMemo(() => villageScene(state), [state]);
   const [selected, setSelected] = useState<BuildingId | null>(null);
   // Weihnachtssaison (#887): verschneite Landschaft, verschneite Gebäude und Lichterkette.
@@ -28,6 +28,15 @@ export function VillageScene({ state, name }: { state: BrezelbachState; name?: s
         {name && (
           <span className="bzb-scene-sign" aria-hidden="true">
             {name}
+          </span>
+        )}
+        {cats > 0 && (
+          <span className="bzb-scene-cats" role="img" aria-label={cats === 1 ? 'Hinze der Kater sitzt im Dorf' : `Hinze und ${cats - 1} Kätzchen sitzen im Dorf`}>
+            {Array.from({ length: Math.min(cats, 6) }, (_, i) => (
+              <span key={i} aria-hidden="true">
+                {i === 0 ? '🐈' : '🐱'}
+              </span>
+            ))}
           </span>
         )}
         {rankLayer && <img className="bzb-scene-rank" src={rankLayer} alt="" decoding="async" draggable={false} />}

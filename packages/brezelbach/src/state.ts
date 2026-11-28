@@ -9,6 +9,7 @@ import { eventFor } from './events';
 import { SANTA_MAX, santaPercent, santaStep } from './santa';
 import { CRIB_BITS, CRIB_FIGURES, CRIB_PERCENT } from './crib';
 import type { BakeryName } from './bakery';
+import { stampBookFactor } from './hinze';
 import { awayBoundaries, awayFactorAt, awayWarmMs, clampStaff } from './away';
 import { BOOST_FACTOR, GOLDEN_BOOSTS, extendBoost, type GoldenBoost } from './boosts';
 import { FED_DAYS_KEPT, LEVEL_MAX, LEVEL_PERCENT, SOURDOUGH_FEED_MS, SOURDOUGH_JAR, SOURDOUGH_RIPE_MS, SOURDOUGH_UNLOCK, levelCost, sourdoughUnits } from './sourdough';
@@ -117,6 +118,8 @@ export interface DeviceLedger {
   rank?: number;
   /** Sauerteig dieses Geräts (#928); bleibt beim Aufstieg; fehlt, solange keiner angestellt ist. */
   sourdough?: SourdoughLedger;
+  /** Striche im Stempelbuch (#939), von der Seite eingetragen; wächst nur und bleibt beim Aufstieg; fehlt bei 0. */
+  bookStamps?: number;
   /** Name der Backstube (#942); die jüngste Änderung über alle Geräte gilt; bleibt beim Aufstieg; fehlt, solange keiner vergeben wurde. */
   bakery?: BakeryName;
   /** Wurde die Backstube auf diesem Gerät je benannt (für den Stempel, auch nach dem Zurücksetzen); wächst nur. */
@@ -333,7 +336,7 @@ export function buildingRate(state: BrezelbachState, id: BuildingId, glaze: numb
     if (u.kind === 'building') factor *= 2;
     else if (u.source && u.percent) percent += u.percent * owned(state, u.source) * (leagued ? 2 : 1);
   }
-  return building.rate * factor * (1 + percent / 100) * (1 + village / 100) * glaze * rankFactor(rankOf(state)) * treatFactor(state) * santaFactor(state) * cribFactor(state) * (1 + (LEVEL_PERCENT / 100) * levelOf(state, id));
+  return building.rate * factor * (1 + percent / 100) * (1 + village / 100) * glaze * rankFactor(rankOf(state)) * treatFactor(state) * santaFactor(state) * cribFactor(state) * (1 + (LEVEL_PERCENT / 100) * levelOf(state, id)) * stampBookFactor(bookStampCount(state), boughtUpgradeIds(state));
 }
 
 /** Brezeln je Sekunde je Zunft (ohne Zunfttag). */
@@ -636,6 +639,7 @@ export function startGuildDay(state: BrezelbachState, deviceId: string, guild: G
 export function unlockProgress(state: BrezelbachState, upgrade: Upgrade): number {
   if (upgrade.kind === 'click') return totalClicks(state);
   if (upgrade.kind === 'village') return eraEarned(state);
+  if (upgrade.kind === 'hinze') return bookStampCount(state);
   return upgrade.building ? owned(state, upgrade.building) : 0;
 }
 
@@ -982,4 +986,25 @@ export function renameBakery(state: BrezelbachState, deviceId: string, name: str
   ledger.bakery = { name, at: Math.max(now, (ledger.bakery?.at ?? 0) + 1) };
   if (name !== '') ledger.namedEver = true;
   return next;
+}
+
+/* ---------- Stempelbuch (#939) ---------- */
+
+/** Striche im Stempelbuch der Backstube: der höchste Wert, den ein Gerät eingetragen hat. */
+export function bookStampCount(state: BrezelbachState): number {
+  return allLedgers(state).reduce((max, l) => Math.max(max, l.bookStamps ?? 0), 0);
+}
+
+/** Trägt die Zahl der Striche ein (nur aufwärts, höchstens 100.000); sonst bleibt der Stand unverändert. */
+export function recordBookStamps(state: BrezelbachState, deviceId: string, count: number): BrezelbachState {
+  const value = Math.min(100_000, Math.floor(count));
+  if (!(value > bookStampCount(state))) return state;
+  const { next, ledger } = withLedger(state, deviceId);
+  ledger.bookStamps = value;
+  return next;
+}
+
+/** Kennungen der gekauften Verbesserungen im aktuellen Abschnitt. */
+function boughtUpgradeIds(state: BrezelbachState): string[] {
+  return UPGRADES.filter((u) => u.kind === 'hinze' && hasUpgrade(state, u.id)).map((u) => u.id);
 }
