@@ -33,6 +33,7 @@ import {
   canRise,
   hasImported,
   importStart,
+  residentEffectText,
   HINZE_ARRIVES,
   HINZE_STEPS,
   bookStampCount,
@@ -654,6 +655,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                     <span className="bzb-resident-text">
                       <strong>{r.name}</strong>
                       <span>{seasonEvent ? winterSaying(r) : r.text}</span>
+                      {residentEffectText(r.id) && <span className="bzb-resident-effect">Wirkung: {residentEffectText(r.id)}</span>}
+                      {r.id === 'hinze' && <span className="bzb-resident-effect">Wirkung: je Strich im Stempelbuch ein wenig Ertrag (mit Hinzes Verbesserungen mehr)</span>}
                     </span>
                   </li>
                 ))}

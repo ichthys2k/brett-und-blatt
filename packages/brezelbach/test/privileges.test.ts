@@ -122,7 +122,8 @@ describe('Siegel und Privilegien (#882)', () => {
     const single = buildingRate(s, 'mill');
     const league = buyPrivilege(buyPrivilege(s, 'a', 'guild-league'), 'a', 'long-guild-day');
     expect(hasPrivilege(league, 'guild-league')).toBe(true);
-    expect(buildingRate(league, 'mill') / single).toBeCloseTo((1 + 0.02 * 5 * 2) / (1 + 0.02 * 5), 5);
+    // Synergie +2 % und Müller Dachs +1 % je Brezelstube (#926): beide wirken doppelt
+    expect(buildingRate(league, 'mill') / single).toBeCloseTo((1 + 0.03 * 5 * 2) / (1 + 0.03 * 5), 5);
   });
 
   it('Ein Gerät, das einen Aufstieg verpasst hat, schließt auch nach einem Jubiläum richtig ab', () => {

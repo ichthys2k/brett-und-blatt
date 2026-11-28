@@ -4,6 +4,7 @@ import { APPRENTICE_DISCOUNT, PRIVILEGES, START_KIT, privilegeById, sealsFor } f
 import { MAX_ERA, needFor, rankFactor } from './rights';
 import { UPGRADES, upgradeById, type Upgrade } from './upgrades';
 import { glazeFactor } from './achievements';
+import { residentPercent } from './residents';
 import { TREATS, TREAT_BITS, TREAT_PERCENT, treatById, type Treat } from './treats';
 import { eventFor } from './events';
 import { SANTA_MAX, santaPercent, santaStep } from './santa';
@@ -336,6 +337,7 @@ export function buildingRate(state: BrezelbachState, id: BuildingId, glaze: numb
     if (u.kind === 'building') factor *= 2;
     else if (u.source && u.percent) percent += u.percent * owned(state, u.source) * (leagued ? 2 : 1);
   }
+  percent += residentPercent(state, id, (source) => owned(state, source)) * (leagued ? 2 : 1);
   return building.rate * factor * (1 + percent / 100) * (1 + village / 100) * glaze * rankFactor(rankOf(state)) * treatFactor(state) * santaFactor(state) * cribFactor(state) * (1 + (LEVEL_PERCENT / 100) * levelOf(state, id)) * stampBookFactor(bookStampCount(state), boughtUpgradeIds(state));
 }
 

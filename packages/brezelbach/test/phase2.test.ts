@@ -98,9 +98,10 @@ describe('Verbesserungen (#835)', () => {
   it('Synergie: +2 % je Stück des Quellgebäudes', () => {
     let s = village({ mill: 10, 'pretzel-shop': 5 }, 1e9);
     s = buyUpgrade(s, 'a', 'synergy-miller');
-    expect(buildingRate(s, 'mill')).toBeCloseTo(30 * 1.1 * glazeFactor(s));
+    // dazu Müller Dachs (zieht mit der Mühle ein): Mühlen +1 % je Brezelstube (#926)
+    expect(buildingRate(s, 'mill')).toBeCloseTo(30 * (1 + 0.1 + 0.05) * glazeFactor(s));
     s = buy(s, 'a', 'pretzel-shop');
-    expect(buildingRate(s, 'mill')).toBeCloseTo(30 * 1.12 * glazeFactor(s));
+    expect(buildingRate(s, 'mill')).toBeCloseTo(30 * (1 + 0.12 + 0.06) * glazeFactor(s));
   });
 
   it('gekaufte Verbesserungen reisen mit dem Abgleich und gelten einmal', () => {

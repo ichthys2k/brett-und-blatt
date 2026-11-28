@@ -883,3 +883,10 @@
   font-size: max(1rem, 3cqw);
   line-height: 1;
 }
+
+:root[data-shell='console'] .bzb-resident-effect {
+  display: block;
+  font-size: var(--kns-text-s);
+  font-weight: 600;
+  color: var(--color-accent);
+}
