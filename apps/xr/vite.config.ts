@@ -27,5 +27,6 @@ export default defineConfig({
   plugins: [ankiText(), react(), withoutEmulator(), klaenge()],
   server: { port: 5175, strictPort: true },
   preview: { port: 4175, strictPort: true },
-  build: { chunkSizeWarningLimit: 1600 },
+  // Rapier (#907) bringt sein WASM eingebettet mit (~2,3 MB); der Teil wird nur in der Brille bzw. mit ?physik=1 nachgeladen.
+  build: { chunkSizeWarningLimit: 2400 },
 });

@@ -4,9 +4,11 @@
  * Tischsystem (eigener Platz vorn) brauchen – Treffpunkt, Fächer, Tischgriff –, rechnen hier.
  * Reine Rechnung ohne three.js, damit sie sich testen lässt.
  */
-export type Vec3 = [number, number, number];
+import { GAME_TABLE, type Vec3 } from './world';
 
-const CENTER: Vec3 = [0, 0.74, -0.55];
+export type { Vec3 };
+
+const CENTER: Vec3 = GAME_TABLE.center;
 
 export const tableFrame = { scale: 1, yaw: 0 };
 

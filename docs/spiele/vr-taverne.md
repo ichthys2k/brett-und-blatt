@@ -1,6 +1,6 @@
 # VR-Taverne – begehbare Taverne mit Körpern, Physik und offenen Tischen
 
-Stand 28.11.2026 · Vorhaben [#906](https://github.com/ichthys2k/brett-und-blatt/issues/906) · Vorgänger: #333, #340, #358, #368, #379 · Doku der heutigen App: [`docs/vr.md`](../vr.md)
+Stand 28.11.2026 (T0 umgesetzt, in Prüfung) · Vorhaben [#906](https://github.com/ichthys2k/brett-und-blatt/issues/906) · Vorgänger: #333, #340, #358, #368, #379 · Doku der heutigen App: [`docs/vr.md`](../vr.md)
 
 ## Wunsch (Cornelius, 28.11.2026)
 
@@ -57,6 +57,7 @@ Reihenfolge: T0 → T1 → T2 → T3 → T4 → T5 → T6 → T7; T8 (Recherche)
 - Modell-Leitung `scripts/xr/modell-uebernehmen.mjs` (Quelle, Lizenz CC0 prüfen, komprimieren, Eintrag in `THIRD_PARTY.md`, Größe prüfen) und Test, der jede Modelldatei mit Quelle und Lizenz verlangt.
 - Leistungsanzeige (Bilder/s, Dreiecke, Zeichenaufrufe) zuschaltbar, Messung im Quest-Nachbau; Richtwerte als Test.
 - **Fertig, wenn:** Szene läuft wie bisher, Physik-Welt lädt nur in VR, ein CC0-Probemodell kommt über die Leitung herein, Messwerte stehen in der Doku.
+- **Stand (28.11.2026):** umgesetzt, Einzelheiten und Messwerte in [`docs/vr.md`](../vr.md) („Welt, Physik, Modelle und Leistung“). Abweichungen: Richtwerte gelten **je Auge** (three zählt in VR beide Augen zusammen); Texturen werden noch nicht nach KTX2 umgewandelt (braucht `toktx` bzw. `sharp` mit Installationsskript – Entscheidung mit T1); Lichter-Richtwert 4 statt „2–3 mit Schatten“, weil die vier vorhandenen Punktlichter keine Schatten werfen. Nebenbei behoben: der Quest-Nachbau ließ sich im Dev-Betrieb nicht mehr betreten (zwei three-Fassungen). Für T1 wichtig: Schon heute kommt gut die Hälfte der Zeichenaufrufe vom Fenster und den Leisten; neue Möbel nur zusammengefasst (wie `SideFurniture`) oder über die Modell-Leitung.
 
 ### T1 (#908) – Die Taverne: Raum, Möbel, Licht, Feuer, Klang
 

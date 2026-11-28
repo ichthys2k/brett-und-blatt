@@ -20,7 +20,9 @@ import { hiddenMoveIndexes, inputPlan } from './input-spec';
 import { CardTable, cardMoveIndexes, isCardGame } from './cards';
 import { Panel, ReactionBar, type VoiceControls } from './Panel';
 import { Seats, seatAngle, type SeatInfo } from './Seats';
-import { TABLE_CENTER, Tavern } from './Tavern';
+import { GameTable, TABLE_CENTER, TavernRoom } from './Tavern';
+import { PhysicsLoader } from './PhysicsLoader';
+import { PerfStats } from './PerfStats';
 import { bindHapticSession, pulse } from '../haptics';
 import { bindPressSession } from '../press-tracking';
 import { alignOffset, type Offset } from './view-align';
@@ -396,6 +398,12 @@ function Backdrop() {
 function DesktopCamera() {
   const camera = useThree((s) => s.camera);
   useEffect(() => {
+    // `?blick=raum` (VR-Taverne T0, #907): Übersicht über den ganzen Schankraum, für Bildschirmfotos und Messungen.
+    if (new URLSearchParams(window.location.search).get('blick') === 'raum') {
+      camera.position.set(1.2, 2.5, 3.7);
+      camera.lookAt(-0.6, 0.6, -1.2);
+      return;
+    }
     camera.position.set(0, 1.32, 0.25);
     camera.lookAt(TABLE_CENTER[0], TABLE_CENTER[1] + 0.12, TABLE_CENTER[2] - 0.15);
   }, [camera]);
@@ -582,9 +590,13 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
         <XROrigin position={origin} />
         <HeadAlign origin={origin} onAlign={setAlign} />
         <DesktopCamera />
+        {/* Welt (VR-Taverne T0, #907): Der Schankraum steht fest, nur der Spieltisch dreht und skaliert. */}
+        <TavernRoom />
+        <PhysicsLoader mixed={mixed} tableScale={scale} />
+        <PerfStats />
         <group position={TABLE_CENTER} rotation={[0, tableYaw, 0]} scale={scale}>
         <group position={[-TABLE_CENTER[0], -TABLE_CENTER[1], -TABLE_CENTER[2]]}>
-        <Tavern chairs={seats.filter((s) => !s.mine).map((s) => ({ angle: s.angle, mine: false }))} />
+        <GameTable chairs={seats.filter((s) => !s.mine).map((s) => ({ angle: s.angle, mine: false }))} />
         <Seats seats={seats} signals={signals} memberAvatar={(id) => room?.members.find((m) => m.id === id)?.avatar ?? null} figures={figures} />
         {mesh && <PoseSender mesh={mesh} xrMembers={xrMembers} sendRoomPose={(head) => send({ type: 'pose', head })} origin={origin} scale={scale} />}
         {mesh && <Figures mesh={mesh} members={figures} seatOf={seatOf} mySeatBase={myBase} count={seatCount} infos={seats} />}
