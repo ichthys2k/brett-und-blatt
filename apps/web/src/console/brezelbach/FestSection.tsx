@@ -1,5 +1,6 @@
 import { FESTIVALS, FEST_PERCENT, HARVEST_FACTS, HARVEST_NEEDS, harvestRoom, harvestStock, adventStart, bornOf, bringHarvest, canBringHarvest, eventFor, festBits, festCount, festTotal, hasFestItem, yearOverview, type BrezelbachState, type FestStatus } from '@brett-und-blatt/brezelbach';
 import { FestExtras } from './FestExtras';
+import { festItemArt } from './art';
 import { applyFestSettings } from '../../lib/festSettings';
 import { KnsList, KnsListItem, KnsSection } from '@brett-und-blatt/ui';
 import { passSyncSoon } from '../../lib/playerPass';
@@ -72,7 +73,7 @@ export function FestSection({ state, device, now }: { state: BrezelbachState; de
                     <KnsListItem
                       key={item.id}
                       focusId={`fest:${status.id}:${item.id}`}
-                      leading={got ? '✅' : item.emoji}
+                      leading={got ? '✅' : <span className="bzb-fest-item-art">{festItemArt(status.id, item.id, item.emoji)}</span>}
                       title={got || status.state === 'running' || fest.items.length <= 6 ? item.name : 'Noch nicht gefunden'}
                       meta={got ? HARVEST_FACTS[item.id] ?? `${item.name} gehört dir.` : item.hint}
                       trailing={
