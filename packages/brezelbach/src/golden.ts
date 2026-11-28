@@ -1,7 +1,7 @@
 import { BOOST_FACTOR, BOOST_MS } from './boosts';
 import { GUILDS, type GuildId } from './buildings';
 import { GUILD_DAY_LONG_MS, GUILD_DAY_MS, extendGuildDay } from './guildDays';
-import { bookGolden, boostUntil, dayKey, goldenToday, goldenTotal, guildDayUntil, guildProduction, hasPrivilege, production, startBoost, startGuildDay, type BrezelbachState } from './state';
+import { foolRuleIs, bookGolden, boostUntil, dayKey, goldenToday, goldenTotal, guildDayUntil, guildProduction, hasPrivilege, production, startBoost, startGuildDay, type BrezelbachState } from './state';
 
 /*
  * Goldene Brezel (#883, #925): Ab und zu liegt eine goldene Brezel in der Backstube. Ihre Wirkung wechselt in fester
@@ -37,7 +37,8 @@ export const GOLDEN_EFFECT_INFO: Readonly<Record<GoldenEffect, { name: string; t
 };
 
 export function canClaimGolden(state: BrezelbachState, now: number): boolean {
-  return goldenToday(state, dayKey(now)) < GOLDEN_PER_DAY;
+  // Goldener Tag im Fasching (#936): zwei mehr.
+  return goldenToday(state, dayKey(now)) < GOLDEN_PER_DAY + (foolRuleIs(now, 'goldener-tag') ? 2 : 0);
 }
 
 /** Was ein Goldsegen jetzt bringt: 5 Minuten Produktion, mindestens 50. */

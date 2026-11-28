@@ -95,9 +95,9 @@ describe('Kalender der Feste (#929)', () => {
     expect(after.year).toBe(2028);
     expect(after.daysUntil).toBeGreaterThan(300);
     const o = yearOverview(new Date(at(2027, 5, 1)));
-    expect(o.map((s) => s.id)).toEqual(['mai', 'erntedank', 'ostern']);
+    expect(o.map((x) => x.id)).toEqual(['mai', 'sommer', 'erntedank', 'herbst', 'martin', 'fasching', 'brezelsonntag', 'ostern']);
     expect(o[0]!.state).toBe('running');
-    expect(yearOverview(new Date(at(2027, 1, 10))).map((s) => s.id)).toEqual(['ostern', 'mai', 'erntedank']);
+    expect(yearOverview(new Date(at(2027, 1, 10))).map((x) => x.id)).toEqual(['fasching', 'brezelsonntag', 'ostern', 'mai', 'sommer', 'erntedank', 'herbst', 'martin']);
   });
 });
 

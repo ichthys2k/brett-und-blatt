@@ -1,4 +1,5 @@
-import { FESTIVALS, FEST_PERCENT, HARVEST_NEEDS, adventStart, bringHarvest, canBringHarvest, eventFor, festBits, festCount, festTotal, hasFestItem, yearOverview, type BrezelbachState, type FestStatus } from '@brett-und-blatt/brezelbach';
+import { FESTIVALS, FEST_PERCENT, HARVEST_NEEDS, adventStart, bornOf, bringHarvest, canBringHarvest, eventFor, festBits, festCount, festTotal, hasFestItem, yearOverview, type BrezelbachState, type FestStatus } from '@brett-und-blatt/brezelbach';
+import { FestExtras } from './FestExtras';
 import { KnsList, KnsListItem, KnsSection } from '@brett-und-blatt/ui';
 import { passSyncSoon } from '../../lib/playerPass';
 import { sound } from '../../lib/sound';
@@ -18,7 +19,7 @@ function whenText(status: FestStatus): string {
  */
 export function FestSection({ state, device, now }: { state: BrezelbachState; device: string; now: number }) {
   const date = new Date(now);
-  const overview = yearOverview(date);
+  const overview = yearOverview(date, bornOf(state));
   const total = festTotal(state);
   const christmas = eventFor(date) !== null;
   // Der 1. Advent dieses Jahres, oder – ist er schon vorbei und die Saison zu – der des nächsten.
@@ -59,6 +60,7 @@ export function FestSection({ state, device, now }: { state: BrezelbachState; de
                 {whenText(status)} · {count} von {fest.items.length} {fest.noun}
               </p>
               <p className="bzb-hidden">{fest.text}</p>
+              <FestExtras id={status.id} state={state} device={device} now={now} />
               <KnsList>
                 {fest.items.map((item, i) => {
                   const got = (bits & (1 << i)) !== 0;

@@ -77,6 +77,7 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
     if (name !== null) ledger.bakery = { name, at: amount(raw.bakery.at) };
   }
   if (count(raw.bookStamps) > 0) ledger.bookStamps = Math.min(100_000, count(raw.bookStamps));
+  if (amount(raw.born) > 0) ledger.born = amount(raw.born);
   if (isRecord(raw.fest)) {
     const fest: Partial<Record<FestId, number>> = {};
     for (const id of FEST_IDS) {

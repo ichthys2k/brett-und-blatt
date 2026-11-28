@@ -13,7 +13,7 @@ import { CRIB_BITS, CRIB_FIGURES, CRIB_PERCENT } from './crib';
 import type { BakeryName } from './bakery';
 import { stampBookFactor } from './hinze';
 import { FEST_IDS, activeFests, festDay, festYear, type FestId } from './calendar';
-import { FESTIVALS, FEST_GUILDS, FEST_PERCENT, HARVEST_NEEDS, MAY_THRESHOLDS, huntSpots } from './festivals';
+import { DRAGON_THRESHOLDS, FESTIVALS, FEST_GUILDS, FEST_PERCENT, FOOL_RULES, HARVEST_NEEDS, MAY_THRESHOLDS, ORDERERS, ORDER_MINUTES, ORDER_MIN_COST, ORDER_THRESHOLDS_ALL, RACE_MEDALS, huntSpots } from './festivals';
 import { awayBoundaries, awayFactorAt, awayWarmMs, clampStaff } from './away';
 import { BOOST_FACTOR, GOLDEN_BOOSTS, extendBoost, type GoldenBoost } from './boosts';
 import { FED_DAYS_KEPT, LEVEL_MAX, LEVEL_PERCENT, SOURDOUGH_FEED_MS, SOURDOUGH_JAR, SOURDOUGH_RIPE_MS, SOURDOUGH_UNLOCK, levelCost, sourdoughUnits } from './sourdough';
@@ -131,6 +131,8 @@ export interface DeviceLedger {
   knowledge?: number;
   /** Stufen der wiederholbaren Entdeckungen (#941), Kennung → Stufe; wächst nur und bleibt beim Aufstieg; fehlt, wenn keine. */
   discoveryLevels?: Record<string, number>;
+  /** Wann die erste Brezel in diesem Dorf geschlungen wurde (ms), für den Dorfgeburtstag (#938); das früheste Gerät gilt, bleibt beim Aufstieg. */
+  born?: number;
   /** Fundstücke der Feste (#929): je Fest eine Bitmaske, wächst nur und bleibt für immer; fehlt, wenn nichts gefunden wurde. */
   fest?: Partial<Record<FestId, number>>;
   /** Fortschritt in Festen (z. B. Partien je Zunft im Maifest), Schlüssel `fest:jahr:name`; je Gerät nur wachsend, die Summe zählt. */
@@ -356,7 +358,7 @@ export function guildDayUntil(state: BrezelbachState, guild: GuildId): number {
 export function production(state: BrezelbachState, now?: number): number {
   const perGuild = guildProduction(state);
   const sum = GUILDS.reduce((total, g) => total + perGuild[g.id] * (now !== undefined && guildDayUntil(state, g.id) > now ? GUILD_DAY_FACTOR : 1), 0);
-  return sum * (now !== undefined ? boostFactor(state, 'glow', now) : 1);
+  return sum * (now !== undefined ? boostFactor(state, 'glow', now) * (foolRuleIs(now, 'narrenfreiheit') ? 1.25 : 1) : 1);
 }
 
 /** Bis wann läuft ein Schub der goldenen Brezel (#925, ms, über alle Geräte); 0, wenn nie. */
@@ -371,7 +373,7 @@ export function boostFactor(state: BrezelbachState, kind: GoldenBoost, now: numb
 
 /** Startet oder verlängert einen Schub der goldenen Brezel auf diesem Gerät (#925). */
 export function startBoost(state: BrezelbachState, deviceId: string, kind: GoldenBoost, now: number): BrezelbachState {
-  const until = extendBoost(kind, boostUntil(state, kind), now, hasPrivilege(state, 'golden-long') ? 1.5 : 1);
+  const until = extendBoost(kind, boostUntil(state, kind), now, (hasPrivilege(state, 'golden-long') ? 1.5 : 1) * (foolRuleIs(now, 'ofenfest') ? 2 : 1));
   const { next, ledger } = withLedger(state, deviceId);
   ledger.goldenUntil = { ...(ledger.goldenUntil ?? {}), [kind]: Math.max(ledger.goldenUntil?.[kind] ?? 0, until) };
   return next;
@@ -433,7 +435,7 @@ export function buy(state: BrezelbachState, deviceId: string, id: BuildingId, am
 /** Brezeln, die ein Klick jetzt bringt (#880): Grundwert mal Klick-Verbesserungen plus Anteil an der Produktion. */
 export function clickValue(state: BrezelbachState, now?: number): number {
   let base = CLICK_VALUE;
-  let percent = (hasPrivilege(state, 'royal-hand') ? 2 : 0) + (hasPrivilege(state, 'click-master') ? 3 : 0);
+  let percent = (hasPrivilege(state, 'royal-hand') ? 2 : 0) + (hasPrivilege(state, 'click-master') ? 3 : 0) + (now !== undefined && foolRuleIs(now, 'klick-wiegt') ? 10 : 0);
   for (const u of UPGRADES) {
     if (u.kind !== 'click' || !hasUpgrade(state, u.id)) continue;
     base *= u.clickBase ?? 1;
@@ -471,6 +473,8 @@ export function tick(state: BrezelbachState, deviceId: string, now: number): Tic
   const last = allLedgers(state).reduce((max, l) => Math.max(max, l.lastTick), 0);
   const { next, ledger } = withLedger(state, deviceId);
   ledger.lastTick = Math.max(ledger.lastTick, now);
+  // Dorfgeburtstag (#938): der erste Besuch hält den Geburtstag des Dorfs fest.
+  if (bornOf(state) <= 0) ledger.born = now;
   // Sauerteig (#928): Ab der Million stellt das erste Gerät, das hier vorbeikommt, den Ansatz an.
   if (sourdoughStarted(state) <= 0 && totalEarned(state) >= SOURDOUGH_UNLOCK) ledger.sourdough = { ...emptySourdough(), ...ledger.sourdough, started: now };
   if (last <= 0 || now <= last) return { state: next, gained: 0, seconds: 0, capped: false };
@@ -496,6 +500,8 @@ export function tick(state: BrezelbachState, deviceId: string, now: number): Tic
     const rate = (base * cooling + guildExtra * (nightWatch ? 1 : cooling)) * (glowEnd > mid ? BOOST_FACTOR.glow : 1);
     gained += (rate * (to - from)) / 1000;
   }
+  // Narrenfreiheit (#936): Der Mehrertrag des Tages gilt für die ganze Lücke bis jetzt.
+  if (foolRuleIs(now, 'narrenfreiheit')) gained *= 1.25;
   ledger.earned += gained;
   // Schreibstube (#941): Das Kloster forscht Wissen, solange die Öfen noch etwas backen.
   ledger.knowledge = (ledger.knowledge ?? 0) + scriptoriumRate(state) * awayWarmMs(level, gap) / 1000;
@@ -619,7 +625,7 @@ export function bookReward(
   const day = dayKey(entry.now);
   const log = ledger.days[day] ?? { seconds: 0, games: {} };
   log.seconds += entry.seconds;
-  ledger.knowledge = (ledger.knowledge ?? 0) + knowledgeForSeconds(state, entry.seconds);
+  ledger.knowledge = (ledger.knowledge ?? 0) + knowledgeForSeconds(state, entry.seconds, entry.now);
   log.games[entry.gameId] = (log.games[entry.gameId] ?? 0) + 1;
   ledger.days[day] = log;
   ledger.earned += entry.pretzels;
@@ -637,7 +643,7 @@ export function pruneDays(days: Record<string, DayLog>): Record<string, DayLog> 
 
 /** Startet oder verlängert den Zunfttag einer Zunft auf diesem Gerät (#834). */
 export function startGuildDay(state: BrezelbachState, deviceId: string, guild: GuildId, now: number): BrezelbachState {
-  const until = extendGuildDay(guildDayUntil(state, guild), now, guildDayLength(state), hasPrivilege(state, 'guild-cap') ? GUILD_DAY_MAX_AHEAD_MS + 3600_000 : GUILD_DAY_MAX_AHEAD_MS);
+  const until = extendGuildDay(guildDayUntil(state, guild), now, guildDayLength(state) * (foolRuleIs(now, 'zunft-trubel') ? 2 : 1), hasPrivilege(state, 'guild-cap') ? GUILD_DAY_MAX_AHEAD_MS + 3600_000 : GUILD_DAY_MAX_AHEAD_MS);
   const { next, ledger } = withLedger(state, deviceId);
   ledger.guildUntil = { ...(ledger.guildUntil ?? {}), [guild]: Math.max(ledger.guildUntil?.[guild] ?? 0, until) };
   return next;
@@ -932,7 +938,7 @@ export function feedSourdough(state: BrezelbachState, deviceId: string, now: num
   if (!sourdoughActive(state) || fedOn(state, day) || jarCount(state, now) >= jarSize(state)) return state;
   const { next, ledger } = withLedger(state, deviceId);
   const dough = { ...emptySourdough(), ...ledger.sourdough };
-  dough.fedMs += SOURDOUGH_FEED_MS;
+  dough.fedMs += SOURDOUGH_FEED_MS * (foolRuleIs(now, 'sauerteig-eile') ? 2 : 1);
   dough.fed = [...(dough.fed ?? []), day].sort().slice(-FED_DAYS_KEPT);
   ledger.sourdough = dough;
   return next;
@@ -1044,8 +1050,8 @@ export function hasDiscovery(state: BrezelbachState, id: string): boolean {
 }
 
 /** Wissen aus `seconds` erspielter Backzeit: eine Einheit je Minute, mit dem Meisterbrief des Dorfs 2 % mehr je Stufe. */
-export function knowledgeForSeconds(state: BrezelbachState, seconds: number): number {
-  return (Math.max(0, seconds) / 60) * KNOWLEDGE_PER_MINUTE * (1 + discoveryLevel(state, 'meister-village') * 0.02);
+export function knowledgeForSeconds(state: BrezelbachState, seconds: number, now?: number): number {
+  return (Math.max(0, seconds) / 60) * KNOWLEDGE_PER_MINUTE * (1 + discoveryLevel(state, 'meister-village') * 0.02) * (now !== undefined && foolRuleIs(now, 'wissens-tag') ? 2 : 1);
 }
 
 /** Wissen, das die Schreibstube je Sekunde forscht: eine Einheit je Stunde und Kloster, doppelt mit „Fleißige Schreibstube“. */
@@ -1169,29 +1175,53 @@ export interface FestFind {
 }
 
 /**
- * Eine gewertete Partie der Zunft `guild` am Zeitpunkt `now` (#929 ff.): Zu Ostern gibt es das Ei der Zunft, im Maifest zählt
- * die Partie für das Schild (3) und das vergoldete Schild (9) der Zunft. Gibt den Stand und die neuen Funde zurück.
+ * Eine gewertete Partie der Zunft `guild` am Zeitpunkt `now` (#929 ff.). Je nach laufendem Fest: Ostern gibt das Ei der Zunft,
+ * der Maibaum zählt Partien für Schild (3) und vergoldetes Schild (9), im Fasching gibt es die Maske des Tages, der Martinstag
+ * gibt das Laternenteil der Zunft, der Herbstwind frischt auf (Drachenteile), der Dorfgeburtstag erfüllt Wünsche.
+ * Gibt den Stand und die neuen Funde zurück.
  */
 export function festGame(state: BrezelbachState, deviceId: string, guild: string, now: number): { state: BrezelbachState; found: FestFind[] } {
   const date = new Date(now);
   const slot = (FEST_GUILDS as readonly string[]).indexOf(guild);
   const found: FestFind[] = [];
   let next = state;
-  if (slot >= 0 && activeFests(date).includes('ostern') && !hasFestItem(next, 'ostern', slot)) {
-    next = awardFestItem(next, deviceId, 'ostern', slot);
-    found.push({ fest: 'ostern', index: slot });
-  }
+  const award = (fest: FestId, index: number) => {
+    if (hasFestItem(next, fest, index)) return;
+    next = awardFestItem(next, deviceId, fest, index);
+    found.push({ fest, index });
+  };
+  const active = activeFests(date, bornOf(state));
+  if (slot >= 0 && active.includes('ostern')) award('ostern', slot);
+  if (slot >= 0 && active.includes('martin')) award('martin', slot);
+  const maskDay = festDay('fasching', date);
+  if (maskDay !== null) award('fasching', maskDay - 1);
   const mayYear = festYear('mai', date);
   if (slot >= 0 && mayYear !== null) {
     next = bumpFestCounter(next, deviceId, `mai:${mayYear}:${guild}`);
     const games = festCounter(next, `mai:${mayYear}:${guild}`);
     MAY_THRESHOLDS.forEach((need, tier) => {
-      const index = tier * FEST_GUILDS.length + slot;
-      if (games >= need && !hasFestItem(next, 'mai', index)) {
-        next = awardFestItem(next, deviceId, 'mai', index);
-        found.push({ fest: 'mai', index });
-      }
+      if (games >= need) award('mai', tier * FEST_GUILDS.length + slot);
     });
+  }
+  const windYear = festYear('herbst', date);
+  if (windYear !== null) {
+    next = bumpFestCounter(next, deviceId, `herbst:${windYear}:wind`);
+    const wind = festCounter(next, `herbst:${windYear}:wind`);
+    DRAGON_THRESHOLDS.forEach((need, i) => {
+      if (wind >= need) award('herbst', i);
+    });
+  }
+  const birthYear = festYear('geburtstag', date, bornOf(state));
+  if (birthYear !== null) {
+    next = bumpFestCounter(next, deviceId, `geburtstag:${birthYear}:games`);
+    if (slot >= 0) next = bumpFestCounter(next, deviceId, `geburtstag:${birthYear}:g-${guild}`);
+    const games = festCounter(next, `geburtstag:${birthYear}:games`);
+    const zunfte = FEST_GUILDS.filter((g) => festCounter(next, `geburtstag:${birthYear}:g-${g}`) > 0).length;
+    if (games >= 1) award('geburtstag', 0);
+    if (games >= 3) award('geburtstag', 1);
+    if (zunfte >= 3) award('geburtstag', 2);
+    if (zunfte >= 6) award('geburtstag', 3);
+    if (games >= 10) award('geburtstag', 4);
   }
   return { state: next, found };
 }
@@ -1222,4 +1252,127 @@ export function canBringHarvest(state: BrezelbachState, item: string, now: numbe
 export function bringHarvest(state: BrezelbachState, deviceId: string, item: string, now: number): BrezelbachState {
   if (!canBringHarvest(state, item, now)) return state;
   return awardFestItem(state, deviceId, 'erntedank', FESTIVALS.erntedank.items.findIndex((i) => i.id === item));
+}
+
+/** Wann die erste Brezel in diesem Dorf geschlungen wurde (das früheste Gerät, ms); 0, solange unbekannt. */
+export function bornOf(state: BrezelbachState): number {
+  return allLedgers(state).reduce((min, l) => {
+    const t = l.born ?? 0;
+    return t > 0 && (min === 0 || t < min) ? t : min;
+  }, 0);
+}
+
+/** Die Narrenregel des Tages im Fasching (#936); `null` außerhalb. */
+export function foolRule(now: number): (typeof FOOL_RULES)[number] | null {
+  const day = festDay('fasching', new Date(now));
+  return day === null ? null : (FOOL_RULES[day - 1] ?? null);
+}
+
+/** Gilt heute die Narrenregel `id`? */
+export const foolRuleIs = (now: number, id: string): boolean => foolRule(now)?.id === id;
+
+/** Ausgaben von Brezeln für Feste (Bestellungen, Festzelt): zählt als „ausgegeben“. Zu wenig Vorrat: `null`. */
+function spendPretzels(state: BrezelbachState, deviceId: string, amount: number): BrezelbachState | null {
+  if (balance(state) < amount) return null;
+  const { next, ledger } = withLedger(state, deviceId);
+  ledger.spent += amount;
+  return next;
+}
+
+/* ---------- Brezelsonntag: Bestellzettel (#931) ---------- */
+
+export interface Order {
+  /** Platz am Brett des Tages, 0 … 2. */
+  slot: number;
+  requester: (typeof ORDERERS)[number];
+  /** Preis in Brezeln: Minuten der eigenen Produktion, mindestens `ORDER_MIN_COST`. */
+  cost: number;
+  delivered: boolean;
+}
+
+/** Die drei Bestellungen von heute (leer außerhalb der Brezelwoche); sie folgen allein aus dem Datum. */
+export function ordersFor(state: BrezelbachState, now: number): Order[] {
+  const date = new Date(now);
+  const year = festYear('brezelsonntag', date);
+  const day = festDay('brezelsonntag', date);
+  if (year === null || day === null) return [];
+  return ORDER_MINUTES.map((minutes, slot) => ({
+    slot,
+    requester: ORDERERS[(day * 3 + slot) % ORDERERS.length]!,
+    cost: Math.max(ORDER_MIN_COST, Math.round(production(state) * minutes * 60)),
+    delivered: festCounter(state, `brezelsonntag:${year}:d${day}o${slot}`) > 0,
+  }));
+}
+
+/** Liefert eine Bestellung: Die Brezeln gehen aus dem Vorrat, die Zunft des Bestellenden feiert einen Zunfttag. */
+export function deliverOrder(state: BrezelbachState, deviceId: string, slot: number, now: number): BrezelbachState {
+  const order = ordersFor(state, now)[slot];
+  if (!order || order.delivered) return state;
+  const paid = spendPretzels(state, deviceId, order.cost);
+  if (!paid) return state;
+  const date = new Date(now);
+  const year = festYear('brezelsonntag', date)!;
+  const day = festDay('brezelsonntag', date)!;
+  let next = startGuildDay(paid, deviceId, order.requester.guild, now);
+  next = bumpFestCounter(next, deviceId, `brezelsonntag:${year}:d${day}o${slot}`);
+  next = bumpFestCounter(next, deviceId, `brezelsonntag:${year}:orders`);
+  const total = festCounter(next, `brezelsonntag:${year}:orders`);
+  ORDER_THRESHOLDS_ALL.forEach((need, i) => {
+    if (total >= need) next = awardFestItem(next, deviceId, 'brezelsonntag', i);
+  });
+  return next;
+}
+
+/** Wie viele Bestellungen sind in diesem Fest geliefert? */
+export function ordersDelivered(state: BrezelbachState, now: number): number {
+  const year = festYear('brezelsonntag', new Date(now));
+  return year === null ? 0 : festCounter(state, `brezelsonntag:${year}:orders`);
+}
+
+/* ---------- Sommer-Brezelfest: Festzelt und Wettschlingen (#933) ---------- */
+
+/** Der Preis des Gerichts von heute im Festzelt: 10 Minuten der eigenen Produktion, mindestens 100 Brezeln. */
+export const dishCost = (state: BrezelbachState): number => Math.max(100, Math.round(production(state) * 600));
+
+/** Kann das Gericht von heute aufgetischt werden? */
+export function canServeDish(state: BrezelbachState, now: number): boolean {
+  const day = festDay('sommer', new Date(now));
+  return day !== null && !hasFestItem(state, 'sommer', day - 1) && balance(state) >= dishCost(state);
+}
+
+/** Tischt das Gericht von heute im Festzelt auf (kostet Brezeln, gibt das Fundstück des Tages). */
+export function serveDish(state: BrezelbachState, deviceId: string, now: number): BrezelbachState {
+  if (!canServeDish(state, now)) return state;
+  const paid = spendPretzels(state, deviceId, dishCost(state));
+  if (!paid) return state;
+  return awardFestItem(paid, deviceId, 'sommer', festDay('sommer', new Date(now))! - 1);
+}
+
+/** Wettschlingen (30 Sekunden): Medaillen für 60, 100 und 140 Brezeln; nur in der Festwoche. Gibt Stand und Medaillen zurück. */
+export function winRace(state: BrezelbachState, deviceId: string, clicks: number, now: number): { state: BrezelbachState; medals: number[] } {
+  if (festDay('sommer', new Date(now)) === null) return { state, medals: [] };
+  const medals: number[] = [];
+  let next = state;
+  RACE_MEDALS.forEach((need, i) => {
+    const index = 7 + i;
+    if (clicks >= need && !hasFestItem(next, 'sommer', index)) {
+      next = awardFestItem(next, deviceId, 'sommer', index);
+      medals.push(index);
+    }
+  });
+  return { state: next, medals };
+}
+
+/* ---------- Martinstag: die Martinsbrezel teilen (#935) ---------- */
+
+/** Kann die Martinsbrezel jetzt geteilt werden (10. oder 11. November, noch nicht geteilt)? */
+export function canShareMartin(state: BrezelbachState, now: number): boolean {
+  const day = festDay('martin', new Date(now));
+  return day !== null && day >= 10 && !hasFestItem(state, 'martin', 6);
+}
+
+/** Teilt die Martinsbrezel mit dem Abt: Das Kloster feiert einen Zunfttag. */
+export function shareMartin(state: BrezelbachState, deviceId: string, now: number): BrezelbachState {
+  if (!canShareMartin(state, now)) return state;
+  return startGuildDay(awardFestItem(state, deviceId, 'martin', 6), deviceId, 'monastery', now);
 }

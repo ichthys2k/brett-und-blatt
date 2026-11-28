@@ -986,3 +986,82 @@
   outline: 3px solid var(--color-accent);
   border-radius: 50%;
 }
+
+/* Besonderes der Feste (#931 ff.) */
+:root[data-shell='console'] .bzb-fest-extra {
+  display: grid;
+  gap: var(--kns-u);
+  margin: 0;
+}
+
+:root[data-shell='console'] .bzb-fest-extra p {
+  margin: 0;
+}
+
+:root[data-shell='console'] .bzb-wishes {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--kns-text-s);
+}
+
+:root[data-shell='console'] .bzb-race {
+  display: grid;
+  gap: var(--kns-u);
+  padding: calc(var(--kns-u) * 1.5);
+  border: 1px dashed var(--color-line);
+  border-radius: var(--kns-radius);
+}
+
+:root[data-shell='console'] .bzb-race p {
+  margin: 0;
+}
+
+:root[data-shell='console'] .bzb-scene-lanterns {
+  position: absolute;
+  right: 2%;
+  bottom: 2%;
+  z-index: 1;
+  display: flex;
+  gap: 0.15em;
+  font-size: max(1rem, 3cqw);
+  line-height: 1;
+}
+
+:root[data-shell='console'] .bzb-scene-kite {
+  position: absolute;
+  right: 8%;
+  z-index: 1;
+  font-size: max(1.4rem, 5cqw);
+  line-height: 1;
+  transition: top 1s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-shell='console'] .bzb-scene-kite {
+    transition: none;
+  }
+}
+
+/* Die Spalten der Feste dürfen schmal werden: nichts läuft über, Zeilen brechen um. */
+:root[data-shell='console'] .bzb-fest > *,
+:root[data-shell='console'] .bzb-fest .kns-list,
+:root[data-shell='console'] .bzb-fest .kns-list-item,
+:root[data-shell='console'] .bzb-fest .kns-list-main,
+:root[data-shell='console'] .bzb-fest .kns-list-text {
+  min-width: 0;
+}
+
+:root[data-shell='console'] .bzb-fest .kns-list-title {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+:root[data-shell='console'] .bzb-fest .kns-list-trailing {
+  flex-shrink: 0;
+  max-width: 7rem;
+  text-align: right;
+}

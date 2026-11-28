@@ -20,7 +20,7 @@ const EGG_SPOTS: readonly { x: number; y: number }[] = [
   { x: 80, y: 62 },
 ];
 
-export function VillageScene({ state, name, cats = 0, eggs = [], onEgg }: { state: BrezelbachState; name?: string; cats?: number; eggs?: readonly number[]; onEgg?: (spot: number) => void }) {
+export function VillageScene({ state, name, cats = 0, eggs = [], onEgg, lanterns = 0, kite = 0 }: { state: BrezelbachState; name?: string; cats?: number; eggs?: readonly number[]; onEgg?: (spot: number) => void; lanterns?: number; kite?: number }) {
   const scene = useMemo(() => villageScene(state), [state]);
   const [selected, setSelected] = useState<BuildingId | null>(null);
   // Weihnachtssaison (#887): verschneite Landschaft, verschneite Gebäude und Lichterkette.
@@ -49,6 +49,20 @@ export function VillageScene({ state, name, cats = 0, eggs = [], onEgg }: { stat
                 {i === 0 ? '🐈' : '🐱'}
               </span>
             ))}
+          </span>
+        )}
+        {lanterns > 0 && (
+          <span className="bzb-scene-lanterns" role="img" aria-label={`${lanterns} Laternen vom Martinstag leuchten im Dorf`}>
+            {Array.from({ length: Math.min(lanterns, 7) }, (_, i) => (
+              <span key={i} aria-hidden="true">
+                🏮
+              </span>
+            ))}
+          </span>
+        )}
+        {kite > 0 && (
+          <span className="bzb-scene-kite" style={{ top: `${Math.max(6, 40 - kite * 6)}%` }} role="img" aria-label={`Dein Drache steigt hoch über Brezelbach (${kite} von 6 Teilen)`}>
+            🪁
           </span>
         )}
         {eggs.map((spot) => (

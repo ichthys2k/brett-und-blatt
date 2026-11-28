@@ -4,9 +4,18 @@
  * können sich überschneiden. Weihnachten bleibt in `events.ts`; hier stehen die übrigen.
  */
 
-export type FestId = 'ostern' | 'mai' | 'erntedank';
+export type FestId = 'fasching' | 'brezelsonntag' | 'ostern' | 'mai' | 'sommer' | 'erntedank' | 'herbst' | 'martin' | 'geburtstag';
 
-export const FEST_IDS: readonly FestId[] = ['ostern', 'mai', 'erntedank'];
+/** Feste mit festem Kalenderplatz, in der Reihenfolge des Jahres; der Dorfgeburtstag (`geburtstag`) ist persönlich und steht hier nicht. */
+export const CALENDAR_FEST_IDS: readonly FestId[] = ['fasching', 'brezelsonntag', 'ostern', 'mai', 'sommer', 'erntedank', 'herbst', 'martin'];
+
+/** Alle Feste einschließlich des persönlichen Dorfgeburtstags. */
+export const FEST_IDS: readonly FestId[] = [...CALENDAR_FEST_IDS, 'geburtstag'];
+
+/** Tage um den Jahrestag der ersten Brezel, an denen das Dorf Geburtstag feiert (je Seite). */
+export const BIRTHDAY_DAYS_AROUND = 3;
+/** Der erste Geburtstag kommt frühestens so viele Tage nach der ersten Brezel (kein Geburtstag in der ersten Woche). */
+export const BIRTHDAY_MIN_AGE_DAYS = 300;
 
 const DAY_MS = 24 * 3600 * 1000;
 
@@ -44,8 +53,29 @@ export interface FestWindow {
 }
 
 /** Zeitraum eines Festes im Jahr `year` (erster bis letzter Tag, jeweils einschließlich). */
-export function festWindow(id: FestId, year: number): FestWindow {
+export function festWindow(id: FestId, year: number, born?: number): FestWindow {
   switch (id) {
+    case 'fasching': {
+      const easter = easterSunday(year);
+      return { start: addDays(easter, -52), end: addDays(easter, -46) }; // Schmotziger Donnerstag bis Aschermittwoch
+    }
+    case 'brezelsonntag': {
+      const easter = easterSunday(year);
+      return { start: addDays(easter, -27), end: addDays(easter, -21) }; // Montag vor bis Sonntag Laetare
+    }
+    case 'sommer':
+      return { start: new Date(year, 6, 11), end: new Date(year, 6, 17) };
+    case 'herbst':
+      return { start: new Date(year, 9, 14), end: new Date(year, 9, 30) };
+    case 'martin':
+      return { start: new Date(year, 10, 1), end: new Date(year, 10, 11) };
+    case 'geburtstag': {
+      // Persönlich: um den Jahrestag der ersten Brezel; ohne Datum nie.
+      if (born === undefined || born <= 0) return { start: new Date(year, 0, 1), end: new Date(year, 0, 0) };
+      const first = new Date(born);
+      const day = new Date(year, first.getMonth(), first.getDate());
+      return { start: addDays(day, -BIRTHDAY_DAYS_AROUND), end: addDays(day, BIRTHDAY_DAYS_AROUND) };
+    }
     case 'ostern': {
       const easter = easterSunday(year);
       return { start: addDays(easter, -7), end: addDays(easter, 1) }; // Palmsonntag bis Ostermontag
@@ -60,28 +90,34 @@ export function festWindow(id: FestId, year: number): FestWindow {
 }
 
 /** Das Jahr, in dem das Fest an diesem Datum läuft; `null` außerhalb. */
-export function festYear(id: FestId, date: Date): number | null {
+export function festYear(id: FestId, date: Date, born?: number): number | null {
   const day = dayStart(date);
   const year = day.getFullYear();
-  const w = festWindow(id, year);
+  if (id === 'geburtstag' && !birthdayAllowed(date, born)) return null;
+  const w = festWindow(id, year, born);
   return day >= w.start && day <= w.end ? year : null;
 }
 
+/** Hat das Dorf schon lange genug bestanden, damit ein Geburtstag gefeiert wird? */
+export function birthdayAllowed(date: Date, born?: number): boolean {
+  return born !== undefined && born > 0 && date.getTime() - born >= BIRTHDAY_MIN_AGE_DAYS * DAY_MS;
+}
+
 /** Welche Feste laufen an diesem Datum? */
-export function activeFests(date: Date): FestId[] {
-  return FEST_IDS.filter((id) => festYear(id, date) !== null);
+export function activeFests(date: Date, born?: number): FestId[] {
+  return FEST_IDS.filter((id) => festYear(id, date, born) !== null);
 }
 
 /** Tag des Festes (1 am ersten Tag); `null` außerhalb. */
-export function festDay(id: FestId, date: Date): number | null {
-  const year = festYear(id, date);
+export function festDay(id: FestId, date: Date, born?: number): number | null {
+  const year = festYear(id, date, born);
   if (year === null) return null;
-  return Math.round((dayStart(date).getTime() - festWindow(id, year).start.getTime()) / DAY_MS) + 1;
+  return Math.round((dayStart(date).getTime() - festWindow(id, year, born).start.getTime()) / DAY_MS) + 1;
 }
 
 /** Wie viele Tage dauert das Fest im Jahr `year`? */
-export function festLength(id: FestId, year: number): number {
-  const w = festWindow(id, year);
+export function festLength(id: FestId, year: number, born?: number): number {
+  const w = festWindow(id, year, born);
   return Math.round((w.end.getTime() - w.start.getTime()) / DAY_MS) + 1;
 }
 
@@ -96,13 +132,20 @@ export interface FestStatus {
 }
 
 /** Das nächste (oder laufende) Fest `id` ab `date`: dieses Jahr, sonst im nächsten. */
-export function festStatus(id: FestId, date: Date): FestStatus {
+export function festStatus(id: FestId, date: Date, born?: number): FestStatus {
   const day = dayStart(date);
   let year = day.getFullYear();
-  let w = festWindow(id, year);
+  let w = festWindow(id, year, born);
   if (day > w.end) {
     year += 1;
-    w = festWindow(id, year);
+    w = festWindow(id, year, born);
+  }
+  // Der erste Geburtstag kommt erst, wenn das Dorf alt genug ist.
+  if (id === 'geburtstag' && born !== undefined && born > 0) {
+    while (w.end.getTime() - born < BIRTHDAY_MIN_AGE_DAYS * DAY_MS) {
+      year += 1;
+      w = festWindow(id, year, born);
+    }
   }
   const daysUntil = Math.round((w.start.getTime() - day.getTime()) / DAY_MS);
   const state = day >= w.start && day <= w.end ? 'running' : 'upcoming';
@@ -110,6 +153,7 @@ export function festStatus(id: FestId, date: Date): FestStatus {
 }
 
 /** Alle Feste, laufende zuerst, dann nach Beginn – für die Übersicht „Das Jahr in Brezelbach“. */
-export function yearOverview(date: Date): FestStatus[] {
-  return FEST_IDS.map((id) => festStatus(id, date)).sort((a, b) => (a.state === b.state ? a.start.getTime() - b.start.getTime() : a.state === 'running' ? -1 : 1));
+export function yearOverview(date: Date, born?: number): FestStatus[] {
+  const ids = born !== undefined && born > 0 ? FEST_IDS : CALENDAR_FEST_IDS;
+  return ids.map((id) => festStatus(id, date, born)).sort((a, b) => (a.state === b.state ? a.start.getTime() - b.start.getTime() : a.state === 'running' ? -1 : 1));
 }

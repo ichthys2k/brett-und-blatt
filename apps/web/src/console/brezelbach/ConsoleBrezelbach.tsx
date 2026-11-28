@@ -28,6 +28,7 @@ import {
   canRise,
   hasImported,
   importStart,
+  festCount,
   FESTIVALS,
   FEST_GUILDS,
   findHuntEgg,
@@ -582,6 +583,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                 state={state}
                 name={bakeryName}
                 cats={hinzeCats}
+                lanterns={festCount(state, 'martin')}
+                kite={festCount(state, 'herbst')}
                 eggs={todaysEggSpots(now).filter((spot) => !hasFestItem(state, 'ostern', FEST_GUILDS.length + spot))}
                 onEgg={findEgg}
               />
