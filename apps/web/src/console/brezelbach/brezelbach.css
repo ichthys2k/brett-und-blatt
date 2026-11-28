@@ -1149,6 +1149,7 @@
   block-size: 100%;
   object-fit: contain;
   opacity: 0.85;
+}
 
 /* Karte der Entdeckungen (#985): Symbole auf einer Karte, Striche für die Voraussetzungen, Beschreibung bei Hover, Fokus und langem Druck */
 :root[data-shell='console'] .bzb-map-scroll {
@@ -1307,6 +1308,7 @@
 :root[data-shell='console'] .bzb-map-tip-cost {
   font-weight: 700;
   color: var(--color-accent);
+}
 
 /* Hinze und die Kätzchen als gemalte Bilder im Dorfbild (#959) */
 :root[data-shell='console'] .bzb-cat-img {
