@@ -3,6 +3,7 @@ import { XMAS_FEASTS, canCelebrate, canOpenDoor, celebrate, doorIsOpen, doorsOpe
 import { KnsBanner, KnsButton, KnsSection } from '@brett-und-blatt/ui';
 import { updateBrezelbach } from '../../lib/brezelbachStore';
 import { passSyncSoon } from '../../lib/playerPass';
+import { announceReward } from '../../lib/rewardFx';
 import { sound } from '../../lib/sound';
 
 /*
@@ -14,6 +15,16 @@ function message(reward: XmasReward): string {
   const got = reward.pretzels > 0 ? ` Dazu ${formatPretzels(reward.pretzels)} Festbrezeln im Vorrat.` : '';
   if (reward.kind === 'door') return reward.door === 24 ? `Heiligabend! Das letzte Türchen ist offen, und alle Zünfte feiern.${got}` : `Türchen ${reward.door} ist offen.${got}`;
   return `${XMAS_FEASTS.find((f) => f.id === reward.kind)!.text}${got}`;
+}
+
+/** Karte des Belohnungs-Effekts zu einem Türchen oder Fest. */
+function fxFor(reward: XmasReward) {
+  const minutes = Math.round(reward.seconds / 60);
+  if (reward.kind === 'door') {
+    return { kind: 'bake' as const, pretzels: reward.pretzels, title: reward.door === 24 ? 'Heiligabend! Das letzte Türchen' : `Türchen ${reward.door} ist offen!`, detail: `${minutes} Min. Backzeit als Festbrezeln${reward.guilds ? ' · alle Zünfte feiern' : ''}` };
+  }
+  const feast = XMAS_FEASTS.find((f) => f.id === reward.kind)!;
+  return { kind: 'bake' as const, pretzels: reward.pretzels, title: `${feast.name}!`, detail: `${minutes} Min. Backzeit als Festbrezeln · alle Zünfte feiern` };
 }
 
 export function AdventCalendar({ state, now, device }: { state: BrezelbachState; now: number; device: string }) {
@@ -31,6 +42,8 @@ export function AdventCalendar({ state, now, device }: { state: BrezelbachState;
       const t = tick(s, device, Date.now()).state;
       const r = run(t);
       reward = r.reward;
+      // Belohnungs-Effekt: vor dem Speichern anmelden, damit der Vorrat die Brezeln erst beim Eintreffen zeigt.
+      if (r.reward) announceReward(fxFor(r.reward));
       return r.state;
     });
     const got = reward as XmasReward | null;

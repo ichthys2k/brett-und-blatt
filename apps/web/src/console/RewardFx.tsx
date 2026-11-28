@@ -2,6 +2,7 @@ import { formatPretzels } from '@brett-und-blatt/brezelbach';
 import { useEffect, useRef, useState } from 'react';
 import heraldUrl from '../../../../packages/games/marketplace/src/ui/figures/herald.webp';
 import pretzelUrl from '../assets/brezelbach/brezel.webp';
+import starUrl from '../assets/brezelbach/stern-bethlehem.webp';
 import { announceReward, onRewardQueue, releaseAllPretzels, releasePretzels, takeReward, type RewardCard } from '../lib/rewardFx';
 import { sound } from '../lib/sound';
 
@@ -203,7 +204,7 @@ export function RewardFx() {
               ))}
             </span>
           )}
-          <img className="kns-reward-icon" src={card.kind === 'quest' ? heraldUrl : pretzelUrl} alt="" draggable={false} />
+          <img className={`kns-reward-icon${card.icon === 'gold' ? ' kns-reward-icon-gold' : ''}`} src={card.kind === 'quest' ? heraldUrl : card.icon === 'star' ? starUrl : pretzelUrl} alt="" draggable={false} />
           <p className="kns-reward-title">{card.title}</p>
           {card.quest && <p className="kns-reward-task">„{card.quest}“</p>}
           <p className="kns-reward-count">
