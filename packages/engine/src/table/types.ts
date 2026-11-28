@@ -55,8 +55,10 @@ export interface PointsZone {
   lines: [number, number][];
   plate: [number, number];
   color?: string;
-  /** Plattenform: Rechteck (Standard) oder Sechseck (Sternhalma). */
-  shape?: 'rect' | 'hex';
+  /** Plattenform: Rechteck (Standard), Sechseck (Sternhalma) oder rund (Nicht ärgern!); rund/sechseckig mit Durchmesser `plate[0]`. */
+  shape?: 'rect' | 'hex' | 'round';
+  /** Farbige Felder je Punkt (Laufstrecke, Häuser, Ziele): Farbe als CSS-Wert, `ring` nur als Kreis. */
+  spots?: ({ color: string; ring?: boolean } | null)[];
   /** Jeder Punkt als Mulde (Sternhalma). */
   holes?: boolean;
   /** Abstand der Punkte (m): Figuren werden danach bemessen (sonst Mühle-Steine). */
@@ -160,6 +162,33 @@ export interface ChipsZone {
   amount: number;
 }
 
+// --- Würfel (S3c, #966) -----------------------------------------------------
+
+/**
+ * Würfel auf dem Tisch: Stelle i = Würfel i (antippen = halten bzw. freigeben). `null` = Wert unbekannt bzw.
+ * verdeckt. `covered`: Ein Becher steht darüber (Mäxle: nur wer gewürfelt hat, sieht unter den Becher).
+ * `tick` ändert sich mit jedem Wurf und löst die Rollanimation aus.
+ */
+export interface DiceZone {
+  kind: 'dice';
+  id: string;
+  at: [number, number];
+  values: (number | null)[];
+  held?: boolean[];
+  covered?: boolean;
+  tick?: string;
+  /** Kantenlänge (m), Standard 5 cm. */
+  size?: number;
+}
+
+/** Würfelbecher: Stelle 0 = würfeln (antippen, oder greifen, schütteln, loslassen). */
+export interface CupZone {
+  kind: 'cup';
+  id: string;
+  at: [number, number];
+  label?: string;
+}
+
 // --- Kampftisch (S8, #971): Sockel mit Figuren, Helden, Mana ------------------
 
 /**
@@ -195,17 +224,18 @@ export interface ManaZone {
   max: number;
 }
 
-export type Zone = GridZone | PointsZone | RackZone | SupplyZone | ButtonsZone | HandZone | PileZone | StockZone | RowZone | SeatHandZone | TrickZone | ChipsZone | ArenaZone | HeroZone | ManaZone;
+export type Zone = GridZone | PointsZone | RackZone | SupplyZone | ButtonsZone | HandZone | PileZone | StockZone | RowZone | SeatHandZone | TrickZone | ChipsZone | ArenaZone | HeroZone | ManaZone | DiceZone | CupZone;
 
 /** Aussehen eines Spielsteins; die Darstellung wählt Form und Farbe danach. */
 export interface PieceLook {
   /**
    * `stone`: flacher Stein; `cross`/`ring`: X und O; `disc`: Scheibe im Gestell; Schachfiguren (`pawn` … `king`);
-   * `checker`: Damestein (mit `crowned` als Dame); `marble`: Murmel (Sternhalma). Größe nach dem Feld.
+   * `checker`: Damestein (mit `crowned` als Dame); `marble`: Murmel (Sternhalma); `peg`: Spielfigur (Nicht ärgern!).
+   * Größe nach dem Feld.
    */
-  shape: 'stone' | 'cross' | 'ring' | 'disc' | 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king' | 'checker' | 'marble';
+  shape: 'stone' | 'cross' | 'ring' | 'disc' | 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king' | 'checker' | 'marble' | 'peg';
   /** Farbe als Name aus der Palette der Darstellung. */
-  color: 'light' | 'dark' | 'red' | 'yellow' | 'green' | 'blue' | 'orange' | 'purple' | 'grey';
+  color: 'light' | 'dark' | 'red' | 'yellow' | 'green' | 'blue' | 'orange' | 'purple' | 'teal' | 'grey';
   /** Damestein als Dame (Krone obenauf). */
   crowned?: boolean;
 }

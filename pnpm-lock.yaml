@@ -558,6 +558,15 @@ importers:
       '@brett-und-blatt/game-gomoku':
         specifier: workspace:*
         version: link:../../packages/games/gomoku
+      '@brett-und-blatt/game-kniffel':
+        specifier: workspace:*
+        version: link:../../packages/games/kniffel
+      '@brett-und-blatt/game-ludo':
+        specifier: workspace:*
+        version: link:../../packages/games/ludo
+      '@brett-und-blatt/game-maexle':
+        specifier: workspace:*
+        version: link:../../packages/games/maexle
       '@brett-und-blatt/game-mau-mau':
         specifier: workspace:*
         version: link:../../packages/games/mau-mau

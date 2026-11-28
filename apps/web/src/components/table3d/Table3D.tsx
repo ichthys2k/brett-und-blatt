@@ -183,6 +183,8 @@ export function framingFor(spec: TableSpec): Framing {
     const h = rack.rows * rack.cell;
     return { azimuth: 0, polar: 1.25, radius: Math.max(0.8, h * 2.6), lookY: 0.03 + h / 2 };
   }
+  // Würfel mit Becher daneben (S3c): etwas weiter weg, damit der Becher nicht am Rand klebt.
+  if (spec.zones.some((z) => z.kind === 'cup')) return { azimuth: 0, polar: 0.85, radius: 1.2, lookY: 0.03, lookZ: 0.06 };
   return { azimuth: 0, polar: 0.9, radius: 0.95, lookY: 0.04 };
 }
 

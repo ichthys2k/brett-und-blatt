@@ -10,8 +10,7 @@ import { TABLE_CENTER } from './Tavern';
 import { GOLD, labelTexture } from './text';
 import { Button3D, Sign } from './ui3d';
 import { pulse } from '../haptics';
-import { useGrab, type GrabEvent } from './grab';
-import { RollCup } from './boards5';
+import { useGrab } from './grab';
 
 const TOP = TABLE_CENTER[1] + 0.002;
 /** Farben der Plätze 1–6 (wie die Spielfarben der Web-App ungefähr). */
@@ -58,53 +57,6 @@ function Peg({ color, height = 0.012, radius = 0.007 }: { color: string; height?
   );
 }
 
-/** Ein Spielstein zum Antippen (Kugel auf Fuß); leuchtet, wenn er gewählt oder wählbar ist. */
-function Stone({ color, selected, movable, onPress, onGrab, scale = 1 }: { color: string; selected?: boolean; movable?: boolean; onPress?: () => void; onGrab?: (e: GrabEvent) => void; scale?: number }) {
-  const [hover, setHover] = useState(false);
-  return (
-    <group
-      scale={scale * (hover && onPress ? 1.12 : 1)}
-      onPointerDown={
-        onGrab
-          ? (e) => {
-              e.stopPropagation();
-              onGrab(e);
-            }
-          : undefined
-      }
-      onClick={
-        onPress
-          ? (e) => {
-              e.stopPropagation();
-              onPress();
-            }
-          : undefined
-      }
-      onPointerOver={(e) => {
-        if (!onPress) return;
-        e.stopPropagation();
-        setHover(true);
-        pulse('hover');
-      }}
-      onPointerOut={() => setHover(false)}
-    >
-      <mesh position={[0, 0.006, 0]}>
-        <cylinderGeometry args={[0.009, 0.011, 0.012, 18]} />
-        <meshStandardMaterial color={color} roughness={0.4} />
-      </mesh>
-      <mesh position={[0, 0.017, 0]}>
-        <sphereGeometry args={[0.008, 16, 12]} />
-        <meshStandardMaterial color={color} roughness={0.35} />
-      </mesh>
-      {(selected || movable) && (
-        <mesh position={[0, 0.001, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[0.012, 0.016, 24]} />
-          <meshBasicMaterial color={selected ? '#7fd18b' : GOLD} toneMapped={false} />
-        </mesh>
-      )}
-    </group>
-  );
-}
 
 
 
@@ -278,125 +230,5 @@ export function BattleshipBoard({ game, onMove }: BoardProps) {
       <Sign lines={['Deine Flotte']} position={[left, 0.03, -grid / 2 - 0.035]} rotation={[-Math.PI / 3, 0, 0]} width={0.16} height={0.03} />
       <Sign lines={[game.seats[other]?.name ?? 'Gegner']} position={[right, 0.03, -grid / 2 - 0.035]} rotation={[-Math.PI / 3, 0, 0]} width={0.16} height={0.03} />
     </Plate>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Nicht ärgern!: Laufstrecke als Ring, Häuser außen, Ziele nach innen
-
-interface LudoView {
-  seats: number;
-  turn: number;
-  dice: number | null;
-  board?: string;
-  pieces: { area: 'home' | 'track' | 'goal'; index: number }[][];
-}
-
-const LUDO_COLORS = ['#e0b000', '#2e7d32', '#c62828', '#1e5bb8', '#7b2fa8', '#0d8478'];
-const SIX_ARMS: Record<number, number[]> = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5] };
-
-function ludoStart(seat: number, seats: number, six: boolean): number {
-  if (six) return ((SIX_ARMS[seats] ?? SIX_ARMS[6]!)[seat] ?? seat) * 9 + 5;
-  if (seats === 2) return seat === 0 ? 0 : 20;
-  return (seat * 10) % 40;
-}
-
-function ludoColor(seat: number, seats: number): string {
-  return LUDO_COLORS[seats === 2 ? (seat === 0 ? 0 : 2) : seat % 6]!;
-}
-
-export function LudoBoard({ game, onMove }: BoardProps) {
-  const view = game.view as LudoView;
-  const six = view.board === 'six';
-  const length = six ? 54 : 40;
-  const me = game.yourSeat ?? 0;
-  const R = 0.2;
-  const angle = (abs: number) => (2 * Math.PI * (abs - ludoStart(me, view.seats, six))) / length;
-  const point = (r: number, a: number): [number, number] => [Math.sin(a) * r, Math.cos(a) * r];
-  const where = (seat: number, p: { area: string; index: number }, k: number): [number, number] => {
-    const start = ludoStart(seat, view.seats, six);
-    if (p.area === 'track') return point(R, angle(start + p.index));
-    if (p.area === 'goal') return point(R - 0.03 * (p.index + 1), angle(start - 1));
-    const a = angle(start) - 0.14 + (k % 2) * 0.07;
-    return point(R + 0.045 + Math.floor(k / 2) * 0.03, a);
-  };
-  const moves = game.legalMoves.map((move, i) => ({ move: move as { type: string; pieceIndex?: number }, label: game.moveLabels?.[i] ?? '' }));
-  const roll = moves.find((m) => m.move.type === 'roll');
-  const pieceMoves = new Map(moves.filter((m) => m.move.type === 'move').map((m) => [m.move.pieceIndex!, m.move]));
-  // Greifen (#383): Der Zug nennt nur die Figur, das Ziel ergibt sich aus der Augenzahl. Figur greifen und aufs Brett legen = Zug.
-  const grab = useGrab<number>({
-    size: 0.8,
-    radius: 0.35,
-    targets: () => [{ id: 'brett', x: 0, z: 0 }],
-    onTap: (piece) => {
-      const move = pieceMoves.get(piece);
-      if (move) onMove(move);
-    },
-    onDrop: (piece, to) => {
-      const move = pieceMoves.get(piece);
-      if (to !== null && move) onMove(move);
-    },
-  });
-  return (
-    <group position={[TABLE_CENTER[0], TOP, TABLE_CENTER[2]]}>
-      {grab.held && <group position={[grab.held.x, 0.04, grab.held.z]}><Stone color={ludoColor(me, view.seats)} selected scale={1.25} /></group>}
-      {grab.layer}
-      <mesh position={[0, 0.008, 0]}>
-        <cylinderGeometry args={[0.31, 0.31, 0.016, 48]} />
-        <meshStandardMaterial color="#efe3c8" roughness={0.8} />
-      </mesh>
-      {Array.from({ length }, (_, abs) => {
-        const [x, z] = point(R, angle(abs));
-        const owner = Array.from({ length: view.seats }, (_, s) => s).find((s) => ludoStart(s, view.seats, six) === abs);
-        return (
-          <mesh key={abs} position={[x, 0.0165, z]} rotation={[-Math.PI / 2, 0, 0]}>
-            <circleGeometry args={[0.011, 20]} />
-            <meshStandardMaterial color={owner === undefined ? '#d9c7a2' : ludoColor(owner, view.seats)} />
-          </mesh>
-        );
-      })}
-      {Array.from({ length: view.seats }, (_, seat) =>
-        Array.from({ length: 4 }, (_, k) => {
-          const start = ludoStart(seat, view.seats, six);
-          const [gx, gz] = point(R - 0.03 * (k + 1), angle(start - 1));
-          const [hx, hz] = where(seat, { area: 'home', index: k }, k);
-          return (
-            <group key={`${seat}-${k}`}>
-              <mesh position={[gx, 0.0165, gz]} rotation={[-Math.PI / 2, 0, 0]}>
-                <ringGeometry args={[0.006, 0.01, 20]} />
-                <meshBasicMaterial color={ludoColor(seat, view.seats)} />
-              </mesh>
-              <mesh position={[hx, 0.0165, hz]} rotation={[-Math.PI / 2, 0, 0]}>
-                <circleGeometry args={[0.01, 20]} />
-                <meshStandardMaterial color={ludoColor(seat, view.seats)} transparent opacity={0.35} />
-              </mesh>
-            </group>
-          );
-        }),
-      )}
-      {view.pieces.map((pieces, seat) =>
-        pieces.map((p, k) => {
-          const [x, z] = where(seat, p, k);
-          const move = seat === me ? pieceMoves.get(k) : undefined;
-          if (seat === me && grab.held?.id === k) return null;
-          return (
-            <group key={`p${seat}-${k}`} position={[x, 0.016, z]}>
-              <Stone color={ludoColor(seat, view.seats)} movable={Boolean(move)} onPress={move ? () => onMove(move) : undefined} onGrab={move ? (e) => grab.begin(k, x, z, e) : undefined} scale={1.25} />
-            </group>
-          );
-        }),
-      )}
-      {view.dice !== null && (
-        <group position={[0, 0.03, 0]}>
-          <mesh>
-            <boxGeometry args={[0.03, 0.03, 0.03]} />
-            <meshStandardMaterial color="#fbf5e6" />
-          </mesh>
-          <Tile label={String(view.dice)} position={[0, 0.0152, 0]} size={0.028} background="#fbf5e6" />
-        </group>
-      )}
-      {roll && <RollCup position={[0.36, 0, 0.12]} onRoll={() => onMove(roll.move)} />}
-      {roll && <Button3D label="🎲 Würfeln" position={[0, 0.07, 0.06]} rotation={[-Math.PI / 4, 0, 0]} width={0.16} height={0.045} active onPress={() => onMove(roll.move)} />}
-    </group>
   );
 }

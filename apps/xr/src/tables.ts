@@ -21,6 +21,9 @@ import { table as poker } from '@brett-und-blatt/game-poker/tisch';
 import { table as mill } from '@brett-und-blatt/game-mill/tisch';
 import { table as ticTacToe } from '@brett-und-blatt/game-tic-tac-toe/tisch';
 import { table as go } from '@brett-und-blatt/game-go/tisch';
+import { table as kniffel } from '@brett-und-blatt/game-kniffel/tisch';
+import { table as maexle } from '@brett-und-blatt/game-maexle/tisch';
+import { table as ludo } from '@brett-und-blatt/game-ludo/tisch';
 import { table as chess } from '@brett-und-blatt/game-chess/tisch';
 import { table as checkers } from '@brett-und-blatt/game-checkers/tisch';
 import { table as fourPlayerChess } from '@brett-und-blatt/game-four-player-chess/tisch';
@@ -44,6 +47,10 @@ export const TABLES: Record<string, TableOf> = {
   checkers: checkers as TableOf,
   'four-player-chess': fourPlayerChess as TableOf,
   'chinese-checkers': chineseCheckers as TableOf,
+  // Würfel (S3c, #966)
+  kniffel: kniffel as TableOf,
+  maexle: maexle as TableOf,
+  ludo: ludo as TableOf,
   // Kampftisch (S8, #971): Sockel, Figuren, Helden, Mana; ersetzt die Spieltafel.
   drachenspiel: drachenspiel as TableOf,
 };

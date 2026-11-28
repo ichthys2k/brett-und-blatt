@@ -8,6 +8,7 @@
  */
 import { drop, dropTargets, highlighted, isCard, isFigure, isPiece, nextSpots, select, selectionSets, spotKey, type CardObject, type FigureObject, type PieceLook, type PieceObject, type SelectResult, type Spot, type TableSpec, type Zone } from '@brett-und-blatt/engine';
 import { createContext, useContext, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
+import { CupMesh, DieMesh, dieSpot } from './dice';
 import { FigureMesh, HeroMesh, ManaCrystals, Socket, arenaSlot, heroSpot, manaSpot } from './arena';
 import { CARD_H, CardMesh, buttonSlot, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
 import { BOARD_TOP, RACK_BASE, RACK_Z, gridCell, rackColumnX, spotPosition, stepFocus, type FocusDirection, type FocusPoint, type Vec3 } from './layout';
@@ -52,7 +53,7 @@ function useHost(): TableHost {
   return host;
 }
 
-export const PALETTE: Record<PieceLook['color'], string> = { light: '#efe3c8', dark: '#1f1712', red: '#a32a1c', yellow: '#e6b450', green: '#2f5d3a', blue: '#1e5bb8', orange: '#d9731a', purple: '#7b2fa8', grey: '#7d7d7d' };
+export const PALETTE: Record<PieceLook['color'], string> = { light: '#efe3c8', dark: '#1f1712', red: '#a32a1c', yellow: '#e6b450', green: '#2f5d3a', blue: '#1e5bb8', orange: '#d9731a', purple: '#7b2fa8', teal: '#0d8478', grey: '#7d7d7d' };
 export const GOLD = '#e6b450';
 const LINE = '#2f1f12';
 
@@ -108,6 +109,24 @@ export function PieceMesh({ look, size, glow = false, win = false }: { look: Pie
               <meshStandardMaterial color={GOLD} metalness={0.5} roughness={0.35} />
             </mesh>
           )}
+        </group>
+      );
+    case 'peg':
+      // Spielfigur (Nicht ärgern!): Fuß, Leib und Kopf, nach Feldgröße.
+      return (
+        <group scale={size / 0.03}>
+          <mesh position={[0, 0.003, 0]}>
+            <cylinderGeometry args={[0.009, 0.01, 0.006, 20]} />
+            <meshStandardMaterial color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
+          </mesh>
+          <mesh position={[0, 0.013, 0]}>
+            <coneGeometry args={[0.007, 0.018, 20]} />
+            <meshStandardMaterial color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
+          </mesh>
+          <mesh position={[0, 0.024, 0]}>
+            <sphereGeometry args={[0.0055, 16, 12]} />
+            <meshStandardMaterial color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
+          </mesh>
         </group>
       );
     case 'marble':
@@ -184,7 +203,7 @@ function ChessFigure({ type, color, size, glow }: { type: PieceLook['shape']; co
 }
 
 /** Figuren, deren Unterkante bei 0 liegt (stehen auf dem Brett). */
-const STANDING = new Set<PieceLook['shape']>(['pawn', 'knight', 'bishop', 'rook', 'queen', 'king', 'checker', 'marble']);
+const STANDING = new Set<PieceLook['shape']>(['pawn', 'knight', 'bishop', 'rook', 'queen', 'king', 'checker', 'marble', 'peg']);
 
 /** Größe, mit der ein Stein in seiner Zone gezeichnet wird. */
 function pieceSize(zone: Zone | undefined, zones: readonly Zone[], shape?: PieceLook['shape']): number {
@@ -343,14 +362,24 @@ function ZoneFrame({ zone }: { zone: Zone }) {
   if (zone.kind === 'points') {
     return (
       <group>
-        {zone.shape === 'hex' ? (
+        {zone.shape === 'hex' || zone.shape === 'round' ? (
           <mesh position={[0, 0.008, 0]}>
-            <cylinderGeometry args={[zone.plate[0] / 2, zone.plate[0] / 2, 0.016, 6]} />
+            <cylinderGeometry args={[zone.plate[0] / 2, zone.plate[0] / 2, 0.016, zone.shape === 'hex' ? 6 : 48]} />
             <meshStandardMaterial color={zone.color ?? '#7a5230'} roughness={0.7} />
           </mesh>
         ) : (
           <Plate size={zone.plate} color={zone.color} />
         )}
+        {zone.spots?.map((spot, i) => {
+          const p = zone.points[i];
+          if (!spot || !p) return null;
+          return (
+            <mesh key={`s${i}`} position={[p[0], 0.0165, p[1]]} rotation={[-Math.PI / 2, 0, 0]}>
+              {spot.ring ? <ringGeometry args={[0.006, 0.01, 20]} /> : <circleGeometry args={[0.011, 20]} />}
+              <meshBasicMaterial color={spot.color} />
+            </mesh>
+          );
+        })}
         {zone.holes &&
           zone.points.map(([x, z], i) => (
             <mesh key={`m${i}`} position={[x, 0.0162, z]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -471,6 +500,8 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
   const arenaPos = (zone: Zone, at: number): Vec3 | null => {
     if (zone.kind === 'arena') return arenaSlot(zone, at, spec);
     if (zone.kind === 'hero') return heroSpot(zone, spec);
+    if (zone.kind === 'dice') return dieSpot(zone, at);
+    if (zone.kind === 'cup') return [zone.at[0], 0, zone.at[1]];
     if (zone.kind === 'buttons' && arena && !zone.buttons[at]?.at) return [-0.44, 0.05, -0.12 + (floating.get(spotKey({ zone: zone.id, at })) ?? 0) * 0.05];
     if (zone.kind === 'buttons' && !zone.buttons[at]?.at) {
       const p = buttonSlot(floating.get(spotKey({ zone: zone.id, at })) ?? at, floating.size);
@@ -710,6 +741,21 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
       }
       case 'mana':
         return [<ManaCrystals key={z.id} zone={z} position={manaSpot(z, spec)} facing={0} />];
+      case 'dice': {
+        // Verdeckt (Mäxle bei den anderen): umgedrehter Becher über den Würfeln.
+        if (z.covered) return [<CupMesh key={z.id} position={[z.at[0], 0, z.at[1]]} covering />];
+        return z.values.map((value, i) => {
+          const spot = { zone: z.id, at: i };
+          const k = spotKey(spot);
+          const active = litKeys.has(k) || pathKeys.has(k);
+          return <DieMesh key={`${z.id}-${i}`} value={value} position={dieSpot(z, i)} size={z.size} held={z.held?.[i]} lit={active} tick={z.tick} onPress={active ? () => tap(spot) : undefined} hover={host.hover} />;
+        });
+      }
+      case 'cup': {
+        const spot = { zone: z.id, at: 0 };
+        const active = litKeys.has(spotKey(spot));
+        return [<CupMesh key={z.id} position={[z.at[0], 0, z.at[1]]} lit={active} onPress={active ? () => tap(spot) : undefined} hover={host.hover} />];
+      }
       default:
         return [];
     }
@@ -830,7 +876,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
         // Belegte Stellen sind selbst antippbar (Stein); Gestell-Ziele sind Spalten, keine Felder.
         if (!zone || zone.kind === 'supply' || (zone.kind !== 'rack' && occupied.has(spotKey(s)))) return null;
         // Karten leuchten selbst (Hand, Stapel, fremde Hand); nur Knöpfe brauchen ein eigenes Ziel.
-        if (zone.kind === 'hand' || zone.kind === 'pile' || zone.kind === 'stock' || zone.kind === 'row' || zone.kind === 'seat-hand' || zone.kind === 'trick' || zone.kind === 'chips' || zone.kind === 'hero' || zone.kind === 'mana') return null;
+        if (zone.kind === 'hand' || zone.kind === 'pile' || zone.kind === 'stock' || zone.kind === 'row' || zone.kind === 'seat-hand' || zone.kind === 'trick' || zone.kind === 'chips' || zone.kind === 'hero' || zone.kind === 'mana' || zone.kind === 'dice' || zone.kind === 'cup') return null;
         const label = labelAt(s);
         // Freier Sockel: Karte hier als Figur ausspielen.
         if (zone.kind === 'arena') {

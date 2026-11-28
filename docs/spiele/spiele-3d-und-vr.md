@@ -355,6 +355,27 @@ Stand S3a:
   - Figuren mit Charakter wie in `schach3d` auch in VR.
   - Geschlagene Figuren am Rand für die Baukasten-Spiele.
 
+## 6i. Stand S3c Würfel (#966, 28.11.2026)
+
+- **Würfel im Baukasten** (`DiceZone`):
+  - Stelle i = Würfel i; Antippen hält bzw. gibt frei, gehaltene Würfel stehen höher.
+  - `null` = unbekannt. `covered`: Ein umgedrehter Becher deckt die Würfel zu (Mäxle bei allen, die nicht gewürfelt haben).
+  - `tick` löst die Rollanimation aus; das Ergebnis kommt weiter vom Server.
+- **Becher** (`CupZone`): Stelle 0 = würfeln.
+- **Laufbrett:** runde Platte (`shape: 'round'`), farbige Felder je Punkt (`spots`), Spielfigur `peg`, Farbe `teal`.
+- **Darstellung** in `tisch3d/src/dice.tsx` (`DieMesh` mit Augen, `CupMesh`).
+- **`tisch.ts` mit Vertragstests:**
+  - Würfelblock: Würfel halten, Becher, 13 Kategorien als Knöpfe.
+  - Mäxle: Becher deckt für die anderen zu; Ansagen, Glauben, Anzweifeln als Knöpfe.
+  - Nicht ärgern!: Laufstrecke, Häuser und Ziele als Punkte; eigene Figur antippen = ziehen; die eigene Startecke liegt vorn.
+- **Knöpfe ohne feste Lage:** ab fünf Knöpfen zu dritt je Reihe. Web-3D: Die Kamera fasst Würfeltische weiter.
+- **VR-App:** Die drei Spiele laufen über den Baukasten; `KniffelBoard`, `MaexleBoard`, `LudoBoard`, `Die` und `RollCup` sind entfernt. Der Antipp-Test prüft den Abstand von Becher und Würfeln jetzt am Baukasten-Tisch.
+- **Geprüft:** Vertragstests; Web-3D je drei Züge mit Bild; VR-App im Browser: Würfelblock, Würfeln per Klick auf den Becher.
+- **Offen:**
+  - Becher greifen und schütteln in VR (bisher Antippen bzw. Loslassen), Würfel mit Physik.
+  - Mäxle: Becher heimlich anheben und weitergeben.
+  - Nicht ärgern!: Figur auf das Zielfeld ziehen statt nur antippen.
+
 ## 7. Entscheidungen (Cornelius, 28.11.2026)
 
 | Frage | Entscheidung |
