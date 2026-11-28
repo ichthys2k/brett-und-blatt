@@ -28,6 +28,8 @@ import {
   canRise,
   hasImported,
   importStart,
+  milestoneById,
+  reachedMilestones,
   festCount,
   FESTIVALS,
   FEST_GUILDS,
@@ -89,7 +91,7 @@ import { currentPassInfo, passSyncSoon } from '../../lib/playerPass';
 import { strokesOf, withStrokes } from '../../lib/brezelbachStampBook';
 import { sound } from '../../lib/sound';
 import type { BulkChoice } from '../../lib/brezelbachStore';
-import { goldenSoundEnabled, loadBrezelbach, loadBulk, loadSeenAchievements, saveBulk, saveSeenAchievements, setGoldenSoundEnabled, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
+import { goldenSoundEnabled, loadBrezelbach, loadBulk, loadSeenAchievements, loadSeenMilestones, saveBulk, saveSeenAchievements, saveSeenMilestones, setGoldenSoundEnabled, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
 import { guildForGame } from '../../lib/brezelbachGuilds';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
@@ -184,6 +186,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const [goldenSound, setGoldenSound] = useState(goldenSoundEnabled);
   const [namedNote, setNamedNote] = useState<string | null>(null);
   const [festNote, setFestNote] = useState<string | null>(null);
+  const [calls, setCalls] = useState<string[]>([]);
 
   // Stempelbuch (#939): Striche (Stempel des Passes) eintragen, beim Öffnen und wenn sich die Stempel ändern.
   const strokes = strokesOf(state);
@@ -235,6 +238,17 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
     setNewcomers((list) => [...(first ? [] : list), ...fresh]);
     sound.play('nh-herold');
   }, [arrivedKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Ausrufe des Ausrufers (#953): wichtige Schritte genau einmal verkünden.
+  const reachedKey = reachedMilestones(state).join(',');
+  useEffect(() => {
+    const seen = loadSeenMilestones();
+    const fresh = reachedKey.split(',').filter((id) => id && !seen.includes(id));
+    if (fresh.length === 0) return;
+    saveSeenMilestones([...seen, ...fresh]);
+    setCalls((list) => [...list, ...fresh]);
+    sound.play('nh-herold');
+  }, [reachedKey]);
 
   // Erfolge (#837): neue einmal melden.
   const earned = earnedAchievements(state);
@@ -465,6 +479,15 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               {goldenGot.effect === 'guild' ? `Die ${goldenGot.guild} feiern einen Zunfttag: Ihre Gebäude backen doppelt.` : GOLDEN_EFFECT_INFO[goldenGot.effect].text}
             </KnsBanner>
           )}
+
+          {calls.map((id) => {
+            const call = milestoneById(id);
+            return call ? (
+              <KnsBanner key={id} className="bzb-away" tone="success" title={call.title} onClose={() => setCalls((list) => list.filter((c) => c !== id))}>
+                {call.text}
+              </KnsBanner>
+            ) : null;
+          })}
 
           {festNote !== null && (
             <KnsBanner className="bzb-away" tone="success" title="Fest" onClose={() => setFestNote(null)}>
@@ -766,6 +789,17 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               <KnsListItem title="Von Hand geschlungen" trailing={formatPretzels(book.clicks)} label={`Von Hand geschlungen: ${formatPretzels(book.clicks)} Brezeln`} />
               <KnsListItem title="Gebäude" trailing={formatPretzels(book.buildings)} label={`${book.buildings} Gebäude`} />
               <KnsListItem title="Ertrag" trailing={formatRate(book.rate)} label={`Ertrag: ${formatRate(book.rate)}`} />
+              <KnsListItem
+                title="Öfen ohne dich"
+                trailing={`${formatDuration(book.ovenFullMs / 1000)} voll`}
+                meta={book.nextStaff ? `Nächste Stufe: ${book.nextStaff.name} (${formatDuration(book.nextStaff.fullMs / 1000)})` : 'Höchste Stufe erreicht'}
+                label={`Die Öfen glühen ohne dich ${formatDuration(book.ovenFullMs / 1000)} voll, dann kühlen sie ab. ${book.nextStaff ? `Nächste Stufe: ${book.nextStaff.name}, ${formatDuration(book.nextStaff.fullMs / 1000)}.` : 'Höchste Stufe erreicht.'}`}
+              />
+              <KnsListItem title="Wissen" trailing={`${formatPretzels(Math.floor(book.knowledgeBalance))} 📜`} meta={`Insgesamt erspielt: ${formatPretzels(Math.floor(book.knowledgeEarned))}`} label={`Wissen: ${Math.floor(book.knowledgeBalance)} zum Ausgeben, insgesamt ${Math.floor(book.knowledgeEarned)} erspielt`} />
+              <KnsListItem title="Entdeckungen" trailing={`${book.discoveries}`} meta={`${book.discoveriesTotal} verschiedene im Baum`} label={`${book.discoveries} Entdeckungen gemacht`} />
+              {book.sourdough && <KnsListItem title="Sauerteig" trailing={`${book.harvested} Ansätze`} meta={`${book.levels} Gebäudestufen gehoben`} label={`${book.harvested} Ansätze geerntet, ${book.levels} Stufen gehoben`} />}
+              <KnsListItem title="Stempelbuch" trailing={`${book.strokes} Striche`} label={`${book.strokes} Striche im Stempelbuch`} />
+              <KnsListItem title="Fundstücke der Feste" trailing={`${book.festFinds}`} label={`${book.festFinds} Fundstücke aus den Festen`} />
             </KnsList>
           </KnsSection>
 

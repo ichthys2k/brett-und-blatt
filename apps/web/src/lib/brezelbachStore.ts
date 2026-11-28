@@ -109,6 +109,26 @@ export function saveSeenAchievements(ids: readonly string[]): void {
 }
 
 /** Gewählte Kaufmenge (#876), nur je Gerät gemerkt, nicht im Pass. */
+/** Welche Ausrufe des Ausrufers (#953) dieses Gerät schon gezeigt hat. */
+export const BREZELBACH_MILESTONES_KEY = 'brett-und-blatt:brezelbach-ausrufe';
+
+export function loadSeenMilestones(): string[] {
+  try {
+    const raw: unknown = JSON.parse(window.localStorage.getItem(BREZELBACH_MILESTONES_KEY) ?? '[]');
+    return Array.isArray(raw) ? raw.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveSeenMilestones(ids: readonly string[]): void {
+  try {
+    window.localStorage.setItem(BREZELBACH_MILESTONES_KEY, JSON.stringify(ids));
+  } catch {
+    // Speicher gesperrt: der Ausruf kommt dann beim nächsten Öffnen noch einmal.
+  }
+}
+
 export const BREZELBACH_BULK_KEY = 'brett-und-blatt:brezelbach-menge';
 
 export type BulkChoice = 1 | 10 | 100 | 'max';
