@@ -40,6 +40,9 @@ export interface HofLedger {
   crossed: number;
   /** Gekochte Rezepte (H4): Kennung → 1, nur wachsend. */
   cooked?: Record<string, 1>;
+  /** Von den Stationen gelieferte und beim Kochen verbrauchte Produkte (H5), nur wachsend. */
+  produced?: Partial<Record<'mehl' | 'honig' | 'eier', number>>;
+  usedProducts?: Partial<Record<'mehl' | 'honig' | 'eier', number>>;
   /** Das Pflanzen-Album (H3): welche Pflanzen je geerntet wurden, Bitmaske über `PLANTS`, nur ODER. */
   album: number;
 }
@@ -49,6 +52,8 @@ export interface HofState {
   devices: Record<string, HofLedger>;
   /** Die Beete (Nummer → Beet); gleich auf allen Geräten, die jüngste Änderung gewinnt. */
   plots: Record<string, Plot>;
+  /** Die Aufträge der Stationen (H5), je Station der jüngste; `startedAt` fehlt, wenn die Station frei ist. */
+  stations?: Record<string, { startedAt?: number; at: number }>;
 }
 
 export function createHof(): HofState {
@@ -57,10 +62,10 @@ export function createHof(): HofState {
 
 const emptyLedger = (): HofLedger => ({ waterEarned: 0, waterUsed: 0, waterDays: {}, harvested: {}, spent: {}, crossed: 0, album: 0 });
 
-function withLedger(state: HofState, deviceId: string): { next: HofState; ledger: HofLedger } {
+export function withLedger(state: HofState, deviceId: string): { next: HofState; ledger: HofLedger } {
   const old = state.devices[deviceId] ?? emptyLedger();
-  const ledger: HofLedger = { ...old, waterDays: { ...old.waterDays }, harvested: { ...old.harvested }, spent: { ...old.spent }, ...(old.cooked ? { cooked: { ...old.cooked } } : {}) };
-  return { next: { ...state, devices: { ...state.devices, [deviceId]: ledger }, plots: { ...state.plots } }, ledger };
+  const ledger: HofLedger = { ...old, waterDays: { ...old.waterDays }, harvested: { ...old.harvested }, spent: { ...old.spent }, ...(old.cooked ? { cooked: { ...old.cooked } } : {}), ...(old.produced ? { produced: { ...old.produced } } : {}), ...(old.usedProducts ? { usedProducts: { ...old.usedProducts } } : {}) };
+  return { next: { ...state, devices: { ...state.devices, [deviceId]: ledger }, plots: { ...state.plots }, ...(state.stations ? { stations: { ...state.stations } } : {}) }, ledger };
 }
 
 export function dayKey(now: number): string {

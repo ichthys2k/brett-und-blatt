@@ -1,4 +1,4 @@
-import { PLANTS, RECIPES, WATER_PER_DAY, albumCount, canCook, cookRecipe, isCooked, albumHas, cross, crossPreview, dayKey, harvest, isUnlocked, plantById, plotAt, plotCount, plotStatus, plotsAdjacent, sow, stock, unlockedPlants, water, waterBalance, waterToday, type HofState, type PlantId } from '@brett-und-blatt/hof';
+import { PLANTS, PRODUCTS, RECIPES, STATIONS, WATER_PER_DAY, collectStation, productStock, recipeCoverage, startStation, stationStatus, albumCount, canCook, cookRecipe, isCooked, albumHas, cross, crossPreview, dayKey, harvest, isUnlocked, plantById, plotAt, plotCount, plotStatus, plotsAdjacent, sow, stock, unlockedPlants, water, waterBalance, waterToday, type HofState, type PlantId } from '@brett-und-blatt/hof';
 import { KnsButton, KnsList, KnsListItem, KnsPage, KnsSection } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { loadHof, updateHof, useHof } from '../../lib/hofStore';
@@ -51,6 +51,7 @@ export function ConsoleHof() {
   const balance = waterBalance(state);
   const today = waterToday(state, dayKey(now));
   const stored = stock(state);
+  const products = productStock(state);
 
   const touch = (index: number) => {
     const at = Date.now();
@@ -101,6 +102,18 @@ export function ConsoleHof() {
       sound.play('poker-call');
       passSyncSoon(3000);
     }
+    setNow(at);
+  };
+
+  const stationAct = (id: (typeof STATIONS)[number]['id'], status: 'idle' | 'working' | 'done') => {
+    const at = Date.now();
+    const before = loadHof();
+    const after = status === 'done' ? collectStation(before, 'hof', id, at) : startStation(before, 'hof', id, at);
+    if (after === before) return;
+    updateHof(() => after);
+    sound.play('poker-call');
+    passSyncSoon(3000);
+    setMessage(status === 'done' ? 'Abgeholt.' : 'Auftrag gestartet.');
     setNow(at);
   };
 
@@ -188,6 +201,32 @@ export function ConsoleHof() {
         </KnsList>
       </KnsSection>
 
+      <KnsSection title="Stationen" hint={`Die Stationen machen aus Ernte Mehl, Honig und Eier. Ein Auftrag dauert seine Zeit und wartet danach beliebig lange. Mehl, Honig und Eier ersetzen beim Kochen fehlende Ernte. Im Lager: ${PRODUCTS.map((p) => `${p.emoji} ${products[p.id]}`).join(' · ')}.`}>
+        <KnsList>
+          {STATIONS.map((st) => {
+            const status = stationStatus(state, st.id, now);
+            const plant = PLANTS.find((p) => p.id === st.plant)!;
+            const product = PRODUCTS.find((p) => p.id === st.product)!;
+            const job = state.stations?.[st.id];
+            const left = status === 'working' ? Math.max(0, (job?.startedAt ?? now) + st.ms - now) : 0;
+            const can = status === 'idle' && stored[st.plant] >= st.amount;
+            return (
+              <KnsListItem
+                key={st.id}
+                focusId={`station:${st.id}`}
+                leading={st.emoji}
+                title={st.name}
+                meta={`${st.amount} × ${plant.name} werden zu ${st.out} × ${product.name} (${formatWait(st.ms)}). ${product.text}`}
+                trailing={status === 'done' ? `${product.emoji} abholen` : status === 'working' ? `noch ${formatWait(left)}` : can ? 'starten' : `${stored[st.plant]} von ${st.amount}`}
+                disabled={status === 'working' || (status === 'idle' && !can)}
+                onActivate={() => stationAct(st.id, status)}
+                label={status === 'done' ? `${st.name}: fertig, ${st.out} ${product.name} abholen` : status === 'working' ? `${st.name}: arbeitet noch ${formatWait(left)}` : can ? `${st.name}: Auftrag starten, ${st.amount} ${plant.name} werden zu ${st.out} ${product.name}` : `${st.name}: es fehlen ${plant.name} (${stored[st.plant]} von ${st.amount})`}
+              />
+            );
+          })}
+        </KnsList>
+      </KnsSection>
+
       <KnsSection title="Rezepte" hint="Aus der Ernte kochst du Rezepte. Jedes lässt eine Gebäudeart in Brezelbach dauerhaft mehr backen und gilt für immer. Die Ernte wird dabei verbraucht.">
         <KnsList>
           {RECIPES.map((r) => {
@@ -201,10 +240,10 @@ export function ConsoleHof() {
                 leading={plant.emoji}
                 title={r.name}
                 meta={`${r.text} Kostet ${r.amount} × ${plant.name}.`}
-                trailing={done ? '✅ gekocht' : can ? 'kochen' : `${stored[r.plant]} von ${r.amount}`}
+                trailing={done ? '✅ gekocht' : can ? 'kochen' : `${recipeCoverage(state, r.id)} von ${r.amount}`}
                 disabled={done || !can}
                 onActivate={() => cookIt(r.id)}
-                label={done ? `${r.name}: schon gekocht. ${r.text}` : `${r.name} kochen für ${r.amount} ${plant.name}: ${r.text}${can ? '' : ` Noch zu wenig Ernte (${stored[r.plant]} von ${r.amount}).`}`}
+                label={done ? `${r.name}: schon gekocht. ${r.text}` : `${r.name} kochen für ${r.amount} ${plant.name}: ${r.text}${can ? '' : ` Noch zu wenig Ernte (${recipeCoverage(state, r.id)} von ${r.amount}).`}`}
               />
             );
           })}

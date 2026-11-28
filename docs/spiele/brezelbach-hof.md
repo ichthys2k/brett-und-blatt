@@ -57,7 +57,7 @@ Neben dem Dorf bekommt jeder Pass einen **Hof** mit Beeten, Bienen und Hühnern:
 | H2 ✅ | Seite `#/hof`, Wasser aus Partien, Pass-Speicher und Abgleich (28.11.2026, #988) |
 | H3 ✅ | Kreuzen und Album (28.11.2026, #988); Stempel dazu in H4b |
 | H4 | Verbindung zu Brezelbach (Zutaten, Feste, Bewohner) und Abstimmung der Obergrenze |
-| H5 | Bienenhaus, Hühnerstall, Mühle auf dem Hof |
+| H5 ✅ | Mühle, Bienenhaus, Hühnerstall (28.11.2026, #988): Stationen mit festen Aufträgen, Mehl, Honig und Eier ersetzen beim Kochen fehlende Ernte |
 | H6 | Gemalte Bilder, Klänge, Musik |
 | später | Weg B: Partie-Spiel „Klostergarten“ mit gemeinsamem Pflanzen-Album |
 

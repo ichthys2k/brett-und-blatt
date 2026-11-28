@@ -1,5 +1,6 @@
 import type { PlantId } from './plants';
-import { cook, stock, type HofState } from './state';
+import { spendProduct, productStock, type ProductId } from './stations';
+import { stock, spendStock, withLedger, type HofState } from './state';
 
 /*
  * Zutaten (H4, Plan `docs/spiele/brezelbach-hof.md` Abschnitt 5): Aus der Ernte wird ein Rezept; jedes Rezept lässt eine
@@ -46,10 +47,29 @@ export function isCooked(state: HofState, id: string): boolean {
   return Object.values(state.devices).some((l) => (l.cooked?.[id] ?? 0) > 0);
 }
 
-/** Reicht die Ernte für das Rezept? */
+/** Wie viel ein Produkt beim Kochen einer Pflanze ersetzt (0 = gar nichts). Mehl und Honig ersetzen je 3 der eigenen Pflanze, ein Ei eine beliebige. */
+export function substitutes(product: ProductId, plant: PlantId): number {
+  if (product === 'mehl') return plant === 'weizen' ? 3 : 0;
+  if (product === 'honig') return plant === 'honig' ? 3 : 0;
+  return 1;
+}
+
+/** Was für das Rezept zusammenkommt: Ernte der Pflanze plus Produkte, die sie ersetzen. */
+function coverage(state: HofState, plant: PlantId): number {
+  const products = productStock(state);
+  return stock(state)[plant] + (['mehl', 'honig', 'eier'] as const).reduce((sum, p) => sum + products[p] * substitutes(p, plant), 0);
+}
+
+/** Wie viel für ein Rezept zusammenkommt (Ernte plus ersetzende Produkte). */
+export const recipeCoverage = (state: HofState, id: string): number => {
+  const r = recipeById(id);
+  return r ? coverage(state, r.plant) : 0;
+};
+
+/** Reicht die Ernte (auch mit Mehl, Honig und Eiern) für das Rezept? */
 export const canCook = (state: HofState, id: string): boolean => {
   const r = recipeById(id);
-  return !!r && !isCooked(state, id) && stock(state)[r.plant] >= r.amount;
+  return !!r && !isCooked(state, id) && coverage(state, r.plant) >= r.amount;
 };
 
 /** Die dauerhaften Prozent je Gebäudeart aus allen gekochten Rezepten (Summe). */
@@ -59,10 +79,29 @@ export function hofBoosts(state: HofState): Record<string, number> {
   return out;
 }
 
-/** Kocht ein Rezept nach Kennung (Ernte verbrauchen, dauerhaft merken). */
+/**
+ * Kocht ein Rezept nach Kennung: erst die Ernte der Pflanze, was fehlt, deckt Mehl oder Honig (wenn es passt), zuletzt Eier.
+ * Ein Produkt, das mehr ersetzt als nötig, verfällt nicht ganz: Es wird nur gebraucht, solange noch etwas fehlt.
+ */
 export function cookRecipe(state: HofState, deviceId: string, id: string): HofState {
   const r = recipeById(id);
-  return r ? cook(state, deviceId, id, r) : state;
+  if (!r || !canCook(state, id)) return state;
+  let s = state;
+  let missing = r.amount;
+  const fromStock = Math.min(stock(s)[r.plant], missing);
+  if (fromStock > 0) s = spendStock(s, deviceId, r.plant, fromStock);
+  missing -= fromStock;
+  for (const product of ['mehl', 'honig', 'eier'] as const) {
+    const each = substitutes(product, r.plant);
+    while (missing > 0 && each > 0 && productStock(s)[product] > 0) {
+      s = spendProduct(s, deviceId, product, 1);
+      missing -= each;
+    }
+  }
+  if (missing > 0) return state;
+  const { next, ledger } = withLedger(s, deviceId);
+  ledger.cooked = { ...(ledger.cooked ?? {}), [id]: 1 };
+  return next;
 }
 
 // ---------------------------------------------------------------- Marken für die Stempel in Brezelbach
