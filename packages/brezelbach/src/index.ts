@@ -27,6 +27,7 @@ export * from './golden';
 export * from './boosts';
 export * from './sourdough';
 export * from './away';
+export * from './bakery';
 export * from './events';
 export * from './xmas';
 export * from './treats';

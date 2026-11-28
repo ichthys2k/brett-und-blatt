@@ -421,7 +421,7 @@
 
 :root[data-shell='console'] .bzb-stamp-heading {
   margin: 0.75rem 0 0.25rem;
-  font-size: var(--kns-text-m);
+  font-size: var(--kns-text-l);
 }
 
 /* Schwebende Zahlen und Bonusleiste (#879) */
@@ -436,7 +436,7 @@
   margin-left: var(--bzb-dx, 0);
   transform: translateX(-50%);
   color: var(--color-accent);
-  font-size: var(--kns-text-m);
+  font-size: var(--kns-text-l);
   font-weight: 700;
   text-shadow: 0 1px 2px var(--color-surface), 0 0 4px var(--color-surface);
   pointer-events: none;
@@ -840,4 +840,35 @@
   margin: 0;
   font-size: var(--kns-text-s);
   opacity: 0.85;
+}
+
+:root[data-shell='console'] .bzb-bakery-name {
+  position: relative;
+  margin: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: var(--kns-text-l);
+  font-weight: 700;
+  text-align: center;
+  text-shadow: 0 1px 2px color-mix(in srgb, var(--color-surface) 80%, transparent);
+}
+
+/* Dorfschild (#942) */
+:root[data-shell='console'] .bzb-scene-sign {
+  position: absolute;
+  top: 3%;
+  left: 50%;
+  z-index: 1;
+  max-width: 70%;
+  padding: 0.2em 0.9em;
+  border: 2px solid #5a3a1a;
+  border-radius: 0.4em;
+  background: linear-gradient(#c89a5a, #a8793f);
+  color: #2b1a08;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 35%);
+  font-size: max(0.75rem, 2cqw);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  text-align: center;
+  transform: translateX(-50%);
 }

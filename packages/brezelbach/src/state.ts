@@ -8,6 +8,7 @@ import { TREATS, TREAT_BITS, TREAT_PERCENT, treatById, type Treat } from './trea
 import { eventFor } from './events';
 import { SANTA_MAX, santaPercent, santaStep } from './santa';
 import { CRIB_BITS, CRIB_FIGURES, CRIB_PERCENT } from './crib';
+import type { BakeryName } from './bakery';
 import { awayBoundaries, awayFactorAt, awayWarmMs, clampStaff } from './away';
 import { BOOST_FACTOR, GOLDEN_BOOSTS, extendBoost, type GoldenBoost } from './boosts';
 import { FED_DAYS_KEPT, LEVEL_MAX, LEVEL_PERCENT, SOURDOUGH_FEED_MS, SOURDOUGH_JAR, SOURDOUGH_RIPE_MS, SOURDOUGH_UNLOCK, levelCost, sourdoughUnits } from './sourdough';
@@ -116,6 +117,10 @@ export interface DeviceLedger {
   rank?: number;
   /** Sauerteig dieses Geräts (#928); bleibt beim Aufstieg; fehlt, solange keiner angestellt ist. */
   sourdough?: SourdoughLedger;
+  /** Name der Backstube (#942); die jüngste Änderung über alle Geräte gilt; bleibt beim Aufstieg; fehlt, solange keiner vergeben wurde. */
+  bakery?: BakeryName;
+  /** Wurde die Backstube auf diesem Gerät je benannt (für den Stempel, auch nach dem Zurücksetzen); wächst nur. */
+  namedEver?: true;
   /** Stufe der Angestellten, die die Öfen heiß halten (#943): höchste erreichte 0–8, wächst nur und bleibt beim Aufstieg; fehlt bei 0. */
   staff?: number;
   /** Auf diesem Gerät gekaufte Gebäudestufen je Art (#928); bleiben beim Aufstieg; fehlt, wenn keine. */
@@ -955,5 +960,26 @@ export function hireStaff(state: BrezelbachState, deviceId: string, level: numbe
   if (target <= staffLevel(state)) return state;
   const { next, ledger } = withLedger(state, deviceId);
   ledger.staff = target;
+  return next;
+}
+
+/* ---------- Die Backstube benennen (#942) ---------- */
+
+/** Der gewählte Name der Backstube (die jüngste Änderung über alle Geräte); `''`, wenn keiner (oder zurückgesetzt). */
+export function bakeryNameOf(state: BrezelbachState): string {
+  let best: BakeryName | undefined;
+  for (const l of allLedgers(state)) if (l.bakery && (!best || l.bakery.at > best.at)) best = l.bakery;
+  return best?.name ?? '';
+}
+
+/** Wurde die Backstube je benannt (auch wenn der Name inzwischen zurückgesetzt wurde)? */
+export const everNamedBakery = (state: BrezelbachState): boolean => allLedgers(state).some((l) => (l.bakery?.name ?? '') !== '' || (l.namedEver ?? false));
+
+/** Gibt der Backstube einen Namen; `''` setzt zurück. Ungültige Eingaben (`null` von `cleanBakeryName`) ändern nichts. */
+export function renameBakery(state: BrezelbachState, deviceId: string, name: string | null, now: number): BrezelbachState {
+  if (name === null) return state;
+  const { next, ledger } = withLedger(state, deviceId);
+  ledger.bakery = { name, at: Math.max(now, (ledger.bakery?.at ?? 0) + 1) };
+  if (name !== '') ledger.namedEver = true;
   return next;
 }

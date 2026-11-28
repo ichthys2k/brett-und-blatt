@@ -33,6 +33,11 @@ import {
   canRise,
   hasImported,
   importStart,
+  BAKERY_NAME_MAX,
+  bakeryJoke,
+  bakeryNameOf,
+  cleanBakeryName,
+  renameBakery,
   levelOf,
   GOLDEN_EFFECTS,
   GOLDEN_EFFECT_INFO,
@@ -69,10 +74,10 @@ import {
   totalClicks,
   type Building,
 } from '@brett-und-blatt/brezelbach';
-import { askAlert, askConfirm, askText, KnsBanner, KnsButton, KnsEmpty, KnsList, KnsListItem, KnsPage, KnsSection, KnsToggleRow } from '@brett-und-blatt/ui';
+import { askAlert, askConfirm, askText, KnsActionRow, KnsBanner, KnsButton, KnsEmpty, KnsInfoRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { deviceCounterId } from '../../lib/deviceCounter';
-import { passSyncSoon } from '../../lib/playerPass';
+import { currentPassInfo, passSyncSoon } from '../../lib/playerPass';
 import { sound } from '../../lib/sound';
 import type { BulkChoice } from '../../lib/brezelbachStore';
 import { goldenSoundEnabled, loadBrezelbach, loadBulk, loadSeenAchievements, saveBulk, saveSeenAchievements, setGoldenSoundEnabled, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
@@ -159,6 +164,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const golden = useGoldenPretzel(state, !embedded);
   const [goldenGot, setGoldenGot] = useState<{ effect: GoldenEffect; pretzels: number; guild?: string } | null>(null);
   const [goldenSound, setGoldenSound] = useState(goldenSoundEnabled);
+  const [namedNote, setNamedNote] = useState<string | null>(null);
 
   // Beim Öffnen den Ertrag seit dem letzten Besuch gutschreiben, danach jede Sekunde.
   useEffect(() => {
@@ -224,6 +230,9 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const clicks = totalClicks(state);
   const perClick = clickValue(state, now);
   const book = bakeBook(state, now);
+  const passName = currentPassInfo().name.trim();
+  const customName = bakeryNameOf(state);
+  const bakeryName = customName || (passName ? `Backstube von ${passName}` : 'Deine Backstube');
   const staff = staffInfo(staffLevel(state));
   const ovenText = `Ohne dich glühen die Öfen ${formatDuration(staff.fullMs / 1000)} voll, dann kühlen sie ab${staff.level > 0 ? ` (${staff.name})` : ''}.`;
   const shareOf = new Map(book.perBuilding.map((r) => [r.id, r.share]));
@@ -242,6 +251,27 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
       lastPop.current = t;
       sound.play('skat-druecken');
     }
+  };
+
+  const nameBakery = async () => {
+    const answer = await askText({ title: 'Backstube benennen', text: `Wie soll deine Backstube heißen? Höchstens ${BAKERY_NAME_MAX} Zeichen, Emojis sind erlaubt.`, action: 'Übernehmen' }, customName);
+    if (answer === null) return;
+    const clean = cleanBakeryName(answer);
+    if (clean === null) {
+      await askAlert({ title: 'Dieser Name geht nicht', text: 'Links gehören nicht in den Namen der Backstube.' });
+      return;
+    }
+    updateBrezelbach((s) => renameBakery(s, device, clean, Date.now()));
+    passSyncSoon(2000);
+    if (clean !== '') {
+      sound.play('nh-hoftag');
+      setNamedNote(bakeryJoke(clean) ?? `Willkommen in „${clean}“! Der Name steht jetzt auf dem Dorfschild.`);
+    }
+  };
+  const resetBakeryName = () => {
+    updateBrezelbach((s) => renameBakery(s, device, '', Date.now()));
+    passSyncSoon(2000);
+    setNamedNote(null);
   };
 
   const chooseBulk = (value: BulkChoice) => {
@@ -393,6 +423,12 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
             </KnsBanner>
           )}
 
+          {namedNote !== null && (
+            <KnsBanner className="bzb-away" tone="success" title="Neuer Name" onClose={() => setNamedNote(null)}>
+              {namedNote}
+            </KnsBanner>
+          )}
+
           {newcomers.length > 0 && (
             <KnsBanner className="bzb-away" tone="success" title={`Hört, hört! ${newcomers.map((id) => RESIDENTS.find((r) => r.id === id)?.name).join(', ')} ${newcomers.length === 1 ? 'ist' : 'sind'} in Brezelbach eingezogen.`} onClose={() => setNewcomers([])}>
               Im Sammelalbum deines Passes steht jetzt ein neuer Platz.
@@ -419,6 +455,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
 
           <section className="bzb-bakery" aria-label="Backstube">
             <BrezelbachArt kind="backdrop" event={seasonEvent} />
+            <h2 className="bzb-bakery-name">{bakeryName}</h2>
             <BonusBar days={guildDays} boosts={boosts} />
             <div className="bzb-stock">
               <p className="bzb-stock-label">Vorrat in der Backstube</p>
@@ -530,7 +567,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
 
           {BUILDINGS.some((b) => owned(state, b.id) > 0) && (
             <KnsSection title="Dein Dorf" hint="Jedes Gebäude, das du baust, steht hier.">
-              <VillageScene state={state} />
+              <VillageScene state={state} name={bakeryName} />
             </KnsSection>
           )}
 
@@ -659,6 +696,12 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               </ul>
             </KnsSection>
           )}
+
+          <KnsSection title="Deine Backstube" hint="Gib ihr einen Namen. Er steht auf der Seite und auf dem Dorfschild und bleibt in deinem Pass – nicht auf dem Server und nicht auf der Klassenkarte.">
+            <KnsInfoRow label="Name" value={bakeryName} />
+            <KnsActionRow label="Backstube benennen" hint={`Höchstens ${BAKERY_NAME_MAX} Zeichen, Emojis sind erlaubt.`} action="Benennen" onAction={nameBakery} />
+            {customName !== '' && <KnsActionRow label="Namen zurücksetzen" hint={passName ? `Dann heißt sie wieder „Backstube von ${passName}“.` : 'Dann heißt sie wieder „Deine Backstube“.'} action="Zurücksetzen" onAction={resetBakeryName} />}
+          </KnsSection>
 
           <KnsSection title="Backbuch" hint="Wie viel Backzeit du heute schon verdient hast – und was dein Dorf bisher geschafft hat.">
             <div className="bzb-book">

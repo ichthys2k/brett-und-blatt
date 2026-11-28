@@ -8,6 +8,7 @@ import { CRIB_BITS } from './crib';
 import { GOLDEN_BOOSTS, type GoldenBoost } from './boosts';
 import { FED_DAYS_KEPT, LEVEL_MAX } from './sourdough';
 import { clampStaff } from './away';
+import { cleanBakeryName } from './bakery';
 import { CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, STATE_VERSION, createBrezelbach, pruneDays, pruneHerald, pruneXmas, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
 
 /*
@@ -69,6 +70,11 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
     const dough = { started: amount(d.started), fedMs: amount(d.fedMs), lostMs: amount(d.lostMs), harvested: count(d.harvested), spent: count(d.spent), ...(fed.length > 0 ? { fed } : {}) };
     if (dough.started > 0 || dough.harvested > 0 || dough.spent > 0 || dough.fedMs > 0) ledger.sourdough = dough;
   }
+  if (isRecord(raw.bakery) && typeof raw.bakery.name === 'string' && amount(raw.bakery.at) > 0) {
+    const name = cleanBakeryName(raw.bakery.name);
+    if (name !== null) ledger.bakery = { name, at: amount(raw.bakery.at) };
+  }
+  if (raw.namedEver === true) ledger.namedEver = true;
   if (count(raw.staff) > 0) ledger.staff = clampStaff(count(raw.staff));
   if (isRecord(raw.levels)) {
     const levels: Partial<Record<BuildingId, number>> = {};
