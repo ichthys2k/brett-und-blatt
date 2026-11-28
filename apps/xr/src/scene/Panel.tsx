@@ -23,6 +23,7 @@ import { onTableLockedChange, setTableLocked, tableLocked } from '../table-grab'
 import { QrPlate } from './QrPlate';
 import { getHandedness, getPosture, isCollapsed, getMoveMode, getTurnMode, goHome, isAmbienceOn, isAutoTidy, isTableTalk, isPerfShown, isVignetteOn, isWristMenuOn, onPanelCommand, onUiStateChange, setCollapsed, setHandedness, setAmbience, setAutoTidy, setMoveMode, setPerfShown, setPosture, setTableTalk, setTurnMode, setVignette, setWristMenu } from '../ui-state';
 import { getVolume, onVolumeChange, setVolume } from '../sound';
+import { toyStore } from '../toys';
 
 const PAGE = 6;
 // Neben einem 3D-Brett schräg links hinter dem Tisch, dem eigenen Platz zugewandt; ohne Brett
@@ -225,7 +226,7 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
     // Umwerfen und Aufräumen (T7, #914)
     rows.push([
       { label: '👊 Hauen', press: () => knockStore.bump() },
-      { label: '🧹 Aufräumen', press: () => knockStore.tidy() },
+      { label: '🧹 Aufräumen', press: () => { knockStore.tidy(); toyStore.tidy(); } },
       { label: isAutoTidy() ? '🧹 von selbst' : 'nur per Knopf', press: () => setAutoTidy(!isAutoTidy()), active: isAutoTidy() },
     ]);
     // Bewegen (T2, #909): Teleport oder stufenlos, Drehen in Schritten oder stufenlos, Vignette, zurück zum Platz.

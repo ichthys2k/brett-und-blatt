@@ -1,11 +1,28 @@
 # Brett & Blatt VR (WebXR-Probelauf)
 
-Stand 13.11.2026 · [Issue #339](https://github.com/ichthys2k/brett-und-blatt/issues/339) · Vorhaben [#333](https://github.com/ichthys2k/brett-und-blatt/issues/333)
+Stand 28.11.2026 · [Issue #339](https://github.com/ichthys2k/brett-und-blatt/issues/339) · Vorhaben [#333](https://github.com/ichthys2k/brett-und-blatt/issues/333) und VR-Taverne [#906](https://github.com/ichthys2k/brett-und-blatt/issues/906) (Plan: [`spiele/vr-taverne.md`](spiele/vr-taverne.md))
 
 Eine eigene Web-App für die Meta Quest (und jeden Browser mit WebGL): ein Tisch in der Taverne, an dem man mit denselben Raumcodes wie auf spiele.lipponer.de spielt – gegen Freunde am Handy, am Rechner, in der Brille oder gegen Server-Bots.
 
 - **Adresse:** https://vr.spiele.lipponer.de, sobald die Unterdomain eingerichtet ist (siehe unten). Immer erreichbar unter https://brett-und-blatt-vr.pages.dev; der erste Probelauf lag unter https://brett-und-blatt-xr.lipponer.workers.dev.
 - **Code:** `apps/xr` – React Three Fiber mit `@react-three/xr`. Die App kennt **keine Spielregeln**: Sie spricht nur das [offene Protokoll](protokoll.md) mit dem Spieleserver und nutzt aus `packages/online` nur Typen und Listen (Avatare, Reaktionen, Raumcodes).
+
+## Die Taverne im Überblick (T0–T10)
+
+Aus dem einzelnen Spieltisch ist eine begehbare Taverne geworden. Die Taverne gibt es in der Brille, am Rechner und am Handy, alle Geräte begegnen sich im selben Raum.
+
+| Was | Wie | Seit |
+| --- | --- | --- |
+| Raum | Schankraum mit Kamin, Fenstern, Wanduhr, drei Nebentischen, Sesseln, Bänken und Regal; gebackenes Licht, flackerndes Feuer, Raumklang | T0, T1 |
+| Bewegen | Brille: gehen und Teleport; Rechner: WASD, Maus, Q/E; Handy: zwei Kreise; Boden antippen = hingehen; R = zurück an den Platz | T2 |
+| Sitzen | jeder Stuhl, Hocker, Sessel und jede Bank; am Spieltisch = Platz in der Lobby | T3 |
+| Körper | Figuren mit Skelett (Kenney, CC0), laufen, sitzen, schauen, Namensschild | T4 |
+| Hände | Finger mit Controller oder Handtracking, Gesten (👍 👏 👋), Gestenrad mit G oder 🙂 | T5 |
+| Sprechen | räumliche Stimmen mit Abstand, Tischgespräch, nur in privaten Räumen | T6 |
+| Physik | Figuren umwerfen, „👊 Auf den Tisch hauen“, „🧹 Aufräumen“; der Spielstand bleibt beim Server | T7 |
+| Öffentliche Taverne | „🏰 Öffentliche Taverne betreten“, Fantasienamen, ohne Sprache, Melden und Ausblenden, Schutzblase, nur über TURN | T8, T9 |
+| Klassen-Taverne | privater Raum; die Raumleitung ruft mit „📣 Alle an ihre Plätze“ alle zurück | T9 |
+| Freies Spielen | Würfel, Spielkegel und Karten auf den Nebentischen; Anschlagtafel mit offenen Runden; Regal mit allen Anleitungen | T10 |
 
 ## So spielt man
 
@@ -75,7 +92,7 @@ Ohne Brille läuft dieselbe Seite im Browser: Klick auf die Ziele im Bild oder a
 - **Raumklang** (`scene/tavern/Ambience.tsx`, `startLoop`/`playAmbient` in `sound.ts`, Dateien `XR_AMBIENT` in `sound-names.ts`, Auswahl Cornelius): Kaminfeuer knistert am Kamin, nah dran zusätzlich lauteres Feuer, leiser Regen an den Fenstern, Uhr. Die Klänge sind nur 1–2 s lang; je zwei Schleifen mit verschiedener Geschwindigkeit liegen übereinander, damit man die Wiederholung kaum hört. Schalter „🔥 Raumklang“ unter „↕ Tisch“ (gemerkt). In Mixed Reality nie.
 - **Licht:** vier Echtzeit-Lichter (Kamin flackernd, Kronleuchter, zwei Kerzen) plus **gebackenes Licht** (Lightmap) auf Boden, Wänden, Verkleidung, Balken und Decke: indirektes Licht aller Quellen und direktes Licht der festen Quellen (drei Laternen, Mondlicht an den Fenstern), mit weichen Schatten der Möbel. Ein Atlas (`apps/xr/public/licht/taverne.webp`, 2048 px, 68 KB); Lage im Atlas `apps/xr/src/lightmap.ts` (`lightmapUV`, auch fürs Backen), zweite Texturkoordinate `uv1` und Stärke `LIGHTMAP_GAIN` in `scene/tavern/RoomShell.tsx`, Faktor und Prüfsumme in `apps/xr/src/licht.json`. **Neu backen** nach jeder Änderung an Raum, Möbeln oder Lichtern in `world.ts`: `node scripts/xr/licht-backen.mjs` (Blender ≥ 4.2, Cycles auf der Grafikkarte, etwa 40 s; Ersatzkörper statt echter Modelle, weil Blender meshopt nicht liest). `tests/xr-licht.test.ts` merkt, wenn der Atlas nicht mehr zum Raumplan passt.
 - **Werkzeuge:** `node scripts/xr/polyhaven-laden.mjs <Rohordner> <id> …` lädt CC0-Dateien von Poly Haven außerhalb des Repos; `scripts/xr/modell-uebernehmen.mjs` verkleinert Texturen jetzt auf `--textur 256|512|1024` und wandelt sie mit ImageMagick in WebP; `scripts/xr/textur-uebernehmen.mjs` übernimmt Kacheltexturen. Rohdaten 33 MB → im Repo 3,5 MB Modelle und 2,4 MB Texturen.
-- **Gemessen am 28.11.2026** (Quest-Nachbau, eigener Platz, Lobby): 94 600 Dreiecke und 75 Zeichenaufrufe je Auge, 4 Lichter, 22 feste Körper – im Rahmen. Die meisten Dreiecke kommen von Laternen (3 × 8 300) und Regal (10 100); wenn es eng wird, dort vereinfachen. **Auf echter Quest messen (Cornelius).**
+- **Gemessen am 28.11.2026** (Quest-Nachbau, eigener Platz, Lobby; nach T10 mit Spielsachen, Tafel und Regal): 94 600 Dreiecke und 76 Zeichenaufrufe je Auge, 4 Lichter, 22 feste Körper – im Rahmen. Die meisten Dreiecke kommen von Laternen (3 × 8 300) und Regal (10 100); wenn es eng wird, dort vereinfachen. **Auf echter Quest messen (Cornelius).**
 
 **Bewegen auf allen Plattformen (VR-Taverne T2, #909, 28.11.2026):** Man kann durch die Taverne gehen – in der Brille, am Rechner und am Handy.
 - **Brille:** echtes Herumgehen; linker Stick nach vorn = Teleport-Bogen mit Zielring (grün erlaubt, rot nicht: Möbel, Wand, über 6 m), loslassen springt; oder stufenlos gehen in Blickrichtung. Rechter Stick dreht in 30°-Schritten oder stufenlos, immer um den Kopf. Beim stufenlosen Bewegen dunkelt eine Vignette den Rand ab (Übelkeit), steckt der Kopf in Wand oder Möbel, blendet das Bild ab. Einstellungen unter „↕ Tisch“: „🚶 Teleport/Stufenlos“, „↻ in Schritten/stufenlos“, „◐ Vignette“, „↩ zum Platz“ (gemerkt). Neu ausrichten (Meta-Taste) und Sitzungsende führen zurück an den Platz. In Mixed Reality kein Stick-Gehen (man geht im echten Raum).
@@ -163,15 +180,30 @@ Scheitern direkte Verbindungen zwischen Brillen oft (etwa in Schul- oder Firmenn
 
 Den alten Worker `brett-und-blatt-xr` (erster Versuch) kann man danach im Dashboard löschen; seine Adresse fällt dann bei Gelegenheit aus `ALLOWED_ORIGINS`. Den Worker **`brett-und-blatt`** nie anfassen – das ist der Spieleserver.
 
+## Freies Spielen, Anschlagtafel und Regal (VR-Taverne T10, #917)
+
+- **Spielsachen** (`apps/xr/src/toys.ts`, `scene/Toys.tsx`): zwei Würfel am Kamintisch, vier Spielkegel am Ecktisch und drei Karten am Fenstertisch.
+  - Ohne Physik liegen sie still da. Antippen (Maus, Finger, Strahl) wirft sie und lädt dazu die Physik nach.
+  - In der Brille schieben unsichtbare Kugeln an den Händen (`HandBodies`) Spielsachen und umgeworfene Figuren an.
+  - Die Würfe folgen einer festen Abfolge statt Zufall (`tossVelocity`). Die oben liegende Augenzahl rechnet `dieTop` aus.
+  - „🧹 Aufräumen“ legt alles zurück. Es gibt keinen Server und nichts wird übertragen: Jedes Gerät hat seine eigenen Spielsachen.
+- **Anschlagtafel** an der linken Wand (`scene/Aushang.tsx`, Rechnung `notices.ts`): bis zu fünf offene Runden aus `GET /rooms/open`, ohne Turniere, ohne volle und ohne den eigenen Raum, alle 30 s neu. Ein Zettel antippen führt in den Raum. Codes vom Server werden vorher geprüft (`isListingCode`).
+- **Regal:** „📖 Anleitungen“ schlägt ein Buch mit der Kurzanleitung (`howToPlay`) jedes Online-Spiels auf. Man blättert mit ◀ ▶ (Spiel) und ‹ › (Seite). Die Steckbriefe werden je Spiel erst beim Aufschlagen geladen (`import.meta.glob`). Zu Beginn liegt das Spiel der Lobby aufgeschlagen.
+- **Tests:** `tests/xr-spielsachen.test.ts`. Im Quest-Nachbau gemessen: im Rahmen, siehe oben.
+
 ## Controller-Gruppen (#586)
 
 Die Gruppen für Zeiger und Griff (`getController`/`getControllerGrip`) werden vor dem Sitzungsstart angelegt (`apps/xr/src/controllers.ts`), denn three ordnet Eingabequellen nur vorhandenen Gruppen zu. Im Quest-Nachbau (IWER) sind die Controller damit ohne Trennen und Verbinden gleich im ersten Bild gültig: gemessen `visible=true`, Position links (−0,25; 1,5; −0,4) und rechts (0,25; 1,5; −0,4), Griffgruppen sichtbar; ohne den Aufruf `visible=false` und Position 0. Test: `tests/xr-controller.test.ts`. **Auf echter Quest prüfen (Cornelius).**
 
-## Grenzen des Probelaufs
+## Grenzen
 
-Der große Umbau zur begehbaren Taverne (Körper, Laufen, Sitzen, Physik, offene Tische) ist geplant in [`spiele/vr-taverne.md`](spiele/vr-taverne.md), Vorhaben #906.
+Der Umbau zur begehbaren Taverne (Vorhaben #906, T0–T10) ist umgesetzt. Offen und nicht in der Brille geprüft:
 
-- Die Figuren sind schlicht (Kopf, Hände, Körper); Finger und Mimik gibt es nicht.
-- Der Kartenfächer hängt an der Haltehand (#384), sobald sie mehr als 15 cm über der Tischplatte ist, sonst steht er an der Tischkante (Umschalter „Fächer an der Hand / am Tisch“); spielbare Karten lassen sich greifen und über der Tischmitte loslassen, Antippen geht weiter. Der Fächer an der Hand ist nur gerechnet, nicht in der Brille geprüft, und nahes Greifen mit der Hand ohne Strahl ist nicht eigens gebaut; offene Punkte dazu: #585 und #586.
+- **Auf echter Quest 3 prüfen (Cornelius):** Bildrate, Teleport, Sitzen in echt, Finger, Gesten, Stimmen im Raum, Umwerfen, Spielsachen mit den Händen, Schutzblase. Gemessen ist nur im Quest-Nachbau mit Software-Grafik.
+- **Öffentliche Taverne nur mit TURN:** Ohne die Secrets `TURN_KEY_ID` und `TURN_KEY_API_TOKEN` bleibt sie zu (siehe „Umweg-Server“).
+- **Nebentische ohne eigene Partien:** Gespielt wird am Spieltisch des Raums. Eigene Partien an jedem Tisch kommen mit dem Tisch-Baukasten (#963), dort werden Tische zu Daten mit Lage und Plätzen.
+- **Spielsachen sind je Gerät:** Andere sehen meine Würfel nicht rollen. Gemeinsame Physik bräuchte einen Abgleich über den Datenkanal.
+- Andere Köpfe sind beim Laufen keine Hindernisse; in der öffentlichen Taverne blendet die Schutzblase zu nahe Avatare aus.
+- Kein eigener Körper beim Herunterschauen und kein Spiegel (Leistung).
 - Kartenblitz, Quartett, Marktplatz, Drachenspiel, Narrenhof und Wölfe im Schafspelz laufen über Spieltafel und Fenster, noch ohne eigene Figuren.
 - Die rechte 2D-Leiste zeigt bei Spielen mit eigener Eingabe (Zeitstrahl, Wort-Salat, Enten-Rallye u. a.) keine Beispielzüge mehr, weil sie die Lösung verraten würden (#587).

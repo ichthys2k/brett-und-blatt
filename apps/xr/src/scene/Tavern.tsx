@@ -16,6 +16,7 @@ import { RoomShell } from './tavern/RoomShell';
 import { Fire } from './tavern/Fire';
 import { WallClock } from './tavern/WallClock';
 import { Ambience } from './tavern/Ambience';
+import { StillToys } from './Toys';
 
 // GLTF-Lader und meshopt-Decoder erst mit der Einrichtung laden (hält das Hauptpaket klein).
 const Furnishings = lazy(() => import('./tavern/Furnishings'));
@@ -102,6 +103,7 @@ export function TavernRoom() {
           <Suspense fallback={null}>
             <Furnishings />
           </Suspense>
+          <StillToys />
         </>
       )}
     </group>

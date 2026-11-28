@@ -23,6 +23,7 @@ import { Seats, seatAngle, type SeatInfo } from './Seats';
 import { GameTable, TABLE_CENTER, TavernRoom } from './Tavern';
 import { FIRE_POSITION, beforeFireplace } from '../world';
 import { PhysicsLoader } from './PhysicsLoader';
+import { NoticeBoard, Shelf } from './Aushang';
 import { DesktopLocomotion, XRLocomotion } from './Locomotion';
 import { FixedSeats, GameSeatTargets } from './Seating';
 import { GAME_TABLE as GAME_TABLE_SPOT, chairPosition } from '../world';
@@ -678,6 +679,9 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
         <TavernRoom />
         <PhysicsLoader mixed={mixed} tableScale={scale} />
         {!mixed && <FixedSeats />}
+        {/* Anschlagtafel und Regal mit Anleitungen (T10, #917). */}
+        {!mixed && <NoticeBoard ownCode={room?.code ?? null} />}
+        {!mixed && <Shelf gameId={room?.lobby.gameId ?? null} />}
         <PerfStats />
         <group position={TABLE_CENTER} rotation={[0, tableYaw, 0]} scale={scale}>
         <group position={[-TABLE_CENTER[0], -TABLE_CENTER[1], -TABLE_CENTER[2]]}>

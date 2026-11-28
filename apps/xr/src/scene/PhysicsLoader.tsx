@@ -7,6 +7,7 @@
 import { useXR } from '@react-three/xr';
 import { Suspense, lazy, useState, useSyncExternalStore } from 'react';
 import { knockStore } from '../knock';
+import { toyStore } from '../toys';
 
 const PhysicsWorld = lazy(() => import('./PhysicsWorld'));
 
@@ -24,8 +25,10 @@ export function PhysicsLoader({ mixed, tableScale }: { mixed: boolean; tableScal
   const probe = physicsProbe();
   // Auch im Browser nachladen, sobald etwas umgeworfen wird (T7, „👊 Auf den Tisch hauen“).
   const knocked = useSyncExternalStore((fn) => knockStore.subscribe(fn), () => knockStore.knocked.size > 0);
+  // … oder ein Spielzeug angetippt wird (T10, #917).
+  const toyWanted = useSyncExternalStore((fn) => toyStore.subscribe(fn), () => toyStore.wanted);
   const [needed, setNeeded] = useState(false);
-  if (knocked && !needed) setNeeded(true);
+  if ((knocked || toyWanted) && !needed) setNeeded(true);
   if (!session && !probe && !needed) return null;
   return (
     <Suspense fallback={null}>
