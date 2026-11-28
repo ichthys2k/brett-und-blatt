@@ -19,16 +19,40 @@ export function barShare(left: number): number {
   return Math.max(0, Math.min(1, left / Math.max(GUILD_DAY_MS, left)));
 }
 
+/** Ein laufender Schub der goldenen Brezel (#925). */
+export interface RunningBoost {
+  id: string;
+  name: string;
+  factor: number;
+  /** Restzeit in Millisekunden. */
+  left: number;
+  /** Ganze Dauer in Millisekunden (für den Balken). */
+  total: number;
+  /** Ausgeschriebener Satz für Bildschirmleser. */
+  text: string;
+}
+
 const SHOWN_MAX = 4;
 
-/** Bonusleiste (#879): laufende Zunfttage mit Restzeit und ablaufendem Balken – nur Anzeige, nicht bedienbar. */
-export function BonusBar({ days }: { days: RunningGuildDay[] }) {
-  if (days.length === 0) return null;
+/** Bonusleiste (#879): laufende Schübe und Zunfttage mit Restzeit und ablaufendem Balken – nur Anzeige, nicht bedienbar. */
+export function BonusBar({ days, boosts = [] }: { days: RunningGuildDay[]; boosts?: RunningBoost[] }) {
+  if (days.length === 0 && boosts.length === 0) return null;
   const sorted = [...days].sort((a, b) => a.left - b.left);
   const shown = sorted.length > SHOWN_MAX ? sorted.slice(0, SHOWN_MAX - 1) : sorted;
   const more = sorted.length - shown.length;
   return (
-    <ul className="bzb-bonusbar" aria-label="Laufende Zunfttage">
+    <ul className="bzb-bonusbar" aria-label="Laufende Boni">
+      {boosts.map((b) => (
+        <li key={b.id} className="bzb-bonus bzb-bonus-gold">
+          <span className="bzb-bonus-text">
+            <span aria-hidden="true">✨</span> {b.name} <strong>×{b.factor}</strong> · {formatLeft(b.left)}
+          </span>
+          <span className="bzb-sr">{b.text}</span>
+          <span className="bzb-bonus-track" aria-hidden="true">
+            <span className="bzb-bonus-fill" style={{ width: `${Math.round(Math.max(0, Math.min(1, b.left / Math.max(b.total, b.left))) * 100)}%` }} />
+          </span>
+        </li>
+      ))}
       {shown.map(({ guild, left, buildings }) => {
         const names = buildings.map((b) => b.name).join(' und ');
         return (

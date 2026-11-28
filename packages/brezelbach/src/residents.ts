@@ -1,5 +1,6 @@
-import type { BuildingId } from './buildings';
-import { everGuildDay, everOwned, totalClicks, type BrezelbachState } from './state';
+import { BUILDINGS, type BuildingId } from './buildings';
+import { HINZE_ARRIVES } from './hinze';
+import { bookStampCount, everGuildDay, everOwned, totalClicks, type BrezelbachState } from './state';
 
 /*
  * Bewohner von Brezelbach (#836, Plan Abschnitt 4): Mit dem Wachsen des Dorfs ziehen Tiere ein. Jeder Bewohner ist
@@ -32,8 +33,57 @@ export const RESIDENTS: readonly Resident[] = [
   { id: 'biber', name: 'Baumeister Biber', emoji: '🦫', text: 'Baut Brücken, über die das Mehl schneller in die Backstube kommt.', hint: 'Bau die Brücke.', arrived: has('bridge') },
   { id: 'jester', name: 'Der Hofnarr', emoji: '🃏', text: 'Kommt mit dem Jahrmarkt und jongliert mit Brezeln – meistens fängt er sie.', hint: 'Bau den Jahrmarkt.', arrived: has('fair') },
   { id: 'drache', name: 'Der Ofendrache', emoji: '🐉', text: 'Heizt den größten Ofen des Landes und ist dabei ganz sanft.', hint: 'Bau den Drachenofen.', arrived: has('dragon-oven') },
+  { id: 'hinze', name: 'Hinze der Kater', emoji: '🐈', text: 'Der Hofkater aus der Tierwelt von Reineke Fuchs hütet das Mehl vor den Mäusen – und zählt jeden Stempel in deinem Stempelbuch mit.', hint: 'Fülle zehn Striche im Stempelbuch.', arrived: (s) => bookStampCount(s) >= HINZE_ARRIVES },
   { id: 'king', name: 'König Nobel', emoji: '🦁', text: 'Hat Brezelbach das Marktrecht verliehen und lässt sich die Hofbrezeln bringen.', hint: 'Bau die Königliche Hofbäckerei.', arrived: has('royal-bakery') },
 ];
+
+/**
+ * Wirkung der Bewohner (#926, Vorbild: Oma-Arten in Cookie Clicker): Wer eingezogen ist, gibt einer Gebäudeart ein
+ * kleines Plus je Stück einer anderen Art – halb so stark wie die Zunft-Synergien. Nichts wird gespeichert; die Wirkung
+ * folgt allein daraus, wer da ist. Hinze wirkt über das Stempelbuch (#939), nicht hier.
+ */
+export interface ResidentEffect {
+  /** Diese Gebäudeart backt mehr … */
+  building: BuildingId;
+  /** … je Stück dieser Art … */
+  source: BuildingId;
+  /** … um so viel Prozent. */
+  percent: number;
+}
+
+export const RESIDENT_EFFECTS: Readonly<Record<string, ResidentEffect>> = {
+  herald: { building: 'market-stall', source: 'dough-bowl', percent: 0.5 },
+  gans: { building: 'oven', source: 'pretzel-shop', percent: 1 },
+  dachs: { building: 'mill', source: 'pretzel-shop', percent: 1 },
+  eule: { building: 'bridge', source: 'monastery', percent: 1 },
+  igel: { building: 'beehive', source: 'mill', percent: 1 },
+  fuchs: { building: 'market-stall', source: 'bridge', percent: 1 },
+  abbot: { building: 'monastery', source: 'beehive', percent: 1 },
+  biber: { building: 'bridge', source: 'mill', percent: 1 },
+  jester: { building: 'fair', source: 'tavern', percent: 1 },
+  drache: { building: 'dragon-oven', source: 'oven', percent: 0.5 },
+  king: { building: 'royal-bakery', source: 'castle-kitchen', percent: 1 },
+};
+
+/** Die Wirkung eines Bewohners als kurzer Satz, z. B. „Mühle am Bach +1 % je Brezelstube“; `null` ohne Wirkung. */
+export function residentEffectText(id: string): string | null {
+  const e = RESIDENT_EFFECTS[id];
+  if (!e) return null;
+  const pct = String(e.percent).replace('.', ',');
+  return `${buildingName(e.building)} +${pct} % je ${buildingName(e.source)}`;
+}
+
+const buildingName = (id: BuildingId): string => BUILDINGS.find((b) => b.id === id)?.name ?? id;
+
+/** Prozent, die eingezogene Bewohner einer Gebäudeart zusätzlich geben (Summe je Stück der Quellen). */
+export function residentPercent(state: BrezelbachState, building: BuildingId, owned: (id: BuildingId) => number): number {
+  let percent = 0;
+  for (const r of RESIDENTS) {
+    const e = RESIDENT_EFFECTS[r.id];
+    if (e && e.building === building && r.arrived(state)) percent += e.percent * owned(e.source);
+  }
+  return percent;
+}
 
 /** Kennungen aller eingezogenen Bewohner. */
 export function arrivedResidents(state: BrezelbachState): string[] {
@@ -54,6 +104,7 @@ export const WINTER_SAYINGS: Readonly<Record<string, string>> = {
   fuchs: 'Zimt, Nelken, Anis: Die Gewürze sind knapp, aber für euch finde ich immer welche.',
   abbot: 'Im Winter rückt man zusammen, und das Teilen schmeckt am besten.',
   biber: 'Die Brücke trägt den Schnee, das habe ich zweimal nachgerechnet.',
+  hinze: 'Miau – am Ofen ist es im Winter am schönsten, und die Mäuse bleiben im Warmen draußen.',
   jester: 'Ich jongliere mit Schneebällen – manchmal landet einer auf dem König.',
   drache: 'Heute heize ich besonders sanft: Die Plätzchen sollen goldgelb werden, nicht schwarz.',
   king: 'Der Winter ist die Zeit der Brezeln. Bringt mir bitte eine mit Zuckerguss!',

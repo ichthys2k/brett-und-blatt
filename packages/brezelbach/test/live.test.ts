@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GUILD_DAY_MS, OFFLINE_CAP_SECONDS, balance, buy, click, createBrezelbach, formatPretzels, formatPretzelsLive, liveStock, liveValue, startGuildDay, tick, type BrezelbachState } from '../src';
+import { GUILD_DAY_MS, awayTotalMs, balance, buy, click, createBrezelbach, formatPretzels, formatPretzelsLive, liveStock, liveValue, startGuildDay, tick, type BrezelbachState } from '../src';
 
 const NOW = Date.UTC(2026, 10, 27, 12, 0, 0);
 
@@ -13,7 +13,7 @@ describe('Vorrat live (#850)', () => {
   it('ist eine Gerade: stimmt mit der Gutschrift von `tick` überein', () => {
     const s = village();
     const live = liveStock(s, 'a', NOW);
-    for (const seconds of [0, 1, 7.5, 3600]) {
+    for (const seconds of [0, 1, 7.5, 600]) {
       const t = tick(s, 'a', NOW + seconds * 1000).state;
       expect(liveValue(live, NOW + seconds * 1000)).toBeCloseTo(balance(t), 6);
     }
@@ -28,21 +28,26 @@ describe('Vorrat live (#850)', () => {
   it('wechselt den Ertrag am Ende eines Zunfttags', () => {
     const s = startGuildDay(village(), 'a', 'baker', NOW);
     const live = liveStock(s, 'a', NOW);
-    expect(live.until).toBe(NOW + GUILD_DAY_MS);
+    // Die Öfen kühlen nach 15 Minuten ab (#943): das ist die nächste Grenze vor dem Ende des Zunfttags.
+    expect(live.until).toBe(NOW + 15 * 60_000);
     expect(live.rate).toBeCloseTo(2 * liveStock(village(), 'a', NOW).rate, 1);
-    // nach `until` wird neu gelegt, der Wert bleibt stetig
-    const after = liveStock(tick(s, 'a', NOW + GUILD_DAY_MS + 5000).state, 'a', NOW + GUILD_DAY_MS + 5000);
+    // Auf der offenen Seite beginnt jede Sekunde eine neue Lücke: nach `until` bleibt der Zunfttag, bis er endet.
+    let open = tick(s, 'a', NOW + GUILD_DAY_MS - 1000).state;
+    open = tick(open, 'a', NOW + GUILD_DAY_MS - 500).state;
+    expect(liveStock(open, 'a', NOW + GUILD_DAY_MS - 500).until).toBe(NOW + GUILD_DAY_MS);
+    const after = liveStock(tick(open, 'a', NOW + GUILD_DAY_MS + 5000).state, 'a', NOW + GUILD_DAY_MS + 5000);
     expect(after.rate).toBeCloseTo(liveStock(village(), 'a', NOW).rate, 1);
-    expect(liveValue(live, NOW + GUILD_DAY_MS)).toBeCloseTo(balance(tick(s, 'a', NOW + GUILD_DAY_MS).state), 6);
+    expect(liveValue(live, NOW + 10 * 60_000)).toBeCloseTo(balance(tick(s, 'a', NOW + 10 * 60_000).state), 6);
   });
 
-  it('hält an der Obergrenze der Abwesenheit', () => {
+  it('hält, wenn die Öfen erkaltet sind (#943)', () => {
     const s = village();
     const live = liveStock(s, 'a', NOW);
-    expect(live.until).toBe(NOW + OFFLINE_CAP_SECONDS * 1000);
-    const late = liveStock(s, 'a', NOW + (OFFLINE_CAP_SECONDS + 100) * 1000);
+    expect(live.until).toBe(NOW + 15 * 60_000);
+    const total = awayTotalMs(0);
+    const late = liveStock(s, 'a', NOW + total + 100_000);
     expect(late.rate).toBe(0);
-    expect(late.base).toBeCloseTo(balance(tick(s, 'a', NOW + OFFLINE_CAP_SECONDS * 1000).state), 6);
+    expect(late.base).toBeCloseTo(balance(tick(s, 'a', NOW + total).state), 6);
   });
 
   it('rechnet bei riesigen Zahlen ohne Mehraufwand und zeigt mehr Stellen', () => {

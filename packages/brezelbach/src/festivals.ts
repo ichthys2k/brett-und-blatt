@@ -1,0 +1,215 @@
+import type { FestId } from './calendar';
+
+/*
+ * Die Feste im Detail (#929 ff.): Name, Text und die Fundstücke jedes Festes. Eine Sammlung je Fest bleibt für immer (wie das
+ * Weihnachtsgebäck), jeder Fund lässt alle Gebäude dauerhaft ein wenig mehr backen. Verlieren kann man nichts.
+ */
+
+/** Jeder Fund in einem Fest lässt alle Gebäude so viel Prozent mehr backen. */
+export const FEST_PERCENT = 1;
+
+export interface FestItem {
+  id: string;
+  name: string;
+  emoji: string;
+  /** Wie man es findet. */
+  hint: string;
+}
+
+export interface Festival {
+  id: FestId;
+  name: string;
+  emoji: string;
+  /** Der Ablauf des Festes in zwei Sätzen. */
+  text: string;
+  /** Wie die Fundstücke heißen (Plural), z. B. „Eier“. */
+  noun: string;
+  items: readonly FestItem[];
+}
+
+/** Zünfte in fester Reihenfolge (für Zunft-Eier und Zunftschilder). */
+export const FEST_GUILDS = ['baker', 'miller', 'merchant', 'innkeeper', 'monastery', 'court'] as const;
+export const FEST_GUILD_NAMES: Readonly<Record<(typeof FEST_GUILDS)[number], string>> = {
+  baker: 'Bäcker',
+  miller: 'Müller und Salzsieder',
+  merchant: 'Krämer',
+  innkeeper: 'Wirtsleute',
+  monastery: 'Kloster',
+  court: 'Hof',
+};
+
+/** Brezeln beim Wettschlingen (30 Sekunden) für Bronze, Silber und Gold. */
+export const RACE_MEDALS = [60, 100, 140] as const;
+export const RACE_SECONDS = 30;
+
+const EGG_COLORS = ['Goldenes', 'Grünes', 'Blaues', 'Rotes', 'Violettes', 'Rosafarbenes'];
+
+const OSTERN_ITEMS: FestItem[] = [
+  ...FEST_GUILDS.map((g, i): FestItem => ({ id: `ei-${g}`, name: `${EGG_COLORS[i]} Ei der ${FEST_GUILD_NAMES[g]}`, emoji: '🥚', hint: `Spiel in der Osterzeit ein Spiel der Zunft ${FEST_GUILD_NAMES[g]}.` })),
+  ...['Das goldene Ei', 'Gesprenkeltes Ei', 'Nest-Ei', 'Mohn-Ei', 'Zucker-Ei', 'Brezel-Ei', 'Sorbisches Ei', 'Hasen-Ei'].map((name, i): FestItem => ({ id: `suche-${i}`, name, emoji: i === 0 ? '🥇' : '🐣', hint: 'Such im Dorfbild: jeden Tag liegen zwei Eier versteckt.' })),
+];
+
+const MAI_ITEMS: FestItem[] = [
+  ...FEST_GUILDS.map((g): FestItem => ({ id: `schild-${g}`, name: `Schild der ${FEST_GUILD_NAMES[g]}`, emoji: '🪧', hint: `Spiel in diesem Fest 3 Partien der Zunft ${FEST_GUILD_NAMES[g]}.` })),
+  ...FEST_GUILDS.map((g): FestItem => ({ id: `gold-${g}`, name: `Vergoldetes Schild der ${FEST_GUILD_NAMES[g]}`, emoji: '🏅', hint: `Spiel in diesem Fest 9 Partien der Zunft ${FEST_GUILD_NAMES[g]}.` })),
+];
+
+const ERNTE_ITEMS: FestItem[] = [
+  { id: 'weizen', name: 'Weizen', emoji: '🌾', hint: 'Bau 5 Mühlen am Bach und bring die Gabe ein.' },
+  { id: 'honig', name: 'Honig', emoji: '🍯', hint: 'Bau 5 Bienenhäuser und bring die Gabe ein.' },
+  { id: 'salz', name: 'Salz', emoji: '🧂', hint: 'Bau 5 Salzsiedereien und bring die Gabe ein.' },
+  { id: 'aepfel', name: 'Äpfel', emoji: '🍎', hint: 'Bau 3 Klöster und bring die Gabe ein.' },
+  { id: 'kuerbis', name: 'Kürbis', emoji: '🎃', hint: 'Bau 5 Marktstände und bring die Gabe ein.' },
+];
+
+const FASCHING_ITEMS: FestItem[] = ['Hexe', 'Narro', 'Weißnarr', 'Schantle', 'Federahannes', 'Spättle-Hansel', 'Fleckles-Narr'].map((name, i): FestItem => ({ id: `maske-${i + 1}`, name: `Maske: ${name}`, emoji: '🎭', hint: `Spiel am ${i + 1}. Tag des Faschings eine Partie.` }));
+
+const ORDER_THRESHOLDS = [3, 6, 10, 15, 21] as const;
+const UMZUG_ITEMS: FestItem[] = ['Banner der Bäcker', 'Fahne des Klosters', 'Wagen der Müller', 'Spielmannszug', 'Der ganze Brezelsonntag-Umzug'].map((name, i): FestItem => ({ id: `umzug-${ORDER_THRESHOLDS[i]}`, name, emoji: '🎺', hint: `Liefere in der Brezelwoche ${ORDER_THRESHOLDS[i]} Bestellungen.` }));
+
+const SOMMER_ITEMS: FestItem[] = [
+  ...['Brezel mit Butter', 'Laugenstange', 'Hefezopf', 'Apfelstrudel', 'Käsebrezel', 'Kirschkuchen', 'Kakao und Schorle'].map((name, i): FestItem => ({ id: `gericht-${i + 1}`, name, emoji: '🍽️', hint: `Tisch am ${i + 1}. Tag der Festwoche das Gericht des Tages im Festzelt auf.` })),
+  ...['Bronzene Brezel', 'Silberne Brezel', 'Goldene Brezel-Medaille'].map((name, i): FestItem => ({ id: `medaille-${i + 1}`, name, emoji: '🏅', hint: `Schling beim Wettschlingen (30 Sekunden) mindestens ${RACE_MEDALS[i]} Brezeln.` })),
+];
+
+const MARTIN_ITEMS: FestItem[] = [
+  ...['Laternengestell', 'Laternenpapier', 'Laternenbild', 'Laternenlicht', 'Laternenhenkel', 'Laternenstab'].map((name, i): FestItem => ({ id: `laterne-${FEST_GUILDS[i]}`, name, emoji: '🏮', hint: `Spiel in diesem Fest eine Partie der Zunft ${FEST_GUILD_NAMES[FEST_GUILDS[i]!]}.` })),
+  { id: 'geteilt', name: 'Geteilte Martinsbrezel', emoji: '🥨', hint: `Teile am 10. oder 11. November die Martinsbrezel mit dem Abt.` },
+];
+
+export const DRAGON_THRESHOLDS = [1, 3, 6, 10, 15, 21] as const;
+const HERBST_ITEMS: FestItem[] = ['Drachenstab', 'Drachensegel', 'Drachenschwanz', 'Drachenschleifen', 'Drachenleine', 'Drachengriff'].map((name, i): FestItem => ({ id: `drache-${i + 1}`, name, emoji: '🪁', hint: `Spiel in diesem Fest ${DRAGON_THRESHOLDS[i]} Partien, jede frischt den Wind auf.` }));
+
+export const BIRTHDAY_WISHES: readonly { id: string; name: string; hint: string }[] = [
+  { id: 'wunsch-1', name: 'Eine Partie am Geburtstag', hint: 'Spiel in der Geburtstagswoche eine Partie.' },
+  { id: 'wunsch-2', name: 'Drei Partien', hint: 'Spiel in der Geburtstagswoche drei Partien.' },
+  { id: 'wunsch-3', name: 'Drei Zünfte besucht', hint: 'Spiel in der Geburtstagswoche Spiele aus drei Zünften.' },
+  { id: 'wunsch-4', name: 'Alle sechs Zünfte', hint: 'Spiel in der Geburtstagswoche Spiele aus allen sechs Zünften.' },
+  { id: 'wunsch-5', name: 'Zehn Partien', hint: 'Spiel in der Geburtstagswoche zehn Partien.' },
+];
+const GEBURTSTAG_ITEMS: FestItem[] = BIRTHDAY_WISHES.map((w): FestItem => ({ id: w.id, name: `Kerze: ${w.name}`, emoji: '🕯️', hint: w.hint }));
+
+export const FESTIVALS: Readonly<Record<FestId, Festival>> = {
+  fasching: {
+    id: 'fasching',
+    name: 'Fasching',
+    emoji: '🎭',
+    text: 'Vom Schmotzigen Donnerstag bis Aschermittwoch übernimmt der Hofnarr das Dorf. Jeder Tag hat seine Narrenregel, die etwas besser macht, nie schlechter – dazu eine Maske für jeden Tag, an dem du spielst.',
+    noun: 'Masken',
+    items: FASCHING_ITEMS,
+  },
+  brezelsonntag: {
+    id: 'brezelsonntag',
+    name: 'Brezelsonntag',
+    emoji: '🎺',
+    text: 'In der Woche vor dem Sonntag Laetare hängen am Brett jeden Tag drei Bestellungen der Dorfleute. Wer liefert, bekommt einen Zunfttag; je mehr geliefert ist, desto länger wird der Umzug.',
+    noun: 'Umzugsteile',
+    items: UMZUG_ITEMS,
+  },
+  sommer: {
+    id: 'sommer',
+    name: 'Sommer-Brezelfest',
+    emoji: '🎪',
+    text: 'Eine Festwoche im Juli: Im Festzelt wird jeden Tag ein Gericht aufgetischt, und beim Wettschlingen zählt nur die eigene Bestleistung. Im Zelt gibt es Kakao und Schorle.',
+    noun: 'Festgaben',
+    items: SOMMER_ITEMS,
+  },
+  herbst: {
+    id: 'herbst',
+    name: 'Herbstwind',
+    emoji: '🪁',
+    text: 'In den Herbstferien weht Wind über Brezelbach: Jede Partie lässt ihn auffrischen, und aus sechs Teilen entsteht dein Drache, der immer höher steigt.',
+    noun: 'Drachenteile',
+    items: HERBST_ITEMS,
+  },
+  martin: {
+    id: 'martin',
+    name: 'Martinstag',
+    emoji: '🏮',
+    text: 'Vom 1. bis 11. November werden Laternen gebastelt: ein Teil je Zunft. Am 10. und 11. wird die Martinsbrezel geteilt, nach der Legende vom Mantel.',
+    noun: 'Laternenteile',
+    items: MARTIN_ITEMS,
+  },
+  geburtstag: {
+    id: 'geburtstag',
+    name: 'Dorfgeburtstag',
+    emoji: '🎂',
+    text: 'Am Jahrestag deiner ersten Brezel feiert dein Dorf Geburtstag. Der Ausrufer blickt zurück, und fünf Wünsche der Bewohner wollen erfüllt sein. Die Woche gilt nur für dich.',
+    noun: 'Kerzen',
+    items: GEBURTSTAG_ITEMS,
+  },
+  ostern: {
+    id: 'ostern',
+    name: 'Ostern',
+    emoji: '🐣',
+    text: 'Von Palmsonntag bis Ostermontag: Sechs Zunft-Eier gibt es für Partien, acht weitere liegen im Dorf versteckt – jeden Tag zwei, überall dieselben.',
+    noun: 'Eier',
+    items: OSTERN_ITEMS,
+  },
+  mai: {
+    id: 'mai',
+    name: 'Maibaum',
+    emoji: '🌳',
+    text: 'Vom 25. April bis zum 15. Mai hängen die Zünfte ihre Schilder an den Maibaum: Je Zunft eines nach 3 Partien, ein vergoldetes nach 9.',
+    noun: 'Schilder',
+    items: MAI_ITEMS,
+  },
+  erntedank: {
+    id: 'erntedank',
+    name: 'Erntedank',
+    emoji: '🌾',
+    text: 'Eine Woche vor und nach dem ersten Oktobersonntag bringen deine Gebäude Erntegaben ein: Weizen, Honig, Salz, Äpfel und Kürbis.',
+    noun: 'Gaben',
+    items: ERNTE_ITEMS,
+  },
+};
+
+/** Gebäudeart und Mindestzahl für die Gaben des Erntedanks (Reihenfolge wie `ERNTE_ITEMS`). */
+export const HARVEST_NEEDS: readonly { item: string; building: string; count: number }[] = [
+  { item: 'weizen', building: 'mill', count: 5 },
+  { item: 'honig', building: 'beehive', count: 5 },
+  { item: 'salz', building: 'saltworks', count: 5 },
+  { item: 'aepfel', building: 'monastery', count: 3 },
+  { item: 'kuerbis', building: 'market-stall', count: 5 },
+];
+
+/** Partien einer Zunft, ab denen im Maifest das Schild bzw. das vergoldete Schild gilt. */
+export const MAY_THRESHOLDS = [3, 9] as const;
+
+/** Zwei Plätze, an denen heute Eier versteckt liegen (aus Fest-Tag und Spielzeit des Festes, überall gleich). */
+export function huntSpots(dayOfFest: number, spots = 8): [number, number] {
+  const a = ((dayOfFest - 1) * 2) % spots;
+  return [a, (a + 1) % spots];
+}
+
+/** Narrenregeln des Faschings, eine je Tag (Schmotziger Donnerstag bis Aschermittwoch). Jede macht etwas besser, keine schlechter. */
+export interface FoolRule {
+  id: string;
+  name: string;
+  text: string;
+}
+
+export const FOOL_RULES: readonly FoolRule[] = [
+  { id: 'klick-wiegt', name: 'Klicken wiegt', text: 'Jeder Klick bringt 10 % deiner Produktion zusätzlich.' },
+  { id: 'narrenfreiheit', name: 'Narrenfreiheit', text: 'Alle Gebäude backen heute 25 % mehr.' },
+  { id: 'zunft-trubel', name: 'Zunft-Trubel', text: 'Zunfttage, die heute beginnen, dauern doppelt so lange.' },
+  { id: 'goldener-tag', name: 'Goldener Tag', text: 'Heute dürfen zwei goldene Brezeln mehr erscheinen.' },
+  { id: 'ofenfest', name: 'Ofenfest', text: 'Ofenglut und Flinke Hände der goldenen Brezel dauern heute doppelt so lange.' },
+  { id: 'sauerteig-eile', name: 'Sauerteig-Eile', text: 'Die erste Partie füttert den Sauerteig heute 8 statt 4 Stunden.' },
+  { id: 'wissens-tag', name: 'Wissens-Tag', text: 'Backzeit bringt heute doppelt so viel Wissen.' },
+];
+
+/** Wer wünscht sich was am Brett des Brezelsonntags: Bestellende in fester Reihenfolge, mit der Zunft, die ihre Lieferung feiert. */
+export const ORDERERS: readonly { id: string; name: string; guild: (typeof FEST_GUILDS)[number]; wish: string }[] = [
+  { id: 'abbot', name: 'Der Abt', guild: 'monastery', wish: 'Fastenbrezeln fürs Kloster' },
+  { id: 'gans', name: 'Bäckerin Gans', guild: 'baker', wish: 'Brezeln für den Umzug' },
+  { id: 'dachs', name: 'Müller Dachs', guild: 'miller', wish: 'Brezeln für die Mühlknechte' },
+  { id: 'fuchs', name: 'Krämerin Fuchs', guild: 'merchant', wish: 'Brezeln für den Marktstand' },
+  { id: 'igel', name: 'Imker Igel', guild: 'innkeeper', wish: 'Brezeln für die Spielstube' },
+  { id: 'king', name: 'König Nobel', guild: 'court', wish: 'Hofbrezeln für die Tafel' },
+];
+
+/** Minuten der eigenen Produktion, die die drei Bestellungen eines Tages kosten. */
+export const ORDER_MINUTES = [10, 20, 30] as const;
+export const ORDER_MIN_COST = 100;
+export const ORDER_THRESHOLDS_ALL = ORDER_THRESHOLDS;

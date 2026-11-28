@@ -3,13 +3,10 @@ import {
   GUILD_DAY_LONG_MS,
   GUILD_DAY_MS,
   GUILDS,
-  PRIVILEGES,
   START_KIT,
   buy,
-  buyPrivilege,
   buyUpgrade,
   buildingRate,
-  canBuyPrivilege,
   clickValue,
   createBrezelbach,
   everOwned,
@@ -19,10 +16,11 @@ import {
   needFor,
   owned,
   rise,
+  knowledgeBalance,
+  knowledgeEarned,
   sanitizeBrezelbach,
   sealsEarned,
   sealsFor,
-  seals,
   sameBrezelbach,
   startGuildDay,
   upgradeCost,
@@ -43,25 +41,22 @@ function risen(ranks: number, deviceId = 'a'): BrezelbachState {
   return s;
 }
 
-describe('Siegel und Privilegien (#882)', () => {
+/** Schaltet eine Entdeckung direkt frei (für die Wirkungstests; das Bezahlen mit Wissen prüft `tree.test.ts`). */
+function buyPrivilege(state: BrezelbachState, deviceId: string, id: string): BrezelbachState {
+  const ledger = { ...state.devices[deviceId]!, privileges: { ...(state.devices[deviceId]!.privileges ?? {}), [id]: 1 as const } };
+  return { ...state, devices: { ...state.devices, [deviceId]: ledger } };
+}
+
+describe('Siegel und Privilegien (#882, #941)', () => {
   it('Siegel: 1, 2, 3, 4, danach je Jubiläum 3', () => {
     expect([1, 2, 3, 4, 5, 6].map(sealsFor)).toEqual([1, 2, 3, 4, 3, 3]);
     expect(sealsEarned(risen(4))).toBe(10);
     expect(sealsEarned(risen(5))).toBe(13);
-    expect(PRIVILEGES.reduce((n, p) => n + p.cost, 0)).toBe(19);
   });
 
-  it('Kauf gesperrt ohne genug Siegel, danach sinkt der Vorrat an Siegeln', () => {
-    let s = risen(1);
-    expect(seals(s)).toBe(1);
-    expect(canBuyPrivilege(s, 'long-guild-day')).toBe(false);
-    expect(buyPrivilege(s, 'a', 'long-guild-day')).toBe(s);
-    s = risen(2);
-    s = buyPrivilege(s, 'a', 'long-guild-day');
-    expect(hasPrivilege(s, 'long-guild-day')).toBe(true);
-    expect(seals(s)).toBe(1);
-    expect(buyPrivilege(s, 'a', 'long-guild-day')).toBe(s);
-    expect(buyPrivilege(s, 'a', 'gibt-es-nicht')).toBe(s);
+  it('jedes Siegel ist 50 Wissen wert, die alten sechs Privilegien kosten Siegel × 50', () => {
+    expect(knowledgeEarned(risen(4))).toBe(500);
+    expect(knowledgeBalance(risen(2))).toBe(150);
   });
 
   it('Privilegien bleiben nach dem Aufstieg und werden zwischen Kassenbüchern verschiedener Stufe vereinigt', () => {
@@ -87,7 +82,6 @@ describe('Siegel und Privilegien (#882)', () => {
     expect(owned(s, 'dough-bowl')).toBe(START_KIT['dough-bowl']);
     expect(owned(s, 'oven')).toBe(START_KIT.oven);
     expect(everOwned(s, 'dough-bowl')).toBe(0);
-    expect(seals(s)).toBe(1);
   });
 
   it('Langer Zunfttag, Großes Brezelfest, Königliche Hand, Zunftbund, Lehrlinge', () => {
@@ -105,8 +99,6 @@ describe('Siegel und Privilegien (#882)', () => {
     const up = upgradeById('dough-bowl-1')!;
     const base = risen(4);
     expect(upgradeCost(base, up)).toBe(up.cost);
-    const cheap = buyPrivilege(buyPrivilege(buyPrivilege(base, 'a', 'apprentices'), 'a', 'long-fest'), 'a', 'guild-league');
-    expect(hasPrivilege(cheap, 'guild-league')).toBe(false); // 10 Siegel reichen nicht für 4 + 5 + 3
     const part = buyPrivilege(buyPrivilege(base, 'a', 'apprentices'), 'a', 'long-fest');
     expect(upgradeCost(part, up)).toBeCloseTo(up.cost * 0.9);
     const festival = rise({ ...part, devices: { ...part.devices, a: { ...part.devices.a!, earned: needFor(5) } } }, 'a', NOW);
@@ -122,7 +114,8 @@ describe('Siegel und Privilegien (#882)', () => {
     const single = buildingRate(s, 'mill');
     const league = buyPrivilege(buyPrivilege(s, 'a', 'guild-league'), 'a', 'long-guild-day');
     expect(hasPrivilege(league, 'guild-league')).toBe(true);
-    expect(buildingRate(league, 'mill') / single).toBeCloseTo((1 + 0.02 * 5 * 2) / (1 + 0.02 * 5), 5);
+    // Synergie +2 % und Müller Dachs +1 % je Brezelstube (#926): beide wirken doppelt
+    expect(buildingRate(league, 'mill') / single).toBeCloseTo((1 + 0.03 * 5 * 2) / (1 + 0.03 * 5), 5);
   });
 
   it('Ein Gerät, das einen Aufstieg verpasst hat, schließt auch nach einem Jubiläum richtig ab', () => {

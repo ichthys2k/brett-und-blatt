@@ -1,4 +1,5 @@
 import { BUILDINGS, buildingById, type BuildingId, type GuildId } from './buildings';
+import { HINZE_STEPS } from './hinze';
 
 /*
  * Verbesserungen (#835, Plan Abschnitt 6, Phase 2): je Gebäude drei Verbesserungen, freigeschaltet bei 1, 10 und
@@ -6,7 +7,7 @@ import { BUILDINGS, buildingById, type BuildingId, type GuildId } from './buildi
  * Zahlen. Gekauft wird je Gerät als nur wachsender Zähler, damit der Abgleich (#824) nichts verliert.
  */
 
-export type UpgradeKind = 'building' | 'synergy' | 'click' | 'village';
+export type UpgradeKind = 'building' | 'synergy' | 'click' | 'village' | 'hinze';
 
 export interface Upgrade {
   id: string;
@@ -18,7 +19,8 @@ export interface Upgrade {
   building?: BuildingId;
   /**
    * Ab so viel kaufbar; die Bedeutung hängt von der Art ab: `building` und `synergy` = Stück des Gebäudes,
-   * `click` = geschlungene Brezeln insgesamt, `village` = im aktuellen Abschnitt gebackene Brezeln.
+   * `click` = geschlungene Brezeln insgesamt, `village` = im aktuellen Abschnitt gebackene Brezeln,
+   * `hinze` = Striche im Stempelbuch (#939).
    */
   threshold: number;
   /** Preis in Brezeln. */
@@ -122,6 +124,7 @@ export const UPGRADES: readonly Upgrade[] = [
   })),
   ...CLICK_UPGRADES,
   ...VILLAGE_UPGRADES,
+  ...HINZE_STEPS.map((h) => ({ id: h.id, kind: 'hinze' as const, name: h.name, text: h.text, threshold: h.threshold, cost: h.cost })),
 ];
 
 const BY_ID = new Map(UPGRADES.map((u) => [u.id, u]));

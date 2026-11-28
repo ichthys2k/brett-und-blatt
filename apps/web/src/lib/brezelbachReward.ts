@@ -1,5 +1,5 @@
 import { currentSeasonEvent } from './seasonEvent';
-import { GUILDS, applyReward, claimHerald, createBrezelbach, dayKey, formatDuration, formatPretzels, sanitizeBrezelbach, startGuildDay, type GuildId, type HeraldReward, type Opponent, type Reward, type RewardInput } from '@brett-und-blatt/brezelbach';
+import { FESTIVALS, GUILDS, festGame, type FestFind, applyReward, claimHerald, createBrezelbach, dayKey, formatDuration, formatPretzels, sanitizeBrezelbach, startGuildDay, type GuildId, type HeraldReward, type Opponent, type Reward, type RewardInput } from '@brett-und-blatt/brezelbach';
 import { guildForGame } from './brezelbachGuilds';
 import { announceReward } from './rewardFx';
 import { addClassContribution, brezelbachAllowed } from './classFlags';
@@ -8,6 +8,7 @@ import { BREZELBACH_KEY, notifyBrezelbach } from './brezelbachStore';
 import { deviceCounterId } from './deviceCounter';
 import { strongestBot } from './partiebuch';
 import { passBook } from './passes';
+import { withStrokes } from './brezelbachStampBook';
 import type { RecordRow } from './passRecorder';
 
 /*
@@ -39,7 +40,12 @@ export function isEveningGame(row: RecordRow, seats: readonly Pick<SeatConfig, '
 }
 
 /** Gutschrift einer Partie samt Zunfttag (#834) und Spielabend (#867). */
-export type BakeResult = Reward & { guild?: GuildId; herald?: HeraldReward; evening?: boolean };
+export type BakeResult = Reward & { guild?: GuildId; herald?: HeraldReward; evening?: boolean; fests?: FestFind[] };
+
+/** Namen der neuen Fundstücke aus den Festen (#929 ff.), z. B. „Rotes Ei der Wirtsleute“. */
+export function festFindNames(finds: readonly FestFind[] | undefined): string[] {
+  return (finds ?? []).map((f) => FESTIVALS[f.fest].items[f.index]?.name ?? '').filter(Boolean);
+}
 
 /**
  * Zeigt die Belohnung groß in der Mitte und lässt die Brezeln in die Kopfzeile fliegen (`rewardFx`): eine Karte für die
@@ -51,7 +57,7 @@ export function announceBake(reward: BakeResult | null): void {
   try {
     const guild = reward.guild ? GUILDS.find((g) => g.id === reward.guild) : undefined;
     const detail = `${formatDuration(reward.seconds)} Backzeit${guild ? ` · Zunfttag der ${guild.name}` : ''}${reward.evening ? ' und Spielabend' : ''}`;
-    announceReward({ kind: 'bake', pretzels: reward.pretzels, title: 'Brezeln verdient!', detail });
+    announceReward({ kind: 'bake', pretzels: reward.pretzels, title: 'Brezeln verdient!', detail: `${detail}${festFindNames(reward.fests).length > 0 ? ` · Fest: ${festFindNames(reward.fests).join(', ')}` : ''}` });
     if (reward.herald && reward.herald.pretzels > 0) {
       announceReward({ kind: 'quest', pretzels: reward.herald.pretzels, title: 'Auftrag des Ausrufers erfüllt!', quest: reward.herald.order.task, detail: `${formatDuration(reward.herald.seconds)} Backzeit als Festbrezeln` });
     }
@@ -67,7 +73,9 @@ export function bakeNoteFor(reward: BakeResult | null): string | null {
   const text = `+${formatDuration(reward.seconds)} Backzeit = ${formatPretzels(reward.pretzels)} 🥨`;
   const guild = reward.guild ? GUILDS.find((g) => g.id === reward.guild) : undefined;
   const withGuild = guild ? `${text} · Zunfttag der ${guild.name}${reward.evening ? ' und Spielabend der Wirtsleute' : ''}` : text;
-  const withHerald = reward.herald && reward.herald.pretzels > 0 ? `${withGuild} · Auftrag des Ausrufers erfüllt: +${formatPretzels(reward.herald.pretzels)} 🥨 Festbrezeln` : withGuild;
+  const finds = festFindNames(reward.fests);
+  const withFest = finds.length > 0 ? `${withGuild} · Neu im Fest: ${finds.join(', ')}` : withGuild;
+  const withHerald = reward.herald && reward.herald.pretzels > 0 ? `${withFest} · Auftrag des Ausrufers erfüllt: +${formatPretzels(reward.herald.pretzels)} 🥨 Festbrezeln` : withFest;
   return reward.capped ? `${withHerald} – damit sind die Öfen für heute voll.` : withHerald;
 }
 
@@ -141,6 +149,14 @@ function creditInput(passId: string | null, input: RewardInput, device: string, 
         reward = { ...reward, evening: true };
       }
     }
+    // Feste (#929 ff.): Zunft-Ei zu Ostern, Schilder im Maifest.
+    if (!reward.duplicate && reward.seconds > 0) {
+      const fest = festGame(next, device, guildForGame(input.gameId), now);
+      next = fest.state;
+      if (fest.found.length > 0) reward = { ...reward, fests: fest.found };
+    }
+    // Stempelbuch (#939): neue Stempel dieser Partie zählen schon jetzt (nur beim aktiven Pass, dessen Buch geladen ist).
+    if (passId === null || passId === activeId) next = withStrokes(next, device);
     // Tagesauftrag des Ausrufers (#844): erfüllt er sich mit dieser Partie, gibt es einmal die Festbrezeln.
     if (!reward.duplicate) {
       const claimed = claimHerald(next, device, now, dayKey(now), guildForGame, currentSeasonEvent(new Date(now)));

@@ -6,9 +6,9 @@ import { simulate } from './sim';
 const BEFORE = { staedtchen: 3.664, stadt: 10.296 };
 
 describe('Weitere Verbesserungsstufen und dorfweite Verbesserungen (#878)', () => {
-  it('sechs Stufen je Gebäude, 14 × 6 + 6 + 6 + 6 Verbesserungen', () => {
+  it('sechs Stufen je Gebäude, 14 × 6 + 6 Synergien + 6 Klick + 6 Dorf + 6 Hinze Verbesserungen', () => {
     expect(UPGRADE_TIERS).toHaveLength(6);
-    expect(UPGRADES).toHaveLength(14 * 6 + 6 + 6 + 6);
+    expect(UPGRADES).toHaveLength(14 * 6 + 6 + 6 + 6 + 6);
     expect(new Set(UPGRADES.map((u) => u.id)).size).toBe(UPGRADES.length);
     expect(new Set(UPGRADES.map((u) => u.name)).size).toBe(UPGRADES.length);
   });

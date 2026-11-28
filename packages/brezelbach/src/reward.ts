@@ -1,4 +1,4 @@
-import { bookReward, dayKey, gamesOn, production, secondsOn, type BrezelbachState } from './state';
+import { bookReward, dayKey, feedSourdough, gamesOn, production, secondsOn, type BrezelbachState } from './state';
 
 /*
  * Spielen bringt Backzeit (Plan, Abschnitt 5): Ein Partieende schreibt einige Minuten der eigenen Produktion gut,
@@ -69,6 +69,8 @@ export function rewardFor(state: BrezelbachState, input: RewardInput, now: numbe
 export function applyReward(state: BrezelbachState, deviceId: string, input: RewardInput, now: number): { state: BrezelbachState; reward: Reward } {
   const reward = rewardFor(state, input, now);
   if (reward.duplicate) return { state, reward };
-  const next = bookReward(state, deviceId, { sessionId: input.sessionId, gameId: input.gameId, seconds: reward.seconds, pretzels: reward.pretzels, now });
+  let next = bookReward(state, deviceId, { sessionId: input.sessionId, gameId: input.gameId, seconds: reward.seconds, pretzels: reward.pretzels, now });
+  // Die erste gewertete Partie oder Lernrunde des Tages füttert den Sauerteig (#928).
+  if (reward.seconds > 0) next = feedSourdough(next, deviceId, now);
   return { state: next, reward };
 }

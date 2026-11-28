@@ -1,6 +1,6 @@
 # Brezelbach blüht – der Emoji-Clicker von Brett & Blatt
 
-Stand: 26.11.2026, **Phase 1 umgesetzt und veröffentlicht** (PRs #828–#832; Einzelheiten mit Dateipfaden in [`docs/CHRONIK.md`](../CHRONIK.md) unter „Brezelbach“). Nächster Schritt: Probelauf, dann Entscheidung über Phase 2. Vorhaben-Issue [#820](https://github.com/ichthys2k/brett-und-blatt/issues/820), Schritte [#821](https://github.com/ichthys2k/brett-und-blatt/issues/821)–[#825](https://github.com/ichthys2k/brett-und-blatt/issues/825) und [#827](https://github.com/ichthys2k/brett-und-blatt/issues/827). Thema und Grundsätze entschieden (Abschnitt 2).
+Stand: 26.11.2026, **Phase 1 umgesetzt und veröffentlicht** (PRs #828–#832; Einzelheiten mit Dateipfaden in [`docs/CHRONIK.md`](../CHRONIK.md) unter „Brezelbach“). Nächster Schritt: Probelauf, dann Entscheidung über Phase 2. Vorhaben-Issue [#820](https://github.com/ichthys2k/brett-und-blatt/issues/820), Schritte [#821](https://github.com/ichthys2k/brett-und-blatt/issues/821)–[#825](https://github.com/ichthys2k/brett-und-blatt/issues/825) und [#827](https://github.com/ichthys2k/brett-und-blatt/issues/827). Thema und Grundsätze entschieden (Abschnitt 2). Vergleich aller Mechaniken mit Cookie Clicker und bewertete Vorschläge: [`brezelbach-cookie-vergleich.md`](brezelbach-cookie-vergleich.md) (28.11.2026).
 
 ## 1. Ziel
 
@@ -17,7 +17,7 @@ Brezelbach ist schon die Welt von Marktplatz und Narrenhof ([`marktplatz.md`](ma
 | Thema und Name | **„Brezelbach blüht“**, Untertitel „der Emoji-Clicker von Brett & Blatt“ (aus zehn Varianten gewählt, Taverne als Alternative verworfen; die Taverne wird Gebäude 8). |
 | Währung | **Brezeln 🥨** im eigenen Vorrat („Backstube“). Klar getrennt von den Brezeln *in* einer Marktplatz- oder Narrenhof-Partie, die nur dort gelten. |
 | Bauart | **Plattform-Schicht, kein Spiel:** kein `GameModule`, sondern eine eigene Seite `#/brezelbach`, Stand im Spielerpass. Keine Arbeit in den Spielen; die Gutschrift entsteht im Rekorder. |
-| Kinderregeln | Alle vier: **keine Zufallskisten** (kein Glücksspiel, keine Casino-Begriffe), **Ertrag in Abwesenheit begrenzt** (höchstens 8 Stunden), **keine Strafen und keine Mahnungen** (nichts verfällt, keine Benachrichtigungen), **Tagesration** für erspielte Backzeit. |
+| Kinderregeln | Alle vier: **keine Zufallskisten** (kein Glücksspiel, keine Casino-Begriffe), **Ertrag in Abwesenheit begrenzt** (seit 28.11.2026 #943: die Öfen kühlen ab – 15 Minuten voll, dann je 15 Minuten 75, 50, 25 %, danach kalt; Angestellte verlängern die volle Phase bis 48 Stunden; vorher höchstens 8 Stunden voll), **keine Strafen und keine Mahnungen** (nichts verfällt, keine Benachrichtigungen), **Tagesration** für erspielte Backzeit. |
 | Abgleich | **Zähler je Gerät**, nur wachsend; der Stand ist die Summe (Abschnitt 8). |
 | Gebäude | **Eigene Gebäude mit eigenen Zahlen** (Abschnitt 4), keine Übernahme der Tabelle des Originals: Deren 16 Gebäude entsprechen in Reihenfolge, Grundkosten und Produktion genau der Gebäudeliste von *Cookie Clicker*. Die Mechanik (Klicken, Gebäude, steigende Preise) ist Genre-Standard und bleibt. |
 | Formel | Vorschlag aus Abschnitt 5 gilt als Ausgangswert, Feinabstimmung nach dem Probelauf. |
@@ -95,7 +95,11 @@ So bleiben auch die Minigames des Originals verbunden: Tic-Tac-Toe (Strategie & 
 
 **Brezel-Legenden** als Texte (ausdrücklich als *Sage* bzw. *Legende* bezeichnet): Die Brezelform soll auf Mönche zurückgehen und an zum Gebet verschränkte Arme erinnern (Fastengebäck) – Text beim Kloster. Die Uracher Brezelsage: Ein Bäcker konnte sich retten, wenn er ein Gebäck erfand, „durch das die Sonne dreimal scheint“ – Auftrag des Ausrufers.
 
-**Erweiterungen vom 27.11.2026 (#876–#883):** Klick-Verbesserungen und Klickwert, Mehrfachkauf, Backbuch, rund 100 Stempel mit Salzglanz (+1 % je Stempel), Jubiläumsfeste nach der Residenzstadt (+10 % je Jubiläum) mit Siegeln und sechs dauerhaften Privilegien, die goldene Brezel (feste Wirkung, höchstens 6 je Tag, kein Countdown), schwebende Zahlen und die Bonusleiste der Zunfttage. Einzelheiten und Dateien: `docs/CHRONIK.md`.
+**Erweiterungen vom 27.11.2026 (#876–#883):** Klick-Verbesserungen und Klickwert, Mehrfachkauf, Backbuch, rund 100 Stempel mit Salzglanz (+1 % je Stempel), Jubiläumsfeste nach der Residenzstadt (+10 % je Jubiläum) mit Siegeln und sechs dauerhaften Privilegien, die goldene Brezel (höchstens 6 je Tag, kein Countdown; seit #925 vier Wirkungen in fester Reihenfolge: Goldsegen, Ofenglut, Flinke Hände, Zunftsegen, mit Hinweiston), schwebende Zahlen und die Bonusleiste der Zunfttage. Einzelheiten und Dateien: `docs/CHRONIK.md`.
+
+**Entdeckungsbaum (#941, 28.11.2026):** Aus den Privilegien des Königs wird ein Baum mit drei Ästen (Backstube, Dorf, Zünfte), Voraussetzungen und Toren, bezahlt mit Wissen (1 je Minute Backzeit, Schreibstube im Kloster, Siegel × 50). Dazu die Öfen, die in der Abwesenheit abkühlen und durch Angestellte bis 48 Stunden heiß bleiben (#943), das Stempelbuch mit Hinze dem Kater (#939), Bewohner mit Wirkung (#926), Sauerteig und Gebäudestufen (#928), die goldene Brezel mit vier Wirkungen (#925) und die benennbare Backstube (#942).
+
+**Sauerteig und Gebäudestufen (#928, 28.11.2026):** ab 1 Mio. Brezeln reift alle 20 Stunden ein Ansatz (Topf für 3, nichts verdirbt, die erste Partie des Tages füttert +4 Std., jeder siebte zählt doppelt); Stufe *n* eines Gebäudes kostet *n* Ansätze, +3 % je Stufe, höchstens 10, bleibt beim Aufstieg.
 
 ## 5. Belohnung: Spielen bringt Backzeit
 
@@ -126,7 +130,7 @@ Erledigt am 26.11.2026, siehe Abschnitt 2.
 
 1. **G1 – Gemalte Bilder** ([#827](https://github.com/ichthys2k/brett-und-blatt/issues/827)): Backstube als Kulisse, Brezel und Laugenbrezel, 14 Gebäude; Auswahl über den Kontaktbogen.
 2. **E1 – Logikpaket `packages/brezelbach`:** reines JSON, reine Funktionen (`tick`, `click`, `buy`, `priceOf`, `production`, `rewardFor`, `sanitize`), Gebäudetabelle aus Abschnitt 4, Vitest.
-3. **E2 – Seite `#/brezelbach`:** mit den Bildern aus G1, Brezel schlingen, Gebäude, Produktion, Ertrag seit dem letzten Besuch (höchstens 8 Stunden), Kachel auf der Startseite statt externem Link.
+3. **E2 – Seite `#/brezelbach`:** mit den Bildern aus G1, Brezel schlingen, Gebäude, Produktion, Ertrag seit dem letzten Besuch (seit #943 mit abkühlenden Öfen), Kachel auf der Startseite statt externem Link.
 4. **E3 – Pass-Block `brezelbach`:** Abgleich zwischen Geräten, je Pass eigenes Dorf.
 5. **E4 – Belohnung im Rekorder** mit Band in der Siegerehrung.
 

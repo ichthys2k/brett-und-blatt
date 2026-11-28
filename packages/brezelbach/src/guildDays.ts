@@ -16,8 +16,8 @@ export const GUILD_DAY_MAX_AHEAD_MS = 2 * 60 * 60 * 1000;
 export const GUILD_DAY_FACTOR = 2;
 
 /** Neues Ende eines Zunfttags, wenn jetzt eine Partie dazukommt. Rein. */
-export function extendGuildDay(currentUntil: number, now: number, durationMs: number = GUILD_DAY_MS): number {
-  return Math.min(Math.max(now, currentUntil) + durationMs, now + GUILD_DAY_MAX_AHEAD_MS);
+export function extendGuildDay(currentUntil: number, now: number, durationMs: number = GUILD_DAY_MS, maxAheadMs: number = GUILD_DAY_MAX_AHEAD_MS): number {
+  return Math.min(Math.max(now, currentUntil) + durationMs, now + maxAheadMs);
 }
 
 /** Welche Zunft fördert welches Spiel? Sonderfälle nach Spiel, sonst nach Rubrik (Plan, Abschnitt 4). */
