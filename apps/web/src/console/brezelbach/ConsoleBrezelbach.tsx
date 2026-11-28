@@ -28,6 +28,7 @@ import {
   canRise,
   hasImported,
   importStart,
+  FEST_IDS,
   processResearch,
   milestoneById,
   reachedMilestones,
@@ -107,6 +108,8 @@ import { GoldenPretzel, useGoldenPretzel } from './GoldenPretzel';
 import { VillageScene } from './VillageScene';
 import { DiscoveryTree } from './DiscoveryTree';
 import { FestSection } from './FestSection';
+import { festAlbumFinds } from '../../lib/brezelbachAlbum';
+import { festEnabled, onFestSettings, setFestEnabled } from '../../lib/festSettings';
 import { SourdoughSection } from './SourdoughSection';
 import { AdventCalendar } from './AdventCalendar';
 import { TreatShelf } from './TreatShelf';
@@ -118,6 +121,7 @@ import { useBrezelbachAllowed } from '../../lib/useBrezelbachAllowed';
 import { useClassGoals } from '../../lib/useClassGoals';
 import { ALBUM_KEY, sanitizeAlbum } from '../../lib/album';
 import { saveFinds } from '../../lib/passRecorder';
+import { BREZELBACH_ALBUM_TOTAL } from '../../lib/brezelbachAlbum';
 import './brezelbach.css';
 
 /** Ab dieser Pause zeigt die Seite „Während du weg warst“. */
@@ -189,6 +193,17 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const [festNote, setFestNote] = useState<string | null>(null);
   const [calls, setCalls] = useState<string[]>([]);
 
+  // Schalter je Fest (#955): die Seite zeichnet neu, wenn einer umgelegt wird.
+  const [, setFestTick] = useState(0);
+  useEffect(() => onFestSettings(() => setFestTick((n) => n + 1)), []);
+
+  // Album (#955): gefundene Fundstücke der Feste ins Kapitel „Brezelbach“ eintragen.
+  const festFinds = festAlbumFinds(state);
+  const festFindsKey = festFinds.join(',');
+  useEffect(() => {
+    if (festFinds.length > 0) saveFinds('brezelbach', BREZELBACH_ALBUM_TOTAL, festFinds);
+  }, [festFindsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Stempelbuch (#939): Striche (Stempel des Passes) eintragen, beim Öffnen und wenn sich die Stempel ändern.
   const strokes = strokesOf(state);
   useEffect(() => {
@@ -235,7 +250,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
     }
     const fresh = arrived.filter((id) => !known.includes(id));
     if (fresh.length === 0) return;
-    saveFinds('brezelbach', RESIDENTS.length + TREATS.length + CRIB_FIGURES.length, fresh);
+    saveFinds('brezelbach', BREZELBACH_ALBUM_TOTAL, fresh);
     // Beim Öffnen der Seite nur melden, wer seit dem letzten Besuch dazukam; danach jeden Einzug.
     setNewcomers((list) => [...(first ? [] : list), ...fresh]);
     sound.play('nh-herold');
@@ -838,6 +853,15 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               checked={seasonEventsEnabled()}
               onChange={(on) => setSeasonEventsEnabled(on)}
             />
+            {FEST_IDS.map((id) => (
+              <KnsToggleRow
+                key={id}
+                label={`${FESTIVALS[id].emoji} ${FESTIVALS[id].name} feiern`}
+                hint={`${FESTIVALS[id].text} Aus: das Fest läuft nicht, Gefundenes bleibt.`}
+                checked={festEnabled(id)}
+                onChange={(on) => setFestEnabled(id, on)}
+              />
+            ))}
             <KnsToggleRow
               label="Weihnachtsgeschichte erzählen"
               hint="Stall, Krippe, Hirten und Könige im Dorf. Aus: nur die weltliche Weihnachtsbäckerei."

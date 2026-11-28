@@ -9,6 +9,7 @@ import { deviceCounterId } from './deviceCounter';
 import { strongestBot } from './partiebuch';
 import { passBook } from './passes';
 import { withStrokes } from './brezelbachStampBook';
+import { applyFestSettings } from './festSettings';
 import type { RecordRow } from './passRecorder';
 
 /*
@@ -151,8 +152,9 @@ function creditInput(passId: string | null, input: RewardInput, device: string, 
     }
     // Warteschlange des Entdeckungsbaums (#954): das neue Wissen der Partie kann eine Entdeckung freischalten.
     if (!reward.duplicate && reward.seconds > 0) next = processResearch(next, device, now);
-    // Feste (#929 ff.): Zunft-Ei zu Ostern, Schilder im Maifest.
+    // Feste (#929 ff.): Zunft-Ei zu Ostern, Schilder im Maifest. Abgeschaltete Feste (#955) laufen nicht.
     if (!reward.duplicate && reward.seconds > 0) {
+      applyFestSettings();
       const fest = festGame(next, device, guildForGame(input.gameId), now);
       next = fest.state;
       if (fest.found.length > 0) reward = { ...reward, fests: fest.found };

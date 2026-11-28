@@ -1,5 +1,6 @@
 import { FESTIVALS, FEST_PERCENT, HARVEST_NEEDS, adventStart, bornOf, bringHarvest, canBringHarvest, eventFor, festBits, festCount, festTotal, hasFestItem, yearOverview, type BrezelbachState, type FestStatus } from '@brett-und-blatt/brezelbach';
 import { FestExtras } from './FestExtras';
+import { applyFestSettings } from '../../lib/festSettings';
 import { KnsList, KnsListItem, KnsSection } from '@brett-und-blatt/ui';
 import { passSyncSoon } from '../../lib/playerPass';
 import { sound } from '../../lib/sound';
@@ -19,7 +20,8 @@ function whenText(status: FestStatus): string {
  */
 export function FestSection({ state, device, now }: { state: BrezelbachState; device: string; now: number }) {
   const date = new Date(now);
-  const overview = yearOverview(date, bornOf(state));
+  const off = applyFestSettings();
+  const overview = yearOverview(date, bornOf(state)).filter((s) => !off.includes(s.id));
   const total = festTotal(state);
   const christmas = eventFor(date) !== null;
   // Der 1. Advent dieses Jahres, oder – ist er schon vorbei und die Saison zu – der des nächsten.

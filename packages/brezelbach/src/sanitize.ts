@@ -11,7 +11,7 @@ import { cleanBakeryName } from './bakery';
 import { FEST_IDS, type FestId } from './calendar';
 import { FESTIVALS } from './festivals';
 import { REPEAT_MAX, discoveryById, isDiscoveryId } from './tree';
-import { FEST_COUNTS_KEPT, CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, STATE_VERSION, createBrezelbach, pruneDays, pruneHerald, pruneXmas, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
+import { FEST_COUNTS_KEPT, FEST_YEARS_KEPT, CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, STATE_VERSION, createBrezelbach, pruneDays, pruneHerald, pruneXmas, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
 
 /*
  * Macht aus fremden Daten (Speicher, Abgleich, Hand eines Neugierigen) einen gültigen Stand. Unbekanntes fällt weg,
@@ -77,6 +77,11 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
     if (name !== null) ledger.bakery = { name, at: amount(raw.bakery.at) };
   }
   if (count(raw.bookStamps) > 0) ledger.bookStamps = Math.min(100_000, count(raw.bookStamps));
+  if (isRecord(raw.festYears)) {
+    const years: Record<string, number> = {};
+    for (const [y, n] of Object.entries(raw.festYears)) if (/^\d{4}$/.test(y) && count(n) > 0 && Object.keys(years).length < FEST_YEARS_KEPT) years[y] = count(n) & ((1 << FEST_IDS.length) - 1);
+    if (Object.keys(years).length > 0) ledger.festYears = years;
+  }
   if (isRecord(raw.queue) && Array.isArray(raw.queue.ids) && amount(raw.queue.at) > 0) {
     const ids = [...new Set(raw.queue.ids.filter((id): id is string => typeof id === 'string' && isDiscoveryId(id)))].slice(0, 8);
     ledger.queue = { ids, at: amount(raw.queue.at) };
