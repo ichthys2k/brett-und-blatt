@@ -153,3 +153,115 @@ export function onClassContribution(listener: () => void): () => void {
   giveListeners.add(listener);
   return () => giveListeners.delete(listener);
 }
+
+// ---------------------------------------------------------------- Klassen-Maibaum (#987)
+
+const SIGN_KEY = 'brett-und-blatt:klassen-maibaum-schild';
+const TREE_KEY = 'brett-und-blatt:klassen-maibaum';
+const signListeners = new Set<() => void>();
+
+/** Bitmaske der sechs Zunftschilder (Bit 0 bis 5). */
+const SIGN_MASK = 0b111111;
+
+function loadMasks(key: string): Record<string, number> {
+  try {
+    const raw: unknown = JSON.parse(window.localStorage.getItem(key) ?? '{}');
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    return Object.fromEntries(Object.entries(raw).filter(([, v]) => typeof v === 'number' && Number.isInteger(v) && v > 0).map(([k, v]) => [k, (v as number) & SIGN_MASK]).slice(0, 100)) as Record<string, number>;
+  } catch {
+    return {};
+  }
+}
+
+function saveMasks(key: string, masks: Record<string, number>): void {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(masks));
+  } catch {
+    // ohne Speicher geht ein Schild verloren, wenn die Seite neu lädt
+  }
+}
+
+/** Merkt das Zunftschild (0 bis 5) einer Maifest-Partie für alle Klassen des aktiven Passes; `classes.ts` sendet es. */
+export function addClassMaibaumSign(guildIndex: number): void {
+  if (!Number.isInteger(guildIndex) || guildIndex < 0 || guildIndex > 5) return;
+  const codes = classCodes();
+  if (codes.length === 0) return;
+  const pending = loadMasks(SIGN_KEY);
+  for (const code of codes) pending[code] = (pending[code] ?? 0) | (1 << guildIndex);
+  saveMasks(SIGN_KEY, pending);
+  for (const listener of signListeners) listener();
+}
+
+/** Noch nicht gesendete Schilder je Klassencode (Bitmaske). */
+export const pendingMaibaumSigns = (): Record<string, number> => loadMasks(SIGN_KEY);
+
+/** Zieht ein gesendetes (oder verworfenes) Schild ab. */
+export function settleMaibaumSign(code: string, guildIndex: number): void {
+  const pending = loadMasks(SIGN_KEY);
+  const rest = (pending[code] ?? 0) & ~(1 << guildIndex) & SIGN_MASK;
+  if (rest > 0) pending[code] = rest;
+  else delete pending[code];
+  saveMasks(SIGN_KEY, pending);
+}
+
+/** Meldet, wenn neue Schilder zu senden sind (`classes.ts` hängt sich hier ein). */
+export function onClassMaibaumSign(listener: () => void): () => void {
+  signListeners.add(listener);
+  return () => signListeners.delete(listener);
+}
+
+export interface ClassMaibaumHanger {
+  guild: number;
+  name: string;
+  avatar: string;
+}
+
+export interface ClassMaibaumTree {
+  code: string;
+  year: number;
+  mask: number;
+  /** Wer welches Schild angehängt hat; kommt vom Server und gilt nur innerhalb der Klasse. */
+  hangers: ClassMaibaumHanger[];
+}
+
+function loadTrees(): Record<string, Omit<ClassMaibaumTree, 'code'>> {
+  try {
+    const raw: unknown = JSON.parse(window.localStorage.getItem(TREE_KEY) ?? '{}');
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    const out: Record<string, Omit<ClassMaibaumTree, 'code'>> = {};
+    for (const [code, value] of Object.entries(raw).slice(0, 100)) {
+      const v = value as { year?: unknown; mask?: unknown; hangers?: unknown };
+      if (typeof v?.year !== 'number' || typeof v.mask !== 'number' || !Number.isInteger(v.mask) || (v.mask & SIGN_MASK) === 0) continue;
+      const hangers = Array.isArray(v.hangers)
+        ? v.hangers.flatMap((h: { guild?: unknown; name?: unknown; avatar?: unknown }) =>
+            typeof h?.guild === 'number' && h.guild >= 0 && h.guild < 6 && typeof h.name === 'string' ? [{ guild: h.guild, name: h.name.slice(0, 60), avatar: typeof h.avatar === 'string' ? h.avatar.slice(0, 16) : '' }] : [])
+        : [];
+      out[code] = { year: v.year, mask: v.mask & SIGN_MASK, hangers };
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** Merkt den Klassen-Maibaum, wie ihn der Server zuletzt gemeldet hat (`ClassView.maibaum`); `null` löscht ihn. */
+export function setClassMaibaum(code: string, tree: { year: number; mask: number; hangers?: ClassMaibaumHanger[] } | null): void {
+  const trees = loadTrees();
+  const mask = tree ? tree.mask & SIGN_MASK : 0;
+  const next = tree && mask > 0 ? { year: tree.year, mask, hangers: tree.hangers ?? [] } : null;
+  if (JSON.stringify(trees[code] ?? null) === JSON.stringify(next)) return;
+  if (next) trees[code] = next;
+  else delete trees[code];
+  try {
+    window.localStorage.setItem(TREE_KEY, JSON.stringify(trees));
+  } catch {
+    // ohne Speicher gilt der Stand nur bis zum Neuladen
+  }
+  for (const listener of flagListeners) listener();
+}
+
+/** Die Klassen-Maibäume des aktiven Passes (nur Klassen mit mindestens einem Schild). */
+export function classMaibaumTrees(): ClassMaibaumTree[] {
+  const trees = loadTrees();
+  return classCodes().flatMap((code) => (trees[code] ? [{ code, ...trees[code]! }] : []));
+}

@@ -119,6 +119,8 @@ export interface ClassState {
   story?: boolean;
   /** Gemeinsames Klassenziel von Brezelbach (#857); `left`: Beiträge von Mitgliedern, die gegangen sind (ohne Zuordnung). */
   goal?: { id: string; startedAt: number; reachedAt?: number; left: number };
+  /** Klassen-Maibaum (#987): welche der sechs Zunftschilder dieses Jahres hängen (Bit je Zunft); `by`: wer es angehängt hat (Mitglieds-Kennung je Zunft, nur zur Anzeige in der Klasse; fällt weg, wenn das Mitglied geht). */
+  maibaum?: { year: number; mask: number; by?: Record<string, string> };
   /** Pakete der Klasse (#224). */
   packs?: ClassPack[];
   /** Räume, die Mitglieder für die Klasse geöffnet haben (#151). */
@@ -171,6 +173,8 @@ export interface ClassView {
   story: boolean;
   /** Das Klassenziel von Brezelbach, nur für Mitglieder und nur, solange die Klasse Brezelbach erlaubt (#857). */
   goal?: ClassGoalView;
+  /** Der Klassen-Maibaum dieses Jahres (#987), nur für Mitglieder und nur, solange die Klasse Brezelbach erlaubt. */
+  maibaum?: ClassMaibaumView;
   /** Pakete der Klasse, nur für Mitglieder. */
   packs: ClassPack[];
   /** Offene Räume der Klasse (neueste zuerst), nur für Mitglieder; `mine`: den Raum hat dieses Mitglied geöffnet. */
@@ -284,6 +288,7 @@ export function leaveClass(state: ClassState, token: unknown): Outcome {
   if (!member) return ok;
   if (member.lead && leads(state) === 1 && Object.keys(state.members).length > 1) return fail('Du bist die einzige Leitung. Ernenne zuerst jemand anderen oder löse die Klasse auf.');
   keepGiven(state, member);
+  releaseSigns(state, member);
   delete state.members[token];
   return ok;
 }
@@ -312,6 +317,7 @@ export function removeMember(state: ClassState, token: unknown, id: unknown): Ou
   if (!found) return fail('Dieses Mitglied gibt es nicht.');
   if (found[1].lead) return fail('Eine Leitung kann nur selbst gehen oder die Klasse auflösen.');
   keepGiven(state, found[1]);
+  releaseSigns(state, found[1]);
   delete state.members[found[0]];
   return ok;
 }
@@ -395,6 +401,7 @@ export function classView(state: ClassState, token: unknown, now = Date.now()): 
     seasons: state.seasons !== false,
     story: state.story !== false,
     ...(member && state.brezelbach !== false ? goalView(state, member) : {}),
+    ...(member && state.brezelbach !== false ? maibaumView(state) : {}),
     packs: member ? (state.packs ?? []).map(({ id, name, key, at }) => ({ id, name, key, at })) : [],
     rooms: member ? liveClassRooms(state, now).flatMap((room) => {
       const by = Object.values(state.members).find((m) => m.id === room.by);
@@ -467,6 +474,65 @@ export function giveToGoal(state: ClassState, token: unknown, seconds: unknown, 
   member.give = (member.give ?? 0) + allowed;
   member.giveDay = { day, seconds: today + allowed };
   if (classGoalSum(state) >= classGoalTarget(state)) state.goal.reachedAt = now;
+  state.lastActive = now;
+  return ok;
+}
+
+// ---------------------------------------------------------------- Klassen-Maibaum (#987)
+
+/** Der Klassen-Maibaum in der Sicht eines Mitglieds: `mask` hat ein Bit je Zunft (0 bis 5), die schon ein Schild angehängt hat. */
+export interface ClassMaibaumView {
+  year: number;
+  mask: number;
+  /** Wer welches Schild angehängt hat (nur für Mitglieder derselben Klasse sichtbar); Zunft 0 bis 5. */
+  hangers: { guild: number; name: string; avatar: string }[];
+}
+
+/** Zahl der Zunftschilder am Maibaum. */
+export const CLASS_MAIBAUM_SIGNS = 6;
+/** Alle Schilder gehängt. */
+export const CLASS_MAIBAUM_FULL = (1 << CLASS_MAIBAUM_SIGNS) - 1;
+
+const utcYear = (now: number): number => new Date(now).getUTCFullYear();
+/** Das Maifest läuft nach der Uhr des Servers im Mai (UTC), damit niemand mit der Gerätezeit schummelt. */
+const isMay = (now: number): boolean => new Date(now).getUTCMonth() === 4;
+
+function maibaumView(state: ClassState): { maibaum?: ClassMaibaumView } {
+  const tree = state.maibaum;
+  // Der Baum eines früheren Jahres bleibt stehen, bis im neuen Mai das erste Schild hängt: er zeigt das Jahr mit.
+  if (!tree || !Number.isInteger(tree.mask) || tree.mask < 1) return {};
+  const byId = new Map(Object.values(state.members).map((m) => [m.id, m]));
+  const hangers = Object.entries(tree.by ?? {}).flatMap(([guild, id]) => {
+    const member = byId.get(id);
+    return member ? [{ guild: Number(guild), name: member.name, avatar: member.avatar }] : [];
+  }).sort((a, b) => a.guild - b.guild);
+  return { maibaum: { year: tree.year, mask: tree.mask & CLASS_MAIBAUM_FULL, hangers } };
+}
+
+/** Ein gehendes Mitglied lässt seine Schilder am Baum hängen, aber ohne seinen Namen. */
+function releaseSigns(state: ClassState, member: ClassMember): void {
+  const by = state.maibaum?.by;
+  if (!by) return;
+  for (const [guild, id] of Object.entries(by)) if (id === member.id) delete by[guild];
+}
+
+/**
+ * Ein Mitglied hängt das Schild einer Zunft an den Klassen-Maibaum (nur im Mai, Servertag). Der Server merkt sich das Bit der
+ * Zunft und die Mitglieds-Kennung des Anhängers (Anzeige nur innerhalb der Klasse; sie fällt weg, wenn das Mitglied geht).
+ * Ein neues Jahr beginnt mit einem leeren Baum. Doppelte Schilder zählen nicht.
+ */
+export function hangMaibaumSign(state: ClassState, token: unknown, guild: unknown, now: number): Outcome {
+  const member = validToken(token) ? state.members[token] : undefined;
+  if (!member) return fail('Du bist nicht in dieser Klasse.');
+  if (state.brezelbach === false) return fail('Brezelbach ist in dieser Klasse ausgeschaltet.');
+  if (typeof guild !== 'number' || !Number.isInteger(guild) || guild < 0 || guild >= CLASS_MAIBAUM_SIGNS) return fail('Ungültiges Schild.');
+  if (!isMay(now)) return fail('Der Maibaum wird nur im Mai geschmückt.');
+  const year = utcYear(now);
+  const tree = state.maibaum && state.maibaum.year === year ? state.maibaum : { year, mask: 0 };
+  // Das erste Schild einer Zunft zählt; der Name des Mitglieds wird nur für die Anzeige in der Klasse gemerkt.
+  if ((tree.mask & (1 << guild)) === 0) tree.by = { ...tree.by, [guild]: member.id };
+  tree.mask |= 1 << guild;
+  state.maibaum = tree;
   state.lastActive = now;
   return ok;
 }

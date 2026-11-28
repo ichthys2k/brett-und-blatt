@@ -11,6 +11,7 @@ import {
   RACE_MEDALS,
   RACE_SECONDS,
   FEST_GUILD_NAMES,
+  FEST_GUILDS,
   birthdayWishes,
   birthdayWreathYears,
   RHYTHM_BEAT_MS,
@@ -49,6 +50,8 @@ import { sharePartners, shareMartinWith } from '../../lib/brezelbachShare';
 import { findGame } from '../../lib/registry';
 import { loadRaceMode, saveRaceMode, type RaceMode } from '../../lib/brezelbachStore';
 import { sound } from '../../lib/sound';
+import { classMaibaumTrees, onClassFlags } from '../../lib/classFlags';
+import { loadClasses } from '../../lib/classes';
 import { updateBrezelbach } from '../../lib/brezelbachStore';
 
 /** Was der Ausrufer zu einem Wunsch nennt: den Namen des Spiels bzw. der Zunft. */
@@ -297,9 +300,12 @@ export function FestExtras({ id, state, device, now }: ExtraProps & { id: FestId
 
   if (id === 'mai') {
     return (
-      <p className="bzb-fest-extra">
+      <div className="bzb-fest-extra">
+        <p>
         <span aria-hidden="true">🌳</span> Der Maibaum steht im Dorfbild: Jedes Schild hängt daran. {maibaumDone(state) ? 'Er ist fertig – alle Gebäude backen dauerhaft 3 % mehr.' : 'Mit allen sechs Zunftschildern ist er fertig (alle Gebäude dauerhaft +3 %).'} Am 30. April versteckt der Hofnarr die Spitze im Dorfbild.
-      </p>
+        </p>
+        <ClassMaibaum />
+      </div>
     );
   }
 
@@ -383,4 +389,46 @@ export function FestExtras({ id, state, device, now }: ExtraProps & { id: FestId
     );
   }
   return null;
+}
+
+/**
+ * Der Klassen-Maibaum (#987): Jedes Mitglied der Klasse, das im Mai spielt, hängt das Schild der Zunft seines Spiels an denselben
+ * Baum. Der Stand kommt vom Server (`ClassView.maibaum`); die Namen der Anhänger sieht nur, wer selbst in der Klasse ist.
+ */
+function ClassMaibaum() {
+  const [trees, setTrees] = useState(() => classMaibaumTrees());
+  useEffect(() => {
+    const update = () => setTrees(classMaibaumTrees());
+    update();
+    return onClassFlags(update);
+  }, []);
+  if (trees.length === 0) return null;
+  const names = new Map(loadClasses().map((c) => [c.code, c.name]));
+  return (
+    <>
+      {trees.map((tree) => {
+        const hung = FEST_GUILDS.filter((_, i) => (tree.mask & (1 << i)) !== 0).length;
+        return (
+          <div key={tree.code} data-kns-id={`klassen-maibaum:${tree.code}`}>
+            <p>
+              <span aria-hidden="true">🏫</span> Klassen-Maibaum{names.get(tree.code) ? ` der Klasse ${names.get(tree.code)}` : ''} ({tree.year}): {hung} von {FEST_GUILDS.length} Schildern hängen
+              {hung === FEST_GUILDS.length ? ' – der Baum ist fertig, die ganze Klasse hat ihn geschmückt.' : '.'}
+            </p>
+            <ul className="bzb-hidden-list">
+              {FEST_GUILDS.map((g, i) => {
+                const hanger = tree.hangers.find((h) => h.guild === i);
+                const on = (tree.mask & (1 << i)) !== 0;
+                return (
+                  <li key={g}>
+                    {on ? '✅' : '⬜'} {FEST_GUILD_NAMES[g]}
+                    {on ? (hanger ? ` – ${hanger.avatar ? `${hanger.avatar} ` : ''}${hanger.name}` : ' – ein früheres Mitglied') : ''}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      })}
+    </>
+  );
 }
