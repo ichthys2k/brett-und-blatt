@@ -29,12 +29,12 @@ Gebaut und, bis auf W8 und W9, veröffentlicht sind **W1 bis W9** (Einträge in 
 - **Nikolaus:** Der Saisonanteil der Endstufe („in der Saison ein weiteres Mal +10 %“) fehlt; die Endstufe gibt immer 10 %, weil eine zeitabhängige Rechnung `production`, `tick` und die Live-Anzeige zugleich verändert hätte. Der Nikolaus ist ein alter Bär im Gewand des heiligen Nikolaus.
 - **Stempel „Weihnachtsbäcker <Jahr>“:** als einmalige Stempel umgesetzt (Plätzchenfreund, Weihnachtsbäcker, Alle Türchen, Festtagsbäcker), weil die Stempelliste statisch ist.
 - **Adventskalender:** je Türchen nur Festbrezeln (kein Gebäck als Türchen-Inhalt).
-- **Weihnachtsgeschichte:** erscheint als Szenenbild im Abschnitt der Seite; der **Stall als Bauwerk im sichtbaren Dorf** (`VillageScene`) und die Etappen als Figuren auf der Dorfstraße fehlen noch.
+- **Weihnachtsgeschichte:** erscheint als Szenenbild im Abschnitt der Seite; der **Stall als Bauwerk im sichtbaren Dorf** ist seit 28.11.2026 gebaut (leer im Advent, mit Krippe ab Heiligabend, Maria und Josef auf dem Weg, später die Könige; `VillageScene.tsx`).
 - **Schneezauber:** der Funkenschweif des Sterns fehlt; die Eisblumen sind weiche Eisschimmer in den Ecken.
 - **Gesamtbonus** der dauerhaften Erträge: Gebäck 8 % + Nikolaus 24 % + Krippe 13 % = höchstens 45 % (der Plan sah etwa 40 % für Nikolaus und Gebäck vor); nach einem Probelauf gegebenenfalls die Stadtrecht-Schwellen nachstellen.
 - **Bilder:** 8 Gebäck, 8 Nikolaus, 1 Stern, 18 Krippe (5 Szenen, 13 Figuren) und 5 Optik-Bilder; einzelne Motive wurden einmal neu erzeugt (offen gelegt in `docs/CHRONIK.md` und `THIRD_PARTY.md`).
 
-**Noch offen:** W10 (Musik), der Stall im Dorfbild, ein Probelauf der Erträge mit echten Pässen, Prüfung der Bilder und Texte durch Cornelius, die Zeitpunkte der Saison 2027 (der 1. Advent wird für jedes Jahr berechnet).
+**Noch offen:** W10 (Musik), ein Probelauf der Erträge mit echten Pässen, Prüfung der Bilder und Texte durch Cornelius, die Zeitpunkte der Saison 2027 (der 1. Advent wird für jedes Jahr berechnet).
 
 ## 1. Was Cookie Clicker macht (Recherche)
 

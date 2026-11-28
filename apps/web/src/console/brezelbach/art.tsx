@@ -64,6 +64,11 @@ export function wayArt(name: 'pilger' | 'koenige' | 'stall', emoji: string): Rea
   return src ? <img className="bzb-way-img" src={src} alt="" decoding="async" draggable={false} /> : <span className="bzb-art-emoji">{emoji}</span>;
 }
 
+/** Bild für den Stall im Dorfbild (`stall-leer`, `stall-krippe`, `weg-pilger`, `weg-koenige`, `stern-bethlehem`, `krippe-engel`, `krippe-hirte-lamm`); `undefined`, solange es fehlt. */
+export function nativityUrl(name: string): string | undefined {
+  return byName.get(name);
+}
+
 /** Adresse des Stadtrand-Bilds einer Stufe des Stadtrechts (#873); `undefined`, solange das Bild fehlt. */
 export function villageRankUrl(motif: string): string | undefined {
   return byName.get(motif);

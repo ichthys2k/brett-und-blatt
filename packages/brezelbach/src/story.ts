@@ -66,3 +66,48 @@ export function storyStage(date: Date): StoryState | null {
   const progress = Math.min(1, Math.max(0, daysBetween(first, date) / daysBetween(first, eve)));
   return { stage: 'herbergssuche', scene: 'szene-herbergssuche', title: 'Herbergssuche', text: 'Maria und Josef sind unterwegs nach Bethlehem. Es ist ein weiter Weg, und noch ist keine Herberge in Sicht.', progress, candles };
 }
+
+/** Platz des Stalls im Dorfbild (Prozent der Szene wie `SCENE_PLACES`: `x` Mitte, `y` Standlinie, `size` Breite), am rechten Rand vor den Gebäuden. */
+export const STABLE_PLACE = { x: 90, y: 94, size: 17 } as const;
+
+export interface NativityWalker {
+  /** Maria und Josef mit dem Esel (`pilger`) oder die drei Könige auf Kamelen (`koenige`). */
+  kind: 'pilger' | 'koenige';
+  x: number;
+  y: number;
+  size: number;
+  /** Am Stall angekommen (Dreikönig): die Könige stehen dann neben dem Stall. */
+  arrived: boolean;
+}
+
+/** Was im Dorfbild am Stall zu sehen ist (W8 Nachtrag: Stall als Bauwerk, 28.11.2026). */
+export interface NativityScene {
+  /** Leer im Advent, mit Maria, Josef, Kind, Ochs und Esel ab Heiligabend. */
+  stable: 'leer' | 'krippe';
+  /** Der Stern über dem Stall leuchtet erst ab Heiligabend. */
+  starLit: boolean;
+  /** Der Engel erscheint am Himmel über dem Stall (Heiligabend und Weihnachten). */
+  angel: boolean;
+  /** Hirten mit Lamm am Stall (Heiligabend und Weihnachten). */
+  shepherds: boolean;
+  /** Wer gerade zum Stall unterwegs ist. */
+  walker?: NativityWalker;
+}
+
+const lerp = (a: number, b: number, t: number): number => a + (b - a) * Math.min(1, Math.max(0, t));
+
+/** Die Szene am Stall zu einer Etappe der Geschichte; rein und nur aus dem Datum abgeleitet. */
+export function nativityScene(story: StoryState): NativityScene {
+  const stage = story.stage;
+  const goalX = STABLE_PLACE.x;
+  if (stage === 'herbergssuche') {
+    return { stable: 'leer', starLit: false, angel: false, shepherds: false, walker: { kind: 'pilger', x: lerp(5, goalX - 13, story.progress), y: 98, size: 9, arrived: false } };
+  }
+  if (stage === 'heiligabend' || stage === 'weihnachten') {
+    return { stable: 'krippe', starLit: true, angel: true, shepherds: true };
+  }
+  if (stage === 'koenige') {
+    return { stable: 'krippe', starLit: true, angel: false, shepherds: false, walker: { kind: 'koenige', x: lerp(2, goalX - 16, story.progress), y: 98, size: 13, arrived: false } };
+  }
+  return { stable: 'krippe', starLit: true, angel: false, shepherds: false, walker: { kind: 'koenige', x: goalX - 14, y: 98, size: 13, arrived: true } };
+}

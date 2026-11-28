@@ -771,3 +771,51 @@
 :root[data-shell='console'] .bzb-page {
   position: relative;
 }
+
+/* Stall im Dorfbild (28.11.2026): Schmuck, nie anklickbar */
+:root[data-shell='console'] .bzb-nat {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+:root[data-shell='console'] .bzb-nat-img {
+  position: absolute;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 35%));
+}
+:root[data-shell='console'] .bzb-nat-star {
+  filter: grayscale(1) brightness(0.35) opacity(0.65);
+}
+:root[data-shell='console'] .bzb-nat-star-lit {
+  filter: drop-shadow(0 0 10px rgb(255 215 90 / 95%)) drop-shadow(0 0 22px rgb(255 190 60 / 60%));
+  animation: bzb-nat-twinkle 3.2s ease-in-out infinite;
+}
+:root[data-shell='console'] .bzb-nat-angel {
+  filter: drop-shadow(0 0 12px rgb(255 240 190 / 90%));
+  animation: bzb-nat-float 4s ease-in-out infinite;
+}
+@keyframes bzb-nat-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+@keyframes bzb-nat-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-shell='console'] .bzb-nat-star-lit,
+  :root[data-shell='console'] .bzb-nat-angel {
+    animation: none;
+  }
+}
