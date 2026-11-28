@@ -95,6 +95,12 @@ Ohne Brille läuft dieselbe Seite im Browser: Klick auf die Ziele im Bild oder a
 - **Behoben:** Kam das Verbindungssignal einer anderen Person vor der Raumnachricht an, baute `RtcMesh.setPeers` die Verbindung in einer Endlosschleife neu auf, bis der Browser abbrach („Cannot create so many PeerConnections“); jetzt einmal mit dem neuen Wunsch (`packages/rtc/src/mesh.ts`, Test `tests/rtc-mesh.test.ts`).
 - **Nicht gebaut:** eigener Körper beim Herunterschauen und Spiegel an der Wand (ein Spiegel zeichnet die Szene doppelt – zu teuer für die Quest); Figuren für Spieler der Web-App ohne Taverne (bleiben Schilder am Stuhl).
 
+**Hände und Gesten (VR-Taverne T5, #912, 28.11.2026):**
+- **Finger mit Controllern** wie in VRChat (`apps/xr/src/controller-fingers.ts`, `GestureWatcher` in `scene/Scene.tsx`): Abzug beugt den Zeigefinger, die Griff-Taste die übrigen Finger, ein Daumen auf Stick oder Tasten den Daumen – so zeigt man (Griff ohne Abzug), ballt eine Faust oder zeigt Daumen hoch (Faust, Daumen abgehoben). Die anderen sehen es an den Händen der Figur (wie bisher mit Handtracking, #385).
+- **Daumen hoch mit Controller** 0,5 s halten = Reaktion 👍 (Sperrzeit 5 s; nicht beim Greifen von Tisch oder Figur; abschaltbar mit „👍 Gesten“).
+- **Gestenrad** für Rechner und Handy (`apps/xr/src/GestureWheel.tsx`): Knopf „🙂“ unten in der Szene oder Taste G, dann Maus/Finger oder Ziffern 1–6: 👋 Winken, 👍 Daumen hoch, 👏 Klatschen, 🎉 Jubeln, 🤔 Nachdenken, 😂 Lachen – alles erlaubte Reaktionen, also auch in der Web-App und bei Handy-Spielern sichtbar.
+- **Avatare spielen Gesten** (`EMOTE_CLIP`): Kommt eine Reaktion von jemandem mit Figur, nickt sie (👍, ❤️), winkt bzw. greift (👋, 👏, 🎉) oder schüttelt den Kopf (🤨, 😱) – einmal, im Sitzen nicht; das Emoji schwebt über dem Namensschild statt am Stuhl.
+
 ## Entwickeln
 
 ```bash

@@ -1,6 +1,6 @@
 # VR-Taverne – begehbare Taverne mit Körpern, Physik und offenen Tischen
 
-Stand 28.11.2026 (T0 und T1 auf `main`, T2 und T3 auf `main`, T4 umgesetzt und in Prüfung; Plattformen ergänzt) · Vorhaben [#906](https://github.com/ichthys2k/brett-und-blatt/issues/906) · Vorgänger: #333, #340, #358, #368, #379 · Doku der heutigen App: [`docs/vr.md`](../vr.md)
+Stand 28.11.2026 (T0 und T1 auf `main`, T0 bis T4 auf `main`, T5 umgesetzt und in Prüfung; Plattformen ergänzt) · Vorhaben [#906](https://github.com/ichthys2k/brett-und-blatt/issues/906) · Vorgänger: #333, #340, #358, #368, #379 · Doku der heutigen App: [`docs/vr.md`](../vr.md)
 
 ## Wunsch (Cornelius, 28.11.2026)
 
@@ -128,6 +128,7 @@ Reihenfolge: T0 → T1 → T2 → T3 → T4 → T5 → T6 → T7; T8 (Recherche)
 - Handtracking: volle Fingerdaten (vorhandene Beugewerte, ggf. feiner).
 - Gesten der anderen sichtbar; bestehende Gesten-Reaktionen (#386) bleiben.
 - **Fertig, wenn:** Handgesten mit Controller und Hand sichtbar bei den anderen, Test der Tasten→Finger-Rechnung.
+- **Stand (28.11.2026):** umgesetzt, Einzelheiten in [`docs/vr.md`](../vr.md) („Hände und Gesten“). Peace-Zeichen gibt es mit Controllern nicht (die Tasten unterscheiden Mittel- und Ringfinger nicht); die Figuren haben keine Finger, die Fingerstellung sieht man an den kleinen Händen.
 
 ### T6 (#913) – Sprechen im Raum
 

@@ -7,7 +7,7 @@
  */
 import { useFrame, useLoader } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { AnimationMixer, Quaternion, Vector3, type AnimationAction, type Bone, type Group, type Object3D } from 'three';
+import { AnimationMixer, LoopOnce, Quaternion, Vector3, type AnimationAction, type Bone, type Group, type Object3D } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -23,6 +23,8 @@ export interface AvatarInput {
   left: Vector3 | null;
   right: Vector3 | null;
   seated: boolean;
+  /** Geste (T5): einmal abspielen, sobald sich `at` ändert. */
+  emote?: { clip: string; at: number } | null;
 }
 
 const DOWN = new Vector3(0, -1, 0);
@@ -48,7 +50,7 @@ export function Avatar({ figure, input }: { figure: FigureId; input: () => Avata
     rig.mixer.stopAllAction();
   }, [rig]);
   const holder = useRef<Group>(null);
-  const state = useRef({ bodyYaw: Number.NaN, gait: 'idle' as Gait, last: new Vector3(), speed: 0, current: null as AnimationAction | null });
+  const state = useRef({ bodyYaw: Number.NaN, gait: 'idle' as Gait, last: new Vector3(), speed: 0, current: null as AnimationAction | null, emoteAt: 0, emoting: null as AnimationAction | null });
   const tmp = useMemo(() => ({ shoulder: new Vector3(), dir: new Vector3(), parentQ: new Quaternion(), q: new Quaternion() }), []);
 
   const play = (gait: Gait) => {
@@ -73,7 +75,19 @@ export function Avatar({ figure, input }: { figure: FigureId; input: () => Avata
     s.speed += ((t > 0 ? moved / t : 0) - s.speed) * Math.min(1, t * 6);
     s.last.copy(d.head);
     s.gait = gaitFor(s.speed, d.seated, s.gait);
-    play(s.gait);
+    // Geste: einmal abspielen (nicht im Sitzen, sonst steht die Figur auf), danach zurück zur Gangart.
+    if (d.emote && d.emote.at !== s.emoteAt) {
+      s.emoteAt = d.emote.at;
+      const clip = rig.actions.get(d.emote.clip);
+      if (clip && s.gait !== 'sit' && Date.now() - d.emote.at < 3000) {
+        clip.reset().setLoop(LoopOnce, 1).fadeIn(0.15).play();
+        s.current?.fadeOut(0.15);
+        s.current = clip;
+        s.emoting = clip;
+      }
+    }
+    if (s.emoting && (!s.emoting.isRunning() || s.gait === 'walk' || s.gait === 'sprint')) s.emoting = null;
+    if (!s.emoting) play(s.gait);
     const headYaw = yawOf(d.headQuat);
     if (Number.isNaN(s.bodyYaw)) s.bodyYaw = headYaw;
     s.bodyYaw = followYaw(s.bodyYaw, headYaw, s.gait === 'walk' || s.gait === 'sprint', t * 4);
