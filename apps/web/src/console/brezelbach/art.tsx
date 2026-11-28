@@ -79,6 +79,31 @@ export function villageBackdropUrl(season: string): string | undefined {
   return byName.get(`dorf-${season}`);
 }
 
+/**
+ * Adresse der Kulisse eines laufenden Festes (#959, `kulisse-<fest>`: fasching, ostern, mai, sommer, herbst, martin);
+ * `undefined`, solange das Bild fehlt, dann bleibt die Jahreszeit-Kulisse.
+ */
+export function festBackdropUrl(fest: string): string | undefined {
+  return byName.get(`kulisse-${fest}`);
+}
+
+/** Adresse des Dorfschilds (#942, #959) hinter dem Namen der Backstube; `undefined`, solange das Bild fehlt, dann zeichnet es das CSS. */
+export function villageSignUrl(): string | undefined {
+  return byName.get('dorfschild');
+}
+
+/** Sauerteig-Topf (#928, #959); ohne Bild das Emoji. */
+export function jarArt(): ReactNode {
+  const src = byName.get('sauerteig-topf');
+  return src ? <img className="bzb-jar-img" src={src} alt="" decoding="async" draggable={false} /> : <span className="bzb-art-emoji">🫙</span>;
+}
+
+/** Abzeichen einer Gebäudestufe (#959): Bronze ab Stufe 1, Silber ab 4, Gold ab 7, Krone auf der höchsten; `undefined`, solange das Bild fehlt oder bei Stufe 0. */
+export function levelBadgeUrl(level: number): string | undefined {
+  if (level < 1) return undefined;
+  return byName.get(level >= 10 ? 'stufe-krone' : level >= 7 ? 'stufe-gold' : level >= 4 ? 'stufe-silber' : 'stufe-bronze');
+}
+
 /** Adresse einer Ebene mit Weihnachtsschmuck für die Gebäude (#887): `schneehaube` oder `lichterkette`. */
 export function festiveLayerUrl(name: 'lichterkette'): string | undefined {
   return byName.get(name);

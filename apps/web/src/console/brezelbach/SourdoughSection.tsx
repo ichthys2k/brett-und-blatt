@@ -29,7 +29,7 @@ import { KnsButton, KnsList, KnsListItem, KnsSection } from '@brett-und-blatt/ui
 import { passSyncSoon } from '../../lib/playerPass';
 import { sound } from '../../lib/sound';
 import { updateBrezelbach } from '../../lib/brezelbachStore';
-import { buildingArt } from './art';
+import { buildingArt, jarArt, levelBadgeUrl } from './art';
 
 /** Reifezeit grob, ohne Sekunden-Countdown: „etwa 6 Std.“, „unter einer Stunde“. */
 export function roughLeft(ms: number): string {
@@ -90,7 +90,7 @@ export function SourdoughSection({ state, device, now }: { state: BrezelbachStat
         <div className="bzb-dough-jar" role="img" aria-label={`Im Topf: ${jar} von ${SOURDOUGH_JAR} reifen Ansätzen`}>
           {Array.from({ length: SOURDOUGH_JAR }, (_, i) => (
             <span key={i} className={`bzb-dough-slot${i < jar ? ' bzb-dough-slot-full' : ''}`} aria-hidden="true">
-              🫙
+              {jarArt()}
             </span>
           ))}
         </div>
@@ -128,7 +128,12 @@ export function SourdoughSection({ state, device, now }: { state: BrezelbachStat
                 leading={buildingArt(b)}
                 title={`${b.name} · Stufe ${level}`}
                 meta={level > 0 ? `backt ${level * LEVEL_PERCENT} % mehr` : `jede Stufe +${LEVEL_PERCENT} %`}
-                trailing={<span className={can ? 'bzb-price' : 'bzb-price bzb-price-short'}>{maxed ? 'höchste Stufe' : `${cost} 🫙`}</span>}
+                trailing={
+                  <>
+                    {levelBadgeUrl(level) && <img className="bzb-level-badge" src={levelBadgeUrl(level)} alt="" decoding="async" draggable={false} />}
+                    <span className={can ? 'bzb-price' : 'bzb-price bzb-price-short'}>{maxed ? 'höchste Stufe' : `${cost} 🫙`}</span>
+                  </>
+                }
                 onActivate={() => raise(b.id)}
                 disabled={!can}
                 label={maxed ? `${b.name} hat die höchste Stufe ${LEVEL_MAX}` : `${b.name} auf Stufe ${level + 1} heben für ${cost} ${cost === 1 ? 'Ansatz' : 'Ansätze'}${can ? '' : ' – noch zu wenige Ansätze'}`}
