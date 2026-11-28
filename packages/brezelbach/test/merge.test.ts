@@ -75,9 +75,9 @@ describe('Abgleich zwischen Geräten (#824)', () => {
   it('Abwesenheit zählt nach dem Abgleich nur einmal', () => {
     let a = buy(clicks(createBrezelbach(), 'a', 10), 'a', 'dough-bowl');
     a = tick(a, 'a', NOON).state;
-    const b = tick(mergeBrezelbach(a, createBrezelbach()), 'b', NOON + 3_600_000);
-    const a2 = tick(mergeBrezelbach(b.state, a), 'a', NOON + 3_600_000);
-    expect(b.gained).toBeCloseTo(production(a) * 3600);
+    const b = tick(mergeBrezelbach(a, createBrezelbach()), 'b', NOON + 600_000);
+    const a2 = tick(mergeBrezelbach(b.state, a), 'a', NOON + 600_000);
+    expect(b.gained).toBeCloseTo(production(a) * 600);
     expect(a2.gained).toBe(0);
   });
 

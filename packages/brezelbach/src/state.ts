@@ -8,6 +8,7 @@ import { TREATS, TREAT_BITS, TREAT_PERCENT, treatById, type Treat } from './trea
 import { eventFor } from './events';
 import { SANTA_MAX, santaPercent, santaStep } from './santa';
 import { CRIB_BITS, CRIB_FIGURES, CRIB_PERCENT } from './crib';
+import { awayBoundaries, awayFactorAt, awayWarmMs, clampStaff } from './away';
 import { BOOST_FACTOR, GOLDEN_BOOSTS, extendBoost, type GoldenBoost } from './boosts';
 import { FED_DAYS_KEPT, LEVEL_MAX, LEVEL_PERCENT, SOURDOUGH_FEED_MS, SOURDOUGH_JAR, SOURDOUGH_RIPE_MS, SOURDOUGH_UNLOCK, levelCost, sourdoughUnits } from './sourdough';
 
@@ -24,9 +25,6 @@ export const STATE_VERSION = 1;
 
 /** Ein Klick (eine geschlungene Brezel) bringt so viele Brezeln. */
 export const CLICK_VALUE = 1;
-
-/** Ertrag in Abwesenheit höchstens so lange (Kinderregel: kein Druck, ständig nachzusehen). */
-export const OFFLINE_CAP_SECONDS = 8 * 3600;
 
 /** So viele Tage hebt ein Kassenbuch für Tagesration und Abwechslung auf. */
 export const DAYS_KEPT = 7;
@@ -118,6 +116,8 @@ export interface DeviceLedger {
   rank?: number;
   /** Sauerteig dieses Geräts (#928); bleibt beim Aufstieg; fehlt, solange keiner angestellt ist. */
   sourdough?: SourdoughLedger;
+  /** Stufe der Angestellten, die die Öfen heiß halten (#943): höchste erreichte 0–8, wächst nur und bleibt beim Aufstieg; fehlt bei 0. */
+  staff?: number;
   /** Auf diesem Gerät gekaufte Gebäudestufen je Art (#928); bleiben beim Aufstieg; fehlt, wenn keine. */
   levels?: Partial<Record<BuildingId, number>>;
   /** Aus früheren Abschnitten (nach Aufstiegen); fehlt, wenn es keine gab. */
@@ -451,9 +451,9 @@ export interface TickResult {
   state: BrezelbachState;
   /** Gutgeschriebene Brezeln. */
   gained: number;
-  /** Gutgeschriebene Sekunden (nach Obergrenze). */
+  /** Sekunden, in denen die Öfen etwas gebacken haben (bis sie erkaltet sind, #943). */
   seconds: number;
-  /** War die Pause länger als `OFFLINE_CAP_SECONDS`? */
+  /** Sind die Öfen in der Pause ganz erkaltet? */
   capped: boolean;
 }
 
@@ -469,25 +469,25 @@ export function tick(state: BrezelbachState, deviceId: string, now: number): Tic
   // Sauerteig (#928): Ab der Million stellt das erste Gerät, das hier vorbeikommt, den Ansatz an.
   if (sourdoughStarted(state) <= 0 && totalEarned(state) >= SOURDOUGH_UNLOCK) ledger.sourdough = { ...emptySourdough(), ...ledger.sourdough, started: now };
   if (last <= 0 || now <= last) return { state: next, gained: 0, seconds: 0, capped: false };
-  const elapsed = (now - last) / 1000;
-  const seconds = Math.min(elapsed, OFFLINE_CAP_SECONDS);
-  // Zunfttage und die Ofenglut (#925) zählen nur, soweit sie in die gutgeschriebene Zeitspanne fallen: Die Spanne wird an
-  // jedem Ende geteilt, in jedem Stück gilt ein fester Ertrag.
-  const end = last + seconds * 1000;
+  const gap = now - last;
+  const level = staffLevel(state);
+  // Die Öfen kühlen ab (#943), Zunfttage und die Ofenglut (#925) zählen nur, soweit sie in die Lücke fallen: Die Lücke wird
+  // an jedem Wechsel geteilt, in jedem Stück gilt ein fester Ertrag.
   const perGuild = guildProduction(state);
   const guildEnds = GUILDS.map((g) => guildDayUntil(state, g.id));
   const glowEnd = boostUntil(state, 'glow');
-  const cuts = [...new Set([last, end, glowEnd, ...guildEnds].filter((t) => t >= last && t <= end))].sort((a, b) => a - b);
+  const cooling = awayBoundaries(level).map((b) => last + b);
+  const cuts = [...new Set([last, now, glowEnd, ...guildEnds, ...cooling].filter((t) => t >= last && t <= now))].sort((a, b) => a - b);
   let gained = 0;
   for (let i = 0; i + 1 < cuts.length; i++) {
     const from = cuts[i]!;
     const to = cuts[i + 1]!;
     const mid = (from + to) / 2;
-    const rate = GUILDS.reduce((sum, g, k) => sum + perGuild[g.id] * (guildEnds[k]! > mid ? GUILD_DAY_FACTOR : 1), 0) * (glowEnd > mid ? BOOST_FACTOR.glow : 1);
+    const rate = GUILDS.reduce((sum, g, k) => sum + perGuild[g.id] * (guildEnds[k]! > mid ? GUILD_DAY_FACTOR : 1), 0) * (glowEnd > mid ? BOOST_FACTOR.glow : 1) * awayFactorAt(level, mid - last);
     gained += (rate * (to - from)) / 1000;
   }
   ledger.earned += gained;
-  return { state: next, gained, seconds, capped: elapsed > OFFLINE_CAP_SECONDS };
+  return { state: next, gained, seconds: awayWarmMs(level, gap) / 1000, capped: gap > awayWarmMs(level, gap) };
 }
 
 /** Tagesschlüssel `JJJJ-MM-TT` in der Ortszeit des Geräts. */
@@ -939,5 +939,21 @@ export function levelUp(state: BrezelbachState, deviceId: string, id: BuildingId
   const { next, ledger } = withLedger(state, deviceId);
   ledger.sourdough = { ...emptySourdough(), ...ledger.sourdough, spent: (ledger.sourdough?.spent ?? 0) + cost };
   ledger.levels = { ...(ledger.levels ?? {}), [id]: (ledger.levels?.[id] ?? 0) + 1 };
+  return next;
+}
+
+/* ---------- Angestellte halten die Öfen heiß (#943) ---------- */
+
+/** Stufe der Angestellten (0 … 8), die höchste, die ein Gerät erreicht hat – gilt für alle Geräte und über Aufstiege. */
+export function staffLevel(state: BrezelbachState): number {
+  return clampStaff(allLedgers(state).reduce((max, l) => Math.max(max, l.staff ?? 0), 0));
+}
+
+/** Stellt Angestellte der Stufe `level` ein (nur aufwärts); die Bedingungen prüft der Entdeckungsbaum. */
+export function hireStaff(state: BrezelbachState, deviceId: string, level: number): BrezelbachState {
+  const target = clampStaff(level);
+  if (target <= staffLevel(state)) return state;
+  const { next, ledger } = withLedger(state, deviceId);
+  ledger.staff = target;
   return next;
 }

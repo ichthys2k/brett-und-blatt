@@ -55,9 +55,12 @@ describe('Zunfttage (#834)', () => {
   it('tick rechnet den Zunfttag nur für die Zeit, in der er lief – auch in Abwesenheit', () => {
     let s = village({ mill: 1 }, 0, NOON);
     s = startGuildDay(s, 'a', 'miller', NOON);
-    // eine Stunde weg: 30 min doppelt, 30 min einfach
-    const r = tick(s, 'a', NOON + 60 * MIN);
-    expect(r.gained).toBeCloseTo(30 * (3600 + 1800) * glazeFactor(s));
+    // 20 Minuten weg (die Öfen backen 15 Minuten voll, dann 75 %): der Zunfttag (30 min) deckt die ganze Lücke
+    const r = tick(s, 'a', NOON + 20 * MIN);
+    expect(r.gained).toBeCloseTo(30 * 2 * (15 * 60 + 5 * 60 * 0.75) * glazeFactor(s));
+    // eine Stunde weg: Zunfttag 30 min doppelt, danach einfach, dazu die Abkühlung (#943)
+    const h = tick(s, 'a', NOON + 60 * MIN);
+    expect(h.gained).toBeCloseTo(30 * 60 * glazeFactor(s) * (2 * 15 + 2 * 15 * 0.75 + 15 * 0.5 + 15 * 0.25));
   });
 
   it('der Abgleich nimmt das spätere Ende, nichts zählt doppelt', () => {

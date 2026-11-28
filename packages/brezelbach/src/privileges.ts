@@ -2,7 +2,7 @@ import type { BuildingId } from './buildings';
 
 /*
  * Siegel und Privilegien (#882): Jeder Aufstieg im Stadtrecht bringt Siegel des Königs, dafür gibt es dauerhafte
- * Privilegien, die einen Aufstieg überdauern. Verboten, weil gegen die Kinderregeln: Abwesenheit über 8 Stunden, mehr
+ * Privilegien, die einen Aufstieg überdauern. Verboten, weil gegen die Kinderregeln: eine volle Abwesenheit ohne Abkühlen der Öfen (#943), mehr
  * Tagesration, andere Faktoren der Backzeit, Fähigkeiten mit Abklingzeit.
  */
 

@@ -7,6 +7,7 @@ import { SANTA_MAX } from './santa';
 import { CRIB_BITS } from './crib';
 import { GOLDEN_BOOSTS, type GoldenBoost } from './boosts';
 import { FED_DAYS_KEPT, LEVEL_MAX } from './sourdough';
+import { clampStaff } from './away';
 import { CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, STATE_VERSION, createBrezelbach, pruneDays, pruneHerald, pruneXmas, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
 
 /*
@@ -68,6 +69,7 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
     const dough = { started: amount(d.started), fedMs: amount(d.fedMs), lostMs: amount(d.lostMs), harvested: count(d.harvested), spent: count(d.spent), ...(fed.length > 0 ? { fed } : {}) };
     if (dough.started > 0 || dough.harvested > 0 || dough.spent > 0 || dough.fedMs > 0) ledger.sourdough = dough;
   }
+  if (count(raw.staff) > 0) ledger.staff = clampStaff(count(raw.staff));
   if (isRecord(raw.levels)) {
     const levels: Partial<Record<BuildingId, number>> = {};
     for (const [id, n] of Object.entries(raw.levels)) if (isBuildingId(id) && count(n) > 0) levels[id as BuildingId] = Math.min(LEVEL_MAX, count(n));

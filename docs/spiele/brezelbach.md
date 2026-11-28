@@ -17,7 +17,7 @@ Brezelbach ist schon die Welt von Marktplatz und Narrenhof ([`marktplatz.md`](ma
 | Thema und Name | **„Brezelbach blüht“**, Untertitel „der Emoji-Clicker von Brett & Blatt“ (aus zehn Varianten gewählt, Taverne als Alternative verworfen; die Taverne wird Gebäude 8). |
 | Währung | **Brezeln 🥨** im eigenen Vorrat („Backstube“). Klar getrennt von den Brezeln *in* einer Marktplatz- oder Narrenhof-Partie, die nur dort gelten. |
 | Bauart | **Plattform-Schicht, kein Spiel:** kein `GameModule`, sondern eine eigene Seite `#/brezelbach`, Stand im Spielerpass. Keine Arbeit in den Spielen; die Gutschrift entsteht im Rekorder. |
-| Kinderregeln | Alle vier: **keine Zufallskisten** (kein Glücksspiel, keine Casino-Begriffe), **Ertrag in Abwesenheit begrenzt** (höchstens 8 Stunden), **keine Strafen und keine Mahnungen** (nichts verfällt, keine Benachrichtigungen), **Tagesration** für erspielte Backzeit. |
+| Kinderregeln | Alle vier: **keine Zufallskisten** (kein Glücksspiel, keine Casino-Begriffe), **Ertrag in Abwesenheit begrenzt** (seit 28.11.2026 #943: die Öfen kühlen ab – 15 Minuten voll, dann je 15 Minuten 75, 50, 25 %, danach kalt; Angestellte verlängern die volle Phase bis 48 Stunden; vorher höchstens 8 Stunden voll), **keine Strafen und keine Mahnungen** (nichts verfällt, keine Benachrichtigungen), **Tagesration** für erspielte Backzeit. |
 | Abgleich | **Zähler je Gerät**, nur wachsend; der Stand ist die Summe (Abschnitt 8). |
 | Gebäude | **Eigene Gebäude mit eigenen Zahlen** (Abschnitt 4), keine Übernahme der Tabelle des Originals: Deren 16 Gebäude entsprechen in Reihenfolge, Grundkosten und Produktion genau der Gebäudeliste von *Cookie Clicker*. Die Mechanik (Klicken, Gebäude, steigende Preise) ist Genre-Standard und bleibt. |
 | Formel | Vorschlag aus Abschnitt 5 gilt als Ausgangswert, Feinabstimmung nach dem Probelauf. |
@@ -128,7 +128,7 @@ Erledigt am 26.11.2026, siehe Abschnitt 2.
 
 1. **G1 – Gemalte Bilder** ([#827](https://github.com/ichthys2k/brett-und-blatt/issues/827)): Backstube als Kulisse, Brezel und Laugenbrezel, 14 Gebäude; Auswahl über den Kontaktbogen.
 2. **E1 – Logikpaket `packages/brezelbach`:** reines JSON, reine Funktionen (`tick`, `click`, `buy`, `priceOf`, `production`, `rewardFor`, `sanitize`), Gebäudetabelle aus Abschnitt 4, Vitest.
-3. **E2 – Seite `#/brezelbach`:** mit den Bildern aus G1, Brezel schlingen, Gebäude, Produktion, Ertrag seit dem letzten Besuch (höchstens 8 Stunden), Kachel auf der Startseite statt externem Link.
+3. **E2 – Seite `#/brezelbach`:** mit den Bildern aus G1, Brezel schlingen, Gebäude, Produktion, Ertrag seit dem letzten Besuch (seit #943 mit abkühlenden Öfen), Kachel auf der Startseite statt externem Link.
 4. **E3 – Pass-Block `brezelbach`:** Abgleich zwischen Geräten, je Pass eigenes Dorf.
 5. **E4 – Belohnung im Rekorder** mit Band in der Siegerehrung.
 

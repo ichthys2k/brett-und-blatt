@@ -835,3 +835,9 @@
   border-radius: var(--kns-radius);
   background: var(--color-surface);
 }
+
+:root[data-shell='console'] .bzb-stock-oven {
+  margin: 0;
+  font-size: var(--kns-text-s);
+  opacity: 0.85;
+}

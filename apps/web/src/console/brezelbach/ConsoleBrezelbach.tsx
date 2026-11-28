@@ -19,7 +19,8 @@ import {
   BUILDINGS,
   CITY_RANKS,
   GUILDS,
-  OFFLINE_CAP_SECONDS,
+  staffInfo,
+  staffLevel,
   ACHIEVEMENTS,
   CRIB_FIGURES,
   RESIDENTS,
@@ -223,6 +224,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const clicks = totalClicks(state);
   const perClick = clickValue(state, now);
   const book = bakeBook(state, now);
+  const staff = staffInfo(staffLevel(state));
+  const ovenText = `Ohne dich glühen die Öfen ${formatDuration(staff.fullMs / 1000)} voll, dann kühlen sie ab${staff.level > 0 ? ` (${staff.name})` : ''}.`;
   const shareOf = new Map(book.perBuilding.map((r) => [r.id, r.share]));
 
   const knead = () => {
@@ -374,8 +377,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
           {away && (
             <KnsBanner className="bzb-away" tone="success" title={`Während du weg warst: +${formatPretzels(away.gained)} 🥨`} onClose={() => setAway(null)}>
               {away.capped
-                ? `Deine Backstube hat ${formatDuration(OFFLINE_CAP_SECONDS)} lang gebacken – länger backen die Öfen ohne dich nicht.`
-                : `Deine Backstube hat ${formatDuration(away.seconds)} lang gebacken.`}
+                ? `Deine Öfen haben ${formatDuration(away.seconds)} lang gebacken, dann sind sie erkaltet. Jetzt glühen sie wieder.`
+                : `Deine Öfen haben ${formatDuration(away.seconds)} lang gebacken.`}
             </KnsBanner>
           )}
 
@@ -421,6 +424,9 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               <p className="bzb-stock-label">Vorrat in der Backstube</p>
               <p className="bzb-stock-value" aria-label={`${formatPretzels(stock)} Brezeln`}>
                 <LiveStockText state={state} device={device} /> <span aria-hidden="true">🥨</span>
+              </p>
+              <p className="bzb-stock-oven">
+                <span aria-hidden="true">🔥</span> {ovenText}
               </p>
               <p className="bzb-stock-rate">{rate > 0 ? `${formatRate(rate)} aus deinen Öfen` : 'Noch backt kein Ofen – schling Brezeln und kauf eine Teigschüssel.'}</p>
             </div>

@@ -1,5 +1,6 @@
 import { GUILDS } from './buildings';
-import { OFFLINE_CAP_SECONDS, balance, boostUntil, guildDayUntil, guildProduction, ledgersOf, production, tick, type BrezelbachState } from './state';
+import { awayBoundaries, awayFactorAt, awayTotalMs } from './away';
+import { balance, boostUntil, guildDayUntil, guildProduction, ledgersOf, production, staffLevel, tick, type BrezelbachState } from './state';
 
 /*
  * Anzeige des Vorrats „in Echtzeit“ (#850): Die Oberfläche soll den Vorrat flüssig wachsen lassen, ohne den Stand jede
@@ -24,17 +25,19 @@ export function liveStock(state: BrezelbachState, deviceId: string, now: number)
   const t = tick(state, deviceId, now);
   const base = balance(state) + t.gained;
   const last = ledgersOf(state).reduce((max, l) => Math.max(max, l.lastTick), 0);
-  // Ohne Uhr (noch nie gebacken) oder über der Obergrenze der Abwesenheit wächst nichts, bis die Seite gutschreibt.
-  if (last <= 0 || t.capped) return { at: now, base, rate: 0, until: Infinity };
+  // Ohne Uhr (noch nie gebacken) oder bei erkalteten Öfen (#943) wächst nichts, bis die Seite gutschreibt.
+  const level = staffLevel(state);
+  const gap = now - last;
+  if (last <= 0 || gap >= awayTotalMs(level)) return { at: now, base, rate: 0, until: Infinity };
   const perGuild = guildProduction(state);
-  let until = last + OFFLINE_CAP_SECONDS * 1000;
+  let until = last + (awayBoundaries(level).find((b) => b > gap) ?? awayTotalMs(level));
   for (const g of GUILDS) {
     const end = guildDayUntil(state, g.id);
     if (perGuild[g.id] > 0 && end > now) until = Math.min(until, end);
   }
   const glow = boostUntil(state, 'glow');
   if (glow > now) until = Math.min(until, glow);
-  return { at: now, base, rate: production(state, now), until: Math.max(until, now) };
+  return { at: now, base, rate: production(state, now) * awayFactorAt(level, gap), until: Math.max(until, now) };
 }
 
 /** Wert der Geraden zum Zeitpunkt `now` (nicht über `until` hinaus). */
