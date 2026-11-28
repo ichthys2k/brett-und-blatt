@@ -129,3 +129,23 @@ export function saveBulk(amount: BulkChoice): void {
     // Speicher gesperrt: die Wahl gilt nur bis zum Neuladen.
   }
 }
+
+/** Glöckchen, wenn eine goldene Brezel erscheint (#925); je Gerät, Standard an. */
+export const BREZELBACH_GOLDEN_SOUND_KEY = 'brett-und-blatt:brezelbach-goldton';
+
+export function goldenSoundEnabled(): boolean {
+  try {
+    return window.localStorage.getItem(BREZELBACH_GOLDEN_SOUND_KEY) !== 'aus';
+  } catch {
+    return true;
+  }
+}
+
+export function setGoldenSoundEnabled(on: boolean): void {
+  try {
+    if (on) window.localStorage.removeItem(BREZELBACH_GOLDEN_SOUND_KEY);
+    else window.localStorage.setItem(BREZELBACH_GOLDEN_SOUND_KEY, 'aus');
+  } catch {
+    // Speicher gesperrt: die Wahl gilt nur bis zum Neuladen.
+  }
+}

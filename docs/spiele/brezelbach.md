@@ -95,7 +95,7 @@ So bleiben auch die Minigames des Originals verbunden: Tic-Tac-Toe (Strategie & 
 
 **Brezel-Legenden** als Texte (ausdrücklich als *Sage* bzw. *Legende* bezeichnet): Die Brezelform soll auf Mönche zurückgehen und an zum Gebet verschränkte Arme erinnern (Fastengebäck) – Text beim Kloster. Die Uracher Brezelsage: Ein Bäcker konnte sich retten, wenn er ein Gebäck erfand, „durch das die Sonne dreimal scheint“ – Auftrag des Ausrufers.
 
-**Erweiterungen vom 27.11.2026 (#876–#883):** Klick-Verbesserungen und Klickwert, Mehrfachkauf, Backbuch, rund 100 Stempel mit Salzglanz (+1 % je Stempel), Jubiläumsfeste nach der Residenzstadt (+10 % je Jubiläum) mit Siegeln und sechs dauerhaften Privilegien, die goldene Brezel (feste Wirkung, höchstens 6 je Tag, kein Countdown), schwebende Zahlen und die Bonusleiste der Zunfttage. Einzelheiten und Dateien: `docs/CHRONIK.md`.
+**Erweiterungen vom 27.11.2026 (#876–#883):** Klick-Verbesserungen und Klickwert, Mehrfachkauf, Backbuch, rund 100 Stempel mit Salzglanz (+1 % je Stempel), Jubiläumsfeste nach der Residenzstadt (+10 % je Jubiläum) mit Siegeln und sechs dauerhaften Privilegien, die goldene Brezel (höchstens 6 je Tag, kein Countdown; seit #925 vier Wirkungen in fester Reihenfolge: Goldsegen, Ofenglut, Flinke Hände, Zunftsegen, mit Hinweiston), schwebende Zahlen und die Bonusleiste der Zunfttage. Einzelheiten und Dateien: `docs/CHRONIK.md`.
 
 ## 5. Belohnung: Spielen bringt Backzeit
 

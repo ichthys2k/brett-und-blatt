@@ -8,6 +8,7 @@ import { TREATS, TREAT_BITS, TREAT_PERCENT, treatById, type Treat } from './trea
 import { eventFor } from './events';
 import { SANTA_MAX, santaPercent, santaStep } from './santa';
 import { CRIB_BITS, CRIB_FIGURES, CRIB_PERCENT } from './crib';
+import { BOOST_FACTOR, GOLDEN_BOOSTS, extendBoost, type GoldenBoost } from './boosts';
 
 /*
  * Stand von Brezelbach als reines JSON und reine Funktionen (#822). Kein Bildschirm, keine Uhr, kein Speicher:
@@ -86,6 +87,8 @@ export interface DeviceLedger {
   days: Record<string, DayLog>;
   /** Ende des Zunfttags je Zunft (ms), von diesem Gerät ausgelöst (#834); fehlt, wenn keiner lief. */
   guildUntil?: Partial<Record<GuildId, number>>;
+  /** Ende der Schübe der goldenen Brezel je Art (ms, #925), von diesem Gerät ausgelöst; fehlt, wenn keiner lief. */
+  goldenUntil?: Partial<Record<GoldenBoost, number>>;
   /** Auf diesem Gerät gekaufte Verbesserungen (#835): Kennung → 1; fehlt, wenn keine. */
   upgrades?: Record<string, number>;
   /** Übernommene Spielstände des alten Emoji Clickers (#847): Kennungen; fehlt, wenn keiner. */
@@ -139,6 +142,7 @@ function withLedger(state: BrezelbachState, deviceId: string): { next: Brezelbac
     bought: { ...old.bought },
     days: Object.fromEntries(Object.entries(old.days).map(([day, log]) => [day, { ...log, games: { ...log.games } }])),
     ...(old.guildUntil ? { guildUntil: { ...old.guildUntil } } : {}),
+    ...(old.goldenUntil ? { goldenUntil: { ...old.goldenUntil } } : {}),
     ...(old.upgrades ? { upgrades: { ...old.upgrades } } : {}),
     ...(old.herald ? { herald: [...old.herald] } : {}),
     ...(old.imports ? { imports: [...old.imports] } : {}),
@@ -185,6 +189,7 @@ function startEra(ledger: DeviceLedger, rank: number): void {
   ledger.bought = {};
   delete ledger.upgrades;
   delete ledger.guildUntil;
+  delete ledger.goldenUntil;
   if (rank > 0) ledger.rank = rank;
   else delete ledger.rank;
 }
@@ -319,7 +324,31 @@ export function guildDayUntil(state: BrezelbachState, guild: GuildId): number {
  */
 export function production(state: BrezelbachState, now?: number): number {
   const perGuild = guildProduction(state);
-  return GUILDS.reduce((sum, g) => sum + perGuild[g.id] * (now !== undefined && guildDayUntil(state, g.id) > now ? GUILD_DAY_FACTOR : 1), 0);
+  const sum = GUILDS.reduce((total, g) => total + perGuild[g.id] * (now !== undefined && guildDayUntil(state, g.id) > now ? GUILD_DAY_FACTOR : 1), 0);
+  return sum * (now !== undefined ? boostFactor(state, 'glow', now) : 1);
+}
+
+/** Bis wann läuft ein Schub der goldenen Brezel (#925, ms, über alle Geräte); 0, wenn nie. */
+export function boostUntil(state: BrezelbachState, kind: GoldenBoost): number {
+  return ledgers(state).reduce((max, l) => Math.max(max, l.goldenUntil?.[kind] ?? 0), 0);
+}
+
+/** Faktor eines Schubs zum Zeitpunkt `now` (1, wenn er nicht läuft). */
+export function boostFactor(state: BrezelbachState, kind: GoldenBoost, now: number): number {
+  return boostUntil(state, kind) > now ? BOOST_FACTOR[kind] : 1;
+}
+
+/** Startet oder verlängert einen Schub der goldenen Brezel auf diesem Gerät (#925). */
+export function startBoost(state: BrezelbachState, deviceId: string, kind: GoldenBoost, now: number): BrezelbachState {
+  const until = extendBoost(kind, boostUntil(state, kind), now);
+  const { next, ledger } = withLedger(state, deviceId);
+  ledger.goldenUntil = { ...(ledger.goldenUntil ?? {}), [kind]: Math.max(ledger.goldenUntil?.[kind] ?? 0, until) };
+  return next;
+}
+
+/** Alle Schübe, die gerade laufen, mit ihrem Ende (für Anzeige und Live-Vorrat). */
+export function runningBoosts(state: BrezelbachState, now: number): { kind: GoldenBoost; until: number }[] {
+  return GOLDEN_BOOSTS.map((kind) => ({ kind, until: boostUntil(state, kind) })).filter((b) => b.until > now);
 }
 
 /** Preis für die nächsten `amount` Stück einer Art (geometrische Reihe mit `PRICE_GROWTH`). */
@@ -379,7 +408,8 @@ export function clickValue(state: BrezelbachState, now?: number): number {
     base *= u.clickBase ?? 1;
     percent += u.clickPercent ?? 0;
   }
-  return base + (percent > 0 ? (production(state, now) * percent) / 100 : 0);
+  const value = base + (percent > 0 ? (production(state, now) * percent) / 100 : 0);
+  return value * (now !== undefined ? boostFactor(state, 'hands', now) : 1);
 }
 
 /** Eine Brezel schlingen. Mit `now` zählen laufende Zunfttage beim Klickwert mit. */
@@ -413,13 +443,21 @@ export function tick(state: BrezelbachState, deviceId: string, now: number): Tic
   if (last <= 0 || now <= last) return { state: next, gained: 0, seconds: 0, capped: false };
   const elapsed = (now - last) / 1000;
   const seconds = Math.min(elapsed, OFFLINE_CAP_SECONDS);
-  // Zunfttage zählen nur, soweit sie in die gutgeschriebene Zeitspanne fallen.
+  // Zunfttage und die Ofenglut (#925) zählen nur, soweit sie in die gutgeschriebene Zeitspanne fallen: Die Spanne wird an
+  // jedem Ende geteilt, in jedem Stück gilt ein fester Ertrag.
   const end = last + seconds * 1000;
   const perGuild = guildProduction(state);
-  const gained = GUILDS.reduce((sum, g) => {
-    const boosted = Math.max(0, Math.min(end, guildDayUntil(state, g.id)) - last) / 1000;
-    return sum + perGuild[g.id] * (seconds + (GUILD_DAY_FACTOR - 1) * boosted);
-  }, 0);
+  const guildEnds = GUILDS.map((g) => guildDayUntil(state, g.id));
+  const glowEnd = boostUntil(state, 'glow');
+  const cuts = [...new Set([last, end, glowEnd, ...guildEnds].filter((t) => t >= last && t <= end))].sort((a, b) => a - b);
+  let gained = 0;
+  for (let i = 0; i + 1 < cuts.length; i++) {
+    const from = cuts[i]!;
+    const to = cuts[i + 1]!;
+    const mid = (from + to) / 2;
+    const rate = GUILDS.reduce((sum, g, k) => sum + perGuild[g.id] * (guildEnds[k]! > mid ? GUILD_DAY_FACTOR : 1), 0) * (glowEnd > mid ? BOOST_FACTOR.glow : 1);
+    gained += (rate * (to - from)) / 1000;
+  }
   ledger.earned += gained;
   return { state: next, gained, seconds, capped: elapsed > OFFLINE_CAP_SECONDS };
 }

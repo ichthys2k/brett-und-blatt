@@ -32,6 +32,13 @@ import {
   canRise,
   hasImported,
   importStart,
+  GOLDEN_EFFECTS,
+  GOLDEN_EFFECT_INFO,
+  BOOST_FACTOR,
+  BOOST_MS,
+  runningBoosts,
+  nextGoldenEffect,
+  type GoldenEffect,
   parseEmojiClickerSave,
   dayKey,
   eraEarned,
@@ -66,7 +73,7 @@ import { deviceCounterId } from '../../lib/deviceCounter';
 import { passSyncSoon } from '../../lib/playerPass';
 import { sound } from '../../lib/sound';
 import type { BulkChoice } from '../../lib/brezelbachStore';
-import { loadBrezelbach, loadBulk, loadSeenAchievements, saveBulk, saveSeenAchievements, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
+import { goldenSoundEnabled, loadBrezelbach, loadBulk, loadSeenAchievements, saveBulk, saveSeenAchievements, setGoldenSoundEnabled, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
 import { guildForGame } from '../../lib/brezelbachGuilds';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
@@ -147,7 +154,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   // Klänge (#838): vorhandene aus dem Katalog. Keine Musik: Brezelbach spielt standardmäßig keinen Soundtrack.
   const lastPop = useRef(0);
   const golden = useGoldenPretzel(state, !embedded);
-  const [goldenGot, setGoldenGot] = useState<number | null>(null);
+  const [goldenGot, setGoldenGot] = useState<{ effect: GoldenEffect; pretzels: number; guild?: string } | null>(null);
+  const [goldenSound, setGoldenSound] = useState(goldenSoundEnabled);
 
   // Beim Öffnen den Ertrag seit dem letzten Besuch gutschreiben, danach jede Sekunde.
   useEffect(() => {
@@ -239,15 +247,15 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const takeGolden = () => {
     // Vorher die laufende Sekunde gutschreiben, damit der Wert zum aktuellen Ertrag passt.
     updateBrezelbach((s) => tick(s, device, Date.now()).state);
-    let pretzels = 0;
+    let got: ReturnType<typeof claimGolden> | null = null;
     updateBrezelbach((s) => {
-      const r = claimGolden(s, device, Date.now());
-      pretzels = r.pretzels;
-      return r.state;
+      got = claimGolden(s, device, Date.now());
+      return got.state;
     });
     golden.take();
-    if (pretzels > 0) {
-      setGoldenGot(pretzels);
+    const r = got as ReturnType<typeof claimGolden> | null;
+    if (r?.effect) {
+      setGoldenGot({ effect: r.effect, pretzels: r.pretzels, ...(r.guild ? { guild: GUILDS.find((g) => g.id === r.guild)?.name ?? '' } : {}) });
       sound.play('poker-call');
       passSyncSoon(5000);
     }
@@ -326,6 +334,16 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
 
   // Zunfttage (#834): laufende, mit Restzeit und den Gebäuden der Zunft.
   const guildDays = GUILDS.map((guild) => ({ guild, left: guildDayUntil(state, guild.id) - now, buildings: BUILDINGS.filter((b) => b.guild === guild.id) })).filter((g) => g.left > 0);
+  // Schübe der goldenen Brezel (#925): Ofenglut und Flinke Hände mit Restzeit.
+  const boosts = runningBoosts(state, now).map(({ kind, until }) => ({
+    id: kind,
+    name: GOLDEN_EFFECT_INFO[kind].name,
+    factor: BOOST_FACTOR[kind],
+    left: until - now,
+    total: BOOST_MS[kind],
+    text: `${GOLDEN_EFFECT_INFO[kind].name}: ${kind === 'glow' ? 'alle Gebäude backen' : 'jede Brezel zählt'} ${BOOST_FACTOR[kind]}-fach, noch ${formatDuration((until - now) / 1000)}`,
+  }));
+  const nextEffect = nextGoldenEffect(state, now);
   // Verbesserungen (#835): freigeschaltete, noch nicht gekaufte, die günstigsten zuerst.
   const upgrades = UPGRADES.filter((u) => upgradeAvailable(state, u)).sort((a, b) => upgradeCost(state, a) - upgradeCost(state, b));
   const privilegeSeals = seals(state);
@@ -360,8 +378,13 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
           )}
 
           {goldenGot !== null && (
-            <KnsBanner className="bzb-away" tone="success" title={`Goldene Brezel! +${formatPretzels(goldenGot)} 🥨`} onClose={() => setGoldenGot(null)}>
-              Fünf Minuten Backzeit sofort im Vorrat.
+            <KnsBanner
+              className="bzb-away"
+              tone="success"
+              title={goldenGot.effect === 'gift' ? `Goldsegen! +${formatPretzels(goldenGot.pretzels)} 🥨` : `Goldene Brezel: ${GOLDEN_EFFECT_INFO[goldenGot.effect].name}!`}
+              onClose={() => setGoldenGot(null)}
+            >
+              {goldenGot.effect === 'guild' ? `Die ${goldenGot.guild} feiern einen Zunfttag: Ihre Gebäude backen doppelt.` : GOLDEN_EFFECT_INFO[goldenGot.effect].text}
             </KnsBanner>
           )}
 
@@ -391,7 +414,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
 
           <section className="bzb-bakery" aria-label="Backstube">
             <BrezelbachArt kind="backdrop" event={seasonEvent} />
-            <BonusBar days={guildDays} />
+            <BonusBar days={guildDays} boosts={boosts} />
             <div className="bzb-stock">
               <p className="bzb-stock-label">Vorrat in der Backstube</p>
               <p className="bzb-stock-value" aria-label={`${formatPretzels(stock)} Brezeln`}>
@@ -419,7 +442,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                 Antippen: Brezel schlingen
               </span>
             </button>
-            <GoldenPretzel slot={golden.slot} onTake={takeGolden} />
+            <GoldenPretzel slot={golden.slot} onTake={takeGolden} label={`${GOLDEN_EFFECT_INFO[nextEffect].name} – ${GOLDEN_EFFECT_INFO[nextEffect].text}`} />
             <p className="bzb-clicks">
               {clicks === 1 ? '1 Brezel geschlungen' : `${formatPretzels(clicks)} Brezeln geschlungen`}
               {perClick > 1 ? ` · +${formatPretzels(perClick)} je Brezel` : ''}
@@ -657,6 +680,23 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                 Spielstand übernehmen
               </KnsButton>
             </div>
+          </KnsSection>
+
+          <KnsSection title="Goldene Brezel" hint="Ab und zu liegt eine goldene Brezel in der Backstube – höchstens sechs am Tag. Wer eine verpasst, verliert nichts.">
+            <KnsList>
+              {GOLDEN_EFFECTS.map((effect) => (
+                <KnsListItem key={effect} title={`${GOLDEN_EFFECT_INFO[effect].name}${effect === nextEffect ? ' · als Nächstes' : ''}`} meta={GOLDEN_EFFECT_INFO[effect].text} />
+              ))}
+            </KnsList>
+            <KnsToggleRow
+              label="Glöckchen, wenn eine goldene Brezel erscheint"
+              hint="Ein leiser Klang, damit du sie auch hörst."
+              checked={goldenSound}
+              onChange={(on) => {
+                setGoldenSoundEnabled(on);
+                setGoldenSound(on);
+              }}
+            />
           </KnsSection>
 
           <KnsSection title="Jahreszeiten-Events" hint="Zum 1. Advent beginnt die Weihnachtsbäckerei, zu Dreikönig endet sie.">

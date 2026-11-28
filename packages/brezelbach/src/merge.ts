@@ -1,4 +1,5 @@
 import { BUILDINGS, GUILDS, type GuildId } from './buildings';
+import { GOLDEN_BOOSTS, type GoldenBoost } from './boosts';
 import { CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, createBrezelbach, pruneDays, pruneHerald, pruneXmas, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
 
 /*
@@ -83,6 +84,11 @@ function mergeLedger(a: DeviceLedger | undefined, b: DeviceLedger | undefined): 
     const t = Math.max(a.guildUntil?.[g.id] ?? 0, b.guildUntil?.[g.id] ?? 0);
     if (t > 0) guildUntil[g.id] = t;
   }
+  const goldenUntil: Partial<Record<GoldenBoost, number>> = {};
+  for (const kind of GOLDEN_BOOSTS) {
+    const t = Math.max(a.goldenUntil?.[kind] ?? 0, b.goldenUntil?.[kind] ?? 0);
+    if (t > 0) goldenUntil[kind] = t;
+  }
   const upgrades: Record<string, number> = {};
   for (const id of new Set([...Object.keys(a.upgrades ?? {}), ...Object.keys(b.upgrades ?? {})])) upgrades[id] = 1;
   const kept = mergeKept(a.kept, b.kept);
@@ -95,6 +101,7 @@ function mergeLedger(a: DeviceLedger | undefined, b: DeviceLedger | undefined): 
     ...(rankA > 0 ? { rank: rankA } : {}),
     ...(kept ? { kept } : {}),
     ...(Object.keys(guildUntil).length > 0 ? { guildUntil } : {}),
+    ...(Object.keys(goldenUntil).length > 0 ? { goldenUntil } : {}),
     ...(Object.keys(upgrades).length > 0 ? { upgrades } : {}),
     earned: Math.max(a.earned, b.earned),
     spent: Math.max(a.spent, b.spent),
@@ -111,6 +118,7 @@ function structuredCloneLedger(l: DeviceLedger): DeviceLedger {
     bought: { ...l.bought },
     days: Object.fromEntries(Object.entries(l.days).map(([day, log]) => [day, { ...log, games: { ...log.games } }])),
     ...(l.guildUntil ? { guildUntil: { ...l.guildUntil } } : {}),
+    ...(l.goldenUntil ? { goldenUntil: { ...l.goldenUntil } } : {}),
     ...(l.upgrades ? { upgrades: { ...l.upgrades } } : {}),
     ...(l.herald ? { herald: [...l.herald] } : {}),
     ...(l.imports ? { imports: [...l.imports] } : {}),

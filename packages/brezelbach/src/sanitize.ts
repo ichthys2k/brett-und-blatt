@@ -5,6 +5,7 @@ import { isPrivilegeId } from './privileges';
 import { TREAT_BITS } from './treats';
 import { SANTA_MAX } from './santa';
 import { CRIB_BITS } from './crib';
+import { GOLDEN_BOOSTS, type GoldenBoost } from './boosts';
 import { CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, STATE_VERSION, createBrezelbach, pruneDays, pruneHerald, pruneXmas, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
 
 /*
@@ -59,6 +60,11 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
     const until: Partial<Record<GuildId, number>> = {};
     for (const g of GUILDS) if (amount(raw.guildUntil[g.id]) > 0) until[g.id] = amount(raw.guildUntil[g.id]);
     if (Object.keys(until).length > 0) ledger.guildUntil = until;
+  }
+  if (isRecord(raw.goldenUntil)) {
+    const until: Partial<Record<GoldenBoost, number>> = {};
+    for (const kind of GOLDEN_BOOSTS) if (amount(raw.goldenUntil[kind]) > 0) until[kind] = amount(raw.goldenUntil[kind]);
+    if (Object.keys(until).length > 0) ledger.goldenUntil = until;
   }
   if (isRecord(raw.upgrades)) {
     const ups: Record<string, number> = {};

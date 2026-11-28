@@ -1,5 +1,5 @@
 import { GUILDS } from './buildings';
-import { OFFLINE_CAP_SECONDS, balance, guildDayUntil, guildProduction, ledgersOf, production, tick, type BrezelbachState } from './state';
+import { OFFLINE_CAP_SECONDS, balance, boostUntil, guildDayUntil, guildProduction, ledgersOf, production, tick, type BrezelbachState } from './state';
 
 /*
  * Anzeige des Vorrats „in Echtzeit“ (#850): Die Oberfläche soll den Vorrat flüssig wachsen lassen, ohne den Stand jede
@@ -32,6 +32,8 @@ export function liveStock(state: BrezelbachState, deviceId: string, now: number)
     const end = guildDayUntil(state, g.id);
     if (perGuild[g.id] > 0 && end > now) until = Math.min(until, end);
   }
+  const glow = boostUntil(state, 'glow');
+  if (glow > now) until = Math.min(until, glow);
   return { at: now, base, rate: production(state, now), until: Math.max(until, now) };
 }
 

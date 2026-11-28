@@ -502,6 +502,15 @@
   min-width: 0;
 }
 
+/* Schübe der goldenen Brezel in der Bonusleiste (#925) */
+:root[data-shell='console'] .bzb-bonus-gold {
+  border-color: color-mix(in srgb, #d4a017 60%, var(--color-line));
+}
+
+:root[data-shell='console'] .bzb-bonus-gold .bzb-bonus-fill {
+  background: #d4a017;
+}
+
 /* Goldene Brezel (#883) */
 :root[data-shell='console'] .bzb-bakery > .bzb-golden {
   position: absolute;
