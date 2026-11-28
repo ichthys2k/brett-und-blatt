@@ -56,9 +56,9 @@ Neben dem Dorf bekommt jeder Pass einen **Hof** mit Beeten, Bienen und Hühnern:
 | H1 ✅ | Paket `packages/hof`: Beete, Säen, Wasser, Wachstum, Ernte, Tests (28.11.2026, #988; nur Logik, noch keine Seite) |
 | H2 ✅ | Seite `#/hof`, Wasser aus Partien, Pass-Speicher und Abgleich (28.11.2026, #988) |
 | H3 ✅ | Kreuzen und Album (28.11.2026, #988); Stempel dazu in H4b |
-| H4 | Verbindung zu Brezelbach (Zutaten, Feste, Bewohner) und Abstimmung der Obergrenze |
+| H4 ✅ | Verbindung zu Brezelbach (28.11.2026, #988): Rezepte als Gebäude-Bonus, Erntegaben, Maibaum-Girlanden, Bewohner-Hilfen, sechs Hof-Stempel im Stempelbuch. Obergrenze: höchstens +20 % je Gebäudeart (`HOF_BOOST_CAP`, nur das beste Rezept zählt) und höchstens +6 % am Maibaum – deutlich unter den ursprünglich erwogenen +50 %; Brezelbach bleibt das Hauptspiel |
 | H5 ✅ | Mühle, Bienenhaus, Hühnerstall (28.11.2026, #988): Stationen mit festen Aufträgen, Mehl, Honig und Eier ersetzen beim Kochen fehlende Ernte |
-| H6 | Gemalte Bilder, Klänge, Musik |
+| H6 | Gemalte Bilder, Klänge, Musik – wartet auf die Gemini-Ausgabengrenze (Bilder) und Cornelius' Auswahl (Klänge) |
 | später | Weg B: Partie-Spiel „Klostergarten“ mit gemeinsamem Pflanzen-Album |
 
 ## 8. Offene Fragen an Cornelius
