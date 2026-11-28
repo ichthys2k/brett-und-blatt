@@ -6,7 +6,7 @@
 export type Handedness = 'right' | 'left';
 export type Posture = 'sitting' | 'standing';
 
-const KEYS = { hand: 'brett-und-blatt-xr-haendigkeit', posture: 'brett-und-blatt-xr-haltung', collapsed: 'brett-und-blatt-xr-fenster-zu', wrist: 'brett-und-blatt-xr-handgelenk-menue', perf: 'brett-und-blatt-xr-leistung', ambience: 'brett-und-blatt-xr-raumklang', move: 'brett-und-blatt-xr-bewegen', turn: 'brett-und-blatt-xr-drehen', vignette: 'brett-und-blatt-xr-vignette' } as const;
+const KEYS = { hand: 'brett-und-blatt-xr-haendigkeit', posture: 'brett-und-blatt-xr-haltung', collapsed: 'brett-und-blatt-xr-fenster-zu', wrist: 'brett-und-blatt-xr-handgelenk-menue', perf: 'brett-und-blatt-xr-leistung', ambience: 'brett-und-blatt-xr-raumklang', move: 'brett-und-blatt-xr-bewegen', turn: 'brett-und-blatt-xr-drehen', vignette: 'brett-und-blatt-xr-vignette', tableTalk: 'brett-und-blatt-xr-tischgespraech' } as const;
 
 function read(key: string): string | null {
   try {
@@ -74,6 +74,15 @@ let ambience = read(KEYS.ambience) !== 'aus';
 let moveMode: MoveMode = read(KEYS.move) === 'stufenlos' ? 'smooth' : 'teleport';
 let turnMode: TurnMode = read(KEYS.turn) === 'stufenlos' ? 'smooth' : 'snap';
 let vignette = read(KEYS.vignette) !== 'aus';
+let tableTalk = read(KEYS.tableTalk) === 'an';
+
+/** Tischgespräch (T6, #913): Stimmen von anderen Tischen nur als Murmeln. Standard aus (ganzer Raum). */
+export const isTableTalk = (): boolean => tableTalk;
+export function setTableTalk(next: boolean): void {
+  tableTalk = next;
+  write(KEYS.tableTalk, next ? 'an' : 'aus');
+  notify();
+}
 
 /** Bewegen in der Brille (T2, #909): Teleport (Standard, verträglich) oder stufenlos gehen. */
 export type MoveMode = 'teleport' | 'smooth';

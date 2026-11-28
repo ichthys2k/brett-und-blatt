@@ -1,6 +1,6 @@
 # VR-Taverne – begehbare Taverne mit Körpern, Physik und offenen Tischen
 
-Stand 28.11.2026 (T0 und T1 auf `main`, T0 bis T4 auf `main`, T5 umgesetzt und in Prüfung; Plattformen ergänzt) · Vorhaben [#906](https://github.com/ichthys2k/brett-und-blatt/issues/906) · Vorgänger: #333, #340, #358, #368, #379 · Doku der heutigen App: [`docs/vr.md`](../vr.md)
+Stand 28.11.2026 (T0 und T1 auf `main`, T0 bis T5 auf `main`, T6 umgesetzt und in Prüfung; Plattformen ergänzt) · Vorhaben [#906](https://github.com/ichthys2k/brett-und-blatt/issues/906) · Vorgänger: #333, #340, #358, #368, #379 · Doku der heutigen App: [`docs/vr.md`](../vr.md)
 
 ## Wunsch (Cornelius, 28.11.2026)
 
@@ -136,6 +136,7 @@ Reihenfolge: T0 → T1 → T2 → T3 → T4 → T5 → T6 → T7; T8 (Recherche)
 - Mund bewegt sich mit der Lautstärke, Sprech-Anzeige über dem Kopf.
 - Bestehende Regeln bleiben: Sprache nur nach Freigabe, Melden, Stummschalten (#352).
 - **Fertig, wenn:** Abstandsdämpfung und Tischgespräch funktionieren, getestet mit zwei Brillen im Nachbau.
+- **Stand (28.11.2026):** umgesetzt, Einzelheiten in [`docs/vr.md`](../vr.md) („Sprechen im Raum“). Statt Mundbewegung ein leichtes Kopfnicken (Figuren ohne Mund). Im Testbrowser nur die Tonverbindung geprüft; Klang und Pegel mit zwei Geräten prüfen.
 
 ### T7 (#914) – Physik der Spielsachen und Aufräumen
 
