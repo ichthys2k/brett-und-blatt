@@ -29,6 +29,7 @@ export * from './sourdough';
 export * from './away';
 export * from './bakery';
 export * from './hinze';
+export * from './tree';
 export * from './events';
 export * from './xmas';
 export * from './treats';

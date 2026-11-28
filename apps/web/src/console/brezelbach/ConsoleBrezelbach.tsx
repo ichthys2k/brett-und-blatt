@@ -1,14 +1,9 @@
 import {
   MAX_RANK,
-  PRIVILEGES,
-  buyPrivilege,
-  canBuyPrivilege,
-  hasPrivilege,
   jubileesOf,
   needFor,
   rankFactor,
   sealsFor,
-  seals,
   stageOf,
   upgradeCost,
   claimGolden,
@@ -33,6 +28,8 @@ import {
   canRise,
   hasImported,
   importStart,
+  KNOWLEDGE_PER_SEAL,
+  knowledgeEarned,
   residentEffectText,
   HINZE_ARRIVES,
   HINZE_STEPS,
@@ -97,6 +94,7 @@ import { BonusBar } from './BonusBar';
 import { BulkPicker } from './BulkPicker';
 import { GoldenPretzel, useGoldenPretzel } from './GoldenPretzel';
 import { VillageScene } from './VillageScene';
+import { DiscoveryTree } from './DiscoveryTree';
 import { SourdoughSection } from './SourdoughSection';
 import { AdventCalendar } from './AdventCalendar';
 import { TreatShelf } from './TreatShelf';
@@ -334,7 +332,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
     const gain = jubilee ? 10 : 25;
     const ok = await askConfirm({
       title: jubilee ? 'Jubiläumsfest feiern?' : `Zum ${nextCity?.name ?? ''} aufsteigen?`,
-      text: `Das Backen beginnt neu: Vorrat, Gebäude und Verbesserungen fangen wieder an. Dafür backt jedes Gebäude dauerhaft ${gain} % mehr. Bewohner, Stempel und Privilegien bleiben, und alle Zünfte feiern ein Brezelfest. Dafür bekommst du ${sealsFor(rank + 1)} Siegel für die Privilegien des Königs.`,
+      text: `Das Backen beginnt neu: Vorrat, Gebäude und Verbesserungen fangen wieder an. Dafür backt jedes Gebäude dauerhaft ${gain} % mehr. Bewohner, Stempel und Entdeckungen bleiben, und alle Zünfte feiern ein Brezelfest. Dafür bekommst du ${sealsFor(rank + 1)} Siegel, jedes ist ${KNOWLEDGE_PER_SEAL} Wissen für den Entdeckungsbaum wert.`,
       action: jubilee ? 'Feiern' : 'Aufsteigen',
     });
     if (!ok) return;
@@ -395,7 +393,6 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const nextEffect = nextGoldenEffect(state, now);
   // Verbesserungen (#835): freigeschaltete, noch nicht gekaufte, die günstigsten zuerst.
   const upgrades = UPGRADES.filter((u) => upgradeAvailable(state, u)).sort((a, b) => upgradeCost(state, a) - upgradeCost(state, b));
-  const privilegeSeals = seals(state);
   const boughtUpgrades = UPGRADES.filter((u) => hasUpgrade(state, u.id));
   const guildKey = guildDays.map(({ guild }) => `${guild.id}:${guildDayUntil(state, guild.id)}`).join(',');
   useEffect(() => {
@@ -550,34 +547,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
             </KnsSection>
           )}
 
-          {rank > 0 && (
-            <KnsSection title="Privilegien des Königs" hint={`Du hast ${privilegeSeals} Siegel 📜. Privilegien bleiben für immer, auch nach jedem Aufstieg.`}>
-              <KnsList className="bzb-privileges">
-                {PRIVILEGES.map((p) => {
-                  const got = hasPrivilege(state, p.id);
-                  const affordable = canBuyPrivilege(state, p.id);
-                  return (
-                    <KnsListItem
-                      key={p.id}
-                      focusId={`privilege:${p.id}`}
-                      leading={got ? '✅' : '📜'}
-                      title={p.name}
-                      meta={p.text}
-                      trailing={got ? '✅' : <span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{p.cost} 📜</span>}
-                      disabled={got || !affordable}
-                      onActivate={() => {
-                        if (updateBrezelbach((s) => buyPrivilege(s, device, p.id)) !== state) {
-                          sound.play('poker-call');
-                          passSyncSoon(5000);
-                        }
-                      }}
-                      label={got ? `${p.name}: ${p.text} – schon gekauft` : `${p.name} kaufen für ${p.cost} Siegel: ${p.text}${affordable ? '' : ' – noch zu wenig Siegel'}`}
-                    />
-                  );
-                })}
-              </KnsList>
-            </KnsSection>
-          )}
+          {(rank > 0 || knowledgeEarned(state) >= 10) && <DiscoveryTree state={state} device={device} />}
 
           {BUILDINGS.some((b) => owned(state, b.id) > 0) && (
             <KnsSection title="Dein Dorf" hint="Jedes Gebäude, das du baust, steht hier.">

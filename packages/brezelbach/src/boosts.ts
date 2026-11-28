@@ -25,7 +25,7 @@ export const BOOST_MAX_AHEAD = 3;
 export const isGoldenBoost = (value: string): value is GoldenBoost => (GOLDEN_BOOSTS as readonly string[]).includes(value);
 
 /** Neues Ende eines Schubs, wenn jetzt eine goldene Brezel dazukommt. Rein. */
-export function extendBoost(kind: GoldenBoost, currentUntil: number, now: number): number {
-  const ms = BOOST_MS[kind];
+export function extendBoost(kind: GoldenBoost, currentUntil: number, now: number, scale = 1): number {
+  const ms = BOOST_MS[kind] * scale;
   return Math.min(Math.max(now, currentUntil) + ms, now + BOOST_MAX_AHEAD * ms);
 }

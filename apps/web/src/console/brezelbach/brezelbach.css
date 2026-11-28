@@ -890,3 +890,50 @@
   font-weight: 600;
   color: var(--color-accent);
 }
+
+/* Entdeckungsbaum (#941): drei Äste nebeneinander, auf schmalen Bildschirmen untereinander */
+:root[data-shell='console'] .bzb-tree {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 31rem), 1fr));
+  gap: calc(var(--kns-u) * 2);
+  align-items: start;
+}
+
+:root[data-shell='console'] .bzb-tree-branch {
+  display: grid;
+  gap: calc(var(--kns-u));
+  min-width: 0;
+}
+
+:root[data-shell='console'] .bzb-tree-title {
+  margin: 0;
+  font-size: var(--kns-text-l);
+}
+
+/* Im Baum dürfen Name und Beschreibung umbrechen, damit drei Äste nebeneinander passen und nichts überläuft. */
+:root[data-shell='console'] .bzb-tree-branch > * {
+  min-width: 0;
+}
+
+:root[data-shell='console'] .bzb-tree .kns-list {
+  min-width: 0;
+}
+
+:root[data-shell='console'] .bzb-tree .kns-list-item,
+:root[data-shell='console'] .bzb-tree .kns-list-main,
+:root[data-shell='console'] .bzb-tree .kns-list-text {
+  min-width: 0;
+}
+
+:root[data-shell='console'] .bzb-tree .kns-list-meta,
+:root[data-shell='console'] .bzb-tree .kns-list-title {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+:root[data-shell='console'] .bzb-tree .kns-list-trailing {
+  flex-shrink: 0;
+  max-width: 7rem;
+  text-align: right;
+}

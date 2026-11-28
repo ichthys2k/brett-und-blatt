@@ -97,6 +97,8 @@ So bleiben auch die Minigames des Originals verbunden: Tic-Tac-Toe (Strategie & 
 
 **Erweiterungen vom 27.11.2026 (#876–#883):** Klick-Verbesserungen und Klickwert, Mehrfachkauf, Backbuch, rund 100 Stempel mit Salzglanz (+1 % je Stempel), Jubiläumsfeste nach der Residenzstadt (+10 % je Jubiläum) mit Siegeln und sechs dauerhaften Privilegien, die goldene Brezel (höchstens 6 je Tag, kein Countdown; seit #925 vier Wirkungen in fester Reihenfolge: Goldsegen, Ofenglut, Flinke Hände, Zunftsegen, mit Hinweiston), schwebende Zahlen und die Bonusleiste der Zunfttage. Einzelheiten und Dateien: `docs/CHRONIK.md`.
 
+**Entdeckungsbaum (#941, 28.11.2026):** Aus den Privilegien des Königs wird ein Baum mit drei Ästen (Backstube, Dorf, Zünfte), Voraussetzungen und Toren, bezahlt mit Wissen (1 je Minute Backzeit, Schreibstube im Kloster, Siegel × 50). Dazu die Öfen, die in der Abwesenheit abkühlen und durch Angestellte bis 48 Stunden heiß bleiben (#943), das Stempelbuch mit Hinze dem Kater (#939), Bewohner mit Wirkung (#926), Sauerteig und Gebäudestufen (#928), die goldene Brezel mit vier Wirkungen (#925) und die benennbare Backstube (#942).
+
 **Sauerteig und Gebäudestufen (#928, 28.11.2026):** ab 1 Mio. Brezeln reift alle 20 Stunden ein Ansatz (Topf für 3, nichts verdirbt, die erste Partie des Tages füttert +4 Std., jeder siebte zählt doppelt); Stufe *n* eines Gebäudes kostet *n* Ansätze, +3 % je Stufe, höchstens 10, bleibt beim Aufstieg.
 
 ## 5. Belohnung: Spielen bringt Backzeit

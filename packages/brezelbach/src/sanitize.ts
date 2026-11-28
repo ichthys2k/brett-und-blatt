@@ -1,7 +1,6 @@
 import { GUILDS, isBuildingId, type BuildingId, type GuildId } from './buildings';
 import { isUpgradeId } from './upgrades';
 import { MAX_ERA } from './rights';
-import { isPrivilegeId } from './privileges';
 import { TREAT_BITS } from './treats';
 import { SANTA_MAX } from './santa';
 import { CRIB_BITS } from './crib';
@@ -9,6 +8,7 @@ import { GOLDEN_BOOSTS, type GoldenBoost } from './boosts';
 import { FED_DAYS_KEPT, LEVEL_MAX } from './sourdough';
 import { clampStaff } from './away';
 import { cleanBakeryName } from './bakery';
+import { REPEAT_MAX, discoveryById, isDiscoveryId } from './tree';
 import { CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, STATE_VERSION, createBrezelbach, pruneDays, pruneHerald, pruneXmas, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
 
 /*
@@ -75,6 +75,12 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
     if (name !== null) ledger.bakery = { name, at: amount(raw.bakery.at) };
   }
   if (count(raw.bookStamps) > 0) ledger.bookStamps = Math.min(100_000, count(raw.bookStamps));
+  if (amount(raw.knowledge) > 0) ledger.knowledge = amount(raw.knowledge);
+  if (isRecord(raw.discoveryLevels)) {
+    const levels: Record<string, number> = {};
+    for (const [id, n] of Object.entries(raw.discoveryLevels)) if (discoveryById(id)?.repeatable && count(n) > 0) levels[id] = Math.min(REPEAT_MAX, count(n));
+    if (Object.keys(levels).length > 0) ledger.discoveryLevels = levels;
+  }
   if (raw.namedEver === true) ledger.namedEver = true;
   if (count(raw.staff) > 0) ledger.staff = clampStaff(count(raw.staff));
   if (isRecord(raw.levels)) {
@@ -102,7 +108,7 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
   }
   if (isRecord(raw.privileges)) {
     const privileges: Record<string, 1> = {};
-    for (const [id, n] of Object.entries(raw.privileges)) if (isPrivilegeId(id) && count(n) > 0) privileges[id] = 1;
+    for (const [id, n] of Object.entries(raw.privileges)) if (isDiscoveryId(id) && !discoveryById(id)?.repeatable && count(n) > 0) privileges[id] = 1;
     if (Object.keys(privileges).length > 0) ledger.privileges = privileges;
   }
   if (count(raw.goldenCount) > 0) ledger.goldenCount = count(raw.goldenCount);
