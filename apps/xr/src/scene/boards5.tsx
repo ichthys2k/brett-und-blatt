@@ -3,8 +3,10 @@
  * dazu die Spieltafel für alle Spiele ohne eigenen Tisch. Wie überall in der VR-App: Gezeigt
  * wird nur die Sicht, anklickbar sind nur Ziele aus `legalMoves`, geschickt wird der Eintrag selbst.
  */
+import { Knockable } from './Knockable';
 import type { GameMessage } from '@brett-und-blatt/online';
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
 import { pulse } from '../haptics';
@@ -31,7 +33,7 @@ export function Tafel({ game, lines: extra }: { game: GameMessage; lines?: strin
 }
 
 /** Ein Würfel mit Augenzahl; gehaltene Würfel stehen etwas höher und leuchten. */
-function Die({ value, position, held, onPress, onGrab, tick, tumble = true }: { value: number | null; position: [number, number, number]; held?: boolean; onPress?: () => void; onGrab?: (e: GrabEvent) => void; tick?: string; tumble?: boolean }) {
+function Die({ value, position, held, onPress, onGrab, tick, tumble = true, knockId }: { value: number | null; position: [number, number, number]; held?: boolean; onPress?: () => void; onGrab?: (e: GrabEvent) => void; tick?: string; tumble?: boolean; knockId?: string }) {
   const s = 0.05;
   // Rollanimation (#389): kippt und hüpft kurz und endet flach auf dem gemeldeten Wert; reine Optik.
   const spin = useRef<Group>(null);
@@ -58,6 +60,7 @@ function Die({ value, position, held, onPress, onGrab, tick, tumble = true }: { 
   });
   return (
     <group position={[position[0], position[1] + (held ? 0.012 : 0), position[2]]} onPointerDown={onGrab ? (e) => (e.stopPropagation(), onGrab(e)) : undefined}>
+      <KnockWrap id={knockId}>
       <group ref={spin} position={[0, s / 2, 0]}>
       <group position={[0, -s / 2, 0]}>
       <mesh
@@ -77,8 +80,14 @@ function Die({ value, position, held, onPress, onGrab, tick, tumble = true }: { 
       <Tile label={value === null ? '?' : String(value)} position={[0, s + 0.0006, 0]} size={s * 0.92} background={held ? '#f6e3a8' : '#fbf5e6'} glow={Boolean(onPress)} onPress={onPress} />
       </group>
       </group>
+      </KnockWrap>
     </group>
   );
+}
+
+/** Würfel auf dem Tisch lassen sich umwerfen (T7); ohne Kennung (gehaltener Würfel) nicht. */
+function KnockWrap({ id, children }: { id?: string; children: ReactNode }) {
+  return id ? <Knockable id={id}>{children}</Knockable> : <>{children}</>;
 }
 
 /** Becher zum Würfeln (#389): greifen, schütteln, loslassen löst denselben Zug wie der Knopf aus. */
@@ -173,7 +182,7 @@ export function KniffelBoard({ game, onMove }: BoardProps) {
         {(view.dice?.values ?? [null, null, null, null, null]).map((value, i) => {
           if (grab.held?.id === i) return null;
           const move = holdMove(i);
-          return <Die key={i} value={value} position={[(i - 2) * KNIFFEL_DIE_STEP, 0, 0.05]} held={view.dice?.held[i]} tick={tick} tumble={!view.dice?.held[i]} onPress={move ? () => onMove(move) : undefined} onGrab={move ? (e) => grab.begin(i, (i - 2) * KNIFFEL_DIE_STEP, 0.05, e) : undefined} />;
+          return <Die key={i} knockId={`wuerfel-${i}`} value={value} position={[(i - 2) * KNIFFEL_DIE_STEP, 0, 0.05]} held={view.dice?.held[i]} tick={tick} tumble={!view.dice?.held[i]} onPress={move ? () => onMove(move) : undefined} onGrab={move ? (e) => grab.begin(i, (i - 2) * KNIFFEL_DIE_STEP, 0.05, e) : undefined} />;
         })}
         {roll && <RollCup position={[0.38, 0, 0.2]} onRoll={() => onMove(roll)} />}
         {roll && <Button3D label={`🎲 Würfeln (noch ${view.rollsLeft})`} position={KNIFFEL_ROLL_BUTTON} rotation={[-0.6, -0.3, 0]} width={KNIFFEL_ROLL_BUTTON_WIDTH} height={0.045} active onPress={() => onMove(roll)} />}

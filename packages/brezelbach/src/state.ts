@@ -469,15 +469,29 @@ export interface TickResult {
   capped: boolean;
 }
 
+/** So weit darf ein Zeitstempel eines anderen Geräts der eigenen Uhr vorausgehen, ohne als „Zukunft“ zu gelten. */
+export const FUTURE_TICK_TOLERANCE_MS = 60_000;
+
+/**
+ * Jüngster Zeitstempel aller Geräte, **ohne** solche aus der Zukunft (mehr als eine Minute nach `now`): Ein Gerät mit falscher
+ * Uhr oder ein Besuch mit Testdatum darf sonst alles Backen anhalten, weil `tick` nichts mehr gutschreibt und die Anzeige
+ * jede Sekunde auf den alten Stand zurückfällt.
+ */
+export function lastTickAt(state: BrezelbachState, now: number): number {
+  return allLedgers(state).reduce((max, l) => (l.lastTick <= now + FUTURE_TICK_TOLERANCE_MS ? Math.max(max, l.lastTick) : max), 0);
+}
+
 /**
  * Schreibt die Produktion seit dem letzten Zeitpunkt gut – im laufenden Betrieb (jede Sekunde) wie nach einer Pause.
  * Gerechnet wird ab dem jüngsten `lastTick` **aller** Geräte, damit dieselbe Zeit nicht auf zwei Geräten zählt.
  * Beim allerersten Aufruf wird nur die Uhr gestellt.
  */
 export function tick(state: BrezelbachState, deviceId: string, now: number): TickResult {
-  const last = allLedgers(state).reduce((max, l) => Math.max(max, l.lastTick), 0);
+  const last = lastTickAt(state, now);
   const { next, ledger } = withLedger(state, deviceId);
-  ledger.lastTick = Math.max(ledger.lastTick, now);
+  // Eine Uhr in der Zukunft (Testdatum, vorgehende Uhr, Gerät mit falscher Zeit) darf den Takt nicht festhalten: Der eigene
+  // Zeitstempel springt dann auf die Gegenwart zurück, statt für immer vorauszuliegen.
+  ledger.lastTick = ledger.lastTick > now + FUTURE_TICK_TOLERANCE_MS ? now : Math.max(ledger.lastTick, now);
   // Dorfgeburtstag (#938): der erste Besuch hält den Geburtstag des Dorfs fest.
   if (bornOf(state) <= 0) ledger.born = now;
   // Sauerteig (#928): Ab der Million stellt das erste Gerät, das hier vorbeikommt, den Ansatz an.
