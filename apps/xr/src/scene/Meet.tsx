@@ -6,6 +6,7 @@
  * auf den Platz der anderen Person gedreht.
  */
 import { useFrame, useThree } from '@react-three/fiber';
+import { insideBubble } from '../tavern-guard';
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Quaternion, Vector3, type Group, type Mesh } from 'three';
 import type { PeerMesh, Pose7, RemotePose } from '../peers';
@@ -121,7 +122,10 @@ function transform(pose: Pose7, angle: number, outP: Vector3, outQ: Quaternion):
   outQ.setFromAxisAngle(new Vector3(0, 1, 0), angle).multiply(new Quaternion(pose[3], pose[4], pose[5], pose[6]));
 }
 
-function Figure({ pose, angle, info, memberId, signals, voiceLevel }: { pose: () => RemotePose | undefined; angle: number; info: SeatInfo | undefined; memberId: string; signals: Signal[]; voiceLevel?: (memberId: string) => number }) {
+function Figure({ pose, angle, info, memberId, signals, voiceLevel, bubble }: { pose: () => RemotePose | undefined; angle: number; info: SeatInfo | undefined; memberId: string; signals: Signal[]; voiceLevel?: (memberId: string) => number; bubble: boolean }) {
+  const root = useRef<Group>(null);
+  const camera = useThree((s) => s.camera);
+  const ownHead = useMemo(() => new Vector3(), []);
   // Gesten (T5): jüngste Reaktion dieser Person → Bewegung des Avatars und schwebendes Emoji.
   const own = signals.filter((s) => s.from === memberId);
   const latest = [...own].reverse().find((s) => s.kind === 'react');
@@ -158,6 +162,11 @@ function Figure({ pose, angle, info, memberId, signals, voiceLevel }: { pose: ()
     head.current.quaternion.slerp(t.q, k);
     head.current.getWorldPosition(worldHead);
     remoteHeads.set(memberId, [worldHead.x, worldHead.y, worldHead.z]);
+    // Schutzblase (T9a, #916): Wer einem zu nahe kommt, verschwindet, bis er wieder Abstand hat.
+    if (root.current) {
+      camera.getWorldPosition(ownHead);
+      root.current.visible = !bubble || !insideBubble([ownHead.x, ownHead.y, ownHead.z], [worldHead.x, worldHead.y, worldHead.z]);
+    }
     // Körper und Brustschild folgen dem Kopf, bleiben aber aufrecht und schauen nur in Blickrichtung.
     const yaw = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.atan2(2 * (t.q.w * t.q.y + t.q.x * t.q.z), 1 - 2 * (t.q.y * t.q.y + t.q.x * t.q.x)));
     if (chest.current) {
@@ -211,7 +220,7 @@ function Figure({ pose, angle, info, memberId, signals, voiceLevel }: { pose: ()
   });
   const status = info ? [info.speaking ? '🔊' : '', info.winner ? '🏆' : info.turn ? '⏳ am Zug' : '', info.clock ?? ''].filter(Boolean).join('  ') : '';
   return (
-    <group>
+    <group ref={root}>
       {/* Kopf (unsichtbar): geglättete Lage und Blick, daraus bewegt sich der Avatar (T4, #911). */}
       <group ref={head} />
       <Suspense fallback={null}>
@@ -265,14 +274,14 @@ function Figure({ pose, angle, info, memberId, signals, voiceLevel }: { pose: ()
 }
 
 /** Alle anderen Brillen mit frischer Pose als Figur. */
-export function Figures({ mesh, members, seatOf, mySeatBase, count, infos, signals = [], voiceLevel }: { mesh: PeerMesh; members: string[]; seatOf: (memberId: string) => number | null; mySeatBase: number; count: number; infos: SeatInfo[]; signals?: Signal[]; voiceLevel?: (memberId: string) => number }) {
+export function Figures({ mesh, members, seatOf, mySeatBase, count, infos, signals = [], voiceLevel, bubble = false }: { mesh: PeerMesh; members: string[]; seatOf: (memberId: string) => number | null; mySeatBase: number; count: number; infos: SeatInfo[]; signals?: Signal[]; voiceLevel?: (memberId: string) => number; bubble?: boolean }) {
   // Die Bewegung läuft in useFrame; welche Figuren es gibt, entscheidet die Szene (frische Posen).
   return (
     <group>
       {members.map((id) => {
         const base = seatOf(id) ?? 0;
         const angle = count > 0 ? (((base - mySeatBase + count) % count) * 2 * Math.PI) / count : 0;
-        return <Figure key={id} memberId={id} signals={signals} voiceLevel={voiceLevel} pose={() => mesh.poses.get(id)} angle={angle} info={infos.find((s) => s.memberId === id)} />;
+        return <Figure key={id} memberId={id} bubble={bubble} signals={signals} voiceLevel={voiceLevel} pose={() => mesh.poses.get(id)} angle={angle} info={infos.find((s) => s.memberId === id)} />;
       })}
     </group>
   );

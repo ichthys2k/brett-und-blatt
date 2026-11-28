@@ -1,0 +1,143 @@
+/** Öffentliche Taverne (VR-Taverne T9, #916; Vorgaben aus T8 #915). */
+import { describe, expect, it } from 'vitest';
+import {
+  PROTOCOL_VERSION,
+  ROOM_EMOJIS,
+  Room,
+  TAVERN_CAPACITY,
+  TAVERN_CODES,
+  TAVERN_HIDE_MS,
+  TavernReports,
+  isTavernCode,
+  parseClientMessage,
+  randomRoomCode,
+  tavernName,
+  tavernNumber,
+  type ClientMessage,
+  type RoomDeps,
+  type RoomMessage,
+  type ServerMessage,
+} from '../src';
+
+function setup() {
+  let time = 1_000_000;
+  const inbox = new Map<string, ServerMessage[]>();
+  const closed = new Set<string>();
+  const deps: RoomDeps = {
+    now: () => time,
+    findGame: () => undefined,
+    botRunner: { run: async () => null } as unknown as RoomDeps['botRunner'],
+    randomSeed: () => 'SEED',
+    send: (c, m) => inbox.set(c, [...(inbox.get(c) ?? []), JSON.parse(JSON.stringify(m)) as ServerMessage]),
+    close: (c) => closed.add(c),
+  };
+  const room = new Room(TAVERN_CODES[0]!, deps, true);
+  room.makeTavern();
+  const client = (id: string, avatar = '🦊', name = `Echter Name ${id}`) => {
+    room.connect(id);
+    const c = {
+      send: (m: ClientMessage | Record<string, unknown>) => room.receive(id, JSON.stringify(m)),
+      hello: () => c.send({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name, avatar }),
+      room: () => [...(inbox.get(id) ?? [])].reverse().find((m) => m.type === 'room') as RoomMessage,
+      errors: () => (inbox.get(id) ?? []).filter((m) => m.type === 'error'),
+      me: () => (inbox.get(id) ?? []).find((m) => m.type === 'welcome') as { you: string },
+    };
+    return c;
+  };
+  return { room, client, closed, inbox, advance: (ms: number) => (time += ms) };
+}
+
+describe('Öffentliche Taverne (T9)', () => {
+  it('reservierte Codes: vier gleiche Emojis, Nummern 1 …, zufällige Codes meiden sie', () => {
+    expect(TAVERN_CODES[0]).toBe(ROOM_EMOJIS[0]!.repeat(4));
+    expect(tavernNumber(TAVERN_CODES[2]!)).toBe(3);
+    expect(tavernNumber('🦊🍎🚀🎈')).toBeNull();
+    expect(isTavernCode(TAVERN_CODES[8]!)).toBe(true);
+    // Der Server würfelt neu, wenn ein Taverne-Code fällt; der Code selbst ist gültig.
+    expect(randomRoomCode(() => 0)).toBe(TAVERN_CODES[0]);
+  });
+
+  it('Fantasienamen statt eigener Namen, aus Bild und Nummer', () => {
+    expect(tavernName('🦊', 'm7')).toBe('Fuchs 18');
+    expect(tavernName('🙂', 'm0')).toBe('Gast 11');
+    const env = setup();
+    const a = env.client('a', '🦊', 'Anna Müller');
+    a.hello();
+    const name = a.room().members[0]!.name;
+    expect(name).not.toContain('Anna');
+    expect(name).toMatch(/^Fuchs \d+$/);
+    expect(a.room().tavern).toBe(true);
+    expect(a.room().voiceOff).toBe('public');
+    // Umbenennen gibt wieder einen Fantasienamen
+    a.send({ type: 'setName', name: 'Anna', avatar: '🐻' });
+    expect(a.room().members[0]!.name).toMatch(/^Bär \d+$/);
+  });
+
+  it('niemand hat Rechte über Fremde: kein Entfernen, Umbenennen, Sperren, privat Schalten, keine Sprache', () => {
+    const env = setup();
+    const a = env.client('a');
+    const b = env.client('b');
+    a.hello();
+    b.hello();
+    const bId = b.me().you;
+    for (const m of [
+      { type: 'kick', memberId: bId },
+      { type: 'renameMember', memberId: bId, name: 'X', avatar: '🐶' },
+      { type: 'setNamesLocked', locked: true },
+      { type: 'setPublic', isPublic: false },
+    ]) a.send(m);
+    expect(a.room().members).toHaveLength(2);
+    expect(a.room().lobby.isPublic).toBe(true);
+    expect(a.errors().length).toBeGreaterThanOrEqual(4);
+    a.send({ type: 'setVoice', allowed: true });
+    expect(a.room().voiceOff).toBe('public');
+  });
+
+  it('höchstens 16 Personen', () => {
+    const env = setup();
+    for (let i = 0; i < TAVERN_CAPACITY; i += 1) env.client(`p${i}`).hello();
+    const extra = env.client('zu-viel');
+    extra.hello();
+    expect(env.closed.has('zu-viel')).toBe(true);
+    expect(env.room.presentCount()).toBe(TAVERN_CAPACITY);
+  });
+
+  it('zwei verschiedene Meldende blenden für 10 Minuten aus; Reaktionen der Person verschwinden', () => {
+    const env = setup();
+    const [a, b, c] = ['a', 'b', 'c'].map((id) => env.client(id));
+    a!.hello();
+    b!.hello();
+    c!.hello();
+    const target = c!.me().you;
+    a!.send({ type: 'reportMember', member: target });
+    a!.send({ type: 'reportMember', member: target });
+    expect(a!.room().members.find((m) => m.id === target)?.hiddenUntil).toBeUndefined();
+    b!.send({ type: 'reportMember', member: target });
+    const until = a!.room().members.find((m) => m.id === target)?.hiddenUntil;
+    expect(until).toBeGreaterThan(0);
+    const before = (env.inbox.get('a') ?? []).filter((m) => m.type === 'signal').length;
+    c!.send({ type: 'react', emoji: '👍' });
+    expect((env.inbox.get('a') ?? []).filter((m) => m.type === 'signal').length).toBe(before);
+    env.advance(TAVERN_HIDE_MS + 1);
+    c!.send({ type: 'react', emoji: '👍' });
+    expect((env.inbox.get('a') ?? []).filter((m) => m.type === 'signal').length).toBe(before + 1);
+  });
+
+  it('sich selbst melden geht nicht; in normalen Räumen gibt es kein Melden', () => {
+    const r = new TavernReports();
+    expect(r.report('a', 'a', 0)).toBe(false);
+    expect(parseClientMessage(JSON.stringify({ type: 'reportMember', member: 'm1' }))).toEqual({ type: 'reportMember', member: 'm1' });
+    const env = setup();
+    const normal = new Room('🦊🍎🚀🎈', (env.room as unknown as { deps: RoomDeps }).deps, true);
+    expect(normal.isTavern()).toBe(false);
+  });
+
+  it('Taverne bleibt beim Speichern und Wiederherstellen erhalten', () => {
+    const env = setup();
+    env.client('a').hello();
+    const snap = env.room.snapshot();
+    expect(snap.tavern).toBe(true);
+    const back = Room.restore(snap, (env.room as unknown as { deps: RoomDeps }).deps);
+    expect(back.isTavern()).toBe(true);
+  });
+});

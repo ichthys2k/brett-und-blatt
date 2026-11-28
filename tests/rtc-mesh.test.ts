@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { RtcMesh } from '../packages/rtc/src/mesh';
 
 let created = 0;
+let lastConfig: { iceTransportPolicy?: string } = {};
 class FakePeerConnection {
   connectionState = 'new';
   localDescription = null;
@@ -14,7 +15,8 @@ class FakePeerConnection {
   onnegotiationneeded: unknown = null;
   ontrack: unknown = null;
   onconnectionstatechange: unknown = null;
-  constructor() {
+  constructor(config: { iceTransportPolicy?: string }) {
+    lastConfig = config;
     created += 1;
     if (created > 50) throw new Error('zu viele Verbindungen');
   }
@@ -58,5 +60,27 @@ describe('RtcMesh: Abgleich der Verbindungen', () => {
     mesh.setPeers([]);
     expect(created).toBe(1);
     expect(Object.keys(mesh.status())).toEqual([]);
+  });
+
+  it('öffentliche Taverne (#916): nur über TURN, bestehende Verbindungen werden neu aufgebaut', () => {
+    const mesh = new RtcMesh(() => {}, 'a', {});
+    mesh.setPeers([{ id: 'b', data: true, audio: false }]);
+    expect(lastConfig.iceTransportPolicy).toBe('all');
+    mesh.setRelayOnly(true);
+    expect(created).toBe(2);
+    expect(lastConfig.iceTransportPolicy).toBe('relay');
+    mesh.setRelayOnly(true);
+    expect(created).toBe(2);
+  });
+
+  it('Ausgeblendete bekommen keine Verbindung, auch nicht auf ihre Anfrage', async () => {
+    const mesh = new RtcMesh(() => {}, 'a', {});
+    mesh.setPeers([{ id: 'b', data: true, audio: false }]);
+    mesh.setBlocked(['b']);
+    expect(Object.keys(mesh.status())).toEqual([]);
+    mesh.setPeers([{ id: 'b', data: true, audio: false }]);
+    await mesh.handle('b', { kind: 'offer', sdp: 'x' });
+    expect(Object.keys(mesh.status())).toEqual([]);
+    expect(created).toBe(1);
   });
 });

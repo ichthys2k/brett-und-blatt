@@ -301,6 +301,15 @@ export function PrivacyText() {
         spielt, sendet keine Positionen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
       </p>
 
+      <h2>Öffentliche Taverne in der VR-App</h2>
+      <p>
+        In der öffentlichen Taverne begegnest du Fremden (höchstens 16 je Taverne). Statt deines Namens siehst du und sehen die anderen nur einen Fantasienamen aus
+        deinem Bild und einer Zahl (etwa „Fuchs 17“). Sprachchat gibt es dort nicht. Die Positionen laufen ausschließlich über den TURN-Server von Cloudflare, der die
+        verschlüsselten Daten nur durchleitet; so erfahren die anderen Geräte deine IP-Adresse nicht. Du kannst andere für dich ausblenden oder melden. Melden zwei
+        Gäste dieselbe Person, ist sie für zehn Minuten für alle ausgeblendet. Der Spieleserver merkt sich dafür nur, wer wen gemeldet hat, und das nur, solange
+        die Taverne besteht; einen Grund oder Inhalte speichert er nicht. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
+      </p>
+
       <h2>Speicherung auf deinem Gerät</h2>
       <p>Damit du eine Partie fortsetzen kannst, speichert die App im Speicher deines Browsers (Local Storage):</p>
       <ul>

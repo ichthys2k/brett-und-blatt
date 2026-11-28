@@ -110,6 +110,8 @@ export interface MemberInfo {
   voice?: true;
   /** Im Sprachchat gemeldet: für alle stumm, bis die Raumleitung wieder freigibt (#352). Fehlt sonst. */
   voiceMuted?: true;
+  /** Öffentliche Taverne (#916): nach Meldungen für alle ausgeblendet bis zu diesem Zeitpunkt (Server-Uhr, ms). */
+  hiddenUntil?: number;
 }
 
 export type RoomPhase = 'lobby' | 'playing' | 'finished';
@@ -228,7 +230,9 @@ export type ClientMessage =
   /** Nur die Raumleitung: Sprachchat für ihren privaten Raum erlauben oder abschalten (Standard: aus). */
   | { type: 'setVoice'; allowed: boolean }
   /** Nur die Raumleitung: ein gemeldetes Mitglied darf wieder mitsprechen. */
-  | { type: 'releaseVoice'; member: string };
+  | { type: 'releaseVoice'; member: string }
+  /** Öffentliche Taverne (#916): ein Mitglied melden; nach zwei Meldenden ist es für alle 10 Minuten ausgeblendet. */
+  | { type: 'reportMember'; member: string };
 
 /** Vermittlungsdaten für WebRTC zwischen zwei Brillen (#351); der Raum liest sie nicht, er reicht sie nur weiter. */
 export type RtcSignal =
@@ -292,6 +296,8 @@ export interface RoomMessage {
    * Partie. Fehlt, wenn man mitsprechen kann (außer man ist selbst `voiceMuted`).
    */
   voiceOff?: 'public' | 'closed' | 'reported';
+  /** Öffentliche Taverne (#916): Fantasienamen, keine Leitungsrechte über andere; Posen nur über den Umweg-Server (TURN). */
+  tavern?: true;
   /** Nur bei Turnierpartien: zu welchem Turnier der Raum gehört. */
   match?: { tournament: string; label: string; noShow: boolean; series?: { bestOf: number; score: [number, number]; next: number | null; done: boolean } };
 }
@@ -514,6 +520,8 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
       return typeof m.allowed === 'boolean' ? { type: 'setVoice', allowed: m.allowed } : null;
     case 'releaseVoice':
       return isString(m.member, 20) ? { type: 'releaseVoice', member: m.member } : null;
+    case 'reportMember':
+      return isString(m.member, 20) ? { type: 'reportMember', member: m.member } : null;
     case 'rtc': {
       const signal = parseRtcSignal(m.signal);
       return isString(m.to, 20) && signal ? { type: 'rtc', to: m.to, signal } : null;

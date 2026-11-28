@@ -119,6 +119,18 @@ Brillen können sich gegenseitig als Figur sehen. Kopf und Hände laufen **direk
 - Koordinaten in Metern und als Quaternion, im **eigenen Tischsystem**: Der eigene Platz liegt vorn (+z), die Tischmitte bei `(0, 0.74, -0.55)`. Der Empfänger dreht um die Tischmitte auf den Platz des Absenders.
 - `GET /rtc/ice` liefert die ICE-Server, gleiche Zugangsregel wie `/rooms`: immer STUN von Cloudflare, mit eingerichtetem Schlüssel zusätzlich TURN.
 
+### Öffentliche Taverne (optional, #916)
+
+`POST /taverne` (Zugang wie `/rooms`) nennt die erste öffentliche Taverne mit freiem Platz: `{ "code": "🐶🐶🐶🐶", "number": 1 }`. Die Raumcodes der Tavernen sind reserviert (vier gleiche Emojis, höchstens neun Tavernen). Ohne eingerichteten TURN-Server antwortet der Server mit 503 und `{ "error": "noTurn" }`, bei vollem Haus mit `{ "error": "full" }`.
+
+Eine Taverne ist ein öffentlicher Raum mit besonderen Regeln:
+
+- `room.tavern` ist `true`. Clients mit VR-Treffpunkt verbinden sich dann **nur über TURN** (`iceTransportPolicy: "relay"`).
+- Höchstens 16 Personen. Sprachchat gibt es nicht (`voiceOff: "public"`).
+- Namen vergibt der Raum: ein Fantasiename aus Bild und Mitgliedsnummer. `hello` und `setName` ändern nur das Bild.
+- Niemand leitet: `kick`, `renameMember`, `setNamesLocked` und `setPublic` werden mit `notAllowed` abgelehnt.
+- `{ "type": "reportMember", "member": "<id>" }` meldet eine Person. Nach zwei verschiedenen Meldenden steht bei ihr `"hiddenUntil": <ms seit 1970>` in `room.members` (zehn Minuten). Bis dahin verteilt der Raum ihre Reaktionen und Schnellnachrichten nicht mehr. Clients blenden ihre Figur aus und bauen keine Verbindung zu ihr auf. Außerhalb einer Taverne wird `reportMember` abgelehnt.
+
 ### Sprachchat (optional, #352)
 
 Nur in **privaten Räumen** und nur, wenn die Raumleitung ihn erlaubt hat (`room.lobby.voice`, Standard: aus). Die Stimme läuft wie der VR-Treffpunkt direkt zwischen den Geräten (WebRTC); der Raum vermittelt nur, über dieselben `rtc`-Nachrichten.
@@ -186,6 +198,7 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 | 13.11.2026 | 1 | VR-Treffpunkt (#351): Nachrichten `xr`, `rtc`, `pose`, Feld `MemberInfo.xr`, Endpunkt `GET /rtc/ice` |
 | 13.11.2026 | 1 | Sprachchat (#352): Nachrichten `voice`, `reportVoice`, Felder `MemberInfo.voice`, `RoomMessage.voiceOff` |
 | 20.11.2026 | 1 | Neues optionales Feld `frame` (Avatar-Rahmen) in `hello`, `setName`, `MemberInfo`, `PublicSeat` (#572) |
+| 28.11.2026 | 1 | Öffentliche Taverne (#916): Endpunkt `POST /taverne`, Nachricht `reportMember`, Felder `RoomMessage.tavern`, `MemberInfo.hiddenUntil` |
 | 20.11.2026 | 1 | Sprachchat (#352): Die Raumleitung muss ihn erlauben (`setVoice`, `LobbySettings.voice`, `voiceOff: "closed"`); `reportVoice` mit `member` schaltet eine Person stumm (`MemberInfo.voiceMuted`), `releaseVoice` gibt sie frei. **Verhalten geändert:** ohne `setVoice` ist der Sprachchat aus |
 
 ## Lizenz

@@ -196,6 +196,16 @@ Reihenfolge: T0 → T1 → T2 → T3 → T4 → T5 → T6 → T7; T8 (Recherche)
 - Protokoll: neue Nachrichten für Taverne und Tische, `protocol.ts` und Schema neu erzeugen; Text-Client und Web-App bleiben unberührt.
 - **Fertig, wenn:** Rauchtest mit mehreren Brillen und Tischen, Regeln aus T8 umgesetzt.
 
+Aufgeteilt in **T9a** (öffentliche Taverne betreten, Schutzregeln) und **T9b** (Tische als eigene Räume, Klassen-Taverne, Eingang in der Web-App).
+
+#### T9a – umgesetzt (28.11.2026)
+
+- **Server:** `packages/online/src/tavern.ts` (`TAVERN_CODES` = vier gleiche Emojis für Taverne 1–9, `TAVERN_CAPACITY` 16, `tavernName`, `TavernReports`). `Room.makeTavern()` macht einen öffentlichen Raum zur Taverne. Sie ist im Snapshot gespeichert und hat Fantasienamen, keine Leitungsrechte und `reportMember`. Nach zwei Meldenden gilt `hiddenUntil` für zehn Minuten, und Reaktionen der Person werden nicht verteilt. `POST /taverne` in `apps/server/src/index.ts` öffnet die erste Taverne mit Platz (`GameRoom.openTavern`). Ohne TURN-Secrets antwortet er mit 503 `noTurn`; nur lokal schaltet `--var TAVERN_WITHOUT_TURN:1` das ab (im Dev-Skript gesetzt). Zufällige Raumcodes meiden die Taverne-Codes.
+- **VR-App:** Knopf „🏰 Öffentliche Taverne betreten“ (`openTavern` in `apps/xr/src/net.ts`). In der Taverne verbindet `RtcMesh.setRelayOnly` nur über TURN, und `RtcMesh.setBlocked` baut zu Ausgeblendeten keine Verbindung auf. Die Leiste hat die Liste „Gäste“ mit „🙈 ausblenden“ (nur für mich) und „⚠ melden“. Dazu kommt die Schutzblase: Fremde Avatare näher als 60 cm verschwinden (`apps/xr/src/tavern-guard.ts`, `Meet.tsx`).
+- **Doku:** `docs/protokoll.md` (Abschnitt „Öffentliche Taverne“) und Datenschutztext (`LegalTexts.tsx`).
+- **Tests:** `packages/online/test/tavern.test.ts`, `tests/xr-taverne.test.ts`, `tests/rtc-mesh.test.ts`.
+- **Grenzen:** Andere Köpfe sind noch keine Hindernisse beim Laufen, die Schutzblase blendet nur aus. Der Haupttisch der Taverne ist der normale Spieltisch des Raums; eigene Tische kommen mit T9b. Mit echter Quest und echtem TURN ist das noch nicht geprüft.
+
 ### T10 (#917) – Freies Spielen und Feinschliff
 
 - Spielsachen ohne Partie: Schachbrett, Würfel, Kartenstapel auf freien Tischen zum Herumspielen (reine Physik, kein Server).
