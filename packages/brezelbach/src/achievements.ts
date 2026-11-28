@@ -4,7 +4,7 @@ import { CITY_RANKS } from './rights';
 import { TREATS } from './treats';
 import { FEST_IDS } from './calendar';
 import { FESTIVALS } from './festivals';
-import { bestFestYear, festCount, bookStampCount, everNamedBakery, levelOf, sourdoughHarvested, everGuildDay, everOwned, everUpgrades, gamesEverOf, goldenTotal, heraldTotal, rankOf, totalClicks, totalEarned, treatCount, xmasBestDoors, xmasFeastsEver, type BrezelbachState } from './state';
+import { birthdayWreathYears, bestFestYear, festCount, bookStampCount, everNamedBakery, levelOf, sourdoughHarvested, everGuildDay, everOwned, everUpgrades, gamesEverOf, goldenTotal, heraldTotal, rankOf, totalClicks, totalEarned, treatCount, xmasBestDoors, xmasFeastsEver, type BrezelbachState } from './state';
 
 /*
  * Erfolge in Brezelbach (#837): Stempel im Pass, kein eigenes Erfolgssystem. Jeder Erfolg folgt allein aus Zählern,
@@ -63,6 +63,7 @@ const BASE_ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'dickes-buch', group: 'spielen', icon: '📖', name: 'Dickes Stempelbuch', text: 'Hundert Striche im Stempelbuch der Backstube.', earned: (s) => bookStampCount(s) >= 100 },
   { id: 'brezelbacher-jahr', group: 'dorf', icon: '📅', name: 'Brezelbacher Jahr', text: 'In einem Kalenderjahr aus mindestens sechs verschiedenen Festen etwas gefunden.', earned: (s) => bestFestYear(s) >= 6 },
   ...FEST_IDS.map((id): Achievement => ({ id: `fest-voll-${id}`, group: 'dorf', icon: FESTIVALS[id].emoji, name: `Alles gesammelt: ${FESTIVALS[id].name}`, text: `Alle ${FESTIVALS[id].items.length} ${FESTIVALS[id].noun} aus „${FESTIVALS[id].name}“ gefunden.`, earned: (s) => festCount(s, id) >= FESTIVALS[id].items.length })),
+  { id: 'geburtstagskranz', group: 'dorf', icon: '🎂', name: 'Geburtstagskranz', text: 'In einer Geburtstagswoche alle fünf Wünsche der Bewohner erfüllt.', earned: (s) => birthdayWreathYears(s).length > 0 },
   { id: 'wie-heisst-du', group: 'dorf', icon: '🪧', name: 'Wie heißt du?', text: 'Der Backstube einen Namen gegeben.', earned: (s) => everNamedBakery(s) },
   { id: 'erster-ansatz', group: 'dorf', icon: '🫙', name: 'Erster Ansatz', text: 'Den ersten Sauerteig-Ansatz geerntet.', earned: (s) => sourdoughHarvested(s) >= 1 },
   { id: 'erste-stufe', group: 'gebaeude', icon: '⭐', name: 'Erste Stufe', text: 'Ein Gebäude mit Sauerteig um eine Stufe gehoben.', earned: (s) => BUILDINGS.some((b) => levelOf(s, b.id) >= 1) },

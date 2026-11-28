@@ -10,6 +10,9 @@ import {
   shareHarvest,
   RACE_MEDALS,
   RACE_SECONDS,
+  FEST_GUILD_NAMES,
+  birthdayWishes,
+  birthdayWreathYears,
   RHYTHM_BEAT_MS,
   RHYTHM_BPM,
   RHYTHM_MEDALS,
@@ -39,9 +42,20 @@ import {
 import { KnsButton, KnsList, KnsListItem } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { passSyncSoon } from '../../lib/playerPass';
+import { askAlert } from '@brett-und-blatt/ui';
+import { loadBook } from '../../lib/chronikStore';
+import { birthdayContext } from '../../lib/brezelbachBirthday';
+import { sharePartners, shareMartinWith } from '../../lib/brezelbachShare';
+import { findGame } from '../../lib/registry';
 import { loadRaceMode, saveRaceMode, type RaceMode } from '../../lib/brezelbachStore';
 import { sound } from '../../lib/sound';
 import { updateBrezelbach } from '../../lib/brezelbachStore';
+
+/** Was der Ausrufer zu einem Wunsch nennt: den Namen des Spiels bzw. der Zunft. */
+function wishTarget(index: number, target: string): string {
+  if (index === 1) return findGame(target)?.name ?? target;
+  return FEST_GUILD_NAMES[target as keyof typeof FEST_GUILD_NAMES] ?? target;
+}
 
 interface ExtraProps {
   state: BrezelbachState;
@@ -248,12 +262,35 @@ export function FestExtras({ id, state, device, now }: ExtraProps & { id: FestId
 
   if (id === 'martin') {
     const can = canShareMartin(state, now);
+    const partners = sharePartners();
     return (
       <div className="bzb-fest-extra">
         <p>Am 10. und 11. November wird die Martinsbrezel geteilt – nach der Legende vom Mantel. Wer teilt, bekommt einen Zunfttag des Klosters.</p>
         <KnsButton data-kns-id="share-martin" disabled={!can} onClick={() => act((s) => shareMartin(s, device, Date.now()))}>
-          {hasFestItem(state, 'martin', 6) ? 'Die Martinsbrezel ist geteilt' : can ? 'Martinsbrezel teilen' : 'Geteilt wird am 10. und 11. November'}
+          {hasFestItem(state, 'martin', 6) ? 'Die Martinsbrezel ist geteilt' : can ? 'Mit dem Abt teilen' : 'Geteilt wird am 10. und 11. November'}
         </KnsButton>
+        {partners.length > 0 && (
+          <>
+            <p>Oder teil sie mit jemandem von diesem Gerät: Ihr bekommt beide den Zunfttag des Klosters und das Fundstück.</p>
+            <div className="bzb-share">
+              {partners.map((p) => (
+                <KnsButton
+                  key={p.id}
+                  data-kns-id={`share-with:${p.id}`}
+                  disabled={!can}
+                  onClick={() => {
+                    const gave = shareMartinWith(p.id, Date.now());
+                    act((s) => shareMartin(s, device, Date.now()));
+                    if (!gave) void askAlert({ title: 'Schon geteilt', text: `${p.name} hat die Martinsbrezel dieses Jahr schon geteilt. Du hast sie trotzdem geteilt.` });
+                  }}
+                  aria-label={`Martinsbrezel mit ${p.name} teilen`}
+                >
+                  {p.avatar} mit {p.name} teilen
+                </KnsButton>
+              ))}
+            </div>
+          </>
+        )}
       </div>
     );
   }
@@ -326,12 +363,19 @@ export function FestExtras({ id, state, device, now }: ExtraProps & { id: FestId
 
   if (id === 'geburtstag') {
     const book = bakeBook(state, now);
+    const ctx = birthdayContext(state, loadBook(), now);
+    const wishes = birthdayWishes(state, now, ctx);
+    const wreath = birthdayWreathYears(state);
     const born = bornOf(state);
     const years = Math.max(1, Math.round((now - born) / (365.25 * 24 * 3600 * 1000)));
     const year = festYear('geburtstag', new Date(now), born);
     const games = year === null ? 0 : festCounter(state, `geburtstag:${year}:games`);
     return (
       <div className="bzb-fest-extra">
+        <p className="bzb-hidden">
+          {wishes.map((w) => `${w.done ? '🕯️' : '▫️'} ${w.name}${w.target && !w.done ? `: ${wishTarget(w.index, w.target)}` : ''}`).join(' · ')}
+          {wreath.length > 0 ? ` · Geburtstagskranz: ${wreath.join(', ')}` : ''}
+        </p>
         <p>
           <strong>Hört, hört! Dein Dorf wird heute {years === 1 ? 'ein Jahr' : `${years} Jahre`} alt.</strong> Der Ausrufer blickt zurück: {formatPretzels(book.totalEarned)} Brezeln gebacken, {arrivedResidents(state).length} Bewohner im Dorf, {bookStampCount(state)} Striche im Stempelbuch, Stadtrecht Stufe {rankOf(state)}. In dieser Woche hast du {games} Partien gespielt.
         </p>

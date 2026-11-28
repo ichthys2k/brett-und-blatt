@@ -13,7 +13,7 @@ import { CRIB_BITS, CRIB_FIGURES, CRIB_PERCENT } from './crib';
 import type { BakeryName } from './bakery';
 import { stampBookFactor } from './hinze';
 import { FEST_IDS, activeFests, festDay, festYear, type FestId } from './calendar';
-import { CROWN_BANDS, CROWN_PERCENT, DRAGON_THRESHOLDS, FESTIVALS, FEST_GUILDS, FEST_PERCENT, FOOL_RULES, HARVEST_NEEDS, MAIBAUM_PERCENT, MAIBAUM_SPITZE_DAY, MAY_THRESHOLDS, SHARE_NEEDED, ORDERERS, ORDER_MINUTES, ORDER_MIN_COST, ORDER_THRESHOLDS_ALL, RACE_MEDALS, huntSpots } from './festivals';
+import { BIRTHDAY_WISHES, CROWN_BANDS, CROWN_PERCENT, DRAGON_THRESHOLDS, FESTIVALS, FEST_GUILDS, FEST_PERCENT, FOOL_RULES, HARVEST_NEEDS, MAIBAUM_PERCENT, MAIBAUM_SPITZE_DAY, MAY_THRESHOLDS, SHARE_NEEDED, ORDERERS, ORDER_MINUTES, ORDER_MIN_COST, ORDER_THRESHOLDS_ALL, RACE_MEDALS, huntSpots } from './festivals';
 import { RHYTHM_MEDALS } from './rhythm';
 import { awayBoundaries, awayFactorAt, awayWarmMs, clampStaff } from './away';
 import { BOOST_FACTOR, GOLDEN_BOOSTS, extendBoost, type GoldenBoost } from './boosts';
@@ -1125,6 +1125,8 @@ export function discover(state: BrezelbachState, deviceId: string, id: string): 
 
 /* ---------- Feste im Jahreslauf (#929 ff.) ---------- */
 
+const GAME_ID = /^[a-z0-9-]{1,40}$/;
+
 const festMask = (id: FestId): number => (1 << FESTIVALS[id].items.length) - 1;
 
 /** Bitmaske der gefundenen Stücke eines Festes (alle Geräte, ODER). */
@@ -1199,10 +1201,11 @@ export interface FestFind {
 /**
  * Eine gewertete Partie der Zunft `guild` am Zeitpunkt `now` (#929 ff.). Je nach laufendem Fest: Ostern gibt das Ei der Zunft,
  * der Maibaum zählt Partien für Schild (3) und vergoldetes Schild (9), im Fasching gibt es die Maske des Tages, der Martinstag
- * gibt das Laternenteil der Zunft, der Herbstwind frischt auf (Drachenteile), der Dorfgeburtstag erfüllt Wünsche.
+ * gibt das Laternenteil der Zunft, der Herbstwind frischt auf (Drachenteile), der Dorfgeburtstag erfüllt die Wünsche nach der
+ * Zahl der Partien und Zünfte (die datenabhängigen Wünsche erfüllt `awardBirthdayWishes`; `gameId` merkt sich das gespielte Spiel).
  * Gibt den Stand und die neuen Funde zurück.
  */
-export function festGame(state: BrezelbachState, deviceId: string, guild: string, now: number): { state: BrezelbachState; found: FestFind[] } {
+export function festGame(state: BrezelbachState, deviceId: string, guild: string, now: number, gameId?: string): { state: BrezelbachState; found: FestFind[] } {
   const date = new Date(now);
   const slot = (FEST_GUILDS as readonly string[]).indexOf(guild);
   const found: FestFind[] = [];
@@ -1239,13 +1242,16 @@ export function festGame(state: BrezelbachState, deviceId: string, guild: string
   if (birthYear !== null) {
     next = bumpFestCounter(next, deviceId, `geburtstag:${birthYear}:games`);
     if (slot >= 0) next = bumpFestCounter(next, deviceId, `geburtstag:${birthYear}:g-${guild}`);
+    if (gameId && GAME_ID.test(gameId)) next = bumpFestCounter(next, deviceId, `geburtstag:${birthYear}:p-${gameId}`);
     const games = festCounter(next, `geburtstag:${birthYear}:games`);
     const zunfte = FEST_GUILDS.filter((g) => festCounter(next, `geburtstag:${birthYear}:g-${g}`) > 0).length;
-    if (games >= 1) award('geburtstag', 0);
-    if (games >= 3) award('geburtstag', 1);
-    if (zunfte >= 3) award('geburtstag', 2);
-    if (zunfte >= 6) award('geburtstag', 3);
-    if (games >= 10) award('geburtstag', 4);
+    const fulfil = (i: number) => {
+      next = fulfilWish(next, deviceId, birthYear, i, now);
+      if (!hasFestItem(state, 'geburtstag', i) && hasFestItem(next, 'geburtstag', i) && !found.some((f) => f.fest === 'geburtstag' && f.index === i)) found.push({ fest: 'geburtstag', index: i });
+    };
+    if (games >= 1) fulfil(0);
+    if (zunfte >= 6) fulfil(3);
+    if (games >= 10) fulfil(4);
   }
   return { state: next, found };
 }
@@ -1596,4 +1602,73 @@ export function paradesFor(state: BrezelbachState, now: number): Parade[] {
     if (stages > 0) out.push({ fest: 'brezelsonntag', figures: ['🚩', '⛪', '🌾', '🎺', '👑'].slice(0, stages), label: `Umzug des Brezelsonntags mit ${stages} von 5 Teilen` });
   }
   return out;
+}
+
+/* ---------- Dorfgeburtstag: Wünsche aus dem Rückblick und Kranz (#958) ---------- */
+
+/** Was die Seite aus Partiebuch und Backbuch über die Geburtstagswoche weiß; die Wünsche 2 und 3 hängen daran. */
+export interface BirthdayContext {
+  /** Das Spiel, das vor der Woche am längsten ruhte (Spiel-id); fehlt, wenn noch zu wenige gespielt wurden. */
+  oldestGame?: string;
+  /** Eine Zunft, die vor der Woche noch nie besucht war; fehlt, wenn alle schon besucht sind. */
+  newGuild?: string;
+}
+
+/** Erfüllt Wunsch `index` im Jahr `year`: zählt einmal je Jahr (für den Kranz) und gibt beim ersten Mal die Kerze (+1 %). */
+function fulfilWish(state: BrezelbachState, deviceId: string, year: number, index: number, now: number): BrezelbachState {
+  let next = state;
+  if (festCounter(next, `geburtstag:${year}:erfuellt-${index}`) === 0) next = bumpFestCounter(next, deviceId, `geburtstag:${year}:erfuellt-${index}`);
+  return awardFestItem(next, deviceId, 'geburtstag', index, now);
+}
+
+export interface BirthdayWish {
+  index: number;
+  name: string;
+  done: boolean;
+  /** Für die Wünsche nach dem ältesten Spiel und der neuen Zunft: was der Ausrufer nennt (Spiel-id bzw. Zunft-id). */
+  target?: string;
+}
+
+/** Die fünf Wünsche der Geburtstagswoche mit ihrem Stand; leer außerhalb der Woche. */
+export function birthdayWishes(state: BrezelbachState, now: number, ctx: BirthdayContext = {}): BirthdayWish[] {
+  const year = festYear('geburtstag', new Date(now), bornOf(state));
+  if (year === null) return [];
+  const doneNow = (i: number) => festCounter(state, `geburtstag:${year}:erfuellt-${i}`) > 0;
+  const oldest = ctx.oldestGame;
+  const guild = ctx.newGuild;
+  return FESTIVALS.geburtstag.items.map((_, index) => {
+    const base = { index, name: BIRTHDAY_WISHES[index]!.name };
+    if (index === 1) return { ...base, done: doneNow(1) || (oldest !== undefined && festCounter(state, `geburtstag:${year}:p-${oldest}`) > 0), ...(oldest ? { target: oldest } : {}) };
+    if (index === 2) return { ...base, done: doneNow(2) || (guild !== undefined && festCounter(state, `geburtstag:${year}:g-${guild}`) > 0), ...(guild ? { target: guild } : {}) };
+    return { ...base, done: doneNow(index) };
+  });
+}
+
+/**
+ * Trägt die erfüllten datenabhängigen Wünsche ein (2: das älteste Spiel gespielt, 3: eine neue Zunft besucht); ohne
+ * Kontext (zu wenige Spiele gespielt, alle Zünfte besucht) gilt Wunsch 2 als drei Partien und Wunsch 3 als drei Zünfte.
+ */
+export function awardBirthdayWishes(state: BrezelbachState, deviceId: string, now: number, ctx: BirthdayContext = {}): BrezelbachState {
+  const year = festYear('geburtstag', new Date(now), bornOf(state));
+  if (year === null) return state;
+  let next = state;
+  const games = festCounter(next, `geburtstag:${year}:games`);
+  const zunfte = FEST_GUILDS.filter((g) => festCounter(next, `geburtstag:${year}:g-${g}`) > 0).length;
+  const oldestDone = ctx.oldestGame ? festCounter(next, `geburtstag:${year}:p-${ctx.oldestGame}`) > 0 : games >= 3;
+  const guildDone = ctx.newGuild ? festCounter(next, `geburtstag:${year}:g-${ctx.newGuild}`) > 0 : zunfte >= 3;
+  if (oldestDone) next = fulfilWish(next, deviceId, year, 1, now);
+  if (guildDone) next = fulfilWish(next, deviceId, year, 2, now);
+  return next;
+}
+
+/** Jahre, in denen alle fünf Wünsche erfüllt waren (der Geburtstagskranz), neueste zuerst. */
+export function birthdayWreathYears(state: BrezelbachState): number[] {
+  const byYear = new Map<number, Set<number>>();
+  for (const l of allLedgers(state)) {
+    for (const key of Object.keys(l.festCounts ?? {})) {
+      const m = /^geburtstag:(\d{4}):erfuellt-(\d)$/.exec(key);
+      if (m && (l.festCounts![key] ?? 0) > 0) byYear.set(Number(m[1]), (byYear.get(Number(m[1])) ?? new Set()).add(Number(m[2])));
+    }
+  }
+  return [...byYear].filter(([, set]) => set.size >= FESTIVALS.geburtstag.items.length).map(([year]) => year).sort((a, b) => b - a);
 }

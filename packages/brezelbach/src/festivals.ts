@@ -84,8 +84,8 @@ const HERBST_ITEMS: FestItem[] = ['Drachenstab', 'Drachensegel', 'Drachenschwanz
 
 export const BIRTHDAY_WISHES: readonly { id: string; name: string; hint: string }[] = [
   { id: 'wunsch-1', name: 'Eine Partie am Geburtstag', hint: 'Spiel in der Geburtstagswoche eine Partie.' },
-  { id: 'wunsch-2', name: 'Drei Partien', hint: 'Spiel in der Geburtstagswoche drei Partien.' },
-  { id: 'wunsch-3', name: 'Drei Zünfte besucht', hint: 'Spiel in der Geburtstagswoche Spiele aus drei Zünften.' },
+  { id: 'wunsch-2', name: 'Das älteste Spiel', hint: 'Spiel in der Geburtstagswoche das Spiel, das du am längsten nicht gespielt hast (der Ausrufer nennt es dir).' },
+  { id: 'wunsch-3', name: 'Eine neue Zunft', hint: 'Spiel in der Geburtstagswoche ein Spiel einer Zunft, die du noch nie besucht hast (der Ausrufer nennt sie dir).' },
   { id: 'wunsch-4', name: 'Alle sechs Zünfte', hint: 'Spiel in der Geburtstagswoche Spiele aus allen sechs Zünften.' },
   { id: 'wunsch-5', name: 'Zehn Partien', hint: 'Spiel in der Geburtstagswoche zehn Partien.' },
 ];
