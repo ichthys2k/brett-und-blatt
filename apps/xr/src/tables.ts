@@ -28,8 +28,8 @@ export const TABLES: Record<string, TableOf> = {
 };
 
 /**
- * Kartenspiele mit Tischbeschreibung (S4a/S4b, alle 11): Die Karten kommen aus `tisch.ts`, gezeichnet wird weiter vom
- * Kartentisch der VR-App (Fächer an der Hand, Flüge, Greifen), bis er in `tisch3d` umzieht (S4b).
+ * Kartenspiele mit Tischbeschreibung (S4a–S4c, alle 11): Karten und Handlungen kommen aus `tisch.ts`; gezeichnet vom
+ * Kartentisch der VR-App (`scene/cards.tsx`: Fächer an der Hand, Flüge, Greifen, Ansage-Tafeln, Marken).
  */
 export const CARD_TABLES: Record<string, TableOf> = {
   'mau-mau': mauMau as TableOf,

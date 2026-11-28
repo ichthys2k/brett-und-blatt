@@ -9,7 +9,7 @@
  */
 import { canonicalJson } from '../canonical';
 import { Rng } from '../random';
-import { select } from '../table/select';
+import { actionsFrom, select, selectionSets } from '../table/select';
 import { spotKey, type Spot, type TableOf, type TableSpec, type Zone } from '../table/types';
 import { resolveOptions } from '../module-helpers';
 import type { AnyGameModule, Options } from '../types';
@@ -55,13 +55,16 @@ function spotSize(zone: Zone, spec: TableSpec): number {
   }
 }
 
+const key = (path: readonly Spot[]): string => path.map(spotKey).join('>');
+
 /** Prüft eine einzelne Tischbeschreibung gegen die erlaubten Züge. */
 export function checkTable(spec: TableSpec, moves: readonly unknown[], offTable: (move: unknown) => boolean = () => false, where = ''): void {
   const at = where ? ` (${where})` : '';
   if (canonicalJson(JSON.parse(JSON.stringify(spec))) !== canonicalJson(spec)) fail(`Tisch ist kein reines JSON${at}`);
   const zones = new Map(spec.zones.map((z) => [z.id, z]));
   if (zones.size !== spec.zones.length) fail(`Zonen-Kennungen doppelt${at}`);
-  const supplies = new Set(spec.zones.filter((z) => z.kind === 'supply').map((z) => z.id));
+  const { supplies, unordered } = selectionSets(spec);
+  for (const z of unordered) if (!zones.has(z)) fail(`Ungeordnete Zone ${z} fehlt${at}`);
   const validSpot = (s: Spot, what: string) => {
     const zone = zones.get(s.zone) ?? fail(`${what}: unbekannte Zone ${s.zone}${at}`);
     const limit = zone.kind === 'rack' && what.startsWith('Handlung') ? zone.cols : spotSize(zone, spec);
@@ -99,16 +102,30 @@ export function checkTable(spec: TableSpec, moves: readonly unknown[], offTable:
   // Schritt für Schritt antippen führt genau zu diesem Zug – bei sehr vielen Handlungen (Drücken im Binokel:
   // alle Kombinationen) an einer festen Stichprobe von höchstens 300.
   const stride = Math.max(1, Math.ceil(spec.actions.length / 300));
-  spec.actions.forEach((a, n) => {
-    if (n % stride !== 0) return;
+  const extraStride = Math.max(1, Math.ceil(spec.actions.length / stride / 40));
+  const tapAlong = (a: (typeof spec.actions)[number], order: readonly Spot[], how: string) => {
     let path: Spot[] = [];
-    for (const [i, s] of a.path.entries()) {
-      const r = select(spec.actions, path, s, supplies);
-      if (i === a.path.length - 1) {
-        if (r.kind !== 'move' || r.action !== a) fail(`Antippen von ${a.path.map(spotKey).join('>')} ergibt nicht Zug ${a.move}${at}`);
-      } else if (r.kind !== 'more') fail(`Antippen bricht bei Schritt ${i + 1} ab (Zug ${a.move})${at}`);
+    for (const [i, s] of order.entries()) {
+      const r = select(spec.actions, path, s, supplies, unordered);
+      if (i === order.length - 1) {
+        if (r.kind !== 'move' || r.action !== a) fail(`Antippen von ${order.map(spotKey).join('>')}${how} ergibt nicht Zug ${a.move}${at}`);
+      } else if (r.kind !== 'more') fail(`Antippen${how} bricht bei Schritt ${i + 1} ab (Zug ${a.move})${at}`);
       else path = r.path;
     }
+  };
+  spec.actions.forEach((a, n) => {
+    if (n % stride !== 0) return;
+    tapAlong(a, a.path, '');
+    // Ungeordneter Anfang (eigene Hand): Wege führen ihn aufsteigend, keiner ist als Menge Anfang eines anderen,
+    // und rückwärts angetippt ergibt sich derselbe Zug.
+    const zone = a.path[0]!.zone;
+    // Die Mengenprüfungen sind teurer (jede Probe läuft über alle Handlungen): nur an höchstens 40 Handlungen.
+    if (!unordered.has(zone) || (n / stride) % extraStride !== 0) return;
+    let lead = 0;
+    while (lead < a.path.length && a.path[lead]!.zone === zone) lead++;
+    for (let i = 1; i < lead; i++) if (a.path[i]!.at <= a.path[i - 1]!.at) fail(`Weg ${key(a.path)}: ungeordneter Anfang nicht aufsteigend${at}`);
+    if (actionsFrom(spec.actions, a.path, unordered).length !== 1) fail(`Weg ${key(a.path)} ist als Menge Anfang eines anderen${at}`);
+    if (lead > 1) tapAlong(a, [...a.path.slice(0, lead).reverse(), ...a.path.slice(lead)], ' (rückwärts)');
   });
   moves.forEach((m, i) => {
     if (!used.has(i) && !offTable(m)) fail(`Zug ${i} (${JSON.stringify(m)}) liegt nicht auf dem Tisch${at}`);

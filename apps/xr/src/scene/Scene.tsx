@@ -19,7 +19,7 @@ import { KniffelBoard, LowFlightBoard, MaexleBoard, PairsBoard, Tafel } from './
 import { InputDesk } from './input';
 import { CAPTURED_GAMES, CapturedTray } from './Captured';
 import { hiddenMoveIndexes, inputPlan } from './input-spec';
-import { CardTable, cardMoveIndexes, isCardGame } from './cards';
+import { CardTable, isCardGame } from './cards';
 import { Panel, ReactionBar, type VoiceControls } from './Panel';
 import { Seats, seatAngle, type SeatInfo } from './Seats';
 import { GameTable, TABLE_CENTER, TavernRoom } from './Tavern';
@@ -635,9 +635,9 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
   const boardMoves = useMemo(
     () => {
       if (!game) return new Set<number>();
-      // Nur Brettspiele des Baukastens bieten alle Züge selbst an; Kartenspiele (S4a) weiter über den Kartentisch.
-      const table = hasTable(game.gameId) ? tableFor(game) : null;
-      const handled = table ? new Set(table.actions.map((a) => a.move)) : isBoardGame(game.gameId) ? boardMoveIndexes(game.gameId, game.legalMoves) : isCardGame(game.gameId) ? cardMoveIndexes(game.legalMoves) : new Set<number>();
+      // Spiele des Baukastens (Bretter und seit S4c alle Kartenspiele) bieten alle Züge am Tisch an, auch Reizen und Ansagen.
+      const table = tableFor(game);
+      const handled = table ? new Set(table.actions.map((a) => a.move)) : isBoardGame(game.gameId) ? boardMoveIndexes(game.gameId, game.legalMoves) : new Set<number>();
       // Beispielzüge zu Spielen mit eigener Eingabe (#358) stehen nicht im Fenster.
       for (const i of hiddenMoveIndexes(game)) handled.add(i);
       return handled;

@@ -212,6 +212,12 @@ export interface TableSpec {
   hint?: string;
   /** Sitzordnung, damit die Darstellung die anderen Plätze um den Tisch setzt (Kartenspiele). */
   seating?: { count: number; me: number | null };
+  /**
+   * Zonen, in denen die Reihenfolge des Antippens nicht zählt (S4c, #967): Beginnt ein Weg mit mehreren
+   * Stellen einer dieser Zonen, ist nur die Menge entscheidend (eigene Hand bei Mehrkartenzügen).
+   * Die Wege selbst führen diese Stellen aufsteigend.
+   */
+  unordered?: string[];
 }
 
 /** Tischbeschreibung eines Spiels: aus Sicht, erlaubten Zügen und eigenem Platz. */
