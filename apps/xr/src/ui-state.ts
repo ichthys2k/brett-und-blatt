@@ -6,7 +6,7 @@
 export type Handedness = 'right' | 'left';
 export type Posture = 'sitting' | 'standing';
 
-const KEYS = { hand: 'brett-und-blatt-xr-haendigkeit', posture: 'brett-und-blatt-xr-haltung', collapsed: 'brett-und-blatt-xr-fenster-zu', wrist: 'brett-und-blatt-xr-handgelenk-menue', perf: 'brett-und-blatt-xr-leistung', ambience: 'brett-und-blatt-xr-raumklang' } as const;
+const KEYS = { hand: 'brett-und-blatt-xr-haendigkeit', posture: 'brett-und-blatt-xr-haltung', collapsed: 'brett-und-blatt-xr-fenster-zu', wrist: 'brett-und-blatt-xr-handgelenk-menue', perf: 'brett-und-blatt-xr-leistung', ambience: 'brett-und-blatt-xr-raumklang', move: 'brett-und-blatt-xr-bewegen', turn: 'brett-und-blatt-xr-drehen', vignette: 'brett-und-blatt-xr-vignette' } as const;
 
 function read(key: string): string | null {
   try {
@@ -71,6 +71,41 @@ export function setWristMenu(next: boolean): void {
 }
 
 let ambience = read(KEYS.ambience) !== 'aus';
+let moveMode: MoveMode = read(KEYS.move) === 'stufenlos' ? 'smooth' : 'teleport';
+let turnMode: TurnMode = read(KEYS.turn) === 'stufenlos' ? 'smooth' : 'snap';
+let vignette = read(KEYS.vignette) !== 'aus';
+
+/** Bewegen in der Brille (T2, #909): Teleport (Standard, verträglich) oder stufenlos gehen. */
+export type MoveMode = 'teleport' | 'smooth';
+/** Drehen mit dem rechten Stick: in 30°-Schritten (Standard) oder stufenlos. */
+export type TurnMode = 'snap' | 'smooth';
+export const getMoveMode = (): MoveMode => moveMode;
+export function setMoveMode(next: MoveMode): void {
+  moveMode = next;
+  write(KEYS.move, next === 'smooth' ? 'stufenlos' : 'teleport');
+  notify();
+}
+export const getTurnMode = (): TurnMode => turnMode;
+export function setTurnMode(next: TurnMode): void {
+  turnMode = next;
+  write(KEYS.turn, next === 'smooth' ? 'stufenlos' : 'schritte');
+  notify();
+}
+/** Komfort-Vignette beim stufenlosen Gehen und Drehen (dunkler Rand gegen Übelkeit). */
+export const isVignetteOn = (): boolean => vignette;
+export function setVignette(next: boolean): void {
+  vignette = next;
+  write(KEYS.vignette, next ? 'an' : 'aus');
+  notify();
+}
+
+/** Befehl „zurück zum Platz“ (Brille und Browser), von Fenster oder Taste ausgelöst. */
+const homeListeners = new Set<() => void>();
+export const onGoHome = (fn: () => void): (() => void) => {
+  homeListeners.add(fn);
+  return () => homeListeners.delete(fn);
+};
+export const goHome = (): void => homeListeners.forEach((fn) => fn());
 
 /** Raumklang der Taverne (Kaminfeuer, Regen, Uhr; T1 #908), Standard an. */
 export const isAmbienceOn = (): boolean => ambience;
@@ -125,3 +160,18 @@ export function facingDot(hand: [number, number, number], up: [number, number, n
   const upLength = Math.hypot(...up) || 1;
   return (to[0] * up[0] + to[1] * up[1] + to[2] * up[2]) / (length * upLength);
 }
+
+/** Hinsetzen auf einen Platz (T3, #910): Szene meldet, Brille und Browser setzen den Blick dorthin. */
+export interface SitTarget {
+  id: string;
+  at: [number, number, number];
+  yaw: number;
+  height: number;
+  kind: string;
+}
+const sitListeners = new Set<(seat: SitTarget) => void>();
+export const onSitDown = (fn: (seat: SitTarget) => void): (() => void) => {
+  sitListeners.add(fn);
+  return () => sitListeners.delete(fn);
+};
+export const sitDown = (seat: SitTarget): void => sitListeners.forEach((fn) => fn(seat));

@@ -6,7 +6,7 @@ import type { ClientMessage, GameMessage, RoomMessage } from '@brett-und-blatt/o
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { XR, XROrigin, useXR, type XRStore } from '@react-three/xr';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Vector3 } from 'three';
+import { Vector3, type Group } from 'three';
 import { isBoardGame } from '../catalog';
 import type { Signal } from '../net';
 import { ChessBoard, FourInARowBoard, TicTacToeBoard, boardMoveIndexes } from './boards';
@@ -23,6 +23,9 @@ import { Seats, seatAngle, type SeatInfo } from './Seats';
 import { GameTable, TABLE_CENTER, TavernRoom } from './Tavern';
 import { FIRE_POSITION, beforeFireplace } from '../world';
 import { PhysicsLoader } from './PhysicsLoader';
+import { DesktopLocomotion, XRLocomotion } from './Locomotion';
+import { FixedSeats, GameSeatTargets } from './Seating';
+import { originDirToWorld, originToWorld } from '../xr-origin';
 import { PerfStats } from './PerfStats';
 import { bindHapticSession, pulse } from '../haptics';
 import { bindPressSession } from '../press-tracking';
@@ -179,7 +182,7 @@ function HeadAlign({ origin, onAlign }: { origin: [number, number, number]; onAl
 }
 
 /** Schreibt die Lage der linken Hand (Haltehand) und des Kopfes im Tischsystem für den Kartenfächer (#384). */
-function HandAnchor({ origin }: { origin: [number, number, number] }) {
+function HandAnchor() {
   const { camera, gl } = useThree();
   const tmp = useRef(new Vector3());
   useFrame((_, __, frame) => {
@@ -195,11 +198,11 @@ function HandAnchor({ origin }: { origin: [number, number, number] }) {
         const joint = source.hand.get('wrist');
         const pose = joint && space && frame ? frame.getJointPose?.(joint, space) : undefined;
         if (!pose) return;
-        p = new Vector3(pose.transform.position.x, pose.transform.position.y, pose.transform.position.z).add(new Vector3(...origin));
+        p = new Vector3(...originToWorld(pose.transform.position));
       } else {
         const controller = gl.xr.getController(i);
         if (!controller.visible) return;
-        p = controller.position.clone().add(new Vector3(...origin));
+        p = new Vector3(...originToWorld(controller.position));
       }
       const q = worldToTable([p.x, p.y, p.z]);
       handAnchor.active = true;
@@ -284,9 +287,9 @@ function TableGrab({ origin, mixed, offset, onOffset, onSaveOffset, tableScale, 
         if (!source.gamepad?.buttons[1]?.pressed) return;
         const controller = gl.xr.getController(i);
         if (!controller.visible) return;
-        const p: Vec3 = [controller.position.x, controller.position.y, controller.position.z];
-        const o = live.current.origin;
-        const inTable: Vec3 = [p[0] + o[0], p[1] + o[1], p[2] + o[2]];
+        // Bewegungen in Weltrichtung (Standpunkt gedreht, T2), Lage am Tisch in Weltkoordinaten.
+        const p: Vec3 = originDirToWorld(controller.position);
+        const inTable: Vec3 = originToWorld(controller.position);
         const zone = inEdgeZone(worldToTable(inTable), TABLE_CENTER);
         grips.push({ p, zone });
       });
@@ -395,7 +398,7 @@ function Backdrop() {
   );
 }
 
-/** Ohne Brille: Blick vom eigenen Platz schräg auf den Tisch. */
+/** Ohne Brille: feste Blicke für Bildschirmfotos (`?blick=raum|kamin`); sonst Ich-Sicht über `DesktopLocomotion`. */
 function DesktopCamera() {
   const camera = useThree((s) => s.camera);
   useEffect(() => {
@@ -413,8 +416,7 @@ function DesktopCamera() {
       camera.lookAt(FIRE_POSITION[0], 0.35, FIRE_POSITION[2]);
       return;
     }
-    camera.position.set(0, 1.32, 0.25);
-    camera.lookAt(TABLE_CENTER[0], TABLE_CENTER[1] + 0.12, TABLE_CENTER[2] - 0.15);
+    // Sonst steuert `DesktopLocomotion` die Ich-Sicht (T2, #909), Start wie bisher am eigenen Platz.
   }, [camera]);
   return null;
 }
@@ -503,6 +505,8 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
   const base = placed ?? align;
   const origin: [number, number, number] = [base.x + offset.x, base.y - offset.y - POSTURE_LIFT[getPosture()], base.z + offset.z];
   const scale = mixed ? tableScale : 1;
+  // Standpunkt der Brille: Grundlage `origin`, dazu Gehen und Drehen (T2, `XRLocomotion`).
+  const originRef = useRef<Group>(null);
   // Lage des Tisches für alle Umrechnungen Raum ↔ Tischsystem (#370, #387).
   tableFrame.scale = scale;
   tableFrame.yaw = tableYaw;
@@ -582,7 +586,7 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
       <XR store={store}>
         <Backdrop />
         <HapticsBridge />
-        <HandAnchor origin={origin} />
+        <HandAnchor />
         <GestureWatcher send={send} />
         <WristMenu origin={origin} canResign={Boolean(game?.canResign && !game.result)} send={send} />
         <TableGrab origin={origin} yaw={tableYaw} onYaw={setTableYaw} onSaveYaw={saveYaw} mixed={mixed} offset={offset} onOffset={live} onSaveOffset={saveOffset} tableScale={tableScale} onScale={setTableScale} onSaveScale={saveScale} />
@@ -596,16 +600,31 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
             setPlacing(false);
           }}
         />
-        <XROrigin position={origin} />
+        <XROrigin ref={originRef} />
+        <XRLocomotion base={origin} originRef={originRef} />
+        <DesktopLocomotion />
         <HeadAlign origin={origin} onAlign={setAlign} />
         <DesktopCamera />
         {/* Welt (VR-Taverne T0, #907): Der Schankraum steht fest, nur der Spieltisch dreht und skaliert. */}
         <TavernRoom />
         <PhysicsLoader mixed={mixed} tableScale={scale} />
+        {!mixed && <FixedSeats />}
         <PerfStats />
         <group position={TABLE_CENTER} rotation={[0, tableYaw, 0]} scale={scale}>
         <group position={[-TABLE_CENTER[0], -TABLE_CENTER[1], -TABLE_CENTER[2]]}>
         <GameTable chairs={seats.filter((s) => !s.mine).map((s) => ({ angle: s.angle, mine: false }))} />
+        {!mixed && (
+          <GameSeatTargets
+            seats={seats.filter((s) => !s.mine).map((s) => ({ index: s.index, angle: s.angle }))}
+            mine={seats.find((s) => s.mine)?.index ?? -1}
+            free={(i) => {
+              const seat = room?.lobby.seats[i];
+              return Boolean(seat && seat.kind === 'human' && !seat.memberId);
+            }}
+            playing={room?.phase !== 'lobby'}
+            send={send}
+          />
+        )}
         <Seats seats={seats} signals={signals} memberAvatar={(id) => room?.members.find((m) => m.id === id)?.avatar ?? null} figures={figures} />
         {mesh && <PoseSender mesh={mesh} xrMembers={xrMembers} sendRoomPose={(head) => send({ type: 'pose', head })} origin={origin} scale={scale} />}
         {mesh && <Figures mesh={mesh} members={figures} seatOf={seatOf} mySeatBase={myBase} count={seatCount} infos={seats} />}
