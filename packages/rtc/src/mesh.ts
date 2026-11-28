@@ -44,6 +44,10 @@ export class RtcMesh {
   private iceServers: RTCIceServer[] = DEFAULT_ICE_SERVERS;
   private localTrack: MediaStreamTrack | null = null;
   private localStream: MediaStream | null = null;
+  /** Nur über den Umweg-Server (TURN) verbinden: niemand sieht die eigene Netzadresse (öffentliche Taverne, #916). */
+  private relayOnly = false;
+  /** Ausgeblendete (gemeldet oder selbst ausgeblendet): keine Verbindung, auch nicht auf deren Anfrage. */
+  private blocked = new Set<string>();
 
   constructor(
     private readonly send: (message: ClientMessage) => void,
@@ -62,9 +66,25 @@ export class RtcMesh {
     }
   }
 
+  /**
+   * Nur noch über TURN verbinden. Gilt für neue Verbindungen; bestehende werden neu aufgebaut, damit
+   * keine direkte Verbindung übrig bleibt.
+   */
+  setRelayOnly(on: boolean): void {
+    if (this.relayOnly === on) return;
+    this.relayOnly = on;
+    for (const [id, peer] of [...this.peers]) this.drop(id, peer.wish);
+  }
+
+  /** Mit diesen Mitgliedern keine Verbindung (öffentliche Taverne, #916); bestehende werden getrennt. */
+  setBlocked(ids: Iterable<string>): void {
+    this.blocked = new Set(ids);
+    for (const id of this.blocked) if (this.peers.has(id)) this.drop(id, null);
+  }
+
   /** Abgleich: mit wem es eine Verbindung geben soll und wofür. */
   setPeers(wishes: PeerWish[]): void {
-    const wanted = new Map(wishes.filter((w) => w.id !== this.you && (w.data || w.audio)).map((w) => [w.id, w]));
+    const wanted = new Map(wishes.filter((w) => w.id !== this.you && !this.blocked.has(w.id) && (w.data || w.audio)).map((w) => [w.id, w]));
     // Über eine Kopie laufen: `drop` legt die Verbindung neu an, und ein neu eingefügter Eintrag käme in
     // derselben Schleife sonst noch einmal dran (Endlosschleife bis zur Höchstzahl an Verbindungen, #911).
     for (const [id, peer] of [...this.peers]) {
@@ -85,7 +105,7 @@ export class RtcMesh {
   }
 
   private create(id: string, wish: PeerWish): Peer {
-    const pc = new RTCPeerConnection({ iceServers: this.iceServers });
+    const pc = new RTCPeerConnection({ iceServers: this.iceServers, iceTransportPolicy: this.relayOnly ? 'relay' : 'all' });
     const peer: Peer = { pc, polite: this.you > id, makingOffer: false, ignoreOffer: false, channel: null, audioSender: null, wish, started: Date.now(), pending: [] };
     this.peers.set(id, peer);
     pc.onicecandidate = (event) => {
@@ -164,6 +184,7 @@ export class RtcMesh {
       this.events.onAudio?.(from, null);
       return;
     }
+    if (this.blocked.has(from)) return;
     // Die Gegenseite kennt uns schon; wir sie noch nicht (Raumnachricht unterwegs): erst einmal annehmen.
     const peer = this.peers.get(from) ?? this.create(from, { id: from, data: false, audio: false });
     const pc = peer.pc;

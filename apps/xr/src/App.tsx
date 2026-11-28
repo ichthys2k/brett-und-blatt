@@ -9,7 +9,7 @@ import { codeComplete } from './code-keys';
 import { createXRStore } from '@react-three/xr';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { GAME_CHOICES, LEVEL_TEXT, gameName } from './catalog';
-import { createRoom, loadProfile, saveProfile, sendMove, serverUrl, useRoom } from './net';
+import { createRoom, loadProfile, openTavern, saveProfile, sendMove, serverUrl, useRoom } from './net';
 import { listedMoveIndexes } from './scene/input-spec';
 import { Scene } from './scene/Scene';
 import { TouchSticks } from './TouchSticks';
@@ -21,6 +21,8 @@ import { goHome, isTableTalk, onUiStateChange, setTableTalk } from './ui-state';
 import type { VoiceControls } from './scene/Panel';
 import { placeOf, play, soundsFor, unlockAudio } from './sound';
 import { PeerMesh } from './peers';
+import { isHidden, visibleMembers } from './tavern-guard';
+import { tavernNumber } from '@brett-und-blatt/online';
 import { VoiceChat, type VoiceState } from '@brett-und-blatt/rtc';
 import type { XrSoundName } from './sound-names';
 
@@ -102,7 +104,18 @@ export function App() {
     };
   }, [room.you, room.status === 'open', send, server]);
   const voiceState = useSyncExternalStore(voice?.subscribe ?? noSubscribe, voice?.getState ?? noVoice);
-  const members = room.room?.members;
+  const allMembers = room.room?.members;
+  const tavern = room.room?.tavern === true;
+  // Öffentliche Taverne (T9a, #916): selbst Ausgeblendete und vom Raum nach Meldungen Ausgeblendete fallen heraus.
+  const [blocked, setBlocked] = useState<ReadonlySet<string>>(() => new Set());
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => {
+    if (!tavern) return;
+    const id = window.setInterval(() => setClock(Date.now()), 15_000);
+    return () => window.clearInterval(id);
+  }, [tavern]);
+  const hidden = useMemo(() => new Set((allMembers ?? []).filter((m) => m.id !== room.you && isHidden(m, blocked, clock)).map((m) => m.id)), [allMembers, blocked, clock, room.you]);
+  const members = useMemo(() => (allMembers ? visibleMembers(allMembers, hidden, clock, room.you) : undefined), [allMembers, hidden, clock, room.you]);
   const xrMembers = useMemo(() => (members ?? []).filter((m) => m.xr && m.connected).map((m) => m.id), [members]);
   const mutedByRoom = members?.find((m) => m.id === room.you)?.voiceMuted === true;
   // Öffentlicher Raum, von der Raumleitung abgeschaltet oder selbst gemeldet: Sprachchat sofort beenden.
@@ -111,14 +124,15 @@ export function App() {
   }, [room.room?.voiceOff, mutedByRoom, voiceState.joined, voice]);
   useEffect(() => {
     if (!mesh) return;
-    mesh.update(members ?? [], voiceState.joined);
+    mesh.setRelayOnly(tavern);
+    mesh.update(allMembers ?? [], voiceState.joined, hidden);
     // Gescheiterte Verbindungen regelmäßig neu versuchen; Zustand für Tests lesbar.
     const id = window.setInterval(() => {
-      mesh.update(members ?? [], voiceState.joined);
+      mesh.update(allMembers ?? [], voiceState.joined, hidden);
       (window as unknown as { __brettXrPeers?: unknown }).__brettXrPeers = { peers: mesh.status(), poses: [...mesh.poses.keys()], voice: voice?.getState() };
     }, 2000);
     return () => window.clearInterval(id);
-  }, [mesh, members, voiceState.joined, voice]);
+  }, [mesh, allMembers, hidden, tavern, voiceState.joined, voice]);
 
   // Ton erst nach der ersten Berührung (Vorgabe der Browser).
   useEffect(() => {
@@ -193,6 +207,20 @@ export function App() {
         >
           Neuen Raum anlegen
         </button>
+        <button
+          type="button"
+          onClick={async () => {
+            saveProfile(profile);
+            try {
+              enter((await openTavern(server)).code);
+            } catch (error) {
+              setProblem(error instanceof Error ? error.message : String(error));
+            }
+          }}
+        >
+          🏰 Öffentliche Taverne betreten
+        </button>
+        <p className="xr-help">In der öffentlichen Taverne triffst du Fremde: ohne Sprachchat, mit Fantasienamen, höchstens 16 Gäste. Wer stört, kannst du ausblenden oder melden.</p>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -239,13 +267,13 @@ export function App() {
   return (
     <div className="xr-shell">
       <div className="xr-canvas">
-        <Scene store={store} room={room.room} game={game} you={room.you} signals={room.signals} send={send} onMove={onMove} gameAt={room.gameAt} mesh={mesh} xrMembers={xrMembers} voice={voiceControls} speaking={voiceState.speaking} voiceChat={voice} error={room.error} />
+        <Scene store={store} room={room.room} game={game} you={room.you} signals={hidden.size ? room.signals.filter((sig) => !hidden.has(sig.from)) : room.signals} bubble={tavern} send={send} onMove={onMove} gameAt={room.gameAt} mesh={mesh} xrMembers={xrMembers} voice={voiceControls} speaking={voiceState.speaking} voiceChat={voice} error={room.error} />
         <TouchSticks />
         <GestureWheel send={send} />
       </div>
       <aside className="xr-bar" aria-label="Raum und Züge">
         <header>
-          <strong>Raum {code}</strong>
+          <strong>{tavern ? `🏰 Öffentliche Taverne ${tavernNumber(code ?? '') ?? ''}` : `Raum ${code}`}</strong>
           <span className="xr-status">{room.status === 'open' ? '' : room.status === 'reconnecting' ? 'verbinde neu …' : room.status === 'closed' ? 'Verbindung verloren' : 'verbinde …'}</span>
           {vrSupported && (
             <button type="button" className="xr-primary" onClick={() => void store.enterVR()}>
@@ -273,6 +301,46 @@ export function App() {
         <p className="xr-help xr-help-maus">Laufen: WASD oder Pfeiltasten · Umsehen: rechte Maustaste halten · Drehen: Q/E · Hingehen: Boden anklicken · Zurück zum Platz: R · Gesten: G · mit Gamepad: linker Stick gehen, rechter umsehen.</p>
         <p className="xr-help xr-help-finger">Linker Kreis: gehen · rechter Kreis: umsehen · Boden antippen: hingehen · 🙂 unten: Gesten.</p>
         {room.error && <p role="alert">{room.error}</p>}
+        {tavern && (
+          <section aria-label="Gäste in der Taverne">
+            <h2>Gäste</h2>
+            <p className="xr-help">Hier tragen alle Fantasienamen. Ausblenden wirkt nur für dich. Melden zwei Gäste dieselbe Person, ist sie für alle zehn Minuten ausgeblendet.</p>
+            <ul className="xr-seats">
+              {(allMembers ?? [])
+                .filter((m) => m.id !== room.you && m.connected)
+                .map((m) => (
+                  <li key={m.id}>
+                    <span>
+                      {m.avatar} {m.name}
+                      {m.hiddenUntil && m.hiddenUntil > clock ? ' (gemeldet, ausgeblendet)' : blocked.has(m.id) ? ' (von dir ausgeblendet)' : ''}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setBlocked((before) => {
+                          const next = new Set(before);
+                          if (next.has(m.id)) next.delete(m.id);
+                          else next.add(m.id);
+                          return next;
+                        })
+                      }
+                    >
+                      {blocked.has(m.id) ? '👁 wieder zeigen' : '🙈 ausblenden'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        send({ type: 'reportMember', member: m.id });
+                        setBlocked((before) => new Set(before).add(m.id));
+                      }}
+                    >
+                      ⚠ melden
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          </section>
+        )}
         <section aria-label="Sprachchat">
           <h2>Sprachchat</h2>
           {voiceHost && voiceOff !== 'public' && (

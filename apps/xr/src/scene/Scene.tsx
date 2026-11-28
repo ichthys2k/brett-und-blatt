@@ -64,6 +64,8 @@ interface SceneProps {
   /** VR-Treffpunkt (#351): Verbindungen zu den anderen Brillen und wer gerade mit Brille da ist. */
   mesh: PeerMesh | null;
   xrMembers: string[];
+  /** Öffentliche Taverne (#916): fremde Avatare näher als 60 cm ausblenden. */
+  bubble?: boolean;
   /** Sprachchat (#352): Bedienung für das 2D-Fenster und wer gerade spricht. */
   voice: VoiceControls;
   speaking: string[];
@@ -522,7 +524,7 @@ function seatInfos(room: RoomMessage | null, game: GameMessage | null, you: stri
   });
 }
 
-export function Scene({ store, room, game, you, signals, send, onMove, gameAt, mesh, xrMembers, voice, speaking, voiceChat = null, error = null }: SceneProps) {
+export function Scene({ store, room, game, you, signals, send, onMove, gameAt, mesh, xrMembers, bubble = false, voice, speaking, voiceChat = null, error = null }: SceneProps) {
   const [now, setNow] = useState(() => Date.now());
   const ticking = Boolean(game && !game.result && game.clocks.some((c) => c?.running));
   useEffect(() => {
@@ -705,7 +707,7 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
         )}
         <Seats seats={seats} signals={signals} memberAvatar={(id) => room?.members.find((m) => m.id === id)?.avatar ?? null} figures={figures} />
         {mesh && <PoseSender mesh={mesh} xrMembers={xrMembers} sendRoomPose={(head) => send({ type: 'pose', head })} origin={origin} scale={scale} />}
-        {mesh && <Figures mesh={mesh} members={figures} seatOf={seatOf} mySeatBase={myBase} count={seatCount} infos={seats} signals={signals} voiceLevel={(id) => voiceChat?.level(id) ?? 0} />}
+        {mesh && <Figures mesh={mesh} members={figures} seatOf={seatOf} mySeatBase={myBase} count={seatCount} infos={seats} signals={signals} bubble={bubble} voiceLevel={(id) => voiceChat?.level(id) ?? 0} />}
         {shown && (CAPTURED_GAMES as readonly string[]).includes(shown.gameId) && <CapturedTray game={shown} />}
         {shown?.gameId === 'tic-tac-toe' && <TicTacToeBoard game={shown} onMove={moveByValue} />}
         {shown?.gameId === 'four-in-a-row' && <FourInARowBoard game={shown} onMove={moveByValue} />}

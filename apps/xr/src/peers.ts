@@ -56,8 +56,18 @@ export class PeerMesh {
     return this.rtc.loadIceServers(server);
   }
 
-  /** Abgleich mit dem Raum: Brillen bekommen den Datenkanal, Sprechende den Ton. */
-  update(members: readonly MemberInfo[], selfVoice: boolean): void {
+  /** Öffentliche Taverne (#916): nur über den Umweg-Server verbinden. */
+  setRelayOnly(on: boolean): void {
+    this.rtc.setRelayOnly(on);
+  }
+
+  /**
+   * Abgleich mit dem Raum: Brillen bekommen den Datenkanal, Sprechende den Ton. `hidden` sind
+   * Ausgeblendete (Taverne, #916): ohne Verbindung und ohne Figur.
+   */
+  update(allMembers: readonly MemberInfo[], selfVoice: boolean, hidden: ReadonlySet<string> = new Set()): void {
+    this.rtc.setBlocked(hidden);
+    const members = allMembers.filter((m) => !hidden.has(m.id));
     this.xrPeers = members.filter((m) => m.id !== this.you && m.xr && m.connected).map((m) => m.id);
     for (const id of [...this.poses.keys()]) if (!this.xrPeers.includes(id)) this.poses.delete(id);
     this.rtc.setPeers(peerWishes(members, this.you, true, selfVoice));
@@ -69,7 +79,7 @@ export class PeerMesh {
 
   /** Kopf über den Raum (Rückfall) – gilt nur, solange zu dieser Brille kein Kanal offen ist. */
   roomPose(from: string, head: Pose7): void {
-    if (this.rtc.isOpen(from)) return;
+    if (this.rtc.isOpen(from) || !this.xrPeers.includes(from)) return;
     this.poses.set(from, { head, left: null, right: null, at: Date.now(), viaRoom: true });
   }
 

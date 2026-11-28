@@ -95,6 +95,10 @@ import {
   parseSeed,
   parsePointRules,
   randomRoomCode,
+  TAVERN_CAPACITY,
+  TAVERN_CODES,
+  isTavernCode,
+  tavernNumber,
   serverBotRunner,
   type ClassState,
   type MatchRoomConfig,
@@ -216,6 +220,7 @@ import {
  * - `GET /rooms` bzw. `GET /rooms/open` liefert offene Spiele der letzten 60 Minuten;
  *   mit WebSocket-Upgrade kommt die Liste live (bei jeder Änderung neu).
  * - `GET /rooms/<code>` mit WebSocket-Upgrade betritt einen Raum.
+ * - `POST /taverne` nennt die erste öffentliche Taverne mit freiem Platz (#916; nur mit TURN-Schlüsseln).
  * - `POST /turniere` legt ein Turnier an, `GET /turniere/<Code>` mit WebSocket-Upgrade öffnet die Turnierseite.
  * - `GET /bibelquiz/fragen` liefert den Fragenkatalog des Bibel-Quiz (liegt nicht im Browser-Bundle).
  * - `GET /wortspiele/kategorien`, `/wer-bin-ich`, `/begriffe` liefern die Kataloge der Wortspiele.
@@ -266,6 +271,8 @@ interface Env {
    */
   TURN_KEY_ID?: string;
   TURN_KEY_API_TOKEN?: string;
+  /** Nur zum Ausprobieren am eigenen Rechner (`wrangler dev --var TAVERN_WITHOUT_TURN:1`): öffentliche Taverne ohne TURN (#916). */
+  TAVERN_WITHOUT_TURN?: string;
   /** "eu" im echten Betrieb. Nur der lokale Testserver kennt keine Jurisdiktionen und setzt "none". */
   ROOM_JURISDICTION: string;
 }
@@ -508,9 +515,22 @@ export default {
       // Ein freier Code ist fast immer der erste; zur Sicherheit ein paar Versuche.
       for (let attempt = 0; attempt < 5; attempt++) {
         const code = randomRoomCode(randomInt);
+        // Die Codes der öffentlichen Tavernen sind reserviert (#916).
+        if (isTavernCode(code)) continue;
         if (await roomStub(env, code).create(code, isPublic)) return json({ code }, 201, cors);
       }
       return json({ error: 'busy' }, 503, cors);
+    }
+
+    // Öffentliche Taverne (VR-Taverne T9, #916): erste Taverne mit freiem Platz. Nur mit TURN-Schlüsseln,
+    // denn Posen mit Fremden laufen ausschließlich über den Umweg-Server (Entscheidung T8, #915).
+    if (url.pathname === '/taverne' && request.method === 'POST') {
+      if (!roomAccess(request, url, env)) return json({ error: 'origin' }, 403, cors);
+      if ((!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) && env.TAVERN_WITHOUT_TURN !== '1') return json({ error: 'noTurn', message: 'Die öffentliche Taverne ist noch nicht eingerichtet.' }, 503, cors);
+      for (const code of TAVERN_CODES) {
+        if ((await roomStub(env, code).openTavern(code)) < TAVERN_CAPACITY) return json({ code, number: tavernNumber(code) }, 200, cors);
+      }
+      return json({ error: 'full', message: 'Alle Tavernen sind gerade voll.' }, 503, cors);
     }
 
     // Schwarzes Brett „Wer hat Lust?“ (#65): live per WebSocket, ohne Upgrade nur die Zahl der Zettel.
@@ -1227,6 +1247,17 @@ export class GameRoom extends DurableObject<Env> {
     return true;
   }
 
+  /** Öffentliche Taverne (#916): legt sie bei Bedarf an und meldet, wie viele gerade da sind. Ein normaler Raum mit diesem Code gilt als voll. */
+  async openTavern(code: string): Promise<number> {
+    if (!this.room) {
+      const room = new Room(code, this.deps(), true);
+      room.makeTavern();
+      this.room = room;
+      await this.persist();
+    }
+    return this.room.isTavern() ? this.room.presentCount() : TAVERN_CAPACITY;
+  }
+
   /** Legt den Raum für eine Gruppe vom Schwarzen Brett an: Spiel gewählt, die Verfasserin wird Raumleitung (#65). */
   async createSeeking(code: string, gameId: string, hostToken: string | null): Promise<boolean> {
     if (this.room) return false;
@@ -1734,6 +1765,7 @@ export class LobbyRegistry extends DurableObject<Env> {
     const hostToken = sockets.map((ws) => boardAttachment(ws)!).find((a) => a.owner === match.host)?.token ?? null;
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = randomRoomCode(randomInt);
+      if (isTavernCode(code)) continue;
       if (await roomStub(this.env, code).createSeeking(code, match.gameId, hostToken)) {
         for (const ws of sockets) this.sendTo(ws, JSON.stringify({ type: 'matched', code, gameId: match.gameId } satisfies BoardServerMessage));
         return code;
@@ -2957,6 +2989,7 @@ export class TournamentRoom extends DurableObject<Env> {
   private async createMatchRoom(config: MatchRoomConfig): Promise<string | null> {
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = randomRoomCode(randomInt);
+      if (isTavernCode(code)) continue;
       try {
         if (await roomStub(this.env, code).createMatch(code, config)) return code;
       } catch (err) {

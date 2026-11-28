@@ -918,6 +918,22 @@
             "type",
             "member"
           ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "reportMember"
+            },
+            "member": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "member"
+          ]
         }
       ]
     },
@@ -1480,6 +1496,10 @@
           "type": "boolean",
           "const": true,
           "description": "Im Sprachchat gemeldet: für alle stumm, bis die Raumleitung wieder freigibt (#352). Fehlt sonst."
+        },
+        "hiddenUntil": {
+          "type": "number",
+          "description": "Öffentliche Taverne (#916): nach Meldungen für alle ausgeblendet bis zu diesem Zeitpunkt (Server-Uhr, ms)."
         }
       },
       "required": [
@@ -1852,6 +1872,11 @@
             "reported"
           ],
           "description": "Sprachchat (#352) nicht möglich: `public` in öffentlichen Räumen, `closed`, solange die Raumleitung ihn nicht erlaubt hat (`LobbySettings.voice`), `reported` nach einer Meldung ohne Person bis zur nächsten Partie. Fehlt, wenn man mitsprechen kann (außer man ist selbst `voiceMuted`)."
+        },
+        "tavern": {
+          "type": "boolean",
+          "const": true,
+          "description": "Öffentliche Taverne (#916): Fantasienamen, keine Leitungsrechte über andere; Posen nur über den Umweg-Server (TURN)."
         },
         "match": {
           "type": "object",

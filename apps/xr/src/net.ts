@@ -55,6 +55,18 @@ export async function createRoom(server: string): Promise<string> {
   return ((await response.json()) as { code: string }).code;
 }
 
+/**
+ * Öffentliche Taverne (T9a, #916): der Server nennt die erste Taverne mit freiem Platz. Ohne
+ * eingerichteten Umweg-Server (TURN) gibt es keine öffentliche Taverne.
+ */
+export async function openTavern(server: string): Promise<{ code: string; number: number }> {
+  const response = await fetch(`${server}/taverne`, { method: 'POST' });
+  const data = (await response.json().catch(() => ({}))) as { code?: string; number?: number; error?: string; message?: string };
+  if (response.ok && data.code) return { code: data.code, number: data.number ?? 1 };
+  if (data.error === 'full') throw new Error('Alle öffentlichen Tavernen sind gerade voll. Versuch es gleich noch einmal.');
+  throw new Error(data.message ?? `Die öffentliche Taverne ist gerade nicht erreichbar (HTTP ${response.status}).`);
+}
+
 /** Eine Reaktion oder Schnellnachricht, die gerade über einem Platz schwebt. */
 export interface Signal {
   id: number;
