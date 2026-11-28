@@ -1204,3 +1204,19 @@
   transform: translateX(-50%);
   pointer-events: none;
 }
+
+/* Gemalte Fundstücke der Feste (#959): kleine Bilder statt Emoji, ungefunden etwas blasser. */
+:root[data-shell='console'] .bzb-fest-item-art {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 4rem;
+  block-size: 4rem;
+  flex: none;
+}
+:root[data-shell='console'] .bzb-fest-img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  opacity: 0.85;
+}
