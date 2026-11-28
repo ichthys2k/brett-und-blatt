@@ -891,53 +891,6 @@
   color: var(--color-accent);
 }
 
-/* Entdeckungsbaum (#941): drei Äste nebeneinander, auf schmalen Bildschirmen untereinander */
-:root[data-shell='console'] .bzb-tree {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 31rem), 1fr));
-  gap: calc(var(--kns-u) * 2);
-  align-items: start;
-}
-
-:root[data-shell='console'] .bzb-tree-branch {
-  display: grid;
-  gap: calc(var(--kns-u));
-  min-width: 0;
-}
-
-:root[data-shell='console'] .bzb-tree-title {
-  margin: 0;
-  font-size: var(--kns-text-l);
-}
-
-/* Im Baum dürfen Name und Beschreibung umbrechen, damit drei Äste nebeneinander passen und nichts überläuft. */
-:root[data-shell='console'] .bzb-tree-branch > * {
-  min-width: 0;
-}
-
-:root[data-shell='console'] .bzb-tree .kns-list {
-  min-width: 0;
-}
-
-:root[data-shell='console'] .bzb-tree .kns-list-item,
-:root[data-shell='console'] .bzb-tree .kns-list-main,
-:root[data-shell='console'] .bzb-tree .kns-list-text {
-  min-width: 0;
-}
-
-:root[data-shell='console'] .bzb-tree .kns-list-meta,
-:root[data-shell='console'] .bzb-tree .kns-list-title {
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
-}
-
-:root[data-shell='console'] .bzb-tree .kns-list-trailing {
-  flex-shrink: 0;
-  max-width: 7rem;
-  text-align: right;
-}
-
 /* Feste (#929 ff.) */
 :root[data-shell='console'] .bzb-fests {
   display: grid;
@@ -1115,30 +1068,7 @@
   }
 }
 
-/* Linien und Warteschlange des Entdeckungsbaums (#954) */
-:root[data-shell='console'] .bzb-tree-branch {
-  position: relative;
-}
-
-:root[data-shell='console'] .bzb-tree-lines {
-  position: absolute;
-  top: 0;
-  left: 0;
-  pointer-events: none;
-}
-
-:root[data-shell='console'] .bzb-tree-line {
-  fill: none;
-  stroke: var(--color-line);
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-
-:root[data-shell='console'] .bzb-tree-line-done {
-  stroke: var(--color-accent);
-  stroke-width: 3;
-}
-
+/* Warteschlange des Entdeckungsbaums (#954) */
 :root[data-shell='console'] .bzb-queue {
   display: grid;
   gap: var(--kns-u);
@@ -1203,4 +1133,163 @@
   line-height: 1;
   transform: translateX(-50%);
   pointer-events: none;
+}
+
+/* Karte der Entdeckungen (#985): Symbole auf einer Karte, Striche für die Voraussetzungen, Beschreibung bei Hover, Fokus und langem Druck */
+:root[data-shell='console'] .bzb-map-scroll {
+  overflow-x: auto;
+  padding-block: calc(var(--kns-u) * 2) calc(var(--kns-u) * 3);
+}
+
+:root[data-shell='console'] .bzb-map {
+  position: relative;
+  min-inline-size: 34rem;
+  margin-top: 2rem;
+}
+
+:root[data-shell='console'] .bzb-map-lines {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+
+:root[data-shell='console'] .bzb-map-line {
+  fill: none;
+  stroke: var(--color-line);
+  stroke-width: 2;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+:root[data-shell='console'] .bzb-map-line-done {
+  stroke: var(--color-accent);
+  stroke-width: 3;
+}
+
+:root[data-shell='console'] .bzb-map-branch {
+  position: absolute;
+  top: -2rem;
+  text-align: center;
+  font-weight: 700;
+  font-size: var(--kns-text-m, 1rem);
+}
+
+:root[data-shell='console'] .bzb-map-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  inline-size: 3.75rem;
+  block-size: 3.75rem;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  border-radius: 50%;
+  border: 3px solid var(--color-line);
+  background: var(--kns-surface, #fff8e8);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.7rem;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+:root[data-shell='console'] .bzb-map-node-locked {
+  filter: grayscale(0.9);
+  opacity: 0.7;
+}
+
+:root[data-shell='console'] .bzb-map-node-queued {
+  border-style: dashed;
+  border-color: var(--color-accent);
+}
+
+:root[data-shell='console'] .bzb-map-node-ready {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 35%, transparent);
+}
+
+:root[data-shell='console'] .bzb-map-node-done {
+  border-color: #c9a227;
+  background: color-mix(in srgb, #c9a227 18%, var(--kns-surface, #fff8e8));
+}
+
+:root[data-shell='console'] .bzb-map-node:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+:root[data-shell='console'] .bzb-map-icon {
+  display: inline-flex;
+  inline-size: 100%;
+  block-size: 100%;
+  align-items: center;
+  justify-content: center;
+}
+
+:root[data-shell='console'] .bzb-map-img {
+  inline-size: 78%;
+  block-size: 78%;
+  object-fit: contain;
+}
+
+:root[data-shell='console'] .bzb-map-badge {
+  position: absolute;
+  right: -0.3rem;
+  bottom: -0.3rem;
+  min-inline-size: 1.4rem;
+  block-size: 1.4rem;
+  padding-inline: 0.25rem;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+:root[data-shell='console'] .bzb-map-badge-done {
+  background: #c9a227;
+}
+
+:root[data-shell='console'] .bzb-map-badge-queue {
+  left: -0.3rem;
+  right: auto;
+  background: var(--color-text, #333);
+}
+
+:root[data-shell='console'] .bzb-map-tip {
+  position: absolute;
+  z-index: 5;
+  inline-size: min(16rem, 80vw);
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--color-line);
+  background: var(--kns-surface, #fff8e8);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+  font-size: 0.9rem;
+  line-height: 1.35;
+  pointer-events: none;
+  transform: translate(-50%, 2.6rem);
+}
+
+:root[data-shell='console'] .bzb-map-tip-left {
+  transform: translate(-20%, 2.6rem);
+}
+
+:root[data-shell='console'] .bzb-map-tip-right {
+  transform: translate(-80%, 2.6rem);
+}
+
+:root[data-shell='console'] .bzb-map-tip-cost {
+  font-weight: 700;
+  color: var(--color-accent);
 }
