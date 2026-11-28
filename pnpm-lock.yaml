@@ -564,6 +564,9 @@ importers:
       '@brett-und-blatt/game-drachenspiel':
         specifier: workspace:*
         version: link:../../packages/games/drachenspiel
+      '@brett-und-blatt/game-dragon-towers':
+        specifier: workspace:*
+        version: link:../../packages/games/dragon-towers
       '@brett-und-blatt/game-elevens':
         specifier: workspace:*
         version: link:../../packages/games/elevens
@@ -609,12 +612,21 @@ importers:
       '@brett-und-blatt/game-majority':
         specifier: workspace:*
         version: link:../../packages/games/majority
+      '@brett-und-blatt/game-market-stalls':
+        specifier: workspace:*
+        version: link:../../packages/games/market-stalls
+      '@brett-und-blatt/game-marketplace':
+        specifier: workspace:*
+        version: link:../../packages/games/marketplace
       '@brett-und-blatt/game-mau-mau':
         specifier: workspace:*
         version: link:../../packages/games/mau-mau
       '@brett-und-blatt/game-mill':
         specifier: workspace:*
         version: link:../../packages/games/mill
+      '@brett-und-blatt/game-mole-tunnels':
+        specifier: workspace:*
+        version: link:../../packages/games/mole-tunnels
       '@brett-und-blatt/game-pairs':
         specifier: workspace:*
         version: link:../../packages/games/pairs
@@ -645,15 +657,24 @@ importers:
       '@brett-und-blatt/game-symbol-match':
         specifier: workspace:*
         version: link:../../packages/games/symbol-match
+      '@brett-und-blatt/game-ten-stages':
+        specifier: workspace:*
+        version: link:../../packages/games/ten-stages
       '@brett-und-blatt/game-tic-tac-toe':
         specifier: workspace:*
         version: link:../../packages/games/tic-tac-toe
+      '@brett-und-blatt/game-turnip-patch':
+        specifier: workspace:*
+        version: link:../../packages/games/turnip-patch
       '@brett-und-blatt/game-ultimate-tic-tac-toe':
         specifier: workspace:*
         version: link:../../packages/games/ultimate-tic-tac-toe
       '@brett-und-blatt/game-uno':
         specifier: workspace:*
         version: link:../../packages/games/uno
+      '@brett-und-blatt/game-whisper-wood':
+        specifier: workspace:*
+        version: link:../../packages/games/whisper-wood
       '@brett-und-blatt/game-who-am-i':
         specifier: workspace:*
         version: link:../../packages/games/who-am-i

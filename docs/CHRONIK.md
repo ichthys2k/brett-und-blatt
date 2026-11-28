@@ -8,6 +8,8 @@ Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026
 
 ## Nachträge ab 12.11.2026
 
+**Tisch-Baukasten S10: sieben Familien- und Handelsspiele am Tisch (28.11.2026, #973, Vorhaben #963):** Drachentürme, Maulwurfsgänge, Rübenacker, Flüsterwald, Marktplatz, Marktstände und Zehn Stufen haben ein `tisch.ts` mit Vertragstests und laufen in der VR-App und im Web-3D am Tisch. Plan: `docs/spiele/spiele-3d-und-vr.md` (6q).
+
 **Tisch-Baukasten S9: Narrenhof am Tisch (28.11.2026, #972, Vorhaben #963):** `color-sorter/src/tisch.ts`: Hand als Karten mit Mehrkartenwahl in beliebiger Reihenfolge, Ausspielen und Abwerfen, Narren als Plättchen, Stand auf dem Schild, Laden und Päckchen als Knöpfe. S7 (Eingabe-Spiele) bleibt bewusst bei Eingabepult und 2D-Spiel, Begründung im Plan. Plan: `docs/spiele/spiele-3d-und-vr.md` (6p).
 
 **Tisch-Baukasten S6: acht Gesellschaftsspiele am Tisch (28.11.2026, #969, Vorhaben #963):** Wer bin ich?, Wölfe im Schafspelz, Quartett, Bingo, Galgenmännchen, Mehrheitsfrage, Bibel-Quiz und Verboten! haben ein `tisch.ts` mit Vertragstests. Neue Bausteine: `moveButtons` für Züge ohne Ort und das Schild (`SignZone`) für Text auf dem Tisch. Verdecktes bleibt verdeckt, weil die Tische nur aus der Sicht bauen. Plan: `docs/spiele/spiele-3d-und-vr.md` (6o).

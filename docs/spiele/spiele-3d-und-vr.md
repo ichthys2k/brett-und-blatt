@@ -474,6 +474,22 @@ Zeitstrahl, Wort-Salat, Zielzahl, Rechenmauer, Enten-Rallye und Schätzmeister h
   - Laden, Päckchen, Sortieren, Weiter, Verkaufen als Knöpfe mit Zugtext (mehr als acht blättern).
 - **Offen:** Spielen durch Schieben auf die Bühne und Abwurf in den Korb (Greifen), Wertung als Schauspiel mit Lachmeter, Hofmarkt als Marktstand mit Paketen, Bosse als Porträts am Thron, Mehrspieler an nebeneinanderliegenden Bühnen, Mod-Texte in der Großansicht.
 
+## 6q. Stand S10 Familien- und Handelsspiele (#973, 28.11.2026)
+
+- **`tisch.ts` mit Vertragstests für sieben Spiele:**
+  - **Drachentürme:** 8 × 8 Felder, Türme (Platz 0) und Läufer (Platz 1) in den acht Farben; Ziehen durch Greifen; der Hinweis nennt die Farbe, die gezogen werden muss; für Platz 1 gedreht.
+  - **Maulwurfsgänge:** Raster aus Gangteilen (Gerade, Kurve, Abzweig als Zeichen, Rübe 🥕, Maulwurf 🐭), Hasen als Figuren, das Freiteil daneben. Erst eine Schiebestelle am Rand antippen (bei mehreren Drehungen die Wahl als Knopf), dann das Ziel des Hasen.
+  - **Rübenacker:** der Hügel mit der Spirale aus 26 Feldern, Wiese und Rübe, Hasen als Figuren; Hasen antippen zum Hüpfen (bei mehreren auf einem Feld die Wahl); Karte ziehen als Knopf.
+  - **Flüsterwald:** Wegenetz mit Dorf, Schloss und 13 Bäumen (Plättchen mit dem, was man dort gesehen hat), Hasen als Figuren; Ziehen, Zaubern und Melden heißt das Ziel antippen, bei mehreren Möglichkeiten die Wahl.
+  - **Marktplatz:** Ring aus 36 Feldern in der Farbe der Besitzer, Spielfiguren, Kasse auf dem Schild; Bauen, Verkaufen und Verpfänden am Feld antippen, der Rest als Knöpfe.
+  - **Marktstände:** die Stände als Reihen, die eigene Hand als Karten (Ware, Sterne); Karte antippen, an einen Stand legen als Knopf.
+  - **Zehn Stufen:** eigene Hand, Stapel und Ablage in der Mitte, die ausgelegten Stufen als Reihen; Ziehen durch Antippen von Stapel oder Ablage, Abwerfen durch Antippen der Karte, der Rest als Knöpfe.
+- **VR-App und Web-3D:** Alle sieben Spiele laufen am Tisch statt auf der Tafel.
+- **Offen:** Rübenacker mit drehbarer Rübe und Maulwurf-Hügel (bisher Punkt mit Hinweis), Drachentürme in den Feldfarben, Flüsterwald mit Bäumen zum Anheben, Marktplatz mit Würfel und Betrieben als Plättchen, Zehn Stufen mit Mehrkartenauswahl für das Auslegen (bisher Knöpfe mit Zugtext).
+
+### Stand S5 bis S10 insgesamt
+Spiele mit Tisch: alle Brett-, Karten-, Würfel- und Legespiele (S3, S4), Drachenspiel (S8), Reaktionsspiele (S5), Gesellschaftsspiele (S6), Narrenhof (S9) und die sieben Familienspiele (S10). **Ohne Tisch bleiben** die Spiele mit freien Antworten (S7: Zeitstrahl, Wort-Salat, Zielzahl, Rechenmauer, Enten-Rallye, Schätzmeister, Kategorien-Sprint), die Quiz-Hüllen (#974), Wissensrad, Rekordjahr und Solitär.
+
 ## 7. Entscheidungen (Cornelius, 28.11.2026)
 
 | Frage | Entscheidung |
