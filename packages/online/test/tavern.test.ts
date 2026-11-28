@@ -141,3 +141,49 @@ describe('Öffentliche Taverne (T9)', () => {
     expect(back.isTavern()).toBe(true);
   });
 });
+
+describe('Alle an die Plätze (Klassen-Taverne, #916)', () => {
+  function privateRoom() {
+    let time = 1_000_000;
+    const inbox = new Map<string, ServerMessage[]>();
+    const deps: RoomDeps = {
+      now: () => time,
+      findGame: () => undefined,
+      botRunner: { run: async () => null } as unknown as RoomDeps['botRunner'],
+      randomSeed: () => 'SEED',
+      send: (c, m) => inbox.set(c, [...(inbox.get(c) ?? []), JSON.parse(JSON.stringify(m)) as ServerMessage]),
+      close: () => {},
+    };
+    const room = new Room('🦊🍎🚀🎈', deps, false);
+    const join = (id: string) => {
+      room.connect(id);
+      room.receive(id, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊' }));
+      return (m: Record<string, unknown>) => room.receive(id, JSON.stringify(m));
+    };
+    const gathers = (id: string) => (inbox.get(id) ?? []).filter((m) => m.type === 'gather').length;
+    return { join, gathers, advance: (ms: number) => (time += ms) };
+  }
+
+  it('nur die Raumleitung, höchstens einmal je 5 Sekunden, an alle', () => {
+    const env = privateRoom();
+    const host = env.join('lehrkraft');
+    const kid = env.join('kind');
+    kid({ type: 'gather' });
+    expect(env.gathers('lehrkraft')).toBe(0);
+    host({ type: 'gather' });
+    host({ type: 'gather' });
+    expect(env.gathers('kind')).toBe(1);
+    env.advance(5000);
+    host({ type: 'gather' });
+    expect(env.gathers('kind')).toBe(2);
+  });
+
+  it('in der öffentlichen Taverne gibt es kein Herbeirufen', () => {
+    const env = setup();
+    const a = env.client('a');
+    a.hello();
+    a.send({ type: 'gather' });
+    expect((env.inbox.get('a') ?? []).some((m) => m.type === 'gather')).toBe(false);
+    expect(a.errors().length).toBeGreaterThan(0);
+  });
+});

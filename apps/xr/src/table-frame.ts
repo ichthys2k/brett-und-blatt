@@ -51,3 +51,39 @@ export function snapYaw(yaw: number, stepDeg = 15, withinDeg = 4): number {
   const nearest = Math.round(yaw / step) * step;
   return Math.abs(angleDelta(yaw, nearest)) <= (withinDeg * Math.PI) / 180 ? nearest : yaw;
 }
+
+/**
+ * Taverne-Koordinaten (T9b, #916): Am Spieltisch sieht jede Person ihren eigenen Platz vorn, deshalb
+ * drehen die Empfänger Posen um die Tischmitte. Wer sich vom Tisch entfernt, soll aber für alle an
+ * derselben Stelle der Taverne stehen (am Kamin, an einem Nebentisch). Darum gilt die Drehung nur in
+ * der Nähe des Spieltischs voll und läuft nach außen weich aus: innerhalb `inner` ganz, ab `outer` gar nicht.
+ */
+export const TABLE_ZONE = { inner: 1.4, outer: 2.2 } as const;
+
+/** Wie stark das Tischsystem an diesem Punkt gilt (1 am Tisch … 0 in der übrigen Taverne). */
+export function tableWeight(p: Vec3): number {
+  const d = Math.hypot(p[0] - CENTER[0], p[2] - CENTER[2]);
+  if (d <= TABLE_ZONE.inner) return 1;
+  if (d >= TABLE_ZONE.outer) return 0;
+  const t = (d - TABLE_ZONE.inner) / (TABLE_ZONE.outer - TABLE_ZONE.inner);
+  return 1 - t * t * (3 - 2 * t);
+}
+
+/** Winkel auf (−π, π] bringen. */
+const wrap = (a: number): number => {
+  const r = Math.atan2(Math.sin(a), Math.cos(a));
+  return r === -Math.PI ? Math.PI : r;
+};
+
+/** Drehung, mit der ein Empfänger die Pose an diesem Punkt (im Tischsystem des Senders) dreht. */
+export function blendedSeatAngle(angle: number, p: Vec3): number {
+  return wrap(angle) * tableWeight(p);
+}
+
+/** Raum → Tischsystem nur in der Nähe des Tisches; weiter weg bleibt der Punkt in Taverne-Koordinaten. */
+export function worldToTableBlended(p: Vec3, scale = tableFrame.scale, yaw = tableFrame.yaw): Vec3 {
+  const w = tableWeight(p);
+  if (w === 1) return worldToTable(p, scale, yaw);
+  if (w === 0) return p;
+  return worldToTable(p, 1 + (scale - 1) * w, wrap(yaw) * w);
+}

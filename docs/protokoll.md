@@ -131,6 +131,10 @@ Eine Taverne ist ein öffentlicher Raum mit besonderen Regeln:
 - Niemand leitet: `kick`, `renameMember`, `setNamesLocked` und `setPublic` werden mit `notAllowed` abgelehnt.
 - `{ "type": "reportMember", "member": "<id>" }` meldet eine Person. Nach zwei verschiedenen Meldenden steht bei ihr `"hiddenUntil": <ms seit 1970>` in `room.members` (zehn Minuten). Bis dahin verteilt der Raum ihre Reaktionen und Schnellnachrichten nicht mehr. Clients blenden ihre Figur aus und bauen keine Verbindung zu ihr auf. Außerhalb einer Taverne wird `reportMember` abgelehnt.
 
+### Alle an die Plätze (optional, #916)
+
+`{ "type": "gather" }` darf nur die Raumleitung eines privaten Raums schicken (Lehrkraft in der Klassen-Taverne), höchstens einmal je 5 Sekunden. Alle bekommen `{ "type": "gather", "from": "<id>" }`. Die VR-App setzt dann alle an ihren Platz am Spieltisch zurück. Clients ohne 3D-Tisch übergehen die Nachricht. In öffentlichen Räumen und Tavernen wird sie abgelehnt.
+
 ### Sprachchat (optional, #352)
 
 Nur in **privaten Räumen** und nur, wenn die Raumleitung ihn erlaubt hat (`room.lobby.voice`, Standard: aus). Die Stimme läuft wie der VR-Treffpunkt direkt zwischen den Geräten (WebRTC); der Raum vermittelt nur, über dieselben `rtc`-Nachrichten.
@@ -198,6 +202,7 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 | 13.11.2026 | 1 | VR-Treffpunkt (#351): Nachrichten `xr`, `rtc`, `pose`, Feld `MemberInfo.xr`, Endpunkt `GET /rtc/ice` |
 | 13.11.2026 | 1 | Sprachchat (#352): Nachrichten `voice`, `reportVoice`, Felder `MemberInfo.voice`, `RoomMessage.voiceOff` |
 | 20.11.2026 | 1 | Neues optionales Feld `frame` (Avatar-Rahmen) in `hello`, `setName`, `MemberInfo`, `PublicSeat` (#572) |
+| 28.11.2026 | 1 | Alle an die Plätze (#916): Nachricht `gather` (Raumleitung, private Räume) |
 | 28.11.2026 | 1 | Öffentliche Taverne (#916): Endpunkt `POST /taverne`, Nachricht `reportMember`, Felder `RoomMessage.tavern`, `MemberInfo.hiddenUntil` |
 | 20.11.2026 | 1 | Sprachchat (#352): Die Raumleitung muss ihn erlauben (`setVoice`, `LobbySettings.voice`, `voiceOff: "closed"`); `reportVoice` mit `member` schaltet eine Person stumm (`MemberInfo.voiceMuted`), `releaseVoice` gibt sie frei. **Verhalten geändert:** ohne `setVoice` ist der Sprachchat aus |
 

@@ -334,6 +334,9 @@ export class RoomConnection {
       case 'pose':
         // Nur für Brillen; die Web-App bekommt keine, falls doch: übergehen.
         return;
+      case 'gather':
+        // „Alle an die Plätze“ (#916) betrifft nur den 3D-Tisch der VR-App.
+        return;
     }
   }
 

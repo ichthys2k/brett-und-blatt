@@ -7,6 +7,7 @@ import { ConsoleOrgNotice } from './ConsoleOrgNotice';
 import { ConsoleEmojiKeypad, ConsoleQrScanner } from './ConsoleCodeEntry';
 import { t } from '../i18n';
 import { GAME_SERVER } from '../lib/online';
+import { VR_APP } from '../lib/server';
 import { paths } from '../lib/router';
 import { useOnlineHome } from '../lib/useOnlineHome';
 import { ConsoleFrame } from './ConsoleFrame';
@@ -78,6 +79,9 @@ export function ConsoleOnline() {
           </li>
           <li>
             <KnsTile onActivate={() => setPanel('code')} art="🔑" title={t('online.join')} meta={t('console.online.joinHint')} variant="link" data-kns-id="online:code" aria-haspopup="dialog" />
+          </li>
+          <li>
+            <KnsTile href={`${VR_APP}#taverne`} art="🏰" title={t('console.online.tavern')} meta={t('console.online.tavernHint')} variant="link" data-kns-id="online:taverne" />
           </li>
         </ul>
 

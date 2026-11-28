@@ -16,7 +16,7 @@ import { Floating, type SeatInfo } from './Seats';
 import type { Signal } from '../net';
 import { EMOTE_CLIP } from '../controller-fingers';
 import { PHRASE_TEXT } from '../catalog';
-import { tableFrame, worldToTable } from '../table-frame';
+import { blendedSeatAngle, tableFrame, worldToTableBlended } from '../table-frame';
 import type { AvatarInput } from './Avatar';
 /** Kopf jeder Figur in Weltkoordinaten (für die Stimmen im Raum, T6); Eintrag verschwindet mit der Figur. */
 export const remoteHeads = new Map<string, [number, number, number]>();
@@ -63,7 +63,7 @@ export function PoseSender({ mesh, xrMembers, sendRoomPose, origin, scale = 1 }:
     if (now - state.at < SEND_EVERY_MS) return;
     camera.getWorldPosition(tmpP.current);
     // Ist der Tisch verkleinert (#370) oder gedreht (#387), liegt der Kopf im Tischsystem entsprechend anders.
-    tmpP.current.set(...worldToTable([tmpP.current.x, tmpP.current.y, tmpP.current.z]));
+    tmpP.current.set(...worldToTableBlended([tmpP.current.x, tmpP.current.y, tmpP.current.z]));
     camera.getWorldQuaternion(tmpQ.current);
     const head = pose7(tmpP.current, tmpQ.current);
     let left: Pose7 | null = null;
@@ -76,7 +76,7 @@ export function PoseSender({ mesh, xrMembers, sendRoomPose, origin, scale = 1 }:
         const controller = gl.xr.getController(i);
         if (!controller.visible) return;
         // Raum der Brille → Welt (Standpunkt verschoben und gedreht, T2) → Tischsystem.
-        const p = new Vector3(...worldToTable(originToWorld(controller.position)));
+        const p = new Vector3(...worldToTableBlended(originToWorld(controller.position)));
         const [qx, qy, qz, qw] = originQuaternion();
         const q = new Quaternion(qx, qy, qz, qw).multiply(controller.quaternion);
         const value = pose7(p, q);
@@ -91,7 +91,7 @@ export function PoseSender({ mesh, xrMembers, sendRoomPose, origin, scale = 1 }:
     // Gegriffenes Objekt (#385): nur Ort und Art, im Tischsystem des Senders.
     let held: Held | null = null;
     if (presence.held) {
-      const [hx, hy, hz] = worldToTable([presence.held[0], presence.held[1], presence.held[2]]);
+      const [hx, hy, hz] = worldToTableBlended([presence.held[0], presence.held[1], presence.held[2]]);
       held = [hx!, hy!, hz!, presence.held[3]];
     }
     const pointKey = `${point[0]}${point[1]}`;
@@ -122,7 +122,7 @@ function transform(pose: Pose7, angle: number, outP: Vector3, outQ: Quaternion):
   outQ.setFromAxisAngle(new Vector3(0, 1, 0), angle).multiply(new Quaternion(pose[3], pose[4], pose[5], pose[6]));
 }
 
-function Figure({ pose, angle, info, memberId, signals, voiceLevel, bubble }: { pose: () => RemotePose | undefined; angle: number; info: SeatInfo | undefined; memberId: string; signals: Signal[]; voiceLevel?: (memberId: string) => number; bubble: boolean }) {
+function Figure({ pose, angle: seatAngle, info, memberId, signals, voiceLevel, bubble }: { pose: () => RemotePose | undefined; angle: number; info: SeatInfo | undefined; memberId: string; signals: Signal[]; voiceLevel?: (memberId: string) => number; bubble: boolean }) {
   const root = useRef<Group>(null);
   const camera = useThree((s) => s.camera);
   const ownHead = useMemo(() => new Vector3(), []);
@@ -156,6 +156,8 @@ function Figure({ pose, angle, info, memberId, signals, voiceLevel, bubble }: { 
     if (!current || !head.current) return;
     if ((current.figure ?? null) !== figure) setFigure(current.figure ?? null);
     const t = target.current;
+    // Taverne-Koordinaten (T9b): Die Drehung auf den eigenen Platz gilt nur nahe am Spieltisch.
+    const angle = blendedSeatAngle(seatAngle, [current.head[0]!, current.head[1]!, current.head[2]!]);
     transform(current.head, angle, t.p, t.q);
     const k = Math.min(1, delta * 12);
     head.current.position.lerp(t.p, k);

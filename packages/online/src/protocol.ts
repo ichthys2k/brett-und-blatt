@@ -232,7 +232,12 @@ export type ClientMessage =
   /** Nur die Raumleitung: ein gemeldetes Mitglied darf wieder mitsprechen. */
   | { type: 'releaseVoice'; member: string }
   /** Öffentliche Taverne (#916): ein Mitglied melden; nach zwei Meldenden ist es für alle 10 Minuten ausgeblendet. */
-  | { type: 'reportMember'; member: string };
+  | { type: 'reportMember'; member: string }
+  /**
+   * Nur die Raumleitung eines privaten Raums (#916, Lehrkraft in der Klassen-Taverne): alle zurück an
+   * ihre Plätze am Spieltisch rufen. Höchstens einmal je 5 Sekunden.
+   */
+  | { type: 'gather' };
 
 /** Vermittlungsdaten für WebRTC zwischen zwei Brillen (#351); der Raum liest sie nicht, er reicht sie nur weiter. */
 export type RtcSignal =
@@ -369,6 +374,8 @@ export type ServerMessage =
   | RoomMessage
   | GameMessage
   | { type: 'signal'; from: string; kind: 'react' | 'say'; value: string }
+  /** Die Raumleitung ruft alle an ihre Plätze (#916). Clients ohne 3D-Tisch dürfen das übergehen. */
+  | { type: 'gather'; from: string }
   /** VR-Treffpunkt (#351): Vermittlungsdaten von einem anderen VR-Mitglied – nur an Brillen. */
   | { type: 'rtc'; from: string; signal: RtcSignal }
   /** VR-Treffpunkt (#351): Kopf eines anderen VR-Mitglieds ohne direkte Verbindung – nur an Brillen. */
@@ -520,6 +527,8 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
       return typeof m.allowed === 'boolean' ? { type: 'setVoice', allowed: m.allowed } : null;
     case 'releaseVoice':
       return isString(m.member, 20) ? { type: 'releaseVoice', member: m.member } : null;
+    case 'gather':
+      return { type: 'gather' };
     case 'reportMember':
       return isString(m.member, 20) ? { type: 'reportMember', member: m.member } : null;
     case 'rtc': {
