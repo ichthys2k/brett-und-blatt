@@ -1,0 +1,233 @@
+{
+  "beschreibung": "#988 / #959 (H6): Pflanzen des Hofs (5 Grundpflanzen, 10 Kreuzungen) und die drei Stationen als gemalte Symbole. Je Motiv eine Variante (Flash).",
+  "stil": "Painterly storybook oil illustration of a single small friendly animal character or object in the fairy-tale animal kingdom of Brezelbach, a cosy medieval market village famous for its pretzels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+  "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, hands, scary, aggressive, green on the object itself, background gradient",
+  "format": "1:1",
+  "ziel": "apps/web/src/assets/hof",
+  "groesse": [
+    256,
+    256
+  ],
+  "qualitaet": 80,
+  "referenzen": [
+    "apps/web/src/assets/brezelbach/brezel.webp"
+  ],
+  "motive": [
+    {
+      "id": "weizen",
+      "titel": "Wheat",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A bundle of golden ripe wheat ears tied with twine, as a single small isolated object. Isolated on a plain flat pure green background (#00B140) with nothing else behind it."
+    },
+    {
+      "id": "honig",
+      "titel": "Honey flower",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A cheerful yellow honey flower with a small bee, as a single small isolated object. Isolated on a plain flat pure green background (#00B140) with nothing else behind it."
+    },
+    {
+      "id": "salz",
+      "titel": "Salt herb",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A small grey-green salt herb plant with white crystals on its leaves, as a single small isolated object. Isolated on a plain flat pure green background (#00B140) with nothing else behind it."
+    },
+    {
+      "id": "aepfel",
+      "titel": "Apple tree",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A small apple tree with red apples, as a single small isolated object. Isolated on a plain flat pure green background (#00B140) with nothing else behind it."
+    },
+    {
+      "id": "kuerbis",
+      "titel": "Pumpkin",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A round orange pumpkin with a curly vine and leaf, as a single small isolated object. Isolated on a plain flat pure green background (#00B140) with nothing else behind it."
+    },
+    {
+      "id": "honigweizen",
+      "titel": "Honey grain",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A golden sunflower-like ear of grain with honey drops, as a single small isolated object. Isolated on a plain flat pure green background (#00B140) with nothing else behind it."
+    },
+    {
+      "id": "salzweizen",
+      "titel": "Salt ear",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A wheat ear dusted with white salt crystals, as a single small isolated object. Isolated on a plain flat pure green background (#00B140) with nothing else behind it."
+    },
+    {
+      "id": "apfelweizen",
+      "titel": "Apple ear",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A wheat ear with a small red apple at its base, as a single small isolated object. Isolated on a plain flat pure green background (#00B140) with nothing else behind it."
+    },
+    {
+      "id": "kuerbisweizen",
+      "titel": "Pumpkin grain",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A small pumpkin with wheat ears growing from it, as a single small isolated object. Isolated on a plain flat pure green background (#00B140) with nothing else behind it."
+    },
+    {
+      "id": "honigsalz",
+      "titel": "Salt blossom",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A pink blossom with salt crystals on its petals, as a single small isolated object. Isolated on a plain flat pure green background (#00B140) with nothing else behind it."
+    },
+    {
+      "id": "honigapfel",
+      "titel": "Honey apple",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A golden-red apple glazed with dripping honey, as a single small isolated object. Isolated on a plain flat pure green background (#00B140) with nothing else behind it."
+    },
+    {
+      "id": "honigkuerbis",
+      "titel": "Honey pumpkin",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "An orange pumpkin with golden honey dripping down, as a single small isolated object. Isolated on a plain flat pure green background (#00B140) with nothing else behind it."
+    },
+    {
+      "id": "salzapfel",
+      "titel": "Salt apple",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A green apple dusted with white salt, as a single small isolated object. Isolated on a plain flat pure green background (#00B140) with nothing else behind it."
+    },
+    {
+      "id": "salzkuerbis",
+      "titel": "Salt pumpkin",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A brown-orange pumpkin sprinkled with salt crystals, as a single small isolated object. Isolated on a plain flat pure green background (#00B140) with nothing else behind it."
+    },
+    {
+      "id": "apfelkuerbis",
+      "titel": "Autumn fruit",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "An apple and a small pumpkin side by side with autumn leaves, as a single small isolated object. Isolated on a plain flat pure green background (#00B140) with nothing else behind it."
+    },
+    {
+      "id": "muehle",
+      "titel": "Mill",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A small stone windmill with a thatched roof and flour sacks, as a single small isolated object. Isolated on a plain flat pure green background (#00B140) with nothing else behind it."
+    },
+    {
+      "id": "bienenhaus",
+      "titel": "Apiary",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A wooden bee house with a straw skep and a few bees, as a single small isolated object. Isolated on a plain flat pure green background (#00B140) with nothing else behind it."
+    },
+    {
+      "id": "huehnerstall",
+      "titel": "Hen house",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A cosy wooden hen house with a hen and eggs, as a single small isolated object. Isolated on a plain flat pure green background (#00B140) with nothing else behind it."
+    }
+  ]
+}

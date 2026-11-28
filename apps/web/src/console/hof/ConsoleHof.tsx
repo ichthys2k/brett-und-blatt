@@ -1,4 +1,6 @@
 import { STATION_HELPERS, stationMs, PLANTS, PRODUCTS, RECIPES, STATIONS, WATER_PER_DAY, collectStation, productStock, recipeCoverage, startStation, stationStatus, albumCount, canCook, cookRecipe, isCooked, albumHas, cross, crossPreview, dayKey, harvest, isUnlocked, plantById, plotAt, plotCount, plotStatus, plotsAdjacent, sow, stock, unlockedPlants, water, waterBalance, waterToday, type HofState, type PlantId } from '@brett-und-blatt/hof';
+import type { ReactNode } from 'react';
+import { HofArt } from './art';
 import { arrivedResidents } from '@brett-und-blatt/brezelbach';
 import { useBrezelbach } from '../../lib/brezelbachStore';
 import { KnsButton, KnsList, KnsListItem, KnsPage, KnsSection } from '@brett-und-blatt/ui';
@@ -24,7 +26,7 @@ const formatWait = (ms: number): string => {
   return rest === 0 ? `${hours} Std.` : `${hours} Std. ${rest} Min.`;
 };
 
-function plotText(state: HofState, index: number, now: number): { icon: string; label: string; short: string } {
+function plotText(state: HofState, index: number, now: number): { icon: ReactNode; label: string; short: string } {
   const status = plotStatus(state, index, now);
   const plot = plotAt(state, index);
   const plant = plantById(plot?.plant);
@@ -32,8 +34,8 @@ function plotText(state: HofState, index: number, now: number): { icon: string; 
   if (status === 'empty' || !plant || !plot) return { icon: '🟫', label: `Beet ${n}: leer. Antippen sät die gewählte Pflanze.`, short: 'leer' };
   const left = Math.max(0, (plot.sownAt ?? now) + plant.growMs - now);
   const watered = `${plot.watered ?? 0} von ${plant.water} gegossen`;
-  if (status === 'ready') return { icon: plant.emoji, label: `Beet ${n}: ${plant.name} ist reif. Antippen erntet.`, short: 'reif' };
-  if (status === 'thirsty') return { icon: plant.emoji, label: `Beet ${n}: ${plant.name} ist groß genug, braucht aber noch Wasser (${watered}). Antippen gießt.`, short: 'durstig' };
+  if (status === 'ready') return { icon: <HofArt id={plant.id} emoji={plant.emoji} />, label: `Beet ${n}: ${plant.name} ist reif. Antippen erntet.`, short: 'reif' };
+  if (status === 'thirsty') return { icon: <HofArt id={plant.id} emoji={plant.emoji} />, label: `Beet ${n}: ${plant.name} ist groß genug, braucht aber noch Wasser (${watered}). Antippen gießt.`, short: 'durstig' };
   return { icon: '🌱', label: `Beet ${n}: ${plant.name} wächst, noch ${formatWait(left)}, ${watered}. Antippen gießt.`, short: formatWait(left) };
 }
 
@@ -144,7 +146,7 @@ export function ConsoleHof() {
         <div className="hof-pick" role="group" aria-label="Pflanze zum Säen wählen">
           {unlockedPlants(state).map((p) => (
             <KnsButton key={p.id} data-kns-id={`hof-plant:${p.id}`} aria-pressed={chosen === p.id} onClick={() => setChosen(p.id)} aria-label={`${p.name} wählen: wächst ${formatWait(p.growMs)}, braucht ${p.water} Wasser, bringt ${p.yield} Ernte`}>
-              {p.emoji} {p.name}
+              <HofArt id={p.id} emoji={p.emoji} /> {p.name}
             </KnsButton>
           ))}
         </div>
@@ -175,7 +177,7 @@ export function ConsoleHof() {
           .filter((x) => x.result)
           .map((x) => (
             <p key={`${x.a}-${x.b}`} className="hof-status">
-              Beet {x.a + 1} und Beet {x.b + 1} ergeben beim Kreuzen: {x.result!.emoji} {x.result!.name}
+              Beet {x.a + 1} und Beet {x.b + 1} ergeben beim Kreuzen: <HofArt id={x.result!.id} emoji={x.result!.emoji} /> {x.result!.name}
               {isUnlocked(state, x.result!.id) ? ' (schon freigeschaltet)' : ''}.
             </p>
           ))}
@@ -193,7 +195,7 @@ export function ConsoleHof() {
               <KnsListItem
                 key={p.id}
                 focusId={`album:${p.id}`}
-                leading={have ? p.emoji : '❔'}
+                leading={have ? <HofArt id={p.id} emoji={p.emoji} /> : '❔'}
                 title={have ? p.name : p.parents ? 'Noch nicht geerntet' : p.name}
                 meta={p.parents ? `Kreuzung aus ${parents}${isUnlocked(state, p.id) ? ', freigeschaltet' : ''}` : 'Grundpflanze'}
                 trailing={have ? '✅' : ''}
@@ -220,7 +222,7 @@ export function ConsoleHof() {
               <KnsListItem
                 key={st.id}
                 focusId={`station:${st.id}`}
-                leading={st.emoji}
+                leading={<HofArt id={st.id} emoji={st.emoji} />}
                 title={st.name}
                 meta={`${st.amount} × ${plant.name} werden zu ${st.out} × ${product.name} (${formatWait(ms)}${helped ? `, ${helper.name} hilft` : ''}). ${product.text}${helped ? '' : ` Mit ${helper.name} im Dorf geht es doppelt so schnell.`}`}
                 trailing={status === 'done' ? `${product.emoji} abholen` : status === 'working' ? `noch ${formatWait(left)}` : can ? 'starten' : `${stored[st.plant]} von ${st.amount}`}
@@ -243,7 +245,7 @@ export function ConsoleHof() {
               <KnsListItem
                 key={r.id}
                 focusId={`recipe:${r.id}`}
-                leading={plant.emoji}
+                leading={<HofArt id={plant.id} emoji={plant.emoji} />}
                 title={r.name}
                 meta={`${r.text} Kostet ${r.amount} × ${plant.name}.`}
                 trailing={done ? '✅ gekocht' : can ? 'kochen' : `${recipeCoverage(state, r.id)} von ${r.amount}`}
@@ -259,7 +261,7 @@ export function ConsoleHof() {
       <KnsSection title="Vorrat" hint="Die Ernte gehört dir. Im Abschnitt „Rezepte“ wird sie zu Zutaten für Brezelbach.">
         <KnsList>
           {PLANTS.filter((p) => !p.parents || stored[p.id] > 0).map((p) => (
-            <KnsListItem key={p.id} focusId={`stock:${p.id}`} leading={p.emoji} title={p.name} meta={`Wächst ${formatWait(p.growMs)}, braucht ${p.water} Wasser, bringt ${p.yield}.`} trailing={String(stored[p.id])} label={`${p.name}: ${stored[p.id]} im Vorrat`} />
+            <KnsListItem key={p.id} focusId={`stock:${p.id}`} leading={<HofArt id={p.id} emoji={p.emoji} />} title={p.name} meta={`Wächst ${formatWait(p.growMs)}, braucht ${p.water} Wasser, bringt ${p.yield}.`} trailing={String(stored[p.id])} label={`${p.name}: ${stored[p.id]} im Vorrat`} />
           ))}
         </KnsList>
       </KnsSection>

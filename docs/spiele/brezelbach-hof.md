@@ -58,10 +58,12 @@ Neben dem Dorf bekommt jeder Pass einen **Hof** mit Beeten, Bienen und Hühnern:
 | H3 ✅ | Kreuzen und Album (28.11.2026, #988); Stempel dazu in H4b |
 | H4 ✅ | Verbindung zu Brezelbach (28.11.2026, #988): Rezepte als Gebäude-Bonus, Erntegaben, Maibaum-Girlanden, Bewohner-Hilfen, sechs Hof-Stempel im Stempelbuch. Obergrenze: höchstens +20 % je Gebäudeart (`HOF_BOOST_CAP`, nur das beste Rezept zählt) und höchstens +6 % am Maibaum – deutlich unter den ursprünglich erwogenen +50 %; Brezelbach bleibt das Hauptspiel |
 | H5 ✅ | Mühle, Bienenhaus, Hühnerstall (28.11.2026, #988): Stationen mit festen Aufträgen, Mehl, Honig und Eier ersetzen beim Kochen fehlende Ernte |
-| H6 | Gemalte Bilder, Klänge, Musik – wartet auf die Gemini-Ausgabengrenze (Bilder) und Cornelius' Auswahl (Klänge) |
+| H6 | Bilder ✅ (28.11.2026): 15 Pflanzen und 3 Stationen als gemalte Bilder (`apps/web/src/assets/hof/`, Manifest `brezelbach-hof.json`, `console/hof/art.tsx`). Klänge und Musik: wartet auf Cornelius' Auswahl |
 | später | Weg B: Partie-Spiel „Klostergarten“ mit gemeinsamem Pflanzen-Album |
 
-## 8. Offene Fragen an Cornelius
+## 8. Fragen an Cornelius – beantwortet am 28.11.2026
+
+Entschieden: (1) Name bleibt „Der Hof“. (2) Keine eigene Bibliotheks-Kachel, nur über Brezelbach. (3) Kein gemeinsamer Klassenhof, der Hof bleibt je Pass. (4) Obergrenze bleibt (+20 % je Gebäudeart, +6 % Maibaum). Die ursprünglichen Fragen:
 
 1. Name: „Der Hof“, „Klostergarten“ oder „Brezelhof“?
 2. Soll der Hof in der Bibliothek als eigene Kachel stehen oder nur über Brezelbach erreichbar sein?
