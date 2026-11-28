@@ -132,6 +132,8 @@ export interface DeviceLedger {
   queue?: { ids: string[]; at: number };
   /** Dauerhafte Prozent je Gebäudeart aus den Zutaten des Hofs (H4); die Seite trägt sie ein, größerer Wert gewinnt, bleibt beim Aufstieg. */
   hofBoost?: Partial<Record<BuildingId, number>>;
+  /** Marken des Hofs (Bitmaske), aus denen die Stempel entstehen; die Seite trägt sie ein, nur ODER, bleibt beim Aufstieg. */
+  hofMarks?: number;
   /** Dauerhafte Verbesserungsplätze (#984): Kennungen gekaufter Klick- oder Gebäude-Verbesserungen, die jeden Aufstieg überdauern; `at` = Zeitpunkt der letzten Änderung (die jüngste gilt). */
   slots?: { ids: string[]; at: number };
   /** Wissen, das dieses Gerät erspielt hat (#941): Backzeit und Schreibstube; wächst nur und bleibt beim Aufstieg; fehlt bei 0. */
@@ -343,6 +345,23 @@ export function setHofBoost(state: BrezelbachState, deviceId: string, id: Buildi
   if (!(value > hofBoostPercent(state, id))) return state;
   const { next, ledger } = withLedger(state, deviceId);
   ledger.hofBoost = { ...(ledger.hofBoost ?? {}), [id]: value };
+  return next;
+}
+
+/** Die Marken des Hofs (Bitmaske, siehe `HOF_MARKS` im Paket `hof`) über alle Geräte. */
+export function hofMarksOf(state: BrezelbachState): number {
+  return allLedgers(state).reduce((mask, l) => mask | (l.hofMarks ?? 0), 0);
+}
+
+/** Hat der Hof die Marke Nummer `bit`? */
+export const hasHofMark = (state: BrezelbachState, bit: number): boolean => (hofMarksOf(state) & (1 << bit)) !== 0;
+
+/** Die Seite trägt neue Marken des Hofs ein (nur ODER, höchstens 6 Bits). */
+export function setHofMarks(state: BrezelbachState, deviceId: string, mask: number): BrezelbachState {
+  const clean = Math.floor(mask) & 0b111111;
+  if (!Number.isFinite(mask) || (hofMarksOf(state) | clean) === hofMarksOf(state)) return state;
+  const { next, ledger } = withLedger(state, deviceId);
+  ledger.hofMarks = (ledger.hofMarks ?? 0) | clean;
   return next;
 }
 
@@ -1396,6 +1415,17 @@ export function bringHarvest(state: BrezelbachState, deviceId: string, item: str
   return awardFestItem(next, deviceId, 'erntedank', FESTIVALS.erntedank.items.findIndex((i) => i.id === item), now);
 }
 
+/**
+ * Bringt eine Erntegabe ein, die aus dem Hof kommt (H-Anbindung): Sie braucht keine Gebäude, die sie hergeben (die Seite verbraucht
+ * dafür eine Ernte im Hof). Nur im Erntedank und nur für die fünf Gaben; die erste jeder Art ist auch das Fundstück.
+ */
+export function bringHarvestFromHof(state: BrezelbachState, deviceId: string, item: string, now: number): BrezelbachState {
+  const year = harvestYear(now);
+  if (year === null || !HARVEST_NEEDS.some((n) => n.item === item) || !FESTIVALS.erntedank.items.some((i) => i.id === item)) return state;
+  const next = bumpFestCounter(state, deviceId, `erntedank:${year}:gabe-${item}`);
+  return awardFestItem(next, deviceId, 'erntedank', FESTIVALS.erntedank.items.findIndex((i) => i.id === item), now);
+}
+
 /** Kann das Band `id` der Erntekrone jetzt gebunden werden (Fest läuft, noch nicht gebunden, alle Gaben des Rezepts da)? */
 export function canBindBand(state: BrezelbachState, id: string, now: number): boolean {
   const band = CROWN_BANDS.find((b) => b.id === id);
@@ -1438,7 +1468,48 @@ export function shareHarvest(state: BrezelbachState, deviceId: string, item: str
 export const maibaumDone = (state: BrezelbachState): boolean => FEST_GUILDS.every((_, i) => hasFestItem(state, 'mai', i));
 
 /** Der fertige Maibaum lässt alle Gebäude dauerhaft `MAIBAUM_PERCENT` % mehr backen. */
-export const maibaumFactor = (state: BrezelbachState): number => (maibaumDone(state) ? 1 + MAIBAUM_PERCENT / 100 : 1);
+export const maibaumFactor = (state: BrezelbachState): number => (maibaumDone(state) ? 1 + (MAIBAUM_PERCENT + garlandPercent(state)) / 100 : 1);
+
+/* ---------- Girlanden vom Hof ---------- */
+
+/** Die drei Hof-Gaben, aus denen eine Girlande für den Maibaum gebunden wird. */
+export const GARLANDS = [
+  { id: 'weizen', name: 'Ähren-Girlande', emoji: '🌾' },
+  { id: 'aepfel', name: 'Apfelblüten-Girlande', emoji: '🌸' },
+  { id: 'honig', name: 'Honig-Girlande', emoji: '🍯' },
+] as const;
+
+/** Je gehängter Girlande (jede Art einmal je Jahr) backt der fertige Maibaum 1 % mehr; höchstens 6 % insgesamt. */
+export const GARLAND_PERCENT = 1;
+export const GARLAND_PERCENT_CAP = 6;
+
+/** Wie viele Girlanden hat das Dorf in allen Jahren gehängt? */
+export function garlandCount(state: BrezelbachState): number {
+  let total = 0;
+  for (const ledger of allLedgers(state)) {
+    for (const [key, n] of Object.entries(ledger.festCounts ?? {})) if (/^mai:\d+:girlande-/.test(key) && n > 0) total += 1;
+  }
+  return total;
+}
+
+export const garlandPercent = (state: BrezelbachState): number => Math.min(GARLAND_PERCENT_CAP, garlandCount(state) * GARLAND_PERCENT);
+
+/** Hängt die Girlande `id` in diesem Jahr schon (auf irgendeinem Gerät)? */
+export function garlandHung(state: BrezelbachState, id: string, now: number): boolean {
+  const year = festYear('mai', new Date(now));
+  return year !== null && festCounter(state, `mai:${year}:girlande-${id}`) > 0;
+}
+
+/** Kann die Girlande `id` jetzt gehängt werden (Maibaum-Zeit, Baum fertig, in diesem Jahr noch nicht)? */
+export function canHangGarland(state: BrezelbachState, id: string, now: number): boolean {
+  return festYear('mai', new Date(now)) !== null && maibaumDone(state) && GARLANDS.some((g) => g.id === id) && !garlandHung(state, id, now);
+}
+
+/** Hängt eine Girlande an den Maibaum; die Seite verbraucht dafür eine Ernte im Hof. */
+export function hangGarland(state: BrezelbachState, deviceId: string, id: string, now: number): BrezelbachState {
+  if (!canHangGarland(state, id, now)) return state;
+  return bumpFestCounter(state, deviceId, `mai:${festYear('mai', new Date(now))!}:girlande-${id}`);
+}
 
 /** Hängen alle sechs vergoldeten Schilder? Dann trägt der Maibaum einen Kranz. */
 export const maibaumWreath = (state: BrezelbachState): boolean => FEST_GUILDS.every((_, i) => hasFestItem(state, 'mai', FEST_GUILDS.length + i));

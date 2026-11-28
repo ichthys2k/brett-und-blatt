@@ -1,0 +1,690 @@
+{
+  "beschreibung": "#959 (Charge 3 bis 5, Teil 1), Vorhaben #820: Fundstücke der Feste Maifest, Erntedank, Herbstwind, Martinstag, Sommerfest, Dorfgeburtstag und Brezelsonntag. Je Motiv eine Variante (Flash), Auswahl durch Claude auf Anweisung von Cornelius vom 28.11.2026.",
+  "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Brezelbach, a cosy medieval market village famous for its pretzels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+  "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+  "format": "1:1",
+  "ziel": "apps/web/src/assets/brezelbach",
+  "groesse": [
+    256,
+    256
+  ],
+  "qualitaet": 80,
+  "referenzen": [
+    "apps/web/src/assets/brezelbach/brezel.webp",
+    "apps/web/src/assets/brezelbach/gebaeck-lebkuchenherz.webp"
+  ],
+  "motive": [
+    {
+      "id": "mai-schild-baker",
+      "titel": "Schild der Bäcker",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single wooden hanging guild sign for a maypole, painted wood in spring colours with ribbons, decorated with a golden pretzel, no lettering."
+    },
+    {
+      "id": "mai-schild-miller",
+      "titel": "Schild der Müller und Salzsieder",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single wooden hanging guild sign for a maypole, painted wood in spring colours with ribbons, decorated with a wheat ear and a salt crystal, no lettering."
+    },
+    {
+      "id": "mai-schild-merchant",
+      "titel": "Schild der Krämer",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single wooden hanging guild sign for a maypole, painted wood in spring colours with ribbons, decorated with a pair of balance scales and a few coins, no lettering."
+    },
+    {
+      "id": "mai-schild-innkeeper",
+      "titel": "Schild der Wirtsleute",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single wooden hanging guild sign for a maypole, painted wood in spring colours with ribbons, decorated with a cooking pot and a loaf of bread, no lettering."
+    },
+    {
+      "id": "mai-schild-monastery",
+      "titel": "Schild der Kloster",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single wooden hanging guild sign for a maypole, painted wood in spring colours with ribbons, decorated with an arched window and a quill, no lettering."
+    },
+    {
+      "id": "mai-schild-court",
+      "titel": "Schild der Hof",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single wooden hanging guild sign for a maypole, painted wood in spring colours with ribbons, decorated with a small crown, no lettering."
+    },
+    {
+      "id": "mai-gold-baker",
+      "titel": "Vergoldetes Schild der Bäcker",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single gilded golden hanging guild sign for a maypole, shining gold with ribbons, decorated with a golden pretzel, no lettering."
+    },
+    {
+      "id": "mai-gold-miller",
+      "titel": "Vergoldetes Schild der Müller und Salzsieder",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single gilded golden hanging guild sign for a maypole, shining gold with ribbons, decorated with a wheat ear and a salt crystal, no lettering."
+    },
+    {
+      "id": "mai-gold-merchant",
+      "titel": "Vergoldetes Schild der Krämer",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single gilded golden hanging guild sign for a maypole, shining gold with ribbons, decorated with a pair of balance scales and a few coins, no lettering."
+    },
+    {
+      "id": "mai-gold-innkeeper",
+      "titel": "Vergoldetes Schild der Wirtsleute",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single gilded golden hanging guild sign for a maypole, shining gold with ribbons, decorated with a cooking pot and a loaf of bread, no lettering."
+    },
+    {
+      "id": "mai-gold-monastery",
+      "titel": "Vergoldetes Schild der Kloster",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single gilded golden hanging guild sign for a maypole, shining gold with ribbons, decorated with an arched window and a quill, no lettering."
+    },
+    {
+      "id": "mai-gold-court",
+      "titel": "Vergoldetes Schild der Hof",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single gilded golden hanging guild sign for a maypole, shining gold with ribbons, decorated with a small crown, no lettering."
+    },
+    {
+      "id": "erntedank-weizen",
+      "titel": "weizen",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a golden sheaf of wheat tied with a ribbon."
+    },
+    {
+      "id": "erntedank-honig",
+      "titel": "honig",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a clay honey pot with a wooden dipper and golden honey dripping."
+    },
+    {
+      "id": "erntedank-salz",
+      "titel": "salz",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a small wooden bowl heaped with white salt crystals."
+    },
+    {
+      "id": "erntedank-aepfel",
+      "titel": "aepfel",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a woven basket full of red apples."
+    },
+    {
+      "id": "erntedank-kuerbis",
+      "titel": "kuerbis",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a plump orange pumpkin with a curly stem."
+    },
+    {
+      "id": "erntedank-krone-1",
+      "titel": "krone-1",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a harvest crown of braided wheat ears, the first simple sheaf band."
+    },
+    {
+      "id": "erntedank-krone-2",
+      "titel": "krone-2",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a harvest crown of braided wheat with a band of golden honey-coloured ribbon."
+    },
+    {
+      "id": "erntedank-krone-3",
+      "titel": "krone-3",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a harvest crown of braided wheat with a band of white salt-crystal beads."
+    },
+    {
+      "id": "erntedank-krone-4",
+      "titel": "krone-4",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a harvest crown of braided wheat with a band of red apples."
+    },
+    {
+      "id": "erntedank-krone-5",
+      "titel": "krone-5",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a grand finished harvest crown of braided wheat with ribbons, honey beads, salt crystals and little apples, the greatest band."
+    },
+    {
+      "id": "erntedank-teilen",
+      "titel": "teilen",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single two hands-free sharing symbol: a wooden harvest table with a few baskets of gifts laid on it."
+    },
+    {
+      "id": "herbst-drache-1",
+      "titel": "Drachenteil 1",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a wooden kite rod (a bamboo stick cross frame)."
+    },
+    {
+      "id": "herbst-drache-2",
+      "titel": "Drachenteil 2",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a colourful diamond kite sail."
+    },
+    {
+      "id": "herbst-drache-3",
+      "titel": "Drachenteil 3",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a long kite tail with bows of cloth."
+    },
+    {
+      "id": "herbst-drache-4",
+      "titel": "Drachenteil 4",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a bundle of colourful kite ribbons."
+    },
+    {
+      "id": "herbst-drache-5",
+      "titel": "Drachenteil 5",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a spool of kite string."
+    },
+    {
+      "id": "herbst-drache-6",
+      "titel": "Drachenteil 6",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a carved wooden kite handle with a loop."
+    },
+    {
+      "id": "martin-laterne-baker",
+      "titel": "Laterne baker",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a lantern frame made of thin wooden sticks."
+    },
+    {
+      "id": "martin-laterne-miller",
+      "titel": "Laterne miller",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a lantern covered with translucent paper."
+    },
+    {
+      "id": "martin-laterne-merchant",
+      "titel": "Laterne merchant",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a paper lantern painted with a little sun and stars."
+    },
+    {
+      "id": "martin-laterne-innkeeper",
+      "titel": "Laterne innkeeper",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a paper lantern with a glowing warm candle light inside."
+    },
+    {
+      "id": "martin-laterne-monastery",
+      "titel": "Laterne monastery",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a lantern with a curved metal handle."
+    },
+    {
+      "id": "martin-laterne-court",
+      "titel": "Laterne court",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a long wooden lantern stick with a hook."
+    },
+    {
+      "id": "martin-geteilt",
+      "titel": "Geteilte Martinsbrezel",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single large golden pretzel broken in two halves lying side by side."
+    },
+    {
+      "id": "sommer-gericht-1",
+      "titel": "Gericht 1",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a golden buttered pretzel."
+    },
+    {
+      "id": "sommer-gericht-2",
+      "titel": "Gericht 2",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a long salted lye stick pretzel."
+    },
+    {
+      "id": "sommer-gericht-3",
+      "titel": "Gericht 3",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a braided sweet yeast plait."
+    },
+    {
+      "id": "sommer-gericht-4",
+      "titel": "Gericht 4",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a slice of apple strudel with powdered sugar."
+    },
+    {
+      "id": "sommer-gericht-5",
+      "titel": "Gericht 5",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a cheese pretzel with melted cheese."
+    },
+    {
+      "id": "sommer-gericht-6",
+      "titel": "Gericht 6",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a cherry cake slice."
+    },
+    {
+      "id": "sommer-gericht-7",
+      "titel": "Gericht 7",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a mug of cocoa and a glass of apple juice on a tray."
+    },
+    {
+      "id": "sommer-medaille-1",
+      "titel": "Medaille 1",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a bronze medal with a pretzel on a ribbon."
+    },
+    {
+      "id": "sommer-medaille-2",
+      "titel": "Medaille 2",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a silver medal with a pretzel on a ribbon."
+    },
+    {
+      "id": "sommer-medaille-3",
+      "titel": "Medaille 3",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a gold medal with a pretzel on a ribbon."
+    },
+    {
+      "id": "geburtstag-wunsch-1",
+      "titel": "Geburtstagskerze 1",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a single birthday candle with a small flame."
+    },
+    {
+      "id": "geburtstag-wunsch-2",
+      "titel": "Geburtstagskerze 2",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a birthday candle with a small flame decorated with a spiral."
+    },
+    {
+      "id": "geburtstag-wunsch-3",
+      "titel": "Geburtstagskerze 3",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a birthday candle with a small flame and a little ribbon."
+    },
+    {
+      "id": "geburtstag-wunsch-4",
+      "titel": "Geburtstagskerze 4",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a birthday candle with a small flame and a star."
+    },
+    {
+      "id": "geburtstag-wunsch-5",
+      "titel": "Geburtstagskerze 5",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a tall festive birthday candle with a flame and golden stripes."
+    },
+    {
+      "id": "brezelsonntag-umzug-3",
+      "titel": "Umzug 3",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a small village banner flag of the bakers with a pretzel emblem on a pole."
+    },
+    {
+      "id": "brezelsonntag-umzug-6",
+      "titel": "Umzug 6",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a village monastery flag with a golden arched window emblem on a pole."
+    },
+    {
+      "id": "brezelsonntag-umzug-10",
+      "titel": "Umzug 10",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a decorated miller wagon with flour sacks pulled in a parade."
+    },
+    {
+      "id": "brezelsonntag-umzug-15",
+      "titel": "Umzug 15",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a little marching band drum and a trumpet with ribbons."
+    },
+    {
+      "id": "brezelsonntag-umzug-21",
+      "titel": "Umzug 21",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a grand parade float decorated with flowers, banners and a giant pretzel."
+    }
+  ]
+}

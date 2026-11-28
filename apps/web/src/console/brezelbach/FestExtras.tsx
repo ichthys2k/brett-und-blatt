@@ -1,8 +1,14 @@
 import {
+  GARLANDS,
+  canHangGarland,
+  garlandHung,
+  garlandPercent,
+  hangGarland,
   CROWN_BANDS,
   HARVEST_NEEDS,
   FESTIVALS,
   bindBand,
+  bringHarvestFromHof,
   canBindBand,
   canShareHarvest,
   harvestStock,
@@ -51,6 +57,9 @@ import { findGame } from '../../lib/registry';
 import { loadRaceMode, saveRaceMode, type RaceMode } from '../../lib/brezelbachStore';
 import { sound } from '../../lib/sound';
 import { classMaibaumTrees, onClassFlags } from '../../lib/classFlags';
+import { takeHofHarvest } from '../../lib/hofBrezelbach';
+import { stock as hofStock } from '@brett-und-blatt/hof';
+import { useHof } from '../../lib/hofStore';
 import { loadClasses } from '../../lib/classes';
 import { updateBrezelbach } from '../../lib/brezelbachStore';
 
@@ -304,6 +313,12 @@ export function FestExtras({ id, state, device, now }: ExtraProps & { id: FestId
         <p>
         <span aria-hidden="true">🌳</span> Der Maibaum steht im Dorfbild: Jedes Schild hängt daran. {maibaumDone(state) ? 'Er ist fertig – alle Gebäude backen dauerhaft 3 % mehr.' : 'Mit allen sechs Zunftschildern ist er fertig (alle Gebäude dauerhaft +3 %).'} Am 30. April versteckt der Hofnarr die Spitze im Dorfbild.
         </p>
+        {maibaumDone(state) && (
+          <>
+            <p>Girlanden vom Hof: Ähren, Apfelblüten und Honig schmücken den Maibaum – je Jahr eine von jeder Art, jede +1 % (höchstens +6 %). Derzeit +{garlandPercent(state)} %.</p>
+            <HofGarlands act={act} device={device} state={state} now={now} />
+          </>
+        )}
         <ClassMaibaum />
       </div>
     );
@@ -319,6 +334,7 @@ export function FestExtras({ id, state, device, now }: ExtraProps & { id: FestId
             return `${item.emoji} ${harvestStock(state, n.item, now)}`;
           }).join(' · ')}
         </p>
+        <HofGifts act={act} device={device} />
         <p>Die Erntekrone hat fünf Bänder. Jedes braucht Gaben und lässt die Gebäude einer Zunft dauerhaft 5 % mehr backen. Was übrig ist, kannst du im Erntetisch des Klosters teilen.</p>
         <KnsList>
           {CROWN_BANDS.map((band, i) => {
@@ -430,5 +446,61 @@ function ClassMaibaum() {
         );
       })}
     </>
+  );
+}
+
+/** Girlanden aus dem Hof an den fertigen Maibaum hängen: Ähren, Apfelblüten und Honig, je Jahr eine, jede +1 % für den Maibaum. */
+function HofGarlands({ act, device, state, now }: { act: (change: (s: BrezelbachState) => BrezelbachState) => void; device: string; state: BrezelbachState; now: number }) {
+  const hof = useHof();
+  const stored = hofStock(hof);
+  return (
+    <div className="bzb-share">
+      {GARLANDS.map((g) => {
+        const have = stored[g.id as keyof typeof stored] ?? 0;
+        const hung = garlandHung(state, g.id, now);
+        return (
+          <KnsButton
+            key={g.id}
+            data-kns-id={`hof-garland:${g.id}`}
+            disabled={hung || have < 1 || !canHangGarland(state, g.id, now)}
+            onClick={() => {
+              if (!takeHofHarvest(g.id as 'weizen' | 'aepfel' | 'honig')) return;
+              act((s) => hangGarland(s, device, g.id, Date.now()));
+            }}
+            aria-label={`${g.name} an den Maibaum hängen${hung ? ', hängt schon' : `, ${have} im Hof-Vorrat`}`}
+          >
+            {g.emoji} {hung ? 'hängt' : `aus dem Hof (${have})`}
+          </KnsButton>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Erntegaben aus dem Hof einbringen (H-Anbindung): Die Ernte im Hof wird verbraucht, die Gabe zählt wie eine aus den Gebäuden. */
+function HofGifts({ act, device }: { act: (change: (s: BrezelbachState) => BrezelbachState) => void; device: string }) {
+  const hof = useHof();
+  const stored = hofStock(hof);
+  return (
+    <div className="bzb-share">
+      {HARVEST_NEEDS.map((n) => {
+        const item = FESTIVALS.erntedank.items.find((i) => i.id === n.item)!;
+        const have = stored[n.item as keyof typeof stored] ?? 0;
+        return (
+          <KnsButton
+            key={n.item}
+            data-kns-id={`hof-gift:${n.item}`}
+            disabled={have < 1}
+            onClick={() => {
+              if (!takeHofHarvest(n.item as 'weizen' | 'honig' | 'salz' | 'aepfel' | 'kuerbis')) return;
+              act((s) => bringHarvestFromHof(s, device, n.item, Date.now()));
+            }}
+            aria-label={`${item.name} aus dem Hof einbringen, ${have} im Hof-Vorrat`}
+          >
+            {item.emoji} aus dem Hof ({have})
+          </KnsButton>
+        );
+      })}
+    </div>
   );
 }
