@@ -25,6 +25,8 @@
     "packages/rtc/src",
     "packages/brezelbach/src",
     "packages/brezelbach/test",
+    "packages/hof/src",
+    "packages/hof/test",
     "packages/schach3d/src",
     "packages/tisch3d/src",
     "packages/tisch3d/test",
