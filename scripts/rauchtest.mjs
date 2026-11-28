@@ -384,7 +384,9 @@ try {
   }
   // 3D-Modus (Tisch-Baukasten S2, #965): Jedes Spiel mit `src/tisch.ts` startet im Querformat in 3D, zeigt den
   // Tisch, hat eine Zugliste und lässt sich per Tastatur ziehen; im Hochformat bleibt es beim flachen Spielfeld.
-  const tableGames = ids.filter((id) => existsSync(new URL(`packages/games/${id}/src/tisch.ts`, root)));
+  // Schach hat in der Web-App sein eigenes 3D-Brett (`schach3d`); sein `tisch.ts` dient nur der VR-App (S3b).
+  const OWN_3D = new Set(['chess']);
+  const tableGames = ids.filter((id) => !OWN_3D.has(id) && existsSync(new URL(`packages/games/${id}/src/tisch.ts`, root)));
   for (const id of tableGames) {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const page3d = await context.newPage();
