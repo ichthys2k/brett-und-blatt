@@ -1,5 +1,8 @@
-import { BUILDINGS, GUILDS, type GuildId } from './buildings';
-import { CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, createBrezelbach, pruneDays, pruneHerald, pruneXmas, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
+import { BUILDINGS, GUILDS, type BuildingId, type GuildId } from './buildings';
+import { GOLDEN_BOOSTS, type GoldenBoost } from './boosts';
+import { FEST_IDS, type FestId } from './calendar';
+import { FED_DAYS_KEPT } from './sourdough';
+import { CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, createBrezelbach, pruneDays, pruneHerald, pruneXmas, type BrezelbachState, type DayLog, type DeviceLedger, type Kept, type SourdoughLedger } from './state';
 
 /*
  * Abgleich zwischen Geräten (#824, Plan Abschnitt 8): Jedes Gerät führt sein eigenes Kassenbuch mit nur wachsenden
@@ -34,6 +37,21 @@ function mergeKept(a: Kept | undefined, b: Kept | undefined): Kept | undefined {
   return { earned: Math.max(a?.earned ?? 0, b?.earned ?? 0), clicks: Math.max(a?.clicks ?? 0, b?.clicks ?? 0), bought, upgrades, guilds };
 }
 
+/** Sauerteig (#928): Zähler größerer Wert, `started` der frühere (über 0), gefütterte Tage vereinigt. */
+function mergeSourdough(a: SourdoughLedger | undefined, b: SourdoughLedger | undefined): SourdoughLedger | undefined {
+  if (!a && !b) return undefined;
+  const starts = [a?.started ?? 0, b?.started ?? 0].filter((t) => t > 0);
+  const fed = [...new Set([...(a?.fed ?? []), ...(b?.fed ?? [])])].sort().slice(-FED_DAYS_KEPT);
+  return {
+    started: starts.length > 0 ? Math.min(...starts) : 0,
+    fedMs: Math.max(a?.fedMs ?? 0, b?.fedMs ?? 0),
+    lostMs: Math.max(a?.lostMs ?? 0, b?.lostMs ?? 0),
+    harvested: Math.max(a?.harvested ?? 0, b?.harvested ?? 0),
+    spent: Math.max(a?.spent ?? 0, b?.spent ?? 0),
+    ...(fed.length > 0 ? { fed } : {}),
+  };
+}
+
 /** Übernommene Spielstände (#847): Vereinigung. */
 function mergeImports(a: DeviceLedger, b: DeviceLedger): string[] | undefined {
   const ids = [...new Set([...(a.imports ?? []), ...(b.imports ?? [])])].sort().slice(-IMPORTS_KEPT);
@@ -41,7 +59,7 @@ function mergeImports(a: DeviceLedger, b: DeviceLedger): string[] | undefined {
 }
 
 /** Lebenszähler und -mengen (#881): Zähler größerer Wert, Mengen vereinigt – in beiden Zweigen von `mergeLedger`. */
-function mergeLifetime(a: DeviceLedger, b: DeviceLedger): Pick<DeviceLedger, 'heraldCount' | 'gamesEver' | 'goldenCount' | 'privileges' | 'xmas' | 'treats' | 'santa' | 'starCount' | 'crib'> {
+function mergeLifetime(a: DeviceLedger, b: DeviceLedger): Pick<DeviceLedger, 'sourdough' | 'levels' | 'staff' | 'bakery' | 'namedEver' | 'bookStamps' | 'knowledge' | 'discoveryLevels' | 'fest' | 'festCounts' | 'born' | 'heraldCount' | 'gamesEver' | 'goldenCount' | 'privileges' | 'xmas' | 'treats' | 'santa' | 'starCount' | 'crib'> {
   const heraldCount = Math.max(a.heraldCount ?? 0, b.heraldCount ?? 0);
   const gamesEver = [...new Set([...(a.gamesEver ?? []), ...(b.gamesEver ?? [])])].sort().slice(0, GAMES_EVER_LIMIT);
   const privileges: Record<string, 1> = {};
@@ -53,7 +71,28 @@ function mergeLifetime(a: DeviceLedger, b: DeviceLedger): Pick<DeviceLedger, 'he
   const santa = Math.max(a.santa ?? 0, b.santa ?? 0);
   const starCount = Math.max(a.starCount ?? 0, b.starCount ?? 0);
   const crib = (a.crib ?? 0) | (b.crib ?? 0);
-  return { ...(starCount > 0 ? { starCount } : {}), ...(crib > 0 ? { crib } : {}), ...(santa > 0 ? { santa } : {}), ...(treats > 0 ? { treats } : {}), ...(Object.keys(xmas).length > 0 ? { xmas: pruneXmas(xmas) } : {}), ...(Object.keys(privileges).length > 0 ? { privileges } : {}), ...(goldenCount > 0 ? { goldenCount } : {}), ...(heraldCount > 0 ? { heraldCount } : {}), ...(gamesEver.length > 0 ? { gamesEver } : {}) };
+  const sourdough = mergeSourdough(a.sourdough, b.sourdough);
+  const levels: Partial<Record<BuildingId, number>> = {};
+  for (const { id } of BUILDINGS) {
+    const n = Math.max(a.levels?.[id] ?? 0, b.levels?.[id] ?? 0);
+    if (n > 0) levels[id] = n;
+  }
+  const staff = Math.max(a.staff ?? 0, b.staff ?? 0);
+  const bakery = a.bakery && b.bakery ? (b.bakery.at > a.bakery.at ? b.bakery : a.bakery) : (a.bakery ?? b.bakery);
+  const namedEver = a.namedEver || b.namedEver;
+  const bookStamps = Math.max(a.bookStamps ?? 0, b.bookStamps ?? 0);
+  const knowledge = Math.max(a.knowledge ?? 0, b.knowledge ?? 0);
+  const borns = [a.born ?? 0, b.born ?? 0].filter((t) => t > 0);
+  const fest: Partial<Record<FestId, number>> = {};
+  for (const id of FEST_IDS) {
+    const bits = (a.fest?.[id] ?? 0) | (b.fest?.[id] ?? 0);
+    if (bits > 0) fest[id] = bits;
+  }
+  const festCounts: Record<string, number> = {};
+  for (const key of new Set([...Object.keys(a.festCounts ?? {}), ...Object.keys(b.festCounts ?? {})])) festCounts[key] = Math.max(a.festCounts?.[key] ?? 0, b.festCounts?.[key] ?? 0);
+  const discoveryLevels: Record<string, number> = {};
+  for (const id of new Set([...Object.keys(a.discoveryLevels ?? {}), ...Object.keys(b.discoveryLevels ?? {})])) discoveryLevels[id] = Math.max(a.discoveryLevels?.[id] ?? 0, b.discoveryLevels?.[id] ?? 0);
+  return { ...(borns.length > 0 ? { born: Math.min(...borns) } : {}), ...(Object.keys(fest).length > 0 ? { fest } : {}), ...(Object.keys(festCounts).length > 0 ? { festCounts } : {}), ...(knowledge > 0 ? { knowledge } : {}), ...(Object.keys(discoveryLevels).length > 0 ? { discoveryLevels } : {}), ...(bookStamps > 0 ? { bookStamps } : {}), ...(bakery ? { bakery: { ...bakery } } : {}), ...(namedEver ? { namedEver: true as const } : {}), ...(staff > 0 ? { staff } : {}), ...(sourdough ? { sourdough } : {}), ...(Object.keys(levels).length > 0 ? { levels } : {}), ...(starCount > 0 ? { starCount } : {}), ...(crib > 0 ? { crib } : {}), ...(santa > 0 ? { santa } : {}), ...(treats > 0 ? { treats } : {}), ...(Object.keys(xmas).length > 0 ? { xmas: pruneXmas(xmas) } : {}), ...(Object.keys(privileges).length > 0 ? { privileges } : {}), ...(goldenCount > 0 ? { goldenCount } : {}), ...(heraldCount > 0 ? { heraldCount } : {}), ...(gamesEver.length > 0 ? { gamesEver } : {}) };
 }
 
 function mergeLedger(a: DeviceLedger | undefined, b: DeviceLedger | undefined): DeviceLedger {
@@ -83,6 +122,11 @@ function mergeLedger(a: DeviceLedger | undefined, b: DeviceLedger | undefined): 
     const t = Math.max(a.guildUntil?.[g.id] ?? 0, b.guildUntil?.[g.id] ?? 0);
     if (t > 0) guildUntil[g.id] = t;
   }
+  const goldenUntil: Partial<Record<GoldenBoost, number>> = {};
+  for (const kind of GOLDEN_BOOSTS) {
+    const t = Math.max(a.goldenUntil?.[kind] ?? 0, b.goldenUntil?.[kind] ?? 0);
+    if (t > 0) goldenUntil[kind] = t;
+  }
   const upgrades: Record<string, number> = {};
   for (const id of new Set([...Object.keys(a.upgrades ?? {}), ...Object.keys(b.upgrades ?? {})])) upgrades[id] = 1;
   const kept = mergeKept(a.kept, b.kept);
@@ -95,6 +139,7 @@ function mergeLedger(a: DeviceLedger | undefined, b: DeviceLedger | undefined): 
     ...(rankA > 0 ? { rank: rankA } : {}),
     ...(kept ? { kept } : {}),
     ...(Object.keys(guildUntil).length > 0 ? { guildUntil } : {}),
+    ...(Object.keys(goldenUntil).length > 0 ? { goldenUntil } : {}),
     ...(Object.keys(upgrades).length > 0 ? { upgrades } : {}),
     earned: Math.max(a.earned, b.earned),
     spent: Math.max(a.spent, b.spent),
@@ -111,6 +156,9 @@ function structuredCloneLedger(l: DeviceLedger): DeviceLedger {
     bought: { ...l.bought },
     days: Object.fromEntries(Object.entries(l.days).map(([day, log]) => [day, { ...log, games: { ...log.games } }])),
     ...(l.guildUntil ? { guildUntil: { ...l.guildUntil } } : {}),
+    ...(l.goldenUntil ? { goldenUntil: { ...l.goldenUntil } } : {}),
+    ...(l.sourdough ? { sourdough: { ...l.sourdough, ...(l.sourdough.fed ? { fed: [...l.sourdough.fed] } : {}) } } : {}),
+    ...(l.levels ? { levels: { ...l.levels } } : {}),
     ...(l.upgrades ? { upgrades: { ...l.upgrades } } : {}),
     ...(l.herald ? { herald: [...l.herald] } : {}),
     ...(l.imports ? { imports: [...l.imports] } : {}),

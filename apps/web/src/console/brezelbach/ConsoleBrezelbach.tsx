@@ -1,14 +1,9 @@
 import {
   MAX_RANK,
-  PRIVILEGES,
-  buyPrivilege,
-  canBuyPrivilege,
-  hasPrivilege,
   jubileesOf,
   needFor,
   rankFactor,
   sealsFor,
-  seals,
   stageOf,
   upgradeCost,
   claimGolden,
@@ -19,7 +14,8 @@ import {
   BUILDINGS,
   CITY_RANKS,
   GUILDS,
-  OFFLINE_CAP_SECONDS,
+  staffInfo,
+  staffLevel,
   ACHIEVEMENTS,
   CRIB_FIGURES,
   RESIDENTS,
@@ -32,6 +28,32 @@ import {
   canRise,
   hasImported,
   importStart,
+  festCount,
+  FESTIVALS,
+  FEST_GUILDS,
+  findHuntEgg,
+  hasFestItem,
+  todaysEggSpots,
+  KNOWLEDGE_PER_SEAL,
+  knowledgeEarned,
+  residentEffectText,
+  HINZE_ARRIVES,
+  HINZE_STEPS,
+  bookStampCount,
+  stampBookFactor,
+  BAKERY_NAME_MAX,
+  bakeryJoke,
+  bakeryNameOf,
+  cleanBakeryName,
+  renameBakery,
+  levelOf,
+  GOLDEN_EFFECTS,
+  GOLDEN_EFFECT_INFO,
+  BOOST_FACTOR,
+  BOOST_MS,
+  runningBoosts,
+  nextGoldenEffect,
+  type GoldenEffect,
   parseEmojiClickerSave,
   dayKey,
   eraEarned,
@@ -60,13 +82,14 @@ import {
   totalClicks,
   type Building,
 } from '@brett-und-blatt/brezelbach';
-import { askAlert, askConfirm, askText, KnsBanner, KnsButton, KnsEmpty, KnsList, KnsListItem, KnsPage, KnsSection, KnsToggleRow } from '@brett-und-blatt/ui';
+import { askAlert, askConfirm, askText, KnsActionRow, KnsBanner, KnsButton, KnsEmpty, KnsInfoRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { deviceCounterId } from '../../lib/deviceCounter';
-import { passSyncSoon } from '../../lib/playerPass';
+import { currentPassInfo, passSyncSoon } from '../../lib/playerPass';
+import { strokesOf, withStrokes } from '../../lib/brezelbachStampBook';
 import { sound } from '../../lib/sound';
 import type { BulkChoice } from '../../lib/brezelbachStore';
-import { loadBrezelbach, loadBulk, loadSeenAchievements, saveBulk, saveSeenAchievements, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
+import { goldenSoundEnabled, loadBrezelbach, loadBulk, loadSeenAchievements, saveBulk, saveSeenAchievements, setGoldenSoundEnabled, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
 import { guildForGame } from '../../lib/brezelbachGuilds';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
@@ -79,6 +102,9 @@ import { BonusBar } from './BonusBar';
 import { BulkPicker } from './BulkPicker';
 import { GoldenPretzel, useGoldenPretzel } from './GoldenPretzel';
 import { VillageScene } from './VillageScene';
+import { DiscoveryTree } from './DiscoveryTree';
+import { FestSection } from './FestSection';
+import { SourdoughSection } from './SourdoughSection';
 import { AdventCalendar } from './AdventCalendar';
 import { TreatShelf } from './TreatShelf';
 import { SantaShelf } from './SantaShelf';
@@ -154,6 +180,16 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   // Klänge (#838): vorhandene aus dem Katalog. Keine Musik: Brezelbach spielt standardmäßig keinen Soundtrack.
   const lastPop = useRef(0);
   const golden = useGoldenPretzel(state, !embedded);
+  const [goldenGot, setGoldenGot] = useState<{ effect: GoldenEffect; pretzels: number; guild?: string } | null>(null);
+  const [goldenSound, setGoldenSound] = useState(goldenSoundEnabled);
+  const [namedNote, setNamedNote] = useState<string | null>(null);
+  const [festNote, setFestNote] = useState<string | null>(null);
+
+  // Stempelbuch (#939): Striche (Stempel des Passes) eintragen, beim Öffnen und wenn sich die Stempel ändern.
+  const strokes = strokesOf(state);
+  useEffect(() => {
+    updateBrezelbach((s) => withStrokes(s, device));
+  }, [strokes, device]);
 
   // Beim Öffnen den Ertrag seit dem letzten Besuch gutschreiben, danach jede Sekunde.
   useEffect(() => {
@@ -219,6 +255,13 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const clicks = totalClicks(state);
   const perClick = clickValue(state, now);
   const book = bakeBook(state, now);
+  const passName = currentPassInfo().name.trim();
+  const customName = bakeryNameOf(state);
+  const bakeryName = customName || (passName ? `Backstube von ${passName}` : 'Deine Backstube');
+  const hinzeCats = bookStampCount(state) >= HINZE_ARRIVES ? 1 + HINZE_STEPS.filter((h) => hasUpgrade(state, h.id)).length : 0;
+  const hinzeBonus = Math.round((stampBookFactor(bookStampCount(state), HINZE_STEPS.filter((h) => hasUpgrade(state, h.id)).map((h) => h.id)) - 1) * 1000) / 10;
+  const staff = staffInfo(staffLevel(state));
+  const ovenText = `Ohne dich glühen die Öfen ${formatDuration(staff.fullMs / 1000)} voll, dann kühlen sie ab${staff.level > 0 ? ` (${staff.name})` : ''}.`;
   const shareOf = new Map(book.perBuilding.map((r) => [r.id, r.share]));
 
   const knead = () => {
@@ -237,6 +280,41 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
     }
   };
 
+  const nameBakery = async () => {
+    const answer = await askText({ title: 'Backstube benennen', text: `Wie soll deine Backstube heißen? Höchstens ${BAKERY_NAME_MAX} Zeichen, Emojis sind erlaubt.`, action: 'Übernehmen' }, customName);
+    if (answer === null) return;
+    const clean = cleanBakeryName(answer);
+    if (clean === null) {
+      await askAlert({ title: 'Dieser Name geht nicht', text: 'Links gehören nicht in den Namen der Backstube.' });
+      return;
+    }
+    updateBrezelbach((s) => renameBakery(s, device, clean, Date.now()));
+    passSyncSoon(2000);
+    if (clean !== '') {
+      sound.play('nh-hoftag');
+      setNamedNote(bakeryJoke(clean) ?? `Willkommen in „${clean}“! Der Name steht jetzt auf dem Dorfschild.`);
+    }
+  };
+  const resetBakeryName = () => {
+    updateBrezelbach((s) => renameBakery(s, device, '', Date.now()));
+    passSyncSoon(2000);
+    setNamedNote(null);
+  };
+
+  const findEgg = (spot: number) => {
+    let fresh = false;
+    updateBrezelbach((s) => {
+      const r = findHuntEgg(s, device, spot, Date.now());
+      fresh = r.fresh;
+      return r.state;
+    });
+    if (fresh) {
+      sound.play('nh-hoftag');
+      setFestNote(`Gefunden: ${FESTIVALS.ostern.items[FEST_GUILDS.length + spot]?.name ?? 'ein Osterei'}! Es lässt alle Gebäude dauerhaft ein wenig mehr backen.`);
+      passSyncSoon(3000);
+    }
+  };
+
   const chooseBulk = (value: BulkChoice) => {
     setBulk(value);
     saveBulk(value);
@@ -245,16 +323,18 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const takeGolden = () => {
     // Vorher die laufende Sekunde gutschreiben, damit der Wert zum aktuellen Ertrag passt.
     updateBrezelbach((s) => tick(s, device, Date.now()).state);
-    let pretzels = 0;
+    let got: ReturnType<typeof claimGolden> | null = null;
     updateBrezelbach((s) => {
-      const r = claimGolden(s, device, Date.now());
-      pretzels = r.pretzels;
+      got = claimGolden(s, device, Date.now());
       // Belohnungs-Effekt: vor dem Speichern anmelden (der Vorrat zeigt die Brezeln erst beim Eintreffen).
-      announceReward({ kind: 'bake', icon: 'gold', pretzels: r.pretzels, title: 'Goldene Brezel!', detail: '5 Minuten Produktion auf einen Schlag' });
-      return r.state;
+      if (got.effect === 'gift') announceReward({ kind: 'bake', icon: 'gold', pretzels: got.pretzels, title: 'Goldsegen!', detail: '5 Minuten Produktion auf einen Schlag' });
+      return got.state;
     });
     golden.take();
-    if (pretzels > 0) {
+    const r = got as ReturnType<typeof claimGolden> | null;
+    if (r?.effect) {
+      // Der Goldsegen zeigt die Karte in der Mitte; Ofenglut, Flinke Hände und Zunftsegen ein Band auf der Seite.
+      if (r.effect !== 'gift') setGoldenGot({ effect: r.effect, pretzels: r.pretzels, ...(r.guild ? { guild: GUILDS.find((g) => g.id === r.guild)?.name ?? '' } : {}) });
       sound.play('poker-call');
       passSyncSoon(5000);
     }
@@ -284,7 +364,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
     const gain = jubilee ? 10 : 25;
     const ok = await askConfirm({
       title: jubilee ? 'Jubiläumsfest feiern?' : `Zum ${nextCity?.name ?? ''} aufsteigen?`,
-      text: `Das Backen beginnt neu: Vorrat, Gebäude und Verbesserungen fangen wieder an. Dafür backt jedes Gebäude dauerhaft ${gain} % mehr. Bewohner, Stempel und Privilegien bleiben, und alle Zünfte feiern ein Brezelfest. Dafür bekommst du ${sealsFor(rank + 1)} Siegel für die Privilegien des Königs.`,
+      text: `Das Backen beginnt neu: Vorrat, Gebäude und Verbesserungen fangen wieder an. Dafür backt jedes Gebäude dauerhaft ${gain} % mehr. Bewohner, Stempel und Entdeckungen bleiben, und alle Zünfte feiern ein Brezelfest. Dafür bekommst du ${sealsFor(rank + 1)} Siegel, jedes ist ${KNOWLEDGE_PER_SEAL} Wissen für den Entdeckungsbaum wert.`,
       action: jubilee ? 'Feiern' : 'Aufsteigen',
     });
     if (!ok) return;
@@ -333,9 +413,18 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
 
   // Zunfttage (#834): laufende, mit Restzeit und den Gebäuden der Zunft.
   const guildDays = GUILDS.map((guild) => ({ guild, left: guildDayUntil(state, guild.id) - now, buildings: BUILDINGS.filter((b) => b.guild === guild.id) })).filter((g) => g.left > 0);
+  // Schübe der goldenen Brezel (#925): Ofenglut und Flinke Hände mit Restzeit.
+  const boosts = runningBoosts(state, now).map(({ kind, until }) => ({
+    id: kind,
+    name: GOLDEN_EFFECT_INFO[kind].name,
+    factor: BOOST_FACTOR[kind],
+    left: until - now,
+    total: BOOST_MS[kind],
+    text: `${GOLDEN_EFFECT_INFO[kind].name}: ${kind === 'glow' ? 'alle Gebäude backen' : 'jede Brezel zählt'} ${BOOST_FACTOR[kind]}-fach, noch ${formatDuration((until - now) / 1000)}`,
+  }));
+  const nextEffect = nextGoldenEffect(state, now);
   // Verbesserungen (#835): freigeschaltete, noch nicht gekaufte, die günstigsten zuerst.
   const upgrades = UPGRADES.filter((u) => upgradeAvailable(state, u)).sort((a, b) => upgradeCost(state, a) - upgradeCost(state, b));
-  const privilegeSeals = seals(state);
   const boughtUpgrades = UPGRADES.filter((u) => hasUpgrade(state, u.id));
   const guildKey = guildDays.map(({ guild }) => `${guild.id}:${guildDayUntil(state, guild.id)}`).join(',');
   useEffect(() => {
@@ -361,8 +450,31 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
           {away && (
             <KnsBanner className="bzb-away" tone="success" title={`Während du weg warst: +${formatPretzels(away.gained)} 🥨`} onClose={() => setAway(null)}>
               {away.capped
-                ? `Deine Backstube hat ${formatDuration(OFFLINE_CAP_SECONDS)} lang gebacken – länger backen die Öfen ohne dich nicht.`
-                : `Deine Backstube hat ${formatDuration(away.seconds)} lang gebacken.`}
+                ? `Deine Öfen haben ${formatDuration(away.seconds)} lang gebacken, dann sind sie erkaltet. Jetzt glühen sie wieder.`
+                : `Deine Öfen haben ${formatDuration(away.seconds)} lang gebacken.`}
+            </KnsBanner>
+          )}
+
+          {goldenGot !== null && (
+            <KnsBanner
+              className="bzb-away"
+              tone="success"
+              title={goldenGot.effect === 'gift' ? `Goldsegen! +${formatPretzels(goldenGot.pretzels)} 🥨` : `Goldene Brezel: ${GOLDEN_EFFECT_INFO[goldenGot.effect].name}!`}
+              onClose={() => setGoldenGot(null)}
+            >
+              {goldenGot.effect === 'guild' ? `Die ${goldenGot.guild} feiern einen Zunfttag: Ihre Gebäude backen doppelt.` : GOLDEN_EFFECT_INFO[goldenGot.effect].text}
+            </KnsBanner>
+          )}
+
+          {festNote !== null && (
+            <KnsBanner className="bzb-away" tone="success" title="Fest" onClose={() => setFestNote(null)}>
+              {festNote}
+            </KnsBanner>
+          )}
+
+          {namedNote !== null && (
+            <KnsBanner className="bzb-away" tone="success" title="Neuer Name" onClose={() => setNamedNote(null)}>
+              {namedNote}
             </KnsBanner>
           )}
 
@@ -392,11 +504,15 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
 
           <section className="bzb-bakery" aria-label="Backstube">
             <BrezelbachArt kind="backdrop" event={seasonEvent} />
-            <BonusBar days={guildDays} />
+            <h2 className="bzb-bakery-name">{bakeryName}</h2>
+            <BonusBar days={guildDays} boosts={boosts} />
             <div className="bzb-stock">
               <p className="bzb-stock-label">Vorrat in der Backstube</p>
               <p className="bzb-stock-value" aria-label={`${formatPretzels(stock)} Brezeln`}>
                 <LiveStockText state={state} device={device} /> <span aria-hidden="true">🥨</span>
+              </p>
+              <p className="bzb-stock-oven">
+                <span aria-hidden="true">🔥</span> {ovenText}
               </p>
               <p className="bzb-stock-rate">{rate > 0 ? `${formatRate(rate)} aus deinen Öfen` : 'Noch backt kein Ofen – schling Brezeln und kauf eine Teigschüssel.'}</p>
             </div>
@@ -420,7 +536,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                 Antippen: Brezel schlingen
               </span>
             </button>
-            <GoldenPretzel slot={golden.slot} onTake={takeGolden} />
+            <GoldenPretzel slot={golden.slot} onTake={takeGolden} label={`${GOLDEN_EFFECT_INFO[nextEffect].name} – ${GOLDEN_EFFECT_INFO[nextEffect].text}`} />
             <p className="bzb-clicks">
               {clicks === 1 ? '1 Brezel geschlungen' : `${formatPretzels(clicks)} Brezeln geschlungen`}
               {perClick > 1 ? ` · +${formatPretzels(perClick)} je Brezel` : ''}
@@ -469,38 +585,19 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
             </KnsSection>
           )}
 
-          {rank > 0 && (
-            <KnsSection title="Privilegien des Königs" hint={`Du hast ${privilegeSeals} Siegel 📜. Privilegien bleiben für immer, auch nach jedem Aufstieg.`}>
-              <KnsList className="bzb-privileges">
-                {PRIVILEGES.map((p) => {
-                  const got = hasPrivilege(state, p.id);
-                  const affordable = canBuyPrivilege(state, p.id);
-                  return (
-                    <KnsListItem
-                      key={p.id}
-                      focusId={`privilege:${p.id}`}
-                      leading={got ? '✅' : '📜'}
-                      title={p.name}
-                      meta={p.text}
-                      trailing={got ? '✅' : <span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{p.cost} 📜</span>}
-                      disabled={got || !affordable}
-                      onActivate={() => {
-                        if (updateBrezelbach((s) => buyPrivilege(s, device, p.id)) !== state) {
-                          sound.play('poker-call');
-                          passSyncSoon(5000);
-                        }
-                      }}
-                      label={got ? `${p.name}: ${p.text} – schon gekauft` : `${p.name} kaufen für ${p.cost} Siegel: ${p.text}${affordable ? '' : ' – noch zu wenig Siegel'}`}
-                    />
-                  );
-                })}
-              </KnsList>
-            </KnsSection>
-          )}
+          {(rank > 0 || knowledgeEarned(state) >= 10) && <DiscoveryTree state={state} device={device} />}
 
           {BUILDINGS.some((b) => owned(state, b.id) > 0) && (
             <KnsSection title="Dein Dorf" hint="Jedes Gebäude, das du baust, steht hier.">
-              <VillageScene state={state} />
+              <VillageScene
+                state={state}
+                name={bakeryName}
+                cats={hinzeCats}
+                lanterns={festCount(state, 'martin')}
+                kite={festCount(state, 'herbst')}
+                eggs={todaysEggSpots(now).filter((spot) => !hasFestItem(state, 'ostern', FEST_GUILDS.length + spot))}
+                onEgg={findEgg}
+              />
             </KnsSection>
           )}
 
@@ -518,7 +615,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                     key={building.id}
                     focusId={`building:${building.id}`}
                     leading={buildingArt(building)}
-                    title={count > 0 ? `${building.name} · ${count}` : building.name}
+                    title={`${count > 0 ? `${building.name} · ${count}` : building.name}${levelOf(state, building.id) > 0 ? ` · Stufe ${levelOf(state, building.id)}` : ''}`}
                     meta={count > 0 ? `backt ${formatRate(buildingRate(state, building.id) * count)} · ${formatShare(shareOf.get(building.id) ?? 0)}` : `${formatRate(buildingRate(state, building.id))} je Stück`}
                     trailing={<span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{n > 1 ? `×${n} · ` : ''}{formatPretzels(price)} 🥨</span>}
                     onActivate={() => purchase(building, n)}
@@ -530,6 +627,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
             </KnsList>
             {hidden > 0 && <p className="bzb-hidden">Noch {hidden} Gebäude warten darauf, entdeckt zu werden.</p>}
           </KnsSection>
+
+          <SourdoughSection state={state} device={device} now={now} />
 
           {(upgrades.length > 0 || boughtUpgrades.length > 0) && (
             <KnsSection title="Verbesserungen" hint="Jede Verbesserung lässt eine Gebäudeart oder deine Hände mehr backen.">
@@ -572,6 +671,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                     <span className="bzb-resident-text">
                       <strong>{r.name}</strong>
                       <span>{seasonEvent ? winterSaying(r) : r.text}</span>
+                      {residentEffectText(r.id) && <span className="bzb-resident-effect">Wirkung: {residentEffectText(r.id)}</span>}
+                      {r.id === 'hinze' && <span className="bzb-resident-effect">Wirkung: je Strich im Stempelbuch ein wenig Ertrag (mit Hinzes Verbesserungen mehr)</span>}
                     </span>
                   </li>
                 ))}
@@ -628,6 +729,23 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
             </KnsSection>
           )}
 
+          <FestSection state={state} device={device} now={now} />
+
+          <KnsSection title="Deine Backstube" hint="Gib ihr einen Namen. Er steht auf der Seite und auf dem Dorfschild und bleibt in deinem Pass – nicht auf dem Server und nicht auf der Klassenkarte.">
+            <KnsInfoRow label="Name" value={bakeryName} />
+            <KnsInfoRow
+              label="Stempelbuch"
+              value={`${bookStampCount(state)} Striche`}
+              hint={
+                bookStampCount(state) >= HINZE_ARRIVES
+                  ? `Jeder Stempel deines Passes ist ein Strich. Hinze und seine Kätzchen machen daraus ${hinzeBonus > 0 ? `+${String(hinzeBonus).replace('.', ',')} %` : 'noch keinen'} Ertrag.`
+                  : `Jeder Stempel deines Passes ist ein Strich. Ab ${HINZE_ARRIVES} Strichen zieht Hinze der Kater ein.`
+              }
+            />
+            <KnsActionRow label="Backstube benennen" hint={`Höchstens ${BAKERY_NAME_MAX} Zeichen, Emojis sind erlaubt.`} action="Benennen" onAction={nameBakery} />
+            {customName !== '' && <KnsActionRow label="Namen zurücksetzen" hint={passName ? `Dann heißt sie wieder „Backstube von ${passName}“.` : 'Dann heißt sie wieder „Deine Backstube“.'} action="Zurücksetzen" onAction={resetBakeryName} />}
+          </KnsSection>
+
           <KnsSection title="Backbuch" hint="Wie viel Backzeit du heute schon verdient hast – und was dein Dorf bisher geschafft hat.">
             <div className="bzb-book">
               <progress
@@ -658,6 +776,23 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                 Spielstand übernehmen
               </KnsButton>
             </div>
+          </KnsSection>
+
+          <KnsSection title="Goldene Brezel" hint="Ab und zu liegt eine goldene Brezel in der Backstube – höchstens sechs am Tag. Wer eine verpasst, verliert nichts.">
+            <KnsList>
+              {GOLDEN_EFFECTS.map((effect) => (
+                <KnsListItem key={effect} title={`${GOLDEN_EFFECT_INFO[effect].name}${effect === nextEffect ? ' · als Nächstes' : ''}`} meta={GOLDEN_EFFECT_INFO[effect].text} />
+              ))}
+            </KnsList>
+            <KnsToggleRow
+              label="Glöckchen, wenn eine goldene Brezel erscheint"
+              hint="Ein leiser Klang, damit du sie auch hörst."
+              checked={goldenSound}
+              onChange={(on) => {
+                setGoldenSoundEnabled(on);
+                setGoldenSound(on);
+              }}
+            />
           </KnsSection>
 
           <KnsSection title="Jahreszeiten-Events" hint="Zum 1. Advent beginnt die Weihnachtsbäckerei, zu Dreikönig endet sie.">

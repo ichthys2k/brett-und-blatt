@@ -1,5 +1,7 @@
 import { GOLDEN_SHOW_MS, GOLDEN_SLOTS, canClaimGolden, goldenDelay, type BrezelbachState } from '@brett-und-blatt/brezelbach';
 import { useEffect, useRef, useState } from 'react';
+import { sound } from '../../lib/sound';
+import { goldenSoundEnabled } from '../../lib/brezelbachStore';
 import { BrezelbachArt } from './art';
 
 /** Nur im Dev-Server: `?goldbrezel=sofort` lässt sie nach 3 Sekunden erscheinen. */
@@ -40,6 +42,8 @@ export function useGoldenPretzel(state: BrezelbachState, enabled: boolean): { sl
         if (canClaimGolden(stateRef.current, Date.now())) {
           until.current = clock.current + GOLDEN_SHOW_MS;
           setSlot(Math.floor(Math.random() * GOLDEN_SLOTS));
+          // Hinweiston (#925), abschaltbar auf der Seite; hilft auch, wenn man nicht hinschaut.
+          if (goldenSoundEnabled()) sound.play('nh-gold-glanz');
         } else {
           due.current = clock.current + goldenDelay(Math.random(), true);
         }
@@ -56,15 +60,15 @@ export function useGoldenPretzel(state: BrezelbachState, enabled: boolean): { sl
   return { slot, take };
 }
 
-/** Die goldene Brezel an einer von fünf festen Stellen um die große Brezel. */
-export function GoldenPretzel({ slot, onTake }: { slot: number | null; onTake: () => void }) {
+/** Die goldene Brezel an einer von fünf festen Stellen um die große Brezel; `label` nennt ihre Wirkung. */
+export function GoldenPretzel({ slot, onTake, label }: { slot: number | null; onTake: () => void; label: string }) {
   return (
     <>
       <p className="bzb-sr" aria-live="polite">
         {slot !== null ? 'Eine goldene Brezel liegt in der Backstube.' : ''}
       </p>
       {slot !== null && (
-        <button type="button" className={`bzb-golden bzb-golden-slot-${slot}`} data-kns-id="golden" aria-label="Goldene Brezel: 5 Minuten Backzeit sofort" onClick={onTake}>
+        <button type="button" className={`bzb-golden bzb-golden-slot-${slot}`} data-kns-id="golden" aria-label={`Goldene Brezel: ${label}`} onClick={onTake}>
           <BrezelbachArt kind="golden-pretzel" />
         </button>
       )}

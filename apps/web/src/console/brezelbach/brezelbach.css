@@ -421,7 +421,7 @@
 
 :root[data-shell='console'] .bzb-stamp-heading {
   margin: 0.75rem 0 0.25rem;
-  font-size: var(--kns-text-m);
+  font-size: var(--kns-text-l);
 }
 
 /* Schwebende Zahlen und Bonusleiste (#879) */
@@ -436,7 +436,7 @@
   margin-left: var(--bzb-dx, 0);
   transform: translateX(-50%);
   color: var(--color-accent);
-  font-size: var(--kns-text-m);
+  font-size: var(--kns-text-l);
   font-weight: 700;
   text-shadow: 0 1px 2px var(--color-surface), 0 0 4px var(--color-surface);
   pointer-events: none;
@@ -500,6 +500,15 @@
 :root[data-shell='console'] .bzb-bonus-more {
   align-content: center;
   min-width: 0;
+}
+
+/* Schübe der goldenen Brezel in der Bonusleiste (#925) */
+:root[data-shell='console'] .bzb-bonus-gold {
+  border-color: color-mix(in srgb, #d4a017 60%, var(--color-line));
+}
+
+:root[data-shell='console'] .bzb-bonus-gold .bzb-bonus-fill {
+  background: #d4a017;
 }
 
 /* Goldene Brezel (#883) */
@@ -770,6 +779,291 @@
 /* Eine Scrolleiste: Die unsichtbaren Vorlese-Texte (`.bzb-sr`, absolut) hängen an der Seite statt am Dokument und verlängern es nicht. */
 :root[data-shell='console'] .bzb-page {
   position: relative;
+}
+
+/* Sauerteig und Gebäudestufen (#928) */
+:root[data-shell='console'] .bzb-dough {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--kns-u) * 2);
+}
+
+:root[data-shell='console'] .bzb-dough-jar {
+  display: flex;
+  gap: 0.25rem;
+  font-size: 2rem;
+}
+
+:root[data-shell='console'] .bzb-dough-slot {
+  opacity: 0.25;
+  filter: grayscale(1);
+}
+
+:root[data-shell='console'] .bzb-dough-slot-full {
+  opacity: 1;
+  filter: none;
+}
+
+:root[data-shell='console'] .bzb-dough-text {
+  display: grid;
+  flex: 1 1 16rem;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+:root[data-shell='console'] .bzb-dough-text p {
+  margin: 0;
+}
+
+:root[data-shell='console'] .bzb-scene-level {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0 0.3em;
+  border-radius: 999px;
+  background: color-mix(in srgb, #d4a017 85%, white);
+  color: #3a2a00;
+  font-size: max(0.7rem, 1.4cqw);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+:root[data-shell='console'] .bzb-dough {
+  padding: calc(var(--kns-u) * 1.5);
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+}
+
+:root[data-shell='console'] .bzb-stock-oven {
+  margin: 0;
+  font-size: var(--kns-text-s);
+  opacity: 0.85;
+}
+
+:root[data-shell='console'] .bzb-bakery-name {
+  position: relative;
+  margin: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: var(--kns-text-l);
+  font-weight: 700;
+  text-align: center;
+  text-shadow: 0 1px 2px color-mix(in srgb, var(--color-surface) 80%, transparent);
+}
+
+/* Dorfschild (#942) */
+:root[data-shell='console'] .bzb-scene-sign {
+  position: absolute;
+  top: 3%;
+  left: 50%;
+  z-index: 1;
+  max-width: 70%;
+  padding: 0.2em 0.9em;
+  border: 2px solid #5a3a1a;
+  border-radius: 0.4em;
+  background: linear-gradient(#c89a5a, #a8793f);
+  color: #2b1a08;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 35%);
+  font-size: max(0.75rem, 2cqw);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+:root[data-shell='console'] .bzb-scene-cats {
+  position: absolute;
+  bottom: 2%;
+  left: 2%;
+  z-index: 1;
+  display: flex;
+  gap: 0.15em;
+  font-size: max(1rem, 3cqw);
+  line-height: 1;
+}
+
+:root[data-shell='console'] .bzb-resident-effect {
+  display: block;
+  font-size: var(--kns-text-s);
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+/* Entdeckungsbaum (#941): drei Äste nebeneinander, auf schmalen Bildschirmen untereinander */
+:root[data-shell='console'] .bzb-tree {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 31rem), 1fr));
+  gap: calc(var(--kns-u) * 2);
+  align-items: start;
+}
+
+:root[data-shell='console'] .bzb-tree-branch {
+  display: grid;
+  gap: calc(var(--kns-u));
+  min-width: 0;
+}
+
+:root[data-shell='console'] .bzb-tree-title {
+  margin: 0;
+  font-size: var(--kns-text-l);
+}
+
+/* Im Baum dürfen Name und Beschreibung umbrechen, damit drei Äste nebeneinander passen und nichts überläuft. */
+:root[data-shell='console'] .bzb-tree-branch > * {
+  min-width: 0;
+}
+
+:root[data-shell='console'] .bzb-tree .kns-list {
+  min-width: 0;
+}
+
+:root[data-shell='console'] .bzb-tree .kns-list-item,
+:root[data-shell='console'] .bzb-tree .kns-list-main,
+:root[data-shell='console'] .bzb-tree .kns-list-text {
+  min-width: 0;
+}
+
+:root[data-shell='console'] .bzb-tree .kns-list-meta,
+:root[data-shell='console'] .bzb-tree .kns-list-title {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+:root[data-shell='console'] .bzb-tree .kns-list-trailing {
+  flex-shrink: 0;
+  max-width: 7rem;
+  text-align: right;
+}
+
+/* Feste (#929 ff.) */
+:root[data-shell='console'] .bzb-fests {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: calc(var(--kns-u) * 2);
+  align-items: start;
+}
+
+:root[data-shell='console'] .bzb-fest {
+  display: grid;
+  gap: var(--kns-u);
+  min-width: 0;
+}
+
+:root[data-shell='console'] .bzb-fest-title {
+  margin: 0;
+  font-size: var(--kns-text-l);
+}
+
+:root[data-shell='console'] .bzb-fest-on .bzb-fest-title::after {
+  content: ' · läuft';
+  color: var(--color-accent);
+  font-size: var(--kns-text-s);
+}
+
+:root[data-shell='console'] .bzb-fest .kns-list-meta {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+:root[data-shell='console'] .bzb-scene-egg {
+  position: absolute;
+  z-index: 2;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-size: max(1.2rem, 3cqw);
+  line-height: 1;
+  transform: translate(-50%, -50%);
+}
+
+:root[data-shell='console'] .bzb-scene-egg:focus-visible {
+  outline: 3px solid var(--color-accent);
+  border-radius: 50%;
+}
+
+/* Besonderes der Feste (#931 ff.) */
+:root[data-shell='console'] .bzb-fest-extra {
+  display: grid;
+  gap: var(--kns-u);
+  margin: 0;
+}
+
+:root[data-shell='console'] .bzb-fest-extra p {
+  margin: 0;
+}
+
+:root[data-shell='console'] .bzb-wishes {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--kns-text-s);
+}
+
+:root[data-shell='console'] .bzb-race {
+  display: grid;
+  gap: var(--kns-u);
+  padding: calc(var(--kns-u) * 1.5);
+  border: 1px dashed var(--color-line);
+  border-radius: var(--kns-radius);
+}
+
+:root[data-shell='console'] .bzb-race p {
+  margin: 0;
+}
+
+:root[data-shell='console'] .bzb-scene-lanterns {
+  position: absolute;
+  right: 2%;
+  bottom: 2%;
+  z-index: 1;
+  display: flex;
+  gap: 0.15em;
+  font-size: max(1rem, 3cqw);
+  line-height: 1;
+}
+
+:root[data-shell='console'] .bzb-scene-kite {
+  position: absolute;
+  right: 8%;
+  z-index: 1;
+  font-size: max(1.4rem, 5cqw);
+  line-height: 1;
+  transition: top 1s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-shell='console'] .bzb-scene-kite {
+    transition: none;
+  }
+}
+
+/* Die Spalten der Feste dürfen schmal werden: nichts läuft über, Zeilen brechen um. */
+:root[data-shell='console'] .bzb-fest > *,
+:root[data-shell='console'] .bzb-fest .kns-list,
+:root[data-shell='console'] .bzb-fest .kns-list-item,
+:root[data-shell='console'] .bzb-fest .kns-list-main,
+:root[data-shell='console'] .bzb-fest .kns-list-text {
+  min-width: 0;
+}
+
+:root[data-shell='console'] .bzb-fest .kns-list-title {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+:root[data-shell='console'] .bzb-fest .kns-list-trailing {
+  flex-shrink: 0;
+  max-width: 7rem;
+  text-align: right;
 }
 
 /* Stall im Dorfbild (28.11.2026): Schmuck, nie anklickbar */

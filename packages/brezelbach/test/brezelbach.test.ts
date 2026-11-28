@@ -6,7 +6,7 @@ import {
   CREDITED_LIMIT,
   DAILY_CAP_SECONDS,
   DAYS_KEPT,
-  OFFLINE_CAP_SECONDS,
+  awayTotalMs,
   PRICE_GROWTH,
   glazeFactor,
   applyReward,
@@ -126,12 +126,13 @@ describe('Klicken und Produktion', () => {
     expect(second.gained).toBeCloseTo(8 * glazeFactor(state));
   });
 
-  it('Ertrag in Abwesenheit endet nach 8 Stunden', () => {
+  it('in der Abwesenheit kühlen die Öfen ab und sind nach 1 Std. kalt (#943)', () => {
     let state = tick(buy(withPretzels(1000), 'a', 'oven'), 'a', NOON).state;
     const after = tick(state, 'a', NOON + 30 * 24 * HOUR);
     expect(after.capped).toBe(true);
-    expect(after.seconds).toBe(OFFLINE_CAP_SECONDS);
-    expect(after.gained).toBeCloseTo(0.8 * OFFLINE_CAP_SECONDS * glazeFactor(state));
+    expect(after.seconds).toBe(awayTotalMs(0) / 1000);
+    // 15 Minuten ×1, ×0,75, ×0,5, ×0,25 = 37,5 Minuten Vollertrag
+    expect(after.gained).toBeCloseTo(0.8 * 37.5 * 60 * glazeFactor(state));
     state = after.state;
     expect(tick(state, 'a', NOON + 30 * 24 * HOUR).gained).toBe(0);
   });

@@ -1,11 +1,17 @@
 import { GUILDS, isBuildingId, type BuildingId, type GuildId } from './buildings';
 import { isUpgradeId } from './upgrades';
 import { MAX_ERA } from './rights';
-import { isPrivilegeId } from './privileges';
 import { TREAT_BITS } from './treats';
 import { SANTA_MAX } from './santa';
 import { CRIB_BITS } from './crib';
-import { CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, STATE_VERSION, createBrezelbach, pruneDays, pruneHerald, pruneXmas, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
+import { GOLDEN_BOOSTS, type GoldenBoost } from './boosts';
+import { FED_DAYS_KEPT, LEVEL_MAX } from './sourdough';
+import { clampStaff } from './away';
+import { cleanBakeryName } from './bakery';
+import { FEST_IDS, type FestId } from './calendar';
+import { FESTIVALS } from './festivals';
+import { REPEAT_MAX, discoveryById, isDiscoveryId } from './tree';
+import { FEST_COUNTS_KEPT, CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, STATE_VERSION, createBrezelbach, pruneDays, pruneHerald, pruneXmas, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
 
 /*
  * Macht aus fremden Daten (Speicher, Abgleich, Hand eines Neugierigen) einen gültigen Stand. Unbekanntes fällt weg,
@@ -60,6 +66,49 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
     for (const g of GUILDS) if (amount(raw.guildUntil[g.id]) > 0) until[g.id] = amount(raw.guildUntil[g.id]);
     if (Object.keys(until).length > 0) ledger.guildUntil = until;
   }
+  if (isRecord(raw.sourdough)) {
+    const d = raw.sourdough;
+    const fed = Array.isArray(d.fed) ? [...new Set(d.fed.filter((day): day is string => typeof day === 'string' && DAY.test(day)))].sort().slice(-FED_DAYS_KEPT) : [];
+    const dough = { started: amount(d.started), fedMs: amount(d.fedMs), lostMs: amount(d.lostMs), harvested: count(d.harvested), spent: count(d.spent), ...(fed.length > 0 ? { fed } : {}) };
+    if (dough.started > 0 || dough.harvested > 0 || dough.spent > 0 || dough.fedMs > 0) ledger.sourdough = dough;
+  }
+  if (isRecord(raw.bakery) && typeof raw.bakery.name === 'string' && amount(raw.bakery.at) > 0) {
+    const name = cleanBakeryName(raw.bakery.name);
+    if (name !== null) ledger.bakery = { name, at: amount(raw.bakery.at) };
+  }
+  if (count(raw.bookStamps) > 0) ledger.bookStamps = Math.min(100_000, count(raw.bookStamps));
+  if (amount(raw.born) > 0) ledger.born = amount(raw.born);
+  if (isRecord(raw.fest)) {
+    const fest: Partial<Record<FestId, number>> = {};
+    for (const id of FEST_IDS) {
+      const bits = count(raw.fest[id]) & ((1 << FESTIVALS[id].items.length) - 1);
+      if (bits > 0) fest[id] = bits;
+    }
+    if (Object.keys(fest).length > 0) ledger.fest = fest;
+  }
+  if (isRecord(raw.festCounts)) {
+    const counts: Record<string, number> = {};
+    for (const [key, n] of Object.entries(raw.festCounts)) if (/^[a-z]+:\d{4}:[a-z0-9-]+$/.test(key) && count(n) > 0 && Object.keys(counts).length < FEST_COUNTS_KEPT) counts[key] = Math.min(10_000, count(n));
+    if (Object.keys(counts).length > 0) ledger.festCounts = counts;
+  }
+  if (amount(raw.knowledge) > 0) ledger.knowledge = amount(raw.knowledge);
+  if (isRecord(raw.discoveryLevels)) {
+    const levels: Record<string, number> = {};
+    for (const [id, n] of Object.entries(raw.discoveryLevels)) if (discoveryById(id)?.repeatable && count(n) > 0) levels[id] = Math.min(REPEAT_MAX, count(n));
+    if (Object.keys(levels).length > 0) ledger.discoveryLevels = levels;
+  }
+  if (raw.namedEver === true) ledger.namedEver = true;
+  if (count(raw.staff) > 0) ledger.staff = clampStaff(count(raw.staff));
+  if (isRecord(raw.levels)) {
+    const levels: Partial<Record<BuildingId, number>> = {};
+    for (const [id, n] of Object.entries(raw.levels)) if (isBuildingId(id) && count(n) > 0) levels[id as BuildingId] = Math.min(LEVEL_MAX, count(n));
+    if (Object.keys(levels).length > 0) ledger.levels = levels;
+  }
+  if (isRecord(raw.goldenUntil)) {
+    const until: Partial<Record<GoldenBoost, number>> = {};
+    for (const kind of GOLDEN_BOOSTS) if (amount(raw.goldenUntil[kind]) > 0) until[kind] = amount(raw.goldenUntil[kind]);
+    if (Object.keys(until).length > 0) ledger.goldenUntil = until;
+  }
   if (isRecord(raw.upgrades)) {
     const ups: Record<string, number> = {};
     for (const [id, n] of Object.entries(raw.upgrades)) if (isUpgradeId(id) && count(n) > 0) ups[id] = 1;
@@ -75,7 +124,7 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
   }
   if (isRecord(raw.privileges)) {
     const privileges: Record<string, 1> = {};
-    for (const [id, n] of Object.entries(raw.privileges)) if (isPrivilegeId(id) && count(n) > 0) privileges[id] = 1;
+    for (const [id, n] of Object.entries(raw.privileges)) if (isDiscoveryId(id) && !discoveryById(id)?.repeatable && count(n) > 0) privileges[id] = 1;
     if (Object.keys(privileges).length > 0) ledger.privileges = privileges;
   }
   if (count(raw.goldenCount) > 0) ledger.goldenCount = count(raw.goldenCount);
