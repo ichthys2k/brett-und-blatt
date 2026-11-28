@@ -6,8 +6,9 @@
  * Was je Format verschieden ist (Greifen mit Hand oder Maus, Umwerfen, Knöpfe, Vibration), bringt
  * die App als `TableHost` mit. Ursprung ist die Mitte der Tischplatte, +z zeigt zum eigenen Platz.
  */
-import { drop, dropTargets, highlighted, nextSpots, select, spotKey, type PieceLook, type SelectResult, type Spot, type TableObject, type TableSpec, type Zone } from '@brett-und-blatt/engine';
+import { drop, dropTargets, highlighted, isCard, nextSpots, select, spotKey, type CardObject, type PieceLook, type PieceObject, type SelectResult, type Spot, type TableSpec, type Zone } from '@brett-und-blatt/engine';
 import { createContext, useContext, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
+import { CARD_H, CardMesh, cardSpotPosition, fanSlot, rowSlot, seatAngle, seatHandSlot } from './cards';
 import { BOARD_TOP, RACK_BASE, RACK_Z, rackColumnX, spotPosition, stepFocus, type FocusDirection, type FocusPoint, type Vec3 } from './layout';
 
 export interface GrabTarget {
@@ -256,22 +257,24 @@ function ZoneFrame({ zone }: { zone: Zone }) {
 }
 
 /** Eingaben ohne Zeiger (Steuerkreuz, Pfeiltasten): Die App meldet sie, die Ansicht bewegt den Fokus. */
-export type TableIntent = FocusDirection | 'confirm' | 'cancel';
+export type TableIntent = FocusDirection | 'confirm' | 'cancel' | { tap: Spot };
 export interface TableIntents {
   subscribe(handler: (intent: TableIntent) => boolean): () => void;
 }
 
 export interface TableViewProps {
   spec: TableSpec;
-  /** Räumlicher Fokus: Pfeile springen zum nächsten Ziel, „confirm“ tippt an, „cancel“ hebt die Auswahl auf. */
+  /** Räumlicher Fokus: Pfeile springen zum nächsten Ziel, „confirm“ tippt an, „cancel“ hebt die Auswahl auf; `{ tap }` tippt eine Stelle an (2D-Leiste). */
   intents?: TableIntents;
+  /** Meldet die Auswahl (gewählte Stellen und was gerade leuchtet), z. B. für eine 2D-Leiste der eigenen Hand. */
+  onSelection?: (selection: { path: Spot[]; lit: Spot[] }) => void;
   /** Zug mit diesem Index aus `legalMoves` schicken. */
   onMove: (moveIndex: number) => void;
   /** Zugtexte (`moveLabels`) für Bildschirmleser und Hinweise. */
   labels?: readonly string[];
 }
 
-export function TableView({ spec, onMove, labels, intents }: TableViewProps) {
+export function TableView({ spec, onMove, labels, intents, onSelection }: TableViewProps) {
   const host = useHost();
   const [path, setPath] = useState<Spot[]>([]);
   const actionsKey = useMemo(() => JSON.stringify(spec.actions), [spec.actions]);
@@ -281,6 +284,12 @@ export function TableView({ spec, onMove, labels, intents }: TableViewProps) {
   const supplies = useMemo(() => new Set(zones.filter((z) => z.kind === 'supply').map((z) => z.id)), [zones]);
   const lit = useMemo(() => highlighted(spec.actions, path, supplies), [spec.actions, path, supplies]);
   const litKeys = new Set(lit.map(spotKey));
+  const selectionKey = JSON.stringify([path, lit]);
+  useEffect(() => {
+    onSelection?.({ path, lit });
+    // Nur bei geänderter Auswahl melden.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectionKey]);
   const pathKeys = new Set(path.map(spotKey));
   const starts = useMemo(() => new Set(nextSpots(spec.actions, []).map(spotKey)), [spec.actions]);
   const occupied = new Map(spec.objects.map((o) => [spotKey(o.spot), o]));
@@ -309,7 +318,7 @@ export function TableView({ spec, onMove, labels, intents }: TableViewProps) {
   };
   const targetPos = (spot: Spot): Vec3 => {
     const zone = zoneById.get(spot.zone);
-    return zone ? spotPosition(zone, spot.at, true) : [0, 0, 0];
+    return zone ? (cardSpotPosition(zone, spot.at, spec) ?? spotPosition(zone, spot.at, true)) : [0, 0, 0];
   };
 
   // Räumlicher Fokus (S2): alles, was man gerade antippen kann – Ziele, wählbare Steine, Knöpfe.
@@ -321,7 +330,7 @@ export function TableView({ spec, onMove, labels, intents }: TableViewProps) {
     const zone = zoneById.get(spot.zone);
     if (seenFocus.has(key) || !zone || zone.kind === 'supply') return;
     seenFocus.add(key);
-    const [x, y, z] = zone.kind === 'rack' ? spotPosition(zone, spot.at, true) : occupied.has(key) ? spotPosition(zone, spot.at) : targetPos(spot);
+    const [x, y, z] = zone.kind === 'rack' ? spotPosition(zone, spot.at, true) : occupied.has(key) && !cardSpotPosition(zone, spot.at, spec) ? spotPosition(zone, spot.at) : targetPos(spot);
     focusPoints.push({ key, x, z: zone.kind === 'rack' ? -y : z });
   };
   for (const s of lit) addFocus(s);
@@ -330,6 +339,10 @@ export function TableView({ spec, onMove, labels, intents }: TableViewProps) {
   useEffect(() => {
     if (!intents) return;
     return intents.subscribe((intent) => {
+      if (typeof intent === 'object') {
+        tap(intent.tap);
+        return true;
+      }
       if (intent === 'cancel') {
         if (path.length === 0) return false;
         setPath([]);
@@ -353,7 +366,7 @@ export function TableView({ spec, onMove, labels, intents }: TableViewProps) {
       const p = spotPosition(zone, spot.at, true);
       return [p[0], RACK_BASE + zone.rows * zone.cell + 0.02, RACK_Z];
     }
-    const p = zone.kind === 'buttons' ? zone.buttons[spot.at]!.at : spotPosition(zone, spot.at);
+    const p = cardSpotPosition(zone, spot.at, spec) ?? spotPosition(zone, spot.at);
     return [p[0], Math.max(p[1], BOARD_TOP) + 0.004, p[2]];
   })();
 
@@ -380,11 +393,12 @@ export function TableView({ spec, onMove, labels, intents }: TableViewProps) {
         },
   );
   const heldSpot = grab.held ? parse(grab.held.id) : null;
-  const heldLook: PieceLook | null = heldSpot ? (occupied.get(spotKey(heldSpot)) ?? (zoneById.get(heldSpot.zone) as { piece?: PieceLook } | undefined)?.piece ?? null) : null;
+  const heldObject = heldSpot ? occupied.get(spotKey(heldSpot)) : undefined;
+  const heldLook: PieceLook | null = heldSpot ? (heldObject && !isCard(heldObject) ? heldObject : ((zoneById.get(heldSpot.zone) as { piece?: PieceLook } | undefined)?.piece ?? null)) : null;
   const grabbable = (spot: Spot) => starts.has(spotKey(spot)) && path.length <= 1 && dropTargets(spec.actions, spot).length > 0;
 
   /** Ein Objekt an seinem Platz: antippbar, greifbar, umwerfbar. */
-  const renderObject = (o: TableObject, position: Vec3, size: number, extra?: { inRack?: boolean }) => {
+  const renderObject = (o: PieceObject, position: Vec3, size: number, extra?: { inRack?: boolean }) => {
     const key = spotKey(o.spot);
     if (grab.held && grab.held.id === key) return null;
     const active = litKeys.has(key) || pathKeys.has(key) || starts.has(key);
@@ -412,12 +426,75 @@ export function TableView({ spec, onMove, labels, intents }: TableViewProps) {
     );
   };
 
-  const boardObjects = spec.objects.filter((o) => zoneById.get(o.spot.zone)?.kind !== 'supply');
+  const boardObjects = spec.objects.filter((o): o is PieceObject => !isCard(o) && zoneById.get(o.spot.zone)?.kind !== 'supply');
+  const cardsAt = new Map(spec.objects.filter(isCard).map((o) => [spotKey(o.spot), o]));
+  /** Eine Karte in einer Kartenzone: antippbar, wenn sie gerade wählbar ist; gewählt = angehoben. */
+  const renderCard = (spot: Spot, face: CardObject['face'], position: Vec3, rotation: Vec3, key: string) => {
+    const k = spotKey(spot);
+    const active = litKeys.has(k) || pathKeys.has(k);
+    return <CardMesh key={key} face={face} position={position} rotation={rotation} lit={litKeys.has(k)} selected={pathKeys.has(k)} onPress={active ? () => tap(spot) : undefined} hover={host.hover} />;
+  };
+  const cardZones = zones.flatMap((z) => {
+    switch (z.kind) {
+      case 'hand': {
+        const cards = spec.objects.filter(isCard).filter((o) => o.spot.zone === z.id).sort((a, b) => a.spot.at - b.spot.at);
+        return cards.map((o) => {
+          const slot = fanSlot(o.spot.at, cards.length);
+          return renderCard(o.spot, o.face, slot.position, slot.rotation, o.id);
+        });
+      }
+      case 'pile': {
+        const top = cardsAt.get(spotKey({ zone: z.id, at: 0 }));
+        const h = Math.min(z.count, 40) * 0.0004;
+        return [
+          z.count > 1 ? (
+            <mesh key={`${z.id}-stapel`} position={[z.at[0], h / 2, z.at[1]]}>
+              <boxGeometry args={[0.062, h, CARD_H - 0.002]} />
+              <meshStandardMaterial color="#efe6d2" roughness={0.8} />
+            </mesh>
+          ) : null,
+          top ? renderCard(top.spot, top.face, [z.at[0], h + 0.001, z.at[1]], [0, 0, 0], top.id) : null,
+        ];
+      }
+      case 'stock': {
+        if (z.count === 0) return [];
+        const h = Math.min(z.count, 40) * 0.0004;
+        return [
+          <mesh key={`${z.id}-stapel`} position={[z.at[0], h / 2, z.at[1]]}>
+            <boxGeometry args={[0.062, h, CARD_H - 0.002]} />
+            <meshStandardMaterial color="#5a1712" roughness={0.8} />
+          </mesh>,
+          renderCard({ zone: z.id, at: 0 }, null, [z.at[0], h + 0.001, z.at[1]], [0, 0, 0], `${z.id}-oben`),
+        ];
+      }
+      case 'row':
+        return spec.objects
+          .filter(isCard)
+          .filter((o) => o.spot.zone === z.id)
+          .map((o) => renderCard(o.spot, o.face, rowSlot(z.at, o.spot.at), [0, 0, 0], o.id));
+      case 'seat-hand': {
+        const angle = seatAngle(z.seat, spec.seating?.me ?? null, spec.seating?.count ?? 1);
+        return [
+          <group key={z.id} rotation={[0, angle, 0]}>
+            {Array.from({ length: z.count }, (_, i) => {
+              const open = cardsAt.get(spotKey({ zone: z.id, at: i }));
+              const slot = seatHandSlot(i, z.count);
+              return renderCard({ zone: z.id, at: i }, open?.face ?? null, slot.position, slot.rotation, open?.id ?? `${z.id}-${i}`);
+            })}
+          </group>,
+        ];
+      }
+      default:
+        return [];
+    }
+  });
   return (
     <group>
       {zones.map((z) => (
         <ZoneFrame key={z.id} zone={z} />
       ))}
+      {/* Karten (S4) */}
+      {cardZones}
       {/* Steine auf Brett und Gestell */}
       {boardObjects.map((o) => {
         const zone = zoneById.get(o.spot.zone)!;
@@ -473,7 +550,7 @@ export function TableView({ spec, onMove, labels, intents }: TableViewProps) {
           );
         }
         // Reihe: abzählbare Steine; der letzte ist greifbar, wenn man daraus setzen darf.
-        const stones = spec.objects.filter((o) => o.spot.zone === z.id);
+        const stones = spec.objects.filter((o): o is PieceObject => !isCard(o) && o.spot.zone === z.id);
         return (
           <group key={z.id}>
             {stones.map((o, k) => {
@@ -522,6 +599,8 @@ export function TableView({ spec, onMove, labels, intents }: TableViewProps) {
         const zone = zoneById.get(s.zone);
         // Belegte Stellen sind selbst antippbar (Stein); Gestell-Ziele sind Spalten, keine Felder.
         if (!zone || zone.kind === 'supply' || (zone.kind !== 'rack' && occupied.has(spotKey(s)))) return null;
+        // Karten leuchten selbst (Hand, Stapel, fremde Hand); nur Knöpfe brauchen ein eigenes Ziel.
+        if (zone.kind === 'hand' || zone.kind === 'pile' || zone.kind === 'stock' || zone.kind === 'row' || zone.kind === 'seat-hand') return null;
         const label = labelAt(s);
         if (zone.kind === 'grid') return <Target key={spotKey(s)} position={[spotPosition(zone, s.at)[0], 0.02, spotPosition(zone, s.at)[2]]} size={zone.cell / 3} onPress={() => tap(s)} label={label} hover={host.hover} />;
         if (zone.kind === 'points') {
@@ -536,7 +615,8 @@ export function TableView({ spec, onMove, labels, intents }: TableViewProps) {
           );
         if (zone.kind === 'buttons') {
           const b = zone.buttons[s.at]!;
-          return <host.Button key={spotKey(s)} label={b.label} position={b.at} rotation={[-Math.PI / 3, 0, 0]} width={0.05} height={0.035} onPress={() => tap(s)} />;
+          const width = b.at ? 0.05 : Math.max(0.07, Math.min(0.2, [...b.label].length * 0.013 + 0.03));
+          return <host.Button key={spotKey(s)} label={b.label} position={b.at ?? cardSpotPosition(zone, s.at, spec)!} rotation={[-Math.PI / 3, 0, 0]} width={width} height={0.035} onPress={() => tap(s)} />;
         }
         return null;
       })}

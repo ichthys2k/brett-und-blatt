@@ -29,8 +29,17 @@ function fail(message: string): never {
   throw new Error(message);
 }
 
-function spotSize(zone: Zone): number {
+function spotSize(zone: Zone, spec: TableSpec): number {
+  const objectsIn = () => spec.objects.filter((o) => o.spot.zone === zone.id).length;
   switch (zone.kind) {
+    case 'hand':
+    case 'row':
+      return objectsIn();
+    case 'pile':
+    case 'stock':
+      return 1;
+    case 'seat-hand':
+      return zone.count;
     case 'grid':
       return zone.cols * zone.rows;
     case 'points':
@@ -53,7 +62,7 @@ export function checkTable(spec: TableSpec, moves: readonly unknown[], offTable:
   const supplies = new Set(spec.zones.filter((z) => z.kind === 'supply').map((z) => z.id));
   const validSpot = (s: Spot, what: string) => {
     const zone = zones.get(s.zone) ?? fail(`${what}: unbekannte Zone ${s.zone}${at}`);
-    const limit = zone.kind === 'rack' && what.startsWith('Handlung') ? zone.cols : spotSize(zone);
+    const limit = zone.kind === 'rack' && what.startsWith('Handlung') ? zone.cols : spotSize(zone, spec);
     if (!Number.isInteger(s.at) || s.at < 0 || s.at >= limit) fail(`${what}: Stelle ${spotKey(s)} außerhalb der Zone${at}`);
   };
   const ids = new Set<string>();
@@ -61,6 +70,10 @@ export function checkTable(spec: TableSpec, moves: readonly unknown[], offTable:
     if (ids.has(o.id)) fail(`Objekt-Kennung doppelt: ${o.id}${at}`);
     ids.add(o.id);
     validSpot(o.spot, `Objekt ${o.id}`);
+  }
+  // Karten: verdeckte Karten haben kein Bild, fremde Hände zeigen nur, was offen liegt.
+  for (const o of spec.objects) {
+    if (o.kind === 'card' && o.face && (typeof o.face.center !== 'string' || typeof o.face.corner !== 'string')) fail(`Karte ${o.id} hat ein unvollständiges Bild${at}`);
   }
   const used = new Set<number>();
   const paths = new Set<string>();

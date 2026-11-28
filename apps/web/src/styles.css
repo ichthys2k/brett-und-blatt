@@ -673,3 +673,71 @@ body {
   color: #fff;
   font-size: 1.25rem;
 }
+
+/* Karten im 3D-Modus (S4, #967): eigene Hand als lesbare 2D-Leiste unten */
+.bub-3d-hand {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0.5rem 3.5rem 0.6rem 0.75rem;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.55), transparent);
+  pointer-events: none;
+}
+.bub-3d-hint {
+  margin: 0 0 0.35rem;
+  color: #fff;
+  font-weight: 600;
+  text-shadow: 0 1px 2px #000;
+}
+.bub-3d-hand-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: flex-end;
+}
+.bub-3d-card,
+.bub-3d-choice {
+  pointer-events: auto;
+  min-width: 44px;
+  min-height: 44px;
+}
+.bub-3d-card {
+  position: relative;
+  width: 3.1rem;
+  height: 4.4rem;
+  border-radius: 0.45rem;
+  border: 2px solid #3f2a18;
+  background: #fbf5e6;
+  font-weight: 700;
+  opacity: 0.55;
+  transition: transform 120ms ease;
+}
+.bub-3d-card[data-playable] {
+  opacity: 1;
+  box-shadow: 0 0 0 3px #e6b450;
+}
+.bub-3d-card[data-playable]:hover,
+.bub-3d-card[data-picked] {
+  transform: translateY(-0.4rem);
+}
+.bub-3d-card-corner {
+  position: absolute;
+  top: 0.2rem;
+  left: 0.3rem;
+  font-size: 0.75rem;
+}
+.bub-3d-card-center {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-size: 1.05rem;
+}
+.bub-3d-choice {
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  background: #3f2a18;
+  color: #f6ead2;
+  border: 2px solid #e6b450;
+  font-weight: 700;
+}

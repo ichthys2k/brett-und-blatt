@@ -46,6 +46,9 @@ export function spotPosition(zone: Zone, at: number, target = false): Vec3 {
       return [zone.at[0], zone.style === 'single' ? (zone.y ?? 0) : 0, zone.at[1]];
     case 'buttons':
       return zone.buttons[at]?.at ?? [0, 0, 0];
+    default:
+      // Kartenzonen: Lage hängt von der Zahl der Karten ab, siehe `cardSpotPosition` in cards.tsx.
+      return [0, 0, 0];
   }
 }
 

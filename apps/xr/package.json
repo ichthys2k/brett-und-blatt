@@ -13,7 +13,10 @@
   },
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",
+    "@brett-und-blatt/game-black-peter": "workspace:*",
+    "@brett-und-blatt/game-elevens": "workspace:*",
     "@brett-und-blatt/game-four-in-a-row": "workspace:*",
+    "@brett-und-blatt/game-mau-mau": "workspace:*",
     "@brett-und-blatt/game-mill": "workspace:*",
     "@brett-und-blatt/game-tic-tac-toe": "workspace:*",
     "@brett-und-blatt/online": "workspace:*",

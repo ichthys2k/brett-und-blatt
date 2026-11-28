@@ -519,9 +519,18 @@ importers:
       '@brett-und-blatt/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@brett-und-blatt/game-black-peter':
+        specifier: workspace:*
+        version: link:../../packages/games/black-peter
+      '@brett-und-blatt/game-elevens':
+        specifier: workspace:*
+        version: link:../../packages/games/elevens
       '@brett-und-blatt/game-four-in-a-row':
         specifier: workspace:*
         version: link:../../packages/games/four-in-a-row
+      '@brett-und-blatt/game-mau-mau':
+        specifier: workspace:*
+        version: link:../../packages/games/mau-mau
       '@brett-und-blatt/game-mill':
         specifier: workspace:*
         version: link:../../packages/games/mill

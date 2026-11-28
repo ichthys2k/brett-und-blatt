@@ -221,6 +221,25 @@ Neues Vorhaben **„Ein Tisch für alle Formate“** mit eigenen Issues; die off
 - **Geprüft:** in Chromium (Software-Grafik), alle drei Spiele gegen Bots. Klick, Tastatur und Ziehen setzen jeweils.
 - **Offen:** Die Bildrate an einem echten Mittelklasse-Handy im Querformat (Ziel 60 Bilder/s) ist nicht gemessen; das muss Cornelius am Gerät ansehen. Online ist nur über dieselbe `Play.tsx` abgedeckt, nicht eigens geprüft.
 
+## 6c. Stand S4a (#967, 28.11.2026)
+
+S4 ist geteilt: **S4a** bringt die Karten-Bausteine und drei Spiele mit verschiedenen Formen. **S4b** zieht die übrigen acht Kartenspiele um, dazu den VR-Kartentisch (Fächer an der Hand, Flüge, Greifen) nach `tisch3d` sowie Ansagekarten und Poker-Marken.
+
+- **Kartenzonen** in `packages/engine/src/table/types.ts`:
+  - `hand` (eigene Hand), `pile` (offene Ablage), `stock` (Nachziehstapel, Stelle 0 = ziehen), `row` (offene Reihe), `seat-hand` (Hand eines anderen Platzes, Stelle i = i-te Karte zum Ziehen).
+  - Kartenobjekte `CardObject` mit `face` oder `null` für die Rückseite, dazu `seating` (Zahl der Plätze, eigener Platz).
+  - Knöpfe ohne feste Lage legt die Darstellung in eine Reihe vor den eigenen Platz.
+- **Kartenbilder** gemeinsam in `packages/engine/src/table/faces.ts` (`frenchFace`, `suitLabel`), bisher nur in der VR-App.
+- **Spiele:**
+  - `mau-mau/src/tisch.ts`: Karte antippen, beim Buben danach die Wunschfarbe; Stapel = ziehen; „Weiter“ und „Mau vergessen“ als Knöpfe.
+  - `black-peter/src/tisch.ts`: Karte aus der Hand des Nachbarn antippen; „Mischen“; abgelegte Paare offen in der Mitte.
+  - `elevens/src/tisch.ts`: vier Farbreihen; „Zug beenden“.
+  - Vertragstests mit 2 und 4 Plätzen.
+- **`tisch3d`** (`cards.tsx`): Kartenbild wie in der VR-App, Fächer, Stapel, Reihen und die Hände der anderen rund um den Tisch (`seatAngle`). Rückseiten leuchten, wenn man aus ihnen ziehen soll.
+- **Web-3D:** Die drei Spiele bekommen den 3D-Modus von selbst. Die eigene Hand und die Wahlknöpfe liegen als **lesbare 2D-Leiste** unten (Grundregel „Lesbares bleibt 2D“), spielbare Karten sind umrandet. Der Blick geht zum eigenen Platz, damit der 3D-Fächer über der Leiste liegt.
+- **VR-App:** Ihr Kartentisch bleibt (Fächer an der Hand, Flüge, Greifen). Für die drei Spiele kommen die Karten aber aus `tisch.ts` (`cardViewFromTable` in `apps/xr/src/scene/card-views.ts`, `CARD_TABLES` in `tables.ts`). Neu: Bei Schwarzer Peter liegen die abgelegten Paare in der Mitte.
+- **Rauchtest:** Die drei Kartenspiele laufen im 3D-Teil mit. Er drückt zweimal „Pfeil hoch + Eingabe“, damit auch der Bube mit Wunschfarbe als Zug zählt.
+
 ## 7. Entscheidungen (Cornelius, 28.11.2026)
 
 | Frage | Entscheidung |
