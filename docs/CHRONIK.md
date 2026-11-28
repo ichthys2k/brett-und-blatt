@@ -8,6 +8,8 @@ Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026
 
 ## Nachträge ab 12.11.2026
 
+**Brezelbach: Vergleich mit Cookie Clicker (28.11.2026, Vorhaben #820):** Recherche aller Mechaniken des Originals (Stand v2.052/2.053), Abgleich mit Brezelbach und bewertete Vorschläge in [`docs/spiele/brezelbach-cookie-vergleich.md`](spiele/brezelbach-cookie-vergleich.md); die vier Vorschläge mit hohem Nutzen (weitere Jahreszeiten, goldene Brezel mit Wechselwirkungen und Ton, Sauerteig mit Gebäudestufen, Bewohner mit Wirkung) als Issues mit `status: Idee`.
+
 **Brezelbach P19–P26: Klickkraft, Mehrfachkauf, Backbuch, Stempel, Verbesserungen, Jubiläen, goldene Brezel, schwebende Zahlen (27.11.2026, #880, #876, #877, #881, #878, #882, #883, #879, Vorhaben #820):** Aus dem Funktionsvergleich mit dem Emoji Clicker, alle auf einem Zweig umgesetzt.
 - **Klickkraft (#880):** sechs Klick-Verbesserungen (`click-1` … `click-6`, `kind: 'click'`, Schwelle = geschlungene Brezeln) in `packages/brezelbach/src/upgrades.ts`; `clickValue(state, now)` und `click(state, device, now)` in `state.ts`; `Upgrade.building` ist optional, `unlockProgress` liefert den Fortschritt je Art. Seite: „+n je Brezel“ unter dem Knopf. Test `test/klick.test.ts`.
 - **Mehrfachkauf (#876):** `maxAffordable`, `resolveAmount`, `BuyAmount`, `BULK_MAX` in `state.ts`; Umschaltleiste `console/brezelbach/BulkPicker.tsx` (×1/×10/×100/Max), gemerkt je Gerät unter `brett-und-blatt:brezelbach-menge` (`lib/brezelbachStore.ts`: `loadBulk`/`saveBulk`).
