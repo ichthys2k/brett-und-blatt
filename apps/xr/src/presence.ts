@@ -11,7 +11,7 @@ export type HeldKind = 0 | 1;
 export type Held = [number, number, number, HeldKind];
 
 /** Lokal gegriffenes Objekt in Raumkoordinaten (die Szene setzt es, `PoseSender` sendet es). */
-export const presence: { held: Held | null; fingers: { left: number[] | null; right: number[] | null } } = { held: null, fingers: { left: null, right: null } };
+export const presence: { held: Held | null; fingers: { left: number[] | null; right: number[] | null }; figure: string | null; seated: boolean } = { held: null, fingers: { left: null, right: null }, figure: null, seated: false };
 
 /** Fünf Beugewerte (0 gestreckt … 9 eingerollt) je Hand: Daumen bis kleiner Finger. */
 export type Fingers = number[];
@@ -25,6 +25,10 @@ export interface Packet {
   pointRight: boolean;
   fingerLeft: Fingers | null;
   fingerRight: Fingers | null;
+  /** Figur des Avatars (T4, #911), z. B. „female-a“; fehlt bei älteren Fassungen. */
+  figure?: string | null;
+  /** Sitzt gerade (T3/T4): Avatar mit Sitzhaltung. */
+  seated?: boolean;
 }
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
@@ -34,6 +38,8 @@ export function encodePacket(p: Packet): string {
   if (p.held) out.g = [round(p.held[0]), round(p.held[1]), round(p.held[2]), p.held[3]];
   if (p.pointLeft || p.pointRight) out.p = [p.pointLeft ? 1 : 0, p.pointRight ? 1 : 0];
   if (p.fingerLeft || p.fingerRight) out.f = [p.fingerLeft ? p.fingerLeft.join('') : null, p.fingerRight ? p.fingerRight.join('') : null];
+  if (p.figure) out.k = p.figure;
+  if (p.seated) out.s = 1;
   return JSON.stringify(out);
 }
 
@@ -45,7 +51,7 @@ const isPose = (v: unknown): v is Pose7 => Array.isArray(v) && v.length === 7 &&
 
 /** Liest ein Paket; Unbrauchbares wird verworfen, unbekannte Felder werden ignoriert. */
 export function decodePacket(text: string): Packet | null {
-  let data: { h?: unknown; l?: unknown; r?: unknown; g?: unknown; p?: unknown; f?: unknown };
+  let data: { h?: unknown; l?: unknown; r?: unknown; g?: unknown; p?: unknown; f?: unknown; k?: unknown; s?: unknown };
   try {
     data = JSON.parse(text);
   } catch {
@@ -56,5 +62,5 @@ export function decodePacket(text: string): Packet | null {
   const held: Held | null =
     Array.isArray(g) && g.length === 4 && g.slice(0, 3).every((n) => typeof n === 'number' && Number.isFinite(n)) && (g[3] === 0 || g[3] === 1) ? [g[0], g[1], g[2], g[3]] : null;
   const p = Array.isArray(data.p) ? data.p : [];
-  return { head: data.h, left: isPose(data.l) ? data.l : null, right: isPose(data.r) ? data.r : null, held, pointLeft: p[0] === 1, pointRight: p[1] === 1, fingerLeft: Array.isArray(data.f) ? decodeFingers(data.f[0]) : null, fingerRight: Array.isArray(data.f) ? decodeFingers(data.f[1]) : null };
+  return { head: data.h, left: isPose(data.l) ? data.l : null, right: isPose(data.r) ? data.r : null, held, pointLeft: p[0] === 1, pointRight: p[1] === 1, fingerLeft: Array.isArray(data.f) ? decodeFingers(data.f[0]) : null, fingerRight: Array.isArray(data.f) ? decodeFingers(data.f[1]) : null, figure: typeof data.k === 'string' && /^[a-z-]{1,16}$/.test(data.k) ? data.k : null, seated: data.s === 1 };
 }

@@ -1,6 +1,6 @@
 # VR-Taverne – begehbare Taverne mit Körpern, Physik und offenen Tischen
 
-Stand 28.11.2026 (T0 und T1 umgesetzt, in Prüfung; Plattformen ergänzt) · Vorhaben [#906](https://github.com/ichthys2k/brett-und-blatt/issues/906) · Vorgänger: #333, #340, #358, #368, #379 · Doku der heutigen App: [`docs/vr.md`](../vr.md)
+Stand 28.11.2026 (T0 und T1 auf `main`, T0 bis T4 auf `main`, T5 umgesetzt und in Prüfung; Plattformen ergänzt) · Vorhaben [#906](https://github.com/ichthys2k/brett-und-blatt/issues/906) · Vorgänger: #333, #340, #358, #368, #379 · Doku der heutigen App: [`docs/vr.md`](../vr.md)
 
 ## Wunsch (Cornelius, 28.11.2026)
 
@@ -103,6 +103,7 @@ Reihenfolge: T0 → T1 → T2 → T3 → T4 → T5 → T6 → T7; T8 (Recherche)
 - Character Controller von Rapier: keine Wände durchlaufen, Stufen, Bänke als Hindernis; Durchgehen-Schutz, wenn man den Kopf in eine Wand steckt (Abblenden).
 - Im Browser: WASD/Maus wie in einem Spiel, Klick-Teleport.
 - **Fertig, wenn:** man in Brille und Browser durch die Taverne gehen kann, Einstellungen gemerkt werden, Tests für die Bewegungsrechnung.
+- **Stand (28.11.2026):** umgesetzt für Brille, Rechner, Handy und Gamepad; Einzelheiten in [`docs/vr.md`](../vr.md) („Bewegen auf allen Plattformen“). Abweichung: Kollision als eigene Grundriss-Rechnung statt Rapiers Character Controller (läuft so auch auf Handys ohne Physik-WASM); Umsehen am Rechner mit gehaltener rechter Maustaste statt Pointer Lock (linke Maustaste bleibt fürs Spielen). Offen: Leistungsmessung in Handy-Größe; Prüfung in der Brille.
 
 ### T3 (#910) – Sitzen und Plätze
 
@@ -110,6 +111,7 @@ Reihenfolge: T0 → T1 → T2 → T3 → T4 → T5 → T6 → T7; T8 (Recherche)
 - Am Spieltisch heißt Hinsetzen: Platz in der Partie nehmen (bzw. Zuschauerplatz, wenn kein Platz frei ist). Aufstehen verlässt den Platz nur nach Rückfrage, solange die Partie läuft.
 - Das heutige Ausrichten am Tisch (#365) und Tischhöhe (#349) gehen im Sitzen auf.
 - **Fertig, wenn:** Sitzen/Aufstehen in Brille und Browser, Platzwahl durch Hinsetzen, bestehende Partien unverändert spielbar.
+- **Stand (28.11.2026):** umgesetzt, Einzelheiten in [`docs/vr.md`](../vr.md) („Sitzen und Plätze“). Abweichungen: Aufstehen gibt den Platz in einer Partie **nicht** ab (keine Rückfrage nötig, man kann zurückkommen); Hinsetzen „in echt“ in der Brille nicht gebaut.
 
 ### T4 (#911) – Avatare mit Körper
 
@@ -118,6 +120,7 @@ Reihenfolge: T0 → T1 → T2 → T3 → T4 → T5 → T6 → T7; T8 (Recherche)
 - Datenkanal erweitert um Wurzel (Position, Blickrichtung), Sitzplatz und Bewegungsart – neue Felder, keine brechende Änderung (`presence.ts`).
 - Eigener Körper sichtbar beim Herunterschauen (abschaltbar), Spiegel an der Wand zum Ansehen.
 - **Fertig, wenn:** andere Brillen erscheinen mit Körper, gehen und sitzen sichtbar; Paketgröße weiter unter 400 Byte; Tests für IK-Rechnung und Kodierung.
+- **Stand (28.11.2026):** umgesetzt mit Kenney „Mini Characters“ (Wahl Cornelius, 3,8 MB geladen), für Brille, Rechner und Handy; Einzelheiten in [`docs/vr.md`](../vr.md) („Avatare mit Körper“). Abweichungen: Arme zeigen zu den Händen (Ein-Knochen-Arme der Figuren, keine Ellbogen); Figuren mit fester Größe statt auf Augenhöhe gestreckt; eigener Körper und Spiegel nicht gebaut. Nebenbei behoben: Endlosschleife beim Verbindungsaufbau in `RtcMesh`.
 
 ### T5 (#912) – Hände und Gesten
 
@@ -125,6 +128,7 @@ Reihenfolge: T0 → T1 → T2 → T3 → T4 → T5 → T6 → T7; T8 (Recherche)
 - Handtracking: volle Fingerdaten (vorhandene Beugewerte, ggf. feiner).
 - Gesten der anderen sichtbar; bestehende Gesten-Reaktionen (#386) bleiben.
 - **Fertig, wenn:** Handgesten mit Controller und Hand sichtbar bei den anderen, Test der Tasten→Finger-Rechnung.
+- **Stand (28.11.2026):** umgesetzt, Einzelheiten in [`docs/vr.md`](../vr.md) („Hände und Gesten“). Peace-Zeichen gibt es mit Controllern nicht (die Tasten unterscheiden Mittel- und Ringfinger nicht); die Figuren haben keine Finger, die Fingerstellung sieht man an den kleinen Händen.
 
 ### T6 (#913) – Sprechen im Raum
 

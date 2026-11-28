@@ -94,6 +94,8 @@ import { guildForGame } from '../../lib/brezelbachGuilds';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { LiveStockText } from '../LiveStock';
+import { useSeasonMusic } from '../../lib/music';
+import { announceReward } from '../../lib/rewardFx';
 import { useInitialFocus } from '../useInitialFocus';
 import { BrezelbachArt, buildingArt, residentArt } from './art';
 import { BonusBar } from './BonusBar';
@@ -107,7 +109,7 @@ import { AdventCalendar } from './AdventCalendar';
 import { TreatShelf } from './TreatShelf';
 import { SantaShelf } from './SantaShelf';
 import { StoryShelf } from './StoryShelf';
-import { setSeasonEventsEnabled, seasonEventsEnabled, setStoryEnabled, storyEnabled, setSnowEnabled, snowEnabled } from '../../lib/seasonEvent';
+import { onSeasonSetting, setSeasonEventsEnabled, seasonEventsEnabled, setStoryEnabled, storyEnabled, setSnowEnabled, snowEnabled, seasonMusicEnabled, setSeasonMusicEnabled } from '../../lib/seasonEvent';
 import { useSeasonEvent } from '../../lib/useSeasonEvent';
 import { useBrezelbachAllowed } from '../../lib/useBrezelbachAllowed';
 import { useClassGoals } from '../../lib/useClassGoals';
@@ -168,6 +170,11 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const [fest, setFest] = useState<number | null>(null);
   const classGoals = useClassGoals();
   const seasonEvent = useSeasonEvent();
+  // Die Schalter der Jahreszeiten-Einstellungen wirken sofort: bei jeder Änderung neu zeichnen.
+  const [, bumpSettings] = useState(0);
+  useEffect(() => onSeasonSetting(() => bumpSettings((n) => n + 1)), []);
+  // Weihnachtsmusik (Playlist „Weihnachtsbäckerei“): nur in der Saison und nur auf dieser Seite, nicht im Fenster über der Partie.
+  useSeasonMusic('weihnachtsbaeckerei', seasonEvent === 'weihnacht' && !embedded && seasonMusicEnabled());
   const [imported, setImported] = useState<number | null>(null);
   useInitialFocus(ref, 'brezelbach', true, true);
   // Klänge (#838): vorhandene aus dem Katalog. Keine Musik: Brezelbach spielt standardmäßig keinen Soundtrack.
@@ -319,12 +326,15 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
     let got: ReturnType<typeof claimGolden> | null = null;
     updateBrezelbach((s) => {
       got = claimGolden(s, device, Date.now());
+      // Belohnungs-Effekt: vor dem Speichern anmelden (der Vorrat zeigt die Brezeln erst beim Eintreffen).
+      if (got.effect === 'gift') announceReward({ kind: 'bake', icon: 'gold', pretzels: got.pretzels, title: 'Goldsegen!', detail: '5 Minuten Produktion auf einen Schlag' });
       return got.state;
     });
     golden.take();
     const r = got as ReturnType<typeof claimGolden> | null;
     if (r?.effect) {
-      setGoldenGot({ effect: r.effect, pretzels: r.pretzels, ...(r.guild ? { guild: GUILDS.find((g) => g.id === r.guild)?.name ?? '' } : {}) });
+      // Der Goldsegen zeigt die Karte in der Mitte; Ofenglut, Flinke Hände und Zunftsegen ein Band auf der Seite.
+      if (r.effect !== 'gift') setGoldenGot({ effect: r.effect, pretzels: r.pretzels, ...(r.guild ? { guild: GUILDS.find((g) => g.id === r.guild)?.name ?? '' } : {}) });
       sound.play('poker-call');
       passSyncSoon(5000);
     }
@@ -803,6 +813,12 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               hint="Leise fallende Flocken, Schneehaube und Eisblumen. Bei „weniger Bewegung“ liegt nur die ruhige Schneehaube."
               checked={snowEnabled()}
               onChange={(on) => setSnowEnabled(on)}
+            />
+            <KnsToggleRow
+              label="Weihnachtsmusik auf dieser Seite"
+              hint="Eigene Weihnachtslieder, nur hier und nur in der Saison. Lautstärke und „Musik aus“ stehen unter Optionen, Ton."
+              checked={seasonMusicEnabled()}
+              onChange={(on) => setSeasonMusicEnabled(on)}
             />
           </KnsSection>
 

@@ -1,0 +1,46 @@
+{
+  "beschreibung": "Stall im Dorfbild (28.11.2026), Vorhaben #820: der Stall als Bauwerk, leer im Advent und mit Krippe ab Heiligabend. Je Motiv eine Variante (Flash), Auswahl durch Cornelius.",
+  "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Brezelbach, a cosy medieval market village famous for its pretzels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+  "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+  "format": "1:1",
+  "ziel": "apps/web/src/assets/brezelbach",
+  "groesse": [
+    256,
+    256
+  ],
+  "qualitaet": 80,
+  "referenzen": [
+    "apps/web/src/assets/brezelbach/backstube-weihnacht.webp",
+    "apps/web/src/assets/brezelbach/dorf-weihnacht.webp"
+  ],
+  "motive": [
+    {
+      "format": "1:1",
+      "groesse": [
+        320,
+        320
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a single hand-carved wooden nativity crib figurine (Krippenfigur) in warm natural wood with simple painted details, in the style and warm palette of the reference images: warm golden light from the upper left, visible wood grain and brushwork, a plain gentle simple face, reverent, peaceful and dignified, seen from the front slightly from above like a small collectible figurine standing on a tiny round wooden base. The figurine is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "ohne": "text, letters, numbers, writing, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, tobacco, drugs, scary, creepy, caricature, cartoon, mocking, funny, green on the object itself, background gradient, background scenery",
+      "id": "stall-leer",
+      "titel": "Stall leer",
+      "prompt": "A carved wooden model of a small humble stable with a thatched roof lightly covered in snow, the open front showing an EMPTY wooden manger with a little straw, dark and quiet, no figures at all, no star, on a small round wooden base, seen from the front slightly from above. Centred, fully inside the image."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        320,
+        320
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a single hand-carved wooden nativity crib figurine (Krippenfigur) in warm natural wood with simple painted details, in the style and warm palette of the reference images: warm golden light from the upper left, visible wood grain and brushwork, a plain gentle simple face, reverent, peaceful and dignified, seen from the front slightly from above like a small collectible figurine standing on a tiny round wooden base. The figurine is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "ohne": "text, letters, numbers, writing, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, tobacco, drugs, scary, creepy, caricature, cartoon, mocking, funny, green on the object itself, background gradient, background scenery",
+      "id": "stall-krippe",
+      "titel": "Stall mit Krippe",
+      "prompt": "A carved wooden model of the same small humble stable with a thatched roof lightly covered in snow, warm golden light glowing inside, the open front showing carved wooden figurines: Mary kneeling in a blue cloak, Joseph standing with a small lantern, the baby Jesus glowing softly in the manger, an ox and a small grey donkey behind; on a small round wooden base, seen from the front slightly from above. Centred, fully inside the image."
+    }
+  ]
+}

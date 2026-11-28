@@ -12,6 +12,7 @@ const KEY = 'brett-und-blatt:jahreszeiten';
 const TEST_KEY = 'bub.saison';
 const STORY_KEY = 'brett-und-blatt:weihnachtsgeschichte';
 const SNOW_KEY = 'brett-und-blatt:schnee';
+const MUSIC_KEY = 'brett-und-blatt:weihnachtsmusik';
 const listeners = new Set<() => void>();
 
 /** Sind die Jahreszeiten-Events für diesen Pass eingeschaltet (Standard ja)? */
@@ -65,6 +66,25 @@ export function setSnowEnabled(on: boolean): void {
   try {
     if (on) window.localStorage.removeItem(SNOW_KEY);
     else window.localStorage.setItem(SNOW_KEY, 'aus');
+  } catch {
+    // ohne Speicher gilt die Wahl bis zum Neuladen nicht
+  }
+  for (const listener of listeners) listener();
+}
+
+/** Soll auf der Brezelbach-Seite in der Weihnachtssaison die Weihnachtsmusik laufen (Standard ja, mit den gewohnten Lautstärken abschaltbar)? */
+export function seasonMusicEnabled(): boolean {
+  try {
+    return window.localStorage.getItem(MUSIC_KEY) !== 'aus';
+  } catch {
+    return true;
+  }
+}
+
+export function setSeasonMusicEnabled(on: boolean): void {
+  try {
+    if (on) window.localStorage.removeItem(MUSIC_KEY);
+    else window.localStorage.setItem(MUSIC_KEY, 'aus');
   } catch {
     // ohne Speicher gilt die Wahl bis zum Neuladen nicht
   }

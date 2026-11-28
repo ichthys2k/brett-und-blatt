@@ -1,4 +1,4 @@
-import { DEFAULT_MUSIC_PREFS, defaultPlaylist, MusicPlayer, type MusicPrefs, type MusicTrack, playlistTracks, playlists } from '@brett-und-blatt/ui';
+import { DEFAULT_MUSIC_PREFS, defaultPlaylist, MusicPlayer, type MusicPrefs, type MusicTrack, playlistTracks, playlists, seasonTracks } from '@brett-und-blatt/ui';
 import { useEffect, useSyncExternalStore } from 'react';
 import { getSoundSettings, sound, subscribeSoundSettings } from './sound';
 
@@ -96,6 +96,20 @@ export function useGameMusic(gameId: string, enabled = true): void {
       return;
     }
     music.play(playlistTracks(playlistId), settings);
+  }, [playlistId, settings, enabled]);
+}
+
+/**
+ * Saisonmusik (Weihnachtsbäckerei): spielt die Saisonplaylist, solange die Komponente da ist und `enabled` gilt. Streng:
+ * ist die Playlist noch leer, läuft nichts (kein Ersatz durch andere Stücke). Lautstärke und „Musik aus“ der Ton-Einstellungen gelten.
+ */
+export function useSeasonMusic(playlistId: string, enabled: boolean): void {
+  const settings = useMusicPrefs();
+  useEffect(() => {
+    const tracks = enabled ? seasonTracks(playlistId) : [];
+    if (tracks.length === 0) return;
+    music.play(tracks, settings);
+    return () => music.stop();
   }, [playlistId, settings, enabled]);
 }
 

@@ -70,7 +70,7 @@ function TurningSign({ position, yaw, lines, width, height }: { position: [numbe
   );
 }
 
-function Floating({ text, born, position, rotation }: { text: string; born: number; position: [number, number, number]; rotation: [number, number, number] }) {
+export function Floating({ text, born, position, rotation }: { text: string; born: number; position: [number, number, number]; rotation: [number, number, number] }) {
   const group = useRef<Group>(null);
   useFrame(() => {
     const age = (Date.now() - born) / 1000;
@@ -94,7 +94,8 @@ export function Seats({ seats, signals, memberAvatar, figures = [] }: { seats: S
         const signPos: [number, number, number] = seat.mine ? [TABLE_CENTER[0] - 0.33, TABLE_CENTER[1] + 0.03, TABLE_CENTER[2] + 0.36] : seatPoint(seat.angle, TABLE_RADIUS + 0.38, 1.28);
         const rotation: [number, number, number] = seat.mine ? [-Math.PI / 2.4, 0, 0] : [0, seat.angle + Math.PI, 0];
         const status = [seat.speaking ? '🔊' : '', seat.winner ? '🏆 gewinnt' : seat.turn ? '⏳ am Zug' : seat.bot ? `Bot ${LEVEL_TEXT[seat.bot] ?? ''}` : '', seat.clock ?? ''].filter(Boolean).join('  ');
-        const own = signals.filter((s) => s.from === seat.memberId);
+        // Spieler mit Figur (T5): ihre Reaktionen schweben über der Figur (scene/Meet.tsx), nicht am Stuhl.
+        const own = seat.memberId && !seat.mine && figures.includes(seat.memberId) ? [] : signals.filter((s) => s.from === seat.memberId);
         return (
           <group key={seat.index}>
             {/* VR-Spieler mit Figur tragen ihr Schild selbst (scene/Meet.tsx); Handy-Spieler bleiben Schild am Stuhl. */}

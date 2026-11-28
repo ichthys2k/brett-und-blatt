@@ -8,6 +8,7 @@
 import { useXRHitTest, useXRInputSourceEvent } from '@react-three/xr';
 import { useRef, useState } from 'react';
 import { Matrix4, Vector3 } from 'three';
+import { worldToOrigin } from '../xr-origin';
 import { TABLE_CENTER } from './Tavern';
 
 export interface Placement {
@@ -53,9 +54,9 @@ export function TablePlacer({ active, origin, onPlace }: { active: boolean; orig
             return;
           }
           point.current.setFromMatrixPosition(matrix.current);
-          const o = originRef.current;
-          // Der Treffer liegt in der Szene; im Bezugsraum der Brille ist es der Punkt ohne die Verschiebung des Ursprungs.
-          last.current = { x: point.current.x - o[0], y: point.current.y - o[1], z: point.current.z - o[2] };
+          // Der Treffer liegt in der Szene; im Bezugsraum der Brille ist es der Punkt ohne Verschiebung und Drehung des Standpunkts.
+          const [x, y, z] = worldToOrigin(point.current);
+          last.current = { x, y, z };
           setReticle([point.current.x, point.current.y, point.current.z]);
         }
       : undefined,

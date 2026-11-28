@@ -24,13 +24,15 @@ interface Stored {
   token: string;
   name: string;
   avatar: string;
+  /** Figur des Avatars in der Taverne (T4, #911); fehlt = feste Figur aus der Kennung. */
+  figure?: string;
 }
 
 /** Name, Bild und geheime Gerätekennung bleiben im Browser (localStorage, mit Rückfall). */
 export function loadProfile(): Stored {
   try {
     const raw = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Partial<Stored> | null;
-    if (raw?.token && raw.token.length >= 16) return { token: raw.token, name: raw.name ?? 'Gast', avatar: raw.avatar ?? AVATARS[0]! };
+    if (raw?.token && raw.token.length >= 16) return { token: raw.token, name: raw.name ?? 'Gast', avatar: raw.avatar ?? AVATARS[0]!, ...(raw.figure ? { figure: raw.figure } : {}) };
   } catch {
     // Kein Speicher (privates Fenster): dann gilt die Kennung nur für diese Sitzung.
   }

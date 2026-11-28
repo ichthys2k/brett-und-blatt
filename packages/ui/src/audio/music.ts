@@ -20,10 +20,28 @@ export interface Playlist {
   mood: string;
   /** Spiele, die diese Playlist von sich aus spielen. */
   games: string[];
+  /** Saisonmusik (z. B. `weihnacht`): läuft nur in dieser Jahreszeit auf der Seite von Brezelbach, nie in Spielen und nie als Ersatz. */
+  season?: string;
 }
 
-export const playlists: Playlist[] = catalog.playlists;
-export const musicTracks: MusicTrack[] = catalog.tracks;
+const allPlaylists = catalog.playlists as Playlist[];
+const allTracks = catalog.tracks as MusicTrack[];
+const seasonal = new Set(allPlaylists.filter((list) => list.season).map((list) => list.id));
+
+/** Playlists für Partien und die Auswahl in den Einstellungen (ohne Saisonmusik). */
+export const playlists: Playlist[] = allPlaylists.filter((list) => !list.season);
+/** Stücke für Partien (ohne Saisonmusik, damit sie auch als „alle Stücke“ nie in einer Partie landet). */
+export const musicTracks: MusicTrack[] = allTracks.filter((track) => !seasonal.has(track.playlist));
+/** Saisonplaylists, z. B. die Weihnachtsbäckerei. */
+export const seasonPlaylists: Playlist[] = allPlaylists.filter((list) => list.season);
+
+/**
+ * Die Stücke einer Saisonplaylist, streng: ist sie noch leer, gibt es **keine** Stücke (kein Ersatz durch andere Musik wie
+ * bei `playlistTracks`), damit zur Saison nichts Fremdes läuft, solange Cornelius noch keine Lieder ausgewählt hat.
+ */
+export function seasonTracks(playlistId: string): MusicTrack[] {
+  return allTracks.filter((track) => track.playlist === playlistId && seasonal.has(playlistId));
+}
 
 /** Ohne eigene Zuordnung spielt ein neues Spiel den Spielabend. */
 const FALLBACK_PLAYLIST = 'spielabend';
