@@ -145,3 +145,50 @@ export function TileMesh({ tile, size, position, rotation, lit = false, selected
     </group>
   );
 }
+
+/** Schild mit Text (Frage, Wort, Hinweis): aufrechte Holztafel, Zeilen in gleicher Größe. */
+export function SignMesh({ lines, position, width = 0.5 }: { lines: readonly string[]; position: Vec3; width?: number }) {
+  const rows = Math.max(1, lines.length);
+  const height = 0.02 + rows * 0.034;
+  const texture = (() => {
+    const key = `schild:${lines.join('\n')}`;
+    const hit = textures.get(key);
+    if (hit) return hit;
+    const w = 512;
+    const h = Math.round((w * height) / width);
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#3f2a18';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = GOLD;
+    ctx.lineWidth = 6;
+    ctx.strokeRect(4, 4, w - 8, h - 8);
+    ctx.fillStyle = '#fbf5e6';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const size = Math.min(44, Math.floor((h / rows) * 0.7));
+    ctx.font = `600 ${size}px system-ui, "Noto Color Emoji", sans-serif`;
+    lines.forEach((line, i) => {
+      let fit = size;
+      while (ctx.measureText(line).width > w - 30 && fit > 14) {
+        fit -= 2;
+        ctx.font = `600 ${fit}px system-ui, "Noto Color Emoji", sans-serif`;
+      }
+      ctx.fillText(line, w / 2, ((i + 0.5) * h) / rows);
+      ctx.font = `600 ${size}px system-ui, "Noto Color Emoji", sans-serif`;
+    });
+    const t = new CanvasTexture(canvas);
+    t.colorSpace = SRGBColorSpace;
+    if (textures.size > 300) textures.clear();
+    textures.set(key, t);
+    return t;
+  })();
+  return (
+    <mesh position={[position[0], position[1] + height / 2, position[2]]} rotation={[-0.2, 0, 0]}>
+      <planeGeometry args={[width, height]} />
+      <meshBasicMaterial map={texture} toneMapped={false} />
+    </mesh>
+  );
+}

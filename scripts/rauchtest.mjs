@@ -395,13 +395,23 @@ try {
     await page3d.addInitScript((game) => localStorage.setItem(`brett-und-blatt:brett-3d:${game}`, '1'), id);
     await page3d.goto(base);
     await startGame(page3d, id);
+    // Hot-Seat-Spiele (Wölfe im Schafspelz u. a.) zeigen erst nach „… – zeigen“ den Tisch des Platzes.
+    // Hot-Seat-Spiele (Wölfe im Schafspelz u. a.) zeigen erst nach „… – zeigen“ den Tisch des Platzes.
+    await sleep(800);
+    await page3d.evaluate(() => [...document.querySelectorAll('button')].find((b) => /zeigen$/.test(b.textContent ?? '') && b.getBoundingClientRect().width > 0)?.click()).catch(() => {});
+    await sleep(1200);
     const where = `${id} in 3D`;
     try {
       await page3d.locator('.bub-3d-canvas canvas').waitFor({ timeout: 20_000 });
       const moves = page3d.locator('.bub-3d-moves button');
       // Bei manchen Spielen beginnen Bots (Vorbehalt, Ansagen): warten, bis man selbst dran ist.
       await page3d.waitForFunction(() => document.querySelectorAll('.bub-3d-moves button').length > 0, null, { timeout: 15_000 }).catch(() => {});
-      const before = await moves.allTextContents();
+      let before = await moves.allTextContents();
+      // Echtzeit-Spiele (Obstglocke) haben kurz keine Züge, etwa nach einem Treffer; unter Last länger.
+      for (let k = 0; k < 4 && before.length === 0; k++) {
+        await sleep(3000);
+        before = await moves.allTextContents();
+      }
       const pageBefore = await page3d.locator('body').innerText();
       if (before.length === 0) problems.push(`${where}: Zugliste für Bildschirmleser ist leer`);
       const undo = page3d.getByRole('button', { name: /Zug zurück/ }).first();

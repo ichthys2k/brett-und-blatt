@@ -65,6 +65,8 @@ function spotSize(zone: Zone, spec: TableSpec): number {
     case 'cup':
     case 'bell':
       return 1;
+    case 'sign':
+      return 0;
   }
 }
 

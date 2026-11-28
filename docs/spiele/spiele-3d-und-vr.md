@@ -445,6 +445,23 @@ Cornelius hat am 28.11.2026 entschieden: Der Baukasten bekommt eine Handlung mit
 - **Bekannt:** `legalMoves` enthält weiterhin das richtige Symbol (das war schon vorher so); ein Client, der die Züge liest, könnte es entnehmen. Der Tisch selbst verrät es nicht. Eine echte Geheimhaltung bräuchte eine Änderung am Protokoll.
 - **Rauchtest:** Bei gleichbleibender Zugliste gilt ein Zug auch als ausgelöst, wenn sich die Seite ändert.
 
+## 6o. Stand S6 Verdecktes und Gesellschaft (#969, 28.11.2026)
+
+- **Neue Bausteine:**
+  - `moveButtons` (`packages/engine/src/table/buttons.ts`): Alles ohne Ort auf dem Tisch (Weiter, Passen, Antworten, Abstimmen) wird ein Knopf mit dem Zugtext.
+  - **Schild** (`SignZone`, `SignMesh`): aufrechte Tafel hinter der Tischmitte für Frage, Wort oder Hinweis; nur zum Lesen.
+- **`tisch.ts` mit Vertragstests für acht Spiele:**
+  - **Wer bin ich?** Die Begriffe der anderen liegen offen auf Karten über ihren Köpfen, der eigene bleibt verdeckt (steht in der Sicht nicht). Fragen, Raten, Passen und Antworten als Knöpfe.
+  - **Wölfe im Schafspelz:** eigene Rollenkarte offen in der Hand, die der anderen verdeckt (offen nur, was die Sicht erlaubt). Wählen, Wählenlassen und Abstimmen heißt auf die Karte der Person zeigen; Übrige als Knöpfe.
+  - **Quartett:** Trumpf mit eigener oberster Karte, Sammeln mit eigener Hand; Eigenschaft wählen und Fragen als Knöpfe.
+  - **Bingo:** eigene Karte als Raster aus Plättchen, markiert in Grün; Tupfer durch Antippen; die gezogenen Einträge auf dem Schild.
+  - **Galgenmännchen:** Wort mit Lücken und Fehlern auf dem Schild, die Buchstaben als Plättchen zum Antippen.
+  - **Mehrheitsfrage** und **Bibel-Quiz:** Frage auf dem Schild, Antworten als Knöpfe.
+  - **Verboten!** (`describe-duel`): Begriff und Sperrwörter auf dem Schild, nur für die, die ihn sehen dürfen; „Erraten!“ und „Sperrwort gefallen!“ als Knöpfe.
+- **Geheimnisse:** Die Tische bauen nur aus der Sicht. Was die Sicht verbirgt, erscheint nicht (eigener Begriff, fremde Rollen, richtige Antworten).
+- **Rauchtest:** Er deckt bei Hot-Seat-Spielen („… – zeigen“) den Tisch des Platzes auf.
+- **Offen:** Sanduhr bei Verboten!, Karte über dem Kopf in VR (bisher in der Reihe der Plätze), Abstimmen durch Zeigen mit der Hand in VR.
+
 ## 7. Entscheidungen (Cornelius, 28.11.2026)
 
 | Frage | Entscheidung |

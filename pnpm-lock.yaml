@@ -525,6 +525,12 @@ importers:
       '@brett-und-blatt/game-battleship':
         specifier: workspace:*
         version: link:../../packages/games/battleship
+      '@brett-und-blatt/game-bible-quiz':
+        specifier: workspace:*
+        version: link:../../packages/games/bible-quiz
+      '@brett-und-blatt/game-bingo':
+        specifier: workspace:*
+        version: link:../../packages/games/bingo
       '@brett-und-blatt/game-binokel':
         specifier: workspace:*
         version: link:../../packages/games/binokel
@@ -543,6 +549,9 @@ importers:
       '@brett-und-blatt/game-color-and-shape':
         specifier: workspace:*
         version: link:../../packages/games/color-and-shape
+      '@brett-und-blatt/game-describe-duel':
+        specifier: workspace:*
+        version: link:../../packages/games/describe-duel
       '@brett-und-blatt/game-dominoes':
         specifier: workspace:*
         version: link:../../packages/games/dominoes
@@ -576,6 +585,9 @@ importers:
       '@brett-und-blatt/game-grafschaft':
         specifier: workspace:*
         version: link:../../packages/games/grafschaft
+      '@brett-und-blatt/game-hangman':
+        specifier: workspace:*
+        version: link:../../packages/games/hangman
       '@brett-und-blatt/game-kniffel':
         specifier: workspace:*
         version: link:../../packages/games/kniffel
@@ -591,6 +603,9 @@ importers:
       '@brett-und-blatt/game-maexle':
         specifier: workspace:*
         version: link:../../packages/games/maexle
+      '@brett-und-blatt/game-majority':
+        specifier: workspace:*
+        version: link:../../packages/games/majority
       '@brett-und-blatt/game-mau-mau':
         specifier: workspace:*
         version: link:../../packages/games/mau-mau
@@ -606,6 +621,9 @@ importers:
       '@brett-und-blatt/game-president':
         specifier: workspace:*
         version: link:../../packages/games/president
+      '@brett-und-blatt/game-quartett':
+        specifier: workspace:*
+        version: link:../../packages/games/quartett
       '@brett-und-blatt/game-reversi':
         specifier: workspace:*
         version: link:../../packages/games/reversi
@@ -633,6 +651,12 @@ importers:
       '@brett-und-blatt/game-uno':
         specifier: workspace:*
         version: link:../../packages/games/uno
+      '@brett-und-blatt/game-who-am-i':
+        specifier: workspace:*
+        version: link:../../packages/games/who-am-i
+      '@brett-und-blatt/game-wolves-sheep':
+        specifier: workspace:*
+        version: link:../../packages/games/wolves-sheep
       '@brett-und-blatt/online':
         specifier: workspace:*
         version: link:../../packages/online

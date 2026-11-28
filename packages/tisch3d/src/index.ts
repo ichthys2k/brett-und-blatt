@@ -3,4 +3,4 @@ export * from './layout';
 export { cardTexture, ChipStack, chipCount, CARD_W, CARD_H } from './cards';
 export { FigureMesh, HeroMesh, ManaCrystals, Socket, arenaSlot, heroSpot, manaSpot } from './arena';
 export { BellMesh, CupMesh, DieMesh, dieSpot } from './dice';
-export { TileMesh, benchSlot } from './tiles';
+export { SignMesh, TileMesh, benchSlot } from './tiles';
