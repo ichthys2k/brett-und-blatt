@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLANTS, PLOTS_START, WATER_PER_DAY, WATER_PER_GAME, createHof, dayKey, earnWater, harvest, mergeHof, plantById, plotStatus, sanitizeHof, sow, spendStock, stock, water, waterBalance, type HofState } from '../src';
+import { HYBRIDS, PLANTS, PLOTS_START, WATER_PER_DAY, WATER_PER_GAME, albumCount, albumHas, createHof, cross, crossPreview, crossResult, dayKey, earnWater, harvest, isUnlocked, plotsAdjacent, unlockedPlants, mergeHof, plantById, plotStatus, sanitizeHof, sow, spendStock, stock, water, waterBalance, type HofState } from '../src';
 
 const NOW = new Date(2027, 4, 10, 12).getTime();
 const MIN = 60_000;
@@ -126,9 +126,103 @@ describe('Abgleich und Bereinigung', () => {
     expect(sanitizeHof(null)).toEqual(createHof());
     expect(sanitizeHof('x')).toEqual(createHof());
     const dirty = sanitizeHof({ version: 1, devices: { a: { waterEarned: -5, harvested: { weizen: 'x', honig: 4, unkraut: 9 }, waterDays: { kaputt: 3, '2027-01-01': 2 } } }, plots: { '0': { plant: 'weizen', sownAt: NOW, watered: 1, at: 5 }, '99': { plant: 'weizen', sownAt: NOW, at: 1 }, '1': { plant: 'unkraut', sownAt: NOW, at: 2 } } });
-    expect(dirty.devices.a).toEqual({ waterEarned: 0, waterUsed: 0, waterDays: { '2027-01-01': 2 }, harvested: { honig: 4 }, spent: {} });
+    expect(dirty.devices.a).toEqual({ waterEarned: 0, waterUsed: 0, waterDays: { '2027-01-01': 2 }, harvested: { honig: 4 }, spent: {}, crossed: 0, album: 0 });
     expect(Object.keys(dirty.plots).sort()).toEqual(['0', '1']);
     expect(dirty.plots['1']).toEqual({ at: 2 });
     expect(JSON.parse(JSON.stringify(dirty))).toEqual(dirty);
+  });
+});
+
+/** Zwei reife Beete mit zwei Grundpflanzen nebeneinander (Beet 0 und 1). */
+function ripe(a: 'weizen' | 'honig' | 'salz' | 'aepfel' | 'kuerbis', b: 'weizen' | 'honig' | 'salz' | 'aepfel' | 'kuerbis'): { state: HofState; at: number } {
+  let s = wet();
+  const at = NOW + 20 * 3600_000;
+  [a, b].forEach((id, i) => {
+    s = sow(s, 'a', i, id, NOW);
+    for (let k = 0; k < plantById(id)!.water; k++) s = water(s, 'a', i, NOW);
+  });
+  return { state: s, at };
+}
+
+describe('Kreuzen und Album (H3)', () => {
+  it('jedes Paar aus zwei Grundpflanzen hat genau eine Kreuzung, in beiden Richtungen gleich', () => {
+    const base = PLANTS.filter((p) => !p.parents);
+    let pairs = 0;
+    for (const x of base) for (const y of base) {
+      if (x.id === y.id) expect(crossResult(x.id, y.id)).toBeUndefined();
+      else {
+        expect(crossResult(x.id, y.id)).toBeDefined();
+        expect(crossResult(x.id, y.id)).toBe(crossResult(y.id, x.id));
+        pairs += 1;
+      }
+    }
+    expect(pairs / 2).toBe(HYBRIDS.length);
+    expect(new Set(HYBRIDS.map((h) => h.id)).size).toBe(HYBRIDS.length);
+  });
+
+  it('Kreuzungen wachsen länger und bringen mehr als der Durchschnitt der Eltern', () => {
+    for (const h of HYBRIDS) {
+      const [a, b] = h.parents!.map((id) => plantById(id)!);
+      expect(h.growMs).toBeGreaterThan((a!.growMs + b!.growMs) / 2);
+      expect(h.yield).toBeGreaterThan((a!.yield + b!.yield) / 2 - 0.5);
+      expect(h.water).toBe(Math.max(a!.water, b!.water));
+    }
+  });
+
+  it('Beete liegen nebeneinander, nicht schräg', () => {
+    expect(plotsAdjacent(0, 1)).toBe(true);
+    expect(plotsAdjacent(0, 2)).toBe(true);
+    expect(plotsAdjacent(1, 2)).toBe(false);
+    expect(plotsAdjacent(0, 3)).toBe(false);
+    expect(plotsAdjacent(2, 2)).toBe(false);
+  });
+
+  it('Kreuzen: reif, nebeneinander, verschieden; die Kreuzung wird freigeschaltet, beide Beete sind leer', () => {
+    const { state, at } = ripe('weizen', 'honig');
+    const honigkorn = crossResult('weizen', 'honig')!;
+    expect(crossPreview(state, 0, 1, at)!.id).toBe(honigkorn.id);
+    expect(isUnlocked(state, honigkorn.id)).toBe(false);
+    const done = cross(state, 'a', 0, 1, at);
+    expect(isUnlocked(done, honigkorn.id)).toBe(true);
+    expect(plotStatus(done, 0, at)).toBe('empty');
+    expect(plotStatus(done, 1, at)).toBe('empty');
+    expect(stock(done).weizen).toBe(0);
+    expect(unlockedPlants(done).map((p) => p.id)).toContain(honigkorn.id);
+  });
+
+  it('Kreuzen klappt nicht bei gleichen Pflanzen, nicht reifen oder nicht benachbarten Beeten', () => {
+    const same = ripe('weizen', 'weizen');
+    expect(cross(same.state, 'a', 0, 1, same.at)).toBe(same.state);
+    const young = ripe('weizen', 'honig');
+    expect(cross(young.state, 'a', 0, 1, NOW)).toBe(young.state);
+    expect(cross(young.state, 'a', 0, 3, young.at)).toBe(young.state);
+  });
+
+  it('eine Kreuzung lässt sich erst nach dem Freischalten säen, danach ernten und ins Album bringen', () => {
+    const { state, at } = ripe('weizen', 'honig');
+    const h = crossResult('weizen', 'honig')!;
+    expect(sow(state, 'a', 2, h.id, at)).toBe(state);
+    let s = cross(state, 'a', 0, 1, at);
+    s = sow(s, 'a', 0, h.id, at);
+    expect(plotStatus(s, 0, at)).toBe('growing');
+    for (let i = 0; i < h.water; i++) s = water(s, 'a', 0, at);
+    expect(albumHas(s, h.id)).toBe(false);
+    s = harvest(s, 'a', 0, at + h.growMs);
+    expect(albumHas(s, h.id)).toBe(true);
+    expect(stock(s)[h.id]).toBe(h.yield);
+    expect(albumCount(s)).toBeGreaterThanOrEqual(1);
+  });
+
+  it('Album und Freischaltungen: ODER beim Abgleich, kommutativ und idempotent; Bereinigung hält die Masken im Rahmen', () => {
+    const { state, at } = ripe('weizen', 'honig');
+    const crossed = cross(state, 'a', 0, 1, at);
+    const other = earnWater(createHof(), 'b', NOW).state;
+    const m = mergeHof(crossed, other);
+    expect(mergeHof(other, crossed)).toEqual(m);
+    expect(mergeHof(m, m)).toEqual(m);
+    expect(isUnlocked(m, crossResult('weizen', 'honig')!.id)).toBe(true);
+    const dirty = sanitizeHof({ version: 1, devices: { a: { crossed: 2 ** 40 + 1, album: -5 } }, plots: {} });
+    expect(dirty.devices.a!.crossed).toBeLessThan(2 ** PLANTS.length);
+    expect(dirty.devices.a!.album).toBe(0);
   });
 });

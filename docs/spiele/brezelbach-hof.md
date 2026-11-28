@@ -26,7 +26,7 @@ Neben dem Dorf bekommt jeder Pass einen **Hof** mit Beeten, Bienen und Hühnern:
 ## 4. Pflanzen, Kreuzen, Album
 
 - **Grundpflanzen:** Weizen, Honigblume, Salzkraut, Apfel, Kürbis – dieselben fünf Gaben wie beim Erntedank in Brezelbach, die damit eine echte Quelle bekommen.
-- **Kreuzen (Vorbild: Garten im Original):** Zwei Pflanzen nebeneinander, beide reif, ergeben nach einer festen Zeit eine **neue Sorte** auf dem freien Nachbarfeld. Die Tabelle der Kreuzungen steht im Spiel (kein Rätselraten); sie ist **deterministisch** und gleich auf allen Geräten.
+- **Kreuzen (Vorbild: Garten im Original), so umgesetzt in H3:** Zwei reife Beete nebeneinander mit zwei verschiedenen Grundpflanzen lassen sich kreuzen. Die Kreuzung gelingt immer, schaltet die neue Sorte **dauerhaft frei** (sofort, ohne Wartezeit auf einem Nachbarfeld) und beide Beete sind danach leer; die Ernte wird dabei nicht gutgeschrieben. Aus den fünf Grundpflanzen ergeben sich zehn Kreuzungen (jedes Paar genau eine). Ursprünglich geplant war „nach einer festen Zeit auf dem Nachbarfeld"; das ist einfacher und kindgerechter. Die Tabelle der Kreuzungen steht im Spiel (kein Rätselraten); sie ist **deterministisch** und gleich auf allen Geräten.
 - **Album:** Jede gefundene Sorte füllt das Pflanzen-Album (wie das Album der Feste). Das Album ist das einzige, was man vergleichen darf (Zahl der Sorten, nicht der Hof selbst).
 - **Umfang für die erste Fassung:** 5 Grundpflanzen und etwa 10 Kreuzungen, danach mit dem Probelauf erweitern.
 
@@ -55,7 +55,7 @@ Neben dem Dorf bekommt jeder Pass einen **Hof** mit Beeten, Bienen und Hühnern:
 | H0 | Konzept abnehmen (Pflanzenliste, Kreuzungstabelle, Obergrenze), Simulationstest-Gerüst |
 | H1 ✅ | Paket `packages/hof`: Beete, Säen, Wasser, Wachstum, Ernte, Tests (28.11.2026, #988; nur Logik, noch keine Seite) |
 | H2 ✅ | Seite `#/hof`, Wasser aus Partien, Pass-Speicher und Abgleich (28.11.2026, #988) |
-| H3 | Kreuzen, Album, Stempel |
+| H3 ✅ | Kreuzen und Album (28.11.2026, #988; Stempel noch offen) |
 | H4 | Verbindung zu Brezelbach (Zutaten, Feste, Bewohner) und Abstimmung der Obergrenze |
 | H5 | Bienenhaus, Hühnerstall, Mühle auf dem Hof |
 | H6 | Gemalte Bilder, Klänge, Musik |

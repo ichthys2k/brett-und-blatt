@@ -1,4 +1,4 @@
-import { PLANTS, isPlantId, plantById, type PlantId } from './plants';
+import { PLANTS, crossResult, isPlantId, plantById, plantIndex, type Plant, type PlantId } from './plants';
 
 /*
  * Zustand des Hofs (#988): je Gerät ein Kassenbuch mit nur wachsenden Zählern (Wasser, Ernte), dazu die Beete. Ein Beet gilt
@@ -36,6 +36,10 @@ export interface HofLedger {
   harvested: Partial<Record<PlantId, number>>;
   /** Verbrauchte Ernte je Pflanze (Phase H4: Zutaten); wächst nur. */
   spent: Partial<Record<PlantId, number>>;
+  /** Freigeschaltete Kreuzungen (H3): Bitmaske über `PLANTS`, nur ODER. */
+  crossed: number;
+  /** Das Pflanzen-Album (H3): welche Pflanzen je geerntet wurden, Bitmaske über `PLANTS`, nur ODER. */
+  album: number;
 }
 
 export interface HofState {
@@ -49,7 +53,7 @@ export function createHof(): HofState {
   return { version: STATE_VERSION, devices: {}, plots: {} };
 }
 
-const emptyLedger = (): HofLedger => ({ waterEarned: 0, waterUsed: 0, waterDays: {}, harvested: {}, spent: {} });
+const emptyLedger = (): HofLedger => ({ waterEarned: 0, waterUsed: 0, waterDays: {}, harvested: {}, spent: {}, crossed: 0, album: 0 });
 
 function withLedger(state: HofState, deviceId: string): { next: HofState; ledger: HofLedger } {
   const old = state.devices[deviceId] ?? emptyLedger();
@@ -114,7 +118,7 @@ export function plotStatus(state: HofState, index: number, now: number): PlotSta
 
 /** Säen: nur auf ein leeres, vorhandenes Beet. */
 export function sow(state: HofState, deviceId: string, index: number, plant: PlantId, now: number): HofState {
-  if (!Number.isInteger(index) || index < 0 || index >= plotCount(state) || !isPlantId(plant)) return state;
+  if (!Number.isInteger(index) || index < 0 || index >= plotCount(state) || !isPlantId(plant) || !isUnlocked(state, plant)) return state;
   if (plotStatus(state, index, now) !== 'empty') return state;
   const { next } = withLedger(state, deviceId);
   next.plots[String(index)] = { plant, sownAt: now, watered: 0, at: nextAt(state, now) };
@@ -139,6 +143,7 @@ export function harvest(state: HofState, deviceId: string, index: number, now: n
   const plant = plantById(plot.plant)!;
   const { next, ledger } = withLedger(state, deviceId);
   ledger.harvested[plant.id] = (ledger.harvested[plant.id] ?? 0) + plant.yield;
+  ledger.album |= 1 << plantIndex(plant.id);
   next.plots[String(index)] = { at: nextAt(state, now) };
   return next;
 }
@@ -168,3 +173,60 @@ export function spendStock(state: HofState, deviceId: string, plant: PlantId, am
   ledger.spent[plant] = (ledger.spent[plant] ?? 0) + n;
   return next;
 }
+
+// ---------------------------------------------------------------- Kreuzen und Album (Phase H3)
+
+/** Beete je Reihe (die Beete liegen von links nach rechts, Reihe für Reihe). */
+export const PLOT_COLS = 2;
+
+/** Liegen zwei Beete nebeneinander (waagerecht oder senkrecht, nicht schräg)? */
+export function plotsAdjacent(a: number, b: number): boolean {
+  if (!Number.isInteger(a) || !Number.isInteger(b) || a === b || a < 0 || b < 0) return false;
+  const [ra, ca] = [Math.floor(a / PLOT_COLS), a % PLOT_COLS];
+  const [rb, cb] = [Math.floor(b / PLOT_COLS), b % PLOT_COLS];
+  return Math.abs(ra - rb) + Math.abs(ca - cb) === 1;
+}
+
+const anyLedger = (state: HofState, test: (l: HofLedger) => boolean): boolean => Object.values(state.devices).some(test);
+
+/** Darf diese Pflanze gesät werden? Grundpflanzen immer, Kreuzungen erst, wenn sie gekreuzt wurden. */
+export function isUnlocked(state: HofState, id: PlantId): boolean {
+  const plant = plantById(id);
+  if (!plant) return false;
+  if (!plant.parents) return true;
+  const bit = 1 << plantIndex(id);
+  return anyLedger(state, (l) => (l.crossed & bit) !== 0);
+}
+
+/** Die Pflanzen, die jetzt gesät werden dürfen. */
+export const unlockedPlants = (state: HofState): Plant[] => PLANTS.filter((p) => isUnlocked(state, p.id));
+
+/** Was beim Kreuzen der beiden Beete entstünde (reif, nebeneinander, zwei verschiedene Grundpflanzen); sonst `undefined`. Zum Vorher-Anzeigen. */
+export function crossPreview(state: HofState, a: number, b: number, now: number): Plant | undefined {
+  if (!plotsAdjacent(a, b) || plotStatus(state, a, now) !== 'ready' || plotStatus(state, b, now) !== 'ready') return undefined;
+  return crossResult(plotAt(state, a)?.plant, plotAt(state, b)?.plant);
+}
+
+/**
+ * Kreuzen: zwei reife Beete nebeneinander mit verschiedenen Grundpflanzen. Die Kreuzung gelingt immer und schaltet die neue Sorte
+ * dauerhaft frei; beide Beete sind danach leer (die Ernte wird dabei nicht gutgeschrieben).
+ */
+export function cross(state: HofState, deviceId: string, a: number, b: number, now: number): HofState {
+  const result = crossPreview(state, a, b, now);
+  if (!result) return state;
+  const { next, ledger } = withLedger(state, deviceId);
+  ledger.crossed |= 1 << plantIndex(result.id);
+  const at = nextAt(state, now);
+  next.plots[String(a)] = { at };
+  next.plots[String(b)] = { at: at + 1 };
+  return next;
+}
+
+/** Hat das Album diese Pflanze (je geerntet)? */
+export function albumHas(state: HofState, id: PlantId): boolean {
+  const bit = 1 << plantIndex(id);
+  return anyLedger(state, (l) => (l.album & bit) !== 0);
+}
+
+/** Wie viele Pflanzen das Album hat. */
+export const albumCount = (state: HofState): number => PLANTS.filter((p) => albumHas(state, p.id)).length;
