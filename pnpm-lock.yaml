@@ -549,6 +549,9 @@ importers:
       '@brett-und-blatt/game-color-and-shape':
         specifier: workspace:*
         version: link:../../packages/games/color-and-shape
+      '@brett-und-blatt/game-color-sorter':
+        specifier: workspace:*
+        version: link:../../packages/games/color-sorter
       '@brett-und-blatt/game-describe-duel':
         specifier: workspace:*
         version: link:../../packages/games/describe-duel

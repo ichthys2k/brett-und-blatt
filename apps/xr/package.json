@@ -16,6 +16,7 @@
     "@brett-und-blatt/game-binokel": "workspace:*",
     "@brett-und-blatt/game-black-peter": "workspace:*",
     "@brett-und-blatt/game-doppelkopf": "workspace:*",
+    "@brett-und-blatt/game-color-sorter": "workspace:*",
     "@brett-und-blatt/game-describe-duel": "workspace:*",
     "@brett-und-blatt/game-majority": "workspace:*",
     "@brett-und-blatt/game-bible-quiz": "workspace:*",

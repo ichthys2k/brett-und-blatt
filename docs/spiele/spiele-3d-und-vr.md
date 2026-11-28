@@ -462,6 +462,18 @@ Cornelius hat am 28.11.2026 entschieden: Der Baukasten bekommt eine Handlung mit
 - **Rauchtest:** Er deckt bei Hot-Seat-Spielen („… – zeigen“) den Tisch des Platzes auf.
 - **Offen:** Sanduhr bei Verboten!, Karte über dem Kopf in VR (bisher in der Reihe der Plätze), Abstimmen durch Zeigen mit der Hand in VR.
 
+## 6p. Stand S7 und S9 (#970, #972, 28.11.2026)
+
+### S7 Eingabe-Spiele körperlich – nicht umgesetzt, mit Begründung
+Zeitstrahl, Wort-Salat, Zielzahl, Rechenmauer, Enten-Rallye und Schätzmeister haben **freie Antworten** (Zahl, Wort, Reihenfolge, Rechnung). In `legalMoves` stehen nur Beispiele mit der Lösung, die Handlung „genau ein erlaubter Zug“ des Baukastens passt also nicht. Ein Versuch, ihre Objekte nur anzuzeigen und die Antwort am Eingabepult zu lassen, hat nichts gewonnen: Das Pult deckt die Tischmitte, und im Browser gäbe der 3D-Modus keinen Weg zu antworten. Die Spiele bleiben deshalb bei Eingabepult (VR) und 2D-Spiel (Browser); Fix gefunden! (S5b) und Verboten!/Wer bin ich? (S6) sind die Beispiele, wo es ging. Für „körperlich“ (Wäscheleine, Rinne, Steine stapeln) bräuchte es eine eigene Entscheidung über freie Eingaben im Baukasten (Handlung `enter` mit Wert aus Tastatur, Zahlenfeld, Reihenfolge); der Aufwand liegt bei einem eigenen Vorhaben.
+
+### S9 Narrenhof als Narrenbühne
+- **`color-sorter/src/tisch.ts`** mit Vertragstest (Umsortieren der Hand ist bewusst nicht am Tisch):
+  - Die eigene Hand als Karten. **Beliebig viele in beliebiger Reihenfolge wählen** (`unordered`, wie S4c), dann „Ausspielen“ oder „Abwerfen“; bei 218 möglichen Kombinationen je Art bleibt die Auswahl eindeutig.
+  - Die Narren (Mods) als Plättchen auf einem Brett vor der Mitte; der Stand (Level, Runde, Marken, Hände, Abwürfe) auf dem Schild.
+  - Laden, Päckchen, Sortieren, Weiter, Verkaufen als Knöpfe mit Zugtext (mehr als acht blättern).
+- **Offen:** Spielen durch Schieben auf die Bühne und Abwurf in den Korb (Greifen), Wertung als Schauspiel mit Lachmeter, Hofmarkt als Marktstand mit Paketen, Bosse als Porträts am Thron, Mehrspieler an nebeneinanderliegenden Bühnen, Mod-Texte in der Großansicht.
+
 ## 7. Entscheidungen (Cornelius, 28.11.2026)
 
 | Frage | Entscheidung |

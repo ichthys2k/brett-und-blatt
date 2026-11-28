@@ -21,6 +21,7 @@ import { table as poker } from '@brett-und-blatt/game-poker/tisch';
 import { table as mill } from '@brett-und-blatt/game-mill/tisch';
 import { table as ticTacToe } from '@brett-und-blatt/game-tic-tac-toe/tisch';
 import { table as go } from '@brett-und-blatt/game-go/tisch';
+import { table as colorSorter } from '@brett-und-blatt/game-color-sorter/tisch';
 import { table as describeDuel } from '@brett-und-blatt/game-describe-duel/tisch';
 import { table as whoAmI } from '@brett-und-blatt/game-who-am-i/tisch';
 import { table as wolvesSheep } from '@brett-und-blatt/game-wolves-sheep/tisch';
@@ -87,6 +88,8 @@ export const TABLES: Record<string, TableOf> = {
   'symbol-match': symbolMatch as TableOf,
   // Verdecktes und Gesellschaft (S6, #969)
   'who-am-i': whoAmI as TableOf,
+  // Narrenhof als Narrenbühne (S9, #972)
+  'color-sorter': colorSorter as TableOf,
   'describe-duel': describeDuel as TableOf,
   'wolves-sheep': wolvesSheep as TableOf,
   'quartett': quartett as TableOf,
