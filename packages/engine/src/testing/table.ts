@@ -9,7 +9,7 @@
  */
 import { canonicalJson } from '../canonical';
 import { Rng } from '../random';
-import { select, actionsFrom } from '../table/select';
+import { select } from '../table/select';
 import { spotKey, type Spot, type TableOf, type TableSpec, type Zone } from '../table/types';
 import { resolveOptions } from '../module-helpers';
 import type { AnyGameModule, Options } from '../types';
@@ -34,9 +34,11 @@ function spotSize(zone: Zone, spec: TableSpec): number {
   switch (zone.kind) {
     case 'hand':
     case 'row':
+    case 'trick':
       return objectsIn();
     case 'pile':
     case 'stock':
+    case 'chips':
       return 1;
     case 'seat-hand':
       return zone.count;
@@ -87,10 +89,18 @@ export function checkTable(spec: TableSpec, moves: readonly unknown[], offTable:
     if (paths.has(key)) fail(`Weg doppelt: ${key}${at}`);
     paths.add(key);
   }
+  // Kein Weg ist Anfang eines anderen: Menge aller echten Anfänge (linear statt paarweise).
+  const prefixes = new Set<string>();
+  for (const a of spec.actions) for (let k = 1; k < a.path.length; k++) prefixes.add(a.path.slice(0, k).map(spotKey).join('>'));
   for (const a of spec.actions) {
-    const longer = actionsFrom(spec.actions, a.path).filter((b) => b !== a);
-    if (longer.length > 0) fail(`Weg ${a.path.map(spotKey).join('>')} ist Anfang eines anderen${at}`);
-    // Schritt für Schritt antippen führt genau zu diesem Zug.
+    const key = a.path.map(spotKey).join('>');
+    if (prefixes.has(key)) fail(`Weg ${key} ist Anfang eines anderen${at}`);
+  }
+  // Schritt für Schritt antippen führt genau zu diesem Zug – bei sehr vielen Handlungen (Drücken im Binokel:
+  // alle Kombinationen) an einer festen Stichprobe von höchstens 300.
+  const stride = Math.max(1, Math.ceil(spec.actions.length / 300));
+  spec.actions.forEach((a, n) => {
+    if (n % stride !== 0) return;
     let path: Spot[] = [];
     for (const [i, s] of a.path.entries()) {
       const r = select(spec.actions, path, s, supplies);
@@ -99,7 +109,7 @@ export function checkTable(spec: TableSpec, moves: readonly unknown[], offTable:
       } else if (r.kind !== 'more') fail(`Antippen bricht bei Schritt ${i + 1} ab (Zug ${a.move})${at}`);
       else path = r.path;
     }
-  }
+  });
   moves.forEach((m, i) => {
     if (!used.has(i) && !offTable(m)) fail(`Zug ${i} (${JSON.stringify(m)}) liegt nicht auf dem Tisch${at}`);
   });

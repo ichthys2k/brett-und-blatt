@@ -195,6 +195,13 @@ export function cardSpotPosition(zone: Zone, at: number, spec: TableSpec): Vec3 
       return rowSlot(zone.at, at);
     case 'seat-hand':
       return aroundTable(seatHandSlot(at, zone.count).position, seatAngle(zone.seat, spec.seating?.me ?? null, spec.seating?.count ?? 1));
+    case 'trick': {
+      const o = spec.objects.find((x) => x.spot.zone === zone.id && x.spot.at === at);
+      const from = o && o.kind === 'card' ? (o.from ?? 0) : 0;
+      return trickSlot(spec, from, at);
+    }
+    case 'chips':
+      return chipsSpot(zone.seat, spec);
     case 'buttons': {
       const b = zone.buttons[at];
       return b ? (b.at ?? buttonSlot(at, zone.buttons.length)) : null;
@@ -202,4 +209,38 @@ export function cardSpotPosition(zone: Zone, at: number, spec: TableSpec): Vec3 
     default:
       return null;
   }
+}
+
+/** Karte im Stich: vor dem Platz, der sie gespielt hat, nahe der Mitte; mehrere Karten eines Platzes leicht versetzt. */
+export function trickSlot(spec: TableSpec, from: number, at: number): Vec3 {
+  const angle = seatAngle(from, spec.seating?.me ?? null, spec.seating?.count ?? 1);
+  const sameSeatBefore = spec.objects.filter((o) => o.kind === 'card' && o.from === from && o.spot.zone === 'stich' && o.spot.at < at).length;
+  const p = aroundTable([sameSeatBefore * 0.02, 0.003 + at * 0.0008, 0.12], angle);
+  return p;
+}
+
+/** Lage eines Markenstapels: vor dem Platz (zwischen Hand und Mitte) bzw. in der Mitte für den Pot. */
+export function chipsSpot(seat: number | null, spec: TableSpec): Vec3 {
+  if (seat === null) return [-0.12, 0, 0.08];
+  return aroundTable([0.16, 0, 0.28], seatAngle(seat, spec.seating?.me ?? null, spec.seating?.count ?? 1));
+}
+
+/** Zahl der Marken im Stapel (gezeichnet höchstens 12): wächst mit dem Betrag, ohne Geldbild. */
+export const chipCount = (amount: number): number => (amount <= 0 ? 0 : Math.min(12, Math.max(1, Math.round(Math.log2(amount + 1)))));
+
+const WOOD = ['#8a5a32', '#b07a45', '#6b4728'];
+
+/** Ein Stapel Holzmarken. */
+export function ChipStack({ position, amount }: { position: Vec3; amount: number }) {
+  const n = chipCount(amount);
+  return (
+    <group position={position}>
+      {Array.from({ length: n }, (_, i) => (
+        <mesh key={i} position={[0, 0.003 + i * 0.0055, 0]}>
+          <cylinderGeometry args={[0.017, 0.017, 0.005, 20]} />
+          <meshStandardMaterial color={WOOD[i % WOOD.length]} roughness={0.75} />
+        </mesh>
+      ))}
+    </group>
+  );
 }

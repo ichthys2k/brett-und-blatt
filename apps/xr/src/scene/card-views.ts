@@ -233,7 +233,18 @@ export function cardViewFromTable(spec: TableSpec): CardView {
   return {
     hand: hand ? cardsIn(hand.id).flatMap((o) => (o.face ? [{ id: o.id, face: o.face }] : [])) : [],
     piles: spec.zones.flatMap((z) => (z.kind === 'pile' ? [cardsIn(z.id)[0]?.face ?? null] : [])),
-    trick: [],
+    trick: spec.zones.flatMap((z) => {
+      if (z.kind !== 'trick') return [];
+      // Karten in Reihenfolge, je Platz zusammengefasst (Präsident legt mehrere auf einmal).
+      const out: CardView['trick'] = [];
+      for (const o of cardsIn(z.id)) {
+        if (!o.face) continue;
+        const last = out[out.length - 1];
+        if (last && last.seat === (o.from ?? -1)) last.faces.push(o.face);
+        else out.push({ seat: o.from ?? -1, faces: [o.face] });
+      }
+      return out;
+    }),
     rows: spec.zones.flatMap((z) => {
       if (z.kind !== 'row') return [];
       const faces = cardsIn(z.id).flatMap((o) => (o.face ? [o.face] : []));

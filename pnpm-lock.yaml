@@ -519,9 +519,15 @@ importers:
       '@brett-und-blatt/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@brett-und-blatt/game-binokel':
+        specifier: workspace:*
+        version: link:../../packages/games/binokel
       '@brett-und-blatt/game-black-peter':
         specifier: workspace:*
         version: link:../../packages/games/black-peter
+      '@brett-und-blatt/game-doppelkopf':
+        specifier: workspace:*
+        version: link:../../packages/games/doppelkopf
       '@brett-und-blatt/game-elevens':
         specifier: workspace:*
         version: link:../../packages/games/elevens
@@ -534,9 +540,27 @@ importers:
       '@brett-und-blatt/game-mill':
         specifier: workspace:*
         version: link:../../packages/games/mill
+      '@brett-und-blatt/game-poker':
+        specifier: workspace:*
+        version: link:../../packages/games/poker
+      '@brett-und-blatt/game-president':
+        specifier: workspace:*
+        version: link:../../packages/games/president
+      '@brett-und-blatt/game-schafkopf':
+        specifier: workspace:*
+        version: link:../../packages/games/schafkopf
+      '@brett-und-blatt/game-skat':
+        specifier: workspace:*
+        version: link:../../packages/games/skat
+      '@brett-und-blatt/game-speed':
+        specifier: workspace:*
+        version: link:../../packages/games/speed
       '@brett-und-blatt/game-tic-tac-toe':
         specifier: workspace:*
         version: link:../../packages/games/tic-tac-toe
+      '@brett-und-blatt/game-uno':
+        specifier: workspace:*
+        version: link:../../packages/games/uno
       '@brett-und-blatt/online':
         specifier: workspace:*
         version: link:../../packages/online

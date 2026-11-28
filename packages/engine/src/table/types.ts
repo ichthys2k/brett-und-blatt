@@ -127,7 +127,21 @@ export interface SeatHandZone {
   count: number;
 }
 
-export type Zone = GridZone | PointsZone | RackZone | SupplyZone | ButtonsZone | HandZone | PileZone | StockZone | RowZone | SeatHandZone;
+/** Der laufende Stich: Karte i liegt vor dem Platz, der sie gespielt hat (`CardObject.from`). */
+export interface TrickZone {
+  kind: 'trick';
+  id: string;
+}
+
+/** Spielmarken (Poker): ein Stapel Holzmarken vor einem Platz bzw. in der Mitte (`seat: null` = Pot). */
+export interface ChipsZone {
+  kind: 'chips';
+  id: string;
+  seat: number | null;
+  amount: number;
+}
+
+export type Zone = GridZone | PointsZone | RackZone | SupplyZone | ButtonsZone | HandZone | PileZone | StockZone | RowZone | SeatHandZone | TrickZone | ChipsZone;
 
 /** Aussehen eines Spielsteins; die Darstellung wählt Form und Farbe danach. */
 export interface PieceLook {
@@ -163,6 +177,8 @@ export interface CardObject {
   spot: Spot;
   face: CardFace | null;
   mark?: 'win' | 'last';
+  /** Im Stich: wer die Karte gespielt hat. */
+  from?: number;
 }
 
 export type TableObject = PieceObject | CardObject;

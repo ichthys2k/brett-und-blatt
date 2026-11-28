@@ -397,6 +397,8 @@ try {
     try {
       await page3d.locator('.bub-3d-canvas canvas').waitFor({ timeout: 20_000 });
       const moves = page3d.locator('.bub-3d-moves button');
+      // Bei manchen Spielen beginnen Bots (Vorbehalt, Ansagen): warten, bis man selbst dran ist.
+      await page3d.waitForFunction(() => document.querySelectorAll('.bub-3d-moves button').length > 0, null, { timeout: 15_000 }).catch(() => {});
       const before = await moves.allTextContents();
       if (before.length === 0) problems.push(`${where}: Zugliste für Bildschirmleser ist leer`);
       const undo = page3d.getByRole('button', { name: /Zug zurück/ }).first();

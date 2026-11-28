@@ -741,3 +741,8 @@ body {
   border: 2px solid #e6b450;
   font-weight: 700;
 }
+
+.bub-3d-hand-cards {
+  max-height: 60%;
+  overflow-y: auto;
+}

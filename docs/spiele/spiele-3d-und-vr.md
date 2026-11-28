@@ -240,6 +240,28 @@ S4 ist geteilt: **S4a** bringt die Karten-Bausteine und drei Spiele mit verschie
 - **VR-App:** Ihr Kartentisch bleibt (Fächer an der Hand, Flüge, Greifen). Für die drei Spiele kommen die Karten aber aus `tisch.ts` (`cardViewFromTable` in `apps/xr/src/scene/card-views.ts`, `CARD_TABLES` in `tables.ts`). Neu: Bei Schwarzer Peter liegen die abgelegten Paare in der Mitte.
 - **Rauchtest:** Die drei Kartenspiele laufen im 3D-Teil mit. Er drückt zweimal „Pfeil hoch + Eingabe“, damit auch der Bube mit Wunschfarbe als Zug zählt.
 
+## 6d. Stand S4b (#967, 28.11.2026)
+
+- **Gemeinsamer Helfer** `cardGameTable` (`packages/engine/src/table/cardGame.ts`). Ein Spiel nennt aus seiner Sicht Hand, Stapel, Stich, Reihen, Kartenzahl der anderen und Marken, dazu seine Zugtexte. Der Helfer baut daraus:
+  - **Kartenzüge** als Weg über die Handkarten in Handreihenfolge, bei Speed dazu der Zielstapel.
+  - **Wahlknöpfe** mit dem Zugtext, wenn zu denselben Karten mehrere Züge gehören (Farbwahl, Ziel, „Eins!“).
+  - **„Ausspielen“** als Abschluss, wenn ein Kartenweg Anfang eines anderen ist (eine Karte oder ein Paar beim Präsidenten, Drücken).
+  - **Ziehen** über den Stapel.
+  - **Knöpfe** für alle übrigen Züge (Reizen, Ansagen, Vorbehalt, Stoßen, Passen, Einsätze). Das sind die „Ansagekarten“ des Plans; ihre Texte sind die Zugtexte (`describeMove`).
+- **Neue Zonen:** `trick` (Karte liegt vor dem Platz, der sie spielte; `CardObject.from`) und `chips` (Holzmarken je Platz und Pot, ohne Geldbild; die Stapelhöhe wächst logarithmisch).
+- **Alle 11 Kartenspiele** haben `tisch.ts` mit Vertragstest über alle Platzzahlen: Eins!, Skat, Doppelkopf, Schafkopf, Binokel, Präsident, Speed und Poker, dazu die drei aus S4a.
+- **Vertragstest beschleunigt:** Die Anfangsprüfung läuft über eine Menge statt paarweise. Das schrittweise Antippen wird an höchstens 300 Handlungen geprüft. Beim Drücken im Binokel gibt es alle Kombinationen (über tausend Züge).
+- **Web-3D:**
+  - Alle Kartenspiele haben den 3D-Modus.
+  - Knöpfe stehen im Web nur in der 2D-Leiste (`floatingButtons={false}`). Ab acht Knöpfen zeigt die Leiste die ersten sechs und „… weitere“ (die Reizwerte im Skat).
+  - Der Stich liegt in der Mitte, die Poker-Marken vor jedem Platz und als Pot.
+- **VR-App:** Ihr Kartentisch liest alle 11 Kartenspiele aus `tisch.ts`, auch den Stich (`cardViewFromTable`). Reizen und Ansagen stehen dort weiter im Fenster über dem Tisch.
+- **Rauchtest:** Er wartet bis zu 15 Sekunden, bis man selbst am Zug ist, weil bei Doppelkopf und Schafkopf Bots beginnen können. Alle 11 Kartenspiele sind grün.
+- **Offen (S4c):**
+  - Der VR-Kartentisch selbst (Fächer an der Hand, Flüge, Greifen) zieht nach `tisch3d` um.
+  - In der Brille fehlen noch Poker-Marken sowie Reizen und Ansagen als Karten neben der Hand.
+  - Bei Mehrkartenzügen müssen die Karten noch in Handreihenfolge gewählt werden.
+
 ## 7. Entscheidungen (Cornelius, 28.11.2026)
 
 | Frage | Entscheidung |
