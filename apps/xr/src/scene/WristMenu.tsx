@@ -7,6 +7,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
 import { Vector3, type Group } from 'three';
+import { originDirToWorld, originToWorld } from '../xr-origin';
 import type { ClientMessage } from '@brett-und-blatt/online';
 import { facingDot, holdingHand, isWristMenuOn, palmNormal, sendPanelCommand, setCollapsed } from '../ui-state';
 import { newPalmState, stepPalm } from '../hand-assist';
@@ -50,13 +51,14 @@ export function WristMenu({ origin, canResign, send }: { origin: [number, number
         const pinky = at('pinky-finger-metacarpal');
         if (!wrist || !index || !pinky) return;
         const normal = palmNormal([wrist.x, wrist.y, wrist.z], [index.x, index.y, index.z], [pinky.x, pinky.y, pinky.z], holdingHand());
-        t.up.set(...normal).normalize();
-        t.hand.copy(wrist).add(new Vector3(...origin));
+        t.up.set(...originDirToWorld({ x: normal[0], y: normal[1], z: normal[2] })).normalize();
+        t.hand.set(...originToWorld(wrist));
       } else {
         const controller = gl.xr.getController(i);
         if (!controller.visible) return;
-        t.hand.copy(controller.position).add(new Vector3(...origin));
+        t.hand.set(...originToWorld(controller.position));
         t.up.set(0, 1, 0).applyQuaternion(controller.quaternion);
+        t.up.set(...originDirToWorld(t.up));
       }
       camera.getWorldPosition(t.head);
       dot = facingDot([t.hand.x, t.hand.y, t.hand.z], [t.up.x, t.up.y, t.up.z], [t.head.x, t.head.y, t.head.z]);

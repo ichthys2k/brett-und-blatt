@@ -12,6 +12,8 @@ import { GAME_CHOICES, LEVEL_TEXT, gameName } from './catalog';
 import { createRoom, loadProfile, saveProfile, sendMove, serverUrl, useRoom } from './net';
 import { listedMoveIndexes } from './scene/input-spec';
 import { Scene } from './scene/Scene';
+import { TouchSticks } from './TouchSticks';
+import { goHome } from './ui-state';
 import type { VoiceControls } from './scene/Panel';
 import { placeOf, play, soundsFor, unlockAudio } from './sound';
 import { PeerMesh } from './peers';
@@ -221,6 +223,7 @@ export function App() {
     <div className="xr-shell">
       <div className="xr-canvas">
         <Scene store={store} room={room.room} game={game} you={room.you} signals={room.signals} send={send} onMove={onMove} gameAt={room.gameAt} mesh={mesh} xrMembers={xrMembers} voice={voiceControls} speaking={voiceState.speaking} voiceChat={voice} error={room.error} />
+        <TouchSticks />
       </div>
       <aside className="xr-bar" aria-label="Raum und Züge">
         <header>
@@ -236,10 +239,15 @@ export function App() {
               In Mixed Reality betreten
             </button>
           )}
+          <button type="button" onClick={() => goHome()}>
+            🪑 Zurück zum Platz
+          </button>
           <button type="button" onClick={() => { location.hash = ''; setCode(null); }}>
             Raum verlassen
           </button>
         </header>
+        <p className="xr-help xr-help-maus">Laufen: WASD oder Pfeiltasten · Umsehen: rechte Maustaste halten · Drehen: Q/E · Hingehen: Boden anklicken · Zurück zum Platz: R · mit Gamepad: linker Stick gehen, rechter umsehen.</p>
+        <p className="xr-help xr-help-finger">Linker Kreis: gehen · rechter Kreis: umsehen · Boden antippen: hingehen.</p>
         {room.error && <p role="alert">{room.error}</p>}
         <section aria-label="Sprachchat">
           <h2>Sprachchat</h2>
