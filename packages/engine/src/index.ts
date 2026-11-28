@@ -41,3 +41,4 @@ export * from './player-crest';
 export * from './packs';
 export * from './anki';
 export * from './quiz-hull';
+export * from './table';

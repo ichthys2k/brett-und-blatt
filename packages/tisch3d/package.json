@@ -1,0 +1,24 @@
+{
+  "name": "@brett-und-blatt/tisch3d",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Tisch-Baukasten (#964): zeichnet Tischbeschreibungen in 3D – für VR-App und (ab S2) Web-App",
+  "exports": {
+    ".": "./src/index.ts",
+    "./layout": "./src/layout.ts"
+  },
+  "dependencies": {
+    "@brett-und-blatt/engine": "workspace:*",
+    "@react-three/fiber": "9.8.1",
+    "three": "0.186.1"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.186.0",
+    "react": "^19.3.1"
+  }
+}

@@ -1,0 +1,485 @@
+/**
+ * Zeichnet eine Tischbeschreibung (Tisch-Baukasten S1, #964) und macht sie bedienbar:
+ * Antippen Stelle für Stelle und Greifen/Ablegen laufen über die Auswahl aus `@brett-und-blatt/engine`
+ * (`select`, `drop`, `highlighted`). Regeln kennt die Darstellung keine.
+ *
+ * Was je Format verschieden ist (Greifen mit Hand oder Maus, Umwerfen, Knöpfe, Vibration), bringt
+ * die App als `TableHost` mit. Ursprung ist die Mitte der Tischplatte, +z zeigt zum eigenen Platz.
+ */
+import { drop, dropTargets, highlighted, nextSpots, select, spotKey, type PieceLook, type SelectResult, type Spot, type TableObject, type TableSpec, type Zone } from '@brett-und-blatt/engine';
+import { createContext, useContext, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
+import { BOARD_TOP, RACK_BASE, RACK_Z, rackColumnX, spotPosition, type Vec3 } from './layout';
+
+export interface GrabTarget {
+  id: string | number;
+  x: number;
+  z: number;
+}
+
+/** Was die App fürs Greifen bereitstellt (Form wie `useGrab` der VR-App). */
+export interface GrabOptions {
+  targets: (from: string) => GrabTarget[];
+  radius: number;
+  onDrop: (from: string, to: string | number | null) => void;
+  onTap?: (from: string) => void;
+  size: number;
+  plane?: 'floor' | 'wall';
+  alongX?: boolean;
+  wallCenterY?: number;
+}
+export interface GrabHandle {
+  held: { id: string; x: number; z: number } | null;
+  begin: (id: string, x: number, z: number, event?: { pointerId?: number }) => void;
+  layer: ReactNode;
+}
+
+/** Bausteine der App: Greifen, Umwerfen, Knöpfe, Schale, Vibration beim Überfahren. */
+export interface TableHost {
+  useGrab: (options: GrabOptions) => GrabHandle;
+  Knock: ComponentType<{ id: string; children: ReactNode }>;
+  Button: ComponentType<{ label: string; position: Vec3; rotation?: Vec3; width?: number; height?: number; onPress: () => void }>;
+  Bowl: ComponentType<{ x: number; z: number; onGrab: (e: { pointerId?: number }) => void; children?: ReactNode }>;
+  hover?: () => void;
+}
+
+const HostContext = createContext<TableHost | null>(null);
+export const TableHostProvider = HostContext.Provider;
+function useHost(): TableHost {
+  const host = useContext(HostContext);
+  if (!host) throw new Error('TableView braucht einen TableHostProvider');
+  return host;
+}
+
+export const PALETTE: Record<PieceLook['color'], string> = { light: '#efe3c8', dark: '#1f1712', red: '#a32a1c', yellow: '#e6b450', green: '#2f5d3a' };
+export const GOLD = '#e6b450';
+const LINE = '#2f1f12';
+
+/** Ein Spielstein nach seinem Aussehen. `size`: Feldgröße bzw. Steinradius je nach Form. */
+export function PieceMesh({ look, size, glow = false, win = false }: { look: PieceLook; size: number; glow?: boolean; win?: boolean }) {
+  const color = PALETTE[look.color];
+  switch (look.shape) {
+    case 'cross':
+      return (
+        <group rotation={[0, Math.PI / 4, 0]}>
+          <mesh>
+            <boxGeometry args={[size * 0.75, 0.02, size * 0.15]} />
+            <meshStandardMaterial color={win ? GOLD : color} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.5 : 0} />
+          </mesh>
+          <mesh>
+            <boxGeometry args={[size * 0.15, 0.02, size * 0.75]} />
+            <meshStandardMaterial color={win ? GOLD : color} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.5 : 0} />
+          </mesh>
+        </group>
+      );
+    case 'ring':
+      return (
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[size * 0.29, size * 0.075, 12, 32]} />
+          <meshStandardMaterial color={win ? GOLD : color} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.5 : 0} />
+        </mesh>
+      );
+    case 'disc':
+      return (
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[size * 0.42, size * 0.42, 0.012, 24]} />
+          <meshStandardMaterial color={color} emissive={win || glow ? GOLD : '#000000'} emissiveIntensity={win ? 0.6 : glow ? 0.5 : 0} />
+        </mesh>
+      );
+    case 'stone':
+      return (
+        <mesh position={[0, size * 0.25, 0]} scale={[1, 0.38, 1]}>
+          <sphereGeometry args={[size, 20, 12]} />
+          <meshStandardMaterial color={color} roughness={0.35} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.5 : 0} />
+        </mesh>
+      );
+  }
+}
+
+/** Größe, mit der ein Stein in seiner Zone gezeichnet wird. */
+function pieceSize(zone: Zone | undefined, zones: readonly Zone[]): number {
+  if (!zone) return 0.018;
+  if (zone.kind === 'grid') return zone.cell;
+  if (zone.kind === 'rack') return zone.cell;
+  if (zone.kind === 'supply') {
+    if (zone.style === 'row') return 0.014;
+    const rack = zones.find((z) => z.kind === 'rack');
+    if (rack?.kind === 'rack' && zone.piece.shape === 'disc') return rack.cell;
+    const grid = zones.find((z) => z.kind === 'grid');
+    return grid?.kind === 'grid' ? grid.cell : 0.018;
+  }
+  return 0.018;
+}
+
+/** Höhe über der Tischplatte, auf der ein Stein liegt (X und O stehen etwas höher, Steine liegen auf dem Brett). */
+const restY = (look: PieceLook): number => (look.shape === 'cross' || look.shape === 'ring' ? 0.03 : 0.016);
+
+function Target({ position, size, onPress, label, hover, strong = false }: { position: Vec3; size: number; onPress: () => void; label?: string; hover?: () => void; strong?: boolean }) {
+  const [on, setOn] = useState(false);
+  return (
+    <group
+      position={position}
+      rotation={[-Math.PI / 2, 0, 0]}
+      onClick={(e) => {
+        e.stopPropagation();
+        onPress();
+      }}
+      onPointerOver={(e) => {
+        e.stopPropagation();
+        setOn(true);
+        hover?.();
+      }}
+      onPointerOut={() => setOn(false)}
+      userData={{ label }}
+    >
+      <mesh>
+        <circleGeometry args={[size, 32]} />
+        <meshBasicMaterial color={GOLD} transparent opacity={strong ? (on ? 0.95 : 0.6) : on ? 0.85 : 0.45} toneMapped={false} />
+      </mesh>
+      {/* Größere, unsichtbare Trefferfläche für kleine Ziele (#585) */}
+      {size < 0.016 && (
+        <mesh visible={false}>
+          <circleGeometry args={[0.016, 16]} />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
+function ColumnTarget({ x, y, width, height, onPress, label, hover }: { x: number; y: number; width: number; height: number; onPress: () => void; label?: string; hover?: () => void }) {
+  const [on, setOn] = useState(false);
+  return (
+    <mesh
+      position={[x, y, 0.012]}
+      userData={{ label }}
+      onClick={(e) => {
+        e.stopPropagation();
+        onPress();
+      }}
+      onPointerOver={(e) => {
+        e.stopPropagation();
+        setOn(true);
+        hover?.();
+      }}
+      onPointerOut={() => setOn(false)}
+    >
+      <boxGeometry args={[width * 0.95, height, 0.02]} />
+      <meshBasicMaterial color={GOLD} transparent opacity={on ? 0.3 : 0.06} depthWrite={false} toneMapped={false} />
+    </mesh>
+  );
+}
+
+function Plate({ size, color = '#7a5230' }: { size: [number, number]; color?: string }) {
+  return (
+    <mesh position={[0, 0.008, 0]}>
+      <boxGeometry args={[size[0], 0.016, size[1]]} />
+      <meshStandardMaterial color={color} roughness={0.7} />
+    </mesh>
+  );
+}
+
+function ZoneFrame({ zone }: { zone: Zone }) {
+  if (zone.kind === 'grid') {
+    const lines: ReactNode[] = [];
+    if (zone.lines) {
+      const len = zone.rows * zone.cell * 0.97;
+      const wid = zone.cols * zone.cell * 0.97;
+      for (let i = 1; i < zone.cols; i++) {
+        const x = (i - zone.cols / 2) * zone.cell;
+        lines.push(
+          <mesh key={`c${i}`} position={[x, BOARD_TOP, 0]}>
+            <boxGeometry args={[0.008, 0.004, len]} />
+            <meshStandardMaterial color={LINE} />
+          </mesh>,
+        );
+      }
+      for (let i = 1; i < zone.rows; i++) {
+        const z = (i - zone.rows / 2) * zone.cell;
+        lines.push(
+          <mesh key={`r${i}`} position={[0, BOARD_TOP, z]}>
+            <boxGeometry args={[wid, 0.004, 0.008]} />
+            <meshStandardMaterial color={LINE} />
+          </mesh>,
+        );
+      }
+    }
+    return (
+      <group>
+        <Plate size={zone.plate} color={zone.color} />
+        {lines}
+      </group>
+    );
+  }
+  if (zone.kind === 'points') {
+    return (
+      <group>
+        <Plate size={zone.plate} color={zone.color} />
+        {zone.lines.map(([a, b]) => {
+          const [x1, z1] = zone.points[a]!;
+          const [x2, z2] = zone.points[b]!;
+          return (
+            <mesh key={`${a}-${b}`} position={[(x1 + x2) / 2, 0.0168, (z1 + z2) / 2]}>
+              <boxGeometry args={[Math.abs(x2 - x1) + 0.003, 0.001, Math.abs(z2 - z1) + 0.003]} />
+              <meshBasicMaterial color={LINE} />
+            </mesh>
+          );
+        })}
+      </group>
+    );
+  }
+  if (zone.kind === 'rack') {
+    const width = zone.cols * zone.cell;
+    const height = zone.rows * zone.cell;
+    return (
+      <group position={[0, 0, RACK_Z]}>
+        <mesh position={[0, RACK_BASE + height / 2, -0.012]}>
+          <boxGeometry args={[width + 0.03, height + 0.03, 0.008]} />
+          <meshStandardMaterial color="#3f2a18" />
+        </mesh>
+        <mesh position={[0, 0.015, 0]}>
+          <boxGeometry args={[width + 0.08, 0.03, 0.08]} />
+          <meshStandardMaterial color="#5a3b22" />
+        </mesh>
+        {/* leere Löcher */}
+        {Array.from({ length: zone.cols * zone.rows }, (_, i) => {
+          const p = spotPosition(zone, i);
+          return (
+            <mesh key={i} position={[p[0], p[1], 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[zone.cell * 0.42, zone.cell * 0.42, 0.011, 24]} />
+              <meshStandardMaterial color="#1d1510" />
+            </mesh>
+          );
+        })}
+      </group>
+    );
+  }
+  return null;
+}
+
+export interface TableViewProps {
+  spec: TableSpec;
+  /** Zug mit diesem Index aus `legalMoves` schicken. */
+  onMove: (moveIndex: number) => void;
+  /** Zugtexte (`moveLabels`) für Bildschirmleser und Hinweise. */
+  labels?: readonly string[];
+}
+
+export function TableView({ spec, onMove, labels }: TableViewProps) {
+  const host = useHost();
+  const [path, setPath] = useState<Spot[]>([]);
+  const actionsKey = useMemo(() => JSON.stringify(spec.actions), [spec.actions]);
+  useEffect(() => setPath([]), [actionsKey]);
+  const zones = spec.zones;
+  const zoneById = useMemo(() => new Map(zones.map((z) => [z.id, z])), [zones]);
+  const supplies = useMemo(() => new Set(zones.filter((z) => z.kind === 'supply').map((z) => z.id)), [zones]);
+  const lit = useMemo(() => highlighted(spec.actions, path, supplies), [spec.actions, path, supplies]);
+  const litKeys = new Set(lit.map(spotKey));
+  const pathKeys = new Set(path.map(spotKey));
+  const starts = useMemo(() => new Set(nextSpots(spec.actions, []).map(spotKey)), [spec.actions]);
+  const occupied = new Map(spec.objects.map((o) => [spotKey(o.spot), o]));
+  const rack = zones.find((z) => z.kind === 'rack');
+
+  const apply = (r: SelectResult | null) => {
+    if (!r) return;
+    if (r.kind === 'move') {
+      setPath([]);
+      onMove(r.action.move);
+    } else if (r.kind === 'more') setPath(r.path);
+    else setPath([]);
+  };
+  const tap = (spot: Spot) => {
+    // Gewählte Herkunft nochmals antippen: Auswahl aufheben.
+    if (path.length === 1 && spotKey(path[0]!) === spotKey(spot)) return setPath([]);
+    apply(select(spec.actions, path, spot, supplies));
+  };
+  const labelAt = (spot: Spot): string | undefined => {
+    const r = select(spec.actions, path, spot, supplies);
+    return r.kind === 'move' ? labels?.[r.action.move] : undefined;
+  };
+  const parse = (key: string): Spot => {
+    const i = key.lastIndexOf(':');
+    return { zone: key.slice(0, i), at: Number(key.slice(i + 1)) };
+  };
+  const targetPos = (spot: Spot): Vec3 => {
+    const zone = zoneById.get(spot.zone);
+    return zone ? spotPosition(zone, spot.at, true) : [0, 0, 0];
+  };
+
+  const floorSize = Math.max(0.3, ...zones.flatMap((z) => (z.kind === 'grid' || z.kind === 'points' ? [Math.max(...z.plate)] : [])));
+  const grid = zones.find((z) => z.kind === 'grid');
+  const grab = host.useGrab(
+    rack?.kind === 'rack'
+      ? {
+          size: Math.max(rack.cols, rack.rows) * rack.cell + 0.1,
+          plane: 'wall',
+          wallCenterY: RACK_BASE + (rack.rows * rack.cell) / 2,
+          alongX: true,
+          radius: rack.cell * 0.55,
+          targets: (from) => dropTargets(spec.actions, parse(from)).map((s) => ({ id: spotKey(s), x: targetPos(s)[0], z: 0 })),
+          onDrop: (from, to) => to !== null && apply(drop(spec.actions, parse(from), parse(String(to)))),
+          onTap: (from) => tap(parse(from)),
+        }
+      : {
+          size: floorSize,
+          radius: grid?.kind === 'grid' ? grid.cell * 0.42 : 0.03,
+          targets: (from) => dropTargets(spec.actions, parse(from)).map((s) => ({ id: spotKey(s), x: targetPos(s)[0], z: targetPos(s)[2] })),
+          onDrop: (from, to) => to !== null && apply(drop(spec.actions, parse(from), parse(String(to)))),
+          onTap: (from) => tap(parse(from)),
+        },
+  );
+  const heldSpot = grab.held ? parse(grab.held.id) : null;
+  const heldLook: PieceLook | null = heldSpot ? (occupied.get(spotKey(heldSpot)) ?? (zoneById.get(heldSpot.zone) as { piece?: PieceLook } | undefined)?.piece ?? null) : null;
+  const grabbable = (spot: Spot) => starts.has(spotKey(spot)) && path.length <= 1 && dropTargets(spec.actions, spot).length > 0;
+
+  /** Ein Objekt an seinem Platz: antippbar, greifbar, umwerfbar. */
+  const renderObject = (o: TableObject, position: Vec3, size: number, extra?: { inRack?: boolean }) => {
+    const key = spotKey(o.spot);
+    if (grab.held && grab.held.id === key) return null;
+    const active = litKeys.has(key) || pathKeys.has(key) || starts.has(key);
+    const glow = pathKeys.has(key) || (path.length > 0 && litKeys.has(key));
+    const pos: Vec3 = extra?.inRack ? [position[0], position[1], 0] : [position[0], restY(o), position[2]];
+    return (
+      <group
+        key={o.id}
+        position={pos}
+        onPointerDown={(e) => {
+          if (!grabbable(o.spot) || (path.length > 0 && litKeys.has(key) && !pathKeys.has(key))) return;
+          e.stopPropagation();
+          grab.begin(key, position[0], position[2], e);
+        }}
+        onClick={(e) => {
+          if (!active) return;
+          e.stopPropagation();
+          tap(o.spot);
+        }}
+      >
+        <host.Knock id={o.id}>
+          <PieceMesh look={o} size={size} glow={glow} win={o.mark === 'win'} />
+        </host.Knock>
+      </group>
+    );
+  };
+
+  const boardObjects = spec.objects.filter((o) => zoneById.get(o.spot.zone)?.kind !== 'supply');
+  return (
+    <group>
+      {zones.map((z) => (
+        <ZoneFrame key={z.id} zone={z} />
+      ))}
+      {/* Steine auf Brett und Gestell */}
+      {boardObjects.map((o) => {
+        const zone = zoneById.get(o.spot.zone)!;
+        const p = spotPosition(zone, o.spot.at);
+        if (zone.kind === 'rack')
+          return (
+            <group key={o.id} position={[0, 0, RACK_Z]}>
+              {renderObject(o, p, zone.cell, { inRack: true })}
+            </group>
+          );
+        return renderObject(o, p, pieceSize(zone, zones));
+      })}
+      {/* Vorräte */}
+      {zones.map((z) => {
+        if (z.kind !== 'supply') return null;
+        const start: Spot = { zone: z.id, at: 0 };
+        const isStart = starts.has(spotKey(start));
+        const held = grab.held?.id === spotKey(start);
+        const size = pieceSize(z, zones);
+        if (z.style === 'bowl') {
+          if (!isStart) return null;
+          return (
+            <host.Bowl key={z.id} x={z.at[0]} z={z.at[1]} onGrab={(e) => grab.begin(spotKey(start), z.at[0], z.at[1], e)}>
+              {!held && (
+                <group position={[0, 0.04, 0]}>
+                  <PieceMesh look={z.piece} size={size} />
+                </group>
+              )}
+            </host.Bowl>
+          );
+        }
+        if (z.style === 'single') {
+          if (!isStart) return null;
+          const y = z.y ?? 0.1;
+          return (
+            <group
+              key={z.id}
+              position={[0, 0, RACK_Z]}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                grab.begin(spotKey(start), z.at[0], y, e);
+              }}
+            >
+              {!held && (
+                <group position={[z.at[0], y, 0]}>
+                  <PieceMesh look={z.piece} size={size} />
+                </group>
+              )}
+              <mesh position={[z.at[0], y, 0]} visible={false}>
+                <boxGeometry args={[size, size, 0.03]} />
+              </mesh>
+            </group>
+          );
+        }
+        // Reihe: abzählbare Steine; der letzte ist greifbar, wenn man daraus setzen darf.
+        const stones = spec.objects.filter((o) => o.spot.zone === z.id);
+        return (
+          <group key={z.id}>
+            {stones.map((o, k) => {
+              const last = k === stones.length - 1;
+              if (last && held) return null;
+              const p = spotPosition(z, o.spot.at);
+              return (
+                <group
+                  key={o.id}
+                  position={[p[0], 0.016, p[2]]}
+                  onPointerDown={(e) => {
+                    if (!last || !isStart || path.length > 0) return;
+                    e.stopPropagation();
+                    grab.begin(spotKey(start), p[0], p[2], e);
+                  }}
+                >
+                  <PieceMesh look={o} size={size} />
+                </group>
+              );
+            })}
+          </group>
+        );
+      })}
+      {/* Gegriffener Stein */}
+      {grab.held && heldLook && (
+        rack?.kind === 'rack' ? (
+          <group position={[grab.held.x, grab.held.z, RACK_Z]}>
+            <PieceMesh look={heldLook} size={rack.cell} glow />
+          </group>
+        ) : (
+          <group position={[grab.held.x, heldLook.shape === 'stone' ? 0.016 : 0.07, grab.held.z]}>
+            <PieceMesh look={heldLook} size={heldSpot ? pieceSize(zoneById.get(heldSpot.zone), zones) : 0.018} glow={heldLook.shape === 'stone'} />
+          </group>
+        )
+      )}
+      {rack ? <group position={[0, 0, RACK_Z]}>{grab.layer}</group> : grab.layer}
+      {/* Ziele */}
+      {(grab.held && heldSpot ? dropTargets(spec.actions, heldSpot) : lit).map((s) => {
+        const zone = zoneById.get(s.zone);
+        // Belegte Stellen sind selbst antippbar (Stein); Gestell-Ziele sind Spalten, keine Felder.
+        if (!zone || zone.kind === 'supply' || (zone.kind !== 'rack' && occupied.has(spotKey(s)))) return null;
+        const label = labelAt(s);
+        if (zone.kind === 'grid') return <Target key={spotKey(s)} position={[spotPosition(zone, s.at)[0], 0.02, spotPosition(zone, s.at)[2]]} size={zone.cell / 3} onPress={() => tap(s)} label={label} hover={host.hover} />;
+        if (zone.kind === 'points') {
+          const [x, , z] = spotPosition(zone, s.at);
+          return <Target key={spotKey(s)} position={[x, 0.019, z]} size={0.018} onPress={() => tap(s)} label={label} hover={host.hover} strong />;
+        }
+        if (zone.kind === 'rack')
+          return (
+            <group key={spotKey(s)} position={[0, 0, RACK_Z]}>
+              <ColumnTarget x={rackColumnX(zone, s.at)} y={RACK_BASE + (zone.rows * zone.cell) / 2} width={zone.cell} height={zone.rows * zone.cell} onPress={() => tap(s)} label={label} hover={host.hover} />
+            </group>
+          );
+        if (zone.kind === 'buttons') {
+          const b = zone.buttons[s.at]!;
+          return <host.Button key={spotKey(s)} label={b.label} position={b.at} rotation={[-Math.PI / 3, 0, 0]} width={0.05} height={0.035} onPress={() => tap(s)} />;
+        }
+        return null;
+      })}
+    </group>
+  );
+}

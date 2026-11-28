@@ -182,6 +182,29 @@ Neues Vorhaben **„Ein Tisch für alle Formate“** mit eigenen Issues; die off
 
 **Reihenfolge-Empfehlung:** S1 → S2 (dann gibt es den 3D-Modus im Browser schon für vier Spiele) → S4 → S8 → S3 → S5/S6 → S9 → S7/S10. Drachenspiel vor dem Narrenhof, weil es mit Sockeln und Angriffen den Baukasten um „Figuren auf Karten“ erweitert, die der Narrenhof (Mods als Figuren) wieder braucht.
 
+## 6a. Stand S1 (#964, 28.11.2026)
+
+- **Kern** in `packages/engine/src/table/`:
+  - `types.ts`: `TableSpec` mit Zonen `grid`, `points`, `rack`, `supply`, `buttons`; `TableObject`; `TableAction` mit Art und Weg; Handlungsvokabular `ActionKind`.
+  - `select.ts`: `select`, `drop`, `highlighted`, `dropTargets`.
+- **Wege statt Sonderfälle:** Eine Handlung ist eine Folge von Stellen.
+  - Tic-Tac-Toe: Schale → Feld.
+  - Mühle: Vorrat oder Stein → Ziel → ggf. die zu schlagenden Steine.
+  - Vier in einer Reihe: bereitliegende Scheibe → Spalte. PopOut über einen Knopf unter der Spalte.
+  - Antippen geht Stelle für Stelle. Ein Ziel ohne Herkunft nimmt stillschweigend aus dem eigenen Vorrat, so wie bisher „leeres Feld antippen“.
+  - Greifen ist „Herkunft greifen, auf dem Ziel loslassen“.
+- **Vertragstest:** `tableContractChecks` und `checkTable` in `@brett-und-blatt/engine/testing` prüfen in Zufallspartien:
+  - Jede Handlung ist genau ein Zug, jeder Zug liegt auf dem Tisch.
+  - Kein Weg ist Anfang eines anderen.
+  - Antippen entlang des Wegs ergibt genau diesen Zug.
+  - Stellen sind gültig, Kennungen eindeutig.
+  - Der Tisch hängt nur an Sicht und Zügen, und wer nicht am Zug ist, hat keine Handlungen.
+- **Spiele:** `packages/games/{tic-tac-toe,four-in-a-row,mill}/src/tisch.ts` mit Tests `test/tisch.test.ts`, auch mit PopOut und allen Mühle-Regeln.
+- **`packages/tisch3d`:** `TableView` zeichnet Zonen, Steine, Ziele, Vorräte und den gegriffenen Stein, ohne Regeln. Greifen, Umwerfen, Knöpfe, Schale und Vibration bringt die App als `TableHost` mit; in S2 setzt die Web-App dort einfachere Fassungen ein. Lage-Rechnung in `layout.ts`.
+- **VR-App:** `apps/xr/src/tables.ts` (Spiel → Tisch) und `scene/BaukastenTable.tsx`. Die alten Bretter der drei Spiele sind entfernt, ebenso ihre Einträge in `boardMoveIndexes`.
+- **Geprüft:** im Hintergrund-Chromium gegen Bots mit Bildern; Antippen setzt bei allen drei Spielen. Aussehen wie vorher, Kennungen der Steine (`ttt-…`, `vier-…`, `muehle-…`) unverändert, damit Umwerfen und Aufräumen gleich bleiben.
+- **Nicht in der Brille geprüft:** Greifen mit Hand und Strahl.
+
 ## 7. Entscheidungen (Cornelius, 28.11.2026)
 
 | Frage | Entscheidung |
