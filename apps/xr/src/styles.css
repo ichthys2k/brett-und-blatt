@@ -200,3 +200,62 @@ button:disabled {
   opacity: 0.45;
   cursor: default;
 }
+
+/* Bewegen (VR-Taverne T2, #909): Hinweis in der Leiste und Bildschirm-Sticks fürs Handy */
+.xr-help {
+  margin: 0.4rem 0;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.xr-stick {
+  position: absolute;
+  bottom: 1rem;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: rgba(30, 20, 12, 0.35);
+  border: 2px solid rgba(230, 180, 80, 0.55);
+  touch-action: none;
+  display: grid;
+  place-items: center;
+  z-index: 5;
+}
+
+.xr-stick-move {
+  left: 1rem;
+}
+
+.xr-stick-look {
+  right: 1rem;
+}
+
+.xr-stick-knob {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(230, 180, 80, 0.8);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+
+@media (pointer: fine) {
+  .xr-stick,
+  .xr-help-finger {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .xr-help-maus {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .xr-stick {
+    width: 96px;
+    height: 96px;
+    bottom: 0.6rem;
+  }
+}

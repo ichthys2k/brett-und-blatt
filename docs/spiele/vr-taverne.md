@@ -1,6 +1,6 @@
 # VR-Taverne – begehbare Taverne mit Körpern, Physik und offenen Tischen
 
-Stand 28.11.2026 (T0 und T1 umgesetzt, in Prüfung; Plattformen ergänzt) · Vorhaben [#906](https://github.com/ichthys2k/brett-und-blatt/issues/906) · Vorgänger: #333, #340, #358, #368, #379 · Doku der heutigen App: [`docs/vr.md`](../vr.md)
+Stand 28.11.2026 (T0 und T1 auf `main`, T2 umgesetzt und in Prüfung; Plattformen ergänzt) · Vorhaben [#906](https://github.com/ichthys2k/brett-und-blatt/issues/906) · Vorgänger: #333, #340, #358, #368, #379 · Doku der heutigen App: [`docs/vr.md`](../vr.md)
 
 ## Wunsch (Cornelius, 28.11.2026)
 
@@ -103,6 +103,7 @@ Reihenfolge: T0 → T1 → T2 → T3 → T4 → T5 → T6 → T7; T8 (Recherche)
 - Character Controller von Rapier: keine Wände durchlaufen, Stufen, Bänke als Hindernis; Durchgehen-Schutz, wenn man den Kopf in eine Wand steckt (Abblenden).
 - Im Browser: WASD/Maus wie in einem Spiel, Klick-Teleport.
 - **Fertig, wenn:** man in Brille und Browser durch die Taverne gehen kann, Einstellungen gemerkt werden, Tests für die Bewegungsrechnung.
+- **Stand (28.11.2026):** umgesetzt für Brille, Rechner, Handy und Gamepad; Einzelheiten in [`docs/vr.md`](../vr.md) („Bewegen auf allen Plattformen“). Abweichung: Kollision als eigene Grundriss-Rechnung statt Rapiers Character Controller (läuft so auch auf Handys ohne Physik-WASM); Umsehen am Rechner mit gehaltener rechter Maustaste statt Pointer Lock (linke Maustaste bleibt fürs Spielen). Offen: Leistungsmessung in Handy-Größe; Prüfung in der Brille.
 
 ### T3 (#910) – Sitzen und Plätze
 

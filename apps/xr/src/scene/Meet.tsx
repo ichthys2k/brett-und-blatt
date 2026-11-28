@@ -13,6 +13,7 @@ import { presence, type Held } from '../presence';
 import { tableGrab } from '../table-grab';
 import type { SeatInfo } from './Seats';
 import { tableFrame, worldToTable } from '../table-frame';
+import { originQuaternion, originToWorld } from '../xr-origin';
 import { TABLE_CENTER } from './Tavern';
 import { Sign } from './ui3d';
 
@@ -63,9 +64,11 @@ export function PoseSender({ mesh, xrMembers, sendRoomPose, origin, scale = 1 }:
       session.inputSources.forEach((source, i) => {
         const controller = gl.xr.getController(i);
         if (!controller.visible) return;
-        const p = controller.position.clone().add(new Vector3(...origin));
-        p.set(...worldToTable([p.x, p.y, p.z]));
-        const value = pose7(p, controller.quaternion);
+        // Raum der Brille → Welt (Standpunkt verschoben und gedreht, T2) → Tischsystem.
+        const p = new Vector3(...worldToTable(originToWorld(controller.position)));
+        const [qx, qy, qz, qw] = originQuaternion();
+        const q = new Quaternion(qx, qy, qz, qw).multiply(controller.quaternion);
+        const value = pose7(p, q);
         if (source.handedness === 'left') left = value;
         else right = value;
         // Zeigestrahl (#385): nur, solange die Griff-Taste gehalten wird.
