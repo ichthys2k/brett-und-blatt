@@ -1,6 +1,6 @@
 # VR-Taverne – begehbare Taverne mit Körpern, Physik und offenen Tischen
 
-Stand 28.11.2026 (T0 und T1 auf `main`, T2 umgesetzt und in Prüfung; Plattformen ergänzt) · Vorhaben [#906](https://github.com/ichthys2k/brett-und-blatt/issues/906) · Vorgänger: #333, #340, #358, #368, #379 · Doku der heutigen App: [`docs/vr.md`](../vr.md)
+Stand 28.11.2026 (T0 und T1 auf `main`, T2 und T3 umgesetzt und in Prüfung; Plattformen ergänzt) · Vorhaben [#906](https://github.com/ichthys2k/brett-und-blatt/issues/906) · Vorgänger: #333, #340, #358, #368, #379 · Doku der heutigen App: [`docs/vr.md`](../vr.md)
 
 ## Wunsch (Cornelius, 28.11.2026)
 
@@ -111,6 +111,7 @@ Reihenfolge: T0 → T1 → T2 → T3 → T4 → T5 → T6 → T7; T8 (Recherche)
 - Am Spieltisch heißt Hinsetzen: Platz in der Partie nehmen (bzw. Zuschauerplatz, wenn kein Platz frei ist). Aufstehen verlässt den Platz nur nach Rückfrage, solange die Partie läuft.
 - Das heutige Ausrichten am Tisch (#365) und Tischhöhe (#349) gehen im Sitzen auf.
 - **Fertig, wenn:** Sitzen/Aufstehen in Brille und Browser, Platzwahl durch Hinsetzen, bestehende Partien unverändert spielbar.
+- **Stand (28.11.2026):** umgesetzt, Einzelheiten in [`docs/vr.md`](../vr.md) („Sitzen und Plätze“). Abweichungen: Aufstehen gibt den Platz in einer Partie **nicht** ab (keine Rückfrage nötig, man kann zurückkommen); Hinsetzen „in echt“ in der Brille nicht gebaut.
 
 ### T4 (#911) – Avatare mit Körper
 
