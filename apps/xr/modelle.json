@@ -1,0 +1,11 @@
+[
+  {
+    "datei": "hocker.glb",
+    "titel": "Dreibeiniger Hocker",
+    "autor": "Brett & Blatt",
+    "quelle": "eigen:scripts/xr/probemodell.mjs",
+    "lizenz": "CC0-1.0",
+    "dreiecke": 344,
+    "uebernommen": "2026-11-28"
+  }
+]

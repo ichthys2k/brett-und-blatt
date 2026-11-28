@@ -11,3 +11,8 @@ packages:
 allowBuilds:
   esbuild: true
   workerd: true
+# Der Quest-Nachbau (IWER, nur im Dev-Betrieb der VR-App) bringt sonst three 0.165 mit; zwei
+# three-Fassungen auf einer Seite brechen das Betreten von VR („material.onBuild is not a function“, #907).
+overrides:
+  '@iwer/devui>three': 0.186.1
+  '@iwer/sem>three': 0.186.1

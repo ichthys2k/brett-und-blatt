@@ -46,11 +46,22 @@ export function App() {
   const [arSupported, setArSupported] = useState(false);
 
   useEffect(() => {
-    void navigator.xr?.isSessionSupported('immersive-vr').then(setVrSupported, () => setVrSupported(false));
-    void navigator.xr?.isSessionSupported('immersive-ar').then(setArSupported, () => setArSupported(false));
+    const check = () => {
+      void navigator.xr?.isSessionSupported('immersive-vr').then(setVrSupported, () => setVrSupported(false));
+      void navigator.xr?.isSessionSupported('immersive-ar').then(setArSupported, () => setArSupported(false));
+    };
+    check();
+    // Später verbundene Brille; im Dev-Betrieb installiert sich der Quest-Nachbau (IWER) erst nach dem ersten Bild (#907).
+    const xr = navigator.xr;
+    xr?.addEventListener('devicechange', check);
+    const late = window.setTimeout(check, 1500);
     const onHash = () => setCode(codeFromHash());
     window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
+    return () => {
+      window.removeEventListener('hashchange', onHash);
+      xr?.removeEventListener('devicechange', check);
+      window.clearTimeout(late);
+    };
   }, []);
 
   const room = useRoom(server, code, profile);
