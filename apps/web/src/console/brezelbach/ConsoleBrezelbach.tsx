@@ -28,6 +28,7 @@ import {
   canRise,
   hasImported,
   importStart,
+  processResearch,
   milestoneById,
   reachedMilestones,
   festCount,
@@ -201,7 +202,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
       let result: ReturnType<typeof tick> | null = null;
       updateBrezelbach((s) => {
         result = tick(s, device, Date.now());
-        return result.state;
+        // Warteschlange des Entdeckungsbaums (#954): macht, was jetzt geht.
+        return processResearch(result.state, device, Date.now());
       });
       const r = result as ReturnType<typeof tick> | null;
       if (first && r && r.gained > 0 && r.seconds >= AWAY_NOTICE_SECONDS) setAway({ gained: r.gained, seconds: r.seconds, capped: r.capped });

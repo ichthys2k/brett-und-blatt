@@ -1,5 +1,5 @@
 import { currentSeasonEvent } from './seasonEvent';
-import { FESTIVALS, GUILDS, festGame, type FestFind, applyReward, claimHerald, createBrezelbach, dayKey, formatDuration, formatPretzels, sanitizeBrezelbach, startGuildDay, type GuildId, type HeraldReward, type Opponent, type Reward, type RewardInput } from '@brett-und-blatt/brezelbach';
+import { FESTIVALS, GUILDS, processResearch, festGame, type FestFind, applyReward, claimHerald, createBrezelbach, dayKey, formatDuration, formatPretzels, sanitizeBrezelbach, startGuildDay, type GuildId, type HeraldReward, type Opponent, type Reward, type RewardInput } from '@brett-und-blatt/brezelbach';
 import { guildForGame } from './brezelbachGuilds';
 import { announceReward } from './rewardFx';
 import { addClassContribution, brezelbachAllowed } from './classFlags';
@@ -149,6 +149,8 @@ function creditInput(passId: string | null, input: RewardInput, device: string, 
         reward = { ...reward, evening: true };
       }
     }
+    // Warteschlange des Entdeckungsbaums (#954): das neue Wissen der Partie kann eine Entdeckung freischalten.
+    if (!reward.duplicate && reward.seconds > 0) next = processResearch(next, device, now);
     // Feste (#929 ff.): Zunft-Ei zu Ostern, Schilder im Maifest.
     if (!reward.duplicate && reward.seconds > 0) {
       const fest = festGame(next, device, guildForGame(input.gameId), now);

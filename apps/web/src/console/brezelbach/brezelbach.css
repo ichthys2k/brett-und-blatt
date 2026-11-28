@@ -1113,3 +1113,37 @@
     animation: none;
   }
 }
+
+/* Linien und Warteschlange des Entdeckungsbaums (#954) */
+:root[data-shell='console'] .bzb-tree-branch {
+  position: relative;
+}
+
+:root[data-shell='console'] .bzb-tree-lines {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+:root[data-shell='console'] .bzb-tree-line {
+  fill: none;
+  stroke: var(--color-line);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+:root[data-shell='console'] .bzb-tree-line-done {
+  stroke: var(--color-accent);
+  stroke-width: 3;
+}
+
+:root[data-shell='console'] .bzb-queue {
+  display: grid;
+  gap: var(--kns-u);
+  margin-bottom: calc(var(--kns-u) * 2);
+}
+
+:root[data-shell='console'] .bzb-queue p {
+  margin: 0;
+}

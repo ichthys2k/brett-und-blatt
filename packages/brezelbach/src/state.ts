@@ -127,6 +127,8 @@ export interface DeviceLedger {
   sourdough?: SourdoughLedger;
   /** Striche im Stempelbuch (#939), von der Seite eingetragen; wächst nur und bleibt beim Aufstieg; fehlt bei 0. */
   bookStamps?: number;
+  /** Warteschlange des Entdeckungsbaums (#954): Kennungen in der Reihenfolge, `at` = Zeitpunkt der letzten Änderung (die jüngste gilt). */
+  queue?: { ids: string[]; at: number };
   /** Wissen, das dieses Gerät erspielt hat (#941): Backzeit und Schreibstube; wächst nur und bleibt beim Aufstieg; fehlt bei 0. */
   knowledge?: number;
   /** Stufen der wiederholbaren Entdeckungen (#941), Kennung → Stufe; wächst nur und bleibt beim Aufstieg; fehlt, wenn keine. */
@@ -1375,4 +1377,75 @@ export function canShareMartin(state: BrezelbachState, now: number): boolean {
 export function shareMartin(state: BrezelbachState, deviceId: string, now: number): BrezelbachState {
   if (!canShareMartin(state, now)) return state;
   return startGuildDay(awardFestItem(state, deviceId, 'martin', 6), deviceId, 'monastery', now);
+}
+
+/* ---------- Warteschlange des Entdeckungsbaums (#954) ---------- */
+
+/** So viele Entdeckungen passen in die Warteschlange. */
+export const QUEUE_MAX = 8;
+
+/** Die Warteschlange (die jüngste über alle Geräte), ohne Fertiges, Doppeltes und Unbekanntes. */
+export function researchQueue(state: BrezelbachState): string[] {
+  let best: { ids: string[]; at: number } | undefined;
+  for (const l of allLedgers(state)) if (l.queue && (!best || l.queue.at > best.at)) best = l.queue;
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const id of best?.ids ?? []) {
+    const d = discoveryById(id);
+    if (!d || seen.has(id) || discoveryStatus(state, id)?.done) continue;
+    seen.add(id);
+    out.push(id);
+    if (out.length >= QUEUE_MAX) break;
+  }
+  return out;
+}
+
+/** Setzt die Warteschlange (nur gültige, eindeutige Kennungen, höchstens `QUEUE_MAX`). */
+export function setResearchQueue(state: BrezelbachState, deviceId: string, ids: readonly string[], now: number): BrezelbachState {
+  const clean = [...new Set(ids)].filter((id) => discoveryById(id)).slice(0, QUEUE_MAX);
+  const { next, ledger } = withLedger(state, deviceId);
+  const at = Math.max(now, ...allLedgers(state).map((l) => (l.queue?.at ?? 0) + 1));
+  ledger.queue = { ids: clean, at };
+  return next;
+}
+
+/** Hängt eine Entdeckung hinten an (oder nimmt sie wieder heraus, wenn sie schon vorgemerkt ist). */
+export function toggleQueued(state: BrezelbachState, deviceId: string, id: string, now: number): BrezelbachState {
+  const queue = researchQueue(state);
+  if (!discoveryById(id) || discoveryStatus(state, id)?.done) return state;
+  return setResearchQueue(state, deviceId, queue.includes(id) ? queue.filter((q) => q !== id) : [...queue, id], now);
+}
+
+/**
+ * Arbeitet die Warteschlange ab: Von vorn wird jede Entdeckung gemacht, deren Voraussetzungen, Tor und Wissen stimmen.
+ * Fehlt nur das Wissen, wartet die Schlange an dieser Stelle (der Balken füllt sich); fehlt eine Voraussetzung oder ein Tor,
+ * bleibt der Eintrag stehen und die nächste kommt an die Reihe. Nichts verfällt, das Wissen bleibt im Vorrat.
+ */
+export function processResearch(state: BrezelbachState, deviceId: string, now: number): BrezelbachState {
+  let next = state;
+  let queue = researchQueue(next);
+  for (let guard = 0; guard < QUEUE_MAX * 2 && queue.length > 0; guard += 1) {
+    const front = queue.find((id) => {
+      const st = discoveryStatus(next, id)!;
+      return st.missingRequires.length === 0 && st.gate === null;
+    });
+    if (front === undefined) break;
+    const st = discoveryStatus(next, front)!;
+    if (st.short) break;
+    next = discover(next, deviceId, front);
+    // Wiederholbare bleiben nicht in der Schlange: eine Stufe je Eintrag.
+    queue = queue.filter((id) => id !== front);
+    next = setResearchQueue(next, deviceId, queue, now);
+    queue = researchQueue(next);
+  }
+  return next;
+}
+
+/** Wie weit der Balken der vordersten abarbeitbaren Entdeckung ist (0..1), samt ihrer Kennung; `null` bei leerer Schlange. */
+export function queueProgress(state: BrezelbachState): { id: string; share: number } | null {
+  for (const id of researchQueue(state)) {
+    const st = discoveryStatus(state, id)!;
+    if (st.missingRequires.length === 0 && st.gate === null) return { id, share: Math.max(0, Math.min(1, knowledgeBalance(state) / st.cost)) };
+  }
+  return null;
 }

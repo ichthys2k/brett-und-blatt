@@ -77,6 +77,10 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
     if (name !== null) ledger.bakery = { name, at: amount(raw.bakery.at) };
   }
   if (count(raw.bookStamps) > 0) ledger.bookStamps = Math.min(100_000, count(raw.bookStamps));
+  if (isRecord(raw.queue) && Array.isArray(raw.queue.ids) && amount(raw.queue.at) > 0) {
+    const ids = [...new Set(raw.queue.ids.filter((id): id is string => typeof id === 'string' && isDiscoveryId(id)))].slice(0, 8);
+    ledger.queue = { ids, at: amount(raw.queue.at) };
+  }
   if (amount(raw.born) > 0) ledger.born = amount(raw.born);
   if (isRecord(raw.fest)) {
     const fest: Partial<Record<FestId, number>> = {};
