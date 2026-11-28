@@ -6,7 +6,7 @@
  * auf den Platz der anderen Person gedreht.
  */
 import { useFrame, useThree } from '@react-three/fiber';
-import { Suspense, lazy, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Quaternion, Vector3, type Group, type Mesh } from 'three';
 import type { PeerMesh, Pose7, RemotePose } from '../peers';
 import { presence, type Held } from '../presence';
@@ -17,6 +17,9 @@ import { EMOTE_CLIP } from '../controller-fingers';
 import { PHRASE_TEXT } from '../catalog';
 import { tableFrame, worldToTable } from '../table-frame';
 import type { AvatarInput } from './Avatar';
+/** Kopf jeder Figur in Weltkoordinaten (für die Stimmen im Raum, T6); Eintrag verschwindet mit der Figur. */
+export const remoteHeads = new Map<string, [number, number, number]>();
+
 // Figuren samt GLTF-Lader erst laden, wenn jemand in der Taverne ist (hält das Hauptpaket klein).
 const Avatar = lazy(() => import('./Avatar').then((m) => ({ default: m.Avatar })));
 import { figureFor, isFigure } from '../figures';
@@ -118,18 +121,20 @@ function transform(pose: Pose7, angle: number, outP: Vector3, outQ: Quaternion):
   outQ.setFromAxisAngle(new Vector3(0, 1, 0), angle).multiply(new Quaternion(pose[3], pose[4], pose[5], pose[6]));
 }
 
-function Figure({ pose, angle, info, memberId, signals }: { pose: () => RemotePose | undefined; angle: number; info: SeatInfo | undefined; memberId: string; signals: Signal[] }) {
+function Figure({ pose, angle, info, memberId, signals, voiceLevel }: { pose: () => RemotePose | undefined; angle: number; info: SeatInfo | undefined; memberId: string; signals: Signal[]; voiceLevel?: (memberId: string) => number }) {
   // Gesten (T5): jüngste Reaktion dieser Person → Bewegung des Avatars und schwebendes Emoji.
   const own = signals.filter((s) => s.from === memberId);
   const latest = [...own].reverse().find((s) => s.kind === 'react');
   const emote = latest && EMOTE_CLIP[latest.value] ? { clip: EMOTE_CLIP[latest.value]!, at: latest.at } : null;
+  const worldHead = useMemo(() => new Vector3(), []);
+  useEffect(() => () => void remoteHeads.delete(memberId), [memberId]);
   // Figur kommt mit dem ersten Paket; ändert sie sich, wird neu gezeichnet.
   const [figure, setFigure] = useState<string | null>(() => pose()?.figure ?? null);
   // Eingabe für den Avatar: geglätteter Kopf, Hände (nur Brille) und Sitzen, im selben System wie die Figur.
   const avatarInput = (): AvatarInput | null => {
     const current = pose();
     if (!current || !head.current) return null;
-    return { head: head.current.position, headQuat: head.current.quaternion, left: current.left && left.current?.visible ? left.current.position : null, right: current.right && right.current?.visible ? right.current.position : null, seated: Boolean(current.seated), emote };
+    return { head: head.current.position, headQuat: head.current.quaternion, left: current.left && left.current?.visible ? left.current.position : null, right: current.right && right.current?.visible ? right.current.position : null, seated: Boolean(current.seated), emote, talk: voiceLevel?.(memberId) ?? 0 };
   };
   const head = useRef<Group>(null);
   const chest = useRef<Group>(null);
@@ -151,6 +156,8 @@ function Figure({ pose, angle, info, memberId, signals }: { pose: () => RemotePo
     const k = Math.min(1, delta * 12);
     head.current.position.lerp(t.p, k);
     head.current.quaternion.slerp(t.q, k);
+    head.current.getWorldPosition(worldHead);
+    remoteHeads.set(memberId, [worldHead.x, worldHead.y, worldHead.z]);
     // Körper und Brustschild folgen dem Kopf, bleiben aber aufrecht und schauen nur in Blickrichtung.
     const yaw = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.atan2(2 * (t.q.w * t.q.y + t.q.x * t.q.z), 1 - 2 * (t.q.y * t.q.y + t.q.x * t.q.x)));
     if (chest.current) {
@@ -258,14 +265,14 @@ function Figure({ pose, angle, info, memberId, signals }: { pose: () => RemotePo
 }
 
 /** Alle anderen Brillen mit frischer Pose als Figur. */
-export function Figures({ mesh, members, seatOf, mySeatBase, count, infos, signals = [] }: { mesh: PeerMesh; members: string[]; seatOf: (memberId: string) => number | null; mySeatBase: number; count: number; infos: SeatInfo[]; signals?: Signal[] }) {
+export function Figures({ mesh, members, seatOf, mySeatBase, count, infos, signals = [], voiceLevel }: { mesh: PeerMesh; members: string[]; seatOf: (memberId: string) => number | null; mySeatBase: number; count: number; infos: SeatInfo[]; signals?: Signal[]; voiceLevel?: (memberId: string) => number }) {
   // Die Bewegung läuft in useFrame; welche Figuren es gibt, entscheidet die Szene (frische Posen).
   return (
     <group>
       {members.map((id) => {
         const base = seatOf(id) ?? 0;
         const angle = count > 0 ? (((base - mySeatBase + count) % count) * 2 * Math.PI) / count : 0;
-        return <Figure key={id} memberId={id} signals={signals} pose={() => mesh.poses.get(id)} angle={angle} info={infos.find((s) => s.memberId === id)} />;
+        return <Figure key={id} memberId={id} signals={signals} voiceLevel={voiceLevel} pose={() => mesh.poses.get(id)} angle={angle} info={infos.find((s) => s.memberId === id)} />;
       })}
     </group>
   );

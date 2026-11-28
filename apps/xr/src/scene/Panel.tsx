@@ -20,7 +20,7 @@ import { fanMode, onFanModeChange, setFanMode } from '../hand-fan';
 import { gesturesEnabled, onGesturesChange, setGesturesEnabled } from '../gestures';
 import { onTableLockedChange, setTableLocked, tableLocked } from '../table-grab';
 import { QrPlate } from './QrPlate';
-import { getHandedness, getPosture, isCollapsed, getMoveMode, getTurnMode, goHome, isAmbienceOn, isPerfShown, isVignetteOn, isWristMenuOn, onPanelCommand, onUiStateChange, setCollapsed, setHandedness, setAmbience, setMoveMode, setPerfShown, setPosture, setTurnMode, setVignette, setWristMenu } from '../ui-state';
+import { getHandedness, getPosture, isCollapsed, getMoveMode, getTurnMode, goHome, isAmbienceOn, isTableTalk, isPerfShown, isVignetteOn, isWristMenuOn, onPanelCommand, onUiStateChange, setCollapsed, setHandedness, setAmbience, setMoveMode, setPerfShown, setPosture, setTableTalk, setTurnMode, setVignette, setWristMenu } from '../ui-state';
 import { getVolume, onVolumeChange, setVolume } from '../sound';
 
 const PAGE = 6;
@@ -163,6 +163,8 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
         { label: voice.muted ? '🎙 Mikro an' : '🔇 Stumm', press: () => voice.mute(!voice.muted), active: voice.muted },
         { label: 'Aussteigen', press: voice.leave },
       ]);
+      // Tischgespräch (T6): andere Tische nur als Murmeln.
+      rows.push([{ label: isTableTalk() ? '🗣 Nur mein Tisch' : '🗣 Ganzer Raum', press: () => setTableTalk(!isTableTalk()), active: isTableTalk() }]);
       // Melden trifft eine Person: erst antippen, dann bestätigen.
       for (const m of voice.others) {
         rows.push([

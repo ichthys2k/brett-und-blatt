@@ -16,7 +16,7 @@ import { TouchSticks } from './TouchSticks';
 import { GestureWheel } from './GestureWheel';
 import { FIGURES, figureFor, figurePreview, isFigure } from './figures';
 import { presence } from './presence';
-import { goHome } from './ui-state';
+import { goHome, isTableTalk, onUiStateChange, setTableTalk } from './ui-state';
 import type { VoiceControls } from './scene/Panel';
 import { placeOf, play, soundsFor, unlockAudio } from './sound';
 import { PeerMesh } from './peers';
@@ -44,6 +44,8 @@ function codeFromHash(): string | null {
 export function App() {
   const server = useMemo(serverUrl, []);
   const [profile, setProfile] = useState(loadProfile);
+  const [tableTalk, setTableTalkView] = useState(isTableTalk);
+  useEffect(() => onUiStateChange(() => setTableTalkView(isTableTalk())), []);
   // Figur des Avatars (T4): gewählt oder fest aus der Gerätekennung; geht über den Datenkanal an die anderen.
   const myFigure = isFigure(profile.figure) ? profile.figure : figureFor(profile.token);
   presence.figure = myFigure;
@@ -310,6 +312,9 @@ export function App() {
                   Aussteigen
                 </button>
               </p>
+              <label>
+                <input type="checkbox" checked={tableTalk} onChange={(e) => setTableTalk(e.target.checked)} /> Tischgespräch: andere Tische nur leise
+              </label>
               <ul className="xr-seats">
                 {voiceMembers.map((m) => (
                   <li key={m.id}>
