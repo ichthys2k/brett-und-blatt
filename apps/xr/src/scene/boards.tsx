@@ -1,5 +1,6 @@
 /**
- * Die drei Spiele mit 3D-Figuren (#339): Tic-Tac-Toe, Vier in einer Reihe und Schach.
+ * Schach mit 3D-Figuren (#339) und gemeinsame Bausteine der handgebauten Bretter. Tic-Tac-Toe und
+ * Vier in einer Reihe kommen seit S1 (#964) aus dem Tisch-Baukasten (`BaukastenTable.tsx`).
  * Ohne Regeln: Gezeigt wird die Sicht (`view`), anklickbar sind nur Ziele aus `legalMoves`,
  * und geschickt wird immer der passende Eintrag aus `legalMoves` selbst.
  */
@@ -10,7 +11,7 @@ import { GOLD } from './text';
 import { Knockable } from './Knockable';
 import { Button3D } from './ui3d';
 import { pulse } from '../haptics';
-import { Bowl, movesFor, useGrab } from './grab';
+import { movesFor, useGrab } from './grab';
 
 export interface BoardProps {
   game: GameMessage;
@@ -20,20 +21,15 @@ export interface BoardProps {
 const TOP = TABLE_CENTER[1] + 0.002;
 const IVORY = '#efe3c8';
 const EBONY = '#2b1b10';
-const RED = '#a32a1c';
-const YELLOW = '#e6b450';
 
 /** Indizes der Züge, die ein Brett selbst anbietet; der Rest kommt ins 2D-Fenster. */
 export function boardMoveIndexes(gameId: string, moves: unknown[]): Set<number> {
   const handled = new Set<number>();
   moves.forEach((m, i) => {
     const t = (m as { type?: string; t?: string }).type ?? (m as { t?: string }).t;
-    if (gameId === 'tic-tac-toe' && t === 'place') handled.add(i);
-    if (gameId === 'four-in-a-row' && (t === 'drop' || t === 'pop')) handled.add(i);
     if (gameId === 'chess' && t === 'move') handled.add(i);
     if ((gameId === 'reversi' || gameId === 'gomoku' || gameId === 'go') && t === 'place') handled.add(i);
     if (gameId === 'checkers' && t === 'move') handled.add(i);
-    if (gameId === 'mill' && (t === 'place' || t === 'move')) handled.add(i);
     if (gameId === 'ultimate-tic-tac-toe' && t === 'place') handled.add(i);
     if (gameId === 'factor-grid' && t === 'pick') handled.add(i);
     if (gameId === 'battleship' && t === 'shoot') handled.add(i);
@@ -95,220 +91,6 @@ export function Plate({ size, children, color = '#7a5230' }: { size: [number, nu
       </mesh>
       {children}
     </group>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Tic-Tac-Toe
-
-interface TicTacToeView {
-  board: (number | null)[];
-  winLine: number[] | null;
-}
-
-export function TicTacToeBoard({ game, onMove }: BoardProps) {
-  const view = game.view as TicTacToeView;
-  const step = 0.12;
-  const at = (cell: number): [number, number] => [((cell % 3) - 1) * step, (Math.floor(cell / 3) - 1) * step];
-  const moves = game.legalMoves as { type: string; cell: number }[];
-  const win = new Set(view.winLine ?? []);
-  const places = moves.flatMap((move, i) => (move.type === 'place' ? [{ move, i }] : []));
-  const bowlZ = 0.27;
-  const grab = useGrab<string>({
-    size: 0.4,
-    radius: 0.05,
-    targets: () => places.map((p) => ({ id: p.move.cell, x: at(p.move.cell)[0], z: at(p.move.cell)[1] })),
-    onDrop: (_, to) => {
-      const hit = places.find((p) => p.move.cell === to);
-      if (hit) onMove(hit.move);
-    },
-  });
-  const mark = (seat: number | null, x: number, z: number, y: number) =>
-    seat === 0 ? (
-      <group position={[x, y, z]} rotation={[0, Math.PI / 4, 0]}>
-        <mesh>
-          <boxGeometry args={[0.09, 0.02, 0.018]} />
-          <meshStandardMaterial color={RED} />
-        </mesh>
-        <mesh>
-          <boxGeometry args={[0.018, 0.02, 0.09]} />
-          <meshStandardMaterial color={RED} />
-        </mesh>
-      </group>
-    ) : (
-      <mesh position={[x, y, z]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.035, 0.009, 12, 32]} />
-        <meshStandardMaterial color="#2f5d3a" />
-      </mesh>
-    );
-  return (
-    <Plate size={[0.4, 0.4]}>
-      {places.length > 0 && game.yourSeat !== null && (
-        <Bowl x={0} z={bowlZ} onGrab={(e) => grab.begin('bowl', 0, bowlZ, e)}>
-          {grab.held === null && mark(game.yourSeat, 0, 0, 0.04)}
-        </Bowl>
-      )}
-      {grab.held && mark(game.yourSeat, grab.held.x, grab.held.z, 0.07)}
-      {grab.layer}
-      {[-0.5, 0.5].map((k) => (
-        <group key={k}>
-          <mesh position={[k * step, 0.018, 0]}>
-            <boxGeometry args={[0.008, 0.004, 0.36]} />
-            <meshStandardMaterial color="#2f1f12" />
-          </mesh>
-          <mesh position={[0, 0.018, k * step]}>
-            <boxGeometry args={[0.36, 0.004, 0.008]} />
-            <meshStandardMaterial color="#2f1f12" />
-          </mesh>
-        </group>
-      ))}
-      {view.board.map((seat, cell) => {
-        if (seat === null) return null;
-        const [x, z] = at(cell);
-        const color = win.has(cell) ? GOLD : seat === 0 ? RED : '#2f5d3a';
-        return (
-          <Knockable key={cell} id={`ttt-${cell}-${seat}`}>
-            {seat === 0 ? (
-              <group position={[x, 0.03, z]} rotation={[0, Math.PI / 4, 0]}>
-                <mesh>
-                  <boxGeometry args={[0.09, 0.02, 0.018]} />
-                  <meshStandardMaterial color={color} />
-                </mesh>
-                <mesh>
-                  <boxGeometry args={[0.018, 0.02, 0.09]} />
-                  <meshStandardMaterial color={color} />
-                </mesh>
-              </group>
-            ) : (
-              <mesh position={[x, 0.03, z]} rotation={[Math.PI / 2, 0, 0]}>
-                <torusGeometry args={[0.035, 0.009, 12, 32]} />
-                <meshStandardMaterial color={color} />
-              </mesh>
-            )}
-          </Knockable>
-        );
-      })}
-      {moves.map((move, i) =>
-        move.type === 'place' ? <Target key={i} position={[at(move.cell)[0], 0.02, at(move.cell)[1]]} size={0.04} onPress={() => onMove(move)} label={game.moveLabels?.[i]} /> : null,
-      )}
-    </Plate>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Vier in einer Reihe: ein aufrechtes Gestell, Spalten zum Antippen
-
-interface FourInARowView {
-  cols: number;
-  rows: number;
-  cells: (number | null)[];
-  winLines: number[][];
-  popOut: boolean;
-}
-
-export function FourInARowBoard({ game, onMove }: BoardProps) {
-  const view = game.view as FourInARowView;
-  const s = 0.055;
-  const width = view.cols * s;
-  const height = view.rows * s;
-  const moves = game.legalMoves as { type: 'drop' | 'pop'; column: number }[];
-  const win = new Set(view.winLines.flat());
-  const colX = (col: number) => (col - (view.cols - 1) / 2) * s;
-  const base = TOP + 0.03;
-  // Greifen: Scheibe oben über dem Gestell nehmen, über einer Spalte loslassen (#383).
-  const drops = moves.flatMap((move) => (move.type === 'drop' ? [move] : []));
-  const discY = base + height + 0.06;
-  const grab = useGrab<string>({
-    size: Math.max(width, height) + 0.1,
-    plane: 'wall',
-    wallCenterY: base + height / 2,
-    alongX: true,
-    radius: s * 0.55,
-    targets: () => drops.map((m) => ({ id: m.column, x: colX(m.column), z: 0 })),
-    onDrop: (_, to) => {
-      const hit = drops.find((m) => m.column === to);
-      if (hit) onMove(hit);
-    },
-  });
-  const disc = (x: number, y: number, glow = false) => (
-    <mesh position={[x, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
-      <cylinderGeometry args={[s * 0.42, s * 0.42, 0.012, 24]} />
-      <meshStandardMaterial color={game.yourSeat === 0 ? RED : YELLOW} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.5 : 0} />
-    </mesh>
-  );
-  return (
-    <group position={[TABLE_CENTER[0], 0, TABLE_CENTER[2] - 0.05]}>
-      {drops.length > 0 && game.yourSeat !== null && (
-        <group
-          onPointerDown={(e) => {
-            e.stopPropagation();
-            grab.begin('disc', 0, discY, e);
-          }}
-        >
-          {grab.held === null && disc(0, discY)}
-          <mesh position={[0, discY, 0]} visible={false}>
-            <boxGeometry args={[s, s, 0.03]} />
-          </mesh>
-        </group>
-      )}
-      {grab.held && disc(grab.held.x, grab.held.z, true)}
-      {grab.layer}
-      {/* Gestell: Rückwand und Füße */}
-      <mesh position={[0, base + height / 2, -0.012]}>
-        <boxGeometry args={[width + 0.03, height + 0.03, 0.008]} />
-        <meshStandardMaterial color="#3f2a18" />
-      </mesh>
-      <mesh position={[0, TOP + 0.015, 0]}>
-        <boxGeometry args={[width + 0.08, 0.03, 0.08]} />
-        <meshStandardMaterial color="#5a3b22" />
-      </mesh>
-      {view.cells.map((seat, index) => {
-        const col = Math.floor(index / view.rows);
-        const row = index % view.rows;
-        const pos: [number, number, number] = [colX(col), base + (row + 0.5) * s, 0];
-        const disc = (
-          <mesh position={pos} rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[s * 0.42, s * 0.42, 0.012, 24]} />
-            {seat === null ? (
-              <meshStandardMaterial color="#1d1510" />
-            ) : (
-              <meshStandardMaterial color={seat === 0 ? RED : YELLOW} emissive={win.has(index) ? GOLD : '#000000'} emissiveIntensity={win.has(index) ? 0.6 : 0} />
-            )}
-          </mesh>
-        );
-        // Nur echte Scheiben lassen sich herausschlagen (T7), die dunklen Löcher bleiben.
-        return seat === null ? <group key={index}>{disc}</group> : <Knockable key={index} id={`vier-${index}-${seat}`}>{disc}</Knockable>;
-      })}
-      {moves.map((move, i) =>
-        move.type === 'drop' ? (
-          <ColumnTarget key={`d${i}`} x={colX(move.column)} y={base + height / 2} width={s} height={height} onPress={() => onMove(move)} />
-        ) : (
-          <Button3D key={`p${i}`} label="⤓" position={[colX(move.column), TOP + 0.045, 0.05]} rotation={[-Math.PI / 3, 0, 0]} width={s * 0.9} height={0.035} onPress={() => onMove(move)} />
-        ),
-      )}
-    </group>
-  );
-}
-
-function ColumnTarget({ x, y, width, height, onPress }: { x: number; y: number; width: number; height: number; onPress: () => void }) {
-  const [hover, setHover] = useState(false);
-  return (
-    <mesh
-      position={[x, y, 0.012]}
-      onClick={(e) => {
-        e.stopPropagation();
-        onPress();
-      }}
-      onPointerOver={(e) => {
-        e.stopPropagation();
-        setHover(true);
-        pulse('hover');
-      }}
-      onPointerOut={() => setHover(false)}
-    >
-      <boxGeometry args={[width * 0.95, height, 0.02]} />
-      <meshBasicMaterial color={GOLD} transparent opacity={hover ? 0.3 : 0.06} depthWrite={false} toneMapped={false} />
-    </mesh>
   );
 }
 

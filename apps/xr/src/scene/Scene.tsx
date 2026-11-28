@@ -9,8 +9,10 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Vector3, type Group } from 'three';
 import { isBoardGame } from '../catalog';
 import type { Signal } from '../net';
-import { ChessBoard, FourInARowBoard, TicTacToeBoard, boardMoveIndexes } from './boards';
-import { CheckersBoard, GoBoard, GomokuBoard, MillBoard, ReversiBoard } from './boards2';
+import { ChessBoard, boardMoveIndexes } from './boards';
+import { BaukastenTable } from './BaukastenTable';
+import { hasTable, tableFor } from '../tables';
+import { CheckersBoard, GoBoard, GomokuBoard, ReversiBoard } from './boards2';
 import { BattleshipBoard, ChineseCheckersBoard, FactorGridBoard, FourPlayerChessBoard, LudoBoard, UltimateTicTacToeBoard } from './boards3';
 import { ColorShapeBoard, DominoBoard, GrafschaftBoard, WordGridBoard } from './boards4';
 import { KniffelBoard, LowFlightBoard, MaexleBoard, PairsBoard, Tafel } from './boards5';
@@ -633,7 +635,8 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
   const boardMoves = useMemo(
     () => {
       if (!game) return new Set<number>();
-      const handled = isBoardGame(game.gameId) ? boardMoveIndexes(game.gameId, game.legalMoves) : isCardGame(game.gameId) ? cardMoveIndexes(game.legalMoves) : new Set<number>();
+      const table = tableFor(game);
+      const handled = table ? new Set(table.actions.map((a) => a.move)) : isBoardGame(game.gameId) ? boardMoveIndexes(game.gameId, game.legalMoves) : isCardGame(game.gameId) ? cardMoveIndexes(game.legalMoves) : new Set<number>();
       // Beispielzüge zu Spielen mit eigener Eingabe (#358) stehen nicht im Fenster.
       for (const i of hiddenMoveIndexes(game)) handled.add(i);
       return handled;
@@ -713,11 +716,10 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
         {mesh && <PoseSender mesh={mesh} xrMembers={xrMembers} sendRoomPose={(head) => send({ type: 'pose', head })} origin={origin} scale={scale} />}
         {mesh && <Figures mesh={mesh} members={figures} seatOf={seatOf} mySeatBase={myBase} count={seatCount} infos={seats} signals={signals} bubble={bubble} voiceLevel={(id) => voiceChat?.level(id) ?? 0} />}
         {shown && (CAPTURED_GAMES as readonly string[]).includes(shown.gameId) && <CapturedTray game={shown} />}
-        {shown?.gameId === 'tic-tac-toe' && <TicTacToeBoard game={shown} onMove={moveByValue} />}
-        {shown?.gameId === 'four-in-a-row' && <FourInARowBoard game={shown} onMove={moveByValue} />}
+        {/* Tisch-Baukasten (S1, #964): Tic-Tac-Toe, Vier in einer Reihe, Mühle */}
+        {shown && hasTable(shown.gameId) && <BaukastenTable key={`${shown.gameId}-${shown.round}`} game={shown} onMove={moveByValue} />}
         {shown?.gameId === 'chess' && <ChessBoard key={`${shown.round}`} game={shown} onMove={moveByValue} />}
         {shown?.gameId === 'checkers' && <CheckersBoard key={`${shown.round}`} game={shown} onMove={moveByValue} />}
-        {shown?.gameId === 'mill' && <MillBoard key={`${shown.round}-${shown.version}`} game={shown} onMove={moveByValue} />}
         {shown?.gameId === 'reversi' && <ReversiBoard game={shown} onMove={moveByValue} />}
         {shown?.gameId === 'gomoku' && <GomokuBoard game={shown} onMove={moveByValue} />}
         {shown?.gameId === 'go' && <GoBoard game={shown} onMove={moveByValue} />}

@@ -1,0 +1,137 @@
+/**
+ * Vertragsprüfung der Tischbeschreibung (Tisch-Baukasten S1, #964): In Zufallspartien wird für
+ * jeden Platz am Zug aus Sicht und erlaubten Zügen der Tisch gebaut und geprüft:
+ * - jede Handlung gehört zu genau einem Zug, jeder Zug hat (sofern nicht ausgenommen) eine Handlung;
+ * - Wege sind eindeutig, keiner ist Anfang eines anderen;
+ * - Antippen entlang des Wegs führt genau zu diesem Zug, auch mit übersprungenem Vorrat;
+ * - Stellen und Objekte verweisen auf vorhandene Zonen, Objekt-Kennungen sind eindeutig;
+ * - der Tisch ist reines JSON und hängt nur an der Sicht (nichts Verdecktes).
+ */
+import { canonicalJson } from '../canonical';
+import { Rng } from '../random';
+import { select, actionsFrom } from '../table/select';
+import { spotKey, type Spot, type TableOf, type TableSpec, type Zone } from '../table/types';
+import { resolveOptions } from '../module-helpers';
+import type { AnyGameModule, Options } from '../types';
+import type { ContractCheck } from './contract';
+
+export interface TableContractOptions {
+  /** Züge, die bewusst nicht auf dem Tisch liegen (Passen, Aufgeben …): true = ausgenommen. */
+  offTable?: (move: unknown) => boolean;
+  randomGames?: number;
+  seatCounts?: number[];
+  maxMoves?: number;
+  seed?: string;
+  options?: Options;
+}
+
+function fail(message: string): never {
+  throw new Error(message);
+}
+
+function spotSize(zone: Zone): number {
+  switch (zone.kind) {
+    case 'grid':
+      return zone.cols * zone.rows;
+    case 'points':
+      return zone.points.length;
+    case 'rack':
+      return zone.cols * zone.rows;
+    case 'supply':
+      return Number.MAX_SAFE_INTEGER;
+    case 'buttons':
+      return zone.buttons.length;
+  }
+}
+
+/** Prüft eine einzelne Tischbeschreibung gegen die erlaubten Züge. */
+export function checkTable(spec: TableSpec, moves: readonly unknown[], offTable: (move: unknown) => boolean = () => false, where = ''): void {
+  const at = where ? ` (${where})` : '';
+  if (canonicalJson(JSON.parse(JSON.stringify(spec))) !== canonicalJson(spec)) fail(`Tisch ist kein reines JSON${at}`);
+  const zones = new Map(spec.zones.map((z) => [z.id, z]));
+  if (zones.size !== spec.zones.length) fail(`Zonen-Kennungen doppelt${at}`);
+  const supplies = new Set(spec.zones.filter((z) => z.kind === 'supply').map((z) => z.id));
+  const validSpot = (s: Spot, what: string) => {
+    const zone = zones.get(s.zone) ?? fail(`${what}: unbekannte Zone ${s.zone}${at}`);
+    const limit = zone.kind === 'rack' && what.startsWith('Handlung') ? zone.cols : spotSize(zone);
+    if (!Number.isInteger(s.at) || s.at < 0 || s.at >= limit) fail(`${what}: Stelle ${spotKey(s)} außerhalb der Zone${at}`);
+  };
+  const ids = new Set<string>();
+  for (const o of spec.objects) {
+    if (ids.has(o.id)) fail(`Objekt-Kennung doppelt: ${o.id}${at}`);
+    ids.add(o.id);
+    validSpot(o.spot, `Objekt ${o.id}`);
+  }
+  const used = new Set<number>();
+  const paths = new Set<string>();
+  for (const a of spec.actions) {
+    if (!Number.isInteger(a.move) || a.move < 0 || a.move >= moves.length) fail(`Handlung zeigt auf keinen Zug (${a.move})${at}`);
+    if (used.has(a.move)) fail(`Zug ${a.move} hat mehrere Handlungen${at}`);
+    used.add(a.move);
+    if (a.path.length === 0) fail(`Handlung ohne Weg (Zug ${a.move})${at}`);
+    a.path.forEach((s, i) => validSpot(s, `Handlung ${a.move}, Schritt ${i + 1}`));
+    const key = a.path.map(spotKey).join('>');
+    if (paths.has(key)) fail(`Weg doppelt: ${key}${at}`);
+    paths.add(key);
+  }
+  for (const a of spec.actions) {
+    const longer = actionsFrom(spec.actions, a.path).filter((b) => b !== a);
+    if (longer.length > 0) fail(`Weg ${a.path.map(spotKey).join('>')} ist Anfang eines anderen${at}`);
+    // Schritt für Schritt antippen führt genau zu diesem Zug.
+    let path: Spot[] = [];
+    for (const [i, s] of a.path.entries()) {
+      const r = select(spec.actions, path, s, supplies);
+      if (i === a.path.length - 1) {
+        if (r.kind !== 'move' || r.action !== a) fail(`Antippen von ${a.path.map(spotKey).join('>')} ergibt nicht Zug ${a.move}${at}`);
+      } else if (r.kind !== 'more') fail(`Antippen bricht bei Schritt ${i + 1} ab (Zug ${a.move})${at}`);
+      else path = r.path;
+    }
+  }
+  moves.forEach((m, i) => {
+    if (!used.has(i) && !offTable(m)) fail(`Zug ${i} (${JSON.stringify(m)}) liegt nicht auf dem Tisch${at}`);
+  });
+}
+
+/** Prüfungen für `for (const check of tableContractChecks(modul, tisch)) it(check.name, check.run)`. */
+export function tableContractChecks(module: AnyGameModule, table: TableOf, options: TableContractOptions = {}): ContractCheck[] {
+  const seatCounts = options.seatCounts ?? [module.info.players.min];
+  const games = options.randomGames ?? 12;
+  const maxMoves = options.maxMoves ?? 400;
+  const opts = resolveOptions(module, options.options ?? {});
+  return [
+    {
+      name: 'Tisch: jede Handlung ist genau ein Zug, Wege sind eindeutig, nichts außerhalb der Sicht',
+      run() {
+        for (const seats of seatCounts) {
+          for (let g = 0; g < games; g++) {
+            const seed = `${options.seed ?? 'tisch'}/${seats}/${g}`;
+            const rng = Rng.fromSeed(seed, 'tischzüge');
+            let state = module.setup(seats, opts, seed);
+            for (let step = 0; step < maxMoves && !module.result(state); step++) {
+              const actors = module.currentPlayers(state);
+              for (const actor of actors) {
+                if (actor === 'system') continue;
+                const view = module.playerView(state, actor);
+                const moves = module.legalMoves(state, actor);
+                const spec = table(view, moves, actor);
+                checkTable(spec, moves, options.offTable, `${seed}, Zug ${step}, Platz ${actor}`);
+                // Nur die Sicht zählt: gleiche Sicht und Züge ergeben denselben Tisch.
+                if (canonicalJson(table(JSON.parse(JSON.stringify(view)), moves, actor)) !== canonicalJson(spec)) fail('Tisch hängt nicht nur an Sicht und Zügen');
+              }
+              // Wer nicht am Zug ist, bekommt einen Tisch ohne Handlungen.
+              for (let seat = 0; seat < seats; seat++) {
+                if (actors.includes(seat)) continue;
+                const spec = table(module.playerView(state, seat), [], seat);
+                if (spec.actions.length > 0) fail(`Platz ${seat} ist nicht am Zug, hat aber Handlungen`);
+                checkTable(spec, [], options.offTable, `${seed}, Zug ${step}, Zuschauer ${seat}`);
+              }
+              const actor = rng.pick(actors);
+              const moves = module.legalMoves(state, actor);
+              state = module.applyMove(state, actor, actor === 'system' ? moves[0] : rng.pick(moves)).state;
+            }
+          }
+        }
+      },
+    },
+  ];
+}

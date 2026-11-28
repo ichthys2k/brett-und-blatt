@@ -6,6 +6,7 @@ packages:
   - packages/rtc
   - packages/brezelbach
   - packages/schach3d
+  - packages/tisch3d
   - packages/dice3d
   - packages/games/*
 allowBuilds:
