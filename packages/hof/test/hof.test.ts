@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STATIONS, collectStation, productStock, spendProduct, startStation, stationStatus, HOF_MARKS, HYBRIDS, PLANTS, RECIPES, hofMarks, canCook, cookRecipe, hofBoosts, isCooked, recipeById, PLOTS_START, WATER_PER_DAY, WATER_PER_GAME, albumCount, albumHas, createHof, cross, crossPreview, crossResult, dayKey, earnWater, harvest, isUnlocked, plotsAdjacent, unlockedPlants, mergeHof, plantById, plotStatus, sanitizeHof, sow, spendStock, stock, water, waterBalance, type HofState } from '../src';
+import { STATION_HELPERS, stationMs, STATIONS, collectStation, productStock, spendProduct, startStation, stationStatus, HOF_MARKS, HYBRIDS, PLANTS, RECIPES, hofMarks, canCook, cookRecipe, hofBoosts, isCooked, recipeById, PLOTS_START, WATER_PER_DAY, WATER_PER_GAME, albumCount, albumHas, createHof, cross, crossPreview, crossResult, dayKey, earnWater, harvest, isUnlocked, plotsAdjacent, unlockedPlants, mergeHof, plantById, plotStatus, sanitizeHof, sow, spendStock, stock, water, waterBalance, type HofState } from '../src';
 
 const NOW = new Date(2027, 4, 10, 12).getTime();
 const MIN = 60_000;
@@ -378,5 +378,30 @@ describe('Stationen: Mühle, Bienenhaus, Hühnerstall (H5)', () => {
     const dirty = sanitizeHof({ version: 1, devices: { a: { produced: { mehl: 2, unfug: 4 }, usedProducts: { mehl: -1 } } }, plots: {}, stations: { muehle: { startedAt: NOW, at: 3 }, unfug: { at: 1 } } });
     expect(dirty.devices.a!.produced).toEqual({ mehl: 2 });
     expect(Object.keys(dirty.stations!)).toEqual(['muehle']);
+  });
+});
+
+describe('Bewohner helfen auf dem Hof (H5b)', () => {
+  it('der eingezogene Helfer halbiert die Zeit seiner Station, die anderen nicht', () => {
+    for (const st of STATIONS) {
+      expect(stationMs(st.id)).toBe(st.ms);
+      expect(stationMs(st.id, [STATION_HELPERS[st.id].resident])).toBe(Math.round(st.ms / 2));
+      const others = Object.values(STATION_HELPERS).filter((h) => h.resident !== STATION_HELPERS[st.id].resident).map((h) => h.resident);
+      expect(stationMs(st.id, others)).toBe(st.ms);
+    }
+  });
+
+  it('mit Helfer ist ein Auftrag früher fertig, ohne Helfer nicht', () => {
+    const muehle = STATIONS.find((s) => s.id === 'muehle')!;
+    const s = startStation(withStock('weizen', 2), 'a', 'muehle', NOW, ['dachs']);
+    expect(stationStatus(s, 'muehle', NOW + muehle.ms / 2, ['dachs'])).toBe('done');
+    expect(stationStatus(s, 'muehle', NOW + muehle.ms / 2)).toBe('working');
+    expect(collectStation(s, 'a', 'muehle', NOW + muehle.ms / 2)).toBe(s);
+    expect(productStock(collectStation(s, 'a', 'muehle', NOW + muehle.ms / 2, ['dachs'])).mehl).toBe(muehle.out);
+  });
+
+  it('jeder Helfer ist ein Bewohner aus Brezelbach', () => {
+    const ids = ['dachs', 'igel', 'gans'];
+    for (const h of Object.values(STATION_HELPERS)) expect(ids).toContain(h.resident);
   });
 });

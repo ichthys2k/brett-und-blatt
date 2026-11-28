@@ -40,14 +40,31 @@ export const PRODUCTS: readonly { id: ProductId; name: string; emoji: string; te
 
 export const stationById = (id: unknown): Station | undefined => STATIONS.find((s) => s.id === id);
 
+/**
+ * Bewohner helfen auf dem Hof (H5b): Wer im Dorf eingezogen ist, macht „seine“ Station doppelt so schnell. Müller Dachs die Mühle,
+ * Imker Igel das Bienenhaus, Bäckerin Gans den Hühnerstall. Die Seite sagt, wer eingezogen ist (die Kennungen aus Brezelbach).
+ */
+export const STATION_HELPERS: Readonly<Record<StationId, { resident: string; name: string }>> = {
+  muehle: { resident: 'dachs', name: 'Müller Dachs' },
+  bienenhaus: { resident: 'igel', name: 'Imker Igel' },
+  huehnerstall: { resident: 'gans', name: 'Bäckerin Gans' },
+};
+
+/** Dauer eines Auftrags (ms) mit Hilfe der eingezogenen Bewohner. */
+export function stationMs(id: StationId, helpers: readonly string[] = []): number {
+  const st = stationById(id);
+  if (!st) return 0;
+  return helpers.includes(STATION_HELPERS[id].resident) ? Math.round(st.ms / 2) : st.ms;
+}
+
 export type StationStatus = 'idle' | 'working' | 'done';
 
 /** Zustand einer Station: frei, arbeitet noch oder fertig (der Auftrag wartet auf dich, er verfällt nie). */
-export function stationStatus(state: HofState, id: StationId, now: number): StationStatus {
+export function stationStatus(state: HofState, id: StationId, now: number, helpers: readonly string[] = []): StationStatus {
   const st = stationById(id);
   const job = state.stations?.[id];
   if (!st || !job || job.startedAt === undefined) return 'idle';
-  return now - job.startedAt >= st.ms ? 'done' : 'working';
+  return now - job.startedAt >= stationMs(id, helpers) ? 'done' : 'working';
 }
 
 /** Vorrat an Mehl, Honig und Eiern (geliefert minus verbraucht, über alle Geräte). */
@@ -63,9 +80,9 @@ export function productStock(state: HofState): Record<ProductId, number> {
 const nextAt = (state: HofState, now: number): number => Math.max(now, ...Object.values(state.stations ?? {}).map((j) => j.at + 1));
 
 /** Einen Auftrag starten: nur bei freier Station und wenn die Ernte reicht (sie wird verbraucht). */
-export function startStation(state: HofState, deviceId: string, id: StationId, now: number): HofState {
+export function startStation(state: HofState, deviceId: string, id: StationId, now: number, helpers: readonly string[] = []): HofState {
   const st = stationById(id);
-  if (!st || stationStatus(state, id, now) !== 'idle' || stock(state)[st.plant] < st.amount) return state;
+  if (!st || stationStatus(state, id, now, helpers) !== 'idle' || stock(state)[st.plant] < st.amount) return state;
   const spent = spendStock(state, deviceId, st.plant, st.amount);
   if (spent === state) return state;
   const { next } = withLedger(spent, deviceId);
@@ -74,9 +91,9 @@ export function startStation(state: HofState, deviceId: string, id: StationId, n
 }
 
 /** Fertiges abholen: das Produkt kommt in den Vorrat, die Station ist wieder frei. */
-export function collectStation(state: HofState, deviceId: string, id: StationId, now: number): HofState {
+export function collectStation(state: HofState, deviceId: string, id: StationId, now: number, helpers: readonly string[] = []): HofState {
   const st = stationById(id);
-  if (!st || stationStatus(state, id, now) !== 'done') return state;
+  if (!st || stationStatus(state, id, now, helpers) !== 'done') return state;
   const { next, ledger } = withLedger(state, deviceId);
   ledger.produced = { ...(ledger.produced ?? {}), [st.product]: (ledger.produced?.[st.product] ?? 0) + st.out };
   next.stations = { ...(next.stations ?? {}), [id]: { at: nextAt(state, now) } };

@@ -1,4 +1,6 @@
-import { PLANTS, PRODUCTS, RECIPES, STATIONS, WATER_PER_DAY, collectStation, productStock, recipeCoverage, startStation, stationStatus, albumCount, canCook, cookRecipe, isCooked, albumHas, cross, crossPreview, dayKey, harvest, isUnlocked, plantById, plotAt, plotCount, plotStatus, plotsAdjacent, sow, stock, unlockedPlants, water, waterBalance, waterToday, type HofState, type PlantId } from '@brett-und-blatt/hof';
+import { STATION_HELPERS, stationMs, PLANTS, PRODUCTS, RECIPES, STATIONS, WATER_PER_DAY, collectStation, productStock, recipeCoverage, startStation, stationStatus, albumCount, canCook, cookRecipe, isCooked, albumHas, cross, crossPreview, dayKey, harvest, isUnlocked, plantById, plotAt, plotCount, plotStatus, plotsAdjacent, sow, stock, unlockedPlants, water, waterBalance, waterToday, type HofState, type PlantId } from '@brett-und-blatt/hof';
+import { arrivedResidents } from '@brett-und-blatt/brezelbach';
+import { useBrezelbach } from '../../lib/brezelbachStore';
 import { KnsButton, KnsList, KnsListItem, KnsPage, KnsSection } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { loadHof, updateHof, useHof } from '../../lib/hofStore';
@@ -37,6 +39,7 @@ function plotText(state: HofState, index: number, now: number): { icon: string; 
 
 export function ConsoleHof() {
   const state = useHof();
+  const helpers = arrivedResidents(useBrezelbach());
   const [now, setNow] = useState(() => Date.now());
   const [chosen, setChosen] = useState<PlantId>('weizen');
   const [message, setMessage] = useState('');
@@ -108,7 +111,7 @@ export function ConsoleHof() {
   const stationAct = (id: (typeof STATIONS)[number]['id'], status: 'idle' | 'working' | 'done') => {
     const at = Date.now();
     const before = loadHof();
-    const after = status === 'done' ? collectStation(before, 'hof', id, at) : startStation(before, 'hof', id, at);
+    const after = status === 'done' ? collectStation(before, 'hof', id, at, helpers) : startStation(before, 'hof', id, at, helpers);
     if (after === before) return;
     updateHof(() => after);
     sound.play('poker-call');
@@ -204,11 +207,14 @@ export function ConsoleHof() {
       <KnsSection title="Stationen" hint={`Die Stationen machen aus Ernte Mehl, Honig und Eier. Ein Auftrag dauert seine Zeit und wartet danach beliebig lange. Mehl, Honig und Eier ersetzen beim Kochen fehlende Ernte. Im Lager: ${PRODUCTS.map((p) => `${p.emoji} ${products[p.id]}`).join(' · ')}.`}>
         <KnsList>
           {STATIONS.map((st) => {
-            const status = stationStatus(state, st.id, now);
+            const status = stationStatus(state, st.id, now, helpers);
+            const ms = stationMs(st.id, helpers);
+            const helper = STATION_HELPERS[st.id];
+            const helped = helpers.includes(helper.resident);
             const plant = PLANTS.find((p) => p.id === st.plant)!;
             const product = PRODUCTS.find((p) => p.id === st.product)!;
             const job = state.stations?.[st.id];
-            const left = status === 'working' ? Math.max(0, (job?.startedAt ?? now) + st.ms - now) : 0;
+            const left = status === 'working' ? Math.max(0, (job?.startedAt ?? now) + ms - now) : 0;
             const can = status === 'idle' && stored[st.plant] >= st.amount;
             return (
               <KnsListItem
@@ -216,7 +222,7 @@ export function ConsoleHof() {
                 focusId={`station:${st.id}`}
                 leading={st.emoji}
                 title={st.name}
-                meta={`${st.amount} × ${plant.name} werden zu ${st.out} × ${product.name} (${formatWait(st.ms)}). ${product.text}`}
+                meta={`${st.amount} × ${plant.name} werden zu ${st.out} × ${product.name} (${formatWait(ms)}${helped ? `, ${helper.name} hilft` : ''}). ${product.text}${helped ? '' : ` Mit ${helper.name} im Dorf geht es doppelt so schnell.`}`}
                 trailing={status === 'done' ? `${product.emoji} abholen` : status === 'working' ? `noch ${formatWait(left)}` : can ? 'starten' : `${stored[st.plant]} von ${st.amount}`}
                 disabled={status === 'working' || (status === 'idle' && !can)}
                 onActivate={() => stationAct(st.id, status)}
