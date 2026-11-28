@@ -217,6 +217,20 @@ export interface BellZone {
   label?: string;
 }
 
+// --- Schild (S6, #969) --------------------------------------------------------
+
+/**
+ * Schild mit Text hinter der Tischmitte: Frage, Wort, Hinweis (Quiz, Galgenmännchen). Nur zum Lesen, keine Stellen.
+ * Zeilen sind kurz zu halten; die Darstellung bricht nicht um.
+ */
+export interface SignZone {
+  kind: 'sign';
+  id: string;
+  lines: string[];
+  /** Lage [x, z] (m); Standard hinter der Tischmitte. */
+  at?: [number, number];
+}
+
 // --- Kampftisch (S8, #971): Sockel mit Figuren, Helden, Mana ------------------
 
 /**
@@ -252,7 +266,7 @@ export interface ManaZone {
   max: number;
 }
 
-export type Zone = BenchZone | GridZone | PointsZone | RackZone | SupplyZone | ButtonsZone | HandZone | PileZone | StockZone | RowZone | SeatHandZone | TrickZone | ChipsZone | ArenaZone | HeroZone | ManaZone | DiceZone | CupZone | BellZone;
+export type Zone = BenchZone | GridZone | PointsZone | RackZone | SupplyZone | ButtonsZone | HandZone | PileZone | StockZone | RowZone | SeatHandZone | TrickZone | ChipsZone | ArenaZone | HeroZone | ManaZone | DiceZone | CupZone | BellZone | SignZone;
 
 /** Aussehen eines Spielsteins; die Darstellung wählt Form und Farbe danach. */
 export interface PieceLook {

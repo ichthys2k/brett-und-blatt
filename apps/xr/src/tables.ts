@@ -21,6 +21,22 @@ import { table as poker } from '@brett-und-blatt/game-poker/tisch';
 import { table as mill } from '@brett-und-blatt/game-mill/tisch';
 import { table as ticTacToe } from '@brett-und-blatt/game-tic-tac-toe/tisch';
 import { table as go } from '@brett-und-blatt/game-go/tisch';
+import { table as dragonTowers } from '@brett-und-blatt/game-dragon-towers/tisch';
+import { table as moleTunnels } from '@brett-und-blatt/game-mole-tunnels/tisch';
+import { table as turnipPatch } from '@brett-und-blatt/game-turnip-patch/tisch';
+import { table as whisperWood } from '@brett-und-blatt/game-whisper-wood/tisch';
+import { table as marketplace } from '@brett-und-blatt/game-marketplace/tisch';
+import { table as marketStalls } from '@brett-und-blatt/game-market-stalls/tisch';
+import { table as tenStages } from '@brett-und-blatt/game-ten-stages/tisch';
+import { table as colorSorter } from '@brett-und-blatt/game-color-sorter/tisch';
+import { table as describeDuel } from '@brett-und-blatt/game-describe-duel/tisch';
+import { table as whoAmI } from '@brett-und-blatt/game-who-am-i/tisch';
+import { table as wolvesSheep } from '@brett-und-blatt/game-wolves-sheep/tisch';
+import { table as quartett } from '@brett-und-blatt/game-quartett/tisch';
+import { table as bingo } from '@brett-und-blatt/game-bingo/tisch';
+import { table as hangman } from '@brett-und-blatt/game-hangman/tisch';
+import { table as bibleQuiz } from '@brett-und-blatt/game-bible-quiz/tisch';
+import { table as majority } from '@brett-und-blatt/game-majority/tisch';
 import { table as symbolMatch } from '@brett-und-blatt/game-symbol-match/tisch';
 import { table as fruitBell } from '@brett-und-blatt/game-fruit-bell/tisch';
 import { table as ligretto } from '@brett-und-blatt/game-ligretto/tisch';
@@ -77,6 +93,25 @@ export const TABLES: Record<string, TableOf> = {
   'fruit-bell': fruitBell as TableOf,
   ligretto: ligretto as TableOf,
   'symbol-match': symbolMatch as TableOf,
+  // Verdecktes und Gesellschaft (S6, #969)
+  'who-am-i': whoAmI as TableOf,
+  // Familien- und Handelsspiele (S10, #973)
+  'dragon-towers': dragonTowers as TableOf,
+  'mole-tunnels': moleTunnels as TableOf,
+  'turnip-patch': turnipPatch as TableOf,
+  'whisper-wood': whisperWood as TableOf,
+  'marketplace': marketplace as TableOf,
+  'market-stalls': marketStalls as TableOf,
+  'ten-stages': tenStages as TableOf,
+  // Narrenhof als Narrenbühne (S9, #972)
+  'color-sorter': colorSorter as TableOf,
+  'describe-duel': describeDuel as TableOf,
+  'wolves-sheep': wolvesSheep as TableOf,
+  'quartett': quartett as TableOf,
+  'bingo': bingo as TableOf,
+  'hangman': hangman as TableOf,
+  'bible-quiz': bibleQuiz as TableOf,
+  'majority': majority as TableOf,
   // Kampftisch (S8, #971): Sockel, Figuren, Helden, Mana; ersetzt die Spieltafel.
   drachenspiel: drachenspiel as TableOf,
 };

@@ -8,6 +8,12 @@ Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026
 
 ## Nachträge ab 12.11.2026
 
+**Tisch-Baukasten S10: sieben Familien- und Handelsspiele am Tisch (28.11.2026, #973, Vorhaben #963):** Drachentürme, Maulwurfsgänge, Rübenacker, Flüsterwald, Marktplatz, Marktstände und Zehn Stufen haben ein `tisch.ts` mit Vertragstests und laufen in der VR-App und im Web-3D am Tisch. Plan: `docs/spiele/spiele-3d-und-vr.md` (6q).
+
+**Tisch-Baukasten S9: Narrenhof am Tisch (28.11.2026, #972, Vorhaben #963):** `color-sorter/src/tisch.ts`: Hand als Karten mit Mehrkartenwahl in beliebiger Reihenfolge, Ausspielen und Abwerfen, Narren als Plättchen, Stand auf dem Schild, Laden und Päckchen als Knöpfe. S7 (Eingabe-Spiele) bleibt bewusst bei Eingabepult und 2D-Spiel, Begründung im Plan. Plan: `docs/spiele/spiele-3d-und-vr.md` (6p).
+
+**Tisch-Baukasten S6: acht Gesellschaftsspiele am Tisch (28.11.2026, #969, Vorhaben #963):** Wer bin ich?, Wölfe im Schafspelz, Quartett, Bingo, Galgenmännchen, Mehrheitsfrage, Bibel-Quiz und Verboten! haben ein `tisch.ts` mit Vertragstests. Neue Bausteine: `moveButtons` für Züge ohne Ort und das Schild (`SignZone`) für Text auf dem Tisch. Verdecktes bleibt verdeckt, weil die Tische nur aus der Sicht bauen. Plan: `docs/spiele/spiele-3d-und-vr.md` (6o).
+
 **Tisch-Baukasten S5b: Fix gefunden! mit freier Symbolwahl (28.11.2026, #968, Vorhaben #963):** Neue Handlung mit freier Wahl (`TableAction.set`): Dieselbe Handlung steht für den Zug mit einem anderen Wert, hier ein falsches Symbol, das nicht in `legalMoves` steht. Dazu `TableSpec.secretMoves`, weil die Zugtexte die Lösung nennen würden. `tisch.ts` für Fix gefunden! mit Tests für richtige und falsche Symbole; das alte Eingabepult der VR-App ist entfernt. Plan: `docs/spiele/spiele-3d-und-vr.md` (6n).
 
 **Tisch-Baukasten S5: Obstglocke und Kartenblitz am Tisch (28.11.2026, #968, Vorhaben #963):** Glocke als Zone (`BellZone`, läutet beim Antippen). Neue `tisch.ts` mit Vertragstests für Obstglocke und Kartenblitz (Speed seit S4b). Beide Spiele laufen in der VR-App und im Web-3D am Tisch. Fix gefunden! bleibt beim Eingabepult, weil falsche Symbole nicht in `legalMoves` stehen. Der Rauchtest nennt Fehlschläge mit Grund und kann ein Bild speichern. Plan: `docs/spiele/spiele-3d-und-vr.md` (6m).

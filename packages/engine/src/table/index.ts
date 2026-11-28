@@ -3,3 +3,4 @@ export * from './select';
 export * from './faces';
 export * from './cardGame';
 export * from './routes';
+export * from './buttons';
