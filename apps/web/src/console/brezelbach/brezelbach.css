@@ -1144,6 +1144,11 @@
   block-size: 4rem;
   flex: none;
 }
+/* Der Bildplatz der Listenzeile ist kleiner als das Bild: in den Festen mitwachsen lassen, sonst ragt es über Zeile und Text. */
+:root[data-shell='console'] .bzb-fest .kns-list-leading:has(.bzb-fest-item-art) {
+  inline-size: 4rem;
+  block-size: 4rem;
+}
 :root[data-shell='console'] .bzb-fest-img {
   inline-size: 100%;
   block-size: 100%;

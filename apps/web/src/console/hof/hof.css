@@ -20,7 +20,7 @@
   padding: 0.6rem;
   border-radius: 0.75rem;
   border: 3px solid var(--color-line);
-  background: color-mix(in srgb, #8a5a2b 22%, var(--kns-surface, #fff8e8));
+  background: color-mix(in srgb, #8a5a2b 22%, var(--color-surface));
   font: inherit;
   color: inherit;
   cursor: pointer;
