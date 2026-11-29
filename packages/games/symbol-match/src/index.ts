@@ -59,6 +59,7 @@ export const gameModule: GameModule<SymbolMatchState, SymbolMatchMove, SymbolMat
   systemDelayMs,
   systemTimerKey,
   legalMoves,
+  redactMove: (move) => (move.type === 'claim' ? { ...move, symbol: -1 } : move),
   isLegal,
   applyMove,
   playerView,

@@ -1,0 +1,26 @@
+/**
+ * Quiz-Hülle am Tisch (#974): Der Tisch eines Quiz-Spiels ist der Tisch des Grundspiels, darüber die Frage als Schild; die
+ * Antworten sind Knöpfe. Solange eine Frage offen ist, gibt es keine Spielzüge, danach gelten die Handlungen des Grundspiels
+ * (ihre Zugnummern zeigen auf die gehüllten Züge `{ type: 'play', move }`). Die Lösung steht nur im Spielstand, nie in der Sicht.
+ */
+import type { QuizMove, QuizView } from '../quiz-hull';
+import { moveButtons } from './buttons';
+import type { TableOf, TableSpec } from './types';
+
+export function quizTable<V, M>(inner: TableOf<V, M>): TableOf<QuizView<V>, QuizMove<M>> {
+  return (view, moves, seat) => {
+    const plays = moves.flatMap((m, i) => (m.type === 'play' ? [{ move: m.move, index: i }] : []));
+    const spec = inner(view.inner, plays.map((p) => p.move), seat);
+    const actions = spec.actions.map((a) => ({ ...a, move: plays[a.move]!.index }));
+    const zones = [...spec.zones];
+    const question = seat === null ? null : (view.quiz.current?.[seat] ?? null);
+    let all = actions;
+    if (question) {
+      zones.push({ kind: 'sign', id: 'quiz-frage', lines: [question.question, ...(question.image ? ['(Bild)'] : [])], at: [0, -0.38] });
+      const answers = moveButtons(moves, (m) => `${String.fromCharCode(65 + (m.type === 'quizAnswer' ? m.option : 0))}: ${m.type === 'quizAnswer' ? (question.options[m.option] ?? '') : ''}`, { skip: (m) => m.type !== 'quizAnswer', id: 'quiz-antwort' });
+      if (answers.zone) zones.push(answers.zone);
+      all = [...actions, ...answers.actions];
+    }
+    return { ...spec, zones, actions: all, ...(question ? { hint: 'Erst die Frage beantworten' } : {}) } satisfies TableSpec;
+  };
+}

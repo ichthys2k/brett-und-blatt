@@ -183,6 +183,12 @@ export function framingFor(spec: TableSpec): Framing {
     const h = rack.rows * rack.cell;
     return { azimuth: 0, polar: 1.25, radius: Math.max(0.8, h * 2.6), lookY: 0.03 + h / 2 };
   }
+  // Eigenes Raster vorn am Tischrand, die der anderen an ihren Plätzen (Tiefflug, S3f): etwas weiter weg und nach vorn.
+  if (spec.zones.some((z) => z.kind === 'grid' && z.at && z.at[1] >= 0.25)) return { azimuth: 0, polar: 0.85, radius: 1.2, lookY: 0.03, lookZ: 0.12 };
+  // Plättchenbank vor dem Platz (S3d): Bank und Brett zusammen im Bild.
+  if (spec.zones.some((z) => z.kind === 'bench')) return { azimuth: 0, polar: 0.85, radius: 1.0, lookY: 0.03, lookZ: 0.2 };
+  // Würfel mit Becher daneben (S3c): etwas weiter weg, damit der Becher nicht am Rand klebt.
+  if (spec.zones.some((z) => z.kind === 'cup')) return { azimuth: 0, polar: 0.85, radius: 1.2, lookY: 0.03, lookZ: 0.06 };
   return { azimuth: 0, polar: 0.9, radius: 0.95, lookY: 0.04 };
 }
 
@@ -330,7 +336,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
             <meshStandardMaterial color="#6b4528" roughness={0.75} />
           </mesh>
           <TableHostProvider value={webHost}>
-            <TableView spec={spec} labels={labels} intents={hub} onSelection={setSelection} floatingButtons={false} onMove={(i) => legalMoves[i] !== undefined && onMove(legalMoves[i])} />
+            <TableView spec={spec} labels={spec.secretMoves ? [] : labels} intents={hub} onSelection={setSelection} floatingButtons={false} onMove={(i, set) => legalMoves[i] !== undefined && onMove(set ? { ...(legalMoves[i] as object), [set.field]: set.value } : legalMoves[i])} />
           </TableHostProvider>
         </Canvas>
       ) : (
@@ -345,7 +351,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
         {legalMoves.map((m, i) => (
           <li key={i}>
             <button type="button" onClick={() => onMove(m)}>
-              {labels[i] ?? `Zug ${i + 1}`}
+              {spec?.secretMoves ? `Zug ${i + 1}` : (labels[i] ?? `Zug ${i + 1}`)}
             </button>
           </li>
         ))}

@@ -11,7 +11,7 @@ import { inputPlan, listedMoveIndexes } from '../apps/xr/src/scene/input-spec';
 import { tafelLines } from '../apps/xr/src/scene/tafel-lines';
 
 // Wer bin ich? bietet freies Raten (guessText) nur in manchen Spielarten an; die Eingabe dafür ist dieselbe Tastatur wie bei Wort-Salat.
-const GAMES = ['duck-rally', 'estimate', 'timeline', 'word-salad', 'category-sprint', 'describe-duel', 'number-wall', 'target-number', 'symbol-match'];
+const GAMES = ['duck-rally', 'estimate', 'timeline', 'word-salad', 'category-sprint', 'describe-duel', 'number-wall', 'target-number'];
 
 /** Baut aus einem Beispielzug dieselbe Eingabe nach, die ein Mensch machen würde. */
 function rebuild(plan: NonNullable<ReturnType<typeof inputPlan>>, sample: Record<string, unknown>): unknown[] {
@@ -31,8 +31,6 @@ function rebuild(plan: NonNullable<ReturnType<typeof inputPlan>>, sample: Record
       return [spec.make(sample.answer as number[])];
     case 'calc':
       return [spec.make(sample.steps as { a: number; op: string; b: number }[], sample.finalIndex as number)];
-    case 'symbols':
-      return spec.targets.flatMap((t) => t.symbols.map((s) => s.move));
   }
 }
 
