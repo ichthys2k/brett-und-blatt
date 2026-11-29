@@ -218,6 +218,16 @@ importers:
 
   apps/cli: {}
 
+  apps/erweiterung:
+    dependencies:
+      '@brett-und-blatt/brezelbach':
+        specifier: workspace:*
+        version: link:../../packages/brezelbach
+    devDependencies:
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
+
   apps/server:
     dependencies:
       '@brett-und-blatt/engine':

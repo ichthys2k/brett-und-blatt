@@ -4,6 +4,7 @@ node_modules/
 
 # Build-Ergebnisse
 dist/
+dist-dev/
 build/
 .vite/
 coverage/
