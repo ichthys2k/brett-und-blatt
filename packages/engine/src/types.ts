@@ -240,6 +240,13 @@ export interface GameModule<S, M, V = S> {
    * ist erlaubt, was `legalMoves` aufzählt.
    */
   isLegal?(state: S, actor: Actor, move: M): boolean;
+  /**
+   * Verdeckt in einem Zug, was er verrät, bevor die Zugliste an einen Online-Client geht
+   * (Protokoll ab Version 2). Beispiel: Bei „Fix gefunden!“ steht in `legalMoves` das richtige
+   * Symbol; der Client bekommt `symbol: -1` und muss selbst wählen. `isLegal` nimmt den
+   * ausgefüllten Zug an. Fehlt die Funktion, geht die Liste unverändert hinaus.
+   */
+  redactMove?(move: M): M;
   /** Wirft einen Fehler bei unerlaubten Zügen. */
   applyMove(state: S, actor: Actor, move: M): MoveResult<S>;
   /** Blendet Geheimes aus. Bei Spielen ohne Geheimnisse ist die Sicht der ganze Spielstand. */

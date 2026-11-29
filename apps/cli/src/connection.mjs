@@ -5,7 +5,7 @@
  */
 
 /** Protokollversion, die dieser Client spricht (`PROTOCOL_VERSION` in protocol.ts). */
-export const PROTOCOL = 1;
+export const PROTOCOL = 2;
 /** Öffentliche Kennung für die Ratenbegrenzung des Servers. */
 export const CLIENT_ID = 'brett-cli';
 
