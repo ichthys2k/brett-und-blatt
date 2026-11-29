@@ -386,7 +386,8 @@ function EntryBar({ spec, onEnter }: { spec: TableSpec; onEnter: (move: number, 
         e.preventDefault();
         if (zone.mode === 'number') {
           const n = Number(text.replace(',', '.'));
-          if (text.trim() !== '' && Number.isFinite(n)) send(n);
+          // Außerhalb des erlaubten Bereichs würde das Spiel den Zug ablehnen: auf den Rand setzen.
+          if (text.trim() !== '' && Number.isFinite(n)) send(Math.min(zone.max ?? Infinity, Math.max(zone.min ?? -Infinity, n)));
         } else if (zone.mode === 'text') {
           if (text.trim() !== '') send(text.trim());
         } else if (order.length === items.length && items.length > 0) send(order);

@@ -408,7 +408,7 @@ try {
       await page3d.waitForFunction(() => document.querySelectorAll('.bub-3d-moves button').length > 0, null, { timeout: 15_000 }).catch(() => {});
       let before = await moves.allTextContents();
       // Echtzeit-Spiele (Obstglocke) haben kurz keine Züge, etwa nach einem Treffer; unter Last länger.
-      for (let k = 0; k < 4 && before.length === 0; k++) {
+      for (let k = 0; k < 8 && before.length === 0; k++) {
         await sleep(3000);
         before = await moves.allTextContents();
       }
@@ -451,7 +451,7 @@ try {
       const undoAfter = (await undo.count()) > 0 && (await undo.isEnabled());
       // Bei Spielen mit gleichbleibender Zugliste (Obstglocke, Fix gefunden!) zeigt die Seite selbst, dass etwas geschah.
       const changed = (await page3d.locator('body').innerText()) !== pageBefore;
-      if (before.join('|') === after.join('|') && undoBefore === undoAfter && !changed) problems.push(`${where}: Pfeiltaste + Eingabe hat keinen Zug ausgelöst`);
+      if (before.join('|') === after.join('|') && undoBefore === undoAfter && !changed) { if (process.env.RAUCHTEST_FEHLERBILD) console.log(where, 'Eingabe:', await entry.count(), 'vorher:', JSON.stringify(before), 'nachher:', JSON.stringify(after), 'Text:', JSON.stringify((await page3d.locator('body').innerText()).slice(0, 400))); problems.push(`${where}: Pfeiltaste + Eingabe hat keinen Zug ausgelöst`); }
       const wide = await page3d.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (wide > 1) problems.push(`${where}: rollt waagerecht (${wide} px)`);
     } catch (error) {
