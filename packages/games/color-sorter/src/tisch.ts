@@ -45,9 +45,16 @@ export function table(view: SorterState, moves: readonly SorterMove[], seat: num
         actions.push({ kind: 'play-card', path: [...at, { zone: m.type === 'play' ? 'ausspielen' : 'abwerfen', at: 0 }], move: i });
       } else if (m.type !== 'moveCard') asButton.add(i);
     });
-  if (confirm) zones.push({ kind: 'buttons', id: 'ausspielen', buttons: [{ label: 'Ausspielen' }] });
-  if (discard) zones.push({ kind: 'buttons', id: 'abwerfen', buttons: [{ label: 'Abwerfen' }] });
+  // Bühne und Korb: gewählte Karten auf die Bühne legen (ausspielen) oder in den Korb werfen (abwerfen).
+  if (confirm) {
+    zones.push({ kind: 'supply', id: 'buehne-flaeche', owner: seat!, at: [0, 0.05], style: 'lid', count: 0, color: '#2f5d3a', piece: { shape: 'disc', color: 'light' } });
+    zones.push({ kind: 'points', id: 'ausspielen', points: [[0, 0.05]], lines: [], plate: [0, 0], cell: 0.1 });
+  }
+  if (discard) {
+    zones.push({ kind: 'supply', id: 'korb-flaeche', owner: seat!, at: [0.38, 0.12], style: 'lid', count: 0, color: '#8a5a2b', piece: { shape: 'disc', color: 'light' } });
+    zones.push({ kind: 'points', id: 'abwerfen', points: [[0.38, 0.12]], lines: [], plate: [0, 0], cell: 0.1 });
+  }
   const { zone, actions: buttonActions } = seat === null ? { zone: null, actions: [] } : moveButtons(moves, (m) => describeMove(view, m), { skip: (_m, i) => !asButton.has(i) });
   if (zone) zones.push(zone);
-  return { zones, objects: objects as TableObject[], actions: [...actions, ...buttonActions], unordered: ['hand'], seating: { count: Math.max(1, view.runs.length), me: seat }, hint: run ? `Phase: ${run.phase}` : undefined };
+  return { zones, objects: objects as TableObject[], actions: [...actions, ...buttonActions], unordered: ['hand'], seating: { count: Math.max(1, view.runs.length), me: seat }, hint: run ? (confirm || discard ? `Karten wählen: auf die grüne Bühne legen${discard ? ' oder in den Korb werfen' : ''}` : `Phase: ${run.phase}`) : undefined };
 }

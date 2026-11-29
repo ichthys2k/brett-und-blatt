@@ -937,7 +937,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
             <group key={z.id} position={[z.at[0], 0, z.at[1]]}>
               <mesh position={[0, 0.006, 0]}>
                 <cylinderGeometry args={[0.07, 0.065, 0.012, 32]} />
-                <meshStandardMaterial color="#6b4a2b" roughness={0.8} />
+                <meshStandardMaterial color={z.color ?? "#6b4a2b"} roughness={0.8} />
               </mesh>
               {Array.from({ length: n }, (_, i) => {
                 const a = i * 2.399963;

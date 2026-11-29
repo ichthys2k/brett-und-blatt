@@ -97,6 +97,8 @@ export interface SupplyZone {
   y?: number;
   /** Nur bei `lid` (Deckel mit gefangenen Steinen, nicht greifbar): so viele Steine liegen darin. */
   count?: number;
+  /** Nur bei `lid`: Farbe des Deckels (Standard Holz). */
+  color?: string;
   /** Art und Aussehen der Steine, die man daraus nimmt. */
   piece: PieceLook;
 }

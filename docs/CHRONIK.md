@@ -8,6 +8,8 @@ Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026
 
 ## Nachträge ab 12.11.2026
 
+**Schiffe aufstellen und Narrenbühne (29.11.2026, #1025, Vorhaben #963):** Eingabeart `fleet` zum Aufstellen der eigenen Flotte im Web-3D; Narrenhof mit Bühne und Korb statt Knöpfen; geschlagene Schachfiguren am Rand. Plan: `docs/spiele/spiele-3d-und-vr.md` (6t).
+
 **Eingabe-Tische komplett (29.11.2026, #1024, Vorhaben #963):** Rechenmauer, Zielzahl und Kategorien-Sprint am Tisch im Web-3D (Eingabearten `numbers`, `calc`, `texts`; `withSet` mischt Objekte in den Zug); ihre Beispielzüge gehen online verdeckt hinaus. Plan: `docs/spiele/spiele-3d-und-vr.md` (6t).
 
 **Tisch-Feinheiten, zweiter Teil (29.11.2026, #1025, Vorhaben #963):** Dame mit geschlagenen Steinen am Rand, Doppelsteine quer beim Domino. Plan: `docs/spiele/spiele-3d-und-vr.md` (6t).
