@@ -223,3 +223,19 @@ Cornelius hat die Entscheidung am 27.11.2026 an Claude übergeben (Kommentar in 
 ## 9. Einschätzung
 
 Die Idee passt gut: Sie gibt einen echten Grund, regelmäßig und mit verschiedenen Spielen wiederzukommen, und die Technik ist dafür fast vorbereitet (Rekorder, Pass, Stempel, Album, portierte Minigames). Brezelbach liefert eine fertige Welt mit Figuren, und die Zünfte verbinden die Spielrubriken mit Wortwitz („Brett“ und „Blatt“). Mit Lernpaketen und Mathe-Spielen hat es auch schulischen Nutzen. Phase 1 ist etwa so groß wie ein mittleres neues Spiel, mit den gemalten Bildern etwas größer; Phase 2 und 3 je ähnlich, Phase 4 hängt am Datenschutz der Klassen. Empfehlung: Phase 1 schmal bauen, mit echten Spielern prüfen, dann über Phase 2 entscheiden.
+
+## Feste ansehen (Testdatum, 29.11.2026)
+
+Die Fest-Listen mit den gemalten Bildern zeigen sich nur, wenn das Fest läuft. Zum Ansehen reicht ein Testdatum in der Adresse, z. B. `http://localhost:5173/?datum=2026-11-05#/brezelbach` (Schalter `?datum=`, siehe `brezelbach-weihnacht.md`; `?datum=aus` hebt ihn auf; im privaten Fenster testen). Datumsbeispiele für 2026 (Fenster aus `festWindow` in `packages/brezelbach/src/calendar.ts`):
+
+| Fest | Testdatum |
+|---|---|
+| Fasching | 2026-02-12 bis 2026-02-18 |
+| Brezelsonntag | 2026-03-09 bis 2026-03-15 |
+| Ostern | 2026-03-29 bis 2026-04-06 |
+| Mai | 2026-04-25 bis 2026-05-15 |
+| Sommer | 2026-07-11 bis 2026-07-17 |
+| Herbst (Drache) | 2026-10-14 bis 2026-10-30 |
+| Martin | 2026-11-01 bis 2026-11-11 |
+
+Erntedank liegt um den ersten Sonntag im Oktober, der Dorfgeburtstag um den Jahrestag der ersten Brezel (nur mit Datum im Stand).
