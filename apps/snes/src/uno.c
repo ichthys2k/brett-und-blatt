@@ -340,21 +340,28 @@ static u8 uno_ziehen(u8 *stand, const Zug *zug) {
       u->turn = get_next_player(actor, u->direction, u->seats, 1);
       return KLANG_KARTE;
     } else {
-      u8 c = uno_draw_card(u);
       u8 top_card = u->discard[u->discard_n - 1];
-      if (c != KEIN) {
-        u->hands[actor][u->hand_n[actor]++] = c;
-      }
+      u8 c;
       if (u->opt_draw_rule == 0) { /* one */
+        c = uno_draw_card(u);
+        if (c != KEIN) {
+          u->hands[actor][u->hand_n[actor]++] = c;
+        }
         u->has_drawn = 1;
         if (c == KEIN || !can_play_card(c, top_card, u->active_color)) {
           u->has_drawn = 0;
           u->turn = get_next_player(actor, u->direction, u->seats, 1);
         }
-      } else { /* untilMatch */
-        if (c != KEIN && can_play_card(c, top_card, u->active_color)) {
+      } else { /* untilMatch: ziehen, bis eine Karte passt oder der Stapel leer ist (#1040) */
+        do {
+          c = uno_draw_card(u);
+          if (c == KEIN) break;
+          u->hands[actor][u->hand_n[actor]++] = c;
+        } while (!can_play_card(c, top_card, u->active_color));
+        if (c != KEIN) {
           u->has_drawn = 1;
         } else {
+          u->has_drawn = 0;
           u->turn = get_next_player(actor, u->direction, u->seats, 1);
         }
       }
