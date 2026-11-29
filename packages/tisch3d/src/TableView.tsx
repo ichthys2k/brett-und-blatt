@@ -269,7 +269,11 @@ function pieceSize(zone: Zone | undefined, zones: readonly Zone[], shape?: Piece
   if (zone.kind === 'rack') return zone.cell;
   if (zone.kind === 'points' && zone.cell) return zone.cell;
   if (zone.kind === 'supply') {
-    if (zone.style === 'row') return 0.014;
+    if (zone.style === 'row') {
+      // Geschlagene Dame-Steine am Rand sind so groß wie die auf dem Brett.
+      const board = zones.find((z) => z.kind === 'grid');
+      return zone.piece.shape === 'checker' && board?.kind === 'grid' ? board.cell * 0.85 : 0.014;
+    }
     const rack = zones.find((z) => z.kind === 'rack');
     if (rack?.kind === 'rack' && zone.piece.shape === 'disc') return rack.cell;
     const grid = zones.find((z) => z.kind === 'grid');
@@ -744,7 +748,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
           grab.begin(key, p[0], p[2], e);
         }}
       >
-        <TileMesh tile={o} size={tileSize(zone)} position={position} rotation={slot?.rotation} lit={litKeys.has(key) || (path.length === 0 && starts.has(key) && inBench)} selected={pathKeys.has(key)} onPress={active ? () => tap(o.spot) : undefined} hover={host.hover} />
+        <TileMesh tile={o} size={tileSize(zone)} position={position} rotation={slot?.rotation ?? (o.across ? [0, Math.PI / 2, 0] : undefined)} lit={litKeys.has(key) || (path.length === 0 && starts.has(key) && inBench)} selected={pathKeys.has(key)} onPress={active ? () => tap(o.spot) : undefined} hover={host.hover} />
       </group>
     );
   };

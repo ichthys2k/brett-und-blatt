@@ -16,7 +16,7 @@ export function table(view: DominoState, moves: readonly DominoMove[], seat: num
   const objects: TableObject[] = [];
   const stone = (id: string, c: ChainStone, at: [number, number]) => {
     points.push(at);
-    objects.push({ kind: 'tile', id, spot: { zone: 'kette', at: points.length - 1 }, shape: 'domino', halves: [c.left, c.right], label: `${c.left}|${c.right}`, background: '#fbf5e6' });
+    objects.push({ kind: 'tile', id, spot: { zone: 'kette', at: points.length - 1 }, shape: 'domino', halves: [c.left, c.right], ...(c.left === c.right ? { across: true } : {}), label: `${c.left}|${c.right}`, background: '#fbf5e6' });
   };
   // Hauptkette: Schlange in Reihen, abwechselnd von links und von rechts.
   const chainAt = (k: number): [number, number] => {

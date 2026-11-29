@@ -17,6 +17,15 @@ export function table(view: CheckersState, moves: readonly CheckersMove[], seat:
   const zones: Zone[] = [{ kind: 'grid', id: 'brett', cols: n, rows: n, cell, plate: [BOARD + 0.03, BOARD + 0.03], color: '#3f2a18', checkered: ['#d9b98a', '#6b4728'] }];
   const last = view.lastMove ? new Set([view.lastMove.from, view.lastMove.to]) : new Set<number>();
   const objects: TableObject[] = view.cells.flatMap((p, i) => (p ? [{ id: `dame-${i}-${p.seat}${p.king ? 'k' : ''}`, shape: 'checker' as const, color: p.seat === 0 ? ('light' as const) : ('dark' as const), ...(p.king ? { crowned: true } : {}), spot: { zone: 'brett', at: at(i) }, ...(last.has(i) ? { mark: 'last' as const } : {}) }] : []));
+  // Geschlagene Steine am Rand: links die weißen, rechts die schwarzen (Anfangszahl minus Steine auf dem Brett; höchstens 12 sichtbar).
+  const start = view.variant === 'international' ? 20 : 12;
+  for (const owner of [0, 1] as const) {
+    const lost = Math.min(12, Math.max(0, start - view.cells.filter((p) => p?.seat === owner).length));
+    if (lost === 0) continue;
+    const id = `geschlagen-${owner}`;
+    zones.push({ kind: 'supply', id, owner, at: [owner === 0 ? -(BOARD / 2 + 0.09) : BOARD / 2 + 0.09, -0.22], style: 'row', piece: { shape: 'checker', color: owner === 0 ? 'light' : 'dark' } });
+    for (let k = 0; k < lost; k++) objects.push({ id: `${id}-${k}`, shape: 'checker', color: owner === 0 ? 'light' : 'dark', spot: { zone: id, at: k } });
+  }
   const routes: Route[] = [];
   const actions: TableAction[] = [];
   const buttons: string[] = [];
