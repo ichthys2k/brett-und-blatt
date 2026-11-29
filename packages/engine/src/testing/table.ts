@@ -105,7 +105,7 @@ export function checkTable(spec: TableSpec, moves: readonly unknown[], offTable:
     if (!Number.isInteger(a.move) || a.move < 0 || a.move >= moves.length) fail(`Handlung zeigt auf keinen Zug (${a.move})${at}`);
     if (a.set) {
       const template = moves[a.move];
-      if (typeof template !== 'object' || template === null || !(a.set.field in template)) fail(`Handlung mit freier Wahl: Zug ${a.move} hat kein Feld ${a.set.field}${at}`);
+      if (typeof template !== 'object' || template === null || (a.set.field !== '*' && !(a.set.field in template))) fail(`Handlung mit freier Wahl: Zug ${a.move} hat kein Feld ${a.set.field}${at}`);
       if (a.kind !== 'enter' && !Number.isInteger(a.set.value)) fail(`Handlung mit freier Wahl: Wert ${a.set.value} ist keine ganze Zahl${at}`);
     } else if (used.has(a.move)) fail(`Zug ${a.move} hat mehrere Handlungen${at}`);
     used.add(a.move);

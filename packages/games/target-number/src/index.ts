@@ -73,6 +73,7 @@ export const gameModule: GameModule<TargetNumberState, TargetNumberMove> = {
   setup,
   currentPlayers,
   legalMoves,
+  redactMove: (move) => ({ ...move, steps: [], finalIndex: 0 }),
   isLegal,
   applyMove,
   playerView,

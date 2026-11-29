@@ -517,7 +517,7 @@ export interface TableViewProps {
   floatingButtons?: boolean;
   /** Zug mit diesem Index aus `legalMoves` schicken. */
   /** Zug `moveIndex` aus `legalMoves`; `set` bei freier Wahl (siehe `TableAction.set`). */
-  onMove: (moveIndex: number, set?: { field: string; value: number | string | number[] }) => void;
+  onMove: (moveIndex: number, set?: { field: string; value: number | string | number[] | Record<string, unknown> }) => void;
   /** Zugtexte (`moveLabels`) für Bildschirmleser und Hinweise. */
   labels?: readonly string[];
 }

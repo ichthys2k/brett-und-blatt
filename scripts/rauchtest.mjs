@@ -420,14 +420,34 @@ try {
       // Freie Antwort (S7): Eingabeleiste unter dem Tisch ausfüllen und abschicken.
       const entry = page3d.locator('.bub-3d-entry');
       if ((await entry.count()) > 0) {
-        const input = entry.locator('input');
-        if ((await input.count()) > 0) await input.fill('7');
-        else {
-          const items = entry.locator('button.bub-3d-choice');
-          const n = (await items.count()) - 2;
-          for (let i = 0; i < n; i++) await items.nth(i).click();
+        const inputs = entry.locator('input');
+        const choices = entry.locator('button.bub-3d-choice');
+        if ((await entry.locator('.bub-3d-wall').count()) > 0) {
+          // Rechenmauer: Plätze der Reihe nach füllen, dann abgeben.
+          for (let k = 0; k < 12 && (await inputs.count()) > 0; k++) {
+            await inputs.first().fill('1');
+            await entry.locator('button[type=submit]').click();
+          }
+          await entry.locator('button[type=submit]').click();
+        } else if ((await inputs.count()) > 1) {
+          // Felder je Kategorie: das erste ausfüllen und abschicken.
+          await inputs.first().fill('Apfel');
+          await choices.first().click();
+        } else if ((await inputs.count()) === 1) {
+          await inputs.first().fill('7');
+          await entry.locator('button[type=submit]').click();
+        } else if ((await entry.locator('button[aria-pressed]').count()) > 0) {
+          // Zielzahl: erste Zahl, Pluszeichen, zweite Zahl, abgeben.
+          await choices.nth(0).click();
+          await entry.locator('button[aria-pressed]', { hasText: '+' }).click();
+          await choices.nth(1).click();
+          await entry.locator('button[type=submit]').click();
+        } else {
+          // Reihenfolge: alle Einträge der Reihe nach antippen.
+          const n = (await choices.count()) - 2;
+          for (let k = 0; k < n; k++) await choices.nth(k).click();
+          await entry.locator('button[type=submit]').click();
         }
-        await entry.locator('button[type=submit]').click();
         // Unter Last dauert die Antwort des Spiels länger: bis zu 6 s auf eine geänderte Zugliste warten.
         for (let w = 0; w < 12 && (await moves.allTextContents()).join('|') === before.join('|'); w++) await sleep(500);
       }

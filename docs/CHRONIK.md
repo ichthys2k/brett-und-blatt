@@ -8,6 +8,8 @@ Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026
 
 ## Nachträge ab 12.11.2026
 
+**Eingabe-Tische komplett (29.11.2026, #1024, Vorhaben #963):** Rechenmauer, Zielzahl und Kategorien-Sprint am Tisch im Web-3D (Eingabearten `numbers`, `calc`, `texts`; `withSet` mischt Objekte in den Zug); ihre Beispielzüge gehen online verdeckt hinaus. Plan: `docs/spiele/spiele-3d-und-vr.md` (6t).
+
 **Tisch-Feinheiten, zweiter Teil (29.11.2026, #1025, Vorhaben #963):** Dame mit geschlagenen Steinen am Rand, Doppelsteine quer beim Domino. Plan: `docs/spiele/spiele-3d-und-vr.md` (6t).
 
 **Freie Eingabe am Tisch (29.11.2026, #1024, Vorhaben #963):** Zone `entry` und Handlung `enter` im Baukasten; Schätzmeister, Zeitstrahl und Wort-Salat im Web-3D mit Eingabeleiste, Lösungen der Beispielzüge verdeckt (`redactMove`). Dazu Buchstabenpunkte und Prämienfelder (Wortgitter) und Spielstände (Kartenblitz). Plan: `docs/spiele/spiele-3d-und-vr.md` (6t).

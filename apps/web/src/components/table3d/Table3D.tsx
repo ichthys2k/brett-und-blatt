@@ -7,7 +7,7 @@
  * - Steuerkreuz und Pfeiltasten: Der Fokus springt räumlich zum nächsten Ziel, A bzw. Eingabe tippt an.
  * - Bildschirmleser: unsichtbare Zugliste mit den Zugtexten (`describeMove`).
  */
-import { isCard, spotKey, type Spot, type TableOf, type TableSpec } from '@brett-und-blatt/engine';
+import { isCard, spotKey, withSet, type EntryZone, type Spot, type TableOf, type TableSpec } from '@brett-und-blatt/engine';
 import { TableHostProvider, TableView, type GrabHandle, type GrabOptions, type TableHost, type TableIntent, type TableIntents, type Vec3 } from '@brett-und-blatt/tisch3d';
 import { RACK_Z } from '@brett-und-blatt/tisch3d/layout';
 import { useInputIntent } from '@brett-und-blatt/ui';
@@ -336,13 +336,13 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
             <meshStandardMaterial color="#6b4528" roughness={0.75} />
           </mesh>
           <TableHostProvider value={webHost}>
-            <TableView spec={spec} labels={spec.secretMoves ? [] : labels} intents={hub} onSelection={setSelection} floatingButtons={false} onMove={(i, set) => legalMoves[i] !== undefined && onMove(set ? { ...(legalMoves[i] as object), [set.field]: set.value } : legalMoves[i])} />
+            <TableView spec={spec} labels={spec.secretMoves ? [] : labels} intents={hub} onSelection={setSelection} floatingButtons={false} onMove={(i, set) => legalMoves[i] !== undefined && onMove(set ? withSet(legalMoves[i], set) : legalMoves[i])} />
           </TableHostProvider>
         </Canvas>
       ) : (
         <p className="bub-3d-loading">3D-Tisch wird geladen …</p>
       )}
-      {spec && <EntryBar spec={spec} onEnter={(move, field, value) => legalMoves[move] !== undefined && onMove({ ...(legalMoves[move] as object), [field]: value })} />}
+      {spec && <EntryBar spec={spec} onEnter={(move, field, value) => legalMoves[move] !== undefined && onMove(withSet(legalMoves[move], { field, value }))} />}
       {spec && <HandBar spec={spec} selection={selection} onTap={(spot) => hub.emit({ tap: spot })} />}
       <button type="button" className="bub-3d-reset" onClick={() => setResetKey((k) => k + 1)} title="Blick zurück auf den eigenen Platz">
         ⟲
@@ -362,70 +362,205 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
 }
 
 /**
- * Freie Antwort (S7, #1024): Zahlenfeld, Textfeld oder Reihenfolge zum Antippen als 2D-Leiste unter dem Tisch;
- * der Wert geht als Feld in den Zug der Handlung (`TableAction.set`).
+ * Freie Antwort (S7, #1024): Zahlenfeld, Textfeld, Reihenfolge, Rechenmauer, Rechnung oder Felder je Kategorie als
+ * 2D-Leiste unter dem Tisch; der Wert geht als Feld in den Zug der Handlung (`TableAction.set`, `withSet`).
  */
-function EntryBar({ spec, onEnter }: { spec: TableSpec; onEnter: (move: number, field: string, value: number | string | number[]) => void }) {
-  const zone = spec.zones.find((z): z is Extract<TableSpec['zones'][number], { kind: 'entry' }> => z.kind === 'entry');
-  const [text, setText] = useState('');
-  const [order, setOrder] = useState<number[]>([]);
+type EntryValue = number | string | number[] | Record<string, unknown>;
+
+function EntryBar({ spec, onEnter }: { spec: TableSpec; onEnter: (move: number, field: string, value: EntryValue) => void }) {
+  const zone = spec.zones.find((z): z is EntryZone => z.kind === 'entry');
   const action = zone ? spec.actions.find((a) => a.kind === 'enter' && a.path[0]?.zone === zone.id && a.set) : undefined;
-  useEffect(() => {
-    setText('');
-    setOrder([]);
-  }, [zone?.prompt]);
   if (!zone || !action?.set) return null;
   const { field } = action.set;
-  const send = (value: number | string | number[]) => onEnter(action.move, field, value);
+  const send = (value: EntryValue) => onEnter(action.move, field, value);
+  return (
+    <form className="bub-3d-entry" aria-label={zone.prompt} onSubmit={(e) => e.preventDefault()} key={`${zone.mode}:${zone.prompt}`}>
+      <p className="bub-3d-hint">{zone.prompt}</p>
+      {zone.mode === 'order' ? <OrderEntry zone={zone} send={send} /> : zone.mode === 'numbers' ? <NumbersEntry zone={zone} send={send} /> : zone.mode === 'calc' ? <CalcEntry zone={zone} send={send} /> : zone.mode === 'texts' ? <TextsEntry zone={zone} send={send} /> : <LineEntry zone={zone} send={send} />}
+    </form>
+  );
+}
+
+type EntryProps = { zone: EntryZone; send: (value: EntryValue) => void };
+
+/** Ein Feld: Zahl oder kurzer Text. */
+function LineEntry({ zone, send }: EntryProps) {
+  const [text, setText] = useState('');
+  const number = zone.mode === 'number';
+  return (
+    <div className="bub-3d-hand-cards">
+      <input className="bub-3d-entry-input" type="text" inputMode={number ? 'decimal' : 'text'} value={text} placeholder={number ? `Zahl${zone.unit ? ` in ${zone.unit}` : ''}` : 'Antwort'} onChange={(e) => setText(e.target.value)} aria-label={zone.prompt} />
+      <button
+        type="submit"
+        className="bub-3d-choice"
+        onClick={() => {
+          if (number) {
+            const n = Number(text.replace(',', '.'));
+            // Außerhalb des erlaubten Bereichs würde das Spiel den Zug ablehnen: auf den Rand setzen.
+            if (text.trim() !== '' && Number.isFinite(n)) send(Math.min(zone.max ?? Infinity, Math.max(zone.min ?? -Infinity, n)));
+          } else if (text.trim() !== '') send(text.trim());
+        }}
+      >
+        Antworten
+      </button>
+    </div>
+  );
+}
+
+/** Reihenfolge: Einträge der Reihe nach antippen. */
+function OrderEntry({ zone, send }: EntryProps) {
+  const [order, setOrder] = useState<number[]>([]);
   const items = zone.items ?? [];
   return (
-    <form
-      className="bub-3d-entry"
-      aria-label={zone.prompt}
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (zone.mode === 'number') {
-          const n = Number(text.replace(',', '.'));
-          // Außerhalb des erlaubten Bereichs würde das Spiel den Zug ablehnen: auf den Rand setzen.
-          if (text.trim() !== '' && Number.isFinite(n)) send(Math.min(zone.max ?? Infinity, Math.max(zone.min ?? -Infinity, n)));
-        } else if (zone.mode === 'text') {
-          if (text.trim() !== '') send(text.trim());
-        } else if (order.length === items.length && items.length > 0) send(order);
-      }}
-    >
-      <p className="bub-3d-hint">{zone.prompt}</p>
-      {zone.mode === 'order' ? (
-        <div className="bub-3d-hand-cards">
-          {items.map((label, i) => (
-            <button key={i} type="button" className="bub-3d-choice" disabled={order.includes(i)} onClick={() => setOrder((o) => [...o, i])}>
-              {order.includes(i) ? `${order.indexOf(i) + 1}. ` : ''}
-              {label}
-            </button>
-          ))}
-          <button type="button" className="bub-3d-choice" disabled={order.length === 0} onClick={() => setOrder([])}>
-            zurück
+    <div className="bub-3d-hand-cards">
+      {items.map((label, i) => (
+        <button key={i} type="button" className="bub-3d-choice" disabled={order.includes(i)} onClick={() => setOrder((o) => [...o, i])}>
+          {order.includes(i) ? `${order.indexOf(i) + 1}. ` : ''}
+          {label}
+        </button>
+      ))}
+      <button type="button" className="bub-3d-choice" disabled={order.length === 0} onClick={() => setOrder([])}>
+        zurück
+      </button>
+      <button type="submit" className="bub-3d-choice" disabled={order.length !== items.length || items.length === 0} onClick={() => send(order)}>
+        Fertig
+      </button>
+    </div>
+  );
+}
+
+/** Rechenmauer: die freien Plätze der Reihe nach ausfüllen; die Mauer steht als Text darüber. */
+function NumbersEntry({ zone, send }: EntryProps) {
+  const slots = zone.slots ?? [];
+  const height = zone.height ?? 3;
+  const scale = zone.scale ?? 1;
+  const [values, setValues] = useState<(number | null)[]>(slots);
+  const [text, setText] = useState('');
+  const next = values.findIndex((v) => v === null);
+  const show = (v: number | null) => (v === null ? '?' : String(v / scale).replace('.', ','));
+  const rows: string[] = [];
+  let start = 0;
+  for (let r = 0; r < height; r++) {
+    rows.unshift(values.slice(start, start + height - r).map(show).join('  '));
+    start += height - r;
+  }
+  let row = 0;
+  let col = next;
+  while (next >= 0 && col >= height - row) col -= height - row++;
+  return (
+    <div className="bub-3d-hand-cards">
+      <pre className="bub-3d-wall" aria-label="Rechenmauer">
+        {rows.join('\n')}
+      </pre>
+      {next >= 0 ? (
+        <>
+          <input className="bub-3d-entry-input" type="text" inputMode="decimal" value={text} placeholder={`Reihe ${row + 1} von unten, Platz ${col + 1}`} onChange={(e) => setText(e.target.value)} aria-label={`Reihe ${row + 1} von unten, Platz ${col + 1}`} />
+          <button
+            type="submit"
+            className="bub-3d-choice"
+            onClick={() => {
+              const n = Number(text.replace(',', '.'));
+              if (text.trim() === '' || !Number.isFinite(n)) return;
+              setValues((v) => v.map((x, i) => (i === next ? Math.round(n * scale) : x)));
+              setText('');
+            }}
+          >
+            Eintragen
           </button>
-          <button type="submit" className="bub-3d-choice" disabled={order.length !== items.length}>
-            Fertig
-          </button>
-        </div>
+        </>
       ) : (
-        <div className="bub-3d-hand-cards">
+        <button type="submit" className="bub-3d-choice" onClick={() => send(values as number[])}>
+          Abgeben
+        </button>
+      )}
+      <button type="button" className="bub-3d-choice" onClick={() => setValues(slots)}>
+        zurücksetzen
+      </button>
+    </div>
+  );
+}
+
+const CALC_OPS: Record<string, string> = { '+': '+', '−': '-', '·': '*', ':': '/' };
+
+/** Zielzahl: Zahl, Rechenzeichen, zweite Zahl antippen – das Ergebnis ersetzt beide; am Ende abgeben. */
+function CalcEntry({ zone, send }: EntryProps) {
+  const start = (zone.cards ?? []).map((v) => ({ value: v, text: String(v) }));
+  const [items, setItems] = useState(start);
+  const [steps, setSteps] = useState<{ a: number; op: string; b: number }[]>([]);
+  const [a, setA] = useState<number | null>(null);
+  const [op, setOp] = useState<string | null>(null);
+  const pick = (index: number) => {
+    if (a === null || op === null) return setA(index === a ? null : index);
+    if (index === a) return;
+    const x = items[a]!;
+    const y = items[index]!;
+    const value = op === '+' ? x.value + y.value : op === '−' ? x.value - y.value : op === '·' ? x.value * y.value : x.value / y.value;
+    const rest = items.filter((_, i) => i !== a && i !== index);
+    rest.push({ value: Math.round(value * 1000) / 1000, text: `(${x.text} ${op} ${y.text})` });
+    setSteps((s) => [...s, { a, op: CALC_OPS[op]!, b: index }]);
+    setItems(rest);
+    setA(null);
+    setOp(null);
+  };
+  return (
+    <div className="bub-3d-hand-cards">
+      {items.map((item, i) => (
+        <button key={`${steps.length}-${i}`} type="button" className="bub-3d-choice" aria-pressed={i === a} style={i === a ? { background: '#e6b450', color: '#1d1510' } : undefined} onClick={() => pick(i)}>
+          {String(item.value).replace('.', ',')}
+        </button>
+      ))}
+      {Object.keys(CALC_OPS).map((k) => (
+        <button key={k} type="button" className="bub-3d-choice" disabled={a === null} aria-pressed={k === op} style={k === op ? { background: '#e6b450', color: '#1d1510' } : undefined} onClick={() => setOp(k)}>
+          {k}
+        </button>
+      ))}
+      <button
+        type="button"
+        className="bub-3d-choice"
+        onClick={() => {
+          setItems(start);
+          setSteps([]);
+          setA(null);
+          setOp(null);
+        }}
+      >
+        neu
+      </button>
+      <button type="submit" className="bub-3d-choice" onClick={() => send({ steps, finalIndex: a ?? items.length - 1 })}>
+        Abgeben
+      </button>
+    </div>
+  );
+}
+
+/** Kategorien-Sprint: ein Feld je Kategorie, jedes einzeln abschicken. */
+function TextsEntry({ zone, send }: EntryProps) {
+  const labels = zone.labels ?? [];
+  const [texts, setTexts] = useState<string[]>(() => labels.map(() => ''));
+  return (
+    <div className="bub-3d-hand-cards">
+      {labels.map((label, i) => (
+        <span key={label} style={{ display: 'inline-flex', gap: '0.25rem' }}>
           <input
             className="bub-3d-entry-input"
-            type={zone.mode === 'number' ? 'text' : 'text'}
-            inputMode={zone.mode === 'number' ? 'decimal' : 'text'}
-            value={text}
-            placeholder={zone.mode === 'number' ? `Zahl${zone.unit ? ` in ${zone.unit}` : ''}` : 'Antwort'}
-            onChange={(e) => setText(e.target.value)}
-            aria-label={zone.prompt}
+            type="text"
+            value={texts[i] ?? ''}
+            placeholder={label}
+            aria-label={label}
+            onChange={(e) => setTexts((t) => t.map((x, k) => (k === i ? e.target.value : x)))}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                if ((texts[i] ?? '').trim()) send({ category: i, text: texts[i]!.trim() });
+              }
+            }}
           />
-          <button type="submit" className="bub-3d-choice">
-            Antworten
+          <button type="button" className="bub-3d-choice" onClick={() => (texts[i] ?? '').trim() && send({ category: i, text: texts[i]!.trim() })}>
+            ✓
           </button>
-        </div>
-      )}
-    </form>
+        </span>
+      ))}
+    </div>
   );
 }
 

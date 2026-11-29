@@ -40,6 +40,7 @@ export const gameModule: GameModule<SprintState, SprintMove> = {
   setup,
   currentPlayers,
   legalMoves,
+  redactMove: (move) => (move.type === 'answer' ? { ...move, text: '' } : move),
   isLegal,
   applyMove,
   playerView,

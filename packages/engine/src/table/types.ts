@@ -252,12 +252,23 @@ export interface SignZone {
 export interface EntryZone {
   kind: 'entry';
   id: string;
-  mode: 'number' | 'text' | 'order';
+  mode: 'number' | 'text' | 'order' | 'numbers' | 'calc' | 'texts';
   prompt: string;
   items?: string[];
   min?: number;
   max?: number;
   unit?: string;
+  /**
+   * `numbers` (Rechenmauer): Plätze von unten nach oben, Reihe für Reihe (`null` = einzutragen), `height` Reihen,
+   * `scale` 10 = Eingabe mit Komma, gespeichert in Zehnteln. Der Wert ist die Liste aller Plätze.
+   */
+  slots?: (number | null)[];
+  height?: number;
+  scale?: number;
+  /** `calc` (Zielzahl): Startzahlen; der Wert `{ steps: { a, op, b }[], finalIndex }` (Indizes in die laufende Liste). */
+  cards?: number[];
+  /** `texts` (Kategorien-Sprint): ein Feld je Name; der Wert `{ category, text }` je abgeschicktem Feld. */
+  labels?: string[];
 }
 
 // --- Kampftisch (S8, #971): Sockel mit Figuren, Helden, Mana ------------------
@@ -415,7 +426,12 @@ export interface TableAction {
    * `legalMoves[move]`, etwa ein anderes Symbol als das gemeinsame. Gesendet wird `{ ...legalMoves[move], [field]: value }`.
    * Mehrere Handlungen dürfen sich dann denselben Zug teilen (je Wert eine). Nur für Spiele, die solche Züge zulassen.
    */
-  set?: { field: string; value: number | string | number[] };
+  set?: { field: string; value: number | string | number[] | Record<string, unknown> };
+}
+
+/** Der Zug mit dem Wert einer freien Wahl: `field` `'*'` mischt ein Objekt in den Zug, sonst wird das Feld gesetzt. */
+export function withSet(move: unknown, set: { field: string; value: unknown }): unknown {
+  return set.field === '*' ? { ...(move as object), ...(set.value as object) } : { ...(move as object), [set.field]: set.value };
 }
 
 /** Was eine Darstellung braucht, um einen Tisch zu zeichnen und bedienbar zu machen. */
