@@ -53,7 +53,8 @@ export function TreatShelf({ state, now, device }: { state: BrezelbachState; now
     <KnsSection title="Weihnachtsgebäck" hint={`${count} von ${TREATS.length} Sorten gesammelt – jede lässt alle Gebäude ${TREAT_PERCENT} % mehr backen und bleibt für immer.${inSeason ? '' : ' Neue Sorten gibt es wieder in der Weihnachtsbäckerei.'}`}>
       {last && <p role="status" className="bzb-treat-note">{last} ist gebacken und liegt in der Sammlung. 🎄</p>}
       <ul className="bzb-treats" aria-label="Weihnachtsgebäck">
-        {TREATS.map((treat) => {
+        {/* Gesammelte Sorten und nur die nächste (#1029); die übrigen kommen nach und nach dazu. */}
+        {TREATS.filter((t) => hasTreat(state, t.id) || t === TREATS.find((u) => !hasTreat(state, u.id))).map((treat) => {
           const have = hasTreat(state, treat.id);
           const cost = treatCost(state, treat);
           const can = canBuyTreat(state, now, treat.id);
@@ -73,6 +74,7 @@ export function TreatShelf({ state, now, device }: { state: BrezelbachState; now
           );
         })}
       </ul>
+      {TREATS.length - count > 1 && <p className="bzb-hidden">Noch {TREATS.length - count - 1} weitere Sorten warten auf dich.</p>}
     </KnsSection>
   );
 }

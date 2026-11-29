@@ -1,6 +1,6 @@
 # Brezelbach: Einstieg ohne Überforderung – Plan
 
-Stand: 29.11.2026. Anlass: Cornelius findet die Seite `#/brezelbach` für neue Spieler unübersichtlich; der eigenständige Emoji Clicker und Cookie Clicker führen ihre Funktionen nach und nach ein. Dieser Plan misst den Ist-Stand, fasst zusammen, wie Cookie Clicker freischaltet, und schlägt eine Reihenfolge für Brezelbach vor. Issue [#1029](https://github.com/ichthys2k/brett-und-blatt/issues/1029). Verwandt: [`brezelbach.md`](brezelbach.md), [`brezelbach-cookie-vergleich.md`](brezelbach-cookie-vergleich.md).
+Stand: 29.11.2026, **umgesetzt (E1–E4)** auf Zweig `claude/awesome-davinci-rq4tkg`, siehe Abschnitt 8. Anlass: Cornelius findet die Seite `#/brezelbach` für neue Spieler unübersichtlich; der eigenständige Emoji Clicker und Cookie Clicker führen ihre Funktionen nach und nach ein. Dieser Plan misst den Ist-Stand, fasst zusammen, wie Cookie Clicker freischaltet, und schlägt eine Reihenfolge für Brezelbach vor. Issue [#1029](https://github.com/ichthys2k/brett-und-blatt/issues/1029). Verwandt: [`brezelbach.md`](brezelbach.md), [`brezelbach-cookie-vergleich.md`](brezelbach-cookie-vergleich.md).
 
 ## 1. Ist-Stand (gemessen 29.11.2026)
 
@@ -65,7 +65,7 @@ type Feature = 'herald' | 'earn' | 'book' | 'residents' | 'stamps' | 'golden' | 
 function unlockedFeatures(state: BrezelbachState, now: number): Set<Feature>;
 ```
 
-Alle Abschnitte fragen nur noch diese Funktion. Freigeschaltetes wird im Pass-Block gemerkt (Liste `seen`, beim Zusammenführen vereinigt), damit nach einem Neustart nichts verschwindet. **Bestehende Spieler** haben wegen ihrer Summen sofort alles wie bisher; Umsteiger mit Übernahme aus dem Emoji Clicker ebenso.
+Alle Abschnitte fragen nur noch diese Funktion. *Umgesetzt ohne eigenen Speicher:* Die Regeln beruhen nur auf Größen, die nie fallen (insgesamt gebacken, je gekauft, je gespielt, Stadtrecht), deshalb bleibt Freigeschaltetes auch nach einem Neustart und auf jedem Gerät frei. Nur welche Ansagen schon gezeigt wurden, merkt sich der Browser. **Bestehende Spieler** haben wegen ihrer Summen sofort alles wie bisher; Umsteiger mit Übernahme aus dem Emoji Clicker ebenso.
 
 ### 4.2 Reihenfolge beim Einstieg (Schwellen als Ausgangswerte)
 
@@ -116,17 +116,49 @@ Mit 4.3 und 4.4 schrumpft die Seite eines Neulings von etwa 20.300 px auf grob 3
 
 ## 6. Schritte
 
-1. **E1** – 4.3 und 4.4: Sammlungen kürzen, Einstellungsfenster (klein, sofort spürbar).
-2. **E2** – 4.1 und 4.2: `unlockedFeatures` mit Tests, `seen` im Pass-Block, Abschnitte darauf umstellen.
-3. **E3** – 4.5: Ansagen für Freischaltungen.
-4. **E4** – 4.6: Unterreiter (nach Rückmeldung zu E1–E3).
+1. ✅ **E1** – 4.3 und 4.4: Sammlungen kürzen, Einstellungsfenster (klein, sofort spürbar).
+2. ✅ **E2** – 4.1 und 4.2: `unlockedFeatures` mit Tests (ohne eigenen Speicher, siehe 4.1), Abschnitte darauf umstellen.
+3. ✅ **E3** – 4.5: Ansagen für Freischaltungen.
+4. ✅ **E4** – 4.6: Unterreiter (gleich mit umgesetzt).
 5. Offen: Einstieg des eigenständigen Emoji Clickers ansehen (thecrazygerman.de für die Cloud-Umgebung freigeben) und abgleichen.
 
 Prüfung je Schritt: `corepack pnpm check`, Messung wie in Abschnitt 1 (frischer Stand und fortgeschrittener Stand), `node scripts/konsole-gesamtprobe.mjs` für Fokus und Controller.
 
-## 7. Zur Entscheidung (Cornelius)
+## 7. Entscheidungen
 
-- [ ] Reihenfolge und Schwellen aus 4.2 so als Ausgangswert?
-- [ ] Feste: nur laufendes/nächstes Fest zeigen, Kalender auf Knopfdruck?
-- [ ] Einstellungen als Fenster (⚙) oder als eigener Unterreiter?
-- [ ] Unterreiter (4.6) überhaupt, oder genügt die gekürzte Einzelseite?
+Cornelius hat das Issue am 29.11.2026 zur Umsetzung freigegeben („Arbeite das ganze Projekt ab“). Die offenen Fragen sind mit den Vorschlägen dieses Plans beantwortet; alles lässt sich nach dem Probelauf ändern:
+
+- Schwellen wie in Abschnitt 8, gestaffelt statt alles beim ersten Gebäude.
+- Feste: laufende und das nächste, Kalender auf Knopfdruck.
+- Einstellungen als Fenster ⚙.
+- Unterreiter ja; die Brezel bleibt über den Reitern immer sichtbar (wie der Keks bei Cookie Clicker), damit keine goldene Brezel verpasst wird.
+
+## 8. Umsetzung (29.11.2026)
+
+| Wann | Neu sichtbar |
+|---|---|
+| Start | Backstube mit Brezel, Gebäude: Teigschüssel und ein Umriss „???“; unten der Hinweis für Umsteiger |
+| erstes Gebäude | Ausrufer, Backzeit verdienen, Reiter „Dorf“ (Dorfbild) |
+| 60 🥨 insgesamt | Bewohner |
+| 100 🥨 | Backbuch und Stempel (Reiter „Backbuch“) |
+| 200 🥨 | Feste und Weihnachtsbäckerei (Reiter „Feste“) |
+| Backofen oder 500 🥨 | Weihnachtsgebäck und Nikolaus |
+| erste Partie oder 1.000 🥨 | Der Hof |
+| erste goldene Brezel abgeholt | Erklärung der goldenen Brezel |
+| Stadtrecht | alles |
+
+Eine erste Partie schaltet Ausrufer, Backzeit, Bewohner, Backbuch, Feste und Hof sofort frei – wer über die Spiele kommt, kennt das Prinzip schon. Ein Gebäude wird sichtbar, sobald es je gekauft oder die Hälfte seines Grundpreises gebacken ist.
+
+**Dateien:** `packages/brezelbach/src/unlocks.ts` (`unlockedFeatures`, `revealedBuildings`, Schwellen als Konstanten), `test/unlocks.test.ts`; `apps/web/src/console/brezelbach/ConsoleBrezelbach.tsx` (Reiter, Ansagen, Einstellungsfenster), `FestSection.tsx`, `StoryShelf.tsx`, `TreatShelf.tsx`, `brezelbach.css`.
+
+**Gemessen** (Handy 390 × 844, Weihnachtsbäckerei):
+
+| Stand | vorher | nachher |
+|---|---|---|
+| frisch | 20.300 px, 137 Platzhalter | 1.260 px, 0 Platzhalter |
+| nach dem ersten Gebäude | – | 2.220 px, 2 Reiter |
+| fortgeschritten, Reiter Backstube / Dorf / Feste / Backbuch | eine Seite | 4.190 / 2.940 / 3.630 / 3.880 px |
+
+Bedienung mit Pfeiltasten geprüft (Reiter, Gebäude, Einstellungen erreichbar), kleinste Ziele 48 px. Brezelbach ist nicht Teil von `scripts/konsole-gesamtprobe.mjs`; die Gesamtprobe der übrigen Seiten bleibt grün.
+
+Offen: Einstieg des eigenständigen Emoji Clickers zum Vergleich ansehen (thecrazygerman.de aus der Cloud nicht erreichbar); Schwellen nach einem Probelauf mit Kindern feinjustieren.

@@ -94,8 +94,11 @@ import {
   tick,
   totalClicks,
   type Building,
+  revealedBuildings,
+  unlockedFeatures,
+  type BrezelbachFeature,
 } from '@brett-und-blatt/brezelbach';
-import { askAlert, askConfirm, askText, KnsActionRow, KnsBanner, KnsButton, KnsEmpty, KnsInfoRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsToggleRow } from '@brett-und-blatt/ui';
+import { askAlert, askConfirm, askText, KnsActionRow, KnsBanner, KnsButton, KnsDialog, KnsEmpty, KnsInfoRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsSplit, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { deviceCounterId } from '../../lib/deviceCounter';
 import { currentPassInfo, passSyncSoon } from '../../lib/playerPass';
@@ -136,22 +139,66 @@ import './brezelbach.css';
 /** Ab dieser Pause zeigt die Seite „Während du weg warst“. */
 const AWAY_NOTICE_SECONDS = 60;
 
-/** So viele noch nicht gekaufte Gebäude sind schon zu sehen (die übrigen bleiben eine Überraschung). */
-const PREVIEW_AHEAD = 2;
-
 interface AwayNotice {
   gained: number;
   seconds: number;
   capped: boolean;
 }
 
-/** Sichtbare Gebäude: alle gekauften und die nächsten `PREVIEW_AHEAD` dahinter. */
-function visibleBuildings(isOwned: (b: Building) => boolean): Building[] {
-  let last = -1;
-  BUILDINGS.forEach((b, index) => {
-    if (isOwned(b)) last = index;
-  });
-  return BUILDINGS.slice(0, Math.max(last + 1 + PREVIEW_AHEAD, PREVIEW_AHEAD + 1));
+/** So viele offene Stempel je Gruppe stehen neben den errungenen (#1029); der Rest ist nur eine Zahl. */
+const STAMPS_AHEAD = 3;
+
+/** Reiter der Seite (#1029). Ein Reiter erscheint erst, wenn er etwas zeigt; mit nur einem fällt die Leiste weg. */
+type VillageTab = 'backstube' | 'dorf' | 'feste' | 'backbuch';
+const TAB_INFO: Record<VillageTab, { name: string; icon: string }> = {
+  backstube: { name: 'Backstube', icon: '🥨' },
+  dorf: { name: 'Dorf', icon: '🏘️' },
+  feste: { name: 'Feste', icon: '🎉' },
+  backbuch: { name: 'Backbuch', icon: '📖' },
+};
+const TAB_KEY = 'bub.brezelbach.tab';
+const TABS_SEEN_KEY = 'bub.brezelbach.tabsSeen';
+const FEATURES_SEEN_KEY = 'bub.brezelbach.features';
+
+/** Was die Ansage „Neu in Brezelbach“ nennt (#1029) und in welchem Reiter es steht. */
+const FEATURE_INFO: Record<BrezelbachFeature, { name: string; text: string; tab: VillageTab; focus: string }> = {
+  herald: { name: 'der Ausrufer', text: 'Er hat jeden Tag einen Auftrag für dich – wer ihn schafft, bekommt Festbrezeln.', tab: 'backstube', focus: 'herald' },
+  earn: { name: 'Backzeit', text: 'Jede Partie in Brett & Blatt lässt deine Backstube ein paar Minuten extra backen.', tab: 'backstube', focus: 'to-games' },
+  book: { name: 'das Backbuch', text: 'Dort steht, wie viel Backzeit du heute verdient hast und was dein Dorf geschafft hat.', tab: 'backbuch', focus: 'book' },
+  residents: { name: 'die Bewohner', text: 'Mit jedem Gebäude ziehen neue Leute nach Brezelbach.', tab: 'dorf', focus: 'residents' },
+  stamps: { name: 'die Stempel', text: 'Jeder Stempel lässt alle Gebäude ein wenig mehr backen.', tab: 'backbuch', focus: 'stamps' },
+  golden: { name: 'die goldene Brezel', text: 'Ab und zu liegt eine in der Backstube. Was sie bewirken kann, steht im Backbuch.', tab: 'backbuch', focus: 'golden' },
+  hof: { name: 'der Hof', text: 'Jede Partie gießt die Beete auf deinem Hof, die Ernte stärkt Brezelbach.', tab: 'dorf', focus: 'to-hof' },
+  fests: { name: 'die Feste', text: 'Übers Jahr feiert Brezelbach Feste. Was du dabei findest, bleibt für immer.', tab: 'feste', focus: 'fests' },
+  advent: { name: 'die Weihnachtsbäckerei', text: 'Adventskalender und Weihnachtsgeschichte warten bei den Festen.', tab: 'feste', focus: 'advent' },
+  treats: { name: 'Weihnachtsgebäck', text: 'Backe acht Sorten und hilf dem Nikolaus – bei den Festen.', tab: 'feste', focus: 'treats' },
+  importHint: { name: 'Startguthaben', text: '', tab: 'backstube', focus: 'import-old' },
+};
+
+function readList(key: string): string[] | null {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (raw === null) return null;
+    const list: unknown = JSON.parse(raw);
+    return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+function writeList(key: string, list: readonly string[]) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(list));
+  } catch {
+    // ohne Speicher wird nur nichts gemerkt
+  }
+}
+function readTab(): VillageTab {
+  try {
+    const t = window.localStorage.getItem(TAB_KEY);
+    return t === 'dorf' || t === 'feste' || t === 'backbuch' ? t : 'backstube';
+  } catch {
+    return 'backstube';
+  }
 }
 
 /**
@@ -500,14 +547,519 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
     }
   }, [guildKey]);
 
-  const list = visibleBuildings((b) => owned(state, b.id) > 0);
-  const hidden = BUILDINGS.length - list.length;
   // Jede zehnte Brezel geht in die Lauge und bekommt Salz.
   const salted = clicks > 0 && clicks % 10 === 0;
 
+  // Einstieg ohne Überforderung (#1029): was frei ist, entscheidet `unlockedFeatures`.
+  const unlocked = unlockedFeatures(state);
+  const has = (f: BrezelbachFeature) => unlocked.has(f);
+  const { shown: list, teaser } = revealedBuildings(state);
+  const hidden = BUILDINGS.length - list.length - (teaser ? 1 : 0);
+  const importedAny = Object.values(state.devices).some((l) => (l.imports?.length ?? 0) > 0);
+  const showCity = rank > 0 || mayRise || eraEarned(state) >= (CITY_RANKS[1]?.need ?? Infinity) / 100;
+  const stampGroups = overview.groups.filter((g) => g.earned.length > 0);
+  const stampsWaiting = overview.hiddenCount + overview.groups.reduce((sum, g) => sum + (g.earned.length > 0 ? Math.max(0, g.open.length - STAMPS_AHEAD) : g.open.length), 0);
+  const tabs: VillageTab[] = [
+    'backstube',
+    ...(BUILDINGS.some((b) => owned(state, b.id) > 0) || has('residents') || showCity || rank > 0 || knowledgeEarned(state) >= 10 || has('hof') || classGoals.length > 0 ? (['dorf'] as const) : []),
+    ...(has('advent') || has('fests') || has('treats') ? (['feste'] as const) : []),
+    ...(has('book') || has('stamps') || has('golden') ? (['backbuch'] as const) : []),
+  ];
+  const [chosenTab, setChosenTab] = useState<VillageTab>(readTab);
+  const tab: VillageTab = tabs.includes(chosenTab) ? chosenTab : 'backstube';
+  const [tabsSeen, setTabsSeen] = useState<string[]>(() => readList(TABS_SEEN_KEY) ?? ['backstube']);
+  const newTabs = tabs.filter((t) => !tabsSeen.includes(t) && t !== tab);
+  const chooseTab = (next: VillageTab) => {
+    setChosenTab(next);
+    try {
+      window.localStorage.setItem(TAB_KEY, next);
+    } catch {
+      // ohne Speicher beginnt die Seite wieder in der Backstube
+    }
+  };
+  // Ein Reiter gilt als gesehen, sobald er offen war.
+  // Immer mit dem Gespeicherten vereinigen, damit kein Schreiben ein früheres überschreibt.
+  useEffect(() => {
+    const stored = readList(TABS_SEEN_KEY) ?? [];
+    if (stored.includes(tab) && tabsSeen.includes(tab)) return;
+    const next = [...new Set([...stored, ...tabsSeen, tab])];
+    writeList(TABS_SEEN_KEY, next);
+    setTabsSeen(next);
+  }, [tab, tabsSeen]);
+  // Beim allerersten Öffnen gilt alles, was schon da ist, als bekannt; wer lange spielt, bekommt keine Flut von Ansagen.
+  const unlockedKey = [...unlocked].filter((f) => f !== 'importHint').join(',');
+  const [news, setNews] = useState<BrezelbachFeature[]>([]);
+  useEffect(() => {
+    const current = unlockedKey ? (unlockedKey.split(',') as BrezelbachFeature[]) : [];
+    const seen = readList(FEATURES_SEEN_KEY);
+    if (seen === null) {
+      writeList(FEATURES_SEEN_KEY, current);
+      // Reiter, die es schon gibt, tragen dann auch keinen Punkt „Neu“.
+      const known = [...new Set([...(readList(TABS_SEEN_KEY) ?? []), 'backstube', ...tabs])];
+      writeList(TABS_SEEN_KEY, known);
+      setTabsSeen(known);
+      return;
+    }
+    const fresh = current.filter((f) => !seen.includes(f));
+    if (fresh.length === 0) return;
+    writeList(FEATURES_SEEN_KEY, [...seen, ...fresh]);
+    setNews((list) => [...list, ...fresh.filter((f) => !list.includes(f))]);
+    sound.play('nh-hoftag');
+  }, [unlockedKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [importHintClosed, setImportHintClosed] = useState(false);
+  const showFeature = (f: BrezelbachFeature) => {
+    const info = FEATURE_INFO[f];
+    chooseTab(info.tab);
+    setNews([]);
+    // Nach dem Umschalten zum Abschnitt springen und ihn in den Fokus nehmen.
+    window.setTimeout(() => {
+      const target = document.querySelector<HTMLElement>(`[data-bzb-anchor="${info.focus}"], [data-kns-id="${info.focus}"]`);
+      target?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      const focusable = target?.matches('button, a, [tabindex]') ? target : target?.querySelector<HTMLElement>('button, a, [tabindex]');
+      focusable?.focus({ preventScroll: true });
+    }, 50);
+  };
+
+  const body =
+    tab === 'dorf' ? (
+      <>
+        {BUILDINGS.some((b) => owned(state, b.id) > 0) && (
+            <KnsSection title="Dein Dorf" hint="Jedes Gebäude, das du baust, steht hier.">
+              <VillageScene
+                state={state}
+                name={bakeryName}
+                cats={hinzeCats}
+                maibaum={{ signs: festCount(state, 'mai'), gold: FEST_GUILDS.filter((_, i) => hasFestItem(state, 'mai', FEST_GUILDS.length + i)).length, done: maibaumDone(state), wreath: maibaumWreath(state) }}
+                parades={paradesFor(state, now)}
+                spitze={canFindSpitze(state, now)}
+                onSpitze={findMaySpitze}
+                lanterns={festCount(state, 'martin')}
+                kite={festCount(state, 'herbst')}
+                eggs={todaysEggSpots(now).filter((spot) => !hasFestItem(state, 'ostern', FEST_GUILDS.length + spot))}
+                onEgg={findEgg}
+              />
+            </KnsSection>
+        )}
+
+        {has('residents') && (
+          <KnsSection data-bzb-anchor="residents" title="Bewohner" hint={`${arrived.length} von ${RESIDENTS.length} sind eingezogen.`}>
+            {arrived.length > 0 && (
+              <ul className="bzb-residents">
+                {RESIDENTS.filter((r) => arrived.includes(r.id)).map((r) => (
+                  <li key={r.id} className="bzb-resident">
+                    <span className="bzb-resident-art" aria-hidden="true">
+                      {residentArt(r.id, r.emoji)}
+                    </span>
+                    <span className="bzb-resident-text">
+                      <strong>{r.name}</strong>
+                      <span>{seasonEvent ? winterSaying(r) : r.text}</span>
+                      {residentEffectText(r.id) && <span className="bzb-resident-effect">Wirkung: {residentEffectText(r.id)}</span>}
+                      {r.id === 'hinze' && <span className="bzb-resident-effect">Wirkung: je Strich im Stempelbuch ein wenig Ertrag (mit Hinzes Verbesserungen mehr)</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {(() => {
+              const next = RESIDENTS.find((r) => !arrived.includes(r.id));
+              return next ? <p className="bzb-hidden">Wer zieht als Nächstes ein? {next.hint}</p> : <p className="bzb-hidden">Alle sind da – Brezelbach ist voller Leben.</p>;
+            })()}
+          </KnsSection>
+        )}
+
+        {showCity && (
+            <KnsSection title="Stadtrecht" hint={`${city.emoji} ${city.name}${rank > 0 ? ` – alle Gebäude backen ${Math.round((rankFactor(rank) - 1) * 100)} % mehr` : ''}${jubileesOf(rank) > 0 ? ` · ${jubileesOf(rank)}. Jubiläum` : ''}`}>
+              {nextCity || jubilee ? (
+                <div className="bzb-earn">
+                  <p>
+                    {jubilee
+                      ? `Brezelbach ist Residenzstadt. Mit jedem Jubiläumsfest backt jedes Gebäude dauerhaft 10 % mehr – ${jubileesOf(rank) + 1}. Jubiläum bei ${formatPretzels(needFor(rank + 1))} Brezeln (bisher ${formatPretzels(eraEarned(state))}).`
+                      : mayRise
+                        ? `Brezelbach darf zum ${nextCity!.name} aufsteigen! Das Backen beginnt dann neu, dafür backt jedes Gebäude dauerhaft 25 % mehr.`
+                        : `Backst du in diesem Abschnitt ${formatPretzels(nextCity!.need)} Brezeln, darf Brezelbach zum ${nextCity!.name} aufsteigen – bisher ${formatPretzels(eraEarned(state))}. Es eilt nicht.`}
+                  </p>
+                  <KnsButton variant="primary" data-kns-id="rise" disabled={!mayRise} onClick={() => void ascend()}>
+                    {jubilee ? 'Jubiläumsfest feiern' : `Zum ${nextCity!.name} aufsteigen`}
+                  </KnsButton>
+                </div>
+              ) : null}
+            </KnsSection>
+        )}
+
+        {(rank > 0 || knowledgeEarned(state) >= 10) && <DiscoveryTree state={state} device={device} />}
+
+        {has('hof') && (
+          <KnsSection title="Der Hof" hint="Jede gespielte Partie gießt die Beete auf deinem Hof. Nichts verwelkt.">
+            <KnsButton data-kns-id="to-hof" onClick={() => (window.location.hash = '#/hof')}>
+              🌾 Zum Hof
+            </KnsButton>
+          </KnsSection>
+        )}
+
+        {classGoals.length > 0 && (
+            <KnsSection title="Klassenziel" hint="Jede Partie und Lernrunde aus deiner Klasse bringt alle gemeinsam voran.">
+              <ul className="bzb-goals">
+                {classGoals.map(({ code, className, goal, def }) => (
+                  <li key={code} className="bzb-goal">
+                    <p className="bzb-goal-title">
+                      <span aria-hidden="true">{def.emoji}</span> <strong>{def.name}</strong> · {className}
+                    </p>
+                    <p className="bzb-goal-text">{goal.reachedAt ? `Geschafft! ${def.name} steht – die ganze Klasse hat es gemeinsam erreicht. 🎉` : def.text}</p>
+                    <progress className="bzb-goal-bar" max={goal.target} value={Math.min(goal.sum, goal.target)} aria-label={`${def.name}: ${formatDuration(goal.sum)} von ${formatDuration(goal.target)}`} />
+                    <p className="bzb-goal-numbers">
+                      {formatDuration(Math.min(goal.sum, goal.target))} von {formatDuration(goal.target)}
+                      {goal.mine > 0 ? ` · dein Beitrag: ${formatDuration(goal.mine)}` : ''}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </KnsSection>
+        )}
+      </>
+    ) : tab === 'feste' ? (
+      <>
+        {seasonEvent && has('advent') && (
+          <div data-bzb-anchor="advent">
+            <AdventCalendar state={state} now={now} device={device} />
+          </div>
+        )}
+
+        {has('advent') && <StoryShelf state={state} />}
+
+        {has('treats') && (
+          <div data-bzb-anchor="treats">
+            <SantaShelf state={state} now={now} device={device} />
+          </div>
+        )}
+
+        {has('treats') && <TreatShelf state={state} now={now} device={device} />}
+
+        {has('fests') && (
+          <div data-bzb-anchor="fests">
+            <FestSection state={state} device={device} now={now} />
+          </div>
+        )}
+      </>
+    ) : tab === 'backbuch' ? (
+      <>
+        {has('book') && (
+          <KnsSection data-bzb-anchor="book" title="Backbuch" hint="Wie viel Backzeit du heute schon verdient hast – und was dein Dorf bisher geschafft hat.">
+            <div className="bzb-book">
+              <progress
+                className="bzb-goal-bar"
+                max={book.capSeconds}
+                value={Math.min(book.todaySeconds, book.capSeconds)}
+                aria-label={`Backzeit heute: ${formatDuration(book.todaySeconds)} von ${formatDuration(book.capSeconds)}`}
+              />
+              <p>{book.full ? 'Die Öfen sind für heute voll – morgen geht’s weiter.' : `${formatDuration(book.todaySeconds)} von ${formatDuration(book.capSeconds)} Backzeit heute`}</p>
+              <p className="bzb-hidden">
+                Heute: {book.gamesToday} {book.gamesToday === 1 ? 'Partie' : 'Partien'}, {book.distinctToday} verschiedene{book.distinctToday === 1 ? 's Spiel' : ' Spiele'}, {book.lessonsToday}{' '}
+                {book.lessonsToday === 1 ? 'Lernrunde' : 'Lernrunden'}.
+              </p>
+            </div>
+            <KnsList className="bzb-bookstats">
+              <KnsListItem title="Insgesamt gebacken" trailing={`${formatPretzels(book.totalEarned)} 🥨`} label={`Insgesamt gebacken: ${formatPretzels(book.totalEarned)} Brezeln`} />
+              {rank > 0 && <KnsListItem title="In diesem Abschnitt" trailing={`${formatPretzels(book.eraEarned)} 🥨`} label={`In diesem Abschnitt gebacken: ${formatPretzels(book.eraEarned)} Brezeln`} />}
+              <KnsListItem title="Von Hand geschlungen" trailing={formatPretzels(book.clicks)} label={`Von Hand geschlungen: ${formatPretzels(book.clicks)} Brezeln`} />
+              <KnsListItem title="Gebäude" trailing={formatPretzels(book.buildings)} label={`${book.buildings} Gebäude`} />
+              <KnsListItem title="Ertrag" trailing={formatRate(book.rate)} label={`Ertrag: ${formatRate(book.rate)}`} />
+              <KnsListItem
+                title="Öfen ohne dich"
+                trailing={`${formatDuration(book.ovenFullMs / 1000)} voll`}
+                meta={book.nextStaff ? `Nächste Stufe: ${book.nextStaff.name} (${formatDuration(book.nextStaff.fullMs / 1000)})` : 'Höchste Stufe erreicht'}
+                label={`Die Öfen glühen ohne dich ${formatDuration(book.ovenFullMs / 1000)} voll, dann kühlen sie ab. ${book.nextStaff ? `Nächste Stufe: ${book.nextStaff.name}, ${formatDuration(book.nextStaff.fullMs / 1000)}.` : 'Höchste Stufe erreicht.'}`}
+              />
+              <KnsListItem title="Wissen" trailing={`${formatPretzels(Math.floor(book.knowledgeBalance))} 📜`} meta={`Insgesamt erspielt: ${formatPretzels(Math.floor(book.knowledgeEarned))}`} label={`Wissen: ${Math.floor(book.knowledgeBalance)} zum Ausgeben, insgesamt ${Math.floor(book.knowledgeEarned)} erspielt`} />
+              <KnsListItem title="Entdeckungen" trailing={`${book.discoveries}`} meta={`${book.discoveriesTotal} verschiedene im Baum`} label={`${book.discoveries} Entdeckungen gemacht`} />
+              {book.sourdough && <KnsListItem title="Sauerteig" trailing={`${book.harvested} Ansätze`} meta={`${book.levels} Gebäudestufen gehoben`} label={`${book.harvested} Ansätze geerntet, ${book.levels} Stufen gehoben`} />}
+              <KnsListItem title="Stempelbuch" trailing={`${book.strokes} Striche`} label={`${book.strokes} Striche im Stempelbuch`} />
+              <KnsListItem title="Fundstücke der Feste" trailing={`${book.festFinds}`} label={`${book.festFinds} Fundstücke aus den Festen`} />
+            </KnsList>
+          </KnsSection>
+        )}
+
+        {has('stamps') && (
+          <KnsSection data-bzb-anchor="stamps" title="Erfolge" hint={`${earned.length} von ${ACHIEVEMENTS.length} Stempeln – sie stehen auch in deinem Pass.`}>
+            <p className="bzb-hidden">Salzglanz: Jeder Stempel lässt alle Gebäude 1 % mehr backen – zurzeit +{Math.round((glazeFactor(state) - 1) * 100)} %.</p>
+            {stampGroups.map((g) => (
+              <div key={g.group} className="bzb-stamp-group">
+                <h3 className="bzb-stamp-heading">{g.name}</h3>
+                <ul className="bzb-stamps">
+                  {g.earned.map((a) => (
+                    <li key={a.id} className="bzb-stamp bzb-stamp-got" title={`${a.name}: ${a.text}`}>
+                      <span aria-hidden="true">{a.icon}</span>
+                      <span className="bzb-stamp-name">{a.name}</span>
+                    </li>
+                  ))}
+                  {g.open.slice(0, STAMPS_AHEAD).map((a) => (
+                    <li key={a.id} className="bzb-stamp" title={`${a.name}: ${a.text}`}>
+                      <span aria-hidden="true">?</span>
+                      <span className="bzb-stamp-name">Noch offen</span>
+                      <span className="bzb-sr">{`${a.name}: ${a.text}`}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            {stampsWaiting > 0 && <p className="bzb-hidden">Noch {stampsWaiting} weitere Stempel warten.</p>}
+          </KnsSection>
+        )}
+
+        {has('golden') && (
+          <KnsSection data-bzb-anchor="golden" title="Goldene Brezel" hint="Ab und zu liegt eine goldene Brezel in der Backstube – höchstens sechs am Tag. Welche Wirkung sie hat, ist eine Überraschung. Wer eine verpasst, verliert nichts.">
+            <KnsList>
+              {GOLDEN_EFFECTS.map((effect) => (
+                <KnsListItem key={effect} title={GOLDEN_EFFECT_INFO[effect].name} meta={GOLDEN_EFFECT_INFO[effect].text} />
+              ))}
+            </KnsList>
+          </KnsSection>
+        )}
+      </>
+    ) : (
+      <>
+        <KnsSection title="Gebäude" hint="Jedes Gebäude backt von selbst. Jedes weitere Stück derselben Art kostet etwas mehr.">
+          <BulkPicker value={bulk} onChange={chooseBulk} />
+          <KnsList className="bzb-buildings">
+            {list.map((building) => {
+              const count = owned(state, building.id);
+              const resolved = resolveAmount(state, building.id, bulk);
+              const n = Math.max(1, resolved);
+              const price = priceOf(state, building.id, n);
+              const affordable = resolved >= 1 && canBuy(state, building.id, n);
+              return (
+                <KnsListItem
+                  key={building.id}
+                  focusId={`building:${building.id}`}
+                  leading={buildingArt(building)}
+                  title={`${count > 0 ? `${building.name} · ${count}` : building.name}${levelOf(state, building.id) > 0 ? ` · Stufe ${levelOf(state, building.id)}` : ''}`}
+                  meta={count > 0 ? `backt ${formatRate(buildingRate(state, building.id) * count)} · ${formatShare(shareOf.get(building.id) ?? 0)}` : `${formatRate(buildingRate(state, building.id))} je Stück`}
+                  trailing={<span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{n > 1 ? `×${n} · ` : ''}{formatPretzels(price)} 🥨</span>}
+                  onActivate={() => purchase(building, n)}
+                  disabled={!affordable}
+                  label={`${n > 1 ? `${n} × ` : ''}${building.name} kaufen für ${formatPretzels(price)} Brezeln${count > 0 ? `, du hast ${count}` : ''}${affordable ? '' : ' – noch zu wenig im Vorrat'}`}
+                />
+              );
+            })}
+            {teaser && (
+              <KnsListItem
+                key={teaser.id}
+                focusId="building:teaser"
+                className="bzb-building-teaser"
+                leading={<span className="bzb-teaser-art" aria-hidden="true">❔</span>}
+                title="???"
+                meta="Back weiter, dann zeigt sich das nächste Gebäude."
+                disabled
+                label="Ein noch unbekanntes Gebäude. Back weiter, dann zeigt es sich."
+              />
+            )}
+          </KnsList>
+          {hidden > 0 && <p className="bzb-hidden">Noch {hidden} weitere Gebäude warten darauf, entdeckt zu werden.</p>}
+        </KnsSection>
+
+        <SourdoughSection state={state} device={device} now={now} />
+
+        {(upgrades.length > 0 || boughtUpgrades.length > 0) && (
+            <KnsSection title="Verbesserungen" hint="Jede Verbesserung lässt eine Gebäudeart oder deine Hände mehr backen.">
+              {upgrades.length > 0 && (
+                <KnsList className="bzb-upgrades">
+                  {upgrades.slice(0, UPGRADES_SHOWN).map((u) => {
+                    const affordable = canBuyUpgrade(state, u.id);
+                    const building = BUILDINGS.find((b) => b.id === u.building);
+                    return (
+                      <KnsListItem
+                        key={u.id}
+                        focusId={`upgrade:${u.id}`}
+                        leading={building ? buildingArt(building) : u.kind === 'village' ? '🏛️' : <BrezelbachArt kind="pretzel" />}
+                        title={u.name}
+                        meta={u.text}
+                        trailing={<span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{formatPretzels(upgradeCost(state, u))} 🥨</span>}
+                        onActivate={() => purchaseUpgrade(u.id)}
+                        disabled={!affordable}
+                        label={`${u.name} kaufen für ${formatPretzels(upgradeCost(state, u))} Brezeln: ${u.text}${affordable ? '' : ' – noch zu wenig im Vorrat'}`}
+                      />
+                    );
+                  })}
+                </KnsList>
+              )}
+              {upgrades.length > UPGRADES_SHOWN && <p className="bzb-hidden">… und {upgrades.length - UPGRADES_SHOWN} weitere.</p>}
+              {boughtUpgrades.length > 0 && (
+                <p className="bzb-hidden">{boughtUpgrades.length > 10 ? `Gekauft: ${boughtUpgrades.length} Verbesserungen.` : `Gekauft: ${boughtUpgrades.map((u) => u.name).join(', ')}.`}</p>
+              )}
+            </KnsSection>
+        )}
+
+        {slotsOpen > 0 && (
+            <KnsSection
+              title="Ehrenplätze"
+              hint={`Eine Verbesserung auf einem Ehrenplatz bleibt dauerhaft, auch nach dem Aufstieg. ${slotted.length} von ${slotsOpen} Plätzen belegt (höchstens ${SLOT_MAX}). Umlegen geht jederzeit, ohne Kosten.`}
+            >
+              {slotCandidates.length === 0 ? (
+                <p className="bzb-hidden">Kauf eine Klick- oder Gebäude-Verbesserung, dann kannst du sie hier auf einen Ehrenplatz legen.</p>
+              ) : (
+                <KnsList className="bzb-upgrades">
+                  {slotCandidates.map((u) => {
+                    const on = slotted.includes(u.id);
+                    const full = !on && slotted.length >= slotsOpen;
+                    const building = BUILDINGS.find((b) => b.id === u.building);
+                    return (
+                      <KnsListItem
+                        key={u.id}
+                        focusId={`slot:${u.id}`}
+                        leading={building ? buildingArt(building) : <BrezelbachArt kind="pretzel" />}
+                        title={u.name}
+                        meta={u.text}
+                        trailing={<span className={on ? 'bzb-price' : 'bzb-price bzb-price-short'}>{on ? '📌 liegt hier' : full ? 'Plätze voll' : 'auf einen Platz legen'}</span>}
+                        onActivate={() => {
+                          updateBrezelbach((s) => toggleSlot(s, device, u.id, Date.now()));
+                          passSyncSoon(3000);
+                        }}
+                        disabled={full}
+                        label={on ? `${u.name} vom Ehrenplatz nehmen: ${u.text}` : full ? `${u.name}: alle Ehrenplätze sind belegt` : `${u.name} auf einen Ehrenplatz legen, damit sie jeden Aufstieg überdauert: ${u.text}`}
+                      />
+                    );
+                  })}
+                </KnsList>
+              )}
+            </KnsSection>
+        )}
+
+        {has('herald') && (
+          <KnsSection data-bzb-anchor="herald" title="Der Ausrufer" hint="Jeden Tag ein neuer Auftrag – wer ihn nicht schafft, verpasst nichts.">
+            <div className="bzb-herald">
+              <span className="bzb-herald-art" aria-hidden="true">
+                {residentArt('herald', '📯')}
+              </span>
+              <div className="bzb-herald-text">
+                <p>„{order.text}“</p>
+                <p className="bzb-herald-task">
+                  {order.task}{' '}
+                  <strong>{orderPaid ? 'Erledigt – die Festbrezeln liegen im Vorrat. ✅' : `${orderState.done} von ${orderState.need}`}</strong>
+                </p>
+              </div>
+            </div>
+          </KnsSection>
+        )}
+
+        {has('earn') && (
+          <KnsSection title="Backzeit verdienen">
+            <div className="bzb-earn">
+              <p>Spiele eine Partie, um Backzeit zu verdienen: Nach jeder Partie backt deine Backstube ein paar Minuten extra – auch wenn du verlierst. Dazu feiert die Zunft der Rubrik einen Zunfttag: Strategie & Brett die Müller, Mathe die Krämer, Karten und Familienspiele die Wirtsleute, das Bibel-Quiz das Kloster, Narrenhof und Drachenspiel der Hof.</p>
+              {!embedded && (
+                <KnsButton variant="primary" data-kns-id="to-games" onClick={() => navigate(paths.home)}>
+                  Zu den Spielen
+                </KnsButton>
+              )}
+            </div>
+          </KnsSection>
+        )}
+
+        {has('importHint') && !importedAny && !importHintClosed && !embedded && (
+            <KnsBanner
+              className="bzb-away bzb-import-hint"
+              tone="info"
+              title="Du kommst aus dem alten Emoji Clicker?"
+              onClose={() => setImportHintClosed(true)}
+              action={
+                <KnsButton data-kns-id="import-hint" onClick={() => void importOld()}>
+                  Spielstand übernehmen
+                </KnsButton>
+              }
+            >
+              Dann bekommst du ein Startguthaben. Später findest du das unter ⚙ Einstellungen.
+            </KnsBanner>
+        )}
+      </>
+    );
+
+  const settingsDialog = settingsOpen ? (
+    <KnsDialog title="Einstellungen" onClose={() => setSettingsOpen(false)} size="l" className="bzb-settings">
+      <KnsSection title="Deine Backstube" hint="Gib ihr einen Namen. Er steht auf der Seite und auf dem Dorfschild und bleibt in deinem Pass – nicht auf dem Server und nicht auf der Klassenkarte.">
+        <KnsInfoRow label="Name" value={bakeryName} />
+        <KnsInfoRow
+          label="Stempelbuch"
+          value={`${bookStampCount(state)} Striche`}
+          hint={
+            bookStampCount(state) >= HINZE_ARRIVES
+              ? `Jeder Stempel deines Passes ist ein Strich. Hinze und seine Kätzchen machen daraus ${hinzeBonus > 0 ? `+${String(hinzeBonus).replace('.', ',')} %` : 'noch keinen'} Ertrag.`
+              : `Jeder Stempel deines Passes ist ein Strich. Ab ${HINZE_ARRIVES} Strichen zieht Hinze der Kater ein.`
+          }
+        />
+        <KnsActionRow label="Backstube benennen" hint={`Höchstens ${BAKERY_NAME_MAX} Zeichen, Emojis sind erlaubt.`} action="Benennen" onAction={nameBakery} />
+        {customName !== '' && <KnsActionRow label="Namen zurücksetzen" hint={passName ? `Dann heißt sie wieder „Backstube von ${passName}“.` : 'Dann heißt sie wieder „Deine Backstube“.'} action="Zurücksetzen" onAction={resetBakeryName} />}
+      </KnsSection>
+
+      <KnsSection title="Goldene Brezel">
+        <KnsToggleRow
+          label="Glöckchen, wenn eine goldene Brezel erscheint"
+          hint="Ein leiser Klang, damit du sie auch hörst."
+          checked={goldenSound}
+          onChange={(on) => {
+            setGoldenSoundEnabled(on);
+            setGoldenSound(on);
+          }}
+        />
+      </KnsSection>
+
+      <KnsSection title="Jahreszeiten-Events" hint="Zum 1. Advent beginnt die Weihnachtsbäckerei, zu Dreikönig endet sie.">
+        <KnsToggleRow
+          label="Feste in Brezelbach feiern"
+          hint={seasonEvent ? 'Gerade ist Weihnachtsbäckerei.' : 'Gerade läuft kein Fest.'}
+          checked={seasonEventsEnabled()}
+          onChange={(on) => setSeasonEventsEnabled(on)}
+        />
+        {FEST_IDS.map((id) => (
+          <KnsToggleRow
+            key={id}
+            label={`${FESTIVALS[id].emoji} ${FESTIVALS[id].name} feiern`}
+            hint={`${FESTIVALS[id].text} Aus: das Fest läuft nicht, Gefundenes bleibt.`}
+            checked={festEnabled(id)}
+            onChange={(on) => setFestEnabled(id, on)}
+          />
+        ))}
+        <KnsToggleRow
+          label="Weihnachtsgeschichte erzählen"
+          hint="Stall, Krippe, Hirten und Könige im Dorf. Aus: nur die weltliche Weihnachtsbäckerei."
+          checked={storyEnabled()}
+          onChange={(on) => setStoryEnabled(on)}
+        />
+        <KnsToggleRow
+          label="Schnee über der ganzen Seite"
+          hint="Leise fallende Flocken, Schneehaube und Eisblumen. Bei „weniger Bewegung“ liegt nur die ruhige Schneehaube."
+          checked={snowEnabled()}
+          onChange={(on) => setSnowEnabled(on)}
+        />
+        <KnsToggleRow
+          label="Weihnachtsmusik auf dieser Seite"
+          hint="Eigene Weihnachtslieder, nur hier und nur in der Saison. Lautstärke und „Musik aus“ stehen unter Optionen, Ton."
+          checked={seasonMusicEnabled()}
+          onChange={(on) => setSeasonMusicEnabled(on)}
+        />
+      </KnsSection>
+
+      <KnsSection title="Alter Emoji Clicker" hint="Du hast schon im eigenständigen Emoji Clicker gespielt?">
+        <div className="bzb-earn">
+          <p>Übernimm deinen Spielstand als einmaliges Startguthaben. Dafür brauchst du den Export-Code aus dem alten Spiel.</p>
+          <KnsButton data-kns-id="import-old" onClick={() => void importOld()}>
+            Spielstand übernehmen
+          </KnsButton>
+        </div>
+      </KnsSection>
+    </KnsDialog>
+  ) : null;
+
   const page = (
       <div ref={ref} className="bzb-page" data-season={seasonEvent ?? undefined}>
-        <KnsPage className="bzb-page" title="Brezelbach blüht" subtitle="Der Emoji-Clicker von Brett & Blatt">
+        <KnsPage
+          className="bzb-page"
+          title="Brezelbach blüht"
+          subtitle="Der Emoji-Clicker von Brett & Blatt"
+          actions={
+            <KnsButton data-kns-id="bzb-settings" aria-label="Einstellungen von Brezelbach" onClick={() => setSettingsOpen(true)}>
+              ⚙ Einstellungen
+            </KnsButton>
+          }
+        >
           {away && (
             <KnsBanner className="bzb-away" tone="success" title={`Während du weg warst: +${formatPretzels(away.gained)} 🥨`} onClose={() => setAway(null)}>
               {away.capped
@@ -548,13 +1100,14 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
             </KnsBanner>
           )}
 
-          {newcomers.length > 0 && (
+          {/* Bewohner und Stempel werden erst gemeldet, wenn ihr Abschnitt zu sehen ist (#1029); bis dahin sammeln sie sich. */}
+          {has('residents') && newcomers.length > 0 && (
             <KnsBanner className="bzb-away" tone="success" title={`Hört, hört! ${newcomers.map((id) => RESIDENTS.find((r) => r.id === id)?.name).join(', ')} ${newcomers.length === 1 ? 'ist' : 'sind'} in Brezelbach eingezogen.`} onClose={() => setNewcomers([])}>
               Im Sammelalbum deines Passes steht jetzt ein neuer Platz.
             </KnsBanner>
           )}
 
-          {newStamps.length > 0 && (
+          {has('stamps') && newStamps.length > 0 && (
             <KnsBanner className="bzb-away" tone="success" title={newStamps.length >= 4 ? `${newStamps.length} neue Stempel` : `Neuer Stempel: ${newStamps.map((id) => ACHIEVEMENTS.find((a) => a.id === id)?.name).join(', ')}`} onClose={() => setNewStamps([])}>
               {newStamps.length === 1 ? 'Er steht' : 'Sie stehen'} jetzt in deinem Pass bei den Stempeln.
             </KnsBanner>
@@ -571,6 +1124,23 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               Dein Startguthaben liegt in der Backstube. Viel Freude beim Weiterbacken!
             </KnsBanner>
           )}
+
+          {news.length > 0 && (
+            <KnsBanner
+              className="bzb-away bzb-news"
+              tone="success"
+              title={`Neu in Brezelbach: ${news.map((f) => FEATURE_INFO[f].name).join(', ')}`}
+              onClose={() => setNews([])}
+              action={
+                <KnsButton data-kns-id="news-show" onClick={() => showFeature(news[0]!)}>
+                  Ansehen
+                </KnsButton>
+              }
+            >
+              {FEATURE_INFO[news[0]!].text}
+            </KnsBanner>
+          )}
+
 
           <section className="bzb-bakery" aria-label="Backstube">
             <BrezelbachArt kind="backdrop" event={seasonEvent} />
@@ -613,361 +1183,25 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
             </p>
           </section>
 
-          <KnsSection title="Der Ausrufer" hint="Jeden Tag ein neuer Auftrag – wer ihn nicht schafft, verpasst nichts.">
-            <div className="bzb-herald">
-              <span className="bzb-herald-art" aria-hidden="true">
-                {residentArt('herald', '📯')}
-              </span>
-              <div className="bzb-herald-text">
-                <p>„{order.text}“</p>
-                <p className="bzb-herald-task">
-                  {order.task}{' '}
-                  <strong>{orderPaid ? 'Erledigt – die Festbrezeln liegen im Vorrat. ✅' : `${orderState.done} von ${orderState.need}`}</strong>
-                </p>
-              </div>
-            </div>
-          </KnsSection>
-
-          {seasonEvent && <AdventCalendar state={state} now={now} device={device} />}
-
-          <StoryShelf state={state} />
-
-          <SantaShelf state={state} now={now} device={device} />
-
-          <TreatShelf state={state} now={now} device={device} />
-
-          {(rank > 0 || mayRise || eraEarned(state) >= (CITY_RANKS[1]?.need ?? Infinity) / 100) && (
-            <KnsSection title="Stadtrecht" hint={`${city.emoji} ${city.name}${rank > 0 ? ` – alle Gebäude backen ${Math.round((rankFactor(rank) - 1) * 100)} % mehr` : ''}${jubileesOf(rank) > 0 ? ` · ${jubileesOf(rank)}. Jubiläum` : ''}`}>
-              {nextCity || jubilee ? (
-                <div className="bzb-earn">
-                  <p>
-                    {jubilee
-                      ? `Brezelbach ist Residenzstadt. Mit jedem Jubiläumsfest backt jedes Gebäude dauerhaft 10 % mehr – ${jubileesOf(rank) + 1}. Jubiläum bei ${formatPretzels(needFor(rank + 1))} Brezeln (bisher ${formatPretzels(eraEarned(state))}).`
-                      : mayRise
-                        ? `Brezelbach darf zum ${nextCity!.name} aufsteigen! Das Backen beginnt dann neu, dafür backt jedes Gebäude dauerhaft 25 % mehr.`
-                        : `Backst du in diesem Abschnitt ${formatPretzels(nextCity!.need)} Brezeln, darf Brezelbach zum ${nextCity!.name} aufsteigen – bisher ${formatPretzels(eraEarned(state))}. Es eilt nicht.`}
-                  </p>
-                  <KnsButton variant="primary" data-kns-id="rise" disabled={!mayRise} onClick={() => void ascend()}>
-                    {jubilee ? 'Jubiläumsfest feiern' : `Zum ${nextCity!.name} aufsteigen`}
-                  </KnsButton>
-                </div>
-              ) : null}
-            </KnsSection>
-          )}
-
-          {(rank > 0 || knowledgeEarned(state) >= 10) && <DiscoveryTree state={state} device={device} />}
-
-          {BUILDINGS.some((b) => owned(state, b.id) > 0) && (
-            <KnsSection title="Dein Dorf" hint="Jedes Gebäude, das du baust, steht hier.">
-              <VillageScene
-                state={state}
-                name={bakeryName}
-                cats={hinzeCats}
-                maibaum={{ signs: festCount(state, 'mai'), gold: FEST_GUILDS.filter((_, i) => hasFestItem(state, 'mai', FEST_GUILDS.length + i)).length, done: maibaumDone(state), wreath: maibaumWreath(state) }}
-                parades={paradesFor(state, now)}
-                spitze={canFindSpitze(state, now)}
-                onSpitze={findMaySpitze}
-                lanterns={festCount(state, 'martin')}
-                kite={festCount(state, 'herbst')}
-                eggs={todaysEggSpots(now).filter((spot) => !hasFestItem(state, 'ostern', FEST_GUILDS.length + spot))}
-                onEgg={findEgg}
-              />
-            </KnsSection>
-          )}
-
-          <KnsSection title="Gebäude" hint="Jedes Gebäude backt von selbst. Jedes weitere Stück derselben Art kostet etwas mehr.">
-            <BulkPicker value={bulk} onChange={chooseBulk} />
-            <KnsList className="bzb-buildings">
-              {list.map((building) => {
-                const count = owned(state, building.id);
-                const resolved = resolveAmount(state, building.id, bulk);
-                const n = Math.max(1, resolved);
-                const price = priceOf(state, building.id, n);
-                const affordable = resolved >= 1 && canBuy(state, building.id, n);
-                return (
-                  <KnsListItem
-                    key={building.id}
-                    focusId={`building:${building.id}`}
-                    leading={buildingArt(building)}
-                    title={`${count > 0 ? `${building.name} · ${count}` : building.name}${levelOf(state, building.id) > 0 ? ` · Stufe ${levelOf(state, building.id)}` : ''}`}
-                    meta={count > 0 ? `backt ${formatRate(buildingRate(state, building.id) * count)} · ${formatShare(shareOf.get(building.id) ?? 0)}` : `${formatRate(buildingRate(state, building.id))} je Stück`}
-                    trailing={<span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{n > 1 ? `×${n} · ` : ''}{formatPretzels(price)} 🥨</span>}
-                    onActivate={() => purchase(building, n)}
-                    disabled={!affordable}
-                    label={`${n > 1 ? `${n} × ` : ''}${building.name} kaufen für ${formatPretzels(price)} Brezeln${count > 0 ? `, du hast ${count}` : ''}${affordable ? '' : ' – noch zu wenig im Vorrat'}`}
-                  />
-                );
-              })}
-            </KnsList>
-            {hidden > 0 && <p className="bzb-hidden">Noch {hidden} Gebäude warten darauf, entdeckt zu werden.</p>}
-          </KnsSection>
-
-          <SourdoughSection state={state} device={device} now={now} />
-
-          {(upgrades.length > 0 || boughtUpgrades.length > 0) && (
-            <KnsSection title="Verbesserungen" hint="Jede Verbesserung lässt eine Gebäudeart oder deine Hände mehr backen.">
-              {upgrades.length > 0 && (
-                <KnsList className="bzb-upgrades">
-                  {upgrades.slice(0, UPGRADES_SHOWN).map((u) => {
-                    const affordable = canBuyUpgrade(state, u.id);
-                    const building = BUILDINGS.find((b) => b.id === u.building);
-                    return (
-                      <KnsListItem
-                        key={u.id}
-                        focusId={`upgrade:${u.id}`}
-                        leading={building ? buildingArt(building) : u.kind === 'village' ? '🏛️' : <BrezelbachArt kind="pretzel" />}
-                        title={u.name}
-                        meta={u.text}
-                        trailing={<span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{formatPretzels(upgradeCost(state, u))} 🥨</span>}
-                        onActivate={() => purchaseUpgrade(u.id)}
-                        disabled={!affordable}
-                        label={`${u.name} kaufen für ${formatPretzels(upgradeCost(state, u))} Brezeln: ${u.text}${affordable ? '' : ' – noch zu wenig im Vorrat'}`}
-                      />
-                    );
-                  })}
-                </KnsList>
-              )}
-              {upgrades.length > UPGRADES_SHOWN && <p className="bzb-hidden">… und {upgrades.length - UPGRADES_SHOWN} weitere.</p>}
-              {boughtUpgrades.length > 0 && (
-                <p className="bzb-hidden">{boughtUpgrades.length > 10 ? `Gekauft: ${boughtUpgrades.length} Verbesserungen.` : `Gekauft: ${boughtUpgrades.map((u) => u.name).join(', ')}.`}</p>
-              )}
-            </KnsSection>
-          )}
-
-          {slotsOpen > 0 && (
-            <KnsSection
-              title="Ehrenplätze"
-              hint={`Eine Verbesserung auf einem Ehrenplatz bleibt dauerhaft, auch nach dem Aufstieg. ${slotted.length} von ${slotsOpen} Plätzen belegt (höchstens ${SLOT_MAX}). Umlegen geht jederzeit, ohne Kosten.`}
+          {tabs.length > 1 ? (
+            <KnsSplit
+              className="bzb-tabs"
+              label="Bereiche von Brezelbach"
+              current={tab}
+              onSelect={(id) => chooseTab(id as VillageTab)}
+              nav={tabs.map((t) => ({ id: t, icon: TAB_INFO[t].icon, label: newTabs.includes(t) ? (
+                <>
+                  {TAB_INFO[t].name} <span className="bzb-tab-new">Neu</span>
+                </>
+              ) : TAB_INFO[t].name }))}
             >
-              {slotCandidates.length === 0 ? (
-                <p className="bzb-hidden">Kauf eine Klick- oder Gebäude-Verbesserung, dann kannst du sie hier auf einen Ehrenplatz legen.</p>
-              ) : (
-                <KnsList className="bzb-upgrades">
-                  {slotCandidates.map((u) => {
-                    const on = slotted.includes(u.id);
-                    const full = !on && slotted.length >= slotsOpen;
-                    const building = BUILDINGS.find((b) => b.id === u.building);
-                    return (
-                      <KnsListItem
-                        key={u.id}
-                        focusId={`slot:${u.id}`}
-                        leading={building ? buildingArt(building) : <BrezelbachArt kind="pretzel" />}
-                        title={u.name}
-                        meta={u.text}
-                        trailing={<span className={on ? 'bzb-price' : 'bzb-price bzb-price-short'}>{on ? '📌 liegt hier' : full ? 'Plätze voll' : 'auf einen Platz legen'}</span>}
-                        onActivate={() => {
-                          updateBrezelbach((s) => toggleSlot(s, device, u.id, Date.now()));
-                          passSyncSoon(3000);
-                        }}
-                        disabled={full}
-                        label={on ? `${u.name} vom Ehrenplatz nehmen: ${u.text}` : full ? `${u.name}: alle Ehrenplätze sind belegt` : `${u.name} auf einen Ehrenplatz legen, damit sie jeden Aufstieg überdauert: ${u.text}`}
-                      />
-                    );
-                  })}
-                </KnsList>
-              )}
-            </KnsSection>
+              {body}
+            </KnsSplit>
+          ) : (
+            body
           )}
-
-          <KnsSection title="Bewohner" hint={`${arrived.length} von ${RESIDENTS.length} sind eingezogen.`}>
-            {arrived.length > 0 && (
-              <ul className="bzb-residents">
-                {RESIDENTS.filter((r) => arrived.includes(r.id)).map((r) => (
-                  <li key={r.id} className="bzb-resident">
-                    <span className="bzb-resident-art" aria-hidden="true">
-                      {residentArt(r.id, r.emoji)}
-                    </span>
-                    <span className="bzb-resident-text">
-                      <strong>{r.name}</strong>
-                      <span>{seasonEvent ? winterSaying(r) : r.text}</span>
-                      {residentEffectText(r.id) && <span className="bzb-resident-effect">Wirkung: {residentEffectText(r.id)}</span>}
-                      {r.id === 'hinze' && <span className="bzb-resident-effect">Wirkung: je Strich im Stempelbuch ein wenig Ertrag (mit Hinzes Verbesserungen mehr)</span>}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {(() => {
-              const next = RESIDENTS.find((r) => !arrived.includes(r.id));
-              return next ? <p className="bzb-hidden">Wer zieht als Nächstes ein? {next.hint}</p> : <p className="bzb-hidden">Alle sind da – Brezelbach ist voller Leben.</p>;
-            })()}
-          </KnsSection>
-
-          <KnsSection title="Erfolge" hint={`${earned.length} von ${ACHIEVEMENTS.length} Stempeln – sie stehen auch in deinem Pass.`}>
-            <p className="bzb-hidden">Salzglanz: Jeder Stempel lässt alle Gebäude 1 % mehr backen – zurzeit +{Math.round((glazeFactor(state) - 1) * 100)} %.</p>
-            {overview.groups.map((g) => (
-              <div key={g.group} className="bzb-stamp-group">
-                <h3 className="bzb-stamp-heading">{g.name}</h3>
-                <ul className="bzb-stamps">
-                  {g.earned.map((a) => (
-                    <li key={a.id} className="bzb-stamp bzb-stamp-got" title={`${a.name}: ${a.text}`}>
-                      <span aria-hidden="true">{a.icon}</span>
-                      <span className="bzb-stamp-name">{a.name}</span>
-                    </li>
-                  ))}
-                  {g.open.map((a) => (
-                    <li key={a.id} className="bzb-stamp" title={`${a.name}: ${a.text}`}>
-                      <span aria-hidden="true">?</span>
-                      <span className="bzb-stamp-name">Noch offen</span>
-                      <span className="bzb-sr">{`${a.name}: ${a.text}`}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-            {overview.hiddenCount > 0 && <p className="bzb-hidden">Noch {overview.hiddenCount} weitere Stempel warten.</p>}
-          </KnsSection>
-
-          {classGoals.length > 0 && (
-            <KnsSection title="Klassenziel" hint="Jede Partie und Lernrunde aus deiner Klasse bringt alle gemeinsam voran.">
-              <ul className="bzb-goals">
-                {classGoals.map(({ code, className, goal, def }) => (
-                  <li key={code} className="bzb-goal">
-                    <p className="bzb-goal-title">
-                      <span aria-hidden="true">{def.emoji}</span> <strong>{def.name}</strong> · {className}
-                    </p>
-                    <p className="bzb-goal-text">{goal.reachedAt ? `Geschafft! ${def.name} steht – die ganze Klasse hat es gemeinsam erreicht. 🎉` : def.text}</p>
-                    <progress className="bzb-goal-bar" max={goal.target} value={Math.min(goal.sum, goal.target)} aria-label={`${def.name}: ${formatDuration(goal.sum)} von ${formatDuration(goal.target)}`} />
-                    <p className="bzb-goal-numbers">
-                      {formatDuration(Math.min(goal.sum, goal.target))} von {formatDuration(goal.target)}
-                      {goal.mine > 0 ? ` · dein Beitrag: ${formatDuration(goal.mine)}` : ''}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            </KnsSection>
-          )}
-
-          <FestSection state={state} device={device} now={now} />
-
-          <KnsSection title="Deine Backstube" hint="Gib ihr einen Namen. Er steht auf der Seite und auf dem Dorfschild und bleibt in deinem Pass – nicht auf dem Server und nicht auf der Klassenkarte.">
-            <KnsInfoRow label="Name" value={bakeryName} />
-            <KnsInfoRow
-              label="Stempelbuch"
-              value={`${bookStampCount(state)} Striche`}
-              hint={
-                bookStampCount(state) >= HINZE_ARRIVES
-                  ? `Jeder Stempel deines Passes ist ein Strich. Hinze und seine Kätzchen machen daraus ${hinzeBonus > 0 ? `+${String(hinzeBonus).replace('.', ',')} %` : 'noch keinen'} Ertrag.`
-                  : `Jeder Stempel deines Passes ist ein Strich. Ab ${HINZE_ARRIVES} Strichen zieht Hinze der Kater ein.`
-              }
-            />
-            <KnsActionRow label="Backstube benennen" hint={`Höchstens ${BAKERY_NAME_MAX} Zeichen, Emojis sind erlaubt.`} action="Benennen" onAction={nameBakery} />
-            {customName !== '' && <KnsActionRow label="Namen zurücksetzen" hint={passName ? `Dann heißt sie wieder „Backstube von ${passName}“.` : 'Dann heißt sie wieder „Deine Backstube“.'} action="Zurücksetzen" onAction={resetBakeryName} />}
-          </KnsSection>
-
-          <KnsSection title="Backbuch" hint="Wie viel Backzeit du heute schon verdient hast – und was dein Dorf bisher geschafft hat.">
-            <div className="bzb-book">
-              <progress
-                className="bzb-goal-bar"
-                max={book.capSeconds}
-                value={Math.min(book.todaySeconds, book.capSeconds)}
-                aria-label={`Backzeit heute: ${formatDuration(book.todaySeconds)} von ${formatDuration(book.capSeconds)}`}
-              />
-              <p>{book.full ? 'Die Öfen sind für heute voll – morgen geht’s weiter.' : `${formatDuration(book.todaySeconds)} von ${formatDuration(book.capSeconds)} Backzeit heute`}</p>
-              <p className="bzb-hidden">
-                Heute: {book.gamesToday} {book.gamesToday === 1 ? 'Partie' : 'Partien'}, {book.distinctToday} verschiedene{book.distinctToday === 1 ? 's Spiel' : ' Spiele'}, {book.lessonsToday}{' '}
-                {book.lessonsToday === 1 ? 'Lernrunde' : 'Lernrunden'}.
-              </p>
-            </div>
-            <KnsList className="bzb-bookstats">
-              <KnsListItem title="Insgesamt gebacken" trailing={`${formatPretzels(book.totalEarned)} 🥨`} label={`Insgesamt gebacken: ${formatPretzels(book.totalEarned)} Brezeln`} />
-              {rank > 0 && <KnsListItem title="In diesem Abschnitt" trailing={`${formatPretzels(book.eraEarned)} 🥨`} label={`In diesem Abschnitt gebacken: ${formatPretzels(book.eraEarned)} Brezeln`} />}
-              <KnsListItem title="Von Hand geschlungen" trailing={formatPretzels(book.clicks)} label={`Von Hand geschlungen: ${formatPretzels(book.clicks)} Brezeln`} />
-              <KnsListItem title="Gebäude" trailing={formatPretzels(book.buildings)} label={`${book.buildings} Gebäude`} />
-              <KnsListItem title="Ertrag" trailing={formatRate(book.rate)} label={`Ertrag: ${formatRate(book.rate)}`} />
-              <KnsListItem
-                title="Öfen ohne dich"
-                trailing={`${formatDuration(book.ovenFullMs / 1000)} voll`}
-                meta={book.nextStaff ? `Nächste Stufe: ${book.nextStaff.name} (${formatDuration(book.nextStaff.fullMs / 1000)})` : 'Höchste Stufe erreicht'}
-                label={`Die Öfen glühen ohne dich ${formatDuration(book.ovenFullMs / 1000)} voll, dann kühlen sie ab. ${book.nextStaff ? `Nächste Stufe: ${book.nextStaff.name}, ${formatDuration(book.nextStaff.fullMs / 1000)}.` : 'Höchste Stufe erreicht.'}`}
-              />
-              <KnsListItem title="Wissen" trailing={`${formatPretzels(Math.floor(book.knowledgeBalance))} 📜`} meta={`Insgesamt erspielt: ${formatPretzels(Math.floor(book.knowledgeEarned))}`} label={`Wissen: ${Math.floor(book.knowledgeBalance)} zum Ausgeben, insgesamt ${Math.floor(book.knowledgeEarned)} erspielt`} />
-              <KnsListItem title="Entdeckungen" trailing={`${book.discoveries}`} meta={`${book.discoveriesTotal} verschiedene im Baum`} label={`${book.discoveries} Entdeckungen gemacht`} />
-              {book.sourdough && <KnsListItem title="Sauerteig" trailing={`${book.harvested} Ansätze`} meta={`${book.levels} Gebäudestufen gehoben`} label={`${book.harvested} Ansätze geerntet, ${book.levels} Stufen gehoben`} />}
-              <KnsListItem title="Stempelbuch" trailing={`${book.strokes} Striche`} label={`${book.strokes} Striche im Stempelbuch`} />
-              <KnsListItem title="Fundstücke der Feste" trailing={`${book.festFinds}`} label={`${book.festFinds} Fundstücke aus den Festen`} />
-            </KnsList>
-          </KnsSection>
-
-          <KnsSection title="Alter Emoji Clicker" hint="Du hast schon im eigenständigen Emoji Clicker gespielt?">
-            <div className="bzb-earn">
-              <p>Übernimm deinen Spielstand als einmaliges Startguthaben. Dafür brauchst du den Export-Code aus dem alten Spiel.</p>
-              <KnsButton data-kns-id="import-old" onClick={() => void importOld()}>
-                Spielstand übernehmen
-              </KnsButton>
-            </div>
-          </KnsSection>
-
-          <KnsSection title="Goldene Brezel" hint="Ab und zu liegt eine goldene Brezel in der Backstube – höchstens sechs am Tag. Welche Wirkung sie hat, ist eine Überraschung. Wer eine verpasst, verliert nichts.">
-            <KnsList>
-              {GOLDEN_EFFECTS.map((effect) => (
-                <KnsListItem key={effect} title={GOLDEN_EFFECT_INFO[effect].name} meta={GOLDEN_EFFECT_INFO[effect].text} />
-              ))}
-            </KnsList>
-            <KnsToggleRow
-              label="Glöckchen, wenn eine goldene Brezel erscheint"
-              hint="Ein leiser Klang, damit du sie auch hörst."
-              checked={goldenSound}
-              onChange={(on) => {
-                setGoldenSoundEnabled(on);
-                setGoldenSound(on);
-              }}
-            />
-          </KnsSection>
-
-          <KnsSection title="Der Hof" hint="Jede gespielte Partie gießt die Beete auf deinem Hof. Nichts verwelkt.">
-            <KnsButton data-kns-id="to-hof" onClick={() => (window.location.hash = '#/hof')}>
-              🌾 Zum Hof
-            </KnsButton>
-          </KnsSection>
-
-          <KnsSection title="Jahreszeiten-Events" hint="Zum 1. Advent beginnt die Weihnachtsbäckerei, zu Dreikönig endet sie.">
-            <KnsToggleRow
-              label="Feste in Brezelbach feiern"
-              hint={seasonEvent ? 'Gerade ist Weihnachtsbäckerei.' : 'Gerade läuft kein Fest.'}
-              checked={seasonEventsEnabled()}
-              onChange={(on) => setSeasonEventsEnabled(on)}
-            />
-            {FEST_IDS.map((id) => (
-              <KnsToggleRow
-                key={id}
-                label={`${FESTIVALS[id].emoji} ${FESTIVALS[id].name} feiern`}
-                hint={`${FESTIVALS[id].text} Aus: das Fest läuft nicht, Gefundenes bleibt.`}
-                checked={festEnabled(id)}
-                onChange={(on) => setFestEnabled(id, on)}
-              />
-            ))}
-            <KnsToggleRow
-              label="Weihnachtsgeschichte erzählen"
-              hint="Stall, Krippe, Hirten und Könige im Dorf. Aus: nur die weltliche Weihnachtsbäckerei."
-              checked={storyEnabled()}
-              onChange={(on) => setStoryEnabled(on)}
-            />
-            <KnsToggleRow
-              label="Schnee über der ganzen Seite"
-              hint="Leise fallende Flocken, Schneehaube und Eisblumen. Bei „weniger Bewegung“ liegt nur die ruhige Schneehaube."
-              checked={snowEnabled()}
-              onChange={(on) => setSnowEnabled(on)}
-            />
-            <KnsToggleRow
-              label="Weihnachtsmusik auf dieser Seite"
-              hint="Eigene Weihnachtslieder, nur hier und nur in der Saison. Lautstärke und „Musik aus“ stehen unter Optionen, Ton."
-              checked={seasonMusicEnabled()}
-              onChange={(on) => setSeasonMusicEnabled(on)}
-            />
-          </KnsSection>
-
-          <KnsSection title="Backzeit verdienen">
-            <div className="bzb-earn">
-              <p>Spiele eine Partie, um Backzeit zu verdienen: Nach jeder Partie backt deine Backstube ein paar Minuten extra – auch wenn du verlierst. Dazu feiert die Zunft der Rubrik einen Zunfttag: Strategie & Brett die Müller, Mathe die Krämer, Karten und Familienspiele die Wirtsleute, das Bibel-Quiz das Kloster, Narrenhof und Drachenspiel der Hof.</p>
-              {!embedded && (
-                <KnsButton variant="primary" data-kns-id="to-games" onClick={() => navigate(paths.home)}>
-                  Zu den Spielen
-                </KnsButton>
-              )}
-            </div>
-          </KnsSection>
         </KnsPage>
+        {settingsDialog}
       </div>
   );
   return embedded ? page : <ConsoleFrame tab="start">{page}</ConsoleFrame>;

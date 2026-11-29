@@ -2,7 +2,8 @@ import { FESTIVALS, FEST_PERCENT, HARVEST_FACTS, HARVEST_NEEDS, harvestRoom, har
 import { FestExtras } from './FestExtras';
 import { festItemArt } from './art';
 import { applyFestSettings } from '../../lib/festSettings';
-import { KnsList, KnsListItem, KnsSection } from '@brett-und-blatt/ui';
+import { KnsButton, KnsList, KnsListItem, KnsSection } from '@brett-und-blatt/ui';
+import { useState } from 'react';
 import { passSyncSoon } from '../../lib/playerPass';
 import { sound } from '../../lib/sound';
 import { updateBrezelbach } from '../../lib/brezelbachStore';
@@ -18,11 +19,18 @@ function whenText(status: FestStatus): string {
 /**
  * Das Jahr in Brezelbach (#929): die Feste nach dem Kalender mit ihren Fundstücken. Eine Sammlung bleibt für immer, jedes
  * Stück lässt alle Gebäude dauerhaft ein wenig mehr backen. Läuft Erntedank, lassen sich die Gaben hier einbringen.
+ *
+ * Einstieg ohne Überforderung (#1029): Zu sehen sind laufende Feste mit allen Fundstücken und das nächste Fest nur mit
+ * dem, was schon gefunden ist. Der ganze Jahreskalender öffnet auf Knopfdruck, auch dort ohne Wände aus Platzhaltern.
  */
 export function FestSection({ state, device, now }: { state: BrezelbachState; device: string; now: number }) {
   const date = new Date(now);
   const off = applyFestSettings();
-  const overview = yearOverview(date, bornOf(state)).filter((s) => !off.includes(s.id));
+  const [all, setAll] = useState(false);
+  const fullYear = yearOverview(date, bornOf(state)).filter((s) => !off.includes(s.id));
+  const nextIndex = fullYear.findIndex((s) => s.state !== 'running');
+  const overview = all ? fullYear : fullYear.filter((s, i) => s.state === 'running' || i === nextIndex);
+  const more = fullYear.length - overview.length;
   const total = festTotal(state);
   const christmas = eventFor(date) !== null;
   // Der 1. Advent dieses Jahres, oder – ist er schon vorbei und die Saison zu – der des nächsten.
@@ -64,8 +72,9 @@ export function FestSection({ state, device, now }: { state: BrezelbachState; de
               </p>
               <p className="bzb-hidden">{fest.text}</p>
               <FestExtras id={status.id} state={state} device={device} now={now} />
+              {(status.state === 'running' || count > 0) && (
               <KnsList>
-                {fest.items.map((item, i) => {
+                {fest.items.map((item, i) => ({ item, i })).filter(({ i }) => status.state === 'running' || (bits & (1 << i)) !== 0).map(({ item, i }) => {
                   const got = (bits & (1 << i)) !== 0;
                   const harvest = status.id === 'erntedank' ? HARVEST_NEEDS.find((n) => n.item === item.id) : undefined;
                   const can = harvest ? canBringHarvest(state, item.id, now) : false;
@@ -92,11 +101,17 @@ export function FestSection({ state, device, now }: { state: BrezelbachState; de
                   );
                 })}
               </KnsList>
+              )}
             </section>
           );
         })}
       </div>
       {overview.every((s) => !hasFestItem(state, s.id, 0)) && total === 0 && <p className="bzb-hidden">Noch nichts gefunden – die Sammlungen füllen sich in der jeweiligen Zeit.</p>}
+      {(more > 0 || all) && (
+        <KnsButton data-kns-id="fests-all" onClick={() => setAll((on) => !on)} aria-expanded={all}>
+          {all ? 'Nur laufende und nächste Feste' : `Alle Feste des Jahres ansehen (${more} weitere)`}
+        </KnsButton>
+      )}
     </KnsSection>
   );
 }
