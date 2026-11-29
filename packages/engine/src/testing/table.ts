@@ -52,6 +52,21 @@ function spotSize(zone: Zone, spec: TableSpec): number {
       return Number.MAX_SAFE_INTEGER;
     case 'buttons':
       return zone.buttons.length;
+    case 'arena':
+      return zone.slots;
+    case 'hero':
+      return 1;
+    case 'mana':
+      return 0;
+    case 'bench':
+      return zone.count;
+    case 'dice':
+      return zone.values.length;
+    case 'cup':
+    case 'bell':
+      return 1;
+    case 'sign':
+      return 0;
   }
 }
 
@@ -76,6 +91,8 @@ export function checkTable(spec: TableSpec, moves: readonly unknown[], offTable:
     ids.add(o.id);
     validSpot(o.spot, `Objekt ${o.id}`);
   }
+  // Figuren stehen nur auf Sockeln (Kampftisch).
+  for (const o of spec.objects) if (o.kind === 'figure' && zones.get(o.spot.zone)?.kind !== 'arena') fail(`Figur ${o.id} steht nicht auf einem Sockel${at}`);
   // Karten: verdeckte Karten haben kein Bild, fremde Hände zeigen nur, was offen liegt.
   for (const o of spec.objects) {
     if (o.kind === 'card' && o.face && (typeof o.face.center !== 'string' || typeof o.face.corner !== 'string')) fail(`Karte ${o.id} hat ein unvollständiges Bild${at}`);
@@ -84,7 +101,11 @@ export function checkTable(spec: TableSpec, moves: readonly unknown[], offTable:
   const paths = new Set<string>();
   for (const a of spec.actions) {
     if (!Number.isInteger(a.move) || a.move < 0 || a.move >= moves.length) fail(`Handlung zeigt auf keinen Zug (${a.move})${at}`);
-    if (used.has(a.move)) fail(`Zug ${a.move} hat mehrere Handlungen${at}`);
+    if (a.set) {
+      const template = moves[a.move];
+      if (typeof template !== 'object' || template === null || !(a.set.field in template)) fail(`Handlung mit freier Wahl: Zug ${a.move} hat kein Feld ${a.set.field}${at}`);
+      if (!Number.isInteger(a.set.value)) fail(`Handlung mit freier Wahl: Wert ${a.set.value} ist keine ganze Zahl${at}`);
+    } else if (used.has(a.move)) fail(`Zug ${a.move} hat mehrere Handlungen${at}`);
     used.add(a.move);
     if (a.path.length === 0) fail(`Handlung ohne Weg (Zug ${a.move})${at}`);
     a.path.forEach((s, i) => validSpot(s, `Handlung ${a.move}, Schritt ${i + 1}`));

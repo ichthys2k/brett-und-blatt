@@ -8,7 +8,9 @@ import type { TableOf } from '@brett-und-blatt/engine';
 const LOADERS = import.meta.glob<TableOf>('../../../../../packages/games/*/src/tisch.ts', { import: 'table' });
 
 const idOf = (path: string): string => path.split('/packages/games/')[1]!.split('/')[0]!;
-const BY_ID = new Map(Object.entries(LOADERS).map(([path, load]) => [idOf(path), load]));
+/** Schach hat in der Web-App sein eigenes 3D-Brett; sein `tisch.ts` (S3b) dient nur der VR-App. */
+const OWN_3D = new Set(['chess']);
+const BY_ID = new Map(Object.entries(LOADERS).flatMap(([path, load]) => (OWN_3D.has(idOf(path)) ? [] : [[idOf(path), load] as const])));
 
 /** Hat das Spiel einen Tisch für den 3D-Modus? */
 export const has3DTable = (gameId: string): boolean => BY_ID.has(gameId);

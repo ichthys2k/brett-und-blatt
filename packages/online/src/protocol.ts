@@ -6,7 +6,7 @@ import type { BotLevel, ClockReading, CustomCardCatalog, Forfeit, GameEvent, Opt
  * Das Nachrichtenformat zwischen Browser und Server (JSON über WebSocket).
  * Steigt bei Änderungen, die alte Browser nicht mehr verstehen würden.
  */
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 
 /**
  * Älteste Version, die der Server noch versteht (#334, offenes Protokoll). Wer `PROTOCOL_VERSION`

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { TAP_MAX_MS, TAP_MAX_TRAVEL, isTap } from '../apps/xr/src/hand-assist';
-import { KNIFFEL_DIE_STEP, KNIFFEL_DIE_WIDTH, KNIFFEL_ROLL_BUTTON, KNIFFEL_ROLL_BUTTON_WIDTH } from '../apps/xr/src/scene/dice-shake';
+import { DIE, dieSpot } from '../packages/tisch3d/src/dice';
+import { table as kniffelTable } from '../packages/games/kniffel/src/tisch';
+import { gameModule as kniffel } from '../packages/games/kniffel/src';
 import { REACTION_BAR, fanRowExtent } from '../apps/xr/src/scene/fan-layout';
 import { nextGrabMode } from '../apps/xr/src/table-grab';
 
@@ -48,10 +50,15 @@ describe('Reaktionsleiste und Fächer (#585)', () => {
   });
 });
 
-describe('Würfeln-Knopf im Würfelblock (#585)', () => {
-  it('liegt rechts vom fünften Würfel, ohne ihn zu überdecken', () => {
-    const lastDieRight = 2 * KNIFFEL_DIE_STEP + KNIFFEL_DIE_WIDTH / 2;
-    const buttonLeft = KNIFFEL_ROLL_BUTTON[0] - KNIFFEL_ROLL_BUTTON_WIDTH / 2;
-    expect(buttonLeft).toBeGreaterThan(lastDieRight);
+describe('Becher im Würfelblock (#585, seit S3c im Baukasten)', () => {
+  it('steht rechts vom fünften Würfel, ohne ihn zu überdecken', () => {
+    const state = kniffel.setup(1, {}, 'becher');
+    const spec = kniffelTable(kniffel.playerView(state, 0) as never, kniffel.legalMoves(state, 0) as never, 0);
+    const dice = spec.zones.find((z) => z.kind === 'dice');
+    const cup = spec.zones.find((z) => z.kind === 'cup');
+    if (dice?.kind !== 'dice' || cup?.kind !== 'cup') throw new Error('Würfel oder Becher fehlt');
+    const lastDieRight = dieSpot(dice, 4)[0] + DIE / 2;
+    const cupLeft = cup.at[0] - 0.062;
+    expect(cupLeft).toBeGreaterThan(lastDieRight);
   });
 });

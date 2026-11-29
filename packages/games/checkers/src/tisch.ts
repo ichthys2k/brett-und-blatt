@@ -1,0 +1,35 @@
+/**
+ * Tischbeschreibung (Tisch-Baukasten S3b, #966): Damebrett, Steine (Dame mit Krone), die eigene Seite vorn.
+ * Ziehen = Stein greifen und auf das Ziel setzen; führen mehrere Sprungwege zum selben Feld, folgt die Wahl
+ * des Wegs als Knopf. Remis-Angebote: Knöpfe.
+ */
+import { routeActions, type Route, type TableAction, type TableObject, type TableSpec, type Zone } from '@brett-und-blatt/engine';
+import { describeMove } from './describe';
+import type { CheckersMove, CheckersState } from './rules';
+
+const BOARD = 0.42;
+
+export function table(view: CheckersState, moves: readonly CheckersMove[], seat: number | null): TableSpec {
+  const n = view.size;
+  const flip = seat === 1;
+  const at = (i: number) => (flip ? n * n - 1 - i : i);
+  const cell = BOARD / n;
+  const zones: Zone[] = [{ kind: 'grid', id: 'brett', cols: n, rows: n, cell, plate: [BOARD + 0.03, BOARD + 0.03], color: '#3f2a18', checkered: ['#d9b98a', '#6b4728'] }];
+  const last = view.lastMove ? new Set([view.lastMove.from, view.lastMove.to]) : new Set<number>();
+  const objects: TableObject[] = view.cells.flatMap((p, i) => (p ? [{ id: `dame-${i}-${p.seat}${p.king ? 'k' : ''}`, shape: 'checker' as const, color: p.seat === 0 ? ('light' as const) : ('dark' as const), ...(p.king ? { crowned: true } : {}), spot: { zone: 'brett', at: at(i) }, ...(last.has(i) ? { mark: 'last' as const } : {}) }] : []));
+  const routes: Route[] = [];
+  const actions: TableAction[] = [];
+  const buttons: string[] = [];
+  if (seat !== null)
+    moves.forEach((m, i) => {
+      if (m.type === 'move') routes.push({ path: [{ zone: 'brett', at: at(m.from) }, { zone: 'brett', at: at(m.to) }], move: i, label: describeMove(view, m) });
+      else {
+        actions.push({ kind: 'choose', path: [{ zone: 'aktionen', at: buttons.length }], move: i });
+        buttons.push(describeMove(view, m));
+      }
+    });
+  const { actions: moveActions, choices } = routeActions(routes);
+  if (choices) zones.push(choices);
+  if (buttons.length) zones.push({ kind: 'buttons', id: 'aktionen', buttons: buttons.map((label) => ({ label })) });
+  return { zones, objects, actions: [...moveActions, ...actions] };
+}
