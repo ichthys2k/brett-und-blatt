@@ -8,6 +8,8 @@ Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026
 
 ## Nachträge ab 12.11.2026
 
+**Bibliothek: Filter rechts auf Breitbildschirmen (29.11.2026):** Ab 1000 × 560 px im Querformat (mit Grundschrift skaliert, reine Funktion `knsLibrarySide` in `packages/ui/src/konsole/layout.ts`, Test `packages/ui/test/konsole-layout.test.ts`) stehen Suche, Anzahl, Rubriken (untereinander) und „Wie viele spielt ihr?“ als mitlaufende Spalte rechts neben den Kacheln (`apps/web/src/console/ConsoleLibrary.tsx`, Stile `.kns-library-side`/`.kns-filters-side` in `console.css`); die Kachelliste bekommt so die volle Höhe. Darunter bleibt die Filterleiste oben wie bisher.
+
 **Freie Eingabe am Tisch (29.11.2026, #1024, Vorhaben #963):** Zone `entry` und Handlung `enter` im Baukasten; Schätzmeister, Zeitstrahl und Wort-Salat im Web-3D mit Eingabeleiste, Lösungen der Beispielzüge verdeckt (`redactMove`). Dazu Buchstabenpunkte und Prämienfelder (Wortgitter) und Spielstände (Kartenblitz). Plan: `docs/spiele/spiele-3d-und-vr.md` (6t).
 
 **Tisch-Feinheiten (29.11.2026, #1025, Vorhaben #963):** Karten mit Name und Text, Glocke zum Zugende und Schadenszahlen im Drachenspiel, Wenden der Steine (Reversi, Go), Deckel mit gefangenen Steinen (Go), Mäxle-Becher heimlich anheben, Beschreibung der Narren-Plättchen. Plan: `docs/spiele/spiele-3d-und-vr.md` (6s).

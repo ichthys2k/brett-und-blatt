@@ -3623,3 +3623,54 @@
     animation: none;
   }
 }
+
+/* ---------- Bibliothek auf Breitbildschirmen: Filter als Spalte rechts (`knsLibrarySide`) ---------- */
+
+:root[data-shell='console'] .kns-library-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max(calc(36 * var(--kns-u)), 15.5rem);
+  align-items: start;
+  gap: calc(3 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-library-side > .kns-library-list {
+  grid-row: 1;
+  grid-column: 1;
+}
+
+:root[data-shell='console'] .kns-filters.kns-filters-side {
+  grid-row: 1;
+  grid-column: 2;
+  top: 0;
+  gap: calc(1.5 * var(--kns-u));
+  max-height: calc(100dvh - 9rem);
+  margin: 0;
+  padding: calc(1.5 * var(--kns-u)) 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+:root[data-shell='console'] .kns-filters-side .kns-search-wrap {
+  flex: none;
+}
+
+:root[data-shell='console'] .kns-filters-side .kns-chips-column {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+
+:root[data-shell='console'] .kns-filters-side .kns-chips-column > .kns-chip {
+  overflow: hidden;
+  text-align: start;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+:root[data-shell='console'] .kns-filters-label {
+  margin: calc(1 * var(--kns-u)) 0 0;
+  color: var(--color-muted);
+  font-size: var(--kns-text-s);
+  font-weight: 600;
+}
