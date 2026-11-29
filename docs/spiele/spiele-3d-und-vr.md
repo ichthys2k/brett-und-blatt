@@ -515,9 +515,10 @@ Noch offen (bleibt in #1025): Schiffe selbst aufstellen mit Sichtschutz (braucht
 - **Die VR-App behält für diese Spiele ihr Eingabepult** (`input-spec.ts`); sie haben dort keinen Tisch (`TABLES` ohne Eintrag).
 - **Wortgitter:** Buchstabenpunkte in der Ecke (`TileObject.points`) und Prämienfelder als gefärbte Felder (`GridZone.tints`).
 - **Kartenblitz:** Spielstände aller Plätze als Schild.
+- **Schach (VR):** geschlagene Figuren liegen am Rand (Anfangsbestand minus Brett, Umwandlungen nicht als geschlagen gezählt, höchstens 15 je Seite).
 - **Dame:** geschlagene Steine liegen am Rand (Anfangszahl minus Steine auf dem Brett, höchstens 12 je Seite). **Domino:** Doppelsteine liegen quer (`TileObject.across`).
 
-**Weiterhin offen (braucht Test in der Brille oder eigene Gestaltung):** Bruchaufgaben der Enten-Rallye als Eingabe-Tisch; die körperlichen Fassungen (Wäscheleine, Rinne, Steine stapeln, Schätzglas); Greifen und Schütteln des Bechers mit Würfelphysik in VR; Angriffssprung, gemalte Wappentiere und Wegwischen im Drachenspiel; Schiffe selbst aufstellen mit Sichtschutz; Narrenbühne-Gesten; Rübenacker mit drehbarer Rübe, Flüsterwald mit anhebbaren Bäumen, Marktplatz mit Würfel und Betrieben als Plättchen; geschlagene Figuren am Rand bei Schach (nur Dame ist fertig); Figuren mit Charakter in VR; Wort Buchstabe für Buchstabe legen; Sanduhr bei Verboten!; beide Hände beim Kartenblitz; Nicht ärgern!: Figur auf das Ziel ziehen.
+**Weiterhin offen (braucht Test in der Brille oder eigene Gestaltung):** Bruchaufgaben der Enten-Rallye als Eingabe-Tisch; die körperlichen Fassungen (Wäscheleine, Rinne, Steine stapeln, Schätzglas); Greifen und Schütteln des Bechers mit Würfelphysik in VR; Angriffssprung, gemalte Wappentiere und Wegwischen im Drachenspiel; Schiffe selbst aufstellen mit Sichtschutz; Narrenbühne-Gesten; Rübenacker mit drehbarer Rübe, Flüsterwald mit anhebbaren Bäumen, Marktplatz mit Würfel und Betrieben als Plättchen; geschlagene Figuren am Rand bei Vierer-Schach (Dame und Schach sind fertig); Figuren mit Charakter in VR; Wort Buchstabe für Buchstabe legen; Sanduhr bei Verboten!; beide Hände beim Kartenblitz; Nicht ärgern!: Figur auf das Ziel ziehen.
 
 ## 7. Entscheidungen (Cornelius, 28.11.2026)
 

@@ -262,6 +262,9 @@ function ChessFigure({ type, color, size, glow }: { type: PieceLook['shape']; co
 const STANDING = new Set<PieceLook['shape']>(['pawn', 'knight', 'bishop', 'rook', 'queen', 'king', 'checker', 'marble', 'peg']);
 
 /** Größe, mit der ein Stein in seiner Zone gezeichnet wird. */
+/** Steine, die am Brettrand als „geschlagen“ in einer Reihe liegen (Dame, Schach). */
+const CAPTURED_SHAPES = new Set<PieceLook['shape']>(['checker', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king']);
+
 function pieceSize(zone: Zone | undefined, zones: readonly Zone[], shape?: PieceLook['shape']): number {
   if (!zone) return 0.018;
   // Steine auf einem Raster (Reversi, Go) füllen ihr Feld nicht ganz; Zeichen (X, O) schon.
@@ -272,7 +275,7 @@ function pieceSize(zone: Zone | undefined, zones: readonly Zone[], shape?: Piece
     if (zone.style === 'row') {
       // Geschlagene Dame-Steine am Rand sind so groß wie die auf dem Brett.
       const board = zones.find((z) => z.kind === 'grid');
-      return zone.piece.shape === 'checker' && board?.kind === 'grid' ? board.cell * 0.85 : 0.014;
+      return board?.kind === 'grid' && CAPTURED_SHAPES.has(zone.piece.shape) ? board.cell * (zone.piece.shape === 'checker' ? 0.85 : 0.7) : 0.014;
     }
     const rack = zones.find((z) => z.kind === 'rack');
     if (rack?.kind === 'rack' && zone.piece.shape === 'disc') return rack.cell;
