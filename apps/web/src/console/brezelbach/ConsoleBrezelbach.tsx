@@ -833,14 +833,14 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               const n = Math.max(1, resolved);
               const price = priceOf(state, building.id, n);
               const affordable = resolved >= 1 && canBuy(state, building.id, n);
-              // Fortschritt zum Kauf: die Zeile füllt sich von links, solange der Vorrat noch nicht reicht.
+              // Fortschritt zum Kauf: die Zeile füllt sich von links, solange der Vorrat noch nicht reicht. Der Balken zeigt den Stand in einer Sekunde und gleitet in dieser Zeit dorthin (CSS, ohne eigenes Neuzeichnen).
               const progress = affordable ? null : buyProgress(balance(state), price, rate);
               return (
                 <KnsListItem
                   key={building.id}
                   focusId={`building:${building.id}`}
                   className={progress ? 'bzb-building-saving' : undefined}
-                  style={progress ? ({ '--bzb-progress': `${Math.floor(progress.fraction * 100)}%` } as CSSProperties) : undefined}
+                  style={progress ? ({ '--bzb-progress': Math.min(1, (balance(state) + rate) / price).toFixed(4) } as CSSProperties) : undefined}
                   leading={buildingArt(building)}
                   title={`${count > 0 ? `${building.name} · ${count}` : building.name}${levelOf(state, building.id) > 0 ? ` · Stufe ${levelOf(state, building.id)}` : ''}`}
                   meta={count > 0 ? `backt ${formatRate(buildingRate(state, building.id) * count)} · ${formatShare(shareOf.get(building.id) ?? 0)}` : `${formatRate(buildingRate(state, building.id))} je Stück`}
