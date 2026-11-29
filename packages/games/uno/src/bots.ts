@@ -44,6 +44,19 @@ export const unoBot: BotDefinition<UnoState, UnoMove> = {
     const hand = view.hands[actor];
     const side = view.activeSide;
 
+    // Glücksrad: Farbe abwerfen – die Farbe mit den meisten Karten; Joker-Farbe ziehen – die seltenste eigene
+    // Farbe (von ihr sind im Stapel noch am meisten); Handtausch – mit dem, der am wenigsten hat.
+    if (moves.every((m) => m.type === 'spinColor')) {
+      const counts = countColors(hand, side);
+      const colorMoves = moves.filter((m): m is Extract<UnoMove, { type: 'spinColor' }> => m.type === 'spinColor');
+      const byCount = [...colorMoves].sort((a, b) => (counts[a.color] ?? 0) - (counts[b.color] ?? 0));
+      return view.spinChoice?.field === 'colorDiscard' ? byCount[byCount.length - 1]! : byCount[0]!;
+    }
+    if (moves.every((m) => m.type === 'spinTarget')) {
+      const targets = moves.filter((m): m is Extract<UnoMove, { type: 'spinTarget' }> => m.type === 'spinTarget');
+      return targets.reduce((best, m) => (view.hands[m.target]!.length < view.hands[best.target]!.length ? m : best));
+    }
+
     // Farbroulette: die Farbe wählen, von der man selbst am meisten hat (die gezogenen Karten passen dann gut).
     if (moves.every((m) => m.type === 'rouletteColor')) {
       const color = mostFrequentColor(hand, side);
@@ -94,7 +107,7 @@ export const unoBot: BotDefinition<UnoState, UnoMove> = {
     // 4. Spielbare Karten filtern
     const playMoves = moves.filter((m) => m.type === 'play');
     if (playMoves.length === 0) {
-      return moves.find((m) => m.type === 'draw') ?? moves.find((m) => m.type === 'pass') ?? moves[0];
+      return moves.find((m) => m.type === 'draw') ?? moves.find((m) => m.type === 'pass') ?? moves.find((m) => m.type === 'endTurn') ?? moves[0];
     }
 
     // Heuristik je nach Schwierigkeitsgrad

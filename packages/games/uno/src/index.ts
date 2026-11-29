@@ -26,6 +26,7 @@ export const options: OptionSpec[] = [
       { value: 'flip', label: 'Wenden (Flip)' },
       { value: 'all-wild', label: 'Nur Joker (All Wild)' },
       { value: 'attack', label: 'Werfer (Kartenkanone)' },
+      { value: 'spin', label: 'Glücksrad (Spin)' },
       { value: 'junior', label: 'Junior (Tiere)' },
     ],
     default: defaultOptions.variant,

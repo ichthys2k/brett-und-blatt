@@ -750,3 +750,188 @@
     animation: none !important;
   }
 }
+
+/* ── Glücksrad (#1039) ────────────────────────────────────────────────── */
+
+/* Spin-Karten: bunter Rand und ein kleines Rad in der Ecke */
+.uno-card-spin::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 3px;
+  background: conic-gradient(#dc2626, #eab308, #16a34a, #2563eb, #dc2626);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.uno-spin-badge {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 30%;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  border: 1.5px solid #fff;
+  background: conic-gradient(#dc2626 0 25%, #eab308 0 50%, #16a34a 0 75%, #2563eb 0);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.uno-wheel-show {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 45%, rgba(30, 27, 75, 0.55), rgba(0, 0, 0, 0.85));
+  backdrop-filter: blur(2px);
+  pointer-events: none;
+  animation: uno-launcher-fade 0.2s ease-out both;
+}
+.uno-wheel-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  text-align: center;
+  padding: 0 1rem;
+}
+.uno-wheel-headline {
+  margin-bottom: 1.25rem;
+  color: #fafafa;
+  font-weight: 800;
+  font-size: 1.15rem;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+.uno-wheel-big {
+  position: relative;
+  width: min(72vw, 46vh, 320px);
+  aspect-ratio: 1;
+  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.55));
+}
+.uno-wheel-big-done {
+  animation: uno-wheel-pulse 0.5s ease-out both;
+}
+.uno-wheel-rotor {
+  width: 100%;
+  height: 100%;
+}
+.uno-wheel-rotor-spin {
+  animation: uno-wheel-spin 2.9s both;
+}
+/* Schwung, langes Auslaufen, knapp weiter – und zurück. */
+@keyframes uno-wheel-spin {
+  0% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.3, 0, 0.6, 0.2); }
+  12% { transform: rotate(calc(var(--uno-wheel-end) * 0.12)); animation-timing-function: cubic-bezier(0.1, 0.35, 0.25, 1); }
+  86% { transform: rotate(var(--uno-wheel-over)); animation-timing-function: ease-in-out; }
+  100% { transform: rotate(var(--uno-wheel-end)); }
+}
+.uno-wheel-face {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.uno-wheel-pointer {
+  position: absolute;
+  top: -6%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  margin-left: -14px;
+  border-left: 14px solid transparent;
+  border-right: 14px solid transparent;
+  border-top: 30px solid #f8fafc;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.6));
+  transform-origin: 50% 0;
+}
+/* Der Zeiger klappert an den Stiften: erst schnell, dann immer seltener. */
+.uno-wheel-pointer-tick {
+  animation: uno-wheel-tick 2.9s linear both;
+}
+@keyframes uno-wheel-tick {
+  0%, 4%, 8%, 12%, 16%, 20%, 25%, 31%, 38%, 46%, 56%, 68%, 84%, 100% { transform: rotate(0deg); }
+  2%, 6%, 10%, 14%, 18%, 22%, 28%, 34%, 42%, 51%, 62%, 76%, 92% { transform: rotate(-14deg); }
+}
+.uno-wheel-result {
+  font-size: clamp(1.6rem, 6.5vw, 2.6rem);
+  font-weight: 900;
+  color: #fca5a5;
+  text-shadow: 0 3px 0 #7f1d1d, 0 8px 20px rgba(0, 0, 0, 0.6);
+  animation: uno-launcher-pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.uno-wheel-result-good {
+  color: #86efac;
+  text-shadow: 0 3px 0 #14532d, 0 8px 20px rgba(0, 0, 0, 0.6);
+}
+@keyframes uno-wheel-pulse {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+/* Am Tisch: kleines Rad und Knopf „Drehen!“ */
+.uno-wheel-mini {
+  position: relative;
+  width: 84px;
+  aspect-ratio: 1;
+}
+.uno-wheel-mini-face {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.uno-wheel-mini-idle .uno-wheel-mini-face {
+  animation: uno-wheel-idle 6s linear infinite;
+}
+@keyframes uno-wheel-idle {
+  to { transform: rotate(360deg); }
+}
+.uno-wheel-pointer-mini {
+  top: -10%;
+  margin-left: -8px;
+  border-left-width: 8px;
+  border-right-width: 8px;
+  border-top-width: 16px;
+}
+.uno-wheel-press {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  color: #fde047;
+  font-weight: 900;
+}
+.uno-wheel-press:not(:disabled) .uno-wheel-mini {
+  animation: uno-wheel-bounce 1.2s ease-in-out infinite;
+}
+@keyframes uno-wheel-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+.uno-double-spin {
+  position: absolute;
+  top: -2.2rem;
+  padding: 0.2rem 0.8rem;
+  border-radius: 999px;
+  background: #c2410c;
+  color: #fff;
+  font-weight: 900;
+  font-size: 0.8rem;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uno-wheel-rotor-spin,
+  .uno-wheel-pointer-tick,
+  .uno-wheel-big-done,
+  .uno-wheel-result,
+  .uno-wheel-mini-idle .uno-wheel-mini-face,
+  .uno-wheel-press:not(:disabled) .uno-wheel-mini {
+    animation: none !important;
+  }
+}

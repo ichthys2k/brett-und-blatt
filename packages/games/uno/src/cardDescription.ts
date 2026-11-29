@@ -14,6 +14,18 @@ export function unoCardDescription(
   cardOrFace: UnoCard | CardFace | string,
   state?: UnoStateLike,
 ): string {
+  const text = describeFace(cardOrFace, state);
+  const side = state?.side ?? 'light';
+  const face =
+    typeof cardOrFace === 'string' ? null : 'front' in cardOrFace ? (side === 'dark' && cardOrFace.back ? cardOrFace.back : cardOrFace.front) : cardOrFace;
+  // Glücksrad (#1039): Spin-Karten lassen danach am Rad drehen.
+  return face?.spin ? `${text} · Spin-Karte: danach am Glücksrad drehen` : text;
+}
+
+function describeFace(
+  cardOrFace: UnoCard | CardFace | string,
+  state?: UnoStateLike,
+): string {
   const options = state?.options ?? {};
   const side = state?.side ?? 'light';
 

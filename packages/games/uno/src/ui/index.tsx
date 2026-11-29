@@ -6,6 +6,7 @@ import './styles.css';
 import { describeMove } from '../describe';
 import { UnoCardView } from './UnoCard';
 import { LauncherDevice } from './Launcher';
+import { WheelMini } from './Wheel';
 import { withSpectacle } from './Spectacle';
 import { unoCardDescription } from '../cardDescription';
 import { applyManualOrder, moveBefore, sortHand, type HandSort } from '../handOrder';
@@ -132,6 +133,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
   const side = state.activeSide;
   const isDark = side === 'dark';
   const isAttack = state.options.variant === 'attack';
+  const isSpin = state.options.variant === 'spin';
 
   // Karten auf der Hand des Spielers
   const dealtHand: UnoCard[] = actor !== null ? state.hands[actor] ?? [] : [];
@@ -187,6 +189,9 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
 
   // Kann der Spieler ziehen?
   const canDraw = moves.some((m) => m.type === 'draw');
+  const canSpin = moves.some((m) => m.type === 'spin');
+  const canEndTurn = moves.some((m) => m.type === 'endTurn');
+  const spinChoice = state.spinChoice && state.spinChoice.player === actor && moves.some((m) => m.type === 'spinColor' || m.type === 'spinTarget') ? state.spinChoice : null;
   // Kann der Spieler passen?
   const canPass = moves.some((m) => m.type === 'pass');
 
@@ -678,6 +683,29 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
           </div>
         </div>
 
+        {/* Glücksrad (#1039): kleines Rad, auf dem gedreht wird, wenn eine Spin-Karte liegt */}
+        {isSpin && (
+          <div className="flex flex-col items-center gap-1">
+            <button
+              type="button"
+              className="uno-wheel-press"
+              disabled={!canSpin}
+              onClick={() => onMove({ type: 'spin' })}
+              aria-label={canSpin ? 'Am Glücksrad drehen' : 'Glücksrad'}
+            >
+              <WheelMini spinning={canSpin} />
+              <span className="text-xs">
+                {canSpin
+                  ? 'Drehen!'
+                  : state.spinPending != null
+                    ? `${seatNames[state.spinPending] ?? `Spieler ${state.spinPending + 1}`} dreht …`
+                    : 'Glücksrad'}
+              </span>
+            </button>
+          </div>
+        )}
+        {isSpin && state.doubleSpin && <div className="uno-double-spin">2× Doppel-Dreh: zwei Karten je Zug</div>}
+
         {/* Ausstehende Strafkartenanzeige */}
         {state.pendingDraw > 0 && (
           <div className="absolute -bottom-8 px-4 py-1 rounded-full bg-red-600 text-white font-black text-sm tracking-wide shadow-lg animate-pulse">
@@ -695,7 +723,15 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
       <div ref={handRef} className="uno-own w-full flex flex-col items-center gap-2">
         {/* Aktionsleiste (Ziehen / Passen / "EINS!"-Button) */}
         <div className="flex items-center justify-between w-full px-4 max-w-lg min-h-10">
-          {canPass && isActor ? (
+          {canEndTurn && isActor ? (
+            <button
+              type="button"
+              onClick={() => onMove({ type: 'endTurn' })}
+              className="px-4 py-1.5 rounded-lg bg-zinc-700 text-white hover:bg-zinc-600 text-sm font-bold shadow active:scale-95 cursor-pointer bub-game-button"
+            >
+              Zug beenden (keine 2. Karte)
+            </button>
+          ) : canPass && isActor ? (
             <button
               type="button"
               onClick={() => onMove({ type: 'pass' })}
@@ -1031,6 +1067,55 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
         </div>
       )}
 
+      {/* 7. Glücksrad: nach dem Dreh Farbe oder Mitspieler wählen */}
+      {spinChoice && spinChoice.field !== 'swapHands' && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-label="Glücksrad: Farbe wählen">
+          <div className="bg-zinc-900 border border-white/20 p-6 rounded-2xl shadow-2xl flex flex-col items-center gap-4 max-w-xs w-full text-center">
+            <h3 className="text-lg font-extrabold text-white">
+              {spinChoice.field === 'colorDiscard' ? '▤ Welche Farbe abwerfen?' : '★ Bis zu welcher Farbe ziehen?'}
+            </h3>
+            <div className="grid grid-cols-2 gap-3 w-full">
+              {moves
+                .filter((m): m is Extract<UnoMove, { type: 'spinColor' }> => m.type === 'spinColor')
+                .map((m) => (
+                  <button
+                    key={m.color}
+                    type="button"
+                    onClick={() => onMove(m)}
+                    className="py-3 rounded-xl font-black text-white shadow-lg transition-transform hover:scale-105 active:scale-95 cursor-pointer border border-white/30"
+                    style={{ backgroundColor: colorHex[m.color] }}
+                  >
+                    {colorLabels[m.color]}
+                    {spinChoice.field === 'colorDiscard' ? ` (${myHand.filter((c) => getActiveFace(c, side).color === m.color).length})` : ''}
+                  </button>
+                ))}
+            </div>
+          </div>
+        </div>
+      )}
+      {spinChoice && spinChoice.field === 'swapHands' && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-label="Glücksrad: Mit wem Handkarten tauschen?">
+          <div className="bg-zinc-900 border border-white/20 p-6 rounded-2xl shadow-2xl flex flex-col items-center gap-4 max-w-xs w-full text-center">
+            <h3 className="text-lg font-extrabold text-white">⇆ Mit wem Handkarten tauschen?</h3>
+            <div className="flex flex-col gap-2 w-full">
+              {moves
+                .filter((m): m is Extract<UnoMove, { type: 'spinTarget' }> => m.type === 'spinTarget')
+                .map((m) => (
+                  <button
+                    key={m.target}
+                    type="button"
+                    onClick={() => onMove(m)}
+                    className="py-2.5 px-4 rounded-xl font-bold text-white bg-zinc-800 hover:bg-zinc-700 active:scale-95 transition-all flex items-center justify-between border border-white/20 cursor-pointer"
+                  >
+                    <span>{seatNames[m.target] ?? `Spieler ${m.target + 1}`}</span>
+                    <span className="text-xs text-zinc-400 font-normal">{state.hands[m.target]?.length ?? 0} Karten</span>
+                  </button>
+                ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 6. Farbroulette (Keine Gnade): Der Getroffene wählt die Farbe, bis zu der er zieht. */}
       {state.rouletteVictim != null && state.rouletteVictim === actor && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-label="Farbroulette: Farbe wählen">
@@ -1107,6 +1192,7 @@ export const gameUi: GameUi<UnoState, UnoMove> = {
     cardPlayed: 'karte-legen',
     launcher: 'wuerfelbecher-schuetteln',
     launcherDud: 'wasser',
+    spinResult: 'wuerfeln',
     drewCard: 'karte-ziehen',
     drewPenalty: 'strafe-ziehen',
     calledUno: 'ruf-eins',

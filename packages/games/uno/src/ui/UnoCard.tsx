@@ -160,7 +160,7 @@ export const UnoCardView: React.FC<UnoCardViewProps> = ({
         sizeClasses
       } ${highlight ? 'ring-2 ring-yellow-400 -translate-y-2 shadow-xl cursor-pointer hover:brightness-110' : ''} ${
         selected ? 'ring-4 ring-white -translate-y-3' : ''
-      } ${disabled ? 'opacity-70 cursor-default' : 'active:scale-95'} ${className}`}
+      } ${disabled ? 'opacity-70 cursor-default' : 'active:scale-95'} ${face.spin ? 'uno-card-spin' : ''} ${className}`}
       style={{
         backgroundColor: isWild ? '#18181b' : colorInfo.bg,
         borderColor: isWild ? '#a1a1aa' : '#ffffff44',
@@ -175,6 +175,9 @@ export const UnoCardView: React.FC<UnoCardViewProps> = ({
       <div className="absolute inset-2 sm:inset-3 rounded-full bg-white/20 -rotate-12 flex items-center justify-center shadow-inner overflow-hidden border border-white/30 text-white drop-shadow">
         <div className="rotate-12 flex items-center justify-center">{symbols.center}</div>
       </div>
+
+      {/* Spin-Karte (Glücksrad): kleines Rad in der Ecke */}
+      {face.spin && <span className="uno-spin-badge" aria-hidden="true" />}
 
       {/* Untere rechte Ecke */}
       <div className="text-right font-black leading-none drop-shadow-sm text-white rotate-180">{symbols.corner}</div>

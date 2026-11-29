@@ -43,7 +43,7 @@ const TYPE_NAMES: Partial<Record<UnoCardType, string>> = {
 
 /** Name einer Kartenseite für Menschen, etwa „Rot 5“, „Blau Zieh 2“ oder „Farbwahl Zieh 4“. */
 export function unoFaceName(face: CardFace, mathLabel: string | null = null): string {
-  const value = mathLabel ?? TYPE_NAMES[face.type] ?? face.type;
+  const value = (mathLabel ?? TYPE_NAMES[face.type] ?? face.type) + (face.spin ? ' (Spin)' : '');
   return face.color === 'wild' ? value : `${UNO_COLOR_NAMES[face.color]} ${value}`;
 }
 
@@ -92,6 +92,16 @@ export function describeMove(view: UnoState, move: UnoMove): string {
       return `Platz ${move.target + 1} erwischen (kein „Eins!“)`;
     case 'callUno':
       return '„Eins!“ rufen';
+    case 'spin':
+      return 'Am Glücksrad drehen';
+    case 'spinColor':
+      return view.spinChoice?.field === 'colorDiscard'
+        ? `Alle Karten in ${UNO_COLOR_NAMES[move.color]} abwerfen`
+        : `Bis ${UNO_COLOR_NAMES[move.color]} ziehen`;
+    case 'spinTarget':
+      return `Hände mit Platz ${move.target + 1} tauschen`;
+    case 'endTurn':
+      return 'Zug beenden';
     case 'rouletteColor':
       return `Farbroulette: bis ${UNO_COLOR_NAMES[move.color]} ziehen`;
   }
