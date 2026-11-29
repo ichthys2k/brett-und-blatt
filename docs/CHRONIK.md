@@ -8,6 +8,8 @@ Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026
 
 ## Nachträge ab 12.11.2026
 
+**Brezelbach: Fortschrittsbalken bei den Gebäuden (29.11.2026):** Reicht der Vorrat für ein Gebäude noch nicht, füllt sich seine Zeile von links (Anteil von Vorrat zu Preis der gewählten Menge) und zeigt „in ca. … “ bis zum Kauf. Reine Funktion `buyProgress` in `packages/brezelbach/src/progress.ts` (Test `packages/brezelbach/test/progress.test.ts`), Anzeige in `apps/web/src/console/brezelbach/ConsoleBrezelbach.tsx` (Klasse `bzb-building-saving`, Variable `--bzb-progress`, Stile in `brezelbach.css`); `KnsListItem` nimmt dafür ein optionales `style` an. Der Vorleser-Text nennt Prozent und Wartezeit. Verbesserungen haben noch keinen Balken.
+
 **Tisch-Feinheiten, zweiter Teil (29.11.2026, #1025, Vorhaben #963):** Dame mit geschlagenen Steinen am Rand, Doppelsteine quer beim Domino. Plan: `docs/spiele/spiele-3d-und-vr.md` (6t).
 
 **Freie Eingabe am Tisch (29.11.2026, #1024, Vorhaben #963):** Zone `entry` und Handlung `enter` im Baukasten; Schätzmeister, Zeitstrahl und Wort-Salat im Web-3D mit Eingabeleiste, Lösungen der Beispielzüge verdeckt (`redactMove`). Dazu Buchstabenpunkte und Prämienfelder (Wortgitter) und Spielstände (Kartenblitz). Plan: `docs/spiele/spiele-3d-und-vr.md` (6t).

@@ -83,6 +83,7 @@ import {
   upgradeAvailable,
   balance,
   buy,
+  buyProgress,
   canBuy,
   click,
   activeFests,
@@ -831,17 +832,27 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               const n = Math.max(1, resolved);
               const price = priceOf(state, building.id, n);
               const affordable = resolved >= 1 && canBuy(state, building.id, n);
+              // Fortschritt zum Kauf: die Zeile füllt sich von links, solange der Vorrat noch nicht reicht.
+              const progress = affordable ? null : buyProgress(balance(state), price, rate);
               return (
                 <KnsListItem
                   key={building.id}
                   focusId={`building:${building.id}`}
+                  className={progress ? 'bzb-building-saving' : undefined}
+                  style={progress ? ({ '--bzb-progress': `${Math.floor(progress.fraction * 100)}%` } as CSSProperties) : undefined}
                   leading={buildingArt(building)}
                   title={`${count > 0 ? `${building.name} · ${count}` : building.name}${levelOf(state, building.id) > 0 ? ` · Stufe ${levelOf(state, building.id)}` : ''}`}
                   meta={count > 0 ? `backt ${formatRate(buildingRate(state, building.id) * count)} · ${formatShare(shareOf.get(building.id) ?? 0)}` : `${formatRate(buildingRate(state, building.id))} je Stück`}
-                  trailing={<span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{n > 1 ? `×${n} · ` : ''}{formatPretzels(price)} 🥨</span>}
+                  trailing={
+                    <span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>
+                      {n > 1 ? `×${n} · ` : ''}
+                      {formatPretzels(price)} 🥨
+                      {progress && progress.secondsLeft !== null && <span className="bzb-price-eta">{`in ca. ${formatDuration(progress.secondsLeft)}`}</span>}
+                    </span>
+                  }
                   onActivate={() => purchase(building, n)}
                   disabled={!affordable}
-                  label={`${n > 1 ? `${n} × ` : ''}${building.name} kaufen für ${formatPretzels(price)} Brezeln${count > 0 ? `, du hast ${count}` : ''}${affordable ? '' : ' – noch zu wenig im Vorrat'}`}
+                  label={`${n > 1 ? `${n} × ` : ''}${building.name} kaufen für ${formatPretzels(price)} Brezeln${count > 0 ? `, du hast ${count}` : ''}${affordable ? '' : ` – noch zu wenig im Vorrat: ${Math.floor((progress?.fraction ?? 0) * 100)} Prozent vorhanden${progress?.secondsLeft != null ? `, in etwa ${formatDuration(progress.secondsLeft)} soweit` : ''}`}`}
                 />
               );
             })}
