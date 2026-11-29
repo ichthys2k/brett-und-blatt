@@ -228,7 +228,7 @@ export function currentPlayers(state: UnoState): number[] {
     const top = state.discard[state.discard.length - 1];
     for (let s = 0; s < state.hands.length; s++) {
       if (s === state.turn || state.eliminated[s]) continue;
-      if (state.hands[s].some((c) => isIdenticalCard(c, top, state.activeSide))) {
+      if (state.hands[s].some((c) => isIdenticalCard(c, top, state.activeSide) && !isTargetedWild(getActiveFace(c, state.activeSide)))) {
         players.push(s);
       }
     }
@@ -237,10 +237,33 @@ export function currentPlayers(state: UnoState): number[] {
   return players;
 }
 
+/**
+ * Welche Karten verlangen einen Zielspieler? 7 bei der 7-0-Regel und der Joker-Handtausch tauschen die Hand,
+ * der gezielte Joker Zieh 2 lässt den gewählten Spieler zwei Karten ziehen.
+ */
+export function targetKind(face: CardFace, options: UnoOptions): 'swap' | 'draw2' | null {
+  if (face.type === 'wildSwap') return 'swap';
+  if (face.type === '7' && options.sevenZero === 'on') return 'swap';
+  if (face.type === 'wildTargetDraw2') return 'draw2';
+  return null;
+}
+
+/** Plätze, die als Ziel einer Zielkarte in Frage kommen: alle anderen, die noch im Spiel sind. */
+export function targetSeats(state: UnoState, actor: number | null): number[] {
+  return state.hands.map((_, idx) => idx).filter((idx) => idx !== actor && !state.eliminated[idx]);
+}
+
+/** Gezielte Joker brauchen ein Ziel, das beim Zwischenwerfen niemand angibt; sie dürfen nicht hineingeworfen werden. */
+function isTargetedWild(face: CardFace): boolean {
+  return face.type === 'wildSwap' || face.type === 'wildTargetDraw2';
+}
+
 /** Die zweite Karte eines Doppelzugs: Option an und exakt dieselbe Karte (Farbe und Wert) wie die erste. */
 function alsoIsLegal(state: UnoState, hand: UnoCard[], card: UnoCard, alsoCardId: string | undefined): boolean {
   if (alsoCardId === undefined) return true;
   if (state.options.doublePlay !== 'on' || alsoCardId === card.id) return false;
+  // Zweimal dieselbe Hand tauschen hieße zurücktauschen – Tauschkarten gibt es daher nur einzeln.
+  if (targetKind(getActiveFace(card, state.activeSide), state.options) === 'swap') return false;
   const also = hand.find((c) => c.id === alsoCardId);
   return !!also && isIdenticalCard(also, card, state.activeSide);
 }
@@ -291,6 +314,7 @@ export function isLegal(state: UnoState, actor: Actor, move: UnoMove): boolean {
     const card = hand.find((c) => c.id === move.cardId);
     if (!card) return false;
     if (!isIdenticalCard(card, topCard, side)) return false;
+    if (isTargetedWild(getActiveFace(card, side))) return false;
     return alsoIsLegal(state, hand, card, move.alsoCardId);
   }
 
@@ -313,14 +337,14 @@ export function isLegal(state: UnoState, actor: Actor, move: UnoMove): boolean {
       if (!move.chosenColor || !validColors.includes(move.chosenColor)) return false;
     }
 
-    if (face.type === '7' && state.options.sevenZero === 'on') {
-      const otherSeats = state.hands
-        .map((_, idx) => idx)
-        .filter((idx) => idx !== actor && !state.eliminated[idx]);
+    if (targetKind(face, state.options)) {
+      const otherSeats = targetSeats(state, actor);
       if (otherSeats.length > 0) {
         const target = move.targetPlayer;
         if (typeof target !== 'number' || !otherSeats.includes(target)) return false;
       }
+    } else if (move.targetPlayer !== undefined) {
+      return false;
     }
 
     return true;
@@ -342,7 +366,7 @@ export function legalMoves(state: UnoState, actor: number): UnoMove[] {
     if (move.type !== 'play' && move.type !== 'jumpIn') continue;
     const card = hand.find((c) => c.id === move.cardId);
     const also = card && hand.find((c) => c.id !== card.id && isIdenticalCard(c, card, state.activeSide));
-    if (!also) continue;
+    if (!also || !alsoIsLegal(state, hand, card, also.id)) continue;
     const { callUno: _single, ...rest } = move;
     doubles.push({ ...rest, alsoCardId: also.id, ...(hand.length === 3 ? { callUno: true } : {}) });
   }
@@ -371,7 +395,7 @@ function singleMoves(state: UnoState, actor: number): UnoMove[] {
   if (!isTurn) {
     if (state.options.jumpIn === 'on' && state.pendingDraw === 0 && topCard) {
       for (const card of hand) {
-        if (isIdenticalCard(card, topCard, side)) {
+        if (isIdenticalCard(card, topCard, side) && !isTargetedWild(getActiveFace(card, side))) {
           if (willHaveOne) {
             moves.push({ type: 'jumpIn', cardId: card.id, callUno: true });
           } else {
@@ -421,25 +445,19 @@ function singleMoves(state: UnoState, actor: number): UnoMove[] {
     if (canPlayCard(card, topCard, state.activeColor, side)) {
       const face = getActiveFace(card, side);
 
-      // 7er-Handtausch bei Option sevenZero
-      if (face.type === '7' && state.options.sevenZero === 'on') {
-        const otherSeats = state.hands
-          .map((_, idx) => idx)
-          .filter((idx) => idx !== actor && !state.eliminated[idx]);
-        for (const target of otherSeats) {
-          pushPlay({ cardId: card.id, targetPlayer: target });
+      // Zielkarten (7er-Handtausch, Joker-Handtausch, gezielter Joker Zieh 2): je möglichem Ziel ein Zug
+      const targets: (number | undefined)[] = targetKind(face, state.options) ? targetSeats(state, actor) : [undefined];
+      if (targets.length === 0) targets.push(undefined);
+      const colors: (UnoColor | undefined)[] =
+        face.color === 'wild' ? [...(side === 'dark' ? DARK_COLORS : LIGHT_COLORS)] : [undefined];
+      for (const col of colors) {
+        for (const target of targets) {
+          pushPlay({
+            cardId: card.id,
+            ...(col !== undefined ? { chosenColor: col } : {}),
+            ...(target !== undefined ? { targetPlayer: target } : {}),
+          });
         }
-        continue;
-      }
-
-      // Farbwahl bei Jokern
-      if (face.color === 'wild') {
-        const colors = side === 'dark' ? DARK_COLORS : LIGHT_COLORS;
-        for (const col of colors) {
-          pushPlay({ cardId: card.id, chosenColor: col });
-        }
-      } else {
-        pushPlay({ cardId: card.id });
       }
     }
   }
@@ -797,8 +815,23 @@ function applyCard(
         break;
       }
 
+      case 'wildTargetDraw2':
+        // Der gewählte Spieler zieht 2 Karten; danach geht es normal weiter (kein Aussetzen, nicht stapelbar).
+        if (move.type === 'play' && move.targetPlayer !== undefined && !next.eliminated[move.targetPlayer]) {
+          giveCards(move.targetPlayer, 2);
+          events.push({ type: 'drewPenalty', player: move.targetPlayer, count: 2 });
+          if (next.winner !== null) return finish();
+        }
+        break;
+
+      case 'wildSwap':
       case '7':
-        if (move.type === 'play' && next.options.sevenZero === 'on' && move.targetPlayer !== undefined && !next.eliminated[move.targetPlayer]) {
+        if (
+          move.type === 'play' &&
+          (face.type === 'wildSwap' || next.options.sevenZero === 'on') &&
+          move.targetPlayer !== undefined &&
+          !next.eliminated[move.targetPlayer]
+        ) {
           const target = move.targetPlayer;
           const temp = next.hands[actor];
           next.hands[actor] = next.hands[target];

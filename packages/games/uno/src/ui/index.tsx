@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SeatRing, seatRingPosition, CardFan, dragTilt, useCallDeadline, useElementSize, usePointerDrag, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
-import { getActiveFace } from '../rules';
+import { getActiveFace, targetKind, targetSeats } from '../rules';
 import { DARK_COLORS, LIGHT_COLORS, type UnoCard, type UnoColor, type UnoMove, type UnoState } from '../types';
 import './styles.css';
 import { describeMove } from '../describe';
@@ -91,7 +91,8 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
   handOnly,
 }) => {
   const [selectedWildCard, setSelectedWildCard] = useState<UnoCard | null>(null);
-  const [selectedSevenCard, setSelectedSevenCard] = useState<UnoCard | null>(null);
+  /** Karte, für die noch ein Zielspieler fehlt (7er- oder Joker-Handtausch, gezielter Joker Zieh 2), ggf. mit Wunschfarbe. */
+  const [targetPick, setTargetPick] = useState<{ card: UnoCard; chosenColor?: UnoColor } | null>(null);
   // Doppelzug: Frage „eine oder beide?“ und die gewählte zweite Karte für Farb- und Tauschwahl.
   const [doubleOffer, setDoubleOffer] = useState<{ card: UnoCard; also: string } | null>(null);
   const [pendingAlso, setPendingAlso] = useState<string | null>(null);
@@ -249,10 +250,8 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
     }
 
     // 7er-Handtausch bei Option sevenZero
-    if (face.type === '7' && state.options.sevenZero === 'on') {
-      const otherSeats = state.hands
-        .map((_, idx) => idx)
-        .filter((idx) => idx !== actor && !state.eliminated[idx]);
+    if (targetKind(face, state.options)) {
+      const otherSeats = targetSeats(state, actor);
       if (otherSeats.length === 1) {
         const willHaveOne = myHand.length - (also ? 2 : 1) === 1;
         onMove({
@@ -264,7 +263,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
         });
         setCallUnoToggled(false);
       } else if (otherSeats.length > 1) {
-        setSelectedSevenCard(card);
+        setTargetPick({ card });
       }
       return;
     }
@@ -485,6 +484,20 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
   // Farbwahl bestätigen
   const handleColorSelect = (chosenColor: UnoColor) => {
     if (!selectedWildCard) return;
+    // Gezielte Joker brauchen danach noch ein Ziel (bei nur einem Gegner steht es fest).
+    if (isActor && targetKind(getActiveFace(selectedWildCard, side), state.options)) {
+      const otherSeats = targetSeats(state, actor);
+      if (otherSeats.length > 1) {
+        setTargetPick({ card: selectedWildCard, chosenColor });
+        setSelectedWildCard(null);
+        return;
+      }
+      if (otherSeats.length === 1) {
+        handleTargetSelect(otherSeats[0], { card: selectedWildCard, chosenColor });
+        setSelectedWildCard(null);
+        return;
+      }
+    }
     const willHaveOne = myHand.length - (pendingAlso ? 2 : 1) === 1;
     onMove({
       type: isActor ? 'play' : 'jumpIn',
@@ -498,24 +511,29 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
     setCallUnoToggled(false);
   };
 
-  // 7er-Tauschziel bestätigen
-  const handleSevenTargetSelect = (targetPlayer: number) => {
-    if (!selectedSevenCard) return;
+  // Zielspieler bestätigen (7er- oder Joker-Handtausch, gezielter Joker Zieh 2)
+  function handleTargetSelect(targetPlayer: number, pick = targetPick) {
+    if (!pick) return;
     const willHaveOne = myHand.length - (pendingAlso ? 2 : 1) === 1;
     onMove({
       type: 'play',
-      cardId: selectedSevenCard.id,
+      cardId: pick.card.id,
       ...(pendingAlso ? { alsoCardId: pendingAlso } : {}),
+      ...(pick.chosenColor ? { chosenColor: pick.chosenColor } : {}),
       targetPlayer,
       ...(willHaveOne ? { callUno: callUnoToggled } : {}),
     });
-    setSelectedSevenCard(null);
+    setTargetPick(null);
     setPendingAlso(null);
     setCallUnoToggled(false);
   };
 
 
   const availableColors = isDark ? DARK_COLORS : LIGHT_COLORS;
+  const targetTitle =
+    targetPick && targetKind(getActiveFace(targetPick.card, side), state.options) === 'draw2'
+      ? 'Wer zieht 2 Karten?'
+      : 'Mit wem Handkarten tauschen?';
 
   const colorLabels: Record<UnoColor, string> = {
     red: 'Rot',
@@ -987,11 +1005,11 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
         </div>
       )}
 
-      {/* 5. 7er-Handtausch Modal */}
-      {selectedSevenCard && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-label="Mit wem Handkarten tauschen?">
+      {/* 5. Zielwahl: Handtausch (7, Joker) oder gezielter Joker Zieh 2 */}
+      {targetPick && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-label={targetTitle}>
           <div className="bg-zinc-900 border border-white/20 p-6 rounded-2xl shadow-2xl flex flex-col items-center gap-4 max-w-xs w-full text-center">
-            <h3 className="text-lg font-extrabold text-white">Mit wem Handkarten tauschen?</h3>
+            <h3 className="text-lg font-extrabold text-white">{targetTitle}</h3>
             <div className="flex flex-col gap-2 w-full">
               {state.hands
                 .map((hand, idx) => ({ hand, idx }))
@@ -1000,7 +1018,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
                   <button
                     key={idx}
                     type="button"
-                    onClick={() => handleSevenTargetSelect(idx)}
+                    onClick={() => handleTargetSelect(idx)}
                     className="py-2.5 px-4 rounded-xl font-bold text-white bg-zinc-800 hover:bg-zinc-700 active:scale-95 transition-all flex items-center justify-between border border-white/20 cursor-pointer"
                   >
                     <span>{seatNames[idx] ?? `Spieler ${idx + 1}`}</span>
@@ -1010,7 +1028,10 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
             </div>
             <button
               type="button"
-              onClick={() => setSelectedSevenCard(null)}
+              onClick={() => {
+                setTargetPick(null);
+                setPendingAlso(null);
+              }}
               className="text-xs text-zinc-400 hover:text-white mt-1 cursor-pointer"
             >
               Abbrechen

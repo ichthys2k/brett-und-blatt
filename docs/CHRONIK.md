@@ -8,6 +8,8 @@ Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026
 
 ## Nachträge ab 12.11.2026
 
+**Eins!: gezielte Joker und Standards von Keine Gnade (29.11.2026):** In „Nur Joker“ wirken „Joker Zieh 2 gezielt“ (gewählter Spieler zieht 2) und „Joker Handtausch“ jetzt; vorher setzten sie nur die Farbe. Zielkarten laufen über `targetKind`/`targetSeats` in `packages/games/uno/src/rules.ts` (Zug mit `chosenColor` und `targetPlayer`), die Oberfläche fragt nach der Farbe das Ziel (`targetPick` in `src/ui/index.tsx`), der Bot zielt auf den Gegner mit den wenigsten Karten. Gezielte Joker dürfen nicht zwischengeworfen werden, Tauschkarten (auch die 7 bei 7-0) nicht als Doppelzug. Stapeln und 7-0 haben den neuen Standard „Nach Variante“, damit Keine Gnade aufsteigend stapelt und mit 7-0 spielt. Tests: `packages/games/uno/test/zielkarten.test.ts`. Plan: `docs/spiele/uno.md`.
+
 **Freie Eingabe am Tisch (29.11.2026, #1024, Vorhaben #963):** Zone `entry` und Handlung `enter` im Baukasten; Schätzmeister, Zeitstrahl und Wort-Salat im Web-3D mit Eingabeleiste, Lösungen der Beispielzüge verdeckt (`redactMove`). Dazu Buchstabenpunkte und Prämienfelder (Wortgitter) und Spielstände (Kartenblitz). Plan: `docs/spiele/spiele-3d-und-vr.md` (6t).
 
 **Tisch-Feinheiten (29.11.2026, #1025, Vorhaben #963):** Karten mit Name und Text, Glocke zum Zugende und Schadenszahlen im Drachenspiel, Wenden der Steine (Reversi, Go), Deckel mit gefangenen Steinen (Go), Mäxle-Becher heimlich anheben, Beschreibung der Narren-Plättchen. Plan: `docs/spiele/spiele-3d-und-vr.md` (6s).

@@ -8,6 +8,13 @@ import { describeMove } from './describe';
 export { mathCardLabel, UNO_MATH_POOL };
 export { unoCardDescription } from './cardDescription';
 
+/** Optionswert „Nach Variante“: Die Spielvariante bestimmt den Standard (Keine Gnade stapelt aufsteigend und tauscht mit 7-0). */
+const VARIANT_DEFAULT = 'variant';
+
+function fromVariant(value: unknown): unknown {
+  return value === undefined || value === VARIANT_DEFAULT ? undefined : value;
+}
+
 export const options: OptionSpec[] = [
   {
     id: 'variant',
@@ -27,21 +34,23 @@ export const options: OptionSpec[] = [
     label: 'Strafkarten stapeln',
     description: 'Dürfen Ziehkarten (+2, +4) aufeinander gelegt und kumuliert werden?',
     choices: [
+      { value: VARIANT_DEFAULT, label: 'Nach Variante (Keine Gnade: aufsteigend, sonst gleiche)' },
       { value: 'same', label: 'Gleiche (+2 auf +2)' },
       { value: 'progressive', label: 'Aufsteigend (+4 auf +2)' },
       { value: 'off', label: 'Aus' },
     ],
-    default: defaultOptions.stacking,
+    default: VARIANT_DEFAULT,
   },
   {
     id: 'sevenZero',
     label: '7-0 Tauschregel',
     description: '7 tauscht die Hand mit einem Wunschspieler; 0 lässt alle Hände wandern.',
     choices: [
+      { value: VARIANT_DEFAULT, label: 'Nach Variante (bei Keine Gnade an, sonst aus)' },
       { value: 'off', label: 'Aus' },
       { value: 'on', label: 'An' },
     ],
-    default: defaultOptions.sevenZero,
+    default: VARIANT_DEFAULT,
   },
   {
     id: 'jumpIn',
@@ -107,8 +116,9 @@ export const gameModule: GameModule<UnoState, UnoMove> = {
     const rng = Rng.fromSeed(seed);
     const parsedOptions: Partial<UnoOptions> = {
       variant: (opts?.variant as UnoOptions['variant']) ?? defaultOptions.variant,
-      stacking: (opts?.stacking as UnoOptions['stacking']) ?? defaultOptions.stacking,
-      sevenZero: (opts?.sevenZero as UnoOptions['sevenZero']) ?? defaultOptions.sevenZero,
+      // „Nach Variante“ (oder nichts) lässt `setup` den Standard der Variante wählen, etwa bei Keine Gnade.
+      stacking: fromVariant(opts?.stacking) as UnoOptions['stacking'] | undefined,
+      sevenZero: fromVariant(opts?.sevenZero) as UnoOptions['sevenZero'] | undefined,
       jumpIn: (opts?.jumpIn as UnoOptions['jumpIn']) ?? defaultOptions.jumpIn,
       doublePlay: (opts?.doublePlay as UnoOptions['doublePlay']) ?? defaultOptions.doublePlay,
       drawRule: (opts?.drawRule as UnoOptions['drawRule']) ?? defaultOptions.drawRule,

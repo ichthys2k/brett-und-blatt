@@ -1,5 +1,5 @@
 import type { BotDefinition } from '@brett-und-blatt/engine';
-import { getActiveFace } from './rules';
+import { getActiveFace, targetKind } from './rules';
 import { DARK_COLORS, LIGHT_COLORS, type UnoCard, type UnoColor, type UnoMove, type UnoState } from './types';
 
 /** Zählt die Häufigkeit jeder Farbe auf der Hand. */
@@ -61,26 +61,29 @@ export const unoBot: BotDefinition<UnoState, UnoMove> = {
       return moves.find((m) => m.type === 'draw') ?? moves[0];
     }
 
-    // 3. Wenn die 7er-Regel aktiv ist und getauscht werden kann:
-    const swapMoves = moves.filter(
-      (m): m is Extract<UnoMove, { type: 'play' }> => m.type === 'play' && m.targetPlayer !== undefined,
-    );
-    if (swapMoves.length > 0) {
-      // Finde den Gegner mit den wenigsten Karten
-      let bestTarget = -1;
-      let minCards = 999;
-      for (let s = 0; s < view.hands.length; s++) {
-        if (s !== actor && !view.eliminated[s] && view.hands[s].length < minCards) {
-          minCards = view.hands[s].length;
-          bestTarget = s;
-        }
-      }
-      // Nur tauschen, wenn der Gegner deutlich weniger Karten hat
-      if (bestTarget !== -1 && minCards < hand.length) {
-        const move = swapMoves.find((m) => m.targetPlayer === bestTarget);
-        if (move) return move;
+    // 3. Zielkarten: Ziel ist immer der Gegner mit den wenigsten Karten.
+    let bestTarget = -1;
+    let minCards = 999;
+    for (let s = 0; s < view.hands.length; s++) {
+      if (s !== actor && !view.eliminated[s] && view.hands[s].length < minCards) {
+        minCards = view.hands[s].length;
+        bestTarget = s;
       }
     }
+    const kindOf = (m: UnoMove) => {
+      if (m.type !== 'play' || m.targetPlayer === undefined) return null;
+      const card = hand.find((c) => c.id === m.cardId);
+      return card ? targetKind(getActiveFace(card, side), view.options) : null;
+    };
+    // Handtausch nur, wenn der Gegner weniger Karten hat; sonst bleibt die Karte für später.
+    const swapMoves = moves.filter((m) => kindOf(m) === 'swap');
+    if (swapMoves.length > 0 && bestTarget !== -1 && minCards < hand.length) {
+      const move = swapMoves.find((m) => m.type === 'play' && m.targetPlayer === bestTarget);
+      if (move) return move;
+    }
+    // Sonst bei jeder Zielkarte nur das beste Ziel behalten (Zieh 2 für den Führenden, notfalls Tausch mit ihm).
+    const filtered = moves.filter((m) => kindOf(m) === null || (m.type === 'play' && m.targetPlayer === bestTarget));
+    if (filtered.length > 0 && filtered.length < moves.length) moves.splice(0, moves.length, ...filtered);
 
     // 4. Spielbare Karten filtern
     const playMoves = moves.filter((m) => m.type === 'play');
