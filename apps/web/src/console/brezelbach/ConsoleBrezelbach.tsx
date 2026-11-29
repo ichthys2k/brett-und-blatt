@@ -85,6 +85,8 @@ import {
   buy,
   canBuy,
   click,
+  activeFests,
+  bornOf,
   formatDuration,
   formatPretzels,
   formatRate,
@@ -123,6 +125,7 @@ import { FestSection } from './FestSection';
 import { festAlbumFinds } from '../../lib/brezelbachAlbum';
 import { festEnabled, onFestSettings, setFestEnabled } from '../../lib/festSettings';
 import { SourdoughSection } from './SourdoughSection';
+import { ExtensionSection } from './ExtensionSection';
 import { AdventCalendar } from './AdventCalendar';
 import { TreatShelf } from './TreatShelf';
 import { SantaShelf } from './SantaShelf';
@@ -632,6 +635,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                 cats={hinzeCats}
                 maibaum={{ signs: festCount(state, 'mai'), gold: FEST_GUILDS.filter((_, i) => hasFestItem(state, 'mai', FEST_GUILDS.length + i)).length, done: maibaumDone(state), wreath: maibaumWreath(state) }}
                 parades={paradesFor(state, now)}
+                fest={activeFests(new Date(now), bornOf(state)).find((id) => FEST_BACKDROPS.includes(id) && festEnabled(id))}
                 spitze={canFindSpitze(state, now)}
                 onSpitze={findMaySpitze}
                 lanterns={festCount(state, 'martin')}
@@ -1037,6 +1041,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
         />
       </KnsSection>
 
+      {!embedded && <ExtensionSection />}
+
       <KnsSection title="Alter Emoji Clicker" hint="Du hast schon im eigenständigen Emoji Clicker gespielt?">
         <div className="bzb-earn">
           <p>Übernimm deinen Spielstand als einmaliges Startguthaben. Dafür brauchst du den Export-Code aus dem alten Spiel.</p>
@@ -1211,6 +1217,9 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
  * Die Seite „Brezelbach blüht“. Hat die Leitung einer Klasse des Passes Brezelbach abgeschaltet (#856), steht hier nur
  * ein freundlicher Hinweis: Das Dorf bleibt unverändert, es wird nichts gebacken und nichts gutgeschrieben.
  */
+/** Feste mit eigener Dorfkulisse (#959, `kulisse-<fest>` in `art.tsx`). */
+const FEST_BACKDROPS: readonly string[] = ['fasching', 'ostern', 'mai', 'sommer', 'herbst', 'martin'];
+
 export function ConsoleBrezelbach() {
   const allowed = useBrezelbachAllowed();
   if (allowed) return <BrezelbachVillage />;

@@ -77,6 +77,11 @@ export function ConsoleHof() {
         if (!result) {
           setMessage('Diese beiden ergeben nichts: Kreuze zwei verschiedene Pflanzen.');
           setFirst(null);
+        } else if (isUnlocked(current, result.id)) {
+          // Eine bekannte Kreuzung brächte nichts und kostete beide Ernten: nicht kreuzen.
+          setMessage(`${result.name} ${result.emoji} kennst du schon. Ernte die beiden Beete lieber, Kreuzen würde sie ohne Ernte leeren.`);
+          setFirst(null);
+          setCrossing(false);
         } else {
           updateHof((s) => cross(s, 'hof', first, index, at));
           syncHofToBrezelbach();
@@ -166,7 +171,7 @@ export function ConsoleHof() {
           })}
         </div>
         <div className="hof-pick">
-          <KnsButton data-kns-id="hof-cross" aria-pressed={crossing} onClick={() => { setCrossing((c) => !c); setFirst(null); setMessage(crossing ? '' : 'Kreuzen: Tippe zwei reife Beete nebeneinander an, zwei verschiedene Pflanzen. Sie werden dabei nicht geerntet.'); }}>
+          <KnsButton data-kns-id="hof-cross" aria-pressed={crossing} onClick={() => { setCrossing((c) => !c); setFirst(null); setMessage(crossing ? '' : 'Kreuzen: Tippe zwei reife Beete nebeneinander an, zwei verschiedene Pflanzen. Beide Beete sind danach leer, ohne Ernte.'); }}>
             🧬 Kreuzen
           </KnsButton>
         </div>

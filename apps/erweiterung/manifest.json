@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Brezelbach – Brett & Blatt",
+  "short_name": "Brezelbach",
+  "description": "Die Brezel von Brezelbach in der Symbolleiste: Klick backt eine Brezel. Rechtsklick: Brezelstube, Schwarzes Brett, offene Runden.",
+  "version": "0.1.0",
+  "homepage_url": "https://spiele.lipponer.de/#/brezelbach",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA23dmswlUBgZxfwHIy6oStQtLx19HE9MwXDIXaSLighVbio5HEBw7WsO/OkSNV6eTXga4jvKOIziwMTn9I3VjMbN+1ridRhRLiIJHgbkzhhN0M3WM9Vb41Ak77LVLFRLQ6XOw0G3N9JDCLFsCksE3+UvM3cIr2KulEArYiH+P2jy28srE3DDi+BN0J7cZxNUW8VKP0scp3eHRtM/DMqavmXvJ3LGfJt6N3VL0P8In7Yw+S1V9qY/KLCEe5IftQTMXy75m1veM52Mf1Qxiq+PvMfKr40uAqN1D2oiX0zHzhQiG3BCLdfl2NXQLdPzD4QbS3mEqrhbOnhcCMEd1MTNSLQIDAQAB",
+  "minimum_chrome_version": "120",
+  "icons": { "16": "icons/brezel-16.png", "32": "icons/brezel-32.png", "48": "icons/brezel-48.png", "128": "icons/brezel-128.png" },
+  "action": {
+    "default_title": "Brezelbach",
+    "default_icon": { "16": "icons/brezel-16.png", "32": "icons/brezel-32.png" }
+  },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": ["storage", "alarms", "contextMenus", "notifications"],
+  "host_permissions": ["https://brett-und-blatt.lipponer.workers.dev/*", "https://spiele.lipponer.de/*"],
+  "content_scripts": [{ "matches": ["https://spiele.lipponer.de/*"], "js": ["bridge.js"], "run_at": "document_start" }],
+  "commands": {
+    "brezelstube": { "suggested_key": { "default": "Alt+Shift+B" }, "description": "Brezelstube öffnen" }
+  }
+}

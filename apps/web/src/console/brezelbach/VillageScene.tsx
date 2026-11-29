@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { useSeasonEvent } from '../../lib/useSeasonEvent';
 import { useStory } from '../../lib/useStory';
 import { catArt } from './catArt';
-import { buildingImageUrl, buildingSnowUrl, festiveLayerUrl, nativityUrl, villageBackdropUrl, villageRankUrl } from './art';
+import { buildingImageUrl, buildingSnowUrl, festBackdropUrl, festiveLayerUrl, nativityUrl, villageBackdropUrl, villageRankUrl, villageSignUrl } from './art';
 
 /*
  * Das sichtbare Dorf (#864): eine gemalte Landschaft je Jahreszeit, darauf die gekauften Gebäude an festen Plätzen
@@ -69,6 +69,7 @@ export function VillageScene({
   spitze = false,
   onSpitze,
   parades = [],
+  fest,
 }: {
   state: BrezelbachState;
   name?: string;
@@ -84,12 +85,15 @@ export function VillageScene({
   onSpitze?: () => void;
   /** Die Umzüge von heute (#957), reiner Schmuck. */
   parades?: readonly Parade[];
+  /** Das laufende Fest, dessen Kulisse (#959) die Jahreszeit ersetzt; Weihnachten geht vor. */
+  fest?: string;
 }) {
   const scene = useMemo(() => villageScene(state), [state]);
   const [selected, setSelected] = useState<BuildingId | null>(null);
   // Weihnachtssaison (#887): verschneite Landschaft, verschneite Gebäude und Lichterkette.
   const festive = useSeasonEvent() === 'weihnacht';
-  const backdrop = (festive ? villageBackdropUrl('weihnacht') : undefined) ?? villageBackdropUrl(seasonFor(new Date()));
+  const backdrop = (festive ? villageBackdropUrl('weihnacht') : undefined) ?? (fest ? festBackdropUrl(fest) : undefined) ?? villageBackdropUrl(seasonFor(new Date()));
+  const signImage = villageSignUrl();
   const lights = festive ? festiveLayerUrl('lichterkette') : undefined;
   // Stadtrecht (#873): der Stadtrand der aktuellen Stufe liegt am Horizont hinter den Gebäuden.
   const motif = rankLayerMotif(state);
@@ -102,7 +106,7 @@ export function VillageScene({
       <div className="bzb-scene" style={{ aspectRatio: String(SCENE_ASPECT) }} role="group" aria-label="Dein Dorf">
         {backdrop ? <img className="bzb-scene-backdrop" src={backdrop} alt="" decoding="async" draggable={false} /> : <span className="bzb-scene-backdrop bzb-scene-plain" aria-hidden="true" />}
         {name && (
-          <span className="bzb-scene-sign" aria-hidden="true">
+          <span className={`bzb-scene-sign${signImage ? ' bzb-scene-sign-art' : ''}`} style={signImage ? { backgroundImage: `url(${signImage})` } : undefined} aria-hidden="true">
             {name}
           </span>
         )}
