@@ -1,6 +1,6 @@
 # Online-Protokoll für eigene Clients
 
-Stand 13.11.2026 · Protokollversion **1** · [Issue #334](https://github.com/ichthys2k/brett-und-blatt/issues/334)
+Stand 13.11.2026 · Protokollversion **2** · [Issue #334](https://github.com/ichthys2k/brett-und-blatt/issues/334)
 
 Der Spieleserver von Brett & Blatt ist offen: Neben der Web-App dürfen auch eigene Programme Räume anlegen und mitspielen, etwa eine Quest-App, ein Kommandozeilen-Client oder ein Mod. Das ist kostenlos, braucht keine Anmeldung und geschieht ohne Gewähr.
 
@@ -43,14 +43,14 @@ Antwort `201` mit `{ "code": "🐻🦊🌈🚀" }`. Ein Raumcode besteht aus vie
 WebSocket auf `wss://…/rooms/<Code>?client=mein-client`. Die erste Nachricht ist immer `hello`:
 
 ```json
-{ "type": "hello", "protocol": 1, "token": "zufällige-kennung-mindestens-16-zeichen", "name": "Ada", "avatar": "🦊" }
+{ "type": "hello", "protocol": 2, "token": "zufällige-kennung-mindestens-16-zeichen", "name": "Ada", "avatar": "🦊" }
 ```
 
 - `avatar` muss mitkommen. Ein Bild außerhalb der Liste `AVATARS` (`packages/online/src/avatars.ts`) ersetzt der Server durch das erste.
 - `frame` (optional, auch in `setName`) ist die Kennung des Avatar-Rahmens (#572): Kleinbuchstaben, Ziffern und Bindestrich, 1 bis 20 Zeichen (`^[a-z0-9-]{1,20}$`). Ungültige oder zu lange Werte verwirft der Server stillschweigend (die Nachricht bleibt gültig); er prüft nur die Form, nicht ob der Rahmen verdient ist. Er steht danach in `MemberInfo.frame` und `PublicSeat.frame`; fehlt er, zeigt ein Client den Avatar ohne Rahmen. Stufe und Titel werden nie übertragen.
 - `token` ist die **geheime Kennung dieses Geräts** (16 bis 100 Zeichen, zufällig erzeugen und sicher aufbewahren). Wer mit demselben Token wiederkommt, bekommt seinen Platz zurück (Wiedereinstieg). Das Token nie anzeigen oder weitergeben.
-- Antwort: `{ "type": "welcome", "protocol": 1, "you": "m1", "serverNow": … }`, danach sofort eine `room`-Nachricht. Das erste Mitglied leitet den Raum (`hostId`).
-- Ein Tisch-Bildschirm ohne Platz meldet sich stattdessen mit `{ "type": "display", "protocol": 1 }` an und bekommt nur die Zuschauersicht.
+- Antwort: `{ "type": "welcome", "protocol": 2, "you": "m1", "serverNow": … }`, danach sofort eine `room`-Nachricht. Das erste Mitglied leitet den Raum (`hostId`).
+- Ein Tisch-Bildschirm ohne Platz meldet sich stattdessen mit `{ "type": "display", "protocol": 2 }` an und bekommt nur die Zuschauersicht.
 
 ### 3. Lobby
 
@@ -201,6 +201,7 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 | 13.11.2026 | 1 | Text-Client `apps/cli` als Vorlage (#336); `avatar` in `hello` ist Pflicht (war es schon, jetzt dokumentiert) |
 | 13.11.2026 | 1 | VR-Treffpunkt (#351): Nachrichten `xr`, `rtc`, `pose`, Feld `MemberInfo.xr`, Endpunkt `GET /rtc/ice` |
 | 13.11.2026 | 1 | Sprachchat (#352): Nachrichten `voice`, `reportVoice`, Felder `MemberInfo.voice`, `RoomMessage.voiceOff` |
+| 29.11.2026 | 2 | `GameMessage.legalMoves` kommt ab Version 2 ohne Verratenes: bei „Fix gefunden!“ steht in jedem Zug `symbol: -1`, der Client wählt selbst. Clients mit `protocol: 1` bekommen die Liste wie bisher; Version 1 gilt bis mindestens 28.2.2027 (`MIN_PROTOCOL_VERSION`). |
 | 20.11.2026 | 1 | Neues optionales Feld `frame` (Avatar-Rahmen) in `hello`, `setName`, `MemberInfo`, `PublicSeat` (#572) |
 | 28.11.2026 | 1 | Alle an die Plätze (#916): Nachricht `gather` (Raumleitung, private Räume) |
 | 28.11.2026 | 1 | Öffentliche Taverne (#916): Endpunkt `POST /taverne`, Nachricht `reportMember`, Felder `RoomMessage.tavern`, `MemberInfo.hiddenUntil` |

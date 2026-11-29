@@ -261,6 +261,8 @@ export class Room {
   private kicked = new Set<string>();
   /** Verbindungen von Tisch-Bildschirmen (#100): keine Mitglieder, nur Zuschauersicht. */
   private displays = new Set<string>();
+  /** Verbindung → Protokollversion des Clients (ab 2 bekommt er Zuglisten ohne Verratenes). */
+  private protocols = new Map<string, number>();
   /** VR-Treffpunkt (#351): Verbindungen von Brillen, die andere Brillen sehen möchten (am Adapter gespeichert, nicht im Schnappschuss). */
   private xrConnections = new Set<string>();
   /** Sprachchat (#352): Verbindungen, die mitsprechen. */
@@ -432,6 +434,7 @@ export class Room {
   }
 
   disconnect(connectionId: string): void {
+    this.protocols.delete(connectionId);
     if (this.displays.delete(connectionId)) {
       this.connections.delete(connectionId);
       this.broadcastRoom();
@@ -696,6 +699,7 @@ export class Room {
       return this.deps.close(connectionId);
     }
     this.displays.add(connectionId);
+    this.protocols.set(connectionId, message.protocol);
     this.deps.send(connectionId, { type: 'welcome', protocol: PROTOCOL_VERSION, you: DISPLAY_MEMBER, serverNow: this.deps.now() });
     this.broadcastRoom();
     if (this.game) this.sendGame(connectionId, []);
@@ -759,6 +763,7 @@ export class Room {
       this.syncSeatName(member);
     }
     this.connections.set(connectionId, member.id);
+    this.protocols.set(connectionId, message.protocol);
     member.connections.add(connectionId);
     member.disconnectedAt = null;
 
@@ -1832,21 +1837,23 @@ export class Room {
   private sendGame(connectionId: string, events: GameEvent[]): void {
     if (!this.game) return;
     // Ein Tisch-Bildschirm sieht wie ein Zuschauer nur, was alle sehen.
-    if (this.displays.has(connectionId)) return this.deps.send(connectionId, this.gameMessage(null, events));
+    if (this.displays.has(connectionId)) return this.deps.send(connectionId, this.gameMessage(null, events, this.protocols.get(connectionId)));
     const member = this.memberOf(connectionId);
     if (!member) return;
-    this.deps.send(connectionId, this.gameMessage(this.seatOf(member.id), events));
+    this.deps.send(connectionId, this.gameMessage(this.seatOf(member.id), events, this.protocols.get(connectionId)));
   }
 
   /** Was ein Platz von der Partie erfährt: nur seine Sicht, seine Züge und gefilterte Ereignisse. */
-  private gameMessage(seat: SeatId | null, events: GameEvent[]): GameMessage {
+  private gameMessage(seat: SeatId | null, events: GameEvent[], protocol = PROTOCOL_VERSION): GameMessage {
     const { module, session, seats, time } = this.game!;
     const viewer = seat ?? 'spectator';
     const filtered = module.eventView ? events.map((e) => module.eventView!(e, viewer)).filter((e): e is GameEvent => e !== null) : events;
     const now = this.deps.now();
     const voting = Boolean(this.game!.takeBack?.pending);
     const clocks = seats.map((_, i) => session.clock(i));
-    const legalMoves = seat !== null && !session.isAway(seat) && !voting ? session.legalMoves(seat) : [];
+    const allMoves = seat !== null && !session.isAway(seat) && !voting ? session.legalMoves(seat) : [];
+    // Ab Protokoll 2 ohne Verratenes (z. B. das richtige Symbol bei „Fix gefunden!“); ältere Clients bekommen die Liste wie bisher.
+    const legalMoves = protocol >= 2 && module.redactMove ? allMoves.map((m) => module.redactMove!(m)) : allMoves;
     const view = session.view(viewer);
     // Zugtexte nur aus der eigenen Sicht (#335), damit sie nichts Verdecktes verraten.
     const labels = legalMoves.length > 0 ? describeMoves(module, view, legalMoves) : null;
