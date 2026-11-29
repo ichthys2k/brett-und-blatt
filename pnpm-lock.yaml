@@ -639,6 +639,15 @@ importers:
       '@brett-und-blatt/game-quartett':
         specifier: workspace:*
         version: link:../../packages/games/quartett
+      '@brett-und-blatt/game-quiz-battleship':
+        specifier: workspace:*
+        version: link:../../packages/games/quiz-battleship
+      '@brett-und-blatt/game-quiz-four-in-a-row':
+        specifier: workspace:*
+        version: link:../../packages/games/quiz-four-in-a-row
+      '@brett-und-blatt/game-quiz-tic-tac-toe':
+        specifier: workspace:*
+        version: link:../../packages/games/quiz-tic-tac-toe
       '@brett-und-blatt/game-reversi':
         specifier: workspace:*
         version: link:../../packages/games/reversi

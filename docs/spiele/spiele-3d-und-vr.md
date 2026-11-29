@@ -490,6 +490,12 @@ Zeitstrahl, Wort-Salat, Zielzahl, Rechenmauer, Enten-Rallye und Schätzmeister h
 ### Stand S5 bis S10 insgesamt
 Spiele mit Tisch: alle Brett-, Karten-, Würfel- und Legespiele (S3, S4), Drachenspiel (S8), Reaktionsspiele (S5), Gesellschaftsspiele (S6), Narrenhof (S9) und die sieben Familienspiele (S10). **Ohne Tisch bleiben** die Spiele mit freien Antworten (S7: Zeitstrahl, Wort-Salat, Zielzahl, Rechenmauer, Enten-Rallye, Schätzmeister, Kategorien-Sprint), die Quiz-Hüllen (#974), Wissensrad, Rekordjahr und Solitär.
 
+## 6r. Stand Quiz-Hüllen (#974, 29.11.2026)
+
+- `quizTable(innerTable)` (`packages/engine/src/table/quiz.ts`): Der Tisch einer Quiz-Hülle ist der Tisch des Grundspiels, darüber die offene Frage als Schild; die Antworten sind Knöpfe („A: …“). Solange eine Frage offen ist, gibt es keine Spielzüge; danach gelten die Handlungen des Grundspiels, ihre Zugnummern zeigen auf die gehüllten Züge `{ type: 'play', move }`. Die Lösung steht nur im Spielstand, nie in der Sicht oder im Tisch.
+- `tisch.ts` für Quiz: Tic-Tac-Toe, Vier in einer Reihe und Schiffe versenken (je eine Zeile: `quizTable(table des Grundspiels)`). Vertragstests ohne und mit Lernstoff (`quizBot` ist bewusst nicht am Tisch), dazu ein Test, dass die Frage ohne Lösung erscheint und nach der richtigen Antwort die Züge des Grundspiels gelten.
+- Browser-3D und VR-App zeigen die Hüllen mit dem Brett des Grundspiels.
+
 ## 7. Entscheidungen (Cornelius, 28.11.2026)
 
 | Frage | Entscheidung |

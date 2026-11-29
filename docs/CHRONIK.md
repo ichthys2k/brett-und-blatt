@@ -8,6 +8,8 @@ Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026
 
 ## Nachträge ab 12.11.2026
 
+**Quiz-Hüllen am Tisch (29.11.2026, #974, Vorhaben #963):** `quizTable` setzt über den Tisch des Grundspiels die Frage als Schild und die Antworten als Knöpfe. Quiz: Tic-Tac-Toe, Vier in einer Reihe und Schiffe versenken laufen damit im Browser-3D und in der VR-App. Plan: `docs/spiele/spiele-3d-und-vr.md` (6r).
+
 **Tisch-Baukasten S10: sieben Familien- und Handelsspiele am Tisch (28.11.2026, #973, Vorhaben #963):** Drachentürme, Maulwurfsgänge, Rübenacker, Flüsterwald, Marktplatz, Marktstände und Zehn Stufen haben ein `tisch.ts` mit Vertragstests und laufen in der VR-App und im Web-3D am Tisch. Plan: `docs/spiele/spiele-3d-und-vr.md` (6q).
 
 **Tisch-Baukasten S9: Narrenhof am Tisch (28.11.2026, #972, Vorhaben #963):** `color-sorter/src/tisch.ts`: Hand als Karten mit Mehrkartenwahl in beliebiger Reihenfolge, Ausspielen und Abwerfen, Narren als Plättchen, Stand auf dem Schild, Laden und Päckchen als Knöpfe. S7 (Eingabe-Spiele) bleibt bewusst bei Eingabepult und 2D-Spiel, Begründung im Plan. Plan: `docs/spiele/spiele-3d-und-vr.md` (6p).
