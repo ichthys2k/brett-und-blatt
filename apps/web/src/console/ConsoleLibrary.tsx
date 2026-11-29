@@ -1,5 +1,5 @@
 import { EXTERNAL_GAMES } from '../lib/externalGames';
-import { KnsButton, KnsDialog, KnsEmpty, KnsGrid, KnsTile, knsLayout, useInputIntent, useViewportSize } from '@brett-und-blatt/ui';
+import { KnsButton, KnsDialog, KnsEmpty, KnsGrid, KnsTile, knsLayout, knsLibrarySide, useInputIntent, useViewportSize } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n';
 import { controllerGrade } from '../lib/controllerGrade';
@@ -29,6 +29,8 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
   const [filterOpen, setFilterOpen] = useState(false);
   const viewport = useViewportSize();
   const portrait = knsLayout(viewport.width, viewport.height, rootFontScale()) === 'portrait';
+  // Breitbild: Filter als Spalte rechts, damit die Kachelliste die ganze Höhe bekommt.
+  const side = knsLibrarySide(viewport.width, viewport.height, rootFontScale());
   useFavoriteKey(favorites, toggle);
   useInitialFocus(ref, 'bibliothek');
 
@@ -77,6 +79,20 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
     </span>
   );
 
+  const playerButtons = [null, ...PLAYER_COUNTS].map((count) => (
+    <button
+      key={count ?? 'any'}
+      type="button"
+      className="kns-chip kns-chip-small"
+      aria-pressed={players === count}
+      aria-label={count === null ? t('console.players.any') : t('console.players.n', { count })}
+      data-kns-id={`players:${count ?? 'any'}`}
+      onClick={() => setPlayers(count)}
+    >
+      {count ?? t('console.players.any')}
+    </button>
+  ));
+
   return (
     <ConsoleFrame
       tab="library"
@@ -87,9 +103,28 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
         { key: 'LB/RB', label: t('console.prompt.tabs') },
       ]}
     >
-      <div ref={ref}>
-        <div className="kns-filters">
-          {portrait ? (
+      <div ref={ref} className={side ? 'kns-library-side' : undefined}>
+        <div className={side ? 'kns-filters kns-filters-side' : 'kns-filters'}>
+          {side ? (
+            <>
+              {searchField}
+              <p className="kns-count" aria-live="polite">
+                {list.length === 1 ? t('console.count.one') : t('console.count', { count: list.length })}
+              </p>
+              <div className="kns-chips kns-chips-column" role="group" aria-label={t('console.categories')}>
+                {FILTER_TABS.map((tab) => (
+                  <button key={tab.id} type="button" className="kns-chip" aria-pressed={filter === tab.id} data-kns-id={`filter:${tab.id}`} onClick={() => setFilter(tab.id)}>
+                    <span aria-hidden="true">{tab.icon} </span>
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+              <p className="kns-filters-label">{t('console.players')}</p>
+              <div className="kns-chips" role="group" aria-label={t('console.players')}>
+                {playerButtons}
+              </div>
+            </>
+          ) : portrait ? (
             <>
               {searchField}
               <div className="kns-chips kns-chips-scroll" role="group" aria-label={t('console.categories')}>
@@ -116,28 +151,19 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
                 ))}
               </div>
               <div className="kns-chips" role="group" aria-label={t('console.players')}>
-                {[null, ...PLAYER_COUNTS].map((count) => (
-                  <button
-                    key={count ?? 'any'}
-                    type="button"
-                    className="kns-chip kns-chip-small"
-                    aria-pressed={players === count}
-                    aria-label={count === null ? t('console.players.any') : t('console.players.n', { count })}
-                    data-kns-id={`players:${count ?? 'any'}`}
-                    onClick={() => setPlayers(count)}
-                  >
-                    {count ?? t('console.players.any')}
-                  </button>
-                ))}
+                {playerButtons}
                 {searchField}
               </div>
             </>
           )}
-          <p className="kns-count" aria-live="polite">
-            {list.length === 1 ? t('console.count.one') : t('console.count', { count: list.length })}
-          </p>
+          {!side && (
+            <p className="kns-count" aria-live="polite">
+              {list.length === 1 ? t('console.count.one') : t('console.count', { count: list.length })}
+            </p>
+          )}
         </div>
 
+        <div className="kns-library-list">
         {list.length === 0 && presets.length === 0 ? (
           <KnsEmpty
             title={t('console.empty')}
@@ -191,6 +217,7 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
               ))}
           </KnsGrid>
         )}
+        </div>
         {filterOpen && (
           <KnsDialog title={t('console.players')} size="s" onClose={() => setFilterOpen(false)}>
             <div className="kns-chips" role="group" aria-label={t('console.players')}>
