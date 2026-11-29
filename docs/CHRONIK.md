@@ -8,6 +8,8 @@ Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026
 
 ## Nachträge ab 12.11.2026
 
+**Brezelbach als Browser-Erweiterung für Chrome und Edge (29.11.2026, #1027):** neuer Ordner `apps/erweiterung` (Manifest V3, esbuild). Klick auf die Brezel in der Symbolleiste backt, die Plakette zeigt den Vorrat (rot bei Neuigkeiten), Rechtsklick öffnet Brezelstube, Schwarzes Brett und offene Runden zum Beitreten, Meldungen zu neuen Runden und Zetteln. Die Erweiterung ist ein eigenes Gerät im Pass-Block `brezelbach` (`src/passSync.ts`, liest per PUT mit `READ_REV`, weil Chrome bei GET keinen `Origin` schickt). Web-App: `lib/extensionBridge.ts`, Abschnitt „Brezel in der Symbolleiste“ (`console/brezelbach/ExtensionSection.tsx`). Server: `ALLOWED_ORIGINS` mit fester Erweiterungs-Kennung, `GET /brett?client=` für die Zettelzahl. Probe im Chromium `apps/erweiterung/scripts/probe.mjs`. Plan: `docs/spiele/brezelbach-erweiterung.md`; KDE-Widget folgt in #1028.
+
 **Quiz-Hüllen am Tisch (29.11.2026, #974, Vorhaben #963):** `quizTable` setzt über den Tisch des Grundspiels die Frage als Schild und die Antworten als Knöpfe. Quiz: Tic-Tac-Toe, Vier in einer Reihe und Schiffe versenken laufen damit im Browser-3D und in der VR-App. Plan: `docs/spiele/spiele-3d-und-vr.md` (6r).
 
 **Tisch-Baukasten S10: sieben Familien- und Handelsspiele am Tisch (28.11.2026, #973, Vorhaben #963):** Drachentürme, Maulwurfsgänge, Rübenacker, Flüsterwald, Marktplatz, Marktstände und Zehn Stufen haben ein `tisch.ts` mit Vertragstests und laufen in der VR-App und im Web-3D am Tisch. Plan: `docs/spiele/spiele-3d-und-vr.md` (6q).

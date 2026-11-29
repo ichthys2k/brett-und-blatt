@@ -534,10 +534,14 @@ export default {
       return json({ error: 'full', message: 'Alle Tavernen sind gerade voll.' }, 503, cors);
     }
 
-    // Schwarzes Brett „Wer hat Lust?“ (#65): live per WebSocket, ohne Upgrade nur die Zahl der Zettel.
+    // Schwarzes Brett „Wer hat Lust?“ (#65): live per WebSocket, ohne Upgrade nur die Zahl der Zettel. Die Zahl dürfen auch
+    // Programme ohne Webseite mit `?client=` abfragen (Browser-Erweiterung #1027: Chrome schickt bei GET keinen `Origin`).
     if (url.pathname === '/brett' && request.method === 'GET') {
-      if (!originAllowed(request, env)) return request.headers.get('Upgrade') === 'websocket' ? new Response('Origin nicht erlaubt', { status: 403 }) : json({ error: 'origin' }, 403, cors);
-      if (request.headers.get('Upgrade') === 'websocket') return registryStub(env).fetch(request);
+      if (request.headers.get('Upgrade') === 'websocket') {
+        if (!originAllowed(request, env)) return new Response('Origin nicht erlaubt', { status: 403 });
+        return registryStub(env).fetch(request);
+      }
+      if (!roomAccess(request, url, env)) return json({ error: 'origin' }, 403, cors);
       return json({ count: await registryStub(env).boardCount() }, 200, { ...cors, 'Cache-Control': 'no-store' });
     }
 

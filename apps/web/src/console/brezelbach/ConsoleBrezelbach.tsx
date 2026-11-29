@@ -120,6 +120,7 @@ import { FestSection } from './FestSection';
 import { festAlbumFinds } from '../../lib/brezelbachAlbum';
 import { festEnabled, onFestSettings, setFestEnabled } from '../../lib/festSettings';
 import { SourdoughSection } from './SourdoughSection';
+import { ExtensionSection } from './ExtensionSection';
 import { AdventCalendar } from './AdventCalendar';
 import { TreatShelf } from './TreatShelf';
 import { SantaShelf } from './SantaShelf';
@@ -956,6 +957,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               onChange={(on) => setSeasonMusicEnabled(on)}
             />
           </KnsSection>
+
+          {!embedded && <ExtensionSection />}
 
           <KnsSection title="Backzeit verdienen">
             <div className="bzb-earn">
