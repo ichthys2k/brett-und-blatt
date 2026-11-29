@@ -69,6 +69,8 @@ function spotSize(zone: Zone, spec: TableSpec): number {
       return 0;
     case 'entry':
       return 1;
+    case 'meter':
+      return 0;
   }
 }
 

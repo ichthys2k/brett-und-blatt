@@ -888,6 +888,25 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
         }
         return dice;
       }
+      case 'meter': {
+        const width = z.width ?? 0.4;
+        const k = Math.max(0, Math.min(1, z.max > 0 ? z.value / z.max : 0));
+        const done = z.value >= z.max;
+        return [
+          <group key={z.id} position={[z.at[0], 0.014, z.at[1]]} userData={{ label: z.label }}>
+            <mesh>
+              <boxGeometry args={[width + 0.01, 0.014, 0.03]} />
+              <meshStandardMaterial color="#2a1c12" roughness={0.8} />
+            </mesh>
+            {k > 0 && (
+              <mesh position={[-(width * (1 - k)) / 2, 0.009, 0]}>
+                <boxGeometry args={[width * k, 0.008, 0.022]} />
+                <meshStandardMaterial color={done ? '#ffd76a' : (z.color ?? '#d9731a')} emissive={done ? '#e6b450' : '#000000'} emissiveIntensity={done ? 0.6 : 0} />
+              </mesh>
+            )}
+          </group>,
+        ];
+      }
       case 'sign':
         return [<SignMesh key={z.id} lines={z.lines} position={[z.at?.[0] ?? 0, 0.02, z.at?.[1] ?? -0.3]} width={Math.min(0.9, 0.3 + Math.max(...z.lines.map((l) => [...l].length), 8) * 0.014)} />];
       case 'bell': {
@@ -1042,7 +1061,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
         // Belegte Stellen sind selbst antippbar (Stein); Gestell-Ziele sind Spalten, keine Felder.
         if (!zone || zone.kind === 'supply' || (zone.kind !== 'rack' && occupied.has(spotKey(s)))) return null;
         // Karten leuchten selbst (Hand, Stapel, fremde Hand); nur Knöpfe brauchen ein eigenes Ziel.
-        if (zone.kind === 'hand' || zone.kind === 'pile' || zone.kind === 'stock' || zone.kind === 'row' || zone.kind === 'seat-hand' || zone.kind === 'trick' || zone.kind === 'chips' || zone.kind === 'hero' || zone.kind === 'mana' || zone.kind === 'dice' || zone.kind === 'cup' || zone.kind === 'bell' || zone.kind === 'sign' || zone.kind === 'entry') return null;
+        if (zone.kind === 'hand' || zone.kind === 'pile' || zone.kind === 'stock' || zone.kind === 'row' || zone.kind === 'seat-hand' || zone.kind === 'trick' || zone.kind === 'chips' || zone.kind === 'hero' || zone.kind === 'mana' || zone.kind === 'dice' || zone.kind === 'cup' || zone.kind === 'bell' || zone.kind === 'sign' || zone.kind === 'entry' || zone.kind === 'meter') return null;
         const label = labelAt(s);
         // Freier Sockel: Karte hier als Figur ausspielen.
         if (zone.kind === 'arena') {

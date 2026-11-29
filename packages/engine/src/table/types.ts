@@ -242,6 +242,24 @@ export interface SignZone {
   at?: [number, number];
 }
 
+// --- Anzeige (Feinheiten, #1025) -----------------------------------------------
+
+/**
+ * Messbalken auf dem Tisch (Lachmeter im Narrenhof): füllt sich von links bis `value / max`; ab `max` leuchtet er.
+ * Nur zum Lesen, keine Stellen. `label` für Bildschirmleser („Lachmeter 120 von 300“).
+ */
+export interface MeterZone {
+  kind: 'meter';
+  id: string;
+  at: [number, number];
+  value: number;
+  max: number;
+  label: string;
+  color?: string;
+  /** Breite (m), Standard 0,4. */
+  width?: number;
+}
+
 // --- Freie Eingabe (S7, #1024) ------------------------------------------------
 
 /**
@@ -312,7 +330,7 @@ export interface ManaZone {
   max: number;
 }
 
-export type Zone = BenchZone | GridZone | PointsZone | RackZone | SupplyZone | ButtonsZone | HandZone | PileZone | StockZone | RowZone | SeatHandZone | TrickZone | ChipsZone | ArenaZone | HeroZone | ManaZone | DiceZone | CupZone | BellZone | SignZone | EntryZone;
+export type Zone = BenchZone | GridZone | PointsZone | RackZone | SupplyZone | ButtonsZone | HandZone | PileZone | StockZone | RowZone | SeatHandZone | TrickZone | ChipsZone | ArenaZone | HeroZone | ManaZone | DiceZone | CupZone | BellZone | SignZone | EntryZone | MeterZone;
 
 /** Aussehen eines Spielsteins; die Darstellung wählt Form und Farbe danach. */
 export interface PieceLook {
