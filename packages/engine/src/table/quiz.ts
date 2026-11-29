@@ -11,7 +11,8 @@ export function quizTable<V, M>(inner: TableOf<V, M>): TableOf<QuizView<V>, Quiz
   return (view, moves, seat) => {
     const plays = moves.flatMap((m, i) => (m.type === 'play' ? [{ move: m.move, index: i }] : []));
     const spec = inner(view.inner, plays.map((p) => p.move), seat);
-    const actions = spec.actions.map((a) => ({ ...a, move: plays[a.move]!.index }));
+    // Freie Wahl (set) gilt für den gehüllten Zug: Pfad `move.<Feld>` im Zug `{ type: 'play', move }`.
+  const actions = spec.actions.map((a) => ({ ...a, move: plays[a.move]!.index, ...(a.set ? { set: { ...a.set, field: `move.${a.set.field}` } } : {}) }));
     const zones = [...spec.zones];
     const question = seat === null ? null : (view.quiz.current?.[seat] ?? null);
     let all = actions;

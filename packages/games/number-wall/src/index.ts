@@ -69,6 +69,7 @@ export const gameModule: GameModule<NumberWallState, NumberWallMove> = {
   setup,
   currentPlayers,
   legalMoves,
+  redactMove: (move) => ({ ...move, values: [] }),
   isLegal,
   applyMove,
   playerView,
