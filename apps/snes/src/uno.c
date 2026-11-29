@@ -209,7 +209,8 @@ static u8 uno_am_zug(const u8 *stand) {
 static u16 uno_zuege(const u8 *stand, Zug *liste) {
   const Uno *u = (const Uno *)stand;
   u16 anzahl = 0;
-  u8 actor, hand_count, top_card, will_have_one, i, s;
+  u8 actor, hand_count, top_card, will_have_one, i, s, spielbar;
+  u16 k;
 
   if (u->winner != KEIN) return 0;
   actor = u->turn;
@@ -297,16 +298,25 @@ static u16 uno_zuege(const u8 *stand, Zug *liste) {
     }
   }
 
-  if (!u->has_drawn) {
+  /* Ziehen bis passend: gezogen wird nur, wer nicht legen kann (#1040). */
+  spielbar = 0;
+  for (k = 0; k < anzahl; k++) {
+    if (liste[k].b[0] == 0) spielbar = 1;
+  }
+  if (u->has_drawn) {
     liste[anzahl].n = 4;
-    liste[anzahl].b[0] = 1; /* draw */
+    liste[anzahl].b[0] = 2; /* pass */
     liste[anzahl].b[1] = 0;
     liste[anzahl].b[2] = 0;
     liste[anzahl].b[3] = 0;
     anzahl++;
   } else {
+    /* Getrennte if statt „||“: 816-tcc übersetzt solche Bedingungen falsch (README, Stolpersteine). */
+    if (u->opt_draw_rule != 0) {
+      if (spielbar) return anzahl;
+    }
     liste[anzahl].n = 4;
-    liste[anzahl].b[0] = 2; /* pass */
+    liste[anzahl].b[0] = 1; /* draw */
     liste[anzahl].b[1] = 0;
     liste[anzahl].b[2] = 0;
     liste[anzahl].b[3] = 0;

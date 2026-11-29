@@ -283,6 +283,14 @@ export const LAUNCHER_ANIMATION_MS = 2300;
 /** Dauer der Glücksrad-Animation (#1039). */
 export const SPIN_ANIMATION_MS = 4400;
 
+/**
+ * Bei „Ziehen bis passend“ zieht nur, wer nicht legen kann (wie bei Keine Gnade). Sonst zöge man freiwillig
+ * und bekäme jedes Mal mehrere Karten – Partien würden endlos (#1040). Beim Werfer gilt das nicht.
+ */
+function mustPlayBeforeDraw(state: UnoState): boolean {
+  return state.options.drawRule === 'untilMatch' && state.options.variant !== 'attack';
+}
+
 /** Wahrscheinlichkeit, dass der Kartenwerfer bei einem Druck überhaupt Karten auswirft (#1038). */
 export const LAUNCHER_FIRE_CHANCE = 0.3;
 /** Höchstens so viele Karten auf einen Druck. */
@@ -370,7 +378,11 @@ export function isLegal(state: UnoState, actor: Actor, move: UnoMove): boolean {
 
   if (move.type === 'draw') {
     if (!isTurn) return false;
-    return state.pendingDraw > 0 || !state.hasDrawn;
+    if (state.pendingDraw > 0) return true;
+    if (state.hasDrawn) return false;
+    // Ziehen bis passend: Gezogen wird nur, wer nicht legen kann.
+    if (mustPlayBeforeDraw(state) && topCard && hand.some((c) => canPlayCard(c, topCard, state.activeColor, side))) return false;
+    return true;
   }
 
   if (move.type === 'pass') {
@@ -568,7 +580,7 @@ function singleMoves(state: UnoState, actor: number): UnoMove[] {
   if (state.extraPlay) {
     moves.push({ type: 'endTurn' });
   } else if (!state.hasDrawn) {
-    moves.push({ type: 'draw' });
+    if (!(mustPlayBeforeDraw(state) && moves.some((m) => m.type === 'play'))) moves.push({ type: 'draw' });
   } else {
     // Nach dem Ziehen darf gepasst werden
     moves.push({ type: 'pass' });
