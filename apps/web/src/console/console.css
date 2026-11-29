@@ -3229,8 +3229,11 @@
 }
 
 :root[data-shell='console'] .kns-status-count {
+  display: inline-block;
+  min-width: 4ch;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
+  text-align: right;
 }
 
 :root[data-shell='console'] .kns-status-pretzel-art {
