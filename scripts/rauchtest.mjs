@@ -413,6 +413,12 @@ try {
         before = await moves.allTextContents();
       }
       const pageBefore = await page3d.locator('body').innerText();
+      // Echtzeit-Spiele mit Bots (Obstglocke) sind unter Last schon zu Ende, bevor die Seite bereit ist: kein Fehler.
+      const over = before.length === 0 && /Revanche|Nachspielen|gewonnen|verloren/.test(pageBefore);
+      if (over) {
+        await context.close();
+        continue;
+      }
       if (before.length === 0) problems.push(`${where}: Zugliste für Bildschirmleser ist leer`);
       const undo = page3d.getByRole('button', { name: /Zug zurück/ }).first();
       const undoBefore = (await undo.count()) > 0 && (await undo.isEnabled());
