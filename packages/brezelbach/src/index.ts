@@ -17,6 +17,7 @@ export * from './reward';
 export * from './sanitize';
 export * from './merge';
 export * from './format';
+export * from './progress';
 export * from './live';
 export * from './importSave';
 export * from './seasons';
