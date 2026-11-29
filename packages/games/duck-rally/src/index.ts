@@ -122,6 +122,7 @@ export const gameModule: GameModule<DuckRallyState, DuckRallyMove> = {
   systemDelayMs,
   playerView,
   describeMove,
+  redactMove: (move) => (move.type === 'answer' ? { type: 'answer', value: 0 } : move),
   result,
   bots: [duckRallyBot],
 };

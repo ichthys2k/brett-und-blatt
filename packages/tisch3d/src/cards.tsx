@@ -67,7 +67,40 @@ export function cardTexture(face: CardFace | null): CanvasTexture {
       size -= 6;
       ctx.font = `700 ${size}px system-ui, "Noto Color Emoji", sans-serif`;
     }
-    ctx.fillText(face.center, 128, 210);
+    ctx.fillText(face.center, 128, 190);
+    if (face.caption || face.text) {
+      const wrap = (text: string, font: string, max: number, lines: number): string[] => {
+        ctx.font = font;
+        const out: string[] = [];
+        let line = '';
+        for (const word of text.split(/\s+/)) {
+          const next = line ? `${line} ${word}` : word;
+          if (ctx.measureText(next).width > max && line) {
+            out.push(line);
+            line = word;
+          } else line = next;
+        }
+        if (line) out.push(line);
+        return out.slice(0, lines);
+      };
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      let y = 262;
+      if (face.caption) {
+        for (const l of wrap(face.caption, '800 26px system-ui, sans-serif', 226, 2)) {
+          ctx.font = '800 26px system-ui, sans-serif';
+          ctx.fillText(l, 128, y);
+          y += 28;
+        }
+      }
+      if (face.text) {
+        for (const l of wrap(face.text, '500 20px system-ui, sans-serif', 228, 3)) {
+          ctx.font = '500 20px system-ui, sans-serif';
+          ctx.fillText(l, 128, y + 2);
+          y += 22;
+        }
+      }
+    }
   }
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;

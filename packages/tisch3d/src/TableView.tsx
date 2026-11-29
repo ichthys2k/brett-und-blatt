@@ -7,7 +7,9 @@
  * die App als `TableHost` mit. Ursprung ist die Mitte der Tischplatte, +z zeigt zum eigenen Platz.
  */
 import { drop, dropTargets, highlighted, isCard, isFigure, isPiece, isTile, nextSpots, select, selectionSets, spotKey, type CardObject, type FigureObject, type TileObject, type PieceLook, type PieceObject, type SelectResult, type Spot, type TableSpec, type Zone } from '@brett-und-blatt/engine';
-import { createContext, useContext, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import type { Group } from 'three';
 import { BellMesh, CupMesh, DieMesh, dieSpot } from './dice';
 import { SignMesh, TileMesh, benchSlot } from './tiles';
 import { FigureMesh, HeroMesh, ManaCrystals, Socket, arenaSlot, heroSpot, manaSpot } from './arena';
@@ -59,6 +61,59 @@ export const GOLD = '#e6b450';
 const LINE = '#2f1f12';
 
 /** Ein Spielstein nach seinem Aussehen. `size`: Feldgröße bzw. Steinradius je nach Form. */
+/** Wie lange der angehobene Becher offen bleibt (ms). */
+const PEEK_MS = 3500;
+
+/** Eigene Würfel unter dem Becher: antippen hebt ihn an, nach einer Weile (und nach jedem Wurf kurz) steht er wieder. */
+function PeekDice({ at, tick, host, children }: { at: [number, number]; tick?: string; host: TableHost; children: ReactNode }) {
+  const [open, setOpen] = useState(true);
+  useEffect(() => {
+    setOpen(true);
+    const t = setTimeout(() => setOpen(false), PEEK_MS);
+    return () => clearTimeout(t);
+  }, [tick]);
+  useEffect(() => {
+    if (!open) return;
+    const t = setTimeout(() => setOpen(false), PEEK_MS);
+    return () => clearTimeout(t);
+  }, [open]);
+  if (open) return <group onClick={(e) => { e.stopPropagation(); setOpen(false); }}>{children}</group>;
+  return <CupMesh position={[at[0], 0, at[1]]} covering lit onPress={() => setOpen(true)} hover={host.hover} />;
+}
+
+/** Dauer des Wendens (ms). */
+const FLIP_MS = 480;
+
+/**
+ * Dreht seinen Inhalt einmal um (mit kleinem Hüpfer), sobald sich `token` ändert – etwa wenn ein Reversi-Stein
+ * die Farbe wechselt. Beim ersten Zeigen bleibt alles ruhig.
+ */
+function Flip({ token, children }: { token: string; children: ReactNode }) {
+  const group = useRef<Group>(null);
+  const seen = useRef(token);
+  const born = useRef(-1);
+  useEffect(() => {
+    if (token !== seen.current) {
+      seen.current = token;
+      born.current = performance.now();
+    }
+  }, [token]);
+  useFrame(() => {
+    const g = group.current;
+    if (!g) return;
+    const k = born.current < 0 ? 1 : Math.min(1, (performance.now() - born.current) / FLIP_MS);
+    if (k >= 1) {
+      born.current = -1;
+      g.rotation.set(0, 0, 0);
+      g.position.y = 0;
+      return;
+    }
+    g.rotation.x = k * Math.PI;
+    g.position.y = Math.sin(k * Math.PI) * 0.03;
+  });
+  return <group ref={group}>{children}</group>;
+}
+
 export function PieceMesh({ look, size, glow = false, win = false }: { look: PieceLook; size: number; glow?: boolean; win?: boolean }) {
   const color = PALETTE[look.color];
   switch (look.shape) {
@@ -340,6 +395,18 @@ function ZoneFrame({ zone }: { zone: Zone }) {
     // Schachbrettmuster und Lücken: jedes Feld einzeln.
     const holes = new Set(zone.holes ?? []);
     const squares: ReactNode[] = [];
+    if (zone.tints)
+      for (const [key, color] of Object.entries(zone.tints)) {
+        const i = Number(key);
+        if (holes.has(i)) continue;
+        const [x, z] = gridCell(zone.cols, zone.rows, zone.cell, i);
+        squares.push(
+          <mesh key={`t${i}`} position={[x, BOARD_TOP - 0.0003, z]}>
+            <boxGeometry args={[zone.cell * 0.96, 0.002, zone.cell * 0.96]} />
+            <meshStandardMaterial color={color} roughness={0.7} />
+          </mesh>,
+        );
+      }
     if (zone.checkered)
       for (let i = 0; i < zone.cols * zone.rows; i++) {
         if (holes.has(i)) continue;
@@ -446,7 +513,7 @@ export interface TableViewProps {
   floatingButtons?: boolean;
   /** Zug mit diesem Index aus `legalMoves` schicken. */
   /** Zug `moveIndex` aus `legalMoves`; `set` bei freier Wahl (siehe `TableAction.set`). */
-  onMove: (moveIndex: number, set?: { field: string; value: number }) => void;
+  onMove: (moveIndex: number, set?: { field: string; value: number | string | number[] }) => void;
   /** Zugtexte (`moveLabels`) für Bildschirmleser und Hinweise. */
   labels?: readonly string[];
 }
@@ -642,7 +709,9 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
         }}
       >
         <host.Knock id={o.id}>
-          <PieceMesh look={o} size={size} glow={glow} win={o.mark === 'win'} />
+          <Flip token={o.color}>
+            <PieceMesh look={o} size={size} glow={glow} win={o.mark === 'win'} />
+          </Flip>
         </host.Knock>
       </group>
     );
@@ -797,12 +866,20 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
       case 'dice': {
         // Verdeckt (Mäxle bei den anderen): umgedrehter Becher über den Würfeln.
         if (z.covered) return [<CupMesh key={z.id} position={[z.at[0], 0, z.at[1]]} covering />];
-        return z.values.map((value, i) => {
+        const dice = z.values.map((value, i) => {
           const spot = { zone: z.id, at: i };
           const k = spotKey(spot);
           const active = litKeys.has(k) || pathKeys.has(k);
           return <DieMesh key={`${z.id}-${i}`} value={value} position={dieSpot(z, i)} size={z.size} held={z.held?.[i]} lit={active} tick={z.tick} onPress={active ? () => tap(spot) : undefined} hover={host.hover} />;
         });
+        if (z.peek && z.values.some((v) => v !== null)) {
+          return [
+            <PeekDice key={z.id} at={z.at} tick={z.tick} host={host}>
+              {dice}
+            </PeekDice>,
+          ];
+        }
+        return dice;
       }
       case 'sign':
         return [<SignMesh key={z.id} lines={z.lines} position={[z.at?.[0] ?? 0, 0.02, z.at?.[1] ?? -0.3]} width={Math.min(0.9, 0.3 + Math.max(...z.lines.map((l) => [...l].length), 8) * 0.014)} />];
@@ -847,6 +924,26 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
         const isStart = starts.has(spotKey(start));
         const held = grab.held?.id === spotKey(start);
         const size = pieceSize(z, zones);
+        if (z.style === 'lid') {
+          const n = Math.min(60, Math.max(0, z.count ?? 0));
+          return (
+            <group key={z.id} position={[z.at[0], 0, z.at[1]]}>
+              <mesh position={[0, 0.006, 0]}>
+                <cylinderGeometry args={[0.07, 0.065, 0.012, 32]} />
+                <meshStandardMaterial color="#6b4a2b" roughness={0.8} />
+              </mesh>
+              {Array.from({ length: n }, (_, i) => {
+                const a = i * 2.399963;
+                const r = 0.05 * Math.sqrt((i + 0.5) / 60 + 0.1);
+                return (
+                  <group key={i} position={[Math.cos(a) * r, 0.014 + Math.floor(i / 24) * 0.007, Math.sin(a) * r]}>
+                    <PieceMesh look={z.piece} size={0.02} />
+                  </group>
+                );
+              })}
+            </group>
+          );
+        }
         if (z.style === 'bowl') {
           if (!isStart) return null;
           return (
@@ -938,7 +1035,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
         // Belegte Stellen sind selbst antippbar (Stein); Gestell-Ziele sind Spalten, keine Felder.
         if (!zone || zone.kind === 'supply' || (zone.kind !== 'rack' && occupied.has(spotKey(s)))) return null;
         // Karten leuchten selbst (Hand, Stapel, fremde Hand); nur Knöpfe brauchen ein eigenes Ziel.
-        if (zone.kind === 'hand' || zone.kind === 'pile' || zone.kind === 'stock' || zone.kind === 'row' || zone.kind === 'seat-hand' || zone.kind === 'trick' || zone.kind === 'chips' || zone.kind === 'hero' || zone.kind === 'mana' || zone.kind === 'dice' || zone.kind === 'cup' || zone.kind === 'bell' || zone.kind === 'sign') return null;
+        if (zone.kind === 'hand' || zone.kind === 'pile' || zone.kind === 'stock' || zone.kind === 'row' || zone.kind === 'seat-hand' || zone.kind === 'trick' || zone.kind === 'chips' || zone.kind === 'hero' || zone.kind === 'mana' || zone.kind === 'dice' || zone.kind === 'cup' || zone.kind === 'bell' || zone.kind === 'sign' || zone.kind === 'entry') return null;
         const label = labelAt(s);
         // Freier Sockel: Karte hier als Figur ausspielen.
         if (zone.kind === 'arena') {

@@ -496,6 +496,28 @@ Spiele mit Tisch: alle Brett-, Karten-, Würfel- und Legespiele (S3, S4), Drache
 - `tisch.ts` für Quiz: Tic-Tac-Toe, Vier in einer Reihe und Schiffe versenken (je eine Zeile: `quizTable(table des Grundspiels)`). Vertragstests ohne und mit Lernstoff (`quizBot` ist bewusst nicht am Tisch), dazu ein Test, dass die Frage ohne Lösung erscheint und nach der richtigen Antwort die Züge des Grundspiels gelten.
 - Browser-3D und VR-App zeigen die Hüllen mit dem Brett des Grundspiels.
 
+## 6s. Stand Feinheiten (#1025, 29.11.2026)
+
+Umgesetzt (alles in `packages/tisch3d` und den `tisch.ts` der Spiele, keine Regeländerung):
+- **Karten mit Namen und Text:** `CardFace.caption` und `CardFace.text` zeichnen Name und Regeltext klein auf die Karte (Drachenspiel-Handkarten) – die Großansicht ohne eigenes Fenster.
+- **Glocke zum Zugende:** Drachenspiel setzt „Zug beenden“ als Glocke (`bell`-Zone) rechts neben die Sockel statt als Knopf.
+- **Schadenszahlen:** `ChangePop` in `arena.tsx` lässt über Figuren und Helden jede Änderung des Lebens als Zahl aufsteigen (rot Schaden, grün Heilung).
+- **Wenden:** `Flip` in `TableView.tsx` dreht jeden Stein bei Farbwechsel (Reversi, auch Go); dafür tragen Reversi- und Go-Steine nun eine feste Kennung je Feld.
+- **Go-Deckel:** `SupplyZone.style: 'lid'` mit `count` zeigt die gefangenen Steine im Deckel neben dem Brett.
+- **Mäxle:** `DiceZone.peek` – die eigenen Würfel liegen unter dem Becher, Antippen hebt ihn heimlich an (nur auf diesem Gerät), nach einigen Sekunden schließt er sich.
+- **Narren-Plättchen:** `TileObject.description` liefert Name und Wirkung für Bildschirmleser und Hover.
+
+Noch offen (bleibt in #1025): Schiffe selbst aufstellen mit Sichtschutz (braucht die Handlung „Eingabe“, siehe #1024), Würfel-Physik und Becher greifen/schütteln in VR, Angriffssprung und gemalte Wappentiere im Drachenspiel, Wegwischen beim Tauschen, die Gesten der Narrenbühne (Schieben, Korb, Lachmeter, Hofmarkt, Boss-Porträts, Mehrspieler-Bühnen), Doppelsteine quer, Prämienfelder, Tiefflug-Raster drehen, Kartenblitz mit beiden Händen.
+
+## 6t. Stand S7 teilweise und weitere Feinheiten (#1024, #1025, 29.11.2026)
+
+- **Freie Eingabe (`EntryZone`, Handlung `enter`):** `entryTable` (`packages/engine/src/table/entry.ts`) baut Schild mit Frage, eine Eingabe (`number`, `text`, `order`) und die übrigen Züge als Knöpfe. Der Wert geht als `TableAction.set` (jetzt `number | string | number[]`) in den Zug. Das Web-3D zeigt die Eingabe als Leiste unter dem Tisch (`EntryBar` in `Table3D.tsx`). Umgesetzt für **Schätzmeister** (Zahl), **Zeitstrahl** (Reihenfolge antippen), **Wort-Salat** (Wort) und **Enten-Rallye** (Zahl oder Auswahlzahlen als Knöpfe mit `set`; Bruchaufgaben bleiben im 2D-Spiel). Die Beispielzüge dieser Spiele verraten die Lösung: sie tragen `redactMove` (Protokoll 2) und gehen online ohne Antwort hinaus; `tableContractChecks` bekommt dafür `offTable` für die übrigen Beispielzüge.
+- **Die VR-App behält für diese Spiele ihr Eingabepult** (`input-spec.ts`); sie haben dort keinen Tisch (`TABLES` ohne Eintrag).
+- **Wortgitter:** Buchstabenpunkte in der Ecke (`TileObject.points`) und Prämienfelder als gefärbte Felder (`GridZone.tints`).
+- **Kartenblitz:** Spielstände aller Plätze als Schild.
+
+**Weiterhin offen (braucht Test in der Brille oder eigene Gestaltung):** Rechenmauer, Zielzahl und Kategorien-Sprint als Eingabe-Tische (Rechnung, mehrere Felder) und Bruchaufgaben der Enten-Rallye; die körperlichen Fassungen (Wäscheleine, Rinne, Steine stapeln, Schätzglas); Greifen und Schütteln des Bechers mit Würfelphysik in VR; Angriffssprung, gemalte Wappentiere und Wegwischen im Drachenspiel; Schiffe selbst aufstellen mit Sichtschutz; Narrenbühne-Gesten; Rübenacker mit drehbarer Rübe, Flüsterwald mit anhebbaren Bäumen, Marktplatz mit Würfel und Betrieben als Plättchen; geschlagene Figuren am Rand; Figuren mit Charakter in VR; Doppelsteine quer; Wort Buchstabe für Buchstabe legen; Sanduhr bei Verboten!; beide Hände beim Kartenblitz; Nicht ärgern!: Figur auf das Ziel ziehen.
+
 ## 7. Entscheidungen (Cornelius, 28.11.2026)
 
 | Frage | Entscheidung |

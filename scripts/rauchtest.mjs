@@ -417,6 +417,20 @@ try {
       const undo = page3d.getByRole('button', { name: /Zug zurück/ }).first();
       const undoBefore = (await undo.count()) > 0 && (await undo.isEnabled());
       await page3d.locator('.bub-3d-table').focus();
+      // Freie Antwort (S7): Eingabeleiste unter dem Tisch ausfüllen und abschicken.
+      const entry = page3d.locator('.bub-3d-entry');
+      if ((await entry.count()) > 0) {
+        const input = entry.locator('input');
+        if ((await input.count()) > 0) await input.fill('7');
+        else {
+          const items = entry.locator('button.bub-3d-choice');
+          const n = (await items.count()) - 2;
+          for (let i = 0; i < n; i++) await items.nth(i).click();
+        }
+        await entry.locator('button[type=submit]').click();
+        // Unter Last dauert die Antwort des Spiels länger: bis zu 6 s auf eine geänderte Zugliste warten.
+        for (let w = 0; w < 12 && (await moves.allTextContents()).join('|') === before.join('|'); w++) await sleep(500);
+      }
       // Bis zu viermal: Manche Züge brauchen mehrere Schritte (Bube, dann Wunschfarbe; Buchstabe, Startfeld, Wort).
       for (let k = 0; k < 4; k++) {
         await page3d.keyboard.press('ArrowUp');

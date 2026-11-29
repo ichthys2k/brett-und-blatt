@@ -67,6 +67,8 @@ function spotSize(zone: Zone, spec: TableSpec): number {
       return 1;
     case 'sign':
       return 0;
+    case 'entry':
+      return 1;
   }
 }
 
@@ -104,7 +106,7 @@ export function checkTable(spec: TableSpec, moves: readonly unknown[], offTable:
     if (a.set) {
       const template = moves[a.move];
       if (typeof template !== 'object' || template === null || !(a.set.field in template)) fail(`Handlung mit freier Wahl: Zug ${a.move} hat kein Feld ${a.set.field}${at}`);
-      if (!Number.isInteger(a.set.value)) fail(`Handlung mit freier Wahl: Wert ${a.set.value} ist keine ganze Zahl${at}`);
+      if (a.kind !== 'enter' && !Number.isInteger(a.set.value)) fail(`Handlung mit freier Wahl: Wert ${a.set.value} ist keine ganze Zahl${at}`);
     } else if (used.has(a.move)) fail(`Zug ${a.move} hat mehrere Handlungen${at}`);
     used.add(a.move);
     if (a.path.length === 0) fail(`Handlung ohne Weg (Zug ${a.move})${at}`);

@@ -18,8 +18,8 @@ export function benchSlot(i: number, n: number): { position: Vec3; rotation: Vec
 
 const textures = new Map<string, CanvasTexture>();
 
-function labelTexture(label: string, background: string | null, color: string): CanvasTexture {
-  const key = `${label}|${background}|${color}`;
+function labelTexture(label: string, background: string | null, color: string, points?: number): CanvasTexture {
+  const key = `${label}|${background}|${color}|${points ?? ''}`;
   const hit = textures.get(key);
   if (hit) return hit;
   const canvas = document.createElement('canvas');
@@ -36,6 +36,12 @@ function labelTexture(label: string, background: string | null, color: string): 
   const chars = [...label].length;
   ctx.font = `700 ${chars > 2 ? 40 : chars === 2 ? 62 : 84}px system-ui, "Noto Color Emoji", sans-serif`;
   ctx.fillText(label, 64, 70);
+  if (points !== undefined) {
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = '700 32px system-ui, sans-serif';
+    ctx.fillText(String(points), 120, 118);
+  }
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   if (textures.size > 300) textures.clear();
@@ -114,7 +120,7 @@ export function TileMesh({ tile, size, position, rotation, lit = false, selected
         hover?.();
       }}
       onPointerOut={() => setOn(false)}
-      userData={{ label: tile.label }}
+      userData={{ label: tile.description ?? tile.label }}
     >
       {hex ? (
         <mesh position={[0, 0.006, 0]} rotation={[0, Math.PI / 6, 0]}>
@@ -134,7 +140,7 @@ export function TileMesh({ tile, size, position, rotation, lit = false, selected
       )}
       <mesh position={[0, 0.0125, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={domino ? [size * 0.92, size * 0.46] : [size * 0.8, size * 0.8]} />
-        <meshBasicMaterial map={domino && tile.halves ? dominoTexture(tile.halves[0], tile.halves[1]) : labelTexture(tile.label, hex ? null : tile.background, tile.color ?? '#1d1510')} transparent={hex} toneMapped={false} />
+        <meshBasicMaterial map={domino && tile.halves ? dominoTexture(tile.halves[0], tile.halves[1]) : labelTexture(tile.label, hex ? null : tile.background, tile.color ?? '#1d1510', tile.points)} transparent={hex} toneMapped={false} />
       </mesh>
       {tile.ring && (
         <mesh position={[0, 0.0128, 0]} rotation={[-Math.PI / 2, 0, 0]}>

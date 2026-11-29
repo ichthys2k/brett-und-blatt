@@ -86,7 +86,7 @@ function ownQuestions(options: Options): EstimateQuestion[] | null {
 
 const NOISE: Record<BotLevel, number> = { easy: 0.45, medium: 0.2, hard: 0.08 };
 
-export const gameModule = makeRoundGame<EstimateQuestion, number>({
+const baseModule = makeRoundGame<EstimateQuestion, number>({
   info: meta,
   defaultSeconds: 30,
   prepare,
@@ -126,6 +126,9 @@ export const gameModule = makeRoundGame<EstimateQuestion, number>({
     return Math.max(q.min, Math.min(q.max, Math.round(guess)));
   },
 });
+
+/** Die Beispielzüge der Antwort verraten sie: Online-Clients bekommen sie ohne Lösung (Protokoll 2). */
+export const gameModule: typeof baseModule = { ...baseModule, redactMove: (move) => (move.type === 'answer' ? { ...move, answer: 0 } : move) };
 
 export type EstimateState = RoundState<EstimateQuestion, number>;
 export type EstimateMove = RoundMove<number>;

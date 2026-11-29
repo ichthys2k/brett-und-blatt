@@ -5,8 +5,9 @@
  * `test/arena.test.ts`. Keine Regeln: Was angreifen darf, sagt die Auswahl der Tischbeschreibung.
  */
 import type { ArenaZone, FigureObject, HeroZone, ManaZone, TableSpec } from '@brett-und-blatt/engine';
-import { useState } from 'react';
-import { CanvasTexture, DoubleSide, SRGBColorSpace } from 'three';
+import { useFrame } from '@react-three/fiber';
+import { useEffect, useRef, useState } from 'react';
+import { CanvasTexture, DoubleSide, SRGBColorSpace, type Mesh, type MeshBasicMaterial } from 'three';
 import { aroundTable, seatAngle } from './cards';
 import type { Vec3 } from './layout';
 
@@ -93,6 +94,43 @@ function Stat({ value, color, position, hurt }: { value: number; color: string; 
   );
 }
 
+/** Wie lange eine Schadenszahl aufsteigt (ms). */
+const POP_MS = 1100;
+
+/**
+ * Schadenszahl („-3“ rot) bzw. Heilung („+2“ grün), die über der Figur aufsteigt und verblasst, sobald
+ * sich das Leben ändert. Rein aus dem Vergleich mit dem letzten Wert – die Regeln liefern nichts dazu.
+ */
+function ChangePop({ health, y }: { health: number; y: number }) {
+  const last = useRef(health);
+  const born = useRef(-1);
+  const [delta, setDelta] = useState(0);
+  const mesh = useRef<Mesh>(null);
+  useEffect(() => {
+    if (health !== last.current) {
+      setDelta(health - last.current);
+      born.current = performance.now();
+    }
+    last.current = health;
+  }, [health]);
+  useFrame(() => {
+    const m = mesh.current;
+    if (!m) return;
+    const k = born.current < 0 ? 1 : (performance.now() - born.current) / POP_MS;
+    m.visible = k < 1 && delta !== 0;
+    if (!m.visible) return;
+    m.position.y = y + k * 0.05;
+    (m.material as MeshBasicMaterial).opacity = 1 - k * k;
+  });
+  if (delta === 0) return null;
+  return (
+    <mesh ref={mesh} position={[0, y, 0.04]} visible={false}>
+      <planeGeometry args={[0.04, 0.04]} />
+      <meshBasicMaterial map={statTexture(Math.abs(delta), delta < 0 ? '#c0281f' : '#2f9e44')} transparent depthWrite={false} toneMapped={false} side={DoubleSide} />
+    </mesh>
+  );
+}
+
 // --- Bausteine ---------------------------------------------------------------
 
 /** Ein freier oder belegter Sockel (Steinsockel). */
@@ -152,6 +190,7 @@ export function FigureMesh({ figure, position, facing, lit = false, selected = f
       <mesh position={[0, 0.04, 0]} visible={false}>
         <boxGeometry args={[0.07, 0.08, 0.05]} />
       </mesh>
+      <ChangePop health={figure.health} y={0.1} />
       <Stat value={figure.attack} color="#c9900f" position={[-0.03, 0.012, 0.03]} />
       <Stat value={figure.health} color="#b3261e" position={[0.03, 0.012, 0.03]} hurt={figure.health < figure.maxHealth} />
       {traits.has('taunt') && (
@@ -234,6 +273,7 @@ export function HeroMesh({ zone, position, facing, lit = false, selected = false
         <planeGeometry args={[0.05, 0.05]} />
         <meshBasicMaterial map={emojiTexture(zone.emoji)} transparent toneMapped={false} alphaTest={0.05} />
       </mesh>
+      <ChangePop health={zone.health} y={0.11} />
       <Stat value={zone.health} color="#b3261e" position={[0.04, 0.02, 0.03]} hurt={zone.health < zone.maxHealth} />
       {(zone.armor ?? 0) > 0 && <Stat value={zone.armor!} color="#6f7780" position={[0.04, 0.05, 0.03]} />}
       {(zone.attack ?? 0) > 0 && <Stat value={zone.attack!} color="#c9900f" position={[-0.04, 0.02, 0.03]} />}

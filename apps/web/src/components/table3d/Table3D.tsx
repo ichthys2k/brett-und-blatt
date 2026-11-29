@@ -342,6 +342,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
       ) : (
         <p className="bub-3d-loading">3D-Tisch wird geladen …</p>
       )}
+      {spec && <EntryBar spec={spec} onEnter={(move, field, value) => legalMoves[move] !== undefined && onMove({ ...(legalMoves[move] as object), [field]: value })} />}
       {spec && <HandBar spec={spec} selection={selection} onTap={(spot) => hub.emit({ tap: spot })} />}
       <button type="button" className="bub-3d-reset" onClick={() => setResetKey((k) => k + 1)} title="Blick zurück auf den eigenen Platz">
         ⟲
@@ -357,6 +358,73 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
         ))}
       </ul>
     </div>
+  );
+}
+
+/**
+ * Freie Antwort (S7, #1024): Zahlenfeld, Textfeld oder Reihenfolge zum Antippen als 2D-Leiste unter dem Tisch;
+ * der Wert geht als Feld in den Zug der Handlung (`TableAction.set`).
+ */
+function EntryBar({ spec, onEnter }: { spec: TableSpec; onEnter: (move: number, field: string, value: number | string | number[]) => void }) {
+  const zone = spec.zones.find((z): z is Extract<TableSpec['zones'][number], { kind: 'entry' }> => z.kind === 'entry');
+  const [text, setText] = useState('');
+  const [order, setOrder] = useState<number[]>([]);
+  const action = zone ? spec.actions.find((a) => a.kind === 'enter' && a.path[0]?.zone === zone.id && a.set) : undefined;
+  useEffect(() => {
+    setText('');
+    setOrder([]);
+  }, [zone?.prompt]);
+  if (!zone || !action?.set) return null;
+  const { field } = action.set;
+  const send = (value: number | string | number[]) => onEnter(action.move, field, value);
+  const items = zone.items ?? [];
+  return (
+    <form
+      className="bub-3d-entry"
+      aria-label={zone.prompt}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (zone.mode === 'number') {
+          const n = Number(text.replace(',', '.'));
+          if (text.trim() !== '' && Number.isFinite(n)) send(n);
+        } else if (zone.mode === 'text') {
+          if (text.trim() !== '') send(text.trim());
+        } else if (order.length === items.length && items.length > 0) send(order);
+      }}
+    >
+      <p className="bub-3d-hint">{zone.prompt}</p>
+      {zone.mode === 'order' ? (
+        <div className="bub-3d-hand-cards">
+          {items.map((label, i) => (
+            <button key={i} type="button" className="bub-3d-choice" disabled={order.includes(i)} onClick={() => setOrder((o) => [...o, i])}>
+              {order.includes(i) ? `${order.indexOf(i) + 1}. ` : ''}
+              {label}
+            </button>
+          ))}
+          <button type="button" className="bub-3d-choice" disabled={order.length === 0} onClick={() => setOrder([])}>
+            zurück
+          </button>
+          <button type="submit" className="bub-3d-choice" disabled={order.length !== items.length}>
+            Fertig
+          </button>
+        </div>
+      ) : (
+        <div className="bub-3d-hand-cards">
+          <input
+            className="bub-3d-entry-input"
+            type={zone.mode === 'number' ? 'text' : 'text'}
+            inputMode={zone.mode === 'number' ? 'decimal' : 'text'}
+            value={text}
+            placeholder={zone.mode === 'number' ? `Zahl${zone.unit ? ` in ${zone.unit}` : ''}` : 'Antwort'}
+            onChange={(e) => setText(e.target.value)}
+            aria-label={zone.prompt}
+          />
+          <button type="submit" className="bub-3d-choice">
+            Antworten
+          </button>
+        </div>
+      )}
+    </form>
   );
 }
 
