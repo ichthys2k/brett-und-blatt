@@ -16,8 +16,8 @@ const UNITS: readonly [number, string][] = [
   [1e6, 'Mio.'],
 ];
 
-const decimal = (value: number, digits: number) =>
-  value.toLocaleString('de-DE', { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+const decimal = (value: number, digits: number, fixed = false) =>
+  value.toLocaleString('de-DE', { maximumFractionDigits: digits, minimumFractionDigits: fixed ? digits : 0 });
 
 /** Brezeln für die Anzeige: „7“, „0,4“, „12.345“, „2,35 Mio.“, über 10^36 wissenschaftlich. */
 export function formatPretzels(value: number): string {
@@ -34,14 +34,16 @@ export function formatPretzels(value: number): string {
 }
 
 /**
- * Wie `formatPretzels`, aber mit einer Stelle mehr bei Kurzwörtern („2,352 Mio.“), damit der wachsende Vorrat auch bei
- * großen Zahlen sichtbar tickt (#850).
+ * Wie `formatPretzels`, aber für die laufende Anzeige (#850): bei Kurzwörtern eine Stelle mehr („2,352 Mio.“), damit der
+ * wachsende Vorrat auch bei großen Zahlen sichtbar tickt, und immer mit gleich vielen Stellen („2,350 Mio.“, „7,0“),
+ * damit die Zahl nicht breiter und schmaler wird und die Knöpfe daneben nicht hin- und herspringen.
  */
 export function formatPretzelsLive(value: number): string {
-  if (!Number.isFinite(value) || Math.abs(value) < 1e6 || Math.abs(value) >= 1e36) return formatPretzels(value);
+  if (!Number.isFinite(value) || Math.abs(value) >= 1e36) return formatPretzels(value);
   const sign = value < 0 ? '−' : '';
   const n = Math.abs(value);
-  for (const [size, unit] of UNITS) if (n >= size) return `${sign}${decimal(n / size, n / size < 10 ? 3 : n / size < 100 ? 2 : 1)} ${unit}`;
+  for (const [size, unit] of UNITS) if (n >= size) return `${sign}${decimal(n / size, n / size < 10 ? 3 : n / size < 100 ? 2 : 1, true)} ${unit}`;
+  if (n < 10) return `${sign}${decimal(n, 1, true)}`;
   return formatPretzels(value);
 }
 

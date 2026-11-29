@@ -8,6 +8,8 @@ Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026
 
 ## Nachträge ab 12.11.2026
 
+**Brezelzähler in der Kopfzeile bleibt gleich breit (29.11.2026):** `formatPretzelsLive` (`packages/brezelbach/src/format.ts`) zeigt immer gleich viele Stellen (also „2,350 Mio.“ statt „2,35 Mio.“, unter 10 immer „7,0“), und `.kns-status-count` hat eine Mindestbreite von 4 Zeichen, rechtsbündig (`apps/web/src/console/console.css`). Vorher sprangen die Knöpfe links daneben, wenn die letzte Stelle eine Null war. Test in `packages/brezelbach/test/live.test.ts`.
+
 **Eins!: Variante Glücksrad (29.11.2026, #1039):** neue Variante `spin` nach der Neuauflage von Uno Spin 2025: Spin-Karten (`packages/games/uno/src/decks/spin.ts`), Rad mit fünf Feldern (`SPIN_FIELDS` in `src/types.ts`), Züge `spin`, `spinColor`, `spinTarget`, `endTurn` in `src/rules.ts`, Doppel-Dreh über `doubleSpin`/`extraPlay`. Große Rad-Animation `src/ui/Wheel.tsx` über die Spannungs-Hülle `src/ui/Spectacle.tsx`, Stile `uno-wheel-*`. Tests `test/gluecksrad.test.ts`. Plan: `docs/spiele/uno.md`.
 
 **Eins!: Variante Werfer (29.11.2026, #1038):** neue Variante `attack` nach Uno Extreme/Attack: Kartensatz `packages/games/uno/src/decks/attack.ts`, Werfer-Zufall `launcherShot` in `src/rules.ts` (Zug endet nach dem Drücken), Karten Drück 2 Mal, Handtausch, Joker Alle drücken und Dauerfeuer. Spannungs-Hülle `src/ui/Spectacle.tsx` (Brett eingefroren, große Animation `src/ui/Launcher.tsx`, Stile `uno-launcher-*` in `src/ui/styles.css`), Bots warten über `delayMs`. Tests `test/werfer.test.ts`. Plan: `docs/spiele/uno.md`.

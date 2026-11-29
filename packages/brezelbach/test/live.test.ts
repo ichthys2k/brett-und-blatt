@@ -60,6 +60,15 @@ describe('Vorrat live (#850)', () => {
     expect(formatPretzelsLive(12_345)).toBe(formatPretzels(12_345));
     expect(formatPretzelsLive(1.5e40)).toBe(formatPretzels(1.5e40));
   });
+
+  it('zeigt gleich viele Stellen, auch wenn die letzte eine Null ist (Breite der Kopfzeile bleibt stabil)', () => {
+    expect(formatPretzelsLive(2_350_000)).toBe('2,350 Mio.');
+    expect(formatPretzelsLive(23_500_000)).toBe('23,50 Mio.');
+    expect(formatPretzelsLive(235_000_000)).toBe('235,0 Mio.');
+    expect(formatPretzelsLive(7)).toBe('7,0');
+    expect(formatPretzelsLive(7.04)).toBe('7,0');
+    expect(formatPretzelsLive(0)).toBe('0,0');
+  });
 });
 
 describe('Zeitstempel aus der Zukunft', () => {
