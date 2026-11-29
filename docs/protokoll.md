@@ -37,6 +37,7 @@ Antwort `201` mit `{ "code": "🐻🦊🌈🚀" }`. Ein Raumcode besteht aus vie
 
 - `GET /rooms/<Code>?client=…` ohne WebSocket antwortet mit `{ "exists": true | false }`.
 - `GET /rooms/open?client=…` liefert die öffentlichen offenen Räume (`OpenRoomListing[]`).
+- `GET /brett?client=…` ohne WebSocket liefert die Zahl der Zettel am Schwarzen Brett (`{ "count": 3 }`, seit #1027). Das Brett selbst (WebSocket) bleibt der Web-App vorbehalten.
 
 ### 2. Verbinden und anmelden
 

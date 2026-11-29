@@ -26,7 +26,7 @@ Neben dem Dorf bekommt jeder Pass einen **Hof** mit Beeten, Bienen und Hühnern:
 ## 4. Pflanzen, Kreuzen, Album
 
 - **Grundpflanzen:** Weizen, Honigblume, Salzkraut, Apfel, Kürbis – dieselben fünf Gaben wie beim Erntedank in Brezelbach, die damit eine echte Quelle bekommen.
-- **Kreuzen (Vorbild: Garten im Original), so umgesetzt in H3:** Zwei reife Beete nebeneinander mit zwei verschiedenen Grundpflanzen lassen sich kreuzen. Die Kreuzung gelingt immer, schaltet die neue Sorte **dauerhaft frei** (sofort, ohne Wartezeit auf einem Nachbarfeld) und beide Beete sind danach leer; die Ernte wird dabei nicht gutgeschrieben. Aus den fünf Grundpflanzen ergeben sich zehn Kreuzungen (jedes Paar genau eine). Ursprünglich geplant war „nach einer festen Zeit auf dem Nachbarfeld"; das ist einfacher und kindgerechter. Die Tabelle der Kreuzungen steht im Spiel (kein Rätselraten); sie ist **deterministisch** und gleich auf allen Geräten.
+- **Kreuzen (Vorbild: Garten im Original), so umgesetzt in H3:** Zwei reife Beete nebeneinander mit zwei verschiedenen Grundpflanzen lassen sich kreuzen. Die Kreuzung gelingt immer, schaltet die neue Sorte **dauerhaft frei** (sofort, ohne Wartezeit auf einem Nachbarfeld) und beide Beete sind danach leer; die Ernte wird dabei nicht gutgeschrieben. Ist die Kreuzung schon freigeschaltet, wird nicht gekreuzt: Die Beete bleiben stehen, die Seite rät zum Ernten (Entscheidung Cornelius, 28.11.2026). Aus den fünf Grundpflanzen ergeben sich zehn Kreuzungen (jedes Paar genau eine). Ursprünglich geplant war „nach einer festen Zeit auf dem Nachbarfeld"; das ist einfacher und kindgerechter. Die Tabelle der Kreuzungen steht im Spiel (kein Rätselraten); sie ist **deterministisch** und gleich auf allen Geräten.
 - **Album:** Jede gefundene Sorte füllt das Pflanzen-Album (wie das Album der Feste). Das Album ist das einzige, was man vergleichen darf (Zahl der Sorten, nicht der Hof selbst).
 - **Umfang für die erste Fassung:** 5 Grundpflanzen und etwa 10 Kreuzungen, danach mit dem Probelauf erweitern.
 
@@ -59,7 +59,7 @@ Neben dem Dorf bekommt jeder Pass einen **Hof** mit Beeten, Bienen und Hühnern:
 | H4 ✅ | Verbindung zu Brezelbach (28.11.2026, #988): Rezepte als Gebäude-Bonus, Erntegaben, Maibaum-Girlanden, Bewohner-Hilfen, sechs Hof-Stempel im Stempelbuch. Obergrenze: höchstens +20 % je Gebäudeart (`HOF_BOOST_CAP`, nur das beste Rezept zählt) und höchstens +6 % am Maibaum – deutlich unter den ursprünglich erwogenen +50 %; Brezelbach bleibt das Hauptspiel |
 | H5 ✅ | Mühle, Bienenhaus, Hühnerstall (28.11.2026, #988): Stationen mit festen Aufträgen, Mehl, Honig und Eier ersetzen beim Kochen fehlende Ernte |
 | H6 | Bilder ✅ (28.11.2026): 15 Pflanzen und 3 Stationen als gemalte Bilder (`apps/web/src/assets/hof/`, Manifest `brezelbach-hof.json`, `console/hof/art.tsx`). Klänge und Musik: wartet auf Cornelius' Auswahl |
-| später | Weg B: Partie-Spiel „Klostergarten“ mit gemeinsamem Pflanzen-Album |
+| später | Weg B: Partie-Spiel „Klostergarten“ mit gemeinsamem Pflanzen-Album (Idee: #1015) |
 
 ## 8. Fragen an Cornelius – beantwortet am 28.11.2026
 

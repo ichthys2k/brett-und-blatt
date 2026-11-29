@@ -38,6 +38,8 @@
     "packages/games/*/src",
     "packages/games/*/test",
     "apps/web/src",
+    "apps/erweiterung/src",
+    "apps/erweiterung/test",
     "apps/xr/src",
     "content/inhalte.d.ts"
   ]

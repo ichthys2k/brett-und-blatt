@@ -63,7 +63,8 @@ export function StoryShelf({ state }: { state: BrezelbachState }) {
       )}
       <p className="bzb-story-hint">Der Stern von Bethlehem bringt dir die Krippenfiguren. Jede lässt alle Gebäude {CRIB_PERCENT} % mehr backen und bleibt für immer.</p>
       <ul className="bzb-crib" aria-label="Krippenfiguren">
-        {CRIB_FIGURES.map((figure) => {
+        {/* Gefundene Figuren und nur die nächste als Umriss (#1029). */}
+        {CRIB_FIGURES.filter((f) => (have & f.bit) !== 0 || f === CRIB_FIGURES.find((g) => (have & g.bit) === 0)).map((figure) => {
           const got = (have & figure.bit) !== 0;
           return (
             <li key={figure.id} className={`bzb-crib-item${got ? ' bzb-crib-have' : ''}`} title={got ? figure.text : undefined}>
@@ -74,6 +75,7 @@ export function StoryShelf({ state }: { state: BrezelbachState }) {
           );
         })}
       </ul>
+      {CRIB_FIGURES.length - count > 1 && <p className="bzb-hidden">{count} von {CRIB_FIGURES.length} Figuren gefunden – die übrigen bringt der Stern nach und nach.</p>}
     </KnsSection>
   );
 }

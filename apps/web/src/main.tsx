@@ -17,6 +17,7 @@ import { onGameRecorded } from './lib/passRecorder';
 import { passSyncSoon, syncPassEntry } from './lib/playerPass';
 import { disablePinchZoom } from './lib/preventZoom';
 import { disableContextMenu } from './lib/preventContextMenu';
+import { startExtensionBridge } from './lib/extensionBridge';
 import './styles.css';
 
 // Spielerpass (#137): Blöcke anmelden und beim Start einmal abgleichen.
@@ -26,6 +27,8 @@ startClassProgressSync();
 startClassCardSync(onGameRecorded);
 syncPassEntry();
 passSyncSoon(3000);
+// Browser-Erweiterung „Brezelbach“ (#1027): meldet sich, wenn sie installiert ist.
+startExtensionBridge();
 
 // Service Worker: speichert die App für die Nutzung ohne Internet; Updates holt und meldet `appUpdate` (#175).
 startAppUpdates();
