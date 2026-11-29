@@ -41,4 +41,6 @@ ERWEITERUNG_SERVER=http://127.0.0.1:8787 corepack pnpm --filter @brett-und-blatt
 RAUCHTEST_CHROMIUM=/usr/bin/chromium node apps/erweiterung/scripts/probe.mjs                        # Probe im echten Chromium
 ```
 
+Geprüft am 29.11.2026 in Chromium und Microsoft Edge (`RAUCHTEST_CHROMIUM=/usr/bin/microsoft-edge-stable`): Edge schickt dieselbe Herkunft `chrome-extension://cbnf…`, ein Eintrag in `ALLOWED_ORIGINS` reicht für beide.
+
 Die Testfassung (`dist-dev`, „Brezelbach (lokal)“) läuft zusätzlich auf `http://localhost:5173` mit dem lokalen Spieleserver und hat einen Prüfhaken `bubProbe` für die Probe. Die Probe braucht laufenden Server und Web-App (Befehle oben in `scripts/probe.mjs`) und prüft: feste Kennung, Erkennen auf der Seite, Verbinden, Abgleich in beide Richtungen, Plakette und Tooltip, offene Runde, Schwarzes Brett, Meldung, Leitungsschalter, Trennen.
