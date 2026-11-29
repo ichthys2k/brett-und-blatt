@@ -186,8 +186,9 @@ try {
       const target = document.querySelector('.kns-grid [data-kns-game="tic-tac-toe"]');
       const current = document.activeElement;
       if (!target || current === target) return 'here';
-      if (!current?.closest('.kns-grid')) return 'down';
       const t = target.getBoundingClientRect();
+      // Auf Breitbildschirmen stehen die Filter als Spalte rechts neben dem Raster: dann erst nach links.
+      if (!current?.closest('.kns-grid')) return current && t.right <= current.getBoundingClientRect().left ? 'left' : 'down';
       const c = current.getBoundingClientRect();
       if (Math.abs(t.top - c.top) > 4) return t.top < c.top ? 'up' : 'down';
       return t.left < c.left ? 'left' : 'right';
