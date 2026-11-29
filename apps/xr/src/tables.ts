@@ -21,6 +21,9 @@ import { table as poker } from '@brett-und-blatt/game-poker/tisch';
 import { table as mill } from '@brett-und-blatt/game-mill/tisch';
 import { table as ticTacToe } from '@brett-und-blatt/game-tic-tac-toe/tisch';
 import { table as go } from '@brett-und-blatt/game-go/tisch';
+import { table as quizTicTacToe } from '@brett-und-blatt/game-quiz-tic-tac-toe/tisch';
+import { table as quizFourInARow } from '@brett-und-blatt/game-quiz-four-in-a-row/tisch';
+import { table as quizBattleship } from '@brett-und-blatt/game-quiz-battleship/tisch';
 import { table as dragonTowers } from '@brett-und-blatt/game-dragon-towers/tisch';
 import { table as moleTunnels } from '@brett-und-blatt/game-mole-tunnels/tisch';
 import { table as turnipPatch } from '@brett-und-blatt/game-turnip-patch/tisch';
@@ -95,6 +98,10 @@ export const TABLES: Record<string, TableOf> = {
   'symbol-match': symbolMatch as TableOf,
   // Verdecktes und Gesellschaft (S6, #969)
   'who-am-i': whoAmI as TableOf,
+  // Quiz-Hüllen (#974): Tisch des Grundspiels mit der Frage als Schild
+  'quiz-tic-tac-toe': quizTicTacToe as TableOf,
+  'quiz-four-in-a-row': quizFourInARow as TableOf,
+  'quiz-battleship': quizBattleship as TableOf,
   // Familien- und Handelsspiele (S10, #973)
   'dragon-towers': dragonTowers as TableOf,
   'mole-tunnels': moleTunnels as TableOf,
