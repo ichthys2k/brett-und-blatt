@@ -25,6 +25,7 @@ export const options: OptionSpec[] = [
       { value: 'no-mercy', label: 'Keine Gnade (No Mercy)' },
       { value: 'flip', label: 'Wenden (Flip)' },
       { value: 'all-wild', label: 'Nur Joker (All Wild)' },
+      { value: 'attack', label: 'Werfer (Kartenkanone)' },
       { value: 'junior', label: 'Junior (Tiere)' },
     ],
     default: defaultOptions.variant,

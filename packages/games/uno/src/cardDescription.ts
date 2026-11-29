@@ -67,6 +67,14 @@ export function unoCardDescription(
       return 'Farbwahl & Zielspieler: Gewählter Spieler zieht 2 Karten';
     case 'wild':
       return 'Farbe frei wählen';
+    case 'hit2':
+      return 'Drück 2 Mal: Nächster Spieler drückt zweimal auf den Werfer';
+    case 'tradeHands':
+      return 'Handtausch: Handkarten mit einem Spieler deiner Wahl tauschen';
+    case 'wildAllHit':
+      return 'Farbwahl & Alle drücken: Alle anderen drücken einmal auf den Werfer';
+    case 'wildHitFire':
+      return 'Farbwahl & Dauerfeuer: Nächster drückt, bis Karten kommen, und setzt aus';
     case '7':
       if (options.sevenZero === 'on') {
         return '7: Handkarten mit einem beliebigen Mitspieler tauschen';

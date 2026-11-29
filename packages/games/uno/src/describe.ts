@@ -35,6 +35,10 @@ const TYPE_NAMES: Partial<Record<UnoCardType, string>> = {
   wildSkipAll: 'Joker Alle aussetzen',
   wildTargetDraw2: 'Joker Zieh 2 gezielt',
   wildSwap: 'Joker Handtausch',
+  hit2: 'Drück 2 Mal',
+  tradeHands: 'Handtausch',
+  wildAllHit: 'Joker Alle drücken',
+  wildHitFire: 'Joker Dauerfeuer',
 };
 
 /** Name einer Kartenseite für Menschen, etwa „Rot 5“, „Blau Zieh 2“ oder „Farbwahl Zieh 4“. */
@@ -78,6 +82,9 @@ export function describeMove(view: UnoState, move: UnoMove): string {
       return text;
     }
     case 'draw':
+      if (view.options.variant === 'attack') {
+        return view.pendingDraw > 0 ? `${view.pendingDraw} × auf den Werfer drücken` : 'Auf den Werfer drücken';
+      }
       return view.pendingDraw > 0 ? `${view.pendingDraw} Karten ziehen` : 'Karte ziehen';
     case 'pass':
       return 'Passen';

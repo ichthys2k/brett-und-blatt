@@ -11,7 +11,8 @@ const TYPE_ORDER: readonly UnoCardType[] = [
   '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
   'skip', 'reverse', 'draw1', 'draw2', 'flip', 'skipAll', 'draw4', 'discardAll', 'flipDraw5', 'roulette',
   'wild', 'wildDraw4', 'wildDraw6', 'wildDraw10', 'wildReverseDraw4', 'wildDrawColor',
-  'wildSkip', 'wildSkipAll', 'wildTargetDraw2', 'wildSwap',
+  'hit2', 'tradeHands',
+  'wildSkip', 'wildSkipAll', 'wildTargetDraw2', 'wildSwap', 'wildAllHit', 'wildHitFire',
 ];
 
 const typeRank = (type: UnoCardType): number => {

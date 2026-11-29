@@ -1,5 +1,6 @@
 import { Rng, type Actor, type GameEvent, type MoveResult } from '@brett-und-blatt/engine';
 import { buildAllWildDeck } from './decks/allWild';
+import { buildAttackDeck } from './decks/attack';
 import { buildClassicDeck } from './decks/classic';
 import { buildFlipDeck } from './decks/flip';
 import { buildJuniorDeck } from './decks/junior';
@@ -115,6 +116,7 @@ export function canStackCard(card: UnoCard, topCard: UnoCard, side: 'light' | 'd
   const rank: Record<string, number> = {
     draw1: 1,
     draw2: 2,
+    hit2: 2,
     draw4: 4,
     wildDraw4: 4,
     wildReverseDraw4: 4,
@@ -171,6 +173,9 @@ export function setup(seats: number, rng: Rng, optionsPartial: Partial<UnoOption
     case 'all-wild':
       deck = buildAllWildDeck();
       break;
+    case 'attack':
+      deck = buildAttackDeck();
+      break;
     case 'junior':
       deck = buildJuniorDeck();
       break;
@@ -193,7 +198,7 @@ export function setup(seats: number, rng: Rng, optionsPartial: Partial<UnoOption
 
   // Erste offene Karte für den Ablagestapel aufdecken (keine +4, +6, +10 oder Roulette als Startkarte)
   let startCard = deck.pop()!;
-  while (['wildDraw4', 'wildDraw6', 'wildDraw10', 'draw4', 'wildReverseDraw4', 'roulette', 'discardAll'].includes(startCard.front.type)) {
+  while (['wildDraw4', 'wildDraw6', 'wildDraw10', 'draw4', 'wildReverseDraw4', 'roulette', 'discardAll', 'hit2', 'wildAllHit', 'wildHitFire'].includes(startCard.front.type)) {
     deck.unshift(startCard);
     startCard = deck.pop()!;
   }
@@ -245,7 +250,7 @@ export function currentPlayers(state: UnoState): number[] {
  * der gezielte Joker Zieh 2 lässt den gewählten Spieler zwei Karten ziehen.
  */
 export function targetKind(face: CardFace, options: UnoOptions): 'swap' | 'draw2' | null {
-  if (face.type === 'wildSwap') return 'swap';
+  if (face.type === 'wildSwap' || face.type === 'tradeHands') return 'swap';
   if (face.type === '7' && options.sevenZero === 'on') return 'swap';
   if (face.type === 'wildTargetDraw2') return 'draw2';
   return null;
@@ -259,6 +264,27 @@ export function targetSeats(state: UnoState, actor: number | null): number[] {
 /** Gezielte Joker brauchen ein Ziel, das beim Zwischenwerfen niemand angibt; sie dürfen nicht hineingeworfen werden. */
 function isTargetedWild(face: CardFace): boolean {
   return face.type === 'wildSwap' || face.type === 'wildTargetDraw2';
+}
+
+/** So lange zeigt die Oberfläche die Spannungs-Animation des Werfers; Bots warten danach (#1038). */
+export const LAUNCHER_ANIMATION_MS = 2000;
+/** Dauer der Glücksrad-Animation (#1039). */
+export const SPIN_ANIMATION_MS = 3600;
+
+/** Wahrscheinlichkeit, dass der Kartenwerfer bei einem Druck überhaupt Karten auswirft (#1038). */
+export const LAUNCHER_FIRE_CHANCE = 0.3;
+/** Höchstens so viele Karten auf einen Druck. */
+export const LAUNCHER_MAX = 12;
+
+/**
+ * Ein Druck auf den Kartenwerfer: meist nichts, sonst 1–12 Karten (abgeschnitten geometrisch, im Mittel etwa 3).
+ * Die echte Verteilung ist nicht veröffentlicht; Beobachtungen: oft leer, selten über 7.
+ */
+export function launcherShot(rng: Rng): number {
+  if (rng.next() >= LAUNCHER_FIRE_CHANCE) return 0;
+  let count = 1;
+  while (count < LAUNCHER_MAX && rng.next() < 2 / 3) count++;
+  return count;
 }
 
 /**
@@ -590,6 +616,32 @@ function applyCard(
     return count;
   };
 
+  /**
+   * Werfer (#1038): `target` drückt `presses`-mal auf den Kartenwerfer und nimmt, was herauskommt.
+   * Mit `untilHit` drückt er weiter, bis wenigstens eine Karte kommt (Joker Dauerfeuer).
+   */
+  const press = (target: number, presses: number, untilHit = false): number => {
+    let count = 0;
+    let done = 0;
+    while (done < presses || (untilHit && count === 0 && done < 40)) {
+      done++;
+      const shot = launcherShot(rng);
+      for (let i = 0; i < shot; i++) {
+        const card = drawCard(next, rng);
+        if (card) {
+          next.hands[target].push(card);
+          count++;
+        }
+      }
+    }
+    events.push({ type: 'launcher', player: target, presses: done, count });
+    if (count > 0) events.push({ type: 'drewPenalty', player: target, count });
+    else events.push({ type: 'launcherDud', player: target });
+    checkMercy(target);
+    return count;
+  };
+  const isAttack = next.options.variant === 'attack';
+
   // Farbroulette: Der Getroffene hat seine Farbe gewählt und zieht, bis sie kommt; dann ist der Nächste dran.
   if (move.type === 'rouletteColor') {
     const victim = actor;
@@ -618,7 +670,8 @@ function applyCard(
   if (move.type === 'catchUno') {
     const target = move.target;
     if (next.hands[target].length === 1 && !next.unoProtection[target]) {
-      giveCards(target, 2);
+      if (isAttack) press(target, 2);
+      else giveCards(target, 2);
       next.unoProtection[target] = true; // Jetzt geschützt
       events.push({ type: 'caughtUno', actor, target });
       next.lastAction = {
@@ -631,6 +684,20 @@ function applyCard(
   }
 
   // 2. Nachziehen (draw)
+  if (move.type === 'draw' && isAttack) {
+    // Werfer: einmal drücken (bei ausstehender Strafe entsprechend oft); danach ist der Zug immer zu Ende.
+    const presses = Math.max(1, next.pendingDraw);
+    const count = press(actor, presses);
+    next.pendingDraw = 0;
+    next.hasDrawn = false;
+    next.lastAction = {
+      player: actor,
+      kind: 'launcher',
+      text: count === 0 ? `${presses} × gedrückt – nichts!` : `${presses} × gedrückt – ${count} Karten`,
+    };
+    next.turn = getNextPlayer(actor, next.direction, total, next.eliminated);
+    return finish();
+  }
   if (move.type === 'draw') {
     // Falls ein Strafstapel aktiv ist (z. B. +2, +4)
     if (next.pendingDraw > 0) {
@@ -919,6 +986,38 @@ function applyCard(
         break;
       }
 
+      case 'hit2':
+        // Drück 2 Mal: der Nächste drückt zweimal (gestapelt: wer nicht weiterlegt, drückt alle auf einmal)
+        if (next.options.stacking !== 'off') {
+          next.pendingDraw += 2;
+        } else {
+          const victim = getNextPlayer(actor, next.direction, total, next.eliminated, 1);
+          press(victim, 2);
+          next.lastAction = { ...next.lastAction!, kind: 'launcher' };
+          turnFrom = victim;
+          stepCount = 1;
+        }
+        break;
+
+      case 'wildAllHit':
+        // Joker Alle drücken: alle anderen drücken je einmal, danach geht es normal weiter.
+        for (let i = 1; i < total; i++) {
+          const seat = (actor + i) % total;
+          if (!next.eliminated[seat]) press(seat, 1);
+        }
+        next.lastAction = { ...next.lastAction!, kind: 'launcher' };
+        break;
+
+      case 'wildHitFire': {
+        // Joker Dauerfeuer: der Nächste drückt, bis wirklich Karten kommen, und setzt aus.
+        const victim = getNextPlayer(actor, next.direction, total, next.eliminated, 1);
+        press(victim, 1, true);
+        next.lastAction = { ...next.lastAction!, kind: 'launcher' };
+        turnFrom = victim;
+        stepCount = 1;
+        break;
+      }
+
       case 'wildTargetDraw2':
         // Der gewählte Spieler zieht 2 Karten; danach geht es normal weiter (kein Aussetzen, nicht stapelbar).
         if (move.type === 'play' && move.targetPlayer !== undefined && !next.eliminated[move.targetPlayer]) {
@@ -929,10 +1028,11 @@ function applyCard(
         break;
 
       case 'wildSwap':
+      case 'tradeHands':
       case '7':
         if (
           move.type === 'play' &&
-          (face.type === 'wildSwap' || next.options.sevenZero === 'on') &&
+          (face.type !== '7' || next.options.sevenZero === 'on') &&
           move.targetPlayer !== undefined &&
           !next.eliminated[move.targetPlayer]
         ) {
@@ -998,6 +1098,9 @@ export function sampleHidden(view: UnoState, seat: number | 'spectator', rng: Rn
       break;
     case 'all-wild':
       fullDeck = buildAllWildDeck();
+      break;
+    case 'attack':
+      fullDeck = buildAttackDeck();
       break;
     case 'junior':
       fullDeck = buildJuniorDeck();

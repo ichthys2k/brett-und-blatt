@@ -67,6 +67,14 @@ function formatCardSymbol(face: CardFace, mathExpr: string | null): { center: Re
       return { center: <span className="text-2xl font-black">+10</span>, corner: '+10' };
     case 'flip':
       return { center: <span className="text-3xl font-black">↻</span>, corner: '↻' };
+    case 'hit2':
+      return { center: <span className="text-2xl font-black">💥2</span>, corner: '💥2' };
+    case 'tradeHands':
+      return { center: <span className="text-3xl font-black">⇆</span>, corner: '⇆' };
+    case 'wildAllHit':
+      return { center: <span className="text-2xl font-black">💥∀</span>, corner: '💥∀' };
+    case 'wildHitFire':
+      return { center: <span className="text-3xl">🔥</span>, corner: '🔥' };
     case 'discardAll':
       return { center: <span className="text-2xl font-black tracking-tighter">▤▤</span>, corner: '▤' };
     case 'roulette':

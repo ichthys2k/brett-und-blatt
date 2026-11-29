@@ -5,6 +5,8 @@ import { DARK_COLORS, LIGHT_COLORS, type UnoCard, type UnoColor, type UnoMove, t
 import './styles.css';
 import { describeMove } from '../describe';
 import { UnoCardView } from './UnoCard';
+import { LauncherDevice } from './Launcher';
+import { withSpectacle } from './Spectacle';
 import { unoCardDescription } from '../cardDescription';
 import { applyManualOrder, moveBefore, sortHand, type HandSort } from '../handOrder';
 
@@ -129,6 +131,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
   const isActor = activeSeat !== null && activeSeat === actor;
   const side = state.activeSide;
   const isDark = side === 'dark';
+  const isAttack = state.options.variant === 'attack';
 
   // Karten auf der Hand des Spielers
   const dealtHand: UnoCard[] = actor !== null ? state.hands[actor] ?? [] : [];
@@ -611,7 +614,23 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
         {/* Richtungsring */}
         <div className={`uno-direction-ring ${state.direction === -1 ? 'reverse' : ''}`} />
 
-        {/* Nachziehstapel */}
+        {/* Nachziehstapel – beim Werfer das Gerät, auf das man drückt (#1038) */}
+        {isAttack ? (
+          <div ref={deckRef} className="flex flex-col items-center gap-1">
+            <button
+              type="button"
+              className="uno-launcher-press"
+              disabled={!canDraw || !isActor}
+              onClick={() => onMove({ type: 'draw' })}
+              aria-label={state.pendingDraw > 0 ? `${state.pendingDraw} × auf den Werfer drücken` : 'Auf den Werfer drücken'}
+            >
+              <LauncherDevice size={tight ? 'sm' : 'md'} state={canDraw && isActor ? 'ready' : 'idle'} />
+            </button>
+            <span className="text-xs font-semibold text-zinc-400">
+              {canDraw && isActor ? (state.pendingDraw > 0 ? `${state.pendingDraw} × drücken!` : 'Drücken?') : `Werfer (${state.stock.length})`}
+            </span>
+          </div>
+        ) : (
         <div ref={deckRef} className="flex flex-col items-center gap-1">
           <UnoCardView
             isBack
@@ -630,6 +649,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
               : `${state.stock.length} Stapel`}
           </span>
         </div>
+        )}
 
         {/* Ablagestapel mit Drop-Zone */}
         <div
@@ -661,7 +681,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
         {/* Ausstehende Strafkartenanzeige */}
         {state.pendingDraw > 0 && (
           <div className="absolute -bottom-8 px-4 py-1 rounded-full bg-red-600 text-white font-black text-sm tracking-wide shadow-lg animate-pulse">
-            ⚠️ +{state.pendingDraw} Strafkarten ausstehend!
+            {isAttack ? `⚠️ ${state.pendingDraw} × Werfer ausstehend!` : `⚠️ +${state.pendingDraw} Strafkarten ausstehend!`}
           </div>
         )}
       </div>
@@ -693,7 +713,13 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
                   : 'bg-zinc-700 text-white hover:bg-zinc-600'
               } bub-game-button`}
             >
-              {state.pendingDraw > 0 ? `+${state.pendingDraw} Strafkarten ziehen` : 'Karte ziehen'}
+              {isAttack
+                ? state.pendingDraw > 0
+                  ? `${state.pendingDraw} × auf den Werfer drücken`
+                  : 'Auf den Werfer drücken'
+                : state.pendingDraw > 0
+                  ? `+${state.pendingDraw} Strafkarten ziehen`
+                  : 'Karte ziehen'}
             </button>
           ) : (
             <div />
@@ -1068,7 +1094,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
 
 export const gameUi: GameUi<UnoState, UnoMove> = {
   handView: true,
-  Board: UnoBoard,
+  Board: withSpectacle(UnoBoard),
   seatsAround: true,
   SeatSymbol: ({ className }) => <span className={className}>🃏</span>,
   seatLabel: (seat) => `Spieler ${Number(seat) + 1}`,
@@ -1079,6 +1105,8 @@ export const gameUi: GameUi<UnoState, UnoMove> = {
   },
   sounds: {
     cardPlayed: 'karte-legen',
+    launcher: 'wuerfelbecher-schuetteln',
+    launcherDud: 'wasser',
     drewCard: 'karte-ziehen',
     drewPenalty: 'strafe-ziehen',
     calledUno: 'ruf-eins',

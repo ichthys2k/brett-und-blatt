@@ -16,6 +16,7 @@ export const UNO_VARIANTS = [
   'no-mercy',
   'flip',
   'all-wild',
+  'attack',
   'flex',
   'junior',
 ] as const;
@@ -57,7 +58,12 @@ export type UnoCardType =
   | 'wildSkip'
   | 'wildSkipAll'
   | 'wildTargetDraw2'
-  | 'wildSwap';
+  | 'wildSwap'
+  // Werfer (nach Uno Extreme/Attack): statt zu ziehen wird auf den Kartenwerfer gedrückt
+  | 'hit2'
+  | 'tradeHands'
+  | 'wildAllHit'
+  | 'wildHitFire';
 
 export interface CardFace {
   color: UnoColor;
@@ -119,6 +125,8 @@ export interface UnoState {
   lastAction?: {
     player: number;
     text: string;
+    /** Werfer gedrückt oder Rad gedreht: Die Oberfläche spielt eine Spannungs-Animation, Bots warten so lange. */
+    kind?: 'launcher' | 'spin';
     card?: UnoCard;
     target?: number;
   };

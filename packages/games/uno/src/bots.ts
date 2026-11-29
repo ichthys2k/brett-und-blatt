@@ -1,5 +1,5 @@
 import type { BotDefinition } from '@brett-und-blatt/engine';
-import { getActiveFace, targetKind } from './rules';
+import { getActiveFace, LAUNCHER_ANIMATION_MS, SPIN_ANIMATION_MS, targetKind } from './rules';
 import { DARK_COLORS, LIGHT_COLORS, type UnoCard, type UnoColor, type UnoMove, type UnoState } from './types';
 
 /** Zählt die Häufigkeit jeder Farbe auf der Hand. */
@@ -124,6 +124,10 @@ export const unoBot: BotDefinition<UnoState, UnoMove> = {
         score += 8;
       }
 
+      // Werfer: Angriffe auf andere sind wertvoll, Dauerfeuer und Alle drücken besonders
+      if (face.type === 'hit2') score += 8;
+      if (face.type === 'wildHitFire' || face.type === 'wildAllHit') score += 6;
+
       // Alle einer Farbe abwerfen: je mehr Karten mitgehen, desto besser
       if (face.type === 'discardAll') {
         score += 4 * hand.filter((c) => c.id !== card.id && getActiveFace(c, side).color === face.color).length;
@@ -141,6 +145,11 @@ export const unoBot: BotDefinition<UnoState, UnoMove> = {
     return scored[0]?.move ?? playMoves[0];
   },
   delayMs(ctx) {
-    return ctx.move.type === 'catchUno' ? 3000 : 0;
+    if (ctx.move.type === 'catchUno') return 3000;
+    // Nach Werfer oder Glücksrad erst die Spannungs-Animation abwarten (#1038, #1039).
+    const kind = ctx.view.lastAction?.kind;
+    if (kind === 'launcher') return LAUNCHER_ANIMATION_MS;
+    if (kind === 'spin') return SPIN_ANIMATION_MS;
+    return 0;
   },
 };
