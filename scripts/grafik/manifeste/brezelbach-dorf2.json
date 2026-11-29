@@ -1,0 +1,192 @@
+{
+  "beschreibung": "#959 (Charge 6), Vorhaben #820: Dorfschild, Sauerteig-Topf, vier Stufen-Abzeichen und sechs Fest-Kulissen für das Dorfbild. Die Seite zeigt bis zum Bild das Emoji bzw. die bisherige Kulisse (`console/brezelbach/art.tsx`). Je Motiv eine Variante (Flash), Auswahl durch Claude auf Anweisung von Cornelius. Noch nicht erzeugt (Gemini-Gratis-Schlüssel ohne Bildquote, Stand 28.11.2026).",
+  "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Brezelbach, a cosy medieval market village famous for its pretzels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+  "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+  "format": "1:1",
+  "ziel": "apps/web/src/assets/brezelbach",
+  "groesse": [
+    256,
+    256
+  ],
+  "qualitaet": 80,
+  "referenzen": [
+    "apps/web/src/assets/brezelbach/brezel.webp",
+    "apps/web/src/assets/brezelbach/gebaeck-lebkuchenherz.webp"
+  ],
+  "motive": [
+    {
+      "id": "dorfschild",
+      "titel": "Dorfschild",
+      "format": "3:2",
+      "groesse": [
+        384,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single empty wooden hanging signboard on a curved wrought-iron bracket, warm brown painted planks with a carved border and a small golden pretzel carving at the top, a blank smooth face with no lettering at all so that a name can be written on it later, seen straight from the front."
+    },
+    {
+      "id": "sauerteig-topf",
+      "titel": "Sauerteig-Topf",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A round stoneware crock with a ripe sourdough starter bubbling slightly at the rim, a linen cloth tied over the top with string and a wooden spoon resting beside it."
+    },
+    {
+      "id": "stufe-bronze",
+      "titel": "Abzeichen Stufe 1 bis 3",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A round bronze medal badge with a raised rim and one small embossed star in the centre, on a short red ribbon."
+    },
+    {
+      "id": "stufe-silber",
+      "titel": "Abzeichen Stufe 4 bis 6",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A round silver medal badge with a raised rim and three small embossed stars in a row, on a short blue ribbon."
+    },
+    {
+      "id": "stufe-gold",
+      "titel": "Abzeichen Stufe 7 bis 9",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A round golden medal badge with an ornate rim and five small embossed stars in a circle, on a short red and gold ribbon."
+    },
+    {
+      "id": "stufe-krone",
+      "titel": "Abzeichen Stufe 10",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A small golden crown with red velvet inside and a few jewels, resting on a round golden badge with an ornate rim."
+    },
+    {
+      "id": "kulisse-fasching",
+      "titel": "Kulisse Fasching",
+      "format": "16:9",
+      "groesse": [
+        1280,
+        720
+      ],
+      "qualitaet": 72,
+      "stil": "Painterly storybook oil illustration, rich warm palette in the style of the reference images, visible brushwork, soft light from the upper left. No text, no letters, no numbers, no buildings, no people, no animals, no faces, no frame.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, buildings, houses, huts, castles, windmills, bridges, fences, eggs, flags with symbols",
+      "referenzen": [
+        "apps/web/src/assets/brezelbach/backstube.webp",
+        "packages/games/marketplace/src/ui/fields/comm-mill.webp"
+      ],
+      "prompt": "The countryside around Brezelbach, a cosy fairy-tale pretzel village, at carnival time. Colourful paper streamers and garlands in red, yellow and blue strung between bare early-spring trees at the edges, scattered confetti on the cobbled and muddy ground, soft cold bright daylight. Seen slightly from above, as a wide painterly background for a village-building game screen: the broad middle and lower two-thirds of the image is open, flat, calm ground free of buildings, houses, fences, signs, tables and objects, so that small buildings can be placed on it later; the decoration only at the left and right edges and in the far background. "
+    },
+    {
+      "id": "kulisse-ostern",
+      "titel": "Kulisse Ostern",
+      "format": "16:9",
+      "groesse": [
+        1280,
+        720
+      ],
+      "qualitaet": 72,
+      "stil": "Painterly storybook oil illustration, rich warm palette in the style of the reference images, visible brushwork, soft light from the upper left. No text, no letters, no numbers, no buildings, no people, no animals, no faces, no frame.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, buildings, houses, huts, castles, windmills, bridges, fences, eggs, flags with symbols",
+      "referenzen": [
+        "apps/web/src/assets/brezelbach/backstube.webp",
+        "packages/games/marketplace/src/ui/fields/comm-mill.webp"
+      ],
+      "prompt": "The countryside around Brezelbach, a cosy fairy-tale pretzel village, at Easter. Fresh pastel spring: light-green meadow with yellow daffodils and pink tulips, blossoming trees at the edges, soft pastel morning light. Seen slightly from above, as a wide painterly background for a village-building game screen: the broad middle and lower two-thirds of the image is open, flat, calm ground free of buildings, houses, fences, signs, tables and objects, so that small buildings can be placed on it later; the decoration only at the left and right edges and in the far background. "
+    },
+    {
+      "id": "kulisse-mai",
+      "titel": "Kulisse Mai",
+      "format": "16:9",
+      "groesse": [
+        1280,
+        720
+      ],
+      "qualitaet": 72,
+      "stil": "Painterly storybook oil illustration, rich warm palette in the style of the reference images, visible brushwork, soft light from the upper left. No text, no letters, no numbers, no buildings, no people, no animals, no faces, no frame.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, buildings, houses, huts, castles, windmills, bridges, fences, eggs, flags with symbols",
+      "referenzen": [
+        "apps/web/src/assets/brezelbach/backstube.webp",
+        "packages/games/marketplace/src/ui/fields/comm-mill.webp"
+      ],
+      "prompt": "The countryside around Brezelbach, a cosy fairy-tale pretzel village, in May. Lush bright-green meadow full of flowers, birch trees with fresh leaves and long colourful ribbons hanging from their branches at the edges, warm spring light. Seen slightly from above, as a wide painterly background for a village-building game screen: the broad middle and lower two-thirds of the image is open, flat, calm ground free of buildings, houses, fences, signs, tables and objects, so that small buildings can be placed on it later; the decoration only at the left and right edges and in the far background. "
+    },
+    {
+      "id": "kulisse-sommer",
+      "titel": "Kulisse Sommerfest",
+      "format": "16:9",
+      "groesse": [
+        1280,
+        720
+      ],
+      "qualitaet": 72,
+      "stil": "Painterly storybook oil illustration, rich warm palette in the style of the reference images, visible brushwork, soft light from the upper left. No text, no letters, no numbers, no buildings, no people, no animals, no faces, no frame.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, buildings, houses, huts, castles, windmills, bridges, fences, eggs, flags with symbols",
+      "referenzen": [
+        "apps/web/src/assets/brezelbach/backstube.webp",
+        "packages/games/marketplace/src/ui/fields/comm-mill.webp"
+      ],
+      "prompt": "The countryside around Brezelbach, a cosy fairy-tale pretzel village, at the summer fest. Golden warm summer evening light on a green meadow, strings of small bunting flags and paper lanterns between tall trees at the edges, a few wildflowers. Seen slightly from above, as a wide painterly background for a village-building game screen: the broad middle and lower two-thirds of the image is open, flat, calm ground free of buildings, houses, fences, signs, tables and objects, so that small buildings can be placed on it later; the decoration only at the left and right edges and in the far background. "
+    },
+    {
+      "id": "kulisse-herbst",
+      "titel": "Kulisse Herbstwind",
+      "format": "16:9",
+      "groesse": [
+        1280,
+        720
+      ],
+      "qualitaet": 72,
+      "stil": "Painterly storybook oil illustration, rich warm palette in the style of the reference images, visible brushwork, soft light from the upper left. No text, no letters, no numbers, no buildings, no people, no animals, no faces, no frame.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, buildings, houses, huts, castles, windmills, bridges, fences, eggs, flags with symbols",
+      "referenzen": [
+        "apps/web/src/assets/brezelbach/backstube.webp",
+        "packages/games/marketplace/src/ui/fields/comm-mill.webp"
+      ],
+      "prompt": "The countryside around Brezelbach, a cosy fairy-tale pretzel village, on a windy autumn day. Rolling meadow with golden grass bending in the wind, swirling red and orange leaves in the air, trees in autumn colours at the edges, a bright breezy sky with fast clouds. Seen slightly from above, as a wide painterly background for a village-building game screen: the broad middle and lower two-thirds of the image is open, flat, calm ground free of buildings, houses, fences, signs, tables and objects, so that small buildings can be placed on it later; the decoration only at the left and right edges and in the far background. "
+    },
+    {
+      "id": "kulisse-martin",
+      "titel": "Kulisse Martinstag",
+      "format": "16:9",
+      "groesse": [
+        1280,
+        720
+      ],
+      "qualitaet": 72,
+      "stil": "Painterly storybook oil illustration, rich warm palette in the style of the reference images, visible brushwork, soft light from the upper left. No text, no letters, no numbers, no buildings, no people, no animals, no faces, no frame.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, buildings, houses, huts, castles, windmills, bridges, fences, eggs, flags with symbols",
+      "referenzen": [
+        "apps/web/src/assets/brezelbach/backstube.webp",
+        "packages/games/marketplace/src/ui/fields/comm-mill.webp"
+      ],
+      "prompt": "The countryside around Brezelbach, a cosy fairy-tale pretzel village, at dusk on Saint Martin's day. Blue evening twilight over an autumn meadow, many small glowing paper lanterns hanging in the trees at the edges and along the path, first stars in the sky, warm lantern light on the grass. Seen slightly from above, as a wide painterly background for a village-building game screen: the broad middle and lower two-thirds of the image is open, flat, calm ground free of buildings, houses, fences, signs, tables and objects, so that small buildings can be placed on it later; the decoration only at the left and right edges and in the far background. "
+    }
+  ]
+}

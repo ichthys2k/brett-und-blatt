@@ -873,6 +873,21 @@
   transform: translateX(-50%);
 }
 
+/* Gemaltes Dorfschild (#959): das Bild liegt hinter dem Namen; fehlt es, zeichnet das CSS darüber das Brett. */
+:root[data-shell='console'] .bzb-scene-sign-art {
+  min-width: 30%;
+  padding: 0.55em 1.6em;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  box-shadow: none;
+  color: #fff8e8;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 70%);
+}
+
 :root[data-shell='console'] .bzb-scene-cats {
   position: absolute;
   bottom: 2%;
@@ -1144,6 +1159,11 @@
   block-size: 4rem;
   flex: none;
 }
+/* Der Bildplatz der Listenzeile ist kleiner als das Bild: in den Festen mitwachsen lassen, sonst ragt es über Zeile und Text. */
+:root[data-shell='console'] .bzb-fest .kns-list-leading:has(.bzb-fest-item-art) {
+  inline-size: 4rem;
+  block-size: 4rem;
+}
 :root[data-shell='console'] .bzb-fest-img {
   inline-size: 100%;
   block-size: 100%;
@@ -1321,4 +1341,20 @@
 :root[data-shell='console'] .bzb-scene-cats > span:not(:first-child) .bzb-cat-img {
   inline-size: max(2rem, 6cqw);
   block-size: max(2rem, 6cqw);
+}
+
+/* Sauerteig-Topf und Stufen-Abzeichen (#959) */
+:root[data-shell='console'] .bzb-jar-img {
+  display: block;
+  inline-size: 2.4rem;
+  block-size: 2.4rem;
+  object-fit: contain;
+}
+
+:root[data-shell='console'] .bzb-level-badge {
+  inline-size: 2rem;
+  block-size: 2rem;
+  margin-inline-end: 0.4rem;
+  object-fit: contain;
+  vertical-align: middle;
 }
