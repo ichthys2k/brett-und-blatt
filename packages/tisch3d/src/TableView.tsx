@@ -395,6 +395,18 @@ function ZoneFrame({ zone }: { zone: Zone }) {
     // Schachbrettmuster und Lücken: jedes Feld einzeln.
     const holes = new Set(zone.holes ?? []);
     const squares: ReactNode[] = [];
+    if (zone.tints)
+      for (const [key, color] of Object.entries(zone.tints)) {
+        const i = Number(key);
+        if (holes.has(i)) continue;
+        const [x, z] = gridCell(zone.cols, zone.rows, zone.cell, i);
+        squares.push(
+          <mesh key={`t${i}`} position={[x, BOARD_TOP - 0.0003, z]}>
+            <boxGeometry args={[zone.cell * 0.96, 0.002, zone.cell * 0.96]} />
+            <meshStandardMaterial color={color} roughness={0.7} />
+          </mesh>,
+        );
+      }
     if (zone.checkered)
       for (let i = 0; i < zone.cols * zone.rows; i++) {
         if (holes.has(i)) continue;

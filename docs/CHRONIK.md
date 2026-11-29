@@ -8,6 +8,8 @@ Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026
 
 ## Nachträge ab 12.11.2026
 
+**Freie Eingabe am Tisch (29.11.2026, #1024, Vorhaben #963):** Zone `entry` und Handlung `enter` im Baukasten; Schätzmeister, Zeitstrahl und Wort-Salat im Web-3D mit Eingabeleiste, Lösungen der Beispielzüge verdeckt (`redactMove`). Dazu Buchstabenpunkte und Prämienfelder (Wortgitter) und Spielstände (Kartenblitz). Plan: `docs/spiele/spiele-3d-und-vr.md` (6t).
+
 **Tisch-Feinheiten (29.11.2026, #1025, Vorhaben #963):** Karten mit Name und Text, Glocke zum Zugende und Schadenszahlen im Drachenspiel, Wenden der Steine (Reversi, Go), Deckel mit gefangenen Steinen (Go), Mäxle-Becher heimlich anheben, Beschreibung der Narren-Plättchen. Plan: `docs/spiele/spiele-3d-und-vr.md` (6s).
 
 **Quiz-Hüllen am Tisch (29.11.2026, #974, Vorhaben #963):** `quizTable` setzt über den Tisch des Grundspiels die Frage als Schild und die Antworten als Knöpfe. Quiz: Tic-Tac-Toe, Vier in einer Reihe und Schiffe versenken laufen damit im Browser-3D und in der VR-App. Plan: `docs/spiele/spiele-3d-und-vr.md` (6r).

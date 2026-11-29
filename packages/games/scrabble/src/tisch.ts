@@ -5,22 +5,30 @@
  * die Abstimmung über ein Wort sind Knöpfe.
  */
 import { routeActions, type Route, type TableAction, type TableObject, type TableSpec, type Zone } from '@brett-und-blatt/engine';
-import { BOARD_SIZE } from './board';
+import { BOARD_SIZE, BOARD_SQUARES } from './board';
+import { LETTER_VALUES, type Letter } from './letters';
 import { describeMove } from './describe';
 import type { ScrabbleMove, ScrabbleState } from './rules';
 
 const CELL = 0.028;
+const TINT: Record<string, string> = { dl: '#9cc9e6', tl: '#3f7fb8', dw: '#e8a3a3', tw: '#c0392b', star: '#e8a3a3' };
+const tints: Record<number, string> = {};
+BOARD_SQUARES.forEach((q, i) => {
+  const t = TINT[q];
+  if (t) tints[i] = t;
+});
+const valueOf = (letter: string, blank?: boolean): number | undefined => (blank ? 0 : LETTER_VALUES[letter as Letter]);
 
 export function table(view: ScrabbleState, moves: readonly ScrabbleMove[], seat: number | null): TableSpec {
-  const zones: Zone[] = [{ kind: 'grid', id: 'brett', cols: BOARD_SIZE, rows: BOARD_SIZE, cell: CELL, plate: [BOARD_SIZE * CELL + 0.03, BOARD_SIZE * CELL + 0.03], color: '#3f2a18', lines: true, lineColor: '#1f5a3f' }];
+  const zones: Zone[] = [{ kind: 'grid', id: 'brett', cols: BOARD_SIZE, rows: BOARD_SIZE, cell: CELL, plate: [BOARD_SIZE * CELL + 0.03, BOARD_SIZE * CELL + 0.03], color: '#3f2a18', lines: true, lineColor: '#1f5a3f', tints }];
   const objects: TableObject[] = [];
   view.board.forEach((c, i) => {
-    if (c) objects.push({ kind: 'tile', id: `buchstabe-${i}`, spot: { zone: 'brett', at: i }, label: c.letter, background: c.blank ? '#d8cbb0' : '#f3dfae' });
+    if (c) objects.push({ kind: 'tile', id: `buchstabe-${i}`, spot: { zone: 'brett', at: i }, label: c.letter, ...(valueOf(c.letter, c.blank) !== undefined ? { points: valueOf(c.letter, c.blank) } : {}), background: c.blank ? '#d8cbb0' : '#f3dfae' });
   });
   const rack = seat === null ? [] : (view.racks[seat] ?? []).flatMap((t) => (t === null ? [] : [t as string]));
   if (seat !== null) {
     zones.push({ kind: 'bench', id: 'bank', owner: seat, count: rack.length });
-    rack.forEach((t, i) => objects.push({ kind: 'tile', id: `bank-${i}-${t}`, spot: { zone: 'bank', at: i }, label: t === '?' || t === '' ? '?' : t, background: '#f3dfae' }));
+    rack.forEach((t, i) => objects.push({ kind: 'tile', id: `bank-${i}-${t}`, spot: { zone: 'bank', at: i }, label: t === '?' || t === '' ? '?' : t, ...(valueOf(t, t === '?') !== undefined ? { points: valueOf(t, t === '?') } : {}), background: '#f3dfae' }));
   }
   const routes: Route[] = [];
   const actions: TableAction[] = [];

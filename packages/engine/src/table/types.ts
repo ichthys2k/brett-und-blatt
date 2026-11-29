@@ -45,6 +45,8 @@ export interface GridZone {
   checkered?: [string, string];
   /** Felder, die nicht zum Brett gehören (Ecken beim Vierer-Schach). */
   holes?: number[];
+  /** Gefärbte Einzelfelder (Prämienfelder beim Wortgitter): Feld → Farbe. */
+  tints?: Record<number, string>;
 }
 
 /** Brett mit Punkten und Verbindungslinien (Mühle). */
@@ -372,6 +374,8 @@ export interface TileObject {
   shape?: 'square' | 'hex' | 'domino';
   halves?: [number, number];
   label: string;
+  /** Wert in der Ecke (Buchstabenpunkte beim Wortgitter). */
+  points?: number;
   /** Langer Text für Bildschirmleser und Großansicht (Name und Wirkung), falls `label` nur ein Zeichen ist. */
   description?: string;
   background: string;

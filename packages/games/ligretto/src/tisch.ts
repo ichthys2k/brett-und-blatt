@@ -47,5 +47,8 @@ export function table(view: LigrettoView, moves: readonly LigrettoMove[], seat: 
     });
   if (neu) zones.push({ kind: 'buttons', id: 'neu', buttons: [{ label: 'Neuer Stapel' }] });
   if (buttons.length) zones.push({ kind: 'buttons', id: 'aktionen', buttons: buttons.map((label) => ({ label })) });
+  // Spielstände aller Plätze als Schild hinter den Stapeln (Summe der gespielten Runden).
+  const totals = view.scores.map((rounds, i) => `${i === seat ? 'Du' : `Platz ${i + 1}`}: ${rounds.reduce((x, y) => x + y, 0)}`);
+  if (view.scores.some((r) => r.length > 0)) zones.push({ kind: 'sign', id: 'staende', lines: [totals.join(' · ')], at: [0, -0.42] });
   return { zones, objects, actions, seating: { count: view.players.length, me: seat }, hint: `Runde ${view.round}` };
 }
