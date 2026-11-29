@@ -9,7 +9,7 @@ export const HAND_SORTS: readonly HandSort[] = ['color', 'number', 'manual'];
 /** Reihenfolge der Kartenwerte: erst Zahlen 0–9, dann Aktionskarten, Joker zuletzt. */
 const TYPE_ORDER: readonly UnoCardType[] = [
   '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
-  'skip', 'reverse', 'draw1', 'draw2', 'flip', 'skipAll', 'draw6', 'draw10', 'flipDraw5', 'roulette',
+  'skip', 'reverse', 'draw1', 'draw2', 'flip', 'skipAll', 'draw4', 'discardAll', 'flipDraw5', 'roulette',
   'wild', 'wildDraw4', 'wildDraw6', 'wildDraw10', 'wildReverseDraw4', 'wildDrawColor',
   'wildSkip', 'wildSkipAll', 'wildTargetDraw2', 'wildSwap',
 ];

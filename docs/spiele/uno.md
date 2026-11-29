@@ -14,9 +14,9 @@ Das bunte Ablegespiel für Familie und Freunde: Passend zur Farbe oder Zahl able
 ## Varianten
 
 1. **Klassisch (Classic):** 108 Karten (0–9 in 4 Farben, Aussetzen, Richtungswechsel, +2, Farbwahl, +4 Farbwahl).
-2. **Keine Gnade (No Mercy):** Extrem-Variante mit 168 Karten (+6, +10, Alle Aussetzen, Farben-Roulette, 25-Karten-K.O.-Regel).
+2. **Keine Gnade (No Mercy):** Extrem-Variante mit 168 Karten, seit #1040 näher am Original: je Farbe 0–9 doppelt, 3 × Aussetzen, 3 × Richtungswechsel, 2 × Zieh 2, 2 × **Zieh 4 (farbig)**, 3 × **Alle abwerfen** (alle übrigen Karten der Farbe gehen mit), 2 × Alle aussetzen; Joker 8 × Richtungswechsel Zieh 4, 8 × Zieh 6, 4 × Zieh 10, 8 × Farbroulette; **kein einfacher Joker**. Die Aufteilung stammt aus Zweitquellen (Mattel-Anleitung nicht abrufbar), die Summe 168 stimmt. Beim **Farbroulette** wählt der Getroffene die Farbe (Zug `rouletteColor`, `UnoState.rouletteVictim`) und zieht, bis sie kommt. Standard „Nach Variante“: aufsteigend stapeln, 7-0 an, **ziehen bis passend**. 25-Karten-Gnadenregel: Wer ausscheidet, dessen Karten kommen gemischt unter den Nachziehstapel.
 3. **Wenden (Flip):** 112 beidseitige Karten mit Helle Seite (Light) und Dunkle Seite (Dark: +5, Skip All, Farbwahl mit Ziehen bis passend).
-4. **Nur Joker (All Wild):** Jede Karte ist ein Joker mit speziellem Aktionseffekt. „Joker Zieh 2 gezielt“ lässt einen frei gewählten Mitspieler 2 Karten ziehen (kein Aussetzen, nicht stapelbar), „Joker Handtausch“ tauscht die Hand mit einem frei gewählten Mitspieler; beide fragen nach der Farbe auch nach dem Ziel und dürfen nicht zwischengeworfen werden (29.11.2026).
+4. **Nur Joker (All Wild):** Jede Karte ist ein Joker mit speziellem Aktionseffekt. Wie im Original ist der einfache Joker die Mehrheit (58 von 112; #1040) – mit den früheren vielen Strafkarten wuchsen die Hände schneller, als sie schrumpften, und Partien mit Handtausch endeten kaum. „Joker Zieh 2 gezielt“ lässt einen frei gewählten Mitspieler 2 Karten ziehen (kein Aussetzen, nicht stapelbar), „Joker Handtausch“ tauscht die Hand mit einem frei gewählten Mitspieler; beide fragen nach der Farbe auch nach dem Ziel und dürfen nicht zwischengeworfen werden (29.11.2026).
 5. **Junior:** Kindgerechte Tiermotive (Bär, Löwe, Elefant, Affe ...) statt reiner Zahlen.
 
 ## Hausregeln (in der Lobby wählbar)
@@ -25,7 +25,7 @@ Das bunte Ablegespiel für Familie und Freunde: Passend zur Farbe oder Zahl able
 - **Strafkarten stapeln:** `same` (+2 auf +2, +4 auf +4), `progressive` (+4 auf +2, +6 auf +4 etc.) oder `off`.
 - **7-0 Tauschregel:** 7 tauscht die Hand mit einem Wunschspieler; 0 lässt alle Hände in Spielrichtung wandern. Tauschkarten (7, Joker Handtausch) gibt es nicht als Doppelzug – zweimal tauschen hieße zurücktauschen.
 - **Zwischenwerfen (Jump-in):** Wer eine identische Karte (Farbe + Wert) hat, darf sie sofort außerhalb der Reihe ablegen.
-- **Nachziehen:** 1 Karte ziehen oder so lange ziehen, bis eine passende kommt (`untilMatch`).
+- **Nachziehen:** 1 Karte ziehen oder so lange ziehen, bis eine passende kommt (`untilMatch`, seit #1040 wirklich bis passend; vorher wirkte es wie „1 Karte“).
 - **„Eins!“ rufen:** Wer die vorletzte Karte legt, muss „Eins!“ rufen; hat er dafür 3 Sekunden (auch nach dem Legen noch), sonst zieht er automatisch 2 Strafkarten (`catchUno` löst die Oberfläche nach Ablauf aus; `useCallDeadline` in `packages/ui`).
 - **Mathe-Karten (`mathLabels`):** Im Modus „An (Kopfrechnen & Brüche)“ zeigen Zahlenkarten (`0–9`) in der Kartenmitte Rechenterme, Potenzen und Brüche (Klasse 5/6, z. B. `42 : 7`, `2³`, `3/4 · 8`) statt der Ziffer; in den Ecken steht `?`, sodass vor dem Ablegen im Kopf gerechnet werden muss.
 

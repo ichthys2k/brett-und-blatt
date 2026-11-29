@@ -1,42 +1,25 @@
-import type { UnoCard } from '../types';
+import type { UnoCard, UnoCardType } from '../types';
 
-/** Erzeugt das Nur-Joker-Deck (All Wild) mit 112 Sonderkarten. */
+/**
+ * Erzeugt das Nur-Joker-Deck (All Wild) mit 112 Karten. Im Original ist der einfache Joker die Mehrheit
+ * (#1040; die genaue Aufteilung je Kartentyp ist nicht belegt). Mit zu vielen Strafkarten wachsen die
+ * Hände schneller, als sie schrumpfen, und Partien mit Handtausch enden kaum noch.
+ */
 export function buildAllWildDeck(): UnoCard[] {
   const cards: UnoCard[] = [];
   let idCounter = 1;
+  const add = (type: UnoCardType, count: number) => {
+    for (let i = 0; i < count; i++) cards.push({ id: `aw_${idCounter++}`, front: { color: 'wild', type } });
+  };
 
-  // Klassische Wild
-  for (let i = 0; i < 32; i++) {
-    cards.push({ id: `aw_${idCounter++}`, front: { color: 'wild', type: 'wild' } });
-  }
-  // Wild +2
-  for (let i = 0; i < 24; i++) {
-    cards.push({ id: `aw_${idCounter++}`, front: { color: 'wild', type: 'draw2' } });
-  }
-  // Wild +4
-  for (let i = 0; i < 14; i++) {
-    cards.push({ id: `aw_${idCounter++}`, front: { color: 'wild', type: 'wildDraw4' } });
-  }
-  // Wild Skip
-  for (let i = 0; i < 12; i++) {
-    cards.push({ id: `aw_${idCounter++}`, front: { color: 'wild', type: 'skip' } });
-  }
-  // Wild Skip All
-  for (let i = 0; i < 8; i++) {
-    cards.push({ id: `aw_${idCounter++}`, front: { color: 'wild', type: 'skipAll' } });
-  }
-  // Wild Reverse
-  for (let i = 0; i < 10; i++) {
-    cards.push({ id: `aw_${idCounter++}`, front: { color: 'wild', type: 'reverse' } });
-  }
-  // Wild Targeted +2
-  for (let i = 0; i < 6; i++) {
-    cards.push({ id: `aw_${idCounter++}`, front: { color: 'wild', type: 'wildTargetDraw2' } });
-  }
-  // Wild Swap Hands
-  for (let i = 0; i < 6; i++) {
-    cards.push({ id: `aw_${idCounter++}`, front: { color: 'wild', type: 'wildSwap' } });
-  }
+  add('wild', 58);
+  add('reverse', 12);
+  add('skip', 12);
+  add('skipAll', 6);
+  add('draw2', 10);
+  add('wildDraw4', 6);
+  add('wildTargetDraw2', 4);
+  add('wildSwap', 4);
 
   return cards;
 }

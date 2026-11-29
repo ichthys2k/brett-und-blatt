@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SeatRing, seatRingPosition, CardFan, dragTilt, useCallDeadline, useElementSize, usePointerDrag, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
-import { getActiveFace, targetKind, targetSeats } from '../rules';
+import { cardsLeftAfter, getActiveFace, targetKind, targetSeats } from '../rules';
 import { DARK_COLORS, LIGHT_COLORS, type UnoCard, type UnoColor, type UnoMove, type UnoState } from '../types';
 import './styles.css';
 import { describeMove } from '../describe';
@@ -243,8 +243,8 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
 
     const face = getActiveFace(card, side);
 
-    // Farbwahl bei Joker erforderlich
-    if (face.color === 'wild') {
+    // Farbwahl bei Joker erforderlich (nicht beim Farbroulette: dort wählt der Getroffene)
+    if (face.color === 'wild' && face.type !== 'roulette') {
       setSelectedWildCard(card);
       return;
     }
@@ -253,7 +253,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
     if (targetKind(face, state.options)) {
       const otherSeats = targetSeats(state, actor);
       if (otherSeats.length === 1) {
-        const willHaveOne = myHand.length - (also ? 2 : 1) === 1;
+        const willHaveOne = actor !== null && cardsLeftAfter(state, actor, card.id, also ?? undefined) === 1;
         onMove({
           type: 'play',
           cardId: card.id,
@@ -270,7 +270,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
 
     // Reguläres Legen oder Jump-In
     const moveType = isActor ? 'play' : 'jumpIn';
-    const willHaveOne = myHand.length - (also ? 2 : 1) === 1;
+    const willHaveOne = actor !== null && cardsLeftAfter(state, actor, card.id, also ?? undefined) === 1;
     onMove({
       type: moveType,
       cardId: card.id,
@@ -498,7 +498,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
         return;
       }
     }
-    const willHaveOne = myHand.length - (pendingAlso ? 2 : 1) === 1;
+    const willHaveOne = actor !== null && cardsLeftAfter(state, actor, selectedWildCard.id, pendingAlso ?? undefined) === 1;
     onMove({
       type: isActor ? 'play' : 'jumpIn',
       cardId: selectedWildCard.id,
@@ -514,7 +514,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
   // Zielspieler bestätigen (7er- oder Joker-Handtausch, gezielter Joker Zieh 2)
   function handleTargetSelect(targetPlayer: number, pick = targetPick) {
     if (!pick) return;
-    const willHaveOne = myHand.length - (pendingAlso ? 2 : 1) === 1;
+    const willHaveOne = actor !== null && cardsLeftAfter(state, actor, pick.card.id, pendingAlso ?? undefined) === 1;
     onMove({
       type: 'play',
       cardId: pick.card.id,
@@ -1001,6 +1001,29 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
             >
               Abbrechen
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* 6. Farbroulette (Keine Gnade): Der Getroffene wählt die Farbe, bis zu der er zieht. */}
+      {state.rouletteVictim != null && state.rouletteVictim === actor && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-label="Farbroulette: Farbe wählen">
+          <div className="bg-zinc-900 border border-white/20 p-6 rounded-2xl shadow-2xl flex flex-col items-center gap-4 max-w-xs w-full text-center">
+            <h3 className="text-lg font-extrabold text-white">🎯 Farbroulette!</h3>
+            <p className="text-sm text-zinc-300">Wähle eine Farbe – du ziehst, bis sie kommt.</p>
+            <div className="grid grid-cols-2 gap-3 w-full">
+              {LIGHT_COLORS.map((color) => (
+                <button
+                  key={color}
+                  type="button"
+                  onClick={() => onMove({ type: 'rouletteColor', color })}
+                  className="py-3 rounded-xl font-black text-white shadow-lg transition-transform hover:scale-105 active:scale-95 cursor-pointer border border-white/30"
+                  style={{ backgroundColor: colorHex[color] }}
+                >
+                  {colorLabels[color]}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       )}

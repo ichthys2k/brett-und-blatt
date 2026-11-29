@@ -20,8 +20,8 @@ const TYPE_NAMES: Partial<Record<UnoCardType, string>> = {
   draw2: 'Zieh 2',
   wild: 'Farbwahl',
   wildDraw4: 'Farbwahl Zieh 4',
-  draw6: 'Zieh 6',
-  draw10: 'Zieh 10',
+  draw4: 'Zieh 4',
+  discardAll: 'Alle abwerfen',
   skipAll: 'Alle aussetzen',
   roulette: 'Farbroulette',
   wildDraw6: 'Farbwahl Zieh 6',
@@ -85,5 +85,7 @@ export function describeMove(view: UnoState, move: UnoMove): string {
       return `Platz ${move.target + 1} erwischen (kein „Eins!“)`;
     case 'callUno':
       return '„Eins!“ rufen';
+    case 'rouletteColor':
+      return `Farbroulette: bis ${UNO_COLOR_NAMES[move.color]} ziehen`;
   }
 }

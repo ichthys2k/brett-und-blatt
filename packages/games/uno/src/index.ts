@@ -77,10 +77,11 @@ export const options: OptionSpec[] = [
     label: 'Nachziehen',
     description: 'Nur eine Karte ziehen oder so lange ziehen, bis eine passende kommt.',
     choices: [
+      { value: VARIANT_DEFAULT, label: 'Nach Variante (Keine Gnade: bis passend, sonst 1 Karte)' },
       { value: 'one', label: '1 Karte ziehen' },
       { value: 'untilMatch', label: 'Ziehen bis passend' },
     ],
-    default: defaultOptions.drawRule,
+    default: VARIANT_DEFAULT,
   },
   {
     id: 'callUno',
@@ -121,7 +122,7 @@ export const gameModule: GameModule<UnoState, UnoMove> = {
       sevenZero: fromVariant(opts?.sevenZero) as UnoOptions['sevenZero'] | undefined,
       jumpIn: (opts?.jumpIn as UnoOptions['jumpIn']) ?? defaultOptions.jumpIn,
       doublePlay: (opts?.doublePlay as UnoOptions['doublePlay']) ?? defaultOptions.doublePlay,
-      drawRule: (opts?.drawRule as UnoOptions['drawRule']) ?? defaultOptions.drawRule,
+      drawRule: fromVariant(opts?.drawRule) as UnoOptions['drawRule'] | undefined,
       callUno: (opts?.callUno as UnoOptions['callUno']) ?? defaultOptions.callUno,
       mathLabels: (opts?.mathLabels as UnoOptions['mathLabels']) ?? defaultOptions.mathLabels,
     };

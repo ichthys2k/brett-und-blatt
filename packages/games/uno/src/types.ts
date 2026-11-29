@@ -41,8 +41,8 @@ export type UnoCardType =
   | 'wild'
   | 'wildDraw4'
   // Keine Gnade (No Mercy)
-  | 'draw6'
-  | 'draw10'
+  | 'draw4'
+  | 'discardAll'
   | 'skipAll'
   | 'roulette'
   | 'wildDraw6'
@@ -106,6 +106,11 @@ export interface UnoState {
   hasDrawn: boolean;
   /** Wer hat aktuell nur 1 Karte und muss geschützt oder ertappt werden? */
   unoProtection: boolean[];
+  /**
+   * Farbroulette (Keine Gnade): Platz, der gerade die Farbe wählen muss, bis zu der er ziehen wird.
+   * `null` oder fehlend, wenn keine Wahl aussteht.
+   */
+  rouletteVictim?: number | null;
   /** Ausgeschiedene Spieler (Mercy-Regel). */
   eliminated: boolean[];
   /** Zufallsgenerator-Zustand für rezyklierte Nachziehstapel und Deterministik. */
@@ -134,6 +139,8 @@ export type UnoMove =
   | { type: 'pass' }
   | { type: 'catchUno'; target: number }
   | { type: 'callUno' }
+  /** Farbroulette: Der Getroffene wählt die Farbe und zieht, bis sie kommt. */
+  | { type: 'rouletteColor'; color: UnoColor }
   | {
       type: 'jumpIn';
       cardId: string;

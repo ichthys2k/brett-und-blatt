@@ -55,19 +55,20 @@ function formatCardSymbol(face: CardFace, mathExpr: string | null): { center: Re
     case 'draw2':
     case 'wildTargetDraw2':
       return { center: <span className="text-3xl font-black">+2</span>, corner: '+2' };
+    case 'draw4':
     case 'wildDraw4':
     case 'wildReverseDraw4':
       return { center: <span className="text-3xl font-black">+4</span>, corner: '+4' };
     case 'flipDraw5':
       return { center: <span className="text-3xl font-black">+5</span>, corner: '+5' };
-    case 'draw6':
     case 'wildDraw6':
       return { center: <span className="text-3xl font-black">+6</span>, corner: '+6' };
-    case 'draw10':
     case 'wildDraw10':
       return { center: <span className="text-2xl font-black">+10</span>, corner: '+10' };
     case 'flip':
       return { center: <span className="text-3xl font-black">↻</span>, corner: '↻' };
+    case 'discardAll':
+      return { center: <span className="text-2xl font-black tracking-tighter">▤▤</span>, corner: '▤' };
     case 'roulette':
       return { center: <span className="text-3xl">🎯</span>, corner: '🎯' };
     case 'wildSwap':

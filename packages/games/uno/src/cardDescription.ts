@@ -49,18 +49,18 @@ export function unoCardDescription(
       return 'Farbwahl & Richtungswechsel: Nächster zieht 4 Karten';
     case 'flipDraw5':
       return 'Farbwahl & Zieh 5: Auf dunkle Seite drehen & nächster zieht 5 Karten';
-    case 'draw6':
-      return 'Zieh 6: Nächster Spieler zieht 6 Karten';
+    case 'draw4':
+      return 'Zieh 4: Nächster Spieler zieht 4 Karten';
+    case 'discardAll':
+      return 'Alle abwerfen: Alle Karten dieser Farbe von der Hand mit ablegen';
     case 'wildDraw6':
       return 'Farbwahl & Zieh 6: Farbe wünschen, nächster zieht 6 Karten';
-    case 'draw10':
-      return 'Zieh 10: Nächster Spieler zieht 10 Karten';
     case 'wildDraw10':
       return 'Farbwahl & Zieh 10: Farbe wünschen, nächster zieht 10 Karten';
     case 'flip':
       return 'Flip: Alle Karten auf die andere Seite drehen';
     case 'roulette':
-      return 'Roulette: Nächster zieht bis zur gezogenen Farbe';
+      return 'Farbroulette: Nächster wählt eine Farbe und zieht, bis sie kommt';
     case 'wildSwap':
       return 'Farbwahl & Handtausch: Farbe wünschen & Handkarten mit einem Spieler tauschen';
     case 'wildTargetDraw2':

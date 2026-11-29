@@ -44,6 +44,12 @@ export const unoBot: BotDefinition<UnoState, UnoMove> = {
     const hand = view.hands[actor];
     const side = view.activeSide;
 
+    // Farbroulette: die Farbe wählen, von der man selbst am meisten hat (die gezogenen Karten passen dann gut).
+    if (moves.every((m) => m.type === 'rouletteColor')) {
+      const color = mostFrequentColor(hand, side);
+      return moves.find((m) => m.type === 'rouletteColor' && m.color === color) ?? moves[0];
+    }
+
     // 1. Zuerst prüfen: Gibt es jemanden zum Anprangern (catchUno)?
     const catchMove = moves.find((m) => m.type === 'catchUno');
     if (catchMove) {
@@ -114,8 +120,13 @@ export const unoBot: BotDefinition<UnoState, UnoMove> = {
       if (face.color !== 'wild') score += 5;
 
       // Aktionskarten taktisch spielen
-      if (face.type === 'skip' || face.type === 'draw2' || face.type === 'skipAll') {
+      if (face.type === 'skip' || face.type === 'draw2' || face.type === 'draw4' || face.type === 'skipAll') {
         score += 8;
+      }
+
+      // Alle einer Farbe abwerfen: je mehr Karten mitgehen, desto besser
+      if (face.type === 'discardAll') {
+        score += 4 * hand.filter((c) => c.id !== card.id && getActiveFace(c, side).color === face.color).length;
       }
 
       // Bei Farbwahl bevorzugt die eigene stärkste Farbe wählen

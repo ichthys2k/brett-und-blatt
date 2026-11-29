@@ -4,7 +4,7 @@ import { describeMove } from './describe';
 import type { UnoMove, UnoState } from './types';
 
 const COLORS: Record<string, string> = { red: '#c62828', yellow: '#e0b000', green: '#2e7d32', blue: '#1e5bb8', orange: '#e06a00', teal: '#0d8478', purple: '#7b2fa8', pink: '#c2347a', wild: '#1d1510' };
-const SIGNS: Record<string, string> = { skip: '⊘', reverse: '⇄', draw1: '+1', draw2: '+2', draw6: '+6', draw10: '+10', skipAll: '⊘⊘', wild: '★', wildDraw4: '★+4', wildDraw6: '★+6', wildDraw10: '★+10', wildReverseDraw4: '⇄+4', flip: '↻', flipDraw5: '↻+5', wildDrawColor: '★?', roulette: '🎲', wildSkip: '★⊘', wildSkipAll: '★⊘⊘', wildTargetDraw2: '★🎯2', wildSwap: '★⇆' };
+const SIGNS: Record<string, string> = { skip: '⊘', reverse: '⇄', draw1: '+1', draw2: '+2', draw4: '+4', discardAll: '▤▤', skipAll: '⊘⊘', wild: '★', wildDraw4: '★+4', wildDraw6: '★+6', wildDraw10: '★+10', wildReverseDraw4: '⇄+4', flip: '↻', flipDraw5: '↻+5', wildDrawColor: '★?', roulette: '🎲', wildSkip: '★⊘', wildSkipAll: '★⊘⊘', wildTargetDraw2: '★🎯2', wildSwap: '★⇆' };
 
 interface Card {
   id: string;
