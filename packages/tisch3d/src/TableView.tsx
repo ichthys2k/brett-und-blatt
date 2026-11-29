@@ -262,6 +262,9 @@ function ChessFigure({ type, color, size, glow }: { type: PieceLook['shape']; co
 const STANDING = new Set<PieceLook['shape']>(['pawn', 'knight', 'bishop', 'rook', 'queen', 'king', 'checker', 'marble', 'peg']);
 
 /** Größe, mit der ein Stein in seiner Zone gezeichnet wird. */
+/** Steine, die am Brettrand als „geschlagen“ in einer Reihe liegen (Dame, Schach). */
+const CAPTURED_SHAPES = new Set<PieceLook['shape']>(['checker', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king']);
+
 function pieceSize(zone: Zone | undefined, zones: readonly Zone[], shape?: PieceLook['shape']): number {
   if (!zone) return 0.018;
   // Steine auf einem Raster (Reversi, Go) füllen ihr Feld nicht ganz; Zeichen (X, O) schon.
@@ -272,7 +275,7 @@ function pieceSize(zone: Zone | undefined, zones: readonly Zone[], shape?: Piece
     if (zone.style === 'row') {
       // Geschlagene Dame-Steine am Rand sind so groß wie die auf dem Brett.
       const board = zones.find((z) => z.kind === 'grid');
-      return zone.piece.shape === 'checker' && board?.kind === 'grid' ? board.cell * 0.85 : 0.014;
+      return board?.kind === 'grid' && CAPTURED_SHAPES.has(zone.piece.shape) ? board.cell * (zone.piece.shape === 'checker' ? 0.85 : 0.7) : 0.014;
     }
     const rack = zones.find((z) => z.kind === 'rack');
     if (rack?.kind === 'rack' && zone.piece.shape === 'disc') return rack.cell;
@@ -517,7 +520,7 @@ export interface TableViewProps {
   floatingButtons?: boolean;
   /** Zug mit diesem Index aus `legalMoves` schicken. */
   /** Zug `moveIndex` aus `legalMoves`; `set` bei freier Wahl (siehe `TableAction.set`). */
-  onMove: (moveIndex: number, set?: { field: string; value: number | string | number[] }) => void;
+  onMove: (moveIndex: number, set?: { field: string; value: number | string | number[] | number[][] | Record<string, unknown> }) => void;
   /** Zugtexte (`moveLabels`) für Bildschirmleser und Hinweise. */
   labels?: readonly string[];
 }
@@ -885,6 +888,25 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
         }
         return dice;
       }
+      case 'meter': {
+        const width = z.width ?? 0.4;
+        const k = Math.max(0, Math.min(1, z.max > 0 ? z.value / z.max : 0));
+        const done = z.value >= z.max;
+        return [
+          <group key={z.id} position={[z.at[0], 0.014, z.at[1]]} userData={{ label: z.label }}>
+            <mesh>
+              <boxGeometry args={[width + 0.01, 0.014, 0.03]} />
+              <meshStandardMaterial color="#2a1c12" roughness={0.8} />
+            </mesh>
+            {k > 0 && (
+              <mesh position={[-(width * (1 - k)) / 2, 0.009, 0]}>
+                <boxGeometry args={[width * k, 0.008, 0.022]} />
+                <meshStandardMaterial color={done ? '#ffd76a' : (z.color ?? '#d9731a')} emissive={done ? '#e6b450' : '#000000'} emissiveIntensity={done ? 0.6 : 0} />
+              </mesh>
+            )}
+          </group>,
+        ];
+      }
       case 'sign':
         return [<SignMesh key={z.id} lines={z.lines} position={[z.at?.[0] ?? 0, 0.02, z.at?.[1] ?? -0.3]} width={Math.min(0.9, 0.3 + Math.max(...z.lines.map((l) => [...l].length), 8) * 0.014)} />];
       case 'bell': {
@@ -934,7 +956,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
             <group key={z.id} position={[z.at[0], 0, z.at[1]]}>
               <mesh position={[0, 0.006, 0]}>
                 <cylinderGeometry args={[0.07, 0.065, 0.012, 32]} />
-                <meshStandardMaterial color="#6b4a2b" roughness={0.8} />
+                <meshStandardMaterial color={z.color ?? "#6b4a2b"} roughness={0.8} />
               </mesh>
               {Array.from({ length: n }, (_, i) => {
                 const a = i * 2.399963;
@@ -1039,7 +1061,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
         // Belegte Stellen sind selbst antippbar (Stein); Gestell-Ziele sind Spalten, keine Felder.
         if (!zone || zone.kind === 'supply' || (zone.kind !== 'rack' && occupied.has(spotKey(s)))) return null;
         // Karten leuchten selbst (Hand, Stapel, fremde Hand); nur Knöpfe brauchen ein eigenes Ziel.
-        if (zone.kind === 'hand' || zone.kind === 'pile' || zone.kind === 'stock' || zone.kind === 'row' || zone.kind === 'seat-hand' || zone.kind === 'trick' || zone.kind === 'chips' || zone.kind === 'hero' || zone.kind === 'mana' || zone.kind === 'dice' || zone.kind === 'cup' || zone.kind === 'bell' || zone.kind === 'sign' || zone.kind === 'entry') return null;
+        if (zone.kind === 'hand' || zone.kind === 'pile' || zone.kind === 'stock' || zone.kind === 'row' || zone.kind === 'seat-hand' || zone.kind === 'trick' || zone.kind === 'chips' || zone.kind === 'hero' || zone.kind === 'mana' || zone.kind === 'dice' || zone.kind === 'cup' || zone.kind === 'bell' || zone.kind === 'sign' || zone.kind === 'entry' || zone.kind === 'meter') return null;
         const label = labelAt(s);
         // Freier Sockel: Karte hier als Figur ausspielen.
         if (zone.kind === 'arena') {

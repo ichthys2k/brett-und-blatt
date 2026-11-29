@@ -97,6 +97,8 @@ export interface SupplyZone {
   y?: number;
   /** Nur bei `lid` (Deckel mit gefangenen Steinen, nicht greifbar): so viele Steine liegen darin. */
   count?: number;
+  /** Nur bei `lid`: Farbe des Deckels (Standard Holz). */
+  color?: string;
   /** Art und Aussehen der Steine, die man daraus nimmt. */
   piece: PieceLook;
 }
@@ -240,6 +242,24 @@ export interface SignZone {
   at?: [number, number];
 }
 
+// --- Anzeige (Feinheiten, #1025) -----------------------------------------------
+
+/**
+ * Messbalken auf dem Tisch (Lachmeter im Narrenhof): füllt sich von links bis `value / max`; ab `max` leuchtet er.
+ * Nur zum Lesen, keine Stellen. `label` für Bildschirmleser („Lachmeter 120 von 300“).
+ */
+export interface MeterZone {
+  kind: 'meter';
+  id: string;
+  at: [number, number];
+  value: number;
+  max: number;
+  label: string;
+  color?: string;
+  /** Breite (m), Standard 0,4. */
+  width?: number;
+}
+
 // --- Freie Eingabe (S7, #1024) ------------------------------------------------
 
 /**
@@ -252,12 +272,27 @@ export interface SignZone {
 export interface EntryZone {
   kind: 'entry';
   id: string;
-  mode: 'number' | 'text' | 'order';
+  mode: 'number' | 'text' | 'order' | 'numbers' | 'calc' | 'texts' | 'fleet';
   prompt: string;
   items?: string[];
   min?: number;
   max?: number;
   unit?: string;
+  /**
+   * `numbers` (Rechenmauer): Plätze von unten nach oben, Reihe für Reihe (`null` = einzutragen), `height` Reihen,
+   * `scale` 10 = Eingabe mit Komma, gespeichert in Zehnteln. Der Wert ist die Liste aller Plätze.
+   */
+  slots?: (number | null)[];
+  height?: number;
+  scale?: number;
+  /** `calc` (Zielzahl): Startzahlen; der Wert `{ steps: { a, op, b }[], finalIndex }` (Indizes in die laufende Liste). */
+  cards?: number[];
+  /** `texts` (Kategorien-Sprint): ein Feld je Name; der Wert `{ category, text }` je abgeschicktem Feld. */
+  labels?: string[];
+  /** `fleet` (Schiffe versenken): Seitenlänge des Meers, Längen der Schiffe, Berührverbot; der Wert ist die Liste der Schiffe (je eine Liste von Feldern). */
+  size?: number;
+  lengths?: number[];
+  noTouch?: boolean;
 }
 
 // --- Kampftisch (S8, #971): Sockel mit Figuren, Helden, Mana ------------------
@@ -295,7 +330,7 @@ export interface ManaZone {
   max: number;
 }
 
-export type Zone = BenchZone | GridZone | PointsZone | RackZone | SupplyZone | ButtonsZone | HandZone | PileZone | StockZone | RowZone | SeatHandZone | TrickZone | ChipsZone | ArenaZone | HeroZone | ManaZone | DiceZone | CupZone | BellZone | SignZone | EntryZone;
+export type Zone = BenchZone | GridZone | PointsZone | RackZone | SupplyZone | ButtonsZone | HandZone | PileZone | StockZone | RowZone | SeatHandZone | TrickZone | ChipsZone | ArenaZone | HeroZone | ManaZone | DiceZone | CupZone | BellZone | SignZone | EntryZone | MeterZone;
 
 /** Aussehen eines Spielsteins; die Darstellung wählt Form und Farbe danach. */
 export interface PieceLook {
@@ -415,7 +450,23 @@ export interface TableAction {
    * `legalMoves[move]`, etwa ein anderes Symbol als das gemeinsame. Gesendet wird `{ ...legalMoves[move], [field]: value }`.
    * Mehrere Handlungen dürfen sich dann denselben Zug teilen (je Wert eine). Nur für Spiele, die solche Züge zulassen.
    */
-  set?: { field: string; value: number | string | number[] };
+  set?: { field: string; value: number | string | number[] | number[][] | Record<string, unknown> };
+}
+
+/**
+ * Der Zug mit dem Wert einer freien Wahl: `field` darf ein Pfad mit Punkten sein (`move.ships`, bei Hüllen);
+ * ein letztes `*` mischt ein Objekt in die Stelle, sonst wird das Feld gesetzt.
+ */
+export function withSet(move: unknown, set: { field: string; value: unknown }): unknown {
+  const path = set.field.split('.');
+  const apply = (target: unknown, depth: number): unknown => {
+    const key = path[depth]!;
+    const object = (target ?? {}) as Record<string, unknown>;
+    if (key === '*') return { ...object, ...(set.value as object) };
+    if (depth === path.length - 1) return { ...object, [key]: set.value };
+    return { ...object, [key]: apply(object[key], depth + 1) };
+  };
+  return apply(move, 0);
 }
 
 /** Was eine Darstellung braucht, um einen Tisch zu zeichnen und bedienbar zu machen. */

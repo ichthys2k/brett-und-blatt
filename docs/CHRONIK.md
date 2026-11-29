@@ -8,6 +8,10 @@ Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026
 
 ## Nachträge ab 12.11.2026
 
+**Schiffe aufstellen und Narrenbühne (29.11.2026, #1025, Vorhaben #963):** Eingabeart `fleet` zum Aufstellen der eigenen Flotte im Web-3D; Narrenhof mit Bühne, Korb, Lachmeter, Boss-Plättchen und Hofmarkt statt Knöpfen; geschlagene Schachfiguren am Rand. Plan: `docs/spiele/spiele-3d-und-vr.md` (6t).
+
+**Eingabe-Tische komplett (29.11.2026, #1024, Vorhaben #963):** Rechenmauer, Zielzahl und Kategorien-Sprint am Tisch im Web-3D (Eingabearten `numbers`, `calc`, `texts`; `withSet` mischt Objekte in den Zug); ihre Beispielzüge gehen online verdeckt hinaus. Plan: `docs/spiele/spiele-3d-und-vr.md` (6t).
+
 **Brezelbach: Fortschrittsbalken bei den Gebäuden (29.11.2026):** Reicht der Vorrat für ein Gebäude noch nicht, füllt sich seine Zeile von links (Anteil von Vorrat zu Preis der gewählten Menge) und zeigt „in ca. … “ bis zum Kauf. Reine Funktion `buyProgress` in `packages/brezelbach/src/progress.ts` (Test `packages/brezelbach/test/progress.test.ts`), Anzeige in `apps/web/src/console/brezelbach/ConsoleBrezelbach.tsx` (Klasse `bzb-building-saving`, Variable `--bzb-progress`, Stile in `brezelbach.css`); `KnsListItem` nimmt dafür ein optionales `style` an. Der Vorleser-Text nennt Prozent und Wartezeit. Verbesserungen haben noch keinen Balken.
 
 **Tisch-Feinheiten, zweiter Teil (29.11.2026, #1025, Vorhaben #963):** Dame mit geschlagenen Steinen am Rand, Doppelsteine quer beim Domino. Plan: `docs/spiele/spiele-3d-und-vr.md` (6t).

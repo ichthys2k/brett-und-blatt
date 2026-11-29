@@ -676,12 +676,19 @@ body {
 }
 
 /* Karten im 3D-Modus (S4, #967): eigene Hand als lesbare 2D-Leiste unten */
-.bub-3d-hand,
-.bub-3d-entry {
+/* Eingabeleiste und Handleiste stehen übereinander am unteren Rand */
+.bub-3d-bars {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+.bub-3d-hand,
+.bub-3d-entry {
+  position: relative;
   padding: 0.5rem 3.5rem 0.6rem 0.75rem;
   background: linear-gradient(to top, rgb(0 0 0 / 0.55), transparent);
   pointer-events: none;
@@ -758,4 +765,28 @@ body {
 .bub-3d-hand-cards {
   max-height: 60%;
   overflow-y: auto;
+}
+.bub-3d-wall {
+  margin: 0;
+  padding: 0.3rem 0.6rem;
+  border-radius: 0.5rem;
+  background: rgb(0 0 0 / 0.45);
+  color: #fff;
+  font: 700 1.1rem/1.3 ui-monospace, monospace;
+  text-align: center;
+}
+.bub-3d-fleet {
+  display: grid;
+  gap: 1px;
+  pointer-events: auto;
+}
+.bub-3d-fleet-cell {
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: #2c5a7a;
+}
+.bub-3d-fleet-cell[data-ship] {
+  background: #c7ced6;
 }

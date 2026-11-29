@@ -3,6 +3,7 @@
  * Bausteinen der VR-App als Gastgeber – Greifen mit Hand und Strahl (`useGrab`), Umwerfen
  * (`Knockable`), Knöpfe (`Button3D`), Schale und Vibration.
  */
+import { withSet } from '@brett-und-blatt/engine';
 import type { GameMessage } from '@brett-und-blatt/online';
 import { TableHostProvider, TableView, type GrabOptions, type TableHost } from '@brett-und-blatt/tisch3d';
 import { useMemo } from 'react';
@@ -30,7 +31,7 @@ export function BaukastenTable({ game, onMove }: { game: GameMessage; onMove: (m
   return (
     <TableHostProvider value={host}>
       <group position={[TABLE_CENTER[0], TOP, TABLE_CENTER[2]]}>
-        <TableView spec={spec} labels={spec.secretMoves ? undefined : game.moveLabels} onMove={(i, set) => onMove(set ? { ...(game.legalMoves[i] as object), [set.field]: set.value } : game.legalMoves[i])} />
+        <TableView spec={spec} labels={spec.secretMoves ? undefined : game.moveLabels} onMove={(i, set) => onMove(set ? withSet(game.legalMoves[i], set) : game.legalMoves[i])} />
       </group>
     </TableHostProvider>
   );

@@ -38,6 +38,24 @@ export function table(view: ChessState, moves: readonly ChessMove[], seat: numbe
       file++;
     }
   });
+  // Geschlagene Figuren am Rand: Anfangsbestand minus Figuren auf dem Brett; Umwandlungen zählen nicht als geschlagen.
+  const START: Record<string, number> = { p: 8, n: 2, b: 2, r: 2, q: 1 };
+  const board = view.fen.split(' ')[0] ?? '';
+  for (const white of [true, false]) {
+    const have: Record<string, number> = {};
+    for (const ch of board) if ((ch === ch.toUpperCase()) === white && /[a-z]/i.test(ch)) have[ch.toLowerCase()] = (have[ch.toLowerCase()] ?? 0) + 1;
+    const promoted = ['n', 'b', 'r', 'q'].reduce((sum, t) => sum + Math.max(0, (have[t] ?? 0) - START[t]!), 0);
+    const lost: string[] = [];
+    for (const t of ['p', 'n', 'b', 'r', 'q']) {
+      const missing = Math.max(0, START[t]! - (have[t] ?? 0)) - (t === 'p' ? promoted : 0);
+      for (let k = 0; k < Math.max(0, missing); k++) lost.push(t);
+    }
+    if (lost.length === 0) continue;
+    const id = `geschlagen-${white ? 'w' : 's'}`;
+    const color = white ? ('light' as const) : ('dark' as const);
+    zones.push({ kind: 'supply', id, owner: white ? 0 : 1, at: [white ? -(8 * CELL / 2 + 0.07) : 8 * CELL / 2 + 0.07, -0.3], style: 'row', piece: { shape: 'pawn', color } });
+    lost.slice(0, 15).forEach((t, k) => objects.push({ id: `${id}-${k}`, shape: SHAPES[t] ?? 'pawn', color, spot: { zone: id, at: k } }));
+  }
   const routes: Route[] = [];
   const actions: TableAction[] = [];
   const buttons: string[] = [];
