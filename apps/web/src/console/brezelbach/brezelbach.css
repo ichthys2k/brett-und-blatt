@@ -1343,6 +1343,39 @@
   block-size: max(2rem, 6cqw);
 }
 
+/* Einstieg ohne Überforderung (#1029): Reiter mit Punkt „Neu“ und das nächste Gebäude als Umriss. */
+:root[data-shell='console'] .bzb-tab-new {
+  display: inline-block;
+  margin-inline-start: 0.35em;
+  padding: 0 0.45em;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-size: 0.75em;
+  font-weight: 700;
+  line-height: 1.6;
+  vertical-align: middle;
+}
+
+:root[data-shell='console'] .bzb-teaser-art {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+
+:root[data-shell='console'] .bzb-building-teaser {
+  opacity: 0.75;
+}
+
+:root[data-shell='console'] .bzb-tabs {
+  margin-block-start: var(--kns-gap, 1rem);
+}
+
 /* Sauerteig-Topf und Stufen-Abzeichen (#959) */
 :root[data-shell='console'] .bzb-jar-img {
   display: block;
