@@ -1,0 +1,27 @@
+/**
+ * Tischbeschreibung (Tisch-Baukasten S7, #1024): Die Aufgabe der eigenen Ente auf dem Schild; die Antwort kommt über
+ * das Zahlenfeld, bei Primzahl-Aufgaben als Knöpfe mit den Auswahlzahlen. Bruchaufgaben (Zähler und Nenner) gehen
+ * weiter nur im 2D-Spiel. Die Lösung steht nie in der Sicht.
+ */
+import type { TableAction, TableSpec, Zone } from '@brett-und-blatt/engine';
+import type { DuckRallyMove, DuckRallyState } from './rules';
+
+export function table(view: DuckRallyState, moves: readonly DuckRallyMove[], seat: number | null): TableSpec {
+  const racer = seat === null ? undefined : view.racers[seat];
+  const problem = racer?.currentProblem ?? null;
+  const zones: Zone[] = [];
+  const actions: TableAction[] = [];
+  const answer = moves.findIndex((m) => m.type === 'answer');
+  if (problem) zones.push({ kind: 'sign', id: 'aufgabe', lines: [problem.prompt], at: [0, -0.12] });
+  if (problem && answer >= 0) {
+    if (problem.options) {
+      zones.push({ kind: 'buttons', id: 'optionen', buttons: problem.options.map((n) => ({ label: String(n) })) });
+      problem.options.forEach((n, i) => actions.push({ kind: 'choose', path: [{ zone: 'optionen', at: i }], move: answer, set: { field: 'value', value: n } }));
+    } else if (problem.kind !== 'fraction') {
+      zones.push({ kind: 'entry', id: 'eingabe', mode: 'number', prompt: problem.prompt });
+      actions.push({ kind: 'enter', path: [{ zone: 'eingabe', at: 0 }], move: answer, set: { field: 'value', value: 0 } });
+    }
+  }
+  const fraction = problem?.kind === 'fraction';
+  return { zones, objects: [], actions, secretMoves: true, seating: { count: view.seats, me: seat }, hint: fraction ? 'Bruchaufgabe: bitte im 2D-Spiel lösen' : undefined };
+}
