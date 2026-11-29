@@ -419,7 +419,8 @@ try {
       await page3d.locator('.bub-3d-table').focus();
       // Freie Antwort (S7): Eingabeleiste unter dem Tisch ausfüllen und abschicken.
       const entry = page3d.locator('.bub-3d-entry');
-      if ((await entry.count()) > 0) {
+      // Flottenaufstellung hat auch den Knopf „zufällig“: der normale Weg unten genügt.
+      if ((await entry.count()) > 0 && (await entry.locator('.bub-3d-fleet').count()) === 0) {
         const inputs = entry.locator('input');
         const choices = entry.locator('button.bub-3d-choice');
         if ((await entry.locator('.bub-3d-wall').count()) > 0) {

@@ -342,8 +342,12 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
       ) : (
         <p className="bub-3d-loading">3D-Tisch wird geladen …</p>
       )}
-      {spec && <EntryBar spec={spec} onEnter={(move, field, value) => legalMoves[move] !== undefined && onMove(withSet(legalMoves[move], { field, value }))} />}
-      {spec && <HandBar spec={spec} selection={selection} onTap={(spot) => hub.emit({ tap: spot })} />}
+      {spec && (
+        <div className="bub-3d-bars">
+          <EntryBar spec={spec} onEnter={(move, field, value) => legalMoves[move] !== undefined && onMove(withSet(legalMoves[move], { field, value }))} />
+          <HandBar spec={spec} selection={selection} onTap={(spot) => hub.emit({ tap: spot })} />
+        </div>
+      )}
       <button type="button" className="bub-3d-reset" onClick={() => setResetKey((k) => k + 1)} title="Blick zurück auf den eigenen Platz">
         ⟲
       </button>
@@ -365,7 +369,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
  * Freie Antwort (S7, #1024): Zahlenfeld, Textfeld, Reihenfolge, Rechenmauer, Rechnung oder Felder je Kategorie als
  * 2D-Leiste unter dem Tisch; der Wert geht als Feld in den Zug der Handlung (`TableAction.set`, `withSet`).
  */
-type EntryValue = number | string | number[] | Record<string, unknown>;
+type EntryValue = number | string | number[] | number[][] | Record<string, unknown>;
 
 function EntryBar({ spec, onEnter }: { spec: TableSpec; onEnter: (move: number, field: string, value: EntryValue) => void }) {
   const zone = spec.zones.find((z): z is EntryZone => z.kind === 'entry');
@@ -376,7 +380,7 @@ function EntryBar({ spec, onEnter }: { spec: TableSpec; onEnter: (move: number, 
   return (
     <form className="bub-3d-entry" aria-label={zone.prompt} onSubmit={(e) => e.preventDefault()} key={`${zone.mode}:${zone.prompt}`}>
       <p className="bub-3d-hint">{zone.prompt}</p>
-      {zone.mode === 'order' ? <OrderEntry zone={zone} send={send} /> : zone.mode === 'numbers' ? <NumbersEntry zone={zone} send={send} /> : zone.mode === 'calc' ? <CalcEntry zone={zone} send={send} /> : zone.mode === 'texts' ? <TextsEntry zone={zone} send={send} /> : <LineEntry zone={zone} send={send} />}
+      {zone.mode === 'order' ? <OrderEntry zone={zone} send={send} /> : zone.mode === 'numbers' ? <NumbersEntry zone={zone} send={send} /> : zone.mode === 'calc' ? <CalcEntry zone={zone} send={send} /> : zone.mode === 'texts' ? <TextsEntry zone={zone} send={send} /> : zone.mode === 'fleet' ? <FleetEntry zone={zone} send={send} /> : <LineEntry zone={zone} send={send} />}
     </form>
   );
 }
@@ -529,6 +533,60 @@ function CalcEntry({ zone, send }: EntryProps) {
       <button type="submit" className="bub-3d-choice" onClick={() => send({ steps, finalIndex: a ?? items.length - 1 })}>
         Abgeben
       </button>
+    </div>
+  );
+}
+
+/**
+ * Schiffe versenken: die Flotte selbst aufstellen. Das nächste Schiff (längstes zuerst) setzt man mit dem Anfangsfeld,
+ * waagerecht oder senkrecht; Überlappung und (mit Berührverbot) Nachbarschaft lehnt die Leiste ab. Am Ende „Fertig“.
+ */
+function FleetEntry({ zone, send }: EntryProps) {
+  const size = zone.size ?? 10;
+  const lengths = [...(zone.lengths ?? [])].sort((a, b) => b - a);
+  const [ships, setShips] = useState<number[][]>([]);
+  const [vertical, setVertical] = useState(false);
+  const [note, setNote] = useState('');
+  const used = new Set(ships.flat());
+  const neighbours = (cell: number): number[] => {
+    const r = Math.floor(cell / size);
+    const c = cell % size;
+    const out: number[] = [];
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if ((dr || dc) && r + dr >= 0 && r + dr < size && c + dc >= 0 && c + dc < size) out.push((r + dr) * size + c + dc);
+    return out;
+  };
+  const length = lengths[ships.length];
+  const place = (start: number) => {
+    if (length === undefined) return;
+    const r = Math.floor(start / size);
+    const c = start % size;
+    if (vertical ? r + length > size : c + length > size) return setNote('Das Schiff ragt übers Meer hinaus.');
+    const cells = Array.from({ length }, (_, i) => start + i * (vertical ? size : 1));
+    if (cells.some((x) => used.has(x))) return setNote('Schiffe dürfen sich nicht überlappen.');
+    if (zone.noTouch && cells.some((x) => neighbours(x).some((n) => used.has(n)))) return setNote('Schiffe dürfen sich nicht berühren.');
+    setNote('');
+    setShips((s) => [...s, cells]);
+  };
+  return (
+    <div className="bub-3d-hand-cards" style={{ alignItems: 'flex-start' }}>
+      <div className="bub-3d-fleet" style={{ gridTemplateColumns: `repeat(${size}, 1.5rem)` }} role="grid" aria-label="Dein Meer">
+        {Array.from({ length: size * size }, (_, cell) => (
+          <button key={cell} type="button" className="bub-3d-fleet-cell" data-ship={used.has(cell) || undefined} aria-label={`Feld ${String.fromCharCode(65 + (cell % size))}${Math.floor(cell / size) + 1}${used.has(cell) ? ', Schiff' : ''}`} onClick={() => place(cell)} />
+        ))}
+      </div>
+      <div className="bub-3d-hand-cards" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
+        <p className="bub-3d-hint">{length === undefined ? 'Alle Schiffe stehen.' : `Schiff ${ships.length + 1} von ${lengths.length}: Länge ${length}`}</p>
+        {note && <p className="bub-3d-hint">{note}</p>}
+        <button type="button" className="bub-3d-choice" onClick={() => setVertical((v) => !v)}>
+          {vertical ? 'senkrecht' : 'waagerecht'}
+        </button>
+        <button type="button" className="bub-3d-choice" disabled={ships.length === 0} onClick={() => setShips((s) => s.slice(0, -1))}>
+          zurück
+        </button>
+        <button type="submit" className="bub-3d-choice" disabled={ships.length !== lengths.length || lengths.length === 0} onClick={() => send(ships)}>
+          Fertig
+        </button>
+      </div>
     </div>
   );
 }

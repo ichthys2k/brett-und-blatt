@@ -5,7 +5,7 @@
  */
 import type { PieceLook, TableAction, TableObject, TableSpec, Zone } from '@brett-und-blatt/engine';
 import { describeMove } from './describe';
-import { SIZE, type BattleshipMove, type BattleshipState } from './rules';
+import { FLEETS, SIZE, type BattleshipMove, type BattleshipState } from './rules';
 
 const CELL = 0.024;
 const SEA = SIZE * CELL;
@@ -36,6 +36,12 @@ export function table(view: BattleshipState, moves: readonly BattleshipMove[], s
         buttons.push(describeMove(view, m));
       }
     });
+  // Flotte selbst aufstellen: das Beispiel (zufällige Flotte) bleibt als Knopf, die Eingabe füllt dieselbe Zugart.
+  const place = moves.findIndex((m) => m.type === 'placeFleet');
+  if (seat !== null && place >= 0) {
+    zones.push({ kind: 'entry', id: 'flotte', mode: 'fleet', prompt: 'Flotte aufstellen', size: SIZE, lengths: [...FLEETS[view.fleetKind]], noTouch: view.noTouch });
+    actions.push({ kind: 'enter', path: [{ zone: 'flotte', at: 0 }], move: place, set: { field: 'ships', value: [] } });
+  }
   if (buttons.length) zones.push({ kind: 'buttons', id: 'aktionen', buttons: buttons.map((label) => ({ label })) });
   return { zones, objects, actions, hint: 'Links deine Flotte, rechts das Meer des Gegners' };
 }

@@ -13,7 +13,7 @@ export interface EntryTableOptions<M extends { type: string }> {
   /** Feld im Zug, das die Eingabe füllt. */
   field: string;
   /** Platzhalter für das Feld (Art des Wertes: 0, '' oder []). */
-  placeholder: number | string | number[] | Record<string, unknown>;
+  placeholder: number | string | number[] | number[][] | Record<string, unknown>;
   /** Die Eingabe; `null`, solange nichts zu beantworten ist. */
   entry: Omit<EntryZone, 'kind' | 'id'> | null;
   /** Zeilen des Schildes (Frage, Hinweise). */
