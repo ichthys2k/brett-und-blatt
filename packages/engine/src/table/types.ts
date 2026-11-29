@@ -373,6 +373,8 @@ export interface TileObject {
   /** `domino`: zwei Hälften nebeneinander (Augenzahlen in `halves`, Schrift `label` für Bildschirmleser). */
   shape?: 'square' | 'hex' | 'domino';
   halves?: [number, number];
+  /** Quer zur Reihe gelegt (Doppelsteine beim Domino). */
+  across?: boolean;
   label: string;
   /** Wert in der Ecke (Buchstabenpunkte beim Wortgitter). */
   points?: number;

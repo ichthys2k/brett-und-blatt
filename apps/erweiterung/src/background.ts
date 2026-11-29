@@ -22,6 +22,7 @@ import {
   type Site,
 } from './core';
 import { PassSyncError, syncVillage } from './passSync';
+import { webCrypto } from './webCrypto';
 
 /*
  * Hintergrund der Erweiterung (#1027, Service Worker): Klick backt, Plakette und Tooltip zeigen den Vorrat,
@@ -147,7 +148,7 @@ async function syncNow(): Promise<void> {
   const connection = snapshot.connection;
   if (!connection) return;
   try {
-    const synced = await syncVillage({ passKey: connection.passKey, server: connection.site.server, local: snapshot.village, rev: snapshot.rev, dirty: snapshot.pending > 0, fetch: (url, init) => fetch(url, init) });
+    const synced = await syncVillage({ passKey: connection.passKey, server: connection.site.server, local: snapshot.village, rev: snapshot.rev, dirty: snapshot.pending > 0, fetch: (url, init) => fetch(url, init), crypto: webCrypto });
     await change(async (s) => {
       if (s.connection?.passKey !== connection.passKey) return;
       // Klicks während des Abgleichs gehen nicht verloren: Die eigenen Zähler wachsen nur, das Zusammenführen nimmt je Zähler den größeren Wert.

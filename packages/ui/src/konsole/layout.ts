@@ -28,3 +28,17 @@ export function knsColumns(width: number, height: number): number {
   const inner = width - 2 * 5 * u - 2 * 1.5 * u;
   return Math.max(1, Math.floor((inner + 2 * u) / (28 * u + 2 * u)));
 }
+
+/** Ab dieser Breite (bei 16 px Grundschrift) stehen die Filter der Bibliothek als Spalte rechts neben den Kacheln. */
+export const KNS_LIBRARY_SIDE_MIN_WIDTH = 1000;
+/** … und ab dieser Höhe, damit Suche, Rubriken und Spielerzahl in die Spalte passen. */
+export const KNS_LIBRARY_SIDE_MIN_HEIGHT = 560;
+
+/**
+ * Bibliothek auf Breitbildschirmen: Filter rechts statt oben, damit die Kachelliste die volle Höhe bekommt.
+ * Nur im Querformat und mit genug Platz in beide Richtungen; `fontScale` wie bei `knsLayout`.
+ */
+export function knsLibrarySide(width: number, height: number, fontScale = 1): boolean {
+  const scale = Math.max(1, fontScale);
+  return knsLayout(width, height, fontScale) === 'landscape' && width / scale >= KNS_LIBRARY_SIDE_MIN_WIDTH && height / scale >= KNS_LIBRARY_SIDE_MIN_HEIGHT;
+}

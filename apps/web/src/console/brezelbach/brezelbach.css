@@ -131,6 +131,21 @@
   font-weight: 400;
 }
 
+:root[data-shell='console'] .bzb-price-eta {
+  display: block;
+  font-size: var(--kns-text-s);
+  font-weight: 400;
+}
+
+/* Fortschritt zum Kauf (Gebäudeliste): die Zeile füllt sich von links, bis der Vorrat reicht. */
+:root[data-shell='console'] .kns-list-item.bzb-building-saving {
+  background:
+    linear-gradient(to right, color-mix(in srgb, var(--color-accent) 22%, transparent) var(--bzb-progress, 0%), transparent var(--bzb-progress, 0%)),
+    var(--color-surface);
+  background-repeat: no-repeat;
+  transition: background-size 1s linear;
+}
+
 :root[data-shell='console'] .bzb-hidden {
   margin: calc(1.5 * var(--kns-u)) 0 0;
   color: var(--color-muted);
