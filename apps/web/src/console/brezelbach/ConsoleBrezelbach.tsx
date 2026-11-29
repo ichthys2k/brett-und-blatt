@@ -126,6 +126,7 @@ import { festAlbumFinds } from '../../lib/brezelbachAlbum';
 import { festEnabled, onFestSettings, setFestEnabled } from '../../lib/festSettings';
 import { SourdoughSection } from './SourdoughSection';
 import { ExtensionSection } from './ExtensionSection';
+import { PlasmaSection } from './PlasmaSection';
 import { AdventCalendar } from './AdventCalendar';
 import { TreatShelf } from './TreatShelf';
 import { SantaShelf } from './SantaShelf';
@@ -1042,6 +1043,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
       </KnsSection>
 
       {!embedded && <ExtensionSection />}
+      {!embedded && <PlasmaSection />}
 
       <KnsSection title="Alter Emoji Clicker" hint="Du hast schon im eigenständigen Emoji Clicker gespielt?">
         <div className="bzb-earn">
