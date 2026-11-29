@@ -28,7 +28,7 @@ export function table(view: SorterState, moves: readonly SorterMove[], seat: num
     if (run.mods.length) {
       const step = 0.07;
       zones.push({ kind: 'points', id: 'narren', points: run.mods.map((_, i): [number, number] => [(i - (run.mods.length - 1) / 2) * step, -0.1]), lines: [], plate: [0, 0], cell: 0.06 });
-      run.mods.forEach((m, i) => objects.push({ kind: 'tile', id: `narr-${m.uid}`, spot: { zone: 'narren', at: i }, label: MODS[m.key]?.emoji ?? '🃏', background: '#efe3c8' }));
+      run.mods.forEach((m, i) => objects.push({ kind: 'tile', id: `narr-${m.uid}`, spot: { zone: 'narren', at: i }, label: MODS[m.key]?.emoji ?? '🃏', ...(MODS[m.key] ? { description: `${MODS[m.key]!.name}: ${MODS[m.key]!.text}` } : {}), background: '#efe3c8' }));
     }
     zones.push({ kind: 'sign', id: 'stand', lines: [`Level ${run.level} · Runde ${run.round + 1} · ${run.tokens} Marken`, `Hände ${run.hands} · Abwürfe ${run.discards}`], at: [0, -0.32] });
   }

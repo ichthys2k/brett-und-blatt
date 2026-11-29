@@ -17,8 +17,11 @@ export function table(view: GoState, moves: readonly GoMove[], seat: number | nu
   const objects: TableObject[] = view.board.flatMap((c, i) => {
     if (c !== 1 && c !== 2) return [];
     const mark = view.phase === 'scoring' ? (dead.has(i) ? ('win' as const) : undefined) : view.lastMove === i ? ('last' as const) : undefined;
-    return [{ id: `stein-${i}-${c === 2 ? 'w' : 's'}`, ...look(c), spot: { zone: 'brett', at: i }, ...(mark ? { mark } : {}) }];
+    return [{ id: `stein-${i}`, ...look(c), spot: { zone: 'brett', at: i }, ...(mark ? { mark } : {}) }];
   });
+  // Deckel mit den gefangenen Steinen: links die von Schwarz gefangenen weißen, rechts umgekehrt.
+  zones.push({ kind: 'supply', id: 'deckel-schwarz', owner: 0, at: [-(BOARD / 2 + 0.1), BOARD / 2 - 0.05], style: 'lid', count: view.captures[0], piece: look(2) });
+  zones.push({ kind: 'supply', id: 'deckel-weiss', owner: 1, at: [BOARD / 2 + 0.1, BOARD / 2 - 0.05], style: 'lid', count: view.captures[1], piece: look(1) });
   const actions: TableAction[] = [];
   const buttons: string[] = [];
   if (seat !== null && moves.length > 0) {

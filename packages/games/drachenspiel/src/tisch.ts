@@ -63,6 +63,8 @@ export function table(view: DrachenspielView, moves: readonly DrachenspielMove[]
         corner: `${def?.cost ?? '?'}`,
         color: '#1d1510',
         background: def?.isSpell ? '#dfe9f7' : '#fbf5e6',
+        ...(def ? { caption: def.name } : {}),
+        ...(def && 'text' in def && def.text ? { text: String(def.text) } : {}),
       };
       objects.push({ kind: 'card', id: `karte-${card.uid}`, spot: { zone: 'hand', at: i }, face });
     });
@@ -78,6 +80,7 @@ export function table(view: DrachenspielView, moves: readonly DrachenspielMove[]
   const label = (m: DrachenspielMove) => describeMove(view, m);
   let needsPlayButton = false;
   let mulligan = false;
+  let bell = false;
   const targetSpot = (t: { kind: 'minion'; id: string } | { kind: 'hero' }): Spot | null => (t.kind === 'hero' ? { zone: heroId(1 - own), at: 0 } : (minionSpot.get(t.id) ?? null));
   if (me !== null) {
     moves.forEach((move, i) => {
@@ -112,12 +115,16 @@ export function table(view: DrachenspielView, moves: readonly DrachenspielMove[]
           if (to) return void actions.push({ kind: 'attack', path: [{ zone: heroId(me), at: 0 }, to], move: i });
           break;
         }
+        case 'endTurn':
+          bell = true;
+          return void actions.push({ kind: 'tap', path: [{ zone: 'glocke', at: 0 }], move: i });
         default:
           break;
       }
       button(label(move), i);
     });
   }
+  if (bell) zones.push({ kind: 'bell', id: 'glocke', at: [0.3, 0], label: 'Zug beenden' });
   if (needsPlayButton) zones.push({ kind: 'buttons', id: 'ausspielen', buttons: [{ label: 'Ausspielen' }] });
   if (mulligan) zones.push({ kind: 'buttons', id: 'tauschen', buttons: [{ label: 'Fertig (gewählte tauschen)' }] });
   if (buttons.buttons.length) zones.push(buttons);

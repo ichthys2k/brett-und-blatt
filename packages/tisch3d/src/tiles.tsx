@@ -114,7 +114,7 @@ export function TileMesh({ tile, size, position, rotation, lit = false, selected
         hover?.();
       }}
       onPointerOut={() => setOn(false)}
-      userData={{ label: tile.label }}
+      userData={{ label: tile.description ?? tile.label }}
     >
       {hex ? (
         <mesh position={[0, 0.006, 0]} rotation={[0, Math.PI / 6, 0]}>

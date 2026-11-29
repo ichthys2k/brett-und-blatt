@@ -496,6 +496,19 @@ Spiele mit Tisch: alle Brett-, Karten-, Würfel- und Legespiele (S3, S4), Drache
 - `tisch.ts` für Quiz: Tic-Tac-Toe, Vier in einer Reihe und Schiffe versenken (je eine Zeile: `quizTable(table des Grundspiels)`). Vertragstests ohne und mit Lernstoff (`quizBot` ist bewusst nicht am Tisch), dazu ein Test, dass die Frage ohne Lösung erscheint und nach der richtigen Antwort die Züge des Grundspiels gelten.
 - Browser-3D und VR-App zeigen die Hüllen mit dem Brett des Grundspiels.
 
+## 6s. Stand Feinheiten (#1025, 29.11.2026)
+
+Umgesetzt (alles in `packages/tisch3d` und den `tisch.ts` der Spiele, keine Regeländerung):
+- **Karten mit Namen und Text:** `CardFace.caption` und `CardFace.text` zeichnen Name und Regeltext klein auf die Karte (Drachenspiel-Handkarten) – die Großansicht ohne eigenes Fenster.
+- **Glocke zum Zugende:** Drachenspiel setzt „Zug beenden“ als Glocke (`bell`-Zone) rechts neben die Sockel statt als Knopf.
+- **Schadenszahlen:** `ChangePop` in `arena.tsx` lässt über Figuren und Helden jede Änderung des Lebens als Zahl aufsteigen (rot Schaden, grün Heilung).
+- **Wenden:** `Flip` in `TableView.tsx` dreht jeden Stein bei Farbwechsel (Reversi, auch Go); dafür tragen Reversi- und Go-Steine nun eine feste Kennung je Feld.
+- **Go-Deckel:** `SupplyZone.style: 'lid'` mit `count` zeigt die gefangenen Steine im Deckel neben dem Brett.
+- **Mäxle:** `DiceZone.peek` – die eigenen Würfel liegen unter dem Becher, Antippen hebt ihn heimlich an (nur auf diesem Gerät), nach einigen Sekunden schließt er sich.
+- **Narren-Plättchen:** `TileObject.description` liefert Name und Wirkung für Bildschirmleser und Hover.
+
+Noch offen (bleibt in #1025): Schiffe selbst aufstellen mit Sichtschutz (braucht die Handlung „Eingabe“, siehe #1024), Würfel-Physik und Becher greifen/schütteln in VR, Angriffssprung und gemalte Wappentiere im Drachenspiel, Wegwischen beim Tauschen, die Gesten der Narrenbühne (Schieben, Korb, Lachmeter, Hofmarkt, Boss-Porträts, Mehrspieler-Bühnen), Doppelsteine quer, Prämienfelder, Tiefflug-Raster drehen, Kartenblitz mit beiden Händen.
+
 ## 7. Entscheidungen (Cornelius, 28.11.2026)
 
 | Frage | Entscheidung |

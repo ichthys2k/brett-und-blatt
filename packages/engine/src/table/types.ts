@@ -91,8 +91,10 @@ export interface SupplyZone {
    * `bowl`: Schale; `row`: Steine in einer Reihe (Anzahl = Objekte in der Zone); `single`: ein
    * einzelner Stein schwebt bereit (über dem Gestell), Höhe `y`.
    */
-  style: 'bowl' | 'row' | 'single';
+  style: 'bowl' | 'row' | 'single' | 'lid';
   y?: number;
+  /** Nur bei `lid` (Deckel mit gefangenen Steinen, nicht greifbar): so viele Steine liegen darin. */
+  count?: number;
   /** Art und Aussehen der Steine, die man daraus nimmt. */
   piece: PieceLook;
 }
@@ -191,6 +193,11 @@ export interface DiceZone {
   values: (number | null)[];
   held?: boolean[];
   covered?: boolean;
+  /**
+   * Die eigenen Würfel liegen unter dem Becher: Antippen hebt ihn heimlich an (nur auf diesem Gerät, er
+   * schließt sich nach ein paar Sekunden); nach jedem Wurf (`tick`) ist er kurz offen.
+   */
+  peek?: boolean;
   tick?: string;
   /** Kantenlänge (m), Standard 5 cm. */
   size?: number;
@@ -290,6 +297,10 @@ export interface CardFace {
   corner: string;
   color: string;
   background: string;
+  /** Name unten auf der Karte (klein, bis zu zwei Zeilen) – als „Großansicht“ ohne eigenes Fenster. */
+  caption?: string;
+  /** Regeltext unter dem Namen (kurz, bis zu drei Zeilen). */
+  text?: string;
 }
 
 /** Ein Spielstein mit fester Kennung (für Animationen, Umwerfen, Aufräumen). */
@@ -341,6 +352,8 @@ export interface TileObject {
   shape?: 'square' | 'hex' | 'domino';
   halves?: [number, number];
   label: string;
+  /** Langer Text für Bildschirmleser und Großansicht (Name und Wirkung), falls `label` nur ein Zeichen ist. */
+  description?: string;
   background: string;
   color?: string;
   ring?: string;

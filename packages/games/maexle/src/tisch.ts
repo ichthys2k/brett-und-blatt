@@ -11,7 +11,7 @@ const name = (v: number) => (v === 21 ? 'Mäxle' : Math.floor(v / 10) === v % 10
 
 export function table(view: MaexleState, moves: readonly MaexleMove[], seat: number | null): TableSpec {
   const zones: Zone[] = [];
-  if (view.dice || view.rolledBy !== null) zones.push({ kind: 'dice', id: 'wuerfel', at: [0, 0.03], values: view.dice ? [...view.dice] : [null, null], covered: !view.dice, tick: `${view.round}-${view.history.length}-${view.rolledBy}` });
+  if (view.dice || view.rolledBy !== null) zones.push({ kind: 'dice', id: 'wuerfel', at: [0, 0.03], values: view.dice ? [...view.dice] : [null, null], covered: !view.dice, ...(view.dice ? { peek: true } : {}), tick: `${view.round}-${view.history.length}-${view.rolledBy}` });
   zones.push({ kind: 'cup', id: 'becher', at: [0.3, 0.16] });
   const actions: TableAction[] = [];
   const buttons: string[] = [];
