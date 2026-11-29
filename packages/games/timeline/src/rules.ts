@@ -119,7 +119,7 @@ function ownSets(options: Options, count: number, rng: Rng): RawSet[] | null {
 
 const SWAPS: Record<BotLevel, number> = { easy: 3, medium: 1, hard: 0 };
 
-export const gameModule = makeRoundGame<TimelineQuestion, number[]>({
+const baseModule = makeRoundGame<TimelineQuestion, number[]>({
   info: meta,
   defaultSeconds: 45,
   prepare,
@@ -164,6 +164,9 @@ export const gameModule = makeRoundGame<TimelineQuestion, number[]>({
     return answer;
   },
 });
+
+/** Die Beispielzüge der Antwort verraten sie: Online-Clients bekommen sie ohne Lösung (Protokoll 2). */
+export const gameModule: typeof baseModule = { ...baseModule, redactMove: (move) => (move.type === 'answer' ? { ...move, answer: [] } : move) };
 
 export type TimelineState = RoundState<TimelineQuestion, number[]>;
 export type TimelineMove = RoundMove<number[]>;

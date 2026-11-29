@@ -676,7 +676,8 @@ body {
 }
 
 /* Karten im 3D-Modus (S4, #967): eigene Hand als lesbare 2D-Leiste unten */
-.bub-3d-hand {
+.bub-3d-hand,
+.bub-3d-entry {
   position: absolute;
   left: 0;
   right: 0;
@@ -698,7 +699,8 @@ body {
   align-items: flex-end;
 }
 .bub-3d-card,
-.bub-3d-choice {
+.bub-3d-choice,
+.bub-3d-entry-input {
   pointer-events: auto;
   min-width: 44px;
   min-height: 44px;
@@ -733,6 +735,16 @@ body {
   place-items: center;
   height: 100%;
   font-size: 1.05rem;
+}
+.bub-3d-entry-input {
+  flex: 1 1 8rem;
+  max-width: 18rem;
+  padding: 0 0.75rem;
+  border-radius: 0.6rem;
+  border: 2px solid #e6b450;
+  background: #fbf5e6;
+  color: #1d1510;
+  font-size: 1rem;
 }
 .bub-3d-choice {
   padding: 0 0.9rem;

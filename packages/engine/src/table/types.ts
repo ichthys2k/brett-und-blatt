@@ -238,6 +238,26 @@ export interface SignZone {
   at?: [number, number];
 }
 
+// --- Freie Eingabe (S7, #1024) ------------------------------------------------
+
+/**
+ * Freie Antwort statt Zugwahl (Schätzmeister, Zeitstrahl, Wort-Salat): Die Darstellung zeigt eine Eingabe
+ * (Zahlenfeld, Textfeld, Reihenfolge); der Wert geht als `set` der Handlung (`kind: 'enter'`, Weg `[{ zone, at: 0 }]`)
+ * in den Zug. `legalMoves` enthält nur ein Muster mit dem Feld (bei verratenden Spielen verdeckt, siehe `redactMove`).
+ * - `number`: Zahl, optional `min`/`max`/`unit`; `text`: kurzes Wort; `order`: `items` der Reihe nach antippen,
+ *   der Wert ist die Liste der Nummern (Index in `items`).
+ */
+export interface EntryZone {
+  kind: 'entry';
+  id: string;
+  mode: 'number' | 'text' | 'order';
+  prompt: string;
+  items?: string[];
+  min?: number;
+  max?: number;
+  unit?: string;
+}
+
 // --- Kampftisch (S8, #971): Sockel mit Figuren, Helden, Mana ------------------
 
 /**
@@ -273,7 +293,7 @@ export interface ManaZone {
   max: number;
 }
 
-export type Zone = BenchZone | GridZone | PointsZone | RackZone | SupplyZone | ButtonsZone | HandZone | PileZone | StockZone | RowZone | SeatHandZone | TrickZone | ChipsZone | ArenaZone | HeroZone | ManaZone | DiceZone | CupZone | BellZone | SignZone;
+export type Zone = BenchZone | GridZone | PointsZone | RackZone | SupplyZone | ButtonsZone | HandZone | PileZone | StockZone | RowZone | SeatHandZone | TrickZone | ChipsZone | ArenaZone | HeroZone | ManaZone | DiceZone | CupZone | BellZone | SignZone | EntryZone;
 
 /** Aussehen eines Spielsteins; die Darstellung wählt Form und Farbe danach. */
 export interface PieceLook {
@@ -389,7 +409,7 @@ export interface TableAction {
    * `legalMoves[move]`, etwa ein anderes Symbol als das gemeinsame. Gesendet wird `{ ...legalMoves[move], [field]: value }`.
    * Mehrere Handlungen dürfen sich dann denselben Zug teilen (je Wert eine). Nur für Spiele, die solche Züge zulassen.
    */
-  set?: { field: string; value: number };
+  set?: { field: string; value: number | string | number[] };
 }
 
 /** Was eine Darstellung braucht, um einen Tisch zu zeichnen und bedienbar zu machen. */

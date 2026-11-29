@@ -501,7 +501,7 @@ export interface TableViewProps {
   floatingButtons?: boolean;
   /** Zug mit diesem Index aus `legalMoves` schicken. */
   /** Zug `moveIndex` aus `legalMoves`; `set` bei freier Wahl (siehe `TableAction.set`). */
-  onMove: (moveIndex: number, set?: { field: string; value: number }) => void;
+  onMove: (moveIndex: number, set?: { field: string; value: number | string | number[] }) => void;
   /** Zugtexte (`moveLabels`) für Bildschirmleser und Hinweise. */
   labels?: readonly string[];
 }
@@ -1023,7 +1023,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
         // Belegte Stellen sind selbst antippbar (Stein); Gestell-Ziele sind Spalten, keine Felder.
         if (!zone || zone.kind === 'supply' || (zone.kind !== 'rack' && occupied.has(spotKey(s)))) return null;
         // Karten leuchten selbst (Hand, Stapel, fremde Hand); nur Knöpfe brauchen ein eigenes Ziel.
-        if (zone.kind === 'hand' || zone.kind === 'pile' || zone.kind === 'stock' || zone.kind === 'row' || zone.kind === 'seat-hand' || zone.kind === 'trick' || zone.kind === 'chips' || zone.kind === 'hero' || zone.kind === 'mana' || zone.kind === 'dice' || zone.kind === 'cup' || zone.kind === 'bell' || zone.kind === 'sign') return null;
+        if (zone.kind === 'hand' || zone.kind === 'pile' || zone.kind === 'stock' || zone.kind === 'row' || zone.kind === 'seat-hand' || zone.kind === 'trick' || zone.kind === 'chips' || zone.kind === 'hero' || zone.kind === 'mana' || zone.kind === 'dice' || zone.kind === 'cup' || zone.kind === 'bell' || zone.kind === 'sign' || zone.kind === 'entry') return null;
         const label = labelAt(s);
         // Freier Sockel: Karte hier als Figur ausspielen.
         if (zone.kind === 'arena') {

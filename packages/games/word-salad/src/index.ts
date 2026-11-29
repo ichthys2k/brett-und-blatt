@@ -103,6 +103,7 @@ export const gameModule: GameModule<WordSaladState, WordSaladMove> = {
   setup,
   currentPlayers,
   legalMoves,
+  redactMove: (move) => (move.type === 'submit' ? { ...move, word: '' } : move),
   isLegal,
   applyMove,
   playerView,
