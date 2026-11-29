@@ -781,7 +781,9 @@ export default {
 
     const backup = /^\/sicherung\/([^/]+)$/.exec(url.pathname);
     if (backup) {
-      if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
+      // Schreiben (und Lesen per Konflikt) dürfen auch Programme ohne Webseite mit `?client=` (Plasma-Widget #1028): Den
+      // `Origin` kann außerhalb des Browsers ohnehin jeder setzen; er schützt nur vor fremden Webseiten. GET bleibt Webseiten vorbehalten.
+      if (!originAllowed(request, env) && !(request.method === 'PUT' && roomAccess(request, url, env)?.kind === 'client')) return json({ error: 'origin' }, 403, cors);
       const id = backup[1]!;
       if (!BACKUP_ID_PATTERN.test(id)) return json({ error: 'id' }, 404, cors);
       const noStore = { ...cors, 'Cache-Control': 'no-store' };

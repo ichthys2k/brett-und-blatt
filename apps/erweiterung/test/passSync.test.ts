@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { open, seal } from '../../../packages/ui/src/sync/crypto';
 import { deriveBlockKeys } from '../../../packages/ui/src/sync/pass';
 import { applyBackupPut } from '../../../packages/online/src/backup';
-import { READ_REV, blockKeys, syncVillage } from '../src/passSync';
+import { READ_REV, syncVillage } from '../src/passSync';
+import { blockKeys, webCrypto } from '../src/webCrypto';
 import manifest from '../manifest.json';
 
 // Ohne Node-Typen im Projekt: Dateien über `getBuiltinModule` lesen (wie `tests/grafik.test.ts`).
@@ -55,7 +56,7 @@ describe('Abgleich der Erweiterung', () => {
     // Die Erweiterung klickt dreimal und gleicht ab, ohne den Block zu kennen: erst schreiben, Konflikt, dann zusammenführen.
     let ext = createBrezelbach();
     for (let i = 0; i < 3; i++) ext = click(ext, 'eext', 2000);
-    const { state: merged, rev } = await syncVillage({ passKey, server: 'https://server', local: ext, rev: 0, dirty: true, fetch: server.doFetch });
+    const { state: merged, rev } = await syncVillage({ passKey, server: 'https://server', local: ext, rev: 0, dirty: true, fetch: server.doFetch, crypto: webCrypto });
     expect(server.gets()).toBe(0);
     expect(rev).toBe(2);
     expect(balance(merged)).toBe(balance(web) + balance(ext));
@@ -68,7 +69,7 @@ describe('Abgleich der Erweiterung', () => {
   it('legt den Block an, wenn es ihn noch nicht gibt', async () => {
     const server = fakeServer();
     const ext = click(createBrezelbach(), 'eext', 1);
-    const { state: merged } = await syncVillage({ passKey, server: 'https://server', local: ext, rev: 0, dirty: false, fetch: server.doFetch });
+    const { state: merged } = await syncVillage({ passKey, server: 'https://server', local: ext, rev: 0, dirty: false, fetch: server.doFetch, crypto: webCrypto });
     expect(balance(merged)).toBe(balance(ext));
     expect(server.store.size).toBe(1);
   });
@@ -80,7 +81,7 @@ describe('Abgleich der Erweiterung', () => {
     const keys = await deriveBlockKeys(passKey, 'brezelbach');
     server.store.set(keys.id, { data: await seal(keys, { v: 1, brezelbach: web }), rev: 4 });
     // Die Erweiterung hat schon alles, was sie selbst gebacken hat, im Block; jetzt nur nachsehen.
-    const first = await syncVillage({ passKey, server: 'https://server', local: createBrezelbach(), rev: 4, dirty: false, fetch: server.doFetch });
+    const first = await syncVillage({ passKey, server: 'https://server', local: createBrezelbach(), rev: 4, dirty: false, fetch: server.doFetch, crypto: webCrypto });
     expect(balance(first.state)).toBe(balance(web));
     expect(first.rev).toBe(4);
     expect(server.store.get(keys.id)!.rev).toBe(4);

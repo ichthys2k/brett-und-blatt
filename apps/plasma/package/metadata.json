@@ -1,0 +1,15 @@
+{
+  "KPlugin": {
+    "Id": "de.lipponer.brezelbach",
+    "Name": "Brezelbach",
+    "Description": "Die Brezel von Brett & Blatt in der Kontrollleiste: Klick backt, dazu Schwarzes Brett und offene Runden.",
+    "Icon": "applications-games",
+    "Authors": [{ "Name": "Brett & Blatt", "Email": "855814+ichthys2k@users.noreply.github.com" }],
+    "Category": "Fun and Games",
+    "License": "AGPL-3.0-or-later",
+    "Version": "0.0.0",
+    "Website": "https://spiele.lipponer.de"
+  },
+  "KPackageStructure": "Plasma/Applet",
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

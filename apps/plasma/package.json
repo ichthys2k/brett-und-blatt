@@ -1,0 +1,20 @@
+{
+  "name": "@brett-und-blatt/plasma",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "KDE-Plasma-Widget (#1028): die Brezel von Brezelbach in der Kontrollleiste, Schwarzes Brett und offene Runden",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "install-widget": "node scripts/build.mjs --install"
+  },
+  "dependencies": {
+    "@brett-und-blatt/brezelbach": "workspace:*",
+    "@noble/ciphers": "2.4.0",
+    "@noble/hashes": "2.4.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
