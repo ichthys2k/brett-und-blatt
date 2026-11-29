@@ -1,4 +1,4 @@
-import type { HTMLAttributes, ReactNode } from 'react';
+import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 
 /** Liste der Konsole (#636); Kinder sind `KnsListItem`. */
 export function KnsList({ className = '', children, ...rest }: HTMLAttributes<HTMLUListElement>) {
@@ -30,10 +30,12 @@ export interface KnsListItemProps {
   className?: string;
   /** Kennung für Fokus-Wiederherstellung (`data-kns-id`). */
   focusId?: string;
+  /** Eigene CSS-Variablen für die Zeile (z. B. ein Füllstand); keine festen Maße. */
+  style?: CSSProperties;
 }
 
 /** Zeile einer Liste: die ganze Fläche ist die Hauptaktion (A), Nebenknöpfe stehen rechts daneben. */
-export function KnsListItem({ title, meta, leading, trailing, href, external = false, onActivate, label, actions, disabled, className = '', focusId }: KnsListItemProps) {
+export function KnsListItem({ title, meta, leading, trailing, href, external = false, onActivate, label, actions, disabled, className = '', focusId, style }: KnsListItemProps) {
   const inner = (
     <>
       {leading && (
@@ -65,7 +67,7 @@ export function KnsListItem({ title, meta, leading, trailing, href, external = f
     main = <div className="kns-list-main kns-list-static">{inner}</div>;
   }
   return (
-    <li className={`kns-list-item ${className}`.trim()}>
+    <li className={`kns-list-item ${className}`.trim()} style={style}>
       {main}
       {actions && <span className="kns-list-actions">{actions}</span>}
     </li>

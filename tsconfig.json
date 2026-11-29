@@ -40,6 +40,8 @@
     "apps/web/src",
     "apps/erweiterung/src",
     "apps/erweiterung/test",
+    "apps/plasma/src",
+    "apps/plasma/test",
     "apps/xr/src",
     "content/inhalte.d.ts"
   ]
