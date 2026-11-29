@@ -137,13 +137,33 @@
   font-weight: 400;
 }
 
-/* Fortschritt zum Kauf (Gebäudeliste): die Zeile füllt sich von links, bis der Vorrat reicht. */
+/* Fortschritt zum Kauf (Gebäudeliste): ein Streifen hinter der Zeile, der sich von links füllt. Nur `transform`
+   ändert sich (Grafikkarte, kein Neuberechnen des Layouts); `--bzb-progress` ist der Stand in einer Sekunde, die
+   lineare Angleichung dauert eine Sekunde, so wirkt das Füllen stufenlos. */
 :root[data-shell='console'] .kns-list-item.bzb-building-saving {
-  background:
-    linear-gradient(to right, color-mix(in srgb, var(--color-accent) 22%, transparent) var(--bzb-progress, 0%), transparent var(--bzb-progress, 0%)),
-    var(--color-surface);
-  background-repeat: no-repeat;
-  transition: background-size 1s linear;
+  position: relative;
+  overflow: hidden;
+}
+
+:root[data-shell='console'] .kns-list-item.bzb-building-saving::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  transform: scaleX(var(--bzb-progress, 0));
+  transform-origin: left center;
+  transition: transform 1s linear;
+  pointer-events: none;
+}
+
+:root[data-shell='console'] .kns-list-item.bzb-building-saving > * {
+  position: relative;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-shell='console'] .kns-list-item.bzb-building-saving::before {
+    transition: none;
+  }
 }
 
 :root[data-shell='console'] .bzb-hidden {
