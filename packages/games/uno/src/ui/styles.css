@@ -475,3 +475,463 @@
   border-color: #eab308;
   color: #18181b;
 }
+
+/* ── Kartenwerfer (#1038) ─────────────────────────────────────────────── */
+
+.uno-launcher {
+  --uno-launcher-w: 96px;
+  position: relative;
+  width: var(--uno-launcher-w);
+  height: calc(var(--uno-launcher-w) * 1.25);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.45));
+}
+.uno-launcher-sm { --uno-launcher-w: 64px; }
+.uno-launcher-lg { --uno-launcher-w: 170px; }
+
+.uno-launcher-mouth {
+  width: 78%;
+  height: 26%;
+  border-radius: 40% 40% 10% 10% / 70% 70% 10% 10%;
+  background: linear-gradient(180deg, #3f3f46, #18181b);
+  border: 2px solid #52525b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.uno-launcher-slot {
+  width: 70%;
+  height: 22%;
+  border-radius: 999px;
+  background: #050505;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.9);
+}
+.uno-launcher-body {
+  flex: 1;
+  width: 100%;
+  margin-top: -4%;
+  border-radius: 18% 18% 22% 22%;
+  background: radial-gradient(120% 90% at 30% 15%, #ef4444, #991b1b 55%, #450a0a);
+  border: 2px solid #fca5a5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+}
+.uno-launcher-leds {
+  display: flex;
+  gap: 6%;
+  width: 70%;
+  justify-content: center;
+}
+.uno-launcher-led {
+  width: calc(var(--uno-launcher-w) * 0.08);
+  height: calc(var(--uno-launcher-w) * 0.08);
+  border-radius: 999px;
+  background: #3f1d1d;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7);
+  transition: background 0.12s, box-shadow 0.12s;
+}
+.uno-launcher-led-on {
+  background: #fde047;
+  box-shadow: 0 0 8px 2px rgba(253, 224, 71, 0.9);
+}
+.uno-launcher-button {
+  width: 44%;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #fef08a, #eab308 45%, #a16207);
+  border: 3px solid #fff7ed;
+  box-shadow: 0 5px 0 #713f12, 0 8px 12px rgba(0, 0, 0, 0.4);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.uno-launcher-ready .uno-launcher-button {
+  animation: uno-launcher-glow 1.4s ease-in-out infinite;
+}
+.uno-launcher-charging .uno-launcher-button,
+.uno-launcher-fire .uno-launcher-button,
+.uno-launcher-dud .uno-launcher-button {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #713f12, 0 3px 6px rgba(0, 0, 0, 0.4);
+}
+.uno-launcher-charging {
+  animation: uno-launcher-shake 1.05s cubic-bezier(0.5, 0, 1, 1) both;
+}
+.uno-launcher-fire {
+  animation: uno-launcher-recoil 0.45s ease-out both;
+}
+.uno-launcher-dud {
+  animation: uno-launcher-sag 0.5s ease-out both;
+}
+
+@keyframes uno-launcher-glow {
+  0%, 100% { box-shadow: 0 5px 0 #713f12, 0 0 0 0 rgba(253, 224, 71, 0.0); }
+  50% { box-shadow: 0 5px 0 #713f12, 0 0 18px 6px rgba(253, 224, 71, 0.75); }
+}
+/* Zittern, das immer heftiger wird – kurz vor dem Ergebnis am stärksten. */
+@keyframes uno-launcher-shake {
+  0% { transform: translate(0, 0) rotate(0); }
+  10% { transform: translate(-1px, 0) rotate(-0.5deg); }
+  20% { transform: translate(1px, 0) rotate(0.5deg); }
+  30% { transform: translate(-2px, 1px) rotate(-1deg); }
+  40% { transform: translate(2px, -1px) rotate(1deg); }
+  50% { transform: translate(-3px, 1px) rotate(-1.5deg); }
+  60% { transform: translate(3px, -1px) rotate(1.5deg); }
+  70% { transform: translate(-5px, 2px) rotate(-2.5deg); }
+  80% { transform: translate(5px, -2px) rotate(2.5deg); }
+  88% { transform: translate(-7px, 2px) rotate(-3.5deg) scale(1.02); }
+  94% { transform: translate(7px, -2px) rotate(3.5deg) scale(1.04); }
+  100% { transform: translate(0, 0) rotate(0) scale(1.05); }
+}
+@keyframes uno-launcher-recoil {
+  0% { transform: translateY(0) scale(1.05); }
+  25% { transform: translateY(14px) scale(0.94, 1.06); }
+  60% { transform: translateY(-4px) scale(1.02); }
+  100% { transform: translateY(0) scale(1); }
+}
+@keyframes uno-launcher-sag {
+  0% { transform: scale(1.05); }
+  40% { transform: scale(0.97, 0.93) translateY(4px); }
+  100% { transform: scale(1); }
+}
+
+/* Großer Auftritt über dem Tisch */
+.uno-launcher-show {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 45%, rgba(24, 24, 27, 0.55), rgba(0, 0, 0, 0.82));
+  backdrop-filter: blur(2px);
+  pointer-events: none;
+  animation: uno-launcher-fade 0.2s ease-out both;
+}
+.uno-launcher-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: center;
+}
+.uno-launcher-stage-fire::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: #fff7ed;
+  animation: uno-launcher-flash 0.35s ease-out both;
+  pointer-events: none;
+}
+.uno-launcher-headline {
+  margin-bottom: 2.25rem;
+  color: #fafafa;
+  font-weight: 800;
+  font-size: 1.15rem;
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+.uno-launcher-device-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.uno-launcher-card {
+  position: absolute;
+  top: 6%;
+  left: 50%;
+  width: 34px;
+  height: 52px;
+  margin-left: -17px;
+  border-radius: 5px;
+  border: 2px solid #fff;
+  background: repeating-linear-gradient(45deg, #b91c1c 0 6px, #7f1d1d 6px 12px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  animation: uno-launcher-card-fly 0.7s cubic-bezier(0.15, 0.7, 0.3, 1) both;
+}
+@keyframes uno-launcher-card-fly {
+  0% { opacity: 1; transform: rotate(var(--uno-launcher-angle)) translateY(0) rotate(0deg) scale(0.6); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--uno-launcher-angle)) translateY(calc(-1 * var(--uno-launcher-distance))) rotate(540deg) scale(1); }
+}
+.uno-launcher-puff {
+  position: absolute;
+  top: -18%;
+  left: 50%;
+  width: 90px;
+  height: 60px;
+  margin-left: -45px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 30% 50%, rgba(212, 212, 216, 0.9), transparent 60%),
+    radial-gradient(circle at 70% 40%, rgba(161, 161, 170, 0.85), transparent 55%),
+    radial-gradient(circle at 50% 70%, rgba(228, 228, 231, 0.8), transparent 60%);
+  animation: uno-launcher-puff 0.8s ease-out both;
+}
+@keyframes uno-launcher-puff {
+  0% { opacity: 0; transform: translateY(10px) scale(0.3); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-40px) scale(1.6); }
+}
+.uno-launcher-result {
+  font-size: clamp(2.4rem, 9vw, 4.2rem);
+  font-weight: 900;
+  color: #fde047;
+  text-shadow: 0 4px 0 #b91c1c, 0 8px 20px rgba(0, 0, 0, 0.6);
+  animation: uno-launcher-pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.uno-launcher-result-dud {
+  color: #86efac;
+  text-shadow: 0 3px 0 #14532d, 0 8px 20px rgba(0, 0, 0, 0.6);
+  font-size: clamp(1.8rem, 7vw, 3rem);
+}
+.uno-launcher-extra {
+  color: #fca5a5;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  animation: uno-launcher-pop 0.35s 0.15s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.uno-launcher-list {
+  color: #fafafa;
+  font-weight: 700;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  justify-content: center;
+  max-width: 22rem;
+}
+@keyframes uno-launcher-pop {
+  0% { opacity: 0; transform: scale(0.4); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes uno-launcher-flash {
+  0% { opacity: 0.75; }
+  100% { opacity: 0; }
+}
+@keyframes uno-launcher-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+/* Am Tisch: Knopf zum Drücken */
+.uno-launcher-press {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.uno-launcher-press:disabled {
+  cursor: default;
+}
+.uno-launcher-press:not(:disabled):hover .uno-launcher {
+  transform: translateY(-2px);
+}
+.uno-launcher-press:not(:disabled):active .uno-launcher-button {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #713f12;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uno-launcher-charging,
+  .uno-launcher-fire,
+  .uno-launcher-dud,
+  .uno-launcher-ready .uno-launcher-button,
+  .uno-launcher-puff,
+  .uno-launcher-result,
+  .uno-launcher-extra,
+  .uno-launcher-stage-fire::before {
+    animation: none !important;
+  }
+}
+
+/* ── Glücksrad (#1039) ────────────────────────────────────────────────── */
+
+/* Spin-Karten: bunter Rand und ein kleines Rad in der Ecke */
+.uno-card-spin::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 3px;
+  background: conic-gradient(#dc2626, #eab308, #16a34a, #2563eb, #dc2626);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.uno-spin-badge {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 30%;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  border: 1.5px solid #fff;
+  background: conic-gradient(#dc2626 0 25%, #eab308 0 50%, #16a34a 0 75%, #2563eb 0);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.uno-wheel-show {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 45%, rgba(30, 27, 75, 0.55), rgba(0, 0, 0, 0.85));
+  backdrop-filter: blur(2px);
+  pointer-events: none;
+  animation: uno-launcher-fade 0.2s ease-out both;
+}
+.uno-wheel-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  text-align: center;
+  padding: 0 1rem;
+}
+.uno-wheel-headline {
+  margin-bottom: 1.25rem;
+  color: #fafafa;
+  font-weight: 800;
+  font-size: 1.15rem;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+.uno-wheel-big {
+  position: relative;
+  width: min(72vw, 46vh, 320px);
+  aspect-ratio: 1;
+  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.55));
+}
+.uno-wheel-big-done {
+  animation: uno-wheel-pulse 0.5s ease-out both;
+}
+.uno-wheel-rotor {
+  width: 100%;
+  height: 100%;
+}
+.uno-wheel-rotor-spin {
+  animation: uno-wheel-spin 2.9s both;
+}
+/* Schwung, langes Auslaufen, knapp weiter – und zurück. */
+@keyframes uno-wheel-spin {
+  0% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.3, 0, 0.6, 0.2); }
+  12% { transform: rotate(calc(var(--uno-wheel-end) * 0.12)); animation-timing-function: cubic-bezier(0.1, 0.35, 0.25, 1); }
+  86% { transform: rotate(var(--uno-wheel-over)); animation-timing-function: ease-in-out; }
+  100% { transform: rotate(var(--uno-wheel-end)); }
+}
+.uno-wheel-face {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.uno-wheel-pointer {
+  position: absolute;
+  top: -6%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  margin-left: -14px;
+  border-left: 14px solid transparent;
+  border-right: 14px solid transparent;
+  border-top: 30px solid #f8fafc;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.6));
+  transform-origin: 50% 0;
+}
+/* Der Zeiger klappert an den Stiften: erst schnell, dann immer seltener. */
+.uno-wheel-pointer-tick {
+  animation: uno-wheel-tick 2.9s linear both;
+}
+@keyframes uno-wheel-tick {
+  0%, 4%, 8%, 12%, 16%, 20%, 25%, 31%, 38%, 46%, 56%, 68%, 84%, 100% { transform: rotate(0deg); }
+  2%, 6%, 10%, 14%, 18%, 22%, 28%, 34%, 42%, 51%, 62%, 76%, 92% { transform: rotate(-14deg); }
+}
+.uno-wheel-result {
+  font-size: clamp(1.6rem, 6.5vw, 2.6rem);
+  font-weight: 900;
+  color: #fca5a5;
+  text-shadow: 0 3px 0 #7f1d1d, 0 8px 20px rgba(0, 0, 0, 0.6);
+  animation: uno-launcher-pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.uno-wheel-result-good {
+  color: #86efac;
+  text-shadow: 0 3px 0 #14532d, 0 8px 20px rgba(0, 0, 0, 0.6);
+}
+@keyframes uno-wheel-pulse {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+/* Am Tisch: kleines Rad und Knopf „Drehen!“ */
+.uno-wheel-mini {
+  position: relative;
+  width: 84px;
+  aspect-ratio: 1;
+}
+.uno-wheel-mini-face {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.uno-wheel-mini-idle .uno-wheel-mini-face {
+  animation: uno-wheel-idle 6s linear infinite;
+}
+@keyframes uno-wheel-idle {
+  to { transform: rotate(360deg); }
+}
+.uno-wheel-pointer-mini {
+  top: -10%;
+  margin-left: -8px;
+  border-left-width: 8px;
+  border-right-width: 8px;
+  border-top-width: 16px;
+}
+.uno-wheel-press {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  color: #fde047;
+  font-weight: 900;
+}
+.uno-wheel-press:not(:disabled) .uno-wheel-mini {
+  animation: uno-wheel-bounce 1.2s ease-in-out infinite;
+}
+@keyframes uno-wheel-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+.uno-double-spin {
+  position: absolute;
+  top: -2.2rem;
+  padding: 0.2rem 0.8rem;
+  border-radius: 999px;
+  background: #c2410c;
+  color: #fff;
+  font-weight: 900;
+  font-size: 0.8rem;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uno-wheel-rotor-spin,
+  .uno-wheel-pointer-tick,
+  .uno-wheel-big-done,
+  .uno-wheel-result,
+  .uno-wheel-mini-idle .uno-wheel-mini-face,
+  .uno-wheel-press:not(:disabled) .uno-wheel-mini {
+    animation: none !important;
+  }
+}

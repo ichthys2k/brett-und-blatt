@@ -20,8 +20,8 @@ const TYPE_NAMES: Partial<Record<UnoCardType, string>> = {
   draw2: 'Zieh 2',
   wild: 'Farbwahl',
   wildDraw4: 'Farbwahl Zieh 4',
-  draw6: 'Zieh 6',
-  draw10: 'Zieh 10',
+  draw4: 'Zieh 4',
+  discardAll: 'Alle abwerfen',
   skipAll: 'Alle aussetzen',
   roulette: 'Farbroulette',
   wildDraw6: 'Farbwahl Zieh 6',
@@ -35,11 +35,15 @@ const TYPE_NAMES: Partial<Record<UnoCardType, string>> = {
   wildSkipAll: 'Joker Alle aussetzen',
   wildTargetDraw2: 'Joker Zieh 2 gezielt',
   wildSwap: 'Joker Handtausch',
+  hit2: 'Drück 2 Mal',
+  tradeHands: 'Handtausch',
+  wildAllHit: 'Joker Alle drücken',
+  wildHitFire: 'Joker Dauerfeuer',
 };
 
 /** Name einer Kartenseite für Menschen, etwa „Rot 5“, „Blau Zieh 2“ oder „Farbwahl Zieh 4“. */
 export function unoFaceName(face: CardFace, mathLabel: string | null = null): string {
-  const value = mathLabel ?? TYPE_NAMES[face.type] ?? face.type;
+  const value = (mathLabel ?? TYPE_NAMES[face.type] ?? face.type) + (face.spin ? ' (Spin)' : '');
   return face.color === 'wild' ? value : `${UNO_COLOR_NAMES[face.color]} ${value}`;
 }
 
@@ -78,6 +82,9 @@ export function describeMove(view: UnoState, move: UnoMove): string {
       return text;
     }
     case 'draw':
+      if (view.options.variant === 'attack') {
+        return view.pendingDraw > 0 ? `${view.pendingDraw} × auf den Werfer drücken` : 'Auf den Werfer drücken';
+      }
       return view.pendingDraw > 0 ? `${view.pendingDraw} Karten ziehen` : 'Karte ziehen';
     case 'pass':
       return 'Passen';
@@ -85,5 +92,17 @@ export function describeMove(view: UnoState, move: UnoMove): string {
       return `Platz ${move.target + 1} erwischen (kein „Eins!“)`;
     case 'callUno':
       return '„Eins!“ rufen';
+    case 'spin':
+      return 'Am Glücksrad drehen';
+    case 'spinColor':
+      return view.spinChoice?.field === 'colorDiscard'
+        ? `Alle Karten in ${UNO_COLOR_NAMES[move.color]} abwerfen`
+        : `Bis ${UNO_COLOR_NAMES[move.color]} ziehen`;
+    case 'spinTarget':
+      return `Hände mit Platz ${move.target + 1} tauschen`;
+    case 'endTurn':
+      return 'Zug beenden';
+    case 'rouletteColor':
+      return `Farbroulette: bis ${UNO_COLOR_NAMES[move.color]} ziehen`;
   }
 }

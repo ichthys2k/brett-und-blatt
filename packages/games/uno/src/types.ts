@@ -16,6 +16,8 @@ export const UNO_VARIANTS = [
   'no-mercy',
   'flip',
   'all-wild',
+  'attack',
+  'spin',
   'flex',
   'junior',
 ] as const;
@@ -41,8 +43,8 @@ export type UnoCardType =
   | 'wild'
   | 'wildDraw4'
   // Keine Gnade (No Mercy)
-  | 'draw6'
-  | 'draw10'
+  | 'draw4'
+  | 'discardAll'
   | 'skipAll'
   | 'roulette'
   | 'wildDraw6'
@@ -57,12 +59,26 @@ export type UnoCardType =
   | 'wildSkip'
   | 'wildSkipAll'
   | 'wildTargetDraw2'
-  | 'wildSwap';
+  | 'wildSwap'
+  // Werfer (nach Uno Extreme/Attack): statt zu ziehen wird auf den Kartenwerfer gedrückt
+  | 'hit2'
+  | 'tradeHands'
+  | 'wildAllHit'
+  | 'wildHitFire';
+
+/**
+ * Die fünf gleich großen Felder des Glücksrads (Neuauflage 2025): Farbe ziehen (vier Farbabschnitte, der
+ * Abschnitt entscheidet die Farbe), Joker-Farbe ziehen, Farbe abwerfen, Handtausch, Doppel-Dreh.
+ */
+export const SPIN_FIELDS = ['colorDraw', 'wildColorDraw', 'colorDiscard', 'swapHands', 'doubleSpin'] as const;
+export type SpinField = (typeof SPIN_FIELDS)[number];
 
 export interface CardFace {
   color: UnoColor;
   type: UnoCardType;
   animal?: string; // Für Junior (z. B. '🦁', '🐻', '🐼', '🐵')
+  /** Spin-Karte (Glücksrad, #1039): Wer sie legt, dreht am Rad. */
+  spin?: boolean;
 }
 
 export interface UnoCard {
@@ -106,6 +122,19 @@ export interface UnoState {
   hasDrawn: boolean;
   /** Wer hat aktuell nur 1 Karte und muss geschützt oder ertappt werden? */
   unoProtection: boolean[];
+  /**
+   * Farbroulette (Keine Gnade): Platz, der gerade die Farbe wählen muss, bis zu der er ziehen wird.
+   * `null` oder fehlend, wenn keine Wahl aussteht.
+   */
+  rouletteVictim?: number | null;
+  /** Glücksrad (#1039): Platz, der gerade am Rad drehen muss. */
+  spinPending?: number | null;
+  /** Glücksrad: Das Rad ist stehen geblieben und verlangt vom Dreher noch eine Wahl (Farbe oder Mitspieler). */
+  spinChoice?: { player: number; field: SpinField } | null;
+  /** Glücksrad „Doppel-Dreh“: Bis zur nächsten Spin-Karte darf jeder zwei Karten je Zug legen. */
+  doubleSpin?: boolean;
+  /** Bei „Doppel-Dreh“: Der Spieler am Zug hat schon eine Karte gelegt und darf noch eine legen oder beenden. */
+  extraPlay?: boolean;
   /** Ausgeschiedene Spieler (Mercy-Regel). */
   eliminated: boolean[];
   /** Zufallsgenerator-Zustand für rezyklierte Nachziehstapel und Deterministik. */
@@ -114,6 +143,8 @@ export interface UnoState {
   lastAction?: {
     player: number;
     text: string;
+    /** Werfer gedrückt oder Rad gedreht: Die Oberfläche spielt eine Spannungs-Animation, Bots warten so lange. */
+    kind?: 'launcher' | 'spin';
     card?: UnoCard;
     target?: number;
   };
@@ -134,6 +165,16 @@ export type UnoMove =
   | { type: 'pass' }
   | { type: 'catchUno'; target: number }
   | { type: 'callUno' }
+  /** Glücksrad: am Rad drehen. */
+  | { type: 'spin' }
+  /** Glücksrad: Farbe für „Joker-Farbe ziehen“ oder „Farbe abwerfen“ wählen. */
+  | { type: 'spinColor'; color: UnoColor }
+  /** Glücksrad: Mitspieler für den Handtausch wählen. */
+  | { type: 'spinTarget'; target: number }
+  /** Glücksrad „Doppel-Dreh“: nach der ersten Karte keine zweite legen. */
+  | { type: 'endTurn' }
+  /** Farbroulette: Der Getroffene wählt die Farbe und zieht, bis sie kommt. */
+  | { type: 'rouletteColor'; color: UnoColor }
   | {
       type: 'jumpIn';
       cardId: string;

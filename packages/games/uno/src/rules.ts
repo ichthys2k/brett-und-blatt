@@ -1,13 +1,17 @@
 import { Rng, type Actor, type GameEvent, type MoveResult } from '@brett-und-blatt/engine';
 import { buildAllWildDeck } from './decks/allWild';
+import { buildAttackDeck } from './decks/attack';
 import { buildClassicDeck } from './decks/classic';
 import { buildFlipDeck } from './decks/flip';
 import { buildJuniorDeck } from './decks/junior';
 import { buildNoMercyDeck } from './decks/noMercy';
+import { buildSpinDeck } from './decks/spin';
 import {
   DARK_COLORS,
   LIGHT_COLORS,
+  SPIN_FIELDS,
   type CardFace,
+  type SpinField,
   type UnoCard,
   type UnoColor,
   type UnoMove,
@@ -115,12 +119,12 @@ export function canStackCard(card: UnoCard, topCard: UnoCard, side: 'light' | 'd
   const rank: Record<string, number> = {
     draw1: 1,
     draw2: 2,
+    hit2: 2,
+    draw4: 4,
     wildDraw4: 4,
     wildReverseDraw4: 4,
     flipDraw5: 5,
-    draw6: 6,
     wildDraw6: 6,
-    draw10: 10,
     wildDraw10: 10,
   };
 
@@ -157,6 +161,8 @@ export function setup(seats: number, rng: Rng, optionsPartial: Partial<UnoOption
     mercyLimit: variant === 'no-mercy' ? (optionsPartial.mercyLimit ?? 25) : (optionsPartial.mercyLimit ?? 0),
     stacking: variant === 'no-mercy' ? (optionsPartial.stacking ?? 'progressive') : (optionsPartial.stacking ?? defaultOptions.stacking),
     sevenZero: variant === 'no-mercy' ? (optionsPartial.sevenZero ?? 'on') : (optionsPartial.sevenZero ?? defaultOptions.sevenZero),
+    // Keine Gnade: Wer nicht legen kann, zieht, bis eine Karte passt.
+    drawRule: variant === 'no-mercy' ? (optionsPartial.drawRule ?? 'untilMatch') : (optionsPartial.drawRule ?? defaultOptions.drawRule),
   };
 
   let deck: UnoCard[];
@@ -169,6 +175,12 @@ export function setup(seats: number, rng: Rng, optionsPartial: Partial<UnoOption
       break;
     case 'all-wild':
       deck = buildAllWildDeck();
+      break;
+    case 'attack':
+      deck = buildAttackDeck();
+      break;
+    case 'spin':
+      deck = buildSpinDeck();
       break;
     case 'junior':
       deck = buildJuniorDeck();
@@ -192,7 +204,7 @@ export function setup(seats: number, rng: Rng, optionsPartial: Partial<UnoOption
 
   // Erste offene Karte für den Ablagestapel aufdecken (keine +4, +6, +10 oder Roulette als Startkarte)
   let startCard = deck.pop()!;
-  while (['wildDraw4', 'wildDraw6', 'wildDraw10', 'draw6', 'draw10', 'roulette'].includes(startCard.front.type)) {
+  while (['wildDraw4', 'wildDraw6', 'wildDraw10', 'draw4', 'wildReverseDraw4', 'roulette', 'discardAll', 'hit2', 'wildAllHit', 'wildHitFire'].includes(startCard.front.type)) {
     deck.unshift(startCard);
     startCard = deck.pop()!;
   }
@@ -212,6 +224,11 @@ export function setup(seats: number, rng: Rng, optionsPartial: Partial<UnoOption
     hasDrawn: false,
     unoProtection: Array.from({ length: seats }, () => false),
     eliminated: Array.from({ length: seats }, () => false),
+    rouletteVictim: null,
+    spinPending: null,
+    spinChoice: null,
+    doubleSpin: false,
+    extraPlay: false,
     rng: rng.state,
     winner: null,
   };
@@ -220,6 +237,9 @@ export function setup(seats: number, rng: Rng, optionsPartial: Partial<UnoOption
 /** Liefert die aktiven Spieler (wer ist am Zug oder darf zwischenwerfen). */
 export function currentPlayers(state: UnoState): number[] {
   if (state.winner !== null) return [];
+  if (state.rouletteVictim != null) return [state.rouletteVictim];
+  if (state.spinChoice) return [state.spinChoice.player];
+  if (state.spinPending != null) return [state.spinPending];
 
   const players = [state.turn];
 
@@ -228,7 +248,7 @@ export function currentPlayers(state: UnoState): number[] {
     const top = state.discard[state.discard.length - 1];
     for (let s = 0; s < state.hands.length; s++) {
       if (s === state.turn || state.eliminated[s]) continue;
-      if (state.hands[s].some((c) => isIdenticalCard(c, top, state.activeSide))) {
+      if (state.hands[s].some((c) => isIdenticalCard(c, top, state.activeSide) && !isTargetedWild(getActiveFace(c, state.activeSide)))) {
         players.push(s);
       }
     }
@@ -237,10 +257,85 @@ export function currentPlayers(state: UnoState): number[] {
   return players;
 }
 
+/**
+ * Welche Karten verlangen einen Zielspieler? 7 bei der 7-0-Regel und der Joker-Handtausch tauschen die Hand,
+ * der gezielte Joker Zieh 2 lässt den gewählten Spieler zwei Karten ziehen.
+ */
+export function targetKind(face: CardFace, options: UnoOptions): 'swap' | 'draw2' | null {
+  if (face.type === 'wildSwap' || face.type === 'tradeHands') return 'swap';
+  if (face.type === '7' && options.sevenZero === 'on') return 'swap';
+  if (face.type === 'wildTargetDraw2') return 'draw2';
+  return null;
+}
+
+/** Plätze, die als Ziel einer Zielkarte in Frage kommen: alle anderen, die noch im Spiel sind. */
+export function targetSeats(state: UnoState, actor: number | null): number[] {
+  return state.hands.map((_, idx) => idx).filter((idx) => idx !== actor && !state.eliminated[idx]);
+}
+
+/** Gezielte Joker brauchen ein Ziel, das beim Zwischenwerfen niemand angibt; sie dürfen nicht hineingeworfen werden. */
+function isTargetedWild(face: CardFace): boolean {
+  return face.type === 'wildSwap' || face.type === 'wildTargetDraw2';
+}
+
+/** So lange zeigt die Oberfläche die Spannungs-Animation des Werfers; Bots warten danach (#1038). */
+export const LAUNCHER_ANIMATION_MS = 2300;
+/** Dauer der Glücksrad-Animation (#1039). */
+export const SPIN_ANIMATION_MS = 4400;
+
+/** Wahrscheinlichkeit, dass der Kartenwerfer bei einem Druck überhaupt Karten auswirft (#1038). */
+export const LAUNCHER_FIRE_CHANCE = 0.3;
+/** Höchstens so viele Karten auf einen Druck. */
+export const LAUNCHER_MAX = 12;
+
+/**
+ * Ein Druck auf den Kartenwerfer: meist nichts, sonst 1–12 Karten (abgeschnitten geometrisch, im Mittel etwa 3).
+ * Die echte Verteilung ist nicht veröffentlicht; Beobachtungen: oft leer, selten über 7.
+ */
+export function launcherShot(rng: Rng): number {
+  if (rng.next() >= LAUNCHER_FIRE_CHANCE) return 0;
+  let count = 1;
+  while (count < LAUNCHER_MAX && rng.next() < 2 / 3) count++;
+  return count;
+}
+
+/**
+ * Farben, die der Dreher wählen darf: bei „Farbe abwerfen“ nur Farben, die er auf der Hand hat
+ * (sonst alle), bei „Joker-Farbe ziehen“ alle vier.
+ */
+export function spinColorChoices(state: UnoState, actor: number): UnoColor[] {
+  const all = [...LIGHT_COLORS] as UnoColor[];
+  if (state.spinChoice?.field !== 'colorDiscard') return all;
+  const held = new Set(state.hands[actor]?.map((c) => getActiveFace(c, state.activeSide).color));
+  const own = all.filter((c) => held.has(c));
+  return own.length > 0 ? own : all;
+}
+
+/**
+ * Wie viele Karten nach dem Legen noch auf der Hand bleiben (für den „Eins!“-Ruf). „Alle einer Farbe
+ * abwerfen“ nimmt alle übrigen Karten seiner Farbe mit; ein Doppelzug legt eine Karte mehr.
+ */
+export function cardsLeftAfter(state: UnoState, actor: number, cardId: string, alsoCardId?: string): number {
+  const hand = state.hands[actor] ?? [];
+  const card = hand.find((c) => c.id === cardId);
+  if (!card) return hand.length;
+  const face = getActiveFace(card, state.activeSide);
+  if (face.type === 'discardAll') {
+    return hand.filter((c) => c.id !== cardId && getActiveFace(c, state.activeSide).color !== face.color).length;
+  }
+  return hand.length - (alsoCardId ? 2 : 1);
+}
+
 /** Die zweite Karte eines Doppelzugs: Option an und exakt dieselbe Karte (Farbe und Wert) wie die erste. */
 function alsoIsLegal(state: UnoState, hand: UnoCard[], card: UnoCard, alsoCardId: string | undefined): boolean {
   if (alsoCardId === undefined) return true;
   if (state.options.doublePlay !== 'on' || alsoCardId === card.id) return false;
+  // Zweimal dieselbe Hand tauschen hieße zurücktauschen – Tauschkarten gibt es daher nur einzeln.
+  if (targetKind(getActiveFace(card, state.activeSide), state.options) === 'swap') return false;
+  // Spin-Karten nur einzeln: jede verlangt ihren eigenen Dreh.
+  if (getActiveFace(card, state.activeSide).spin) return false;
+  // „Alle einer Farbe abwerfen“ nimmt die zweite gleiche Karte ohnehin mit.
+  if (getActiveFace(card, state.activeSide).type === 'discardAll') return false;
   const also = hand.find((c) => c.id === alsoCardId);
   return !!also && isIdenticalCard(also, card, state.activeSide);
 }
@@ -254,6 +349,24 @@ export function isLegal(state: UnoState, actor: Actor, move: UnoMove): boolean {
   if (!hand) return false;
   const side = state.activeSide;
   const isTurn = actor === state.turn;
+
+  // Glücksrad: erst drehen, dann ggf. wählen – vorher geht nichts anderes.
+  if (state.spinChoice) {
+    if (actor !== state.spinChoice.player) return false;
+    if (state.spinChoice.field === 'swapHands') return move.type === 'spinTarget' && targetSeats(state, actor).includes(move.target);
+    return move.type === 'spinColor' && spinColorChoices(state, actor).includes(move.color);
+  }
+  if (state.spinPending != null) return move.type === 'spin' && actor === state.spinPending;
+  if (move.type === 'spin' || move.type === 'spinColor' || move.type === 'spinTarget') return false;
+  if (move.type === 'endTurn') return isTurn && !!state.extraPlay;
+  if (state.extraPlay && isTurn && (move.type === 'draw' || move.type === 'pass')) return false;
+
+  // Farbroulette: Bis der Getroffene seine Farbe gewählt hat, geht nichts anderes.
+  if (state.rouletteVictim != null) {
+    if (move.type !== 'rouletteColor' || actor !== state.rouletteVictim) return false;
+    return (LIGHT_COLORS as readonly UnoColor[]).includes(move.color);
+  }
+  if (move.type === 'rouletteColor') return false;
 
   if (move.type === 'draw') {
     if (!isTurn) return false;
@@ -291,6 +404,7 @@ export function isLegal(state: UnoState, actor: Actor, move: UnoMove): boolean {
     const card = hand.find((c) => c.id === move.cardId);
     if (!card) return false;
     if (!isIdenticalCard(card, topCard, side)) return false;
+    if (isTargetedWild(getActiveFace(card, side))) return false;
     return alsoIsLegal(state, hand, card, move.alsoCardId);
   }
 
@@ -308,19 +422,22 @@ export function isLegal(state: UnoState, actor: Actor, move: UnoMove): boolean {
       if (!canPlayCard(card, topCard, state.activeColor, side)) return false;
     }
 
-    if (face.color === 'wild') {
+    if (face.type === 'roulette') {
+      // Beim Farbroulette wählt der Getroffene die Farbe, nicht wer die Karte legt.
+      if (move.chosenColor !== undefined) return false;
+    } else if (face.color === 'wild') {
       const validColors: readonly UnoColor[] = side === 'dark' ? DARK_COLORS : LIGHT_COLORS;
       if (!move.chosenColor || !validColors.includes(move.chosenColor)) return false;
     }
 
-    if (face.type === '7' && state.options.sevenZero === 'on') {
-      const otherSeats = state.hands
-        .map((_, idx) => idx)
-        .filter((idx) => idx !== actor && !state.eliminated[idx]);
+    if (targetKind(face, state.options)) {
+      const otherSeats = targetSeats(state, actor);
       if (otherSeats.length > 0) {
         const target = move.targetPlayer;
         if (typeof target !== 'number' || !otherSeats.includes(target)) return false;
       }
+    } else if (move.targetPlayer !== undefined) {
+      return false;
     }
 
     return true;
@@ -342,7 +459,7 @@ export function legalMoves(state: UnoState, actor: number): UnoMove[] {
     if (move.type !== 'play' && move.type !== 'jumpIn') continue;
     const card = hand.find((c) => c.id === move.cardId);
     const also = card && hand.find((c) => c.id !== card.id && isIdenticalCard(c, card, state.activeSide));
-    if (!also) continue;
+    if (!also || !alsoIsLegal(state, hand, card, also.id)) continue;
     const { callUno: _single, ...rest } = move;
     doubles.push({ ...rest, alsoCardId: also.id, ...(hand.length === 3 ? { callUno: true } : {}) });
   }
@@ -357,10 +474,19 @@ function singleMoves(state: UnoState, actor: number): UnoMove[] {
   const hand = state.hands[actor];
   const side = state.activeSide;
   const isTurn = actor === state.turn;
-  const willHaveOne = hand.length === 2;
+
+  if (state.rouletteVictim != null) {
+    return actor === state.rouletteVictim ? LIGHT_COLORS.map((color) => ({ type: 'rouletteColor' as const, color })) : [];
+  }
+  if (state.spinChoice) {
+    if (actor !== state.spinChoice.player) return [];
+    if (state.spinChoice.field === 'swapHands') return targetSeats(state, actor).map((target) => ({ type: 'spinTarget' as const, target }));
+    return spinColorChoices(state, actor).map((color) => ({ type: 'spinColor' as const, color }));
+  }
+  if (state.spinPending != null) return actor === state.spinPending ? [{ type: 'spin' }] : [];
 
   const pushPlay = (base: { cardId: string; chosenColor?: UnoColor; targetPlayer?: number }) => {
-    if (willHaveOne) {
+    if (cardsLeftAfter(state, actor, base.cardId) === 1) {
       moves.push({ type: 'play', ...base, callUno: true });
     } else {
       moves.push({ type: 'play', ...base });
@@ -371,8 +497,8 @@ function singleMoves(state: UnoState, actor: number): UnoMove[] {
   if (!isTurn) {
     if (state.options.jumpIn === 'on' && state.pendingDraw === 0 && topCard) {
       for (const card of hand) {
-        if (isIdenticalCard(card, topCard, side)) {
-          if (willHaveOne) {
+        if (isIdenticalCard(card, topCard, side) && !isTargetedWild(getActiveFace(card, side))) {
+          if (cardsLeftAfter(state, actor, card.id) === 1) {
             moves.push({ type: 'jumpIn', cardId: card.id, callUno: true });
           } else {
             moves.push({ type: 'jumpIn', cardId: card.id });
@@ -421,31 +547,27 @@ function singleMoves(state: UnoState, actor: number): UnoMove[] {
     if (canPlayCard(card, topCard, state.activeColor, side)) {
       const face = getActiveFace(card, side);
 
-      // 7er-Handtausch bei Option sevenZero
-      if (face.type === '7' && state.options.sevenZero === 'on') {
-        const otherSeats = state.hands
-          .map((_, idx) => idx)
-          .filter((idx) => idx !== actor && !state.eliminated[idx]);
-        for (const target of otherSeats) {
-          pushPlay({ cardId: card.id, targetPlayer: target });
+      // Zielkarten (7er-Handtausch, Joker-Handtausch, gezielter Joker Zieh 2): je möglichem Ziel ein Zug
+      const targets: (number | undefined)[] = targetKind(face, state.options) ? targetSeats(state, actor) : [undefined];
+      if (targets.length === 0) targets.push(undefined);
+      const colors: (UnoColor | undefined)[] =
+        face.color === 'wild' && face.type !== 'roulette' ? [...(side === 'dark' ? DARK_COLORS : LIGHT_COLORS)] : [undefined];
+      for (const col of colors) {
+        for (const target of targets) {
+          pushPlay({
+            cardId: card.id,
+            ...(col !== undefined ? { chosenColor: col } : {}),
+            ...(target !== undefined ? { targetPlayer: target } : {}),
+          });
         }
-        continue;
-      }
-
-      // Farbwahl bei Jokern
-      if (face.color === 'wild') {
-        const colors = side === 'dark' ? DARK_COLORS : LIGHT_COLORS;
-        for (const col of colors) {
-          pushPlay({ cardId: card.id, chosenColor: col });
-        }
-      } else {
-        pushPlay({ cardId: card.id });
       }
     }
   }
 
-  // 5. Nachziehen oder Passen
-  if (!state.hasDrawn) {
+  // 5. Nachziehen oder Passen (bei „Doppel-Dreh“ nach der ersten Karte: Zug beenden)
+  if (state.extraPlay) {
+    moves.push({ type: 'endTurn' });
+  } else if (!state.hasDrawn) {
     moves.push({ type: 'draw' });
   } else {
     // Nach dem Ziehen darf gepasst werden
@@ -468,7 +590,7 @@ export function applyMove(
     // Doppelzug: erst die erste Karte, dann die zweite mit derselben Wirkung noch einmal.
     // Die zweite zählt von dem Platz an weiter, den die erste zuletzt übersprungen hat.
     const { alsoCardId, callUno, ...first } = move;
-    const r1 = applyCard(state, actor, first, undefined);
+    const r1 = applyCard(state, actor, first, undefined, true);
     if (r1.state.winner !== null) return r1;
     const alive = r1.state.eliminated.filter((e) => !e).length;
     const from =
@@ -487,6 +609,8 @@ function applyCard(
   actor: number,
   move: UnoMove,
   fromSeat: number | undefined,
+  /** Erste Karte eines Doppelzugs: zählt im Doppel-Dreh schon als zwei Karten, keine weitere. */
+  partOfDouble = false,
 ): MoveResult<UnoState> {
   const next = JSON.parse(JSON.stringify(state)) as UnoState;
   const rng = new Rng(next.rng);
@@ -499,16 +623,15 @@ function applyCard(
     return { state: next, events };
   };
 
-  // Helfer: Strafkarten an einen Spieler austeilen
-  const giveCards = (target: number, count: number) => {
-    for (let i = 0; i < count; i++) {
-      const card = drawCard(next, rng);
-      if (card) next.hands[target].push(card);
-    }
-    // Mercy-Regel prüfen
+  // Mercy-Regel: Wer das Limit erreicht, scheidet aus; seine Karten kommen gemischt unter den Nachziehstapel.
+  const checkMercy = (target: number) => {
+    if (next.eliminated[target]) return;
     if (next.options.mercyLimit > 0 && next.hands[target].length >= next.options.mercyLimit) {
       next.eliminated[target] = true;
       events.push({ type: 'eliminated', player: target, reason: 'mercy' });
+      next.stock.unshift(...rng.shuffle(next.hands[target]));
+      next.hands[target] = [];
+      next.unoProtection[target] = false;
       // Gewinner prüfen, falls nur noch einer übrig ist
       const remaining = next.eliminated.map((el, i) => (el ? null : i)).filter((p) => p !== null);
       if (remaining.length === 1) {
@@ -516,6 +639,135 @@ function applyCard(
       }
     }
   };
+
+  // Helfer: Strafkarten an einen Spieler austeilen
+  const giveCards = (target: number, count: number) => {
+    for (let i = 0; i < count; i++) {
+      const card = drawCard(next, rng);
+      if (card) next.hands[target].push(card);
+    }
+    checkMercy(target);
+  };
+
+  /** Zieht für `target`, bis eine Karte `stop` erfüllt, der Stapel leer ist oder er ausscheidet. Gibt die Zahl zurück. */
+  const drawUntil = (target: number, stop: (card: UnoCard) => boolean): number => {
+    let count = 0;
+    for (;;) {
+      const card = drawCard(next, rng);
+      if (!card) break;
+      next.hands[target].push(card);
+      count++;
+      checkMercy(target);
+      if (next.eliminated[target] || stop(card)) break;
+    }
+    return count;
+  };
+
+  /**
+   * Werfer (#1038): `target` drückt `presses`-mal auf den Kartenwerfer und nimmt, was herauskommt.
+   * Mit `untilHit` drückt er weiter, bis wenigstens eine Karte kommt (Joker Dauerfeuer).
+   */
+  const press = (target: number, presses: number, untilHit = false): number => {
+    let count = 0;
+    let done = 0;
+    while (done < presses || (untilHit && count === 0 && done < 40)) {
+      done++;
+      const shot = launcherShot(rng);
+      for (let i = 0; i < shot; i++) {
+        const card = drawCard(next, rng);
+        if (card) {
+          next.hands[target].push(card);
+          count++;
+        }
+      }
+    }
+    events.push({ type: 'launcher', player: target, presses: done, count });
+    if (count > 0) events.push({ type: 'drewPenalty', player: target, count });
+    else events.push({ type: 'launcherDud', player: target });
+    checkMercy(target);
+    return count;
+  };
+  const isAttack = next.options.variant === 'attack';
+
+  // Glücksrad (#1039): drehen, dann ggf. wählen; danach ist der Nächste dran.
+  const endSpin = () => {
+    next.spinChoice = null;
+    next.hasDrawn = false;
+    if (next.winner === null) next.turn = getNextPlayer(actor, next.direction, total, next.eliminated);
+    return finish();
+  };
+  if (move.type === 'spin') {
+    const field: SpinField = SPIN_FIELDS[rng.int(SPIN_FIELDS.length)]!;
+    // Im Feld „Farbe ziehen“ entscheidet der Farbabschnitt, auf dem das Rad steht.
+    const color = field === 'colorDraw' ? LIGHT_COLORS[rng.int(LIGHT_COLORS.length)]! : undefined;
+    next.spinPending = null;
+    events.push({ type: 'spinResult', player: actor, field, ...(color ? { color } : {}) });
+    next.lastAction = { player: actor, kind: 'spin', text: `Glücksrad: ${field}` };
+    if (color) {
+      const count = drawUntil(actor, (card) => getActiveFace(card, side).color === color);
+      events.push({ type: 'drewPenalty', player: actor, count });
+      return endSpin();
+    }
+    if (field === 'doubleSpin') {
+      next.doubleSpin = true;
+      return endSpin();
+    }
+    if (field === 'swapHands' && targetSeats(next, actor).length === 0) return endSpin();
+    // Joker-Farbe ziehen, Farbe abwerfen, Handtausch: Der Dreher wählt noch (spinColor/spinTarget).
+    next.spinChoice = { player: actor, field };
+    return finish();
+  }
+  if (move.type === 'spinColor') {
+    const field = next.spinChoice?.field;
+    if (field === 'colorDiscard') {
+      const same = next.hands[actor].filter((c) => getActiveFace(c, side).color === move.color);
+      next.hands[actor] = next.hands[actor].filter((c) => getActiveFace(c, side).color !== move.color);
+      // Abgeworfenes kommt unter den Ablagestapel; die oberste Karte bleibt.
+      next.discard.unshift(...same);
+      events.push({ type: 'discardAll', player: actor, count: same.length, color: move.color });
+      next.lastAction = { player: actor, text: `${same.length} Karten abgeworfen` };
+      if (next.hands[actor].length === 0) {
+        next.winner = actor;
+        events.push({ type: 'win', winner: actor });
+      } else if (next.hands[actor].length !== 1) {
+        next.unoProtection[actor] = false;
+      }
+    } else {
+      const count = drawUntil(actor, (card) => getActiveFace(card, side).color === move.color);
+      events.push({ type: 'drewPenalty', player: actor, count });
+      next.lastAction = { player: actor, text: `${count} Karten bis ${move.color} gezogen` };
+    }
+    return endSpin();
+  }
+  if (move.type === 'spinTarget') {
+    const temp = next.hands[actor];
+    next.hands[actor] = next.hands[move.target];
+    next.hands[move.target] = temp;
+    events.push({ type: 'swapHands', player1: actor, player2: move.target });
+    next.lastAction = { player: actor, text: 'Hände getauscht', target: move.target };
+    return endSpin();
+  }
+  if (move.type === 'endTurn') {
+    next.extraPlay = false;
+    next.hasDrawn = false;
+    next.turn = getNextPlayer(actor, next.direction, total, next.eliminated);
+    next.lastAction = { player: actor, text: 'Zug beendet' };
+    return finish();
+  }
+
+  // Farbroulette: Der Getroffene hat seine Farbe gewählt und zieht, bis sie kommt; dann ist der Nächste dran.
+  if (move.type === 'rouletteColor') {
+    const victim = actor;
+    next.rouletteVictim = null;
+    next.activeColor = move.color;
+    const drawnCount = drawUntil(victim, (card) => getActiveFace(card, side).color === move.color);
+    events.push({ type: 'roulette', victim, drawnCount, color: move.color });
+    events.push({ type: 'drewPenalty', player: victim, count: drawnCount });
+    next.lastAction = { player: victim, text: `Farbroulette: ${drawnCount} Karten bis ${move.color}` };
+    next.hasDrawn = false;
+    next.turn = getNextPlayer(victim, next.direction, total, next.eliminated);
+    return finish();
+  }
 
   // 0. Eigenen „Eins!“-Ruf nachträglich abgeben (auch außer der Reihe).
   if (move.type === 'callUno') {
@@ -531,7 +783,8 @@ function applyCard(
   if (move.type === 'catchUno') {
     const target = move.target;
     if (next.hands[target].length === 1 && !next.unoProtection[target]) {
-      giveCards(target, 2);
+      if (isAttack) press(target, 2);
+      else giveCards(target, 2);
       next.unoProtection[target] = true; // Jetzt geschützt
       events.push({ type: 'caughtUno', actor, target });
       next.lastAction = {
@@ -544,6 +797,20 @@ function applyCard(
   }
 
   // 2. Nachziehen (draw)
+  if (move.type === 'draw' && isAttack) {
+    // Werfer: einmal drücken (bei ausstehender Strafe entsprechend oft); danach ist der Zug immer zu Ende.
+    const presses = Math.max(1, next.pendingDraw);
+    const count = press(actor, presses);
+    next.pendingDraw = 0;
+    next.hasDrawn = false;
+    next.lastAction = {
+      player: actor,
+      kind: 'launcher',
+      text: count === 0 ? `${presses} × gedrückt – nichts!` : `${presses} × gedrückt – ${count} Karten`,
+    };
+    next.turn = getNextPlayer(actor, next.direction, total, next.eliminated);
+    return finish();
+  }
   if (move.type === 'draw') {
     // Falls ein Strafstapel aktiv ist (z. B. +2, +4)
     if (next.pendingDraw > 0) {
@@ -557,6 +824,24 @@ function applyCard(
       next.pendingDraw = 0;
       next.hasDrawn = false;
       next.turn = getNextPlayer(actor, next.direction, total, next.eliminated);
+      return finish();
+    }
+
+    // Ziehen bis passend (Keine Gnade): so lange ziehen, bis eine Karte gelegt werden kann.
+    if (next.options.drawRule === 'untilMatch') {
+      const top = next.discard[next.discard.length - 1];
+      const fits = (c: UnoCard) => !!top && canPlayCard(c, top, next.activeColor, side);
+      const drawnCount = drawUntil(actor, fits);
+      const last = next.hands[actor][next.hands[actor].length - 1];
+      for (let i = 0; i < drawnCount; i++) events.push({ type: 'drewCard', player: actor });
+      next.lastAction = { player: actor, text: drawnCount === 1 ? 'Karte gezogen' : `${drawnCount} Karten gezogen` };
+      if (next.winner !== null) return finish();
+      if (!next.eliminated[actor] && drawnCount > 0 && last && fits(last)) {
+        next.hasDrawn = true;
+      } else {
+        next.hasDrawn = false;
+        next.turn = getNextPlayer(actor, next.direction, total, next.eliminated);
+      }
       return finish();
     }
 
@@ -581,7 +866,7 @@ function applyCard(
         next.turn = getNextPlayer(actor, next.direction, total, next.eliminated);
       }
     } else {
-      // untilMatch / upToThree
+      // upToThree (nicht wählbar): wie eine Karte, gelegt werden darf nur eine passende
       const top = next.discard[next.discard.length - 1];
       if (card && canPlayCard(card, top, next.activeColor, side)) {
         next.hasDrawn = true;
@@ -612,6 +897,11 @@ function applyCard(
     const [card] = next.hands[actor].splice(cardIndex, 1);
     next.discard.push(card);
     const face = getActiveFace(card, side);
+    // Glücksrad: War das schon die zweite Karte im „Doppel-Dreh“? Eine Spin-Karte beendet den Doppel-Dreh.
+    const wasExtra = !!next.extraPlay && move.type === 'play';
+    next.extraPlay = false;
+    const isSpinCard = next.options.variant === 'spin' && !!face.spin;
+    if (isSpinCard) next.doubleSpin = false;
 
     events.push({
       type: 'cardPlayed',
@@ -619,6 +909,16 @@ function applyCard(
       card,
       jumpIn: move.type === 'jumpIn',
     });
+
+    // Alle einer Farbe abwerfen: die übrigen Karten dieser Farbe wandern unter die gelegte Karte.
+    if (face.type === 'discardAll') {
+      const same = next.hands[actor].filter((c) => getActiveFace(c, side).color === face.color);
+      if (same.length > 0) {
+        next.hands[actor] = next.hands[actor].filter((c) => getActiveFace(c, side).color !== face.color);
+        next.discard.splice(next.discard.length - 1, 0, ...same);
+        events.push({ type: 'discardAll', player: actor, count: same.length, color: face.color });
+      }
+    }
 
     next.lastAction = {
       player: actor,
@@ -703,6 +1003,7 @@ function applyCard(
         }
         break;
 
+      case 'draw4':
       case 'wildDraw4':
         if (next.options.stacking !== 'off') {
           next.pendingDraw += 4;
@@ -740,7 +1041,6 @@ function applyCard(
         }
         break;
 
-      case 'draw6':
       case 'wildDraw6':
         if (next.options.stacking !== 'off') {
           next.pendingDraw += 6;
@@ -752,7 +1052,6 @@ function applyCard(
         }
         break;
 
-      case 'draw10':
       case 'wildDraw10':
         if (next.options.stacking !== 'off') {
           next.pendingDraw += 10;
@@ -778,7 +1077,15 @@ function applyCard(
         events.push({ type: 'flip', side: next.activeSide });
         break;
 
-      case 'roulette':
+      case 'roulette': {
+        // Farbroulette (Keine Gnade): Der Nächste wählt gleich die Farbe (Zug `rouletteColor`) und zieht dann.
+        const victim = getNextPlayer(actor, next.direction, total, next.eliminated, 1);
+        next.rouletteVictim = victim;
+        events.push({ type: 'rouletteStart', victim });
+        stepCount = 0;
+        break;
+      }
+
       case 'wildDrawColor': {
         // Nächster Spieler muss so lange ziehen, bis er die gewählte Farbe zieht
         const victim = getNextPlayer(actor, next.direction, total, next.eliminated, 1);
@@ -797,8 +1104,56 @@ function applyCard(
         break;
       }
 
+      case 'hit2':
+        // Drück 2 Mal: der Nächste drückt zweimal (gestapelt: wer nicht weiterlegt, drückt alle auf einmal)
+        if (next.options.stacking !== 'off') {
+          next.pendingDraw += 2;
+        } else {
+          const victim = getNextPlayer(actor, next.direction, total, next.eliminated, 1);
+          press(victim, 2);
+          next.lastAction = { ...next.lastAction!, kind: 'launcher' };
+          turnFrom = victim;
+          stepCount = 1;
+        }
+        break;
+
+      case 'wildAllHit':
+        // Joker Alle drücken: alle anderen drücken je einmal, danach geht es normal weiter.
+        for (let i = 1; i < total; i++) {
+          const seat = (actor + i) % total;
+          if (!next.eliminated[seat]) press(seat, 1);
+        }
+        next.lastAction = { ...next.lastAction!, kind: 'launcher' };
+        break;
+
+      case 'wildHitFire': {
+        // Joker Dauerfeuer: der Nächste drückt, bis wirklich Karten kommen, und setzt aus.
+        const victim = getNextPlayer(actor, next.direction, total, next.eliminated, 1);
+        press(victim, 1, true);
+        next.lastAction = { ...next.lastAction!, kind: 'launcher' };
+        turnFrom = victim;
+        stepCount = 1;
+        break;
+      }
+
+      case 'wildTargetDraw2':
+        // Der gewählte Spieler zieht 2 Karten; danach geht es normal weiter (kein Aussetzen, nicht stapelbar).
+        if (move.type === 'play' && move.targetPlayer !== undefined && !next.eliminated[move.targetPlayer]) {
+          giveCards(move.targetPlayer, 2);
+          events.push({ type: 'drewPenalty', player: move.targetPlayer, count: 2 });
+          if (next.winner !== null) return finish();
+        }
+        break;
+
+      case 'wildSwap':
+      case 'tradeHands':
       case '7':
-        if (move.type === 'play' && next.options.sevenZero === 'on' && move.targetPlayer !== undefined && !next.eliminated[move.targetPlayer]) {
+        if (
+          move.type === 'play' &&
+          (face.type !== '7' || next.options.sevenZero === 'on') &&
+          move.targetPlayer !== undefined &&
+          !next.eliminated[move.targetPlayer]
+        ) {
           const target = move.targetPlayer;
           const temp = next.hands[actor];
           next.hands[actor] = next.hands[target];
@@ -823,6 +1178,30 @@ function applyCard(
 
       default:
         break;
+    }
+
+    if (isSpinCard && next.winner === null) {
+      // Spin-Karte: Wer sie gelegt hat, dreht jetzt am Rad (Zug `spin`).
+      next.spinPending = actor;
+      next.turn = actor;
+      return finish();
+    }
+    if (
+      next.doubleSpin &&
+      !wasExtra &&
+      move.type === 'play' &&
+      fromSeat === undefined &&
+      !partOfDouble &&
+      stepCount === 1 &&
+      turnFrom === actor &&
+      next.pendingDraw === 0 &&
+      next.rouletteVictim == null &&
+      next.hands[actor].length > 0
+    ) {
+      // Doppel-Dreh: noch eine zweite Karte legen oder den Zug beenden (Zug `endTurn`).
+      next.extraPlay = true;
+      next.hasDrawn = false;
+      return finish();
     }
 
     if (move.type === 'jumpIn') {
@@ -861,6 +1240,12 @@ export function sampleHidden(view: UnoState, seat: number | 'spectator', rng: Rn
       break;
     case 'all-wild':
       fullDeck = buildAllWildDeck();
+      break;
+    case 'attack':
+      fullDeck = buildAttackDeck();
+      break;
+    case 'spin':
+      fullDeck = buildSpinDeck();
       break;
     case 'junior':
       fullDeck = buildJuniorDeck();

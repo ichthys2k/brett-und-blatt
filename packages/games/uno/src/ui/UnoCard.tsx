@@ -55,19 +55,28 @@ function formatCardSymbol(face: CardFace, mathExpr: string | null): { center: Re
     case 'draw2':
     case 'wildTargetDraw2':
       return { center: <span className="text-3xl font-black">+2</span>, corner: '+2' };
+    case 'draw4':
     case 'wildDraw4':
     case 'wildReverseDraw4':
       return { center: <span className="text-3xl font-black">+4</span>, corner: '+4' };
     case 'flipDraw5':
       return { center: <span className="text-3xl font-black">+5</span>, corner: '+5' };
-    case 'draw6':
     case 'wildDraw6':
       return { center: <span className="text-3xl font-black">+6</span>, corner: '+6' };
-    case 'draw10':
     case 'wildDraw10':
       return { center: <span className="text-2xl font-black">+10</span>, corner: '+10' };
     case 'flip':
       return { center: <span className="text-3xl font-black">↻</span>, corner: '↻' };
+    case 'hit2':
+      return { center: <span className="text-2xl font-black">💥2</span>, corner: '💥2' };
+    case 'tradeHands':
+      return { center: <span className="text-3xl font-black">⇆</span>, corner: '⇆' };
+    case 'wildAllHit':
+      return { center: <span className="text-2xl font-black">💥∀</span>, corner: '💥∀' };
+    case 'wildHitFire':
+      return { center: <span className="text-3xl">🔥</span>, corner: '🔥' };
+    case 'discardAll':
+      return { center: <span className="text-2xl font-black tracking-tighter">▤▤</span>, corner: '▤' };
     case 'roulette':
       return { center: <span className="text-3xl">🎯</span>, corner: '🎯' };
     case 'wildSwap':
@@ -151,7 +160,7 @@ export const UnoCardView: React.FC<UnoCardViewProps> = ({
         sizeClasses
       } ${highlight ? 'ring-2 ring-yellow-400 -translate-y-2 shadow-xl cursor-pointer hover:brightness-110' : ''} ${
         selected ? 'ring-4 ring-white -translate-y-3' : ''
-      } ${disabled ? 'opacity-70 cursor-default' : 'active:scale-95'} ${className}`}
+      } ${disabled ? 'opacity-70 cursor-default' : 'active:scale-95'} ${face.spin ? 'uno-card-spin' : ''} ${className}`}
       style={{
         backgroundColor: isWild ? '#18181b' : colorInfo.bg,
         borderColor: isWild ? '#a1a1aa' : '#ffffff44',
@@ -166,6 +175,9 @@ export const UnoCardView: React.FC<UnoCardViewProps> = ({
       <div className="absolute inset-2 sm:inset-3 rounded-full bg-white/20 -rotate-12 flex items-center justify-center shadow-inner overflow-hidden border border-white/30 text-white drop-shadow">
         <div className="rotate-12 flex items-center justify-center">{symbols.center}</div>
       </div>
+
+      {/* Spin-Karte (Glücksrad): kleines Rad in der Ecke */}
+      {face.spin && <span className="uno-spin-badge" aria-hidden="true" />}
 
       {/* Untere rechte Ecke */}
       <div className="text-right font-black leading-none drop-shadow-sm text-white rotate-180">{symbols.corner}</div>

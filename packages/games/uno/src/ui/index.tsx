@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SeatRing, seatRingPosition, CardFan, dragTilt, useCallDeadline, useElementSize, usePointerDrag, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
-import { getActiveFace } from '../rules';
+import { cardsLeftAfter, getActiveFace, targetKind, targetSeats } from '../rules';
 import { DARK_COLORS, LIGHT_COLORS, type UnoCard, type UnoColor, type UnoMove, type UnoState } from '../types';
 import './styles.css';
 import { describeMove } from '../describe';
 import { UnoCardView } from './UnoCard';
+import { LauncherDevice } from './Launcher';
+import { WheelMini } from './Wheel';
+import { withSpectacle } from './Spectacle';
 import { unoCardDescription } from '../cardDescription';
 import { applyManualOrder, moveBefore, sortHand, type HandSort } from '../handOrder';
 
@@ -91,7 +94,8 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
   handOnly,
 }) => {
   const [selectedWildCard, setSelectedWildCard] = useState<UnoCard | null>(null);
-  const [selectedSevenCard, setSelectedSevenCard] = useState<UnoCard | null>(null);
+  /** Karte, für die noch ein Zielspieler fehlt (7er- oder Joker-Handtausch, gezielter Joker Zieh 2), ggf. mit Wunschfarbe. */
+  const [targetPick, setTargetPick] = useState<{ card: UnoCard; chosenColor?: UnoColor } | null>(null);
   // Doppelzug: Frage „eine oder beide?“ und die gewählte zweite Karte für Farb- und Tauschwahl.
   const [doubleOffer, setDoubleOffer] = useState<{ card: UnoCard; also: string } | null>(null);
   const [pendingAlso, setPendingAlso] = useState<string | null>(null);
@@ -128,6 +132,8 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
   const isActor = activeSeat !== null && activeSeat === actor;
   const side = state.activeSide;
   const isDark = side === 'dark';
+  const isAttack = state.options.variant === 'attack';
+  const isSpin = state.options.variant === 'spin';
 
   // Karten auf der Hand des Spielers
   const dealtHand: UnoCard[] = actor !== null ? state.hands[actor] ?? [] : [];
@@ -183,6 +189,9 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
 
   // Kann der Spieler ziehen?
   const canDraw = moves.some((m) => m.type === 'draw');
+  const canSpin = moves.some((m) => m.type === 'spin');
+  const canEndTurn = moves.some((m) => m.type === 'endTurn');
+  const spinChoice = state.spinChoice && state.spinChoice.player === actor && moves.some((m) => m.type === 'spinColor' || m.type === 'spinTarget') ? state.spinChoice : null;
   // Kann der Spieler passen?
   const canPass = moves.some((m) => m.type === 'pass');
 
@@ -242,19 +251,17 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
 
     const face = getActiveFace(card, side);
 
-    // Farbwahl bei Joker erforderlich
-    if (face.color === 'wild') {
+    // Farbwahl bei Joker erforderlich (nicht beim Farbroulette: dort wählt der Getroffene)
+    if (face.color === 'wild' && face.type !== 'roulette') {
       setSelectedWildCard(card);
       return;
     }
 
     // 7er-Handtausch bei Option sevenZero
-    if (face.type === '7' && state.options.sevenZero === 'on') {
-      const otherSeats = state.hands
-        .map((_, idx) => idx)
-        .filter((idx) => idx !== actor && !state.eliminated[idx]);
+    if (targetKind(face, state.options)) {
+      const otherSeats = targetSeats(state, actor);
       if (otherSeats.length === 1) {
-        const willHaveOne = myHand.length - (also ? 2 : 1) === 1;
+        const willHaveOne = actor !== null && cardsLeftAfter(state, actor, card.id, also ?? undefined) === 1;
         onMove({
           type: 'play',
           cardId: card.id,
@@ -264,14 +271,14 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
         });
         setCallUnoToggled(false);
       } else if (otherSeats.length > 1) {
-        setSelectedSevenCard(card);
+        setTargetPick({ card });
       }
       return;
     }
 
     // Reguläres Legen oder Jump-In
     const moveType = isActor ? 'play' : 'jumpIn';
-    const willHaveOne = myHand.length - (also ? 2 : 1) === 1;
+    const willHaveOne = actor !== null && cardsLeftAfter(state, actor, card.id, also ?? undefined) === 1;
     onMove({
       type: moveType,
       cardId: card.id,
@@ -485,7 +492,21 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
   // Farbwahl bestätigen
   const handleColorSelect = (chosenColor: UnoColor) => {
     if (!selectedWildCard) return;
-    const willHaveOne = myHand.length - (pendingAlso ? 2 : 1) === 1;
+    // Gezielte Joker brauchen danach noch ein Ziel (bei nur einem Gegner steht es fest).
+    if (isActor && targetKind(getActiveFace(selectedWildCard, side), state.options)) {
+      const otherSeats = targetSeats(state, actor);
+      if (otherSeats.length > 1) {
+        setTargetPick({ card: selectedWildCard, chosenColor });
+        setSelectedWildCard(null);
+        return;
+      }
+      if (otherSeats.length === 1) {
+        handleTargetSelect(otherSeats[0], { card: selectedWildCard, chosenColor });
+        setSelectedWildCard(null);
+        return;
+      }
+    }
+    const willHaveOne = actor !== null && cardsLeftAfter(state, actor, selectedWildCard.id, pendingAlso ?? undefined) === 1;
     onMove({
       type: isActor ? 'play' : 'jumpIn',
       cardId: selectedWildCard.id,
@@ -498,24 +519,29 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
     setCallUnoToggled(false);
   };
 
-  // 7er-Tauschziel bestätigen
-  const handleSevenTargetSelect = (targetPlayer: number) => {
-    if (!selectedSevenCard) return;
-    const willHaveOne = myHand.length - (pendingAlso ? 2 : 1) === 1;
+  // Zielspieler bestätigen (7er- oder Joker-Handtausch, gezielter Joker Zieh 2)
+  function handleTargetSelect(targetPlayer: number, pick = targetPick) {
+    if (!pick) return;
+    const willHaveOne = actor !== null && cardsLeftAfter(state, actor, pick.card.id, pendingAlso ?? undefined) === 1;
     onMove({
       type: 'play',
-      cardId: selectedSevenCard.id,
+      cardId: pick.card.id,
       ...(pendingAlso ? { alsoCardId: pendingAlso } : {}),
+      ...(pick.chosenColor ? { chosenColor: pick.chosenColor } : {}),
       targetPlayer,
       ...(willHaveOne ? { callUno: callUnoToggled } : {}),
     });
-    setSelectedSevenCard(null);
+    setTargetPick(null);
     setPendingAlso(null);
     setCallUnoToggled(false);
   };
 
 
   const availableColors = isDark ? DARK_COLORS : LIGHT_COLORS;
+  const targetTitle =
+    targetPick && targetKind(getActiveFace(targetPick.card, side), state.options) === 'draw2'
+      ? 'Wer zieht 2 Karten?'
+      : 'Mit wem Handkarten tauschen?';
 
   const colorLabels: Record<UnoColor, string> = {
     red: 'Rot',
@@ -593,7 +619,23 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
         {/* Richtungsring */}
         <div className={`uno-direction-ring ${state.direction === -1 ? 'reverse' : ''}`} />
 
-        {/* Nachziehstapel */}
+        {/* Nachziehstapel – beim Werfer das Gerät, auf das man drückt (#1038) */}
+        {isAttack ? (
+          <div ref={deckRef} className="flex flex-col items-center gap-1">
+            <button
+              type="button"
+              className="uno-launcher-press"
+              disabled={!canDraw || !isActor}
+              onClick={() => onMove({ type: 'draw' })}
+              aria-label={state.pendingDraw > 0 ? `${state.pendingDraw} × auf den Werfer drücken` : 'Auf den Werfer drücken'}
+            >
+              <LauncherDevice size={tight ? 'sm' : 'md'} state={canDraw && isActor ? 'ready' : 'idle'} />
+            </button>
+            <span className="text-xs font-semibold text-zinc-400">
+              {canDraw && isActor ? (state.pendingDraw > 0 ? `${state.pendingDraw} × drücken!` : 'Drücken?') : `Werfer (${state.stock.length})`}
+            </span>
+          </div>
+        ) : (
         <div ref={deckRef} className="flex flex-col items-center gap-1">
           <UnoCardView
             isBack
@@ -612,6 +654,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
               : `${state.stock.length} Stapel`}
           </span>
         </div>
+        )}
 
         {/* Ablagestapel mit Drop-Zone */}
         <div
@@ -640,10 +683,33 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
           </div>
         </div>
 
+        {/* Glücksrad (#1039): kleines Rad, auf dem gedreht wird, wenn eine Spin-Karte liegt */}
+        {isSpin && (
+          <div className="flex flex-col items-center gap-1">
+            <button
+              type="button"
+              className="uno-wheel-press"
+              disabled={!canSpin}
+              onClick={() => onMove({ type: 'spin' })}
+              aria-label={canSpin ? 'Am Glücksrad drehen' : 'Glücksrad'}
+            >
+              <WheelMini spinning={canSpin} />
+              <span className="text-xs">
+                {canSpin
+                  ? 'Drehen!'
+                  : state.spinPending != null
+                    ? `${seatNames[state.spinPending] ?? `Spieler ${state.spinPending + 1}`} dreht …`
+                    : 'Glücksrad'}
+              </span>
+            </button>
+          </div>
+        )}
+        {isSpin && state.doubleSpin && <div className="uno-double-spin">2× Doppel-Dreh: zwei Karten je Zug</div>}
+
         {/* Ausstehende Strafkartenanzeige */}
         {state.pendingDraw > 0 && (
           <div className="absolute -bottom-8 px-4 py-1 rounded-full bg-red-600 text-white font-black text-sm tracking-wide shadow-lg animate-pulse">
-            ⚠️ +{state.pendingDraw} Strafkarten ausstehend!
+            {isAttack ? `⚠️ ${state.pendingDraw} × Werfer ausstehend!` : `⚠️ +${state.pendingDraw} Strafkarten ausstehend!`}
           </div>
         )}
       </div>
@@ -657,7 +723,15 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
       <div ref={handRef} className="uno-own w-full flex flex-col items-center gap-2">
         {/* Aktionsleiste (Ziehen / Passen / "EINS!"-Button) */}
         <div className="flex items-center justify-between w-full px-4 max-w-lg min-h-10">
-          {canPass && isActor ? (
+          {canEndTurn && isActor ? (
+            <button
+              type="button"
+              onClick={() => onMove({ type: 'endTurn' })}
+              className="px-4 py-1.5 rounded-lg bg-zinc-700 text-white hover:bg-zinc-600 text-sm font-bold shadow active:scale-95 cursor-pointer bub-game-button"
+            >
+              Zug beenden (keine 2. Karte)
+            </button>
+          ) : canPass && isActor ? (
             <button
               type="button"
               onClick={() => onMove({ type: 'pass' })}
@@ -675,7 +749,13 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
                   : 'bg-zinc-700 text-white hover:bg-zinc-600'
               } bub-game-button`}
             >
-              {state.pendingDraw > 0 ? `+${state.pendingDraw} Strafkarten ziehen` : 'Karte ziehen'}
+              {isAttack
+                ? state.pendingDraw > 0
+                  ? `${state.pendingDraw} × auf den Werfer drücken`
+                  : 'Auf den Werfer drücken'
+                : state.pendingDraw > 0
+                  ? `+${state.pendingDraw} Strafkarten ziehen`
+                  : 'Karte ziehen'}
             </button>
           ) : (
             <div />
@@ -987,11 +1067,83 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
         </div>
       )}
 
-      {/* 5. 7er-Handtausch Modal */}
-      {selectedSevenCard && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-label="Mit wem Handkarten tauschen?">
+      {/* 7. Glücksrad: nach dem Dreh Farbe oder Mitspieler wählen */}
+      {spinChoice && spinChoice.field !== 'swapHands' && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-label="Glücksrad: Farbe wählen">
           <div className="bg-zinc-900 border border-white/20 p-6 rounded-2xl shadow-2xl flex flex-col items-center gap-4 max-w-xs w-full text-center">
-            <h3 className="text-lg font-extrabold text-white">Mit wem Handkarten tauschen?</h3>
+            <h3 className="text-lg font-extrabold text-white">
+              {spinChoice.field === 'colorDiscard' ? '▤ Welche Farbe abwerfen?' : '★ Bis zu welcher Farbe ziehen?'}
+            </h3>
+            <div className="grid grid-cols-2 gap-3 w-full">
+              {moves
+                .filter((m): m is Extract<UnoMove, { type: 'spinColor' }> => m.type === 'spinColor')
+                .map((m) => (
+                  <button
+                    key={m.color}
+                    type="button"
+                    onClick={() => onMove(m)}
+                    className="py-3 rounded-xl font-black text-white shadow-lg transition-transform hover:scale-105 active:scale-95 cursor-pointer border border-white/30"
+                    style={{ backgroundColor: colorHex[m.color] }}
+                  >
+                    {colorLabels[m.color]}
+                    {spinChoice.field === 'colorDiscard' ? ` (${myHand.filter((c) => getActiveFace(c, side).color === m.color).length})` : ''}
+                  </button>
+                ))}
+            </div>
+          </div>
+        </div>
+      )}
+      {spinChoice && spinChoice.field === 'swapHands' && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-label="Glücksrad: Mit wem Handkarten tauschen?">
+          <div className="bg-zinc-900 border border-white/20 p-6 rounded-2xl shadow-2xl flex flex-col items-center gap-4 max-w-xs w-full text-center">
+            <h3 className="text-lg font-extrabold text-white">⇆ Mit wem Handkarten tauschen?</h3>
+            <div className="flex flex-col gap-2 w-full">
+              {moves
+                .filter((m): m is Extract<UnoMove, { type: 'spinTarget' }> => m.type === 'spinTarget')
+                .map((m) => (
+                  <button
+                    key={m.target}
+                    type="button"
+                    onClick={() => onMove(m)}
+                    className="py-2.5 px-4 rounded-xl font-bold text-white bg-zinc-800 hover:bg-zinc-700 active:scale-95 transition-all flex items-center justify-between border border-white/20 cursor-pointer"
+                  >
+                    <span>{seatNames[m.target] ?? `Spieler ${m.target + 1}`}</span>
+                    <span className="text-xs text-zinc-400 font-normal">{state.hands[m.target]?.length ?? 0} Karten</span>
+                  </button>
+                ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 6. Farbroulette (Keine Gnade): Der Getroffene wählt die Farbe, bis zu der er zieht. */}
+      {state.rouletteVictim != null && state.rouletteVictim === actor && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-label="Farbroulette: Farbe wählen">
+          <div className="bg-zinc-900 border border-white/20 p-6 rounded-2xl shadow-2xl flex flex-col items-center gap-4 max-w-xs w-full text-center">
+            <h3 className="text-lg font-extrabold text-white">🎯 Farbroulette!</h3>
+            <p className="text-sm text-zinc-300">Wähle eine Farbe – du ziehst, bis sie kommt.</p>
+            <div className="grid grid-cols-2 gap-3 w-full">
+              {LIGHT_COLORS.map((color) => (
+                <button
+                  key={color}
+                  type="button"
+                  onClick={() => onMove({ type: 'rouletteColor', color })}
+                  className="py-3 rounded-xl font-black text-white shadow-lg transition-transform hover:scale-105 active:scale-95 cursor-pointer border border-white/30"
+                  style={{ backgroundColor: colorHex[color] }}
+                >
+                  {colorLabels[color]}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 5. Zielwahl: Handtausch (7, Joker) oder gezielter Joker Zieh 2 */}
+      {targetPick && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-label={targetTitle}>
+          <div className="bg-zinc-900 border border-white/20 p-6 rounded-2xl shadow-2xl flex flex-col items-center gap-4 max-w-xs w-full text-center">
+            <h3 className="text-lg font-extrabold text-white">{targetTitle}</h3>
             <div className="flex flex-col gap-2 w-full">
               {state.hands
                 .map((hand, idx) => ({ hand, idx }))
@@ -1000,7 +1152,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
                   <button
                     key={idx}
                     type="button"
-                    onClick={() => handleSevenTargetSelect(idx)}
+                    onClick={() => handleTargetSelect(idx)}
                     className="py-2.5 px-4 rounded-xl font-bold text-white bg-zinc-800 hover:bg-zinc-700 active:scale-95 transition-all flex items-center justify-between border border-white/20 cursor-pointer"
                   >
                     <span>{seatNames[idx] ?? `Spieler ${idx + 1}`}</span>
@@ -1010,7 +1162,10 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
             </div>
             <button
               type="button"
-              onClick={() => setSelectedSevenCard(null)}
+              onClick={() => {
+                setTargetPick(null);
+                setPendingAlso(null);
+              }}
               className="text-xs text-zinc-400 hover:text-white mt-1 cursor-pointer"
             >
               Abbrechen
@@ -1024,7 +1179,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
 
 export const gameUi: GameUi<UnoState, UnoMove> = {
   handView: true,
-  Board: UnoBoard,
+  Board: withSpectacle(UnoBoard),
   seatsAround: true,
   SeatSymbol: ({ className }) => <span className={className}>🃏</span>,
   seatLabel: (seat) => `Spieler ${Number(seat) + 1}`,
@@ -1035,6 +1190,9 @@ export const gameUi: GameUi<UnoState, UnoMove> = {
   },
   sounds: {
     cardPlayed: 'karte-legen',
+    launcher: 'wuerfelbecher-schuetteln',
+    launcherDud: 'wasser',
+    spinResult: 'wuerfeln',
     drewCard: 'karte-ziehen',
     drewPenalty: 'strafe-ziehen',
     calledUno: 'ruf-eins',

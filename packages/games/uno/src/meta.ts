@@ -9,7 +9,7 @@ export const meta: GameInfo = {
   modes: ['solo', 'hotseat', 'online'],
   patterns: ['hidden'],
   hiddenInformation: true,
-  ruleVersion: 1,
+  ruleVersion: 2,
   howToPlay: [
     'Lege reihum eine Karte ab, die in Farbe oder Zahl/Symbol zur obersten Karte passt.',
     'Aktionskarten zwingen zum Aussetzen, kehren die Spielrichtung um oder lassen den Nächsten Karten ziehen.',
