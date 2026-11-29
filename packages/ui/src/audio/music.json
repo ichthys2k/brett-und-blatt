@@ -44,6 +44,15 @@
     { "id": "weihnacht-17-adventskranz", "title": "Adventskranz", "file": "weihnacht-17-adventskranz.mp3", "playlist": "weihnachtsbaeckerei" },
     { "id": "weihnacht-18-neujahrsbrezel", "title": "Neujahrsbrezel", "file": "weihnacht-18-neujahrsbrezel.mp3", "playlist": "weihnachtsbaeckerei" },
     { "id": "weihnacht-19-mehl-auf-der-nase", "title": "Mehl auf der Nase", "file": "weihnacht-19-mehl-auf-der-nase.mp3", "playlist": "weihnachtsbaeckerei" },
-    { "id": "weihnacht-20-der-dorfplatz-im-schnee", "title": "Der Dorfplatz im Schnee", "file": "weihnacht-20-der-dorfplatz-im-schnee.mp3", "playlist": "weihnachtsbaeckerei" }
+    { "id": "weihnacht-20-der-dorfplatz-im-schnee", "title": "Der Dorfplatz im Schnee", "file": "weihnacht-20-der-dorfplatz-im-schnee.mp3", "playlist": "weihnachtsbaeckerei" },
+    { "id": "weihnacht-09-glocken-von-bethlehem", "title": "Glocken von Bethlehem", "file": "weihnacht-09-glocken-von-bethlehem.mp3", "playlist": "weihnachtsbaeckerei" },
+    { "id": "weihnacht-10-nacht-der-hirten", "title": "Nacht der Hirten", "file": "weihnacht-10-nacht-der-hirten.mp3", "playlist": "weihnachtsbaeckerei" },
+    { "id": "weihnacht-11-lebkuchenduft", "title": "Lebkuchenduft", "file": "weihnacht-11-lebkuchenduft.mp3", "playlist": "weihnachtsbaeckerei" },
+    { "id": "weihnacht-12-plaetzchen-im-ofen", "title": "Plätzchen im Ofen", "file": "weihnacht-12-plaetzchen-im-ofen.mp3", "playlist": "weihnachtsbaeckerei" },
+    { "id": "weihnacht-13-die-weihnachtsbaeckerei-von-brezelbach", "title": "Die Weihnachtsbäckerei von Brezelbach", "file": "weihnacht-13-die-weihnachtsbaeckerei-von-brezelbach.mp3", "playlist": "weihnachtsbaeckerei" },
+    { "id": "weihnacht-01-der-stern-ueber-dem-stall", "title": "Der Stern über dem Stall", "file": "weihnacht-01-der-stern-ueber-dem-stall.mp3", "playlist": "weihnachtsbaeckerei" },
+    { "id": "weihnacht-02-herbergssuche", "title": "Herbergssuche", "file": "weihnacht-02-herbergssuche.mp3", "playlist": "weihnachtsbaeckerei" },
+    { "id": "weihnacht-03-fuerchtet-euch-nicht", "title": "Fürchtet euch nicht", "file": "weihnacht-03-fuerchtet-euch-nicht.mp3", "playlist": "weihnachtsbaeckerei" },
+    { "id": "weihnacht-08-die-sternsinger", "title": "Die Sternsinger", "file": "weihnacht-08-die-sternsinger.mp3", "playlist": "weihnachtsbaeckerei" }
   ]
 }
