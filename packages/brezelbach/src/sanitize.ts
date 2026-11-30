@@ -1,4 +1,5 @@
 import { GUILDS, isBuildingId, type BuildingId, type GuildId } from './buildings';
+import { GUILD_DAY_MAX_AHEAD_MS } from './guildDays';
 import { isUpgradeId } from './upgrades';
 import { MAX_ERA } from './rights';
 import { TREAT_BITS } from './treats';
@@ -63,7 +64,9 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
   }
   if (isRecord(raw.guildUntil)) {
     const until: Partial<Record<GuildId, number>> = {};
-    for (const g of GUILDS) if (amount(raw.guildUntil[g.id]) > 0) until[g.id] = amount(raw.guildUntil[g.id]);
+    // Ein Zunfttag reicht nie weiter als 4 Std. in die Zukunft (Obergrenze plus Privileg); alles Spätere stammt von einer falschen Geräteuhr.
+    const latest = Date.now() + GUILD_DAY_MAX_AHEAD_MS + 2 * 3600_000;
+    for (const g of GUILDS) if (amount(raw.guildUntil[g.id]) > 0) until[g.id] = Math.min(amount(raw.guildUntil[g.id]), latest);
     if (Object.keys(until).length > 0) ledger.guildUntil = until;
   }
   if (isRecord(raw.sourdough)) {

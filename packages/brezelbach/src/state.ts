@@ -455,7 +455,9 @@ export function guildDayUntil(state: BrezelbachState, guild: GuildId): number {
  */
 export function production(state: BrezelbachState, now?: number): number {
   const perGuild = guildProduction(state);
-  const sum = GUILDS.reduce((total, g) => total + perGuild[g.id] * (now !== undefined && guildDayUntil(state, g.id) > now ? GUILD_DAY_FACTOR : 1), 0);
+  // Im Fasching backt der Hof (Narrenhof) immer doppelt, auch ohne Zunfttag.
+  const faschingHof = now !== undefined && festDay('fasching', new Date(now)) !== null;
+  const sum = GUILDS.reduce((total, g) => total + perGuild[g.id] * (now !== undefined && (guildDayUntil(state, g.id) > now || (faschingHof && g.id === 'court')) ? GUILD_DAY_FACTOR : 1), 0);
   return sum * (now !== undefined ? boostFactor(state, 'glow', now) * (foolRuleIs(now, 'narrenfreiheit') ? 1.25 : 1) : 1);
 }
 
