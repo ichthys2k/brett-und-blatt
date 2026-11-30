@@ -1,4 +1,4 @@
-import { DEFAULT_MUSIC_PREFS, defaultPlaylist, MusicPlayer, type MusicPrefs, type MusicTrack, playlistTracks, playlists, seasonTracks } from '@brett-und-blatt/ui';
+import { DEFAULT_MUSIC_PREFS, defaultPlaylist, MusicPlayer, type MusicPrefs, type MusicTrack, playlistTracks, playlists, seasonTracks, variantPlaylist } from '@brett-und-blatt/ui';
 import { useEffect, useSyncExternalStore } from 'react';
 import { getSoundSettings, sound, subscribeSoundSettings } from './sound';
 
@@ -67,9 +67,9 @@ export function toggleExcluded(track: MusicTrack): void {
   setMusicPrefs({ excluded, starred: prefs.starred.filter((id) => id !== track.id) });
 }
 
-/** Die Playlist, die in diesem Spiel läuft. */
-export function playlistFor(gameId: string, settings: MusicSettings = prefs): string {
-  return settings.playlists[gameId] ?? defaultPlaylist(gameId);
+/** Die Playlist, die in diesem Spiel läuft: eigene Wahl, sonst die Playlist zum Zustand (#51), sonst die des Spiels. */
+export function playlistFor(gameId: string, settings: MusicSettings = prefs, variant: string | null = null): string {
+  return settings.playlists[gameId] ?? variantPlaylist(gameId, variant) ?? defaultPlaylist(gameId);
 }
 
 export function choosePlaylist(gameId: string, playlistId: string): void {
@@ -86,9 +86,9 @@ export function useCurrentTrack(): MusicTrack | null {
 }
 
 /** Musik zur Partie: die Playlist des Spiels, solange die Komponente da ist. */
-export function useGameMusic(gameId: string, enabled = true): void {
+export function useGameMusic(gameId: string, enabled = true, variant: string | null = null): void {
   const settings = useMusicPrefs();
-  const playlistId = playlistFor(gameId, settings);
+  const playlistId = playlistFor(gameId, settings, variant);
   useEffect(() => () => music.stop(), []);
   useEffect(() => {
     if (!enabled) {

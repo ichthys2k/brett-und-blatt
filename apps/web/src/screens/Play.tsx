@@ -194,7 +194,6 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   const playMusic = !soundSettings.musicOff && (!isClient || Boolean(soundSettings.clientMusic));
 
   useGameSounds(session, ui.sounds, online ? online.yourSeat : undefined, ui.ownSoundsOnly, ui.haptics);
-  useGameMusic(info.id, playMusic && !info.ownMusic);
   useGameScene(info.id);
 
   // Uhren prüfen und anzeigen.
@@ -337,6 +336,8 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
 
   // Deutlich zeigen, wenn ein Mensch an diesem Gerät dran ist (nur bei Spielen, in denen reihum gezogen wird).
   const concealed = !result && (ui.concealTurns?.(publicView) ?? false);
+  // Musik zur Partie; manche Spiele wechseln je Zustand die Playlist (#51, Eins! im Flip-Modus).
+  useGameMusic(info.id, playMusic && !info.ownMusic, ui.musicVariant?.(publicView) ?? null);
   const yourMove = !concealed && !result && !session.paused && handoverSeat === null && actingSeat !== undefined && current.length === 1 && seats.length > 1;
   useEffect(() => {
     inputCtx?.setActiveSeatIndex(typeof actingSeat === 'number' ? actingSeat : null);
