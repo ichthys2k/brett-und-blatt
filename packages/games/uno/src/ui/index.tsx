@@ -189,6 +189,15 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
 
   // Kann der Spieler ziehen?
   const canDraw = moves.some((m) => m.type === 'draw');
+  // Gezogen wird direkt am Stapel (#1050); muss man ziehen, leuchtet er auf.
+  const mustDraw = canDraw && isActor && (state.pendingDraw > 0 || !moves.some((m) => m.type === 'play'));
+  const drawLabel = isAttack
+    ? state.pendingDraw > 0
+      ? `${state.pendingDraw} × auf den Werfer drücken`
+      : 'Auf den Werfer drücken'
+    : state.pendingDraw > 0
+      ? `${state.pendingDraw} Strafkarten ziehen`
+      : 'Karte ziehen';
   const canSpin = moves.some((m) => m.type === 'spin');
   const canEndTurn = moves.some((m) => m.type === 'endTurn');
   const spinChoice = state.spinChoice && state.spinChoice.player === actor && moves.some((m) => m.type === 'spinColor' || m.type === 'spinTarget') ? state.spinChoice : null;
@@ -624,15 +633,15 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
           <div ref={deckRef} className="flex flex-col items-center gap-1">
             <button
               type="button"
-              className="uno-launcher-press"
+              className={`uno-launcher-press ${mustDraw ? 'uno-must-draw' : ''}`}
               disabled={!canDraw || !isActor}
               onClick={() => onMove({ type: 'draw' })}
-              aria-label={state.pendingDraw > 0 ? `${state.pendingDraw} × auf den Werfer drücken` : 'Auf den Werfer drücken'}
+              aria-label={drawLabel}
             >
               <LauncherDevice size={tight ? 'sm' : 'md'} state={canDraw && isActor ? 'ready' : 'idle'} />
             </button>
             <span className="text-xs font-semibold text-zinc-400">
-              {canDraw && isActor ? (state.pendingDraw > 0 ? `${state.pendingDraw} × drücken!` : 'Drücken?') : `Werfer (${state.stock.length})`}
+              {canDraw && isActor ? (state.pendingDraw > 0 ? `${state.pendingDraw} × drücken!` : mustDraw ? 'Drücken!' : 'Drücken?') : `Werfer (${state.stock.length})`}
             </span>
           </div>
         ) : (
@@ -644,14 +653,17 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
             highlight={canDraw && isActor}
             disabled={!canDraw || !isActor}
             onClick={() => onMove({ type: 'draw' })}
-            className="hover:scale-105 transition-transform cursor-pointer"
+            label={canDraw && isActor ? drawLabel : `Nachziehstapel, ${state.stock.length} Karten`}
+            className={`hover:scale-105 transition-transform cursor-pointer ${mustDraw ? 'uno-must-draw' : ''}`}
           />
-          <span className="text-xs font-semibold text-zinc-400">
-            {canDraw && isActor
+          <span className={mustDraw ? 'uno-must-draw-text' : 'text-xs font-semibold text-zinc-400'}>
+            {mustDraw
               ? state.pendingDraw > 0
-                ? `+${state.pendingDraw} ziehen (${state.stock.length})`
-                : `Ziehen (${state.stock.length})`
-              : `${state.stock.length} Stapel`}
+                ? `+${state.pendingDraw} ziehen!`
+                : 'Ziehen!'
+              : canDraw && isActor
+                ? `Ziehen (${state.stock.length})`
+                : `${state.stock.length} Stapel`}
           </span>
         </div>
         )}
@@ -720,9 +732,10 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
   const own = (
     <>
       {/* 3. Unterer Bereich: Eigene Hand und Aktionen */}
-      <div ref={handRef} className="uno-own w-full flex flex-col items-center gap-2">
+      <div ref={handRef} className="uno-own w-full">
+        <div className="uno-own-grid w-full flex flex-col items-center gap-2">
         {/* Aktionsleiste (Ziehen / Passen / "EINS!"-Button) */}
-        <div className="flex items-center justify-between w-full px-4 max-w-lg min-h-10">
+        <div className="uno-actions flex items-center justify-between w-full px-4 max-w-lg min-h-10">
           {canEndTurn && isActor ? (
             <button
               type="button"
@@ -738,24 +751,6 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
               className="px-4 py-1.5 rounded-lg bg-zinc-700 text-white hover:bg-zinc-600 text-sm font-bold shadow active:scale-95 cursor-pointer bub-game-button"
             >
               Passen
-            </button>
-          ) : canDraw && isActor ? (
-            <button
-              type="button"
-              onClick={() => onMove({ type: 'draw' })}
-              className={`px-4 py-1.5 rounded-lg text-sm font-bold shadow active:scale-95 cursor-pointer transition-all ${
-                playableCardIds.size === 0
-                  ? 'bg-yellow-500 text-zinc-950 hover:bg-yellow-400 ring-2 ring-yellow-300'
-                  : 'bg-zinc-700 text-white hover:bg-zinc-600'
-              } bub-game-button`}
-            >
-              {isAttack
-                ? state.pendingDraw > 0
-                  ? `${state.pendingDraw} × auf den Werfer drücken`
-                  : 'Auf den Werfer drücken'
-                : state.pendingDraw > 0
-                  ? `+${state.pendingDraw} Strafkarten ziehen`
-                  : 'Karte ziehen'}
             </button>
           ) : (
             <div />
@@ -868,6 +863,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
               );
             }}
           />
+        </div>
         </div>
       </div>
 
