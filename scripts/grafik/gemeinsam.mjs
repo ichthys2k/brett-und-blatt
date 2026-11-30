@@ -132,11 +132,14 @@ export function grossOrdner() {
 
 function sammleBilder(nurGross) {
   const ausgelassen = new Set(['node_modules', 'dist', '.wrangler']);
+  // Keine KI-Bilder (30.11.2026, Entscheidung Cornelius): Texturen von Poly Haven (CC0, Nachweis apps/xr/texturen.json),
+  // Vorschauen der CC0-Figuren und der in Blender gebackene Lichtatlas der VR-App.
+  const ausgelassenePfade = new Set(['apps/xr/public']);
   const treffer = new Map();
   const gehe = (relativ) => {
     for (const eintrag of readdirSync(resolve(WURZEL, relativ), { withFileTypes: true })) {
       if (eintrag.isDirectory()) {
-        if (!ausgelassen.has(eintrag.name) && !eintrag.name.startsWith('.')) gehe(`${relativ}/${eintrag.name}`);
+        if (!ausgelassen.has(eintrag.name) && !eintrag.name.startsWith('.') && !ausgelassenePfade.has(`${relativ}/${eintrag.name}`)) gehe(`${relativ}/${eintrag.name}`);
       } else if (eintrag.name.endsWith('.webp')) {
         const istGross = basename(relativ) === 'gross';
         if (istGross !== nurGross) continue;
