@@ -3702,4 +3702,15 @@
 :root[data-shell='console'] .kns-ai-photo .kns-row-text {
   flex: 1;
   min-width: 0;
+/* Zeitfenster der Klassenpakete (#1052): Tag und Uhrzeit nebeneinander, auf schmalen Bildschirmen untereinander. */
+:root[data-shell='console'] .kns-pack-window {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kns-gap, 12px);
+}
+:root[data-shell='console'] .kns-pack-window > :first-child {
+  flex: 2 1 14rem;
+}
+:root[data-shell='console'] .kns-pack-window > :last-child {
+  flex: 1 1 8rem;
 }
