@@ -1,0 +1,81 @@
+import { describe, expect, test } from 'vitest';
+import { createNarrator, figureOfBot, FIGURE_LINES, HOST_LINES, readingTimeMs } from '../src/stammtisch';
+
+/** Märchenstammtisch (#1069, F1): Erzähler aus öffentlichen Ereignissen. */
+const always = () => 0;
+const never = () => 0.99;
+
+describe('Märchenstammtisch – Erzähler', () => {
+  const figures = ['wolf', null, 'rotkaeppchen', 'muenchhausen'];
+  const names = ['Der Wolf', 'Anna', 'Rotkäppchen', 'Baron Münchhausen'];
+
+  test('Bot-Kennungen werden zu Figuren', () => {
+    expect(figureOfBot('mst-wolf')).toBe('wolf');
+    expect(figureOfBot('pokerface')).toBeNull();
+    expect(figureOfBot(undefined)).toBeNull();
+  });
+
+  test('Begrüßung beim ersten Geben: Gastgeber und eine Figur, danach nicht mehr', () => {
+    const n = createNarrator({ figures, names, chattiness: 'sometimes', random: always });
+    const first = n.handle([{ type: 'deal', handNumber: 1 }]);
+    expect(first.map((u) => u.speaker)).toEqual(['host', 0]);
+    expect(first.every((u) => u.kind === 'begruessung')).toBe(true);
+    expect(n.handle([{ type: 'deal', handNumber: 2 }])).toEqual([]);
+  });
+
+  test('gewöhnliche Züge nur mit Glück, All-in immer', () => {
+    const n = createNarrator({ figures, names, chattiness: 'sometimes', random: never });
+    expect(n.handle([{ type: 'call', seat: 0, amount: 10 }])).toEqual([]);
+    const allIn = n.handle([{ type: 'allIn', seat: 2, to: 500 }]);
+    expect(allIn).toHaveLength(1);
+    expect(allIn[0]).toMatchObject({ speaker: 2, figure: 'rotkaeppchen', kind: 'allIn' });
+  });
+
+  test('Menschen sprechen nie, und „still“ schweigt ganz', () => {
+    const n = createNarrator({ figures, names, chattiness: 'chatty', random: always });
+    expect(n.handle([{ type: 'raise', seat: 1, to: 40 }])).toEqual([]);
+    const quiet = createNarrator({ figures, names, chattiness: 'quiet', random: always });
+    expect(quiet.handle([{ type: 'deal', handNumber: 1 }, { type: 'allIn', seat: 0, to: 9 }])).toEqual([]);
+  });
+
+  test('Ausscheiden: Figur verabschiedet sich, Gastgeber nennt den Namen', () => {
+    const n = createNarrator({ figures, names, chattiness: 'sometimes', random: always });
+    const lines = n.handle([{ type: 'eliminated', seats: [3] }]);
+    expect(lines.map((u) => u.kind)).toEqual(['ausgeschieden', 'ausgeschieden']);
+    expect(lines[1]!.text).toContain('Baron Münchhausen');
+  });
+
+  test('Showdown: Sieger jubelt, sonst ärgert sich eine Figur, die gesetzt hat', () => {
+    const n = createNarrator({ figures, names, chattiness: 'sometimes', random: never });
+    n.handle([{ type: 'deal', handNumber: 1 }]);
+    n.handle([{ type: 'bet', seat: 3, amount: 20 }]);
+    const lost = n.handle([{ type: 'handEnd', winners: [1], showdown: true }]);
+    expect(lost).toMatchObject([{ speaker: 3, kind: 'verliert' }]);
+    const won = n.handle([{ type: 'handEnd', winners: [0], showdown: true }]);
+    expect(won).toMatchObject([{ speaker: 0, kind: 'gewinnt' }]);
+  });
+
+  test('keine Wiederholung, solange es frische Zeilen gibt', () => {
+    let i = 0;
+    const n = createNarrator({ figures: ['wolf'], names: ['Wolf'], chattiness: 'chatty', random: () => (i++ % 2 ? 0 : 0.1) });
+    const pool = FIGURE_LINES.wolf!.erhoehen!;
+    const said = Array.from({ length: pool.length }, () => n.handle([{ type: 'raise', seat: 0, to: 9 }])[0]!.text);
+    expect(new Set(said).size).toBe(pool.length);
+  });
+
+  test('Gastgeber ehrt den Sieger; Lesezeit hat Grenzen', () => {
+    const n = createNarrator({ figures, names, chattiness: 'sometimes', random: always });
+    expect(n.finish(1)[0]!.text).toContain('Anna');
+    expect(readingTimeMs('Hm.')).toBe(2500);
+    expect(readingTimeMs('x'.repeat(500))).toBe(7000);
+  });
+
+  test('jede Figur hat zu jedem Zug-Anlass Zeilen, der Gastgeber zu seinen', () => {
+    for (const [figure, lines] of Object.entries(FIGURE_LINES)) {
+      for (const kind of ['begruessung', 'passen', 'schieben', 'mitgehen', 'erhoehen', 'allIn', 'gewinnt', 'verliert', 'ausgeschieden'] as const) {
+        expect(lines[kind]?.length ?? 0, `${figure}/${kind}`).toBeGreaterThan(0);
+      }
+    }
+    for (const kind of ['begruessung', 'blinds', 'ausgeschieden', 'sieg'] as const) expect(HOST_LINES[kind]?.length).toBeGreaterThan(0);
+  });
+});

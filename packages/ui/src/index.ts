@@ -1,4 +1,5 @@
 export type { AlbumItem, AlbumSpec, BoardProps, GameUi } from './types';
+export * from './stammtisch';
 export { DrawOfferBar, type DrawOfferBarProps } from './DrawOfferBar';
 export { FitBox } from './FitBox';
 export { GridBoard, type GridBoardProps } from './GridBoard';
