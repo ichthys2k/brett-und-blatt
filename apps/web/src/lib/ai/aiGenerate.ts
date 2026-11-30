@@ -31,7 +31,12 @@ async function viaAnthropic(call: AiCall, signal?: AbortSignal): Promise<string>
         model: call.model,
         max_tokens: 16000,
         system: call.system,
-        messages: [{ role: 'user', content: call.user }],
+        messages: [
+          {
+            role: 'user',
+            content: call.image ? [{ type: 'image', source: { type: 'base64', media_type: call.image.mediaType, data: call.image.data } }, { type: 'text', text: call.user }] : call.user,
+          },
+        ],
         output_config: { effort: 'low', format: { type: 'json_schema', schema: call.schema } },
       },
       { signal },
