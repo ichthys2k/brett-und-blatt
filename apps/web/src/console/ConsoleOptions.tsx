@@ -89,6 +89,17 @@ function SoundCategory() {
       <KnsSliderRow label={t('sound.music')} value={Math.round(settings.music * 100)} min={0} max={100} step={5} disabled={settings.musicOff} format={percent} onChange={(value) => setSoundSettings({ music: value / 100 })} />
       {hapticsSupported() && <KnsToggleRow label={t('sound.vibration')} hint={t('sound.vibrationHint')} checked={haptics} onChange={setHaptics} />}
       <KnsToggleRow label={t('sound.clientMusic')} hint={t('sound.clientMusicHint')} checked={settings.clientMusic ?? false} onChange={(on) => setSoundSettings({ clientMusic: on })} />
+      <KnsChoiceRow
+        label={t('sound.chatter')}
+        hint={t('sound.chatterHint')}
+        value={settings.chatter ?? 'sometimes'}
+        onChange={(chatter) => setSoundSettings({ chatter })}
+        choices={[
+          { value: 'chatty', label: t('sound.chatterChatty') },
+          { value: 'sometimes', label: t('sound.chatterSometimes') },
+          { value: 'quiet', label: t('sound.chatterQuiet') },
+        ]}
+      />
     </KnsSection>
   );
 }

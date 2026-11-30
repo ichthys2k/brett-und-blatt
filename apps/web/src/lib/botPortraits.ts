@@ -125,6 +125,8 @@ const BOT_BY_GAME: Readonly<Record<string, string>> = {
 };
 
 const FILES = import.meta.glob<string>('../../../../packages/ui/src/bots/portraits/*.webp', { eager: true, query: '?url', import: 'default' });
+/** Porträts der Figuren des Märchenstammtischs (#1069), Wert `bot:mst-<figur>`. */
+const FIGURE_FILES = import.meta.glob<string>('../../../../packages/ui/src/stammtisch/portraits/*.webp', { eager: true, query: '?url', import: 'default' });
 
 /** Kennung des Bot-Porträts eines Spiels (immer eine, notfalls „zufall“). */
 export const botPortraitId = (gameId: string | null | undefined): string => (gameId && BOT_BY_GAME[gameId]) || 'zufall';
@@ -143,6 +145,7 @@ export const botAvatar = (gameId: string | null | undefined): string => `bot:${b
 
 /** Bild zu einem `bot:`-Wert; ohne Bild `undefined` (dann bleibt das Roboter-Emoji). */
 export function botPortraitUrl(value: string): string | undefined {
+  if (value.startsWith('bot:mst-')) return FIGURE_FILES[`../../../../packages/ui/src/stammtisch/portraits/${value.slice(4)}.webp`];
   return value.startsWith('bot:') ? FILES[`../../../../packages/ui/src/bots/portraits/bot-${value.slice(4)}.webp`] : undefined;
 }
 

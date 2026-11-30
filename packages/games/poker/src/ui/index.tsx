@@ -1,5 +1,5 @@
 import type { CardId, SeatId } from '@brett-und-blatt/engine';
-import { PlayingCard, SEAT_RING_POKER_MIN_WIDTH, SEAT_RING_WIDE_MAX_SEATS, SeatRing, seatRingFits, useElementSize, type BoardProps, type DeckStyle, type GameUi } from '@brett-und-blatt/ui';
+import { PlayingCard, SEAT_RING_POKER_MIN_WIDTH, SEAT_RING_WIDE_MAX_SEATS, SeatRing, seatRingFits, seatRingPosition, useElementSize, type BoardProps, type DeckStyle, type GameUi } from '@brett-und-blatt/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { bestFive, describeValue } from '../eval';
 import { currentPots, isLegal, raiseBounds, totalPot, type ChipTheme, type PokerMove, type PokerView } from '../rules';
@@ -72,6 +72,7 @@ function Board({
   onJoinSeat,
   canLeaveSeat,
   onLeaveSeat,
+  chatter,
 }: BoardProps<PokerView, PokerMove>) {
   const [rootRef, rootSize] = useElementSize<HTMLDivElement>();
   const ring = seatRingFits(view.seats.length, rootSize.width, rootSize.height, { minSeats: 2, maxSeats: SEAT_RING_WIDE_MAX_SEATS, minWidth: SEAT_RING_POKER_MIN_WIDTH });
@@ -149,6 +150,12 @@ function Board({
     if (isLegal(view, viewer, move)) onMove(move);
   };
 
+  /** Sprechblasen am Rand wachsen zur Tischmitte hin, damit sie nicht abgeschnitten werden. */
+  const speechSide = (seat: number): 'start' | 'mid' | 'end' => {
+    const x = ring ? seatRingPosition(seat, view.seats.length, heroSeat).x : Number.parseFloat(seatCoordinates(seat, view.seats.length, heroSeat).left);
+    return x < 30 ? 'start' : x > 70 ? 'end' : 'mid';
+  };
+
   const renderSeatNode = (s: (typeof view.seats)[number]): ReactNode => {
     const nodeStyle = ring ? undefined : seatCoordinates(s.seat, view.seats.length, heroSeat);
     const nodeClass = ring ? 'poker-seat-node poker-seat-node-ring' : 'poker-seat-node';
@@ -193,6 +200,12 @@ function Board({
 
     return (
       <div key={s.seat} className={nodeClass} style={nodeStyle}>
+        {/* Märchenstammtisch (#1069): Sprechblase der Figur */}
+        {chatter?.seats[s.seat] && (
+          <div className={`poker-speech poker-speech-${speechSide(s.seat)}`} role="status">
+            {chatter.seats[s.seat]}
+          </div>
+        )}
         {/* Einsatz-Blase vor dem Platz */}
         {s.streetBet > 0 && (
           <div className="poker-bet-bubble">
@@ -262,6 +275,11 @@ function Board({
   // Tischmitte: Pot und 5 Gemeinschaftskarten
   const centerContent = (
   <div className="poker-center">
+    {chatter?.host && (
+      <div className="poker-host-line" role="status">
+        <span className="poker-host-name">Rübezahl:</span> {chatter.host}
+      </div>
+    )}
     <div className="poker-pot-pill" aria-live="polite">
       Pot: {potTotal} {unit.icon}
     </div>

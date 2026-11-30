@@ -52,6 +52,7 @@ import { navigate, paths } from '../lib/router';
 import { useSoundSettings } from '../lib/sound';
 import { storage } from '../lib/storage';
 import { useGameSounds } from '../lib/useGameSounds';
+import { useStammtisch } from '../lib/useStammtisch';
 import { useGameScene } from '../lib/gameScene';
 import { seatIdentity } from '../lib/seatIdentity';
 import { crestForRoom } from '../lib/crestText';
@@ -194,6 +195,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   const playMusic = !soundSettings.musicOff && (!isClient || Boolean(soundSettings.clientMusic));
 
   useGameSounds(session, ui.sounds, online ? online.yourSeat : undefined, ui.ownSoundsOnly, ui.haptics);
+  const chatter = useStammtisch(session, soundSettings.chatter ?? 'sometimes');
   useGameScene(info.id);
 
   // Uhren prüfen und anzeigen.
@@ -607,6 +609,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       kind: seat.kind,
       gameId: info.id,
       seatAvatar: seat.avatar,
+      botId: seat.kind === 'bot' ? seat.botId : undefined,
       memberAvatar: online?.avatars?.[index],
       memberCrest: online?.crests?.[index],
       own: seat.kind === 'human' ? ownProfile : null,
@@ -1043,6 +1046,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           table={around && !handOnly ? { seatChip, status: statusContent } : undefined}
           handOnly={handOnly}
           display={online?.display}
+          chatter={chatter}
           canJoinSeat={session.canJoinSeat ? (seat) => session.canJoinSeat!(seat) : undefined}
           onJoinSeat={session.joinSeat ? (seat, kind, name) => session.joinSeat!(seat, kind, name) : undefined}
           canLeaveSeat={session.canLeaveSeat ? (seat) => session.canLeaveSeat!(seat) : undefined}

@@ -183,6 +183,83 @@
   color: #0f172a;
 }
 
+.poker-speech {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  width: max-content;
+  max-width: min(15rem, 60vw);
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.75rem;
+  background: #fbf5e6;
+  color: #2e2014;
+  font-size: 0.78rem;
+  line-height: 1.25;
+  text-align: left;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  animation: poker-speech-in 0.18s ease-out;
+}
+
+.poker-speech.poker-speech-start {
+  left: 0;
+  transform: none;
+}
+
+.poker-speech.poker-speech-end {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.poker-speech.poker-speech-start::after {
+  left: 1.5rem;
+}
+
+.poker-speech.poker-speech-end::after {
+  left: auto;
+  right: 1.5rem;
+  transform: none;
+}
+
+.poker-speech::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 7px solid transparent;
+  border-top-color: #fbf5e6;
+}
+
+@keyframes poker-speech-in {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poker-speech { animation: none; }
+}
+
+.poker-host-line {
+  max-width: min(24rem, 90%);
+  padding: 0.3rem 0.65rem;
+  border-radius: 0.6rem;
+  background: rgba(26, 18, 11, 0.78);
+  color: #f6ead2;
+  font-size: 0.78rem;
+  font-style: italic;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.poker-host-name {
+  font-style: normal;
+  font-weight: 700;
+  color: #e6b450;
+}
+
 .poker-bet-bubble {
   padding: 0.1rem 0.45rem;
   border-radius: 999px;
@@ -459,6 +536,6 @@
 }
 
 .poker-seat-node-ring {
-  position: static;
+  position: relative;
   transform: none;
 }

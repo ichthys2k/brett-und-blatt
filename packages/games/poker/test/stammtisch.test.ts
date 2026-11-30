@@ -1,4 +1,5 @@
 import { resolveOptions, Rng, type SeatId } from '@brett-und-blatt/engine';
+import { FIGURES, FIGURE_LINES } from '@brett-und-blatt/ui';
 import { describe, expect, test } from 'vitest';
 import { gameModule, isLegal, STAMMTISCH_STYLES, type PokerMove, type PokerState } from '../src';
 
@@ -32,6 +33,14 @@ describe('Märchenstammtisch – Figuren-Bots', () => {
   test('jede Figur ist als Bot wählbar', () => {
     expect(bots.every((bot) => bot && bot.selectable)).toBe(true);
     expect(figures).toEqual(['muenchhausen', 'rotkaeppchen', 'wolf', 'rumpelstilzchen', 'schulz', 'seehas']);
+  });
+
+  test('Namen und Zeilen der Oberfläche passen zu den Bots', () => {
+    for (const bot of bots) {
+      const figure = bot.id.slice(4);
+      expect(FIGURES[figure]?.name, bot.id).toBe(bot.name);
+      expect(FIGURE_LINES[figure], bot.id).toBeDefined();
+    }
   });
 
   test('jede Figur macht nur erlaubte Züge', () => {
