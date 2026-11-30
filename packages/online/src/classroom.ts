@@ -43,9 +43,22 @@ export interface ClassPack {
   /** Linkschlüssel des geteilten Pakets (43 Zeichen). Der Server gibt ihn nur an Mitglieder weiter und könnte das Paket damit lesen. */
   key: string;
   at: number;
+  /** Zeitfenster (#1052, ms nach Serveruhr): vorher bzw. ab dann sehen Mitglieder ohne Leitung das Paket samt Schlüssel nicht. Fehlt: unbegrenzt. */
+  from?: number;
+  until?: number;
 }
 export const CLASS_MAX_PACKS = 12;
 export const CLASS_PACK_NAME_MAX = 40;
+/** Wie weit ein Zeitfenster höchstens in die Zukunft reicht (#1052): zwei Jahre. */
+export const CLASS_PACK_WINDOW_MAX_MS = 2 * 366 * 86_400_000;
+
+/** Wo ein Paket in seinem Zeitfenster steht (#1052): `planned` vor `from`, `ended` ab `until`, sonst `visible`. */
+export type ClassPackPhase = 'planned' | 'visible' | 'ended';
+export function classPackPhase(pack: Pick<ClassPack, 'from' | 'until'>, now: number): ClassPackPhase {
+  if (pack.until !== undefined && now >= pack.until) return 'ended';
+  if (pack.from !== undefined && now < pack.from) return 'planned';
+  return 'visible';
+}
 /** Größe des verschlüsselten Lernstands je Mitglied (Base64-Zeichen). */
 export const PROGRESS_MAX_CHARS = 60_000;
 const SHARE_KEY = /^[A-Za-z0-9_-]{43}$/;
@@ -402,7 +415,12 @@ export function classView(state: ClassState, token: unknown, now = Date.now()): 
     story: state.story !== false,
     ...(member && state.brezelbach !== false ? goalView(state, member) : {}),
     ...(member && state.brezelbach !== false ? maibaumView(state) : {}),
-    packs: member ? (state.packs ?? []).map(({ id, name, key, at }) => ({ id, name, key, at })) : [],
+    // Zeitfenster (#1052): Mitglieder ohne Leitung bekommen nur Pakete im Fenster (samt Schlüssel), die Leitung alle.
+    packs: member
+      ? (state.packs ?? [])
+          .filter((pack) => lead || classPackPhase(pack, now) === 'visible')
+          .map(({ id, name, key, at, from, until }) => ({ id, name, key, at, ...(from !== undefined ? { from } : {}), ...(until !== undefined ? { until } : {}) }))
+      : [],
     rooms: member ? liveClassRooms(state, now).flatMap((room) => {
       const by = Object.values(state.members).find((m) => m.id === room.by);
       return by ? [{ code: room.code, by: by.id, name: by.name, avatar: by.avatar, at: room.at, mine: by.id === member.id }] : [];
@@ -598,6 +616,32 @@ export function removeClassPack(state: ClassState, token: unknown, id: unknown):
   const packs = state.packs ?? [];
   if (!packs.some((p) => p.id === id)) return fail('Dieses Paket gibt es nicht.');
   state.packs = packs.filter((p) => p.id !== id);
+  return ok;
+}
+
+/**
+ * Die Leitung setzt das Zeitfenster eines Pakets (#1052). `from`/`until`: Zeitpunkt in ms oder `null` (keine Grenze). `until` muss nach
+ * `from` und nach jetzt liegen; beide höchstens `CLASS_PACK_WINDOW_MAX_MS` in der Zukunft. Kopien, die Mitglieder schon übernommen haben,
+ * bleiben auf ihren Geräten (Entscheidung Cornelius, 30.11.2026) – das Fenster regelt nur, was die Klasse zeigt und an wen sie den Schlüssel gibt.
+ */
+export function setClassPackWindow(state: ClassState, token: unknown, id: unknown, window: { from?: unknown; until?: unknown }, now: number): Outcome {
+  const denied = mustLead(state, token);
+  if (denied) return denied;
+  const pack = (state.packs ?? []).find((p) => p.id === id);
+  if (!pack) return fail('Dieses Paket gibt es nicht.');
+  const read = (value: unknown): number | null | false => (value === null || value === undefined ? null : typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : false);
+  const from = read(window.from);
+  const until = read(window.until);
+  if (from === false || until === false) return fail('Ungültiges Datum.');
+  const latest = now + CLASS_PACK_WINDOW_MAX_MS;
+  if ((from !== null && from > latest) || (until !== null && until > latest)) return fail('Das Datum liegt zu weit in der Zukunft.');
+  if (until !== null && until <= now) return fail('Das Ende muss in der Zukunft liegen.');
+  if (from !== null && until !== null && until <= from) return fail('Das Ende muss nach dem Beginn liegen.');
+  if (from === null) delete pack.from;
+  else pack.from = from;
+  if (until === null) delete pack.until;
+  else pack.until = until;
+  state.lastActive = now;
   return ok;
 }
 

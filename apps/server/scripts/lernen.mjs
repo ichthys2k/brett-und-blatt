@@ -208,8 +208,22 @@ const getAfterRevoke = await classAct(classCode, leadToken, 'getProgress');
 const s1AfterRevoke = getAfterRevoke.progress?.find((p) => p.id === s1Id);
 check(getAfterRevoke.ok && !s1AfterRevoke, 'Nach Widerruf liefert getProgress keinen Stand mehr');
 
-// 2.7 Paket wieder entfernen
+// 2.7 Zeitfenster (#1052): geplant ab morgen → Schüler sehen das Paket nicht, die Leitung schon; ohne Fenster wieder sichtbar
 const packId = addPackRes.view.packs[0].id;
+const tomorrow = Date.now() + 86_400_000;
+const windowRes = await classAct(classCode, leadToken, 'packWindow', { id: packId, from: tomorrow, until: tomorrow + 7 * 86_400_000 });
+check(windowRes.ok && windowRes.view?.packs?.[0]?.from === tomorrow, 'Leitung setzt Zeitfenster (packWindow)');
+const kidPlanned = await classAct(classCode, m1Token, 'view');
+check(kidPlanned.ok && kidPlanned.view?.packs?.length === 0, 'Vor dem Beginn sieht Schüler 1 das Paket nicht (und keinen Schlüssel)');
+const kidWindowRes = await classAct(classCode, m1Token, 'packWindow', { id: packId, from: null, until: null });
+check(!kidWindowRes.ok, 'Schüler dürfen das Zeitfenster nicht ändern');
+const badWindowRes = await classAct(classCode, leadToken, 'packWindow', { id: packId, until: Date.now() - 1000 });
+check(!badWindowRes.ok, 'Ein Ende in der Vergangenheit wird abgelehnt');
+const clearWindowRes = await classAct(classCode, leadToken, 'packWindow', { id: packId, from: null, until: null });
+const kidVisible = await classAct(classCode, m1Token, 'view');
+check(clearWindowRes.ok && kidVisible.view?.packs?.[0]?.key === classPackKey, 'Ohne Zeitfenster sieht Schüler 1 das Paket wieder');
+
+// 2.8 Paket wieder entfernen
 const removePackRes = await classAct(classCode, leadToken, 'removePack', { id: packId });
 check(removePackRes.ok && removePackRes.view?.packs?.length === 0, 'Leitung entfernt Paket aus der Klasse (removePack)');
 

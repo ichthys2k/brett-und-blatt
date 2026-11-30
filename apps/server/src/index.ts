@@ -46,6 +46,7 @@ import {
   markProgress,
   mayStoreProgress,
   removeClassPack,
+  setClassPackWindow,
   setLeadKey,
   classRoles,
   OpenRoomDirectory,
@@ -2090,6 +2091,10 @@ export class ClassRoom extends DurableObject<Env> {
         break;
       case 'removePack':
         outcome = removeClassPack(state, token, body.id);
+        break;
+      // Zeitfenster eines Klassenpakets (#1052): `from`/`until` in ms oder null.
+      case 'packWindow':
+        outcome = setClassPackWindow(state, token, body.id, { from: body.from, until: body.until }, now);
         break;
       case 'leadKey':
         outcome = setLeadKey(state, token, body.key);
