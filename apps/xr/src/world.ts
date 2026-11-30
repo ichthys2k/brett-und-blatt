@@ -59,6 +59,12 @@ export const FIREPLACE_CENTER: Vec3 = beforeFireplace(-FIREPLACE.depth / 2);
 /** Mitte des Feuers (auf dem Boden der Feuerstelle). */
 export const FIRE_POSITION: Vec3 = beforeFireplace(-FIREPLACE.opening.depth / 2);
 
+/**
+ * Osterei (Versteck): ganz hinten in der Feuerstelle, rechts hinter den Scheiten und den Flammen.
+ * Wer es antippt, bekommt eine Brezel und ein Schild (`scene/tavern/EasterEgg.tsx`).
+ */
+export const EASTER_EGG = { position: beforeFireplace(-FIREPLACE.opening.depth + 0.1, 0.36), radius: 0.04, text: 'A.B. ist der Beste' } as const;
+
 /** Fenster in den Wänden (Mitte, Breite, Höhe; `wall` = Wand, in der es sitzt). */
 export interface WindowSpot {
   wall: 'rechts' | 'hinten' | 'links' | 'vorn';

@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { BUBBLE_RADIUS, insideBubble, isHidden, visibleMembers } from '../apps/xr/src/tavern-guard';
 import { blendedSeatAngle, TABLE_ZONE, tableWeight, worldToTable, worldToTableBlended } from '../apps/xr/src/table-frame';
-import { FIRE_POSITION, GAME_TABLE } from '../apps/xr/src/world';
+import { pretzelPoints } from '../apps/xr/src/scene/tavern/EasterEgg';
+import { EASTER_EGG, FIREPLACE, FIRE_POSITION, GAME_TABLE } from '../apps/xr/src/world';
 
 describe('Taverne: Schutzblase und Ausblenden', () => {
   it('Schutzblase misst waagerecht, 60 cm', () => {
@@ -36,5 +37,20 @@ describe('Taverne-Koordinaten (T9b)', () => {
     const near: [number, number, number] = [cx + 0.5, 1.2, cz + 0.8];
     expect(worldToTableBlended(near, 1, 1)).toEqual(worldToTable(near, 1, 1));
     expect(worldToTableBlended(FIRE_POSITION, 0.5, 1)).toEqual(FIRE_POSITION);
+  });
+});
+
+describe('Osterei im Kamin', () => {
+  it('liegt in der Feuerstelle (hinter dem Feuer) und hat ein Schild für den Besten', () => {
+    const [x, , z] = EASTER_EGG.position;
+    // Abstand zum Feuer: nah genug, um in der Öffnung zu liegen, aber nicht im Feuer selbst.
+    const d = Math.hypot(x - FIRE_POSITION[0], z - FIRE_POSITION[2]);
+    expect(d).toBeGreaterThan(0.2);
+    expect(d).toBeLessThan(FIREPLACE.opening.width);
+    expect(EASTER_EGG.text).toBe('A.B. ist der Beste');
+  });
+
+  it('die Brezel ist eine geschlossene Linie mit genug Punkten', () => {
+    expect(pretzelPoints().length).toBeGreaterThan(12);
   });
 });
