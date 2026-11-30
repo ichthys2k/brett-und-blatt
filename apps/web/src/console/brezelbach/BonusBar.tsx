@@ -37,24 +37,33 @@ const SHOWN_MAX = 4;
 /** Bonusleiste (#879): laufende Schübe und Zunfttage mit Restzeit und ablaufendem Balken – nur Anzeige, nicht bedienbar. */
 export function BonusBar({ days, boosts = [] }: { days: RunningGuildDay[]; boosts?: RunningBoost[] }) {
   if (days.length === 0 && boosts.length === 0) return null;
-  const sorted = [...days].sort((a, b) => a.left - b.left);
-  const shown = sorted.length > SHOWN_MAX ? sorted.slice(0, SHOWN_MAX - 1) : sorted;
-  const more = sorted.length - shown.length;
+  // Alle Effekte (Schübe und Zunfttage) in einer Liste, die kürzeste Restzeit zuerst. Gezeigt werden höchstens SHOWN_MAX.
+  type Entry = { kind: 'boost'; left: number; boost: RunningBoost } | { kind: 'day'; left: number; day: RunningGuildDay };
+  const entries: Entry[] = [
+    ...boosts.map((boost): Entry => ({ kind: 'boost', left: boost.left, boost })),
+    ...days.map((day): Entry => ({ kind: 'day', left: day.left, day })),
+  ].sort((x, y) => x.left - y.left);
+  const shown = entries.length > SHOWN_MAX + boosts.length ? entries.slice(0, SHOWN_MAX + boosts.length - 1) : entries;
+  const more = entries.length - shown.length;
   return (
     <ul className="bzb-bonusbar" aria-label="Laufende Boni">
-      {boosts.map((b) => (
-        <li key={b.id} className="bzb-bonus bzb-bonus-gold">
-          <span className="bzb-bonus-text">
-            <span aria-hidden="true">✨</span> {b.name} <strong>×{b.factor}</strong> · {formatLeft(b.left)}
-          </span>
-          <span className="bzb-sr">{b.text}</span>
-          <span className="bzb-bonus-track" aria-hidden="true">
-            <span className="bzb-bonus-fill" style={{ width: `${Math.round(Math.max(0, Math.min(1, b.left / Math.max(b.total, b.left))) * 100)}%` }} />
-          </span>
-        </li>
-      ))}
-      {shown.map(({ guild, left, buildings }) => {
-        const names = buildings.map((b) => b.name).join(' und ');
+      {shown.map((entry) => {
+        if (entry.kind === 'boost') {
+          const b = entry.boost;
+          return (
+            <li key={b.id} className="bzb-bonus bzb-bonus-gold">
+              <span className="bzb-bonus-text">
+                <span aria-hidden="true">✨</span> {b.name} <strong>×{b.factor}</strong> · {formatLeft(b.left)}
+              </span>
+              <span className="bzb-sr">{b.text}</span>
+              <span className="bzb-bonus-track" aria-hidden="true">
+                <span className="bzb-bonus-fill" style={{ width: `${Math.round(Math.max(0, Math.min(1, b.left / Math.max(b.total, b.left))) * 100)}%` }} />
+              </span>
+            </li>
+          );
+        }
+        const { guild, left, buildings } = entry.day;
+        const names = buildings.map((bd) => bd.name).join(' und ');
         return (
           <li key={guild.id} className="bzb-bonus">
             <span className="bzb-bonus-text">
