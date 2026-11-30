@@ -1177,6 +1177,8 @@ export const gameUi: GameUi<UnoState, UnoMove> = {
   handView: true,
   Board: withSpectacle(UnoBoard),
   seatsAround: true,
+  // Im Flip-Modus eigene Musik je Kartenseite (#51); beim Wenden blendet die Musik über.
+  musicVariant: (view) => (view.options.variant === 'flip' ? view.activeSide : null),
   SeatSymbol: ({ className }) => <span className={className}>🃏</span>,
   seatLabel: (seat) => `Spieler ${Number(seat) + 1}`,
   seatDetail: (view, seat) => {

@@ -2,6 +2,8 @@
   "playlists": [
     { "id": "denkraum", "title": "Denkraum", "mood": "ruhig und konzentriert", "games": ["checkers", "dragon-towers", "chess", "four-player-chess", "mill", "reversi", "go", "factor-grid", "number-wall", "target-number", "gomoku"] },
     { "id": "kartentisch", "title": "Kartentisch", "mood": "gesellig und leicht", "games": ["black-peter", "pairs", "quartett", "skat", "schafkopf", "doppelkopf", "uno", "mau-mau", "elevens", "market-stalls", "poker", "binokel", "speed", "president"] },
+    { "id": "eins-hell", "title": "Eins! – Helle Seite", "mood": "fröhlich, hell und verspielt", "games": [], "variant": { "game": "uno", "key": "light" } },
+    { "id": "eins-dunkel", "title": "Eins! – Dunkle Seite", "mood": "geheimnisvoll, dunkler und treibend", "games": [], "variant": { "game": "uno", "key": "dark" } },
     { "id": "drachenspiel", "title": "Drachenspiel", "mood": "abenteuerlich und heldenhaft", "games": ["drachenspiel"] },
     { "id": "narrenhof", "title": "Narrenhof", "mood": "verspielt und höfisch", "games": ["color-sorter"] },
     { "id": "patience", "title": "Patience", "mood": "gemütlich und verträumt", "games": ["solitaire"] },

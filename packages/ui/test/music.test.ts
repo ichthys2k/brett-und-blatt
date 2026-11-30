@@ -97,3 +97,24 @@ describe('Saisonmusik (Weihnachtsbäckerei)', () => {
     }
   });
 });
+
+import { variantPlaylist } from '../src/audio/music';
+
+describe('Musik je Zustand (#51, Eins! im Flip-Modus)', () => {
+  it('die Playlists für die helle und dunkle Seite gibt es, ohne eigene Spiele', () => {
+    const hell = playlists.find((p) => p.id === 'eins-hell');
+    const dunkel = playlists.find((p) => p.id === 'eins-dunkel');
+    expect(hell?.variant).toEqual({ game: 'uno', key: 'light' });
+    expect(dunkel?.variant).toEqual({ game: 'uno', key: 'dark' });
+    expect(hell?.games).toEqual([]);
+    expect(defaultPlaylist('uno')).toBe('kartentisch');
+  });
+  it('gewählt wird die Variante nur, wenn sie schon Stücke hat', () => {
+    const mit = [{ id: 'eins-dunkel-1', title: 'x', file: 'eins-dunkel-1.mp3', playlist: 'eins-dunkel' }];
+    expect(variantPlaylist('uno', 'dark', mit)).toBe('eins-dunkel');
+    expect(variantPlaylist('uno', 'light', mit)).toBeNull();
+    expect(variantPlaylist('uno', 'dark', [])).toBeNull();
+    expect(variantPlaylist('uno', null, mit)).toBeNull();
+    expect(variantPlaylist('skat', 'dark', mit)).toBeNull();
+  });
+});
