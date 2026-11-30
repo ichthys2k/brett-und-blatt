@@ -8,6 +8,8 @@ Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026
 
 ## Nachträge ab 12.11.2026
 
+**KDE-Widget gleicht nach dem Standby wieder ab (30.11.2026, #1028):** Schlief der Rechner mitten in einem Abgleich ein, kam die Antwort nie an und der Merker `syncing` in `apps/plasma/package/contents/ui/main.qml` blieb für immer stehen – kein Abgleich mehr bis zum Neustart von Plasma. Jetzt gilt ein Abgleich nach 60 s als hängengeblieben (`syncLimitMs`, laufende Anfragen werden abgebrochen, späte Antworten über `syncRound` verworfen), der Sekundentakt erkennt das Aufwachen an einer Lücke über 30 s (`sleepGapMs`) und gleicht sofort und nach 20 s noch einmal ab; ein gescheiterter Abgleich wird nach 60 s wiederholt.
+
 **Brezelbach: Fortschrittsbalken gleitet (29.11.2026):** Der Balken bei den Gebäuden sprang im Sekundentakt. Jetzt ist er ein Streifen (`::before`), der nur per `transform: scaleX` wächst; `--bzb-progress` ist der Stand in einer Sekunde, ein lineares CSS-Übergehen über 1 s füllt die Lücke (`apps/web/src/console/brezelbach/brezelbach.css`, `ConsoleBrezelbach.tsx`). Kein zusätzlicher Zeitgeber und kein Neuberechnen des Layouts; mit „weniger Bewegung“ springt er wie zuvor.
 
 **Brezelzähler in der Kopfzeile bleibt gleich breit (29.11.2026):** `formatPretzelsLive` (`packages/brezelbach/src/format.ts`) zeigt immer gleich viele Stellen (also „2,350 Mio.“ statt „2,35 Mio.“, unter 10 immer „7,0“), und `.kns-status-count` hat eine Mindestbreite von 4 Zeichen, rechtsbündig (`apps/web/src/console/console.css`). Vorher sprangen die Knöpfe links daneben, wenn die letzte Stelle eine Null war. Test in `packages/brezelbach/test/live.test.ts`.

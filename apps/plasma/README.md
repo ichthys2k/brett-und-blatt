@@ -33,7 +33,7 @@ Das Widget wird ein eigenes Gerät deines Passes (Kennung `k…`): Seine Brezeln
 
 ## Technik
 
-- `package/` – das Plasmoid: `metadata.json`, `contents/ui/main.qml` (Anzeige, Zeitgeber, Ablage in `LocalStorage`), `contents/ui/configGeneral.qml`, `contents/config/main.xml`.
+- `package/` – das Plasmoid: `metadata.json`, `contents/ui/main.qml` (Anzeige, Zeitgeber, Ablage in `LocalStorage`; Wächter für hängende Abgleiche und Aufwach-Erkennung nach dem Standby), `contents/ui/configGeneral.qml`, `contents/config/main.xml`.
 - `src/` – reine Logik in TypeScript, gebaut zu `contents/ui/logic.js` (`scripts/build.mjs`, Einstellungen in `scripts/bundle.mjs`): ES2016, weil QML (V4) weder `async` noch Objekt-Spread kennt; davor `src/polyfills.js` (nur, was fehlt, nichts wird ersetzt – alle Widgets teilen sich eine JavaScript-Umgebung).
 - Abgleich: derselbe Kern wie die Erweiterung (`apps/erweiterung/src/passSync.ts`), die Verschlüsselung über `@noble/hashes` und `@noble/ciphers` (`src/nobleCrypto.ts`) statt Web Crypto, das Netz über `XMLHttpRequest`. Alle Anfragen tragen `?client=brezelbach-kde`; der Server erlaubt dafür `PUT /sicherung` ohne `Origin` (`docs/protokoll.md`).
 - Deutsche Zahlen: `src/locale.ts` ersetzt `Number.prototype.toLocaleString` nur während der Anzeige-Berechnung.
