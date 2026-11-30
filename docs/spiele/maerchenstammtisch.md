@@ -449,7 +449,7 @@ Quellen: [HonestGamers](http://www.honestgamers.com/13328/pc/poker-night-at-the-
 
 | Phase | Inhalt | Umfang |
 | --- | --- | --- |
-| F0 | Entscheidungen (Abschnitt 9), Stilprobe: 3 Figurenporträts + Gastgeber, 1 Probegespräch | S |
+| F0 ✅ 30.11. | Entscheidungen (Abschnitt 9), Stilprobe: 3 Figurenporträts + Gastgeber, 1 Probegespräch (`maerchenstammtisch-probe.md`, Porträts unter `packages/ui/src/stammtisch/portraits/`, Bibliotheksstimmen gewählt) | S |
 | F1 | Baustein Figuren: Datenformat, Erzähler, Sprechblase am Sitz, Einstellungen; Poker mit 6 Figuren, Stilprofile im Poker-Bot, Text und kurze Ausrufe mit Stimme | L |
 | F2 | Gastgeber, Gespräche und Fäden, alle 20 Figuren mit Grundtexten | L |
 | F3 | Marotten als öffentliche Ereignisse, Lieblingsstücke und Album, Kakao beim Wirt | M |
