@@ -1,0 +1,35 @@
+{
+  "beschreibung": "Märchenstammtisch F0 (#1069): Stilprobe für die Figuren am Pokertisch – Gastgeber Rübezahl und drei Figuren. Halbfiguren im Hochformat, die im Halbkreis über dem Tisch sitzen; Kreisausschnitt für den Spielerchip muss möglich bleiben. Erst nach Auswahl durch Cornelius übernehmen.",
+  "stil": "Painterly warm baroque oil portrait of a famous German fairy-tale or legend character, re-imagined as a guest at a secret candlelit card table in a vaulted tavern cellar: warm candlelight from the upper left, rich fabric textures, dark warm background of old stone vaults and bookshelves softly out of focus, warm gold and deep colours, detailed expressive friendly face with a clever twinkle, humorous and slightly exaggerated like a caricature in a children's storybook, but dignified and never frightening, suitable for children. Half-length figure facing the viewer, seated behind the edge of a dark wooden table that runs along the bottom of the image, head and shoulders in the upper half with space around so the face can also be cropped to a circle. No text, no letters, no numbers, no watermark.",
+  "ohne": "text, letters, numbers, watermark, border, frame, logos, real people, celebrities, photo, modern clothing, modern objects, playing-card layout, readable card faces, poker chips with numbers, money, coins, weapons pointed at the viewer, blood, scary or aggressive expression, sharp bared teeth, Disney style, cartoon 3D render, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs",
+  "format": "3:4",
+  "ziel": "packages/ui/src/stammtisch/portraits",
+  "groesse": [384, 512],
+  "praefix": "mst-",
+  "referenzen": [
+    "packages/games/marketplace/src/ui/figures/herald.webp",
+    "packages/games/marketplace/src/ui/figures/innkeeper.webp"
+  ],
+  "motive": [
+    {
+      "id": "ruebezahl",
+      "titel": "Rübezahl (Gastgeber)",
+      "prompt": "Rübezahl, the mysterious mountain spirit of the Giant Mountains, as a dignified gentle giant host: a huge grey-green beard with moss and tiny ferns in it, bushy eyebrows, knowing half-smile, a long dark green hooded cloak with gold embroidery of mountain pines, one big hand resting on a neat little stack of plain wooden turnip-shaped counters on the table, a gnarled walking staff leaning beside him."
+    },
+    {
+      "id": "rotkaeppchen",
+      "titel": "Rotkäppchen",
+      "prompt": "Little Red Riding Hood as a sharp-eyed, self-confident girl of about twelve: a bright red hooded cape, braided hair, a wicker basket with a cloth and a loaf of bread on the table beside her, holding two playing cards close to her chest with their backs to the viewer, one eyebrow raised as if she sees through every bluff."
+    },
+    {
+      "id": "wolf",
+      "titel": "Der Wolf (Isegrim)",
+      "prompt": "The big grey wolf of the fairy tales as a comically greedy but harmless card player: a shaggy grey wolf in a slightly too small brocade waistcoat, wearing a grandmother's white lace night bonnet tied under his chin, licking his lips with a sly hungry grin, both paws eagerly pushing a pile of plain wooden counters forward on the table."
+    },
+    {
+      "id": "muenchhausen",
+      "titel": "Baron Münchhausen",
+      "prompt": "Baron Münchhausen, the boastful baron of the tall tales, as a fictional storybook character: an 18th-century cavalry officer's coat with gold braid, a powdered wig with a long braided pigtail, a magnificent upturned moustache, one hand raised in a grand storytelling gesture, a small iron cannonball resting on the table in front of him like a souvenir."
+    }
+  ]
+}
