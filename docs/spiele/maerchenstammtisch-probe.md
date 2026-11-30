@@ -72,3 +72,16 @@
 - **Rotkäppchen:** helle, klare Stimme eines selbstbewussten Mädchens von etwa zwölf Jahren; trocken und schlagfertig.
 - **Wolf:** raue, kratzige Stimme mit gespielt feinem Ton, wenn er sich verstellt; gierig, aber eher tollpatschig als gefährlich.
 - **Münchhausen:** gönnerhafte, theatralische Baritonstimme eines alten Offiziers; schwelgerisch, liebt das eigene Wort.
+
+## Gewählte Stimmen (Cornelius, 30.11.2026)
+
+Bibliotheksstimmen von ElevenLabs (belegen keinen der drei Plätze für eigene Stimmen im Konto). Erzeugt wird mit Modell `eleven_v3`; die Dateien kommen wie alle Klänge ins private Klang-Repo.
+
+| Figur | Stimme (Bibliothek) | Stimmen-ID |
+|---|---|---|
+| Rübezahl | Gregory Grumble – brummiger, gutmütiger alter Bär | `8TMmdpPgqHKvDOGYP2lN` |
+| Rotkäppchen | Emmy – verspielt und frech | `QNDh5mDABxDpT3PEzjST` |
+| Wolf | Kalle – rau, kratzig, voller Energie | `LvlM6UD7pLIgPGDeuuxU` |
+| Münchhausen | Synchro Sam – übertrieben theatralisch | `JTpoNHy6INFLV7b5DDwt` |
+
+Zurückgestellt: eigene Stimmentwürfe (Rübezahl `IlytQEF6qk7SEMDoLEYM`, Rotkäppchen `emUSAg7lznPgOzXLZ4QT`, Wolf `VYhHrCGQxEBjQvd2TYck`, Münchhausen `nPCNFXAjkS3I2URkZT8w`); speicherbar, sobald im Konto ein Platz frei ist.
