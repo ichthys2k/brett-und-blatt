@@ -1,0 +1,242 @@
+import { addDeck, addNote, type AnkiCollection } from '@brett-und-blatt/engine';
+import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsStepperRow, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
+import { useEffect, useRef, useState } from 'react';
+import { aiGenerate } from '../../lib/ai/aiGenerate';
+import { loadAiSettings, maskKey, modelOf, saveAiSettings, withProvider, type AiSettings } from '../../lib/ai/aiKeys';
+import { AI_KIND_SPECS, AI_LEARN_KINDS, AI_MAX_CARDS, AI_TOPIC_MAX, cardSummary, learnPrompt, learnSchema, parseLearnCards, type AiLearnKind } from '../../lib/ai/learnGen';
+import { AI_PROVIDERS, AI_PROVIDER_INFO, type AiProvider } from '../../lib/ai/providers';
+import { loadCollection, saveCollection } from '../../lib/library';
+
+/*
+ * Lernkarten mit KI erzeugen (#1053, Vorhaben #1051): Die Lehrkraft trägt ihren eigenen Schlüssel ein (im Spielerpass, auf Wunsch
+ * Ende-zu-Ende verschlüsselt auf ihre anderen Geräte mitgenommen),
+ * wählt Lernart, Thema, Stufe und Anzahl; der Browser fragt den Anbieter direkt. Jede Karte wird vor dem Speichern geprüft,
+ * einzeln bearbeitet oder verworfen. Gespeichert wird in die eigene Sammlung; von dort geht es wie bisher in Spiele und Klassen.
+ */
+
+const plain = (html: string): string => html.replace(/<br>/g, '\n').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const html = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\r?\n/g, '<br>');
+
+interface Draft {
+  fields: string[];
+  keep: boolean;
+}
+
+export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (col: AnkiCollection) => AnkiCollection; onClose: () => void }) {
+  const [settings, setSettings] = useState<AiSettings>(loadAiSettings);
+  const provider = settings.provider;
+  const info = AI_PROVIDER_INFO[provider];
+  const key = settings.keys[provider] ?? '';
+  const [keyInput, setKeyInput] = useState('');
+  const [editingKey, setEditingKey] = useState(false);
+  const [modelInput, setModelInput] = useState(settings.models[provider] ?? '');
+  const [kind, setKind] = useState<AiLearnKind>('choice');
+  const [topic, setTopic] = useState('');
+  const [level, setLevel] = useState('');
+  const [count, setCount] = useState(15);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<Draft[] | null>(null);
+  const [skipped, setSkipped] = useState(0);
+  const [editing, setEditing] = useState<number | null>(null);
+  const [deckName, setDeckName] = useState('');
+  const [saved, setSaved] = useState<string | null>(null);
+  const abort = useRef<AbortController | null>(null);
+  useEffect(() => () => abort.current?.abort(), []);
+  // Kommt per Pass-Abgleich ein Schlüssel von einem anderen Gerät, neu lesen.
+  useEffect(() => {
+    const reload = () => setSettings(loadAiSettings());
+    window.addEventListener('bub-ki-schluessel', reload);
+    return () => window.removeEventListener('bub-ki-schluessel', reload);
+  }, []);
+
+  const update = (next: AiSettings) => {
+    setSettings(next);
+    saveAiSettings(next);
+  };
+  const chooseProvider = (p: AiProvider) => {
+    update({ ...settings, provider: p });
+    setModelInput(settings.models[p] ?? '');
+    setEditingKey(false);
+    setKeyInput('');
+    setError(null);
+  };
+  const storeKey = () => {
+    const value = keyInput.trim();
+    if (!info.keyPattern.test(value)) return setError(`Das sieht nicht wie ein Schlüssel von ${info.label.split(' – ')[0]} aus. Bitte vollständig einfügen.`);
+    update(withProvider(settings, provider, { key: value }));
+    setKeyInput('');
+    setEditingKey(false);
+    setError(null);
+  };
+  const removeKey = () => update(withProvider(settings, provider, { key: '' }));
+  const storeModel = (value: string) => {
+    setModelInput(value);
+    update(withProvider(settings, provider, { model: value.trim() }));
+  };
+
+  const generate = async () => {
+    if (!key || !topic.trim()) return;
+    setBusy(true);
+    setError(null);
+    setSaved(null);
+    abort.current?.abort();
+    const controller = new AbortController();
+    abort.current = controller;
+    try {
+      const { system, user } = learnPrompt({ kind, topic, level, count });
+      const text = await aiGenerate(provider, { model: modelOf(settings, provider), key, system, user, schema: learnSchema(kind) }, controller.signal);
+      const parsed = parseLearnCards(kind, text);
+      if (parsed.cards.length === 0) throw new Error('Die KI hat keine brauchbaren Karten geliefert. Thema genauer fassen und noch einmal versuchen.');
+      setDrafts(parsed.cards.map((fields) => ({ fields, keep: true })));
+      setSkipped(parsed.skipped);
+      setDeckName(topic.trim().slice(0, 60));
+    } catch (e) {
+      if ((e as Error)?.name !== 'AbortError') setError((e as Error).message || 'Das hat nicht geklappt.');
+    } finally {
+      if (abort.current === controller) abort.current = null;
+      setBusy(false);
+    }
+  };
+
+  const spec = AI_KIND_SPECS[kind];
+  const kept = drafts?.filter((d) => d.keep) ?? [];
+  const save = () => {
+    if (!drafts || kept.length === 0) return;
+    let col = withNotetypes(loadCollection());
+    const nt = col.notetypes.find((x) => x.name === spec.notetype);
+    if (!nt) return setError('Der Notiztyp fehlt in der Sammlung.');
+    const added = addDeck(col, deckName.trim() || topic.trim() || 'KI-Stoff');
+    col = added.col;
+    for (const draft of kept) {
+      const fields = spec.fields.length === 0 ? nt.flds.map((_, i) => draft.fields[i] ?? '') : nt.flds.map((f) => draft.fields[spec.fields.indexOf(f.name)] ?? '');
+      col = addNote(col, { notetypeId: nt.id, deckId: added.deck.id, fields, tags: ['ki'] }).col;
+    }
+    saveCollection(col);
+    setSaved(`${kept.length} ${kept.length === 1 ? 'Karte' : 'Karten'} im Stapel „${added.deck.name}“ gespeichert.`);
+    setDrafts(null);
+  };
+
+  /** Bearbeitbare Felder: nur die, die die KI füllt (Stelle im Feld-Array und Beschriftung). */
+  const editable = spec.fields.length === 0 ? [{ index: 0, label: 'Vorderseite' }, { index: 1, label: 'Rückseite' }] : spec.keys.map((k) => ({ index: spec.fields.indexOf(k.field!), label: k.field! }));
+  const editDraft = editing !== null && drafts ? drafts[editing] : null;
+
+  return (
+    <KnsDialog
+      title="✨ Mit KI erzeugen"
+      size="l"
+      onClose={onClose}
+      actions={
+        drafts ? (
+          <>
+            <KnsButton variant="quiet" onClick={() => setDrafts(null)}>
+              Verwerfen
+            </KnsButton>
+            <KnsButton variant="primary" disabled={kept.length === 0} onClick={save}>
+              {kept.length} übernehmen
+            </KnsButton>
+          </>
+        ) : (
+          <>
+            {busy && (
+              <KnsButton variant="quiet" onClick={() => abort.current?.abort()}>
+                Abbrechen
+              </KnsButton>
+            )}
+            <KnsButton variant="primary" disabled={busy || !key || !topic.trim()} onClick={() => void generate()}>
+              {busy ? 'Erzeuge …' : '✨ Erzeugen'}
+            </KnsButton>
+          </>
+        )
+      }
+    >
+      {saved && (
+        <KnsSection>
+          <KnsInfoRow label={`✓ ${saved}`} hint="Unter „Spielen“ und „Klasse“ steht der Stapel jetzt zur Wahl. Bearbeiten lässt er sich unter „Alle Notizen bearbeiten“." value="" />
+        </KnsSection>
+      )}
+      {!drafts && (
+        <>
+          <KnsSection title="KI-Anbieter" hint="Du nutzt dein eigenes Konto beim Anbieter; die Kosten (meist wenige Cent je Anfrage) laufen darüber. Der Schlüssel gehört zu deinem Spielerpass; Brett & Blatt kann ihn nicht lesen.">
+            <KnsChoiceRow label="Anbieter" value={provider} choices={AI_PROVIDERS.map((p) => ({ value: p, label: AI_PROVIDER_INFO[p].label }))} onChange={chooseProvider} mode="dialog" />
+            {key && !editingKey ? (
+              <KnsActionRow label="Schlüssel" hint={maskKey(key)} action="Ändern" onAction={() => setEditingKey(true)} />
+            ) : (
+              <>
+                <KnsTextRow label="Schlüssel einfügen" value={keyInput} onChange={setKeyInput} type="password" autoComplete="off" maxLength={300} />
+                <KnsActionRow label="Schlüssel auf diesem Gerät speichern" action="💾 Speichern" variant="primary" disabled={!keyInput.trim()} onAction={storeKey} />
+                <KnsLinkRow label="Wo bekomme ich einen Schlüssel?" hint={info.keyPage.replace(/^https:\/\//, '')} href={info.keyPage} external />
+              </>
+            )}
+            {key && <KnsActionRow label={settings.sync ? 'Schlüssel löschen (auf allen Geräten des Passes)' : 'Schlüssel von diesem Gerät löschen'} action="🗑️ Löschen" onAction={removeKey} />}
+            <KnsToggleRow
+              label="Im Spielerpass mitnehmen"
+              hint={settings.sync ? 'Schlüssel und Modell wandern Ende-zu-Ende verschlüsselt auf deine anderen Geräte mit diesem Pass.' : 'Aus: Die Schlüssel bleiben nur auf diesem Gerät.'}
+              checked={settings.sync}
+              onChange={(sync) => update({ ...settings, sync })}
+            />
+            <KnsTextRow label="Modell" hint={`Leer lassen für ${info.model}`} value={modelInput} onChange={storeModel} placeholder={info.model} maxLength={80} />
+          </KnsSection>
+          <KnsSection title="Was soll entstehen?" hint="Thema und Stufe gehen direkt an den gewählten Anbieter. Keine Namen oder Daten von Schülerinnen und Schülern eingeben.">
+            <KnsChoiceRow label="Lernart" value={kind} choices={AI_LEARN_KINDS.map((k) => ({ value: k, label: AI_KIND_SPECS[k].label }))} onChange={setKind} mode="dialog" />
+            <KnsTextRow label="Thema" hint="z. B. „Photosynthese“ oder „Lektion 12: Ablativ“" value={topic} onChange={setTopic} maxLength={AI_TOPIC_MAX} />
+            <KnsTextRow label="Klasse oder Stufe" hint="optional, z. B. „Klasse 7, Gymnasium“" value={level} onChange={setLevel} maxLength={60} />
+            <KnsStepperRow label="Anzahl" value={count} min={5} max={AI_MAX_CARDS} step={5} onChange={setCount} />
+          </KnsSection>
+          {busy && <KnsBanner>Die KI schreibt die Karten … das dauert meist 10 bis 40 Sekunden.</KnsBanner>}
+        </>
+      )}
+      {drafts && (
+        <KnsSection title={`Prüfen: ${drafts.length} ${spec.label}`} hint={`KI-Karten können Fehler enthalten. Antippen nimmt eine Karte heraus oder wieder hinein, ✏️ bearbeitet sie.${skipped === 1 ? ' Eine unbrauchbare Karte wurde schon aussortiert.' : skipped > 1 ? ` ${skipped} unbrauchbare Karten wurden schon aussortiert.` : ''}`}>
+          <KnsTextRow label="Neuer Stapel" value={deckName} onChange={setDeckName} maxLength={60} />
+          <div className="kns-tournament-list">
+            <KnsList>
+              {drafts.map((draft, index) => {
+                const summary = cardSummary(kind, draft.fields);
+                return (
+                  <KnsListItem
+                    key={index}
+                    leading={draft.keep ? '✅' : '⬜'}
+                    title={summary.title}
+                    meta={summary.detail}
+                    onActivate={() => setDrafts(drafts.map((d, i) => (i === index ? { ...d, keep: !d.keep } : d)))}
+                    actions={
+                      <button type="button" className="kns-button kns-button-quiet" aria-label={`Karte ${index + 1} bearbeiten`} onClick={() => setEditing(index)}>
+                        ✏️
+                      </button>
+                    }
+                  />
+                );
+              })}
+            </KnsList>
+          </div>
+        </KnsSection>
+      )}
+      {error && <KnsBanner>{error}</KnsBanner>}
+      {editDraft && editing !== null && (
+        <KnsDialog
+          title={`Karte ${editing + 1} bearbeiten`}
+          size="m"
+          onClose={() => setEditing(null)}
+          actions={
+            <KnsButton variant="primary" onClick={() => setEditing(null)}>
+              Fertig
+            </KnsButton>
+          }
+        >
+          <KnsSection>
+            {editable.map(({ index: i, label }) => (
+              <KnsTextRow
+                key={label}
+                label={label}
+                value={plain(editDraft.fields[i] ?? '')}
+                maxLength={600}
+                onChange={(value) => setDrafts((all) => all && all.map((d, j) => (j === editing ? { ...d, fields: d.fields.map((f, k) => (k === i ? html(value) : f)) } : d)))}
+              />
+            ))}
+          </KnsSection>
+        </KnsDialog>
+      )}
+    </KnsDialog>
+  );
+}

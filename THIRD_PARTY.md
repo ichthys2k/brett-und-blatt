@@ -435,6 +435,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Anthropic TypeScript SDK (@anthropic-ai/sdk)
+
+Aufruf von Claude für „Lernkarten mit KI erzeugen“ (`apps/web/src/lib/ai/aiGenerate.ts`, nur bei Gebrauch nachgeladen). https://github.com/anthropics/anthropic-sdk-typescript – Apache License 2.0, Copyright Anthropic, PBC. Lizenztext: https://www.apache.org/licenses/LICENSE-2.0
+
 ## ts-fsrs
 
 Wiederholungsplanung nach FSRS-6 für den Karteikasten (`packages/engine`, Version 5.4.2). https://github.com/open-spaced-repetition/ts-fsrs

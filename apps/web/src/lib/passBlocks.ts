@@ -24,6 +24,7 @@ import { compactBrezelbach, mergeBrezelbach, sameBrezelbach, sanitizeBrezelbach,
 import { loadBrezelbach, saveBrezelbach } from './brezelbachStore';
 import { mergeHof, sameHof, sanitizeHof, type HofState } from '@brett-und-blatt/hof';
 import { loadHof, saveHof } from './hofStore';
+import { AI_KEYS_KEY, aiBlockOf, applyAiBlock, loadAiSettings, mergeAiBlocks, onAiSettingsChange, saveAiSettings, sameAiBlocks, sanitizeAiBlock, type AiPassBlock } from './ai/aiKeys';
 
 
 /*
@@ -294,6 +295,21 @@ export function registerWebPassBlocks(): void {
     merge: mergeHof,
     same: sameHof,
   });
+  // Eigene KI-Schlüssel (#1053): nur mit „Im Spielerpass mitnehmen“; je Anbieter gewinnt die jüngere Änderung, Löschen wandert mit.
+  registerPassBlock<AiPassBlock>({
+    name: 'ki',
+    read: () => aiBlockOf(loadAiSettings()),
+    write: (block) => {
+      const before = read(AI_KEYS_KEY);
+      const next = applyAiBlock(loadAiSettings(), block);
+      saveAiSettings(next, false);
+      if (read(AI_KEYS_KEY) !== before) window.dispatchEvent(new Event('bub-ki-schluessel'));
+    },
+    sanitize: sanitizeAiBlock,
+    merge: mergeAiBlocks,
+    same: sameAiBlocks,
+  });
+  onAiSettingsChange(() => passSyncSoon());
   onFavoritesChanged(passSyncSoon);
   // Spiele melden sich mit eigenen Blöcken (Narrenhof, Drachenspiel) und bitten um Abgleich.
   onPassSyncRequest(() => passSyncSoon());
