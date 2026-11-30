@@ -102,6 +102,11 @@ export interface GameUi<V = unknown, M = unknown> {
    * kein „denkt nach“ – etwa nachts bei geheimen Rollen, wo sich sonst jemand durch Zögern verrät.
    */
   concealTurns?: (view: V) => boolean;
+  /**
+   * Musik je Zustand (#51): ein Schlüssel wie `light`/`dark`, zu dem der Musikkatalog eine eigene Playlist führen kann
+   * (`Playlist.variant`). Ändert sich der Schlüssel, blendet die Musik über. `null`: die gewöhnliche Playlist.
+   */
+  musicVariant?: (view: V) => string | null;
   /** Kapitel im Sammelalbum des Passes (#148). */
   album?: AlbumSpec<V>;
   /**

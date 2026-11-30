@@ -22,6 +22,11 @@ export interface Playlist {
   games: string[];
   /** Saisonmusik (z. B. `weihnacht`): läuft nur in dieser Jahreszeit auf der Seite von Brezelbach, nie in Spielen und nie als Ersatz. */
   season?: string;
+  /**
+   * Musik für einen Zustand eines Spiels (#51), z. B. die dunkle Seite von Eins! im Flip-Modus: läuft, wenn `GameUi.musicVariant`
+   * diesen Schlüssel meldet. Ist die Playlist noch leer, bleibt die gewöhnliche Playlist des Spiels.
+   */
+  variant?: { game: string; key: string };
 }
 
 const allPlaylists = catalog.playlists as Playlist[];
@@ -48,6 +53,13 @@ const FALLBACK_PLAYLIST = 'spielabend';
 
 export function defaultPlaylist(gameId: string): string {
   return playlists.find((list) => list.games.includes(gameId))?.id ?? FALLBACK_PLAYLIST;
+}
+
+/** Die Playlist für einen Zustand des Spiels (#51) – nur, wenn es sie gibt und sie schon Stücke hat; sonst `null`. */
+export function variantPlaylist(gameId: string, key: string | null | undefined, tracks: readonly MusicTrack[] = musicTracks): string | null {
+  if (!key) return null;
+  const list = playlists.find((p) => p.variant?.game === gameId && p.variant.key === key);
+  return list && tracks.some((track) => track.playlist === list.id) ? list.id : null;
 }
 
 /** Die Stücke einer Playlist – ist sie noch leer, alle Stücke, damit trotzdem Musik läuft. */
