@@ -9,17 +9,14 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 | Bildordner | WebP | groß | Original im Archiv | Original verloren (vor 12.11.2026) | ohne Original | Manifest | Modell laut THIRD_PARTY.md |
 |---|---:|---:|---:|---:|---:|---|---|
 | `apps/web/src/assets/avatare` | 76 | 76 | 76 |  |  | `avatare` | gemini-3.1-flash-lite-image, November 2026 |
-| `apps/web/src/assets/brezelbach` | 175 |  | 152 |  | 23 | `brezelbach-dorf`, `brezelbach-dorf2`, `brezelbach-feste1`, `brezelbach-feste2`, `brezelbach-figuren1`, `brezelbach-gebaeck`, `brezelbach-jahreszeiten`, `brezelbach-krippe`, `brezelbach-nikolaus`, `brezelbach-rang`, `brezelbach-schnee`, `brezelbach-stall`, `brezelbach-stern`, `brezelbach-weg`, `brezelbach-weihnacht`, `brezelbach` | gemini-3.1-flash-image, November 2026 |
+| `apps/web/src/assets/brezelbach` | 175 |  | 175 |  |  | `brezelbach-dorf`, `brezelbach-dorf2`, `brezelbach-feste1`, `brezelbach-feste2`, `brezelbach-figuren1`, `brezelbach-gebaeck`, `brezelbach-jahreszeiten`, `brezelbach-krippe`, `brezelbach-nikolaus`, `brezelbach-rang`, `brezelbach-schnee`, `brezelbach-stall`, `brezelbach-stern`, `brezelbach-weg`, `brezelbach-weihnacht`, `brezelbach` | gemini-3.1-flash-image, November 2026 |
 | `apps/web/src/assets/brezelbach/bewohner` | 8 |  | 8 |  |  | `brezelbach-bewohner`, `brezelbach-hinze` | gemini-3.1-flash-image, November 2026 |
 | `apps/web/src/assets/ehrung` | 12 |  | 12 |  |  | `ehrung` | gemini-3-pro-image, November 2026 |
-| `apps/web/src/assets/hof` | 18 |  | 0 |  | 18 | `brezelbach-hof` | gemini-3.1-flash-image, November 2026 |
+| `apps/web/src/assets/hof` | 18 |  | 18 |  |  | `brezelbach-hof` | gemini-3.1-flash-image, November 2026 |
 | `apps/web/src/assets/kulissen` | 26 |  | 26 |  |  | `kulissen-spiele` | gemini-3-pro-image, November 2026 |
 | `apps/web/src/assets/raeume` | 3 |  | 0 | 3 |  | `raeume` | Bildmodell ohne Angabe, November 2026 |
-| `apps/web/src/assets/tische` | 12 |  | 7 |  | 5 | `tische` | gemini-3.1-flash-image, November 2026; gemini-3-pro-image, November 2026 |
-| `apps/web/src/wappen` | 63 |  | 6 | 54 | 3 | `wappen` | gemini-3.1-flash-image, November 2026; Canva AI, November 2026; gemini-3-pro-image, November 2026 |
-| `apps/xr/public/figuren` | 16 |  | 0 |  | 16 | – | – (kein Abschnitt in THIRD_PARTY.md) |
-| `apps/xr/public/licht` | 1 |  | 0 |  | 1 | – | – (kein Abschnitt in THIRD_PARTY.md) |
-| `apps/xr/public/texturen` | 15 |  | 0 |  | 15 | – | – (kein Abschnitt in THIRD_PARTY.md) |
+| `apps/web/src/assets/tische` | 12 |  | 12 |  |  | `tische` | gemini-3.1-flash-image, November 2026; gemini-3-pro-image, November 2026 |
+| `apps/web/src/wappen` | 63 |  | 9 | 54 |  | `wappen` | gemini-3.1-flash-image, November 2026; Canva AI, November 2026; gemini-3-pro-image, November 2026 |
 | `content/quartett/bilder/bibel` | 32 |  | 32 |  |  | `quartett-bibel` | gemini-3.1-flash-lite-image, November 2026 |
 | `content/quartett/bilder/dinosaurier` | 32 |  | 32 |  |  | `quartett-dinosaurier` | gemini-3.1-flash-lite-image, November 2026 |
 | `content/quartett/bilder/tiere` | 32 |  | 32 |  |  | `quartett-tiere` | gemini-3.1-flash-lite-image, November 2026 |
@@ -62,7 +59,7 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 | `packages/ui/src/bots/portraits` | 52 |  | 52 |  |  | `bots` | gemini-3.1-flash-image, November 2026; gemini-3.1-flash-lite-image, November 2026 |
 | `packages/ui/src/cards/backs` | 6 |  | 6 |  |  | `kartenruecken` | gemini-3-pro-image, November 2026 |
 | `packages/ui/src/cards/portraits` | 24 |  | 0 | 24 |  | `bildkarten-deutsch`, `bildkarten` | gemini-3.1-flash-image, November 2026 |
-| **Summe** | **1517** | **76** | **962** | **474** | **81** | | |
+| **Summe** | **1485** | **76** | **1011** | **474** | **0** | | |
 
 ## Geplant (Manifest vorhanden, noch keine Bilder)
 
