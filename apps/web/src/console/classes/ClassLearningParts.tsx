@@ -1,5 +1,5 @@
 import type { ClassPack, ClassView } from '@brett-und-blatt/online';
-import { KnsActionRow, KnsBanner, KnsChoiceRow, KnsDialog, KnsInfoRow, KnsList, KnsListItem, KnsSection, KnsToggleRow } from '@brett-und-blatt/ui';
+import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsField, KnsInfoRow, KnsList, KnsListItem, KnsSection, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { listPacks, type PackSummary } from '../../lib/ankiStore';
@@ -25,6 +25,7 @@ import {
   type MemberProgress,
 } from '../../lib/classLearning';
 import { classAct } from '../../lib/classes';
+import { dayInput, lastDayInput, packWindowText, readWindowInput } from '../../lib/classPackWindow';
 import { navigate, paths } from '../../lib/router';
 import type { ClassApply } from '../../lib/useClass';
 import { DUE_NOTICE } from '../../lib/classLearningText';
@@ -43,6 +44,21 @@ export function ConsoleClassPacks({ code, view, apply }: { code: string; view: C
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  /** Zeitfenster bearbeiten (#1052): Paket und die beiden Tage als `YYYY-MM-DD` (leer = ohne Grenze). */
+  const [windowFor, setWindowFor] = useState<{ pack: ClassPack; from: string; until: string; error?: string } | null>(null);
+  const now = Date.now();
+  const openWindow = (pack: ClassPack) => setWindowFor({ pack, from: pack.from !== undefined ? dayInput(pack.from) : '', until: pack.until !== undefined ? lastDayInput(pack.until) : '' });
+  const saveWindow = (from: string, until: string) => {
+    if (!windowFor) return;
+    const read = readWindowInput(from, until, Date.now());
+    if ('error' in read) return setWindowFor({ ...windowFor, error: read.error });
+    const id = windowFor.pack.id;
+    void run(id, async () => {
+      const result = await apply('packWindow', { id, from: read.from, until: read.until });
+      if (result) setWindowFor(null);
+      else setWindowFor((current) => (current ? { ...current, error: 'Das hat nicht geklappt. Bitte die Tage prüfen und noch einmal speichern.' } : current));
+    });
+  };
   useEffect(() => {
     if (view.lead) void listPacks().then(setMine, () => setMine([]));
   }, [view.lead]);
@@ -71,6 +87,7 @@ export function ConsoleClassPacks({ code, view, apply }: { code: string; view: C
                   key={pack.id}
                   leading="📦"
                   title={pack.name}
+                  meta={packWindowText(pack, now, view.lead)}
                   trailing={local ? 'Lernen ›' : view.lead ? undefined : 'Übernehmen'}
                   onActivate={
                     local
@@ -87,9 +104,14 @@ export function ConsoleClassPacks({ code, view, apply }: { code: string; view: C
                   disabled={busy === pack.id}
                   actions={
                     view.lead ? (
-                      <button type="button" className="kns-button kns-button-quiet" aria-label={`${pack.name} aus der Klasse nehmen`} disabled={busy === pack.id} onClick={() => void run(pack.id, async () => void (await apply('removePack', { id: pack.id })))}>
-                        🗑️
-                      </button>
+                      <>
+                        <button type="button" className="kns-button kns-button-quiet" aria-label={`Zeitfenster für ${pack.name}`} disabled={busy === pack.id} onClick={() => openWindow(pack)}>
+                          📅
+                        </button>
+                        <button type="button" className="kns-button kns-button-quiet" aria-label={`${pack.name} aus der Klasse nehmen`} disabled={busy === pack.id} onClick={() => void run(pack.id, async () => void (await apply('removePack', { id: pack.id })))}>
+                          🗑️
+                        </button>
+                      </>
                     ) : undefined
                   }
                 />
@@ -105,6 +127,37 @@ export function ConsoleClassPacks({ code, view, apply }: { code: string; view: C
           <KnsActionRow label="Paket in die Klasse legen" hint="Ohne Lernstand, mit Bildern und Tönen, verschlüsselt. Der Schlüssel geht an die Mitglieder; der Server gibt ihn nur an sie weiter, könnte das Paket damit aber lesen. Lege nur Pakete hinein, die du teilen darfst." action="➕" onAction={() => setAdding(true)} />
         ))}
       {note && <KnsBanner>{note}</KnsBanner>}
+      {windowFor && (
+        <KnsDialog
+          title={`Zeitfenster: ${windowFor.pack.name}`}
+          size="m"
+          onClose={() => setWindowFor(null)}
+          actions={
+            <>
+              <KnsButton variant="quiet" disabled={busy === windowFor.pack.id} onClick={() => saveWindow('', '')}>
+                Ohne Zeitfenster
+              </KnsButton>
+              <KnsButton variant="primary" disabled={busy === windowFor.pack.id} onClick={() => saveWindow(windowFor.from, windowFor.until)}>
+                Speichern
+              </KnsButton>
+            </>
+          }
+        >
+          <KnsSection hint="Außerhalb dieser Tage sehen die Mitglieder das Paket in der Klasse nicht. Wer es schon übernommen hat, behält seine Kopie auf dem Gerät. Leer lassen heißt: keine Grenze.">
+            <div className="kns-row kns-row-wide">
+              <KnsField label="Sichtbar ab" hint="ab 0 Uhr dieses Tages">
+                <input type="date" value={windowFor.from} min={dayInput(now)} onChange={(event) => setWindowFor({ ...windowFor, from: event.target.value, error: undefined })} />
+              </KnsField>
+            </div>
+            <div className="kns-row kns-row-wide">
+              <KnsField label="Letzter Tag" hint="z. B. der Tag der Klassenarbeit; der ganze Tag zählt noch">
+                <input type="date" value={windowFor.until} min={windowFor.from || dayInput(now)} onChange={(event) => setWindowFor({ ...windowFor, until: event.target.value, error: undefined })} />
+              </KnsField>
+            </div>
+            {windowFor.error && <KnsBanner>{windowFor.error}</KnsBanner>}
+          </KnsSection>
+        </KnsDialog>
+      )}
       {adding && (
         <KnsDialog title="Paket in die Klasse legen" size="m" onClose={() => setAdding(false)}>
           <KnsSection>

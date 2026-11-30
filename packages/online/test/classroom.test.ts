@@ -456,6 +456,63 @@ describe('Pakete und Lernstand (#224)', () => {
   });
 });
 
+import { CLASS_PACK_WINDOW_MAX_MS, classPackPhase, setClassPackWindow } from '../src';
+
+describe('Zeitfenster der Klassenpakete (#1052)', () => {
+  const key43 = 'k'.repeat(43);
+  const DAY = 86_400_000;
+  const NOW = 1_800_000_000_000;
+  const make = () => {
+    const state = createClass('🍎🍌🍇🍊🍓🥝', 'Klasse 5a', { token: 'lead-token-1', name: 'Frau Muster', avatar: '🦊' }, NOW - DAY) as ClassState;
+    joinClass(state, { token: 'kid-token-0001', name: 'Kind', avatar: '🐼' }, NOW - DAY);
+    addClassPack(state, 'lead-token-1', { name: 'Latein', key: key43 }, NOW);
+    return { state, id: state.packs![0]!.id };
+  };
+  it('Phase: geplant vor dem Beginn, sichtbar im Fenster, abgelaufen ab dem Ende', () => {
+    expect(classPackPhase({}, NOW)).toBe('visible');
+    expect(classPackPhase({ from: NOW + 1 }, NOW)).toBe('planned');
+    expect(classPackPhase({ from: NOW }, NOW)).toBe('visible');
+    expect(classPackPhase({ until: NOW + 1 }, NOW)).toBe('visible');
+    expect(classPackPhase({ until: NOW }, NOW)).toBe('ended');
+    expect(classPackPhase({ from: NOW - 10, until: NOW - 5 }, NOW)).toBe('ended');
+  });
+  it('nur die Leitung setzt das Fenster, mit geprüften Daten', () => {
+    const { state, id } = make();
+    expect('error' in setClassPackWindow(state, 'kid-token-0001', id, { until: NOW + DAY }, NOW)).toBe(true);
+    expect('error' in setClassPackWindow(state, 'lead-token-1', 'gibtsnicht', { until: NOW + DAY }, NOW)).toBe(true);
+    expect('error' in setClassPackWindow(state, 'lead-token-1', id, { until: 'morgen' }, NOW)).toBe(true);
+    expect('error' in setClassPackWindow(state, 'lead-token-1', id, { until: NOW - 1 }, NOW)).toBe(true);
+    expect('error' in setClassPackWindow(state, 'lead-token-1', id, { from: NOW + 2 * DAY, until: NOW + DAY }, NOW)).toBe(true);
+    expect('error' in setClassPackWindow(state, 'lead-token-1', id, { until: NOW + CLASS_PACK_WINDOW_MAX_MS + 1 }, NOW)).toBe(true);
+    expect(setClassPackWindow(state, 'lead-token-1', id, { from: NOW + DAY, until: NOW + 7 * DAY }, NOW)).toEqual({ ok: true });
+    expect(state.packs![0]).toMatchObject({ from: NOW + DAY, until: NOW + 7 * DAY });
+    // null nimmt die Grenzen wieder weg
+    expect(setClassPackWindow(state, 'lead-token-1', id, { from: null, until: null }, NOW)).toEqual({ ok: true });
+    expect(state.packs![0]!.from).toBeUndefined();
+    expect(state.packs![0]!.until).toBeUndefined();
+  });
+  it('Mitglieder sehen das Paket samt Schlüssel nur im Fenster, die Leitung immer', () => {
+    const { state, id } = make();
+    setClassPackWindow(state, 'lead-token-1', id, { from: NOW + DAY, until: NOW + 7 * DAY }, NOW);
+    // vorher: nur die Leitung
+    expect(classView(state, 'kid-token-0001', NOW).packs).toEqual([]);
+    expect(classView(state, 'lead-token-1', NOW).packs).toMatchObject([{ id, key: key43, from: NOW + DAY, until: NOW + 7 * DAY }]);
+    // im Fenster: alle Mitglieder, mit Ende zur Anzeige
+    expect(classView(state, 'kid-token-0001', NOW + 2 * DAY).packs).toMatchObject([{ id, key: key43, until: NOW + 7 * DAY }]);
+    // danach: wieder nur die Leitung; Fremde nie
+    expect(classView(state, 'kid-token-0001', NOW + 7 * DAY).packs).toEqual([]);
+    expect(classView(state, 'lead-token-1', NOW + 7 * DAY).packs).toHaveLength(1);
+    expect(classView(state, 'fremd-token-99', NOW + 2 * DAY).packs).toEqual([]);
+  });
+  it('ohne Fenster bleibt alles wie bisher', () => {
+    const { state } = make();
+    const view = classView(state, 'kid-token-0001', NOW + 1000 * DAY).packs;
+    expect(view).toHaveLength(1);
+    expect(view[0]).not.toHaveProperty('from');
+    expect(view[0]).not.toHaveProperty('until');
+  });
+});
+
 import { DUE_MAX_CARDS, DUE_MIN_REPORTERS, DUE_REPORT_DAYS, aggregateDue, cleanDueReport, mayReportDue } from '../src';
 
 describe('Fällige Karten der Klasse (#224)', () => {
