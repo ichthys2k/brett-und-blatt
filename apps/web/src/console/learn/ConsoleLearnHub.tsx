@@ -51,6 +51,7 @@ import { games } from '../../lib/registry';
 import { navigate, paths, type LearnHubPart } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { ConsoleTextExport, ConsoleTextImport } from '../packs/ConsoleAnkiText';
+import { ConsoleAiCreate } from './ConsoleAiCreate';
 import { LearnHubTabs } from './LearnHubTabs';
 
 /*
@@ -274,7 +275,7 @@ function CreatePart() {
   // Vorgabe: ein neuer Stapel „Mein Stoff“; nach dem ersten Speichern bleibt der gewählte Stapel.
   const [deckId, setDeckId] = useState<string>('neu');
   const [newDeck, setNewDeck] = useState('');
-  const [dialog, setDialog] = useState<'import' | null>(null);
+  const [dialog, setDialog] = useState<'import' | 'ai' | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const fieldNames = nt.flds.map((f) => f.name);
@@ -333,6 +334,7 @@ function CreatePart() {
         </KnsSection>
       )}
       <KnsSection title="Viele auf einmal">
+        <KnsActionRow label="✨ Mit KI erzeugen" hint="Thema eingeben, die KI schreibt die Karten, du prüfst sie. Mit deinem eigenen Schlüssel von Anthropic, Google oder OpenAI." action="✨ Erzeugen" variant="primary" onAction={() => setDialog('ai')} />
         <KnsActionRow label="Tabelle einfügen" hint="Aus Excel, Google Sheets oder einer KI: eine Karte je Zeile, Spalten mit Tabulator." action="📋 Einfügen" onAction={() => setDialog('import')} />
         <KnsActionRow
           label={`KI-Vorlage: ${prompt.label}`}
@@ -345,6 +347,15 @@ function CreatePart() {
         <KnsLinkRow label="📦 Anki-Paket einlesen" hint=".apkg aus Anki oder AnkiWeb; unter „Stoffe“ dann „Was ist was?“." href={paths.library} />
         <KnsLinkRow label="✏️ Alle Notizen bearbeiten" href={paths.collection('meine')} />
       </KnsSection>
+      {dialog === 'ai' && (
+        <ConsoleAiCreate
+          withNotetypes={withLearnNotetypes}
+          onClose={() => {
+            setDialog(null);
+            setCol(withLearnNotetypes(loadCollection()));
+          }}
+        />
+      )}
       {dialog === 'import' && (
         <ConsoleTextImport
           onClose={() => {

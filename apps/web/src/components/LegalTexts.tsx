@@ -191,6 +191,13 @@ export function PrivacyText() {
         für die Teilnahme der Kinder verantwortlich. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
       </p>
       <p>
+        <strong>Lernkarten mit KI erzeugen:</strong> Unter „Lernen → Erstellen“ kannst du Karten von einer KI schreiben lassen. Dafür trägst du einen eigenen
+        Schlüssel bei Anthropic, Google oder OpenAI ein; er bleibt nur im Speicher dieses Browsers und geht weder an den Spieleserver noch in den Spielerpass.
+        Beim Erzeugen schickt dein Browser Thema, Klassenstufe, Lernart und Anzahl direkt an den gewählten Anbieter (Anthropic PBC, Google LLC bzw. OpenAI,
+        jeweils USA); Brett &amp; Blatt sieht davon nichts. Für diese Übermittlung und die Abrechnung gelten die Bedingungen und die Datenschutzerklärung
+        deines Kontos beim Anbieter. Gib dort keine Namen oder anderen Daten von Schülerinnen und Schülern ein. „Schlüssel löschen“ entfernt ihn vom Gerät.
+      </p>
+      <p>
         <strong>Pakete und Lernstand in der Klasse:</strong> Die Leitung kann Anki-Pakete in die Klasse legen. Dafür speichert der Spieleserver in der EU den Namen des Pakets und den Linkschlüssel, mit dem das Paket (verschlüsselt in Cloudflare R2, EU) geöffnet wird; er gibt den
         Schlüssel nur an Mitglieder der Klasse weiter und könnte das Paket damit lesen. Schaltet die Leitung „Lernstand“ ein, erscheint für jedes Mitglied zuerst ein Hinweis, und erst nach der Zustimmung (bei Kindern: der Eltern) legt das Gerät den Lernstand
         der Pakete dieser Klasse ab: die Kennungen der Karten, wie oft sie wiederholt und vergessen wurden, die Art des Lernstands, Zahl und Zeitpunkt der Antworten der letzten Tage und die Lerntage in Folge, nichts anderes aus deinem Pass (keine Partien, keine Notizen).
