@@ -34,7 +34,9 @@ pnpm-debug.log*
 *.swp
 
 # Lokale Einstellungen für Claude Code
-.claude/
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
 
 # OpenChamber: lokaler Sitzungszustand und Aufnahmen der Browser-Vorschau
 .openchamber/
