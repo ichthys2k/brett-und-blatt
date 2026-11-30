@@ -9,10 +9,10 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 | Bildordner | WebP | groß | Original im Archiv | Original verloren (vor 12.11.2026) | ohne Original | Manifest | Modell laut THIRD_PARTY.md |
 |---|---:|---:|---:|---:|---:|---|---|
 | `apps/web/src/assets/avatare` | 76 | 76 | 76 |  |  | `avatare` | gemini-3.1-flash-lite-image, November 2026 |
-| `apps/web/src/assets/brezelbach` | 142 |  | 142 |  |  | `brezelbach-dorf`, `brezelbach-feste1`, `brezelbach-feste2`, `brezelbach-figuren1`, `brezelbach-gebaeck`, `brezelbach-jahreszeiten`, `brezelbach-krippe`, `brezelbach-nikolaus`, `brezelbach-rang`, `brezelbach-schnee`, `brezelbach-stall`, `brezelbach-stern`, `brezelbach-weg`, `brezelbach-weihnacht`, `brezelbach` | gemini-3.1-flash-image, November 2026 |
+| `apps/web/src/assets/brezelbach` | 175 |  | 152 |  | 23 | `brezelbach-dorf`, `brezelbach-dorf2`, `brezelbach-feste1`, `brezelbach-feste2`, `brezelbach-figuren1`, `brezelbach-gebaeck`, `brezelbach-jahreszeiten`, `brezelbach-krippe`, `brezelbach-nikolaus`, `brezelbach-rang`, `brezelbach-schnee`, `brezelbach-stall`, `brezelbach-stern`, `brezelbach-weg`, `brezelbach-weihnacht`, `brezelbach` | gemini-3.1-flash-image, November 2026 |
 | `apps/web/src/assets/brezelbach/bewohner` | 8 |  | 8 |  |  | `brezelbach-bewohner`, `brezelbach-hinze` | gemini-3.1-flash-image, November 2026 |
 | `apps/web/src/assets/ehrung` | 12 |  | 12 |  |  | `ehrung` | gemini-3-pro-image, November 2026 |
-| `apps/web/src/assets/hof` | 18 |  | 18 |  |  | `brezelbach-hof` | gemini-3.1-flash-image, November 2026 |
+| `apps/web/src/assets/hof` | 18 |  | 0 |  | 18 | `brezelbach-hof` | gemini-3.1-flash-image, November 2026 |
 | `apps/web/src/assets/kulissen` | 26 |  | 26 |  |  | `kulissen-spiele` | gemini-3-pro-image, November 2026 |
 | `apps/web/src/assets/raeume` | 3 |  | 0 | 3 |  | `raeume` | Bildmodell ohne Angabe, November 2026 |
 | `apps/web/src/assets/tische` | 12 |  | 7 |  | 5 | `tische` | gemini-3.1-flash-image, November 2026; gemini-3-pro-image, November 2026 |
@@ -28,7 +28,7 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 | `packages/games/checkers/src/ui/figuren` | 12 |  | 12 |  |  | `figuren-checkers` | gemini-3.1-flash-lite-image, November 2026 |
 | `packages/games/chess/src/ui/figuren` | 36 |  | 36 |  |  | `figuren-chess` | gemini-3.1-flash-lite-image, November 2026 |
 | `packages/games/chinese-checkers/src/ui/figuren` | 3 |  | 3 |  |  | `figuren-chinese-checkers` | gemini-3.1-flash-lite-image, November 2026 |
-| `packages/games/color-sorter/src/ui/items` | 70 |  | 1 | 69 |  | `jahrmarkt-2`, `jahrmarkt-3`, `jahrmarkt` | gemini-2.5-flash-image, November 2026; Canva AI |
+| `packages/games/color-sorter/src/ui/items` | 70 |  | 2 | 68 |  | `jahrmarkt-2`, `jahrmarkt-3`, `jahrmarkt` | gemini-2.5-flash-image, November 2026; Canva AI; Canva AI, November 2026 |
 | `packages/games/color-sorter/src/ui/kulissen` | 5 |  | 0 | 5 |  | `kulissen` | gemini-2.5-flash-image, November 2026 |
 | `packages/games/color-sorter/src/ui/portraits` | 286 |  | 1 | 285 |  | `narren` | Canva AI, Oktober 2026; gemini-3.1-flash-image, November 2026; Canva AI |
 | `packages/games/drachenspiel/src/ui/champions` | 5 |  | 0 | 5 |  | `drachenspiel-champions` | Bildmodell ohne Angabe, November 2026 |
@@ -47,7 +47,7 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 | `packages/games/market-stalls/src/ui/staende` | 4 |  | 4 |  |  | `marktstaende-staende` | gemini-3-pro-image, November 2026 |
 | `packages/games/market-stalls/src/ui/waren` | 4 |  | 4 |  |  | `marktstaende-waren` | gemini-3-pro-image, November 2026 |
 | `packages/games/marketplace/src/ui/fields` | 15 |  | 0 | 15 |  | `marktplatz-felder` | Bildmodell ohne Angabe, November 2026 |
-| `packages/games/marketplace/src/ui/figures` | 5 |  | 0 | 5 |  | `marktplatz-figuren` | Bildmodell ohne Angabe, November 2026 |
+| `packages/games/marketplace/src/ui/figures` | 5 |  | 1 | 4 |  | `marktplatz-figuren` | Canva AI, November 2026; Bildmodell ohne Angabe, November 2026 |
 | `packages/games/mill/src/ui/figuren` | 6 |  | 6 |  |  | `figuren-mill` | gemini-3.1-flash-lite-image, November 2026 |
 | `packages/games/mole-tunnels/src/ui/bilder` | 6 |  | 6 |  |  | `maulwurfsgaenge-brett` | gemini-3.1-flash-image, November 2026 |
 | `packages/games/reversi/src/ui/figuren` | 6 |  | 6 |  |  | `figuren-reversi` | gemini-3.1-flash-lite-image, November 2026 |
@@ -62,7 +62,7 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 | `packages/ui/src/bots/portraits` | 52 |  | 52 |  |  | `bots` | gemini-3.1-flash-image, November 2026; gemini-3.1-flash-lite-image, November 2026 |
 | `packages/ui/src/cards/backs` | 6 |  | 6 |  |  | `kartenruecken` | gemini-3-pro-image, November 2026 |
 | `packages/ui/src/cards/portraits` | 24 |  | 0 | 24 |  | `bildkarten-deutsch`, `bildkarten` | gemini-3.1-flash-image, November 2026 |
-| **Summe** | **1484** | **76** | **968** | **476** | **40** | | |
+| **Summe** | **1517** | **76** | **962** | **474** | **81** | | |
 
 ## Geplant (Manifest vorhanden, noch keine Bilder)
 
