@@ -215,3 +215,56 @@ describe('Schulgeräte und Schulsicht (#742, #744)', () => {
     expect(schoolClassList(org())).toBeNull();
   });
 });
+
+describe('Paket-Bibliothek der Schule (#1056)', () => {
+  const E = 'kennung-lehrkraft-005';
+  const key = (c: string) => c.repeat(43);
+  const schule = () => {
+    const state = createOrg('🐻🐻🐻🐻🐻🐻', { name: 'Musterschule', kind: 'schule' }, { token: A, name: 'Bea', avatar: '🦊' }, NOW) as OrgState;
+    invited(state, C, ['teacher'], 'Frau Kunz');
+    invited(state, E, ['teacher'], 'Herr Lang');
+    invited(state, D, [], 'Gast');
+    return state;
+  };
+
+  it('Lehrkräfte stellen ein und sehen die Bibliothek samt Schlüssel; Gäste und Fremde nicht', async () => {
+    const { addLibraryPack, mayUseLibrary } = await import('../src/org');
+    const state = schule();
+    expect(mayUseLibrary(state, C)).toBe(true);
+    expect(mayUseLibrary(state, D)).toBe(false);
+    expect(err(addLibraryPack(state, D, { name: 'Bio', key: key('a') }, NOW))).toBe('Nur Lehrkräfte dieser Schule können Pakete einstellen.');
+    expect(err(addLibraryPack(state, C, { name: 'Bio', key: 'kurz' }, NOW))).toBe('Name oder Link des Pakets fehlt.');
+    expect(addLibraryPack(state, C, { name: 'Photosynthese', key: key('a'), subject: 'Biologie', level: 'Klasse 7', cards: 15 }, NOW)).toEqual({ ok: true });
+    expect(addLibraryPack(state, E, { name: 'Ablativ', key: key('b'), subject: 'Latein', cards: 20 }, NOW + 5)).toEqual({ ok: true });
+    const seen = orgView(state, E, NOW).library!;
+    expect(seen.map((p) => [p.name, p.subject, p.byName, p.mine])).toEqual([
+      ['Ablativ', 'Latein', 'Herr Lang', true],
+      ['Photosynthese', 'Biologie', 'Frau Kunz', false],
+    ]);
+    expect(seen[1]!.key).toBe(key('a'));
+    expect(orgView(state, D, NOW).library).toBeUndefined();
+    expect(orgView(state, 'fremd-geraet-00001', NOW).library).toBeUndefined();
+  });
+
+  it('derselbe Link ersetzt; zurückziehen darf nur, wer eingestellt hat, oder die Leitung', async () => {
+    const { addLibraryPack, removeLibraryPack } = await import('../src/org');
+    const state = schule();
+    addLibraryPack(state, C, { name: 'Photosynthese', key: key('a'), cards: 15 }, NOW);
+    expect(err(addLibraryPack(state, E, { name: 'Fremd', key: key('a') }, NOW))).toBe('Dieses Paket hat jemand anderes eingestellt.');
+    expect(addLibraryPack(state, C, { name: 'Photosynthese 2', key: key('a'), cards: 18 }, NOW + 1)).toEqual({ ok: true });
+    expect(state.library).toHaveLength(1);
+    expect(state.library![0]).toMatchObject({ name: 'Photosynthese 2', cards: 18 });
+    const id = state.library![0]!.id;
+    expect(err(removeLibraryPack(state, E, id))).toBe('Zurückziehen kann nur, wer es eingestellt hat, oder die Leitung.');
+    expect(removeLibraryPack(state, A, id)).toEqual({ ok: true });
+    expect(state.library).toEqual([]);
+  });
+
+  it('ein Verein hat keine Bibliothek', async () => {
+    const { addLibraryPack } = await import('../src/org');
+    const verein = org();
+    invited(verein, C, ['teacher']);
+    expect(err(addLibraryPack(verein, C, { name: 'X', key: key('c') }, NOW))).toBe('Nur Lehrkräfte dieser Schule können Pakete einstellen.');
+    expect(orgView(verein, A, NOW).library).toBeUndefined();
+  });
+});

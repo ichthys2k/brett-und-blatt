@@ -1,4 +1,4 @@
-import { addDeck, addNote, type AnkiCollection } from '@brett-und-blatt/engine';
+import { addDeck, addNote, emptyCollection, withoutScheduling, type AnkiCollection } from '@brett-und-blatt/engine';
 import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsStepperRow, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { aiGenerate } from '../../lib/ai/aiGenerate';
@@ -6,7 +6,10 @@ import { prepareAiImage, type AiImage } from '../../lib/ai/aiImage';
 import { loadAiSettings, maskKey, modelOf, saveAiSettings, withProvider, type AiSettings } from '../../lib/ai/aiKeys';
 import { AI_KIND_SPECS, AI_LEARN_KINDS, AI_MAX_CARDS, AI_TOPIC_MAX, cardSummary, learnPrompt, learnSchema, parseLearnCards, type AiLearnKind } from '../../lib/ai/learnGen';
 import { AI_PROVIDERS, AI_PROVIDER_INFO, type AiProvider } from '../../lib/ai/providers';
+import { exportApkg, importApkg } from '../../lib/ankiPackage';
+import { savePack as saveApkgPack } from '../../lib/ankiStore';
 import { loadCollection, saveCollection } from '../../lib/library';
+import { paths } from '../../lib/router';
 
 /*
  * Lernkarten mit KI erzeugen (#1053, Vorhaben #1051): Die Lehrkraft trägt ihren eigenen Schlüssel ein (im Spielerpass, auf Wunsch
@@ -62,7 +65,10 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
   const [skipped, setSkipped] = useState(0);
   const [editing, setEditing] = useState<number | null>(null);
   const [deckName, setDeckName] = useState('');
-  const [saved, setSaved] = useState<string | null>(null);
+  const [saved, setSaved] = useState<{ text: string; hint: string; link?: string } | null>(null);
+  /** Ziel (#1056): eigenes Anki-Paket (für Klassen und die Bibliothek der Schule) oder die eigene Sammlung (wandert im Pass mit). */
+  const [target, setTarget] = useState<'pack' | 'own'>('pack');
+  const [saving, setSaving] = useState(false);
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
   // Kommt per Pass-Abgleich ein Schlüssel von einem anderen Gerät, neu lesen.
@@ -123,20 +129,46 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
 
   const spec = AI_KIND_SPECS[kind];
   const kept = drafts?.filter((d) => d.keep) ?? [];
-  const save = () => {
-    if (!drafts || kept.length === 0) return;
-    let col = withNotetypes(loadCollection());
+  /** Fügt die behaltenen Karten als neuen Stapel in `col` ein. */
+  const addKept = (base: AnkiCollection, name: string): { col: AnkiCollection; deck: string } | null => {
+    let col = withNotetypes(base);
     const nt = col.notetypes.find((x) => x.name === spec.notetype);
-    if (!nt) return setError('Der Notiztyp fehlt in der Sammlung.');
-    const added = addDeck(col, deckName.trim() || topic.trim() || 'KI-Stoff');
+    if (!nt) return null;
+    const added = addDeck(col, name);
     col = added.col;
     for (const draft of kept) {
       const fields = spec.fields.length === 0 ? nt.flds.map((_, i) => draft.fields[i] ?? '') : nt.flds.map((f) => draft.fields[spec.fields.indexOf(f.name)] ?? '');
       col = addNote(col, { notetypeId: nt.id, deckId: added.deck.id, fields, tags: ['ki'] }).col;
     }
-    saveCollection(col);
-    setSaved(`${kept.length} ${kept.length === 1 ? 'Karte' : 'Karten'} im Stapel „${added.deck.name}“ gespeichert.`);
-    setDrafts(null);
+    return { col, deck: added.deck.name };
+  };
+  const save = async () => {
+    if (!drafts || kept.length === 0) return;
+    const name = (deckName.trim() || topic.trim() || 'KI-Stoff').slice(0, 60);
+    const count = `${kept.length} ${kept.length === 1 ? 'Karte' : 'Karten'}`;
+    setSaving(true);
+    setError(null);
+    try {
+      if (target === 'own') {
+        const result = addKept(loadCollection(), name);
+        if (!result) return setError('Der Notiztyp fehlt in der Sammlung.');
+        saveCollection(result.col);
+        setSaved({ text: `${count} im Stapel „${result.deck}“ deiner Sammlung gespeichert.`, hint: 'Der Stapel steht in Spielen und in Klassenspielen zur Wahl und wandert mit deinem Pass. In eine Klasse legen lassen sich nur Anki-Pakete.' });
+      } else {
+        // Eigenes Anki-Paket: über das .apkg-Format, damit es sich wie ein eingelesenes Paket teilen lässt.
+        const empty = emptyCollection();
+        const result = addKept({ ...empty, notes: [], decks: empty.decks }, name);
+        if (!result) return setError('Der Notiztyp fehlt.');
+        const bytes = await exportApkg({ collection: result.col }, { scheduling: false, media: false });
+        const id = await saveApkgPack(name, withoutScheduling(await importApkg(bytes)));
+        setSaved({ text: `${count} als Paket „${name}“ gespeichert.`, hint: 'In einer Klasse unter „Lernen“ legst du es in die Klasse; in deiner Schule kannst du es in die Bibliothek stellen. Es steht auch in Spielen zur Wahl.', link: paths.learning(id) });
+      }
+      setDrafts(null);
+    } catch {
+      setError('Speichern hat nicht geklappt. Bitte noch einmal versuchen.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   /** Bearbeitbare Felder: nur die, die die KI füllt (Stelle im Feld-Array und Beschriftung). */
@@ -154,7 +186,7 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
             <KnsButton variant="quiet" onClick={() => setDrafts(null)}>
               Verwerfen
             </KnsButton>
-            <KnsButton variant="primary" disabled={kept.length === 0} onClick={save}>
+            <KnsButton variant="primary" disabled={kept.length === 0 || saving} onClick={() => void save()}>
               {kept.length} übernehmen
             </KnsButton>
           </>
@@ -174,7 +206,8 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
     >
       {saved && (
         <KnsSection>
-          <KnsInfoRow label={`✓ ${saved}`} hint="Unter „Spielen“ und „Klasse“ steht der Stapel jetzt zur Wahl. Bearbeiten lässt er sich unter „Alle Notizen bearbeiten“." value="" />
+          <KnsInfoRow label={`✓ ${saved.text}`} hint={saved.hint} value="" />
+          {saved.link && <KnsLinkRow label="📦 Paket öffnen" href={saved.link} />}
         </KnsSection>
       )}
       {!drafts && (
@@ -233,7 +266,17 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
       )}
       {drafts && (
         <KnsSection title={`Prüfen: ${drafts.length} ${spec.label}`} hint={`KI-Karten können Fehler enthalten. Antippen nimmt eine Karte heraus oder wieder hinein, ✏️ bearbeitet sie.${skipped === 1 ? ' Eine unbrauchbare Karte wurde schon aussortiert.' : skipped > 1 ? ` ${skipped} unbrauchbare Karten wurden schon aussortiert.` : ''}`}>
-          <KnsTextRow label="Neuer Stapel" value={deckName} onChange={setDeckName} maxLength={60} />
+          <KnsChoiceRow
+            label="Speichern als"
+            value={target}
+            choices={[
+              { value: 'pack', label: 'Eigenes Anki-Paket (für Klassen und Schulbibliothek)' },
+              { value: 'own', label: 'Stapel in meiner Sammlung (wandert im Pass mit)' },
+            ]}
+            onChange={setTarget}
+            mode="dialog"
+          />
+          <KnsTextRow label={target === 'pack' ? 'Name des Pakets' : 'Neuer Stapel'} value={deckName} onChange={setDeckName} maxLength={60} />
           <div className="kns-tournament-list">
             <KnsList>
               {drafts.map((draft, index) => {

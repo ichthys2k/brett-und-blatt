@@ -99,6 +99,21 @@ export interface OrgState {
   classes?: Record<string, { name: string; at: number }>;
   /** Anträge von Klassen (#741): Klassencode → Name, wer beantragt hat (öffentliche Kennung), wann. */
   classRequests?: Record<string, { name: string; by: string; at: number }>;
+  /** Paket-Bibliothek der Schule (#1056): geteilte Anki-Pakete für Lehrkräfte derselben Schule. */
+  library?: SchoolLibraryPack[];
+}
+
+/** Ein Paket in der Bibliothek der Schule (#1056). `key` ist der Linkschlüssel des geteilten Pakets (`/pakete/…`, 43 Zeichen). */
+export interface SchoolLibraryPack {
+  id: string;
+  name: string;
+  key: string;
+  subject: string;
+  level: string;
+  cards: number;
+  /** Öffentliche Kennung des Mitglieds, das es eingestellt hat. */
+  by: string;
+  at: number;
 }
 
 /** Ein Mitglied in der Sicht; angebotene Rollen sehen nur Betreiber und Leitung. */
@@ -120,6 +135,8 @@ export interface OrgView {
   /** Nur für Betreiber und Leitung (#741): Klassen der Schule und offene Anträge. */
   classes?: { code: string; name: string; at: number }[];
   classRequests?: { code: string; name: string; by: string; byName: string; at: number }[];
+  /** Nur für Lehrkraft, Leitung und Betreiber einer Schule (#1056): die Paket-Bibliothek, neueste zuerst; `mine`: selbst eingestellt. */
+  library?: (SchoolLibraryPack & { byName: string; mine: boolean })[];
 }
 
 const randomId = (): string => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -395,6 +412,13 @@ export function orgView(state: OrgState, token: unknown, now: number): OrgView {
             .map(([code, r]) => ({ code, name: r.name, by: r.by, byName: Object.values(state.members).find((m) => m.id === r.by)?.name ?? '', at: r.at })),
         }
       : {}),
+    ...(mayUseLibrary(state, token)
+      ? {
+          library: [...(state.library ?? [])]
+            .sort((a, b) => b.at - a.at)
+            .map((p) => ({ ...p, byName: Object.values(state.members).find((m) => m.id === p.by)?.name ?? '', mine: p.by === member!.id })),
+        }
+      : {}),
   };
 }
 
@@ -460,4 +484,54 @@ export function schoolClassList(state: OrgState): { name: string; classes: { cod
 /** Darf `token` als Schulleitung (Betreiber oder Leitung) die Klassen der Schule ansehen (#742)? */
 export function maySeeSchoolClass(state: OrgState, token: unknown, classCode: string): boolean {
   return state.kind === 'schule' && state.status === 'active' && staffOf(state, token) && Boolean(state.classes?.[classCode]);
+}
+
+// ---------------------------------------------------------------- Paket-Bibliothek der Schule (#1056)
+
+export const SCHOOL_LIBRARY_MAX = 200;
+export const LIBRARY_NAME_MAX = 40;
+export const LIBRARY_FIELD_MAX = 30;
+export const LIBRARY_CARDS_MAX = 100_000;
+const SHARE_KEY = /^[A-Za-z0-9_-]{43}$/;
+
+/**
+ * Darf dieses Gerät die Bibliothek sehen und Pakete einstellen? Lehrkraft, Leitung oder Betreiber einer aktiven Schule.
+ * Öffentlich ist die Bibliothek nicht (Entscheidung Cornelius, 30.11.2026).
+ */
+export function mayUseLibrary(state: OrgState, token: unknown): boolean {
+  const roles = memberOf(state, token)?.roles ?? [];
+  return state.kind === 'schule' && state.status === 'active' && (roles.includes('teacher') || roles.includes('lead') || roles.includes('operator'));
+}
+
+const cleanField = (raw: unknown): string => (typeof raw === 'string' ? cleanName(raw, LIBRARY_FIELD_MAX) ?? '' : '');
+
+/** Ein geteiltes Paket in die Bibliothek stellen; derselbe Link ersetzt nur Name und Angaben. */
+export function addLibraryPack(state: OrgState, token: unknown, pack: { name?: unknown; key?: unknown; subject?: unknown; level?: unknown; cards?: unknown }, now: number): OrgOutcome {
+  if (!mayUseLibrary(state, token)) return fail('Nur Lehrkräfte dieser Schule können Pakete einstellen.');
+  const name = typeof pack.name === 'string' ? cleanName(pack.name, LIBRARY_NAME_MAX) : null;
+  if (!name || typeof pack.key !== 'string' || !SHARE_KEY.test(pack.key)) return fail('Name oder Link des Pakets fehlt.');
+  const cards = typeof pack.cards === 'number' && Number.isSafeInteger(pack.cards) && pack.cards >= 0 ? Math.min(pack.cards, LIBRARY_CARDS_MAX) : 0;
+  const me = memberOf(state, token)!;
+  const library = state.library ?? [];
+  const same = library.find((p) => p.key === pack.key);
+  if (same) {
+    if (same.by !== me.id && !staffOf(state, token)) return fail('Dieses Paket hat jemand anderes eingestellt.');
+    Object.assign(same, { name, subject: cleanField(pack.subject), level: cleanField(pack.level), cards, at: now });
+  } else {
+    if (library.length >= SCHOOL_LIBRARY_MAX) return fail(`Die Bibliothek ist voll (höchstens ${SCHOOL_LIBRARY_MAX} Pakete).`);
+    library.push({ id: randomId(), name, key: pack.key, subject: cleanField(pack.subject), level: cleanField(pack.level), cards, by: me.id, at: now });
+  }
+  state.library = library;
+  state.lastActive = now;
+  return ok;
+}
+
+/** Ein Paket zurückziehen: wer es eingestellt hat, Leitung oder Betreiber. */
+export function removeLibraryPack(state: OrgState, token: unknown, id: unknown): OrgOutcome {
+  if (!mayUseLibrary(state, token)) return fail('Nur Lehrkräfte dieser Schule können die Bibliothek ändern.');
+  const pack = (state.library ?? []).find((p) => p.id === id);
+  if (!pack) return fail('Dieses Paket gibt es nicht.');
+  if (pack.by !== memberOf(state, token)!.id && !staffOf(state, token)) return fail('Zurückziehen kann nur, wer es eingestellt hat, oder die Leitung.');
+  state.library = state.library!.filter((p) => p !== pack);
+  return ok;
 }
