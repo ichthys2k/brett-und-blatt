@@ -198,6 +198,12 @@ export function PrivacyText() {
         deines Kontos beim Anbieter. Gib dort keine Namen oder anderen Daten von Schülerinnen und Schülern ein und fotografiere keine Gesichter. „Schlüssel löschen“ entfernt ihn – bei mitgenommenem Schlüssel auch auf den anderen Geräten des Passes.
       </p>
       <p>
+        <strong>Bibliothek der Schule:</strong> Lehrkräfte einer Schule können eigene Anki-Pakete in die Bibliothek ihrer Schule stellen. Dafür speichert der
+        Spieleserver in der EU bei der Schule Name, Fach, Stufe und Kartenzahl des Pakets, wer es eingestellt hat (Spielername) und den Linkschlüssel, mit dem
+        das Paket (verschlüsselt in Cloudflare R2, EU) geöffnet wird. Er zeigt das nur Lehrkräften, Leitung und Betreibern derselben Schule und könnte das Paket
+        mit dem Schlüssel lesen. Wer ein Paket einstellt, kann es jederzeit zurückziehen; Kopien, die andere schon geholt haben, bleiben bei ihnen.
+      </p>
+      <p>
         <strong>Pakete und Lernstand in der Klasse:</strong> Die Leitung kann Anki-Pakete in die Klasse legen. Dafür speichert der Spieleserver in der EU den Namen des Pakets und den Linkschlüssel, mit dem das Paket (verschlüsselt in Cloudflare R2, EU) geöffnet wird; er gibt den
         Schlüssel nur an Mitglieder der Klasse weiter und könnte das Paket damit lesen. Legt die Leitung ein Zeitfenster fest, speichert der Server dazu den ersten und den letzten Tag; außerhalb davon gibt er das Paket nicht heraus. Schon übernommene Kopien bleiben auf den Geräten. Schaltet die Leitung „Lernstand“ ein, erscheint für jedes Mitglied zuerst ein Hinweis, und erst nach der Zustimmung (bei Kindern: der Eltern) legt das Gerät den Lernstand
         der Pakete dieser Klasse ab: die Kennungen der Karten, wie oft sie wiederholt und vergessen wurden, die Art des Lernstands, Zahl und Zeitpunkt der Antworten der letzten Tage und die Lerntage in Folge, nichts anderes aus deinem Pass (keine Partien, keine Notizen).

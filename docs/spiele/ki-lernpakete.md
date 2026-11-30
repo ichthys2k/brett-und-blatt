@@ -1,6 +1,6 @@
 # KI-Lernpakete für Klassen
 
-Stand: 30.11.2026, Konzept auf Wunsch von Cornelius (Vorhaben #1051, Schritte #1052–#1057). Noch nichts gebaut. Baut auf den Anki-Lernpaketen (#101), dem Lernen-Hub (#790) und Schule und Klassen (#740) auf.
+Stand: 30.11.2026, Konzept auf Wunsch von Cornelius (Vorhaben #1051, Schritte #1052–#1057). **Gebaut: P1 (mit Uhrzeiten), P2 (mit Schlüssel im Spielerpass), P3 und P5** – Einzelheiten in Abschnitt 7 und in `docs/CHRONIK.md`. P4 und P6 warten auf die Zustimmung des Datenschutzbeauftragten. Baut auf den Anki-Lernpaketen (#101), dem Lernen-Hub (#790) und Schule und Klassen (#740) auf.
 
 > Wunsch von Cornelius (sinngemäß): automatisierte, KI-gestützte Erstellung von Anki-Lernpaketen für Schulklassen, mit zeitlicher Sichtbarkeit, Bild-Upload, Kontingenten und einer Paket-Bibliothek.
 
@@ -91,3 +91,10 @@ Stand: 30.11.2026, Konzept auf Wunsch von Cornelius (Vorhaben #1051, Schritte #1
 ## 6. Reihenfolge
 
 P1 und P2 sind unabhängig und sofort umsetzbar. Danach P3, dann P5. P4 erst nach Klärung des Datenschutzes, P6 erst nach P4.
+
+## 7. Umsetzung (30.11.2026)
+
+- **P1 (#1052):** Zeitfenster mit Tag und optionaler Uhrzeit („bis 8:00 am Tag der Arbeit“); `ClassPack.from/until`, Aktion `packWindow`, `lib/classPackWindow.ts`.
+- **P2 (#1053):** „✨ Mit KI erzeugen“ im Lernen-Hub, Anthropic (`claude-haiku-5-5`, offizielles SDK), Google (`gemini-3.5-flash-lite`), OpenAI (`gpt-5-nano`), Modell überschreibbar. Schlüssel im Spielerpass, auf Wunsch Ende-zu-Ende verschlüsselt mitgenommen (Pass-Block `ki`). Speichern als **eigenes Anki-Paket** (Standard, für Klassen und Bibliothek) oder als Stapel der eigenen Sammlung.
+- **P3 (#1054):** Foto als Vorlage, im Browser gedreht, verkleinert und ohne Metadaten neu kodiert (`lib/ai/aiImage.ts`). Nicht umgesetzt: das Foto als Medium ins Paket.
+- **P5 (#1056):** Reiter „📚 Bibliothek“ in der Schule (`console/orgs/SchoolLibrary.tsx`, `lib/schoolLibrary.ts`); `OrgState.library`, `addLibraryPack`/`removeLibraryPack`, Aktionen `libraryAdd`/`libraryRemove`. Sehen und einstellen dürfen Lehrkraft, Leitung und Betreiber einer aktiven Schule; zurückziehen, wer eingestellt hat, oder die Leitung. Höchstens 200 Pakete je Schule.

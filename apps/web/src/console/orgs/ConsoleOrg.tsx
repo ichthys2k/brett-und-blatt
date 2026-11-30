@@ -11,11 +11,12 @@ import { ORG_LOG_TEXT, grantableRoles, orgInviteLink, orgWhen, useOrg } from '..
 import { ConsoleFrame } from '../ConsoleFrame';
 import { LinkDialog } from '../LinkDialog';
 import { AddByCardDialog } from '../AddByCard';
+import { SchoolLibrary } from './SchoolLibrary';
 import { enrollInOrg } from '../../lib/memberCard';
 
-type Tab = 'overview' | 'classes' | 'members' | 'invite' | 'settings' | 'log';
-const ICONS: Record<Tab, string> = { overview: '🏠', classes: '🏫', members: '👥', invite: '📨', settings: '🛠', log: '📜' };
-const LABELS: Record<Tab, string> = { overview: 'Übersicht', classes: 'Klassen', members: 'Mitglieder und Rollen', invite: 'Einladen', settings: 'Verwalten', log: 'Protokoll' };
+type Tab = 'overview' | 'classes' | 'library' | 'members' | 'invite' | 'settings' | 'log';
+const ICONS: Record<Tab, string> = { overview: '🏠', classes: '🏫', library: '📚', members: '👥', invite: '📨', settings: '🛠', log: '📜' };
+const LABELS: Record<Tab, string> = { overview: 'Übersicht', classes: 'Klassen', library: 'Bibliothek', members: 'Mitglieder und Rollen', invite: 'Einladen', settings: 'Verwalten', log: 'Protokoll' };
 type Act = ReturnType<typeof useOrg>['act'];
 
 /**
@@ -63,7 +64,7 @@ export function ConsoleOrg({ code, invite }: { code: string; invite?: string }) 
   const staff = me.roles.includes('operator') || me.roles.includes('lead');
   const isOperator = me.roles.includes('operator');
   const grantable = grantableRoles(view);
-  const tabs: Tab[] = ['overview', ...(staff && view.kind === 'schule' ? (['classes'] as Tab[]) : []), 'members', ...(grantable.length > 0 ? (['invite'] as Tab[]) : []), ...(isOperator ? (['settings'] as Tab[]) : []), ...(staff && view.log.length > 0 ? (['log'] as Tab[]) : [])];
+  const tabs: Tab[] = ['overview', ...(staff && view.kind === 'schule' ? (['classes'] as Tab[]) : []), ...(view.library ? (['library'] as Tab[]) : []), 'members', ...(grantable.length > 0 ? (['invite'] as Tab[]) : []), ...(isOperator ? (['settings'] as Tab[]) : []), ...(staff && view.log.length > 0 ? (['log'] as Tab[]) : [])];
   const current = tabs.includes(tab) ? tab : 'overview';
   return page(
     <>
@@ -72,6 +73,7 @@ export function ConsoleOrg({ code, invite }: { code: string; invite?: string }) 
         <div className="kns-tournament-body">
           {current === 'overview' && <Overview code={code} view={view} busy={busy} act={act} />}
           {current === 'classes' && <SchoolClasses view={view} busy={busy} act={act} />}
+          {current === 'library' && <SchoolLibrary view={view} busy={busy} act={act} />}
           {current === 'members' && <Members view={view} busy={busy} act={act} />}
           {current === 'invite' && <Invite code={code} view={view} busy={busy} act={act} />}
           {current === 'settings' && <Settings view={view} busy={busy} act={act} />}

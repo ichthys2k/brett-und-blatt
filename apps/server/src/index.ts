@@ -191,6 +191,8 @@ import {
   mayDissolveOrg,
   decideClass,
   detachClass,
+  addLibraryPack,
+  removeLibraryPack,
   dropClass,
   requestClass,
   schoolClassList,
@@ -2316,6 +2318,13 @@ export class OrgRoom extends DurableObject<Env> {
       case 'detachClass':
         outcome = detachClass(state, token, body.classCode);
         if ('ok' in outcome) extra = { classSync: { classCode: body.classCode, school: null } };
+        break;
+      // Paket-Bibliothek der Schule (#1056): Lehrkräfte stellen geteilte Pakete ein oder ziehen sie zurück.
+      case 'libraryAdd':
+        outcome = addLibraryPack(state, token, { name: body.name, key: body.key, subject: body.subject, level: body.level, cards: body.cards }, now);
+        break;
+      case 'libraryRemove':
+        outcome = removeLibraryPack(state, token, body.id);
         break;
       case 'dissolve':
         if (!mayDissolveOrg(state, token)) return reply(403, { error: 'Das darf nur der Betreiber.' });
