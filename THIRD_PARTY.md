@@ -174,6 +174,8 @@ Das Porträt der Wühlmaus (`packages/ui/src/bots/portraits/bot-wuehlmaus.webp`,
 
 Der Narrenhof-Mundschenk (`packages/games/color-sorter/src/ui/portraits/fool-cupbearer-1.webp`) und das Medaillon „Festschmaus“ (`packages/games/color-sorter/src/ui/items/tag-stock.webp`) ersetzen am 21.11.2026 zwei ältere Bilder mit Weinglas und Bierkrug (#329): **KI-erzeugt** mit der Bilderzeugung von Canva nach den berichtigten Bildbeschreibungen in `scripts/grafik/manifeste/narren.json` und `jahrmarkt-2.json`. Auswahl aus je drei Varianten und Zuschnitt durch Cornelius Lipponer; die Originale liegen im privaten Repo `ichthys2k/brett-und-blatt-grafik`. Der Mundschenk ist eine frei erfundene Figur, keine echte Person.
 
+Der Geschenkkorb (`packages/games/color-sorter/src/ui/items/tag-giftBasket.webp`, jetzt mit Honigtopf und Brot) und die Tavernenwirtin im Marktplatz (`packages/games/marketplace/src/ui/figures/innkeeper.webp`, jetzt mit Brotlaib) ersetzen am 30.11.2026 zwei ältere Bilder mit Flasche bzw. Krug (#329): **KI-erzeugt** mit der Bilderzeugung von Canva (Canva AI, November 2026) nach den berichtigten Bildbeschreibungen in `scripts/grafik/manifeste/jahrmarkt-2.json` und `marktplatz-figuren.json`. Auswahl durch Cornelius Lipponer; die Originale liegen im privaten Repo `ichthys2k/brett-und-blatt-grafik`.
+
 Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
 
 ## Kulissen je Rubrik und Spiel (KI-erzeugt)
