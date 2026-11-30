@@ -22,3 +22,4 @@ export * from './learnItems';
 export * from './contentPacks';
 export * from './sheetOverrides';
 export * from './cardSpecParser';
+export * from './aiLearnGen';

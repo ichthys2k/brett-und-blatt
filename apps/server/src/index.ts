@@ -1,6 +1,9 @@
 import { DurableObject } from 'cloudflare:workers';
 import { CLIENT_PARAM, MessageBudget, PROTOCOL_VERSION, accessFor, type Access } from '@brett-und-blatt/online';
 import { exchangeCode } from './oidc';
+import Anthropic from '@anthropic-ai/sdk';
+import { AI_LEARN_KINDS, AI_MAX_CARDS, AI_TOPIC_MAX, learnPrompt, learnSchema, type AiLearnKind } from '@brett-und-blatt/engine';
+import { AI_PLATFORM_MODEL, aiCostMicros, budgetFromEnv, checkAiQuota, classAiAllowance, orgAiAllowance, recordAiUse, rollAiQuota, teacherLimitFromEnv, usedBy, type AiCheck, type AiQuotaState, type AiWho } from '@brett-und-blatt/online';
 import {
   ATTEMPT_WINDOW_MS,
   FLOW_TTL_MS,
@@ -253,6 +256,15 @@ interface Env {
   ACCOUNT_LOCKS: DurableObjectNamespace<AccountLockBox>;
   /** Pässe per QR-Code oder Kurzcode übertragen (#732): ein Objekt je Kurzcode, drei Minuten. */
   PAIRINGS: DurableObjectNamespace<PassPairing>;
+  /** Monatsbudget und Kontingente der Plattform-KI (#1055): ein einziges Objekt. */
+  AI_BUDGET: DurableObjectNamespace<AiBudget>;
+  /** Plattform-Schlüssel für die KI-Erstellung (`wrangler secret put ANTHROPIC_API_KEY`). Fehlt er, gibt es die Plattform-KI nicht. */
+  ANTHROPIC_API_KEY?: string;
+  /** Monatsbudget in US-Cent (Vorgabe 550 ≈ 5 €) und Anfragen je Lehrkraft im Monat (Vorgabe 20). */
+  AI_BUDGET_USD_CENTS?: string;
+  AI_TEACHER_MONTHLY?: string;
+  /** Nur für lokale Tests: andere Adresse statt api.anthropic.com (z. B. ein nachgebildeter Anbieter). */
+  ANTHROPIC_BASE_URL?: string;
   /** Anmeldung mit Google (`wrangler secret put GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`). Fehlen sie, ist der Anbieter nicht eingerichtet. */
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
@@ -352,6 +364,96 @@ async function orgRolesOf(env: Env, orgCode: string, token: string): Promise<Org
   } catch (err) {
     console.error('Organisation nicht erreichbar:', err);
     return [];
+  }
+}
+
+function aiBudgetStub(env: Env): DurableObjectStub<AiBudget> {
+  const namespace = env.ROOM_JURISDICTION === 'none' ? env.AI_BUDGET : env.AI_BUDGET.jurisdiction('eu');
+  return namespace.get(namespace.idFromName('ki'));
+}
+
+/** Wege zur Plattform-KI (#1055, #1057): als Lehrkraft einer Schule oder als Schüler einer Klasse mit Freigabe. */
+interface AiRoute {
+  type: 'school' | 'class';
+  code: string;
+  name: string;
+  who: AiWho;
+}
+
+async function aiRoutesFor(env: Env, token: string, schools: unknown, classes: unknown): Promise<AiRoute[]> {
+  const list = (value: unknown) => (Array.isArray(value) ? [...new Set(value.filter((v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 64))].slice(0, 10) : []);
+  const teacherLimit = teacherLimitFromEnv(env.AI_TEACHER_MONTHLY);
+  const out: AiRoute[] = [];
+  for (const code of list(schools)) {
+    const found = JSON.parse(await orgStub(env, code).aiAllowance(token)) as { member: string; school: string } | null;
+    if (found) out.push({ type: 'school', code, name: found.school, who: { key: `t:${code}:${found.member}`, limit: teacherLimit, period: 'month' } });
+  }
+  for (const code of list(classes)) {
+    const found = JSON.parse(await classStub(env, code).aiAllowance(token)) as { member: string; perWeek: number; name: string } | null;
+    if (found) out.push({ type: 'class', code, name: found.name, who: { key: `s:${code}:${found.member}`, limit: found.perWeek, period: 'week' } });
+  }
+  return out;
+}
+
+const AI_IMAGE_MAX_CHARS = 3_000_000;
+
+/**
+ * Plattform-KI (#1055, #1057): `status` nennt die Wege mit Verbrauch, `generate` baut den Auftrag selbst (keine fremden Anweisungen)
+ * und ruft Claude Haiku mit dem Plattform-Schlüssel. Inhalt wird nicht gespeichert und nicht protokolliert; verbucht werden nur
+ * Anzahl und Kosten.
+ */
+async function handleAi(request: Request, env: Env, cors: Record<string, string>): Promise<Response> {
+  const noStore = { ...cors, 'Cache-Control': 'no-store' };
+  if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
+  let body: Record<string, unknown>;
+  try {
+    const text = await request.text();
+    if (text.length > AI_IMAGE_MAX_CHARS + 20_000) return json({ error: 'size' }, 413, noStore);
+    body = JSON.parse(text) as Record<string, unknown>;
+  } catch {
+    return json({ error: 'body' }, 400, noStore);
+  }
+  const token = typeof body.token === 'string' && body.token.length >= 8 && body.token.length <= 128 ? body.token : null;
+  if (!env.ANTHROPIC_API_KEY || !token) return json({ available: false, routes: [] }, 200, noStore);
+  const budget = budgetFromEnv(env.AI_BUDGET_USD_CENTS);
+  const routes = await aiRoutesFor(env, token, body.schools, body.classes);
+  const stub = aiBudgetStub(env);
+  if (body.action === 'status') {
+    const state = JSON.parse(await stub.usage(JSON.stringify(routes.map((r) => r.who)))) as { used: number[]; spent: number };
+    return json({ available: true, budgetLeft: state.spent < budget, routes: routes.map((r, i) => ({ type: r.type, code: r.code, name: r.name, limit: r.who.limit, period: r.who.period, used: state.used[i] ?? 0 })) }, 200, noStore);
+  }
+  if (body.action !== 'generate') return json({ error: 'action' }, 400, noStore);
+  const route = routes.find((r) => r.type === body.routeType && r.code === body.routeCode);
+  if (!route) return json({ error: 'Für diesen Weg gibt es keine KI-Anfragen.' }, 403, noStore);
+  const kind = (AI_LEARN_KINDS as readonly string[]).includes(String(body.kind)) ? (body.kind as AiLearnKind) : null;
+  const topic = typeof body.topic === 'string' ? body.topic.slice(0, AI_TOPIC_MAX) : '';
+  const level = typeof body.level === 'string' ? body.level.slice(0, 60) : '';
+  const count = typeof body.count === 'number' && Number.isInteger(body.count) ? Math.max(1, Math.min(AI_MAX_CARDS, body.count)) : 15;
+  // Fotos nur für Lehrkräfte (Entscheidung: Schüler zunächst nur mit Thema), nur JPEG aus `aiImage.ts`.
+  const image = route.type === 'school' && typeof body.image === 'string' && body.image.length <= AI_IMAGE_MAX_CHARS && /^[A-Za-z0-9+/]+=*$/.test(body.image) ? body.image : null;
+  if (!kind || (!topic.trim() && !image)) return json({ error: 'Lernart und Thema fehlen.' }, 400, noStore);
+  const check = (await stub.begin(JSON.stringify({ who: route.who, budget }))) as AiCheck;
+  if (check === 'budget') return json({ error: 'Das KI-Budget von Brett & Blatt ist für diesen Monat aufgebraucht. Mit einem eigenen Schlüssel geht es weiter.' }, 429, noStore);
+  if (check === 'limit') return json({ error: route.who.period === 'week' ? 'Deine KI-Anfragen für diese Woche sind aufgebraucht.' : 'Deine KI-Anfragen für diesen Monat sind aufgebraucht. Mit einem eigenen Schlüssel geht es weiter.' }, 429, noStore);
+  const { system, user } = learnPrompt({ kind, topic, level, count, image: image !== null });
+  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 90_000, ...(env.ANTHROPIC_BASE_URL ? { baseURL: env.ANTHROPIC_BASE_URL } : {}) });
+  try {
+    const message = await client.messages.create({
+      model: AI_PLATFORM_MODEL,
+      max_tokens: 16000,
+      system,
+      messages: [{ role: 'user', content: image ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: image } }, { type: 'text', text: user }] : user }],
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: learnSchema(kind) } },
+    });
+    await stub.finish(JSON.stringify({ cost: aiCostMicros(message.usage) }));
+    if (message.stop_reason === 'refusal') return json({ error: 'Die KI hat diese Anfrage abgelehnt. Thema umformulieren und noch einmal versuchen.' }, 422, noStore);
+    if (message.stop_reason === 'max_tokens') return json({ error: 'Die Antwort war zu lang. Bitte weniger Karten auf einmal erzeugen.' }, 422, noStore);
+    const text = message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('');
+    return json({ text, used: (JSON.parse(await stub.usage(JSON.stringify([route.who]))) as { used: number[] }).used[0] ?? 0, limit: route.who.limit }, 200, noStore);
+  } catch (error) {
+    await stub.refund(JSON.stringify({ who: route.who }));
+    const status = error instanceof Anthropic.APIError ? error.status : undefined;
+    return json({ error: status === 429 || status === 529 ? 'Die KI ist gerade ausgelastet. Bitte gleich noch einmal versuchen.' : 'Die KI ist gerade nicht erreichbar. Bitte später noch einmal versuchen.' }, 502, noStore);
   }
 }
 
@@ -576,6 +678,9 @@ export default {
       if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
       return json(wortspiel, 200, { ...cors, 'Cache-Control': 'public, max-age=300' });
     }
+
+    // Plattform-KI für Lernkarten (#1055, #1057).
+    if (url.pathname === '/ki' && request.method === 'POST') return handleAi(request, env, cors);
 
     // Anträge auf Organisationen (#228): Antragsteller stellen und fragen ab, der Betreiber entscheidet und sperrt.
     if (url.pathname === '/org-antrag' && request.method === 'POST') {
@@ -2066,7 +2171,7 @@ export class ClassRoom extends DurableObject<Env> {
         outcome = setLead(state, token, body.id, body.lead === true);
         break;
       case 'configure':
-        outcome = configureClass(state, token, { name: body.name, open: body.open, approval: body.approval, sections: body.sections, leaderboard: body.leaderboard, frames: body.frames, brezelbach: body.brezelbach, seasons: body.seasons, story: body.story, learning: body.learning, dueCards: body.dueCards }, now);
+        outcome = configureClass(state, token, { name: body.name, open: body.open, approval: body.approval, sections: body.sections, leaderboard: body.leaderboard, frames: body.frames, brezelbach: body.brezelbach, seasons: body.seasons, story: body.story, learning: body.learning, dueCards: body.dueCards, aiPerWeek: body.aiPerWeek }, now);
         // Ausgeschalteter Lernstand: alles Abgelegte wird gelöscht.
         if ('ok' in outcome && body.learning === false) await this.ctx.storage.delete([...(await this.ctx.storage.list({ prefix: 'progress:' })).keys()]);
         if ('ok' in outcome && body.dueCards === false) await this.ctx.storage.delete([...(await this.ctx.storage.list({ prefix: 'due:' })).keys()]);
@@ -2164,6 +2269,14 @@ export class ClassRoom extends DurableObject<Env> {
     const state = await this.ctx.storage.get<ClassState>('class');
     if (!state || isClassExpired(state, Date.now())) return 'null';
     return JSON.stringify(classRoles(state, token));
+  }
+
+  /** Darf `token` als Schüler die Plattform-KI nutzen (#1057)? JSON mit Kennung, Wochengrenze und Klassenname oder `null`. */
+  async aiAllowance(token: string): Promise<string> {
+    const state = await this.ctx.storage.get<ClassState>('class');
+    if (!state || isClassExpired(state, Date.now())) return 'null';
+    const found = classAiAllowance(state, token);
+    return JSON.stringify(found ? { ...found, name: state.name } : null);
   }
 
   async exists(): Promise<boolean> {
@@ -2370,6 +2483,13 @@ export class OrgRoom extends DurableObject<Env> {
     return JSON.stringify(rolesOf(state, token));
   }
 
+  /** Darf `token` als Lehrkraft das KI-Kontingent der Schule nutzen (#1055)? JSON mit Kennung und Schulname oder `null`. */
+  async aiAllowance(token: string): Promise<string> {
+    const state = await this.ctx.storage.get<OrgState>('org');
+    if (!state || isOrgExpired(state, Date.now())) return 'null';
+    return JSON.stringify(orgAiAllowance(state, token));
+  }
+
   async exists(): Promise<boolean> {
     return (await this.ctx.storage.get('org')) !== undefined;
   }
@@ -2525,6 +2645,45 @@ export class AccountLockBox extends DurableObject<Env> {
  * Ein Kopplungsvorgang (#732): ein Objekt je Kurzcode, in der EU, höchstens drei Minuten. Nach dem Abholen des Umschlags
  * oder dem Abbrechen ist er sofort weg. Logik in `packages/online/src/pairing.ts`.
  */
+/**
+ * Monatsbudget und Kontingente der Plattform-KI (#1055): ein einziges Objekt für alle, damit das Budget nie mehrfach ausgegeben wird.
+ * `begin` prüft und zählt die Anfrage vorab (gegen gleichzeitige Anfragen), `finish` verbucht die Kosten, `refund` nimmt eine
+ * gescheiterte Anfrage zurück. Gespeichert werden nur Zähler und Kosten, nie Inhalte.
+ */
+export class AiBudget extends DurableObject<Env> {
+  private async load(): Promise<AiQuotaState> {
+    return rollAiQuota(await this.ctx.storage.get<AiQuotaState>('quota'), Date.now());
+  }
+
+  async begin(json: string): Promise<AiCheck> {
+    const { who, budget } = JSON.parse(json) as { who: AiWho; budget: number };
+    const state = await this.load();
+    const check = checkAiQuota(state, who, budget);
+    if (check === 'ok') await this.ctx.storage.put('quota', recordAiUse(state, who, 0));
+    return check;
+  }
+
+  async finish(json: string): Promise<void> {
+    const { cost } = JSON.parse(json) as { cost: number };
+    const state = await this.load();
+    await this.ctx.storage.put('quota', { ...state, spentMicros: state.spentMicros + Math.max(0, Math.round(cost)) });
+  }
+
+  async refund(json: string): Promise<void> {
+    const { who } = JSON.parse(json) as { who: AiWho };
+    const state = await this.load();
+    const counts = { ...(who.period === 'month' ? state.monthly : state.weekly) };
+    counts[who.key] = Math.max(0, (counts[who.key] ?? 0) - 1);
+    await this.ctx.storage.put('quota', who.period === 'month' ? { ...state, monthly: counts } : { ...state, weekly: counts });
+  }
+
+  async usage(json: string): Promise<string> {
+    const whos = JSON.parse(json) as AiWho[];
+    const state = await this.load();
+    return JSON.stringify({ used: whos.map((w) => usedBy(state, w)), spent: state.spentMicros });
+  }
+}
+
 export class PassPairing extends DurableObject<Env> {
   private async load(): Promise<PairingState | null> {
     const state = (await this.ctx.storage.get<PairingState>('pairing')) ?? null;

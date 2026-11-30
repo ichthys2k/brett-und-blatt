@@ -1,0 +1,82 @@
+/*
+ * Kontingente und Monatsbudget für den Plattform-Schlüssel der KI-Erstellung (#1055, Schüler #1057; Vorhaben #1051).
+ * Reine Logik ohne Anbieterbindung; der Spieleserver hält den Stand in einem einzigen Durable Object (`AiBudget`).
+ *
+ * Entscheidungen Cornelius (30.11.2026): Anthropic mit Claude Haiku, höchstens 5 € im Monat für alle zusammen, je Lehrkraft
+ * 20 Anfragen im Monat, Schüler bekommen von ihrer Lehrkraft 0–3 Anfragen je Woche. Ist das Budget erreicht, geht nur noch
+ * der eigene Schlüssel. Kosten werden in Millionstel US-Dollar gezählt (die Preise des Anbieters sind in Dollar).
+ */
+
+/** Voreinstellungen; der Server kann sie über Variablen überschreiben (`AI_BUDGET_USD_CENTS`, `AI_TEACHER_MONTHLY`). */
+export const AI_DEFAULT_BUDGET_MICROS = 5_500_000; // 5,50 US-Dollar ≈ 5 €
+export const AI_DEFAULT_TEACHER_MONTHLY = 20;
+export const AI_STUDENT_WEEKLY_MAX = 3;
+/** Plattform-Modell und seine Preise je Token (Millionstel Dollar): 0,10 $ Eingabe und 0,50 $ Ausgabe je Million Token. */
+export const AI_PLATFORM_MODEL = 'claude-haiku-5-5';
+export const AI_PRICE_MICROS = { input: 0.1, output: 0.5 } as const;
+
+export interface AiQuotaState {
+  /** Monat in UTC, z. B. `2026-11`; mit einem neuen Monat beginnt alles von vorn. */
+  month: string;
+  spentMicros: number;
+  /** Anfragen im Monat je Lehrkraft (`t:<Schule>:<Mitglied>`). */
+  monthly: Record<string, number>;
+  /** Woche (Montag, UTC) und Anfragen je Schüler (`s:<Klasse>:<Mitglied>`). */
+  week: string;
+  weekly: Record<string, number>;
+}
+
+export type AiWho = { key: string; limit: number; period: 'month' | 'week' };
+export type AiCheck = 'ok' | 'limit' | 'budget';
+
+export const monthKey = (now: number): string => new Date(now).toISOString().slice(0, 7);
+
+/** Montag der Woche (UTC) als `YYYY-MM-DD`. */
+export function weekKey(now: number): string {
+  const d = new Date(now);
+  const day = (d.getUTCDay() + 6) % 7;
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day)).toISOString().slice(0, 10);
+}
+
+export const emptyAiQuota = (now: number): AiQuotaState => ({ month: monthKey(now), spentMicros: 0, monthly: {}, week: weekKey(now), weekly: {} });
+
+/** Neuer Monat bzw. neue Woche: Zähler zurücksetzen. Gibt den (ggf. neuen) Stand zurück. */
+export function rollAiQuota(state: AiQuotaState | null | undefined, now: number): AiQuotaState {
+  let next = state ?? emptyAiQuota(now);
+  if (next.month !== monthKey(now)) next = { ...next, month: monthKey(now), spentMicros: 0, monthly: {} };
+  if (next.week !== weekKey(now)) next = { ...next, week: weekKey(now), weekly: {} };
+  return next;
+}
+
+export const usedBy = (state: AiQuotaState, who: Pick<AiWho, 'key' | 'period'>): number => (who.period === 'month' ? state.monthly[who.key] : state.weekly[who.key]) ?? 0;
+
+/** Darf diese Person jetzt eine Anfrage stellen? Erst das Budget, dann die eigene Grenze. */
+export function checkAiQuota(state: AiQuotaState, who: AiWho, budgetMicros: number): AiCheck {
+  if (state.spentMicros >= budgetMicros) return 'budget';
+  if (who.limit <= 0 || usedBy(state, who) >= who.limit) return 'limit';
+  return 'ok';
+}
+
+/** Kosten einer Antwort aus den Token-Zahlen des Anbieters (aufgerundet). */
+export const aiCostMicros = (usage: { input_tokens?: number | null; output_tokens?: number | null; cache_creation_input_tokens?: number | null; cache_read_input_tokens?: number | null }): number =>
+  Math.ceil(((usage.input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0)) * AI_PRICE_MICROS.input + (usage.output_tokens ?? 0) * AI_PRICE_MICROS.output);
+
+/** Verbucht eine erfolgreiche Anfrage. */
+export function recordAiUse(state: AiQuotaState, who: Pick<AiWho, 'key' | 'period'>, costMicros: number): AiQuotaState {
+  const count = usedBy(state, who) + 1;
+  return {
+    ...state,
+    spentMicros: state.spentMicros + Math.max(0, Math.round(costMicros)),
+    ...(who.period === 'month' ? { monthly: { ...state.monthly, [who.key]: count } } : { weekly: { ...state.weekly, [who.key]: count } }),
+  };
+}
+
+/** Budget aus der Variable in Cent (ungültig oder fehlend: Voreinstellung). */
+export function budgetFromEnv(cents: string | undefined): number {
+  const n = Number(cents);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 10_000) : AI_DEFAULT_BUDGET_MICROS;
+}
+export function teacherLimitFromEnv(value: string | undefined): number {
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 0 && n <= 1000 ? n : AI_DEFAULT_TEACHER_MONTHLY;
+}

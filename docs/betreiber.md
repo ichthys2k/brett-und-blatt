@@ -14,6 +14,16 @@ Für den Betreiber (Cornelius) gibt es kein Konto, sondern einen **Schlüssel**:
 
 Secrets `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET` (Einrichtung: [`spiele/konto-anmeldung-einrichtung.md`](spiele/konto-anmeldung-einrichtung.md)). **Das Client-Geheimnis von Microsoft läuft spätestens nach 24 Monaten ab:** Ablauftermin notieren und vorher ein neues Secret setzen, sonst scheitert die Anmeldung mit Microsoft (Meldung „Die Anmeldung ist bei Brett & Blatt gerade falsch eingerichtet“, Code `invalid_client AADSTS7000222`). In `MS_CLIENT_SECRET` gehört der **Wert** des Geheimnisses, nicht die Geheimnis-ID (sonst `AADSTS7000215`, so am 23.11.2026 geschehen). Meldet ein Schülerkonto „Deine Schule muss Brett & Blatt erst freigeben“ (`consent_required`, `AADSTS65001`/`AADSTS90094`), im Schul-Mandanten die Administratorzustimmung erteilen: Entra → Unternehmensanwendungen → Brett & Blatt → Berechtigungen. Ohne die Secrets eines Anbieters ist er im Spiel nicht sichtbar.
 
+## Plattform-KI für Lernkarten (#1055, #1057)
+
+Lehrkräfte einer Schule (Rolle Lehrkraft, Leitung oder Betreiber) und von ihrer Lehrkraft freigegebene Schüler erzeugen Lernkarten über den Schlüssel von Brett & Blatt (Anthropic, Claude Haiku). Ohne Schlüssel gibt es diesen Weg nicht; dann bleibt nur der eigene Schlüssel im Browser.
+
+- **Einschalten:** `corepack pnpm --filter @brett-und-blatt/server exec wrangler secret put ANTHROPIC_API_KEY` und den API-Schlüssel aus der Anthropic-Konsole eingeben (eigener Workspace mit eigenem Ausgabenlimit empfohlen). **Ausschalten:** `wrangler secret delete ANTHROPIC_API_KEY`.
+- **Grenzen (optional, als Variablen unter `vars` in `apps/server/wrangler.jsonc` oder im Cloudflare-Dashboard):** `AI_BUDGET_USD_CENTS` (Monatsbudget für alle zusammen in US-Cent, Vorgabe 550 ≈ 5 €) und `AI_TEACHER_MONTHLY` (Anfragen je Lehrkraft und Monat, Vorgabe 20). Schüler: Die Klassenleitung stellt 0–3 Anfragen je Woche ein.
+- **Zählen:** Das Durable Object `AiBudget` (Migration v14) hält je Monat Kosten und Anfragen, je Woche die der Schüler; Inhalte speichert es nicht. Die Kosten rechnet der Server aus den Token-Zahlen der Antwort (Haiku: 0,10 $ bzw. 0,50 $ je Million Ein- bzw. Ausgabe-Token). Zusätzlich sollte in der Anthropic-Konsole ein festes Ausgabenlimit gesetzt sein.
+- **Datenschutz:** Über diesen Weg sieht der Spieleserver Thema, Stufe und (nur bei Lehrkräften) ein Foto ohne Metadaten und reicht sie an Anthropic weiter. Vor dem Einschalten Auftragsverarbeitung mit Anthropic und Zustimmung des Datenschutzbeauftragten klären.
+- **Lokal testen:** in `apps/server/.dev.vars` `ANTHROPIC_API_KEY=…` und für einen nachgebildeten Dienst `ANTHROPIC_BASE_URL=http://127.0.0.1:<Port>`.
+
 ## Erlaubte Herkünfte (Origins)
 
 Seit #322 erlaubt der echte Spieleserver nur noch die echten Seiten: `https://spiele.lipponer.de`, `https://vr.spiele.lipponer.de` und `https://brett-und-blatt-vr.pages.dev` (`ALLOWED_ORIGINS` in `apps/server/wrangler.jsonc`). Die lokalen Adressen (Vite 5173 und 4173, VR-App 5175 und 4175) setzt nur der lokale Server über `corepack pnpm --filter @brett-und-blatt/server dev` (Skript `dev` in `apps/server/package.json`).

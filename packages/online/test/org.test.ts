@@ -268,3 +268,19 @@ describe('Paket-Bibliothek der Schule (#1056)', () => {
     expect(orgView(verein, A, NOW).library).toBeUndefined();
   });
 });
+
+describe('KI-Kontingent der Schule (#1055)', () => {
+  it('Lehrkraft, Leitung und Betreiber einer aktiven Schule; Gäste und Vereine nicht', async () => {
+    const { orgAiAllowance } = await import('../src/org');
+    const schule = createOrg('🐯🐯🐯🐯🐯🐯', { name: 'Musterschule', kind: 'schule' }, { token: A, name: 'Bea', avatar: '🦊' }, NOW) as OrgState;
+    invited(schule, C, ['teacher'], 'Frau Kunz');
+    invited(schule, D, [], 'Gast');
+    expect(orgAiAllowance(schule, C)).toEqual({ member: schule.members[C]!.id, school: 'Musterschule' });
+    expect(orgAiAllowance(schule, A)).not.toBeNull();
+    expect(orgAiAllowance(schule, D)).toBeNull();
+    expect(orgAiAllowance({ ...schule, status: 'blocked' }, C)).toBeNull();
+    const verein = org();
+    invited(verein, C, ['teacher']);
+    expect(orgAiAllowance(verein, C)).toBeNull();
+  });
+});

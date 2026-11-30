@@ -3,6 +3,7 @@ import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsInfoRow
 import { useEffect, useRef, useState } from 'react';
 import { aiGenerate } from '../../lib/ai/aiGenerate';
 import { prepareAiImage, type AiImage } from '../../lib/ai/aiImage';
+import { platformGenerate, platformStatus, routeHint, routeId, routeLabel, routeLeft, type PlatformRoute } from '../../lib/ai/platform';
 import { loadAiSettings, maskKey, modelOf, saveAiSettings, withProvider, type AiSettings } from '../../lib/ai/aiKeys';
 import { AI_KIND_SPECS, AI_LEARN_KINDS, AI_MAX_CARDS, AI_TOPIC_MAX, cardSummary, learnPrompt, learnSchema, parseLearnCards, type AiLearnKind } from '../../lib/ai/learnGen';
 import { AI_PROVIDERS, AI_PROVIDER_INFO, type AiProvider } from '../../lib/ai/providers';
@@ -31,6 +32,25 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
   const provider = settings.provider;
   const info = AI_PROVIDER_INFO[provider];
   const key = settings.keys[provider] ?? '';
+  /** Plattform-KI (#1055, #1057): Wege über den Schlüssel von Brett & Blatt; `source` ist `own` oder eine Wege-Kennung. */
+  const [routes, setRoutes] = useState<PlatformRoute[]>([]);
+  const [budgetLeft, setBudgetLeft] = useState(true);
+  const [source, setSource] = useState<string>('own');
+  const route = routes.find((r) => routeId(r) === source) ?? null;
+  useEffect(() => {
+    let alive = true;
+    void platformStatus().then((status) => {
+      if (!alive || !status.available) return;
+      setRoutes(status.routes);
+      setBudgetLeft(status.budgetLeft);
+      // Ohne eigenen Schlüssel ist der Plattform-Weg die Vorgabe.
+      const first = status.routes.find((r) => routeLeft(r) > 0);
+      if (first && !Object.keys(loadAiSettings().keys).length) setSource(routeId(first));
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const [keyInput, setKeyInput] = useState('');
   const [editingKey, setEditingKey] = useState(false);
   const [modelInput, setModelInput] = useState(settings.models[provider] ?? '');
@@ -58,7 +78,7 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
       if (fileInput.current) fileInput.current.value = '';
     }
   };
-  const ready = !!key && (topic.trim() !== '' || photo !== null);
+  const ready = (route ? routeLeft(route) > 0 && budgetLeft : !!key) && (topic.trim() !== '' || (photo !== null && route?.type !== 'class'));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
@@ -112,8 +132,15 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
     const controller = new AbortController();
     abort.current = controller;
     try {
-      const { system, user } = learnPrompt({ kind, topic, level, count, image: photo !== null });
-      const text = await aiGenerate(provider, { model: modelOf(settings, provider), key, system, user, schema: learnSchema(kind), ...(photo ? { image: { mediaType: photo.image.mediaType, data: photo.image.data } } : {}) }, controller.signal);
+      let text: string;
+      if (route) {
+        const result = await platformGenerate(route, { kind, topic, level, count, ...(photo && route.type === 'school' ? { image: photo.image.data } : {}) }, controller.signal);
+        text = result.text;
+        setRoutes((all) => all.map((r) => (routeId(r) === routeId(route) ? { ...r, used: result.used } : r)));
+      } else {
+        const { system, user } = learnPrompt({ kind, topic, level, count, image: photo !== null });
+        text = await aiGenerate(provider, { model: modelOf(settings, provider), key, system, user, schema: learnSchema(kind), ...(photo ? { image: { mediaType: photo.image.mediaType, data: photo.image.data } } : {}) }, controller.signal);
+      }
       const parsed = parseLearnCards(kind, text);
       if (parsed.cards.length === 0) throw new Error('Die KI hat keine brauchbaren Karten geliefert. Thema genauer fassen und noch einmal versuchen.');
       setDrafts(parsed.cards.map((fields) => ({ fields, keep: true })));
@@ -212,6 +239,32 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
       )}
       {!drafts && (
         <>
+          {routes.length > 0 && (
+            <KnsSection title="Über Brett & Blatt oder mit eigenem Schlüssel?">
+              <KnsChoiceRow
+                label="Weg"
+                value={source}
+                choices={[...routes.map((r) => ({ value: routeId(r), label: `${routeLabel(r)} (noch ${routeLeft(r)})` })), { value: 'own', label: 'Eigener Schlüssel' }]}
+                onChange={(value) => {
+                  setSource(value);
+                  setError(null);
+                }}
+                mode="dialog"
+              />
+              {route && (
+                <KnsInfoRow
+                  label={routeHint(route)}
+                  hint={
+                    budgetLeft
+                      ? `Die Anfrage läuft über den Spieleserver von Brett & Blatt zu Anthropic (Claude Haiku); dabei sieht der Server Thema und Stufe${route.type === 'school' ? ' und ein gewähltes Foto' : ''}, speichert sie aber nicht.`
+                      : 'Das KI-Budget von Brett & Blatt ist für diesen Monat aufgebraucht. Mit einem eigenen Schlüssel geht es weiter.'
+                  }
+                  value=""
+                />
+              )}
+            </KnsSection>
+          )}
+          {!route && (
           <KnsSection title="KI-Anbieter" hint="Du nutzt dein eigenes Konto beim Anbieter; die Kosten (meist wenige Cent je Anfrage) laufen darüber. Der Schlüssel gehört zu deinem Spielerpass; Brett & Blatt kann ihn nicht lesen.">
             <KnsChoiceRow label="Anbieter" value={provider} choices={AI_PROVIDERS.map((p) => ({ value: p, label: AI_PROVIDER_INFO[p].label }))} onChange={chooseProvider} mode="dialog" />
             {key && !editingKey ? (
@@ -232,10 +285,11 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
             />
             <KnsTextRow label="Modell" hint={`Leer lassen für ${info.model}`} value={modelInput} onChange={storeModel} placeholder={info.model} maxLength={80} />
           </KnsSection>
-          <KnsSection title="Was soll entstehen?" hint="Thema, Stufe und ein gewähltes Foto gehen direkt an den gewählten Anbieter. Keine Namen oder Daten von Schülerinnen und Schülern eingeben.">
+          )}
+          <KnsSection title="Was soll entstehen?" hint={`Thema, Stufe${route?.type === 'class' ? '' : ' und ein gewähltes Foto'} gehen ${route ? 'über Brett & Blatt an Anthropic' : 'direkt an den gewählten Anbieter'}. Keine Namen oder Daten von Schülerinnen und Schülern eingeben.`}>
             <KnsChoiceRow label="Lernart" value={kind} choices={AI_LEARN_KINDS.map((k) => ({ value: k, label: AI_KIND_SPECS[k].label }))} onChange={setKind} mode="dialog" />
             <KnsTextRow label="Thema" hint={photo ? 'optional, wenn ein Foto dabei ist' : 'z. B. „Photosynthese“ oder „Lektion 12: Ablativ“'} value={topic} onChange={setTopic} maxLength={AI_TOPIC_MAX} />
-            {photo ? (
+            {route?.type === 'class' ? null : photo ? (
               <div className="kns-row kns-row-wide kns-ai-photo">
                 <img src={photo.preview} alt="Gewähltes Foto als Vorlage" />
                 <span className="kns-row-text">

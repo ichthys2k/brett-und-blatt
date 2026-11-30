@@ -195,7 +195,10 @@ export function PrivacyText() {
         Schlüssel bei Anthropic, Google oder OpenAI ein. Er liegt im Speicher dieses Browsers bei deinem Spielerpass; mit „Im Spielerpass mitnehmen“ (Standard) wandert er wie die übrigen Pass-Daten Ende-zu-Ende verschlüsselt auf deine anderen Geräte – der Spieleserver speichert dann nur unlesbare Daten.
         Beim Erzeugen schickt dein Browser Thema, Klassenstufe, Lernart, Anzahl und ein gewähltes Foto (Tafelbild, Arbeitsblatt) direkt an den gewählten Anbieter; das Foto wird vorher auf deinem Gerät verkleinert und ohne Metadaten (Ort, Gerät, Aufnahmezeit) neu gespeichert (Anthropic PBC, Google LLC bzw. OpenAI,
         jeweils USA); Brett &amp; Blatt sieht davon nichts. Für diese Übermittlung und die Abrechnung gelten die Bedingungen und die Datenschutzerklärung
-        deines Kontos beim Anbieter. Gib dort keine Namen oder anderen Daten von Schülerinnen und Schülern ein und fotografiere keine Gesichter. „Schlüssel löschen“ entfernt ihn – bei mitgenommenem Schlüssel auch auf den anderen Geräten des Passes.
+        deines Kontos beim Anbieter. Lehrkräfte einer Schule und Schüler, denen ihre Lehrkraft das erlaubt, können stattdessen den Weg „Brett &amp; Blatt“
+        wählen: Dann gehen Thema, Klassenstufe, Lernart, Anzahl und bei Lehrkräften ein gewähltes Foto über den Spieleserver in der EU an Anthropic PBC (USA,
+        Modell Claude Haiku), der Server leitet sie nur weiter und speichert sie nicht. Er zählt dabei je Lehrkraft die Anfragen im Monat, je Schüler die
+        Anfragen in der Woche (zu deiner Kennung in Schule bzw. Klasse) und die Kosten im Monat; mit dem neuen Monat bzw. der neuen Woche beginnt die Zählung neu. Gib dort keine Namen oder anderen Daten von Schülerinnen und Schülern ein und fotografiere keine Gesichter. „Schlüssel löschen“ entfernt ihn – bei mitgenommenem Schlüssel auch auf den anderen Geräten des Passes.
       </p>
       <p>
         <strong>Bibliothek der Schule:</strong> Lehrkräfte einer Schule können eigene Anki-Pakete in die Bibliothek ihrer Schule stellen. Dafür speichert der

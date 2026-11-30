@@ -1,5 +1,5 @@
 import type { ClassPack, ClassView } from '@brett-und-blatt/online';
-import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsField, KnsInfoRow, KnsList, KnsListItem, KnsSection, KnsToggleRow } from '@brett-und-blatt/ui';
+import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsField, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { listPacks, type PackSummary } from '../../lib/ankiStore';
@@ -435,6 +435,31 @@ export function ConsoleDueLead({ code, view, apply }: { code: string; view: Clas
         </>
       )}
       {showLink && game && game !== 'none' && <LinkDialog title="Klassenspiel „Paare finden“" link={game.link} onClose={() => setShowLink(false)} />}
+    </KnsSection>
+  );
+}
+
+/**
+ * KI-Anfragen für Schüler (#1057): Die Leitung gibt je Schüler und Woche 0–3 Anfragen über den Plattform-Schlüssel frei;
+ * Mitglieder sehen dann einen Weg zum Erzeugen. Schüler erzeugen nur mit Thema, ohne Foto.
+ */
+export function ConsoleAiClass({ view, apply }: { view: ClassView; apply: ClassApply }) {
+  if (view.lead)
+    return (
+      <KnsSection title="✨ KI-Karten für Schüler" hint="Schüler dürfen über den Schlüssel von Brett & Blatt selbst kleine Übungspakete erzeugen (nur mit Thema, ohne Foto). Thema und Stufe gehen dabei über den Spieleserver an Anthropic. Wirkt nur, wenn Brett & Blatt die Plattform-KI eingerichtet hat.">
+        <KnsChoiceRow
+          label="Anfragen je Schüler und Woche"
+          value={String(view.aiPerWeek)}
+          choices={[0, 1, 2, 3].map((n) => ({ value: String(n), label: n === 0 ? 'Aus' : `${n} je Woche` }))}
+          onChange={(value) => void apply('configure', { aiPerWeek: Number(value) })}
+          mode="dialog"
+        />
+      </KnsSection>
+    );
+  if (view.aiPerWeek <= 0) return null;
+  return (
+    <KnsSection title="✨ Karten mit KI erzeugen">
+      <KnsLinkRow label="Eigenes Übungspaket erzeugen" hint={`Deine Lehrkraft erlaubt ${view.aiPerWeek} ${view.aiPerWeek === 1 ? 'Anfrage' : 'Anfragen'} je Woche. Gib nur ein Thema ein – keine Namen.`} href={paths.learnHub('erstellen')} />
     </KnsSection>
   );
 }

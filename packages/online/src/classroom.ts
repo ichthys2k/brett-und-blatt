@@ -49,6 +49,8 @@ export interface ClassPack {
 }
 export const CLASS_MAX_PACKS = 12;
 export const CLASS_PACK_NAME_MAX = 40;
+/** Höchstens so viele KI-Anfragen je Schüler und Woche (#1057, Entscheidung Cornelius). */
+export const CLASS_AI_PER_WEEK_MAX = 3;
 /** Wie weit ein Zeitfenster höchstens in die Zukunft reicht (#1052): zwei Jahre. */
 export const CLASS_PACK_WINDOW_MAX_MS = 2 * 366 * 86_400_000;
 
@@ -142,6 +144,8 @@ export interface ClassState {
   learning?: boolean;
   /** Dürfen Geräte anonym melden, welche Karten der Klassenpakete bei ihnen fällig sind (für das Klassenspiel)? Nur wenn die Leitung es einschaltet und das Mitglied zustimmt. */
   dueCards?: boolean;
+  /** KI-Anfragen je Schüler und Woche über den Plattform-Schlüssel (#1057), 0–3; fehlt oder 0: aus. Die Leitung stellt es ein. */
+  aiPerWeek?: number;
   createdAt: number;
   lastActive: number;
   /** Mitglieder nach Geräte-Kennung. */
@@ -196,6 +200,8 @@ export interface ClassView {
   learning: boolean;
   /** Melden Geräte anonym fällige Karten? */
   dueCards: boolean;
+  /** KI-Anfragen je Schüler und Woche (#1057), 0 = aus. */
+  aiPerWeek: number;
   /** Öffentliche Schlüssel der Leitungen, nur für Mitglieder und nur bei eingeschaltetem Lernstand. */
   leadKeys: { id: string; key: string }[];
   members: (Pick<ClassMember, 'id' | 'name' | 'avatar' | 'crest' | 'frame' | 'lead' | 'card'> & { progressAt?: number })[];
@@ -345,7 +351,7 @@ export function setLead(state: ClassState, token: unknown, id: unknown, lead: bo
   return ok;
 }
 
-export function configureClass(state: ClassState, token: unknown, change: { name?: unknown; open?: unknown; approval?: unknown; sections?: unknown; leaderboard?: unknown; frames?: unknown; brezelbach?: unknown; seasons?: unknown; story?: unknown; learning?: unknown; dueCards?: unknown }, now: number): Outcome {
+export function configureClass(state: ClassState, token: unknown, change: { name?: unknown; open?: unknown; approval?: unknown; sections?: unknown; leaderboard?: unknown; frames?: unknown; brezelbach?: unknown; seasons?: unknown; story?: unknown; learning?: unknown; dueCards?: unknown; aiPerWeek?: unknown }, now: number): Outcome {
   const denied = mustLead(state, token);
   if (denied) return denied;
   if (change.name !== undefined) {
@@ -370,6 +376,11 @@ export function configureClass(state: ClassState, token: unknown, change: { name
     if (!change.learning) for (const member of Object.values(state.members)) delete member.progressAt;
   }
   if (typeof change.dueCards === 'boolean') state.dueCards = change.dueCards;
+  if (change.aiPerWeek !== undefined) {
+    if (typeof change.aiPerWeek !== 'number' || !Number.isInteger(change.aiPerWeek) || change.aiPerWeek < 0 || change.aiPerWeek > CLASS_AI_PER_WEEK_MAX) return fail(`Höchstens ${CLASS_AI_PER_WEEK_MAX} KI-Anfragen je Woche.`);
+    if (change.aiPerWeek === 0) delete state.aiPerWeek;
+    else state.aiPerWeek = change.aiPerWeek;
+  }
   const sections = parseSections(change.sections);
   if (sections && Object.keys(sections).length > 0) {
     state.sections = { ...sectionsOf(state), ...sections };
@@ -427,6 +438,7 @@ export function classView(state: ClassState, token: unknown, now = Date.now()): 
     }) : [],
     learning: state.learning === true,
     dueCards: state.dueCards === true,
+    aiPerWeek: state.aiPerWeek ?? 0,
     leadKeys: member && state.learning ? Object.values(state.members).flatMap((m) => (m.lead && m.key ? [{ id: m.id, key: m.key }] : [])) : [],
     me: member?.id ?? null,
     lead,
@@ -836,6 +848,7 @@ export function classSchoolView(state: ClassState): ClassView {
     brezelbach: state.brezelbach !== false,
     seasons: state.seasons !== false,
     story: state.story !== false,
+    aiPerWeek: 0,
     packs: [],
     rooms: [],
     learning: false,
@@ -847,4 +860,14 @@ export function classSchoolView(state: ClassState): ClassView {
     members: Object.values(state.members).map(({ id, name, avatar, crest, frame, lead, card }) => ({ id, name, avatar, ...(crest ? { crest } : {}), ...(frame && state.frames === true ? { frame } : {}), lead, ...(card ? { card } : {}) })),
     pending: [],
   };
+}
+
+/**
+ * Darf dieses Gerät als Schüler über den Plattform-Schlüssel Karten erzeugen (#1057)? Nur Mitglieder ohne Leitung, nur wenn die
+ * Leitung Anfragen freigegeben hat. Die Leitung selbst nutzt das Kontingent ihrer Schule. Ergebnis: öffentliche Kennung und Grenze.
+ */
+export function classAiAllowance(state: ClassState, token: unknown): { member: string; perWeek: number } | null {
+  const member = validToken(token) ? state.members[token] : undefined;
+  if (!member || member.lead || !state.aiPerWeek) return null;
+  return { member: member.id, perWeek: Math.min(state.aiPerWeek, CLASS_AI_PER_WEEK_MAX) };
 }
