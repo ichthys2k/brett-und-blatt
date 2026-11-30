@@ -25,7 +25,7 @@ import {
   type MemberProgress,
 } from '../../lib/classLearning';
 import { classAct } from '../../lib/classes';
-import { dayInput, lastDayInput, packWindowText, readWindowInput } from '../../lib/classPackWindow';
+import { dayInput, fromInputs, packWindowText, readWindowInput, untilInputs, type WindowInput } from '../../lib/classPackWindow';
 import { navigate, paths } from '../../lib/router';
 import type { ClassApply } from '../../lib/useClass';
 import { DUE_NOTICE } from '../../lib/classLearningText';
@@ -44,13 +44,18 @@ export function ConsoleClassPacks({ code, view, apply }: { code: string; view: C
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  /** Zeitfenster bearbeiten (#1052): Paket und die beiden Tage als `YYYY-MM-DD` (leer = ohne Grenze). */
-  const [windowFor, setWindowFor] = useState<{ pack: ClassPack; from: string; until: string; error?: string } | null>(null);
+  /** Zeitfenster bearbeiten (#1052): Paket, Tage als `YYYY-MM-DD` und Uhrzeiten als `HH:MM` (leer = ohne Grenze bzw. ganzer Tag). */
+  const [windowFor, setWindowFor] = useState<({ pack: ClassPack; error?: string } & WindowInput) | null>(null);
   const now = Date.now();
-  const openWindow = (pack: ClassPack) => setWindowFor({ pack, from: pack.from !== undefined ? dayInput(pack.from) : '', until: pack.until !== undefined ? lastDayInput(pack.until) : '' });
-  const saveWindow = (from: string, until: string) => {
+  const openWindow = (pack: ClassPack) => {
+    const from = fromInputs(pack.from);
+    const until = untilInputs(pack.until);
+    setWindowFor({ pack, fromDay: from.day, fromTime: from.time, untilDay: until.day, untilTime: until.time });
+  };
+  const editWindow = (change: Partial<WindowInput>) => setWindowFor((current) => (current ? { ...current, ...change, error: undefined } : current));
+  const saveWindow = (input: WindowInput) => {
     if (!windowFor) return;
-    const read = readWindowInput(from, until, Date.now());
+    const read = readWindowInput(input, Date.now());
     if ('error' in read) return setWindowFor({ ...windowFor, error: read.error });
     const id = windowFor.pack.id;
     void run(id, async () => {
@@ -134,24 +139,30 @@ export function ConsoleClassPacks({ code, view, apply }: { code: string; view: C
           onClose={() => setWindowFor(null)}
           actions={
             <>
-              <KnsButton variant="quiet" disabled={busy === windowFor.pack.id} onClick={() => saveWindow('', '')}>
+              <KnsButton variant="quiet" disabled={busy === windowFor.pack.id} onClick={() => saveWindow({ fromDay: '', fromTime: '', untilDay: '', untilTime: '' })}>
                 Ohne Zeitfenster
               </KnsButton>
-              <KnsButton variant="primary" disabled={busy === windowFor.pack.id} onClick={() => saveWindow(windowFor.from, windowFor.until)}>
+              <KnsButton variant="primary" disabled={busy === windowFor.pack.id} onClick={() => saveWindow(windowFor)}>
                 Speichern
               </KnsButton>
             </>
           }
         >
-          <KnsSection hint="Außerhalb dieser Tage sehen die Mitglieder das Paket in der Klasse nicht. Wer es schon übernommen hat, behält seine Kopie auf dem Gerät. Leer lassen heißt: keine Grenze.">
-            <div className="kns-row kns-row-wide">
-              <KnsField label="Sichtbar ab" hint="ab 0 Uhr dieses Tages">
-                <input type="date" value={windowFor.from} min={dayInput(now)} onChange={(event) => setWindowFor({ ...windowFor, from: event.target.value, error: undefined })} />
+          <KnsSection hint="Außerhalb dieser Zeit sehen die Mitglieder das Paket in der Klasse nicht. Wer es schon übernommen hat, behält seine Kopie auf dem Gerät. Leer lassen heißt: keine Grenze.">
+            <div className="kns-row kns-row-wide kns-pack-window">
+              <KnsField label="Sichtbar ab" hint="ohne Uhrzeit ab 0 Uhr">
+                <input type="date" value={windowFor.fromDay} min={dayInput(now)} onChange={(event) => editWindow({ fromDay: event.target.value, ...(event.target.value ? {} : { fromTime: '' }) })} />
+              </KnsField>
+              <KnsField label="Uhrzeit" hint="optional">
+                <input type="time" value={windowFor.fromTime} disabled={!windowFor.fromDay} onChange={(event) => editWindow({ fromTime: event.target.value })} />
               </KnsField>
             </div>
-            <div className="kns-row kns-row-wide">
-              <KnsField label="Letzter Tag" hint="z. B. der Tag der Klassenarbeit; der ganze Tag zählt noch">
-                <input type="date" value={windowFor.until} min={windowFor.from || dayInput(now)} onChange={(event) => setWindowFor({ ...windowFor, until: event.target.value, error: undefined })} />
+            <div className="kns-row kns-row-wide kns-pack-window">
+              <KnsField label="Sichtbar bis" hint="ohne Uhrzeit zählt der ganze Tag noch, z. B. der Tag der Klassenarbeit">
+                <input type="date" value={windowFor.untilDay} min={windowFor.fromDay || dayInput(now)} onChange={(event) => editWindow({ untilDay: event.target.value, ...(event.target.value ? {} : { untilTime: '' }) })} />
+              </KnsField>
+              <KnsField label="Uhrzeit" hint="optional, z. B. Beginn der Arbeit">
+                <input type="time" value={windowFor.untilTime} disabled={!windowFor.untilDay} onChange={(event) => editWindow({ untilTime: event.target.value })} />
               </KnsField>
             </div>
             {windowFor.error && <KnsBanner>{windowFor.error}</KnsBanner>}
