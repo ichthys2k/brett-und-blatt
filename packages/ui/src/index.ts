@@ -85,6 +85,7 @@ export {
   seasonTracks,
   playlistTracks,
   variantPlaylist,
+  inPlaylist,
   type MusicPrefs,
   type MusicTrack,
   type Playlist,

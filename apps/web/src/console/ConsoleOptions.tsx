@@ -20,6 +20,7 @@ import {
   useInputSource,
   type ControlMode,
   type MusicTrack,
+  inPlaylist,
 } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { ConsolePieceSets } from './ConsolePieceSets';
@@ -110,7 +111,7 @@ function MusicCategory() {
         <KnsToggleRow label={t('music.onlyStars')} checked={prefs.onlyStars} onChange={(on) => setMusicPrefs({ onlyStars: on })} />
       </KnsSection>
       {playlists.map((list) => {
-        const tracks = musicTracks.filter((track) => track.playlist === list.id);
+        const tracks = musicTracks.filter((track) => inPlaylist(track, list.id));
         return (
           <KnsSection key={list.id} title={list.title} hint={list.mood}>
             {tracks.length === 0 ? (

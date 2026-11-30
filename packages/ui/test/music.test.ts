@@ -118,3 +118,27 @@ describe('Musik je Zustand (#51, Eins! im Flip-Modus)', () => {
     expect(variantPlaylist('skat', 'dark', mit)).toBeNull();
   });
 });
+
+import { inPlaylist } from '../src/audio/music';
+
+describe('Stücke in mehreren Playlists (also)', () => {
+  it('jede weitere Playlist gibt es, keine ist Saisonmusik, keine doppelt', () => {
+    const ids = new Set(playlists.map((list) => list.id));
+    for (const item of musicTracks) {
+      const also = item.also ?? [];
+      expect(new Set(also).size, item.id).toBe(also.length);
+      for (const id of also) {
+        expect(ids.has(id), `${item.id} → ${id}`).toBe(true);
+        expect(id, item.id).not.toBe(item.playlist);
+      }
+    }
+  });
+  it('ein Stück mit also läuft in seiner Heimat und in den weiteren Playlists', () => {
+    const t = { ...track('wirbel'), playlist: 'kartentisch', also: ['eins-hell'] };
+    expect(inPlaylist(t, 'kartentisch')).toBe(true);
+    expect(inPlaylist(t, 'eins-hell')).toBe(true);
+    expect(inPlaylist(t, 'eins-dunkel')).toBe(false);
+    expect(variantPlaylist('uno', 'light', [t])).toBe('eins-hell');
+    expect(variantPlaylist('uno', 'dark', [t])).toBeNull();
+  });
+});
