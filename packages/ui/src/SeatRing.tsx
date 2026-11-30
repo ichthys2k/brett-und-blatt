@@ -12,6 +12,18 @@ export const SEAT_RING_MAX_SEATS = 8;
 export const SEAT_RING_WIDE_MAX_SEATS = 10;
 /** Poker braucht weniger Breite: Seine Sitzschilder sind schmaler als die allgemeinen Chips (siehe `.poker-ring`). */
 export const SEAT_RING_POKER_MIN_WIDTH = 640;
+/**
+ * Breites Querformat (#1050): Ab dieser Breite und diesem Seitenverhältnis sitzen der eigene Chip und die
+ * Statuszeile links neben dem unteren Bereich statt darüber – die Tischmitte behält ihre Höhe.
+ */
+export const SEAT_RING_WIDE_MIN_WIDTH = 900;
+export const SEAT_RING_WIDE_RATIO = 1.3;
+
+/** Sitzen eigener Chip und Status neben der Hand (`data-wide`)? */
+export function seatRingWide(width: number, height: number): boolean {
+  return width >= SEAT_RING_WIDE_MIN_WIDTH && width >= height * SEAT_RING_WIDE_RATIO;
+}
+
 /** Bis zu dieser Entfernung vom Rand (in %) sitzt ein Platz neben der Mitte, nicht darüber oder darunter. */
 const SIDE_LIMIT = 22;
 /** Halbe Breite eines Platzes (siehe `.bub-seat-ring-seat`): So weit bleibt seine Mitte vom Rand weg. */
@@ -82,7 +94,7 @@ export function SeatRing({ seats, bottomSeat, renderSeat, children, status, bott
   };
   return (
     <SeatRingScaleContext.Provider value={scale}>
-    <div ref={ref} className="bub-seat-ring" data-seat-ring="" data-scale={scale}>
+    <div ref={ref} className="bub-seat-ring" data-seat-ring="" data-scale={scale} data-wide={seatRingWide(width, height) ? '' : undefined}>
       <div className="bub-seat-ring-stage">
         <div className="bub-seat-ring-felt" aria-hidden="true" />
         {others.map((seat) => {
@@ -108,7 +120,7 @@ export function SeatRing({ seats, bottomSeat, renderSeat, children, status, bott
             </p>
           )}
         </div>
-        {bottom}
+        {bottom !== undefined && <div className="bub-seat-ring-hand">{bottom}</div>}
       </div>
     </div>
     </SeatRingScaleContext.Provider>

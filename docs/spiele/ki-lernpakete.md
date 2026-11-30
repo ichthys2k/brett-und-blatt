@@ -1,0 +1,93 @@
+# KI-Lernpakete für Klassen
+
+Stand: 30.11.2026, Konzept auf Wunsch von Cornelius (Vorhaben #1051, Schritte #1052–#1057). Noch nichts gebaut. Baut auf den Anki-Lernpaketen (#101), dem Lernen-Hub (#790) und Schule und Klassen (#740) auf.
+
+> Wunsch von Cornelius (sinngemäß): automatisierte, KI-gestützte Erstellung von Anki-Lernpaketen für Schulklassen, mit zeitlicher Sichtbarkeit, Bild-Upload, Kontingenten und einer Paket-Bibliothek.
+
+## 1. Ausgangslage (Abgleich am Code, `main` 900e2d3)
+
+**Was es schon gibt:**
+
+| Baustein | Wo | Bedeutung für dieses Vorhaben |
+|---|---|---|
+| Anki-Format, Medien, FSRS-Karteikasten | `packages/engine/src/anki/` (L1–L8, #218–#225) | Die KI muss nur Felder eines Notiztyps liefern; Paket, Lernen und Spiele sind fertig. |
+| Lern-Notiztypen (Quizfrage, Schätzfrage, Ereignis, Begriff) | `packages/engine/src/anki/gameNotetypes.ts` (#791) | Zielformat der KI-Ausgabe; die Spiele des Lernen-Hubs nehmen sie direkt. |
+| KI-Vorlagen zum Kopieren | `apps/web/src/lib/aiPrompt.ts` (`AI_PROMPT`, `AI_LEARN_PROMPTS`) | Heute kopiert die Lehrkraft die Vorlage in eine KI und fügt das Ergebnis über „Tabelle einfügen“ ein. **Im ganzen Code gibt es keinen KI-Aufruf.** |
+| Klassenpakete | `ClassPack` in `packages/online/src/classroom.ts` (`id`, `name`, `key`, `at`; höchstens 12), Aktionen `addPack`/`removePack` in `apps/server/src/index.ts` | Kein Zeitfenster; jedes Mitglied sieht alle Pakete. |
+| Geteilte Pakete | R2-Bucket `anki-brett-blatt` (EU), Durable Object `PackageShare`, `packages/online/src/package-share.ts` | **Ende-zu-Ende verschlüsselt**: Cloudflare sieht nur Bytes (so steht es auch in `apps/web/src/components/LegalTexts.tsx`). Bei Klassenpaketen kennt der Server den Linkschlüssel. |
+| Übernehmen durch Mitglieder | `apps/web/src/lib/classLearning.ts`, `ankiStore.ts` | Die Kopie liegt in der IndexedDB des Geräts (Verknüpfung `classPackLinks`). |
+| Lernstand an die Leitung | `classLearning.ts`, `classCrypto.ts` (ECDH, nur mit Einwilligung) | Später nutzbar, um zu sehen, wie ein KI-Paket ankommt. |
+| Rolle „Lehrkraft“ an Schulen | `teacher` in `packages/online/src/org-roles.ts` (#741), `OrgRoom` | Ort für Kontingente je Lehrkraft und die Schul-Bibliothek. |
+| Bremse für Fehlversuche | Durable Object `AttemptLimiter` | Vorbild für einen Kontingentzähler. |
+
+**Was fehlt:** Zeitfenster an Klassenpaketen, jeder KI-Aufruf, Bereinigung von Bild-Metadaten, ein Katalog für Pakete, jede Art von Kontingent.
+
+## 2. Leitideen
+
+1. **Das Verschlüsselungsversprechen bleibt, solange es geht.** Ein KI-Aufruf über den Server müsste Thema und Bild im Klartext sehen. Deshalb kommt zuerst der Weg **Browser → KI-Anbieter mit dem eigenen Schlüssel der Lehrkraft** (P2); kein Brett-&-Blatt-Server sieht dabei Inhalt oder Schlüssel. Ein Plattform-Schlüssel (P4) folgt erst nach Zustimmung des Datenschutzbeauftragten.
+2. **Nichts geht ungeprüft in eine Klasse.** Jede KI-Ausgabe landet zuerst in einer Prüfansicht; die Lehrkraft verantwortet den Inhalt.
+3. **Ehrlich bei der Sichtbarkeit.** Der Server kann ein Paket ausblenden, aber keine Kopie auf einem Gerät zurückholen. Die Oberfläche verspricht nichts anderes.
+4. **Kontingente hängen an Rollen und Klassen, nicht an Pässen.** Pässe sind anonym und lassen sich beliebig neu anlegen.
+
+## 3. Entscheidungen (Cornelius, 30.11.2026)
+
+- **Nach dem Enddatum** verschwindet ein Paket nur aus der Klassenansicht; übernommene Kopien bleiben auf den Geräten.
+- **KI-Weg:** zuerst im Browser mit eigenem Schlüssel der Lehrkraft; Plattform-Schlüssel und Monatsbudget später (P4).
+- **Schüler-KI** erst nach P4, Guthaben über die Klasse.
+- **Bibliothek** zum Start nur innerhalb der eigenen Schule.
+
+## 4. Schritte
+
+### P1 Zeitfenster für Klassenpakete (#1052)
+
+- `ClassPack` bekommt optional `from` und `until` (ms seit 1970, Serveruhr). Neue Aktion der Leitung zum Setzen und Löschen; reine Logik in `classroom.ts` mit Tests.
+- `classView`: Mitglieder ohne Leitung bekommen nur Pakete im Fenster (samt Schlüssel). Die Leitung sieht alle, gekennzeichnet als „geplant“ oder „abgelaufen“.
+- Spiele-Links (`classGameLink`) und Lernstand (`buildProgress`) nehmen nur sichtbare Pakete. Vorhandene Kopien bleiben unangetastet.
+- Oberfläche in `console/classes/ClassLearningParts.tsx`: Datum wählen; Mitglieder sehen „sichtbar bis …“.
+- Die Grenze von 12 Paketen bleibt vorerst; abgelaufene zählen mit, bis die Leitung sie entfernt.
+
+### P2 KI-Erstellung im Browser mit eigenem Schlüssel (#1053)
+
+- **Ablauf:** Thema, Klassenstufe, Lernart (Quizfragen, Schätzfragen, Ereignisse, Begriffe, Paare) und Anzahl wählen → „Erzeugen“ → Prüfansicht → Paket in der eigenen Sammlung → wie bisher in die Klasse legen.
+- **Anbieter-Adapter** als reine Funktionen (Anfrage bauen, Antwort lesen). Die Ausgabe kommt **strukturiert** (JSON nach Schema statt Tab-Zeilen) und wird gegen den Notiztyp geprüft; die Felder entsprechen `AI_LEARN_PROMPTS`.
+- **Schlüssel:** nur auf dem Gerät, wahlweise verschlüsselt im Pass-Block (wandert mit dem Pass); Eingeben, Prüfen, Löschen; klarer Hinweis, wohin der Inhalt geht.
+- **Fehler** verständlich: kein Guthaben beim Anbieter, falsches Format (eine Wiederholung, dann Abbruch), Netzwerk.
+- **Offen:** welcher Anbieter zuerst (muss Aufrufe aus dem Browser erlauben) und welches Modell.
+
+### P3 Foto als Vorlage (#1054, nach P2)
+
+- Kamera oder Datei; das Bild wird im Browser verkleinert (lange Seite etwa 1600 px) und über ein Canvas neu kodiert. Dabei fallen **alle Metadaten** (EXIF, GPS, Gerät) weg; ein Test belegt das.
+- Hinweis vor dem Senden: keine Gesichter, keine Namen von Kindern.
+- Optional lässt sich das Bild als Medium ins Paket übernehmen.
+
+### P4 Plattform-Schlüssel, Kontingente und Monatsbudget (#1055)
+
+**Voraussetzung:** Zustimmung des FES-Datenschutzbeauftragten und ein Anbieter mit Auftragsverarbeitung (EU, kein Training auf Eingaben). Kostenlose Modelle scheiden aus, weil sie meist mit Eingaben trainieren.
+
+- Worker-Endpunkt als dünner Proxy ohne Speicherung von Inhalt; Schlüssel als Wrangler-Secret.
+- Zähler je Lehrkraft (Rolle `teacher` oder `lead` an einer Schule) und Monat nach dem Muster von `AttemptLimiter`; darüber ein **Monatsbudget** für die ganze Plattform. Ist es erreicht, geht nur noch der eigene Schlüssel.
+- **Kosten erst messen**, dann Grenzen festlegen: Je Anfrage werden Token und Kosten protokolliert (ohne Inhalt). Grobe Schätzung: ein Paket mit 20–40 Karten kostet wenige Cent, mit Foto etwas mehr.
+- Datenschutzerklärung anpassen: Über diesen Weg sieht der Worker Thema und Bild.
+
+### P5 Paket-Bibliothek der Schule (#1056)
+
+- Katalog im `OrgRoom`: Einträge mit Name, Fach, Stufe, Lernart, Anzahl und Linkschlüssel; einstellen dürfen `teacher` und `lead`, sehen nur Mitglieder der Schule mit Rolle.
+- Seite in der Schule mit Filter nach Fach und Stufe und dem Knopf „In meine Klasse legen“ (nutzt `addPack`).
+- Öffentlich vorerst nicht; eine spätere öffentliche Bibliothek bräuchte Freigabe und Moderation.
+
+### P6 KI-Erstellung für Schüler (#1057, nach P4)
+
+- Die Leitung gibt einen Teil ihres Kontingents an die Klasse (Menge je Mitglied und Woche); der Zähler liegt im `ClassRoom`.
+- Für Schüler zunächst nur Themenfeld, kein Foto.
+- Die Leitung kann es jederzeit abschalten.
+
+## 5. Risiken
+
+1. **Datenschutz:** Der Weg über den eigenen Schlüssel (P2) schickt Inhalte direkt an einen Anbieter, den die Lehrkraft gewählt hat; die Oberfläche muss das deutlich sagen. P4 und P6 brauchen die Zustimmung des Datenschutzbeauftragten (Kinder unter 16, Bilder aus dem Unterricht).
+2. **Fehler der KI:** Karten können sachlich falsch sein. Gegenmittel: Pflicht-Prüfansicht, Feld „Quelle“ der Notiztypen, Lehrkraft verantwortet die Freigabe.
+3. **Kosten:** Vor P4 messen; harte Obergrenze über das Monatsbudget.
+4. **Umgehung:** Kontingente nie an Pässe binden (siehe Leitidee 4).
+
+## 6. Reihenfolge
+
+P1 und P2 sind unabhängig und sofort umsetzbar. Danach P3, dann P5. P4 erst nach Klärung des Datenschutzes, P6 erst nach P4.

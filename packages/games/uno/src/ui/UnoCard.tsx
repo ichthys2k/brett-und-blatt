@@ -135,6 +135,7 @@ export const UnoCardView: React.FC<UnoCardViewProps> = ({
           highlight ? 'ring-2 ring-yellow-400 shadow-xl cursor-pointer hover:brightness-110' : ''
         } ${disabled ? 'opacity-70 cursor-default' : 'cursor-pointer active:scale-95'} ${className}`}
         title={onClick && !disabled ? 'Karte ziehen' : 'Nachziehstapel'}
+        aria-label={label ?? (onClick && !disabled ? 'Karte ziehen' : 'Nachziehstapel')}
       >
         <div className="w-4/5 h-4/5 rounded-full border border-white/30 flex items-center justify-center -rotate-12 bg-black/40 shadow-inner">
           <span className="font-extrabold tracking-tighter text-sm sm:text-base drop-shadow">Eins!</span>

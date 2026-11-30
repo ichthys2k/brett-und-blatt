@@ -91,3 +91,7 @@ Am Tisch: Mau-Mau, Skat, Schafkopf, Doppelkopf, Binokel, Elf zuerst!, Präsident
 - Schwarzer Peter zieht in der Mitte: Am Sitz wären die Karten zu eng zum Antippen.
 - `SeatRing` trennt seitliche Plätze (begrenzen die Breite der Mitte) und Plätze darüber oder darunter (begrenzen ihre Höhe).
 - **Sitzschilder wachsen mit dem Tisch (16.11.2026, #494):** `SeatRing` wählt je nach Fläche `compact`, `medium` oder `large` (`seatRingScale`); Maße über CSS-Variablen, Poker bleibt `compact`. Einzelheiten in `docs/spiele/platz-am-bildschirm.md`.
+
+## Breites Querformat (30.11.2026, #1050)
+
+Ab 900 px Breite und einem Seitenverhältnis von 1,3 (`seatRingWide`) sitzen eigener Chip und Statuszeile links neben der Hand statt darüber (`data-wide`, drei Spalten: eigener Platz, Spiel, gleich breite freie Spalte). So bleibt die Tischmitte hoch genug, etwa bei Eins! auf 1600 × 732. Hochformat und schmale Flächen bleiben unverändert.
