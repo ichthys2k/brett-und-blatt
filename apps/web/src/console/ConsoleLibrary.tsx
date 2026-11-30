@@ -12,15 +12,11 @@ import { ConsoleFrame } from './ConsoleFrame';
 import { rootFontScale } from './useKnsLayout';
 import { GameTile } from './GameTile';
 import { useFavoriteKey } from './useFavoriteKey';
-import { BrezelbachTileArt } from './brezelbach/tileArt';
-import { BrezelbachTileMeta } from './brezelbach/TileMeta';
-import { useBrezelbachAllowed } from '../lib/useBrezelbachAllowed';
 import { useInitialFocus } from './useInitialFocus';
 
 /** Bibliothek der Konsole (#607, K5): alle Spiele als Raster, mit Rubrik, Spielerzahl und Suche. */
 export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilter?: string; initialPlayers?: number }) {
   const ref = useRef<HTMLDivElement>(null);
-  const villageAllowed = useBrezelbachAllowed();
   const searchRef = useRef<HTMLInputElement>(null);
   const [filter, setFilter] = useState<FilterId>(() => parseFilter(initialFilter));
   const [players, setPlayersState] = useState<number | null>(() => initialPlayers ?? loadPlayerCount());
@@ -193,12 +189,7 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
                 />
               </li>
             ))}
-            {/* Brezelbach blüht (#823) und weitere Spiele auf eigenen Seiten (neuer Tab), nur bei „Alle“ ohne Suche und Spielerzahl. */}
-            {filter === 'all' && !query.trim() && players === null && villageAllowed && (
-              <li>
-                <KnsTile href={paths.brezelbach} variant="link" art={<BrezelbachTileArt />} title="Brezelbach blüht" meta={<BrezelbachTileMeta fallback="Emoji-Clicker · allein" />} data-kns-id="brezelbach" aria-label="Brezelbach blüht: der Emoji-Clicker von Brett & Blatt. Brezeln schlingen, Gebäude kaufen, Partien bringen Backzeit." />
-              </li>
-            )}
+            {/* Weitere Spiele auf eigenen Seiten (neuer Tab), nur bei „Alle“ ohne Suche und Spielerzahl. */}
             {filter === 'all' && !query.trim() && players === null &&
               EXTERNAL_GAMES.map((game) => (
                 <li key={game.id}>

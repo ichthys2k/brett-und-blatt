@@ -544,8 +544,16 @@
 }
 
 :root[data-shell='console'][data-kns-layout='landscape'] .kns-quick {
-  max-height: none;
+  max-height: 100dvh;
+  max-width: min(100vw, calc(50 * var(--kns-u)));
   border-radius: 0;
+}
+
+/* Schmale Handys: das Menü bleibt im Bild und rollt innen. */
+:root[data-shell='console'] .kns-quick {
+  min-width: 0;
+  max-width: min(100%, calc(50 * var(--kns-u)));
+  box-sizing: border-box;
 }
 
 :root[data-shell='console'] .kns-quick .kns-section + .kns-section {
@@ -3646,12 +3654,12 @@
   grid-column: 2;
   top: 0;
   gap: calc(1.5 * var(--kns-u));
-  max-height: calc(100dvh - 9rem);
   margin: 0;
   padding: calc(1.5 * var(--kns-u)) 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
+  /* Keine eigene Scrollleiste: die Spalte scrollt mit der Seite. */
+  position: static;
+  max-height: none;
+  overflow: visible;
 }
 
 :root[data-shell='console'] .kns-filters-side .kns-search-wrap {

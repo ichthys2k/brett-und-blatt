@@ -1,4 +1,6 @@
 import { KnsDialog, KnsLinkRow, KnsSection, KnsSliderRow, KnsToggleRow } from '@brett-und-blatt/ui';
+import { BrezelbachSettingsToggles } from './brezelbach/SettingsToggles';
+import { useBrezelbachAllowed } from '../lib/useBrezelbachAllowed';
 import { t } from '../i18n';
 import { paths } from '../lib/router';
 import { setSoundSettings, useSoundSettings } from '../lib/sound';
@@ -13,6 +15,7 @@ const percent = (value: number) => `${Math.round(value * 100)} %`;
 export function QuickAccess({ onClose }: { onClose: () => void }) {
   const settings = useSoundSettings();
   const profile = storage.loadProfile();
+  const brezelbach = useBrezelbachAllowed();
   const running = storage.loadActive() !== null;
   return (
     <KnsDialog title={t('console.quick')} size="s" onClose={onClose} className="kns-quick">
@@ -40,6 +43,7 @@ export function QuickAccess({ onClose }: { onClose: () => void }) {
           onChange={(value) => setSoundSettings({ music: value / 100 })}
         />
       </KnsSection>
+      {brezelbach && <BrezelbachSettingsToggles />}
       <KnsSection>
         {running && <KnsLinkRow label={t('console.quick.resume')} href={paths.play} onClick={onClose} data-bub-autofocus="" />}
         <KnsLinkRow label={t('console.quick.pass')} href={paths.pass} value={profile?.name ?? t('console.quick.noPass')} onClick={onClose} />
