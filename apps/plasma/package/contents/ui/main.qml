@@ -23,6 +23,16 @@ PlasmoidItem {
     property bool syncing: false
     property bool syncAgain: false
     property int pressCount: 0
+    // Hängt ein Abgleich (z. B. weil der Rechner mitten in der Anfrage eingeschlafen ist), zählt nur die neueste Runde.
+    property int syncRound: 0
+    property double syncStarted: 0
+    property double lastTick: Date.now()
+    property var openRequests: []
+
+    /** So lange darf ein Abgleich dauern, dann gilt er als hängengeblieben. */
+    readonly property int syncLimitMs: 60 * 1000
+    /** Liegen zwischen zwei Sekundentakten mehr als 30 s, hat der Rechner geschlafen. */
+    readonly property int sleepGapMs: 30 * 1000
 
     readonly property string storeKey: "store-" + Plasmoid.id
 
@@ -69,7 +79,29 @@ PlasmoidItem {
     // ------------------------------------------------------------ Handlungen
 
     function xhr() {
-        return new XMLHttpRequest();
+        const x = new XMLHttpRequest();
+        openRequests = openRequests.filter(function (r) { return r.readyState !== 4; }).concat([x]);
+        return x;
+    }
+
+    /** Bricht alle laufenden Anfragen ab und gibt den Abgleich frei; späte Antworten alter Runden zählen nicht mehr. */
+    function resetRequests() {
+        const pending = openRequests;
+        openRequests = [];
+        syncRound++;
+        syncing = false;
+        syncAgain = false;
+        for (let i = 0; i < pending.length; i++) {
+            try { pending[i].abort(); } catch (e) {}
+        }
+    }
+
+    /** Nach dem Aufwachen: sofort abgleichen und nachfragen, und gleich noch einmal, falls das Netz noch nicht da war. */
+    function wokeUp() {
+        resetRequests();
+        syncNow();
+        pollNow();
+        wakeRetry.restart();
     }
 
     function openUrl(url) {
@@ -98,13 +130,17 @@ PlasmoidItem {
 
     function syncNow() {
         if (!link || !store || !store.pass) return;
-        if (syncing) {
+        if (syncing && Date.now() - syncStarted < syncLimitMs) {
             syncAgain = true;
             return;
         }
+        if (syncing) resetRequests();
+        const round = ++syncRound;
         syncing = true;
+        syncStarted = Date.now();
         const passAtStart = store.pass;
         Logic.Bub.sync(store, link, xhr).then(function (result) {
+            if (round !== syncRound) return;
             syncing = false;
             if (store.pass === passAtStart) update(Logic.Bub.applySync(store, result, Date.now()));
             if (syncAgain || store.pending > 0) {
@@ -112,9 +148,11 @@ PlasmoidItem {
                 syncSoon.restart();
             }
         }, function (message) {
+            if (round !== syncRound) return;
             syncing = false;
             syncAgain = false;
             update(Logic.Bub.syncFailed(store, message));
+            syncRetry.restart();
         });
     }
 
@@ -181,8 +219,20 @@ PlasmoidItem {
 
     Timer { id: saveTimer; interval: 2000; onTriggered: root.persist() }
     Timer { id: syncSoon; interval: 3000; onTriggered: root.syncNow() }
-    // Anzeige des wachsenden Vorrats
-    Timer { interval: 1000; running: true; repeat: true; onTriggered: if (root.store) root.refresh() }
+    // Anzeige des wachsenden Vorrats; erkennt nebenbei das Aufwachen aus Standby oder Ruhezustand
+    Timer {
+        interval: 1000; running: true; repeat: true
+        onTriggered: {
+            const now = Date.now();
+            const slept = now - root.lastTick > root.sleepGapMs;
+            root.lastTick = now;
+            if (root.store) root.refresh();
+            if (slept) root.wokeUp();
+        }
+    }
+    // Zweiter Versuch nach dem Aufwachen und nach einem gescheiterten Abgleich (Netz oft noch nicht da)
+    Timer { id: wakeRetry; interval: 20 * 1000; onTriggered: { root.syncNow(); root.pollNow(); } }
+    Timer { id: syncRetry; interval: 60 * 1000; onTriggered: root.syncNow() }
     // Abgleich alle 5 Minuten, Runden und Brett jede Minute
     Timer { interval: 5 * 60 * 1000; running: true; repeat: true; onTriggered: root.syncNow() }
     Timer { interval: 60 * 1000; running: true; repeat: true; onTriggered: root.pollNow() }
