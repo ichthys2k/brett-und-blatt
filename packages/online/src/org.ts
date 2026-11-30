@@ -535,3 +535,8 @@ export function removeLibraryPack(state: OrgState, token: unknown, id: unknown):
   state.library = state.library!.filter((p) => p !== pack);
   return ok;
 }
+
+/** Darf dieses Gerät das KI-Kontingent der Schule nutzen (#1055)? Dieselben Rollen wie die Bibliothek. Ergebnis: öffentliche Kennung. */
+export function orgAiAllowance(state: OrgState, token: unknown): { member: string; school: string } | null {
+  return mayUseLibrary(state, token) ? { member: memberOf(state, token)!.id, school: state.name } : null;
+}

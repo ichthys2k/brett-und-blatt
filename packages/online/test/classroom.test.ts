@@ -784,3 +784,28 @@ describe('Klassen-Maibaum (#987)', () => {
     expect(tree.hangers.map((h) => h.guild)).toEqual([2]);
   });
 });
+
+import { CLASS_AI_PER_WEEK_MAX, classAiAllowance } from '../src';
+
+describe('KI-Anfragen für Schüler (#1057)', () => {
+  const make = () => {
+    const state = createClass('🍎🍌🍇🍊🍓🥝', 'Klasse 5a', { token: 'lead-token-1', name: 'Frau Muster', avatar: '🦊' }, 1000) as ClassState;
+    joinClass(state, { token: 'kid-token-0001', name: 'Kind', avatar: '🐼' }, 2000);
+    return state;
+  };
+  it('aus, bis die Leitung 1–3 freigibt; die Leitung selbst nutzt die Schule', () => {
+    const state = make();
+    expect(classView(state, 'kid-token-0001').aiPerWeek).toBe(0);
+    expect(classAiAllowance(state, 'kid-token-0001')).toBeNull();
+    expect('error' in configureClass(state, 'kid-token-0001', { aiPerWeek: 2 }, 3000)).toBe(true);
+    expect('error' in configureClass(state, 'lead-token-1', { aiPerWeek: CLASS_AI_PER_WEEK_MAX + 1 }, 3000)).toBe(true);
+    expect('error' in configureClass(state, 'lead-token-1', { aiPerWeek: 1.5 }, 3000)).toBe(true);
+    expect(configureClass(state, 'lead-token-1', { aiPerWeek: 2 }, 3000)).toEqual({ ok: true });
+    expect(classView(state, 'kid-token-0001').aiPerWeek).toBe(2);
+    expect(classAiAllowance(state, 'kid-token-0001')).toEqual({ member: state.members['kid-token-0001']!.id, perWeek: 2 });
+    expect(classAiAllowance(state, 'lead-token-1')).toBeNull();
+    expect(classAiAllowance(state, 'fremd-token-99')).toBeNull();
+    expect(configureClass(state, 'lead-token-1', { aiPerWeek: 0 }, 4000)).toEqual({ ok: true });
+    expect(state.aiPerWeek).toBeUndefined();
+  });
+});

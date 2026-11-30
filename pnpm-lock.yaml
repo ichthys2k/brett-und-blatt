@@ -246,6 +246,9 @@ importers:
 
   apps/server:
     dependencies:
+      '@anthropic-ai/sdk':
+        specifier: 1.14.0
+        version: 1.14.0
       '@brett-und-blatt/engine':
         specifier: workspace:*
         version: link:../../packages/engine
