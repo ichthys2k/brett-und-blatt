@@ -1,6 +1,6 @@
 import { BUB_QUIZ_FIELDS, BUB_TERM_FIELDS } from '@brett-und-blatt/engine';
 import { describe, expect, it } from 'vitest';
-import { maskKey, modelOf, parseAiSettings } from '../src/lib/ai/aiKeys';
+import { aiBlockOf, applyAiBlock, DEFAULT_AI_SETTINGS, maskKey, mergeAiBlocks, modelOf, parseAiSettings, sanitizeAiBlock, withProvider } from '../src/lib/ai/aiKeys';
 import { AI_KIND_SPECS, AI_LEARN_KINDS, AI_MAX_CARDS, cardSummary, learnPrompt, learnSchema, parseLearnCards } from '../src/lib/ai/learnGen';
 import { AI_PROVIDER_INFO, aiErrorText, googleRequest, googleText, openaiRequest, openaiText, validModel } from '../src/lib/ai/providers';
 
@@ -102,9 +102,36 @@ describe('KI-Schlüssel auf dem Gerät (#1053)', () => {
     expect(parseAiSettings(null).provider).toBe('anthropic');
     expect(parseAiSettings('kaputt').keys).toEqual({});
     const s = parseAiSettings(JSON.stringify({ provider: 'google', keys: { google: 'abc', fremd: 'x' }, models: { google: 'gemini-x', openai: 'böse/../' } }));
-    expect(s).toEqual({ provider: 'google', keys: { google: 'abc' }, models: { google: 'gemini-x' } });
+    expect(s).toEqual({ provider: 'google', keys: { google: 'abc' }, models: { google: 'gemini-x' }, at: {}, sync: true });
     expect(modelOf(s, 'google')).toBe('gemini-x');
     expect(modelOf(s, 'openai')).toBe('gpt-5-nano');
     expect(maskKey('sk-ant-api03-abcdefghijklmnop')).toBe('sk-ant-…mnop');
+  });
+});
+
+describe('KI-Schlüssel im Spielerpass (#1053)', () => {
+  const a = withProvider(DEFAULT_AI_SETTINGS, 'anthropic', { key: 'sk-ant-eins' }, 1000);
+  it('nur Geändertes wandert mit, Löschen als leerer Eintrag', () => {
+    expect(aiBlockOf(DEFAULT_AI_SETTINGS)).toEqual({});
+    expect(aiBlockOf(a)).toEqual({ anthropic: { key: 'sk-ant-eins', model: '', at: 1000 } });
+    const deleted = withProvider(a, 'anthropic', { key: '' }, 2000);
+    expect(aiBlockOf(deleted)).toEqual({ anthropic: { key: '', model: '', at: 2000 } });
+    expect(aiBlockOf({ ...a, sync: false })).toEqual({});
+  });
+  it('je Anbieter gewinnt die jüngere Änderung, auch das Löschen', () => {
+    const remote = { anthropic: { key: '', model: '', at: 3000 }, openai: { key: 'sk-zwei', model: 'gpt-x', at: 500 } };
+    const merged = mergeAiBlocks(remote, aiBlockOf(a));
+    expect(merged.anthropic).toEqual({ key: '', model: '', at: 3000 });
+    const applied = applyAiBlock(a, merged);
+    expect(applied.keys).toEqual({ openai: 'sk-zwei' });
+    expect(applied.models).toEqual({ openai: 'gpt-x' });
+    expect(applied.provider).toBe('anthropic');
+    // Ältere Einträge ändern nichts, ohne „mitnehmen“ wird nichts übernommen
+    expect(applyAiBlock(a, { anthropic: { key: 'alt', model: '', at: 10 } }).keys.anthropic).toBe('sk-ant-eins');
+    expect(applyAiBlock({ ...a, sync: false }, merged)).toEqual({ ...a, sync: false });
+  });
+  it('fremde Daten werden bereinigt', () => {
+    expect(sanitizeAiBlock({ anthropic: { key: 5, at: 1 }, google: { key: 'k', model: '../x', at: 7 }, fremd: { key: 'x', at: 1 } })).toEqual({ google: { key: 'k', model: '', at: 7 } });
+    expect(sanitizeAiBlock(null)).toEqual({});
   });
 });

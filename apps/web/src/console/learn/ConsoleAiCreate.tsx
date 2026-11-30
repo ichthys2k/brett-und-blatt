@@ -1,14 +1,15 @@
 import { addDeck, addNote, type AnkiCollection } from '@brett-und-blatt/engine';
-import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsStepperRow, KnsTextRow } from '@brett-und-blatt/ui';
+import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsStepperRow, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { aiGenerate } from '../../lib/ai/aiGenerate';
-import { loadAiSettings, maskKey, modelOf, saveAiSettings, type AiSettings } from '../../lib/ai/aiKeys';
+import { loadAiSettings, maskKey, modelOf, saveAiSettings, withProvider, type AiSettings } from '../../lib/ai/aiKeys';
 import { AI_KIND_SPECS, AI_LEARN_KINDS, AI_MAX_CARDS, AI_TOPIC_MAX, cardSummary, learnPrompt, learnSchema, parseLearnCards, type AiLearnKind } from '../../lib/ai/learnGen';
-import { AI_PROVIDERS, AI_PROVIDER_INFO, validModel, type AiProvider } from '../../lib/ai/providers';
+import { AI_PROVIDERS, AI_PROVIDER_INFO, type AiProvider } from '../../lib/ai/providers';
 import { loadCollection, saveCollection } from '../../lib/library';
 
 /*
- * Lernkarten mit KI erzeugen (#1053, Vorhaben #1051): Die Lehrkraft trägt ihren eigenen Schlüssel ein (nur auf diesem Gerät),
+ * Lernkarten mit KI erzeugen (#1053, Vorhaben #1051): Die Lehrkraft trägt ihren eigenen Schlüssel ein (im Spielerpass, auf Wunsch
+ * Ende-zu-Ende verschlüsselt auf ihre anderen Geräte mitgenommen),
  * wählt Lernart, Thema, Stufe und Anzahl; der Browser fragt den Anbieter direkt. Jede Karte wird vor dem Speichern geprüft,
  * einzeln bearbeitet oder verworfen. Gespeichert wird in die eigene Sammlung; von dort geht es wie bisher in Spiele und Klassen.
  */
@@ -42,6 +43,12 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
   const [saved, setSaved] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
+  // Kommt per Pass-Abgleich ein Schlüssel von einem anderen Gerät, neu lesen.
+  useEffect(() => {
+    const reload = () => setSettings(loadAiSettings());
+    window.addEventListener('bub-ki-schluessel', reload);
+    return () => window.removeEventListener('bub-ki-schluessel', reload);
+  }, []);
 
   const update = (next: AiSettings) => {
     setSettings(next);
@@ -57,22 +64,15 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
   const storeKey = () => {
     const value = keyInput.trim();
     if (!info.keyPattern.test(value)) return setError(`Das sieht nicht wie ein Schlüssel von ${info.label.split(' – ')[0]} aus. Bitte vollständig einfügen.`);
-    update({ ...settings, keys: { ...settings.keys, [provider]: value } });
+    update(withProvider(settings, provider, { key: value }));
     setKeyInput('');
     setEditingKey(false);
     setError(null);
   };
-  const removeKey = () => {
-    const keys = { ...settings.keys };
-    delete keys[provider];
-    update({ ...settings, keys });
-  };
+  const removeKey = () => update(withProvider(settings, provider, { key: '' }));
   const storeModel = (value: string) => {
     setModelInput(value);
-    const models = { ...settings.models };
-    if (value.trim() && validModel(value.trim())) models[provider] = value.trim();
-    else delete models[provider];
-    update({ ...settings, models });
+    update(withProvider(settings, provider, { model: value.trim() }));
   };
 
   const generate = async () => {
@@ -157,7 +157,7 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
       )}
       {!drafts && (
         <>
-          <KnsSection title="KI-Anbieter" hint="Du nutzt dein eigenes Konto beim Anbieter; die Kosten (meist wenige Cent je Anfrage) laufen darüber. Der Schlüssel bleibt nur auf diesem Gerät – er geht nicht an Brett & Blatt und wandert nicht mit dem Spielerpass.">
+          <KnsSection title="KI-Anbieter" hint="Du nutzt dein eigenes Konto beim Anbieter; die Kosten (meist wenige Cent je Anfrage) laufen darüber. Der Schlüssel gehört zu deinem Spielerpass; Brett & Blatt kann ihn nicht lesen.">
             <KnsChoiceRow label="Anbieter" value={provider} choices={AI_PROVIDERS.map((p) => ({ value: p, label: AI_PROVIDER_INFO[p].label }))} onChange={chooseProvider} mode="dialog" />
             {key && !editingKey ? (
               <KnsActionRow label="Schlüssel" hint={maskKey(key)} action="Ändern" onAction={() => setEditingKey(true)} />
@@ -168,7 +168,13 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
                 <KnsLinkRow label="Wo bekomme ich einen Schlüssel?" hint={info.keyPage.replace(/^https:\/\//, '')} href={info.keyPage} external />
               </>
             )}
-            {key && <KnsActionRow label="Schlüssel von diesem Gerät löschen" action="🗑️ Löschen" onAction={removeKey} />}
+            {key && <KnsActionRow label={settings.sync ? 'Schlüssel löschen (auf allen Geräten des Passes)' : 'Schlüssel von diesem Gerät löschen'} action="🗑️ Löschen" onAction={removeKey} />}
+            <KnsToggleRow
+              label="Im Spielerpass mitnehmen"
+              hint={settings.sync ? 'Schlüssel und Modell wandern Ende-zu-Ende verschlüsselt auf deine anderen Geräte mit diesem Pass.' : 'Aus: Die Schlüssel bleiben nur auf diesem Gerät.'}
+              checked={settings.sync}
+              onChange={(sync) => update({ ...settings, sync })}
+            />
             <KnsTextRow label="Modell" hint={`Leer lassen für ${info.model}`} value={modelInput} onChange={storeModel} placeholder={info.model} maxLength={80} />
           </KnsSection>
           <KnsSection title="Was soll entstehen?" hint="Thema und Stufe gehen direkt an den gewählten Anbieter. Keine Namen oder Daten von Schülerinnen und Schülern eingeben.">

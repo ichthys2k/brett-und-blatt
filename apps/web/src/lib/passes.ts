@@ -95,6 +95,7 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:lernen',
   'brett-und-blatt:paketarchive',
   'brett-und-blatt:klassenschluessel',
+  'brett-und-blatt:ki-schluessel',
   'brett-und-blatt:klassenpakete',
   'brett-und-blatt:klassenlernen',
   'brett-und-blatt:paketteilen',
