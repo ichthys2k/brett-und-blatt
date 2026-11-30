@@ -2,6 +2,7 @@ import { addDeck, addNote, type AnkiCollection } from '@brett-und-blatt/engine';
 import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsStepperRow, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { aiGenerate } from '../../lib/ai/aiGenerate';
+import { prepareAiImage, type AiImage } from '../../lib/ai/aiImage';
 import { loadAiSettings, maskKey, modelOf, saveAiSettings, withProvider, type AiSettings } from '../../lib/ai/aiKeys';
 import { AI_KIND_SPECS, AI_LEARN_KINDS, AI_MAX_CARDS, AI_TOPIC_MAX, cardSummary, learnPrompt, learnSchema, parseLearnCards, type AiLearnKind } from '../../lib/ai/learnGen';
 import { AI_PROVIDERS, AI_PROVIDER_INFO, type AiProvider } from '../../lib/ai/providers';
@@ -34,6 +35,27 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
   const [topic, setTopic] = useState('');
   const [level, setLevel] = useState('');
   const [count, setCount] = useState(15);
+  /** Foto als Vorlage (#1054): verkleinert, ohne Metadaten; `preview` ist eine Objekt-Adresse für die Vorschau. */
+  const [photo, setPhoto] = useState<{ image: AiImage; preview: string } | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  useEffect(() => () => void (photo && URL.revokeObjectURL(photo.preview)), [photo]);
+  const pickPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    setPhotoBusy(true);
+    setError(null);
+    try {
+      const image = await prepareAiImage(file);
+      const blob = await (await fetch(`data:${image.mediaType};base64,${image.data}`)).blob();
+      setPhoto({ image, preview: URL.createObjectURL(blob) });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setPhotoBusy(false);
+      if (fileInput.current) fileInput.current.value = '';
+    }
+  };
+  const ready = !!key && (topic.trim() !== '' || photo !== null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
@@ -76,7 +98,7 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
   };
 
   const generate = async () => {
-    if (!key || !topic.trim()) return;
+    if (!ready) return;
     setBusy(true);
     setError(null);
     setSaved(null);
@@ -84,13 +106,13 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
     const controller = new AbortController();
     abort.current = controller;
     try {
-      const { system, user } = learnPrompt({ kind, topic, level, count });
-      const text = await aiGenerate(provider, { model: modelOf(settings, provider), key, system, user, schema: learnSchema(kind) }, controller.signal);
+      const { system, user } = learnPrompt({ kind, topic, level, count, image: photo !== null });
+      const text = await aiGenerate(provider, { model: modelOf(settings, provider), key, system, user, schema: learnSchema(kind), ...(photo ? { image: { mediaType: photo.image.mediaType, data: photo.image.data } } : {}) }, controller.signal);
       const parsed = parseLearnCards(kind, text);
       if (parsed.cards.length === 0) throw new Error('Die KI hat keine brauchbaren Karten geliefert. Thema genauer fassen und noch einmal versuchen.');
       setDrafts(parsed.cards.map((fields) => ({ fields, keep: true })));
       setSkipped(parsed.skipped);
-      setDeckName(topic.trim().slice(0, 60));
+      setDeckName((topic.trim() || 'Aus Foto').slice(0, 60));
     } catch (e) {
       if ((e as Error)?.name !== 'AbortError') setError((e as Error).message || 'Das hat nicht geklappt.');
     } finally {
@@ -143,7 +165,7 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
                 Abbrechen
               </KnsButton>
             )}
-            <KnsButton variant="primary" disabled={busy || !key || !topic.trim()} onClick={() => void generate()}>
+            <KnsButton variant="primary" disabled={busy || photoBusy || !ready} onClick={() => void generate()}>
               {busy ? 'Erzeuge …' : '✨ Erzeugen'}
             </KnsButton>
           </>
@@ -177,9 +199,32 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
             />
             <KnsTextRow label="Modell" hint={`Leer lassen für ${info.model}`} value={modelInput} onChange={storeModel} placeholder={info.model} maxLength={80} />
           </KnsSection>
-          <KnsSection title="Was soll entstehen?" hint="Thema und Stufe gehen direkt an den gewählten Anbieter. Keine Namen oder Daten von Schülerinnen und Schülern eingeben.">
+          <KnsSection title="Was soll entstehen?" hint="Thema, Stufe und ein gewähltes Foto gehen direkt an den gewählten Anbieter. Keine Namen oder Daten von Schülerinnen und Schülern eingeben.">
             <KnsChoiceRow label="Lernart" value={kind} choices={AI_LEARN_KINDS.map((k) => ({ value: k, label: AI_KIND_SPECS[k].label }))} onChange={setKind} mode="dialog" />
-            <KnsTextRow label="Thema" hint="z. B. „Photosynthese“ oder „Lektion 12: Ablativ“" value={topic} onChange={setTopic} maxLength={AI_TOPIC_MAX} />
+            <KnsTextRow label="Thema" hint={photo ? 'optional, wenn ein Foto dabei ist' : 'z. B. „Photosynthese“ oder „Lektion 12: Ablativ“'} value={topic} onChange={setTopic} maxLength={AI_TOPIC_MAX} />
+            {photo ? (
+              <div className="kns-row kns-row-wide kns-ai-photo">
+                <img src={photo.preview} alt="Gewähltes Foto als Vorlage" />
+                <span className="kns-row-text">
+                  <span className="kns-row-label">Foto als Vorlage</span>
+                  <span className="kns-row-hint">
+                    {photo.image.width} × {photo.image.height} Pixel, {Math.round(photo.image.bytes / 1024)} KB · Ort, Gerät und Aufnahmezeit sind entfernt.
+                  </span>
+                </span>
+                <KnsButton variant="quiet" onClick={() => setPhoto(null)}>
+                  Entfernen
+                </KnsButton>
+              </div>
+            ) : (
+              <KnsActionRow
+                label="Foto als Vorlage"
+                hint="Tafelbild, Arbeitsblatt oder Buchseite – ohne Gesichter und ohne Namen. Das Foto wird vorher verkleinert, Ort, Gerät und Aufnahmezeit werden entfernt."
+                action={photoBusy ? 'Bereite vor …' : '📷 Foto wählen'}
+                disabled={photoBusy}
+                onAction={() => fileInput.current?.click()}
+              />
+            )}
+            <input ref={fileInput} type="file" hidden accept="image/*" onChange={(event) => void pickPhoto(event.target.files?.[0])} />
             <KnsTextRow label="Klasse oder Stufe" hint="optional, z. B. „Klasse 7, Gymnasium“" value={level} onChange={setLevel} maxLength={60} />
             <KnsStepperRow label="Anzahl" value={count} min={5} max={AI_MAX_CARDS} step={5} onChange={setCount} />
           </KnsSection>

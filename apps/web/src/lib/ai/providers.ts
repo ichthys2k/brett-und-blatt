@@ -37,6 +37,8 @@ export interface AiCall {
   system: string;
   user: string;
   schema: Record<string, unknown>;
+  /** Foto als Vorlage (#1054), schon verkleinert und ohne Metadaten (`aiImage.ts`). */
+  image?: { mediaType: 'image/jpeg'; data: string };
 }
 
 export interface HttpRequest {
@@ -52,7 +54,7 @@ export function googleRequest(call: AiCall): HttpRequest {
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': call.key },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: call.system }] },
-      contents: [{ role: 'user', parts: [{ text: call.user }] }],
+      contents: [{ role: 'user', parts: [...(call.image ? [{ inlineData: { mimeType: call.image.mediaType, data: call.image.data } }] : []), { text: call.user }] }],
       generationConfig: { responseMimeType: 'application/json', responseJsonSchema: call.schema },
     }),
   };
@@ -75,7 +77,7 @@ export function openaiRequest(call: AiCall): HttpRequest {
       model: call.model,
       messages: [
         { role: 'system', content: call.system },
-        { role: 'user', content: call.user },
+        { role: 'user', content: call.image ? [{ type: 'image_url', image_url: { url: `data:${call.image.mediaType};base64,${call.image.data}` } }, { type: 'text', text: call.user }] : call.user },
       ],
       response_format: { type: 'json_schema', json_schema: { name: 'lernkarten', strict: true, schema: call.schema } },
     }),

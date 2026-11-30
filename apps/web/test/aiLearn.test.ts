@@ -135,3 +135,37 @@ describe('KI-Schlüssel im Spielerpass (#1053)', () => {
     expect(sanitizeAiBlock(null)).toEqual({});
   });
 });
+
+import { fitSize, jpegHasMetadata } from '../src/lib/ai/aiImage';
+
+describe('Foto als Vorlage (#1054)', () => {
+  it('verkleinert auf höchstens 1600 Pixel, vergrößert nie', () => {
+    expect(fitSize(4000, 3000)).toEqual({ width: 1600, height: 1200 });
+    expect(fitSize(3000, 4000)).toEqual({ width: 1200, height: 1600 });
+    expect(fitSize(800, 600)).toEqual({ width: 800, height: 600 });
+    expect(fitSize(0, 10)).toEqual({ width: 0, height: 0 });
+  });
+  it('erkennt EXIF, XMP, IPTC und Kommentare vor den Bilddaten', () => {
+    const seg = (marker: number, payload: number[]) => [0xff, marker, 0, payload.length + 2, ...payload];
+    const jpeg = (...segments: number[][]) => new Uint8Array([0xff, 0xd8, ...segments.flat(), 0xff, 0xda, 0, 2, 1, 2, 3, 0xff, 0xd9]);
+    const exif = [0x45, 0x78, 0x69, 0x66, 0, 0]; // „Exif\0\0“
+    expect(jpegHasMetadata(jpeg(seg(0xe0, [1, 2, 3])))).toBe(false); // nur JFIF
+    expect(jpegHasMetadata(jpeg(seg(0xe0, [1]), seg(0xe1, exif)))).toBe(true);
+    expect(jpegHasMetadata(jpeg(seg(0xed, [1])))).toBe(true);
+    expect(jpegHasMetadata(jpeg(seg(0xfe, [65])))).toBe(true);
+    expect(jpegHasMetadata(new Uint8Array([1, 2, 3]))).toBe(false);
+  });
+  it('die Anweisung bezieht sich aufs Bild, das Thema ist dann freiwillig', () => {
+    expect(learnPrompt({ kind: 'choice', topic: '', level: '', count: 10, image: true }).user).toMatch(/^Erstelle 10 Quizfragen zum Inhalt des beigefügten Bildes\.\nDas Bild zeigt/);
+    expect(learnPrompt({ kind: 'term', topic: 'Zelle', level: '', count: 10, image: true }).user).toContain('(Thema: „Zelle“)');
+  });
+  it('alle Anbieter bekommen das Bild vor dem Text', () => {
+    const call = { model: 'm1', key: 'k', system: 'S', user: 'U', schema: {}, image: { mediaType: 'image/jpeg' as const, data: 'QUJD' } };
+    expect(JSON.parse(googleRequest(call).body).contents[0].parts).toEqual([{ inlineData: { mimeType: 'image/jpeg', data: 'QUJD' } }, { text: 'U' }]);
+    expect(JSON.parse(openaiRequest(call).body).messages[1].content).toEqual([
+      { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,QUJD' } },
+      { type: 'text', text: 'U' },
+    ]);
+    expect(JSON.parse(googleRequest({ ...call, image: undefined }).body).contents[0].parts).toEqual([{ text: 'U' }]);
+  });
+});

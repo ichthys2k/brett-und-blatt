@@ -135,6 +135,8 @@ export interface LearnRequest {
   /** Klassenstufe oder Zielgruppe, frei, z. B. „Klasse 7“. */
   level: string;
   count: number;
+  /** Ein Foto liegt bei (#1054); das Thema darf dann leer sein. */
+  image?: boolean;
 }
 
 /** Anweisung (System) und Auftrag (Nutzer) für die KI. */
@@ -149,7 +151,12 @@ export function learnPrompt(req: LearnRequest): { system: string; user: string }
     'Antworte nur mit dem verlangten JSON.',
   ].join(' ');
   const fields = spec.keys.map((k) => `- ${k.key}: ${k.hint}${k.list ? ' (Liste)' : ''}${k.optional ? ' (darf leer sein)' : ''}`).join('\n');
-  const user = `Erstelle ${count} ${spec.label} zum Thema „${req.topic.trim().slice(0, AI_TOPIC_MAX)}“${req.level.trim() ? ` für ${req.level.trim().slice(0, 60)}` : ''}.
+  const topic = req.topic.trim().slice(0, AI_TOPIC_MAX);
+  const about = req.image ? (topic ? ` zum Inhalt des beigefügten Bildes (Thema: „${topic}“)` : ' zum Inhalt des beigefügten Bildes') : ` zum Thema „${topic}“`;
+  const fromImage = req.image
+    ? '\nDas Bild zeigt ein Tafelbild, Arbeitsblatt oder eine Buchseite. Nutze nur, was darauf steht oder sicher dazugehört; unleserliche Stellen lässt du weg. Namen von Personen auf dem Bild übernimmst du nicht.'
+    : '';
+  const user = `Erstelle ${count} ${spec.label}${about}${req.level.trim() ? ` für ${req.level.trim().slice(0, 60)}` : ''}.${fromImage}
 ${spec.rules}
 Felder je Karte:
 ${fields}`;
