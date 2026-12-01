@@ -195,7 +195,13 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   const playMusic = !soundSettings.musicOff && (!isClient || Boolean(soundSettings.clientMusic));
 
   useGameSounds(session, ui.sounds, online ? online.yourSeat : undefined, ui.ownSoundsOnly, ui.haptics);
-  const chatter = useStammtisch(session, soundSettings.chatter ?? 'sometimes', !soundSettings.effectsOff && (soundSettings.chatterVoices ?? true));
+  // Märchenstammtisch (#1069): Figuren reden; der ruhige Tisch nur auf diesem Gerät und in Spielen, die ihn kennen.
+  const chatter = useStammtisch(session, {
+    chattiness: soundSettings.chatter ?? 'sometimes',
+    voices: !soundSettings.effectsOff && (soundSettings.chatterVoices ?? true),
+    quiet: Boolean(ui.quietTable) && !online,
+    autoDeal: soundSettings.chatterAutoDeal ?? false,
+  });
   useGameScene(info.id);
 
   // Uhren prüfen und anzeigen.
@@ -273,12 +279,12 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     height: rootSize.height,
     seats: seats.length,
     seatsAround: ui.seatsAround,
-    fullBleed: ui.fullBleed,
+    fullBleed: ui.fullBleed || Boolean(chatter?.table),
   });
   const { crowded, collapsed: collapsedSide } = layout;
   const around = layout.mode === 'ring';
   const collapsedTop = layout.mode === 'bar';
-  const fullBleed = Boolean(ui.fullBleed) && !around && rootSize.height > 0;
+  const fullBleed = Boolean(ui.fullBleed || chatter?.table) && !around && rootSize.height > 0;
   const sideShield = layout.mode === 'side' ? sideShieldSize(seats.length, rootSize.height) : 0;
   const humans = seats.map((seat, i) => (seat.kind === 'human' ? i : -1)).filter((i) => i >= 0);
   const result = session.result;
@@ -1124,7 +1130,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
               </Button>
             </div>
           </div>
-        ) : session.paused && !result && (
+        ) : session.paused && !result && !chatter?.table?.dealPending && (
           <button type="button" className="absolute inset-0 z-40 grid place-items-center bg-bg/80 text-xl font-semibold backdrop-blur-sm" onClick={() => session.resume()}>
             ▶ {t('play.resume')}
           </button>

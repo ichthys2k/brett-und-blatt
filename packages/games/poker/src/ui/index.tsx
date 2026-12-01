@@ -3,6 +3,8 @@ import { PlayingCard, SEAT_RING_POKER_MIN_WIDTH, SEAT_RING_WIDE_MAX_SEATS, SeatR
 import { useEffect, useState, type ReactNode } from 'react';
 import { bestFive, describeValue } from '../eval';
 import { currentPots, isLegal, raiseBounds, totalPot, type ChipTheme, type PokerMove, type PokerView } from '../rules';
+import { QuietTableBoard } from './quiet';
+import { HAND_RANKINGS } from './rankings';
 import './styles.css';
 
 const SEAT_COLORS = ['#e11d48', '#2563eb', '#16a34a', '#d97706', '#9333ea', '#0891b2', '#db2777', '#65a30d', '#ea580c', '#4f46e5'];
@@ -46,20 +48,14 @@ function seatCoordinates(seatIndex: number, totalSeats: number, hero: number): {
   return { left: `${x.toFixed(1)}%`, top: `${y.toFixed(1)}%` };
 }
 
-const HAND_RANKINGS = [
-  { name: 'Royal Flush', desc: 'A–K–D–B–10 in einer Farbe (höchster Straight Flush)' },
-  { name: 'Straight Flush', desc: 'Fünf aufeinanderfolgende Karten derselben Farbe' },
-  { name: 'Vierling', desc: 'Vier Karten desselben Rangs (z. B. 4× Dame)' },
-  { name: 'Full House', desc: 'Drilling plus Paar (z. B. 3× Zehn und 2× Ass)' },
-  { name: 'Flush', desc: 'Fünf beliebige Karten derselben Farbe' },
-  { name: 'Straße', desc: 'Fünf aufeinanderfolgende Ränge (Ass zählt hoch oder als 1)' },
-  { name: 'Drilling', desc: 'Drei Karten desselben Rangs' },
-  { name: 'Zwei Paare', desc: 'Zwei verschiedene Paare plus Beikarte' },
-  { name: 'Paar', desc: 'Zwei Karten desselben Rangs' },
-  { name: 'Höchste Karte', desc: 'Keine Kombination – die höchste Einzelkarte entscheidet' },
-];
 
-function Board({
+/** Ruhiger Tisch des Märchenstammtischs (#1069, Abschnitt 6a), wenn ein Mensch allein mit Figuren spielt; sonst der gewöhnliche Tisch. */
+function Board(props: BoardProps<PokerView, PokerMove>) {
+  const table = props.chatter?.table;
+  return table ? <QuietTableBoard {...props} quiet={table} /> : <ClassicBoard {...props} />;
+}
+
+function ClassicBoard({
   view,
   legalMoves,
   onMove,
@@ -691,6 +687,7 @@ function SeatSymbol({ seat, className = '' }: { seat: SeatId; className?: string
 
 export const gameUi: GameUi<PokerView, PokerMove> = {
   seatsOnBoard: true,
+  quietTable: true,
   Board,
   SeatSymbol,
   sounds: {

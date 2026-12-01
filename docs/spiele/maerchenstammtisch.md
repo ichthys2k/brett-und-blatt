@@ -433,7 +433,7 @@ Kritik: Die +/−-Knöpfe neben dem Erhöhen waren am PC fummelig; das Remaster 
 7. **Hilfen auf Abruf:** „?“ bzw. Controller-Taste zeigt die Hand-Tabelle; Regler „Gerede“ und „Stimmen“ im Menü.
 8. **Querformat zuerst,** im Hochformat Figuren als Reihe oben, Leiste unten; Controller: Steuerkreuz wählt Knopf, A bestätigt, Schulterknöpfe zeigen Beträge.
 
-Unterschied zum heutigen Poker-Tisch: Der bleibt für Online und bis zu 10 Plätze, wie er ist (Sitzring, Schnellknöpfe Min/½/¾/Pot/All-in). Der Märchenstammtisch ist eine eigene, schlankere Darstellung für 2–5 Plätze; vor dem Bau eine Skizze zur Abnahme.
+Unterschied zum heutigen Poker-Tisch: Der bleibt für Online und bis zu 10 Plätze, wie er ist (Sitzring, Schnellknöpfe Min/½/¾/Pot/All-in). Der Märchenstammtisch ist eine eigene, schlankere Darstellung für 2–5 Plätze; vor dem Bau eine Skizze zur Abnahme. **Abgenommen (Cornelius, 1.12.2026):** Skizze https://claude.ai/artifact/VooZ3wRQhwEuv64faKqPj5; höchstens vier Figuren, „automatisch weiter“ standardmäßig aus, Rübezahl als Zeile über dem Tisch. Gebaut als `QuietTableBoard` (`packages/games/poker/src/ui/quiet.tsx`).
 
 Quellen: [HonestGamers](http://www.honestgamers.com/13328/pc/poker-night-at-the-inventory/review.html), [Gertlush, PS5](https://gertlushgaming.co.uk/poker-night-inventory-ps5-review/), [SteamDB, Patch 1.4.0](https://steamdb.info/patchnotes/22771078/), [Escapist, Remaster](https://www.escapistmagazine.com/poker-night-at-the-inventory-is-back-with-upgraded-visuals-and-updated-poker-logic/), [Patch 1.5.0](https://nintendoeverything.com/poker-night-at-the-inventory-1-5-0-update-out-now-patch-notes-new-tables-stank-mode-more/)
 
@@ -450,7 +450,7 @@ Quellen: [HonestGamers](http://www.honestgamers.com/13328/pc/poker-night-at-the-
 | Phase | Inhalt | Umfang |
 | --- | --- | --- |
 | F0 ✅ 30.11. | Entscheidungen (Abschnitt 9), Stilprobe: 3 Figurenporträts + Gastgeber, 1 Probegespräch (`maerchenstammtisch-probe.md`, Porträts unter `packages/ui/src/stammtisch/portraits/`, Bibliotheksstimmen gewählt) | S |
-| F1 🟡 1.12. | Baustein Figuren: Datenformat, Erzähler, Sprechblase am Sitz, Einstellungen; Poker mit 6 Figuren, Stilprofile im Poker-Bot, Text und kurze Ausrufe mit Stimme. Gebaut, alle 115 Aufnahmen da, Figuren auch an Online-Tischen. Offen: Oberfläche nach 6a | L |
+| F1 ✅ 1.12. | Baustein Figuren: Datenformat, Erzähler, Sprechblase am Sitz, Einstellungen; Poker mit 6 Figuren, Stilprofile im Poker-Bot, Text und kurze Ausrufe mit Stimme. Gebaut, alle 115 Aufnahmen da, Figuren auch an Online-Tischen, ruhiger Tisch nach 6a (Skizze abgenommen) | L |
 | F2 | Gastgeber, Gespräche und Fäden, alle 20 Figuren mit Grundtexten | L |
 | F3 | Marotten als öffentliche Ereignisse, Lieblingsstücke und Album, Kakao beim Wirt | M |
 | F4 | Mäxle und Skat mit Figuren | M |

@@ -1,4 +1,4 @@
-export type { AlbumItem, AlbumSpec, BoardProps, GameUi } from './types';
+export type { AlbumItem, AlbumSpec, BoardProps, GameUi, QuietTable, QuietTableFigure } from './types';
 export * from './stammtisch';
 export { DrawOfferBar, type DrawOfferBarProps } from './DrawOfferBar';
 export { FitBox } from './FitBox';
