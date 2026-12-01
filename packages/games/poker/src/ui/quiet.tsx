@@ -4,6 +4,7 @@ import { useEffect, useState, type WheelEvent } from 'react';
 import { bestFive, describeValue } from '../eval';
 import { isLegal, raiseBounds, totalPot, type PokerMove, type PokerView } from '../rules';
 import { HAND_RANKINGS } from './rankings';
+import { ChipStack } from './chips';
 
 type Props = BoardProps<PokerView, PokerMove> & { quiet: QuietTable };
 
@@ -147,7 +148,12 @@ export function QuietTableBoard({ view, legalMoves, onMove, activeSeat, viewer, 
                   <span className="poker-quiet-name">{name}</span>
                   <span className="poker-quiet-chips">{out ? (s.place ? `raus (#${s.place})` : 'raus') : folded ? 'passt' : s.chips}</span>
                 </div>
-                {s.streetBet > 0 && <span className="poker-quiet-bet">{s.streetBet}</span>}
+                {s.streetBet > 0 && (
+                  <span className="poker-quiet-bet">
+                    <ChipStack amount={s.streetBet} /> {s.streetBet}
+                  </span>
+                )}
+                {!out && !folded && s.chips > 0 && <ChipStack amount={s.chips} />}
               </div>
             );
           })}
@@ -155,7 +161,7 @@ export function QuietTableBoard({ view, legalMoves, onMove, activeSeat, viewer, 
 
         <div className="poker-quiet-felt">
           <div className="poker-quiet-pot" aria-live="polite">
-            Pot {pot}
+            <ChipStack amount={pot} size="lg" /> Pot {pot}
           </div>
           <div className="poker-quiet-board" aria-label="Gemeinschaftskarten">
             {[0, 1, 2, 3, 4].map((k) => {

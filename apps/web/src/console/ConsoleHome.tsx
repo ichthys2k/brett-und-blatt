@@ -16,7 +16,7 @@ import { storage } from '../lib/storage';
 import { ConsoleFrame } from './ConsoleFrame';
 import { GameTile, useTileScene } from './GameTile';
 import { MyRoomsShelf, OpenRoomsShelf } from './OpenRoomsShelf';
-import { ConsoleAccountStart } from './pass/PassAccount';
+import { ConsoleStartNotices } from './pass/PassAccount';
 import { recentGameIds } from './recentGames';
 import { useFavoriteKey } from './useFavoriteKey';
 import { useInitialFocus } from './useInitialFocus';
@@ -90,7 +90,7 @@ export function ConsoleHome() {
     >
       <div ref={ref}>
         {snapshot && resumeInfo && <ResumePanel snapshot={snapshot} info={resumeInfo} onDiscard={discard} />}
-        {GAME_SERVER && <ConsoleAccountStart />}
+        <ConsoleStartNotices />
         {recent.length > 0 && <KnsShelf title={t('console.shelf.recent')}>{recent.map((info) => tile('recent', info))}</KnsShelf>}
         <MyRoomsShelf />
         <OpenRoomsShelf />

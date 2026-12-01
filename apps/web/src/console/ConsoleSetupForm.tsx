@@ -8,7 +8,8 @@ import { describeTime, levelLabel } from '../lib/format';
 import { passBook } from '../lib/passes';
 import { PIECE_GAMES } from '../lib/pieceGames';
 import { navigate, paths } from '../lib/router';
-import { RANDOM_FIGURE, TIME_PRESETS, figureBotsOf, selectableBotsOf, visibleOptionsOf } from '../lib/setupDraftCore';
+import { RANDOM_FIGURE, TIME_PRESETS, figureBotsOf, ownSeatIndex, selectableBotsOf, visibleOptionsOf } from '../lib/setupDraftCore';
+import { storage } from '../lib/storage';
 import type { ReadySetupState } from '../lib/useSetupDraft';
 import { PieceSetChoice } from './ConsolePieceSets';
 
@@ -79,7 +80,7 @@ export function ConsoleSetupForm({ state, gameId }: { state: ReadySetupState; ga
               />
             )}
             {seat.kind === 'human' && !seat.passId && (
-              <KnsTextRow label={t('setup.name')} placeholder={t('setup.defaultName', { n: index + 1 })} maxLength={24} value={seat.name} onChange={(name) => updateSeat(index, { name })} />
+              <KnsTextRow label={t('setup.name')} placeholder={index === ownSeatIndex(draft.seats) && storage.loadProfile()?.name ? storage.loadProfile()!.name : t('setup.defaultName', { n: index + 1 })} maxLength={24} value={seat.name} onChange={(name) => updateSeat(index, { name })} />
             )}
             {seat.kind === 'bot' && (
               <>
