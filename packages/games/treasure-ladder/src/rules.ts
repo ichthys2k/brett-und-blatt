@@ -21,12 +21,14 @@ import {
 import {
   LADDER_LEARN_MIN,
   LADDER_LEVELS,
+  PACKS,
   hasLadderCatalog,
   ladderQuestionsFromLearn,
   ladderCatalog,
   ladderQuestionById,
   type LadderLevel,
   type LadderQuestion,
+  type PackId,
 } from './questions';
 
 /** Goldtaler je Stufe (Stufe 1 = Index 0). */
@@ -101,6 +103,9 @@ export interface Advice {
 }
 
 export interface LadderState {
+  pack: PackId;
+  /** Höchste Klassenstufe (3–7) beim Kompendium, sonst `null`. */
+  maxGrade: number | null;
   variant: LadderVariant;
   /** Aktuelle Stufe 1–15. */
   stage: number;
@@ -140,6 +145,27 @@ export type LadderMove =
   | { type: 'next' };
 
 export const options: OptionSpec[] = [
+  {
+    id: 'pack',
+    label: 'Fragenpaket',
+    default: 'bibel',
+    choices: PACKS.map((p) => ({ value: p.id, label: p.label })),
+  },
+  {
+    id: 'klasse',
+    label: 'Klassenstufe',
+    description: 'Zieht nur Fragen bis zur gewählten Klassenstufe.',
+    default: 'alle',
+    when: { pack: ['kompendium'] },
+    choices: [
+      { value: 'alle', label: 'Alle Klassen' },
+      { value: '3', label: 'Klasse 3' },
+      { value: '4', label: 'Klasse 4' },
+      { value: '5', label: 'Klasse 5' },
+      { value: '6', label: 'Klasse 6' },
+      { value: '7', label: 'Klasse 7' },
+    ],
+  },
   {
     id: 'variant',
     label: 'Joker',
@@ -199,6 +225,30 @@ function withoutSolution(question: LadderQuestionView): LadderQuestionView {
   return { ...rest, correct: -1, info: '' };
 }
 
+const GRADES = ['3', '4', '5', '6', '7'] as const;
+
+function parseMaxGrade(value: string | undefined): number | null {
+  return value && (GRADES as readonly string[]).includes(value) ? Number(value) : null;
+}
+
+/**
+ * Filtert ein Paket auf `grade <= maxGrade` (Fragen ohne Klassenstufe bleiben erhalten).
+ * Reicht die Auswahl nicht für eine volle Leiter (15 Stufen), wird schrittweise mit der
+ * nächsthöheren Klassenstufe aufgefüllt; innerhalb der ausgewählten Fragen füllt `plan`
+ * fehlende Schwierigkeitsstufen aus den Nachbarstufen auf (wie bei `ladderQuestionsFromLearn`).
+ */
+function filterPoolForGrade(pool: readonly LadderQuestion[], maxGrade: number | null): readonly LadderQuestion[] {
+  if (maxGrade === null) return pool;
+  const direct = pool.filter((q) => q.grade === undefined || q.grade <= maxGrade);
+  if (direct.length >= STAGES) return direct;
+  const higherGrades = [...new Set(pool.map((q) => q.grade).filter((g): g is number => g !== undefined && g > maxGrade))].sort((a, b) => a - b);
+  for (const limit of higherGrades) {
+    const filled = pool.filter((q) => q.grade === undefined || q.grade <= limit);
+    if (filled.length >= STAGES) return filled;
+  }
+  return pool;
+}
+
 /** Plant 15 Fragen (je Stufe passend zur Klasse) und je Klasse eine Ersatzfrage. */
 function plan(rng: Rng, pool: readonly LadderQuestion[]): { planned: string[]; spares: string[] } {
   const byLevel = new Map<LadderLevel, string[]>();
@@ -238,12 +288,17 @@ export function setup(seats: number, gameOptions: Options, seed: string): Ladder
     throw new Error('Schatzleiter: Der Fragenkatalog fehlt – die Plattform muss ihn vor dem Start laden (`prepare`).');
   }
   if (seats !== 1) throw new Error('Schatzleiter: Diese Fassung ist für einen Platz.');
+  const pack: PackId = PACKS.some((p) => p.id === gameOptions.pack) ? (gameOptions.pack as PackId) : 'bibel';
+  const maxGrade = !own && pack === 'kompendium' ? parseMaxGrade(gameOptions.klasse) : null;
   const variant: LadderVariant = gameOptions.variant === 'risk' ? 'risk' : 'classic';
   const rng = Rng.fromSeed(seed, 'treasure-ladder');
-  const { planned, spares } = plan(rng, own?.questions ?? ladderCatalog());
+  const pool = own ? own.questions : filterPoolForGrade(ladderCatalog().filter((q) => q.pack === pack), maxGrade);
+  const { planned, spares } = plan(rng, pool);
   const question = toView((own?.questions.find((q) => q.id === planned[0]) ?? ladderQuestionById(planned[0]!))!, rng);
   return {
     ...(own ? { custom: own.questions, own: own.name, answers: [] } : {}),
+    pack,
+    maxGrade,
     variant,
     stage: 1,
     phase: 'question',
@@ -414,7 +469,8 @@ export function playerView(state: LadderState, _viewer: SeatId | 'spectator'): L
 
 export function sampleHidden(view: LadderState, _viewer: SeatId, rng: Rng): LadderState {
   if (view.own !== undefined) return sampleOwn(view, rng);
-  const catalog = ladderCatalog();
+  const byPack = ladderCatalog().filter((q) => q.pack === view.pack);
+  const catalog = byPack.length > 0 ? byPack : ladderCatalog();
   const anyOf = (level: LadderLevel) => catalog.find((q) => q.level === level)?.id ?? catalog[0]?.id ?? '';
   return {
     ...view,

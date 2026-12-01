@@ -7,7 +7,7 @@ import type { GameInfo } from '@brett-und-blatt/engine';
 export const meta: GameInfo = {
   id: 'knowledge-wheel',
   name: 'Wissensrad',
-  description: 'Würfle über das Rad, beantworte Fragen aus sechs Wissensgebieten und sammle an jeder Ecke ein Stück – die Schlussfrage in der Nabe entscheidet.',
+  description: 'Würfle über das Rad, beantworte Fragen aus sechs Wissensgebieten (ab 8 Jahren, Klasse 3–7) und sammle an jeder Ecke ein Stück – die Schlussfrage in der Nabe entscheidet.',
   emoji: '🎡',
   players: { min: 1, max: 6 },
   modes: ['solo', 'hotseat', 'online'],

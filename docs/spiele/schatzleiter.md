@@ -90,8 +90,9 @@ Ein Platz und eine Leiter, Publikum und Ratgeber nachgebildet. Der Rekord kommt 
 | Option | Werte | Standard |
 |---|---|---|
 | Modus (`mode`) | Solo/Familie, Team, Team gegen Team, Klasse | nach Platzzahl |
-| Joker-Satz (`lifelines`) | Klassisch (3 Joker, 2 Sicherheitsstufen), Risiko (4 Joker, 1 Sicherheitsstufe) | Klassisch |
-| Paket (`pack`) | Allgemein, Bibel, eigene Lernpakete … | Allgemein |
+| Fragenpaket (`pack`) | Bibel (`bibel`), Allgemeinwissen (`kompendium`, aus dem Kompendium #1092) | Bibel |
+| Klassenstufe (`klasse`, `when: { pack: ['kompendium'] }`) | Alle Klassen, Klasse 3–7 (nur Fragen mit `grade ≤ gewählt`, Auffüllen über Nachbarstufen und ggf. höhere Klassen) | Alle Klassen |
+| Joker-Satz (`variant`) | Klassisch (3 Joker, 2 Sicherheitsstufen), Risiko (4 Joker, 1 Sicherheitsstufe) | Klassisch |
 | Länge (`length`) | 15 Stufen, kurz mit 10 Stufen | 15 |
 | Bedenkzeit | über `timePresets`: ohne, 30 s, 60 s, nach Stufe steigend | ohne |
 | Team-Entscheidung (`teamDecide`) | Sprecher, Mehrheit | Mehrheit (`when` Modus Team/Duell) |

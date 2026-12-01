@@ -434,6 +434,8 @@ export interface CompendiumQuestionData {
   category: string;
   level: number;
   difficulty: number;
+  /** Klassenstufe (3–7) aus dem Tag `klasse::N`, falls vorhanden. */
+  grade?: number;
   question: string;
   options: string[];
   info: string;
@@ -450,6 +452,17 @@ export interface CompendiumPackData {
 /** Ableitung der Schwierigkeit (1–3) aus der Stufe (1–5): 1–2 → 1, 3 → 2, 4–5 → 3. */
 export const compendiumDifficultyOf = (level: number): 1 | 2 | 3 => (level <= 2 ? 1 : level === 3 ? 2 : 3);
 
+/** Liest die Klassenstufe (z. B. 3–7) aus einem Tag `klasse::N`. */
+export function compendiumGradeOf(tags: readonly string[]): number | undefined {
+  for (const tag of tags) {
+    const m = /^klasse::(\d+)$/.exec(tag);
+    if (!m) continue;
+    const n = Number(m[1]);
+    if (Number.isInteger(n) && n >= 1) return n;
+  }
+  return undefined;
+}
+
 function legacyWheelId(guid: string): number | undefined {
   const m = /^bub:wissensrad:(\d+)$/.exec(guid);
   if (!m) return undefined;
@@ -465,12 +478,14 @@ export function compendiumFromText(source: string, where = 'Kompendium'): Compen
     const at = `${where} ${note.guid}`;
     const link = text(get, 'Quelle');
     const image = text(get, 'Bild');
+    const grade = compendiumGradeOf(note.tags);
     return {
       id: legacyWheelId(note.guid) ?? index + 1,
       guid: note.guid,
       category: text(get, 'Kategorie'),
       level: int(get, 'Stufe', at),
       difficulty: int(get, 'Schwierigkeit', at),
+      ...(grade !== undefined ? { grade } : {}),
       question: text(get, 'Frage'),
       options: quizOptions(get),
       info: text(get, 'Erklärung'),

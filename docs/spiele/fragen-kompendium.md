@@ -120,7 +120,7 @@ Wie C, aber geordnet nach Fach und Klassenstufe (Deutsch, Mathe, Sachunterricht,
 2. **K2 Wikidata-Generator (#1089):** Skript mit festen Mustern, Klexikon-Filter, Ausgabe als Anki-Text; erste Lieferung Orte und Natur. Braucht Netzzugriff auf query.wikidata.org und klexikon.zum.de.
 3. **K3 Open Trivia DB (#1090):** Abruf der geprüften Fragen der fünf Kategorien, Vorauswahl nach Kindtauglichkeit und Deutschlandbezug, Übersetzung und Anpassung, Herkunft je Frage.
 4. **K4 Eigene Fragen (#1091):** Geschichte, Kunst & Sprache, Sport & Spiel, Alltag sowie Stufen 4–5 aller Kategorien bis 250 je Kategorie; Cornelius prüft Stichproben je Paket.
-5. **K5 Spiele (#1092):** Paket „Kompendium“ in Wissensrad und Schatzleiter, Option „Klassenstufe“, Altersangabe im Steckbrief des Wissensrads.
+5. **K5 Spiele (#1092) – umgesetzt (1.12.2026, Zweig `gemini/kompendium-k5`):** `grade` in `CompendiumQuestionData`/`WheelQuestion`/`LadderQuestion`, Paket „Allgemeinwissen“ (`kompendium`) in der Schatzleiter (neben „Bibel“), Option `klasse` (Alle Klassen, Klasse 3–7) mit Auffüllen in Wissensrad und Schatzleiter, Altersangabe im Wissensrad auf ab 8 Jahren / Klasse 3.
 6. **K6 Bildfragen (#1093):** Flaggen, Tiere, Wahrzeichen; vorher Bildlizenzen und Speicherort mit Cornelius klären.
 
 ## Quellen der Recherche

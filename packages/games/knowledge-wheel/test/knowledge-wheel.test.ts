@@ -228,8 +228,101 @@ describe('Bot', () => {
   });
 });
 
+describe('Klassenstufe (#1092)', () => {
+  const drawInCategory = (state: KnowledgeWheelState, category: number) => {
+    const atHub = apply({ ...at(state, spokeField(5, 1), 1), phase: 'move' }, { type: 'move', to: HUB });
+    return apply(atHub, { type: 'pick', category });
+  };
+
+  it('übernimmt die Klassenstufe aus dem Kompendium und filtert streng auf grade <= gewählt', () => {
+    for (const q of questionCatalog()) {
+      expect(q.grade).toBeGreaterThanOrEqual(3);
+      expect(q.grade).toBeLessThanOrEqual(7);
+    }
+    for (const grade of [3, 4, 5, 6, 7]) {
+      let s = start({ klasse: String(grade) }, 1, `klasse-${grade}`);
+      expect(s.maxGrade).toBe(grade);
+      for (let c = 0; c < CATEGORIES.length; c++) {
+        s = drawInCategory(s, c);
+        const raw = questionCatalog().find((q) => q.id === s.question!.id)!;
+        expect(raw.grade, `Kategorie ${CATEGORIES[c]!.id}, Klasse ${grade}`).toBeLessThanOrEqual(grade);
+        s = apply(s, { type: 'answer', option: s.question!.correct });
+      }
+    }
+  });
+
+  it('füllt aus der nächsthöheren Klassenstufe auf, wenn eine Kategorie keine Frage bis zur gewählten Klasse hat', () => {
+    const original = questionCatalog();
+    try {
+      const reduced = original.filter((q) => !(q.category === 'geschichte' && (q.grade ?? 0) <= 3));
+      setQuestionCatalog(reduced);
+      let s = start({ klasse: '3' }, 1, 'auffuellen');
+      s = drawInCategory(s, 1); // geschichte
+      const raw = reduced.find((q) => q.id === s.question!.id)!;
+      expect(raw.category).toBe('geschichte');
+      expect(raw.grade).toBe(4);
+    } finally {
+      setQuestionCatalog(original);
+    }
+  });
+
+  it('bleibt für jede Kombination aus Klassenstufe und Schwierigkeit spielbar', () => {
+    const grades = ['alle', '3', '4', '5', '6', '7'] as const;
+    const difficulties = ['mixed', 'easy', 'hard', 'rising'] as const;
+    for (const klasse of grades) {
+      for (const difficulty of difficulties) {
+        let s = start({ klasse, difficulty }, 1, `kombi-${klasse}-${difficulty}`);
+        for (let c = 0; c < CATEGORIES.length; c++) {
+          s = drawInCategory(s, c);
+          expect(s.question).not.toBeNull();
+          expect(s.question!.options).toHaveLength(4);
+          s = apply(s, { type: 'answer', option: s.question!.correct });
+        }
+      }
+    }
+  });
+
+  it('zieht bei gleichem Seed und gleicher Klassenstufe dieselben Fragen', () => {
+    const run = () => {
+      let s = start({ klasse: '4', difficulty: 'mixed' }, 1, 'seed-gleich');
+      const ids: number[] = [];
+      for (let i = 0; i < 6; i++) {
+        s = drawInCategory(s, i);
+        ids.push(s.question!.id);
+        s = apply(s, { type: 'answer', option: s.question!.correct });
+      }
+      return ids;
+    };
+    expect(run()).toEqual(run());
+  });
+
+  it('Bots spielen auch mit Klassenfilter (Klasse 3) plausibel', () => {
+    let hardWins = 0;
+    for (let g = 0; g < 10; g++) {
+      let state = start({ wedges: '3', klasse: '3' }, 2, `bot-k3-${g}`);
+      for (let step = 0; !gameModule.result(state); step++) {
+        expect(step).toBeLessThan(3000);
+        const actor = gameModule.currentPlayers(state)[0] as number;
+        const move = computeBotMove(gameModule, {
+          gameId: 'knowledge-wheel',
+          botId: 'knowledge-wheel',
+          level: actor === 0 ? 'hard' : 'easy',
+          seat: actor,
+          view: gameModule.playerView(state, actor),
+          seed: `bot-k3-${g}/${step}`,
+          timeBudgetMs: 10,
+        }) as KnowledgeWheelMove;
+        state = gameModule.applyMove(state, actor, move).state;
+      }
+      const res = gameModule.result(state);
+      if (res?.kind === 'win' && res.winners.length === 1 && res.winners[0] === 0) hardWins++;
+    }
+    expect(hardWins).toBeGreaterThanOrEqual(6);
+  });
+});
+
 describe('Vertrag für Spielmodule', () => {
-  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 2, 6], extraOptionSets: [sampleLearnOptions('choice', 24)] })) test(check.name, check.run);
+  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 2, 6], extraOptionSets: [{ klasse: '3' }, sampleLearnOptions('choice', 24)] })) test(check.name, check.run);
 });
 
 describe('Eigener Lernstoff (#793)', () => {

@@ -1,6 +1,6 @@
 # Wissensrad
 
-*Issue [#762](https://github.com/ichthys2k/brett-und-blatt/issues/762). Quiz-Brettspiel für 2–6 Spieler oder Teams ab etwa 10 Jahren. Wer auf dem Rad würfelt, beantwortet Fragen aus sechs Wissensgebieten, sammelt an den sechs Speichenenden je ein Stück seines Rades und gewinnt mit der Schlussfrage in der Nabe.*
+*Issue [#762](https://github.com/ichthys2k/brett-und-blatt/issues/762). Quiz-Brettspiel für 2–6 Spieler oder Teams ab 8 Jahren (Klasse 3). Wer auf dem Rad würfelt, beantwortet Fragen aus sechs Wissensgebieten, sammelt an den sechs Speichenenden je ein Stück seines Rades und gewinnt mit der Schlussfrage in der Nabe.*
 
 > **Name und Herkunft:** eigene Fassung in der Art von „Trivial Pursuit“ (Chris Haney und Scott Abbott, 1979/1981, heute Hasbro). Nach der Regel des Projekts gibt es keinen Nachbau eines Verlagsspiels: Name, Brettbild, Farben, Kategorien und **alle Fragen** sind eigen; die Mechanik (Rad mit Speichen, Würfeln, Kategoriefelder, Stücke sammeln, Schlussfrage in der Mitte) ist übernommen. Fragen des Originals werden nie übernommen, auch nicht umformuliert. Arbeitstitel „Wissensrad“, id `knowledge-wheel`, Klassenpräfix `wr-`. Recherche und erste Entscheidungen von Cornelius am 23.11.2026.
 
@@ -43,6 +43,7 @@ Aus Wikipedia, Regelseiten und Anleitungen verschiedener Ausgaben (Quellen unten
 | Schlussfrage (`finale`) | an, aus (sechs Stücke + Nabe genügt) | an |
 | Antworten (`answerMode`) | 4 Möglichkeiten, offen wie am Tisch | 4 Möglichkeiten |
 | Schwierigkeit (`difficulty`) | Leicht, Gemischt, Schwer, Steigend mit der Zahl der Stücke | Gemischt |
+| Klassenstufe (`klasse`) | Alle Klassen, Klasse 3–7 (nur Fragen mit `grade ≤ gewählt`, Auffüllen aus höheren Klassen falls nötig) | Alle Klassen |
 | Mitraten (`guessAlong`) | an, aus – die anderen raten verdeckt mit und sammeln Bonuspunkte für die Rangfolge | aus |
 | Fragenpaket (`pack`, verborgen) | Standardkatalog oder Lernpaket (später, siehe unten) | Standard |
 | Bedenkzeit | über `timePresets`: frei, 30 s, 15 s je Frage | frei |

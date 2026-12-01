@@ -5,6 +5,8 @@
  * die Regeln bleiben rein, sobald überall derselbe Katalog gesetzt ist.
  */
 
+import { compendiumGradeOf } from '@brett-und-blatt/engine';
+
 /** Die sechs Kategorien, in der Reihenfolge der Ecken auf dem Rad. */
 export const CATEGORIES = [
   { id: 'orte', name: 'Länder & Orte', short: 'Orte', icon: '🧭' },
@@ -22,6 +24,8 @@ export interface WheelQuestion {
   id: number;
   category: CategoryId;
   difficulty: Difficulty;
+  /** Klassenstufe (3–7) aus dem Kompendium; fehlt bei eigenem Stoff. */
+  grade?: number;
   question: string;
   /** Vier Antworten, die erste ist richtig (die Regeln mischen sie). */
   options: readonly [string, string, string, string];
@@ -66,6 +70,7 @@ function checkQuestion(value: unknown, index: number): WheelQuestion {
   if (!Number.isInteger(q.id) || (q.id as number) < 1) throw new Error(`${where}: ungültige id`);
   if (!CATEGORY_IDS.includes(q.category as string)) throw new Error(`${where}: unbekannte Kategorie`);
   if (q.difficulty !== 1 && q.difficulty !== 2 && q.difficulty !== 3) throw new Error(`${where}: ungültige Schwierigkeit`);
+  if (q.grade !== undefined && (!Number.isInteger(q.grade) || (q.grade as number) < 1)) throw new Error(`${where}: ungültige Klassenstufe`);
   if (typeof q.question !== 'string' || q.question.trim().length === 0) throw new Error(`${where}: keine Frage`);
   if (typeof q.info !== 'string' || q.info.trim().length === 0) throw new Error(`${where}: keine Erklärung`);
   if (!Array.isArray(q.options) || q.options.length !== 4) throw new Error(`${where}: es müssen vier Antworten sein`);
@@ -73,7 +78,16 @@ function checkQuestion(value: unknown, index: number): WheelQuestion {
   if (new Set(q.options).size !== 4) throw new Error(`${where}: doppelte Antwort`);
   if (q.answer !== undefined && typeof q.answer !== 'string') throw new Error(`${where}: ungültige Kurzlösung`);
   if (q.source !== undefined && typeof q.source !== 'string') throw new Error(`${where}: ungültige Quelle`);
-  return value as WheelQuestion;
+  const grade =
+    typeof q.grade === 'number'
+      ? q.grade
+      : Array.isArray(q.tags)
+        ? compendiumGradeOf(q.tags.filter((t): t is string => typeof t === 'string'))
+        : undefined;
+  return {
+    ...(value as WheelQuestion),
+    ...(grade !== undefined ? { grade } : {}),
+  };
 }
 
 /** Prüft rohe Daten (Serverantwort oder Datei) und gibt sie als Katalog zurück; wirft bei kaputten Daten. */

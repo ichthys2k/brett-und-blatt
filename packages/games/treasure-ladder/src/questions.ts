@@ -6,7 +6,7 @@
  * Regeln bleiben rein, sobald überall derselbe Katalog gesetzt ist.
  */
 
-import type { ChoiceItem } from '@brett-und-blatt/engine';
+import { COMPENDIUM_CATEGORIES, compendiumGradeOf, type ChoiceItem } from '@brett-und-blatt/engine';
 
 /** Schwierigkeitsklasse: 1 sehr leicht … 5 sehr schwer. Je Klasse drei Stufen der Leiter. */
 export type LadderLevel = 1 | 2 | 3 | 4 | 5;
@@ -14,10 +14,12 @@ export type LadderLevel = 1 | 2 | 3 | 4 | 5;
 export const LADDER_LEVELS: readonly LadderLevel[] = [1, 2, 3, 4, 5];
 
 export interface LadderQuestion {
-  /** Eindeutig über alle Pakete, z. B. `bibel:12`. */
+  /** Eindeutig über alle Pakete, z. B. `bibel:12` oder `kompendium:4`. */
   id: string;
   pack: string;
   level: LadderLevel;
+  /** Klassenstufe (3–7) beim Kompendium; fehlt bei Bibel und eigenem Stoff. */
+  grade?: number;
   /** Die Frage als Satz. */
   prompt: string;
   /** Emoji-Rätsel zur Frage (Bibel-Paket), sonst leer. */
@@ -32,7 +34,10 @@ export interface LadderQuestion {
   category: string;
 }
 
-export const PACKS = [{ id: 'bibel', label: 'Bibel' }] as const;
+export const PACKS = [
+  { id: 'bibel', label: 'Bibel' },
+  { id: 'kompendium', label: 'Allgemeinwissen' },
+] as const;
 
 /** Eigener Lernstoff (#793): so viele Auswahlfragen braucht eine Leiter (eine je Stufe). */
 export const LADDER_LEARN_MIN = 15;
@@ -81,6 +86,10 @@ export function hasLadderCatalog(): boolean {
   return catalog.length > 0;
 }
 
+export function hasLadderPack(pack: PackId): boolean {
+  return catalog.some((q) => q.pack === pack);
+}
+
 export function ladderQuestionById(id: string): LadderQuestion | undefined {
   return byId.get(id);
 }
@@ -92,6 +101,8 @@ const BIBLE_PROMPTS: Record<string, string> = {
   Personen: 'Welche biblische Person zeigen diese Emojis?',
   Verse: 'Welchen Bibelvers zeigen diese Emojis?',
 };
+
+const COMPENDIUM_CATEGORY_NAMES = new Map<string, string>(COMPENDIUM_CATEGORIES.map((c) => [c.id, c.name]));
 
 function isLevel(value: unknown): value is LadderLevel {
   return value === 1 || value === 2 || value === 3 || value === 4 || value === 5;
@@ -129,5 +140,54 @@ export function parseBiblePack(data: unknown): LadderQuestion[] {
   }
   if (new Set(questions.map((q) => q.id)).size !== questions.length) throw new Error('Schatzleiter: doppelte Frage-ids');
   if (questions.length === 0) throw new Error('Schatzleiter: Bibel-Paket ohne eingestufte Fragen');
+  return questions;
+}
+
+/**
+ * Wandelt das Fragen-Kompendium (Serverantwort `{ questions }` oder `kompendium/fragen.json`) in
+ * Fragen des Pakets „Allgemeinwissen“ (`kompendium`) um. Stufe = `level` (1–5), Klassenstufe aus
+ * `grade` oder dem Tag `klasse::N`.
+ */
+export function parseCompendiumPack(data: unknown): LadderQuestion[] {
+  const list = Array.isArray(data) ? data : (data as { questions?: unknown } | null)?.questions;
+  if (!Array.isArray(list) || list.length === 0) throw new Error('Schatzleiter: Kompendium-Paket ohne Fragen');
+  const questions: LadderQuestion[] = [];
+  for (const [index, raw] of list.entries()) {
+    if (typeof raw !== 'object' || raw === null) throw new Error(`Schatzleiter: Kompendium-Frage ${index + 1} ist kein Objekt`);
+    const q = raw as Record<string, unknown>;
+    if (!isLevel(q.level)) continue;
+    if (typeof q.question !== 'string' || q.question.trim().length === 0) {
+      throw new Error(`Schatzleiter: Kompendium-Frage ${index + 1} hat keinen Fragetext`);
+    }
+    const options = q.options;
+    if (!Array.isArray(options) || options.length !== 4 || !options.every((o) => typeof o === 'string' && o.trim().length > 0)) {
+      throw new Error(`Schatzleiter: Kompendium-Frage ${index + 1} braucht vier Antworten`);
+    }
+    if (new Set(options).size !== 4) throw new Error(`Schatzleiter: Kompendium-Frage ${index + 1} hat doppelte Antworten`);
+    if (q.grade !== undefined && (!Number.isInteger(q.grade) || (q.grade as number) < 1)) {
+      throw new Error(`Schatzleiter: Kompendium-Frage ${index + 1} hat eine ungültige Klassenstufe`);
+    }
+    const grade =
+      typeof q.grade === 'number'
+        ? q.grade
+        : Array.isArray(q.tags)
+          ? compendiumGradeOf(q.tags.filter((t): t is string => typeof t === 'string'))
+          : undefined;
+    const rawCategory = typeof q.category === 'string' ? q.category : '';
+    const category = COMPENDIUM_CATEGORY_NAMES.get(rawCategory) ?? (rawCategory || 'Allgemeinwissen');
+    questions.push({
+      id: `kompendium:${String(q.id)}`,
+      pack: 'kompendium',
+      level: q.level,
+      ...(grade !== undefined ? { grade } : {}),
+      prompt: q.question,
+      options: options as unknown as readonly [string, string, string, string],
+      info: typeof q.info === 'string' ? q.info : '',
+      ...(typeof q.source === 'string' && q.source ? { link: q.source } : {}),
+      category,
+    });
+  }
+  if (new Set(questions.map((q) => q.id)).size !== questions.length) throw new Error('Schatzleiter: doppelte Frage-ids');
+  if (questions.length === 0) throw new Error('Schatzleiter: Kompendium-Paket ohne eingestufte Fragen');
   return questions;
 }

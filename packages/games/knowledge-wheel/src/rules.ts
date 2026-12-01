@@ -61,6 +61,8 @@ export interface KnowledgeWheelState {
   wedgesToWin: number;
   finale: boolean;
   difficulty: 'mixed' | 'easy' | 'hard' | 'rising';
+  /** Höchste Klassenstufe (3–7) oder `null` für alle Klassen. */
+  maxGrade: number | null;
   roundLimit: number;
   round: number;
   turn: SeatId;
@@ -133,6 +135,20 @@ export const options: OptionSpec[] = [
     ],
   },
   {
+    id: 'klasse',
+    label: 'Klassenstufe',
+    description: 'Zieht nur Fragen bis zur gewählten Klassenstufe.',
+    default: 'alle',
+    choices: [
+      { value: 'alle', label: 'Alle Klassen' },
+      { value: '3', label: 'Klasse 3' },
+      { value: '4', label: 'Klasse 4' },
+      { value: '5', label: 'Klasse 5' },
+      { value: '6', label: 'Klasse 6' },
+      { value: '7', label: 'Klasse 7' },
+    ],
+  },
+  {
     id: 'rounds',
     label: 'Spätestens Schluss nach',
     description: 'Dann gewinnt, wer die meisten Stücke hat (bei Gleichstand die meisten richtigen Antworten).',
@@ -202,9 +218,15 @@ export const timePresets: TimePresets = {
 };
 
 const DIFFICULTIES = ['mixed', 'easy', 'hard', 'rising'] as const;
+const GRADES = ['3', '4', '5', '6', '7'] as const;
+
+function parseMaxGrade(value: string | undefined): number | null {
+  return value && (GRADES as readonly string[]).includes(value) ? Number(value) : null;
+}
 
 export function setup(seats: number, opts: Options, seed: string): KnowledgeWheelState {
   const difficulty = (DIFFICULTIES as readonly string[]).includes(opts.difficulty ?? '') ? (opts.difficulty as KnowledgeWheelState['difficulty']) : 'mixed';
+  const maxGrade = parseMaxGrade(opts.klasse);
   const own = ownPool(opts);
   return {
     ...(own ? { custom: own.questions, ownCategories: own.labels, own: own.name, rows: own.rows, results: [] } : {}),
@@ -212,6 +234,7 @@ export function setup(seats: number, opts: Options, seed: string): KnowledgeWhee
     wedgesToWin: opts.wedges === '3' ? 3 : 6,
     finale: opts.finale !== 'off',
     difficulty,
+    maxGrade,
     roundLimit: Math.max(1, Number.parseInt(opts.rounds ?? '40', 10) || 40),
     round: 1,
     turn: 0,
@@ -302,18 +325,39 @@ function targetDifficulty(state: KnowledgeWheelState, seat: SeatId): Difficulty 
 }
 
 /**
- * Zieht eine Frage der Kategorie: möglichst neu und in der gewünschten Schwierigkeit,
- * sonst neu in anderer Schwierigkeit, sonst (Katalog erschöpft) eine schon gestellte.
+ * Filtert die Fragen einer Kategorie auf `grade <= maxGrade` (Fragen ohne Klassenstufe bleiben
+ * erhalten). Enthält die Kategorie keine Frage bis `maxGrade`, wird schrittweise mit der
+ * nächsthöheren Klassenstufe aufgefüllt, damit jede Kombination aus Kategorie, Klasse und
+ * Schwierigkeit spielbar bleibt.
+ */
+function gradeFiltered(questions: readonly WheelQuestion[], maxGrade: number | null): readonly WheelQuestion[] {
+  if (maxGrade === null) return questions;
+  const direct = questions.filter((q) => q.grade === undefined || q.grade <= maxGrade);
+  if (direct.length > 0) return direct;
+  const higherGrades = [...new Set(questions.map((q) => q.grade).filter((g): g is number => g !== undefined && g > maxGrade))].sort((a, b) => a - b);
+  for (const limit of higherGrades) {
+    const filled = questions.filter((q) => q.grade === undefined || q.grade <= limit);
+    if (filled.length > 0) return filled;
+  }
+  return questions;
+}
+
+/**
+ * Zieht eine Frage der Kategorie (gefiltert nach `maxGrade`, mit Auffüllen aus höheren Klassen
+ * falls nötig): möglichst neu und in der gewünschten Schwierigkeit, sonst neu in anderer
+ * Schwierigkeit, sonst (Katalog erschöpft) eine schon gestellte.
  */
 function drawQuestion(state: KnowledgeWheelState, category: number, finale: boolean, rng: Rng): { question: CurrentQuestion; asked: number[] } {
   const categoryId = CATEGORIES[category]!.id;
-  const all = (state.custom ?? questionCatalog()).filter((q) => q.category === categoryId);
-  if (all.length === 0) throw new Error(`Wissensrad: keine Fragen für ${categoryId} geladen`);
+  const categoryQuestions = (state.custom ?? questionCatalog()).filter((q) => q.category === categoryId);
+  if (categoryQuestions.length === 0) throw new Error(`Wissensrad: keine Fragen für ${categoryId} geladen`);
+  const all = state.custom ? categoryQuestions : gradeFiltered(categoryQuestions, state.maxGrade);
   const asked = new Set(state.asked);
   const fresh = all.filter((q) => !asked.has(q.id));
   const wanted = targetDifficulty(state, state.turn);
   const fitting = wanted === null ? fresh : fresh.filter((q) => q.difficulty === wanted);
-  const pool = fitting.length > 0 ? fitting : fresh.length > 0 ? fresh : all;
+  const wantedAll = wanted === null ? all : all.filter((q) => q.difficulty === wanted);
+  const pool = fitting.length > 0 ? fitting : fresh.length > 0 ? fresh : wantedAll.length > 0 ? wantedAll : all;
   const raw: WheelQuestion = rng.pick(pool);
   const order = rng.shuffle([0, 1, 2, 3]);
   // Ist der Katalog dieser Kategorie erschöpft, fängt ihre Liste von vorn an.
