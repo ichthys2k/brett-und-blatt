@@ -742,3 +742,10 @@ Zum Aufbereiten der Modelle (nur Entwicklungswerkzeug, nicht ausgeliefert): [glT
 ## Weihnachtsmusik (Brezelbach, Weihnachtsbäckerei)
 
 Alle zwanzig Stücke der Playlist „Weihnachtsbäckerei“ (`weihnacht-01-…` bis `weihnacht-20-…` im privaten Klang-Repo, Ordner `musik/`), von Cornelius Lipponer mit Suno (bezahltes Abo) erstellt und ausgewählt, Lizenz CC BY-SA 4.0: Weihrauch, Gold und Myrrhe; Hirten auf dem Feld; Wiegenlied für das Kind; Ochs und Esel; Schneeflöckchen-Walzer; Schlittenfahrt nach Brezelbach; Kerzenschein (Weihnachtsfassung); Adventskranz; Neujahrsbrezel; Mehl auf der Nase; Der Dorfplatz im Schnee; Glocken von Bethlehem; Nacht der Hirten; Lebkuchenduft; Plätzchen im Ofen; Die Weihnachtsbäckerei von Brezelbach; Der Stern über dem Stall; Herbergssuche; Fürchtet euch nicht; Die Sternsinger. Texte und Melodien sind eigene Erfindungen.
+
+## Open Trivia Database (Quizfragen im Kompendium)
+
+Ein Teil der Quizfragen im Fragen-Kompendium (`content/kompendium/*.txt`, erkennbar am Schlagwort `quelle::opentdb` und der Kennung `bub:kompendium:otdb-…`, #1090) stammt aus der **Open Trivia Database** ([opentdb.com](https://opentdb.com)), bereitgestellt von PIXELTAIL GAMES LLC unter der Lizenz **CC BY-SA 4.0** (https://creativecommons.org/licenses/by-sa/4.0/).
+
+Open Trivia Database (opentdb.com), CC BY-SA 4.0, übersetzt und bearbeitet: Die Fragen wurden ausgewählt, ins Deutsche übersetzt, kindgerecht angepasst, um eigene Erklärungen und Faktenbelege ergänzt und stehen weiterhin unter CC BY-SA 4.0.
+
