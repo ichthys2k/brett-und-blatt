@@ -670,15 +670,18 @@
   align-items: baseline;
   margin-top: 0.75rem;
   padding: 0.15rem 0.6rem;
-  border-radius: 999px;
+  border-radius: 0.9rem;
   background: #24180e;
   border: 1px solid var(--pq-line);
   font-size: 0.8rem;
-  white-space: nowrap;
+  white-space: normal;
+  flex-wrap: wrap;
+  justify-content: center;
+  line-height: 1.2;
   /* Lange Namen (Baron Münchhausen) dürfen bis in den Abstand zur Nachbarfigur reichen. */
   max-width: calc(100% + 1.4rem);
 }
-.poker-quiet-name { font-weight: 700; color: var(--pq-paper); overflow: hidden; text-overflow: ellipsis; }
+.poker-quiet-name { font-weight: 700; color: var(--pq-paper); white-space: normal; text-align: center; overflow-wrap: anywhere; }
 .poker-quiet-chips { color: var(--pq-gold); font-variant-numeric: tabular-nums; }
 .poker-quiet-bet {
   margin-top: 0.25rem;
