@@ -451,7 +451,7 @@ Quellen: [HonestGamers](http://www.honestgamers.com/13328/pc/poker-night-at-the-
 | --- | --- | --- |
 | F0 ✅ 30.11. | Entscheidungen (Abschnitt 9), Stilprobe: 3 Figurenporträts + Gastgeber, 1 Probegespräch (`maerchenstammtisch-probe.md`, Porträts unter `packages/ui/src/stammtisch/portraits/`, Bibliotheksstimmen gewählt) | S |
 | F1 ✅ 1.12. | Baustein Figuren: Datenformat, Erzähler, Sprechblase am Sitz, Einstellungen; Poker mit 6 Figuren, Stilprofile im Poker-Bot, Text und kurze Ausrufe mit Stimme. Gebaut, alle 115 Aufnahmen da, Figuren auch an Online-Tischen, ruhiger Tisch nach 6a (Skizze abgenommen) | L |
-| F2 🟡 1.12. | Gastgeber, Gespräche und Fäden, alle 20 Figuren mit Grundtexten. Teil 1 gebaut: 4 Fäden und 8 Gespräche der 6 Figuren in der Pause zwischen den Händen, Sprechfluss mit Pausen, Bots warten, bis eine Figur ausgesprochen hat, Hervorhebung beim Sprechen. Gespräche vertont. Offen: 6 neue Figuren (Cornelius: 6 auf einmal) | L |
+| F2 🟡 1.12. | Gastgeber, Gespräche und Fäden, alle 20 Figuren mit Grundtexten. Teil 1 gebaut: 4 Fäden und 8 Gespräche der 6 Figuren in der Pause zwischen den Händen, Sprechfluss mit Pausen, Bots warten, bis eine Figur ausgesprochen hat, Hervorhebung beim Sprechen. Gespräche vertont. Teil 2: fünf neue Figuren (Eulenspiegel, Frau Holle, gestiefelter Kater, Mephisto, Faust; Wahl Cornelius) mit Stil, Zeilen, Stimme, Porträt, zwei neuen Fäden (Der Vertrag, Der wahre Lügner) und zehn Gesprächen, alles vertont. Offen: die übrigen Figuren aus Abschnitt 4 | L |
 | F3 | Marotten als öffentliche Ereignisse, Lieblingsstücke und Album, Kakao beim Wirt | M |
 | F4 | Mäxle und Skat mit Figuren | M |
 | F5 | Stimmen für Gastgeber und Gespräche | M (Kosten) |

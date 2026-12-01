@@ -280,6 +280,11 @@ export const STAMMTISCH_STYLES: Readonly<Record<string, { name: string; style: P
   rumpelstilzchen: { name: 'Rumpelstilzchen', style: { loose: -0.07, aggro: 0.7, bluff: 0.4, size: 1.3 } },
   schulz: { name: 'Herr Schulz', style: { loose: -0.05, aggro: -0.6, bluff: 0.3, size: 0.8 } },
   seehas: { name: 'Der Seehas', style: { loose: 0, aggro: 0.4, bluff: 2, size: 0.45 } },
+  eulenspiegel: { name: 'Till Eulenspiegel', style: { loose: 0.06, aggro: 0.2, bluff: 2.5, size: 1.5 } },
+  frauholle: { name: 'Frau Holle', style: { loose: 0.1, aggro: -0.5, bluff: 0.3, size: 0.7 } },
+  kater: { name: 'Der gestiefelte Kater', style: { loose: 0.02, aggro: 0.8, bluff: 1.6, size: 1.1 } },
+  mephisto: { name: 'Mephisto', style: { loose: 0, aggro: 0.5, bluff: 1.8, size: 1.8 } },
+  faust: { name: 'Doktor Faust', style: { loose: -0.04, aggro: 0.1, bluff: 0.2, size: 0.9 } },
 };
 
 export const stammtischBots: BotDefinition<PokerState, PokerMove, PokerView>[] = Object.entries(STAMMTISCH_STYLES).map(

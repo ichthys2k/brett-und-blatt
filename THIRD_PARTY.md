@@ -172,7 +172,7 @@ Das Porträt der Wühlmaus (`packages/ui/src/bots/portraits/bot-wuehlmaus.webp`,
 
 ## Figuren des Märchenstammtischs (KI-erzeugt)
 
-Die Porträts von Rübezahl, Rotkäppchen, dem Wolf, Baron Münchhausen, Rumpelstilzchen, Herr Schulz und dem Seehas (`packages/ui/src/stammtisch/portraits/mst-*.webp`, Märchenstammtisch, #1069): **KI-erzeugt** mit der Bilderzeugung von Canva (Canva AI, November 2026) nach den Bildbeschreibungen im Manifest `scripts/grafik/manifeste/maerchenstammtisch-probe.json`, je eine Variante. Auswahl durch Cornelius Lipponer, Zuschnitt auf 3:4; die Originale liegen im privaten Repo `ichthys2k/brett-und-blatt-grafik`. Die Figuren stammen aus gemeinfreien Märchen, Sagen und Lügengeschichten (Grimm, Rübezahl-Sagen, Raspe/Bürger, Sieben Schwaben, Seehas-Sage) und sind eigenständig gestaltet; keine echten Personen.
+Die Porträts von Rübezahl, Rotkäppchen, dem Wolf, Baron Münchhausen, Rumpelstilzchen, Herr Schulz, dem Seehas, Till Eulenspiegel, Frau Holle, dem gestiefelten Kater, Mephisto und Doktor Faust (`packages/ui/src/stammtisch/portraits/mst-*.webp`, Märchenstammtisch, #1069): **KI-erzeugt** mit der Bilderzeugung von Canva (Canva AI, November 2026) nach den Bildbeschreibungen in den Manifesten `scripts/grafik/manifeste/maerchenstammtisch-probe.json` und `maerchenstammtisch-f2.json`, je eine Variante. Auswahl durch Cornelius Lipponer, Zuschnitt auf 3:4; die Originale liegen im privaten Repo `ichthys2k/brett-und-blatt-grafik`. Die Figuren stammen aus gemeinfreien Märchen, Sagen und Lügengeschichten (Grimm, Rübezahl-Sagen, Raspe/Bürger, Sieben Schwaben, Seehas-Sage, Eulenspiegel-Volksbuch, Perrault, Goethes „Faust“) und sind eigenständig gestaltet; keine echten Personen.
 
 ## Ersatzbilder ohne Alkohol im Narrenhof (KI-erzeugt)
 

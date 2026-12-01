@@ -14,6 +14,12 @@ export const FIGURE_VOICES: Readonly<Record<string, { voiceId: string; direction
   rumpelstilzchen: { voiceId: '2HDQZbLZn0MJCgru92h7' },
   schulz: { voiceId: 'ROTehqG6xSCK20XmBR4P', direction: '[in breitem Allgäuer Schwäbisch]' },
   seehas: { voiceId: 'DsJNFaZXbVnwO9Nycgo3', direction: '[gemütlich, in Oberschwäbisch vom Bodensee]' },
+  // F2 (Wahl Cornelius, 1.12.2026): Albert, Kassandra Weiss, Frankie Slim, Victor Voss, Wolf Spencer.
+  eulenspiegel: { voiceId: 'f2yUVfK5jdm78zlpcZ8C', direction: '[verschmitzt]' },
+  frauholle: { voiceId: 'KFcKSkKkWqMVhCbLkuvh', direction: '[gemütlich, mütterlich]' },
+  kater: { voiceId: 'eWmswbut7I70CIuRsFwP', direction: '[schmeichelnd, höfisch]' },
+  mephisto: { voiceId: 'BxoyaO1xuQUNkP2tJIrR', direction: '[elegant, spöttisch]' },
+  faust: { voiceId: '2OcnG4mH3jIMtWz3vKus', direction: '[grüblerisch]' },
 };
 
 /** Figur hinter einem Sprecher eines Gesprächs: `host` ist Rübezahl. */
