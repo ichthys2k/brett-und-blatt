@@ -1,5 +1,6 @@
 import { AVATARS, AVATAR_SOUNDS, type Avatar } from '@brett-und-blatt/online';
 import { describe, expect, it } from 'vitest';
+import { ownSeatIndex } from '../src/lib/setupDraftCore';
 import { startNameOpen, suggestProfile } from '../src/lib/startProfile';
 
 describe('Startprofil (#1081)', () => {
@@ -17,5 +18,18 @@ describe('Startprofil (#1081)', () => {
     expect(startNameOpen({ ...profile, name: 'Anna' }, 'Fuchs')).toBe(false);
     expect(startNameOpen(profile, null)).toBe(false);
     expect(startNameOpen(null, 'Fuchs')).toBe(false);
+  });
+});
+
+describe('Platz des aktiven Passes (#1081)', () => {
+  const human = (passId?: string) => ({ kind: 'human' as const, name: '', level: 'medium' as const, ...(passId ? { passId } : {}) });
+  const bot = { kind: 'bot' as const, name: '', level: 'medium' as const };
+  it('ist der erste menschliche Platz ohne gewählten Pass', () => {
+    expect(ownSeatIndex([bot, human(), human()])).toBe(1);
+    expect(ownSeatIndex([human('abc'), human(), bot])).toBe(1);
+  });
+  it('fehlt, wenn es keinen gibt', () => {
+    expect(ownSeatIndex([bot, bot])).toBe(-1);
+    expect(ownSeatIndex([human('abc')])).toBe(-1);
   });
 });
