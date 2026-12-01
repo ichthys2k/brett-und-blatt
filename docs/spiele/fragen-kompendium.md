@@ -1,6 +1,6 @@
 # Fragen-Kompendium für Klasse 3–7
 
-Stand: 1.12.2026, Recherche auf Wunsch von Cornelius. Noch kein Issue; Entscheidungen stehen aus (Abschnitt 7).
+Stand: 1.12.2026, Recherche auf Wunsch von Cornelius. Noch kein Issue; Entscheidungen in Abschnitt 7, Etappen in Abschnitt 8.
 
 > Wunsch von Cornelius (Wortlaut): „Ich möchte ein riesiges Kompendium verschiedener Fragen aus verschiedenen Kategorien finden. Die Fragen können sich auch mit Trivial Pursuit doppeln, sodass der Fragenpool gleich groß ist. Außerdem sollen die Fragen auch alle Anki-Karten sein. Recherchiere verschiedene Kategorien an Fragetypen, die man stellen könnte. Die Zielgruppe sollten Dritt- bis Siebtklässler sein.“
 
@@ -107,13 +107,20 @@ Wie C, aber geordnet nach Fach und Klassenstufe (Deutsch, Mathe, Sachunterricht,
 - **Prüfungen** (`tests/inhalte-anki.test.ts` erweitern): vier verschiedene Antworten, Erklärung vorhanden, Quelle als URL, guid eindeutig, Verteilung je Kategorie und Stufe innerhalb von Grenzen, keine doppelten Fragen (normalisierter Text).
 - **Herkunft:** Fragen aus Open Trivia DB tragen die Herkunft in `Quelle`; der Lizenzhinweis kommt in `THIRD_PARTY.md` bzw. die Inhaltsnachweise.
 
-## 7. Offene Entscheidungen
+## 7. Entscheidungen (Cornelius, 1.12.2026)
 
-1. Welcher Vorschlag (A–D)?
-2. Wie groß soll die erste Welle sein?
-3. Ordnung nach den sechs Wissensrad-Kategorien oder nach Fächern?
-4. Open Trivia DB nutzen (übersetzt, mit Herkunft) oder ganz weglassen?
-5. Soll die Zielgruppe des Wissensrads von „ab etwa 10“ auf „ab 8“ (Klasse 3) sinken, mit einer Option „Klassenstufe“?
+1. **Weg C (Mischung):** Wikidata-Generator für Orte, Natur und Flaggen; selbst geschrieben für Geschichte, Kunst & Sprache, Sport & Spiel, Alltag und alle Fragen der Stufen 4–5; Klexikon als Altersfilter und Beleg. Damit gilt die Ordnung nach den **sechs Wissensrad-Kategorien**, Fächer nur als Schlagwort `fach::…`.
+2. **Erste Welle: 1.500 Fragen**, 250 je Kategorie über alle fünf Stufen. Danach Ausbau auf 3.000 und 6.000.
+3. **Open Trivia DB systematisch:** alle kindgerechten Fragen aus Geography, Science & Nature, Animals, History und Mythology prüfen, übersetzen und anpassen; Popkultur-Kategorien bleiben draußen. Jede übernommene Frage trägt `quelle::opentdb` und die Herkunft in `Quelle`, Lizenzhinweis in den Inhaltsnachweisen.
+4. **Zielgruppe ab Klasse 3:** Schlagwort `klasse::3` … `klasse::7` je Frage; Wissensrad und Schatzleiter bekommen eine Option „Klassenstufe“, die danach filtert. Das Wissensrad sinkt damit von „ab etwa 10“ auf „ab 8“.
+
+## 8. Etappen (Vorschlag)
+
+1. **K1 Gerüst:** `content/kompendium/`, Lesepaket, Prüfungen (Abschnitt 6), Umzug der 120 Wissensrad-Fragen mit gleicher guid, Schlagwörter nachtragen.
+2. **K2 Wikidata-Generator:** Skript mit festen Mustern, Klexikon-Filter, Ausgabe als Anki-Text; erste Lieferung Orte und Natur. Braucht Netzzugriff auf query.wikidata.org und klexikon.zum.de.
+3. **K3 Open Trivia DB:** Abruf der geprüften Fragen der fünf Kategorien, Vorauswahl nach Kindtauglichkeit und Deutschlandbezug, Übersetzung und Anpassung, Herkunft je Frage.
+4. **K4 Eigene Fragen:** Geschichte, Kunst & Sprache, Sport & Spiel, Alltag sowie Stufen 4–5 aller Kategorien bis 250 je Kategorie; Cornelius prüft Stichproben je Paket.
+5. **K5 Spiele:** Paket „Kompendium“ in Wissensrad und Schatzleiter, Option „Klassenstufe“, Altersangabe im Steckbrief des Wissensrads.
 
 ## Quellen der Recherche
 
