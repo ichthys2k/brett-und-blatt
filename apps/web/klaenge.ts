@@ -29,8 +29,11 @@ const ON_DEMAND: { folder: string; maxBytes: number }[] = [
   { folder: 'duck-rally', maxBytes: 20 * 1024 * 1024 },
   /** Tierlaut und Ansage je Avatar: 76 Avatare, zusammen gut 5 MB. */
   { folder: 'avatare', maxBytes: 10 * 1024 * 1024 },
-  /** Märchenstammtisch (#1069): gesprochene Zeilen der Figuren, je Zeile eine kurze Datei. */
-  { folder: 'stammtisch', maxBytes: 25 * 1024 * 1024 },
+  /**
+   * Märchenstammtisch (#1069): gesprochene Zeilen der Figuren, je Zeile eine kurze Datei, nur beim Sprechen geladen.
+   * Seit F2 Teil 2 zwölf Figuren mit gut 400 Zeilen (etwa 33 MB).
+   */
+  { folder: 'stammtisch', maxBytes: 45 * 1024 * 1024 },
 ];
 
 const effectFiles = [...new Set(Object.values(catalog).map((spec) => spec.file))];

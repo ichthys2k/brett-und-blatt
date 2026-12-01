@@ -59,8 +59,8 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 | `packages/ui/src/bots/portraits` | 52 |  | 52 |  |  | `bots` | gemini-3.1-flash-image, November 2026; gemini-3.1-flash-lite-image, November 2026 |
 | `packages/ui/src/cards/backs` | 6 |  | 6 |  |  | `kartenruecken` | gemini-3-pro-image, November 2026 |
 | `packages/ui/src/cards/portraits` | 24 |  | 0 | 24 |  | `bildkarten-deutsch`, `bildkarten` | gemini-3.1-flash-image, November 2026 |
-| `packages/ui/src/stammtisch/portraits` | 7 |  | 7 |  |  | `maerchenstammtisch-probe` | Canva AI, November 2026 |
-| **Summe** | **1492** | **76** | **1018** | **474** | **0** | | |
+| `packages/ui/src/stammtisch/portraits` | 12 |  | 12 |  |  | `maerchenstammtisch-f2`, `maerchenstammtisch-probe` | Canva AI, November 2026 |
+| **Summe** | **1497** | **76** | **1023** | **474** | **0** | | |
 
 ## Geplant (Manifest vorhanden, noch keine Bilder)
 

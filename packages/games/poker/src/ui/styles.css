@@ -875,3 +875,24 @@
   .poker-quiet-figure, .poker-quiet-portrait img { transition: none; }
   .poker-quiet-bubble { animation: none; }
 }
+
+/* Wer gerade hörbar spricht (#1069): heller Rahmen mit sanftem Pulsieren, solange der Ton läuft. */
+.poker-seat-box-speaking {
+  box-shadow: 0 0 0 2px #f7eedb, 0 0 1.1rem 0.2rem rgba(247, 238, 219, 0.55);
+  animation: poker-speaking-pulse 1.2s ease-in-out infinite;
+}
+.poker-quiet-speaking .poker-quiet-portrait img {
+  filter: none;
+  box-shadow: 0 0 0 3px #f7eedb, 0 0 2.4rem 0.5rem rgba(247, 238, 219, 0.6);
+  animation: poker-speaking-pulse 1.2s ease-in-out infinite;
+}
+.poker-quiet-speaking .poker-quiet-tag { border-color: #f7eedb; }
+.poker-quiet-host { transition: color 0.3s, text-shadow 0.3s; }
+.poker-quiet-host-speaking { color: #ffe3a3; text-shadow: 0 0 0.9rem rgba(233, 184, 90, 0.7); }
+@keyframes poker-speaking-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.025); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .poker-seat-box-speaking, .poker-quiet-speaking .poker-quiet-portrait img { animation: none; }
+}

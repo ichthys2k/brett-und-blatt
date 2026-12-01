@@ -97,7 +97,7 @@ export function QuietTableBoard({ view, legalMoves, onMove, activeSeat, viewer, 
         </button>
       </div>
 
-      <div className="poker-quiet-host" role="status" aria-live="polite">
+      <div className={`poker-quiet-host ${chatter?.speaking === 'host' ? 'poker-quiet-host-speaking' : ''}`} role="status" aria-live="polite">
         {chatter?.host ? (
           <>
             <span className="poker-quiet-host-name">Rübezahl:</span> {chatter.host}
@@ -116,7 +116,7 @@ export function QuietTableBoard({ view, legalMoves, onMove, activeSeat, viewer, 
             const edge = others.length > 1 && i === 0 ? 'start' : others.length > 1 && i === others.length - 1 ? 'end' : 'mid';
             const marks = [view.button === s.seat ? 'D' : null, view.smallBlindSeat === s.seat ? 'SB' : null, view.bigBlindSeat === s.seat ? 'BB' : null].filter(Boolean);
             return (
-              <div key={s.seat} className={`poker-quiet-figure ${turn ? 'poker-quiet-turn' : ''} ${folded ? 'poker-quiet-folded' : ''} ${out ? 'poker-quiet-out' : ''} poker-quiet-pos-${edge}`}>
+              <div key={s.seat} className={`poker-quiet-figure ${chatter?.speaking === s.seat ? 'poker-quiet-speaking' : ''} ${turn ? 'poker-quiet-turn' : ''} ${folded ? 'poker-quiet-folded' : ''} ${out ? 'poker-quiet-out' : ''} poker-quiet-pos-${edge}`}>
                 {chatter?.seats[s.seat] && (
                   <div className={`poker-quiet-bubble poker-quiet-bubble-${edge}`} role="status">
                     {chatter.seats[s.seat]}

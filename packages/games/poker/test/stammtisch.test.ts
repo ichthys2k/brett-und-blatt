@@ -32,7 +32,7 @@ describe('Märchenstammtisch – Figuren-Bots', () => {
 
   test('jede Figur ist als Bot wählbar', () => {
     expect(bots.every((bot) => bot && bot.selectable)).toBe(true);
-    expect(figures).toEqual(['muenchhausen', 'rotkaeppchen', 'wolf', 'rumpelstilzchen', 'schulz', 'seehas']);
+    expect(figures).toEqual(['muenchhausen', 'rotkaeppchen', 'wolf', 'rumpelstilzchen', 'schulz', 'seehas', 'eulenspiegel', 'frauholle', 'kater', 'mephisto', 'faust']);
   });
 
   test('Namen und Zeilen der Oberfläche passen zu den Bots', () => {

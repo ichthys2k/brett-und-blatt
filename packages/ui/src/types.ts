@@ -56,7 +56,7 @@ export interface BoardProps<V, M> {
    * Märchenstammtisch (#1069): Was die Figuren gerade sagen. `seats` je Platz eine Sprechblase, `host` die Zeile des
    * Gastgebers für die Tischmitte. Nur gesetzt, wenn Figuren am Tisch sitzen; Spiele zeigen es, wo es passt.
    */
-  chatter?: { seats: Partial<Record<SeatId, string>>; host: string | null; table?: QuietTable };
+  chatter?: { seats: Partial<Record<SeatId, string>>; host: string | null; speaking?: SeatId | 'host' | null; table?: QuietTable };
 }
 
 /** Eine Figur am ruhigen Tisch des Märchenstammtischs: Name und Porträt (Adresse). */

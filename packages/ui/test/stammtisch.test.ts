@@ -97,3 +97,42 @@ describe('Märchenstammtisch – Stimmen', () => {
     expect(new Set(lines.map((l) => l.file)).size).toBe(lines.length);
   });
 });
+
+describe('Märchenstammtisch – Gespräche (F2)', () => {
+  test('Gespräche sind stimmig: bekannte Figuren, Sprecher am Tisch, Fäden lückenlos ab 1', async () => {
+    const { CONVERSATIONS, FIGURES, THREADS } = await import('../src/stammtisch');
+    expect(new Set(CONVERSATIONS.map((c) => c.id)).size).toBe(CONVERSATIONS.length);
+    for (const c of CONVERSATIONS) {
+      for (const f of c.figures) expect(FIGURES[f], `${c.id}: ${f}`).toBeDefined();
+      for (const line of c.lines) {
+        expect(line.who === 'host' || c.figures.includes(line.who), `${c.id}: ${line.who}`).toBe(true);
+        expect(line.text.includes('{'), c.id).toBe(false);
+      }
+      expect(c.lines.length).toBeGreaterThanOrEqual(3);
+    }
+    for (const thread of Object.keys(THREADS)) {
+      const steps = CONVERSATIONS.filter((c) => c.thread === thread).map((c) => c.step).sort();
+      expect(steps, thread).toEqual(steps.map((_, i) => i + 1));
+    }
+  });
+
+  test('erst der nächste Schritt eines Fadens, dann einzelne Gespräche; nichts doppelt am Abend', async () => {
+    const { pickConversation } = await import('../src/stammtisch');
+    const first = () => 0;
+    expect(pickConversation(['rotkaeppchen', 'wolf'], {}, new Set(), first)?.id).toBe('grossmutter-1');
+    expect(pickConversation(['rotkaeppchen', 'wolf'], { grossmutter: 2 }, new Set(), first)?.id).toBe('grossmutter-3');
+    expect(pickConversation(['wolf', 'schulz'], {}, new Set(), first)?.id).toBe('wolf-schulz');
+    expect(pickConversation(['wolf', 'schulz'], {}, new Set(['wolf-schulz']), first)).toBeNull();
+    expect(pickConversation(['rotkaeppchen', 'wolf'], { grossmutter: 4 }, new Set(), first)).toBeNull();
+    expect(pickConversation(['seehas'], {}, new Set(), first)).toBeNull();
+  });
+
+  test('Gesprächszeilen brauchen Aufnahmen', async () => {
+    const { CONVERSATIONS, voiceLines, lineAudioFile, speakerFigure } = await import('../src/stammtisch');
+    const files = new Set(voiceLines().map((l) => l.file));
+    for (const c of CONVERSATIONS) for (const line of c.lines) {
+      const file = lineAudioFile(speakerFigure(line.who), line.text);
+      if (file) expect(files.has(file), file).toBe(true);
+    }
+  });
+});

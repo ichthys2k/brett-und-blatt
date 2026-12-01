@@ -85,6 +85,11 @@ Bibliotheksstimmen von ElevenLabs (belegen keinen der drei Plätze für eigene S
 | Münchhausen | Synchro Sam – übertrieben theatralisch | `JTpoNHy6INFLV7b5DDwt` |
 | Rumpelstilzchen | Knurps – frech, schnell, Streifenhörnchen-Art (1.12.2026) | `2HDQZbLZn0MJCgru92h7` |
 | Seehas | Barnaby – frecher, lässiger Hase; spricht Oberschwäbisch vom Bodensee (1.12.2026) | `DsJNFaZXbVnwO9Nycgo3` |
+| Till Eulenspiegel | Albert – jung, schräg, lebhaft; Regie `[verschmitzt]` (F2, 1.12.2026) | `f2yUVfK5jdm78zlpcZ8C` |
+| Frau Holle | Kassandra Weiss – alte Seherin; Regie `[gemütlich, mütterlich]` (F2) | `KFcKSkKkWqMVhCbLkuvh` |
+| Der gestiefelte Kater | Frankie Slim – lässig, großspurig; Regie `[schmeichelnd, höfisch]` (F2) | `eWmswbut7I70CIuRsFwP` |
+| Mephisto | Victor Voss – kalt, sardonisch (Sprecher wie Münchhausen); Regie `[elegant, spöttisch]` (F2) | `BxoyaO1xuQUNkP2tJIrR` |
+| Doktor Faust | Wolf Spencer – tiefe, ältere Filmstimme; Regie `[grüblerisch]` (F2) | `2OcnG4mH3jIMtWz3vKus` |
 | Herr Schulz | Manfred – sehr tief, schwäbisch; spricht ausgesprochenes Allgäuer Schwäbisch (1.12.2026) | `ROTehqG6xSCK20XmBR4P` |
 
 Mundart: Die Zeilen von Herr Schulz und Seehas stehen in `packages/ui/src/stammtisch/lines.ts` schon in Mundart; bei der Vertonung bekommt jede Zeile die Regieanweisung `[in breitem Allgäuer Schwäbisch]` bzw. `[gemütlich, in Oberschwäbisch vom Bodensee]` (Modell `eleven_v3`).

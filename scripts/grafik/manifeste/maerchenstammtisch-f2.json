@@ -1,0 +1,43 @@
+{
+  "beschreibung": "Märchenstammtisch F2 (#1069): fünf neue Figuren am Pokertisch, gleicher Stil wie die Stilprobe (maerchenstammtisch-probe). Erst nach Auswahl durch Cornelius übernehmen.",
+  "stil": "Painterly warm baroque oil portrait of a famous German fairy-tale or legend character, re-imagined as a guest at a secret candlelit card table in a vaulted tavern cellar: warm candlelight from the upper left, rich fabric textures, dark warm background of old stone vaults and bookshelves softly out of focus, warm gold and deep colours, detailed expressive friendly face with a clever twinkle, humorous and slightly exaggerated like a caricature in a children's storybook, but dignified and never frightening, suitable for children. Half-length figure facing the viewer, seated behind the edge of a dark wooden table that runs along the bottom of the image, head and shoulders in the upper half with space around so the face can also be cropped to a circle. No text, no letters, no numbers, no watermark.",
+  "ohne": "text, letters, numbers, watermark, border, frame, logos, real people, celebrities, photo, modern clothing, modern objects, playing-card layout, readable card faces, poker chips with numbers, money, coins, weapons pointed at the viewer, blood, scary or aggressive expression, sharp bared teeth, Disney style, cartoon 3D render, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs",
+  "format": "3:4",
+  "ziel": "packages/ui/src/stammtisch/portraits",
+  "groesse": [
+    384,
+    512
+  ],
+  "praefix": "mst-",
+  "referenzen": [
+    "packages/games/marketplace/src/ui/figures/herald.webp",
+    "packages/games/marketplace/src/ui/figures/innkeeper.webp"
+  ],
+  "motive": [
+    {
+      "id": "eulenspiegel",
+      "titel": "Till Eulenspiegel",
+      "prompt": "Till Eulenspiegel, the legendary German trickster and jester, as a lanky young man with a mischievous grin and sparkling eyes: a colourful patched jester's costume in green and yellow, a floppy fool's cap with little bells, a small owl perched on his shoulder, holding up a little hand mirror in which he admires himself, two playing cards tucked behind his ear with their backs to the viewer."
+    },
+    {
+      "id": "frauholle",
+      "titel": "Frau Holle",
+      "prompt": "Frau Holle (Mother Hulda) from the Grimm fairy tale as a kind, round-cheeked, motherly old woman with rosy cheeks and silver hair in a bun under a white bonnet, a warm blue shawl, a fluffy white feather pillow on the table before her that she is gently shaking so that tiny snowflakes and feathers swirl in the candlelight, a warm knowing smile."
+    },
+    {
+      "id": "kater",
+      "titel": "Der gestiefelte Kater",
+      "prompt": "Puss in Boots as an elegant, flattering ginger tom cat sitting upright like a courtier: a wide-brimmed cavalier hat with a big feather, a short velvet cape, tall shiny leather boots, one paw raised in a gallant greeting, the other holding two playing cards with their backs to the viewer, half-closed charming eyes and a smug smile, whiskers neatly groomed."
+    },
+    {
+      "id": "mephisto",
+      "titel": "Mephisto",
+      "prompt": "Mephisto from Goethe's Faust as an elegant, witty gentleman tempter in a theatrical red and black renaissance doublet with a short cape and a cockerel feather in his cap, a thin pointed beard and arched eyebrows, a charming sly smile (not frightening), offering a rolled parchment contract with a quill across the table, a small black poodle peeking out beside the table."
+    },
+    {
+      "id": "faust",
+      "titel": "Doktor Faust",
+      "prompt": "Doctor Faust from Goethe's play as a brooding, scholarly older man with a long grey beard and a dark scholar's robe and cap, deep in thought with a hand on his brow, a thick old book of calculations open on the table with a candle and an hourglass beside it, two playing cards held close with their backs to the viewer, a melancholic but kindly expression."
+    }
+  ]
+}

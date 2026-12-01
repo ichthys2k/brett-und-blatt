@@ -11,6 +11,11 @@ export const FIGURES: Readonly<Record<string, { name: string }>> = {
   rumpelstilzchen: { name: 'Rumpelstilzchen' },
   schulz: { name: 'Herr Schulz' },
   seehas: { name: 'Der Seehas' },
+  eulenspiegel: { name: 'Till Eulenspiegel' },
+  frauholle: { name: 'Frau Holle' },
+  kater: { name: 'Der gestiefelte Kater' },
+  mephisto: { name: 'Mephisto' },
+  faust: { name: 'Doktor Faust' },
 };
 
 /** Name der Figur zu einer Bot-Kennung (`mst-wolf` → „Der Wolf“) oder `null`. */
