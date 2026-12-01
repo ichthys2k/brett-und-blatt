@@ -146,7 +146,13 @@ export function QuietTableBoard({ view, legalMoves, onMove, activeSeat, viewer, 
                   </div>
                 )}
                 <div className="poker-quiet-portrait">
-                  {figure?.portrait ? <img src={figure.portrait} alt="" draggable={false} /> : <span aria-hidden="true">🙂</span>}
+                  {figure?.portrait ? (
+                    <img src={figure.portrait} alt="" draggable={false} />
+                  ) : table.people?.[s.seat]?.portrait ? (
+                    <img src={table.people[s.seat]!.portrait} alt="" draggable={false} />
+                  ) : (
+                    <span className="poker-quiet-person" aria-hidden="true">{table.people?.[s.seat]?.emoji ?? '🙂'}</span>
+                  )}
                   {marks.length > 0 && <span className="poker-quiet-marks">{marks.join(' · ')}</span>}
                   {s.inHand && !s.folded && (
                     <span className="poker-quiet-cards">

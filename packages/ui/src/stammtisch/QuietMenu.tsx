@@ -34,6 +34,7 @@ export function QuietSettings({ table, rowClass, segClass, noteClass }: { table:
         </span>
       </div>
       <QuietExtras table={table} rowClass={rowClass} segClass={segClass} noteClass={noteClass} />
+      {!table.online && (
       <div className={rowClass}>
         <span>Automatisch weiter</span>
         <span className={segClass}>
@@ -44,6 +45,7 @@ export function QuietSettings({ table, rowClass, segClass, noteClass }: { table:
           ))}
         </span>
       </div>
+      )}
     </>
   );
 }

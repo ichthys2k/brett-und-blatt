@@ -71,6 +71,18 @@ export interface OnlineSessionDeps {
 }
 
 /**
+ * Plätze aus der Nachricht des Servers in die Sitzordnung der Partie. Die Kennung wählbarer Bots (`botId`, z. B. die
+ * Figuren des Märchenstammtischs) muss bei jedem neuen Stand erhalten bleiben, sonst verliert der Tisch seine Figuren.
+ */
+export function seatConfigs(seats: GameMessage['seats']): PublicSessionConfig['seats'] {
+  return seats.map((seat) =>
+    seat.kind === 'bot'
+      ? { kind: 'bot', name: seat.name, level: seat.level ?? 'medium', ...(seat.botId ? { botId: seat.botId } : {}) }
+      : { kind: 'human', name: seat.name, ...(seat.avatar ? { avatar: seat.avatar } : {}) },
+  );
+}
+
+/**
  * Die Online-Partie aus Sicht eines Browsers. Sie erfüllt dieselbe Schnittstelle
  * wie die lokale Spielleitung, rechnet aber selbst nichts aus: Alles kommt als
  * Nachricht vom Server, Züge gehen als Nachricht zurück.
@@ -98,7 +110,7 @@ export class OnlineSession<M = unknown, V = unknown> implements GameSession<M, V
     this.control = timePresetsOf(deps.module, first.options)[first.time];
     this.config = {
       gameId: first.gameId,
-      seats: first.seats.map((seat) => (seat.kind === 'bot' ? { kind: 'bot', name: seat.name, level: seat.level, ...(seat.botId ? { botId: seat.botId } : {}) } : { kind: 'human', name: seat.name, avatar: seat.avatar })),
+      seats: seatConfigs(first.seats),
       options: first.options,
       time: this.control,
     };
@@ -107,7 +119,7 @@ export class OnlineSession<M = unknown, V = unknown> implements GameSession<M, V
   /** Neuer Stand vom Server. */
   update(message: GameMessage): void {
     this.message = message;
-    this.config.seats = message.seats.map((seat) => (seat.kind === 'bot' ? { kind: 'bot', name: seat.name, level: seat.level } : { kind: 'human', name: seat.name, avatar: seat.avatar }));
+    this.config.seats = seatConfigs(message.seats);
     this.receivedAt = this.now();
     this.waiting = false;
     this._version++;

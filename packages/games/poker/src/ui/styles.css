@@ -1039,3 +1039,14 @@
 @media (prefers-reduced-motion: reduce) {
   .poker-quiet-bet { animation: none; }
 }
+
+/* Online: Mitspieler ohne gemaltes Bild zeigen ihr Avatar-Emoji groß im Porträtrahmen. */
+.poker-quiet-person {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: radial-gradient(circle at 50% 40%, #4a3320, #24180e 75%);
+  font-size: clamp(2rem, 8cqh, 4.5rem);
+}
