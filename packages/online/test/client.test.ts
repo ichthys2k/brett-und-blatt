@@ -1,7 +1,7 @@
 import { inlineBotRunner, type ClockReading } from '@brett-und-blatt/engine';
 import { gameModule as ticTacToe } from '@brett-und-blatt/game-tic-tac-toe';
 import { describe, expect, it } from 'vitest';
-import { OnlineSession, PROTOCOL_VERSION, Room, extrapolateClock, type ClientMessage, type GameMessage, type ServerMessage } from '../src';
+import { OnlineSession, PROTOCOL_VERSION, Room, extrapolateClock, seatConfigs, type ClientMessage, type GameMessage, type ServerMessage } from '../src';
 
 /** Ein Raum und zwei Browser mit OnlineSession – verbunden ohne Netz. */
 function setup() {
@@ -110,5 +110,20 @@ describe('Uhr weiterzählen', () => {
     const reading: ClockReading = { kind: 'chessClock', running: true, leftMs: 30_000, bankLeftMs: null, fraction: 0.5, usingBank: false, expired: false };
     expect(extrapolateClock(reading, chess, 10_000)).toMatchObject({ leftMs: 20_000, fraction: 20_000 / 60_000 });
     expect(extrapolateClock({ ...reading, running: false }, chess, 10_000)).toMatchObject({ leftMs: 30_000 });
+  });
+});
+
+describe('Sitzordnung aus der Servernachricht', () => {
+  it('behält die Kennung wählbarer Bots (Märchenfiguren) bei jedem Stand', () => {
+    const seats: GameMessage['seats'] = [
+      { kind: 'human', name: 'Ada', avatar: '🐩', memberId: 'm1' },
+      { kind: 'bot', name: 'Mephisto', level: 'medium', botId: 'mst-mephisto', memberId: null },
+      { kind: 'bot', name: 'Computer', level: 'hard', memberId: null },
+    ];
+    expect(seatConfigs(seats)).toEqual([
+      { kind: 'human', name: 'Ada', avatar: '🐩' },
+      { kind: 'bot', name: 'Mephisto', level: 'medium', botId: 'mst-mephisto' },
+      { kind: 'bot', name: 'Computer', level: 'hard' },
+    ]);
   });
 });

@@ -21,6 +21,7 @@ import {
 } from '@brett-und-blatt/ui';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import type { AlbumSpec } from '@brett-und-blatt/ui';
+import { avatarLargeUrl } from '../lib/avatarArt';
 import { useInputSettings } from '../lib/inputSettings';
 import { AfterGameBar } from '../components/AfterGameBar';
 import { Ceremony } from '../components/Ceremony';
@@ -201,7 +202,11 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   const chatter = useStammtisch(session, {
     chattiness: soundSettings.chatter ?? 'sometimes',
     voices: !soundSettings.effectsOff && (soundSettings.chatterVoices ?? true),
-    quiet: Boolean(ui.quietTable) && !online,
+    // Online auch (Wunsch Cornelius 1.12.2026), aber nur für Mitspieler, nicht am Tisch-Bildschirm oder beim Zuschauen.
+    quiet: Boolean(ui.quietTable) && (!online || (online.yourSeat !== null && !online.display)),
+    online: Boolean(online),
+    ownSeat: online ? online.yourSeat : null,
+    avatarOf: avatarLargeUrl,
     autoDeal: soundSettings.chatterAutoDeal ?? false,
     strength: online ? undefined : (ui.figureStrength as ((view: unknown, seat: SeatId) => number | null) | undefined),
   });

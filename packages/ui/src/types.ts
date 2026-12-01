@@ -74,7 +74,8 @@ export interface QuietTableFigure {
 }
 
 /**
- * Ruhiger Tisch des Märchenstammtischs (#1069, Abschnitt 6a): Ein Mensch gegen höchstens vier Figuren, auf diesem Gerät.
+ * Ruhiger Tisch des Märchenstammtischs (#1069, Abschnitt 6a): Ein Mensch gegen höchstens vier Figuren, auf diesem Gerät,
+ * oder online mit Mitspielern und Figuren (höchstens fünf Plätze).
  * Spiele mit `GameUi.quietTable` zeigen dann eine eigene, schlanke Darstellung. Zwischen den Händen hält die Partie an
  * (`dealPending`), bis der Mensch „Tippen zum Geben“ wählt – außer bei „automatisch weiter“.
  */
@@ -93,6 +94,12 @@ export interface QuietTable {
   room?: { id: string; image?: string; rooms: { id: string; name: string; unlocked: boolean }[]; choose: (id: string) => void };
   /** Geheimnis des Gastgebers (F6): erreichte Schritte, Siege bis zum nächsten (`null` = gelüftet). */
   secret?: { steps: number; total: number; nextIn: number | null };
+  /**
+   * Online-Runde: Der Server bestimmt das Tempo, es gibt kein „Tippen zum Geben“ und keine Einstellung „automatisch
+   * weiter“. Weitere Menschen am Tisch stehen in `people` (Name, gemaltes Bild oder Emoji ihres Avatars).
+   */
+  online?: boolean;
+  people?: Partial<Record<SeatId, { name: string; portrait?: string; emoji: string }>>;
 }
 
 /** Ein Eintrag im Sammelalbum eines Spiels (Vorhaben #135, Schritt #148). */

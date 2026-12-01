@@ -53,13 +53,16 @@ const CONVERSATION_CHANCE: Record<Chattiness, number> = { chatty: 0.75, sometime
 export const QUIET_TABLE_MAX_FIGURES = 4;
 
 /**
- * Ruhiger Tisch (#1069, Abschnitt 6a): genau ein Mensch, alle anderen Plätze Figuren, höchstens vier davon.
- * Online und im Hot-Seat bleibt der gewöhnliche Tisch.
+ * Ruhiger Tisch (#1069, Abschnitt 6a): Auf diesem Gerät genau ein Mensch, alle anderen Plätze Figuren, höchstens vier
+ * davon; im Hot-Seat bleibt der gewöhnliche Tisch. Online (`online`) dürfen mehrere Menschen mitspielen: höchstens fünf
+ * Plätze, mindestens eine Figur, und alle Computergegner sind Figuren.
  */
-export function quietTableEligible(seats: GameSession['config']['seats']): boolean {
+export function quietTableEligible(seats: GameSession['config']['seats'], online = false): boolean {
   const humans = seats.filter((s) => s.kind === 'human').length;
   const bots = seats.filter((s) => s.kind === 'bot');
-  return humans === 1 && bots.length >= 1 && bots.length <= QUIET_TABLE_MAX_FIGURES && bots.every((s) => s.kind === 'bot' && figureOfBot(s.botId) !== null);
+  const allFigures = bots.length >= 1 && bots.every((s) => s.kind === 'bot' && figureOfBot(s.botId) !== null);
+  if (online) return humans >= 1 && allFigures && seats.length <= QUIET_TABLE_MAX_FIGURES + 1;
+  return humans === 1 && allFigures && bots.length <= QUIET_TABLE_MAX_FIGURES;
 }
 
 export interface StammtischOptions {
@@ -73,6 +76,12 @@ export interface StammtischOptions {
    * denn nur dort liegt die Sicht des Bots vor; online bleibt es `undefined`.
    */
   strength?: (view: unknown, seat: SeatId) => number | null;
+  /** Online-Runde: kein Anhalten zwischen den Händen (der Server gibt), Mitspieler mit Bild am Tisch. */
+  online?: boolean;
+  /** Online: eigener Platz (für Lieblingsstücke und das Geheimnis des Gastgebers). */
+  ownSeat?: SeatId | null;
+  /** Online: Bild je Platz (Avatar-Emoji), für Mitspieler am ruhigen Tisch. */
+  avatarOf?: (emoji: string) => string | undefined;
 }
 
 /**
@@ -81,12 +90,12 @@ export interface StammtischOptions {
  * Am ruhigen Tisch hält er die Partie nach jeder Hand an, bis „Tippen zum Geben“ (`table.deal`).
  */
 export function useStammtisch(session: GameSession, options: StammtischOptions): Chatter | undefined {
-  const { chattiness, voices, quiet, autoDeal, strength } = options;
+  const { chattiness, voices, quiet, autoDeal, strength, online = false, ownSeat = null, avatarOf } = options;
   const figures = useMemo(() => seatFigures(session), [session]);
   // Spiele mit Figuren-Zeilen (#1069): Poker, Mäxle; sonst bleibt der Tisch still.
   const game = stammtischGame(session.config.gameId);
   const active = game !== null && figures.some((f) => f !== null);
-  const quietTable = active && quiet && quietTableEligible(session.config.seats);
+  const quietTable = active && quiet && quietTableEligible(session.config.seats, online);
   const [chatter, setChatter] = useState<Omit<Chatter, 'table'>>({ seats: {}, host: null });
   const [dealPending, setDealPending] = useState(false);
   // Wer gerade hörbar spricht (Hervorhebung am Tisch, solange der Ton läuft).
@@ -105,9 +114,10 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
   const [room, setRoom] = useState(() => loadStammtischRoom(loadStammtischWins()));
   // Wer sammelt Lieblingsstücke? Nur ein Mensch an diesem Gerät, und nur lokal (wie die Marotten).
   const humanSeat = useMemo(() => {
+    if (online) return ownSeat;
     const humans = session.config.seats.flatMap((s, i) => (s.kind === 'human' ? [i] : []));
     return humans.length === 1 && strength ? (humans[0] as SeatId) : null;
-  }, [session, strength]);
+  }, [session, strength, online, ownSeat]);
 
   useEffect(() => {
     if (!active || !game) return;
@@ -275,7 +285,8 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
       }
       show(lines);
       // Ruhiger Tisch: nach jeder Hand Pause zum Reden, bis „Tippen zum Geben“.
-      if (quietTable && !autoDeal && !session.result && events.some((event) => event.type === ROUND_END_EVENT[game])) {
+      // Online gibt der Server; dort hält nichts an.
+      if (quietTable && !online && !autoDeal && !session.result && events.some((event) => event.type === ROUND_END_EVENT[game])) {
         session.pause();
         setDealPending(true);
         betweenHands();
@@ -293,7 +304,7 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
       setSpeaking(null);
       session.holdBots?.(false);
     };
-  }, [session, figures, active, game, chattiness, voices, quietTable, autoDeal, strength, humanSeat]);
+  }, [session, figures, active, game, chattiness, voices, quietTable, autoDeal, strength, humanSeat, online]);
 
   // Wer „automatisch weiter“ einschaltet, während die Partie wartet, gibt gleich.
   useEffect(() => {
@@ -330,7 +341,17 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
       const botId = `mst-${figure}`;
       quietFigures[seat] = { figure, name: session.config.seats[seat]?.name || figureName(botId) || figure, portrait: botPortraitUrl(`bot:${botId}`) };
     });
+    // Online sitzen weitere Menschen mit am Tisch: Name und Avatar (gemalt, sonst Emoji).
+    const people: NonNullable<QuietTable['people']> = {};
+    if (online) {
+      session.config.seats.forEach((seat, i) => {
+        if (seat.kind !== 'human' || i === ownSeat) return;
+        const emoji = seat.avatar || '🙂';
+        people[i as SeatId] = { name: seat.name, emoji, ...(avatarOf?.(emoji) ? { portrait: avatarOf(emoji) } : {}) };
+      });
+    }
     return {
+      ...(online ? { online: true, people } : {}),
       figures: quietFigures,
       dealPending: dealPending && session.paused,
       deal,
@@ -354,7 +375,7 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
           ...(next.autoDeal !== undefined ? { chatterAutoDeal: next.autoDeal } : {}),
         }),
     };
-  }, [quietTable, figures, session, dealPending, deal, chattiness, voices, autoDeal, brezelbach, cocoa, orderCocoa, room, wins]);
+  }, [quietTable, figures, session, dealPending, deal, chattiness, voices, autoDeal, brezelbach, cocoa, orderCocoa, room, wins, online, ownSeat, avatarOf]);
 
   return active ? { ...chatter, speaking, hostName: hostName(wins), ...(table ? { table } : {}) } : undefined;
 }

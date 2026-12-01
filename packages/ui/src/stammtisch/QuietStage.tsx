@@ -115,7 +115,13 @@ export function QuietStage({
                   </div>
                 )}
                 <div className="bub-quiet-portrait">
-                  {figure?.portrait ? <img src={figure.portrait} alt="" draggable={false} /> : <span aria-hidden="true">🙂</span>}
+                  {figure?.portrait ? (
+                    <img src={figure.portrait} alt="" draggable={false} />
+                  ) : table.people?.[s.seat]?.portrait ? (
+                    <img src={table.people[s.seat]!.portrait} alt="" draggable={false} />
+                  ) : (
+                    <span className="bub-quiet-person" aria-hidden="true">{table.people?.[s.seat]?.emoji ?? '🙂'}</span>
+                  )}
                   {s.extra}
                 </div>
                 <div className="bub-quiet-tag">

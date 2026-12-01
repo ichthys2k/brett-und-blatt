@@ -16,4 +16,12 @@ describe('ruhiger Tisch', () => {
     expect(quietTableEligible([human, { ...human, name: 'Ben' }, figure('wolf')])).toBe(false);
     expect(quietTableEligible([human])).toBe(false);
   });
+  it('online: Mitspieler und Figuren, höchstens fünf Plätze, alle Bots sind Figuren', () => {
+    const ben = { ...human, name: 'Ben' };
+    expect(quietTableEligible([human, ben, figure('mephisto')], true)).toBe(true);
+    expect(quietTableEligible([human, figure('wolf'), figure('rotkaeppchen'), figure('schulz'), figure('seehas')], true)).toBe(true);
+    expect(quietTableEligible([human, ben, figure('wolf'), figure('rotkaeppchen'), figure('schulz'), figure('seehas')], true)).toBe(false);
+    expect(quietTableEligible([human, ben], true)).toBe(false);
+    expect(quietTableEligible([human, ben, figure('wolf'), { kind: 'bot', name: 'Computer', level: 'medium' }], true)).toBe(false);
+  });
 });
