@@ -60,6 +60,13 @@ Geheimnisvoll, dunkler und treibend; derselbe Tisch nach Mitternacht, Kerzen sta
 
 ---
 
+## Stand (1.12.2026)
+
+- **D4 „Die andere Seite“** ist da (`eins-dunkel-die-andere-seite.mp3`, 3:14, im Klang-Repo seit PR #6) und steht in `eins-dunkel`.
+- Als Brücke liegt **„Nachtpartie“** (Denkraum) mit `"also": ["eins-dunkel"]` zusätzlich auf der dunklen Seite, damit dort zwei Stücke abwechseln. Entfernen, sobald weitere dunkle Stücke da sind.
+- Die helle Seite hat noch kein Stück und spielt den Kartentisch.
+- Die übrigen sieben Aufträge folgen nach dem 26.12.2026 (dann gibt es wieder Suno-Downloads). Hochladen über die Seite „Eins! Musik“ (Claude-Artefakt mit Kopierknöpfen und MP3-Upload je Auftrag).
+
 ## Danach
 
 Die gewählten Dateien hier im Chat hochladen oder in `musik/` im Klang-Repo legen, mit Titel. Claude trägt sie mit `"playlist": "eins-hell"` bzw. `"eins-dunkel"` in den Katalog ein. Sobald eine Seite ein Stück hat, wechselt die Musik beim Wenden; hat nur eine Seite Stücke, läuft auf der anderen weiter der Kartentisch.
