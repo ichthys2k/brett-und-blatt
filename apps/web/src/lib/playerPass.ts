@@ -219,6 +219,16 @@ export function offerAccountAfterProgress(): void {
   if (!current) storage.saveAccountOffer(afterProgress(current));
 }
 
+/**
+ * Wer online mitmacht (Turnier angelegt oder beigetreten, Klasse angelegt oder geöffnet), hat etwas, das auf anderen
+ * Geräten fehlen würde (#1081): das Angebot öffnet sich einmal, falls noch nie gefragt wurde. Ein Gast bekommt keins.
+ * Es erscheint später auf der Startseite, nie mitten in der Handlung.
+ */
+export function offerAccountOnOnlineUse(): void {
+  if (passBook.activeIsGuest()) return;
+  offerAccountAfterProgress();
+}
+
 /** Öffnet einen Ausweis mit PIN oder Passwort. */
 export async function adoptLocked(input: string, rawSecret: string): Promise<void> {
   const code = parsePlayerCode(input);
