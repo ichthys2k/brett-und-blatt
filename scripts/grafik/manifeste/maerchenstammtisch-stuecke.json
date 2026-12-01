@@ -1,7 +1,7 @@
 {
   "beschreibung": "Märchenstammtisch F3 (#1069): die Lieblingsstücke der Figuren für das Album-Kapitel „Märchenstammtisch“. Einzelne Gegenstände, quadratisch, im Stil der Figurenporträts. Erst nach Auswahl durch Cornelius übernehmen.",
   "stil": "Painterly warm baroque oil painting of a single object from a German fairy tale or legend, shown as a precious keepsake on a dark wooden table in a candlelit vaulted tavern cellar: warm candlelight from the upper left, rich textures, dark warm background softly out of focus, warm gold and deep colours, storybook charm, centred composition with space around the object, suitable for children. No people, no text, no letters, no numbers, no watermark.",
-  "ohne": "people, faces, hands, text, letters, numbers, watermark, border, frame, logos, photo, modern objects, playing cards, poker chips, money, coins, weapons, blood, alcohol, beer, wine, bottles, tobacco, pipes, Disney style, cartoon 3D render",
+  "ohne": "people, faces, hands, text, letters, numbers, watermark, border, frame, logos, photo, modern objects, playing cards, poker chips, money, coins, weapons, blood, alcohol, beer, wine, bottles, tobacco, pipes, smoking, drugs, Disney style, cartoon 3D render",
   "format": "1:1",
   "ziel": "packages/ui/src/stammtisch/treasures",
   "groesse": [
