@@ -76,6 +76,17 @@ export function budgetFromEnv(cents: string | undefined): number {
   const n = Number(cents);
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 10_000) : AI_DEFAULT_BUDGET_MICROS;
 }
+/**
+ * Freigabeliste für den Testbetrieb (1.12.2026): `AI_ALLOWED_ORGS` nennt Schul- und Klassencodes, durch Komma oder Leerzeichen
+ * getrennt. Gesetzt gilt die Plattform-KI nur für diese Codes; fehlt die Variable oder ist sie leer, gilt sie für alle.
+ */
+export const normalizeAiCode = (code: string): string => code.toUpperCase().replace(/[\s-]/g, '');
+export function allowedOrgsFromEnv(value: string | undefined): Set<string> | null {
+  const codes = (value ?? '').split(/[,;\s]+/).map(normalizeAiCode).filter((c) => c.length > 0);
+  return codes.length > 0 ? new Set(codes) : null;
+}
+export const aiCodeAllowed = (allowed: Set<string> | null, code: string): boolean => allowed === null || allowed.has(normalizeAiCode(code));
+
 export function teacherLimitFromEnv(value: string | undefined): number {
   const n = Number(value);
   return Number.isInteger(n) && n >= 0 && n <= 1000 ? n : AI_DEFAULT_TEACHER_MONTHLY;
