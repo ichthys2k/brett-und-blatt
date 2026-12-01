@@ -964,6 +964,7 @@ const de = {
   'online.noGame': 'Die Raumleitung wählt gleich ein Spiel.',
   'online.seats': 'Plätze',
   'online.seatOpen': 'frei',
+  'online.figures': 'Weitere Gegner',
   'online.sitHere': 'Hier sitzen',
   'online.standUp': 'Aufstehen',
   'online.fillSeats': 'Alle verteilen ({n})',

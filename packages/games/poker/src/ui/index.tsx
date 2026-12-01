@@ -275,11 +275,6 @@ function Board({
   // Tischmitte: Pot und 5 Gemeinschaftskarten
   const centerContent = (
   <div className="poker-center">
-    {chatter?.host && (
-      <div className="poker-host-line" role="status">
-        <span className="poker-host-name">Rübezahl:</span> {chatter.host}
-      </div>
-    )}
     <div className="poker-pot-pill" aria-live="polite">
       Pot: {potTotal} {unit.icon}
     </div>
@@ -303,6 +298,12 @@ function Board({
         );
       })}
     </div>
+    {/* Unter den Karten: Sprechblasen an den Plätzen zeigen nach oben und verdecken die Zeile so nicht. */}
+    {chatter?.host && (
+      <div className="poker-host-line" role="status">
+        <span className="poker-host-name">Rübezahl:</span> {chatter.host}
+      </div>
+    )}
     {view.lastHand && !showLastHand && (
       <div className="text-[11px] text-amber-200/90">
         Letzte Hand #{view.lastHand.handNumber}:{' '}

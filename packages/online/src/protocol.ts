@@ -27,7 +27,7 @@ export const MAX_MESSAGE_LENGTH = 16_000;
 export const MAX_SEATS = 30;
 
 /** Ein Platz in der Lobby: offen für einen Menschen, von einem Mitglied besetzt oder ein Bot. */
-export type LobbySeat = ({ kind: 'human'; memberId: string | null } | { kind: 'bot'; level: BotLevel }) & {
+export type LobbySeat = ({ kind: 'human'; memberId: string | null } | { kind: 'bot'; level: BotLevel; botId?: string }) & {
   /** Nur bei Teamspielen (`GameInfo.teams`): Team dieses Platzes, 0, 1, … */
   team?: number;
 };
@@ -124,6 +124,8 @@ export interface PublicSeat {
   /** Avatar-Rahmen des Mitglieds auf diesem Platz (#572). */
   frame?: string;
   level?: BotLevel;
+  /** Nur bei wählbaren Bots (`BotDefinition.selectable`, z. B. Figuren des Märchenstammtischs): welcher Bot. Fehlt beim Standard-Bot. */
+  botId?: string;
   memberId: string | null;
 }
 
@@ -160,7 +162,7 @@ export type ClientMessage =
   | { type: 'setCustomCardCatalog'; catalog: CustomCardCatalog | null }
   | { type: 'setTime'; time: TimePresetId }
   | { type: 'setSeatCount'; count: number }
-  | { type: 'setSeat'; index: number; seat: 'open' | { bot: BotLevel } }
+  | { type: 'setSeat'; index: number; seat: 'open' | { bot: BotLevel; botId?: string } }
   | { type: 'setPublic'; isPublic: boolean }
   | { type: 'takeSeat'; index: number }
   | { type: 'leaveSeat' }
@@ -416,6 +418,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 const isString = (v: unknown, max = 200): v is string => typeof v === 'string' && v.length <= max;
 const isInt = (v: unknown, min = 0, max = 1_000_000): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
 const isLevel = (v: unknown): v is BotLevel => v === 'easy' || v === 'medium' || v === 'hard';
+const isBotId = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(v);
 const isTime = (v: unknown): v is TimePresetId => v === 'relaxed' || v === 'normal' || v === 'fast';
 
 /**
@@ -460,7 +463,9 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
     case 'setSeat': {
       if (!isInt(m.index, 0, MAX_SEATS - 1)) return null;
       if (m.seat === 'open') return { type: 'setSeat', index: m.index, seat: 'open' };
-      return isRecord(m.seat) && isLevel(m.seat.bot) ? { type: 'setSeat', index: m.index, seat: { bot: m.seat.bot } } : null;
+      if (!isRecord(m.seat) || !isLevel(m.seat.bot)) return null;
+      if (m.seat.botId === undefined) return { type: 'setSeat', index: m.index, seat: { bot: m.seat.bot } };
+      return isBotId(m.seat.botId) ? { type: 'setSeat', index: m.index, seat: { bot: m.seat.bot, botId: m.seat.botId } } : null;
     }
     case 'setPublic':
       return typeof m.isPublic === 'boolean' ? { type: 'setPublic', isPublic: m.isPublic } : null;

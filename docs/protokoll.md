@@ -62,7 +62,7 @@ Der Server schickt nach jeder Änderung die ganze `room`-Nachricht: Phase, Mitgl
 | --- | --- | --- |
 | `{ "type": "setGame", "gameId": "tic-tac-toe" }` | Raumleitung | Spiel wählen; die ids stehen in `packages/games/*/src/meta.ts` |
 | `{ "type": "setCustomCardCatalog", "catalog": { "checksum": "…", "combatCards": {}, "courtCards": {}, "quartettCards": {} } }` | Raumleitung | Eigenes Kartenset für Drachenspiel, Narrenhof oder Quartett (#270), `null` nimmt es zurück. Der Server übernimmt nur Werte und Darstellung in festen Grenzen (`sanitizeCustomCardCatalog`), nie Effekte |
-| `{ "type": "setSeat", "index": 1, "seat": { "bot": "easy" } }` | Raumleitung | Platz mit einem Bot (`easy`, `medium`, `hard`) oder `"open"` besetzen |
+| `{ "type": "setSeat", "index": 1, "seat": { "bot": "easy" } }` | Raumleitung | Platz mit einem Bot (`easy`, `medium`, `hard`) oder `"open"` besetzen; optional `"botId"` für einen wählbaren Bot des Spiels (z. B. `"mst-wolf"` im Poker, `"stockfish"` im Schach). Unbekannte Kennungen werden zum Standard-Bot; der Platz erscheint dann in `lobby.seats` und `game.seats` mit `botId` und dem Namen des Bots |
 | `{ "type": "takeSeat", "index": 0 }` / `{ "type": "leaveSeat" }` | alle | sich setzen oder aufstehen |
 | `{ "type": "setOption", "id": "…", "value": "…" }`, `setTime`, `setSeatCount` | Raumleitung | Einstellungen |
 | `{ "type": "start" }` | Raumleitung | Partie beginnen |

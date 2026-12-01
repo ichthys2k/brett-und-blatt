@@ -98,7 +98,7 @@ export class OnlineSession<M = unknown, V = unknown> implements GameSession<M, V
     this.control = timePresetsOf(deps.module, first.options)[first.time];
     this.config = {
       gameId: first.gameId,
-      seats: first.seats.map((seat) => (seat.kind === 'bot' ? { kind: 'bot', name: seat.name, level: seat.level } : { kind: 'human', name: seat.name, avatar: seat.avatar })),
+      seats: first.seats.map((seat) => (seat.kind === 'bot' ? { kind: 'bot', name: seat.name, level: seat.level, ...(seat.botId ? { botId: seat.botId } : {}) } : { kind: 'human', name: seat.name, avatar: seat.avatar })),
       options: first.options,
       time: this.control,
     };

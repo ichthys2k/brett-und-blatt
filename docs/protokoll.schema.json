@@ -309,6 +309,9 @@
                   "properties": {
                     "bot": {
                       "$ref": "#/definitions/BotLevel"
+                    },
+                    "botId": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -1400,6 +1403,9 @@
             },
             "level": {
               "$ref": "#/definitions/BotLevel"
+            },
+            "botId": {
+              "type": "string"
             }
           },
           "required": [
@@ -1702,6 +1708,10 @@
         },
         "level": {
           "$ref": "#/definitions/BotLevel"
+        },
+        "botId": {
+          "type": "string",
+          "description": "Nur bei wählbaren Bots (`BotDefinition.selectable`, z. B. Figuren des Märchenstammtischs): welcher Bot. Fehlt beim Standard-Bot."
         },
         "memberId": {
           "type": [
