@@ -358,3 +358,8 @@
 @media (prefers-reduced-motion: reduce) {
   .bub-quiet-speaking .bub-quiet-portrait img { animation: none; }
 }
+
+/* Raum-Themen (F6): gemalter Hintergrund hinter dem ruhigen Tisch. */
+.bub-quiet[data-room] {
+  background: linear-gradient(rgba(20, 13, 8, 0.45), rgba(20, 13, 8, 0.82) 70%), var(--bub-quiet-room) center / cover no-repeat, #1d130c;
+}

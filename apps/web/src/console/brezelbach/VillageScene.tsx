@@ -70,6 +70,7 @@ export function VillageScene({
   onSpitze,
   parades = [],
   fest,
+  keepsakes = [],
 }: {
   state: BrezelbachState;
   name?: string;
@@ -87,6 +88,8 @@ export function VillageScene({
   parades?: readonly Parade[];
   /** Das laufende Fest, dessen Kulisse (#959) die Jahreszeit ersetzt; Weihnachten geht vor. */
   fest?: string;
+  /** Lieblingsstücke vom Märchenstammtisch (#1069, F6), als kleine Vitrine im Dorf. */
+  keepsakes?: readonly { id: string; name: string; emoji: string; image?: string }[];
 }) {
   const scene = useMemo(() => villageScene(state), [state]);
   const [selected, setSelected] = useState<BuildingId | null>(null);
@@ -115,6 +118,15 @@ export function VillageScene({
             {Array.from({ length: Math.min(cats, 6) }, (_, i) => (
               <span key={i} aria-hidden="true">
                 {catArt(i > 0)}
+              </span>
+            ))}
+          </span>
+        )}
+        {keepsakes.length > 0 && (
+          <span className="bzb-scene-keepsakes" role="img" aria-label={`Lieblingsstücke vom Märchenstammtisch im Dorf: ${keepsakes.map((k) => k.name).join(', ')}`}>
+            {keepsakes.slice(0, 11).map((k) => (
+              <span key={k.id} className="bzb-scene-keepsake" title={k.name} aria-hidden="true">
+                {k.image ? <img src={k.image} alt="" decoding="async" draggable={false} /> : k.emoji}
               </span>
             ))}
           </span>

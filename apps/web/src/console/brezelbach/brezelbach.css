@@ -1427,3 +1427,27 @@
   object-fit: contain;
   vertical-align: middle;
 }
+
+/* Lieblingsstücke vom Märchenstammtisch (#1069, F6): eine kleine Vitrine links über dem Boden. */
+:root[data-shell='console'] .bzb-scene-keepsakes {
+  position: absolute;
+  bottom: 14%;
+  left: 2%;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2em;
+  max-inline-size: 30%;
+  font-size: max(0.9rem, 2.4cqw);
+  line-height: 1;
+}
+
+:root[data-shell='console'] .bzb-scene-keepsake img {
+  display: block;
+  inline-size: max(1.6rem, 4.5cqw);
+  block-size: max(1.6rem, 4.5cqw);
+  object-fit: cover;
+  border: 2px solid #c68642;
+  border-radius: 0.3em;
+  box-shadow: 0 0.1em 0.3em rgba(0, 0, 0, 0.4);
+}

@@ -2,6 +2,7 @@ import type { SeatId } from '@brett-und-blatt/engine';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { BoardProps, QuietTable } from '../types';
 import { ChatText } from './ChatText';
+import { QuietExtras } from './QuietExtras';
 
 type Chatter = NonNullable<BoardProps<unknown, unknown>['chatter']>;
 
@@ -74,7 +75,7 @@ export function QuietStage({
   }, [table]);
 
   return (
-    <div className="bub-quiet" role="region" aria-label={label}>
+    <div className="bub-quiet" role="region" aria-label={label} data-room={table.room?.image ? table.room.id : undefined} style={table.room?.image ? { ['--bub-quiet-room' as string]: `url("${table.room.image}")` } : undefined}>
       <div className="bub-quiet-top">
         <span>{top}</span>
         <span className="bub-quiet-grow" />
@@ -91,7 +92,7 @@ export function QuietStage({
       <div className={`bub-quiet-host ${chatter?.speaking === 'host' ? 'bub-quiet-host-speaking' : ''}`} role="status" aria-live="polite">
         {chatter?.host ? (
           <>
-            <span className="bub-quiet-host-name">Rübezahl:</span> <ChatText text={chatter.host} />
+            <span className="bub-quiet-host-name">{chatter.hostName ?? 'Rübezahl'}:</span> <ChatText text={chatter.host} />
           </>
         ) : null}
       </div>
@@ -169,17 +170,7 @@ export function QuietStage({
                   ))}
                 </span>
               </div>
-              {table.cocoa && (
-                <div className="bub-quiet-row">
-                  <span>
-                    Kakao beim Wirt
-                    <small className="bub-quiet-note">{table.cocoa.served ? 'Steht auf dem Tisch: Die Figuren plaudern mehr und zeigen öfter ihre Marotten.' : `Macht die Figuren gesprächiger · ${table.cocoa.cost} 🥨 (du hast ${table.cocoa.balance})`}</small>
-                  </span>
-                  <button type="button" className="bub-game-button" disabled={table.cocoa.served || table.cocoa.balance < table.cocoa.cost} onClick={() => table.cocoa?.order()}>
-                    {table.cocoa.served ? '☕ Serviert' : '☕ Bestellen'}
-                  </button>
-                </div>
-              )}
+              <QuietExtras table={table} rowClass="bub-quiet-row" segClass="bub-quiet-seg" noteClass="bub-quiet-note" />
               <div className="bub-quiet-row">
                 <span>Automatisch weiter</span>
                 <span className="bub-quiet-seg">
