@@ -174,6 +174,8 @@ Das Porträt der Wühlmaus (`packages/ui/src/bots/portraits/bot-wuehlmaus.webp`,
 
 Die Porträts von Rübezahl, Rotkäppchen, dem Wolf, Baron Münchhausen, Rumpelstilzchen, Herr Schulz, dem Seehas, Till Eulenspiegel, Frau Holle, dem gestiefelten Kater, Mephisto und Doktor Faust (`packages/ui/src/stammtisch/portraits/mst-*.webp`, Märchenstammtisch, #1069): **KI-erzeugt** mit der Bilderzeugung von Canva (Canva AI, November 2026) nach den Bildbeschreibungen in den Manifesten `scripts/grafik/manifeste/maerchenstammtisch-probe.json` und `maerchenstammtisch-f2.json`, je eine Variante. Auswahl durch Cornelius Lipponer, Zuschnitt auf 3:4; die Originale liegen im privaten Repo `ichthys2k/brett-und-blatt-grafik`. Die Figuren stammen aus gemeinfreien Märchen, Sagen und Lügengeschichten (Grimm, Rübezahl-Sagen, Raspe/Bürger, Sieben Schwaben, Seehas-Sage, Eulenspiegel-Volksbuch, Perrault, Goethes „Faust“) und sind eigenständig gestaltet; keine echten Personen.
 
+Die Raum-Hintergründe (`packages/ui/src/stammtisch/rooms/mst-raum-*.webp`, #1069 F6) sind ebenfalls **KI-erzeugt** mit Canva AI (Dezember 2026) nach dem Manifest `scripts/grafik/manifeste/maerchenstammtisch-raeume.json`, Auswahl durch Cornelius Lipponer; Originale im privaten Repo.
+
 Die Bilder der Lieblingsstücke (`packages/ui/src/stammtisch/treasures/mst-stueck-*.webp`, Album-Kapitel „Märchenstammtisch“, #1069 F3) sind ebenfalls **KI-erzeugt** mit der Bilderzeugung von Canva (Canva AI, Dezember 2026) nach dem Manifest `scripts/grafik/manifeste/maerchenstammtisch-stuecke.json`, je eine Variante, Auswahl durch Cornelius Lipponer; Originale im privaten Repo `ichthys2k/brett-und-blatt-grafik`.
 
 ## Ersatzbilder ohne Alkohol im Narrenhof (KI-erzeugt)
