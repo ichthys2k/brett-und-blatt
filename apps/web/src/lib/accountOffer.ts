@@ -31,5 +31,13 @@ export function afterLogin(offer: AccountOffer | null): AccountOffer {
   return offer?.state === 'nie' ? offer : { state: 'offen' };
 }
 
+/**
+ * Nach dem ersten gewerteten Spielfortschritt (#1081): Das Angebot erscheint, wenn noch nie gefragt wurde. Wer „Später“
+ * oder „Nie“ gesagt hat, wird dadurch nicht erneut gefragt.
+ */
+export function afterProgress(offer: AccountOffer | null): AccountOffer {
+  return offer ?? { state: 'offen' };
+}
+
 export const later = (now: number): AccountOffer => ({ state: 'spaeter', until: now + OFFER_LATER_MS });
 export const never = (): AccountOffer => ({ state: 'nie' });

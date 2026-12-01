@@ -58,3 +58,11 @@ export function visibleOptionsOf(game: LoadedGame, draft: SetupDraft): OptionSpe
     (spec) => !spec.hidden && (!spec.when || Object.entries(spec.when).every(([id, values]) => values.includes(draft.options[id] ?? module.options.find((o) => o.id === id)?.default ?? ''))),
   );
 }
+
+/**
+ * Der Platz des aktiven Passes (#1081): der erste menschliche Platz ohne gewählten Pass. Er heißt, solange kein Name
+ * eingetragen ist, wie der Pass; die übrigen Plätze behalten „Spieler n“ (gleiche Regel wie `albumSeat` im Recorder).
+ */
+export function ownSeatIndex(seats: readonly SeatDraft[]): number {
+  return seats.findIndex((seat) => seat.kind === 'human' && !seat.passId);
+}

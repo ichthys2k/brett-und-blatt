@@ -3,6 +3,7 @@ import { KnsActionRow, KnsBanner, KnsButton, KnsDialog, KnsEmpty, KnsLinkRow, Kn
 import { useState } from 'react';
 import { createClassOnServer, loadClasses, rememberClass } from '../../lib/classes';
 import { navigate, paths } from '../../lib/router';
+import { offerAccountOnOnlineUse } from '../../lib/playerPass';
 import { GAME_SERVER } from '../../lib/server';
 import { storage } from '../../lib/storage';
 import { ConsoleEmojiKeypad } from '../ConsoleCodeEntry';
@@ -42,6 +43,7 @@ export function ConsoleClasses() {
     setBusy(false);
     if ('error' in result) return setError(result.error);
     rememberClass({ code: result.code, name: name.trim() });
+    offerAccountOnOnlineUse();
     setKnown(loadClasses());
     navigate(paths.class(result.code));
   };

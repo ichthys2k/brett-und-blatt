@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ACCOUNT_CONSENT_TEXT, ACCOUNT_SETUP_TEXT, accountErrorText } from '../apps/web/src/lib/accountErrors';
-import { OFFER_LATER_MS, afterLogin, later, never, offerDue, parseOffer } from '../apps/web/src/lib/accountOffer';
+import { OFFER_LATER_MS, afterLogin, afterProgress, later, never, offerDue, parseOffer } from '../apps/web/src/lib/accountOffer';
 
 describe('Meldungen nach gescheiterter Konto-Anmeldung (#731)', () => {
   it('kein Fehler, keine Meldung', () => {
@@ -48,5 +48,18 @@ describe('Angebot „Mit deinem Schulkonto verknüpfen?“ (#731)', () => {
     expect(parseOffer({ state: 'spaeter' })).toBeNull();
     expect(parseOffer('offen')).toBeNull();
     expect(parseOffer(null)).toBeNull();
+  });
+});
+
+describe('Angebot nach dem ersten Fortschritt (#1081)', () => {
+  const now = 1_000_000;
+  it('öffnet sich, wenn noch nie gefragt wurde', () => {
+    expect(afterProgress(null)).toEqual({ state: 'offen' });
+    expect(offerDue(afterProgress(null), 0, 1, now)).toBe(true);
+  });
+  it('lässt „Später“ und „Nie“ unberührt', () => {
+    expect(afterProgress(later(now))).toEqual(later(now));
+    expect(afterProgress(never())).toEqual(never());
+    expect(offerDue(afterProgress(never()), 0, 1, now)).toBe(false);
   });
 });

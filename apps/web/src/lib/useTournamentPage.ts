@@ -2,7 +2,7 @@ import { AVATARS, READY_WINDOW_MS } from '@brett-und-blatt/online';
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n';
 import { notifyTurn, requestNotificationPermission } from './notifications';
-import { passChanged } from './playerPass';
+import { offerAccountOnOnlineUse, passChanged } from './playerPass';
 import { loadGame } from './registry';
 import { navigate, paths } from './router';
 import { storage, type Profile } from './storage';
@@ -60,6 +60,7 @@ export function useTournamentPage(code: string, claim?: string, helper?: string,
     if (!view || !(view.you || view.isLeader || view.helperRole)) return;
     if (storage.loadTournaments().some((item) => item.code === code)) return;
     storage.rememberTournament({ code, name: view.settings.name });
+    offerAccountOnOnlineUse();
     // Der Ausweis nimmt die Liste auf andere Geräte mit.
     passChanged();
   }, [view, code]);

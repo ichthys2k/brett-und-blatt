@@ -1,6 +1,7 @@
 import type { ClassView } from '@brett-und-blatt/online';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { buildClassCard, classAct, forgetClass, markCardSent, rememberClass } from './classes';
+import { offerAccountOnOnlineUse } from './playerPass';
 
 export type ClassApply = (action: string, extra?: Record<string, unknown>) => Promise<ClassView | undefined>;
 
@@ -25,6 +26,7 @@ export function useClass(code: string) {
         setMessage(null);
         if (reply.view.me) {
           rememberClass({ code, name: reply.view.name });
+          offerAccountOnOnlineUse();
           // Die eigene Klassenkarte nachführen, wenn sie sich geändert hat (oder die Klasse etwas anderes zeigt).
           const card = buildClassCard(reply.view.sections);
           const key = JSON.stringify([card, reply.view.sections]);

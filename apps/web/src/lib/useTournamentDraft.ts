@@ -5,7 +5,7 @@ import { t } from '../i18n';
 import { classAct, loadClasses } from './classes';
 import { createOfflineTournament } from './offlineTournament';
 import { loadOrgs, orgAct } from './orgServer';
-import { passChanged } from './playerPass';
+import { offerAccountOnOnlineUse, passChanged } from './playerPass';
 import { findGame as findGameInfo, games, loadGame } from './registry';
 import { navigate, paths } from './router';
 import { storage, type Profile } from './storage';
@@ -205,7 +205,10 @@ export function useTournamentDraft(profile: Profile, active: boolean, presetGame
         const created = parsed ? createOfflineTournament(parsed, profile, parseFieldCount(settings), parsePointRules(settings)) : null;
         if (!created) throw new Error('offline');
         code = created;
-      } else code = await createTournament(settings, profile);
+      } else {
+        code = await createTournament(settings, profile);
+        offerAccountOnOnlineUse();
+      }
       storage.rememberTournament({ code, name: name.trim() });
       passChanged();
       navigate(paths.tournament(code));

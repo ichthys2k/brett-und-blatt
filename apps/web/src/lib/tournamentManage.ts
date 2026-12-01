@@ -1,6 +1,7 @@
 import type { TournamentSettings, TournamentView } from '@brett-und-blatt/online';
 import { seriesStandings, type PointScheme, type SeriesRow } from './series';
 import { storage, type KnownTournament, type Profile, type TournamentTemplate } from './storage';
+import { offerAccountOnOnlineUse } from './playerPass';
 import { applyOfflineMessage, createOfflineTournament, isOfflineCode, loadOfflineRecord, syncOfflineTournament } from './offlineTournament';
 import { createTournament, deleteTournament, fetchTournamentView, tournamentExists } from './tournament';
 
@@ -46,6 +47,7 @@ export async function createFromTemplate(template: TournamentTemplate, name: str
   const trimmed = name.trim().slice(0, 40);
   const code = await createTournament({ ...(template.settings as unknown as TournamentSettings), name: trimmed }, profile);
   storage.rememberTournament({ code, name: trimmed });
+  offerAccountOnOnlineUse();
   return code;
 }
 
