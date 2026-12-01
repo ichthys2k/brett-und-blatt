@@ -57,7 +57,7 @@ Dazu Klassenausweise (#152): Die Lehrkraft legt Pässe für die Klasse an und dr
 
 ### Bildschirm „Pass holen“
 
-Erreichbar aus „Wer spielt?“ („📲 Pass holen“) und beim ersten Start ohne Pass.
+Erreichbar aus „Wer spielt?“ („📲 Pass holen“) und beim ersten Start ohne Pass über „Schon einen Pass? Hier holen“ auf der Startseite (seit #1081 steht dort der Hauptknopf „Loslegen“; Konto-Knöpfe gibt es nur noch hier).
 
 - **Oben:** QR-Code und Kurzcode zum Bestätigen mit einem anderen Gerät (Abschnitt 5), darunter „Mit Microsoft anmelden“ und „Mit Google anmelden“ (nur, wenn der Server den Anbieter kennt).
 - **Gleich groß darunter:** „🏫 Ich bin in einer Klasse“ (Abschnitt 6) und „🆘 Ich habe eine Karte“ (Kamera oder Abtippen).

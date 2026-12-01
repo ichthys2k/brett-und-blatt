@@ -384,33 +384,23 @@ export function ConsoleAccountOffer() {
 }
 
 /**
- * Startseite eines Geräts ohne Pass (#731): „Schon einen Pass?“ mit „Mit Microsoft anmelden“ und „Mit Google anmelden“,
- * dazu der Weg zu den anderen Möglichkeiten (Rettungscode, Spielercode). Nur, wenn der Spieleserver Anbieter kennt.
+ * Startseite eines Geräts ohne Pass (#1081): Willkommen statt „Schon einen Pass?“. Der Hauptknopf „Loslegen“ führt
+ * zu den Spielen – ein Konto ist ein Komfort zum Sichern und für andere Geräte, kein Eintritt. Wer schon einen Pass
+ * hat, findet den Weg dorthin ruhig darunter; Konto, Klasse, QR-Code und Rettungskarte liegen auf „Pass holen“
+ * (`AccountLoginSection` in `ConsolePassFetch`). Vorher (#731) standen hier „Mit Microsoft/Google anmelden“ mit
+ * Hervorhebung des ersten Anbieters.
  */
 export function ConsoleAccountStart() {
-  const providers = useAccountProviders();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   if (storage.loadProfile()) return null;
-  const go = async (provider: AccountProvider) => {
-    setBusy(true);
-    setError(null);
-    try {
-      await startAccount('login', provider);
-    } catch (failure) {
-      setError(isPassError(failure) ? failure.message : 'Die Anmeldung lässt sich gerade nicht starten.');
-      setBusy(false);
-    }
+  const start = () => {
+    const first = document.querySelector<HTMLElement>('.kns-tile');
+    first?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    first?.focus({ preventScroll: true });
   };
   return (
     <KnsSection title={t('account.start.title')} hint={t('account.start.text')}>
-      {providerOrder(providers).map((provider, index) => (
-        <KnsActionRow key={provider} label={t('account.start.login', { provider: accountLabel(provider) })} action="➡️" variant={index === 0 ? 'primary' : undefined} disabled={busy} onAction={() => void go(provider)} />
-      ))}
-      <KnsLinkRow label={t('passes.classLogin')} href={paths.classLoginStart} />
-      <KnsLinkRow label={t('passes.fetch')} href={paths.passFetch} />
-      <KnsLinkRow label={t('account.start.other')} href={paths.account} />
-      {error && <KnsBanner tone="danger">{error}</KnsBanner>}
+      <KnsActionRow label={t('account.start.go')} action="▶️" variant="primary" onAction={start} />
+      <KnsLinkRow label={t('account.start.have')} href={paths.passFetch} />
     </KnsSection>
   );
 }
