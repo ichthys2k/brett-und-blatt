@@ -846,6 +846,8 @@
 .poker-quiet-ranks { margin: 0; padding-left: 1.3em; font-size: 0.85rem; display: grid; gap: 0.3rem; }
 .poker-quiet-ranks span { color: inherit; opacity: 0.75; }
 .poker-quiet-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.6rem; padding: 0.45rem 0; border-top: 1px solid var(--pq-line); font-size: 0.9rem; }
+.poker-quiet-note { display: block; font-size: 0.78rem; opacity: 0.75; max-width: 22rem; }
+.poker-quiet-bubble em, .poker-speech em, .poker-quiet-host em, .poker-host-line em { font-style: italic; opacity: 0.85; }
 .poker-quiet-seg { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 .poker-quiet-seg button {
   min-height: 2.2rem;

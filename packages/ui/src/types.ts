@@ -77,6 +77,11 @@ export interface QuietTable {
   deal: () => void;
   settings: { chatter: 'chatty' | 'sometimes' | 'quiet'; voices: boolean; autoDeal: boolean };
   setSettings: (next: Partial<{ chatter: 'chatty' | 'sometimes' | 'quiet'; voices: boolean; autoDeal: boolean }>) => void;
+  /**
+   * Kakao beim Wirt (F3): kostet Brezeln aus Brezelbach, gilt für den Abend und macht die Figuren gesprächiger und
+   * ihre Marotten häufiger. Fehlt, wenn es auf diesem Gerät nichts zu bestellen gibt.
+   */
+  cocoa?: { cost: number; balance: number; served: boolean; order: () => void };
 }
 
 /** Ein Eintrag im Sammelalbum eines Spiels (Vorhaben #135, Schritt #148). */
@@ -89,6 +94,10 @@ export interface AlbumItem {
   group?: string;
   /** Ein Zeichen oder Emoji als Bild des Eintrags. */
   icon?: string;
+  /** Gemaltes Bild des Eintrags (Adresse); ersetzt das Emoji, sobald gefunden. */
+  image?: string;
+  /** Ein Satz zum Eintrag, erscheint beim Antippen bzw. als Titel. */
+  text?: string;
 }
 
 /**
@@ -159,6 +168,12 @@ export interface GameUi<V = unknown, M = unknown> {
    * allein mit Figuren am Tisch, bekommt das Spielfeld die ganze Fläche wie bei `fullBleed`.
    */
   quietTable?: boolean;
+  /**
+   * Märchenstammtisch, Marotten (#1069, F3): Stärke der eigenen Hand eines Platzes zwischen 0 und 1, nur aus seiner
+   * eigenen Sicht. Daraus zeigt eine Figur ab und zu eine Geste (`pickTell`); nur lokal, weil nur dort die Sicht des
+   * Bots vorliegt. `null`, wenn sich gerade nichts sagen lässt.
+   */
+  figureStrength?: (view: V, seat: SeatId) => number | null;
   /** Online: Schnellnachrichten an diesem Tisch statt der üblichen, z. B. die Tierrufe des Drachenspiels. */
   phrases?: readonly string[];
   /** Klänge zu den Ereignissen, z. B. `{ placed: 'stein-setzen' }`. Sieg, Niederlage und Zeit vertont die Plattform selbst. */

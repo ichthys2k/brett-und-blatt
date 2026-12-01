@@ -91,7 +91,7 @@ export const FIGURE_LINES: Readonly<Record<string, FigureLines>> = {
   frauholle: {
     begruessung: ['Guten Abend, ihr Lieben. Draußen schneit es schon ein wenig. Das war ich.', 'Ach, wie gemütlich. Ich hab ein Kissen mitgebracht.'],
     passen: ['Ich passe, Kinderchen. Heute ist kein Goldwetter.', 'Nein, nein. Diese Karten sind wie Nieselregen.', 'Ich ruh mich ein bisschen aus.'],
-    schieben: ['Ich schiebe. Ganz gemütlich.', '*schüttelt das Kissen ein wenig*'],
+    schieben: ['Ich schiebe. Ganz gemütlich.', '*strickt eine Masche*'],
     mitgehen: ['Na gut, ich geh mit. Wer wird denn gleich frieren.', 'Ich geh mit. Man soll ja nicht faul sein.', 'Mitgehen. Ach, es schneit so schön.'],
     erhoehen: ['*schüttelt das Kissen kräftig* Ich erhöhe. Draußen schneit es jetzt dicke Flocken.', 'Wer fleißig setzt, dem regnet es Gold. Ich erhöhe.'],
     allIn: ['Alles! Jetzt schüttle ich die Betten aus!', 'All-in, ihr Lieben. Das gibt einen Schneesturm.'],
@@ -102,7 +102,7 @@ export const FIGURE_LINES: Readonly<Record<string, FigureLines>> = {
   kater: {
     begruessung: ['Meine Verehrung, verehrte Gesellschaft! Welch prächtige Runde.', 'Der Graf von Carabas lässt grüßen. Er weiß nur noch nichts davon.'],
     passen: ['Ich ziehe mich zurück. Mit einer Verbeugung.', 'Mein Herr, ich lasse Euch den Vortritt.', 'Passen. Meine Stiefel sind zu schade dafür.'],
-    schieben: ['Ich schiebe, mit Verlaub.', '*poliert die Stiefel*'],
+    schieben: ['Ich schiebe, mit Verlaub.', '*rückt den Federhut zurecht*'],
     mitgehen: ['Ich gehe mit, Verehrteste. Nur aus Höflichkeit.', 'Ein Kater lässt eine Dame nie allein. Ich gehe mit.'],
     erhoehen: ['Verehrter Baron, Ihr seht heute blendend aus. Ich erhöhe übrigens.', 'Meine Verehrung! Und ich erhöhe.', 'Ein so prächtiges Blatt verdient einen prächtigen Einsatz. Ich erhöhe.'],
     allIn: ['Alles! Für den Grafen von Carabas!', 'All-in. Mit Stiefeln und Federhut.'],

@@ -1,6 +1,10 @@
 import type { GameSession, SeatId } from '@brett-und-blatt/engine';
-import { HOST_LINES, createNarrator, figureName, figureOfBot, lineAudioFile, pickConversation, readingTimeMs, speakerFigure, type Chattiness, type Conversation, type QuietTable, type QuietTableFigure, type Utterance } from '@brett-und-blatt/ui';
+import { balance, buyCocoa, cocoaCost } from '@brett-und-blatt/brezelbach';
+import { ALBUM_CHAPTER_STAMMTISCH, HOST_LINES, TELL_CHANCE, TREASURES, createNarrator, figureName, figureOfBot, lineAudioFile, pickConversation, pickTell, readingTimeMs, speakerFigure, treasureOf, type Chattiness, type Conversation, type QuietTable, type QuietTableFigure, type Utterance } from '@brett-und-blatt/ui';
 import { botPortraitUrl } from './botPortraits';
+import { updateBrezelbach, useBrezelbach } from './brezelbachStore';
+import { deviceCounterId } from './deviceCounter';
+import { saveFinds } from './passRecorder';
 import { setSoundSettings, sound } from './sound';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -61,6 +65,11 @@ export interface StammtischOptions {
   /** Darf der ruhige Tisch erscheinen (Spiel kennt ihn, Partie auf diesem Gerät)? */
   quiet: boolean;
   autoDeal: boolean;
+  /**
+   * Marotten (F3): Stärke der eigenen Hand eines Platzes aus seiner Sicht (`GameUi.figureStrength`). Nur lokal reichen,
+   * denn nur dort liegt die Sicht des Bots vor; online bleibt es `undefined`.
+   */
+  strength?: (view: unknown, seat: SeatId) => number | null;
 }
 
 /**
@@ -69,7 +78,7 @@ export interface StammtischOptions {
  * Am ruhigen Tisch hält er die Partie nach jeder Hand an, bis „Tippen zum Geben“ (`table.deal`).
  */
 export function useStammtisch(session: GameSession, options: StammtischOptions): Chatter | undefined {
-  const { chattiness, voices, quiet, autoDeal } = options;
+  const { chattiness, voices, quiet, autoDeal, strength } = options;
   const figures = useMemo(() => seatFigures(session), [session]);
   const active = figures.some((f) => f !== null);
   const quietTable = active && quiet && quietTableEligible(session.config.seats);
@@ -79,10 +88,22 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
   const [speaking, setSpeaking] = useState<Speaker | null>(null);
   // Ein laufendes Gespräch hört auf, sobald gegeben wird.
   const stopConversation = useRef<() => void>(() => {});
+  // Kakao beim Wirt (F3): gilt für diese Partie; die Figuren reden öfter und zeigen öfter Marotten.
+  const [cocoa, setCocoa] = useState(false);
+  const cocoaRef = useRef(false);
+  cocoaRef.current = cocoa;
+  // Eine Zeile ohne Stimme von außen (Kakao), solange der Erzähler läuft.
+  const sayRef = useRef<(speaker: Speaker, text: string) => void>(() => {});
+  const brezelbach = useBrezelbach();
+  // Wer sammelt Lieblingsstücke? Nur ein Mensch an diesem Gerät, und nur lokal (wie die Marotten).
+  const humanSeat = useMemo(() => {
+    const humans = session.config.seats.flatMap((s, i) => (s.kind === 'human' ? [i] : []));
+    return humans.length === 1 && strength ? (humans[0] as SeatId) : null;
+  }, [session, strength]);
 
   useEffect(() => {
     if (!active) return;
-    const narrator = createNarrator({ figures, names: session.config.seats.map((s) => s.name), chattiness });
+    const narrator = createNarrator({ figures, names: session.config.seats.map((s) => s.name), chattiness, boosted: () => cocoaRef.current });
     const timers = new Set<number>();
     // Gesprochen wird nacheinander, damit sich Gastgeber und Figuren nicht ins Wort fallen. Solange eine Zeile mit
     // Stimme läuft oder wartet, halten die Bots still (`holdBots`): Jede Figur spricht aus, bevor die nächste zieht.
@@ -131,6 +152,11 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
       hideLater(speaker, text, 1400);
       await wait(change || lastSpeaker === null ? 650 + Math.random() * 500 : 350 + Math.random() * 300);
     };
+    const showBriefly = (speaker: Speaker, text: string) => {
+      showBubble(speaker, text);
+      hideLater(speaker, text, readingTimeMs(text));
+    };
+    sayRef.current = showBriefly;
     const enqueue = (task: () => Promise<void>) => {
       hold(1);
       queue = queue
@@ -190,11 +216,44 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
       const text = pool[Math.floor(Math.random() * pool.length)];
       if (text) window.setTimeout(() => show([{ speaker: 'host', figure: 'ruebezahl', kind: 'pause', text } as Utterance]), 1800);
     };
+    // Marotten (F3): Ist eine Figur am Zug, zeigt sie ab und zu eine Geste – höchstens einmal je Straße.
+    let told = new Set<SeatId>();
+    const tellTurn = () => {
+      if (!strength || session.paused) return;
+      for (const seat of session.currentSeats()) {
+        const figure = figures[seat];
+        if (!figure || told.has(seat)) continue;
+        told.add(seat);
+        if (Math.random() >= TELL_CHANCE[cocoaRef.current ? 'cocoa' : 'normal']) continue;
+        const value = strength(session.view(seat), seat);
+        const gesture = value === null ? null : pickTell(figure, value);
+        if (gesture) showBriefly(seat, gesture);
+      }
+    };
+    // Lieblingsstücke (F3): Wirft der Mensch eine Figur hinaus (er gewinnt die Hand, in der sie ausscheidet), gehört
+    // ihr Stück ins Album-Kapitel „Märchenstammtisch“.
+    let lastWinners: SeatId[] = [];
+    const awardTreasures = (events: readonly { type: string; [key: string]: unknown }[]) => {
+      if (humanSeat === null) return;
+      for (const event of events) {
+        if (event.type === 'handEnd') lastWinners = Array.isArray(event.winners) ? (event.winners as SeatId[]) : [];
+        if (event.type !== 'eliminated' || !lastWinners.includes(humanSeat)) continue;
+        for (const gone of Array.isArray(event.seats) ? (event.seats as SeatId[]) : []) {
+          const treasure = figures[gone] ? treasureOf(figures[gone]!) : undefined;
+          if (!treasure) continue;
+          saveFinds(ALBUM_CHAPTER_STAMMTISCH, TREASURES.length, [treasure.id]);
+          const who = session.config.seats[gone]?.name || figureName(`mst-${figures[gone]}`) || '';
+          window.setTimeout(() => showBriefly('host', `Ihr habt ${who} hinausgeworfen. Das Pfand gehört Euch: ${treasure.name}.`), 2600);
+        }
+      }
+    };
     let finished = Boolean(session.result);
     // Die erste Hand ist schon gegeben, bevor wir zuhören: Begrüßung gleich zum Start (nur einmal je Partie-Ansicht).
     if (!finished) show(narrator.handle([{ type: 'deal' }]));
     const unsubscribe = session.subscribe(({ events }) => {
       if (events.some((event) => event.type === 'undo')) return;
+      if (events.some((event) => event.type === 'deal' || event.type === 'street')) told = new Set();
+      awardTreasures(events);
       const lines = narrator.handle(events);
       if (!finished && session.result) {
         finished = true;
@@ -209,7 +268,9 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
         betweenHands();
       }
       if (events.some((event) => event.type === 'resumed')) setDealPending(false);
+      tellTurn();
     });
+    tellTurn();
     return () => {
       stopped = true;
       stopConversation.current();
@@ -219,7 +280,7 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
       setSpeaking(null);
       session.holdBots?.(false);
     };
-  }, [session, figures, active, chattiness, voices, quietTable, autoDeal]);
+  }, [session, figures, active, chattiness, voices, quietTable, autoDeal, strength, humanSeat]);
 
   // Wer „automatisch weiter“ einschaltet, während die Partie wartet, gibt gleich.
   useEffect(() => {
@@ -235,6 +296,19 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
     session.resume();
   }, [session]);
 
+  const orderCocoa = useCallback(() => {
+    if (cocoa) return;
+    let paid = false;
+    updateBrezelbach((state) => {
+      const next = buyCocoa(state, deviceCounterId());
+      paid = next !== null;
+      return next ?? state;
+    });
+    if (!paid) return;
+    setCocoa(true);
+    sayRef.current('host', 'Der Wirt bringt heißen Kakao für alle. Jetzt wird geplaudert.');
+  }, [cocoa]);
+
   const table = useMemo<QuietTable | undefined>(() => {
     if (!quietTable) return undefined;
     const quietFigures: Partial<Record<SeatId, QuietTableFigure>> = {};
@@ -248,6 +322,7 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
       dealPending: dealPending && session.paused,
       deal,
       settings: { chatter: chattiness, voices, autoDeal },
+      cocoa: { cost: cocoaCost(brezelbach), balance: Math.floor(balance(brezelbach)), served: cocoa, order: orderCocoa },
       setSettings: (next) =>
         setSoundSettings({
           ...(next.chatter ? { chatter: next.chatter } : {}),
@@ -255,7 +330,7 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
           ...(next.autoDeal !== undefined ? { chatterAutoDeal: next.autoDeal } : {}),
         }),
     };
-  }, [quietTable, figures, session, dealPending, deal, chattiness, voices, autoDeal]);
+  }, [quietTable, figures, session, dealPending, deal, chattiness, voices, autoDeal, brezelbach, cocoa, orderCocoa]);
 
   return active ? { ...chatter, speaking, ...(table ? { table } : {}) } : undefined;
 }

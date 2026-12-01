@@ -42,10 +42,14 @@ export interface NarratorOptions {
   random?: () => number;
   /** Kennung des Gastgebers. */
   host?: string;
+  /** Kakao beim Wirt (F3): solange `true`, reden die Figuren öfter. */
+  boosted?: () => boolean;
 }
 
 /** Wahrscheinlichkeit, dass eine Figur auf einen gewöhnlichen Zug reagiert. Große Anlässe kommen immer. */
 const CHANCE: Record<Chattiness, number> = { chatty: 0.55, sometimes: 0.22, quiet: 0 };
+/** Nach einem Kakao beim Wirt (F3). */
+const BOOSTED: Record<Chattiness, number> = { chatty: 0.75, sometimes: 0.5, quiet: 0 };
 const BIG: ReadonlySet<ChatLineKind> = new Set(['begruessung', 'allIn', 'gewinnt', 'verliert', 'ausgeschieden', 'blinds', 'sieg']);
 /** So viele zuletzt gesagte Zeilen je Figur werden nicht wiederholt. */
 const MEMORY = 20;
@@ -85,7 +89,8 @@ export function createNarrator(options: NarratorOptions) {
       const say = (seat: SeatId, kind: ChatLineKind) => {
         const figure = figureAt(seat);
         if (!figure || figureSpoke) return;
-        if (!BIG.has(kind) && random() >= CHANCE[options.chattiness]) return;
+        const chance = (options.boosted?.() ? BOOSTED : CHANCE)[options.chattiness];
+        if (!BIG.has(kind) && random() >= chance) return;
         const text = pick(figure, kind);
         if (text) {
           out.push({ speaker: seat, figure, kind, text });

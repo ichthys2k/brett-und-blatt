@@ -1,0 +1,69 @@
+{
+  "beschreibung": "Märchenstammtisch F3 (#1069): die Lieblingsstücke der Figuren für das Album-Kapitel „Märchenstammtisch“. Einzelne Gegenstände, quadratisch, im Stil der Figurenporträts. Erst nach Auswahl durch Cornelius übernehmen.",
+  "stil": "Painterly warm baroque oil painting of a single object from a German fairy tale or legend, shown as a precious keepsake on a dark wooden table in a candlelit vaulted tavern cellar: warm candlelight from the upper left, rich textures, dark warm background softly out of focus, warm gold and deep colours, storybook charm, centred composition with space around the object, suitable for children. No people, no text, no letters, no numbers, no watermark.",
+  "ohne": "people, faces, hands, text, letters, numbers, watermark, border, frame, logos, photo, modern objects, playing cards, poker chips, money, coins, weapons, blood, alcohol, beer, wine, bottles, tobacco, pipes, Disney style, cartoon 3D render",
+  "format": "1:1",
+  "ziel": "packages/ui/src/stammtisch/treasures",
+  "groesse": [
+    256,
+    256
+  ],
+  "praefix": "mst-stueck-",
+  "motive": [
+    {
+      "id": "kanonenkugel",
+      "titel": "Die Kanonenkugel (Münchhausen)",
+      "prompt": "An old black iron cannonball with a small leather riding saddle strapped on top of it, as if someone had ridden on it, a little red-white-red ribbon tied to the saddle."
+    },
+    {
+      "id": "kaeppchen",
+      "titel": "Das rote Käppchen (Rotkäppchen)",
+      "prompt": "A small bright red velvet hooded cap with a little bow, neatly folded beside a wicker basket covered with a checkered cloth."
+    },
+    {
+      "id": "haube",
+      "titel": "Großmutters Haube (Wolf)",
+      "prompt": "An old-fashioned white lace nightcap bonnet with frills and ribbons, with a few grey wolf hairs caught on it, lying next to small round reading glasses."
+    },
+    {
+      "id": "spinnrad",
+      "titel": "Das Spinnrad (Rumpelstilzchen)",
+      "prompt": "A small old wooden spinning wheel with a heap of straw on one side and shimmering golden thread on the spindle."
+    },
+    {
+      "id": "spiess",
+      "titel": "Der Spieß der Sieben (Herr Schulz)",
+      "prompt": "A very long wooden spear with a simple iron tip, lying diagonally across the table, with seven small coloured cloth ribbons tied along the shaft."
+    },
+    {
+      "id": "ruderboot",
+      "titel": "Das Ruderboot (Seehas)",
+      "prompt": "A small wooden toy-like rowing boat with two oars, painted blue and white, with a tiny carrot lying inside it."
+    },
+    {
+      "id": "spiegel",
+      "titel": "Eule und Spiegel (Eulenspiegel)",
+      "prompt": "A small round brown owl sitting next to an ornate golden hand mirror that is propped up on the table."
+    },
+    {
+      "id": "federbett",
+      "titel": "Das Federbett (Frau Holle)",
+      "prompt": "A plump white feather duvet and pillow, softly fluffed, with a few white feathers and tiny snowflakes floating in the air above it."
+    },
+    {
+      "id": "stiefel",
+      "titel": "Die Stiefel (Kater)",
+      "prompt": "A pair of elegant tall brown leather boots with folded cuffs and small golden buckles, polished to a high shine."
+    },
+    {
+      "id": "vertrag",
+      "titel": "Der Vertrag (Mephisto)",
+      "prompt": "A rolled parchment scroll tied with a red ribbon and sealed with a blank red wax seal, a black quill feather lying beside it, no writing visible."
+    },
+    {
+      "id": "rechenbuch",
+      "titel": "Das Buch der Wahrscheinlichkeit (Faust)",
+      "prompt": "A thick old leather-bound book lying open with blank yellowed pages, a small brass hourglass and a candle stub beside it."
+    }
+  ]
+}

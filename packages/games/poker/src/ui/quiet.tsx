@@ -1,5 +1,5 @@
 import type { CardId, SeatId } from '@brett-und-blatt/engine';
-import { PlayingCard, type BoardProps, type QuietTable } from '@brett-und-blatt/ui';
+import { ChatText, PlayingCard, type BoardProps, type QuietTable } from '@brett-und-blatt/ui';
 import { useEffect, useState, type WheelEvent } from 'react';
 import { bestFive, describeValue } from '../eval';
 import { isLegal, raiseBounds, totalPot, type PokerMove, type PokerView } from '../rules';
@@ -100,7 +100,7 @@ export function QuietTableBoard({ view, legalMoves, onMove, activeSeat, viewer, 
       <div className={`poker-quiet-host ${chatter?.speaking === 'host' ? 'poker-quiet-host-speaking' : ''}`} role="status" aria-live="polite">
         {chatter?.host ? (
           <>
-            <span className="poker-quiet-host-name">Rübezahl:</span> {chatter.host}
+            <span className="poker-quiet-host-name">Rübezahl:</span> <ChatText text={chatter.host} />
           </>
         ) : null}
       </div>
@@ -119,7 +119,7 @@ export function QuietTableBoard({ view, legalMoves, onMove, activeSeat, viewer, 
               <div key={s.seat} className={`poker-quiet-figure ${chatter?.speaking === s.seat ? 'poker-quiet-speaking' : ''} ${turn ? 'poker-quiet-turn' : ''} ${folded ? 'poker-quiet-folded' : ''} ${out ? 'poker-quiet-out' : ''} poker-quiet-pos-${edge}`}>
                 {chatter?.seats[s.seat] && (
                   <div className={`poker-quiet-bubble poker-quiet-bubble-${edge}`} role="status">
-                    {chatter.seats[s.seat]}
+                    <ChatText text={chatter.seats[s.seat]!} />
                   </div>
                 )}
                 <div className="poker-quiet-portrait">
@@ -303,6 +303,17 @@ export function QuietTableBoard({ view, legalMoves, onMove, activeSeat, viewer, 
                   ))}
                 </span>
               </div>
+              {table.cocoa && (
+                <div className="poker-quiet-row">
+                  <span>
+                    Kakao beim Wirt
+                    <small className="poker-quiet-note">{table.cocoa.served ? 'Steht auf dem Tisch: Die Figuren plaudern mehr und zeigen öfter ihre Marotten.' : `Macht die Figuren gesprächiger · ${table.cocoa.cost} 🥨 (du hast ${table.cocoa.balance})`}</small>
+                  </span>
+                  <button type="button" className="bub-game-button" disabled={table.cocoa.served || table.cocoa.balance < table.cocoa.cost} onClick={() => table.cocoa?.order()}>
+                    {table.cocoa.served ? '☕ Serviert' : '☕ Bestellen'}
+                  </button>
+                </div>
+              )}
               <div className="poker-quiet-row">
                 <span>Automatisch weiter</span>
                 <span className="poker-quiet-seg">

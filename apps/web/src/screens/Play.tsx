@@ -201,6 +201,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     voices: !soundSettings.effectsOff && (soundSettings.chatterVoices ?? true),
     quiet: Boolean(ui.quietTable) && !online,
     autoDeal: soundSettings.chatterAutoDeal ?? false,
+    strength: online ? undefined : (ui.figureStrength as ((view: unknown, seat: SeatId) => number | null) | undefined),
   });
   useGameScene(info.id);
 
