@@ -188,3 +188,35 @@ describe('Märchenstammtisch – Marotten und Lieblingsstücke', () => {
     expect(narrator.handle([{ type: 'call', seat: 0 }])).toHaveLength(1);
   });
 });
+
+/** F4: Mäxle. */
+describe('Märchenstammtisch – Mäxle', () => {
+  test('jede Figur hat Mäxle-Zeilen für alle Anlässe', async () => {
+    const { FIGURES, MAEXLE_LINES, MAEXLE_HOST_LINES } = await import('../src/stammtisch');
+    for (const figure of Object.keys(FIGURES).filter((f) => f !== 'ruebezahl')) {
+      for (const kind of ['begruessung', 'ansage', 'maexle', 'glauben', 'zweifeln', 'erwischt', 'ehrlich', 'ausgeschieden'] as const) {
+        expect(MAEXLE_LINES[figure]?.[kind]?.length, `${figure} ${kind}`).toBeGreaterThan(0);
+      }
+    }
+    for (const kind of ['begruessung', 'ausgeschieden', 'pause', 'sieg'] as const) expect(MAEXLE_HOST_LINES[kind]?.length, kind).toBeGreaterThan(0);
+  });
+
+  test('der Erzähler kennt die Mäxle-Ereignisse', () => {
+    const narrator = createNarrator({ figures: ['wolf', null, 'rotkaeppchen'], names: ['Der Wolf', 'Ada', 'Rotkäppchen'], chattiness: 'chatty', random: always, game: 'maexle' });
+    narrator.handle([{ type: 'deal' }]);
+    expect(narrator.handle([{ type: 'announced', seat: 0, value: 21, blind: false }])[0]?.kind).toBe('maexle');
+    expect(narrator.handle([{ type: 'doubted', seat: 2 }])[0]?.kind).toBe('zweifeln');
+    const caught = narrator.handle([{ type: 'revealed', dice: [3, 1], announcement: { seat: 0, value: 21, blind: false }, challenger: 2, truthful: false, loser: 0, amount: 1, believedMaexle: false }]);
+    expect(caught[0]).toMatchObject({ speaker: 0, kind: 'erwischt' });
+    expect(narrator.handle([{ type: 'believed', seat: 2 }])[0]?.kind).toBe('glauben');
+  });
+
+  test('wer beim Aufdecken gewinnt, wirft den Verlierer hinaus', async () => {
+    const { eliminations } = await import('../src/stammtisch');
+    const reveal = { type: 'revealed', dice: [3, 1], announcement: { seat: 0, value: 21, blind: false }, challenger: 1, truthful: false, loser: 0, amount: 1, believedMaexle: false };
+    expect(eliminations('maexle', [reveal, { type: 'out', seat: 0 }])).toMatchObject({ out: [0], by: [1] });
+    const truthful = { ...reveal, truthful: true, loser: 1 };
+    expect(eliminations('maexle', [truthful, { type: 'out', seat: 1 }])).toMatchObject({ out: [1], by: [0] });
+    expect(eliminations('poker', [{ type: 'handEnd', winners: [2] }, { type: 'eliminated', seats: [1] }])).toMatchObject({ out: [1], by: [2] });
+  });
+});

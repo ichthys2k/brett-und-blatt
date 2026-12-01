@@ -350,3 +350,32 @@ button.mx-cup {
 .mx-table[data-display] .mx-reveal {
   font-size: 1.4rem;
 }
+
+/* Ruhiger Tisch des Märchenstammtischs (#1069, F4); Rahmen und Figuren aus `QuietStage` (bub-quiet-*). */
+.mx-quiet-center { display: grid; justify-items: center; gap: 0.3rem; min-width: min(22rem, 80cqw); padding-top: clamp(0.4rem, 4cqh, 2.4rem); }
+.mx-quiet-center .mx-cup { width: clamp(4rem, 13cqh, 6.5rem); }
+.mx-quiet-center .mx-die { width: clamp(2rem, 7cqh, 3rem); }
+.mx-quiet-center .mx-cup-caption { margin: 0; font-size: 0.75rem; color: #c9b896; }
+.mx-quiet-history { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem 0.8rem; margin: 0; padding: 0; list-style: none; font-size: 0.85rem; color: #f3e6cc; opacity: 0.85; }
+.mx-quiet-current { opacity: 1; color: #e9b85a; font-size: 1.05rem; }
+.mx-quiet-help { margin: 0; color: #c9b896; font-size: 0.9rem; text-align: center; }
+.mx-quiet-help strong { color: #f7eedb; }
+.mx-quiet-pick { display: grid; gap: 0.45rem; width: 100%; justify-items: end; }
+.mx-quiet-pick .mx-ladder { justify-content: flex-end; }
+.mx-quiet-row { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: flex-end; }
+.mx-quiet-btn {
+  min-height: 3rem;
+  padding: 0 1.4rem;
+  border: 0;
+  border-radius: 0.8rem;
+  background: #f7eedb;
+  color: #1d130c;
+  font-weight: 700;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+.mx-quiet-primary { background: #e9b85a; }
+.mx-quiet-danger { background: #d9c9a8; }
+.mx-quiet-wait { color: #c9b896; font-style: italic; font-size: 1.02rem; }
+.mx-quiet-me { color: #f3e6cc; font-size: 0.95rem; }
+.mx-quiet-rank { margin: 0; font-size: 0.9rem; line-height: 1.45; }

@@ -1,5 +1,6 @@
 import { CONVERSATIONS } from './conversations';
 import { FIGURE_LINES, HOST_LINES } from './lines';
+import { MAEXLE_HOST_LINES, MAEXLE_LINES } from './lines-maexle';
 
 /**
  * Stimmen des Märchenstammtischs (#1069): je Figur eine Bibliotheksstimme von ElevenLabs (Wahl Cornelius,
@@ -62,6 +63,8 @@ export function voiceLines(): { figure: string; text: string; spoken: string; fi
   };
   add('ruebezahl', HOST_LINES);
   for (const [figure, lines] of Object.entries(FIGURE_LINES)) add(figure, lines);
+  add('ruebezahl', MAEXLE_HOST_LINES);
+  for (const [figure, lines] of Object.entries(MAEXLE_LINES)) add(figure, lines);
   for (const conversation of CONVERSATIONS) {
     for (const line of conversation.lines) add(speakerFigure(line.who), { gespraech: [line.text] });
   }

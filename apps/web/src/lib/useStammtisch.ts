@@ -1,6 +1,6 @@
 import type { GameSession, SeatId } from '@brett-und-blatt/engine';
 import { balance, buyCocoa, cocoaCost } from '@brett-und-blatt/brezelbach';
-import { ALBUM_CHAPTER_STAMMTISCH, HOST_LINES, TELL_CHANCE, TREASURES, createNarrator, figureName, figureOfBot, lineAudioFile, pickConversation, pickTell, readingTimeMs, speakerFigure, treasureOf, type Chattiness, type Conversation, type QuietTable, type QuietTableFigure, type Utterance } from '@brett-und-blatt/ui';
+import { ALBUM_CHAPTER_STAMMTISCH, HOST_LINES, MAEXLE_HOST_LINES, ROUND_END_EVENT, eliminations, stammtischGame, TELL_CHANCE, TREASURES, createNarrator, figureName, figureOfBot, lineAudioFile, pickConversation, pickTell, readingTimeMs, speakerFigure, treasureOf, type Chattiness, type Conversation, type QuietTable, type QuietTableFigure, type Utterance } from '@brett-und-blatt/ui';
 import { botPortraitUrl } from './botPortraits';
 import { updateBrezelbach, useBrezelbach } from './brezelbachStore';
 import { deviceCounterId } from './deviceCounter';
@@ -80,7 +80,9 @@ export interface StammtischOptions {
 export function useStammtisch(session: GameSession, options: StammtischOptions): Chatter | undefined {
   const { chattiness, voices, quiet, autoDeal, strength } = options;
   const figures = useMemo(() => seatFigures(session), [session]);
-  const active = figures.some((f) => f !== null);
+  // Spiele mit Figuren-Zeilen (#1069): Poker, Mäxle; sonst bleibt der Tisch still.
+  const game = stammtischGame(session.config.gameId);
+  const active = game !== null && figures.some((f) => f !== null);
   const quietTable = active && quiet && quietTableEligible(session.config.seats);
   const [chatter, setChatter] = useState<Omit<Chatter, 'table'>>({ seats: {}, host: null });
   const [dealPending, setDealPending] = useState(false);
@@ -102,8 +104,8 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
   }, [session, strength]);
 
   useEffect(() => {
-    if (!active) return;
-    const narrator = createNarrator({ figures, names: session.config.seats.map((s) => s.name), chattiness, boosted: () => cocoaRef.current });
+    if (!active || !game) return;
+    const narrator = createNarrator({ figures, names: session.config.seats.map((s) => s.name), chattiness, boosted: () => cocoaRef.current, game });
     const timers = new Set<number>();
     // Gesprochen wird nacheinander, damit sich Gastgeber und Figuren nicht ins Wort fallen. Solange eine Zeile mit
     // Stimme läuft oder wartet, halten die Bots still (`holdBots`): Jede Figur spricht aus, bevor die nächste zieht.
@@ -212,7 +214,7 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
         window.setTimeout(() => runConversation(conversation), 1800);
         return;
       }
-      const pool = HOST_LINES.pause ?? [];
+      const pool = (game === 'maexle' ? MAEXLE_HOST_LINES : HOST_LINES).pause ?? [];
       const text = pool[Math.floor(Math.random() * pool.length)];
       if (text) window.setTimeout(() => show([{ speaker: 'host', figure: 'ruebezahl', kind: 'pause', text } as Utterance]), 1800);
     };
@@ -233,18 +235,16 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
     // Lieblingsstücke (F3): Wirft der Mensch eine Figur hinaus (er gewinnt die Hand, in der sie ausscheidet), gehört
     // ihr Stück ins Album-Kapitel „Märchenstammtisch“.
     let lastWinners: SeatId[] = [];
-    const awardTreasures = (events: readonly { type: string; [key: string]: unknown }[]) => {
-      if (humanSeat === null) return;
-      for (const event of events) {
-        if (event.type === 'handEnd') lastWinners = Array.isArray(event.winners) ? (event.winners as SeatId[]) : [];
-        if (event.type !== 'eliminated' || !lastWinners.includes(humanSeat)) continue;
-        for (const gone of Array.isArray(event.seats) ? (event.seats as SeatId[]) : []) {
-          const treasure = figures[gone] ? treasureOf(figures[gone]!) : undefined;
-          if (!treasure) continue;
-          saveFinds(ALBUM_CHAPTER_STAMMTISCH, TREASURES.length, [treasure.id]);
-          const who = session.config.seats[gone]?.name || figureName(`mst-${figures[gone]}`) || '';
-          window.setTimeout(() => showBriefly('host', `Ihr habt ${who} hinausgeworfen. Das Pfand gehört Euch: ${treasure.name}.`), 2600);
-        }
+    const awardTreasures = (events: Parameters<typeof eliminations>[1]) => {
+      const { out, by, winners } = eliminations(game, events, lastWinners);
+      lastWinners = winners;
+      if (humanSeat === null || !by.includes(humanSeat)) return;
+      for (const gone of out) {
+        const treasure = figures[gone] ? treasureOf(figures[gone]!) : undefined;
+        if (!treasure) continue;
+        saveFinds(ALBUM_CHAPTER_STAMMTISCH, TREASURES.length, [treasure.id]);
+        const who = session.config.seats[gone]?.name || figureName(`mst-${figures[gone]}`) || '';
+        window.setTimeout(() => showBriefly('host', `Ihr habt ${who} hinausgeworfen. Das Pfand gehört Euch: ${treasure.name}.`), 2600);
       }
     };
     let finished = Boolean(session.result);
@@ -252,7 +252,7 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
     if (!finished) show(narrator.handle([{ type: 'deal' }]));
     const unsubscribe = session.subscribe(({ events }) => {
       if (events.some((event) => event.type === 'undo')) return;
-      if (events.some((event) => event.type === 'deal' || event.type === 'street')) told = new Set();
+      if (events.some((event) => event.type === 'deal' || event.type === 'street' || event.type === 'rolled')) told = new Set();
       awardTreasures(events);
       const lines = narrator.handle(events);
       if (!finished && session.result) {
@@ -262,7 +262,7 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
       }
       show(lines);
       // Ruhiger Tisch: nach jeder Hand Pause zum Reden, bis „Tippen zum Geben“.
-      if (quietTable && !autoDeal && !session.result && events.some((event) => event.type === 'handEnd')) {
+      if (quietTable && !autoDeal && !session.result && events.some((event) => event.type === ROUND_END_EVENT[game])) {
         session.pause();
         setDealPending(true);
         betweenHands();
@@ -280,7 +280,7 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
       setSpeaking(null);
       session.holdBots?.(false);
     };
-  }, [session, figures, active, chattiness, voices, quietTable, autoDeal, strength, humanSeat]);
+  }, [session, figures, active, game, chattiness, voices, quietTable, autoDeal, strength, humanSeat]);
 
   // Wer „automatisch weiter“ einschaltet, während die Partie wartet, gibt gleich.
   useEffect(() => {
