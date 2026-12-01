@@ -244,6 +244,9 @@ try {
 
   // Spieler rund um den Tisch: bei höchster Platzzahl auf Tablet und Desktop, auf dem Handy die Leiste.
   const ringGames = { 'mau-mau': 5, skat: 4, schafkopf: 4, doppelkopf: 5, binokel: 4, elevens: 6, president: 8, 'black-peter': 6, uno: 8, quartett: 6, dominoes: 4, maexle: 8, 'market-stalls': 8 };
+  // Skat und Mäxle setzen ohne Bot-Wahl zufällige Märchenfiguren und zeigen dann den ruhigen Tisch statt des Sitzrings;
+  // für die Sitzring-Prüfung daher ausdrücklich den Standard-Bot wählen.
+  const ringBots = { skat: 'skat', maexle: 'maexle' };
   for (const [id, count] of Object.entries(ringGames)) {
     if (!ids.includes(id)) continue;
     // Große Bildschirme (#494): Sitzschilder in den Stufen medium/large, auch mit der kleinsten Platzzahl (3).
@@ -254,7 +257,7 @@ try {
       await ringPage.goto(base);
       await ringPage.evaluate(
         ([game, seats]) => localStorage.setItem(`brett-und-blatt:einstellungen:${game}`, JSON.stringify({ seats, options: {} })),
-        [id, Array.from({ length: seatCount }, (_, i) => (i === 0 ? { kind: 'human', name: 'Du' } : { kind: 'bot', name: '', level: 'medium' }))],
+        [id, Array.from({ length: seatCount }, (_, i) => (i === 0 ? { kind: 'human', name: 'Du' } : { kind: 'bot', name: '', level: 'medium', ...(ringBots[id] ? { botId: ringBots[id] } : {}) }))],
       );
       const m = await startGame(ringPage, id);
       const ring = await ringPage.evaluate(() => {
