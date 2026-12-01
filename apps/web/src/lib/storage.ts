@@ -43,6 +43,7 @@ const PLAYER_CODE_KEY = 'brett-und-blatt:spielercode';
 const RESCUE_KEY = 'brett-und-blatt:rettung';
 const PARTIAL_KEY = 'brett-und-blatt:pass-teilweise';
 const ACCOUNT_OFFER_KEY = 'brett-und-blatt:konto-angebot';
+const START_NAME_KEY = 'brett-und-blatt:startname';
 const SECOND_DEVICE_KEY = 'brett-und-blatt:zweites-geraet';
 const CREST_KEY = 'brett-und-blatt:wappen';
 const LOCK_KEY = 'brett-und-blatt:schloss';
@@ -172,6 +173,7 @@ export const storage = {
     remove(RESCUE_KEY);
     remove(PARTIAL_KEY);
     remove(ACCOUNT_OFFER_KEY);
+    remove(START_NAME_KEY);
     remove(SECOND_DEVICE_KEY);
     remove(TOURNAMENTS_KEY);
   },
@@ -192,6 +194,12 @@ export const storage = {
   loadPassPartial: (): boolean => read<boolean>(PARTIAL_KEY) === true,
   savePassPartial: (partial: boolean) => (partial ? write(PARTIAL_KEY, true) : remove(PARTIAL_KEY)),
   /** Angebot „Mit deinem Schulkonto verknüpfen?“ nach der ersten Anmeldung (#731); Bedeutung in `lib/accountOffer.ts`. */
+  /** Der Name, den Brett & Blatt beim ersten Spielstart vorgeschlagen hat (#1081); solange das Profil so heißt, fragt die Startseite nach einem eigenen. */
+  loadStartName: (): string | null => {
+    const value = read<unknown>(START_NAME_KEY);
+    return typeof value === 'string' && value ? value : null;
+  },
+  saveStartName: (name: string | null) => (name ? write(START_NAME_KEY, name) : remove(START_NAME_KEY)),
   loadAccountOffer: (): unknown => read<unknown>(ACCOUNT_OFFER_KEY),
   saveAccountOffer: (value: unknown) => (value ? write(ACCOUNT_OFFER_KEY, value) : remove(ACCOUNT_OFFER_KEY)),
   /** Liegt der Pass schon auf einem zweiten Gerät (per QR-Code geschickt, #736)? Ein Kästchen in „Geräte & Sicherheit“. */

@@ -29,7 +29,7 @@ import {
   type PlayerPass,
 } from '@brett-und-blatt/ui/sync';
 import { cleanCrest } from '@brett-und-blatt/engine';
-import { afterLogin, parseOffer } from './accountOffer';
+import { afterLogin, afterProgress, parseOffer } from './accountOffer';
 import { PLAYER_CODE_GONE, playerCodeAccepted } from './playerCodeSunset';
 import { updateClassesAfterProfileChange } from './classes';
 import { GAME_SERVER } from './online';
@@ -211,6 +211,12 @@ export async function adoptCode(input: string): Promise<boolean | 'secret'> {
 /** Nach einer Anmeldung auf diesem Gerät: „Mit deinem Schulkonto verknüpfen?“ anbieten (#731), außer der Pass hat abgelehnt. */
 export function offerAccountLink(): void {
   storage.saveAccountOffer(afterLogin(parseOffer(storage.loadAccountOffer())));
+}
+
+/** Nach dem ersten gewerteten Fortschritt (#1081): Angebot öffnen, falls noch nie gefragt wurde. */
+export function offerAccountAfterProgress(): void {
+  const current = parseOffer(storage.loadAccountOffer());
+  if (!current) storage.saveAccountOffer(afterProgress(current));
 }
 
 /** Öffnet einen Ausweis mit PIN oder Passwort. */

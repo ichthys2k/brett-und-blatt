@@ -8,7 +8,10 @@ import { accountLabel, accountProviders, linkedAccounts, startAccount, type Acco
 import { later, never, offerDue, parseOffer, type AccountOffer } from '../../lib/accountOffer';
 import { printEmergencyCard } from '../../lib/emergencyCard';
 import { adoptCode, adoptLocked, changeSecret, createPlayerCode, emergencyCard, emergencyLink, hasLock, isPartialPass, isPassError, leavePass, passBlock, passServer, playerLink, renewPlayerCode, resetSecret, setSecret, takeLinkedCode } from '../../lib/playerPass';
+import { passBook } from '../../lib/passes';
 import { paths } from '../../lib/router';
+import { startNameOpen } from '../../lib/startProfile';
+import { GAME_SERVER } from '../../lib/online';
 import { storage } from '../../lib/storage';
 import { ConsolePartialPass, ConsoleRescue } from './PassShare';
 import { PLAYER_CODE_SUNSET_LABEL, playerCodeAccepted } from '../../lib/playerCodeSunset';
@@ -373,8 +376,8 @@ export function ConsoleAccountOffer() {
   };
   return (
     <KnsSection title={t('account.offer.title')} hint={t('account.offer.text')} className="kns-rescue">
-      {providerOrder(providers).map((provider, index) => (
-        <KnsActionRow key={provider} label={t('account.offer.link', { provider: accountLabel(provider) })} action="🔗" variant={index === 0 ? 'primary' : undefined} disabled={busy} onAction={() => void go(provider)} />
+      {providerOrder(providers).map((provider) => (
+        <KnsActionRow key={provider} label={t('account.offer.link', { provider: accountLabel(provider) })} action="🔗" disabled={busy} onAction={() => void go(provider)} />
       ))}
       <KnsActionRow label={t('account.offer.later')} action="⏰" disabled={busy} onAction={() => save(later(Date.now()))} />
       <KnsActionRow label={t('account.offer.never')} action="✕" disabled={busy} onAction={() => save(never())} />
@@ -403,6 +406,46 @@ export function ConsoleAccountStart() {
       <KnsLinkRow label={t('account.start.have')} href={paths.passFetch} />
     </KnsSection>
   );
+}
+
+/** Leiser Hinweis auf dem Start (#1081): Der Name wurde beim ersten Spielen vorgeschlagen – ein eigener ist nur einen Tipp entfernt. */
+function ConsoleNameHint({ name, onDone }: { name: string; onDone: () => void }) {
+  return (
+    <KnsSection title={t('account.name.title', { name })} hint={t('account.name.text')}>
+      <KnsLinkRow label={t('account.name.choose')} href={paths.pass} />
+      <KnsActionRow
+        label={t('account.name.keep')}
+        action="✓"
+        onAction={() => {
+          storage.saveStartName(null);
+          onDone();
+        }}
+      />
+    </KnsSection>
+  );
+}
+
+/** Ein Gast spielt ohne Aufzeichnung; Name und Bild stehen ihm trotzdem offen (#1081). */
+function ConsoleGuestHint() {
+  return (
+    <KnsSection title={t('account.guest.title')} hint={t('account.guest.text')}>
+      <KnsLinkRow label={t('account.name.choose')} href={paths.pass} />
+    </KnsSection>
+  );
+}
+
+/**
+ * Was die Startseite einer Person zeigt, die noch keinen eigenen Namen hat (#1081) – immer höchstens eines:
+ * Gast → Angebot für Name und Bild; neues Gerät → Willkommen mit „Loslegen“; Startname → leise Frage nach einem
+ * eigenen; sonst das Konto-Angebot, falls es nach dem ersten Fortschritt fällig ist.
+ */
+export function ConsoleStartNotices() {
+  const [, refresh] = useState(0);
+  const profile = storage.loadProfile();
+  if (!profile && passBook.activeIsGuest()) return <ConsoleGuestHint />;
+  if (!profile) return GAME_SERVER ? <ConsoleAccountStart /> : null;
+  if (startNameOpen(profile, storage.loadStartName())) return <ConsoleNameHint name={profile.name} onDone={() => refresh((n) => n + 1)} />;
+  return GAME_SERVER ? <ConsoleAccountOffer /> : null;
 }
 
 /** „Mit Microsoft/Google anmelden“ als eigener Abschnitt (#736, „Pass holen“); nur mit eingerichtetem Anbieter. */

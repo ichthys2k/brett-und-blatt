@@ -4,6 +4,7 @@ import { t } from '../i18n';
 import { startGame } from './activeGame';
 import { botName } from './botPortraits';
 import { passBook } from './passes';
+import { ensureStartProfile } from './startProfile';
 import type { LoadedGame } from './registry';
 import { storage } from './storage';
 import { TIME_PRESETS, defaultDraft, selectableBotsOf, withoutHidden, type SeatDraft, type SetupDraft } from './setupDraftCore';
@@ -66,6 +67,7 @@ export function toSeatConfigs(seats: SeatDraft[], gameId: string): SeatConfig[] 
 /** Speichert die Einstellungen und startet die Partie (ohne Navigation). */
 export async function launchGame(game: LoadedGame, draft: SetupDraft): Promise<void> {
   const { info, module, ui } = game;
+  ensureStartProfile();
   storage.saveSetup(info.id, withoutHidden(module, draft));
   await startGame({
     gameId: info.id,

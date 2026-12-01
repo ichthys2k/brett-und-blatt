@@ -7,7 +7,7 @@ import { passBook } from './passes';
 import { rememberReplay } from './chronikStore';
 import { addTrophy, sanitizeTrophies, trophyFor } from './pokale';
 import { recordGameLearning } from './learnStore';
-import { passSyncSoon } from './playerPass';
+import { offerAccountAfterProgress, passSyncSoon } from './playerPass';
 import { checkNotice } from './rewards';
 import { deviceCounterId } from './deviceCounter';
 import { bakeNoteFor, creditBrezelbach } from './brezelbachReward';
@@ -153,6 +153,8 @@ export function saveRows(rows: readonly RecordRow[], seats: readonly SeatConfig[
       if (row.passId === null) trophyForActive = true;
     }
   }
+  // Erster gewerteter Fortschritt des aktiven Passes: jetzt darf das Konto-Angebot erscheinen (#1081), nie mittendrin.
+  if (guestId === undefined && rows.some((row) => row.passId === null && row.rated)) offerAccountAfterProgress();
   passSyncSoon();
   notifyRecordListeners();
   return trophyForActive;

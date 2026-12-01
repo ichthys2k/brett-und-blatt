@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { startGame } from './activeGame';
 import { loadGame, type LoadedGame } from './registry';
 import { navigate, paths } from './router';
+import { ensureStartProfile } from './startProfile';
 import { launchGame, restoreDraft, toSeatConfigs } from './setupDraft';
 import { withoutHidden, type SeatDraft, type SetupDraft } from './setupDraftCore';
 import { storage } from './storage';
@@ -45,6 +46,7 @@ export function useSetupDraft(gameId: string, params?: Record<string, string>): 
         if (params?.autostart === '1') {
           // Ein vorgegebener Solo-Kampf ändert nicht, was hier fürs nächste Mal gespeichert ist.
           const demo = params.zuschauen === '1';
+          if (!demo) ensureStartProfile();
           if (params.gegner === 'bot') restored.seats = [{ kind: 'human', name: restored.seats[0]?.name ?? '', level: 'medium' }, { kind: 'bot', name: '', level: 'medium' }];
           // Zuschauen (#720): alle Plätze mit Bots besetzen; das bleibt wie der Solo-Kampf ungespeichert.
           else if (demo) restored.seats = restored.seats.map((seat) => ({ ...seat, kind: 'bot', level: 'easy' }));
