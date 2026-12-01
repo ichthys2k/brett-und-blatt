@@ -1,10 +1,11 @@
 import type { CardId, SeatId } from '@brett-und-blatt/engine';
 import { ChatText, PlayingCard, QuietMenu, QuietSettings, useGameMenu, useLatestBubble, type BoardProps, type QuietTable } from '@brett-und-blatt/ui';
-import { useEffect, useState, type WheelEvent } from 'react';
+import { useEffect, useRef, useState, type WheelEvent } from 'react';
 import { bestFive, describeValue } from '../eval';
 import { isLegal, raiseBounds, totalPot, type PokerMove, type PokerView } from '../rules';
 import { HAND_RANKINGS } from './rankings';
 import { ChipStack } from './chips';
+import { DealtCard, Talon, flyPotTo } from './deal';
 
 type Props = BoardProps<PokerView, PokerMove> & { quiet: QuietTable };
 
@@ -25,6 +26,12 @@ export function QuietTableBoard({ view, legalMoves, onMove, activeSeat, viewer, 
   const [raising, setRaising] = useState(false);
   const [amount, setAmount] = useState(bounds.minTo);
   const [panel, setPanel] = useState<'menu' | 'hands' | null>(null);
+  // Karten, die schon beim ersten Zeichnen da sind (Wiedereinstieg), fliegen nicht ein.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const potStack = useRef<{ html: string; rect: DOMRect } | null>(null);
+  const seenHand = useRef<number | undefined>(view.lastHand?.handNumber);
   // In der Partie liegen Einstellungen und Rangfolge im Menü ☰; ein eigenes ⋯ und ? gibt es nur ohne ☰.
   const inMenu = useGameMenu();
 
@@ -74,14 +81,27 @@ export function QuietTableBoard({ view, legalMoves, onMove, activeSeat, viewer, 
   const others = view.seats
     .map((_, i) => view.seats[(hero + 1 + i) % view.seats.length]!)
     .filter((s) => s.seat !== hero && s.status !== 'empty');
+  const seatCount = others.length + 1;
   const turnName = activeSeat !== null && activeSeat !== undefined && activeSeat !== hero && view.street !== 'complete' ? (table.figures[activeSeat as SeatId]?.name ?? seatNames[activeSeat as SeatId]) : null;
   const last = view.lastHand;
   const winnersText = last
     ? last.pots.map((p) => `${p.winners.map((w) => (w === hero ? 'Du' : (table.figures[w]?.name ?? seatNames[w] ?? `Platz ${w + 1}`))).join(' und ')} ${p.winners.length === 1 && p.winners[0] === hero ? 'gewinnst' : p.winners.length > 1 ? 'teilen' : 'gewinnt'} ${p.amount}`).join(' · ')
     : '';
 
+  // Pot-Stapel merken und nach dem Ende einer Hand zum (ersten) Gewinner schicken.
+  useEffect(() => {
+    const el = rootRef.current?.querySelector('.poker-quiet-pot .poker-chipstack');
+    if (el) potStack.current = { html: el.outerHTML, rect: el.getBoundingClientRect() };
+    const hand = view.lastHand?.handNumber;
+    if (hand !== undefined && hand !== seenHand.current) {
+      seenHand.current = hand;
+      const w = view.lastHand?.pots[0]?.winners[0];
+      if (potStack.current && w !== undefined) flyPotTo(potStack.current, rootRef.current?.querySelector(w === hero ? '.poker-quiet-mine' : `[data-seat="${w}"] .poker-quiet-portrait`));
+    }
+  });
+
   return (
-    <div className="poker-quiet" role="region" aria-label="Märchenstammtisch" data-room={table.room?.image ? table.room.id : undefined} style={table.room?.image ? { ['--poker-quiet-room' as string]: `url("${table.room.image}")` } : undefined}>
+    <div ref={rootRef} className="poker-quiet" role="region" aria-label="Märchenstammtisch" data-room={table.room?.image ? table.room.id : undefined} style={table.room?.image ? { ['--poker-quiet-room' as string]: `url("${table.room.image}")` } : undefined}>
       <div className="poker-quiet-top">
         <span>
           Hand <b>{view.handNumber}</b>/{view.maxHands} · Blinds <b>{view.smallBlind}/{view.bigBlind}</b>
@@ -119,7 +139,7 @@ export function QuietTableBoard({ view, legalMoves, onMove, activeSeat, viewer, 
             const edge = others.length > 1 && i === 0 ? 'start' : others.length > 1 && i === others.length - 1 ? 'end' : 'mid';
             const marks = [view.button === s.seat ? 'D' : null, view.smallBlindSeat === s.seat ? 'SB' : null, view.bigBlindSeat === s.seat ? 'BB' : null].filter(Boolean);
             return (
-              <div key={s.seat} className={`poker-quiet-figure ${chatter?.speaking === s.seat ? 'poker-quiet-speaking' : ''} ${turn ? 'poker-quiet-turn' : ''} ${folded ? 'poker-quiet-folded' : ''} ${out ? 'poker-quiet-out' : ''} poker-quiet-pos-${edge}`}>
+              <div key={s.seat} data-seat={s.seat} className={`poker-quiet-figure ${chatter?.speaking === s.seat ? 'poker-quiet-speaking' : ''} ${turn ? 'poker-quiet-turn' : ''} ${folded ? 'poker-quiet-folded' : ''} ${out ? 'poker-quiet-out' : ''} poker-quiet-pos-${edge}`}>
                 {bubbleSeat === s.seat && chatter?.seats[s.seat] && (
                   <div className={`poker-quiet-bubble poker-quiet-bubble-${edge}`} role="status">
                     <ChatText text={chatter.seats[s.seat]!} />
@@ -131,14 +151,14 @@ export function QuietTableBoard({ view, legalMoves, onMove, activeSeat, viewer, 
                   {s.inHand && !s.folded && (
                     <span className="poker-quiet-cards">
                       {s.revealed && s.holeCards.length === 2
-                        ? s.holeCards.map((c) => (
-                            <span key={c} className="poker-quiet-card-small">
-                              <PlayingCard card={c} deckStyle={view.deckStyle} />
+                        ? s.holeCards.map((c, k) => (
+                            <span key={`${view.handNumber}-${k}`} className="poker-quiet-card-small">
+                              <DealtCard card={c} deckStyle={view.deckStyle} fly={ready} delay={(k * seatCount + i + 1) * 110} seed={s.seat * 2 + k} />
                             </span>
                           ))
                         : [0, 1].map((k) => (
-                            <span key={k} className="poker-quiet-card-small">
-                              <PlayingCard card={null} deckStyle={view.deckStyle} />
+                            <span key={`${view.handNumber}-${k}`} className="poker-quiet-card-small">
+                              <DealtCard card={null} deckStyle={view.deckStyle} fly={ready} delay={(k * seatCount + i + 1) * 110} seed={s.seat * 2 + k} />
                             </span>
                           ))}
                     </span>
@@ -160,6 +180,7 @@ export function QuietTableBoard({ view, legalMoves, onMove, activeSeat, viewer, 
         </div>
 
         <div className="poker-quiet-felt">
+          <Talon />
           <div className="poker-quiet-pot" aria-live="polite">
             <ChipStack amount={pot} size="lg" /> Pot {pot}
           </div>
@@ -168,29 +189,35 @@ export function QuietTableBoard({ view, legalMoves, onMove, activeSeat, viewer, 
               const card = view.board[k] ?? null;
               return (
                 <span key={k} className={`poker-quiet-board-slot ${card && bestCards.has(card) ? 'poker-quiet-best' : ''}`}>
-                  {card ? <PlayingCard card={card} deckStyle={view.deckStyle} anim="deal" /> : null}
+                  {card ? <DealtCard key={`${view.handNumber}-${card}`} card={card} deckStyle={view.deckStyle} fly={ready} delay={view.board.length === 3 ? k * 130 : 0} seed={20 + k} /> : null}
                 </span>
               );
             })}
           </div>
+          {me && me.streetBet > 0 && (
+            <span className="poker-quiet-bet poker-quiet-mybet">
+              <ChipStack amount={me.streetBet} /> {me.streetBet}
+            </span>
+          )}
         </div>
       </div>
 
       <div className="poker-quiet-rail">
-        <div className="poker-quiet-mine">
+        <div className="poker-quiet-mine" data-seat={hero}>
           {me && me.inHand && (
             <div className="poker-quiet-mycards" aria-label="Deine Handkarten">
               {[0, 1].map((k) => {
                 const card = me.holeCards[k] ?? null;
                 return (
                   <span key={k} className={`poker-quiet-mycard ${card && bestCards.has(card) ? 'poker-quiet-best' : ''}`}>
-                    <PlayingCard card={card} deckStyle={view.deckStyle} />
+                    <DealtCard key={`${view.handNumber}-${k}`} card={card} deckStyle={view.deckStyle} fly={ready} delay={k * seatCount * 110} seed={k} />
                   </span>
                 );
               })}
             </div>
           )}
           <div className="poker-quiet-me">
+            {me && me.chips > 0 && <ChipStack amount={me.chips} />}
             <span>
               {seatNames[hero] ?? 'Du'} · {me?.chips ?? 0} Chips
               {me && view.button === hero ? ' · D' : ''}
