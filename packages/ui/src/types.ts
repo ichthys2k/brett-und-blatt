@@ -56,7 +56,14 @@ export interface BoardProps<V, M> {
    * Märchenstammtisch (#1069): Was die Figuren gerade sagen. `seats` je Platz eine Sprechblase, `host` die Zeile des
    * Gastgebers für die Tischmitte. Nur gesetzt, wenn Figuren am Tisch sitzen; Spiele zeigen es, wo es passt.
    */
-  chatter?: { seats: Partial<Record<SeatId, string>>; host: string | null; speaking?: SeatId | 'host' | null; table?: QuietTable };
+  chatter?: {
+    seats: Partial<Record<SeatId, string>>;
+    host: string | null;
+    speaking?: SeatId | 'host' | null;
+    /** So heißt der Gastgeber gerade (F6: bis das Geheimnis gelüftet ist „Der Gastgeber“). */
+    hostName?: string;
+    table?: QuietTable;
+  };
 }
 
 /** Eine Figur am ruhigen Tisch des Märchenstammtischs: Name und Porträt (Adresse). */
@@ -82,6 +89,10 @@ export interface QuietTable {
    * ihre Marotten häufiger. Fehlt, wenn es auf diesem Gerät nichts zu bestellen gibt.
    */
   cocoa?: { cost: number; balance: number; served: boolean; order: () => void };
+  /** Raum-Themen (F6): gewählter Raum mit Hintergrundbild, alle Räume mit Stand, Wechseln. */
+  room?: { id: string; image?: string; rooms: { id: string; name: string; unlocked: boolean }[]; choose: (id: string) => void };
+  /** Geheimnis des Gastgebers (F6): erreichte Schritte, Siege bis zum nächsten (`null` = gelüftet). */
+  secret?: { steps: number; total: number; nextIn: number | null };
 }
 
 /** Ein Eintrag im Sammelalbum eines Spiels (Vorhaben #135, Schritt #148). */

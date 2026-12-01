@@ -245,3 +245,33 @@ describe('Märchenstammtisch – Skat', () => {
     expect(narrator.handle([{ type: 'announced', seat: 1, call: 'bid' }])).toHaveLength(0);
   });
 });
+
+describe('Märchenstammtisch – Gespräche je Spiel', () => {
+  test('Gespräche über den Pot laufen nur beim Poker', async () => {
+    const { pickConversation } = await import('../src/stammtisch');
+    const first = () => 0;
+    expect(pickConversation(['faust', 'mephisto'], { vertrag: 1 }, new Set(), first, 'poker')?.id).toBe('vertrag-2');
+    expect(pickConversation(['faust', 'mephisto'], { vertrag: 1 }, new Set(), first, 'maexle')?.id).not.toBe('vertrag-2');
+    expect(pickConversation(['frauholle', 'rotkaeppchen'], {}, new Set(), first, 'maexle')).toBeNull();
+    expect(pickConversation(['frauholle', 'rotkaeppchen'], {}, new Set(), first, 'skat')?.id).toBe('frauholle-rotkaeppchen');
+  });
+});
+
+/** F6: Geheimnis des Gastgebers und Räume. */
+describe('Märchenstammtisch – Geheimnis und Räume', () => {
+  test('Siege öffnen Räume und lüften am Ende den Namen', async () => {
+    const { ROOMS, SECRET_STEPS, hostName, secretStepAt, secretStepsReached, unlockedRooms, winsToNextStep } = await import('../src/stammtisch');
+    expect(unlockedRooms(0)).toEqual(['keller']);
+    expect(hostName(0)).toBe('Der Gastgeber');
+    expect(winsToNextStep(0)).toBe(1);
+    expect(secretStepAt(1)?.room).toBe('maerchenwald');
+    expect(secretStepAt(2)).toBeNull();
+    expect(unlockedRooms(6)).toEqual(['keller', 'maerchenwald', 'hexenkueche', 'kyffhaeuser']);
+    expect(secretStepsReached(10)).toBe(4);
+    expect(hostName(14)).toBe('Der Gastgeber');
+    expect(hostName(15)).toBe('Rübezahl');
+    expect(winsToNextStep(15)).toBeNull();
+    // Jeder Raum außer dem Keller hat genau einen Schritt.
+    expect(ROOMS.filter((r) => r.id !== 'keller').map((r) => SECRET_STEPS.filter((s) => s.room === r.id).length)).toEqual([1, 1, 1, 1]);
+  });
+});

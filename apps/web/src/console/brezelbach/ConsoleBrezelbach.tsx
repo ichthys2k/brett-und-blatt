@@ -102,7 +102,8 @@ import {
   type BrezelbachFeature,
 } from '@brett-und-blatt/brezelbach';
 import { askAlert, askConfirm, askText, KnsActionRow, KnsBanner, KnsButton, KnsDialog, KnsEmpty, KnsInfoRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsSplit, KnsToggleRow } from '@brett-und-blatt/ui';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { foundTreasures } from '../../lib/stammtischAlbum';
 import { deviceCounterId } from '../../lib/deviceCounter';
 import { currentPassInfo, passSyncSoon } from '../../lib/playerPass';
 import { strokesOf, withStrokes } from '../../lib/brezelbachStampBook';
@@ -228,6 +229,8 @@ function formatShare(share: number): string {
 export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const device = useRef(deviceCounterId()).current;
+  // Lieblingsstücke vom Märchenstammtisch (#1069, F6) stehen im Dorf.
+  const keepsakes = useMemo(() => foundTreasures(), []);
   const state = useBrezelbach();
   const [away, setAway] = useState<AwayNotice | null>(null);
   const [pulse, setPulse] = useState(0);
@@ -643,6 +646,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                 onSpitze={findMaySpitze}
                 lanterns={festCount(state, 'martin')}
                 kite={festCount(state, 'herbst')}
+                keepsakes={keepsakes}
                 eggs={todaysEggSpots(now).filter((spot) => !hasFestItem(state, 'ostern', FEST_GUILDS.length + spot))}
                 onEgg={findEgg}
               />

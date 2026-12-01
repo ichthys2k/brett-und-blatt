@@ -9,3 +9,5 @@ export { FIGURE_TELLS, TELL_CHANCE, TELL_RELIABILITY, chatParts, pickTell, type 
 export { ALBUM_CHAPTER_STAMMTISCH, TREASURES, treasureOf, type Treasure } from './treasures';
 export { ChatText } from './ChatText';
 export { QuietStage, type QuietSeat } from './QuietStage';
+export { ROOMS, SECRET_STEPS, hostName, secretStepAt, secretStepsReached, unlockedRooms, winsToNextStep, type Room, type SecretStep } from './secret';
+export { QuietExtras } from './QuietExtras';

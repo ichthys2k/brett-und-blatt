@@ -1,10 +1,11 @@
 import type { GameSession, SeatId } from '@brett-und-blatt/engine';
 import { balance, buyCocoa, cocoaCost } from '@brett-und-blatt/brezelbach';
-import { ALBUM_CHAPTER_STAMMTISCH, HOST_LINES, MAEXLE_HOST_LINES, ROUND_END_EVENT, SKAT_HOST_LINES, eliminations, stammtischGame, TELL_CHANCE, TREASURES, createNarrator, figureName, figureOfBot, lineAudioFile, pickConversation, pickTell, readingTimeMs, speakerFigure, treasureOf, type Chattiness, type Conversation, type QuietTable, type QuietTableFigure, type Utterance } from '@brett-und-blatt/ui';
+import { ROOMS, SECRET_STEPS, hostName, secretStepAt, secretStepsReached, unlockedRooms, winsToNextStep, ALBUM_CHAPTER_STAMMTISCH, HOST_LINES, MAEXLE_HOST_LINES, ROUND_END_EVENT, SKAT_HOST_LINES, eliminations, stammtischGame, TELL_CHANCE, TREASURES, createNarrator, figureName, figureOfBot, lineAudioFile, pickConversation, pickTell, readingTimeMs, speakerFigure, treasureOf, type Chattiness, type Conversation, type QuietTable, type QuietTableFigure, type Utterance } from '@brett-und-blatt/ui';
 import { botPortraitUrl } from './botPortraits';
 import { updateBrezelbach, useBrezelbach } from './brezelbachStore';
 import { deviceCounterId } from './deviceCounter';
 import { saveFinds } from './passRecorder';
+import { addStammtischWin, loadStammtischRoom, loadStammtischWins, roomImage, saveStammtischRoom } from './stammtischSecret';
 import { setSoundSettings, sound } from './sound';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -16,6 +17,8 @@ export interface Chatter {
   host: string | null;
   /** Wer gerade hörbar spricht; `null`, wenn niemand. */
   speaking?: Speaker | null;
+  /** So heißt der Gastgeber gerade (F6). */
+  hostName?: string;
   table?: QuietTable;
 }
 
@@ -97,6 +100,9 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
   // Eine Zeile ohne Stimme von außen (Kakao), solange der Erzähler läuft.
   const sayRef = useRef<(speaker: Speaker, text: string) => void>(() => {});
   const brezelbach = useBrezelbach();
+  // Geheimnis des Gastgebers und Raum (F6): gewonnene Abende auf diesem Gerät.
+  const [wins, setWins] = useState(loadStammtischWins);
+  const [room, setRoom] = useState(() => loadStammtischRoom(loadStammtischWins()));
   // Wer sammelt Lieblingsstücke? Nur ein Mensch an diesem Gerät, und nur lokal (wie die Marotten).
   const humanSeat = useMemo(() => {
     const humans = session.config.seats.flatMap((s, i) => (s.kind === 'human' ? [i] : []));
@@ -209,7 +215,7 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
     const betweenHands = () => {
       if (Math.random() >= CONVERSATION_CHANCE[chattiness]) return;
       const present = figures.filter((f): f is string => f !== null);
-      const conversation = pickConversation(present, loadThreadProgress(), playedTonight);
+      const conversation = pickConversation(present, loadThreadProgress(), playedTonight, Math.random, game);
       if (conversation) {
         window.setTimeout(() => runConversation(conversation), 1800);
         return;
@@ -259,6 +265,13 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
         finished = true;
         const winner = session.result.kind === 'win' ? (session.result.winners[0] ?? null) : null;
         lines.push(...narrator.finish(winner));
+        // Geheimnis (F6): Ein Sieg des Menschen am Stammtisch bringt die Geschichte voran.
+        if (humanSeat !== null && session.result.kind === 'win' && session.result.winners.includes(humanSeat)) {
+          const total = addStammtischWin();
+          setWins(total);
+          const step = secretStepAt(total);
+          if (step) window.setTimeout(() => showBriefly('host', step.line), 5000);
+        }
       }
       show(lines);
       // Ruhiger Tisch: nach jeder Hand Pause zum Reden, bis „Tippen zum Geben“.
@@ -322,6 +335,16 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
       dealPending: dealPending && session.paused,
       deal,
       settings: { chatter: chattiness, voices, autoDeal },
+      room: {
+        id: room,
+        image: room === 'keller' ? undefined : roomImage(room),
+        rooms: ROOMS.map((r) => ({ id: r.id, name: r.name, unlocked: unlockedRooms(wins).includes(r.id) })),
+        choose: (id: string) => {
+          saveStammtischRoom(id);
+          setRoom(id);
+        },
+      },
+      secret: { steps: secretStepsReached(wins), total: SECRET_STEPS.length, nextIn: winsToNextStep(wins) },
       cocoa: { cost: cocoaCost(brezelbach), balance: Math.floor(balance(brezelbach)), served: cocoa, order: orderCocoa },
       setSettings: (next) =>
         setSoundSettings({
@@ -330,7 +353,7 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
           ...(next.autoDeal !== undefined ? { chatterAutoDeal: next.autoDeal } : {}),
         }),
     };
-  }, [quietTable, figures, session, dealPending, deal, chattiness, voices, autoDeal, brezelbach, cocoa, orderCocoa]);
+  }, [quietTable, figures, session, dealPending, deal, chattiness, voices, autoDeal, brezelbach, cocoa, orderCocoa, room, wins]);
 
-  return active ? { ...chatter, speaking, ...(table ? { table } : {}) } : undefined;
+  return active ? { ...chatter, speaking, hostName: hostName(wins), ...(table ? { table } : {}) } : undefined;
 }

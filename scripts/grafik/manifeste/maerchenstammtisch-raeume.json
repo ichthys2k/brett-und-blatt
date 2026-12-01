@@ -1,0 +1,34 @@
+{
+  "beschreibung": "Märchenstammtisch F6 (#1069): Raum-Themen als Hintergrund hinter dem ruhigen Tisch, freigeschaltet durch das Geheimnis des Gastgebers. Querformat, ohne Figuren. Erst nach Auswahl durch Cornelius übernehmen.",
+  "stil": "Painterly warm baroque oil painting of an empty magical place from German fairy tales and legends, used as a backdrop behind a card table: wide landscape view, a round dark wooden table in the lower middle foreground left empty, warm candle and lantern light, rich textures, deep warm colours, storybook charm, cosy and inviting, never frightening, suitable for children, soft depth of field so the centre stays calm. No people, no animals' faces in focus, no text, no letters, no numbers, no watermark.",
+  "ohne": "people, faces, figures, text, letters, numbers, watermark, border, frame, logos, photo, modern objects, playing cards, poker chips, money, coins, weapons, blood, skulls, scary, horror, alcohol, beer, wine, bottles, tobacco, pipes, smoking, drugs, Disney style, cartoon 3D render",
+  "format": "16:9",
+  "ziel": "packages/ui/src/stammtisch/rooms",
+  "groesse": [
+    1280,
+    720
+  ],
+  "praefix": "mst-raum-",
+  "motive": [
+    {
+      "id": "maerchenwald",
+      "titel": "Märchenwald",
+      "prompt": "An enchanted forest clearing at night under an ancient gnarled oak, glowing mushrooms, lanterns hanging from branches, fireflies, mossy roots, a narrow path vanishing into soft blue mist."
+    },
+    {
+      "id": "hexenkueche",
+      "titel": "Hexenküche",
+      "prompt": "A cosy gingerbread-house kitchen from Hansel and Gretel: walls of gingerbread and sugar icing, candy windows, a big copper pot over a gentle fire, shelves with jars of sweets and herbs, warm and friendly, not scary."
+    },
+    {
+      "id": "kyffhaeuser",
+      "titel": "Kyffhäuser",
+      "prompt": "A vast stone cave hall deep inside the Kyffhäuser mountain, golden torchlight on carved pillars, two ravens perched high on the pillars; far in the background, small and in soft shadow, an old smooth round stone table with a long red beard growing through it and a crown resting on a cushion; the middle of the picture is calm and open. Plain smooth stone surfaces without any carvings, runes, symbols or inscriptions."
+    },
+    {
+      "id": "rheinfelsen",
+      "titel": "Rheinfelsen",
+      "prompt": "A rocky cliff high above the river Rhine at dusk, the Loreley rock, the wide river glittering below, castle ruins on distant hills, warm sunset sky, a golden comb lying on a flat rock."
+    }
+  ]
+}

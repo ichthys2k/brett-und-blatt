@@ -298,7 +298,7 @@ function ClassicBoard({
     {/* Unter den Karten: Sprechblasen an den Plätzen zeigen nach oben und verdecken die Zeile so nicht. */}
     {chatter?.host && (
       <div className="poker-host-line" role="status">
-        <span className="poker-host-name">Rübezahl:</span> <ChatText text={chatter.host} />
+        <span className="poker-host-name">{chatter.hostName ?? 'Rübezahl'}:</span> <ChatText text={chatter.host} />
       </div>
     )}
     {view.lastHand && !showLastHand && (
