@@ -1,12 +1,12 @@
 import { generalBots, type GameModule } from '@brett-und-blatt/engine';
-import { maexleBot } from './bots';
+import { maexleBot, maexleFigureBots } from './bots';
 import { meta } from './meta';
 import { applyMove, currentPlayers, legalMoves, playerView, result, sampleHidden, setup, type MaexleMove, type MaexleState } from './rules';
 import { describeMove } from './describe';
 
 export type { Announcement, MaexleMove, MaexleState, MaexleValue, Phase, Reveal } from './rules';
 export { MAEXLE, RANKING, isDouble, isIn, lastAnnouncement, rankOf, valueOf, valuesAbove } from './rules';
-export { PROBABILITY, chanceAtLeast } from './bots';
+export { MAEXLE_FIGURE_STYLES, PROBABILITY, announceStrength, chanceAtLeast, type MaexleFigureStyle } from './bots';
 
 export const gameModule: GameModule<MaexleState, MaexleMove> = {
   info: meta,
@@ -69,5 +69,5 @@ export const gameModule: GameModule<MaexleState, MaexleMove> = {
   describeMove,
   result,
   sampleHidden,
-  bots: [maexleBot, ...generalBots<MaexleState, MaexleMove, MaexleState>()],
+  bots: [maexleBot, ...maexleFigureBots, ...generalBots<MaexleState, MaexleMove, MaexleState>()],
 };

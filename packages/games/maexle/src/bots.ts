@@ -82,17 +82,28 @@ function doubtChance(rank: number): number {
   return Math.max(0.2, Math.min(0.9, 1 - chanceAtLeast(rank)));
 }
 
-function chooseAnnouncement(view: MaexleState, rng: Rng, level: BotLevel): MaexleMove {
+/**
+ * Figur des Märchenstammtischs (#1069, F4): wie sie ansagt (`inflate`, `lieNear`, ersetzen den Stil der Stufe) und wie
+ * gern sie anzweifelt (`doubt`: Zuschlag auf den Wert des Anzweifelns, in Leben; positiv = misstrauisch).
+ */
+export interface MaexleFigureStyle {
+  inflate: number;
+  lieNear: number;
+  doubt: number;
+}
+
+function chooseAnnouncement(view: MaexleState, rng: Rng, level: BotLevel, figure?: MaexleFigureStyle): MaexleMove {
   const previous = view.history.length > 0 ? rankOf(view.history[view.history.length - 1]!.value) : -1;
   const rolled = view.dice ? rankOf(valueOf(view.dice)) : 0;
-  const style: Style =
-    level === 'hard'
+  const style: Style = figure
+    ? { inflate: figure.inflate, lieNear: figure.lieNear }
+    : level === 'hard'
       ? { inflate: rng.next() * 0.15, lieNear: 0.55 + rng.next() * 0.35 }
       : level === 'medium'
         ? TYPICAL
         : { inflate: 0, lieNear: 0 };
   let rank: number;
-  if (level === 'easy' && rolled <= previous) {
+  if (!figure && level === 'easy' && rolled <= previous) {
     // Der leichte Bot lügt auffällig: gleich ein großer Sprung.
     rank = Math.min(TOP, previous + 2 + rng.int(4));
   } else {
@@ -104,7 +115,7 @@ function chooseAnnouncement(view: MaexleState, rng: Rng, level: BotLevel): Maexl
   return { type: 'announce', value: RANKING[Math.max(rank, previous + 1)]! };
 }
 
-function chooseResponse(view: MaexleState, rng: Rng, level: BotLevel): MaexleMove {
+function chooseResponse(view: MaexleState, rng: Rng, level: BotLevel, figure?: MaexleFigureStyle): MaexleMove {
   const last = view.history[view.history.length - 1] as Announcement;
   const said = rankOf(last.value);
   const isMaexle = last.value === MAEXLE;
@@ -125,7 +136,7 @@ function chooseResponse(view: MaexleState, rng: Rng, level: BotLevel): MaexleMov
   const alive = view.penalties.filter((_, s) => isIn(view, s)).length;
   const gain = 2 / Math.max(2, alive);
   const truth = truthAt(said);
-  const options: { move: MaexleMove; value: number }[] = [{ move: { type: 'doubt' }, value: (1 - truth) * gain - truth * doubtCost }];
+  const options: { move: MaexleMove; value: number }[] = [{ move: { type: 'doubt' }, value: (1 - truth) * gain - truth * doubtCost + (figure?.doubt ?? 0) }];
   if (isMaexle) options.push({ move: { type: 'believe' }, value: -1 });
   else {
     // Glauben: selbst würfeln und höher ansagen. Reicht der Wurf nicht, muss man lügen; der
@@ -165,3 +176,46 @@ export const maexleBot: BotDefinition<MaexleState, MaexleMove> = {
     return moves.some((m) => m.type === move.type) ? move : moves[0]!;
   },
 };
+
+/**
+ * Figuren des Märchenstammtischs beim Mäxle (#1069, F4): Spielweise aus Abschnitt 4 des Konzepts. Die Kennung
+ * `mst-<figur>` verbindet den Bot mit Porträt, Namen und Zeilen (`packages/ui/src/stammtisch`).
+ */
+export const MAEXLE_FIGURE_STYLES: Readonly<Record<string, { name: string; style: MaexleFigureStyle }>> = {
+  muenchhausen: { name: 'Baron Münchhausen', style: { inflate: 0.5, lieNear: 0.25, doubt: -0.05 } },
+  rotkaeppchen: { name: 'Rotkäppchen', style: { inflate: 0.1, lieNear: 0.8, doubt: 0.15 } },
+  wolf: { name: 'Der Wolf', style: { inflate: 0.3, lieNear: 0.45, doubt: 0.08 } },
+  rumpelstilzchen: { name: 'Rumpelstilzchen', style: { inflate: 0.05, lieNear: 0.9, doubt: 0.02 } },
+  schulz: { name: 'Herr Schulz', style: { inflate: 0.15, lieNear: 0.9, doubt: -0.15 } },
+  seehas: { name: 'Der Seehas', style: { inflate: 0, lieNear: 0.95, doubt: -0.05 } },
+  eulenspiegel: { name: 'Till Eulenspiegel', style: { inflate: 0.45, lieNear: 0.2, doubt: 0.1 } },
+  frauholle: { name: 'Frau Holle', style: { inflate: 0.1, lieNear: 0.85, doubt: -0.12 } },
+  kater: { name: 'Der gestiefelte Kater', style: { inflate: 0.35, lieNear: 0.5, doubt: 0.06 } },
+  mephisto: { name: 'Mephisto', style: { inflate: 0.3, lieNear: 0.35, doubt: 0.1 } },
+  faust: { name: 'Doktor Faust', style: { inflate: 0.15, lieNear: 0.7, doubt: 0 } },
+};
+
+export const maexleFigureBots: BotDefinition<MaexleState, MaexleMove>[] = Object.entries(MAEXLE_FIGURE_STYLES).map(([figure, { name, style }]) => ({
+  id: `mst-${figure}`,
+  name,
+  levels: ['easy', 'medium', 'hard'],
+  selectable: true,
+  chooseMove(ctx) {
+    const { view, seat, rng, level } = ctx;
+    const moves = legalMoves(view, seat);
+    if (view.phase === 'roll') return { type: 'roll' };
+    if (view.phase === 'announce') return chooseAnnouncement(view, rng, level, style);
+    const move = chooseResponse(view, rng, level === 'easy' ? 'medium' : level, style);
+    return moves.some((m) => m.type === move.type) ? move : moves[0]!;
+  },
+}));
+
+/**
+ * Stärke für die Marotten (#1069): Beim Ansagen weiß die Figur, ob ihr Wurf die Vorgabe schlägt – dann ist sie stark
+ * (sagt die Wahrheit), sonst muss sie flunkern. Sonst gibt es nichts zu verraten.
+ */
+export function announceStrength(view: MaexleState, seat: SeatId): number | null {
+  if (view.phase !== 'announce' || view.rolledBy !== seat || !view.dice) return null;
+  const previous = view.history.length > 0 ? rankOf(view.history[view.history.length - 1]!.value) : -1;
+  return rankOf(valueOf(view.dice)) > previous ? 0.85 : 0.15;
+}

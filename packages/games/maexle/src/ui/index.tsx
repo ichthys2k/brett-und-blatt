@@ -1,5 +1,6 @@
 import type { SeatId } from '@brett-und-blatt/engine';
-import { SeatRing, Die3D, useRollCounter, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { QuietStage, SeatRing, Die3D, useRollCounter, type BoardProps, type GameUi, type QuietTable } from '@brett-und-blatt/ui';
+import { announceStrength } from '../bots';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MAEXLE, RANKING, isDouble, isIn, lastAnnouncement, valueOf, type MaexleMove, type MaexleState, type Reveal } from '../rules';
 import './styles.css';
@@ -195,7 +196,135 @@ function useShake(active: boolean, onShake: () => void) {
   return { allowed, request };
 }
 
-function Board({ view, legalMoves, onMove, viewer, seatNames, events, hint, table, handOnly, display }: BoardProps<MaexleState, MaexleMove>) {
+/** Ergebnis der letzten Runde als Satz (für „Tippen zum Weiterwürfeln“). */
+function revealSentence(reveal: Reveal, names: string[], hero: SeatId | null): string {
+  const lives = reveal.amount === 1 ? 'ein Leben' : `${reveal.amount} Leben`;
+  const who = (seat: SeatId) => (seat === hero ? 'Du' : nameOf(names, seat));
+  const loses = reveal.loser === hero ? 'verlierst' : 'verliert';
+  if (reveal.believedMaexle) return `${who(reveal.loser)} ${reveal.loser === hero ? 'glaubst' : 'glaubt'} das Mäxle und ${loses} ${lives}.`;
+  const said = `${who(reveal.announcement.seat)}: ${valueLabel(reveal.announcement.value)}`;
+  const dice = reveal.dice ? ` – unter dem Becher ${valueLabel(valueOf(reveal.dice))}` : '';
+  return `${said}${dice}, ${reveal.truthful ? 'das stimmt' : 'gelogen'}! ${who(reveal.loser)} ${loses} ${lives}.`;
+}
+
+/**
+ * Ruhiger Tisch des Märchenstammtischs beim Mäxle (#1069, F4): die Figuren im Halbkreis, in der Mitte die Ansagen der
+ * Runde und der Becher, unten Würfeln, Ansage, Glauben und Anzweifeln. Rahmen und Menü kommen aus `QuietStage`.
+ */
+function QuietMaexle({ view, legalMoves, onMove, viewer, seatNames, events, hint, activeSeat, chatter, quiet: table }: BoardProps<MaexleState, MaexleMove> & { quiet: QuietTable }) {
+  const hero: SeatId | null = typeof viewer === 'number' ? viewer : null;
+  const last = lastAnnouncement(view);
+  const canRoll = legalMoves.some((m) => m.type === 'roll');
+  const announceValues = new Set(legalMoves.flatMap((m) => (m.type === 'announce' ? [m.value] : [])));
+  const blindValues = new Set(legalMoves.flatMap((m) => (m.type === 'passBlind' ? [m.value] : [])));
+  const canRespond = legalMoves.some((m) => m.type === 'doubt');
+  const [blindOpen, setBlindOpen] = useState(false);
+  useEffect(() => setBlindOpen(false), [view.history.length, view.round]);
+  const rollKey = useRollCounter(events);
+  const knowsDice = hero !== null && hero === view.rolledBy && view.dice !== null;
+  const holder = view.rolledBy !== null && view.phase !== 'roll' ? (view.turn === hero ? 'dir' : (table.figures[view.turn]?.name ?? nameOf(seatNames, view.turn))) : null;
+  const revealedDice = view.history.length === 0 && view.phase === 'roll' ? (view.lastReveal?.dice ?? null) : null;
+  const hearts = (seat: SeatId) => {
+    const lost = view.penalties[seat] ?? 0;
+    if (view.scoring === 'points') return `${lost} ${lost === 1 ? 'Strafpunkt' : 'Strafpunkte'}`;
+    return isIn(view, seat) ? '❤️'.repeat(view.limit - lost) + '🤍'.repeat(lost) : 'raus';
+  };
+  const others = view.penalties
+    .map((_, i) => ((hero ?? 0) + 1 + i) % view.penalties.length)
+    .filter((seat) => seat !== hero)
+    .map((seat) => ({ seat, status: hearts(seat), turn: activeSeat === seat && !table.dealPending, out: !isIn(view, seat) }));
+  const turnName = activeSeat !== null && activeSeat !== undefined && activeSeat !== hero ? (table.figures[activeSeat as SeatId]?.name ?? nameOf(seatNames, activeSeat as SeatId)) : null;
+  const hintKey = hint ? (hint.type === 'announce' || hint.type === 'passBlind' ? `${hint.type}:${hint.value}` : hint.type) : null;
+
+  const center = (
+    <div className="mx-quiet-center">
+      {view.history.length > 0 ? (
+        <ol className="mx-quiet-history" aria-label="Ansagen dieser Runde">
+          {view.history.map((entry, i) => (
+            <li key={i} className={i === view.history.length - 1 ? 'mx-quiet-current' : ''}>
+              {entry.seat === hero ? 'Du' : (table.figures[entry.seat]?.name ?? nameOf(seatNames, entry.seat))}: <strong>{valueLabel(entry.value)}</strong>
+              {entry.blind && <em> blind</em>}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="mx-quiet-help">Neue Runde: freie Ansage.</p>
+      )}
+      <Cup dice={knowsDice ? view.dice : null} canPeek={knowsDice} holder={holder} revealed={revealedDice} rollKey={rollKey} />
+    </div>
+  );
+
+  const actions = canRoll ? (
+    <button type="button" className={`mx-quiet-btn mx-quiet-primary ${hintKey === 'roll' ? 'mx-hint' : ''} bub-game-button bub-game-primary`} data-bub-autofocus="quiet-roll" onClick={() => onMove({ type: 'roll' })}>
+      🎲 Würfeln
+    </button>
+  ) : announceValues.size > 0 ? (
+    <div className="mx-quiet-pick">
+      <p className="mx-quiet-help">{last ? `Sag etwas Höheres an als ${valueLabel(last.value)}:` : 'Freie Ansage – was liegt unter dem Becher?'}</p>
+      <Ladder allowed={announceValues} label="Ansage wählen" onPick={(value) => onMove({ type: 'announce', value })} />
+    </div>
+  ) : canRespond && last ? (
+    <div className="mx-quiet-pick">
+      <p className="mx-quiet-help">
+        {table.figures[last.seat]?.name ?? nameOf(seatNames, last.seat)} sagt <strong>{valueLabel(last.value)}</strong>
+        {last.blind ? ' (blind)' : ''}
+      </p>
+      <div className="mx-quiet-row">
+        <button type="button" className={`mx-quiet-btn ${hintKey === 'believe' ? 'mx-hint' : ''} bub-game-button`} onClick={() => onMove({ type: 'believe' })}>
+          {last.value === MAEXLE ? `Glauben (−1 ${view.scoring === 'lives' ? '❤️' : 'Punkt'})` : '🙂 Glauben'}
+        </button>
+        <button type="button" className={`mx-quiet-btn mx-quiet-danger ${hintKey === 'doubt' ? 'mx-hint' : ''} bub-game-button bub-game-danger`} data-bub-autofocus="quiet-doubt" onClick={() => onMove({ type: 'doubt' })}>
+          🤨 Anzweifeln
+        </button>
+        {blindValues.size > 0 && (
+          <button type="button" className="mx-quiet-btn bub-game-button" aria-expanded={blindOpen} onClick={() => setBlindOpen((open) => !open)}>
+            🙈 Blind
+          </button>
+        )}
+      </div>
+      {blindOpen && <Ladder allowed={blindValues} label="Blind ansagen" onPick={(value) => onMove({ type: 'passBlind', value })} />}
+    </div>
+  ) : (
+    <span className="mx-quiet-wait">{turnName && !table.dealPending ? `${turnName} ist dran …` : ' '}</span>
+  );
+
+  return (
+    <QuietStage
+      label="Märchenstammtisch: Mäxle"
+      top={
+        <>
+          Runde <b>{view.round}</b> · {view.scoring === 'lives' ? `${view.limit} Leben` : `bis ${view.limit} Strafpunkte`}
+        </>
+      }
+      seats={others}
+      seatNames={seatNames}
+      chatter={chatter}
+      table={table}
+      center={center}
+      mine={<span className="mx-quiet-me">{hero !== null ? `${seatNames[hero] ?? 'Du'} · ${hearts(hero)}` : ''}</span>}
+      actions={actions}
+      dealResult={view.lastReveal ? revealSentence(view.lastReveal, seatNames, hero) : undefined}
+      dealLabel="Tippen zum Weiterwürfeln"
+      help={{
+        title: 'Rangfolge der Würfe',
+        content: (
+          <p className="mx-quiet-rank">
+            Niedrig nach hoch: 31, 32, 41, 42, 43, 51 … 65, dann die Pasche 11 bis 66, ganz oben das Mäxle (21). Höher als die
+            vorige Ansage musst du immer sagen – ob es stimmt, ist deine Sache.
+          </p>
+        ),
+      }}
+    />
+  );
+}
+
+function Board(props: BoardProps<MaexleState, MaexleMove>) {
+  // Märchenstammtisch (#1069, F4): ein Mensch allein mit Figuren bekommt den ruhigen Tisch.
+  if (props.chatter?.table) return <QuietMaexle {...props} quiet={props.chatter.table} />;
+  return <ClassicBoard {...props} />;
+}
+
+function ClassicBoard({ view, legalMoves, onMove, viewer, seatNames, events, hint, table, handOnly, display }: BoardProps<MaexleState, MaexleMove>) {
   const last = lastAnnouncement(view);
   const canRoll = legalMoves.some((m) => m.type === 'roll');
   const announceValues = new Set(legalMoves.flatMap((m) => (m.type === 'announce' ? [m.value] : [])));
@@ -325,6 +454,9 @@ function SeatSymbol({ seat, className = '' }: { seat: SeatId; className?: string
 
 export const gameUi: GameUi<MaexleState, MaexleMove> = {
   handView: true,
+  quietTable: true,
+  // Marotten (#1069, F4): Beim Ansagen verrät die Figur ab und zu, ob ihr Wurf reicht.
+  figureStrength: (view, seat) => announceStrength(view, seat),
   Board,
   seatsAround: true,
   SeatSymbol,

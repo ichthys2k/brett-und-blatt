@@ -1,5 +1,6 @@
 import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
 import { FIGURE_LINES, HOST_LINES } from './lines';
+import { MAEXLE_HOST_LINES, MAEXLE_LINES } from './lines-maexle';
 
 /**
  * Erzähler des Märchenstammtischs (#1069, F1): macht aus den öffentlichen Ereignissen eines Zugs die Sprechzeilen
@@ -18,7 +19,17 @@ export type ChatLineKind =
   | 'ausgeschieden'
   | 'blinds'
   | 'pause'
-  | 'sieg';
+  | 'sieg'
+  // Mäxle (F4): Ansage, Mäxle angesagt, glauben, anzweifeln, beim Lügen erwischt, ehrlich gewesen.
+  | 'ansage'
+  | 'maexle'
+  | 'glauben'
+  | 'zweifeln'
+  | 'erwischt'
+  | 'ehrlich';
+
+/** Spiele, in denen die Figuren sitzen können (#1069): Poker (F1), Mäxle (F4). */
+export type StammtischGame = 'poker' | 'maexle';
 
 /** Wie gesprächig der Tisch ist (Einstellung in `#/ton`). */
 export type Chattiness = 'chatty' | 'sometimes' | 'quiet';
@@ -44,13 +55,60 @@ export interface NarratorOptions {
   host?: string;
   /** Kakao beim Wirt (F3): solange `true`, reden die Figuren öfter. */
   boosted?: () => boolean;
+  /** Welches Spiel (Standard Poker): bestimmt Zeilen und Ereignisse. */
+  game?: StammtischGame;
+}
+
+/** Zeilen der Figuren und des Gastgebers je Spiel. */
+const LINES: Record<StammtischGame, { figures: typeof FIGURE_LINES; host: typeof HOST_LINES }> = {
+  poker: { figures: FIGURE_LINES, host: HOST_LINES },
+  maexle: { figures: MAEXLE_LINES, host: MAEXLE_HOST_LINES },
+};
+
+/** Spiel zur Spiel-Kennung, `null` für Spiele ohne Figuren-Zeilen. */
+export function stammtischGame(gameId: string): StammtischGame | null {
+  return gameId === 'poker' || gameId === 'maexle' ? gameId : null;
+}
+
+/** Das Ereignis, nach dem am ruhigen Tisch eine Pause kommt (Ende einer Hand bzw. Runde). */
+export const ROUND_END_EVENT: Record<StammtischGame, string> = { poker: 'handEnd', maexle: 'revealed' };
+
+/**
+ * Wer schied mit diesen Ereignissen aus, und wer hat ihn hinausgeworfen (F3: Lieblingsstück)? Poker: die Gewinner der
+ * Hand, in der er ausschied; Mäxle: der Gegenspieler beim Aufdecken.
+ */
+export function eliminations(game: StammtischGame, events: readonly GameEvent[], lastWinners: SeatId[] = []): { out: SeatId[]; by: SeatId[]; winners: SeatId[] } {
+  const out: SeatId[] = [];
+  let by: SeatId[] = [];
+  let winners = lastWinners;
+  for (const event of events) {
+    if (game === 'poker') {
+      if (event.type === 'handEnd') winners = Array.isArray(event.winners) ? (event.winners as SeatId[]) : [];
+      if (event.type === 'eliminated') {
+        out.push(...(Array.isArray(event.seats) ? (event.seats as SeatId[]) : []));
+        by = winners;
+      }
+    } else if (game === 'maexle') {
+      if (event.type === 'revealed') {
+        const loser = event.loser as SeatId;
+        const announcer = (event.announcement as { seat: SeatId } | undefined)?.seat;
+        const challenger = event.challenger as SeatId;
+        winners = [loser === challenger ? announcer! : challenger].filter((s) => s !== undefined);
+      }
+      if (event.type === 'out' && typeof event.seat === 'number') {
+        out.push(event.seat as SeatId);
+        by = winners;
+      }
+    }
+  }
+  return { out, by, winners };
 }
 
 /** Wahrscheinlichkeit, dass eine Figur auf einen gewöhnlichen Zug reagiert. Große Anlässe kommen immer. */
 const CHANCE: Record<Chattiness, number> = { chatty: 0.55, sometimes: 0.22, quiet: 0 };
 /** Nach einem Kakao beim Wirt (F3). */
 const BOOSTED: Record<Chattiness, number> = { chatty: 0.75, sometimes: 0.5, quiet: 0 };
-const BIG: ReadonlySet<ChatLineKind> = new Set(['begruessung', 'allIn', 'gewinnt', 'verliert', 'ausgeschieden', 'blinds', 'sieg']);
+const BIG: ReadonlySet<ChatLineKind> = new Set(['begruessung', 'allIn', 'gewinnt', 'verliert', 'ausgeschieden', 'blinds', 'sieg', 'maexle', 'erwischt', 'ehrlich']);
 /** So viele zuletzt gesagte Zeilen je Figur werden nicht wiederholt. */
 const MEMORY = 20;
 
@@ -62,13 +120,15 @@ export function figureOfBot(botId: string | undefined | null): string | null {
 export function createNarrator(options: NarratorOptions) {
   const random = options.random ?? Math.random;
   const host = options.host ?? 'ruebezahl';
+  const game = options.game ?? 'poker';
+  const lines = LINES[game];
   const recent = new Map<string, string[]>();
   let greeted = false;
   /** Plätze, die in der laufenden Hand Chips gesetzt haben (für „verliert“). */
   let committed = new Set<SeatId>();
 
   const pick = (figure: string, kind: ChatLineKind, fill: Record<string, string> = {}): string | null => {
-    const pool = (figure === host ? HOST_LINES[kind] : FIGURE_LINES[figure]?.[kind]) ?? [];
+    const pool = (figure === host ? lines.host[kind] : lines.figures[figure]?.[kind]) ?? [];
     if (pool.length === 0) return null;
     const used = recent.get(figure) ?? [];
     const fresh = pool.filter((line) => !used.includes(line));
@@ -152,6 +212,27 @@ export function createNarrator(options: NarratorOptions) {
             }
             break;
           }
+          // Mäxle (F4).
+          case 'announced':
+            if (seat !== undefined) say(seat, event.value === 21 ? 'maexle' : 'ansage');
+            break;
+          case 'believed':
+            if (seat !== undefined && game === 'maexle') say(seat, 'glauben');
+            break;
+          case 'doubted':
+            if (seat !== undefined) say(seat, 'zweifeln');
+            break;
+          case 'revealed': {
+            const announcer = (event.announcement as { seat?: SeatId } | undefined)?.seat;
+            if (event.dice && announcer !== undefined) say(announcer, event.truthful ? 'ehrlich' : 'erwischt');
+            break;
+          }
+          case 'out':
+            if (seat !== undefined) {
+              say(seat, 'ausgeschieden');
+              hostSays('ausgeschieden', { name: options.names[seat] ?? '' });
+            }
+            break;
           case 'eliminated': {
             const seats = Array.isArray(event.seats) ? (event.seats as SeatId[]) : [];
             for (const gone of seats) {
