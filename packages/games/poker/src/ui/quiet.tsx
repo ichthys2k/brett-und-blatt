@@ -84,7 +84,7 @@ export function QuietTableBoard({ view, legalMoves, onMove, activeSeat, viewer, 
     : '';
 
   return (
-    <div className="poker-quiet" role="region" aria-label="Märchenstammtisch" data-room={table.room?.id} style={table.room?.image ? { ['--poker-quiet-room' as string]: `url("${table.room.image}")` } : undefined}>
+    <div className="poker-quiet" role="region" aria-label="Märchenstammtisch" data-room={table.room?.image ? table.room.id : undefined} style={table.room?.image ? { ['--poker-quiet-room' as string]: `url("${table.room.image}")` } : undefined}>
       <div className="poker-quiet-top">
         <span>
           Hand <b>{view.handNumber}</b>/{view.maxHands} · Blinds <b>{view.smallBlind}/{view.bigBlind}</b>

@@ -337,7 +337,8 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
       settings: { chatter: chattiness, voices, autoDeal },
       room: {
         id: room,
-        image: room === 'keller' ? undefined : roomImage(room),
+        // Der Startraum (Gewölbekeller) zeigt das Märchenwald-Bild, damit der Tisch von Anfang an einen Hintergrund hat.
+        image: roomImage(room === 'keller' ? 'maerchenwald' : room),
         rooms: ROOMS.map((r) => ({ id: r.id, name: r.name, unlocked: unlockedRooms(wins).includes(r.id) })),
         choose: (id: string) => {
           saveStammtischRoom(id);

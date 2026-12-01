@@ -79,7 +79,7 @@ export function QuietStage({
   }, [table]);
 
   return (
-    <div className="bub-quiet" role="region" aria-label={label} data-room={table.room?.id} style={table.room?.image ? { ['--bub-quiet-room' as string]: `url("${table.room.image}")` } : undefined}>
+    <div className="bub-quiet" role="region" aria-label={label} data-room={table.room?.image ? table.room.id : undefined} style={table.room?.image ? { ['--bub-quiet-room' as string]: `url("${table.room.image}")` } : undefined}>
       <div className="bub-quiet-top">
         <span>{top}</span>
         <span className="bub-quiet-grow" />
