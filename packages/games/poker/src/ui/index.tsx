@@ -4,6 +4,7 @@ import { handStrength } from '../bots';
 import { useEffect, useState, type ReactNode } from 'react';
 import { bestFive, describeValue } from '../eval';
 import { currentPots, isLegal, raiseBounds, totalPot, type ChipTheme, type PokerMove, type PokerView } from '../rules';
+import { ChipStack } from './chips';
 import { QuietTableBoard } from './quiet';
 import { HAND_RANKINGS } from './rankings';
 import './styles.css';
@@ -205,8 +206,9 @@ function ClassicBoard({
         )}
         {/* Einsatz-Blase vor dem Platz */}
         {s.streetBet > 0 && (
-          <div className="poker-bet-bubble">
-            {s.streetBet} {unit.icon}
+          <div className="poker-seat-bet" aria-label={`Einsatz ${s.streetBet}`}>
+            <ChipStack amount={s.streetBet} />
+            <span>{s.streetBet}</span>
           </div>
         )}
 
@@ -243,8 +245,9 @@ function ClassicBoard({
             {isBb && <span className="poker-role-badge poker-role-bb" title="Big Blind">BB</span>}
             <span className="truncate font-semibold">{name}</span>
           </div>
-          <div className="text-[11px] text-amber-300 font-semibold">
-            {s.chips} {unit.icon}
+          <div className="poker-seat-stack text-[11px] text-amber-300 font-semibold">
+            <ChipStack amount={s.chips} />
+            <span>{s.chips}</span>
           </div>
           {s.status === 'waiting' && (
             <span className="mt-0.5 rounded bg-emerald-500/25 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-200">
@@ -273,7 +276,8 @@ function ClassicBoard({
   const centerContent = (
   <div className="poker-center">
     <div className="poker-pot-pill" aria-live="polite">
-      Pot: {potTotal} {unit.icon}
+      <ChipStack amount={potTotal} size="lg" />
+      <span>Pot: {potTotal} {unit.icon}</span>
     </div>
     {pots.length > 1 && (
       <div className="poker-sidepots">
