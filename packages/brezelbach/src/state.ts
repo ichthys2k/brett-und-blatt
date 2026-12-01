@@ -1551,6 +1551,16 @@ export function foolRule(now: number): (typeof FOOL_RULES)[number] | null {
 export const foolRuleIs = (now: number, id: string): boolean => foolRule(now)?.id === id;
 
 /** Ausgaben von Brezeln für Feste (Bestellungen, Festzelt): zählt als „ausgegeben“. Zu wenig Vorrat: `null`. */
+/**
+ * Kakao beim Wirt des Märchenstammtischs (#1069, F3): kostet fünf Minuten der eigenen Produktion, mindestens 50 Brezeln.
+ */
+export const cocoaCost = (state: BrezelbachState): number => Math.max(50, Math.round(production(state) * 300));
+
+/** Bezahlt den Kakao; `null`, wenn die Brezeln nicht reichen. */
+export function buyCocoa(state: BrezelbachState, deviceId: string): BrezelbachState | null {
+  return spendPretzels(state, deviceId, cocoaCost(state));
+}
+
 function spendPretzels(state: BrezelbachState, deviceId: string, amount: number): BrezelbachState | null {
   if (balance(state) < amount) return null;
   const { next, ledger } = withLedger(state, deviceId);

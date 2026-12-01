@@ -26,6 +26,8 @@ import { ConsoleCrest } from './ConsoleCrest';
 import { ACHIEVEMENTS, CRIB_FIGURES, RESIDENTS, TREATS, stampOverview } from '@brett-und-blatt/brezelbach';
 import { loadBrezelbach } from '../../lib/brezelbachStore';
 import { festAlbumItems } from '../../lib/brezelbachAlbum';
+import { stammtischAlbumItems } from '../../lib/stammtischAlbum';
+import { ALBUM_CHAPTER_STAMMTISCH } from '@brett-und-blatt/ui';
 
 /** Album-Kapitel der Bewohner von Brezelbach (#836). */
 const BREZELBACH_CHAPTER = 'brezelbach';
@@ -251,8 +253,8 @@ export function ConsoleAlbum() {
     <KnsSection title={`📖 ${t('album.title')}`} hint={t('album.intro')}>
       <div className="kns-tournament-list">
         <KnsList>
-          {[...ALBUM_GAMES, BREZELBACH_CHAPTER].map((id) => {
-            const info = id === BREZELBACH_CHAPTER ? { emoji: '🥨', name: 'Brezelbach' } : findGame(id);
+          {[...ALBUM_GAMES, BREZELBACH_CHAPTER, ALBUM_CHAPTER_STAMMTISCH].map((id) => {
+            const info = id === BREZELBACH_CHAPTER ? { emoji: '🥨', name: 'Brezelbach' } : id === ALBUM_CHAPTER_STAMMTISCH ? { emoji: '🕯️', name: 'Märchenstammtisch' } : findGame(id);
             const chapter = album[id];
             const found = foundCount(album, id);
             return (
@@ -278,7 +280,9 @@ function AlbumChapter({ gameId, album, onClose }: { gameId: string; album: Album
   useEffect(() => {
     let cancelled = false;
     // Brezelbach (#836) ist kein Spiel: seine Bewohner stehen im Logikpaket.
-    if (gameId === BREZELBACH_CHAPTER) setItems([...RESIDENTS.map((r) => ({ id: r.id, label: r.name, icon: r.emoji, group: 'Bewohner' })), ...TREATS.map((t) => ({ id: t.id, label: t.name, icon: t.emoji, group: 'Weihnachtsgebäck' })), ...CRIB_FIGURES.map((f) => ({ id: f.id, label: f.name, icon: f.emoji, group: 'Krippenfiguren' })), ...festAlbumItems()]);
+    // Märchenstammtisch (#1069, F3): Lieblingsstücke der Figuren, kein eigenes Spiel.
+    if (gameId === ALBUM_CHAPTER_STAMMTISCH) setItems(stammtischAlbumItems());
+    else if (gameId === BREZELBACH_CHAPTER) setItems([...RESIDENTS.map((r) => ({ id: r.id, label: r.name, icon: r.emoji, group: 'Bewohner' })), ...TREATS.map((t) => ({ id: t.id, label: t.name, icon: t.emoji, group: 'Weihnachtsgebäck' })), ...CRIB_FIGURES.map((f) => ({ id: f.id, label: f.name, icon: f.emoji, group: 'Krippenfiguren' })), ...festAlbumItems()]);
     else
       void loadGame(gameId).then((game) => {
         if (!cancelled) setItems(game.ui.album?.catalog() ?? []);
@@ -291,7 +295,7 @@ function AlbumChapter({ gameId, album, onClose }: { gameId: string; album: Album
   const groups = new Map<string, AlbumItem[]>();
   for (const item of items ?? []) groups.set(item.group ?? '', [...(groups.get(item.group ?? '') ?? []), item]);
   return (
-    <KnsDialog title={`📖 ${gameId === BREZELBACH_CHAPTER ? 'Brezelbach' : (findGame(gameId)?.name ?? gameId)}`} size="l" onClose={onClose}>
+    <KnsDialog title={`📖 ${gameId === BREZELBACH_CHAPTER ? 'Brezelbach' : gameId === ALBUM_CHAPTER_STAMMTISCH ? 'Märchenstammtisch' : (findGame(gameId)?.name ?? gameId)}`} size="l" onClose={onClose}>
       {!items ? (
         <ConsoleLoading title={t('album.loading')} />
       ) : (
@@ -303,8 +307,8 @@ function AlbumChapter({ gameId, album, onClose }: { gameId: string; album: Album
                 {list.map((item) => {
                   const at = chapter?.found[item.id];
                   return at ? (
-                    <li key={item.id} className="kns-album-item kns-album-found" title={`${item.label} · ${day(at)}`}>
-                      {item.icon && <span aria-hidden="true">{item.icon}</span>}
+                    <li key={item.id} className={`kns-album-item kns-album-found ${item.image ? 'kns-album-pictured' : ''}`} title={`${item.label}${item.text ? ` – ${item.text}` : ''} · ${day(at)}`}>
+                      {item.image ? <img src={item.image} alt="" loading="lazy" /> : item.icon && <span aria-hidden="true">{item.icon}</span>}
                       <span>{item.label}</span>
                     </li>
                   ) : (

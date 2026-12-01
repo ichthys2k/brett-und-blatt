@@ -3716,3 +3716,18 @@
 :root[data-shell='console'] .kns-pack-window > :last-child {
   flex: 1 1 8rem;
 }
+
+/* Album-Einträge mit gemaltem Bild (Märchenstammtisch, #1069 F3). */
+:root[data-shell='console'] .kns-album-item.kns-album-pictured {
+  flex-direction: column;
+  justify-content: flex-start;
+  text-align: center;
+}
+
+:root[data-shell='console'] .kns-album-item.kns-album-pictured img {
+  width: 100%;
+  max-width: calc(20 * var(--kns-u));
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--kns-radius);
+}

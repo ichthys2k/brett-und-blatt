@@ -63,3 +63,21 @@ describe('Märchenstammtisch – Figuren-Bots', () => {
     expect(aggressive('mst-muenchhausen')).toBeGreaterThan(aggressive('mst-schulz'));
   });
 });
+
+describe('Märchenstammtisch – Handstärke für Marotten (F3)', () => {
+  test('liegt zwischen 0 und 1 und unterscheidet starke von schwachen Starthänden', async () => {
+    const { handStrength } = await import('../src/bots');
+    const state = gameModule.setup(3, resolveOptions(gameModule, {}), 'staerke');
+    const seat = gameModule.currentPlayers(state)[0] as SeatId;
+    const view = gameModule.playerView(state, seat);
+    const value = handStrength(view, seat, Rng.fromSeed('x'));
+    expect(value).not.toBeNull();
+    expect(value!).toBeGreaterThanOrEqual(0);
+    expect(value!).toBeLessThanOrEqual(1);
+    const me = view.seats[seat]!;
+    const aces = { ...view, seats: view.seats.map((s) => (s.seat === seat ? { ...me, holeCards: ['S1.1', 'H1.1'] as typeof me.holeCards } : s)) };
+    const trash = { ...view, seats: view.seats.map((s) => (s.seat === seat ? { ...me, holeCards: ['S2.1', 'H7.1'] as typeof me.holeCards } : s)) };
+    expect(handStrength(aces, seat, Rng.fromSeed('x'))!).toBeGreaterThan(0.9);
+    expect(handStrength(trash, seat, Rng.fromSeed('x'))!).toBeLessThan(0.2);
+  });
+});

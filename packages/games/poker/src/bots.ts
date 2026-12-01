@@ -120,6 +120,21 @@ function estimateEquity(
   return equitySum / samples;
 }
 
+/**
+ * Stärke der eigenen Hand zwischen 0 und 1 (Märchenstammtisch, Marotten #1069 F3): vor dem Flop aus der Chen-Wertung
+ * (7 ≈ Durchschnitt), danach aus der Gewinnchance im Verhältnis zum fairen Anteil gegen die aktiven Gegner.
+ * Liest nur die Sicht des Platzes selbst; `null`, wenn der Platz keine Karten hält.
+ */
+export function handStrength(view: PokerView, seat: SeatId, rng: Rng): number | null {
+  const me = view.seats[seat];
+  if (!me || me.holeCards.length < 2 || !me.inHand || me.folded) return null;
+  const clamp = (n: number) => Math.max(0, Math.min(1, n));
+  if (view.board.length === 0) return clamp((chenScore(me.holeCards[0]!, me.holeCards[1]!) - 3) / 8);
+  const opponents = view.seats.filter((s) => s.seat !== seat && s.inHand && !s.folded).length;
+  const equity = estimateEquity(me.holeCards, view.board, opponents, 120, 0, rng);
+  return clamp((equity * (opponents + 1)) / 2);
+}
+
 function chooseRaiseMove(view: PokerView, seat: SeatId, fractionOfPot: number): PokerMove | null {
   const bounds = raiseBounds(view, seat);
   if (!bounds.canRaise) return null;

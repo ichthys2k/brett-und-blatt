@@ -1,5 +1,6 @@
-import type { CardId, SeatId } from '@brett-und-blatt/engine';
-import { PlayingCard, SEAT_RING_POKER_MIN_WIDTH, SEAT_RING_WIDE_MAX_SEATS, SeatRing, seatRingFits, seatRingPosition, useElementSize, type BoardProps, type DeckStyle, type GameUi } from '@brett-und-blatt/ui';
+import { Rng, type CardId, type SeatId } from '@brett-und-blatt/engine';
+import { ChatText, PlayingCard, SEAT_RING_POKER_MIN_WIDTH, SEAT_RING_WIDE_MAX_SEATS, SeatRing, seatRingFits, seatRingPosition, useElementSize, type BoardProps, type DeckStyle, type GameUi } from '@brett-und-blatt/ui';
+import { handStrength } from '../bots';
 import { useEffect, useState, type ReactNode } from 'react';
 import { bestFive, describeValue } from '../eval';
 import { currentPots, isLegal, raiseBounds, totalPot, type ChipTheme, type PokerMove, type PokerView } from '../rules';
@@ -199,7 +200,7 @@ function ClassicBoard({
         {/* Märchenstammtisch (#1069): Sprechblase der Figur */}
         {chatter?.seats[s.seat] && (
           <div className={`poker-speech poker-speech-${speechSide(s.seat)}`} role="status">
-            {chatter.seats[s.seat]}
+            <ChatText text={chatter.seats[s.seat]!} />
           </div>
         )}
         {/* Einsatz-Blase vor dem Platz */}
@@ -297,7 +298,7 @@ function ClassicBoard({
     {/* Unter den Karten: Sprechblasen an den Plätzen zeigen nach oben und verdecken die Zeile so nicht. */}
     {chatter?.host && (
       <div className="poker-host-line" role="status">
-        <span className="poker-host-name">Rübezahl:</span> {chatter.host}
+        <span className="poker-host-name">Rübezahl:</span> <ChatText text={chatter.host} />
       </div>
     )}
     {view.lastHand && !showLastHand && (
@@ -688,6 +689,8 @@ function SeatSymbol({ seat, className = '' }: { seat: SeatId; className?: string
 export const gameUi: GameUi<PokerView, PokerMove> = {
   seatsOnBoard: true,
   quietTable: true,
+  // Marotten der Figuren (#1069, F3): fester Zufall je Hand und Straße, damit die Stärke beim Neuzeichnen gleich bleibt.
+  figureStrength: (view, seat) => handStrength(view, seat, Rng.fromSeed(`staerke-${view.handNumber}-${view.street}-${seat}`)),
   Board,
   SeatSymbol,
   sounds: {
