@@ -15,5 +15,11 @@ describe('Kompendium-Katalog auf dem Server', () => {
     }
     expect(new Set(kompendiumKatalog.questions.map((q) => q.id)).size).toBe(kompendiumKatalog.questions.length);
     expect(new Set(kompendiumKatalog.questions.map((q) => q.guid)).size).toBe(kompendiumKatalog.questions.length);
+    for (const q of kompendiumKatalog.questions) {
+      expect(q.grade).toBeGreaterThanOrEqual(3);
+      expect(q.grade).toBeLessThanOrEqual(7);
+      expect(q.level).toBeGreaterThanOrEqual(1);
+      expect(q.level).toBeLessThanOrEqual(5);
+    }
   });
 });

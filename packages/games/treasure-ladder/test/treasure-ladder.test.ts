@@ -1,7 +1,13 @@
-import { computeBotMove, resolveOptions, type BotLevel, type Options } from '@brett-und-blatt/engine';
+import { bibleQuizFromText, compendiumCatalogFromTexts, computeBotMove, resolveOptions, type BotLevel, type Options } from '@brett-und-blatt/engine';
 import { gameContractChecks, sampleLearnOptions } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it } from 'vitest';
 import fragenText from '../../../../content/bibelquiz/fragen.txt';
+import orteText from '../../../../content/kompendium/orte.txt';
+import geschichteText from '../../../../content/kompendium/geschichte.txt';
+import naturText from '../../../../content/kompendium/natur.txt';
+import kunstText from '../../../../content/kompendium/kunst.txt';
+import sportText from '../../../../content/kompendium/sport.txt';
+import alltagText from '../../../../content/kompendium/alltag.txt';
 import {
   PRIZES,
   STAGES,
@@ -10,17 +16,25 @@ import {
   ladderCatalog,
   levelOfStage,
   parseBiblePack,
+  parseCompendiumPack,
   prizeBefore,
   setLadderCatalog,
   solutionOf,
   type LadderMove,
   type LadderState,
 } from '../src';
-import { bibleQuizFromText } from '@brett-und-blatt/engine';
 
 const fragen = bibleQuizFromText(fragenText, 'bibelquiz/fragen');
+const kompendium = compendiumCatalogFromTexts([
+  { path: 'kompendium/orte', text: orteText },
+  { path: 'kompendium/geschichte', text: geschichteText },
+  { path: 'kompendium/natur', text: naturText },
+  { path: 'kompendium/kunst', text: kunstText },
+  { path: 'kompendium/sport', text: sportText },
+  { path: 'kompendium/alltag', text: alltagText },
+]);
 
-setLadderCatalog(parseBiblePack(fragen));
+setLadderCatalog([...parseBiblePack(fragen), ...parseCompendiumPack(kompendium)]);
 
 const start = (options: Options = {}, seed = 'leiter') => gameModule.setup(1, resolveOptions(gameModule, options), seed);
 const move = (state: LadderState, m: LadderMove) => gameModule.applyMove(state, 0, m).state;
@@ -36,7 +50,7 @@ function climb(n: number, options: Options = {}): LadderState {
 
 describe('Schatzleiter – Fragen', () => {
   it('liest das Bibel-Paket mit Klassen 1–5 und genug Fragen je Klasse', () => {
-    const katalog = ladderCatalog();
+    const katalog = ladderCatalog().filter((q) => q.pack === 'bibel');
     expect(katalog.length).toBe(fragen.length);
     for (const level of [1, 2, 3, 4, 5]) expect(katalog.filter((q) => q.level === level).length).toBeGreaterThanOrEqual(4);
     for (const q of katalog) {
@@ -176,7 +190,89 @@ describe('Schatzleiter – Bot', () => {
   });
 });
 
-for (const check of gameContractChecks(gameModule, { extraOptionSets: [sampleLearnOptions('choice', 24)] })) it(check.name, check.run);
+describe('Paket „Allgemeinwissen“ und Klassenstufe (#1092)', () => {
+  it('liest das Kompendium-Paket mit Stufen 1–5 und Klassenstufen 3–7; Bibel bleibt Standard', () => {
+    const comp = ladderCatalog().filter((q) => q.pack === 'kompendium');
+    expect(comp.length).toBe(kompendium.length);
+    for (const q of comp) {
+      expect(q.id).toMatch(/^kompendium:/);
+      expect(q.grade).toBeGreaterThanOrEqual(3);
+      expect(q.grade).toBeLessThanOrEqual(7);
+      expect(q.emojis).toBeUndefined();
+      expect(new Set(q.options).size).toBe(4);
+    }
+    expect(() => parseCompendiumPack([])).toThrow(/ohne Fragen/);
+    expect(() => parseCompendiumPack([{ ...kompendium[0], options: ['a', 'a', 'b', 'c'] }])).toThrow(/doppelte Antworten/);
+
+    const bibel = start({}, 'standard-bibel');
+    expect(bibel.pack).toBe('bibel');
+    expect(bibel.maxGrade).toBeNull();
+    expect(bibel.planned.every((id) => id.startsWith('bibel:'))).toBe(true);
+
+    const allgemein = start({ pack: 'kompendium' }, 'allgemein-alle');
+    expect(allgemein.pack).toBe('kompendium');
+    expect(allgemein.maxGrade).toBeNull();
+    expect(allgemein.planned.every((id) => id.startsWith('kompendium:'))).toBe(true);
+    allgemein.planned.forEach((id, index) => {
+      expect(ladderCatalog().find((q) => q.id === id)?.level).toBe(levelOfStage(index + 1));
+    });
+  });
+
+  it('filtert im Paket „Allgemeinwissen“ auf grade <= gewählt', () => {
+    for (const grade of [3, 4, 5, 6, 7]) {
+      const state = start({ pack: 'kompendium', klasse: String(grade) }, `komp-k${grade}`);
+      expect(state.maxGrade).toBe(grade);
+      expect(state.planned).toHaveLength(STAGES);
+      for (const id of state.planned) {
+        const raw = ladderCatalog().find((q) => q.id === id)!;
+        expect(raw.pack).toBe('kompendium');
+        expect(raw.grade, `Klasse ${grade}, Frage ${id}`).toBeLessThanOrEqual(grade);
+      }
+    }
+  });
+
+  it('füllt aus der nächsthöheren Klassenstufe auf, wenn weniger als 15 Fragen bis zur gewählten Klasse vorliegen', () => {
+    const original = ladderCatalog();
+    try {
+      const bibel = original.filter((q) => q.pack === 'bibel');
+      const comp = original.filter((q) => q.pack === 'kompendium');
+      // Nur 5 Fragen aus Klasse 3 behalten, Rest ab Klasse 4.
+      const k3 = comp.filter((q) => q.grade === 3).slice(0, 5);
+      const rest = comp.filter((q) => (q.grade ?? 0) >= 4);
+      setLadderCatalog([...bibel, ...k3, ...rest]);
+      const state = start({ pack: 'kompendium', klasse: '3' }, 'komp-auffuellen');
+      expect(state.planned).toHaveLength(STAGES);
+      const grades = state.planned.map((id) => ladderCatalog().find((q) => q.id === id)!.grade!);
+      expect(Math.max(...grades)).toBe(4);
+    } finally {
+      setLadderCatalog(original);
+    }
+  });
+
+  it('bleibt für jede Kombination aus Klassenstufe und Variante spielbar', () => {
+    for (const klasse of ['alle', '3', '4', '5', '6', '7'] as const) {
+      for (const variant of ['classic', 'risk'] as const) {
+        const state = climb(14, { pack: 'kompendium', klasse, variant });
+        const won = move(right(state), { type: 'next' });
+        expect(won.outcome).toBe('won');
+        expect(won.winnings).toBe(1_000_000);
+      }
+    }
+  });
+
+  it('liefert bei gleichem Seed und gleicher Klassenstufe dieselbe Leiter', () => {
+    const a = start({ pack: 'kompendium', klasse: '4', variant: 'risk' }, 'deterministisch');
+    const b = start({ pack: 'kompendium', klasse: '4', variant: 'risk' }, 'deterministisch');
+    expect(a.planned).toEqual(b.planned);
+    expect(a.spares).toEqual(b.spares);
+    expect(a.question).toEqual(b.question);
+  });
+});
+
+for (const check of gameContractChecks(gameModule, {
+  extraOptionSets: [{ pack: 'kompendium', klasse: '3' }, { pack: 'kompendium', variant: 'risk' }, sampleLearnOptions('choice', 24)],
+}))
+  it(check.name, check.run);
 
 describe('Eigener Lernstoff (#793)', () => {
   const own = sampleLearnOptions('choice', 24);
