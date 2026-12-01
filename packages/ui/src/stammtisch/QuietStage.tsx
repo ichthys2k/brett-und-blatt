@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { BoardProps, QuietTable } from '../types';
 import { ChatText } from './ChatText';
 import { QuietExtras } from './QuietExtras';
+import { useLatestBubble } from './useLatestBubble';
 
 type Chatter = NonNullable<BoardProps<unknown, unknown>['chatter']>;
 
@@ -60,6 +61,9 @@ export function QuietStage({
 }) {
   const [panel, setPanel] = useState<'menu' | 'help' | null>(null);
 
+  // Es steht immer nur die jüngste Sprechblase da, damit sich Nachbarn nicht überdecken.
+  const bubbleSeat = useLatestBubble(chatter?.seats);
+
   // Leertaste oder Eingabe spielt nach der Pause weiter.
   useEffect(() => {
     if (!table.dealPending) return;
@@ -103,7 +107,7 @@ export function QuietStage({
             const figure = table.figures[s.seat];
             const name = figure?.name ?? seatNames[s.seat] ?? `Platz ${s.seat + 1}`;
             const edge = seats.length > 1 && i === 0 ? 'start' : seats.length > 1 && i === seats.length - 1 ? 'end' : 'mid';
-            const said = chatter?.seats[s.seat];
+            const said = bubbleSeat === s.seat ? chatter?.seats[s.seat] : undefined;
             return (
               <div key={s.seat} className={`bub-quiet-figure ${chatter?.speaking === s.seat ? 'bub-quiet-speaking' : ''} ${s.turn ? 'bub-quiet-turn' : ''} ${s.out ? 'bub-quiet-out' : ''} bub-quiet-pos-${edge}`}>
                 {said && (

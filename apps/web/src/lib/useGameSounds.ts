@@ -52,7 +52,7 @@ export function useGameSounds(
       const movers = entry && typeof entry.actor === 'number' ? [entry.actor] : previous.current;
       const volume = movers.some((seat) => local.includes(seat)) || local.length === 0 ? 1 : OTHERS_VOLUME;
       const relevant = ownOnly && local.length > 0 ? eventsOfSeats(events, local) : events;
-      const names = soundsForEvents(relevant, soundsRef.current);
+      const names = soundsForEvents(relevant, soundsRef.current, { local });
       if (events.some((event) => event.type === 'forfeit' && event.reason === 'time')) names.push('zeit-um');
 
       let delay = 0;

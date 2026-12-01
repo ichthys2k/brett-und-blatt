@@ -30,6 +30,33 @@ export function selectableBotsOf(module: LoadedGame['module']) {
   return [module.bots[0]!, ...extras.filter((b) => b !== module.bots[0])];
 }
 
+/** Wert der Bot-Auswahl für „Zufällige Figur“; im Entwurf steht dafür kein `botId`. */
+export const RANDOM_FIGURE = 'zufall-figur';
+
+/** Die Märchenfiguren (`mst-…`), die ein Spiel als Gegner anbietet (Poker, Skat, Mäxle). */
+export function figureBotsOf(module: LoadedGame['module']) {
+  return selectableBotsOf(module).filter((b) => b.id.startsWith('mst-'));
+}
+
+/**
+ * Wählt für `count` Plätze verschiedene Figuren (reicht der Vorrat nicht, wiederholen sie sich). Nur Oberfläche, keine
+ * Spielregel: Der Zufall liegt außerhalb des Spielstands und der Wiederholbarkeit.
+ */
+export function pickFigureBots(module: LoadedGame['module'], count: number, random: () => number = Math.random, taken: readonly string[] = []) {
+  const fresh = () => {
+    const rest = figureBotsOf(module).filter((b) => !taken.includes(b.id));
+    return rest.length > 0 ? rest : figureBotsOf(module);
+  };
+  const pool = fresh();
+  const picked: string[] = [];
+  for (let i = 0; i < count && pool.length > 0; i++) {
+    const [bot] = pool.splice(Math.floor(random() * pool.length), 1);
+    picked.push(bot!.id);
+    if (pool.length === 0 && i + 1 < count) pool.push(...fresh());
+  }
+  return picked;
+}
+
 export function defaultDraft(game: LoadedGame): SetupDraft {
   return {
     seats: Array.from({ length: game.info.players.min }, (_, i) =>

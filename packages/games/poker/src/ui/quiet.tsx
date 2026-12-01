@@ -1,5 +1,5 @@
 import type { CardId, SeatId } from '@brett-und-blatt/engine';
-import { ChatText, PlayingCard, QuietExtras, type BoardProps, type QuietTable } from '@brett-und-blatt/ui';
+import { ChatText, PlayingCard, QuietExtras, useLatestBubble, type BoardProps, type QuietTable } from '@brett-und-blatt/ui';
 import { useEffect, useState, type WheelEvent } from 'react';
 import { bestFive, describeValue } from '../eval';
 import { isLegal, raiseBounds, totalPot, type PokerMove, type PokerView } from '../rules';
@@ -25,6 +25,8 @@ export function QuietTableBoard({ view, legalMoves, onMove, activeSeat, viewer, 
   const bounds = typeof viewer === 'number' ? raiseBounds(view, viewer) : { canRaise: false, minTo: 0, maxTo: 0, maxByStack: 0 };
   const toCall = me ? Math.max(0, view.currentBet - me.streetBet) : 0;
   const pot = totalPot(view);
+  // Es steht immer nur die jüngste Sprechblase da, damit sich Nachbarn nicht überdecken.
+  const bubbleSeat = useLatestBubble(chatter?.seats);
   const [raising, setRaising] = useState(false);
   const [amount, setAmount] = useState(bounds.minTo);
   const [panel, setPanel] = useState<'menu' | 'hands' | null>(null);
@@ -117,7 +119,7 @@ export function QuietTableBoard({ view, legalMoves, onMove, activeSeat, viewer, 
             const marks = [view.button === s.seat ? 'D' : null, view.smallBlindSeat === s.seat ? 'SB' : null, view.bigBlindSeat === s.seat ? 'BB' : null].filter(Boolean);
             return (
               <div key={s.seat} className={`poker-quiet-figure ${chatter?.speaking === s.seat ? 'poker-quiet-speaking' : ''} ${turn ? 'poker-quiet-turn' : ''} ${folded ? 'poker-quiet-folded' : ''} ${out ? 'poker-quiet-out' : ''} poker-quiet-pos-${edge}`}>
-                {chatter?.seats[s.seat] && (
+                {bubbleSeat === s.seat && chatter?.seats[s.seat] && (
                   <div className={`poker-quiet-bubble poker-quiet-bubble-${edge}`} role="status">
                     <ChatText text={chatter.seats[s.seat]!} />
                   </div>

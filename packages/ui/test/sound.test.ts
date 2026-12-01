@@ -64,3 +64,13 @@ describe('eventsOfSeats', () => {
     expect(eventsOfSeats(events, [0, 1])).toEqual(events);
   });
 });
+
+describe('soundsForEvents mit Kontext', () => {
+  it('reicht die eigenen Plätze an die Funktion des Spiels weiter', () => {
+    const map: SoundMap = { handEnd: (event, { local }) => (Array.isArray(event.winners) && event.winners.some((s) => local.includes(s as number)) ? ['sieg'] : ['paar']) };
+    const events = [{ type: 'handEnd', winners: [0] }];
+    expect(soundsForEvents(events, map, { local: [0] })).toEqual(['sieg']);
+    expect(soundsForEvents(events, map, { local: [1] })).toEqual(['paar']);
+    expect(soundsForEvents(events, map)).toEqual(['paar']);
+  });
+});

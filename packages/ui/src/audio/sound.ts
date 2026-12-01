@@ -27,15 +27,20 @@ export const soundCatalog: Record<SoundName, SoundSpec> = catalog;
 export const soundFiles: string[] = [...new Set(Object.values(soundCatalog).map((spec) => spec.file))].sort();
 
 /** Wie ein Spiel seine Ereignisse vertont: Ereignistyp → Klangname, oder eine Funktion für Feinheiten. */
-export type SoundMap = Record<string, SoundName | ((event: GameEvent) => SoundName | SoundName[] | null)>;
+export type SoundMap = Record<string, SoundName | ((event: GameEvent, context: SoundContext) => SoundName | SoundName[] | null)>;
+
+/** Wer an diesem Gerät spielt: `local` sind die Plätze der Menschen (leer beim Zuschauen), damit ein Spiel „du hast gewonnen“ vertonen kann. */
+export interface SoundContext {
+  local: readonly number[];
+}
 
 /** Die Klänge zu den Ereignissen eines Zugs, in Reihenfolge und ohne Doppelte. */
-export function soundsForEvents(events: GameEvent[], map: SoundMap | undefined): SoundName[] {
+export function soundsForEvents(events: GameEvent[], map: SoundMap | undefined, context: SoundContext = { local: [] }): SoundName[] {
   if (!map) return [];
   const names: SoundName[] = [];
   for (const event of events) {
     const entry = map[event.type];
-    const found = typeof entry === 'function' ? entry(event) : entry;
+    const found = typeof entry === 'function' ? entry(event, context) : entry;
     for (const name of Array.isArray(found) ? found : found ? [found] : []) if (!names.includes(name)) names.push(name);
   }
   return names;
