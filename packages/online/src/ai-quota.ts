@@ -77,12 +77,13 @@ export function budgetFromEnv(cents: string | undefined): number {
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 10_000) : AI_DEFAULT_BUDGET_MICROS;
 }
 /**
- * Freigabeliste für den Testbetrieb (1.12.2026): `AI_ALLOWED_ORGS` nennt Schul- und Klassencodes, durch Komma oder Leerzeichen
+ * Freigabeliste für den Testbetrieb (1.12.2026): `AI_ALLOWED_ORGS` nennt Schul- und Klassencodes (die Emoji-Codes), durch Komma
  * getrennt. Gesetzt gilt die Plattform-KI nur für diese Codes; fehlt die Variable oder ist sie leer, gilt sie für alle.
  */
-export const normalizeAiCode = (code: string): string => code.toUpperCase().replace(/[\s-]/g, '');
+/** Codes sind Emojis (Schulen, Klassen) oder Buchstaben; Leerzeichen, Bindestriche und unsichtbare Emoji-Zeichen zählen nicht. */
+export const normalizeAiCode = (code: string): string => code.normalize('NFC').toUpperCase().replace(/[\s\-\uFE0E\uFE0F\u200D]/g, '');
 export function allowedOrgsFromEnv(value: string | undefined): Set<string> | null {
-  const codes = (value ?? '').split(/[,;\s]+/).map(normalizeAiCode).filter((c) => c.length > 0);
+  const codes = (value ?? '').split(/[,;]+/).map(normalizeAiCode).filter((c) => c.length > 0);
   return codes.length > 0 ? new Set(codes) : null;
 }
 export const aiCodeAllowed = (allowed: Set<string> | null, code: string): boolean => allowed === null || allowed.has(normalizeAiCode(code));

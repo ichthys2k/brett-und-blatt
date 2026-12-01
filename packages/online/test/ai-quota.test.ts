@@ -54,10 +54,14 @@ describe('Kontingente der Plattform-KI (#1055, #1057)', () => {
   it('Freigabeliste: gesetzt nur diese Codes, leer oder fehlend alle', () => {
     expect(allowedOrgsFromEnv(undefined)).toBeNull();
     expect(allowedOrgsFromEnv('  ')).toBeNull();
-    const allowed = allowedOrgsFromEnv('abcd-ef, KLASSE7 ;x y');
+    const allowed = allowedOrgsFromEnv('abcd-ef, KLASSE7 ;x y, 🦊🍀☀\uFE0F🎲🐢🌙');
     expect(aiCodeAllowed(allowed, 'ABCDEF')).toBe(true);
     expect(aiCodeAllowed(allowed, 'ab cd ef')).toBe(true);
     expect(aiCodeAllowed(allowed, 'klasse7')).toBe(true);
+    expect(aiCodeAllowed(allowed, 'XY')).toBe(true);
+    expect(aiCodeAllowed(allowed, '🦊🍀☀🎲🐢🌙')).toBe(true);
+    expect(aiCodeAllowed(allowed, '🦊 🍀 ☀️ 🎲 🐢 🌙')).toBe(true);
+    expect(aiCodeAllowed(allowed, '🦊🍀☀🎲🐢🐸')).toBe(false);
     expect(aiCodeAllowed(allowed, 'ANDERE')).toBe(false);
     expect(aiCodeAllowed(null, 'ANDERE')).toBe(true);
   });
