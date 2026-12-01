@@ -148,7 +148,7 @@ try {
       // wenn der Spieleserver aus dieser Herkunft nicht erlaubt oder (noch) nicht erreichbar ist.
       // Der Browser meldet diesen fehlgeschlagenen Abruf als Konsolenfehler – das Spiel startet trotzdem.
       // Ebenso die Liste offener Runden auf der Spielseite (#692): Der Spieleserver lehnt die Herkunft des Rauchtests ab.
-      if (m.type() === 'error' && !/Failed to load resource|klaenge|\.mp3|bibelquiz\/fragen|wortspiele\/|klassenspiele\/|WebSocket connection to '[^']*\/rooms\/open'/i.test(m.text())) errors.push(m.text());
+      if (m.type() === 'error' && !/Failed to load resource|klaenge|\.mp3|bibelquiz\/fragen|kompendium\/fragen|wortspiele\/|klassenspiele\/|WebSocket connection to '[^']*\/rooms\/open'/i.test(m.text())) errors.push(m.text());
     });
     try {
       await page.goto(`${base}#/neu/${id}`);

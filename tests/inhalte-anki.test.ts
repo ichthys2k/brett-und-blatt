@@ -6,6 +6,9 @@ import {
   adoptContentPack,
   buildApkg,
   cardsOf,
+  COMPENDIUM_CATEGORIES,
+  compendiumDifficultyOf,
+  compendiumFromText,
   contentFormatOf,
   contentPackCollection,
   emptyCollection,
@@ -35,7 +38,12 @@ const text = (path: string): string => TEXTS[path]!;
 /** Notizen je Datei und Lernart: damit beim Umstellen oder später nichts verloren geht. */
 const EXPECTED: Record<string, { notes: number; kind: LearnKind }> = {
   'bibelquiz/fragen': { notes: 168, kind: 'choice' },
-  'wissensrad/fragen': { notes: 120, kind: 'choice' },
+  'kompendium/orte': { notes: 20, kind: 'choice' },
+  'kompendium/geschichte': { notes: 20, kind: 'choice' },
+  'kompendium/natur': { notes: 20, kind: 'choice' },
+  'kompendium/kunst': { notes: 20, kind: 'choice' },
+  'kompendium/sport': { notes: 20, kind: 'choice' },
+  'kompendium/alltag': { notes: 20, kind: 'choice' },
   'klassenspiele/schaetzen': { notes: 60, kind: 'estimate' },
   'klassenspiele/mehrheit': { notes: 35, kind: 'poll' },
   'klassenspiele/zeitstrahl': { notes: 101, kind: 'event' },
@@ -53,7 +61,7 @@ describe('Inhalte als Anki-Text (#792)', () => {
   it('es gibt keine JSON-Kataloge mehr unter content/, jede Textdatei hat einen Leser', () => {
     const json = Object.keys(import.meta.glob('../content/**/*.json'));
     expect(json).toEqual([]);
-    expect(files.length).toBeGreaterThanOrEqual(22);
+    expect(files.length).toBeGreaterThanOrEqual(27);
     for (const f of files) expect(contentFormatOf(f), f).toBeDefined();
   });
 
@@ -89,9 +97,9 @@ describe('Inhalte als Anki-Text (#792)', () => {
 
   it.each(Object.entries(EXPECTED))('%s: alle Notizen sind da und die Lernschicht liest jede als Lernart', (path, { notes, kind }) => {
     const pack = readContentPack(text(path), path);
-    expect(pack.notes).toHaveLength(notes);
+    expect(pack.notes.length).toBeGreaterThanOrEqual(notes);
     const items = learnItemsOf(contentPackCollection(pack));
-    expect(items.map((i) => i.kind)).toEqual(Array.from({ length: notes }, () => kind));
+    expect(items.map((i) => i.kind)).toEqual(Array.from({ length: pack.notes.length }, () => kind));
   });
 
   it('Paare: jede Datei ergibt Paare', () => {
@@ -104,17 +112,18 @@ describe('Inhalte als Anki-Text (#792)', () => {
   });
 
   it('ein erneuter Import aktualisiert die Fragen statt sie zu verdoppeln, Notizen und Karten behalten ihre Kennung', () => {
-    const pack = readContentPack(text('wissensrad/fragen'), 'wissensrad');
+    const pack = readContentPack(text('kompendium/orte'), 'kompendium/orte');
+    const total = pack.notes.length;
     const first = adoptContentPack(emptyCollection(), pack, 1_800_000_000_000);
-    expect(first.log).toEqual({ new: 120, updated: 0, unchanged: 0 });
+    expect(first.log).toEqual({ new: total, updated: 0, unchanged: 0 });
     const again = adoptContentPack(first.col, pack, 1_800_000_100_000);
-    expect(again.log).toEqual({ new: 0, updated: 0, unchanged: 120 });
-    expect(again.col.notes).toHaveLength(120);
+    expect(again.log).toEqual({ new: 0, updated: 0, unchanged: total });
+    expect(again.col.notes).toHaveLength(total);
     // Eine geänderte Frage wird aktualisiert; ihre Karten (und damit der Lernstand) bleiben dieselben.
-    const changed = readContentPack(text('wissensrad/fragen').replace('Welcher Fluss fließt durch Köln?', 'Welcher Strom fließt durch Köln?'), 'wissensrad');
+    const changed = readContentPack(text('kompendium/orte').replace('Welcher Fluss fließt durch Köln?', 'Welcher Strom fließt durch Köln?'), 'kompendium/orte');
     const cardsBefore = cardsOf(first.col).map((c) => c.id);
     const third = adoptContentPack(again.col, changed, 1_800_000_200_000);
-    expect(third.log).toEqual({ new: 0, updated: 1, unchanged: 119 });
+    expect(third.log).toEqual({ new: 0, updated: 1, unchanged: total - 1 });
     expect(third.col.notes.map((n) => n.id)).toEqual(first.col.notes.map((n) => n.id));
     expect(cardsOf(third.col).map((c) => c.id)).toEqual(cardsBefore);
     expect(third.col.notes.find((n) => n.guid === 'bub:wissensrad:1')!.fields[0]).toBe('Welcher Strom fließt durch Köln?');
@@ -130,6 +139,58 @@ describe('Inhalte als Anki-Text (#792)', () => {
   });
 });
 
+describe('Kompendium (#1088)', () => {
+  const normalizeQuestion = (q: string): string =>
+    q
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .trim();
+
+  it('hat alle sechs Kategorie-Dateien mit gültigen Fragen, Tags, Stufen und ohne Dubletten', () => {
+    const seenQuestions = new Map<string, string>();
+    for (const { id, name } of COMPENDIUM_CATEGORIES) {
+      const path = `kompendium/${id}`;
+      expect(TEXTS[path], path).toBeDefined();
+      const pack = compendiumFromText(text(path), path);
+      expect(pack.deck, path).toBe(`Brett & Blatt::Kompendium::${name}`);
+      expect(pack.questions.length, path).toBeGreaterThanOrEqual(20);
+      for (const q of pack.questions) {
+        const at = `${path} ${q.guid}`;
+        expect(q.category, at).toBe(id);
+        expect(q.question.trim().length, at).toBeGreaterThan(0);
+        expect(q.options, at).toHaveLength(4);
+        for (const opt of q.options) expect(opt.trim().length, at).toBeGreaterThan(0);
+        expect(new Set(q.options.map((o) => o.trim())).size, at).toBe(4);
+        expect(q.info.trim().length, at).toBeGreaterThan(0);
+        expect(q.source, at).toMatch(/^https?:\/\/\S+$/);
+        expect(Number.isInteger(q.level) && q.level >= 1 && q.level <= 5, at).toBe(true);
+        expect(q.difficulty, at).toBe(compendiumDifficultyOf(q.level));
+        const klasseTags = q.tags.filter((t) => /^klasse::[3-7]$/.test(t));
+        expect(klasseTags, `${at}: genau ein klasse::-Tag`).toHaveLength(1);
+        expect(
+          q.tags.filter((t) => t.startsWith('klasse::')),
+          `${at}: nur gültige klasse::-Tags`,
+        ).toEqual(klasseTags);
+        expect(
+          q.tags.some((t) => t.startsWith(`thema::${id}::`)),
+          `${at}: Thema-Tag fehlt`,
+        ).toBe(true);
+        expect(
+          q.tags.filter((t) => /^quelle::(eigen|wikidata|opentdb)$/.test(t)),
+          `${at}: genau ein quelle::-Tag`,
+        ).toHaveLength(1);
+        expect(
+          q.tags.filter((t) => /^typ::(auswahl|wahr-falsch|aussenseiter|emoji|bild)$/.test(t)),
+          `${at}: genau ein typ::-Tag`,
+        ).toHaveLength(1);
+        const norm = normalizeQuestion(q.question);
+        expect(seenQuestions.get(norm), `doppelte Frage: „${q.question}“ (${at} und ${seenQuestions.get(norm)})`).toBeUndefined();
+        seenQuestions.set(norm, at);
+      }
+    }
+  });
+});
+
 describe('Anki-Pakete der Inhalte', () => {
   let deps: ApkgDeps;
   beforeAll(async () => {
@@ -139,7 +200,7 @@ describe('Anki-Pakete der Inhalte', () => {
     });
   });
 
-  it.each(['wissensrad/fragen', 'klassenspiele/zeitstrahl', 'paare/einmaleins'])('%s als .apkg liest sich mit allen Notizen und dem Notiztyp wieder ein', (path) => {
+  it.each(['kompendium/orte', 'klassenspiele/zeitstrahl', 'paare/einmaleins'])('%s als .apkg liest sich mit allen Notizen und dem Notiztyp wieder ein', (path) => {
     const pack = readContentPack(text(path), path);
     const files = buildApkg({ collection: contentPackCollection(pack) }, { scheduling: false, media: true, now: 1_764_000_000_000 }, deps);
     const zipped = zipSync(Object.fromEntries(Object.entries(files).map(([n, d]) => [n, [d, { level: 0 }]])));

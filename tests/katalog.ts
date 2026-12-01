@@ -5,7 +5,12 @@
  * alle Testdateien gesetzt (siehe `vitest.config.ts`).
  */
 import fragenText from '../content/bibelquiz/fragen.txt';
-import wissensradText from '../content/wissensrad/fragen.txt';
+import orteText from '../content/kompendium/orte.txt';
+import geschichteText from '../content/kompendium/geschichte.txt';
+import naturText from '../content/kompendium/natur.txt';
+import kunstText from '../content/kompendium/kunst.txt';
+import sportText from '../content/kompendium/sport.txt';
+import alltagText from '../content/kompendium/alltag.txt';
 import begriffeText from '../content/wortspiele/begriffe.txt';
 import kategorienText from '../content/wortspiele/kategorien.txt';
 import werBinIchText from '../content/wortspiele/wer-bin-ich.txt';
@@ -24,10 +29,17 @@ import { parseSprintCatalog, setSprintCatalog } from '../packages/games/category
 import { parseDuelCatalog, setDuelCatalog } from '../packages/games/describe-duel/src/catalog';
 import { parseWhoCatalog, setWhoCatalog } from '../packages/games/who-am-i/src/catalog';
 import { parseBiblePack, setLadderCatalog } from '../packages/games/treasure-ladder/src/questions';
-import { bibleQuizFromText, duelCatalogFromText, estimateCatalogFromText, knowledgeWheelFromText, majorityCatalogFromText, sprintCatalogFromText, timelineCatalogFromText, whoCatalogFromText } from '../packages/engine/src';
+import { bibleQuizFromText, compendiumCatalogFromTexts, duelCatalogFromText, estimateCatalogFromText, majorityCatalogFromText, sprintCatalogFromText, timelineCatalogFromText, whoCatalogFromText } from '../packages/engine/src';
 
 const fragen = bibleQuizFromText(fragenText, 'bibelquiz/fragen');
-const wissensrad = knowledgeWheelFromText(wissensradText, 'wissensrad/fragen');
+const wissensrad = compendiumCatalogFromTexts([
+  { path: 'kompendium/orte', text: orteText },
+  { path: 'kompendium/geschichte', text: geschichteText },
+  { path: 'kompendium/natur', text: naturText },
+  { path: 'kompendium/kunst', text: kunstText },
+  { path: 'kompendium/sport', text: sportText },
+  { path: 'kompendium/alltag', text: alltagText },
+]);
 const begriffe = duelCatalogFromText(begriffeText, 'wortspiele/begriffe');
 const kategorien = sprintCatalogFromText(kategorienText, 'wortspiele/kategorien');
 const werBinIch = whoCatalogFromText(werBinIchText, 'wortspiele/wer-bin-ich');

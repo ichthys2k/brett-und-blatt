@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { relative, resolve } from 'node:path';
 import type { Plugin } from 'vite';
-import { buildApkg, contentFormatOf, contentPackCollection, readContentPack, usedMedia, type ApkgDeps } from '../../packages/engine/src';
+import { buildApkg, COMPENDIUM_CATEGORIES, compendiumCatalogFromTexts, contentFormatOf, contentPackCollection, readContentPack, usedMedia, type ApkgDeps } from '../../packages/engine/src';
 import { sqlDeps } from './src/lib/ankiSql';
 
 /*
@@ -19,8 +19,8 @@ import { sqlDeps } from './src/lib/ankiSql';
  */
 const KATALOGE = [
   { datei: 'bibelquiz/fragen.json', quelle: 'bibelquiz/fragen' },
-  // Wissensrad (#762): eigene Fragen in sechs Kategorien.
-  { datei: 'wissensrad/fragen.json', quelle: 'wissensrad/fragen' },
+  // Kompendium (#1094/#1088): gemeinsamer Fragenpool aus sechs Kategorie-Dateien (Wissensrad, später Schatzleiter).
+  { datei: 'kompendium/fragen.json', quelle: 'kompendium' },
   // Wortspiele: Kategorien-Sprint, Wer bin ich?, Verboten!.
   { datei: 'wortspiele/kategorien.json', quelle: 'wortspiele/kategorien' },
   { datei: 'wortspiele/wer-bin-ich.json', quelle: 'wortspiele/wer-bin-ich' },
@@ -36,6 +36,13 @@ const PAKET_ZEIT = 1_764_000_000_000;
 
 /** Der Katalog als JSON in der Form, die das Spiel kennt. */
 export function katalogJson(root: string, quelle: string): string {
+  if (quelle === 'kompendium') {
+    const sources = COMPENDIUM_CATEGORIES.map(({ id }) => ({
+      path: `content/kompendium/${id}.txt`,
+      text: readFileSync(resolve(root, `content/kompendium/${id}.txt`), 'utf8'),
+    }));
+    return JSON.stringify(compendiumCatalogFromTexts(sources));
+  }
   const format = contentFormatOf(quelle);
   if (!format) throw new Error(`Kein Leser für content/${quelle}.txt`);
   return JSON.stringify(format.read(readFileSync(resolve(root, 'content', `${quelle}.txt`), 'utf8'), `content/${quelle}.txt`));

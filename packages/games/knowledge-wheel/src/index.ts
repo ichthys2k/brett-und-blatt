@@ -26,10 +26,10 @@ export * from './rules';
 export { wheelBot } from './bots';
 export { describeMove, categoryName, fieldLabel } from './describe';
 
-/** Pfad der Fragen auf dem Spieleserver (kommt mit W3, bis dahin greift die Datei). */
-export const KATALOG_PFAD = '/wissensrad/fragen';
+/** Pfad der Fragen auf dem Spieleserver (#1088, gemeinsames Kompendium). */
+export const KATALOG_PFAD = '/kompendium/fragen';
 /** Dieselben Fragen als Datei neben dem JS-Paket – für den Start ohne Server und ohne Internet. */
-export const KATALOG_DATEI = 'wissensrad/fragen.json';
+export const KATALOG_DATEI = 'kompendium/fragen.json';
 
 const ZEITGRENZE_MS = 3000;
 

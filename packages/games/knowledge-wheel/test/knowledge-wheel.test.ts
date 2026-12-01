@@ -2,7 +2,12 @@ import { computeBotMove, resolveOptions, type Options } from '@brett-und-blatt/e
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { sampleLearnOptions } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
-import fragenText from '../../../../content/wissensrad/fragen.txt';
+import orteText from '../../../../content/kompendium/orte.txt';
+import geschichteText from '../../../../content/kompendium/geschichte.txt';
+import naturText from '../../../../content/kompendium/natur.txt';
+import kunstText from '../../../../content/kompendium/kunst.txt';
+import sportText from '../../../../content/kompendium/sport.txt';
+import alltagText from '../../../../content/kompendium/alltag.txt';
 import {
   BOARD,
   CATEGORIES,
@@ -20,9 +25,16 @@ import {
   type KnowledgeWheelMove,
   type KnowledgeWheelState,
 } from '../src';
-import { knowledgeWheelFromText } from '@brett-und-blatt/engine';
+import { compendiumCatalogFromTexts } from '@brett-und-blatt/engine';
 
-const fragen = knowledgeWheelFromText(fragenText, 'wissensrad/fragen');
+const fragen = compendiumCatalogFromTexts([
+  { path: 'kompendium/orte', text: orteText },
+  { path: 'kompendium/geschichte', text: geschichteText },
+  { path: 'kompendium/natur', text: naturText },
+  { path: 'kompendium/kunst', text: kunstText },
+  { path: 'kompendium/sport', text: sportText },
+  { path: 'kompendium/alltag', text: alltagText },
+]);
 
 // Im Betrieb lädt `prepare` den Katalog; hier setzen ihn die Tests selbst.
 setQuestionCatalog(parseQuestionCatalog(fragen));

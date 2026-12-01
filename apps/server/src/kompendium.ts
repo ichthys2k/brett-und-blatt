@@ -1,0 +1,37 @@
+import orteText from '../../../content/kompendium/orte.txt';
+import geschichteText from '../../../content/kompendium/geschichte.txt';
+import naturText from '../../../content/kompendium/natur.txt';
+import kunstText from '../../../content/kompendium/kunst.txt';
+import sportText from '../../../content/kompendium/sport.txt';
+import alltagText from '../../../content/kompendium/alltag.txt';
+import { compendiumCatalogFromTexts } from '@brett-und-blatt/engine';
+
+/*
+ * Der gemeinsame Fragenkatalog „Kompendium“ (#1094/#1088) liegt auf dem Server, nicht im
+ * Browser-Bundle. Die Web-App holt ihn über `GET /kompendium/fragen` (Rückfall: mitgelieferte
+ * JSON-Datei).
+ */
+const questions = compendiumCatalogFromTexts([
+  { path: 'kompendium/orte', text: orteText },
+  { path: 'kompendium/geschichte', text: geschichteText },
+  { path: 'kompendium/natur', text: naturText },
+  { path: 'kompendium/kunst', text: kunstText },
+  { path: 'kompendium/sport', text: sportText },
+  { path: 'kompendium/alltag', text: alltagText },
+]);
+
+/** FNV-1a über den Inhalt: ändern sich die Fragen, ändert sich die Version (zum Zwischenspeichern). */
+function version(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+/** Was `GET /kompendium/fragen` ausliefert. */
+export const kompendiumKatalog = {
+  version: version(JSON.stringify(questions)),
+  questions,
+};

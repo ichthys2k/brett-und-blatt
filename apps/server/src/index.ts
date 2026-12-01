@@ -173,6 +173,7 @@ import {
 } from '@brett-und-blatt/online';
 import { BOT_BUDGET_MS, BOT_PAUSE_MS, BOT_STEP_MS } from './bots';
 import { bibelQuizKatalog } from './bibelquiz';
+import { kompendiumKatalog } from './kompendium';
 import { wortspielKataloge } from './wortspiele';
 import { onlineGames } from './games';
 import { isOperator } from './operator';
@@ -230,6 +231,7 @@ import {
  * - `POST /taverne` nennt die erste öffentliche Taverne mit freiem Platz (#916; nur mit TURN-Schlüsseln).
  * - `POST /turniere` legt ein Turnier an, `GET /turniere/<Code>` mit WebSocket-Upgrade öffnet die Turnierseite.
  * - `GET /bibelquiz/fragen` liefert den Fragenkatalog des Bibel-Quiz (liegt nicht im Browser-Bundle).
+ * - `GET /kompendium/fragen` liefert das Fragen-Kompendium (liegt nicht im Browser-Bundle, #1088).
  * - `GET /wortspiele/kategorien`, `/wer-bin-ich`, `/begriffe` liefern die Kataloge der Wortspiele.
  * - `GET`/`PUT /sicherung/<Kennung>` lädt bzw. schreibt eine im Browser verschlüsselte Sicherung
  *   (Narrenhof-Fortschritt). Der Server sieht nur Kennung und Datensalat.
@@ -674,6 +676,11 @@ export default {
       if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
       // Die Fragen ändern sich selten; fünf Minuten frisch genügt und spart Anfragen.
       return json(bibelQuizKatalog, 200, { ...cors, 'Cache-Control': 'public, max-age=300' });
+    }
+
+    if (url.pathname === '/kompendium/fragen' && request.method === 'GET') {
+      if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
+      return json(kompendiumKatalog, 200, { ...cors, 'Cache-Control': 'public, max-age=300' });
     }
 
     const wortspiel = wortspielKataloge[url.pathname];

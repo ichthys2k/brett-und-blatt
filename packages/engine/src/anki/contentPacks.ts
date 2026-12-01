@@ -417,6 +417,114 @@ export function bibleQuizToText(questions: readonly BibleQuestionData[]): string
   });
 }
 
+export const COMPENDIUM_CATEGORIES = [
+  { id: 'orte', name: 'Länder & Orte' },
+  { id: 'geschichte', name: 'Geschichte' },
+  { id: 'natur', name: 'Natur & Technik' },
+  { id: 'kunst', name: 'Kunst & Sprache' },
+  { id: 'sport', name: 'Sport & Spiel' },
+  { id: 'alltag', name: 'Alltag & Unterhaltung' },
+] as const;
+
+export type CompendiumCategoryId = (typeof COMPENDIUM_CATEGORIES)[number]['id'];
+
+export interface CompendiumQuestionData {
+  id: number;
+  guid: string;
+  category: string;
+  level: number;
+  difficulty: number;
+  question: string;
+  options: string[];
+  info: string;
+  source?: string;
+  image?: string;
+  tags: string[];
+}
+
+export interface CompendiumPackData {
+  deck: string;
+  questions: CompendiumQuestionData[];
+}
+
+/** Ableitung der Schwierigkeit (1–3) aus der Stufe (1–5): 1–2 → 1, 3 → 2, 4–5 → 3. */
+export const compendiumDifficultyOf = (level: number): 1 | 2 | 3 => (level <= 2 ? 1 : level === 3 ? 2 : 3);
+
+function legacyWheelId(guid: string): number | undefined {
+  const m = /^bub:wissensrad:(\d+)$/.exec(guid);
+  if (!m) return undefined;
+  const n = Number(m[1]);
+  return Number.isInteger(n) && n >= 1 ? n : undefined;
+}
+
+export function compendiumFromText(source: string, where = 'Kompendium'): CompendiumPackData {
+  const pack = readContentPack(source, where);
+  requireNotetype(pack, 'Brett & Blatt: Quizfrage', where);
+  const questions: CompendiumQuestionData[] = pack.notes.map((note, index) => {
+    const get = getter(pack, note);
+    const at = `${where} ${note.guid}`;
+    const link = text(get, 'Quelle');
+    const image = text(get, 'Bild');
+    return {
+      id: legacyWheelId(note.guid) ?? index + 1,
+      guid: note.guid,
+      category: text(get, 'Kategorie'),
+      level: int(get, 'Stufe', at),
+      difficulty: int(get, 'Schwierigkeit', at),
+      question: text(get, 'Frage'),
+      options: quizOptions(get),
+      info: text(get, 'Erklärung'),
+      ...(link ? { source: link } : {}),
+      ...(image ? { image } : {}),
+      tags: [...note.tags],
+    };
+  });
+  return { deck: pack.deck, questions };
+}
+
+export function compendiumToText(data: CompendiumPackData): string {
+  return writeContentPack({
+    notetype: 'Brett & Blatt: Quizfrage',
+    deck: data.deck,
+    rows: data.questions.map((q) => ({
+      guid: q.guid,
+      fields: fieldsOf(BUB_QUIZ_FIELDS, {
+        Frage: q.question,
+        Richtig: q.options[0],
+        'Falsch 1': q.options[1],
+        'Falsch 2': q.options[2],
+        'Falsch 3': q.options[3],
+        Erklärung: q.info,
+        Quelle: q.source,
+        Bild: q.image,
+        Stufe: q.level,
+        Schwierigkeit: q.difficulty,
+        Kategorie: q.category,
+      }),
+      tags: q.tags,
+    })),
+  });
+}
+
+/** Fasst mehrere Kompendium-Dateien zu einem gemeinsamen Katalog mit eindeutigen numerischen Kennungen zusammen. */
+export function compendiumCatalogFromTexts(sources: readonly { path: string; text: string }[]): CompendiumQuestionData[] {
+  const raw = sources.flatMap((s) => compendiumFromText(s.text, s.path).questions);
+  const used = new Set<number>();
+  for (const q of raw) {
+    const legacy = legacyWheelId(q.guid);
+    if (legacy !== undefined && !used.has(legacy)) used.add(legacy);
+  }
+  let nextId = 1;
+  return raw.map((q) => {
+    const legacy = legacyWheelId(q.guid);
+    if (legacy !== undefined) return { ...q, id: legacy };
+    while (used.has(nextId)) nextId++;
+    const id = nextId++;
+    used.add(id);
+    return { ...q, id };
+  });
+}
+
 export interface WheelQuestionData {
   id: number;
   category: string;
@@ -715,6 +823,7 @@ export function sprintCatalogToText(catalog: SprintCatalogData): string {
 export const CONTENT_FORMATS = {
   paare: { read: pairsPackFromText, write: pairsPackToText },
   quartett: { read: quartettSetFromText, write: quartettSetToText },
+  kompendium: { read: compendiumFromText, write: compendiumToText },
   'bibelquiz/fragen': { read: bibleQuizFromText, write: bibleQuizToText },
   'wissensrad/fragen': { read: knowledgeWheelFromText, write: knowledgeWheelToText },
   'klassenspiele/schaetzen': { read: estimateCatalogFromText, write: estimateCatalogToText },

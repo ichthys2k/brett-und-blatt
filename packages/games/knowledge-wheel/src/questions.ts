@@ -1,6 +1,6 @@
 /*
- * Der Fragenkatalog liegt nicht hier, sondern in `content/wissensrad/fragen.txt` (Anki-Text, #792) (CC BY-SA 4.0,
- * eigene Fragen). Er kommt zur Laufzeit über `prepare` (siehe `index.ts`), damit er nicht im
+ * Der Fragenkatalog liegt nicht hier, sondern im Kompendium unter `content/kompendium/*.txt` (Anki-Text, #792/#1088)
+ * (CC BY-SA 4.0). Er kommt zur Laufzeit über `prepare` (siehe `index.ts`), damit er nicht im
  * JS-Bundle steckt. Wie beim Bibel-Quiz ist der Katalog deshalb ein veränderlicher Speicher;
  * die Regeln bleiben rein, sobald überall derselbe Katalog gesetzt ist.
  */
