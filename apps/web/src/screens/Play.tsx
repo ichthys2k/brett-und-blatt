@@ -195,7 +195,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   const playMusic = !soundSettings.musicOff && (!isClient || Boolean(soundSettings.clientMusic));
 
   useGameSounds(session, ui.sounds, online ? online.yourSeat : undefined, ui.ownSoundsOnly, ui.haptics);
-  const chatter = useStammtisch(session, soundSettings.chatter ?? 'sometimes');
+  const chatter = useStammtisch(session, soundSettings.chatter ?? 'sometimes', !soundSettings.effectsOff && (soundSettings.chatterVoices ?? true));
   useGameScene(info.id);
 
   // Uhren prüfen und anzeigen.

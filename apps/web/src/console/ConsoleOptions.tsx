@@ -100,6 +100,7 @@ function SoundCategory() {
           { value: 'quiet', label: t('sound.chatterQuiet') },
         ]}
       />
+      <KnsToggleRow label={t('sound.chatterVoices')} hint={t('sound.chatterVoicesHint')} checked={settings.chatterVoices ?? true} disabled={settings.effectsOff || settings.chatter === 'quiet'} onChange={(on) => setSoundSettings({ chatterVoices: on })} />
     </KnsSection>
   );
 }

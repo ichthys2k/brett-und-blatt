@@ -1329,6 +1329,8 @@ const de = {
   'sound.chatterChatty': 'Gesprächig',
   'sound.chatterSometimes': 'Ab und zu',
   'sound.chatterQuiet': 'Still',
+  'sound.chatterVoices': 'Figuren sprechen hörbar',
+  'sound.chatterVoicesHint': 'Die Figuren sagen ihre Zeilen auch mit Stimme (folgt der Lautstärke der Effekte).',
   'sound.settings': 'Ton und Musik',
   'music.playlist': 'Playlist',
   'music.playlistDefault': '{name} (Standard)',

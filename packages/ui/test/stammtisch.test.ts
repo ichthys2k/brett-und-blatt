@@ -79,3 +79,21 @@ describe('Märchenstammtisch – Erzähler', () => {
     for (const kind of ['begruessung', 'blinds', 'ausgeschieden', 'sieg'] as const) expect(HOST_LINES[kind]?.length).toBeGreaterThan(0);
   });
 });
+
+describe('Märchenstammtisch – Stimmen', () => {
+  test('jede Figur und der Gastgeber haben eine Stimme', async () => {
+    const { FIGURE_VOICES, FIGURES } = await import('../src/stammtisch');
+    for (const figure of Object.keys(FIGURES)) expect(FIGURE_VOICES[figure]?.voiceId, figure).toBeTruthy();
+  });
+
+  test('Aufnahme-Pfade sind fest; Regieanweisungen und Platzhalter haben keine Aufnahme', async () => {
+    const { lineAudioFile, spokenText, voiceLines } = await import('../src/stammtisch');
+    expect(lineAudioFile('wolf', 'Haps!')).toBe(lineAudioFile('wolf', 'Haps!'));
+    expect(lineAudioFile('wolf', 'Haps!')).toMatch(/^stammtisch\/wolf-[0-9a-f]{8}\.mp3$/);
+    expect(lineAudioFile('seehas', '*wackelt mit dr Nas*')).toBeNull();
+    expect(lineAudioFile('ruebezahl', '{name} gewinnt.')).toBeNull();
+    expect(spokenText('Alles. *Ohra nauf*')).toBe('Alles.');
+    const lines = voiceLines();
+    expect(new Set(lines.map((l) => l.file)).size).toBe(lines.length);
+  });
+});
