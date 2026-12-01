@@ -4,6 +4,7 @@ export { CONVERSATIONS, THREADS, pickConversation, type Conversation, type Conve
 export { FIGURE_LINES, HOST_LINES, type FigureLines } from './lines';
 export { ROUND_END_EVENT, createNarrator, eliminations, figureOfBot, readingTimeMs, stammtischGame, type Chattiness, type ChatLineKind, type NarratorOptions, type StammtischGame, type Utterance } from './narrator';
 export { MAEXLE_HOST_LINES, MAEXLE_LINES } from './lines-maexle';
+export { SKAT_HOST_LINES, SKAT_LINES } from './lines-skat';
 export { FIGURE_TELLS, TELL_CHANCE, TELL_RELIABILITY, chatParts, pickTell, type FigureTells } from './tells';
 export { ALBUM_CHAPTER_STAMMTISCH, TREASURES, treasureOf, type Treasure } from './treasures';
 export { ChatText } from './ChatText';

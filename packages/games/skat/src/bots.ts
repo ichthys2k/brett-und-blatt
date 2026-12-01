@@ -678,3 +678,62 @@ export const skatBot: BotDefinition<SkatState, SkatMove> = {
     });
   },
 };
+
+/**
+ * Figuren des Märchenstammtischs beim Skat (#1069, F4b): wie hoch sie im Verhältnis zum eigenen Blatt reizen (`bid`,
+ * 1 = wie der Skat-Bot) und wie oft sie den Skat liegen lassen und Hand spielen (`hand`). Sonst spielen sie wie der
+ * Skat-Bot ihrer Stufe. Die Kennung `mst-<figur>` verbindet den Bot mit Porträt, Namen und Zeilen.
+ */
+export interface SkatFigureStyle {
+  bid: number;
+  hand: number;
+}
+
+export const SKAT_FIGURE_STYLES: Readonly<Record<string, { name: string; style: SkatFigureStyle }>> = {
+  muenchhausen: { name: 'Baron Münchhausen', style: { bid: 1.25, hand: 0.25 } },
+  rotkaeppchen: { name: 'Rotkäppchen', style: { bid: 0.95, hand: 0.05 } },
+  wolf: { name: 'Der Wolf', style: { bid: 1.15, hand: 0.1 } },
+  rumpelstilzchen: { name: 'Rumpelstilzchen', style: { bid: 0.85, hand: 0.05 } },
+  schulz: { name: 'Herr Schulz', style: { bid: 0.8, hand: 0.02 } },
+  seehas: { name: 'Der Seehas', style: { bid: 0.9, hand: 0.05 } },
+  eulenspiegel: { name: 'Till Eulenspiegel', style: { bid: 1.1, hand: 0.2 } },
+  frauholle: { name: 'Frau Holle', style: { bid: 0.9, hand: 0.05 } },
+  kater: { name: 'Der gestiefelte Kater', style: { bid: 1.15, hand: 0.1 } },
+  mephisto: { name: 'Mephisto', style: { bid: 1.2, hand: 0.3 } },
+  faust: { name: 'Doktor Faust', style: { bid: 1, hand: 0 } },
+};
+
+export const skatFigureBots: BotDefinition<SkatState, SkatMove>[] = Object.entries(SKAT_FIGURE_STYLES).map(([figure, { name, style }]) => ({
+  id: `mst-${figure}`,
+  name,
+  levels: ['easy', 'medium', 'hard'],
+  selectable: true,
+  chooseMove(ctx) {
+    const state = ctx.view;
+    const seat = ctx.seat;
+    const moves = legalMoves(state, seat);
+    if (moves.length === 0) throw new Error('Kein legaler Zug für Skat-Bot verfügbar');
+    if (moves.length === 1) return moves[0]!;
+    const hand = (state.hands[seat] || []).filter((c) => c !== 'back');
+    if (state.phase === 'bidding') {
+      const base = ctx.level === 'hard' ? simulatedBiddingLimit(hand, seat, state.activeSeats ?? [0, 1, 2], ctx.rng) : biddingLimit(hand, ctx.level);
+      const limit = base * style.bid;
+      if (state.biddingAwaitingAnswer) return state.currentBidValue <= limit ? { type: 'hold' } : { type: 'pass' };
+      const bid = moves.find((m) => m.type === 'bid' && m.value <= limit);
+      return bid ?? { type: 'pass' };
+    }
+    if (state.phase === 'skatDecision' && ctx.rng.chance(style.hand)) return { type: 'playHand' };
+    return skatBot.chooseMove(ctx);
+  },
+}));
+
+/**
+ * Stärke für die Marotten (#1069): beim eigenen Reizen aus dem Reizwert, den das Blatt trägt (18 ≈ schwach,
+ * ab 30 stark). Sonst gibt es nichts zu verraten.
+ */
+export function biddingStrength(view: SkatState, seat: number): number | null {
+  if (view.phase !== 'bidding' || view.biddingSpeaker !== seat) return null;
+  const hand = (view.hands[seat] || []).filter((c) => c !== 'back');
+  if (hand.length < 10) return null;
+  return Math.max(0, Math.min(1, (biddingLimit(hand, 'medium') - 14) / 16));
+}

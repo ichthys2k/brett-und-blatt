@@ -1,6 +1,6 @@
 import type { GameSession, SeatId } from '@brett-und-blatt/engine';
 import { balance, buyCocoa, cocoaCost } from '@brett-und-blatt/brezelbach';
-import { ALBUM_CHAPTER_STAMMTISCH, HOST_LINES, MAEXLE_HOST_LINES, ROUND_END_EVENT, eliminations, stammtischGame, TELL_CHANCE, TREASURES, createNarrator, figureName, figureOfBot, lineAudioFile, pickConversation, pickTell, readingTimeMs, speakerFigure, treasureOf, type Chattiness, type Conversation, type QuietTable, type QuietTableFigure, type Utterance } from '@brett-und-blatt/ui';
+import { ALBUM_CHAPTER_STAMMTISCH, HOST_LINES, MAEXLE_HOST_LINES, ROUND_END_EVENT, SKAT_HOST_LINES, eliminations, stammtischGame, TELL_CHANCE, TREASURES, createNarrator, figureName, figureOfBot, lineAudioFile, pickConversation, pickTell, readingTimeMs, speakerFigure, treasureOf, type Chattiness, type Conversation, type QuietTable, type QuietTableFigure, type Utterance } from '@brett-und-blatt/ui';
 import { botPortraitUrl } from './botPortraits';
 import { updateBrezelbach, useBrezelbach } from './brezelbachStore';
 import { deviceCounterId } from './deviceCounter';
@@ -214,7 +214,7 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
         window.setTimeout(() => runConversation(conversation), 1800);
         return;
       }
-      const pool = (game === 'maexle' ? MAEXLE_HOST_LINES : HOST_LINES).pause ?? [];
+      const pool = (game === 'maexle' ? MAEXLE_HOST_LINES : game === 'skat' ? SKAT_HOST_LINES : HOST_LINES).pause ?? [];
       const text = pool[Math.floor(Math.random() * pool.length)];
       if (text) window.setTimeout(() => show([{ speaker: 'host', figure: 'ruebezahl', kind: 'pause', text } as Utterance]), 1800);
     };
@@ -252,7 +252,7 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
     if (!finished) show(narrator.handle([{ type: 'deal' }]));
     const unsubscribe = session.subscribe(({ events }) => {
       if (events.some((event) => event.type === 'undo')) return;
-      if (events.some((event) => event.type === 'deal' || event.type === 'street' || event.type === 'rolled')) told = new Set();
+      if (events.some((event) => event.type === 'deal' || event.type === 'street' || event.type === 'rolled' || event.type === 'newDeal')) told = new Set();
       awardTreasures(events);
       const lines = narrator.handle(events);
       if (!finished && session.result) {

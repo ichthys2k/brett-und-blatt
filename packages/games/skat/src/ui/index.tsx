@@ -10,12 +10,16 @@ import {
   TrickTable,
   trickHandCardWidth,
   useTrickDisplay,
+  QuietStage,
   type BoardProps,
   type GameUi,
+  type QuietTable,
   type TrickTableSlot,
 } from '@brett-und-blatt/ui';
+import { biddingStrength } from '../bots.js';
+import './styles.css';
 import { skatCardDescription } from '../cardDescription.js';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   getContract,
   plainDeclaration,
@@ -456,9 +460,190 @@ function formatDeclaration(decl: SkatDeclaration): string {
   return text;
 }
 
+/**
+ * Ruhiger Tisch des Märchenstammtischs beim Skat (#1069, F4b): zwei (bei vier Spielern drei) Figuren im Halbkreis, in
+ * der Mitte der Stich und das laufende Spiel, unten die eigene Hand und die Knöpfe fürs Reizen, Drücken und Ansagen.
+ * Rahmen, Sprechblasen und Menü kommen aus `QuietStage`.
+ */
+function QuietSkat({ view, legalMoves, onMove, viewer, seatNames, activeSeat, chatter, quiet: table }: BoardProps<SkatState, SkatMove> & { quiet: QuietTable }) {
+  const mySeat: number = typeof viewer === 'number' ? viewer : view.activeSeats[0]!;
+  const isDeclarer = mySeat === view.declarerSeat;
+  const myHand: CardId[] = sortHand(view.hands[mySeat] || [], getContract(view));
+  const [discard, setDiscard] = useState<CardId[]>([]);
+  const [gameType, setGameType] = useState<SkatGameType>('grand');
+  const displayTrick = useTrickDisplay(view.currentTrick, view.completedTricks);
+  const playable = new Set(legalMoves.flatMap((m) => (m.type === 'play' ? [m.card] : [])));
+  const nameOf = (seat: number) => (seat === mySeat ? 'Du' : (table.figures[seat as SeatId]?.name ?? seatNames[seat] ?? `Spieler ${seat + 1}`));
+  const others = view.activeSeats
+    .map((_, i) => view.activeSeats[(view.activeSeats.indexOf(mySeat) + 1 + i) % view.activeSeats.length]!)
+    .filter((seat) => seat !== mySeat)
+    .map((seat) => ({
+      seat: seat as SeatId,
+      status: `${view.scores[seat] ?? 0} Pkt${seat === view.declarerSeat ? ' · Allein' : ''}`,
+      turn: activeSeat === seat && !table.dealPending && view.phase !== 'roundOver' && view.phase !== 'passedOut',
+    }));
+  const slots: TrickTableSlot[] = view.activeSeats.map((seat) => {
+    const played = displayTrick.cards.find((p) => p.player === seat);
+    return { seat, name: nameOf(seat), card: played ? played.card : null, isLeader: displayTrick.cards[0]?.player === seat, isWinner: displayTrick.winner === seat };
+  });
+  const last = view.history.length > 0 ? view.history[view.history.length - 1] : null;
+  const dealResult =
+    view.phase === 'passedOut'
+      ? 'Alle haben gepasst – neu geben.'
+      : last && view.phase === 'roundOver'
+        ? `${nameOf(last.declarerSeat)} ${last.declarerSeat === mySeat ? (last.won ? 'gewinnst' : 'verlierst') : last.won ? 'gewinnt' : 'verliert'} ${last.declaration ? formatDeclaration(last.declaration) : ''} mit ${last.declarerEyes} Augen · ${last.declarerScoreDiff > 0 ? '+' : ''}${last.declarerScoreDiff}`
+        : undefined;
+  const speaking = view.phase === 'bidding' ? `${nameOf(view.biddingSpeaker)} ${view.biddingSpeaker === mySeat ? 'bist' : 'ist'} dran · Gebot ${view.currentBidValue > 0 ? view.currentBidValue : '–'}` : null;
+
+  const center = (
+    <div className="skat-quiet-center">
+      {view.declaration && view.declarerSeat !== null ? (
+        <p className="skat-quiet-game">
+          {nameOf(view.declarerSeat)} {view.declarerSeat === mySeat ? 'spielst' : 'spielt'} <b>{formatDeclaration(view.declaration)}</b>
+          {view.countEyes ? ` · Augen ${view.declarerEyes} : ${view.opponentEyes}` : ''}
+        </p>
+      ) : (
+        <p className="skat-quiet-game">{speaking ?? (view.declarerSeat !== null ? `${nameOf(view.declarerSeat)} ${view.declarerSeat === mySeat ? 'hast' : 'hat'} das Reizen gewonnen (${view.highestBid})` : ' ')}</p>
+      )}
+      <div className="skat-quiet-trick">
+        <TrickTable slots={slots} bottomSeat={mySeat} deckStyle={view.deckStyle} cardWidth={60} collecting={displayTrick.collecting} />
+      </div>
+    </div>
+  );
+
+  const mine = (
+    <div className="skat-quiet-hand">
+      <CardFan
+        className="w-full"
+        count={myHand.length}
+        label="Deine Handkarten"
+        cardWidth={trickHandCardWidth}
+        minStep={TRICK_HAND_MIN_STEP}
+        maxRows={2}
+        keyOf={(idx) => (myHand[idx] === 'back' ? `back-${idx}` : myHand[idx]!)}
+        renderCard={(idx) => {
+          const card = myHand[idx]!;
+          return (
+            <PlayingCard
+              card={card === 'back' ? null : card}
+              deckStyle={view.deckStyle}
+              description={card === 'back' ? undefined : skatCardDescription(card, view)}
+              highlight={playable.has(card) ? 'target' : null}
+              selected={discard.includes(card)}
+              onClick={() => {
+                if (view.phase === 'discard' && isDeclarer) setDiscard((now) => (now.includes(card) ? now.filter((c) => c !== card) : now.length < 2 ? [...now, card] : now));
+                else if (view.phase === 'play' && card !== 'back') onMove({ type: 'play', card });
+              }}
+            />
+          );
+        }}
+      />
+    </div>
+  );
+
+  const can = (type: SkatMove['type']) => legalMoves.some((m) => m.type === type);
+  let actions: ReactNode = <span className="skat-quiet-wait">{activeSeat !== null && activeSeat !== undefined && activeSeat !== mySeat && !table.dealPending ? `${nameOf(activeSeat)} ist dran …` : ' '}</span>;
+  if (can('nextGame') && !table.dealPending) {
+    actions = (
+      <button type="button" className="skat-quiet-btn skat-quiet-primary bub-game-button bub-game-primary" data-bub-autofocus="quiet-next" onClick={() => onMove({ type: 'nextGame' })}>
+        Nächstes Spiel
+      </button>
+    );
+  } else if (view.phase === 'bidding' && view.biddingSpeaker === mySeat) {
+    actions = (
+      <div className="skat-quiet-row">
+        <button type="button" className="skat-quiet-btn bub-game-button" onClick={() => onMove({ type: 'pass' })}>
+          {view.biddingAwaitingAnswer ? 'Weg' : 'Passe'}
+        </button>
+        {view.biddingAwaitingAnswer ? (
+          <button type="button" className="skat-quiet-btn skat-quiet-primary bub-game-button bub-game-primary" data-bub-autofocus="quiet-hold" onClick={() => onMove({ type: 'hold' })}>
+            Hab ich ({view.currentBidValue})
+          </button>
+        ) : (
+          <button type="button" className="skat-quiet-btn skat-quiet-primary bub-game-button bub-game-primary" data-bub-autofocus="quiet-bid" onClick={() => onMove({ type: 'bid', value: view.currentBidValue === 0 ? 18 : nextPossibleBid(view.currentBidValue) })}>
+            {view.currentBidValue === 0 ? 18 : nextPossibleBid(view.currentBidValue)} sagen
+          </button>
+        )}
+      </div>
+    );
+  } else if (view.phase === 'skatDecision' && isDeclarer) {
+    actions = (
+      <div className="skat-quiet-row">
+        <button type="button" className="skat-quiet-btn skat-quiet-primary bub-game-button bub-game-primary" data-bub-autofocus="quiet-skat" onClick={() => onMove({ type: 'takeSkat' })}>
+          Skat aufnehmen
+        </button>
+        <button type="button" className="skat-quiet-btn bub-game-button" onClick={() => onMove({ type: 'playHand' })}>
+          Hand spielen
+        </button>
+      </div>
+    );
+  } else if (view.phase === 'discard' && isDeclarer) {
+    actions = (
+      <div className="skat-quiet-row">
+        <span className="skat-quiet-wait">Zwei Karten drücken ({discard.length}/2)</span>
+        <button
+          type="button"
+          className="skat-quiet-btn skat-quiet-primary bub-game-button bub-game-primary"
+          disabled={discard.length !== 2}
+          onClick={() => {
+            if (discard.length === 2) onMove({ type: 'discard', cards: [discard[0]!, discard[1]!] });
+            setDiscard([]);
+          }}
+        >
+          Drücken
+        </button>
+      </div>
+    );
+  } else if (view.phase === 'declare' && isDeclarer) {
+    actions = (
+      <div className="skat-quiet-declare">
+        <div className="skat-quiet-row">
+          {(['grand', 'C', 'S', 'H', 'D', 'null'] as SkatGameType[]).map((g) => (
+            <button key={g} type="button" className="skat-quiet-chip bub-game-button" aria-pressed={gameType === g} onClick={() => setGameType(g)}>
+              {formatGameTypeName(g)}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="skat-quiet-btn skat-quiet-primary bub-game-button bub-game-primary" data-bub-autofocus="quiet-declare" onClick={() => onMove(plainDeclaration(view, gameType))}>
+          {formatGameTypeName(gameType)} ansagen
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <QuietStage
+      label="Märchenstammtisch: Skat"
+      top={
+        <>
+          Spiel <b>{view.gameNumber}</b>/{view.totalGames} · Du {view.scores[mySeat] ?? 0} Pkt
+        </>
+      }
+      seats={others}
+      seatNames={seatNames}
+      chatter={chatter}
+      table={table}
+      center={center}
+      mine={mine}
+      actions={actions}
+      dealResult={dealResult}
+      dealLabel="Tippen zum Weiterspielen"
+    />
+  );
+}
+
+function Board(props: BoardProps<SkatState, SkatMove>) {
+  // Märchenstammtisch (#1069, F4b): ein Mensch allein mit Figuren bekommt den ruhigen Tisch.
+  if (props.chatter?.table) return <QuietSkat {...props} quiet={props.chatter.table} />;
+  return <SkatBoard {...props} />;
+}
+
 export const gameUi: GameUi<SkatState, SkatMove> = {
   handView: true,
-  Board: SkatBoard,
+  quietTable: true,
+  // Marotten (#1069, F4b): beim Reizen verrät die Figur ab und zu, wie gut ihr Blatt ist.
+  figureStrength: (view, seat) => biddingStrength(view, seat),
+  Board,
   seatsAround: true,
   // Serie (#560): Aufgeben vor Ende der ersten Runde zählt im Partiebuch nicht.
   seriesRoundsDone: (view) => {

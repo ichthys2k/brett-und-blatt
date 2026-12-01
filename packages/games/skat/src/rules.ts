@@ -453,7 +453,15 @@ export function getContract(state: SkatState) {
 export function applyMove(state: SkatState, actor: Actor, move: SkatMove): MoveResult<SkatState> {
   const player = Number(actor);
   const nextState = applySkatMove(state, move, player);
-  return { state: nextState, events: trickGameEvents(state, nextState, player, move as { type: string; card?: CardId }) };
+  const events = trickGameEvents(state, nextState, player, move as { type: string; card?: CardId });
+  // Ein Spiel ist entschieden (Märchenstammtisch #1069, F4b: Figuren reagieren, der ruhige Tisch macht Pause).
+  if (nextState.history.length > state.history.length) {
+    const summary = nextState.history[nextState.history.length - 1]!;
+    events.push({ type: 'dealEnd', declarer: summary.declarerSeat, won: summary.won, gameValue: summary.gameValue, eyes: summary.declarerEyes });
+  } else if (nextState.phase === 'passedOut' && state.phase !== 'passedOut') {
+    events.push({ type: 'dealEnd', declarer: null, won: false, passedOut: true });
+  }
+  return { state: nextState, events };
 }
 
 function applySkatMove(state: SkatState, move: SkatMove, player: number): SkatState {
