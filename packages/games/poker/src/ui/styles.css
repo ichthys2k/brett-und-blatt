@@ -903,3 +903,79 @@
 .poker-quiet[data-room] {
   background: linear-gradient(rgba(20, 13, 8, 0.45), rgba(20, 13, 8, 0.82) 70%), var(--poker-quiet-room) center / cover no-repeat, #1d130c;
 }
+
+/* ── Chip-Stapel (Stapel der Spieler, Einsätze, Pot) ───────────────────────────────────────── */
+.poker-chipstack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  --pk-chip-w: 0.95rem;
+  --pk-chip-h: 0.22rem;
+}
+
+.poker-chipstack-lg {
+  --pk-chip-w: 1.5rem;
+  --pk-chip-h: 0.34rem;
+}
+
+.poker-chipstack-towers {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.12rem;
+  min-height: calc(var(--pk-chip-h) + 0.2rem);
+}
+
+.poker-chiptower {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+}
+
+.poker-chip {
+  display: block;
+  width: var(--pk-chip-w);
+  height: var(--pk-chip-h);
+  border-radius: 50%;
+  border: 2px dashed;
+  box-sizing: border-box;
+  margin-top: calc(var(--pk-chip-h) * -0.35);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.55);
+}
+
+.poker-chipstack-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #fef3c7;
+  line-height: 1;
+}
+
+.poker-seat-stack {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.3rem;
+  justify-content: center;
+}
+
+.poker-seat-bet {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fef3c7;
+  font-weight: 700;
+  font-size: 0.68rem;
+}
+
+.poker-pot-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .poker-chipstack { --pk-chip-w: 0.7rem; --pk-chip-h: 0.16rem; }
+  .poker-chipstack-lg { --pk-chip-w: 1.05rem; --pk-chip-h: 0.24rem; }
+}
