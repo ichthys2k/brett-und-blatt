@@ -42,6 +42,10 @@ export function ImprintText() {
         nicht im öffentlichen Quellcode.
       </p>
       <p>Die Musik hat Cornelius Lipponer mit Suno erstellt; sie steht unter CC BY-SA 4.0.</p>
+      <p>
+        Ein Teil der Quizfragen im Kompendium stammt aus der{' '}
+        <ExternalLink href="https://opentdb.com">Open Trivia Database (opentdb.com)</ExternalLink>, Lizenz CC BY-SA 4.0, übersetzt und bearbeitet.
+      </p>
       <h2>Hinweise und Fehler</h2>
       <p>Fehler und Ideen kannst du als „Issue“ auf GitHub melden oder per E-Mail schicken (Adresse siehe Impressum).</p>
       <p>

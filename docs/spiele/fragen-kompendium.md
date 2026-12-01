@@ -118,10 +118,24 @@ Wie C, aber geordnet nach Fach und Klassenstufe (Deutsch, Mathe, Sachunterricht,
 
 1. **K1 Gerüst (#1088) – umgesetzt (1.12.2026, Zweig `gemini/kompendium-k1`):** `content/kompendium/{orte,geschichte,natur,kunst,sport,alltag}.txt`, Leser/Schreiber in `contentPacks.ts`, `GET /kompendium/fragen` im Server und `kompendium/fragen.json` in der Web-App, Prüfungen in `tests/inhalte-anki.test.ts`, Umzug der 120 Wissensrad-Fragen mit gleicher guid (`content/wissensrad/fragen.txt` entfernt), Zählskript `scripts/kompendium/zaehlen.mjs`.
 2. **K2 Wikidata-Generator (#1089):** Skript mit festen Mustern, Klexikon-Filter, Ausgabe als Anki-Text; erste Lieferung Orte und Natur. Braucht Netzzugriff auf query.wikidata.org und klexikon.zum.de.
-3. **K3 Open Trivia DB (#1090):** Abruf der geprüften Fragen der fünf Kategorien, Vorauswahl nach Kindtauglichkeit und Deutschlandbezug, Übersetzung und Anpassung, Herkunft je Frage.
+3. **K3 Open Trivia DB (#1090) – umgesetzt (1.12.2026, Zweig `gemini/kompendium-k3`):** Abrufskript `scripts/kompendium/opentdb.mjs` mit Cache außerhalb des Repos (`/tmp/kompendium-cache/opentdb`), 1.262 geprüfte Fragen aus den fünf Kategorien abgerufen, 322 kindgerecht übersetzt und ins Kompendium übernommen, 940 mit Begründung verworfen; Lizenznachweis (CC BY-SA 4.0) in `THIRD_PARTY.md` und `apps/web/src/components/LegalTexts.tsx`.
 4. **K4 Eigene Fragen (#1091):** Geschichte, Kunst & Sprache, Sport & Spiel, Alltag sowie Stufen 4–5 aller Kategorien bis 250 je Kategorie; Cornelius prüft Stichproben je Paket.
 5. **K5 Spiele (#1092):** Paket „Kompendium“ in Wissensrad und Schatzleiter, Option „Klassenstufe“, Altersangabe im Steckbrief des Wissensrads.
 6. **K6 Bildfragen (#1093):** Flaggen, Tiere, Wahrzeichen; vorher Bildlizenzen und Speicherort mit Cornelius klären.
+
+## Stand K3 (Open Trivia DB, 1.12.2026, #1090)
+
+- **Abruf:** `scripts/kompendium/opentdb.mjs --fetch` lädt alle geprüften Fragen der fünf freigegebenen Kategorien (22 Geography, 17 Science & Nature, 27 Animals, 23 History, 20 Mythology; Typ `multiple` und `boolean`) mit Sitzungs-Token und Rate-Limit-Pause in einen Zwischenspeicher außerhalb des Repos (`/tmp/kompendium-cache/opentdb`; Rohdaten nie im Repo).
+- **Zahlen:** **1.262 eindeutige Fragen** abgerufen → **322 übernommen** und übersetzt (Kompendium wächst von 120 auf **442 Fragen**), **940 verworfen** (Einzelprotokoll in `protocol.md`/`protocol.json` im Zwischenspeicher):
+  - Geography (22): 383 abgerufen, 103 übernommen, 280 verworfen
+  - Science & Nature (17): 299 abgerufen, 73 übernommen, 226 verworfen
+  - Animals (27): 99 abgerufen, 42 übernommen, 57 verworfen
+  - History (23): 410 abgerufen, 68 übernommen, 342 verworfen
+  - Mythology (20): 71 abgerufen, 36 übernommen, 35 verworfen
+- **Zielkategorien im Kompendium (+322 neu):** `orte` +105 (125), `natur` +108 (128), `geschichte` +62 (82), `kunst` +39 (59), `alltag` +7 (27), `sport` +1 (21). Stufen: St. 1: 75, St. 2: 91, St. 3: 149, St. 4: 97, St. 5: 30; Klassen: Kl. 3: 68, Kl. 4: 74, Kl. 5: 121, Kl. 6: 139, Kl. 7: 40.
+- **Auswahlkriterien & Anpassungen:** Nur Faktenfragen für Klasse 3–7 mit eigener kindgerechter Erklärung (1–2 Sätze) und eigenem Beleg (Klexikon oder deutsche Wikipedia) in `Quelle`. Deterministische `guid` `bub:kompendium:otdb-<8-stelliger SHA-256-Hash der englischen Originalfrage>`, Schlagwort `quelle::opentdb`. Da Wissensrad/Schatzleiter und `tests/inhalte-anki.test.ts` derzeit vier verschiedene Antworten erwarten, wurden ausgewählte `boolean`-Fragen als vollwertige Vierfach-Auswahlfragen (`typ::auswahl`) umformuliert.
+- **Verworfene (940):** v. a. weniger passend für Kl. 3–7 / Auswahlkontingent (315), zu speziell / Oberstufen- und Detailwissen (199+), US-spezifische Fragen (143), Kriegs-, Militär- oder Gewaltdetails (103), Dubletten zu bestehenden Kompendium-Fragen (29) oder innerhalb OpenTDB (43+), Popkultur/Marken/veraltende Fakten (26+), englische Wortspiele/Sammelbegriffe sowie 6 sachlich fehlerhafte oder irreführende OpenTDB-Einträge (u. a. UN-Mitgliederzahl 195 statt 193, „keine Wüste in Europa“, 23 statt 46 Chromosomen, 32 Zähne ohne Weisheitszähne, Ribosomen als DNA-Synthese).
+- **Lizenznachweis (CC BY-SA 4.0):** eingetragen in `THIRD_PARTY.md` („Open Trivia Database (opentdb.com), CC BY-SA 4.0, übersetzt und bearbeitet“) sowie im Impressum der Web-App (`apps/web/src/components/LegalTexts.tsx`).
 
 ## Quellen der Recherche
 
