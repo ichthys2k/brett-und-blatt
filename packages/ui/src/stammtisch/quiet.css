@@ -366,3 +366,40 @@
 .bub-quiet[data-room] {
   background: linear-gradient(rgba(20, 13, 8, 0.45), rgba(20, 13, 8, 0.82) 70%), var(--bub-quiet-room) center / cover no-repeat, #1d130c;
 }
+
+/* Abschnitte eines Spiels im Menü ☰ der Partie (`GameMenuSection`), z. B. „Am Tisch“ am ruhigen Tisch. Farben aus dem Thema, denn das Menü ist hell oder dunkel. */
+.bub-game-menu-section {
+  margin-top: 0.5rem;
+  padding: 0.5rem 0 0.75rem;
+  border-top: 1px solid var(--color-line);
+}
+.bub-game-menu-title {
+  margin: 0 0 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.bub-quiet-menu { display: grid; color: var(--color-ink); }
+.bub-quiet-menu-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem 0.6rem; padding: 0.45rem 0; border-top: 1px solid var(--color-line); font-size: 0.9rem; }
+.bub-quiet-menu-row:first-child { border-top: 0; }
+.bub-quiet-menu-note { display: block; font-size: 0.78rem; color: var(--color-muted); }
+.bub-quiet-menu-seg { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.bub-quiet-menu-seg button {
+  min-height: 2.5rem;
+  padding: 0 0.7rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.5rem;
+  background: var(--color-surface-2, var(--color-surface));
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bub-quiet-menu-seg button[aria-pressed='true'] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent, #1d130c); }
+.bub-quiet-menu-seg button:disabled { opacity: 0.5; cursor: default; }
+.bub-quiet-menu-help { border-top: 1px solid var(--color-line); padding-top: 0.45rem; }
+.bub-quiet-menu-help > summary { min-height: 2.5rem; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+.bub-quiet-menu-ranks { margin: 0.25rem 0 0; padding-left: 1.3em; font-size: 0.85rem; display: grid; gap: 0.3rem; }
+.bub-quiet-menu-ranks span { color: var(--color-muted); }

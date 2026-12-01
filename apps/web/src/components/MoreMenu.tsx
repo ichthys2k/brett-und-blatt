@@ -21,9 +21,9 @@ export function MoreMenu({ children }: { children: ReactNode }) {
           <div
             className="bub-more-sheet"
             onClick={(event) => {
-              // Ein Knopf löst aus und schließt; Aufklappfelder (Figurensatz) lassen die Schublade offen.
+              // Ein Knopf löst aus und schließt; Aufklappfelder (Figurensatz) und Einstellungen eines Spiels (`GameMenuSection`) lassen die Schublade offen.
               const button = (event.target as HTMLElement).closest('button');
-              if (button && !button.closest('details')) setOpen(false);
+              if (button && !button.closest('details, [data-bub-keep-open]')) setOpen(false);
             }}
           >
             {children}
