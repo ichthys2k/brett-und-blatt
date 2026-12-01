@@ -55,6 +55,12 @@ import {
 /** Höchstens so oft „alle an die Plätze“ (#916). */
 const GATHER_INTERVAL_MS = 5000;
 
+/** Öffentlicher Platz eines Bots: wählbare Bots (Figuren) mit ihrem Namen und ihrer Kennung, sonst „Computer“. */
+function botPublicSeat(module: AnyGameModule, seat: { level: BotLevel; botId?: string }): PublicSeat {
+  const bot = seat.botId ? module.bots.find((b) => b.selectable && b.id === seat.botId) : undefined;
+  return bot ? { kind: 'bot', name: bot.name, level: seat.level, botId: bot.id, memberId: null } : { kind: 'bot', name: 'Computer', level: seat.level, memberId: null };
+}
+
 /** Höchstens so viele Mitglieder (Spieler und Zuschauer) pro Raum. */
 export const MAX_MEMBERS = 40;
 /** Wie viele Tisch-Bildschirme (Fernseher, Beamer, Tafel) ein Raum bedient. Sie zählen nicht als Mitglieder. */
@@ -927,7 +933,9 @@ export class Room {
       case 'setSeat': {
         if (!isHost || this.phase !== 'lobby' || message.index >= this.lobby.seats.length) return deny();
         const team = this.lobby.seats[message.index]?.team;
-        this.lobby.seats[message.index] = message.seat === 'open' ? { kind: 'human', memberId: null } : { kind: 'bot', level: message.seat.bot };
+        // Ein wählbarer Bot (Figur) nur, wenn das Spiel ihn kennt; sonst der Standard-Bot.
+        const botId = message.seat !== 'open' && message.seat.botId && this.lobbyModule()?.bots.some((b) => b.selectable && b.id === (message.seat as { botId?: string }).botId) ? message.seat.botId : undefined;
+        this.lobby.seats[message.index] = message.seat === 'open' ? { kind: 'human', memberId: null } : { kind: 'bot', level: message.seat.bot, ...(botId ? { botId } : {}) };
         if (team !== undefined) this.lobby.seats[message.index]!.team = team;
         return this.broadcastRoom();
       }
@@ -1214,7 +1222,7 @@ export class Room {
     }
     const publicSeats: PublicSeat[] = seats.map((seat) =>
       seat.kind === 'bot'
-        ? { kind: 'bot', name: 'Computer', level: seat.level, memberId: null }
+        ? botPublicSeat(module, seat)
         : seat.memberId === null
           ? { kind: 'human', name: 'Frei', memberId: null }
           : { kind: 'human', name: this.members.get(seat.memberId)?.name ?? '?', avatar: this.members.get(seat.memberId)?.avatar, ...frameField(this.members.get(seat.memberId)?.frame), memberId: seat.memberId },
@@ -1224,7 +1232,7 @@ export class Room {
     const resolvedOptions = resolveOptions(module, { ...this.lobby.options, ...teamOptions });
     const config: SessionConfig = {
       gameId: module.info.id,
-      seats: publicSeats.map((seat) => (seat.kind === 'bot' ? { kind: 'bot', name: seat.name, level: seat.level } : { kind: 'human', name: seat.name, avatar: seat.avatar })),
+      seats: publicSeats.map((seat) => (seat.kind === 'bot' ? { kind: 'bot', name: seat.name, level: seat.level, ...(seat.botId ? { botId: seat.botId } : {}) } : { kind: 'human', name: seat.name, avatar: seat.avatar })),
       options: emptyIndices.length > 0 ? { ...resolvedOptions, emptySeats: emptyIndices.join(',') } : resolvedOptions,
       seed: this.deps.randomSeed(),
       time: timePresetsOf(module, this.lobby.options)[this.lobby.time],

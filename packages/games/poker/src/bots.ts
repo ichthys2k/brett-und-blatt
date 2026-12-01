@@ -137,7 +137,21 @@ function chooseRaiseMove(view: PokerView, seat: SeatId, fractionOfPot: number): 
   return view.currentBet === 0 ? { type: 'bet', amount: target } : { type: 'raise', to: target };
 }
 
-function choosePokerMove(ctx: BotContext<PokerState, PokerMove, PokerView>): PokerMove {
+/**
+ * Spielstil eines Bots (Märchenstammtisch, #1069): verschiebt die Entscheidungen des Pokerface, ohne die
+ * Spielstärke zu ändern. `loose` > 0 geht öfter mit, `aggro` (−1 bis 1) erhöht lieber, `bluff` vervielfacht die
+ * Bluffquote, `size` die Einsatzhöhe.
+ */
+export interface PokerStyle {
+  loose: number;
+  aggro: number;
+  bluff: number;
+  size: number;
+}
+
+export const NEUTRAL_STYLE: PokerStyle = { loose: 0, aggro: 0, bluff: 1, size: 1 };
+
+function choosePokerMove(ctx: BotContext<PokerState, PokerMove, PokerView>, style: PokerStyle = NEUTRAL_STYLE): PokerMove {
   const { view, seat, level, rng } = ctx;
   const moves = legalMoves(view, seat);
   if (moves.length === 0) return { type: 'check' };
@@ -161,15 +175,15 @@ function choosePokerMove(ctx: BotContext<PokerState, PokerMove, PokerView>): Pok
         : 0.25 + categoryOf(evaluateCodes([...me.holeCards, ...view.board].map(cardCode))) * 0.12;
 
     if (toCall === 0) {
-      if (strength > 0.62 && rng.chance(0.55)) {
-        const bet = chooseRaiseMove(view, seat, 0.5);
+      if (strength > 0.62 - style.aggro * 0.08 && rng.chance(Math.min(0.95, 0.55 * (1 + style.aggro * 0.5)))) {
+        const bet = chooseRaiseMove(view, seat, 0.5 * style.size);
         if (bet && isLegal(view, seat, bet)) return bet;
       }
       return { type: 'check' };
     }
-    if (strength >= potOdds + 0.08 || (toCall <= view.bigBlind && strength >= 0.32)) {
-      if (strength > 0.78 && rng.chance(0.4)) {
-        const raise = chooseRaiseMove(view, seat, 0.5);
+    if (strength >= potOdds + 0.08 - style.loose || (toCall <= view.bigBlind && strength >= 0.32 - style.loose)) {
+      if (strength > 0.78 - style.aggro * 0.08 && rng.chance(Math.min(0.95, 0.4 * (1 + style.aggro * 0.5)))) {
+        const raise = chooseRaiseMove(view, seat, 0.5 * style.size);
         if (raise && isLegal(view, seat, raise)) return raise;
       }
       return me.chips > toCall ? { type: 'call' } : { type: 'allIn' };
@@ -179,7 +193,7 @@ function choosePokerMove(ctx: BotContext<PokerState, PokerMove, PokerView>): Pok
 
   // Push-or-Fold im Turnier bei kleinem Stack (< 12 BB) vor dem Flop.
   if (view.street === 'preflop' && bbStack <= 12) {
-    const pushThreshold = 5 + activeOpponents * 0.9 + (toCall > view.bigBlind ? 2 : 0);
+    const pushThreshold = 5 + activeOpponents * 0.9 + (toCall > view.bigBlind ? 2 : 0) - style.aggro * 1.5 - style.loose * 10;
     if (chen >= pushThreshold) {
       const allInMove: PokerMove = { type: 'allIn' };
       if (isLegal(view, seat, allInMove)) return allInMove;
@@ -222,9 +236,9 @@ function choosePokerMove(ctx: BotContext<PokerState, PokerMove, PokerView>): Pok
   if (toCall === 0) {
     // Wert-Einsatz oder kontrollierter (Semi-)Bluff.
     const valueThreshold = 1 / (activeOpponents + 1) + 0.14;
-    const bluffChance = level === 'hard' && latePosition && activeOpponents <= 2 ? 0.18 : 0.08;
-    if (effectiveEquity >= valueThreshold || rng.chance(bluffChance)) {
-      const sizing = effectiveEquity > 0.72 ? 0.75 : 0.5;
+    const bluffChance = Math.min(0.6, (level === 'hard' && latePosition && activeOpponents <= 2 ? 0.18 : 0.08) * style.bluff);
+    if (effectiveEquity >= valueThreshold - style.aggro * 0.05 || rng.chance(bluffChance)) {
+      const sizing = (effectiveEquity > 0.72 ? 0.75 : 0.5) * style.size;
       const bet = chooseRaiseMove(view, seat, sizing);
       if (bet && isLegal(view, seat, bet)) return bet;
     }
@@ -232,14 +246,14 @@ function choosePokerMove(ctx: BotContext<PokerState, PokerMove, PokerView>): Pok
   }
 
   // Gegen einen Einsatz: Erhöhen mit sehr starker Hand, Mitgehen wenn Equity >= Pot Odds.
-  const raiseThreshold = Math.max(0.62, potOdds + 0.25);
-  if (effectiveEquity >= raiseThreshold && rng.chance(0.75)) {
-    const sizing = effectiveEquity > 0.8 ? 0.85 : 0.6;
+  const raiseThreshold = Math.max(0.62, potOdds + 0.25) - style.aggro * 0.08;
+  if (effectiveEquity >= raiseThreshold && rng.chance(Math.min(0.95, 0.75 * (1 + style.aggro * 0.3)))) {
+    const sizing = (effectiveEquity > 0.8 ? 0.85 : 0.6) * style.size;
     const raise = chooseRaiseMove(view, seat, sizing);
     if (raise && isLegal(view, seat, raise)) return raise;
   }
 
-  const callMargin = view.street === 'preflop' && toCall <= view.bigBlind ? -0.05 : 0.02;
+  const callMargin = (view.street === 'preflop' && toCall <= view.bigBlind ? -0.05 : 0.02) - style.loose;
   if (effectiveEquity >= potOdds + callMargin) {
     const callMove: PokerMove = me.chips > toCall ? { type: 'call' } : { type: 'allIn' };
     if (isLegal(view, seat, callMove)) return callMove;
@@ -252,5 +266,28 @@ export const pokerBot: BotDefinition<PokerState, PokerMove, PokerView> = {
   id: 'pokerface',
   name: 'Pokerface',
   levels: BOT_LEVELS,
-  chooseMove: choosePokerMove,
+  chooseMove: (ctx) => choosePokerMove(ctx),
 };
+
+/**
+ * Figuren des Märchenstammtischs (#1069, F1): je Figur ein Spielstil. Die Kennung `mst-<figur>` verbindet den Bot
+ * mit Porträt, Namen und Sprechzeilen der Oberfläche (`packages/ui/src/stammtisch`).
+ */
+export const STAMMTISCH_STYLES: Readonly<Record<string, { name: string; style: PokerStyle }>> = {
+  muenchhausen: { name: 'Baron Münchhausen', style: { loose: 0.03, aggro: 0.6, bluff: 3, size: 1.2 } },
+  rotkaeppchen: { name: 'Rotkäppchen', style: { loose: 0.04, aggro: -0.2, bluff: 0.5, size: 1 } },
+  wolf: { name: 'Der Wolf', style: { loose: 0.08, aggro: 0.3, bluff: 1.5, size: 1.1 } },
+  rumpelstilzchen: { name: 'Rumpelstilzchen', style: { loose: -0.07, aggro: 0.7, bluff: 0.4, size: 1.3 } },
+  schulz: { name: 'Herr Schulz', style: { loose: -0.05, aggro: -0.6, bluff: 0.3, size: 0.8 } },
+  seehas: { name: 'Der Seehas', style: { loose: 0, aggro: 0.4, bluff: 2, size: 0.45 } },
+};
+
+export const stammtischBots: BotDefinition<PokerState, PokerMove, PokerView>[] = Object.entries(STAMMTISCH_STYLES).map(
+  ([figure, { name, style }]) => ({
+    id: `mst-${figure}`,
+    name,
+    levels: BOT_LEVELS,
+    selectable: true,
+    chooseMove: (ctx) => choosePokerMove(ctx, style),
+  }),
+);

@@ -84,9 +84,15 @@ export interface SoundSettings {
   music: number;
   /** Ob in Online-Partien auch als Mitspieler (nicht Raumleitung) Musik laufen soll. */
   clientMusic?: boolean;
+  /** Wie viel die Figuren des Märchenstammtischs reden (#1069). */
+  chatter?: 'chatty' | 'sometimes' | 'quiet';
+  /** Ob die Figuren ihre Zeilen auch sprechen (sonst nur Sprechblasen). */
+  chatterVoices?: boolean;
+  /** Ruhiger Tisch des Märchenstammtischs: die nächste Hand ohne „Tippen zum Geben“ (Standard: aus). */
+  chatterAutoDeal?: boolean;
 }
 
-export const DEFAULT_SOUND_SETTINGS: SoundSettings = { effectsOff: false, musicOff: false, effects: 0.7, music: 0.4, clientMusic: false };
+export const DEFAULT_SOUND_SETTINGS: SoundSettings = { effectsOff: false, musicOff: false, effects: 0.7, music: 0.4, clientMusic: false, chatter: 'sometimes', chatterVoices: true, chatterAutoDeal: false };
 
 /** Liest gespeicherte Einstellungen; das frühere gemeinsame `muted` schaltet beides aus. */
 export function soundSettingsFrom(saved: Partial<SoundSettings> & { muted?: unknown }): SoundSettings {
@@ -97,6 +103,9 @@ export function soundSettingsFrom(saved: Partial<SoundSettings> & { muted?: unkn
     effects: typeof saved.effects === 'number' ? saved.effects : DEFAULT_SOUND_SETTINGS.effects,
     music: typeof saved.music === 'number' ? saved.music : DEFAULT_SOUND_SETTINGS.music,
     clientMusic: typeof saved.clientMusic === 'boolean' ? saved.clientMusic : (DEFAULT_SOUND_SETTINGS.clientMusic ?? false),
+    chatterVoices: typeof saved.chatterVoices === 'boolean' ? saved.chatterVoices : true,
+    chatterAutoDeal: typeof saved.chatterAutoDeal === 'boolean' ? saved.chatterAutoDeal : false,
+    chatter: saved.chatter === 'chatty' || saved.chatter === 'quiet' || saved.chatter === 'sometimes' ? saved.chatter : 'sometimes',
   };
 }
 

@@ -52,6 +52,7 @@ import { navigate, paths } from '../lib/router';
 import { useSoundSettings } from '../lib/sound';
 import { storage } from '../lib/storage';
 import { useGameSounds } from '../lib/useGameSounds';
+import { useStammtisch } from '../lib/useStammtisch';
 import { useGameScene } from '../lib/gameScene';
 import { seatIdentity } from '../lib/seatIdentity';
 import { crestForRoom } from '../lib/crestText';
@@ -194,6 +195,13 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   const playMusic = !soundSettings.musicOff && (!isClient || Boolean(soundSettings.clientMusic));
 
   useGameSounds(session, ui.sounds, online ? online.yourSeat : undefined, ui.ownSoundsOnly, ui.haptics);
+  // Märchenstammtisch (#1069): Figuren reden; der ruhige Tisch nur auf diesem Gerät und in Spielen, die ihn kennen.
+  const chatter = useStammtisch(session, {
+    chattiness: soundSettings.chatter ?? 'sometimes',
+    voices: !soundSettings.effectsOff && (soundSettings.chatterVoices ?? true),
+    quiet: Boolean(ui.quietTable) && !online,
+    autoDeal: soundSettings.chatterAutoDeal ?? false,
+  });
   useGameScene(info.id);
 
   // Uhren prüfen und anzeigen.
@@ -271,12 +279,12 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     height: rootSize.height,
     seats: seats.length,
     seatsAround: ui.seatsAround,
-    fullBleed: ui.fullBleed,
+    fullBleed: ui.fullBleed || Boolean(chatter?.table),
   });
   const { crowded, collapsed: collapsedSide } = layout;
   const around = layout.mode === 'ring';
   const collapsedTop = layout.mode === 'bar';
-  const fullBleed = Boolean(ui.fullBleed) && !around && rootSize.height > 0;
+  const fullBleed = Boolean(ui.fullBleed || chatter?.table) && !around && rootSize.height > 0;
   const sideShield = layout.mode === 'side' ? sideShieldSize(seats.length, rootSize.height) : 0;
   const humans = seats.map((seat, i) => (seat.kind === 'human' ? i : -1)).filter((i) => i >= 0);
   const result = session.result;
@@ -607,6 +615,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       kind: seat.kind,
       gameId: info.id,
       seatAvatar: seat.avatar,
+      botId: seat.kind === 'bot' ? seat.botId : undefined,
       memberAvatar: online?.avatars?.[index],
       memberCrest: online?.crests?.[index],
       own: seat.kind === 'human' ? ownProfile : null,
@@ -1043,6 +1052,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           table={around && !handOnly ? { seatChip, status: statusContent } : undefined}
           handOnly={handOnly}
           display={online?.display}
+          chatter={chatter}
           canJoinSeat={session.canJoinSeat ? (seat) => session.canJoinSeat!(seat) : undefined}
           onJoinSeat={session.joinSeat ? (seat, kind, name) => session.joinSeat!(seat, kind, name) : undefined}
           canLeaveSeat={session.canLeaveSeat ? (seat) => session.canLeaveSeat!(seat) : undefined}
@@ -1120,7 +1130,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
               </Button>
             </div>
           </div>
-        ) : session.paused && !result && (
+        ) : session.paused && !result && !chatter?.table?.dealPending && (
           <button type="button" className="absolute inset-0 z-40 grid place-items-center bg-bg/80 text-xl font-semibold backdrop-blur-sm" onClick={() => session.resume()}>
             ▶ {t('play.resume')}
           </button>

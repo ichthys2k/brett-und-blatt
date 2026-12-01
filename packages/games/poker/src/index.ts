@@ -1,5 +1,5 @@
 import { generalBots, type GameModule } from '@brett-und-blatt/engine';
-import { pokerBot, chenScore } from './bots';
+import { pokerBot, chenScore, stammtischBots, STAMMTISCH_STYLES, type PokerStyle } from './bots';
 import {
   bestFive,
   CATEGORY_NAMES,
@@ -52,6 +52,8 @@ export {
   CATEGORY_NAMES,
   categoryOf,
   chenScore,
+  STAMMTISCH_STYLES,
+  type PokerStyle,
   currentPots,
   describeValue,
   evaluateCodes,
@@ -95,5 +97,5 @@ export const gameModule: GameModule<PokerState, PokerMove, PokerView> = {
   timeoutMove,
   sampleHidden,
   evaluate,
-  bots: [pokerBot, ...generalBots<PokerState, PokerMove, PokerView>()],
+  bots: [pokerBot, ...stammtischBots, ...generalBots<PokerState, PokerMove, PokerView>()],
 };

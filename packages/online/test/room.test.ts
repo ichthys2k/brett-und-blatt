@@ -126,7 +126,15 @@ const conditionalTeamGame: GameModule<TeamState, RoundMove> = {
 /** Ein Spiel mit geheimer Lern-Option (#793): Tic-Tac-Toe mit Lernstoff, den nur der Server kennen darf. */
 const learnGame = { ...ticTacToe, info: { ...ticTacToe.info, id: 'lernspiel' }, options: [...ticTacToe.options, learnOptionSpec(['pair'], 2)] } as AnyGameModule;
 
+/** Tic-Tac-Toe mit einem wählbaren Bot (Figur des Märchenstammtischs, #1069). */
+const figureGame = {
+  ...ticTacToe,
+  info: { ...ticTacToe.info, id: 'figurenspiel' },
+  bots: [...ticTacToe.bots, { ...ticTacToe.bots[0]!, id: 'mst-wolf', name: 'Der Wolf', selectable: true }],
+} as AnyGameModule;
+
 const modules = new Map<string, AnyGameModule>([
+  [figureGame.info.id, figureGame],
   [learnGame.info.id, learnGame],
   [teamGame.info.id, teamGame],
   [conditionalTeamGame.info.id, conditionalTeamGame],
@@ -216,6 +224,8 @@ describe('Nachrichten vom Browser', () => {
     expect(parseClientMessage('{"type":"takeSeat","index":-1}')).toBeNull();
     expect(parseClientMessage('{"type":"setSeat","index":0,"seat":{"bot":"hard"}}')).toEqual({ type: 'setSeat', index: 0, seat: { bot: 'hard' } });
     expect(parseClientMessage('{"type":"setSeat","index":0,"seat":{"bot":"god"}}')).toBeNull();
+    expect(parseClientMessage('{"type":"setSeat","index":0,"seat":{"bot":"easy","botId":"mst-wolf"}}')).toEqual({ type: 'setSeat', index: 0, seat: { bot: 'easy', botId: 'mst-wolf' } });
+    expect(parseClientMessage('{"type":"setSeat","index":0,"seat":{"bot":"easy","botId":"<script>"}}')).toBeNull();
     expect(parseClientMessage('{"type":"hello","protocol":1,"token":"kurz","name":"A","avatar":"🦊"}')).toBeNull();
     expect(parseClientMessage('kein json')).toBeNull();
     expect(parseClientMessage('[1,2]')).toBeNull();
@@ -253,6 +263,22 @@ describe('Teams in der Lobby', () => {
     anna.send({ type: 'start' });
     // Freie Plätze fallen weg: Anna (0), Ben (1), Bot (1), Cara (1).
     expect((env.room as unknown as { game: { session: { state: TeamState } } }).game.session.state.teams).toEqual([0, 1, 1, 1]);
+  });
+
+  it('wählbare Bots (Figuren) mit Namen und Kennung; unbekannte werden zum Standard-Bot (#1069)', () => {
+    const env = setup();
+    const anna = env.client('anna');
+    anna.hello();
+    anna.send({ type: 'setGame', gameId: 'figurenspiel' });
+    anna.send({ type: 'takeSeat', index: 0 });
+    anna.send({ type: 'setSeat', index: 1, seat: { bot: 'medium', botId: 'gibt-es-nicht' } });
+    expect(anna.room().lobby.seats[1]).toEqual({ kind: 'bot', level: 'medium' });
+    anna.send({ type: 'setSeat', index: 1, seat: { bot: 'medium', botId: 'mst-wolf' } });
+    expect(anna.room().lobby.seats[1]).toEqual({ kind: 'bot', level: 'medium', botId: 'mst-wolf' });
+    anna.send({ type: 'start' });
+    expect(anna.last('error')).toBeUndefined();
+    expect(anna.game().seats[1]).toMatchObject({ kind: 'bot', name: 'Der Wolf', botId: 'mst-wolf' });
+    expect((env.room as unknown as { game: { session: { config: { seats: unknown[] } } } }).game.session.config.seats[1]).toMatchObject({ kind: 'bot', botId: 'mst-wolf' });
   });
 
   it('Teams nur dort, wo Option und Platzzahl passen (Kreuzbinokel, #204)', () => {

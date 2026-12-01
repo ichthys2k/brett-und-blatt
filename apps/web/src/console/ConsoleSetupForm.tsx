@@ -1,5 +1,5 @@
 import { BOT_LEVELS, resolveOptions, teamsFor, timePresetsOf, type TimePresetId } from '@brett-und-blatt/engine';
-import { CardInspectProvider, KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsSection, KnsStepperRow, KnsTextRow } from '@brett-und-blatt/ui';
+import { CardInspectProvider, KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsSection, KnsStepperRow, KnsTextRow, figureName } from '@brett-und-blatt/ui';
 import { Avatar } from '../components/Avatar';
 import { t } from '../i18n';
 import { CARD_SET_GAMES, useActiveCardSet, useChangedCatalog } from '../lib/activeCardSet';
@@ -82,8 +82,8 @@ export function ConsoleSetupForm({ state, gameId }: { state: ReadySetupState; ga
                 <div className="kns-row">
                   <span className="kns-row-text">
                     <span className="kns-row-label kns-setup-bot">
-                      <Avatar value={botAvatar(gameId)} />
-                      {botName(gameId)}
+                      <Avatar value={figureName(activeBot.id) ? `bot:${activeBot.id}` : botAvatar(gameId)} />
+                      {figureName(activeBot.id) ?? botName(gameId)}
                     </span>
                   </span>
                 </div>

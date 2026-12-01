@@ -100,13 +100,14 @@ export function seatIdentity(input: {
   kind: 'human' | 'bot';
   gameId: string;
   seatAvatar?: string | null;      // aus der Sitzkonfiguration
+  botId?: string;                  // Bots: welcher Bot (Figuren des Märchenstammtischs haben eigene Porträts)
   memberAvatar?: string | null;    // online: Avatar des Mitglieds
   memberCrest?: string | null;     // online: Wappen des Mitglieds
   own?: { avatar?: string | null; crest?: string | null } | null; // lokal: eigenes Profil, nur wenn es eindeutig zu diesem Platz gehört
 }): SeatIdentity {
   if (input.kind === 'bot') {
     return {
-      avatar: botAvatar(input.gameId),
+      avatar: input.botId?.startsWith('mst-') ? `bot:${input.botId}` : botAvatar(input.gameId),
       crest: defaultCrest(input.index),
     };
   }

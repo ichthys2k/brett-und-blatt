@@ -1,4 +1,5 @@
 import { randomSeed, resolveOptions, timePresetsOf, BOT_LEVELS, type SeatConfig } from '@brett-und-blatt/engine';
+import { figureName } from '@brett-und-blatt/ui';
 import { t } from '../i18n';
 import { startGame } from './activeGame';
 import { botName } from './botPortraits';
@@ -55,6 +56,8 @@ export function toSeatConfigs(seats: SeatDraft[], gameId: string): SeatConfig[] 
       return { kind: 'human', name: seat.name.trim() || t('setup.defaultName', { n: i + 1 }), avatar: profile?.avatar };
     }
     botNumber++;
+    const figure = figureName(seat.botId);
+    if (figure) return { kind: 'bot', name: figure, level: seat.level, botId: seat.botId };
     const botLabel = botName(gameId);
     return { kind: 'bot', name: botCount > 1 ? `${botLabel} ${botNumber}` : botLabel, level: seat.level, ...(seat.botId ? { botId: seat.botId } : {}) };
   });

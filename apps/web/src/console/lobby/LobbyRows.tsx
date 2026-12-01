@@ -54,12 +54,15 @@ export function ConsoleSeatRow({
   const seatLabel = ui.seatLabel(index, seatCount);
   const identity =
     seat.kind === 'bot'
-      ? seatIdentity({ index, kind: 'bot', gameId: game.info.id })
+      ? seatIdentity({ index, kind: 'bot', gameId: game.info.id, botId: seat.botId })
       : member
         ? seatIdentity({ index, kind: 'human', gameId: game.info.id, memberAvatar: member.avatar, memberCrest: member.crest })
         : null;
-  const who = seat.kind === 'bot' ? `${botName(game.info.id)} · ${levelLabel(seat.level)}` : member ? member.name : t('online.seatOpen');
-  const shieldName = seat.kind === 'bot' ? botName(game.info.id) : (member?.name ?? '');
+  // Wählbare Bots (Schach-Gegner, Figuren des Märchenstammtischs) erscheinen mit eigenem Namen statt mit Stufe.
+  const figures = game.module.bots.filter((b) => b.selectable);
+  const figure = seat.kind === 'bot' && seat.botId ? figures.find((b) => b.id === seat.botId) : undefined;
+  const who = figure ? figure.name : seat.kind === 'bot' ? `${botName(game.info.id)} · ${levelLabel(seat.level)}` : member ? member.name : t('online.seatOpen');
+  const shieldName = figure ? figure.name : seat.kind === 'bot' ? botName(game.info.id) : (member?.name ?? '');
   const free = seat.kind === 'bot' || seat.memberId === null;
   const team = teams && seat.team !== undefined ? seat.team : null;
   const canSwitchTeam = team !== null && teams && (isHost || mine);
@@ -111,8 +114,8 @@ export function ConsoleSeatRow({
               <KnsActionRow
                 key={value}
                 label={value === 'open' ? t('online.seatOpen') : `🤖 ${levelLabel(value)}`}
-                action={(seat.kind === 'bot' ? seat.level : 'open') === value ? '✓' : t('console.lobby.pick')}
-                variant={(seat.kind === 'bot' ? seat.level : 'open') === value ? 'primary' : 'secondary'}
+                action={(seat.kind === 'bot' && !figure ? seat.level : seat.kind === 'bot' ? null : 'open') === value ? '✓' : t('console.lobby.pick')}
+                variant={(seat.kind === 'bot' && !figure ? seat.level : seat.kind === 'bot' ? null : 'open') === value ? 'primary' : 'secondary'}
                 onAction={() => {
                   send({ type: 'setSeat', index, seat: value === 'open' ? 'open' : { bot: value } });
                   setChoosing(false);
@@ -120,6 +123,22 @@ export function ConsoleSeatRow({
               />
             ))}
           </KnsSection>
+          {figures.length > 0 && (
+            <KnsSection title={t('online.figures')}>
+              {figures.map((bot) => (
+                <KnsActionRow
+                  key={bot.id}
+                  label={bot.name}
+                  action={figure?.id === bot.id ? '✓' : t('console.lobby.pick')}
+                  variant={figure?.id === bot.id ? 'primary' : 'secondary'}
+                  onAction={() => {
+                    send({ type: 'setSeat', index, seat: { bot: bot.levels?.includes('medium') === false ? (bot.levels[0] ?? 'medium') : 'medium', botId: bot.id } });
+                    setChoosing(false);
+                  }}
+                />
+              ))}
+            </KnsSection>
+          )}
         </KnsDialog>
       )}
     </>

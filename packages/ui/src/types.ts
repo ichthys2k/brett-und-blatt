@@ -52,6 +52,31 @@ export interface BoardProps<V, M> {
    * alle Plätze sollen gleich aussehen (statt des ersten Platzes als „Ich“ wie bei Zuschauern).
    */
   display?: boolean;
+  /**
+   * Märchenstammtisch (#1069): Was die Figuren gerade sagen. `seats` je Platz eine Sprechblase, `host` die Zeile des
+   * Gastgebers für die Tischmitte. Nur gesetzt, wenn Figuren am Tisch sitzen; Spiele zeigen es, wo es passt.
+   */
+  chatter?: { seats: Partial<Record<SeatId, string>>; host: string | null; table?: QuietTable };
+}
+
+/** Eine Figur am ruhigen Tisch des Märchenstammtischs: Name und Porträt (Adresse). */
+export interface QuietTableFigure {
+  figure: string;
+  name: string;
+  portrait?: string;
+}
+
+/**
+ * Ruhiger Tisch des Märchenstammtischs (#1069, Abschnitt 6a): Ein Mensch gegen höchstens vier Figuren, auf diesem Gerät.
+ * Spiele mit `GameUi.quietTable` zeigen dann eine eigene, schlanke Darstellung. Zwischen den Händen hält die Partie an
+ * (`dealPending`), bis der Mensch „Tippen zum Geben“ wählt – außer bei „automatisch weiter“.
+ */
+export interface QuietTable {
+  figures: Partial<Record<SeatId, QuietTableFigure>>;
+  dealPending: boolean;
+  deal: () => void;
+  settings: { chatter: 'chatty' | 'sometimes' | 'quiet'; voices: boolean; autoDeal: boolean };
+  setSettings: (next: Partial<{ chatter: 'chatty' | 'sometimes' | 'quiet'; voices: boolean; autoDeal: boolean }>) => void;
 }
 
 /** Ein Eintrag im Sammelalbum eines Spiels (Vorhaben #135, Schritt #148). */
@@ -129,6 +154,11 @@ export interface GameUi<V = unknown, M = unknown> {
    * Innenrand. Das Einklappen zur schmalen Zeile oben mit ☰, Status und Uhr gilt im Hochformat für alle Spiele (#485).
    */
   fullBleed?: boolean;
+  /**
+   * Das Spiel kennt den ruhigen Tisch des Märchenstammtischs (`BoardProps.chatter.table`, #1069): Sitzt ein Mensch
+   * allein mit Figuren am Tisch, bekommt das Spielfeld die ganze Fläche wie bei `fullBleed`.
+   */
+  quietTable?: boolean;
   /** Online: Schnellnachrichten an diesem Tisch statt der üblichen, z. B. die Tierrufe des Drachenspiels. */
   phrases?: readonly string[];
   /** Klänge zu den Ereignissen, z. B. `{ placed: 'stein-setzen' }`. Sieg, Niederlage und Zeit vertont die Plattform selbst. */

@@ -1,8 +1,10 @@
 import type { CardId, SeatId } from '@brett-und-blatt/engine';
-import { PlayingCard, SEAT_RING_POKER_MIN_WIDTH, SEAT_RING_WIDE_MAX_SEATS, SeatRing, seatRingFits, useElementSize, type BoardProps, type DeckStyle, type GameUi } from '@brett-und-blatt/ui';
+import { PlayingCard, SEAT_RING_POKER_MIN_WIDTH, SEAT_RING_WIDE_MAX_SEATS, SeatRing, seatRingFits, seatRingPosition, useElementSize, type BoardProps, type DeckStyle, type GameUi } from '@brett-und-blatt/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { bestFive, describeValue } from '../eval';
 import { currentPots, isLegal, raiseBounds, totalPot, type ChipTheme, type PokerMove, type PokerView } from '../rules';
+import { QuietTableBoard } from './quiet';
+import { HAND_RANKINGS } from './rankings';
 import './styles.css';
 
 const SEAT_COLORS = ['#e11d48', '#2563eb', '#16a34a', '#d97706', '#9333ea', '#0891b2', '#db2777', '#65a30d', '#ea580c', '#4f46e5'];
@@ -46,20 +48,14 @@ function seatCoordinates(seatIndex: number, totalSeats: number, hero: number): {
   return { left: `${x.toFixed(1)}%`, top: `${y.toFixed(1)}%` };
 }
 
-const HAND_RANKINGS = [
-  { name: 'Royal Flush', desc: 'A–K–D–B–10 in einer Farbe (höchster Straight Flush)' },
-  { name: 'Straight Flush', desc: 'Fünf aufeinanderfolgende Karten derselben Farbe' },
-  { name: 'Vierling', desc: 'Vier Karten desselben Rangs (z. B. 4× Dame)' },
-  { name: 'Full House', desc: 'Drilling plus Paar (z. B. 3× Zehn und 2× Ass)' },
-  { name: 'Flush', desc: 'Fünf beliebige Karten derselben Farbe' },
-  { name: 'Straße', desc: 'Fünf aufeinanderfolgende Ränge (Ass zählt hoch oder als 1)' },
-  { name: 'Drilling', desc: 'Drei Karten desselben Rangs' },
-  { name: 'Zwei Paare', desc: 'Zwei verschiedene Paare plus Beikarte' },
-  { name: 'Paar', desc: 'Zwei Karten desselben Rangs' },
-  { name: 'Höchste Karte', desc: 'Keine Kombination – die höchste Einzelkarte entscheidet' },
-];
 
-function Board({
+/** Ruhiger Tisch des Märchenstammtischs (#1069, Abschnitt 6a), wenn ein Mensch allein mit Figuren spielt; sonst der gewöhnliche Tisch. */
+function Board(props: BoardProps<PokerView, PokerMove>) {
+  const table = props.chatter?.table;
+  return table ? <QuietTableBoard {...props} quiet={table} /> : <ClassicBoard {...props} />;
+}
+
+function ClassicBoard({
   view,
   legalMoves,
   onMove,
@@ -72,6 +68,7 @@ function Board({
   onJoinSeat,
   canLeaveSeat,
   onLeaveSeat,
+  chatter,
 }: BoardProps<PokerView, PokerMove>) {
   const [rootRef, rootSize] = useElementSize<HTMLDivElement>();
   const ring = seatRingFits(view.seats.length, rootSize.width, rootSize.height, { minSeats: 2, maxSeats: SEAT_RING_WIDE_MAX_SEATS, minWidth: SEAT_RING_POKER_MIN_WIDTH });
@@ -149,6 +146,12 @@ function Board({
     if (isLegal(view, viewer, move)) onMove(move);
   };
 
+  /** Sprechblasen am Rand wachsen zur Tischmitte hin, damit sie nicht abgeschnitten werden. */
+  const speechSide = (seat: number): 'start' | 'mid' | 'end' => {
+    const x = ring ? seatRingPosition(seat, view.seats.length, heroSeat).x : Number.parseFloat(seatCoordinates(seat, view.seats.length, heroSeat).left);
+    return x < 30 ? 'start' : x > 70 ? 'end' : 'mid';
+  };
+
   const renderSeatNode = (s: (typeof view.seats)[number]): ReactNode => {
     const nodeStyle = ring ? undefined : seatCoordinates(s.seat, view.seats.length, heroSeat);
     const nodeClass = ring ? 'poker-seat-node poker-seat-node-ring' : 'poker-seat-node';
@@ -193,6 +196,12 @@ function Board({
 
     return (
       <div key={s.seat} className={nodeClass} style={nodeStyle}>
+        {/* Märchenstammtisch (#1069): Sprechblase der Figur */}
+        {chatter?.seats[s.seat] && (
+          <div className={`poker-speech poker-speech-${speechSide(s.seat)}`} role="status">
+            {chatter.seats[s.seat]}
+          </div>
+        )}
         {/* Einsatz-Blase vor dem Platz */}
         {s.streetBet > 0 && (
           <div className="poker-bet-bubble">
@@ -285,6 +294,12 @@ function Board({
         );
       })}
     </div>
+    {/* Unter den Karten: Sprechblasen an den Plätzen zeigen nach oben und verdecken die Zeile so nicht. */}
+    {chatter?.host && (
+      <div className="poker-host-line" role="status">
+        <span className="poker-host-name">Rübezahl:</span> {chatter.host}
+      </div>
+    )}
     {view.lastHand && !showLastHand && (
       <div className="text-[11px] text-amber-200/90">
         Letzte Hand #{view.lastHand.handNumber}:{' '}
@@ -672,6 +687,7 @@ function SeatSymbol({ seat, className = '' }: { seat: SeatId; className?: string
 
 export const gameUi: GameUi<PokerView, PokerMove> = {
   seatsOnBoard: true,
+  quietTable: true,
   Board,
   SeatSymbol,
   sounds: {
