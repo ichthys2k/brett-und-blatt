@@ -84,7 +84,9 @@ Bibliotheksstimmen von ElevenLabs (belegen keinen der drei Plätze für eigene S
 | Wolf | Kalle – rau, kratzig, voller Energie | `LvlM6UD7pLIgPGDeuuxU` |
 | Münchhausen | Synchro Sam – übertrieben theatralisch | `JTpoNHy6INFLV7b5DDwt` |
 | Rumpelstilzchen | Knurps – frech, schnell, Streifenhörnchen-Art (1.12.2026) | `2HDQZbLZn0MJCgru92h7` |
-| Seehas | Barnaby – frecher, lässiger Hase (1.12.2026) | `DsJNFaZXbVnwO9Nycgo3` |
-| Herr Schulz | noch offen (Vorschläge: Holger, Albert, Curious Quirk) | – |
+| Seehas | Barnaby – frecher, lässiger Hase; spricht Oberschwäbisch vom Bodensee (1.12.2026) | `DsJNFaZXbVnwO9Nycgo3` |
+| Herr Schulz | Manfred – sehr tief, schwäbisch; spricht ausgesprochenes Allgäuer Schwäbisch (1.12.2026) | `ROTehqG6xSCK20XmBR4P` |
+
+Mundart: Die Zeilen von Herr Schulz und Seehas stehen in `packages/ui/src/stammtisch/lines.ts` schon in Mundart; bei der Vertonung bekommt jede Zeile die Regieanweisung `[in breitem Allgäuer Schwäbisch]` bzw. `[gemütlich, in Oberschwäbisch vom Bodensee]` (Modell `eleven_v3`).
 
 Zurückgestellt: eigene Stimmentwürfe (Rübezahl `IlytQEF6qk7SEMDoLEYM`, Rotkäppchen `emUSAg7lznPgOzXLZ4QT`, Wolf `VYhHrCGQxEBjQvd2TYck`, Münchhausen `nPCNFXAjkS3I2URkZT8w`); speicherbar, sobald im Konto ein Platz frei ist.
