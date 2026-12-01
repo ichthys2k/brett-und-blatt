@@ -1,4 +1,4 @@
-import { musicTracks, playlists, type MusicTrack } from '@brett-und-blatt/ui';
+import { musicTracks, playlists, type MusicTrack, inPlaylist } from '@brett-und-blatt/ui';
 import { t } from '../i18n';
 import { setMusicPrefs, toggleExcluded, toggleStar, useCurrentTrack, useMusicPrefs } from '../lib/music';
 import { Button } from './controls';
@@ -30,7 +30,7 @@ export function MusicList({ onPlay }: { onPlay: (track: MusicTrack) => void }) {
       </label>
       <p className="text-sm text-muted">{t('music.hint')}</p>
       {playlists.map((list) => {
-        const tracks = musicTracks.filter((track) => track.playlist === list.id);
+        const tracks = musicTracks.filter((track) => inPlaylist(track, list.id));
         return (
           <section key={list.id} className="space-y-1">
             <h3 className="font-semibold">

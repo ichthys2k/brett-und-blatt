@@ -11,7 +11,12 @@ export interface MusicTrack {
   title: string;
   file: string;
   playlist: string;
+  /** Weitere Playlists, in denen das Stück auch läuft (z. B. ein Kartentisch-Stück auch auf der hellen Seite von Eins!). Nie Saisonmusik. */
+  also?: string[];
 }
+
+/** Gehört das Stück zu dieser Playlist (als Heimat oder über `also`)? */
+export const inPlaylist = (track: Pick<MusicTrack, 'playlist' | 'also'>, playlistId: string): boolean => track.playlist === playlistId || (track.also?.includes(playlistId) ?? false);
 
 export interface Playlist {
   id: string;
@@ -59,12 +64,12 @@ export function defaultPlaylist(gameId: string): string {
 export function variantPlaylist(gameId: string, key: string | null | undefined, tracks: readonly MusicTrack[] = musicTracks): string | null {
   if (!key) return null;
   const list = playlists.find((p) => p.variant?.game === gameId && p.variant.key === key);
-  return list && tracks.some((track) => track.playlist === list.id) ? list.id : null;
+  return list && tracks.some((track) => inPlaylist(track, list.id)) ? list.id : null;
 }
 
 /** Die Stücke einer Playlist – ist sie noch leer, alle Stücke, damit trotzdem Musik läuft. */
 export function playlistTracks(playlistId: string): MusicTrack[] {
-  const own = musicTracks.filter((track) => track.playlist === playlistId);
+  const own = musicTracks.filter((track) => inPlaylist(track, playlistId));
   return own.length > 0 ? own : musicTracks;
 }
 
