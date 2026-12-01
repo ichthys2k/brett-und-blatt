@@ -663,22 +663,25 @@
   display: flex;
   gap: 0.15rem;
 }
-.poker-quiet-card-small { width: clamp(1.4rem, 3.4cqw, 2rem); aspect-ratio: 5 / 7; }
+.poker-quiet-card-small { width: clamp(1.4rem, min(3.4cqw, 5.5cqh), 3.2rem); aspect-ratio: 5 / 7; }
 .poker-quiet-tag {
   display: inline-flex;
   gap: 0.45rem;
   align-items: baseline;
   margin-top: 0.75rem;
   padding: 0.15rem 0.6rem;
-  border-radius: 999px;
+  border-radius: 0.9rem;
   background: #24180e;
   border: 1px solid var(--pq-line);
   font-size: 0.8rem;
-  white-space: nowrap;
+  white-space: normal;
+  flex-wrap: wrap;
+  justify-content: center;
+  line-height: 1.2;
   /* Lange Namen (Baron Münchhausen) dürfen bis in den Abstand zur Nachbarfigur reichen. */
   max-width: calc(100% + 1.4rem);
 }
-.poker-quiet-name { font-weight: 700; color: var(--pq-paper); overflow: hidden; text-overflow: ellipsis; }
+.poker-quiet-name { font-weight: 700; color: var(--pq-paper); white-space: normal; text-align: center; overflow-wrap: anywhere; }
 .poker-quiet-chips { color: var(--pq-gold); font-variant-numeric: tabular-nums; }
 .poker-quiet-bet {
   margin-top: 0.25rem;
@@ -746,7 +749,7 @@
 }
 .poker-quiet-board { display: flex; gap: 0.45rem; }
 .poker-quiet-board-slot {
-  width: clamp(2.3rem, 5.5cqw, 3.6rem);
+  width: clamp(2.3rem, min(6.5cqw, 12cqh), 7rem);
   aspect-ratio: 5 / 7;
   border-radius: 0.4rem;
   border: 1.5px dashed rgba(247, 238, 219, 0.25);
@@ -764,7 +767,7 @@
 }
 .poker-quiet-mine { display: flex; gap: 0.75rem; align-items: center; }
 .poker-quiet-mycards { display: flex; gap: 0.35rem; }
-.poker-quiet-mycard { width: clamp(2.8rem, 6cqw, 4rem); aspect-ratio: 5 / 7; display: flex; }
+.poker-quiet-mycard { width: clamp(2.8rem, min(7cqw, 13cqh), 7rem); aspect-ratio: 5 / 7; display: flex; }
 .poker-quiet-me { display: grid; font-size: 0.8rem; color: var(--pq-mute); line-height: 1.3; }
 .poker-quiet-me b { color: var(--pq-paper); font-size: 1rem; }
 .poker-quiet-hint { color: var(--pq-gold); font-weight: 600; }
@@ -910,19 +913,18 @@
   flex-direction: column;
   align-items: center;
   gap: 0.1rem;
-  --pk-chip-w: 0.95rem;
-  --pk-chip-h: 0.22rem;
+  --pk-chip-w: 1.05rem;
+  --pk-chip-h: calc(var(--pk-chip-w) * 0.44); /* Ellipse der Oberseite */
+  --pk-chip-t: calc(var(--pk-chip-w) * 0.15); /* Kantenstärke */
 }
 
-.poker-chipstack-lg {
-  --pk-chip-w: 1.5rem;
-  --pk-chip-h: 0.34rem;
-}
+.poker-chipstack-lg { --pk-chip-w: 1.7rem; }
 
 .poker-chipstack-towers {
   display: flex;
   align-items: flex-end;
-  gap: 0.12rem;
+  gap: 0.18rem;
+  padding-bottom: var(--pk-chip-t);
   min-height: calc(var(--pk-chip-h) + 0.2rem);
 }
 
@@ -930,17 +932,38 @@
   display: flex;
   flex-direction: column-reverse;
   align-items: center;
+  filter: drop-shadow(0 0.12rem 0.1rem rgba(0, 0, 0, 0.55));
 }
 
+/* Jeton als flacher Zylinder: Oberseite mit Randmarken, Seitenwand als massiver Schatten, leichter Versatz und Drehung. */
 .poker-chip {
   display: block;
   width: var(--pk-chip-w);
   height: var(--pk-chip-h);
+  margin-top: calc((var(--pk-chip-h) - var(--pk-chip-t)) * -1);
   border-radius: 50%;
-  border: 2px dashed;
   box-sizing: border-box;
-  margin-top: calc(var(--pk-chip-h) * -0.35);
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.55);
+  background:
+    radial-gradient(ellipse at 50% 46%, color-mix(in srgb, var(--c) 82%, white) 0 38%, var(--c) 39% 52%, transparent 53%),
+    repeating-conic-gradient(from 8deg, var(--e) 0 15deg, var(--c) 15deg 45deg);
+  box-shadow:
+    0 var(--pk-chip-t) 0 color-mix(in srgb, var(--c) 55%, black),
+    inset 0 0.05rem 0.05rem rgba(255, 255, 255, 0.35),
+    inset 0 -0.05rem 0.05rem rgba(0, 0, 0, 0.35);
+  transform: translateX(var(--dx)) rotate(var(--rot));
+  animation: poker-chip-drop 0.28s ease-out backwards;
+  animation-delay: calc(var(--i) * 30ms);
+}
+
+@keyframes poker-chip-drop {
+  from {
+    opacity: 0;
+    transform: translate(var(--dx), -0.7rem) rotate(calc(var(--rot) * 3));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poker-chip { animation: none; }
 }
 
 .poker-chipstack-label {
@@ -976,6 +999,43 @@
 }
 
 @media (orientation: landscape) and (max-height: 540px) {
-  .poker-chipstack { --pk-chip-w: 0.7rem; --pk-chip-h: 0.16rem; }
-  .poker-chipstack-lg { --pk-chip-w: 1.05rem; --pk-chip-h: 0.24rem; }
+  .poker-chipstack { --pk-chip-w: 0.75rem; }
+  .poker-chipstack-lg { --pk-chip-w: 1.15rem; }
+}
+
+/* ── Austeilen: Kartenstapel, fliegende und umgedrehte Karten ─────────────────────────────── */
+.poker-quiet-talon {
+  position: absolute;
+  top: 0.9rem;
+  right: 7%;
+  width: clamp(1.6rem, min(4cqw, 7cqh), 3.6rem);
+  aspect-ratio: 5 / 7;
+  pointer-events: none;
+}
+.poker-quiet-talon-card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  transform: translate(calc(var(--k) * 0.07rem), calc(var(--k) * -0.09rem)) rotate(calc(var(--k) * 1.1deg - 1.6deg));
+  filter: drop-shadow(0 0.08rem 0.08rem rgba(0, 0, 0, 0.5));
+}
+.poker-dealt {
+  display: flex;
+  flex: 1;
+  width: 100%;
+  transform: rotate(var(--tilt, 0deg));
+  filter: drop-shadow(0 0.12rem 0.15rem rgba(0, 0, 0, 0.45));
+}
+.poker-dealt-mid { display: flex; flex: 1; perspective: 700px; }
+.poker-dealt-inner { position: relative; display: flex; flex: 1; transform-style: preserve-3d; }
+.poker-dealt-face { display: flex; flex: 1; backface-visibility: hidden; }
+.poker-dealt-back { position: absolute; inset: 0; transform: rotateY(180deg); }
+.poker-quiet-mybet { display: inline-flex; align-items: center; gap: 0.35rem; }
+.poker-quiet-me .poker-chipstack { margin-bottom: 0.15rem; }
+.poker-quiet-bet { animation: poker-bet-in 0.3s ease-out backwards; }
+@keyframes poker-bet-in {
+  from { opacity: 0; transform: translateY(-1rem) scale(0.85); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .poker-quiet-bet { animation: none; }
 }

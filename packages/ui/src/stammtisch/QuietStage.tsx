@@ -2,7 +2,9 @@ import type { SeatId } from '@brett-und-blatt/engine';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { BoardProps, QuietTable } from '../types';
 import { ChatText } from './ChatText';
-import { QuietExtras } from './QuietExtras';
+import { useGameMenu } from '../gameMenu';
+import { QuietMenu, QuietSettings } from './QuietMenu';
+import { useLatestBubble } from './useLatestBubble';
 
 type Chatter = NonNullable<BoardProps<unknown, unknown>['chatter']>;
 
@@ -17,12 +19,6 @@ export interface QuietSeat {
   /** Etwas unter dem Porträt, z. B. ein kleiner Becher oder verdeckte Karten. */
   extra?: ReactNode;
 }
-
-const CHATTER_CHOICES = [
-  ['chatty', 'viel'],
-  ['sometimes', 'manchmal'],
-  ['quiet', 'still'],
-] as const;
 
 /**
  * Ruhiger Tisch des Märchenstammtischs (#1069, Abschnitt 6a) als Baustein für weitere Spiele (F4: Mäxle, später Skat):
@@ -59,6 +55,11 @@ export function QuietStage({
   help?: { title: string; content: ReactNode };
 }) {
   const [panel, setPanel] = useState<'menu' | 'help' | null>(null);
+  // In der Partie liegen Einstellungen und Hilfe im Menü ☰; ein eigenes ⋯ gibt es nur ohne ☰.
+  const inMenu = useGameMenu();
+
+  // Es steht immer nur die jüngste Sprechblase da, damit sich Nachbarn nicht überdecken.
+  const bubbleSeat = useLatestBubble(chatter?.seats);
 
   // Leertaste oder Eingabe spielt nach der Pause weiter.
   useEffect(() => {
@@ -79,14 +80,16 @@ export function QuietStage({
       <div className="bub-quiet-top">
         <span>{top}</span>
         <span className="bub-quiet-grow" />
-        {help && (
+        {help && !inMenu && (
           <button type="button" className="bub-quiet-icon bub-game-button bub-game-icon" aria-label={help.title} aria-expanded={panel === 'help'} onClick={() => setPanel(panel === 'help' ? null : 'help')}>
             ?
           </button>
         )}
-        <button type="button" className="bub-quiet-icon bub-game-button bub-game-icon" aria-label="Einstellungen am Tisch" aria-expanded={panel === 'menu'} onClick={() => setPanel(panel === 'menu' ? null : 'menu')}>
+{!inMenu && (
+                <button type="button" className="bub-quiet-icon bub-game-button bub-game-icon" aria-label="Einstellungen am Tisch" aria-expanded={panel === 'menu'} onClick={() => setPanel(panel === 'menu' ? null : 'menu')}>
           ⋯
         </button>
+        )}
       </div>
 
       <div className={`bub-quiet-host ${chatter?.speaking === 'host' ? 'bub-quiet-host-speaking' : ''}`} role="status" aria-live="polite">
@@ -103,7 +106,7 @@ export function QuietStage({
             const figure = table.figures[s.seat];
             const name = figure?.name ?? seatNames[s.seat] ?? `Platz ${s.seat + 1}`;
             const edge = seats.length > 1 && i === 0 ? 'start' : seats.length > 1 && i === seats.length - 1 ? 'end' : 'mid';
-            const said = chatter?.seats[s.seat];
+            const said = bubbleSeat === s.seat ? chatter?.seats[s.seat] : undefined;
             return (
               <div key={s.seat} className={`bub-quiet-figure ${chatter?.speaking === s.seat ? 'bub-quiet-speaking' : ''} ${s.turn ? 'bub-quiet-turn' : ''} ${s.out ? 'bub-quiet-out' : ''} bub-quiet-pos-${edge}`}>
                 {said && (
@@ -138,7 +141,9 @@ export function QuietStage({
         </button>
       )}
 
-      {panel && (
+      {inMenu && <QuietMenu table={table} help={help} />}
+
+      {panel && !inMenu && (
         <div className="bub-quiet-panel bub-game-panel" role="dialog" aria-label={panel === 'menu' ? 'Einstellungen am Tisch' : help?.title}>
           <div className="bub-quiet-panel-head">
             <b>{panel === 'menu' ? 'Einstellungen am Tisch' : help?.title}</b>
@@ -149,39 +154,7 @@ export function QuietStage({
           {panel === 'help' ? (
             help?.content
           ) : (
-            <>
-              <div className="bub-quiet-row">
-                <span>Figuren reden</span>
-                <span className="bub-quiet-seg">
-                  {CHATTER_CHOICES.map(([value, text]) => (
-                    <button key={value} type="button" className="bub-game-button" aria-pressed={table.settings.chatter === value} onClick={() => table.setSettings({ chatter: value })}>
-                      {text}
-                    </button>
-                  ))}
-                </span>
-              </div>
-              <div className="bub-quiet-row">
-                <span>Stimmen</span>
-                <span className="bub-quiet-seg">
-                  {([true, false] as const).map((on) => (
-                    <button key={String(on)} type="button" className="bub-game-button" aria-pressed={table.settings.voices === on} onClick={() => table.setSettings({ voices: on })}>
-                      {on ? 'an' : 'aus'}
-                    </button>
-                  ))}
-                </span>
-              </div>
-              <QuietExtras table={table} rowClass="bub-quiet-row" segClass="bub-quiet-seg" noteClass="bub-quiet-note" />
-              <div className="bub-quiet-row">
-                <span>Automatisch weiter</span>
-                <span className="bub-quiet-seg">
-                  {([true, false] as const).map((on) => (
-                    <button key={String(on)} type="button" className="bub-game-button" aria-pressed={table.settings.autoDeal === on} onClick={() => table.setSettings({ autoDeal: on })}>
-                      {on ? 'an' : 'aus'}
-                    </button>
-                  ))}
-                </span>
-              </div>
-            </>
+            <QuietSettings table={table} rowClass="bub-quiet-row" segClass="bub-quiet-seg" noteClass="bub-quiet-note" />
           )}
         </div>
       )}

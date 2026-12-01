@@ -11,3 +11,5 @@ export { ChatText } from './ChatText';
 export { QuietStage, type QuietSeat } from './QuietStage';
 export { ROOMS, SECRET_STEPS, hostName, secretStepAt, secretStepsReached, unlockedRooms, winsToNextStep, type Room, type SecretStep } from './secret';
 export { QuietExtras } from './QuietExtras';
+export { useLatestBubble } from './useLatestBubble';
+export { QuietMenu, QuietSettings } from './QuietMenu';

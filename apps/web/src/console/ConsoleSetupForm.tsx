@@ -8,7 +8,7 @@ import { describeTime, levelLabel } from '../lib/format';
 import { passBook } from '../lib/passes';
 import { PIECE_GAMES } from '../lib/pieceGames';
 import { navigate, paths } from '../lib/router';
-import { TIME_PRESETS, ownSeatIndex, selectableBotsOf, visibleOptionsOf } from '../lib/setupDraftCore';
+import { RANDOM_FIGURE, TIME_PRESETS, figureBotsOf, ownSeatIndex, selectableBotsOf, visibleOptionsOf } from '../lib/setupDraftCore';
 import { storage } from '../lib/storage';
 import type { ReadySetupState } from '../lib/useSetupDraft';
 import { PieceSetChoice } from './ConsolePieceSets';
@@ -39,8 +39,12 @@ export function ConsoleSetupForm({ state, gameId }: { state: ReadySetupState; ga
         const seatLabel = ui.seatLabel(index, draft.seats.length);
         const team = teamsInfo ? index % teamsInfo.count : null;
         const bots = selectableBotsOf(module);
+        // Hat das Spiel Märchenfiguren als Gegner, gilt ohne gewählten Bot „Zufällige Figur“.
+        const figures = figureBotsOf(module);
+        const randomFigure = figures.length > 0 && !seat.botId;
         const activeBot = bots.find((b) => b.id === seat.botId) ?? bots[0]!;
-        const levels = activeBot?.levels ?? BOT_LEVELS;
+        const levels = randomFigure ? BOT_LEVELS.filter((level) => figures.every((b) => b.levels.includes(level))) : (activeBot?.levels ?? BOT_LEVELS);
+        const botPicture = (id: string) => <Avatar value={figureName(id) ? `bot:${id}` : botAvatar(gameId)} />;
         return (
           <KnsSection
             key={index}
@@ -83,21 +87,35 @@ export function ConsoleSetupForm({ state, gameId }: { state: ReadySetupState; ga
                 <div className="kns-row">
                   <span className="kns-row-text">
                     <span className="kns-row-label kns-setup-bot">
-                      <Avatar value={figureName(activeBot.id) ? `bot:${activeBot.id}` : botAvatar(gameId)} />
-                      {figureName(activeBot.id) ?? botName(gameId)}
+                      {randomFigure ? (
+                        <>
+                          <span aria-hidden="true">🎲</span>
+                          Zufällige Figur
+                        </>
+                      ) : (
+                        <>
+                          {botPicture(activeBot.id)}
+                          {figureName(activeBot.id) ?? botName(gameId)}
+                        </>
+                      )}
                     </span>
                   </span>
                 </div>
                 {bots.length > 1 && (
                   <KnsChoiceRow
                     label="Bot"
-                    value={activeBot.id}
+                    value={randomFigure ? RANDOM_FIGURE : activeBot.id}
+                    search={bots.length > 8 ? 'Bot suchen' : undefined}
                     onChange={(botId) => {
                       const nextBot = bots.find((b) => b.id === botId);
-                      const nextLevel = nextBot && !nextBot.levels.includes(seat.level) ? nextBot.levels[0]! : seat.level;
-                      updateSeat(index, { botId, level: nextLevel });
+                      const nextLevels = nextBot ? nextBot.levels : levels;
+                      const nextLevel = !nextLevels.includes(seat.level) ? (nextLevels[0] ?? seat.level) : seat.level;
+                      updateSeat(index, { botId: nextBot ? botId : undefined, level: nextLevel });
                     }}
-                    choices={bots.map((b) => ({ value: b.id, label: b.name }))}
+                    choices={[
+                      ...(figures.length > 0 ? [{ value: RANDOM_FIGURE, label: <span className="kns-setup-bot"><span aria-hidden="true">🎲</span>Zufällige Figur</span>, searchText: 'Zufällige Figur' }] : []),
+                      ...bots.map((b) => ({ value: b.id, label: <span className="kns-setup-bot">{botPicture(b.id)}{b.name}</span>, searchText: b.name })),
+                    ]}
                   />
                 )}
                 {levels.length > 1 ? (

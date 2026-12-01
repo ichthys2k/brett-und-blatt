@@ -53,7 +53,7 @@ export function useSetupDraft(gameId: string, params?: Record<string, string>): 
           else storage.saveSetup(loaded.info.id, withoutHidden(loaded.module, restored));
           await startGame({
             gameId: loaded.info.id,
-            seats: toSeatConfigs(restored.seats, loaded.info.id),
+            seats: toSeatConfigs(restored.seats, loaded.info.id, loaded.module),
             options: loaded.ui.prepareOptions ? loaded.ui.prepareOptions(restored.options) : restored.options,
             seed: randomSeed(),
             time: timePresetsOf(loaded.module, restored.options)[restored.time],

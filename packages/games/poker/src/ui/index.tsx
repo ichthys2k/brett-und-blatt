@@ -1,5 +1,5 @@
 import { Rng, type CardId, type SeatId } from '@brett-und-blatt/engine';
-import { ChatText, PlayingCard, SEAT_RING_POKER_MIN_WIDTH, SEAT_RING_WIDE_MAX_SEATS, SeatRing, seatRingFits, seatRingPosition, useElementSize, type BoardProps, type DeckStyle, type GameUi } from '@brett-und-blatt/ui';
+import { ChatText, PlayingCard, SEAT_RING_POKER_MIN_WIDTH, SEAT_RING_WIDE_MAX_SEATS, SeatRing, seatRingFits, seatRingPosition, useElementSize, type BoardProps, type DeckStyle, type GameUi, type SoundName } from '@brett-und-blatt/ui';
 import { handStrength } from '../bots';
 import { useEffect, useState, type ReactNode } from 'react';
 import { bestFive, describeValue } from '../eval';
@@ -710,10 +710,12 @@ export const gameUi: GameUi<PokerView, PokerMove> = {
     bet: 'poker-chips-bet',
     raise: 'poker-chips-bet',
     allIn: () => ['poker-all-in', 'fs-auszahlung'],
-    handEnd: (event) =>
-      event.showdown
-        ? ['aufdecken', 'stapel-fertig', 'poker-pot']
-        : ['poker-pot', 'paar'],
+    // Gewinnt ein Mensch an diesem Gerät die Hand, folgt ein kleiner Applaus.
+    handEnd: (event, { local }) => {
+      const won = Array.isArray(event.winners) && event.winners.some((seat) => typeof seat === 'number' && local.includes(seat));
+      const base: SoundName[] = event.showdown ? ['aufdecken', 'stapel-fertig', 'poker-pot'] : ['poker-pot', 'paar'];
+      return won ? [...base, 'nh-applaus'] : base;
+    },
     eliminated: 'leben-weg',
     joined: 'stein-heraus',
     left: 'karte-legen',

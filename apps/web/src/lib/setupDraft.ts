@@ -7,7 +7,7 @@ import { passBook } from './passes';
 import { ensureStartProfile } from './startProfile';
 import type { LoadedGame } from './registry';
 import { storage } from './storage';
-import { TIME_PRESETS, defaultDraft, ownSeatIndex, selectableBotsOf, withoutHidden, type SeatDraft, type SetupDraft } from './setupDraftCore';
+import { TIME_PRESETS, defaultDraft, figureBotsOf, ownSeatIndex, pickFigureBots, selectableBotsOf, withoutHidden, type SeatDraft, type SetupDraft } from './setupDraftCore';
 
 /*
  * Partie-Vorbereitung mit Speicher (#607, K2b): gemerkte Einstellungen lesen, Plätze in die Form der
@@ -51,10 +51,17 @@ export function defaultSeatName(seats: readonly SeatDraft[], index: number, prof
   return index === ownSeatIndex(seats) && profile?.name ? profile.name : t('setup.defaultName', { n: index + 1 });
 }
 
-export function toSeatConfigs(seats: SeatDraft[], gameId: string): SeatConfig[] {
+/**
+ * Plätze in die Form der Spielleitung bringen. Hat das Spiel Märchenfiguren als Gegner (`module`), bekommt jeder
+ * Bot-Platz ohne gewählten Bot eine zufällige, verschiedene Figur: Wolf, Rotkäppchen und Co. sitzen jedes Mal anders.
+ */
+export function toSeatConfigs(seats: SeatDraft[], gameId: string, module?: LoadedGame['module']): SeatConfig[] {
   const profile = storage.loadProfile();
   const botCount = seats.filter((s) => s.kind === 'bot').length;
   let botNumber = 0;
+  const open = module && figureBotsOf(module).length > 0 ? seats.filter((s) => s.kind === 'bot' && !s.botId).length : 0;
+  const random = module && open > 0 ? pickFigureBots(module, open, Math.random, seats.flatMap((s) => (s.kind === 'bot' && s.botId ? [s.botId] : []))) : [];
+  let nextRandom = 0;
   return seats.map((seat, i) => {
     if (seat.kind === 'human') {
       const entry = seat.passId ? passBook.list().find((p) => p.id === seat.passId) : undefined;
@@ -62,8 +69,9 @@ export function toSeatConfigs(seats: SeatDraft[], gameId: string): SeatConfig[] 
       return { kind: 'human', name: seat.name.trim() || defaultSeatName(seats, i, profile), avatar: profile?.avatar };
     }
     botNumber++;
-    const figure = figureName(seat.botId);
-    if (figure) return { kind: 'bot', name: figure, level: seat.level, botId: seat.botId };
+    const botId = seat.botId ?? (open > 0 ? random[nextRandom++] : undefined);
+    const figure = figureName(botId);
+    if (figure) return { kind: 'bot', name: figure, level: seat.level, botId };
     const botLabel = botName(gameId);
     return { kind: 'bot', name: botCount > 1 ? `${botLabel} ${botNumber}` : botLabel, level: seat.level, ...(seat.botId ? { botId: seat.botId } : {}) };
   });
@@ -76,7 +84,7 @@ export async function launchGame(game: LoadedGame, draft: SetupDraft): Promise<v
   storage.saveSetup(info.id, withoutHidden(module, draft));
   await startGame({
     gameId: info.id,
-    seats: toSeatConfigs(draft.seats, info.id),
+    seats: toSeatConfigs(draft.seats, info.id, module),
     options: ui.prepareOptions ? ui.prepareOptions(draft.options) : draft.options,
     seed: randomSeed(),
     time: timePresetsOf(module, draft.options)[draft.time],
