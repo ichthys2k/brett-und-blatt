@@ -1,3 +1,4 @@
+import { CONVERSATIONS } from './conversations';
 import { FIGURE_LINES, HOST_LINES } from './lines';
 
 /**
@@ -14,6 +15,9 @@ export const FIGURE_VOICES: Readonly<Record<string, { voiceId: string; direction
   schulz: { voiceId: 'ROTehqG6xSCK20XmBR4P', direction: '[in breitem Allgäuer Schwäbisch]' },
   seehas: { voiceId: 'DsJNFaZXbVnwO9Nycgo3', direction: '[gemütlich, in Oberschwäbisch vom Bodensee]' },
 };
+
+/** Figur hinter einem Sprecher eines Gesprächs: `host` ist Rübezahl. */
+export const speakerFigure = (who: string): string => (who === 'host' ? 'ruebezahl' : who);
 
 /** Was gesprochen wird: Regieanweisungen in Sternchen (`*schnuppert*`) fallen weg. Leer = nichts zu sagen. */
 export function spokenText(text: string): string {
@@ -52,5 +56,8 @@ export function voiceLines(): { figure: string; text: string; spoken: string; fi
   };
   add('ruebezahl', HOST_LINES);
   for (const [figure, lines] of Object.entries(FIGURE_LINES)) add(figure, lines);
+  for (const conversation of CONVERSATIONS) {
+    for (const line of conversation.lines) add(speakerFigure(line.who), { gespraech: [line.text] });
+  }
   return out;
 }

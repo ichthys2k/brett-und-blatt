@@ -86,5 +86,12 @@ export const HOST_LINES: Readonly<Partial<Record<ChatLineKind, readonly string[]
   ],
   blinds: ['Die Einsätze wachsen. Wie die Rüben im September.', 'Die Blinds steigen. Ich habe nachgezählt.', 'Höhere Blinds. Die Nacht wird lang.'],
   ausgeschieden: ['{name} hat nichts mehr zu zählen. Ab an den Tresen.', '{name} verlässt den Tisch. Der Wirt hat Kakao.'],
+  // Zwischen den Händen am ruhigen Tisch, wenn gerade kein Gespräch passt (F2).
+  pause: [
+    'Noch ein Schluck Kakao, bevor ich gebe?',
+    'Die Kerzen brennen noch lange. Gut so.',
+    'Draußen rauscht der Wald. Hier drinnen rauschen die Karten.',
+    'Wer gewinnt, zahlt die nächste Runde Kakao. Das ist Tradition. Seit eben.',
+  ],
   sieg: ['Bemerkenswert, {name}. Ich habe nachgezählt. Zweimal.', '{name} gewinnt den Abend. Kommt wieder, wenn die Kerzen brennen.'],
 };

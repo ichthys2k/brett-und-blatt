@@ -142,6 +142,8 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
   private _forfeit: Forfeit | null = null;
   private _version = 0;
   private _paused = false;
+  /** `holdBots`: Bot-Züge bleiben geparkt, bis die Oberfläche sie freigibt. */
+  private botsHeld = false;
   private _disposed = false;
   private clocks: Clocks;
   private now: () => number;
@@ -323,6 +325,13 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
     this.dropBot(seat);
     this.commit(seat, move, 'player');
     return true;
+  }
+
+  holdBots(held: boolean): void {
+    if (this.botsHeld === held) return;
+    this.botsHeld = held;
+    if (held) this.armParkTimer();
+    else this.runParked();
   }
 
   /** Prüft die Uhren und geparkte Bot-Züge. Die Oberfläche ruft das regelmäßig auf (etwa alle 200 ms). */
@@ -697,6 +706,7 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
       let wait = cause === 'bot' && move !== undefined && bot.delayMs ? bot.delayMs({ view: request.view as V, seat, level, move, rng: Rng.fromSeed(request.seed, 'pause') }) : 0;
       if (wait > 0 && this.botDelayCap !== undefined) wait = Math.min(wait, this.botDelayCap);
       if (cause === 'bot' && move !== undefined && !bot.delayMs && this.botPause) wait = this.thinkPause(seat, request.seed);
+      if (wait <= 0 && this.botsHeld && cause === 'bot' && move !== undefined) wait = 1;
       if (wait > 0) {
         this.park(seat, { move: move as M, cause, due: this.now() + wait, token });
         return;
@@ -741,6 +751,7 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
     }
     for (const [seat, parked] of [...this.parked]) {
       if (parked.due > now || this._disposed || this._paused || this.result) continue;
+      if (this.botsHeld && parked.cause === 'bot') continue;
       this.parked.delete(seat);
       if (this.pendingBots.get(seat) !== parked.token) continue;
       this.pendingBots.delete(seat);
@@ -755,8 +766,10 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
   private armParkTimer(): void {
     if (this.parkTimer !== null) clearTimeout(this.parkTimer);
     this.parkTimer = null;
-    if (this._disposed || (this.parked.size === 0 && this.systemDue === null)) return;
-    const due = Math.min(...[...this.parked.values()].map((p) => p.due), this.systemDue ?? Infinity);
+    // Gehaltene Bot-Züge wecken nicht: Sie laufen erst nach `holdBots(false)`.
+    const waiting = [...this.parked.values()].filter((p) => !(this.botsHeld && p.cause === 'bot'));
+    if (this._disposed || (waiting.length === 0 && this.systemDue === null)) return;
+    const due = Math.min(...waiting.map((p) => p.due), this.systemDue ?? Infinity);
     this.parkTimer = setTimeout(() => this.runParked(), Math.max(0, due - this.now()));
   }
 

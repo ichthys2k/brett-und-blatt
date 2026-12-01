@@ -232,7 +232,7 @@ function ClassicBoard({
         )}
 
         <div
-          className={`poker-seat-box ${isTurn ? 'poker-seat-box-active' : ''} ${
+          className={`poker-seat-box ${isTurn ? 'poker-seat-box-active' : ''} ${chatter?.speaking === s.seat ? 'poker-seat-box-speaking' : ''} ${
             s.folded && s.status === 'active' ? 'poker-seat-box-folded' : ''
           }`}
         >

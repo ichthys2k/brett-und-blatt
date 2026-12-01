@@ -39,6 +39,11 @@ export interface GameSession<M = unknown, V = unknown> {
   tick(): void;
   pause(): void;
   resume(): void;
+  /**
+   * Bots warten lassen, z. B. solange eine Figur des Märchenstammtischs noch spricht (#1069). Ihre Züge werden
+   * geparkt und nach dem Freigeben ausgeführt; Uhren und Menschen laufen weiter. Nur lokal; online fehlt es.
+   */
+  holdBots?(held: boolean): void;
   returnSeat(seat: SeatId): void;
   canUndo(): boolean;
   undo(): boolean;

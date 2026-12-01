@@ -267,6 +267,19 @@ describe('Mindest-Bedenkzeit der Bots (botPauseMs, #367)', () => {
     session.dispose();
   });
 
+  it('hält Bot-Züge an, solange holdBots gilt, und zieht nach dem Freigeben (#1069)', async () => {
+    const { session, advance } = pausedSession({ kind: 'none' }, null);
+    session.holdBots!(true);
+    session.submit(0, { take: 1 });
+    await flush();
+    advance(5_000);
+    session.tick();
+    expect(session.log).toHaveLength(1);
+    session.holdBots!(false);
+    expect(session.log).toHaveLength(2);
+    session.dispose();
+  });
+
   it('zieht ohne Angabe sofort wie bisher', async () => {
     const { session } = pausedSession({ kind: 'none' }, null);
     session.submit(0, { take: 1 });

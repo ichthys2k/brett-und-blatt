@@ -17,6 +17,7 @@ export type ChatLineKind =
   | 'verliert'
   | 'ausgeschieden'
   | 'blinds'
+  | 'pause'
   | 'sieg';
 
 /** Wie gesprächig der Tisch ist (Einstellung in `#/ton`). */
