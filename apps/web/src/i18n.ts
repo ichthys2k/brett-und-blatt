@@ -804,6 +804,8 @@ const de = {
   'passes.noName': 'Neuer Pass',
   'passes.choose': 'Wechseln',
   'passes.new': '➕ Neuer Pass',
+  'passes.newShort': 'Neuer Pass',
+  'passes.more': 'Weitere Optionen: verwalten, Klasse, übertragen, Gast',
   'passes.guest': '👤 Gast',
   'passes.guestHint': 'Ein Gast zeichnet nichts auf; seine Daten verschwinden beim Wechseln.',
   'passes.remove': 'Entfernen',

@@ -130,7 +130,7 @@ Entscheidung Cornelius (23.11.2026): **Die Klassenkarte ist die Rettungskarte**,
 
 ## 10. „Wer spielt?“ und „Geräte & Sicherheit“ aufräumen
 
-- **„Wer spielt?“** ist die einzige Liste der Pässe auf einem Gerät: wechseln, ➕ neuer Pass, 📲 Pass holen, 📤 Pässe auf ein anderes Gerät schicken, 👤 Gast, entfernen. **„Auf diesem Gerät abmelden“ entfällt** (ist dasselbe wie „Pass entfernen“). Die Sperre heißt „Emoji-Sperre“ statt Geräte-PIN.
+- **„Wer spielt?“** ist die einzige Übersicht der Pässe auf einem Gerät (seit #1083 als Kachelreihe wie bei Steam, die übrigen Aktionen unter „Weitere Optionen“): wechseln, ➕ neuer Pass, 📲 Pass holen, 📤 Pässe auf ein anderes Gerät schicken, 👤 Gast, entfernen. **„Auf diesem Gerät abmelden“ entfällt** (ist dasselbe wie „Pass entfernen“). Die Sperre heißt „Emoji-Sperre“ statt Geräte-PIN.
 - **Eine Seite „Geräte & Sicherheit“** ersetzt Übersicht-Zeilen und `#/konto`:
   - **Zustand statt Knöpfe:** „✓ Wird automatisch gesichert (zuletzt vor 2 Minuten)“; der Knopf „In die Sicherung legen“ entfällt.
   - **Kästchen:** ☐ Rettungskarte gedruckt und weggelegt · ☐ Schulkonto/Google verknüpft · ☐ Zweites Gerät verbunden · ☐ Passkey eingerichtet. Der Rettungshinweis steht nur hier (mit einem Punkt am Reiter „Pass“), nicht mehr doppelt.
