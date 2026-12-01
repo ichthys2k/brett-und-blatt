@@ -1,6 +1,6 @@
 # Fragen-Kompendium für Klasse 3–7
 
-Stand: 1.12.2026, Recherche auf Wunsch von Cornelius. Noch kein Issue; Entscheidungen in Abschnitt 7, Etappen in Abschnitt 8.
+Stand: 1.12.2026, Recherche auf Wunsch von Cornelius. Vorhaben [#1094](https://github.com/ichthys2k/brett-und-blatt/issues/1094) mit K1–K6 (#1088–#1093); Entscheidungen in Abschnitt 7, Etappen in Abschnitt 8.
 
 > Wunsch von Cornelius (Wortlaut): „Ich möchte ein riesiges Kompendium verschiedener Fragen aus verschiedenen Kategorien finden. Die Fragen können sich auch mit Trivial Pursuit doppeln, sodass der Fragenpool gleich groß ist. Außerdem sollen die Fragen auch alle Anki-Karten sein. Recherchiere verschiedene Kategorien an Fragetypen, die man stellen könnte. Die Zielgruppe sollten Dritt- bis Siebtklässler sein.“
 
@@ -116,11 +116,12 @@ Wie C, aber geordnet nach Fach und Klassenstufe (Deutsch, Mathe, Sachunterricht,
 
 ## 8. Etappen (Vorschlag)
 
-1. **K1 Gerüst:** `content/kompendium/`, Lesepaket, Prüfungen (Abschnitt 6), Umzug der 120 Wissensrad-Fragen mit gleicher guid, Schlagwörter nachtragen.
-2. **K2 Wikidata-Generator:** Skript mit festen Mustern, Klexikon-Filter, Ausgabe als Anki-Text; erste Lieferung Orte und Natur. Braucht Netzzugriff auf query.wikidata.org und klexikon.zum.de.
-3. **K3 Open Trivia DB:** Abruf der geprüften Fragen der fünf Kategorien, Vorauswahl nach Kindtauglichkeit und Deutschlandbezug, Übersetzung und Anpassung, Herkunft je Frage.
-4. **K4 Eigene Fragen:** Geschichte, Kunst & Sprache, Sport & Spiel, Alltag sowie Stufen 4–5 aller Kategorien bis 250 je Kategorie; Cornelius prüft Stichproben je Paket.
-5. **K5 Spiele:** Paket „Kompendium“ in Wissensrad und Schatzleiter, Option „Klassenstufe“, Altersangabe im Steckbrief des Wissensrads.
+1. **K1 Gerüst (#1088):** `content/kompendium/`, Lesepaket, Prüfungen (Abschnitt 6), Umzug der 120 Wissensrad-Fragen mit gleicher guid, Schlagwörter nachtragen.
+2. **K2 Wikidata-Generator (#1089):** Skript mit festen Mustern, Klexikon-Filter, Ausgabe als Anki-Text; erste Lieferung Orte und Natur. Braucht Netzzugriff auf query.wikidata.org und klexikon.zum.de.
+3. **K3 Open Trivia DB (#1090):** Abruf der geprüften Fragen der fünf Kategorien, Vorauswahl nach Kindtauglichkeit und Deutschlandbezug, Übersetzung und Anpassung, Herkunft je Frage.
+4. **K4 Eigene Fragen (#1091):** Geschichte, Kunst & Sprache, Sport & Spiel, Alltag sowie Stufen 4–5 aller Kategorien bis 250 je Kategorie; Cornelius prüft Stichproben je Paket.
+5. **K5 Spiele (#1092):** Paket „Kompendium“ in Wissensrad und Schatzleiter, Option „Klassenstufe“, Altersangabe im Steckbrief des Wissensrads.
+6. **K6 Bildfragen (#1093):** Flaggen, Tiere, Wahrzeichen; vorher Bildlizenzen und Speicherort mit Cornelius klären.
 
 ## Quellen der Recherche
 
