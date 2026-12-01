@@ -8,11 +8,13 @@ const source = (key: string, text: string) => ({ key, group: 'Offizielle Pakete'
 
 describe('Lernen-Hub (#794)', () => {
   it('zeigt je Stapel die Lernarten, direkt und abgeleitet', () => {
+    const orteCount = readContentPack(orteText, 'kompendium/orte').notes.length;
     const entries = deckEntries([source('bub:kompendium/orte', orteText), source('bub:paare/einmaleins', einmaleinsText)], {});
     const orte = entries.find((e) => e.label === 'Kompendium › Länder & Orte')!;
-    expect(kindBadges(orte.direct)).toBe('20 Auswahlfragen');
-    expect(orte.derived.choice).toBe(20);
-    expect(orte.derived.pair).toBe(20);
+    expect(orteCount).toBeGreaterThanOrEqual(20);
+    expect(kindBadges(orte.direct)).toBe(`${orteCount} Auswahlfragen`);
+    expect(orte.derived.choice).toBe(orteCount);
+    expect(orte.derived.pair).toBe(orteCount);
     const times = entries.find((e) => e.label === 'Paare › Kleines Einmaleins')!;
     expect(kindBadges(times.direct)).toBe('30 Paare');
     expect(times.derived.choice).toBe(30);

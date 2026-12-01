@@ -119,8 +119,8 @@ Wie C, aber geordnet nach Fach und Klassenstufe (Deutsch, Mathe, Sachunterricht,
 1. **K1 Gerüst (#1088) – umgesetzt (1.12.2026, Zweig `gemini/kompendium-k1`):** `content/kompendium/{orte,geschichte,natur,kunst,sport,alltag}.txt`, Leser/Schreiber in `contentPacks.ts`, `GET /kompendium/fragen` im Server und `kompendium/fragen.json` in der Web-App, Prüfungen in `tests/inhalte-anki.test.ts`, Umzug der 120 Wissensrad-Fragen mit gleicher guid (`content/wissensrad/fragen.txt` entfernt), Zählskript `scripts/kompendium/zaehlen.mjs`.
 2. **K2 Wikidata-Generator (#1089) – umgesetzt (1.12.2026, Zweig `gemini/kompendium-k2`):** Skript `scripts/kompendium/wikidata.mjs` mit 14 Mustern in `scripts/kompendium/wikidata-muster.mjs`, Klexikon-Altersfilter, Cache außerhalb des Repos, Offline-Unit-Tests `tests/kompendium-wikidata.test.ts`; **401 neue Fragen** (Orte 215, Natur 152, Geschichte 34; Gesamtstand 521).
 3. **K3 Open Trivia DB (#1090) – umgesetzt (1.12.2026, Zweig `gemini/kompendium-k3`):** Abrufskript `scripts/kompendium/opentdb.mjs` mit Cache außerhalb des Repos (`/tmp/kompendium-cache/opentdb`), 1.262 geprüfte Fragen aus den fünf Kategorien abgerufen, 322 kindgerecht übersetzt und ins Kompendium übernommen, 940 mit Begründung verworfen; Lizenznachweis (CC BY-SA 4.0) in `THIRD_PARTY.md` und `apps/web/src/components/LegalTexts.tsx`.
-4. **K4 Eigene Fragen (#1091):** Geschichte, Kunst & Sprache, Sport & Spiel, Alltag sowie Stufen 4–5 aller Kategorien bis 250 je Kategorie; Cornelius prüft Stichproben je Paket.
-5. **K5 Spiele (#1092):** Paket „Kompendium“ in Wissensrad und Schatzleiter, Option „Klassenstufe“, Altersangabe im Steckbrief des Wissensrads.
+4. **K4 Eigene Fragen (#1091) – umgesetzt (1.12.2026, Zweig `gemini/kompendium-k4`):** **895 neue eigene Fragen** auf Basis von K1 + K2 + K3 (828 Fragen nach 15 bereinigten K2/K3-Dubletten) → **1.723 Fragen gesamt** (`orte` 393, `natur` 330, `geschichte` 250, `kunst` 250, `sport` 250, `alltag` 250; jede der 30 Kategorie×Stufe-Zellen ≥ 50).
+5. **K5 Spiele (#1092) – umgesetzt (1.12.2026, Zweig `gemini/kompendium-k5`):** Paket „Allgemeinwissen“ in der Schatzleiter, Option „Klassenstufe“ in Wissensrad und Schatzleiter, Wissensrad ab 8 Jahren.
 6. **K6 Bildfragen (#1093):** Flaggen, Tiere, Wahrzeichen; vorher Bildlizenzen und Speicherort mit Cornelius klären.
 
 ## 9. Stand K2 (Wikidata-Generator, #1089)
@@ -133,7 +133,7 @@ Wie C, aber geordnet nach Fach und Klassenstufe (Deutsch, Mathe, Sachunterricht,
   - **Geschichte (`geschichte`, +34 → 54):** `bauwerk` (14), `erfinder` (20, nur eindeutige Einzelerfinder in Wikidata).
 - **Grenzen:** Der Schwerpunkt liegt naturgemäß auf stabilen Fakten der Stufen 1–3 in `orte` und `natur` (keine Einwohnerzahlen, Rekorde oder Amtsinhaber). Fragen für `kunst`, `sport`, `alltag` sowie anspruchsvollere Stufen 4–5 folgen in K3 (Open Trivia DB) und K4 (eigene Fragen).
 
-## Stand K3 (Open Trivia DB, 1.12.2026, #1090)
+## 10. Stand K3 (Open Trivia DB, 1.12.2026, #1090)
 
 - **Abruf:** `scripts/kompendium/opentdb.mjs --fetch` lädt alle geprüften Fragen der fünf freigegebenen Kategorien (22 Geography, 17 Science & Nature, 27 Animals, 23 History, 20 Mythology; Typ `multiple` und `boolean`) mit Sitzungs-Token und Rate-Limit-Pause in einen Zwischenspeicher außerhalb des Repos (`/tmp/kompendium-cache/opentdb`; Rohdaten nie im Repo).
 - **Zahlen:** **1.262 eindeutige Fragen** abgerufen → **322 übernommen** und übersetzt (Kompendium wächst von 120 auf **442 Fragen**), **940 verworfen** (Einzelprotokoll in `protocol.md`/`protocol.json` im Zwischenspeicher):
@@ -146,6 +146,18 @@ Wie C, aber geordnet nach Fach und Klassenstufe (Deutsch, Mathe, Sachunterricht,
 - **Auswahlkriterien & Anpassungen:** Nur Faktenfragen für Klasse 3–7 mit eigener kindgerechter Erklärung (1–2 Sätze) und eigenem Beleg (Klexikon oder deutsche Wikipedia) in `Quelle`. Deterministische `guid` `bub:kompendium:otdb-<8-stelliger SHA-256-Hash der englischen Originalfrage>`, Schlagwort `quelle::opentdb`. Da Wissensrad/Schatzleiter und `tests/inhalte-anki.test.ts` derzeit vier verschiedene Antworten erwarten, wurden ausgewählte `boolean`-Fragen als vollwertige Vierfach-Auswahlfragen (`typ::auswahl`) umformuliert.
 - **Verworfene (940):** v. a. weniger passend für Kl. 3–7 / Auswahlkontingent (315), zu speziell / Oberstufen- und Detailwissen (199+), US-spezifische Fragen (143), Kriegs-, Militär- oder Gewaltdetails (103), Dubletten zu bestehenden Kompendium-Fragen (29) oder innerhalb OpenTDB (43+), Popkultur/Marken/veraltende Fakten (26+), englische Wortspiele/Sammelbegriffe sowie 6 sachlich fehlerhafte oder irreführende OpenTDB-Einträge (u. a. UN-Mitgliederzahl 195 statt 193, „keine Wüste in Europa“, 23 statt 46 Chromosomen, 32 Zähne ohne Weisheitszähne, Ribosomen als DNA-Synthese).
 - **Lizenznachweis (CC BY-SA 4.0):** eingetragen in `THIRD_PARTY.md` („Open Trivia Database (opentdb.com), CC BY-SA 4.0, übersetzt und bearbeitet“) sowie im Impressum der Web-App (`apps/web/src/components/LegalTexts.tsx`).
+
+## 11. Stand K4 (Eigene Fragen bis 1.500+, 1.12.2026, #1091)
+
+- **Zusammenführung K1 + K2 + K3:** 828 Fragen nach Bereinigung von 15 Dubletten zwischen K2 und K3 in `orte.txt`.
+- **Ergänzt (+895 eigene Fragen, `guid` `bub:kompendium:<kategorie>-<nnn>`, `quelle::eigen`):**
+  - **Länder & Orte (`orte`, +68 → 393):** St. 4 (+23 → 50), St. 5 (+45 → 50); 8 `typ::aussenseiter`, 4 `typ::emoji`.
+  - **Natur & Technik (`natur`, +50 → 330):** St. 1 (+8 → 50), St. 5 (+42 → 50); 6 `typ::aussenseiter`, 4 `typ::emoji`.
+  - **Geschichte (`geschichte`, +134 → 250):** exakt 50 je Stufe 1–5, Kl. 3–7: 40/50/60/55/45; 15 `typ::aussenseiter`, 8 `typ::emoji`.
+  - **Kunst & Sprache (`kunst`, +191 → 250):** exakt 50 je Stufe 1–5, Kl. 3–7: 42/48/58/56/46; 20 `typ::aussenseiter`, 10 `typ::emoji`.
+  - **Sport & Spiel (`sport`, +229 → 250):** exakt 50 je Stufe 1–5, Kl. 3–7: 40/50/60/55/45; 25 `typ::aussenseiter`, 12 `typ::emoji`.
+  - **Alltag & Unterhaltung (`alltag`, +223 → 250):** exakt 50 je Stufe 1–5, Kl. 3–7: 40/50/60/55/45; 25 `typ::aussenseiter`, 12 `typ::emoji`.
+- **Gesamtbestand nach Welle 1 (K1–K4): 1.723 Fragen** (`eigen` 1.015, `wikidata` 401, `opentdb` 307), jede Kategorie ≥ 250, jede der 30 Kategorie×Stufe-Zellen ≥ 50, alle Themen je Kategorie ≤ 15 %, 0 normalisierte Dubletten über alle sechs Dateien.
 
 ## Quellen der Recherche
 
