@@ -1,6 +1,7 @@
 import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
 import { FIGURE_LINES, HOST_LINES } from './lines';
 import { MAEXLE_HOST_LINES, MAEXLE_LINES } from './lines-maexle';
+import { SKAT_HOST_LINES, SKAT_LINES } from './lines-skat';
 
 /**
  * Erzähler des Märchenstammtischs (#1069, F1): macht aus den öffentlichen Ereignissen eines Zugs die Sprechzeilen
@@ -26,10 +27,20 @@ export type ChatLineKind =
   | 'glauben'
   | 'zweifeln'
   | 'erwischt'
-  | 'ehrlich';
+  | 'ehrlich'
+  // Skat (F4b): reizen, halten, weg, Skat aufnehmen, Hand, Spiel ansagen, Stich, gewonnen, verloren.
+  | 'reizen'
+  | 'halten'
+  | 'weg'
+  | 'skat'
+  | 'hand'
+  | 'spiel'
+  | 'stich'
+  | 'gewonnen'
+  | 'verloren';
 
 /** Spiele, in denen die Figuren sitzen können (#1069): Poker (F1), Mäxle (F4). */
-export type StammtischGame = 'poker' | 'maexle';
+export type StammtischGame = 'poker' | 'maexle' | 'skat';
 
 /** Wie gesprächig der Tisch ist (Einstellung in `#/ton`). */
 export type Chattiness = 'chatty' | 'sometimes' | 'quiet';
@@ -63,15 +74,16 @@ export interface NarratorOptions {
 const LINES: Record<StammtischGame, { figures: typeof FIGURE_LINES; host: typeof HOST_LINES }> = {
   poker: { figures: FIGURE_LINES, host: HOST_LINES },
   maexle: { figures: MAEXLE_LINES, host: MAEXLE_HOST_LINES },
+  skat: { figures: SKAT_LINES, host: SKAT_HOST_LINES },
 };
 
 /** Spiel zur Spiel-Kennung, `null` für Spiele ohne Figuren-Zeilen. */
 export function stammtischGame(gameId: string): StammtischGame | null {
-  return gameId === 'poker' || gameId === 'maexle' ? gameId : null;
+  return gameId === 'poker' || gameId === 'maexle' || gameId === 'skat' ? gameId : null;
 }
 
 /** Das Ereignis, nach dem am ruhigen Tisch eine Pause kommt (Ende einer Hand bzw. Runde). */
-export const ROUND_END_EVENT: Record<StammtischGame, string> = { poker: 'handEnd', maexle: 'revealed' };
+export const ROUND_END_EVENT: Record<StammtischGame, string> = { poker: 'handEnd', maexle: 'revealed', skat: 'dealEnd' };
 
 /**
  * Wer schied mit diesen Ereignissen aus, und wer hat ihn hinausgeworfen (F3: Lieblingsstück)? Poker: die Gewinner der
@@ -108,9 +120,12 @@ export function eliminations(game: StammtischGame, events: readonly GameEvent[],
 const CHANCE: Record<Chattiness, number> = { chatty: 0.55, sometimes: 0.22, quiet: 0 };
 /** Nach einem Kakao beim Wirt (F3). */
 const BOOSTED: Record<Chattiness, number> = { chatty: 0.75, sometimes: 0.5, quiet: 0 };
-const BIG: ReadonlySet<ChatLineKind> = new Set(['begruessung', 'allIn', 'gewinnt', 'verliert', 'ausgeschieden', 'blinds', 'sieg', 'maexle', 'erwischt', 'ehrlich']);
+const BIG: ReadonlySet<ChatLineKind> = new Set(['begruessung', 'allIn', 'gewinnt', 'verliert', 'ausgeschieden', 'blinds', 'sieg', 'maexle', 'erwischt', 'ehrlich', 'spiel', 'hand', 'gewonnen', 'verloren']);
 /** So viele zuletzt gesagte Zeilen je Figur werden nicht wiederholt. */
 const MEMORY = 20;
+
+/** Skat: welcher Anlass zu welchem Zug (`announced.call`). */
+const SKAT_CALLS: Readonly<Record<string, ChatLineKind>> = { bid: 'reizen', hold: 'halten', pass: 'weg', takeSkat: 'skat', playHand: 'hand', declare: 'spiel' };
 
 /** Figur aus einer Bot-Kennung: `mst-wolf` → `wolf`. */
 export function figureOfBot(botId: string | undefined | null): string | null {
@@ -214,7 +229,18 @@ export function createNarrator(options: NarratorOptions) {
           }
           // Mäxle (F4).
           case 'announced':
-            if (seat !== undefined) say(seat, event.value === 21 ? 'maexle' : 'ansage');
+            if (seat === undefined) break;
+            if (game === 'skat') {
+              const kind = SKAT_CALLS[String(event.call)];
+              if (kind) say(seat, kind);
+            } else say(seat, event.value === 21 ? 'maexle' : 'ansage');
+            break;
+          // Skat (F4b).
+          case 'trickTaken':
+            if (typeof event.winner === 'number') say(event.winner as SeatId, 'stich');
+            break;
+          case 'dealEnd':
+            if (typeof event.declarer === 'number') say(event.declarer as SeatId, event.won ? 'gewonnen' : 'verloren');
             break;
           case 'believed':
             if (seat !== undefined && game === 'maexle') say(seat, 'glauben');

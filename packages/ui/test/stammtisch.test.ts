@@ -220,3 +220,28 @@ describe('Märchenstammtisch – Mäxle', () => {
     expect(eliminations('poker', [{ type: 'handEnd', winners: [2] }, { type: 'eliminated', seats: [1] }])).toMatchObject({ out: [1], by: [2] });
   });
 });
+
+/** F4b: Skat. */
+describe('Märchenstammtisch – Skat', () => {
+  test('jede Figur hat Skat-Zeilen für alle Anlässe', async () => {
+    const { FIGURES, SKAT_LINES, SKAT_HOST_LINES } = await import('../src/stammtisch');
+    for (const figure of Object.keys(FIGURES).filter((f) => f !== 'ruebezahl')) {
+      for (const kind of ['begruessung', 'reizen', 'halten', 'weg', 'skat', 'hand', 'spiel', 'stich', 'gewonnen', 'verloren'] as const) {
+        expect(SKAT_LINES[figure]?.[kind]?.length, `${figure} ${kind}`).toBeGreaterThan(0);
+      }
+    }
+    for (const kind of ['begruessung', 'pause', 'sieg'] as const) expect(SKAT_HOST_LINES[kind]?.length, kind).toBeGreaterThan(0);
+  });
+
+  test('der Erzähler kennt die Skat-Ereignisse', () => {
+    const narrator = createNarrator({ figures: ['faust', null, 'mephisto'], names: ['Doktor Faust', 'Ada', 'Mephisto'], chattiness: 'chatty', random: always, game: 'skat' });
+    narrator.handle([{ type: 'deal' }]);
+    expect(narrator.handle([{ type: 'announced', seat: 0, call: 'bid' }])[0]?.kind).toBe('reizen');
+    expect(narrator.handle([{ type: 'announced', seat: 2, call: 'hold' }])[0]?.kind).toBe('halten');
+    expect(narrator.handle([{ type: 'announced', seat: 0, call: 'pass' }])[0]?.kind).toBe('weg');
+    expect(narrator.handle([{ type: 'announced', seat: 2, call: 'declare' }])[0]?.kind).toBe('spiel');
+    expect(narrator.handle([{ type: 'trickTaken', winner: 2 }])[0]?.kind).toBe('stich');
+    expect(narrator.handle([{ type: 'dealEnd', declarer: 2, won: false }])[0]).toMatchObject({ speaker: 2, kind: 'verloren' });
+    expect(narrator.handle([{ type: 'announced', seat: 1, call: 'bid' }])).toHaveLength(0);
+  });
+});

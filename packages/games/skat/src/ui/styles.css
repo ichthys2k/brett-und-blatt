@@ -1,0 +1,38 @@
+/* Ruhiger Tisch des Märchenstammtischs beim Skat (#1069, F4b); Rahmen und Figuren aus `QuietStage` (bub-quiet-*). */
+.skat-quiet-center { display: grid; justify-items: center; gap: 0.3rem; width: min(30rem, 86cqw); padding-top: clamp(1.2rem, 5cqh, 2.8rem); }
+.skat-quiet-game { margin: 0; color: #f3e6cc; font-size: 0.9rem; text-align: center; min-height: 1.3em; }
+.skat-quiet-game b { color: #e9b85a; }
+.skat-quiet-trick { display: flex; width: 100%; min-height: clamp(6rem, 22cqh, 10rem); }
+.skat-quiet-hand { display: flex; width: 100%; min-width: 0; }
+.skat-quiet-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; }
+.skat-quiet-declare { display: grid; gap: 0.5rem; justify-items: end; }
+.skat-quiet-btn {
+  min-height: 3rem;
+  padding: 0 1.3rem;
+  border: 0;
+  border-radius: 0.8rem;
+  background: #f7eedb;
+  color: #1d130c;
+  font-weight: 700;
+  font-size: 1.02rem;
+  cursor: pointer;
+}
+.skat-quiet-btn:disabled { opacity: 0.45; cursor: default; }
+.skat-quiet-primary { background: #e9b85a; }
+.skat-quiet-chip {
+  min-height: 2.4rem;
+  padding: 0 0.8rem;
+  border: 1px solid rgba(233, 184, 90, 0.5);
+  border-radius: 999px;
+  background: transparent;
+  color: #f3e6cc;
+  font-weight: 600;
+  cursor: pointer;
+}
+.skat-quiet-chip[aria-pressed='true'] { background: #e9b85a; border-color: #e9b85a; color: #1d130c; }
+.skat-quiet-wait { color: #c9b896; font-style: italic; font-size: 1rem; }
+.bub-quiet-mine:has(.skat-quiet-hand) { width: 100%; min-width: 0; }
+.bub-quiet-rail:has(.skat-quiet-hand) { grid-template-columns: minmax(0, 1fr) auto; }
+@container (max-width: 640px) {
+  .bub-quiet-rail:has(.skat-quiet-hand) { grid-template-columns: minmax(0, 1fr); }
+}

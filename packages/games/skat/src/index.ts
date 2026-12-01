@@ -1,5 +1,5 @@
 import { deckStyleOption, generalBots, sameValue, type Actor, type GameModule } from '@brett-und-blatt/engine';
-import { skatBot } from './bots.js';
+import { skatBot, skatFigureBots } from './bots.js';
 import { meta } from './meta.js';
 import {
   applyMove,
@@ -18,6 +18,7 @@ import {
 
 export type { SkatDeclaration, SkatGameType, SkatMove, SkatPhase, SkatState };
 export { skatCardDescription } from './cardDescription.js';
+export { SKAT_FIGURE_STYLES, biddingStrength, type SkatFigureStyle } from './bots.js';
 export {
   ALL_BID_VALUES,
   SKAT_BASE_VALUES,
@@ -91,5 +92,5 @@ export const gameModule: GameModule<SkatState, SkatMove> = {
   sampleHidden,
   // Kurzer Text je Zug für fremde Clients und den Bildschirmleser (#335).
   describeMove,
-  bots: [skatBot, ...generalBots<SkatState, SkatMove, SkatState>()],
+  bots: [skatBot, ...skatFigureBots, ...generalBots<SkatState, SkatMove, SkatState>()],
 };
