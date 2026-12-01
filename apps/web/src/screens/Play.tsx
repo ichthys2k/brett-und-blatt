@@ -30,7 +30,7 @@ import { Replay, canReplay } from '../components/Replay';
 import { usePassRecorder } from '../lib/passRecorder';
 import { setHandView, useHandView, useHandViewChoice } from '../lib/handView';
 import { Button } from '../components/controls';
-import { knsLayout, useBoard3D, useViewportSize } from '@brett-und-blatt/ui';
+import { GameMenuProvider, knsLayout, useBoard3D, useViewportSize } from '@brett-und-blatt/ui';
 import { has3DTable } from '../components/table3d/tables';
 import { Toggle3DButton } from '../components/table3d/Toggle3DButton';
 import { CustomCardsOverlay } from '../components/CustomCardsOverlay';
@@ -191,6 +191,8 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   );
 
   const isClient = online !== undefined && !online.isHost;
+  // Stelle im Menü ☰ (bzw. im Sitzring in ⋯), an der ein Spiel eigene Abschnitte einhängt (`GameMenuSection`).
+  const [menuHost, setMenuHost] = useState<HTMLDivElement | null>(null);
   const soundSettings = useSoundSettings();
   const playMusic = !soundSettings.musicOff && (!isClient || Boolean(soundSettings.clientMusic));
 
@@ -824,6 +826,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   // Großansicht (#418/#422) für Spielfeld, Spielerchips und Sitzring; Spiele mit eigenem Provider dürfen ihn ersetzen.
   return (
     <CardInspectProvider>
+    <GameMenuProvider host={menuHost}>
     <div
       ref={rootRef}
       className={`kns-table flex ${online?.display ? 'h-full' : 'h-dvh'} flex-col pt-[env(safe-area-inset-top)] ${fullBleed || collapsedSide ? 'pb-[env(safe-area-inset-bottom)]' : 'pb-[max(env(safe-area-inset-bottom),0.75rem)]'} side:pl-[env(safe-area-inset-left)] side:pr-[env(safe-area-inset-right)] ${around || collapsedTop ? '' : 'side:flex-row'}`}
@@ -916,7 +919,12 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           {around && (
             <footer className="bub-play-headtools ml-auto flex flex-none items-center gap-1 [&>button]:min-h-9 [&>button]:px-2 [&>button]:text-sm [&>button]:whitespace-nowrap">
               {primaryControls}
-              {!result && <MoreMenu>{secondaryControls}</MoreMenu>}
+              {!result && (
+                <MoreMenu>
+                  {secondaryControls}
+                  <div ref={setMenuHost} className="bub-game-menu" />
+                </MoreMenu>
+              )}
             </footer>
           )}
           {online?.chat && !collapsedSide && <div className={`flex flex-none ${around ? '' : 'ml-auto'}`}>{online.chat(around)}</div>}
@@ -979,6 +987,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             {!result && secondaryControls}
           </footer>
         )}
+        {!around && <div ref={setMenuHost} className="bub-game-menu flex-none px-3 empty:hidden" />}
         {!collapsedSide && (around ? online?.extra && <div className="order-2 flex-none">{online.extra}</div> : online?.extra)}
       </div>
       </FocusZone>
@@ -1139,6 +1148,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       </main>
       </FocusZone>
     </div>
+    </GameMenuProvider>
     </CardInspectProvider>
   );
 }

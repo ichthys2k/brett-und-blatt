@@ -1,5 +1,6 @@
 export type { AlbumItem, AlbumSpec, BoardProps, GameUi, QuietTable, QuietTableFigure } from './types';
 export * from './stammtisch';
+export { GameMenuProvider, GameMenuSection, useGameMenu } from './gameMenu';
 export { DrawOfferBar, type DrawOfferBarProps } from './DrawOfferBar';
 export { FitBox } from './FitBox';
 export { GridBoard, type GridBoardProps } from './GridBoard';
