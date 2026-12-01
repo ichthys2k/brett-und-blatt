@@ -1,0 +1,129 @@
+# Fragen-Kompendium für Klasse 3–7
+
+Stand: 1.12.2026, Recherche auf Wunsch von Cornelius. Noch kein Issue; Entscheidungen stehen aus (Abschnitt 7).
+
+> Wunsch von Cornelius (Wortlaut): „Ich möchte ein riesiges Kompendium verschiedener Fragen aus verschiedenen Kategorien finden. Die Fragen können sich auch mit Trivial Pursuit doppeln, sodass der Fragenpool gleich groß ist. Außerdem sollen die Fragen auch alle Anki-Karten sein. Recherchiere verschiedene Kategorien an Fragetypen, die man stellen könnte. Die Zielgruppe sollten Dritt- bis Siebtklässler sein.“
+
+**Lesart:** „Trivial Pursuit“ meint unser Wissensrad (`knowledge-wheel`). Ein gemeinsamer Pool speist Wissensrad, Schatzleiter und den Lernen-Hub, statt dass jedes Spiel eigene Fragen sammelt. Fragen aus dem Hasbro-Original werden nach der Regel in `wissensrad.md` nie übernommen, auch nicht umformuliert.
+
+## 1. Ausgangslage im Repo
+
+| Katalog | Datei | Fragen | Felder |
+|---|---|---|---|
+| Wissensrad | `content/wissensrad/fragen.txt` | 120 (20 je Kategorie) | Notiztyp „Quizfrage“, `Schwierigkeit` 1–3, `Kategorie` (6 Schlüssel) |
+| Bibel (Bibel-Quiz und Schatzleiter) | `content/bibelquiz/fragen.txt` | 168 | dieselben; `Stufe` 1–5 (19/39/42/35/33) für die Schatzleiter, `Schwierigkeit` 1–3 (43/78/47) |
+| Schätzen, Zeitstrahl, Mehrheit | `content/klassenspiele/*.txt` | 60 / 101 / 35 | eigene Notiztypen (Schätzfrage, Ereignis) |
+| Paare, Quartett, Wortspiele | `content/paare`, `quartett`, `wortspiele` | je 27–94 | Paar, Quartettkarte, Begriff |
+
+- Alle Kataloge sind schon **Anki-Textdateien** (#792). Der Notiztyp „Brett & Blatt: Quizfrage“ (`BUB_QUIZ_FIELDS` in `packages/engine/src/anki/gameNotetypes.ts`) hat genau die Felder, die beide Quizspiele brauchen: `Frage`, `Richtig`, `Falsch 1–3`, `Erklärung`, `Quelle`, `Bild`, `Stufe` (1–5), `Schwierigkeit` (1–3), `Kategorie`. **Ein gemeinsamer Pool braucht also kein neues Format.**
+- Wissensrad-Plan: Ziel 900 Fragen (150 je Kategorie, je ein Drittel leicht, mittel, schwer), von Claude geschrieben, Cornelius prüft Stichproben (Entscheidung 23.11.2026). Zielgruppe dort „ab etwa 10 Jahren“.
+- Die Schatzleiter braucht 15 Fragen je Leiter, 3 je Stufe, also viele Fragen in den Stufen 4–5.
+
+## 2. Kategorien für Klasse 3–7
+
+Grundlage: der Perspektivrahmen Sachunterricht der GDSU (fünf Perspektiven: Natur, Technik, Raum, Gesellschaft, Geschichte; dazu Querthemen Mobilität, Nachhaltigkeit, Gesundheit, Medien), die KMK-Bildungsstandards Deutsch und Mathematik für Klasse 4 (Fassung 2022) und die üblichen Fächer der Klassen 5–7 (Erdkunde, Geschichte, Biologie, Physik/NaWi, Deutsch, Englisch, Religion/Ethik, Musik, Kunst, Sport). Die Lehrpläne unterscheiden sich je Land und Schulform; die Themen unten kommen in den meisten vor. Bei der Ausarbeitung gegen einen konkreten Lehrplan prüfen, z. B. LehrplanPLUS Bayern.
+
+Die sechs Wissensrad-Kategorien tragen gut. Jede bekommt Themen als Anki-Unterschlagwort:
+
+| Kategorie (Schlüssel) | Klasse 3–4 | Klasse 5–7 |
+|---|---|---|
+| **Länder & Orte** (`orte`) | Heimat, Bundesländer, große Flüsse und Städte, Himmelsrichtungen, Karte und Kompass, Kontinente und Ozeane | Europa und Hauptstädte, Gebirge, Klimazonen, Wüste und Regenwald, Wahrzeichen, Flaggen, Gradnetz |
+| **Geschichte** (`geschichte`) | Früher und heute, Ritter und Burgen, Dinosaurier und Steinzeit, Heimatgeschichte | Steinzeit, Ägypten, Griechen, Römer, Germanen, Mittelalter (Stadt, Kloster, Lehnswesen), Entdecker, ab Klasse 7 Reformation und Frühe Neuzeit |
+| **Natur & Technik** (`natur`) | Haus-, Wald-, Bauernhof- und Meerestiere, Pflanzen, Körper und Gesundheit, Wetter, Wasser, Magnet, Strom, Licht, Schall, Fahrzeuge | Wirbeltiere und Klassen, Zelle, Ökosystem Wald und See, Sonnensystem, Stoffe und Aggregatzustände, Energie, einfache Maschinen, Erfindungen, Umwelt |
+| **Kunst & Sprache** (`kunst`) | Wortarten, Rechtschreibung, Märchen, Kinderbücher, Reime, Musikinstrumente, Farben | Satzglieder, Redewendungen, Sagen und Mythen (griechische Sagen in Klasse 6), Fabeln, englische Wörter, Komponisten, Maler, Baustile |
+| **Sport & Spiel** (`sport`) | Sportarten, Ballspiele, Spielplatz, Brett- und Kartenspiele | Regeln, Olympische Spiele, Sportgeräte, Fair Play, Spiele aus aller Welt (Verweis auf eigene Spiele der Sammlung) |
+| **Alltag & Unterhaltung** (`alltag`) | Verkehr und Fahrradprüfung, Geld und Einkaufen, Uhr und Kalender, Feste und Bräuche, Berufe, Ernährung | Religionen und Feiertage, Kinderrechte und Demokratie, Medien und Sicherheit im Netz, Nachhaltigkeit im Alltag |
+
+**Mögliche Zusatzpakete** (eigene Kategorie, wählbar wie das Bibel-Paket): Mathe-Knobeln (Kopfrechnen, Formen, Größen; passt zu `content/paare`), Englisch, Bibel (vorhanden), Tiere (für die Jüngsten).
+
+**Ausschließen:** Popkultur und Prominente (veraltet schnell, Rechte an Namen und Bildern), Rekorde und Amtsinhaber, Gewalt und Kriegsdetails in den unteren Stufen (siehe Regeln in `wissensrad.md`).
+
+## 3. Fragetypen
+
+| Typ | Beispiel | Notiztyp heute | Spiele heute |
+|---|---|---|---|
+| **Auswahl aus vier** | „Welcher Fluss fließt durch Köln?“ | Quizfrage | Wissensrad, Schatzleiter, Bibel-Quiz, Quiz-Hülle |
+| **Wahr oder falsch** | „Wale sind Fische.“ | Quizfrage mit zwei Antworten (fehlt) | – |
+| **Bildfrage** | Flagge, Tier, Wahrzeichen, Instrument zeigen | Quizfrage mit `Bild` | alle Quizfrage-Spiele (Bilder aus Wikimedia Commons, Lizenz je Bild) |
+| **Emoji-Rätsel** | 🍎🌳🧒 → Wer bin ich? | Quizfrage mit Emoji in `Bild` | Schatzleiter (Bibel) |
+| **Schätzfrage** | „Wie viele Knochen hat ein Erwachsener?“ | Schätzfrage | Schätzen |
+| **Reihenfolge / Zeitstrahl** | Römer vor oder nach Ägyptern? | Ereignis | Zeitstrahl |
+| **Zuordnung** | Land ↔ Hauptstadt, Tier ↔ Junges | Paar | Paare (Memory) |
+| **Was gehört nicht dazu?** | Adler, Spatz, Fledermaus, Amsel | Quizfrage (die Lösung ist der Außenseiter) | wie Auswahl |
+| **Lückentext** | „Der Rhein mündet in die …“ | Anki-Cloze | nur Karteikasten |
+| **Hörfrage** | Tierstimme, Instrument | – (Klänge im privaten Repo, ElevenLabs-Lizenz) | – |
+
+**Für den gemeinsamen Pool zählt vor allem die Auswahl aus vier.** Wahr/falsch, Außenseiter, Bild- und Emoji-Fragen lassen sich darin abbilden und laufen in beiden Spielen ohne neuen Code. Schätz-, Reihenfolge- und Zuordnungsfragen haben eigene Notiztypen und Spiele. Sie wachsen mit, gehören aber nicht in Wissensrad und Schatzleiter.
+
+## 4. Quellen und Lizenzen
+
+Alle Inhalte stehen unter CC BY-SA 4.0. Quellen müssen dazu passen.
+
+| Quelle | Lizenz | Umfang | Eignung |
+|---|---|---|---|
+| **Eigene Fragen (Claude)** | eigene, CC BY-SA 4.0 | beliebig | Bisheriger Weg (Wissensrad, Bibel). Volle Kontrolle über Ton, Alter und Ausgewogenheit. Kostet Zeit, Fakten müssen geprüft werden (Beleg in `Quelle`). |
+| **Wikidata** | CC0 | Millionen Fakten | Ideal für Fragen nach Schema: Hauptstadt, Kontinent, Fluss, Tierklasse, Erfinder, Flagge. Falsche Antworten aus derselben Klasse. Risiko: unbekannte Einträge. Abhilfe: nur Einträge mit Klexikon-Artikel bzw. vielen Sprachversionen. Ein fertiger offener Datensatz mit Kinderfragen aus Wikidata wurde nicht gefunden; ein Generator müsste selbst gebaut werden. |
+| **Klexikon** (ZUM) | CC BY-SA | etwa 3.500–5.000 Artikel für 5–15 Jahre | Kein Fragenkatalog, aber der beste **Altersfilter und Beleg**: Was im Klexikon steht, passt zur Zielgruppe. Fragen daraus nennen den Artikel in `Quelle`. Auch MiniKlexikon für Klasse 3. |
+| **Open Trivia DB** | CC BY-SA 4.0 | 21.735 Fragen, davon 5.299 geprüft (Abfrage 1.12.2026), 24 Kategorien | Englisch, stark US- und Popkultur-lastig (Filme, Spiele, Anime). Übersetzen und anpassen ist erlaubt (Bearbeitung, Namensnennung, gleiche Lizenz). Brauchbar wohl nur ein kleiner Teil aus Geography, Science & Nature, Animals, History, Mythology. Nur mit Herkunftsangabe je Frage. |
+| Wikipedia | CC BY-SA | – | Beleg wie bisher; für Klasse 3–5 oft zu schwer formuliert. |
+| Quizbücher, Hasbro-Karten, Ratgeberseiten (studyflix, ahaslides, familie.de) | urheberrechtlich geschützt | – | **Nicht übernehmen.** Einzelne Fakten sind frei, Wortlaut und Auswahl einer Sammlung nicht (Sammelwerk bzw. Datenbankherstellerrecht, §§ 4, 87a UrhG). |
+| LearningApps, Wordwall, Kahoot | Lizenz je Ersteller, meist keine | – | Nicht als Quelle nutzen. |
+
+## 5. Lösungsvorschläge
+
+### A – Alles selbst schreiben (bisheriger Weg, nur größer)
+
+Claude schreibt die Fragen in Paketen je Kategorie und Thema, mit Klexikon- oder Wikipedia-Beleg. Cornelius prüft Stichproben.
+- **Plus:** gleichmäßige Qualität, kindgerechter Ton, keine Lizenzfragen, jede Frage mit Erklärung.
+- **Minus:** langsam. Die Fakten müssen einzeln geprüft werden; bei Tausenden Fragen ist das die eigentliche Arbeit.
+- **Größe:** realistisch 1.500–3.000.
+
+### B – Generator aus Wikidata, gefiltert über Klexikon
+
+Ein Skript (`scripts/fragen/wikidata.mjs`) fragt Wikidata nach festen Mustern ab und schreibt Anki-Notizen mit fester guid (`bub:kompendium:wd-<Q-Nummer>-<muster>`). Es nimmt nur Einträge mit Klexikon-Artikel, die Stufe ergibt sich aus der Bekanntheit.
+- **Plus:** Tausende Fragen, nachprüfbar (Q-Nummer als Quelle), leicht zu erneuern.
+- **Minus:** Nur Fakten nach Schema, gleichförmig („Wie heißt die Hauptstadt von …“), keine Erklärungen ohne Nachbearbeitung. Geschichte, Sprache und Alltag lassen sich kaum erzeugen. Braucht Netzzugriff auf query.wikidata.org.
+- **Größe:** 3.000–10.000, stark auf Orte und Natur.
+
+### C – Mischung (Empfehlung)
+
+- **Gerüst aus Wikidata** für Orte, Natur, Erfinder und Flaggen (B, mit KI-Nachbearbeitung der Erklärungen).
+- **Selbst geschrieben** für Geschichte, Kunst & Sprache, Sport & Spiel, Alltag und alle Fragen der Stufen 4–5 (A).
+- **Open Trivia DB** nur gezielt als Ideenquelle für einzelne Themen, übersetzt und mit Herkunft. Optional; kann auch ganz entfallen.
+- **Bildfragen** (Flaggen, Tiere, Wahrzeichen) als eigener Schub, Bilder über `scripts/grafik` bzw. Commons mit Lizenzliste.
+- **Größe:** Ausbau in Wellen: 1.500 → 3.000 → 6.000.
+
+### D – Lehrplan zuerst
+
+Wie C, aber geordnet nach Fach und Klassenstufe (Deutsch, Mathe, Sachunterricht, Erdkunde, Geschichte, Biologie …) statt nach den sechs Wissensrad-Kategorien. Das Wissensrad bekommt seine Kategorien über eine Zuordnungstabelle Fach → Kategorie.
+- **Plus:** Lehrkräfte finden Stoff für ihre Klasse, passt zum Lernen-Hub und zu den Klassenpaketen.
+- **Minus:** Manche Fächer (Mathe, Grammatik) passen schlecht ins Wissensrad. Mehr Planungsaufwand, die Lehrpläne unterscheiden sich je Land.
+
+## 6. Aufbau des Pools (für alle Vorschläge gleich)
+
+- **Eine Datei je Kategorie** unter `content/kompendium/<kategorie>.txt`, Notiztyp „Brett & Blatt: Quizfrage“, Stapel `Brett & Blatt::Kompendium::<Kategorie>`. Ein Lesepaket fasst sie zusammen. Wissensrad und Schatzleiter bekommen das Kompendium als Paket neben „Standard“ bzw. „Bibel“; die heutigen 120 Wissensrad-Fragen ziehen mit gleicher guid um.
+- **Zwei Achsen der Schwierigkeit:** `Stufe` 1–5 (Schatzleiter) und `Schwierigkeit` 1–3 (Wissensrad) gibt es schon. Daraus abgeleitet: Stufe 1–2 → leicht, 3 → mittel, 4–5 → schwer. Dazu **Klassenstufe** als Anki-Schlagwort `klasse::3` … `klasse::7` („ab Klasse“), weil Schwierigkeit und Alter nicht dasselbe sind.
+- **Schlagwörter** hierarchisch: `thema::orte::europa`, `fach::erdkunde`, `typ::bild`, `quelle::wikidata`/`quelle::opentdb`. Anki-Nutzer können so filtern, der Lernen-Hub später auch.
+- **Prüfungen** (`tests/inhalte-anki.test.ts` erweitern): vier verschiedene Antworten, Erklärung vorhanden, Quelle als URL, guid eindeutig, Verteilung je Kategorie und Stufe innerhalb von Grenzen, keine doppelten Fragen (normalisierter Text).
+- **Herkunft:** Fragen aus Open Trivia DB tragen die Herkunft in `Quelle`; der Lizenzhinweis kommt in `THIRD_PARTY.md` bzw. die Inhaltsnachweise.
+
+## 7. Offene Entscheidungen
+
+1. Welcher Vorschlag (A–D)?
+2. Wie groß soll die erste Welle sein?
+3. Ordnung nach den sechs Wissensrad-Kategorien oder nach Fächern?
+4. Open Trivia DB nutzen (übersetzt, mit Herkunft) oder ganz weglassen?
+5. Soll die Zielgruppe des Wissensrads von „ab etwa 10“ auf „ab 8“ (Klasse 3) sinken, mit einer Option „Klassenstufe“?
+
+## Quellen der Recherche
+
+- Open Trivia DB: [API](https://opentdb.com/api_config.php), Zählung über `api_count_global.php` (1.12.2026); Lizenz CC BY-SA 4.0 laut [Public APIs](https://publicapis.dev/resource/open-trivia/357d1629-fc30-450c-8d6d-469b35d6a163)
+- Klexikon: [Wikipedia](https://www.wikipedia.com/wiki/Klexikon), [Meta-Wiki](https://meta.wikimedia.org/wiki/Klexikon), [Friedrich Verlag](https://www.friedrich-verlag.de/friedrich-plus/schule-paedagogik/digitale-schule/digital-unterrichten/wissensdatenbank-fur-kinder-wie-gut-ist-klexikon-23775), [Liste der Kinder-Wikis](https://meta.wikimedia.org/wiki/List_of_wikis_for_children)
+- Perspektivrahmen Sachunterricht: [Kerncurriculum Niedersachsen](https://ltdata1.informatik.uni-hamburg.de/HCDS/EDU/pdfs/SU_0901_NI_GrS.pdf), [Leitfaden Schleswig-Holstein](https://fachportal.lernnetz.de/files/Fachanforderungen%20und%20Leitf%C3%A4den/Grundschule_Primarstufe/Leitf%C3%A4den%20barrierearm/Leitfaden_Sachunterricht_GS_barrierearm%5B15003%5D.pdf), [Klinkhardt](https://www.klinkhardt.de/newsite/media/20130314_9783781519923Inh.pdf)
+- KMK-Bildungsstandards Primarbereich: [KMK](https://www.kmk.org/bildungsministerkonferenz/vertiefende-bildungsinhalte/bildungswege-und-schulabschluesse/grundschule-primarbereich.html), [IQB Mathematik](https://www.iqb.hu-berlin.de/vera/wissrahmen/vera/wissrahmen/kompetenzen/Mathe_primar.pdf)
+- Lehrpläne 5–7: [LehrplanPLUS Bayern Biologie 5](https://www.lehrplanplus.bayern.de/jgs/5/fach/biologie), [Bildungsserver Saarland](https://www.saarland.de/mbk/DE/portale/bildungsserver/schulen-und-bildungswege/lehrplaene/lehrplaene.allgemeinbildende/gymnasium.lehrplaene)
+- Wikidata und Fragengeneratoren: [Scharpf u. a. 2022](https://arxiv.org/abs/2211.08361)
+- Datenbankschutz: [Uni Bremen](https://www.uni-bremen.de/urheberrecht/wissensplattform/9-schutz-von-datenbanken), [§ 4 UrhG](https://www.gesetze-im-internet.de/urhg/__4.html)
+- LearningApps: [Rechtliches](https://learningapps.org/rechtliches.php)
+- Fragetypen: [Moodle](https://docs.moodle.org/de/Fragetypen), [ILIAS (KIT)](https://www.zml.kit.edu/downloads/ILIAS_Fragetypen.pdf)
+- Trivial Pursuit Familien-Edition (Kinder- und Erwachsenenkarten getrennt): [Hasbro](https://consumercare.hasbro.com/en-gb/product/trivial-pursuit-family-edition-game/4E0AB870-BF38-4813-B916-AF2297E66BBA)
