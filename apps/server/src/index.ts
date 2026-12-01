@@ -3,7 +3,7 @@ import { CLIENT_PARAM, MessageBudget, PROTOCOL_VERSION, accessFor, type Access }
 import { exchangeCode } from './oidc';
 import Anthropic from '@anthropic-ai/sdk';
 import { AI_LEARN_KINDS, AI_MAX_CARDS, AI_TOPIC_MAX, learnPrompt, learnSchema, type AiLearnKind } from '@brett-und-blatt/engine';
-import { AI_PLATFORM_MODEL, aiCostMicros, budgetFromEnv, checkAiQuota, classAiAllowance, orgAiAllowance, recordAiUse, rollAiQuota, teacherLimitFromEnv, usedBy, type AiCheck, type AiQuotaState, type AiWho } from '@brett-und-blatt/online';
+import { AI_PLATFORM_MODEL, aiCodeAllowed, aiCostMicros, allowedOrgsFromEnv, budgetFromEnv, checkAiQuota, classAiAllowance, orgAiAllowance, recordAiUse, rollAiQuota, teacherLimitFromEnv, usedBy, type AiCheck, type AiQuotaState, type AiWho } from '@brett-und-blatt/online';
 import {
   ATTEMPT_WINDOW_MS,
   FLOW_TTL_MS,
@@ -263,6 +263,8 @@ interface Env {
   /** Monatsbudget in US-Cent (Vorgabe 550 ≈ 5 €) und Anfragen je Lehrkraft im Monat (Vorgabe 20). */
   AI_BUDGET_USD_CENTS?: string;
   AI_TEACHER_MONTHLY?: string;
+  /** Testbetrieb: nur diese Schul- und Klassencodes (durch Komma getrennt); leer oder fehlend = alle. */
+  AI_ALLOWED_ORGS?: string;
   /** Nur für lokale Tests: andere Adresse statt api.anthropic.com (z. B. ein nachgebildeter Anbieter). */
   ANTHROPIC_BASE_URL?: string;
   /** Anmeldung mit Google (`wrangler secret put GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`). Fehlen sie, ist der Anbieter nicht eingerichtet. */
@@ -383,12 +385,13 @@ interface AiRoute {
 async function aiRoutesFor(env: Env, token: string, schools: unknown, classes: unknown): Promise<AiRoute[]> {
   const list = (value: unknown) => (Array.isArray(value) ? [...new Set(value.filter((v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 64))].slice(0, 10) : []);
   const teacherLimit = teacherLimitFromEnv(env.AI_TEACHER_MONTHLY);
+  const allowed = allowedOrgsFromEnv(env.AI_ALLOWED_ORGS);
   const out: AiRoute[] = [];
-  for (const code of list(schools)) {
+  for (const code of list(schools).filter((c) => aiCodeAllowed(allowed, c))) {
     const found = JSON.parse(await orgStub(env, code).aiAllowance(token)) as { member: string; school: string } | null;
     if (found) out.push({ type: 'school', code, name: found.school, who: { key: `t:${code}:${found.member}`, limit: teacherLimit, period: 'month' } });
   }
-  for (const code of list(classes)) {
+  for (const code of list(classes).filter((c) => aiCodeAllowed(allowed, c))) {
     const found = JSON.parse(await classStub(env, code).aiAllowance(token)) as { member: string; perWeek: number; name: string } | null;
     if (found) out.push({ type: 'class', code, name: found.name, who: { key: `s:${code}:${found.member}`, limit: found.perWeek, period: 'week' } });
   }

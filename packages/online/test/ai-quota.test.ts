@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AI_DEFAULT_BUDGET_MICROS, aiCostMicros, budgetFromEnv, checkAiQuota, emptyAiQuota, monthKey, recordAiUse, rollAiQuota, teacherLimitFromEnv, weekKey } from '../src/ai-quota';
+import { AI_DEFAULT_BUDGET_MICROS, aiCodeAllowed, aiCostMicros, allowedOrgsFromEnv, budgetFromEnv, checkAiQuota, emptyAiQuota, monthKey, recordAiUse, rollAiQuota, teacherLimitFromEnv, weekKey } from '../src/ai-quota';
 
 describe('Kontingente der Plattform-KI (#1055, #1057)', () => {
   const NOW = Date.UTC(2026, 10, 30, 10); // Mo, 30.11.2026
@@ -49,5 +49,16 @@ describe('Kontingente der Plattform-KI (#1055, #1057)', () => {
     expect(budgetFromEnv('kaputt')).toBe(AI_DEFAULT_BUDGET_MICROS);
     expect(teacherLimitFromEnv('50')).toBe(50);
     expect(teacherLimitFromEnv('-1')).toBe(20);
+  });
+
+  it('Freigabeliste: gesetzt nur diese Codes, leer oder fehlend alle', () => {
+    expect(allowedOrgsFromEnv(undefined)).toBeNull();
+    expect(allowedOrgsFromEnv('  ')).toBeNull();
+    const allowed = allowedOrgsFromEnv('abcd-ef, KLASSE7 ;x y');
+    expect(aiCodeAllowed(allowed, 'ABCDEF')).toBe(true);
+    expect(aiCodeAllowed(allowed, 'ab cd ef')).toBe(true);
+    expect(aiCodeAllowed(allowed, 'klasse7')).toBe(true);
+    expect(aiCodeAllowed(allowed, 'ANDERE')).toBe(false);
+    expect(aiCodeAllowed(null, 'ANDERE')).toBe(true);
   });
 });
