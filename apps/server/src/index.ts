@@ -263,7 +263,7 @@ interface Env {
   /** Monatsbudget in US-Cent (Vorgabe 550 ≈ 5 €) und Anfragen je Lehrkraft im Monat (Vorgabe 20). */
   AI_BUDGET_USD_CENTS?: string;
   AI_TEACHER_MONTHLY?: string;
-  /** Testbetrieb: nur diese Schul- und Klassencodes (durch Komma getrennt); leer oder fehlend = alle. */
+  /** Testbetrieb: nur diese Schul- und Klassencodes (durch Komma getrennt); leer oder fehlend = alle. Als Secret setzen (überlebt Deploys). */
   AI_ALLOWED_ORGS?: string;
   /** Nur für lokale Tests: andere Adresse statt api.anthropic.com (z. B. ein nachgebildeter Anbieter). */
   ANTHROPIC_BASE_URL?: string;
