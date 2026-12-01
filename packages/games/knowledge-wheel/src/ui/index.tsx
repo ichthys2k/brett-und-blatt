@@ -8,15 +8,17 @@ import { WHEEL_LEARN_MIN, learningReport } from '../rules';
  * Rad, damit die Fragekarte ohne Scrollen sichtbar bleibt.
  */
 import type { SeatId } from '@brett-und-blatt/engine';
-import { Die3D, FitBox, useRollCounter, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { Die3D, FitBox, useInspect, useInspectProps, useRollCounter, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { LearnPicker } from '@brett-und-blatt/ui';
-import { useEffect, useId, useRef, type CSSProperties, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { BOARD, HUB } from '../board';
 import { categoryName, describeMove, fieldLabel } from '../describe';
 import { CATEGORIES } from '../questions';
 import { medalImage, paintImage, PAINT_TURN } from './bilder';
 import { isFinalist, type KnowledgeWheelMove, type KnowledgeWheelState, type LastAnswer } from '../rules';
 import './styles.css';
+
+const isFileName = (s: string) => /\.(?:webp|png|jpe?g|gif|svg)$/i.test(s);
 
 /** Eigene Farben der Kategorien (Taverne: Petrol, Weinrot, Moos, Ocker, Pflaume, Schiefer). */
 export const CATEGORY_COLORS = ['#2f7f86', '#a23b45', '#5f8a3a', '#c99a2e', '#7d4f8c', '#5b6a7a'];
@@ -139,6 +141,45 @@ function Wheel({ view, targets, hint, onMove }: { view: KnowledgeWheelState; tar
   );
 }
 
+/** Bild zu einer Frage mit Großansicht über `CardInspect` (Klick, Hover, Rechtsklick, langes Drücken, „i“). */
+function QuestionImage({ file, alt, title }: { file: string; alt: string; title: string }) {
+  const src = `${import.meta.env?.BASE_URL ?? '/'}kompendium/bilder/${file}`;
+  const [aspect, setAspect] = useState(4 / 3);
+  const inspectApi = useInspect();
+  const content = () => ({
+    title,
+    image: { src, aspect },
+    lines: [alt],
+  });
+  const inspect = useInspectProps(content, {
+    tabIndex: 0,
+    role: 'button',
+    'aria-label': `Bild vergrößern: ${alt}`,
+    onClick: (e) => inspectApi.open(content(), e.currentTarget),
+    onKeyDown: (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        inspectApi.open(content(), e.currentTarget);
+      }
+    },
+  });
+  return (
+    <div className="wr-q-image-wrap" {...inspect}>
+      <img
+        src={src}
+        alt={alt}
+        className="wr-q-image"
+        loading="lazy"
+        draggable={false}
+        onLoad={(e) => {
+          const { naturalWidth, naturalHeight } = e.currentTarget;
+          if (naturalWidth > 0 && naturalHeight > 0) setAspect(naturalWidth / naturalHeight);
+        }}
+      />
+    </div>
+  );
+}
+
 /** Die Fragekarte – während der Frage mit Antwortknöpfen, danach als Auflösung. */
 function QuestionCard({
   view,
@@ -187,6 +228,14 @@ function QuestionCard({
         </p>
       )}
       <p className="wr-question">{shown.text}</p>
+      {shown.image &&
+        (isFileName(shown.image) ? (
+          <QuestionImage file={shown.image} alt={shown.text} title={categoryName(shown.category, view.ownCategories)} />
+        ) : (
+          <p className="wr-q-emojis" aria-label={`Emojis: ${shown.image}`}>
+            {shown.image}
+          </p>
+        ))}
       {question ? (
         <div className="wr-answers">
           {question.options.map((option, i) => {

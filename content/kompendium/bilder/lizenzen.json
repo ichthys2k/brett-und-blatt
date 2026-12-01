@@ -1,0 +1,1061 @@
+{
+  "hinweis": "Lizenz- und Urhebernachweise für alle Bilder unter content/kompendium/bilder/ (Wikimedia Commons). Erzeugt und gepflegt mit scripts/kompendium/bild-uebernehmen.mjs.",
+  "bilder": [
+    {
+      "file": "flagge-aegypten.webp",
+      "title": "Flag of Egypt",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Egypt.svg",
+      "author": "See File history below for details.",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-argentinien.webp",
+      "title": "Flag of Argentina",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Argentina.svg",
+      "author": "Manuel Belgrano",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-australien.webp",
+      "title": "Flag of Australia",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Australia.svg",
+      "author": "Original: Ivor Evans, Leslie John Hawkins, Egbert John Nuttall, Annie Dorrington and William Stevens Vector: Ian Fieggen",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-belgien.webp",
+      "title": "Flag of Belgium",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Belgium.svg",
+      "author": "Dbenbenn and others",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-bhutan.webp",
+      "title": "Flag of Bhutan",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Bhutan.svg",
+      "author": "See File history below for details.",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-brasilien.webp",
+      "title": "Flag of Brazil",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Brazil.svg",
+      "author": "Raimundo Teixeira Mendes",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-chile.webp",
+      "title": "Flag of Chile",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Chile.svg",
+      "author": "See file history below for details.",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-china.webp",
+      "title": "Flag of the People's Republic of China",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_the_People's_Republic_of_China.svg",
+      "author": "Zeng Liansong",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-daenemark.webp",
+      "title": "Flag of Denmark",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Denmark.svg",
+      "author": "Madden and others",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-deutschland.webp",
+      "title": "Flag of Germany",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Germany.svg",
+      "author": "User:SKopp , User:Madden , and other users",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-finnland.webp",
+      "title": "Flag of Finland",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Finland.svg",
+      "author": "Unknown",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-frankreich.webp",
+      "title": "Flag of France",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_France.svg",
+      "author": "Original: Unknown Vector: SKopp",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-griechenland.webp",
+      "title": "Flag of Greece",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Greece.svg",
+      "author": "Unknown author Unknown author",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-grossbritannien.webp",
+      "title": "Flag of the United Kingdom (3-5)",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_the_United_Kingdom_(3-5).svg",
+      "author": "Original: Acts of Union 1800 Vector: Yaddah",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-indien.webp",
+      "title": "Flag of India",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_India.svg",
+      "author": "Government of India",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-indonesien.webp",
+      "title": "Flag of Indonesia",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Indonesia.svg",
+      "author": "Jayakatwang",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-irland.webp",
+      "title": "Flag of Ireland",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Ireland.svg",
+      "author": "Éire",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-island.webp",
+      "title": "Flag of Iceland",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Iceland.svg",
+      "author": "Original: Matthías Þórðarson Vector: Árni Dagur and Magasjukur2",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-italien.webp",
+      "title": "Flag of Italy",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Italy.svg",
+      "author": "See below.",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-jamaika.webp",
+      "title": "Flag of Jamaica",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Jamaica.svg",
+      "author": "The SVG code is valid . This vector image was created with Inkscape by SKopp , and then manually edited by Zscout370 , Madden and others.",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-japan.webp",
+      "title": "Flag of Japan",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Japan.svg",
+      "author": "Various",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-kanada.webp",
+      "title": "Flag of Canada",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Canada.svg",
+      "author": "Created by George F. G. Stanley / E Pluribus Anthony / User:Mzajac",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-kenia.webp",
+      "title": "Flag of Kenya",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Kenya.svg",
+      "author": "User:Pumbaa80",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-kolumbien.webp",
+      "title": "Flag of Colombia",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Colombia.svg",
+      "author": "See File history below for details.",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-kroatien.webp",
+      "title": "Flag of Croatia",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Croatia.svg",
+      "author": "Nightstallion, Elephantus, Neoneo13, Denelson83, Rainman, R-41, Minestrone, Lupo, Zscout370, Ma Ga (based on Decision of the Parliament )",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-kuba.webp",
+      "title": "Flag of Cuba",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Cuba.svg",
+      "author": "Miguel Teurbe Tolón and Narciso López",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-marokko.webp",
+      "title": "Flag of Morocco",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Morocco.svg",
+      "author": "Denelson83 , Zscout370",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-mexiko.webp",
+      "title": "Flag of Mexico",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Mexico.svg",
+      "author": "Omar Alejandro Covarrubias Neri , 9 April 2006. Based on the 1968 arms by Francisco Eppens Helguera and Juan Manuel Gabino Villascán.",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-nepal.webp",
+      "title": "Flag of Nepal",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Nepal.svg",
+      "author": "Drawn by Pumbaa80 , Achim1999",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-neuseeland.webp",
+      "title": "Flag of New Zealand",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_New_Zealand.svg",
+      "author": "Original: Albert Hastings Markham Vector: Zscout370 , Hugh Jass , s. File history",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-niederlande.webp",
+      "title": "Flag of the Netherlands",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_the_Netherlands.svg",
+      "author": "Zscout370",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-norwegen.webp",
+      "title": "Flag of Norway",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Norway.svg",
+      "author": "Original: Fredrik Meltzer Vector: Gutten på Hemsen",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-oesterreich.webp",
+      "title": "Flag of Austria",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Austria.svg",
+      "author": "Bundesministerium für Landesverteidigung",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-peru.webp",
+      "title": "Flag of Peru",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Peru.svg",
+      "author": "David Benbennick",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-polen.webp",
+      "title": "Flag of Poland",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Poland.svg",
+      "author": "See below.",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-portugal.webp",
+      "title": "Flag of Portugal",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Portugal.svg",
+      "author": "Original: Columbano Bordalo Pinheiro (1910; generic design) Vector: Vítor Luís Rodrigues; António Martins-Tuválkin (2004; this specific vector set: see sources)",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-saudi-arabien.webp",
+      "title": "Flag of Saudi Arabia",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Saudi_Arabia.svg",
+      "author": "The Shura Council",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-schweden.webp",
+      "title": "Flag of Sweden",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Sweden.svg",
+      "author": "Jon Harald Søby and others.",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-schweiz.webp",
+      "title": "Flag of Switzerland",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Switzerland.svg",
+      "author": "Original: Unknown Vector: User:Marc Mongenet Credits: User:-xfi- User:Zscout370",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-spanien.webp",
+      "title": "Flag of Spain",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Spain.svg",
+      "author": "RelShot 263 , Echando una mano ; earlier version was Pedro A. Gracia Fajardo, escudo de Manual de Imagen Institucional de la Administración General del Estado",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-suedafrika.webp",
+      "title": "Flag of South Africa",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_South_Africa.svg",
+      "author": "Flag design by Frederick Brownell , image by Wikimedia Commons users",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-suedkorea.webp",
+      "title": "Flag of South Korea",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_South_Korea.svg",
+      "author": "Original: Government of the Republic of Korea Vector: Great Brightstar and others",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-thailand.webp",
+      "title": "Flag of Thailand",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Thailand.svg",
+      "author": "Zscout370",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-tschechien.webp",
+      "title": "Flag of the Czech Republic",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_the_Czech_Republic.svg",
+      "author": "Jaroslav Kursa",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-tuerkei.webp",
+      "title": "Flag of Turkey",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Turkey.svg",
+      "author": "David Benbennick (original author)",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-ukraine.webp",
+      "title": "Flag of Ukraine",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Ukraine.svg",
+      "author": "Government of Ukraine",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-ungarn.webp",
+      "title": "Flag of Hungary",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Hungary.svg",
+      "author": "SKopp",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-usa.webp",
+      "title": "Flag of the United States",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_the_United_States.svg",
+      "author": "Uploaded by Dbenbenn ; edited by users such as Zscout370 , Jacobolus , Indolences , and Technion .",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-vatikanstadt.webp",
+      "title": "Flag of Vatican City (2023–present)",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Vatican_City_(2023%E2%80%93present).svg",
+      "author": "Goran_tek-en",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "flagge-vietnam.webp",
+      "title": "Flag of Vietnam",
+      "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Vietnam.svg",
+      "author": "See File history below for details.",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "instrument-akkordeon.webp",
+      "title": "A converter free-bass piano-accordion and a Russian bayan",
+      "source": "https://commons.wikimedia.org/wiki/File:A_converter_free-bass_piano-accordion_and_a_Russian_bayan.jpg",
+      "author": "Necz0r",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    {
+      "file": "instrument-balalaika.webp",
+      "title": "3 string prim balalaika",
+      "source": "https://commons.wikimedia.org/wiki/File:3_string_prim_balalaika.png",
+      "author": "User:MaGz96",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    {
+      "file": "instrument-cello.webp",
+      "title": "Cello front side",
+      "source": "https://commons.wikimedia.org/wiki/File:Cello_front_side.png",
+      "author": "Georg Feitscher",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+    },
+    {
+      "file": "instrument-didgeridoo.webp",
+      "title": "Australiandidgeridoos",
+      "source": "https://commons.wikimedia.org/wiki/File:Australiandidgeridoos.jpg",
+      "author": "Hmarin",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "instrument-dudelsack.webp",
+      "title": "HighlandersPiperMajor",
+      "source": "https://commons.wikimedia.org/wiki/File:HighlandersPiperMajor.jpg",
+      "author": "Chris 73 at en.wikipedia",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "instrument-fagott.webp",
+      "title": "Bassoon",
+      "source": "https://commons.wikimedia.org/wiki/File:Bassoon_MET_DP218094.jpg",
+      "author": "Creator:Giosue Esposito",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    },
+    {
+      "file": "instrument-geige.webp",
+      "title": "Violin VL100",
+      "source": "https://commons.wikimedia.org/wiki/File:Violin_VL100.png",
+      "author": "Just plain Bill",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    },
+    {
+      "file": "instrument-harfe.webp",
+      "title": "Harp",
+      "source": "https://commons.wikimedia.org/wiki/File:Harp.png",
+      "author": "Unbekannt (Wikimedia Commons)",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "instrument-oboe.webp",
+      "title": "Oboe Patricola Artista PT1",
+      "source": "https://commons.wikimedia.org/wiki/File:Oboe_Patricola_Artista_PT1.jpg",
+      "author": "Fratelli Patricola, Editor/Bearbeiter User:Gisbert K",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "file": "instrument-pauke.webp",
+      "title": "USAFE Band timpanist",
+      "source": "https://commons.wikimedia.org/wiki/File:USAFE_Band_timpanist.jpg",
+      "author": "http://www.usafe.af.mil/direct/band/Pages/Features%20Pages/CB_Bulgaria_03.htm , originally from en.wikipedia ; description page is/was here .",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "instrument-saxophon.webp",
+      "title": "Eight saxophone sizes smaller",
+      "source": "https://commons.wikimedia.org/wiki/File:Eight_saxophone_sizes_smaller.png",
+      "author": "Jonathanischoice",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
+    },
+    {
+      "file": "instrument-sitar.webp",
+      "title": "Sitar, late 19th Century",
+      "source": "https://commons.wikimedia.org/wiki/File:Sitar%2C_late_19th_Century.jpg",
+      "author": "unknown, MET museum",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    },
+    {
+      "file": "instrument-trompete.webp",
+      "title": "Yamaha Trumpet YTR-8335LA crop",
+      "source": "https://commons.wikimedia.org/wiki/File:Yamaha_Trumpet_YTR-8335LA_crop.jpg",
+      "author": "Yamaha Corporation",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "file": "instrument-waldhorn.webp",
+      "title": "Yamaha Horn YHR-667V",
+      "source": "https://commons.wikimedia.org/wiki/File:Yamaha_Horn_YHR-667V.tif",
+      "author": "Yamaha Corporation",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "file": "instrument-xylophon.webp",
+      "title": "Xylophone (PSF)",
+      "source": "https://commons.wikimedia.org/wiki/File:Xylophone_(PSF).svg",
+      "author": "SweetCanadianMullet",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "file": "kunst-der-schrei.webp",
+      "title": "German: Der Schrei der Natur The scream of nature title QS:P1476,de:\"Der Schrei der Natur\" label QS:Lde,\"Der Schrei der Natur\" label QS:Les,\"El grito\" label QS:Lno,\"Skrik\" label QS:Lfr,\"Le cri\" label QS:Len,\"The scream of nature\" label QS:Lar,\"صرخة الطبيعة\"",
+      "source": "https://commons.wikimedia.org/wiki/File:Edvard_Munch%2C_1893%2C_The_Scream%2C_oil%2C_tempera_and_pastel_on_cardboard%2C_91_x_73_cm%2C_National_Gallery_of_Norway.jpg",
+      "author": "Edvard Munch",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "kunst-floss-der-medusa.webp",
+      "title": "The Raft of the Medusa title QS:P1476,en:\"The Raft of the Medusa \" label QS:Len,\"The Raft of the Medusa \" label QS:Les,\"La balsa de la Medusa\" label QS:Lyue,\"美杜莎之筏\" label QS:Lhu,\"A Medúza tutaja\" label QS:Lfi,\"Medusan lautta\" label QS:Leu,\"Méduse ontziaren almadia\" label QS:Lbr,\"Le Radeau de la Méduse\" label QS:Lzh-hans,\"梅杜萨之筏\" label QS:Lca,\"El rai de la Medusa\" label QS:Lde-ch,\"Das Floss der Medusa\" label QS:Lde,\"Das Floß der Medusa\" label QS:Lqug,\"medusa pug andana\" label QS:Lbe,\"Плыт «Медузы»\" label QS:Lsr-ec,\"Сплав Медузе\" label QS:Lbg,\"Потъването на „Медуза“\" label QS:Lda,\"Medusas Tømmerflåde\" label QS:Lro,\"Pluta Meduzei\" label QS:Lzh-hk,\"梅杜薩之筏\" label QS:Lmk,\"Сплавот на Медуза\" label QS:Lzh,\"梅杜薩之筏\" label QS:Lsv,\"Medusas flotte\" label QS:Lfa,\"کلک مدوسا\" label QS:Lhe,\"רפסודת המדוזה\" label QS:Lla,\"Ratis Medusae\" label QS:Lzh-hant,\"梅杜薩之筏\" label QS:Lzh-cn,\"梅杜萨之筏\" label QS:Lko,\"메두사호의 뗏목\" label QS:Lhy,\"Մեդուզա լաստ\" label QS:Leo,\"La floso de la Meduzo\" label QS:Larz,\"طوافه قنديل البحر\" label QS:Lit,\"La zattera della Medusa\" label QS:Laz,\"Meduza salı\" label QS:Lfr,\"Le Radeau de la Méduse\" label QS:Lcs,\"Vor Medúzy\" label QS:Lhr,\"Splav Meduze\" label QS:Lnn,\"Medusas flåte\" label QS:Ltr,\"Medusa'nın Salı\" label QS:Luk,\"Пліт Медузи\" label QS:Llfn,\"La balsa de Medusa\" label QS:Lsr,\"Сплав Медузе\" label QS:Lvi,\"Chiếc bè của chiến thuyền Méduse\" label QS:Lmt,\"Iċ-Ċattra ta' Medusa\" label QS:Llv,\"Medūzas plosts\" label QS:Lbjn,\"The Raft of the Medusa\" label QS:Llt,\"Medūzos plaustas\" label QS:Lsl,\"Splav Meduze\" label QS:Ltl,\"The Raft of the Medusa\" label QS:Lpt,\"A Balsa da Medusa\" label QS:Lzh-sg,\"梅杜萨之筏\" label QS:Lid,\"The Raft of the Medusa\" label QS:Lpl,\"Tratwa Meduzy\" label QS:Lnb,\"«Medusas flåte»\" label QS:Lzh-tw,\"梅杜薩之筏\" label QS:Lga,\"Rafta an Meadúsa\" label QS:Lnl,\"Het vlot van de Medusa\" label QS:Lsh,\"Splav Meduze\" label QS:Lru,\"Плот «Медузы»\" label QS:Lgl,\"A Balsa da Medusa\" label QS:Lar,\"طوافة قنديل البحر\" label QS:Lel,\"Η Σχεδία της Μέδουσας\" label QS:Lja,\"メデューズ号の筏\"",
+      "source": "https://commons.wikimedia.org/wiki/File:JEAN_LOUIS_TH%C3%89ODORE_G%C3%89RICAULT_-_La_Balsa_de_la_Medusa_(Museo_del_Louvre%2C_1818-19).jpg",
+      "author": "Théodore Géricault",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "kunst-geburt-der-venus.webp",
+      "title": "Polish: Narodziny Wenus The Birth of Venus title QS:P1476,pl:\"Narodziny Wenus \" label QS:Lpl,\"Narodziny Wenus \" label QS:Les,\"El nacimiento de Venus\" label QS:Lms,\"Kelahiran Venus\" label QS:Lbg,\"Раждането на Венера\" label QS:Lksh,\"D Jeburt van d Venus\" label QS:Lzh-hk,\"維納斯的誕生\" label QS:Lsk,\"Zrodenie Venuše\" label QS:Luk,\"Народження Венери\" label QS:Lzh-hant,\"維納斯的誕生\" label QS:Lzh-cn,\"维纳斯的诞生\" label QS:Lko,\"비너스의 탄생\" label QS:Lkk,\"Венераның дүниеге келуі\" label QS:Leo,\"Naskiĝo de Venuso\" label QS:Lcs,\"Zrození Venuše\" label QS:Lbs,\"Rođenje Venere.\" label QS:Lfr,\"La Naissance de Vénus\" label QS:Lhr,\"Rođenje Venere\" label QS:Lvi,\"Sự ra đời của thần Vệ Nữ\" label QS:Llv,\"Veneras dzimšana\" label QS:Lsr,\"Рођење Венере\" label QS:Lzh-sg,\"维纳斯的诞生\" label QS:Lnb,\"Venus' fødsel\" label QS:Laz,\"Veneranın doğulması\" label QS:Len,\"The Birth of Venus\" label QS:Lar,\"مولد فينوس\" label QS:Lbr,\"Ganedigezh Gwener\" label QS:Lyue,\"維納斯出世\" label QS:Leu,\"Venusen jaiotza\" label QS:Lru,\"Рождение Венеры\" label QS:Lde,\"Die Geburt der Venus\" label QS:Lga,\"Breith Véineas\" label QS:Lsr-ec,\"Рођење Венере\" label QS:Lzh,\"维纳斯的诞生\" label QS:Lda,\"Venus' fødsel\" label QS:Lka,\"ვენერას დაბადება\" label QS:Lja,\"ヴィーナスの誕生\" label QS:Lnrm,\"La Naîté de Vénus (Botticelli)\" label QS:Larz,\"مولد فينوس\" label QS:Lhe,\"הולדת ונוס\" label QS:Lla,\"Ortus Veneris\" label QS:Lfi,\"Venuksen syntymä\" label QS:Lit,\"Nascita di Venere\" label QS:Let,\"Venuse sünd\" label QS:Lfa,\"زایش ونوس\" label QS:Lvec,\"Nàsita de Venare\" label QS:Lpap,\"Nacimento di Venus di Botticelli\" label QS:Lpt,\"O Nascimento de Vênus\" label QS:Lmt,\"It-Twelid ta’ Venere\" label QS:Lhy,\"Վեներայի ծնունդը\" label QS:Lbe,\"Нараджэнне Венеры\" label QS:Llt,\"Veneros gimimas\" label QS:Lsl,\"Rojstvo Venere\" label QS:Lmk,\"Раѓањето на Венера\" label QS:Lcy,\"Genedigaeth Gwener\" label QS:Lzh-tw,\"維納斯的誕生\" label QS:Lth,\"กำเนิดวีนัส\" label QS:Lsh,\"Rođenje Venere\" label QS:Lsi,\"botticelli\" label QS:Lnl,\"De Geboorte van Venus\" label QS:Lca,\"El naixement de Venus\" label QS:Ltr,\"Venüs'ün Doğuşu\" label QS:Lsv,\"Venus födelse\" label QS:Lcv,\"Венера çурални\" label QS:Lgl,\"O nacemento de Venus\" label QS:Lzh-hans,\"维纳斯的诞生\" label QS:Lel,\"Η Γέννηση της Αφροδίτης\" label QS:Lro,\"Nașterea zeiței Venus\"",
+      "source": "https://commons.wikimedia.org/wiki/File:Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg",
+      "author": "Sandro Botticelli",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "kunst-grosse-welle.webp",
+      "title": "Japanese: 『神奈川沖浪裏 』 The Great Wave off Kanagawa title QS:P1476,ja:\"神奈川沖浪裏 \" label QS:Lja,\"神奈川沖浪裏 \" label QS:Lit,\"La grande onda di Kanagawa\" label QS:Lfr,\"La Grande Vague de Kanagawa\" label QS:Lnl,\"De grote golf van Kanagawa\" label QS:Lde,\"Die große Welle vor Kanagawa\" label QS:Len,\"The Great Wave off Kanagawa\" label QS:Llv,\"Lielais Kanagavas vilnis\" label QS:Lar,\"الموجة الكبيرة في كاناغاوا\"",
+      "source": "https://commons.wikimedia.org/wiki/File:Tsunami_by_hokusai_19th_century.jpg",
+      "author": "Katsushika Hokusai",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "kunst-mona-lisa.webp",
+      "title": "Polish: Mona Lisa Mona Lisa title QS:P1476,pl:\"Mona Lisa \" label QS:Lpl,\"Mona Lisa \" label QS:Lrsk,\"Мона Лиза\" label QS:Lszl,\"Mona Lisa\" label QS:Lis,\"Móna Lísa\" label QS:Lks,\"مونا لیزا\" label QS:Lms,\"Mona Lisa\" label QS:Lps,\"مونالیزا\" label QS:Ltr,\"Mona Lisa\" label QS:Lur,\"مونا لیزہ\" label QS:Lsk,\"Mona Líza\" label QS:Luk,\"Мона Ліза\" label QS:Lzh-cn,\"蒙娜丽莎\" label QS:Luz,\"Mona Lisa\" label QS:Las,\"মনালিছা\" label QS:Lmk,\"Мона Лиза\" label QS:Lbs,\"Mona Lisa\" label QS:Lfr,\"La Joconde\" label QS:Lhr,\"Mona Lisa\" label QS:Lcbk-zam,\"Monalisa\" label QS:Lmr,\"मोनालिसा\" label QS:Lglk,\"ژؤکؤند\" label QS:Lor,\"ମୋନା ଲିସା\" label QS:Lsr,\"Мона Лиза\" label QS:Lzu,\"Mona Lisa\" label QS:Llb,\"Mona Lisa\" label QS:Lnb,\"Mona Lisa\" label QS:Laz,\"Mona Liza\" label QS:Lhif,\"Mona Lisa\" label QS:Lgor,\"Mona Lisa\" label QS:Lar,\"موناليزا\" label QS:Lbr,\"Mona Lisa\" label QS:Lmy,\"မိုနာလီဆာ\" label QS:Lyue,\"蒙娜麗莎\" label QS:Last,\"La Gioconda\" label QS:Lca,\"La Gioconda\" label QS:Lba,\"Мона Лиза\" label QS:Lcy,\"Mona Lisa\" label QS:Lga,\"An Mona Lisa\" label QS:Lsr-ec,\"Мона Лиза\" label QS:Lzh,\"蒙娜丽莎\" label QS:Lda,\"Mona Lisa\" label QS:Lka,\"მონა ლიზა\" label QS:Lja,\"モナ・リザ\" label QS:Lha,\"Mona Lisa\" label QS:Larz,\"موناليزا\" label QS:Lsi,\"මොනාලිසා\" label QS:Lla,\"Iucunda\" label QS:Lhi,\"मॉना लिसा\" label QS:Lwuu,\"蒙娜丽莎\" label QS:Lpa,\"ਮੋਨਾ ਲੀਜ਼ਾ\" label QS:Lhyw,\"Լիզա տէլ Ճոքոնտօ\" label QS:Lli,\"Mona Lisa\" label QS:Lta,\"மோனா லிசா\" label QS:Lbe-tarask,\"Мона Ліза\" label QS:Lscn,\"Gioconda\" label QS:Lth,\"โมนาลิซา\" label QS:Lsh,\"Mona Lisa\" label QS:Lrue,\"Мона Ліза\" label QS:Lvec,\"Ła Joconda\" label QS:Lrki,\"မိုနာလီဆာ\" label QS:Lco,\"Giuconda\" label QS:Lbcl,\"Mona Lisa\" label QS:Lpcm,\"Mona Lisa\" label QS:Lro,\"Gioconda\" label QS:Lzh-hk,\"蒙娜麗莎\" label QS:Lso,\"Mona Lisa\" label QS:Lsv,\"Mona Lisa\" label QS:Lig,\"Mona Lisa\" label QS:Lzh-hant,\"蒙娜麗莎\" label QS:Llo,\"ລາໂຊກົງ\" label QS:Lko,\"모나리자\" label QS:Lfo,\"Mona Lisa\" label QS:Leo,\"La Gioconda\" label QS:Lan,\"A Gioconda\" label QS:Lbn,\"মোনা লিসা\" label QS:Ljv,\"Monalisa\" label QS:Lcv,\"Мона Лиза\" label QS:Lgcr,\"Mona Lisa\" label QS:Lyi,\"מאנא ליסע\" label QS:Lvi,\"Mona Lisa\" label QS:Llv,\"Mona Liza\" label QS:Lilo,\"Mona Lisa\" label QS:Lsco,\"Mona Lisa\" label QS:Lmn,\"Мона Лиза\" label QS:Lnan,\"Mona Lisa\" label QS:Lkn,\"ಮೋನ ಲೀಸ\" label QS:Lckb,\"مۆنالیزا\" label QS:Len,\"Mona Lisa\" label QS:Lhu,\"Mona Lisa\" label QS:Lam,\"ሞና ሊዛ\" label QS:Lbo,\"མོ་ན་ལི་ས།\" label QS:Leu,\"Gioconda\" label QS:Lel,\"Μόνα Λίζα\" label QS:Lfrr,\"Mona Lisa\" label QS:Lru,\"Мона Лиза\" label QS:Lszy,\"Mong-na-li-sa\" label QS:Lmai,\"मोना लिजा\" label QS:Lzh-sg,\"蒙娜丽莎\" label QS:Lbe,\"Мона Ліза\" label QS:Lhy,\"Մոնա Լիզա\" label QS:Laf,\"Mona Lisa\" label QS:Lku,\"Mona Lîza\" label QS:Lne,\"मोना लिजा\" label QS:Lzh-my,\"蒙娜丽莎\" label QS:Lnl,\"Mona Lisa\" label QS:Lwar,\"Mona Lisa\" label QS:Lie,\"Mona Lisa\" label QS:Lhe,\"מונה ליזה\" label QS:Ltt,\"Мона Лиза\" label QS:Lkab,\"Monna Liza\" label QS:Lkm,\"ម៉ូណាលីសា\" label QS:Lte,\"మోనాలిసా\" label QS:Lpnb,\"مونا لیزا\" label QS:Lkaa,\"Mona Lisa\" label QS:Lfa,\"مونالیزا\" label QS:Lbg,\"Мона Лиза\" label QS:Lit,\"La Gioconda\" label QS:Lksh,\"Mona Lisa (Beld)\" label QS:Loc,\"La Joconda\" label QS:Lht,\"La Joconde\" label QS:Lzh-mo,\"蒙娜麗莎\" label QS:Lid,\"Mona Lisa\" label QS:Lpt,\"Mona Lisa\" label QS:Lnn,\"Mona Lisa\" label QS:Lsu,\"Mona Lisa\" label QS:Les,\"La Gioconda\" label QS:Lkk,\"Мона Лиза\" label QS:Lsr-el,\"Mona Liza\" label QS:Lmt,\"Mona Lisa\" label QS:Let,\"Mona Lisa\" label QS:Lbjn,\"Mona Lisa\" label QS:Llt,\"Mona Liza\" label QS:Lsl,\"Mona Liza\" label QS:Ltl,\"Mona Lisa\" label QS:Lcs,\"Mona Lisa\" label QS:Ltw,\"Mona Lisa\" label QS:Lsw,\"Mona Lisa\" label QS:Lml,\"മോണാലിസ\" label QS:Lzh-tw,\"蒙娜麗莎\" label QS:Lsq,\"Mona Liza\" label QS:Lsat,\"ᱢᱚᱱᱟᱞᱤᱥᱟ\" label QS:Lsd,\"مونا ليزا\" label QS:Lfy,\"Mona Lisa\" label QS:Lgl,\"Mona Lisa\" label QS:Lfi,\"Mona Lisa\" label QS:Lzh-hans,\"蒙娜丽莎\" label QS:Lde,\"Mona Lisa\"",
+      "source": "https://commons.wikimedia.org/wiki/File:Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg",
+      "author": "Leonardo da Vinci",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "kunst-nachtwache.webp",
+      "title": "Dutch: Officieren en andere schutters van wijk II in Amsterdam, onder leiding van kapitein Frans Banninck Cocq en luitenant Willem van Ruytenburch, bekend als ‘De Nachtwacht’ The Night Watch title QS:P1476,nl:\"Officieren en andere schutters van wijk II in Amsterdam, onder leiding van kapitein Frans Banninck Cocq en luitenant Willem van Ruytenburch, bekend als ‘De Nachtwacht’ \" label QS:Lnl,\"Officieren en andere schutters van wijk II in Amsterdam, onder leiding van kapitein Frans Banninck Cocq en luitenant Willem van Ruytenburch, bekend als ‘De Nachtwacht’ \" label QS:Les,\"La ronda de noche\" label QS:Lis,\"Næturverðirnir\" label QS:Len-gb,\"The Night Watch\" label QS:Lbg,\"Нощна стража\" label QS:Lro,\"Rondul de noapte\" label QS:Lzh-hk,\"夜巡\" label QS:Lsv,\"Nattvakten\" label QS:Luk,\"Нічна варта\" label QS:Lzh-hant,\"夜巡\" label QS:Lzh-cn,\"夜巡\" label QS:Lko,\"야경\" label QS:Leo,\"La noktaj gardistoj\" label QS:Lmk,\"Ноќна стража\" label QS:Lbs,\"Noćna straža\" label QS:Lfr,\"La Ronde de nuit\" label QS:Lcv,\"Çĕрлехи хурал\" label QS:Lvi,\"Gác đêm\" label QS:Laf,\"Die Nagwag\" label QS:Lsr,\"Ноћна стража\" label QS:Lpt-br,\"A Ronda Noturna\" label QS:Lzh-sg,\"夜巡\" label QS:Lnn,\"Nattevakten\" label QS:Lnb,\"«Nattevakten»\" label QS:Laz,\"Gecə gözətçisi\" label QS:Len,\"The Night Watch\" label QS:Lar,\"دورية الليل\" label QS:Lyue,\"夜巡\" label QS:Lhu,\"Éjjeli őrjárat\" label QS:Leu,\"Gaueko erronda\" label QS:Last,\"La ronda de nueche\" label QS:Lca,\"La ronda de nit\" label QS:Lcy,\"Yr Wylfa Nos\" label QS:Lga,\"An Tráth Faire na hOíche\" label QS:Lsr-ec,\"Ноћна стража\" label QS:Lzh,\"夜巡\" label QS:Lda,\"Nattevagten\" label QS:Lja,\"夜警\" label QS:Larz,\"دوريه الليل\" label QS:Lhe,\"משמר הלילה\" label QS:Ltt,\"Төнге күзәтү\" label QS:Lwuu,\"夜巡\" label QS:Lfi,\"Yövartio\" label QS:Lta,\"இரவுக் காவல்\" label QS:Lit,\"Ronda di notte\" label QS:Lsco,\"The Nicht Watch\" label QS:Lbe-tarask,\"Начная варта\" label QS:Lel,\"Νυχτερινή περίπολος\" label QS:Ltt-cyrl,\"Төнге күзәтү\" label QS:Lla,\"Vigiliae nocturnae\" label QS:Lhr,\"Noćna straža\" label QS:Lsk,\"Nočná hliadka\" label QS:Lbe,\"Начны дазор\" label QS:Lpt,\"A Ronda Nocturna\" label QS:Ltr,\"Gece Devriyesi\" label QS:Lhy,\"Գիշերային պարեկ\" label QS:Lsh,\"Noćna straža\" label QS:Llt,\"Nakties sargyba\" label QS:Lsl,\"Nočna straža\" label QS:Lfa,\"نگهبان شب\" label QS:Lid,\"De Nachtwacht\" label QS:Lth,\"การเฝ้ายามกลางคืน\" label QS:Lwar,\"Magbarantay ha Gab-i\" label QS:Lpl,\"Kompania Fransa Banninga Cocqa i Willema van Ruytenburcha\" label QS:Lru,\"Ночной дозор\" label QS:Lzh-tw,\"夜巡\" label QS:Lde,\"Die Nachtwache\" label QS:Lno,\"Nattevakten\" label QS:Lio,\"Nachtwacht\" label QS:Lgl,\"A rolda nocturna\" label QS:Lcs,\"Noční hlídka\" label QS:Lzh-hans,\"夜巡\" label QS:Let,\"Öine vahtkond\"",
+      "source": "https://commons.wikimedia.org/wiki/File:La_ronda_de_noche%2C_por_Rembrandt_van_Rijn.jpg",
+      "author": "Rembrandt",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "kunst-nebelmeer.webp",
+      "title": "Wanderer above the Sea of Fog title QS:P1476,en:\"Wanderer above the Sea of Fog \" label QS:Len,\"Wanderer above the Sea of Fog \" label QS:Les,\"El caminante sobre el mar de nubes\" label QS:Lhu,\"Vándor a ködtenger felett\" label QS:Leu,\"Ibiltaria laino-itsasoaren gainean\" label QS:Lru,\"Странник над морем тумана\" label QS:Lde,\"Wanderer über dem Nebelmeer\" label QS:Lbe,\"Вандроўца над морам смугі\" label QS:Lsr-ec,\"Луталица изнад мора магле\" label QS:Lzh,\"雾海上的旅人\" label QS:Lda,\"Vandreren over tågehavet\" label QS:Ltr,\"Bulutların Üzerinde Yolculuk\" label QS:Lja,\"雲海の上の旅人\" label QS:Lsv,\"Vandraren över dimhavet\" label QS:Lhe,\"הטייל מעל לים הערפילים\" label QS:Lhi,\"वांडरर अबव द सी ऑफ फॉग\" label QS:Lfi,\"Vaeltaja sumumeren yllä\" label QS:Lko,\"안개 바다 위의 방랑자\" label QS:Leo,\"Vaganto super Nebulmaro\" label QS:Lfy,\"De kuierder boppe de dize\" label QS:Lit,\"Viandante sul mare di nebbia\" label QS:Lbg,\"Странник над море от мъгла\" label QS:Lfr,\"Le Voyageur contemplant une mer de nuages\" label QS:Lhy,\"Ճամփորդը ծով մշուշի առջև\" label QS:Lhr,\"Lutalica iznad mora magle\" label QS:Len-gb,\"Wanderer above the Sea of Fog\" label QS:Larz,\"متجول فوق بحر من الضباب\" label QS:Lro,\"Hoinarul deasupra mării de ceață\" label QS:Laz,\"Duman dənizi üzərindəki gəzgin\" label QS:Lpt,\"Caminhante Sobre o Mar de Névoa\" label QS:Lvi,\"Kẻ lãng du trên biển sương mù\" label QS:Lfa,\"سرگردان در بالای دریایی از مه\" label QS:Llv,\"Ceļinieks virs miglas jūras\" label QS:Lbjn,\"Pengembara di atas Lautan Kabut\" label QS:Lsr,\"Луталица изнад мора магле\" label QS:Lsl,\"Popotnik nad meglenim morjem\" label QS:Lth,\"นักพเนจรเหนือทะเลหมอก\" label QS:Llfn,\"Vagor supra un mar de nubes\" label QS:Let,\"Rändaja udumere kohal\" label QS:Lid,\"Pengembara di atas Lautan Kabut\" label QS:Lpl,\"Wędrowiec nad morzem mgły\" label QS:Lml,\"വാണ്ടറർ എബൗവ് ദി സീ ഓഫ് ഫോഗ്\" label QS:Lsh,\"Lutalica iznad mora magle\" label QS:Lnl,\"De wandelaar boven de nevelen\" label QS:Lmk,\"Талкач над морето од магла\" label QS:Lca,\"El caminant sobre el mar de boira\" label QS:Luk,\"Мандрівник над морем туману\" label QS:Lgl,\"Camiñante sobre o mar de néboa\" label QS:Lar,\"متجول فوق بحر من الضباب\" label QS:Lel,\"Οδοιπόρος επάνω από τη θάλασσα της ομίχλης\" label QS:Lcs,\"Poutník nad mořem mlhy\"",
+      "source": "https://commons.wikimedia.org/wiki/File:Caspar_David_Friedrich_-_Wanderer_above_the_Sea_of_Fog.jpeg",
+      "author": "Caspar David Friedrich",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "kunst-perlenohrring.webp",
+      "title": "Dutch: Meisje met de parel Girl with a Pearl Earring title QS:P1476,nl:\"Meisje met de parel \" label QS:Lnl,\"Meisje met de parel \" label QS:Les,\"La joven de la perla\" label QS:Lis,\"Stúlka með perlueyrnalokk\" label QS:Lps,\"د مرغلرې غوږوالۍ لرونکې نجلۍ\" label QS:Lbg,\"Момичето с перлената обица\" label QS:Lro,\"Fata cu turban\" label QS:Lur,\"موتی کی بالی والی لڑکی (مصوری)\" label QS:Lsv,\"Flicka med pärlörhänge\" label QS:Luk,\"Дівчина з перловою сережкою\" label QS:Lzh-hant,\"戴珍珠耳環的少女\" label QS:Lzh-cn,\"戴珍珠耳环的少女\" label QS:Lko,\"진주 귀고리를 한 소녀\" label QS:Lkk,\"Інжу сырғалы қыз\" label QS:Leo,\"Junulino kun perla orelringo\" label QS:Lcs,\"Dívka s perlou\" label QS:Lbs,\"Djevojka sa bisernom naušnicom\" label QS:Lbn,\"হেট মেইশে মেট ড্য পারেল\" label QS:Lfr,\"La Jeune Fille à la perle\" label QS:Lhr,\"Djevojka s bisernom naušnicom\" label QS:Lvi,\"Cô gái đeo hoa tai ngọc trai\" label QS:Llv,\"Meitene ar pērļu auskaru\" label QS:Laf,\"Die meisie met die pêrel\" label QS:Lsr,\"Девојка са бисерном минђушом\" label QS:Lpt-br,\"Moça com o Brinco de Pérola\" label QS:Lzh-sg,\"戴珍珠耳环的少女\" label QS:Llb,\"Meedche mat der Pärel\" label QS:Lnan,\"Koà Chin-chu Hīⁿ-kau ê Siàu-lú\" label QS:Lnb,\"«Pike med perleøredobb»\" label QS:Laz,\"Mirvari tanalı qız\" label QS:Len,\"Girl with a Pearl Earring\" label QS:Lar,\"فتاة ترتدي قرطًا من اللؤلؤ\" label QS:Lbr,\"Plac'h he ferlezenn\" label QS:Lmy,\"ပုလဲနားဆွဲနဲ့ မိန်းကလေး\" label QS:Lhu,\"Leány gyöngy fülbevalóval\" label QS:Leu,\"Neska perlarekin\" label QS:Last,\"La moza de la perlla\" label QS:Lru,\"Девушка с жемчужной серёжкой\" label QS:Lde,\"Das Mädchen mit dem Perlenohrring\" label QS:Lga,\"Meisje met de parel\" label QS:Lfa,\"دختری با گوشواره مروارید\" label QS:Lzh,\"戴珍珠耳環的少女\" label QS:Lda,\"Pige med perleørering\" label QS:Lka,\"გოგონა მარგალიტის საყურით\" label QS:Lja,\"真珠の耳飾りの少女\" label QS:Lrki,\"ပုလဲနားဆွဲနန့် မိမ\" label QS:Larz,\"فتاه ترتدى قرطا من اللؤلؤ\" label QS:Lel,\"Το κορίτσι με το μαργαριταρένιο σκουλαρίκι\" label QS:Lhe,\"נערה עם עגיל פנינה\" label QS:Ltt,\"Энҗе алкалы кыз\" label QS:Lte,\"గర్ల్ విత్ ఎ పెర్ల్ ఇయర్రింగ్\" label QS:Lhi,\"गर्ल विथ अ पर्ल इअर रिंग\" label QS:Lwuu,\"戴珍珠耳环个少女\" label QS:Lfi,\"Turbaanipäinen tyttö\" label QS:Luz,\"Marvarid sirg'ali qiz\" label QS:Lcv,\"Ĕнчĕ хăлха çаккиллĕ хĕр (ӳкерчĕк)\" label QS:Lzh-hk,\"戴珍珠耳環的少女\" label QS:Lta,\"முத்துத் தோட்டுடனான சிறுமி\" label QS:Lit,\"Ragazza con l'orecchino di perla\" label QS:Lbe,\"Дзяўчына з жамчужнай завушніцай\" label QS:Lary,\"بنت لابسة زواڭة د اللويز\" label QS:Lavk,\"Sardikya dem mard (trutca ke Vermeer)\" label QS:Lbe-tarask,\"Дзяўчына з пэрлінавай завушніцай\" label QS:Lth,\"สาวใส่ต่างหูมุก\" label QS:Ltw,\"Abaayewa / Ɔbaa a ɔhyɛ Pearl asomadeɛ\" label QS:Lpnb,\"موتی چمکے نال کڑی\" label QS:Let,\"Tütarlaps pärlkõrvarõngaga\" label QS:Lca,\"La noia de la perla\" label QS:Lpt,\"Rapariga com o Brinco de Pérola\" label QS:Lsr-el,\"Devojka sa bisernom minđušom\" label QS:Lmt,\"Tfajla bl-imsielet tal-ġawhar\" label QS:Lsi,\"මුතු අරුංගලය පැළඳි යුවතිය\" label QS:Lbjn,\"Gadis lawan Bonel-bonel Mutiara\" label QS:Llt,\"Mergina su perlo auskaru\" label QS:Lsl,\"Dekle z bisernim uhanom\" label QS:Ltl,\"Dalagitang may Hikaw na Perlas\" label QS:Lpa,\"ਗਰਲ ਵਿਦ ਅ ਪਰਲ ਈਅਰ ਰਿੰਗ\" label QS:Lhy,\"Մարգարտե ականջօղով աղջիկը\" label QS:Lid,\"Gadis dengan Anting-Anting Mutiara\" label QS:Lpl,\"Dziewczyna z perłą\" label QS:Lml,\"ഗേൾ വിത് എ പേൾ ഈയർറിങ്\" label QS:Lzh-tw,\"戴珍珠耳環的少女\" label QS:Lio,\"Meisje met de parel\" label QS:Ltr,\"İnci Küpeli Kız\" label QS:Lsh,\"Djevojka s bisernom naušnicom\" label QS:Lmk,\"Девојка со бисерна обетка\" label QS:Lgl,\"A rapaza da perla\" label QS:Lzh-hans,\"戴珍珠耳环的少女\" label QS:Lsr-ec,\"Девојка са бисерном минђушом\"",
+      "source": "https://commons.wikimedia.org/wiki/File:1665_Girl_with_a_Pearl_Earring.jpg",
+      "author": "Johannes Vermeer",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "kunst-schule-von-athen.webp",
+      "title": "Italian: Scuola di Atene The School of Athens title QS:P1476,it:\"Scuola di Atene \" label QS:Lit,\"Scuola di Atene \" label QS:Les,\"La escuela de Atenas\" label QS:Lis,\"Skólinn í Aþenu\" label QS:Lms,\"Sekolah Athens\" label QS:Lbg,\"Атинската школа\" label QS:Lro,\"Școala din Atena\" label QS:Lzh-hk,\"雅典學院\" label QS:Lsk,\"Aténska škola\" label QS:Loc,\"Escòla d'Atèna\" label QS:Lzh-hant,\"雅典學院\" label QS:Lzh-cn,\"雅典学院\" label QS:Lko,\"아테네 학당\" label QS:Leo,\"La Lernejo de Ateno\" label QS:Lcs,\"Athénská škola\" label QS:Lbs,\"Atinska škola\" label QS:Lbn,\"স্কুওলা দি আতেনে\" label QS:Lfr,\"L'École d'Athènes\" label QS:Ljv,\"Sekolah Aténa\" label QS:Lhr,\"Atenska škola\" label QS:Lvi,\"Trường Athena\" label QS:Llv,\"Atēnu skola\" label QS:Lsr,\"Атинска школа\" label QS:Lzh-sg,\"雅典学院\" label QS:Lnb,\"Skolen i Athen\" label QS:Laz,\"Afina məktəbi\" label QS:Lckb,\"قوتابخانەی ئەتینا\" label QS:Len,\"The School of Athens\" label QS:Lar,\"مدرسة أثينا\" label QS:Lhu,\"Az athéni iskola\" label QS:Leu,\"Atenasko Eskola\" label QS:Lru,\"Афинская школа\" label QS:Lcy,\"Ysgol Athen\" label QS:Lsq,\"Shkolla e Athinës\" label QS:Lfa,\"مکتب آتن\" label QS:Lzh,\"雅典學院\" label QS:Lda,\"Skolen i Athen\" label QS:Lka,\"ათენის სკოლა\" label QS:Lja,\"アテナイの学堂\" label QS:Lia,\"Le Schola de Athenas\" label QS:Larz,\"مدرسة اثينا (لوحه)\" label QS:Lhe,\"אסכולת אתונה\" label QS:Lla,\"Schola Atheniensis\" label QS:Lfi,\"Ateenan koulu\" label QS:Lhyw,\"Աթենքի դպրոց\" label QS:Lta,\"ஏதென்சு கல்விக்கூடம்\" label QS:Let,\"Ateena kool\" label QS:Lsr-el,\"Atinska škola\" label QS:Lel,\"Η Σχολή των Αθηνών\" label QS:Luk,\"Афінська школа\" label QS:Ltr,\"Atina Okulu\" label QS:Lhy,\"Աթենքի դպրոց\" label QS:Lpt,\"Escola de Atenas\" label QS:Lmt,\"L-Iskola ta' Ateni\" label QS:Lbe,\"Афінская школа\" label QS:Lsr-ec,\"Атинска школа\" label QS:Llt,\"Atėnų mokykla\" label QS:Lsl,\"Atenska šola\" label QS:Ltl,\"Paaralan ng Atenas\" label QS:Lde,\"Die Schule von Athen\" label QS:Lsh,\"Atenska škola\" label QS:Lth,\"โรงเรียนแห่งเอเธนส์\" label QS:Lpl,\"Szkoła Ateńska\" label QS:Lsv,\"Skolan i Aten\" label QS:Lnl,\"School van Athene\" label QS:Lid,\"Mazhab Athena\" label QS:Lmk,\"Атинската школа\" label QS:Lsco,\"The Schuil o Athens\" label QS:Lnew,\"एथेन्सया ब्वनेकुथि\" label QS:Lca,\"L'escola d'Atenes\" label QS:Lzh-hans,\"雅典学院\" label QS:Lzh-tw,\"雅典學院\"",
+      "source": "https://commons.wikimedia.org/wiki/File:%22The_School_of_Athens%22_by_Raffaello_Sanzio_da_Urbino.jpg",
+      "author": "Raphael",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "kunst-seerosen.webp",
+      "title": "Reflections of Clouds on the Water-Lily Pond",
+      "source": "https://commons.wikimedia.org/wiki/File:Reflections_of_Clouds_on_the_Water-Lily_Pond.jpg",
+      "author": "Claude Monet",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "kunst-sonnenblumen.webp",
+      "title": "Still Life: Vase with Fifteen Sunflowers",
+      "source": "https://commons.wikimedia.org/wiki/File:Vincent_Willem_van_Gogh_127.jpg",
+      "author": "Vincent van Gogh",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "kunst-sternennacht.webp",
+      "title": "The Starry Night title QS:P1476,en:\" The Starry Night \" label QS:Len,\" The Starry Night \" label QS:Les,\" La noche estrellada \" label QS:Lfr,\" La Nuit étoilée \" label QS:Lar,\" ليلة النُجُوم \" label QS:Lbr,\" An Noz stergannek \" label QS:Lca,\" La nit estelada \" label QS:Lzh,\" 星夜 \" label QS:Lfi,\" Tähtikirkas yö \" label QS:Lbe-tarask,\" Зорная ноч \" label QS:Lth,\" คืนดาวเกลื่อนฟ้า (ฟาน ก็อกฮ์) \" label QS:Lbg,\" Звездна нощ \" label QS:Lro,\" Noapte înstelată \" label QS:Lko,\" 별이 빛나는 밤 \" label QS:Leo,\" Stela nokto \" label QS:Laf,\" Die Sterrenag \" label QS:Leu,\" Gau izartsua \" label QS:Lja,\" 星月夜 \" label QS:Lru,\" Звёздная ночь \" label QS:Lde,\" Sternennacht \" label QS:Lhe,\" ליל כוכבים \" label QS:Lit,\" Notte stellata \" label QS:Let,\" Tähistaevas \" label QS:Lsv,\" De sterrennacht \" label QS:Lhr,\" Zvjezdana noć \" label QS:Lpt,\" A Noite Estrelada \" label QS:Lpl,\" Gwiaździsta noc \" label QS:Lnl,\" De sterrennacht \" label QS:Lfa,\" شب پر ستاره \" label QS:Lmk,\" Ѕвездена ноќ \"",
+      "source": "https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg",
+      "author": "Vincent van Gogh",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "tier-axolotl.webp",
+      "title": "Axolotl ganz",
+      "source": "https://commons.wikimedia.org/wiki/File:Axolotl_ganz.jpg",
+      "author": "LoKiLeCh",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    {
+      "file": "tier-chamaeleon.webp",
+      "title": "Panther Chameleon 738367 (cropped)",
+      "source": "https://commons.wikimedia.org/wiki/File:Panther_Chameleon_738367_(cropped).jpg",
+      "author": "Rod Waddington",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+    },
+    {
+      "file": "tier-eisbaer.webp",
+      "title": "Polar Bear - Alaska (cropped)",
+      "source": "https://commons.wikimedia.org/wiki/File:Polar_Bear_-_Alaska_(cropped).jpg",
+      "author": "Alan Wilson",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    {
+      "file": "tier-eisvogel.webp",
+      "title": "Alcedo atthis -England-8 (cropped)",
+      "source": "https://commons.wikimedia.org/wiki/File:Alcedo_atthis_-England-8_(cropped).jpg",
+      "author": "Tony Wood",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+    },
+    {
+      "file": "tier-erdmaennchen.webp",
+      "title": "Meerkat (Suricata suricatta) Tswalu",
+      "source": "https://commons.wikimedia.org/wiki/File:Meerkat_(Suricata_suricatta)_Tswalu.jpg",
+      "author": "Charles J. Sharp",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "file": "tier-faultier.webp",
+      "title": "Bradypus variegatus - amantedarmanin - 41347109",
+      "source": "https://commons.wikimedia.org/wiki/File:Bradypus_variegatus_-_amantedarmanin_-_41347109.jpeg",
+      "author": "amantedarmanin",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
+    },
+    {
+      "file": "tier-flamingo.webp",
+      "title": "010 Greater flamingos male and female in the Camargue during mating season Photo by Giles Laurent",
+      "source": "https://commons.wikimedia.org/wiki/File:010_Greater_flamingos_male_and_female_in_the_Camargue_during_mating_season_Photo_by_Giles_Laurent.jpg",
+      "author": "Giles Laurent",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "file": "tier-giraffe.webp",
+      "title": "Giraffen",
+      "source": "https://commons.wikimedia.org/wiki/File:Giraffen.jpg",
+      "author": "John Walker",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "tier-gottesanbeterin.webp",
+      "title": "European praying mantis (Mantis religiosa) green female Dobruja",
+      "source": "https://commons.wikimedia.org/wiki/File:European_praying_mantis_(Mantis_religiosa)_green_female_Dobruja.jpg",
+      "author": "Charles J. Sharp",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "file": "tier-guerteltier.webp",
+      "title": "Dasypus novemcinctus en Zoológico de Paraguaná",
+      "source": "https://commons.wikimedia.org/wiki/File:Dasypus_novemcinctus_en_Zool%C3%B3gico_de_Paraguan%C3%A1.jpg",
+      "author": "Aramburu Carlos",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
+    },
+    {
+      "file": "tier-hammerhai.webp",
+      "title": "Great hammerhead2",
+      "source": "https://commons.wikimedia.org/wiki/File:Great_hammerhead2.jpg",
+      "author": "Albert kok",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "file": "tier-hirschkaefer.webp",
+      "title": "Lucanus cervus",
+      "source": "https://commons.wikimedia.org/wiki/File:Lucanus_cervus.jpg",
+      "author": "J.F. Gaffard",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    {
+      "file": "tier-kaiserpinguin.webp",
+      "title": "Aptenodytes forsteri -Snow Hill Island, Antarctica -adults and juvenile-8",
+      "source": "https://commons.wikimedia.org/wiki/File:Aptenodytes_forsteri_-Snow_Hill_Island%2C_Antarctica_-adults_and_juvenile-8.jpg",
+      "author": "Ian Duffy from UK",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+    },
+    {
+      "file": "tier-katta.webp",
+      "title": "Ring-tailed lemur (Lemur catta)",
+      "source": "https://commons.wikimedia.org/wiki/File:Ring-tailed_lemur_(Lemur_catta).jpg",
+      "author": "Charles J. Sharp",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "file": "tier-koala.webp",
+      "title": "Koala climbing tree",
+      "source": "https://commons.wikimedia.org/wiki/File:Koala_climbing_tree.jpg",
+      "author": "Diliff",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    {
+      "file": "tier-komodowaran.webp",
+      "title": "202306 Varanus komodoensis",
+      "source": "https://commons.wikimedia.org/wiki/File:202306_Varanus_komodoensis.jpg",
+      "author": "James Jolokia ( james1203 )",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
+    },
+    {
+      "file": "tier-luchs.webp",
+      "title": "Lynx Nationalpark Bayerischer Wald 01",
+      "source": "https://commons.wikimedia.org/wiki/File:Lynx_Nationalpark_Bayerischer_Wald_01.jpg",
+      "author": "Aconcagua ( talk )",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    {
+      "file": "tier-manati.webp",
+      "title": "Manatee with calf.PD - colour corrected",
+      "source": "https://commons.wikimedia.org/wiki/File:Manatee_with_calf.PD_-_colour_corrected.jpg",
+      "author": "Galen Rathbun",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "tier-narwal.webp",
+      "title": "Нарвал в российской Арктике",
+      "source": "https://commons.wikimedia.org/wiki/File:%D0%9D%D0%B0%D1%80%D0%B2%D0%B0%D0%BB_%D0%B2_%D1%80%D0%BE%D1%81%D1%81%D0%B8%D0%B9%D1%81%D0%BA%D0%BE%D0%B9_%D0%90%D1%80%D0%BA%D1%82%D0%B8%D0%BA%D0%B5.jpg",
+      "author": "пресс-служба ПАО \"Газпром нефть\"",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "file": "tier-okapi.webp",
+      "title": "Saint-Aignan (Loir-et-Cher). Okapi",
+      "source": "https://commons.wikimedia.org/wiki/File:Saint-Aignan_(Loir-et-Cher)._Okapi.jpg",
+      "author": "Daniel Jolivet",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+    },
+    {
+      "file": "tier-pandabaer.webp",
+      "title": "Grosser Panda",
+      "source": "https://commons.wikimedia.org/wiki/File:Grosser_Panda.JPG",
+      "author": "J. Patrick Fischer",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    {
+      "file": "tier-pelikan.webp",
+      "title": "Great white pelican (Pelecanus onocrotalus)",
+      "source": "https://commons.wikimedia.org/wiki/File:Great_white_pelican_(Pelecanus_onocrotalus).jpg",
+      "author": "Charles J. Sharp",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "file": "tier-qualle.webp",
+      "title": "Aurelia aurita (Cnidaria) Luc Viatour",
+      "source": "https://commons.wikimedia.org/wiki/File:Aurelia_aurita_(Cnidaria)_Luc_Viatour.jpg",
+      "author": "Luc Viatour",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    {
+      "file": "tier-rotfuchs.webp",
+      "title": "Portrait of a red fox in Rautas fjällurskog (4×3)",
+      "source": "https://commons.wikimedia.org/wiki/File:Portrait_of_a_red_fox_in_Rautas_fj%C3%A4llurskog_(4%C3%973).jpg",
+      "author": "ClaudiaTen",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "file": "tier-schnabeltier.webp",
+      "title": "Duck-billed platypus (Ornithorhynchus anatinus) Scottsdale",
+      "source": "https://commons.wikimedia.org/wiki/File:Duck-billed_platypus_(Ornithorhynchus_anatinus)_Scottsdale.jpg",
+      "author": "Charles J. Sharp",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "file": "tier-schneeeule.webp",
+      "title": "SnowyOwlAmericanBlackDuck",
+      "source": "https://commons.wikimedia.org/wiki/File:SnowyOwlAmericanBlackDuck.jpg",
+      "author": "Chuck Homler d/b/a Focus On Wildlife",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    {
+      "file": "tier-seepferdchen.webp",
+      "title": "Hippocampus hippocampus (on Ascophyllum nodosum)",
+      "source": "https://commons.wikimedia.org/wiki/File:Hippocampus_hippocampus_(on_Ascophyllum_nodosum).jpg",
+      "author": "Hans Hillewaert",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "file": "tier-stachelschwein.webp",
+      "title": "Hystrix cristata qtl1",
+      "source": "https://commons.wikimedia.org/wiki/File:Hystrix_cristata_qtl1.jpg",
+      "author": "Quartl",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    {
+      "file": "tier-tapir.webp",
+      "title": "Schabrackentapir Tapirus indicus Tiergarten-Nuernberg-1",
+      "source": "https://commons.wikimedia.org/wiki/File:Schabrackentapir_Tapirus_indicus_Tiergarten-Nuernberg-1.jpg",
+      "author": "Rufus46",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    {
+      "file": "tier-tukan.webp",
+      "title": "006 Toco toucan in Encontro das Águas State Park Photo by Giles Laurent (cropped)",
+      "source": "https://commons.wikimedia.org/wiki/File:006_Toco_toucan_in_Encontro_das_%C3%81guas_State_Park_Photo_by_Giles_Laurent_(cropped).jpg",
+      "author": "Giles Laurent",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "file": "wahrzeichen-akropolis.webp",
+      "title": "The Parthenon in Athens",
+      "source": "https://commons.wikimedia.org/wiki/File:The_Parthenon_in_Athens.jpg",
+      "author": "Steve Swayne",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+    },
+    {
+      "file": "wahrzeichen-alhambra.webp",
+      "title": "Dawn Charles V Palace Alhambra Granada Andalusia Spain",
+      "source": "https://commons.wikimedia.org/wiki/File:Dawn_Charles_V_Palace_Alhambra_Granada_Andalusia_Spain.jpg",
+      "author": "Jebulon",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    },
+    {
+      "file": "wahrzeichen-angkor-wat.webp",
+      "title": "Angkor Wat",
+      "source": "https://commons.wikimedia.org/wiki/File:Angkor_Wat.jpg",
+      "author": "Bjørn Christian Tørrissen",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "file": "wahrzeichen-atomium.webp",
+      "title": "The Atomium during civil twilight (DSCF1135)",
+      "source": "https://commons.wikimedia.org/wiki/File:The_Atomium_during_civil_twilight_(DSCF1135).jpg",
+      "author": "Trougnouf (Benoit Brummer)",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
+    },
+    {
+      "file": "wahrzeichen-basilius-kathedrale.webp",
+      "title": "Saint Basil's Cathedral in Moscow",
+      "source": "https://commons.wikimedia.org/wiki/File:Saint_Basil's_Cathedral_in_Moscow.jpg",
+      "author": "Tsy1980",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "file": "wahrzeichen-big-ben.webp",
+      "title": "Elizabeth Tower and the north front of the Palace of Westminster, London",
+      "source": "https://commons.wikimedia.org/wiki/File:Elizabeth_Tower_and_the_north_front_of_the_Palace_of_Westminster%2C_London.jpg",
+      "author": "Christian David",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "file": "wahrzeichen-brandenburger-tor.webp",
+      "title": "Brandenburger Tor abends",
+      "source": "https://commons.wikimedia.org/wiki/File:Brandenburger_Tor_abends.jpg",
+      "author": "Thomas Wolf , www.foto-tw.de",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    {
+      "file": "wahrzeichen-chinesische-mauer.webp",
+      "title": "The Great Wall of China at Jinshanling-edit",
+      "source": "https://commons.wikimedia.org/wiki/File:The_Great_Wall_of_China_at_Jinshanling-edit.jpg",
+      "author": "Severin.stalder",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    {
+      "file": "wahrzeichen-eiffelturm.webp",
+      "title": "Tour Eiffel Wikimedia Commons (cropped)",
+      "source": "https://commons.wikimedia.org/wiki/File:Tour_Eiffel_Wikimedia_Commons_(cropped).jpg",
+      "author": "Benh LIEU SONG",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "file": "wahrzeichen-freiheitsstatue.webp",
+      "title": "Front view of Statue of Liberty (cropped)",
+      "source": "https://commons.wikimedia.org/wiki/File:Front_view_of_Statue_of_Liberty_(cropped).jpg",
+      "author": "AskALotl",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    },
+    {
+      "file": "wahrzeichen-golden-gate.webp",
+      "title": "Golden Gate Bridge as seen from Battery East",
+      "source": "https://commons.wikimedia.org/wiki/File:Golden_Gate_Bridge_as_seen_from_Battery_East.jpg",
+      "author": "Frank Schulenburg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "file": "wahrzeichen-hagia-sophia.webp",
+      "title": "Hagia Sophia",
+      "source": "https://commons.wikimedia.org/wiki/File:Hagia_Sophia_(228968325).jpeg",
+      "author": "Adli Wahid",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    {
+      "file": "wahrzeichen-koelner-dom.webp",
+      "title": "Kölner Dom - Westfassade 2022 ohne Gerüst-0968 b",
+      "source": "https://commons.wikimedia.org/wiki/File:K%C3%B6lner_Dom_-_Westfassade_2022_ohne_Ger%C3%BCst-0968_b.jpg",
+      "author": "Raimond Spekking",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "file": "wahrzeichen-kolosseum.webp",
+      "title": "Colosseo 2020",
+      "source": "https://commons.wikimedia.org/wiki/File:Colosseo_2020.jpg",
+      "author": "FeaturedPics",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "file": "wahrzeichen-machu-picchu.webp",
+      "title": "Machu Picchu, 2023 (012)",
+      "source": "https://commons.wikimedia.org/wiki/File:Machu_Picchu%2C_2023_(012).jpg",
+      "author": "Draceane",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "file": "wahrzeichen-mount-rushmore.webp",
+      "title": "Mount Rushmore detail view (100MP)",
+      "source": "https://commons.wikimedia.org/wiki/File:Mount_Rushmore_detail_view_(100MP).jpg",
+      "author": "Thomas Wolf , www.foto-tw.de",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    {
+      "file": "wahrzeichen-neuschwanstein.webp",
+      "title": "Schloss Neuschwanstein (45 mm)",
+      "source": "https://commons.wikimedia.org/wiki/File:Schloss_Neuschwanstein_(45_mm).jpg",
+      "author": "AuHaidhausen",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
+    },
+    {
+      "file": "wahrzeichen-oper-sydney.webp",
+      "title": "Sydney Opera House 2026",
+      "source": "https://commons.wikimedia.org/wiki/File:Sydney_Opera_House_2026.jpg",
+      "author": "BAVhah",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "file": "wahrzeichen-petra.webp",
+      "title": "Al khazneh",
+      "source": "https://commons.wikimedia.org/wiki/File:Al_khazneh.jpg",
+      "author": "Susanahajer",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    {
+      "file": "wahrzeichen-pyramiden-gizeh.webp",
+      "title": "Pyramids of the Giza Necropolis",
+      "source": "https://commons.wikimedia.org/wiki/File:Pyramids_of_the_Giza_Necropolis.jpg",
+      "author": "KennyOMG",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "file": "wahrzeichen-sagrada-familia.webp",
+      "title": "SF maig 2 cropped",
+      "source": "https://commons.wikimedia.org/wiki/File:SF_maig_2_cropped.jpg",
+      "author": "Canaan",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "file": "wahrzeichen-sphinx.webp",
+      "title": "Sphinx with the third pyramid",
+      "source": "https://commons.wikimedia.org/wiki/File:Sphinx_with_the_third_pyramid.jpg",
+      "author": "Hesham Ebaid",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    },
+    {
+      "file": "wahrzeichen-stonehenge.webp",
+      "title": "Stonehenge2007 07 30",
+      "source": "https://commons.wikimedia.org/wiki/File:Stonehenge2007_07_30.jpg",
+      "author": "garethwiscombe",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+    },
+    {
+      "file": "wahrzeichen-taj-mahal.webp",
+      "title": "Taj Mahal (Edited)",
+      "source": "https://commons.wikimedia.org/wiki/File:Taj_Mahal_(Edited).jpeg",
+      "author": "Yann ; edited by Jim Carter",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "file": "wahrzeichen-turm-pisa.webp",
+      "title": "Italy - Pisa - Leaning Tower",
+      "source": "https://commons.wikimedia.org/wiki/File:Italy_-_Pisa_-_Leaning_Tower.jpg",
+      "author": "Arne Müseler",
+      "license": "CC BY-SA 3.0 de",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"
+    }
+  ]
+}

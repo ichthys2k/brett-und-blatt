@@ -30,6 +30,8 @@ export interface CurrentQuestion {
   category: number;
   difficulty: Difficulty;
   text: string;
+  /** Optionales Bild (Dateiname im Kompendium) oder Emoji-Hinweis zur Frage. */
+  image?: string;
   /** Die vier Antworten in gemischter Reihenfolge. */
   options: string[];
   /** Index der richtigen Antwort; in der Sicht `-1`, bis geantwortet ist. */
@@ -193,6 +195,7 @@ export function wheelPoolFromLearn(items: readonly ChoiceItem[], name: string): 
       options: [item.correct, item.wrong[0]!, item.wrong[1]!, item.wrong[2]!],
       info: item.info ?? '',
       ...(item.source ? { source: item.source } : {}),
+      ...(item.image ? { image: item.image } : {}),
     });
   });
   const covered = new Set(questions.map((q) => q.category));
@@ -368,6 +371,7 @@ function drawQuestion(state: KnowledgeWheelState, category: number, finale: bool
       category,
       difficulty: raw.difficulty,
       text: raw.question,
+      ...(raw.image ? { image: raw.image } : {}),
       options: order.map((i) => raw.options[i]!),
       correct: order.indexOf(0),
       finale,

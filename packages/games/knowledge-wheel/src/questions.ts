@@ -35,6 +35,8 @@ export interface WheelQuestion {
   info: string;
   /** Beleg, meist ein Wikipedia-Artikel. */
   source?: string;
+  /** Optionaler Bilddateiname aus dem Kompendium oder Emoji-Hinweis. */
+  image?: string;
 }
 
 let catalog: readonly WheelQuestion[] = [];
@@ -78,15 +80,18 @@ function checkQuestion(value: unknown, index: number): WheelQuestion {
   if (new Set(q.options).size !== 4) throw new Error(`${where}: doppelte Antwort`);
   if (q.answer !== undefined && typeof q.answer !== 'string') throw new Error(`${where}: ungültige Kurzlösung`);
   if (q.source !== undefined && typeof q.source !== 'string') throw new Error(`${where}: ungültige Quelle`);
+  if (q.image !== undefined && typeof q.image !== 'string') throw new Error(`${where}: ungültiges Bild`);
   const grade =
     typeof q.grade === 'number'
       ? q.grade
       : Array.isArray(q.tags)
         ? compendiumGradeOf(q.tags.filter((t): t is string => typeof t === 'string'))
         : undefined;
+  const image = typeof q.image === 'string' && q.image.trim().length > 0 ? q.image.trim() : undefined;
   return {
     ...(value as WheelQuestion),
     ...(grade !== undefined ? { grade } : {}),
+    ...(image !== undefined ? { image } : {}),
   };
 }
 

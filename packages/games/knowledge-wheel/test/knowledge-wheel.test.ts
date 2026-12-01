@@ -65,6 +65,34 @@ describe('Katalog', () => {
     expect(() => parseQuestionCatalog([{ ...fragen[0], options: ['a', 'a', 'b', 'c'] }])).toThrow(/doppelte Antwort/);
     expect(() => parseQuestionCatalog([fragen[0], fragen[0]])).toThrow(/doppelte Frage-ids|keine Fragen für/);
     expect(() => parseQuestionCatalog([{ ...fragen[0], category: 'quatsch' }])).toThrow(/Kategorie/);
+    expect(() => parseQuestionCatalog([{ ...fragen[0], image: 123 }])).toThrow(/ungültiges Bild/);
+  });
+
+  it('reicht das Bild-Feld bis in die Spielersicht durch, ohne die Lösung zu verraten', () => {
+    const original = questionCatalog();
+    try {
+      const sample = parseQuestionCatalog(
+        CATEGORIES.map((c, i) => ({
+          id: 9000 + i,
+          category: c.id,
+          difficulty: 1,
+          question: `Welches Bauwerk zeigt das Bild ${i}?`,
+          options: ['Eiffelturm', 'Big Ben', 'Kolosseum', 'Sagrada Família'],
+          info: 'Ein berühmtes Wahrzeichen Europas.',
+          image: `orte-bild-${i}.webp`,
+        })),
+      );
+      expect(sample[0]!.image).toBe('orte-bild-0.webp');
+      setQuestionCatalog(sample);
+      let s = start({}, 2, 'bildfrage');
+      s = apply(at(s, HUB, 1), { type: 'move', to: spokeField(0, 1) });
+      expect(s.phase).toBe('question');
+      const view = gameModule.playerView(s, 0);
+      expect(view.question?.image).toBe(`orte-bild-${s.question!.category}.webp`);
+      expect(view.question?.correct).toBe(-1);
+    } finally {
+      setQuestionCatalog(original);
+    }
   });
 });
 

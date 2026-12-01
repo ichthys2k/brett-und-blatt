@@ -86,6 +86,7 @@ export interface LadderQuestionView {
   level: LadderLevel;
   prompt: string;
   emojis?: string;
+  image?: string;
   category: string;
   /** Die vier Antworten in gemischter Reihenfolge. */
   options: string[];
@@ -198,6 +199,7 @@ function toView(raw: LadderQuestion, rng: Rng): LadderQuestionView {
     level: raw.level,
     prompt: raw.prompt,
     ...(raw.emojis ? { emojis: raw.emojis } : {}),
+    ...(raw.image ? { image: raw.image } : {}),
     category: raw.category,
     options: perm.map((index) => raw.options[index]!),
     correct: perm.indexOf(0),
@@ -496,6 +498,8 @@ function sampleOwn(view: LadderState, rng: Rng): LadderState {
     pack: 'lern',
     level: current.level,
     prompt: current.prompt,
+    ...(current.emojis ? { emojis: current.emojis } : {}),
+    ...(current.image ? { image: current.image } : {}),
     options: [current.options[correct]!, ...current.options.filter((_, i) => i !== correct)] as unknown as readonly [string, string, string, string],
     info: current.info,
     category: current.category,

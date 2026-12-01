@@ -72,6 +72,36 @@ describe('Schatzleiter – Fragen', () => {
     expect(() => parseBiblePack([])).toThrow(/ohne Fragen/);
     expect(() => parseBiblePack([{ ...fragen[0], options: ['a', 'a', 'b', 'c'] }])).toThrow(/doppelte Antworten/);
   });
+
+  it('parst Bilddateinamen aus dem Kompendium und zeigt sie in playerView ohne Lösung', () => {
+    const original = ladderCatalog();
+    try {
+      const sample = parseCompendiumPack(
+        Array.from({ length: STAGES }, (_, i) => ({
+          id: 8000 + i,
+          category: 'orte',
+          level: (Math.floor(i / 3) + 1) as 1 | 2 | 3 | 4 | 5,
+          question: `Was zeigt dieses Bild (${i})?`,
+          options: ['Eiffelturm', 'Big Ben', 'Kolosseum', 'Taj Mahal'],
+          info: 'Ein berühmtes Wahrzeichen.',
+          image: i === 0 ? 'orte-eiffelturm.webp' : i === 1 ? '🗼✨' : `orte-bild-${i}.webp`,
+        })),
+      );
+      expect(sample[0]!.image).toBe('orte-eiffelturm.webp');
+      expect(sample[0]!.emojis).toBeUndefined();
+      expect(sample[1]!.emojis).toBe('🗼✨');
+      expect(sample[1]!.image).toBeUndefined();
+
+      setLadderCatalog(sample.map((q) => ({ ...q, image: 'orte-eiffelturm.webp', emojis: undefined })));
+      const state = start({ pack: 'kompendium' }, 'bild-leiter');
+      const view = gameModule.playerView(state, 0);
+      expect(view.question.image).toBe('orte-eiffelturm.webp');
+      expect(view.question.correct).toBe(-1);
+      expect(view.question.info).toBe('');
+    } finally {
+      setLadderCatalog(original);
+    }
+  });
 });
 
 describe('Schatzleiter – Regeln', () => {
@@ -198,7 +228,7 @@ describe('Paket „Allgemeinwissen“ und Klassenstufe (#1092)', () => {
       expect(q.id).toMatch(/^kompendium:/);
       expect(q.grade).toBeGreaterThanOrEqual(3);
       expect(q.grade).toBeLessThanOrEqual(7);
-      expect(q.emojis).toBeUndefined();
+      expect(Boolean(q.image && q.emojis)).toBe(false);
       expect(new Set(q.options).size).toBe(4);
     }
     expect(() => parseCompendiumPack([])).toThrow(/ohne Fragen/);

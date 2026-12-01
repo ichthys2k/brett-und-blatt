@@ -24,6 +24,8 @@ export interface LadderQuestion {
   prompt: string;
   /** Emoji-Rätsel zur Frage (Bibel-Paket), sonst leer. */
   emojis?: string;
+  /** Bilddateiname aus dem Kompendium (z. B. `orte-eiffelturm.webp`), sonst leer. */
+  image?: string;
   /** Vier Antworten, die erste ist richtig. */
   options: readonly [string, string, string, string];
   /** Erklärung nach der Auflösung. */
@@ -53,13 +55,16 @@ export function ladderQuestionsFromLearn(items: readonly ChoiceItem[]): LadderQu
   const usable = items.filter((item) => item.wrong.length >= 3 && new Set([item.correct, ...item.wrong.slice(0, 3)]).size === 4);
   return usable.map((item, index) => {
     const level = (item.level !== undefined ? Math.min(5, Math.max(1, Math.round(item.level))) : 1 + Math.floor((index * 5) / usable.length)) as LadderLevel;
-    const emojis = item.image && !isFileName(item.image) ? item.image : undefined;
+    const rawImage = item.image?.trim() || undefined;
+    const image = rawImage && isFileName(rawImage) ? rawImage : undefined;
+    const emojis = rawImage && !isFileName(rawImage) ? rawImage : undefined;
     return {
       id: `lern:${item.id}`,
       pack: 'lern',
       level,
       prompt: item.question || 'Was zeigt das Bild?',
       ...(emojis ? { emojis } : {}),
+      ...(image ? { image } : {}),
       options: [item.correct, item.wrong[0]!, item.wrong[1]!, item.wrong[2]!] as const,
       info: item.info ?? '',
       ...(item.source ? { link: item.source } : {}),
@@ -175,12 +180,17 @@ export function parseCompendiumPack(data: unknown): LadderQuestion[] {
           : undefined;
     const rawCategory = typeof q.category === 'string' ? q.category : '';
     const category = COMPENDIUM_CATEGORY_NAMES.get(rawCategory) ?? (rawCategory || 'Allgemeinwissen');
+    const rawImage = typeof q.image === 'string' && q.image.trim().length > 0 ? q.image.trim() : undefined;
+    const image = rawImage && isFileName(rawImage) ? rawImage : undefined;
+    const emojis = rawImage && !isFileName(rawImage) ? rawImage : undefined;
     questions.push({
       id: `kompendium:${String(q.id)}`,
       pack: 'kompendium',
       level: q.level,
       ...(grade !== undefined ? { grade } : {}),
       prompt: q.question,
+      ...(emojis ? { emojis } : {}),
+      ...(image ? { image } : {}),
       options: options as unknown as readonly [string, string, string, string],
       info: typeof q.info === 'string' ? q.info : '',
       ...(typeof q.source === 'string' && q.source ? { link: q.source } : {}),

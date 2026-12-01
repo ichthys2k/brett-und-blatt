@@ -59,7 +59,7 @@ const EXPECTED: Record<string, { notes: number; kind: LearnKind }> = {
 
 describe('Inhalte als Anki-Text (#792)', () => {
   it('es gibt keine JSON-Kataloge mehr unter content/, jede Textdatei hat einen Leser', () => {
-    const json = Object.keys(import.meta.glob('../content/**/*.json'));
+    const json = Object.keys(import.meta.glob('../content/**/*.json')).filter((p) => !p.endsWith('/lizenzen.json'));
     expect(json).toEqual([]);
     expect(files.length).toBeGreaterThanOrEqual(27);
     for (const f of files) expect(contentFormatOf(f), f).toBeDefined();

@@ -749,3 +749,9 @@ Ein Teil der Quizfragen im Fragen-Kompendium (`content/kompendium/*.txt`, erkenn
 
 Open Trivia Database (opentdb.com), CC BY-SA 4.0, übersetzt und bearbeitet: Die Fragen wurden ausgewählt, ins Deutsche übersetzt, kindgerecht angepasst, um eigene Erklärungen und Faktenbelege ergänzt und stehen weiterhin unter CC BY-SA 4.0.
 
+## Wikimedia Commons (Bildfragen im Kompendium)
+
+Die Bilder zu den Bildfragen des Fragen-Kompendiums (`content/kompendium/bilder/*.webp`, erkennbar am Schlagwort `typ::bild` in `content/kompendium/{orte,natur,kunst}.txt`, #1093) stammen von **Wikimedia Commons** (https://commons.wikimedia.org) und wurden mit `scripts/kompendium/bild-uebernehmen.mjs` als WebP-Vorschau übernommen. Verwendet werden ausschließlich gemeinfreie Werke (Public Domain / CC0) sowie Werke unter CC BY und CC BY-SA.
+
+Die vollständige, maschinenlesbare Liste aller Bilder mit Titel, genauer Quell-URL, Urheberangabe, Lizenz und Lizenz-URL liegt in `content/kompendium/bilder/lizenzen.json`.
+

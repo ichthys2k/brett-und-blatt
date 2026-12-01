@@ -76,13 +76,43 @@ async function apkgDeps(): Promise<ApkgDeps> {
   return sql;
 }
 
-/** Bilder der Pakete liegen unter `content/<ordner>/bilder/<set>/` (Quartett). */
+const BILD_MIME: Record<string, string> = {
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+};
+
+function bildMime(name: string): string | undefined {
+  const dot = name.lastIndexOf('.');
+  return dot >= 0 ? BILD_MIME[name.slice(dot).toLowerCase()] : undefined;
+}
+
+/** Alle Bilddateien unter `content/kompendium/bilder/` (ohne `lizenzen.json`). */
+export function kompendiumBilder(root: string): string[] {
+  const dir = resolve(root, 'content/kompendium/bilder');
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((name) => Boolean(bildMime(name)) && statSync(resolve(dir, name)).isFile())
+    .sort();
+}
+
+/** Bilder der Pakete liegen unter `content/quartett/bilder/<set>/` und `content/kompendium/bilder/`. */
 function medien(root: string, namen: Set<string>): Map<string, Uint8Array> {
   const map = new Map<string, Uint8Array>();
-  const bilder = resolve(root, 'content/quartett/bilder');
-  if (!existsSync(bilder)) return map;
-  for (const set of readdirSync(bilder)) {
-    for (const name of readdirSync(resolve(bilder, set))) if (namen.has(name)) map.set(name, readFileSync(resolve(bilder, set, name)));
+  const quartett = resolve(root, 'content/quartett/bilder');
+  if (existsSync(quartett)) {
+    for (const set of readdirSync(quartett)) {
+      for (const name of readdirSync(resolve(quartett, set))) if (namen.has(name)) map.set(name, readFileSync(resolve(quartett, set, name)));
+    }
+  }
+  const kompendium = resolve(root, 'content/kompendium/bilder');
+  if (existsSync(kompendium)) {
+    for (const name of readdirSync(kompendium)) {
+      const pfad = resolve(kompendium, name);
+      if (namen.has(name) && statSync(pfad).isFile()) map.set(name, readFileSync(pfad));
+    }
   }
   return map;
 }
@@ -123,6 +153,17 @@ export function kataloge(): Plugin {
           res.end(katalogJson(root, treffer.quelle));
           return;
         }
+        const bild = /^\/kompendium\/bilder\/([^/]+)$/.exec(path);
+        if (bild) {
+          const name = decodeURIComponent(bild[1]!);
+          const mime = bildMime(name);
+          const datei = resolve(root, 'content/kompendium/bilder', name);
+          if (mime && !name.includes('..') && existsSync(datei) && statSync(datei).isFile()) {
+            res.setHeader('Content-Type', mime);
+            res.end(readFileSync(datei));
+            return;
+          }
+        }
         const inhalt = /^\/inhalte\/(.+)\.(txt|apkg)$/.exec(path);
         if (inhalt && inhaltsdateien(root).includes(inhalt[1]!)) {
           if (inhalt[2] === 'txt') {
@@ -149,6 +190,9 @@ export function kataloge(): Plugin {
     },
     async generateBundle() {
       for (const k of KATALOGE) this.emitFile({ type: 'asset', fileName: k.datei, source: katalogJson(root, k.quelle) });
+      for (const name of kompendiumBilder(root)) {
+        this.emitFile({ type: 'asset', fileName: `kompendium/bilder/${name}`, source: readFileSync(resolve(root, 'content/kompendium/bilder', name)) });
+      }
       for (const pfad of inhaltsdateien(root)) {
         this.emitFile({ type: 'asset', fileName: `inhalte/${pfad}.txt`, source: readFileSync(resolve(root, 'content', `${pfad}.txt`)) });
         this.emitFile({ type: 'asset', fileName: `inhalte/${pfad}.apkg`, source: await inhaltApkg(root, pfad) });

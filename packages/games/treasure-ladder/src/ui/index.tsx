@@ -1,7 +1,7 @@
 import { LADDER_LEARN_MIN } from '../questions';
 import { learningReport } from '../rules';
-import type { CSSProperties } from 'react';
-import { askConfirm, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { useState, type CSSProperties } from 'react';
+import { askConfirm, useInspect, useInspectProps, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { LearnPicker } from '@brett-und-blatt/ui';
 import {
   LIFELINE_NAMES,
@@ -82,6 +82,45 @@ function AudienceBars({ votes, removed }: { votes: number[]; removed: number[] }
   );
 }
 
+/** Bild zu einer Frage mit Großansicht über `CardInspect` (Klick, Hover, Rechtsklick, langes Drücken, „i“). */
+function QuestionImage({ file, alt, title }: { file: string; alt: string; title: string }) {
+  const src = `${import.meta.env?.BASE_URL ?? '/'}kompendium/bilder/${file}`;
+  const [aspect, setAspect] = useState(4 / 3);
+  const inspectApi = useInspect();
+  const content = () => ({
+    title,
+    image: { src, aspect },
+    lines: [alt],
+  });
+  const inspect = useInspectProps(content, {
+    tabIndex: 0,
+    role: 'button',
+    'aria-label': `Bild vergrößern: ${alt}`,
+    onClick: (e) => inspectApi.open(content(), e.currentTarget),
+    onKeyDown: (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        inspectApi.open(content(), e.currentTarget);
+      }
+    },
+  });
+  return (
+    <div className="sl-q-image-wrap" {...inspect}>
+      <img
+        src={src}
+        alt={alt}
+        className="sl-q-image"
+        loading="lazy"
+        draggable={false}
+        onLoad={(e) => {
+          const { naturalWidth, naturalHeight } = e.currentTarget;
+          if (naturalWidth > 0 && naturalHeight > 0) setAspect(naturalWidth / naturalHeight);
+        }}
+      />
+    </div>
+  );
+}
+
 function Board({ view, legalMoves, onMove }: BoardProps<LadderState, LadderMove>) {
   const canMove = (m: LadderMove) =>
     legalMoves.some((legal) => JSON.stringify(legal) === JSON.stringify(m));
@@ -143,6 +182,7 @@ function Board({ view, legalMoves, onMove }: BoardProps<LadderState, LadderMove>
           {hostess && <img className="sl-art sl-hostess" src={hostess} alt="" draggable={false} />}
           <span className="sl-category">{q.category}</span>
           <p className="sl-prompt">{q.prompt}</p>
+          {q.image && <QuestionImage file={q.image} alt={q.prompt} title={q.category} />}
           {q.emojis && <p className="sl-emojis" aria-label={`Emojis: ${q.emojis}`}>{q.emojis}</p>}
         </div>
 
