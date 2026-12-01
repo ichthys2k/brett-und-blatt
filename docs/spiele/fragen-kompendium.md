@@ -117,11 +117,21 @@ Wie C, aber geordnet nach Fach und Klassenstufe (Deutsch, Mathe, Sachunterricht,
 ## 8. Etappen
 
 1. **K1 Gerüst (#1088) – umgesetzt (1.12.2026, Zweig `gemini/kompendium-k1`):** `content/kompendium/{orte,geschichte,natur,kunst,sport,alltag}.txt`, Leser/Schreiber in `contentPacks.ts`, `GET /kompendium/fragen` im Server und `kompendium/fragen.json` in der Web-App, Prüfungen in `tests/inhalte-anki.test.ts`, Umzug der 120 Wissensrad-Fragen mit gleicher guid (`content/wissensrad/fragen.txt` entfernt), Zählskript `scripts/kompendium/zaehlen.mjs`.
-2. **K2 Wikidata-Generator (#1089):** Skript mit festen Mustern, Klexikon-Filter, Ausgabe als Anki-Text; erste Lieferung Orte und Natur. Braucht Netzzugriff auf query.wikidata.org und klexikon.zum.de.
+2. **K2 Wikidata-Generator (#1089) – umgesetzt (1.12.2026, Zweig `gemini/kompendium-k2`):** Skript `scripts/kompendium/wikidata.mjs` mit 14 Mustern in `scripts/kompendium/wikidata-muster.mjs`, Klexikon-Altersfilter, Cache außerhalb des Repos, Offline-Unit-Tests `tests/kompendium-wikidata.test.ts`; **401 neue Fragen** (Orte 215, Natur 152, Geschichte 34; Gesamtstand 521).
 3. **K3 Open Trivia DB (#1090):** Abruf der geprüften Fragen der fünf Kategorien, Vorauswahl nach Kindtauglichkeit und Deutschlandbezug, Übersetzung und Anpassung, Herkunft je Frage.
 4. **K4 Eigene Fragen (#1091):** Geschichte, Kunst & Sprache, Sport & Spiel, Alltag sowie Stufen 4–5 aller Kategorien bis 250 je Kategorie; Cornelius prüft Stichproben je Paket.
 5. **K5 Spiele (#1092):** Paket „Kompendium“ in Wissensrad und Schatzleiter, Option „Klassenstufe“, Altersangabe im Steckbrief des Wissensrads.
 6. **K6 Bildfragen (#1093):** Flaggen, Tiere, Wahrzeichen; vorher Bildlizenzen und Speicherort mit Cornelius klären.
+
+## 9. Stand K2 (Wikidata-Generator, #1089)
+
+- **Werkzeug:** `scripts/kompendium/wikidata.mjs` (`--help`, `--cache <Ordner>` Standard `/tmp/kompendium-cache/wikidata`, `--refresh`, `--dry-run`, `--muster`, `--stichprobe <n>`). Die 14 Muster liegen als reine Daten-/Transformationsfunktionen in `scripts/kompendium/wikidata-muster.mjs`; jedes Muster hat einen Offline-Unit-Test mit eingefrorener Beispielantwort in `tests/kompendium-wikidata.test.ts`.
+- **Klexikon-Altersfilter & Schutz:** Alle 3.564 kanonischen Klexikon-Artikel werden über die MediaWiki-API von `klexikon.zum.de` zwischengespeichert und filtern die Wikidata-Treffer (mit Klexikon-URL als `Quelle`). Bestehende manuelle Fragen und Notizen mit Marker-Tag `geprueft` werden nie überschrieben; Dubletten (normalisierter Fragetext) und Fragen, deren Antwort schon wörtlich im Fragetext vorkommt, werden ausgelassen.
+- **Muster und Zahlen (401 neue Fragen, Gesamtstand 521):**
+  - **Länder & Orte (`orte`, +215 → 235):** `hauptstadt` (65), `haupt-land` (40), `kontinent` (35), `bl-haupt` (13), `stadt-bl` (30), `stadt-fluss` (20), `berg` (12).
+  - **Natur & Technik (`natur`, +152 → 172):** `tierklasse` (100, mit Kladistik-Bereinigung `Vogel` vor `Reptil`), `elem-sym` (15), `sym-elem` (14), `planet-pos` (7), `mond-planet` (16).
+  - **Geschichte (`geschichte`, +34 → 54):** `bauwerk` (14), `erfinder` (20, nur eindeutige Einzelerfinder in Wikidata).
+- **Grenzen:** Der Schwerpunkt liegt naturgemäß auf stabilen Fakten der Stufen 1–3 in `orte` und `natur` (keine Einwohnerzahlen, Rekorde oder Amtsinhaber). Fragen für `kunst`, `sport`, `alltag` sowie anspruchsvollere Stufen 4–5 folgen in K3 (Open Trivia DB) und K4 (eigene Fragen).
 
 ## Quellen der Recherche
 
