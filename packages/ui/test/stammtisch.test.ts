@@ -245,3 +245,14 @@ describe('Märchenstammtisch – Skat', () => {
     expect(narrator.handle([{ type: 'announced', seat: 1, call: 'bid' }])).toHaveLength(0);
   });
 });
+
+describe('Märchenstammtisch – Gespräche je Spiel', () => {
+  test('Gespräche über den Pot laufen nur beim Poker', async () => {
+    const { pickConversation } = await import('../src/stammtisch');
+    const first = () => 0;
+    expect(pickConversation(['faust', 'mephisto'], { vertrag: 1 }, new Set(), first, 'poker')?.id).toBe('vertrag-2');
+    expect(pickConversation(['faust', 'mephisto'], { vertrag: 1 }, new Set(), first, 'maexle')?.id).not.toBe('vertrag-2');
+    expect(pickConversation(['frauholle', 'rotkaeppchen'], {}, new Set(), first, 'maexle')).toBeNull();
+    expect(pickConversation(['frauholle', 'rotkaeppchen'], {}, new Set(), first, 'skat')?.id).toBe('frauholle-rotkaeppchen');
+  });
+});

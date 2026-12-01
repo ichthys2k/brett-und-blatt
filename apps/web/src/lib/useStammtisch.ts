@@ -209,7 +209,7 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
     const betweenHands = () => {
       if (Math.random() >= CONVERSATION_CHANCE[chattiness]) return;
       const present = figures.filter((f): f is string => f !== null);
-      const conversation = pickConversation(present, loadThreadProgress(), playedTonight);
+      const conversation = pickConversation(present, loadThreadProgress(), playedTonight, Math.random, game);
       if (conversation) {
         window.setTimeout(() => runConversation(conversation), 1800);
         return;

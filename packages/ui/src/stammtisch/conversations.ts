@@ -15,6 +15,8 @@ export interface Conversation {
   /** Faden mit Schritten 1, 2, …: Schritt n kommt erst, wenn n − 1 gelaufen ist. */
   thread?: string;
   step?: number;
+  /** Nur in diesen Spielen (z. B. wenn vom Pot die Rede ist); fehlt es, passt das Gespräch überall (F4). */
+  games?: readonly string[];
   lines: readonly ConversationLine[];
 }
 
@@ -297,6 +299,7 @@ export const CONVERSATIONS: readonly Conversation[] = [
   },
   {
     id: 'vertrag-2',
+    games: ['poker'],
     figures: ['faust', 'mephisto'],
     thread: 'vertrag',
     step: 2,
@@ -326,6 +329,7 @@ export const CONVERSATIONS: readonly Conversation[] = [
   },
   {
     id: 'vertrag-4',
+    games: ['poker'],
     figures: ['faust', 'mephisto'],
     thread: 'vertrag',
     step: 4,
@@ -419,6 +423,7 @@ export const CONVERSATIONS: readonly Conversation[] = [
   },
   {
     id: 'frauholle-rotkaeppchen',
+    games: ['poker', 'skat'],
     figures: ['frauholle', 'rotkaeppchen'],
     lines: [
       { who: 'frauholle', text: 'Rotkäppchen, Kind, hast du auch warm genug an?' },
@@ -522,9 +527,10 @@ export function pickConversation(
   progress: Readonly<Record<string, number>>,
   playedTonight: ReadonlySet<string>,
   random: () => number = Math.random,
+  game?: string,
 ): Conversation | null {
   const here = new Set(present);
-  const fits = (c: Conversation) => c.figures.every((f) => here.has(f)) && !playedTonight.has(c.id);
+  const fits = (c: Conversation) => c.figures.every((f) => here.has(f)) && !playedTonight.has(c.id) && (!c.games || !game || c.games.includes(game));
   const nextSteps = CONVERSATIONS.filter((c) => c.thread && fits(c) && c.step === (progress[c.thread] ?? 0) + 1);
   const pool = nextSteps.length > 0 ? nextSteps : CONVERSATIONS.filter((c) => !c.thread && fits(c));
   if (pool.length === 0) return null;
