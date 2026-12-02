@@ -7,6 +7,7 @@ import {
   buildApkg,
   cardsOf,
   COMPENDIUM_CATEGORIES,
+  COMPENDIUM_SPECIAL_CATEGORIES,
   compendiumDifficultyOf,
   compendiumFromText,
   contentFormatOf,
@@ -44,6 +45,8 @@ const EXPECTED: Record<string, { notes: number; kind: LearnKind }> = {
   'kompendium/kunst': { notes: 20, kind: 'choice' },
   'kompendium/sport': { notes: 20, kind: 'choice' },
   'kompendium/alltag': { notes: 20, kind: 'choice' },
+  'kompendium/star-trek': { notes: 400, kind: 'choice' },
+  'kompendium/star-wars': { notes: 400, kind: 'choice' },
   'klassenspiele/schaetzen': { notes: 60, kind: 'estimate' },
   'klassenspiele/mehrheit': { notes: 35, kind: 'poll' },
   'klassenspiele/zeitstrahl': { notes: 101, kind: 'event' },
@@ -189,17 +192,61 @@ describe('Kompendium (#1088)', () => {
       }
     }
   });
+
+  it('hat alle Sonderkategorien mit je 400 gültigen Fragen (80 je Stufe 1–5), Tags und ohne Dubletten', () => {
+    const seenQuestions = new Map<string, string>();
+    for (const { id, name } of COMPENDIUM_SPECIAL_CATEGORIES) {
+      const path = `kompendium/${id}`;
+      expect(TEXTS[path], path).toBeDefined();
+      const pack = compendiumFromText(text(path), path);
+      expect(pack.deck, path).toBe(`Brett & Blatt::Kompendium::${name}`);
+      expect(pack.questions.length, path).toBe(400);
+      for (const level of [1, 2, 3, 4, 5]) {
+        expect(pack.questions.filter((q) => q.level === level).length, `${path} Stufe ${level}`).toBe(80);
+      }
+      for (const q of pack.questions) {
+        const at = `${path} ${q.guid}`;
+        expect(q.category, at).toBe(id);
+        expect(q.question.trim().length, at).toBeGreaterThan(0);
+        expect(q.options, at).toHaveLength(4);
+        for (const opt of q.options) expect(opt.trim().length, at).toBeGreaterThan(0);
+        expect(new Set(q.options.map((o) => o.trim())).size, at).toBe(4);
+        expect(q.info.trim().length, at).toBeGreaterThan(0);
+        expect(q.source, at).toMatch(/^https?:\/\/\S+$/);
+        expect(Number.isInteger(q.level) && q.level >= 1 && q.level <= 5, at).toBe(true);
+        expect(q.difficulty, at).toBe(compendiumDifficultyOf(q.level));
+        expect(
+          q.tags.some((t) => t.startsWith(`thema::${id}::`)),
+          `${at}: Thema-Tag fehlt`,
+        ).toBe(true);
+        expect(
+          q.tags.filter((t) => /^quelle::(eigen|wikidata|opentdb)$/.test(t)),
+          `${at}: genau ein quelle::-Tag`,
+        ).toHaveLength(1);
+        expect(
+          q.tags.filter((t) => /^typ::(auswahl|wahr-falsch|aussenseiter|emoji|bild)$/.test(t)),
+          `${at}: genau ein typ::-Tag`,
+        ).toHaveLength(1);
+        const norm = normalizeQuestion(q.question);
+        expect(seenQuestions.get(norm), `doppelte Frage: „${q.question}“ (${at} und ${seenQuestions.get(norm)})`).toBeUndefined();
+        seenQuestions.set(norm, at);
+      }
+    }
+  });
 });
 
 describe('Kompendium: Antwortlänge (#1102)', () => {
   // Die richtige Antwort darf nicht an ihrer Länge zu erraten sein: Reiner Zufall ergäbe 25 % Fragen, in denen sie die
   // längste ist. Ziel sind höchstens 30 %; der Test lässt 33 % zu, damit neue Fragen nicht sofort scheitern.
-  it.each(COMPENDIUM_CATEGORIES.map(({ id, name }) => [id, name] as const))('%s (%s): richtige Antwort höchstens in 33 % der Fragen strikt die längste', (id) => {
-    const pack = compendiumFromText(text(`kompendium/${id}`), `kompendium/${id}`);
-    const longest = pack.questions.filter((q) => q.options[0]!.length > Math.max(...q.options.slice(1).map((o) => o.length))).length;
-    const share = longest / pack.questions.length;
-    expect(share, `${longest} von ${pack.questions.length} Fragen (${Math.round(share * 100)} %)`).toBeLessThanOrEqual(0.33);
-  });
+  it.each([...COMPENDIUM_CATEGORIES, ...COMPENDIUM_SPECIAL_CATEGORIES].map(({ id, name }) => [id, name] as const))(
+    '%s (%s): richtige Antwort höchstens in 33 % der Fragen strikt die längste',
+    (id) => {
+      const pack = compendiumFromText(text(`kompendium/${id}`), `kompendium/${id}`);
+      const longest = pack.questions.filter((q) => q.options[0]!.length > Math.max(...q.options.slice(1).map((o) => o.length))).length;
+      const share = longest / pack.questions.length;
+      expect(share, `${longest} von ${pack.questions.length} Fragen (${Math.round(share * 100)} %)`).toBeLessThanOrEqual(0.33);
+    },
+  );
 });
 
 describe('Anki-Pakete der Inhalte', () => {

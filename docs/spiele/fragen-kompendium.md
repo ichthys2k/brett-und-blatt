@@ -176,6 +176,18 @@ Wie C, aber geordnet nach Fach und Klassenstufe (Deutsch, Mathe, Sachunterricht,
 - **Nicht umgesetzt:** der optionale Ausbau von Natur & Technik (+20 in Stufe 4, +30 in Stufe 5). Natur & Technik hat 59 / 50 Fragen in Stufe 4 / 5; die Schatzleiter braucht drei je Stufe, das genügt. Stufe 3 (111) ist unverändert.
 - **Wikidata-Generator** nicht erweitert: Das Netz zu `query.wikidata.org` wurde nicht geprüft; der Weg über eigene Fragen genügte für das Ziel. Neue schwere Muster wären ein eigener Schritt.
 
+## 14. Sonderkategorien Star Trek & Star Wars (2.12.2026)
+
+- **Umfang:** Zwei eigenständige Kompendium-Dateien `content/kompendium/star-trek.txt` und `content/kompendium/star-wars.txt` mit je **400 eigenen deutschen Fragen** (`bub:kompendium:star-trek-001` … `400`, `bub:kompendium:star-wars-001` … `400`; `quelle::eigen`, `typ::auswahl`), exakt **80 je Stufe 1–5** (`Schwierigkeit` 1–3 automatisch abgeleitet).
+- **Kanon-Abgrenzung:**
+  - **Star Trek:** alle Kanon-Serien und Kinofilme (TOS, TAS, TNG, DS9, VOY, ENT, DIS, PIC, SNW, LD, PRO, Filme I–XIII inkl. Kelvin-Zeitlinie).
+  - **Star Wars:** aktueller Kanon (Episoden I–IX, Rogue One, Solo sowie The Clone Wars, Rebels, The Mandalorian, Andor, Ahsoka, Obi-Wan Kenobi, The Bad Batch, Das Buch von Boba Fett, The Acolyte, Skeleton Crew).
+- **Themenverteilung:** je Kategorie 6 Themen-Tags (`figuren`, `schiffe`, `orte`, `spezies`, `handlung`, `hintergrund`):
+  - Star Trek: `figuren` 80, `schiffe` 70, `handlung` 68, `spezies` 62, `orte` 60, `hintergrund` 60.
+  - Star Wars: `figuren` 73, `handlung` 72, `schiffe` 66, `orte` 64, `spezies` 63, `hintergrund` 62.
+- **Qualität & Lizenzen:** Alle Fragen und Erklärungen wurden vollständig selbst auf Deutsch formuliert (CC BY-SA 4.0; keine Text- oder Bildübernahmen aus Memory Alpha CC BY-NC 4.0). Alle 380 bzw. 383 eindeutigen Quellen-URLs (Memory Alpha de, Jedipedia, Wookieepedia, Wikipedia) wurden mit `node scripts/kompendium/sonder-pruefen.mjs --links` per MediaWiki-API geprüft. Antwortlängen-Anteil (#1102): Star Trek 19 %, Star Wars 17 % (Ziel ≤ 30 %).
+- **Einbindung:** `COMPENDIUM_SPECIAL_CATEGORIES` in `packages/engine/src/anki/contentPacks.ts` (getrennt vom 6-Kategorien-Allgemeinwissen); direkt wählbare Pakete in **Die Schatzleiter** (`star-trek`, `star-wars`), Server-Endpunkte `GET /kompendium/star-trek` und `/kompendium/star-wars`, Offline-JSON sowie automatischer `.txt`/`.apkg`-Export im Lernen-Hub.
+
 ## Quellen der Recherche
 
 - Open Trivia DB: [API](https://opentdb.com/api_config.php), Zählung über `api_count_global.php` (1.12.2026); Lizenz CC BY-SA 4.0 laut [Public APIs](https://publicapis.dev/resource/open-trivia/357d1629-fc30-450c-8d6d-469b35d6a163)

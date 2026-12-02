@@ -8,6 +8,8 @@ import naturText from '../../../../content/kompendium/natur.txt';
 import kunstText from '../../../../content/kompendium/kunst.txt';
 import sportText from '../../../../content/kompendium/sport.txt';
 import alltagText from '../../../../content/kompendium/alltag.txt';
+import starTrekText from '../../../../content/kompendium/star-trek.txt';
+import starWarsText from '../../../../content/kompendium/star-wars.txt';
 import {
   PRIZES,
   STAGES,
@@ -33,8 +35,15 @@ const kompendium = compendiumCatalogFromTexts([
   { path: 'kompendium/sport', text: sportText },
   { path: 'kompendium/alltag', text: alltagText },
 ]);
+const starTrek = compendiumCatalogFromTexts([{ path: 'kompendium/star-trek', text: starTrekText }]);
+const starWars = compendiumCatalogFromTexts([{ path: 'kompendium/star-wars', text: starWarsText }]);
 
-setLadderCatalog([...parseBiblePack(fragen), ...parseCompendiumPack(kompendium)]);
+setLadderCatalog([
+  ...parseBiblePack(fragen),
+  ...parseCompendiumPack(kompendium, 'kompendium'),
+  ...parseCompendiumPack(starTrek, 'star-trek'),
+  ...parseCompendiumPack(starWars, 'star-wars'),
+]);
 
 const start = (options: Options = {}, seed = 'leiter') => gameModule.setup(1, resolveOptions(gameModule, options), seed);
 const move = (state: LadderState, m: LadderMove) => gameModule.applyMove(state, 0, m).state;
@@ -66,6 +75,21 @@ describe('Schatzleiter – Fragen', () => {
     state.planned.forEach((id, index) => {
       expect(ladderCatalog().find((q) => q.id === id)?.level).toBe(levelOfStage(index + 1));
     });
+  });
+
+  it('plant 15 gestufte Fragen für die Sonderkategorien Star Trek und Star Wars', () => {
+    for (const pack of ['star-trek', 'star-wars'] as const) {
+      const katalog = ladderCatalog().filter((q) => q.pack === pack);
+      expect(katalog.length, pack).toBe(400);
+      for (const level of [1, 2, 3, 4, 5]) expect(katalog.filter((q) => q.level === level).length, `${pack} Stufe ${level}`).toBe(80);
+      const state = start({ pack }, `leiter-${pack}`);
+      expect(state.planned).toHaveLength(STAGES);
+      state.planned.forEach((id, index) => {
+        const q = ladderCatalog().find((x) => x.id === id);
+        expect(q?.pack, pack).toBe(pack);
+        expect(q?.level, pack).toBe(levelOfStage(index + 1));
+      });
+    }
   });
 
   it('weist kaputte Pakete zurück', () => {

@@ -11,6 +11,8 @@ import naturText from '../content/kompendium/natur.txt';
 import kunstText from '../content/kompendium/kunst.txt';
 import sportText from '../content/kompendium/sport.txt';
 import alltagText from '../content/kompendium/alltag.txt';
+import starTrekText from '../content/kompendium/star-trek.txt';
+import starWarsText from '../content/kompendium/star-wars.txt';
 import begriffeText from '../content/wortspiele/begriffe.txt';
 import kategorienText from '../content/wortspiele/kategorien.txt';
 import werBinIchText from '../content/wortspiele/wer-bin-ich.txt';
@@ -40,6 +42,8 @@ const wissensrad = compendiumCatalogFromTexts([
   { path: 'kompendium/sport', text: sportText },
   { path: 'kompendium/alltag', text: alltagText },
 ]);
+const starTrek = compendiumCatalogFromTexts([{ path: 'kompendium/star-trek', text: starTrekText }]);
+const starWars = compendiumCatalogFromTexts([{ path: 'kompendium/star-wars', text: starWarsText }]);
 const begriffe = duelCatalogFromText(begriffeText, 'wortspiele/begriffe');
 const kategorien = sprintCatalogFromText(kategorienText, 'wortspiele/kategorien');
 const werBinIch = whoCatalogFromText(werBinIchText, 'wortspiele/wer-bin-ich');
@@ -48,7 +52,12 @@ const schaetzen = estimateCatalogFromText(schaetzenText, 'klassenspiele/schaetze
 const zeitstrahl = timelineCatalogFromText(zeitstrahlText, 'klassenspiele/zeitstrahl');
 
 setQuestionCatalog(parseQuestionCatalog(fragen));
-setLadderCatalog([...parseBiblePack(fragen), ...parseCompendiumPack(wissensrad)]);
+setLadderCatalog([
+  ...parseBiblePack(fragen),
+  ...parseCompendiumPack(wissensrad, 'kompendium'),
+  ...parseCompendiumPack(starTrek, 'star-trek'),
+  ...parseCompendiumPack(starWars, 'star-wars'),
+]);
 setWheelCatalog(parseWheelCatalog(wissensrad));
 setSprintCatalog(parseSprintCatalog(kategorien));
 setWhoCatalog(parseWhoCatalog(werBinIch));

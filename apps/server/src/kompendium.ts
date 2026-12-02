@@ -4,13 +4,15 @@ import naturText from '../../../content/kompendium/natur.txt';
 import kunstText from '../../../content/kompendium/kunst.txt';
 import sportText from '../../../content/kompendium/sport.txt';
 import alltagText from '../../../content/kompendium/alltag.txt';
+import starTrekText from '../../../content/kompendium/star-trek.txt';
+import starWarsText from '../../../content/kompendium/star-wars.txt';
 import { compendiumCatalogFromTexts } from '@brett-und-blatt/engine';
 import { parseQuestionCatalog, setQuestionCatalog } from '@brett-und-blatt/game-knowledge-wheel';
 
 /*
  * Der gemeinsame Fragenkatalog „Kompendium“ (#1094/#1088) liegt auf dem Server, nicht im
  * Browser-Bundle. Die Web-App holt ihn über `GET /kompendium/fragen` (Rückfall: mitgelieferte
- * JSON-Datei).
+ * JSON-Datei). Sonderkategorien (Star Trek, Star Wars) liegen daneben unter eigenen Pfaden.
  */
 const questions = compendiumCatalogFromTexts([
   { path: 'kompendium/orte', text: orteText },
@@ -20,6 +22,9 @@ const questions = compendiumCatalogFromTexts([
   { path: 'kompendium/sport', text: sportText },
   { path: 'kompendium/alltag', text: alltagText },
 ]);
+
+const starTrekQuestions = compendiumCatalogFromTexts([{ path: 'kompendium/star-trek', text: starTrekText }]);
+const starWarsQuestions = compendiumCatalogFromTexts([{ path: 'kompendium/star-wars', text: starWarsText }]);
 
 /*
  * Die Online-Räume des Wissensrads brauchen denselben Katalog wie die Web-App: Er wird beim Laden dieses
@@ -41,4 +46,10 @@ function version(text: string): string {
 export const kompendiumKatalog = {
   version: version(JSON.stringify(questions)),
   questions,
+};
+
+/** Was `GET /kompendium/star-trek` und `GET /kompendium/star-wars` ausliefern. */
+export const kompendiumSonderKataloge: Record<string, { version: string; questions: typeof starTrekQuestions }> = {
+  '/kompendium/star-trek': { version: version(JSON.stringify(starTrekQuestions)), questions: starTrekQuestions },
+  '/kompendium/star-wars': { version: version(JSON.stringify(starWarsQuestions)), questions: starWarsQuestions },
 };

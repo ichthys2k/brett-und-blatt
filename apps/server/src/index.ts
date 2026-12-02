@@ -173,7 +173,7 @@ import {
 } from '@brett-und-blatt/online';
 import { BOT_BUDGET_MS, BOT_PAUSE_MS, BOT_STEP_MS } from './bots';
 import { bibelQuizKatalog } from './bibelquiz';
-import { kompendiumKatalog } from './kompendium';
+import { kompendiumKatalog, kompendiumSonderKataloge } from './kompendium';
 import { wortspielKataloge } from './wortspiele';
 import { onlineGames } from './games';
 import { isOperator } from './operator';
@@ -681,6 +681,12 @@ export default {
     if (url.pathname === '/kompendium/fragen' && request.method === 'GET') {
       if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
       return json(kompendiumKatalog, 200, { ...cors, 'Cache-Control': 'public, max-age=300' });
+    }
+
+    const sonderKatalog = kompendiumSonderKataloge[url.pathname];
+    if (sonderKatalog !== undefined && request.method === 'GET') {
+      if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
+      return json(sonderKatalog, 200, { ...cors, 'Cache-Control': 'public, max-age=300' });
     }
 
     const wortspiel = wortspielKataloge[url.pathname];

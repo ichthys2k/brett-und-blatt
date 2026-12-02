@@ -98,3 +98,11 @@ for (const cat of CATEGORIES) {
 }
 const allRows = [...byCat.values()].flat();
 console.log(`${pad('Gesamt', 12, false)} ${pad(share(allRows, 'strikt'), 6)} / ${pad(share(allRows, 'gleich'), 5)}`);
+
+const SPECIAL_CATEGORIES = ['star-trek', 'star-wars'];
+console.log('\nSonderkategorien (Stufe 1–5 / Antwortlänge strikt am längsten)');
+for (const cat of SPECIAL_CATEGORIES) {
+  const rows = parseFile(cat);
+  const byLevel = LEVELS.map((l) => pad(rows.filter((r) => r.level === l).length, 4)).join(' ');
+  console.log(`${pad(cat, 12, false)} ${byLevel}   Summe ${pad(rows.length, 4)}   (${share(rows, 'strikt')} strikt / ${share(rows, 'gleich')} gleich)`);
+}
