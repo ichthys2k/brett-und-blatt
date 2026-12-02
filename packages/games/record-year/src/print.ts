@@ -84,16 +84,17 @@ function cutMarks(): string {
   return marks.join('');
 }
 
-const STYLE = `@page{size:A4 portrait;margin:0}*{box-sizing:border-box;margin:0}html,body{background:#fff;color:#000;font:10pt system-ui,sans-serif}
+// Linien nur als Rahmen (border): Hintergrundfarben lassen Browser beim Drucken weg, wenn „Hintergrundgrafiken“ aus ist.
+const STYLE = `@page{size:A4 portrait;margin:0}*{box-sizing:border-box;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{background:#fff;color:#000;font:10pt system-ui,sans-serif}
 .ry-page{position:relative;width:210mm;height:297mm;overflow:hidden;break-after:page}.ry-page:last-child{break-after:auto}
 .ry-card{position:absolute;width:${CARD_MM}mm;height:${CARD_MM}mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:3.5mm;text-align:center;overflow:hidden}
 .ry-brand{font-size:7pt;letter-spacing:.3em;text-transform:uppercase}.ry-qr{width:38mm;height:38mm}.ry-qr svg{display:block;width:100%;height:100%}
 .ry-no{font-size:6.5pt;color:#444}.ry-year{font-size:28pt;font-weight:800;line-height:1}.ry-song{display:flex;flex-direction:column;gap:1.5mm;width:100%}
 .ry-title{font-size:10.5pt;font-weight:700;line-height:1.15;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .ry-artist{font-size:9pt;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-.ry-cut{position:absolute;background:#000}.ry-cut-v{width:.2mm;height:6mm;margin-left:-.1mm}.ry-cut-h{height:.2mm;width:6mm;margin-top:-.1mm}
+.ry-cut{position:absolute;width:0;height:0}.ry-cut-v{height:6mm;border-left:.25mm solid #000;margin-left:-.125mm}.ry-cut-h{width:6mm;border-top:.25mm solid #000;margin-top:-.125mm}
 .ry-test .ry-card{border:.2mm dashed #999;justify-content:center;gap:2mm}.ry-cross{position:relative;width:20mm;height:20mm}
-.ry-cross::before,.ry-cross::after{content:"";position:absolute;background:#000}.ry-cross::before{left:9.9mm;top:0;width:.2mm;height:20mm}.ry-cross::after{top:9.9mm;left:0;height:.2mm;width:20mm}
+.ry-cross::before,.ry-cross::after{content:"";position:absolute;width:0;height:0}.ry-cross::before{left:10mm;top:0;height:20mm;border-left:.25mm solid #000;margin-left:-.125mm}.ry-cross::after{top:10mm;left:0;width:20mm;border-top:.25mm solid #000;margin-top:-.125mm}
 .ry-hint{position:absolute;left:15mm;right:15mm;font-size:8pt;line-height:1.3}
 @media screen{body{background:#888}.ry-page{margin:8mm auto;background:#fff;box-shadow:0 1mm 4mm #0006}}`;
 
@@ -194,6 +195,6 @@ export function rulesAndTokensHtml(base: string): string {
     `.ry-rules{padding:14mm 16mm;font-size:9.5pt;line-height:1.35}.ry-rules h1{font-size:22pt}.ry-rules h2{font-size:11.5pt;margin:4mm 0 1.5mm}.ry-rules ul,.ry-rules ol{padding-left:5mm}.ry-rules li{margin-bottom:1mm}
 .ry-lead{font-size:10.5pt;margin-top:1mm}.ry-cols{display:grid;grid-template-columns:1fr 40mm;gap:6mm;align-items:start}.ry-scan{text-align:center;font-size:8pt}.ry-scan svg{width:36mm;height:36mm}
 .ry-table{border-collapse:collapse;margin-top:3mm}.ry-table td,.ry-table th{border:.2mm solid #000;padding:1mm 3mm;text-align:left}.ry-foot{position:absolute;bottom:10mm;left:16mm;right:16mm;font-size:7pt;color:#444}
-.ry-token{position:absolute;width:${TOKEN_MM - 2}mm;height:${TOKEN_MM - 2}mm;border:.3mm solid #000;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 3mm #fff,inset 0 0 0 3.3mm #000}.ry-token span{font-size:14pt}</style>`,
+.ry-token{position:absolute;width:${TOKEN_MM - 2}mm;height:${TOKEN_MM - 2}mm;border:.3mm solid #000;border-radius:50%;display:grid;place-items:center;}.ry-token span{display:grid;place-items:center;width:${TOKEN_MM - 9}mm;height:${TOKEN_MM - 9}mm;border:.3mm solid #000;border-radius:50%;font-size:14pt}</style>`,
   );
 }

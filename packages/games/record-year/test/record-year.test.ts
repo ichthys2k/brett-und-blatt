@@ -422,3 +422,14 @@ describe('record-year: Druck gemischt (#1112)', () => {
     expect(years).not.toEqual([...years].sort((a, b) => a - b));
   });
 });
+
+describe('record-year: Druck ohne Hintergrundfarben (#1112)', () => {
+  // Browser drucken Hintergründe nur mit „Hintergrundgrafiken“; Schnittmarken und Kreuze müssen Rahmen sein.
+  it('zeichnet Linien nicht als Hintergrund oder Schatten', () => {
+    const song: DeckSong = { u: `spotify:track:${'a'.repeat(22)}`, t: 'T', a: 'A', y: 1980 };
+    for (const html of [cardsHtmlInOrder([song], 'https://x/'), testSheetHtml(), rulesAndTokensHtml('https://x/')]) {
+      const style = /<style>([\s\S]*?)<\/style>/.exec(html)![1]!.replace(/@media screen\{[^}]*\{[^}]*\}[^}]*\}/, '');
+      expect(style).not.toMatch(/background:#000|box-shadow/);
+    }
+  });
+});
