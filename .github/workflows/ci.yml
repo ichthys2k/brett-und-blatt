@@ -1,11 +1,23 @@
 name: Prüfungen
 
+# Geprüft wird nur, was eine Änderung betreffen kann (#1117): scripts/ci-umfang.mjs leitet aus den
+# geänderten Dateien ab, welche Tests, welche Spiele im Rauchtest, ob die Konsolen-Proben und ob das
+# SNES-ROM dran sind. Auf main wird ein Stand, der im PR schon grün war (gleicher Baum), nicht noch
+# einmal geprüft, sondern nur gebaut und veröffentlicht. Sonntags und über „Run workflow“ läuft alles.
+
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # Sonntag früh: alles prüfen als Sicherheitsnetz für den eingeschränkten Umfang (ohne Veröffentlichung).
+    - cron: '17 2 * * 0'
   workflow_dispatch:
     inputs:
+      voll:
+        description: 'Alles prüfen statt nur das Geänderte'
+        type: boolean
+        default: true
       bilder_neu:
         description: 'Bildschirmfotos und Clips komplett neu erzeugen (sonst nur geänderte Spiele, #723)'
         type: boolean
@@ -14,18 +26,36 @@ on:
 permissions:
   contents: read
 
+# Ein neuer Push auf denselben PR bricht dessen alten Lauf ab; auf main läuft jeder Lauf zu Ende.
+concurrency:
+  group: pruefungen-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  check:
-    name: Typprüfung, Tests und Build
+  umfang:
+    name: Prüfumfang bestimmen
     runs-on: ubuntu-latest
-    env:
-      # Klänge liegen im privaten Repo brett-und-blatt-klaenge (ElevenLabs-Lizenz).
-      # Ohne das Secret KLAENGE_DEPLOY_KEY (z. B. bei PRs aus Forks) wird die App stumm gebaut.
-      HAS_KLAENGE: ${{ secrets.KLAENGE_DEPLOY_KEY != '' }}
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      pruefen: ${{ steps.umfang.outputs.pruefen }}
+      voll: ${{ steps.umfang.outputs.voll }}
+      tests: ${{ steps.umfang.outputs.tests }}
+      test_teile: ${{ steps.umfang.outputs.test_teile }}
+      server: ${{ steps.umfang.outputs.server }}
+      spiele: ${{ steps.umfang.outputs.spiele }}
+      browser: ${{ steps.umfang.outputs.browser }}
+      rauchtest_teile: ${{ steps.umfang.outputs.rauchtest_teile }}
+      konsole: ${{ steps.umfang.outputs.konsole }}
+      xr: ${{ steps.umfang.outputs.xr }}
+      snes: ${{ steps.umfang.outputs.snes }}
+      snes_spiele: ${{ steps.umfang.outputs.snes_spiele }}
+      veroeffentlichen: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Ganze Geschichte, damit die Prüfung der Commit-Adressen den Bereich des Pushes bzw. PRs sieht.
+          # Ganze Geschichte: für die Prüfung der Commit-Adressen und den Vergleich der geänderten Dateien.
           fetch-depth: 0
 
       # Jeder neue Commit muss Cornelius' Noreply-Adresse tragen (Autor und Committer).
@@ -37,16 +67,47 @@ jobs:
           VON: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
           BIS: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
 
-      - name: Klänge aus dem privaten Repo holen
-        if: env.HAS_KLAENGE == 'true'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ichthys2k/brett-und-blatt-klaenge
-          ssh-key: ${{ secrets.KLAENGE_DEPLOY_KEY }}
-          path: klaenge-repo
-          persist-credentials: false
+      # Push auf main: Hat derselbe Baum (Merge ohne weitere Änderungen) im PR schon alle Prüfungen bestanden?
+      - name: Schon im PR geprüft?
+        id: pr
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          baum=$(git rev-parse "$GITHUB_SHA^{tree}")
+          for c in $(git rev-list --parents -n 1 "$GITHUB_SHA"); do
+            [ "$(git rev-parse "$c^{tree}")" = "$baum" ] || continue
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=pull_request&status=success&head_sha=$c" --jq '.total_count' || echo 0)
+            if [ "${n:-0}" -gt 0 ]; then
+              echo "Stand ${c:0:7} hat im PR alle Prüfungen bestanden."
+              echo "geprueft=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "Kein grüner PR-Lauf mit demselben Stand – geprüft wird, was sich geändert hat."
+          echo "geprueft=false" >> "$GITHUB_OUTPUT"
 
-      # pnpm in der Version aus package.json („packageManager“)
+      - name: Prüfumfang
+        id: umfang
+        run: node scripts/ci-umfang.mjs
+        env:
+          CI_BASIS: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          CI_VOLL: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.voll) }}
+          CI_GEPRUEFT: ${{ steps.pr.outputs.geprueft }}
+
+  # Typprüfung und Tests; bei voller Prüfung auf drei Läufer verteilt (vitest --shard).
+  pruefen:
+    name: Typprüfung und Tests (${{ matrix.teil }})
+    needs: umfang
+    if: needs.umfang.outputs.pruefen == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: ${{ fromJSON(needs.umfang.outputs.test_teile) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -58,15 +119,20 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Typprüfung
+        if: matrix.teil == 1
         run: pnpm typecheck
 
+      # Ohne Pfade alle Tests (volle Prüfung), sonst die Repo-Tests unter tests/ und die der betroffenen Pakete.
       - name: Tests (inkl. Prüfungen für jedes Spielmodul)
-        run: pnpm test
+        run: pnpm exec vitest run --shard=${{ matrix.teil }}/${{ strategy.job-total }} $TESTS
+        env:
+          TESTS: ${{ needs.umfang.outputs.tests }}
 
       # Spieleserver lokal starten (Wrangler, kein Konto nötig), dann der Rauchtest wie zwei Browser
       # und der Text-Client als Prüfstein für fremde Clients (#336): ganze Partien gegen Server-Bots
       # nur über das offene Protokoll, mit Wiedereinstieg nach einem Verbindungsabbruch.
       - name: Spieleserver lokal mit Rauchtest und Text-Client
+        if: matrix.teil == 1 && needs.umfang.outputs.server == 'true'
         env:
           WRANGLER_SEND_METRICS: 'false'
         run: |
@@ -75,20 +141,63 @@ jobs:
           node apps/server/scripts/smoke.mjs || { tail -50 wrangler.log; exit 1; }
           node apps/cli/test/partie.mjs || { tail -50 wrangler.log; exit 1; }
 
-      # Easter Egg „Brett & Blatt 16“ (#596): Das ROM kommt mit in die Web-App (snes/spiel.sfc), darum hier bauen.
-      # Der Emulator (EmulatorJS, Snes9x) wird beim Bauen mit festem Prüfwert aus der npm-Registry geladen.
+  # Web-App bauen (mit Klängen und SNES-ROM); auf main danach Bildschirmfotos und das Paket für GitHub Pages.
+  bauen:
+    name: Web-App bauen
+    needs: umfang
+    runs-on: ubuntu-latest
+    env:
+      # Klänge liegen im privaten Repo brett-und-blatt-klaenge (ElevenLabs-Lizenz).
+      # Ohne das Secret KLAENGE_DEPLOY_KEY (z. B. bei PRs aus Forks) wird die App stumm gebaut.
+      HAS_KLAENGE: ${{ secrets.KLAENGE_DEPLOY_KEY != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Für die Bildschirmfotos: Sie vergleichen mit dem Stand des letzten Laufs (#723).
+          fetch-depth: 0
+
+      - name: Klänge aus dem privaten Repo holen
+        if: env.HAS_KLAENGE == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ichthys2k/brett-und-blatt-klaenge
+          ssh-key: ${{ secrets.KLAENGE_DEPLOY_KEY }}
+          path: klaenge-repo
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Abhängigkeiten installieren
+        run: pnpm install --frozen-lockfile
+
+      # Easter Egg „Brett & Blatt 16“ (#596): Das ROM kommt mit in die Web-App (snes/spiel.sfc).
+      # Das ROM hängt nur an apps/snes (ohne Tests): fertig aus dem Zwischenspeicher, sonst neu bauen.
+      - name: SNES-ROM aus dem Zwischenspeicher
+        id: rom
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/snes/brett-und-blatt-16.sfc
+          key: snes-rom-${{ hashFiles('apps/snes/**', '!apps/snes/test/**', '!apps/snes/README.md') }}
+
       - name: SNES-Werkzeugkette aus dem Zwischenspeicher
+        if: steps.rom.outputs.cache-hit != 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/brett-und-blatt-snes
           key: snes-werkzeuge-${{ hashFiles('apps/snes/werkzeuge/werkzeugkette.sh', 'apps/snes/werkzeuge/emu/emu.c') }}
 
-      - name: SNES-ROM für das Easter Egg bauen
+      - name: SNES-ROM bauen
+        if: steps.rom.outputs.cache-hit != 'true'
         run: |
-          apps/snes/werkzeuge/werkzeugkette.sh | sed 's/^export //' >> "$GITHUB_ENV"
           eval "$(apps/snes/werkzeuge/werkzeugkette.sh)"
           make -C apps/snes
 
+      # Der Emulator (EmulatorJS, Snes9x) wird beim Bauen mit festem Prüfwert aus der npm-Registry geladen.
       - name: Emulator-Zwischenspeicher
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -110,38 +219,20 @@ jobs:
 
       # VR-App (#339) bauen; veröffentlicht wird sie nur auf main (Job deploy-xr).
       - name: VR-App bauen
+        if: needs.umfang.outputs.xr == 'true'
         run: pnpm --filter @brett-und-blatt/xr build
-
-      # Jedes Spiel einmal frisch und einmal nach allen anderen im Browser starten
-      # (Abstürze, riesige Seiten, CSS-Kollisionen zwischen Spielen).
-      - name: Browser für den Rauchtest installieren
-        run: pnpm exec playwright install chromium
-
-      - name: Rauchtest im Browser
-        run: node scripts/rauchtest.mjs
-
-      # Konsolen-Oberfläche (#607): Controller-Bedienung an einzelnen Stellen und der ganze Weg durch die Konsole.
-      - name: Controller-Probe
-        run: node scripts/controller-probe.mjs
-
-      - name: Konsolen-Probe
-        run: node scripts/konsole-probe.mjs
-
-      # Alle Reiter in vier Größen mit Controller und Finger: Breite, Zielgrößen, Namen, Fokus (#654).
-      - name: Konsolen-Gesamtprobe
-        run: node scripts/konsole-gesamtprobe.mjs
-
-      # Partien einer festen Auswahl aus jeder Rubrik ebenso (#677); alle Spiele: --partie ohne --stichprobe.
-      - name: Konsolen-Gesamtprobe der Partie
-        run: node scripts/konsole-gesamtprobe.mjs --partie --stichprobe
 
       # Bildschirmfotos aller Spiele für die Spielseite (#717): mitten in der Partie, Handy und Fernseher, hell und dunkel,
       # dazu Micro-Trailer von 4 Sekunden für die Kacheln (#720, braucht ffmpeg).
       # Nur vor der Veröffentlichung; Bilder und Clips kommen in dist/, nicht ins Repo.
       # Nur geänderte Spiele neu (#723): Der Bestand des letzten Laufs liegt im Zwischenspeicher der Actions;
       # komplett neu über „Run workflow“ mit dem Haken bilder_neu.
+      - name: Browser für die Bildschirmfotos installieren
+        if: needs.umfang.outputs.veroeffentlichen == 'true'
+        run: pnpm exec playwright install chromium
+
       - name: Bestand der Bildschirmfotos holen
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: needs.umfang.outputs.veroeffentlichen == 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .bildschirmfotos-bestand
@@ -149,35 +240,126 @@ jobs:
           restore-keys: bildschirmfotos-
 
       - name: ffmpeg für die Micro-Trailer
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: needs.umfang.outputs.veroeffentlichen == 'true'
         run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
 
       - name: Bildschirmfotos und Micro-Trailer der Spiele
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: needs.umfang.outputs.veroeffentlichen == 'true'
         run: node scripts/bildschirmfotos.mjs --bestand .bildschirmfotos-bestand ${{ inputs.bilder_neu && '--alle' || '' }}
 
       - name: Bestand der Bildschirmfotos merken
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: needs.umfang.outputs.veroeffentlichen == 'true'
         run: rm -rf .bildschirmfotos-bestand && cp -r apps/web/dist/bildschirmfotos .bildschirmfotos-bestand
 
       - name: Bestand der Bildschirmfotos speichern
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: needs.umfang.outputs.veroeffentlichen == 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .bildschirmfotos-bestand
           key: bildschirmfotos-${{ github.run_id }}
 
       - name: Gebaute App für GitHub Pages bereitstellen
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: needs.umfang.outputs.veroeffentlichen == 'true'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: apps/web/dist
 
+  # Jedes betroffene Spiel einmal frisch und einmal nach den anderen im Browser starten
+  # (Abstürze, riesige Seiten, CSS-Kollisionen zwischen Spielen), verteilt auf bis zu vier Läufer.
+  # Jeder Läufer baut die App selbst (ohne Klänge, ROM nur aus dem Zwischenspeicher) – schneller als ein Artefakt.
+  rauchtest:
+    name: Rauchtest im Browser (${{ matrix.teil }})
+    needs: umfang
+    if: needs.umfang.outputs.browser == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: ${{ fromJSON(needs.umfang.outputs.rauchtest_teile) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Abhängigkeiten installieren
+        run: pnpm install --frozen-lockfile
+
+      - name: Web-App bauen
+        run: pnpm build
+        env:
+          VITE_GAME_SERVER: ${{ vars.GAME_SERVER }}
+
+      - name: Browser für den Rauchtest installieren
+        run: pnpm exec playwright install chromium
+
+      - name: Rauchtest im Browser
+        run: |
+          ids=$(echo "$SPIELE" | tr ' ' '\n' | awk -v n="$TEILE" -v i="$TEIL" 'NF && (NR - 1) % n == i - 1')
+          echo "Spiele: $(echo $ids)"
+          node scripts/rauchtest.mjs $ids
+        env:
+          SPIELE: ${{ needs.umfang.outputs.spiele }}
+          TEIL: ${{ matrix.teil }}
+          TEILE: ${{ strategy.job-total }}
+
+  # Konsolen-Oberfläche (#607): Controller-Bedienung an einzelnen Stellen, der ganze Weg durch die Konsole,
+  # alle Reiter in vier Größen (#654) und Partien einer festen Auswahl aus jeder Rubrik (#677).
+  # Nur, wenn sich die Web-App oder ein von ihr genutztes gemeinsames Paket geändert hat.
+  konsole:
+    name: Konsolen-Proben (${{ matrix.probe }})
+    needs: umfang
+    if: needs.umfang.outputs.konsole == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        probe: [Menü, Partie]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Abhängigkeiten installieren
+        run: pnpm install --frozen-lockfile
+
+      - name: Web-App bauen
+        run: pnpm build
+        env:
+          VITE_GAME_SERVER: ${{ vars.GAME_SERVER }}
+
+      - name: Browser installieren
+        run: pnpm exec playwright install chromium
+
+      - name: Controller-, Konsolen- und Gesamtprobe
+        if: matrix.probe == 'Menü'
+        run: |
+          node scripts/controller-probe.mjs
+          node scripts/konsole-probe.mjs
+          node scripts/konsole-gesamtprobe.mjs
+
+      # Alle Spiele: --partie ohne --stichprobe.
+      - name: Konsolen-Gesamtprobe der Partie
+        if: matrix.probe == 'Partie'
+        run: node scripts/konsole-gesamtprobe.mjs --partie --stichprobe
+
   # Brett & Blatt 16 (#516): SNES-ROM bauen und im Prüf-Emulator gegen die Spielmodule der
-  # Web-App prüfen (Snes9x mit Speicherzugriff, bsnes für den Bildvergleich). Eigener Job ohne
-  # Einfluss auf die Veröffentlichung der Web-App; ROM und Bildschirmfotos liegen als Artefakt bereit.
+  # Web-App prüfen (Snes9x mit Speicherzugriff, bsnes für den Bildvergleich). Nur, wenn sich das ROM,
+  # die Engine oder die Regeln eines nachgebildeten Spiels ändern (dann nur diese über SNES_SPIELE).
+  # Ohne Einfluss auf die Veröffentlichung der Web-App; ROM und Bildschirmfotos liegen als Artefakt bereit.
   snes:
     name: SNES-ROM bauen und prüfen
+    needs: umfang
+    if: needs.umfang.outputs.snes == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -202,13 +384,22 @@ jobs:
       - name: Werkzeugkette bauen
         run: apps/snes/werkzeuge/werkzeugkette.sh | sed 's/^export //' >> "$GITHUB_ENV"
 
+      - name: ROM aus dem Zwischenspeicher
+        id: rom
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/snes/brett-und-blatt-16.sfc
+          key: snes-rom-${{ hashFiles('apps/snes/**', '!apps/snes/test/**', '!apps/snes/README.md') }}
+
       - name: ROM bauen
+        if: steps.rom.outputs.cache-hit != 'true'
         run: make -C apps/snes
 
       - name: ROM im Prüf-Emulator prüfen
         run: pnpm exec vitest run apps/snes --disable-console-intercept
         env:
           SNES_BILDER: ${{ github.workspace }}/snes-bilder
+          SNES_SPIELE: ${{ needs.umfang.outputs.snes_spiele }}
 
       - name: ROM und Bildschirmfotos bereitstellen
         if: always()
@@ -227,8 +418,11 @@ jobs:
   # schlägt der Schritt fehl und die Web-App bleibt auf dem alten Stand.
   deploy-server:
     name: Spieleserver auf Cloudflare veröffentlichen
-    needs: check
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    # Übersprungene Prüfungen (nicht betroffen oder schon im PR geprüft) halten nicht auf, fehlgeschlagene schon.
+    needs: [umfang, pruefen, bauen, rauchtest, konsole]
+    if: >-
+      always() && needs.umfang.outputs.veroeffentlichen == 'true' && needs.bauen.result == 'success'
+      && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-latest
     concurrency:
       group: cloudflare-worker
@@ -267,8 +461,8 @@ jobs:
   # aber die Web-App nicht. CLOUDFLARE_API_TOKEN braucht dafür „Cloudflare Pages: Edit“ (docs/vr.md).
   deploy-xr:
     name: VR-App auf Cloudflare veröffentlichen
-    needs: [check, deploy-server]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [bauen, deploy-server]
+    if: always() && needs.deploy-server.result == 'success'
     runs-on: ubuntu-latest
     env:
       HAS_KLAENGE: ${{ secrets.KLAENGE_DEPLOY_KEY != '' }}
@@ -319,8 +513,8 @@ jobs:
   # wenn der passende Spieleserver läuft.
   deploy:
     name: Veröffentlichen auf spiele.lipponer.de
-    needs: [check, deploy-server]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [bauen, deploy-server]
+    if: always() && needs.deploy-server.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       pages: write

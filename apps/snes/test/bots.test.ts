@@ -8,7 +8,7 @@ import { Rng } from '../../../packages/engine/src/random';
 import { AKTIV, Pruefmodus } from './pruefmodus';
 import { ALLE } from './spiele/alle';
 
-const nur = process.env.SNES_SPIELE?.split(',');
+const nur = process.env.SNES_SPIELE ? process.env.SNES_SPIELE.split(',') : undefined;
 const spiele = ALLE.filter((a) => !nur || nur.includes(a.id));
 const schluessel = (z: number[]) => z.join(',');
 
