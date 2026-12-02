@@ -92,7 +92,7 @@ describe('record-year: Regeln', () => {
     expect(state.phase).toBe('place');
   });
 
-  it('wer richtig dazwischenruft, bekommt das falsch gelegte Lied', () => {
+  it('wer mit seinem Einwurf richtig liegt, bekommt das falsch gelegte Lied', () => {
     let state = start(3);
     const title = state.current.card!.t;
     const wrong = gapFor(state, false);

@@ -22,7 +22,7 @@ export const meta: GameInfo = {
   howToPlay: [
     'Jede Person (oder jedes Team) beginnt mit einem Lied in der eigenen Reihe und mit Marken. Reihum läuft ein neues Lied.',
     'Wer dran ist, legt es in eine Lücke der eigenen Reihe. Stimmt die Stelle, bleibt das Lied liegen, sonst kommt es weg.',
-    'Vor dem Aufdecken dürfen die anderen für 1 Marke „Dazwischen!“ rufen und eine andere Lücke wählen. Liegt nur ihre Lücke richtig, bekommen sie das Lied.',
+    'Vor dem Aufdecken dürfen die anderen für 1 Marke „Einwurf!“ rufen und eine andere Lücke wählen. Liegt nur ihre Lücke richtig, bekommen sie das Lied.',
     'Wer dran ist, sagt Titel und Interpret laut. Bestätigen die anderen das, gibt es 1 Marke (höchstens 5).',
     'Marken: 1 zum Überspringen eines Lieds, 3 für ein Lied ohne Raten. Wer zuerst die Zielzahl in der Reihe hat, gewinnt.',
     'Profi: Ein Lied zählt nur mit richtig gesagtem Titel und Interpreten, Experte auch mit genauem Jahr. Marken gibt es dann nicht dazu.',

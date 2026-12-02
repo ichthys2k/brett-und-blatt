@@ -205,7 +205,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, humanSeats, audio 
   const name = partyName(view, party, seatNames);
   const has = (type: RecordMove['type']) => legalMoves.some((m) => m.type === type);
 
-  // Wer an diesem Gerät dazwischenrufen darf: je Partei ein Mensch.
+  // Wer an diesem Gerät einen Einwurf machen darf: je Partei ein Mensch.
   const here: Actor[] = humanSeats ?? (typeof viewer === 'number' ? [{ seat: viewer, legalMoves, onMove }] : []);
   const callers = view.phase === 'challenge' ? here.filter((actor, i) => actor.legalMoves.some((m) => m.type === 'pass') && here.findIndex((other) => view.parties[other.seat] === view.parties[actor.seat] && other.legalMoves.length > 0) === i) : [];
   const calling = callers.length === 1 ? callers[0]! : (callers.find((actor) => actor.seat === caller) ?? null);
@@ -253,7 +253,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, humanSeats, audio 
 
       {view.phase === 'challenge' && (
         <>
-          <p className="ry-title">Liegt das richtig? Wer eine andere Lücke für richtig hält, ruft „Dazwischen!“ (1 Marke).</p>
+          <p className="ry-title">Liegt das richtig? Wer eine andere Lücke für richtig hält, ruft „Einwurf!“ (1 Marke).</p>
           {callers.length > 1 && (
             <div className="ry-actions">
               {callers.map((actor) => (
@@ -268,11 +268,11 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, humanSeats, audio 
             <div className="ry-actions">
               {calling && gap !== null && (
                 <button type="button" className="bub-game-button bub-game-primary" onClick={() => calling.onMove({ type: 'call', gap })}>
-                  Dazwischen! {describeGap(line, gap)}
+                  Einwurf! {describeGap(line, gap)}
                 </button>
               )}
               <button type="button" className="bub-game-button" onClick={() => callers.forEach((actor) => actor.onMove({ type: 'pass' }))}>
-                Niemand ruft
+                Kein Einwurf
               </button>
             </div>
           ) : (
@@ -307,7 +307,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, humanSeats, audio 
           <Reveal card={view.current.card} />
           {view.outcome && (
             <p className="ry-title" aria-live="polite">
-              {view.outcome.winner === null ? 'Falsch gelegt – das Lied kommt weg.' : view.outcome.winner === party ? 'Das Lied bleibt in der Reihe.' : `Dazwischen getroffen: Das Lied geht an ${partyName(view, view.outcome.winner, seatNames)}.`}
+              {view.outcome.winner === null ? 'Falsch gelegt – das Lied kommt weg.' : view.outcome.winner === party ? 'Das Lied bleibt in der Reihe.' : `Der Einwurf trifft: Das Lied geht an ${partyName(view, view.outcome.winner, seatNames)}.`}
               {view.outcome.earned && ' +1 Marke für die Ansage.'}
             </p>
           )}

@@ -18,7 +18,7 @@ import { meta } from './meta';
 /*
  * Plattenjahr (#759, Zeitstrahl-Regeln seit #1104): Jede Partei (Person, Team oder alle gemeinsam)
  * baut eine eigene Reihe. Reihum läuft ein Lied; wer dran ist, legt es in eine Lücke der eigenen
- * Reihe. Andere dürfen dazwischenrufen, Titel und Interpret werden laut gesagt und bestätigt.
+ * Reihe. Andere dürfen einen Einwurf machen, Titel und Interpret werden laut gesagt und bestätigt.
  */
 
 /** Ein aufgedecktes Lied in einer Reihe. */
@@ -369,9 +369,9 @@ function describeMove(view: RecordView, move: RecordMove): string {
     case 'buy':
       return `Lied kaufen (${BUY_COST} Marken)`;
     case 'call':
-      return `Dazwischen! ${describeGap(line, move.gap)}`;
+      return `Einwurf! ${describeGap(line, move.gap)}`;
     case 'pass':
-      return 'Nicht dazwischenrufen';
+      return 'Kein Einwurf';
     case 'judge':
       return move.named ? `Gilt: ${namingTask(view.level)} richtig gesagt` : 'Gilt nicht';
     case 'next':
@@ -433,7 +433,7 @@ export function botMove(view: RecordView, seat: SeatId, level: BotLevel, rng: Rn
   }
 }
 
-/** Zeit zum Zuhören und Dazwischenrufen, bevor ein Bot handelt. */
+/** Zeit zum Zuhören und für einen Einwurf, bevor ein Bot handelt. */
 const PAUSE_MS: Record<RecordMove['type'], number> = { place: 6000, skip: 4000, buy: 2500, call: 7000, pass: 7000, judge: 2500, next: 5000 };
 
 export const gameModule: GameModule<RecordState, RecordMove, RecordView> = {

@@ -32,7 +32,7 @@ Auf Cornelius' Wunsch folgt Plattenjahr nicht mehr den Zeitband-Regeln, sondern 
 
 - **Eigene Reihe** je Person oder Team, Start mit einem offenen Lied. Spielarten: jede Reihe für sich, zwei Teams (nach Sitzordnung im Wechsel), gemeinsam (eine Reihe).
 - **Reihum:** Ein Lied läuft, wer dran ist, legt es in eine Lücke. Frage im Spiel: „Aus welchem Jahr stammt dieses Lied?“ (passt zu Erscheinungs- und Entstehungsjahr).
-- **„Dazwischen!“:** Vor dem Aufdecken dürfen andere Parteien für 1 Marke eine andere Lücke wählen (jede Lücke nur einmal, je Partei ein Ruf). Liegt nur der Ruf richtig, geht das Lied dorthin.
+- **„Einwurf!“** (Name von Cornelius gewählt): Vor dem Aufdecken dürfen andere Parteien für 1 Marke eine andere Lücke wählen (jede Lücke nur einmal, je Partei ein Ruf). Liegt nur der Ruf richtig, geht das Lied dorthin.
 - **Ansage:** Titel und Interpret werden laut gesagt, dann „Gilt“ oder „Gilt nicht“. Original: bringt 1 Marke (höchstens 5), auch bei falscher Lücke. Profi: nötig, um das Lied zu behalten oder zu bekommen. Experte: dazu das genaue Jahr.
 - **Marken:** Start Original 2, Profi 5, Experte 3, gemeinsam 5. 1 = überspringen, 3 = Lied kaufen (nur wenn man dran ist). In Profi und Experte gibt es keine neuen.
 - **Gemeinsam:** Ein verpasstes Lied kostet eine Marke; fehlt sie oder sind die Lieder aus, ist verloren.
