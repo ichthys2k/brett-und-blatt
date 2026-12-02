@@ -25,9 +25,11 @@ describe('Musik-Katalog', () => {
     expect(defaultPlaylist('gibt-es-nicht')).toBe('spielabend');
   });
 
-  it('spielt im Drachenspiel dessen Original-Soundtrack', () => {
+  it('spielt im Drachenspiel und in der Schatzleiter die eigene Playlist', () => {
     expect(defaultPlaylist('drachenspiel')).toBe('drachenspiel');
     expect(playlistTracks('drachenspiel').map((item) => item.id)).toEqual(['drachenspiel-soundtrack']);
+    expect(defaultPlaylist('treasure-ladder')).toBe('schatzleiter');
+    expect(playlistTracks('schatzleiter').map((item) => item.id)).toEqual(['the-final-question']);
   });
 
   it('spielt bei einer leeren Playlist alle Stücke', () => {

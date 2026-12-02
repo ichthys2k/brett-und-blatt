@@ -293,7 +293,11 @@ function Board({ view, legalMoves, onMove }: BoardProps<LadderState, LadderMove>
   );
 }
 
+/** Ab dieser Stufe (die 16.000-Taler-Frage) wechselt die Musik zu „The Last Tick“. */
+export const HIGH_MUSIC_STAGE = 10;
+
 export const gameUi: GameUi<LadderState, LadderMove> = {
+  musicVariant: (view) => (view.stage >= HIGH_MUSIC_STAGE ? 'high' : null),
   // Eigener Lernstoff (#793): Stapel wählen in Einrichtung und Lobby, Antworten an den Karteikasten.
   SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={LADDER_LEARN_MIN} />,
   learning: { report: learningReport },

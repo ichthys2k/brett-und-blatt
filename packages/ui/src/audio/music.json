@@ -7,7 +7,9 @@
     { "id": "drachenspiel", "title": "Drachenspiel", "mood": "abenteuerlich und heldenhaft", "games": ["drachenspiel"] },
     { "id": "narrenhof", "title": "Narrenhof", "mood": "verspielt und höfisch", "games": ["color-sorter"] },
     { "id": "patience", "title": "Patience", "mood": "gemütlich und verträumt", "games": ["solitaire"] },
-    { "id": "spielabend", "title": "Spielabend", "mood": "fröhlich und verspielt", "games": ["bible-quiz", "treasure-ladder", "hangman", "word-salad", "maexle", "battleship", "tic-tac-toe", "four-in-a-row", "ultimate-tic-tac-toe", "bingo", "dominoes", "color-and-shape", "ludo", "ligretto", "scrabble", "kniffel", "low-flight", "symbol-match", "wolves-sheep", "chinese-checkers", "turnip-patch", "whisper-wood", "mole-tunnels", "marketplace", "estimate", "majority", "timeline"] },
+    { "id": "schatzleiter", "title": "Schatzleiter", "mood": "spannend und feierlich", "games": ["treasure-ladder"] },
+    { "id": "schatzleiter-hoch", "title": "Schatzleiter – Hohe Stufen", "mood": "dramatisch und gespannt", "games": [], "variant": { "game": "treasure-ladder", "key": "high" } },
+    { "id": "spielabend", "title": "Spielabend", "mood": "fröhlich und verspielt", "games": ["bible-quiz", "hangman", "word-salad", "maexle", "battleship", "tic-tac-toe", "four-in-a-row", "ultimate-tic-tac-toe", "bingo", "dominoes", "color-and-shape", "ludo", "ligretto", "scrabble", "kniffel", "low-flight", "symbol-match", "wolves-sheep", "chinese-checkers", "turnip-patch", "whisper-wood", "mole-tunnels", "marketplace", "estimate", "majority", "timeline"] },
     { "id": "weihnachtsbaeckerei", "title": "Weihnachtsbäckerei", "mood": "festlich und gemütlich", "games": [], "season": "weihnacht" }
   ],
   "tracks": [
@@ -36,6 +38,8 @@
     { "id": "festmahl-im-rittersaal", "title": "Festmahl im Rittersaal", "file": "festmahl-im-rittersaal.mp3", "playlist": "narrenhof" },
     { "id": "vor-dem-thron", "title": "Vor dem Thron", "file": "vor-dem-thron.mp3", "playlist": "narrenhof" },
     { "id": "drachenspiel-soundtrack", "title": "Drachenspiel (Original Soundtrack)", "file": "drachenspiel-soundtrack.mp3", "playlist": "drachenspiel" },
+    { "id": "the-final-question", "title": "The Final Question", "file": "the-final-question.mp3", "playlist": "schatzleiter" },
+    { "id": "the-last-tick", "title": "The Last Tick", "file": "the-last-tick.mp3", "playlist": "schatzleiter-hoch" },
     { "id": "eins-dunkel-die-andere-seite", "title": "Die andere Seite", "file": "eins-dunkel-die-andere-seite.mp3", "playlist": "eins-dunkel" },
     { "id": "weihnacht-04-weihrauch-gold-und-myrrhe", "title": "Weihrauch, Gold und Myrrhe", "file": "weihnacht-04-weihrauch-gold-und-myrrhe.mp3", "playlist": "weihnachtsbaeckerei" },
     { "id": "weihnacht-05-hirten-auf-dem-feld", "title": "Hirten auf dem Feld", "file": "weihnacht-05-hirten-auf-dem-feld.mp3", "playlist": "weihnachtsbaeckerei" },
