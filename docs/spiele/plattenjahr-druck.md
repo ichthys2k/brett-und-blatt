@@ -34,6 +34,8 @@ Plattenjahr soll sich als Kartenspiel ausdrucken lassen: vorne ein QR-Code, hint
 
 **Umgesetzt (D2):** Seite `apps/web/src/screens/RecordScanner.tsx` (ohne Rahmen, nachgeladen, Stile `recordScanner.css`, Präfix `pjs-`), Route `recordScanner` in `router.ts` (`#/plattenjahr/scanner`, `#/plattenjahr/k/<Kennung>`), Kartenlinks in `packages/games/record-year/src/card-link.ts` (`cardPath`, `trackFromQr`; liest auch `open.spotify.com/track/…` und `spotify:track:…`). Ohne Spotify-Verbindung verweist die Seite auf die Einrichtung; das Gerät lässt sich dort auch wählen.
 
+**Umgesetzt (D3):** `packages/games/record-year/src/print.ts` (`layoutSheets`, `cardsHtml`, `testSheetHtml`; QR-Codes mit `uqr`, Fehlerkorrektur M), in der Einrichtung die Zeile „Karten drucken“ mit Versatz rechts/unten (±10 mm in 0,5-mm-Schritten, gespeichert in `bub-plattenjahr:druckversatz`), „Probeseite drucken“ und „N Karten drucken“. Die Probeseite trägt nummerierte Kreuze und die Anleitung zum Ausrichten. Drucken mit Größe 100 % (nicht „an Seite anpassen“). Ein Test liest jeden erzeugten QR-Code mit jsQR zurück.
+
 ## Zusatzbögen
 
 - **Spielanleitung (1 Seite):** Reihe, Einwurf, Ansage mit „Gilt“/„Gilt nicht“, Stufen, Startmarken. Aus denselben Texten wie die Kurzanleitung im Spiel (`src/meta.ts`), damit nichts auseinanderläuft.
@@ -45,7 +47,7 @@ Plattenjahr soll sich als Kartenspiel ausdrucken lassen: vorne ein QR-Code, hint
 | --- | --- |
 | **D1 Spotify Connect** ✅ 02.12. | Geräteauswahl in `apps/web/public/spotify/bruecke.js` (kann `devices` und `play` mit `device` schon) und in der Oberfläche; nützt auch dem Spiel am Bildschirm. |
 | **D2 Scanner** ✅ 02.12. | Routen, Kamera, Abspielen über Connect, ohne Titelanzeige. |
-| **D3 Kartendruck** | Reine, getestete Funktion für die Aufteilung auf Bögen (Spiegelung, Versatz), Druckfenster mit QR-Codes, Probeseite, Knopf unter „Jahre prüfen“. |
+| **D3 Kartendruck** ✅ 02.12. | Reine, getestete Funktion für die Aufteilung auf Bögen (Spiegelung, Versatz), Druckfenster mit QR-Codes, Probeseite, Knopf unter „Jahre prüfen“. |
 | **D4 Anleitung und Marken** | Die beiden Zusatzbögen. |
 | **D5 Prüfungen** | Test, der jeden erzeugten QR-Code mit `jsqr` zurückliest; Druckvorschau im Browser; `corepack pnpm check`. Probedruck und Spielen mit Spotify macht Cornelius. |
 

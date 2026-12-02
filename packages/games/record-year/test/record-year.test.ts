@@ -3,6 +3,9 @@ import { Rng } from '@brett-und-blatt/engine';
 import bridgeSource from '../../../../apps/web/public/spotify/bruecke.js?raw';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test, vi } from 'vitest';
+import jsQR from '../../../../apps/web/node_modules/jsqr';
+import { encode } from 'uqr';
+import { CARD_MM, cardsHtml, clampOffset, layoutSheets, MAX_OFFSET_MM, testSheetHtml } from '../src/print';
 import { chosenDevice, deviceChoices, saveDevice, showsTitle, type PlaybackDevice } from '../src/ui/devices';
 import { cardPath, DEMO_DECK, describeGap, trackFromQr, trackIdFromPath, editionYear, fitsGap, gameModule, parseDeck, serializeDeck, songKey, startTokens, withEditionYears, type DeckSong, type RecordMove, type RecordState } from '../src';
 
@@ -305,5 +308,79 @@ describe('record-year: Kartenlinks für Druck und Scanner (#1112, D2)', () => {
     expect(trackIdFromPath(id)).toBe(id);
     expect(trackIdFromPath('zu-kurz')).toBeNull();
     expect(trackIdFromPath(undefined)).toBeNull();
+  });
+});
+
+describe('record-year: Kartendruck (#1112, D3)', () => {
+  const songs: DeckSong[] = Array.from({ length: 14 }, (_, i) => ({ u: `spotify:track:${String(i).padStart(22, 'a')}`, t: `Lied <${i}>`, a: `Band & ${i}`, y: 1970 + i }));
+
+  it('verteilt 12 Karten je Bogen und spiegelt die Rückseite spaltenweise', () => {
+    const sheets = layoutSheets(songs);
+    expect(sheets.map((s) => s.front.length)).toEqual([12, 2]);
+    const [first] = sheets;
+    for (let i = 0; i < 12; i++) {
+      const front = first!.front[i]!;
+      const back = first!.back[i]!;
+      expect(back.number).toBe(front.number);
+      expect(back.y).toBe(front.y);
+      // Spiegelung an der Blattmitte (210 mm breit): linke Kante vorne + rechte Kante hinten = 210.
+      expect(front.x + back.x + CARD_MM).toBeCloseTo(210);
+    }
+    expect(sheets[1]!.front[0]!.number).toBe(13);
+  });
+
+  it('verschiebt nur die Rückseite und begrenzt den Versatz', () => {
+    const plain = layoutSheets(songs)[0]!;
+    const moved = layoutSheets(songs, { x: 1.5, y: -2 })[0]!;
+    expect(moved.front).toEqual(plain.front);
+    expect(moved.back[0]!.x - plain.back[0]!.x).toBeCloseTo(1.5);
+    expect(moved.back[0]!.y - plain.back[0]!.y).toBeCloseTo(-2);
+    expect(clampOffset(99)).toBe(MAX_OFFSET_MM);
+    expect(clampOffset(Number.NaN)).toBe(0);
+    expect(clampOffset(1.3)).toBe(1.5);
+  });
+
+  it('bleibt mit allen Karten auf dem A4-Blatt', () => {
+    for (const card of layoutSheets(songs, { x: MAX_OFFSET_MM, y: MAX_OFFSET_MM }).flatMap((s) => [...s.front, ...s.back])) {
+      expect(card.x).toBeGreaterThanOrEqual(0);
+      expect(card.y).toBeGreaterThanOrEqual(0);
+      expect(card.x + CARD_MM).toBeLessThanOrEqual(210);
+      expect(card.y + CARD_MM).toBeLessThanOrEqual(297);
+    }
+  });
+
+  it('schreibt QR-Codes mit Kartenlinks und maskiert Titel', () => {
+    const html = cardsHtml(songs, 'https://spiele.lipponer.de/');
+    expect(html.match(/<svg/g)).toHaveLength(14);
+    expect(html.match(/class="ry-page"/g)).toHaveLength(4);
+    expect(html).toContain('Lied &lt;3&gt;');
+    expect(html).toContain('Band &amp; 3');
+    expect(html).not.toContain('Lied <3>');
+    expect(html).toContain('>1973<');
+  });
+
+  it('jeder QR-Code führt zurück zu seinem Lied (mit jsQR gelesen wie im Scanner)', () => {
+    const base = 'https://spiele.lipponer.de/';
+    for (const song of songs.slice(0, 4)) {
+      const link = base + cardPath(song.u);
+      const { data, size } = encode(link, { ecc: 'M', border: 4 });
+      const scale = 4;
+      const width = size * scale;
+      const pixels = new Uint8ClampedArray(width * width * 4);
+      for (let y = 0; y < width; y++)
+        for (let x = 0; x < width; x++) {
+          const v = data[Math.floor(y / scale)]![Math.floor(x / scale)] ? 0 : 255;
+          pixels.set([v, v, v, 255], (y * width + x) * 4);
+        }
+      const read = jsQR(pixels, width, width);
+      expect(read?.data).toBe(link);
+      expect(trackFromQr(read!.data)).toBe(song.u);
+    }
+  });
+
+  it('Probeseite mit 12 Kreuzen je Seite', () => {
+    const html = testSheetHtml({ x: 2, y: 0 });
+    expect(html.match(/class="ry-cross"/g)).toHaveLength(24);
+    expect(html).toContain('Versatz rechts 2 mm');
   });
 });

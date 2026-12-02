@@ -67,7 +67,7 @@ Snes9x und bsnes dienen nur als Prüfwerkzeuge in der CI und werden nicht weiter
 
 ## uqr
 
-QR-Codes für Einladungen in Online-Räume (`apps/web`, `apps/xr`: Lobby-Fenster der VR-App). https://github.com/unjs/uqr
+QR-Codes für Einladungen in Online-Räume (`apps/web`, `apps/xr`: Lobby-Fenster der VR-App) und für die gedruckten Plattenjahr-Karten (`packages/games/record-year`, #1112). https://github.com/unjs/uqr
 
 ```
 MIT License
