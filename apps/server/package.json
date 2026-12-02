@@ -41,6 +41,7 @@
     "@brett-und-blatt/game-grafschaft": "workspace:*",
     "@brett-und-blatt/game-hangman": "workspace:*",
     "@brett-und-blatt/game-kniffel": "workspace:*",
+    "@brett-und-blatt/game-knowledge-wheel": "workspace:*",
     "@brett-und-blatt/game-ligretto": "workspace:*",
     "@brett-und-blatt/game-low-flight": "workspace:*",
     "@brett-und-blatt/game-ludo": "workspace:*",
