@@ -8,7 +8,7 @@ import { onSeasonSetting, seasonEventsEnabled, seasonMusicEnabled, setSeasonEven
 import { useSeasonEvent } from '../../lib/useSeasonEvent';
 
 /** Schalter für Goldene Brezel und Jahreszeiten-Events: gemeinsam für das Hamburgermenü und die Einstellungen von Brezelbach. */
-export function BrezelbachSettingsToggles() {
+export function BrezelbachSettingsToggles({ withSeasons = true }: { withSeasons?: boolean } = {}) {
   const seasonEvent = useSeasonEvent();
   const [, bump] = useState(0);
   useEffect(() => onSeasonSetting(() => bump((n) => n + 1)), []);
@@ -27,7 +27,7 @@ export function BrezelbachSettingsToggles() {
           }}
         />
       </KnsSection>
-      <KnsSection title="Brezelbach: Jahreszeiten-Events" hint="Zum 1. Advent beginnt die Weihnachtsbäckerei, zu Dreikönig endet sie.">
+      {withSeasons && <KnsSection title="Brezelbach: Jahreszeiten-Events" hint="Zum 1. Advent beginnt die Weihnachtsbäckerei, zu Dreikönig endet sie.">
         <KnsToggleRow label="Feste in Brezelbach feiern" hint={seasonEvent ? 'Gerade ist Weihnachtsbäckerei.' : 'Gerade läuft kein Fest.'} checked={seasonEventsEnabled()} onChange={(on) => setSeasonEventsEnabled(on)} />
         {FEST_IDS.map((id) => (
           <KnsToggleRow key={id} label={`${FESTIVALS[id].emoji} ${FESTIVALS[id].name} feiern`} hint={`${FESTIVALS[id].text} Aus: das Fest läuft nicht, Gefundenes bleibt.`} checked={festEnabled(id)} onChange={(on) => setFestEnabled(id, on)} />
@@ -35,7 +35,7 @@ export function BrezelbachSettingsToggles() {
         <KnsToggleRow label="Weihnachtsgeschichte erzählen" hint="Stall, Krippe, Hirten und Könige im Dorf. Aus: nur die weltliche Weihnachtsbäckerei." checked={storyEnabled()} onChange={(on) => setStoryEnabled(on)} />
         <KnsToggleRow label="Schnee über der ganzen Seite" hint="Leise fallende Flocken, Schneehaube und Eisblumen. Bei „weniger Bewegung“ liegt nur die ruhige Schneehaube." checked={snowEnabled()} onChange={(on) => setSnowEnabled(on)} />
         <KnsToggleRow label="Weihnachtsmusik auf dieser Seite" hint="Eigene Weihnachtslieder, nur hier und nur in der Saison. Lautstärke und „Musik aus“ stehen unter Optionen, Ton." checked={seasonMusicEnabled()} onChange={(on) => setSeasonMusicEnabled(on)} />
-      </KnsSection>
+      </KnsSection>}
     </>
   );
 }

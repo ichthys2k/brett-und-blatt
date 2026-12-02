@@ -43,7 +43,7 @@ export function QuickAccess({ onClose }: { onClose: () => void }) {
           onChange={(value) => setSoundSettings({ music: value / 100 })}
         />
       </KnsSection>
-      {brezelbach && <BrezelbachSettingsToggles />}
+      {brezelbach && <BrezelbachSettingsToggles withSeasons={false} />}
       <KnsSection>
         {running && <KnsLinkRow label={t('console.quick.resume')} href={paths.play} onClick={onClose} data-bub-autofocus="" />}
         <KnsLinkRow label={t('console.quick.pass')} href={paths.pass} value={profile?.name ?? t('console.quick.noPass')} onClick={onClose} />
