@@ -1,0 +1,54 @@
+/* Plattenjahr-Scanner (#1112): Vollbild ohne Konsolen-Rahmen, fürs Handy gedacht. */
+.pjs-page {
+  display: flex;
+  min-height: 100dvh;
+  max-width: 32rem;
+  margin: 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.5rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
+  text-align: center;
+}
+.pjs-title {
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+.pjs-text,
+.pjs-device {
+  font-size: 1.05rem;
+}
+.pjs-hint,
+.pjs-note {
+  color: var(--color-muted, inherit);
+  font-size: 0.95rem;
+}
+.pjs-link {
+  text-decoration: underline;
+  min-height: 44px;
+  padding: 0 0.25rem;
+}
+.pjs-video {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 1rem;
+  background: #000;
+}
+.pjs-status {
+  display: grid;
+  width: 100%;
+  min-height: 12rem;
+  place-items: center;
+  border-radius: 1rem;
+  background: var(--color-surface-2, rgb(0 0 0 / 0.06));
+  font-size: 2rem;
+  font-weight: 700;
+}
+.pjs-buttons,
+.pjs-choices {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 0.75rem;
+}

@@ -4,7 +4,7 @@ import bridgeSource from '../../../../apps/web/public/spotify/bruecke.js?raw';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test, vi } from 'vitest';
 import { chosenDevice, deviceChoices, saveDevice, showsTitle, type PlaybackDevice } from '../src/ui/devices';
-import { DEMO_DECK, describeGap, editionYear, fitsGap, gameModule, parseDeck, serializeDeck, songKey, startTokens, withEditionYears, type DeckSong, type RecordMove, type RecordState } from '../src';
+import { cardPath, DEMO_DECK, describeGap, trackFromQr, trackIdFromPath, editionYear, fitsGap, gameModule, parseDeck, serializeDeck, songKey, startTokens, withEditionYears, type DeckSong, type RecordMove, type RecordState } from '../src';
 
 const PLAYLIST: DeckSong[] = Array.from({ length: 30 }, (_, i) => ({ u: `spotify:track:${String(i).padStart(22, '0')}`, t: `Lied ${i}`, a: `Band ${i}`, y: 1960 + i * 2 }));
 
@@ -276,5 +276,34 @@ describe('record-year: Wiedergabe auf einem Spotify-Gerät (#1112, D1)', () => {
     const bridge = fakeBridge();
     expect((await bridge.send('pause', {})).ok).toBe(true);
     expect(bridge.calls).toEqual([]);
+  });
+});
+
+describe('record-year: Kartenlinks für Druck und Scanner (#1112, D2)', () => {
+  const id = 'A'.repeat(11) + 'b'.repeat(11);
+  const uri = `spotify:track:${id}`;
+
+  it('baut den Pfad einer Karte nur aus gültigen URIs', () => {
+    expect(cardPath(uri)).toBe(`#/plattenjahr/k/${id}`);
+    expect(cardPath('spotify:album:' + id)).toBeNull();
+    expect(cardPath('spotify:track:kurz')).toBeNull();
+  });
+
+  it('liest eigene Kartenlinks, Spotify-Links und URIs', () => {
+    expect(trackFromQr(`https://spiele.lipponer.de/#/plattenjahr/k/${id}`)).toBe(uri);
+    expect(trackFromQr(`http://127.0.0.1:5173/#/plattenjahr/k/${id}`)).toBe(uri);
+    expect(trackFromQr(`https://open.spotify.com/track/${id}?si=abc`)).toBe(uri);
+    expect(trackFromQr(`https://open.spotify.com/intl-de/track/${id}`)).toBe(uri);
+    expect(trackFromQr(` ${uri} `)).toBe(uri);
+  });
+
+  it('übergeht fremde und kaputte Codes', () => {
+    for (const raw of ['', 'https://spiele.lipponer.de/#/raum/ABCD', `https://example.org/track/${id}`, `#/plattenjahr/k/${id}x`, `https://open.spotify.com/album/${id}`, 'x'.repeat(400)]) expect(trackFromQr(raw)).toBeNull();
+  });
+
+  it('nimmt aus dem Routenpfad nur gültige Kennungen', () => {
+    expect(trackIdFromPath(id)).toBe(id);
+    expect(trackIdFromPath('zu-kurz')).toBeNull();
+    expect(trackIdFromPath(undefined)).toBeNull();
   });
 });

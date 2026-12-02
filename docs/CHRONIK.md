@@ -8,6 +8,8 @@ Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026
 
 ## Nachträge ab 12.11.2026
 
+**Plattenjahr: Scanner für gedruckte Karten (02.12.2026, #1112 D2):** unverlinkte Vollbildseite `#/plattenjahr/scanner` (`apps/web/src/screens/RecordScanner.tsx`, Route `recordScanner` ohne Rahmen in `ROUTES_WITHOUT_PLACE` und `tests/konsole-routen.test.ts`): Kamera liest den QR-Code (`startScan` mit `trackFromQr`), Spotify spielt an zufälliger Stelle auf dem gewählten Gerät, nie Titel oder Cover; Knöpfe Pause/Weiter, Nochmal, Nächste Karte, Geräteauswahl auf der Seite. Kartenlink `#/plattenjahr/k/<Kennung>` öffnet dieselbe Seite mit „Abspielen“. Kartenlinks in `packages/games/record-year/src/card-link.ts`, Tests in `record-year.test.ts` und `apps/web/test/plattenjahr-route.test.ts`.
+
 **Plattenjahr: Spotify Connect (02.12.2026, #1112 D1):** Einrichtung „Wiedergabe“ mit „Dieser Browser“ oder einem Spotify-Gerät (Lautsprecher, Fernseher, PC, Handy-App), „Spotify-Geräte suchen“ und Warnung bei Handy und Tablet; Logik und Speicher in `packages/games/record-year/src/ui/devices.ts`, Brücke `apps/web/public/spotify/bruecke.js` (`play`, `pause`, `resume` mit `device` über die Web API, verständliche Meldung bei unerreichbarem Gerät). Lautstärke nur im Browser. Voraussetzung für Scanner und Druckversion, Plan `docs/spiele/plattenjahr-druck.md`.
 
 **Plattenjahr: recherchierte Jahre eingebaut (02.12.2026, #1104):** `packages/games/record-year/src/edition1-years.ts` (nur Fingerabdrücke und Jahre), erzeugt mit `scripts/plattenjahr-jahre.mjs`.

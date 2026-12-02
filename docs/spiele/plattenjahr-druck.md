@@ -32,6 +32,8 @@ Plattenjahr soll sich als Kartenspiel ausdrucken lassen: vorne ein QR-Code, hint
   - Spotify-App auf demselben Handy: App und Sperrbildschirm zeigen den Titel, deshalb Hinweis „Handy umdrehen“.
 - Anmeldung am Handy einmal über die vorhandene PKCE-Anmeldung; Rückleit-Adressen sind schon eingerichtet.
 
+**Umgesetzt (D2):** Seite `apps/web/src/screens/RecordScanner.tsx` (ohne Rahmen, nachgeladen, Stile `recordScanner.css`, Präfix `pjs-`), Route `recordScanner` in `router.ts` (`#/plattenjahr/scanner`, `#/plattenjahr/k/<Kennung>`), Kartenlinks in `packages/games/record-year/src/card-link.ts` (`cardPath`, `trackFromQr`; liest auch `open.spotify.com/track/…` und `spotify:track:…`). Ohne Spotify-Verbindung verweist die Seite auf die Einrichtung; das Gerät lässt sich dort auch wählen.
+
 ## Zusatzbögen
 
 - **Spielanleitung (1 Seite):** Reihe, Einwurf, Ansage mit „Gilt“/„Gilt nicht“, Stufen, Startmarken. Aus denselben Texten wie die Kurzanleitung im Spiel (`src/meta.ts`), damit nichts auseinanderläuft.
@@ -42,7 +44,7 @@ Plattenjahr soll sich als Kartenspiel ausdrucken lassen: vorne ein QR-Code, hint
 | Schritt | Inhalt |
 | --- | --- |
 | **D1 Spotify Connect** ✅ 02.12. | Geräteauswahl in `apps/web/public/spotify/bruecke.js` (kann `devices` und `play` mit `device` schon) und in der Oberfläche; nützt auch dem Spiel am Bildschirm. |
-| **D2 Scanner** | Routen, Kamera, Abspielen über Connect, ohne Titelanzeige. |
+| **D2 Scanner** ✅ 02.12. | Routen, Kamera, Abspielen über Connect, ohne Titelanzeige. |
 | **D3 Kartendruck** | Reine, getestete Funktion für die Aufteilung auf Bögen (Spiegelung, Versatz), Druckfenster mit QR-Codes, Probeseite, Knopf unter „Jahre prüfen“. |
 | **D4 Anleitung und Marken** | Die beiden Zusatzbögen. |
 | **D5 Prüfungen** | Test, der jeden erzeugten QR-Code mit `jsqr` zurückliest; Druckvorschau im Browser; `corepack pnpm check`. Probedruck und Spielen mit Spotify macht Cornelius. |
