@@ -8,6 +8,8 @@ Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026
 
 ## Nachträge ab 12.11.2026
 
+**Plattenjahr: Druck gemischt (02.12.2026, #1112):** `cardsHtml` mischt die Karten vor jedem Druck (`shuffleForPrint` in `packages/games/record-year/src/print.ts`), damit Kartennummer und Platz auf dem Bogen nicht die Reihenfolge der Playlist verraten.
+
 **Plattenjahr: Anleitung und Marken zum Drucken (02.12.2026, #1112 D4):** `rulesAndTokensHtml` in `packages/games/record-year/src/print.ts` (Kurzanleitung aus `meta.ts`, Startmarken aus `startTokens`, QR-Code zum Scanner, 48 Marken), Knopf „Anleitung und Marken“ in der Einrichtung. Damit ist die Druckversion (#1112) vollständig; Plan `docs/spiele/plattenjahr-druck.md`.
 
 **Plattenjahr: Kartendruck (02.12.2026, #1112 D3):** In der Einrichtung „Karten drucken“: Bögen mit 12 Karten zu 6 × 6 cm (A4, Schnittmarken), vorne QR-Code mit Kartenlink und Nummer, hinten Jahr, Titel, Interpret, für den Duplex-Druck spaltenweise gespiegelt; Versatz der Rückseite und Probeseite mit Kreuzen. Code `packages/games/record-year/src/print.ts` (neue Abhängigkeit `uqr` 0.1.3 im Spiel), Druckfenster aus `src/ui/Setup.tsx`, Tests mit QR-Rücklesen über jsQR in `test/record-year.test.ts`.

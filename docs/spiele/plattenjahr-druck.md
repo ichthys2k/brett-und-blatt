@@ -21,6 +21,7 @@ Plattenjahr soll sich als Kartenspiel ausdrucken lassen: vorne ein QR-Code, hint
 - **Duplex:** Spalten der Rückseite gespiegelt (Wenden über die lange Kante). **Probeseite zum Ausrichten** mit Versatz-Regler in Millimetern, gespeichert am Gerät.
 - **QR-Inhalt:** `https://spiele.lipponer.de/#/plattenjahr/k/<Spotify-Kennung>`. Mit der normalen Handykamera gescannt, öffnet sich ebenfalls die Abspielseite statt Spotify.
 - Quelle: das in der Einrichtung geladene Deck mit Jahren nach dem bekannten Vorrang (eigene Korrektur, Edition 1, Albumjahr). Lieder mit Jahr 0 werden nicht gedruckt.
+- **Gemischt (02.12.2026, Cornelius):** Vor jedem Druck werden die Karten zufällig gemischt (`shuffleForPrint`), sonst verrieten Nummer und Platz auf dem Bogen die Reihenfolge der Playlist.
 - Druck über ein eigenes Fenster wie bei den Klassenkarten (`printChildCards` in `apps/web/src/lib/classPasses.ts`), QR-Codes mit `uqr` (schon im Projekt). Keine neue Fremdbibliothek.
 
 ## Scanner

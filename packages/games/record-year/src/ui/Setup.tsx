@@ -267,7 +267,7 @@ export function RecordYearSetup({ options, setOption }: { options: Record<string
           {deck && deck.length > 0 && (
             <KnsActionRow
               label="Karten drucken"
-              hint={`Liedkarten mit QR-Code für den beidseitigen Druck: ${deck.length} Karten auf ${Math.ceil(deck.length / PER_SHEET)} Bögen.`}
+              hint={`Liedkarten mit QR-Code für den beidseitigen Druck: ${deck.length} Karten auf ${Math.ceil(deck.length / PER_SHEET)} Bögen, bei jedem Druck neu gemischt.`}
               action={printing ? 'Zuklappen' : 'Öffnen'}
               onAction={() => setPrinting(!printing)}
             />
