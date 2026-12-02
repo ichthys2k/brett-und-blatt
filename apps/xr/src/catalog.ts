@@ -92,6 +92,7 @@ const ALL_GAMES: [id: string, name: string][] = [
   ['four-in-a-row', 'Vier in einer Reihe'],
   ['four-player-chess', 'Vierer-Schach'],
   ['who-am-i', 'Wer bin ich?'],
+  ['knowledge-wheel', 'Wissensrad'],
   ['wolves-sheep', 'Wölfe im Schafspelz'],
   ['word-salad', 'Wort-Salat'],
   ['scrabble', 'Wortgitter'],

@@ -336,6 +336,9 @@ importers:
       '@brett-und-blatt/game-kniffel':
         specifier: workspace:*
         version: link:../../packages/games/kniffel
+      '@brett-und-blatt/game-knowledge-wheel':
+        specifier: workspace:*
+        version: link:../../packages/games/knowledge-wheel
       '@brett-und-blatt/game-ligretto':
         specifier: workspace:*
         version: link:../../packages/games/ligretto
@@ -1699,7 +1702,7 @@ importers:
         version: 19.3.0
       vitest:
         specifier: ^4.0.18
-        version: 4.1.12(vite@8.3.5(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2))
+        version: 4.1.12(@opentelemetry/api@1.10.0)(vite@8.3.5(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2))
 
   packages/hof: {}
 
@@ -7888,7 +7891,7 @@ snapshots:
       jiti: 2.7.0
       terser: 5.51.2
 
-  vitest@4.1.12(vite@8.3.5(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)):
+  vitest@4.1.12(@opentelemetry/api@1.10.0)(vite@8.3.5(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)):
     dependencies:
       '@vitest/expect': 4.1.12
       '@vitest/mocker': 4.1.12(vite@8.3.5(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2))
@@ -7910,6 +7913,8 @@ snapshots:
       tinyrainbow: 3.2.0
       vite: 8.3.5(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)
       why-is-node-running: 2.3.0
+    optionalDependencies:
+      '@opentelemetry/api': 1.10.0
     transitivePeerDependencies:
       - msw
 

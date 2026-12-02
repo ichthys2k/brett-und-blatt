@@ -115,6 +115,12 @@ Aus Wikipedia, Regelseiten und Anleitungen verschiedener Ausgaben (Quellen unten
 - **Controller:** Nach dem Würfeln springt der Fokus auf das erste Ziel, bei einer Frage auf die erste Antwort, sonst auf den Würfel. `controller-audit`: `direct` mit 6 Drücken, eingetragen in `apps/web/src/lib/controllerGrades.json`.
 - **Bot-Porträt:** vorläufig die Eule des Bibelkenners, mit Namen „Rätselfreund“ (`apps/web/src/lib/botPortraits.ts`); ein eigenes Porträt folgt in W4.
 
+### Stand W4 (2.12.2026, #1107): aus dem Entwurf in die Bibliothek, online spielbar
+
+- **Freigabe:** `draft` entfällt (`packages/games/knowledge-wheel/src/meta.ts`), Zeitpunkt in `apps/web/src/lib/releaseDates.json` (Reiter „Neueste Spiele“), Eintrag im VR-Katalog (`apps/xr/src/catalog.ts`). Ab 8 Jahren, Klasse 3–7; der Standardkatalog ist das Fragen-Kompendium (`docs/spiele/fragen-kompendium.md`), Option „Klassenstufe“.
+- **Online:** `knowledgeWheel` in `onlineGames` (`apps/server/src/games.ts`) und als Abhängigkeit in `apps/server/package.json`. Den Fragenkatalog setzt `apps/server/src/kompendium.ts` beim Laden direkt (`setQuestionCatalog(parseQuestionCatalog(…))`, wie `bibelquiz.ts`), damit `setup` und der Bot im Raum dieselben Fragen kennen; die Web-App holt ihn weiter über `GET /kompendium/fragen`.
+- **Noch offen aus W4:** gemaltes Brett und Wappen (Gemini-Kosten, nur auf Cornelius' Wunsch), eigene Klänge (nur nach Auswahl), „Mitraten“, „Offen wie am Tisch“, eigenes Bot-Porträt (bis dahin die Eule des Bibelkenners).
+
 ## Entscheidungen (Cornelius, 23.11.2026)
 
 - **Name:** „Wissensrad“ (id `knowledge-wheel`, Präfix `wr-`).
