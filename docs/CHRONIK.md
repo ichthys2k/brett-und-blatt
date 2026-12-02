@@ -2,7 +2,7 @@
 
 Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026 standen diese Abschnitte in `CLAUDE.md`; sie sind unverändert hierher verschoben. `CLAUDE.md` enthält seitdem nur noch Regeln, Werkzeuge, Technik und Hinweise zum Rechnerwechsel.
 
-**Schatzleiter: eigener Soundtrack (2.12.2026):** Cornelius' Stück „The Final Question“ (Suno, 2:53, auf 128 kbit/s umkodiert) läuft als eigene Playlist `schatzleiter` („spannend und feierlich“) statt „Spielabend“ (`packages/ui/src/audio/music.json`, Test in `packages/ui/test/music.test.ts`). Die Datei liegt als `musik/the-final-question.mp3` im privaten Klang-Repo.
+**Schatzleiter: eigener Soundtrack (2.12.2026):** Cornelius' Stück „The Final Question“ (Suno, 2:53, auf 128 kbit/s umkodiert) läuft als eigene Playlist `schatzleiter` („spannend und feierlich“) statt „Spielabend“ (`packages/ui/src/audio/music.json`, Test in `packages/ui/test/music.test.ts`). Die Datei liegt als `musik/the-final-question.mp3` im privaten Klang-Repo. Ab der 16.000-Taler-Frage (Stufe 10) wechselt die Musik zu „The Last Tick“ (`musik/the-last-tick.mp3`, Playlist `schatzleiter-hoch` als Zustandsmusik über `GameUi.musicVariant` in `packages/games/treasure-ladder/src/ui/index.tsx`, Test `packages/games/treasure-ladder/test/musik.test.ts`).
 
 **Neuer Stand gehört hierher:** am Ende einer Aufgabe den passenden Abschnitt ergänzen oder einen neuen Absatz mit Datum und Issue-Nummer anlegen (dazu der Plan des Spiels unter `docs/spiele/`). Offene Aufgaben stehen nicht hier, sondern in den [GitHub Issues](https://github.com/ichthys2k/brett-und-blatt/issues).
 
