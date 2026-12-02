@@ -45,10 +45,6 @@
   border-radius: 0.6rem;
   background: color-mix(in srgb, currentColor 8%, transparent);
 }
-.ry-card[data-fresh] {
-  outline: 3px solid #d4a72c;
-  animation: ry-pop 400ms ease-out;
-}
 .ry-year {
   min-width: 3.2rem;
   font-variant-numeric: tabular-nums;
@@ -78,25 +74,57 @@
   background: color-mix(in srgb, #d4a72c 25%, transparent);
   font-weight: 700;
 }
-.ry-guess {
+.ry-board {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  padding: 0.25rem;
+  box-sizing: border-box;
+}
+.ry-turn {
+  margin: 0 0 0.5rem;
+  text-align: center;
+}
+.ry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+.ry-actions [aria-pressed='true'] {
+  outline: 3px solid #d4a72c;
+}
+.ry-mark {
+  display: inline-block;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  border: 2px solid #d4a72c;
+  background: color-mix(in srgb, #d4a72c 25%, transparent);
+  font-weight: 700;
+}
+.ry-others {
+  list-style: none;
+  max-width: 34rem;
+  margin: 1rem auto 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  max-width: 34rem;
-  margin: 0.75rem auto 0;
+  font-size: 0.9em;
 }
-.ry-guess input {
-  min-height: 44px;
-  padding: 0 0.75rem;
-  border-radius: 0.5rem;
-  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
-  background: transparent;
-  color: inherit;
-  font: inherit;
+.ry-others li {
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.6rem;
+  border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
 }
-.ry-send {
+.ry-others li[data-active] {
+  border-color: #d4a72c;
+}
+.ry-years {
   display: block;
-  margin: 0.75rem auto;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
 }
 .ry-reveal {
   margin: 0.5rem 0;
@@ -159,17 +187,4 @@
   background: transparent;
   color: inherit;
   font: inherit;
-}
-@keyframes ry-pop {
-  from {
-    transform: scale(0.94);
-  }
-  to {
-    transform: scale(1);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ry-card[data-fresh] {
-    animation: none;
-  }
 }

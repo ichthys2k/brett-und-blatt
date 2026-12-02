@@ -426,9 +426,9 @@
     "focusLost": 0,
     "grade": "direct",
     "left": 0,
-    "note": "Lücken und Festlegen sind Knöpfe; die Ansage tippt man über die Bildschirmtastatur (freiwillig).",
-    "presses": 0,
-    "textInput": true,
+    "note": "Lücken, Festlegen, Rufen und Bestätigen sind Knöpfe; die Ansage wird laut gesagt.",
+    "presses": 20,
+    "textInput": false,
     "unreachable": 0
   },
   "reversi": {

@@ -26,15 +26,19 @@ Cornelius möchte ein Lieder-Zeitstrahl-Spiel mit echter Musik aus seinem Spotif
 | Endpunkte im Entwicklermodus | **Vor Arbeitsbeginn prüfen:** Ob „eigene Playlists lesen“, `release_date` der Alben, Web Playback SDK und „Wiedergabe starten“ im Entwicklermodus 2026 noch uneingeschränkt gehen. Die Cloud-Sitzung vom 23.11. konnte developer.spotify.com nicht abrufen. | Fällt einer davon weg, ist der Plan hinfällig. |
 | Jugendschutz | Spotify-Konto und echte Liedtexte. | Nie für Klassen, nicht im Lernbereich, kein Übungslink. |
 
-## Spielidee
+## Spielidee (seit 02.12.2026, #1104)
 
-Die Regeln übernimmt Plattenjahr von Zeitband, nicht von Hitster:
+Auf Cornelius' Wunsch folgt Plattenjahr nicht mehr den Zeitband-Regeln, sondern den bekannten Regeln eines Musik-Zeitstrahl-Spiels. Spielprinzip übernommen; Name, Gestaltung und Texte sind eigene (kein fremder Spiel- oder Rufname, kein Rechtsrat).
 
-- **Ein gemeinsames Band** in der Tischmitte statt einer eigenen Reihe je Person.
-- **Alle legen gleichzeitig und verdeckt** eine Kerbe in eine Lücke des Bands, während das Lied läuft. Im Hot-Seat legen alle nacheinander mit Übergabe, bei Tisch-Bildschirm und Handy gleichzeitig.
-- **Wertung:** Die Lücke stimmt, dann gibt es Punkte. Enge Lücken zählen mehr als weite, wer früher festlegt, bekommt einen Zuschlag. Dazu ein Bonuspunkt, wenn man Titel oder Interpret richtig ansagt. Den bestätigen die anderen per Abstimmung (Baustein aus den Wortspielen).
-- **Auflösung:** Erst nach dem Festlegen erscheinen Cover, Titel, Interpret und Jahr. Die Karte rastet ins Band.
-- **Ende:** nach einer eingestellten Rundenzahl (10, 15, 20) oder wenn die Playlist leer ist.
+- **Eigene Reihe** je Person oder Team, Start mit einem offenen Lied. Spielarten: jede Reihe für sich, zwei Teams (nach Sitzordnung im Wechsel), gemeinsam (eine Reihe).
+- **Reihum:** Ein Lied läuft, wer dran ist, legt es in eine Lücke. Frage im Spiel: „Aus welchem Jahr stammt dieses Lied?“ (passt zu Erscheinungs- und Entstehungsjahr).
+- **„Dazwischen!“:** Vor dem Aufdecken dürfen andere Parteien für 1 Marke eine andere Lücke wählen (jede Lücke nur einmal, je Partei ein Ruf). Liegt nur der Ruf richtig, geht das Lied dorthin.
+- **Ansage:** Titel und Interpret werden laut gesagt, dann „Gilt“ oder „Gilt nicht“. Original: bringt 1 Marke (höchstens 5), auch bei falscher Lücke. Profi: nötig, um das Lied zu behalten oder zu bekommen. Experte: dazu das genaue Jahr.
+- **Marken:** Start Original 2, Profi 5, Experte 3, gemeinsam 5. 1 = überspringen, 3 = Lied kaufen (nur wenn man dran ist). In Profi und Experte gibt es keine neuen.
+- **Gemeinsam:** Ein verpasstes Lied kostet eine Marke; fehlt sie oder sind die Lieder aus, ist verloren.
+- **Ende:** Zielzahl in der Reihe (5, 10, 15; Standard 10). Ist der Stapel leer, gewinnt die längste Reihe, bei Gleichstand die mit mehr Marken.
+- **Probedeck:** Titel stehen offen, deshalb keine Ansage; es zählt nur die Lücke.
+- **Abweichungen vom Vorbild:** Kaufen nur im eigenen Zug; bestätigt wird am einen Gerät auf Zuruf.
 
 ## Ablauf mit Spotify
 
@@ -50,7 +54,7 @@ Die Regeln übernimmt Plattenjahr von Zeitband, nicht von Hitster:
 ## Umsetzung in Brett & Blatt
 
 - **Schalter `unlisted`** in `GameInfo` (`packages/engine`): `registry.ts` blendet aus wie bei `draft`, `findGame` findet das Spiel weiter. Rauchtest, Bildschirmfotos, Platz-Messung und Controller-Audit überspringen `unlisted` wie `draft`. Die Konsolen-Eignung bekommt trotzdem eine Zeile in `controllerGrades.json` (mit Steuerkreuz und A spielbar). Die Spielseite und `#/spiele` zeigen es nicht, die Sitemap ebenfalls nicht.
-- **Spielmodul `packages/games/record-year`:** 1 bis 8 Plätze, `modes: ['solo', 'hotseat']`, gleichzeitige Züge `placeMark` und `confirm`. Jahr, Titel und Interpret der laufenden Karte stehen erst nach der Auflösung in der Sicht. Die Sicht nennt vor der Auflösung nur eine neutrale Kartenkennung. Die Oberfläche des Gastgebers sucht dazu die Spotify-URI in ihrem selbst geladenen Deck und spielt sie ab, zeigt aber nichts davon an. `describeMove` mit Zugtexten, Bot „Ohrwurm“ mit Unschärfe je Stufe (wie der Zeitfuchs).
+- **Spielmodul `packages/games/record-year`** (Stand 23.11., Regeln ersetzt durch #1104): 1 bis 8 Plätze, `modes: ['solo', 'hotseat']`, gleichzeitige Züge `placeMark` und `confirm`. Jahr, Titel und Interpret der laufenden Karte stehen erst nach der Auflösung in der Sicht. Die Sicht nennt vor der Auflösung nur eine neutrale Kartenkennung. Die Oberfläche des Gastgebers sucht dazu die Spotify-URI in ihrem selbst geladenen Deck und spielt sie ab, zeigt aber nichts davon an. `describeMove` mit Zugtexten, Bot „Ohrwurm“ mit Unschärfe je Stufe (wie der Zeitfuchs).
 - **Tests:** `gameContractChecks` mit einem erfundenen Testdeck ohne Spotify, Regeltests für Wertung, gleiche Jahre und Ansage-Bonus. Prüfstand mit `PRUEFSTAND_SPIELE=record-year`.
 - **Spotify-Anbindung in eigener Datei** `packages/games/record-year/src/ui/spotify.ts`: PKCE-Anmeldung, Playlists, Prüfliste, Wiedergabe. Keine Fremdbibliothek. Das SDK lädt Spotify von `sdk.scdn.co`, das kommt in `THIRD_PARTY.md` als externer Dienst.
 - **CSP:** Die Hauptseite (`apps/web/csp.ts`) erlaubt nur eigene Skripte. Damit sie streng bleibt, läuft die Spotify-Wiedergabe in einer **eigenen Seite `spotify.html`** mit eigener CSP (`script-src https://sdk.scdn.co`, `connect-src https://api.spotify.com https://accounts.spotify.com`, `frame-src https://sdk.scdn.co`). Das Spiel spricht mit ihr per `postMessage` über ein unsichtbares iframe. Die Seite ist zugleich die OAuth-Rückleitung.
@@ -63,6 +67,13 @@ Die Regeln übernimmt Plattenjahr von Zeitband, nicht von Hitster:
 - **Abweichung:** Kein Zuschlag für frühes Festlegen – der Baustein `makeRoundGame` kennt keine Zeitpunkte.
 - **Offen:** Spotify Connect als Ersatz für Lautsprecher (Brücke kann schon `devices` und `play` mit `device`, die Oberfläche bietet es noch nicht an). Die Spotify-Schnittstellen sind nicht mit einem echten Konto geprüft – das muss Cornelius einmal am PC tun.
 - Spotify erlaubt im Entwicklermodus seit Februar 2026 höchstens **5** eingetragene Konten je App (nicht 25).
+
+## Umbau auf die neuen Regeln (02.12.2026, #1104)
+
+- ✅ `src/rules.ts` als eigenes reihum gespieltes Modul (nicht mehr `makeRoundGame`), `ruleVersion` 2, `privateViews: false`, Bot „Ohrwurm“ mit Bedenkpausen, damit Menschen zuerst rufen können.
+- ✅ Oberfläche mit eigener Reihe, Rufen, Bestätigen; getippte Ansage entfällt.
+- Jahre für die eigene Playlist: Korrekturdatei außerhalb des Repos, über „Jahre prüfen“ → „Korrekturen laden“.
+- Die Abschnitte „Entscheidungen“ zur Wertung (Band, Punkte, Ansage-Bonus) sind damit überholt.
 
 ## Fahrplan
 

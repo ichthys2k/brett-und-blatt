@@ -1,14 +1,16 @@
-import { RoundFrame, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { SeatId } from '@brett-und-blatt/engine';
+import type { BoardProps, GameUi } from '@brett-und-blatt/ui';
+import { useEffect, useRef, useState } from 'react';
 import { DEMO_DECK, parseDeck, type DeckSong } from '../deck';
-import { describeGap, type BandCard, type RecordMove, type RecordQuestion, type RecordState } from '../rules';
+import { activeParty, BUY_COST, describeGap, namingTask, type BandCard, type CurrentSong, type Phase, type RecordMove, type RecordView } from '../rules';
 import { RecordYearSetup } from './Setup';
 import { onSpotifyEvent, pause, play, resume, setVolume } from './spotify';
 import './styles.css';
 
 /*
- * Plattenjahr (#759). Die Lieder mit Spotify-URI kennt nur die Oberfläche dieses Geräts: Beim Start
- * liest `prepareOptions` das Deck aus der verborgenen Option; die Sicht nennt nur den Platz im Deck.
+ * Plattenjahr (#759, Zeitstrahl-Regeln seit #1104). Die Lieder mit Spotify-URI kennt nur die
+ * Oberfläche dieses Geräts: Beim Start liest `prepareOptions` das Deck aus der verborgenen Option;
+ * die Sicht nennt nur den Platz im Deck.
  */
 let activeDeck: DeckSong[] = DEMO_DECK;
 
@@ -24,9 +26,9 @@ let playingKey = '';
 let pauseTimer: ReturnType<typeof setTimeout> | null = null;
 const randomOffset = () => 30_000 + Math.floor(Math.random() * 30_000);
 
-function usePlayback(question: RecordQuestion, round: number, phase: RecordState['phase'], volume: number) {
-  const uri = activeDeck[question.song]?.u ?? '';
-  const key = `${round}:${question.song}:${uri}`;
+function usePlayback(current: CurrentSong, phase: Phase, volume: number) {
+  const uri = current.shown ? '' : (activeDeck[current.song]?.u ?? '');
+  const key = `${current.song}:${uri}`;
   const [status, setStatus] = useState<PlayStatus>(uri && playingKey === key ? 'playing' : 'idle');
   const [note, setNote] = useState('');
 
@@ -59,7 +61,7 @@ function usePlayback(question: RecordQuestion, round: number, phase: RecordState
   }, []);
 
   useEffect(() => {
-    if (uri && phase === 'answer' && playingKey !== key) start();
+    if (uri && (phase === 'place' || phase === 'challenge') && playingKey !== key) start();
     if (phase === 'finished' && uri) void pause().catch(() => undefined);
     // start hängt nur von uri und key ab.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -89,52 +91,15 @@ function usePlayback(question: RecordQuestion, round: number, phase: RecordState
   return { uri, status, note, toggle, restart: () => start() };
 }
 
-function Band({ band, selected, onSelect, added }: { band: BandCard[]; selected?: number | null; onSelect?: (gap: number) => void; added?: BandCard | null }) {
-  const cards = added ? [...band, added].sort((a, b) => a.y - b.y || (a === added ? 1 : b === added ? -1 : 0)) : band;
-  const gap = (index: number) =>
-    onSelect ? (
-      <li key={`gap-${index}`} className="ry-gap-slot">
-        <button type="button" className="ry-gap bub-game-button" aria-pressed={selected === index} aria-label={describeGap(band, index)} onClick={() => onSelect(index)}>
-          {selected === index ? '💿 hier' : '＋'}
-        </button>
-      </li>
-    ) : null;
-  return (
-    <ol className="ry-band" aria-label="Zeitband">
-      {gap(0)}
-      {cards.map((card, index) => (
-        <FragmentRow key={`${card.y}-${card.t}-${index}`} card={card} fresh={card === added}>
-          {gap(index + 1)}
-        </FragmentRow>
-      ))}
-    </ol>
-  );
-}
-
-function FragmentRow({ card, fresh, children }: { card: BandCard; fresh: boolean; children: ReactNode }) {
-  return (
-    <>
-      <li className="ry-card" data-fresh={fresh || undefined}>
-        <span className="ry-year">{card.y}</span>
-        <span className="ry-song">
-          <strong>{card.t}</strong>
-          {card.a && <span> · {card.a}</span>}
-        </span>
-      </li>
-      {children}
-    </>
-  );
-}
-
-function Player({ question, playback, missing }: { question: RecordQuestion; playback: ReturnType<typeof usePlayback>; missing: boolean }) {
-  if (question.shown) {
+function Player({ current, playback }: { current: CurrentSong; playback: ReturnType<typeof usePlayback> }) {
+  if (current.shown) {
     return (
       <p className="ry-player" data-demo="">
-        Probedeck ohne Musik: <strong>{question.shown.t}</strong> · {question.shown.a}
+        Probedeck ohne Musik: <strong>{current.shown.t}</strong> · {current.shown.a}
       </p>
     );
   }
-  if (missing) return <p className="ry-player">Dieses Lied kennt das Gerät nicht mehr (Seite neu geladen?). Bitte die Partie neu starten.</p>;
+  if (!playback.uri) return <p className="ry-player">Dieses Lied kennt das Gerät nicht mehr (Seite neu geladen?). Bitte die Partie neu starten.</p>;
   const label = { idle: 'Bereit', loading: 'Lied startet …', playing: '♪ Lied läuft', paused: 'Pause', blocked: 'Zum Abspielen einmal tippen', error: 'Spotify hakt' }[playback.status];
   return (
     <div className="ry-player">
@@ -152,74 +117,58 @@ function Player({ question, playback, missing }: { question: RecordQuestion; pla
   );
 }
 
-function Board({ view, legalMoves, onMove, viewer, seatNames, invite, audio }: BoardProps<RecordState, RecordMove>) {
-  const me = typeof viewer === 'number' ? viewer : null;
-  const question = view.questions[view.round]!;
-  const volume = audio ? (audio.muted ? 0 : audio.music || 0.8) : 0.8;
-  const playback = usePlayback(question, view.round, view.phase, volume);
-  const missing = question.shown === null && !playback.uri;
-  const [gap, setGap] = useState<number | null>(null);
-  const [guess, setGuess] = useState('');
-  const resetKey = `${view.round}:${String(viewer)}`;
-  const last = useRef(resetKey);
-  if (last.current !== resetKey) {
-    last.current = resetKey;
-    setGap(null);
-    setGuess('');
-  }
-  const canAnswer = view.phase === 'answer' && me !== null && !view.answered[me] && legalMoves.length > 0;
-  const mine = me === null ? null : (view.answers[me] ?? null);
+const tokenText = (n: number) => `${n} ${n === 1 ? 'Marke' : 'Marken'}`;
 
+/** Name einer Partei: die Person, das Team mit seinen Mitgliedern oder alle zusammen. */
+function partyName(view: RecordView, party: number, seatNames: string[]): string {
+  if (view.mode === 'coop' && view.seats > 1) return 'Alle gemeinsam';
+  const members = seatNames.slice(0, view.seats).filter((_, seat) => view.parties[seat] === party);
+  return view.mode === 'teams' && view.seats > 1 ? `Team ${party + 1} (${members.join(', ')})` : (members[0] ?? '');
+}
+
+interface LineProps {
+  line: BandCard[];
+  /** Lücken, die man jetzt antippen kann. */
+  open?: number[];
+  selected?: number | null;
+  onSelect?: (gap: number) => void;
+  /** Schon belegte Lücken mit Beschriftung. */
+  marks?: Map<number, string>;
+}
+
+function Line({ line, open = [], selected, onSelect, marks }: LineProps) {
+  const gap = (index: number) => {
+    const mark = marks?.get(index);
+    if (mark) {
+      return (
+        <li key={`gap-${index}`} className="ry-gap-slot">
+          <span className="ry-mark">{mark}</span>
+        </li>
+      );
+    }
+    if (!onSelect || !open.includes(index)) return null;
+    return (
+      <li key={`gap-${index}`} className="ry-gap-slot">
+        <button type="button" className="ry-gap bub-game-button" aria-pressed={selected === index} aria-label={describeGap(line, index)} onClick={() => onSelect(index)}>
+          {selected === index ? '💿 hier' : '＋'}
+        </button>
+      </li>
+    );
+  };
   return (
-    <RoundFrame
-      view={view}
-      seatNames={seatNames}
-      viewer={viewer}
-      title="💿 Plattenjahr"
-      invite={invite}
-      canNext={view.phase === 'reveal' && legalMoves.some((m) => m.type === 'next')}
-      onNext={() => onMove({ type: 'next' })}
-      wall={
-        <>
-          {view.phase === 'answer' ? <p className="ry-title">Wann kam dieses Lied heraus?</p> : <Reveal card={question.card} />}
-          <Band band={question.band} added={view.phase === 'answer' ? null : question.card} />
-        </>
-      }
-    >
-      <Player question={question} playback={playback} missing={missing} />
-      {canAnswer && (
-        <>
-          <p className="ry-title">Wohin gehört das Lied? Lücke wählen.</p>
-          <Band band={question.band} selected={gap} onSelect={setGap} />
-          {question.shown === null && (
-            <label className="ry-guess">
-              <span>Titel oder Interpret (1 Punkt extra, freiwillig)</span>
-              <input type="text" value={guess} maxLength={80} autoComplete="off" onChange={(event) => setGuess(event.target.value)} />
-            </label>
-          )}
-          <button type="button" className="ry-send bub-game-button bub-game-primary" disabled={gap === null} onClick={() => gap !== null && onMove({ type: 'answer', answer: { gap, guess: guess.trim() } })}>
-            {gap === null ? 'Erst eine Lücke wählen' : `Festlegen: ${describeGap(question.band, gap)}`}
-          </button>
-        </>
-      )}
-      {view.phase === 'answer' && !canAnswer && (
-        <>
-          <p className="ry-hint">Warte auf die anderen …</p>
-          <Band band={question.band} />
-        </>
-      )}
-      {view.phase !== 'answer' && (
-        <>
-          <Reveal card={question.card} />
-          {me !== null && (
-            <p className="ry-hint">
-              {mine ? describeGap(question.band, mine.gap) : 'Nichts gelegt'} · +{view.gained[me] ?? 0} Punkte
-            </p>
-          )}
-          <Band band={question.band} added={question.card} />
-        </>
-      )}
-    </RoundFrame>
+    <ol className="ry-band" aria-label="Zeitreihe">
+      {gap(0)}
+      {line.flatMap((card, index) => [
+        <li key={`card-${index}`} className="ry-card">
+          <span className="ry-year">{card.y}</span>
+          <span className="ry-song">
+            <strong>{card.t}</strong>
+            {card.a && <span> · {card.a}</span>}
+          </span>
+        </li>,
+        gap(index + 1),
+      ])}
+    </ol>
   );
 }
 
@@ -232,13 +181,168 @@ function Reveal({ card }: { card: BandCard | null }) {
   );
 }
 
-export const gameUi: GameUi<RecordState, RecordMove> = {
+interface Actor {
+  seat: SeatId;
+  legalMoves: RecordMove[];
+  onMove: (move: RecordMove) => void;
+}
+
+function Board({ view, legalMoves, onMove, viewer, seatNames, humanSeats, audio }: BoardProps<RecordView, RecordMove>) {
+  const volume = audio ? (audio.muted ? 0 : audio.music || 0.8) : 0.8;
+  const playback = usePlayback(view.current, view.phase, volume);
+  const [gap, setGap] = useState<number | null>(null);
+  const [caller, setCaller] = useState<SeatId | null>(null);
+  const resetKey = `${view.current.song}:${view.turn}:${view.phase}`;
+  const last = useRef(resetKey);
+  if (last.current !== resetKey) {
+    last.current = resetKey;
+    setGap(null);
+    setCaller(null);
+  }
+
+  const party = activeParty(view);
+  const line = view.lines[party]!;
+  const name = partyName(view, party, seatNames);
+  const has = (type: RecordMove['type']) => legalMoves.some((m) => m.type === type);
+
+  // Wer an diesem Gerät dazwischenrufen darf: je Partei ein Mensch.
+  const here: Actor[] = humanSeats ?? (typeof viewer === 'number' ? [{ seat: viewer, legalMoves, onMove }] : []);
+  const callers = view.phase === 'challenge' ? here.filter((actor, i) => actor.legalMoves.some((m) => m.type === 'pass') && here.findIndex((other) => view.parties[other.seat] === view.parties[actor.seat] && other.legalMoves.length > 0) === i) : [];
+  const calling = callers.length === 1 ? callers[0]! : (callers.find((actor) => actor.seat === caller) ?? null);
+
+  const marks = new Map<number, string>();
+  if (view.phase === 'challenge') {
+    marks.set(view.gap!, `💿 ${name}`);
+    for (const call of view.calls) marks.set(call.gap, `✋ ${partyName(view, view.parties[call.seat]!, seatNames)}`);
+  }
+  const freeFor = (actor: Actor) => actor.legalMoves.flatMap((m) => (m.type === 'call' ? [m.gap] : []));
+
+  return (
+    <div className="ry-board">
+      <p className="ry-turn">
+        <strong>{name}</strong> ist dran · {view.lines[party]!.length} von {view.target} Liedern · {tokenText(view.tokens[party]!)} · noch {view.left} im Stapel
+      </p>
+      <Player current={view.current} playback={playback} />
+
+      {view.phase === 'place' && (
+        <>
+          <p className="ry-title">Aus welchem Jahr stammt dieses Lied?</p>
+          {view.current.shown === null && <p className="ry-hint">{namingTask(view.level)} laut sagen – vor dem Aufdecken.</p>}
+          <Line line={line} open={has('place') ? [...line.keys(), line.length] : []} selected={gap} onSelect={setGap} />
+          {has('place') ? (
+            <div className="ry-actions">
+              <button type="button" className="bub-game-button bub-game-primary" disabled={gap === null} onClick={() => gap !== null && onMove({ type: 'place', gap })}>
+                {gap === null ? 'Erst eine Lücke wählen' : `Festlegen: ${describeGap(line, gap)}`}
+              </button>
+              {has('skip') && (
+                <button type="button" className="bub-game-button" onClick={() => onMove({ type: 'skip' })}>
+                  Überspringen (1 Marke)
+                </button>
+              )}
+              {has('buy') && (
+                <button type="button" className="bub-game-button" onClick={() => onMove({ type: 'buy' })}>
+                  Lied kaufen ({BUY_COST} Marken)
+                </button>
+              )}
+            </div>
+          ) : (
+            <p className="ry-hint">{name} überlegt …</p>
+          )}
+        </>
+      )}
+
+      {view.phase === 'challenge' && (
+        <>
+          <p className="ry-title">Liegt das richtig? Wer eine andere Lücke für richtig hält, ruft „Dazwischen!“ (1 Marke).</p>
+          {callers.length > 1 && (
+            <div className="ry-actions">
+              {callers.map((actor) => (
+                <button key={actor.seat} type="button" className="bub-game-button" aria-pressed={caller === actor.seat} disabled={freeFor(actor).length === 0} onClick={() => setCaller(actor.seat)}>
+                  ✋ {partyName(view, view.parties[actor.seat]!, seatNames)}
+                </button>
+              ))}
+            </div>
+          )}
+          <Line line={line} marks={marks} open={calling ? freeFor(calling) : []} selected={gap} onSelect={setGap} />
+          {callers.length > 0 ? (
+            <div className="ry-actions">
+              {calling && gap !== null && (
+                <button type="button" className="bub-game-button bub-game-primary" onClick={() => calling.onMove({ type: 'call', gap })}>
+                  Dazwischen! {describeGap(line, gap)}
+                </button>
+              )}
+              <button type="button" className="bub-game-button" onClick={() => callers.forEach((actor) => actor.onMove({ type: 'pass' }))}>
+                Niemand ruft
+              </button>
+            </div>
+          ) : (
+            <p className="ry-hint">Die anderen überlegen …</p>
+          )}
+        </>
+      )}
+
+      {view.phase === 'judge' && (
+        <>
+          <Reveal card={view.current.card} />
+          <p className="ry-title">
+            Hat {partyName(view, view.parties[view.judging!]!, seatNames)} {namingTask(view.level)} richtig gesagt?
+          </p>
+          {has('judge') ? (
+            <div className="ry-actions">
+              <button type="button" className="bub-game-button bub-game-primary" onClick={() => onMove({ type: 'judge', named: true })}>
+                Gilt
+              </button>
+              <button type="button" className="bub-game-button" onClick={() => onMove({ type: 'judge', named: false })}>
+                Gilt nicht
+              </button>
+            </div>
+          ) : (
+            <p className="ry-hint">Wird gerade bestätigt …</p>
+          )}
+        </>
+      )}
+
+      {(view.phase === 'reveal' || view.phase === 'finished') && (
+        <>
+          <Reveal card={view.current.card} />
+          {view.outcome && (
+            <p className="ry-title" aria-live="polite">
+              {view.outcome.winner === null ? 'Falsch gelegt – das Lied kommt weg.' : view.outcome.winner === party ? 'Das Lied bleibt in der Reihe.' : `Dazwischen getroffen: Das Lied geht an ${partyName(view, view.outcome.winner, seatNames)}.`}
+              {view.outcome.earned && ' +1 Marke für die Ansage.'}
+            </p>
+          )}
+          {has('next') && (
+            <div className="ry-actions">
+              <button type="button" className="bub-game-button bub-game-primary" onClick={() => onMove({ type: 'next' })}>
+                Weiter ▸
+              </button>
+            </div>
+          )}
+          <Line line={view.lines[view.outcome?.winner ?? party]!} />
+        </>
+      )}
+
+      {view.lines.length > 1 && (
+        <ul className="ry-others" aria-label="Alle Reihen">
+          {view.lines.map((cards, p) => (
+            <li key={p} data-active={p === party || undefined}>
+              <strong>{partyName(view, p, seatNames)}</strong> · {cards.length} {cards.length === 1 ? 'Lied' : 'Lieder'} · {tokenText(view.tokens[p]!)}
+              <span className="ry-years">{cards.map((card) => card.y).join(' · ')}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export const gameUi: GameUi<RecordView, RecordMove> = {
   Board,
   SetupExtra: RecordYearSetup,
   prepareOptions,
   SeatSymbol: ({ className = '' }) => <span className={className}>💿</span>,
   seatLabel: (seat) => `Platz ${seat + 1}`,
-  seatScore: (view, seat) => view.scores[seat] ?? 0,
-  seatDetail: (view, seat) => (view.phase === 'answer' && view.answered[seat] ? 'fertig' : null),
-  sounds: { answered: 'quiz-seite', revealed: 'quiz-aufloesung' },
+  seatScore: (view, seat) => view.lines[view.parties[seat]!]!.length,
+  seatDetail: (view, seat) => tokenText(view.tokens[view.parties[seat]!]!),
+  sounds: { placed: 'quiz-seite', called: 'quiz-seite', revealed: 'quiz-aufloesung' },
 };
