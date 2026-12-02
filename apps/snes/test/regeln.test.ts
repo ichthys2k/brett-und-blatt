@@ -13,7 +13,7 @@ import { AKTIV, KEIN, Pruefmodus, type Auszug } from './pruefmodus';
 import { ALLE } from './spiele/alle';
 import type { SpielAdapter } from './spiele/typen';
 
-const nur = process.env.SNES_SPIELE?.split(',');
+const nur = process.env.SNES_SPIELE ? process.env.SNES_SPIELE.split(',') : undefined;
 const spiele = ALLE.filter((a) => !nur || nur.includes(a.id));
 const schluessel = (z: number[]) => z.join(',');
 
