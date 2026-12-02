@@ -5,11 +5,7 @@ import { paths } from '../lib/router';
 
 /* Texte von Impressum und Datenschutz (#652), eine Quelle für die Konsole (`console/rest/ConsoleRest.tsx`); seit #696 hier statt in `screens/Legal.tsx`. */
 
-/**
- * Die vollständigen Anbieterangaben stehen an einer Stelle – im Impressum auf
- * lipponer.de. So stehen Anschrift und Telefonnummer nicht im öffentlichen
- * Quellcode, und Ableger dieses Projekts übernehmen sie nicht versehentlich.
- */
+/** Die Anbieterangaben stehen hier im Impressum und gleich im Impressum des Blogs auf lipponer.de (bei Änderungen beide nachziehen). */
 const IMPRESSUM_URL = 'https://lipponer.de/blog/impressum/';
 const SOURCE_URL = 'https://github.com/ichthys2k/brett-und-blatt';
 const GITHUB_PRIVACY_URL = 'https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement';
@@ -28,9 +24,39 @@ export function ImprintText() {
   return (
     <>
       <p>Brett &amp; Blatt ist ein privates, nicht-kommerzielles Open-Source-Projekt von Cornelius Lipponer aus Reutlingen.</p>
+      <h2>Angaben gemäß § 5 DDG</h2>
       <p>
-        Die Anbieterkennzeichnung nach § 5 DDG und die Angaben nach § 18 Abs. 2 MStV stehen im Impressum auf lipponer.de:{' '}
-        <ExternalLink href={IMPRESSUM_URL}>Zum vollständigen Impressum</ExternalLink>
+        Cornelius Lipponer
+        <br />
+        Söderblomstraße 21
+        <br />
+        72762 Reutlingen
+      </p>
+      <p>
+        <strong>Vertreten durch:</strong>
+        <br />
+        Cornelius Lipponer
+      </p>
+      <h2>Kontakt</h2>
+      <p>
+        Telefon: <a className="font-medium text-accent underline" href="tel:+4917670036452">0176-70036452</a>
+        <br />
+        E-Mail: <a className="font-medium text-accent underline" href="mailto:impressum@thecrazygerman.de">impressum@thecrazygerman.de</a>
+      </p>
+      <h2>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h2>
+      <p>
+        Cornelius Lipponer
+        <br />
+        Söderblomstraße 21
+        <br />
+        72762 Reutlingen
+      </p>
+      <h2>Verbraucherstreitbeilegung</h2>
+      <p>
+        Ich nehme nicht an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teil und bin dazu auch nicht verpflichtet.
+      </p>
+      <p>
+        Dieselben Angaben stehen im <ExternalLink href={IMPRESSUM_URL}>Impressum auf lipponer.de</ExternalLink>.
       </p>
       <h2>Quellcode und Lizenzen</h2>
       <p>
@@ -109,7 +135,7 @@ export function PrivacyText() {
 
       <h2>Verantwortlich</h2>
       <p>
-        Cornelius Lipponer, Reutlingen. Die vollständigen Kontaktdaten stehen im <ExternalLink href={IMPRESSUM_URL}>Impressum</ExternalLink>.
+        Cornelius Lipponer, Reutlingen. Anschrift und Kontaktdaten stehen im Impressum dieser Seite.
       </p>
 
       <h2>Bereitstellung der Seite durch GitHub Pages</h2>
