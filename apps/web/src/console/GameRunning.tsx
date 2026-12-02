@@ -3,6 +3,7 @@ import { KnsList, KnsListItem, KnsSection } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { openRoomSeatsText } from '../components/OpenRooms';
 import { t } from '../i18n';
+import { supportsOnline } from '../lib/gameCatalog';
 import { useMyRooms } from '../lib/myRooms';
 import { GAME_SERVER, useOpenRooms } from '../lib/online';
 import { paths } from '../lib/router';
@@ -58,5 +59,5 @@ export function GameRunning({ info }: { info: GameInfo }) {
       </KnsSection>
     );
   };
-  return GAME_SERVER && info.players.max >= 2 ? <OnlineRunning info={info}>{render}</OnlineRunning> : render([]);
+  return GAME_SERVER && supportsOnline(info) ? <OnlineRunning info={info}>{render}</OnlineRunning> : render([]);
 }
