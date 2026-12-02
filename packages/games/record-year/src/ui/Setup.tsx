@@ -2,7 +2,7 @@ import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsInfoRow, KnsSectio
 import { useEffect, useMemo, useState } from 'react';
 import { MAX_YEAR, MIN_YEAR, parseDeck, serializeDeck, DEMO_DECK, type DeckSong } from '../deck';
 import { editionYear, withEditionYears } from '../edition';
-import { cardsHtml, clampOffset, MAX_OFFSET_MM, PER_SHEET, testSheetHtml, type PrintOffset } from '../print';
+import { cardsHtml, clampOffset, MAX_OFFSET_MM, PER_SHEET, rulesAndTokensHtml, testSheetHtml, type PrintOffset } from '../print';
 import { chosenDevice, deviceChoices, saveDevice, showsTitle, type PlaybackDevice } from './devices';
 import { devices, hasToken, isClientId, logout, openLogin, playlistSongs, playlists, redirectUri, saveClientId, storedClientId, type SpotifyPlaylist } from './spotify';
 
@@ -289,6 +289,7 @@ export function RecordYearSetup({ options, setOption }: { options: Record<string
               </div>
               <div className="ry-review-tools">
                 <KnsButton onClick={() => print(testSheetHtml(offset))}>Probeseite drucken</KnsButton>
+                <KnsButton onClick={() => print(rulesAndTokensHtml(pageBase()))}>Anleitung und Marken</KnsButton>
                 <KnsButton variant="primary" onClick={() => print(cardsHtml(deck, pageBase(), offset))}>
                   {deck.length} Karten drucken
                 </KnsButton>

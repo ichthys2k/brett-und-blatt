@@ -1,6 +1,8 @@
 import { renderSVG } from 'uqr';
-import { cardPath } from './card-link';
+import { cardPath, SCANNER_PATH } from './card-link';
 import type { DeckSong } from './deck';
+import { meta } from './meta';
+import { BUY_COST, MAX_TOKENS, startTokens, type Level } from './rules';
 
 /*
  * Druckversion von Plattenjahr (#1112, D3): Bögen mit Liedkarten für den beidseitigen Druck (Duplex).
@@ -133,4 +135,47 @@ export function testSheetHtml(offset: PrintOffset = { x: 0, y: 0 }): string {
     hint(6, `Rückseite, Versatz rechts ${clampOffset(offset.x)} mm, unten ${clampOffset(offset.y)} mm. Auf dieser Seite gemessen: Liegen die Kreuze hier weiter rechts als die durchscheinenden, den Wert für rechts um den Abstand verkleinern (weiter links: vergrößern). Ebenso für unten. Die Nummern müssen übereinanderliegen; sonst im Druckdialog „Wenden über die lange Kante“ wählen.`) +
     sheet!.back.map(card).join('');
   return documentHtml('Plattenjahr – Probeseite', `<section class="ry-page ry-test">${front}</section><section class="ry-page ry-test">${back}</section>`);
+}
+
+// ---------- Zusatzbögen (D4): Spielanleitung und Marken ----------
+
+/** Anzahl Marken auf dem Markenbogen: 8 Plätze mit je höchstens 5 Marken, dazu Reserve. */
+export const TOKEN_COUNT = 48;
+const TOKEN_MM = 24;
+const TOKEN_COLS = 6;
+
+/** Spielanleitung für den Tisch (aus derselben Kurzanleitung wie im Spiel) und ein Bogen Marken, einseitig zu drucken. */
+export function rulesAndTokensHtml(base: string): string {
+  const scanner = base + SCANNER_PATH;
+  const qr = renderSVG(scanner, { border: 2, ecc: 'M', whiteColor: '#ffffff', blackColor: '#000000' });
+  const levels: [Level, string][] = [
+    ['original', 'Original'],
+    ['pro', 'Profi'],
+    ['expert', 'Experte'],
+  ];
+  const tokenRows = levels.map(([level, name]) => `<tr><td>${name}</td><td>${startTokens('single', level)}</td><td>${startTokens('coop', level)}</td></tr>`).join('');
+  const steps = meta.howToPlay.map((line) => `<li>${escape(line)}</li>`).join('');
+  const rules = `<section class="ry-page ry-rules">
+<h1>Plattenjahr</h1><p class="ry-lead">Lieder hören und in die richtige Reihenfolge legen: Aus welchem Jahr stammt dieses Lied?</p>
+<div class="ry-cols"><div>
+<h2>Ihr braucht</h2><ul><li>die gedruckten Liedkarten, gemischt, QR-Seite nach oben</li><li>ein Handy mit dem Scanner (QR-Code rechts) und ein Spotify-Premium-Konto</li><li>Marken vom Markenbogen</li></ul>
+<h2>Vorbereitung</h2><ul><li>Jede Person (oder jedes Team) zieht eine Karte und legt sie mit dem Jahr nach oben vor sich: der Anfang der eigenen Reihe.</li><li>Startmarken je Stufe (siehe Tabelle). Mehr als ${MAX_TOKENS} Marken hat niemand.</li><li>Ziel vorher festlegen: 5, 10 oder 15 Lieder in der Reihe (gewohnt sind 10).</li></ul>
+</div><div class="ry-scan">${qr}<p>Scanner: Karte vor die Kamera halten, das Lied läuft – ohne Titel.</p></div></div>
+<h2>Ablauf</h2><ol>${steps}</ol>
+<h2>Am Tisch</h2><ul><li>Wer dran ist, scannt die oberste Karte, ohne die Rückseite anzusehen. Erst nach dem Legen (und den Einwürfen) wird sie umgedreht.</li><li>Kaufen: ${BUY_COST} Marken für ein Lied, das man ohne Raten richtig in die Reihe legt – nur wenn man selbst dran ist.</li><li>Zwei Teams spielen nach Sitzordnung im Wechsel. Gemeinsam: eine Reihe für alle; ein verpasstes Lied kostet eine Marke, ohne Marke ist das Spiel verloren.</li><li>Ist der Stapel leer, gewinnt die längste Reihe, bei Gleichstand die mit mehr Marken.</li></ul>
+<table class="ry-table"><tr><th>Stufe</th><th>Startmarken</th><th>gemeinsam</th></tr>${tokenRows}</table>
+<p class="ry-foot">Brett &amp; Blatt · spiele.lipponer.de · Plattenjahr ist ein freies Spiel (AGPL-3.0, Inhalte CC BY-SA 4.0).</p></section>`;
+  const tokens = Array.from({ length: TOKEN_COUNT }, (_, i) => {
+    const x = (PAGE_W - TOKEN_COLS * TOKEN_MM) / 2 + (i % TOKEN_COLS) * TOKEN_MM;
+    const y = 20 + Math.floor(i / TOKEN_COLS) * (TOKEN_MM + 6);
+    return `<div class="ry-token" style="${at(x + 1, y)}"><span>♪</span></div>`;
+  }).join('');
+  const tokenPage = `<section class="ry-page"><p class="ry-hint" style="top:8mm">Marken für Plattenjahr: ausschneiden, am besten auf dickes Papier drucken.</p>${tokens}</section>`;
+  return documentHtml('Plattenjahr – Anleitung und Marken', rules + tokenPage).replace(
+    '</style>',
+    `.ry-rules{padding:14mm 16mm;font-size:9.5pt;line-height:1.35}.ry-rules h1{font-size:22pt}.ry-rules h2{font-size:11.5pt;margin:4mm 0 1.5mm}.ry-rules ul,.ry-rules ol{padding-left:5mm}.ry-rules li{margin-bottom:1mm}
+.ry-lead{font-size:10.5pt;margin-top:1mm}.ry-cols{display:grid;grid-template-columns:1fr 40mm;gap:6mm;align-items:start}.ry-scan{text-align:center;font-size:8pt}.ry-scan svg{width:36mm;height:36mm}
+.ry-table{border-collapse:collapse;margin-top:3mm}.ry-table td,.ry-table th{border:.2mm solid #000;padding:1mm 3mm;text-align:left}.ry-foot{position:absolute;bottom:10mm;left:16mm;right:16mm;font-size:7pt;color:#444}
+.ry-token{position:absolute;width:${TOKEN_MM - 2}mm;height:${TOKEN_MM - 2}mm;border:.3mm solid #000;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 3mm #fff,inset 0 0 0 3.3mm #000}.ry-token span{font-size:14pt}</style>`,
+  );
 }

@@ -5,7 +5,7 @@ import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test, vi } from 'vitest';
 import jsQR from '../../../../apps/web/node_modules/jsqr';
 import { encode } from 'uqr';
-import { CARD_MM, cardsHtml, clampOffset, layoutSheets, MAX_OFFSET_MM, testSheetHtml } from '../src/print';
+import { CARD_MM, cardsHtml, clampOffset, layoutSheets, MAX_OFFSET_MM, rulesAndTokensHtml, testSheetHtml, TOKEN_COUNT } from '../src/print';
 import { chosenDevice, deviceChoices, saveDevice, showsTitle, type PlaybackDevice } from '../src/ui/devices';
 import { cardPath, DEMO_DECK, describeGap, trackFromQr, trackIdFromPath, editionYear, fitsGap, gameModule, parseDeck, serializeDeck, songKey, startTokens, withEditionYears, type DeckSong, type RecordMove, type RecordState } from '../src';
 
@@ -382,5 +382,23 @@ describe('record-year: Kartendruck (#1112, D3)', () => {
     const html = testSheetHtml({ x: 2, y: 0 });
     expect(html.match(/class="ry-cross"/g)).toHaveLength(24);
     expect(html).toContain('Versatz rechts 2 mm');
+  });
+});
+
+describe('record-year: Anleitung und Marken (#1112, D4)', () => {
+  const html = rulesAndTokensHtml('https://spiele.lipponer.de/');
+
+  it('enthält die ganze Kurzanleitung aus dem Spiel', () => {
+    for (const line of gameModule.info.howToPlay) expect(html).toContain(line.replace(/&/g, '&amp;'));
+  });
+
+  it('nennt die Startmarken je Stufe wie die Regeln', () => {
+    for (const level of ['original', 'pro', 'expert'] as const) expect(html).toContain(`<td>${startTokens('single', level)}</td><td>${startTokens('coop', level)}</td>`);
+  });
+
+  it('führt per QR-Code zum Scanner und hat genug Marken für 8 Plätze', () => {
+    expect(html.match(/<svg/g)).toHaveLength(1);
+    expect(html.match(/class="ry-token"/g)).toHaveLength(TOKEN_COUNT);
+    expect(TOKEN_COUNT).toBeGreaterThanOrEqual(8 * 5);
   });
 });

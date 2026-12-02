@@ -1,6 +1,6 @@
 # Plan: Plattenjahr zum Ausdrucken – QR-Karten und Scanner
 
-Dez 2, 2026 · Idee, Plan steht · [Issue #1112](https://github.com/ichthys2k/brett-und-blatt/issues/1112) · gehört zu [Plattenjahr](plattenjahr-privat.md) (#759, #1104)
+Dez 2, 2026 · Umgesetzt (D1–D5), in Prüfung · [Issue #1112](https://github.com/ichthys2k/brett-und-blatt/issues/1112) · gehört zu [Plattenjahr](plattenjahr-privat.md) (#759, #1104)
 
 ## Kurzfassung
 
@@ -41,6 +41,8 @@ Plattenjahr soll sich als Kartenspiel ausdrucken lassen: vorne ein QR-Code, hint
 - **Spielanleitung (1 Seite):** Reihe, Einwurf, Ansage mit „Gilt“/„Gilt nicht“, Stufen, Startmarken. Aus denselben Texten wie die Kurzanleitung im Spiel (`src/meta.ts`), damit nichts auseinanderläuft.
 - **Marken:** runde Spielmarken zum Ausschneiden, genug für 8 Personen in der Stufe Profi (5 je Person).
 
+**Umgesetzt (D4):** `rulesAndTokensHtml` in `src/print.ts`, Knopf „Anleitung und Marken“ unter „Karten drucken“. Anleitung (eine Seite) mit Kurzanleitung aus `src/meta.ts`, Tischregeln, Startmarken-Tabelle aus `startTokens` und QR-Code zum Scanner; Markenbogen mit 48 runden Marken (24 mm). Einseitig drucken.
+
 ## Schritte
 
 | Schritt | Inhalt |
@@ -48,8 +50,8 @@ Plattenjahr soll sich als Kartenspiel ausdrucken lassen: vorne ein QR-Code, hint
 | **D1 Spotify Connect** ✅ 02.12. | Geräteauswahl in `apps/web/public/spotify/bruecke.js` (kann `devices` und `play` mit `device` schon) und in der Oberfläche; nützt auch dem Spiel am Bildschirm. |
 | **D2 Scanner** ✅ 02.12. | Routen, Kamera, Abspielen über Connect, ohne Titelanzeige. |
 | **D3 Kartendruck** ✅ 02.12. | Reine, getestete Funktion für die Aufteilung auf Bögen (Spiegelung, Versatz), Druckfenster mit QR-Codes, Probeseite, Knopf unter „Jahre prüfen“. |
-| **D4 Anleitung und Marken** | Die beiden Zusatzbögen. |
-| **D5 Prüfungen** | Test, der jeden erzeugten QR-Code mit `jsqr` zurückliest; Druckvorschau im Browser; `corepack pnpm check`. Probedruck und Spielen mit Spotify macht Cornelius. |
+| **D4 Anleitung und Marken** ✅ 02.12. | Die beiden Zusatzbögen. |
+| **D5 Prüfungen** ✅ 02.12. | Test, der jeden erzeugten QR-Code mit `jsqr` zurückliest; Druckvorschau im Browser; `corepack pnpm check`. Probedruck und Spielen mit Spotify macht Cornelius. |
 
 ## Was bleibt
 
