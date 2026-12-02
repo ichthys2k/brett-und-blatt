@@ -77,6 +77,8 @@ Auf Cornelius' Wunsch folgt Plattenjahr nicht mehr den Zeitband-Regeln, sondern 
 
 **Recherchierte Jahre im Code (02.12.2026, Cornelius' Wunsch):** Die Jahre von Edition 1 stehen in `src/edition1-years.ts`, je Lied nur als Fingerabdruck der Spotify-URI (`src/song-key.ts`) mit Jahr – weiterhin keine lesbare Liedliste im Repo. Vorrang: eigene Korrektur am Gerät, dann Edition 1, dann Albumjahr. Neu erzeugen nach Änderungen an der Tabelle (außerhalb des Repos): `node scripts/plattenjahr-jahre.mjs <hitster-edition1-jahre.csv>`.
 
+**Druckversion (02.12.2026, Idee):** QR-Karten zum Ausdrucken und ein Scanner am Handy, Plan [`plattenjahr-druck.md`](plattenjahr-druck.md), [Issue #1112](https://github.com/ichthys2k/brett-und-blatt/issues/1112).
+
 ## Fahrplan
 
 1. **Vorab:** Endpunkte im Entwicklermodus 2026 prüfen (Tabelle oben). Eine Spotify-App für Cornelius anlegen und das eigene Konto eintragen.

@@ -54,7 +54,7 @@ Ablauf in [`klaenge-alle-spiele.md`](klaenge-alle-spiele.md), Werkzeuge im priva
 
 - **W-024** Discord: zurückgestellt in [Issue #54](https://github.com/ichthys2k/brett-und-blatt/issues/54); [`discord.md`](discord.md). Wichtig: Discord in Deutschland erst ab 16, also nie für Schulklassen.
 - **W-040** Zeitband (eigenes Zeitstrahl-Spiel statt Hitster): zurückgestellt in [Issue #58](https://github.com/ichthys2k/brett-und-blatt/issues/58); [`zeitband.md`](zeitband.md). Keine echten Hits, kein Spotify.
-- **Plattenjahr** (privat, unverlinkt, Musik aus eigenen Spotify-Playlists): Idee, Plan [`plattenjahr-privat.md`](plattenjahr-privat.md); [Issue #759](https://github.com/ichthys2k/brett-und-blatt/issues/759); umgesetzt bis auf Spotify Connect, in Prüfung.
+- **Plattenjahr** (privat, unverlinkt, Musik aus eigenen Spotify-Playlists): Idee, Plan [`plattenjahr-privat.md`](plattenjahr-privat.md); [Issue #759](https://github.com/ichthys2k/brett-und-blatt/issues/759); umgesetzt bis auf Spotify Connect, in Prüfung. **Druckversion** mit QR-Karten und Scanner: Idee, Plan [`plattenjahr-druck.md`](plattenjahr-druck.md), [Issue #1112](https://github.com/ichthys2k/brett-und-blatt/issues/1112).
 
 ## Weitere Unterlagen
 
