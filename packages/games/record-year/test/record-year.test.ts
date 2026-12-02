@@ -5,7 +5,7 @@ import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test, vi } from 'vitest';
 import jsQR from '../../../../apps/web/node_modules/jsqr';
 import { encode } from 'uqr';
-import { CARD_MM, cardsHtml, clampOffset, layoutSheets, MAX_OFFSET_MM, rulesAndTokensHtml, testSheetHtml, TOKEN_COUNT } from '../src/print';
+import { CARD_MM, cardsHtml, cardsHtmlInOrder, clampOffset, shuffleForPrint, layoutSheets, MAX_OFFSET_MM, rulesAndTokensHtml, testSheetHtml, TOKEN_COUNT } from '../src/print';
 import { chosenDevice, deviceChoices, saveDevice, showsTitle, type PlaybackDevice } from '../src/ui/devices';
 import { cardPath, DEMO_DECK, describeGap, trackFromQr, trackIdFromPath, editionYear, fitsGap, gameModule, parseDeck, serializeDeck, songKey, startTokens, withEditionYears, type DeckSong, type RecordMove, type RecordState } from '../src';
 
@@ -350,7 +350,7 @@ describe('record-year: Kartendruck (#1112, D3)', () => {
   });
 
   it('schreibt QR-Codes mit Kartenlinks und maskiert Titel', () => {
-    const html = cardsHtml(songs, 'https://spiele.lipponer.de/');
+    const html = cardsHtmlInOrder(songs, 'https://spiele.lipponer.de/');
     expect(html.match(/<svg/g)).toHaveLength(14);
     expect(html.match(/class="ry-page"/g)).toHaveLength(4);
     expect(html).toContain('Lied &lt;3&gt;');
@@ -400,5 +400,25 @@ describe('record-year: Anleitung und Marken (#1112, D4)', () => {
     expect(html.match(/<svg/g)).toHaveLength(1);
     expect(html.match(/class="ry-token"/g)).toHaveLength(TOKEN_COUNT);
     expect(TOKEN_COUNT).toBeGreaterThanOrEqual(8 * 5);
+  });
+});
+
+describe('record-year: Druck gemischt (#1112)', () => {
+  const songs: DeckSong[] = Array.from({ length: 40 }, (_, i) => ({ u: `spotify:track:${String(i).padStart(22, 'a')}`, t: `Lied ${i}`, a: `Band ${i}`, y: 1960 + i }));
+
+  it('mischt ohne Lieder zu verlieren oder zu doppeln', () => {
+    let seed = 7;
+    const mixed = shuffleForPrint(songs, () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646);
+    expect(mixed).toHaveLength(songs.length);
+    expect(new Set(mixed.map((s) => s.u))).toEqual(new Set(songs.map((s) => s.u)));
+    expect(mixed.map((s) => s.y)).not.toEqual(songs.map((s) => s.y));
+  });
+
+  it('druckt die Jahre nicht in Playlist-Reihenfolge', () => {
+    let seed = 1;
+    const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+    const years = [...cardsHtml(songs, 'https://spiele.lipponer.de/', { x: 0, y: 0 }, random).matchAll(/class="ry-year">(\d+)</g)].map((m) => Number(m[1]));
+    expect(years).toHaveLength(40);
+    expect(years).not.toEqual([...years].sort((a, b) => a - b));
   });
 });

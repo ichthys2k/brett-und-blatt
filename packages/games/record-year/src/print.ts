@@ -102,10 +102,20 @@ function documentHtml(title: string, pages: string): string {
 }
 
 /**
- * Die ganze Druckdatei: je Bogen eine Vorderseite (QR-Codes, Schnittmarken) und eine Rückseite.
- * `base` ist die Adresse der Seite ohne Hash, z. B. `https://spiele.lipponer.de/`.
+ * Mischt die Lieder für den Druck (Fisher-Yates). Sonst verrieten Kartennummer und Platz auf dem Bogen die
+ * Reihenfolge der Playlist, und die ist oft nach Jahr oder Album sortiert.
  */
-export function cardsHtml(songs: readonly DeckSong[], base: string, offset: PrintOffset = { x: 0, y: 0 }): string {
+export function shuffleForPrint<T>(items: readonly T[], random: () => number = Math.random): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}
+
+/** Wie `cardsHtml`, aber die Lieder kommen in der gegebenen Reihenfolge aufs Papier (für Tests und Vorschau). */
+export function cardsHtmlInOrder(songs: readonly DeckSong[], base: string, offset: PrintOffset = { x: 0, y: 0 }): string {
   const pages = layoutSheets(songs, offset)
     .map((sheet) => {
       const front = sheet.front
@@ -122,6 +132,14 @@ export function cardsHtml(songs: readonly DeckSong[], base: string, offset: Prin
     })
     .join('');
   return documentHtml(`Plattenjahr – ${songs.length} Karten`, pages);
+}
+
+/**
+ * Die ganze Druckdatei, zufällig gemischt: je Bogen eine Vorderseite (QR-Codes, Schnittmarken) und eine Rückseite.
+ * `base` ist die Adresse der Seite ohne Hash, z. B. `https://spiele.lipponer.de/`.
+ */
+export function cardsHtml(songs: readonly DeckSong[], base: string, offset: PrintOffset = { x: 0, y: 0 }, random: () => number = Math.random): string {
+  return cardsHtmlInOrder(shuffleForPrint(songs, random), base, offset);
 }
 
 /** Probeseite zum Ausrichten: vorne nummerierte Kreuze, hinten dieselben Kreuze gespiegelt und verschoben. */
