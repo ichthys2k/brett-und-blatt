@@ -188,3 +188,27 @@
   color: inherit;
   font: inherit;
 }
+/* Karten drucken (#1112, D3) */
+.ry-print {
+  padding: 0.5rem 0;
+}
+.ry-print-offset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.ry-print-offset label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.9em;
+}
+.ry-print-offset input {
+  width: 7rem;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  background: transparent;
+}

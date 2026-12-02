@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { trackIdFromPath } from '../../../../packages/games/record-year/src/card-link';
 import { HELPER_TOOLS, type HelperTool } from './helpers';
 
 /**
@@ -62,7 +63,9 @@ export type Route =
   | { name: 'imprint' }
   | { name: 'privacy' }
   /** Schauseite der Konsolen-Bausteine (#636), nur für Entwicklung und Abnahme. */
-  | { name: 'gallery' };
+  | { name: 'gallery' }
+  /** Plattenjahr-Scanner für gedruckte Karten (#1112, unverlinkt); `track` aus einem Kartenlink `#/plattenjahr/k/<Kennung>`. */
+  | { name: 'recordScanner'; track?: string };
 
 function parseQuery(query: string): Record<string, string> {
   const out: Record<string, string> = {};
@@ -136,6 +139,8 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'impressum') return { name: 'imprint' };
   if (parts[0] === 'datenschutz') return { name: 'privacy' };
   if (parts[0] === 'bausteine') return { name: 'gallery' };
+  if (parts[0] === 'plattenjahr' && parts[1] === 'k' && trackIdFromPath(parts[2])) return { name: 'recordScanner', track: parts[2] };
+  if (parts[0] === 'plattenjahr' && (parts[1] === 'scanner' || parts[1] === 'k')) return { name: 'recordScanner' };
   const players = Number(params.spieler);
   // Alte Links wie #/?filter=mathe oder #/?spieler=8 zeigen weiter die Spielübersicht.
   if (!params.filter && !(Number.isInteger(players) && players > 0)) return { name: 'menu' };

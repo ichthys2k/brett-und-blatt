@@ -200,7 +200,7 @@
         player = new window.Spotify.Player({ name: 'Brett & Blatt – Plattenjahr', getOAuthToken: function (cb) { accessToken().then(cb, function () { cb(''); }); }, volume: 0.8 });
         player.addListener('ready', function (e) { deviceId = e.device_id; lastError = null; resolve(deviceId); });
         player.addListener('not_ready', function () { deviceId = null; });
-        player.addListener('initialization_error', function (e) { fail('Dieser Browser kann Spotify nicht abspielen (' + e.message + '). Chrome, Edge oder Firefox am PC nehmen.'); });
+        player.addListener('initialization_error', function (e) { fail('Dieser Browser kann Spotify nicht abspielen (' + e.message + '). Chrome, Edge oder Firefox am PC nehmen oder in der Einrichtung ein Spotify-Gerät wählen.'); });
         player.addListener('authentication_error', function (e) {
           // Der Schlüssel taugt nicht für den Abspieler: verwerfen, damit die Einrichtung neu anmelden lässt.
           write(TOKEN_KEY, null);
@@ -220,10 +220,25 @@
     if (!/^spotify:track:[A-Za-z0-9]{22}$/.test(uri)) return Promise.reject(new Error('Kein Spotify-Lied.'));
     if (player && player.activateElement) player.activateElement();
     var position = Math.max(0, Math.floor(Number(args.positionMs) || 0));
-    var target = args && args.device ? Promise.resolve(String(args.device)) : ensurePlayer();
+    var chosen = connectDevice(args);
+    var target = chosen ? Promise.resolve(chosen) : ensurePlayer();
     return target.then(function (device) {
-      return api('/me/player/play?device_id=' + encodeURIComponent(device), { method: 'PUT', body: JSON.stringify({ uris: [uri], position_ms: position }) });
+      return api('/me/player/play?device_id=' + encodeURIComponent(device), { method: 'PUT', body: JSON.stringify({ uris: [uri], position_ms: position }) }).catch(function (error) { throw chosen ? deviceError(error) : error; });
     });
+  }
+  // ---------- Wiedergabe auf einem Spotify-Gerät (Connect, #1112) ----------
+  function connectDevice(args) {
+    var id = args && args.device ? String(args.device) : '';
+    return id && id !== deviceId ? id : '';
+  }
+  function deviceError(error) {
+    if (error && (error.status === 404 || error.status === 403)) return new Error('Das gewählte Spotify-Gerät ist nicht erreichbar. Spotify dort einmal öffnen oder in der Einrichtung ein anderes Gerät wählen.');
+    return error;
+  }
+  function onDevice(args, path, browser) {
+    var chosen = connectDevice(args);
+    if (!chosen) return browser();
+    return api(path + '?device_id=' + encodeURIComponent(chosen), { method: 'PUT' }).catch(function (error) { throw deviceError(error); });
   }
   var commands = {
     status: function () {
@@ -241,8 +256,8 @@
     },
     connect: function () { return ensurePlayer().then(function () { return true; }); },
     play: play,
-    pause: function () { return player ? player.pause() : Promise.resolve(); },
-    resume: function () { return player ? player.resume() : Promise.resolve(); },
+    pause: function (args) { return onDevice(args, '/me/player/pause', function () { return player ? player.pause() : Promise.resolve(); }); },
+    resume: function (args) { return onDevice(args, '/me/player/play', function () { return player ? player.resume() : Promise.resolve(); }); },
     volume: function (args) { return player ? player.setVolume(Math.min(1, Math.max(0, Number(args && args.value) || 0))) : Promise.resolve(); },
     logout: function () {
       write(TOKEN_KEY, null);

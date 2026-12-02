@@ -2,8 +2,12 @@
 import { Rng } from '@brett-und-blatt/engine';
 import bridgeSource from '../../../../apps/web/public/spotify/bruecke.js?raw';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
-import { describe, expect, it, test } from 'vitest';
-import { DEMO_DECK, describeGap, editionYear, fitsGap, gameModule, parseDeck, serializeDeck, songKey, startTokens, withEditionYears, type DeckSong, type RecordMove, type RecordState } from '../src';
+import { describe, expect, it, test, vi } from 'vitest';
+import jsQR from '../../../../apps/web/node_modules/jsqr';
+import { encode } from 'uqr';
+import { CARD_MM, cardsHtml, clampOffset, layoutSheets, MAX_OFFSET_MM, rulesAndTokensHtml, testSheetHtml, TOKEN_COUNT } from '../src/print';
+import { chosenDevice, deviceChoices, saveDevice, showsTitle, type PlaybackDevice } from '../src/ui/devices';
+import { cardPath, DEMO_DECK, describeGap, trackFromQr, trackIdFromPath, editionYear, fitsGap, gameModule, parseDeck, serializeDeck, songKey, startTokens, withEditionYears, type DeckSong, type RecordMove, type RecordState } from '../src';
 
 const PLAYLIST: DeckSong[] = Array.from({ length: 30 }, (_, i) => ({ u: `spotify:track:${String(i).padStart(22, '0')}`, t: `Lied ${i}`, a: `Band ${i}`, y: 1960 + i * 2 }));
 
@@ -184,5 +188,217 @@ describe('record-year: Spotify-Brücke', () => {
     const bridge = JSON.parse(/var SCOPES = (\[[^\]]*\])/.exec(source)![1]!.replace(/'/g, '"')) as string[];
     expect(bridge).toEqual(SCOPES);
     for (const scope of ['streaming', 'user-read-email', 'user-read-private']) expect(SCOPES).toContain(scope);
+  });
+});
+
+describe('record-year: Wiedergabe auf einem Spotify-Gerät (#1112, D1)', () => {
+  const speaker: PlaybackDevice = { id: 'lautsprecher-1', name: 'Wohnzimmer', type: 'Speaker' };
+  const phone: PlaybackDevice = { id: 'handy-1', name: 'Pixel', type: 'Smartphone' };
+
+  it('bietet Browser, gefundene Geräte und das gespeicherte an', () => {
+    expect(deviceChoices([], null)).toEqual([{ value: '', label: 'Dieser Browser' }]);
+    expect(deviceChoices([speaker], null).map((c) => c.label)).toEqual(['Dieser Browser', 'Wohnzimmer (Lautsprecher)']);
+    expect(deviceChoices([speaker], phone).map((c) => c.value)).toEqual(['', 'lautsprecher-1', 'handy-1']);
+    expect(deviceChoices([speaker], phone)[2]!.label).toContain('zuletzt gewählt');
+    expect(deviceChoices([speaker], speaker)).toHaveLength(2);
+  });
+
+  it('warnt nur bei Handy und Tablet, dass der Titel sichtbar ist', () => {
+    expect(showsTitle(phone)).toBe(true);
+    expect(showsTitle({ ...phone, type: 'Tablet' })).toBe(true);
+    expect(showsTitle(speaker)).toBe(false);
+    expect(showsTitle(null)).toBe(false);
+  });
+
+  it('speichert die Wahl und verwirft Unsinn', () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) });
+    try {
+      expect(chosenDevice()).toBeNull();
+      saveDevice(speaker);
+      expect(chosenDevice()).toEqual(speaker);
+      saveDevice(null);
+      expect(chosenDevice()).toBeNull();
+      store.set('bub-plattenjahr:geraet', '{"id":"","name":"x","type":"y"}');
+      expect(chosenDevice()).toBeNull();
+      store.set('bub-plattenjahr:geraet', 'kaputt');
+      expect(chosenDevice()).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  /** Führt die Brücke mit nachgebautem Browser aus und gibt einen Befehlsgeber und die Spotify-Aufrufe zurück. */
+  function fakeBridge() {
+    const calls: { url: string; method: string; body: unknown }[] = [];
+    const replies: { id: number; ok: boolean; error: string | null }[] = [];
+    const storage = new Map([['bub-spotify:client', 'a'.repeat(32)], ['bub-spotify:token', JSON.stringify({ access: 'x', refresh: 'y', scope: (JSON.parse(/var SCOPES = (\[[^\]]*\])/.exec(bridgeSource as string)![1]!.replace(/'/g, '"')) as string[]).join(' '), expires: Date.now() + 3_600_000 })]]);
+    let onMessage: ((event: { origin: string; source: unknown; data: unknown }) => void) | null = null;
+    let status = 204;
+    const parent = { postMessage: (msg: { id?: number; ok: boolean; error: string | null }) => void (msg.id && replies.push({ id: msg.id, ok: msg.ok, error: msg.error })) };
+    const win = { addEventListener: (type: string, fn: typeof onMessage) => void (type === 'message' && (onMessage = fn)) };
+    const fetchFake = (url: string, init: { method?: string; body?: string }) => {
+      calls.push({ url, method: init.method ?? 'GET', body: init.body ? JSON.parse(init.body) : null });
+      return Promise.resolve({ ok: status < 300, status, text: () => Promise.resolve(status < 300 ? '' : '{"error":{"message":"Device not found"}}') });
+    };
+    const location = { href: 'https://spiele.lipponer.de/spotify/index.html', search: '', origin: 'https://spiele.lipponer.de' };
+    const localStorageFake = { getItem: (k: string) => storage.get(k) ?? null, setItem: (k: string, v: string) => storage.set(k, v), removeItem: (k: string) => storage.delete(k) };
+    new Function('window', 'parent', 'location', 'document', 'localStorage', 'fetch', bridgeSource as string)(win, parent, location, { getElementById: () => null }, localStorageFake, fetchFake);
+    let id = 0;
+    const send = async (cmd: string, args: Record<string, unknown>) => {
+      const mine = ++id;
+      onMessage!({ origin: location.origin, source: parent, data: { bub: 'spotify', id: mine, cmd, args } });
+      await vi.waitFor(() => expect(replies.some((r) => r.id === mine)).toBe(true));
+      return replies.find((r) => r.id === mine)!;
+    };
+    return { send, calls, fail: (code: number) => void (status = code) };
+  }
+
+  it('spielt, pausiert und setzt fort auf dem gewählten Gerät', async () => {
+    const bridge = fakeBridge();
+    const uri = `spotify:track:${'1'.repeat(22)}`;
+    expect((await bridge.send('play', { uri, positionMs: 42_000, device: 'lautsprecher-1' })).ok).toBe(true);
+    expect((await bridge.send('pause', { device: 'lautsprecher-1' })).ok).toBe(true);
+    expect((await bridge.send('resume', { device: 'lautsprecher-1' })).ok).toBe(true);
+    expect(bridge.calls).toEqual([
+      { url: 'https://api.spotify.com/v1/me/player/play?device_id=lautsprecher-1', method: 'PUT', body: { uris: [uri], position_ms: 42_000 } },
+      { url: 'https://api.spotify.com/v1/me/player/pause?device_id=lautsprecher-1', method: 'PUT', body: null },
+      { url: 'https://api.spotify.com/v1/me/player/play?device_id=lautsprecher-1', method: 'PUT', body: null },
+    ]);
+  });
+
+  it('erklärt ein unerreichbares Gerät verständlich', async () => {
+    const bridge = fakeBridge();
+    bridge.fail(404);
+    const reply = await bridge.send('play', { uri: `spotify:track:${'2'.repeat(22)}`, positionMs: 0, device: 'weg' });
+    expect(reply.ok).toBe(false);
+    expect(reply.error).toContain('nicht erreichbar');
+  });
+
+  it('pausiert ohne Gerät nur den Browser-Abspieler (keine Anfrage an Spotify)', async () => {
+    const bridge = fakeBridge();
+    expect((await bridge.send('pause', {})).ok).toBe(true);
+    expect(bridge.calls).toEqual([]);
+  });
+});
+
+describe('record-year: Kartenlinks für Druck und Scanner (#1112, D2)', () => {
+  const id = 'A'.repeat(11) + 'b'.repeat(11);
+  const uri = `spotify:track:${id}`;
+
+  it('baut den Pfad einer Karte nur aus gültigen URIs', () => {
+    expect(cardPath(uri)).toBe(`#/plattenjahr/k/${id}`);
+    expect(cardPath('spotify:album:' + id)).toBeNull();
+    expect(cardPath('spotify:track:kurz')).toBeNull();
+  });
+
+  it('liest eigene Kartenlinks, Spotify-Links und URIs', () => {
+    expect(trackFromQr(`https://spiele.lipponer.de/#/plattenjahr/k/${id}`)).toBe(uri);
+    expect(trackFromQr(`http://127.0.0.1:5173/#/plattenjahr/k/${id}`)).toBe(uri);
+    expect(trackFromQr(`https://open.spotify.com/track/${id}?si=abc`)).toBe(uri);
+    expect(trackFromQr(`https://open.spotify.com/intl-de/track/${id}`)).toBe(uri);
+    expect(trackFromQr(` ${uri} `)).toBe(uri);
+  });
+
+  it('übergeht fremde und kaputte Codes', () => {
+    for (const raw of ['', 'https://spiele.lipponer.de/#/raum/ABCD', `https://example.org/track/${id}`, `#/plattenjahr/k/${id}x`, `https://open.spotify.com/album/${id}`, 'x'.repeat(400)]) expect(trackFromQr(raw)).toBeNull();
+  });
+
+  it('nimmt aus dem Routenpfad nur gültige Kennungen', () => {
+    expect(trackIdFromPath(id)).toBe(id);
+    expect(trackIdFromPath('zu-kurz')).toBeNull();
+    expect(trackIdFromPath(undefined)).toBeNull();
+  });
+});
+
+describe('record-year: Kartendruck (#1112, D3)', () => {
+  const songs: DeckSong[] = Array.from({ length: 14 }, (_, i) => ({ u: `spotify:track:${String(i).padStart(22, 'a')}`, t: `Lied <${i}>`, a: `Band & ${i}`, y: 1970 + i }));
+
+  it('verteilt 12 Karten je Bogen und spiegelt die Rückseite spaltenweise', () => {
+    const sheets = layoutSheets(songs);
+    expect(sheets.map((s) => s.front.length)).toEqual([12, 2]);
+    const [first] = sheets;
+    for (let i = 0; i < 12; i++) {
+      const front = first!.front[i]!;
+      const back = first!.back[i]!;
+      expect(back.number).toBe(front.number);
+      expect(back.y).toBe(front.y);
+      // Spiegelung an der Blattmitte (210 mm breit): linke Kante vorne + rechte Kante hinten = 210.
+      expect(front.x + back.x + CARD_MM).toBeCloseTo(210);
+    }
+    expect(sheets[1]!.front[0]!.number).toBe(13);
+  });
+
+  it('verschiebt nur die Rückseite und begrenzt den Versatz', () => {
+    const plain = layoutSheets(songs)[0]!;
+    const moved = layoutSheets(songs, { x: 1.5, y: -2 })[0]!;
+    expect(moved.front).toEqual(plain.front);
+    expect(moved.back[0]!.x - plain.back[0]!.x).toBeCloseTo(1.5);
+    expect(moved.back[0]!.y - plain.back[0]!.y).toBeCloseTo(-2);
+    expect(clampOffset(99)).toBe(MAX_OFFSET_MM);
+    expect(clampOffset(Number.NaN)).toBe(0);
+    expect(clampOffset(1.3)).toBe(1.5);
+  });
+
+  it('bleibt mit allen Karten auf dem A4-Blatt', () => {
+    for (const card of layoutSheets(songs, { x: MAX_OFFSET_MM, y: MAX_OFFSET_MM }).flatMap((s) => [...s.front, ...s.back])) {
+      expect(card.x).toBeGreaterThanOrEqual(0);
+      expect(card.y).toBeGreaterThanOrEqual(0);
+      expect(card.x + CARD_MM).toBeLessThanOrEqual(210);
+      expect(card.y + CARD_MM).toBeLessThanOrEqual(297);
+    }
+  });
+
+  it('schreibt QR-Codes mit Kartenlinks und maskiert Titel', () => {
+    const html = cardsHtml(songs, 'https://spiele.lipponer.de/');
+    expect(html.match(/<svg/g)).toHaveLength(14);
+    expect(html.match(/class="ry-page"/g)).toHaveLength(4);
+    expect(html).toContain('Lied &lt;3&gt;');
+    expect(html).toContain('Band &amp; 3');
+    expect(html).not.toContain('Lied <3>');
+    expect(html).toContain('>1973<');
+  });
+
+  it('jeder QR-Code führt zurück zu seinem Lied (mit jsQR gelesen wie im Scanner)', () => {
+    const base = 'https://spiele.lipponer.de/';
+    for (const song of songs.slice(0, 4)) {
+      const link = base + cardPath(song.u);
+      const { data, size } = encode(link, { ecc: 'M', border: 4 });
+      const scale = 4;
+      const width = size * scale;
+      const pixels = new Uint8ClampedArray(width * width * 4);
+      for (let y = 0; y < width; y++)
+        for (let x = 0; x < width; x++) {
+          const v = data[Math.floor(y / scale)]![Math.floor(x / scale)] ? 0 : 255;
+          pixels.set([v, v, v, 255], (y * width + x) * 4);
+        }
+      const read = jsQR(pixels, width, width);
+      expect(read?.data).toBe(link);
+      expect(trackFromQr(read!.data)).toBe(song.u);
+    }
+  });
+
+  it('Probeseite mit 12 Kreuzen je Seite', () => {
+    const html = testSheetHtml({ x: 2, y: 0 });
+    expect(html.match(/class="ry-cross"/g)).toHaveLength(24);
+    expect(html).toContain('Versatz rechts 2 mm');
+  });
+});
+
+describe('record-year: Anleitung und Marken (#1112, D4)', () => {
+  const html = rulesAndTokensHtml('https://spiele.lipponer.de/');
+
+  it('enthält die ganze Kurzanleitung aus dem Spiel', () => {
+    for (const line of gameModule.info.howToPlay) expect(html).toContain(line.replace(/&/g, '&amp;'));
+  });
+
+  it('nennt die Startmarken je Stufe wie die Regeln', () => {
+    for (const level of ['original', 'pro', 'expert'] as const) expect(html).toContain(`<td>${startTokens('single', level)}</td><td>${startTokens('coop', level)}</td>`);
+  });
+
+  it('führt per QR-Code zum Scanner und hat genug Marken für 8 Plätze', () => {
+    expect(html.match(/<svg/g)).toHaveLength(1);
+    expect(html.match(/class="ry-token"/g)).toHaveLength(TOKEN_COUNT);
+    expect(TOKEN_COUNT).toBeGreaterThanOrEqual(8 * 5);
   });
 });

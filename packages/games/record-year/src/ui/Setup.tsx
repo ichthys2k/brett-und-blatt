@@ -2,7 +2,9 @@ import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsInfoRow, KnsSectio
 import { useEffect, useMemo, useState } from 'react';
 import { MAX_YEAR, MIN_YEAR, parseDeck, serializeDeck, DEMO_DECK, type DeckSong } from '../deck';
 import { editionYear, withEditionYears } from '../edition';
-import { hasToken, isClientId, logout, openLogin, playlistSongs, playlists, redirectUri, saveClientId, storedClientId, type SpotifyPlaylist } from './spotify';
+import { cardsHtml, clampOffset, MAX_OFFSET_MM, PER_SHEET, rulesAndTokensHtml, testSheetHtml, type PrintOffset } from '../print';
+import { chosenDevice, deviceChoices, saveDevice, showsTitle, type PlaybackDevice } from './devices';
+import { devices, hasToken, isClientId, logout, openLogin, playlistSongs, playlists, redirectUri, saveClientId, storedClientId, type SpotifyPlaylist } from './spotify';
 
 /*
  * Einrichtung von Plattenjahr (#759): eigene Spotify-App verbinden, Playlist wählen, Jahre prüfen.
@@ -12,6 +14,19 @@ import { hasToken, isClientId, logout, openLogin, playlistSongs, playlists, redi
 const LAST_KEY = 'bub-plattenjahr:playlist';
 const songsKey = (id: string) => `bub-plattenjahr:lieder:${id}`;
 const fixesKey = (id: string) => `bub-plattenjahr:korrektur:${id}`;
+const OFFSET_KEY = 'bub-plattenjahr:druckversatz';
+
+/** Öffnet ein Fenster mit der Druckdatei; false, wenn der Browser das Fenster blockiert. */
+function openPrint(html: string): boolean {
+  const win = window.open('', '_blank', 'width=900,height=1000');
+  if (!win) return false;
+  win.document.write(html);
+  win.document.close();
+  return true;
+}
+
+/** Adresse dieser Seite ohne Hash, für die Kartenlinks. */
+const pageBase = () => `${location.origin}${location.pathname}`;
 
 function load<T>(key: string, fallback: T): T {
   try {
@@ -50,8 +65,15 @@ export function RecordYearSetup({ options, setOption }: { options: Record<string
   const [songs, setSongs] = useState<DeckSong[] | null>(() => (chosen ? load<DeckSong[] | null>(songsKey(chosen), null) : null));
   const [fixes, setFixes] = useState<Fixes>(() => (chosen ? load<Fixes>(fixesKey(chosen), {}) : {}));
   const [review, setReview] = useState(false);
+  const [printing, setPrinting] = useState(false);
+  const [offset, setOffset] = useState<PrintOffset>(() => {
+    const stored = load<Partial<PrintOffset>>(OFFSET_KEY, {});
+    return { x: clampOffset(Number(stored.x ?? 0)), y: clampOffset(Number(stored.y ?? 0)) };
+  });
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const [found, setFound] = useState<PlaybackDevice[] | null>(null);
+  const [device, setDevice] = useState(chosenDevice);
 
   // Reihenfolge der Jahre: eigene Korrektur vor recherchiertem Jahr (Edition 1) vor Albumjahr von Spotify.
   const dated = useMemo(() => (songs ? withEditionYears(songs) : null), [songs]);
@@ -100,6 +122,33 @@ export function RecordYearSetup({ options, setOption }: { options: Record<string
       setSongs(loaded);
       setFixes(load<Fixes>(fixesKey(id), {}));
     });
+
+  const searchDevices = () =>
+    run('Spotify-Geräte suchen …', async () => {
+      const list = await devices();
+      setFound(list);
+      // Name und Typ des gespeicherten Geräts auffrischen, falls Spotify sie geändert hat.
+      const fresh = device && list.find((d) => d.id === device.id);
+      if (fresh) {
+        saveDevice(fresh);
+        setDevice(fresh);
+      }
+    });
+
+  const chooseDevice = (id: string) => {
+    const next = id ? ((found ?? []).find((d) => d.id === id) ?? (device?.id === id ? device : null)) : null;
+    saveDevice(next);
+    setDevice(next);
+  };
+
+  const changeOffset = (axis: keyof PrintOffset, value: string) => {
+    const next = { ...offset, [axis]: clampOffset(Number(value.replace(',', '.'))) };
+    setOffset(next);
+    store(OFFSET_KEY, next);
+  };
+  const print = (html: string) => {
+    if (!openPrint(html)) setError('Das Druckfenster wurde blockiert. Bitte Pop-ups für diese Seite erlauben.');
+  };
 
   const fix = (uri: string, year: number) => {
     const next = { ...fixes, [uri]: year };
@@ -200,6 +249,53 @@ export function RecordYearSetup({ options, setOption }: { options: Record<string
           {lists && lists.length === 0 && <KnsInfoRow label="Keine Playlists gefunden" value="–" />}
           {chosen && <KnsActionRow label="Lieder neu laden" hint="Nach Änderungen an der Playlist bei Spotify." action="↻" disabled={Boolean(busy)} onAction={() => void loadSongs(chosen)} />}
           {songs && <KnsActionRow label="Jahre prüfen" hint="Zeigt alle Titel – am besten vor dem Spieleabend." action={review ? 'Zuklappen' : 'Öffnen'} onAction={() => setReview(!review)} />}
+          <KnsChoiceRow
+            label="Wiedergabe"
+            hint={device ? 'Spotify spielt auf diesem Gerät; die Lautstärke regelst du dort.' : 'Dieser Browser spielt nur am PC (Chrome, Edge, Firefox), nicht im Handy-Browser.'}
+            mode="dialog"
+            value={device?.id ?? ''}
+            choices={deviceChoices(found ?? [], device)}
+            onChange={chooseDevice}
+          />
+          <KnsActionRow label="Spotify-Geräte suchen" hint="Spotify auf Lautsprecher, Fernseher oder Handy einmal öffnen, dann erscheint es hier." action="Suchen" disabled={Boolean(busy)} onAction={() => void searchDevices()} />
+          {found && found.length === 0 && <KnsInfoRow label="Kein Spotify-Gerät gefunden" value="–" />}
+          {showsTitle(device) && (
+            <KnsBanner tone="warning" title="Handy umgedreht hinlegen">
+              Die Spotify-App zeigt Titel und Cover des Lieds an.
+            </KnsBanner>
+          )}
+          {deck && deck.length > 0 && (
+            <KnsActionRow
+              label="Karten drucken"
+              hint={`Liedkarten mit QR-Code für den beidseitigen Druck: ${deck.length} Karten auf ${Math.ceil(deck.length / PER_SHEET)} Bögen.`}
+              action={printing ? 'Zuklappen' : 'Öffnen'}
+              onAction={() => setPrinting(!printing)}
+            />
+          )}
+          {printing && deck && (
+            <div className="ry-print">
+              <p className="ry-review-hint">
+                Beidseitig drucken, Wenden über die lange Kante, Größe 100 % (nicht „an Seite anpassen“). Zuerst die Probeseite: Liegen die Kreuze gegen das Licht nicht übereinander, den Versatz der Rückseite eintragen (−{MAX_OFFSET_MM} bis {MAX_OFFSET_MM} mm). Gespielt wird mit dem Scanner unter <code>#/plattenjahr/scanner</code>.
+              </p>
+              <div className="ry-print-offset">
+                <label>
+                  Rückseite nach rechts (mm)
+                  <input type="number" inputMode="decimal" step={0.5} min={-MAX_OFFSET_MM} max={MAX_OFFSET_MM} value={offset.x} onChange={(event) => changeOffset('x', event.target.value)} />
+                </label>
+                <label>
+                  Rückseite nach unten (mm)
+                  <input type="number" inputMode="decimal" step={0.5} min={-MAX_OFFSET_MM} max={MAX_OFFSET_MM} value={offset.y} onChange={(event) => changeOffset('y', event.target.value)} />
+                </label>
+              </div>
+              <div className="ry-review-tools">
+                <KnsButton onClick={() => print(testSheetHtml(offset))}>Probeseite drucken</KnsButton>
+                <KnsButton onClick={() => print(rulesAndTokensHtml(pageBase()))}>Anleitung und Marken</KnsButton>
+                <KnsButton variant="primary" onClick={() => print(cardsHtml(deck, pageBase(), offset))}>
+                  {deck.length} Karten drucken
+                </KnsButton>
+              </div>
+            </div>
+          )}
           <KnsActionRow label="Ohne Playlist spielen" action="Probedeck" disabled={!songs} onAction={() => { store(LAST_KEY, ''); setChosen(''); setSongs(null); setFixes({}); }} />
           <KnsActionRow label="Von Spotify abmelden" action="Abmelden" variant="danger" onAction={() => void run('Abmelden …', async () => { await logout(); setLoggedIn(false); setLists(null); })} />
         </>

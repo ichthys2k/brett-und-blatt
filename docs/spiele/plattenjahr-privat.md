@@ -65,7 +65,8 @@ Auf Cornelius' Wunsch folgt Plattenjahr nicht mehr den Zeitband-Regeln, sondern 
 - ✅ Schalter `unlisted`, Spielmodul mit Probedeck, Spotify-Brücke mit Anmeldung, Playlists, Prüfliste und Web Playback SDK.
 - **Abweichung:** Die Ansage wird nicht per Abstimmung bestätigt, sondern als Text eingetippt und mit Titel und Interpreten verglichen (kleine Tippfehler erlaubt). Am einen Gerät im Hot-Seat ist das fairer, weil niemand die Antworten der anderen sieht.
 - **Abweichung:** Kein Zuschlag für frühes Festlegen – der Baustein `makeRoundGame` kennt keine Zeitpunkte.
-- **Offen:** Spotify Connect als Ersatz für Lautsprecher (Brücke kann schon `devices` und `play` mit `device`, die Oberfläche bietet es noch nicht an). Die Spotify-Schnittstellen sind nicht mit einem echten Konto geprüft – das muss Cornelius einmal am PC tun.
+- ✅ **Spotify Connect (02.12.2026, #1112 D1):** In der Einrichtung „Wiedergabe“ wählt man „Dieser Browser“ oder ein Spotify-Gerät (`src/ui/devices.ts`, Wahl in `bub-plattenjahr:geraet`). Abspielen, Pause und Fortsetzen laufen dann über die Web API auf dem Gerät; die Lautstärke regelt man dort selbst. Bei Handy und Tablet warnt das Spiel, dass die Spotify-App den Titel zeigt.
+- **Offen:** Die Spotify-Schnittstellen sind nicht mit einem echten Konto geprüft – das muss Cornelius einmal am PC tun.
 - Spotify erlaubt im Entwicklermodus seit Februar 2026 höchstens **5** eingetragene Konten je App (nicht 25).
 
 ## Umbau auf die neuen Regeln (02.12.2026, #1104)

@@ -19,6 +19,7 @@ const EXCEPTIONS: Record<string, string> = {
   tournamentBeamer: 'Beamer-Ansicht eines Turniers',
   tournamentEmbed: 'Einbettung in fremde Seiten',
   seriesEmbed: 'Einbettung in fremde Seiten',
+  recordScanner: 'Plattenjahr-Scanner im Vollbild für die Kamera (#1112, unverlinkt)',
 };
 
 describe('Konsolen-Routen (#652)', () => {

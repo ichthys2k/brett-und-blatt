@@ -70,7 +70,7 @@ export const CONSOLE_TABS: readonly ConsoleTabEntry[] = [
 ];
 
 /** Routen, die bewusst ohne Konsolen-Rahmen erscheinen: die Partie, Bildschirme für Fernseher und Beamer, Einbettungen, die Schauseite. */
-export const ROUTES_WITHOUT_PLACE: readonly string[] = ['play', 'display', 'tournamentBeamer', 'tournamentEmbed', 'seriesEmbed', 'gallery'];
+export const ROUTES_WITHOUT_PLACE: readonly string[] = ['play', 'display', 'tournamentBeamer', 'tournamentEmbed', 'seriesEmbed', 'gallery', 'recordScanner'];
 
 /** Haupt- und Unterreiter einer Route; `null`, wenn die Route keinen Platz in der Navigation hat. */
 export function placeForRoute(routeName: string): { tab: ConsoleTab; sub: string | null } | null {
