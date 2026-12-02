@@ -8,6 +8,8 @@ Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026
 
 ## Nachträge ab 12.11.2026
 
+**Plattenjahr: recherchierte Jahre eingebaut (02.12.2026, #1104):** `packages/games/record-year/src/edition1-years.ts` (nur Fingerabdrücke und Jahre), erzeugt mit `scripts/plattenjahr-jahre.mjs`.
+
 **Plattenjahr mit Zeitstrahl-Regeln und eigenen Reihen (02.12.2026, #1104):** [`packages/games/record-year`](../packages/games/record-year/src/rules.ts) neu: eigene Reihe je Person oder Team bzw. gemeinsam, reihum, Marken (überspringen, „Einwurf!“, kaufen), Stufen Original/Profi/Experte, Ansage laut mit „Gilt“/„Gilt nicht“, Ziel 5/10/15; Frage „Aus welchem Jahr stammt dieses Lied?“. Bot-Porträt `merkfant`. Plan: `docs/spiele/plattenjahr-privat.md`.
 
 **Fragen-Kompendium: Antwortlänge und Länder & Orte (2.12.2026, #1102, #1103, Vorhaben #1094):** Die richtige Antwort ist nicht mehr überdurchschnittlich oft die längste (vorher gesamt 31 %, Natur & Technik 47 %; nachher gesamt 25 %, keine Kategorie über 29 %). `balanceWrongByLength` in `scripts/kompendium/wikidata-muster.mjs`, Bestandsanpassung `scripts/kompendium/laenge-angleichen.mjs`, Anteile in `scripts/kompendium/zaehlen.mjs`, Test „Kompendium: Antwortlänge“ in `tests/inhalte-anki.test.ts` (höchstens 33 % je Kategorie). Länder & Orte bekam 127 neue eigene Fragen für Stufe 3–5 (`bub:kompendium:orte-069` ff.; 164/127/93/105/106 je Stufe, gesamt 1.982 Fragen im Kompendium). Einzelheiten und Grenzen: `docs/spiele/fragen-kompendium.md` Abschnitte 12 und 13.

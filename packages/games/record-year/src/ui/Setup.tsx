@@ -1,6 +1,7 @@
 import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsInfoRow, KnsSection, KnsTextRow } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { MAX_YEAR, MIN_YEAR, parseDeck, serializeDeck, DEMO_DECK, type DeckSong } from '../deck';
+import { editionYear, withEditionYears } from '../edition';
 import { hasToken, isClientId, logout, openLogin, playlistSongs, playlists, redirectUri, saveClientId, storedClientId, type SpotifyPlaylist } from './spotify';
 
 /*
@@ -52,7 +53,10 @@ export function RecordYearSetup({ options, setOption }: { options: Record<string
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
 
-  const deck = useMemo(() => (songs ? applyFixes(songs, fixes) : null), [songs, fixes]);
+  // Reihenfolge der Jahre: eigene Korrektur vor recherchiertem Jahr (Edition 1) vor Albumjahr von Spotify.
+  const dated = useMemo(() => (songs ? withEditionYears(songs) : null), [songs]);
+  const deck = useMemo(() => (dated ? applyFixes(dated, fixes) : null), [dated, fixes]);
+  const researched = useMemo(() => songs?.filter((song) => editionYear(song.u) !== null).length ?? 0, [songs]);
   const current = parseDeck(options.deck);
   const usingPlaylist = current !== DEMO_DECK;
 
@@ -136,6 +140,8 @@ export function RecordYearSetup({ options, setOption }: { options: Record<string
       {busy && <KnsInfoRow label={busy} value="⏳" />}
       <KnsInfoRow label="Lieder" value={usingPlaylist ? `${current.length} aus deiner Playlist` : `Probedeck (${DEMO_DECK.length}, ohne Musik)`} />
 
+      {researched > 0 && <KnsInfoRow label="Recherchierte Jahre (Edition 1)" value={`${researched} Lieder`} />}
+
       {!client && (
         <>
           <KnsBanner tone="info" title="Eigene Spotify-App anlegen">
@@ -199,20 +205,20 @@ export function RecordYearSetup({ options, setOption }: { options: Record<string
         </>
       )}
 
-      {review && songs && (
+      {review && songs && dated && (
         <div className="ry-review">
           <p className="ry-review-hint">
-            Spotify nennt das Jahr des Albums. Bei Best-of- und Remaster-Alben stimmt es oft nicht – hier korrigieren. 0 heißt: nicht mitspielen. {deck?.length ?? 0} von {songs.length} Liedern spielen mit.
+            Für Lieder aus Edition 1 gilt das recherchierte Jahr, sonst nennt Spotify das Jahr des Albums. Bei Best-of- und Remaster-Alben stimmt das oft nicht – hier korrigieren. 0 heißt: nicht mitspielen. {deck?.length ?? 0} von {songs.length} Liedern spielen mit.
           </p>
           <div className="ry-review-tools">
             <KnsButton onClick={exportFixes}>Korrekturen sichern</KnsButton>
             <KnsButton onClick={importFixes}>Korrekturen laden</KnsButton>
           </div>
           <ul className="ry-review-list">
-            {songs.map((song) => {
+            {dated.map((song) => {
               const year = song.u in fixes ? fixes[song.u]! : song.y;
               return (
-                <li key={song.u} className="ry-review-row" data-warn={suspicious(song) || undefined} data-off={year === 0 || undefined}>
+                <li key={song.u} className="ry-review-row" data-warn={(editionYear(song.u) === null && suspicious(song)) || undefined} data-off={year === 0 || undefined}>
                   <span className="ry-review-song">
                     <strong>{song.t}</strong> · {song.a}
                   </span>
