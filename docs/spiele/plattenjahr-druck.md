@@ -41,7 +41,7 @@ Plattenjahr soll sich als Kartenspiel ausdrucken lassen: vorne ein QR-Code, hint
 
 | Schritt | Inhalt |
 | --- | --- |
-| **D1 Spotify Connect** | Geräteauswahl in `apps/web/public/spotify/bruecke.js` (kann `devices` und `play` mit `device` schon) und in der Oberfläche; nützt auch dem Spiel am Bildschirm. |
+| **D1 Spotify Connect** ✅ 02.12. | Geräteauswahl in `apps/web/public/spotify/bruecke.js` (kann `devices` und `play` mit `device` schon) und in der Oberfläche; nützt auch dem Spiel am Bildschirm. |
 | **D2 Scanner** | Routen, Kamera, Abspielen über Connect, ohne Titelanzeige. |
 | **D3 Kartendruck** | Reine, getestete Funktion für die Aufteilung auf Bögen (Spiegelung, Versatz), Druckfenster mit QR-Codes, Probeseite, Knopf unter „Jahre prüfen“. |
 | **D4 Anleitung und Marken** | Die beiden Zusatzbögen. |

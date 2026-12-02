@@ -2,7 +2,8 @@
 import { Rng } from '@brett-und-blatt/engine';
 import bridgeSource from '../../../../apps/web/public/spotify/bruecke.js?raw';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
-import { describe, expect, it, test } from 'vitest';
+import { describe, expect, it, test, vi } from 'vitest';
+import { chosenDevice, deviceChoices, saveDevice, showsTitle, type PlaybackDevice } from '../src/ui/devices';
 import { DEMO_DECK, describeGap, editionYear, fitsGap, gameModule, parseDeck, serializeDeck, songKey, startTokens, withEditionYears, type DeckSong, type RecordMove, type RecordState } from '../src';
 
 const PLAYLIST: DeckSong[] = Array.from({ length: 30 }, (_, i) => ({ u: `spotify:track:${String(i).padStart(22, '0')}`, t: `Lied ${i}`, a: `Band ${i}`, y: 1960 + i * 2 }));
@@ -184,5 +185,96 @@ describe('record-year: Spotify-Brücke', () => {
     const bridge = JSON.parse(/var SCOPES = (\[[^\]]*\])/.exec(source)![1]!.replace(/'/g, '"')) as string[];
     expect(bridge).toEqual(SCOPES);
     for (const scope of ['streaming', 'user-read-email', 'user-read-private']) expect(SCOPES).toContain(scope);
+  });
+});
+
+describe('record-year: Wiedergabe auf einem Spotify-Gerät (#1112, D1)', () => {
+  const speaker: PlaybackDevice = { id: 'lautsprecher-1', name: 'Wohnzimmer', type: 'Speaker' };
+  const phone: PlaybackDevice = { id: 'handy-1', name: 'Pixel', type: 'Smartphone' };
+
+  it('bietet Browser, gefundene Geräte und das gespeicherte an', () => {
+    expect(deviceChoices([], null)).toEqual([{ value: '', label: 'Dieser Browser' }]);
+    expect(deviceChoices([speaker], null).map((c) => c.label)).toEqual(['Dieser Browser', 'Wohnzimmer (Lautsprecher)']);
+    expect(deviceChoices([speaker], phone).map((c) => c.value)).toEqual(['', 'lautsprecher-1', 'handy-1']);
+    expect(deviceChoices([speaker], phone)[2]!.label).toContain('zuletzt gewählt');
+    expect(deviceChoices([speaker], speaker)).toHaveLength(2);
+  });
+
+  it('warnt nur bei Handy und Tablet, dass der Titel sichtbar ist', () => {
+    expect(showsTitle(phone)).toBe(true);
+    expect(showsTitle({ ...phone, type: 'Tablet' })).toBe(true);
+    expect(showsTitle(speaker)).toBe(false);
+    expect(showsTitle(null)).toBe(false);
+  });
+
+  it('speichert die Wahl und verwirft Unsinn', () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) });
+    try {
+      expect(chosenDevice()).toBeNull();
+      saveDevice(speaker);
+      expect(chosenDevice()).toEqual(speaker);
+      saveDevice(null);
+      expect(chosenDevice()).toBeNull();
+      store.set('bub-plattenjahr:geraet', '{"id":"","name":"x","type":"y"}');
+      expect(chosenDevice()).toBeNull();
+      store.set('bub-plattenjahr:geraet', 'kaputt');
+      expect(chosenDevice()).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  /** Führt die Brücke mit nachgebautem Browser aus und gibt einen Befehlsgeber und die Spotify-Aufrufe zurück. */
+  function fakeBridge() {
+    const calls: { url: string; method: string; body: unknown }[] = [];
+    const replies: { id: number; ok: boolean; error: string | null }[] = [];
+    const storage = new Map([['bub-spotify:client', 'a'.repeat(32)], ['bub-spotify:token', JSON.stringify({ access: 'x', refresh: 'y', scope: (JSON.parse(/var SCOPES = (\[[^\]]*\])/.exec(bridgeSource as string)![1]!.replace(/'/g, '"')) as string[]).join(' '), expires: Date.now() + 3_600_000 })]]);
+    let onMessage: ((event: { origin: string; source: unknown; data: unknown }) => void) | null = null;
+    let status = 204;
+    const parent = { postMessage: (msg: { id?: number; ok: boolean; error: string | null }) => void (msg.id && replies.push({ id: msg.id, ok: msg.ok, error: msg.error })) };
+    const win = { addEventListener: (type: string, fn: typeof onMessage) => void (type === 'message' && (onMessage = fn)) };
+    const fetchFake = (url: string, init: { method?: string; body?: string }) => {
+      calls.push({ url, method: init.method ?? 'GET', body: init.body ? JSON.parse(init.body) : null });
+      return Promise.resolve({ ok: status < 300, status, text: () => Promise.resolve(status < 300 ? '' : '{"error":{"message":"Device not found"}}') });
+    };
+    const location = { href: 'https://spiele.lipponer.de/spotify/index.html', search: '', origin: 'https://spiele.lipponer.de' };
+    const localStorageFake = { getItem: (k: string) => storage.get(k) ?? null, setItem: (k: string, v: string) => storage.set(k, v), removeItem: (k: string) => storage.delete(k) };
+    new Function('window', 'parent', 'location', 'document', 'localStorage', 'fetch', bridgeSource as string)(win, parent, location, { getElementById: () => null }, localStorageFake, fetchFake);
+    let id = 0;
+    const send = async (cmd: string, args: Record<string, unknown>) => {
+      const mine = ++id;
+      onMessage!({ origin: location.origin, source: parent, data: { bub: 'spotify', id: mine, cmd, args } });
+      await vi.waitFor(() => expect(replies.some((r) => r.id === mine)).toBe(true));
+      return replies.find((r) => r.id === mine)!;
+    };
+    return { send, calls, fail: (code: number) => void (status = code) };
+  }
+
+  it('spielt, pausiert und setzt fort auf dem gewählten Gerät', async () => {
+    const bridge = fakeBridge();
+    const uri = `spotify:track:${'1'.repeat(22)}`;
+    expect((await bridge.send('play', { uri, positionMs: 42_000, device: 'lautsprecher-1' })).ok).toBe(true);
+    expect((await bridge.send('pause', { device: 'lautsprecher-1' })).ok).toBe(true);
+    expect((await bridge.send('resume', { device: 'lautsprecher-1' })).ok).toBe(true);
+    expect(bridge.calls).toEqual([
+      { url: 'https://api.spotify.com/v1/me/player/play?device_id=lautsprecher-1', method: 'PUT', body: { uris: [uri], position_ms: 42_000 } },
+      { url: 'https://api.spotify.com/v1/me/player/pause?device_id=lautsprecher-1', method: 'PUT', body: null },
+      { url: 'https://api.spotify.com/v1/me/player/play?device_id=lautsprecher-1', method: 'PUT', body: null },
+    ]);
+  });
+
+  it('erklärt ein unerreichbares Gerät verständlich', async () => {
+    const bridge = fakeBridge();
+    bridge.fail(404);
+    const reply = await bridge.send('play', { uri: `spotify:track:${'2'.repeat(22)}`, positionMs: 0, device: 'weg' });
+    expect(reply.ok).toBe(false);
+    expect(reply.error).toContain('nicht erreichbar');
+  });
+
+  it('pausiert ohne Gerät nur den Browser-Abspieler (keine Anfrage an Spotify)', async () => {
+    const bridge = fakeBridge();
+    expect((await bridge.send('pause', {})).ok).toBe(true);
+    expect(bridge.calls).toEqual([]);
   });
 });

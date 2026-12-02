@@ -8,6 +8,8 @@ Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026
 
 ## Nachträge ab 12.11.2026
 
+**Plattenjahr: Spotify Connect (02.12.2026, #1112 D1):** Einrichtung „Wiedergabe“ mit „Dieser Browser“ oder einem Spotify-Gerät (Lautsprecher, Fernseher, PC, Handy-App), „Spotify-Geräte suchen“ und Warnung bei Handy und Tablet; Logik und Speicher in `packages/games/record-year/src/ui/devices.ts`, Brücke `apps/web/public/spotify/bruecke.js` (`play`, `pause`, `resume` mit `device` über die Web API, verständliche Meldung bei unerreichbarem Gerät). Lautstärke nur im Browser. Voraussetzung für Scanner und Druckversion, Plan `docs/spiele/plattenjahr-druck.md`.
+
 **Plattenjahr: recherchierte Jahre eingebaut (02.12.2026, #1104):** `packages/games/record-year/src/edition1-years.ts` (nur Fingerabdrücke und Jahre), erzeugt mit `scripts/plattenjahr-jahre.mjs`.
 
 **Wissensrad: aus dem Entwurf in die Bibliothek, online spielbar (2.12.2026, #1107):** `draft` entfernt, Eintrag in `apps/web/src/lib/releaseDates.json`, `apps/server/src/games.ts` (`onlineGames`), `apps/server/package.json` und `apps/xr/src/catalog.ts`; der Server setzt das Fragen-Kompendium für die Online-Räume in `apps/server/src/kompendium.ts`. Offen bleiben Wappen, gemaltes Brett, Klänge, Mitraten und der offene Modus (`docs/spiele/wissensrad.md`, Stand W4).

@@ -1,4 +1,5 @@
 import type { DeckSong } from '../deck';
+import { chosenDevice } from './devices';
 
 /*
  * Verbindung zur Spotify-Brücke (`apps/web/public/spotify/`, #759). Die Brücke läuft in einem
@@ -165,8 +166,11 @@ export const playlists = () => request<SpotifyPlaylist[]>('playlists');
 export const playlistSongs = (id: string) => request<DeckSong[]>('songs', { id }, 120_000);
 export const devices = () => request<SpotifyDevice[]>('devices');
 export const connectPlayer = () => request<boolean>('connect', {}, 30_000);
-export const pause = () => request('pause');
-export const resume = () => request('resume');
-export const setVolume = (value: number) => request('volume', { value });
+// Ohne Gerät spielt der Browser selbst (Web Playback SDK), sonst das gewählte Spotify-Gerät (Connect, #1112).
+const device = () => chosenDevice()?.id;
+export const pause = () => request('pause', { device: device() });
+export const resume = () => request('resume', { device: device() });
+/** Lautstärke nur für den Browser; Lautsprecher und Handys regelt man dort selbst. */
+export const setVolume = (value: number) => (device() ? Promise.resolve(null) : request('volume', { value }));
 export const logout = () => request('logout');
-export const play = (uri: string, positionMs: number, device?: string) => request('play', { uri, positionMs, device }, 30_000);
+export const play = (uri: string, positionMs: number) => request('play', { uri, positionMs, device: device() }, 30_000);

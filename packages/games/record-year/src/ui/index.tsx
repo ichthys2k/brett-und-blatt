@@ -3,6 +3,7 @@ import type { BoardProps, GameUi } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { DEMO_DECK, parseDeck, type DeckSong } from '../deck';
 import { activeParty, BUY_COST, describeGap, namingTask, type BandCard, type CurrentSong, type Phase, type RecordMove, type RecordView } from '../rules';
+import { chosenDevice, showsTitle } from './devices';
 import { RecordYearSetup } from './Setup';
 import { onSpotifyEvent, pause, play, resume, setVolume } from './spotify';
 import './styles.css';
@@ -100,7 +101,9 @@ function Player({ current, playback }: { current: CurrentSong; playback: ReturnT
     );
   }
   if (!playback.uri) return <p className="ry-player">Dieses Lied kennt das Gerät nicht mehr (Seite neu geladen?). Bitte die Partie neu starten.</p>;
-  const label = { idle: 'Bereit', loading: 'Lied startet …', playing: '♪ Lied läuft', paused: 'Pause', blocked: 'Zum Abspielen einmal tippen', error: 'Spotify hakt' }[playback.status];
+  const device = chosenDevice();
+  const playing = device ? `♪ Lied läuft auf ${device.name}${showsTitle(device) ? ' – Handy umgedreht lassen' : ''}` : '♪ Lied läuft';
+  const label = { idle: 'Bereit', loading: 'Lied startet …', playing, paused: 'Pause', blocked: 'Zum Abspielen einmal tippen', error: 'Spotify hakt' }[playback.status];
   return (
     <div className="ry-player">
       <span className="ry-player-status" aria-live="polite">

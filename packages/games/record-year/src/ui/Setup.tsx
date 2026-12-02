@@ -2,7 +2,8 @@ import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsInfoRow, KnsSectio
 import { useEffect, useMemo, useState } from 'react';
 import { MAX_YEAR, MIN_YEAR, parseDeck, serializeDeck, DEMO_DECK, type DeckSong } from '../deck';
 import { editionYear, withEditionYears } from '../edition';
-import { hasToken, isClientId, logout, openLogin, playlistSongs, playlists, redirectUri, saveClientId, storedClientId, type SpotifyPlaylist } from './spotify';
+import { chosenDevice, deviceChoices, saveDevice, showsTitle, type PlaybackDevice } from './devices';
+import { devices, hasToken, isClientId, logout, openLogin, playlistSongs, playlists, redirectUri, saveClientId, storedClientId, type SpotifyPlaylist } from './spotify';
 
 /*
  * Einrichtung von Plattenjahr (#759): eigene Spotify-App verbinden, Playlist wählen, Jahre prüfen.
@@ -52,6 +53,8 @@ export function RecordYearSetup({ options, setOption }: { options: Record<string
   const [review, setReview] = useState(false);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const [found, setFound] = useState<PlaybackDevice[] | null>(null);
+  const [device, setDevice] = useState(chosenDevice);
 
   // Reihenfolge der Jahre: eigene Korrektur vor recherchiertem Jahr (Edition 1) vor Albumjahr von Spotify.
   const dated = useMemo(() => (songs ? withEditionYears(songs) : null), [songs]);
@@ -100,6 +103,24 @@ export function RecordYearSetup({ options, setOption }: { options: Record<string
       setSongs(loaded);
       setFixes(load<Fixes>(fixesKey(id), {}));
     });
+
+  const searchDevices = () =>
+    run('Spotify-Geräte suchen …', async () => {
+      const list = await devices();
+      setFound(list);
+      // Name und Typ des gespeicherten Geräts auffrischen, falls Spotify sie geändert hat.
+      const fresh = device && list.find((d) => d.id === device.id);
+      if (fresh) {
+        saveDevice(fresh);
+        setDevice(fresh);
+      }
+    });
+
+  const chooseDevice = (id: string) => {
+    const next = id ? ((found ?? []).find((d) => d.id === id) ?? (device?.id === id ? device : null)) : null;
+    saveDevice(next);
+    setDevice(next);
+  };
 
   const fix = (uri: string, year: number) => {
     const next = { ...fixes, [uri]: year };
@@ -200,6 +221,21 @@ export function RecordYearSetup({ options, setOption }: { options: Record<string
           {lists && lists.length === 0 && <KnsInfoRow label="Keine Playlists gefunden" value="–" />}
           {chosen && <KnsActionRow label="Lieder neu laden" hint="Nach Änderungen an der Playlist bei Spotify." action="↻" disabled={Boolean(busy)} onAction={() => void loadSongs(chosen)} />}
           {songs && <KnsActionRow label="Jahre prüfen" hint="Zeigt alle Titel – am besten vor dem Spieleabend." action={review ? 'Zuklappen' : 'Öffnen'} onAction={() => setReview(!review)} />}
+          <KnsChoiceRow
+            label="Wiedergabe"
+            hint={device ? 'Spotify spielt auf diesem Gerät; die Lautstärke regelst du dort.' : 'Dieser Browser spielt nur am PC (Chrome, Edge, Firefox), nicht im Handy-Browser.'}
+            mode="dialog"
+            value={device?.id ?? ''}
+            choices={deviceChoices(found ?? [], device)}
+            onChange={chooseDevice}
+          />
+          <KnsActionRow label="Spotify-Geräte suchen" hint="Spotify auf Lautsprecher, Fernseher oder Handy einmal öffnen, dann erscheint es hier." action="Suchen" disabled={Boolean(busy)} onAction={() => void searchDevices()} />
+          {found && found.length === 0 && <KnsInfoRow label="Kein Spotify-Gerät gefunden" value="–" />}
+          {showsTitle(device) && (
+            <KnsBanner tone="warning" title="Handy umgedreht hinlegen">
+              Die Spotify-App zeigt Titel und Cover des Lieds an.
+            </KnsBanner>
+          )}
           <KnsActionRow label="Ohne Playlist spielen" action="Probedeck" disabled={!songs} onAction={() => { store(LAST_KEY, ''); setChosen(''); setSongs(null); setFixes({}); }} />
           <KnsActionRow label="Von Spotify abmelden" action="Abmelden" variant="danger" onAction={() => void run('Abmelden …', async () => { await logout(); setLoggedIn(false); setLists(null); })} />
         </>
