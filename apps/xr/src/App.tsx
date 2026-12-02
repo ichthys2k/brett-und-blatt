@@ -22,7 +22,7 @@ import type { VoiceControls } from './scene/Panel';
 import { placeOf, play, soundsFor, unlockAudio } from './sound';
 import { PeerMesh } from './peers';
 import { isHidden, visibleMembers } from './tavern-guard';
-import { tavernNumber } from '@brett-und-blatt/online';
+import { tavernNumber, type ClientMessage, type RoomMessage } from '@brett-und-blatt/online';
 import { VoiceChat, type VoiceState } from '@brett-und-blatt/rtc';
 import type { XrSoundName } from './sound-names';
 import { toyStore } from './toys';
@@ -284,6 +284,8 @@ export function App() {
     release: (member) => send({ type: 'releaseVoice', member }),
   };
   const lobby = room.room?.phase === 'lobby' ? room.room.lobby : null;
+  // Zuschauer (#1122): in der laufenden Partie ohne eigenen Platz.
+  const watching = Boolean(game && game.yourSeat === null);
   const mySeat = lobby?.seats.findIndex((s) => s.kind === 'human' && s.memberId === room.you) ?? -1;
   return (
     <div className="xr-shell">
@@ -307,7 +309,7 @@ export function App() {
             </button>
           )}
           <button type="button" onClick={() => goHome()}>
-            🪑 Zurück zum Platz
+            {watching ? '👀 Zum Zuschauerplatz' : '🪑 Zurück zum Platz'}
           </button>
           {!tavern && !room.room?.lobby.isPublic && room.room?.hostId === room.you && (
             <button type="button" onClick={() => send({ type: 'gather' })} title="Alle im Raum kehren an ihre Plätze am Spieltisch zurück">
@@ -510,6 +512,7 @@ export function App() {
         {game && (
           <section>
             <h2>{gameName(game.gameId)}</h2>
+            {watching && <SpectatorNote room={room.room} you={room.you} send={send} />}
             {game.result ? (
               <>
                 <p role="status">{game.result.kind === 'win' ? `Es gewinnt ${game.result.winners.map((w) => game.seats[w]?.name).join(' und ')}` : game.result.kind === 'draw' ? 'Unentschieden' : 'Niemand gewinnt'}</p>
@@ -541,6 +544,34 @@ export function App() {
           </section>
         )}
       </aside>
+    </div>
+  );
+}
+
+/**
+ * Zuschauer (#1122): Hinweis und – wenn die Raumleitung Anfragen annimmt – „ab der nächsten Runde
+ * mitspielen“ (#299, wie in der Web-App). Turnierpartien nehmen keine Anfragen an.
+ */
+function SpectatorNote({ room, you, send }: { room: RoomMessage | null; you: string | null; send: (message: ClientMessage) => void }) {
+  const me = room?.members.find((m) => m.id === you);
+  const allowed = Boolean(room && !room.match && (room.lobby.acceptRequests ?? room.lobby.isPublic));
+  return (
+    <div className="xr-watch">
+      <p role="status">👀 Du schaust zu.</p>
+      {allowed && me && me.join === 'queued' && <p>✅ Du spielst ab der nächsten Runde mit.</p>}
+      {allowed && me && me.join === 'asking' && (
+        <p>
+          🙋 Angefragt …{' '}
+          <button type="button" onClick={() => send({ type: 'cancelAskToJoin' })}>
+            Zurückziehen
+          </button>
+        </p>
+      )}
+      {allowed && me && !me.join && (
+        <button type="button" onClick={() => send({ type: 'askToJoin' })}>
+          🙋 Ab der nächsten Runde mitspielen
+        </button>
+      )}
     </div>
   );
 }

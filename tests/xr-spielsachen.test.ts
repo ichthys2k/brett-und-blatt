@@ -52,6 +52,14 @@ describe('Anschlagtafel', () => {
     expect(noticeEntries(Array.from({ length: 9 }, (_, i) => listing(`${i}`)), null)).toHaveLength(5);
   });
 
+  it('laufende Partien kommen zum Zuschauen dazu, auch volle, nach den freien (#1122)', () => {
+    const rooms = [listing('🐶🐱🦊🐻', { running: true, filledSeats: 2, updatedAt: 9 }), listing('🐸🐧🦄🐢', { updatedAt: 1 }), listing('🌈⭐🚀🎈', { running: true, updatedAt: 3 }), listing('🍎🍌🍓🍕', { tournament: true, running: true })];
+    const out = noticeEntries(rooms, null);
+    expect(out.map((n) => n.code)).toEqual(['🐸🐧🦄🐢', '🐶🐱🦊🐻', '🌈⭐🚀🎈']);
+    expect(out.map((n) => n.watch)).toEqual([false, true, true]);
+    expect(out[1]!.label).toBe('👀 ♞ Schach · 🦊 Fuchs · läuft');
+  });
+
   it('nur echte Raumcodes kommen in die Adresse', () => {
     expect(isListingCode('🐶🐱🦊🐻')).toBe(true);
     expect(isListingCode('<a>')).toBe(false);

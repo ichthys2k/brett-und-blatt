@@ -327,3 +327,11 @@ button:disabled {
 .xr-wheel-ring button:focus-visible {
   background: rgba(90, 59, 34, 0.95);
 }
+
+/* Zuschauer (#1122) */
+.xr-watch {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 0.6rem;
+}

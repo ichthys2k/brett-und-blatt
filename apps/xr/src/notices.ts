@@ -22,15 +22,23 @@ export const NOTICE_MAX = 5;
 export interface Notice {
   code: string;
   label: string;
+  /** Die Partie läuft schon: Antippen heißt zuschauen (#1122). */
+  watch: boolean;
 }
 
-/** Offene Runden für die Tafel: ohne Turniere, ohne den eigenen Raum, volle zuletzt, neueste zuerst. */
+/**
+ * Runden für die Tafel, ohne Turnier-Ausschreibungen und ohne den eigenen Raum: erst die mit
+ * freiem Platz (neueste zuerst), dann laufende Partien zum Zuschauen (#1122), auch volle.
+ */
 export function noticeEntries(rooms: readonly OpenRoomListing[], ownCode: string | null, max = NOTICE_MAX): Notice[] {
-  return rooms
-    .filter((r) => !r.tournament && r.code !== ownCode && r.filledSeats < r.totalSeats)
-    .sort((a, b) => b.updatedAt - a.updatedAt)
-    .slice(0, max)
-    .map((r) => ({ code: r.code, label: `${r.gameEmoji} ${r.gameName} · ${r.hostAvatar} ${r.hostName} · ${r.filledSeats}/${r.totalSeats}` }));
+  const candidates = rooms.filter((r) => !r.tournament && r.code !== ownCode && (r.running || r.filledSeats < r.totalSeats));
+  const open = candidates.filter((r) => !r.running).sort((a, b) => b.updatedAt - a.updatedAt);
+  const running = candidates.filter((r) => r.running).sort((a, b) => b.updatedAt - a.updatedAt);
+  return [...open, ...running].slice(0, max).map((r) =>
+    r.running
+      ? { code: r.code, watch: true, label: `👀 ${r.gameEmoji} ${r.gameName} · ${r.hostAvatar} ${r.hostName} · läuft` }
+      : { code: r.code, watch: false, label: `${r.gameEmoji} ${r.gameName} · ${r.hostAvatar} ${r.hostName} · ${r.filledSeats}/${r.totalSeats}` },
+  );
 }
 
 /** Ist das ein Raumcode aus vier Emojis des Vorrats (Daten vom Server nie ungeprüft in die Adresse)? */

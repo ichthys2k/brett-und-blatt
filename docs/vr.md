@@ -23,6 +23,7 @@ Aus dem einzelnen Spieltisch ist eine begehbare Taverne geworden. Die Taverne gi
 | Öffentliche Taverne | „🏰 Öffentliche Taverne betreten“, Fantasienamen, ohne Sprache, Melden und Ausblenden, Schutzblase, nur über TURN | T8, T9 |
 | Klassen-Taverne | privater Raum; die Raumleitung ruft mit „📣 Alle an ihre Plätze“ alle zurück | T9 |
 | Freies Spielen | Würfel, Spielkegel und Karten auf den Nebentischen, für alle im Raum gleich (#1121); Anschlagtafel mit offenen Runden; Regal mit allen Anleitungen | T10 |
+| Zuschauen | Laufende Runden auf der Anschlagtafel (👀), Zuschauerplatz neben dem Tisch, „ab der nächsten Runde mitspielen“, Turnier-Leinwand | #1122 |
 
 ## So spielt man
 
@@ -197,6 +198,14 @@ Den alten Worker `brett-und-blatt-xr` (erster Versuch) kann man danach im Dashbo
 - **Regal:** „📖 Anleitungen“ schlägt ein Buch mit der Kurzanleitung (`howToPlay`) jedes Online-Spiels auf. Man blättert mit ◀ ▶ (Spiel) und ‹ › (Seite). Die Steckbriefe werden je Spiel erst beim Aufschlagen geladen (`import.meta.glob`). Zu Beginn liegt das Spiel der Lobby aufgeschlagen.
 - **Tests:** `tests/xr-spielsachen.test.ts`, Abgleich `tests/xr-spielsachen-abgleich.test.ts`, Kanal in `tests/rtc-mesh.test.ts`. Im Quest-Nachbau gemessen: im Rahmen, siehe oben.
 
+## Zuschauen (#1122)
+
+- **Anschlagtafel:** Neben Runden mit freiem Platz stehen dort laufende Partien öffentlicher Räume mit 👀 (auch volle), nach den freien (`noticeEntries` in `apps/xr/src/notices.ts`). Antippen betritt den Raum; ohne Platz ist man Zuschauer und sieht nur die Zuschauersicht des Servers.
+- **Zuschauerplatz:** Wer in einer laufenden Partie keinen Platz hat, steht hinter dem Tisch zwischen zwei Plätzen statt im Stuhl von Platz 0 (`spectatorView` in `seating.ts`). Mehrere Zuschauer verteilen sich auf die Lücken (nach Mitglieds-Kennung), weitere stehen eine Reihe dahinter. „👀 Zum Zuschauerplatz“ bzw. R führt dorthin (`setHomeSpot`/`homeSpot` in `ui-state.ts`, Browser und Brille in `scene/Locomotion.tsx`); man wird nur beim Wechsel der Rolle versetzt.
+- **Mitspielen:** In der Leiste „👀 Du schaust zu“ und, wenn die Raumleitung Anfragen annimmt, „🙋 Ab der nächsten Runde mitspielen“ (#299, wie in der Web-App; nicht in Turnierpartien).
+- **Turnier-Leinwand:** In einer Turnierpartie hängt an der vorderen Wand rechts neben dem Fenster eine Leinwand (`scene/TurnierLeinwand.tsx`, Zeilen `turnier-leinwand.ts`) mit Turniername, dieser Partie und Serienstand; die Tabelle (erste sechs Plätze, laufende Partien, am Ende das Podest) nur, wenn der Server sie zeigen darf. Online-Turniere zeigen sie nach dem Start nur Teilnehmenden (`Tournament.maySee`); die VR-App hat ein eigenes Gerätekennzeichen, ist also meist kein Teilnehmer und zeigt dann „Die Tabelle sehen nur Teilnehmende“.
+- **Tests:** `tests/xr-zuschauen.test.ts`, Anschlagtafel in `tests/xr-spielsachen.test.ts`.
+
 ## Controller-Gruppen (#586)
 
 Die Gruppen für Zeiger und Griff (`getController`/`getControllerGrip`) werden vor dem Sitzungsstart angelegt (`apps/xr/src/controllers.ts`), denn three ordnet Eingabequellen nur vorhandenen Gruppen zu. Im Quest-Nachbau (IWER) sind die Controller damit ohne Trennen und Verbinden gleich im ersten Bild gültig: gemessen `visible=true`, Position links (−0,25; 1,5; −0,4) und rechts (0,25; 1,5; −0,4), Griffgruppen sichtbar; ohne den Aufruf `visible=false` und Position 0. Test: `tests/xr-controller.test.ts`. **Auf echter Quest prüfen (Cornelius).**
@@ -210,6 +219,8 @@ Der Umbau zur begehbaren Taverne (Vorhaben #906, T0–T10) ist umgesetzt. Offen 
 - **Nebentische ohne eigene Partien:** Gespielt wird am Spieltisch des Raums. Eigene Partien an jedem Tisch kommen mit dem Tisch-Baukasten (#963), dort werden Tische zu Daten mit Lage und Plätzen.
 - **Spielsachen nur zwischen Brillen-Geräten der VR-App:** Wer mit der Web-App im Raum ist, hat keine Spielsachen. Umgeworfene Figuren am Spieltisch (T7) sind weiterhin je Gerät.
 - **Anschubsen mit der Hand (#1121) nicht in der Brille geprüft (Cornelius):** Der Abgleich ist nur mit angetippten Würfen im Browser gemessen.
+- **Zuschauerplatz in der Brille (#1122) nicht geprüft (Cornelius):** Im Browser gemessen; in der Brille versetzt er den Standpunkt wie „Zurück zum Platz“.
+- **Turnier-Leinwand ohne Tabelle für Fremde:** Wer das Turnier in der Web-App betreten hat, ist in der VR-App ein anderes Gerät; eine Verknüpfung über den Spielerpass gibt es noch nicht.
 - Andere Köpfe sind beim Laufen keine Hindernisse; in der öffentlichen Taverne blendet die Schutzblase zu nahe Avatare aus.
 - Kein eigener Körper beim Herunterschauen und kein Spiegel (Leistung).
 - Kartenblitz, Quartett, Marktplatz, Drachenspiel, Narrenhof und Wölfe im Schafspelz laufen über Spieltafel und Fenster, noch ohne eigene Figuren.
