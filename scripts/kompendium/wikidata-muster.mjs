@@ -84,6 +84,23 @@ export function deterministicPick(seed, pool, count) {
   return scored.slice(0, count).map((entry) => entry.item);
 }
 
+/**
+ * Antwortlänge (#1102): Ist die richtige Antwort länger als jede falsche, ersetzt der Helfer die kürzeste
+ * falsche Antwort durch eine aus `pool`, die mindestens so lang ist wie die richtige (deterministisch über `seed`).
+ * Gibt der Pool nichts Passendes her, bleibt alles, wie es ist. Die falsche Antwort muss weiterhin eindeutig
+ * falsch sein; dafür ist der Aufrufer zuständig (der Pool enthält nur Antworten, die nie richtig sein können).
+ */
+export function balanceWrongByLength(seed, correct, wrong, pool) {
+  const longestWrong = Math.max(...wrong.map((w) => w.length));
+  if (correct.length <= longestWrong) return wrong;
+  const taken = new Set([correct, ...wrong]);
+  const candidates = [...new Set(pool)].filter((c) => !taken.has(c) && c.length >= correct.length);
+  if (candidates.length === 0) return wrong;
+  const [replacement] = deterministicPick(`${seed}:laenge`, candidates, 1);
+  const shortest = wrong.reduce((best, w, i) => (w.length < wrong[best].length ? i : best), 0);
+  return wrong.map((w, i) => (i === shortest ? replacement : w));
+}
+
 /** Leitet die Schwierigkeit (1–3) aus der Stufe (1–5) ab: 1–2 → 1, 3 → 2, 4–5 → 3. */
 export function difficultyFromLevel(level) {
   if (level <= 2) return 1;
@@ -234,7 +251,9 @@ function makeQuestion({
   grade,
   topicTag,
   subjectTag,
+  pool,
 }) {
+  if (pool && Array.isArray(wrong) && wrong.length === 3 && correct) wrong = balanceWrongByLength(`${qid}:${patternId}`, String(correct).trim(), wrong, pool);
   if (!qid || !question || !correct || !Array.isArray(wrong) || wrong.length !== 3) return null;
   const options = [correct, ...wrong].map((o) => String(o).trim());
   if (options.some((o) => !o) || new Set(options).size !== 4) return null;
@@ -505,6 +524,9 @@ const ANIMAL_PLURAL = {
 };
 
 const ANIMAL_GROUPS = ['Säugetier', 'Vogel', 'Reptil', 'Amphibie', 'Fisch', 'Insekt'];
+
+/** Tiergruppen, die nie die richtige Antwort sind, aber als längere falsche Antwort taugen (#1102). */
+export const ANIMAL_EXTRA_GROUPS = ['Spinnentier', 'Krebstier', 'Weichtier'];
 
 const EXCLUDED_ANIMAL_TITLES = new Set([
   'Säugetiere',
@@ -1073,6 +1095,7 @@ export const PATTERNS = [
           grade,
           topicTag: 'tiere',
           subjectTag: 'biologie',
+          pool: ANIMAL_EXTRA_GROUPS,
         });
         if (q) out.push(q);
       }
@@ -1124,6 +1147,7 @@ export const PATTERNS = [
           grade,
           topicTag: 'stoffe',
           subjectTag: 'chemie',
+          pool: allSymbols,
         });
         if (q) out.push(q);
       }
@@ -1175,6 +1199,7 @@ export const PATTERNS = [
           grade,
           topicTag: 'stoffe',
           subjectTag: 'chemie',
+          pool: allNames,
         });
         if (q) out.push(q);
       }
@@ -1215,6 +1240,7 @@ export const PATTERNS = [
           grade,
           topicTag: 'sonnensystem',
           subjectTag: 'physik',
+          pool: allNames,
         });
         if (q) out.push(q);
       }
@@ -1270,6 +1296,7 @@ export const PATTERNS = [
           grade,
           topicTag: 'sonnensystem',
           subjectTag: 'physik',
+          pool: planetNames.filter((p) => p !== moon.parent && p !== 'Merkur' && p !== 'Venus'),
         });
         if (q) out.push(q);
       }
@@ -1343,6 +1370,7 @@ export const PATTERNS = [
           level,
           grade,
           topicTag: 'bauwerke',
+          pool,
           subjectTag: 'geschichte',
         });
         if (q) out.push(q);
@@ -1416,6 +1444,7 @@ export const PATTERNS = [
           grade,
           topicTag: 'erfindungen',
           subjectTag: 'geschichte',
+          pool: allInventors,
         });
         if (q) out.push(q);
       }
