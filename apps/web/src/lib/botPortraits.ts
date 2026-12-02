@@ -95,6 +95,7 @@ const BOT_BY_GAME: Readonly<Record<string, string>> = {
   'mau-mau': 'mau-mau-meister',
   'number-wall': 'mauerbaumeister',
   'pairs': 'merkfant',
+  'record-year': 'merkfant',
   'knowledge-wheel': 'raetselfreund',
   'whisper-wood': 'merkfant',
   'poker': 'pokerface',

@@ -3,14 +3,16 @@ import type { GameInfo } from '@brett-und-blatt/engine';
 export const meta: GameInfo = {
   id: 'record-year',
   name: 'Plattenjahr',
-  description: 'Lieder aus der eigenen Spotify-Playlist hören und aufs gemeinsame Zeitband legen. Nur über den Direktlink.',
+  description: 'Lieder aus der eigenen Spotify-Playlist hören und in die eigene Zeitreihe legen. Nur über den Direktlink.',
   emoji: '💿',
   players: { min: 1, max: 8 },
   modes: ['solo', 'hotseat'],
-  patterns: ['simultaneous'],
+  patterns: ['hidden', 'cooperative'],
   hiddenInformation: true,
-  privateViews: true,
-  ruleVersion: 1,
+  // Alle sehen dasselbe: kein Übergabe-Bildschirm, mehrere Menschen rufen am selben Gerät.
+  privateViews: false,
+  ruleVersion: 2,
+  teams: { count: 2, names: ['Team 1', 'Team 2'], when: { option: 'mode', value: 'teams' } },
   // Unverlinkt (#759): Musik kommt aus dem Spotify-Konto des Gastgebers, das Spiel wird nicht angeboten.
   unlisted: true,
   // Die Musik ist das Spiel: Die Playlist der Plattform schweigt, die Oberfläche spielt Spotify.
@@ -18,8 +20,11 @@ export const meta: GameInfo = {
   // „Zug zurück“ nach der Auflösung wäre ein Blick auf die Lösung.
   noUndo: true,
   howToPlay: [
-    'Ein Lied läuft. Alle legen es verdeckt in eine Lücke des Zeitbands – davor, dazwischen oder dahinter.',
-    'Stimmt die Lücke, gibt es 2 Punkte, bei einer Lücke von höchstens 10 Jahren 1 Punkt mehr.',
-    'Wer dazu Titel oder Interpret richtig eintippt, bekommt noch 1 Punkt. Das Lied kommt danach aufs Band.',
+    'Jede Person (oder jedes Team) beginnt mit einem Lied in der eigenen Reihe und mit Marken. Reihum läuft ein neues Lied.',
+    'Wer dran ist, legt es in eine Lücke der eigenen Reihe. Stimmt die Stelle, bleibt das Lied liegen, sonst kommt es weg.',
+    'Vor dem Aufdecken dürfen die anderen für 1 Marke „Einwurf!“ rufen und eine andere Lücke wählen. Liegt nur ihre Lücke richtig, bekommen sie das Lied.',
+    'Wer dran ist, sagt Titel und Interpret laut. Bestätigen die anderen das, gibt es 1 Marke (höchstens 5).',
+    'Marken: 1 zum Überspringen eines Lieds, 3 für ein Lied ohne Raten. Wer zuerst die Zielzahl in der Reihe hat, gewinnt.',
+    'Profi: Ein Lied zählt nur mit richtig gesagtem Titel und Interpreten, Experte auch mit genauem Jahr. Marken gibt es dann nicht dazu.',
   ],
 };
