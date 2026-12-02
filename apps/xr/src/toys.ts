@@ -2,7 +2,7 @@
  * Spielsachen zum freien Spielen (VR-Taverne T10, #917): Würfel, Spielkegel und Karten auf den
  * Nebentischen, ohne Partie und ohne Server. Ohne Physik liegen sie still da; wer eines antippt,
  * lädt die Physik und wirft es. In der Brille schubsen die Hände sie an. „Aufräumen“ legt alles
- * an seinen Platz zurück. Jedes Gerät hat seine eigenen Spielsachen (nichts wird übertragen).
+ * an seinen Platz zurück. Seit #1121 sehen alle im Raum dieselben Würfe (Abgleich in `toy-sync.ts`).
  *
  * Hier: reine Daten und Rechnung, dazu ein kleiner Speicher für `scene/Toys.tsx`.
  */
@@ -124,8 +124,17 @@ class ToyStore {
     this.live = live;
     this.emit();
   }
-  tidy(): void {
+  /** Physik laden, ohne selbst zu werfen (etwa, weil jemand anderes geworfen hat, #1121). */
+  want(): void {
+    if (this.wanted) return;
+    this.wanted = true;
+    this.emit();
+  }
+  /** Nach einem Aufräumen hier am Gerät (nicht nach einem fremden): `toy-sync.ts` sagt es den anderen. */
+  afterLocalTidy: (() => void) | null = null;
+  tidy(remote = false): void {
     this.tidyRequest += 1;
+    if (!remote) this.afterLocalTidy?.();
     this.emit();
   }
 }

@@ -22,7 +22,7 @@ Aus dem einzelnen Spieltisch ist eine begehbare Taverne geworden. Die Taverne gi
 | Physik | Figuren umwerfen, „👊 Auf den Tisch hauen“, „🧹 Aufräumen“; der Spielstand bleibt beim Server | T7 |
 | Öffentliche Taverne | „🏰 Öffentliche Taverne betreten“, Fantasienamen, ohne Sprache, Melden und Ausblenden, Schutzblase, nur über TURN | T8, T9 |
 | Klassen-Taverne | privater Raum; die Raumleitung ruft mit „📣 Alle an ihre Plätze“ alle zurück | T9 |
-| Freies Spielen | Würfel, Spielkegel und Karten auf den Nebentischen; Anschlagtafel mit offenen Runden; Regal mit allen Anleitungen | T10 |
+| Freies Spielen | Würfel, Spielkegel und Karten auf den Nebentischen, für alle im Raum gleich (#1121); Anschlagtafel mit offenen Runden; Regal mit allen Anleitungen | T10 |
 
 ## So spielt man
 
@@ -186,10 +186,16 @@ Den alten Worker `brett-und-blatt-xr` (erster Versuch) kann man danach im Dashbo
   - Ohne Physik liegen sie still da. Antippen (Maus, Finger, Strahl) wirft sie und lädt dazu die Physik nach.
   - In der Brille schieben unsichtbare Kugeln an den Händen (`HandBodies`) Spielsachen und umgeworfene Figuren an.
   - Die Würfe folgen einer festen Abfolge statt Zufall (`tossVelocity`). Die oben liegende Augenzahl rechnet `dieTop` aus.
-  - „🧹 Aufräumen“ legt alles zurück. Es gibt keinen Server und nichts wird übertragen: Jedes Gerät hat seine eigenen Spielsachen.
+  - „🧹 Aufräumen“ legt alles zurück – bei allen im Raum.
+- **Gemeinsam (#1121, `toy-sync.ts`):** Wer ein Spielzeug wirft oder mit der Hand anschubst, rechnet es auf seinem Gerät und schickt etwa zehnmal je Sekunde die Lage seiner bewegten Spielsachen (gebündelt in einer Nachricht) an die anderen Brillen im Raum. Dort folgt das Spielzeug als kinematischer Körper, ohne eigene Physik. Liegt es (Rapier schläft oder 0,5 s fast still, spätestens nach 8 s), kommt die letzte Lage; alle legen es genau dort schlafen, bis jemand es anstößt. So zeigen alle dieselbe Augenzahl.
+  - Kanal: neben dem schnellen, unzuverlässigen Kanal „pose“ hat `RtcMesh` (`packages/rtc/src/mesh.ts`) einen verlässlichen, geordneten Kanal „ereignis“ (ausgehandelt, Kennung 1, `sendEvent`, `onEvent`, `onOpen`). Der Server sieht davon nichts.
+  - Werfen zwei gleichzeitig, gewinnt auf beiden Seiten die kleinere Mitglieds-Kennung. Schweigt der Werfende 2 s (Verbindung weg), bleibt das Spielzeug, wo es ist.
+  - Wer neu dazukommt, bekommt von dem, der zuletzt geworfen hat, die Ruhelagen (`greet` beim Öffnen des Kanals).
+  - Fremde Nachrichten werden geprüft (nur bekannte Spielsachen, höchstens 6 m vom Platz, gültige Drehung) und je Absender gebremst (30 je Sekunde), wichtig für die öffentliche Taverne. Ausgeblendete haben ohnehin keine Verbindung.
+  - Probe mit drei Fenstern (Werfen, Zuschauen, Nachzügler, Aufräumen): `node apps/xr/test/spielsachen-abgleich.mjs` (Server auf 8787, XR-App mit `vite preview` auf 4175). Gemessen am 2.12.2026: Abweichung unter 1 mm, Drehung gleich.
 - **Anschlagtafel** an der linken Wand (`scene/Aushang.tsx`, Rechnung `notices.ts`): bis zu fünf offene Runden aus `GET /rooms/open`, ohne Turniere, ohne volle und ohne den eigenen Raum, alle 30 s neu. Ein Zettel antippen führt in den Raum. Codes vom Server werden vorher geprüft (`isListingCode`).
 - **Regal:** „📖 Anleitungen“ schlägt ein Buch mit der Kurzanleitung (`howToPlay`) jedes Online-Spiels auf. Man blättert mit ◀ ▶ (Spiel) und ‹ › (Seite). Die Steckbriefe werden je Spiel erst beim Aufschlagen geladen (`import.meta.glob`). Zu Beginn liegt das Spiel der Lobby aufgeschlagen.
-- **Tests:** `tests/xr-spielsachen.test.ts`. Im Quest-Nachbau gemessen: im Rahmen, siehe oben.
+- **Tests:** `tests/xr-spielsachen.test.ts`, Abgleich `tests/xr-spielsachen-abgleich.test.ts`, Kanal in `tests/rtc-mesh.test.ts`. Im Quest-Nachbau gemessen: im Rahmen, siehe oben.
 
 ## Controller-Gruppen (#586)
 
@@ -202,7 +208,8 @@ Der Umbau zur begehbaren Taverne (Vorhaben #906, T0–T10) ist umgesetzt. Offen 
 - **Auf echter Quest 3 prüfen (Cornelius):** Bildrate, Teleport, Sitzen in echt, Finger, Gesten, Stimmen im Raum, Umwerfen, Spielsachen mit den Händen, Schutzblase. Gemessen ist nur im Quest-Nachbau mit Software-Grafik.
 - **Öffentliche Taverne nur mit TURN:** Ohne die Secrets `TURN_KEY_ID` und `TURN_KEY_API_TOKEN` bleibt sie zu (siehe „Umweg-Server“).
 - **Nebentische ohne eigene Partien:** Gespielt wird am Spieltisch des Raums. Eigene Partien an jedem Tisch kommen mit dem Tisch-Baukasten (#963), dort werden Tische zu Daten mit Lage und Plätzen.
-- **Spielsachen sind je Gerät:** Andere sehen meine Würfel nicht rollen. Gemeinsame Physik bräuchte einen Abgleich über den Datenkanal.
+- **Spielsachen nur zwischen Brillen-Geräten der VR-App:** Wer mit der Web-App im Raum ist, hat keine Spielsachen. Umgeworfene Figuren am Spieltisch (T7) sind weiterhin je Gerät.
+- **Anschubsen mit der Hand (#1121) nicht in der Brille geprüft (Cornelius):** Der Abgleich ist nur mit angetippten Würfen im Browser gemessen.
 - Andere Köpfe sind beim Laufen keine Hindernisse; in der öffentlichen Taverne blendet die Schutzblase zu nahe Avatare aus.
 - Kein eigener Körper beim Herunterschauen und kein Spiegel (Leistung).
 - Kartenblitz, Quartett, Marktplatz, Drachenspiel, Narrenhof und Wölfe im Schafspelz laufen über Spieltafel und Fenster, noch ohne eigene Figuren.

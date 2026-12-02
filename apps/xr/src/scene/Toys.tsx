@@ -2,14 +2,27 @@
  * Spielsachen zum freien Spielen (VR-Taverne T10, #917): Darstellung. `StillToys` zeigt sie ohne
  * Physik (Antippen wirft sie und lädt dazu die Physik), `ToyBodies` als Körper in der Physik-Welt
  * und `HandBodies` als unsichtbare Kugeln an den Händen, damit man sie in der Brille anschubsen kann.
+ * Seit #1121 sehen alle im Raum dieselben Würfe: Wer wirft, rechnet und sendet; bei den anderen
+ * folgt das Spielzeug als „kinematischer“ Körper, bis es liegt (`toy-sync.ts`).
  */
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { BallCollider, CuboidCollider, CylinderCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { BoxGeometry, CanvasTexture, LatheGeometry, MeshStandardMaterial, SRGBColorSpace, Vector2, type Material } from 'three';
+import { BoxGeometry, CanvasTexture, LatheGeometry, MeshStandardMaterial, Quaternion, SRGBColorSpace, Vector2, type Material } from 'three';
 import { hands } from '../knock';
 import { play } from '../sound';
 import { TOYS, TOY_SIZE, toyRestCenter, toyStore, tossVelocity, type Toy } from '../toys';
+import { FOLLOW_TIMEOUT_MS, MAX_THROW_MS, PUSH_SPEED, SEND_EVERY_MS, followStep, toySync, type Quat } from '../toy-sync';
+import type { Vec3 } from '../world';
+
+/** Körperarten von Rapier (ohne das Paket hier zu laden, es liegt im nachgeladenen Teil). */
+const DYNAMIC = 0;
+const KINEMATIC = 2;
+
+/** Ruhelage: zuletzt bekannte Lage aus dem Abgleich, sonst der Platz. */
+function restPose(toy: Toy): { p: Vec3; q: Quat } {
+  return toySync.rest.get(toy.id) ?? { p: toyRestCenter(toy), q: [0, Math.sin(toy.yaw / 2), 0, Math.cos(toy.yaw / 2)] };
+}
 
 /** Augen je Fläche in der Reihenfolge von BoxGeometry: +x, −x, +y, −y, +z, −z (wie `dieTop`). */
 const DIE_FACES = [1, 6, 2, 5, 3, 4];
@@ -132,7 +145,7 @@ export function StillToys() {
   return (
     <group name="spielsachen">
       {TOYS.map((toy) => (
-        <group key={toy.id} position={toyRestCenter(toy)} rotation={[0, toy.yaw, 0]}>
+        <group key={toy.id} position={restPose(toy).p} quaternion={restPose(toy).q}>
           <ToyMesh
             toy={toy}
             onClick={(e) => {
@@ -151,11 +164,18 @@ let lastSound = 0;
 function ToyBody({ toy }: { toy: Toy }) {
   const rb = useRef<RapierRigidBody>(null);
   const [seenTidy, setSeenTidy] = useState(toyStore.tidyRequest);
+  const sync = useRef({ sentAt: 0, since: 0, calmSince: 0, kinematic: false });
+  const [start] = useState(() => restPose(toy));
   const throwNow = () => {
     const n = toyStore.tosses.get(toy.id);
     const body = rb.current;
     if (n === undefined || !body) return;
     const v = tossVelocity(toy.kind, n);
+    // Ich werfe: ab jetzt rechnet dieses Gerät und sendet die Lage (#1121).
+    toySync.claim(toy.id);
+    sync.current.since = performance.now();
+    sync.current.calmSince = 0;
+    body.setBodyType(DYNAMIC as never, true);
     body.wakeUp();
     body.setLinvel({ x: v.linear[0], y: v.linear[1], z: v.linear[2] }, true);
     body.setAngvel({ x: v.angular[0], y: v.angular[1], z: v.angular[2] }, true);
@@ -166,23 +186,99 @@ function ToyBody({ toy }: { toy: Toy }) {
     throwNow();
     return toyStore.subscribe(throwNow);
   });
-  useFrame(() => {
+  const setKinematic = (body: RapierRigidBody, on: boolean) => {
+    if (sync.current.kinematic === on) return;
+    sync.current.kinematic = on;
+    body.setBodyType((on ? KINEMATIC : DYNAMIC) as never, true);
+    if (!on) {
+      body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    }
+  };
+  useFrame((_, dt) => {
     const body = rb.current;
-    if (!body || toyStore.tidyRequest === seenTidy) return;
-    // Aufräumen: zurück an den Platz, ruhig.
-    const [x, y, z] = toyRestCenter(toy);
-    body.setTranslation({ x, y, z }, true);
-    body.setRotation({ x: 0, y: Math.sin(toy.yaw / 2), z: 0, w: Math.cos(toy.yaw / 2) }, true);
-    body.setLinvel({ x: 0, y: 0, z: 0 }, true);
-    body.setAngvel({ x: 0, y: 0, z: 0 }, true);
-    setSeenTidy(toyStore.tidyRequest);
+    if (!body) return;
+    if (toyStore.tidyRequest !== seenTidy) {
+      // Aufräumen: zurück an den Platz, ruhig (auch, wenn es gerade jemand anderem folgte).
+      setKinematic(body, false);
+      const [x, y, z] = toyRestCenter(toy);
+      body.setTranslation({ x, y, z }, true);
+      body.setRotation({ x: 0, y: Math.sin(toy.yaw / 2), z: 0, w: Math.cos(toy.yaw / 2) }, true);
+      body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      setSeenTidy(toyStore.tidyRequest);
+      return;
+    }
+    const now = performance.now();
+    const seenP = body.translation();
+    const seenQ = body.rotation();
+    const seen = toySync.seen.get(toy.id);
+    if (seen) {
+      seen.p[0] = seenP.x; seen.p[1] = seenP.y; seen.p[2] = seenP.z;
+      seen.q[0] = seenQ.x; seen.q[1] = seenQ.y; seen.q[2] = seenQ.z; seen.q[3] = seenQ.w;
+    } else toySync.seen.set(toy.id, { p: [seenP.x, seenP.y, seenP.z], q: [seenQ.x, seenQ.y, seenQ.z, seenQ.w] });
+    const follow = toySync.follow.get(toy.id);
+    if (follow) {
+      // Jemand anderes rechnet: nur folgen.
+      setKinematic(body, true);
+      const at = body.translation();
+      const k = followStep(dt);
+      const target = { x: at.x + (follow.p[0] - at.x) * k, y: at.y + (follow.p[1] - at.y) * k, z: at.z + (follow.p[2] - at.z) * k };
+      const r = body.rotation();
+      const q = new Quaternion(r.x, r.y, r.z, r.w).slerp(new Quaternion(...follow.q), k);
+      const close = Math.hypot(follow.p[0] - target.x, follow.p[1] - target.y, follow.p[2] - target.z) < 0.002;
+      if (follow.rest && close) {
+        // Liegt: genau auf die gemeldete Lage, dann wieder der eigenen Physik übergeben.
+        body.setTranslation({ x: follow.p[0], y: follow.p[1], z: follow.p[2] }, true);
+        body.setRotation({ x: follow.q[0], y: follow.q[1], z: follow.q[2], w: follow.q[3] }, true);
+        setKinematic(body, false);
+        // Schlafen legen, damit die eigene Physik es nicht doch noch ein Stück weiterrollt (bis jemand es anstößt).
+        body.sleep();
+        toySync.release(toy.id);
+        return;
+      }
+      body.setNextKinematicTranslation(target);
+      body.setNextKinematicRotation({ x: q.x, y: q.y, z: q.z, w: q.w });
+      // Der Werfende schweigt (Verbindung weg): Es bleibt, wo es gerade ist.
+      if (!follow.rest && Date.now() - follow.at > FOLLOW_TIMEOUT_MS) {
+        setKinematic(body, false);
+        toySync.release(toy.id);
+      }
+      return;
+    }
+    setKinematic(body, false);
+    const v = body.linvel();
+    const speed = Math.hypot(v.x, v.y, v.z);
+    if (!toySync.isMine(toy.id)) {
+      // Liegt bei niemandem: Wer es hier anschubst (Hände in der Brille), rechnet ab jetzt.
+      if (body.isSleeping() || speed < PUSH_SPEED || toySync.owner.has(toy.id)) return;
+      toySync.claim(toy.id);
+      sync.current.since = now;
+      sync.current.calmSince = 0;
+    }
+    const w = body.angvel();
+    const calm = body.isSleeping() || (speed < 0.05 && Math.hypot(w.x, w.y, w.z) < 0.5);
+    if (!calm) sync.current.calmSince = 0;
+    else if (sync.current.calmSince === 0) sync.current.calmSince = now;
+    const rest = (calm && now - sync.current.calmSince > 500) || now - sync.current.since > MAX_THROW_MS;
+    if (!rest && now - sync.current.sentAt < SEND_EVERY_MS) return;
+    sync.current.sentAt = now;
+    const p = body.translation();
+    const r = body.rotation();
+    toySync.report({ id: toy.id, p: [p.x, p.y, p.z], q: [r.x, r.y, r.z, r.w], rest });
+    if (rest) {
+      // Hier wie bei den anderen genau an dieser Stelle liegen lassen (sonst rollt es hier noch weiter).
+      body.setLinvel({ x: 0, y: 0, z: 0 }, false);
+      body.setAngvel({ x: 0, y: 0, z: 0 }, false);
+      body.sleep();
+    }
   });
   const half = toy.kind === 'wuerfel' ? TOY_SIZE.wuerfel / 2 : 0;
   return (
     <RigidBody
       ref={rb}
-      position={toyRestCenter(toy)}
-      rotation={[0, toy.yaw, 0]}
+      position={start.p}
+      quaternion={start.q}
       colliders={false}
       restitution={toy.kind === 'karte' ? 0.05 : 0.3}
       friction={toy.kind === 'karte' ? 0.9 : 0.6}

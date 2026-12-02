@@ -6,6 +6,17 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { RtcMesh } from '../packages/rtc/src/mesh';
 
+interface FakeChannel {
+  label: string;
+  options: { id: number; ordered?: boolean; maxRetransmits?: number };
+  onmessage: ((event: { data: string }) => void) | null;
+  onopen: (() => void) | null;
+  readyState: string;
+  sent: string[];
+  send(text: string): void;
+  close(): void;
+}
+let lastPc: FakePeerConnection | null = null;
 let created = 0;
 let lastConfig: { iceTransportPolicy?: string } = {};
 class FakePeerConnection {
@@ -20,8 +31,12 @@ class FakePeerConnection {
     created += 1;
     if (created > 50) throw new Error('zu viele Verbindungen');
   }
-  createDataChannel() {
-    return { onmessage: null, readyState: 'connecting', send() {}, close() {} };
+  readonly channels: FakeChannel[] = [];
+  createDataChannel(label: string, options: { id: number; ordered?: boolean; maxRetransmits?: number }) {
+    const channel: FakeChannel = { label, options, onmessage: null, onopen: null, readyState: 'connecting', sent: [], send(text: string) { this.sent.push(text); }, close() {} };
+    this.channels.push(channel);
+    lastPc = this;
+    return channel;
   }
   close() {}
   addTrack() {
@@ -82,5 +97,32 @@ describe('RtcMesh: Abgleich der Verbindungen', () => {
     await mesh.handle('b', { kind: 'offer', sdp: 'x' });
     expect(Object.keys(mesh.status())).toEqual([]);
     expect(created).toBe(1);
+  });
+
+  it('verlässlicher Kanal „ereignis“ (#1121): neben „pose“, Senden an alle oder an eine Brille, Öffnen und Empfang', () => {
+    const got: string[] = [];
+    const opened: string[] = [];
+    const mesh = new RtcMesh(() => {}, 'a', { onEvent: (from, text) => got.push(`${from}:${text}`), onOpen: (id) => opened.push(id) });
+    mesh.setPeers([{ id: 'b', data: true, audio: false }]);
+    const pcB = lastPc!;
+    mesh.setPeers([{ id: 'b', data: true, audio: false }, { id: 'c', data: true, audio: false }]);
+    const pcC = lastPc!;
+    const reliableB = pcB.channels.find((c) => c.label === 'ereignis')!;
+    const reliableC = pcC.channels.find((c) => c.label === 'ereignis')!;
+    expect(reliableB.options).toEqual({ negotiated: true, id: 1, ordered: true });
+    expect(pcB.channels.find((c) => c.label === 'pose')!.options.id).toBe(0);
+    // Erst offen, dann wird gesendet.
+    mesh.sendEvent('x');
+    expect(reliableB.sent).toEqual([]);
+    reliableB.readyState = 'open';
+    reliableB.onopen?.();
+    reliableC.readyState = 'open';
+    expect(opened).toEqual(['b']);
+    mesh.sendEvent('alle');
+    mesh.sendEvent('nur-c', 'c');
+    expect(reliableB.sent).toEqual(['alle']);
+    expect(reliableC.sent).toEqual(['alle', 'nur-c']);
+    reliableB.onmessage?.({ data: 'hallo' });
+    expect(got).toEqual(['b:hallo']);
   });
 });
