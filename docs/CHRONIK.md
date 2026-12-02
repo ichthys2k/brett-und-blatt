@@ -2,6 +2,8 @@
 
 Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026 standen diese Abschnitte in `CLAUDE.md`; sie sind unverändert hierher verschoben. `CLAUDE.md` enthält seitdem nur noch Regeln, Werkzeuge, Technik und Hinweise zum Rechnerwechsel.
 
+**Osternest hinter dem Kamin (2.12.2026):** Auf Wunsch von Cornelius ersetzt ein Osternest (Strohkranz, Gras, vier bemalte Eier) das kaum sichtbare Osterei in den Flammen samt Brezel und Schild. Es liegt am Boden hinter dem Kaminblock und ist nur durch den Spalt rechts neben dem Kamin zu sehen (`EASTER_NEST` in `apps/xr/src/world.ts`, `scene/tavern/EasterNest.tsx`, eingebunden in `scene/Tavern.tsx`); Antippen zeigt 8 s lang die Sprechblase „A.B. ist der Beste!“, die sich zum Betrachter dreht. Gilt in der Brille und in der 3D-Ansicht am Bildschirm, nicht in Mixed Reality; nur lokal. Testblick `?blick=osternest`, Test `tests/xr-taverne.test.ts`.
+
 **Neuer Stand gehört hierher:** am Ende einer Aufgabe den passenden Abschnitt ergänzen oder einen neuen Absatz mit Datum und Issue-Nummer anlegen (dazu der Plan des Spiels unter `docs/spiele/`). Offene Aufgaben stehen nicht hier, sondern in den [GitHub Issues](https://github.com/ichthys2k/brett-und-blatt/issues).
 
 **Berichtigung (12.11.2026):** Der Abschnitt „Klassen“ nennt #259 („Selbstständig werden“) noch als `status: Idee`; das Issue wurde am 11.11.2026 als „nicht geplant“ geschlossen.

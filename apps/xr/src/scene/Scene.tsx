@@ -461,7 +461,7 @@ function Backdrop() {
   );
 }
 
-/** Ohne Brille: feste Blicke für Bildschirmfotos (`?blick=raum|kamin`); sonst Ich-Sicht über `DesktopLocomotion`. */
+/** Ohne Brille: feste Blicke für Bildschirmfotos (`?blick=raum|kamin|osternest`); sonst Ich-Sicht über `DesktopLocomotion`. */
 function DesktopCamera() {
   const camera = useThree((s) => s.camera);
   useEffect(() => {
@@ -477,6 +477,12 @@ function DesktopCamera() {
       const eye = beforeFireplace(1.0, 0.2);
       camera.position.set(eye[0], 0.85, eye[2]);
       camera.lookAt(FIRE_POSITION[0], 0.35, FIRE_POSITION[2]);
+      return;
+    }
+    // `?blick=osternest`: rechts neben dem Kamin, durch den Spalt auf das Versteck.
+    if (view === 'osternest') {
+      camera.position.set(-1.75, 1.05, -3.72);
+      camera.lookAt(-2.6, 0.25, -3.66);
       return;
     }
     // Sonst steuert `DesktopLocomotion` die Ich-Sicht (T2, #909), Start wie bisher am eigenen Platz.
