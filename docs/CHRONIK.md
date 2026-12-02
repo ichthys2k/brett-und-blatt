@@ -8,6 +8,8 @@ Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026
 
 ## Nachträge ab 12.11.2026
 
+**Plattenjahr: Schnittmarken im Druck (02.12.2026, #1112):** Schnittmarken, Probekreuze und Spielmarken in `packages/games/record-year/src/print.ts` als Rahmenlinien statt Hintergrundfarbe bzw. Schatten; Browser ließen sie ohne „Hintergrundgrafiken drucken“ weg. Test in `record-year.test.ts`.
+
 **Plattenjahr: Druck gemischt (02.12.2026, #1112):** `cardsHtml` mischt die Karten vor jedem Druck (`shuffleForPrint` in `packages/games/record-year/src/print.ts`), damit Kartennummer und Platz auf dem Bogen nicht die Reihenfolge der Playlist verraten.
 
 **Plattenjahr: Anleitung und Marken zum Drucken (02.12.2026, #1112 D4):** `rulesAndTokensHtml` in `packages/games/record-year/src/print.ts` (Kurzanleitung aus `meta.ts`, Startmarken aus `startTokens`, QR-Code zum Scanner, 48 Marken), Knopf „Anleitung und Marken“ in der Einrichtung. Damit ist die Druckversion (#1112) vollständig; Plan `docs/spiele/plattenjahr-druck.md`.
