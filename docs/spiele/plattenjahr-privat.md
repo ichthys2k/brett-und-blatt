@@ -75,6 +75,8 @@ Auf Cornelius' Wunsch folgt Plattenjahr nicht mehr den Zeitband-Regeln, sondern 
 - Jahre für die eigene Playlist: Korrekturdatei außerhalb des Repos, über „Jahre prüfen“ → „Korrekturen laden“.
 - Die Abschnitte „Entscheidungen“ zur Wertung (Band, Punkte, Ansage-Bonus) sind damit überholt.
 
+**Recherchierte Jahre im Code (02.12.2026, Cornelius' Wunsch):** Die Jahre von Edition 1 stehen in `src/edition1-years.ts`, je Lied nur als Fingerabdruck der Spotify-URI (`src/song-key.ts`) mit Jahr – weiterhin keine lesbare Liedliste im Repo. Vorrang: eigene Korrektur am Gerät, dann Edition 1, dann Albumjahr. Neu erzeugen nach Änderungen an der Tabelle (außerhalb des Repos): `node scripts/plattenjahr-jahre.mjs <hitster-edition1-jahre.csv>`.
+
 ## Fahrplan
 
 1. **Vorab:** Endpunkte im Entwicklermodus 2026 prüfen (Tabelle oben). Eine Spotify-App für Cornelius anlegen und das eigene Konto eintragen.

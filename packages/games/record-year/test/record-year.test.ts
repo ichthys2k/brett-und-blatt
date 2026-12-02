@@ -3,7 +3,7 @@ import { Rng } from '@brett-und-blatt/engine';
 import bridgeSource from '../../../../apps/web/public/spotify/bruecke.js?raw';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
-import { DEMO_DECK, describeGap, fitsGap, gameModule, parseDeck, serializeDeck, startTokens, type DeckSong, type RecordMove, type RecordState } from '../src';
+import { DEMO_DECK, describeGap, editionYear, fitsGap, gameModule, parseDeck, serializeDeck, songKey, startTokens, withEditionYears, type DeckSong, type RecordMove, type RecordState } from '../src';
 
 const PLAYLIST: DeckSong[] = Array.from({ length: 30 }, (_, i) => ({ u: `spotify:track:${String(i).padStart(22, '0')}`, t: `Lied ${i}`, a: `Band ${i}`, y: 1960 + i * 2 }));
 
@@ -32,6 +32,23 @@ describe('record-year: Deck', () => {
     expect(spec.hidden).toBe(true);
     expect(big.length).toBeLessThan(spec.maxLength!);
     expect(new RegExp(`^(?:${spec.pattern})$`).test(big)).toBe(true);
+  });
+});
+
+describe('record-year: recherchierte Jahre', () => {
+  it('ersetzt nur bei bekannten Liedern das Albumjahr', () => {
+    const [known, other] = [PLAYLIST[0]!, PLAYLIST[1]!];
+    const years = { [songKey(known.u)]: 1951 };
+    expect(withEditionYears([known, other], years).map((song) => song.y)).toEqual([1951, other.y]);
+    expect(editionYear(other.u, years)).toBeNull();
+    expect(editionYear(other.u)).toBeNull();
+  });
+
+  it('die Tabelle von Edition 1 enthält nur Fingerabdrücke und plausible Jahre', async () => {
+    const { EDITION1_YEARS } = await import('../src/edition1-years');
+    const entries = Object.entries(EDITION1_YEARS);
+    expect(entries.length).toBeGreaterThanOrEqual(475);
+    expect(entries.every(([key, year]) => /^[0-9a-z]{1,11}$/.test(key) && year >= 1950 && year <= 2026)).toBe(true);
   });
 });
 
