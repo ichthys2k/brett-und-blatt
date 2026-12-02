@@ -31,7 +31,10 @@ function parseFile(category) {
     const tags = (cells[columns.indexOf('Tags')] ?? '').split(/\s+/).filter(Boolean);
     const grade = tags.find((t) => t.startsWith('klasse::'))?.slice('klasse::'.length) ?? '?';
     const source = tags.find((t) => t.startsWith('quelle::'))?.slice('quelle::'.length) ?? '?';
-    rows.push({ level, grade, source });
+    const answers = ['Richtig', 'Falsch 1', 'Falsch 2', 'Falsch 3'].map((name) => cells[columns.indexOf(name)] ?? '');
+    const longestWrong = Math.max(...answers.slice(1).map((a) => a.length));
+    const lengthRank = answers[0].length > longestWrong ? 'strikt' : answers[0].length === longestWrong ? 'gleich' : 'kuerzer';
+    rows.push({ level, grade, source, lengthRank });
   }
   return rows;
 }
@@ -81,3 +84,17 @@ printTable(
   SOURCES,
   countBy(SOURCES, (r) => r.source),
 );
+
+/*
+ * Antwortlänge (#1102): Anteil der Fragen, bei denen die richtige Antwort strikt länger ist als jede falsche. Reiner Zufall
+ * ergäbe 25 %; das Ziel liegt bei höchstens 30 %, der Test in `tests/inhalte-anki.test.ts` lässt höchstens 33 % zu.
+ */
+const share = (rows, rank) => (rows.length ? `${Math.round((100 * rows.filter((r) => r.lengthRank === rank).length) / rows.length)} %` : '–');
+console.log('\nAntwortlänge: richtige Antwort strikt am längsten / gleich lang wie die längste falsche');
+for (const cat of CATEGORIES) {
+  const rows = byCat.get(cat);
+  const bySource = SOURCES.map((src) => `${src} ${share(rows.filter((r) => r.source === src), 'strikt')}`).join(', ');
+  console.log(`${pad(cat, 12, false)} ${pad(share(rows, 'strikt'), 6)} / ${pad(share(rows, 'gleich'), 5)}   (${bySource})`);
+}
+const allRows = [...byCat.values()].flat();
+console.log(`${pad('Gesamt', 12, false)} ${pad(share(allRows, 'strikt'), 6)} / ${pad(share(allRows, 'gleich'), 5)}`);

@@ -191,6 +191,17 @@ describe('Kompendium (#1088)', () => {
   });
 });
 
+describe('Kompendium: Antwortlänge (#1102)', () => {
+  // Die richtige Antwort darf nicht an ihrer Länge zu erraten sein: Reiner Zufall ergäbe 25 % Fragen, in denen sie die
+  // längste ist. Ziel sind höchstens 30 %; der Test lässt 33 % zu, damit neue Fragen nicht sofort scheitern.
+  it.each(COMPENDIUM_CATEGORIES.map(({ id, name }) => [id, name] as const))('%s (%s): richtige Antwort höchstens in 33 % der Fragen strikt die längste', (id) => {
+    const pack = compendiumFromText(text(`kompendium/${id}`), `kompendium/${id}`);
+    const longest = pack.questions.filter((q) => q.options[0]!.length > Math.max(...q.options.slice(1).map((o) => o.length))).length;
+    const share = longest / pack.questions.length;
+    expect(share, `${longest} von ${pack.questions.length} Fragen (${Math.round(share * 100)} %)`).toBeLessThanOrEqual(0.33);
+  });
+});
+
 describe('Anki-Pakete der Inhalte', () => {
   let deps: ApkgDeps;
   beforeAll(async () => {
