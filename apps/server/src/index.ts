@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { CLIENT_PARAM, MessageBudget, PROTOCOL_VERSION, accessFor, type Access } from '@brett-und-blatt/online';
+import { CLIENT_PARAM, FRIEND_DATA_MAX, MessageBudget, PROTOCOL_VERSION, accessFor, friendShard, groupByShard, isFriendEntryStale, isFriendSlot, parseFriendRead, parseFriendWrite, type Access, type FriendEntry } from '@brett-und-blatt/online';
 import { exchangeCode } from './oidc';
 import Anthropic from '@anthropic-ai/sdk';
 import { AI_LEARN_KINDS, AI_MAX_CARDS, AI_TOPIC_MAX, learnPrompt, learnSchema, type AiLearnKind } from '@brett-und-blatt/engine';
@@ -233,6 +233,8 @@ import {
  * - `GET /bibelquiz/fragen` liefert den Fragenkatalog des Bibel-Quiz (liegt nicht im Browser-Bundle).
  * - `GET /kompendium/fragen` liefert das Fragen-Kompendium (liegt nicht im Browser-Bundle, #1088).
  * - `GET /wortspiele/kategorien`, `/wer-bin-ich`, `/begriffe` liefern die Kataloge der Wortspiele.
+ * - `PUT`/`DELETE /freunde/<Fach>` und `POST /freunde/lesen` (#1120): verschlüsselte Zettel von Freunden; der Server
+ *   sieht nur undurchsichtige Fächer (`packages/online/src/friends.ts`).
  * - `GET`/`PUT /sicherung/<Kennung>` lädt bzw. schreibt eine im Browser verschlüsselte Sicherung
  *   (Narrenhof-Fortschritt). Der Server sieht nur Kennung und Datensalat.
  *
@@ -258,6 +260,7 @@ interface Env {
   ACCOUNT_LOCKS: DurableObjectNamespace<AccountLockBox>;
   /** Pässe per QR-Code oder Kurzcode übertragen (#732): ein Objekt je Kurzcode, drei Minuten. */
   PAIRINGS: DurableObjectNamespace<PassPairing>;
+  FRIENDS: DurableObjectNamespace<FriendBoard>;
   /** Monatsbudget und Kontingente der Plattform-KI (#1055): ein einziges Objekt. */
   AI_BUDGET: DurableObjectNamespace<AiBudget>;
   /** Plattform-Schlüssel für die KI-Erstellung (`wrangler secret put ANTHROPIC_API_KEY`). Fehlt er, gibt es die Plattform-KI nicht. */
@@ -475,6 +478,11 @@ function orgStub(env: Env, code: string): DurableObjectStub<OrgRoom> {
 function seriesStub(env: Env, code: string): DurableObjectStub<SeriesRoom> {
   const namespace = env.ROOM_JURISDICTION === 'none' ? env.SERIES : env.SERIES.jurisdiction('eu');
   return namespace.get(namespace.idFromName(code));
+}
+
+function friendStub(env: Env, shard: number): DurableObjectStub<FriendBoard> {
+  const namespace = env.ROOM_JURISDICTION === 'none' ? env.FRIENDS : env.FRIENDS.jurisdiction('eu');
+  return namespace.get(namespace.idFromName(`freunde:${shard}`));
 }
 
 function pairingStub(env: Env, code: string): DurableObjectStub<PassPairing> {
@@ -899,6 +907,33 @@ export default {
         }
         const error = await stub.manage(bearer, { action: body.action, name: typeof body.name === 'string' ? body.name : undefined, scheme: body.scheme === 'linear' || body.scheme === 'f1' ? body.scheme : undefined, tournament: typeof body.tournament === 'string' ? body.tournament : undefined });
         return error ? json({ error }, 400, noStore) : json({ ok: true }, 200, noStore);
+      }
+      return json({ error: 'method' }, 405, cors);
+    }
+
+    // Freunde und Anwesenheit (#1120): nur Webseiten der Plattform; Fächer und Zettel sind für den Server undurchsichtig.
+    if (url.pathname === '/freunde/lesen' || url.pathname.startsWith('/freunde/')) {
+      if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      if (url.pathname === '/freunde/lesen') {
+        if (request.method !== 'POST') return json({ error: 'method' }, 405, cors);
+        const slots = parseFriendRead(await readJson(request, 8 * 1024));
+        if (!slots) return json({ error: 'body' }, 400, noStore);
+        const found: Record<string, FriendEntry> = {};
+        await Promise.all([...groupByShard(slots)].map(async ([shard, list]) => Object.assign(found, await friendStub(env, shard).read(list))));
+        return json({ found }, 200, noStore);
+      }
+      const slot = /^\/freunde\/([^/]+)$/.exec(url.pathname)?.[1];
+      if (!isFriendSlot(slot)) return json({ error: 'slot' }, 404, noStore);
+      if (request.method === 'PUT') {
+        const data = parseFriendWrite(await readJson(request, FRIEND_DATA_MAX + 256));
+        if (!data) return json({ error: 'body' }, 400, noStore);
+        await friendStub(env, friendShard(slot)).write(slot, data);
+        return json({ ok: true }, 200, noStore);
+      }
+      if (request.method === 'DELETE') {
+        await friendStub(env, friendShard(slot)).remove(slot);
+        return json({ ok: true }, 200, noStore);
       }
       return json({ error: 'method' }, 405, cors);
     }
@@ -2697,6 +2732,36 @@ export class AiBudget extends DurableObject<Env> {
     const whos = JSON.parse(json) as AiWho[];
     const state = await this.load();
     return JSON.stringify({ used: whos.map((w) => usedBy(state, w)), spent: state.spentMicros });
+  }
+}
+
+/**
+ * Fächer der Freunde (#1120): je Speicher ein Teil der Fächer (nach dem ersten Zeichen). Nur Kennung, Datensalat und
+ * Zeitpunkt; unberührte Fächer räumt ein täglicher Wecker nach `FRIEND_KEEP_MS` weg.
+ */
+export class FriendBoard extends DurableObject<Env> {
+  async read(slots: string[]): Promise<Record<string, FriendEntry>> {
+    const stored = await this.ctx.storage.get<FriendEntry>(slots.map((slot) => `fach:${slot}`));
+    const out: Record<string, FriendEntry> = {};
+    for (const [key, entry] of stored) out[key.slice(5)] = entry;
+    return out;
+  }
+
+  async write(slot: string, data: string): Promise<void> {
+    await this.ctx.storage.put(`fach:${slot}`, { data, at: Date.now() } satisfies FriendEntry);
+    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
+  }
+
+  async remove(slot: string): Promise<void> {
+    await this.ctx.storage.delete(`fach:${slot}`);
+  }
+
+  override async alarm(): Promise<void> {
+    const now = Date.now();
+    const all = await this.ctx.storage.list<FriendEntry>({ prefix: 'fach:' });
+    const stale = [...all].filter(([, entry]) => isFriendEntryStale(entry, now)).map(([key]) => key);
+    for (let i = 0; i < stale.length; i += 128) await this.ctx.storage.delete(stale.slice(i, i + 128));
+    if (all.size > stale.length) await this.ctx.storage.setAlarm(now + 24 * 60 * 60 * 1000);
   }
 }
 

@@ -1,3 +1,4 @@
+import { setOwnPresence } from '../lib/friends';
 import { randomSeed, sanitizeCustomCardCatalog, type GameEvent, type GameSession, type Result, type SeatId } from '@brett-und-blatt/engine';
 import {
   askConfirm,
@@ -83,6 +84,12 @@ export function Play() {
 }
 
 function LocalTable({ active, onRestart }: { active: ActiveGame; onRestart: (game: ActiveGame) => void }) {
+  // Anwesenheit für Freunde (#1120): welches Spiel gerade läuft (nur gezeigt, wenn eingeschaltet).
+  const presenceGame = active.game.info.name;
+  useEffect(() => {
+    setOwnPresence({ where: 'partie', game: presenceGame });
+    return () => setOwnPresence(null);
+  }, [presenceGame]);
   const restart = async (rotate: boolean) => {
     const config = active.session.config;
     const nextSeats = rotate ? [...config.seats.slice(1), config.seats[0]!] : config.seats;

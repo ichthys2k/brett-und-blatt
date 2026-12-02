@@ -3746,3 +3746,10 @@
   object-fit: cover;
   border-radius: var(--kns-radius);
 }
+
+/* Freunde (#1120) */
+:root[data-shell='console'] .kns-friends-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kns-gap, 0.75rem);
+}

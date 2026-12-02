@@ -1,3 +1,4 @@
+import { useFriendsPublisher } from './lib/friends';
 import { SnesEgg } from './components/SnesEgg';
 import { SnowField } from './components/SnowField';
 import { RewardFx } from './console/RewardFx';
@@ -24,6 +25,8 @@ import { consoleScreen } from './console/screens';
 import { classicScreen } from './screens/classicScreen';
 
 export function App() {
+  // Eigenen Zettel für Freunde frisch halten (#1120); ohne Freunde geschieht nichts.
+  useFriendsPublisher();
   const cosmetics = useActiveCardCosmetics(useActiveLook());
   const inputSettings = useInputSettings();
   return (

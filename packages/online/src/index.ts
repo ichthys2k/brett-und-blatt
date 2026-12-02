@@ -41,6 +41,7 @@ export { BACKUP_ID_PATTERN, BACKUP_MAX_BYTES, BACKUP_REVOKED, BACKUP_TTL_MS, app
 export * from './lock';
 export * from './account';
 export * from './pairing';
+export * from './friends';
 export * from './share';
 export { ATTEMPT_LIMIT, ATTEMPT_WINDOW_MS, isBlocked, recordMiss, type AttemptState } from './attempts';
 export { LEAD_GRANTABLE, ORG_ROLES, ROLE_CAPABILITIES, canGrantRole, isOrgRole, orgCapabilities, orgRoleOfLegacy, ownFieldsOnly, type LegacyTournamentRole, type OrgRole } from './org-roles';

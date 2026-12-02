@@ -1,5 +1,6 @@
 import { onPassSyncRequest, registerPassBlock } from '@brett-und-blatt/ui/sync';
 import { onFavoritesChanged } from './favorites';
+import { registerFriendsPassBlock } from './friends';
 import { passSyncSoon } from './playerPass';
 import { sameChronik, mergeChronik, sanitizeChronik, type Chronik } from './chronik';
 import { CHRONIK_KEY } from './chronikStore';
@@ -76,6 +77,8 @@ let registered = false;
 export function registerWebPassBlocks(): void {
   if (registered) return;
   registered = true;
+  // Freunde (#1120): die Freundesliste wandert mit dem Pass.
+  registerFriendsPassBlock();
   registerPassBlock<Items>({
     name: 'einstellungen',
     read: () => collectItems(read, syncedNames(allKeys()), loadKnown(), Date.now()),

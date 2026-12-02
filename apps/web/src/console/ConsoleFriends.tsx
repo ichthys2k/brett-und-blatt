@@ -1,0 +1,221 @@
+import { parsePairingCode } from '@brett-und-blatt/online';
+import { askConfirm, KnsBanner, KnsButton, KnsDialog, KnsEmpty, KnsList, KnsListItem, KnsPage, KnsSection, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
+import { useEffect, useState } from 'react';
+import { t } from '../i18n';
+import { followMode, presenceText } from '../lib/friendsCore';
+import { acceptFriendEnvelope, confirmFriendCode, enterFriendCode, friendCodeCheck, removeFriend, setPresenceOn, startFriendCode, useFriendNotes, useFriends, usePresenceOn, type PairingSession } from '../lib/friends';
+import { formatPairingCode } from '../lib/pairing';
+import { navigate, paths } from '../lib/router';
+import { ConsoleFrame } from './ConsoleFrame';
+import { CheckEmojis, useCountdown, usePairingPoll } from './pass/ConsolePairing';
+
+/**
+ * Freunde und Anwesenheit (#1120) unter Online: Sichtbarkeit (Standard aus), Freundesliste mit Anwesenheit und
+ * „Nachkommen“, Freundescode zeigen bzw. eingeben (über den Kopplungsweg mit Prüfbild). Logik in `lib/friends.ts`.
+ */
+export function ConsoleFriends({ code }: { code?: string }) {
+  const friends = useFriends();
+  const visible = usePresenceOn();
+  const { notes, refresh } = useFriendNotes();
+  const [now, setNow] = useState(() => Date.now());
+  const [flow, setFlow] = useState<'show' | 'enter' | null>(code ? 'enter' : null);
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 15_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return (
+    <ConsoleFrame tab="online">
+      <KnsPage title={t('friends.title')} subtitle={t('friends.subtitle')}>
+        {notice && (
+          <KnsBanner tone="info" onClose={() => setNotice(null)}>
+            {notice}
+          </KnsBanner>
+        )}
+        <KnsSection title={t('friends.visibility')}>
+          <KnsToggleRow label={t('friends.visibleLabel')} hint={t('friends.visibleHint')} checked={visible} onChange={setPresenceOn} />
+        </KnsSection>
+        <KnsSection title={t('friends.list')}>
+          {friends.length === 0 ? (
+            <KnsEmpty icon="🤝" title={t('friends.none')} text={t('friends.noneText')} />
+          ) : (
+            <KnsList aria-label={t('friends.list')}>
+              {friends.map((f) => {
+                const note = notes.get(f.id);
+                const mode = followMode(note, now);
+                const roomCode = note?.presence?.code;
+                return (
+                  <KnsListItem
+                    key={f.id}
+                    leading={<span aria-hidden="true">{f.avatar}</span>}
+                    title={f.name}
+                    meta={presenceText(note, now)}
+                    actions={
+                      <>
+                        {mode === 'direct' && roomCode && (
+                          <KnsButton variant="primary" onClick={() => navigate(paths.room(roomCode))}>
+                            {t('friends.follow')}
+                          </KnsButton>
+                        )}
+                        {mode === 'knock' && (
+                          <KnsButton onClick={() => setNotice(t('friends.knockSoon', { name: f.name }))}>
+                            {t('friends.knock')}
+                          </KnsButton>
+                        )}
+                        <KnsButton
+                          variant="quiet"
+                          onClick={() => {
+                            void askConfirm(t('friends.removeConfirm', { name: f.name })).then((ok) => ok && void removeFriend(f.id));
+                          }}
+                        >
+                          {t('friends.remove')}
+                        </KnsButton>
+                      </>
+                    }
+                  />
+                );
+              })}
+            </KnsList>
+          )}
+        </KnsSection>
+        <KnsSection title={t('friends.add')}>
+          <div className="kns-friends-actions">
+            <KnsButton variant="primary" onClick={() => setFlow('show')}>
+              🤝 {t('friends.show')}
+            </KnsButton>
+            <KnsButton onClick={() => setFlow('enter')}>⌨️ {t('friends.enter')}</KnsButton>
+          </div>
+        </KnsSection>
+        {flow === 'show' && (
+          <ShowCode
+            onClose={() => setFlow(null)}
+            onDone={() => {
+              setFlow(null);
+              setNotice(t('friends.done'));
+              refresh();
+            }}
+          />
+        )}
+        {flow === 'enter' && (
+          <EnterCode
+            initial={code}
+            onClose={() => setFlow(null)}
+            onDone={() => {
+              setFlow(null);
+              setNotice(t('friends.done'));
+              refresh();
+            }}
+          />
+        )}
+      </KnsPage>
+    </ConsoleFrame>
+  );
+}
+
+const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+/** Code zeigen, auf den Freund warten, Prüfbild vergleichen, bestätigen. */
+function ShowCode({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const [session, setSession] = useState<PairingSession | null>(null);
+  const [check, setCheck] = useState<string[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const left = useCountdown(session?.expires ?? null);
+  useEffect(() => {
+    void startFriendCode().then(setSession, (e) => setError(message(e)));
+  }, []);
+  usePairingPoll(
+    session,
+    !check,
+    (next) => {
+      setSession(next);
+      void friendCodeCheck(next).then(setCheck);
+    },
+    () => undefined,
+    () => setError(t('friends.expired')),
+  );
+  return (
+    <KnsDialog title={t('friends.show')} onClose={onClose} actions={<KnsButton onClick={onClose}>{t('friends.cancel')}</KnsButton>}>
+      {error && <KnsBanner tone="danger">{error}</KnsBanner>}
+      {!error && session && !check && (
+        <>
+          <p className="kns-pairing-short" aria-label={t('pairing.codeLabel', { code: session.code.split('').join(' ') })}>
+            {formatPairingCode(session.code)}
+          </p>
+          <p className="kns-page-sub">{t('friends.showHint')}</p>
+          <p className="kns-page-sub" role="status">
+            {t('friends.waiting')} {left}
+          </p>
+        </>
+      )}
+      {!error && session && check && (
+        <>
+          <p>{t('friends.compare')}</p>
+          <CheckEmojis check={check} />
+          <p className="kns-page-sub">{t('friends.compareHint')}</p>
+          <KnsButton
+            variant="primary"
+            disabled={busy}
+            onClick={() => {
+              setBusy(true);
+              void confirmFriendCode(session).then(onDone, (e) => {
+                setBusy(false);
+                setError(message(e));
+              });
+            }}
+          >
+            {t('friends.confirm')}
+          </KnsButton>
+        </>
+      )}
+    </KnsDialog>
+  );
+}
+
+/** Code eingeben, Prüfbild zeigen, auf die Bestätigung warten. */
+function EnterCode({ initial, onClose, onDone }: { initial?: string; onClose: () => void; onDone: () => void }) {
+  const [text, setText] = useState(initial ?? '');
+  const [session, setSession] = useState<PairingSession | null>(null);
+  const [check, setCheck] = useState<string[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const join = () => {
+    const code = parsePairingCode(text);
+    if (!code) return setError(t('friends.badCode'));
+    setError(null);
+    void enterFriendCode(code).then(
+      (s) => {
+        setSession(s);
+        void friendCodeCheck(s).then(setCheck);
+      },
+      (e) => setError(message(e)),
+    );
+  };
+  usePairingPoll(
+    session,
+    true,
+    () => undefined,
+    (envelope, s) => void acceptFriendEnvelope(s, envelope).then(onDone, (e) => setError(message(e))),
+    () => setError(t('friends.expired')),
+  );
+  return (
+    <KnsDialog title={t('friends.enter')} onClose={onClose} actions={<KnsButton onClick={onClose}>{t('friends.cancel')}</KnsButton>}>
+      {error && <KnsBanner tone="danger">{error}</KnsBanner>}
+      {!session ? (
+        <>
+          <KnsTextRow label={t('friends.codeLabel')} value={text} onChange={setText} placeholder={t('friends.codePlaceholder')} maxLength={12} autoComplete="off" />
+          <KnsButton variant="primary" onClick={join}>
+            {t('friends.join')}
+          </KnsButton>
+        </>
+      ) : (
+        <>
+          <p>{t('friends.compare')}</p>
+          {check && <CheckEmojis check={check} />}
+          <p className="kns-page-sub" role="status">
+            {t('friends.waitConfirm')}
+          </p>
+        </>
+      )}
+    </KnsDialog>
+  );
+}

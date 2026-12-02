@@ -62,21 +62,23 @@ export interface PairingSession {
 }
 
 /** Neuer Vorgang; dieses Gerät zeigt danach Kurzcode und QR-Code. */
-export async function startPairing(role: PairingRole): Promise<PairingSession> {
+export async function startPairing(role: PairingRole, device = thisDevice()): Promise<PairingSession> {
   const keys = await generatePairingKeys();
-  const { status, body } = await post<{ code?: string; token?: string; expires?: number }>('/kopplung', { role, key: keys.publicKey, device: thisDevice() });
+  const { status, body } = await post<{ code?: string; token?: string; expires?: number }>('/kopplung', { role, key: keys.publicKey, device });
   if (status !== 200 || !body.code || !body.token) throw new PairingError('Der Code ließ sich gerade nicht anlegen. Bitte noch einmal versuchen.');
   return { code: body.code, role, creator: true, token: body.token, keys, expires: body.expires ?? Date.now() + 180_000, creatorKey: keys.publicKey };
 }
 
 /** Einem Vorgang beitreten (QR-Code gescannt oder Kurzcode eingegeben). */
-export async function joinPairing(code: string): Promise<PairingSession> {
+export async function joinPairing(code: string, device = thisDevice(), expectDevice?: string): Promise<PairingSession> {
   const looked = await call<{ role?: PairingRole; key?: string; device?: string; joined?: boolean; expires?: number }>(`/kopplung/${encodeURIComponent(code)}`);
   if (looked.status === 404) throw new PairingError('Diesen Code gibt es nicht (mehr). Codes gelten drei Minuten – lass dir einen neuen zeigen.');
   if (looked.status !== 200 || !looked.body.role || !looked.body.key) throw new PairingError('Der Code ließ sich nicht prüfen.');
   if (looked.body.joined) throw new PairingError('Mit diesem Code ist schon ein anderes Gerät verbunden. Lass dir einen neuen zeigen.');
+  // Freundescodes (#1120) und Pass-Codes nutzen denselben Weg; ein Code der anderen Art wird nicht angenommen.
+  if (expectDevice !== undefined ? looked.body.device !== expectDevice : looked.body.device === 'Freundschaft') throw new PairingError(expectDevice !== undefined ? 'Das ist kein Freundescode.' : 'Das ist ein Freundescode – gib ihn unter Online → Freunde ein.');
   const keys = await generatePairingKeys();
-  const joined = await post<{ token?: string }>(`/kopplung/${encodeURIComponent(code)}/beitreten`, { key: keys.publicKey, device: thisDevice() });
+  const joined = await post<{ token?: string }>(`/kopplung/${encodeURIComponent(code)}/beitreten`, { key: keys.publicKey, device });
   if (joined.status !== 200 || !joined.body.token) throw new PairingError(joined.status === 409 ? 'Mit diesem Code ist schon ein anderes Gerät verbunden.' : 'Verbinden hat nicht geklappt. Bitte noch einmal versuchen.');
   return { code, role: looked.body.role, creator: false, token: joined.body.token, keys, expires: looked.body.expires ?? Date.now() + 180_000, creatorKey: looked.body.key, peerDevice: looked.body.device ?? '', peerKey: looked.body.key };
 }
@@ -110,6 +112,18 @@ const keyFor = (session: PairingSession) => {
   if (!session.peerKey) throw new PairingError('Das andere Gerät ist noch nicht verbunden.');
   return pairingKey(session.keys, session.peerKey, session.code, session.creatorKey, joinerKey(session));
 };
+
+/** Beliebigen Inhalt verschlüsselt ablegen (gebende Seite, nach dem Prüfbild), z. B. den Freundschaftsschlüssel (#1120). */
+export async function sendPairingPayload(session: PairingSession, payload: unknown): Promise<void> {
+  const envelope = await sealEnvelope(await keyFor(session), payload);
+  const { status } = await post(`/kopplung/${session.code}/umschlag`, { token: session.token, envelope });
+  if (status !== 200) throw new PairingError(status === 404 ? 'Der Code ist abgelaufen.' : 'Senden hat nicht geklappt.');
+}
+
+/** Abgeholten Umschlag öffnen; `null`, wenn er nicht passt. */
+export async function openPairingPayload(session: PairingSession, envelope: string): Promise<unknown> {
+  return openEnvelope(await keyFor(session), envelope);
+}
 
 interface Payload {
   v: 1;

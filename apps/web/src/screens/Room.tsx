@@ -10,7 +10,8 @@ import { requestNotificationPermission } from '../lib/notifications';
 import { PushToggle } from '../components/PushToggle';
 import { GAME_SERVER, useRoomConnection, type RoomConnection } from '../lib/online';
 import { saveOwnProfile } from '../lib/playerPass';
-import { games, type LoadedGame } from '../lib/registry';
+import { findGame, games, type LoadedGame } from '../lib/registry';
+import { setOwnPresence } from '../lib/friends';
 import { navigate, paths } from '../lib/router';
 import { storage, type Profile } from '../lib/storage';
 import { GameTable } from './Play';
@@ -107,6 +108,17 @@ export function RoomScreen({ code: rawCode }: { code: string }) {
       stopped = true;
     };
   }, [missing, rawCode]);
+
+  // Anwesenheit für Freunde (#1120): in welchem Raum und bei welchem Spiel; nur gezeigt, wenn eingeschaltet.
+  const presenceRoom = state?.room ?? null;
+  const presenceGame = presenceRoom?.lobby.gameId ? findGame(presenceRoom.lobby.gameId)?.name : undefined;
+  const presenceKey = presenceRoom ? JSON.stringify([presenceRoom.code, presenceGame, presenceRoom.lobby.isPublic, presenceRoom.phase, Boolean(presenceRoom.tavern)]) : null;
+  useEffect(() => {
+    if (!presenceKey || !presenceRoom) return;
+    setOwnPresence({ where: presenceRoom.tavern ? 'taverne' : 'raum', code: presenceRoom.code, ...(presenceGame ? { game: presenceGame } : {}), ...(presenceRoom.lobby.isPublic ? { open: true } : {}), ...(presenceRoom.phase !== 'lobby' ? { running: true } : {}) });
+    return () => setOwnPresence(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [presenceKey]);
 
   if (!code) return <Notice text={t('online.notFound')} />;
   if (!profile) {
