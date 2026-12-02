@@ -5,6 +5,7 @@ import kunstText from '../../../content/kompendium/kunst.txt';
 import sportText from '../../../content/kompendium/sport.txt';
 import alltagText from '../../../content/kompendium/alltag.txt';
 import { compendiumCatalogFromTexts } from '@brett-und-blatt/engine';
+import { parseQuestionCatalog, setQuestionCatalog } from '@brett-und-blatt/game-knowledge-wheel';
 
 /*
  * Der gemeinsame Fragenkatalog „Kompendium“ (#1094/#1088) liegt auf dem Server, nicht im
@@ -19,6 +20,12 @@ const questions = compendiumCatalogFromTexts([
   { path: 'kompendium/sport', text: sportText },
   { path: 'kompendium/alltag', text: alltagText },
 ]);
+
+/*
+ * Die Online-Räume des Wissensrads brauchen denselben Katalog wie die Web-App: Er wird beim Laden dieses
+ * Moduls gesetzt, damit `setup` und der Bot auf dem Server die Fragen kennen (wie beim Bibel-Quiz).
+ */
+setQuestionCatalog(parseQuestionCatalog(questions));
 
 /** FNV-1a über den Inhalt: ändern sich die Fragen, ändert sich die Version (zum Zwischenspeichern). */
 function version(text: string): string {

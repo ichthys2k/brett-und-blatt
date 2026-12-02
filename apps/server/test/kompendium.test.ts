@@ -23,3 +23,11 @@ describe('Kompendium-Katalog auf dem Server', () => {
     }
   });
 });
+
+describe('Wissensrad im Online-Raum', () => {
+  it('kennt das Kompendium schon beim Laden des Servers (setup und Bot brauchen es)', async () => {
+    const { hasQuestionCatalog, questionCatalog } = await import('@brett-und-blatt/game-knowledge-wheel');
+    expect(hasQuestionCatalog()).toBe(true);
+    expect(questionCatalog().length).toBe(kompendiumKatalog.questions.length);
+  });
+});

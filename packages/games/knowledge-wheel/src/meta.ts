@@ -14,7 +14,6 @@ export const meta: GameInfo = {
   patterns: ['open'],
   hiddenInformation: true,
   ruleVersion: 1,
-  draft: true,
   // Eigener Lernstoff über die Option `lern` (#793).
   learn: { kinds: ['choice'], min: 12 },
   howToPlay: [
