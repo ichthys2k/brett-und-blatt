@@ -48,6 +48,7 @@ import { ControllerThumbs, fingersFromController, isThumbsUp } from '../controll
 import { SpatialAudio } from './SpatialAudio';
 import type { VoiceChat } from '@brett-und-blatt/rtc';
 import { Figures, POSE_STALE_MS, PoseSender } from './Meet';
+import { OwnArms } from './ArmLimbs';
 import type { PeerMesh } from '../peers';
 
 interface SceneProps {
@@ -668,6 +669,7 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
         <HandAnchor />
         <GestureWatcher send={send} />
         <HandProbe />
+        {!mixed && <OwnArms />}
         <WristMenu origin={origin} canResign={Boolean(game?.canResign && !game.result)} send={send} />
         <TableGrab origin={origin} yaw={tableYaw} onYaw={setTableYaw} onSaveYaw={saveYaw} mixed={mixed} offset={offset} onOffset={live} onSaveOffset={saveOffset} tableScale={tableScale} onScale={setTableScale} onSaveScale={saveScale} />
         <SpatialAudio seats={seats} scale={scale} voice={voiceChat} />
