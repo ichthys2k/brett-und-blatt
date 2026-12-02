@@ -8,6 +8,8 @@ import {
   CORRESPONDENCE_ROOM_TTL_MS,
   DISPLAY_MEMBER,
   HOST_HANDOVER_MS,
+  KNOCK_TTL_MS,
+  MAX_KNOCKS,
   MAX_DISPLAYS,
   PROTOCOL_VERSION,
   Room,
@@ -1432,5 +1434,96 @@ describe('Sprachchat (#352)', () => {
     const member = anna.room().members.find((m) => m.name === 'anna')!;
     expect(member.xr).toBe(true);
     expect(member.voice).toBe(true);
+  });
+});
+
+describe('Anklopfen (#1120)', () => {
+  const knocker = (env: Env, name: string) => {
+    const c = env.client(name);
+    const hello = () => c.send({ type: 'hello', protocol: PROTOCOL_VERSION, token: c.token, name, avatar: '🐻', knock: true });
+    return { ...c, knock: hello };
+  };
+
+  it('in privaten Räumen wartet, wer anklopft, bis die Raumleitung hereinlässt', () => {
+    const env = setup();
+    const anna = env.client('anna');
+    anna.hello();
+    // Räume sind anfangs öffentlich; Anklopfen gilt nur in privaten.
+    anna.send({ type: 'setPublic', isPublic: false });
+    const ben = knocker(env, 'ben');
+    ben.knock();
+    expect(ben.last('knock')?.state).toBe('waiting');
+    expect(ben.last('welcome')).toBeUndefined();
+    expect(ben.last('room')).toBeUndefined();
+    const knocks = anna.room().knocks;
+    expect(knocks).toEqual([{ id: expect.any(String), name: 'ben', avatar: '🐻' }]);
+    // Nur die Raumleitung darf antworten; Wartende dürfen nichts anderes.
+    ben.send({ type: 'answerKnock', id: knocks![0]!.id, ok: true });
+    expect(ben.last('welcome')).toBeUndefined();
+    anna.send({ type: 'answerKnock', id: knocks![0]!.id, ok: true });
+    expect(ben.last('welcome')).toBeDefined();
+    expect(anna.room().members.map((m) => m.name)).toEqual(['anna', 'ben']);
+    expect(anna.room().knocks).toBeUndefined();
+  });
+
+  it('abgelehnt: Bescheid und Verbindung zu; ohne Antwort läuft das Anklopfen ab', () => {
+    const env = setup();
+    const anna = env.client('anna');
+    anna.hello();
+    // Räume sind anfangs öffentlich; Anklopfen gilt nur in privaten.
+    anna.send({ type: 'setPublic', isPublic: false });
+    const ben = knocker(env, 'ben');
+    ben.knock();
+    anna.send({ type: 'answerKnock', id: anna.room().knocks![0]!.id, ok: false });
+    expect(ben.last('knock')?.state).toBe('denied');
+    expect(env.closed.has('ben')).toBe(true);
+    const cara = knocker(env, 'cara');
+    cara.knock();
+    expect(env.room.nextWakeup()).toBeLessThanOrEqual(env.now + KNOCK_TTL_MS);
+    env.advance(KNOCK_TTL_MS);
+    env.room.tick();
+    expect(cara.last('knock')?.state).toBe('timeout');
+    expect(env.closed.has('cara')).toBe(true);
+    expect(anna.room().knocks).toBeUndefined();
+  });
+
+  it('öffentliche Räume, Bekannte und leere Räume: direkt hinein', () => {
+    const env = setup();
+    const first = knocker(env, 'anna');
+    first.knock();
+    expect(first.last('welcome')).toBeDefined();
+    first.send({ type: 'setPublic', isPublic: true });
+    const ben = knocker(env, 'ben');
+    ben.knock();
+    expect(ben.last('welcome')).toBeDefined();
+    first.send({ type: 'setPublic', isPublic: false });
+    // Wer schon Mitglied war, kommt auch im privaten Raum direkt wieder.
+    const again = env.client('ben2', ben.token, 'ben');
+    again.send({ type: 'hello', protocol: PROTOCOL_VERSION, token: ben.token, name: 'ben', avatar: '🐻', knock: true });
+    expect(again.last('welcome')).toBeDefined();
+  });
+
+  it('wer beim Warten geht, verschwindet aus der Liste; höchstens fünf gleichzeitig', () => {
+    const env = setup();
+    const anna = env.client('anna');
+    anna.hello();
+    // Räume sind anfangs öffentlich; Anklopfen gilt nur in privaten.
+    anna.send({ type: 'setPublic', isPublic: false });
+    const ben = knocker(env, 'ben');
+    ben.knock();
+    env.room.disconnect('ben');
+    expect(anna.room().knocks).toBeUndefined();
+    for (let i = 0; i < MAX_KNOCKS; i++) knocker(env, `k${i}`).knock();
+    const extra = knocker(env, 'extra');
+    extra.knock();
+    expect(extra.last('knock')?.state).toBe('denied');
+    expect(anna.room().knocks).toHaveLength(MAX_KNOCKS);
+  });
+
+  it('das Protokoll liest knock und answerKnock', () => {
+    expect(parseClientMessage(JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: 't'.repeat(20), name: 'x', avatar: '🐻', knock: true }))).toMatchObject({ knock: true });
+    expect(parseClientMessage(JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: 't'.repeat(20), name: 'x', avatar: '🐻', knock: 'ja' }))).not.toHaveProperty('knock');
+    expect(parseClientMessage(JSON.stringify({ type: 'answerKnock', id: 'k1', ok: true }))).toEqual({ type: 'answerKnock', id: 'k1', ok: true });
+    expect(parseClientMessage(JSON.stringify({ type: 'answerKnock', id: 'k1' }))).toBeNull();
   });
 });

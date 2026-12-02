@@ -26,9 +26,10 @@ Freunde finden sich wieder, ohne Raumcodes austauschen zu müssen: Wer ist gerad
 - **Server:** `PUT`/`DELETE /freunde/<Fach>`, `POST /freunde/lesen` (bis 64 Fächer), Durable Object `FriendBoard` (16 Teile nach dem ersten Zeichen, unberührte Fächer nach 120 Tagen weg). Logik `packages/online/src/friends.ts`, Tests `packages/online/test/friends.test.ts`.
 - **Web-App:** `apps/web/src/lib/friendsCore.ts` (Liste, Zettel, Anwesenheit), `friendsCrypto.ts`, `friends.ts` (Speicher, Pass-Block `freunde`, Zettel schreiben und lesen, Freundescode), Seite `console/ConsoleFriends.tsx` unter `#/freunde` (Online → Freunde). Räume (`screens/Room.tsx`) und lokale Partien (`screens/Play.tsx`) melden die Anwesenheit über `setOwnPresence`. Tests `apps/web/test/friends.test.ts`.
 - Liste und Schalter gehören zum Pass (`SCOPED_KEYS`), die Liste wandert im Pass-Block `freunde` mit Löschvermerken.
+- **Nachkommen:** Öffentliche Räume und die Taverne direkt („Nachkommen“ öffnet `#/raum/<Code>`). Private Räume über **Anklopfen** (`#/raum/<Code>?anklopfen=1`): `hello` mit `knock`, der Raum hält Neue als Wartende (`RoomMessage.knocks`), die Raumleitung lässt herein oder lehnt ab (`answerKnock`), nach zwei Minuten ohne Antwort ist Schluss, höchstens fünf Wartende (`packages/online/src/room.ts`, `KNOCK_TTL_MS`, `MAX_KNOCKS`, Tests in `packages/online/test/room.test.ts`, Protokoll `docs/protokoll.md`). Die Web-App zeigt der Raumleitung oben „… klopft an“ mit „Hereinlassen“/„Ablehnen“ (`screens/Room.tsx`), dem Wartenden einen Hinweis; die VR-App zeigt Anklopfende in der Leiste.
 
 ## Grenzen und nächste Schritte
 
-- **Anklopfen** bei privaten Räumen: braucht Wartende im Raum, die die Raumleitung hereinlässt (Raum-Protokoll). Bis dahin zeigt der Knopf einen Hinweis.
-- **VR-App:** Anzeige der Freunde in der Taverne. Die VR-App hat noch keinen Spielerpass; Freunde müssten dort erst über den Pass oder einen eigenen Freundescode ankommen.
+- **VR-App:** Freundesliste und eigene Anwesenheit in der Taverne fehlen noch. Die VR-App hat keinen Spielerpass; Freunde müssten dort erst über den Pass oder einen eigenen Freundescode ankommen. Anklopfende sieht eine Raumleitung in der Brille schon.
+- Wartende gehen beim Aufwachen eines schlafenden Raums (Durable Object) verloren; der Wartende sieht nach zwei Minuten „niemand hat geantwortet“.
 - Ein Freund, der mich entfernt, verschwindet bei mir erst, wenn ich ihn auch entferne (sein Fach ist dann leer, sein Name bleibt).

@@ -32,7 +32,7 @@ export type Route =
   | { name: 'operator' }
   | { name: 'packView'; key: string; archive?: boolean }
   | { name: 'class'; code: string }
-  | { name: 'room'; code: string }
+  | { name: 'room'; code: string; knock?: true }
   | { name: 'display'; code: string }
   | { name: 'tournament'; code: string; claim?: string; helper?: string; leader?: string }
   /** Schlichte Ansicht zum Einbetten (iframe): nur lesen, nur Turniere vor Ort mit Zuschaulink. */
@@ -109,7 +109,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'betreiber') return { name: 'operator' };
   if (parts[0] === 'paket') return { name: 'packView', key: params.k ?? '', ...(params.t === 'apkg' ? { archive: true } : {}) };
   if (parts[0] === 'klasse' && parts[1]) return { name: 'class', code: decodeURIComponent(parts[1]) };
-  if (parts[0] === 'raum' && parts[1]) return { name: 'room', code: decodeURIComponent(parts[1]) };
+  if (parts[0] === 'raum' && parts[1]) return { name: 'room', code: decodeURIComponent(parts[1]), ...(params.anklopfen === '1' ? { knock: true as const } : {}) };
   if (parts[0] === 'tisch' && parts[1]) return { name: 'display', code: decodeURIComponent(parts[1]) };
   if (parts[0] === 'serie' && parts[1] && parts[2] === 'ansicht') return { name: 'seriesEmbed', code: decodeURIComponent(parts[1]) };
   if (parts[0] === 'serie' && parts[1]) return { name: 'series', code: decodeURIComponent(parts[1]), ...(params.leitung ? { leader: params.leitung } : {}) };
@@ -182,6 +182,8 @@ export const paths = {
   collection: (source: string) => `#/sammlung/${encodeURIComponent(source)}`,
   class: (code: string) => `#/klasse/${encodeURIComponent(code)}`,
   room: (code: string) => `#/raum/${encodeURIComponent(code)}`,
+  /** Bei einem Freund anklopfen (#1120): privater Raum, die Raumleitung lässt herein. */
+  roomKnock: (code: string) => `#/raum/${encodeURIComponent(code)}?anklopfen=1`,
   /** Tisch-Bildschirm für Fernseher, Beamer oder Tablet (#100). */
   display: (code: string) => `#/tisch/${encodeURIComponent(code)}`,
   tournament: (code: string) => `#/turnier/${encodeURIComponent(code)}`,

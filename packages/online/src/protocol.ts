@@ -149,7 +149,20 @@ export type { Avatar, AvatarSound } from './avatars';
 
 export type ClientMessage =
   /** Erste Nachricht jeder Verbindung. `token` ist die geheime, zufällige Kennung des Geräts für den Wiedereinstieg. */
-  | { type: 'hello'; protocol: number; token: string; name: string; avatar: string; crest?: string; frame?: string }
+  | {
+      type: 'hello';
+      protocol: number;
+      token: string;
+      name: string;
+      avatar: string;
+      crest?: string;
+      frame?: string;
+      /**
+       * Anklopfen (#1120): Wer neu in einen privaten Raum kommt, wartet, bis die Raumleitung ihn hereinlässt
+       * (`knock`, dann `answerKnock`). Öffentliche Räume, Taverne, Turnierpartien und Bekannte kommen direkt hinein.
+       */
+      knock?: true;
+    }
   /**
    * Erste Nachricht eines Tisch-Bildschirms (Fernseher, Beamer, Tablet auf dem Tisch, #100): Er ist kein Mitglied,
    * hat keinen Platz und keinen Namen, bekommt nur die Zuschauersicht und darf nichts außer Lebenszeichen senden.
@@ -202,6 +215,8 @@ export type ClientMessage =
   | { type: 'cancelAskToJoin' }
   /** Raumleitung: eine Anfrage annehmen oder ablehnen. */
   | { type: 'answerJoin'; memberId: string; ok: boolean }
+  /** Raumleitung: jemanden, der anklopft (#1120), hereinlassen oder nicht. */
+  | { type: 'answerKnock'; id: string; ok: boolean }
   /** Raumleitung: alle offenen Anfragen annehmen. */
   | { type: 'acceptAllJoins' }
   /** Raumleitung: Anfragen zulassen oder nicht. */
@@ -305,6 +320,8 @@ export interface RoomMessage {
   voiceOff?: 'public' | 'closed' | 'reported';
   /** Öffentliche Taverne (#916): Fantasienamen, keine Leitungsrechte über andere; Posen nur über den Umweg-Server (TURN). */
   tavern?: true;
+  /** Wer gerade anklopft (#1120) – nur in privaten Räumen; die Raumleitung lässt herein oder nicht. */
+  knocks?: { id: string; name: string; avatar: string }[];
   /** Nur bei Turnierpartien: zu welchem Turnier der Raum gehört. */
   match?: { tournament: string; label: string; noShow: boolean; series?: { bestOf: number; score: [number, number]; next: number | null; done: boolean } };
 }
@@ -388,6 +405,8 @@ export type ServerMessage =
   | { type: 'joinDenied' }
   | { type: 'error'; code: ErrorCode; message: string }
   | { type: 'kicked' }
+  /** Anklopfen (#1120): warten auf die Raumleitung, abgelehnt oder ohne Antwort abgelaufen. Danach schließt der Server. */
+  | { type: 'knock'; state: 'waiting' | 'denied' | 'timeout' }
   /** Antwort auf `pushSubscribe`/`pushUnsubscribe` und nach `hello`: gilt für das Gerät des Empfängers, geht nur an ihn. */
   | { type: 'pushState'; enabled: boolean }
   | { type: 'pong'; serverNow: number };
@@ -438,7 +457,7 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
   switch (m.type) {
     case 'hello':
       return isInt(m.protocol) && isString(m.token, 100) && m.token.length >= 16 && isString(m.name) && isString(m.avatar, 20)
-        ? { type: 'hello', protocol: m.protocol, token: m.token, name: m.name, avatar: m.avatar, ...(typeof m.crest === 'string' && m.crest.length <= 120 ? { crest: m.crest } : {}), ...frameField(m.frame) }
+        ? { type: 'hello', protocol: m.protocol, token: m.token, name: m.name, avatar: m.avatar, ...(typeof m.crest === 'string' && m.crest.length <= 120 ? { crest: m.crest } : {}), ...frameField(m.frame), ...(m.knock === true ? { knock: true as const } : {}) }
         : null;
     case 'display':
       return isInt(m.protocol) ? { type: 'display', protocol: m.protocol } : null;
@@ -493,6 +512,8 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
       return isString(m.gameId, 60) ? { type: 'afterPick', gameId: m.gameId } : null;
     case 'answerJoin':
       return isString(m.memberId, 20) && typeof m.ok === 'boolean' ? { type: 'answerJoin', memberId: m.memberId, ok: m.ok } : null;
+    case 'answerKnock':
+      return isString(m.id, 20) && typeof m.ok === 'boolean' ? { type: 'answerKnock', id: m.id, ok: m.ok } : null;
     case 'setAcceptRequests':
       return typeof m.allowed === 'boolean' ? { type: 'setAcceptRequests', allowed: m.allowed } : null;
     case 'askToJoin':

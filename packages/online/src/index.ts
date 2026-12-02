@@ -20,6 +20,8 @@ export {
   TAKE_BACK_GAP,
   AFTER_GAME_MS,
   TAKE_BACK_MS,
+  KNOCK_TTL_MS,
+  MAX_KNOCKS,
   type MatchRoomConfig,
   type MatchRoomReport,
   type RoomDeps,

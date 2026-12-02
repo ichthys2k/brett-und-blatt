@@ -57,8 +57,8 @@ export function ConsoleFriends({ code }: { code?: string }) {
                             {t('friends.follow')}
                           </KnsButton>
                         )}
-                        {mode === 'knock' && (
-                          <KnsButton onClick={() => setNotice(t('friends.knockSoon', { name: f.name }))}>
+                        {mode === 'knock' && roomCode && (
+                          <KnsButton onClick={() => navigate(paths.roomKnock(roomCode))}>
                             {t('friends.knock')}
                           </KnsButton>
                         )}

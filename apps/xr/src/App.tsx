@@ -509,6 +509,24 @@ export function App() {
             )}
           </section>
         )}
+        {host && room.room?.knocks && room.room.knocks.length > 0 && (
+          <section aria-label="Anklopfen">
+            {/* Anklopfen (#1120): Freunde aus der Web-App bitten um Einlass in den privaten Raum. */}
+            {room.room.knocks.map((k) => (
+              <div key={k.id} className="xr-watch">
+                <p role="status">
+                  🚪 {k.avatar} {k.name} klopft an.
+                </p>
+                <button type="button" className="xr-primary" onClick={() => send({ type: 'answerKnock', id: k.id, ok: true })}>
+                  Hereinlassen
+                </button>
+                <button type="button" onClick={() => send({ type: 'answerKnock', id: k.id, ok: false })}>
+                  Ablehnen
+                </button>
+              </div>
+            ))}
+          </section>
+        )}
         {game && (
           <section>
             <h2>{gameName(game.gameId)}</h2>

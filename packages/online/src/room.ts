@@ -259,6 +259,11 @@ export interface RoomSnapshot {
  * WebSockets oder Cloudflare – ein dünner Adapter reicht Nachrichten herein und
  * stellt einen Wecker auf `nextWakeup()`.
  */
+/** Wie lange jemand anklopfen darf (#1120), bevor er ohne Antwort weggeschickt wird. */
+export const KNOCK_TTL_MS = 2 * 60 * 1000;
+/** So viele dürfen gleichzeitig anklopfen. */
+export const MAX_KNOCKS = 5;
+
 export class Room {
   private members = new Map<string, Member>();
   private tokens = new Map<string, string>();
@@ -290,6 +295,9 @@ export class Room {
   /** Läuft nach der Partie gerade eine Abstimmung (#298)? */
   private after: AfterGameState | null = null;
   private nextMember = 1;
+  /** Wer gerade anklopft (#1120): Kennung → Verbindung, Anmeldung und Zeitpunkt. Nur im Speicher. */
+  private knocks = new Map<string, { connectionId: string; hello: Extract<ClientMessage, { type: 'hello' }>; name: string; avatar: string; at: number }>();
+  private nextKnock = 1;
   private lastVersion = 0;
   /** Wie viele Partien in diesem Raum schon begonnen haben. */
   private rounds = 0;
@@ -441,6 +449,7 @@ export class Room {
 
   disconnect(connectionId: string): void {
     this.protocols.delete(connectionId);
+    if (this.dropKnocksOf(connectionId)) this.broadcastRoom();
     if (this.displays.delete(connectionId)) {
       this.connections.delete(connectionId);
       this.broadcastRoom();
@@ -493,6 +502,7 @@ export class Room {
   /** Erledigt, was zeitlich fällig ist: Uhren, Bot-Ersatz für Abwesende, Wechsel der Raumleitung. */
   tick(): void {
     const now = this.deps.now();
+    this.expireKnocks(now);
     this.game?.session.tick();
     this.settleTakeBack();
     if (this.after && now >= this.after.deadline) this.settleAfter(true);
@@ -532,6 +542,7 @@ export class Room {
     const times: number[] = [expires > now ? expires : now + HOST_HANDOVER_MS];
     const deadline = this.game?.session.nextDeadline();
     if (deadline != null) times.push(deadline);
+    for (const k of this.knocks.values()) times.push(k.at + KNOCK_TTL_MS);
     const takeBack = this.game?.takeBack?.pending;
     if (takeBack) times.push(takeBack.deadline);
     if (this.after) times.push(this.after.deadline);
@@ -724,6 +735,9 @@ export class Room {
     }
     const name = cleanName(message.name);
     if (!name) return this.error(connectionId, 'badName', 'Bitte einen anderen Spitznamen wählen.');
+
+    // Anklopfen (#1120): Neue in privaten Räumen warten auf die Raumleitung; Bekannte kommen direkt wieder herein.
+    if (message.knock && !this.tokens.has(message.token) && this.mustKnock()) return this.addKnock(connectionId, message, name);
 
     const previous = this.connections.get(connectionId);
     if (previous) this.members.get(previous)?.connections.delete(connectionId);
@@ -1067,6 +1081,18 @@ export class Room {
         delete member.joinAt;
         this.broadcastRoom();
         if (this.after) this.broadcastAfter();
+        return;
+      }
+      case 'answerKnock': {
+        const knock = this.knocks.get(message.id);
+        if (!isHost || !knock) return deny();
+        this.knocks.delete(message.id);
+        if (message.ok) this.hello(knock.connectionId, { ...knock.hello, knock: undefined });
+        else {
+          this.deps.send(knock.connectionId, { type: 'knock', state: 'denied' });
+          this.deps.close(knock.connectionId);
+        }
+        this.broadcastRoom();
         return;
       }
       case 'answerJoin': {
@@ -1821,7 +1847,50 @@ export class Room {
     const match = this.match
       ? { tournament: this.match.config.tournament, label: this.match.config.label, noShow: this.match.noShow !== null, ...(series ? { series: { bestOf: series.bestOf, score: this.seriesScoreBySeat(series), next: series.nextAt, done: series.winner !== undefined } } : {}) }
       : undefined;
-    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}) };
+    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar })) } : {}) };
+  }
+
+  /** Muss ein Neuer anklopfen (#1120)? Nur in privaten Räumen mit Raumleitung, nicht in Taverne und Turnierpartien. */
+  private mustKnock(): boolean {
+    return !this.lobby.isPublic && !this.tavern && !this.match && this.hostId !== null;
+  }
+
+  private addKnock(connectionId: string, hello: Extract<ClientMessage, { type: 'hello' }>, name: string): void {
+    this.dropKnocksOf(connectionId);
+    for (const [id, k] of this.knocks) if (k.hello.token === hello.token) this.knocks.delete(id);
+    if (this.knocks.size >= MAX_KNOCKS) {
+      this.deps.send(connectionId, { type: 'knock', state: 'denied' });
+      return this.deps.close(connectionId);
+    }
+    const id = `k${this.nextKnock++}`;
+    this.knocks.set(id, { connectionId, hello, name, avatar: cleanAvatar(hello.avatar), at: this.deps.now() });
+    this.deps.send(connectionId, { type: 'knock', state: 'waiting' });
+    this.broadcastRoom();
+    this.deps.changed?.();
+  }
+
+  /** Anklopfende dieser Verbindung vergessen; true, wenn jemand weg ist. */
+  private dropKnocksOf(connectionId: string): boolean {
+    let dropped = false;
+    for (const [id, k] of this.knocks) {
+      if (k.connectionId !== connectionId) continue;
+      this.knocks.delete(id);
+      dropped = true;
+    }
+    return dropped;
+  }
+
+  /** Anklopfen ohne Antwort läuft ab. */
+  private expireKnocks(now: number): void {
+    let dropped = false;
+    for (const [id, k] of this.knocks) {
+      if (now < k.at + KNOCK_TTL_MS) continue;
+      this.knocks.delete(id);
+      this.deps.send(k.connectionId, { type: 'knock', state: 'timeout' });
+      this.deps.close(k.connectionId);
+      dropped = true;
+    }
+    if (dropped) this.broadcastRoom();
   }
 
   private hiddenField(id: string): { hiddenUntil?: number } {
