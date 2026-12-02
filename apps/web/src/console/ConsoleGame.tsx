@@ -7,6 +7,7 @@ import { t } from '../i18n';
 import { controllerGrade } from '../lib/controllerGrade';
 import { crestUrl } from '../lib/crest';
 import { useFavorites } from '../lib/favorites';
+import { supportsOnline } from '../lib/gameCatalog';
 import { LEVELS, levelStats, suggest } from '../lib/botRating';
 import { loadBook } from '../lib/chronikStore';
 import { levelLabel } from '../lib/format';
@@ -142,7 +143,7 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
   const setupUrl = `${base}${paths.setup(info.id, publicOptions)}`;
   const autostartUrl = `${base}${paths.setup(info.id, { ...publicOptions, autostart: '1' })}`;
   // Online-Partie: neuer Raum, in dem dieses Spiel schon eingestellt ist (die Raumseite übernimmt es als Gastgeber).
-  const canOnline = Boolean(GAME_SERVER) && info.players.max >= 2;
+  const canOnline = Boolean(GAME_SERVER) && supportsOnline(info);
   const createOnline = async (isPublic: boolean) => {
     setOnlineBusy(true);
     setOnlineError(null);

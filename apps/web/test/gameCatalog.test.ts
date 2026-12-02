@@ -1,6 +1,8 @@
+/// <reference types="vite/client" />
 import type { GameInfo } from '@brett-und-blatt/engine';
 import { describe, expect, it } from 'vitest';
-import { fitsPlayers, groupGames, parseFilter, searchGames, visibleGroups } from '../src/lib/gameCatalog';
+import { onlineGames } from '../../server/src/games';
+import { fitsPlayers, groupGames, parseFilter, searchGames, supportsOnline, visibleGroups } from '../src/lib/gameCatalog';
 import { mathPresetsFor } from '../src/lib/mathPresets';
 import { CATEGORIES } from '../src/lib/rubriken';
 
@@ -16,6 +18,7 @@ function game(id: string, min: number, max: number, extra: Partial<GameInfo> = {
     hiddenInformation: false,
     ruleVersion: 1,
     howToPlay: extra.howToPlay ?? [],
+    ...extra,
   } as GameInfo;
 }
 
@@ -83,5 +86,24 @@ describe('Spielkatalog (#610)', () => {
     expect(presets.some((p) => p.gameId === 'battleship')).toBe(true);
     const withChess = mathPresetsFor([...all, game('pairs', 1, 6)], 8);
     expect(withChess.some((p) => p.gameId === 'pairs')).toBe(false);
+  });
+});
+
+const metas = import.meta.glob<GameInfo>('../../../packages/games/*/src/meta.ts', { eager: true, import: 'meta' });
+
+describe('Online-Knopf (#1108)', () => {
+  it('verlangt den Modus `online` und Platz für mindestens zwei', () => {
+    expect(supportsOnline(game('a', 2, 4, { modes: ['solo', 'hotseat', 'online'] }))).toBe(true);
+    expect(supportsOnline(game('b', 1, 8, { modes: ['solo', 'hotseat'] }))).toBe(false);
+    expect(supportsOnline(game('c', 1, 1, { modes: ['online'] }))).toBe(false);
+  });
+
+  it('gilt für genau die Spiele, die der Server anbietet', () => {
+    const offered = new Set(onlineGames.map((module) => module.info.id));
+    // Entwürfe stehen nicht auf dem Server.
+    const finished = Object.values(metas).filter((info) => !info.draft);
+    expect(finished.filter(supportsOnline).map((info) => info.id).sort()).toEqual([...offered].sort());
+    expect(finished.find((info) => info.id === 'record-year')).toBeDefined();
+    expect(offered.has('record-year')).toBe(false);
   });
 });

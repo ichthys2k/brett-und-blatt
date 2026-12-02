@@ -34,6 +34,11 @@ export function fitsPlayers(info: GameInfo, count: number | null): boolean {
   return count === null || (info.players.min <= count && count <= info.players.max);
 }
 
+/** Lässt sich für dieses Spiel ein Online-Raum eröffnen? Maßgeblich ist der Modus `online` im Steckbrief (#1108). */
+export function supportsOnline(info: GameInfo): boolean {
+  return info.modes.includes('online') && info.players.max >= 2;
+}
+
 /*
  * Erscheinungsdatum je Spiel (`releaseDates.json`): der erste Stand auf `main`, in dem das Spiel
  * ohne `draft: true` im Steckbrief stand – also seit wann es auf spiele.lipponer.de angeboten wird.
