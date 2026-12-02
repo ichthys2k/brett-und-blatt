@@ -159,6 +159,23 @@ Wie C, aber geordnet nach Fach und Klassenstufe (Deutsch, Mathe, Sachunterricht,
   - **Alltag & Unterhaltung (`alltag`, +223 → 250):** exakt 50 je Stufe 1–5, Kl. 3–7: 40/50/60/55/45; 25 `typ::aussenseiter`, 12 `typ::emoji`.
 - **Gesamtbestand nach Welle 1 (K1–K4): 1.723 Fragen** (`eigen` 1.015, `wikidata` 401, `opentdb` 307), jede Kategorie ≥ 250, jede der 30 Kategorie×Stufe-Zellen ≥ 50, alle Themen je Kategorie ≤ 15 %, 0 normalisierte Dubletten über alle sechs Dateien.
 
+## 12. Stand Antwortlänge (2.12.2026, #1102)
+
+- **Messung** (`node scripts/kompendium/zaehlen.mjs`, letzter Block): Anteil der Fragen, in denen die richtige Antwort strikt die längste ist. Vorher: Natur & Technik 47 %, Alltag 32 %, Geschichte 32 %, Sport 31 %, Kunst 29 %, Länder & Orte 19 % (gesamt 31 %, Zufall wäre 25 %). **Nachher: alle Kategorien höchstens 29 %, gesamt 25 %.**
+- **Ursache in Natur & Technik:** nicht eigene Fragen, sondern vor allem die Wikidata-Schablonen. 66 der 100 Fragen „Zu welcher Tiergruppe zählt man …?“ hatten „Säugetier“ (9 Zeichen) als längste Antwort gegen Ablenker wie „Fisch“ oder „Insekt“; dazu Elemente, Planeten, Monde. Die eigenen Fragen sind in Natur & Technik weiter bei 47 % (Kategorie insgesamt 26 %).
+- **Generator:** `balanceWrongByLength` in `scripts/kompendium/wikidata-muster.mjs` ersetzt, wenn die richtige Antwort länger ist als jede falsche, die kürzeste falsche durch eine gleich lange oder längere aus einem Pool, der nie richtig sein kann (Tierklassen: `ANIMAL_EXTRA_GROUPS` = Spinnentier, Krebstier, Weichtier; sonst die übrigen Antworten desselben Musters). `makeQuestion` nimmt dafür den Parameter `pool`; angeschlossen sind `tierklasse`, `elem-sym`, `sym-elem`, `planet-pos`, `mond-planet`, `bauwerk`, `erfinder`.
+- **Bestand:** `node scripts/kompendium/laenge-angleichen.mjs [--schreiben]` wendet denselben Helfer auf die vorhandenen Wikidata-Fragen an (87 Fragen), ohne Netz. Dazu 28 Fragen in Alltag, Geschichte und Sport von Hand (längerer, weiterhin eindeutig falscher Ablenker). **Geändert wurden nur die Spalten „Falsch 1–3“**; Kennung, richtige Antwort, Erklärung, Quelle, Stufe und Tags blieben gleich (im PR belegt).
+- **Test** (`tests/inhalte-anki.test.ts`, „Kompendium: Antwortlänge“): je Kategorie höchstens 33 %.
+- **Nicht umgesetzt:** Die zweite Regel aus dem Issue („keine Antwort kürzer als ein Drittel der längsten“) würde 66 völlig unauffällige Fragen treffen (z. B. „Finnland“ neben „Bosnien und Herzegowina“) und ist deshalb kein Test. Bei den selbst geschriebenen Fragen in Natur & Technik (47 %) und den übersetzten (38 %) liegt der Anteil weiter über dem Zufall; die Kategorie insgesamt liegt darunter.
+
+## 13. Stand Länder & Orte, Stufe 3–5 (2.12.2026, #1103)
+
+- **Vorher/nachher** (Fragen je Stufe in Länder & Orte): 164 / 127 / 63 / 62 / 52 → **164 / 127 / 93 / 105 / 106** (468 → 595). Stufe 3–5 haben je mindestens 90.
+- **127 neue eigene Fragen** (`bub:kompendium:orte-069` bis `orte-195`, Tags `quelle::eigen`, `fach::erdkunde`, Beleg je Frage auf de.wikipedia.org, alle 125 Links erreichbar): Hauptstädte der übrigen Kontinente und weniger bekannter Länder, Landeshauptstädte Österreichs, Gewässer, Meere und Kanäle, Gebirge, Klimazonen und Gradnetz, Inseln und Halbinseln, Städte und Wahrzeichen, Deutschland (Flüsse, Seen, Bundesländer).
+- **Dubletten:** 143 Entwürfe, 52 verworfen, weil dieselbe Frage oder dieselbe Hauptstadt schon als Wikidata-Frage in Stufe 1–2 stand (z. B. alle Landeshauptstädte, die großen Hauptstädte). Stufe 5 wurde deshalb mit selteneren Hauptstädten und schwereren Themen aufgefüllt.
+- **Nicht umgesetzt:** der optionale Ausbau von Natur & Technik (+20 in Stufe 4, +30 in Stufe 5). Natur & Technik hat 59 / 50 Fragen in Stufe 4 / 5; die Schatzleiter braucht drei je Stufe, das genügt. Stufe 3 (111) ist unverändert.
+- **Wikidata-Generator** nicht erweitert: Das Netz zu `query.wikidata.org` wurde nicht geprüft; der Weg über eigene Fragen genügte für das Ziel. Neue schwere Muster wären ein eigener Schritt.
+
 ## Quellen der Recherche
 
 - Open Trivia DB: [API](https://opentdb.com/api_config.php), Zählung über `api_count_global.php` (1.12.2026); Lizenz CC BY-SA 4.0 laut [Public APIs](https://publicapis.dev/resource/open-trivia/357d1629-fc30-450c-8d6d-469b35d6a163)
