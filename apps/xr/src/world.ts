@@ -120,6 +120,8 @@ export const FURNISHINGS: Furnishing[] = [
 export const CHANDELIER: Vec3 = [GAME_TABLE.center[0], ROOM.height - 0.02, GAME_TABLE.center[2]];
 /** Bilderrahmen an der Rückwand. */
 export const PICTURE: Vec3 = [-0.35, 1.7, -ROOM.halfZ + 0.01];
+/** Bildfläche im Rahmen (Breite, Höhe) und Abstand vor dessen Glas: dort hängt Rübezahls Porträt. */
+export const PORTRAIT = { size: [0.52, 0.76] as const, ahead: 0.0125 };
 
 /** Abstand der Stühle von der Tischmitte. */
 export const chairDistance = (table: TableSpot): number => table.radius + 0.38;

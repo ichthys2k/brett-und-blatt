@@ -11,6 +11,7 @@ import { AnimationMixer, LoopOnce, Quaternion, Vector3, type AnimationAction, ty
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { armQuaternion, boneBase } from '../avatar-pose';
 import { AVATAR_SCALE, followYaw, gaitFor, headTurn, pitchOf, yawOf, type Gait } from '../avatar-rig';
 import { figureModel, type FigureId } from '../figures';
 import { talkNod } from '../voice-room';
@@ -30,7 +31,6 @@ export interface AvatarInput {
   emote?: { clip: string; at: number } | null;
 }
 
-const DOWN = new Vector3(0, -1, 0);
 const CLIPS: Record<Gait, string> = { idle: 'idle', walk: 'walk', sprint: 'sprint', sit: 'sit' };
 
 export function Avatar({ figure, input }: { figure: FigureId; input: () => AvatarInput | null }) {
@@ -47,7 +47,10 @@ export function Avatar({ figure, input }: { figure: FigureId; input: () => Avata
       // Figuren werfen keine Schatten und sind auch nicht anklickbar (Strahl und Finger gehen hindurch).
       o.raycast = () => undefined;
     });
-    return { root, mixer, actions, head: bone('head'), armL: bone('arm-left'), armR: bone('arm-right') };
+    const head = bone('head');
+    const armL = bone('arm-left');
+    const armR = bone('arm-right');
+    return { root, mixer, actions, head, armL, armR, base: boneBase([head, armL, armR]) };
   }, [gltf]);
   useEffect(() => () => {
     rig.mixer.stopAllAction();
@@ -73,6 +76,8 @@ export function Avatar({ figure, input }: { figure: FigureId; input: () => Avata
     if (!d) return;
     const s = state.current;
     const t = Math.min(dt, 0.1);
+    // Kopf und Arme zuerst zurück auf die Bewegung, sonst schaukeln sich eigene Drehungen auf.
+    rig.base.restore();
     // Geschwindigkeit am Boden (geglättet)
     const moved = Math.hypot(d.head.x - s.last.x, d.head.z - s.last.z);
     s.speed += ((t > 0 ? moved / t : 0) - s.speed) * Math.min(1, t * 6);
@@ -98,6 +103,7 @@ export function Avatar({ figure, input }: { figure: FigureId; input: () => Avata
     g.position.set(d.head.x, 0, d.head.z);
     g.rotation.set(0, s.bodyYaw + Math.PI, 0);
     rig.mixer.update(t);
+    rig.base.capture();
     // Nach der Animation: Kopf mit Blick, Arme zu den Händen.
     const turn = headTurn(headYaw, s.bodyYaw, pitchOf(d.headQuat));
     if (rig.head) {
@@ -117,7 +123,7 @@ export function Avatar({ figure, input }: { figure: FigureId; input: () => Avata
       if (tmp.dir.lengthSq() < 1e-6) continue;
       arm.parent.getWorldQuaternion(tmp.parentQ);
       tmp.dir.applyQuaternion(tmp.parentQ.invert()).normalize();
-      arm.quaternion.setFromUnitVectors(DOWN, tmp.dir);
+      armQuaternion(tmp.dir, arm.quaternion);
     }
   });
 
