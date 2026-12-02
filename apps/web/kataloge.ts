@@ -19,8 +19,11 @@ import { sqlDeps } from './src/lib/ankiSql';
  */
 const KATALOGE = [
   { datei: 'bibelquiz/fragen.json', quelle: 'bibelquiz/fragen' },
-  // Kompendium (#1094/#1088): gemeinsamer Fragenpool aus sechs Kategorie-Dateien (Wissensrad, später Schatzleiter).
+  // Kompendium (#1094/#1088): gemeinsamer Fragenpool aus sechs Kategorie-Dateien (Wissensrad, Schatzleiter).
   { datei: 'kompendium/fragen.json', quelle: 'kompendium' },
+  // Sonderkategorien im Kompendium (Schatzleiter, Lernen-Hub).
+  { datei: 'kompendium/star-trek.json', quelle: 'kompendium/star-trek' },
+  { datei: 'kompendium/star-wars.json', quelle: 'kompendium/star-wars' },
   // Wortspiele: Kategorien-Sprint, Wer bin ich?, Verboten!.
   { datei: 'wortspiele/kategorien.json', quelle: 'wortspiele/kategorien' },
   { datei: 'wortspiele/wer-bin-ich.json', quelle: 'wortspiele/wer-bin-ich' },
@@ -42,6 +45,10 @@ export function katalogJson(root: string, quelle: string): string {
       text: readFileSync(resolve(root, `content/kompendium/${id}.txt`), 'utf8'),
     }));
     return JSON.stringify(compendiumCatalogFromTexts(sources));
+  }
+  if (quelle.startsWith('kompendium/')) {
+    const text = readFileSync(resolve(root, 'content', `${quelle}.txt`), 'utf8');
+    return JSON.stringify(compendiumCatalogFromTexts([{ path: `content/${quelle}.txt`, text }]));
   }
   const format = contentFormatOf(quelle);
   if (!format) throw new Error(`Kein Leser für content/${quelle}.txt`);

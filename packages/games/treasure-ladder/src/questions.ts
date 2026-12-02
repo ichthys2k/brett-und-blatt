@@ -6,7 +6,7 @@
  * Regeln bleiben rein, sobald überall derselbe Katalog gesetzt ist.
  */
 
-import { COMPENDIUM_CATEGORIES, compendiumGradeOf, type ChoiceItem } from '@brett-und-blatt/engine';
+import { COMPENDIUM_CATEGORIES, COMPENDIUM_SPECIAL_CATEGORIES, compendiumGradeOf, type ChoiceItem } from '@brett-und-blatt/engine';
 
 /** Schwierigkeitsklasse: 1 sehr leicht … 5 sehr schwer. Je Klasse drei Stufen der Leiter. */
 export type LadderLevel = 1 | 2 | 3 | 4 | 5;
@@ -14,11 +14,11 @@ export type LadderLevel = 1 | 2 | 3 | 4 | 5;
 export const LADDER_LEVELS: readonly LadderLevel[] = [1, 2, 3, 4, 5];
 
 export interface LadderQuestion {
-  /** Eindeutig über alle Pakete, z. B. `bibel:12` oder `kompendium:4`. */
+  /** Eindeutig über alle Pakete, z. B. `bibel:12`, `kompendium:4`, `star-trek:1`. */
   id: string;
   pack: string;
   level: LadderLevel;
-  /** Klassenstufe (3–7) beim Kompendium; fehlt bei Bibel und eigenem Stoff. */
+  /** Klassenstufe (3–7) beim Kompendium; fehlt bei Bibel, Sonderkategorien und eigenem Stoff. */
   grade?: number;
   /** Die Frage als Satz. */
   prompt: string;
@@ -39,6 +39,8 @@ export interface LadderQuestion {
 export const PACKS = [
   { id: 'bibel', label: 'Bibel' },
   { id: 'kompendium', label: 'Allgemeinwissen' },
+  { id: 'star-trek', label: 'Star Trek' },
+  { id: 'star-wars', label: 'Star Wars' },
 ] as const;
 
 /** Eigener Lernstoff (#793): so viele Auswahlfragen braucht eine Leiter (eine je Stufe). */
@@ -107,7 +109,10 @@ const BIBLE_PROMPTS: Record<string, string> = {
   Verse: 'Welchen Bibelvers zeigen diese Emojis?',
 };
 
-const COMPENDIUM_CATEGORY_NAMES = new Map<string, string>(COMPENDIUM_CATEGORIES.map((c) => [c.id, c.name]));
+const COMPENDIUM_CATEGORY_NAMES = new Map<string, string>([
+  ...COMPENDIUM_CATEGORIES.map((c) => [c.id, c.name] as const),
+  ...COMPENDIUM_SPECIAL_CATEGORIES.map((c) => [c.id, c.name] as const),
+]);
 
 function isLevel(value: unknown): value is LadderLevel {
   return value === 1 || value === 2 || value === 3 || value === 4 || value === 5;
@@ -149,13 +154,13 @@ export function parseBiblePack(data: unknown): LadderQuestion[] {
 }
 
 /**
- * Wandelt das Fragen-Kompendium (Serverantwort `{ questions }` oder `kompendium/fragen.json`) in
- * Fragen des Pakets „Allgemeinwissen“ (`kompendium`) um. Stufe = `level` (1–5), Klassenstufe aus
- * `grade` oder dem Tag `klasse::N`.
+ * Wandelt das Fragen-Kompendium (Serverantwort `{ questions }` oder `kompendium/*.json`) in
+ * Fragen eines Kompendium-Pakets (`kompendium`, `star-trek`, `star-wars`) um. Stufe = `level` (1–5),
+ * Klassenstufe aus `grade` oder dem Tag `klasse::N`.
  */
-export function parseCompendiumPack(data: unknown): LadderQuestion[] {
+export function parseCompendiumPack(data: unknown, pack: Exclude<PackId, 'bibel'> = 'kompendium'): LadderQuestion[] {
   const list = Array.isArray(data) ? data : (data as { questions?: unknown } | null)?.questions;
-  if (!Array.isArray(list) || list.length === 0) throw new Error('Schatzleiter: Kompendium-Paket ohne Fragen');
+  if (!Array.isArray(list) || list.length === 0) throw new Error(`Schatzleiter: Paket „${pack}“ ohne Fragen`);
   const questions: LadderQuestion[] = [];
   for (const [index, raw] of list.entries()) {
     if (typeof raw !== 'object' || raw === null) throw new Error(`Schatzleiter: Kompendium-Frage ${index + 1} ist kein Objekt`);
@@ -184,8 +189,8 @@ export function parseCompendiumPack(data: unknown): LadderQuestion[] {
     const image = rawImage && isFileName(rawImage) ? rawImage : undefined;
     const emojis = rawImage && !isFileName(rawImage) ? rawImage : undefined;
     questions.push({
-      id: `kompendium:${String(q.id)}`,
-      pack: 'kompendium',
+      id: `${pack}:${String(q.id)}`,
+      pack,
       level: q.level,
       ...(grade !== undefined ? { grade } : {}),
       prompt: q.question,
@@ -198,6 +203,6 @@ export function parseCompendiumPack(data: unknown): LadderQuestion[] {
     });
   }
   if (new Set(questions.map((q) => q.id)).size !== questions.length) throw new Error('Schatzleiter: doppelte Frage-ids');
-  if (questions.length === 0) throw new Error('Schatzleiter: Kompendium-Paket ohne eingestufte Fragen');
+  if (questions.length === 0) throw new Error(`Schatzleiter: Paket „${pack}“ ohne eingestufte Fragen`);
   return questions;
 }

@@ -428,6 +428,14 @@ export const COMPENDIUM_CATEGORIES = [
 
 export type CompendiumCategoryId = (typeof COMPENDIUM_CATEGORIES)[number]['id'];
 
+/** Sonderkategorien im Kompendium: eigene Themenpakete für Schatzleiter und Lernen-Hub (nicht im Allgemeinwissen-Pool). */
+export const COMPENDIUM_SPECIAL_CATEGORIES = [
+  { id: 'star-trek', name: 'Star Trek' },
+  { id: 'star-wars', name: 'Star Wars' },
+] as const;
+
+export type CompendiumSpecialCategoryId = (typeof COMPENDIUM_SPECIAL_CATEGORIES)[number]['id'];
+
 export interface CompendiumQuestionData {
   id: number;
   guid: string;

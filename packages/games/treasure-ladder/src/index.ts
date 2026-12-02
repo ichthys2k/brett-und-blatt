@@ -31,6 +31,11 @@ export const BIBEL_DATEI = 'bibelquiz/fragen.json';
 /** Das Paket „Allgemeinwissen“ kommt aus dem gemeinsamen Fragen-Kompendium (#1094/#1092). */
 export const KOMPENDIUM_PFAD = '/kompendium/fragen';
 export const KOMPENDIUM_DATEI = 'kompendium/fragen.json';
+/** Sonderkategorien des Kompendiums (Star Trek, Star Wars). */
+export const STAR_TREK_PFAD = '/kompendium/star-trek';
+export const STAR_TREK_DATEI = 'kompendium/star-trek.json';
+export const STAR_WARS_PFAD = '/kompendium/star-wars';
+export const STAR_WARS_DATEI = 'kompendium/star-wars.json';
 
 const ZEITGRENZE_MS = 3000;
 
@@ -65,16 +70,22 @@ async function ladePaket(context: PrepareContext, name: string, pfad: string, da
   throw new Error(`Schatzleiter: Das Paket „${name}“ ließ sich nicht laden (${fehler.join('; ')})`);
 }
 
-/** Holt Bibel- und Kompendium-Paket: zuerst vom Spieleserver, sonst aus den mitgelieferten Dateien (auch ohne Netz). */
+/** Holt alle Fragenpakete der Schatzleiter: zuerst vom Spieleserver, sonst aus den mitgelieferten Dateien (auch ohne Netz). */
 export async function prepare(context: PrepareContext): Promise<void> {
-  if (hasLadderPack('bibel') && hasLadderPack('kompendium')) return;
-  const [bibel, kompendium] = await Promise.all([
+  if (hasLadderPack('bibel') && hasLadderPack('kompendium') && hasLadderPack('star-trek') && hasLadderPack('star-wars')) return;
+  const [bibel, kompendium, starTrek, starWars] = await Promise.all([
     hasLadderPack('bibel') ? Promise.resolve(ladderCatalog().filter((q) => q.pack === 'bibel')) : ladePaket(context, 'Bibel', BIBEL_PFAD, BIBEL_DATEI, parseBiblePack),
     hasLadderPack('kompendium')
       ? Promise.resolve(ladderCatalog().filter((q) => q.pack === 'kompendium'))
-      : ladePaket(context, 'Allgemeinwissen', KOMPENDIUM_PFAD, KOMPENDIUM_DATEI, parseCompendiumPack),
+      : ladePaket(context, 'Allgemeinwissen', KOMPENDIUM_PFAD, KOMPENDIUM_DATEI, (d) => parseCompendiumPack(d, 'kompendium')),
+    hasLadderPack('star-trek')
+      ? Promise.resolve(ladderCatalog().filter((q) => q.pack === 'star-trek'))
+      : ladePaket(context, 'Star Trek', STAR_TREK_PFAD, STAR_TREK_DATEI, (d) => parseCompendiumPack(d, 'star-trek')),
+    hasLadderPack('star-wars')
+      ? Promise.resolve(ladderCatalog().filter((q) => q.pack === 'star-wars'))
+      : ladePaket(context, 'Star Wars', STAR_WARS_PFAD, STAR_WARS_DATEI, (d) => parseCompendiumPack(d, 'star-wars')),
   ]);
-  setLadderCatalog([...bibel, ...kompendium]);
+  setLadderCatalog([...bibel, ...kompendium, ...starTrek, ...starWars]);
 }
 
 export const gameModule: GameModule<LadderState, LadderMove> = {
