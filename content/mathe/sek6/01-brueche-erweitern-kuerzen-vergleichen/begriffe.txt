@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek6-01-begriffe","name":"Mathe Klasse 6 – Brüche erweitern, kürzen und vergleichen (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1273) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-01:b-gleichwertige-brueche	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	gleichwertige Brüche	Brüche mit verschiedenen Zahlen, die denselben Anteil beschreiben.	gleich<br>Wert<br>erweitern<br>kürzen	zum Beispiel \(\frac{1}{2}\) und \(\frac{2}{4}\)		wertgleiche Brüche	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-01:b-stammbruch	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	Stammbruch	Ein Bruch, dessen Zähler genau 1 ist.	eins<br>Zähler<br>oben<br>Bruch	z. B. \(\frac{1}{3}\) oder \(\frac{1}{8}\)			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-01:b-echter-bruch	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	echter Bruch	Ein Bruch, dessen Zähler kleiner als sein Nenner ist.	kleiner<br>Ganzes<br>Zähler<br>Nenner	weniger als ein Ganzes			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-01:b-unechter-bruch	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	unechter Bruch	Ein Bruch, dessen Zähler größer oder gleich dem Nenner ist.	größer<br>Zähler<br>Nenner<br>gemischt	mindestens ein Ganzes			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-01:b-gemischte-zahl	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	gemischte Zahl	Schreibweise aus einer ganzen Zahl und einem echten Bruch.	Ganze<br>Bruch<br>unecht<br>Rest	z. B. \(2\frac{1}{4}\)			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-01:b-kuerzungszahl	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	Kürzungszahl	Die Zahl, durch die man Zähler und Nenner beim Kürzen teilt.	teilen<br>Zähler<br>Nenner<br>Teiler	am besten der größte gemeinsame Teiler			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-01:b-erweiterungszahl	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	Erweiterungszahl	Die Zahl, mit der man Zähler und Nenner beim Erweitern malnimmt.	malnehmen<br>multiplizieren<br>Zähler<br>Nenner	steht oft klein über dem Gleichheitszeichen			fach::mathe klasse::6 niveau::g niveau::m
