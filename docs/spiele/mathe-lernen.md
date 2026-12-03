@@ -1,6 +1,6 @@
 # Mathe im Lernen-Hub
 
-Stand: 3.12.2026, Konzept auf Wunsch von Cornelius (Vorhaben #1126). Baut auf dem [Lernen-Hub](lernen-hub.md) (Vorhaben #790) auf.
+Stand: 3.12.2026, Konzept auf Wunsch von Cornelius (Vorhaben #1126); alle Schritte M1–M8 gebaut (Abschnitt 7). Baut auf dem [Lernen-Hub](lernen-hub.md) (Vorhaben #790) auf.
 
 > „Schau dir mal die Lernen-Funktionen in Brett und Blatt an. Wie könnte man sie für Mathe fruchtbar machen?“
 
@@ -110,14 +110,24 @@ Eine Lehrkraft öffnet **Lernen → Spielen**, wählt „Mathe → Rechnen mit B
 
 **Reihenfolge:** M1 zuerst, weil fast alles darauf baut. M4, M7 und M8 gehen unabhängig und sind schnelle Gewinne. Die Fehlerauswertung (4.7) wird Teil von H8 (#798), sobald M2 steht.
 
-## 6. Offene Entscheidungen
+## 6. Entscheidungen (Cornelius, 3.12.2026)
 
-1. **Niveaus:** G/M/E (Bildungsplan BW) als Schlagwort, oder allgemeiner „leicht/mittel/schwer“ über das vorhandene Feld **Stufe**? Vorschlag: beides – Stufe für die Spiele, `niveau::` zum Filtern im Hub.
-2. **Antwort tippen** auch in der Quiz-Hülle online? Die Eingabe muss dann als Zug laufen, der nur „richtig/falsch“ verrät.
-3. **Erste Themen für M6:** Vorschlag Brüche und Rechnen mit Brüchen, weil Enten-Rallye und Fehlerkatalog dort schon am weitesten sind.
-4. **Wie viele Vorlagen je Thema?** Vorschlag: 8–15, damit die Auswertung je Aufgabenart lesbar bleibt.
+1. **Niveaus:** beides – Feld **Stufe** (1–5) für die Spiele, Schlagwort `niveau::g|m|e` zum Filtern.
+2. **Antwort tippen** auch online, in Quiz-Hülle, Schatzleiter und Wissensrad.
+3. **Offizielle Pakete:** alle neun Themen.
+4. **Ein PR je Issue**, aufeinander aufbauend (M8 → M4 → M7 → M1 → M2 → M3 → M5 → M6).
 
-## 7. Nächste Schritte
+## 7. Umgesetzt (3.12.2026)
 
-- Cornelius sichtet Vorhaben #1126 und die Unter-Issues M1–M8 (alle `status: Idee`) und entscheidet die Punkte in Abschnitt 6.
-- Danach M1 auf `status: Ready`.
+Alle acht Schritte, je ein PR, gestapelt in dieser Reihenfolge (jeder PR zeigt nur seinen Schritt; zusammenführen von unten nach oben):
+
+- **M8 Notiztyp Merkkasten (#1134):** `BUB_FACT_BOX_NOTETYPE` (Lückentext-Typ: Merksatz, Titel, Beispiel, Bild, Quelle) in `packages/engine/src/anki/gameNotetypes.ts`. Die Lernschicht liest ihn als Lückentext mit `title` und `source`; abgeleitete Paare und Begriffe tragen den Titel als Vorspann. Hub „Erstellen“ mit „Merkkasten (Lückentext)“ und KI-Vorlage.
+- **M4 Zahlenstrahl (#1130):** Zeitstrahl-Reihen mit Zahlenwerten als Rang (oder „Zahlenstrahl“ im Namen) zeigen nach der Auflösung eine Skala (`isNumberSeries`, `parseScaleValue`, `NumberLine` in `packages/games/timeline/`). Neues Paket „Zahlen ordnen“ (8 Reihen) in `content/klassenspiele/zeitstrahl.txt`, nicht in „Alles gemischt“.
+- **M7 Klassendaten (#1133):** Mehrheitsfrage mit „📊 Klassendaten“ (Strichliste, Häufigkeitstabelle, Säulendiagramm), Download als CSV und PNG (`frequencyTable`, `frequencyCsv`); nimmt eigene Umfragen (Lernart Umfrage) an.
+- **M1 Aufgabenvorlagen (#1127):** `packages/engine/src/math/` – `rational.ts` (exakte Brüche, Lesen und Schreiben in allen Formaten), `expr.ts` (Ausdrücke ohne `eval`, „/“ als Bruchstrich), `template.ts` (Vorlagen, Variablen, Bedingungen, Beispiele, Falschantworten in der Nähe), `problems.ts` (Erzeuger der Enten-Rallye, unverändert). Notiztyp `BUB_TASK_NOTETYPE`, Lernart `task`; die Lernschicht erzeugt daraus Auswahlfragen, Paare und Schätzfragen (`taskInstances`, je Vorlage drei Aufgaben). Hub „Erstellen“ prüft Vorlagen und rechnet das Beispiel für Anki aus.
+- **M2 Fehlerkatalog (#1128):** `packages/engine/src/math/errors.ts` (`ERROR_RULES`), Feld „Fehler“ mit `kennung = Ausdruck`, `trapAnswers`; Auswahlfragen tragen `traps`. Quiz-Hülle und Schatzleiter melden die Regel der gewählten Falschantwort; das Gerät zählt sie (`TrapTally`, Speicher `brett-und-blatt:fehler`), der Hub zeigt sie unter „Auswertung → Typische Fehler“. Die Auswertung für die ganze Klasse folgt mit H8 (#798).
+- **M3 Antwort tippen (#1129):** `checkTypedAnswer` (Gleichwertigkeit; mit „!“ im Format, z. B. `bruch!`, nur in der Form der Lösung), Option „Antworten: Wählen | Tippen“ in Quiz-Hülle, Schatzleiter (dann ohne Joker) und Wissensrad, Baustein `TypedAnswer` mit Ziffernblock. Die VR-App bietet das Tippen noch nicht an.
+- **M5 Mathe-Spiele im Hub (#1131):** Abschnitt „Mathe ohne Stapel“ unter Lernen → Spielen mit Voreinstellungen je Thema (`apps/web/src/lib/mathTopics.ts`). Lernstand je Aufgabenart über das Paket `content/mathe/aufgabenarten.txt` und Zeilen `guid:<guid>`; Enten-Rallye nimmt eigene Aufgabenvorlagen an.
+- **M6 Offizielle Pakete (#1132):** `content/mathe/` mit Aufgabenvorlagen (44), Merkkästen (38), Quizfragen (44), Begriffen (30), Paaren (43) und Schätzfragen (12) zu neun Themen. `tests/mathe-inhalte.test.ts` prüft jede Vorlage; `MATHE_SCHREIBEN=1` trägt die Beispiele für Anki ein. Körper-Steckbriefe liefert das Quartett „Geometrie & Körper“.
+
+Noch offen: Fehlerauswertung der Klasse (H8 #798), Tippen in der VR-App, Fehlerregeln im Wissensrad, Vorlagen mit Zeichnungen (4.10).
