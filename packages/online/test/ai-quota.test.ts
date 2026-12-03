@@ -46,6 +46,7 @@ describe('Kontingente der Plattform-KI (#1055, #1057)', () => {
     expect(aiCostMicros({})).toBe(0);
     expect(budgetFromEnv('550')).toBe(5_500_000);
     expect(budgetFromEnv(undefined)).toBe(AI_DEFAULT_BUDGET_MICROS);
+    expect(AI_DEFAULT_BUDGET_MICROS).toBe(budgetFromEnv('1100')); // 10 € (#1146)
     expect(budgetFromEnv('kaputt')).toBe(AI_DEFAULT_BUDGET_MICROS);
     expect(teacherLimitFromEnv('50')).toBe(50);
     expect(teacherLimitFromEnv('-1')).toBe(20);
