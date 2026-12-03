@@ -109,6 +109,7 @@ const de = {
   'update.resetHint': 'Notlösung, wenn die App sich nicht aktualisiert. Spielstände und Einstellungen bleiben erhalten.',
   'ceremony.close': 'Siegerehrung schließen',
   'ceremony.look': 'Spielfeld ansehen',
+  'ceremony.rewards': 'Das hast du bekommen',
   'ceremony.podium': 'Siegertreppchen',
   'ceremony.more': 'und {count} weitere',
   'ceremony.show': '🏆 Siegerehrung',
