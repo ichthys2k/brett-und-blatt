@@ -59,6 +59,7 @@ import { ConsoleTextExport, ConsoleTextImport } from '../packs/ConsoleAnkiText';
 import { ConsoleAiCreate } from './ConsoleAiCreate';
 import { ConsolePublicLibrary } from './ConsolePublicLibrary';
 import { LearnHubTabs } from './LearnHubTabs';
+import { PrintSection } from './PrintSheets';
 
 /*
  * Der Lernen-Hub (#794, Konzept `docs/spiele/lernen-hub.md`, Abschnitt 7): Stoff → Spiel → Runde. Unterreiter Heute (der Karteikasten,
@@ -584,6 +585,9 @@ function ExportPart() {
   const [official, setOfficial] = useState<OfficialPackEntry[] | null>(null);
   const [dialog, setDialog] = useState(false);
   const [busy, setBusy] = useState(false);
+  const { sources } = useSources();
+  const [mappings] = useState<LearnMappings>(loadLearnMappings);
+  const entries = useMemo(() => (sources ? deckEntries(sources, mappings) : []), [sources, mappings]);
   useEffect(() => {
     let cancelled = false;
     officialPackIndex().then((list) => !cancelled && setOfficial(list), () => !cancelled && setOfficial([]));
@@ -621,7 +625,7 @@ function ExportPart() {
           official.map((o) => <KnsLinkRow key={o.pfad} label={o.stapel.replace(/^Brett & Blatt::/, '')} hint={`${o.notizen} Notizen · ${o.notiztyp}`} href={`${base}${o.pfad}.apkg`} value=".apkg" external />)
         )}
       </KnsSection>
-      <KnsBanner title="Bald: Druckvorlagen">Bingo-Bögen, Domino-Steine, Quartett- und Fragekarten zum Ausschneiden folgen mit Schritt H8 (#798).</KnsBanner>
+      <PrintSection entries={entries} mappings={mappings} />
       {dialog && <ConsoleTextExport onClose={() => setDialog(false)} />}
     </>
   );
