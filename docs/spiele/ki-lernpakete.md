@@ -132,8 +132,11 @@ P1 und P2 sind unabhängig und sofort umsetzbar. Danach P3, dann P5. P4 erst nac
 - Außerhalb des Repos: ein Claude-Code-Skill im Vault nimmt den Stoff aus Stundennotizen und Projektplanung und den Termin aus dem Kalender und erzeugt einen Entwurf (P7). Cornelius prüft, dann lädt der Befehl hoch. Schülerdaten fließen auf diesem Weg nie.
 
 ### P10 Kostenlose Modelle und Budget (#1146)
-- OpenCode Zen als weiterer Anbieter **nur mit eigenem Schlüssel**, nur Text, nur Lehrkräfte; Fotos dort gesperrt, deutlicher Hinweis zur möglichen Nutzung der Eingaben. Vorher prüfen: Format der API, Aufrufe aus dem Browser, welche Modelle kostenlos sind, Umgang mit Eingaben.
-- Für den Plattform-Weg bleiben kostenlose Modelle ausgeschlossen (P4).
-- Monatsbudget auf etwa 11 US-Dollar ≈ 10 € (`AI_DEFAULT_BUDGET_MICROS` bzw. `AI_BUDGET_USD_CENTS=1100`).
+- **Budget umgesetzt (3.12.2026):** `AI_DEFAULT_BUDGET_MICROS` = 11 US-Dollar ≈ 10 € (überschreibbar mit `AI_BUDGET_USD_CENTS`).
+- **OpenCode Zen nicht eingebaut.** Prüfung am 3.12.2026:
+  - Die Doku (`opencode.ai/docs/zen/`) sagt: „Free-tier chat models require OpenCode; use paid models or Go from other clients.“ Die kostenlosen Modelle dürfen also nicht aus Brett & Blatt heraus genutzt werden.
+  - Aufrufe aus dem Browser gehen nicht: Die Vorabanfrage (CORS) an `opencode.ai/inference/openai/v1/chat/completions` antwortet mit 404.
+  - Einige Gratis-Modelle dürfen Eingaben speichern und zum Training nutzen.
+- Offen für Cornelius: Kostenlose Modelle ließen sich höchstens **in OpenCode selbst** auf dem eigenen Rechner nutzen (Teil der Automatik P9, nur eigener Unterrichtsstoff). In der App bleibt der günstige Weg der eigene Schlüssel bei Google oder Anthropic.
 
 **Reihenfolge:** P10 (klein) und P7 zuerst, weil sie jede Erzeugung verbessern. Danach P9 für die eigenen Klassen, zuletzt P8 (Moderation und Recht).

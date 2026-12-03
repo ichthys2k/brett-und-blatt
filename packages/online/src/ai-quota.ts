@@ -2,13 +2,13 @@
  * Kontingente und Monatsbudget für den Plattform-Schlüssel der KI-Erstellung (#1055, Schüler #1057; Vorhaben #1051).
  * Reine Logik ohne Anbieterbindung; der Spieleserver hält den Stand in einem einzigen Durable Object (`AiBudget`).
  *
- * Entscheidungen Cornelius (30.11.2026): Anthropic mit Claude Haiku, höchstens 5 € im Monat für alle zusammen, je Lehrkraft
+ * Entscheidungen Cornelius (30.11.2026): Anthropic mit Claude Haiku, höchstens 5 € im Monat für alle zusammen (seit 3.12.2026: 10 €, #1146), je Lehrkraft
  * 20 Anfragen im Monat, Schüler bekommen von ihrer Lehrkraft 0–3 Anfragen je Woche. Ist das Budget erreicht, geht nur noch
  * der eigene Schlüssel. Kosten werden in Millionstel US-Dollar gezählt (die Preise des Anbieters sind in Dollar).
  */
 
 /** Voreinstellungen; der Server kann sie über Variablen überschreiben (`AI_BUDGET_USD_CENTS`, `AI_TEACHER_MONTHLY`). */
-export const AI_DEFAULT_BUDGET_MICROS = 5_500_000; // 5,50 US-Dollar ≈ 5 €
+export const AI_DEFAULT_BUDGET_MICROS = 11_000_000; // 11 US-Dollar ≈ 10 €
 export const AI_DEFAULT_TEACHER_MONTHLY = 20;
 export const AI_STUDENT_WEEKLY_MAX = 3;
 /** Plattform-Modell und seine Preise je Token (Millionstel Dollar): 0,10 $ Eingabe und 0,50 $ Ausgabe je Million Token. */
