@@ -98,7 +98,7 @@ export { ScorePop, useEventCounter, useLatestEvent, type ScorePopProps } from '.
 export { PlayerCrest, CREST_ORNAMENT_MIN_SIZE, type PlayerCrestProps } from './crest/PlayerCrest';
 export { PackPicker, LIBRARY_KEY, LEARN_KEY, setImportedPairsSource, importedDeckName, type ImportedPairs } from './packs/PackPicker';
 export { TypedAnswer } from './packs/TypedAnswer';
-export { LearnPicker, setLearnSources, learnChoiceItems, loadLearnMappings, saveLearnMappings, setPendingLearnChoice, LEARN_MAPPING_KEY, type LearnSource } from './packs/LearnPicker';
+export { LearnPicker, setLearnSources, learnChoiceItems, loadLearnMappings, saveLearnMappings, setPendingLearnChoice, pendingChoice, LEARN_MAPPING_KEY, type LearnSource } from './packs/LearnPicker';
 export {
   RoundSummary,
   calculateRanks,

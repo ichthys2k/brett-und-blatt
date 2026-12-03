@@ -132,6 +132,14 @@ function choicesOf(sources: readonly LearnSource[], kinds: readonly LearnKind[],
   return out;
 }
 
+/**
+ * Der vorgemerkte Stapel: genau der Schlüssel `<Quelle>:<Stapel-id>`, sonst bei einem Schlüssel nur mit Quelle (z. B. `apkg:<id>`, von einer
+ * Aufgabe der Klasse, #1178) der größte Stapel dieser Quelle.
+ */
+export function pendingChoice<T extends { key: string; items: readonly unknown[] }>(choices: readonly T[], pending: string): T | undefined {
+  return choices.find((c) => c.key === pending) ?? [...choices.filter((c) => c.key.startsWith(`${pending}:`))].sort((a, b) => b.items.length - a.items.length)[0];
+}
+
 export function LearnPicker({ options, setOption, kind, min }: { options: Record<string, string>; setOption: (id: string, value: string) => void; kind: LearnKind | readonly LearnKind[]; min: number }) {
   const kinds: readonly LearnKind[] = typeof kind === 'string' ? [kind] : kind;
   const kindsKey = kinds.join(',');
@@ -159,7 +167,7 @@ export function LearnPicker({ options, setOption, kind, min }: { options: Record
   // Vom Hub vorgemerkt: sobald der Stapel in der Liste steht, ist er gewählt.
   useEffect(() => {
     const pending = takePendingLearnChoice();
-    const choice = pending ? choices.find((c) => c.key === pending) : undefined;
+    const choice = pending ? pendingChoice(choices, pending) : undefined;
     if (choice) {
       setPendingLearnChoice(null);
       choose(choice);
