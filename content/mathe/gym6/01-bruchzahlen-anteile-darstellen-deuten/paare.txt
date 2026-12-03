@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym6-01-paare","name":"Mathe Klasse 6 – Bruchzahlen: Anteile darstellen und deuten (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1312) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-01:p-div-3-5	Brett & Blatt::Mathe::Bruchzahlen: Anteile darstellen und deuten	3 : 5	\(\frac{3}{5}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-01:p-div-9-4	Brett & Blatt::Mathe::Bruchzahlen: Anteile darstellen und deuten	9 : 4	\(2\frac{1}{4}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-01:p-gem-13-5	Brett & Blatt::Mathe::Bruchzahlen: Anteile darstellen und deuten	\(\frac{13}{5}\)	\(2\frac{3}{5}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-01:p-schein-12-3	Brett & Blatt::Mathe::Bruchzahlen: Anteile darstellen und deuten	\(\frac{12}{3}\)	4	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-01:p-mass-stunde	Brett & Blatt::Mathe::Bruchzahlen: Anteile darstellen und deuten	\(\frac{3}{4}\) h	45 min	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-01:p-mass-kg	Brett & Blatt::Mathe::Bruchzahlen: Anteile darstellen und deuten	\(\frac{2}{5}\) kg	400 g	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-01:p-mass-m	Brett & Blatt::Mathe::Bruchzahlen: Anteile darstellen und deuten	\(\frac{3}{10}\) m	30 cm	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-01:p-op-euro	Brett & Blatt::Mathe::Bruchzahlen: Anteile darstellen und deuten	\(\frac{3}{4}\) von 24 €	18 €	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-01:p-op-kg	Brett & Blatt::Mathe::Bruchzahlen: Anteile darstellen und deuten	\(\frac{2}{3}\) von 15 kg	10 kg	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-01:p-anteil-2-7	Brett & Blatt::Mathe::Bruchzahlen: Anteile darstellen und deuten	2 von 7 gleichen Teilen	\(\frac{2}{7}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-01:p-mass-km	Brett & Blatt::Mathe::Bruchzahlen: Anteile darstellen und deuten	\(\frac{5}{8}\) km	625 m	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-01:p-mass-tag	Brett & Blatt::Mathe::Bruchzahlen: Anteile darstellen und deuten	\(\frac{1}{4}\) Tag	6 h	fach::mathe klasse::6 niveau::e
