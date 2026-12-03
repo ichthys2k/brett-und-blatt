@@ -268,6 +268,23 @@ body {
   color: var(--color-muted);
 }
 
+/* Belohnungsblock (#1182): Pokalschrank, Titel und Brezeln als gemeinsame Liste. */
+.bub-ceremony-rewards {
+  display: grid;
+  gap: 0.4rem;
+  justify-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bub-ceremony-rewards > li:not(.bub-ceremony-bake) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--color-muted);
+}
+
 /* Brezelbach (#825): kleines Band mit der Backzeit dieser Partie, verweist auf die Backstube. */
 .bub-ceremony-bake {
   margin: 0;
