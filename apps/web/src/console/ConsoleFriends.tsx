@@ -5,6 +5,7 @@ import { t } from '../i18n';
 import { followMode, presenceText } from '../lib/friendsCore';
 import { acceptFriendEnvelope, confirmFriendCode, enterFriendCode, friendCodeCheck, removeFriend, setPresenceOn, startFriendCode, useFriendNotes, useFriends, usePresenceOn, type PairingSession } from '../lib/friends';
 import { formatPairingCode } from '../lib/pairing';
+import { sendVrPass, startVrPass } from '../lib/vrPass';
 import { navigate, paths } from '../lib/router';
 import { ConsoleFrame } from './ConsoleFrame';
 import { CheckEmojis, useCountdown, usePairingPoll } from './pass/ConsolePairing';
@@ -18,7 +19,7 @@ export function ConsoleFriends({ code }: { code?: string }) {
   const visible = usePresenceOn();
   const { notes, refresh } = useFriendNotes();
   const [now, setNow] = useState(() => Date.now());
-  const [flow, setFlow] = useState<'show' | 'enter' | null>(code ? 'enter' : null);
+  const [flow, setFlow] = useState<'show' | 'enter' | 'vr' | null>(code ? 'enter' : null);
   const [notice, setNotice] = useState<string | null>(null);
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 15_000);
@@ -86,6 +87,24 @@ export function ConsoleFriends({ code }: { code?: string }) {
             <KnsButton onClick={() => setFlow('enter')}>⌨️ {t('friends.enter')}</KnsButton>
           </div>
         </KnsSection>
+        <KnsSection title={t('vrPass.title')} hint={t('vrPass.hint')}>
+          <div className="kns-friends-actions">
+            <KnsButton onClick={() => setFlow('vr')}>🥽 {t('vrPass.show')}</KnsButton>
+          </div>
+        </KnsSection>
+        {flow === 'vr' && (
+          <ShowCode
+            title={t('vrPass.show')}
+            hint={t('vrPass.showHint')}
+            start={startVrPass}
+            confirm={sendVrPass}
+            onClose={() => setFlow(null)}
+            onDone={() => {
+              setFlow(null);
+              setNotice(t('vrPass.done'));
+            }}
+          />
+        )}
         {flow === 'show' && (
           <ShowCode
             onClose={() => setFlow(null)}
@@ -114,15 +133,19 @@ export function ConsoleFriends({ code }: { code?: string }) {
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-/** Code zeigen, auf den Freund warten, Prüfbild vergleichen, bestätigen. */
-function ShowCode({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+/**
+ * Code zeigen, auf das andere Gerät warten, Prüfbild vergleichen, bestätigen. Für Freundescodes und für die
+ * VR-Brille (#1123) – nur Anlegen, Bestätigen und Texte unterscheiden sich.
+ */
+function ShowCode({ onClose, onDone, title = t('friends.show'), hint = t('friends.showHint'), start = startFriendCode, confirm = (s: PairingSession) => confirmFriendCode(s).then(() => undefined) }: { onClose: () => void; onDone: () => void; title?: string; hint?: string; start?: () => Promise<PairingSession>; confirm?: (session: PairingSession) => Promise<void> }) {
   const [session, setSession] = useState<PairingSession | null>(null);
   const [check, setCheck] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const left = useCountdown(session?.expires ?? null);
   useEffect(() => {
-    void startFriendCode().then(setSession, (e) => setError(message(e)));
+    void start().then(setSession, (e) => setError(message(e)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   usePairingPoll(
     session,
@@ -135,14 +158,14 @@ function ShowCode({ onClose, onDone }: { onClose: () => void; onDone: () => void
     () => setError(t('friends.expired')),
   );
   return (
-    <KnsDialog title={t('friends.show')} onClose={onClose} actions={<KnsButton onClick={onClose}>{t('friends.cancel')}</KnsButton>}>
+    <KnsDialog title={title} onClose={onClose} actions={<KnsButton onClick={onClose}>{t('friends.cancel')}</KnsButton>}>
       {error && <KnsBanner tone="danger">{error}</KnsBanner>}
       {!error && session && !check && (
         <>
           <p className="kns-pairing-short" aria-label={t('pairing.codeLabel', { code: session.code.split('').join(' ') })}>
             {formatPairingCode(session.code)}
           </p>
-          <p className="kns-page-sub">{t('friends.showHint')}</p>
+          <p className="kns-page-sub">{hint}</p>
           <p className="kns-page-sub" role="status">
             {t('friends.waiting')} {left}
           </p>
@@ -158,7 +181,7 @@ function ShowCode({ onClose, onDone }: { onClose: () => void; onDone: () => void
             disabled={busy}
             onClick={() => {
               setBusy(true);
-              void confirmFriendCode(session).then(onDone, (e) => {
+              void confirm(session).then(onDone, (e) => {
                 setBusy(false);
                 setError(message(e));
               });

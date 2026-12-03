@@ -77,8 +77,16 @@ export interface Signal {
   at: number;
 }
 
+/** Anklopfen (#1120): beim nächsten Betreten dieses Raums als Neuer auf die Raumleitung warten (Nachkommen zu Freunden). */
+let knockFor: string | null = null;
+export function knockNext(code: string): void {
+  knockFor = code;
+}
+
 export interface RoomState {
   status: 'connecting' | 'open' | 'reconnecting' | 'closed';
+  /** Anklopfen (#1120): wartet auf die Raumleitung, abgelehnt oder ohne Antwort. */
+  knock?: 'waiting' | 'denied' | 'timeout';
   you: string | null;
   room: RoomMessage | null;
   game: GameMessage | null;
@@ -120,7 +128,8 @@ export function useRoom(server: string, code: string | null, profile: Stored) {
     const connect = () => {
       const ws = new WebSocket(url);
       socket.current = ws;
-      ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: profile.token, name: profile.name, avatar: profile.avatar } satisfies ClientMessage));
+      const knock = knockFor === code;
+      ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: profile.token, name: profile.name, avatar: profile.avatar, ...(knock ? { knock: true as const } : {}) } satisfies ClientMessage));
       ws.onmessage = (event) => {
         lastHeard = Date.now();
         const text = String(event.data);
@@ -143,7 +152,13 @@ export function useRoom(server: string, code: string | null, profile: Stored) {
           goHome();
           return;
         }
+        if (message.type === 'knock' && message.state !== 'waiting') {
+          // Abgelehnt oder ohne Antwort: nicht neu verbinden.
+          stopped = true;
+          knockFor = null;
+        }
         if (message.type === 'welcome') {
+          if (knockFor === code) knockFor = null;
           // Die VR-App ist immer eine Brille im Sinne des Treffpunkts (#351).
           ws.send(JSON.stringify({ type: 'xr', on: true } satisfies ClientMessage));
         }
@@ -152,7 +167,9 @@ export function useRoom(server: string, code: string | null, profile: Stored) {
           switch (message.type) {
             case 'welcome':
               retries = 0;
-              return { ...next, status: 'open', you: message.you, error: null };
+              return { ...next, status: 'open', you: message.you, error: null, knock: undefined };
+            case 'knock':
+              return { ...next, knock: message.state };
             case 'room':
               return { ...next, room: message, game: message.phase === 'lobby' ? null : s.game };
             case 'game':

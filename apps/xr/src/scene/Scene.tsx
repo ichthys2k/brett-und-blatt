@@ -23,6 +23,8 @@ import { FIRE_POSITION, beforeFireplace } from '../world';
 import { PhysicsLoader } from './PhysicsLoader';
 import { NoticeBoard, Shelf } from './Aushang';
 import { TournamentScreen } from './TurnierLeinwand';
+import { StubeDoor, TrophyShelf } from './Stube';
+import type { Showcase } from '../stube';
 import { DesktopLocomotion, XRLocomotion } from './Locomotion';
 import { FixedSeats, GameSeatTargets } from './Seating';
 import { GAME_TABLE as GAME_TABLE_SPOT, chairPosition } from '../world';
@@ -52,6 +54,10 @@ import { Figures, POSE_STALE_MS, PoseSender } from './Meet';
 import type { PeerMesh } from '../peers';
 
 interface SceneProps {
+  /** Tür zur eigenen Stube bzw. zurück in die Taverne (#1123). */
+  door?: { label: string; onPress: () => void } | null;
+  /** Pokalregal in der Stube (#1123): eigenes oder das der Gastgeberin. */
+  shelf?: Showcase | null;
   store: XRStore;
   room: RoomMessage | null;
   game: GameMessage | null;
@@ -524,7 +530,7 @@ function seatInfos(room: RoomMessage | null, game: GameMessage | null, you: stri
   });
 }
 
-export function Scene({ store, room, game, you, signals, send, onMove, gameAt, mesh, xrMembers, bubble = false, voice, speaking, voiceChat = null, error = null }: SceneProps) {
+export function Scene({ store, room, game, you, signals, send, onMove, gameAt, mesh, xrMembers, bubble = false, voice, speaking, voiceChat = null, error = null, door = null, shelf = null }: SceneProps) {
   const [now, setNow] = useState(() => Date.now());
   const ticking = Boolean(game && !game.result && game.clocks.some((c) => c?.running));
   useEffect(() => {
@@ -701,6 +707,8 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
         {/* Anschlagtafel und Regal mit Anleitungen (T10, #917). */}
         {!mixed && <NoticeBoard ownCode={room?.code ?? null} />}
         {!mixed && room?.match && <TournamentScreen match={room.match} />}
+        {!mixed && door && <StubeDoor label={door.label} onPress={door.onPress} />}
+        {!mixed && shelf && !room?.match && <TrophyShelf showcase={shelf} />}
         {!mixed && <Shelf gameId={room?.lobby.gameId ?? null} />}
         <PerfStats />
         <group position={TABLE_CENTER} rotation={[0, tableYaw, 0]} scale={scale}>

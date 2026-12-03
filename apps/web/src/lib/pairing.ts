@@ -76,7 +76,8 @@ export async function joinPairing(code: string, device = thisDevice(), expectDev
   if (looked.status !== 200 || !looked.body.role || !looked.body.key) throw new PairingError('Der Code ließ sich nicht prüfen.');
   if (looked.body.joined) throw new PairingError('Mit diesem Code ist schon ein anderes Gerät verbunden. Lass dir einen neuen zeigen.');
   // Freundescodes (#1120) und Pass-Codes nutzen denselben Weg; ein Code der anderen Art wird nicht angenommen.
-  if (expectDevice !== undefined ? looked.body.device !== expectDevice : looked.body.device === 'Freundschaft') throw new PairingError(expectDevice !== undefined ? 'Das ist kein Freundescode.' : 'Das ist ein Freundescode – gib ihn unter Online → Freunde ein.');
+  // Freundescodes (#1120) und Codes für die VR-Brille (#1123) sind keine Pass-Codes.
+  if (expectDevice !== undefined ? looked.body.device !== expectDevice : looked.body.device === 'Freundschaft' || looked.body.device === 'VR-Brille') throw new PairingError(expectDevice !== undefined ? 'Das ist kein Freundescode.' : looked.body.device === 'VR-Brille' ? 'Dieser Code ist für die VR-Brille – gib ihn dort ein.' : 'Das ist ein Freundescode – gib ihn unter Online → Freunde ein.');
   const keys = await generatePairingKeys();
   const joined = await post<{ token?: string }>(`/kopplung/${encodeURIComponent(code)}/beitreten`, { key: keys.publicKey, device });
   if (joined.status !== 200 || !joined.body.token) throw new PairingError(joined.status === 409 ? 'Mit diesem Code ist schon ein anderes Gerät verbunden.' : 'Verbinden hat nicht geklappt. Bitte noch einmal versuchen.');

@@ -30,6 +30,6 @@ Freunde finden sich wieder, ohne Raumcodes austauschen zu müssen: Wer ist gerad
 
 ## Grenzen und nächste Schritte
 
-- **VR-App:** Freundesliste und eigene Anwesenheit in der Taverne fehlen noch. Die VR-App hat keinen Spielerpass; Freunde müssten dort erst über den Pass oder einen eigenen Freundescode ankommen. Anklopfende sieht eine Raumleitung in der Brille schon.
+- **VR-App (seit #1123):** Die Freunde kommen mit der Lese-Kopie des Passes in die Brille („Pass in die VR-Brille“). Logik und Verschlüsselung liegen dafür im Online-Paket (`@brett-und-blatt/online/friends-core`, `friends-crypto`, `pairing-crypto`); die Web-App liest sie von dort. Neue Freunde kommen erst nach erneutem Koppeln in die Brille.
 - Wartende gehen beim Aufwachen eines schlafenden Raums (Durable Object) verloren; der Wartende sieht nach zwei Minuten „niemand hat geantwortet“.
 - Ein Freund, der mich entfernt, verschwindet bei mir erst, wenn ich ihn auch entferne (sein Fach ist dann leer, sein Name bleibt).
