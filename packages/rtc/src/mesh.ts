@@ -4,6 +4,8 @@
  *
  * Je Paar gibt es genau eine Verbindung. Darin:
  * - ein Datenkanal „pose“ (ausgehandelt, Kennung 0), wenn beide Seiten Brillen sind;
+ * - daneben ein verlässlicher, geordneter Kanal „ereignis“ (Kennung 1) für Dinge, die ankommen
+ *   müssen, etwa die letzte Lage eines geworfenen Würfels (#1121);
  * - eine Tonspur, wenn beide Seiten beim Sprachchat mitmachen.
  * Neu verhandelt wird nach dem Muster „perfect negotiation“: Die Seite mit der größeren
  * Mitglieds-Kennung ist „höflich“ und gibt bei gleichzeitigen Angeboten nach.
@@ -21,6 +23,10 @@ export interface PeerWish {
 export interface RtcMeshEvents {
   /** Text auf dem Datenkanal einer anderen Brille. */
   onData?(from: string, text: string): void;
+  /** Text auf dem verlässlichen Kanal „ereignis“ (#1121). */
+  onEvent?(from: string, text: string): void;
+  /** Der Kanal „ereignis“ zu dieser Brille ist offen (etwa, um Nachzüglern den Stand zu schicken). */
+  onOpen?(id: string): void;
   /** Ton eines anderen Geräts kommt an (oder ist weg: null). */
   onAudio?(from: string, stream: MediaStream | null): void;
 }
@@ -31,6 +37,8 @@ interface Peer {
   makingOffer: boolean;
   ignoreOffer: boolean;
   channel: RTCDataChannel | null;
+  /** Verlässlicher Kanal „ereignis“ (#1121). */
+  reliable: RTCDataChannel | null;
   audioSender: RTCRtpSender | null;
   wish: PeerWish;
   started: number;
@@ -106,7 +114,7 @@ export class RtcMesh {
 
   private create(id: string, wish: PeerWish): Peer {
     const pc = new RTCPeerConnection({ iceServers: this.iceServers, iceTransportPolicy: this.relayOnly ? 'relay' : 'all' });
-    const peer: Peer = { pc, polite: this.you > id, makingOffer: false, ignoreOffer: false, channel: null, audioSender: null, wish, started: Date.now(), pending: [] };
+    const peer: Peer = { pc, polite: this.you > id, makingOffer: false, ignoreOffer: false, channel: null, reliable: null, audioSender: null, wish, started: Date.now(), pending: [] };
     this.peers.set(id, peer);
     pc.onicecandidate = (event) => {
       if (event.candidate) this.send({ type: 'rtc', to: id, signal: { kind: 'ice', candidate: event.candidate.candidate, sdpMid: event.candidate.sdpMid, sdpMLineIndex: event.candidate.sdpMLineIndex } });
@@ -136,6 +144,10 @@ export class RtcMesh {
       const channel = pc.createDataChannel('pose', { negotiated: true, id: 0, ordered: false, maxRetransmits: 0 });
       channel.onmessage = (event) => this.events.onData?.(id, String(event.data));
       peer.channel = channel;
+      const reliable = pc.createDataChannel('ereignis', { negotiated: true, id: 1, ordered: true });
+      reliable.onmessage = (event) => this.events.onEvent?.(id, String(event.data));
+      reliable.onopen = () => this.events.onOpen?.(id);
+      peer.reliable = reliable;
     }
     this.syncAudio(id, peer);
     return peer;
@@ -225,6 +237,11 @@ export class RtcMesh {
   /** Text an alle offenen Datenkanäle. */
   broadcast(text: string): void {
     for (const peer of this.peers.values()) if (peer.channel?.readyState === 'open') peer.channel.send(text);
+  }
+
+  /** Text verlässlich an eine Brille oder an alle (Kanal „ereignis“). */
+  sendEvent(text: string, to?: string): void {
+    for (const [id, peer] of this.peers) if ((to === undefined || id === to) && peer.reliable?.readyState === 'open') peer.reliable.send(text);
   }
 
   status(): Record<string, string> {

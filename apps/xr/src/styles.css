@@ -327,3 +327,39 @@ button:disabled {
 .xr-wheel-ring button:focus-visible {
   background: rgba(90, 59, 34, 0.95);
 }
+
+/* Zuschauer (#1122) */
+.xr-watch {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 0.6rem;
+}
+
+/* Pass und Freunde (#1123, #1120) */
+.xr-pass {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 0.8rem;
+}
+.xr-friends {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.xr-friends li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+.xr-check {
+  font-size: 2rem;
+  letter-spacing: 0.3rem;
+  margin: 0;
+}

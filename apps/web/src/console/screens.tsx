@@ -6,6 +6,7 @@ import { ConsoleHome } from './ConsoleHome';
 import { ConsoleLibrary } from './ConsoleLibrary';
 import { ConsoleApps } from './ConsoleApps';
 import { ConsoleBoard } from './ConsoleBoard';
+import { ConsoleFriends } from './ConsoleFriends';
 import { ConsoleOnline } from './ConsoleOnline';
 import { ConsoleOptions } from './ConsoleOptions';
 import { Gallery } from './Gallery';
@@ -67,6 +68,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return <ConsoleOnline />;
     case 'board':
       return <ConsoleBoard />;
+    case 'friends':
+      return <ConsoleFriends key={route.code ?? ''} code={route.code} />;
     case 'tournaments':
       return later(<ConsoleTournaments />);
     case 'tournament':

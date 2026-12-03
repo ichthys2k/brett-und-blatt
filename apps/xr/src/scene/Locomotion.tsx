@@ -13,7 +13,7 @@ import { useXR } from '@react-three/xr';
 import { useEffect, useMemo, useRef } from 'react';
 import { BackSide, BufferAttribute, BufferGeometry, Line, LineBasicMaterial, Mesh, Quaternion, ShaderMaterial, SphereGeometry, Vector3, type Group } from 'three';
 import { EYE_SEATED, EYE_STANDING, SEAT_VIEW, SnapTurner, TURN_SPEED, blocked, deadzone, resolve, step, teleportArc, teleportOk, turnAbout } from '../locomotion';
-import { getMoveMode, getPosture, getTurnMode, goHome, isVignetteOn, onGoHome, onSitDown, type SitTarget } from '../ui-state';
+import { getMoveMode, getPosture, getTurnMode, goHome, homeSpot, isVignetteOn, onGoHome, onSitDown, type SitTarget } from '../ui-state';
 import { seatedView } from '../seating';
 import { originToWorld, xrOrigin } from '../xr-origin';
 import { virtualInput } from '../virtual-input';
@@ -52,8 +52,15 @@ export function XRLocomotion({ base, originRef }: { base: [number, number, numbe
     (arc.material as LineBasicMaterial).dispose();
   }, [arc]);
 
-  const reset = () => Object.assign(walk.current, { dx: 0, dz: 0, yaw: 0, aiming: false, target: null, seat: null, sitAt: null });
-  useEffect(() => onGoHome(reset), []);
+  // Zurück zum Platz – als Zuschauer (#1122) an den Zuschauerplatz, sonst an den eigenen Platz.
+  const reset = () => {
+    const h = homeSpot();
+    Object.assign(walk.current, { dx: h ? h.x - SEAT_VIEW.x : 0, dz: h ? h.z - SEAT_VIEW.z : 0, yaw: h ? h.yaw - SEAT_VIEW.yaw : 0, aiming: false, target: null, seat: null, sitAt: null });
+  };
+  useEffect(() => {
+    if (homeSpot()) reset();
+    return onGoHome(reset);
+  }, []);
   // Hinsetzen (T3): im nächsten Bild Kopf über die Sitzfläche und Blick wie der Platz (siehe useFrame).
   useEffect(() => onSitDown((seat) => {
     walk.current.sitAt = seat;
@@ -79,7 +86,7 @@ export function XRLocomotion({ base, originRef }: { base: [number, number, numbe
     const w = walk.current;
     const session = gl.xr.getSession();
     const active = Boolean(session) && !mixed;
-    if (!active && (w.dx || w.dz || w.yaw)) reset();
+    if (!active && (w.dx || w.dz || w.yaw) && !homeSpot()) reset();
     // Standpunkt setzen
     xrOrigin.x = base[0] + w.dx;
     xrOrigin.y = base[1];
@@ -293,7 +300,17 @@ export function DesktopLocomotion() {
   const keys = useKeys();
   const view = useRef({ x: SEAT_VIEW.x, z: SEAT_VIEW.z, eye: SEAT_VIEW.eye, yaw: SEAT_VIEW.yaw, pitch: SEAT_VIEW.pitch, moved: false, target: null as [number, number] | null, seatEye: null as number | null });
   const fixed = useMemo(() => new URLSearchParams(window.location.search).has('blick'), []);
-  useEffect(() => onGoHome(() => Object.assign(view.current, { x: SEAT_VIEW.x, z: SEAT_VIEW.z, yaw: SEAT_VIEW.yaw, pitch: SEAT_VIEW.pitch, moved: false, target: null, seatEye: null })), []);
+  useEffect(() => {
+    // Als Zuschauer (#1122) stehend am Zuschauerplatz, sonst sitzend am eigenen Platz.
+    const toHome = () => {
+      const h = homeSpot();
+      if (h) Object.assign(view.current, { x: h.x, z: h.z, yaw: h.yaw, pitch: h.pitch, moved: true, target: null, seatEye: null });
+      else Object.assign(view.current, { x: SEAT_VIEW.x, z: SEAT_VIEW.z, yaw: SEAT_VIEW.yaw, pitch: SEAT_VIEW.pitch, moved: false, target: null, seatEye: null });
+    };
+    // Schon Zuschauer, bevor die Ich-Sicht da war: gleich dorthin.
+    if (homeSpot()) toHome();
+    return onGoHome(toHome);
+  }, []);
   // Hinsetzen (T3): Blick vom Platz, Augen über der Sitzfläche; Gehen steht wieder auf.
   useEffect(
     () =>

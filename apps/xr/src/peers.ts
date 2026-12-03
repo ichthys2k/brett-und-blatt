@@ -7,6 +7,9 @@ import type { ClientMessage, MemberInfo, RtcSignal } from '@brett-und-blatt/onli
 import { RtcMesh, peerWishes } from '@brett-und-blatt/rtc';
 
 /** [x, y, z, qx, qy, qz, qw] im eigenen Tischsystem (eigener Platz vorn). */
+import { toyStore } from './toys';
+import { toySync } from './toy-sync';
+import { stubeStore } from './stube';
 import { decodePacket, encodePacket, type Held, type Pose7 as Pose } from './presence';
 export type Pose7 = Pose;
 
@@ -35,6 +38,7 @@ const FALLBACK_AFTER_MS = 10_000;
 export class PeerMesh {
   readonly rtc: RtcMesh;
   readonly poses = new Map<string, RemotePose>();
+  private readonly sendToys = (text: string, to?: string) => this.rtc.sendEvent(text, to);
   private xrPeers: string[] = [];
 
   constructor(
@@ -49,7 +53,21 @@ export class PeerMesh {
         const packet = decodePacket(text);
         if (packet) this.poses.set(from, { ...packet, at: Date.now(), viaRoom: false });
       },
+      // Gemeinsame Spielsachen (#1121) über den verlässlichen Kanal.
+      onEvent: (from, text) => {
+        // Pokalregal der Stube (#1123).
+        if (stubeStore.receive(from, text)) return;
+        const todo = toySync.receive(from, text, Date.now());
+        if (todo === 'tidy') toyStore.tidy(true);
+        else if (todo === 'load') toyStore.want();
+      },
+      onOpen: (id) => {
+        toySync.greet(id);
+        stubeStore.greet(id);
+      },
     });
+    toySync.connect(you, this.sendToys);
+    stubeStore.connect(this.sendToys);
   }
 
   loadIceServers(server: string): Promise<void> {
@@ -101,6 +119,8 @@ export class PeerMesh {
   }
 
   close(): void {
+    toySync.disconnect(this.sendToys);
+    stubeStore.disconnect(this.sendToys);
     this.rtc.close();
     this.poses.clear();
   }

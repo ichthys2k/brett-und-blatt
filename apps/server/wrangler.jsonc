@@ -24,7 +24,8 @@
       { "name": "PACKAGE_SHARES", "class_name": "PackageShare" },
       { "name": "PAIRINGS", "class_name": "PassPairing" },
       { "name": "AI_BUDGET", "class_name": "AiBudget" },
-      { "name": "PUBLIC_LIBRARY", "class_name": "PublicLibrary" }
+      { "name": "PUBLIC_LIBRARY", "class_name": "PublicLibrary" },
+      { "name": "FRIENDS", "class_name": "FriendBoard" }
     ]
   },
   // Geteilte Anki-Pakete mit Medien (#101, L7): verschlüsselte Bytes, Rechtsraum EU (nachträglich nicht änderbar).
@@ -47,7 +48,9 @@
     { "tag": "v13", "new_sqlite_classes": ["PassPairing"] },
     { "tag": "v14", "new_sqlite_classes": ["AiBudget"] },
     // Öffentliche Lernpakete-Bibliothek (#1144): Verzeichnis und Prüfwarteschlange; die Dateien liegen in R2 unter `bibliothek/`.
-    { "tag": "v15", "new_sqlite_classes": ["PublicLibrary"] }
+    { "tag": "v15", "new_sqlite_classes": ["PublicLibrary"] },
+    // Freunde und Anwesenheit (#1120): verschlüsselte Zettel in undurchsichtigen Fächern.
+    { "tag": "v16", "new_sqlite_classes": ["FriendBoard"] }
   ],
   "vars": {
     // Von diesen Seiten aus dürfen Räume erstellt und betreten werden – nur die echten Adressen (#322).

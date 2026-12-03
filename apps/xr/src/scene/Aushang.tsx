@@ -65,9 +65,9 @@ export function NoticeBoard({ ownCode }: { ownCode: string | null }) {
         <planeGeometry args={[width, height]} />
         <meshStandardMaterial color={CORK} roughness={0.95} />
       </mesh>
-      <Page lines={['📌 Offene Runden']} position={[0, height / 2 - 0.07, 0.003]} width={width - 0.1} height={0.09} background={PAPER} font={44} />
+      <Page lines={['📌 Offene Runden · 👀 zuschauen']} position={[0, height / 2 - 0.07, 0.003]} width={width - 0.1} height={0.09} background={PAPER} font={44} />
       {entries.length === 0 ? (
-        <Page lines={[rooms === null ? 'Der Spieleserver antwortet gerade nicht.' : 'Gerade sucht niemand Mitspieler.', 'Lege selbst einen Raum an –', 'offen für alle erscheint er hier.']} position={[0, -0.02, 0.003]} width={width - 0.16} height={0.26} />
+        <Page lines={[rooms === null ? 'Der Spieleserver antwortet gerade nicht.' : 'Gerade sucht niemand Mitspieler,', 'und keine Runde läuft.', 'Leg selbst einen offenen Raum an!']} position={[0, -0.02, 0.003]} width={width - 0.16} height={0.26} />
       ) : (
         entries.map((n, i) => (
           <Button3D

@@ -100,7 +100,7 @@ export function useOpenRooms(): OpenRoomListing[] | null {
   return rooms;
 }
 
-export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'gone' | 'kicked' | 'outdated' | 'left';
+export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'gone' | 'kicked' | 'outdated' | 'left' | 'knocking' | 'knockDenied' | 'knockTimeout';
 
 /** Klang je Emoji-Reaktion; alle Schnellnachrichten teilen sich einen. */
 const REACTION_SOUNDS: Record<Reaction, SoundName> = {
@@ -172,6 +172,8 @@ export class RoomConnection {
     private profile: Profile | null,
     /** Tisch-Bildschirm (#100): kein Mitglied, nur zuschauen. */
     private readonly display = false,
+    /** Anklopfen (#1120): als Neuer in einem privaten Raum auf die Raumleitung warten. */
+    private readonly knock = false,
   ) {
     this.connect();
     document.addEventListener('visibilitychange', this.onVisible);
@@ -238,7 +240,7 @@ export class RoomConnection {
       this.retries = 0;
       const hello: ClientMessage = this.display
         ? { type: 'display', protocol: PROTOCOL_VERSION }
-        : { type: 'hello', protocol: PROTOCOL_VERSION, token: storage.deviceToken(), name: this.profile?.name ?? '', avatar: this.profile?.avatar ?? '', ...(crestForRoom(storage.loadCrestText()) ? { crest: crestForRoom(storage.loadCrestText()) } : {}) };
+        : { type: 'hello', protocol: PROTOCOL_VERSION, token: storage.deviceToken(), name: this.profile?.name ?? '', avatar: this.profile?.avatar ?? '', ...(crestForRoom(storage.loadCrestText()) ? { crest: crestForRoom(storage.loadCrestText()) } : {}), ...(this.knock ? { knock: true as const } : {}) };
       ws.send(JSON.stringify(hello));
     };
     ws.onmessage = (event) => {
@@ -247,7 +249,7 @@ export class RoomConnection {
     ws.onclose = () => {
       if (this.ws !== ws || this.stopped) return;
       this.ws = null;
-      if (['kicked', 'outdated', 'left'].includes(this.state.status)) return;
+      if (['kicked', 'outdated', 'left', 'knockDenied', 'knockTimeout'].includes(this.state.status)) return;
       // Kam gar keine Verbindung zustande, gibt es den Raum vielleicht nicht mehr.
       if (!opened) {
         roomExists(this.code).then(
@@ -321,6 +323,8 @@ export class RoomConnection {
       }
       case 'kicked':
         return this.set({ status: 'kicked' });
+      case 'knock':
+        return this.set({ status: message.state === 'waiting' ? 'knocking' : message.state === 'denied' ? 'knockDenied' : 'knockTimeout' });
       case 'pushState':
         this.set({ push: message.enabled });
         // Wünscht dieses Gerät Hinweise, der Server kennt aber kein Abo (neu verbunden, Endpunkt gewechselt): neu melden.
@@ -369,14 +373,14 @@ export class RoomConnection {
 }
 
 /** Verbindung zu einem Raum für die Dauer eines Bildschirms. */
-export function useRoomConnection(code: string, profile: Profile | null, display = false): [RoomState | null, RoomConnection | null] {
+export function useRoomConnection(code: string, profile: Profile | null, display = false, knock = false): [RoomState | null, RoomConnection | null] {
   const [connection, setConnection] = useState<RoomConnection | null>(null);
   useEffect(() => {
     if ((!profile && !display) || !GAME_SERVER) return;
-    const next = new RoomConnection(code, profile, display);
+    const next = new RoomConnection(code, profile, display, knock);
     setConnection(next);
     return () => next.dispose();
-  }, [code, profile, display]);
+  }, [code, profile, display, knock]);
   const state = useSyncExternalStore(connection?.subscribe ?? noopSubscribe, connection?.getState ?? nullState);
   return [connection ? state : null, connection];
 }

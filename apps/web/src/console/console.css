@@ -3788,6 +3788,13 @@
   border-radius: var(--kns-radius);
 }
 
+/* Freunde (#1120) */
+:root[data-shell='console'] .kns-friends-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kns-gap, 0.75rem);
+}
+
 /* Bilder in der Vorschau eines öffentlichen Pakets (#1144). */
 :root[data-shell='console'] .kns-public-images {
   display: flex;

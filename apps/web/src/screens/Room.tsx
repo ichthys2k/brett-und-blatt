@@ -1,4 +1,4 @@
-import { askConfirm, KnsButton, KnsEmpty, KnsPage, KnsSeatRow } from '@brett-und-blatt/ui';
+import { askConfirm, KnsBanner, KnsButton, KnsEmpty, KnsPage, KnsSeatRow } from '@brett-und-blatt/ui';
 import { TOURNAMENT_CODE_PATTERN, parseRoomCode, roomCapabilities, type Capability, type OnlineSession, type RoomMessage } from '@brett-und-blatt/online';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Button } from '../components/controls';
@@ -10,7 +10,8 @@ import { requestNotificationPermission } from '../lib/notifications';
 import { PushToggle } from '../components/PushToggle';
 import { GAME_SERVER, useRoomConnection, type RoomConnection } from '../lib/online';
 import { saveOwnProfile } from '../lib/playerPass';
-import { games, type LoadedGame } from '../lib/registry';
+import { findGame, games, type LoadedGame } from '../lib/registry';
+import { setOwnPresence } from '../lib/friends';
 import { navigate, paths } from '../lib/router';
 import { storage, type Profile } from '../lib/storage';
 import { GameTable } from './Play';
@@ -50,10 +51,10 @@ function Notice({ text, action, loading = false }: { text: string; action?: Reac
   );
 }
 
-export function RoomScreen({ code: rawCode }: { code: string }) {
+export function RoomScreen({ code: rawCode, knock = false }: { code: string; knock?: boolean }) {
   const code = parseRoomCode(rawCode);
   const [profile, setProfile] = useState<Profile | null>(() => storage.loadProfile());
-  const [state, connection] = useRoomConnection(code ?? '', code ? profile : null);
+  const [state, connection] = useRoomConnection(code ?? '', code ? profile : null, false, knock);
   // Sprachchat (#352): vor allen frühen Rückgaben, wie es React für Hooks verlangt.
   const { voice, voiceState } = useVoice(connection, state);
   // Konsolen-Oberfläche (#623): Die Lobby steht im Rahmen der Konsole, die laufende Partie nicht.
@@ -108,6 +109,17 @@ export function RoomScreen({ code: rawCode }: { code: string }) {
     };
   }, [missing, rawCode]);
 
+  // Anwesenheit für Freunde (#1120): in welchem Raum und bei welchem Spiel; nur gezeigt, wenn eingeschaltet.
+  const presenceRoom = state?.room ?? null;
+  const presenceGame = presenceRoom?.lobby.gameId ? findGame(presenceRoom.lobby.gameId)?.name : undefined;
+  const presenceKey = presenceRoom ? JSON.stringify([presenceRoom.code, presenceGame, presenceRoom.lobby.isPublic, presenceRoom.phase, Boolean(presenceRoom.tavern)]) : null;
+  useEffect(() => {
+    if (!presenceKey || !presenceRoom) return;
+    setOwnPresence({ where: presenceRoom.tavern ? 'taverne' : 'raum', code: presenceRoom.code, ...(presenceGame ? { game: presenceGame } : {}), ...(presenceRoom.lobby.isPublic ? { open: true } : {}), ...(presenceRoom.phase !== 'lobby' ? { running: true } : {}) });
+    return () => setOwnPresence(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [presenceKey]);
+
   if (!code) return <Notice text={t('online.notFound')} />;
   if (!profile) {
     // Wer noch keinen Spitznamen hat, legt ihn vor dem Betreten an (Konsole, #698).
@@ -136,6 +148,13 @@ export function RoomScreen({ code: rawCode }: { code: string }) {
       return <Notice text={t('online.outdated')} action={<Button onClick={reloadForUpdate} aria-label={t('update.apply')}>↻</Button>} />;
     case 'left':
       return <Notice text={t('online.leave')} />;
+    // Anklopfen (#1120): warten auf die Raumleitung, abgelehnt oder ohne Antwort.
+    case 'knocking':
+      return <Notice text={t('knock.waiting')} loading />;
+    case 'knockDenied':
+      return <Notice text={t('knock.denied')} />;
+    case 'knockTimeout':
+      return <Notice text={t('knock.timeout')} />;
   }
   if (!state.room || !state.you) return <Notice text={t('online.connecting')} loading />;
 
@@ -168,6 +187,26 @@ export function RoomScreen({ code: rawCode }: { code: string }) {
     <p className="bub-room-banner bub-room-warning fixed inset-x-0 bottom-0 z-30 bg-warning px-3 py-2 text-center text-sm font-medium text-white">{t('online.reconnecting')}</p>
   );
   const toasts = <SignalToasts signals={state.signals} members={room.members} />;
+  // Anklopfende (#1120): nur die Raumleitung lässt herein oder nicht.
+  const knockBox = isHost && room.knocks && room.knocks.length > 0 && (
+    <div className="bub-room-banner fixed inset-x-3 top-28 z-30 mx-auto flex max-w-md flex-col gap-2" role="region" aria-label={t('friends.knock')}>
+      {room.knocks.map((k) => (
+        <KnsBanner
+          key={k.id}
+          tone="info"
+          title={t('knock.request', { name: `${k.avatar} ${k.name}` })}
+          action={
+            <span className="flex gap-2">
+              <KnsButton variant="primary" onClick={() => connection.send({ type: 'answerKnock', id: k.id, ok: true })}>
+                {t('knock.admit')}
+              </KnsButton>
+              <KnsButton onClick={() => connection.send({ type: 'answerKnock', id: k.id, ok: false })}>{t('knock.deny')}</KnsButton>
+            </span>
+          }
+        />
+      ))}
+    </div>
+  );
   const voiceMenu = (inBar: boolean) => <VoiceMenu voice={voice} state={voiceState} members={room.members} you={state.you} off={room.voiceOff} isHost={isHost} onAllow={(allowed) => connection.send({ type: 'setVoice', allowed })} onReport={(member) => connection.send({ type: 'reportVoice', member })} onRelease={(member) => connection.send({ type: 'releaseVoice', member })} inBar={inBar} />;
   const errorBox = state.error ? (
     <p role="alert" className="bub-room-banner bub-room-danger fixed inset-x-3 top-3 z-30 mx-auto max-w-md rounded-xl bg-danger px-3 py-2 text-center text-sm text-white shadow-md">
@@ -238,6 +277,7 @@ export function RoomScreen({ code: rawCode }: { code: string }) {
         {toasts}
         {errorBox}
         {banner}
+        {knockBox}
       </>
     );
   }
@@ -276,6 +316,7 @@ export function RoomScreen({ code: rawCode }: { code: string }) {
       {toasts}
       {errorBox}
       {banner}
+      {knockBox}
     </ConsoleFrame>
   );
 }
