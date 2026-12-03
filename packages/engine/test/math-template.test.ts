@@ -171,7 +171,7 @@ describe('Aufgabenvorlage in der Lernschicht (#1127)', () => {
     let col = emptyCollection();
     col = { ...col, notetypes: [...col.notetypes, ...BUB_LEARN_NOTETYPES] };
     const add = (fields: string[], tags: string[] = []) => {
-      col = addNote(col, { notetypeId: BUB_TASK_NOTETYPE.id, deckId: col.decks[0]!.id, fields, tags }, 1_700_000_000_000 + col.notes.length).col;
+      col = addNote(col, { notetypeId: BUB_TASK_NOTETYPE.id, deckId: col.decks[0]!.id, fields: [...fields, '', ''], tags } /* Bild, Beispiel-Bild (#1190) */, 1_700_000_000_000 + col.notes.length).col;
     };
     add(['{a}/{n} + {b}/{n}', 'a: 1..9; b: 1..9; n: 3..12', '(a+b)/n', '', 'a + b < n', '', 'Gleichnamige Brüche: Zähler addieren.', '2', 'Brüche', '2/7 + 3/7', '5/7']);
     add(['{a} · {b}', 'a: 2..9<br>b: 2..9', 'a · b', '', '', '', '', '1', 'Einmaleins', '3 · 4', '12']);
@@ -264,7 +264,7 @@ describe('Lernstand über die guid (#1131)', () => {
     const { applyGameResults, emptyLearnBook } = await import('../src');
     let col = emptyCollection();
     col = { ...col, notetypes: [...col.notetypes, ...BUB_LEARN_NOTETYPES] };
-    col = addNote(col, { notetypeId: BUB_TASK_NOTETYPE.id, deckId: col.decks[0]!.id, fields: ['{a}', 'a: 1..3', 'a', '', '', '', '', '', '', '1', '1'] }, 1_700_000_000_000).col;
+    col = addNote(col, { notetypeId: BUB_TASK_NOTETYPE.id, deckId: col.decks[0]!.id, fields: ['{a}', 'a: 1..3', 'a', '', '', '', '', '', '', '1', '1', '', ''] }, 1_700_000_000_000).col;
     const guid = col.notes[0]!.guid;
     const now = 1_800_000_000_000;
     expect(applyGameResults(col, emptyLearnBook(Math.floor(now / 1000) - 86_400), [{ row: `guid:${guid}`, sure: true }], now).applied).toBe(1);

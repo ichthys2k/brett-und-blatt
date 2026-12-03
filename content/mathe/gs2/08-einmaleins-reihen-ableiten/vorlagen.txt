@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Aufgabenvorlage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorlage	Variablen	Lösung	Format	Bedingungen	Fehler	Erklärung	Stufe	Thema	Beispiel	Beispiel-Lösung	Bild	Beispiel-Bild	Tags
+#guid column:1
+#deck column:2
+#tags column:16
+#bub paket:{"id":"gs2-08-vorlagen","name":"Mathe Klasse 2 – Einmaleins (Aufgabenvorlagen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (3.12.2026, #1189) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-08:v-kernaufgaben	Brett & Blatt::Mathe::Einmaleins	{a} · {b}	a: 1|2|5|10<br>b: 1..10	a · b			plus-statt-mal = a + b<br>nachbaraufgabe = (a + 1) · b	Die Kernaufgaben mit 1, 2, 5 und 10 kann man sich gut merken: 2 · ist verdoppeln, 10 · hängt eine Null an.	1	Einmaleins	2 · 5	10			fach::mathe klasse::2
+bub:mathe:gs2-08:v-alle-reihen	Brett & Blatt::Mathe::Einmaleins	{a} · {b}	a: 2..10<br>b: 2..10	a · b			nachbaraufgabe = (a - 1) · b<br>plus-statt-mal = a + b	Hilft die Nachbaraufgabe: 6 · 7 ist 5 · 7 und noch einmal 7.	3	Einmaleins	8 · 9	72			fach::mathe klasse::2
+bub:mathe:gs2-08:v-platzhalter	Brett & Blatt::Mathe::Einmaleins	_ · {b} = {p}	a: 2..10<br>b: 2..10<br>p = a · b	a			plus-statt-mal = p - b	Die Umkehraufgabe hilft: Ergebnis geteilt durch die bekannte Zahl.	3	Einmaleins	_ · 5 = 50	10			fach::mathe klasse::2
+bub:mathe:gs2-08:v-zahlenstrahl	Brett & Blatt::Mathe::Einmaleins	Der Zahlenstrahl zählt in {b}er-Schritten. Welche Zahl steht beim Fragezeichen?	a: 1..9<br>b: 2..10	a · b			nachbaraufgabe = (a + 1) · b<br>zaehlfehler = (a - 1) · b	Von 0 aus die Schritte zählen und die Anzahl mit der Schrittweite malnehmen.	2	Einmaleins	Der Zahlenstrahl zählt in 5er-Schritten. Welche Zahl steht beim Fragezeichen?	35	zahlenstrahl(0; 10 · b; b; a · b)	"<img src=""figur-zahlenstrahl-0-50-5-35.svg"">"	fach::mathe klasse::2

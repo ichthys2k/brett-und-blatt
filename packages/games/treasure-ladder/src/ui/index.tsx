@@ -3,7 +3,7 @@ import { learningReport } from '../rules';
 import { groupLearningReport, laneIndexOf, type LadderGroupView } from '../group';
 import { isGroup, type LadderView } from '../module';
 import type { CSSProperties } from 'react';
-import { askConfirm, type BoardProps, type GameUi, math } from '@brett-und-blatt/ui';
+import { askConfirm, type BoardProps, type GameUi, isMathFigure, LearnFigure, math } from '@brett-und-blatt/ui';
 import { LearnPicker, TypedAnswer } from '@brett-und-blatt/ui';
 import {
   LIFELINE_NAMES,
@@ -96,7 +96,7 @@ function SoloBoard({ view, legalMoves, onMove }: BoardProps<LadderState, LadderM
           <span className="sl-category">{q.category}</span>
           <p className="sl-prompt">{math(q.prompt)}</p>
           {q.image && <QuestionImage file={q.image} alt={mathToPlain(q.prompt)} title={q.category} />}
-          {q.emojis && <p className="sl-emojis" aria-label={`Emojis: ${q.emojis}`}>{q.emojis}</p>}
+          {q.emojis && (isMathFigure(q.emojis) ? <LearnFigure code={q.emojis} className="sl-figure" /> : <p className="sl-emojis" aria-label={`Emojis: ${q.emojis}`}>{q.emojis}</p>)}
         </div>
 
         {view.phase === 'question' && (

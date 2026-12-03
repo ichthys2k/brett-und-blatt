@@ -1,0 +1,10 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym6-04-merkkaesten","name":"Mathe Klasse 6 – Brüche addieren und subtrahieren (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (3.12.2026, #1189) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-04:mk-hauptnenner	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	Ungleichnamige Brüche werden zuerst auf einen {{c1::gemeinsamen Nenner}} erweitert. Am kleinsten ist der {{c2::Hauptnenner}}, das {{c3::kleinste gemeinsame Vielfache}} der Nenner.	Hauptnenner	\(\frac{1}{4}\) + \(\frac{1}{6}\) = \(\frac{3}{12}\) + \(\frac{2}{12}\) = \(\frac{5}{12}\)			fach::mathe klasse::6 niveau::e

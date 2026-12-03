@@ -9,7 +9,7 @@ import { WHEEL_LEARN_MIN, learningReport } from '../rules';
  */
 import type { SeatId } from '@brett-und-blatt/engine';
 import { type BoardProps, Die3D, FitBox, type GameUi, math, useInspect, useInspectProps, useRollCounter } from '@brett-und-blatt/ui';
-import { LearnPicker, TypedAnswer } from '@brett-und-blatt/ui';
+import { isMathFigure, LearnFigure, LearnPicker, TypedAnswer } from '@brett-und-blatt/ui';
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { BOARD, HUB } from '../board';
 import { categoryName, describeMove, fieldLabel } from '../describe';
@@ -230,7 +230,9 @@ function QuestionCard({
       )}
       <p className="wr-question">{math(shown.text)}</p>
       {shown.image &&
-        (isFileName(shown.image) ? (
+        (isMathFigure(shown.image) ? (
+          <LearnFigure code={shown.image} className="wr-figure" />
+        ) : isFileName(shown.image) ? (
           <QuestionImage file={shown.image} alt={mathToPlain(shown.text)} title={categoryName(shown.category, view.ownCategories)} />
         ) : (
           <p className="wr-q-emojis" aria-label={`Emojis: ${shown.image}`}>

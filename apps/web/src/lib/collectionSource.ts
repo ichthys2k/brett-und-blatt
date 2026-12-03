@@ -1,6 +1,6 @@
 import { emptyCollection, type AnkiCollection } from '@brett-und-blatt/engine';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { checkMediaFile, mediaFileName } from '@brett-und-blatt/engine';
+import { checkMediaFile, figureMediaSvg, mediaFileName } from '@brett-und-blatt/engine';
 import { loadMedia, loadPack, putMedia, updatePackCollection } from './ankiStore';
 import { loadCollection, saveCollection } from './library';
 
@@ -40,7 +40,14 @@ export function useMediaResolver(media: Map<string, Uint8Array>): (name: string)
       const known = urls.current.get(name);
       if (known) return known;
       const bytes = media.get(name);
-      if (!bytes) return null;
+      if (!bytes) {
+        // Erzeugte Bilder der Aufgabenvorlagen (#1190) gibt es nicht als Datei: aus dem Namen zeichnen.
+        const svg = figureMediaSvg(name);
+        if (!svg) return null;
+        const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+        urls.current.set(name, url);
+        return url;
+      }
       const type = MIME[name.split('.').pop()?.toLowerCase() ?? ''] ?? 'application/octet-stream';
       // SVG kann Skripte tragen; es wird nur als Bild über <img> gezeigt und nie als Dokument geöffnet.
       const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type }));

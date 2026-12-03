@@ -1,6 +1,7 @@
 import { quizLearningReport, questionFor, type QuizMove, type QuizView, type SeatId } from '@brett-und-blatt/engine';
 import type { BoardProps, GameUi } from '../types';
 import { math } from '../math/MathText';
+import { isMathFigure, LearnFigure } from '../math/LearnFigure';
 import { LearnPicker } from './LearnPicker';
 import { TypedAnswer } from './TypedAnswer';
 
@@ -10,12 +11,17 @@ import { TypedAnswer } from './TypedAnswer';
  * es das Spielfeld des Spiels selbst, nur mit eingepackten Zügen. Stapelwahl über `LearnPicker`, Lernstand über `quizLearningReport`.
  */
 
+/** Bild der Frage: erzeugte Zeichnung (#1190) oder Emojis. */
+function QuestionImage({ image }: { image: string }) {
+  return isMathFigure(image) ? <LearnFigure code={image} className="bub-quiz-figure" /> : <p className="bub-quiz-image">{image}</p>;
+}
+
 function QuizPanel({ question, onAnswer, onType, disabled }: { question: NonNullable<ReturnType<typeof questionFor>>; onAnswer?: (option: number) => void; onType?: (text: string) => void; disabled: boolean }) {
   if (onType)
     return (
       <section className="bub-quiz-panel bub-game-panel" aria-label="Frage vor dem Zug">
         <p className="bub-quiz-kicker">Erst die Frage, dann der Zug – Antwort tippen</p>
-        {question.image && <p className="bub-quiz-image">{question.image}</p>}
+        {question.image && <QuestionImage image={question.image} />}
         <p className="bub-quiz-question">{math(question.question)}</p>
         <TypedAnswer disabled={disabled} onSubmit={onType} />
       </section>
@@ -23,7 +29,7 @@ function QuizPanel({ question, onAnswer, onType, disabled }: { question: NonNull
   return (
     <section className="bub-quiz-panel bub-game-panel" aria-label="Frage vor dem Zug">
       <p className="bub-quiz-kicker">Erst die Frage, dann der Zug</p>
-      {question.image && <p className="bub-quiz-image">{question.image}</p>}
+      {question.image && <QuestionImage image={question.image} />}
       <p className="bub-quiz-question">{math(question.question)}</p>
       <div className="bub-quiz-options">
         {question.options.map((text, i) => (

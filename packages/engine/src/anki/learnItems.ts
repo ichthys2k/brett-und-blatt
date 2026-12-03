@@ -171,6 +171,8 @@ export interface TaskItem extends LearnBase {
   conditions?: string;
   /** Fehlerregeln für Falschantworten (#1128). */
   errors?: string;
+  /** Bild (#1190), z. B. `uhr(h; m)`; die Aufgaben tragen es als `image` = `figur:uhr(3; 45)`. */
+  figure?: string;
   info?: string;
 }
 
@@ -287,6 +289,7 @@ const ROLES = {
     format: ['format'],
     conditions: ['bedingungen', 'conditions'],
     errors: ['fehler', 'errors'],
+    figure: ['bild', 'figur', 'figure'],
     info: ['erklärung', 'explanation'],
     level: ['stufe', 'level'],
     category: ['thema', 'kategorie', 'category'],
@@ -470,10 +473,10 @@ function itemOf(note: AnkiNote, nt: AnkiNotetype, mapping: LearnMapping, deckNam
       return question && answers.length >= 2 ? { ...base, kind: 'poll', question, answers } : null;
     }
     case 'task': {
-      const source = { prompt: text('prompt'), variables: text('variables'), solution: text('solution'), format: text('format'), conditions: text('conditions'), errors: text('errors') };
+      const source = { prompt: text('prompt'), variables: text('variables'), solution: text('solution'), format: text('format'), conditions: text('conditions'), errors: text('errors'), figure: text('figure') };
       // Nur Vorlagen, die Aufgaben liefern; fehlerhafte zeigt der Hub mit `templateProblem` an.
       if (templateProblem(source, Rng.fromSeed(note.guid, 'vorlage-pruefen')) !== null) return null;
-      return { ...base, kind: 'task', prompt: source.prompt, variables: source.variables, solution: source.solution, ...extra({ format: opt('format'), conditions: opt('conditions'), errors: opt('errors'), info: opt('info') }) };
+      return { ...base, kind: 'task', prompt: source.prompt, variables: source.variables, solution: source.solution, ...extra({ format: opt('format'), conditions: opt('conditions'), errors: opt('errors'), figure: opt('figure'), info: opt('info') }) };
     }
   }
 }
@@ -694,7 +697,7 @@ function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): C
         const near = nearbyAnswers(task.value, task.format, rng, wrongCount + traps.length).filter((w) => !traps.some((t) => t.text === w));
         // Brüche als Formel (#1181); getippte Antworten prüft `checkTypedAnswer` weiter gegen „3/4“.
         const wrong = [...traps.map((t) => t.text), ...near].slice(0, wrongCount).map(fractionToTex);
-        drafts.push({ ...base, kind: 'choice', question: task.prompt, correct: fractionToTex(task.answer), wrong, ...(traps.length ? { traps: wrong.map((_, i) => traps[i]?.rule ?? '-') } : {}), ...(task.strict ? { strict: true } : {}), ...(item.info ? { info: item.info } : {}) });
+        drafts.push({ ...base, kind: 'choice', question: task.prompt, correct: fractionToTex(task.answer), wrong, ...(traps.length ? { traps: wrong.map((_, i) => traps[i]?.rule ?? '-') } : {}), ...(task.strict ? { strict: true } : {}), ...(task.figure ? { image: task.figure } : {}), ...(item.info ? { info: item.info } : {}) });
       }
     } else if (item.kind === 'estimate') drafts.push({ ...baseOf(item), kind: 'choice', question: item.question, correct: withUnit(item.value, item.unit), wrong: nearbyNumbers(item.value, rng, wrongCount).map((n) => (item.unit ? `${n} ${item.unit}` : n)), ...(item.info ? { info: item.info } : {}) });
     else if (item.kind === 'event' && item.year !== undefined) drafts.push({ ...baseOf(item), kind: 'choice', question: `Wann war das: ${item.event}?`, correct: fmtNumber(item.year), wrong: nearbyNumbers(item.year, rng, wrongCount, true), ...(item.info ? { info: item.info } : {}) });
@@ -847,7 +850,7 @@ const OPTION_FIELDS = {
   term: ['term', 'explanation', 'taboo', 'hints', 'image', 'aliases', 'level', 'category'],
   profile: ['name', 'group', 'image', 'values', 'info', 'level', 'category'],
   poll: ['question', 'answers', 'level', 'category'],
-  task: ['prompt', 'variables', 'solution', 'format', 'conditions', 'errors', 'info', 'level', 'category'],
+  task: ['prompt', 'variables', 'solution', 'format', 'conditions', 'errors', 'figure', 'info', 'level', 'category'],
 } as const satisfies Record<LearnKind, readonly string[]>;
 
 const NUMBER_FIELDS = new Set(['value', 'min', 'max', 'year', 'rank', 'level', 'difficulty', 'strict']);

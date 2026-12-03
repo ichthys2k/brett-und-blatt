@@ -2704,3 +2704,7 @@ body:has(.bub-dragging) .bub-inspect-float {
   max-width: none;
   pointer-events: none;
 }
+
+/* Erzeugte Bilder in Aufgaben (#1190): passt sich der Breite an, bleibt lesbar groß. */
+.bub-figure { display: inline-flex; justify-content: center; max-width: 100%; }
+.bub-figure > svg { width: auto; height: auto; max-width: min(100%, 22rem); max-height: 11rem; }

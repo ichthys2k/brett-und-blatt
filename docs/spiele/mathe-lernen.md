@@ -130,6 +130,27 @@ Alle acht Schritte, je ein PR, gestapelt in dieser Reihenfolge (jeder PR zeigt n
 - **M5 Mathe-Spiele im Hub (#1131):** Abschnitt „Mathe ohne Stapel“ unter Lernen → Spielen mit Voreinstellungen je Thema (`apps/web/src/lib/mathTopics.ts`). Lernstand je Aufgabenart über das Paket `content/mathe/aufgabenarten.txt` und Zeilen `guid:<guid>` (Enten-Rallye ohne eigenen Stoff je Aufgabenart, Rechenmauer, Zielzahl, Teiler-Duell je Partie). Aufgabenvorlagen spielt die Enten-Rallye über ihren eigenen Stoff (#1139) als Auswahlfragen.
 - **M6 Offizielle Pakete (#1132):** `content/mathe/` mit Aufgabenvorlagen (44), Merkkästen (38), Quizfragen (44), Begriffen (30), Paaren (43) und Schätzfragen (12) zu neun Themen. `tests/mathe-inhalte.test.ts` prüft jede Vorlage; `MATHE_SCHREIBEN=1` trägt die Beispiele für Anki ein. Körper-Steckbriefe liefert das Quartett „Geometrie & Körper“.
 
-Noch offen: Fehlerauswertung der Klasse (H8 #798), Fehlerregeln im Wissensrad, Vorlagen mit Zeichnungen (4.10).
+Noch offen: Fehlerauswertung der Klasse (H8 #798), Fehlerregeln im Wissensrad, Vorlagen mit Zeichnungen (4.10) – seit #1190 umgesetzt, siehe Abschnitt 8.
+
+## 8. Erzeugte Bilder in Aufgabenvorlagen (#1190, 3.12.2026)
+
+Eine Aufgabenvorlage kann ein Bild mitbringen, das mit jeder Aufgabe neu gezeichnet wird. Das Feld **Bild** (zwölftes Feld des Notiztyps) enthält einen Aufruf aus dem Katalog; die Werte sind Rechenausdrücke mit den Variablen der Vorlage und durch `;` getrennt, z. B. `uhr(h; m)` oder `zahlenstrahl(0; 10 · b; b; a · b)`. Groß- und Kleinschreibung und Umlaute im Namen sind egal (`Würfel` = `wuerfel`).
+
+| Bild | Aufruf | Wofür |
+|---|---|---|
+| Zehnerfeld, Zwanzigerfeld, Hunderterfeld | `zehnerfeld(n)`, `zwanzigerfeld(n)`, `hunderterfeld(n)` | Anzahlen, Zerlegen, Zehnerübergang |
+| Würfel | `wuerfel(a; b; …)` (1–4 Würfel) | Augen zählen, Addieren, Wahrscheinlichkeit |
+| Uhr | `uhr(stunde; minute)` | Uhrzeit, Zeitspannen |
+| Geld | `geld(betrag)` (Euro, möglichst wenige Scheine und Münzen) | Geldbeträge, Wechselgeld |
+| Zahlenstrahl | `zahlenstrahl(von; bis; schritt; markiert)` | Zahlenraum, Einmaleins, Dezimalzahlen, negative Zahlen |
+| Säulendiagramm | `saeulen(w1; w2; …)` (bis 8 Säulen A, B, C …) | Daten ablesen, Mittelwert |
+| Strichliste | `strichliste(n)` | Häufigkeiten |
+| Winkel | `winkel(grad)` | Winkelarten, Winkel schätzen |
+| Rechteck | `rechteck(a; b)` | Umfang und Flächeninhalt |
+| Bruchkreis, Bruchstreifen | `bruchkreis(z; n)`, `bruchstreifen(z; n)` | Bruchteile, Ergänzen zum Ganzen |
+| Stellenwerttafel | `stellenwerttafel(zahl)` | Stellenwerte bis zu den Millionen |
+| Würfelgebäude, Bauplan | `wuerfelbau(spalten; h1; h2; …)`, `bauplan(spalten; h1; h2; …)` | Würfel zählen, Bauplan und Ansicht |
+
+**Technik:** `packages/engine/src/math/figures.ts` zeichnet jedes Bild als SVG ohne Fremdbibliothek (`FIGURES`, `FIGURE_HELP`). In der Aufgabe steht es als Code `figur:uhr(3; 45)` (`TaskInstance.figure`); die Lernschicht reicht ihn als `image` der Auswahlfrage weiter. `LearnFigure` (`packages/ui/src/math/`) zeigt ihn in Quiz-Hülle, Schatzleiter und Wissensrad mit Beschreibung für Bildschirmleser (`figureAlt`). Für Anki und den Karteikasten wird daraus ein Medium `figur-uhr-3-45.svg` (`figureFileName`, `figureMediaSvg`): Das Feld **Beispiel-Bild** verweist darauf, der Karteikasten zeichnet es aus dem Namen (`useMediaResolver`), und das `.apkg` der offiziellen Pakete legt die Dateien bei (`apps/web/kataloge.ts`). Eingebettetes SVG in Feldern lässt der Bereiniger weiterhin nicht zu. Hub „Erstellen“ hat das Feld Bild mit Vorschau; ältere gespeicherte Notiztypen bekommen die beiden neuen Felder angehängt. Tests: `packages/engine/test/math-figures.test.ts`.
 
 **Tippen in der VR-App (3.12.2026):** umgesetzt – Ziffernblock und Buchstabentastatur in `apps/xr/src/scene/input.tsx`, Formeln als Klartext auf den Schildern (`math-plain.ts`); Einzelheiten in `docs/CHRONIK.md`. Offen: Die VR-Lobby kann die Option „Antworten“ noch nicht einstellen, und der Quiz-Tisch zeigt LaTeX roh (#1181).
