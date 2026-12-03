@@ -137,6 +137,17 @@ button.sm-symbol:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
+.sm-learn {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  text-align: center;
+  line-height: 1.05;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.55);
+  border-radius: 0.5em;
+}
+
 .sm-flash-ok {
   background: rgba(34, 197, 94, 0.55) !important;
   box-shadow: 0 0 0 3px #16a34a;

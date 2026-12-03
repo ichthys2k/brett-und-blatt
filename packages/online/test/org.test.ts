@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ORG_INVITE_ATTEMPTS, ORG_INVITE_BLOCK_MS, ORG_INVITE_TTL_MS, ORG_LOG_MAX, ORG_MAX_MEMBERS, answerOffer, configureOrg, createInvite, createOrg, enrollOrgMember, leaveOrg, offerRoles, orgCapabilitiesOf, orgView, parseOrgCode, randomOrgCode, redeemInvite, removeOrgMember, revokeInvite, revokeRoles, rolesOf, type OrgState } from '../src/org';
+import { ORG_MAX_ROOMS, ORG_ROOM_TTL_MS, announceOrgRoom, closeOrgRoom, ORG_INVITE_ATTEMPTS, ORG_INVITE_BLOCK_MS, ORG_INVITE_TTL_MS, ORG_LOG_MAX, ORG_MAX_MEMBERS, answerOffer, configureOrg, createInvite, createOrg, enrollOrgMember, leaveOrg, offerRoles, orgCapabilitiesOf, orgView, parseOrgCode, randomOrgCode, redeemInvite, removeOrgMember, revokeInvite, revokeRoles, rolesOf, type OrgState } from '../src/org';
 
 const NOW = 1_000_000;
 const A = 'kennung-betreiber-0001';
@@ -282,5 +282,39 @@ describe('KI-Kontingent der Schule (#1055)', () => {
     const verein = org();
     invited(verein, C, ['teacher']);
     expect(orgAiAllowance(verein, C)).toBeNull();
+  });
+});
+
+describe('Offene Räume des Vereins (#756)', () => {
+  const ROOM = '🦊🦊🦊🦊';
+  const room = (i: number) => ['🦊', '🐻', '🐶', '🐸', '🍎', '🚀', '🐢'][i]!.repeat(4);
+  it('Mitglieder melden Räume und sehen die Liste; Fremde nicht', () => {
+    const state = org();
+    invited(state, C, []);
+    expect(announceOrgRoom(state, C, ROOM, NOW)).toEqual({ ok: true });
+    expect(orgView(state, A, NOW).rooms?.map((r) => [r.code, r.name, r.mine])).toEqual([[ROOM, 'Gast', false]]);
+    expect(orgView(state, C, NOW).rooms?.[0]?.mine).toBe(true);
+    expect(orgView(state, D, NOW).rooms).toBeUndefined();
+    expect(err(announceOrgRoom(state, D, ROOM, NOW))).toMatch(/nicht in diesem Verein/);
+    expect(err(announceOrgRoom(state, A, 'kaputt', NOW))).toMatch(/Raumcode/);
+  });
+  it('Räume verfallen nach sechs Stunden, höchstens fünf; Schließen: Eigener oder Leitung', () => {
+    const state = org();
+    invited(state, C, []);
+    invited(state, D, []);
+    for (let i = 0; i < 6; i++) announceOrgRoom(state, C, room(i), NOW + i);
+    expect(orgView(state, A, NOW + 10).rooms).toHaveLength(ORG_MAX_ROOMS);
+    expect(orgView(state, A, NOW + ORG_ROOM_TTL_MS + 100).rooms).toEqual([]);
+    expect(err(closeOrgRoom(state, D, room(5)))).toMatch(/Leitung/);
+    expect(closeOrgRoom(state, C, room(5))).toEqual({ ok: true });
+    expect(closeOrgRoom(state, A, room(4))).toEqual({ ok: true });
+    expect(err(closeOrgRoom(state, A, room(4)))).toMatch(/in der Liste nicht/);
+  });
+  it('Schulen und gesperrte Vereine haben keine Liste', () => {
+    const school = createOrg('x', { name: 'Schule', kind: 'schule' }, { token: A, name: 'Bea' }, NOW) as OrgState;
+    expect(err(announceOrgRoom(school, A, ROOM, NOW))).toMatch(/Nur Vereine/);
+    const state = org();
+    state.status = 'blocked';
+    expect(err(announceOrgRoom(state, A, ROOM, NOW))).toBeTruthy();
   });
 });

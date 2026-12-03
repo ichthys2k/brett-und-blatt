@@ -11,6 +11,8 @@ export const meta: GameInfo = {
   hiddenInformation: true,
   privateViews: false,
   ruleVersion: 1,
+  // Eigener Lernstoff über die Option `lern` (#1138).
+  learn: { kinds: ['term', 'cloze', 'pair'], min: 5 },
   howToPlay: [
     'In der Mitte liegt ein langes Stammwort (z. B. SONNENBLUME oder TASCHENLAMPE) aus Buchstabenkacheln bereit.',
     'Bilde daraus durch Antippen der Kacheln oder über die Tastatur möglichst viele echte deutsche Teilwörter (jeder Buchstabe darf pro Wort höchstens so oft genutzt werden, wie er im Stammwort vorkommt).',

@@ -30,6 +30,7 @@ function mergeLedger(a: HofLedger | undefined, b: HofLedger | undefined): HofLed
     ...(a?.usedProducts || b?.usedProducts ? { usedProducts: maxRecord(a?.usedProducts ?? {}, b?.usedProducts ?? {}) } : {}),
     ...(a?.cooked || b?.cooked ? { cooked: Object.fromEntries([...new Set([...Object.keys(a?.cooked ?? {}), ...Object.keys(b?.cooked ?? {})])].map((id) => [id, 1 as const])) } : {}),
     album: (a?.album ?? 0) | (b?.album ?? 0),
+    ...((a?.gardenAlbum ?? 0) | (b?.gardenAlbum ?? 0) ? { gardenAlbum: (a?.gardenAlbum ?? 0) | (b?.gardenAlbum ?? 0) } : {}),
   };
 }
 
@@ -83,7 +84,7 @@ export function sanitizeHof(raw: unknown): HofState {
       const cooked: Record<string, 1> = {};
       if (isRecord(value.cooked)) for (const id of Object.keys(value.cooked)) if (recipeById(id) && count(value.cooked[id]) > 0) cooked[id] = 1;
       const mask = (v: unknown): number => count(v) & ((1 << PLANTS.length) - 1);
-      state.devices[id.slice(0, 40)] = { waterEarned: count(value.waterEarned), waterUsed: count(value.waterUsed), waterDays, harvested, spent, crossed: mask(value.crossed), album: mask(value.album), ...(Object.keys(cooked).length > 0 ? { cooked } : {}), ...(Object.keys(produced).length > 0 ? { produced } : {}), ...(Object.keys(usedProducts).length > 0 ? { usedProducts } : {}) };
+      state.devices[id.slice(0, 40)] = { waterEarned: count(value.waterEarned), waterUsed: count(value.waterUsed), waterDays, harvested, spent, crossed: mask(value.crossed), album: mask(value.album), ...(mask(value.gardenAlbum) ? { gardenAlbum: mask(value.gardenAlbum) } : {}), ...(Object.keys(cooked).length > 0 ? { cooked } : {}), ...(Object.keys(produced).length > 0 ? { produced } : {}), ...(Object.keys(usedProducts).length > 0 ? { usedProducts } : {}) };
     }
   }
   if (isRecord(raw.plots)) {

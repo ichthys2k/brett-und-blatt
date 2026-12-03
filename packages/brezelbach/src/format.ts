@@ -20,7 +20,7 @@ const decimal = (value: number, digits: number, fixed = false) =>
   value.toLocaleString('de-DE', { maximumFractionDigits: digits, minimumFractionDigits: fixed ? digits : 0 });
 
 /** Brezeln für die Anzeige: „7“, „0,4“, „12.345“, „2,35 Mio.“, über 10^36 wissenschaftlich. */
-export function formatPretzels(value: number): string {
+export function formatPretzels(value: number, fractions = false): string {
   if (!Number.isFinite(value)) return '–';
   const sign = value < 0 ? '−' : '';
   const n = Math.abs(value);
@@ -29,7 +29,7 @@ export function formatPretzels(value: number): string {
     return `${sign}${decimal(n / 10 ** exponent, 2)} · 10^${exponent}`;
   }
   for (const [size, unit] of UNITS) if (n >= size) return `${sign}${decimal(n / size, n / size < 100 ? 2 : 1)} ${unit}`;
-  if (n < 10 && n % 1 !== 0) return `${sign}${decimal(n, 1)}`;
+  if (fractions && n < 10 && n % 1 !== 0) return `${sign}${decimal(n, 1)}`;
   return `${sign}${decimal(Math.floor(n), 0)}`;
 }
 
@@ -43,13 +43,12 @@ export function formatPretzelsLive(value: number): string {
   const sign = value < 0 ? '−' : '';
   const n = Math.abs(value);
   for (const [size, unit] of UNITS) if (n >= size) return `${sign}${decimal(n / size, n / size < 10 ? 3 : n / size < 100 ? 2 : 1, true)} ${unit}`;
-  if (n < 10) return `${sign}${decimal(n, 1, true)}`;
   return formatPretzels(value);
 }
 
 /** Brezeln je Sekunde: „0,1/s“, „1,5 Mio./s“. */
 export function formatRate(value: number): string {
-  return `${formatPretzels(value)}/s`;
+  return `${formatPretzels(value, true)}/s`;
 }
 
 /** Dauer für Backzeit und Abwesenheit: „45 Sek.“, „15 Min.“, „2 Std. 5 Min.“. */
