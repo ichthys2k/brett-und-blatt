@@ -22,6 +22,7 @@ import { storage } from '../../lib/storage';
 import { classLeaderboard, classLink, useClass } from '../../lib/useClass';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { LinkDialog } from '../LinkDialog';
+import { ConsoleClassTasks } from './ClassTasks';
 import { ConsoleClassPacks, ConsoleDueLead, ConsoleDueMember, ConsoleLearningLead, ConsoleLearningMember, ConsoleAiClass, ConsoleClassTools } from './ClassLearningParts';
 import { ConsoleLoading } from '../ConsoleState';
 import { AddByCardDialog } from '../AddByCard';
@@ -91,6 +92,7 @@ export function ConsoleClass({ code }: { code: string }) {
           {current === 'learning' && (
             <>
               <ConsoleClassPacks code={code} view={view} apply={apply} />
+              <ConsoleClassTasks view={view} apply={apply} />
               <ConsoleLearningMember code={code} view={view} />
               <ConsoleDueMember code={code} view={view} />
               {view.lead && <ConsoleLearningLead code={code} view={view} apply={apply} />}

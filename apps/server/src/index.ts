@@ -49,6 +49,8 @@ import {
   markProgress,
   mayStoreProgress,
   removeClassPack,
+  addClassTask,
+  removeClassTask,
   setClassPackWindow,
   PUBLIC_PACK_MAX_BYTES,
   decidePublicPack,
@@ -2512,6 +2514,13 @@ export class ClassRoom extends DurableObject<Env> {
       // Zeitfenster eines Klassenpakets (#1052): `from`/`until` in ms oder null.
       case 'packWindow':
         outcome = setClassPackWindow(state, token, body.id, { from: body.from, until: body.until }, now);
+        break;
+      // Aufgaben der Klasse (#798): Paket, Spiel, Frist.
+      case 'addTask':
+        outcome = addClassTask(state, token, { pack: body.pack, game: body.game, due: body.due, note: body.note }, now);
+        break;
+      case 'removeTask':
+        outcome = removeClassTask(state, token, body.id);
         break;
       case 'leadKey':
         outcome = setLeadKey(state, token, body.key);

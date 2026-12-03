@@ -59,6 +59,7 @@ import { ConsoleTextExport, ConsoleTextImport } from '../packs/ConsoleAnkiText';
 import { ConsoleAiCreate } from './ConsoleAiCreate';
 import { ConsolePublicLibrary } from './ConsolePublicLibrary';
 import { LearnHubTabs } from './LearnHubTabs';
+import { ClassTasksOverview } from './ClassTasksOverview';
 import { PrintSection } from './PrintSheets';
 
 /*
@@ -518,7 +519,8 @@ function ClassPart() {
         <KnsLinkRow label="📦 Paket teilen" hint="In „Meine Pakete“ ein Paket mit der Klasse teilen." href={paths.library} />
         <KnsLinkRow label="🌐 Klassenspiel starten" hint="Raum öffnen, Quiz-Spiel wählen, in der Lobby den Stapel wählen; die Kinder kommen per Code oder QR." href={paths.online} />
       </KnsSection>
-      <KnsBanner title="Bald: Aufgaben mit Frist">Aufgaben („bis Freitag: Schatzleiter mit Stapel Römer“), Auswertung der Klassenspiele und Druckvorlagen folgen mit Schritt H8 (#798).</KnsBanner>
+      <ClassTasksOverview />
+      <KnsBanner title="Bald: Auswertung">Die Auswertung der Klassenspiele folgt, sobald der Datenschutz geklärt ist (#798).</KnsBanner>
     </>
   );
 }
