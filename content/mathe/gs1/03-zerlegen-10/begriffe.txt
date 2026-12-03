@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs1-03-begriffe","name":"Mathe Klasse 1 – Zerlegen bis 10 (Teile-Ganzes) (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1203) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-03:b-zerlegen	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	Zerlegen	Eine ganze Zahl in zwei oder mehr kleinere Zahlen aufteilen.	teilen<br>Zahl<br>Zahlenhaus<br>Plus	Aus 7 machst du zum Beispiel 4 und 3		Zahlzerlegung	fach::mathe klasse::1
+bub:mathe:gs1-03:b-zehnerfreunde	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	Zehnerfreunde	Zwei Zahlen, die zusammen genau 10 ergeben.	zehn<br>verliebt<br>Partner<br>Summe	Zum Beispiel 6 und 4		verliebte Zahlen	fach::mathe klasse::1
+bub:mathe:gs1-03:b-zahlenhaus	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	Zahlenhaus	Darstellung mit einem Dach für das Ganze und Stockwerken für alle Zerlegungen.	Dach<br>Stockwerk<br>zerlegen<br>Haus	Oben steht das Ganze, unten die Teile			fach::mathe klasse::1
+bub:mathe:gs1-03:b-schuettelbox	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	Schüttelbox	Kästchen mit Trennwand, das Kugeln in zwei Mengen aufteilt.	Kugeln<br>Kasten<br>schütteln<br>links	Die gesamte Anzahl bleibt beim Schütteln gleich			fach::mathe klasse::1
+bub:mathe:gs1-03:b-ganzes	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	Ganzes	Die gesamte Menge oder die Zahl im Dach vor dem Zerlegen.	Teil<br>zusammen<br>Dach<br>alles	Besteht aus allen Teilen zusammen		das Ganze	fach::mathe klasse::1
+bub:mathe:gs1-03:b-teil	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	Teil	Ein Stück einer zerlegten Zahl.	Ganzes<br>Stück<br>zerlegen<br>Hälfte	Zwei Stück davon bilden zusammen das Ganze			fach::mathe klasse::1

@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs1-03-paare","name":"Mathe Klasse 1 – Zerlegen bis 10 (Teile-Ganzes) (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1203) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-03:p-10-0	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	10 = 10 + __	0	fach::mathe klasse::1
+bub:mathe:gs1-03:p-10-1	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	10 = 9 + __	1	fach::mathe klasse::1
+bub:mathe:gs1-03:p-10-2	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	10 = 8 + __	2	fach::mathe klasse::1
+bub:mathe:gs1-03:p-10-3	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	10 = 7 + __	3	fach::mathe klasse::1
+bub:mathe:gs1-03:p-10-4	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	10 = 6 + __	4	fach::mathe klasse::1
+bub:mathe:gs1-03:p-10-5	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	10 = 5 + __	5	fach::mathe klasse::1
+bub:mathe:gs1-03:p-10-6	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	10 = 4 + __	6	fach::mathe klasse::1
+bub:mathe:gs1-03:p-10-7	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	10 = 3 + __	7	fach::mathe klasse::1
+bub:mathe:gs1-03:p-10-8	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	10 = 2 + __	8	fach::mathe klasse::1
+bub:mathe:gs1-03:p-10-9	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	10 = 1 + __	9	fach::mathe klasse::1
+bub:mathe:gs1-03:p-10-10	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	10 = 0 + __	10	fach::mathe klasse::1
+bub:mathe:gs1-03:p-haus-8	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	Zahlenhaus 8: 5 links	3 rechts	fach::mathe klasse::1
