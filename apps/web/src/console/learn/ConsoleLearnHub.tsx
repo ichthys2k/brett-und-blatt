@@ -59,6 +59,7 @@ import { ConsoleTextExport, ConsoleTextImport } from '../packs/ConsoleAnkiText';
 import { ConsoleAiCreate } from './ConsoleAiCreate';
 import { ConsolePublicLibrary } from './ConsolePublicLibrary';
 import { LearnHubTabs } from './LearnHubTabs';
+import { ClassStatsOverview } from './ClassStatsOverview';
 import { ClassTasksOverview } from './ClassTasksOverview';
 import { PrintSection } from './PrintSheets';
 
@@ -520,7 +521,6 @@ function ClassPart() {
         <KnsLinkRow label="🌐 Klassenspiel starten" hint="Raum öffnen, Quiz-Spiel wählen, in der Lobby den Stapel wählen; die Kinder kommen per Code oder QR." href={paths.online} />
       </KnsSection>
       <ClassTasksOverview />
-      <KnsBanner title="Bald: Auswertung">Die Auswertung der Klassenspiele folgt, sobald der Datenschutz geklärt ist (#798).</KnsBanner>
     </>
   );
 }
@@ -548,6 +548,7 @@ function StatsPart() {
   }, []);
   return (
     <>
+      <ClassStatsOverview />
       <KnsSection title="Mein Lernstand" hint="Aus deinem Karteikasten und den Lernspielen (Gut/Schwer je Antwort).">
         <KnsInfoRow label="Karten" value={String(data.total)} />
         <KnsInfoRow label="Noch nie gelernt" value={String(data.fresh)} />

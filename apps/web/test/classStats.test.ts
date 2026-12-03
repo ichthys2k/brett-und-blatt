@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest';
+import { classStats } from '../src/lib/classStats';
+import type { PackProgress, ProgressPayload } from '../src/lib/classLearning';
+
+const pack = (id: string, over: Partial<PackProgress> = {}): PackProgress => ({ id, cards: 10, learned: 5, review: 3, due: 2, lapses: 0, answers7: 0, streak: 0, weak: [], ...over });
+const state = (...packs: PackProgress[]): ProgressPayload => ({ v: 1, at: 1, packs });
+
+describe('Klassensicht des Lernstands (#1176)', () => {
+  it('fasst Pakete über alle Mitglieder zusammen', () => {
+    const s = classStats([state(pack('p', { learned: 10, due: 4, answers7: 6 })), state(pack('p', { learned: 0, due: 2 })), null]);
+    expect(s.members).toBe(2);
+    expect(s.packs).toEqual([{ id: 'p', members: 2, learnedPercent: 50, dueAverage: 3, answers7: 6, active: 1 }]);
+  });
+  it('schwache Karten: erst ab zwei Mitgliedern, sortiert nach Zahl der Mitglieder', () => {
+    const w = (guid: string, lapses: number): PackProgress['weak'][number] => [guid, 2, 5, lapses, 1];
+    const s = classStats([state(pack('p', { weak: [w('a', 1), w('b', 3), w('c', 1)] })), state(pack('p', { weak: [w('b', 1), w('c', 2)] })), state(pack('p', { weak: [w('c', 1)] }))]);
+    expect(s.weak.map((c) => [c.guid, c.kids, c.lapses])).toEqual([['c', 3, 4], ['b', 2, 4]]);
+  });
+  it('ohne Stände ist alles leer', () => {
+    expect(classStats([])).toEqual({ members: 0, packs: [], weak: [] });
+  });
+});
