@@ -1,7 +1,16 @@
-import { askConfirm, askText, KnsActionRow, KnsButton, KnsChoiceRow, KnsField, KnsInfoRow, KnsSection, KnsToggleRow } from '@brett-und-blatt/ui';
+import { askAlert, askConfirm, askText, KnsActionRow, KnsButton, KnsChoiceRow, KnsField, KnsInfoRow, KnsSection, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { loadHelperState, parseEntryList, randomInt, saveHelperState } from '../../lib/helpers';
-import { entryChance, parseTable, rollTable, TABLE_PRESETS, wheelRotation, type RandomTable } from '../../lib/randomTables';
+import {
+  entryChance,
+  exportTableAsAnkiText,
+  importTableFromAnkiText,
+  parseTable,
+  rollTable,
+  TABLE_PRESETS,
+  wheelRotation,
+  type RandomTable,
+} from '../../lib/randomTables';
 import { sound } from '../../lib/sound';
 
 /*
@@ -29,6 +38,7 @@ export function RandomTableTool() {
   const [stored, setStored] = useState<StoredTables>(loadTables);
   const [result, setResult] = useState<{ roll: number; text: string; die: number } | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
+  const fileInput = useRef<HTMLInputElement | null>(null);
   useEffect(() => saveHelperState('zufall-tabellen', stored), [stored]);
   const current = stored.tables.find((t) => t.id === stored.current) ?? stored.tables[0];
   const parsed = useMemo(() => (current ? parseTable(current.text) : null), [current]);
@@ -56,6 +66,30 @@ export function RandomTableTool() {
     });
     setResult(null);
   };
+  const exportAnki = () => {
+    if (!current || !parsed?.ok) return;
+    const text = exportTableAsAnkiText(current);
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${current.name.replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-|-$/g, '') || 'zufallstabelle'}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  const importAnki = async (file: File | undefined) => {
+    if (!file) return;
+    const imported = importTableFromAnkiText(await file.text());
+    if (!imported.ok) {
+      await askAlert({ title: 'Import fehlgeschlagen', text: imported.error });
+      return;
+    }
+    const id = stored.tables.some((t) => t.id === imported.table.id) ? `imp-${Date.now().toString(36)}` : imported.table.id;
+    const nextTable = { ...imported.table, id };
+    setStored((s) => ({ tables: [...s.tables, nextTable].slice(0, 40), current: id }));
+    setResult(null);
+    setRecent([]);
+  };
 
   return (
     <>
@@ -82,6 +116,24 @@ export function RandomTableTool() {
           />
         )}
         <KnsActionRow label="Neue Tabelle" action="➕" onAction={() => void create()} />
+        {current && parsed?.ok && <KnsActionRow label="Als Anki-Text exportieren" hint="Tab-getrennte .txt-Datei" action="📤" onAction={exportAnki} />}
+        <KnsActionRow
+          label="Aus Anki-Text importieren"
+          hint=".txt-Datei laden"
+          action="📥"
+          onAction={() => fileInput.current?.click()}
+        />
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".txt,.tsv,text/plain"
+          style={{ display: 'none' }}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            void importAnki(file);
+          }}
+        />
         {current && <KnsActionRow label="Diese Tabelle löschen" action="🗑️" variant="danger" onAction={() => void remove()} />}
         <KnsActionRow
           label="Vorlagen wieder hinzufügen"

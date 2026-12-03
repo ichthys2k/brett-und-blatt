@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
-import type { BoardProps, GameUi } from '@brett-und-blatt/ui';
-import { buildCards, symbolText, type SymbolSet } from '../deck';
-import type { SymbolMatchMove, SymbolMatchOptions, SymbolMatchView } from '../rules';
+import { LearnPicker, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { LEARN_MIN, buildCards, symbolText, type SymbolSet } from '../deck';
+import { learnText, learningReport, type SymbolMatchMove, type SymbolMatchOptions, type SymbolMatchView } from '../rules';
 import './styles.css';
 
 interface Placed {
@@ -58,6 +58,8 @@ function layout(card: number, symbols: number[], calm: boolean): Placed[] {
 interface CardProps {
   card: number;
   options: SymbolMatchOptions;
+  /** Lernstoff der Sicht (Begriffe statt Symbole). */
+  learn?: SymbolMatchView['learn'];
   /** Symbol antippen – ohne diese Funktion ist die Karte nur zum Anschauen. */
   onPick?: (symbol: number) => void;
   flash: { symbol: number; kind: 'ok' | 'bad' } | null;
@@ -65,16 +67,16 @@ interface CardProps {
   label: string;
 }
 
-function SymbolCard({ card, options, onPick, flash, className = '', label }: CardProps) {
+function SymbolCard({ card, options, learn, onPick, flash, className = '', label }: CardProps) {
   const symbols = useMemo(() => buildCards(options.order)[card]!, [options.order, card]);
   const placed = useMemo(() => layout(card, symbols, options.calm), [card, symbols, options.calm]);
-  const math = options.symbols === 'math' || options.symbols === 'fractions';
+  const math = !!learn || options.symbols === 'math' || options.symbols === 'fractions';
   return (
     <div className={`sm-card ${className}`} role="group" aria-label={label} key={card}>
       {placed.map((p) => {
-        const text = symbolText(options.symbols as SymbolSet, p.symbol, card);
+        const text = learnText(learn, options.order, p.symbol, card) ?? symbolText(options.symbols as SymbolSet, p.symbol, card);
         const hit = flash?.symbol === p.symbol ? ` sm-flash-${flash.kind}` : '';
-        const fs = math ? p.size * (text.length <= 3 ? 28 : text.length <= 5 ? 21 : text.length <= 7 ? 17 : 14) : p.size * 62;
+        const fs = learn ? p.size * (text.length <= 5 ? 21 : text.length <= 8 ? 15 : text.length <= 12 ? 11 : 8) : math ? p.size * (text.length <= 3 ? 28 : text.length <= 5 ? 21 : text.length <= 7 ? 17 : 14) : p.size * 62;
         const style: CSSProperties = {
           left: `${p.x * 100}%`,
           top: `${p.y * 100}%`,
@@ -83,7 +85,7 @@ function SymbolCard({ card, options, onPick, flash, className = '', label }: Car
           fontSize: `${fs}cqw`,
           transform: `translate(-50%, -50%) rotate(${p.rot}deg)`,
         };
-        const cls = `sm-symbol${math ? ' sm-math' : ''}${hit}`;
+        const cls = `sm-symbol${math ? ' sm-math' : ''}${learn ? ' sm-learn' : ''}${hit}`;
         return onPick ? (
           <button key={p.symbol} type="button" className={cls} style={style} aria-label={text} onClick={() => onPick(p.symbol)}>
             {text}
@@ -142,7 +144,7 @@ function ZoneView({ zone, view, names, rotated, flash }: { zone: Zone; view: Sym
           {hotPotato && ownTop != null && (
             <div className="sm-target">
               <span className="sm-target-name">Deine Karte</span>
-              <SymbolCard card={ownTop} options={options} flash={flash} className="sm-card-zone sm-card-own sm-pop" label="Deine Karte" />
+              <SymbolCard learn={view.learn} card={ownTop} options={options} flash={flash} className="sm-card-zone sm-card-own sm-pop" label="Deine Karte" />
             </div>
           )}
           {targets.map((t) => {
@@ -151,6 +153,7 @@ function ZoneView({ zone, view, names, rotated, flash }: { zone: Zone; view: Sym
               <div key={t} className="sm-target">
                 {(options.mode === 'gift' || hotPotato) && <span className="sm-target-name">{name(names, t)}</span>}
                 <SymbolCard
+                  learn={view.learn}
                   card={top}
                   options={options}
                   onPick={active ? pick(t) : undefined}
@@ -265,7 +268,7 @@ export function SymbolMatchBoard({ view, legalMoves, onMove, viewer, seatNames, 
       ) : (
         <div className="sm-center">
           {view.center !== null ? (
-            <SymbolCard card={view.center} options={options} onPick={centerPick} flash={flash} className="sm-card-center sm-pop" label="Mittelkarte" />
+            <SymbolCard learn={view.learn} card={view.center} options={options} onPick={centerPick} flash={flash} className="sm-card-center sm-pop" label="Mittelkarte" />
           ) : (
             <div className="sm-card sm-card-center sm-empty" />
           )}
@@ -325,6 +328,8 @@ export function SymbolMatchBoard({ view, legalMoves, onMove, viewer, seatNames, 
 
 export const gameUi: GameUi<SymbolMatchView, SymbolMatchMove> = {
   Board: SymbolMatchBoard,
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="pair" min={LEARN_MIN} />,
+  learning: { report: learningReport },
   SeatSymbol: ({ className }) => <span className={className}>🔍</span>,
   seatLabel: (seat) => `Platz ${Number(seat) + 1}`,
   seatDetail: (view, seat) => countLabel(view, seat),

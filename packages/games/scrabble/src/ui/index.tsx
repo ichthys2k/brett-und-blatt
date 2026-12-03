@@ -1,8 +1,17 @@
-import { GridBoard, ScorePop, useLatestEvent, usePointerDrag, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { GridBoard, LearnPicker, ScorePop, useLatestEvent, usePointerDrag, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { BOARD_SIZE, squareTypeAt, type SquareType } from '../board';
 import { LETTER_VALUES, type Letter, type Tile } from '../letters';
-import { checkPlay, EXCHANGE_MIN_BAG, type PlacedTile, type ScrabbleMove, type ScrabbleState } from '../rules';
+import {
+  checkPlay,
+  EXCHANGE_MIN_BAG,
+  learningReport,
+  SCRABBLE_LEARN_KINDS,
+  SCRABBLE_LEARN_MIN,
+  type PlacedTile,
+  type ScrabbleMove,
+  type ScrabbleState,
+} from '../rules';
 import './styles.css';
 
 const N = BOARD_SIZE;
@@ -77,7 +86,10 @@ function Board({ view, legalMoves, onMove, viewer, hint, seatNames, events }: Bo
 
   const used = new Set(pending.map((p) => p.slot));
   const pendingAt = (row: number, col: number) => pending.find((p) => p.row === row && p.col === col);
-  const check = pending.length > 0 ? checkPlay(view.board, pending, view.bingoBonus, view.allowUnlistedWords && view.seats > 1) : null;
+  const check =
+    pending.length > 0
+      ? checkPlay(view.board, pending, view.bingoBonus, (view.allowUnlistedWords && view.seats > 1) || Boolean(view.own))
+      : null;
   const hintTiles = pending.length === 0 && hint?.type === 'play' ? hint.tiles : [];
   const lastCells = new Set(view.lastMove?.cells ?? []);
   const popCell = lastCells.size > 0 ? Math.max(...lastCells) : -1;
@@ -414,6 +426,11 @@ const SEAT_LETTERS = ['W', 'O', 'R', 'T'];
 
 export const gameUi: GameUi<ScrabbleState, ScrabbleMove> = {
   Board,
+  // Eigener Lernstoff (#1138): Fachwortschatz als Zusatzwörterbuch (+5 Bonus), Meldung an den Karteikasten.
+  SetupExtra: ({ options, setOption }) => (
+    <LearnPicker options={options} setOption={setOption} kind={SCRABBLE_LEARN_KINDS} min={SCRABBLE_LEARN_MIN} />
+  ),
+  learning: { report: learningReport },
   SeatSymbol: ({ seat, className = '' }) => <TileFace letter={SEAT_LETTERS[seat % 4]!} className={`wg-symbol ${className}`} />,
   seatLabel: (seat) => `Platz ${seat + 1}`,
   seatDetail: (view, seat) => `${(view.final ?? view.scores)[seat]} Punkte · ${view.racks[seat]?.length ?? 0} Steine`,

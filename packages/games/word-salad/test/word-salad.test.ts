@@ -1,4 +1,4 @@
-import { resolveOptions, type Options } from '@brett-und-blatt/engine';
+import { encodeLearnOption, resolveOptions, type Options, type TermItem } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import {
@@ -6,6 +6,7 @@ import {
   canFormFromStem,
   gameModule,
   getValidSubwords,
+  learningReport,
   normalizeSaladWord,
   scoreWordLength,
 } from '../src';
@@ -82,6 +83,40 @@ describe('Wort-Salat – Regeln, Wortprüfung & Bot', () => {
     expect(state.players[1]!.score).toBe(expectedScore1);
     expect(state.players[0]!.score).toBe(expectedScore0);
     expect(gameModule.result(state)).toEqual({ kind: 'win', winners: [0] });
+  });
+
+  it('spielt mit eigenem Lernstoff: Stammwort zählt selbst, Folgerunden bleiben geheim, Lernstand meldet', () => {
+    const items: TermItem[] = [
+      { kind: 'term', id: 'bio:1', term: 'Photosynthese', explanation: 'Licht zu Zucker', taboo: [], hints: [] },
+      { kind: 'term', id: 'bio:2', term: 'Mitochondrium', explanation: 'Kraftwerk der Zelle', taboo: [], hints: [] },
+      { kind: 'term', id: 'bio:3', term: 'Zellmembran', explanation: 'Hülle der Zelle', taboo: [], hints: [] },
+      { kind: 'term', id: 'bio:4', term: 'Chloroplast', explanation: 'Grünes Organell', taboo: [], hints: [] },
+      { kind: 'term', id: 'bio:5', term: 'Ribosomen', explanation: 'Bauen Proteine', taboo: [], hints: [] },
+    ];
+    const lern = encodeLearnOption({ name: 'Biologie', kind: 'term', items });
+    let state = start({ lern, rounds: '3', minLength: '3' }, 2, 'own-salad');
+
+    expect(state.own).toBe('Biologie');
+    expect(items.map((i) => normalizeSaladWord(i.term))).toContain(state.currentStem);
+
+    // Künftige Stammwörter und Zeilen-IDs bleiben in playerView verborgen
+    const view0 = gameModule.playerView(state, 0);
+    expect(view0.stemWords).toEqual([]);
+    expect(view0.stemDisplays).toEqual([]);
+    expect(view0.stemHints).toEqual([]);
+    expect(view0.stemRows).toEqual([]);
+
+    // Das Stammwort selbst zählt als gültiger Zug
+    expect(gameModule.isLegal!(state, 0, { type: 'submit', word: state.currentStem })).toBe(true);
+    state = gameModule.applyMove(state, 0, { type: 'submit', word: state.currentStem }).state;
+    expect(state.players[0]!.foundWords).toContain(state.currentStem);
+
+    // Runde beenden -> Lernstand meldet sicher für Platz 0, unsicher für Platz 1
+    state = gameModule.applyMove(state, 0, { type: 'finishRound' }).state;
+    state = gameModule.applyMove(state, 1, { type: 'finishRound' }).state;
+    expect(learningReport(state, 0)).toHaveLength(1);
+    expect(learningReport(state, 0)[0]!.sure).toBe(true);
+    expect(learningReport(state, 1)[0]!.sure).toBe(false);
   });
 });
 
