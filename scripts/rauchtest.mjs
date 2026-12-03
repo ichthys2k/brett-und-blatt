@@ -310,7 +310,7 @@ try {
         const seats = [...document.querySelectorAll('.bub-seat-ring-seat')].map((el) => el.firstElementChild.getBoundingClientRect());
         const overlap = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
         return {
-          shown: Boolean(center) || Boolean(document.querySelector('.poker-quiet')), // ruhiger Tisch (Märchenstammtisch) hat keinen Sitzring
+          shown: Boolean(center) || Boolean(document.querySelector('.poker-quiet, .poker-arena')), // ruhiger Tisch (Märchenstammtisch) hat keinen Sitzring
           collisions: seats.filter((a, i) => seats.slice(i + 1).some((b) => overlap(a, b)) || (center && overlap(a, center))).length,
           outside: stage ? seats.filter((a) => a.left < 0 || a.right > innerWidth || a.top < 0).length : 0,
         };
