@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek7-02-begriffe","name":"Mathe Klasse 7 – Rationale Zahlen multiplizieren und dividieren, Terme mit rationalen Zahlen (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1286) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-02:b-zahlterm	Brett & Blatt::Mathe::Rationale Zahlen multiplizieren und dividieren	Zahlterm	Rechenausdruck aus Zahlen, Rechenzeichen und gegebenenfalls Klammern ohne Gleichheitszeichen.	Gleichung<br>Variable<br>Rechnung<br>Ausdruck	enthält noch keine Buchstaben			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-02:b-vorzeichenregel	Brett & Blatt::Mathe::Rationale Zahlen multiplizieren und dividieren	Vorzeichenregel	Regel, nach der gleiche Zeichen Plus und verschiedene Zeichen Minus ergeben.	Plus<br>Minus<br>mal<br>teilen<br>Vorzeichen	entscheidet über + oder − beim Ergebnis			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-02:b-basis	Brett & Blatt::Mathe::Rationale Zahlen multiplizieren und dividieren	Basis	Die Zahl einer Potenz, die wiederholt mit sich selbst multipliziert wird.	Grundzahl<br>Exponent<br>Hochzahl<br>Potenz<br>unten	bei (−3)⁴ ist es −3	Grundzahl		fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-02:b-exponent	Brett & Blatt::Mathe::Rationale Zahlen multiplizieren und dividieren	Exponent	Die hochgestellte Zahl einer Potenz, die angibt, wie oft die Basis als Faktor vorkommt.	Hochzahl<br>Basis<br>Potenz<br>oben<br>mal	bei (−3)⁴ ist es 4	Hochzahl		fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-02:b-vorrangregel	Brett & Blatt::Mathe::Rationale Zahlen multiplizieren und dividieren	Vorrangregel	Reihenfolge beim Berechnen: Klammern zuerst, dann Potenzen, dann Punkt vor Strich.	Klammer<br>Punkt<br>Strich<br>Reihenfolge<br>zuerst	legt fest, was zuerst gerechnet wird			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-02:b-distributivgesetz	Brett & Blatt::Mathe::Rationale Zahlen multiplizieren und dividieren	Distributivgesetz	Verteilungsgesetz: Ein Faktor vor einer Klammer wird mit jedem Glied darin multipliziert.	Klammer<br>ausmultiplizieren<br>Verteilungsgesetz<br>Faktor	a · (b + c) = a · b + a · c	Verteilungsgesetz		fach::mathe klasse::7 niveau::m
