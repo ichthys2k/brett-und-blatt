@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym5-01-merkkaesten","name":"Mathe Klasse 5 – Daten erheben, darstellen und ablesen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1298) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-01:mk-umfrage-planen	Brett & Blatt::Mathe::Daten erheben, darstellen und ablesen	Vor einer Umfrage legt man eine klare {{c1::Fragestellung}}, eindeutige {{c2::Antwortmöglichkeiten}} ohne Überschneidungen und die passende {{c3::Zielgruppe}} fest.	Umfrage planen	Nicht „Wie viel liest du? (0–2, 2–4 Bücher)“, sondern „0–1, 2–3, 4 oder mehr“.			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-01:mk-urliste-tabelle	Brett & Blatt::Mathe::Daten erheben, darstellen und ablesen	Die ungeordneten Rohdaten einer Erhebung heißen {{c1::Urliste}}. Zum schnellen Auszählen nutzt man eine {{c2::Strichliste}} in Fünferbündeln und fasst die Anzahlen übersichtlich in einer {{c3::Häufigkeitstabelle}} zusammen.	Von der Urliste zur Tabelle	Urliste: Rot, Blau, Rot → Strichliste: Rot ||, Blau |			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-01:mk-diagrammarten	Brett & Blatt::Mathe::Daten erheben, darstellen und ablesen	Im {{c1::Säulendiagramm}} stehen die Rechtecke senkrecht nebeneinander, im {{c2::Balkendiagramm}} liegen sie waagerecht. Im {{c3::Streifendiagramm}} wird ein einziger Gesamtstreifen passend zu den Anteilen unterteilt.	Diagrammarten	Ein 10 cm langer Streifen für 50 Stimmen ergibt 2 mm je Stimme.			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-01:mk-achsenskalierung	Brett & Blatt::Mathe::Daten erheben, darstellen und ablesen	Die Zahlenachse eines Diagramms muss {{c1::gleichmäßig}} eingeteilt sein und im Normalfall bei {{c2::Null}} beginnen. Die Schrittweite richtet sich nach dem {{c3::größten Wert}} und dem verfügbaren Platz.	Achse sinnvoll einteilen	Größter Wert 480 auf 10 cm Höhe → 1 cm entspricht 50 Einheiten.			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-01:mk-irrefuehrend	Brett & Blatt::Mathe::Daten erheben, darstellen und ablesen	Diagramme können täuschen, wenn die Zahlenachse {{c1::nicht bei Null beginnt}} oder wenn Bildsymbole bei doppeltem Wert nicht nur doppelt so hoch, sondern auch {{c2::doppelt so breit}} gezeichnet werden.	Irreführende Diagramme	Doppelt hoch und doppelt breit wirkt viermal so groß.			fach::mathe klasse::5 niveau::e

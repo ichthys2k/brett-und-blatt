@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym5-01-paare","name":"Mathe Klasse 5 – Daten erheben, darstellen und ablesen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1298) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-01:p-urliste	Brett & Blatt::Mathe::Daten erheben, darstellen und ablesen	Urliste	ungeordnete Sammlung aller Antworten	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-01:p-strichliste	Brett & Blatt::Mathe::Daten erheben, darstellen und ablesen	Strichliste	Zählen mit Fünferbündeln	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-01:p-tabelle	Brett & Blatt::Mathe::Daten erheben, darstellen und ablesen	Häufigkeitstabelle	ordnet jedem Ergebnis eine Zahl zu	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-01:p-saeulendiagramm	Brett & Blatt::Mathe::Daten erheben, darstellen und ablesen	Säulendiagramm	senkrechte Rechtecke nebeneinander	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-01:p-balkendiagramm	Brett & Blatt::Mathe::Daten erheben, darstellen und ablesen	Balkendiagramm	waagerechte Rechtecke untereinander	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-01:p-streifendiagramm	Brett & Blatt::Mathe::Daten erheben, darstellen und ablesen	Streifendiagramm	ein Gesamtband in Abschnitte geteilt	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-01:p-bilddiagramm	Brett & Blatt::Mathe::Daten erheben, darstellen und ablesen	Bilddiagramm	kleine Symbole stehen für Anzahlen	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-01:p-abgeschnittene-achse	Brett & Blatt::Mathe::Daten erheben, darstellen und ablesen	abgeschnittene Hochachse	lässt kleine Unterschiede riesig wirken	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-01:p-stichprobe	Brett & Blatt::Mathe::Daten erheben, darstellen und ablesen	Stichprobe	ausgewählte Gruppe der Befragten	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-01:p-skala-50	Brett & Blatt::Mathe::Daten erheben, darstellen und ablesen	1 cm ≙ 50 Stimmen	7 cm entsprechen 350 Stimmen	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-01:p-buendel-19	Brett & Blatt::Mathe::Daten erheben, darstellen und ablesen	3 Fünferbündel und 4 Einzelstriche	19 Stimmen	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-01:p-symbol-flaeche	Brett & Blatt::Mathe::Daten erheben, darstellen und ablesen	Symbol doppelt hoch und doppelt breit	vierfache Fläche statt doppelter	fach::mathe klasse::5 niveau::e
