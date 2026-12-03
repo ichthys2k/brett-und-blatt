@@ -1,6 +1,6 @@
 # Große Lernpakete im Raum (#1177, H8c) – Entwurf
 
-Stand: 3.12.2026, Entwurf vor der Umsetzung. Entscheidung steht bei Cornelius.
+Stand: 3.12.2026. **Entschieden (Cornelius, 3.12.2026): A umsetzen, #1177 danach schließen.** A ist umgesetzt (`learnSampleNote` und Hinweis in `LearnPicker`, `packages/ui/src/packs/LearnPicker.tsx`); B und C werden nicht gebaut, solange keine Klasse an die Grenze stößt.
 
 ## 1. Frage
 

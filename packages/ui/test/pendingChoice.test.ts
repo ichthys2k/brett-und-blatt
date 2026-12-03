@@ -15,3 +15,13 @@ describe('Vorgemerkter Stapel (#1178)', () => {
     expect(pendingChoice(choices, 'apkg:zzz')).toBeUndefined();
   });
 });
+
+import { learnSampleNote } from '../src/packs/LearnPicker';
+
+describe('Hinweis auf zufällige Auswahl (#1177)', () => {
+  it('nur wenn der Stapel größer ist als die Auswahl', () => {
+    expect(learnSampleNote(500, 143)).toBe('Zufällige Auswahl: 143 von 500. Für eine bestimmte Auswahl einen Unterstapel wählen.');
+    expect(learnSampleNote(100, 100)).toBeNull();
+    expect(learnSampleNote(null, 100)).toBeNull();
+  });
+});

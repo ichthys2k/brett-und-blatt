@@ -140,6 +140,15 @@ export function pendingChoice<T extends { key: string; items: readonly unknown[]
   return choices.find((c) => c.key === pending) ?? [...choices.filter((c) => c.key.startsWith(`${pending}:`))].sort((a, b) => b.items.length - a.items.length)[0];
 }
 
+/**
+ * Hinweis, wenn ein Stapel mehr Einträge hat, als in die Option passen (`LEARN_ENTRIES_MAX`, `LEARN_OPTION_MAX`, #1177): Es spielt eine zufällige
+ * Auswahl. `null`, wenn alles verwendet wird oder die Gesamtzahl unbekannt ist.
+ */
+export function learnSampleNote(total: number | null, used: number): string | null {
+  if (total === null || total <= used) return null;
+  return `Zufällige Auswahl: ${used} von ${total}. Für eine bestimmte Auswahl einen Unterstapel wählen.`;
+}
+
 export function LearnPicker({ options, setOption, kind, min }: { options: Record<string, string>; setOption: (id: string, value: string) => void; kind: LearnKind | readonly LearnKind[]; min: number }) {
   const kinds: readonly LearnKind[] = typeof kind === 'string' ? [kind] : kind;
   const kindsKey = kinds.join(',');
@@ -160,10 +169,15 @@ export function LearnPicker({ options, setOption, kind, min }: { options: Record
   const groups = [...new Set(choices.map((c) => c.group))];
   const summary = learnOptionSummary(options[LEARN_OPTION_ID]);
   const label = LEARN_KIND_LABELS[kinds[0]!];
+  /** Wie viele Einträge der gewählte Stapel hat (für den Hinweis auf die zufällige Auswahl). */
+  const [chosenTotal, setChosenTotal] = useState<{ name: string; total: number } | null>(null);
   const choose = (choice: Choice) => {
     const rng = Rng.fromSeed(String(Math.random()), 'mischen');
-    setOption(LEARN_OPTION_ID, encodeLearnOption({ name: lastSegment(choice.label), kind: choice.kind, items: rng.shuffle(choice.items) as never }));
+    const name = lastSegment(choice.label);
+    setChosenTotal({ name, total: choice.items.length });
+    setOption(LEARN_OPTION_ID, encodeLearnOption({ name, kind: choice.kind, items: rng.shuffle(choice.items) as never }));
   };
+  const sampleNote = summary ? learnSampleNote(chosenTotal && chosenTotal.name.startsWith(summary.name) ? chosenTotal.total : null, summary.count) : null;
   // Vom Hub vorgemerkt: sobald der Stapel in der Liste steht, ist er gewählt.
   useEffect(() => {
     const pending = takePendingLearnChoice();
@@ -187,6 +201,7 @@ export function LearnPicker({ options, setOption, kind, min }: { options: Record
           </button>
         </p>
       )}
+      {sampleNote && <p className="text-sm text-muted">{sampleNote}</p>}
       {choices.length > 0 ? (
         <select
           className="min-h-11 w-full rounded-xl border border-line bg-surface px-3"
