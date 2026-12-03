@@ -246,6 +246,10 @@ export function PrivacyText() {
         Meldung je Gerät, damit eine neue die alte ersetzt, zeigt der Leitung aber nur eine Liste der in der Klasse am häufigsten fälligen Karten, und erst ab drei Meldungen. Du kannst die Zustimmung jederzeit widerrufen; dann wird deine Meldung gelöscht.
       </p>
       <p>
+        <strong>Werkzeug-Zugang einer Klasse:</strong> Die Leitung kann für ein Programm auf ihrem Rechner einen Zugang erzeugen, der nur Pakete in diese Klasse legen und deren Zeitfenster setzen darf. Der Spieleserver speichert dazu einen Namen,
+        einen Prüfwert des Zugangscodes, wer ihn angelegt hat, wann er angelegt und zuletzt genutzt wurde. Jede Leitung kann ihn widerrufen; gibt die anlegende Person die Leitung ab, erlischt er.
+      </p>
+      <p>
         <strong>Brezelbach in der Klasse:</strong> Die Leitung kann Brezelbach für die Klasse abschalten. Ein gemeinsames Klassenziel zählt nur eine Summe der Backzeit, die Mitglieder beitragen;
         der Spieleserver speichert dafür je Klasse die Summe und je Mitglied einen Beitragszähler (ohne Namen, Spielstand oder Brezelzahl). Wer die Klasse verlässt, dessen Zähler wird gelöscht, die Summe bleibt.
         Beim Klassen-Maibaum merkt sich der Spieleserver je Klasse, welche der sechs Zunftschilder hängen und welches Mitglied sie angehängt hat; die Namen sehen nur die Mitglieder derselben Klasse, und wer die Klasse verlässt, dessen Schild bleibt ohne Namen hängen.

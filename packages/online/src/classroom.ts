@@ -46,7 +46,25 @@ export interface ClassPack {
   /** Zeitfenster (#1052, ms nach Serveruhr): vorher bzw. ab dann sehen Mitglieder ohne Leitung das Paket samt Schlüssel nicht. Fehlt: unbegrenzt. */
   from?: number;
   until?: number;
+  /** Von einem Werkzeug-Zugang eingestellt (#1145): dessen Kennung. Nur dieser Zugang darf das Zeitfenster ändern (und die Leitung). */
+  tool?: string;
 }
+/**
+ * Werkzeug-Zugang (#1145): Eine Leitung erlaubt einem Programm auf ihrem Rechner, Pakete in diese eine Klasse zu legen und deren
+ * Zeitfenster zu setzen – sonst nichts. Gespeichert wird nur der Prüfwert (SHA-256, hex) des Zugangsgeheimnisses.
+ */
+export interface ClassTool {
+  id: string;
+  hash: string;
+  label: string;
+  /** Mitglieds-Kennung der Leitung, die ihn angelegt hat; verliert sie die Leitung, gilt der Zugang nicht mehr. */
+  by: string;
+  at: number;
+  used?: number;
+}
+export const CLASS_MAX_TOOLS = 3;
+export const CLASS_TOOL_LABEL_MAX = 40;
+const TOOL_HASH = /^[0-9a-f]{64}$/;
 export const CLASS_MAX_PACKS = 12;
 export const CLASS_PACK_NAME_MAX = 40;
 /** Höchstens so viele KI-Anfragen je Schüler und Woche (#1057, Entscheidung Cornelius). */
@@ -140,6 +158,8 @@ export interface ClassState {
   maibaum?: { year: number; mask: number; by?: Record<string, string> };
   /** Pakete der Klasse (#224). */
   packs?: ClassPack[];
+  /** Werkzeug-Zugänge (#1145). */
+  tools?: ClassTool[];
   /** Räume, die Mitglieder für die Klasse geöffnet haben (#151). */
   rooms?: ClassRoomEntry[];
   /** Darf die Leitung den Lernstand der Mitglieder sehen? Nur wenn die Leitung es einschaltet; gesendet wird erst nach der Einwilligung des Mitglieds. */
@@ -210,6 +230,8 @@ export interface ClassView {
   maibaum?: ClassMaibaumView;
   /** Pakete der Klasse, nur für Mitglieder. */
   packs: ClassPack[];
+  /** Nur für die Leitung (#1145): Werkzeug-Zugänge, ohne Prüfwert. */
+  tools?: { id: string; label: string; by: string; at: number; used?: number }[];
   /** Offene Räume der Klasse (neueste zuerst), nur für Mitglieder; `mine`: den Raum hat dieses Mitglied geöffnet. */
   rooms: { code: string; by: string; name: string; avatar: string; at: number; mine: boolean }[];
   /** Sieht die Leitung den Lernstand? */
@@ -499,6 +521,7 @@ export function classView(state: ClassState, token: unknown, now = Date.now(), b
     waiting,
     members: member ? Object.values(state.members).map(({ id, name, avatar, crest, frame, lead: l, card, progressAt }) => ({ id, name, avatar, ...(crest ? { crest } : {}), ...(frame && state.frames === true ? { frame } : {}), lead: l, ...(card ? { card } : {}), ...(lead && progressAt ? { progressAt } : {}) })) : [],
     pending: lead ? Object.values(state.pending).map(({ id, name, avatar }) => ({ id, name, avatar })) : [],
+    ...(lead ? { tools: liveTools(state).map(({ id, label, by, at, used }) => ({ id, label, by: Object.values(state.members).find((m) => m.id === by)?.name ?? '', at, ...(used ? { used } : {}) })) } : {}),
     ...(lead ? { loginRequests: liveLoginRequests(state, now) } : {}),
     ...(member && state.school ? { school: { ...state.school } } : {}),
     ...(lead && state.schoolRequest ? { schoolRequest: { ...state.schoolRequest } } : {}),
@@ -735,6 +758,10 @@ export function dropPasses(state: ClassState): void {
 export function addClassPack(state: ClassState, token: unknown, pack: { name?: unknown; key?: unknown }, now: number): Outcome {
   const denied = mustLead(state, token);
   if (denied) return denied;
+  return putPack(state, pack, now);
+}
+
+function putPack(state: ClassState, pack: { name?: unknown; key?: unknown }, now: number): Outcome {
   const name = typeof pack.name === 'string' ? cleanName(pack.name, CLASS_PACK_NAME_MAX) : null;
   if (!name || typeof pack.key !== 'string' || !SHARE_KEY.test(pack.key)) return fail('Name oder Link des Pakets fehlt.');
   const packs = state.packs ?? [];
@@ -771,6 +798,10 @@ export function setClassPackWindow(state: ClassState, token: unknown, id: unknow
   if (denied) return denied;
   const pack = (state.packs ?? []).find((p) => p.id === id);
   if (!pack) return fail('Dieses Paket gibt es nicht.');
+  return applyPackWindow(state, pack, window, now);
+}
+
+function applyPackWindow(state: ClassState, pack: ClassPack, window: { from?: unknown; until?: unknown }, now: number): Outcome {
   const read = (value: unknown): number | null | false => (value === null || value === undefined ? null : typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : false);
   const from = read(window.from);
   const until = read(window.until);
@@ -785,6 +816,77 @@ export function setClassPackWindow(state: ClassState, token: unknown, id: unknow
   else pack.until = until;
   state.lastActive = now;
   return ok;
+}
+
+// ---------------------------------------------------------------- Werkzeug-Zugänge (#1145)
+
+export function addClassTool(state: ClassState, token: unknown, tool: { label?: unknown; hash?: unknown }, now: number): Outcome {
+  const denied = mustLead(state, token);
+  if (denied) return denied;
+  const label = typeof tool.label === 'string' ? cleanName(tool.label, CLASS_TOOL_LABEL_MAX) : null;
+  if (!label || typeof tool.hash !== 'string' || !TOOL_HASH.test(tool.hash)) return fail('Name oder Schlüssel des Zugangs fehlt.');
+  const tools = liveTools(state);
+  if (tools.some((x) => x.hash === tool.hash)) return fail('Diesen Zugang gibt es schon.');
+  if (tools.length >= CLASS_MAX_TOOLS) return fail(`Eine Klasse kann höchstens ${CLASS_MAX_TOOLS} Werkzeug-Zugänge haben.`);
+  state.tools = [...tools, { id: randomId(), hash: tool.hash, label, by: state.members[token as string]!.id, at: now }];
+  state.lastActive = now;
+  return ok;
+}
+
+/** Widerrufen darf jede Leitung der Klasse. */
+export function removeClassTool(state: ClassState, token: unknown, id: unknown): Outcome {
+  const denied = mustLead(state, token);
+  if (denied) return denied;
+  const tools = state.tools ?? [];
+  if (!tools.some((x) => x.id === id)) return fail('Diesen Zugang gibt es nicht.');
+  state.tools = tools.filter((x) => x.id !== id);
+  return ok;
+}
+
+/** Zugänge, deren Anlegerin oder Anleger noch Leitung ist. */
+function liveTools(state: ClassState): ClassTool[] {
+  const leads = new Set(Object.values(state.members).filter((m) => m.lead).map((m) => m.id));
+  return (state.tools ?? []).filter((x) => leads.has(x.by));
+}
+
+/** Entfernt Zugänge von Mitgliedern, die nicht mehr leiten (nach `leave`, `remove`, `lead`), damit sie nie wieder aufleben. */
+export function pruneClassTools(state: ClassState): void {
+  if (state.tools) state.tools = liveTools(state);
+}
+
+/** Der Zugang zu diesem Prüfwert, nur solange er gilt. */
+export const findClassTool = (state: ClassState, hash: string): ClassTool | null => liveTools(state).find((x) => x.hash === hash) ?? null;
+
+/** Was ein Werkzeug von der Klasse sieht: Name und Pakete – keine Mitglieder, keine Linkschlüssel. */
+export function classToolView(state: ClassState, tool: ClassTool, now: number): { name: string; packs: { id: string; name: string; from?: number; until?: number; phase: ClassPackPhase; own: boolean }[] } {
+  return {
+    name: state.name,
+    packs: (state.packs ?? []).map((p) => ({ id: p.id, name: p.name, ...(p.from !== undefined ? { from: p.from } : {}), ...(p.until !== undefined ? { until: p.until } : {}), phase: classPackPhase(p, now), own: p.tool === tool.id })),
+  };
+}
+
+/** Ein Werkzeug legt ein Paket in die Klasse (oder erneuert sein eigenes) und setzt dabei gleich das Zeitfenster. */
+export function toolPutPack(state: ClassState, tool: ClassTool, pack: { name?: unknown; key?: unknown; from?: unknown; until?: unknown }, now: number): { id: string } | { error: string } {
+  const before = (state.packs ?? []).find((p) => p.key === pack.key);
+  if (before && before.tool !== tool.id) return { error: 'Dieses Paket hat jemand anderes eingestellt.' };
+  const next = structuredClone(state);
+  const put = putPack(next, pack, now);
+  if ('error' in put) return put;
+  const added = next.packs!.find((p) => p.key === pack.key)!;
+  added.tool = tool.id;
+  const window = applyPackWindow(next, added, pack, now);
+  if ('error' in window) return window;
+  // Erst jetzt übernehmen, damit ein ungültiges Fenster kein Paket ohne Ende hinterlässt.
+  state.packs = next.packs;
+  state.lastActive = now;
+  return { id: added.id };
+}
+
+/** Ein Werkzeug ändert das Zeitfenster eines Pakets, das es selbst eingestellt hat. */
+export function toolPackWindow(state: ClassState, tool: ClassTool, id: unknown, window: { from?: unknown; until?: unknown }, now: number): Outcome {
+  const pack = (state.packs ?? []).find((p) => p.id === id);
+  if (!pack || pack.tool !== tool.id) return fail('Dieses Paket hat der Zugang nicht eingestellt.');
+  return applyPackWindow(state, pack, window, now);
 }
 
 /** Eine Leitung hinterlegt ihren öffentlichen Schlüssel; Mitglieder verschlüsseln ihren Lernstand dafür. */

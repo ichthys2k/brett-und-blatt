@@ -147,4 +147,11 @@ P1 und P2 sind unabhängig und sofort umsetzbar. Danach P3, dann P5. P4 erst nac
   - Einige Gratis-Modelle dürfen Eingaben speichern und zum Training nutzen.
 - Offen für Cornelius: Kostenlose Modelle ließen sich höchstens **in OpenCode selbst** auf dem eigenen Rechner nutzen (Teil der Automatik P9, nur eigener Unterrichtsstoff). In der App bleibt der günstige Weg der eigene Schlüssel bei Google oder Anthropic.
 
+**Umgesetzt (3.12.2026):** Anleitung in [`../lernpaket-werkzeug.md`](../lernpaket-werkzeug.md).
+- `ClassState.tools` (höchstens 3), Aktionen `toolAdd`/`toolRemove`; gespeichert wird nur der SHA-256 des Geheimnisses. Reine Logik in `classroom.ts`.
+- Route `/werkzeug/klassen/<Code>` (`view`, `addPack`, `packWindow`) und `PUT …/paket/<Kennung>`, ohne `Origin`, mit `Authorization: Bearer`; Fehlversuche zählt `AttemptLimiter`. Nicht Teil des offenen Protokolls.
+- `apps/cli/src/lernpaket.mjs`: `verbinden`, `liste`, `bauen`, `hochladen`, `fenster`.
+- Geprüft: `apps/web/test/lernpaketWerkzeug.test.ts`, `apps/server/scripts/werkzeug.mjs` gegen den lokalen Server, Anlegen und Widerrufen im Browser.
+- Offen: Der Skill im Vault ist nur als Vorlage beschrieben.
+
 **Reihenfolge:** P10 (klein) und P7 zuerst, weil sie jede Erzeugung verbessern. Danach P9 für die eigenen Klassen, zuletzt P8 (Moderation und Recht).
