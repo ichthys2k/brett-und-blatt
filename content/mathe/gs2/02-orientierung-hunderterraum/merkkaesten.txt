@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs2-02-merkkaesten","name":"Mathe Klasse 2 – Orientierung im Hunderterraum (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1217) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-02:mk-vorgaenger-nachfolger	Brett & Blatt::Mathe::Orientierung im Hunderterraum	Der {{c1::Vorgänger}} ist die Zahl genau davor (eins weniger). Der {{c2::Nachfolger}} ist die Zahl genau danach (eins mehr).	Vorgänger und Nachfolger	46 ist Vorgänger von 47; 48 ist Nachfolger von 47			fach::mathe klasse::2
+bub:mathe:gs2-02:mk-nachbarzehner	Brett & Blatt::Mathe::Orientierung im Hunderterraum	Jede Zahl zwischen zwei Zehnerzahlen hat einen kleineren und einen größeren {{c1::Nachbarzehner}}. Mit Einerziffer {{c2::1 bis 4}} liegt sie näher beim kleineren, ab {{c3::6}} näher beim größeren Zehner.	Nachbarzehner	37 liegt zwischen 30 und 40, näher bei 40			fach::mathe klasse::2
+bub:mathe:gs2-02:mk-hundertertafel	Brett & Blatt::Mathe::Orientierung im Hunderterraum	In der {{c1::Hundertertafel}} wird es nach rechts um {{c2::1 größer}} und nach links um 1 kleiner. Nach unten wird es um {{c3::10 größer}} und nach oben um 10 kleiner.	Wege in der Hundertertafel	Von 45 eins nach unten ist 55 (+10), eins nach rechts ist 46 (+1)			fach::mathe klasse::2
+bub:mathe:gs2-02:mk-gerade-ungerade	Brett & Blatt::Mathe::Orientierung im Hunderterraum	{{c1::Gerade Zahlen}} enden auf 0, 2, 4, 6 oder 8 und lassen sich gerecht halbieren. {{c2::Ungerade Zahlen}} enden auf 1, 3, 5, 7 oder 9.	Gerade und ungerade Zahlen	24 und 70 sind gerade; 19 und 85 sind ungerade			fach::mathe klasse::2
