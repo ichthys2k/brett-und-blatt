@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym7-01-begriffe","name":"Mathe Klasse 7 – Zahlterme mit rationalen Zahlen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1326) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-01:b-zahlterm	Brett & Blatt::Mathe::Zahlterme mit rationalen Zahlen	Zahlterm	Sinnvoller Rechenausdruck aus Zahlen, Rechenzeichen und Klammern ohne Gleichheitszeichen.	Rechnung<br>Gleichheitszeichen<br>Variable<br>Ausdruck	hat einen festen Zahlenwert			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-01:b-potenz	Brett & Blatt::Mathe::Zahlterme mit rationalen Zahlen	Potenz	Kurzschreibweise für ein Produkt aus gleichen Faktoren.	Basis<br>Exponent<br>hoch<br>malnehmen<br>Faktor	z. B. (−2)³			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-01:b-basis	Brett & Blatt::Mathe::Zahlterme mit rationalen Zahlen	Basis	Die Zahl bei einer Potenz, die mehrfach mit sich selbst multipliziert wird.	Grundzahl<br>Potenz<br>Exponent<br>unten<br>hoch	steht unten bei der Potenz		Grundzahl	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-01:b-exponent	Brett & Blatt::Mathe::Zahlterme mit rationalen Zahlen	Exponent	Die Hochzahl, die angibt, wie oft die Basis als Faktor auftritt.	Hochzahl<br>Potenz<br>Basis<br>oben<br>oft	steht hochgestellt rechts oben		Hochzahl	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-01:b-minusklammer	Brett & Blatt::Mathe::Zahlterme mit rationalen Zahlen	Minusklammer	Klammer mit einem Minuszeichen davor, bei deren Auflösung alle inneren Vorzeichen umgedreht werden.	Klammer<br>Minus<br>Vorzeichen<br>umdrehen<br>auflösen	Beispiel: 5 − (3 − 8)			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-01:b-rechenbaum	Brett & Blatt::Mathe::Zahlterme mit rationalen Zahlen	Rechenbaum	Verzweigte Darstellung der Rechenschritte eines Terms von innen nach außen.	Baum<br>Term<br>Reihenfolge<br>Ast<br>Struktur	zeigt die Gliederung grafisch			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-01:b-distributivgesetz	Brett & Blatt::Mathe::Zahlterme mit rationalen Zahlen	Distributivgesetz	Rechengesetz zum Ausmultiplizieren von Klammern und zum Ausklammern gemeinsamer Faktoren.	Verteilungsgesetz<br>ausklammern<br>ausmultiplizieren<br>Klammer<br>Faktor	Verbindet Punkt- und Strichrechnung		Verteilungsgesetz	fach::mathe klasse::7 niveau::e

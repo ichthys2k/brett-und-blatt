@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym7-01-merkkaesten","name":"Mathe Klasse 7 – Zahlterme mit rationalen Zahlen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1326) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-01:mk-vorrangregeln	Brett & Blatt::Mathe::Zahlterme mit rationalen Zahlen	Bei Zahltermen gilt die Reihenfolge: zuerst {{c1::Klammern von innen nach außen}}, dann {{c2::Potenzen}}, dann {{c3::Punkt vor Strich}} und schließlich von links nach rechts.	Vorrangregeln (KlaPoPuStri)	[10 − (3 − 5)] · 2² = 12 · 4 = 48			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-01:mk-potenz-vorzeichen	Brett & Blatt::Mathe::Zahlterme mit rationalen Zahlen	Steht die Basis mit Minuszeichen in Klammern wie \((−a)^2\), wird das Minus {{c1::mitpotenziert}}. Ohne Klammer wie \(−a^2\) bleibt das Minus {{c2::vor der Potenz}} stehen.	Potenzen mit negativem Vorzeichen	\((−3)^2 = 9\), aber \(−3^2 = −9\)			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-01:mk-gemischt-darstellung	Brett & Blatt::Mathe::Zahlterme mit rationalen Zahlen	Kommen Brüche und Dezimalzahlen gemeinsam vor, wandelt man sie in {{c1::dieselbe Darstellung}} um. Bei nicht abbrechenden Dezimalzahlen (wie \(\frac{1}{3}\)) rechnet man exakt mit {{c2::Brüchen}}.	Gemischte Darstellung	\(\frac{1}{3} + 0{,}5 = \frac{1}{3} + \frac{1}{2} = \frac{5}{6}\)			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-01:mk-minusklammer-gesetze	Brett & Blatt::Mathe::Zahlterme mit rationalen Zahlen	Steht vor einer Klammer ein Minuszeichen, dreht sich beim Weglassen das {{c1::Vorzeichen jedes Glieds}} in der Klammer um. Kommutativ-, Assoziativ- und {{c2::Distributivgesetz}} gelten für alle rationalen Zahlen.	Minusklammer und Rechengesetze	\(8 − (3 − 5 + 1) = 8 − 3 + 5 − 1 = 9\)			fach::mathe klasse::7 niveau::e
