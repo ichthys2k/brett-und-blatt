@@ -2,22 +2,30 @@ import { contentPackCollection, readContentPack, type GameLearn } from '@brett-u
 import { describe, expect, it } from 'vitest';
 import orteText from '../../../content/kompendium/orte.txt';
 import einmaleinsText from '../../../content/paare/einmaleins.txt';
-import { deckEntries, fitText, gameFit, kindBadges } from '../src/lib/learnHub';
+import { filterTopics, fitText, gameFit, kindBadges, NO_FILTER, topicEntries } from '../src/lib/learnHub';
 
 const source = (key: string, text: string) => ({ key, group: 'Offizielle Pakete', col: contentPackCollection(readContentPack(text, key)) });
 
 describe('Lernen-Hub (#794)', () => {
-  it('zeigt je Stapel die Lernarten, direkt und abgeleitet', () => {
+  it('zeigt je Thema die Lernarten, direkt und abgeleitet (#1186)', () => {
     const orteCount = readContentPack(orteText, 'kompendium/orte').notes.length;
-    const entries = deckEntries([source('bub:kompendium/orte', orteText), source('bub:paare/einmaleins', einmaleinsText)], {});
-    const orte = entries.find((e) => e.label === 'Kompendium › Länder & Orte')!;
+    const entries = topicEntries([source('bub:kompendium/orte', orteText), source('bub:paare/einmaleins', einmaleinsText)], {});
+    // Mitgelieferte Pakete bleiben als Ganzes ein Thema (ihre Schlagwörter fach:: und klasse:: zählen nur bei Mathe).
+    const orte = entries.find((e) => e.topic === 'Kompendium: Länder & Orte')!;
+    expect(orte.subject).toBe('Allgemeinwissen');
     expect(orteCount).toBeGreaterThanOrEqual(20);
     expect(kindBadges(orte.direct)).toBe(`${orteCount} Auswahlfragen`);
     expect(orte.derived.choice).toBe(orteCount);
     expect(orte.derived.pair).toBe(orteCount);
-    const times = entries.find((e) => e.label === 'Paare › Kleines Einmaleins')!;
+    const times = entries.find((e) => e.topic === 'Kleines Einmaleins')!;
+    expect(times.subject).toBe('Mathe');
     expect(kindBadges(times.direct)).toBe('30 Paare');
     expect(times.derived.choice).toBe(30);
+    // Filter nach Fach, Klasse („-“ = ohne Angabe) und Suche
+    expect(filterTopics(entries, { ...NO_FILTER, subject: 'Mathe' }).map((e) => e.topic)).toEqual(['Kleines Einmaleins']);
+    expect(filterTopics(entries, { ...NO_FILTER, grade: '-' })).toHaveLength(entries.filter((e) => !e.grade).length);
+    expect(filterTopics(entries, { ...NO_FILTER, grade: '6' }).every((e) => e.grade === '6')).toBe(true);
+    expect(filterTopics(entries, { ...NO_FILTER, query: 'einmaleins' }).map((e) => e.topic)).toContain('Kleines Einmaleins');
   });
 
   it('sagt, ob ein Stapel zu einem Spiel passt und was fehlt', () => {

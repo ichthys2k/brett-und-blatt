@@ -3807,3 +3807,73 @@
   max-width: calc(20 * var(--kns-u));
   max-height: calc(20 * var(--kns-u));
 }
+
+/* Lernen › Stoffe nach Fach, Klasse und Thema (#1186): Liste und gewähltes Thema nebeneinander ab 1100 px. */
+:root[data-shell='console'] .kns-topics {
+  display: grid;
+  gap: var(--kns-gap);
+}
+:root[data-shell='console'] .kns-topics[data-side='true'] {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+}
+:root[data-shell='console'] .kns-topics-detail {
+  position: sticky;
+  top: var(--kns-gap);
+}
+:root[data-shell='console'] .kns-topic-selected .kns-list-main {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+:root[data-shell='console'] .kns-topic-nr {
+  font-size: var(--kns-text-l);
+  font-weight: 800;
+  color: var(--color-accent);
+}
+/* Stoffe brauchen Platz für Liste und Thema nebeneinander. */
+:root[data-shell='console'] .kns-page.kns-page-wide {
+  max-width: calc(160 * var(--kns-u));
+}
+:root[data-shell='console'] .kns-topic-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35em;
+  font-size: var(--kns-text-s);
+  color: var(--color-muted);
+}
+:root[data-shell='console'] .kns-topic-tags > span {
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  padding: 0.1em 0.6em;
+  white-space: nowrap;
+}
+:root[data-shell='console'] .kns-topic-tags > .kns-topic-own {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  color: var(--color-accent);
+  font-weight: 600;
+}
+:root[data-shell='console'] .kns-topic-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8em, 1fr));
+  gap: var(--kns-gap);
+}
+:root[data-shell='console'] .kns-topic-count {
+  display: flex;
+  flex-direction: column;
+  padding: calc(1.2 * var(--kns-u)) calc(1.5 * var(--kns-u));
+  border-radius: var(--kns-radius);
+  background: color-mix(in srgb, var(--color-line) 35%, transparent);
+}
+:root[data-shell='console'] .kns-topic-count strong {
+  font-size: var(--kns-text-l);
+}
+:root[data-shell='console'] .kns-topic-count span {
+  font-size: var(--kns-text-s);
+  color: var(--color-muted);
+}
+:root[data-shell='console'] .kns-topic-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kns-gap);
+}

@@ -1,38 +1,37 @@
-import { derivableCounts, learnItemsOf, LEARN_KIND_LABELS, LEARN_KINDS, Rng, type GameLearn, type LearnKind, type LearnMappings } from '@brett-und-blatt/engine';
-import { type LearnSource } from '@brett-und-blatt/ui';
+import { LEARN_KIND_LABELS, LEARN_KINDS, type GameLearn, type LearnKind, type LearnMappings } from '@brett-und-blatt/engine';
+import { learnTopics, type LearnLevel, type LearnSource, type LearnTopic } from '@brett-und-blatt/ui';
 
 /*
- * Daten des Lernen-Hubs (#794): Stapel aller Quellen mit den Lernarten, die sich aus ihnen gewinnen lassen, und welche Spiele dazu
+ * Daten des Lernen-Hubs (#794, Themen #1186): Themen aller Quellen mit den Lernarten, die sich aus ihnen gewinnen lassen, und welche Spiele dazu
  * passen. Reine Logik; die Seiten stehen in `console/learn/ConsoleLearnHub.tsx`.
  */
 
-export interface DeckEntry {
-  /** Schlüssel wie in `LearnPicker`: `<Quelle>:<Stapel-id>`. */
-  key: string;
-  source: LearnSource;
-  deckId: number;
-  label: string;
-  /** Einträge je Lernart, direkt im Stapel. */
-  direct: Partial<Record<LearnKind, number>>;
-  /** Einträge je Lernart nach dem Ableiten (z. B. Paare → Auswahlfragen). */
-  derived: Record<LearnKind, number>;
-  notes: number;
+/** Ein Thema des Hubs (#1186): gleiches Thema aus allen Quellen zusammen (Logik in `packages/ui`, `learnTopics`). */
+export type TopicEntry = LearnTopic;
+
+/** Alle Themen aller Quellen, optional nur ein Niveau. */
+export function topicEntries(sources: readonly LearnSource[], mappings: LearnMappings, level: LearnLevel | null = null): TopicEntry[] {
+  return learnTopics(sources, mappings, level);
 }
 
-/** Alle Stapel mit mindestens einem Lerneintrag. */
-export function deckEntries(sources: readonly LearnSource[], mappings: LearnMappings): DeckEntry[] {
-  const rng = Rng.fromSeed('hub', 'lern');
-  const out: DeckEntry[] = [];
-  for (const source of sources) {
-    for (const deck of source.col.decks) {
-      const items = learnItemsOf(source.col, [deck.id], mappings);
-      if (items.length === 0) continue;
-      const direct: Partial<Record<LearnKind, number>> = {};
-      for (const item of items) direct[item.kind] = (direct[item.kind] ?? 0) + 1;
-      out.push({ key: `${source.key}:${deck.id}`, source, deckId: deck.id, label: deck.name.replace(/^Brett & Blatt::/, '').replace(/::/g, ' › '), direct, derived: derivableCounts(items, rng), notes: items.length });
-    }
-  }
-  return out;
+/** Filter der Stoffe (#1186): Fach, Klasse, Niveau und Suche. `''` heißt „alle“, `'-'` bei der Klasse „ohne Angabe“. */
+export interface TopicFilter {
+  subject: string;
+  grade: string;
+  level: LearnLevel | '';
+  query: string;
+}
+
+export const NO_FILTER: TopicFilter = { subject: '', grade: '', level: '', query: '' };
+
+export function filterTopics(topics: readonly TopicEntry[], filter: TopicFilter): TopicEntry[] {
+  const needle = filter.query.trim().toLocaleLowerCase('de');
+  return topics.filter(
+    (t) =>
+      (!filter.subject || t.subject === filter.subject) &&
+      (!filter.grade || (filter.grade === '-' ? !t.grade : t.grade === filter.grade)) &&
+      (!needle || `${t.subject} ${t.topic} ${t.nr ?? ''}`.toLocaleLowerCase('de').includes(needle) || t.parts.some((p) => p.items.some((i) => JSON.stringify(i).toLocaleLowerCase('de').includes(needle)))),
+  );
 }
 
 /** Abzeichen der Lernarten, z. B. „30 Paare · 12 Auswahlfragen“. */

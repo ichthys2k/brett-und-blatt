@@ -1,8 +1,8 @@
-import { bingoNeeds, bingoSheets, dominoStones, learnItemsOf, questionCards, quartettCards, type LearnMappings, type PrintCard } from '@brett-und-blatt/engine';
-import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsSection, KnsStepperRow, math } from '@brett-und-blatt/ui';
+import { bingoNeeds, bingoSheets, dominoStones, questionCards, quartettCards, type PrintCard } from '@brett-und-blatt/engine';
+import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsSection, KnsStepperRow, math, topicGroup, topicLabel } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import type { DeckEntry } from '../../lib/learnHub';
+import type { TopicEntry } from '../../lib/learnHub';
 
 /*
  * Druckvorlagen im Lernen-Hub (#1173, H8a): Bingo-Bögen, Domino-Steine, Fragekarten und Quartett aus einem Stapel.
@@ -26,7 +26,7 @@ const HINTS: Record<Template, string> = {
   quartett: 'Je vier Karten eines Satzes, mit Werten zum Vergleichen. Braucht Steckbriefe.',
 };
 
-export function PrintSection({ entries, mappings }: { entries: readonly DeckEntry[]; mappings: LearnMappings }) {
+export function PrintSection({ entries }: { entries: readonly TopicEntry[] }) {
   const [deckKey, setDeckKey] = useState('');
   const [template, setTemplate] = useState<Template>('bingo');
   const [size, setSize] = useState(4);
@@ -35,32 +35,34 @@ export function PrintSection({ entries, mappings }: { entries: readonly DeckEntr
   const [open, setOpen] = useState<ReactNode>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const entry = entries.find((e) => e.key === deckKey) ?? entries[0];
-  const choices = useMemo(() => entries.map((e) => ({ value: e.key, label: `${e.source.group}: ${e.label}` })), [entries]);
+  const choices = useMemo(() => entries.map((e) => ({ value: e.key, label: `${topicGroup(e)}: ${topicLabel(e)}`, searchText: `${e.subject} ${e.grade} ${e.topic}` })), [entries]);
 
   const create = () => {
     if (!entry) return;
-    const items = learnItemsOf(entry.source.col, [entry.deckId], mappings);
+    // Alle Quellen des Themas zusammen (#1186).
+    const items = entry.parts.flatMap((p) => p.items);
+    const label = topicLabel(entry);
     const seed = `${entry.key}:${Date.now()}`;
     setProblem(null);
     if (template === 'bingo') {
       const sheets = bingoSheets(items, { size, cards, seed });
       if (!sheets) return setProblem(`Für ein Bingo mit ${size} × ${size} Feldern braucht der Stoff mindestens ${bingoNeeds(size)} verschiedene Paare (je Seite ohne Doppelte).`);
-      return setOpen(<PrintLayer title={`Bingo: ${entry.label}`} onClose={() => setOpen(null)}><BingoPages sheets={sheets} title={entry.label} /></PrintLayer>);
+      return setOpen(<PrintLayer title={`Bingo: ${label}`} onClose={() => setOpen(null)}><BingoPages sheets={sheets} title={label} /></PrintLayer>);
     }
     if (template === 'domino') {
       const set = dominoStones(items, { max: amount, seed });
       if (!set) return setProblem('Für Domino braucht der Stoff mindestens drei Paare.');
-      return setOpen(<PrintLayer title={`Domino: ${entry.label}`} onClose={() => setOpen(null)}><DominoPages stones={set.stones} /></PrintLayer>);
+      return setOpen(<PrintLayer title={`Domino: ${label}`} onClose={() => setOpen(null)}><DominoPages stones={set.stones} /></PrintLayer>);
     }
     if (template === 'fragen') {
       const list = questionCards(items, { max: amount, seed });
       if (!list) return setProblem('Aus diesem Stoff lassen sich keine Fragekarten machen.');
-      return setOpen(<PrintLayer title={`Fragekarten: ${entry.label}`} onClose={() => setOpen(null)}><CardPages cards={list} /></PrintLayer>);
+      return setOpen(<PrintLayer title={`Fragekarten: ${label}`} onClose={() => setOpen(null)}><CardPages cards={list} /></PrintLayer>);
     }
     const quartett = quartettCards(items);
     if (!quartett) return setProblem('Für Quartett braucht der Stoff Steckbriefe, mindestens vier je Satz.');
     setOpen(
-      <PrintLayer title={`Quartett: ${entry.label}`} onClose={() => setOpen(null)}>
+      <PrintLayer title={`Quartett: ${label}`} onClose={() => setOpen(null)}>
         <CardPages cards={quartett.sets.flatMap((s) => s.cards)} />
       </PrintLayer>,
     );
@@ -72,7 +74,7 @@ export function PrintSection({ entries, mappings }: { entries: readonly DeckEntr
         <KnsBanner title="Noch kein Stoff">Lege unter „Erstellen“ Karten an oder übernimm ein offizielles Paket unter „Stoffe“.</KnsBanner>
       ) : (
         <>
-          <KnsChoiceRow label="Stoff" value={entry?.key ?? ''} choices={choices} onChange={setDeckKey} search="Stapel suchen" />
+          <KnsChoiceRow label="Stoff" value={entry?.key ?? ''} choices={choices} onChange={setDeckKey} search="Thema suchen" />
           <KnsChoiceRow label="Vorlage" hint={HINTS[template]} value={template} choices={TEMPLATES} onChange={setTemplate} />
           {template === 'bingo' && (
             <>

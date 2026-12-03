@@ -14,6 +14,7 @@ import {
   type LearnMappings,
 } from '@brett-und-blatt/engine';
 import { useEffect, useMemo, useState } from 'react';
+import { learnTopics, topicChoiceItems, topicGroup, topicLabel } from './learnTopics';
 import { LIBRARY_KEY } from './PackPicker';
 
 /*
@@ -55,7 +56,7 @@ export function saveLearnMappings(mappings: LearnMappings): void {
   }
 }
 
-/** Vom Hub („Spielen“) vorgemerkter Stapel: Die nächste Auswahl wählt ihn selbst (Schlüssel `<Quelle>:<Stapel-id>`). */
+/** Vom Hub („Spielen“) vorgemerktes Thema: Die nächste Auswahl wählt es selbst (Schlüssel `thema:<Fach>|<Klasse>|<Thema>`, #1186). */
 const PENDING_KEY = 'brett-und-blatt:lernwahl';
 
 export function setPendingLearnChoice(key: string | null): void {
@@ -93,6 +94,8 @@ interface Choice {
   key: string;
   group: string;
   label: string;
+  /** Name in der Partie („Brüche“). */
+  name: string;
   items: LearnItem[];
   kind: LearnKind;
 }
@@ -117,17 +120,14 @@ export function learnChoiceItems(source: LearnSource, deckId: number, kind: Lear
   });
 }
 
+/** Auswahl nach Themen (#1186): gleiches Thema aus allen Quellen zusammen, gruppiert nach Fach und Klasse. */
 function choicesOf(sources: readonly LearnSource[], kinds: readonly LearnKind[], min: number): Choice[] {
   const rng = Rng.fromSeed('auswahl', 'lern');
-  const mappings = loadLearnMappings();
   const out: Choice[] = [];
-  for (const source of sources) {
-    for (const deck of source.col.decks) {
-      if (deck.id === 1 && !source.col.notes.some((n) => n.did === 1)) continue;
-      // Nimmt das Spiel mehrere Lernarten, gilt die mit den meisten Einträgen.
-      const [kind, items] = kinds.map((k) => [k, learnChoiceItems(source, deck.id, k, rng, mappings)] as const).sort((a, b) => b[1].length - a[1].length)[0]!;
-      if (items.length >= min) out.push({ key: `${source.key}:${deck.id}`, group: source.group, label: deck.name.replace(/^Brett & Blatt::/, '').replace(/::/g, ' › '), items, kind });
-    }
+  for (const topic of learnTopics(sources, loadLearnMappings(), null, { counts: false })) {
+    // Nimmt das Spiel mehrere Lernarten, gilt die mit den meisten Einträgen.
+    const [kind, items] = kinds.map((k) => [k, topicChoiceItems(topic, k, rng)] as const).sort((a, b) => b[1].length - a[1].length)[0]!;
+    if (items.length >= min) out.push({ key: topic.key, group: topicGroup(topic), label: topicLabel(topic), name: topic.topic, items, kind });
   }
   return out;
 }
@@ -154,7 +154,7 @@ export function LearnPicker({ options, setOption, kind, min }: { options: Record
   const label = LEARN_KIND_LABELS[kinds[0]!];
   const choose = (choice: Choice) => {
     const rng = Rng.fromSeed(String(Math.random()), 'mischen');
-    setOption(LEARN_OPTION_ID, encodeLearnOption({ name: lastSegment(choice.label), kind: choice.kind, items: rng.shuffle(choice.items) as never }));
+    setOption(LEARN_OPTION_ID, encodeLearnOption({ name: choice.name, kind: choice.kind, items: rng.shuffle(choice.items) as never }));
   };
   // Vom Hub vorgemerkt: sobald der Stapel in der Liste steht, ist er gewählt.
   useEffect(() => {
@@ -182,14 +182,14 @@ export function LearnPicker({ options, setOption, kind, min }: { options: Record
       {choices.length > 0 ? (
         <select
           className="min-h-11 w-full rounded-xl border border-line bg-surface px-3"
-          aria-label="Stapel mit eigenem Lernstoff wählen"
+          aria-label="Thema mit eigenem Lernstoff wählen"
           value=""
           onChange={(event) => {
             const choice = choices.find((c) => c.key === event.target.value);
             if (choice) choose(choice);
           }}
         >
-          <option value="">{summary ? 'Anderen Stapel wählen …' : 'Stapel wählen …'}</option>
+          <option value="">{summary ? 'Anderes Thema wählen …' : 'Thema wählen …'}</option>
           {groups.map((group) => (
             <optgroup key={group} label={group}>
               {choices
@@ -204,7 +204,7 @@ export function LearnPicker({ options, setOption, kind, min }: { options: Record
         </select>
       ) : (
         <p className="text-sm text-muted">
-          Noch kein Stapel mit mindestens {min} {label.many}. Paare, Lückentexte und Begriffe werden dafür passend umgewandelt.
+          Noch kein Thema mit mindestens {min} {label.many}. Paare, Lückentexte und Begriffe werden dafür passend umgewandelt.
         </p>
       )}
       <a className="text-sm underline" href="#/lernen">
