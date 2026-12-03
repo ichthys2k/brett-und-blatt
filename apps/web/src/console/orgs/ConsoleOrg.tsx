@@ -3,7 +3,7 @@ import { KnsActionRow, KnsBanner, KnsButton, KnsCode, KnsConfirm, KnsDialog, Kns
 import { useState } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { KIND_LABEL, ROLE_HELP, ROLE_LABEL, roleList } from '../../lib/orgLabels';
-import { forgetOrg } from '../../lib/orgServer';
+import { forgetOrg, openOrgRoom } from '../../lib/orgServer';
 import { navigate, paths } from '../../lib/router';
 import { GAME_SERVER } from '../../lib/server';
 import { storage } from '../../lib/storage';
@@ -167,6 +167,52 @@ function SchoolClasses({ view, busy, act }: { view: OrgView; busy: boolean; act:
   );
 }
 
+/** Offene Räume des Vereins (#756); einen eigenen öffnen. */
+function OrgRooms({ code, view, busy, act }: { code: string; view: OrgView; busy: boolean; act: Act }) {
+  const [problem, setProblem] = useState<string | null>(null);
+  const rooms = view.rooms ?? [];
+  const staff = view.me!.roles.includes('operator') || view.me!.roles.includes('lead');
+  return (
+    <KnsSection title="Offene Räume des Vereins" hint="Der Raum ist nicht öffentlich: Nur Mitglieder dieses Vereins sehen ihn hier. Er bleibt sechs Stunden in der Liste.">
+      {rooms.length === 0 ? (
+        <KnsInfoRow label="Gerade ist kein Raum für den Verein offen." value="" />
+      ) : (
+        <KnsList>
+          {rooms.map((room) => (
+            <KnsListItem
+              key={room.code}
+              leading={<Avatar value={room.avatar} />}
+              title={`Raum von ${room.name}`}
+              trailing="Beitreten ›"
+              href={paths.room(room.code)}
+              actions={
+                room.mine || staff ? (
+                  <KnsButton variant="quiet" aria-label={`Raum von ${room.name} aus der Liste nehmen`} disabled={busy} onClick={() => void act('closeRoom', { room: room.code })}>
+                    ✕
+                  </KnsButton>
+                ) : undefined
+              }
+            />
+          ))}
+        </KnsList>
+      )}
+      <KnsActionRow
+        label="Raum für den Verein öffnen"
+        action="➕"
+        variant="primary"
+        disabled={busy}
+        onAction={() =>
+          void openOrgRoom(code).then((result) => {
+            if ('error' in result) return setProblem(result.error);
+            navigate(paths.room(result.room));
+          })
+        }
+      />
+      {problem && <KnsBanner tone="danger" onClose={() => setProblem(null)}>{problem}</KnsBanner>}
+    </KnsSection>
+  );
+}
+
 /** Noch kein Mitglied: Einladungscode eingeben. */
 function Redeem({ invite, busy, act }: { invite?: string; busy: boolean; act: Act }) {
   const [input, setInput] = useState(invite ?? '');
@@ -199,6 +245,7 @@ function Overview({ code, view, busy, act }: { code: string; view: OrgView; busy
           }
         />
       )}
+      {view.rooms && <OrgRooms code={code} view={view} busy={busy} act={act} />}
       <KnsSection title="Meine Rollen" hint={me.roles.includes('operator') || me.roles.includes('lead') ? 'Tipp: Sichere deinen Pass mit PIN oder Passkey, denn die Rolle hängt an ihm.' : undefined}>
         {me.roles.map((role) => (
           <KnsInfoRow key={role} label={ROLE_LABEL[role]} hint={ROLE_HELP[role]} value="" />

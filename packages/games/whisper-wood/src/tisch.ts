@@ -6,7 +6,7 @@
 import { moveButtons, routeActions, type PieceLook, type Route, type TableObject, type TableSpec, type Zone } from '@brett-und-blatt/engine';
 import { CASTLE, NODES } from './board';
 import { describeMove } from './describe';
-import { HIDDEN, ITEM_NAMES, type WoodMove, type WoodState } from './rules';
+import { HIDDEN, itemClue, itemLabel, type WoodMove, type WoodState } from './rules';
 
 const SEAT: PieceLook['color'][] = ['red', 'blue', 'yellow', 'green', 'purple', 'orange'];
 const S = 0.0005;
@@ -21,11 +21,11 @@ export function table(view: WoodState, moves: readonly WoodMove[], seat: number 
     const node = nodeOfTree(tree);
     if (node < 0) return;
     const known = item ?? view.known[seat ?? 0]?.[tree] ?? null;
-    objects.push({ kind: 'tile', id: `baum-${tree}-${view.found[tree] ? 'g' : 'v'}`, spot: { zone: 'wald', at: node }, label: known ? ITEM_NAMES[known] : '🌳', background: view.found[tree] ? '#d8e8c0' : '#9fc07a', color: '#1d1510' });
+    objects.push({ kind: 'tile', id: `baum-${tree}-${view.found[tree] ? 'g' : 'v'}`, spot: { zone: 'wald', at: node }, label: known ? itemLabel(view, known) : '🌳', background: view.found[tree] ? '#d8e8c0' : '#9fc07a', color: '#1d1510' });
   });
   view.pos.forEach((node, s) => objects.push({ id: `hase-${s}`, shape: 'peg', color: SEAT[s % SEAT.length]!, spot: { zone: 'wald', at: node } }));
   const wish = view.wishes[0];
-  zones.push({ kind: 'sign', id: 'wunsch', lines: [wish && wish !== HIDDEN ? `Gesucht: ${ITEM_NAMES[wish]}` : 'Wunschkarte', view.dice ? `Würfel: ${view.dice.join(' und ')}` : ''].filter(Boolean), at: [0, -0.46] });
+  zones.push({ kind: 'sign', id: 'wunsch', lines: [wish && wish !== HIDDEN ? `Gesucht: ${itemClue(view, wish)}` : 'Wunschkarte', view.dice ? `Würfel: ${view.dice.join(' und ')}` : ''].filter(Boolean), at: [0, -0.46] });
   const routes: Route[] = [];
   const target = (m: WoodMove): number | null => (m.type === 'step' ? m.to : m.type === 'guess' ? nodeOfTree(m.tree) : m.type === 'magic' ? (m.kind === 'castle' ? CASTLE : m.kind === 'tree' ? nodeOfTree(m.tree) : null) : null);
   moves.forEach((m, i) => {

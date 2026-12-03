@@ -2,14 +2,20 @@ import type { GameModule } from '@brett-und-blatt/engine';
 import { scrabbleBot } from './bots';
 import { meta } from './meta';
 import {
+  SCRABBLE_LEARN_KINDS,
+  SCRABBLE_LEARN_MIN,
+  SCRABBLE_OWN_BONUS,
   applyMove,
   currentPlayers,
   evaluate,
   isLegal,
+  learnOption,
+  learningReport,
   legalMoves,
   playerView,
   result,
   sampleHidden,
+  scrabbleWordsFromLearn,
   setup,
   type ScrabbleMove,
   type ScrabbleState,
@@ -17,7 +23,16 @@ import {
 import { describeMove } from './describe';
 
 export type { BoardCell, LastMove, PlacedTile, ScrabbleMove, ScrabbleState } from './rules';
-export { checkPlay, EXCHANGE_MIN_BAG } from './rules';
+export {
+  checkPlay,
+  EXCHANGE_MIN_BAG,
+  learnOption,
+  learningReport,
+  SCRABBLE_LEARN_KINDS,
+  SCRABBLE_LEARN_MIN,
+  SCRABBLE_OWN_BONUS,
+  scrabbleWordsFromLearn,
+} from './rules';
 export { scrabbleBot } from './bots';
 export { isValidWord } from './dict';
 
@@ -52,6 +67,7 @@ export const gameModule: GameModule<ScrabbleState, ScrabbleMove> = {
       ],
       default: 'vote',
     },
+    learnOption,
   ],
   timePresets: {
     relaxed: { kind: 'none' },
