@@ -1,12 +1,53 @@
 import { describe, expect, it, test } from 'vitest';
-import { Rng, computeBotMove } from '@brett-und-blatt/engine';
-import { gameContractChecks } from '@brett-und-blatt/engine/testing';
+import { Rng, computeBotMove, resolveOptions } from '@brett-und-blatt/engine';
+import { gameContractChecks, sampleLearnOptions } from '@brett-und-blatt/engine/testing';
 import { gameModule } from '../src';
-import { FRACTION_GROUPS, ORDERS, buildCards, deckSize, mathNotations, mathValue, setSize, shared, symbolText, SYMBOL_SETS } from '../src/deck';
-import { DUEL_MS, applyMove, currentPlayers, isLegal, legalMoves, playerView, result, sampleHidden, setup, systemDelayMs, type SymbolMatchMove, type SymbolMatchState } from '../src/rules';
+import { FRACTION_GROUPS, ORDERS, faceOf, buildCards, deckSize, mathNotations, mathValue, setSize, shared, symbolText, SYMBOL_SETS } from '../src/deck';
+import { DUEL_MS, learningReport, applyMove, currentPlayers, isLegal, legalMoves, playerView, result, sampleHidden, setup, systemDelayMs, type SymbolMatchMove, type SymbolMatchState } from '../src/rules';
 
 describe('symbol-match: allgemeine Prüfungen', () => {
-  for (const check of gameContractChecks(gameModule)) test(check.name, check.run, 120_000);
+  for (const check of gameContractChecks(gameModule, { extraOptionSets: [sampleLearnOptions('pair', 13), sampleLearnOptions('pair', 31, { mode: 'gift', order: '7' })] })) test(check.name, check.run, 120_000);
+});
+
+describe('symbol-match: Lernstoff', () => {
+  const opts = (count: number, extra = {}) => resolveOptions(gameModule, sampleLearnOptions('pair', count, extra));
+  it('passt die Kartengröße an die Zahl der Paare an', () => {
+    expect(gameModule.setup(2, opts(13, { order: '7' }), 's').options.order).toBe(3);
+    expect(gameModule.setup(2, opts(31, { order: '7' }), 's').options.order).toBe(5);
+    expect(gameModule.setup(2, opts(60, { order: '7' }), 's').options.order).toBe(7);
+    expect(gameModule.setup(2, opts(60, { order: '3' }), 's').options.order).toBe(3);
+    expect(gameModule.setup(2, resolveOptions(gameModule, {}), 's').learn).toBeUndefined();
+  });
+
+  it('zu wenige Paare: die Option wird abgelehnt', () => {
+    expect(resolveOptions(gameModule, sampleLearnOptions('pair', 12)).lern).toBe('');
+    expect(gameModule.setup(2, resolveOptions(gameModule, sampleLearnOptions('pair', 12)), 's').learn).toBeUndefined();
+  });
+
+  it('Sicht zeigt nur die Paare der offenen Karten und meldet Funde und Fehlgriffe', () => {
+    let state = gameModule.setup(2, opts(13), 'lern');
+    const view = gameModule.playerView(state, 0);
+    const cards = buildCards(3);
+    const open = new Set([...cards[state.center!]!, ...cards[state.stacks[0]![0]!]!, ...cards[state.stacks[1]![0]!]!]);
+    view.learn!.texts.forEach((t, symbol) => expect(t === null).toBe(!open.has(symbol)));
+    expect(JSON.stringify(view)).not.toContain('"rows"');
+    const right = legalMoves(state, 0)[0] as Extract<SymbolMatchMove, { type: 'claim' }>;
+    const wrongSymbol = (right.symbol + 1) % 13;
+    state = applyMove(state, 1, { ...right, target: 1, top: state.stacks[1]![0]!, symbol: wrongSymbol }).state;
+    state = applyMove(state, 0, right).state;
+    expect(learningReport(state, 0)).toEqual([{ row: state.learn!.rows[right.symbol]!, sure: true }]);
+    expect(learningReport(state, 1)).toHaveLength(1);
+    expect(learningReport(state, 1)[0]!.sure).toBe(false);
+  });
+
+  it('beide Seiten eines Paares liegen auf den Karten durch das Symbol abwechselnd', () => {
+    for (const order of ORDERS) {
+      for (let s = 0; s < deckSize(order); s++) {
+        const faces = buildCards(order).flatMap((c, i) => (c.includes(s) ? [faceOf(order, i, s)] : []));
+        expect(Math.abs(faces.filter((f) => f === 0).length - faces.filter((f) => f === 1).length)).toBeLessThanOrEqual(1);
+      }
+    }
+  });
 });
 
 describe('symbol-match: Kartensatz', () => {

@@ -305,10 +305,16 @@ Zuständig für die Rechte ist die Rolle „Lehrkraft“ (#741). Lernen selbst s
 - Bots würfeln mit `quizBot`, ob sie die Antwort wissen. Ein Client könnte diesen Zug auch selbst schicken; er umgeht damit die Frage, erfährt aber keine Lösung.
 - Die übrigen 13 Spiele der Stufe H folgen.
 
-**H7 B-Varianten – Wortspiele und Umfragen (#797, #1138, 3.12.2026):**
+**H7 Lern-Varianten mit eigenen Regeln (#1139, Teil Claude, 3.12.2026):**
+- Lern-Domino (`dominoes`), Fix gefunden! mit Begriffen (`symbol-match`) und Enten-Rallye mit Fragen (`duck-rally`) nehmen die Option `lern` an; Einzelheiten und Dateien in `docs/CHRONIK.md`.
+- Mindestmengen: 7 Paare (Domino), 13 Paare (Fix gefunden!), 8 Fragen (Enten-Rallye). Darunter läuft das gewöhnliche Spiel.
+- Fix gefunden!: Mehr als zwei Karten teilen ein Symbol, daher stehen A und B nur bei etwa 57–67 % der Kartenpaare auf verschiedenen Karten.
+- Bots der Enten-Rallye würfeln wie die Quiz-Hülle über den Zug `quizBot`, ob sie die Antwort wissen.
+- Die Druckvorlage des Lern-Dominos folgt mit H8 (#798).
+
+**H7 B-Varianten – Wortspiele und Umfragen (#797, #1138, Teil Gemini, 3.12.2026):**
 - Wort-Salat (`word-salad`, `term`/`cloze`/`pair`, min 5): Stammwörter ≥ 7 Buchstaben aus `learnWords`, Stammwort selbst zählt immer, Lernstand am Rundenende.
 - Kategorien-Sprint (`category-sprint`, `term`/`pair`, min 3): Kategorien aus dem Stoff, freie Eingaben wie bisher, Stoffwörter gelten direkt und geben +5 Bonus, Lernstand je gefundenem Stoffwort.
 - Wortgitter (`scrabble`, `term`/`cloze`/`pair`, min 5): Fachwortschatz aus `learnWords` als Zusatzwörterbuch (gültig auch bei strenger Wortliste, +5 Bonus je Stoffwort), Lernstand je gelegtem Stoffwort.
 - Flüsterwald (`whisper-wood`, `term`/`pair`, min 13): 13 verlorene Dinge aus dem Stoff (Begriff/Seite B bzw. Emoji auf dem Baumplättchen, Erklärung/Seite A auf der Wunschkarte am Schloss), ungesehene Dinge in `playerView` verborgen, Lernstand je Meldung.
 - Mehrheitsfrage (`majority`, `poll`, min 5): eigene Umfragen der Lehrkraft ohne Lernstand.
-- Offen in H7 (#1139): Lern-Domino, Fix gefunden! mit Begriffen, Enten-Rallye mit Fragen.

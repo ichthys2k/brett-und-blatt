@@ -4,6 +4,7 @@ import { currentCrest, hasCrest } from './crestStore';
 import { GAME_SERVER } from './server';
 import { markOrgApplied } from './orgNotice';
 import { storage } from './storage';
+import { createRoom } from './online';
 import { requestPassSync } from '@brett-und-blatt/ui/sync';
 
 /*
@@ -116,4 +117,31 @@ export async function orgAct(code: string, action: string, extra: Record<string,
   } catch {
     return { ok: false, status: 0, error: 'Keine Verbindung zum Spieleserver.' };
   }
+}
+
+/**
+ * Öffnet einen Raum für einen Verein (#756): ein nicht öffentlicher Raum, dessen Code nur die Mitglieder auf der Vereinsseite sehen.
+ * Gibt den Raumcode zurück oder eine Fehlermeldung.
+ */
+export async function openOrgRoom(code: string): Promise<{ room: string; warning?: string } | { error: string }> {
+  let room: string;
+  try {
+    room = await createRoom({ isPublic: false });
+  } catch {
+    return { error: 'Der Raum ließ sich nicht öffnen. Bitte später noch einmal versuchen.' };
+  }
+  const reply = await orgAct(code, 'announceRoom', { room });
+  // Auch wenn die Meldung scheitert, ist der Raum offen – die Person kann ihn trotzdem betreten und den Code weitergeben.
+  return reply.ok ? { room } : { room, warning: `Der Raum ist offen, steht aber nicht in der Liste des Vereins: ${reply.error}` };
+}
+
+/** Die Vereine dieses Geräts (Merkliste, #756), in denen es Mitglied ist, mit ihrem Namen; Schulen und Fremdes fallen weg. */
+export async function loadMyClubs(): Promise<{ code: string; name: string }[]> {
+  const found = await Promise.all(
+    loadOrgs().map(async (o) => {
+      const reply = await orgAct(o.code, 'view');
+      return reply.ok && reply.view.kind === 'verein' && reply.view.status === 'active' && reply.view.me ? { code: o.code, name: reply.view.name } : null;
+    }),
+  );
+  return found.filter((c): c is { code: string; name: string } => c !== null);
 }
