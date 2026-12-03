@@ -84,6 +84,176 @@ Gelten für jedes Themen-Issue. Vorbild sind die bestehenden Pakete unter `conte
 
 **Urheberrecht:** eigene Worte, keine Aufgaben, Merkkästen oder Bilder aus Schulbüchern. Lizenz CC BY-SA 4.0.
 
-## 4. Issues
+## 4. Issues (angelegt am 3.12.2026)
 
-Vorhaben und Klassen-Vorhaben: siehe Abschnitt 5 (nach dem Anlegen eingetragen).
+- Vorhaben #1188
+- Gerüst #1189 (zuerst), Bilder in Aufgabenvorlagen #1190
+
+**Klasse 1 (Grundschule)** – #1191
+
+- #1201 Zahlen bis 10 – zählen, Anzahlen erfassen, Ziffern
+- #1202 Zahlen bis 10 vergleichen und ordnen
+- #1203 Zerlegen bis 10 (Teile-Ganzes)
+- #1204 Addieren bis 10
+- #1205 Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien
+- #1206 Zahlenraum bis 20 – Zehner und Einer, Zahlenstrahl
+- #1207 Verdoppeln und Halbieren, gerade und ungerade Zahlen
+- #1208 Rechnen bis 20 ohne Zehnerübergang, operative Übungen
+- #1209 Addition mit Zehnerübergang
+- #1210 Subtraktion mit Zehnerübergang
+- #1211 Rechengeschichten, Gleichungen und Ungleichungen
+- #1212 Kombinieren (erste Kombinatorik)
+- #1213 Lage, Formen und Muster
+- #1214 Geld bis 20 €
+- #1215 Zeit, Daten und Zufall im Alltag
+
+**Klasse 2 (Grundschule)** – #1192
+
+- #1216 Zahlen bis 100 – Bündeln, Zehner und Einer, Zahlwörter
+- #1217 Orientierung im Hunderterraum
+- #1218 Addieren und Subtrahieren ohne Zehnerübergang (bis 100)
+- #1219 Addition mit Zehnerübergang bis 100, Rechenwege
+- #1220 Subtraktion mit Zehnerübergang bis 100, Ergänzen
+- #1221 Operative Formate und Gleichheit
+- #1222 Multiplikation verstehen, Kernaufgaben
+- #1223 Einmaleins – Reihen ableiten und automatisieren
+- #1224 Division – Aufteilen und Verteilen, Division mit Rest
+- #1225 Geld bis 100 €
+- #1226 Längen – Meter und Zentimeter
+- #1227 Uhrzeit, Zeitspannen und Kalender
+- #1228 Körper, Würfelgebäude, Baupläne, Ansichten
+- #1229 Symmetrie und Flächen auslegen
+- #1230 Daten, Zufall und Kombinatorik
+
+**Klasse 3 (Grundschule)** – #1193
+
+- #1231 Einmaleins sichern, Division mit Rest
+- #1232 Zahlen bis 1000 – Stellenwerte und Darstellungen
+- #1233 Orientierung bis 1000, Runden
+- #1234 Kopf- und halbschriftliches Addieren und Subtrahieren bis 1000
+- #1235 Schriftliche Addition
+- #1236 Schriftliche Subtraktion
+- #1237 Multiplikation und Division mit Zehnerzahlen, Vielfache und Teiler
+- #1238 Halbschriftliche Multiplikation und Division
+- #1239 Geld und Längen – Kommaschreibweise, km–m–cm–mm
+- #1240 Gewichte und Rauminhalte
+- #1241 Zeit – Stunden, Minuten, Sekunden, Zeitspannen
+- #1242 Ebene Figuren – Rechteck und Quadrat, parallel und senkrecht, Symmetrie
+- #1243 Körper, Würfelnetze, Würfelbauten
+- #1244 Sachrechnen, Daten, Kombinatorik und Zufall
+
+**Klasse 4 (Grundschule)** – #1194
+
+- #1245 Zahlen bis 1.000.000 – Stellenwertsystem
+- #1246 Orientierung, Runden und Überschlagen im großen Zahlenraum
+- #1247 Kopfrechnen, Rechengesetze und Terme
+- #1248 Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich)
+- #1249 Schriftliche Multiplikation
+- #1250 Schriftliche Division
+- #1251 Teilbarkeit, Zahlenmuster, Knobeln
+- #1252 Größen umwandeln, Kommaschreibweise, Brüche bei Größen
+- #1253 Zeit – Zeitpunkte, Zeitspannen, Fahrpläne, Kalender
+- #1254 Sachrechnen – funktionale und proportionale Zusammenhänge
+- #1255 Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern
+- #1256 Körper, Quadernetze, Ansichten, Rauminhalt
+- #1257 Orientierung im Raum – Pläne, Karten, Wege, Symmetrie und Muster
+- #1258 Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik
+
+**Klasse 5 (Haupt-/Realschule, G/M)** – #1195
+
+- #1259 Daten erheben und in Diagrammen darstellen
+- #1260 Natürliche Zahlen – Stellenwerte, große Zahlen, Zahlenstrahl, Runden
+- #1261 Addieren und Subtrahieren natürlicher Zahlen
+- #1262 Multiplizieren und Dividieren natürlicher Zahlen
+- #1263 Rechenregeln, Rechengesetze, Zahlterme und Potenzen
+- #1264 Teiler, Vielfache, Teilbarkeitsregeln, Primzahlen
+- #1265 Größen – Geld, Zeit, Masse, Länge – Einheiten und Umrechnen
+- #1266 Maßstab
+- #1267 Geometrische Grundbegriffe – Strecke, Gerade, senkrecht, parallel, Abstand, Koordinatensystem
+- #1268 Achsensymmetrie und Vierecke (Punktsymmetrie M/E)
+- #1269 Kreis und Winkel
+- #1270 Flächeninhalt und Umfang von Rechteck und Quadrat, Flächeneinheiten
+- #1271 Brüche – Anteile darstellen und Bruchteile von Größen (Einstieg)
+- #1272 Dezimalschreibweise (Einstieg) und Quader/Würfel
+
+**Klasse 6 (Haupt-/Realschule, G/M)** – #1196
+
+- #1273 Brüche erweitern, kürzen, vergleichen und ordnen
+- #1274 Brüche addieren und subtrahieren
+- #1275 Brüche multiplizieren und dividieren
+- #1276 Dezimalzahlen – Stellenwert, Vergleichen, Runden, Umwandeln (mit Prozentschreibweise)
+- #1277 Rechnen mit Dezimalzahlen
+- #1278 Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze
+- #1279 Terme aufstellen und einfache Gleichungen lösen (Vorstufe zur Algebra)
+- #1280 Körper – Netze, Schrägbilder, Ansichten
+- #1281 Volumen und Oberfläche von Quader und Würfel
+- #1282 Zuordnungen und Dreisatz (proportional; antiproportional nur E)
+- #1283 Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm
+- #1284 Negative Zahlen – Zahlengerade, Ordnen, Koordinatensystem
+
+**Klasse 7 (Haupt-/Realschule, G/M)** – #1197
+
+- #1285 Rationale Zahlen addieren und subtrahieren
+- #1286 Rationale Zahlen multiplizieren und dividieren, Terme mit rationalen Zahlen
+- #1287 Zuordnungen – proportional und antiproportional, Dreisatz
+- #1288 Prozentrechnung – Grundwert, Prozentwert, Prozentsatz
+- #1289 Prozentuale Veränderung – Rabatt, Erhöhung, Mehrwertsteuer
+- #1290 Zinsrechnung
+- #1291 Terme mit Variablen – aufstellen, berechnen, Zahlenfolgen
+- #1292 Terme umformen – zusammenfassen, ausmultiplizieren, ausklammern
+- #1293 Lineare Gleichungen lösen und Sachaufgaben
+- #1294 Winkel an Geradenkreuzungen, Winkelsumme im Dreieck, Basiswinkel
+- #1295 Dreiecke – Arten, Kongruenz, Konstruktionen
+- #1296 Besondere Linien im Dreieck, Ortslinien; Flächeninhalt und Umfang des Dreiecks
+- #1297 Daten – Mittelwert und Median, Diagramme bewerten
+
+**Klasse 5 (Gymnasium)** – #1198
+
+- #1298 Daten erheben, darstellen und ablesen
+- #1299 Natürliche Zahlen und Stellenwertsysteme
+- #1300 Rechnen mit natürlichen Zahlen
+- #1301 Terme, Rechengesetze und Potenzen
+- #1302 Teilbarkeit und Primzahlen
+- #1303 Geometrische Grundbegriffe und Koordinatensystem
+- #1304 Achsen- und Punktsymmetrie
+- #1305 Vierecke und Kreise
+- #1306 Körper, Netze und Schrägbilder
+- #1307 Größen, Einheiten und Maßstab
+- #1308 Flächeninhalt und Umfang
+- #1309 Quader – Volumen und Oberfläche
+- #1310 Negative Zahlen am Zahlenstrahl
+- #1311 Rechnen mit ganzen Zahlen
+
+**Klasse 6 (Gymnasium)** – #1199
+
+- #1312 Bruchzahlen – Anteile darstellen und deuten
+- #1313 Erweitern, Kürzen, Vergleichen – Brüche auf der Zahlengeraden
+- #1314 Dezimalzahlen und Prozent als Schreibweise
+- #1315 Brüche addieren und subtrahieren
+- #1316 Dezimalzahlen addieren und subtrahieren, runden und überschlagen
+- #1317 Brüche multiplizieren und dividieren
+- #1318 Dezimalzahlen multiplizieren und dividieren
+- #1319 Rationale Zahlen gemischt – Terme und Rechenvorteile
+- #1320 Winkel
+- #1321 Flächeninhalt von Parallelogramm, Dreieck und Trapez
+- #1322 Kreis – Umfang, Flächeninhalt und die Zahl π
+- #1323 Proportionale und antiproportionale Zuordnungen, Dreisatz
+- #1324 Prozente, relative Häufigkeiten und Diagramme
+- #1325 Kenngrößen von Daten – Mittelwert, Median, Spannweite
+
+**Klasse 7 (Gymnasium)** – #1200
+
+- #1326 Zahlterme mit rationalen Zahlen
+- #1327 Terme mit Variablen aufstellen und berechnen
+- #1328 Terme umformen – zusammenfassen, ausmultiplizieren, ausklammern
+- #1329 Proportionale und antiproportionale Zusammenhänge vertieft
+- #1330 Konstruieren mit Zirkel und Lineal – Ortslinien und Tangenten
+- #1331 Dreiecke konstruieren und Kongruenz
+- #1332 Lineare Gleichungen
+- #1333 Winkel an Geradenkreuzungen und Parallelen
+- #1334 Winkelsumme und gleichschenklige Dreiecke – Beweisen
+- #1335 Satz des Thales, Umkreis und Inkreis
+- #1336 Prozentrechnung
+- #1337 Zinsen, Zinseszins, Kredit und Tilgung
+- #1338 Daten auswerten und Zufallsexperimente
+- #1339 Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis
