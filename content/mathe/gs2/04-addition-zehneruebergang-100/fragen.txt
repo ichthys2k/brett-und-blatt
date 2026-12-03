@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quizfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Richtig	Falsch 1	Falsch 2	Falsch 3	Erklärung	Quelle	Bild	Stufe	Schwierigkeit	Kategorie	Tags
+#guid column:1
+#deck column:2
+#tags column:14
+#bub paket:{"id":"gs2-04-fragen","name":"Mathe Klasse 2 – Addition mit Zehnerübergang bis 100, Rechenwege (Quizfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1219) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-04:f-uebergang-erkennen	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	Welche dieser Plusaufgaben hat einen Zehnerübergang?	47 + 26	42 + 25	31 + 48	50 + 34	Nur bei 47 + 26 ergeben die Einer 7 + 6 = 13, also mehr als 9.			1		Addition bis 100	fach::mathe klasse::2
+bub:mathe:gs2-04:f-schrittweise-weg	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	Wie rechnet man 38 + 25 schrittweise?	38 + 20 + 5	30 + 20 + 8	38 + 30 − 5	38 + 5 + 30	Die erste Zahl 38 bleibt stehen, erst +20, dann +5.			2		Addition bis 100	fach::mathe klasse::2
+bub:mathe:gs2-04:f-stellenweise-fehler	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	Welcher Fehler steckt in: 40 + 20 = 60, 7 + 8 = 15 → 615?	60 und 15 wurden nebeneinander gesetzt statt addiert.	7 + 8 ergibt beim Addieren nicht 15, sondern 14.	40 + 20 darf man nicht am Anfang zusammenrechnen.	Man hätte erst 7 + 8 und dann 40 + 20 rechnen müssen.	60 + 15 sind 75; die beiden Teilergebnisse müssen addiert werden.			4		Addition bis 100	fach::mathe klasse::2
+bub:mathe:gs2-04:f-uebertrag-vergessen	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	Was ergibt 47 + 28?	75	65	74	615	47 + 20 = 67, und 67 + 8 = 75.			2		Addition bis 100	fach::mathe klasse::2
+bub:mathe:gs2-04:f-hilfsaufgabe-wahl	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	Welche Hilfsaufgabe passt am besten zu 56 + 19?	56 + 20 − 1	56 + 20 + 1	56 + 10 − 9	60 + 19 − 4	19 liegt genau 1 unter 20: erst +20, dann −1.			3		Addition bis 100	fach::mathe klasse::2
+bub:mathe:gs2-04:f-hilfsaufgabe-28	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	Du rechnest 35 + 28 mit 35 + 30. Was fehlt am Schluss noch?	2 abziehen	2 dazuzählen	8 abziehen	8 dazuzählen	30 ist um 2 größer als 28, also musst du 2 wieder abziehen.			3		Addition bis 100	fach::mathe klasse::2
+bub:mathe:gs2-04:f-verdoppeln	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	Wie hilft dir Verdoppeln bei 26 + 27?	26 + 26 + 1	26 + 26 − 1	20 + 20 + 7	27 + 27 + 1	27 ist um 1 größer als 26: erst 26 + 26 = 52, dann +1 = 53.			3		Addition bis 100	fach::mathe klasse::2
+bub:mathe:gs2-04:f-abschaetzen	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	Ist das Ergebnis von 48 + 25 größer als 70?	Ja, denn 40 + 20 = 60 und 8 + 5 = 13.	Nein, denn 40 + 20 ergibt erst 60.	Nein, das Ergebnis ist genau 63.	Ja, denn 40 + 20 ist schon 70.	60 + 13 = 73, und 73 ist größer als 70.			4		Addition bis 100	fach::mathe klasse::2
+bub:mathe:gs2-04:f-erst-zum-zehner	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	Wie zerlegst du die 7 bei 36 + 7 bis zum nächsten Zehner?	36 + 4 + 3	36 + 6 + 1	36 + 3 + 4	36 + 5 + 2	Von 36 bis 40 fehlen 4; von 7 bleiben dann noch 3 übrig.			2		Addition bis 100	fach::mathe klasse::2
+bub:mathe:gs2-04:f-rechenstrich-hilfs	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	Wie hüpfst du bei 34 + 19 mit der Hilfsaufgabe am Rechenstrich?	Erst +20 bis 54, dann −1 bis 53.	Erst +10 bis 44, dann +1 bis 45.	Erst +20 bis 54, dann +1 bis 55.	Erst −1 bis 33, dann +10 bis 43.	+20 minus 1 ist zusammen genauso viel wie +19.			4		Addition bis 100	fach::mathe klasse::2
+bub:mathe:gs2-04:f-zehner-plus-einer	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	Was ergibt 68 + 7?	75	65	74	85	68 + 2 = 70, und 70 + 5 = 75.			2		Addition bis 100	fach::mathe klasse::2
+bub:mathe:gs2-04:f-sachaufgabe	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	Leo hat 37 Murmeln und gewinnt 28 dazu. Wie viele hat er jetzt?	65	55	64	75	37 + 20 = 57, und 57 + 8 = 65.			3		Addition bis 100	fach::mathe klasse::2

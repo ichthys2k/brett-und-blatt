@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs2-04-paare","name":"Mathe Klasse 2 – Addition mit Zehnerübergang bis 100, Rechenwege (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1219) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-04:p-38-plus-7	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	38 + 7	45	fach::mathe klasse::2
+bub:mathe:gs2-04:p-64-plus-9	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	64 + 9	73	fach::mathe klasse::2
+bub:mathe:gs2-04:p-47-plus-28	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	47 + 28	75	fach::mathe klasse::2
+bub:mathe:gs2-04:p-36-plus-29	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	36 + 29	65	fach::mathe klasse::2
+bub:mathe:gs2-04:p-54-plus-38	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	54 + 38	92	fach::mathe klasse::2
+bub:mathe:gs2-04:p-25-plus-26	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	25 + 26	51	fach::mathe klasse::2
+bub:mathe:gs2-04:p-hilf-29	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	47 + 29	47 + 30 − 1	fach::mathe klasse::2
+bub:mathe:gs2-04:p-hilf-18	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	35 + 18	35 + 20 − 2	fach::mathe klasse::2
+bub:mathe:gs2-04:p-schritt-27	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	56 + 27	56 + 20 + 7	fach::mathe klasse::2
+bub:mathe:gs2-04:p-stellen-75	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	40 + 20 und 7 + 8	60 + 15 = 75	fach::mathe klasse::2
+bub:mathe:gs2-04:p-78-plus-15	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	78 + 15	93	fach::mathe klasse::2
+bub:mathe:gs2-04:p-19-plus-46	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	19 + 46	65	fach::mathe klasse::2
