@@ -85,7 +85,7 @@ export function RecordScanner({ track }: { track: string | null }) {
     return (
       <main className="pjs-page">
         <h1 className="pjs-title">💿 Plattenjahr</h1>
-        <p className="pjs-text">Dieses Gerät ist noch nicht mit Spotify verbunden. Richte es einmal in Plattenjahr ein: „Lokale Partie erstellen“ → „Musik von Spotify“ → Client ID und Anmelden, dann unter „Wiedergabe“ ein Gerät wählen.</p>
+        <p className="pjs-text">Dieses Gerät ist noch nicht mit Spotify verbunden. Richte es einmal in Plattenjahr ein: „Lokale Partie einstellen“ → „Musik von Spotify“ → Client ID und Anmelden, dann unter „Wiedergabe“ ein Gerät wählen.</p>
         <a className="kns-button kns-button-primary" href={paths.setup('record-year')}>
           Zur Einrichtung
         </a>

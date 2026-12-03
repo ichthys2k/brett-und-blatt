@@ -1,5 +1,6 @@
 import { CREST_LABELS, CREST_MEDALLION_FILL, CREST_MEDALLION_LINE, CREST_PALETTE, type CrestSpec } from '@brett-und-blatt/engine';
 import { useId } from 'react';
+import { frameImageOf, frameScale, isAvatarFrame } from '../avatarRenderer';
 
 /*
  * Das Wappen eines Passes als SVG (Vorhaben #135, Schritt #147). Die Beschreibung (`CrestSpec`) kommt aus der Engine und
@@ -38,9 +39,11 @@ export interface PlayerCrestProps {
   portraitEmoji?: string;
   /** Uhr als Ring um das Medaillon: Anteil 0–1 und Ton wie bei `ClockRing`; ohne Angabe kein Zeitbalken. */
   ring?: { fraction: number; tone: 'idle' | 'ok' | 'warning' | 'danger' };
+  /** Kennung eines Avatar-Rahmens (#598); wird um das Medaillon gezeichnet und ragt über den Schild hinaus. */
+  frame?: string;
 }
 
-export function PlayerCrest({ spec, size = 64, label, className, portrait, portraitEmoji, ring }: PlayerCrestProps) {
+export function PlayerCrest({ spec, size = 64, label, className, portrait, portraitEmoji, ring, frame }: PlayerCrestProps) {
   const id = useId().replace(/:/g, '');
   const small = size < CREST_ORNAMENT_MIN_SIZE;
   const palette = CREST_PALETTE[spec.colors] ?? CREST_PALETTE['rot-gold']!;
@@ -56,7 +59,7 @@ export function PlayerCrest({ spec, size = 64, label, className, portrait, portr
   const stroke = small ? 5 : size < 100 ? 3.5 : 3;
   const text = `${label ?? 'Wappen'}: ${spec.animal}, ${CREST_LABELS.colors[spec.colors]}, ${CREST_LABELS.division[spec.division]}${ornaments.length > 0 ? `, ${ornaments.map((item) => CREST_LABELS.ornament[item]).join(', ')}` : ''}`;
   return (
-    <svg viewBox={viewBox} width={size} height={height} className={className} role="img" aria-label={text} style={{ flex: 'none' }}>
+    <svg viewBox={viewBox} width={size} height={height} className={className} role="img" aria-label={text} style={{ flex: 'none', overflow: frameImageOf(frame) ? 'visible' : undefined }}>
       <defs>
         <clipPath id={`crest-${id}`}>
           <path d={path} />
@@ -78,7 +81,7 @@ export function PlayerCrest({ spec, size = 64, label, className, portrait, portr
       )}
       {has('krone') && <path d="M30 26 L33 8 L42 18 L50 4 L58 18 L67 8 L70 26 Z" fill="#E0A800" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" />}
       {portrait !== undefined ? (
-        <Medallion id={id} y={PORTRAIT_MEDALLION[spec.shield].y} r={PORTRAIT_MEDALLION[spec.shield].r} portrait={portrait} emoji={portraitEmoji ?? spec.animal} ring={ring} />
+        <Medallion id={id} y={PORTRAIT_MEDALLION[spec.shield].y} r={PORTRAIT_MEDALLION[spec.shield].r} portrait={portrait} emoji={portraitEmoji ?? spec.animal} ring={ring} frame={frame} />
       ) : (
         <>
           <circle cx="50" cy={y} r={small ? 26 : 20} fill={CREST_MEDALLION_FILL} stroke={CREST_MEDALLION_LINE} strokeWidth={small ? 4 : 2} />
@@ -96,7 +99,8 @@ export function PlayerCrest({ spec, size = 64, label, className, portrait, portr
 const RING_TONE_VAR = { idle: 'var(--color-accent)', ok: 'var(--color-accent)', warning: 'var(--color-warning)', danger: 'var(--color-danger)' } as const;
 
 /** Medaillon mit Porträt (Bild und Emoji; CSS schaltet um) und optional dem Zeitbalken als Rand. */
-function Medallion({ id, y, r, portrait, emoji, ring }: { id: string; y: number; r: number; portrait: string; emoji: string; ring: PlayerCrestProps['ring'] }) {
+function Medallion({ id, y, r, portrait, emoji, ring, frame }: { id: string; y: number; r: number; portrait: string; emoji: string; ring: PlayerCrestProps['ring']; frame?: string }) {
+  const frameUrl = frameImageOf(frame);
   const band = ring ? 4 : 2;
   const inner = r - band;
   const ringRadius = r - band / 2;
@@ -135,6 +139,9 @@ function Medallion({ id, y, r, portrait, emoji, ring }: { id: string; y: number;
       ) : (
         <circle cx="50" cy={y} r={r - 1} fill="none" stroke={CREST_MEDALLION_LINE} strokeWidth="2" />
       )}
+      {frameUrl && isAvatarFrame(frame) ? (
+        <image className="bub-crest-frame" href={frameUrl} x={50 - inner * frameScale(frame)} y={y - inner * frameScale(frame)} width={2 * inner * frameScale(frame)} height={2 * inner * frameScale(frame)} aria-hidden="true" />
+      ) : null}
     </g>
   );
 }

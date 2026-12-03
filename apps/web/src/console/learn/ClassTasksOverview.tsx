@@ -1,10 +1,9 @@
-import type { ClassTask } from '@brett-und-blatt/online';
-import { KnsInfoRow, KnsList, KnsListItem, KnsSection } from '@brett-und-blatt/ui';
+import type { ClassPack, ClassTask } from '@brett-und-blatt/online';
+import { KnsBanner, KnsList, KnsListItem, KnsSection } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { classAct, loadClasses } from '../../lib/classes';
-import { classTaskText } from '../../lib/classTasks';
+import { classTaskText, startClassTask } from '../../lib/classTasks';
 import { gameInfos } from '../../lib/modules';
-import { navigate, paths } from '../../lib/router';
 
 /*
  * Aufgaben aller eigenen Klassen (#798, H8) für „Heute“ und „Klasse“ im Lernen-Hub. Holt die Ansicht jeder bekannten Klasse vom Server;
@@ -15,11 +14,12 @@ interface Entry {
   code: string;
   className: string;
   task: ClassTask;
-  pack: string;
+  pack: ClassPack | undefined;
 }
 
 export function ClassTasksOverview() {
   const [entries, setEntries] = useState<Entry[] | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
     const classes = loadClasses();
@@ -28,7 +28,7 @@ export function ClassTasksOverview() {
       const now = Date.now();
       setEntries(
         replies
-          .flatMap((reply, index): Entry[] => (reply.ok ? reply.view.tasks.filter((task) => task.due > now).map((task) => ({ code: classes[index]!.code, className: reply.view.name, task, pack: reply.view.packs.find((p) => p.id === task.pack)?.name ?? 'Paket' })) : []))
+          .flatMap((reply, index): Entry[] => (reply.ok ? reply.view.tasks.filter((task) => task.due > now).map((task) => ({ code: classes[index]!.code, className: reply.view.name, task, pack: reply.view.packs.find((p) => p.id === task.pack) })) : []))
           .sort((a, b) => a.task.due - b.task.due),
       );
     });
@@ -45,14 +45,14 @@ export function ClassTasksOverview() {
           <KnsListItem
             key={`${code}:${task.id}`}
             leading="📌"
-            title={`${gameInfos.find((g) => g.id === task.game)?.name ?? task.game} mit „${pack}“`}
+            title={`${gameInfos.find((g) => g.id === task.game)?.name ?? task.game} mit „${pack?.name ?? 'Paket'}“`}
             meta={`${className} · ${classTaskText(task, now)}`}
             trailing="Spielen ›"
-            onActivate={() => navigate(paths.setup(task.game))}
+            onActivate={() => void startClassTask(code, pack, task.game).then(setProblem)}
           />
         ))}
       </KnsList>
-      <KnsInfoRow label="Das Paket der Klasse wählst du im Spiel unter „Lernstoff“." value="" />
+      {problem && <KnsBanner title={problem} onClose={() => setProblem(null)} />}
     </KnsSection>
   );
 }

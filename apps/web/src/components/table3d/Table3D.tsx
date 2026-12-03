@@ -7,7 +7,7 @@
  * - Steuerkreuz und Pfeiltasten: Der Fokus springt räumlich zum nächsten Ziel, A bzw. Eingabe tippt an.
  * - Bildschirmleser: unsichtbare Zugliste mit den Zugtexten (`describeMove`).
  */
-import { isCard, spotKey, withSet, type EntryZone, type Spot, type TableOf, type TableSpec } from '@brett-und-blatt/engine';
+import { isCard, parseFractionEntry, spotKey, withSet, type EntryZone, type Spot, type TableOf, type TableSpec } from '@brett-und-blatt/engine';
 import { TableHostProvider, TableView, type GrabHandle, type GrabOptions, type TableHost, type TableIntent, type TableIntents, type Vec3 } from '@brett-und-blatt/tisch3d';
 import { RACK_Z } from '@brett-und-blatt/tisch3d/layout';
 import { math, useInputIntent } from '@brett-und-blatt/ui';
@@ -391,14 +391,18 @@ type EntryProps = { zone: EntryZone; send: (value: EntryValue) => void };
 function LineEntry({ zone, send }: EntryProps) {
   const [text, setText] = useState('');
   const number = zone.mode === 'number';
+  const fraction = zone.mode === 'fraction';
   return (
     <div className="bub-3d-hand-cards">
-      <input className="bub-3d-entry-input" type="text" inputMode={number ? 'decimal' : 'text'} value={text} placeholder={number ? `Zahl${zone.unit ? ` in ${zone.unit}` : ''}` : 'Antwort'} onChange={(e) => setText(e.target.value)} aria-label={zone.prompt} />
+      <input className="bub-3d-entry-input" type="text" inputMode={number ? 'decimal' : 'text'} value={text} placeholder={number ? `Zahl${zone.unit ? ` in ${zone.unit}` : ''}` : fraction ? 'Bruch, z. B. 5/12' : 'Antwort'} onChange={(e) => setText(e.target.value)} aria-label={zone.prompt} />
       <button
         type="submit"
         className="bub-3d-choice"
         onClick={() => {
-          if (number) {
+          if (fraction) {
+            const parsed = parseFractionEntry(text);
+            if (parsed) send(parsed);
+          } else if (number) {
             const n = Number(text.replace(',', '.'));
             // Außerhalb des erlaubten Bereichs würde das Spiel den Zug ablehnen: auf den Rand setzen.
             if (text.trim() !== '' && Number.isFinite(n)) send(Math.min(zone.max ?? Infinity, Math.max(zone.min ?? -Infinity, n)));

@@ -177,6 +177,9 @@ try {
       const violations = await page.evaluate(() => window.__csp ?? []);
       if (violations.length) problems.push(`${id}: CSP-Verletzung – ${violations.slice(0, 2).join(' | ')}`);
       if (m.interactive === 0) problems.push(`${id}: Spielfeld ohne Bedienelemente`);
+      // Platzzeichen im Wappen-Abzeichen müssen sichtbar sein (#605: Prozent-Padding ließ 2 px übrig).
+      const tinyBadge = await page.evaluate(() => [...document.querySelectorAll('.bub-shield-badge > *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && Math.min(r.width, r.height) < 10; }).length);
+      if (tinyBadge > 0) problems.push(`${id}: ${tinyBadge} Platzzeichen im Abzeichen kleiner als 10 px`);
       if (m.pageHeight > viewport.height + 2) problems.push(`${id}: Seite ist ${m.pageHeight} px hoch und rollt (Bildschirm ${viewport.height} px)`);
       if (m.footerBlocked > 0) problems.push(`${id}: ${m.footerBlocked} Knöpfe unter dem Spielfeld verdeckt oder außerhalb des Bildschirms`);
       // Hochformat (#485): nur die schmale Leiste mit ☰ über dem Spielfeld; Spielerliste und Knöpfe liegen in der Schublade.

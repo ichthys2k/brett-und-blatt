@@ -6,6 +6,7 @@ import { notifyTurn } from './notifications';
 import { currentSubscribeMessage, onPushSubscriptionChange } from './push';
 import { loadGame, type LoadedGame } from './registry';
 import { t } from '../i18n';
+import { frameForRoom } from './avatarFrameStore';
 import { crestForRoom } from './crestText';
 import { GAME_SERVER } from './server';
 import { sound } from './sound';
@@ -205,7 +206,8 @@ export class RoomConnection {
     if (this.display) return;
     this.profile = profile;
     const crest = crestForRoom(storage.loadCrestText());
-    this.send({ type: 'setName', name: profile.name, avatar: profile.avatar, ...(crest ? { crest } : {}) });
+    const frame = frameForRoom();
+    this.send({ type: 'setName', name: profile.name, avatar: profile.avatar, ...(crest ? { crest } : {}), ...(frame ? { frame } : {}) });
   }
 
   /** Den Raum endgültig verlassen: Der Platz geht an den Computer. */
@@ -240,7 +242,7 @@ export class RoomConnection {
       this.retries = 0;
       const hello: ClientMessage = this.display
         ? { type: 'display', protocol: PROTOCOL_VERSION }
-        : { type: 'hello', protocol: PROTOCOL_VERSION, token: storage.deviceToken(), name: this.profile?.name ?? '', avatar: this.profile?.avatar ?? '', ...(crestForRoom(storage.loadCrestText()) ? { crest: crestForRoom(storage.loadCrestText()) } : {}), ...(this.knock ? { knock: true as const } : {}) };
+        : { type: 'hello', protocol: PROTOCOL_VERSION, token: storage.deviceToken(), name: this.profile?.name ?? '', avatar: this.profile?.avatar ?? '', ...(crestForRoom(storage.loadCrestText()) ? { crest: crestForRoom(storage.loadCrestText()) } : {}), ...(frameForRoom() ? { frame: frameForRoom() } : {}), ...(this.knock ? { knock: true as const } : {}) };
       ws.send(JSON.stringify(hello));
     };
     ws.onmessage = (event) => {

@@ -2,6 +2,7 @@ import { CREST_SHIELDS, DEFAULT_CREST } from '@brett-und-blatt/engine';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PlayerChip, PlayerCrest, PlayerShield, SHIELD_MAX_PORTRAIT, clockTone, setAvatarImageResolver, shieldWidth } from '../src';
+import { shieldBadgePadding } from '../src/PlayerShield';
 import { PORTRAIT_MEDALLION } from '../src/crest/PlayerCrest';
 
 afterEach(() => setAvatarImageResolver(null));
@@ -33,6 +34,21 @@ describe('PlayerCrest mit Porträt', () => {
   });
   it('ohne ring kein Zeitbalken', () => {
     expect(renderToStaticMarkup(<PlayerCrest spec={DEFAULT_CREST} portrait="/p.webp" />)).not.toContain('bub-crest-ring');
+  });
+});
+
+describe('Platzzeichen im Abzeichen (#605)', () => {
+  it('der Innenabstand ist ein Pixelwert und lässt dem Zeichen Platz', () => {
+    for (const size of [24, 40, 56, 72, 96, 144]) {
+      const badge = Math.max(18, Math.round(shieldWidth(size) * 0.3));
+      const pad = shieldBadgePadding(badge);
+      // Rand 2 × 2 px und Innenabstand abgezogen: mindestens 10 px für das Zeichen.
+      expect(badge - 4 - 2 * pad, `Größe ${size}`).toBeGreaterThanOrEqual(10);
+    }
+  });
+  it('das Abzeichen trägt den Abstand im style, nicht als Prozent im CSS', () => {
+    const html = renderToStaticMarkup(<PlayerShield avatar="🦊" size={72} symbol={<span>●</span>} />);
+    expect(html).toMatch(/class="bub-shield-badge" style="[^"]*padding:\d+px/);
   });
 });
 

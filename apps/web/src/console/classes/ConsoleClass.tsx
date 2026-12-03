@@ -92,7 +92,7 @@ export function ConsoleClass({ code }: { code: string }) {
           {current === 'learning' && (
             <>
               <ConsoleClassPacks code={code} view={view} apply={apply} />
-              <ConsoleClassTasks view={view} apply={apply} />
+              <ConsoleClassTasks code={code} view={view} apply={apply} />
               <ConsoleLearningMember code={code} view={view} />
               <ConsoleDueMember code={code} view={view} />
               {view.lead && <ConsoleLearningLead code={code} view={view} apply={apply} />}

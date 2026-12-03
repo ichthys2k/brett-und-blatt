@@ -130,4 +130,6 @@ Alle acht Schritte, je ein PR, gestapelt in dieser Reihenfolge (jeder PR zeigt n
 - **M5 Mathe-Spiele im Hub (#1131):** Abschnitt „Mathe ohne Stapel“ unter Lernen → Spielen mit Voreinstellungen je Thema (`apps/web/src/lib/mathTopics.ts`). Lernstand je Aufgabenart über das Paket `content/mathe/aufgabenarten.txt` und Zeilen `guid:<guid>` (Enten-Rallye ohne eigenen Stoff je Aufgabenart, Rechenmauer, Zielzahl, Teiler-Duell je Partie). Aufgabenvorlagen spielt die Enten-Rallye über ihren eigenen Stoff (#1139) als Auswahlfragen.
 - **M6 Offizielle Pakete (#1132):** `content/mathe/` mit Aufgabenvorlagen (44), Merkkästen (38), Quizfragen (44), Begriffen (30), Paaren (43) und Schätzfragen (12) zu neun Themen. `tests/mathe-inhalte.test.ts` prüft jede Vorlage; `MATHE_SCHREIBEN=1` trägt die Beispiele für Anki ein. Körper-Steckbriefe liefert das Quartett „Geometrie & Körper“.
 
-Noch offen: Fehlerauswertung der Klasse (H8 #798), Tippen in der VR-App, Fehlerregeln im Wissensrad, Vorlagen mit Zeichnungen (4.10).
+Noch offen: Fehlerauswertung der Klasse (H8 #798), Fehlerregeln im Wissensrad, Vorlagen mit Zeichnungen (4.10).
+
+**Tippen in der VR-App (3.12.2026):** umgesetzt – Ziffernblock und Buchstabentastatur in `apps/xr/src/scene/input.tsx`, Formeln als Klartext auf den Schildern (`math-plain.ts`); Einzelheiten in `docs/CHRONIK.md`. Offen: Die VR-Lobby kann die Option „Antworten“ noch nicht einstellen, und der Quiz-Tisch zeigt LaTeX roh (#1181).

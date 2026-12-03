@@ -1,7 +1,7 @@
 /**
  * Tischbeschreibung (Tisch-Baukasten S7, #1024): Die Aufgabe der eigenen Ente auf dem Schild; die Antwort kommt über
- * das Zahlenfeld, bei Fragen aus eigenem Stoff und Primzahl-Aufgaben als Knöpfe mit den Auswahlzahlen. Bruchaufgaben (Zähler und Nenner) gehen
- * weiter nur im 2D-Spiel. Die Lösung steht nie in der Sicht.
+ * das Zahlenfeld, bei Fragen aus eigenem Stoff und Primzahl-Aufgaben als Knöpfe mit den Auswahlzahlen. Bruchaufgaben (Zähler und Nenner) haben ein
+ * eigenes Feld (`fraction`). Die Lösung steht nie in der Sicht.
  */
 import type { TableAction, TableSpec, Zone } from '@brett-und-blatt/engine';
 import type { DuckRallyMove, DuckRallyState } from './rules';
@@ -21,11 +21,14 @@ export function table(view: DuckRallyState, moves: readonly DuckRallyMove[], sea
     } else if (problem.options) {
       zones.push({ kind: 'buttons', id: 'optionen', buttons: problem.options.map((n) => ({ label: String(n) })) });
       problem.options.forEach((n, i) => actions.push({ kind: 'choose', path: [{ zone: 'optionen', at: i }], move: answer, set: { field: 'value', value: n } }));
-    } else if (problem.kind !== 'fraction') {
+    } else if (problem.kind === 'fraction') {
+      // Bruchaufgabe: „5/12“ oder eine ganze Zahl; die Eingabe liefert Zähler und Nenner, `*` mischt sie in den Zug.
+      zones.push({ kind: 'entry', id: 'eingabe', mode: 'fraction', prompt: `${problem.prompt} (gekürzt, z. B. 5/12)` });
+      actions.push({ kind: 'enter', path: [{ zone: 'eingabe', at: 0 }], move: answer, set: { field: '*', value: { value: 0 } } });
+    } else {
       zones.push({ kind: 'entry', id: 'eingabe', mode: 'number', prompt: problem.prompt });
       actions.push({ kind: 'enter', path: [{ zone: 'eingabe', at: 0 }], move: answer, set: { field: 'value', value: 0 } });
     }
   }
-  const fraction = problem?.kind === 'fraction';
-  return { zones, objects: [], actions, secretMoves: true, seating: { count: view.seats, me: seat }, hint: fraction ? 'Bruchaufgabe: bitte im 2D-Spiel lösen' : undefined };
+  return { zones, objects: [], actions, secretMoves: true, seating: { count: view.seats, me: seat } };
 }

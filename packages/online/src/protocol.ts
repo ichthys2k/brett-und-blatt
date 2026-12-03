@@ -82,12 +82,15 @@ export interface OpenRoomListing {
 /** Form einer Rahmen-Kennung (#572): Kleinbuchstaben, Ziffern, Bindestrich, 1 bis 20 Zeichen. */
 export const FRAME_PATTERN = /^[a-z0-9-]{1,20}$/;
 
+/** Die vier Rahmen, die es gibt (#598). Liste und Bilder der Oberfläche stehen in `packages/ui/src/avatarRenderer.ts`; `tests/rahmen.test.ts` hält beide gleich. */
+export const KNOWN_FRAMES: readonly string[] = ['efeu', 'sterne', 'laterne', 'aehren'];
+
 /**
- * Der Avatar-Rahmen aus einer Nachricht: nur eine Kennung in der erlaubten Form, alles andere wird verworfen. Der Server
+ * Der Avatar-Rahmen aus einer Nachricht: nur eine der bekannten Kennungen, alles andere wird verworfen. Der Server
  * kann nicht prüfen, ob der Rahmen verdient ist (er sieht den Pass nicht); Stufe und Titel gehen nie hinaus.
  */
 export function frameField(raw: unknown): { frame?: string } {
-  return typeof raw === 'string' && FRAME_PATTERN.test(raw) ? { frame: raw } : {};
+  return typeof raw === 'string' && FRAME_PATTERN.test(raw) && KNOWN_FRAMES.includes(raw) ? { frame: raw } : {};
 }
 
 /** Ein Mitglied des Raums, wie es alle sehen. Die geheime Kennung steht nie darin. */

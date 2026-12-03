@@ -6,6 +6,7 @@
 import type { GameMessage } from '@brett-und-blatt/online';
 import { useState } from 'react';
 import { inputPlan, type InputSpec } from './input-spec';
+import { MATH_PAD_ROWS, pressMathKey, wrapText } from './math-pad';
 import { TABLE_CENTER } from './Tavern';
 import { WOOD_DARK } from './text';
 import { Button3D, Sign } from './ui3d';
@@ -25,7 +26,8 @@ function Keys({ labels, y, onKey, width = W, active }: { labels: string[]; y: nu
 }
 
 function Display({ lines }: { lines: string[] }) {
-  return <Sign lines={lines} position={[0, 0.11, 0]} width={0.6} height={0.03 + lines.length * 0.034} background={WOOD_DARK} />;
+  // Mehr als zwei Zeilen wachsen nach oben, damit die Tasten frei bleiben.
+  return <Sign lines={lines} position={[0, 0.114 + Math.max(0, lines.length - 2) * 0.018, 0]} width={0.6} height={0.04 + lines.length * 0.036} background={WOOD_DARK} />;
 }
 
 function NumberPad({ prompt, onOk, decimals }: { prompt: string; onOk: (value: number) => void; decimals?: boolean }) {
@@ -55,11 +57,14 @@ function NumberPad({ prompt, onOk, decimals }: { prompt: string; onOk: (value: n
 
 const ROWS = ['QWERTZUIOPÜ', 'ASDFGHJKLÖÄ', 'YXCVBNMß'];
 
-function Keyboard({ prompt, fields, onOk }: { prompt: string; fields?: string[]; onOk: (text: string, field: number) => void }) {
+function Keyboard({ prompt, fields, pad, onOk }: { prompt: string; fields?: string[]; pad?: 'math'; onOk: (text: string, field: number) => void }) {
   const [text, setText] = useState('');
   const [field, setField] = useState(0);
+  const [letters, setLetters] = useState(pad !== 'math');
   const key = (k: string) => {
-    if (k === '⌫') setText((t) => t.slice(0, -1));
+    if (k === '123' || k === 'ABC') setLetters(k === 'ABC');
+    else if (!letters && k !== 'OK') setText((t) => pressMathKey(t, k));
+    else if (k === '⌫') setText((t) => t.slice(0, -1));
     else if (k === 'Leer') setText((t) => `${t} `);
     else if (k === 'OK') {
       if (text.trim()) {
@@ -71,16 +76,18 @@ function Keyboard({ prompt, fields, onOk }: { prompt: string; fields?: string[];
   const shown = text === '' ? '…' : text.charAt(0).toUpperCase() + text.slice(1);
   return (
     <>
-      <Display lines={[fields ? `${prompt} · ${fields[field] ?? ''}` : prompt, shown]} />
+      <Display lines={[...wrapText(fields ? `${prompt} · ${fields[field] ?? ''}` : prompt), shown]} />
       {fields && (
         <group position={[0, 0.2, 0]}>
           <Keys labels={fields} y={0} width={Math.min(0.12, 0.6 / fields.length - GAP)} onKey={(k) => setField(fields.indexOf(k))} active={(k) => fields.indexOf(k) === field} />
         </group>
       )}
-      {ROWS.map((row, r) => (
-        <Keys key={row} labels={[...row]} y={0.03 - r * 0.051} width={0.042} onKey={key} />
-      ))}
-      <Keys labels={['⌫', 'Leer', 'OK']} y={0.03 - 3 * 0.051} width={0.12} onKey={key} active={(k) => k === 'OK'} />
+      {letters ? (
+        ROWS.map((row, r) => <Keys key={row} labels={[...row]} y={0.03 - r * 0.051} width={0.042} onKey={key} />)
+      ) : (
+        MATH_PAD_ROWS.map((row, r) => <Keys key={row.join('')} labels={row} y={0.03 - r * 0.051} onKey={key} />)
+      )}
+      <Keys labels={letters ? (pad === 'math' ? ['123', '⌫', 'Leer', 'OK'] : ['⌫', 'Leer', 'OK']) : ['ABC', 'OK']} y={0.03 - (letters ? 3 : 4) * 0.051} width={0.12} onKey={key} active={(k) => k === 'OK'} />
     </>
   );
 }
@@ -188,7 +195,7 @@ export function InputDesk({ game, onMove }: { game: GameMessage; onMove: (move: 
     // Neue Aufgabe, neue Eingabe: der Schlüssel setzt angefangene Eingaben zurück.
     <group key={`${spec.kind}:${spec.prompt}`} position={[TABLE_CENTER[0], TABLE_CENTER[1] + 0.3, TABLE_CENTER[2] + 0.2]} rotation={[-0.45, 0, 0]}>
       {spec.kind === 'number' && <NumberPad prompt={spec.prompt} onOk={(value) => onMove(spec.make(value))} />}
-      {spec.kind === 'text' && <Keyboard prompt={spec.prompt} fields={spec.fields} onOk={(text, field) => onMove(spec.make(text, field))} />}
+      {spec.kind === 'text' && <Keyboard prompt={spec.prompt} fields={spec.fields} pad={spec.pad} onOk={(text, field) => onMove(spec.make(text, field))} />}
       {spec.kind === 'choice' && (
         <>
           <Display lines={[spec.prompt]} />

@@ -5,7 +5,19 @@ export { DrawOfferBar, type DrawOfferBarProps } from './DrawOfferBar';
 export { FitBox } from './FitBox';
 export { loadKatex, math, MathText, renderTex, useKatex, type MathTextProps } from './math/MathText';
 export { GridBoard, type GridBoardProps } from './GridBoard';
-export { avatarImageOf, renderAvatar, setAvatarImageResolver, setAvatarRenderer } from './avatarRenderer';
+export {
+  AVATAR_FRAMES,
+  AVATAR_FRAME_IDS,
+  avatarImageOf,
+  frameImageOf,
+  frameScale,
+  isAvatarFrame,
+  renderAvatar,
+  setAvatarImageResolver,
+  setAvatarRenderer,
+  setFrameImageResolver,
+  type AvatarFrameId,
+} from './avatarRenderer';
 export { TintFilter, TintFilters, tintFilter, tintId } from './pieces/tint';
 export { BOARD_3D_GAMES, setBoard3D, useBoard3D } from './pieces/board3d';
 export { PIECE_SET_DEFAULTS, PIECE_SET_IDS, PIECE_SET_LABELS, chosenPieceSet, reloadPieceSets, resolvePieceSet, setPieceImageResolver, setPieceSet, usePieceSet, type PieceSetId } from './pieces/pieceSets';
@@ -100,7 +112,7 @@ export { PlayerCrest, CREST_ORNAMENT_MIN_SIZE, type PlayerCrestProps } from './c
 export { PackPicker, LIBRARY_KEY, LEARN_KEY, setImportedPairsSource, importedDeckName, type ImportedPairs } from './packs/PackPicker';
 export { TypedAnswer } from './packs/TypedAnswer';
 export { classifyLearnItem, filterLevel, learnTopics, LEARN_LEVELS, levelsOf, NO_SUBJECT, topicChoiceItems, topicGroup, topicLabel, topicSources, type LearnLevel, type LearnTopic, type TopicInfo, type TopicPart } from './packs/learnTopics';
-export { LearnPicker, setLearnSources, learnChoiceItems, loadLearnMappings, saveLearnMappings, setPendingLearnChoice, LEARN_MAPPING_KEY, type LearnSource } from './packs/LearnPicker';
+export { LearnPicker, setLearnSources, learnChoiceItems, loadLearnMappings, saveLearnMappings, setPendingLearnChoice, pendingChoice, learnSampleNote, LEARN_MAPPING_KEY, type LearnSource } from './packs/LearnPicker';
 export {
   RoundSummary,
   calculateRanks,
