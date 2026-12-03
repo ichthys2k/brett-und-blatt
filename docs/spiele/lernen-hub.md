@@ -114,11 +114,11 @@ Gezählt sind alle Ordner unter `packages/games/`, auch das Wissensrad (Entwurf)
 | Domino | `dominoes` | **Lern-Domino:** Jede Steinhälfte trägt A oder B, angelegt wird, was zusammengehört (Paar). Klassiker im Unterricht, auch zum Drucken. |
 | Fix gefunden! | `symbol-match` | Begriffe statt Symbole: Auf zwei Karten gibt es genau ein zusammengehöriges Paar (A auf der einen, B auf der anderen Karte). |
 | Enten-Rallye | `duck-rally` | Statt Rechenaufgaben Auswahlfragen aus dem Stoff – das Wettrennen bleibt. |
-| Flüsterwald | `whisper-wood` | Die 13 verlorenen Dinge kommen aus dem Stoff (Bild oder Begriff), gemeldet wird mit der Erklärung. |
-| Kategorien-Sprint | `category-sprint` | Kategorien aus dem Stoff (Tags oder Unterstapel), z. B. „Ein Organ“, „Ein Nebenfluss des Rheins“. |
-| Wortgitter | `scrabble` | Fachwortschatz als zusätzliches Wörterbuch mit Bonuspunkten für Stoffwörter. |
-| Wort-Salat | `word-salad` | Das Stammwort kommt aus dem Stoff (langes Fachwort). |
-| Mehrheitsfrage | `majority` | Meinungsfragen der Lehrkraft (Umfrage) als Einstieg oder Rückblick – kein Lernstand. |
+| Flüsterwald | `whisper-wood` | ✅ Die 13 verlorenen Dinge kommen aus dem Stoff (Bild oder Begriff), gemeldet wird mit der Erklärung (#1138). |
+| Kategorien-Sprint | `category-sprint` | ✅ Kategorien aus dem Stoff (Kategorie/Unterstapel), freie Eingaben mit +5 Stoffwort-Bonus (#1138). |
+| Wortgitter | `scrabble` | ✅ Fachwortschatz als zusätzliches Wörterbuch mit +5 Bonus für Stoffwörter (#1138). |
+| Wort-Salat | `word-salad` | ✅ Das Stammwort kommt aus dem Stoff (langes Fachwort ≥ 7 Buchstaben, Stammwort zählt selbst, #1138). |
+| Mehrheitsfrage | `majority` | ✅ Meinungsfragen der Lehrkraft (Umfrage `poll`) als Einstieg oder Rückblick – kein Lernstand (#1138). |
 
 ### H – Quiz-Hülle (16)
 
@@ -305,3 +305,10 @@ Zuständig für die Rechte ist die Rolle „Lehrkraft“ (#741). Lernen selbst s
 - Bots würfeln mit `quizBot`, ob sie die Antwort wissen. Ein Client könnte diesen Zug auch selbst schicken; er umgeht damit die Frage, erfährt aber keine Lösung.
 - Die übrigen 13 Spiele der Stufe H folgen.
 
+**H7 B-Varianten – Wortspiele und Umfragen (#797, #1138, 3.12.2026):**
+- Wort-Salat (`word-salad`, `term`/`cloze`/`pair`, min 5): Stammwörter ≥ 7 Buchstaben aus `learnWords`, Stammwort selbst zählt immer, Lernstand am Rundenende.
+- Kategorien-Sprint (`category-sprint`, `term`/`pair`, min 3): Kategorien aus dem Stoff, freie Eingaben wie bisher, Stoffwörter gelten direkt und geben +5 Bonus, Lernstand je gefundenem Stoffwort.
+- Wortgitter (`scrabble`, `term`/`cloze`/`pair`, min 5): Fachwortschatz aus `learnWords` als Zusatzwörterbuch (gültig auch bei strenger Wortliste, +5 Bonus je Stoffwort), Lernstand je gelegtem Stoffwort.
+- Flüsterwald (`whisper-wood`, `term`/`pair`, min 13): 13 verlorene Dinge aus dem Stoff (Begriff/Seite B bzw. Emoji auf dem Baumplättchen, Erklärung/Seite A auf der Wunschkarte am Schloss), ungesehene Dinge in `playerView` verborgen, Lernstand je Meldung.
+- Mehrheitsfrage (`majority`, `poll`, min 5): eigene Umfragen der Lehrkraft ohne Lernstand.
+- Offen in H7 (#1139): Lern-Domino, Fix gefunden! mit Begriffen, Enten-Rallye mit Fragen.
