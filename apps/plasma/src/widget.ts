@@ -103,7 +103,7 @@ export function stockOf(store: WidgetStore, now: number): { stock: number; rate:
 }
 
 function formatRate(rate: number): string {
-  return rate > 0 ? `${formatPretzels(rate)} pro Sekunde` : 'noch kein Ertrag pro Sekunde';
+  return rate > 0 ? `${formatPretzels(rate, true)} pro Sekunde` : 'noch kein Ertrag pro Sekunde';
 }
 
 export interface RoomRow {
