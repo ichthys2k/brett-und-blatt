@@ -367,7 +367,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
     setPulse((n) => n + 1);
     // Schwebende Zahl (#879): höchstens FLOATS_MAX gleichzeitig, jede verschwindet nach spätestens einer Sekunde.
     const id = (floatId.current += 1);
-    setFloats((list) => [...list, { id, text: `+${formatPretzels(value)}`, dx: FLOAT_DX[id % FLOAT_DX.length]! }].slice(-FLOATS_MAX));
+    setFloats((list) => [...list, { id, text: `+${formatPretzels(value, true)}`, dx: FLOAT_DX[id % FLOAT_DX.length]! }].slice(-FLOATS_MAX));
     window.setTimeout(() => setFloats((list) => list.filter((f) => f.id !== id)), 1000);
     // Bei schnellem Tippen nicht jeden Klick vertonen.
     const t = performance.now();
@@ -1140,7 +1140,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               className="bzb-knead"
               data-kns-autofocus
               data-kns-id="knead"
-              aria-label={perClick > 1 ? `Brezel schlingen: +${formatPretzels(perClick)} Brezeln` : 'Brezel schlingen: eine Brezel mehr'}
+              aria-label={perClick > 1 ? `Brezel schlingen: +${formatPretzels(perClick, true)} Brezeln` : 'Brezel schlingen: eine Brezel mehr'}
               onClick={knead}
             >
               <span key={pulse} className={`bzb-knead-art${pulse > 0 ? ' bzb-knead-pop' : ''}${salted ? ' bzb-knead-salt' : ''}`} aria-hidden="true">
@@ -1158,7 +1158,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
             <GoldenPretzel slot={golden.slot} onTake={takeGolden} label="Goldene Brezel – nimm sie mit, es wartet eine Überraschung" />
             <p className="bzb-clicks">
               {clicks === 1 ? '1 Brezel geschlungen' : `${formatPretzels(clicks)} Brezeln geschlungen`}
-              {perClick > 1 ? ` · +${formatPretzels(perClick)} je Brezel` : ''}
+              {perClick > 1 ? ` · +${formatPretzels(perClick, true)} je Brezel` : ''}
             </p>
           </section>
 
