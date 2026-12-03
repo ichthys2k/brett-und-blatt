@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs3-01-merkkaesten","name":"Mathe Klasse 3 – Einmaleins sichern, Division mit Rest (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1231) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-01:mk-tauschaufgabe	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	Bei einer Malaufgabe darf man die beiden Zahlen {{c1::vertauschen}}. Das Produkt bleibt {{c2::gleich}}.	Tauschaufgabe	6 · 7 = 42 und 7 · 6 = 42			fach::mathe klasse::3
+bub:mathe:gs3-01:mk-umkehraufgabe	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	Zu jeder Malaufgabe gehört eine {{c1::Umkehraufgabe}} mit Geteilt. So kann man das Ergebnis leicht {{c2::überprüfen}}.	Umkehraufgabe	7 · 8 = 56 → 56 : 8 = 7			fach::mathe klasse::3
+bub:mathe:gs3-01:mk-division-rest	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	Bei einer Division mit Rest muss der {{c1::Rest}} immer {{c2::kleiner}} sein als der {{c3::Teiler}}. Zur Probe rechnet man Ergebnis mal Teiler plus Rest.	Division mit Rest	47 : 6 = 7 Rest 5, denn 7 · 6 + 5 = 47 und 5 &lt; 6			fach::mathe klasse::3
+bub:mathe:gs3-01:mk-rechenregeln	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	Rechnungen in {{c1::Klammern}} rechnet man immer zuerst. Danach gilt {{c2::Punkt vor Strich}}: Mal und Geteilt vor Plus und Minus.	Rechenregeln	3 + 4 · 5 = 23, aber (3 + 4) · 5 = 35			fach::mathe klasse::3

@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quizfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Richtig	Falsch 1	Falsch 2	Falsch 3	Erklärung	Quelle	Bild	Stufe	Schwierigkeit	Kategorie	Tags
+#guid column:1
+#deck column:2
+#tags column:14
+#bub paket:{"id":"gs3-01-fragen","name":"Mathe Klasse 3 – Einmaleins sichern, Division mit Rest (Quizfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1231) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-01:f-quadratzahl	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	Welche Zahl ist eine Quadratzahl?	49	48	54	42	7 · 7 = 49: Eine Quadratzahl entsteht, wenn man eine Zahl mit sich selbst malnimmt.			1		Einmaleins	fach::mathe klasse::3
+bub:mathe:gs3-01:f-umkehraufgabe	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	Welche Aufgabe ist die Umkehraufgabe zu 8 · 7 = 56?	56 : 7 = 8	7 · 8 = 56	56 − 7 = 49	56 + 7 = 63	Die Umkehraufgabe zu Mal ist Geteilt mit demselben Zahlentrio.			1		Einmaleins	fach::mathe klasse::3
+bub:mathe:gs3-01:f-tauschaufgabe	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	Wie hilft dir die Tauschaufgabe bei 3 · 9?	9 · 3 = 27	27 : 3 = 9	3 + 9 = 12	9 − 3 = 6	Beim Tauschen der beiden Faktoren ändert sich das Produkt nicht.			1		Einmaleins	fach::mathe klasse::3
+bub:mathe:gs3-01:f-nachbaraufgabe	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	Du weißt 5 · 8 = 40. Wie rechnest du damit schnell 6 · 8 aus?	40 + 8 = 48	40 + 6 = 46	40 + 5 = 45	40 · 2 = 80	Einmal 8 kommt noch dazu: 5 · 8 + 8 = 48.			2		Einmaleins	fach::mathe klasse::3
+bub:mathe:gs3-01:f-rest-regel	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	Du teilst eine Zahl durch 6. Welcher Rest ist unmöglich?	6	5	3	1	Der Rest muss immer kleiner sein als der Teiler 6; bei Rest 6 passt die 6 noch einmal hinein.			2		Division mit Rest	fach::mathe klasse::3
+bub:mathe:gs3-01:f-division-rest-rechnung	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	Was ergibt 47 : 6?	7 Rest 5	6 Rest 11	8 Rest 1	7 Rest 6	7 · 6 = 42, bis 47 fehlen noch 5.			2		Division mit Rest	fach::mathe klasse::3
+bub:mathe:gs3-01:f-division-fehler	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	Warum stimmt 35 : 4 = 7 Rest 7 nicht?	Der Rest 7 ist größer als der Teiler 4	Man darf bei 35 keinen Rest haben	7 · 4 ist schon größer als 35	7 + 4 ergibt nicht 35	Wenn der Rest mindestens so groß ist wie der Teiler, kann man noch einmal teilen: 35 : 4 = 8 Rest 3.			3		Division mit Rest	fach::mathe klasse::3
+bub:mathe:gs3-01:f-probe-rest	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	Mit welcher Probe prüfst du 53 : 8 = 6 Rest 5?	6 · 8 + 5 = 53	6 · 5 + 8 = 38	8 · 5 + 6 = 46	53 − 8 = 45	Probe zur Division mit Rest: Ergebnis mal Teiler plus Rest.			3		Division mit Rest	fach::mathe klasse::3
+bub:mathe:gs3-01:f-sachaufgabe-tische	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	27 Kinder fahren ins Schullandheim. An einen Tisch passen 4 Kinder. Wie viele Tische werden mindestens gebraucht?	7 Tische	6 Tische	3 Tische	8 Tische	27 : 4 = 6 Rest 3. Die 3 übrigen Kinder brauchen auch einen Tisch, also 7 Tische.			4		Division mit Rest	fach::mathe klasse::3
+bub:mathe:gs3-01:f-punkt-vor-strich	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	Welche Rechnung stimmt bei 4 + 5 · 6?	4 + 30 = 34	9 · 6 = 54	20 + 6 = 26	4 + 11 = 15	Punkt vor Strich: Erst 5 · 6 = 30 rechnen, dann 4 dazu.			3		Rechenregeln	fach::mathe klasse::3
+bub:mathe:gs3-01:f-klammer	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	Was ergibt (12 − 4) · 3?	24	0	16	32	Zuerst die Klammer: 12 − 4 = 8, danach 8 · 3 = 24.			3		Rechenregeln	fach::mathe klasse::3
+bub:mathe:gs3-01:f-malmauer-rueckwaerts	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	Malmauer: Oben steht 72, unten links steht 9. Welche Zahl steht unten rechts?	8	63	9	6	Oben steht das Produkt der beiden Steine darunter: 72 : 9 = 8.			4		Malmauer	fach::mathe klasse::3
+bub:mathe:gs3-01:f-zauberdreieck	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	In einem Mal-Zauberdreieck soll auf jeder Seite das Produkt 24 entstehen. Auf einer Seite stehen schon 2 und 3. Welche Zahl fehlt?	4	19	6	12	2 · 3 = 6, und 6 · 4 = 24.			5		Knobeln	fach::mathe klasse::3
