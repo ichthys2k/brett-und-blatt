@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek5-03-paare","name":"Mathe Klasse 5 – Addieren und Subtrahieren natürlicher Zahlen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1261) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-03:p-summe	Brett & Blatt::Mathe::Addieren und Subtrahieren natürlicher Zahlen	Summe	Ergebnis einer Addition	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-03:p-differenz	Brett & Blatt::Mathe::Addieren und Subtrahieren natürlicher Zahlen	Differenz	Ergebnis einer Subtraktion	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-03:p-summand	Brett & Blatt::Mathe::Addieren und Subtrahieren natürlicher Zahlen	Summand	Zahl, die addiert wird	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-03:p-minuend	Brett & Blatt::Mathe::Addieren und Subtrahieren natürlicher Zahlen	Minuend	Zahl, von der abgezogen wird	fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-03:p-subtrahend	Brett & Blatt::Mathe::Addieren und Subtrahieren natürlicher Zahlen	Subtrahend	Zahl, die abgezogen wird	fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-03:p-vorteil-1	Brett & Blatt::Mathe::Addieren und Subtrahieren natürlicher Zahlen	299 + 450	749	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-03:p-vorteil-2	Brett & Blatt::Mathe::Addieren und Subtrahieren natürlicher Zahlen	800 − 198	602	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-03:p-vorteil-3	Brett & Blatt::Mathe::Addieren und Subtrahieren natürlicher Zahlen	145 + 255	400	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-03:p-vorteil-4	Brett & Blatt::Mathe::Addieren und Subtrahieren natürlicher Zahlen	1 000 − 375	625	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-03:p-probe-1	Brett & Blatt::Mathe::Addieren und Subtrahieren natürlicher Zahlen	Probe zu 640 − 280 = 360	360 + 280 = 640	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-03:p-probe-2	Brett & Blatt::Mathe::Addieren und Subtrahieren natürlicher Zahlen	Probe zu 230 + 190 = 420	420 − 190 = 230	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-03:p-ueberschlag	Brett & Blatt::Mathe::Addieren und Subtrahieren natürlicher Zahlen	Überschlag zu 4 980 + 2 030	5 000 + 2 000 = 7 000	fach::mathe klasse::5 niveau::g niveau::m

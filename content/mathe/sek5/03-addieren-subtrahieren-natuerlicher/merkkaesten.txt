@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek5-03-merkkaesten","name":"Mathe Klasse 5 – Addieren und Subtrahieren natürlicher Zahlen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1261) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-03:mk-fachbegriffe-plus	Brett & Blatt::Mathe::Addieren und Subtrahieren natürlicher Zahlen	Beim Addieren heißen die Zahlen, die man zusammenzählt, {{c1::Summanden}}. Das Ergebnis der Addition heißt {{c2::Summe}}.	Addition: Fachbegriffe	45 + 32 = 77: 45 und 32 sind Summanden, 77 ist die Summe.			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-03:mk-fachbegriffe-minus	Brett & Blatt::Mathe::Addieren und Subtrahieren natürlicher Zahlen	Bei einer Subtraktion heißt die Zahl, von der man abzieht, {{c1::Minuend}}. Die Zahl, die abgezogen wird, ist der {{c2::Subtrahend}}, das Ergebnis heißt {{c3::Differenz}}.	Subtraktion: Fachbegriffe	90 − 25 = 65: 90 ist Minuend, 25 Subtrahend, 65 Differenz.			fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-03:mk-schriftlich-addition	Brett & Blatt::Mathe::Addieren und Subtrahieren natürlicher Zahlen	Beim schriftlichen Addieren schreibt man Zahlen {{c1::stellengerecht}} untereinander (Einer unter Einer). Man rechnet von {{c2::rechts nach links}} und überträgt Zehner in die {{c3::nächste Spalte}}.	Schriftliche Addition	7 + 8 = 15: 5 notieren, Übertrag 1 zur Zehnerspalte			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-03:mk-schriftlich-subtraktion	Brett & Blatt::Mathe::Addieren und Subtrahieren natürlicher Zahlen	Beim schriftlichen Subtrahieren rechnet man immer von der {{c1::oberen}} zur {{c2::unteren}} Ziffer (nie umgekehrt). Reicht die obere Ziffer nicht, nimmt man einen {{c3::Übertrag}} aus der linken Nachbarstelle.	Schriftliche Subtraktion	Bei 52 − 18 nicht 8 − 2 rechnen, sondern 12 − 8 = 4 mit Übertrag 1.			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-03:mk-ueberschlag-probe	Brett & Blatt::Mathe::Addieren und Subtrahieren natürlicher Zahlen	Mit einem {{c1::Überschlag}} aus gerundeten Zahlen prüft man die Größenordnung. Die genaue {{c2::Probe}} einer Subtraktion gelingt mit der {{c3::Umkehraufgabe}} (Differenz + Subtrahend = Minuend).	Überschlag und Probe	842 − 295 ≈ 800 − 300 = 500; Probe zu 842 − 295 = 547 ist 547 + 295 = 842.			fach::mathe klasse::5 niveau::g niveau::m
