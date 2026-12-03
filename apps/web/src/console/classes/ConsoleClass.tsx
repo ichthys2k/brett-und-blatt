@@ -21,7 +21,7 @@ import { storage } from '../../lib/storage';
 import { classLeaderboard, classLink, useClass } from '../../lib/useClass';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { LinkDialog } from '../LinkDialog';
-import { ConsoleClassPacks, ConsoleDueLead, ConsoleDueMember, ConsoleLearningLead, ConsoleLearningMember, ConsoleAiClass } from './ClassLearningParts';
+import { ConsoleClassPacks, ConsoleDueLead, ConsoleDueMember, ConsoleLearningLead, ConsoleLearningMember, ConsoleAiClass, ConsoleClassTools } from './ClassLearningParts';
 import { ConsoleLoading } from '../ConsoleState';
 import { AddByCardDialog } from '../AddByCard';
 import { enrollInClass } from '../../lib/memberCard';
@@ -80,6 +80,7 @@ export function ConsoleClass({ code }: { code: string }) {
               {view.lead && <ConsoleLearningLead code={code} view={view} apply={apply} />}
               {view.lead && <ConsoleDueLead code={code} view={view} apply={apply} />}
               <ConsoleAiClass view={view} apply={apply} />
+              <ConsoleClassTools code={code} view={view} apply={apply} />
               {!view.lead && view.packs.length === 0 && !view.learning && !view.dueCards && view.aiPerWeek <= 0 && <KnsEmpty icon="📚" title="In dieser Klasse gibt es noch nichts zu lernen." />}
             </>
           )}

@@ -82,6 +82,8 @@ Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026
 
 **Freigabeliste der Plattform-KI (1.12.2026, #1055):** Variable `AI_ALLOWED_ORGS` (Schul- und Klassencodes) beschränkt den Plattform-Schlüssel auf einen Testbetrieb, etwa eine Schule mit nur einer Lehrkraft; leer oder fehlend gilt er für alle. Logik `allowedOrgsFromEnv`/`aiCodeAllowed` in `packages/online/src/ai-quota.ts` (Codes wie bei Schulen groß und ohne Leerzeichen/Bindestriche), angewandt in `aiRoutesFor` (`apps/server/src/index.ts`); Anleitung `docs/betreiber.md`, Test `packages/online/test/ai-quota.test.ts`.
 
+**Werkzeug-Zugang und Befehl `lernpaket` (3.12.2026, #1145):** Die Klassenleitung erzeugt unter „Lernen“ einen widerrufbaren Zugang; damit baut `apps/cli/src/lernpaket.mjs` Anki-Pakete aus geprüften Karten und legt sie verschlüsselt mit Zeitfenster in die Klasse. Route `/werkzeug/klassen/<Code>`, Rauchtest `apps/server/scripts/werkzeug.mjs`, Anleitung `docs/lernpaket-werkzeug.md`.
+
 **Gemischte KI-Pakete (3.12.2026, #1143):** „✨ Mit KI erzeugen“ mischt auf Wunsch (Voreinstellung) Quizfragen, Lückentexte, Paare, Begriffe, Schätzfragen und Ereignisse in einem Paket; Anteile einstellbar, Rechenfragen werden nachgerechnet, in der Prüfansicht lässt sich das Format wechseln. Logik in `packages/engine/src/anki/aiLearnGen.ts` und `aiLearnTools.ts`. Außerdem dehnen lange Listeneinträge ein Konsolen-Fenster nicht mehr über den Bildschirm (`konsole.css`).
 
 **KI-Monatsbudget 10 € (3.12.2026, #1146):** Vorgabe `AI_DEFAULT_BUDGET_MICROS` in `packages/online/src/ai-quota.ts` auf 11 US-Dollar. OpenCode Zen wurde geprüft und nicht eingebaut (Gratis-Modelle nur innerhalb von OpenCode erlaubt, kein Browser-Zugriff), Befund in `docs/spiele/ki-lernpakete.md`.

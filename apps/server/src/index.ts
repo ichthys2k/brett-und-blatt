@@ -50,6 +50,13 @@ import {
   mayStoreProgress,
   removeClassPack,
   setClassPackWindow,
+  addClassTool,
+  removeClassTool,
+  pruneClassTools,
+  findClassTool,
+  classToolView,
+  toolPutPack,
+  toolPackWindow,
   setLeadKey,
   classRoles,
   OpenRoomDirectory,
@@ -536,6 +543,20 @@ function corsHeaders(request: Request, env: Env): Record<string, string> {
 function originAllowed(request: Request, env: Env): boolean {
   const origin = request.headers.get('Origin');
   return origin !== null && env.ALLOWED_ORIGINS.split(',').map((o) => o.trim()).includes(origin);
+}
+
+/** Legt ein verschlüsseltes Paket in R2 ab; das Schreibgeheimnis verwaltet das Durable Object der Kennung. */
+async function putPackage(request: Request, env: Env, id: string, secret: string | null, headers: Record<string, string>): Promise<Response> {
+  const stub = packageStub(env, id);
+  const length = Number(request.headers.get('Content-Length'));
+  if (!validPackageSize(length) || !request.body) return json({ error: 'size' }, length > 0 ? 413 : 400, headers);
+  const allowed = await stub.authorize(secret);
+  if (allowed !== 200) return json({}, allowed, headers);
+  await env.PACKAGES.put(id, request.body, { httpMetadata: { contentType: 'application/octet-stream' } });
+  const stored = await env.PACKAGES.head(id);
+  const status = stored && stored.size === length ? await stub.commit(id, secret, length) : 400;
+  if (status !== 200) await env.PACKAGES.delete(id);
+  return json({}, status, headers);
 }
 
 /**
@@ -1141,15 +1162,39 @@ export default {
         return json({}, status, noStore);
       }
       if (request.method !== 'PUT') return json({}, 405, cors);
-      const length = Number(request.headers.get('Content-Length'));
-      if (!validPackageSize(length) || !request.body) return json({ error: 'size' }, length > 0 ? 413 : 400, noStore);
-      const allowed = await stub.authorize(secret);
-      if (allowed !== 200) return json({}, allowed, noStore);
-      await env.PACKAGES.put(id, request.body, { httpMetadata: { contentType: 'application/octet-stream' } });
-      const stored = await env.PACKAGES.head(id);
-      const status = stored && stored.size === length ? await stub.commit(id, secret, length) : 400;
-      if (status !== 200) await env.PACKAGES.delete(id);
-      return json({}, status, noStore);
+      return putPackage(request, env, id, secret, noStore);
+    }
+
+    // Werkzeug-Zugang einer Klasse (#1145): für Programme der Klassenleitung, ohne Webseite und deshalb ohne `Origin`. Ausweis ist allein
+    // das Zugangsgeheimnis im Kopf `Authorization`; es gibt keine Cookies, die eine fremde Seite mitschicken könnte.
+    const tool = /^\/werkzeug\/klassen\/([^/]+)(?:\/paket\/([^/]+))?$/.exec(url.pathname);
+    if (tool) {
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      const code = parseClassCode(decodeURIComponent(tool[1]!));
+      if (!code) return json({ error: 'code' }, 404, noStore);
+      const secret = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(request.headers.get('Authorization') ?? '')?.[1];
+      const limiter = attemptStub(env, request.headers.get('CF-Connecting-IP') ?? 'unbekannt');
+      if (await limiter.blocked()) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(ATTEMPT_WINDOW_MS / 1000) });
+      if (!secret) return json({ error: 'Zugang fehlt.' }, 401, noStore);
+      const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+      const id = tool[2];
+      if (id !== undefined) {
+        // Das verschlüsselte Paket ablegen: erst der Zugang, dann dieselbe Ablage wie unter `/pakete/…`.
+        if (request.method !== 'PUT') return json({ error: 'method' }, 405, noStore);
+        const allowed = await classStub(env, code).tool(hash, JSON.stringify({ action: 'view' }));
+        if (allowed.status !== 200) {
+          await limiter.miss();
+          return json(JSON.parse(allowed.body) as Record<string, unknown>, allowed.status, noStore);
+        }
+        if (!SHARE_ID_PATTERN.test(id)) return json({ error: 'id' }, 404, noStore);
+        return putPackage(request, env, id, request.headers.get('X-Geheimnis'), noStore);
+      }
+      if (request.method !== 'POST') return json({ error: 'method' }, 405, noStore);
+      const body = await readJson(request, 2048);
+      if (!body) return json({ error: 'body' }, 400, noStore);
+      const result = await classStub(env, code).tool(hash, JSON.stringify(body));
+      if (result.status === 403) await limiter.miss();
+      return json(JSON.parse(result.body) as Record<string, unknown>, result.status, noStore);
     }
 
     // Pässe per QR-Code oder Kurzcode übertragen (#732). Logik in `packages/online/src/pairing.ts`.
@@ -2169,6 +2214,13 @@ export class ClassRoom extends DurableObject<Env> {
       case 'card':
         outcome = putCard(state, token, body.card, now);
         break;
+      // Werkzeug-Zugänge (#1145): anlegen (nur der Prüfwert kommt an) und widerrufen.
+      case 'toolAdd':
+        outcome = addClassTool(state, token, { label: body.label, hash: body.hash }, now);
+        break;
+      case 'toolRemove':
+        outcome = removeClassTool(state, token, body.id);
+        break;
       case 'leave':
         outcome = leaveClass(state, token);
         if ('ok' in outcome && typeof token === 'string') await this.ctx.storage.delete([`progress:${token}`, `due:${token}`]);
@@ -2276,8 +2328,37 @@ export class ClassRoom extends DurableObject<Env> {
         return reply(400, { error: 'action' });
     }
     if ('error' in outcome) return reply(409, { error: outcome.error, view: classView(state, token) });
+    // Wer die Leitung abgibt oder geht, nimmt die eigenen Werkzeug-Zugänge mit (#1145).
+    pruneClassTools(state);
     await this.save(state);
     return reply(200, { view: classView(state, token) });
+  }
+
+  /**
+   * Ein Werkzeug-Zugang (#1145), ausgewiesen durch den Prüfwert seines Geheimnisses: `view`, `addPack`, `packWindow`.
+   * 403: Zugang unbekannt oder widerrufen.
+   */
+  async tool(hash: string, json: string): Promise<{ status: number; body: string }> {
+    const reply = (status: number, value: Record<string, unknown>) => ({ status, body: JSON.stringify(value) });
+    const state = (await this.ctx.storage.get<ClassState>('class')) ?? null;
+    const now = Date.now();
+    const tool = state && !isClassExpired(state, now) ? findClassTool(state, hash) : null;
+    if (!state || !tool) return reply(403, { error: 'Diesen Zugang gibt es nicht (mehr).' });
+    const body = JSON.parse(json) as Record<string, unknown>;
+    let extra: Record<string, unknown> = {};
+    if (body.action === 'addPack') {
+      const added = toolPutPack(state, tool, { name: body.name, key: body.key, from: body.from, until: body.until }, now);
+      if ('error' in added) return reply(409, { error: added.error });
+      extra = { id: added.id };
+    } else if (body.action === 'packWindow') {
+      const outcome = toolPackWindow(state, tool, body.id, { from: body.from, until: body.until }, now);
+      if ('error' in outcome) return reply(409, { error: outcome.error });
+    } else if (body.action !== 'view') {
+      return reply(400, { error: 'action' });
+    }
+    tool.used = now;
+    await this.save(state);
+    return reply(200, { ...classToolView(state, tool, now), ...extra });
   }
 
   /** Rollen eines Geräts in dieser Klasse im Rollenmodell der Organisationen (#232); 'null', wenn es die Klasse nicht gibt. */
