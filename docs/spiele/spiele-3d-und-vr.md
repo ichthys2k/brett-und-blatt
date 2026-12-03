@@ -521,7 +521,9 @@ Noch offen (bleibt in #1025): Schiffe selbst aufstellen mit Sichtschutz (braucht
 - **Schach (VR):** geschlagene Figuren liegen am Rand (Anfangsbestand minus Brett, Umwandlungen nicht als geschlagen gezählt, höchstens 15 je Seite).
 - **Dame:** geschlagene Steine liegen am Rand (Anfangszahl minus Steine auf dem Brett, höchstens 12 je Seite). **Domino:** Doppelsteine liegen quer (`TileObject.across`).
 
-**Weiterhin offen (braucht Test in der Brille oder eigene Gestaltung):** Bruchaufgaben der Enten-Rallye als Eingabe-Tisch; die körperlichen Fassungen (Wäscheleine, Rinne, Steine stapeln, Schätzglas); Greifen und Schütteln des Bechers mit Würfelphysik in VR; Angriffssprung, gemalte Wappentiere und Wegwischen im Drachenspiel; Narrenbühne: gemalte Boss-Porträts, Mehrspieler-Bühnen; Rübenacker mit drehbarer Rübe, Flüsterwald mit anhebbaren Bäumen, Marktplatz mit Würfel und Betrieben als Plättchen; geschlagene Figuren am Rand bei Vierer-Schach (Dame und Schach sind fertig); Figuren mit Charakter in VR; Wort Buchstabe für Buchstabe legen; Sanduhr bei Verboten!; beide Hände beim Kartenblitz; Nicht ärgern!: Figur auf das Ziel ziehen.
+**Bruchaufgaben der Enten-Rallye (3.12.2026, #1024):** Eingabeart `fraction` (`EntryZone.mode`, `parseFractionEntry` in `entry.ts`); der Wert `{ value, den? }` geht über `set.field` `*` in den Zug, im Web-3D als Feld „Bruch, z. B. 5/12“.
+
+**Weiterhin offen (braucht Test in der Brille oder eigene Gestaltung):** die körperlichen Fassungen (Wäscheleine, Rinne, Steine stapeln, Schätzglas); Greifen und Schütteln des Bechers mit Würfelphysik in VR; Angriffssprung, gemalte Wappentiere und Wegwischen im Drachenspiel; Narrenbühne: gemalte Boss-Porträts, Mehrspieler-Bühnen; Rübenacker mit drehbarer Rübe, Flüsterwald mit anhebbaren Bäumen, Marktplatz mit Würfel und Betrieben als Plättchen; geschlagene Figuren am Rand bei Vierer-Schach (Dame und Schach sind fertig); Figuren mit Charakter in VR; Wort Buchstabe für Buchstabe legen; Sanduhr bei Verboten!; beide Hände beim Kartenblitz; Nicht ärgern!: Figur auf das Ziel ziehen.
 
 ## 7. Entscheidungen (Cornelius, 28.11.2026)
 

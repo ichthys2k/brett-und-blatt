@@ -266,13 +266,14 @@ export interface MeterZone {
  * Freie Antwort statt Zugwahl (Schätzmeister, Zeitstrahl, Wort-Salat): Die Darstellung zeigt eine Eingabe
  * (Zahlenfeld, Textfeld, Reihenfolge); der Wert geht als `set` der Handlung (`kind: 'enter'`, Weg `[{ zone, at: 0 }]`)
  * in den Zug. `legalMoves` enthält nur ein Muster mit dem Feld (bei verratenden Spielen verdeckt, siehe `redactMove`).
- * - `number`: Zahl, optional `min`/`max`/`unit`; `text`: kurzes Wort; `order`: `items` der Reihe nach antippen,
+ * - `number`: Zahl, optional `min`/`max`/`unit`; `fraction`: Bruch „5/12“ oder ganze Zahl, der Wert ist `{ value, den? }` (Zähler und
+ *   Nenner, `parseFractionEntry`; Handlung mit `set.field` `*`); `text`: kurzes Wort; `order`: `items` der Reihe nach antippen,
  *   der Wert ist die Liste der Nummern (Index in `items`).
  */
 export interface EntryZone {
   kind: 'entry';
   id: string;
-  mode: 'number' | 'text' | 'order' | 'numbers' | 'calc' | 'texts' | 'fleet';
+  mode: 'number' | 'text' | 'order' | 'numbers' | 'calc' | 'texts' | 'fleet' | 'fraction';
   prompt: string;
   items?: string[];
   min?: number;
