@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs3-04-merkkaesten","name":"Mathe Klasse 3 – Kopf- und halbschriftliches Addieren und Subtrahieren bis 1000 (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1234) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-04:mk-analogie	Brett & Blatt::Mathe::Kopf- und halbschriftliches Addieren und Subtrahieren bis 1000	Kleine Aufgaben helfen im großen Zahlenraum: {{c1::Analogieaufgaben}} übertragen eine Rechnung mit Einern auf {{c2::Zehner}} oder {{c3::Hunderter}}.	Analogieaufgaben	7 + 5 = 12 → 70 + 50 = 120 → 700 + 500 = 1200			fach::mathe klasse::3
+bub:mathe:gs3-04:mk-rechenwege	Brett & Blatt::Mathe::Kopf- und halbschriftliches Addieren und Subtrahieren bis 1000	Beim halbschriftlichen Rechnen wählt man einen passenden Weg: {{c1::schrittweise}}, {{c2::stellenweise}}, mit einer {{c3::Hilfsaufgabe}} oder durch {{c4::Ergänzen}}.	Rechenwege bis 1000	348 + 299 = 348 + 300 − 1 = 647 (Hilfsaufgabe)			fach::mathe klasse::3
+bub:mathe:gs3-04:mk-ergaenzen-1000	Brett & Blatt::Mathe::Kopf- und halbschriftliches Addieren und Subtrahieren bis 1000	Beim Ergänzen zu 1000 ergänzt man zuerst zum nächsten {{c1::Zehner}}, dann zum nächsten {{c2::Hunderter}} und zum Schluss bis {{c3::1000}}.	Ergänzen bis 1000	Von 347 bis 1000: + 3 (350) + 50 (400) + 600 (1000) = 653			fach::mathe klasse::3
+bub:mathe:gs3-04:mk-ueberschlag	Brett & Blatt::Mathe::Kopf- und halbschriftliches Addieren und Subtrahieren bis 1000	Ein {{c1::Überschlag}} rechnet mit gerundeten Zahlen. Damit erkennt man schnell, ob ein Ergebnis {{c2::ungefähr stimmt}}.	Überschlag als Kontrolle	489 + 214 ≈ 500 + 200 = 700			fach::mathe klasse::3
