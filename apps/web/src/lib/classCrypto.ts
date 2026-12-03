@@ -8,7 +8,10 @@
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 const INFO = enc.encode('brett-und-blatt/klasse/lernstand');
+/** Eigener Verwendungszweck für die Klassenausweise (#743): ein Lernstand lässt sich so nie als Ausweis-Block unterschieben. */
+export const PASSES_INFO = enc.encode('brett-und-blatt/klasse/ausweise');
 const MAX_LEADS = 4;
+export const MAX_PASS_LEADS = 6;
 
 const b64 = (bytes: Uint8Array): string => {
   let binary = '';
@@ -29,9 +32,9 @@ async function unpack(bytes: Uint8Array): Promise<Uint8Array> {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
-async function wrapKey(shared: ArrayBuffer): Promise<CryptoKey> {
+async function wrapKey(shared: ArrayBuffer, info: Uint8Array = INFO): Promise<CryptoKey> {
   const base = await crypto.subtle.importKey('raw', shared, 'HKDF', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: INFO }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: info as BufferSource }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
 
 export interface LeadKeyPair {
@@ -47,8 +50,8 @@ export async function generateLeadKeys(now = Date.now()): Promise<LeadKeyPair> {
 }
 
 /** Verschlüsselt einen Stand für die angegebenen Leitungen; Ergebnis ist Base64url-Text für den Server. */
-export async function sealProgress(payload: unknown, leads: readonly { id: string; key: string }[]): Promise<string> {
-  const targets = leads.slice(0, MAX_LEADS);
+export async function sealProgress(payload: unknown, leads: readonly { id: string; key: string }[], options: { info?: Uint8Array; max?: number } = {}): Promise<string> {
+  const targets = leads.slice(0, options.max ?? MAX_LEADS);
   if (targets.length === 0) throw new Error('keine Leitung');
   const content = crypto.getRandomValues(new Uint8Array(32));
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -60,14 +63,14 @@ export async function sealProgress(payload: unknown, leads: readonly { id: strin
     const leadPub = await crypto.subtle.importKey('raw', unb64(lead.key), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
     const shared = await crypto.subtle.deriveBits({ name: 'ECDH', public: leadPub }, ephemeral.privateKey, 256);
     const wrapIv = crypto.getRandomValues(new Uint8Array(12));
-    const wrapped = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: wrapIv }, await wrapKey(shared), content));
+    const wrapped = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: wrapIv }, await wrapKey(shared, options.info), content));
     to[lead.id] = { e: b64(new Uint8Array(await crypto.subtle.exportKey('raw', ephemeral.publicKey))), i: b64(wrapIv), w: b64(wrapped) };
   }
   return b64(enc.encode(JSON.stringify({ v: 1, i: b64(iv), c: b64(cipher), to })));
 }
 
 /** Öffnet einen Stand mit dem privaten Schlüssel der Leitung `leadId`; null bei falschem Schlüssel oder kaputten Daten. */
-export async function openProgress(blob: string, leadId: string, priv: JsonWebKey): Promise<unknown | null> {
+export async function openProgress(blob: string, leadId: string, priv: JsonWebKey, info?: Uint8Array): Promise<unknown | null> {
   try {
     const parsed = JSON.parse(dec.decode(unb64(blob))) as { v?: number; i?: string; c?: string; to?: Record<string, { e: string; i: string; w: string }> };
     const mine = parsed.to?.[leadId];
@@ -75,7 +78,7 @@ export async function openProgress(blob: string, leadId: string, priv: JsonWebKe
     const privateKey = await crypto.subtle.importKey('jwk', priv, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
     const ephemeral = await crypto.subtle.importKey('raw', unb64(mine.e), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
     const shared = await crypto.subtle.deriveBits({ name: 'ECDH', public: ephemeral }, privateKey, 256);
-    const content = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(mine.i) }, await wrapKey(shared), unb64(mine.w));
+    const content = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(mine.i) }, await wrapKey(shared, info), unb64(mine.w));
     const contentKey = await crypto.subtle.importKey('raw', content, 'AES-GCM', false, ['decrypt']);
     const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(parsed.i) }, contentKey, unb64(parsed.c));
     return JSON.parse(dec.decode(await unpack(new Uint8Array(plain))));

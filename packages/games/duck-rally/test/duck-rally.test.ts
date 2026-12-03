@@ -1,4 +1,4 @@
-import { encodeLearnOption, inlineBotRunner, LocalSession, Rng, resolveOptions, type Options } from '@brett-und-blatt/engine';
+import { inlineBotRunner, LocalSession, Rng, resolveOptions, type Options } from '@brett-und-blatt/engine';
 import { gameContractChecks, sampleLearnOptions } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import {
@@ -202,40 +202,107 @@ describe('Enten-Rallye – Strömung', () => {
 });
 
 describe('Enten-Rallye – Vertrag', () => {
-  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 4], randomGames: 16, extraOptionSets: [sampleLearnOptions('task', 3)] })) {
+  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 4], randomGames: 16, extraOptionSets: [sampleLearnOptions('choice', 12)] })) {
     test(check.name, check.run, 60_000);
   }
 });
 
-describe('duck-rally: eigene Aufgabenvorlagen und Lernstand (#1131)', () => {
-  const templates = { name: 'Brüche', kind: 'task' as const, items: [{ kind: 'task' as const, id: 'n-77', prompt: '{a}/{n} + {b}/{n}', variables: 'a: 1..9; b: 1..9; n: 3..12', solution: '(a+b)/n', conditions: 'a + b < n' }] };
+describe('Enten-Rallye – eigener Lernstoff (#1139)', () => {
+  const own = sampleLearnOptions('choice', 12, { target: '10' });
+  const learnStart = (seats = 2, seed = 'lern-seed') => start(own, seats, seed);
+  const answerOf = (state: ReturnType<typeof learnStart>, seat: number, ok: boolean) => {
+    const p = state.racers[seat]!.currentProblem!;
+    return { type: 'answer' as const, value: ok ? (p.answer as number) : ((p.answer as number) + 1) % p.choices!.length };
+  };
 
-  it('Aufgaben kommen aus der Vorlage, die Sicht verrät die Vorlagen nicht, Bots lösen sie aus dem Text', () => {
-    const s = gameModule.setup(1, { lern: encodeLearnOption(templates) }, 'v');
-    expect(s.own).toBe('Brüche');
-    expect(s.baseProblems.every((p) => /^\d+\/\d+ \+ \d+\/\d+$/.test(p.prompt) && p.art === 'n-77')).toBe(true);
-    const view = gameModule.playerView(s, 0);
-    expect(view.templates).toBeUndefined();
-    const problem = view.racers[0]!.currentProblem!;
-    expect(problem.answer).toBeNull();
-    expect(isCorrectAnswer(s.racers[0]!.currentProblem!, solveAnswer(problem))).toBe(true);
+  it('macht aus dem Stoff Auswahlfragen mit 4 Antworten; die Lösung steht nur im Spielstand', () => {
+    const state = learnStart();
+    expect(state.own).toBe('Probestoff');
+    const p = state.racers[0]!.currentProblem!;
+    expect(p.kind).toBe('quiz');
+    expect(p.choices).toHaveLength(4);
+    expect(p.choices![p.answer as number]).toMatch(/^Richtig /);
+    const view = gameModule.playerView(state, 0);
+    expect(view.racers[0]!.currentProblem!.answer).toBeNull();
+    expect(view.learnPool).toEqual([]);
+    expect(view.baseProblems).toEqual([]);
   });
 
-  it('meldet je Aufgabenart, ob sie ohne Fehler saß', () => {
-    let s = gameModule.setup(1, { lern: encodeLearnOption(templates) }, 'v');
-    const p = s.racers[0]!.currentProblem!;
-    s = gameModule.applyMove(s, 0, { type: 'answer', ...solveAnswer(p) }).state;
-    expect(learningReport(gameModule.playerView(s, 0), 0)).toEqual([{ row: 'n-77', sure: true }]);
-    s = gameModule.applyMove(s, 0, { type: 'answer', value: 999 }).state;
-    expect(learningReport(s, 0)).toEqual([{ row: 'n-77', sure: false }]);
-    // Ohne eigenen Stoff: die eingebauten Aufgabenarten.
-    let b = gameModule.setup(1, { topic: 'fractions' }, 'b');
-    b = gameModule.applyMove(b, 0, { type: 'answer', ...solveAnswer(b.racers[0]!.currentProblem!) }).state;
-    expect(learningReport(b, 0)).toEqual([{ row: 'guid:bub:mathe:art-brueche', sure: true }]);
+  it('richtige Antwort schiebt die Ente, falsche bringt eine andere Frage; beides geht an den Karteikasten', () => {
+    let state = learnStart();
+    const first = state.racers[0]!.currentProblem!;
+    state = gameModule.applyMove(state, 0, answerOf(state, 0, false)).state;
+    const retry = state.racers[0]!.currentProblem!;
+    expect(retry.kind).toBe('quiz');
+    expect(retry.row).not.toBe(first.row);
+    expect(state.racers[0]!.mistakes).toBe(1);
+    state = gameModule.applyMove(state, 0, answerOf(state, 0, true)).state;
+    expect(state.racers[0]!.solvedCount).toBe(1);
+    expect(learningReport(state, 0)).toEqual([
+      { row: first.row, sure: false },
+      { row: retry.row, sure: true },
+    ]);
+    expect(learningReport(state, 1)).toEqual([]);
   });
 
-  it('ohne Vorlagen bleiben die Aufgaben dieselben wie vorher (gleicher Seed)', () => {
-    const s = gameModule.setup(2, { topic: 'mix' }, 'gleich');
-    expect(s.baseProblems.map((p) => p.prompt).slice(0, 3)).toEqual(gameModule.setup(2, { topic: 'mix' }, 'gleich').baseProblems.map((p) => p.prompt).slice(0, 3));
+  it('nur Antworten aus der Auswahl sind erlaubt', () => {
+    const state = learnStart();
+    expect(gameModule.isLegal!(state, 0, { type: 'answer', value: 4 })).toBe(false);
+    expect(gameModule.isLegal!(state, 0, { type: 'answer', value: -1 })).toBe(false);
+    expect(gameModule.isLegal!(state, 0, { type: 'answer', value: 3 })).toBe(true);
+  });
+
+  it('zu wenig Stoff fällt auf Rechenaufgaben zurück', () => {
+    const state = start(sampleLearnOptions('choice', 5));
+    expect(state.own).toBeUndefined();
+    expect(state.racers[0]!.currentProblem!.kind).not.toBe('quiz');
+  });
+
+  it('ein Bot spielt eine ganze Strecke (Trefferquote je Stufe, Lösung nie in der Sicht)', () => {
+    let state = learnStart(2, 'bot-seed');
+    const rng = Rng.fromSeed('bot', 'x');
+    for (let i = 0; i < 3000 && !gameModule.result(state); i++) {
+      if (!state.racers[0]!.currentProblem) break;
+      const view = gameModule.playerView(state, 0);
+      const move = gameModule.bots![0]!.chooseMove({ module: gameModule, view, seat: 0, level: 'hard', rng, timeBudgetMs: 10, now: () => 0 });
+      state = gameModule.applyMove(state, 0, move).state;
+      if (gameModule.result(state)) break;
+      state = gameModule.applyMove(state, 'system', { type: 'drift' }).state;
+    }
+    expect(state.racers[0]!.solvedCount).toBeGreaterThan(0);
+  });
+
+  it('die Trefferquote der Bots steigt mit der Stufe', () => {
+    const rate = (level: 'easy' | 'medium' | 'hard') => {
+      let right = 0;
+      let total = 0;
+      for (let g = 0; g < 200; g++) {
+        let state = learnStart(2, `quote-${level}-${g}`);
+        const rng = Rng.fromSeed('bot', `${level}-${g}`);
+        const view = gameModule.playerView(state, 0);
+        const move = gameModule.bots![0]!.chooseMove({ module: gameModule, view, seat: 0, level, rng, timeBudgetMs: 10, now: () => 0 });
+        expect(move.type).toBe('quizBot');
+        const before = state.racers[0]!.solvedCount;
+        state = gameModule.applyMove(state, 0, move).state;
+        total++;
+        if (state.racers[0]!.solvedCount > before) right++;
+      }
+      return right / total;
+    };
+    const [easy, medium, hard] = [rate('easy'), rate('medium'), rate('hard')];
+    expect(easy).toBeGreaterThan(0.4);
+    expect(easy).toBeLessThan(medium);
+    expect(medium).toBeLessThan(hard);
+    expect(hard).toBeGreaterThan(0.85);
+  });
+});
+
+describe('duck-rally: Lernstand je Aufgabenart (#1131)', () => {
+  it('ohne eigenen Stoff meldet sie die Aufgabenart als guid-Zeile, Gut nur ohne Fehler', () => {
+    let s = gameModule.setup(1, resolveOptions(gameModule, { topic: 'fractions' }), 'art');
+    s = gameModule.applyMove(s, 0, { type: 'answer', ...solveAnswer(s.racers[0]!.currentProblem!) }).state;
+    expect(learningReport(s, 0)).toEqual([{ row: 'guid:bub:mathe:art-brueche', sure: true }]);
+    s = gameModule.applyMove(s, 0, { type: 'answer', value: 99_999 }).state;
+    expect(learningReport(s, 0)).toEqual([{ row: 'guid:bub:mathe:art-brueche', sure: false }]);
   });
 });
