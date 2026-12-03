@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym6-02-begriffe","name":"Mathe Klasse 6 – Erweitern, Kürzen, Vergleichen – Brüche auf der Zahlengeraden (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1313) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-02:b-gleichwertig	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	gleichwertig	Brüche mit verschiedenen Zählern und Nennern, die denselben Wert haben.	gleich<br>Wert<br>erweitern<br>kürzen<br>Zahlengerade	z. B. \(\frac{2}{3}\) und \(\frac{4}{6}\)			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-02:b-vollstaendig-gekuerzt	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	vollständig gekürzt	Ein Bruch, bei dem Zähler und Nenner teilerfremd sind.	kürzen<br>ggT<br>teilerfremd<br>Zähler<br>Nenner	weiter teilen geht nicht mehr			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-02:b-teilerfremd	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	teilerfremd	Zwei ganze Zahlen, deren größter gemeinsamer Teiler 1 ist.	Teiler<br>fremd<br>ggT<br>eins<br>gemeinsam	gilt beim vollständig gekürzten Bruch			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-02:b-erweiterungszahl	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	Erweiterungszahl	Die Zahl, mit der Zähler und Nenner beim Erweitern malgenommen werden.	erweitern<br>multiplizieren<br>Faktor<br>Zähler<br>Nenner	verfeinert die Einteilung			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-02:b-kuerzungszahl	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	Kürzungszahl	Gemeinsamer Teiler, durch den Zähler und Nenner geteilt werden.	kürzen<br>teilen<br>Teiler<br>Zähler<br>Nenner	größtmögliche ist der ggT			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-02:b-zahlengerade	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	Zahlengerade	Gerade Linie mit Skala für positive und negative Zahlen in beide Richtungen.	Strahl<br>Linie<br>Skala<br>negativ<br>null	hat Pfeile nach links und rechts			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-02:b-dichtheit	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	Dichtheit	Eigenschaft, dass zwischen je zwei Brüchen immer noch weitere liegen.	dicht<br>zwischen<br>unendlich<br>Brüche<br>Mitte	es gibt keinen nächsten Bruch			fach::mathe klasse::6 niveau::e

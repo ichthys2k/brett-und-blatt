@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym6-02-merkkaesten","name":"Mathe Klasse 6 – Erweitern, Kürzen, Vergleichen – Brüche auf der Zahlengeraden (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1313) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-02:mk-erweitern-kuerzen-einteilung	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	Beim {{c1::Erweitern}} wird die Einteilung verfeinert, beim {{c2::Kürzen}} vergröbert; der {{c3::Wert}} des Bruchs ändert sich nie.	Erweitern und Kürzen anschaulich	\(\frac{2}{3}\) = \(\frac{4}{6}\) = \(\frac{8}{12}\) liegen am selben Punkt der Zahlengeraden.			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-02:mk-vollstaendig-kuerzen	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	Ein Bruch ist {{c1::vollständig gekürzt}}, wenn Zähler und Nenner außer {{c2::1}} keinen gemeinsamen Teiler mehr besitzen – man teilt dazu durch den {{c3::ggT}}.	Vollständig kürzen	\(\frac{24}{36}\) = \(\frac{2}{3}\) mit ggT(24; 36) = 12.			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-02:mk-brueche-vergleichen-regeln	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	Bei gleichem Nenner entscheidet der {{c1::größere Zähler}}, bei gleichem Zähler der {{c2::kleinere Nenner}}. Bei verschiedenen Zählern und Nennern hilft der {{c3::Hauptnenner}} oder der Vergleich mit \(\frac{1}{2}\).	Brüche vergleichen	\(\frac{5}{9}\) &gt; \(\frac{1}{2}\) &gt; \(\frac{4}{9}\) und \(\frac{3}{5}\) &gt; \(\frac{3}{8}\).			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-02:mk-negative-brueche-ordnen	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	Auf der Zahlengeraden liegen {{c1::negative Brüche}} links von 0. Je weiter links eine Zahl steht, desto {{c2::kleiner}} ist sie.	Negative Brüche ordnen	−\(\frac{1}{2}\) &lt; −\(\frac{1}{3}\), weil −\(\frac{3}{6}\) links von −\(\frac{2}{6}\) liegt.			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-02:mk-dichtheit	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	Zwischen zwei verschiedenen Brüchen liegen immer {{c1::unendlich viele}} weitere Brüche. Man findet neue Brüche dazwischen durch {{c2::Erweitern}} auf einen größeren gemeinsamen Nenner.	Dichtheit der Bruchzahlen	Zwischen \(\frac{1}{3}\) = \(\frac{4}{12}\) und \(\frac{1}{2}\) = \(\frac{6}{12}\) liegt \(\frac{5}{12}\).			fach::mathe klasse::6 niveau::e
