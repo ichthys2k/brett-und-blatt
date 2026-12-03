@@ -17,6 +17,8 @@ export const meta: GameInfo = {
   // Nur der Stapel ist verdeckt, alles andere liegt offen (geteilter Bildschirm).
   privateViews: false,
   ruleVersion: 1,
+  // Eigener Lernstoff (#1139): Paare als Begriffe auf den Karten, je Karte genau ein zusammengehöriges Paar.
+  learn: { kinds: ['pair'], min: 13 },
   howToPlay: [
     'Je zwei Karten haben genau ein gleiches Symbol. Findest du es zuerst, gehört die Karte dir.',
     'Turmbau: Jeder hat eine Karte vor sich, in der Mitte liegt die nächste. Tippe das gleiche Symbol an – dann kommt die Mittelkarte auf deinen Turm. Der höchste Turm gewinnt.',
@@ -26,6 +28,7 @@ export const meta: GameInfo = {
     'Zeit-Duell: Sammle 60 Sekunden lang so viele Treffer wie möglich gegen die Uhr.',
     'Alle spielen gleichzeitig. Ein falsches Symbol sperrt dich bis zur nächsten Karte.',
     'Allein spielst du Turmbau oder Zeit-Duell. Zu mehreren an einem Tablet bekommt jeder seine eigene Bildschirmhälfte.',
+    'Mit eigenem Lernstoff (Paare) tragen die Karten Begriffe statt Symbolen: Gesucht ist der Begriff, der auf beiden Karten zum selben Paar gehört (z. B. „Hund“ und „dog“). Dafür braucht es mindestens 13 Paare.',
     'Mit „Mathe“ oder „Brüche & Einheiten“ suchst du den gleichen Wert in verschiedener Schreibweise, z. B. 12 und 3·4 oder ½ und 50 %.',
   ],
 };

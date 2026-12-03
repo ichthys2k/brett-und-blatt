@@ -1,10 +1,11 @@
 import { randomBot, type BotDefinition, type GameModule } from '@brett-und-blatt/engine';
 import { dominoBot } from './bots';
 import { meta } from './meta';
-import { applyMove, currentPlayers, eventView, isLegal, legalMoves, playerView, result, sampleHidden, setup, type DominoMove, type DominoState } from './rules';
+import { applyMove, currentPlayers, eventView, isLegal, learnOption, legalMoves, learningReport, playerView, result, sampleHidden, setup, type DominoMove, type DominoState } from './rules';
 import { describeMove } from './describe';
 
-export type { ChainStone, DominoDisplay, DominoEnd, DominoMove, DominoState, DominoVariant, RoundSummary, StoneId, TrainTarget } from './rules';
+export { DOMINO_LEARN_MIN, fitsHalf, learnStoneTable, learnText, learningReport, pointsOf, stonesOf } from './rules';
+export type { ChainStone, DominoDisplay, DominoLearn, DominoEnd, DominoMove, DominoState, DominoVariant, RoundSummary, StoneId, TrainTarget } from './rules';
 export { endSum, ends, FRACTION_POOL, halfLabel, isDouble, mexicanOpenTargets, pipsOf, playsFor, stoneCountForSet, stoneIdOf, STONES, teamSeats, TERM_POOL } from './rules';
 
 export const gameModule: GameModule<DominoState, DominoMove> = {
@@ -77,6 +78,8 @@ export const gameModule: GameModule<DominoState, DominoMove> = {
       ],
       default: 'no',
     },
+    // Lern-Domino (#1139): Paare aus eigenem Lernstoff statt Augen; nur Block und Ziehen.
+    learnOption,
   ],
   timePresets: {
     relaxed: { kind: 'none' },
