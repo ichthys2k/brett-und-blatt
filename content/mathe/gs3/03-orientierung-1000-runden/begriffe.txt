@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs3-03-begriffe","name":"Mathe Klasse 3 – Orientierung bis 1000, Runden (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1233) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-03:b-nachbarzahlen	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Nachbarzahlen	Die beiden Zahlen direkt vor und direkt nach einer Zahl, sowie ihre Nachbarzehner und Nachbarhunderter.	Vorgänger<br>Nachfolger<br>links<br>rechts<br>daneben	stehen direkt vor und nach einer Zahl			fach::mathe klasse::3
+bub:mathe:gs3-03:b-vorgaenger	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Vorgänger	Die ganze Zahl, die genau um 1 kleiner ist.	eins<br>kleiner<br>davor<br>minus<br>Nachfolger	liegt links neben der Zahl			fach::mathe klasse::3
+bub:mathe:gs3-03:b-nachfolger	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Nachfolger	Die ganze Zahl, die genau um 1 größer ist.	eins<br>größer<br>danach<br>plus<br>Vorgänger	liegt rechts neben der Zahl			fach::mathe klasse::3
+bub:mathe:gs3-03:b-runden	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Runden	Eine Zahl auf einen glatten Zehner oder Hunderter vereinfachen.	ungefähr<br>auf<br>ab<br>Zehner<br>Hunderter	ab der Ziffer 5 geht es nach oben			fach::mathe klasse::3
+bub:mathe:gs3-03:b-zahlenstrahl	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Zahlenstrahl	Gerader Strahl mit Pfeil und gleichmäßigen Strichen für die Reihenfolge der Zahlen.	Strich<br>Pfeil<br>Linie<br>Abstand<br>Skala	zeigt, wo Zahlen liegen			fach::mathe klasse::3
+bub:mathe:gs3-03:b-zahlenfolge	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Zahlenfolge	Zahlen in einer festen Reihenfolge, die nach einer bestimmten Regel weitergehen.	Regel<br>Reihe<br>Schritt<br>weiter<br>Muster	zum Beispiel immer plus 50			fach::mathe klasse::3
+bub:mathe:gs3-03:b-quersumme	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Quersumme	Die Summe aller einzelnen Ziffern einer Zahl.	Ziffern<br>addieren<br>plus<br>zusammenzählen<br>Summe	bei 345 ist sie 3 + 4 + 5 = 12			fach::mathe klasse::3

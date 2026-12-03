@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quizfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Richtig	Falsch 1	Falsch 2	Falsch 3	Erklärung	Quelle	Bild	Stufe	Schwierigkeit	Kategorie	Tags
+#guid column:1
+#deck column:2
+#tags column:14
+#bub paket:{"id":"gs3-03-fragen","name":"Mathe Klasse 3 – Orientierung bis 1000, Runden (Quizfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1233) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-03:f-vergleichen-zeichen	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Welches Zeichen passt zwischen 507 und 570?	507 &lt; 570	507 &gt; 570	507 = 570	570 &lt; 507	Beide haben 5 Hunderter, aber 0 Zehner sind weniger als 7 Zehner: 507 ist kleiner als 570.			1		Vergleichen	fach::mathe klasse::3
+bub:mathe:gs3-03:f-groesste-zahl	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Welche dieser Zahlen ist am größten?	710	709	699	99	710 hat 7 Hunderter und 1 Zehner, 709 hat nur 0 Zehner, 699 nur 6 Hunderter.			1		Ordnen	fach::mathe klasse::3
+bub:mathe:gs3-03:f-naeher-bei	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Welche Zahl liegt auf dem Zahlenstrahl am nächsten bei 500?	489	475	520	515	Der Abstand von 489 bis 500 beträgt nur 11; 515 ist 15 entfernt, 520 ist 20 und 475 ist 25 entfernt.			2		Orientierung	fach::mathe klasse::3
+bub:mathe:gs3-03:f-nachbarhunderter-glatt	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Welche beiden Hunderter liegen auf dem Zahlenstrahl direkt neben 300?	200 und 400	299 und 301	290 und 310	300 und 400	Geht man von 300 einen Hunderter zurück und einen vor, kommt man zu 200 und 400.			2		Nachbarhunderter	fach::mathe klasse::3
+bub:mathe:gs3-03:f-runden-zehner-uebergang	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Wie lautet 498 auf Zehner gerundet?	500	490	400	495	Die Einerziffer 8 rundet auf: der nächste Zehner nach 490 ist 500.			3		Runden	fach::mathe klasse::3
+bub:mathe:gs3-03:f-runden-hunderter-fuenf	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Wie lautet 650 auf Hunderter gerundet?	700	600	650	660	Bei einer 5 an der Zehnerstelle wird immer aufgerundet: 650 wird zu 700.			3		Runden	fach::mathe klasse::3
+bub:mathe:gs3-03:f-runden-sinnvoll	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Eine Schule hat 342 Kinder. Welche Zahl eignet sich als auf Hunderter gerundete Angabe?	ungefähr 300	ungefähr 400	ungefähr 340	ungefähr 350	Die Zehnerziffer 4 entscheidet beim Runden auf Hunderter: abrunden auf 300.			2		Runden	fach::mathe klasse::3
+bub:mathe:gs3-03:f-zahlenstrahl-skala	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Auf einem Zahlenstrahl stehen die Marken 200 und 300. Dazwischen liegen 5 gleich große Abschnitte. Wie groß ist ein Schritt?	20	10	25	50	Der Abstand ist 100. Geteilt durch 5 Abschnitte ergibt 100 : 5 = 20 je Schritt.			3		Zahlenstrahl	fach::mathe klasse::3
+bub:mathe:gs3-03:f-schritte-tausend	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Du zählst von 0 bis 1000 in 4 gleich großen Schritten. Welche Zahlen triffst du?	250, 500, 750, 1000	200, 400, 600, 800	100, 200, 300, 400	250, 500, 700, 1000	1000 : 4 = 250. Jeder Schritt ist 250 groß.			3		Schritte zählen	fach::mathe klasse::3
+bub:mathe:gs3-03:f-zahlenfolge-rueckwaerts	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Wie geht die Zahlenfolge weiter: 900, 825, 750, 675, …?	600	625	575	650	Jede Zahl wird um 75 kleiner: 675 − 75 = 600.			4		Zahlenfolgen	fach::mathe klasse::3
+bub:mathe:gs3-03:f-quersumme-finden	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Welche dreistellige Zahl hat die Quersumme 12?	453	346	524	120	4 + 5 + 3 = 12. (346 hat 13, 524 hat 11, 120 hat 3.)			4		Quersumme	fach::mathe klasse::3
+bub:mathe:gs3-03:f-runden-rueckwaerts	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Welche Zahl ergibt auf Hunderter gerundet 600?	550	549	650	661	Ab 550 bis 649 wird auf 600 gerundet. 549 ergibt 500, 650 ergibt 700.			4		Runden	fach::mathe klasse::3
+bub:mathe:gs3-03:f-mitte-zahlenstrahl	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Welche Zahl liegt auf dem Zahlenstrahl genau in der Mitte zwischen 380 und 620?	500	480	520	490	Der Abstand ist 620 − 380 = 240. Die Hälfte ist 120, also 380 + 120 = 500.			5		Knobeln	fach::mathe klasse::3

@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs3-03-merkkaesten","name":"Mathe Klasse 3 – Orientierung bis 1000, Runden (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1233) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-03:mk-nachbarzahlen	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Jede Zahl hat einen {{c1::Vorgänger}} und einen {{c2::Nachfolger}}, sowie zwei {{c3::Nachbarzehner}} und zwei {{c4::Nachbarhunderter}}.	Nachbarzahlen bis 1000	Zu 347: Nachbarn 346 und 348, Nachbarzehner 340 und 350, Nachbarhunderter 300 und 400.			fach::mathe klasse::3
+bub:mathe:gs3-03:mk-vergleichen	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Beim Vergleichen zweier dreistelliger Zahlen prüft man zuerst die {{c1::Hunderter}}. Sind sie gleich, entscheiden die {{c2::Zehner}}, dann die {{c3::Einer}}.	Zahlen vergleichen	462 &lt; 471 (Hunderter gleich, 6 Zehner &lt; 7 Zehner)			fach::mathe klasse::3
+bub:mathe:gs3-03:mk-runden	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Beim Runden schaut man auf die Ziffer {{c1::rechts}} neben der Rundungsstelle: Bei {{c2::0, 1, 2, 3 oder 4}} rundet man ab, bei {{c3::5, 6, 7, 8 oder 9}} rundet man auf.	Runden	350 ≈ 400 (auf Hunderter aufgerundet), 349 ≈ 300 (abgerundet)			fach::mathe klasse::3
+bub:mathe:gs3-03:mk-zahlenstrahl	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Auf dem Zahlenstrahl gilt: Je weiter {{c1::rechts}} eine Zahl liegt, desto {{c2::größer}} ist sie. Gleiche Abstände bedeuten immer gleiche {{c3::Schritte}}.	Zahlenstrahl	Zwischen 0 und 100 mit 10 Abschnitten zählt jeder Strich 10 weiter.			fach::mathe klasse::3
