@@ -104,18 +104,6 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
     return false;
   }, 5);
 
-  // Hooks stehen vor den frühen Returns unten (sonst „mehr Hooks als zuvor“, React-Fehler #310).
-  // Vereine (#756): ob das Gerät Mitglied ist, weiß nur der Server; die Liste kommt beim Öffnen des Schritts.
-  const [clubs, setClubs] = useState<{ code: string; name: string }[] | null>(null);
-  useEffect(() => {
-    if (!onlineGroup) return;
-    let alive = true;
-    void loadMyClubs().then((list) => alive && setClubs(list));
-    return () => {
-      alive = false;
-    };
-  }, [onlineGroup]);
-
   const prompts = [
     { key: 'A', label: t('console.prompt.select') },
     { key: 'B', label: t('console.prompt.back') },
