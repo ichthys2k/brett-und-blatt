@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quizfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Richtig	Falsch 1	Falsch 2	Falsch 3	Erklärung	Quelle	Bild	Stufe	Schwierigkeit	Kategorie	Tags
+#guid column:1
+#deck column:2
+#tags column:14
+#bub paket:{"id":"gs2-03-fragen","name":"Mathe Klasse 2 – Addieren und Subtrahieren ohne Zehnerübergang (bis 100) (Quizfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1218) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-03:f-analogie-plus	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	Welche kleine Aufgabe hilft dir bei 54 + 3?	4 + 3	5 + 3	5 + 4	4 + 5	Bei 54 + 3 bleiben die 5 Zehner gleich; du rechnest nur 4 + 3 = 7.			1		Addieren/Subtrahieren	fach::mathe klasse::2
+bub:mathe:gs2-03:f-analogie-minus	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	Welche kleine Aufgabe hilft dir bei 78 − 5?	8 − 5	7 − 5	7 − 8	8 − 7	Bei 78 − 5 bleiben die 7 Zehner gleich; du rechnest nur 8 − 5 = 3.			1		Addieren/Subtrahieren	fach::mathe klasse::2
+bub:mathe:gs2-03:f-zehner-dazu	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	Was passiert, wenn du zu 46 genau 30 addierst?	Nur die Zehnerziffer steigt um 3.	Nur die Einerziffer steigt um 3.	Beide Ziffern steigen um 3.	Die Zahl wird nur um 3 größer.	30 sind 3 volle Zehner, deshalb wird aus 4 Z die 7 Z (76).			2		Addieren/Subtrahieren	fach::mathe klasse::2
+bub:mathe:gs2-03:f-mischfehler-plus	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	Warum ist 34 + 20 = 36 falsch?	Die 20 wurde bei den Einern gerechnet.	Die 20 wurde von 34 abgezogen.	Die 30 wurde beim Rechnen vergessen.	Die 4 wurde fälschlich verdoppelt.	20 sind 2 Zehner und keine 2 Einer; richtig ist 54.			3		Addieren/Subtrahieren	fach::mathe klasse::2
+bub:mathe:gs2-03:f-ergaenzen-100	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	Welcher Fehler steckt in 35 + 75 = 100?	30 + 70 ist 100, mit 5 + 5 wird es 110.	35 + 75 ergibt zusammen nur 90.	Bei 100 darf man keine 5 ergänzen.	Man hätte 75 von 35 abziehen müssen.	Die beiden Fünfer bilden schon einen vollen Zehner, deshalb braucht man 65.			4		Addieren/Subtrahieren	fach::mathe klasse::2
+bub:mathe:gs2-03:f-hunderterfreunde	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	Welche beiden Zahlen sind Hunderterfreunde?	42 und 58	42 und 68	42 und 48	32 und 58	42 + 58 = 90 + 10 = 100.			3		Addieren/Subtrahieren	fach::mathe klasse::2
+bub:mathe:gs2-03:f-rechenstrich-sprung	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	Du startest bei 24 und machst zwei Zehnersprünge nach rechts. Wo landest du?	44	26	34	42	Zwei Zehnersprünge bedeuten +20: 24 + 20 = 44.			2		Addieren/Subtrahieren	fach::mathe klasse::2
+bub:mathe:gs2-03:f-ze-minus-z	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	Was ergibt 87 − 50?	37	82	30	47	8 Zehner minus 5 Zehner sind 3 Zehner, die 7 Einer bleiben: 37.			2		Addieren/Subtrahieren	fach::mathe klasse::2
+bub:mathe:gs2-03:f-ze-plus-ze	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	Was ergibt 43 + 26?	69	68	79	59	40 + 20 = 60 und 3 + 6 = 9, zusammen 69.			2		Addieren/Subtrahieren	fach::mathe klasse::2
+bub:mathe:gs2-03:f-ze-minus-ze	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	Was ergibt 79 − 34?	45	44	55	35	70 − 30 = 40 und 9 − 4 = 5, zusammen 45.			3		Addieren/Subtrahieren	fach::mathe klasse::2
+bub:mathe:gs2-03:f-tauschaufgabe	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	Welche Aufgabe hat dasselbe Ergebnis wie 21 + 57?	57 + 21	57 − 21	75 + 12	27 + 51	Bei der Plusaufgabe darf man beide Zahlen vertauschen.			2		Addieren/Subtrahieren	fach::mathe klasse::2
+bub:mathe:gs2-03:f-ergaenzen-zehner	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	Wie viel fehlt von 63 bis 70?	7	17	6	13	Von 3 bis 10 fehlen 7, also 63 + 7 = 70.			3		Addieren/Subtrahieren	fach::mathe klasse::2
+bub:mathe:gs2-03:f-sachaufgabe	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	Im Bus sitzen 42 Kinder. Es steigen 15 Kinder dazu. Wie viele sind es jetzt?	57	27	47	67	42 + 15 = 57 Kinder.			3		Addieren/Subtrahieren	fach::mathe klasse::2

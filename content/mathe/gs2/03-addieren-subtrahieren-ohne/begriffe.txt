@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs2-03-begriffe","name":"Mathe Klasse 2 – Addieren und Subtrahieren ohne Zehnerübergang (bis 100) (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1218) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-03:b-plusaufgabe	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	Plusaufgabe	Eine Rechenaufgabe mit dem Zeichen +, bei der Zahlen zusammengezählt werden.	Minus<br>addieren<br>zusammen<br>Summe	34 + 25 = 59			fach::mathe klasse::2
+bub:mathe:gs2-03:b-minusaufgabe	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	Minusaufgabe	Eine Rechenaufgabe mit dem Zeichen −, bei der etwas weggenommen wird.	Plus<br>abziehen<br>weniger<br>Rest	68 − 23 = 45			fach::mathe klasse::2
+bub:mathe:gs2-03:b-kleine-aufgabe	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	kleine Aufgabe	Die einfache Rechnung bis 10, die bei größeren Zahlen hilft.	groß<br>Zehner<br>helfen<br>einfach	3 + 5 hilft bei 43 + 5			fach::mathe klasse::2
+bub:mathe:gs2-03:b-grosse-aufgabe	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	große Aufgabe	Die abgeleitete Rechnung mit Zehnern, die zur kleinen Aufgabe passt.	klein<br>Zehner<br>ableiten<br>Einer	43 + 5 passt zu 3 + 5			fach::mathe klasse::2
+bub:mathe:gs2-03:b-ergaenzen	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	Ergänzen	Heraufrechnen von einer kleineren Zahl bis zu einer Zielzahl.	fehlen<br>Ziel<br>auffüllen<br>bis	35 + _ = 100			fach::mathe klasse::2
+bub:mathe:gs2-03:b-hunderterfreunde	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	Hunderterfreunde	Zwei Zahlen, die zusammen genau 100 ergeben.	hundert<br>zusammen<br>Freunde<br>ergänzen	40 und 60 oder 35 und 65			fach::mathe klasse::2
+bub:mathe:gs2-03:b-rechenstrich	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	Rechenstrich	Ein leerer Strich ohne feste Teilung, auf den man Rechensprünge zeichnet.	Zahlenstrahl<br>Strich<br>Sprünge<br>Zahlen	erst +20, dann +5 hüpfen			fach::mathe klasse::2
