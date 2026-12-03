@@ -268,7 +268,7 @@ interface Env {
   AI_BUDGET: DurableObjectNamespace<AiBudget>;
   /** Plattform-Schlüssel für die KI-Erstellung (`wrangler secret put ANTHROPIC_API_KEY`). Fehlt er, gibt es die Plattform-KI nicht. */
   ANTHROPIC_API_KEY?: string;
-  /** Monatsbudget in US-Cent (Vorgabe 550 ≈ 5 €) und Anfragen je Lehrkraft im Monat (Vorgabe 20). */
+  /** Monatsbudget in US-Cent (Vorgabe 1100 ≈ 10 €) und Anfragen je Lehrkraft im Monat (Vorgabe 20). */
   AI_BUDGET_USD_CENTS?: string;
   AI_TEACHER_MONTHLY?: string;
   /** Testbetrieb: nur diese Schul- und Klassencodes (durch Komma getrennt); leer oder fehlend = alle. Als Secret setzen (überlebt Deploys). */
