@@ -55,6 +55,7 @@ import { gameModule as ultimateTicTacToe } from '@brett-und-blatt/game-ultimate-
 import { gameModule as uno } from '@brett-und-blatt/game-uno';
 import { gameModule as kniffel } from '@brett-und-blatt/game-kniffel';
 import { gameModule as knowledgeWheel } from '@brett-und-blatt/game-knowledge-wheel';
+import { gameModule as monasteryGarden } from '@brett-und-blatt/game-monastery-garden';
 import { gameModule as symbolMatch } from '@brett-und-blatt/game-symbol-match';
 import { gameModule as fruitBell } from '@brett-und-blatt/game-fruit-bell';
 import { gameModule as wordSalad } from '@brett-und-blatt/game-word-salad';
@@ -71,4 +72,4 @@ import { gameModule as wolvesSheep } from '@brett-und-blatt/game-wolves-sheep';
  * Mehrspieler-Spiel muss hier (und in package.json) eingetragen werden – ein Test
  * im Server-Paket erinnert daran. Entwürfe (`draft` im Steckbrief) bleiben draußen.
  */
-export const onlineGames: AnyGameModule[] = [battleship, bibleQuiz, binokel, bingo, blackPeter, categorySprint, checkers, chess, chineseCheckers, colorAndShape, colorSorter, describeDuel, dominoes, doppelkopf, drachenspiel, dragonTowers, duckRally, elevens, estimate, factorGrid, fourInARow, fourPlayerChess, fruitBell, go, gomoku, grafschaft, hangman, ludo, ligretto, lowFlight, maexle, majority, marketStalls, marketplace, mauMau, mill, moleTunnels, numberWall, pairs, poker, president, quartett, reversi, schafkopf, scrabble, skat, speed, symbolMatch, targetNumber, tenStages, ticTacToe, timeline, treasureLadder, turnipPatch, ultimateTicTacToe, uno, whisperWood, wolvesSheep, wordSalad, whoAmI, kniffel, knowledgeWheel, quizTicTacToe, quizFourInARow, quizBattleship];
+export const onlineGames: AnyGameModule[] = [battleship, bibleQuiz, binokel, bingo, blackPeter, categorySprint, checkers, chess, chineseCheckers, colorAndShape, colorSorter, describeDuel, dominoes, doppelkopf, drachenspiel, dragonTowers, duckRally, elevens, estimate, factorGrid, fourInARow, fourPlayerChess, fruitBell, go, gomoku, grafschaft, hangman, ludo, ligretto, lowFlight, maexle, majority, marketStalls, marketplace, mauMau, mill, moleTunnels, numberWall, pairs, poker, president, quartett, reversi, schafkopf, scrabble, skat, speed, symbolMatch, targetNumber, tenStages, ticTacToe, timeline, treasureLadder, turnipPatch, ultimateTicTacToe, uno, whisperWood, wolvesSheep, wordSalad, whoAmI, kniffel, knowledgeWheel, monasteryGarden, quizTicTacToe, quizFourInARow, quizBattleship];

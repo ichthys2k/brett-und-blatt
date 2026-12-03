@@ -56,6 +56,7 @@ const ALL_GAMES: [id: string, name: string][] = [
   ['grafschaft', 'Grafschaft'],
   ['ligretto', 'Kartenblitz'],
   ['category-sprint', 'Kategorien-Sprint'],
+  ['monastery-garden', 'Klostergarten'],
   ['marketplace', 'Marktplatz'],
   ['market-stalls', 'Marktstände'],
   ['mau-mau', 'Mau-Mau'],
