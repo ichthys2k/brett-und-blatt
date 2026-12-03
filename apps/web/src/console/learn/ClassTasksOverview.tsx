@@ -1,0 +1,58 @@
+import type { ClassTask } from '@brett-und-blatt/online';
+import { KnsInfoRow, KnsList, KnsListItem, KnsSection } from '@brett-und-blatt/ui';
+import { useEffect, useState } from 'react';
+import { classAct, loadClasses } from '../../lib/classes';
+import { classTaskText } from '../../lib/classTasks';
+import { gameInfos } from '../../lib/modules';
+import { navigate, paths } from '../../lib/router';
+
+/*
+ * Aufgaben aller eigenen Klassen (#798, H8) für „Heute“ und „Klasse“ im Lernen-Hub. Holt die Ansicht jeder bekannten Klasse vom Server;
+ * ohne Verbindung oder ohne Klasse bleibt der Abschnitt unsichtbar. Es werden nur noch nicht abgelaufene Aufgaben gezeigt.
+ */
+
+interface Entry {
+  code: string;
+  className: string;
+  task: ClassTask;
+  pack: string;
+}
+
+export function ClassTasksOverview() {
+  const [entries, setEntries] = useState<Entry[] | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    const classes = loadClasses();
+    void Promise.all(classes.map((c) => classAct(c.code, 'view'))).then((replies) => {
+      if (cancelled) return;
+      const now = Date.now();
+      setEntries(
+        replies
+          .flatMap((reply, index): Entry[] => (reply.ok ? reply.view.tasks.filter((task) => task.due > now).map((task) => ({ code: classes[index]!.code, className: reply.view.name, task, pack: reply.view.packs.find((p) => p.id === task.pack)?.name ?? 'Paket' })) : []))
+          .sort((a, b) => a.task.due - b.task.due),
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  if (!entries || entries.length === 0) return null;
+  const now = Date.now();
+  return (
+    <KnsSection title="📌 Aufgaben der Klassen" hint="Was deine Klassen bis wann spielen sollen.">
+      <KnsList>
+        {entries.map(({ code, className, task, pack }) => (
+          <KnsListItem
+            key={`${code}:${task.id}`}
+            leading="📌"
+            title={`${gameInfos.find((g) => g.id === task.game)?.name ?? task.game} mit „${pack}“`}
+            meta={`${className} · ${classTaskText(task, now)}`}
+            trailing="Spielen ›"
+            onActivate={() => navigate(paths.setup(task.game))}
+          />
+        ))}
+      </KnsList>
+      <KnsInfoRow label="Das Paket der Klasse wählst du im Spiel unter „Lernstoff“." value="" />
+    </KnsSection>
+  );
+}

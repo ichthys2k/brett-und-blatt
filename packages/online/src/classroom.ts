@@ -50,6 +50,28 @@ export interface ClassPack {
   tool?: string;
 }
 /**
+ * Aufgabe der Klasse (#798, H8): Stoff (ein Paket der Klasse), Spiel und Frist, z. B. „bis Freitag: Schatzleiter mit Stapel Römer“.
+ * Reine Ansage der Leitung; der Server prüft nichts am Spielergebnis. Die Aufgabe bleibt nach der Frist noch `CLASS_TASK_GRACE_MS` sichtbar.
+ */
+export interface ClassTask {
+  id: string;
+  /** Kennung eines Pakets der Klasse (`ClassPack.id`); die Aufgabe fällt mit dem Paket weg. */
+  pack: string;
+  /** Kennung des Spiels (Ordnername). */
+  game: string;
+  /** Frist in ms nach Serveruhr. */
+  due: number;
+  /** Kurzer Hinweis der Leitung (optional). */
+  note?: string;
+  at: number;
+}
+export const CLASS_MAX_TASKS = 10;
+export const CLASS_TASK_NOTE_MAX = 80;
+/** So lange bleibt eine abgelaufene Aufgabe noch in der Liste (eine Woche). */
+export const CLASS_TASK_GRACE_MS = 7 * 86_400_000;
+const GAME_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
+
+/**
  * Werkzeug-Zugang (#1145): Eine Leitung erlaubt einem Programm auf ihrem Rechner, Pakete in diese eine Klasse zu legen und deren
  * Zeitfenster zu setzen – sonst nichts. Gespeichert wird nur der Prüfwert (SHA-256, hex) des Zugangsgeheimnisses.
  */
@@ -160,6 +182,8 @@ export interface ClassState {
   packs?: ClassPack[];
   /** Werkzeug-Zugänge (#1145). */
   tools?: ClassTool[];
+  /** Aufgaben der Klasse (#798). */
+  tasks?: ClassTask[];
   /** Räume, die Mitglieder für die Klasse geöffnet haben (#151). */
   rooms?: ClassRoomEntry[];
   /** Darf die Leitung den Lernstand der Mitglieder sehen? Nur wenn die Leitung es einschaltet; gesendet wird erst nach der Einwilligung des Mitglieds. */
@@ -230,6 +254,8 @@ export interface ClassView {
   maibaum?: ClassMaibaumView;
   /** Pakete der Klasse, nur für Mitglieder. */
   packs: ClassPack[];
+  /** Aufgaben der Klasse (#798), nur für Mitglieder; die Leitung sieht auch lange abgelaufene. Nach Frist aufsteigend. */
+  tasks: ClassTask[];
   /** Nur für die Leitung (#1145): Werkzeug-Zugänge, ohne Prüfwert. */
   tools?: { id: string; label: string; by: string; at: number; used?: number }[];
   /** Offene Räume der Klasse (neueste zuerst), nur für Mitglieder; `mine`: den Raum hat dieses Mitglied geöffnet. */
@@ -508,6 +534,7 @@ export function classView(state: ClassState, token: unknown, now = Date.now(), b
           .filter((pack) => lead || classPackPhase(pack, now) === 'visible')
           .map(({ id, name, key, at, from, until }) => ({ id, name, key, at, ...(from !== undefined ? { from } : {}), ...(until !== undefined ? { until } : {}) }))
       : [],
+    tasks: member ? (state.tasks ?? []).filter((task) => lead || now < task.due + CLASS_TASK_GRACE_MS).sort((a, b) => a.due - b.due).map((task) => ({ ...task })) : [],
     rooms: member ? liveClassRooms(state, now).flatMap((room) => {
       const by = Object.values(state.members).find((m) => m.id === room.by);
       return by ? [{ code: room.code, by: by.id, name: by.name, avatar: by.avatar, at: room.at, mine: by.id === member.id }] : [];
@@ -785,6 +812,33 @@ export function removeClassPack(state: ClassState, token: unknown, id: unknown):
   const packs = state.packs ?? [];
   if (!packs.some((p) => p.id === id)) return fail('Dieses Paket gibt es nicht.');
   state.packs = packs.filter((p) => p.id !== id);
+  if (state.tasks) state.tasks = state.tasks.filter((task) => task.pack !== id);
+  return ok;
+}
+
+/** Die Leitung stellt eine Aufgabe: Paket der Klasse, Spiel und Frist in der Zukunft (höchstens ein Jahr). */
+export function addClassTask(state: ClassState, token: unknown, task: { pack?: unknown; game?: unknown; due?: unknown; note?: unknown }, now: number): Outcome {
+  const denied = mustLead(state, token);
+  if (denied) return denied;
+  if (!(state.packs ?? []).some((p) => p.id === task.pack)) return fail('Dieses Paket gibt es nicht.');
+  if (typeof task.game !== 'string' || !GAME_ID.test(task.game)) return fail('Das Spiel fehlt.');
+  if (typeof task.due !== 'number' || !Number.isSafeInteger(task.due) || task.due <= now) return fail('Die Frist muss in der Zukunft liegen.');
+  if (task.due > now + 366 * 86_400_000) return fail('Die Frist liegt zu weit in der Zukunft.');
+  const note = typeof task.note === 'string' ? cleanName(task.note, CLASS_TASK_NOTE_MAX) : null;
+  const tasks = (state.tasks ?? []).filter((t) => now < t.due + CLASS_TASK_GRACE_MS);
+  if (tasks.length >= CLASS_MAX_TASKS) return fail(`Eine Klasse kann höchstens ${CLASS_MAX_TASKS} Aufgaben haben.`);
+  tasks.push({ id: randomId(), pack: task.pack as string, game: task.game, due: task.due, ...(note ? { note } : {}), at: now });
+  state.tasks = tasks;
+  state.lastActive = now;
+  return ok;
+}
+
+export function removeClassTask(state: ClassState, token: unknown, id: unknown): Outcome {
+  const denied = mustLead(state, token);
+  if (denied) return denied;
+  const tasks = state.tasks ?? [];
+  if (!tasks.some((t) => t.id === id)) return fail('Diese Aufgabe gibt es nicht.');
+  state.tasks = tasks.filter((t) => t.id !== id);
   return ok;
 }
 
@@ -1082,6 +1136,7 @@ export function classSchoolView(state: ClassState): ClassView {
     story: state.story !== false,
     aiPerWeek: 0,
     packs: [],
+    tasks: [],
     rooms: [],
     learning: false,
     dueCards: false,
