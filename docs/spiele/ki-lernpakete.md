@@ -120,6 +120,14 @@ P1 und P2 sind unabhängig und sofort umsetzbar. Danach P3, dann P5. P4 erst nac
 - Stufen 1–5 gestreut. Bei Mathe Zahlenantworten nachrechnen, wo das geht, und Abweichungen in der Prüfansicht markieren.
 - Das Ergebnis bleibt ein gewöhnliches Anki-Paket mit mehreren Notiztypen, das in Anki-Desktop läuft.
 
+**Umgesetzt (3.12.2026):**
+- Wahl „Gemischt“ (Voreinstellung) mit Anteil je Lernart; `learnJob`, `mixCounts`, `parseLearnAnswer` in `aiLearnGen.ts`, im Schema eine Liste je Format. Browser und Plattform-Weg (`/ki`) nutzen denselben Auftrag.
+- Neue KI-Lernart Lückentext (Anki-Notiztyp „Lückentext“).
+- Verworfen werden Karten ohne Lücke, Quizfragen mit gleichen Antworten und Dubletten über alle Formate.
+- `aiLearnTools.ts`: Rechenfragen nachrechnen (nur wenn die Frage eine reine Rechnung ist), Formatwechsel ohne erfundene Inhalte (zu Paar, Lückentext oder Begriff), Karten als Stapel ablegen.
+- Geprüft: `apps/web/test/aiMix.test.ts` (Rundlauf `.apkg`), Import eines Beispielpakets mit der Anki-Bibliothek (5 Formate, 5 Karten), Klickweg im Browser mit nachgestellter KI-Antwort.
+- Offen: Der Klickweg lief ohne Content-Security-Policy, weil diese in der gebauten App die Anbieter sperrt (betrifft #1053). Der Plattform-Weg wurde nicht gegen einen laufenden Server geprüft.
+
 ### P8 Öffentliche Bibliothek mit Freigabe (#1144)
 - Bisher galt: keine öffentliche Liste fremder Pakete (Urheberrecht, Kinderschutz; `anki-recherche.md` Abschnitt 7). Das bleibt Grundsatz; öffentlich wird ein Paket **nur nach Freigabe** durch den Betreiber.
 - Einreichen mit Fach, Stufe, Thema, Spitzname als Urheberangabe und der Zusicherung, nur Eigenes unter CC BY-SA 4.0 zu teilen. `isBlockedText` als Vorprüfung, dann Prüfwarteschlange (Freigeben, Ablehnen mit Grund, Zurückziehen).
