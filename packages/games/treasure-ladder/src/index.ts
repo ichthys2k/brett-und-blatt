@@ -4,24 +4,25 @@ import { describeMove } from './describe';
 import { meta } from './meta';
 import { hasLadderPack, ladderCatalog, parseBiblePack, parseCompendiumPack, setLadderCatalog, type LadderQuestion } from './questions';
 import {
-  applyMove,
-  currentPlayers,
-  isLegal,
-  legalMoves,
-  options,
-  playerView,
-  result,
-  sampleHidden,
-  setup,
-  timePresets,
-  timeoutMove,
-  type LadderMove,
-  type LadderState,
-} from './rules';
+  ladderApplyMove,
+  ladderCurrentPlayers,
+  ladderIsLegal,
+  ladderLegalMoves,
+  ladderPlayerView,
+  ladderResult,
+  ladderSampleHidden,
+  ladderSetup,
+  ladderTimeoutMove,
+  type LadderAny,
+  type LadderView,
+} from './module';
+import { options, timePresets, type LadderMove } from './rules';
 
 export { meta } from './meta';
 export * from './questions';
 export * from './rules';
+export * from './group';
+export * from './module';
 export { ladderBot } from './bots';
 export { describeMove, OPTION_LETTERS } from './describe';
 
@@ -88,20 +89,20 @@ export async function prepare(context: PrepareContext): Promise<void> {
   setLadderCatalog([...bibel, ...kompendium, ...starTrek, ...starWars]);
 }
 
-export const gameModule: GameModule<LadderState, LadderMove> = {
+export const gameModule: GameModule<LadderAny, LadderMove, LadderView> = {
   info: meta,
   options,
   timePresets,
   prepare,
-  setup,
-  currentPlayers,
-  legalMoves,
-  isLegal,
-  applyMove,
-  playerView,
+  setup: ladderSetup,
+  currentPlayers: ladderCurrentPlayers,
+  legalMoves: ladderLegalMoves,
+  isLegal: ladderIsLegal,
+  applyMove: ladderApplyMove,
+  playerView: ladderPlayerView,
   describeMove,
-  sampleHidden,
-  timeoutMove,
-  result,
+  sampleHidden: ladderSampleHidden,
+  timeoutMove: ladderTimeoutMove,
+  result: ladderResult,
   bots: [ladderBot],
 };

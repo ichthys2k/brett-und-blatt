@@ -538,6 +538,8 @@
 .poker-seat-node-ring {
   position: relative;
   transform: none;
+  /* Zwei benachbarte Plätze mit Blinds (Rolle + Einsatz-Blase) stoßen bei zehn Spielern sonst aneinander. */
+  max-width: 7.4rem;
 }
 
 /* ── Ruhiger Tisch des Märchenstammtischs (#1069, Abschnitt 6a) ─────────────────────────────── */

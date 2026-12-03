@@ -1,6 +1,6 @@
 # Die Schatzleiter (Recherche und Konzept)
 
-Stand: 23.11.2026, Recherche-Auftrag von Cornelius (Issue #760). **S1 ist gebaut** (#764): Solo mit dem Bibel-Paket in `packages/games/treasure-ladder`; die übrigen Schritte stehen als Unter-Issues an.
+Stand: 3.12.2026, Recherche-Auftrag von Cornelius (Issue #760). **S1 ist gebaut** (#764): Solo mit dem Bibel-Paket in `packages/games/treasure-ladder`. **Teams (#766) und Klassenmodus (#767) sind gebaut** (Issue #1141, Abschnitt „Gebaut: Spiel für viele“ unten); die übrigen Schritte stehen als Unter-Issues an.
 
 > „Recherchiere das Spiel ‚Wer wird Millionär‘ im Hinblick auf eine mögliche Umsetzung in ‚Brett & Blatt‘. Wäre das möglich entweder als Solo- oder als Teamspiel?“
 
@@ -158,3 +158,17 @@ Ein Platz und eine Leiter, Publikum und Ratgeber nachgebildet. Der Rekord kommt 
 - **Bibel-Paket:** Bibel-Quiz und Schatzleiter lesen gemeinsam `content/bibelquiz/fragen.json`. Die Datei bekommt eine feine Schwierigkeit 1–5 dazu, das Bibel-Quiz nutzt weiter seine Stufen 1–3.
 - **Grafik:** später als eigenes Issue; zuerst spielbar mit Emoji und CSS.
 - **Weiteres Vorgehen:** Vorhaben #760 mit den Unter-Issues S1 #764, S2 #765, S3 #766, S4 #767, S5 #768, S6 #769 (Grafik und Klänge), auf `status: Idee`; Cornelius gibt sie einzeln frei.
+
+## Gebaut: Spiel für viele (3.12.2026, #1141, #766, #767)
+
+Das Einzelspiel ist unverändert (`rules.ts`, alte Spielstände ohne Feld `mode` laufen weiter, `test/altstand.json` hält das fest). Das Spiel für viele steht in `packages/games/treasure-ladder/src/group.ts`; `module.ts` verteilt je nach Stand, `ui/group.tsx` zeichnet es. Der Spielart-Schalter ist die Option `mode`: **Auto** (ein Platz: Einzelspiel, sonst ein Team auf einer Leiter), **Duell** (`duel`), **Klasse** (`class`). Mit einem Platz gilt immer das Einzelspiel.
+
+- **Teams:** Jede Leiter (`LadderLane`) gehört einem Team (Duell) oder einem Platz (Klasse); beim Team auf einer Leiter bilden alle Plätze das Team. Mitglieder schlagen vor (`ballots`): eine Antwort, einen Joker, Aussteigen oder `pass` (Enthalten). Option `teamDecide`: **Mehrheit** (alle schlagen vor, die meisten Stimmen gelten; bei Gleichstand gilt der Vorschlag des Sprechers, sonst wählt der Sprecher unter den gleich starken, `lane.tie`) oder **Sprecher** (alle anderen schlagen vor, danach loggt der Sprecher allein ein). Der Sprecher wechselt mit der Stufe reihum (`speakerOf`). Wer schon vorgeschlagen hat, kann nicht mehr ändern (sonst würden Bots endlos neu abstimmen). Haben alle `pass` gesagt oder läuft die Zeit ab, steigt das Team aus – wie im Einzelspiel.
+- **Duell:** 2–4 Teams (Lobby-Teamwahl nur bei `mode=duel`, `info.teams.when`), eigene Leiter und eigene Joker je Team, dieselben Fragen gleichzeitig. Aufgelöst wird, wenn alle Teams, die noch dabei sind, eingeloggt haben; wer aussteigt (sofort) oder fällt, schaut zu. Fremde Vorschläge, `chosen` (bis zur Auflösung) und Joker-Ergebnisse sind in der Sicht verborgen (`groupView`), öffentlich bleiben „eingeloggt“, übrige Joker, Stufe und Taler. **Wertung:** meiste gesicherte Taler; bei Gleichstand weniger gebrauchte Joker, dann öfter zuerst eingeloggt (`firsts`); sonst teilen sich die Gleichen den Sieg. Niemand mit Talern: Unentschieden. „Frage tauschen“ (Risiko) entfällt im Duell und in der Klasse, weil dort alle dieselbe Frage haben.
+- **Klasse:** bis 30 Plätze, jeder Platz eine eigene Leiter, alle antworten gleichzeitig; die gemeinsamen Joker (`shared`) löst nur Platz 1 aus, solange seine eigene Leiter noch offen ist; nur Platz 1 schaltet nach der Auflösung weiter. Die Sicht zeigt fremde Antworten nie, nach der Auflösung aber die **Verteilung ohne Namen** (`tally`). Zeitablauf: Aussteigen mit dem Erreichten.
+- **Bots** (`bots.ts`): die Schatzsucherin spielt als Teammitglied (jeder Bot stimmt unabhängig, als Sprecher folgt er meist den Vorschlägen), als Team im Duell oder als Schüler.
+- **Eigener Stoff:** `results` meldet je beantwortete Frage, wer richtig lag; die Sicht zeigt jedem Platz nur das Eigene (`groupLearningReport`) – so landen Antworten im Karteikasten wie beim Bibel-Quiz.
+- **Oberfläche:** Teamliste mit Vorschlägen und Sprecher, Stimmen je Antwort, Stand der Teams bzw. der Klasse (auch am Tisch-Bildschirm, `BoardProps.display`), Verteilungs-Balken, Zugtexte „Vorschlag: …“ / „Einloggen: …“.
+- **Anbindung:** Server (`apps/server/src/games.ts`, Katalog in `apps/server/src/schatzleiter.ts`), VR-Katalog und Tafel (`apps/xr`), Test `test/gruppe.test.ts` mit Vertragsprüfungen für 1, 2, 3, 7 und 30 Plätze.
+
+**Offen:** Klassen-Auswertung (Aufgaben, Ergebnisse je Klasse im Lernen-Hub, H8 #798): Die Antworten der Klasse kommen bisher nur über `GameUi.learning` in den Karteikasten. Mehrheitsentscheid der Klasse über die Joker (heute entscheidet die Leitung). Echte Zuschauer als Publikum im Duell (Option „Publikum nachgebildet oder echt“).
