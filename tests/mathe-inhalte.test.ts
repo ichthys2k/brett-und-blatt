@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { contentPackCollection, fieldHtml, fieldText, learnItemsOf, learnPackFromText, learnPackToText, readContentPack, Rng, templateExample, templateProblem, type LearnPackData } from '../packages/engine/src';
 
 /*
- * Mathe-Inhalte (#1131, #1132): Jede Aufgabenvorlage unter `content/mathe/` liefert Aufgaben, und ihre Felder „Beispiel“ und
+ * Mathe-Inhalte (#1131, #1132, Unterordner seit #1189): Jede Aufgabenvorlage unter `content/mathe/` (auch in Unterordnern) liefert Aufgaben, und ihre Felder „Beispiel“ und
  * „Beispiel-Lösung“ (für Anki, das keine Zahlen würfeln kann) passen zur Vorlage. Neue oder geänderte Vorlagen: einmal mit
  * `MATHE_SCHREIBEN=1 corepack pnpm exec vitest run tests/mathe-inhalte.test.ts` laufen lassen, dann stehen die Beispiele in der Datei.
  */
 
 const TEXTS = Object.fromEntries(
-  Object.entries(import.meta.glob<string>('../content/mathe/*.txt', { eager: true, import: 'default' })).map(([path, source]) => [path.replace('../content/', '').replace(/\.txt$/, ''), source]),
+  Object.entries(import.meta.glob<string>('../content/mathe/**/*.txt', { eager: true, import: 'default' })).map(([path, source]) => [path.replace('../content/', '').replace(/\.txt$/, ''), source]),
 );
 const WRITE = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.MATHE_SCHREIBEN === '1';
 

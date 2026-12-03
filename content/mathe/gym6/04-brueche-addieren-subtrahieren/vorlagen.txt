@@ -1,0 +1,12 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Aufgabenvorlage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorlage	Variablen	Lösung	Format	Bedingungen	Fehler	Erklärung	Stufe	Thema	Beispiel	Beispiel-Lösung	Tags
+#guid column:1
+#deck column:2
+#tags column:14
+#bub paket:{"id":"gym6-04-vorlagen","name":"Mathe Klasse 6 – Brüche addieren und subtrahieren (Aufgabenvorlagen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (3.12.2026, #1189) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-04:v-gleichnamig	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	{a}/{n} + {b}/{n}	a: 1..9<br>b: 1..9<br>n: 3..12	(a + b) / n		a + b &lt; n<br>ggT(a; n) = 1<br>ggT(b; n) = 1	nenner-addiert = (a + b) / (2 · n)	Gleichnamig: Zähler addieren, der Nenner bleibt.	1	Rechnen mit Brüchen	\(\frac{3}{8}\) + \(\frac{1}{8}\)	\(\frac{1}{2}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-04:v-ungleichnamig-plus	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	{a}/{n} + {b}/{m}	a: 1..8<br>n: 2..12<br>b: 1..8<br>m: 2..12	a / n + b / m		a &lt; n<br>b &lt; m<br>n != m<br>kgV(n; m) &lt;= 36<br>ggT(a; n) = 1<br>ggT(b; m) = 1	nenner-addiert = (a + b) / (n + m)<br>nenner-behalten = (a + b) / n	Auf den Hauptnenner (kgV der Nenner) erweitern, dann die Zähler addieren und kürzen.	3	Rechnen mit Brüchen	\(\frac{1}{7}\) + \(\frac{4}{5}\)	\(\frac{33}{35}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-04:v-gemischte-zahlen	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	{w} {a}/{n} − {b}/{n}	w: 1..4<br>a: 1..9<br>b: 1..9<br>n: 3..10	w + (a - b) / n	gemischt	b &gt; a<br>a &lt; n<br>b &lt; n<br>ggT(a; n) = 1<br>ggT(b; n) = 1	nur-zaehler = w + (b - a) / n<br>ganze-vergessen = (a - b) / n + 1	Reicht der Bruchteil nicht, ein Ganzes in Bruchteile tauschen: 1 = n/n.	4	Rechnen mit Brüchen	\(3\frac{1}{9}\) − \(\frac{4}{9}\)	\(2\frac{2}{3}\)	fach::mathe klasse::6 niveau::e

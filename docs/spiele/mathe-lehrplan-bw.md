@@ -30,7 +30,7 @@ Die ausführlichen Themenlisten stehen in drei Dateien. Je Thema nennen sie Leit
 
 ## 3. Regeln für die Pakete
 
-Gelten für jedes Themen-Issue. Vorbild sind die bestehenden Pakete unter `content/mathe/` (#1132).
+Gelten für jedes Themen-Issue; mit dem Gerüst #1189 bestätigt und durch `tests/mathe-pakete.test.ts` geprüft. Vorbild sind die bestehenden Pakete unter `content/mathe/` (#1132) und die ersten Beispielpakete `content/mathe/gs2/08-einmaleins-reihen-ableiten/` und `content/mathe/gym6/04-brueche-addieren-subtrahieren/` (je drei Vorlagen und ein Merkkasten, dürfen in ihren Themen-Issues #1223 und #1315 weiterwachsen).
 
 **Ablage:** ein Ordner je Thema, `content/mathe/<stufe>/<nn>-<kurzname>/`.
 - `<stufe>`: `gs1` … `gs4` (Grundschule), `sek5` … `sek7` (Haupt-/Realschule, G/M), `gym5` … `gym7` (Gymnasium, E).
@@ -73,13 +73,13 @@ Gelten für jedes Themen-Issue. Vorbild sind die bestehenden Pakete unter `conte
 - Bedingungen: `a + b < n`, `ggT(a; n) = 1`.
 - Funktionen: `ggT`, `kgV`, `min`, `max`, `abs`, `ganz`, `rund`.
 - Formate: `bruch`, `gemischt`, `dezimal`, `prozent`; mit `!` (z. B. `bruch!`) nur in dieser Schreibweise.
-- Fehlerkennungen stehen in `packages/engine/src/math/errors.ts` (`ERROR_RULES`). Neue Kennungen dort mit Anzeigenamen ergänzen.
+- Fehlerkennungen stehen in `packages/engine/src/math/errors.ts` (`ERROR_RULES`, seit #1189 auch alle Vorschläge der Recherche und Grundschul-Fehler wie `zaehlfehler`, `zahlendreher`, `zehneruebergang`, `nachbaraufgabe`, `plus-statt-mal`, `rest-zu-gross`, `stunde-100-minuten`). Neue Kennungen dort mit Anzeigenamen ergänzen.
 
 **Formeln:** in `\(…\)` (KaTeX), z. B. `\(\frac{3}{4}\)`. In Vorlagen geht auch `{a}/{b}`.
 
 **Prüfen:**
 1. Die Beispiele eintragen: `MATHE_SCHREIBEN=1 corepack pnpm exec vitest run tests/mathe-inhalte.test.ts`.
-2. Danach müssen grün sein: `corepack pnpm exec vitest run tests/mathe-inhalte.test.ts tests/inhalte-anki.test.ts packages/ui/test/learn-topics.test.ts` und `corepack pnpm check`.
+2. Danach müssen grün sein: `corepack pnpm exec vitest run tests/mathe-pakete.test.ts tests/mathe-inhalte.test.ts tests/inhalte-anki.test.ts packages/ui/test/learn-topics.test.ts` und `corepack pnpm check`. `tests/mathe-pakete.test.ts` prüft die Regeln dieses Abschnitts (Ordner, Dateiname zum Notiztyp, Paket-id und -name, guid-Präfix, Stapel, `fach::`, `klasse::` passend zum Ordner, Niveau passend zur Schulart).
 3. Im Browser unter Lernen → Stoffe nachsehen: Erscheint das Thema bei Mathe in der richtigen Klasse?
 
 **Urheberrecht:** eigene Worte, keine Aufgaben, Merkkästen oder Bilder aus Schulbüchern. Lizenz CC BY-SA 4.0.
