@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym5-03-paare","name":"Mathe Klasse 5 – Rechnen mit natürlichen Zahlen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1300) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-03:p-summand	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	Summand	Zahl, die addiert wird	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-03:p-summe	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	Summe	Ergebnis einer Addition	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-03:p-minuend	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	Minuend	Zahl, von der abgezogen wird	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-03:p-subtrahend	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	Subtrahend	Zahl, die abgezogen wird	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-03:p-differenz	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	Differenz	Ergebnis einer Subtraktion	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-03:p-faktor	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	Faktor	Zahl, die multipliziert wird	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-03:p-produkt	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	Produkt	Ergebnis einer Multiplikation	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-03:p-dividend	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	Dividend	Zahl, die geteilt wird	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-03:p-divisor	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	Divisor	Zahl, durch die geteilt wird	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-03:p-quotient	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	Quotient	Ergebnis einer Division	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-03:p-stufenzahl-mal	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	350 · 200	70 000	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-03:p-stufenzahl-div	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	72 000 : 80	900	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-03:p-null-quotient	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	3 618 : 18	201	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-03:p-probe-div	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	Probe zu 97 : 12 = 8 Rest 1	8 · 12 + 1 = 97	fach::mathe klasse::5 niveau::e
