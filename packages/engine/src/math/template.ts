@@ -10,7 +10,7 @@
  *   Antworten genau so geschrieben sein, sonst zählt jede gleichwertige Schreibweise (#1129).
  * - Bedingungen: je Zeile ein Vergleich, z. B. `a + b < n` oder `ggT(a; n) = 1`.
  * - Fehler (#1128): je Zeile `kennung = Ausdruck`, z. B. `nenner-addiert = (a+b)/(2*n)` (Katalog in `errors.ts`).
- * Funktionen in Ausdrücken: ggT, kgV, min, max, abs, ganz (Werte mit „;“ oder „, “ trennen).
+ * Funktionen in Ausdrücken: ggT, kgV, min, max, abs, ganz, rund (Werte mit „;“ oder „, “ trennen).
  */
 import type { Rng } from '../random';
 import { parseErrorRules, type CompiledErrorRule } from './errors';

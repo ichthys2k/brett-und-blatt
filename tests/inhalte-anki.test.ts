@@ -59,6 +59,12 @@ const EXPECTED: Record<string, { notes: number; kind: LearnKind }> = {
   'quartett/tiere': { notes: 32, kind: 'profile' },
   'quartett/weltraum': { notes: 32, kind: 'profile' },
   'mathe/aufgabenarten': { notes: 8, kind: 'task' },
+  'mathe/vorlagen': { notes: 44, kind: 'task' },
+  'mathe/merkkaesten': { notes: 38, kind: 'cloze' },
+  'mathe/fragen': { notes: 44, kind: 'choice' },
+  'mathe/begriffe': { notes: 30, kind: 'term' },
+  'mathe/paare': { notes: 43, kind: 'pair' },
+  'mathe/schaetzen': { notes: 12, kind: 'estimate' },
 };
 
 describe('Inhalte als Anki-Text (#792)', () => {

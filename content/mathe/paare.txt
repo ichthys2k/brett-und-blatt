@@ -1,0 +1,52 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"paare","name":"Mathe Klasse 5–7 – Paare","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (3.12.2026, #1132) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:p-brueche-1	Brett & Blatt::Mathe::Brüche	1/2	2/4	klasse::6 niveau::g niveau::m
+bub:mathe:p-brueche-2	Brett & Blatt::Mathe::Brüche	3/4	9/12	klasse::6 niveau::g niveau::m
+bub:mathe:p-brueche-3	Brett & Blatt::Mathe::Brüche	2/5	6/15	klasse::6 niveau::g niveau::m
+bub:mathe:p-brueche-4	Brett & Blatt::Mathe::Brüche	7/4	1 3/4	klasse::6 niveau::g niveau::m
+bub:mathe:p-brueche-5	Brett & Blatt::Mathe::Brüche	11/3	3 2/3	klasse::6 niveau::g niveau::m
+bub:mathe:p-bruchrechnen-6	Brett & Blatt::Mathe::Rechnen mit Brüchen	1/3 + 1/6	1/2	klasse::6 niveau::g niveau::m
+bub:mathe:p-bruchrechnen-7	Brett & Blatt::Mathe::Rechnen mit Brüchen	2/3 · 3/4	1/2	klasse::6 niveau::g niveau::m
+bub:mathe:p-bruchrechnen-8	Brett & Blatt::Mathe::Rechnen mit Brüchen	3/4 : 3/8	2	klasse::6 niveau::g niveau::m
+bub:mathe:p-bruchrechnen-9	Brett & Blatt::Mathe::Rechnen mit Brüchen	5/6 − 1/3	1/2	klasse::6 niveau::g niveau::m
+bub:mathe:p-bruchrechnen-10	Brett & Blatt::Mathe::Rechnen mit Brüchen	Kehrwert von 4/7	7/4	klasse::6 niveau::g niveau::m
+bub:mathe:p-koerper-11	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Würfel	6 gleiche Quadrate	klasse::6 niveau::g niveau::m
+bub:mathe:p-koerper-12	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Quader	6 Rechtecke	klasse::6 niveau::g niveau::m
+bub:mathe:p-koerper-13	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Pyramide	Grundfläche und Spitze	klasse::6 niveau::g niveau::m
+bub:mathe:p-koerper-14	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Kegel	Kreis und Spitze	klasse::6 niveau::g niveau::m
+bub:mathe:p-koerper-15	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Zylinder	zwei Kreise	klasse::6 niveau::g niveau::m
+bub:mathe:p-koerper-16	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Kugel	keine Ecken, keine Kanten	klasse::6 niveau::g niveau::m
+bub:mathe:p-dezimal-17	Brett & Blatt::Mathe::Dezimalzahlen und Prozente	0,5	50 %	klasse::6 niveau::g niveau::m
+bub:mathe:p-dezimal-18	Brett & Blatt::Mathe::Dezimalzahlen und Prozente	0,25	1/4	klasse::6 niveau::g niveau::m
+bub:mathe:p-dezimal-19	Brett & Blatt::Mathe::Dezimalzahlen und Prozente	0,125	1/8	klasse::6 niveau::g niveau::m
+bub:mathe:p-dezimal-20	Brett & Blatt::Mathe::Dezimalzahlen und Prozente	0,2	20 %	klasse::6 niveau::g niveau::m
+bub:mathe:p-dezimal-21	Brett & Blatt::Mathe::Dezimalzahlen und Prozente	0,75	3/4	klasse::6 niveau::g niveau::m
+bub:mathe:p-dezimalrechnen-22	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	0,3 · 0,2	0,06	klasse::6 niveau::g niveau::m
+bub:mathe:p-dezimalrechnen-23	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	4,2 : 0,6	7	klasse::6 niveau::g niveau::m
+bub:mathe:p-dezimalrechnen-24	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	2,5 · 100	250	klasse::6 niveau::g niveau::m
+bub:mathe:p-dezimalrechnen-25	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	1,7 + 2,35	4,05	klasse::6 niveau::g niveau::m
+bub:mathe:p-dezimalrechnen-26	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	6 − 0,45	5,55	klasse::6 niveau::g niveau::m
+bub:mathe:p-quader-27	Brett & Blatt::Mathe::Berechnungen am Quader	1 dm³	1 l	klasse::6 niveau::g niveau::m
+bub:mathe:p-quader-28	Brett & Blatt::Mathe::Berechnungen am Quader	1 cm³	1 ml	klasse::6 niveau::g niveau::m
+bub:mathe:p-quader-29	Brett & Blatt::Mathe::Berechnungen am Quader	1 m³	1000 l	klasse::6 niveau::g niveau::m
+bub:mathe:p-quader-30	Brett & Blatt::Mathe::Berechnungen am Quader	Würfel a = 3 cm	V = 27 cm³	klasse::6 niveau::g niveau::m
+bub:mathe:p-quader-31	Brett & Blatt::Mathe::Berechnungen am Quader	Quader 2 × 3 × 5 cm	V = 30 cm³	klasse::6 niveau::g niveau::m
+bub:mathe:p-zuordnungen-32	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	3 kg kosten 6 €	1 kg kostet 2 €	klasse::6 niveau::g niveau::m
+bub:mathe:p-zuordnungen-33	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Faktor 4	5 ↦ 20	klasse::6 niveau::g niveau::m
+bub:mathe:p-zuordnungen-34	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	2 Pumpen: 6 h	4 Pumpen: 3 h	klasse::6 niveau::g niveau::m
+bub:mathe:p-daten-35	Brett & Blatt::Mathe::Daten und Diagramme	Median von 1, 5, 9	5	klasse::6 niveau::g niveau::m
+bub:mathe:p-daten-36	Brett & Blatt::Mathe::Daten und Diagramme	Mittelwert von 2, 4, 6	4	klasse::6 niveau::g niveau::m
+bub:mathe:p-daten-37	Brett & Blatt::Mathe::Daten und Diagramme	Spannweite von 3, 11, 7	8	klasse::6 niveau::g niveau::m
+bub:mathe:p-daten-38	Brett & Blatt::Mathe::Daten und Diagramme	25 % im Kreisdiagramm	90°	klasse::6 niveau::g niveau::m
+bub:mathe:p-rational-39	Brett & Blatt::Mathe::Rationale Zahlen	−3 + 7	4	klasse::6 niveau::g niveau::m
+bub:mathe:p-rational-40	Brett & Blatt::Mathe::Rationale Zahlen	2 − (−5)	7	klasse::6 niveau::g niveau::m
+bub:mathe:p-rational-41	Brett & Blatt::Mathe::Rationale Zahlen	(−4) · 3	−12	klasse::6 niveau::g niveau::m
+bub:mathe:p-rational-42	Brett & Blatt::Mathe::Rationale Zahlen	|−9|	9	klasse::6 niveau::g niveau::m
+bub:mathe:p-rational-43	Brett & Blatt::Mathe::Rationale Zahlen	Gegenzahl von −6	6	klasse::6 niveau::g niveau::m

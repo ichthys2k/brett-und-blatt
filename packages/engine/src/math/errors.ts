@@ -23,6 +23,8 @@ export const ERROR_RULES: Readonly<Record<string, ErrorRuleInfo>> = {
   'nur-zaehler': { label: 'Nur den Zähler (oder nur den Nenner) verrechnet', topics: ['Brüche'] },
   'ganze-vergessen': { label: 'Ganze der gemischten Zahl vergessen', topics: ['Brüche'] },
   'erweitern-addiert': { label: 'Beim Erweitern addiert statt multipliziert', topics: ['Brüche'] },
+  'zaehler-und-nenner': { label: 'Beim Vervielfachen Zähler und Nenner multipliziert (erweitert)', topics: ['Brüche'] },
+  'nicht-gekuerzt-falsch': { label: 'Beim Kürzen Zähler und Nenner durch verschiedene Zahlen geteilt', topics: ['Brüche'] },
   // Dezimalzahlen
   'komma-falsch': { label: 'Komma an der falschen Stelle', topics: ['Dezimalzahlen'] },
   'stellen-verrutscht': { label: 'Stellen nicht untereinander (Komma unter Komma)', topics: ['Dezimalzahlen'] },
@@ -41,6 +43,11 @@ export const ERROR_RULES: Readonly<Record<string, ErrorRuleInfo>> = {
   // Zuordnungen
   'umgekehrt-proportional': { label: 'Proportional statt antiproportional gerechnet (oder umgekehrt)', topics: ['Zuordnungen'] },
   'einheit-vergessen': { label: 'Schritt zur Einheit (Dreisatz) vergessen', topics: ['Zuordnungen'] },
+  // Daten
+  'mittelwert-statt-median': { label: 'Mittelwert statt Median (oder umgekehrt)', topics: ['Daten'] },
+  'nicht-sortiert': { label: 'Median ohne Sortieren bestimmt', topics: ['Daten'] },
+  // Runden
+  'abgeschnitten': { label: 'Abgeschnitten statt gerundet', topics: ['Dezimalzahlen'] },
   // Allgemein
   'punkt-vor-strich': { label: 'Punkt vor Strich missachtet', topics: ['Rechnen'] },
   'rechenfehler': { label: 'Rechenfehler', topics: ['Rechnen'] },

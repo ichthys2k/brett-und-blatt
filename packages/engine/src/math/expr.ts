@@ -1,7 +1,7 @@
 /*
  * Kleiner Ausdrucksleser für Aufgabenvorlagen (#1127): Zahlen (auch mit Dezimalkomma), Variablen, + − · : * / ^ („/“ ist der
  * Bruchstrich und bindet stärker als „·“ und „:“), Klammern und die
- * Funktionen ggT, kgV, min, max, abs, ganz. Kein `eval`: Vorlagen kommen aus fremden Anki-Paketen und laufen auch auf dem Server.
+ * Funktionen ggT, kgV, min, max, abs, ganz, rund. Kein `eval`: Vorlagen kommen aus fremden Anki-Paketen und laufen auch auf dem Server.
  * Bedingungen vergleichen zwei Ausdrücke mit = ≠ < > ≤ ≥ (auch != <= >=).
  */
 import { abs, add, cmp, div, fromDecimal, gcd, isInt, lcm, MathError, mul, neg, ONE, pow, rat, sub, ZERO, type Rational } from './rational';
@@ -55,7 +55,18 @@ const FUNCTIONS: Record<string, { min: number; max: number; run: (args: Rational
   abs: { min: 1, max: 1, run: ([x]) => abs(x!) },
   /** 1, wenn ganz, sonst 0 – für Bedingungen wie „ganz(a/n) = 1“. */
   ganz: { min: 1, max: 1, run: ([x]) => (isInt(x!) ? ONE : ZERO) },
+  /** Runden auf `stellen` Nachkommastellen (ab 5 auf), z. B. „rund(x; 1)“ (#1132). */
+  rund: { min: 1, max: 2, run: ([x, digits]) => roundTo(x!, digits ? intOf(digits) : 0) },
 };
+
+function roundTo(x: Rational, digits: number): Rational {
+  if (digits < 0 || digits > 6) throw new MathError('Runden nur auf 0 bis 6 Stellen');
+  const f = 10 ** digits;
+  const scaled = mul(abs(x), rat(f));
+  const down = Math.floor(scaled.n / scaled.d);
+  const up = cmp(sub(scaled, rat(down)), rat(1, 2)) >= 0 ? down + 1 : down;
+  return rat(x.n < 0 ? -up : up, f);
+}
 
 function intOf(x: Rational): number {
   if (!isInt(x)) throw new MathError('ggT und kgV nur für ganze Zahlen');
