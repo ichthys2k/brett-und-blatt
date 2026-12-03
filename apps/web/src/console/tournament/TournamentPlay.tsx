@@ -10,6 +10,7 @@ import { storage } from '../../lib/storage';
 import type { TournamentState } from '../../lib/tournament';
 import { exportCalendar, exportJson, exportMatchesCsv, exportTableCsv, hasTableExport } from '../../lib/tournamentExport';
 import { NEXT_PHASE_FORMATS, nextPhaseChoices, nextPhaseRanking, startNextPhase, syncOffline, type NextPhaseFormat } from '../../lib/tournamentManage';
+import { hasBracket } from '../../lib/tournamentBracket';
 import { capsOf, clock, drawAllowed, fieldName, isEveningView, isLocalView, matchTitle, printableMatches, useLookup, withScore, type Match, type Send } from '../../lib/tournamentText';
 import { GUEST } from '../../lib/useTournamentPage';
 import type { PrintKind } from '../../components/TournamentPrint';
@@ -469,6 +470,7 @@ export function ExportSection({ view, onPrint, mayPrint }: { view: TournamentVie
     ['plan', `📋 ${t('tournament.print.plan')}`],
     ['sheets', `📝 ${t('tournament.print.sheets')}`],
     ['tables', `📊 ${t('tournament.print.tables')}`],
+    ...(hasBracket(view) ? ([['bracket', `🌳 ${t('tournament.print.bracket')}`]] as [PrintKind, string][]) : []),
     ...(view.phase === 'finished' ? ([['certificates', `🏅 ${t('tournament.print.certificates')}`]] as [PrintKind, string][]) : []),
   ];
   const sheetsEmpty = view.settings.format !== 'tables' && !printableMatches(view).some((m) => !m.outcome && m.slots[0].player && m.slots[1].player);

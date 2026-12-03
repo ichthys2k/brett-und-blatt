@@ -353,6 +353,7 @@ const de = {
   'tournament.print.sheets': 'Spielzettel',
   'tournament.print.sheetsEmpty': 'Spielzettel gibt es nur für offene Partien mit feststehenden Gegnern; gespielte Partien stehen im Spielplan mit ihren Ergebnissen.',
   'tournament.print.tables': 'Tabellen',
+  'tournament.print.bracket': 'Turnierbaum',
   'tournament.print.certificates': 'Urkunden',
   'tournament.print.now': 'Drucken',
   'tournament.print.markWinner': 'Sieger ankreuzen',

@@ -3,6 +3,7 @@ import { useEffect, type ReactNode } from 'react';
 import { Button } from './controls';
 import { t } from '../i18n';
 import { findGame } from '../lib/registry';
+import { bracketTrees } from '../lib/tournamentBracket';
 import { GROUP_LETTERS, clock, fieldName, hasSeries, isLocalView, matchTitle, printableMatches, resultText, stageTitle, useLookup, withScore } from '../lib/tournamentText';
 
 /* Druckansicht der Turniere (W-058 Stufe 2): Spielplan, Spielberichtsbögen, Tischrunden, Urkunden; seit #696 hier statt in `screens/Tournament.tsx`, gemeinsam für die Konsole (`console/tournament/ConsoleTournament.tsx`). */
@@ -57,7 +58,7 @@ export function Table({ view, rows, highlight, buchholz = false }: { view: Tourn
   );
 }
 
-export type PrintKind = 'plan' | 'sheets' | 'tables' | 'certificates';
+export type PrintKind = 'plan' | 'sheets' | 'tables' | 'certificates' | 'bracket';
 
 /** Tischrunden zum Drucken: Sitzplan je Runde oder ein Zettel je offenem Tisch. */
 function PrintTables({ view, sheets, heading }: { view: TournamentView; sheets: boolean; heading: ReactNode }) {
@@ -106,6 +107,42 @@ function PrintTables({ view, sheets, heading }: { view: TournamentView; sheets: 
         </section>
       ))}
     </>
+  );
+}
+
+/** Turnierbaum (#595): Spalten je Runde, Paarungen untereinander gleichmäßig verteilt, schwarz-weiß-tauglich, A4 quer. */
+function PrintBracket({ view, heading }: { view: TournamentView; heading: ReactNode }) {
+  const { slotLabel } = useLookup(view);
+  const trees = bracketTrees(view, slotLabel);
+  return (
+    <div className="bub-bracket-print">
+      <style>{'@media print { @page { size: A4 landscape; margin: 10mm; } }'}</style>
+      {heading}
+      {trees.map((tree) => (
+        <section key={tree.title} className="mb-4 break-inside-avoid">
+          {trees.length > 1 && <h2 className="mb-1 font-bold">{tree.title}</h2>}
+          <div className="flex gap-3" style={{ minHeight: `${Math.max(...tree.columns.map((c) => c.boxes.length)) * 22}mm` }}>
+            {tree.columns.map((column) => (
+              <div key={column.key} className="flex min-w-0 flex-1 flex-col">
+                <p className="mb-1 border-b-2 border-black text-center text-xs font-bold uppercase">{column.label}</p>
+                <div className="flex flex-1 flex-col justify-around gap-2">
+                  {column.boxes.map((b) => (
+                    <div key={b.id} className="break-inside-avoid border-2 border-black text-xs">
+                      {b.sides.map((side, i) => (
+                        <div key={i} className={`flex items-center gap-1 px-1 py-1 ${i === 0 ? 'border-b border-black' : ''} ${side.winner ? 'font-bold' : ''}`}>
+                          <span className="min-w-0 flex-1 truncate">{side.name || '…'}</span>
+                          <span className="w-6 text-right tabular-nums">{side.score ?? (side.winner ? '✔' : '')}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
   );
 }
 
@@ -160,6 +197,7 @@ export function PrintView({ view, kind, onClose }: { view: TournamentView; kind:
           ))}
         </>
       )}
+      {kind === 'bracket' && <PrintBracket view={view} heading={heading} />}
       {kind === 'sheets' && view.settings.format !== 'tables' && (
         <div className="grid grid-cols-2 gap-4">
           {printableMatches(view)
