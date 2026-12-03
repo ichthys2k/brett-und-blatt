@@ -1,4 +1,4 @@
-import { Rng, computeBotMove, type BotLevel } from '@brett-und-blatt/engine';
+import { Rng, computeBotMove, encodeLearnOption, type BotLevel, type TermItem } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import {
@@ -12,6 +12,9 @@ import {
   TREE_FIELDS,
   VILLAGE,
   gameModule,
+  itemClue,
+  itemLabel,
+  learningReport,
   reachable,
   remembered,
   wanted,
@@ -257,6 +260,37 @@ describe('Bot „Merkfant“', () => {
     }
     expect(vsRandom).toBeGreaterThan(games * 0.85);
     expect(vsEasy).toBeGreaterThan(games * 0.6);
+  });
+
+  it('spielt mit eigenem Lernstoff: 13 Dinge aus Stoff, ungesehene geheim in playerView, Meldung meldet Lernstand', () => {
+    const items: TermItem[] = Array.from({ length: 13 }, (_, i) => ({
+      kind: 'term',
+      id: `wald:${i + 1}`,
+      term: `Begriff ${i + 1}`,
+      explanation: `Erklärung ${i + 1}`,
+      taboo: [],
+      hints: [],
+    }));
+    const lern = encodeLearnOption({ name: 'Waldwissen', kind: 'term', items });
+    let state = gameModule.setup(2, { lern, target: '3' }, 'own-wood');
+
+    expect(state.own).toBe('Waldwissen');
+    expect(Object.keys(state.ownItems ?? {})).toHaveLength(13);
+
+    // Vor jedem Blick ist in playerView nur die Erklärung der obersten Wunschkarte sichtbar, kein Begriff
+    const topWish = wanted(state)!;
+    const view0 = gameModule.playerView(state, 0);
+    expect(Object.keys(view0.ownItems ?? {})).toEqual([topWish]);
+    expect(view0.ownItems![topWish]!.label).toBe('');
+    expect(itemClue(view0, topWish)).toBe(state.ownItems![topWish]!.clue);
+
+    // Platz 0 meldet am Schlosstor den richtigen Baum -> gefunden, Begriff sichtbar, Lernstand sicher
+    const rightTree = state.trees.indexOf(topWish);
+    state = { ...state, pos: [CASTLE, VILLAGE], phase: 'guess', turn: 0 };
+    state = gameModule.applyMove(state, 0, { type: 'guess', tree: rightTree }).state;
+    const afterView = gameModule.playerView(state, 1);
+    expect(itemLabel(afterView, topWish)).toBe(state.ownItems![topWish]!.label);
+    expect(learningReport(state, 0)).toEqual([{ row: state.ownItems![topWish]!.row, sure: true }]);
   });
 });
 

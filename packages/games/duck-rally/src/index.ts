@@ -1,4 +1,4 @@
-import { learnOptionSpec, type GameModule } from '@brett-und-blatt/engine';
+import type { GameModule } from '@brett-und-blatt/engine';
 import { duckRallyBot } from './bots';
 import { meta } from './meta';
 import {
@@ -10,6 +10,9 @@ import {
   generateMathProblem,
   isLegal,
   driftOf,
+  DUCK_LEARN_MIN,
+  learnOption,
+  learningReport,
   finishDistance,
   isPrimeNumber,
   legalMoves,
@@ -33,10 +36,11 @@ import {
   type RallyDifficulty,
   type RallyTopic,
 } from './rules';
-export { learningReport } from './rules';
 import { describeMove } from './describe';
 
 export {
+  DUCK_LEARN_MIN,
+  learningReport,
   applyMove,
   COUNTDOWN_MS,
   DISTANCE_PER_TASK,
@@ -108,8 +112,7 @@ export const gameModule: GameModule<DuckRallyState, DuckRallyMove> = {
       ],
       default: '15',
     },
-    // Eigene Aufgabenvorlagen (#1131): statt der Aufgabenart kommen die Aufgaben aus einem Stapel mit Vorlagen.
-    learnOptionSpec(['task'], 1),
+    learnOption,
   ],
   // Da alle Enten im Wettrennen gleichzeitig um die Wette schwimmen, braucht es keine Zug-Uhr.
   timePresets: {

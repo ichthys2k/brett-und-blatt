@@ -28,10 +28,10 @@ export function normalizeSaladWord(raw: string): string {
  * Prüft, ob `candidate` (bereits normalisiert) ausschließlich aus den Buchstaben von `stem` (bereits normalisiert)
  * gebildet werden kann, wobei jeder Buchstabe höchstens so oft genutzt werden darf wie in `stem`.
  */
-export function canFormFromStem(candidateNorm: string, stemNorm: string, minLength = 3): boolean {
+export function canFormFromStem(candidateNorm: string, stemNorm: string, minLength = 3, allowStem = false): boolean {
   if (candidateNorm.length < minLength) return false;
   if (candidateNorm.length > stemNorm.length) return false;
-  if (candidateNorm === stemNorm) return false;
+  if (!allowStem && candidateNorm === stemNorm) return false;
 
   const counts = new Map<string, number>();
   for (const ch of stemNorm) {
@@ -718,13 +718,16 @@ const GLOBAL_WORD_SET: ReadonlySet<string> = (() => {
  * Liefert alle gültigen deutschen Teilwörter für ein gegebenes Stammwort (`stemDisplayOrNorm`),
  * sortiert nach Länge (absteigend) und alphabetisch.
  */
-export function getValidSubwords(stemDisplayOrNorm: string, minLength = 3): string[] {
+export function getValidSubwords(stemDisplayOrNorm: string, minLength = 3, allowStem = false): string[] {
   const stemNorm = normalizeSaladWord(stemDisplayOrNorm);
   const valid: string[] = [];
   for (const word of GLOBAL_WORD_SET) {
-    if (canFormFromStem(word, stemNorm, minLength)) {
+    if (canFormFromStem(word, stemNorm, minLength, allowStem)) {
       valid.push(word);
     }
+  }
+  if (allowStem && stemNorm.length >= minLength && !valid.includes(stemNorm)) {
+    valid.push(stemNorm);
   }
   return valid.sort((a, b) => b.length - a.length || a.localeCompare(b, 'de'));
 }

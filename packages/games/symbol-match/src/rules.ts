@@ -14,8 +14,8 @@
  * liegt (so braucht der Zustand keine Uhr). Sind alle gesperrt, werden alle wieder frei und –
  * außer im Brunnen – die Mittelkarte wird verworfen.
  */
-import { Rng, type Actor, type GameEvent, type MoveResult, type Options, type Result, type RngState, type SeatId } from '@brett-und-blatt/engine';
-import { ORDERS, SYMBOL_SETS, buildCards, deckSize, shared, type Order, type SymbolSet } from './deck';
+import { Rng, decodeLearnOption, learnOptionSpec, type Actor, type GameEvent, type MoveResult, type Options, type Result, type RngState, type SeatId } from '@brett-und-blatt/engine';
+import { LEARN_MIN, ORDERS, SYMBOL_SETS, buildCards, deckSize, faceOf, orderForPairs, shared, type Order, type SymbolSet } from './deck';
 
 export type Mode = 'tower' | 'fountain' | 'gift' | 'hotPotato' | 'duel';
 
@@ -39,6 +39,54 @@ export interface SymbolMatchOptions {
   calm: boolean;
   /** Rundenzahl bei „Heiße Kartoffel“. */
   rounds: number;
+}
+
+/** Lernstoff (Option `lern`, #1139): je Symbol ein Paar. Nur im Spielstand; die Sicht kennt nur die Paare der offenen Karten. */
+export interface LearnDeck {
+  name: string;
+  /** Je Symbol A und B des Paares. */
+  texts: [string, string][];
+  /** Je Symbol die Kennung des Lerneintrags (für den Karteikasten). */
+  rows: string[];
+  /** Ergebnisse: gefunden (`sure`) oder übersehen. */
+  learned: LearnedEntry[];
+}
+
+export interface LearnedEntry {
+  row: string;
+  seat: SeatId;
+  sure: boolean;
+}
+
+export const learnOption = learnOptionSpec(['pair'], LEARN_MIN);
+const LEARNED_MAX = 400;
+
+/** Brauchbare Paare des Lernstoffs: beide Seiten da und verschieden. */
+function usablePairs(value: unknown): { name: string; pairs: { id: string; a: string; b: string }[] } | null {
+  const decoded = decodeLearnOption(value, LEARN_MIN);
+  if (decoded?.kind !== 'pair') return null;
+  const seen = new Set<string>();
+  const pairs = decoded.items.flatMap((i) => {
+    if (i.kind !== 'pair') return [];
+    const a = i.a.trim();
+    const b = i.b.trim();
+    if (!a || !b || a === b || seen.has(a) || seen.has(b)) return [];
+    seen.add(a);
+    seen.add(b);
+    return [{ id: i.id, a, b }];
+  });
+  return pairs.length >= LEARN_MIN ? { name: decoded.name, pairs } : null;
+}
+
+/** Der Text eines Symbols auf einer Karte (Lernstoff): die Seite des Paares, die dort liegt. */
+export function learnText(learn: { texts: ([string, string] | null)[] } | undefined, order: Order, symbol: number, card: number): string | null {
+  const pair = learn?.texts[symbol];
+  return pair ? pair[faceOf(order, card, symbol)] : null;
+}
+
+/** Für den Karteikasten: gefundene und übersehene Paare dieses Platzes. */
+export function learningReport(state: { learn?: { learned: LearnedEntry[] } }, seat: SeatId): { row: string; sure: boolean }[] {
+  return (state.learn?.learned ?? []).filter((l) => l.seat === seat).map((l) => ({ row: l.row, sure: l.sure }));
 }
 
 export interface LastClaim {
@@ -69,6 +117,8 @@ export interface SymbolMatchState {
   /** Wer die letzte Runde bei „Heiße Kartoffel“ verloren hat. */
   roundLoser: SeatId | null;
   last: LastClaim | null;
+  /** Eigener Lernstoff statt Symbolen. */
+  learn?: LearnDeck;
   rng: RngState;
 }
 
@@ -105,6 +155,14 @@ function shuffledDeck(order: Order, rng: Rng, exclude: Set<number> = new Set()):
 
 export function setup(seats: number, options: Options, seed: string): SymbolMatchState {
   const opts = parseOptions(options);
+  let learn: LearnDeck | undefined;
+  const stoff = usablePairs(options.lern);
+  const learnOrder = stoff ? orderForPairs(opts.order, stoff.pairs.length) : null;
+  if (stoff && learnOrder) {
+    opts.order = learnOrder;
+    const picked = Rng.fromSeed(seed, 'symbol-match-lern').shuffle(stoff.pairs).slice(0, deckSize(learnOrder));
+    learn = { name: stoff.name, texts: picked.map((p) => [p.a, p.b]), rows: picked.map((p) => p.id), learned: [] };
+  }
   // Allein sind nur Turmbau und Zeit-Duell spielbar.
   if (seats === 1 && opts.mode !== 'duel') opts.mode = 'tower';
   const rng = Rng.fromSeed(seed, 'symbol-match');
@@ -113,14 +171,16 @@ export function setup(seats: number, options: Options, seed: string): SymbolMatc
   if (opts.mode === 'fountain') {
     const center = deck.pop()!;
     deck.forEach((card, i) => stacks[i % seats]!.push(card));
-    return fresh(opts, [], center, stacks, rng);
+    return withLearn(fresh(opts, [], center, stacks, rng), learn);
   }
   for (const stack of stacks) stack.push(deck.pop()!);
   if (opts.mode === 'hotPotato') {
-    return fresh(opts, deck, null, stacks, rng);
+    return withLearn(fresh(opts, deck, null, stacks, rng), learn);
   }
-  return fresh(opts, deck, deck.pop()!, stacks, rng);
+  return withLearn(fresh(opts, deck, deck.pop()!, stacks, rng), learn);
 }
+
+const withLearn = (state: SymbolMatchState, learn: LearnDeck | undefined): SymbolMatchState => (learn ? { ...state, learn } : state);
 
 function fresh(options: SymbolMatchOptions, deck: number[], center: number | null, stacks: number[][], rng: Rng): SymbolMatchState {
   return {
@@ -206,6 +266,7 @@ function clone(state: SymbolMatchState): SymbolMatchState {
     hits: [...state.hits],
     mistakes: [...state.mistakes],
     losses: [...state.losses],
+    ...(state.learn ? { learn: { ...state.learn, learned: [...state.learn.learned] } } : {}),
   };
 }
 
@@ -228,6 +289,7 @@ export function applyMove(state: SymbolMatchState, actor: Actor, move: SymbolMat
     next.mistakes[seat]!++;
     let burned = false;
     events.push({ type: 'mistake', seat, symbol: claimMove.symbol });
+    note(next, seat, shared(next.options.order, claimMove.center, claimMove.top), false);
     const allActiveLocked = next.stacks.every((st, s) => st.length === 0 || next.locked[s]);
     if (allActiveLocked) {
       next.locked = next.locked.map(() => false);
@@ -243,6 +305,7 @@ export function applyMove(state: SymbolMatchState, actor: Actor, move: SymbolMat
   }
 
   next.hits[seat]!++;
+  note(next, seat, claimMove.symbol, true);
   next.last = { seat, target: claimMove.target, symbol: claimMove.symbol, ok: true, burned: false };
   events.push({ type: 'claimed', seat, target: claimMove.target, symbol: claimMove.symbol, card: claimMove.center });
 
@@ -287,6 +350,14 @@ export function applyMove(state: SymbolMatchState, actor: Actor, move: SymbolMat
   next.stacks[claimMove.target]!.push(claimMove.center);
   newCenter(next, events);
   return { state: next, events };
+}
+
+/** Merkt ein gefundenes oder übersehenes Paar für den Karteikasten. */
+function note(state: SymbolMatchState, seat: SeatId, symbol: number, sure: boolean): void {
+  const row = state.learn?.rows[symbol];
+  if (!state.learn || row === undefined) return;
+  state.learn.learned.push({ row, seat, sure });
+  if (state.learn.learned.length > LEARNED_MAX) state.learn.learned.splice(0, state.learn.learned.length - LEARNED_MAX);
 }
 
 function startHotPotatoRound(state: SymbolMatchState): void {
@@ -343,15 +414,20 @@ export function result(state: SymbolMatchState): Result | null {
 // ── Sicht ────────────────────────────────────────────────────────────────────
 
 /** Sichtbar sind nur die obersten Karten, die Mitte und die Zahlen – der Stapel nicht. */
-export interface SymbolMatchView extends Omit<SymbolMatchState, 'deck' | 'stacks' | 'rng'> {
+export interface SymbolMatchView extends Omit<SymbolMatchState, 'deck' | 'stacks' | 'rng' | 'learn'> {
+  /** Lernstoff: die Paare der offenen Karten (die übrigen null), dazu die Ergebnisse. */
+  learn?: { name: string; texts: ([string, string] | null)[]; learned: LearnedEntry[] };
   deckCount: number;
   players: { top: number | null; count: number }[];
 }
 
 export function playerView(state: SymbolMatchState, _seat: SeatId | 'spectator'): SymbolMatchView {
-  const { rng: _rng, deck, stacks, ...rest } = state;
+  const { rng: _rng, deck, stacks, learn, ...rest } = state;
+  const open = new Set<number>([...(state.center === null ? [] : [state.center]), ...stacks.flatMap((s) => (s.length ? [s[s.length - 1]!] : []))]);
+  const visible = new Set<number>([...open].flatMap((c) => buildCards(state.options.order)[c] ?? []));
   return {
     ...rest,
+    ...(learn ? { learn: { name: learn.name, texts: learn.texts.map((t, symbol) => (visible.has(symbol) ? t : null)), learned: [...learn.learned] } } : {}),
     locked: [...state.locked],
     hits: [...state.hits],
     mistakes: [...state.mistakes],
@@ -370,9 +446,10 @@ export function sampleHidden(view: SymbolMatchView, _seat: SeatId, rng: Rng): Sy
     const below = Array.from({ length: Math.max(0, p.count - 1) }, () => pool.pop()!);
     return p.top === null ? below : [...below, p.top];
   });
-  const { deckCount, players: _players, ...rest } = view;
+  const { deckCount, players: _players, learn, ...rest } = view;
   return {
     ...rest,
+    ...(learn ? { learn: { name: learn.name, texts: learn.texts.map((t, i): [string, string] => t ?? ['?', `?${i}`]), rows: learn.texts.map((_, i) => `?${i}`), learned: [...learn.learned] } } : {}),
     locked: [...view.locked],
     hits: [...view.hits],
     mistakes: [...view.mistakes],

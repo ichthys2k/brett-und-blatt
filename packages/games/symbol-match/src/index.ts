@@ -2,10 +2,11 @@ import type { GameModule } from '@brett-und-blatt/engine';
 import { symbolMatchBot } from './bots';
 import { SYMBOL_SETS } from './deck';
 import { meta } from './meta';
-import { MODES, ROUNDS, applyMove, currentPlayers, isLegal, legalMoves, playerView, result, sampleHidden, setup, systemDelayMs, systemTimerKey, type SymbolMatchMove, type SymbolMatchState, type SymbolMatchView } from './rules';
+import { MODES, ROUNDS, applyMove, learnOption, learningReport, currentPlayers, isLegal, legalMoves, playerView, result, sampleHidden, setup, systemDelayMs, systemTimerKey, type SymbolMatchMove, type SymbolMatchState, type SymbolMatchView } from './rules';
 import { describeMove } from './describe';
 
-export type { SymbolMatchMove, SymbolMatchState, SymbolMatchView } from './rules';
+export type { LearnDeck, LearnedEntry, SymbolMatchMove, SymbolMatchState, SymbolMatchView } from './rules';
+export { learningReport } from './rules';
 
 export const gameModule: GameModule<SymbolMatchState, SymbolMatchMove, SymbolMatchView> = {
   info: meta,
@@ -28,7 +29,7 @@ export const gameModule: GameModule<SymbolMatchState, SymbolMatchMove, SymbolMat
     {
       id: 'order',
       label: 'Kartengröße',
-      description: 'Mehr Symbole je Karte machen das Suchen schwerer.',
+      description: 'Mehr Symbole je Karte machen das Suchen schwerer. Mit eigenem Lernstoff gilt die größte Karte, für die die Paare reichen.',
       choices: [
         { value: '3', label: 'Klein: 4 Symbole, 13 Karten' },
         { value: '5', label: 'Mittel: 6 Symbole, 31 Karten' },
@@ -47,6 +48,7 @@ export const gameModule: GameModule<SymbolMatchState, SymbolMatchMove, SymbolMat
       ],
       default: 'off',
     },
+    learnOption,
   ],
   // Echtzeit: Die Uhr misst nur, wie lange jemand gar nichts tut – dann hilft der Bot aus.
   timePresets: {

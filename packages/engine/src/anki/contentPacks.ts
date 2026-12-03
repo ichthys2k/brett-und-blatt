@@ -720,11 +720,13 @@ export interface DuelTermData {
 }
 export type DuelCatalogData = Catalog<{ id: string; name: string; terms: DuelTermData[] }>;
 
-const termRow = (values: { term: string; taboo?: readonly string[]; hints?: readonly string[]; image?: string; aliases?: readonly string[] }): string[] =>
+const termRow = (values: { term: string; explanation?: string; taboo?: readonly string[]; hints?: readonly string[]; image?: string; aliases?: readonly string[] }): string[] =>
   BUB_TERM_FIELDS.map((f) => {
     switch (f) {
       case 'Begriff':
         return fieldHtml(values.term);
+      case 'Erklärung':
+        return fieldHtml(values.explanation ?? '');
       case 'Tabuwörter':
         return listHtml(values.taboo ?? []);
       case 'Hinweise':
@@ -756,6 +758,37 @@ export function duelCatalogToText(catalog: DuelCatalogData): string {
     'Brett & Blatt: Begriff',
     'Brett & Blatt::Verboten!',
     (p, deck) => p.terms.map((t, i) => ({ guid: `bub:begriffe:${p.id}:${i + 1}`, deck, fields: termRow({ term: t.name, taboo: t.hints, hints: t.clues, ...(t.aliases ? { aliases: t.aliases } : {}) }) })),
+    { html: true },
+  );
+}
+
+// Klostergarten (#1015): Steckbriefe der Pflanzen als Begriffe mit Erklärung und Hinweisen
+
+export interface GardenPlantData {
+  id: string;
+  name: string;
+  emoji: string;
+  explanation: string;
+  hints: string[];
+}
+export type GardenCatalogData = Catalog<{ id: string; name: string; plants: GardenPlantData[] }>;
+
+export function gardenCatalogFromText(source: string, where = 'Klostergarten'): GardenCatalogData {
+  return catalogFromText(source, where, 'Brett & Blatt: Begriff', (meta, notes, pack) => ({
+    ...meta,
+    plants: notes.map((note) => {
+      const get = getter(pack, note);
+      return { id: note.guid.slice(note.guid.lastIndexOf(':') + 1), name: text(get, 'Begriff'), emoji: fieldText(get('Bild')), explanation: text(get, 'Erklärung'), hints: lines(get('Hinweise')) };
+    }),
+  }));
+}
+
+export function gardenCatalogToText(catalog: GardenCatalogData): string {
+  return catalogToText(
+    catalog,
+    'Brett & Blatt: Begriff',
+    'Brett & Blatt::Klostergarten',
+    (p, deck) => p.plants.map((t) => ({ guid: `bub:klostergarten:${t.id}`, deck, fields: termRow({ term: t.name, explanation: t.explanation, hints: t.hints, image: t.emoji }) })),
     { html: true },
   );
 }
@@ -883,6 +916,7 @@ export const CONTENT_FORMATS = {
   'wortspiele/begriffe': { read: duelCatalogFromText, write: duelCatalogToText },
   'wortspiele/wer-bin-ich': { read: whoCatalogFromText, write: whoCatalogToText },
   'wortspiele/kategorien': { read: sprintCatalogFromText, write: sprintCatalogToText },
+  'klostergarten/pflanzen': { read: gardenCatalogFromText, write: gardenCatalogToText },
   mathe: { read: learnPackFromText, write: learnPackToText },
 } as const satisfies Record<string, { read: (text: string, where?: string) => unknown; write: (data: never) => string }>;
 

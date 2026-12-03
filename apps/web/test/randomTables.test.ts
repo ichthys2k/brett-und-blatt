@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { entryChance, parseTable, rollTable, TABLE_PRESETS, wheelIndexAt, wheelRotation } from '../src/lib/randomTables';
+import {
+  entryChance,
+  exportTableAsAnkiText,
+  importTableFromAnkiText,
+  parseTable,
+  rollTable,
+  TABLE_PRESETS,
+  wheelIndexAt,
+  wheelRotation,
+} from '../src/lib/randomTables';
 
 describe('Zufallstabellen (#814)', () => {
   it('liest Würfelbereiche', () => {
@@ -46,6 +55,24 @@ describe('Zufallstabellen (#814)', () => {
 
   it('alle Vorlagen sind gültig', () => {
     for (const t of TABLE_PRESETS) expect(parseTable(t.text).ok, t.id).toBe(true);
+  });
+
+  it('Rundlauf Export -> Import als Anki-Text ergibt dieselbe Tabelle', () => {
+    for (const preset of TABLE_PRESETS) {
+      const anki = exportTableAsAnkiText(preset);
+      expect(anki).toContain('#separator:tab');
+      expect(anki).toContain('#html:true');
+      const imported = importTableFromAnkiText(anki);
+      expect(imported.ok, preset.id).toBe(true);
+      if (!imported.ok) continue;
+      expect(imported.table.name).toBe(preset.name);
+      const before = parseTable(preset.text);
+      const after = parseTable(imported.table.text);
+      expect(before.ok && after.ok).toBe(true);
+      if (before.ok && after.ok) {
+        expect(after.table).toEqual(before.table);
+      }
+    }
   });
 });
 

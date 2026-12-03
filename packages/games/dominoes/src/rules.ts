@@ -1,4 +1,4 @@
-import { Rng, type Actor, type GameEvent, type MoveResult, type Options, type Result, type RngState, type SeatId } from '@brett-und-blatt/engine';
+import { Rng, decodeLearnOption, learnOptionSpec, type PairItem, type Actor, type GameEvent, type MoveResult, type Options, type Result, type RngState, type SeatId } from '@brett-und-blatt/engine';
 
 /** Ein Stein des Domino-Spiels (abhängig von der Satzgröße bis Doppel-12: 0 … 90). */
 export type StoneId = number;
@@ -39,8 +39,63 @@ export function stoneIdOf(a: number, b: number): StoneId {
 export const pipsOf = (stone: StoneId) => STONES[stone]![0] + STONES[stone]![1];
 export const isDouble = (stone: StoneId) => STONES[stone]![0] === STONES[stone]![1];
 
+/*
+ * Lern-Domino (#1139, H7): Jede Steinhälfte trägt A oder B eines Paares aus dem eigenen Lernstoff. Der Wert einer Hälfte ist
+ * `2 · Paar + Seite` (Seite 0 = A, 1 = B). Angelegt wird, was zusammengehört: A an B und B an A (`fitsHalf`). Der Satz hat so viele
+ * Steine wie das Doppel-6/9/12-Domino; je Paar kommen sich vier A- und vier B-Hälften entgegen (Pasch = A|B, die anderen Steine
+ * nach einem regelmäßigen Turnier orientiert). Mexican Train und Fünfer-Domino gibt es mit Lernstoff nicht.
+ */
+export interface DominoLearn {
+  /** Name des Stoffs. */
+  name: string;
+  /** Die Paare dieses Satzes (Paar `k` steckt in den Werten `2k` und `2k+1`); `row` ist die Kennung des Lerneintrags. */
+  pairs: { a: string; b: string; row: string }[];
+}
+
+/** So viele Paare braucht der Lernstoff mindestens (Doppel-6-Satz). */
+export const DOMINO_LEARN_MIN = 7;
+export const learnOption = learnOptionSpec(['pair'], DOMINO_LEARN_MIN);
+
+const learnTables = new Map<number, readonly (readonly [number, number])[]>();
+/** Der Steinsatz für `n` Paare (7, 10 oder 13): je Paar ein Pasch A|B, sonst `[Hälfte | Hälfte]` mit den Seiten nach einem Turnier. */
+export function learnStoneTable(n: number): readonly (readonly [number, number])[] {
+  const cached = learnTables.get(n);
+  if (cached) return cached;
+  const list: [number, number][] = [];
+  const half = Math.floor((n - 1) / 2);
+  for (let a = 0; a < n; a++) {
+    list.push([2 * a, 2 * a + 1]);
+    for (let b = a + 1; b < n; b++) {
+      // Bei geraden Sätzen liegt je Paar eine Kante genau gegenüber; sie wechselt die Richtung, damit die Seiten ausgewogen bleiben.
+      const aFirst = b - a === n / 2 ? a % 2 === 0 : b - a <= half;
+      list.push(aFirst ? [2 * a, 2 * b + 1] : [2 * a + 1, 2 * b]);
+    }
+  }
+  learnTables.set(n, list);
+  return list;
+}
+
+type SetOf = { learn?: DominoLearn };
+/** Die Hälften aller Steine dieser Partie. */
+export const stonesOf = (state: SetOf): readonly (readonly [number, number])[] => (state.learn ? learnStoneTable(state.learn.pairs.length) : STONES);
+/** Passt die Hälfte `half` an ein offenes Ende mit dem Wert `end`? Mit Lernstoff: dasselbe Paar, andere Seite. */
+export const fitsHalf = (state: SetOf, half: number, end: number): boolean => (state.learn ? half === (end ^ 1) : half === end);
+/** Beschriftung einer Hälfte mit Lernstoff. */
+export const learnText = (learn: DominoLearn, value: number): string => {
+  const pair = learn.pairs[value >> 1];
+  return pair ? ((value & 1) === 0 ? pair.a : pair.b) : String(value);
+};
+export const isDoubleIn = (state: SetOf, stone: StoneId): boolean => {
+  const [a, b] = stonesOf(state)[stone]!;
+  return state.learn ? a >> 1 === b >> 1 : a === b;
+};
+/** Augen eines Steins; mit Lernstoff zählt jeder Stein 5. */
+export const pointsOf = (state: SetOf, stone: StoneId): number => (state.learn ? 5 : pipsOf(stone));
+/** Die beiden Hälften eines Steins. */
+export const stoneHalves = (state: SetOf, stone: StoneId): readonly [number, number] => stonesOf(state)[stone]!;
+
 export type DominoVariant = 'block' | 'draw' | 'fives' | 'mexican';
-export type DominoDisplay = 'pips' | 'terms' | 'fractions';
+export type DominoDisplay = 'pips' | 'terms' | 'fractions' | 'learn';
 export type TrainTarget = 'mexican' | `seat-${number}`;
 export type DominoEnd = 'left' | 'right' | 'up' | 'down' | TrainTarget;
 
@@ -145,6 +200,10 @@ export interface DominoState {
   lastPlayed: { seat: SeatId; stone: StoneId; end: DominoEnd; scored: number } | null;
   lastRound: RoundSummary | null;
   over: boolean;
+  /** Lern-Domino (#1139): Stoff dieser Partie; fehlt beim gewöhnlichen Domino. */
+  learn?: DominoLearn;
+  /** Lern-Domino: Wer welches Paar richtig angelegt hat (für den Karteikasten). */
+  learned?: { row: string; seat: SeatId }[];
   /** Zufall für das Mischen der nächsten Runden; in der Sicht genullt. */
   rng: RngState;
 }
@@ -202,7 +261,7 @@ function deal(state: Omit<DominoState, 'chain' | 'spinnerIndex' | 'upBranch' | '
   const pile = rng.shuffle(Array.from({ length: count }, (_, i) => i));
   const size = handSize(state.variant, state.seats, state.setSize);
   const hands = Array.from({ length: state.seats }, () => pile.splice(pile.length - size, size).sort((a, b) => a - b));
-  const rank = (s: StoneId) => (isDouble(s) ? 100 : 0) + pipsOf(s) * 2 + STONES[s]![1] / 10;
+  const rank = (s: StoneId) => (isDoubleIn(state, s) ? 100 : 0) + (state.learn ? (stonesOf(state)[s]![0] >> 1) + (stonesOf(state)[s]![1] >> 1) : pipsOf(s)) * 2 + stonesOf(state)[s]![1] / 10;
   let opening = hands[0]![0]!;
   let turn = 0;
   hands.forEach((hand, seat) => {
@@ -232,7 +291,7 @@ function deal(state: Omit<DominoState, 'chain' | 'spinnerIndex' | 'upBranch' | '
 }
 
 export function setup(seats: number, options: Options, seed: string): DominoState {
-  const variant: DominoVariant =
+  const wantedVariant: DominoVariant =
     options.variant === 'block'
       ? 'block'
       : options.variant === 'fives'
@@ -240,15 +299,26 @@ export function setup(seats: number, options: Options, seed: string): DominoStat
         : options.variant === 'mexican'
           ? 'mexican'
           : 'draw';
-  const display: DominoDisplay = options.display === 'terms' || options.display === 'fractions' ? options.display : 'pips';
+  // Lernstoff (#1139): Paare statt Augen; ohne Mexican Train und Fünfer-Domino.
+  const decoded = decodeLearnOption(options.lern, DOMINO_LEARN_MIN);
+  const items = decoded?.kind === 'pair' ? (decoded.items as PairItem[]) : [];
+  const learning = items.length >= DOMINO_LEARN_MIN;
+  const variant: DominoVariant = learning && wantedVariant !== 'block' ? 'draw' : wantedVariant;
+  const display: DominoDisplay = learning ? 'learn' : options.display === 'terms' || options.display === 'fractions' ? options.display : 'pips';
   const spinner = variant === 'fives' && options.spinner === 'yes';
   const teams = seats === 4 && variant !== 'mexican' && options.teams === 'yes';
   const rawSet = Number(options.setSize ?? (variant === 'mexican' ? 9 : 6));
-  const setSize: 6 | 9 | 12 = rawSet === 12 ? 12 : rawSet === 9 ? 9 : 6;
+  let setSize: 6 | 9 | 12 = rawSet === 12 ? 12 : rawSet === 9 ? 9 : 6;
+  // Der Satz braucht `setSize + 1` Paare: ist der Stoff kleiner, wird der Satz kleiner.
+  while (learning && setSize > 6 && items.length < setSize + 1) setSize = setSize === 12 ? 9 : 6;
+  const learn: DominoLearn | undefined = learning
+    ? { name: decoded!.name, pairs: Rng.fromSeed(seed, 'lern').shuffle([...items]).slice(0, setSize + 1).map((p) => ({ a: p.a, b: p.b, row: p.id })) }
+    : undefined;
   return deal({
     seats,
     variant,
     display,
+    ...(learn ? { learn, learned: [] } : {}),
     target: Number(options.target ?? 100),
     spinner,
     teams,
@@ -361,7 +431,7 @@ export function endSum(input: readonly ChainStone[] | Pick<DominoState, 'chain' 
 
 export function playsFor(
   state: Pick<DominoState, 'chain' | 'opening' | 'spinner' | 'spinnerIndex' | 'upBranch' | 'downBranch'> &
-    Partial<Pick<DominoState, 'variant' | 'seats' | 'turn' | 'engineValue' | 'playerTrains' | 'mexicanTrain' | 'trainOpen'>>,
+    Partial<Pick<DominoState, 'variant' | 'seats' | 'turn' | 'engineValue' | 'playerTrains' | 'mexicanTrain' | 'trainOpen' | 'learn'>>,
   hand: readonly StoneId[],
   seat?: SeatId,
 ): DominoMove[] {
@@ -395,17 +465,19 @@ export function playsFor(
   }
   const e = activeEnds(state)!;
   const moves: DominoMove[] = [];
+  const table = stonesOf(state);
+  const fits = (a: number, b: number, end: number) => fitsHalf(state, a, end) || fitsHalf(state, b, end);
   for (const stone of hand) {
-    const [a, b] = STONES[stone]!;
-    if (a === e.left || b === e.left) moves.push({ type: 'play', stone, end: 'left' });
+    const [a, b] = table[stone]!;
+    if (fits(a, b, e.left)) moves.push({ type: 'play', stone, end: 'left' });
     // Gleiche Enden: nur eine Seite anbieten, das Ergebnis ist dasselbe.
-    if ((a === e.right || b === e.right) && !(e.left === e.right && state.chain.length > 0)) {
+    if (fits(a, b, e.right) && !(e.left === e.right && state.chain.length > 0)) {
       moves.push({ type: 'play', stone, end: 'right' });
     }
-    if (e.up !== undefined && (a === e.up || b === e.up)) {
+    if (e.up !== undefined && fits(a, b, e.up)) {
       moves.push({ type: 'play', stone, end: 'up' });
     }
-    if (e.down !== undefined && (a === e.down || b === e.down)) {
+    if (e.down !== undefined && fits(a, b, e.down)) {
       moves.push({ type: 'play', stone, end: 'down' });
     }
   }
@@ -454,7 +526,7 @@ function addScore(scores: number[], state: Pick<DominoState, 'teams' | 'seats'>,
 
 function endRound(state: DominoState, winner: SeatId | null, blocked: boolean, events: GameEvent[]): DominoState {
   const hands = state.hands.map((h) => h.filter((s): s is StoneId => s !== null));
-  const rest = hands.map((h) => h.reduce((sum, s) => sum + pipsOf(s), 0));
+  const rest = hands.map((h) => h.reduce((sum, s) => sum + pointsOf(state, s), 0));
   let points = 0;
   if (winner !== null) {
     if (state.teams && state.seats === 4) {
@@ -514,7 +586,7 @@ export function applyMove(state: DominoState, actor: Actor, move: DominoMove): M
         : {}),
     };
     if (next.passes >= state.seats) {
-      const rest = state.hands.map((h) => h.reduce((sum: number, s) => sum + pipsOf(s as StoneId), 0));
+      const rest = state.hands.map((h) => h.reduce((sum: number, s) => sum + pointsOf(state, s as StoneId), 0));
       if (state.teams && state.seats === 4) {
         const team0 = rest[0]! + rest[2]!;
         const team1 = rest[1]! + rest[3]!;
@@ -528,7 +600,11 @@ export function applyMove(state: DominoState, actor: Actor, move: DominoMove): M
     return { state: next, events };
   }
 
-  const [a, b] = STONES[move.stone]!;
+  const [a, b] = stonesOf(state)[move.stone]!;
+  /** Die Hälfte, die außen liegt, wenn der Stein an das Ende `open` angelegt wird. */
+  const outer = (open: number) => (fitsHalf(state, a, open) ? b : a);
+  /** Die Hälfte des neuen Steins, die an das Ende `open` stößt (gewöhnlich derselbe Wert, mit Lernstoff die andere Seite des Paares). */
+  const touch = (open: number) => (state.learn ? open ^ 1 : open);
 
   if (state.variant === 'mexican') {
     const eng = state.engineValue ?? 0;
@@ -577,30 +653,30 @@ export function applyMove(state: DominoState, actor: Actor, move: DominoMove): M
   if (move.end === 'up') {
     const sVal = chain[spinnerIndex!]!.left;
     if (upBranch.length === 0) {
-      upBranch.push({ stone: move.stone, left: sVal, right: a === sVal ? b : a });
+      upBranch.push({ stone: move.stone, left: touch(sVal), right: outer(sVal) });
     } else {
       const top = upBranch[upBranch.length - 1]!.right;
-      upBranch.push({ stone: move.stone, left: top, right: a === top ? b : a });
+      upBranch.push({ stone: move.stone, left: touch(top), right: outer(top) });
     }
   } else if (move.end === 'down') {
     const sVal = chain[spinnerIndex!]!.left;
     if (downBranch.length === 0) {
-      downBranch.push({ stone: move.stone, left: sVal, right: a === sVal ? b : a });
+      downBranch.push({ stone: move.stone, left: touch(sVal), right: outer(sVal) });
     } else {
       const btm = downBranch[downBranch.length - 1]!.right;
-      downBranch.push({ stone: move.stone, left: btm, right: a === btm ? b : a });
+      downBranch.push({ stone: move.stone, left: touch(btm), right: outer(btm) });
     }
   } else if (chain.length === 0) {
     chain.push({ stone: move.stone, left: a, right: b });
     if (state.spinner && isDouble(move.stone)) spinnerIndex = 0;
   } else if (move.end === 'left') {
     const l = chain[0]!.left;
-    chain.unshift({ stone: move.stone, left: b === l ? a : b, right: l });
+    chain.unshift({ stone: move.stone, left: fitsHalf(state, b, l) ? a : b, right: touch(l) });
     if (spinnerIndex !== null) spinnerIndex++;
     else if (state.spinner && isDouble(move.stone)) spinnerIndex = 0;
   } else {
     const r = chain[chain.length - 1]!.right;
-    chain.push({ stone: move.stone, left: r, right: a === r ? b : a });
+    chain.push({ stone: move.stone, left: touch(r), right: outer(r) });
     if (state.spinner && isDouble(move.stone) && spinnerIndex === null) {
       spinnerIndex = chain.length - 1;
     }
@@ -618,8 +694,12 @@ export function applyMove(state: DominoState, actor: Actor, move: DominoMove): M
   }
 
   events.push({ type: 'played', seat, stone: move.stone, end: move.end, scored });
+  // Lern-Domino: das angelegte Paar geht an den Karteikasten (der erste Stein der Runde legt kein Paar zusammen).
+  const joined = state.learn && state.chain.length > 0 ? (move.end === 'left' ? state.chain[0]!.left : state.chain[state.chain.length - 1]!.right) : null;
+  const learned = state.learn && joined !== null ? [...(state.learned ?? []), { row: state.learn.pairs[joined >> 1]!.row, seat }] : state.learned;
   let next: DominoState = {
     ...nextStateDraft,
+    ...(learned ? { learned } : {}),
     hands,
     scores,
     turn: nextSeat,
@@ -688,7 +768,8 @@ export function sampleHidden(view: DominoState, seat: SeatId, rng: Rng): DominoS
   const count = stoneCountForSet(view.setSize ?? 6);
   const allStones = Array.from({ length: count }, (_, i) => i);
   const unknown = rng.shuffle(allStones.filter((s) => !known.has(s)));
-  const fits = (s: StoneId, other: SeatId) => !(view.lacks[other] ?? []).some((n) => STONES[s]![0] === n || STONES[s]![1] === n);
+  const table = stonesOf(view);
+  const fits = (s: StoneId, other: SeatId) => !(view.lacks[other] ?? []).some((n) => fitsHalf(view, table[s]![0], n) || fitsHalf(view, table[s]![1], n));
   const hands = view.hands.map((h) => [...h]);
   const pool = [...unknown];
   for (let other = 0; other < view.seats; other++) {
@@ -699,4 +780,9 @@ export function sampleHidden(view: DominoState, seat: SeatId, rng: Rng): DominoS
     });
   }
   return { ...view, hands, boneyard: pool, rng: rng.state };
+}
+
+/** Für den Karteikasten (#1139): welche Paare dieser Platz richtig zusammengelegt hat. */
+export function learningReport(state: DominoState, seat: SeatId): { row: string; sure: boolean }[] {
+  return (state.learned ?? []).filter((l) => l.seat === seat).map((l) => ({ row: l.row, sure: true }));
 }
