@@ -357,22 +357,22 @@ describe('Klassenkarten (#151)', () => {
 
   it('liefert Rahmen nur aus, wenn die Leitung sie einschaltet (Vorgabe aus)', () => {
     const state = fresh();
-    joinClass(state, { ...person(1), frame: 'gold-1' }, 2);
+    joinClass(state, { ...person(1), frame: 'efeu' }, 2);
     expect(classView(state, T(0)).frames).toBe(false);
     for (const t of [0, 1]) expect(classView(state, T(t)).members.some((m) => 'frame' in m)).toBe(false);
-    expect(JSON.stringify(classView(state, T(0)))).not.toContain('gold-1');
+    expect(JSON.stringify(classView(state, T(0)))).not.toContain('efeu');
     expect(configureClass(state, T(1), { frames: true }, 3)).toEqual({ error: expect.any(String) });
     expect(classView(state, T(0)).frames).toBe(false);
     expect(configureClass(state, T(0), { frames: true }, 3)).toEqual({ ok: true });
     expect(classView(state, T(1)).frames).toBe(true);
-    expect(classView(state, T(1)).members.find((m) => m.name === 'Kind1')?.frame).toBe('gold-1');
+    expect(classView(state, T(1)).members.find((m) => m.name === 'Kind1')?.frame).toBe('efeu');
     // Ändern und Entfernen des Rahmens; ungültige Formen werden verworfen.
     updateMember(state, T(1), { frame: 'Ungültig!' }, 4);
     expect(classView(state, T(0)).members.find((m) => m.name === 'Kind1')).not.toHaveProperty('frame');
-    updateMember(state, T(1), { frame: 'silber' }, 5);
-    expect(classView(state, T(0)).members.find((m) => m.name === 'Kind1')?.frame).toBe('silber');
+    updateMember(state, T(1), { frame: 'sterne' }, 5);
+    expect(classView(state, T(0)).members.find((m) => m.name === 'Kind1')?.frame).toBe('sterne');
     expect(configureClass(state, T(0), { frames: false }, 6)).toEqual({ ok: true });
-    expect(JSON.stringify(classView(state, T(1)))).not.toContain('silber');
+    expect(JSON.stringify(classView(state, T(1)))).not.toContain('sterne');
   });
 
   it('enthält keine Geräte-Kennung', () => {

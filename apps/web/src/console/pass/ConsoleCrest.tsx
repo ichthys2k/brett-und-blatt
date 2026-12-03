@@ -1,9 +1,12 @@
 import { AVATARS } from '@brett-und-blatt/online';
 import { CREST_COLOR_SETS, CREST_DIVISIONS, CREST_GROUP_LABELS, CREST_LABELS, CREST_ORNAMENTS, CREST_SHIELDS, clampCrest, type CrestSpec } from '@brett-und-blatt/engine';
-import { KnsActionRow, KnsChoiceRow, KnsDialog, KnsSection, KnsToggleRow, PlayerCrest } from '@brett-und-blatt/ui';
-import { useMemo, useState } from 'react';
+import { AVATAR_FRAMES, AVATAR_FRAME_IDS, KnsActionRow, KnsChoiceRow, KnsDialog, KnsSection, KnsToggleRow, PlayerCrest, isAvatarFrame, type AvatarFrameId } from '@brett-und-blatt/ui';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { t } from '../../i18n';
+import { frameRank, unlockedFrames } from '../../lib/avatarFrame';
+import { chosenFrame, onFrameChanged, saveFrame } from '../../lib/avatarFrameStore';
+import { LEVELS } from '../../lib/stufen';
 import { currentCrestStats, saveCrest, useCrest } from '../../lib/crestStore';
 import { saveOwnProfile } from '../../lib/playerPass';
 import { storage } from '../../lib/storage';
@@ -19,6 +22,8 @@ export function ConsoleCrest({ name, onClose }: { name: string; onClose: () => v
   const progress = useMemo(() => crestProgressOf(stats), [stats]);
   const [animals, setAnimals] = useState(false);
   const safe = clampCrest(spec, progress);
+  const frame = useSyncExternalStore(onFrameChanged, chosenFrame, () => null);
+  const unlocked = useMemo(() => unlockedFrames(), []);
   const change = (patch: Partial<CrestSpec>) => {
     saveCrest(clampCrest({ ...safe, ...patch }, progress));
     // Das Wappentier ist auch das Bild beim Spitznamen: beides bleibt gleich.
@@ -94,6 +99,22 @@ export function ConsoleCrest({ name, onClose }: { name: string; onClose: () => v
           </span>
         }
         onAction={() => setAnimals(true)}
+      />
+      <KnsChoiceRow
+        label={t('frame.label')}
+        hint={t('frame.hint')}
+        mode="dialog"
+        value={frame ?? 'none'}
+        onChange={(value) => saveFrame(isAvatarFrame(value) ? value : null)}
+        choices={[
+          { value: 'none', label: t('frame.none') },
+          ...AVATAR_FRAME_IDS.map((id: AvatarFrameId) => ({
+            value: id,
+            label: AVATAR_FRAMES[id].label,
+            hint: unlocked.includes(id) ? undefined : t('frame.locked', { title: LEVELS[frameRank(id)]?.title ?? '' }),
+            disabled: !unlocked.includes(id),
+          })),
+        ]}
       />
       <KnsToggleRow label={t('crest.inRoom')} hint={t('crest.inRoomHint')} checked={safe.inRoom} onChange={(inRoom) => change({ inRoom })} />
       <KnsActionRow label={t('crest.close')} action="✓" variant="primary" onAction={onClose} />

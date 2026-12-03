@@ -56,7 +56,7 @@ export function ConsoleSeatRow({
     seat.kind === 'bot'
       ? seatIdentity({ index, kind: 'bot', gameId: game.info.id, botId: seat.botId })
       : member
-        ? seatIdentity({ index, kind: 'human', gameId: game.info.id, memberAvatar: member.avatar, memberCrest: member.crest })
+        ? seatIdentity({ index, kind: 'human', gameId: game.info.id, memberAvatar: member.avatar, memberCrest: member.crest, memberFrame: member.frame })
         : null;
   // Wählbare Bots (Schach-Gegner, Figuren des Märchenstammtischs) erscheinen mit eigenem Namen statt mit Stufe.
   const figures = game.module.bots.filter((b) => b.selectable);
@@ -74,7 +74,7 @@ export function ConsoleSeatRow({
         leading={
           <span className="kns-seat-leading">
             <ui.SeatSymbol seat={index} seats={seatCount} className="kns-seat-symbol" />
-            {identity && <PlayerShield avatar={identity.avatar} crest={identity.crest} size={36} label={t('crest.of', { name: shieldName })} />}
+            {identity && <PlayerShield avatar={identity.avatar} crest={identity.crest} frame={identity.frame} size={36} label={t('crest.of', { name: shieldName })} />}
           </span>
         }
         title={who}

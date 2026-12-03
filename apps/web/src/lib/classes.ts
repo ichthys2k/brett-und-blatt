@@ -2,6 +2,7 @@ import { CARD_SECTIONS, type CardSection, type CardSections, type ClassCard, typ
 import { serializeCrest } from '@brett-und-blatt/engine';
 import { totalEarned, villageCard } from '@brett-und-blatt/brezelbach';
 import { loadBrezelbach } from './brezelbachStore';
+import { frameForRoom, onFrameChanged } from './avatarFrameStore';
 import { currentCrest, hasCrest, onCrestSaved } from './crestStore';
 import { createRoom } from './online';
 import { GAME_SERVER } from './server';
@@ -133,9 +134,9 @@ export function forgetClass(code: string): void {
   requestPassSync();
 }
 
-function identity(): { token: string; name: string; avatar: string; crest?: string } {
+function identity(): { token: string; name: string; avatar: string; crest?: string; frame?: string } {
   const profile = storage.loadProfile();
-  return { token: storage.deviceToken(), name: profile?.name ?? '', avatar: profile?.avatar ?? '', ...(hasCrest() ? { crest: serializeCrest(currentCrest()) } : {}) };
+  return { token: storage.deviceToken(), name: profile?.name ?? '', avatar: profile?.avatar ?? '', ...(hasCrest() ? { crest: serializeCrest(currentCrest()) } : {}), ...(frameForRoom() ? { frame: frameForRoom() } : {}) };
 }
 
 export type ClassReply = { ok: true; view: ClassView } | { ok: false; status: number; error: string; view?: ClassView };
@@ -418,3 +419,4 @@ export function updateClassesAfterProfileChange(): void {
 }
 
 onCrestSaved(updateClassesAfterProfileChange);
+onFrameChanged(updateClassesAfterProfileChange);

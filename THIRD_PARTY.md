@@ -743,6 +743,10 @@ Zum Aufbereiten der Modelle (nur Entwicklungswerkzeug, nicht ausgeliefert): [glT
 
 Alle zwanzig Stücke der Playlist „Weihnachtsbäckerei“ (`weihnacht-01-…` bis `weihnacht-20-…` im privaten Klang-Repo, Ordner `musik/`), von Cornelius Lipponer mit Suno (bezahltes Abo) erstellt und ausgewählt, Lizenz CC BY-SA 4.0: Weihrauch, Gold und Myrrhe; Hirten auf dem Feld; Wiegenlied für das Kind; Ochs und Esel; Schneeflöckchen-Walzer; Schlittenfahrt nach Brezelbach; Kerzenschein (Weihnachtsfassung); Adventskranz; Neujahrsbrezel; Mehl auf der Nase; Der Dorfplatz im Schnee; Glocken von Bethlehem; Nacht der Hirten; Lebkuchenduft; Plätzchen im Ofen; Die Weihnachtsbäckerei von Brezelbach; Der Stern über dem Stall; Herbergssuche; Fürchtet euch nicht; Die Sternsinger. Texte und Melodien sind eigene Erfindungen.
 
+## Avatar-Rahmen (KI-erzeugt)
+
+Die vier Rahmen um Avatare (`apps/web/src/assets/rahmen/efeu|sterne|laterne|aehren.webp`, #598): **KI-erzeugt** mit dem Bildgenerator von Canva (Canva AI, „generate image“) nach eigenen Bildbeschreibungen, Dezember 2026 (das Gemini-Guthaben war aufgebraucht), eine Variante je Motiv, freigestellt mit `scripts/grafik/uebernehmen.mjs` (Manifest `avatar-rahmen.json`). Auswahl und Zuschnitt durch Cornelius Lipponer; ohne Personen und Schrift. Nach den Nutzungsbedingungen von Canva gehören die Ergebnisse dem Ersteller; sie stehen unter CC BY-SA 4.0 (Brett & Blatt).
+
 ## Open Trivia Database (Quizfragen im Kompendium)
 
 Ein Teil der Quizfragen im Fragen-Kompendium (`content/kompendium/*.txt`, erkennbar am Schlagwort `quelle::opentdb` und der Kennung `bub:kompendium:otdb-…`, #1090) stammt aus der **Open Trivia Database** ([opentdb.com](https://opentdb.com)), bereitgestellt von PIXELTAIL GAMES LLC unter der Lizenz **CC BY-SA 4.0** (https://creativecommons.org/licenses/by-sa/4.0/).

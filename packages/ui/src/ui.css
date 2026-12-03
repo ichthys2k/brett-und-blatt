@@ -2677,3 +2677,15 @@ body:has(.bub-dragging) .bub-inspect-float {
   align-self: center;
   min-width: 10rem;
 }
+
+/* Avatar-Rahmen (#598): im kleinen Chip liegt das Rahmenbild über dem Zeichen, das Loch umschließt es. */
+.bub-chip-framed {
+  position: relative;
+  display: inline-block;
+  line-height: 1;
+}
+.bub-chip-frame {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+}
