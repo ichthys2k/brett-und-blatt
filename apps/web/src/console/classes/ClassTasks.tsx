@@ -2,9 +2,8 @@ import type { ClassTask, ClassView } from '@brett-und-blatt/online';
 import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsField, KnsInfoRow, KnsList, KnsListItem, KnsSection, KnsTextRow } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { dayInput, readWindowInput } from '../../lib/classPackWindow';
-import { classTaskText } from '../../lib/classTasks';
+import { classTaskText, startClassTask } from '../../lib/classTasks';
 import { gameInfos } from '../../lib/modules';
-import { navigate, paths } from '../../lib/router';
 import type { ClassApply } from '../../lib/useClass';
 
 /*
@@ -14,7 +13,7 @@ import type { ClassApply } from '../../lib/useClass';
 
 const learnGames = gameInfos.filter((g) => g.learn && !g.draft).map((g) => ({ value: g.id, label: g.name }));
 
-export function ConsoleClassTasks({ view, apply }: { view: ClassView; apply: ClassApply }) {
+export function ConsoleClassTasks({ code, view, apply }: { code: string; view: ClassView; apply: ClassApply }) {
   const [adding, setAdding] = useState(false);
   const [pack, setPack] = useState('');
   const [game, setGame] = useState('');
@@ -23,6 +22,7 @@ export function ConsoleClassTasks({ view, apply }: { view: ClassView; apply: Cla
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   const now = Date.now();
   const packName = (id: string) => view.packs.find((p) => p.id === id)?.name ?? 'Paket';
   const gameName = (id: string) => gameInfos.find((g) => g.id === id)?.name ?? id;
@@ -55,7 +55,7 @@ export function ConsoleClassTasks({ view, apply }: { view: ClassView; apply: Cla
                 title={`${gameName(task.game)} mit „${packName(task.pack)}“`}
                 meta={classTaskText(task, now)}
                 trailing={view.lead ? undefined : task.due > now ? 'Spielen ›' : undefined}
-                onActivate={view.lead || task.due <= now ? undefined : () => navigate(paths.setup(task.game))}
+                onActivate={view.lead || task.due <= now ? undefined : () => void startClassTask(code, view.packs.find((p) => p.id === task.pack), task.game).then(setProblem)}
                 actions={
                   view.lead ? (
                     <button type="button" className="kns-button kns-button-quiet" aria-label="Aufgabe löschen" onClick={() => void apply('removeTask', { id: task.id })}>
@@ -68,6 +68,7 @@ export function ConsoleClassTasks({ view, apply }: { view: ClassView; apply: Cla
           </KnsList>
         </div>
       )}
+      {problem && <KnsBanner title={problem} onClose={() => setProblem(null)} />}
       {view.lead &&
         (view.packs.length === 0 ? (
           <KnsInfoRow label="Lege zuerst ein Paket in die Klasse." hint="Aufgaben beziehen sich auf ein Paket der Klasse." value="" />
@@ -85,7 +86,7 @@ export function ConsoleClassTasks({ view, apply }: { view: ClassView; apply: Cla
             </KnsButton>
           }
         >
-          <KnsSection hint="Die Kinder sehen die Aufgabe in der Klasse und öffnen das Spiel selbst. Dort wählen sie das Paket der Klasse als Lernstoff.">
+          <KnsSection hint="Die Kinder sehen die Aufgabe in der Klasse. Tippen sie darauf, öffnet das Spiel mit dem Paket als Lernstoff.">
             <KnsChoiceRow label="Paket" value={pack || view.packs[0]!.id} choices={view.packs.map((p) => ({ value: p.id, label: p.name }))} onChange={setPack} />
             <KnsChoiceRow label="Spiel" value={game || learnGames[0]?.value || ''} choices={learnGames} onChange={setGame} search="Spiel suchen" />
             <div className="kns-row kns-row-wide kns-pack-window">

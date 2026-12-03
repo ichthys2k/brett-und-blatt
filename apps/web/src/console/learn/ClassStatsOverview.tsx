@@ -1,0 +1,64 @@
+import type { ClassView } from '@brett-und-blatt/online';
+import { KnsInfoRow, KnsList, KnsListItem, KnsSection } from '@brett-und-blatt/ui';
+import { useEffect, useState } from 'react';
+import { classStats, WEAK_MIN_KIDS, type ClassStats } from '../../lib/classStats';
+import { frontTexts, loadMemberProgress } from '../../lib/classLearning';
+import { classAct, loadClasses } from '../../lib/classes';
+
+/*
+ * Auswertung der Klassen im Lernen-Hub (#1176, H8b): für jede eigene Klasse, in der der Lernstand eingeschaltet ist, die Zusammenfassung
+ * über alle Mitglieder mit Zustimmung: Fortschritt je Paket, Aktivität und die Karten, die mehreren Kindern schwerfallen. Die Stände
+ * öffnet der Browser der Leitung selbst (Ende-zu-Ende verschlüsselt); es entstehen keine neuen Daten. Ohne Klasse bleibt der Abschnitt weg.
+ */
+
+interface ClassReport {
+  code: string;
+  view: ClassView;
+  stats: ClassStats;
+  fronts: Map<string, string>;
+}
+
+export function ClassStatsOverview() {
+  const [reports, setReports] = useState<ClassReport[] | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    const run = async () => {
+      const out: ClassReport[] = [];
+      for (const known of loadClasses()) {
+        const reply = await classAct(known.code, 'view');
+        if (!reply.ok || !reply.view.lead || !reply.view.learning || !reply.view.me) continue;
+        const rows = await loadMemberProgress(known.code, reply.view.me);
+        if (!rows) continue;
+        const fronts = new Map<string, string>();
+        for (const pack of reply.view.packs) for (const [guid, text] of await frontTexts(known.code, pack.id)) fronts.set(`${pack.id}:${guid}`, text);
+        out.push({ code: known.code, view: reply.view, stats: classStats(rows.map((r) => r.data)), fronts });
+      }
+      if (!cancelled) setReports(out);
+    };
+    void run().catch(() => !cancelled && setReports([]));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  if (!reports || reports.length === 0) return null;
+  return (
+    <>
+      {reports.map(({ code, view, stats, fronts }) => (
+        <KnsSection key={code} title={`🏫 Klasse ${view.name}`} hint={`Zusammenfassung über ${stats.members} ${stats.members === 1 ? 'Mitglied' : 'Mitglieder'} mit Zustimmung; Einzelstände stehen in der Klasse unter „Lernen“. Karten, die nur ein Kind vergessen hat, erscheinen hier nicht.`}>
+          {stats.members === 0 && <KnsInfoRow label="Noch hat niemand zugestimmt und gelernt." value="" />}
+          {stats.packs.map((p) => (
+            <KnsInfoRow key={p.id} label={view.packs.find((x) => x.id === p.id)?.name ?? 'Paket'} hint={`${p.members} Mitglieder · ${p.active} aktiv in 7 Tagen · ${p.answers7} Antworten · im Mittel ${p.dueAverage} fällig`} value={`${p.learnedPercent} % gelernt`} />
+          ))}
+          {stats.weak.length > 0 && (
+            <KnsList>
+              {stats.weak.map((c) => (
+                <KnsListItem key={`${c.packId}:${c.guid}`} leading="⚠️" title={fronts.get(`${c.packId}:${c.guid}`) || c.guid.slice(0, 6)} meta={`${c.kids} Kinder haben sie vergessen (${c.lapses}×) · ${view.packs.find((x) => x.id === c.packId)?.name ?? 'Paket'}`} />
+              ))}
+            </KnsList>
+          )}
+          {stats.members >= WEAK_MIN_KIDS && stats.weak.length === 0 && <KnsInfoRow label="Keine Karte fällt mehreren Kindern schwer." value="" />}
+        </KnsSection>
+      ))}
+    </>
+  );
+}
