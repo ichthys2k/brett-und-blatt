@@ -60,10 +60,11 @@ export const FIREPLACE_CENTER: Vec3 = beforeFireplace(-FIREPLACE.depth / 2);
 export const FIRE_POSITION: Vec3 = beforeFireplace(-FIREPLACE.opening.depth / 2);
 
 /**
- * Osterei (Versteck): ganz hinten in der Feuerstelle, rechts hinter den Scheiten und den Flammen.
- * Wer es antippt, bekommt eine Brezel und ein Schild (`scene/tavern/EasterEgg.tsx`).
+ * Osternest (Versteck): am Boden **hinter** dem Kaminblock, in der Ecke zur Rückwand. Man sieht es
+ * nur, wenn man rechts neben dem Kamin durch den Spalt zur Wand späht. Wer es antippt, bekommt eine
+ * Sprechblase (`scene/tavern/EasterNest.tsx`); `bubble` liegt vor dem Spalt, damit man sie lesen kann.
  */
-export const EASTER_EGG = { position: beforeFireplace(-FIREPLACE.opening.depth + 0.1, 0.36), radius: 0.04, text: 'A.B. ist der Beste' } as const;
+export const EASTER_NEST = { position: [-2.74, 0, -3.66] as Vec3, radius: 0.13, bubble: [-2.28, 0.68, -3.68] as Vec3, text: 'A.B. ist der Beste!' } as const;
 
 /** Fenster in den Wänden (Mitte, Breite, Höhe; `wall` = Wand, in der es sitzt). */
 export interface WindowSpot {
@@ -119,6 +120,8 @@ export const FURNISHINGS: Furnishing[] = [
 export const CHANDELIER: Vec3 = [GAME_TABLE.center[0], ROOM.height - 0.02, GAME_TABLE.center[2]];
 /** Bilderrahmen an der Rückwand. */
 export const PICTURE: Vec3 = [-0.35, 1.7, -ROOM.halfZ + 0.01];
+/** Bildfläche im Rahmen (Breite, Höhe) und Abstand vor dessen Glas: dort hängt Rübezahls Porträt. */
+export const PORTRAIT = { size: [0.52, 0.76] as const, ahead: 0.0125 };
 
 /** Abstand der Stühle von der Tischmitte. */
 export const chairDistance = (table: TableSpot): number => table.radius + 0.38;

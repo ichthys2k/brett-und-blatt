@@ -1,7 +1,7 @@
 import type { SeatId } from '@brett-und-blatt/engine';
-import { SeatRing, usePointerDrag, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { LearnPicker, SeatRing, usePointerDrag, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useState } from 'react';
-import { halfLabel, isDouble, pipsOf, stoneIdOf, STONES, type ChainStone, type DominoDisplay, type DominoEnd, type DominoMove, type DominoState, type StoneId } from '../rules';
+import { DOMINO_LEARN_MIN, halfLabel, isDouble, learningReport, learnText, pointsOf, stoneIdOf, stonesOf, STONES, type ChainStone, type DominoDisplay, type DominoLearn, type DominoEnd, type DominoMove, type DominoState, type StoneId } from '../rules';
 import './styles.css';
 
 /** Augenpositionen in einem Feld von 100 × 100 (für Werte 0 … 12). */
@@ -21,9 +21,35 @@ const PIPS: Record<number, [number, number][]> = {
   12: [[24, 20], [50, 20], [76, 20], [24, 40], [50, 40], [76, 40], [24, 60], [50, 60], [76, 60], [24, 80], [50, 80], [76, 80]],
 };
 
-function Half({ n, x, text, upright }: { n: number; x: number; text?: string; upright?: boolean }) {
+/** Lern-Domino: ein Begriff in einer Steinhälfte, bei Bedarf auf mehrere Zeilen verteilt und verkleinert. */
+function LearnHalf({ text, x }: { text: string; x: number }) {
+  const words = text.split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  const limit = text.length > 18 ? 11 : 9;
+  for (const w of words) {
+    const last = lines[lines.length - 1];
+    if (last !== undefined && last.length + 1 + w.length <= limit) lines[lines.length - 1] = `${last} ${w}`;
+    else lines.push(w);
+  }
+  const longest = Math.max(...lines.map((l) => l.length), 1);
+  const fontSize = Math.max(11, Math.min(24, 88 / (longest * 0.62), 84 / (lines.length * 1.2)));
+  return (
+    <g transform={`translate(${x} 0)`}>
+      <text x="50" textAnchor="middle" fontSize={fontSize} className="dm-math-text dm-learn-text">
+        {lines.map((l, i) => (
+          <tspan key={i} x="50" y={50 + (i - (lines.length - 1) / 2) * fontSize * 1.15} dominantBaseline="central">
+            {l}
+          </tspan>
+        ))}
+      </text>
+    </g>
+  );
+}
+
+function Half({ n, x, text, upright, learn }: { n: number; x: number; text?: string; upright?: boolean; learn?: boolean }) {
   if (text !== undefined) {
     const fontSize = text.length > 6 ? 19 : text.length > 4 ? 22 : 26;
+    if (learn) return <LearnHalf text={text} x={x} />;
     return (
       <g transform={`translate(${x} 0)`}>
         <text
@@ -57,7 +83,8 @@ export function Stone({
   right,
   stone,
   display = 'pips',
-  upright,
+  learn,
+  upright: wantUpright,
   className = '',
   label,
 }: {
@@ -65,27 +92,32 @@ export function Stone({
   right: number;
   stone?: StoneId;
   display?: DominoDisplay;
+  /** Lern-Domino: Stoff, aus dem die Beschriftungen kommen. */
+  learn?: DominoLearn;
   upright?: boolean;
   className?: string;
   label?: string;
 }) {
+  // Mit Lernstoff liegen alle Steine, damit die Begriffe lesbar bleiben.
+  const upright = wantUpright && !learn;
   const sId = stone ?? stoneIdOf(left, right);
   const orig = STONES[sId];
   const swapped = orig ? orig[0] !== left || orig[1] !== right : false;
-  const leftText = display !== 'pips' ? halfLabel(left, display, sId, swapped ? 1 : 0) : undefined;
-  const rightText = display !== 'pips' ? halfLabel(right, display, sId, swapped ? 0 : 1) : undefined;
+  const leftText = learn ? learnText(learn, left) : display !== 'pips' ? halfLabel(left, display, sId, swapped ? 1 : 0) : undefined;
+  const rightText = learn ? learnText(learn, right) : display !== 'pips' ? halfLabel(right, display, sId, swapped ? 0 : 1) : undefined;
   return (
-    <svg viewBox="0 0 200 100" className={`dm-stone ${upright ? 'dm-upright' : ''} ${display !== 'pips' ? 'dm-stone-math' : ''} ${className}`} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+    <svg viewBox="0 0 200 100" className={`dm-stone ${upright ? 'dm-upright' : ''} ${display !== 'pips' ? 'dm-stone-math' : ''} ${learn ? 'dm-stone-learn' : ''} ${className}`} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       <rect x="2" y="2" width="196" height="96" rx="14" className="dm-face" />
       <line x1="100" y1="12" x2="100" y2="88" className="dm-bar" />
-      <Half n={left} x={0} text={leftText} upright={upright} />
-      <Half n={right} x={100} text={rightText} upright={upright} />
+      <Half n={left} x={0} text={leftText} upright={upright} learn={Boolean(learn)} />
+      <Half n={right} x={100} text={rightText} upright={upright} learn={Boolean(learn)} />
     </svg>
   );
 }
 
-const stoneName = (s: StoneId, display: DominoDisplay = 'pips') => {
-  const [a, b] = STONES[s]!;
+const stoneName = (s: StoneId, display: DominoDisplay = 'pips', learn?: DominoLearn) => {
+  const [a, b] = stonesOf({ learn })[s]!;
+  if (learn) return `${learnText(learn, a)} | ${learnText(learn, b)}`;
   if (display === 'pips') return `[${a}|${b}]`;
   return `[${halfLabel(a, display, s, 0)} = ${a} | ${halfLabel(b, display, s, 1)} = ${b}]`;
 };
@@ -179,6 +211,10 @@ function Board({ view, legalMoves, onMove, viewer, hint, seatNames, table, handO
     );
   };
 
+  /** Beschriftung eines Steins für den Bildschirmleser; mit Lernstoff die Begriffe. */
+  const sideLabel = (left: number, right: number) => (view.learn ? `${learnText(view.learn, left)} und ${learnText(view.learn, right)}` : `${left} und ${right}`);
+  const endText = (value: number) => (view.learn ? learnText(view.learn, value) : value);
+
   const summary = view.lastRound && (view.variant === 'mexican' ? (view.playerTrains ?? []).every((t) => t.length === 0) && (view.mexicanTrain?.length ?? 0) === 0 : view.chain.length === 0) ? view.lastRound : null;
 
   const renderTrainRow = (end: DominoEnd, title: string, train: readonly ChainStone[], isOpen: boolean, engineVal: number) => {
@@ -188,7 +224,7 @@ function Board({ view, legalMoves, onMove, viewer, hint, seatNames, table, handO
         <div className="dm-train-head">
           <span className="dm-train-title">{title}</span>
           {isOpen && <span className="dm-train-badge" title="Öffentlich spielbar">🪙 Offen</span>}
-          <span className="dm-train-val">Ende: {currentEndVal}</span>
+          <span className="dm-train-val">Ende: {endText(currentEndVal)}</span>
         </div>
         <div className="dm-train-stones">
           {train.length === 0 ? (
@@ -198,12 +234,12 @@ function Board({ view, legalMoves, onMove, viewer, hint, seatNames, table, handO
               <Stone
                 key={`${end}-${c.stone}-${i}`}
                 stone={c.stone}
-                display={view.display}
+                display={view.display} learn={view.learn}
                 left={c.left}
                 right={c.right}
                 upright={isDouble(c.stone)}
                 className={view.lastPlayed?.stone === c.stone ? 'dm-last' : ''}
-                label={`${c.left} und ${c.right}`}
+                label={sideLabel(c.left, c.right)}
               />
             ))
           )}
@@ -224,13 +260,13 @@ function Board({ view, legalMoves, onMove, viewer, hint, seatNames, table, handO
           <div className="dm-summary" role="status">
             <strong>
               Runde {summary.round}: {summary.winner === null ? 'gesperrt, niemand punktet' : `${teamLabel(summary.winner)} gewinnt +${summary.points}`}
-              {summary.blocked && summary.winner !== null ? ' (gesperrt, wenigste Augen)' : ''}
+              {summary.blocked && summary.winner !== null ? (view.learn ? ' (gesperrt, wenigste Steine)' : ' (gesperrt, wenigste Augen)') : ''}
             </strong>
             <div className="dm-reveal">
               {summary.hands.map((h, s) =>
                 h.length === 0 ? null : (
                   <span key={s} className="dm-reveal-row">
-                    {name(s)}: {h.map((st) => stoneName(st, view.display)).join(' ')} ({h.reduce((sum, st) => sum + pipsOf(st), 0)} Augen)
+                    {name(s)}: {h.map((st) => stoneName(st, view.display, view.learn)).join(' ')} ({h.reduce((sum, st) => sum + pointsOf(view, st), 0)} {view.learn ? 'Punkte' : 'Augen'})
                   </span>
                 ),
               )}
@@ -244,7 +280,7 @@ function Board({ view, legalMoves, onMove, viewer, hint, seatNames, table, handO
               {view.chain[0] && (
                 <Stone
                   stone={view.chain[0].stone}
-                  display={view.display}
+                  display={view.display} learn={view.learn}
                   left={view.chain[0].left}
                   right={view.chain[0].right}
                   label={`Bahnhof ${view.engineValue}`}
@@ -272,9 +308,9 @@ function Board({ view, legalMoves, onMove, viewer, hint, seatNames, table, handO
             ) : (
               <>
                 {endButton('left')}
-                <span className="dm-end-value">{view.chain[0]!.left}</span>
+                <span className="dm-end-value">{endText(view.chain[0]!.left)}</span>
                 <span className="dm-end-sep">·</span>
-                <span className="dm-end-value">{view.chain[view.chain.length - 1]!.right}</span>
+                <span className="dm-end-value">{endText(view.chain[view.chain.length - 1]!.right)}</span>
                 {endButton('right')}
                 {endButton('up')}
                 {endButton('down')}
@@ -290,12 +326,12 @@ function Board({ view, legalMoves, onMove, viewer, hint, seatNames, table, handO
                 <Stone
                   key={`${c.stone}-${i}`}
                   stone={c.stone}
-                  display={view.display}
+                  display={view.display} learn={view.learn}
                   left={c.left}
                   right={c.right}
                   upright={isDouble(c.stone)}
                   className={`${view.lastPlayed?.stone === c.stone ? 'dm-last' : ''} ${isSpinner ? 'dm-spinner' : ''}`}
-                  label={`${c.left} und ${c.right}`}
+                  label={sideLabel(c.left, c.right)}
                 />
               );
               if (!isSpinner || (!view.upBranch?.length && !view.downBranch?.length && !choices.some((m) => m.end === 'up' || m.end === 'down'))) {
@@ -305,11 +341,11 @@ function Board({ view, legalMoves, onMove, viewer, hint, seatNames, table, handO
                 <div key={`spinner-col-${i}`} className="dm-spinner-col">
                   {endButton('up')}
                   {view.upBranch?.slice().reverse().map((b, bi) => (
-                    <Stone key={`up-${b.stone}-${bi}`} stone={b.stone} display={view.display} left={b.right} right={b.left} upright className={view.lastPlayed?.stone === b.stone ? 'dm-last' : ''} />
+                    <Stone key={`up-${b.stone}-${bi}`} stone={b.stone} display={view.display} learn={view.learn} left={b.right} right={b.left} upright className={view.lastPlayed?.stone === b.stone ? 'dm-last' : ''} />
                   ))}
                   {stoneEl}
                   {view.downBranch?.map((b, bi) => (
-                    <Stone key={`down-${b.stone}-${bi}`} stone={b.stone} display={view.display} left={b.left} right={b.right} upright className={view.lastPlayed?.stone === b.stone ? 'dm-last' : ''} />
+                    <Stone key={`down-${b.stone}-${bi}`} stone={b.stone} display={view.display} learn={view.learn} left={b.left} right={b.right} upright className={view.lastPlayed?.stone === b.stone ? 'dm-last' : ''} />
                   ))}
                   {endButton('down')}
                 </div>
@@ -329,7 +365,9 @@ function Board({ view, legalMoves, onMove, viewer, hint, seatNames, table, handO
               ? 'Wähle das Ende'
               : `Runde ${view.round} · Ziel ${view.target}${view.teams ? ' · Teams (2 vs 2)' : ''}`}
           <small>
-            {view.variant === 'block'
+            {view.learn
+              ? `Lern-Domino „${view.learn.name}“ · Vorrat: ${view.boneyard.length}`
+              : view.variant === 'block'
               ? `Block-Domino (Doppel-${view.setSize ?? 6})`
               : view.variant === 'mexican'
                 ? `Mexican Train (Doppel-${view.setSize ?? 9}) · Vorrat: ${view.boneyard.length}`
@@ -356,7 +394,7 @@ function Board({ view, legalMoves, onMove, viewer, hint, seatNames, table, handO
       {seat !== null && (
         <div className="dm-hand" role="group" aria-label="Deine Steine">
           {hand.map((stone) => {
-            const [a, b] = STONES[stone]!;
+            const [a, b] = stonesOf(view)[stone]!;
             const isPlayable = playable.has(stone);
             const isDragged = (dragState.isDragging || dragState.snapping) && dragState.item === stone;
             const dragTransform = isDragged ? `translate3d(${dragState.delta.x}px, ${dragState.delta.y}px, 0)` : undefined;
@@ -365,11 +403,11 @@ function Board({ view, legalMoves, onMove, viewer, hint, seatNames, table, handO
               <button
                 key={stone}
                 type="button"
-                className={`dm-hand-stone ${isDragged ? 'bub-dragging' : ''} ${dragState.snapping && isDragged ? 'bub-snapping' : ''}`}
+                className={`dm-hand-stone ${view.learn ? 'dm-hand-stone-learn' : ''} ${isDragged ? 'bub-dragging' : ''} ${dragState.snapping && isDragged ? 'bub-snapping' : ''}`}
                 disabled={!isPlayable}
                 data-selected={selected === stone || undefined}
                 data-hint={hintStone === stone || undefined}
-                aria-label={`${stoneName(stone, view.display)}${isPlayable ? '' : ', passt nicht'}`}
+                aria-label={`${stoneName(stone, view.display, view.learn)}${isPlayable ? '' : ', passt nicht'}`}
                 onClick={() => tapStone(stone)}
                 onPointerDown={dragBind?.onPointerDown}
                 style={{
@@ -379,7 +417,7 @@ function Board({ view, legalMoves, onMove, viewer, hint, seatNames, table, handO
                   touchAction: isPlayable ? 'none' : undefined,
                 }}
               >
-                <Stone stone={stone} display={view.display} left={a} right={b} upright />
+                <Stone stone={stone} display={view.display} learn={view.learn} left={a} right={b} upright />
               </button>
             );
           })}
@@ -419,6 +457,9 @@ export const gameUi: GameUi<DominoState, DominoMove> = {
   Board,
   seatsAround: true,
   handView: true,
+  // Lern-Domino (#1139): Paare aus eigenem Stoff, angelegte Paare gehen an den Karteikasten.
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="pair" min={DOMINO_LEARN_MIN} />,
+  learning: { report: learningReport },
   SeatSymbol,
   sounds: { played: 'domino-klack', drew: 'stein-ziehen' },
   seatLabel: (seat) => `Platz ${seat + 1}`,

@@ -1,6 +1,6 @@
 import { orgCapabilities, canGrantRole, isOrgRole, type OrgRole } from './org-roles';
 import type { Capability } from './capabilities';
-import { ROOM_EMOJIS } from './codes';
+import { ROOM_EMOJIS, parseRoomCode } from './codes';
 import { cleanAvatar, cleanName, crestField } from './names';
 
 /*
@@ -101,7 +101,20 @@ export interface OrgState {
   classRequests?: Record<string, { name: string; by: string; at: number }>;
   /** Paket-Bibliothek der Schule (#1056): geteilte Anki-Pakete für Lehrkräfte derselben Schule. */
   library?: SchoolLibraryPack[];
+  /** Offene Räume des Vereins (#756): nur Mitglieder sehen die Codes. */
+  rooms?: OrgRoomEntry[];
 }
+
+/** Ein Raum in der Liste eines Vereins (#756); `by` ist die öffentliche Kennung des Mitglieds, das ihn geöffnet hat. */
+export interface OrgRoomEntry {
+  code: string;
+  by: string;
+  at: number;
+}
+
+/** Ein Raum von Verein oder Klasse bleibt sechs Stunden in der Liste; höchstens fünf zugleich. */
+export const ORG_ROOM_TTL_MS = 6 * 60 * 60 * 1000;
+export const ORG_MAX_ROOMS = 5;
 
 /** Ein Paket in der Bibliothek der Schule (#1056). `key` ist der Linkschlüssel des geteilten Pakets (`/pakete/…`, 43 Zeichen). */
 export interface SchoolLibraryPack {
@@ -137,6 +150,8 @@ export interface OrgView {
   classRequests?: { code: string; name: string; by: string; byName: string; at: number }[];
   /** Nur für Lehrkraft, Leitung und Betreiber einer Schule (#1056): die Paket-Bibliothek, neueste zuerst; `mine`: selbst eingestellt. */
   library?: (SchoolLibraryPack & { byName: string; mine: boolean })[];
+  /** Nur für Mitglieder eines Vereins (#756): offene Räume, neueste zuerst; `mine`: selbst geöffnet. */
+  rooms?: { code: string; by: string; name: string; avatar: string; at: number; mine: boolean }[];
 }
 
 const randomId = (): string => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -412,6 +427,14 @@ export function orgView(state: OrgState, token: unknown, now: number): OrgView {
             .map(([code, r]) => ({ code, name: r.name, by: r.by, byName: Object.values(state.members).find((m) => m.id === r.by)?.name ?? '', at: r.at })),
         }
       : {}),
+    ...(member && state.kind === 'verein' && state.status === 'active'
+      ? {
+          rooms: liveOrgRooms(state, now).flatMap((room) => {
+            const by = Object.values(state.members).find((m) => m.id === room.by);
+            return by ? [{ code: room.code, by: by.id, name: by.name, avatar: by.avatar, at: room.at, mine: by.id === member.id }] : [];
+          }),
+        }
+      : {}),
     ...(mayUseLibrary(state, token)
       ? {
           library: [...(state.library ?? [])]
@@ -420,6 +443,41 @@ export function orgView(state: OrgState, token: unknown, now: number): OrgView {
         }
       : {}),
   };
+}
+
+// ---------------------------------------------------------------- Offene Räume des Vereins (#756)
+
+/** Die noch frischen Räume des Vereins, neueste zuerst. */
+export function liveOrgRooms(state: OrgState, now: number): OrgRoomEntry[] {
+  return (state.rooms ?? []).filter((room) => now - room.at < ORG_ROOM_TTL_MS).sort((a, b) => b.at - a.at);
+}
+
+/** Ein Mitglied eines aktiven Vereins meldet einen Raum, den es für den Verein geöffnet hat (wie bei Klassen, #151). */
+export function announceOrgRoom(state: OrgState, token: unknown, roomCode: unknown, now: number): OrgOutcome {
+  if (state.kind !== 'verein') return fail('Nur Vereine haben eine Raumliste.');
+  const problem = mayManage(state);
+  if (problem) return problem;
+  const member = memberOf(state, token);
+  if (!member) return fail('Du bist nicht in diesem Verein.');
+  const code = typeof roomCode === 'string' ? parseRoomCode(roomCode) : null;
+  if (!code) return fail('Ungültiger Raumcode.');
+  const rooms = liveOrgRooms(state, now).filter((room) => room.code !== code);
+  rooms.unshift({ code, by: member.id, at: now });
+  state.rooms = rooms.slice(0, ORG_MAX_ROOMS);
+  state.lastActive = now;
+  return ok;
+}
+
+/** Den eigenen Raum aus der Liste nehmen; Betreiber und Leitung dürfen jeden nehmen. */
+export function closeOrgRoom(state: OrgState, token: unknown, roomCode: unknown): OrgOutcome {
+  const member = memberOf(state, token);
+  if (!member) return fail('Du bist nicht in diesem Verein.');
+  const rooms = state.rooms ?? [];
+  const found = rooms.find((room) => room.code === roomCode);
+  if (!found) return fail('Diesen Raum gibt es in der Liste nicht.');
+  if (found.by !== member.id && !staffOf(state, token)) return fail('Das darf nur, wer den Raum geöffnet hat, oder die Leitung.');
+  state.rooms = rooms.filter((room) => room !== found);
+  return ok;
 }
 
 // ---------------------------------------------------------------- Klassen einer Schule (#741)

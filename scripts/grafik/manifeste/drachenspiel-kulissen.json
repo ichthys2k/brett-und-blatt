@@ -1,0 +1,39 @@
+{
+  "beschreibung": "Die sechs früheren Hintergrundkulissen des Drachenspiels (Arena und fünf Wappenhäuser); seit den gemalten Spieltischen (#428, #430) ungenutzt und nach Entscheidung in #787/#1142 aus dem öffentlichen Repo entfernt.",
+  "entfernt": "Bilder am 3.12.2026 gelöscht (seit den gemalten Spieltischen #428/#430 ungenutzt, #787, Paket #1142); die Originale liegen im privaten Grafik-Repo.",
+  "stil": "Storybook fantasy landscape background for a medieval tournament card game, no text, no people, no interface elements.",
+  "ohne": "text, letters, numbers, people, figures, interface elements, watermark, border, frame, logos, modern objects, photo, alcohol, tobacco, drugs",
+  "format": "16:9",
+  "ziel": "packages/games/drachenspiel/src/ui/kulissen",
+  "groesse": [
+    1376,
+    768
+  ],
+  "qualitaet": 82,
+  "motive": [
+    {
+      "id": "bauernhof",
+      "titel": "Bauernhof (Dorfgemeinschaft Hahnfeld)"
+    },
+    {
+      "id": "drachenarena",
+      "titel": "Drachenarena"
+    },
+    {
+      "id": "krabbeltiere",
+      "titel": "Krabbeltiere (Schwarm vom Moorbach)"
+    },
+    {
+      "id": "meer",
+      "titel": "Meer (Seefahrergilde)"
+    },
+    {
+      "id": "wald",
+      "titel": "Wald (Haus Eichenhain)"
+    },
+    {
+      "id": "wildnis",
+      "titel": "Wildnis (Fernländer Karawane)"
+    }
+  ]
+}

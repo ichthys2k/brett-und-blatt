@@ -59,7 +59,7 @@ Neben dem Dorf bekommt jeder Pass einen **Hof** mit Beeten, Bienen und Hühnern:
 | H4 ✅ | Verbindung zu Brezelbach (28.11.2026, #988): Rezepte als Gebäude-Bonus, Erntegaben, Maibaum-Girlanden, Bewohner-Hilfen, sechs Hof-Stempel im Stempelbuch. Obergrenze: höchstens +20 % je Gebäudeart (`HOF_BOOST_CAP`, nur das beste Rezept zählt) und höchstens +6 % am Maibaum – deutlich unter den ursprünglich erwogenen +50 %; Brezelbach bleibt das Hauptspiel |
 | H5 ✅ | Mühle, Bienenhaus, Hühnerstall (28.11.2026, #988): Stationen mit festen Aufträgen, Mehl, Honig und Eier ersetzen beim Kochen fehlende Ernte |
 | H6 | Bilder ✅ (28.11.2026): 15 Pflanzen und 3 Stationen als gemalte Bilder (`apps/web/src/assets/hof/`, Manifest `brezelbach-hof.json`, `console/hof/art.tsx`). Klänge und Musik: wartet auf Cornelius' Auswahl |
-| später | Weg B: Partie-Spiel „Klostergarten“ mit gemeinsamem Pflanzen-Album (Idee: #1015) |
+| später | Weg B: Partie-Spiel „Klostergarten“ mit gemeinsamem Pflanzen-Album (#1015, Konzept: [`klostergarten.md`](klostergarten.md)) |
 
 ## 8. Fragen an Cornelius – beantwortet am 28.11.2026
 

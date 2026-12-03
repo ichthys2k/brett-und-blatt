@@ -1,7 +1,16 @@
 import type { SeatId } from '@brett-und-blatt/engine';
-import type { BoardProps, GameUi } from '@brett-und-blatt/ui';
+import { LearnPicker, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { result, type FoundWordEntry, type SaladPlayerState, type WordSaladMove, type WordSaladState } from '../rules';
+import {
+  WORD_SALAD_LEARN_KINDS,
+  WORD_SALAD_LEARN_MIN,
+  learningReport,
+  result,
+  type FoundWordEntry,
+  type SaladPlayerState,
+  type WordSaladMove,
+  type WordSaladState,
+} from '../rules';
 import { canFormFromStem, getValidSubwords, normalizeSaladWord, scoreWordLength } from '../words';
 import './styles.css';
 
@@ -60,9 +69,10 @@ function Board({
   const myPlayer = view.players[activeSeat] ?? view.players[0]!;
 
   // Gültige Teilwörter für das aktuelle Stammwort berechnen
+  const allowStem = Boolean(view.own);
   const validSubwords = useMemo(
-    () => getValidSubwords(view.currentStem, view.minLength),
-    [view.currentStem, view.minLength],
+    () => getValidSubwords(view.currentStem, view.minLength, allowStem),
+    [view.currentStem, view.minLength, allowStem],
   );
   const validSet = useMemo(() => new Set(validSubwords), [validSubwords]);
   const longCount = useMemo(() => validSubwords.filter((w) => w.length >= 6).length, [validSubwords]);
@@ -131,7 +141,7 @@ function Board({
       setFeedback({ text: `Mindestens ${view.minLength} Buchstaben nötig!`, kind: 'err' });
       return;
     }
-    if (norm === view.currentStem) {
+    if (!allowStem && norm === view.currentStem) {
       setFeedback({ text: 'Das Stammwort selbst zählt nicht als Teilwort!', kind: 'err' });
       return;
     }
@@ -140,7 +150,7 @@ function Board({
       setPickedIndices([]);
       return;
     }
-    if (!canFormFromStem(norm, view.currentStem, view.minLength) || !validSet.has(norm)) {
+    if (!canFormFromStem(norm, view.currentStem, view.minLength, allowStem) || !validSet.has(norm)) {
       setFeedback({ text: `„${norm}“ ist nicht in der Wortliste enthalten.`, kind: 'err' });
       return;
     }
@@ -149,7 +159,7 @@ function Board({
     setFeedback({ text: `✓ „${norm}“ gefunden (+${pts} ${pts === 1 ? 'Punkt' : 'Punkte'})!`, kind: 'ok' });
     setPickedIndices([]);
     triggerMove({ type: 'submit', word: norm });
-  }, [canAct, draftWord, view.minLength, view.currentStem, myPlayer.foundWords, validSet, triggerMove]);
+  }, [canAct, draftWord, view.minLength, view.currentStem, allowStem, myPlayer.foundWords, validSet, triggerMove]);
 
   const handleFinishRound = useCallback(() => {
     if (!canAct) return;
@@ -441,6 +451,11 @@ function Board({
 
 export const gameUi: GameUi<WordSaladState, WordSaladMove> = {
   Board,
+  // Eigener Lernstoff (#1138): lange Fachwörter als Stammwörter, Meldung an den Karteikasten.
+  SetupExtra: ({ options, setOption }) => (
+    <LearnPicker options={options} setOption={setOption} kind={WORD_SALAD_LEARN_KINDS} min={WORD_SALAD_LEARN_MIN} />
+  ),
+  learning: { report: learningReport },
   SeatSymbol: SaladSymbol,
   seatLabel: (seat) => `Platz ${seat + 1}`,
   seatDetail: (view, seat) => {

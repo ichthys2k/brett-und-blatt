@@ -15,7 +15,7 @@ import { candleFlicker } from './tavern/flicker';
 import { RoomShell } from './tavern/RoomShell';
 import { Fire } from './tavern/Fire';
 import { WallClock } from './tavern/WallClock';
-import { EasterEgg } from './tavern/EasterEgg';
+import { EasterNest } from './tavern/EasterNest';
 import { Ambience } from './tavern/Ambience';
 import { StillToys } from './Toys';
 
@@ -99,7 +99,7 @@ export function TavernRoom() {
         <>
           <RoomShell />
           <Fire />
-          <EasterEgg />
+          <EasterNest />
           <WallClock />
           <Ambience />
           <Suspense fallback={null}>

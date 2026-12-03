@@ -9,6 +9,7 @@
  */
 import type { CardObject, TableAction, TableObject, TableSpec, Zone } from '@brett-und-blatt/engine';
 import { buildCards, symbolText } from './deck';
+import { learnText } from './rules';
 import type { SymbolMatchMove, SymbolMatchView } from './rules';
 
 const circle = (n: number, radius: number): [number, number][] => Array.from({ length: n }, (_, i): [number, number] => [Math.sin((2 * Math.PI * i) / n) * radius, -Math.cos((2 * Math.PI * i) / n) * radius]);
@@ -16,6 +17,7 @@ const circle = (n: number, radius: number): [number, number][] => Array.from({ l
 export function table(view: SymbolMatchView, moves: readonly SymbolMatchMove[], seat: number | null): TableSpec {
   const { order, symbols: set, mode } = view.options;
   const cards = buildCards(order);
+  const text = (sym: number, card: number) => learnText(view.learn, order, sym, card) ?? symbolText(set, sym, card);
   const count = view.players.length;
   const me = seat ?? 0;
   const zones: Zone[] = [];
@@ -27,7 +29,7 @@ export function table(view: SymbolMatchView, moves: readonly SymbolMatchMove[], 
   const symbolsOfSource = source === null ? [] : (cards[source] ?? []);
   if (source !== null) {
     zones.push({ kind: 'points', id: 'karte', points: circle(symbolsOfSource.length, 0.085), lines: [], plate: [0, 0], cell: 0.05 });
-    symbolsOfSource.forEach((sym, i) => objects.push({ kind: 'tile', id: `symbol-${source}-${sym}`, spot: { zone: 'karte', at: i }, label: symbolText(set, sym, source), background: '#fbf5e6' }));
+    symbolsOfSource.forEach((sym, i) => objects.push({ kind: 'tile', id: `symbol-${source}-${sym}`, spot: { zone: 'karte', at: i }, label: text(sym, source), background: '#fbf5e6' }));
   }
   // Ringsum die obersten Karten aller Plätze (zum Vergleichen), kleiner und nicht antippbar.
   view.players.forEach((p, s) => {
@@ -36,7 +38,7 @@ export function table(view: SymbolMatchView, moves: readonly SymbolMatchMove[], 
     const at: [number, number] = [Math.sin(a) * 0.3, Math.cos(a) * 0.3];
     const symbolsOnCard = cards[p.top] ?? [];
     zones.push({ kind: 'points', id: `stapel-${s}`, points: circle(symbolsOnCard.length, 0.045).map(([x, z]): [number, number] => [x + at[0], z + at[1]]), lines: [], plate: [0, 0], cell: 0.03 });
-    symbolsOnCard.forEach((sym, i) => objects.push({ kind: 'tile', id: `stapel-${s}-${p.top}-${sym}`, spot: { zone: `stapel-${s}`, at: i }, label: symbolText(set, sym, p.top!), background: '#efe3c8' }));
+    symbolsOnCard.forEach((sym, i) => objects.push({ kind: 'tile', id: `stapel-${s}-${p.top}-${sym}`, spot: { zone: `stapel-${s}`, at: i }, label: text(sym, p.top!), background: '#efe3c8' }));
   });
   // Mehrere Ziele: zuerst den Platz wählen.
   const aim = targets.length > 1;
