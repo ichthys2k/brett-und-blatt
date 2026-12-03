@@ -1,6 +1,6 @@
 /**
  * Tischbeschreibung (Tisch-Baukasten S7, #1024): Die Aufgabe der eigenen Ente auf dem Schild; die Antwort kommt über
- * das Zahlenfeld, bei Primzahl-Aufgaben als Knöpfe mit den Auswahlzahlen. Bruchaufgaben (Zähler und Nenner) gehen
+ * das Zahlenfeld, bei Fragen aus eigenem Stoff und Primzahl-Aufgaben als Knöpfe mit den Auswahlzahlen. Bruchaufgaben (Zähler und Nenner) gehen
  * weiter nur im 2D-Spiel. Die Lösung steht nie in der Sicht.
  */
 import type { TableAction, TableSpec, Zone } from '@brett-und-blatt/engine';
@@ -14,7 +14,11 @@ export function table(view: DuckRallyState, moves: readonly DuckRallyMove[], sea
   const answer = moves.findIndex((m) => m.type === 'answer');
   if (problem) zones.push({ kind: 'sign', id: 'aufgabe', lines: [problem.prompt], at: [0, -0.12] });
   if (problem && answer >= 0) {
-    if (problem.options) {
+    if (problem.choices) {
+      // Eigener Lernstoff (#1139): Auswahl statt Zahl – die Antworten als Knöpfe, gesetzt wird der Index.
+      zones.push({ kind: 'buttons', id: 'optionen', buttons: problem.choices.map((label) => ({ label })) });
+      problem.choices.forEach((_, i) => actions.push({ kind: 'choose', path: [{ zone: 'optionen', at: i }], move: answer, set: { field: 'value', value: i } }));
+    } else if (problem.options) {
       zones.push({ kind: 'buttons', id: 'optionen', buttons: problem.options.map((n) => ({ label: String(n) })) });
       problem.options.forEach((n, i) => actions.push({ kind: 'choose', path: [{ zone: 'optionen', at: i }], move: answer, set: { field: 'value', value: n } }));
     } else if (problem.kind !== 'fraction') {
