@@ -114,7 +114,7 @@ export function SeatRing({ seats, bottomSeat, renderSeat, children, status, bott
       <div className="bub-seat-ring-bottom">
         <div className="bub-seat-ring-self">
           <div className="bub-seat-ring-own">
-            <SeatRingScaleContext.Provider value={ownSeatScale(scale)}>{renderSeat(bottomSeat)}</SeatRingScaleContext.Provider>
+            <SeatRingScaleContext.Provider value={ownSeatScale(scale, seatRingWide(width, height))}>{renderSeat(bottomSeat)}</SeatRingScaleContext.Provider>
           </div>
           {status !== undefined && (
             <p className="bub-seat-ring-status" aria-live="polite">
