@@ -145,6 +145,8 @@ Hier gibt es nur Felder, Steine oder Würfe, wenn die Frage davor richtig beantw
 
 ### M – Mathe mit eigenem Aufgabenerzeuger (3)
 
+Ausbau für Mathe insgesamt (Aufgabenvorlagen, Fehlerkatalog, Zahlenstrahl, Hub-Anbindung, Pakete): [Mathe im Lernen-Hub](mathe-lernen.md), Vorhaben #1126.
+
 | Spiel | id | Anbindung |
 |---|---|---|
 | Zielzahl | `target-number` | Lernstand je Aufgabenart statt Paket; Hub verlinkt mit Voreinstellung |
