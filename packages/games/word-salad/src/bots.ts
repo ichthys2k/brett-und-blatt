@@ -33,7 +33,7 @@ export const wordSaladBot: BotDefinition<WordSaladState, WordSaladMove> = {
       return { type: 'finishRound' };
     }
 
-    const valid = getValidSubwords(view.currentStem, view.minLength);
+    const valid = getValidSubwords(view.currentStem, view.minLength, Boolean(view.own));
     const foundSet = new Set(player.foundWords);
     const unfound = valid.filter((w) => !foundSet.has(w));
 
