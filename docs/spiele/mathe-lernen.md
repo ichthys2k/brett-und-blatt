@@ -150,7 +150,37 @@ Eine Aufgabenvorlage kann ein Bild mitbringen, das mit jeder Aufgabe neu gezeich
 | Bruchkreis, Bruchstreifen | `bruchkreis(z; n)`, `bruchstreifen(z; n)` | Bruchteile, Ergänzen zum Ganzen |
 | Stellenwerttafel | `stellenwerttafel(zahl)` | Stellenwerte bis zu den Millionen |
 | Würfelgebäude, Bauplan | `wuerfelbau(spalten; h1; h2; …)`, `bauplan(spalten; h1; h2; …)` | Würfel zählen, Bauplan und Ansicht |
+| Koordinatensystem (#1341) | `koordinaten(xmin; xmax; ymin; ymax; x1; y1; …)` (bis 6 Punkte A, B, C …, auch negativ, halbe Schritte) | Punkte ablesen und eintragen, negative Zahlen |
+| Kästchenmuster mit Spiegelachse | `spiegeln(spalten; zeilen; achse; k1; k2; …)` (k zeilenweise ab 1; achse 0 ohne, 1 senkrecht, 2 waagerecht, 3 beide, 4 Symmetriepunkt) | Achsen- und Punktsymmetrie, Muster ergänzen |
+| Dreieck | `dreieck(a; b; c)` (Seiten), `dreieckwinkel(α; β; frage)` (Winkel; frage 1–3 setzt „?“ bei α, β oder γ, Vorgabe γ) | Dreiecksarten, Winkelsumme, Umfang |
+| Parallelogramm, Trapez | `parallelogramm(g; h; versatz)`, `trapez(a; c; h; versatz)` | Flächeninhalt mit Höhe |
+| Kreis | `kreis(wert; art)` (art 0 Radius, 1 Durchmesser, 2 Radius gesucht) | Radius und Durchmesser, Umfang, Fläche |
+| Geradenkreuzung, Parallelen | `geradenkreuzung(w; frage)` (1 Nebenwinkel links, 2 Scheitelwinkel, 3 Nebenwinkel unten), `parallelen(w; frage)` (1–3 obere, 4–7 untere Kreuzung: oben rechts, oben links, unten links, unten rechts) | Neben-, Scheitel-, Stufen- und Wechselwinkel |
+| Würfelnetz | `wuerfelnetz(nr)` (1–11 die elf Würfelnetze, 12–16 Sechslinge, die keine sind) | Würfelnetze erkennen |
+| Quader | `quadernetz(a; b; c)`, `quader(a; b; c)` (Schrägbild, verdeckte Kanten gestrichelt) | Netz, Oberfläche, Volumen |
+| Kreis-, Streifen-, Liniendiagramm | `kreisdiagramm(w1; …)`, `streifendiagramm(w1; …)` (bis 6 Anteile, rechnet Prozente selbst), `liniendiagramm(w1; …)` (2–12 Werte) | Anteile, Diagramme lesen und bewerten |
+| Baumdiagramm | `baum(rot; blau; stufen; zurücklegen)` (1–3 Stufen, Wahrscheinlichkeiten an den Ästen) | Pfadregeln, mit und ohne Zurücklegen |
 
-**Technik:** `packages/engine/src/math/figures.ts` zeichnet jedes Bild als SVG ohne Fremdbibliothek (`FIGURES`, `FIGURE_HELP`). In der Aufgabe steht es als Code `figur:uhr(3; 45)` (`TaskInstance.figure`); die Lernschicht reicht ihn als `image` der Auswahlfrage weiter. `LearnFigure` (`packages/ui/src/math/`) zeigt ihn in Quiz-Hülle, Schatzleiter und Wissensrad mit Beschreibung für Bildschirmleser (`figureAlt`). Für Anki und den Karteikasten wird daraus ein Medium `figur-uhr-3-45.svg` (`figureFileName`, `figureMediaSvg`): Das Feld **Beispiel-Bild** verweist darauf, der Karteikasten zeichnet es aus dem Namen (`useMediaResolver`), und das `.apkg` der offiziellen Pakete legt die Dateien bei (`apps/web/kataloge.ts`). Eingebettetes SVG in Feldern lässt der Bereiniger weiterhin nicht zu. Hub „Erstellen“ hat das Feld Bild mit Vorschau; ältere gespeicherte Notiztypen bekommen die beiden neuen Felder angehängt. Tests: `packages/engine/test/math-figures.test.ts`.
+**Technik:** `packages/engine/src/math/figures.ts` zeichnet jedes Bild als SVG ohne Fremdbibliothek (`FIGURES`, `FIGURE_HELP`). In der Aufgabe steht es als Code `figur:uhr(3; 45)` (`TaskInstance.figure`); die Lernschicht reicht ihn als `image` der Auswahlfrage weiter. `LearnFigure` (`packages/ui/src/math/`) zeigt ihn in Quiz-Hülle, Schatzleiter und Wissensrad mit Beschreibung für Bildschirmleser (`figureAlt`). Für Anki und den Karteikasten wird daraus ein Medium `figur-uhr-3-45.svg` (`figureFileName`, `figureMediaSvg`): Das Feld **Beispiel-Bild** verweist darauf, der Karteikasten zeichnet es aus dem Namen (`useMediaResolver`), und das `.apkg` der offiziellen Pakete legt die Dateien bei (`apps/web/kataloge.ts`). Eingebettetes SVG in Feldern lässt der Bereiniger weiterhin nicht zu. **Feste Fragen mit Bild (#1341):** Im Feld „Bild“ einer Quizfrage, eines Begriffs, Merkkastens oder Steckbriefs darf ein erzeugtes Bild als Medium stehen, z. B. `<img src="figur-wuerfelnetz-5.svg">` („Ist das ein Würfelnetz?“) oder `<img src="figur-spiegeln-6-6-1-1-8-15.svg">`; die Lernschicht macht daraus den Code und die Spiele zeichnen es (`figureFileName` nennt den Dateinamen zu einem Code). Hub „Erstellen“ hat das Feld Bild mit Vorschau; ältere gespeicherte Notiztypen bekommen die beiden neuen Felder angehängt. Tests: `packages/engine/test/math-figures.test.ts`.
+
+**Beispielvorlagen (#1341)** – je eine pro neuem Bild; `packages/engine/test/math-figures.test.ts` prüft genau diese (Spalten Vorlage | Variablen | Lösung | Format | Bedingungen | Fehler | Bild):
+
+| Vorlage | Variablen | Lösung | Format, Bedingungen, Fehler | Bild |
+|---|---|---|---|---|
+| Welche x-Koordinate hat der Punkt A? | `x: 1..8; y: 1..6` | `x` | `x != y`; `koordinaten-vertauscht = y` | `koordinaten(0; 8; 0; 6; x; y)` |
+| Wie groß ist der Winkel γ? | `al: 30..80 schritt 5; be: 30..80 schritt 5` | `180 - al - be` | `winkelsumme-falsch = 360 - al - be` | `dreieckwinkel(al; be; 3)` |
+| Wie groß ist der Flächeninhalt des Parallelogramms? | `g: 3..12; h: 2..8` | `g · h` | `halb-vergessen = g · h / 2` | `parallelogramm(g; h)` |
+| Wie groß ist der Flächeninhalt des Trapezes? | `a: 6..12; c: 2..8; h: 2..6` | `(a + c) / 2 · h` | `c < a`; `halb-vergessen = (a + c) · h` | `trapez(a; c; h)` |
+| Wie lang ist der Durchmesser des Kreises? | `r: 2..15` | `2 · r` | `radius-durchmesser = r / 2` | `kreis(r)` |
+| Wie groß ist der Winkel mit dem Fragezeichen? | `w: 20..160 schritt 5` | `w` | `w != 90`; `neben-komplement = 180 - w` | `geradenkreuzung(w; 2)` |
+| Wie groß ist der Winkel mit dem Fragezeichen? | `w: 25..155 schritt 5` | `180 - w` | `w != 90`; `neben-komplement = w` | `parallelen(w; 5)` |
+| Wie groß ist das Volumen des Quaders? | `a: 2..9; b: 2..6; c: 2..6` | `a · b · c` | `flaeche-statt-volumen = a · b` | `quader(a; b; c)` |
+| Wie groß ist der Oberflächeninhalt des Quaders? | `a: 2..8; b: 2..6; c: 2..6` | `2 · (a · b + a · c + b · c)` | `flaeche-statt-volumen = a · b · c` | `quadernetz(a; b; c)` |
+| Welchen Anteil hat A? | `a: 1..9` | `a / 10` | `prozent` | `kreisdiagramm(a; 10 - a)` |
+| Welchen Anteil hat B? | `a: 1..4; b: 1..4` | `b / 10` | `prozent`; `a + b < 10` | `streifendiagramm(a; b; 10 - a - b)` |
+| Um wie viel ist der Wert von Woche 2 auf Woche 3 gestiegen? | `a: 5..20; b: 5..20; d: 1..10` | `d` | – | `liniendiagramm(a; b; b + d; b)` |
+| Wie groß ist die Wahrscheinlichkeit, zweimal Rot zu ziehen? | `r: 1..5; b: 1..5` | `r / (r + b) · r / (r + b)` | `bruch`; `zaehler-und-nenner = 2 · r / (2 · (r + b))` | `baum(r; b; 2)` |
+
+Würfelnetze und Symmetrie taugen eher als feste Quizfragen mit Bild (siehe oben) als als Vorlage mit Zahlen.
 
 **Tippen in der VR-App (3.12.2026):** umgesetzt – Ziffernblock und Buchstabentastatur in `apps/xr/src/scene/input.tsx`, Formeln als Klartext auf den Schildern (`math-plain.ts`); Einzelheiten in `docs/CHRONIK.md`. Offen: Die VR-Lobby kann die Option „Antworten“ noch nicht einstellen, und der Quiz-Tisch zeigt LaTeX roh (#1181).

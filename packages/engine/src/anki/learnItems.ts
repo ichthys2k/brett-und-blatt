@@ -1,6 +1,7 @@
 import { fractionToTex } from '../math/rational';
 import { compileTemplate, instantiateMany, nearbyAnswers, templateProblem, trapAnswers, type CompiledTemplate, type TaskInstance } from '../math/template';
 import { MathError, toNumber as ratToNumber } from '../math/rational';
+import { figureFromFileName } from '../math/figures';
 import { Rng } from '../random';
 import type { LearnKind, OptionSpec } from '../types';
 import {
@@ -230,11 +231,14 @@ function mediaOf(fields: readonly string[]): string[] {
   return [...names];
 }
 
-/** Bildfeld: Dateiname eines `<img>` oder der Text (Emoji). */
+/**
+ * Bildfeld: Dateiname eines `<img>` oder der Text (Emoji). Ein erzeugtes Bild als Medium (`figur-….svg`, #1341) wird zum Code
+ * `figur:…`, den die Spiele selbst zeichnen – so tragen auch feste Fragen, Begriffe und Steckbriefe Zeichnungen aus dem Katalog.
+ */
 function imageOf(html: string): string | undefined {
   const m = /<\s*img\b[^>]*\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i.exec(html);
   const value = m ? (m[1] ?? m[2] ?? m[3]) : fieldText(html);
-  return value || undefined;
+  return (value && figureFromFileName(value)) || value || undefined;
 }
 
 const tagValue = (tags: readonly string[], key: string): string | undefined => {
