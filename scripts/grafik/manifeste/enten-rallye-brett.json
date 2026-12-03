@@ -1,0 +1,51 @@
+{
+  "beschreibung": "Enten-Rallye (#786, Vorhaben #306): gemalte Ebenen für den Rennfluss (Konzept-Manifest, noch nicht erzeugt). Die farbigen Enten bleiben klar unterscheidbar; der Fluss bekommt gemaltes Wasser, Uferstreifen und Zielbojen.",
+  "stil": "Painterly storybook oil illustration for children, medieval fairy-tale countryside mood: warm friendly colours, visible brushwork, viewed from straight above or slightly raised, centred with margin on a plain flat pure green background (#00B140) so that it can be cut out. No text, no letters, no numbers.",
+  "ohne": "text, letters, numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, faces, hands, background gradient",
+  "format": "1:1",
+  "ziel": "packages/games/duck-rally/src/ui/bilder",
+  "groesse": [
+    256,
+    256
+  ],
+  "qualitaet": 80,
+  "freistellen": true,
+  "referenzen": [
+    "apps/web/src/assets/brezelbach/dorf-sommer.webp"
+  ],
+  "motive": [
+    {
+      "id": "fluss-wasser",
+      "titel": "Flusswasser (nahtlos kachelbar)",
+      "freistellen": false,
+      "groesse": [
+        512,
+        512
+      ],
+      "qualitaet": 72,
+      "stil": "Seamless tileable texture, painted in a soft painterly storybook oil style, viewed exactly from straight above, evenly lit with no vignette and no perspective. Calm medium-blue fairy-tale stream water with gentle horizontal ripples and soft pale reflections so colourful rubber ducks stay clearly readable on top. Left edge continues seamlessly into right edge, top into bottom. No objects, no text, no letters, no numbers.",
+      "ohne": "text, letters, numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, boats, ducks, fish, rocks, banks, vignette, perspective, visible seams",
+      "prompt": "A calm clear blue fairy-tale brook water surface viewed straight from above, soft painted horizontal current streaks and gentle sunlit ripples."
+    },
+    {
+      "id": "ufer-stein",
+      "titel": "Ufer-Kiesel und Schilf (Deko-Element)",
+      "prompt": "A small cluster of smooth river pebbles, warm wooden pier posts and golden-brown cattail reeds for a stream bank decoration, no bright green leaves so it separates cleanly from green background."
+    },
+    {
+      "id": "ziel-boje",
+      "titel": "Zielboje mit Wimpel",
+      "prompt": "A cheerful little painted red-and-cream wooden river race buoy topped with a tiny chequered wooden pennant flag."
+    },
+    {
+      "id": "start-bruecke",
+      "titel": "Start-Steg (Holzplanke)",
+      "format": "16:9",
+      "groesse": [
+        512,
+        288
+      ],
+      "prompt": "A small rustic medieval wooden landing plank with rope coils and brass cleats at both ends, viewed straight from above."
+    }
+  ]
+}

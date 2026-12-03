@@ -1,0 +1,42 @@
+{
+  "beschreibung": "Tiefflug (#786, Vorhaben #306): gemalte Hintergründe für das Kartenraster (Standard und Junior) sowie kleine Ablage- und Späh-Motive (Konzept-Manifest, noch nicht erzeugt). Ruhige Mitte, damit Zahlenkarten klar lesbar bleiben.",
+  "stil": "Painterly storybook oil illustration of a calm fairy-tale sky background for a card-grid game screen: soft atmospheric light, visible painterly brushwork, gentle clouds and warm details near the edges while the broad centre stays very calm, light and uncluttered so playing cards stay clearly readable on top. No people, no animals, no faces, no text, no letters, no numbers, no frame.",
+  "ohne": "text, letters, numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, busy centre, airplanes, modern aircraft",
+  "format": "16:9",
+  "ziel": "packages/games/low-flight/src/ui/bilder",
+  "groesse": [
+    1280,
+    720
+  ],
+  "qualitaet": 72,
+  "freistellen": false,
+  "referenzen": [
+    "apps/web/src/assets/brezelbach/dorf-sommer.webp"
+  ],
+  "motive": [
+    {
+      "id": "himmel-standard",
+      "titel": "Himmel-Hintergrund (Standard)",
+      "prompt": "A wide serene storybook sky seen from high above the clouds: soft pale cerulean blue gradient with fluffy warm sunlit cumulus clouds framing the lower corners and edges, tiny distant birds high near the top corner, the entire broad middle completely calm and smooth for card grids."
+    },
+    {
+      "id": "himmel-junior",
+      "titel": "Sonniger Obstgarten-Himmel (Junior)",
+      "prompt": "A warm cheerful golden-cream storybook morning sky for children: soft pale sunlit amber-cream centre with gentle rosy clouds and tiny blossoming orchard branches peeking into the very left and right corners, the broad middle completely calm and uncluttered for fruit number cards."
+    },
+    {
+      "id": "spaehen-fernrohr",
+      "titel": "Späh-Emblem (Fernrohr)",
+      "format": "1:1",
+      "groesse": [
+        128,
+        128
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a single object, medieval fairy-tale mood: warm golden light from the upper left, bold simple silhouette readable at tiny icon size, centred with margin on a plain flat pure green background (#00B140) so that it can be cut out. No text, no letters, no numbers.",
+      "ohne": "text, letters, numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient",
+      "prompt": "A short gleaming brass pocket spyglass telescope angled diagonally with a tiny glint on its glass lens."
+    }
+  ]
+}
