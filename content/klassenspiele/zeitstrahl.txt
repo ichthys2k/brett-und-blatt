@@ -5,8 +5,8 @@
 #columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle
 #guid column:1
 #deck column:2
-#bub katalog:{"status":"freigegeben","hinweis":"Von Claude erstellt (1.11.2026), von Cornelius freigegeben (10.11.2026). Einträge stehen in der richtigen Reihenfolge; Jahre vor Freigabe prüfen. Das Paket Bibel ordnet nach der biblischen Erzählung und nennt keine Jahre."}
-#bub pakete:[{"id":"bibel","name":"Bibel"},{"id":"geschichte","name":"Geschichte"},{"id":"erfindungen","name":"Erfindungen"}]
+#bub katalog:{"status":"freigegeben","hinweis":"Von Claude erstellt (1.11.2026), von Cornelius freigegeben (10.11.2026). Einträge stehen in der richtigen Reihenfolge; Jahre vor Freigabe prüfen. Das Paket Bibel ordnet nach der biblischen Erzählung und nennt keine Jahre. Das Paket Zahlen (Zahlenstrahl, #1130) hat Claude am 3.12.2026 ergänzt; es nennt statt eines Jahres den Zahlenwert und wartet auf Cornelius' Freigabe."}
+#bub pakete:[{"id":"bibel","name":"Bibel"},{"id":"geschichte","name":"Geschichte"},{"id":"erfindungen","name":"Erfindungen"},{"id":"zahlen","name":"Zahlen"}]
 bub:zeitstrahl:b01:1	Brett & Blatt::Zeitstrahl::Bibel	Schöpfung		1	Altes Testament: vom Anfang an		
 bub:zeitstrahl:b01:2	Brett & Blatt::Zeitstrahl::Bibel	Noah baut die Arche		2	Altes Testament: vom Anfang an		
 bub:zeitstrahl:b01:3	Brett & Blatt::Zeitstrahl::Bibel	Abraham zieht fort		3	Altes Testament: vom Anfang an		
@@ -108,3 +108,43 @@ bub:zeitstrahl:e06:2	Brett & Blatt::Zeitstrahl::Erfindungen	Rechenmaschine von P
 bub:zeitstrahl:e06:3	Brett & Blatt::Zeitstrahl::Erfindungen	Zuse Z3 (1941)		3	Rechnen		
 bub:zeitstrahl:e06:4	Brett & Blatt::Zeitstrahl::Erfindungen	Taschenrechner (um 1970)		4	Rechnen		
 bub:zeitstrahl:e06:5	Brett & Blatt::Zeitstrahl::Erfindungen	Tablet-Computer iPad (2010)		5	Rechnen		
+bub:zeitstrahl:z01:1	Brett & Blatt::Zeitstrahl::Zahlen	1/3 (≈ 0,333)		1	Zahlenstrahl: Brüche zwischen 0 und 1		
+bub:zeitstrahl:z01:2	Brett & Blatt::Zeitstrahl::Zahlen	2/5 (0,4)		2	Zahlenstrahl: Brüche zwischen 0 und 1		
+bub:zeitstrahl:z01:3	Brett & Blatt::Zeitstrahl::Zahlen	1/2 (0,5)		3	Zahlenstrahl: Brüche zwischen 0 und 1		
+bub:zeitstrahl:z01:4	Brett & Blatt::Zeitstrahl::Zahlen	3/4 (0,75)		4	Zahlenstrahl: Brüche zwischen 0 und 1		
+bub:zeitstrahl:z01:5	Brett & Blatt::Zeitstrahl::Zahlen	5/6 (≈ 0,833)		5	Zahlenstrahl: Brüche zwischen 0 und 1		
+bub:zeitstrahl:z02:1	Brett & Blatt::Zeitstrahl::Zahlen	3/10 (0,3)		1	Zahlenstrahl: Brüche mit gleichem Zähler		
+bub:zeitstrahl:z02:2	Brett & Blatt::Zeitstrahl::Zahlen	3/8 (0,375)		2	Zahlenstrahl: Brüche mit gleichem Zähler		
+bub:zeitstrahl:z02:3	Brett & Blatt::Zeitstrahl::Zahlen	3/7 (≈ 0,429)		3	Zahlenstrahl: Brüche mit gleichem Zähler		
+bub:zeitstrahl:z02:4	Brett & Blatt::Zeitstrahl::Zahlen	3/5 (0,6)		4	Zahlenstrahl: Brüche mit gleichem Zähler		
+bub:zeitstrahl:z02:5	Brett & Blatt::Zeitstrahl::Zahlen	3/4 (0,75)		5	Zahlenstrahl: Brüche mit gleichem Zähler		
+bub:zeitstrahl:z03:1	Brett & Blatt::Zeitstrahl::Zahlen	11/8 (1,375)		1	Zahlenstrahl: Brüche und gemischte Zahlen		
+bub:zeitstrahl:z03:2	Brett & Blatt::Zeitstrahl::Zahlen	1 1/2 (1,5)		2	Zahlenstrahl: Brüche und gemischte Zahlen		
+bub:zeitstrahl:z03:3	Brett & Blatt::Zeitstrahl::Zahlen	5/3 (≈ 1,667)		3	Zahlenstrahl: Brüche und gemischte Zahlen		
+bub:zeitstrahl:z03:4	Brett & Blatt::Zeitstrahl::Zahlen	7/4 (1,75)		4	Zahlenstrahl: Brüche und gemischte Zahlen		
+bub:zeitstrahl:z03:5	Brett & Blatt::Zeitstrahl::Zahlen	2 1/4 (2,25)		5	Zahlenstrahl: Brüche und gemischte Zahlen		
+bub:zeitstrahl:z04:1	Brett & Blatt::Zeitstrahl::Zahlen	0,07 (0,07)		1	Zahlenstrahl: Dezimalzahlen		
+bub:zeitstrahl:z04:2	Brett & Blatt::Zeitstrahl::Zahlen	0,077 (0,077)		2	Zahlenstrahl: Dezimalzahlen		
+bub:zeitstrahl:z04:3	Brett & Blatt::Zeitstrahl::Zahlen	0,7 (0,7)		3	Zahlenstrahl: Dezimalzahlen		
+bub:zeitstrahl:z04:4	Brett & Blatt::Zeitstrahl::Zahlen	0,707 (0,707)		4	Zahlenstrahl: Dezimalzahlen		
+bub:zeitstrahl:z04:5	Brett & Blatt::Zeitstrahl::Zahlen	0,77 (0,77)		5	Zahlenstrahl: Dezimalzahlen		
+bub:zeitstrahl:z05:1	Brett & Blatt::Zeitstrahl::Zahlen	2/3 (≈ 0,667)		1	Zahlenstrahl: Brüche, Dezimalzahlen und Prozent		
+bub:zeitstrahl:z05:2	Brett & Blatt::Zeitstrahl::Zahlen	0,7 (0,7)		2	Zahlenstrahl: Brüche, Dezimalzahlen und Prozent		
+bub:zeitstrahl:z05:3	Brett & Blatt::Zeitstrahl::Zahlen	72 % (0,72)		3	Zahlenstrahl: Brüche, Dezimalzahlen und Prozent		
+bub:zeitstrahl:z05:4	Brett & Blatt::Zeitstrahl::Zahlen	0,74 (0,74)		4	Zahlenstrahl: Brüche, Dezimalzahlen und Prozent		
+bub:zeitstrahl:z05:5	Brett & Blatt::Zeitstrahl::Zahlen	3/4 (0,75)		5	Zahlenstrahl: Brüche, Dezimalzahlen und Prozent		
+bub:zeitstrahl:z06:1	Brett & Blatt::Zeitstrahl::Zahlen	1/5 (0,2)		1	Zahlenstrahl: Prozent und Anteile		
+bub:zeitstrahl:z06:2	Brett & Blatt::Zeitstrahl::Zahlen	1/4 (0,25)		2	Zahlenstrahl: Prozent und Anteile		
+bub:zeitstrahl:z06:3	Brett & Blatt::Zeitstrahl::Zahlen	0,3 (0,3)		3	Zahlenstrahl: Prozent und Anteile		
+bub:zeitstrahl:z06:4	Brett & Blatt::Zeitstrahl::Zahlen	35 % (0,35)		4	Zahlenstrahl: Prozent und Anteile		
+bub:zeitstrahl:z06:5	Brett & Blatt::Zeitstrahl::Zahlen	50 % (0,5)		5	Zahlenstrahl: Prozent und Anteile		
+bub:zeitstrahl:z07:1	Brett & Blatt::Zeitstrahl::Zahlen	−7 (−7)		1	Zahlenstrahl: Negative Zahlen		
+bub:zeitstrahl:z07:2	Brett & Blatt::Zeitstrahl::Zahlen	−3 (−3)		2	Zahlenstrahl: Negative Zahlen		
+bub:zeitstrahl:z07:3	Brett & Blatt::Zeitstrahl::Zahlen	−1 (−1)		3	Zahlenstrahl: Negative Zahlen		
+bub:zeitstrahl:z07:4	Brett & Blatt::Zeitstrahl::Zahlen	0 (0)		4	Zahlenstrahl: Negative Zahlen		
+bub:zeitstrahl:z07:5	Brett & Blatt::Zeitstrahl::Zahlen	5 (5)		5	Zahlenstrahl: Negative Zahlen		
+bub:zeitstrahl:z08:1	Brett & Blatt::Zeitstrahl::Zahlen	−2 (−2)		1	Zahlenstrahl: Rationale Zahlen		
+bub:zeitstrahl:z08:2	Brett & Blatt::Zeitstrahl::Zahlen	−1,5 (−1,5)		2	Zahlenstrahl: Rationale Zahlen		
+bub:zeitstrahl:z08:3	Brett & Blatt::Zeitstrahl::Zahlen	−1/2 (−0,5)		3	Zahlenstrahl: Rationale Zahlen		
+bub:zeitstrahl:z08:4	Brett & Blatt::Zeitstrahl::Zahlen	0,25 (0,25)		4	Zahlenstrahl: Rationale Zahlen		
+bub:zeitstrahl:z08:5	Brett & Blatt::Zeitstrahl::Zahlen	3/4 (0,75)		5	Zahlenstrahl: Rationale Zahlen		

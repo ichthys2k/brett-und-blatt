@@ -49,7 +49,7 @@ const EXPECTED: Record<string, { notes: number; kind: LearnKind }> = {
   'kompendium/star-wars': { notes: 400, kind: 'choice' },
   'klassenspiele/schaetzen': { notes: 60, kind: 'estimate' },
   'klassenspiele/mehrheit': { notes: 35, kind: 'poll' },
-  'klassenspiele/zeitstrahl': { notes: 101, kind: 'event' },
+  'klassenspiele/zeitstrahl': { notes: 141, kind: 'event' },
   'wortspiele/begriffe': { notes: 94, kind: 'term' },
   'wortspiele/wer-bin-ich': { notes: 94, kind: 'term' },
   'wortspiele/kategorien': { notes: 27, kind: 'pair' },
