@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs1-01-paare","name":"Mathe Klasse 1 – Zahlen bis 10: zählen, Anzahlen erfassen, Ziffern (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1201) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-01:p-0	Brett & Blatt::Mathe::Zahlen bis 10: zählen, Anzahlen erfassen, Ziffern	null	0	fach::mathe klasse::1
+bub:mathe:gs1-01:p-1	Brett & Blatt::Mathe::Zahlen bis 10: zählen, Anzahlen erfassen, Ziffern	eins	1	fach::mathe klasse::1
+bub:mathe:gs1-01:p-2	Brett & Blatt::Mathe::Zahlen bis 10: zählen, Anzahlen erfassen, Ziffern	zwei	2	fach::mathe klasse::1
+bub:mathe:gs1-01:p-3	Brett & Blatt::Mathe::Zahlen bis 10: zählen, Anzahlen erfassen, Ziffern	drei	3	fach::mathe klasse::1
+bub:mathe:gs1-01:p-4	Brett & Blatt::Mathe::Zahlen bis 10: zählen, Anzahlen erfassen, Ziffern	vier	4	fach::mathe klasse::1
+bub:mathe:gs1-01:p-5	Brett & Blatt::Mathe::Zahlen bis 10: zählen, Anzahlen erfassen, Ziffern	fünf	5	fach::mathe klasse::1
+bub:mathe:gs1-01:p-6	Brett & Blatt::Mathe::Zahlen bis 10: zählen, Anzahlen erfassen, Ziffern	sechs	6	fach::mathe klasse::1
+bub:mathe:gs1-01:p-7	Brett & Blatt::Mathe::Zahlen bis 10: zählen, Anzahlen erfassen, Ziffern	sieben	7	fach::mathe klasse::1
+bub:mathe:gs1-01:p-8	Brett & Blatt::Mathe::Zahlen bis 10: zählen, Anzahlen erfassen, Ziffern	acht	8	fach::mathe klasse::1
+bub:mathe:gs1-01:p-9	Brett & Blatt::Mathe::Zahlen bis 10: zählen, Anzahlen erfassen, Ziffern	neun	9	fach::mathe klasse::1
+bub:mathe:gs1-01:p-10	Brett & Blatt::Mathe::Zahlen bis 10: zählen, Anzahlen erfassen, Ziffern	zehn	10	fach::mathe klasse::1
+bub:mathe:gs1-01:p-dritte	Brett & Blatt::Mathe::Zahlen bis 10: zählen, Anzahlen erfassen, Ziffern	der dritte Platz	3.	fach::mathe klasse::1
