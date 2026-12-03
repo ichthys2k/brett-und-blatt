@@ -809,3 +809,114 @@ describe('KI-Anfragen für Schüler (#1057)', () => {
     expect(state.aiPerWeek).toBeUndefined();
   });
 });
+
+// ---------------------------------------------------------------- Klassenausweise der Leitungen (#743)
+import { PASSES_MAX_RECIPIENTS, applySchool, mayReadPasses, passEnvelopeRecipients, passRecipients, storePasses, tokenOfMember } from '../src/classroom';
+
+describe('Klassenausweise der Leitungen (#743)', () => {
+  const KEY = (n: number) => `${String.fromCharCode(65 + n)}`.repeat(87);
+  const b64 = (value: unknown) => btoa(JSON.stringify(value)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const idOf = (state: ClassState, n: number) => state.members[T(n)]!.id;
+  /** Eine Klasse mit Leitung 0, Leitung 1 (Schlüssel) und Kind 2. */
+  function team(): ClassState {
+    const state = fresh();
+    joinClass(state, person(1), 2);
+    joinClass(state, person(2), 3);
+    expect(setLead(state, T(0), idOf(state, 1), true)).toEqual({ ok: true });
+    setLeadKeyFor(state, 0);
+    setLeadKeyFor(state, 1);
+    return state;
+  }
+  function setLeadKeyFor(state: ClassState, n: number) {
+    state.members[T(n)]!.key = KEY(n);
+  }
+  /** Ein Block mit der äußeren Hülle des echten Verfahrens, nur für diese Empfänger. */
+  const blobFor = (ids: string[]) => b64({ v: 1, i: 'x', c: 'y', to: Object.fromEntries(ids.map((id) => [id, { e: 'a', i: 'b', w: 'c' }])) });
+
+  it('Mit Schule: nur Lehrkräfte der Schule werden Mitleitung; ohne Schule jede', () => {
+    const state = fresh();
+    joinClass(state, person(1), 2);
+    expect(setLead(state, T(0), idOf(state, 1), true)).toEqual({ ok: true });
+    setLead(state, T(0), idOf(state, 1), false);
+    expect(applySchool(state, 'org', { code: 'org', name: 'Schule' })).toBe(true);
+    expect(setLead(state, T(0), idOf(state, 1), true)).toEqual({ error: expect.stringMatching(/Lehrkräfte der Schule/) });
+    expect(setLead(state, T(0), idOf(state, 1), true, true)).toEqual({ ok: true });
+    expect(state.members[T(1)]!.viaSchool).toBe(true);
+    expect(tokenOfMember(state, idOf(state, 1))).toBe(T(1));
+  });
+
+  it('Empfänger sind Leitungen mit Schlüssel, höchstens sechs, ohne Gesperrte', () => {
+    const state = team();
+    expect(passRecipients(state).map((r) => r.id)).toEqual([idOf(state, 0), idOf(state, 1)]);
+    expect(passRecipients(state, [idOf(state, 1)]).map((r) => r.id)).toEqual([idOf(state, 0)]);
+    const many = fresh();
+    for (let i = 1; i < 9; i++) {
+      joinClass(many, person(i), 10 + i);
+      setLead(many, T(0), idOf(many, i), true);
+      setLeadKeyFor(many, i);
+    }
+    setLeadKeyFor(many, 0);
+    expect(passRecipients(many)).toHaveLength(PASSES_MAX_RECIPIENTS);
+  });
+
+  it('Nur Leitungen lesen und schreiben; der Block muss genau für alle Leitungen eingepackt sein', () => {
+    const state = team();
+    const [a, b, kid] = [idOf(state, 0), idOf(state, 1), idOf(state, 2)];
+    expect(mayReadPasses(state, T(2))).toEqual({ error: expect.any(String) });
+    expect(mayReadPasses(state, 'fremd-token-99')).toEqual({ error: expect.any(String) });
+    expect(storePasses(state, T(2), blobFor([a, b]), 0, [], 5)).toEqual({ error: expect.any(String) });
+    expect(storePasses(state, T(0), blobFor([a]), 0, [], 5)).toEqual({ error: expect.stringMatching(/nicht für alle/) });
+    expect(storePasses(state, T(0), blobFor([a, b, kid]), 0, [], 5)).toEqual({ error: expect.stringMatching(/nicht für alle/) });
+    expect(storePasses(state, T(0), 'kein base64!', 0, [], 5)).toEqual({ error: expect.any(String) });
+    expect(storePasses(state, T(0), blobFor([a, b]), 0, [], 5)).toEqual({ ok: true });
+    expect(classView(state, T(0)).passes).toMatchObject({ v: 1, missing: [], stale: false });
+    // Mitglieder sehen nichts davon.
+    expect(JSON.stringify(classView(state, T(2)))).not.toContain('passes');
+  });
+
+  it('Gleichzeitiges Schreiben: veralteter Stand wird abgelehnt', () => {
+    const state = team();
+    const ids = [idOf(state, 0), idOf(state, 1)];
+    expect(storePasses(state, T(0), blobFor(ids), 0, [], 5)).toEqual({ ok: true });
+    expect(storePasses(state, T(1), blobFor(ids), 0, [], 6)).toEqual({ error: 'stale' });
+    expect(storePasses(state, T(1), blobFor(ids), 1, [], 6)).toEqual({ ok: true });
+    expect(state.passes?.v).toBe(2);
+  });
+
+  it('Eine neue Leitung steht unter „fehlt“, bis der Block neu abgelegt ist', () => {
+    const state = team();
+    storePasses(state, T(0), blobFor([idOf(state, 0), idOf(state, 1)]), 0, [], 5);
+    expect(setLead(state, T(0), idOf(state, 2), true)).toEqual({ ok: true });
+    expect(classView(state, T(0)).passes).toMatchObject({ missing: [], waitingKey: [idOf(state, 2)] });
+    setLeadKeyFor(state, 2);
+    expect(classView(state, T(0)).passes?.missing).toEqual([idOf(state, 2)]);
+  });
+
+  it('Entziehen oder Austritt einer Leitung löscht den Block; die Gesperrte bekommt keinen', () => {
+    const state = team();
+    const ids = [idOf(state, 0), idOf(state, 1)];
+    storePasses(state, T(0), blobFor(ids), 0, [], 5);
+    expect(setLead(state, T(0), idOf(state, 1), false)).toEqual({ ok: true });
+    expect(state.passes).toBeUndefined();
+    expect(state.members[T(1)]!.key).toBeUndefined();
+    expect(classView(state, T(0)).passes).toMatchObject({ v: 0, stale: true, recipients: [{ id: idOf(state, 0) }] });
+    expect(storePasses(state, T(0), blobFor([idOf(state, 0)]), 0, [], 6)).toEqual({ ok: true });
+    expect(state.passesStale).toBeUndefined();
+    // Austritt
+    setLead(state, T(0), idOf(state, 2), true);
+    setLeadKeyFor(state, 2);
+    storePasses(state, T(0), blobFor([idOf(state, 0), idOf(state, 2)]), 1, [], 7);
+    expect(leaveClass(state, T(2))).toEqual({ ok: true });
+    expect(state.passes).toBeUndefined();
+    // Gesperrt (Rolle in der Schule verloren)
+    const blocked = [idOf(state, 0)];
+    expect(mayReadPasses(state, T(0), blocked)).toEqual({ error: expect.stringMatching(/ruht/) });
+  });
+
+  it('liest die Empfänger aus der Hülle und lehnt Schrott ab', () => {
+    expect(passEnvelopeRecipients(blobFor(['aabbccdd']))).toEqual(['aabbccdd']);
+    expect(passEnvelopeRecipients(b64({ v: 2, i: 'x', c: 'y', to: {} }))).toBeNull();
+    expect(passEnvelopeRecipients(b64({ v: 1, i: 'x', c: 'y', to: { 'kein-id': {} } }))).toBeNull();
+    expect(passEnvelopeRecipients('!!')).toBeNull();
+  });
+});

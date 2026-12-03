@@ -128,6 +128,7 @@ import { festAlbumFinds } from '../../lib/brezelbachAlbum';
 import { festEnabled, onFestSettings, setFestEnabled } from '../../lib/festSettings';
 import { SourdoughSection } from './SourdoughSection';
 import { BrezelbachSettingsToggles } from './SettingsToggles';
+import { BREZELBACH_SETTINGS_EVENT } from './settingsEvent';
 import { ExtensionSection } from './ExtensionSection';
 import { PlasmaSection } from './PlasmaSection';
 import { AdventCalendar } from './AdventCalendar';
@@ -366,7 +367,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
     setPulse((n) => n + 1);
     // Schwebende Zahl (#879): höchstens FLOATS_MAX gleichzeitig, jede verschwindet nach spätestens einer Sekunde.
     const id = (floatId.current += 1);
-    setFloats((list) => [...list, { id, text: `+${formatPretzels(value)}`, dx: FLOAT_DX[id % FLOAT_DX.length]! }].slice(-FLOATS_MAX));
+    setFloats((list) => [...list, { id, text: `+${formatPretzels(value, true)}`, dx: FLOAT_DX[id % FLOAT_DX.length]! }].slice(-FLOATS_MAX));
     window.setTimeout(() => setFloats((list) => list.filter((f) => f.id !== id)), 1000);
     // Bei schnellem Tippen nicht jeden Klick vertonen.
     const t = performance.now();
@@ -616,6 +617,12 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
     sound.play('nh-hoftag');
   }, [unlockedKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // Die Einstellungen öffnet das Hamburgermenü (QuickAccess), nicht ein Knopf neben der Überschrift.
+  useEffect(() => {
+    const open = () => setSettingsOpen(true);
+    window.addEventListener(BREZELBACH_SETTINGS_EVENT, open);
+    return () => window.removeEventListener(BREZELBACH_SETTINGS_EVENT, open);
+  }, []);
   const [importHintClosed, setImportHintClosed] = useState(false);
   const showFeature = (f: BrezelbachFeature) => {
     const info = FEATURE_INFO[f];
@@ -987,7 +994,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                 </KnsButton>
               }
             >
-              Dann bekommst du ein Startguthaben. Später findest du das unter ⚙ Einstellungen.
+              Dann bekommst du ein Startguthaben. Später findest du das im Menü ☰ unter „Einstellungen von Brezelbach“.
             </KnsBanner>
         )}
       </>
@@ -1031,11 +1038,6 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
         <KnsPage
           className="bzb-page"
           title="Brezelbach blüht"
-          actions={
-            <KnsButton data-kns-id="bzb-settings" aria-label="Einstellungen von Brezelbach" onClick={() => setSettingsOpen(true)}>
-              ⚙ Einstellungen
-            </KnsButton>
-          }
         >
           {away && (
             <KnsBanner className="bzb-away" tone="success" title={`Während du weg warst: +${formatPretzels(away.gained)} 🥨`} onClose={() => setAway(null)}>
@@ -1138,7 +1140,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               className="bzb-knead"
               data-kns-autofocus
               data-kns-id="knead"
-              aria-label={perClick > 1 ? `Brezel schlingen: +${formatPretzels(perClick)} Brezeln` : 'Brezel schlingen: eine Brezel mehr'}
+              aria-label={perClick > 1 ? `Brezel schlingen: +${formatPretzels(perClick, true)} Brezeln` : 'Brezel schlingen: eine Brezel mehr'}
               onClick={knead}
             >
               <span key={pulse} className={`bzb-knead-art${pulse > 0 ? ' bzb-knead-pop' : ''}${salted ? ' bzb-knead-salt' : ''}`} aria-hidden="true">
@@ -1156,7 +1158,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
             <GoldenPretzel slot={golden.slot} onTake={takeGolden} label="Goldene Brezel – nimm sie mit, es wartet eine Überraschung" />
             <p className="bzb-clicks">
               {clicks === 1 ? '1 Brezel geschlungen' : `${formatPretzels(clicks)} Brezeln geschlungen`}
-              {perClick > 1 ? ` · +${formatPretzels(perClick)} je Brezel` : ''}
+              {perClick > 1 ? ` · +${formatPretzels(perClick, true)} je Brezel` : ''}
             </p>
           </section>
 

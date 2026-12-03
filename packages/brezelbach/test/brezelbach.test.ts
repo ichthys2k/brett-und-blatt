@@ -263,7 +263,9 @@ describe('sanitize', () => {
 describe('Anzeige', () => {
   it('formatiert Brezeln deutsch bis weit über ein Googol', () => {
     expect(formatPretzels(0)).toBe('0');
-    expect(formatPretzels(0.4)).toBe('0,4');
+    expect(formatPretzels(0.4)).toBe('0');
+    expect(formatPretzels(0.4, true)).toBe('0,4');
+    expect(formatPretzels(9.9)).toBe('9');
     expect(formatPretzels(7)).toBe('7');
     expect(formatPretzels(12_345.9)).toBe('12.345');
     expect(formatPretzels(2_345_000)).toBe('2,35 Mio.');

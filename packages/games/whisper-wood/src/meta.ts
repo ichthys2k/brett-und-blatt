@@ -17,6 +17,8 @@ export const meta: GameInfo = {
   hints: false,
   noUndo: true,
   ruleVersion: 1,
+  // Eigener Lernstoff über die Option `lern` (#1138).
+  learn: { kinds: ['term', 'pair'], min: 13 },
   howToPlay: [
     'Unter den 13 Bäumen liegen die verlorenen Dinge der Königin. Die oberste Wunschkarte am Schloss zeigt, was gerade gesucht wird.',
     'Würfle mit zwei Würfeln und zieh für jeden Würfel getrennt – jeder Teilzug genau so weit und ohne umzukehren. Fremde Figuren zählen mit.',

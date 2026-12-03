@@ -1,4 +1,4 @@
-/* Mathe-Bausteine (#1127): exakte Brüche, Ausdrücke, Aufgabenvorlagen und die Aufgabenerzeuger der Enten-Rallye. */
+/* Mathe-Bausteine (#1127): exakte Brüche, Ausdrücke und Aufgabenvorlagen. */
 export {
   type Rational,
   MathError,
@@ -31,4 +31,3 @@ export {
   type CompiledTemplate,
   type TaskInstance,
 } from './template';
-export * from './problems';

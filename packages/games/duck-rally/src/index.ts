@@ -10,6 +10,9 @@ import {
   generateMathProblem,
   isLegal,
   driftOf,
+  DUCK_LEARN_MIN,
+  learnOption,
+  learningReport,
   finishDistance,
   isPrimeNumber,
   legalMoves,
@@ -36,6 +39,8 @@ import {
 import { describeMove } from './describe';
 
 export {
+  DUCK_LEARN_MIN,
+  learningReport,
   applyMove,
   COUNTDOWN_MS,
   DISTANCE_PER_TASK,
@@ -107,6 +112,7 @@ export const gameModule: GameModule<DuckRallyState, DuckRallyMove> = {
       ],
       default: '15',
     },
+    learnOption,
   ],
   // Da alle Enten im Wettrennen gleichzeitig um die Wette schwimmen, braucht es keine Zug-Uhr.
   timePresets: {
