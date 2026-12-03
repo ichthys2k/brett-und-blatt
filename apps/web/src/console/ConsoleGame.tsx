@@ -63,6 +63,16 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
   const choicesRef = useRef<HTMLDivElement>(null);
   const onlineRef = useRef<HTMLButtonElement>(null);
   const [hintClosed, setHintClosed] = useState(false);
+  // Vereine (#756; vor den frühen returns, sonst ändert sich die Hook-Reihenfolge): ob das Gerät Mitglied ist, weiß nur der Server; die Liste kommt beim Öffnen des Schritts.
+  const [clubs, setClubs] = useState<{ code: string; name: string }[] | null>(null);
+  useEffect(() => {
+    if (!onlineGroup) return;
+    let alive = true;
+    void loadMyClubs().then((list) => alive && setClubs(list));
+    return () => {
+      alive = false;
+    };
+  }, [onlineGroup]);
   const tavern = useActiveLook() === 'tavern';
   const { favorites, toggle } = useFavorites();
   useInitialFocus(ref, `spiel:${gameId}`, Boolean(state.game && state.draft), true);
