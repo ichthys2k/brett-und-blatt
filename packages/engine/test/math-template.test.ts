@@ -252,3 +252,16 @@ describe('Getippte Antworten (#1129)', () => {
     expect((decodeLearnOption(encodeLearnOption({ name: 'B', kind: 'choice', items: [c!] }))!.items[0] as { strict?: boolean }).strict).toBe(true);
   });
 });
+
+describe('Lernstand über die guid (#1131)', () => {
+  it('eingebaute Mathe-Spiele melden über guid:<guid> an eine Notiz der eigenen Sammlung', async () => {
+    const { applyGameResults, emptyLearnBook } = await import('../src');
+    let col = emptyCollection();
+    col = { ...col, notetypes: [...col.notetypes, ...BUB_LEARN_NOTETYPES] };
+    col = addNote(col, { notetypeId: BUB_TASK_NOTETYPE.id, deckId: col.decks[0]!.id, fields: ['{a}', 'a: 1..3', 'a', '', '', '', '', '', '', '1', '1'] }, 1_700_000_000_000).col;
+    const guid = col.notes[0]!.guid;
+    const now = 1_800_000_000_000;
+    expect(applyGameResults(col, emptyLearnBook(Math.floor(now / 1000) - 86_400), [{ row: `guid:${guid}`, sure: true }], now).applied).toBe(1);
+    expect(applyGameResults(col, emptyLearnBook(Math.floor(now / 1000) - 86_400), [{ row: 'guid:bub:gibt-es-nicht', sure: true }], now).applied).toBe(0);
+  });
+});

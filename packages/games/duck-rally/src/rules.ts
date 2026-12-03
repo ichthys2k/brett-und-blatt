@@ -1,9 +1,14 @@
 import {
+  compileTemplate,
+  decodeLearnOption,
   formatFraction,
   gcd,
   generateMathProblem,
   isCorrectAnswer,
   isPrimeNumber,
+  MathError,
+  problemFromTemplate,
+  PROBLEM_ARTS,
   reduceFraction,
   Rng,
   solveAnswer,
@@ -15,6 +20,7 @@ import {
   type RallyAnswer,
   type RallyDifficulty,
   type RallyTopic,
+  type TaskItem,
   type GameEvent,
   type MoveResult,
   type Options,
@@ -53,6 +59,8 @@ export interface RacerState {
   streak: number;
   bestStreak: number;
   lastResult: 'correct' | 'wrong' | null;
+  /** Lernstand je Aufgabenart (#1131): [richtig, falsch]. */
+  tally?: Record<string, [number, number]>;
   /** Reihenfolge der Indizes (0..target-1), in3er-Blöcken je Sitzplatz verwürfelt. */
   order: number[];
   currentProblem: MathProblem | null;
@@ -72,6 +80,10 @@ export interface DuckRallyState {
   finishOrder: SeatId[];
   /** Bisherige Strömungstakte (der erste wartet zusätzlich den Countdown ab). */
   ticks: number;
+  /** Eigene Aufgabenvorlagen (#1131, Option `lern`); nur im Spielstand, in der Sicht leer. */
+  templates?: TaskItem[];
+  /** Name des eigenen Stoffs (auch in der Sicht). */
+  own?: string;
 }
 
 export type DuckRallyMove =
@@ -107,6 +119,53 @@ function maskProblem(problem: MathProblem | null): MathProblem | null {
   return problem.answerDen === undefined ? { ...problem, answer: null } : { ...problem, answer: null, answerDen: null };
 }
 
+/** Eigene Aufgabenvorlagen aus der Option `lern` (#1131): nur die, die Aufgaben liefern. */
+function ownTemplates(options: Options): { name: string; templates: TaskItem[] } | null {
+  const decoded = decodeLearnOption(options.lern, 1);
+  if (!decoded || decoded.kind !== 'task') return null;
+  const templates = (decoded.items as TaskItem[]).filter((t) => {
+    try {
+      compileTemplate(t);
+      return true;
+    } catch (e) {
+      if (e instanceof MathError) return false;
+      throw e;
+    }
+  });
+  return templates.length ? { name: decoded.name, templates } : null;
+}
+
+/** Nächste Aufgabe: aus einer eigenen Vorlage oder wie bisher aus dem Thema. */
+function makeProblem(state: Pick<DuckRallyState, 'topic' | 'difficulty' | 'templates'>, rng: Rng, id: string): MathProblem {
+  if (state.templates?.length) {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const template = state.templates[rng.int(state.templates.length)]!;
+      const problem = problemFromTemplate(compileTemplate(template), rng, id, template.id);
+      if (problem) return problem;
+    }
+  }
+  return generateMathProblem(rng, state.topic, state.difficulty, id);
+}
+
+/** Aufgabenart einer Aufgabe für den Lernstand. */
+const artOf = (problem: MathProblem): string => problem.art ?? PROBLEM_ARTS[problem.kind];
+
+function countArt(racer: RacerState, problem: MathProblem, right: boolean): Record<string, [number, number]> {
+  const art = artOf(problem);
+  const [r, w] = racer.tally?.[art] ?? [0, 0];
+  return { ...racer.tally, [art]: right ? [r + 1, w] : [r, w + 1] };
+}
+
+/**
+ * Lernstand je Aufgabenart (#1131, `GameUi.learning`): eigene Vorlagen über ihre Karteikarte, eingebaute Aufgaben über die Vorlagen
+ * `bub:mathe:art-…` (wirken, sobald das Paket „Mathe – Aufgabenarten“ in der eigenen Sammlung ist). Gut, wenn ohne Fehler.
+ */
+export function learningReport(view: DuckRallyState, seat: SeatId): { row: string; sure: boolean }[] {
+  const racer = view.racers[seat];
+  if (!racer?.tally) return [];
+  return Object.entries(racer.tally).map(([art, [, wrong]]) => ({ row: view.own !== undefined ? art : `guid:bub:mathe:art-${art}`, sure: wrong === 0 }));
+}
+
 export function setup(seats: number, options: Options, seed: string): DuckRallyState {
   const topic: RallyTopic = (
     ['basic', 'addSub', 'mulDiv', 'algebra', 'percentPrime', 'fractions', 'mix'] as const
@@ -116,10 +175,10 @@ export function setup(seats: number, options: Options, seed: string): DuckRallyS
   ) ?? 'medium';
   const target = [10, 15, 25].includes(Number(options.target)) ? Number(options.target) : 15;
 
+  const own = ownTemplates(options);
   const problemRng = Rng.fromSeed(seed, 'duck-rally-problems');
-  const baseProblems: MathProblem[] = Array.from({ length: target }, (_, i) =>
-    generateMathProblem(problemRng, topic, difficulty, `base-${i + 1}`),
-  );
+  const source = { topic, difficulty, ...(own ? { templates: own.templates } : {}) };
+  const baseProblems: MathProblem[] = Array.from({ length: target }, (_, i) => makeProblem(source, problemRng, `base-${i + 1}`));
 
   const racers: RacerState[] = Array.from({ length: seats }, (_, seat) => {
     const orderRng = Rng.fromSeed(seed, `duck-rally-order-${seat}`);
@@ -149,6 +208,7 @@ export function setup(seats: number, options: Options, seed: string): DuckRallyS
     racers,
     finishOrder: [],
     ticks: 0,
+    ...(own ? { templates: own.templates, own: own.name } : {}),
   };
 }
 
@@ -247,13 +307,7 @@ export function applyMove(
     if (!finished) {
       const poolIdx = racer.order[nextSolved] ?? nextSolved;
       nextProblem =
-        state.baseProblems[poolIdx] ??
-        generateMathProblem(
-          Rng.fromSeed(state.seedKey || 'fallback', `extra-${actor}-${nextSolved}`),
-          state.topic,
-          state.difficulty,
-          `extra-${actor}-${nextSolved}`,
-        );
+        state.baseProblems[poolIdx] ?? makeProblem(state, Rng.fromSeed(state.seedKey || 'fallback', `extra-${actor}-${nextSolved}`), `extra-${actor}-${nextSolved}`);
     } else if (!nextFinishOrder.includes(actor)) {
       nextFinishOrder.push(actor);
     }
@@ -267,6 +321,7 @@ export function applyMove(
       bestStreak: nextBestStreak,
       lastResult: 'correct',
       currentProblem: nextProblem,
+      tally: countArt(racer, problem, true),
     };
 
     events.push({
@@ -282,12 +337,7 @@ export function applyMove(
       state.seedKey || 'fallback',
       `retry-${actor}-${racer.solvedCount}-${nextMistakes}`,
     );
-    const replacement = generateMathProblem(
-      retryRng,
-      state.topic,
-      state.difficulty,
-      `retry-${actor}-${racer.solvedCount}-${nextMistakes}`,
-    );
+    const replacement = makeProblem(state, retryRng, `retry-${actor}-${racer.solvedCount}-${nextMistakes}`);
 
     nextRacers[actor] = {
       ...racer,
@@ -296,6 +346,7 @@ export function applyMove(
       streak: 0,
       lastResult: 'wrong',
       currentProblem: replacement,
+      tally: countArt(racer, problem, false),
     };
 
     events.push({
@@ -336,8 +387,9 @@ function drift(state: DuckRallyState): MoveResult<DuckRallyState> {
  * und die vorab gespeicherte Lösungszahl `answer` aus.
  */
 export function playerView(state: DuckRallyState, _seat: SeatId | 'spectator'): DuckRallyState {
+  const { templates: _templates, ...rest } = state;
   return {
-    ...state,
+    ...rest,
     baseProblems: [],
     seedKey: '',
     racers: state.racers.map((r) => ({

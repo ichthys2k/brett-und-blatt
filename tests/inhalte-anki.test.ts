@@ -58,6 +58,7 @@ const EXPECTED: Record<string, { notes: number; kind: LearnKind }> = {
   'quartett/geometrie': { notes: 32, kind: 'profile' },
   'quartett/tiere': { notes: 32, kind: 'profile' },
   'quartett/weltraum': { notes: 32, kind: 'profile' },
+  'mathe/aufgabenarten': { notes: 8, kind: 'task' },
 };
 
 describe('Inhalte als Anki-Text (#792)', () => {
@@ -286,6 +287,6 @@ describe('Spiele mit Lernstoff (#793)', () => {
       expect(spec?.redact, module.info.id).toBeTypeOf('function');
       expect(module.info.learn.min, module.info.id).toBeGreaterThan(0);
     }
-    expect(withLearn.sort()).toEqual(['bible-quiz', 'describe-duel', 'estimate', 'hangman', 'knowledge-wheel', 'majority', 'quiz-battleship', 'quiz-four-in-a-row', 'quiz-tic-tac-toe', 'timeline', 'treasure-ladder', 'who-am-i']);
+    expect(withLearn.sort()).toEqual(['bible-quiz', 'describe-duel', 'duck-rally', 'estimate', 'hangman', 'knowledge-wheel', 'majority', 'quiz-battleship', 'quiz-four-in-a-row', 'quiz-tic-tac-toe', 'timeline', 'treasure-ladder', 'who-am-i']);
   });
 });

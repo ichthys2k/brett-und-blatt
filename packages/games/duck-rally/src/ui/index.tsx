@@ -1,8 +1,9 @@
 import type { SeatId } from '@brett-und-blatt/engine';
-import type { BoardProps, GameUi } from '@brett-und-blatt/ui';
+import { LearnPicker, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   DISTANCE_PER_TASK,
+  learningReport,
   rankRacers,
   result,
   type DuckRallyMove,
@@ -931,6 +932,9 @@ function Board({
 }
 
 export const gameUi: GameUi<DuckRallyState, DuckRallyMove> = {
+  // Eigene Aufgabenvorlagen (#1131): Stapel wählen in Einrichtung und Lobby; Lernstand je Aufgabenart.
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="task" min={1} />,
+  learning: { report: learningReport },
   Board,
   SeatSymbol: SeatDuckSymbol,
   seatLabel: (seat) => `Ente ${seat + 1}`,

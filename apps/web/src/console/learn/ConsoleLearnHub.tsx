@@ -49,6 +49,7 @@ import { downloadFile } from '../../lib/download';
 import { deckEntries, fitText, gameFit, kindBadges, type DeckEntry } from '../../lib/learnHub';
 import { loadOfficialPack, loadSources, officialPackIndex, type OfficialPackEntry } from '../../lib/learnSources';
 import { loadLearnBook, loadTraps } from '../../lib/learnStore';
+import { MATH_ARTS_PACK, MATH_TOPICS } from '../../lib/mathTopics';
 import { loadCollection, saveCollection } from '../../lib/library';
 import { gameInfos } from '../../lib/modules';
 import { games } from '../../lib/registry';
@@ -455,11 +456,52 @@ function PlayPart() {
           </KnsList>
         </KnsSection>
       )}
+      <MathPart />
       <KnsSection title="3. Runde" hint="Allein oder am Tisch: Das Spiel öffnet die Einrichtung mit dem Stapel, dort „Los“. Mit der Klasse online: Raum öffnen, Spiel wählen und in der Lobby den Stapel wählen; nur der Server kennt die Lösungen. Am Beamer: der Tisch-Bildschirm des Raums.">
         <KnsLinkRow label="🌐 Raum für die Klasse öffnen" href={paths.online} />
         <KnsLinkRow label="📺 Tisch-Bildschirm und Turnier" href={paths.tournaments} />
       </KnsSection>
     </>
+  );
+}
+
+// ---------------------------------------------------------------- Mathe ohne Stapel (#1131)
+
+/** Mathe-Spiele mit eigenem Aufgabenerzeuger: Thema wählen, Spiel mit Voreinstellung öffnen. */
+function MathPart() {
+  const [topicId, setTopicId] = useState(MATH_TOPICS[0]!.id);
+  const [adopted, setAdopted] = useState(() => loadCollection().notes.some((n) => n.guid.startsWith('bub:mathe:art-')));
+  const [notice, setNotice] = useState<string | null>(null);
+  const topic = MATH_TOPICS.find((t) => t.id === topicId) ?? MATH_TOPICS[0]!;
+  const adopt = async () => {
+    const loaded = await loadOfficialPack(MATH_ARTS_PACK);
+    if (!loaded) return setNotice('Das Paket ließ sich nicht laden.');
+    const { col } = adoptContentPack(loadCollection(), readContentPack(loaded.text, MATH_ARTS_PACK));
+    saveCollection(col);
+    setAdopted(true);
+    setNotice('Übernommen: Die Mathe-Spiele zählen jetzt im Karteikasten mit.');
+  };
+  return (
+    <KnsSection title="Mathe ohne Stapel" hint="Diese Spiele erzeugen ihre Aufgaben selbst. Thema wählen, Spiel antippen: Die Einrichtung öffnet mit passenden Einstellungen.">
+      <KnsChoiceRow label="Thema" value={topic.id} choices={MATH_TOPICS.map((t) => ({ value: t.id, label: `${t.name} (Kl. ${t.grades})` }))} onChange={setTopicId} mode="dialog" />
+      <KnsList>
+        {topic.games.map((preset) => {
+          const game = gameInfos.find((g) => g.id === preset.gameId);
+          return game ? (
+            <KnsListItem key={`${preset.gameId}-${preset.label}`} leading={<span aria-hidden="true">{game.emoji}</span>} title={game.name} meta={preset.label} href={paths.setup(game.id, { ...preset.options, einrichten: '1' })} />
+          ) : null;
+        })}
+      </KnsList>
+      {!adopted && (
+        <KnsActionRow
+          label="Lernstand der Mathe-Spiele"
+          hint="Übernimmt das Paket „Mathe – Aufgabenarten“ in die eigene Sammlung; danach zählen Enten-Rallye, Rechenmauer, Zielzahl und Teiler-Duell im Karteikasten mit."
+          action="📥 Übernehmen"
+          onAction={() => void adopt()}
+        />
+      )}
+      {notice && <KnsInfoRow label="Hinweis" value={notice} />}
+    </KnsSection>
   );
 }
 

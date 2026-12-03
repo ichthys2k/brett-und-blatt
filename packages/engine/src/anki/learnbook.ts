@@ -246,7 +246,7 @@ function dueRowsBy(rowIds: Iterable<string>, crt: number, now: number, cardOf: (
 
 /** Was ein Spiel über eine Karte weiß. */
 export interface GameResult {
-  /** Kennung der Paar-Zeile (`n-<hex>`). */
+  /** Kennung der Paar-Zeile (`n-<hex>`) oder `guid:<guid>` einer Notiz der eigenen Sammlung (#1131). */
   row: string;
   /** Sicher gewusst (Gut) oder unsicher (Schwer). */
   sure: boolean;
@@ -289,8 +289,10 @@ export function applyGameResults(col: AnkiCollection, book: LearnBook, results: 
   for (const result of results) {
     if (seen.has(result.row)) continue;
     seen.add(result.row);
-    const noteId = noteIdOfRow(result.row);
-    const note = noteId === null ? undefined : col.notes.find((n) => n.id === noteId);
+    // `guid:<guid>` (#1131): eingebaute Mathe-Spiele melden ihre Aufgabenart über die guid der übernommenen Vorlage.
+    const byGuid = result.row.startsWith('guid:') ? col.notes.find((n) => n.guid === result.row.slice(5)) : undefined;
+    const noteId = byGuid ? byGuid.id : noteIdOfRow(result.row);
+    const note = noteId === null ? undefined : (byGuid ?? col.notes.find((n) => n.id === noteId));
     const cardId = noteId === null ? null : firstCardOf(col, noteId);
     if (!note || cardId === null) continue;
     const card = learnCards({ ...col, notes: [note] }, next).find((c) => c.id === cardId);

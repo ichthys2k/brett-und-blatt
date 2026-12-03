@@ -3,6 +3,9 @@
  * Lernschicht sie nutzen können. Verhalten und Zufallsfolge unverändert (dieselben Aufgaben bei demselben Seed).
  */
 import type { Rng } from '../random';
+import { evaluate } from './expr';
+import { MathError } from './rational';
+import { instantiate, type CompiledTemplate } from './template';
 
 export type RallyTopic = 'basic' | 'addSub' | 'mulDiv' | 'algebra' | 'percentPrime' | 'fractions' | 'mix';
 export type RallyDifficulty = 'easy' | 'medium' | 'hard';
@@ -19,6 +22,28 @@ export interface MathProblem {
   answer: number | null;
   /** Nur bei Bruch-Aufgaben: Nenner der vollständig gekürzten Lösung (in `playerView` ebenfalls `null`). */
   answerDen?: number | null;
+  /** Aufgabenart für den Lernstand (#1131), z. B. `brueche` oder die Kennung einer Aufgabenvorlage. */
+  art?: string;
+}
+
+/** Aufgabenart einer eingebauten Aufgabe (#1131): passt zu den Vorlagen `bub:mathe:art-…` in `content/mathe/aufgabenarten.txt`. */
+export const PROBLEM_ARTS: Readonly<Record<ProblemKind, string>> = {
+  arith: 'grundrechenarten',
+  algebra: 'gleichungen',
+  percent: 'prozent',
+  prime: 'primzahlen',
+  fraction: 'brueche',
+};
+
+/** Rechnet einen Aufgabentext wie „3/7 + 2/7“ oder „(4 + 5) · 2 = ?“ aus (für Aufgaben aus Vorlagen, #1131); null, wenn es kein Term ist. */
+function evaluatePrompt(prompt: string): [number, number] | null {
+  try {
+    const r = evaluate(prompt.replace(/=\s*\?\s*$/, '').trim());
+    return [r.n, r.d];
+  } catch (e) {
+    if (e instanceof MathError) return null;
+    throw e;
+  }
 }
 
 /** Antwort als Zahl oder Bruch `value/den`; ohne `den` (oder mit `den: 1`) eine ganze Zahl. */
@@ -66,7 +91,7 @@ export function solveFractionProblem(problem: MathProblem): [number, number] {
     return [problem.answer, problem.answerDen];
   }
   const m = FRACTION_PROMPT.exec(problem.prompt);
-  if (!m) return [0, 1];
+  if (!m) return evaluatePrompt(problem.prompt) ?? [0, 1];
   const a = Number(m[1]);
   const b = Number(m[2] ?? 1);
   const op = m[3];
@@ -143,7 +168,9 @@ export function solveMathProblem(problem: MathProblem): number {
     if (op === ':' && b !== 0) return Math.round(a / b);
   }
 
-  return 0;
+  // Aufgaben aus Vorlagen (#1131): ein ganzzahliger Term.
+  const value = evaluatePrompt(problem.prompt);
+  return value && value[1] === 1 ? value[0] : 0;
 }
 
 /** Erzeugt eine einzelne Mathe-Aufgabe deterministisch über `rng` (nach Vorbild von `mathUtils.js` aus Der Große Preis). */
@@ -371,4 +398,16 @@ function generateFractionProblem(rng: Rng, difficulty: RallyDifficulty, id: stri
     return { id, kind: 'fraction', prompt, options: null, answer: num, answerDen: den };
   }
   return { id, kind: 'fraction', prompt: '1/2 + 1/4', options: null, answer: 3, answerDen: 4 };
+}
+
+/**
+ * Eine Aufgabe aus einer Aufgabenvorlage (#1131) für die Enten-Rallye: ganze Lösung als Rechenaufgabe, sonst als Bruchaufgabe (Eingabe
+ * vollständig gekürzt). Null, wenn die Vorlage nichts liefert oder die Zahlen zu groß werden.
+ */
+export function problemFromTemplate(template: CompiledTemplate, rng: Rng, id: string, art: string): MathProblem | null {
+  const task = instantiate(template, rng);
+  if (!task || Math.abs(task.value.n) > 999_999 || task.value.d > 99_999) return null;
+  return task.value.d === 1
+    ? { id, kind: 'arith', prompt: task.prompt, options: null, answer: task.value.n, art }
+    : { id, kind: 'fraction', prompt: task.prompt, options: null, answer: task.value.n, answerDen: task.value.d, art };
 }

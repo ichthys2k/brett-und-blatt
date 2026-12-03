@@ -1,5 +1,5 @@
-import { inlineBotRunner, LocalSession, Rng, resolveOptions, type Options } from '@brett-und-blatt/engine';
-import { gameContractChecks } from '@brett-und-blatt/engine/testing';
+import { encodeLearnOption, inlineBotRunner, LocalSession, Rng, resolveOptions, type Options } from '@brett-und-blatt/engine';
+import { gameContractChecks, sampleLearnOptions } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import {
   COUNTDOWN_MS,
@@ -9,6 +9,7 @@ import {
   generateMathProblem,
   isCorrectAnswer,
   isPrimeNumber,
+  learningReport,
   rankRacers,
   solveAnswer,
   solveMathProblem,
@@ -201,7 +202,40 @@ describe('Enten-Rallye – Strömung', () => {
 });
 
 describe('Enten-Rallye – Vertrag', () => {
-  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 4], randomGames: 16 })) {
+  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 4], randomGames: 16, extraOptionSets: [sampleLearnOptions('task', 3)] })) {
     test(check.name, check.run, 60_000);
   }
+});
+
+describe('duck-rally: eigene Aufgabenvorlagen und Lernstand (#1131)', () => {
+  const templates = { name: 'Brüche', kind: 'task' as const, items: [{ kind: 'task' as const, id: 'n-77', prompt: '{a}/{n} + {b}/{n}', variables: 'a: 1..9; b: 1..9; n: 3..12', solution: '(a+b)/n', conditions: 'a + b < n' }] };
+
+  it('Aufgaben kommen aus der Vorlage, die Sicht verrät die Vorlagen nicht, Bots lösen sie aus dem Text', () => {
+    const s = gameModule.setup(1, { lern: encodeLearnOption(templates) }, 'v');
+    expect(s.own).toBe('Brüche');
+    expect(s.baseProblems.every((p) => /^\d+\/\d+ \+ \d+\/\d+$/.test(p.prompt) && p.art === 'n-77')).toBe(true);
+    const view = gameModule.playerView(s, 0);
+    expect(view.templates).toBeUndefined();
+    const problem = view.racers[0]!.currentProblem!;
+    expect(problem.answer).toBeNull();
+    expect(isCorrectAnswer(s.racers[0]!.currentProblem!, solveAnswer(problem))).toBe(true);
+  });
+
+  it('meldet je Aufgabenart, ob sie ohne Fehler saß', () => {
+    let s = gameModule.setup(1, { lern: encodeLearnOption(templates) }, 'v');
+    const p = s.racers[0]!.currentProblem!;
+    s = gameModule.applyMove(s, 0, { type: 'answer', ...solveAnswer(p) }).state;
+    expect(learningReport(gameModule.playerView(s, 0), 0)).toEqual([{ row: 'n-77', sure: true }]);
+    s = gameModule.applyMove(s, 0, { type: 'answer', value: 999 }).state;
+    expect(learningReport(s, 0)).toEqual([{ row: 'n-77', sure: false }]);
+    // Ohne eigenen Stoff: die eingebauten Aufgabenarten.
+    let b = gameModule.setup(1, { topic: 'fractions' }, 'b');
+    b = gameModule.applyMove(b, 0, { type: 'answer', ...solveAnswer(b.racers[0]!.currentProblem!) }).state;
+    expect(learningReport(b, 0)).toEqual([{ row: 'guid:bub:mathe:art-brueche', sure: true }]);
+  });
+
+  it('ohne Vorlagen bleiben die Aufgaben dieselben wie vorher (gleicher Seed)', () => {
+    const s = gameModule.setup(2, { topic: 'mix' }, 'gleich');
+    expect(s.baseProblems.map((p) => p.prompt).slice(0, 3)).toEqual(gameModule.setup(2, { topic: 'mix' }, 'gleich').baseProblems.map((p) => p.prompt).slice(0, 3));
+  });
 });
