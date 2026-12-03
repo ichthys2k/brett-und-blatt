@@ -442,3 +442,28 @@
     opacity: 0.9;
   }
 }
+
+/* Auswahlfragen aus eigenem Stoff (#1139): Antworten untereinander, groß genug für den Finger. */
+.dr-quiz-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+.dr-quiz-grid-compact {
+  gap: 0.25rem;
+}
+.dr-quiz-btn {
+  min-height: 2.75rem;
+  justify-content: flex-start;
+  padding-inline: 0.75rem;
+  text-align: left;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.dr-quiz-nr {
+  display: inline-block;
+  min-width: 1.25rem;
+  opacity: 0.6;
+  font-weight: 900;
+}

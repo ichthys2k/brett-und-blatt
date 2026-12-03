@@ -1,7 +1,7 @@
-import { computeBotMove, isLegalMove } from '@brett-und-blatt/engine';
+import { computeBotMove, encodeLearnOption, isLegalMove, type TermItem } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it } from 'vitest';
-import { gameModule } from '../src';
+import { gameModule, learningReport, SCRABBLE_OWN_BONUS } from '../src';
 import { CENTER } from '../src/board';
 import { generatePlays } from '../src/movegen';
 import { checkPlay, type BoardCell, type PlacedTile, type ScrabbleMove, type ScrabbleState } from '../src/rules';
@@ -148,6 +148,34 @@ describe('Wortgitter – Regeln', () => {
     const withLetters = withRack(state, ['Q', 'X', 'A', 'E', 'I', 'N', 'R']);
     const move: ScrabbleMove = { type: 'play', tiles: word('QX', CENTER, CENTER - 1) };
     expect(gameModule.isLegal?.(withLetters, 0, move)).toBe(false);
+  });
+
+  it('nimmt eigenen Fachwortschatz als Zusatzwörterbuch (+5 Bonus), verbirgt ihn in playerView und meldet Lernstand', () => {
+    const items: TermItem[] = [
+      { kind: 'term', id: 'fach:1', term: 'QXZ', explanation: 'Kunst-Fachwort', taboo: [], hints: [] },
+      { kind: 'term', id: 'fach:2', term: 'ZYX', explanation: 'Zweites Fachwort', taboo: [], hints: [] },
+      { kind: 'term', id: 'fach:3', term: 'ÖLGA', explanation: 'Mit Umlaut', taboo: [], hints: [] },
+      { kind: 'term', id: 'fach:4', term: 'BÄR', explanation: 'Normalwort', taboo: [], hints: [] },
+      { kind: 'term', id: 'fach:5', term: 'KÄSE', explanation: 'Auch im Stoff', taboo: [], hints: [] },
+    ];
+    const lern = encodeLearnOption({ name: 'Fachbegriffe', kind: 'term', items });
+    let state = gameModule.setup(2, { unlistedWords: 'strict', lern }, 'own-scrabble');
+
+    expect(state.own).toBe('Fachbegriffe');
+    // Stoffwörterbuch ist nicht in playerView
+    expect(gameModule.playerView(state, 0).ownWords).toBeUndefined();
+
+    // Kunst-Fachwort QXZ ist selbst bei strict gültig und gibt +5 Bonus ohne Abstimmung
+    const baseCheck = checkPlay(state.board, word('QXZ', CENTER, CENTER - 1), 50, true);
+    expect(baseCheck.ok).toBe(true);
+    const withLetters = withRack(state, ['Q', 'X', 'Z', 'A', 'E', 'I', 'N']);
+    const move: ScrabbleMove = { type: 'play', tiles: word('QXZ', CENTER, CENTER - 1) };
+    expect(gameModule.isLegal?.(withLetters, 0, move)).toBe(true);
+
+    state = gameModule.applyMove(withLetters, 0, move).state;
+    expect(state.proposal).toBeNull();
+    expect(state.scores[0]).toBe((baseCheck.ok ? baseCheck.score : 0) + SCRABBLE_OWN_BONUS);
+    expect(learningReport(state, 0)).toEqual([{ row: 'fach:1', sure: true }]);
   });
 });
 

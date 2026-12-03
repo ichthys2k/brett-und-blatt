@@ -1,9 +1,10 @@
+import { encodeLearnOption, type PollItem } from '@brett-und-blatt/engine';
 import { gameContractChecks, sampleLearnOptions } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import { frequencyCsv, frequencyTable, gameModule, scoreMajority } from '../src';
 
 describe('majority: allgemeine Prüfungen', () => {
-  for (const check of gameContractChecks(gameModule, { randomGames: 8, extraOptionSets: [sampleLearnOptions('poll', 4)] })) test(check.name, check.run, 120_000);
+  for (const check of gameContractChecks(gameModule, { randomGames: 8, extraOptionSets: [sampleLearnOptions('poll', 6)] })) test(check.name, check.run, 120_000);
 });
 
 describe('majority: Regeln', () => {
@@ -29,6 +30,32 @@ describe('majority: Regeln', () => {
       expect(new Set(q!.options).size).toBe(q!.options.length);
     }
   });
+
+  it('spielt eigene Umfragen (poll) und verbirgt künftige Fragen in playerView', () => {
+    const items: PollItem[] = Array.from({ length: 5 }, (_, i) => ({
+      kind: 'poll',
+      id: `umfrage:${i + 1}`,
+      question: `Lieblingsfach ${i + 1}?`,
+      answers: ['Mathe', 'Deutsch', 'Kunst'],
+    }));
+    const lern = encodeLearnOption({ name: 'Klassenrat', kind: 'poll', items });
+    let s = gameModule.setup(3, { lern, count: '5' }, 'own-majority');
+
+    expect(s.questions).toHaveLength(5);
+    expect(items.map((i) => i.id)).toContain(s.questions[0]!.id);
+
+    // Künftige Fragen sind in playerView verborgen
+    const view0 = gameModule.playerView(s, 0);
+    expect(view0.questions[0]).not.toBeNull();
+    expect(view0.questions[1]).toBeNull();
+
+    // Alle antworten -> Runde löst auf
+    s = gameModule.applyMove(s, 0, { type: 'answer', answer: 0 }).state;
+    s = gameModule.applyMove(s, 1, { type: 'answer', answer: 0 }).state;
+    s = gameModule.applyMove(s, 2, { type: 'answer', answer: 1 }).state;
+    expect(s.phase).toBe('reveal');
+    expect(s.gained[0]).toBeGreaterThan(s.gained[2]!);
+  });
 });
 
 describe('majority: Klassendaten (#1133)', () => {
@@ -52,8 +79,8 @@ describe('majority: Klassendaten (#1133)', () => {
   });
 
   it('nimmt eigene Umfragen statt der Pakete', () => {
-    const s = gameModule.setup(3, sampleLearnOptions('poll', 4, { count: '10' }), 'u');
-    expect(s.questions).toHaveLength(4);
+    const s = gameModule.setup(3, sampleLearnOptions('poll', 6, { count: '10' }), 'u');
+    expect(s.questions).toHaveLength(6);
     expect(s.questions.every((x) => x!.options.length >= 2)).toBe(true);
   });
 });

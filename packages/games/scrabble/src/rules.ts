@@ -1,6 +1,10 @@
 import {
+  Rng,
   castBallot,
+  decodeLearnOption,
   isValidBallot,
+  learnOptionSpec,
+  learnWords,
   openVote,
   pendingVoters,
   voteComplete,
@@ -8,19 +12,43 @@ import {
   voteWinner,
   type Actor,
   type GameEvent,
+  type LearnItem,
   type MoveResult,
   type Options,
   type Result,
+  type RngState,
   type SeatId,
   type VoteBox,
 } from '@brett-und-blatt/engine';
-import { Rng, type RngState } from '@brett-und-blatt/engine';
 import { BOARD_SIZE, CENTER, squareTypeAt } from './board';
 import { isValidWord } from './dict';
 import { createBag, LETTER_VALUES, type Letter, type Tile } from './letters';
 import { generatePlays } from './movegen';
 
 export type { Letter, Tile } from './letters';
+
+export const SCRABBLE_LEARN_MIN = 5;
+export const SCRABBLE_LEARN_KINDS = ['term', 'cloze', 'pair'] as const;
+export const SCRABBLE_OWN_BONUS = 5;
+export const learnOption = learnOptionSpec(SCRABBLE_LEARN_KINDS, SCRABBLE_LEARN_MIN);
+
+/** Normalisiert ein Stoffwort auf den Wortgitter-Satz (A–Z, Ä, Ö, Ü; ß → SS; 2–15 Zeichen). */
+function normalizeScrabbleWord(raw: string): string | null {
+  const norm = raw.trim().replace(/ß/g, 'SS').replace(/ẞ/g, 'SS').toUpperCase();
+  if (norm.length < 2 || norm.length > BOARD_SIZE) return null;
+  return /^[A-ZÄÖÜ]+$/.test(norm) ? norm : null;
+}
+
+/** Fachwortschatz aus eigenem Lernstoff: Wort (Großbuchstaben) → Karteikarten-ID. */
+export function scrabbleWordsFromLearn(items: readonly LearnItem[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const entry of learnWords(items)) {
+    const norm = normalizeScrabbleWord(entry.word);
+    if (!norm || norm in out) continue;
+    out[norm] = entry.id.split('#')[0] ?? entry.id;
+  }
+  return out;
+}
 
 /** Ein liegender Stein. Joker tragen den gewählten Buchstaben und zählen 0 Punkte. */
 export interface BoardCell {
@@ -40,7 +68,7 @@ export interface LastMove {
   seat: number;
   kind: 'play' | 'exchange' | 'pass' | 'rejected';
   cells: number[];
-  words: { word: string; score: number }[];
+  words: { word: string; score: number; own?: boolean }[];
   score: number;
   count: number;
 }
@@ -72,6 +100,10 @@ export interface ScrabbleState {
   lastMove: LastMove | null;
   /** Endstand nach Verrechnung der Reststeine, sobald die Partie vorbei ist. */
   final: number[] | null;
+  /** Eigener Lernstoff (#1138): Name, geheimes Fachwörterbuch (Wort → Karteikarte) und Lernstand. */
+  own?: string;
+  ownWords?: Record<string, string>;
+  learned?: { row: string; seat: SeatId; sure: boolean }[];
 }
 
 export type ScrabbleMove =
@@ -92,6 +124,12 @@ export function setup(seats: number, options: Options, seed: string): ScrabbleSt
   const bag: Tile[] = rng.shuffle(createBag());
   const rackSize = Number(options.rackSize ?? 7) === 8 ? 8 : 7;
   const racks = Array.from({ length: seats }, () => bag.splice(bag.length - rackSize, rackSize));
+  const decoded = decodeLearnOption(options.lern, SCRABBLE_LEARN_MIN);
+  const ownWords =
+    decoded && (SCRABBLE_LEARN_KINDS as readonly string[]).includes(decoded.kind)
+      ? scrabbleWordsFromLearn(decoded.items)
+      : null;
+  const hasOwn = ownWords !== null && Object.keys(ownWords).length > 0;
   return {
     seats,
     board: Array(BOARD_SIZE * BOARD_SIZE).fill(null),
@@ -108,7 +146,13 @@ export function setup(seats: number, options: Options, seed: string): ScrabbleSt
     proposal: null,
     lastMove: null,
     final: null,
+    ...(hasOwn && decoded && ownWords ? { own: decoded.name, ownWords, learned: [] } : {}),
   };
+}
+
+/** Für den Karteikasten (#1138): jedes gelegte Stoffwort dieses Platzes als sicher gemeldet. */
+export function learningReport(state: ScrabbleState, seat: SeatId): { row: string; sure: boolean }[] {
+  return (state.learned ?? []).filter((l) => l.seat === seat).map((l) => ({ row: l.row, sure: l.sure }));
 }
 
 export function currentPlayers(state: ScrabbleState): Actor[] {
@@ -121,18 +165,19 @@ export function currentPlayers(state: ScrabbleState): Actor[] {
 // ---------------------------------------------------------------------------
 
 export type PlayCheck =
-  | { ok: true; words: { word: string; score: number; cells: number[] }[]; score: number; bingo: boolean; unknownWords: string[] }
+  | { ok: true; words: { word: string; score: number; cells: number[]; own?: boolean }[]; score: number; bingo: boolean; unknownWords: string[] }
   | { ok: false; reason: string };
 
 /**
  * Prüft eine Legung auf dem Brett (ohne Bänkchen): eine Linie, lückenlos, angelegt bzw. über
- * die Mitte, alle entstandenen Wörter im Wörterbuch. Liefert Wörter und Punkte.
+ * die Mitte, alle entstandenen Wörter im Wörterbuch (oder im eigenen Fachwortschatz). Liefert Wörter und Punkte.
  */
 export function checkPlay(
   board: readonly (BoardCell | null)[],
   tiles: readonly PlacedTile[],
   bingoBonus = 50,
   allowUnlistedWords = false,
+  ownWords?: Readonly<Record<string, string>>,
 ): PlayCheck {
   if (tiles.length === 0) return { ok: false, reason: 'Lege mindestens einen Stein.' };
   const placed = new Map<number, PlacedTile>();
@@ -213,7 +258,7 @@ export function checkPlay(
     return { word, score: sum * mult, cells };
   };
 
-  const words: { word: string; score: number; cells: number[] }[] = [];
+  const words: { word: string; score: number; cells: number[]; own?: boolean }[] = [];
   const first = tiles[0]!;
   const directions: [number, number][] = tiles.length > 1 ? [horizontal ? [0, 1] : [1, 0]] : [[0, 1], [1, 0]];
   for (const [dr, dc] of directions) {
@@ -228,7 +273,13 @@ export function checkPlay(
     }
   }
   if (words.length === 0) return { ok: false, reason: 'Es entsteht kein Wort.' };
-  const unknownWords = [...new Set(words.filter((w) => !isValidWord(w.word)).map((w) => w.word))];
+  for (const w of words) {
+    if (ownWords && w.word in ownWords) {
+      w.own = true;
+      w.score += SCRABBLE_OWN_BONUS;
+    }
+  }
+  const unknownWords = [...new Set(words.filter((w) => !w.own && !isValidWord(w.word)).map((w) => w.word))];
   if (unknownWords.length > 0 && !allowUnlistedWords) {
     return { ok: false, reason: `„${unknownWords[0]}“ steht nicht im Wörterbuch.` };
   }
@@ -292,7 +343,7 @@ export function isLegal(state: ScrabbleState, actor: Actor, move: ScrabbleMove):
       return (
         Array.isArray(move.tiles) &&
         takeFromRack(rack, move.tiles.map(rackTile)) !== null &&
-        checkPlay(state.board, move.tiles, state.bingoBonus, state.allowUnlistedWords && state.seats > 1).ok
+        checkPlay(state.board, move.tiles, state.bingoBonus, state.allowUnlistedWords && state.seats > 1, state.ownWords).ok
       );
     default:
       return false;
@@ -328,7 +379,7 @@ function applyTurn(state: ScrabbleState, seat: SeatId, move: Exclude<ScrabbleMov
     next.lastMove = { seat, kind: 'exchange', cells: [], words: [], score: 0, count: move.tiles.length };
     events.push({ type: 'exchanged', seat, count: move.tiles.length });
   } else {
-    const check = checkPlay(state.board, move.tiles, state.bingoBonus, state.allowUnlistedWords && state.seats > 1);
+    const check = checkPlay(state.board, move.tiles, state.bingoBonus, state.allowUnlistedWords && state.seats > 1, state.ownWords);
     if (!check.ok) throw new Error(check.reason);
     const board = [...state.board];
     for (const t of move.tiles) board[idx(t.row, t.col)] = { letter: t.letter, blank: !!t.blank, by: seat };
@@ -344,10 +395,16 @@ function applyTurn(state: ScrabbleState, seat: SeatId, move: Exclude<ScrabbleMov
       seat,
       kind: 'play',
       cells: move.tiles.map((t) => idx(t.row, t.col)),
-      words: check.words.map(({ word, score }) => ({ word, score })),
+      words: check.words.map(({ word, score, own }) => (own ? { word, score, own } : { word, score })),
       score: check.score,
       count: move.tiles.length,
     };
+    if (state.ownWords && state.learned) {
+      const ownHits = check.words
+        .filter((w) => w.own && state.ownWords![w.word])
+        .map((w) => ({ row: state.ownWords![w.word]!, seat, sure: true }));
+      if (ownHits.length > 0) next.learned = [...state.learned, ...ownHits];
+    }
     events.push({ type: 'played', seat, words: check.words.map((w) => w.word), score: check.score, bingo: check.bingo });
   }
 
@@ -400,7 +457,7 @@ export function applyMove(state: ScrabbleState, actor: Actor, move: ScrabbleMove
   }
 
   if (move.type === 'play') {
-    const check = checkPlay(state.board, move.tiles, state.bingoBonus, state.allowUnlistedWords && state.seats > 1);
+    const check = checkPlay(state.board, move.tiles, state.bingoBonus, state.allowUnlistedWords && state.seats > 1, state.ownWords);
     if (!check.ok) throw new Error(check.reason);
     if (check.unknownWords.length > 0) {
       const voters = Array.from({ length: state.seats }, (_, seat) => seat).filter((seat) => seat !== actor);
@@ -434,10 +491,11 @@ export function evaluate(state: ScrabbleState, seat: SeatId): number {
   return (scores[seat]! - Math.max(...others)) / 100;
 }
 
-/** Fremde Bänkchen und der Beutel bleiben verdeckt, ebenso der Zufallszustand. */
+/** Fremde Bänkchen, der Beutel, der Zufallszustand und der eigene Fachwortschatz bleiben verdeckt. */
 export function playerView(state: ScrabbleState, seat: SeatId | 'spectator'): ScrabbleState {
+  const { ownWords: _o, ...publicState } = state;
   return {
-    ...state,
+    ...publicState,
     racks: state.racks.map((rack, s) => (s === seat || state.final ? rack : rack.map(() => null))),
     bag: state.bag.map(() => null),
     rng: [0, 0, 0, 0],

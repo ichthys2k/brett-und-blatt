@@ -51,6 +51,37 @@ export function shared(order: Order, a: number, b: number): number {
   return cards[a]!.find((s) => other.has(s)) ?? -1;
 }
 
+// ── Lernstoff (#1139) ────────────────────────────────────────────────────────
+
+/** So viele Paare braucht der Lernstoff mindestens: die kleine Karte hat 13 Symbole, jedes ist ein Paar. */
+export const LEARN_MIN = deckSize(3);
+
+/**
+ * Die Kartengröße für `count` Paare: die gewünschte Ordnung, soweit genug Paare da sind, sonst die nächstkleinere; null bei zu
+ * wenigen Paaren.
+ */
+export function orderForPairs(requested: Order, count: number): Order | null {
+  const fitting = ORDERS.filter((o) => o <= requested && deckSize(o) <= count);
+  return fitting.length ? fitting[fitting.length - 1]! : null;
+}
+
+const faceCache = new Map<Order, Map<number, number[]>>();
+
+/**
+ * Welche Seite eines Paares (0 = A, 1 = B) das Symbol auf der Karte zeigt. Auf den Karten durch ein Symbol wechseln sich die
+ * Seiten ab; je zwei Karten haben das gemeinsame Paar also meist, aber nicht immer, auf verschiedenen Seiten (mehr als zwei Karten
+ * teilen sich ein Symbol).
+ */
+export function faceOf(order: Order, card: number, symbol: number): 0 | 1 {
+  let bySymbol = faceCache.get(order);
+  if (!bySymbol) {
+    bySymbol = new Map();
+    buildCards(order).forEach((symbols, c) => symbols.forEach((s) => bySymbol!.set(s, [...(bySymbol!.get(s) ?? []), c])));
+    faceCache.set(order, bySymbol);
+  }
+  return ((bySymbol.get(symbol)?.indexOf(card) ?? 0) % 2) as 0 | 1;
+}
+
 // ── Symbolpakete ─────────────────────────────────────────────────────────────
 
 export type SymbolSet = 'emoji' | 'animals' | 'bible' | 'math' | 'fractions';

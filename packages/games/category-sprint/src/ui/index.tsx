@@ -3,9 +3,18 @@
  * Abstimmung und eine Tafelansicht für Zuschauer (Beamer im Klassenzimmer).
  */
 import { initialLetter, type SeatId } from '@brett-und-blatt/engine';
-import { WordInput, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { LearnPicker, WordInput, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
-import { currentLetter, type AnswerStatus, type RoundSummary, type SprintMove, type SprintState } from '../rules';
+import {
+  SPRINT_LEARN_KINDS,
+  SPRINT_LEARN_MIN,
+  currentLetter,
+  learningReport,
+  type AnswerStatus,
+  type RoundSummary,
+  type SprintMove,
+  type SprintState,
+} from '../rules';
 import './styles.css';
 
 const COLORS = ['#2563eb', '#dc2626', '#16a34a', '#d97706', '#7c3aed', '#0891b2', '#db2777', '#4d7c0f', '#9333ea', '#ea580c'];
@@ -255,6 +264,11 @@ function Board({ view, viewer, legalMoves, onMove, seatNames }: BoardProps<Sprin
 
 export const gameUi: GameUi<SprintState, SprintMove> = {
   Board,
+  // Eigener Lernstoff (#1138): Kategorien und Bonuswörter aus dem Stapel, Meldung an den Karteikasten.
+  SetupExtra: ({ options, setOption }) => (
+    <LearnPicker options={options} setOption={setOption} kind={SPRINT_LEARN_KINDS} min={SPRINT_LEARN_MIN} />
+  ),
+  learning: { report: learningReport },
   SeatSymbol,
   seatLabel: (seat) => `Bogen ${seat + 1}`,
   seatDetail: (view, seat) => (view.phase === 'write' ? (view.finished[seat] ? 'abgegeben' : `${view.filled[seat]}/${view.categoryIds.length}`) : null),
