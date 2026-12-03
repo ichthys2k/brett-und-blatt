@@ -1,4 +1,5 @@
 import type { BotDefinition, BotLevel } from '@brett-und-blatt/engine';
+import { ladderQuestionById } from './questions';
 import { LIFELINE_ORDER, fallbackPrize, prizeBefore, solutionOf, type LadderMove, type LadderState } from './rules';
 
 /** Wie oft die Schatzsucherin die Antwort je Klasse (1–5) sicher weiß. */
@@ -26,6 +27,11 @@ export const ladderBot: BotDefinition<LadderState, LadderMove> = {
     const moves = ctx.module.legalMoves(view, ctx.seat);
     const visible = [0, 1, 2, 3].filter((index) => !view.removed.includes(index));
     const answer = (option: number): LadderMove => ({ type: 'answer', option });
+    // Antwort tippen (#1129): Sie kennt nur Katalogfragen; sonst tippt sie ins Blaue.
+    if (view.typed) {
+      const raw = ladderQuestionById(view.question.id);
+      return { type: 'typed', text: raw && rng.chance(KNOWS[ctx.level][view.question.level - 1]!) ? raw.options[0] : '?' };
+    }
 
     if (view.advice && view.advice.confidence >= 60 && visible.includes(view.advice.option)) return answer(view.advice.option);
     if (view.audience) {

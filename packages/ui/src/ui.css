@@ -2616,3 +2616,48 @@ body:has(.bub-dragging) .bub-inspect-float {
 .bub-quiz-wrong {
   background: color-mix(in srgb, #c62828 15%, var(--color-surface));
 }
+
+/* Antwort tippen (#1129) */
+.bub-typed {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  align-items: stretch;
+}
+.bub-typed-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+.bub-typed-input {
+  min-height: 44px;
+  padding: 0.3rem 0.6rem;
+  border: 2px solid var(--color-line);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 1.3rem;
+  font-weight: 600;
+  text-align: center;
+}
+.bub-typed-keys {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(44px, 1fr));
+  gap: 0.3rem;
+  max-width: 20rem;
+  align-self: center;
+  width: 100%;
+}
+.bub-typed-key {
+  min-height: 44px;
+  justify-content: center;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.bub-typed-send {
+  align-self: center;
+  min-width: 10rem;
+}

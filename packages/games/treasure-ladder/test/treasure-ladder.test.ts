@@ -325,7 +325,7 @@ describe('Paket „Allgemeinwissen“ und Klassenstufe (#1092)', () => {
 });
 
 for (const check of gameContractChecks(gameModule, {
-  extraOptionSets: [{ pack: 'kompendium', klasse: '3' }, { pack: 'kompendium', variant: 'risk' }, sampleLearnOptions('choice', 24)],
+  extraOptionSets: [{ pack: 'kompendium', klasse: '3' }, { pack: 'kompendium', variant: 'risk' }, sampleLearnOptions('choice', 24), { antworten: 'tippen' }, sampleLearnOptions('choice', 24, { antworten: 'tippen' })],
 }))
   it(check.name, check.run);
 

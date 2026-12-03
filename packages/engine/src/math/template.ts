@@ -6,7 +6,8 @@
  * - Variablen: je Zeile (oder durch „;“ getrennt) `a: 1..9`, `x: -5..5`, `d: 0,1..0,9 schritt 0,1`, `p: 10|20|25|50` (Auswahl) oder
  *   `s = a + b` (berechnet, darf frühere Variablen nutzen).
  * - Lösung: Ausdruck, z. B. `(a+b)/n`.
- * - Format: bruch, gemischt, dezimal, prozent oder leer (ganze Zahl bzw. gekürzter Bruch).
+ * - Format: bruch, gemischt, dezimal, prozent oder leer (ganze Zahl bzw. gekürzter Bruch); mit „!“ (z. B. „bruch!“) müssen getippte
+ *   Antworten genau so geschrieben sein, sonst zählt jede gleichwertige Schreibweise (#1129).
  * - Bedingungen: je Zeile ein Vergleich, z. B. `a + b < n` oder `ggT(a; n) = 1`.
  * - Fehler (#1128): je Zeile `kennung = Ausdruck`, z. B. `nenner-addiert = (a+b)/(2*n)` (Katalog in `errors.ts`).
  * Funktionen in Ausdrücken: ggT, kgV, min, max, abs, ganz (Werte mit „;“ oder „, “ trennen).
@@ -42,6 +43,8 @@ export interface CompiledTemplate {
   vars: VarSpec[];
   solution: Expr;
   format: NumberFormat;
+  /** Format mit „!“ (z. B. „bruch!“): getippte Antworten müssen so geschrieben sein (#1129). */
+  strict: boolean;
   conditions: Condition[];
   placeholders: Placeholder[];
   /** Fehlerregeln (#1128): typische Fehler als Ausdrücke. */
@@ -56,6 +59,7 @@ export interface TaskInstance {
   /** Die Lösung im Format der Vorlage, z. B. „5/7“, „0,75“, „75 %“. */
   answer: string;
   format: NumberFormat;
+  strict: boolean;
   /** Belegung der Variablen (für Fehlerregeln, #1128). */
   scope: Record<string, Rational>;
 }
@@ -147,7 +151,9 @@ export function compileTemplate(source: TaskTemplateSource): CompiledTemplate {
   if (!source.prompt.trim()) throw new MathError('Vorlage fehlt');
   const errors = parseErrorRules(splitStatements(source.errors ?? ''));
   for (const rule of errors) known(rule.expr, `Fehlerregel ${rule.id}`);
-  return { source, vars, solution, format: parseFormat(source.format, 'Format'), conditions, placeholders, errors };
+  const formatText = (source.format ?? '').trim();
+  const strict = formatText.endsWith('!');
+  return { source, vars, solution, format: parseFormat(formatText.replace(/!$/, ''), 'Format'), strict, conditions, placeholders, errors };
 }
 
 function sampleVar(v: VarSpec, rng: Rng, scope: Record<string, Rational>): Rational {
@@ -178,7 +184,7 @@ export function instantiate(template: CompiledTemplate, rng: Rng, tries = 200): 
         last = p.end;
       }
       prompt += template.source.prompt.slice(last);
-      return { prompt: prompt.trim(), value, answer: formatRational(value, template.format), format: template.format, scope };
+      return { prompt: prompt.trim(), value, answer: formatRational(value, template.format), format: template.format, strict: template.strict, scope };
     } catch (e) {
       if (!(e instanceof MathError)) throw e;
     }

@@ -82,6 +82,8 @@ export interface ChoiceItem extends LearnBase {
    * Spiele melden damit, welcher typische Fehler gewählt wurde.
    */
   traps?: string[];
+  /** Getippte Antworten müssen wie die Lösung geschrieben sein (z. B. vollständig gekürzt), sonst zählt jede gleichwertige (#1129). */
+  strict?: boolean;
 }
 
 export interface ClozeGap {
@@ -690,7 +692,7 @@ function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): C
         const traps = rng.shuffle(trapAnswers(compiled, task)).slice(0, wrongCount);
         const near = nearbyAnswers(task.value, task.format, rng, wrongCount + traps.length).filter((w) => !traps.some((t) => t.text === w));
         const wrong = [...traps.map((t) => t.text), ...near].slice(0, wrongCount);
-        drafts.push({ ...base, kind: 'choice', question: task.prompt, correct: task.answer, wrong, ...(traps.length ? { traps: wrong.map((_, i) => traps[i]?.rule ?? '-') } : {}), ...(item.info ? { info: item.info } : {}) });
+        drafts.push({ ...base, kind: 'choice', question: task.prompt, correct: task.answer, wrong, ...(traps.length ? { traps: wrong.map((_, i) => traps[i]?.rule ?? '-') } : {}), ...(task.strict ? { strict: true } : {}), ...(item.info ? { info: item.info } : {}) });
       }
     } else if (item.kind === 'estimate') drafts.push({ ...baseOf(item), kind: 'choice', question: item.question, correct: withUnit(item.value, item.unit), wrong: nearbyNumbers(item.value, rng, wrongCount).map((n) => (item.unit ? `${n} ${item.unit}` : n)), ...(item.info ? { info: item.info } : {}) });
     else if (item.kind === 'event' && item.year !== undefined) drafts.push({ ...baseOf(item), kind: 'choice', question: `Wann war das: ${item.event}?`, correct: fmtNumber(item.year), wrong: nearbyNumbers(item.year, rng, wrongCount, true), ...(item.info ? { info: item.info } : {}) });
@@ -836,7 +838,7 @@ export const LEARN_NAME_MAX = 60;
 /** Felder je Lernart in der Reihenfolge, in der sie in der Option stehen (nach der Kennung). */
 const OPTION_FIELDS = {
   pair: ['a', 'b', 'level', 'category'],
-  choice: ['question', 'correct', 'wrong', 'info', 'source', 'image', 'level', 'difficulty', 'category', 'traps'],
+  choice: ['question', 'correct', 'wrong', 'info', 'source', 'image', 'level', 'difficulty', 'category', 'traps', 'strict'],
   cloze: ['text', 'info', 'level', 'category', 'title', 'source'],
   estimate: ['question', 'value', 'unit', 'min', 'max', 'info', 'source', 'level', 'category'],
   event: ['event', 'year', 'rank', 'series', 'info', 'source', 'level', 'category'],
@@ -846,7 +848,7 @@ const OPTION_FIELDS = {
   task: ['prompt', 'variables', 'solution', 'format', 'conditions', 'errors', 'info', 'level', 'category'],
 } as const satisfies Record<LearnKind, readonly string[]>;
 
-const NUMBER_FIELDS = new Set(['value', 'min', 'max', 'year', 'rank', 'level', 'difficulty']);
+const NUMBER_FIELDS = new Set(['value', 'min', 'max', 'year', 'rank', 'level', 'difficulty', 'strict']);
 const LIST_FIELDS = new Set(['wrong', 'taboo', 'hints', 'answers', 'aliases', 'traps']);
 
 export interface LearnOptionValue<K extends LearnKind = LearnKind> {
@@ -860,6 +862,7 @@ function encodeEntry(item: LearnItem): unknown[] {
   const values = OPTION_FIELDS[item.kind].map((f) => {
     const v = (item as unknown as Record<string, unknown>)[f];
     if (f === 'values') return (v as ProfileValue[]).map((p) => [p.label, p.value, p.unit, p.higherWins ? 1 : 0]);
+    if (f === 'strict') return v ? 1 : null;
     return v === undefined ? null : v;
   });
   while (values.length && values[values.length - 1] === null) values.pop();
@@ -943,6 +946,8 @@ function decodeEntry(kind: LearnKind, entry: unknown): LearnItem | null {
     if (out.question === undefined && out.image === undefined) return null;
     out.question ??= '';
     out.wrong ??= [];
+    if (out.strict !== undefined) out.strict = out.strict === 1;
+    if (out.strict === false) delete out.strict;
     // Fehlerregeln nur, wenn sie zu den Falschantworten passen (#1128).
     if (out.traps !== undefined && (!Array.isArray(out.traps) || out.traps.length !== (out.wrong as string[]).length || (out.traps as string[]).some((t) => !/^(-|[a-z0-9äöüß][a-z0-9äöüß-]{0,40})$/.test(t)))) delete out.traps;
   }

@@ -151,3 +151,54 @@ export function formatRational(a: Rational, format: NumberFormat = 'auto'): stri
       return minus(a.d === 1 ? String(a.n) : `${a.n}/${a.d}`);
   }
 }
+
+// ---------------------------------------------------------------- Getippte Antworten (#1129)
+
+/** In welcher Form eine Zahl geschrieben ist. */
+export function writtenForm(input: string): 'ganz' | 'bruch' | 'gemischt' | 'dezimal' | 'prozent' | null {
+  const t = input.replace(MINUS, '-').replace(/[  ]/g, ' ').trim();
+  if (/%$/.test(t)) return 'prozent';
+  if (/^[-+]?\d+\s+\d+\s*\/\s*\d+$/.test(t)) return 'gemischt';
+  if (/\//.test(t)) return 'bruch';
+  if (/[.,]/.test(t)) return 'dezimal';
+  return /^[-+]?\d+$/.test(t.replace(/\s/g, '')) ? 'ganz' : null;
+}
+
+const plainText = (s: string): string =>
+  s
+    .replace(MINUS, '-')
+    .replace(/[  ]+/g, ' ')
+    .trim()
+    .toLocaleLowerCase('de-DE');
+
+/**
+ * Stimmt eine getippte Antwort? Zahlen zählen, wenn sie gleich viel wert sind (0,75 = 3/4 = 6/8 = 75 %). Mit `strict` muss die Antwort
+ * zusätzlich so geschrieben sein wie die Lösung: Bruch vollständig gekürzt, gemischte Zahl als gemischte Zahl, Dezimalzahl als
+ * Dezimalzahl, Prozent als Prozent. Nicht endende Dezimalzahlen („≈ 0,667“) zählen, wenn sie auf die gezeigten Stellen stimmen.
+ * Alles andere vergleicht den Text ohne Groß- und Kleinschreibung und doppelte Leerzeichen.
+ */
+export function checkTypedAnswer(input: string, correct: string, strict = false): boolean {
+  if (!input.trim()) return false;
+  const approx = /^≈\s*/.test(correct.trim());
+  const want = parseRational(correct.replace(/^≈\s*/, '').replace(/\s*%$/, '') + (/%\s*$/.test(correct) ? ' %' : ''));
+  const got = parseRational(input);
+  if (want && got) {
+    if (approx) {
+      const digits = (correct.split(/[.,]/)[1] ?? '').replace(/\D/g, '').length;
+      const f = 10 ** digits;
+      return Math.round(toNumber(got) * f) === Math.round(toNumber(want) * f) && (!strict || writtenForm(input) === 'dezimal');
+    }
+    if (!eq(want, got)) return false;
+    if (!strict) return true;
+    const form = writtenForm(correct);
+    const mine = writtenForm(input);
+    if (form === 'bruch') {
+      // vollständig gekürzt: „6/8“ zählt nicht, „3/4“ schon
+      const m = /^\s*[-+−]?\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(input.replace(MINUS, '-'));
+      return mine === 'bruch' && !!m && gcd(Number(m[1]), Number(m[2])) === 1;
+    }
+    if (form === 'ganz') return mine === 'ganz';
+    return mine === form;
+  }
+  return plainText(input) === plainText(correct);
+}

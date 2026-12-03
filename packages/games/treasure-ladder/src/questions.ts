@@ -36,6 +36,8 @@ export interface LadderQuestion {
   category: string;
   /** Eigener Stoff (#1128): Fehlerregel je Antwort wie `options` („-“ für keine); nur im Spielstand. */
   traps?: readonly string[];
+  /** Getippte Antworten müssen wie die Lösung geschrieben sein (#1129). */
+  strict?: boolean;
 }
 
 export const PACKS = [
@@ -74,6 +76,7 @@ export function ladderQuestionsFromLearn(items: readonly ChoiceItem[]): LadderQu
       ...(item.source ? { link: item.source } : {}),
       category: item.category ?? 'Eigener Stoff',
       ...(item.traps?.some((t) => t !== '-') ? { traps: ['-', ...item.traps.slice(0, 3)] } : {}),
+      ...(item.strict ? { strict: true } : {}),
     };
   });
 }

@@ -213,3 +213,42 @@ describe('Aufgabenvorlage in der Lernschicht (#1127)', () => {
     expect(renderCardSide(col, note, 0, 'answer').html).toContain('5/7');
   });
 });
+
+describe('Getippte Antworten (#1129)', () => {
+  it('zählen gleichwertige Schreibweisen', async () => {
+    const { checkTypedAnswer } = await import('../src');
+    expect(checkTypedAnswer('0,75', '3/4')).toBe(true);
+    expect(checkTypedAnswer('6/8', '3/4')).toBe(true);
+    expect(checkTypedAnswer('75 %', '3/4')).toBe(true);
+    expect(checkTypedAnswer('75%', '0,75')).toBe(true);
+    expect(checkTypedAnswer('1 1/2', '3/2')).toBe(true);
+    expect(checkTypedAnswer('-2', '−2')).toBe(true);
+    expect(checkTypedAnswer('0,7', '3/4')).toBe(false);
+    expect(checkTypedAnswer('', '3/4')).toBe(false);
+    expect(checkTypedAnswer('0,667', '≈ 0,667')).toBe(true);
+    expect(checkTypedAnswer('2/3', '≈ 0,667')).toBe(true);
+    expect(checkTypedAnswer('0,7', '≈ 0,667')).toBe(false);
+    expect(checkTypedAnswer('  Paris ', 'paris')).toBe(true);
+  });
+
+  it('mit strict nur in der Form der Lösung', async () => {
+    const { checkTypedAnswer } = await import('../src');
+    expect(checkTypedAnswer('3/4', '3/4', true)).toBe(true);
+    expect(checkTypedAnswer('6/8', '3/4', true)).toBe(false);
+    expect(checkTypedAnswer('0,75', '3/4', true)).toBe(false);
+    expect(checkTypedAnswer('1 1/2', '1 1/2', true)).toBe(true);
+    expect(checkTypedAnswer('3/2', '1 1/2', true)).toBe(false);
+    expect(checkTypedAnswer('0,5', '0,5', true)).toBe(true);
+    expect(checkTypedAnswer('1/2', '0,5', true)).toBe(false);
+    expect(checkTypedAnswer('4', '4', true)).toBe(true);
+    expect(checkTypedAnswer('8/2', '4', true)).toBe(false);
+  });
+
+  it('Vorlagen mit „!“ im Format verlangen die Form, auch über die Option lern', async () => {
+    const { decodeLearnOption } = await import('../src');
+    const task: TaskItem = { kind: 'task', id: 'n-9', prompt: '{a}/{b}', variables: 'a: 2..8 schritt 2; b: 10|12', solution: 'a/b', format: 'bruch!' };
+    const [c] = deriveItems([task], 'choice', rng());
+    expect(c!.strict).toBe(true);
+    expect((decodeLearnOption(encodeLearnOption({ name: 'B', kind: 'choice', items: [c!] }))!.items[0] as { strict?: boolean }).strict).toBe(true);
+  });
+});

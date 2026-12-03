@@ -2,7 +2,7 @@ import { LADDER_LEARN_MIN } from '../questions';
 import { learningReport } from '../rules';
 import { useState, type CSSProperties } from 'react';
 import { askConfirm, useInspect, useInspectProps, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
-import { LearnPicker } from '@brett-und-blatt/ui';
+import { LearnPicker, TypedAnswer } from '@brett-und-blatt/ui';
 import {
   LIFELINE_NAMES,
   LIFELINE_ORDER,
@@ -219,6 +219,9 @@ function Board({ view, legalMoves, onMove }: BoardProps<LadderState, LadderMove>
           </div>
         )}
 
+        {view.typed && !revealed ? (
+          <TypedAnswer disabled={!canMove({ type: 'typed', text: '?' })} onSubmit={(text) => onMove({ type: 'typed', text })} />
+        ) : (
         <div className="sl-options" role="group" aria-label="Antworten">
           {q.options.map((text, index) => {
             const removed = view.removed.includes(index);
@@ -244,6 +247,7 @@ function Board({ view, legalMoves, onMove }: BoardProps<LadderState, LadderMove>
             );
           })}
         </div>
+        )}
 
         {(view.audience || view.advice) && (
           <div className="sl-help">
@@ -269,6 +273,7 @@ function Board({ view, legalMoves, onMove }: BoardProps<LadderState, LadderMove>
                   ? 'Richtig! ✅'
                   : `Leider falsch ❌ – richtig ist ${OPTION_LETTERS[q.correct]}.`}
             </h3>
+            {view.typedText && <p className="sl-info">Deine Antwort: „{view.typedText}“</p>}
             {q.info && <p className="sl-info">{q.info}</p>}
             <div className="sl-reveal-actions">
               {q.link ? (

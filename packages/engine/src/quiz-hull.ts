@@ -1,4 +1,5 @@
 import { decodeLearnOption, learnOptionSpec, type ChoiceItem } from './anki/learnItems';
+import { checkTypedAnswer } from './math/rational';
 import { isLegalMove } from './module-helpers';
 import { Rng, type RngState } from './random';
 import type { Actor, BotDefinition, BotLevel, GameEvent, GameInfo, GameModule, MoveResult, Options, SeatId } from './types';
@@ -29,6 +30,8 @@ export interface QuizQuestion {
   info?: string;
   /** Fehlerregel je Antwort (#1128), „-“ für keine; in der Sicht nie (verriete die falschen Antworten). */
   traps?: string[];
+  /** Getippte Antwort muss wie die Lösung geschrieben sein (#1129). */
+  strict?: boolean;
 }
 
 export interface QuizLast {
@@ -54,6 +57,8 @@ export interface QuizPart {
   last: QuizLast | null;
   /** Für den Karteikasten: je beantwortete Frage, wer und ob richtig. */
   results: { row: string; seat: SeatId; right: boolean; trap?: string }[];
+  /** Antworten tippen statt wählen (#1129, Option `antworten`); dann zeigt die Sicht die Antworten der offenen Frage nicht. */
+  typed?: boolean;
   rng: RngState;
 }
 
@@ -67,7 +72,27 @@ export interface QuizView<V> {
   quiz: QuizPart;
 }
 
-export type QuizMove<M> = { type: 'play'; move: M } | { type: 'quizAnswer'; option: number } | { type: 'quizBot'; level: BotLevel };
+export type QuizMove<M> = { type: 'play'; move: M } | { type: 'quizAnswer'; option: number } | { type: 'quizTyped'; text: string } | { type: 'quizBot'; level: BotLevel };
+
+/** Höchstlänge einer getippten Antwort (#1129). */
+export const QUIZ_TYPED_MAX = 40;
+
+/** Die Option „Antworten“ (#1129): wählen oder tippen. */
+export const ANSWER_MODE_OPTION = {
+  id: 'antworten',
+  label: 'Antworten',
+  description: 'Tippen: Die Antwort wird eingegeben statt aus vier Möglichkeiten gewählt; gleichwertige Schreibweisen zählen (0,75 = 3/4).',
+  choices: [
+    { value: 'waehlen', label: 'Wählen (A–D)' },
+    { value: 'tippen', label: 'Tippen' },
+  ],
+  default: 'waehlen',
+} as const;
+
+/** Welche der Antworten meint ein getippter Text (gleichwertig)? −1: keine. */
+export function typedOption(question: Pick<QuizQuestion, 'options'>, text: string): number {
+  return question.options.findIndex((o) => checkTypedAnswer(text, o));
+}
 
 const HIDDEN_RNG: RngState = [0, 0, 0, 0];
 const LEVELS: readonly BotLevel[] = ['easy', 'medium', 'hard'];
@@ -90,6 +115,7 @@ function questionsFromOption(options: Options, rng: Rng): { name: string; questi
         correct: order.indexOf(0),
         ...(item.info ? { info: item.info } : {}),
         ...(traps && traps.some((t) => t !== '-') ? { traps: order.map((i) => traps[i] ?? '-') } : {}),
+        ...(item.strict ? { strict: true } : {}),
       },
     ];
   });
@@ -181,7 +207,7 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
 
   const hullModule: GameModule<State, Move, View> = {
     info: quizHullInfo(module.info, hull),
-    options: [...module.options, learnOptionSpec(['choice'], QUIZ_HULL_MIN)],
+    options: [...module.options, learnOptionSpec(['choice'], QUIZ_HULL_MIN), { ...ANSWER_MODE_OPTION, choices: [...ANSWER_MODE_OPTION.choices] }],
     timePresets: module.timePresets,
     ...(module.prepare ? { prepare: module.prepare.bind(module) } : {}),
     ...(module.timePresetsFor ? { timePresetsFor: module.timePresetsFor.bind(module) } : {}),
@@ -198,6 +224,7 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
           cleared: Array.from({ length: seats }, () => false),
           last: null,
           results: [],
+          ...(options.antworten === 'tippen' ? { typed: true } : {}),
           rng: rng.state,
         },
       };
@@ -207,6 +234,8 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
       if (needsQuestion(state.quiz, actor)) {
         if (!module.currentPlayers(state.inner).includes(actor)) return [];
         const q = questionFor(state.quiz, actor as SeatId);
+        // Getippt (#1129): ein Beispielzug; erlaubt ist jeder kurze Text (isLegal). Die Antworten selbst stehen nicht in den Zügen.
+        if (state.quiz.typed) return q ? [{ type: 'quizTyped', text: '?' }] : [];
         return (q?.options ?? []).map((_, option): Move => ({ type: 'quizAnswer', option }));
       }
       return module.legalMoves(state.inner, actor).map(play);
@@ -216,7 +245,8 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
       if (move.type === 'play') return !needsQuestion(state.quiz, actor) && isLegalMove(module, state.inner, actor, move.move);
       if (!needsQuestion(state.quiz, actor) || !module.currentPlayers(state.inner).includes(actor)) return false;
       const q = questionFor(state.quiz, actor as SeatId);
-      if (move.type === 'quizAnswer') return Number.isInteger(move.option) && move.option >= -1 && move.option < (q?.options.length ?? 0);
+      if (move.type === 'quizAnswer') return Number.isInteger(move.option) && move.option >= -1 && (state.quiz.typed ? move.option === -1 : move.option < (q?.options.length ?? 0));
+      if (move.type === 'quizTyped') return !!state.quiz.typed && typeof move.text === 'string' && move.text.trim().length > 0 && move.text.length <= QUIZ_TYPED_MAX;
       if (move.type === 'quizBot') return LEVELS.includes(move.level);
       return false;
     },
@@ -230,6 +260,10 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
       const seat = actor as SeatId;
       const q = state.quiz.questions[state.quiz.asked[seat]! % state.quiz.questions.length]!;
       if (move.type === 'quizAnswer') return answer(state, seat, move.option === q.correct, move.option);
+      if (move.type === 'quizTyped') {
+        const right = checkTypedAnswer(move.text, q.options[q.correct] ?? '', q.strict);
+        return answer(state, seat, right, right ? q.correct : typedOption(q, move.text));
+      }
       const rng = new Rng(state.quiz.rng);
       const right = rng.chance(QUIZ_BOT_KNOWS[move.level]);
       return answer({ ...state, quiz: { ...state.quiz, rng: rng.state } }, seat, right, right ? q.correct : -1);
@@ -242,7 +276,8 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
       };
       const current = quiz.asked.map((_, s) => {
         const q = needsQuestion(quiz, s) ? quiz.questions[quiz.asked[s]! % quiz.questions.length] : undefined;
-        return q ? hide(q) : null;
+        // Beim Tippen bleiben die Antworten verborgen, sonst ließen sie sich abschreiben.
+        return q ? (quiz.typed ? { ...hide(q), options: [] } : hide(q)) : null;
       });
       return { inner: innerView(state, seat), quiz: { ...quiz, questions: [], next: 0, current, rng: HIDDEN_RNG } };
     },
@@ -280,8 +315,10 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
       if (move.type === 'quizAnswer') {
         // Die Sicht gehört dem Platz, der antwortet; gleichzeitig gefragt wird nur in Spielen mit mehreren Plätzen am Zug.
         const text = view.quiz.current?.find((c) => c)?.options[move.option];
+        if (view.quiz.typed && move.option < 0) return 'Keine Antwort';
         return move.option < 0 ? 'Keine Antwort' : `Antwort ${String.fromCharCode(65 + move.option)}${text ? `: ${text}` : ''}`;
       }
+      if (move.type === 'quizTyped') return `Antwort „${move.text}“ tippen`;
       if (move.type === 'quizBot') return 'Bot antwortet';
       return module.describeMove ? module.describeMove(view.inner, move.move) : JSON.stringify(move.move);
     },

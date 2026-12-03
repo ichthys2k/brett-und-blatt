@@ -4,7 +4,7 @@ import { describe, expect, it, test } from 'vitest';
 import { gameModule, needsQuestion, quizLearningReport } from '../src';
 
 describe('quiz-tic-tac-toe: allgemeine Prüfungen (ohne und mit Lernstoff)', () => {
-  for (const check of gameContractChecks(gameModule, { randomGames: 12, extraOptionSets: [sampleLearnOptions('choice', 12)] })) test(check.name, check.run);
+  for (const check of gameContractChecks(gameModule, { randomGames: 12, extraOptionSets: [sampleLearnOptions('choice', 12), sampleLearnOptions('choice', 12, { antworten: 'tippen' })] })) test(check.name, check.run);
 });
 
 describe('quiz-tic-tac-toe: Frage vor dem Zug', () => {

@@ -4,6 +4,7 @@
  * `docs/spiele/schatzleiter.md`. Diese erste Fassung ist für einen Platz (Solo oder Familie am Gerät).
  */
 import {
+  checkTypedAnswer,
   Rng,
   decodeLearnOption,
   learnOptionSpec,
@@ -136,11 +137,17 @@ export interface LadderState {
   own?: string;
   /** Beantwortete Fragen eigenen Stoffs (für den Karteikasten, `GameUi.learning`). */
   answers?: { id: string; correct: boolean; trap?: string }[];
+  /** Antworten tippen (#1129): die Sicht zeigt die Antworten der offenen Frage nicht, Joker gibt es keine. */
+  typed?: boolean;
+  /** Getippte Antwort der aufgelösten Frage (zur Anzeige). */
+  typedText?: string;
   rng: RngState;
 }
 
 export type LadderMove =
   | { type: 'answer'; option: number }
+  /** Antwort getippt (#1129, Option „Antworten: Tippen“); gleichwertige Schreibweisen zählen. */
+  | { type: 'typed'; text: string }
   | { type: 'lifeline'; lifeline: Lifeline }
   | { type: 'quit' }
   | { type: 'next' };
@@ -179,6 +186,17 @@ export const options: OptionSpec[] = [
   },
   // Eigener Lernstoff (#793): Auswahlfragen aus dem Karteikasten oder einem Anki-Paket, gefüllt von der Einrichtung.
   learnOptionSpec(['choice'], LADDER_LEARN_MIN),
+  // Antwort tippen (#1129): ohne Joker, die Antworten bleiben bis zur Auflösung verborgen.
+  {
+    id: 'antworten',
+    label: 'Antworten',
+    description: 'Tippen: Die Antwort wird eingegeben statt aus vier Möglichkeiten gewählt (ohne Joker); gleichwertige Schreibweisen zählen.',
+    default: 'waehlen',
+    choices: [
+      { value: 'waehlen', label: 'Wählen (A–D)' },
+      { value: 'tippen', label: 'Tippen (ohne Joker)' },
+    ],
+  },
 ];
 
 /** Eine Frage dieser Partie: aus dem eigenen Stoff im Spielstand oder aus dem Katalog. */
@@ -225,6 +243,14 @@ export function solutionOf(question: LadderQuestionView, state?: Pick<LadderStat
 function withoutSolution(question: LadderQuestionView): LadderQuestionView {
   const { link: _link, ...rest } = question;
   return { ...rest, correct: -1, info: '' };
+}
+
+/** Höchstlänge einer getippten Antwort (#1129). */
+export const TYPED_MAX = 40;
+
+function withoutTyped(state: LadderState): LadderState {
+  const { typedText: _typedText, ...rest } = state;
+  return rest;
 }
 
 const GRADES = ['3', '4', '5', '6', '7'] as const;
@@ -307,7 +333,8 @@ export function setup(seats: number, gameOptions: Options, seed: string): Ladder
     question,
     planned,
     spares,
-    lifelines: startLifelines(variant),
+    lifelines: gameOptions.antworten === 'tippen' ? [] : startLifelines(variant),
+    ...(gameOptions.antworten === 'tippen' ? { typed: true } : {}),
     removed: [],
     audience: null,
     advice: null,
@@ -337,7 +364,8 @@ export function legalMoves(state: LadderState, actor: Actor): LadderMove[] {
   if (state.phase === 'reveal') return [{ type: 'next' }];
   if (state.phase !== 'question') return [];
   return [
-    ...visibleOptions(state).map((option): LadderMove => ({ type: 'answer', option })),
+    // Getippt (#1129): ein Beispielzug, erlaubt ist jeder kurze Text; die Antworten selbst stehen nicht in den Zügen.
+    ...(state.typed ? [{ type: 'typed', text: '?' } as LadderMove] : visibleOptions(state).map((option): LadderMove => ({ type: 'answer', option }))),
     ...LIFELINE_ORDER.filter((lifeline) => canUse(state, lifeline)).map((lifeline): LadderMove => ({ type: 'lifeline', lifeline })),
     { type: 'quit' },
   ];
@@ -349,7 +377,9 @@ export function isLegal(state: LadderState, actor: Actor, move: LadderMove): boo
   if (state.phase !== 'question') return false;
   switch (move.type) {
     case 'answer':
-      return Number.isInteger(move.option) && move.option >= 0 && move.option < 4 && !state.removed.includes(move.option);
+      return !state.typed && Number.isInteger(move.option) && move.option >= 0 && move.option < 4 && !state.removed.includes(move.option);
+    case 'typed':
+      return !!state.typed && typeof move.text === 'string' && move.text.trim().length > 0 && move.text.length <= TYPED_MAX;
     case 'lifeline':
       return LIFELINE_ORDER.includes(move.lifeline) && canUse(state, move.lifeline);
     case 'quit':
@@ -426,25 +456,35 @@ export function applyMove(state: LadderState, actor: Actor, move: LadderMove): M
     };
   }
 
-  if (move.type === 'answer') {
-    const correct = move.option === state.question.correct;
+  if (move.type === 'answer' || move.type === 'typed') {
+    // Getippt (#1129): richtig, wenn gleichwertig zur Lösung; sonst die gleichwertige falsche Antwort (für den typischen Fehler) oder keine.
+    const solution = state.question.options[state.question.correct] ?? '';
+    const strict = state.custom?.find((q) => q.id === state.question.id)?.strict;
+    const option =
+      move.type === 'answer'
+        ? move.option
+        : checkTypedAnswer(move.text, solution, strict)
+          ? state.question.correct
+          : state.question.options.findIndex((o, i) => i !== state.question.correct && checkTypedAnswer(move.text, o));
+    const typedText = move.type === 'typed' ? { typedText: move.text.trim() } : {};
+    const correct = option === state.question.correct;
     const events: GameEvent[] = [{ type: 'answered', correct, stage: state.stage }];
     // Typischer Fehler der gewählten Antwort (#1128): Antworttext in der Frage des Spielstands nachschlagen.
     const raw = !correct ? state.custom?.find((q) => q.id === state.question.id) : undefined;
-    const trapIndex = raw ? raw.options.indexOf(state.question.options[move.option] ?? '') : -1;
+    const trapIndex = raw && option >= 0 ? raw.options.indexOf(state.question.options[option] ?? '') : -1;
     const trap = raw?.traps && trapIndex >= 0 && raw.traps[trapIndex] !== '-' ? raw.traps[trapIndex] : undefined;
     const base: LadderState = state.answers ? { ...state, answers: [...state.answers, { id: state.question.id, correct, ...(trap ? { trap } : {}) }] } : state;
     if (!correct) {
       return {
-        state: { ...base, phase: 'reveal', chosen: move.option, outcome: 'lost', winnings: fallbackPrize(state.variant, state.stage) },
+        state: { ...base, ...typedText, phase: 'reveal', chosen: option, outcome: 'lost', winnings: fallbackPrize(state.variant, state.stage) },
         events,
       };
     }
     if (state.stage === STAGES) {
-      return { state: { ...base, phase: 'reveal', chosen: move.option, outcome: 'won', winnings: PRIZES[STAGES - 1] }, events };
+      return { state: { ...base, ...typedText, phase: 'reveal', chosen: option, outcome: 'won', winnings: PRIZES[STAGES - 1] }, events };
     }
     if (safeStages(state.variant).includes(state.stage)) events.push({ type: 'safe', stage: state.stage });
-    return { state: { ...base, phase: 'reveal', chosen: move.option }, events };
+    return { state: { ...base, ...typedText, phase: 'reveal', chosen: option }, events };
   }
 
   // Weiter nach der Auflösung.
@@ -455,7 +495,7 @@ export function applyMove(state: LadderState, actor: Actor, move: LadderMove): M
   const stage = state.stage + 1;
   const question = toView(questionOf(state, state.planned[stage - 1]!)!, rng);
   return {
-    state: { ...state, stage, phase: 'question', question, removed: [], audience: null, advice: null, chosen: null, rng: rng.state },
+    state: { ...withoutTyped(state), stage, phase: 'question', question, removed: [], audience: null, advice: null, chosen: null, rng: rng.state },
     events: [{ type: 'nextQuestion', stage }],
   };
 }
@@ -467,7 +507,7 @@ export function playerView(state: LadderState, _viewer: SeatId | 'spectator'): L
   return {
     ...rest,
     rng: HIDDEN_RNG,
-    question: state.phase === 'question' ? withoutSolution(state.question) : state.question,
+    question: state.phase === 'question' ? (state.typed ? { ...withoutSolution(state.question), options: ['', '', '', ''] } : withoutSolution(state.question)) : state.question,
     planned: state.planned.slice(0, state.stage),
     spares: state.spares.map((id) => (id === '' ? '' : '?')),
   };

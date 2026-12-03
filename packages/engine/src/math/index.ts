@@ -15,6 +15,8 @@ export {
   parseRational,
   formatRational,
   formatDecimal,
+  checkTypedAnswer,
+  writtenForm,
   NUMBER_FORMATS,
   type NumberFormat,
 } from './rational';
