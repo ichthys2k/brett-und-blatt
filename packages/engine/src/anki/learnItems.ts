@@ -1,4 +1,6 @@
-import type { Rng } from '../random';
+import { compileTemplate, instantiateMany, nearbyAnswers, templateProblem, type CompiledTemplate, type TaskInstance } from '../math/template';
+import { MathError, toNumber as ratToNumber } from '../math/rational';
+import { Rng } from '../random';
 import type { LearnKind, OptionSpec } from '../types';
 import {
   BUB_ESTIMATE_NOTETYPE_ID,
@@ -8,6 +10,7 @@ import {
   BUB_QUARTETT_CARD_NOTETYPE_ID,
   BUB_QUIZ_NOTETYPE_ID,
   BUB_TERM_NOTETYPE_ID,
+  BUB_TASK_NOTETYPE_ID,
 } from './gameNotetypes';
 import { decodeEntities } from './text';
 import type { AnkiCollection, AnkiNote, AnkiNotetype } from './types';
@@ -24,7 +27,7 @@ import type { AnkiCollection, AnkiNote, AnkiNotetype } from './types';
 
 export type { LearnKind } from '../types';
 
-export const LEARN_KINDS: readonly LearnKind[] = ['pair', 'choice', 'cloze', 'estimate', 'event', 'term', 'profile', 'poll'];
+export const LEARN_KINDS: readonly LearnKind[] = ['pair', 'choice', 'cloze', 'estimate', 'event', 'term', 'profile', 'poll', 'task'];
 
 export const LEARN_KIND_LABELS: Readonly<Record<LearnKind, { one: string; many: string }>> = {
   pair: { one: 'Paar', many: 'Paare' },
@@ -35,6 +38,7 @@ export const LEARN_KIND_LABELS: Readonly<Record<LearnKind, { one: string; many: 
   term: { one: 'Begriff', many: 'Begriffe' },
   profile: { one: 'Steckbrief', many: 'Steckbriefe' },
   poll: { one: 'Umfrage', many: 'Umfragen' },
+  task: { one: 'Aufgabenvorlage', many: 'Aufgabenvorlagen' },
 };
 
 // ---------------------------------------------------------------- Lerneinträge
@@ -149,7 +153,20 @@ export interface PollItem extends LearnBase {
   answers: string[];
 }
 
-export type LearnItem = PairItem | ChoiceItem | ClozeItem | EstimateItem | EventItem | TermItem | ProfileItem | PollItem;
+/** Aufgabenvorlage (#1127): Text mit Platzhaltern, Variablen und Lösung; daraus entstehen Aufgaben mit neuen Zahlen. */
+export interface TaskItem extends LearnBase {
+  kind: 'task';
+  prompt: string;
+  variables: string;
+  solution: string;
+  format?: string;
+  conditions?: string;
+  /** Fehlerregeln für Falschantworten (#1128). */
+  errors?: string;
+  info?: string;
+}
+
+export type LearnItem = PairItem | ChoiceItem | ClozeItem | EstimateItem | EventItem | TermItem | ProfileItem | PollItem | TaskItem;
 export type LearnItemOf<K extends LearnKind> = Extract<LearnItem, { kind: K }>;
 
 // ---------------------------------------------------------------- Felder lesen
@@ -255,6 +272,17 @@ const ROLES = {
   term: { term: ['begriff', 'term', 'wort', 'word'], explanation: ['erklärung', 'explanation', 'definition', 'bedeutung'], taboo: ['tabuwörter', 'tabu', 'taboo', 'sperrwörter'], hints: ['hinweise', 'hints', 'tipps'], image: ['bild', 'emoji', 'image'], aliases: ['auch richtig', 'aliases', 'synonyme'] },
   profile: { name: ['name'], group: ['gruppename', 'gruppe', 'group'], image: ['bild', 'image'], info: ['infotext', 'info'] },
   poll: { question: ['frage', 'question'], answers: ['antworten', 'answers', 'optionen', 'options'] },
+  task: {
+    prompt: ['vorlage', 'template'],
+    variables: ['variablen', 'variables'],
+    solution: ['lösung', 'solution'],
+    format: ['format'],
+    conditions: ['bedingungen', 'conditions'],
+    errors: ['fehler', 'errors'],
+    info: ['erklärung', 'explanation'],
+    level: ['stufe', 'level'],
+    category: ['thema', 'kategorie', 'category'],
+  },
 } as const satisfies Record<LearnKind, Record<string, readonly string[]>>;
 
 export type LearnRole<K extends LearnKind> = keyof (typeof ROLES)[K] & string;
@@ -329,6 +357,7 @@ const KIND_BY_ID: Readonly<Record<number, LearnKind>> = {
   [BUB_EVENT_NOTETYPE_ID]: 'event',
   [BUB_TERM_NOTETYPE_ID]: 'term',
   [BUB_POLL_NOTETYPE_ID]: 'poll',
+  [BUB_TASK_NOTETYPE_ID]: 'task',
   [BUB_QUARTETT_CARD_NOTETYPE_ID]: 'profile',
   [BUB_FACT_BOX_NOTETYPE_ID]: 'cloze',
 };
@@ -431,6 +460,12 @@ function itemOf(note: AnkiNote, nt: AnkiNotetype, mapping: LearnMapping, deckNam
       const question = text('question');
       const answers = fieldList(raw('answers'));
       return question && answers.length >= 2 ? { ...base, kind: 'poll', question, answers } : null;
+    }
+    case 'task': {
+      const source = { prompt: text('prompt'), variables: text('variables'), solution: text('solution'), format: text('format'), conditions: text('conditions'), errors: text('errors') };
+      // Nur Vorlagen, die Aufgaben liefern; fehlerhafte zeigt der Hub mit `templateProblem` an.
+      if (templateProblem(source, Rng.fromSeed(note.guid, 'vorlage-pruefen')) !== null) return null;
+      return { ...base, kind: 'task', prompt: source.prompt, variables: source.variables, solution: source.solution, ...extra({ format: opt('format'), conditions: opt('conditions'), errors: opt('errors'), info: opt('info') }) };
     }
   }
 }
@@ -578,7 +613,7 @@ const baseOf = (item: LearnItem, suffix = ''): LearnBase => {
 };
 
 /** Paare aus allen Einträgen, die sich als Paar lesen lassen (Auswahlfrage → Frage ↔ Richtig, Begriff ↔ Erklärung usw.). */
-function toPairs(items: readonly LearnItem[]): PairItem[] {
+function toPairs(items: readonly LearnItem[], rng?: Rng): PairItem[] {
   const out: PairItem[] = [];
   for (const item of items) {
     switch (item.kind) {
@@ -601,6 +636,9 @@ function toPairs(items: readonly LearnItem[]): PairItem[] {
       case 'event':
         if (item.year !== undefined) out.push({ ...baseOf(item), kind: 'pair', a: item.event, b: fmtNumber(item.year) });
         break;
+      case 'task':
+        if (rng) for (const { base, task } of taskInstances(item, rng)) out.push({ ...base, kind: 'pair', a: task.prompt, b: task.answer });
+        break;
       case 'cloze':
         for (const gap of item.gaps.filter((g, i, all) => all.findIndex((x) => x.n === g.n) === i)) {
           out.push({ ...baseOf(item, item.gaps.length > 1 ? `#c${gap.n}` : ''), kind: 'pair', a: clozeLead(item) + clozeQuestion(item.text, gap.n), b: item.gaps.filter((g) => g.n === gap.n).map((g) => g.answer).join(', ') });
@@ -613,20 +651,38 @@ function toPairs(items: readonly LearnItem[]): PairItem[] {
   return out;
 }
 
+/** So viele Aufgaben entstehen beim Ableiten aus jeder Vorlage (#1127). */
+export const TASKS_PER_TEMPLATE = 3;
+
+/** Aufgaben einer Vorlage mit Kennung `vorlage#1`, `#2` … (der Lernstand hängt an der Vorlage). */
+export function taskInstances(item: TaskItem, rng: Rng, count = TASKS_PER_TEMPLATE): { base: LearnBase; task: TaskInstance }[] {
+  let compiled: CompiledTemplate;
+  try {
+    compiled = compileTemplate(item);
+  } catch (e) {
+    if (e instanceof MathError) return [];
+    throw e;
+  }
+  return instantiateMany(compiled, rng, count).map((task, i) => ({ base: baseOf(item, `#${i + 1}`), task }));
+}
+
 /** Auswahlfragen: vorhandene behalten ihre eigenen Falschantworten, fehlende kommen aus dem Stapel. */
 function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): ChoiceItem[] {
   const drafts: ChoiceItem[] = [];
   const profiles = items.filter((i): i is ProfileItem => i.kind === 'profile');
   for (const item of items) {
     if (item.kind === 'choice') drafts.push(item);
-    else if (item.kind === 'estimate') drafts.push({ ...baseOf(item), kind: 'choice', question: item.question, correct: withUnit(item.value, item.unit), wrong: nearbyNumbers(item.value, rng, wrongCount).map((n) => (item.unit ? `${n} ${item.unit}` : n)), ...(item.info ? { info: item.info } : {}) });
+    else if (item.kind === 'task') {
+      // Falschantworten aus der Nähe der Lösung im selben Format, nie aus anderen Aufgaben.
+      for (const { base, task } of taskInstances(item, rng)) drafts.push({ ...base, kind: 'choice', question: task.prompt, correct: task.answer, wrong: nearbyAnswers(task.value, task.format, rng, wrongCount), ...(item.info ? { info: item.info } : {}) });
+    } else if (item.kind === 'estimate') drafts.push({ ...baseOf(item), kind: 'choice', question: item.question, correct: withUnit(item.value, item.unit), wrong: nearbyNumbers(item.value, rng, wrongCount).map((n) => (item.unit ? `${n} ${item.unit}` : n)), ...(item.info ? { info: item.info } : {}) });
     else if (item.kind === 'event' && item.year !== undefined) drafts.push({ ...baseOf(item), kind: 'choice', question: `Wann war das: ${item.event}?`, correct: fmtNumber(item.year), wrong: nearbyNumbers(item.year, rng, wrongCount, true), ...(item.info ? { info: item.info } : {}) });
     else if (item.kind === 'term') {
       const question = item.explanation ?? item.hints[0];
       if (question) drafts.push({ ...baseOf(item), kind: 'choice', question, correct: item.term, wrong: [], ...(item.image ? { image: item.image } : {}) });
     } else if (item.kind !== 'profile' && item.kind !== 'poll') {
       // Paare mit gleichen Seiten (Bildpaare wie 🐶 ↔ 🐶) ergeben keine Frage.
-      for (const pair of toPairs([item])) if (key(pair.a) !== key(pair.b)) drafts.push({ ...baseOf(pair), kind: 'choice', question: pair.a, correct: pair.b, wrong: [] });
+      for (const pair of toPairs([item], rng)) if (key(pair.a) !== key(pair.b)) drafts.push({ ...baseOf(pair), kind: 'choice', question: pair.a, correct: pair.b, wrong: [] });
     }
   }
   // Steckbriefe: „Wer hat am meisten …?“ je Wert, aus Gruppen von vier Karten.
@@ -655,12 +711,16 @@ function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): C
 }
 
 /** Schätzfragen: vorhandene, Ereignisse mit Jahr („In welchem Jahr …?“) und Werte aus Steckbriefen. */
-function toEstimates(items: readonly LearnItem[]): EstimateItem[] {
+function toEstimates(items: readonly LearnItem[], rng?: Rng): EstimateItem[] {
   const out: EstimateItem[] = [];
   for (const item of items) {
     if (item.kind === 'estimate') out.push(item);
     else if (item.kind === 'event' && item.year !== undefined) out.push({ ...baseOf(item), kind: 'estimate', question: `In welchem Jahr: ${item.event}?`, value: item.year, unit: '', ...(item.info ? { info: item.info } : {}) });
     else if (item.kind === 'profile') for (const v of item.values) out.push({ ...baseOf(item, `#${key(v.label)}`), kind: 'estimate', question: `${v.label}: ${item.name}?`, value: v.value, unit: v.unit });
+    // Vorlagen mit Dezimal- oder ganzzahliger Lösung als Überschlag (Prozent und Brüche lassen sich schlecht schätzen).
+    else if (item.kind === 'task' && rng)
+      for (const { base, task } of taskInstances(item, rng))
+        if (task.format === 'dezimal' || (task.format === 'auto' && task.value.d === 1)) out.push({ ...base, kind: 'estimate', question: `${task.prompt} = ?`, value: ratToNumber(task.value), unit: '', ...(item.info ? { info: item.info } : {}) });
   }
   return out;
 }
@@ -682,11 +742,11 @@ function toTerms(items: readonly LearnItem[]): TermItem[] {
 export function deriveItems<K extends LearnKind>(items: readonly LearnItem[], kind: K, rng: Rng, options: { wrongCount?: number } = {}): LearnItemOf<K>[] {
   switch (kind) {
     case 'pair':
-      return toPairs(items) as LearnItemOf<K>[];
+      return toPairs(items, rng) as LearnItemOf<K>[];
     case 'choice':
       return toChoices(items, rng, options.wrongCount ?? 3) as LearnItemOf<K>[];
     case 'estimate':
-      return toEstimates(items) as LearnItemOf<K>[];
+      return toEstimates(items, rng) as LearnItemOf<K>[];
     case 'term':
       return toTerms(items) as LearnItemOf<K>[];
     default:
@@ -766,6 +826,7 @@ const OPTION_FIELDS = {
   term: ['term', 'explanation', 'taboo', 'hints', 'image', 'aliases', 'level', 'category'],
   profile: ['name', 'group', 'image', 'values', 'info', 'level', 'category'],
   poll: ['question', 'answers', 'level', 'category'],
+  task: ['prompt', 'variables', 'solution', 'format', 'conditions', 'errors', 'info', 'level', 'category'],
 } as const satisfies Record<LearnKind, readonly string[]>;
 
 const NUMBER_FIELDS = new Set(['value', 'min', 'max', 'year', 'rank', 'level', 'difficulty']);
@@ -857,6 +918,7 @@ function decodeEntry(kind: LearnKind, entry: unknown): LearnItem | null {
     term: ['term'],
     profile: ['name'],
     poll: ['question'],
+    task: ['prompt', 'variables', 'solution'],
   };
   if (required[kind].some((f) => out[f] === undefined)) return null;
   // Listen und Pflichtfelder auffüllen, die nicht leer sein dürfen bzw. als leer fehlen dürfen.
@@ -877,6 +939,8 @@ function decodeEntry(kind: LearnKind, entry: unknown): LearnItem | null {
   }
   if (kind === 'profile') out.values ??= [];
   if (kind === 'poll' && (!Array.isArray(out.answers) || out.answers.length < 2)) return null;
+  // Vorlagen prüft der Server mit demselben Leser wie der Browser: fehlerhafte fallen weg.
+  if (kind === 'task' && templateProblem(out as unknown as TaskItem, Rng.fromSeed(String(out.id), 'vorlage-pruefen')) !== null) return null;
   return out as unknown as LearnItem;
 }
 

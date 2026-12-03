@@ -1141,6 +1141,11 @@ export const BUB_FACT_BOX_NOTETYPE_ID = 1_600_000_002_010;
 export const BUB_FACT_BOX_NOTETYPE_NAME = 'Brett & Blatt: Merkkasten';
 export const BUB_FACT_BOX_FIELDS = ['Merksatz', 'Titel', 'Beispiel', 'Bild', 'Quelle'] as const;
 
+/** Aufgabenvorlage (#1127): Mathe-Aufgaben mit neuen Zahlen je Runde; Beispiel und Beispiel-Lösung zeigen die Karte in Anki. */
+export const BUB_TASK_NOTETYPE_ID = 1_600_000_002_011;
+export const BUB_TASK_NOTETYPE_NAME = 'Brett & Blatt: Aufgabenvorlage';
+export const BUB_TASK_FIELDS = ['Vorlage', 'Variablen', 'Lösung', 'Format', 'Bedingungen', 'Fehler', 'Erklärung', 'Stufe', 'Thema', 'Beispiel', 'Beispiel-Lösung'] as const;
+
 const LEARN_CSS = `.card {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 20px;
@@ -1253,8 +1258,22 @@ export const BUB_FACT_BOX_NOTETYPE: AnkiNotetype = learnType(
   1,
 );
 
-/** Die Notiztypen für Lernstoff (#791, Merkkasten #1134). */
-export const BUB_LEARN_NOTETYPES: readonly AnkiNotetype[] = [BUB_QUIZ_NOTETYPE, BUB_ESTIMATE_NOTETYPE, BUB_EVENT_NOTETYPE, BUB_TERM_NOTETYPE, BUB_POLL_NOTETYPE, BUB_FACT_BOX_NOTETYPE];
+/**
+ * Aufgabenvorlage (#1127): In Anki fragt die Karte das feste Beispiel ab (Anki kann keine Zahlen würfeln); in Brett & Blatt entstehen
+ * aus Vorlage, Variablen und Lösung immer neue Aufgaben (`packages/engine/src/math/template.ts`).
+ */
+export const BUB_TASK_NOTETYPE: AnkiNotetype = learnType(
+  BUB_TASK_NOTETYPE_ID,
+  BUB_TASK_NOTETYPE_NAME,
+  BUB_TASK_FIELDS,
+  '<div class="bub-learn-question">{{#Beispiel}}{{Beispiel}}{{/Beispiel}}{{^Beispiel}}{{Vorlage}}{{/Beispiel}}</div>',
+  `${ANSWER}<div class="bub-learn-answer">{{Beispiel-Lösung}}</div>\n{{#Erklärung}}<div class="bub-learn-info">{{Erklärung}}</div>{{/Erklärung}}\n${META(['Thema', 'Stufe'])}`,
+  [[0, 'any', [0, 9]]],
+  ['aufgabenvorlage'],
+);
+
+/** Die Notiztypen für Lernstoff (#791, Merkkasten #1134, Aufgabenvorlage #1127). */
+export const BUB_LEARN_NOTETYPES: readonly AnkiNotetype[] = [BUB_QUIZ_NOTETYPE, BUB_ESTIMATE_NOTETYPE, BUB_EVENT_NOTETYPE, BUB_TERM_NOTETYPE, BUB_POLL_NOTETYPE, BUB_FACT_BOX_NOTETYPE, BUB_TASK_NOTETYPE];
 
 /** Alle offiziellen Kartenschemata von Brett & Blatt. */
 export const ALL_BUB_NOTETYPES: readonly AnkiNotetype[] = [

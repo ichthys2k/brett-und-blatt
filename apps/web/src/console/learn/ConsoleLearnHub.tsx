@@ -17,6 +17,9 @@ import {
   type LearnKind,
   type LearnMapping,
   type LearnMappings,
+  templateExample,
+  templateProblem,
+  Rng,
 } from '@brett-und-blatt/engine';
 import {
   KnsActionRow,
@@ -247,12 +250,13 @@ function MappingDialog({ nt, initial, onClose, onSave }: { nt: AnkiNotetype; ini
 
 // ---------------------------------------------------------------- Erstellen
 
-const CREATE_KINDS = ['choice', 'cloze', 'estimate', 'event', 'term', 'pair'] as const;
+const CREATE_KINDS = ['choice', 'cloze', 'task', 'estimate', 'event', 'term', 'pair'] as const;
 type CreateKind = (typeof CREATE_KINDS)[number];
 
 const NOTETYPE_OF: Record<CreateKind, string> = {
   choice: 'Brett & Blatt: Quizfrage',
   cloze: 'Brett & Blatt: Merkkasten',
+  task: 'Brett & Blatt: Aufgabenvorlage',
   estimate: 'Brett & Blatt: Schätzfrage',
   event: 'Brett & Blatt: Ereignis',
   term: 'Brett & Blatt: Begriff',
@@ -280,8 +284,13 @@ function CreatePart() {
   const [saved, setSaved] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const fieldNames = nt.flds.map((f) => f.name);
-  const note: AnkiNote = { id: 1, guid: 'vorschau', mid: nt.id, did: 1, mod: 0, tags: [], fields: fieldNames.map((name) => escapeField(values[name] ?? '')) };
-  const filled = (values[fieldNames[0]!] ?? '').trim() !== '';
+  // Aufgabenvorlage (#1127): Beispiel und Beispiel-Lösung rechnet Brett & Blatt selbst aus, damit die Karte auch in Anki etwas zeigt.
+  const taskSource = kind === 'task' ? { prompt: values.Vorlage ?? '', variables: values.Variablen ?? '', solution: values['Lösung'] ?? '', format: values.Format ?? '', conditions: values.Bedingungen ?? '', errors: values.Fehler ?? '' } : null;
+  const taskError = taskSource && taskSource.prompt.trim() ? templateProblem(taskSource, Rng.fromSeed('vorschau', 'vorlage')) : null;
+  const example = taskSource && !taskError && taskSource.prompt.trim() ? templateExample(taskSource, Rng.fromSeed(taskSource.prompt, 'beispiel')) : null;
+  const shown = example ? { ...values, Beispiel: example.prompt, 'Beispiel-Lösung': example.answer } : values;
+  const note: AnkiNote = { id: 1, guid: 'vorschau', mid: nt.id, did: 1, mod: 0, tags: [], fields: fieldNames.map((name) => escapeField(shown[name] ?? '')) };
+  const filled = (values[fieldNames[0]!] ?? '').trim() !== '' && !taskError;
   const save = () => {
     let next = col;
     let target = Number(deckId);
@@ -324,9 +333,13 @@ function CreatePart() {
           mode="dialog"
         />
         {deckId === 'neu' && <KnsTextRow label="Name des neuen Stapels" value={newDeck} onChange={setNewDeck} maxLength={60} />}
-        {fieldNames.map((name) => (
-          <KnsTextRow key={name} label={name} value={values[name] ?? ''} onChange={(v) => setValues((old) => ({ ...old, [name]: v }))} maxLength={600} />
-        ))}
+        {fieldNames
+          .filter((name) => kind !== 'task' || (name !== 'Beispiel' && name !== 'Beispiel-Lösung'))
+          .map((name) => (
+            <KnsTextRow key={name} label={name} value={values[name] ?? ''} onChange={(v) => setValues((old) => ({ ...old, [name]: v }))} maxLength={600} />
+          ))}
+        {taskError && <KnsBanner tone="warning">Vorlage: {taskError}</KnsBanner>}
+        {example && <KnsBanner>Beispiel: {example.prompt} = {example.answer}</KnsBanner>}
         <KnsActionRow label="Karte speichern" hint={saved ?? undefined} action="💾 Speichern" variant="primary" disabled={!filled} onAction={save} />
       </KnsSection>
       {filled && (

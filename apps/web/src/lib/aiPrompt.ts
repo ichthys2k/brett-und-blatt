@@ -9,7 +9,7 @@ Zeilenumbrüche innerhalb einer Karte als <br>. Nutze für Fettdruck <b>…</b>.
  * Vorlagen je Lernart für den Lernen-Hub (#794): Die KI schreibt Zeilen im Spaltenformat des passenden Notiztyps (Tabulator zwischen den
  * Feldern), die sich unter „Tabelle einfügen“ einlesen lassen. Die Lehrkraft prüft die Fragen selbst.
  */
-export const AI_LEARN_PROMPTS: Readonly<Record<'choice' | 'estimate' | 'event' | 'term' | 'pair' | 'cloze', { label: string; notetype: string; prompt: string }>> = {
+export const AI_LEARN_PROMPTS: Readonly<Record<'choice' | 'estimate' | 'event' | 'term' | 'pair' | 'cloze' | 'task', { label: string; notetype: string; prompt: string }>> = {
   choice: {
     label: 'Quizfragen',
     notetype: 'Brett & Blatt: Quizfrage',
@@ -49,6 +49,14 @@ Keine Kopfzeile, keine Nummerierung, kein Text davor oder danach.`,
 Ausgabe: nur die Liste, ein Merkkasten je Zeile, die Spalten mit einem Tabulator getrennt:
 Merksatz mit 2–4 Lücken in Anki-Schreibweise {{c1::…}}, {{c2::…}} (Lücken auf Fachbegriffe und Kernaussagen, je Lücke höchstens drei Wörter), Titel (kurz), ein Beispiel, Bild (leer), Quelle (z. B. Buchseite oder leer).
 Formeln als \\(…\\). Keine Kopfzeile, keine Nummerierung, kein Text davor oder danach.`,
+  },
+  task: {
+    label: 'Aufgabenvorlagen (Mathe)',
+    notetype: 'Brett & Blatt: Aufgabenvorlage',
+    prompt: `Erzeuge 10 Aufgabenvorlagen für Mathe zum Thema „…“ für Klasse … . Aus jeder Vorlage entstehen Aufgaben mit immer neuen Zahlen.
+Ausgabe: nur die Liste, eine Vorlage je Zeile, die Spalten mit einem Tabulator getrennt:
+Vorlage (Aufgabentext mit Platzhaltern in geschweiften Klammern, z. B. {a}/{n} + {b}/{n}), Variablen (z. B. a: 1..9; b: 1..9; n: 3..12 oder p: 10|20|25|50), Lösung als Rechenausdruck mit den Variablen (z. B. (a+b)/n), Format (leer, bruch, gemischt, dezimal oder prozent), Bedingungen (z. B. a+b < n; ggT(a+b; n) = 1, oder leer), Fehler (leer), Erklärung in einem Satz, Stufe 1–5, Thema.
+Rechenzeichen im Aufgabentext: + − · : . Keine Kopfzeile, keine Nummerierung, kein Text davor oder danach.`,
   },
   pair: {
     label: 'Paare',
