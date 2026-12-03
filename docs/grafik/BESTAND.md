@@ -9,7 +9,7 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 | Bildordner | WebP | groß | Original im Archiv | Original verloren (vor 12.11.2026) | ohne Original | Manifest | Modell laut THIRD_PARTY.md |
 |---|---:|---:|---:|---:|---:|---|---|
 | `apps/web/src/assets/avatare` | 76 | 76 | 76 |  |  | `avatare` | gemini-3.1-flash-lite-image, November 2026 |
-| `apps/web/src/assets/brezelbach` | 201 |  | 201 |  |  | `brezelbach-dorf`, `brezelbach-dorf2`, `brezelbach-feste1`, `brezelbach-feste2`, `brezelbach-figuren1`, `brezelbach-gebaeck`, `brezelbach-jahreszeiten`, `brezelbach-krippe`, `brezelbach-nikolaus`, `brezelbach-rang`, `brezelbach-rest`, `brezelbach-schnee`, `brezelbach-stall`, `brezelbach-stern`, `brezelbach-weg`, `brezelbach-weihnacht`, `brezelbach` | gemini-3.1-flash-image, November 2026 |
+| `apps/web/src/assets/brezelbach` | 208 |  | 208 |  |  | `brezelbach-dorf`, `brezelbach-dorf2`, `brezelbach-feste1`, `brezelbach-feste2`, `brezelbach-figuren1`, `brezelbach-gebaeck`, `brezelbach-jahreszeiten`, `brezelbach-krippe`, `brezelbach-nikolaus`, `brezelbach-rang`, `brezelbach-rest`, `brezelbach-schnee`, `brezelbach-stall`, `brezelbach-stern`, `brezelbach-weg`, `brezelbach-weihnacht`, `brezelbach` | gemini-3.1-flash-image, November 2026 |
 | `apps/web/src/assets/brezelbach/bewohner` | 8 |  | 8 |  |  | `brezelbach-bewohner`, `brezelbach-hinze` | gemini-3.1-flash-image, November 2026 |
 | `apps/web/src/assets/ehrung` | 12 |  | 12 |  |  | `ehrung` | gemini-3-pro-image, November 2026 |
 | `apps/web/src/assets/hof` | 18 |  | 18 |  |  | `brezelbach-hof` | gemini-3.1-flash-image, November 2026 |
@@ -49,7 +49,7 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 | `packages/games/mole-tunnels/src/ui/bilder` | 6 |  | 6 |  |  | `maulwurfsgaenge-brett` | gemini-3.1-flash-image, November 2026 |
 | `packages/games/reversi/src/ui/figuren` | 6 |  | 6 |  |  | `figuren-reversi` | gemini-3.1-flash-lite-image, November 2026 |
 | `packages/games/tic-tac-toe/src/ui/figuren` | 6 |  | 6 |  |  | `figuren-tic-tac-toe` | gemini-3.1-flash-lite-image, November 2026 |
-| `packages/games/treasure-ladder/src/ui/bilder` | 10 |  | 10 |  |  | `schatzleiter` | gemini-3.1-flash-image, November 2026 |
+| `packages/games/treasure-ladder/src/ui/bilder` | 10 |  | 10 |  |  | `schatzleiter` | gemini-3.1-flash-image, Dezember 2026; gemini-3.1-flash-image, November 2026 |
 | `packages/games/turnip-patch/src/ui/brett` | 10 |  | 10 |  |  | `ruebenacker-acker`, `ruebenacker-brett` | Canva AI, November 2026 |
 | `packages/games/turnip-patch/src/ui/karten` | 5 |  | 5 |  |  | `ruebenacker-karten` | Bildmodell ohne Angabe, November 2026 |
 | `packages/games/turnip-patch/src/ui/teile` | 10 |  | 10 |  |  | `ruebenacker-teile` | Bildmodell ohne Angabe, November 2026 |
@@ -62,7 +62,7 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 | `packages/ui/src/stammtisch/portraits` | 12 |  | 12 |  |  | `maerchenstammtisch-f2`, `maerchenstammtisch-probe` | Canva AI, November 2026 |
 | `packages/ui/src/stammtisch/rooms` | 4 |  | 4 |  |  | `maerchenstammtisch-raeume` | Canva AI, Dezember 2026 |
 | `packages/ui/src/stammtisch/treasures` | 11 |  | 11 |  |  | `maerchenstammtisch-stuecke` | Canva AI, Dezember 2026 |
-| **Summe** | **1664** | **76** | **1058** | **474** | **132** | | |
+| **Summe** | **1671** | **76** | **1065** | **474** | **132** | | |
 
 ## Geplant (Manifest vorhanden, noch keine Bilder)
 
