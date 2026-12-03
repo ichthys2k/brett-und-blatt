@@ -144,11 +144,12 @@ try {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => {
-      // Die Kataloge von Bibel-Quiz, Wortspielen und Klassenspielen sind optional: Die App nimmt die mitgelieferte Datei,
-      // wenn der Spieleserver aus dieser Herkunft nicht erlaubt oder (noch) nicht erreichbar ist.
+      // Die Kataloge von Bibel-Quiz, Kompendium (samt Sonderkategorien wie Star Trek/Star Wars), Wortspielen und
+      // Klassenspielen sind optional: Die App nimmt die mitgelieferte Datei, wenn der Spieleserver aus dieser Herkunft
+      // nicht erlaubt (die Produktion lässt localhost seit #322 nie zu) oder (noch) nicht erreichbar ist.
       // Der Browser meldet diesen fehlgeschlagenen Abruf als Konsolenfehler – das Spiel startet trotzdem.
       // Ebenso die Liste offener Runden auf der Spielseite (#692): Der Spieleserver lehnt die Herkunft des Rauchtests ab.
-      if (m.type() === 'error' && !/Failed to load resource|klaenge|\.mp3|bibelquiz\/fragen|kompendium\/fragen|wortspiele\/|klassenspiele\/|WebSocket connection to '[^']*\/rooms\/open'/i.test(m.text())) errors.push(m.text());
+      if (m.type() === 'error' && !/Failed to load resource|klaenge|\.mp3|bibelquiz\/fragen|kompendium\/|wortspiele\/|klassenspiele\/|WebSocket connection to '[^']*\/rooms\/open'/i.test(m.text())) errors.push(m.text());
     });
     try {
       await page.goto(`${base}#/neu/${id}`);
