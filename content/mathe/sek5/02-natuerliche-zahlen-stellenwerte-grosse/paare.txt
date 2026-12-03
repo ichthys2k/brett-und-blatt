@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek5-02-paare","name":"Mathe Klasse 5 – Natürliche Zahlen: Stellenwerte, große Zahlen, Zahlenstrahl, Runden (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1260) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-02:p-zahlwort-1	Brett & Blatt::Mathe::Natürliche Zahlen	vier Millionen sechzigtausendacht	4 060 008	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-02:p-zahlwort-2	Brett & Blatt::Mathe::Natürliche Zahlen	zweihunderttausenddreißig	200 030	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-02:p-zahlwort-3	Brett & Blatt::Mathe::Natürliche Zahlen	eine Million	1 000 000	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-02:p-zahlwort-4	Brett & Blatt::Mathe::Natürliche Zahlen	eine Milliarde	1 000 000 000	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-02:p-zahlwort-5	Brett & Blatt::Mathe::Natürliche Zahlen	eine Billion	1 000 000 000 000	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-02:p-buendeln-1	Brett & Blatt::Mathe::Natürliche Zahlen	10 Tausender	1 Zehntausender	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-02:p-buendeln-2	Brett & Blatt::Mathe::Natürliche Zahlen	100 Tausender	1 Hunderttausender	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-02:p-runden-1	Brett & Blatt::Mathe::Natürliche Zahlen	39 960 auf Hunderter gerundet	40 000	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-02:p-runden-2	Brett & Blatt::Mathe::Natürliche Zahlen	4 586 312 auf Tausender gerundet	4 586 000	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-02:p-vorgaenger-1	Brett & Blatt::Mathe::Natürliche Zahlen	Vorgänger von 100 000	99 999	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-02:p-roemisch-1	Brett & Blatt::Mathe::Natürliche Zahlen	XIV	14	fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-02:p-roemisch-2	Brett & Blatt::Mathe::Natürliche Zahlen	XLII	42	fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-02:p-roemisch-3	Brett & Blatt::Mathe::Natürliche Zahlen	XCIX	99	fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-02:p-roemisch-4	Brett & Blatt::Mathe::Natürliche Zahlen	CDL	450	fach::mathe klasse::5 niveau::m
