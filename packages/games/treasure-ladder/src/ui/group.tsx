@@ -1,5 +1,5 @@
 /** Oberfläche der Schatzleiter für viele (#1141): Team auf einer Leiter, Team gegen Team und Klassenmodus (Tafel). */
-import { askConfirm, type BoardProps, math } from '@brett-und-blatt/ui';
+import { askConfirm, type BoardProps, isMathFigure, LearnFigure, math } from '@brett-und-blatt/ui';
 import { OPTION_LETTERS } from '../describe';
 import { groupLifelines, helpOf, isDeciding, laneIndexOf, speakerOf, type Ballot, type LadderGroupView, type LadderLane } from '../group';
 import { meta } from '../meta';
@@ -216,7 +216,7 @@ export function GroupBoard({ view, legalMoves, onMove, seatNames, display }: Boa
             <span className="sl-category">{q.category}</span>
             <p className="sl-prompt">{math(q.prompt)}</p>
             {q.image && <QuestionImage file={q.image} alt={mathToPlain(q.prompt)} title={q.category} />}
-            {q.emojis && <p className="sl-emojis" aria-label={`Emojis: ${q.emojis}`}>{q.emojis}</p>}
+            {q.emojis && (isMathFigure(q.emojis) ? <LearnFigure code={q.emojis} className="sl-figure" /> : <p className="sl-emojis" aria-label={`Emojis: ${q.emojis}`}>{q.emojis}</p>)}
           </div>
 
           {hint && <p className="sl-hint" role="status">{hint}</p>}

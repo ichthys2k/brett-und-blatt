@@ -2,14 +2,14 @@
 #html:true
 #notetype:Brett & Blatt: Aufgabenvorlage
 #deck:Brett & Blatt::Mathe::Aufgabenarten
-#columns:guid	Vorlage	Variablen	Lösung	Format	Bedingungen	Fehler	Erklärung	Stufe	Thema	Beispiel	Beispiel-Lösung
+#columns:guid	Vorlage	Variablen	Lösung	Format	Bedingungen	Fehler	Erklärung	Stufe	Thema	Beispiel	Beispiel-Lösung	Bild	Beispiel-Bild
 #guid column:1
 #bub paket:{"id":"aufgabenarten","name":"Mathe – Aufgabenarten der Mathe-Spiele","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (3.12.2026, #1131). Übernimmt man das Paket in die eigene Sammlung, melden Enten-Rallye, Rechenmauer, Zielzahl und Teiler-Duell ihren Lernstand an diese Vorlagen."}
-bub:mathe:art-grundrechenarten	{a} · {b} + {c}	a: 2..9<br>b: 2..9<br>c: 2..20	a · b + c			punkt-vor-strich = a · (b + c)	Punkt vor Strich: erst mal, dann plus.	1	Grundrechenarten	8 · 6 + 16	64
-bub:mathe:art-gleichungen	{a} · x + {b} = {c}   ⇒   x = ?	a: 2..9<br>x: 2..12<br>b: 1..20<br>c = a · x + b	x			rechenfehler = (c + b) / a	Erst b abziehen, dann durch a teilen.	3	Gleichungen	6 · x + 15 = 69   ⇒   x = ?	9
-bub:mathe:art-prozent	{p} % von {g}	p: 10|20|25|50|75<br>g: 20..400 schritt 20	p / 100 · g		ganz(p · g / 100) = 1	grundwert-vertauscht = g / p · 100<br>hundert-vergessen = p · g	Prozentwert = Prozentsatz · Grundwert : 100.	2	Prozent	75 % von 40	30
-bub:mathe:art-primzahlen	Kleinster Teiler größer 1 von {n}	p: 2|3|5|7<br>q: 3|5|7|11|13<br>n = p · q	min(p, q)		p &lt; q		Eine Primzahl hat nur 1 und sich selbst als Teiler.	2	Teilbarkeit	Kleinster Teiler größer 1 von 55	5
-bub:mathe:art-brueche	{a}/{n} + {b}/{m}	a: 1..5<br>n: 2..8<br>b: 1..5<br>m: 2..8	a/n + b/m		a &lt; n<br>b &lt; m<br>n != m<br>kgV(n; m) &lt;= 24	nenner-addiert = (a + b)/(n + m)	Auf den Hauptnenner erweitern, dann die Zähler addieren.	3	Brüche	\(\frac{1}{3}\) + \(\frac{1}{4}\)	\(\frac{7}{12}\)
-bub:mathe:art-rechenmauer	Rechenmauer: Unten {a}, {b}, {c}. Oben?	a: 1..20<br>b: 1..20<br>c: 1..20	a + 2 · b + c			rechenfehler = a + b + c	Jeder Stein ist die Summe der beiden darunter; der mittlere zählt doppelt.	2	Rechenmauer	Rechenmauer: Unten 18, 13, 13. Oben?	57
-bub:mathe:art-zielzahl	Wie viel ist ({a} + {b}) · {c} − {d}?	a: 1..9<br>b: 1..9<br>c: 2..6<br>d: 1..9	(a + b) · c - d			punkt-vor-strich = a + b · c - d	Klammern zuerst, dann Punkt vor Strich.	2	Zielzahl	Wie viel ist (7 + 5) · 2 − 2?	22
-bub:mathe:art-teiler	ggT({a}; {b})	g: 2..9<br>x: 2..9<br>y: 2..9<br>a = g · x<br>b = g · y	ggT(a; b)		ggT(x; y) = 1<br>x != y	rechenfehler = g · x	Der größte gemeinsame Teiler teilt beide Zahlen.	3	Teiler	ggT(32; 12)	4
+bub:mathe:art-grundrechenarten	{a} · {b} + {c}	a: 2..9<br>b: 2..9<br>c: 2..20	a · b + c			punkt-vor-strich = a · (b + c)	Punkt vor Strich: erst mal, dann plus.	1	Grundrechenarten	8 · 6 + 16	64		
+bub:mathe:art-gleichungen	{a} · x + {b} = {c}   ⇒   x = ?	a: 2..9<br>x: 2..12<br>b: 1..20<br>c = a · x + b	x			rechenfehler = (c + b) / a	Erst b abziehen, dann durch a teilen.	3	Gleichungen	6 · x + 15 = 69   ⇒   x = ?	9		
+bub:mathe:art-prozent	{p} % von {g}	p: 10|20|25|50|75<br>g: 20..400 schritt 20	p / 100 · g		ganz(p · g / 100) = 1	grundwert-vertauscht = g / p · 100<br>hundert-vergessen = p · g	Prozentwert = Prozentsatz · Grundwert : 100.	2	Prozent	75 % von 40	30		
+bub:mathe:art-primzahlen	Kleinster Teiler größer 1 von {n}	p: 2|3|5|7<br>q: 3|5|7|11|13<br>n = p · q	min(p, q)		p &lt; q		Eine Primzahl hat nur 1 und sich selbst als Teiler.	2	Teilbarkeit	Kleinster Teiler größer 1 von 55	5		
+bub:mathe:art-brueche	{a}/{n} + {b}/{m}	a: 1..5<br>n: 2..8<br>b: 1..5<br>m: 2..8	a/n + b/m		a &lt; n<br>b &lt; m<br>n != m<br>kgV(n; m) &lt;= 24	nenner-addiert = (a + b)/(n + m)	Auf den Hauptnenner erweitern, dann die Zähler addieren.	3	Brüche	\(\frac{1}{3}\) + \(\frac{1}{4}\)	\(\frac{7}{12}\)		
+bub:mathe:art-rechenmauer	Rechenmauer: Unten {a}, {b}, {c}. Oben?	a: 1..20<br>b: 1..20<br>c: 1..20	a + 2 · b + c			rechenfehler = a + b + c	Jeder Stein ist die Summe der beiden darunter; der mittlere zählt doppelt.	2	Rechenmauer	Rechenmauer: Unten 18, 13, 13. Oben?	57		
+bub:mathe:art-zielzahl	Wie viel ist ({a} + {b}) · {c} − {d}?	a: 1..9<br>b: 1..9<br>c: 2..6<br>d: 1..9	(a + b) · c - d			punkt-vor-strich = a + b · c - d	Klammern zuerst, dann Punkt vor Strich.	2	Zielzahl	Wie viel ist (7 + 5) · 2 − 2?	22		
+bub:mathe:art-teiler	ggT({a}; {b})	g: 2..9<br>x: 2..9<br>y: 2..9<br>a = g · x<br>b = g · y	ggT(a; b)		ggT(x; y) = 1<br>x != y	rechenfehler = g · x	Der größte gemeinsame Teiler teilt beide Zahlen.	3	Teiler	ggT(32; 12)	4		

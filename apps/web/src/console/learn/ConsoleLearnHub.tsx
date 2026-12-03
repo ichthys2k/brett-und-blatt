@@ -20,10 +20,11 @@ import {
   type LearnMappings,
   templateExample,
   errorRuleLabel,
+  figureFileName,
   templateProblem,
   Rng,
 } from '@brett-und-blatt/engine';
-import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsEmpty, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsTextRow, type LearnSource, loadLearnMappings, math, saveLearnMappings, setPendingLearnChoice, topicGroup, topicLabel, topicSources } from '@brett-und-blatt/ui';
+import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsEmpty, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsTextRow, type LearnSource, LearnFigure, loadLearnMappings, math, saveLearnMappings, setPendingLearnChoice, topicGroup, topicLabel, topicSources } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { CardPreview } from '../../components/CardPreview';
 import { AI_LEARN_PROMPTS } from '../../lib/aiPrompt';
@@ -34,6 +35,7 @@ import { loadOfficialPack, loadSources, officialPackIndex, type OfficialPackEntr
 import { loadLearnBook, loadTraps } from '../../lib/learnStore';
 import { MATH_ARTS_PACK, MATH_TOPICS } from '../../lib/mathTopics';
 import { loadCollection, saveCollection } from '../../lib/library';
+import { useMediaResolver } from '../../lib/collectionSource';
 import { gameInfos } from '../../lib/modules';
 import { games } from '../../lib/registry';
 import { navigate, paths, type LearnHubPart } from '../../lib/router';
@@ -396,8 +398,33 @@ const NOTETYPE_OF: Record<CreateKind, string> = {
 /** Legt die Lernstoff-Notiztypen in der eigenen Sammlung an, falls sie fehlen. */
 export function withLearnNotetypes(col: AnkiCollection): AnkiCollection {
   const missing = BUB_LEARN_NOTETYPES.filter((nt) => !col.notetypes.some((x) => x.id === nt.id));
-  return missing.length ? { ...col, notetypes: [...col.notetypes, ...missing] } : col;
+  const next = missing.length ? { ...col, notetypes: [...col.notetypes, ...missing] } : col;
+  return withNewFields(next);
 }
+
+/**
+ * Ältere gespeicherte Notiztypen von Brett & Blatt bekommen neue Felder, die hinten angehängt wurden (z. B. „Bild“ und „Beispiel-Bild“
+ * der Aufgabenvorlage, #1190), samt den Vorlagen; ihre Notizen werden mit leeren Feldern aufgefüllt. Nur wenn die alten Felder
+ * unverändert vorn stehen, sonst bleibt der Notiztyp, wie er ist.
+ */
+function withNewFields(col: AnkiCollection): AnkiCollection {
+  const grown = new Map<number, number>();
+  const notetypes = col.notetypes.map((nt) => {
+    const builtIn = BUB_LEARN_NOTETYPES.find((x) => x.id === nt.id);
+    if (!builtIn || builtIn.flds.length <= nt.flds.length || !nt.flds.every((f, i) => builtIn.flds[i]?.name === f.name)) return nt;
+    grown.set(nt.id, builtIn.flds.length);
+    return { ...nt, flds: builtIn.flds, tmpls: builtIn.tmpls };
+  });
+  if (grown.size === 0) return col;
+  const notes = col.notes.map((n) => {
+    const size = grown.get(n.mid);
+    return size && n.fields.length < size ? { ...n, fields: [...n.fields, ...Array<string>(size - n.fields.length).fill('')] } : n;
+  });
+  return { ...col, notetypes, notes };
+}
+
+/** Leere Medien: Die Vorschau zeigt nur erzeugte Bilder der Aufgabenvorlagen (#1190). */
+const NO_MEDIA = new Map<string, Uint8Array>();
 
 const escapeField = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
 
@@ -415,11 +442,15 @@ function CreatePart() {
   const [copied, setCopied] = useState(false);
   const fieldNames = nt.flds.map((f) => f.name);
   // Aufgabenvorlage (#1127): Beispiel und Beispiel-Lösung rechnet Brett & Blatt selbst aus, damit die Karte auch in Anki etwas zeigt.
-  const taskSource = kind === 'task' ? { prompt: values.Vorlage ?? '', variables: values.Variablen ?? '', solution: values['Lösung'] ?? '', format: values.Format ?? '', conditions: values.Bedingungen ?? '', errors: values.Fehler ?? '' } : null;
+  const taskSource = kind === 'task' ? { prompt: values.Vorlage ?? '', variables: values.Variablen ?? '', solution: values['Lösung'] ?? '', format: values.Format ?? '', conditions: values.Bedingungen ?? '', errors: values.Fehler ?? '', figure: values.Bild ?? '' } : null;
   const taskError = taskSource && taskSource.prompt.trim() ? templateProblem(taskSource, Rng.fromSeed('vorschau', 'vorlage')) : null;
   const example = taskSource && !taskError && taskSource.prompt.trim() ? templateExample(taskSource, Rng.fromSeed(taskSource.prompt, 'beispiel')) : null;
   const shown = example ? { ...values, Beispiel: example.prompt, 'Beispiel-Lösung': example.answer } : values;
-  const note: AnkiNote = { id: 1, guid: 'vorschau', mid: nt.id, did: 1, mod: 0, tags: [], fields: fieldNames.map((name) => escapeField(shown[name] ?? '')) };
+  // Beispiel-Bild (#1190): Verweis auf das erzeugte Bild als Anki-Medium, nicht als Text maskiert.
+  const exampleFile = example?.figure ? figureFileName(example.figure) : null;
+  const fieldValue = (name: string) => (kind === 'task' && name === 'Beispiel-Bild' ? (exampleFile ? `<img src="${exampleFile}">` : '') : escapeField(shown[name] ?? ''));
+  const note: AnkiNote = { id: 1, guid: 'vorschau', mid: nt.id, did: 1, mod: 0, tags: [], fields: fieldNames.map(fieldValue) };
+  const media = useMediaResolver(NO_MEDIA);
   const filled = (values[fieldNames[0]!] ?? '').trim() !== '' && !taskError;
   const save = () => {
     let next = col;
@@ -464,21 +495,22 @@ function CreatePart() {
         />
         {deckId === 'neu' && <KnsTextRow label="Name des neuen Stapels" value={newDeck} onChange={setNewDeck} maxLength={60} />}
         {fieldNames
-          .filter((name) => kind !== 'task' || (name !== 'Beispiel' && name !== 'Beispiel-Lösung'))
+          .filter((name) => kind !== 'task' || (name !== 'Beispiel' && name !== 'Beispiel-Lösung' && name !== 'Beispiel-Bild'))
           .map((name) => (
-            <KnsTextRow key={name} label={name} value={values[name] ?? ''} onChange={(v) => setValues((old) => ({ ...old, [name]: v }))} maxLength={600} />
+            <KnsTextRow key={name} label={name} hint={kind === 'task' && name === 'Bild' ? 'Optional, z. B. uhr(h; m) oder zahlenstrahl(0; 100; 10; a)' : undefined} value={values[name] ?? ''} onChange={(v) => setValues((old) => ({ ...old, [name]: v }))} maxLength={600} />
           ))}
         {taskError && <KnsBanner tone="warning">Vorlage: {taskError}</KnsBanner>}
         {example && (
           <KnsBanner>
             Beispiel: {math(example.prompt)} = {math(example.answer)}
+            {example.figure && <LearnFigure code={example.figure} />}
           </KnsBanner>
         )}
         <KnsActionRow label="Karte speichern" hint={saved ?? undefined} action="💾 Speichern" variant="primary" disabled={!filled} onAction={save} />
       </KnsSection>
       {filled && (
         <KnsSection title="Vorschau">
-          <CardPreview collection={col} note={note} ord={0} media={() => null} />
+          <CardPreview collection={col} note={note} ord={0} media={media} />
         </KnsSection>
       )}
       <KnsSection title="Viele auf einmal">

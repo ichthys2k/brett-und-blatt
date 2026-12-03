@@ -66,7 +66,8 @@ Gelten für jedes Themen-Issue; mit dem Gerüst #1189 bestätigt und durch `test
 - Fachbegriffe: 5–10, wo das Thema Fachwörter hat. Für die Grundschule gilt die Wortliste im Anhang des Plans (siehe `grundschule.md`).
 - Paare: mindestens 10, z. B. Aufgabe ↔ Ergebnis, Begriff ↔ Beispiel, Bruch ↔ Dezimalzahl.
 - Schätzfragen: nur bei Größen, Sachrechnen und Fermi-Aufgaben.
-- Themen, die ein Bild brauchen (Uhr, Münzen, Diagramm, Würfelgebäude, Konstruktion), bekommen vorerst nur feste Fragen, Begriffe und Paare ohne Bild. Bildideen kommen in einen Kommentar am Issue. Erzeugte Bilder folgen mit dem Grundlagen-Issue „Aufgabenvorlagen mit erzeugten Bildern“.
+- Themen, die ein Bild brauchen, bekommen es seit #1190 über das Feld **Bild** der Aufgabenvorlage: eine Zeichnung aus dem Katalog mit Werten aus den Variablen, z. B. `uhr(h; m)`, `geld(betrag)`, `zahlenstrahl(0; 100; 10; a)`, `saeulen(a; b; c)`, `bruchkreis(z; n)` oder `wuerfelbau(2; a; b; c; d)`. Den Katalog nennt `docs/spiele/mathe-lernen.md`, Abschnitt 8. Das Feld **Beispiel-Bild** trägt `MATHE_SCHREIBEN=1` ein, wie Beispiel und Beispiel-Lösung.
+- Was der Katalog nicht zeichnen kann (Konstruktionen mit Zirkel, freie Skizzen, Netze), bleibt bei festen Fragen ohne Bild; Bildideen dafür kommen in einen Kommentar am Issue.
 
 **Vorlagen-Syntax:** Kopf von `packages/engine/src/math/template.ts`.
 - Variablen: `a: 1..9`, `d: 0,1..0,9 schritt 0,1`, `p: 10|20|25`, `s = a + b`.

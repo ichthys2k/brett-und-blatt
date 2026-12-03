@@ -10,12 +10,15 @@
  *   Antworten genau so geschrieben sein, sonst zählt jede gleichwertige Schreibweise (#1129).
  * - Bedingungen: je Zeile ein Vergleich, z. B. `a + b < n` oder `ggT(a; n) = 1`.
  * - Fehler (#1128): je Zeile `kennung = Ausdruck`, z. B. `nenner-addiert = (a+b)/(2*n)` (Katalog in `errors.ts`).
+ * - Bild (#1190): eine Zeichnung mit Ausdrücken, z. B. `uhr(h; m)` oder `zehnerfeld(a)` (Katalog in `figures.ts`); die Aufgabe trägt dann
+ *   `figure` = `figur:uhr(3; 45)`.
  * Funktionen in Ausdrücken: ggT, kgV, min, max, abs, ganz, rund (Werte mit „;“ oder „, “ trennen).
  */
 import type { Rng } from '../random';
 import { parseErrorRules, type CompiledErrorRule } from './errors';
+import { checkFigureShape, figureCode } from './figures';
 import { checkCondition, evalExpr, exprVariables, parseCondition, parseExpr, type Condition, type Expr } from './expr';
-import { add, cmp, formatRational, MathError, mul, NUMBER_FORMATS, parseRational, fractionToTex, rat, rationalToTex, sub, type NumberFormat, type Rational } from './rational';
+import { add, cmp, formatRational, MathError, mul, NUMBER_FORMATS, parseRational, fractionToTex, rat, rationalToTex, sub, toNumber as ratToNumber, type NumberFormat, type Rational } from './rational';
 import { splitMath } from '../anki/math';
 
 export interface TaskTemplateSource {
@@ -25,6 +28,8 @@ export interface TaskTemplateSource {
   format?: string;
   conditions?: string;
   errors?: string;
+  /** Bild (#1190), z. B. `uhr(h; m)`. */
+  figure?: string;
 }
 
 type VarSpec =
@@ -52,6 +57,8 @@ export interface CompiledTemplate {
   placeholders: Placeholder[];
   /** Fehlerregeln (#1128): typische Fehler als Ausdrücke. */
   errors: CompiledErrorRule[];
+  /** Bild (#1190): Name der Zeichnung und ihre Werte als Ausdrücke. */
+  figure?: { name: string; args: Expr[] };
 }
 
 export interface TaskInstance {
@@ -65,6 +72,8 @@ export interface TaskInstance {
   strict: boolean;
   /** Belegung der Variablen (für Fehlerregeln, #1128). */
   scope: Record<string, Rational>;
+  /** Erzeugtes Bild (#1190) als Code, z. B. `figur:uhr(3; 45)`. */
+  figure?: string;
 }
 
 /** Zeilen bzw. durch „;“ getrennte Teile, außer „;“ in Klammern (Funktionswerte). */
@@ -167,7 +176,21 @@ export function compileTemplate(source: TaskTemplateSource): CompiledTemplate {
   for (const rule of errors) known(rule.expr, `Fehlerregel ${rule.id}`);
   const formatText = (source.format ?? '').trim();
   const strict = formatText.endsWith('!');
-  return { source, vars, solution, format: parseFormat(formatText.replace(/!$/, ''), 'Format'), strict, conditions, placeholders, errors };
+  const figure = parseFigureField(source.figure ?? '');
+  if (figure) for (const arg of figure.args) known(arg, 'Bild');
+  return { source, vars, solution, format: parseFormat(formatText.replace(/!$/, ''), 'Format'), strict, conditions, placeholders, errors, ...(figure ? { figure } : {}) };
+}
+
+/** Feld „Bild“: `name(ausdruck; ausdruck …)`; leer ergibt null. */
+function parseFigureField(text: string): { name: string; args: Expr[] } | null {
+  const t = text.replace(/<br\s*\/?>/gi, ' ').trim();
+  if (!t) return null;
+  const m = /^([a-zäöü]+)\s*\(([\s\S]*)\)$/i.exec(t);
+  if (!m) throw new MathError(`Bild „${t}“: erwartet z. B. uhr(h; m) oder zehnerfeld(a)`);
+  const name = m[1]!.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue');
+  const args = splitStatements(m[2]!).map((a) => parseExpr(a));
+  checkFigureShape(name, args.length);
+  return { name, args };
 }
 
 function sampleVar(v: VarSpec, rng: Rng, scope: Record<string, Rational>): Rational {
@@ -219,7 +242,8 @@ export function instantiate(template: CompiledTemplate, rng: Rng, tries = 200): 
         last = p.end;
       }
       prompt += template.source.prompt.slice(last);
-      return { prompt: texifyFractions(prompt.trim()), value, answer: formatRational(value, template.format), format: template.format, strict: template.strict, scope };
+      const figure = template.figure ? figureCode({ name: template.figure.name, args: template.figure.args.map((a) => ratToNumber(evalExpr(a, scope))) }) : undefined;
+      return { prompt: texifyFractions(prompt.trim()), value, answer: formatRational(value, template.format), format: template.format, strict: template.strict, scope, ...(figure ? { figure } : {}) };
     } catch (e) {
       if (!(e instanceof MathError)) throw e;
     }
@@ -250,10 +274,10 @@ export function templateProblem(source: TaskTemplateSource, rng: Rng): string | 
 }
 
 /** Ein festes Beispiel (immer dasselbe für denselben `seed`) für die Felder „Beispiel“ und „Beispiel-Lösung“; null bei Fehlern. */
-export function templateExample(source: TaskTemplateSource, rng: Rng): { prompt: string; answer: string } | null {
+export function templateExample(source: TaskTemplateSource, rng: Rng): { prompt: string; answer: string; figure?: string } | null {
   try {
     const task = instantiate(compileTemplate(source), rng, 500);
-    return task ? { prompt: task.prompt, answer: fractionToTex(task.answer) } : null;
+    return task ? { prompt: task.prompt, answer: fractionToTex(task.answer), ...(task.figure ? { figure: task.figure } : {}) } : null;
   } catch (e) {
     if (e instanceof MathError) return null;
     throw e;

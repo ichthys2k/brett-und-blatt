@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contentPackCollection, fieldHtml, fieldText, learnItemsOf, learnPackFromText, learnPackToText, readContentPack, Rng, templateExample, templateProblem, type LearnPackData } from '../packages/engine/src';
+import { contentPackCollection, fieldHtml, fieldText, figureFileName, figureSvg, learnItemsOf, learnPackFromText, learnPackToText, readContentPack, Rng, templateExample, templateProblem, type LearnPackData } from '../packages/engine/src';
 
 /*
  * Mathe-Inhalte (#1131, #1132, Unterordner seit #1189): Jede Aufgabenvorlage unter `content/mathe/` (auch in Unterordnern) liefert Aufgaben, und ihre Felder „Beispiel“ und
@@ -18,9 +18,18 @@ async function writeContent(path: string, text: string): Promise<void> {
   fs.writeFileSync(new URL(`../content/${path}.txt`, import.meta.url), text);
 }
 
-const example = (fields: readonly string[], guid: string) => {
+/** Felder der Vorlage für die Engine; „Bild“ ist das zwölfte Feld (#1190). */
+const sourceOf = (fields: readonly string[]) => {
   const [prompt, variables, solution, format, conditions, errors] = fields.map(fieldText);
-  return templateExample({ prompt: prompt!, variables: variables!, solution: solution!, format: format!, conditions: conditions!, errors: errors! }, Rng.fromSeed(guid, 'beispiel'));
+  return { prompt: prompt!, variables: variables!, solution: solution!, format: format!, conditions: conditions!, errors: errors!, figure: fieldText(fields[11] ?? '') };
+};
+
+const example = (fields: readonly string[], guid: string) => templateExample(sourceOf(fields), Rng.fromSeed(guid, 'beispiel'));
+
+/** Feld „Beispiel-Bild“: das Bild des Beispiels als Anki-Medium (#1190). */
+const exampleImage = (figure: string | undefined): string => {
+  const file = figure ? figureFileName(figure) : null;
+  return file ? `<img src="${file}">` : '';
 };
 
 describe('Mathe-Inhalte (#1131)', () => {
@@ -35,18 +44,20 @@ describe('Mathe-Inhalte (#1131)', () => {
     it(`${path}: jede Vorlage liefert Aufgaben, die Beispiele passen`, async () => {
       const next: LearnPackData = { ...data, rows: data.rows.map((row) => ({ ...row })) };
       for (const row of next.rows) {
-        const [prompt, variables, solution, format, conditions, errors] = row.fields.map(fieldText);
-        expect(templateProblem({ prompt: prompt!, variables: variables!, solution: solution!, format: format!, conditions: conditions!, errors: errors! }, Rng.fromSeed(row.guid, 'pruefen')), row.guid).toBeNull();
+        expect(templateProblem(sourceOf(row.fields), Rng.fromSeed(row.guid, 'pruefen')), row.guid).toBeNull();
         const ex = example(row.fields, row.guid)!;
         const fields = [...row.fields];
         if (WRITE) {
           fields[9] = fieldHtml(ex.prompt);
           fields[10] = fieldHtml(ex.answer);
+          fields[12] = exampleImage(ex.figure);
           row.fields = fields;
         } else {
           expect(fieldText(row.fields[9]!), `${row.guid}: Beispiel (MATHE_SCHREIBEN=1 trägt es ein)`).toBe(ex.prompt);
           expect(fieldText(row.fields[10]!), `${row.guid}: Beispiel-Lösung`).toBe(ex.answer);
+          expect(row.fields[12] ?? '', `${row.guid}: Beispiel-Bild`).toBe(exampleImage(ex.figure));
         }
+        if (ex.figure) expect(figureSvg(ex.figure), `${row.guid}: Bild zeichnet`).toContain('<svg');
       }
       if (WRITE) await writeContent(path, learnPackToText(next));
       // Die Lernschicht liest jede Notiz als Aufgabenvorlage.

@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { relative, resolve } from 'node:path';
 import type { Plugin } from 'vite';
-import { buildApkg, COMPENDIUM_CATEGORIES, compendiumCatalogFromTexts, contentFormatOf, contentPackCollection, readContentPack, usedMedia, type ApkgDeps } from '../../packages/engine/src';
+import { buildApkg, COMPENDIUM_CATEGORIES, compendiumCatalogFromTexts, contentFormatOf, contentPackCollection, figureMediaSvg, readContentPack, usedMedia, type ApkgDeps } from '../../packages/engine/src';
 import { sqlDeps } from './src/lib/ankiSql';
 
 /*
@@ -120,6 +120,11 @@ function medien(root: string, namen: Set<string>): Map<string, Uint8Array> {
       const pfad = resolve(kompendium, name);
       if (namen.has(name) && statSync(pfad).isFile()) map.set(name, readFileSync(pfad));
     }
+  }
+  // Erzeugte Bilder der Aufgabenvorlagen (#1190, `figur-….svg`) gibt es nicht als Datei: aus dem Namen zeichnen.
+  for (const name of namen) {
+    const svg = map.has(name) ? null : figureMediaSvg(name);
+    if (svg) map.set(name, new TextEncoder().encode(svg));
   }
   return map;
 }

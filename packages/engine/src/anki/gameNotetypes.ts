@@ -1144,7 +1144,8 @@ export const BUB_FACT_BOX_FIELDS = ['Merksatz', 'Titel', 'Beispiel', 'Bild', 'Qu
 /** Aufgabenvorlage (#1127): Mathe-Aufgaben mit neuen Zahlen je Runde; Beispiel und Beispiel-Lösung zeigen die Karte in Anki. */
 export const BUB_TASK_NOTETYPE_ID = 1_600_000_002_011;
 export const BUB_TASK_NOTETYPE_NAME = 'Brett & Blatt: Aufgabenvorlage';
-export const BUB_TASK_FIELDS = ['Vorlage', 'Variablen', 'Lösung', 'Format', 'Bedingungen', 'Fehler', 'Erklärung', 'Stufe', 'Thema', 'Beispiel', 'Beispiel-Lösung'] as const;
+/** „Bild“ und „Beispiel-Bild“ (#1190) stehen hinten, damit ältere Notizen mit elf Feldern gültig bleiben. */
+export const BUB_TASK_FIELDS = ['Vorlage', 'Variablen', 'Lösung', 'Format', 'Bedingungen', 'Fehler', 'Erklärung', 'Stufe', 'Thema', 'Beispiel', 'Beispiel-Lösung', 'Bild', 'Beispiel-Bild'] as const;
 
 const LEARN_CSS = `.card {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -1266,7 +1267,7 @@ export const BUB_TASK_NOTETYPE: AnkiNotetype = learnType(
   BUB_TASK_NOTETYPE_ID,
   BUB_TASK_NOTETYPE_NAME,
   BUB_TASK_FIELDS,
-  '<div class="bub-learn-question">{{#Beispiel}}{{Beispiel}}{{/Beispiel}}{{^Beispiel}}{{Vorlage}}{{/Beispiel}}</div>',
+  '{{#Beispiel-Bild}}<div class="bub-learn-image">{{Beispiel-Bild}}</div>{{/Beispiel-Bild}}<div class="bub-learn-question">{{#Beispiel}}{{Beispiel}}{{/Beispiel}}{{^Beispiel}}{{Vorlage}}{{/Beispiel}}</div>',
   `${ANSWER}<div class="bub-learn-answer">{{Beispiel-Lösung}}</div>\n{{#Erklärung}}<div class="bub-learn-info">{{Erklärung}}</div>{{/Erklärung}}\n${META(['Thema', 'Stufe'])}`,
   [[0, 'any', [0, 9]]],
   ['aufgabenvorlage'],
