@@ -1,4 +1,4 @@
-import { TIMELINE_SET_SIZE } from '../rules';
+import { parseScaleValue, TIMELINE_SET_SIZE } from '../rules';
 import { roundLearningReport } from '@brett-und-blatt/engine';
 import { RoundFrame, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { LearnPicker } from '@brett-und-blatt/ui';
@@ -6,8 +6,42 @@ import { useEffect, useState } from 'react';
 import type { TimelineMove, TimelineQuestion, TimelineState } from '../rules';
 import './styles.css';
 
+/** Zahlenstrahl nach der Auflösung (#1130): Skala vom kleinsten zum größten Wert, je Eintrag eine Marke mit Nummer. */
+function NumberLine({ question }: { question: TimelineQuestion }) {
+  const points = question.order!.map((item, place) => ({ place, name: question.items[item]!, value: parseScaleValue(question.years![item] ?? '') }));
+  const values = points.map((p) => p.value).filter((v): v is number => v !== null);
+  if (values.length < 2) return null;
+  let min = Math.min(...values);
+  let max = Math.max(...values);
+  // Null zeigen, wenn sie in der Nähe liegt (negative Zahlen, Brüche zwischen 0 und 1).
+  if (min > 0 && min < (max - min) * 2) min = 0;
+  if (max < 0 && -max < (max - min) * 2) max = 0;
+  const span = max - min || 1;
+  const at = (v: number) => `${4 + ((v - min) / span) * 92}%`;
+  const ticks = [...new Set([min, max, ...(min < 0 && max > 0 ? [0] : [])])];
+  return (
+    <div className="tl-scale" role="img" aria-label={`Zahlenstrahl: ${points.map((p) => `${p.name} bei ${question.years![question.order![p.place]!]}`).join(', ')}`}>
+      <div className="tl-scale-axis" />
+      {ticks.map((t) => (
+        <span key={`t${t}`} className="tl-scale-tick" style={{ left: at(t) }}>
+          {String(Math.round(t * 1000) / 1000).replace('.', ',').replace('-', '−')}
+        </span>
+      ))}
+      {points.map((p) =>
+        p.value === null ? null : (
+          <span key={p.place} className="tl-scale-mark" data-row={p.place % 2} style={{ left: at(p.value) }} title={p.name}>
+            {p.place + 1}
+          </span>
+        ),
+      )}
+    </div>
+  );
+}
+
 function Solution({ question, mine }: { question: TimelineQuestion; mine: number[] | null }) {
   return (
+    <>
+    {question.scale === 'number' && <NumberLine question={question} />}
     <ol className="tl-list">
       {question.order!.map((item, place) => (
         <li key={item} className="tl-row" data-state={mine === null ? undefined : mine[place] === item ? 'right' : 'wrong'}>
@@ -17,6 +51,7 @@ function Solution({ question, mine }: { question: TimelineQuestion; mine: number
         </li>
       ))}
     </ol>
+    </>
   );
 }
 
@@ -60,7 +95,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
       <p className="tl-title">{question.title}</p>
       {canAnswer && (
         <>
-          <p className="tl-hint">Das Früheste nach oben</p>
+          <p className="tl-hint">{question.scale === 'number' ? 'Die kleinste Zahl nach oben' : 'Das Früheste nach oben'}</p>
           <ol className="tl-list">
             {order.map((item, place) => (
               <li key={item} className="tl-row">

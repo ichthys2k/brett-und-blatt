@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"schaetzen","name":"Mathe Klasse 5–7 – Schätzfragen","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (3.12.2026, #1132) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:s-quader-badewanne	Brett & Blatt::Mathe::Berechnungen am Quader	Wie viele Liter Wasser passen ungefähr in eine volle Badewanne?	150	l	50	400	Eine übliche Badewanne fasst etwa 150 bis 200 Liter.		klasse::6 niveau::g niveau::m
+bub:mathe:s-quader-eimer	Brett & Blatt::Mathe::Berechnungen am Quader	Wie viele Liter fasst ein üblicher Putzeimer?	10	l	2	30	Putzeimer fassen meist 10 bis 12 Liter.		klasse::6 niveau::g niveau::m
+bub:mathe:s-quader-milchtuete	Brett & Blatt::Mathe::Berechnungen am Quader	Wie viele cm³ sind in einer vollen Milchtüte (1 Liter)?	1000	cm³	100	10000	1 l = 1 dm³ = 1000 cm³.		klasse::6 niveau::g niveau::m
+bub:mathe:s-quader-klassenzimmer	Brett & Blatt::Mathe::Berechnungen am Quader	Wie viele m³ Luft sind ungefähr in einem Klassenzimmer (9 m × 7 m × 3 m)?	189	m³	50	500	9 · 7 · 3 = 189 m³.		klasse::6 niveau::g niveau::m
+bub:mathe:s-quader-zuckerwuerfel	Brett & Blatt::Mathe::Berechnungen am Quader	Wie viele cm³ hat ein Zuckerwürfel ungefähr?	3	cm³	1	20	Ein Zuckerwürfel ist etwa 1,5 cm × 1,5 cm × 1,2 cm groß.		klasse::6 niveau::g niveau::m
+bub:mathe:s-dezimalrechnen-einkauf	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	Überschlag: 3 Brote zu je 2,95 € und 4 Joghurts zu je 0,49 €. Etwa wie viel Euro?	10,81	€	5	20	3 · 2,95 + 4 · 0,49 = 8,85 + 1,96 = 10,81 €.		klasse::6 niveau::g niveau::m
+bub:mathe:s-dezimalrechnen-tanken	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	Überschlag: 38,5 Liter zu 1,79 € je Liter. Etwa wie viel Euro?	68,92	€	30	120	38,5 · 1,79 ≈ 40 · 1,8 = 72; genau 68,92 €.		klasse::6 niveau::g niveau::m
+bub:mathe:s-daten-schulweg	Brett & Blatt::Mathe::Daten und Diagramme	Wie viele Minuten dauert der Schulweg im Durchschnitt in Deutschland ungefähr?	20	min	5	60	Viele Umfragen nennen etwa 15 bis 25 Minuten.		klasse::6 niveau::g niveau::m
+bub:mathe:s-rational-zugspitze	Brett & Blatt::Mathe::Rationale Zahlen	Wie viele Grad Celsius zeigt das Thermometer auf der Zugspitze an einem kalten Januartag ungefähr?	-15	°C	-40	10	Im Januar sind −10 °C bis −20 °C dort üblich.		klasse::6 niveau::g niveau::m
+bub:mathe:s-rational-tote-meer	Brett & Blatt::Mathe::Rationale Zahlen	Wie viele Meter liegt das Ufer des Toten Meeres unter dem Meeresspiegel (als negative Zahl)?	-430	m	-1000	0	Es liegt etwa 430 m unter dem Meeresspiegel.		klasse::6 niveau::g niveau::m
+bub:mathe:s-brueche-pizza	Brett & Blatt::Mathe::Brüche	Eine Pizza wird in 8 Stücke geteilt, 3 sind gegessen. Wie viel Prozent sind noch übrig?	62,5	%	0	100	5/8 = 0,625 = 62,5 %.		klasse::6 niveau::g niveau::m
+bub:mathe:s-zuordnungen-wasserhahn	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Ein Wasserhahn tropft 1 ml je Minute. Wie viele Liter sind es an einem Tag?	1,44	l	0	10	1 ml · 60 · 24 = 1440 ml = 1,44 l.		klasse::6 niveau::g niveau::m

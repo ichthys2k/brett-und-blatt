@@ -77,6 +77,42 @@ export function scoreMajority(answers: (number | null)[]): number[] {
   return answers.map((answer) => (answer === null ? 0 : Math.round((answers.filter((a) => a === answer).length / given) * 10)));
 }
 
+/** Eine Zeile der Häufigkeitstabelle (#1133). */
+export interface FrequencyRow {
+  option: string;
+  /** Absolute Häufigkeit. */
+  count: number;
+  /** Relative Häufigkeit (0–1); 0, wenn niemand geantwortet hat. */
+  share: number;
+}
+
+/** Häufigkeitstabelle einer aufgelösten Frage: je Antwort absolute und relative Häufigkeit; `total` = Zahl der Antworten. Ohne Namen. */
+export function frequencyTable(question: MajorityQuestion, answers: readonly (number | null)[]): { rows: FrequencyRow[]; total: number } {
+  const total = answers.filter((a) => a !== null).length;
+  return {
+    total,
+    rows: question.options.map((option, i) => {
+      const count = answers.filter((a) => a === i).length;
+      return { option, count, share: total ? count / total : 0 };
+    }),
+  };
+}
+
+const deNumber = (n: number, digits: number): string => (Math.round(n * 10 ** digits) / 10 ** digits).toString().replace('.', ',');
+const csvCell = (text: string): string => (/[;"\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text);
+
+/** Die Häufigkeitstabelle als CSV für Tabellenprogramme (Semikolon, Dezimalkomma), mit der Frage in der ersten Zeile. */
+export function frequencyCsv(question: MajorityQuestion, answers: readonly (number | null)[]): string {
+  const { rows, total } = frequencyTable(question, answers);
+  const lines = [
+    csvCell(question.text),
+    'Antwort;absolute Häufigkeit;relative Häufigkeit;Prozent',
+    ...rows.map((r) => [csvCell(r.option), r.count, `${r.count}/${total}`, deNumber(r.share * 100, 1)].join(';')),
+    `Summe;${total};${total}/${total};${total ? 100 : 0}`,
+  ];
+  return `${lines.join('\r\n')}\r\n`;
+}
+
 /** Bots haben zu jeder Frage dieselbe Vorliebe, damit auch unter ihnen Mehrheiten entstehen. */
 function favourite(q: MajorityQuestion): number {
   return hashSeed(q.id)[0] % q.options.length;

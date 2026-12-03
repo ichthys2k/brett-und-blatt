@@ -14,7 +14,7 @@ export { PlayerShield, SHIELD_MAX_PORTRAIT, shieldWidth, type PlayerShieldProps 
 export { NetBoard, type NetBoardProps } from './NetBoard';
 export { useElementSize } from './useElementSize';
 export { SEAT_SHIELD_SIZE, SeatRingScaleContext, ownSeatScale, seatRingScale, useSeatRingScale, type SeatRingScale } from './SeatRingScale';
-export { SEAT_RING_POKER_MIN_WIDTH, SEAT_RING_WIDE_MAX_SEATS, SeatRing, seatRingFits, seatRingPosition, type SeatRingFitOptions, type SeatRingProps } from './SeatRing';
+export { SEAT_RING_POKER_CROWDED_MIN_WIDTH, SEAT_RING_POKER_MIN_WIDTH, SEAT_RING_WIDE_MAX_SEATS, SeatRing, seatRingFits, seatRingPosition, type SeatRingFitOptions, type SeatRingProps } from './SeatRing';
 export { COMPACT_SHORT_SIDE, TABLE_BAR_HEIGHT, sideBarWidth, sideShieldSize, tableLayout, type TableLayout, type TableLayoutInput, type TableMode } from './tableLayout';
 export { useCallDeadline } from './useCallDeadline';
 export { cardSuitColor, PlayingCard, SuitShape, type DeckStyle, type PlayingCardProps } from './cards/PlayingCard';
@@ -97,6 +97,7 @@ export { WordInput, type WordInputProps } from './words/WordInput';
 export { ScorePop, useEventCounter, useLatestEvent, type ScorePopProps } from './effects/ScorePop';
 export { PlayerCrest, CREST_ORNAMENT_MIN_SIZE, type PlayerCrestProps } from './crest/PlayerCrest';
 export { PackPicker, LIBRARY_KEY, LEARN_KEY, setImportedPairsSource, importedDeckName, type ImportedPairs } from './packs/PackPicker';
+export { TypedAnswer } from './packs/TypedAnswer';
 export { LearnPicker, setLearnSources, learnChoiceItems, loadLearnMappings, saveLearnMappings, setPendingLearnChoice, LEARN_MAPPING_KEY, type LearnSource } from './packs/LearnPicker';
 export {
   RoundSummary,

@@ -1,10 +1,10 @@
-import { resolveOptions } from '@brett-und-blatt/engine';
+import { deriveItems, encodeLearnOption, resolveOptions, Rng, type TaskItem } from '@brett-und-blatt/engine';
 import { gameContractChecks, sampleLearnOptions } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import { gameModule, needsQuestion, quizLearningReport } from '../src';
 
 describe('quiz-tic-tac-toe: allgemeine Prüfungen (ohne und mit Lernstoff)', () => {
-  for (const check of gameContractChecks(gameModule, { randomGames: 12, extraOptionSets: [sampleLearnOptions('choice', 12)] })) test(check.name, check.run);
+  for (const check of gameContractChecks(gameModule, { randomGames: 12, extraOptionSets: [sampleLearnOptions('choice', 12), sampleLearnOptions('choice', 12, { antworten: 'tippen' })] })) test(check.name, check.run);
 });
 
 describe('quiz-tic-tac-toe: Frage vor dem Zug', () => {
@@ -40,4 +40,27 @@ describe('quiz-tic-tac-toe: Frage vor dem Zug', () => {
     expect(state.quiz.last).toMatchObject({ seat, right: false });
     expect(quizLearningReport(state, seat)).toEqual([{ row: q.id, sure: false }]);
   });
+});
+
+describe('quiz-tic-tac-toe: typische Fehler (#1128)', () => {
+  const addSame: TaskItem = {
+    kind: 'task',
+    id: 'n-1',
+    prompt: '{a}/{n} + {b}/{n}',
+    variables: 'a: 1..9; b: 1..9; n: 3..12',
+    solution: '(a+b)/n',
+    conditions: 'a + b < n',
+    errors: 'nenner-addiert = (a+b)/(2*n)\nnur-zaehler = a+b',
+  };
+  it('die Quiz-Hülle meldet den gewählten Fehler und verbirgt die Regeln in der Sicht', () => {
+    const quiz = gameModule;
+    const items = deriveItems([addSame, { ...addSame, id: 'n-3' }], 'choice', Rng.fromSeed('s', 'fehler'));
+    let state = quiz.setup(2, { lern: encodeLearnOption({ name: 'Brüche', kind: 'choice', items }) }, 'q');
+    const q = state.quiz.questions[state.quiz.asked[0]!]!;
+    expect(quiz.playerView(state, 0).quiz.current![0]!.traps).toBeUndefined();
+    const wrong = q.traps!.findIndex((t) => t !== '-');
+    state = quiz.applyMove(state, 0, { type: 'quizAnswer', option: wrong }).state;
+    expect(quizLearningReport(quiz.playerView(state, 0), 0)).toEqual([{ row: q.id, sure: false, trap: q.traps![wrong] }]);
+  });
+
 });

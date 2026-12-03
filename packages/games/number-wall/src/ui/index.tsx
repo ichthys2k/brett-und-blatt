@@ -214,6 +214,8 @@ function Board({ view, viewer, legalMoves, hint, onMove }: BoardProps<NumberWall
 }
 
 export const gameUi: GameUi<NumberWallState, NumberWallMove> = {
+  // Lernstand der Aufgabenart (#1131): gewonnen = Gut, sonst Schwer; wirkt, sobald das Paket „Mathe – Aufgabenarten“ in der eigenen Sammlung ist.
+  learning: { report: (view, seat) => (view.phase === 'done' ? [{ row: 'guid:bub:mathe:art-rechenmauer', sure: (view.scores[seat] ?? 0) >= Math.max(...view.scores) && (view.scores[seat] ?? 0) > 0 }] : []) },
   Board,
   SeatSymbol: WallSymbol,
   seatLabel: (seat) => `Platz ${seat + 1}`,

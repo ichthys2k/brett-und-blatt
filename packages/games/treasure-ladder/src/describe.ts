@@ -9,6 +9,8 @@ export function describeMove(view: LadderView, move: LadderMove): string {
   switch (move.type) {
     case 'answer':
       return `${ballotPrefix(view)}${OPTION_LETTERS[move.option] ?? '?'}: ${view.question.options[move.option] ?? `Antwort ${move.option + 1}`}`;
+    case 'typed':
+      return `Antwort „${move.text}“ tippen`;
     case 'lifeline':
       return `${ballotPrefix(view)}Joker ${LIFELINE_NAMES[move.lifeline]}`;
     case 'quit':

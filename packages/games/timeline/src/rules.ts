@@ -13,12 +13,32 @@ export interface TimelineQuestion {
   order: number[] | null;
   /** Jahreszahl oder leer, passend zu `items`; während der Antwortzeit null. */
   years: string[] | null;
+  /** Zahlenstrahl (#1130): Zahlen der Größe nach ordnen; die Werte stehen nach der Auflösung in `years`. */
+  scale?: 'number';
 }
 
 interface RawSet {
   id: string;
   title: string;
   items: string[];
+  scale?: 'number';
+}
+
+/** Paket mit Zahlen statt Ereignissen (#1130); es läuft als Zahlenstrahl und gehört nicht zu „Alles gemischt“. */
+export const NUMBER_PACK = 'zahlen';
+
+/** Zahl aus der Klammer eines Zahlenstrahl-Eintrags: „0,75“, „-1,5“, „≈ 0,667“, „−2“. */
+export function parseScaleValue(text: string): number | null {
+  const t = text.replace(/[≈~\s  ]/g, '').replace(/[−–]/g, '-').replace(',', '.');
+  if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(t)) return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Zahl für die Anzeige auf dem Zahlenstrahl: deutsch mit Komma, höchstens drei Nachkommastellen, Minus als „−“. */
+export function formatScaleValue(n: number): string {
+  const rounded = Math.round(n * 1000) / 1000;
+  return `${rounded < 0 ? '−' : ''}${String(Math.abs(rounded)).replace('.', ',')}`;
 }
 
 interface Pack {
@@ -69,6 +89,7 @@ export function buildQuestion(set: RawSet, rng: Rng): TimelineQuestion {
     items: shown.map((i) => parts[i]!.name),
     order: indices.map((i) => shown.indexOf(i)),
     years: shown.map((i) => parts[i]!.year),
+    ...(set.scale ? { scale: set.scale } : {}),
   };
 }
 
@@ -87,8 +108,20 @@ const isPermutation = (a: unknown, n: number): a is number[] => Array.isArray(a)
 export const TIMELINE_SET_SIZE = 5;
 
 /**
+ * Ist eine Reihe eigener Ereignisse ein Zahlenstrahl (#1130)? Ja, wenn sie „Zahlenstrahl“ heißt oder wenn keines ein Jahr hat und die
+ * Ränge nicht einfach 1, 2, 3 … durchzählen (also selbst die Zahlenwerte sind, z. B. 0,75 oder −2).
+ */
+export function isNumberSeries(series: string, items: readonly EventItem[]): boolean {
+  if (/zahlenstrahl/i.test(series)) return items.every((e) => e.rank !== undefined);
+  if (items.length === 0 || items.some((e) => e.year !== undefined || e.rank === undefined)) return false;
+  const ranks = [...new Set(items.map((e) => e.rank!))].sort((a, b) => a - b);
+  return !ranks.every((r, i) => r === i + 1);
+}
+
+/**
  * Runden aus eigenen Ereignissen (Option `lern`, #793): je Runde fünf Ereignisse einer Reihe (Feld „Reihe“), sonst aus allen, nach
- * Jahr bzw. Rang geordnet. Ereignisse mit gleichem Jahr kommen nicht in dieselbe Runde, damit die Reihenfolge eindeutig ist.
+ * Jahr bzw. Rang geordnet. Ereignisse mit gleichem Jahr kommen nicht in dieselbe Runde, damit die Reihenfolge eindeutig ist. Reihen mit
+ * Zahlenwerten als Rang laufen als Zahlenstrahl (#1130).
  */
 export function timelineSetsFromLearn(items: readonly EventItem[], count: number, rng: Rng, name: string): RawSet[] {
   const groups = new Map<string, EventItem[]>();
@@ -102,10 +135,13 @@ export function timelineSetsFromLearn(items: readonly EventItem[], count: number
   const sets: RawSet[] = [];
   for (let i = 0; i < count && usable.length > 0; i++) {
     const [series, list] = usable[i % usable.length]!;
+    const numbers = isNumberSeries(series, list);
     const picked: EventItem[] = [];
     for (const e of rng.shuffle(list)) if (picked.length < TIMELINE_SET_SIZE && !picked.some((p) => keyOf(p) === keyOf(e))) picked.push(e);
     picked.sort((a, b) => keyOf(a) - keyOf(b));
-    sets.push({ id: `lern:${i}`, title: series || name, items: picked.map((e) => (e.year !== undefined ? `${e.event} (${e.year < 0 ? `${-e.year} v. Chr.` : e.year})` : e.event)) });
+    const label = (e: EventItem) =>
+      e.year !== undefined ? `${e.event} (${e.year < 0 ? `${-e.year} v. Chr.` : e.year})` : numbers ? `${e.event} (${formatScaleValue(e.rank!)})` : e.event;
+    sets.push({ id: `lern:${i}`, title: series || name, items: picked.map(label), ...(numbers ? { scale: 'number' as const } : {}) });
   }
   return sets;
 }
@@ -133,6 +169,7 @@ const baseModule = makeRoundGame<TimelineQuestion, number[]>({
         { value: 'bibel', label: 'Bibel' },
         { value: 'geschichte', label: 'Geschichte' },
         { value: 'erfindungen', label: 'Erfindungen' },
+        { value: NUMBER_PACK, label: 'Zahlen ordnen (Zahlenstrahl)' },
       ],
       default: 'all',
     },
@@ -143,7 +180,10 @@ const baseModule = makeRoundGame<TimelineQuestion, number[]>({
     const own = ownSets(options, count, rng);
     if (own) return own.map((set) => buildQuestion(set, rng));
     if (!catalog) throw new Error('Zeitstrahl: Katalog nicht geladen');
-    const pool = catalog.filter((p) => options.pack === undefined || options.pack === 'all' || p.id === options.pack).flatMap((p) => p.sets);
+    const all = options.pack === undefined || options.pack === 'all';
+    const pool = catalog
+      .filter((p) => (all ? p.id !== NUMBER_PACK : p.id === options.pack))
+      .flatMap((p) => (p.id === NUMBER_PACK ? p.sets.map((set) => ({ ...set, scale: 'number' as const })) : p.sets));
     return rng.shuffle(pool).slice(0, count).map((set) => buildQuestion(set, rng));
   },
   publicQuestion: (q) => ({ ...q, order: null, years: null }),

@@ -24,6 +24,7 @@ import {
   solutionOf,
   type LadderMove,
   type LadderState,
+  learningReport,
 } from '../src';
 
 const fragen = bibleQuizFromText(fragenText, 'bibelquiz/fragen');
@@ -324,7 +325,7 @@ describe('Paket „Allgemeinwissen“ und Klassenstufe (#1092)', () => {
 });
 
 for (const check of gameContractChecks(gameModule, {
-  extraOptionSets: [{ pack: 'kompendium', klasse: '3' }, { pack: 'kompendium', variant: 'risk' }, sampleLearnOptions('choice', 24)],
+  extraOptionSets: [{ pack: 'kompendium', klasse: '3' }, { pack: 'kompendium', variant: 'risk' }, sampleLearnOptions('choice', 24), { antworten: 'tippen' }, sampleLearnOptions('choice', 24, { antworten: 'tippen' })],
 }))
   it(check.name, check.run);
 
@@ -353,7 +354,6 @@ describe('Eigener Lernstoff (#793)', () => {
   });
 
   it('meldet jede Antwort für den Karteikasten', async () => {
-    const { learningReport } = await import('../src/rules');
     let state = start(own);
     state = right(state);
     state = move(state, { type: 'next' });
