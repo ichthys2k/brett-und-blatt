@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs3-02-begriffe","name":"Mathe Klasse 3 – Zahlen bis 1000: Stellenwerte und Darstellungen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1232) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-02:b-hunderter	Brett & Blatt::Mathe::Zahlen bis 1000: Stellenwerte und Darstellungen	Hunderter	Die dritte Stelle von rechts; 1 Hunderter entspricht 10 Zehnern.	hundert<br>Platte<br>Zehner<br>dritte<br>Stelle	Abkürzung H			fach::mathe klasse::3
+bub:mathe:gs3-02:b-zehner	Brett & Blatt::Mathe::Zahlen bis 1000: Stellenwerte und Darstellungen	Zehner	Die mittlere Stelle bei dreistelligen Zahlen; 1 Zehner entspricht 10 Einern.	zehn<br>Stange<br>Einer<br>Hunderter<br>Mitte	Abkürzung Z			fach::mathe klasse::3
+bub:mathe:gs3-02:b-einer	Brett & Blatt::Mathe::Zahlen bis 1000: Stellenwerte und Darstellungen	Einer	Die Stelle ganz rechts in einer Zahl; sie zählt die einzelnen Stücke.	eins<br>Würfel<br>rechts<br>Zehner<br>Stelle	Abkürzung E			fach::mathe klasse::3
+bub:mathe:gs3-02:b-tausender	Brett & Blatt::Mathe::Zahlen bis 1000: Stellenwerte und Darstellungen	Tausender	Bündel aus 10 Hundertern; bildet die vierte Stelle von rechts (1000).	tausend<br>Hunderter<br>Würfel<br>zehn<br>vierte	Abkürzung T			fach::mathe klasse::3
+bub:mathe:gs3-02:b-stellenwerttafel	Brett & Blatt::Mathe::Zahlen bis 1000: Stellenwerte und Darstellungen	Stellenwerttafel	Tabelle mit den Spalten H, Z und E, in die man Ziffern oder Plättchen einträgt.	Tabelle<br>Spalte<br>Plättchen<br>Hunderter<br>Zehner	zeigt den Wert jeder Ziffer			fach::mathe klasse::3
+bub:mathe:gs3-02:b-buendeln	Brett & Blatt::Mathe::Zahlen bis 1000: Stellenwerte und Darstellungen	Bündeln	Je zehn kleinere Einheiten zu einer größeren Einheit zusammenfassen.	zehn<br>tauschen<br>zusammenfassen<br>Zehner<br>Hunderter	10 Einer werden zu 1 Zehner			fach::mathe klasse::3
+bub:mathe:gs3-02:b-zahlwort	Brett & Blatt::Mathe::Zahlen bis 1000: Stellenwerte und Darstellungen	Zahlwort	Eine Zahl in Buchstaben ausgeschrieben statt mit Ziffern.	Buchstaben<br>schreiben<br>lesen<br>Ziffer<br>Wort	zum Beispiel dreihundertzwölf statt 312			fach::mathe klasse::3
