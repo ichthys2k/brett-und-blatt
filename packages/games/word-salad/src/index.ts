@@ -2,13 +2,18 @@ import type { GameModule } from '@brett-und-blatt/engine';
 import { bots, wordSaladBot } from './bots';
 import { meta } from './meta';
 import {
+  WORD_SALAD_LEARN_KINDS,
+  WORD_SALAD_LEARN_MIN,
   applyMove,
   currentPlayers,
   isLegal,
+  learnOption,
+  learningReport,
   legalMoves,
   playerView,
   result,
   setup,
+  wordSaladStemsFromLearn,
   type FoundWordEntry,
   type RoundSummary,
   type SaladMode,
@@ -29,12 +34,16 @@ import { describeMove } from './describe';
 
 export {
   STEM_CATALOG,
+  WORD_SALAD_LEARN_KINDS,
+  WORD_SALAD_LEARN_MIN,
   applyMove,
   bots,
   canFormFromStem,
   currentPlayers,
   getValidSubwords,
   isLegal,
+  learnOption,
+  learningReport,
   legalMoves,
   meta,
   normalizeSaladWord,
@@ -43,6 +52,7 @@ export {
   scoreWordLength,
   setup,
   wordSaladBot,
+  wordSaladStemsFromLearn,
   type FoundWordEntry,
   type RoundSummary,
   type SaladCategory,
@@ -94,6 +104,7 @@ export const gameModule: GameModule<WordSaladState, WordSaladMove> = {
       ],
       default: '3',
     },
+    learnOption,
   ],
   timePresets: {
     relaxed: { kind: 'none' },
