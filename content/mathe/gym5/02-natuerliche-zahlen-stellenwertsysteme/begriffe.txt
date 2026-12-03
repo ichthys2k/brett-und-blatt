@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym5-02-begriffe","name":"Mathe Klasse 5 – Natürliche Zahlen und Stellenwertsysteme (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1299) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-02:b-stellenwertsystem	Brett & Blatt::Mathe::Natürliche Zahlen	Stellenwertsystem	Zahlensystem, bei dem der Platz einer Ziffer in der Zahl ihren Wert festlegt.	Ziffer<br>Platz<br>Stelle<br>Wert<br>Zehnersystem	das Zehner- und das Zweiersystem gehören dazu<br>Unterschied zum römischen System			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-02:b-zweiersystem	Brett & Blatt::Mathe::Natürliche Zahlen	Zweiersystem	Stellenwertsystem zur Basis 2, das nur die Ziffern 0 und 1 verwendet.	Binärsystem<br>Dualsystem<br>Null<br>Eins<br>Basis	Computer rechnen damit<br>Stellenwerte 1, 2, 4, 8, 16 …	Binärsystem<br>Dualsystem		fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-02:b-zehnerpotenz	Brett & Blatt::Mathe::Natürliche Zahlen	Zehnerpotenz	Potenz mit der Basis 10, die für eine Stufenzahl wie tausend oder eine Million steht.	zehn<br>hoch<br>Basis<br>Exponent<br>Nullen	\(10^6\) oder \(10^9\)<br>Kurzschreibweise für große Stufenzahlen			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-02:b-stellenwerttafel	Brett & Blatt::Mathe::Natürliche Zahlen	Stellenwerttafel	Tabelle mit Spalten für Einer, Zehner, Hunderter, Tausender und größere Stufen.	Tabelle<br>Einer<br>Zehner<br>Hunderter<br>Spalte	hilft beim Lesen und Schreiben großer Zahlen<br>jede Spalte bündelt zehn der rechten Nachbarspalte			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-02:b-vorgaenger	Brett & Blatt::Mathe::Natürliche Zahlen	Vorgänger	Natürliche Zahl, die genau um eins kleiner ist als eine gegebene Zahl.	kleiner<br>eins<br>davor<br>Nachfolger<br>minus	steht auf dem Zahlenstrahl direkt links daneben<br>von 1000 ist es 999			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-02:b-nachfolger	Brett & Blatt::Mathe::Natürliche Zahlen	Nachfolger	Natürliche Zahl, die genau um eins größer ist als eine gegebene Zahl.	größer<br>eins<br>danach<br>Vorgänger<br>plus	steht auf dem Zahlenstrahl direkt rechts daneben<br>von 999 ist es 1000			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-02:b-milliarde	Brett & Blatt::Mathe::Natürliche Zahlen	Milliarde	Tausend Millionen, also eine 1 mit neun Nullen.	tausend<br>Millionen<br>neun<br>Nullen<br>Billion	entspricht \(10^9\)<br>große Zahl für Weltbevölkerung			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-02:b-billion	Brett & Blatt::Mathe::Natürliche Zahlen	Billion	Tausend Milliarden, also eine 1 mit zwölf Nullen.	tausend<br>Milliarde<br>zwölf<br>Nullen<br>Million	entspricht \(10^{12}\)<br>noch größer als die Milliarde			fach::mathe klasse::5 niveau::e
