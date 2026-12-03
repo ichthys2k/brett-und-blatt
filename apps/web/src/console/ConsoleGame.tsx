@@ -94,6 +94,17 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
     return false;
   }, 5);
 
+  // Vereine (#756): ob das Gerät Mitglied ist, weiß nur der Server; die Liste kommt beim Öffnen des Schritts.
+  const [clubs, setClubs] = useState<{ code: string; name: string }[] | null>(null);
+  useEffect(() => {
+    if (!onlineGroup) return;
+    let alive = true;
+    void loadMyClubs().then((list) => alive && setClubs(list));
+    return () => {
+      alive = false;
+    };
+  }, [onlineGroup]);
+
   const prompts = [
     { key: 'A', label: t('console.prompt.select') },
     { key: 'B', label: t('console.prompt.back') },
@@ -187,16 +198,6 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
     requestAnimationFrame(() => choicesRef.current?.querySelector<HTMLElement>('button:not([disabled])')?.focus());
   };
   const classes = onlineGroup ? loadClasses() : [];
-  // Vereine (#756): ob das Gerät Mitglied ist, weiß nur der Server; die Liste kommt beim Öffnen des Schritts.
-  const [clubs, setClubs] = useState<{ code: string; name: string }[] | null>(null);
-  useEffect(() => {
-    if (!onlineGroup) return;
-    let alive = true;
-    void loadMyClubs().then((list) => alive && setClubs(list));
-    return () => {
-      alive = false;
-    };
-  }, [onlineGroup]);
   const groupCount = classes.length + (clubs?.length ?? 0);
   // Turnier mit diesem Spiel: derselbe Assistent wie unter „Turniere“, das Spiel ist schon gewählt.
   const profile = storage.loadProfile();
