@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs4-03-begriffe","name":"Mathe Klasse 4 – Kopfrechnen, Rechengesetze und Terme (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1247) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-03:b-tauschaufgabe	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	Tauschaufgabe	Aufgabe, bei der man zwei Summanden oder Faktoren vertauscht und dasselbe Ergebnis erhält.	vertauschen<br>Kommutativgesetz<br>Reihenfolge<br>gleich<br>Malaufgabe	3 + 5 und 5 + 3 sind solche Aufgaben			fach::mathe klasse::4
+bub:mathe:gs4-03:b-umkehraufgabe	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	Umkehraufgabe	Gegenaufgabe, mit der man eine Rechnung rückgängig macht oder prüft.	Probe<br>rückwärts<br>Gegenteil<br>prüfen<br>Minus	zu 7 · 8 = 56 gehört 56 : 8 = 7			fach::mathe klasse::4
+bub:mathe:gs4-03:b-term	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	Term	Rechenausdruck aus Zahlen, Rechenzeichen und manchmal Klammern, aber ohne Gleichheitszeichen.	Ausdruck<br>Rechenzeichen<br>Klammer<br>Gleichheitszeichen<br>rechnen	zum Beispiel 5 + 3 · 4			fach::mathe klasse::4
+bub:mathe:gs4-03:b-punkt-vor-strich	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	Punkt vor Strich	Rechenregel, nach der Multiplikation und Division vor Addition und Subtraktion ausgeführt werden.	mal<br>geteilt<br>plus<br>minus<br>Reihenfolge	bei 2 + 3 · 4 rechnet man erst 3 · 4			fach::mathe klasse::4
+bub:mathe:gs4-03:b-kommutativgesetz	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	Kommutativgesetz	Gesetz, dass man beim Addieren und Multiplizieren die Zahlen vertauschen darf.	vertauschen<br>Tauschaufgabe<br>Reihenfolge<br>addieren<br>multiplizieren	heißt auf Deutsch Vertauschungsgesetz		Vertauschungsgesetz	fach::mathe klasse::4
+bub:mathe:gs4-03:b-assoziativgesetz	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	Assoziativgesetz	Gesetz, dass man beim Addieren und Multiplizieren Klammern beliebig setzen darf.	Klammer<br>zusammenfassen<br>verbinden<br>addieren<br>multiplizieren	heißt auf Deutsch Verbindungsgesetz		Verbindungsgesetz	fach::mathe klasse::4
+bub:mathe:gs4-03:b-distributivgesetz	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	Distributivgesetz	Gesetz zum Zerlegen eines Faktors bei einer Summe oder Differenz.	zerlegen<br>Klammer<br>verteilen<br>ausmultiplizieren<br>einzeln	heißt auf Deutsch Verteilungsgesetz		Verteilungsgesetz	fach::mathe klasse::4
+bub:mathe:gs4-03:b-gleichung	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	Gleichung	Verbindung zweier Terme durch ein Gleichheitszeichen, oft mit einer Lücke.	Gleichheitszeichen<br>Waage<br>Term<br>Lücke<br>links	auf beiden Seiten steht derselbe Wert			fach::mathe klasse::4

@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs4-03-paare","name":"Mathe Klasse 4 – Kopfrechnen, Rechengesetze und Terme (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1247) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-03:p-25-4	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	25 · 4	100	fach::mathe klasse::4
+bub:mathe:gs4-03:p-125-8	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	125 · 8	1000	fach::mathe klasse::4
+bub:mathe:gs4-03:p-analog-plus	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	34 000 + 8 000	42 000	fach::mathe klasse::4
+bub:mathe:gs4-03:p-analog-minus	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	90 000 − 25 000	65 000	fach::mathe klasse::4
+bub:mathe:gs4-03:p-distributiv-1	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	6 · (20 + 3)	120 + 18	fach::mathe klasse::4
+bub:mathe:gs4-03:p-distributiv-2	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	8 · (40 − 2)	320 − 16	fach::mathe klasse::4
+bub:mathe:gs4-03:p-punkt-strich-1	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	6 + 4 · 5	26	fach::mathe klasse::4
+bub:mathe:gs4-03:p-punkt-strich-2	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	(6 + 4) · 5	50	fach::mathe klasse::4
+bub:mathe:gs4-03:p-rechenvorteil-1	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	4 · 17 · 25	1700	fach::mathe klasse::4
+bub:mathe:gs4-03:p-rechenvorteil-2	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	8 · 19 · 125	19 000	fach::mathe klasse::4
+bub:mathe:gs4-03:p-ergaenzen-mio	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	730 000 + ? = 1 000 000	270 000	fach::mathe klasse::4
+bub:mathe:gs4-03:p-ergaenzen-t	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	360 + ? = 1000	640	fach::mathe klasse::4

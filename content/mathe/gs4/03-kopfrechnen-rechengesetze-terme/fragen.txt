@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quizfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Richtig	Falsch 1	Falsch 2	Falsch 3	Erklärung	Quelle	Bild	Stufe	Schwierigkeit	Kategorie	Tags
+#guid column:1
+#deck column:2
+#tags column:14
+#bub paket:{"id":"gs4-03-fragen","name":"Mathe Klasse 4 – Kopfrechnen, Rechengesetze und Terme (Quizfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1247) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-03:f-punkt-vor-strich	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	Was ergibt 12 + 8 · 5?	52	100	25	60	Punkt vor Strich: Erst 8 · 5 = 40, dann 12 + 40 = 52.			1		Terme	fach::mathe klasse::4
+bub:mathe:gs4-03:f-klammer-div	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	Was ergibt (18 − 6) : 3 + 2?	6	18	14	2	Zuerst die Klammer: 12 : 3 + 2 = 4 + 2 = 6.			2		Terme	fach::mathe klasse::4
+bub:mathe:gs4-03:f-distributiv-term	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	Welcher Term hat denselben Wert wie 7 · 34?	7 · 30 + 7 · 4	7 · 30 + 4	7 + 30 · 4	30 · 7 · 4	Nach dem Distributivgesetz wird die 34 in 30 + 4 zerlegt und beides mit 7 malgenommen.			2		Rechengesetze	fach::mathe klasse::4
+bub:mathe:gs4-03:f-nicht-vertauschen	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	Bei welcher Rechenart darf man die Zahlen NICHT vertauschen?	Subtraktion	Addition	Multiplikation	Tauschaufgabe	Bei 10 − 3 ist das Ergebnis 7, aber 3 − 10 geht nicht mit natürlichen Zahlen.			1		Rechengesetze	fach::mathe klasse::4
+bub:mathe:gs4-03:f-geschickt-25	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	Welche Zerlegung macht 25 · 16 im Kopf besonders einfach?	25 · 4 · 4	25 · 10 + 6	20 + 5 · 16	25 · 8 · 8	25 · 4 = 100, und 100 · 4 = 400.			2		Rechenvorteil	fach::mathe klasse::4
+bub:mathe:gs4-03:f-geschickt-125	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	Was ergibt 125 · 7 · 8?	7000	700	1000	931	125 · 8 = 1000, und 1000 · 7 = 7000.			2		Rechenvorteil	fach::mathe klasse::4
+bub:mathe:gs4-03:f-klammer-setzen	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	Wie müssen bei 4 + 6 · 5 die Klammern stehen, damit 50 herauskommt?	(4 + 6) · 5	4 + (6 · 5)	4 · (6 + 5)	(4 + 6 · 5)	Mit Klammer um 4 + 6 wird zuerst 10 gerechnet, dann 10 · 5 = 50.			3		Terme	fach::mathe klasse::4
+bub:mathe:gs4-03:f-term-text	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	Welcher Term passt zu: „Addiere das Produkt aus 4 und 9 zur Zahl 15“?	15 + 4 · 9	(15 + 4) · 9	15 · 4 + 9	15 + 4 + 9	Das Produkt ist 4 · 9; da Punkt vor Strich gilt, braucht man keine Klammer.			3		Terme	fach::mathe klasse::4
+bub:mathe:gs4-03:f-analogie-gross	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	Was ergibt 420 000 − 180 000?	240 000	24 000	340 000	2 400 000	420 T − 180 T = 240 T = 240 000.			2		Kopfrechnen	fach::mathe klasse::4
+bub:mathe:gs4-03:f-gleichung-luecke	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	Welche Zahl gehört in die Lücke: 5 · _ + 12 = 47?	7	11	35	6	Erst 47 − 12 = 35, dann 35 : 5 = 7.			3		Gleichungen	fach::mathe klasse::4
+bub:mathe:gs4-03:f-gleichheit-waage	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	Welche Zahl macht die Gleichung wahr: 180 + 70 = 300 − _?	50	250	550	40	Links steht 250; von 300 muss man 50 abziehen, um ebenfalls 250 zu erhalten.			3		Gleichungen	fach::mathe klasse::4
+bub:mathe:gs4-03:f-assoziativ-erkennen	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	Welches Rechengesetz steckt in (37 + 64) + 36 = 37 + (64 + 36)?	Assoziativgesetz	Distributivgesetz	Kommutativgesetz	Punkt vor Strich	Die Klammern werden anders gesetzt, die Reihenfolge der Zahlen bleibt gleich.			4		Rechengesetze	fach::mathe klasse::4
+bub:mathe:gs4-03:f-million-ergaenzen	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	Wie viel fehlt von 640 000 bis 1 000 000?	360 000	460 000	36 000	440 000	640 000 + 60 000 = 700 000, und bis 1 000 000 fehlen noch 300 000.			2		Kopfrechnen	fach::mathe klasse::4
+bub:mathe:gs4-03:f-fehler-distributiv	Brett & Blatt::Mathe::Kopfrechnen, Rechengesetze und Terme	Lea rechnet 8 · (50 + 4) = 404. Welchen Fehler hat sie gemacht?	Sie hat die 4 nicht mit 8 malgenommen	Sie hat zuerst 50 + 4 addiert	Sie hat 8 · 50 falsch gerechnet	Sie hat die Zahlen vertauscht	8 · 50 = 400, aber 8 · 4 = 32 wurde vergessen; richtig ist 432.			4		Rechengesetze	fach::mathe klasse::4
