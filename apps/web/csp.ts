@@ -1,4 +1,5 @@
 import type { Plugin } from 'vite';
+import { AI_PROVIDER_ORIGINS } from './src/lib/ai/providers.ts';
 
 /**
  * Content-Security-Policy für die gebaute Web-App (#322), als `<meta>`, weil GitHub Pages keine
@@ -13,7 +14,8 @@ export function csp(): Plugin {
     apply: 'build',
     transformIndexHtml() {
       const server = process.env.VITE_GAME_SERVER?.replace(/\/+$/, '');
-      const connect = ["'self'", 'blob:', 'data:'];
+      // Dazu die KI-Anbieter für „Mit KI erzeugen“ mit eigenem Schlüssel (#1053, #1151): nur Verbindungen, keine Skripte oder Bilder.
+      const connect = ["'self'", 'blob:', 'data:', ...Object.values(AI_PROVIDER_ORIGINS)];
       if (server) {
         const origin = new URL(server).origin;
         connect.push(origin, origin.replace(/^http/, 'ws'));

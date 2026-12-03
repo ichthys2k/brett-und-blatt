@@ -1,0 +1,24 @@
+import { describe, expect, it, vi } from 'vitest';
+import { csp } from '../csp';
+import { AI_PROVIDERS, AI_PROVIDER_ORIGINS, googleRequest, openaiRequest } from '../src/lib/ai/providers';
+
+function connectSrc(server: string): string[] {
+  vi.stubEnv('VITE_GAME_SERVER', server);
+  const tags = (csp().transformIndexHtml as () => { attrs: { content: string } }[])();
+  vi.unstubAllEnvs();
+  const directive = tags[0]!.attrs.content.split('; ').find((d) => d.startsWith('connect-src '))!;
+  return directive.split(' ').slice(1);
+}
+
+describe('Content-Security-Policy der gebauten App', () => {
+  it('erlaubt Verbindungen nur zur eigenen Seite, zum Spieleserver und zu den KI-Anbietern (#1151)', () => {
+    expect(connectSrc('https://spiele.example/')).toEqual(["'self'", 'blob:', 'data:', 'https://api.anthropic.com', 'https://generativelanguage.googleapis.com', 'https://api.openai.com', 'https://spiele.example', 'wss://spiele.example']);
+  });
+  it('die Liste passt zu den Adressen, die die Anbieter-Anfragen wirklich nutzen', () => {
+    const call = { model: 'm1', key: 'k', system: 'S', user: 'U', schema: {} };
+    expect(new URL(googleRequest(call).url).origin).toBe(AI_PROVIDER_ORIGINS.google);
+    expect(new URL(openaiRequest(call).url).origin).toBe(AI_PROVIDER_ORIGINS.openai);
+    // Anthropic läuft über das SDK mit seiner Standardadresse.
+    expect(Object.keys(AI_PROVIDER_ORIGINS).sort()).toEqual([...AI_PROVIDERS].sort());
+  });
+});
