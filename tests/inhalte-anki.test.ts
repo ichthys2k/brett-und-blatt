@@ -286,6 +286,23 @@ describe('Spiele mit Lernstoff (#793)', () => {
       expect(spec?.redact, module.info.id).toBeTypeOf('function');
       expect(module.info.learn.min, module.info.id).toBeGreaterThan(0);
     }
-    expect(withLearn.sort()).toEqual(['bible-quiz', 'describe-duel', 'estimate', 'hangman', 'knowledge-wheel', 'quiz-battleship', 'quiz-four-in-a-row', 'quiz-tic-tac-toe', 'timeline', 'treasure-ladder', 'who-am-i']);
+    expect(withLearn.sort()).toEqual([
+      'bible-quiz',
+      'category-sprint',
+      'describe-duel',
+      'estimate',
+      'hangman',
+      'knowledge-wheel',
+      'majority',
+      'quiz-battleship',
+      'quiz-four-in-a-row',
+      'quiz-tic-tac-toe',
+      'scrabble',
+      'timeline',
+      'treasure-ladder',
+      'whisper-wood',
+      'who-am-i',
+      'word-salad',
+    ]);
   });
 });
