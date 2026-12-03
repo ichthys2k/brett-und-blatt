@@ -1,8 +1,10 @@
 import type { SeatId } from '@brett-und-blatt/engine';
-import type { BoardProps, GameUi } from '@brett-und-blatt/ui';
+import { LearnPicker, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   DISTANCE_PER_TASK,
+  DUCK_LEARN_MIN,
+  learningReport,
   rankRacers,
   result,
   type DuckRallyMove,
@@ -268,7 +270,7 @@ function RacerCockpit({
   const isFraction = problem?.kind === 'fraction';
 
   const handleDigit = (digit: string) => {
-    if (!canPlay || isFinished || !problem || problem.kind === 'prime') return;
+    if (!canPlay || isFinished || !problem || problem.kind === 'prime' || problem.kind === 'quiz') return;
     setInput((prev) => appendKey(prev, digit, isFraction));
   };
 
@@ -278,7 +280,7 @@ function RacerCockpit({
   };
 
   const handleEnter = () => {
-    if (!canPlay || isFinished || !problem || problem.kind === 'prime') return;
+    if (!canPlay || isFinished || !problem || problem.kind === 'prime' || problem.kind === 'quiz') return;
     const parsed = parseAnswer(input);
     if (!parsed) return;
     setInput('');
@@ -290,6 +292,14 @@ function RacerCockpit({
     if (!enableKeyboard || !canPlay || isFinished || !problem) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (problem.kind === 'quiz' && problem.choices) {
+        const n = Number(e.key);
+        if (Number.isInteger(n) && n >= 1 && n <= problem.choices.length) {
+          e.preventDefault();
+          onSubmit({ value: n - 1 });
+        }
+        return;
+      }
       if ((e.key >= '0' && e.key <= '9') || (e.key === '/' && problem.kind === 'fraction')) {
         e.preventDefault();
         if (problem.kind !== 'prime') {
@@ -356,7 +366,7 @@ function RacerCockpit({
             </div>
             {isFraction && <div className="dr-frac-hint">vollständig gekürzt</div>}
 
-            {problem.kind !== 'prime' && (
+            {problem.kind !== 'prime' && problem.kind !== 'quiz' && (
               <div
                 className={`mt-1 flex min-h-8 min-w-20 items-center justify-center rounded-lg border-2 bg-surface px-2 text-base font-black ${compact ? 'text-base' : 'text-lg'} ${
                   flashWrong ? 'border-red-500 text-red-500' : 'border-line text-ink'
@@ -369,7 +379,22 @@ function RacerCockpit({
           </div>
 
           {/* Eingabebereich: 6er-Primzahl-Auswahl oder 3x4 Touch-Ziffernblock */}
-          {problem.kind === 'prime' && problem.options ? (
+          {problem.kind === 'quiz' && problem.choices ? (
+            <div className={`dr-quiz-grid ${compact ? 'dr-quiz-grid-compact' : ''}`}>
+              {problem.choices.map((text, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  disabled={!canPlay}
+                  className={`dr-key-btn dr-quiz-btn border-2 ${compact ? 'py-1.5 text-sm' : 'py-2 text-base'} font-bold`}
+                  style={{ borderColor: color }}
+                  onClick={() => onSubmit({ value: i })}
+                >
+                  <span className="dr-quiz-nr">{i + 1}</span> {text}
+                </button>
+              ))}
+            </div>
+          ) : problem.kind === 'prime' && problem.options ? (
             <div className={`dr-prime-grid ${compact ? 'dr-prime-grid-compact' : ''}`}>
               {problem.options.map((opt) => (
                 <button
@@ -932,6 +957,9 @@ function Board({
 
 export const gameUi: GameUi<DuckRallyState, DuckRallyMove> = {
   Board,
+  // Eigener Lernstoff (#1139): Auswahlfragen statt Rechenaufgaben, Antworten an den Karteikasten.
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={DUCK_LEARN_MIN} />,
+  learning: { report: learningReport },
   SeatSymbol: SeatDuckSymbol,
   seatLabel: (seat) => `Ente ${seat + 1}`,
   seatDetail: (view, seat) => {

@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Klostergarten
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig
+#guid column:1
+#deck column:2
+#bub pakete:[{"id":"pflanzen","name":"Pflanzen"}]
+bub:klostergarten:weizen	Brett & Blatt::Klostergarten::Pflanzen	Weizen	Weizen ist ein Getreide: Aus seinen Körnern mahlt die Mühle Mehl für Brot und Brezeln.		Sommerweizen sät man im Frühling und erntet ihn im Hochsommer.<br>Auf dem Acker wächst Getreide in langen Reihen.<br>Wuchs: hoch · Gabe: Korn	🌾	
+bub:klostergarten:honig	Brett & Blatt::Klostergarten::Pflanzen	Honigblume	Die Honigblume ist eine Bienenweide wie die Phazelie, die man auch „Bienenfreund“ nennt.		Sie blüht schon wenige Wochen nach der Saat, im Frühling oder Sommer gesät.<br>Bienen holen dort Nektar und bestäuben dabei Apfelbäume und Kürbisse in der Nähe.<br>Wuchs: niedrig · Gabe: süß	🌼	
+bub:klostergarten:salz	Brett & Blatt::Klostergarten::Pflanzen	Salzkraut	Das Salzkraut ist wie der Queller: eine Pflanze, die am Wattenmeer auf salzigem Boden wächst.		Man sät es im Frühling und erntet es im Herbst.<br>Es braucht volle Sonne; im Schatten von Bäumen kümmert es.<br>Wuchs: niedrig · Gabe: salzig	🌿	
+bub:klostergarten:aepfel	Brett & Blatt::Klostergarten::Pflanzen	Apfelbaum	Der Apfelbaum ist ein Obstbaum. Seine Blüten müssen von Bienen bestäubt werden, sonst gibt es keine Äpfel.		Obstbäume pflanzt man im Frühling oder im Herbst.<br>Äpfel reifen im Herbst. Ein Baum, der im Herbst gepflanzt wird, trägt erst im nächsten Jahr.<br>Wuchs: hoch · Gabe: Frucht	🍎	
+bub:klostergarten:kuerbis	Brett & Blatt::Klostergarten::Pflanzen	Kürbis	Der Kürbis ist eine Rankpflanze mit großen Früchten.		Er verträgt keinen Frost und wird erst spät im Frühling gesät, nach den Eisheiligen Mitte Mai.<br>Geerntet wird im Herbst. Kürbisse ranken weit und brauchen viel Platz.<br>Wuchs: rankend · Gabe: Frucht	🎃	
+bub:klostergarten:honigweizen	Brett & Blatt::Klostergarten::Pflanzen	Honigkorn	Honigkorn ist eine Kreuzung aus Weizen und Honigblume.		Vom Weizen erbt es den hohen Wuchs, von der Honigblume die süße Gabe.<br>Kinder erben Merkmale von beiden Eltern – das hat Gregor Mendel im Klostergarten mit Erbsen herausgefunden.	🌻	
+bub:klostergarten:salzweizen	Brett & Blatt::Klostergarten::Pflanzen	Salzähre	Die Salzähre ist eine Kreuzung aus Weizen und Salzkraut.		Hoch wie der Weizen, salzig wie das Salzkraut.	🧂	
+bub:klostergarten:apfelweizen	Brett & Blatt::Klostergarten::Pflanzen	Apfelähre	Die Apfelähre ist eine Kreuzung aus Weizen und Apfelbaum.		Hoch wie der Weizen, sie trägt Frucht wie der Apfelbaum.	🍞	
+bub:klostergarten:kuerbisweizen	Brett & Blatt::Klostergarten::Pflanzen	Kürbiskorn	Das Kürbiskorn ist eine Kreuzung aus Weizen und Kürbis.		Hoch wie der Weizen, es trägt Frucht wie der Kürbis.	🥜	
+bub:klostergarten:honigsalz	Brett & Blatt::Klostergarten::Pflanzen	Salzblüte	Die Salzblüte ist eine Kreuzung aus Honigblume und Salzkraut.		Niedrig wie die Honigblume, salzig wie das Salzkraut.	🌸	
+bub:klostergarten:honigapfel	Brett & Blatt::Klostergarten::Pflanzen	Honigapfel	Der Honigapfel ist eine Kreuzung aus Honigblume und Apfelbaum.		Niedrig wie die Honigblume, er trägt Frucht wie der Apfelbaum.	🍯	
+bub:klostergarten:honigkuerbis	Brett & Blatt::Klostergarten::Pflanzen	Honigkürbis	Der Honigkürbis ist eine Kreuzung aus Honigblume und Kürbis.		Niedrig wie die Honigblume, er trägt Frucht wie der Kürbis.	🧡	
+bub:klostergarten:salzapfel	Brett & Blatt::Klostergarten::Pflanzen	Salzapfel	Der Salzapfel ist eine Kreuzung aus Salzkraut und Apfelbaum.		Niedrig wie das Salzkraut, er trägt Frucht wie der Apfelbaum.	🍏	
+bub:klostergarten:salzkuerbis	Brett & Blatt::Klostergarten::Pflanzen	Salzkürbis	Der Salzkürbis ist eine Kreuzung aus Salzkraut und Kürbis.		Niedrig wie das Salzkraut, er trägt Frucht wie der Kürbis.	🌰	
+bub:klostergarten:apfelkuerbis	Brett & Blatt::Klostergarten::Pflanzen	Herbstfrucht	Die Herbstfrucht ist eine Kreuzung aus Apfelbaum und Kürbis.		Hoch wie der Apfelbaum, sie trägt Frucht wie der Kürbis.	🍂	

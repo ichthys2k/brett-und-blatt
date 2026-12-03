@@ -834,8 +834,12 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     <GameMenuProvider host={menuHost}>
     <div
       ref={rootRef}
+      data-full-bleed={fullBleed || undefined}
+      data-display={online?.display || undefined}
+      data-around={around || undefined}
       className={`kns-table flex ${online?.display ? 'h-full' : 'h-dvh'} flex-col pt-[env(safe-area-inset-top)] ${fullBleed || collapsedSide ? 'pb-[env(safe-area-inset-bottom)]' : 'pb-[max(env(safe-area-inset-bottom),0.75rem)]'} side:pl-[env(safe-area-inset-left)] side:pr-[env(safe-area-inset-right)] ${around || collapsedTop ? '' : 'side:flex-row'}`}
     >
+      <div className="kns-scene" aria-hidden="true" />
       {/* Eingeklappt (Hochformat: Leiste oben, Querformat: Schiene links) liegt alles hinter ☰; die Seitenleiste ist eine Spalte. */}
       <div ref={sideBox} className={collapsedSide ? 'relative flex-none' : 'contents'}>
       {collapsedSide && (

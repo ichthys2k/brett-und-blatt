@@ -12,6 +12,7 @@ import { checkNotice } from './rewards';
 import { deviceCounterId } from './deviceCounter';
 import { bakeNoteFor, creditBrezelbach } from './brezelbachReward';
 import { stampsFor } from './stamps';
+import { GARDEN_GAME, noteGardenGame } from './hofGarden';
 
 /*
  * Der Recorder (Vorhaben #135, Schritt #142): Eine Stelle in der Web-App zeichnet jedes Partieende im Partiebuch des Passes auf –
@@ -303,5 +304,18 @@ export function usePassRecorder(options: {
     look([]);
     return session.subscribe((change) => look(change.events));
   }, [session, album, wantsAlbum, gameId, yourSeat, online]);
+  // Klostergarten (#1015): gezogene Pflanzen ins Pflanzen-Album des Hofs, einmal je Partie und nur für den eigenen Platz.
+  const gardenDone = useRef<string | null>(null);
+  useEffect(() => {
+    if (!result || gameId !== GARDEN_GAME || online?.display || gardenDone.current === session.id) return;
+    gardenDone.current = session.id;
+    const seat = albumSeat(session.config.seats, online ? { yourSeat: yourSeat ?? null } : undefined);
+    if (seat === null) return;
+    try {
+      noteGardenGame(session.view(seat as never), seat);
+    } catch {
+      // Das Album ist eine Zugabe und darf nie den Tisch stören.
+    }
+  }, [result, session, gameId, online, yourSeat]);
   return { trophy, reward, bake };
 }

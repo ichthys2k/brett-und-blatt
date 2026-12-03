@@ -26,6 +26,10 @@ export const duckRallyBot: BotDefinition<DuckRallyState, DuckRallyMove> = {
       return { type: 'answer', value: 0 };
     }
 
+    // Fragen aus eigenem Stoff (#1139): Die Lösung steht nicht in der Sicht; die Regeln würfeln je Stufe, ob die Ente sie weiß
+    // (`QUIZ_BOT_KNOWS`), sonst rät sie. Ein Fehlversuch bringt eine andere Frage.
+    if (problem.kind === 'quiz') return { type: 'quizBot', level };
+
     const exactAnswer = solveAnswer(problem);
     const exact = exactAnswer.value;
 

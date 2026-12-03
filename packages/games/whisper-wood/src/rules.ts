@@ -1,4 +1,15 @@
-import { Rng, type GameEvent, type MoveResult, type Options, type Result, type RngState, type SeatId } from '@brett-und-blatt/engine';
+import {
+  Rng,
+  decodeLearnOption,
+  learnOptionSpec,
+  type GameEvent,
+  type LearnItem,
+  type MoveResult,
+  type Options,
+  type Result,
+  type RngState,
+  type SeatId,
+} from '@brett-und-blatt/engine';
 import { CASTLE, NODES, TREE_COUNT, TREE_FIELDS, VILLAGE, reachable } from './board';
 
 /**
@@ -11,6 +22,47 @@ import { CASTLE, NODES, TREE_COUNT, TREE_FIELDS, VILLAGE, reachable } from './bo
  * man sie ins Dorf. Ein Pasch erlaubt statt des Ziehens einen Zauber. Am Schlosstor meldet man,
  * unter welchem Baum liegt, was die oberste Wunschkarte zeigt. Wer zuerst genug Karten hat, gewinnt.
  */
+
+export const WOOD_LEARN_MIN = TREE_COUNT;
+export const WOOD_LEARN_KINDS = ['term', 'pair'] as const;
+export const learnOption = learnOptionSpec(WOOD_LEARN_KINDS, WOOD_LEARN_MIN);
+
+export interface OwnWoodItem {
+  /** Begriff (bzw. bei Paaren Seite B) – erscheint unter dem Baum. */
+  label: string;
+  /** Erklärung (bzw. bei Paaren Seite A) – erscheint auf der Wunschkarte im Schloss. */
+  clue: string;
+  /** Optionales Emoji oder Bild aus der Notiz. */
+  image?: string;
+  /** Karteikarten-ID für den Lernstand. */
+  row: string;
+}
+
+/** Liest eigene Begriffe oder Paare als Dinge für die 13 Bäume. */
+export function woodItemsFromLearn(items: readonly LearnItem[]): OwnWoodItem[] {
+  const seen = new Set<string>();
+  const out: OwnWoodItem[] = [];
+  for (const item of items) {
+    let label = '';
+    let clue = '';
+    let image: string | undefined;
+    if (item.kind === 'term') {
+      label = item.term.trim();
+      clue = (item.explanation ?? item.hints[0] ?? item.term).trim();
+      image = item.image?.trim() || undefined;
+    } else if (item.kind === 'pair') {
+      label = item.b.trim();
+      clue = item.a.trim();
+    } else {
+      continue;
+    }
+    const key = label.toLowerCase();
+    if (!label || !clue || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ label, clue, ...(image ? { image } : {}), row: item.id });
+  }
+  return out;
+}
 
 /** Die 13 verlorenen Dinge der Königin (Entscheidung Cornelius, 22.11.2026). */
 export const ITEMS = [
@@ -92,6 +144,10 @@ export interface WoodState {
   lastWind: [number, number] | null;
   winners: SeatId[] | null;
   rng: RngState;
+  /** Eigener Lernstoff (#1138): Name, Zuordnung der 13 Dinge (in Sichten nur Gesehenes + Erklärung der aktuellen Wunschkarte) und Lernstand. */
+  own?: string;
+  ownItems?: Partial<Record<Item, OwnWoodItem>>;
+  learned?: { row: string; seat: SeatId; sure: boolean }[];
 }
 
 export type WoodMove =
@@ -114,6 +170,17 @@ export function setup(seats: number, options: Options, seed: string): WoodState 
   const rng = Rng.fromSeed(seed);
   const trees = rng.shuffle([...ITEMS]);
   const wishes = rng.shuffle([...ITEMS]);
+
+  const decoded = decodeLearnOption(options.lern, WOOD_LEARN_MIN);
+  const ownPool =
+    decoded && (WOOD_LEARN_KINDS as readonly string[]).includes(decoded.kind)
+      ? woodItemsFromLearn(decoded.items)
+      : [];
+  const ownSelected = ownPool.length >= WOOD_LEARN_MIN ? rng.shuffle(ownPool).slice(0, TREE_COUNT) : null;
+  const ownItems: Partial<Record<Item, OwnWoodItem>> | undefined = ownSelected
+    ? Object.fromEntries(ITEMS.map((item, i) => [item, ownSelected[i]!]))
+    : undefined;
+
   return {
     seats: count,
     trees,
@@ -137,7 +204,23 @@ export function setup(seats: number, options: Options, seed: string): WoodState 
     lastWind: null,
     winners: null,
     rng: rng.state,
+    ...(ownItems && decoded ? { own: decoded.name, ownItems, learned: [] } : {}),
   };
+}
+
+/** Anzeigename eines Dings unter dem Baum (eigener Begriff oder Standardname). */
+export function itemLabel(state: Pick<WoodState, 'ownItems'>, item: Item): string {
+  return state.ownItems?.[item]?.label || ITEM_NAMES[item];
+}
+
+/** Gesuchte Erklärung auf der Wunschkarte (bei eigenem Stoff die Erklärung, sonst Standardname). */
+export function itemClue(state: Pick<WoodState, 'ownItems'>, item: Item): string {
+  return state.ownItems?.[item]?.clue || ITEM_NAMES[item];
+}
+
+/** Für den Karteikasten (#1138): jede Meldung am Schloss meldet das gesuchte Ding als sicher/unsicher. */
+export function learningReport(state: WoodState, seat: SeatId): { row: string; sure: boolean }[] {
+  return (state.learned ?? []).filter((l) => l.seat === seat).map((l) => ({ row: l.row, sure: l.sure }));
 }
 
 /** Die gesuchte (oberste) Wunschkarte. */
@@ -319,9 +402,11 @@ export function applyMove(state: WoodState, seat: SeatId, move: WoodMove): MoveR
     case 'guess': {
       const item = wanted(state)!;
       const correct = state.trees[move.tree] === item;
+      const row = state.ownItems?.[item]?.row;
+      const learned = row && state.learned ? { learned: [...state.learned, { row, seat, sure: correct }] } : {};
       if (!correct) {
         // Nur die Meldende sieht, was wirklich darunter liegt.
-        let next = peek(state, seat, move.tree, events);
+        let next = peek({ ...state, ...learned }, seat, move.tree, events);
         events.push({ type: 'guessed', seat, tree: move.tree, correct: false, item });
         events.push({ type: 'missed', seat });
         if (state.wrongToVillage) next = place(next, seat, VILLAGE, events);
@@ -331,7 +416,7 @@ export function applyMove(state: WoodState, seat: SeatId, move: WoodMove): MoveR
       events.push({ type: 'found', seat, tree: move.tree, item });
       const found = state.found.map((f, t) => f || t === move.tree);
       const cards = state.cards.map((c, s) => (s === seat ? [...c, item] : c));
-      let next: WoodState = nextWish({ ...state, found, cards });
+      let next: WoodState = nextWish({ ...state, ...learned, found, cards });
       if (cards[seat]!.length >= state.target) {
         events.push({ type: 'win', seat });
         return { state: { ...next, winners: [seat], phase: 'roll', dice: null, left: [] }, events };
@@ -352,9 +437,30 @@ export function timeoutMove(state: WoodState, seat: SeatId): WoodMove {
 
 export function playerView(state: WoodState, seat: SeatId | 'spectator'): WoodState {
   const own = (s: number) => seat !== 'spectator' && s === seat;
+  const trees = state.trees.map((item, t) =>
+    state.found[t] || (seat !== 'spectator' && state.known[seat]?.[t] === item) ? item : null,
+  );
+  let ownItems: Partial<Record<Item, OwnWoodItem>> | undefined;
+  if (state.ownItems) {
+    ownItems = {};
+    const revealed = new Set<Item>();
+    for (const item of trees) if (item) revealed.add(item);
+    for (const list of state.cards) for (const item of list) revealed.add(item);
+    for (const item of revealed) {
+      const entry = state.ownItems[item];
+      if (entry) ownItems[item] = entry;
+    }
+    const topWish = state.wishes[0];
+    if (topWish && topWish !== HIDDEN && !revealed.has(topWish)) {
+      const entry = state.ownItems[topWish];
+      // Für die aktuelle Wunschkarte nur die Erklärung zeigen, nicht den gesuchten Begriff.
+      if (entry) ownItems[topWish] = { label: '', clue: entry.clue, row: '' };
+    }
+  }
   return {
     ...state,
-    trees: state.trees.map((item, t) => (state.found[t] || (seat !== 'spectator' && state.known[seat]?.[t] === item) ? item : null)),
+    ...(state.ownItems ? { ownItems } : {}),
+    trees,
     known: state.known.map((list, s) => (own(s) ? list : list.map(() => null))),
     knownAt: state.knownAt.map((list, s) => (own(s) ? list : list.map(() => null))),
     wishes: state.wishes.map((item, i) => (i === 0 ? item : HIDDEN)),

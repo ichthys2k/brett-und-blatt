@@ -1,8 +1,8 @@
-import { Rng, type Actor, type GameEvent, type MoveResult, type Options, type Result, type SeatId } from '@brett-und-blatt/engine';
+import { QUIZ_BOT_KNOWS, Rng, decodeLearnOption, type BotLevel, learnOptionSpec, type Actor, type ChoiceItem, type GameEvent, type MoveResult, type Options, type Result, type SeatId } from '@brett-und-blatt/engine';
 
 export type RallyTopic = 'basic' | 'addSub' | 'mulDiv' | 'algebra' | 'percentPrime' | 'fractions' | 'mix';
 export type RallyDifficulty = 'easy' | 'medium' | 'hard';
-export type ProblemKind = 'arith' | 'algebra' | 'percent' | 'prime' | 'fraction';
+export type ProblemKind = 'arith' | 'algebra' | 'percent' | 'prime' | 'fraction' | 'quiz';
 
 export interface MathProblem {
   id: string;
@@ -15,6 +15,36 @@ export interface MathProblem {
   answer: number | null;
   /** Nur bei Bruch-Aufgaben: Nenner der vollständig gekürzten Lösung (in `playerView` ebenfalls `null`). */
   answerDen?: number | null;
+  /** Nur bei Fragen aus eigenem Stoff (`kind: 'quiz'`, #1139): die Antworten in fester Reihenfolge; `answer` ist der Index der richtigen (in `playerView` `null`). */
+  choices?: string[];
+  /** Nur bei Fragen aus eigenem Stoff: Kennung des Lerneintrags (für den Karteikasten). */
+  row?: string;
+}
+
+/** Eine Frage aus eigenem Stoff, bevor ihre Antworten gemischt sind (liegt nur im Spielstand, nie in der Sicht). */
+export interface LearnQuestion {
+  row: string;
+  question: string;
+  correct: string;
+  wrong: string[];
+}
+
+/** So viele brauchbare Auswahlfragen braucht eigener Stoff mindestens (eine Strecke hat 10 bis 25 Aufgaben, Fehlversuche bringen neue). */
+export const DUCK_LEARN_MIN = 8;
+export const learnOption = learnOptionSpec(['choice'], DUCK_LEARN_MIN);
+
+/** Auswahlfragen mit einer richtigen und mindestens einer falschen Antwort; nicht mehr als vier Antworten je Frage. */
+export function learnQuestionsFrom(items: readonly ChoiceItem[]): LearnQuestion[] {
+  return items.flatMap((item) => {
+    const wrong = [...new Set(item.wrong.filter((w) => w && w !== item.correct))].slice(0, 3);
+    return item.question && item.correct && wrong.length >= 1 ? [{ row: item.id, question: item.question, correct: item.correct, wrong }] : [];
+  });
+}
+
+/** Macht aus einer Frage eine Aufgabe: Antworten gemischt, `answer` ist der Index der richtigen. */
+export function quizProblem(q: LearnQuestion, rng: Rng, id: string): MathProblem {
+  const choices = rng.shuffle([q.correct, ...q.wrong]);
+  return { id, kind: 'quiz', prompt: q.question, options: null, answer: choices.indexOf(q.correct), choices, row: q.row };
 }
 
 /** Antwort als Zahl oder Bruch `value/den`; ohne `den` (oder mit `den: 1`) eine ganze Zahl. */
@@ -69,11 +99,19 @@ export interface DuckRallyState {
   finishOrder: SeatId[];
   /** Bisherige Strömungstakte (der erste wartet zusätzlich den Countdown ab). */
   ticks: number;
+  /** Eigener Lernstoff (#1139): Name des Stoffs; die Aufgaben sind dann Auswahlfragen. */
+  own?: string;
+  /** Alle Fragen des Stoffs für Ersatz-Aufgaben nach Fehlern (in `playerView` leer). */
+  learnPool?: LearnQuestion[];
+  /** Beantwortete Fragen für den Karteikasten: Eintrag, Platz, richtig (Antworten sind nach dem Zug öffentlich). */
+  learned?: { row: string; seat: SeatId; ok: boolean }[];
 }
 
 export type DuckRallyMove =
   /** `den` nur bei Bruch-Aufgaben: Antwort `value/den`, vollständig gekürzt (ganze Zahlen auch ohne `den`). */
   | { type: 'answer'; value: number; den?: number }
+  /** Nur bei Fragen aus eigenem Stoff (#1139): Bots kennen die Lösung nicht; die Regeln würfeln je Stufe, ob sie sie wissen (wie `quizBot` der Quiz-Hülle). */
+  | { type: 'quizBot'; level: BotLevel }
   /** Systemzug der Spielleitung: Alle Enten schwimmen ein Stück mit der Strömung. */
   | { type: 'drift' };
 
@@ -154,6 +192,8 @@ export function solveMathProblem(problem: MathProblem): number {
   if (typeof problem.answer === 'number') return problem.answer;
 
   if (problem.kind === 'fraction') return solveFractionProblem(problem)[0];
+  // Fragen aus eigenem Stoff: ohne `answer` (Sicht) ist die Lösung nicht bekannt.
+  if (problem.kind === 'quiz') return 0;
 
   if (problem.kind === 'prime' && problem.options) {
     const found = problem.options.find((n) => isPrimeNumber(n));
@@ -459,9 +499,17 @@ export function setup(seats: number, options: Options, seed: string): DuckRallyS
   const target = [10, 15, 25].includes(Number(options.target)) ? Number(options.target) : 15;
 
   const problemRng = Rng.fromSeed(seed, 'duck-rally-problems');
-  const baseProblems: MathProblem[] = Array.from({ length: target }, (_, i) =>
-    generateMathProblem(problemRng, topic, difficulty, `base-${i + 1}`),
-  );
+  const decoded = decodeLearnOption(options.lern, DUCK_LEARN_MIN);
+  const questions = decoded?.kind === 'choice' ? learnQuestionsFrom(decoded.items as ChoiceItem[]) : [];
+  const own = decoded && questions.length >= DUCK_LEARN_MIN ? { name: decoded.name, questions } : null;
+  let baseProblems: MathProblem[];
+  if (own) {
+    // Jede Frage höchstens einmal, solange der Stoff reicht; danach beginnt die Reihe von vorn.
+    const shuffled = problemRng.shuffle(own.questions);
+    baseProblems = Array.from({ length: target }, (_, i) => quizProblem(shuffled[i % shuffled.length]!, problemRng, `base-${i + 1}`));
+  } else {
+    baseProblems = Array.from({ length: target }, (_, i) => generateMathProblem(problemRng, topic, difficulty, `base-${i + 1}`));
+  }
 
   const racers: RacerState[] = Array.from({ length: seats }, (_, seat) => {
     const orderRng = Rng.fromSeed(seed, `duck-rally-order-${seat}`);
@@ -491,7 +539,23 @@ export function setup(seats: number, options: Options, seed: string): DuckRallyS
     racers,
     finishOrder: [],
     ticks: 0,
+    ...(own ? { own: own.name, learnPool: own.questions, learned: [] } : {}),
   };
+}
+
+/** Für den Karteikasten (#1139): die Antworten dieses Platzes auf Fragen eigenen Stoffs, richtig oder falsch. */
+export function learningReport(state: DuckRallyState, seat: SeatId): { row: string; sure: boolean }[] {
+  return (state.learned ?? []).filter((l) => l.seat === seat).map((l) => ({ row: l.row, sure: l.ok }));
+}
+
+/** Eine neue Aufgabe nach einem Fehlversuch: bei eigenem Stoff eine andere Frage, sonst Mathe. */
+function replacementProblem(state: DuckRallyState, rng: Rng, id: string, avoidRow?: string): MathProblem {
+  const pool = state.learnPool;
+  if (state.own !== undefined && pool && pool.length > 0) {
+    const others = pool.filter((q) => q.row !== avoidRow);
+    return quizProblem(rng.pick(others.length > 0 ? others : pool), rng, id);
+  }
+  return generateMathProblem(rng, state.topic, state.difficulty, id);
 }
 
 export function currentPlayers(state: DuckRallyState): Actor[] {
@@ -531,6 +595,10 @@ export function legalMoves(state: DuckRallyState, actor: Actor): DuckRallyMove[]
     if (racer.currentProblem.kind === 'prime' && racer.currentProblem.options) {
       const wrongOpt = racer.currentProblem.options.find((o) => o !== exact);
       if (wrongOpt !== undefined) moves.push({ type: 'answer', value: wrongOpt });
+    } else if (racer.currentProblem.kind === 'quiz') {
+      const count = racer.currentProblem.choices?.length ?? 0;
+      const wrongIdx = [...Array(count).keys()].find((i) => i !== exact);
+      if (wrongIdx !== undefined) moves.push({ type: 'answer', value: wrongIdx });
     } else {
       moves.push({ type: 'answer', ...exactAnswer, value: exact + 1 });
     }
@@ -544,6 +612,9 @@ export function isLegal(state: DuckRallyState, actor: Actor, move: DuckRallyMove
   if (result(state) || !move) return false;
   if (actor === 'system') return move.type === 'drift';
   if (actor < 0 || actor >= state.seats) return false;
+  if (move.type === 'quizBot') {
+    return ['easy', 'medium', 'hard'].includes(move.level) && state.racers[actor]?.currentProblem?.kind === 'quiz' && !isFinished(state, state.racers[actor]!);
+  }
   if (move.type !== 'answer' || typeof move.value !== 'number' || !Number.isInteger(move.value)) {
     return false;
   }
@@ -556,6 +627,9 @@ export function isLegal(state: DuckRallyState, actor: Actor, move: DuckRallyMove
   }
   if (racer.currentProblem.kind === 'prime' && racer.currentProblem.options) {
     return racer.currentProblem.options.includes(move.value);
+  }
+  if (racer.currentProblem.kind === 'quiz') {
+    return move.den === undefined && move.value >= 0 && move.value < (racer.currentProblem.choices?.length ?? 0);
   }
   return true;
 }
@@ -572,11 +646,20 @@ export function applyMove(
 
   const racer = state.racers[actor]!;
   const problem = racer.currentProblem!;
+  if (move.type === 'quizBot') {
+    // Der Bot kennt die Lösung nicht: je Stufe wird gewürfelt (deterministisch aus Seed und Stand), ob er sie weiß.
+    const rng = Rng.fromSeed(state.seedKey || 'fallback', `bot-${actor}-${racer.solvedCount}-${racer.mistakes}`);
+    const count = problem.choices?.length ?? 1;
+    const know = rng.chance(QUIZ_BOT_KNOWS[move.level]);
+    const wrong = [...Array(count).keys()].filter((i) => i !== problem.answer);
+    return applyMove(state, actor, { type: 'answer', value: know || wrong.length === 0 ? (problem.answer as number) : rng.pick(wrong) });
+  }
   const isCorrect = isCorrectAnswer(problem, move);
 
   const nextRacers = state.racers.slice();
   const nextFinishOrder = state.finishOrder.slice();
   const events: GameEvent[] = [];
+  const learned = problem.row !== undefined && state.learned ? { learned: [...state.learned, { row: problem.row, seat: actor, ok: isCorrect }] } : {};
 
   if (isCorrect) {
     const nextSolved = racer.solvedCount + 1;
@@ -590,12 +673,7 @@ export function applyMove(
       const poolIdx = racer.order[nextSolved] ?? nextSolved;
       nextProblem =
         state.baseProblems[poolIdx] ??
-        generateMathProblem(
-          Rng.fromSeed(state.seedKey || 'fallback', `extra-${actor}-${nextSolved}`),
-          state.topic,
-          state.difficulty,
-          `extra-${actor}-${nextSolved}`,
-        );
+        replacementProblem(state, Rng.fromSeed(state.seedKey || 'fallback', `extra-${actor}-${nextSolved}`), `extra-${actor}-${nextSolved}`);
     } else if (!nextFinishOrder.includes(actor)) {
       nextFinishOrder.push(actor);
     }
@@ -624,12 +702,7 @@ export function applyMove(
       state.seedKey || 'fallback',
       `retry-${actor}-${racer.solvedCount}-${nextMistakes}`,
     );
-    const replacement = generateMathProblem(
-      retryRng,
-      state.topic,
-      state.difficulty,
-      `retry-${actor}-${racer.solvedCount}-${nextMistakes}`,
-    );
+    const replacement = replacementProblem(state, retryRng, `retry-${actor}-${racer.solvedCount}-${nextMistakes}`, problem.row);
 
     nextRacers[actor] = {
       ...racer,
@@ -652,6 +725,7 @@ export function applyMove(
       ...state,
       racers: nextRacers,
       finishOrder: nextFinishOrder,
+      ...learned,
     },
     events,
   };
@@ -682,6 +756,7 @@ export function playerView(state: DuckRallyState, _seat: SeatId | 'spectator'): 
     ...state,
     baseProblems: [],
     seedKey: '',
+    ...(state.learnPool ? { learnPool: [] } : {}),
     racers: state.racers.map((r) => ({
       ...r,
       currentProblem: maskProblem(r.currentProblem),
