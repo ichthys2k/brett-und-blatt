@@ -158,6 +158,8 @@ Gemalte Bilder für Bot-Porträts und vier neue Spiele (#805; Issues #782, #783,
 
 Das Wappen von Maulwurfsgänge (`apps/web/src/wappen/mole-tunnels.webp`, #568): **KI-erzeugt** mit der Bilderzeugung von Canva nach eigener Bildbeschreibung, November 2026. Auswahl aus drei Varianten und Zuschnitt durch Cornelius Lipponer; Eintrag `mole-tunnels` in `scripts/grafik/manifeste/wappen.json`, das Original in voller Auflösung liegt im privaten Repo `ichthys2k/brett-und-blatt-grafik`. Eigene Erfindung (Maulwurf mit Brille, Gängelabyrinth, Rübe), keine echten Personen und keine fremden Marken.
 
+Das Wappen von Klostergarten (`apps/web/src/wappen/monastery-garden.webp`, #1015): **KI-erzeugt** mit der Bilderzeugung von Canva (Canva AI, Dezember 2026) nach eigener Bildbeschreibung, eine Variante; Eintrag `monastery-garden` in `scripts/grafik/manifeste/wappen.json`, das Original in voller Auflösung liegt im privaten Repo `ichthys2k/brett-und-blatt-grafik`. Eigene Erfindung (Keimling im Steinbeet unter einer Sonne), keine echten Personen und keine fremden Marken.
+
 ## Tischflächen (KI-erzeugt)
 
 Die Tischflächen des Tavernen-Aussehens (`apps/web/src/assets/tische/*.webp`: Eichenholz, Nussholz, grüner Spielfilz): **KI-erzeugt** mit einem Gemini-Bildmodell (Google, „gemini-3.1-flash-image“) nach eigenen Bildbeschreibungen, November 2026. Auswahl und Zuschnitt durch Cornelius Lipponer; Werkzeuge und Beschreibungen in `scripts/grafik/` (Manifest `tische.json`). Sie zeigen schlichte, nahtlos kachelbare Oberflächenstrukturen ohne Gegenstände oder Personen.

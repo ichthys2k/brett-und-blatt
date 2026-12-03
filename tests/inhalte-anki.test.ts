@@ -58,6 +58,7 @@ const EXPECTED: Record<string, { notes: number; kind: LearnKind }> = {
   'quartett/geometrie': { notes: 32, kind: 'profile' },
   'quartett/tiere': { notes: 32, kind: 'profile' },
   'quartett/weltraum': { notes: 32, kind: 'profile' },
+  'klostergarten/pflanzen': { notes: 15, kind: 'term' },
 };
 
 describe('Inhalte als Anki-Text (#792)', () => {

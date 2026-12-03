@@ -14,7 +14,7 @@ import { parseQuestionCatalog, setQuestionCatalog } from '@brett-und-blatt/game-
  * Browser-Bundle. Die Web-App holt ihn über `GET /kompendium/fragen` (Rückfall: mitgelieferte
  * JSON-Datei). Sonderkategorien (Star Trek, Star Wars) liegen daneben unter eigenen Pfaden.
  */
-const questions = compendiumCatalogFromTexts([
+export const questions = compendiumCatalogFromTexts([
   { path: 'kompendium/orte', text: orteText },
   { path: 'kompendium/geschichte', text: geschichteText },
   { path: 'kompendium/natur', text: naturText },
@@ -23,8 +23,8 @@ const questions = compendiumCatalogFromTexts([
   { path: 'kompendium/alltag', text: alltagText },
 ]);
 
-const starTrekQuestions = compendiumCatalogFromTexts([{ path: 'kompendium/star-trek', text: starTrekText }]);
-const starWarsQuestions = compendiumCatalogFromTexts([{ path: 'kompendium/star-wars', text: starWarsText }]);
+export const starTrekQuestions = compendiumCatalogFromTexts([{ path: 'kompendium/star-trek', text: starTrekText }]);
+export const starWarsQuestions = compendiumCatalogFromTexts([{ path: 'kompendium/star-wars', text: starWarsText }]);
 
 /*
  * Die Online-Räume des Wissensrads brauchen denselben Katalog wie die Web-App: Er wird beim Laden dieses
