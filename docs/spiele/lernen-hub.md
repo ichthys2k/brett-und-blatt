@@ -305,3 +305,9 @@ Zuständig für die Rechte ist die Rolle „Lehrkraft“ (#741). Lernen selbst s
 - Bots würfeln mit `quizBot`, ob sie die Antwort wissen. Ein Client könnte diesen Zug auch selbst schicken; er umgeht damit die Frage, erfährt aber keine Lösung.
 - Die übrigen 13 Spiele der Stufe H folgen.
 
+**H7 Lern-Varianten mit eigenen Regeln (#1139, Teil Claude, 3.12.2026):**
+- Lern-Domino (`dominoes`), Fix gefunden! mit Begriffen (`symbol-match`) und Enten-Rallye mit Fragen (`duck-rally`) nehmen die Option `lern` an; Einzelheiten und Dateien in `docs/CHRONIK.md`.
+- Mindestmengen: 7 Paare (Domino), 13 Paare (Fix gefunden!), 8 Fragen (Enten-Rallye). Darunter läuft das gewöhnliche Spiel.
+- Fix gefunden!: Mehr als zwei Karten teilen ein Symbol, daher stehen A und B nur bei etwa 57–67 % der Kartenpaare auf verschiedenen Karten.
+- Bots der Enten-Rallye würfeln wie die Quiz-Hülle über den Zug `quizBot`, ob sie die Antwort wissen.
+- Die Druckvorlage des Lern-Dominos folgt mit H8 (#798); die übrigen fünf Varianten bearbeitet Gemini (#1138).
