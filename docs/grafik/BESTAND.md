@@ -15,8 +15,9 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 | `apps/web/src/assets/hof` | 18 |  | 18 |  |  | `brezelbach-hof` | gemini-3.1-flash-image, November 2026 |
 | `apps/web/src/assets/kulissen` | 26 |  | 26 |  |  | `kulissen-spiele` | gemini-3-pro-image, November 2026 |
 | `apps/web/src/assets/raeume` | 3 |  | 0 | 3 |  | `raeume` | Bildmodell ohne Angabe, November 2026 |
+| `apps/web/src/assets/rahmen` | 4 |  | 4 |  |  | `avatar-rahmen` | Canva AI, Dezember 2026 |
 | `apps/web/src/assets/tische` | 12 |  | 12 |  |  | `tische` | gemini-3.1-flash-image, November 2026; gemini-3-pro-image, November 2026 |
-| `apps/web/src/wappen` | 63 |  | 9 | 54 |  | `wappen` | gemini-3.1-flash-image, November 2026; Canva AI, November 2026; gemini-3-pro-image, November 2026 |
+| `apps/web/src/wappen` | 64 |  | 10 | 54 |  | `wappen` | gemini-3.1-flash-image, November 2026; Canva AI, November 2026; Canva AI, Dezember 2026; gemini-3-pro-image, November 2026 |
 | `content/kompendium/bilder` | 132 |  | 0 |  | 132 | – | – (kein Abschnitt in THIRD_PARTY.md) |
 | `content/quartett/bilder/bibel` | 32 |  | 32 |  |  | `quartett-bibel` | gemini-3.1-flash-lite-image, November 2026 |
 | `content/quartett/bilder/dinosaurier` | 32 |  | 32 |  |  | `quartett-dinosaurier` | gemini-3.1-flash-lite-image, November 2026 |
@@ -62,7 +63,7 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 | `packages/ui/src/stammtisch/portraits` | 12 |  | 12 |  |  | `maerchenstammtisch-f2`, `maerchenstammtisch-probe` | Canva AI, November 2026 |
 | `packages/ui/src/stammtisch/rooms` | 4 |  | 4 |  |  | `maerchenstammtisch-raeume` | Canva AI, Dezember 2026 |
 | `packages/ui/src/stammtisch/treasures` | 11 |  | 11 |  |  | `maerchenstammtisch-stuecke` | Canva AI, Dezember 2026 |
-| **Summe** | **1671** | **76** | **1065** | **474** | **132** | | |
+| **Summe** | **1676** | **76** | **1070** | **474** | **132** | | |
 
 ## Geplant (Manifest vorhanden, noch keine Bilder)
 
