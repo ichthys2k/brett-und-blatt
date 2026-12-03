@@ -198,6 +198,9 @@ import {
   addLibraryPack,
   removeLibraryPack,
   announceOrgRoom,
+  mayReadPasses,
+  storePasses,
+  tokenOfMember,
   closeOrgRoom,
   dropClass,
   requestClass,
@@ -979,7 +982,7 @@ export default {
         if (text.length > 70_000) return json({ error: 'size' }, 413, noStore);
         body = JSON.parse(text) as Record<string, unknown>;
         // Nur der verschlüsselte Lernstand (Aktion `progress`) darf groß sein.
-        if (text.length > 4000 && body.action !== 'progress') return json({ error: 'size' }, 413, noStore);
+        if (text.length > 4000 && body.action !== 'progress' && body.action !== 'setPasses') return json({ error: 'size' }, 413, noStore);
       } catch {
         return json({ error: 'body' }, 400, noStore);
       }
@@ -2137,9 +2140,11 @@ export class ClassRoom extends DurableObject<Env> {
     const now = Date.now();
     const token = body.token;
     let outcome: { error: string } | { ok: true } = { ok: true };
+    // Mitleitungen aus der Schule (#743): wer die Rolle dort verloren hat, bekommt keine Ausweise mehr.
+    const blocked = await this.blockedLeads(state);
     switch (body.action) {
       case 'view':
-        return reply(200, { view: classView(state, token) });
+        return reply(200, { view: classView(state, token, now, blocked) });
       // Klassen-Login (#733): öffentliche Gesichterliste und Anmeldekennung durch die Leitung.
       case 'loginList':
         return reply(200, classLoginList(state));
@@ -2185,9 +2190,28 @@ export class ClassRoom extends DurableObject<Env> {
         if ('ok' in outcome && gone) await this.ctx.storage.delete([`progress:${gone}`, `due:${gone}`]);
         break;
       }
-      case 'lead':
-        outcome = setLead(state, token, body.id, body.lead === true);
+      case 'lead': {
+        // Gehört die Klasse zu einer Schule, darf nur eine Lehrkraft (Leitung, Betreiber) dieser Schule Mitleitung werden (#743).
+        let viaSchool = false;
+        const target = tokenOfMember(state, body.id);
+        if (body.lead === true && state.school && target) viaSchool = (await orgRolesOf(this.env, state.school.code, target)).some((r) => r === 'teacher' || r === 'lead' || r === 'operator');
+        outcome = setLead(state, token, body.id, body.lead === true, viaSchool);
         break;
+      }
+      // Klassenausweise der Leitungen (#743): ein verschlüsselter Block, nur Leitungen lesen und schreiben.
+      case 'passes': {
+        const denied = mayReadPasses(state, token, blocked);
+        if ('error' in denied) return reply(403, { error: denied.error });
+        const stored = (await this.ctx.storage.get<string>('passes')) ?? null;
+        return reply(200, { blob: state.passes && stored ? stored : null, v: state.passes?.v ?? 0, at: state.passes?.at ?? 0 });
+      }
+      case 'setPasses': {
+        outcome = storePasses(state, token, body.blob, body.base, blocked, now);
+        if ('error' in outcome) return reply(outcome.error === 'stale' ? 409 : 403, { error: outcome.error, view: classView(state, token, now, blocked) });
+        await this.ctx.storage.put('passes', body.blob as string);
+        await this.save(state);
+        return reply(200, { view: classView(state, token, now, blocked) });
+      }
       case 'configure':
         outcome = configureClass(state, token, { name: body.name, open: body.open, approval: body.approval, sections: body.sections, leaderboard: body.leaderboard, frames: body.frames, brezelbach: body.brezelbach, seasons: body.seasons, story: body.story, learning: body.learning, dueCards: body.dueCards, aiPerWeek: body.aiPerWeek }, now);
         // Ausgeschalteter Lernstand: alles Abgelegte wird gelöscht.
@@ -2277,9 +2301,19 @@ export class ClassRoom extends DurableObject<Env> {
       default:
         return reply(400, { error: 'action' });
     }
-    if ('error' in outcome) return reply(409, { error: outcome.error, view: classView(state, token) });
+    if ('error' in outcome) return reply(409, { error: outcome.error, view: classView(state, token, now, blocked) });
+    // Ging eine Leitung, ist der Ausweis-Block nicht mehr sicher: sofort löschen (#743).
+    if (!state.passes) await this.ctx.storage.delete('passes');
     await this.save(state);
-    return reply(200, { view: classView(state, token) });
+    return reply(200, { view: classView(state, token, now, blocked) });
+  }
+
+  /** Mitleitungen aus der Schule, die dort keine Lehrkraft mehr sind (#743): öffentliche Kennungen. Ohne Schule oder ohne solche Leitungen kostet es nichts. */
+  private async blockedLeads(state: ClassState): Promise<string[]> {
+    if (!state.school) return [];
+    const via = Object.entries(state.members).filter(([, m]) => m.lead && m.viaSchool);
+    const checked = await Promise.all(via.map(async ([token, m]) => ((await orgRolesOf(this.env, state.school!.code, token)).some((r) => r === 'teacher' || r === 'lead' || r === 'operator') ? null : m.id)));
+    return checked.filter((id): id is string => id !== null);
   }
 
   /** Rollen eines Geräts in dieser Klasse im Rollenmodell der Organisationen (#232); 'null', wenn es die Klasse nicht gibt. */

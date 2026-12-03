@@ -52,7 +52,7 @@ Schule ── „Lösen“ ──► Worker: entfernt beides; die Klasse bleibt 
 
 ## 6. Mitleitung mit Klassenausweisen
 
-**Stand: Entwurf (3.12.2026, #743, Paket #1140) – drei offene Fragen entschieden (6.9), wartet auf Freigabe durch Cornelius, vorher wird nichts umgesetzt.**
+**Stand: umgesetzt (3.12.2026, #743, Paket #1140)** nach den Entscheidungen in 6.9: Logik in `packages/online/src/classroom.ts` (`setLead` mit Schulprüfung, `passRecipients`, `storePasses`, `mayReadPasses`, `dropPasses`, `passesView`), Worker `ClassRoom` (`apps/server/src/index.ts`: Aktionen `passes`, `setPasses`, Prüfung über `orgRolesOf`), Client `apps/web/src/lib/classPassesShare.ts` und `classCrypto.ts` (`PASSES_INFO`), Oberfläche `console/classes/ConsoleClass.tsx`; Tests `packages/online/test/classroom.test.ts` und `apps/web/test/classPassesCrypto.test.ts`.
 
 ### 6.1 Ausgangslage
 
@@ -118,7 +118,7 @@ Mitleitungen mit `viaSchool` werden **bei jedem Lesen und Schreiben des Blocks**
 2. **Empfänger:** höchstens 6 (Klassenleitung plus fünf).
 3. **Klasse ohne Schule:** Ausweise teilen gilt für jede ernannte Leitung.
 
-Die Umsetzung beginnt erst, wenn Cornelius den Entwurf insgesamt freigibt.
+Cornelius hat die Umsetzung am 3.12.2026 beauftragt („Arbeite die Issues ab“).
 
 ## 7. Schul-QR-Code für Klassengeräte
 
