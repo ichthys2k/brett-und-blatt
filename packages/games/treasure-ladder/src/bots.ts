@@ -1,6 +1,7 @@
 import type { BotDefinition, BotLevel } from '@brett-und-blatt/engine';
 import { groupLegalMoves, helpOf, laneIndexOf, type Ballot, type LadderGroupView } from './group';
 import { isGroup, type LadderAny, type LadderView } from './module';
+import { ladderQuestionById } from './questions';
 import { LIFELINE_ORDER, fallbackPrize, prizeBefore, solutionOf, type LadderMove, type LadderState } from './rules';
 
 /** Wie oft die Schatzsucherin die Antwort je Klasse (1–5) sicher weiß. */
@@ -95,6 +96,11 @@ export const ladderBot: BotDefinition<LadderAny, LadderMove, LadderView> = {
     if (isGroup(view)) return groupMove({ ...ctx, view: view as LadderGroupView });
     if (view.phase === 'reveal') return { type: 'next' };
     const moves = ctx.module.legalMoves(view, ctx.seat);
+    // Antwort tippen (#1129, nur allein): Sie kennt nur Katalogfragen; sonst tippt sie ins Blaue.
+    if (view.typed) {
+      const raw = ladderQuestionById(view.question.id);
+      return { type: 'typed', text: raw && ctx.rng.chance(KNOWS[ctx.level][view.question.level - 1]!) ? raw.options[0]! : '?' };
+    }
     return think(ctx, { question: view.question, stage: view.stage, variant: view.variant, removed: view.removed, audience: view.audience, advice: view.advice, moves });
   },
   delayMs(ctx) {

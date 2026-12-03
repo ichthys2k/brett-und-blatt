@@ -340,6 +340,8 @@ function Board({ view, viewer, legalMoves, hint, onMove, seatNames }: BoardProps
 }
 
 export const gameUi: GameUi<TargetNumberState, TargetNumberMove> = {
+  // Lernstand der Aufgabenart (#1131): gewonnen = Gut, sonst Schwer; wirkt, sobald das Paket „Mathe – Aufgabenarten“ in der eigenen Sammlung ist.
+  learning: { report: (view, seat) => (view.phase === 'done' ? [{ row: 'guid:bub:mathe:art-zielzahl', sure: (view.scores[seat] ?? 0) >= Math.max(...view.scores) && (view.scores[seat] ?? 0) > 0 }] : []) },
   Board,
   SeatSymbol: TargetSymbol,
   seatLabel: (seat) => `Platz ${seat + 1}`,

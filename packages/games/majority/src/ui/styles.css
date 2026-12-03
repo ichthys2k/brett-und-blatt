@@ -91,3 +91,43 @@
     font-size: clamp(1rem, 1.3vw, 1.2rem);
   }
 }
+
+/* Klassendaten (#1133) */
+.maj-data-toggle {
+  justify-self: center;
+}
+.maj-data {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: center;
+}
+.maj-table {
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.maj-table th,
+.maj-table td {
+  border: 1px solid var(--color-line);
+  padding: 0.25rem 0.5rem;
+  text-align: center;
+}
+.maj-table th[scope='row'] {
+  text-align: left;
+}
+.maj-tally {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.15rem;
+  vertical-align: middle;
+}
+.maj-chart {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.4rem;
+}
+.maj-downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: center;
+}

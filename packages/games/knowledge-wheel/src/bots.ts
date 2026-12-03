@@ -1,5 +1,6 @@
 import type { BotDefinition, BotLevel, SeatId } from '@brett-und-blatt/engine';
 import { BOARD, CATEGORY_COUNT, HUB, distance, reachable } from './board';
+import { questionById } from './questions';
 import { isFinalist, solutionOf, type KnowledgeWheelMove, type KnowledgeWheelState } from './rules';
 
 /** Trefferquote nach Stufe und Schwierigkeit der Frage (leicht, mittel, schwer). */
@@ -82,6 +83,11 @@ export const wheelBot: BotDefinition<KnowledgeWheelState, KnowledgeWheelMove> = 
         return { type: 'vote', category: weakest(view, view.turn) };
       case 'question': {
         const question = view.question!;
+        // Antwort tippen (#1129): Der Bot kennt nur Katalogfragen; sonst tippt er ins Blaue.
+        if (view.typed) {
+          const raw = questionById(question.id);
+          return { type: 'typed', text: raw && rng.chance(accuracy(level, seat, question.category, question.difficulty)) ? raw.options[0] : '?' };
+        }
         const correct = solutionOf(question);
         if (correct >= 0 && rng.chance(accuracy(level, seat, question.category, question.difficulty))) return { type: 'answer', option: correct };
         const wrong = [0, 1, 2, 3].filter((i) => i !== correct);

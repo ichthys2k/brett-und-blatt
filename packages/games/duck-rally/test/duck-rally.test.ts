@@ -296,3 +296,13 @@ describe('Enten-Rallye – eigener Lernstoff (#1139)', () => {
     expect(hard).toBeGreaterThan(0.85);
   });
 });
+
+describe('duck-rally: Lernstand je Aufgabenart (#1131)', () => {
+  it('ohne eigenen Stoff meldet sie die Aufgabenart als guid-Zeile, Gut nur ohne Fehler', () => {
+    let s = gameModule.setup(1, resolveOptions(gameModule, { topic: 'fractions' }), 'art');
+    s = gameModule.applyMove(s, 0, { type: 'answer', ...solveAnswer(s.racers[0]!.currentProblem!) }).state;
+    expect(learningReport(s, 0)).toEqual([{ row: 'guid:bub:mathe:art-brueche', sure: true }]);
+    s = gameModule.applyMove(s, 0, { type: 'answer', value: 99_999 }).state;
+    expect(learningReport(s, 0)).toEqual([{ row: 'guid:bub:mathe:art-brueche', sure: false }]);
+  });
+});
