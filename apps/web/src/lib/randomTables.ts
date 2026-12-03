@@ -5,6 +5,7 @@
  * - oder schlicht `Goblins` (Gewicht 1).
  * Bereiche und Gewichte nicht mischen. Der Zufall kommt aus `randomInt` (crypto).
  */
+import { fieldHtml, fieldText, parseTextFile } from '@brett-und-blatt/engine';
 import { randomInt } from './helpers';
 
 export interface TableEntry {
@@ -123,4 +124,102 @@ export function wheelIndexAt(rotation: number, count: number): number {
   const seg = 360 / count;
   const r = (((-rotation % 360) + 360) % 360);
   return Math.floor(r / seg) % count;
+}
+
+// ---------------------------------------------------------------- Anki-Text Export / Import (#814, #1138)
+
+const BUB_TABLE_META = /^#bub tabelle:(.*)$/;
+
+/** Schreibt eine Zufallstabelle als Anki-Textdatei (`#separator:tab`, `#html:true`). */
+export function exportTableAsAnkiText(table: RandomTable): string {
+  const parsed = parseTable(table.text);
+  if (!parsed.ok) throw new Error(parsed.error);
+  const slug =
+    table.id
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, '-')
+      .replace(/^-|-$/g, '') || 'tabelle';
+  const deckName = table.name.replace(/[\t\r\n]+/g, ' ').trim() || 'Zufallstabelle';
+  const meta = JSON.stringify({ id: table.id, name: deckName, ranged: parsed.table.ranged });
+  const header = [
+    '#separator:tab',
+    '#html:true',
+    '#notetype:Einfach',
+    `#deck:Zufallstabellen::${deckName}`,
+    '#columns:guid\tVorderseite\tRückseite',
+    '#guid column:1',
+    `#bub tabelle:${meta}`,
+  ];
+  const rows = parsed.table.entries.map((entry, idx) => {
+    const guid = `bub:zufallstabelle:${slug}:${idx + 1}`;
+    const front = parsed.table.ranged
+      ? entry.from === entry.to
+        ? `${entry.from}`
+        : `${entry.from}-${entry.to}`
+      : `${entry.to - entry.from + 1}x`;
+    const back = fieldHtml(entry.text).replace(/\t/g, ' ');
+    return `${guid}\t${front}\t${back}`;
+  });
+  return `${[...header, ...rows].join('\n')}\n`;
+}
+
+/** Liest eine Zufallstabelle aus einer Anki-Textdatei (`#separator:tab`, `#html:true`). */
+export function importTableFromAnkiText(raw: string): { ok: true; table: RandomTable } | { ok: false; error: string } {
+  let meta: { id?: string; name?: string; ranged?: boolean } = {};
+  for (const line of raw.split(/\r?\n/)) {
+    if (!line.startsWith('#')) break;
+    const m = BUB_TABLE_META.exec(line);
+    if (!m) continue;
+    try {
+      const parsedMeta = JSON.parse(m[1]!) as { id?: unknown; name?: unknown; ranged?: unknown };
+      meta = {
+        id: typeof parsedMeta.id === 'string' && parsedMeta.id.trim() ? parsedMeta.id.trim() : undefined,
+        name: typeof parsedMeta.name === 'string' && parsedMeta.name.trim() ? parsedMeta.name.trim() : undefined,
+        ranged: typeof parsedMeta.ranged === 'boolean' ? parsedMeta.ranged : undefined,
+      };
+    } catch {
+      return { ok: false, error: 'Kopfzeile #bub tabelle ist kein gültiges JSON.' };
+    }
+  }
+
+  let file: ReturnType<typeof parseTextFile>;
+  try {
+    file = parseTextFile(raw);
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Anki-Text konnte nicht gelesen werden.' };
+  }
+  if (file.rows.length === 0) return { ok: false, error: 'Die Datei enthält keine Einträge.' };
+
+  const special = new Set([file.headers.guidColumn, file.headers.deckColumn, file.headers.tagsColumn].filter((n): n is number => !!n));
+  const fieldCols: number[] = [];
+  for (let c = 1; c <= file.columnCount; c++) {
+    if (!special.has(c)) fieldCols.push(c - 1);
+  }
+  if (fieldCols.length === 0) return { ok: false, error: 'Keine Feldspalten gefunden.' };
+
+  const lines: string[] = [];
+  for (const row of file.rows) {
+    const col0 = fieldText(row[fieldCols[0]!] ?? '').replace(/\s+/g, ' ').trim();
+    const col1 = fieldCols.length >= 2 ? fieldText(row[fieldCols[1]!] ?? '').replace(/\s+/g, ' ').trim() : '';
+    if (fieldCols.length >= 2 && col1) {
+      if (meta.ranged === true || (meta.ranged === undefined && /^\d+(?:\s*[-–]\s*\d+)?$/.test(col0))) {
+        lines.push(`${col0}: ${col1}`);
+      } else {
+        const wm = /^(\d+)\s*[x×]?$/i.exec(col0);
+        const w = wm ? Number(wm[1]) : 1;
+        lines.push(w > 1 ? `${w}x ${col1}` : col1);
+      }
+    } else if (col0) {
+      lines.push(col0);
+    }
+  }
+
+  const text = lines.join('\n');
+  const check = parseTable(text);
+  if (!check.ok) return { ok: false, error: check.error };
+
+  const deckLeaf = file.headers.deck?.split('::').pop()?.trim();
+  const name = (meta.name ?? deckLeaf ?? 'Importierte Tabelle').slice(0, 40);
+  const id = meta.id ?? `imp-${Date.now().toString(36)}`;
+  return { ok: true, table: { id, name, text } };
 }
