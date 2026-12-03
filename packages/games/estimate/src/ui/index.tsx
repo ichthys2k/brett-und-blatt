@@ -1,6 +1,6 @@
 import { ESTIMATE_LEARN_MIN } from '../rules';
 import { roundLearningReport } from '@brett-und-blatt/engine';
-import { RoundFrame, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { type BoardProps, type GameUi, math, RoundFrame } from '@brett-und-blatt/ui';
 import { LearnPicker } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import type { EstimateMove, EstimateQuestion, EstimateState } from '../rules';
@@ -60,12 +60,12 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
       onNext={() => onMove({ type: 'next' })}
       wall={
         <>
-          <p className="est-question">{question.text}</p>
+          <p className="est-question">{math(question.text)}</p>
           {view.phase !== 'answer' && <Reveal question={question} answers={view.answers} me={null} />}
         </>
       }
     >
-      <p className="est-question">{question.text}</p>
+      <p className="est-question">{math(question.text)}</p>
       {view.phase === 'answer' && canAnswer && (
         <form
           className="est-form"

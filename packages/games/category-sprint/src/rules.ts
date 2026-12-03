@@ -1,29 +1,4 @@
-import {
-  Rng,
-  abstainBallot,
-  castBallot,
-  cleanEntry,
-  decodeLearnOption,
-  findWord,
-  initialLetter,
-  isValidBallot,
-  learnOptionSpec,
-  normalizeWord,
-  openVote,
-  voteComplete,
-  voteView,
-  voteWinner,
-  type Actor,
-  type GameEvent,
-  type LearnItem,
-  type MoveResult,
-  type Options,
-  type OptionSpec,
-  type Result,
-  type SeatId,
-  type TimePresets,
-  type VoteBox,
-} from '@brett-und-blatt/engine';
+import { abstainBallot, type Actor, castBallot, cleanEntry, decodeLearnOption, findWord, type GameEvent, hasMath, initialLetter, isValidBallot, type LearnItem, learnOptionSpec, type MoveResult, normalizeWord, openVote, type Options, type OptionSpec, type Result, Rng, type SeatId, type TimePresets, type VoteBox, voteComplete, voteView, voteWinner } from '@brett-und-blatt/engine';
 import { categoryById, categoryKeys, sprintCatalog, type SprintCategory } from './catalog';
 
 export const SPRINT_LEARN_MIN = 3;
@@ -198,6 +173,8 @@ export function sprintCategoriesFromLearn(items: readonly LearnItem[], fallbackN
           : [];
     const catName = item.category?.trim() || fallbackName;
     for (const raw of rawWords) {
+      // Formeln (#1181) lassen sich nicht nach dem Anfangsbuchstaben eintippen.
+      if (hasMath(raw)) continue;
       const cleaned = cleanEntry(raw);
       if (!cleaned) continue;
       const key = normalizeWord(cleaned);

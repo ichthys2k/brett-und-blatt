@@ -25,6 +25,7 @@ import {
 } from '../rules';
 import { TREE_KINDS, itemImage, partImage } from './bilder';
 import './styles.css';
+import { mathToPlain } from '@brett-und-blatt/engine';
 
 const PLAYERS = [
   { name: 'Rot', fill: '#DC2626', mark: '●' },
@@ -75,7 +76,8 @@ function activate(handler: () => void) {
 const svgProps = (props: object) => props as SVGProps<SVGGElement>;
 
 function shortText(text: string, max: number): string {
-  const t = text.trim();
+  // Im SVG-Plättchen ist für gesetzte Formeln kein Platz: lesbarer Ersatz (#1181); die Großansicht setzt sie.
+  const t = mathToPlain(text).trim();
   return t.length <= max ? t : `${t.slice(0, max - 1)}…`;
 }
 

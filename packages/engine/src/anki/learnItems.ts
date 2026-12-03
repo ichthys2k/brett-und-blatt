@@ -1,3 +1,4 @@
+import { fractionToTex } from '../math/rational';
 import { compileTemplate, instantiateMany, nearbyAnswers, templateProblem, trapAnswers, type CompiledTemplate, type TaskInstance } from '../math/template';
 import { MathError, toNumber as ratToNumber } from '../math/rational';
 import { Rng } from '../random';
@@ -644,7 +645,7 @@ function toPairs(items: readonly LearnItem[], rng?: Rng): PairItem[] {
         if (item.year !== undefined) out.push({ ...baseOf(item), kind: 'pair', a: item.event, b: fmtNumber(item.year) });
         break;
       case 'task':
-        if (rng) for (const { base, task } of taskInstances(item, rng)) out.push({ ...base, kind: 'pair', a: task.prompt, b: task.answer });
+        if (rng) for (const { base, task } of taskInstances(item, rng)) out.push({ ...base, kind: 'pair', a: task.prompt, b: fractionToTex(task.answer) });
         break;
       case 'cloze':
         for (const gap of item.gaps.filter((g, i, all) => all.findIndex((x) => x.n === g.n) === i)) {
@@ -691,8 +692,9 @@ function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): C
       for (const { base, task, compiled } of taskInstances(item, rng)) {
         const traps = rng.shuffle(trapAnswers(compiled, task)).slice(0, wrongCount);
         const near = nearbyAnswers(task.value, task.format, rng, wrongCount + traps.length).filter((w) => !traps.some((t) => t.text === w));
-        const wrong = [...traps.map((t) => t.text), ...near].slice(0, wrongCount);
-        drafts.push({ ...base, kind: 'choice', question: task.prompt, correct: task.answer, wrong, ...(traps.length ? { traps: wrong.map((_, i) => traps[i]?.rule ?? '-') } : {}), ...(task.strict ? { strict: true } : {}), ...(item.info ? { info: item.info } : {}) });
+        // Brüche als Formel (#1181); getippte Antworten prüft `checkTypedAnswer` weiter gegen „3/4“.
+        const wrong = [...traps.map((t) => t.text), ...near].slice(0, wrongCount).map(fractionToTex);
+        drafts.push({ ...base, kind: 'choice', question: task.prompt, correct: fractionToTex(task.answer), wrong, ...(traps.length ? { traps: wrong.map((_, i) => traps[i]?.rule ?? '-') } : {}), ...(task.strict ? { strict: true } : {}), ...(item.info ? { info: item.info } : {}) });
       }
     } else if (item.kind === 'estimate') drafts.push({ ...baseOf(item), kind: 'choice', question: item.question, correct: withUnit(item.value, item.unit), wrong: nearbyNumbers(item.value, rng, wrongCount).map((n) => (item.unit ? `${n} ${item.unit}` : n)), ...(item.info ? { info: item.info } : {}) });
     else if (item.kind === 'event' && item.year !== undefined) drafts.push({ ...baseOf(item), kind: 'choice', question: `Wann war das: ${item.event}?`, correct: fmtNumber(item.year), wrong: nearbyNumbers(item.year, rng, wrongCount, true), ...(item.info ? { info: item.info } : {}) });

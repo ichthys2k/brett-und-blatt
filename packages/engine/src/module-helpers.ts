@@ -1,4 +1,5 @@
 import { sameValue } from './canonical';
+import { mathToPlain } from './anki/math';
 import type { Actor, AnyGameModule, Options, OptionSpec, Result, SeatId, TimePresets } from './types';
 
 /** Die Voreinstellungen aller Optionen, ergänzt um die übergebenen Werte. */
@@ -90,9 +91,9 @@ export function replay<S, M>(
 
 /**
  * Zugtexte (#335) zu einer Liste erlaubter Züge – null, wenn das Spiel keine beschreibt.
- * Die Texte entstehen nur aus der Sicht des ziehenden Platzes.
+ * Die Texte entstehen nur aus der Sicht des ziehenden Platzes. Formeln aus Lernstoff (`\(\frac{3}{4}\)`) werden lesbar (`3/4`, #1181).
  */
 export function describeMoves<V, M>(module: { describeMove?(view: V, move: M): string }, view: V, moves: readonly M[]): string[] | null {
   if (!module.describeMove) return null;
-  return moves.map((move) => module.describeMove!(view, move));
+  return moves.map((move) => mathToPlain(module.describeMove!(view, move)));
 }

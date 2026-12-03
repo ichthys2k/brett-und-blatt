@@ -8,7 +8,7 @@ import { WHEEL_LEARN_MIN, learningReport } from '../rules';
  * Rad, damit die Fragekarte ohne Scrollen sichtbar bleibt.
  */
 import type { SeatId } from '@brett-und-blatt/engine';
-import { Die3D, FitBox, useInspect, useInspectProps, useRollCounter, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { type BoardProps, Die3D, FitBox, type GameUi, math, useInspect, useInspectProps, useRollCounter } from '@brett-und-blatt/ui';
 import { LearnPicker, TypedAnswer } from '@brett-und-blatt/ui';
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { BOARD, HUB } from '../board';
@@ -17,6 +17,7 @@ import { CATEGORIES } from '../questions';
 import { medalImage, paintImage, PAINT_TURN } from './bilder';
 import { isFinalist, type KnowledgeWheelMove, type KnowledgeWheelState, type LastAnswer } from '../rules';
 import './styles.css';
+import { mathToPlain } from '@brett-und-blatt/engine';
 
 const isFileName = (s: string) => /\.(?:webp|png|jpe?g|gif|svg)$/i.test(s);
 
@@ -227,10 +228,10 @@ function QuestionCard({
           )}
         </p>
       )}
-      <p className="wr-question">{shown.text}</p>
+      <p className="wr-question">{math(shown.text)}</p>
       {shown.image &&
         (isFileName(shown.image) ? (
-          <QuestionImage file={shown.image} alt={shown.text} title={categoryName(shown.category, view.ownCategories)} />
+          <QuestionImage file={shown.image} alt={mathToPlain(shown.text)} title={categoryName(shown.category, view.ownCategories)} />
         ) : (
           <p className="wr-q-emojis" aria-label={`Emojis: ${shown.image}`}>
             {shown.image}
@@ -252,7 +253,7 @@ function QuestionCard({
                 onClick={() => onMove(move)}
               >
                 <b className="wr-letter">{LETTERS[i]}</b>
-                <span>{option}</span>
+                <span>{math(option)}</span>
               </button>
             );
           })}
@@ -261,7 +262,7 @@ function QuestionCard({
         last && (
           <ul className="wr-solution">
             <li className="wr-answer-correct">
-              <span className="wr-mark" aria-hidden="true">✓</span> {last.question.options[last.correct]}
+              <span className="wr-mark" aria-hidden="true">✓</span> {math(last.question.options[last.correct])}
             </li>
             {last.typed && last.chosen < 0 && !last.right && (
               <li className="wr-answer-chosen">
@@ -271,7 +272,7 @@ function QuestionCard({
             {last.chosen >= 0 && last.chosen !== last.correct && (
               <li className="wr-answer-chosen">
                 <span className="wr-mark" aria-hidden="true">✗</span> <span className="wr-sr">Gewählt: </span>
-                {last.question.options[last.chosen]}
+                {math(last.question.options[last.chosen])}
               </li>
             )}
           </ul>
@@ -279,7 +280,7 @@ function QuestionCard({
       )}
       {last && (
         <p className="wr-info">
-          {last.info}
+          {math(last.info)}
           {last.source && (
             <>
               {' '}

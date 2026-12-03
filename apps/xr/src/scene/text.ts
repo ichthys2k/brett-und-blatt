@@ -3,6 +3,7 @@
  * App keine Schriftdatei aus dem Netz; Emoji kommen aus der Systemschrift des Browsers.
  */
 import { CanvasTexture, SRGBColorSpace } from 'three';
+import { mathToPlain } from '@brett-und-blatt/engine';
 
 export const INK = '#f6ead2';
 export const WOOD = '#5a3b22';
@@ -49,7 +50,8 @@ export function labelTexture(lines: string[], style: LabelStyle = {}): CanvasTex
   ctx.textAlign = align;
   ctx.textBaseline = 'middle';
   const lineHeight = height / Math.max(lines.length, 1);
-  lines.forEach((line, i) => {
+  // Formeln aus Lernstoff als lesbarer Text (#1181)
+  lines.map(mathToPlain).forEach((line, i) => {
     let size = font;
     ctx.font = `600 ${size}px system-ui, "Noto Color Emoji", "Apple Color Emoji", sans-serif`;
     // Zu lange Zeilen verkleinern statt abschneiden.

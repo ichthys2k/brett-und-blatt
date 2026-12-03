@@ -1,5 +1,5 @@
 import { setOwnPresence } from '../lib/friends';
-import { randomSeed, sanitizeCustomCardCatalog, type GameEvent, type GameSession, type Result, type SeatId } from '@brett-und-blatt/engine';
+import { type GameEvent, type GameSession, mathToPlain, randomSeed, type Result, sanitizeCustomCardCatalog, type SeatId } from '@brett-und-blatt/engine';
 import {
   askConfirm,
   CardInspectProvider,
@@ -337,7 +337,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     if (!table3D) return [];
     const describe = game.module.describeMove as ((v: unknown, m: unknown) => string) | undefined;
     const view = session.view(viewer);
-    return legalMoves.map((m, i) => (describe ? describe(view, m) : `Zug ${i + 1}`));
+    return legalMoves.map((m, i) => (describe ? mathToPlain(describe(view, m)) : `Zug ${i + 1}`));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [table3D, session.version, legalMoves.length, viewer]);
   // Online geht der Hinweis nur an den, dessen Platz der Computer übernommen hat.
@@ -1197,7 +1197,7 @@ function PlayMoveCarousel({
     const describe = game.module.describeMove as ((v: unknown, m: unknown) => string) | undefined;
     return legalMoves.slice(0, 120).map((move, idx) => ({
       id: String(idx),
-      label: describe ? describe(view, move) : `Zug ${idx + 1}`,
+      label: describe ? mathToPlain(describe(view, move)) : `Zug ${idx + 1}`,
     }));
   }, [settings.mode, game.module, view, legalMoves]);
 

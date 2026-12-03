@@ -1,5 +1,5 @@
 import type { SeatId } from '@brett-und-blatt/engine';
-import { LearnPicker, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { type BoardProps, type GameUi, LearnPicker, math } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import {
   ALPHABET,
@@ -359,7 +359,7 @@ function Board({
         </div>
 
         {/* Eigener Lernstoff (#795): der Hinweis zum Wort. */}
-        {hintOf(view, board) && <p className="hm-hint">💡 {hintOf(view, board)}</p>}
+        {hintOf(view, board) && <p className="hm-hint">💡 {math(hintOf(view, board))}</p>}
 
         {/* Gesuchtes Wort als Buchstaben-Slots */}
         <div className="hm-word-box" aria-live="polite">

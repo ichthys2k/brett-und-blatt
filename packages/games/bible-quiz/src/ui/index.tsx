@@ -1,6 +1,6 @@
 import { QUIZ_LEARN_MIN, learningReport } from '../rules';
 import type { BoardProps, GameUi } from '@brett-und-blatt/ui';
-import { LearnPicker } from '@brett-und-blatt/ui';
+import { LearnPicker, math } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import {
   PRAISES,
@@ -167,7 +167,7 @@ function Board({
       <div className="bq-emoji-card" aria-label={view.currentQuestion.prompt ? 'Frage' : 'Emoji-Rätsel'}>
         {view.currentQuestion.emojis && <span className="bq-emoji-text">{view.currentQuestion.emojis}</span>}
         {/* Eigener Lernstoff (#793): die Frage als Satz. */}
-        {view.currentQuestion.prompt && <span className="bq-prompt-text">{view.currentQuestion.prompt}</span>}
+        {view.currentQuestion.prompt && <span className="bq-prompt-text">{math(view.currentQuestion.prompt)}</span>}
       </div>
 
       {/* Mehrspieler-Fortschrittsleiste (falls > 1 Mitspieler) */}
@@ -219,7 +219,7 @@ function Board({
               onClick={() => handleSelectOption(idx)}
             >
               <span className="bq-option-letter">{OPTION_LETTERS[idx]}</span>
-              <span className="bq-option-text">{optionText}</span>
+              <span className="bq-option-text">{math(optionText)}</span>
             </button>
           );
         })}
@@ -256,7 +256,7 @@ function Board({
           </div>
 
           <p className="bq-info-text">
-            📖 {view.currentQuestion.info}
+            📖 {math(view.currentQuestion.info)}
           </p>
 
           <div className="bq-feedback-actions">

@@ -22,25 +22,7 @@ import {
   templateProblem,
   Rng,
 } from '@brett-und-blatt/engine';
-import {
-  KnsActionRow,
-  KnsBanner,
-  KnsButton,
-  KnsChoiceRow,
-  KnsDialog,
-  KnsEmpty,
-  KnsInfoRow,
-  KnsLinkRow,
-  KnsList,
-  KnsListItem,
-  KnsPage,
-  KnsSection,
-  KnsTextRow,
-  loadLearnMappings,
-  saveLearnMappings,
-  setPendingLearnChoice,
-  type LearnSource,
-} from '@brett-und-blatt/ui';
+import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsEmpty, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsTextRow, type LearnSource, loadLearnMappings, math, saveLearnMappings, setPendingLearnChoice } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { CardPreview } from '../../components/CardPreview';
 import { AI_LEARN_PROMPTS } from '../../lib/aiPrompt';
@@ -345,7 +327,11 @@ function CreatePart() {
             <KnsTextRow key={name} label={name} value={values[name] ?? ''} onChange={(v) => setValues((old) => ({ ...old, [name]: v }))} maxLength={600} />
           ))}
         {taskError && <KnsBanner tone="warning">Vorlage: {taskError}</KnsBanner>}
-        {example && <KnsBanner>Beispiel: {example.prompt} = {example.answer}</KnsBanner>}
+        {example && (
+          <KnsBanner>
+            Beispiel: {math(example.prompt)} = {math(example.answer)}
+          </KnsBanner>
+        )}
         <KnsActionRow label="Karte speichern" hint={saved ?? undefined} action="💾 Speichern" variant="primary" disabled={!filled} onAction={save} />
       </KnsSection>
       {filled && (

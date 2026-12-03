@@ -1,7 +1,8 @@
-import { LearnPicker, RoundFrame, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { type BoardProps, type GameUi, LearnPicker, math, RoundFrame } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { frequencyCsv, frequencyTable, MAJORITY_LEARN_MIN, type MajorityMove, type MajorityQuestion, type MajorityState } from '../rules';
 import './styles.css';
+import { mathToPlain } from '@brett-und-blatt/engine';
 
 // ---------------------------------------------------------------- Klassendaten (#1133)
 
@@ -43,7 +44,10 @@ function columnChartSvg(question: MajorityQuestion, answers: readonly (number | 
   const h = 260;
   const base = 200;
   const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const label = (t: string) => (t.length > 11 ? `${t.slice(0, 10)}…` : t);
+  const label = (tex: string) => {
+    const t = mathToPlain(tex);
+    return t.length > 11 ? `${t.slice(0, 10)}…` : t;
+  };
   const ticks = Array.from({ length: Math.min(max, 5) + 1 }, (_, i) => Math.round((i * max) / Math.min(max, 5)));
   const parts = [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" font-family="sans-serif" font-size="12">`,
@@ -95,7 +99,7 @@ function ClassData({ question, answers, downloads }: { question: MajorityQuestio
         <tbody>
           {rows.map((r) => (
             <tr key={r.option}>
-              <th scope="row">{r.option}</th>
+              <th scope="row">{math(r.option)}</th>
               <td>
                 <Tally n={r.count} />
               </td>
@@ -115,13 +119,13 @@ function ClassData({ question, answers, downloads }: { question: MajorityQuestio
           </tr>
         </tfoot>
       </table>
-      <img className="maj-chart" alt={`Säulendiagramm: ${rows.map((r) => `${r.option} ${r.count}`).join(', ')}`} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`} />
+      <img className="maj-chart" alt={`Säulendiagramm: ${rows.map((r) => `${mathToPlain(r.option)} ${r.count}`).join(', ')}`} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`} />
       {downloads && (
         <div className="maj-downloads">
-          <button type="button" className="bub-game-button" onClick={() => saveBlob(fileName(question.text, 'csv'), new Blob([`\ufeff${frequencyCsv(question, answers)}`], { type: 'text/csv;charset=utf-8' }))}>
+          <button type="button" className="bub-game-button" onClick={() => saveBlob(fileName(mathToPlain(question.text), 'csv'), new Blob([`\ufeff${frequencyCsv(question, answers)}`], { type: 'text/csv;charset=utf-8' }))}>
             ⬇️ Tabelle (CSV)
           </button>
-          <button type="button" className="bub-game-button" onClick={() => savePng(fileName(question.text, 'png'), svg)}>
+          <button type="button" className="bub-game-button" onClick={() => savePng(fileName(mathToPlain(question.text), 'png'), svg)}>
             ⬇️ Diagramm (Bild)
           </button>
         </div>
@@ -139,7 +143,7 @@ function Bars({ question, answers, me }: { question: MajorityQuestion; answers: 
         return (
           <li key={option} data-mine={(me !== null && answers[me] === i) || undefined}>
             <span className="maj-fill" style={{ width: `${given ? (count / given) * 100 : 0}%` }} />
-            <span className="maj-label">{option}</span>
+            <span className="maj-label">{math(option)}</span>
             <strong>{count}</strong>
           </li>
         );
@@ -165,11 +169,11 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
       onNext={() => onMove({ type: 'next' })}
       wall={
         <>
-          <p className="maj-question">{question.text}</p>
+          <p className="maj-question">{math(question.text)}</p>
           {view.phase === 'answer' ? (
             <ul className="maj-list">
               {question.options.map((option) => (
-                <li key={option}>{option}</li>
+                <li key={option}>{math(option)}</li>
               ))}
             </ul>
           ) : (
@@ -181,12 +185,12 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
         </>
       }
     >
-      <p className="maj-question">{question.text}</p>
+      <p className="maj-question">{math(question.text)}</p>
       {view.phase === 'answer' && canAnswer && (
         <div className="maj-options" role="group" aria-label="Antworten">
           {question.options.map((option, i) => (
             <button key={option} type="button" className="maj-option" onClick={() => onMove({ type: 'answer', answer: i })}>
-              {option}
+              {math(option)}
             </button>
           ))}
         </div>

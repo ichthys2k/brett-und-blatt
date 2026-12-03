@@ -1,5 +1,5 @@
 import { bingoNeeds, bingoSheets, dominoStones, learnItemsOf, questionCards, quartettCards, type LearnMappings, type PrintCard } from '@brett-und-blatt/engine';
-import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsSection, KnsStepperRow } from '@brett-und-blatt/ui';
+import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsSection, KnsStepperRow, math } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { DeckEntry } from '../../lib/learnHub';
@@ -122,7 +122,7 @@ function BingoPages({ sheets, title }: { sheets: ReturnType<typeof bingoSheets> 
           <div className="bub-druck-bingo" style={{ gridTemplateColumns: `repeat(${sheets.size}, 1fr)` }}>
             {card.flat().map((cell, j) => (
               <div key={j} className="bub-druck-feld">
-                {cell}
+                {math(cell)}
               </div>
             ))}
           </div>
@@ -134,7 +134,7 @@ function BingoPages({ sheets, title }: { sheets: ReturnType<typeof bingoSheets> 
         <ol className="bub-druck-liste">
           {sheets.calls.map((c, i) => (
             <li key={i}>
-              {c.call} → <strong>{c.answer}</strong>
+              {math(c.call)} → <strong>{math(c.answer)}</strong>
             </li>
           ))}
         </ol>
@@ -150,8 +150,8 @@ function DominoPages({ stones }: { stones: { left: string; right: string; start:
       <div className="bub-druck-steine">
         {stones.map((s, i) => (
           <div key={i} className={`bub-druck-stein${s.start || s.end ? ' bub-druck-stein-rand' : ''}`}>
-            <span>{s.left}</span>
-            <span>{s.right}</span>
+            <span>{math(s.left)}</span>
+            <span>{math(s.right)}</span>
           </div>
         ))}
       </div>
@@ -167,11 +167,11 @@ function CardPages({ cards }: { cards: PrintCard[] }) {
         {cards.map((c, i) => (
           <article key={i} className="bub-druck-karte">
             {c.tag && <small>{c.tag}</small>}
-            <strong>{c.title}</strong>
+            <strong>{math(c.title)}</strong>
             {c.lines.map((line, j) => (
-              <span key={j}>{line}</span>
+              <span key={j}>{math(line)}</span>
             ))}
-            {c.answer && <em>{c.answer}</em>}
+            {c.answer && <em>{math(c.answer)}</em>}
           </article>
         ))}
       </div>

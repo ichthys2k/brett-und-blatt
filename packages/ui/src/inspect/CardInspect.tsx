@@ -15,6 +15,8 @@ import {
 import { createPortal } from 'react-dom';
 import { useInputIntent } from '../input/InputContext';
 import { inspectPosition } from './inspectPosition';
+import { math } from '../math/MathText';
+import { mathToPlain } from '@brett-und-blatt/engine';
 
 /*
  * Großansicht für Karten, Plättchen und Porträts (#418): Bild, Name, Regeltext, Schlüsselwörter, Werte.
@@ -399,7 +401,7 @@ function InspectDialog({ content, onClose }: { content: InspectContent; onClose:
         className={`bub-inspect-panel ${bare ? 'bub-inspect-bare' : ''}`}
         role="dialog"
         aria-modal="true"
-        aria-label={content.title}
+        aria-label={mathToPlain(content.title)}
         tabIndex={bare ? -1 : undefined}
         title={bare ? 'Antippen schließt' : undefined}
         onPointerDown={bare ? () => (downInside.current = true) : undefined}
@@ -445,7 +447,7 @@ export function InspectBody({ content, onClose, closeRef }: { content: InspectCo
         </span>
       ) : null}
       <div className="bub-inspect-info">
-        <strong className="bub-inspect-title">{content.title}</strong>
+        <strong className="bub-inspect-title">{math(content.title)}</strong>
         {content.subtitle && <span className="bub-inspect-subtitle">{content.subtitle}</span>}
         {content.stats && content.stats.length > 0 && (
           <ul className="bub-inspect-stats">
@@ -464,7 +466,7 @@ export function InspectBody({ content, onClose, closeRef }: { content: InspectCo
         {content.lines && content.lines.length > 0 && (
           <div className="bub-inspect-lines">
             {content.lines.map((line, index) => (
-              <p key={index}>{line}</p>
+              <p key={index}>{math(line)}</p>
             ))}
           </div>
         )}

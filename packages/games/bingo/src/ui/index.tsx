@@ -1,10 +1,11 @@
 import type { SeatId } from '@brett-und-blatt/engine';
-import { PackPicker, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { type BoardProps, type GameUi, math, PackPicker } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { renderSVG } from 'uqr';
 import { LETTERS, NUMBERS, callOf, columnOf, entryIds, faceOf } from '../content';
 import { learningReport, CALLER, canCall, drawnIds, hasCard, isPlaying, missing, type BingoMove, type BingoState } from '../rules';
 import './styles.css';
+import { mathToPlain } from '@brett-und-blatt/engine';
 
 const SEAT_COLORS = ['#d6336c', '#1c7ed6', '#2f9e44', '#f08c00', '#7048e8', '#0c8599', '#e8590c', '#5c940d', '#ae3ec9', '#495057'];
 /** Kugelfarben je Spalte wie bei klassischen Bingo-Kugeln: B blau, I rot, N weiß, G grün, O gelb. */
@@ -62,7 +63,7 @@ function Ball({ content, custom, id, size = 'large', spinning = false }: { conte
   if (content !== NUMBERS) {
     return (
       <span className={`bg-ball bg-ball-text bg-ball-${size} ${spinning ? 'bg-spinning' : ''}`}>
-        <span className="bg-ball-call">{id === null ? '?' : callOf(content, id, custom)}</span>
+        <span className="bg-ball-call">{id === null ? '?' : math(callOf(content, id, custom))}</span>
       </span>
     );
   }
@@ -95,7 +96,7 @@ function Stage({ view, reveal, canDraw, onDraw, callerName }: { view: BingoState
         ) : current !== null ? (
           <span key={shown} className="bg-reveal">
             <Ball content={view.content} custom={view.custom} id={current} />
-            <span className="sr-only">Gezogen: {callOf(view.content, current, view.custom)}</span>
+            <span className="sr-only">Gezogen: {mathToPlain(callOf(view.content, current, view.custom))}</span>
           </span>
         ) : (
           <Ball content={view.content} custom={view.custom} id={null} />
@@ -197,13 +198,13 @@ function Card({
             <button
               key={cell}
               type="button"
-              className={`bg-cell ${id === null ? 'bg-free' : ''} ${marked ? 'bg-marked' : ''} ${shake === cell ? 'bg-shake' : ''} ${face.length > 3 ? 'bg-long' : ''}`}
+              className={`bg-cell ${id === null ? 'bg-free' : ''} ${marked ? 'bg-marked' : ''} ${shake === cell ? 'bg-shake' : ''} ${mathToPlain(face).length > 3 ? 'bg-long' : ''}`}
               aria-pressed={marked}
-              aria-label={id === null ? 'Freies Feld' : face}
+              aria-label={id === null ? 'Freies Feld' : mathToPlain(face)}
               disabled={id === null || marked || legalMoves.length === 0}
               onClick={() => tap(cell)}
             >
-              <span className="bg-face">{face}</span>
+              <span className="bg-face">{math(face)}</span>
               {marked && id !== null && <span className="bg-stamp" aria-hidden="true" />}
             </button>
           );
@@ -229,7 +230,7 @@ function Tally({ view, shown }: { view: BingoState; shown: number }) {
     <div className={`bg-tally ${numbers ? 'bg-tally-numbers' : ''}`} aria-label="Gezogene Einträge">
       {ids.map((id) => (
         <span key={id} className={`bg-tally-cell ${drawn.has(id) ? 'bg-on' : ''} ${id === latest ? 'bg-latest' : ''}`} style={numbers ? ({ '--bg-ball': BALL_COLORS[columnOf(id)] } as CSSProperties) : undefined}>
-          {numbers ? id : callOf(view.content, id, view.custom)}
+          {numbers ? id : math(callOf(view.content, id, view.custom))}
         </span>
       ))}
     </div>

@@ -10,7 +10,7 @@
 import { isCard, spotKey, withSet, type EntryZone, type Spot, type TableOf, type TableSpec } from '@brett-und-blatt/engine';
 import { TableHostProvider, TableView, type GrabHandle, type GrabOptions, type TableHost, type TableIntent, type TableIntents, type Vec3 } from '@brett-und-blatt/tisch3d';
 import { RACK_Z } from '@brett-und-blatt/tisch3d/layout';
-import { useInputIntent } from '@brett-und-blatt/ui';
+import { math, useInputIntent } from '@brett-und-blatt/ui';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CanvasTexture, Plane, Raycaster, SRGBColorSpace, Vector2, Vector3 } from 'three';
@@ -420,7 +420,7 @@ function OrderEntry({ zone, send }: EntryProps) {
       {items.map((label, i) => (
         <button key={i} type="button" className="bub-3d-choice" disabled={order.includes(i)} onClick={() => setOrder((o) => [...o, i])}>
           {order.includes(i) ? `${order.indexOf(i) + 1}. ` : ''}
-          {label}
+          {math(label)}
         </button>
       ))}
       <button type="button" className="bub-3d-choice" disabled={order.length === 0} onClick={() => setOrder([])}>
@@ -655,14 +655,14 @@ function HandBar({ spec, selection, onTap }: { spec: TableSpec; selection: { pat
               style={o.face ? { background: o.face.background, color: o.face.color } : undefined}
               onClick={() => onTap(o.spot)}
             >
-              <span className="bub-3d-card-corner">{o.face?.corner}</span>
-              <span className="bub-3d-card-center">{o.face?.center}</span>
+              <span className="bub-3d-card-corner">{math(o.face?.corner)}</span>
+              <span className="bub-3d-card-center">{math(o.face?.center)}</span>
             </button>
           );
         })}
         {(allChoices || buttons.length <= MANY_CHOICES ? buttons : buttons.slice(0, MANY_CHOICES - 2)).map((b) => (
           <button key={spotKey(b.spot)} type="button" className="bub-3d-choice" onClick={() => onTap(b.spot)}>
-            {b.label}
+            {math(b.label)}
           </button>
         ))}
         {buttons.length > MANY_CHOICES && (

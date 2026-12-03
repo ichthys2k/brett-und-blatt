@@ -1,25 +1,4 @@
-import {
-  Rng,
-  cleanEntry,
-  decodeLearnOption,
-  learnOptionSpec,
-  type TermItem,
-  findWord,
-  forbiddenWordIn,
-  rankProposals,
-  sameWord,
-  teamMembers,
-  teamOption,
-  teamsFromOptions,
-  type Actor,
-  type GameEvent,
-  type MoveResult,
-  type Options,
-  type OptionSpec,
-  type Result,
-  type SeatId,
-  type TimePresets,
-} from '@brett-und-blatt/engine';
+import { type Actor, cleanEntry, decodeLearnOption, findWord, forbiddenWordIn, type GameEvent, hasMath, learnOptionSpec, type MoveResult, type Options, type OptionSpec, rankProposals, type Result, Rng, sameWord, type SeatId, teamMembers, teamOption, teamsFromOptions, type TermItem, type TimePresets } from '@brett-und-blatt/engine';
 import { duelPack, type DuelPack, type DuelTerm } from './catalog';
 
 export type DuelMode = 'write' | 'speak';
@@ -86,7 +65,8 @@ export const DUEL_LEARN_MIN = 8;
 
 /** Eigene Begriffe als Paket: Tabuwörter werden Sperrwort-Vorschläge, Hinweise (sonst die Erklärung) die Umschreibungen des Bots. */
 export function duelPackFromLearn(items: readonly TermItem[], name: string): { pack: DuelPack; rows: string[] } {
-  const usable = items.filter((t) => t.term.trim().length > 0 && t.term.length <= 40);
+  // Formeln (#1181) lassen sich nicht erraten und eintippen: solche Begriffe überspringt das Duell.
+  const usable = items.filter((t) => t.term.trim().length > 0 && t.term.length <= 40 && !hasMath(t.term));
   return {
     pack: {
       id: 'lern',

@@ -6,6 +6,7 @@ import type { TileObject } from '@brett-und-blatt/engine';
 import { useState } from 'react';
 import { CanvasTexture, SRGBColorSpace } from 'three';
 import type { Vec3 } from './layout';
+import { mathToPlain } from '@brett-und-blatt/engine';
 
 const GOLD = '#e6b450';
 export const BENCH_Z = 0.4;
@@ -33,6 +34,8 @@ function labelTexture(label: string, background: string | null, color: string, p
   ctx.fillStyle = color;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+  // Formeln aus Lernstoff als lesbarer Text (#1181); in eine Textur passt kein KaTeX.
+  label = mathToPlain(label);
   const chars = [...label].length;
   ctx.font = `700 ${chars > 2 ? 40 : chars === 2 ? 62 : 84}px system-ui, "Noto Color Emoji", sans-serif`;
   ctx.fillText(label, 64, 70);
@@ -178,11 +181,11 @@ export function SignMesh({ lines, position, width = 0.5 }: { lines: readonly str
     ctx.font = `600 ${size}px system-ui, "Noto Color Emoji", sans-serif`;
     lines.forEach((line, i) => {
       let fit = size;
-      while (ctx.measureText(line).width > w - 30 && fit > 14) {
+      while (ctx.measureText(mathToPlain(line)).width > w - 30 && fit > 14) {
         fit -= 2;
         ctx.font = `600 ${fit}px system-ui, "Noto Color Emoji", sans-serif`;
       }
-      ctx.fillText(line, w / 2, ((i + 0.5) * h) / rows);
+      ctx.fillText(mathToPlain(line), w / 2, ((i + 0.5) * h) / rows);
       ctx.font = `600 ${size}px system-ui, "Noto Color Emoji", sans-serif`;
     });
     const t = new CanvasTexture(canvas);

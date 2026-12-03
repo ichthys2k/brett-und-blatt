@@ -1,11 +1,12 @@
 /** Oberfläche der Schatzleiter für viele (#1141): Team auf einer Leiter, Team gegen Team und Klassenmodus (Tafel). */
-import { askConfirm, type BoardProps } from '@brett-und-blatt/ui';
+import { askConfirm, type BoardProps, math } from '@brett-und-blatt/ui';
 import { OPTION_LETTERS } from '../describe';
 import { groupLifelines, helpOf, isDeciding, laneIndexOf, speakerOf, type Ballot, type LadderGroupView, type LadderLane } from '../group';
 import { meta } from '../meta';
 import { LIFELINE_NAMES, PRIZES, STAGES, fallbackPrize, formatTaler, prizeBefore, type LadderMove } from '../rules';
 import { lifelineImage, paintImage } from './bilder';
 import { AudienceBars, LIFELINE_ICONS, Ladder, QuestionImage } from './parts';
+import { mathToPlain } from '@brett-und-blatt/engine';
 
 const TEAM_NAMES = meta.teams!.names;
 const sameMove = (a: LadderMove, b: LadderMove) => JSON.stringify(a) === JSON.stringify(b);
@@ -213,8 +214,8 @@ export function GroupBoard({ view, legalMoves, onMove, seatNames, display }: Boa
           <div className="sl-question bub-game-panel" aria-live="polite">
             {hostess && <img className="sl-art sl-hostess" src={hostess} alt="" draggable={false} />}
             <span className="sl-category">{q.category}</span>
-            <p className="sl-prompt">{q.prompt}</p>
-            {q.image && <QuestionImage file={q.image} alt={q.prompt} title={q.category} />}
+            <p className="sl-prompt">{math(q.prompt)}</p>
+            {q.image && <QuestionImage file={q.image} alt={mathToPlain(q.prompt)} title={q.category} />}
             {q.emojis && <p className="sl-emojis" aria-label={`Emojis: ${q.emojis}`}>{q.emojis}</p>}
           </div>
 
@@ -292,11 +293,11 @@ export function GroupBoard({ view, legalMoves, onMove, seatNames, display }: Boa
                   data-state={state}
                   data-removed={removed || undefined}
                   disabled={removed || !canMove(move)}
-                  aria-label={`${OPTION_LETTERS[index]}: ${removed ? 'entfernt' : text}${count > 0 ? `, ${count} Vorschläge im Team` : ''}`}
+                  aria-label={`${OPTION_LETTERS[index]}: ${removed ? 'entfernt' : mathToPlain(text)}${count > 0 ? `, ${count} Vorschläge im Team` : ''}`}
                   onClick={() => onMove(move)}
                 >
                   <span className="sl-option-letter">{OPTION_LETTERS[index]}</span>
-                  <span className="sl-option-text">{removed ? '' : text}</span>
+                  <span className="sl-option-text">{removed ? '' : math(text)}</span>
                   {count > 0 && open && <span className="sl-option-votes" aria-hidden="true">{count}×</span>}
                   {revealed && view.mode === 'duel' && (
                     <span className="sl-option-picks" aria-hidden="true">
@@ -316,7 +317,7 @@ export function GroupBoard({ view, legalMoves, onMove, seatNames, display }: Boa
                   <span aria-hidden="true">🦉 </span>
                   {help.advice.confidence >= 60 ? 'Ich bin mir ziemlich sicher' : 'Ich weiß es nicht genau'} ({help.advice.confidence} %):{' '}
                   <strong>
-                    {OPTION_LETTERS[help.advice.option]}: {q.options[help.advice.option]}
+                    {OPTION_LETTERS[help.advice.option]}: {math(q.options[help.advice.option])}
                   </strong>
                 </p>
               )}
@@ -334,7 +335,7 @@ export function GroupBoard({ view, legalMoves, onMove, seatNames, display }: Boa
                     ? 'Richtig! ✅'
                     : `Leider falsch ❌ – richtig ist ${OPTION_LETTERS[q.correct]}.`}
               </h3>
-              {q.info && <p className="sl-info">{q.info}</p>}
+              {q.info && <p className="sl-info">{math(q.info)}</p>}
               <div className="sl-reveal-actions">
                 {q.link ? (
                   <a className="sl-link" href={q.link} target="_blank" rel="noopener noreferrer">

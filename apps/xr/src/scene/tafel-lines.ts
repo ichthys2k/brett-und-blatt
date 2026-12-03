@@ -4,6 +4,7 @@
  * Je Spiel liest ein kleiner Übersetzer nur aus der Sicht; ohne eigenen Übersetzer zeigt die
  * Tafel, was sich allgemein finden lässt (Runde, Punkte). Ohne three.js, damit Tests es prüfen.
  */
+import { mathToPlain } from '@brett-und-blatt/engine';
 import type { GameMessage } from '@brett-und-blatt/online';
 import bibelText from '../../../../content/quartett/bibel.txt';
 import dinosaurierText from '../../../../content/quartett/dinosaurier.txt';
@@ -34,7 +35,12 @@ function scoreLine(game: GameMessage, view: Record<string, unknown>): string[] {
   return [`Punkte: ${scores.map((s, i) => `${name(game, i)} ${s}`).join(' · ')}`];
 }
 
+/** Zeilen der Tafel; Formeln aus Lernstoff stehen als lesbarer Text (`3/4`, #1181), die Tafel setzt kein LaTeX. */
 export function tafelLines(game: GameMessage): string[] {
+  return rawTafelLines(game).map(mathToPlain);
+}
+
+function rawTafelLines(game: GameMessage): string[] {
   const view = (game.view ?? {}) as Record<string, unknown>;
   const me = game.yourSeat;
   switch (game.gameId) {

@@ -7,16 +7,16 @@
 #deck column:2
 #tags column:5
 #bub paket:{"id":"paare","name":"Mathe Klasse 5–7 – Paare","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (3.12.2026, #1132) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
-bub:mathe:p-brueche-1	Brett & Blatt::Mathe::Brüche	1/2	2/4	klasse::6 niveau::g niveau::m
-bub:mathe:p-brueche-2	Brett & Blatt::Mathe::Brüche	3/4	9/12	klasse::6 niveau::g niveau::m
-bub:mathe:p-brueche-3	Brett & Blatt::Mathe::Brüche	2/5	6/15	klasse::6 niveau::g niveau::m
-bub:mathe:p-brueche-4	Brett & Blatt::Mathe::Brüche	7/4	1 3/4	klasse::6 niveau::g niveau::m
-bub:mathe:p-brueche-5	Brett & Blatt::Mathe::Brüche	11/3	3 2/3	klasse::6 niveau::g niveau::m
-bub:mathe:p-bruchrechnen-6	Brett & Blatt::Mathe::Rechnen mit Brüchen	1/3 + 1/6	1/2	klasse::6 niveau::g niveau::m
-bub:mathe:p-bruchrechnen-7	Brett & Blatt::Mathe::Rechnen mit Brüchen	2/3 · 3/4	1/2	klasse::6 niveau::g niveau::m
-bub:mathe:p-bruchrechnen-8	Brett & Blatt::Mathe::Rechnen mit Brüchen	3/4 : 3/8	2	klasse::6 niveau::g niveau::m
-bub:mathe:p-bruchrechnen-9	Brett & Blatt::Mathe::Rechnen mit Brüchen	5/6 − 1/3	1/2	klasse::6 niveau::g niveau::m
-bub:mathe:p-bruchrechnen-10	Brett & Blatt::Mathe::Rechnen mit Brüchen	Kehrwert von 4/7	7/4	klasse::6 niveau::g niveau::m
+bub:mathe:p-brueche-1	Brett & Blatt::Mathe::Brüche	\(\frac{1}{2}\)	\(\frac{2}{4}\)	klasse::6 niveau::g niveau::m
+bub:mathe:p-brueche-2	Brett & Blatt::Mathe::Brüche	\(\frac{3}{4}\)	\(\frac{9}{12}\)	klasse::6 niveau::g niveau::m
+bub:mathe:p-brueche-3	Brett & Blatt::Mathe::Brüche	\(\frac{2}{5}\)	\(\frac{6}{15}\)	klasse::6 niveau::g niveau::m
+bub:mathe:p-brueche-4	Brett & Blatt::Mathe::Brüche	\(\frac{7}{4}\)	\(1\frac{3}{4}\)	klasse::6 niveau::g niveau::m
+bub:mathe:p-brueche-5	Brett & Blatt::Mathe::Brüche	\(\frac{11}{3}\)	\(3\frac{2}{3}\)	klasse::6 niveau::g niveau::m
+bub:mathe:p-bruchrechnen-6	Brett & Blatt::Mathe::Rechnen mit Brüchen	\(\frac{1}{3}\) + \(\frac{1}{6}\)	\(\frac{1}{2}\)	klasse::6 niveau::g niveau::m
+bub:mathe:p-bruchrechnen-7	Brett & Blatt::Mathe::Rechnen mit Brüchen	\(\frac{2}{3}\) · \(\frac{3}{4}\)	\(\frac{1}{2}\)	klasse::6 niveau::g niveau::m
+bub:mathe:p-bruchrechnen-8	Brett & Blatt::Mathe::Rechnen mit Brüchen	\(\frac{3}{4}\) : \(\frac{3}{8}\)	2	klasse::6 niveau::g niveau::m
+bub:mathe:p-bruchrechnen-9	Brett & Blatt::Mathe::Rechnen mit Brüchen	\(\frac{5}{6}\) − \(\frac{1}{3}\)	\(\frac{1}{2}\)	klasse::6 niveau::g niveau::m
+bub:mathe:p-bruchrechnen-10	Brett & Blatt::Mathe::Rechnen mit Brüchen	Kehrwert von \(\frac{4}{7}\)	\(\frac{7}{4}\)	klasse::6 niveau::g niveau::m
 bub:mathe:p-koerper-11	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Würfel	6 gleiche Quadrate	klasse::6 niveau::g niveau::m
 bub:mathe:p-koerper-12	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Quader	6 Rechtecke	klasse::6 niveau::g niveau::m
 bub:mathe:p-koerper-13	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Pyramide	Grundfläche und Spitze	klasse::6 niveau::g niveau::m
@@ -24,10 +24,10 @@ bub:mathe:p-koerper-14	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Ke
 bub:mathe:p-koerper-15	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Zylinder	zwei Kreise	klasse::6 niveau::g niveau::m
 bub:mathe:p-koerper-16	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Kugel	keine Ecken, keine Kanten	klasse::6 niveau::g niveau::m
 bub:mathe:p-dezimal-17	Brett & Blatt::Mathe::Dezimalzahlen und Prozente	0,5	50 %	klasse::6 niveau::g niveau::m
-bub:mathe:p-dezimal-18	Brett & Blatt::Mathe::Dezimalzahlen und Prozente	0,25	1/4	klasse::6 niveau::g niveau::m
-bub:mathe:p-dezimal-19	Brett & Blatt::Mathe::Dezimalzahlen und Prozente	0,125	1/8	klasse::6 niveau::g niveau::m
+bub:mathe:p-dezimal-18	Brett & Blatt::Mathe::Dezimalzahlen und Prozente	0,25	\(\frac{1}{4}\)	klasse::6 niveau::g niveau::m
+bub:mathe:p-dezimal-19	Brett & Blatt::Mathe::Dezimalzahlen und Prozente	0,125	\(\frac{1}{8}\)	klasse::6 niveau::g niveau::m
 bub:mathe:p-dezimal-20	Brett & Blatt::Mathe::Dezimalzahlen und Prozente	0,2	20 %	klasse::6 niveau::g niveau::m
-bub:mathe:p-dezimal-21	Brett & Blatt::Mathe::Dezimalzahlen und Prozente	0,75	3/4	klasse::6 niveau::g niveau::m
+bub:mathe:p-dezimal-21	Brett & Blatt::Mathe::Dezimalzahlen und Prozente	0,75	\(\frac{3}{4}\)	klasse::6 niveau::g niveau::m
 bub:mathe:p-dezimalrechnen-22	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	0,3 · 0,2	0,06	klasse::6 niveau::g niveau::m
 bub:mathe:p-dezimalrechnen-23	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	4,2 : 0,6	7	klasse::6 niveau::g niveau::m
 bub:mathe:p-dezimalrechnen-24	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	2,5 · 100	250	klasse::6 niveau::g niveau::m

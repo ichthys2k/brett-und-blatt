@@ -1,5 +1,5 @@
 import { packProblem, withoutScheduling, type ApkgData, type UserPack } from '@brett-und-blatt/engine';
-import { KnsActionRow, KnsBanner, KnsEmpty, KnsInfoRow, KnsPage, KnsSection } from '@brett-und-blatt/ui';
+import { KnsActionRow, KnsBanner, KnsEmpty, KnsInfoRow, KnsPage, KnsSection, math } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { fetchArchive } from '../../lib/archiveShare';
 import { importApkg } from '../../lib/ankiPackage';
@@ -47,7 +47,7 @@ function TextPackView({ passKey }: { passKey: string }) {
         <>
           <KnsSection title={`${state.rows.length} Paare`} hint={packProblem(state) ?? undefined}>
             {state.rows.slice(0, 20).map((row) => (
-              <KnsInfoRow key={row.id} label={row.a} value={row.b} />
+              <KnsInfoRow key={row.id} label={math(row.a)} value={math(row.b)} />
             ))}
           </KnsSection>
           <KnsSection hint="Geteilte Pakete stehen unter CC BY-SA 4.0: Du darfst sie nutzen, ändern und weitergeben, mit Nennung der Urheberin oder des Urhebers und unter derselben Lizenz.">

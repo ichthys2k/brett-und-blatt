@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
-import { LearnPicker, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { type BoardProps, type GameUi, LearnPicker, MathText } from '@brett-und-blatt/ui';
 import { LEARN_MIN, buildCards, symbolText, type SymbolSet } from '../deck';
 import { learnText, learningReport, type SymbolMatchMove, type SymbolMatchOptions, type SymbolMatchView } from '../rules';
 import './styles.css';
+import { mathToPlain } from '@brett-und-blatt/engine';
 
 interface Placed {
   symbol: number;
@@ -76,7 +77,7 @@ function SymbolCard({ card, options, learn, onPick, flash, className = '', label
       {placed.map((p) => {
         const text = learnText(learn, options.order, p.symbol, card) ?? symbolText(options.symbols as SymbolSet, p.symbol, card);
         const hit = flash?.symbol === p.symbol ? ` sm-flash-${flash.kind}` : '';
-        const fs = learn ? p.size * (text.length <= 5 ? 21 : text.length <= 8 ? 15 : text.length <= 12 ? 11 : 8) : math ? p.size * (text.length <= 3 ? 28 : text.length <= 5 ? 21 : text.length <= 7 ? 17 : 14) : p.size * 62;
+        const fs = learn ? p.size * (mathToPlain(text).length <= 5 ? 21 : text.length <= 8 ? 15 : text.length <= 12 ? 11 : 8) : math ? p.size * (text.length <= 3 ? 28 : text.length <= 5 ? 21 : text.length <= 7 ? 17 : 14) : p.size * 62;
         const style: CSSProperties = {
           left: `${p.x * 100}%`,
           top: `${p.y * 100}%`,
@@ -87,12 +88,12 @@ function SymbolCard({ card, options, learn, onPick, flash, className = '', label
         };
         const cls = `sm-symbol${math ? ' sm-math' : ''}${learn ? ' sm-learn' : ''}${hit}`;
         return onPick ? (
-          <button key={p.symbol} type="button" className={cls} style={style} aria-label={text} onClick={() => onPick(p.symbol)}>
-            {text}
+          <button key={p.symbol} type="button" className={cls} style={style} aria-label={mathToPlain(text)} onClick={() => onPick(p.symbol)}>
+            <MathText text={text} />
           </button>
         ) : (
           <span key={p.symbol} className={cls} style={style} aria-hidden="true">
-            {text}
+            <MathText text={text} />
           </span>
         );
       })}

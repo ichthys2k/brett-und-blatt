@@ -1,15 +1,4 @@
-import {
-  decodeLearnOption,
-  hashSeed,
-  learnOptionSpec,
-  loadCatalog,
-  makeRoundGame,
-  type PollItem,
-  type PrepareContext,
-  type Rng,
-  type RoundMove,
-  type RoundState,
-} from '@brett-und-blatt/engine';
+import { decodeLearnOption, hashSeed, learnOptionSpec, loadCatalog, makeRoundGame, mathToPlain, type PollItem, type PrepareContext, type Rng, type RoundMove, type RoundState } from '@brett-und-blatt/engine';
 import { meta } from './meta';
 
 export const MAJORITY_LEARN_MIN = 5;
@@ -107,7 +96,7 @@ export function frequencyCsv(question: MajorityQuestion, answers: readonly (numb
   const lines = [
     csvCell(question.text),
     'Antwort;absolute Häufigkeit;relative Häufigkeit;Prozent',
-    ...rows.map((r) => [csvCell(r.option), r.count, `${r.count}/${total}`, deNumber(r.share * 100, 1)].join(';')),
+    ...rows.map((r) => [csvCell(mathToPlain(r.option)), r.count, `${r.count}/${total}`, deNumber(r.share * 100, 1)].join(';')),
     `Summe;${total};${total}/${total};${total ? 100 : 0}`,
   ];
   return `${lines.join('\r\n')}\r\n`;

@@ -15,7 +15,8 @@
 import type { Rng } from '../random';
 import { parseErrorRules, type CompiledErrorRule } from './errors';
 import { checkCondition, evalExpr, exprVariables, parseCondition, parseExpr, type Condition, type Expr } from './expr';
-import { add, cmp, formatRational, MathError, mul, NUMBER_FORMATS, parseRational, rat, sub, type NumberFormat, type Rational } from './rational';
+import { add, cmp, formatRational, MathError, mul, NUMBER_FORMATS, parseRational, fractionToTex, rat, rationalToTex, sub, type NumberFormat, type Rational } from './rational';
+import { splitMath } from '../anki/math';
 
 export interface TaskTemplateSource {
   prompt: string;
@@ -36,6 +37,8 @@ interface Placeholder {
   end: number;
   expr: Expr;
   format: NumberFormat;
+  /** Steht in einer Formel `\(…\)` der Vorlage: Wert als LaTeX ohne Begrenzer (#1181). */
+  inMath: boolean;
 }
 
 export interface CompiledTemplate {
@@ -144,9 +147,20 @@ export function compileTemplate(source: TaskTemplateSource): CompiledTemplate {
     return cond;
   });
   const placeholders: Placeholder[] = [];
+  const mathRanges = [...source.prompt.matchAll(/\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]/g)].map((m) => [m.index, m.index + m[0].length] as const);
   for (const m of source.prompt.matchAll(PLACEHOLDER)) {
     const [expr, fmt] = m[1]!.split(':');
-    placeholders.push({ start: m.index!, end: m.index! + m[0].length, expr: known(parseExpr(expr!), 'Vorlage'), format: parseFormat(fmt, 'Vorlage') });
+    const inMath = mathRanges.some(([a, b]) => m.index > a && m.index < b);
+    if (inMath) {
+      // In einer Formel sind geschweifte Klammern meist LaTeX (\text{ min}); Platzhalter ist nur, was als Ausdruck aufgeht.
+      try {
+        placeholders.push({ start: m.index, end: m.index + m[0].length, expr: known(parseExpr(expr!), 'Vorlage'), format: parseFormat(fmt, 'Vorlage'), inMath });
+      } catch (e) {
+        if (!(e instanceof MathError)) throw e;
+      }
+      continue;
+    }
+    placeholders.push({ start: m.index, end: m.index + m[0].length, expr: known(parseExpr(expr!), 'Vorlage'), format: parseFormat(fmt, 'Vorlage'), inMath });
   }
   if (!source.prompt.trim()) throw new MathError('Vorlage fehlt');
   const errors = parseErrorRules(splitStatements(source.errors ?? ''));
@@ -163,9 +177,30 @@ function sampleVar(v: VarSpec, rng: Rng, scope: Record<string, Rational>): Ratio
 }
 
 /** Text einer Zahl in der Vorlage: negative Zahlen nach einem Rechenzeichen in Klammern („5 − (−3)“). */
-function placeholderText(value: Rational, format: NumberFormat, before: string): string {
-  const text = formatRational(value, format);
-  return value.n < 0 && /[+\-−·:*/×]\s*$/.test(before) ? `(${text})` : text;
+function placeholderText(value: Rational, format: NumberFormat, before: string, inMath: boolean): string {
+  const text = inMath ? rationalToTex(value, format) : formatRational(value, format);
+  const needsParens = value.n < 0 && /[+\-−·:*/×]\s*$/.test(before.replace(/\\(?:cdot|times|div)\s*$/, '·'));
+  // In einer Formel bleibt die Klammer als LaTeX-Gruppe stehen, damit z. B. `\\frac{a}{b}` auch mit zweistelligen Zahlen stimmt.
+  if (inMath) return needsParens ? `{\\left(${text}\\right)}` : `{${text}}`;
+  return needsParens ? `(${text})` : text;
+}
+
+/**
+ * Brüche im fertigen Aufgabentext als Formel setzen (#1181): „3/4 + 1/6“ → `\(\frac{3}{4}\) + \(\frac{1}{6}\)`, „2 1/3“ als gemischte Zahl.
+ * Formeln, die schon in der Vorlage stehen, bleiben unberührt.
+ */
+export function texifyFractions(text: string): string {
+  return splitMath(text)
+    .map((part) =>
+      'tex' in part
+        ? part.display
+          ? `\\[${part.tex}\\]`
+          : `\\(${part.tex}\\)`
+        : part.text
+            .replace(/(?<![\d/,.])(\d+) (\d+)\/(\d+)(?![\d/,.])/g, (_, w: string, n: string, d: string) => `\\(${w}\\frac{${n}}{${d}}\\)`)
+            .replace(/(?<![\d/,.])(\d+)\/(\d+)(?![\d/,.])/g, (_, n: string, d: string) => `\\(\\frac{${n}}{${d}}\\)`),
+    )
+    .join('');
 }
 
 /** Eine Aufgabe aus der Vorlage; null, wenn in `tries` Versuchen keine Belegung alle Bedingungen erfüllt. */
@@ -180,11 +215,11 @@ export function instantiate(template: CompiledTemplate, rng: Rng, tries = 200): 
       let last = 0;
       for (const p of template.placeholders) {
         prompt += template.source.prompt.slice(last, p.start);
-        prompt += placeholderText(evalExpr(p.expr, scope), p.format, prompt);
+        prompt += placeholderText(evalExpr(p.expr, scope), p.format, prompt, p.inMath);
         last = p.end;
       }
       prompt += template.source.prompt.slice(last);
-      return { prompt: prompt.trim(), value, answer: formatRational(value, template.format), format: template.format, strict: template.strict, scope };
+      return { prompt: texifyFractions(prompt.trim()), value, answer: formatRational(value, template.format), format: template.format, strict: template.strict, scope };
     } catch (e) {
       if (!(e instanceof MathError)) throw e;
     }
@@ -218,7 +253,7 @@ export function templateProblem(source: TaskTemplateSource, rng: Rng): string | 
 export function templateExample(source: TaskTemplateSource, rng: Rng): { prompt: string; answer: string } | null {
   try {
     const task = instantiate(compileTemplate(source), rng, 500);
-    return task ? { prompt: task.prompt, answer: task.answer } : null;
+    return task ? { prompt: task.prompt, answer: fractionToTex(task.answer) } : null;
   } catch (e) {
     if (e instanceof MathError) return null;
     throw e;

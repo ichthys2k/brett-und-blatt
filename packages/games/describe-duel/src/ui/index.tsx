@@ -1,4 +1,4 @@
-import { LearnPicker } from '@brett-und-blatt/ui';
+import { LearnPicker, math } from '@brett-und-blatt/ui';
 import { DUEL_LEARN_MIN, learningReport } from '../rules';
 /**
  * Oberfläche von „Verboten!“. Was jemand sieht, hängt von der Rolle ab: Wer erklärt und
@@ -77,7 +77,7 @@ function TermCard({ view }: { view: DuelState }) {
   return (
     <div className="ud-term">
       <p className="ud-label">Begriff</p>
-      <p className="ud-term-name">{term.name}</p>
+      <p className="ud-term-name">{math(term.name)}</p>
       {view.phase === 'explain' && (
         <p className="ud-blocked">
           {view.blocked.length > 0 ? (

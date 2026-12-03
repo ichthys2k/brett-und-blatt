@@ -1,8 +1,9 @@
 import type { SeatId } from '@brett-und-blatt/engine';
-import { LearnPicker, SeatRing, usePointerDrag, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { type BoardProps, type GameUi, LearnPicker, math, MathText, SeatRing, usePointerDrag } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { DOMINO_LEARN_MIN, halfLabel, isDouble, learningReport, learnText, pointsOf, stoneIdOf, stonesOf, STONES, type ChainStone, type DominoDisplay, type DominoLearn, type DominoEnd, type DominoMove, type DominoState, type StoneId } from '../rules';
 import './styles.css';
+import { hasMath, mathToPlain } from '@brett-und-blatt/engine';
 
 /** Augenpositionen in einem Feld von 100 × 100 (für Werte 0 … 12). */
 const PIPS: Record<number, [number, number][]> = {
@@ -23,6 +24,17 @@ const PIPS: Record<number, [number, number][]> = {
 
 /** Lern-Domino: ein Begriff in einer Steinhälfte, bei Bedarf auf mehrere Zeilen verteilt und verkleinert. */
 function LearnHalf({ text, x }: { text: string; x: number }) {
+  // Formeln (#1181): KaTeX setzt HTML, das im SVG nur über foreignObject Platz findet.
+  if (hasMath(text)) {
+    const plain = mathToPlain(text);
+    return (
+      <foreignObject x={x + 4} y="6" width="92" height="88" className="dm-learn-fo">
+        <div className="dm-learn-math" style={{ fontSize: plain.length > 14 ? 15 : plain.length > 8 ? 20 : plain.length > 4 ? 28 : 36 }}>
+          <MathText text={text} />
+        </div>
+      </foreignObject>
+    );
+  }
   const words = text.split(/\s+/).filter(Boolean);
   const lines: string[] = [];
   const limit = text.length > 18 ? 11 : 9;
@@ -117,7 +129,7 @@ export function Stone({
 
 const stoneName = (s: StoneId, display: DominoDisplay = 'pips', learn?: DominoLearn) => {
   const [a, b] = stonesOf({ learn })[s]!;
-  if (learn) return `${learnText(learn, a)} | ${learnText(learn, b)}`;
+  if (learn) return `${mathToPlain(learnText(learn, a))} | ${mathToPlain(learnText(learn, b))}`;
   if (display === 'pips') return `[${a}|${b}]`;
   return `[${halfLabel(a, display, s, 0)} = ${a} | ${halfLabel(b, display, s, 1)} = ${b}]`;
 };
@@ -212,8 +224,8 @@ function Board({ view, legalMoves, onMove, viewer, hint, seatNames, table, handO
   };
 
   /** Beschriftung eines Steins für den Bildschirmleser; mit Lernstoff die Begriffe. */
-  const sideLabel = (left: number, right: number) => (view.learn ? `${learnText(view.learn, left)} und ${learnText(view.learn, right)}` : `${left} und ${right}`);
-  const endText = (value: number) => (view.learn ? learnText(view.learn, value) : value);
+  const sideLabel = (left: number, right: number) => (view.learn ? `${mathToPlain(learnText(view.learn, left))} und ${mathToPlain(learnText(view.learn, right))}` : `${left} und ${right}`);
+  const endText = (value: number) => (view.learn ? math(learnText(view.learn, value)) : value);
 
   const summary = view.lastRound && (view.variant === 'mexican' ? (view.playerTrains ?? []).every((t) => t.length === 0) && (view.mexicanTrain?.length ?? 0) === 0 : view.chain.length === 0) ? view.lastRound : null;
 

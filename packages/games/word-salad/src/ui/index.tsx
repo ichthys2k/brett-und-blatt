@@ -1,5 +1,5 @@
 import type { SeatId } from '@brett-und-blatt/engine';
-import { LearnPicker, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { type BoardProps, type GameUi, LearnPicker, math } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   WORD_SALAD_LEARN_KINDS,
@@ -223,7 +223,7 @@ function Board({
             {view.mode === 'unique' ? '⭐ Exklusiv-Bonus (×2)' : '🥗 Wörterjagd'}
           </span>
           <div className="bb-ws-stem-title">Stammwort: „{view.currentDisplay}“</div>
-          {view.currentHint && <div className="bb-ws-stem-hint">💡 {view.currentHint}</div>}
+          {view.currentHint && <div className="bb-ws-stem-hint">💡 {math(view.currentHint)}</div>}
         </div>
         <div className="bb-ws-stats-pill">
           <span>

@@ -1,5 +1,7 @@
 import type { CSSProperties, MouseEventHandler } from 'react';
+import { math } from '../math/MathText';
 import { CardBack } from './CardBack';
+import { mathToPlain } from '@brett-und-blatt/engine';
 
 /** Kurze Zeichenfolge aus Emojis? Dann groß zeigen, sonst als Text. */
 const EMOJI = /^(\p{Extended_Pictographic}|\p{Emoji_Component}|‍|️)+$/u;
@@ -37,12 +39,13 @@ export function ContentCard({ content, image, caption, highlight, dimmed, onClic
         {image ? (
           <img className="bub-ccard-img" src={image} alt="" loading="lazy" draggable={false} />
         ) : (
-          <span className={EMOJI.test(content) ? 'bub-ccard-emoji' : 'bub-ccard-text'}>{content}</span>
+          <span className={EMOJI.test(content) ? 'bub-ccard-emoji' : 'bub-ccard-text'}>{math(content)}</span>
         )}
         {caption && <span className="bub-ccard-caption">{caption}</span>}
       </span>
     );
-  const name = label ?? (content === null ? 'verdeckte Karte' : caption ? `${content} ${caption}` : content);
+  const plain = content === null ? null : mathToPlain(content);
+  const name = label ?? (plain === null ? 'verdeckte Karte' : caption ? `${plain} ${caption}` : plain);
   return onClick ? (
     <button type="button" className={classes} style={style} onClick={onClick} aria-label={name}>
       {inner}

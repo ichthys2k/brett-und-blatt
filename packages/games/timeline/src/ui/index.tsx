@@ -1,6 +1,6 @@
 import { parseScaleValue, TIMELINE_SET_SIZE } from '../rules';
-import { roundLearningReport } from '@brett-und-blatt/engine';
-import { RoundFrame, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { mathToPlain, roundLearningReport } from '@brett-und-blatt/engine';
+import { type BoardProps, type GameUi, math, RoundFrame } from '@brett-und-blatt/ui';
 import { LearnPicker } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import type { TimelineMove, TimelineQuestion, TimelineState } from '../rules';
@@ -8,7 +8,7 @@ import './styles.css';
 
 /** Zahlenstrahl nach der Auflösung (#1130): Skala vom kleinsten zum größten Wert, je Eintrag eine Marke mit Nummer. */
 function NumberLine({ question }: { question: TimelineQuestion }) {
-  const points = question.order!.map((item, place) => ({ place, name: question.items[item]!, value: parseScaleValue(question.years![item] ?? '') }));
+  const points = question.order!.map((item, place) => ({ place, name: mathToPlain(question.items[item]!), value: parseScaleValue(question.years![item] ?? '') }));
   const values = points.map((p) => p.value).filter((v): v is number => v !== null);
   if (values.length < 2) return null;
   let min = Math.min(...values);
@@ -45,7 +45,7 @@ function Solution({ question, mine }: { question: TimelineQuestion; mine: number
     <ol className="tl-list">
       {question.order!.map((item, place) => (
         <li key={item} className="tl-row" data-state={mine === null ? undefined : mine[place] === item ? 'right' : 'wrong'}>
-          <span className="tl-name">{question.items[item]}</span>
+          <span className="tl-name">{math(question.items[item])}</span>
           {question.years![item] && <span className="tl-year">{question.years![item]}</span>}
           {mine !== null && <span aria-label={mine[place] === item ? 'richtig' : 'falsch'}>{mine[place] === item ? '✓' : '✗'}</span>}
         </li>
@@ -77,12 +77,12 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
       onNext={() => onMove({ type: 'next' })}
       wall={
         <>
-          <p className="tl-title">{question.title}</p>
+          <p className="tl-title">{math(question.title)}</p>
           {view.phase === 'answer' ? (
             <ul className="tl-list">
               {question.items.map((item) => (
                 <li key={item} className="tl-row">
-                  {item}
+                  {math(item)}
                 </li>
               ))}
             </ul>
@@ -92,18 +92,18 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
         </>
       }
     >
-      <p className="tl-title">{question.title}</p>
+      <p className="tl-title">{math(question.title)}</p>
       {canAnswer && (
         <>
           <p className="tl-hint">{question.scale === 'number' ? 'Die kleinste Zahl nach oben' : 'Das Früheste nach oben'}</p>
           <ol className="tl-list">
             {order.map((item, place) => (
               <li key={item} className="tl-row">
-                <span className="tl-name">{question.items[item]}</span>
-                <button type="button" className="tl-arrow" aria-label={`${question.items[item]} nach oben`} disabled={place === 0} onClick={() => swap(place, place - 1)}>
+                <span className="tl-name">{math(question.items[item])}</span>
+                <button type="button" className="tl-arrow" aria-label={`${mathToPlain(question.items[item]!)} nach oben`} disabled={place === 0} onClick={() => swap(place, place - 1)}>
                   ▲
                 </button>
-                <button type="button" className="tl-arrow" aria-label={`${question.items[item]} nach unten`} disabled={place === order.length - 1} onClick={() => swap(place, place + 1)}>
+                <button type="button" className="tl-arrow" aria-label={`${mathToPlain(question.items[item]!)} nach unten`} disabled={place === order.length - 1} onClick={() => swap(place, place + 1)}>
                   ▼
                 </button>
               </li>

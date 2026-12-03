@@ -1,15 +1,4 @@
-import {
-  Rng,
-  decodeLearnOption,
-  learnOptionSpec,
-  type GameEvent,
-  type LearnItem,
-  type MoveResult,
-  type Options,
-  type Result,
-  type RngState,
-  type SeatId,
-} from '@brett-und-blatt/engine';
+import { decodeLearnOption, type GameEvent, type LearnItem, learnOptionSpec, mathToPlain, type MoveResult, type Options, type Result, Rng, type RngState, type SeatId } from '@brett-und-blatt/engine';
 import { CASTLE, NODES, TREE_COUNT, TREE_FIELDS, VILLAGE, reachable } from './board';
 
 /**
@@ -210,12 +199,13 @@ export function setup(seats: number, options: Options, seed: string): WoodState 
 
 /** Anzeigename eines Dings unter dem Baum (eigener Begriff oder Standardname). */
 export function itemLabel(state: Pick<WoodState, 'ownItems'>, item: Item): string {
-  return state.ownItems?.[item]?.label || ITEM_NAMES[item];
+  // Für Status- und Zugtexte: Formeln als lesbarer Text (#1181)
+  return mathToPlain(state.ownItems?.[item]?.label || ITEM_NAMES[item]);
 }
 
 /** Gesuchte Erklärung auf der Wunschkarte (bei eigenem Stoff die Erklärung, sonst Standardname). */
 export function itemClue(state: Pick<WoodState, 'ownItems'>, item: Item): string {
-  return state.ownItems?.[item]?.clue || ITEM_NAMES[item];
+  return mathToPlain(state.ownItems?.[item]?.clue || ITEM_NAMES[item]);
 }
 
 /** Für den Karteikasten (#1138): jede Meldung am Schloss meldet das gesuchte Ding als sicher/unsicher. */

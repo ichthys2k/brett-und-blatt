@@ -1,3 +1,5 @@
+import { mathToPlain } from '../anki/math';
+
 /*
  * Exakte Bruchrechnung für Mathe-Aufgaben (#1127). Ein Bruch ist `{ n, d }` mit ganzzahligem Zähler, positivem Nenner und
  * vollständig gekürzt. Grenzen: Zähler und Nenner bleiben unter 2^53 (Schulaufgaben kommen nie in die Nähe); wird eine Rechnung zu
@@ -152,6 +154,27 @@ export function formatRational(a: Rational, format: NumberFormat = 'auto'): stri
   }
 }
 
+/**
+ * Zahlentext als Formel (#1181): „3/4“ → `\(\frac{3}{4}\)`, „2 1/3“ → `\(2\frac{1}{3}\)`, „−3/4“ mit Minus davor. Alles andere
+ * (ganze Zahlen, Dezimalzahlen, Prozent, Text) bleibt, wie es ist. Damit setzen Spiele Brüche aus Aufgabenvorlagen gestapelt.
+ */
+export function fractionToTex(text: string): string {
+  const t = text.trim().replace(MINUS, '-');
+  let m = /^(-?)(\d+) (\d+)\/(\d+)$/.exec(t);
+  if (m) return `\\(${m[1]}${m[2]}\\frac{${m[3]}}{${m[4]}}\\)`;
+  m = /^(-?)(\d+)\/(\d+)$/.exec(t);
+  if (m) return `\\(${m[1]}\\frac{${m[2]}}{${m[3]}}\\)`;
+  return text;
+}
+
+/** Eine Zahl als LaTeX ohne `\(…\)` – für Platzhalter, die schon in einer Formel stehen. */
+export function rationalToTex(a: Rational, format: NumberFormat = 'auto'): string {
+  const text = formatRational(a, format).replace(MINUS, '-');
+  const inner = fractionToTex(text);
+  if (inner !== text) return inner.slice(2, -2);
+  return text.replace(/,/g, '{,}').replace(/\s*%$/, '\\,\\%').replace(/^≈\s*/, '\\approx ');
+}
+
 // ---------------------------------------------------------------- Getippte Antworten (#1129)
 
 /** In welcher Form eine Zahl geschrieben ist. */
@@ -177,8 +200,10 @@ const plainText = (s: string): string =>
  * Dezimalzahl, Prozent als Prozent. Nicht endende Dezimalzahlen („≈ 0,667“) zählen, wenn sie auf die gezeigten Stellen stimmen.
  * Alles andere vergleicht den Text ohne Groß- und Kleinschreibung und doppelte Leerzeichen.
  */
-export function checkTypedAnswer(input: string, correct: string, strict = false): boolean {
+export function checkTypedAnswer(input: string, correctText: string, strict = false): boolean {
   if (!input.trim()) return false;
+  // Lösungen dürfen als Formel vorliegen (`\(\frac{3}{4}\)`, #1181); getippt wird „3/4“.
+  const correct = mathToPlain(correctText);
   const approx = /^≈\s*/.test(correct.trim());
   const want = parseRational(correct.replace(/^≈\s*/, '').replace(/\s*%$/, '') + (/%\s*$/.test(correct) ? ' %' : ''));
   const got = parseRational(input);

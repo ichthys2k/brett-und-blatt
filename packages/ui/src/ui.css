@@ -2661,3 +2661,18 @@ body:has(.bub-dragging) .bub-inspect-float {
   align-self: center;
   min-width: 10rem;
 }
+
+/* Formeln im Lernstoff (#1181): KaTeX etwas kleiner als sein Standard (1.21em), damit Brüche in Knöpfe und Zeilen passen. */
+.bub-math .katex {
+  font-size: 1.08em;
+  line-height: 1.2;
+}
+.bub-math .katex-display {
+  margin: 0.3em 0;
+}
+/* Brüche in voller Größe brauchen etwas Luft, damit Zeilen und Knöpfe nicht springen. */
+.bub-math {
+  display: inline-block;
+  vertical-align: middle;
+  line-height: 1;
+}

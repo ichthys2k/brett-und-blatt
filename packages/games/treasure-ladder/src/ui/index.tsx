@@ -3,7 +3,7 @@ import { learningReport } from '../rules';
 import { groupLearningReport, laneIndexOf, type LadderGroupView } from '../group';
 import { isGroup, type LadderView } from '../module';
 import type { CSSProperties } from 'react';
-import { askConfirm, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { askConfirm, type BoardProps, type GameUi, math } from '@brett-und-blatt/ui';
 import { LearnPicker, TypedAnswer } from '@brett-und-blatt/ui';
 import {
   LIFELINE_NAMES,
@@ -24,6 +24,7 @@ import { lifelineImage, paintImage } from './bilder';
 import { GroupBoard, laneName } from './group';
 import { AudienceBars, LIFELINE_ICONS, Ladder, QuestionImage } from './parts';
 import './styles.css';
+import { mathToPlain } from '@brett-und-blatt/engine';
 
 function TreasureSymbol({ className }: { className?: string }) {
   return (
@@ -93,8 +94,8 @@ function SoloBoard({ view, legalMoves, onMove }: BoardProps<LadderState, LadderM
         <div className="sl-question bub-game-panel" aria-live="polite">
           {hostess && <img className="sl-art sl-hostess" src={hostess} alt="" draggable={false} />}
           <span className="sl-category">{q.category}</span>
-          <p className="sl-prompt">{q.prompt}</p>
-          {q.image && <QuestionImage file={q.image} alt={q.prompt} title={q.category} />}
+          <p className="sl-prompt">{math(q.prompt)}</p>
+          {q.image && <QuestionImage file={q.image} alt={mathToPlain(q.prompt)} title={q.category} />}
           {q.emojis && <p className="sl-emojis" aria-label={`Emojis: ${q.emojis}`}>{q.emojis}</p>}
         </div>
 
@@ -150,11 +151,11 @@ function SoloBoard({ view, legalMoves, onMove }: BoardProps<LadderState, LadderM
                 data-state={state}
                 data-removed={removed || undefined}
                 disabled={removed || !canMove(move)}
-                aria-label={`${OPTION_LETTERS[index]}: ${removed ? 'entfernt' : text}`}
+                aria-label={`${OPTION_LETTERS[index]}: ${removed ? 'entfernt' : mathToPlain(text)}`}
                 onClick={() => onMove(move)}
               >
                 <span className="sl-option-letter">{OPTION_LETTERS[index]}</span>
-                <span className="sl-option-text">{removed ? '' : text}</span>
+                <span className="sl-option-text">{removed ? '' : math(text)}</span>
               </button>
             );
           })}
@@ -169,7 +170,7 @@ function SoloBoard({ view, legalMoves, onMove }: BoardProps<LadderState, LadderM
                 <span aria-hidden="true">🦉 </span>
                 {view.advice.confidence >= 60 ? 'Ich bin mir ziemlich sicher' : 'Ich weiß es nicht genau'} ({view.advice.confidence} %):{' '}
                 <strong>
-                  {OPTION_LETTERS[view.advice.option]}: {q.options[view.advice.option]}
+                  {OPTION_LETTERS[view.advice.option]}: {math(q.options[view.advice.option])}
                 </strong>
               </p>
             )}
@@ -186,7 +187,7 @@ function SoloBoard({ view, legalMoves, onMove }: BoardProps<LadderState, LadderM
                   : `Leider falsch ❌ – richtig ist ${OPTION_LETTERS[q.correct]}.`}
             </h3>
             {view.typedText && <p className="sl-info">Deine Antwort: „{view.typedText}“</p>}
-            {q.info && <p className="sl-info">{q.info}</p>}
+            {q.info && <p className="sl-info">{math(q.info)}</p>}
             <div className="sl-reveal-actions">
               {q.link ? (
                 <a className="sl-link" href={q.link} target="_blank" rel="noopener noreferrer">

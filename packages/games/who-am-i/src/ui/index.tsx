@@ -1,4 +1,4 @@
-import { LearnPicker } from '@brett-und-blatt/ui';
+import { LearnPicker, math } from '@brett-und-blatt/ui';
 import { WHO_LEARN_MIN, learningReport } from '../rules';
 /**
  * Oberfläche von „Wer bin ich?“: Begriffe der anderen (der eigene bleibt verdeckt), Fragen,
@@ -9,6 +9,7 @@ import { WordInput, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { questionOf, termOf } from '../catalog';
 import { MAX_ASKS_PER_TURN, MAYBE, NO, YES, packOf, type Answer, type HistoryEntry, type WhoMove, type WhoState } from '../rules';
 import './styles.css';
+import { mathToPlain } from '@brett-und-blatt/engine';
 
 const COLORS = ['#7c3aed', '#db2777', '#2563eb', '#16a34a', '#d97706', '#0891b2', '#dc2626', '#4d7c0f', '#9333ea', '#ea580c'];
 
@@ -43,14 +44,14 @@ function History({ view, entries, title }: { view: WhoState; entries: HistoryEnt
             <li key={i}>
               {entry.kind === 'ask' && (
                 <>
-                  <span>{questionText(view, entry.question)}</span>
+                  <span>{math(questionText(view, entry.question))}</span>
                   <strong className={`wbi-answer is-${entry.answer}`}>{ANSWER_LABEL[entry.answer]}</strong>
                 </>
               )}
               {entry.kind === 'guess' && (
                 <span>
                   {entry.correct ? '🎉 Richtig geraten: ' : '🙈 Falsch geraten'}
-                  {entry.term && `${entry.correct ? '' : ': '}${termOf(pack, entry.term)?.emoji ?? ''} ${termOf(pack, entry.term)?.name ?? ''}`}
+                  {entry.term && `${entry.correct ? '' : ': '}${termOf(pack, entry.term)?.emoji ?? ''} ${mathToPlain(termOf(pack, entry.term)?.name ?? '')}`}
                 </span>
               )}
               {entry.kind === 'pass' && <span className="wbi-muted">Zug beendet</span>}
@@ -71,11 +72,11 @@ function Players({ view, viewer, names }: { view: WhoState; viewer: SeatId | 'sp
         const isTurn = view.phase !== 'done' && view.turn === seat;
         return (
           <li key={seat} className={`wbi-player ${isTurn ? 'is-turn' : ''} ${view.solved[seat] ? 'is-solved' : ''}`}>
-            <span className="wbi-forehead" aria-label={term ? term.name : 'Verdeckt'}>
+            <span className="wbi-forehead" aria-label={term ? mathToPlain(term.name) : 'Verdeckt'}>
               <span className="wbi-emoji" aria-hidden="true">
                 {term ? term.emoji : '❓'}
               </span>
-              <span className="wbi-term">{term ? term.name : seat === viewer ? 'Das bist du!' : 'verdeckt'}</span>
+              <span className="wbi-term">{term ? math(term.name) : seat === viewer ? 'Das bist du!' : 'verdeckt'}</span>
             </span>
             <span className="wbi-name">
               <SeatSymbol seat={seat} className="wbi-seat-icon" />
@@ -114,7 +115,7 @@ function AskPanel({ view, seat, legal, onMove, turnName }: { view: WhoState; sea
         <div className="wbi-question-list">
           {pack.questions.map((q) => (
             <button key={q.id} type="button" className="wbi-question" disabled={!open.has(q.id)} onClick={() => onMove({ type: 'ask', question: q.id })}>
-              {q.text}
+              {math(q.text)}
             </button>
           ))}
         </div>
@@ -134,7 +135,7 @@ function AskPanel({ view, seat, legal, onMove, turnName }: { view: WhoState; sea
                 title={taken.has(term.id) ? 'Diesen Begriff hat schon jemand anderes' : undefined}
                 onClick={() => onMove({ type: 'guess', term: term.id })}
               >
-                <span aria-hidden="true">{term.emoji}</span> {term.name}
+                <span aria-hidden="true">{term.emoji}</span> {math(term.name)}
               </button>
             ))}
           </div>
@@ -154,11 +155,11 @@ function AnswerPanel({ view, names, legal, onMove }: { view: WhoState; names: st
   return (
     <div className="wbi-panel">
       <p className="wbi-call">
-        {pending.question === null ? `${names[view.turn]} stellt die Frage laut – hört gut zu!` : `${names[view.turn]} fragt: „${questionText(view, pending.question)}“`}
+        {pending.question === null ? `${names[view.turn]} stellt die Frage laut – hört gut zu!` : `${names[view.turn]} fragt: „${mathToPlain(questionText(view, pending.question))}“`}
       </p>
       {term && (
         <p className="wbi-muted">
-          {names[view.turn]} ist: {term.emoji} <strong>{term.name}</strong>
+          {names[view.turn]} ist: {term.emoji} <strong>{math(term.name)}</strong>
         </p>
       )}
       {legal.length > 0 ? (

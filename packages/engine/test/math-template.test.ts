@@ -16,6 +16,11 @@ import {
   nearbyAnswers,
   parseCondition,
   checkCondition,
+  checkTypedAnswer,
+  fractionToTex,
+  mathToPlain,
+  rationalToTex,
+  texifyFractions,
   parseRational,
   rat,
   renderCardSide,
@@ -99,7 +104,7 @@ describe('Aufgabenvorlagen (#1127)', () => {
       const task = instantiate(t, rng(`x${i}`))!;
       const { a, b, n } = task.scope as Record<string, ReturnType<typeof rat>>;
       expect(a!.n + b!.n).toBeLessThan(n!.n);
-      expect(task.prompt).toBe(`${a!.n}/${n!.n} + ${b!.n}/${n!.n}`);
+      expect(task.prompt).toBe(`\\(\\frac{${a!.n}}{${n!.n}}\\) + \\(\\frac{${b!.n}}{${n!.n}}\\)`);
       expect(task.value).toEqual(rat(a!.n + b!.n, n!.n));
     }
   });
@@ -191,7 +196,8 @@ describe('Aufgabenvorlage in der Lernschicht (#1127)', () => {
       expect(c.wrong).not.toContain(c.correct);
       expect(c.id).toMatch(/#\d$/);
     }
-    expect(evaluate(choices[0]!.question.replace(/ /g, ''))).toEqual(parseRational(choices[0]!.correct));
+    // Brüche stehen als Formel (#1181); als Klartext lässt sich die Aufgabe nachrechnen.
+    expect(evaluate(mathToPlain(choices[0]!.question).replace(/ /g, ''))).toEqual(parseRational(mathToPlain(choices[0]!.correct)));
     expect(deriveItems(items, 'pair', rng())).toHaveLength(6);
     // Nur die ganzzahlige Vorlage taugt zum Schätzen.
     expect(deriveItems(items, 'estimate', rng()).every((e) => e.question.includes('·'))).toBe(true);
@@ -263,5 +269,26 @@ describe('Lernstand über die guid (#1131)', () => {
     const now = 1_800_000_000_000;
     expect(applyGameResults(col, emptyLearnBook(Math.floor(now / 1000) - 86_400), [{ row: `guid:${guid}`, sure: true }], now).applied).toBe(1);
     expect(applyGameResults(col, emptyLearnBook(Math.floor(now / 1000) - 86_400), [{ row: 'guid:bub:gibt-es-nicht', sure: true }], now).applied).toBe(0);
+  });
+});
+
+describe('Formeln in Aufgabenvorlagen (#1181)', () => {
+  it('setzt Brüche im Text, lässt LaTeX der Vorlage stehen und füllt Platzhalter in Formeln', () => {
+    expect(texifyFractions('2 1/3 + 3/4 = ?')).toBe('\\(2\\frac{1}{3}\\) + \\(\\frac{3}{4}\\) = ?');
+    expect(texifyFractions('Am 3.4. sind 1,5/2 km')).toBe('Am 3.4. sind 1,5/2 km');
+    expect(texifyFractions('schon \\(\\frac{1}{2}\\) und 1/4')).toBe('schon \\(\\frac{1}{2}\\) und \\(\\frac{1}{4}\\)');
+    const t = compileTemplate({ prompt: 'Wie viel ist \\(\\frac{a}{b} \\cdot {c}\\text{ min}\\)?', variables: 'a: 1..3; b = a + 1; c: 2', solution: 'a/b · c', format: 'gemischt' });
+    const task = instantiate(t, Rng.fromSeed('t', 'x'))!;
+    expect(task.prompt).toMatch(/^Wie viel ist \\\(\\frac\{\d\}\{\d\} \\cdot \{2\}\\text\{ min\}\\\)\?$/);
+    expect(fractionToTex('2 1/3')).toBe('\\(2\\frac{1}{3}\\)');
+    expect(fractionToTex('−3/4')).toBe('\\(-\\frac{3}{4}\\)');
+    expect(fractionToTex('0,75')).toBe('0,75');
+    expect(rationalToTex(rat(3, 4), 'prozent')).toBe('75\\,\\%');
+  });
+  it('prüft getippte Antworten gegen Lösungen in LaTeX', () => {
+    expect(checkTypedAnswer('3/4', '\\(\\frac{3}{4}\\)')).toBe(true);
+    expect(checkTypedAnswer('0,75', '\\(\\frac{3}{4}\\)')).toBe(true);
+    expect(checkTypedAnswer('2 1/3', '\\(2\\frac{1}{3}\\)', true)).toBe(true);
+    expect(checkTypedAnswer('6/8', '\\(\\frac{3}{4}\\)', true)).toBe(false);
   });
 });

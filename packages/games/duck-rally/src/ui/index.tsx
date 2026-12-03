@@ -1,5 +1,5 @@
 import type { SeatId } from '@brett-und-blatt/engine';
-import { LearnPicker, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { type BoardProps, type GameUi, LearnPicker, math } from '@brett-und-blatt/ui';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   DISTANCE_PER_TASK,
@@ -390,7 +390,7 @@ function RacerCockpit({
                   style={{ borderColor: color }}
                   onClick={() => onSubmit({ value: i })}
                 >
-                  <span className="dr-quiz-nr">{i + 1}</span> {text}
+                  <span className="dr-quiz-nr">{i + 1}</span> {math(text)}
                 </button>
               ))}
             </div>
@@ -533,7 +533,7 @@ function FractionText({ text }: { text: string }) {
 
 /** Aufgabenstellung; Bruch-Aufgaben mit gestapelten Brüchen. */
 function ProblemPrompt({ problem }: { problem: MathProblem }) {
-  if (problem.kind !== 'fraction') return <>{problem.prompt}</>;
+  if (problem.kind !== 'fraction') return <>{math(problem.prompt)}</>;
   return (
     <span className="dr-frac-prompt">
       {problem.prompt.split(' ').map((part, i) => (

@@ -3,6 +3,7 @@ export * from './stammtisch';
 export { GameMenuProvider, GameMenuSection, useGameMenu } from './gameMenu';
 export { DrawOfferBar, type DrawOfferBarProps } from './DrawOfferBar';
 export { FitBox } from './FitBox';
+export { loadKatex, math, MathText, renderTex, useKatex, type MathTextProps } from './math/MathText';
 export { GridBoard, type GridBoardProps } from './GridBoard';
 export { avatarImageOf, renderAvatar, setAvatarImageResolver, setAvatarRenderer } from './avatarRenderer';
 export { TintFilter, TintFilters, tintFilter, tintId } from './pieces/tint';

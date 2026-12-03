@@ -1,5 +1,6 @@
 import { quizLearningReport, questionFor, type QuizMove, type QuizView, type SeatId } from '@brett-und-blatt/engine';
 import type { BoardProps, GameUi } from '../types';
+import { math } from '../math/MathText';
 import { LearnPicker } from './LearnPicker';
 import { TypedAnswer } from './TypedAnswer';
 
@@ -15,7 +16,7 @@ function QuizPanel({ question, onAnswer, onType, disabled }: { question: NonNull
       <section className="bub-quiz-panel bub-game-panel" aria-label="Frage vor dem Zug">
         <p className="bub-quiz-kicker">Erst die Frage, dann der Zug – Antwort tippen</p>
         {question.image && <p className="bub-quiz-image">{question.image}</p>}
-        <p className="bub-quiz-question">{question.question}</p>
+        <p className="bub-quiz-question">{math(question.question)}</p>
         <TypedAnswer disabled={disabled} onSubmit={onType} />
       </section>
     );
@@ -23,11 +24,11 @@ function QuizPanel({ question, onAnswer, onType, disabled }: { question: NonNull
     <section className="bub-quiz-panel bub-game-panel" aria-label="Frage vor dem Zug">
       <p className="bub-quiz-kicker">Erst die Frage, dann der Zug</p>
       {question.image && <p className="bub-quiz-image">{question.image}</p>}
-      <p className="bub-quiz-question">{question.question}</p>
+      <p className="bub-quiz-question">{math(question.question)}</p>
       <div className="bub-quiz-options">
         {question.options.map((text, i) => (
           <button key={i} type="button" className="bub-game-button bub-quiz-option" disabled={disabled} onClick={() => onAnswer?.(i)}>
-            <span className="bub-quiz-letter">{String.fromCharCode(65 + i)}</span> {text}
+            <span className="bub-quiz-letter">{String.fromCharCode(65 + i)}</span> {math(text)}
           </button>
         ))}
       </div>
@@ -49,8 +50,14 @@ export function withQuizUi<V, M>(inner: GameUi<V, M>): GameUi<QuizView<V>, QuizM
         {last && (
           <p className={`bub-quiz-last ${last.right ? 'bub-quiz-right' : 'bub-quiz-wrong'}`} role="status">
             {`${props.seatNames[last.seat] ?? `Platz ${last.seat + 1}`}: `}
-            {last.right ? '✓ richtig.' : `✗ falsch – richtig war „${last.question.options[last.question.correct] ?? '?'}“. Dafür gab es einen Zufallszug.`}
-            {last.question.info ? ` ${last.question.info}` : ''}
+            {last.right ? (
+              '✓ richtig.'
+            ) : (
+              <>
+                ✗ falsch – richtig war „{math(last.question.options[last.question.correct] ?? '?')}“. Dafür gab es einen Zufallszug.
+              </>
+            )}
+            {last.question.info ? <> {math(last.question.info)}</> : null}
           </p>
         )}
         {question && (

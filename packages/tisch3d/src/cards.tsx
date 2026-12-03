@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { CanvasTexture, SRGBColorSpace } from 'three';
 import type { Vec3 } from './layout';
 import { benchSlot } from './tiles';
+import { mathToPlain } from '@brett-und-blatt/engine';
 
 export const CARD_W = 0.064;
 export const CARD_H = 0.096;
@@ -58,16 +59,18 @@ export function cardTexture(face: CardFace | null): CanvasTexture {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.font = '700 54px system-ui, "Noto Color Emoji", sans-serif';
-    ctx.fillText(face.corner, 18, 16);
+    ctx.fillText(mathToPlain(face.corner), 18, 16);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     let size = 120;
     ctx.font = `700 ${size}px system-ui, "Noto Color Emoji", sans-serif`;
-    while (ctx.measureText(face.center).width > 220 && size > 40) {
+    // Formeln aus Lernstoff als lesbarer Text (#1181)
+    const center = mathToPlain(face.center);
+    while (ctx.measureText(center).width > 220 && size > 40) {
       size -= 6;
       ctx.font = `700 ${size}px system-ui, "Noto Color Emoji", sans-serif`;
     }
-    ctx.fillText(face.center, 128, 190);
+    ctx.fillText(center, 128, 190);
     if (face.caption || face.text) {
       const wrap = (text: string, font: string, max: number, lines: number): string[] => {
         ctx.font = font;
@@ -87,14 +90,14 @@ export function cardTexture(face: CardFace | null): CanvasTexture {
       ctx.textBaseline = 'top';
       let y = 262;
       if (face.caption) {
-        for (const l of wrap(face.caption, '800 26px system-ui, sans-serif', 226, 2)) {
+        for (const l of wrap(mathToPlain(face.caption), '800 26px system-ui, sans-serif', 226, 2)) {
           ctx.font = '800 26px system-ui, sans-serif';
           ctx.fillText(l, 128, y);
           y += 28;
         }
       }
       if (face.text) {
-        for (const l of wrap(face.text, '500 20px system-ui, sans-serif', 228, 3)) {
+        for (const l of wrap(mathToPlain(face.text), '500 20px system-ui, sans-serif', 228, 3)) {
           ctx.font = '500 20px system-ui, sans-serif';
           ctx.fillText(l, 128, y + 2);
           y += 22;

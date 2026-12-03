@@ -407,3 +407,16 @@
   letter-spacing: 0;
   font-weight: 700;
 }
+
+/* Formeln auf Lern-Steinen (#1181) */
+.dm-learn-math {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  color: currentColor;
+}
