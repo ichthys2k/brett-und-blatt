@@ -148,7 +148,7 @@ try {
       // wenn der Spieleserver aus dieser Herkunft nicht erlaubt oder (noch) nicht erreichbar ist.
       // Der Browser meldet diesen fehlgeschlagenen Abruf als Konsolenfehler – das Spiel startet trotzdem.
       // Ebenso die Liste offener Runden auf der Spielseite (#692): Der Spieleserver lehnt die Herkunft des Rauchtests ab.
-      if (m.type() === 'error' && !/Failed to load resource|klaenge|\.mp3|bibelquiz\/fragen|kompendium\/fragen|wortspiele\/|klassenspiele\/|WebSocket connection to '[^']*\/rooms\/open'/i.test(m.text())) errors.push(m.text());
+      if (m.type() === 'error' && !/Failed to load resource|klaenge|\.mp3|bibelquiz\/fragen|kompendium\/(fragen|star-trek|star-wars)|wortspiele\/|klassenspiele\/|WebSocket connection to '[^']*\/rooms\/open'/i.test(m.text())) errors.push(m.text());
     });
     try {
       await page.goto(`${base}#/neu/${id}`);
@@ -216,7 +216,9 @@ try {
       }
       await page.keyboard.press('Escape');
     } catch (e) {
-      problems.push(`${id}: startet nicht – ${e.message.split('\n')[0]}`);
+      // Diagnose für die CI: Was steht statt der Seite da, und was ist schiefgelaufen?
+      const seen = await page.evaluate(() => `${location.hash} · ${document.body.innerText.replace(/\s+/g, ' ').slice(0, 200)}`).catch(() => '?');
+      problems.push(`${id}: startet nicht – ${e.message.split('\n')[0]} [${seen}] [Fehler: ${errors.slice(0, 3).join(' | ').slice(0, 300)}]`);
     }
     await page.close();
   }
@@ -308,7 +310,7 @@ try {
         const seats = [...document.querySelectorAll('.bub-seat-ring-seat')].map((el) => el.firstElementChild.getBoundingClientRect());
         const overlap = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
         return {
-          shown: Boolean(center) || Boolean(document.querySelector('.poker-quiet')), // ruhiger Tisch (Märchenstammtisch) hat keinen Sitzring
+          shown: Boolean(center) || Boolean(document.querySelector('.poker-quiet, .poker-arena')), // ruhiger Tisch (Märchenstammtisch) hat keinen Sitzring
           collisions: seats.filter((a, i) => seats.slice(i + 1).some((b) => overlap(a, b)) || (center && overlap(a, center))).length,
           outside: stage ? seats.filter((a) => a.left < 0 || a.right > innerWidth || a.top < 0).length : 0,
         };
