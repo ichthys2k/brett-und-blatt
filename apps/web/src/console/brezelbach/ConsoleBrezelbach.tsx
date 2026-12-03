@@ -128,6 +128,7 @@ import { festAlbumFinds } from '../../lib/brezelbachAlbum';
 import { festEnabled, onFestSettings, setFestEnabled } from '../../lib/festSettings';
 import { SourdoughSection } from './SourdoughSection';
 import { BrezelbachSettingsToggles } from './SettingsToggles';
+import { BREZELBACH_SETTINGS_EVENT } from './settingsEvent';
 import { ExtensionSection } from './ExtensionSection';
 import { PlasmaSection } from './PlasmaSection';
 import { AdventCalendar } from './AdventCalendar';
@@ -616,6 +617,12 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
     sound.play('nh-hoftag');
   }, [unlockedKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // Die Einstellungen öffnet das Hamburgermenü (QuickAccess), nicht ein Knopf neben der Überschrift.
+  useEffect(() => {
+    const open = () => setSettingsOpen(true);
+    window.addEventListener(BREZELBACH_SETTINGS_EVENT, open);
+    return () => window.removeEventListener(BREZELBACH_SETTINGS_EVENT, open);
+  }, []);
   const [importHintClosed, setImportHintClosed] = useState(false);
   const showFeature = (f: BrezelbachFeature) => {
     const info = FEATURE_INFO[f];
@@ -987,7 +994,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                 </KnsButton>
               }
             >
-              Dann bekommst du ein Startguthaben. Später findest du das unter ⚙ Einstellungen.
+              Dann bekommst du ein Startguthaben. Später findest du das im Menü ☰ unter „Einstellungen von Brezelbach“.
             </KnsBanner>
         )}
       </>
@@ -1031,11 +1038,6 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
         <KnsPage
           className="bzb-page"
           title="Brezelbach blüht"
-          actions={
-            <KnsButton data-kns-id="bzb-settings" aria-label="Einstellungen von Brezelbach" onClick={() => setSettingsOpen(true)}>
-              ⚙ Einstellungen
-            </KnsButton>
-          }
         >
           {away && (
             <KnsBanner className="bzb-away" tone="success" title={`Während du weg warst: +${formatPretzels(away.gained)} 🥨`} onClose={() => setAway(null)}>
