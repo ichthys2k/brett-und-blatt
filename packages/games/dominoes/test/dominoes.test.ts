@@ -1,7 +1,7 @@
 import { computeBotMove, resolveOptions, type BotLevel, type Options } from '@brett-und-blatt/engine';
-import { gameContractChecks } from '@brett-und-blatt/engine/testing';
+import { gameContractChecks, sampleLearnOptions } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
-import { endSum, FRACTION_POOL, gameModule, halfLabel, STONES, TERM_POOL, type DominoMove, type DominoState, type StoneId } from '../src';
+import { endSum, FRACTION_POOL, fitsHalf, gameModule, halfLabel, learnStoneTable, learningReport, learnText, STONES, TERM_POOL, type DominoMove, type DominoState, type StoneId } from '../src';
 
 const id = (a: number, b: number): StoneId => STONES.findIndex(([x, y]) => x === Math.min(a, b) && y === Math.max(a, b));
 const start = (options: Options = {}, seats = 2, seed = 'test') => gameModule.setup(seats, resolveOptions(gameModule, options), seed);
@@ -221,6 +221,95 @@ describe('Bot', () => {
   }, 60_000);
 });
 
+describe('Lern-Domino (#1139)', () => {
+  const learn = (count = 8, extra: Options = {}) => start({ ...sampleLearnOptions('pair', count), ...extra });
+
+  it('die Satztabelle ist vollständig und ausgewogen: A- und B-Hälften gleich oft', () => {
+    for (const n of [7, 10, 13]) {
+      const table = learnStoneTable(n);
+      expect(table.length).toBe((n * (n + 1)) / 2);
+      const faces = new Map<number, number>();
+      for (const [a, b] of table) for (const h of [a, b]) faces.set(h, (faces.get(h) ?? 0) + 1);
+      expect(faces.size).toBe(2 * n);
+      // Jede Hälfte kommt (n + 1) / 2-mal vor; bei geraden Sätzen (10) höchstens um eine daneben.
+      for (const [, c] of faces) expect(Math.abs(c - (n + 1) / 2)).toBeLessThanOrEqual(n % 2 ? 0 : 0.5);
+    }
+  });
+
+  it('Stoff wird übernommen, Mexican Train und Fünfer werden zu Ziehen, zu kleiner Stoff gilt nicht', () => {
+    const s = learn(8, { variant: 'mexican' });
+    expect(s.learn?.pairs.length).toBe(7);
+    expect(s.variant).toBe('draw');
+    expect(s.display).toBe('learn');
+    expect(learn(8, { variant: 'block' }).variant).toBe('block');
+    expect(start(sampleLearnOptions('pair', 6)).learn).toBeUndefined();
+    // Genug Paare für Doppel-9 und Doppel-12, sonst schrumpft der Satz.
+    expect(learn(11, { setSize: '12' }).learn?.pairs.length).toBe(10);
+    expect(learn(13, { setSize: '12' }).learn?.pairs.length).toBe(13);
+    expect(learn(30, { setSize: '9' }).hands.flat().length + learn(30, { setSize: '9' }).boneyard.length).toBe(55);
+  });
+
+  it('angelegt wird nur, was zusammengehört: dasselbe Paar, andere Seite', () => {
+    let s = learn(7);
+    const opening = gameModule.legalMoves(s, s.turn)[0] as Extract<DominoMove, { type: 'play' }>;
+    const [a, b] = learnStoneTable(7)[opening.stone]!;
+    expect(a >> 1).toBe(b >> 1); // der Pasch eröffnet: A|B desselben Paares
+    s = gameModule.applyMove(s, s.turn, opening).state;
+    const end = s.chain[0]!.right;
+    for (const seat of [0, 1]) {
+      s = { ...s, turn: seat };
+      for (const m of gameModule.legalMoves(s, seat)) {
+        if (m.type !== 'play') continue;
+        const halves = learnStoneTable(7)[m.stone]!;
+        const touching = halves.filter((h) => fitsHalf(s, h, m.end === 'left' ? s.chain[0]!.left : s.chain.at(-1)!.right));
+        expect(touching.length).toBeGreaterThan(0);
+        expect(touching.every((h) => h >> 1 === end >> 1 || m.end === 'left')).toBe(true);
+      }
+    }
+  });
+
+  it('ein Anlegen setzt die passende Hälfte an das Ende und meldet das Paar an den Karteikasten', () => {
+    const s0 = learn(7, { variant: 'block' });
+    const table = learnStoneTable(7);
+    // Kette: Pasch [A0|B0] liegt; Spieler 0 hält [B0|…], also an dessen A-Ende legen.
+    const stone = table.findIndex(([x, y]) => (x === 1 && y >> 1 !== 0) || (y === 1 && x >> 1 !== 0));
+    const chain = [{ stone: 0, left: 0, right: 1 }];
+    const s = { ...s0, hands: [[stone, table.length - 1], [table.length - 2, table.length - 3]], chain, boneyard: [], turn: 0, opening: null, passes: 0, lacks: [[], []] } as DominoState;
+    const play = gameModule.legalMoves(s, 0).find((m) => m.type === 'play' && m.end === 'left') as DominoMove;
+    expect(play).toBeDefined();
+    const next = gameModule.applyMove(s, 0, play).state;
+    expect(next.chain[0]!.right).toBe(1);
+    expect(learningReport(next, 0)).toEqual([{ row: s.learn!.pairs[0]!.row, sure: true }]);
+    expect(learningReport(next, 1)).toEqual([]);
+    expect(learnText(s.learn!, 0)).toBe(s.learn!.pairs[0]!.a);
+  });
+
+  it('in der Kette stoßen immer A und B desselben Paares aneinander', () => {
+    for (const setSize of ['6', '9']) {
+      let s = learn(10, { setSize, variant: 'block', target: '150' });
+      for (let step = 0; !gameModule.result(s) && step < 3000; step++) {
+        const seat = s.turn;
+        const move = computeBotMove(gameModule, { gameId: 'dominoes', botId: 'dominoes', level: 'easy', seat, view: gameModule.playerView(s, seat), seed: `k/${step}`, timeBudgetMs: 20 }) as DominoMove;
+        s = gameModule.applyMove(s, seat, move).state;
+        for (let i = 0; i + 1 < s.chain.length; i++) expect(s.chain[i]!.right ^ 1).toBe(s.chain[i + 1]!.left);
+        for (const c of s.chain) expect(c.stone).toBeGreaterThanOrEqual(0);
+      }
+    }
+  }, 60_000);
+
+  it('Bots spielen Partien zu Ende, in allen Stufen', () => {
+    for (const level of ['easy', 'medium', 'hard'] as BotLevel[]) {
+      let s = learn(10, { target: '50' });
+      for (let step = 0; !gameModule.result(s) && step < 4000; step++) {
+        const seat = s.turn;
+        const move = computeBotMove(gameModule, { gameId: 'dominoes', botId: 'dominoes', level, seat, view: gameModule.playerView(s, seat), seed: `l/${level}/${step}`, timeBudgetMs: 50 }) as DominoMove;
+        s = gameModule.applyMove(s, seat, move).state;
+      }
+      expect(gameModule.result(s)).not.toBeNull();
+    }
+  }, 60_000);
+});
+
 describe('Vertrag', () => {
-  for (const check of gameContractChecks(gameModule, { randomGames: 12 })) test(check.name, check.run, 120_000);
+  for (const check of gameContractChecks(gameModule, { randomGames: 12, extraOptionSets: [sampleLearnOptions('pair', 8), sampleLearnOptions('pair', 14, { variant: 'block', setSize: '9' }), sampleLearnOptions('pair', 40, { setSize: '12' })] })) test(check.name, check.run, 120_000);
 });

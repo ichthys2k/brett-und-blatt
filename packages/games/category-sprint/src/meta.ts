@@ -11,6 +11,8 @@ export const meta: GameInfo = {
   hiddenInformation: true,
   privateViews: true,
   ruleVersion: 1,
+  // Eigener Lernstoff über die Option `lern` (#1138).
+  learn: { kinds: ['term', 'pair'], min: 3 },
   howToPlay: [
     'Jede Runde gibt einen Anfangsbuchstaben vor. Findet zu jeder Kategorie ein Wort mit diesem Buchstaben – alle schreiben gleichzeitig.',
     'Wer alle Felder gefüllt hat, kann „Stopp!“ rufen: Dann endet die Runde für alle (je nach Einstellung gibt auch jeder einzeln ab).',

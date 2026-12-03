@@ -113,6 +113,8 @@ export interface ClassMember {
   giveDay?: { day: string; seconds: number };
   /** Nur Leitungen: öffentlicher Schlüssel, mit dem Mitglieder ihren Lernstand für sie verschlüsseln (#224). */
   key?: string;
+  /** Leitung, die über die Schule der Klasse ernannt wurde (#743): ihre Rolle in der Schule wird beim Umgang mit den Ausweisen geprüft. */
+  viaSchool?: boolean;
   /** Wann das Mitglied zuletzt seinen (verschlüsselten) Lernstand abgelegt hat. */
   progressAt?: number;
   /** Spielstand-Schnappschuss für die anderen Mitglieder (#151). */
@@ -177,6 +179,20 @@ export interface ClassState {
   school?: { code: string; name: string };
   /** Offener Antrag bei einer Schule (#741). */
   schoolRequest?: { code: string; name: string; at: number };
+  /** Klassenausweise der Leitungen (#743): Angaben zum verschlüsselten Block (er selbst liegt im Speicher des Servers, nie in der Sicht). */
+  passes?: ClassPassesMeta;
+  /** Der Block wurde gelöscht, weil eine Leitung ging; irgendeine Leitung mit Ausweisen legt ihn neu ab. */
+  passesStale?: boolean;
+}
+
+export interface ClassPassesMeta {
+  /** Zähler; Schreiben verlangt den zuletzt gelesenen Stand. */
+  v: number;
+  at: number;
+  /** Öffentliche Kennung der Leitung, die ihn zuletzt abgelegt hat. */
+  by: string;
+  /** Empfänger: Kennung und öffentlicher Schlüssel der Leitungen, für die der Block eingepackt ist. */
+  leads: { id: string; key: string }[];
 }
 
 export interface ClassLoginRequest {
@@ -235,6 +251,25 @@ export interface ClassView {
   school?: { code: string; name: string };
   /** Nur für die Leitung: offener Antrag bei einer Schule. */
   schoolRequest?: { code: string; name: string; at: number };
+  /** Nur für die Leitung (#743): Stand der geteilten Klassenausweise. */
+  passes?: ClassPassesView;
+}
+
+/** Was eine Leitung über den Ausweis-Block weiß; der Block selbst kommt nur mit der Aktion `passes`. */
+export interface ClassPassesView {
+  /** Stand des Blocks (0: noch keiner abgelegt). */
+  v: number;
+  at: number;
+  /** Leitungen mit Schlüssel, für die der nächste Block eingepackt werden muss. */
+  recipients: { id: string; key: string }[];
+  /** Davon stehen diese im abgelegten Block noch nicht (oder mit anderem Schlüssel): neu ablegen. */
+  missing: string[];
+  /** Leitungen ohne Schlüssel: sie haben die Klasse noch nicht geöffnet. */
+  waitingKey: string[];
+  /** Leitungen, deren Zugriff ruht, weil sie keine Lehrkraft der Schule mehr sind. */
+  blocked: string[];
+  /** Der Block wurde gelöscht und muss neu abgelegt werden. */
+  stale: boolean;
 }
 
 const randomId = (): string => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -328,6 +363,7 @@ export function leaveClass(state: ClassState, token: unknown): Outcome {
   const member = state.members[token];
   if (!member) return ok;
   if (member.lead && leads(state) === 1 && Object.keys(state.members).length > 1) return fail('Du bist die einzige Leitung. Ernenne zuerst jemand anderen oder löse die Klasse auf.');
+  if (member.lead) dropPasses(state);
   keepGiven(state, member);
   releaseSigns(state, member);
   delete state.members[token];
@@ -363,13 +399,31 @@ export function removeMember(state: ClassState, token: unknown, id: unknown): Ou
   return ok;
 }
 
-export function setLead(state: ClassState, token: unknown, id: unknown, lead: boolean): Outcome {
+/** Geräte-Kennung des Mitglieds mit dieser öffentlichen Kennung (für die Prüfung in der Schule, #743). */
+export const tokenOfMember = (state: ClassState, id: unknown): string | null => byId(state.members, id)?.[0] ?? null;
+
+/**
+ * Leitung ernennen oder entziehen. `viaSchool`: Der Worker hat geprüft, dass das Mitglied Lehrkraft der Schule der Klasse ist (#743);
+ * dann merkt sich die Klasse das. Wird eine Leitung entzogen, ist der Ausweis-Block nicht mehr sicher und fällt weg.
+ */
+export function setLead(state: ClassState, token: unknown, id: unknown, lead: boolean, viaSchool = false): Outcome {
   const denied = mustLead(state, token);
   if (denied) return denied;
   const found = byId(state.members, id);
   if (!found) return fail('Dieses Mitglied gibt es nicht.');
   if (!lead && found[1].lead && leads(state) === 1) return fail('Es muss mindestens eine Leitung geben.');
+  if (lead && !found[1].lead && state.school && !viaSchool) return fail('Nur Lehrkräfte der Schule können Mitleitung werden.');
+  const wasLead = found[1].lead;
   found[1].lead = lead;
+  if (lead && !wasLead) {
+    if (state.school) found[1].viaSchool = true;
+    else delete found[1].viaSchool;
+  }
+  if (!lead) {
+    delete found[1].key;
+    delete found[1].viaSchool;
+    if (wasLead) dropPasses(state);
+  }
   return ok;
 }
 
@@ -431,7 +485,7 @@ export function putCard(state: ClassState, token: unknown, card: unknown, now: n
 }
 
 /** Die Sicht für ein Gerät. Ein Fremder sieht nur Name und Zustand, nicht die Mitglieder. */
-export function classView(state: ClassState, token: unknown, now = Date.now()): ClassView {
+export function classView(state: ClassState, token: unknown, now = Date.now(), blocked: readonly string[] = []): ClassView {
   const member = validToken(token) ? state.members[token] : undefined;
   const lead = member?.lead === true;
   const waiting = validToken(token) && !!state.pending[token];
@@ -471,6 +525,7 @@ export function classView(state: ClassState, token: unknown, now = Date.now()): 
     ...(lead ? { loginRequests: liveLoginRequests(state, now) } : {}),
     ...(member && state.school ? { school: { ...state.school } } : {}),
     ...(lead && state.schoolRequest ? { schoolRequest: { ...state.schoolRequest } } : {}),
+    ...(lead ? { passes: passesView(state, blocked) } : {}),
   };
 }
 
@@ -620,6 +675,81 @@ export function closeClassRoom(state: ClassState, token: unknown, roomCode: unkn
   if (found.by !== member.id && !member.lead) return fail('Das darf nur, wer den Raum geöffnet hat, oder die Leitung.');
   state.rooms = rooms.filter((room) => room !== found);
   return ok;
+}
+
+// ---------------------------------------------------------------- Klassenausweise der Leitungen (#743)
+
+/** Höchstens so viele Leitungen bekommen den Ausweis-Block (Klassenleitung plus fünf). */
+export const PASSES_MAX_RECIPIENTS = 6;
+export const PASSES_MAX_CHARS = PROGRESS_MAX_CHARS;
+
+/** Wer den nächsten Block bekommt: Leitungen mit Schlüssel, nicht gesperrt, die ersten sechs nach Beitritt. */
+export function passRecipients(state: ClassState, blocked: readonly string[] = []): { id: string; key: string }[] {
+  return Object.values(state.members)
+    .filter((m) => m.lead && m.key && !blocked.includes(m.id))
+    .sort((a, b) => a.joinedAt - b.joinedAt || a.id.localeCompare(b.id))
+    .slice(0, PASSES_MAX_RECIPIENTS)
+    .map((m) => ({ id: m.id, key: m.key! }));
+}
+
+/** Kennungen der Empfänger aus der äußeren Hülle eines Blocks (der Inhalt bleibt verschlüsselt); null, wenn sie nicht stimmt. */
+export function passEnvelopeRecipients(blob: string): string[] | null {
+  try {
+    const padded = blob.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(blob.length / 4) * 4, '=');
+    const parsed = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(padded), (c) => c.charCodeAt(0)))) as { v?: unknown; i?: unknown; c?: unknown; to?: unknown };
+    if (parsed.v !== 1 || typeof parsed.i !== 'string' || typeof parsed.c !== 'string' || !parsed.to || typeof parsed.to !== 'object') return null;
+    const ids = Object.keys(parsed.to);
+    return ids.every((id) => /^[0-9a-f]{8}$/.test(id)) ? ids : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Was eine Leitung über den Block weiß (ohne den Block). */
+export function passesView(state: ClassState, blocked: readonly string[] = []): ClassPassesView {
+  const recipients = passRecipients(state, blocked);
+  const stored = state.passes;
+  return {
+    v: stored?.v ?? 0,
+    at: stored?.at ?? 0,
+    recipients,
+    missing: recipients.filter((r) => !stored?.leads.some((l) => l.id === r.id && l.key === r.key)).map((r) => r.id),
+    waitingKey: Object.values(state.members).filter((m) => m.lead && !m.key).map((m) => m.id),
+    blocked: Object.values(state.members).filter((m) => m.lead && blocked.includes(m.id)).map((m) => m.id),
+    stale: state.passesStale === true,
+  };
+}
+
+/** Darf dieses Gerät den Ausweis-Block abrufen? Nur eine Leitung, die nicht gesperrt ist. */
+export function mayReadPasses(state: ClassState, token: unknown, blocked: readonly string[] = []): Outcome {
+  const denied = mustLead(state, token);
+  if (denied) return denied;
+  if (blocked.includes(state.members[token as string]!.id)) return fail('Dein Zugriff auf die Ausweise ruht: Du bist keine Lehrkraft der Schule mehr.');
+  return ok;
+}
+
+/**
+ * Einen Ausweis-Block ablegen. `base` ist der zuletzt gelesene Stand (sonst Fehler `stale`: neu lesen und zusammenführen).
+ * Der Block muss genau für die aktuellen Empfänger eingepackt sein: niemand wird still ausgelassen, kein Fremder hineingepackt.
+ */
+export function storePasses(state: ClassState, token: unknown, blob: unknown, base: unknown, blocked: readonly string[], now: number): Outcome {
+  const denied = mayReadPasses(state, token, blocked);
+  if ('error' in denied) return denied;
+  if (typeof blob !== 'string' || blob.length === 0 || blob.length > PASSES_MAX_CHARS || !PROGRESS_BLOB.test(blob)) return fail('Ungültiger Block.');
+  if (base !== (state.passes?.v ?? 0)) return fail('stale');
+  const recipients = passRecipients(state, blocked);
+  const inside = passEnvelopeRecipients(blob);
+  if (!inside || inside.length !== recipients.length || !recipients.every((r) => inside.includes(r.id))) return fail('Der Block ist nicht für alle Leitungen der Klasse eingepackt.');
+  state.passes = { v: (state.passes?.v ?? 0) + 1, at: now, by: state.members[token as string]!.id, leads: recipients };
+  delete state.passesStale;
+  state.lastActive = now;
+  return ok;
+}
+
+/** Der Block ist nicht mehr sicher (eine Leitung ging): Angaben streichen; der Worker löscht den Block selbst. */
+export function dropPasses(state: ClassState): void {
+  if (state.passes) state.passesStale = true;
+  delete state.passes;
 }
 
 // ---------------------------------------------------------------- Pakete und Lernstand (#224)

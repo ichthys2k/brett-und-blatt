@@ -2,10 +2,11 @@ import { CARD_SECTIONS, CLASS_GOALS, classGoalById, classStamps, type CardSectio
 import { CITY_RANKS, formatDuration, villageScore } from '@brett-und-blatt/brezelbach';
 import { parseCrest } from '@brett-und-blatt/engine';
 import { KnsActionRow, KnsBanner, KnsButton, KnsCode, KnsConfirm, KnsDialog, KnsEmpty, KnsField, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsSplit, KnsTextRow, KnsToggleRow, PlayerCrest } from '@brett-und-blatt/ui';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { QrCode } from '../../components/OnlineParts';
 import { LEARNING_NOTICE } from '../../lib/classLearning';
+import { syncClassPasses } from '../../lib/classPassesShare';
 import { createClassPasses, exportAliases, loadChildPasses, newChildCard, printChildCards, setupChildLogin, setupMissingLogins } from '../../lib/classPasses';
 import { askConfirm } from '@brett-und-blatt/ui';
 import { classLoginLink } from '../../lib/classLogin';
@@ -43,6 +44,21 @@ export function ConsoleClass({ code }: { code: string }) {
   const { view, state, message, setMessage, apply, alive, resendCard } = useClass(code);
   const [tab, setTab] = useState<Tab>('overview');
   const [leaving, setLeaving] = useState(false);
+  // Klassenausweise mit der Mitleitung teilen (#743): beim Öffnen und nach jeder Änderung abgleichen.
+  const [passesTick, setPassesTick] = useState(0);
+  const passesSig = useRef('');
+  useEffect(() => {
+    if (!view?.lead || !view.passes) return;
+    const sig = JSON.stringify([view.passes.v, view.passes.missing, view.passes.stale, view.passes.recipients.map((r) => r.id), view.passes.blocked, loadChildPasses().filter((c) => c.classCode === code).map((c) => c.at)]);
+    if (passesSig.current === sig) return;
+    passesSig.current = sig;
+    void syncClassPasses(code, view).then((result) => {
+      if (!alive.current) return;
+      if (result.status === 'problem') setMessage(result.text);
+      if (result.status === 'stored') void apply('view');
+      setPassesTick((tick) => tick + 1);
+    });
+  }, [code, view, alive, apply, setMessage]);
   const title = view?.name ?? 'Klasse';
   let content: React.ReactNode;
   if (state === 'loading' && !view) content = <ConsoleLoading />;
@@ -84,7 +100,7 @@ export function ConsoleClass({ code }: { code: string }) {
               {!view.lead && view.packs.length === 0 && !view.learning && !view.dueCards && view.aiPerWeek <= 0 && <KnsEmpty icon="📚" title="In dieser Klasse gibt es noch nichts zu lernen." />}
             </>
           )}
-          {current === 'lead' && view.lead && <ClassLead code={code} view={view} apply={apply} onMessage={setMessage} />}
+          {current === 'lead' && view.lead && <ClassLead key={passesTick} code={code} view={view} apply={apply} onMessage={setMessage} />}
         </div>
       </KnsSplit>
     );
@@ -198,6 +214,11 @@ function ClassMembers({ code, view, apply, onVisibility, onMessage }: { code: st
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
   const [hidden, setHidden] = useState<CardSection[]>(hiddenSections);
   const member = view.members.find((m) => m.id === selected);
+  // Leitung entziehen (#743): Was die Person schon von den Ausweisen kennt, bleibt bei ihr.
+  const toggleLead = async (m: { id: string; name: string; lead: boolean }) => {
+    if (m.lead && !(await askConfirm({ title: `${m.name} nicht mehr als Leitung?`, text: `${m.name} kannte die Ausweise der Klasse (Rettungscodes, Anmeldedaten) und behält, was schon im eigenen Pass liegt. Wer verhindern will, dass ${m.name} sich damit anmeldet oder PINs zurücksetzt, stellt neue Karten aus (Reiter „Leitung“ → Klassenausweise). Neue Ausweise bekommt ${m.name} nicht mehr.`, action: 'Leitung entziehen' }))) return;
+    void apply('lead', { id: m.id, lead: !m.lead });
+  };
   return (
     <>
       {view.lead && view.pending.length > 0 && (
@@ -245,7 +266,7 @@ function ClassMembers({ code, view, apply, onVisibility, onMessage }: { code: st
                   actions={
                     view.lead && m.id !== view.me ? (
                       <>
-                        <KnsButton variant="quiet" aria-label={`${m.name} ${m.lead ? 'als Leitung entfernen' : 'zur Leitung machen'}`} onClick={() => void apply('lead', { id: m.id, lead: !m.lead })}>
+                        <KnsButton variant="quiet" aria-label={`${m.name} ${m.lead ? 'als Leitung entfernen' : 'zur Leitung machen'}`} onClick={() => void toggleLead(m)}>
                           {m.lead ? '⭐' : '☆'}
                         </KnsButton>
                         {!m.lead && (
@@ -515,6 +536,14 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
         ))}
       </KnsSection>
       <ClassSchool view={view} apply={apply} />
+      {view.passes && (
+        <KnsSection title="Ausweise der Leitungen" hint="Die Ausweise der Klasse liegen verschlüsselt in der Klasse. Nur Leitungen können sie öffnen; auch die Schule und der Betreiber der Seite nicht.">
+          <KnsInfoRow label="Zugriff haben" value={view.passes.recipients.length - view.passes.missing.length > 0 ? view.members.filter((m) => view.passes!.recipients.some((r) => r.id === m.id) && !view.passes!.missing.includes(m.id)).map((m) => m.name).join(', ') : 'noch niemand'} />
+          {view.passes.missing.length > 0 && <KnsInfoRow label="Wird eingepackt für" value={view.members.filter((m) => view.passes!.missing.includes(m.id)).map((m) => m.name).join(', ')} hint="Beim nächsten Öffnen der Klasse durch eine Leitung mit Ausweisen." />}
+          {view.passes.waitingKey.length > 0 && <KnsInfoRow label="Wartet auf den ersten Besuch" value={view.members.filter((m) => view.passes!.waitingKey.includes(m.id)).map((m) => m.name).join(', ')} />}
+          {view.passes.blocked.length > 0 && <KnsInfoRow label="Zugriff ruht" value={view.members.filter((m) => view.passes!.blocked.includes(m.id)).map((m) => m.name).join(', ')} hint="Keine Lehrkraft der Schule mehr. Über „☆“ in der Mitgliederliste lässt sich die Leitung entziehen." />}
+        </KnsSection>
+      )}
       <KnsSection title="Klassenausweise" hint="Für Kinder ohne eigenen Ausweis: ein Name je Zeile. Jedes Kind ist gleich in der Klasse und meldet sich an Klassengeräten an, indem es sein Gesicht antippt und seine vier Bilder eingibt. Die Karten druckst du aus.">
         <div className="kns-row kns-row-wide">
           <KnsField label="Namen, ein Kind je Zeile">
