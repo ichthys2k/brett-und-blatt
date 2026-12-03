@@ -423,6 +423,9 @@ importers:
       '@brett-und-blatt/game-timeline':
         specifier: workspace:*
         version: link:../../packages/games/timeline
+      '@brett-und-blatt/game-treasure-ladder':
+        specifier: workspace:*
+        version: link:../../packages/games/treasure-ladder
       '@brett-und-blatt/game-turnip-patch':
         specifier: workspace:*
         version: link:../../packages/games/turnip-patch

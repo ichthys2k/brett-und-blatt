@@ -70,6 +70,7 @@
     "@brett-und-blatt/game-ten-stages": "workspace:*",
     "@brett-und-blatt/game-tic-tac-toe": "workspace:*",
     "@brett-und-blatt/game-timeline": "workspace:*",
+    "@brett-und-blatt/game-treasure-ladder": "workspace:*",
     "@brett-und-blatt/game-turnip-patch": "workspace:*",
     "@brett-und-blatt/game-ultimate-tic-tac-toe": "workspace:*",
     "@brett-und-blatt/game-uno": "workspace:*",

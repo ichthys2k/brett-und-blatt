@@ -75,6 +75,7 @@ const ALL_GAMES: [id: string, name: string][] = [
   ['turnip-patch', 'Rübenacker'],
   ['chess', 'Schach'],
   ['schafkopf', 'Schafkopf'],
+  ['treasure-ladder', 'Die Schatzleiter'],
   ['estimate', 'Schätzmeister'],
   ['battleship', 'Schiffe versenken'],
   ['black-peter', 'Schwarzer Peter'],

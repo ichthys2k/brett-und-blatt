@@ -497,3 +497,132 @@
 [data-look='tavern'] .sl-ladder .sl-rung[data-safe] {
   color: #ffe9b3;
 }
+
+/* Spiel für viele (#1141): Team, Duell und Klasse */
+.sl-hint {
+  margin: 0;
+  padding: 0.4rem 0.7rem;
+  border-left: 4px solid var(--sl-gold);
+  background: var(--sl-gold-soft);
+  border-radius: 6px;
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.sl-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.5rem 0.6rem;
+  list-style: none;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.sl-member {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 7rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  color: var(--color-ink);
+}
+
+.sl-member[data-you] {
+  border-color: var(--sl-gold);
+  background: var(--sl-gold-soft);
+}
+
+.sl-member-name {
+  font-weight: 700;
+}
+
+.sl-member-ballot {
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
+.sl-option-votes,
+.sl-option-picks {
+  margin-left: auto;
+  padding-left: 0.4rem;
+  font-weight: 800;
+  color: var(--sl-gold);
+  white-space: nowrap;
+}
+
+.sl-option-picks {
+  color: var(--color-muted);
+  letter-spacing: 0.1em;
+}
+
+.sl-result-sub {
+  margin: 0.2rem 0 0;
+  color: var(--color-ink);
+}
+
+.sl-tally .sl-audience-col[data-right] .sl-audience-bar {
+  background: var(--sl-right);
+}
+
+.sl-standings {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.6rem;
+  list-style: none;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.sl-standings[data-many] {
+  max-height: 14rem;
+  overflow-y: auto;
+}
+
+.sl-standing {
+  display: flex;
+  flex-direction: column;
+  padding: 0.25rem 0.55rem;
+  border-radius: 8px;
+  border: 1px solid var(--color-line);
+  color: var(--color-ink);
+  font-size: 0.85rem;
+}
+
+.sl-standing[data-own] {
+  border-color: var(--sl-gold);
+  background: var(--sl-gold-soft);
+}
+
+.sl-standing[data-out] {
+  opacity: 0.75;
+}
+
+.sl-standing-name {
+  font-weight: 800;
+}
+
+.sl-standing-detail {
+  color: var(--color-muted);
+}
+
+/* Tisch-Bildschirm und Beamer: alles größer, die Leiter bleibt daneben. */
+.sl-root[data-display] .sl-prompt {
+  font-size: clamp(1.4rem, 3.2cqw, 2.6rem);
+}
+
+.sl-root[data-display] .sl-option {
+  font-size: clamp(1.1rem, 2.2cqw, 1.8rem);
+  min-height: 4.2rem;
+}
+
+.sl-root[data-display] .sl-standing {
+  font-size: clamp(0.9rem, 1.6cqw, 1.3rem);
+}
