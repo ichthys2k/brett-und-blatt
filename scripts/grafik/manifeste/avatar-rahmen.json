@@ -1,0 +1,32 @@
+{
+  "beschreibung": "#598: Avatar-Rahmen je Stufe (efeu, sterne, laterne, aehren). Runder Kranz oder Ring, Innenkreis (72 % der Breite) und Außenraum in reinem Grün #00B140, damit der Rahmen freigestellt werden kann; alle Rahmen wirken gleichwertig (kein Bronze/Silber/Gold-Gefälle, siehe docs/spiele/belohnungen.md).",
+  "stil": "Painterly storybook oil illustration of a single round decorative frame ring for a circular portrait, seen straight from the front and perfectly symmetric, medieval tavern and fairy-tale kingdom mood: warm candlelight from the upper left, rich colours, the ring centred and fully inside the image with a small margin. The inner circle of the ring (about 72 percent of the image width) is completely empty and, like the whole outside background, a plain flat pure green (#00B140) so that it can be cut out. The ring itself is a closed, evenly thick wreath about 14 percent of the image width wide, with a strong calm outer outline that stays clear when shrunk to 40 pixels. No text, no letters, no numbers, no figures, no faces.",
+  "ohne": "text, letters, numbers, people, animals, faces, hands, modern objects, logos, watermark, photo, green on the ring itself that matches the background, background gradient, shadow on the background, filled centre, portrait inside the ring, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs",
+  "format": "1:1",
+  "ziel": "apps/web/src/assets/rahmen",
+  "groesse": [256, 256],
+  "qualitaet": 82,
+  "freistellen": true,
+  "motive": [
+    {
+      "id": "efeu",
+      "titel": "Efeu (Stufe 1, Stammgast)",
+      "prompt": "A woven wreath of ivy twigs with leaves in warm olive, ochre and deep teal-blue tones (not bright green) and tiny golden berries, around a slim dark brown wooden ring."
+    },
+    {
+      "id": "sterne",
+      "titel": "Sterne (Stufe 2, Zunftmitglied)",
+      "prompt": "A deep night-blue velvet ring with a thin brass border on both edges, set with small golden stars and fine ornamental dots."
+    },
+    {
+      "id": "laterne",
+      "titel": "Laterne (Stufe 3, Meister)",
+      "prompt": "A forged dark iron and brass ring with two small warmly glowing lantern ornaments at the left and the right side and a soft warm glow of light around them."
+    },
+    {
+      "id": "aehren",
+      "titel": "Krone aus Ähren (Stufe 4, Hofrat)",
+      "prompt": "A skilfully woven wreath of golden wheat ears with a wine-red ribbon tied at the bottom."
+    }
+  ]
+}
