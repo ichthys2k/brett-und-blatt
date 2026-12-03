@@ -2,7 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { CLIENT_PARAM, MessageBudget, PROTOCOL_VERSION, accessFor, type Access } from '@brett-und-blatt/online';
 import { exchangeCode } from './oidc';
 import Anthropic from '@anthropic-ai/sdk';
-import { AI_LEARN_KINDS, AI_MAX_CARDS, AI_TOPIC_MAX, learnPrompt, learnSchema, type AiLearnKind } from '@brett-und-blatt/engine';
+import { AI_MAX_CARDS, AI_TOPIC_MAX, isAiMode, learnJob, sanitizeMix } from '@brett-und-blatt/engine';
 import { AI_PLATFORM_MODEL, aiCodeAllowed, aiCostMicros, allowedOrgsFromEnv, budgetFromEnv, checkAiQuota, classAiAllowance, orgAiAllowance, recordAiUse, rollAiQuota, teacherLimitFromEnv, usedBy, type AiCheck, type AiQuotaState, type AiWho } from '@brett-und-blatt/online';
 import {
   ATTEMPT_WINDOW_MS,
@@ -436,7 +436,7 @@ async function handleAi(request: Request, env: Env, cors: Record<string, string>
   if (body.action !== 'generate') return json({ error: 'action' }, 400, noStore);
   const route = routes.find((r) => r.type === body.routeType && r.code === body.routeCode);
   if (!route) return json({ error: 'Für diesen Weg gibt es keine KI-Anfragen.' }, 403, noStore);
-  const kind = (AI_LEARN_KINDS as readonly string[]).includes(String(body.kind)) ? (body.kind as AiLearnKind) : null;
+  const kind = isAiMode(body.kind) ? body.kind : null;
   const topic = typeof body.topic === 'string' ? body.topic.slice(0, AI_TOPIC_MAX) : '';
   const level = typeof body.level === 'string' ? body.level.slice(0, 60) : '';
   const count = typeof body.count === 'number' && Number.isInteger(body.count) ? Math.max(1, Math.min(AI_MAX_CARDS, body.count)) : 15;
@@ -446,7 +446,7 @@ async function handleAi(request: Request, env: Env, cors: Record<string, string>
   const check = (await stub.begin(JSON.stringify({ who: route.who, budget }))) as AiCheck;
   if (check === 'budget') return json({ error: 'Das KI-Budget von Brett & Blatt ist für diesen Monat aufgebraucht. Mit einem eigenen Schlüssel geht es weiter.' }, 429, noStore);
   if (check === 'limit') return json({ error: route.who.period === 'week' ? 'Deine KI-Anfragen für diese Woche sind aufgebraucht.' : 'Deine KI-Anfragen für diesen Monat sind aufgebraucht. Mit einem eigenen Schlüssel geht es weiter.' }, 429, noStore);
-  const { system, user } = learnPrompt({ kind, topic, level, count, image: image !== null });
+  const { system, user, schema } = learnJob({ mode: kind, mix: sanitizeMix(body.mix), topic, level, count, image: image !== null });
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 90_000, ...(env.ANTHROPIC_BASE_URL ? { baseURL: env.ANTHROPIC_BASE_URL } : {}) });
   try {
     const message = await client.messages.create({
@@ -454,7 +454,7 @@ async function handleAi(request: Request, env: Env, cors: Record<string, string>
       max_tokens: 16000,
       system,
       messages: [{ role: 'user', content: image ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: image } }, { type: 'text', text: user }] : user }],
-      output_config: { effort: 'low', format: { type: 'json_schema', schema: learnSchema(kind) } },
+      output_config: { effort: 'low', format: { type: 'json_schema', schema } },
     });
     await stub.finish(JSON.stringify({ cost: aiCostMicros(message.usage) }));
     if (message.stop_reason === 'refusal') return json({ error: 'Die KI hat diese Anfrage abgelehnt. Thema umformulieren und noch einmal versuchen.' }, 422, noStore);

@@ -1,4 +1,4 @@
-import type { AiLearnKind } from '@brett-und-blatt/engine';
+import type { AiMix, AiMode } from '@brett-und-blatt/engine';
 import { loadClasses } from '../classes';
 import { loadOrgs } from '../orgServer';
 import { GAME_SERVER } from '../server';
@@ -54,7 +54,7 @@ export function routeHint(route: PlatformRoute): string {
 }
 
 /** Erzeugt über den Plattform-Schlüssel; Ergebnis ist der JSON-Text der KI. Fehler kommen als `Error` mit deutschem Text. */
-export async function platformGenerate(route: Pick<PlatformRoute, 'type' | 'code'>, req: { kind: AiLearnKind; topic: string; level: string; count: number; image?: string }, signal?: AbortSignal): Promise<{ text: string; used: number }> {
+export async function platformGenerate(route: Pick<PlatformRoute, 'type' | 'code'>, req: { kind: AiMode; mix?: AiMix; topic: string; level: string; count: number; image?: string }, signal?: AbortSignal): Promise<{ text: string; used: number }> {
   const { schools, classes } = known();
   let response: Response;
   try {
