@@ -63,8 +63,7 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
   const choicesRef = useRef<HTMLDivElement>(null);
   const onlineRef = useRef<HTMLButtonElement>(null);
   const [hintClosed, setHintClosed] = useState(false);
-  // Vereine (#756): ob das Gerät Mitglied ist, weiß nur der Server; die Liste kommt beim Öffnen des Schritts.
-  // Vor den frühen Rückgaben unten, sonst ändert sich die Zahl der Hooks (React-Fehler #310).
+  // Vereine (#756; vor den frühen returns, sonst ändert sich die Hook-Reihenfolge): ob das Gerät Mitglied ist, weiß nur der Server; die Liste kommt beim Öffnen des Schritts.
   const [clubs, setClubs] = useState<{ code: string; name: string }[] | null>(null);
   useEffect(() => {
     if (!onlineGroup) return;

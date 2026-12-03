@@ -174,6 +174,7 @@ import {
 import { BOT_BUDGET_MS, BOT_PAUSE_MS, BOT_STEP_MS } from './bots';
 import { bibelQuizKatalog } from './bibelquiz';
 import { kompendiumKatalog, kompendiumSonderKataloge } from './kompendium';
+import './schatzleiter';
 import { wortspielKataloge } from './wortspiele';
 import { onlineGames } from './games';
 import { isOperator } from './operator';
