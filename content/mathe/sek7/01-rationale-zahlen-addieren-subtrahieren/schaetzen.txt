@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"sek7-01-schaetzen","name":"Mathe Klasse 7 – Rationale Zahlen addieren und subtrahieren (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1285) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-01:s-marianengraben	Brett & Blatt::Mathe::Rationale Zahlen addieren und subtrahieren	Wie tief liegt der tiefste Punkt des Marianengrabens im Pazifik (als negative Höhe zum Meeresspiegel)?	-11000	m	-15000	-1000	Das Challengertief liegt etwa 11 000 m unter dem Meeresspiegel (−11 000 m).		fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-01:s-gefrierschrank	Brett & Blatt::Mathe::Rationale Zahlen addieren und subtrahieren	Welche Temperatur herrscht in einem üblichen Gefrierschrank (in °C)?	-18	°C	-40	0	Haushaltsübliche Gefrierfächer (4 Sterne) kühlen auf etwa −18 °C.		fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-01:s-hoehenunterschied	Brett & Blatt::Mathe::Rationale Zahlen addieren und subtrahieren	Ein U-Boot taucht bei −320 m und ein Berg ist 1480 m hoch. Wie groß ist der Höhenunterschied in Metern?	1800	m	500	3000	1480 − (−320) = 1480 + 320 = 1800 m.		fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-01:s-trockeneis	Brett & Blatt::Mathe::Rationale Zahlen addieren und subtrahieren	Bei wie viel Grad Celsius (als negative Zahl) wird Trockeneis (festes Kohlenstoffdioxid) fest?	-78.5	°C	-150	0	Trockeneis sublimiert bei −78,5 °C.		fach::mathe klasse::7 niveau::g niveau::m
