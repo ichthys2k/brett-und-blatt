@@ -6,13 +6,13 @@ import { aiErrorText, googleRequest, googleText, openaiRequest, openaiText, type
  * deutschem Text.
  */
 
-async function viaFetch(request: HttpRequest, read: (data: unknown) => string | null, signal?: AbortSignal): Promise<string> {
+async function viaFetch(provider: AiProvider, request: HttpRequest, read: (data: unknown) => string | null, signal?: AbortSignal): Promise<string> {
   let response: Response;
   try {
     response = await fetch(request.url, { method: 'POST', headers: request.headers, body: request.body, signal });
   } catch (error) {
     if ((error as Error)?.name === 'AbortError') throw error;
-    throw new Error(aiErrorText(undefined));
+    throw new Error(aiErrorText(undefined, provider));
   }
   if (!response.ok) throw new Error(aiErrorText(response.status));
   const text = read(await response.json().catch(() => null));
@@ -55,6 +55,6 @@ async function viaAnthropic(call: AiCall, signal?: AbortSignal): Promise<string>
 
 export async function aiGenerate(provider: AiProvider, call: AiCall, signal?: AbortSignal): Promise<string> {
   if (provider === 'anthropic') return viaAnthropic(call, signal);
-  if (provider === 'google') return viaFetch(googleRequest(call), googleText, signal);
-  return viaFetch(openaiRequest(call), openaiText, signal);
+  if (provider === 'google') return viaFetch(provider, googleRequest(call), googleText, signal);
+  return viaFetch(provider, openaiRequest(call), openaiText, signal);
 }

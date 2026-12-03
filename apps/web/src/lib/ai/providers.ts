@@ -10,6 +10,16 @@
 export const AI_PROVIDERS = ['anthropic', 'google', 'openai'] as const;
 export type AiProvider = (typeof AI_PROVIDERS)[number];
 
+/**
+ * Die Adressen, mit denen der Browser beim eigenen Schlüssel direkt spricht (#1151). Die Content-Security-Policy der gebauten App
+ * (`apps/web/csp.ts`) erlaubt genau diese; ein neuer Anbieter gehört hierher.
+ */
+export const AI_PROVIDER_ORIGINS: Record<AiProvider, string> = {
+  anthropic: 'https://api.anthropic.com',
+  google: 'https://generativelanguage.googleapis.com',
+  openai: 'https://api.openai.com',
+};
+
 export interface ProviderInfo {
   label: string;
   /** Voreingestelltes Modell. */
@@ -92,11 +102,13 @@ export function openaiText(data: unknown): string | null {
 }
 
 /** Fehlertext für die Oberfläche aus einem HTTP-Status. */
-export function aiErrorText(status: number | undefined): string {
-  if (status === 400) return 'Der Anbieter hat die Anfrage abgelehnt. Stimmt der Modellname?';
+export function aiErrorText(status: number | undefined, provider?: AiProvider): string {
+  if (status === 400) return 'Der Anbieter hat die Anfrage abgelehnt. Stimmen Schlüssel und Modellname?';
   if (status === 401 || status === 403) return 'Der Schlüssel wurde nicht angenommen. Bitte prüfen oder neu eintragen.';
   if (status === 404) return 'Dieses Modell kennt der Anbieter nicht. Bitte den Modellnamen prüfen.';
   if (status === 429) return 'Zu viele Anfragen oder kein Guthaben mehr beim Anbieter. Später noch einmal versuchen.';
   if (status !== undefined && status >= 500) return 'Der Anbieter ist gerade gestört. Später noch einmal versuchen.';
+  // OpenAI schickt Fehlerantworten ohne Freigabe für den Browser; ein falscher Schlüssel sieht deshalb wie ein Netzfehler aus (#1151).
+  if (provider === 'openai') return 'Keine Antwort von OpenAI. Bitte Schlüssel und Internetverbindung prüfen.';
   return 'Keine Verbindung zum Anbieter. Bitte die Internetverbindung prüfen.';
 }
