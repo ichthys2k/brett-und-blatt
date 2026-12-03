@@ -50,6 +50,19 @@ import {
   mayStoreProgress,
   removeClassPack,
   setClassPackWindow,
+  PUBLIC_PACK_MAX_BYTES,
+  decidePublicPack,
+  emptyPublicLibrary,
+  isPublicPackId,
+  markUploaded,
+  mayUploadPublic,
+  operatorPublicPacks,
+  ownPublicPacks,
+  pruneUploads,
+  publicListing,
+  removePublicPack,
+  submitPublicPack,
+  type PublicLibraryState,
   addClassTool,
   removeClassTool,
   pruneClassTools,
@@ -267,6 +280,8 @@ interface Env {
   PAIRINGS: DurableObjectNamespace<PassPairing>;
   /** Monatsbudget und Kontingente der Plattform-KI (#1055): ein einziges Objekt. */
   AI_BUDGET: DurableObjectNamespace<AiBudget>;
+  /** Öffentliche Lernpakete-Bibliothek (#1144). */
+  PUBLIC_LIBRARY: DurableObjectNamespace<PublicLibrary>;
   /** Plattform-Schlüssel für die KI-Erstellung (`wrangler secret put ANTHROPIC_API_KEY`). Fehlt er, gibt es die Plattform-KI nicht. */
   ANTHROPIC_API_KEY?: string;
   /** Monatsbudget in US-Cent (Vorgabe 1100 ≈ 10 €) und Anfragen je Lehrkraft im Monat (Vorgabe 20). */
@@ -545,6 +560,101 @@ function originAllowed(request: Request, env: Env): boolean {
   return origin !== null && env.ALLOWED_ORIGINS.split(',').map((o) => o.trim()).includes(origin);
 }
 
+function publicLibraryStub(env: Env): DurableObjectStub<PublicLibrary> {
+  const namespace = env.ROOM_JURISDICTION === 'none' ? env.PUBLIC_LIBRARY : env.PUBLIC_LIBRARY.jurisdiction('eu');
+  return namespace.get(namespace.idFromName('bibliothek'));
+}
+
+const publicFile = (id: string): string => `bibliothek/${id}.apkg`;
+
+const sha256Hex = async (text: string): Promise<string> => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+/**
+ * Öffentliche Bibliothek (#1144): `GET /bibliothek` Verzeichnis, `GET /bibliothek/<id>/datei` Paket (nur freigegebene),
+ * `POST /bibliothek` einreichen, eigene sehen und zurückziehen, `PUT /bibliothek/<id>/datei` Datei zur Einreichung.
+ * Der Betreiber sieht unter `/betreiber/bibliothek` auch Wartendes, entscheidet und entfernt.
+ */
+async function handlePublicLibrary(request: Request, url: URL, env: Env, cors: Record<string, string>): Promise<Response> {
+  const noStore = { ...cors, 'Cache-Control': 'no-store' };
+  if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
+  const library = publicLibraryStub(env);
+  const limiter = attemptStub(env, request.headers.get('CF-Connecting-IP') ?? 'unbekannt');
+  const send = async (id: string) => {
+    const object = await env.PACKAGES.get(publicFile(id));
+    return object ? new Response(object.body, { status: 200, headers: { ...noStore, 'Content-Type': 'application/octet-stream', 'Content-Length': String(object.size) } }) : json({ error: 'missing' }, 404, noStore);
+  };
+
+  const operator = /^\/betreiber\/bibliothek(?:\/([0-9a-f]{16})(\/datei)?)?$/.exec(url.pathname);
+  if (url.pathname.startsWith('/betreiber/')) {
+    if (!env.OPERATOR_KEY) return json({ error: 'aus' }, 404, cors);
+    if (await limiter.blocked()) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(ATTEMPT_WINDOW_MS / 1000) });
+    if (!(await isOperator(request, env.OPERATOR_KEY))) {
+      await limiter.miss();
+      return json({ error: 'nicht erlaubt' }, 401, noStore);
+    }
+    if (!operator) return json({ error: 'missing' }, 404, noStore);
+    const id = operator[1];
+    if (!id) return request.method === 'GET' ? json({ packs: JSON.parse(await library.operatorList()) as unknown }, 200, noStore) : json({ error: 'method' }, 405, cors);
+    if (operator[2]) return request.method === 'GET' ? send(id) : json({ error: 'method' }, 405, cors);
+    if (request.method !== 'POST') return json({ error: 'method' }, 405, cors);
+    const body = await readJson(request, 2048);
+    if (!body) return json({ error: 'body' }, 400, noStore);
+    const result = JSON.parse(body.remove === true ? await library.remove(id, null) : await library.decide(id, body.approve === true, typeof body.reason === 'string' ? body.reason : '')) as { error?: string };
+    console.log(JSON.stringify({ betreiber: 'bibliothek', ziel: id, entfernt: body.remove === true, freigabe: body.approve === true, am: new Date().toISOString(), ok: !result.error }));
+    return json(result, result.error ? 409 : 200, noStore);
+  }
+
+  const file = /^\/bibliothek\/([0-9a-f]{16})\/datei$/.exec(url.pathname);
+  if (file) {
+    const id = file[1]!;
+    if (request.method === 'GET') return (await library.isPublic(id)) ? send(id) : json({ error: 'missing' }, 404, noStore);
+    if (request.method !== 'PUT') return json({ error: 'method' }, 405, cors);
+    const token = /^Bearer (\S{8,128})$/.exec(request.headers.get('Authorization') ?? '')?.[1];
+    if (!token) return json({ error: 'token' }, 401, noStore);
+    const owner = await sha256Hex(token);
+    const length = Number(request.headers.get('Content-Length'));
+    if (!Number.isInteger(length) || length < 22 || length > PUBLIC_PACK_MAX_BYTES || !request.body) return json({ error: 'size' }, 413, noStore);
+    if (!(await library.mayUpload(id, owner))) {
+      await limiter.miss();
+      return json({ error: 'Zu dieser Einreichung kannst du nichts hochladen.' }, 403, noStore);
+    }
+    await env.PACKAGES.put(publicFile(id), request.body, { httpMetadata: { contentType: 'application/octet-stream' } });
+    // Nur ZIP-Dateien (ein `.apkg` ist eine) und genau die angekündigte Größe.
+    const head = await env.PACKAGES.get(publicFile(id), { range: { offset: 0, length: 4 } });
+    const magic = head ? new Uint8Array(await head.arrayBuffer()) : new Uint8Array();
+    const stored = await env.PACKAGES.head(publicFile(id));
+    if (magic[0] !== 0x50 || magic[1] !== 0x4b || stored?.size !== length || !(await library.uploaded(id, owner, length))) {
+      await env.PACKAGES.delete(publicFile(id));
+      return json({ error: 'Das ist keine .apkg-Datei.' }, 400, noStore);
+    }
+    return json({ ok: true }, 200, noStore);
+  }
+
+  if (url.pathname !== '/bibliothek') return json({ error: 'missing' }, 404, noStore);
+  if (request.method === 'GET') return json({ packs: JSON.parse(await library.list()) as unknown }, 200, noStore);
+  if (request.method !== 'POST') return json({ error: 'method' }, 405, cors);
+  const body = await readJson(request, 2048);
+  const token = body && typeof body.token === 'string' && body.token.length >= 8 && body.token.length <= 128 ? body.token : null;
+  if (!body || !token) return json({ error: 'body' }, 400, noStore);
+  const owner = await sha256Hex(token);
+  if (body.action === 'mine') return json({ packs: JSON.parse(await library.mine(owner)) as unknown }, 200, noStore);
+  if (body.action === 'withdraw') {
+    const result = JSON.parse(await library.remove(typeof body.id === 'string' ? body.id : '', owner)) as { error?: string };
+    return json(result, result.error ? 409 : 200, noStore);
+  }
+  if (body.action !== 'submit') return json({ error: 'action' }, 400, noStore);
+  if (await limiter.blocked()) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(ATTEMPT_WINDOW_MS / 1000) });
+  const school = parseOrgCode(typeof body.school === 'string' ? body.school : '');
+  // Einreichen dürfen nur Lehrkräfte, Leitung oder Betreiber einer aktiven Schule (dieselben Rollen wie in der Schul-Bibliothek).
+  const teacher = school ? (JSON.parse(await orgStub(env, school).aiAllowance(token)) as unknown) : null;
+  if (!school || !teacher) {
+    await limiter.miss();
+    return json({ error: 'Einreichen können nur Lehrkräfte einer bestätigten Schule.' }, 403, noStore);
+  }
+  const result = JSON.parse(await library.submit(JSON.stringify(body), owner, school)) as { id?: string; error?: string };
+  return json(result, result.error ? 409 : 201, noStore);
+}
+
 /** Legt ein verschlüsseltes Paket in R2 ab; das Schreibgeheimnis verwaltet das Durable Object der Kennung. */
 async function putPackage(request: Request, env: Env, id: string, secret: string | null, headers: Record<string, string>): Promise<Response> {
   const stub = packageStub(env, id);
@@ -741,6 +851,11 @@ export default {
         return json({ error: result.error }, 409, noStore);
       }
       return json({ id: result.id }, 201, noStore);
+    }
+
+    // Öffentliche Lernpakete-Bibliothek (#1144). Logik in `packages/online/src/public-library.ts`.
+    if (url.pathname === '/bibliothek' || url.pathname.startsWith('/bibliothek/') || url.pathname === '/betreiber/bibliothek' || url.pathname.startsWith('/betreiber/bibliothek/')) {
+      return handlePublicLibrary(request, url, env, cors);
     }
 
     const operatorDesk = /^\/betreiber\/(antraege|antrag\/([0-9a-f]{12})|org-sperre\/([^/]+))$/.exec(url.pathname);
@@ -2122,6 +2237,71 @@ export class PackageShare extends DurableObject<Env> {
   private async put(record: PackageRecord): Promise<void> {
     await this.ctx.storage.put('package', record);
     await this.ctx.storage.setAlarm(record.at + PACKAGE_TTL_MS);
+  }
+}
+
+/** Verzeichnis und Prüfwarteschlange der öffentlichen Bibliothek (#1144); ein einziges Objekt. */
+export class PublicLibrary extends DurableObject<Env> {
+  private async load(): Promise<PublicLibraryState> {
+    const state = (await this.ctx.storage.get<PublicLibraryState>('library')) ?? emptyPublicLibrary();
+    for (const gone of pruneUploads(state, Date.now())) await this.env.PACKAGES.delete(publicFile(gone.id));
+    return state;
+  }
+
+  private async save(state: PublicLibraryState): Promise<void> {
+    await this.ctx.storage.put('library', state);
+  }
+
+  async list(): Promise<string> {
+    return JSON.stringify(publicListing(await this.load()));
+  }
+
+  async operatorList(): Promise<string> {
+    return JSON.stringify(operatorPublicPacks(await this.load()));
+  }
+
+  async mine(owner: string): Promise<string> {
+    return JSON.stringify(ownPublicPacks(await this.load(), owner));
+  }
+
+  async isPublic(id: string): Promise<boolean> {
+    return publicListing(await this.load()).some((p) => p.id === id);
+  }
+
+  async submit(json: string, owner: string, school: string): Promise<string> {
+    const state = await this.load();
+    const result = submitPublicPack(state, JSON.parse(json) as Record<string, unknown>, { owner, school }, Date.now());
+    if ('id' in result) await this.save(state);
+    return JSON.stringify(result);
+  }
+
+  async mayUpload(id: string, owner: string): Promise<boolean> {
+    return mayUploadPublic(await this.load(), id, owner);
+  }
+
+  async uploaded(id: string, owner: string, size: number): Promise<boolean> {
+    const state = await this.load();
+    const done = markUploaded(state, id, owner, size, Date.now());
+    if (done) await this.save(state);
+    return done;
+  }
+
+  async decide(id: string, approve: boolean, reason: string): Promise<string> {
+    const state = await this.load();
+    const result = decidePublicPack(state, id, approve, reason, Date.now());
+    if ('ok' in result) {
+      await this.save(state);
+      if (!approve) await this.env.PACKAGES.delete(publicFile(id));
+    }
+    return JSON.stringify(result);
+  }
+
+  async remove(id: string, owner: string | null): Promise<string> {
+    const state = await this.load();
+    if (!isPublicPackId(id) || !removePublicPack(state, id, owner)) return JSON.stringify({ error: 'Dieses Paket gibt es nicht.' });
+    await this.save(state);
+    await this.env.PACKAGES.delete(publicFile(id));
+    return JSON.stringify({ ok: true });
   }
 }
 

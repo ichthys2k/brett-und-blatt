@@ -5,6 +5,7 @@ import { paths } from '../../lib/router';
 export const LEARN_HUB_TABS = [
   { id: 'heute', label: 'Heute', href: paths.learn },
   { id: 'stoffe', label: 'Stoffe', href: paths.learnHub('stoffe') },
+  { id: 'bibliothek', label: 'Bibliothek', href: paths.learnHub('bibliothek') },
   { id: 'erstellen', label: 'Erstellen', href: paths.learnHub('erstellen') },
   { id: 'spielen', label: 'Spielen', href: paths.learnHub('spielen') },
   { id: 'klasse', label: 'Klasse', href: paths.learnHub('klasse') },

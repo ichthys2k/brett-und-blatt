@@ -3746,3 +3746,16 @@
   object-fit: cover;
   border-radius: var(--kns-radius);
 }
+
+/* Bilder in der Vorschau eines öffentlichen Pakets (#1144). */
+:root[data-shell='console'] .kns-public-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(1 * var(--kns-u));
+  padding: calc(1 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-public-images img {
+  max-width: calc(20 * var(--kns-u));
+  max-height: calc(20 * var(--kns-u));
+}

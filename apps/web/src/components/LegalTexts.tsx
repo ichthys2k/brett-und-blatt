@@ -237,6 +237,11 @@ export function PrivacyText() {
         mit dem Schlüssel lesen. Wer ein Paket einstellt, kann es jederzeit zurückziehen; Kopien, die andere schon geholt haben, bleiben bei ihnen.
       </p>
       <p>
+        <strong>Öffentliche Lernpakete-Bibliothek:</strong> Lehrkräfte einer bestätigten Schule können eigene Anki-Pakete unter CC BY-SA 4.0 einreichen. Anders als sonst liegt ein solches Paket unverschlüsselt in Cloudflare R2; nach der Freigabe durch den Betreiber kann
+        jede Person es ohne Anmeldung ansehen und herunterladen. Gespeichert werden dazu Name, Fach, Klassenstufe, Thema, der gewählte Spitzname als Urheberangabe, Lernarten, Kartenzahl, Größe, Zeitpunkte, der Code der Schule (nicht öffentlich) und ein Prüfwert der
+        Geräte-Kennung, damit nur du dein Paket zurückziehen kannst. Abgelehnte und zurückgezogene Dateien werden gelöscht; Kopien, die andere schon geholt haben, bleiben bei ihnen. Meldungen zu Inhalten oder Rechten bitte an die Kontaktadresse im Impressum.
+      </p>
+      <p>
         <strong>Pakete und Lernstand in der Klasse:</strong> Die Leitung kann Anki-Pakete in die Klasse legen. Dafür speichert der Spieleserver in der EU den Namen des Pakets und den Linkschlüssel, mit dem das Paket (verschlüsselt in Cloudflare R2, EU) geöffnet wird; er gibt den
         Schlüssel nur an Mitglieder der Klasse weiter und könnte das Paket damit lesen. Legt die Leitung ein Zeitfenster fest, speichert der Server dazu den ersten und den letzten Tag; außerhalb davon gibt er das Paket nicht heraus. Schon übernommene Kopien bleiben auf den Geräten. Schaltet die Leitung „Lernstand“ ein, erscheint für jedes Mitglied zuerst ein Hinweis, und erst nach der Zustimmung (bei Kindern: der Eltern) legt das Gerät den Lernstand
         der Pakete dieser Klasse ab: die Kennungen der Karten, wie oft sie wiederholt und vergessen wurden, die Art des Lernstands, Zahl und Zeitpunkt der Antworten der letzten Tage und die Lerntage in Folge, nichts anderes aus deinem Pass (keine Partien, keine Notizen).

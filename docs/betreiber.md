@@ -35,3 +35,6 @@ Seit #322 erlaubt der echte Spieleserver nur noch die echten Seiten: `https://sp
 
 Eine weitere Webseite kommt nur durch einen Eintrag in `ALLOWED_ORIGINS` dazu, also per PR und „deploy“.
 
+## Öffentliche Lernpakete-Bibliothek (#1144)
+
+Einreichungen prüfen unter `#/betreiber` → „Öffentliche Bibliothek“ → „Einreichungen laden“ (braucht `OPERATOR_KEY`). Vor der Freigabe ansehen: keine Namen oder Fotos von Menschen, keine fremden Bilder oder Lehrbuchtexte. Abgelehnte und entfernte Dateien werden gelöscht. Meldungen kommen über die Kontaktadresse im Impressum.
