@@ -1,4 +1,5 @@
 import {
+  checkTypedAnswer,
   Rng,
   decodeLearnOption,
   learnOptionSpec,
@@ -44,8 +45,10 @@ export interface LastAnswer {
   seat: SeatId;
   question: Omit<CurrentQuestion, 'correct'>;
   correct: number;
-  /** Gewählte Antwort; `-1` = keine (Zeit abgelaufen). */
+  /** Gewählte Antwort; `-1` = keine (Zeit abgelaufen oder getippte Antwort passt zu keiner). */
   chosen: number;
+  /** Getippte Antwort (#1129). */
+  typed?: string;
   right: boolean;
   info: string;
   source?: string;
@@ -93,6 +96,8 @@ export interface KnowledgeWheelState {
   /** Kennung der Karteikarte je eigener Frage (Index = id − OWN_ID_BASE). */
   rows?: string[];
   results?: { row: string; seat: SeatId; right: boolean }[];
+  /** Antworten tippen (#1129): die Sicht zeigt die Antworten der offenen Frage nicht. */
+  typed?: boolean;
   rng: RngState;
 }
 
@@ -101,7 +106,12 @@ export type KnowledgeWheelMove =
   | { type: 'move'; to: number }
   | { type: 'pick'; category: number }
   | { type: 'vote'; category: number }
-  | { type: 'answer'; option: number };
+  | { type: 'answer'; option: number }
+  /** Antwort getippt (#1129); gleichwertige Schreibweisen zählen. */
+  | { type: 'typed'; text: string };
+
+/** Höchstlänge einer getippten Antwort (#1129). */
+export const TYPED_MAX = 40;
 
 /** Eigener Stoff braucht mindestens so viele Auswahlfragen (zwei je Kategorie). */
 export const WHEEL_LEARN_MIN = 2 * CATEGORY_COUNT;
@@ -163,6 +173,17 @@ export const options: OptionSpec[] = [
   },
   // Eigener Lernstoff (#793): Auswahlfragen; die sechs Kategorien kommen aus Kategorie oder Unterstapel.
   learnOptionSpec(['choice'], WHEEL_LEARN_MIN),
+  // Antwort tippen (#1129): Antworten bleiben bis zur Auflösung verborgen.
+  {
+    id: 'antworten',
+    label: 'Antworten',
+    description: 'Tippen: Die Antwort wird eingegeben statt aus vier Möglichkeiten gewählt; gleichwertige Schreibweisen zählen (0,75 = 3/4).',
+    default: 'waehlen',
+    choices: [
+      { value: 'waehlen', label: 'Wählen (A–D)' },
+      { value: 'tippen', label: 'Tippen' },
+    ],
+  },
 ];
 
 /** Eigene Fragen bekommen Nummern ab hier, damit sie sich nie mit dem Katalog überschneiden. */
@@ -196,6 +217,7 @@ export function wheelPoolFromLearn(items: readonly ChoiceItem[], name: string): 
       info: item.info ?? '',
       ...(item.source ? { source: item.source } : {}),
       ...(item.image ? { image: item.image } : {}),
+      ...(item.strict ? { strict: true } : {}),
     });
   });
   const covered = new Set(questions.map((q) => q.category));
@@ -252,6 +274,7 @@ export function setup(seats: number, opts: Options, seed: string): KnowledgeWhee
     last: null,
     winners: null,
     endReason: null,
+    ...(opts.antworten === 'tippen' ? { typed: true } : {}),
     rng: Rng.fromSeed(seed, 'wissensrad').state,
   };
 }
@@ -286,7 +309,8 @@ export function legalMoves(state: KnowledgeWheelState, actor: Actor): KnowledgeW
     case 'vote':
       return ALL_CATEGORIES.map((category) => ({ type: 'vote', category }));
     case 'question':
-      return [0, 1, 2, 3].map((option) => ({ type: 'answer', option }));
+      // Getippt (#1129): ein Beispielzug, erlaubt ist jeder kurze Text; die Antworten selbst stehen nicht in den Zügen.
+      return state.typed ? [{ type: 'typed', text: '?' }] : [0, 1, 2, 3].map((option) => ({ type: 'answer', option }));
     default:
       return [];
   }
@@ -305,7 +329,9 @@ export function isLegal(state: KnowledgeWheelState, actor: Actor, move: Knowledg
     case 'vote':
       return state.phase === 'vote' && Number.isInteger(move.category) && move.category >= 0 && move.category < CATEGORY_COUNT;
     case 'answer':
-      return state.phase === 'question' && Number.isInteger(move.option) && move.option >= -1 && move.option < 4;
+      return state.phase === 'question' && Number.isInteger(move.option) && move.option >= -1 && (state.typed ? move.option === -1 : move.option < 4);
+    case 'typed':
+      return state.phase === 'question' && !!state.typed && typeof move.text === 'string' && move.text.trim().length > 0 && move.text.length <= TYPED_MAX;
     default:
       return false;
   }
@@ -480,10 +506,18 @@ export function applyMove(state: KnowledgeWheelState, actor: Actor, move: Knowle
       }
       break;
     }
-    case 'answer': {
+    case 'answer':
+    case 'typed': {
       const question = state.question!;
-      const right = move.option === question.correct;
       const raw = rawQuestion(state, question.id);
+      // Getippt (#1129): richtig, wenn gleichwertig zur Lösung; sonst die gleichwertige falsche Antwort oder keine.
+      const option =
+        move.type === 'answer'
+          ? move.option
+          : checkTypedAnswer(move.text, question.options[question.correct] ?? '', raw?.strict)
+            ? question.correct
+            : question.options.findIndex((o, i) => i !== question.correct && checkTypedAnswer(move.text, o));
+      const right = option === question.correct;
       const stats = state.stats.map((s, i) =>
         i === seat
           ? {
@@ -500,7 +534,8 @@ export function applyMove(state: KnowledgeWheelState, actor: Actor, move: Knowle
         seat,
         question: shown,
         correct,
-        chosen: move.option,
+        chosen: option,
+        ...(move.type === 'typed' ? { typed: move.text.trim() } : {}),
         right,
         info: raw?.info ?? '',
         ...(raw?.source ? { source: raw.source } : {}),
@@ -532,7 +567,7 @@ export function playerView(full: KnowledgeWheelState, _viewer: SeatId | 'spectat
   return {
     ...state,
     rng: NO_RNG,
-    question: state.question ? { ...state.question, correct: -1 } : null,
+    question: state.question ? { ...state.question, correct: -1, ...(state.typed ? { options: state.question.options.map(() => '') } : {}) } : null,
   };
 }
 

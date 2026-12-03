@@ -873,6 +873,34 @@ export function sprintCatalogToText(catalog: SprintCatalogData): string {
   return writeContentPack({ notetype: 'Einfach', deck, meta: { katalog: Object.keys(head).length ? head : undefined, pakete: packs }, rows, html: [true, true] });
 }
 
+// Mathe (#1131, #1132): Lernstoff ohne eigenes Spielformat – Aufgabenvorlagen, Merkkästen, Quizfragen, Begriffe, Paare –, je Datei ein
+// Notiztyp, Unterstapel je Thema über die Stapel-Spalte. Gelesen wird über die Lernschicht; hier nur Lesen und Schreiben der Datei.
+
+export interface LearnPackData {
+  notetype: string;
+  deck: string;
+  meta: Record<string, unknown>;
+  /** Felder als HTML, wie sie in der Datei stehen. */
+  rows: ContentRow[];
+}
+
+export function learnPackFromText(source: string, where = 'Lernstoff'): LearnPackData {
+  const pack = readContentPack(source, where);
+  const deckName = new Map(pack.decks.map((d) => [d.id, d.name]));
+  return {
+    notetype: pack.notetype.name,
+    deck: pack.deck,
+    meta: pack.meta,
+    rows: pack.notes.map((n) => ({ guid: n.guid, ...(deckName.get(n.did) !== pack.deck ? { deck: deckName.get(n.did)! } : {}), fields: n.fields, ...(n.tags.length ? { tags: n.tags } : {}) })),
+  };
+}
+
+export function learnPackToText(data: LearnPackData): string {
+  const nt = notetypeByName(data.notetype);
+  if (!nt) throw new ContentPackError(`unbekannter Notiztyp „${data.notetype}“`);
+  return writeContentPack({ notetype: data.notetype, deck: data.deck, meta: data.meta, rows: data.rows, html: nt.flds.map(() => true) });
+}
+
 // ---------------------------------------------------------------- Verzeichnis
 
 /** Alle Inhaltsdateien mit Leser und Schreiber (Pfad unter `content/`, ohne `.txt`). Für Tests, Build und den Hub. */
@@ -889,6 +917,7 @@ export const CONTENT_FORMATS = {
   'wortspiele/wer-bin-ich': { read: whoCatalogFromText, write: whoCatalogToText },
   'wortspiele/kategorien': { read: sprintCatalogFromText, write: sprintCatalogToText },
   'klostergarten/pflanzen': { read: gardenCatalogFromText, write: gardenCatalogToText },
+  mathe: { read: learnPackFromText, write: learnPackToText },
 } as const satisfies Record<string, { read: (text: string, where?: string) => unknown; write: (data: never) => string }>;
 
 /** Das Format einer Datei unter `content/` (z. B. `paare/tiere` → Paare). */
