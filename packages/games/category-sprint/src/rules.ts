@@ -3,9 +3,11 @@ import {
   abstainBallot,
   castBallot,
   cleanEntry,
+  decodeLearnOption,
   findWord,
   initialLetter,
   isValidBallot,
+  learnOptionSpec,
   normalizeWord,
   openVote,
   voteComplete,
@@ -13,6 +15,7 @@ import {
   voteWinner,
   type Actor,
   type GameEvent,
+  type LearnItem,
   type MoveResult,
   type Options,
   type OptionSpec,
@@ -22,6 +25,10 @@ import {
   type VoteBox,
 } from '@brett-und-blatt/engine';
 import { categoryById, categoryKeys, sprintCatalog, type SprintCategory } from './catalog';
+
+export const SPRINT_LEARN_MIN = 3;
+export const SPRINT_LEARN_KINDS = ['term', 'pair'] as const;
+export const SPRINT_OWN_BONUS = 5;
 
 export type SprintPhase = 'write' | 'review' | 'done';
 export type StopRule = 'first' | 'all';
@@ -41,6 +48,8 @@ export interface ScoredAnswer {
   points: number;
   /** Jemand anderes hat dasselbe Wort. */
   shared: boolean;
+  /** Treffer aus dem eigenen Lernstoff (+5 Bonus). */
+  ownBonus?: boolean;
 }
 
 export interface RoundSummary {
@@ -78,6 +87,11 @@ export interface SprintState {
   vote: VoteBox | null;
   scores: number[];
   lastRound: RoundSummary | null;
+  /** Eigener Lernstoff (#1138): Name, geheime Wortlisten je Kategorie, Karteikarten-Zuordnung und Lernstand. */
+  own?: string;
+  ownWords?: Record<string, string[]>;
+  ownRows?: Record<string, Record<string, string>>;
+  learned?: { row: string; seat: SeatId; sure: boolean }[];
 }
 
 export type SprintMove =
@@ -156,6 +170,7 @@ export const options: OptionSpec[] = [
       { value: 'trust', label: 'Alles mit dem richtigen Buchstaben' },
     ],
   },
+  learnOptionSpec(SPRINT_LEARN_KINDS, SPRINT_LEARN_MIN),
 ];
 
 export const timePresets: TimePresets = {
@@ -163,6 +178,49 @@ export const timePresets: TimePresets = {
   normal: { kind: 'perMove', moveMs: 60_000, bankMs: 60_000 },
   fast: { kind: 'perMove', moveMs: 30_000, bankMs: 30_000 },
 };
+
+interface OwnCategory {
+  id: string;
+  name: string;
+  words: string[];
+  rows: Record<string, string>;
+}
+
+/** Bildet Kategorien aus eigenem Lernstoff (nach Kategorie/Unterstapel, sonst Stapelname). */
+export function sprintCategoriesFromLearn(items: readonly LearnItem[], fallbackName: string): OwnCategory[] {
+  const byName = new Map<string, { words: string[]; seen: Set<string>; rows: Record<string, string> }>();
+  for (const item of items) {
+    const rawWords =
+      item.kind === 'term'
+        ? [item.term, ...(item.aliases ?? [])]
+        : item.kind === 'pair'
+          ? [item.b]
+          : [];
+    const catName = item.category?.trim() || fallbackName;
+    for (const raw of rawWords) {
+      const cleaned = cleanEntry(raw);
+      const key = normalizeWord(cleaned);
+      if (!cleaned || !key || !initialLetter(cleaned)) continue;
+      let bucket = byName.get(catName);
+      if (!bucket) {
+        bucket = { words: [], seen: new Set(), rows: {} };
+        byName.set(catName, bucket);
+      }
+      if (!bucket.seen.has(key)) {
+        bucket.seen.add(key);
+        bucket.words.push(cleaned);
+        bucket.rows[key] = item.id;
+      }
+    }
+  }
+  const out: OwnCategory[] = [];
+  let idx = 0;
+  for (const [name, bucket] of byName) {
+    if (bucket.words.length === 0) continue;
+    out.push({ id: `lern:${idx++}`, name, words: bucket.words, rows: bucket.rows });
+  }
+  return out;
+}
 
 function pickCategories(pack: string, count: number, rng: Rng): SprintCategory[] {
   const all = sprintCatalog().categories;
@@ -176,20 +234,52 @@ export function setup(seats: number, opts: Options, seed: string): SprintState {
   const rng = Rng.fromSeed(seed, 'kategorien-sprint');
   const count = Math.min(6, Math.max(3, Number(opts.count) || 5));
   const totalRounds = [3, 5, 8].includes(Number(opts.rounds)) ? Number(opts.rounds) : 5;
-  const categories = pickCategories(opts.pack ?? 'classic', count, rng);
   const pool = opts.letters === 'all' ? ALL_LETTERS : EASY_LETTERS;
-  const letters = rng.shuffle([...pool]).slice(0, totalRounds);
+
+  const decoded = decodeLearnOption(opts.lern, SPRINT_LEARN_MIN);
+  const ownAll =
+    decoded && (SPRINT_LEARN_KINDS as readonly string[]).includes(decoded.kind)
+      ? sprintCategoriesFromLearn(decoded.items, decoded.name)
+      : [];
+  const ownSelected = ownAll.length > 0 ? rng.shuffle(ownAll).slice(0, count) : null;
+
+  let categoryIds: string[];
+  let categoryNames: string[];
+  let letters: string[];
+  let ownWords: Record<string, string[]> | undefined;
+  let ownRows: Record<string, Record<string, string>> | undefined;
+
+  if (ownSelected) {
+    categoryIds = ownSelected.map((c) => c.id);
+    categoryNames = ownSelected.map((c) => c.name);
+    ownWords = Object.fromEntries(ownSelected.map((c) => [c.id, c.words]));
+    ownRows = Object.fromEntries(ownSelected.map((c) => [c.id, c.rows]));
+    // Bevorzugt Anfangsbuchstaben wählen, die im Lernstoff wirklich vorkommen
+    const ownInitials = Array.from(
+      new Set(
+        ownSelected.flatMap((c) => c.words.map((w) => initialLetter(w)).filter((l) => l && /^[A-ZÄÖÜ]$/.test(l))),
+      ),
+    );
+    const fillerLetters = pool.filter((l) => !ownInitials.includes(l));
+    letters = [...rng.shuffle(ownInitials), ...rng.shuffle(fillerLetters)].slice(0, totalRounds);
+  } else {
+    const categories = pickCategories(opts.pack ?? 'classic', count, rng);
+    categoryIds = categories.map((c) => c.id);
+    categoryNames = categories.map((c) => c.name);
+    letters = rng.shuffle([...pool]).slice(0, totalRounds);
+  }
+
   return {
     seats,
-    categoryIds: categories.map((c) => c.id),
-    categoryNames: categories.map((c) => c.name),
+    categoryIds,
+    categoryNames,
     letters,
     round: 0,
     totalRounds,
     phase: 'write',
     stopRule: opts.stop === 'all' ? 'all' : 'first',
     checkRule: opts.check === 'list' || opts.check === 'trust' ? opts.check : 'vote',
-    answers: emptySheets(seats, categories.length),
+    answers: emptySheets(seats, categoryIds.length),
     filled: Array.from({ length: seats }, () => 0),
     finished: Array.from({ length: seats }, () => false),
     stoppedBy: null,
@@ -198,7 +288,15 @@ export function setup(seats: number, opts: Options, seed: string): SprintState {
     vote: null,
     scores: Array.from({ length: seats }, () => 0),
     lastRound: null,
+    ...(ownSelected && decoded && ownWords && ownRows
+      ? { own: decoded.name, ownWords, ownRows, learned: [] }
+      : {}),
   };
+}
+
+/** Für den Karteikasten (#1138): jedes gefundene Stoffwort dieses Platzes als sicher gemeldet. */
+export function learningReport(state: SprintState, seat: SeatId): { row: string; sure: boolean }[] {
+  return (state.learned ?? []).filter((l) => l.seat === seat).map((l) => ({ row: l.row, sure: l.sure }));
 }
 
 function emptySheets(seats: number, count: number): string[][] {
@@ -264,10 +362,20 @@ export function legalMoves(state: SprintState, actor: Actor): SprintMove[] {
 }
 
 /** Einstufung beim Aufdecken – unabhängig von der Abstimmung. */
-export function classify(text: string, categoryId: string, letter: string, rule: CheckRule): AnswerStatus {
+export function classify(
+  text: string,
+  categoryId: string,
+  letter: string,
+  rule: CheckRule,
+  ownWords?: readonly string[],
+): AnswerStatus {
   if (text === '') return 'empty';
   if (initialLetter(text) !== letter) return 'wrongLetter';
-  const known = categoryKeys(categoryId).has(normalizeWord(text)) || findWord(text, categoryById(categoryId)?.words ?? []) !== null;
+  const ownKnown = ownWords ? findWord(text, ownWords) !== null : false;
+  const known =
+    ownKnown ||
+    categoryKeys(categoryId).has(normalizeWord(text)) ||
+    findWord(text, categoryById(categoryId)?.words ?? []) !== null;
   if (known) return 'known';
   if (rule === 'trust') return 'trusted';
   if (rule === 'list') return 'unknown';
@@ -279,8 +387,8 @@ function isValid(status: AnswerStatus): boolean {
 }
 
 /** Schlüssel, unter dem gleiche Antworten zusammenfallen: das Listenwort oder die normalisierte Eingabe. */
-function answerKey(text: string, categoryId: string): string {
-  const match = findWord(text, categoryById(categoryId)?.words ?? []);
+function answerKey(text: string, categoryId: string, ownWords?: readonly string[]): string {
+  const match = ownWords ? findWord(text, ownWords) : findWord(text, categoryById(categoryId)?.words ?? []);
   return normalizeWord(match ?? text);
 }
 
@@ -288,7 +396,12 @@ function startReview(state: SprintState, events: GameEvent[]): SprintState {
   const letter = currentLetter(state);
   // Allein gibt es niemanden, der abstimmt: Dann zählt nur, was in der Liste steht.
   const rule: CheckRule = state.seats === 1 && state.checkRule === 'vote' ? 'list' : state.checkRule;
-  const status = state.answers.map((sheet) => sheet.map((text, c) => classify(text, state.categoryIds[c]!, letter, rule)));
+  const status = state.answers.map((sheet) =>
+    sheet.map((text, c) => {
+      const id = state.categoryIds[c]!;
+      return classify(text, id, letter, rule, state.ownWords?.[id]);
+    }),
+  );
   const disputed: ReviewEntry[] = [];
   status.forEach((sheet, seat) => sheet.forEach((s, category) => s === 'disputed' && disputed.push({ seat, category })));
   const voters = Array.from({ length: state.seats }, (_, seat) => seat);
@@ -313,29 +426,46 @@ function finishReview(state: SprintState, events: GameEvent[]): SprintState {
   const answers: ScoredAnswer[][] = state.answers.map((sheet, seat) =>
     sheet.map((text, c) => ({ text, status: status[seat]![c]!, points: 0, shared: false })),
   );
+  const newLearned: { row: string; seat: SeatId; sure: boolean }[] = [];
+
   state.categoryIds.forEach((id, c) => {
-    const valid = answers.map((sheet) => sheet[c]!).filter((a) => isValid(a.status));
+    const ownList = state.ownWords?.[id];
+    const rowMap = state.ownRows?.[id];
+    const valid = answers.map((sheet, seat) => ({ seat, entry: sheet[c]! })).filter((x) => isValid(x.entry.status));
     const counts = new Map<string, number>();
-    for (const a of valid) counts.set(answerKey(a.text, id), (counts.get(answerKey(a.text, id)) ?? 0) + 1);
-    for (const a of valid) {
-      const n = counts.get(answerKey(a.text, id)) ?? 1;
-      a.shared = n > 1;
-      a.points = valid.length === 1 ? 20 : n > 1 ? 5 : 10;
+    for (const { entry } of valid) {
+      const key = answerKey(entry.text, id, ownList);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    for (const { seat, entry } of valid) {
+      const key = answerKey(entry.text, id, ownList);
+      const n = counts.get(key) ?? 1;
+      entry.shared = n > 1;
+      const base = valid.length === 1 ? 20 : n > 1 ? 5 : 10;
+      const isOwnHit = Boolean(ownList && findWord(entry.text, ownList) !== null);
+      if (isOwnHit) {
+        entry.ownBonus = true;
+        const row = rowMap?.[key];
+        if (row) newLearned.push({ row, seat, sure: true });
+      }
+      entry.points = base + (isOwnHit ? SPRINT_OWN_BONUS : 0);
     }
   });
   const points = answers.map((sheet) => sheet.reduce((sum, a) => sum + a.points, 0));
   const scores = state.scores.map((s, seat) => s + points[seat]!);
   const lastRound: RoundSummary = { round: state.round + 1, letter: currentLetter(state), answers, points };
+  const learned = state.learned ? { learned: [...state.learned, ...newLearned] } : {};
   events.push({ type: 'roundScored', points });
 
   const next = state.round + 1;
   if (next >= state.totalRounds) {
     events.push({ type: 'gameOver' });
-    return { ...state, phase: 'done', scores, lastRound, vote, status };
+    return { ...state, ...learned, phase: 'done', scores, lastRound, vote, status };
   }
   events.push({ type: 'newLetter', letter: state.letters[next] });
   return {
     ...state,
+    ...learned,
     round: next,
     phase: 'write',
     answers: emptySheets(state.seats, state.categoryIds.length),
@@ -390,8 +520,9 @@ export function result(state: SprintState): Result | null {
 
 export function playerView(state: SprintState, viewer: SeatId | 'spectator'): SprintState {
   const writing = state.phase === 'write';
+  const { ownWords: _w, ownRows: _r, ...publicState } = state;
   return {
-    ...state,
+    ...publicState,
     letters: state.letters.slice(0, state.round + 1),
     answers: writing ? state.answers.map((sheet, seat) => (seat === viewer ? sheet : sheet.map(() => ''))) : state.answers,
     vote: state.vote ? voteView(state.vote, viewer) : null,
