@@ -156,6 +156,8 @@ function Board({ view, legalMoves, hint, onMove, seatNames }: BoardProps<FactorG
 }
 
 export const gameUi: GameUi<FactorGridState, FactorGridMove> = {
+  // Lernstand der Aufgabenart (#1131): gewonnen = Gut, sonst Schwer; wirkt, sobald das Paket „Mathe – Aufgabenarten“ in der eigenen Sammlung ist.
+  learning: { report: (view, seat) => (view.phase === 'done' ? [{ row: 'guid:bub:mathe:art-teiler', sure: view.winner === seat || view.winner === 'draw' }] : []) },
   Board,
   SeatSymbol: FactorSymbol,
   seatLabel: (seat) => `Platz ${seat + 1}`,

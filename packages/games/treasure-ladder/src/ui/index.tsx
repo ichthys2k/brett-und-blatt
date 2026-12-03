@@ -4,7 +4,7 @@ import { groupLearningReport, laneIndexOf, type LadderGroupView } from '../group
 import { isGroup, type LadderView } from '../module';
 import type { CSSProperties } from 'react';
 import { askConfirm, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
-import { LearnPicker } from '@brett-und-blatt/ui';
+import { LearnPicker, TypedAnswer } from '@brett-und-blatt/ui';
 import {
   LIFELINE_NAMES,
   LIFELINE_ORDER,
@@ -131,6 +131,9 @@ function SoloBoard({ view, legalMoves, onMove }: BoardProps<LadderState, LadderM
           </div>
         )}
 
+        {view.typed && !revealed ? (
+          <TypedAnswer disabled={!canMove({ type: 'typed', text: '?' })} onSubmit={(text) => onMove({ type: 'typed', text })} />
+        ) : (
         <div className="sl-options" role="group" aria-label="Antworten">
           {q.options.map((text, index) => {
             const removed = view.removed.includes(index);
@@ -156,6 +159,7 @@ function SoloBoard({ view, legalMoves, onMove }: BoardProps<LadderState, LadderM
             );
           })}
         </div>
+        )}
 
         {(view.audience || view.advice) && (
           <div className="sl-help">
@@ -181,6 +185,7 @@ function SoloBoard({ view, legalMoves, onMove }: BoardProps<LadderState, LadderM
                   ? 'Richtig! ✅'
                   : `Leider falsch ❌ – richtig ist ${OPTION_LETTERS[q.correct]}.`}
             </h3>
+            {view.typedText && <p className="sl-info">Deine Antwort: „{view.typedText}“</p>}
             {q.info && <p className="sl-info">{q.info}</p>}
             <div className="sl-reveal-actions">
               {q.link ? (

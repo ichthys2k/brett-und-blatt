@@ -1,4 +1,4 @@
-import { applyGameResults, compactLearnBook, emptyLearnBook, learnBookToStored, sanitizeLearnBook, type AnkiCollection, type GameResult, type LearnBook } from '@brett-und-blatt/engine';
+import { addTraps, applyGameResults, compactLearnBook, emptyLearnBook, learnBookToStored, sanitizeLearnBook, type AnkiCollection, type GameResult, type LearnBook, type TrapTally } from '@brett-und-blatt/engine';
 import { loadCollection } from './library';
 import { passSyncSoon } from './playerPass';
 
@@ -36,9 +36,27 @@ export function saveLearnBook(book: LearnBook, col?: AnkiCollection): void {
   passSyncSoon();
 }
 
+/** Typische Fehler aus Lernspielen (#1128), nur auf diesem Gerät. */
+export const TRAPS_KEY = 'brett-und-blatt:fehler';
+
+export function loadTraps(): TrapTally {
+  try {
+    return addTraps(JSON.parse(window.localStorage.getItem(TRAPS_KEY) ?? 'null'), []);
+  } catch {
+    return {};
+  }
+}
+
 /** Trägt das Ergebnis einer Partie als Wiederholungen ein (Lernen beim Spielen, #223). Liefert, wie viele Karten gezählt wurden. */
 export function recordGameLearning(results: readonly GameResult[], now = Date.now()): number {
   if (results.length === 0) return 0;
+  if (results.some((r) => r.trap)) {
+    try {
+      window.localStorage.setItem(TRAPS_KEY, JSON.stringify(addTraps(loadTraps(), results)));
+    } catch {
+      // ohne Speicher keine Fehlerzählung
+    }
+  }
   const col = loadCollection();
   const { book, applied } = applyGameResults(col, loadLearnBook(), results, now);
   if (applied > 0) saveLearnBook(book, col);

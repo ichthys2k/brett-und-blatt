@@ -1,5 +1,5 @@
 import { Rng, type CardId, type SeatId } from '@brett-und-blatt/engine';
-import { ChatText, PlayingCard, SEAT_RING_POKER_MIN_WIDTH, SEAT_RING_WIDE_MAX_SEATS, SeatRing, seatRingFits, seatRingPosition, useElementSize, type BoardProps, type DeckStyle, type GameUi, type SoundName } from '@brett-und-blatt/ui';
+import { ChatText, PlayingCard, SEAT_RING_POKER_CROWDED_MIN_WIDTH, SEAT_RING_POKER_MIN_WIDTH, SEAT_RING_WIDE_MAX_SEATS, SeatRing, seatRingFits, seatRingPosition, useElementSize, type BoardProps, type DeckStyle, type GameUi, type SoundName } from '@brett-und-blatt/ui';
 import { handStrength } from '../bots';
 import { useEffect, useState, type ReactNode } from 'react';
 import { bestFive, describeValue } from '../eval';
@@ -73,7 +73,11 @@ function ClassicBoard({
   chatter,
 }: BoardProps<PokerView, PokerMove>) {
   const [rootRef, rootSize] = useElementSize<HTMLDivElement>();
-  const ring = seatRingFits(view.seats.length, rootSize.width, rootSize.height, { minSeats: 2, maxSeats: SEAT_RING_WIDE_MAX_SEATS, minWidth: SEAT_RING_POKER_MIN_WIDTH });
+  const ring = seatRingFits(view.seats.length, rootSize.width, rootSize.height, {
+    minSeats: 2,
+    maxSeats: SEAT_RING_WIDE_MAX_SEATS,
+    minWidth: view.seats.length > 6 ? SEAT_RING_POKER_CROWDED_MIN_WIDTH : SEAT_RING_POKER_MIN_WIDTH,
+  });
   const isHotseatMulti = humanSeats !== undefined && humanSeats.length > 1;
   const heroSeat: SeatId = typeof viewer === 'number' ? viewer : (activeSeat ?? 0);
   const mySeatObj = typeof viewer === 'number' ? view.seats[viewer] : undefined;
