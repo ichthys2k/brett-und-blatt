@@ -1,10 +1,44 @@
-import { decodeLearnOption, hashSeed, learnOptionSpec, loadCatalog, makeRoundGame, type Options, type PollItem, type PrepareContext, type Rng, type RoundMove, type RoundState } from '@brett-und-blatt/engine';
+import {
+  decodeLearnOption,
+  hashSeed,
+  learnOptionSpec,
+  loadCatalog,
+  makeRoundGame,
+  type PollItem,
+  type PrepareContext,
+  type Rng,
+  type RoundMove,
+  type RoundState,
+} from '@brett-und-blatt/engine';
 import { meta } from './meta';
+
+export const MAJORITY_LEARN_MIN = 5;
 
 export interface MajorityQuestion {
   id: string;
   text: string;
   options: string[];
+}
+
+/** Wandelt eigene Umfragen (Lernart `poll`) in Mehrheitsfragen um (2–6 eindeutige Antworten). */
+export function majorityQuestionsFromLearn(items: readonly PollItem[]): MajorityQuestion[] {
+  const out: MajorityQuestion[] = [];
+  for (const item of items) {
+    const text = item.question.trim();
+    const seen = new Set<string>();
+    const opts: string[] = [];
+    for (const raw of item.answers) {
+      const a = raw.trim();
+      const key = a.toLowerCase();
+      if (!a || seen.has(key)) continue;
+      seen.add(key);
+      opts.push(a);
+      if (opts.length >= 6) break;
+    }
+    if (!text || opts.length < 2) continue;
+    out.push({ id: item.id, text, options: opts });
+  }
+  return out;
 }
 
 interface Pack {
@@ -79,16 +113,6 @@ export function frequencyCsv(question: MajorityQuestion, answers: readonly (numb
   return `${lines.join('\r\n')}\r\n`;
 }
 
-/** Eigene Umfragen (Lernart Umfrage, #1133): je Frage zwei bis acht Antworten. */
-function ownQuestions(options: Options): MajorityQuestion[] | null {
-  const decoded = decodeLearnOption(options.lern, 1);
-  if (!decoded || decoded.kind !== 'poll') return null;
-  const questions = (decoded.items as PollItem[])
-    .map((p) => ({ id: p.id, text: p.question, options: [...new Set(p.answers)].slice(0, 8) }))
-    .filter((q) => q.options.length >= 2);
-  return questions.length ? questions : null;
-}
-
 /** Bots haben zu jeder Frage dieselbe Vorliebe, damit auch unter ihnen Mehrheiten entstehen. */
 function favourite(q: MajorityQuestion): number {
   return hashSeed(q.id)[0] % q.options.length;
@@ -111,12 +135,14 @@ export const gameModule = makeRoundGame<MajorityQuestion, number>({
       ],
       default: 'all',
     },
-    // Eigene Umfragen der Lehrkraft (#1133), z. B. für das Thema „Daten und Häufigkeit“.
-    learnOptionSpec(['poll'], 1),
+    learnOptionSpec(['poll'], MAJORITY_LEARN_MIN),
   ],
   pickQuestions(options, count, rng: Rng) {
-    const own = ownQuestions(options);
-    if (own) return own.slice(0, count);
+    const decoded = decodeLearnOption(options.lern, MAJORITY_LEARN_MIN);
+    if (decoded?.kind === 'poll') {
+      const own = majorityQuestionsFromLearn(decoded.items as PollItem[]);
+      if (own.length >= MAJORITY_LEARN_MIN) return rng.shuffle(own).slice(0, count);
+    }
     if (!catalog) throw new Error('Mehrheitsfrage: Katalog nicht geladen');
     const pool = catalog.filter((p) => options.pack === undefined || options.pack === 'all' || p.id === options.pack).flatMap((p) => p.questions);
     return rng.shuffle(pool).slice(0, count);

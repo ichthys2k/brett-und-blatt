@@ -6,6 +6,7 @@ import {
   applyMove,
   currentPlayers,
   eventView,
+  learnOption,
   legalMoves,
   playerView,
   result,
@@ -73,6 +74,7 @@ const options: OptionSpec[] = [
     ],
     default: 'village',
   },
+  learnOption,
 ];
 
 export const gameModule: GameModule<WoodState, WoodMove> = {
