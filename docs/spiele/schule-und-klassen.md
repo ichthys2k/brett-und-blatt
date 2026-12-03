@@ -52,7 +52,7 @@ Schule ── „Lösen“ ──► Worker: entfernt beides; die Klasse bleibt 
 
 ## 6. Mitleitung mit Klassenausweisen
 
-**Stand: Entwurf (3.12.2026, #743, Paket #1140) – wartet auf Freigabe durch Cornelius, vorher wird nichts umgesetzt.**
+**Stand: Entwurf (3.12.2026, #743, Paket #1140) – drei offene Fragen entschieden (6.9), wartet auf Freigabe durch Cornelius, vorher wird nichts umgesetzt.**
 
 ### 6.1 Ausgangslage
 
@@ -112,11 +112,13 @@ Mitleitungen mit `viaSchool` werden **bei jedem Lesen und Schreiben des Blocks**
 - Hinweis in der Oberfläche bei „Leitung ernennen“ (Schule: „Nur Lehrkräfte dieser Schule.“; Mitleitung bekommt Zugriff auf die Anmeldedaten der Kinder).
 - Nicht ins offene Protokoll (`docs/protokoll.md`), nur eingetragene Origins; neue Aktionen im Klassen-Worker (`passes`, `setPasses`).
 
-### 6.9 Offene Fragen an Cornelius (Freigabe des Entwurfs)
+### 6.9 Entscheidungen (Cornelius, 3.12.2026)
 
-1. **Mitleitung nach Verlust der Lehrkraft-Rolle (6.7):** Zugriff auf Ausweise ruht (Entwurf) – oder Leitung ganz entziehen?
-2. **Höchstens 6 Empfänger** (Klassenleitung plus fünf) – genug?
-3. **Klasse ohne Schule:** Ausweise-Teilen für jede ernannte Leitung wie hier beschrieben, oder nur für Klassen mit Schule?
+1. **Rollenverlust:** Der Zugriff auf die Ausweise ruht (6.7); die übrigen Leitungsrechte bleiben, bis die Klassenleitung sie entzieht.
+2. **Empfänger:** höchstens 6 (Klassenleitung plus fünf).
+3. **Klasse ohne Schule:** Ausweise teilen gilt für jede ernannte Leitung.
+
+Die Umsetzung beginnt erst, wenn Cornelius den Entwurf insgesamt freigibt.
 
 ## 7. Schul-QR-Code für Klassengeräte
 
