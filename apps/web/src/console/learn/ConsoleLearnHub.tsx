@@ -17,6 +17,10 @@ import {
   type LearnKind,
   type LearnMapping,
   type LearnMappings,
+  templateExample,
+  errorRuleLabel,
+  templateProblem,
+  Rng,
 } from '@brett-und-blatt/engine';
 import {
   KnsActionRow,
@@ -44,7 +48,8 @@ import { exportApkg } from '../../lib/ankiPackage';
 import { downloadFile } from '../../lib/download';
 import { deckEntries, fitText, gameFit, kindBadges, type DeckEntry } from '../../lib/learnHub';
 import { loadOfficialPack, loadSources, officialPackIndex, type OfficialPackEntry } from '../../lib/learnSources';
-import { loadLearnBook } from '../../lib/learnStore';
+import { loadLearnBook, loadTraps } from '../../lib/learnStore';
+import { MATH_ARTS_PACK, MATH_TOPICS } from '../../lib/mathTopics';
 import { loadCollection, saveCollection } from '../../lib/library';
 import { gameInfos } from '../../lib/modules';
 import { games } from '../../lib/registry';
@@ -247,11 +252,13 @@ function MappingDialog({ nt, initial, onClose, onSave }: { nt: AnkiNotetype; ini
 
 // ---------------------------------------------------------------- Erstellen
 
-const CREATE_KINDS = ['choice', 'estimate', 'event', 'term', 'pair'] as const;
+const CREATE_KINDS = ['choice', 'cloze', 'task', 'estimate', 'event', 'term', 'pair'] as const;
 type CreateKind = (typeof CREATE_KINDS)[number];
 
 const NOTETYPE_OF: Record<CreateKind, string> = {
   choice: 'Brett & Blatt: Quizfrage',
+  cloze: 'Brett & Blatt: Merkkasten',
+  task: 'Brett & Blatt: Aufgabenvorlage',
   estimate: 'Brett & Blatt: Schätzfrage',
   event: 'Brett & Blatt: Ereignis',
   term: 'Brett & Blatt: Begriff',
@@ -279,8 +286,13 @@ function CreatePart() {
   const [saved, setSaved] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const fieldNames = nt.flds.map((f) => f.name);
-  const note: AnkiNote = { id: 1, guid: 'vorschau', mid: nt.id, did: 1, mod: 0, tags: [], fields: fieldNames.map((name) => escapeField(values[name] ?? '')) };
-  const filled = (values[fieldNames[0]!] ?? '').trim() !== '';
+  // Aufgabenvorlage (#1127): Beispiel und Beispiel-Lösung rechnet Brett & Blatt selbst aus, damit die Karte auch in Anki etwas zeigt.
+  const taskSource = kind === 'task' ? { prompt: values.Vorlage ?? '', variables: values.Variablen ?? '', solution: values['Lösung'] ?? '', format: values.Format ?? '', conditions: values.Bedingungen ?? '', errors: values.Fehler ?? '' } : null;
+  const taskError = taskSource && taskSource.prompt.trim() ? templateProblem(taskSource, Rng.fromSeed('vorschau', 'vorlage')) : null;
+  const example = taskSource && !taskError && taskSource.prompt.trim() ? templateExample(taskSource, Rng.fromSeed(taskSource.prompt, 'beispiel')) : null;
+  const shown = example ? { ...values, Beispiel: example.prompt, 'Beispiel-Lösung': example.answer } : values;
+  const note: AnkiNote = { id: 1, guid: 'vorschau', mid: nt.id, did: 1, mod: 0, tags: [], fields: fieldNames.map((name) => escapeField(shown[name] ?? '')) };
+  const filled = (values[fieldNames[0]!] ?? '').trim() !== '' && !taskError;
   const save = () => {
     let next = col;
     let target = Number(deckId);
@@ -307,7 +319,7 @@ function CreatePart() {
         <KnsChoiceRow
           label="Lernart"
           value={kind}
-          choices={CREATE_KINDS.map((k) => ({ value: k, label: LEARN_KIND_LABELS[k].one }))}
+          choices={CREATE_KINDS.map((k) => ({ value: k, label: k === 'cloze' ? 'Merkkasten (Lückentext)' : LEARN_KIND_LABELS[k].one }))}
           onChange={(k) => {
             setKind(k);
             setValues({});
@@ -323,9 +335,13 @@ function CreatePart() {
           mode="dialog"
         />
         {deckId === 'neu' && <KnsTextRow label="Name des neuen Stapels" value={newDeck} onChange={setNewDeck} maxLength={60} />}
-        {fieldNames.map((name) => (
-          <KnsTextRow key={name} label={name} value={values[name] ?? ''} onChange={(v) => setValues((old) => ({ ...old, [name]: v }))} maxLength={600} />
-        ))}
+        {fieldNames
+          .filter((name) => kind !== 'task' || (name !== 'Beispiel' && name !== 'Beispiel-Lösung'))
+          .map((name) => (
+            <KnsTextRow key={name} label={name} value={values[name] ?? ''} onChange={(v) => setValues((old) => ({ ...old, [name]: v }))} maxLength={600} />
+          ))}
+        {taskError && <KnsBanner tone="warning">Vorlage: {taskError}</KnsBanner>}
+        {example && <KnsBanner>Beispiel: {example.prompt} = {example.answer}</KnsBanner>}
         <KnsActionRow label="Karte speichern" hint={saved ?? undefined} action="💾 Speichern" variant="primary" disabled={!filled} onAction={save} />
       </KnsSection>
       {filled && (
@@ -440,11 +456,52 @@ function PlayPart() {
           </KnsList>
         </KnsSection>
       )}
+      <MathPart />
       <KnsSection title="3. Runde" hint="Allein oder am Tisch: Das Spiel öffnet die Einrichtung mit dem Stapel, dort „Los“. Mit der Klasse online: Raum öffnen, Spiel wählen und in der Lobby den Stapel wählen; nur der Server kennt die Lösungen. Am Beamer: der Tisch-Bildschirm des Raums.">
         <KnsLinkRow label="🌐 Raum für die Klasse öffnen" href={paths.online} />
         <KnsLinkRow label="📺 Tisch-Bildschirm und Turnier" href={paths.tournaments} />
       </KnsSection>
     </>
+  );
+}
+
+// ---------------------------------------------------------------- Mathe ohne Stapel (#1131)
+
+/** Mathe-Spiele mit eigenem Aufgabenerzeuger: Thema wählen, Spiel mit Voreinstellung öffnen. */
+function MathPart() {
+  const [topicId, setTopicId] = useState(MATH_TOPICS[0]!.id);
+  const [adopted, setAdopted] = useState(() => loadCollection().notes.some((n) => n.guid.startsWith('bub:mathe:art-')));
+  const [notice, setNotice] = useState<string | null>(null);
+  const topic = MATH_TOPICS.find((t) => t.id === topicId) ?? MATH_TOPICS[0]!;
+  const adopt = async () => {
+    const loaded = await loadOfficialPack(MATH_ARTS_PACK);
+    if (!loaded) return setNotice('Das Paket ließ sich nicht laden.');
+    const { col } = adoptContentPack(loadCollection(), readContentPack(loaded.text, MATH_ARTS_PACK));
+    saveCollection(col);
+    setAdopted(true);
+    setNotice('Übernommen: Die Mathe-Spiele zählen jetzt im Karteikasten mit.');
+  };
+  return (
+    <KnsSection title="Mathe ohne Stapel" hint="Diese Spiele erzeugen ihre Aufgaben selbst. Thema wählen, Spiel antippen: Die Einrichtung öffnet mit passenden Einstellungen.">
+      <KnsChoiceRow label="Thema" value={topic.id} choices={MATH_TOPICS.map((t) => ({ value: t.id, label: `${t.name} (Kl. ${t.grades})` }))} onChange={setTopicId} mode="dialog" />
+      <KnsList>
+        {topic.games.map((preset) => {
+          const game = gameInfos.find((g) => g.id === preset.gameId);
+          return game ? (
+            <KnsListItem key={`${preset.gameId}-${preset.label}`} leading={<span aria-hidden="true">{game.emoji}</span>} title={game.name} meta={preset.label} href={paths.setup(game.id, { ...preset.options, einrichten: '1' })} />
+          ) : null;
+        })}
+      </KnsList>
+      {!adopted && (
+        <KnsActionRow
+          label="Lernstand der Mathe-Spiele"
+          hint="Übernimmt das Paket „Mathe – Aufgabenarten“ in die eigene Sammlung; danach zählen Enten-Rallye, Rechenmauer, Zielzahl und Teiler-Duell im Karteikasten mit."
+          action="📥 Übernehmen"
+          onAction={() => void adopt()}
+        />
+      )}
+      {notice && <KnsInfoRow label="Hinweis" value={notice} />}
+    </KnsSection>
   );
 }
 
@@ -473,7 +530,11 @@ function StatsPart() {
     const byNote = new Map(col.notes.map((n) => [n.id, n]));
     const seen = cards.filter((c) => c.reps > 0);
     const hard = [...seen].filter((c) => c.lapses > 0).sort((a, b) => b.lapses - a.lapses).slice(0, 10);
+    const traps = Object.entries(loadTraps())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10);
     return {
+      traps,
       total: cards.length,
       fresh: cards.length - seen.length,
       learned: seen.filter((c) => c.ivl >= 21).length,
@@ -498,6 +559,15 @@ function StatsPart() {
           <KnsEmpty icon="🌱" title="Noch keine schweren Karten." />
         )}
       </KnsSection>
+      {data.traps.length > 0 && (
+        <KnsSection title="Typische Fehler" hint="Welche falschen Antworten in Mathe-Aufgaben gewählt wurden (Fehlerregeln der Aufgabenvorlagen).">
+          <KnsList>
+            {data.traps.map(([rule, n]) => (
+              <KnsListItem key={rule} title={errorRuleLabel(rule)} meta={`${n}×`} />
+            ))}
+          </KnsList>
+        </KnsSection>
+      )}
       <KnsSection title="Klasse">
         <KnsLinkRow label="🏫 Lernstand der Klasse" hint="In der Klasse unter „Lernstand“ (nur für die Leitung)." href={paths.classes} />
       </KnsSection>

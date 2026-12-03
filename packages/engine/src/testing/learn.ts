@@ -27,6 +27,8 @@ function item(kind: LearnKind, i: number): LearnItem {
       return { kind, id, question: `Umfrage ${i}?`, answers: ['Ja', 'Nein', 'Vielleicht'] };
     case 'cloze':
       return { kind, id, text: `Lücke {{c1::Wort${i}}} im Satz.`, gaps: [{ n: 1, answer: `Wort${i}` }] };
+    case 'task':
+      return { kind, id, prompt: `{a} + ${i}`, variables: 'a: 1..20', solution: `a + ${i}`, level, category: 'Rechnen' };
   }
 }
 

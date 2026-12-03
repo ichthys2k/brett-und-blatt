@@ -1,0 +1,39 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"begriffe","name":"Mathe Klasse 5–7 – Fachbegriffe","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (3.12.2026, #1132) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:b-brueche-zaehler	Brett & Blatt::Mathe::Brüche	Zähler	Steht über dem Bruchstrich und zählt die gemeinten Teile.	Bruch<br>Nenner<br>oben<br>zählen<br>Teile	oben am Bruch			klasse::6 niveau::g niveau::m
+bub:mathe:b-brueche-nenner	Brett & Blatt::Mathe::Brüche	Nenner	Steht unter dem Bruchstrich und gibt an, in wie viele Teile geteilt wird.	Bruch<br>Zähler<br>unten<br>Teile<br>nennen	unten am Bruch			klasse::6 niveau::g niveau::m
+bub:mathe:b-brueche-erweitern	Brett & Blatt::Mathe::Brüche	Erweitern	Zähler und Nenner mit derselben Zahl malnehmen.	Kürzen<br>multiplizieren<br>Zähler<br>Nenner<br>gleich	Bruch bleibt gleich viel wert			klasse::6 niveau::g niveau::m
+bub:mathe:b-brueche-kuerzen	Brett & Blatt::Mathe::Brüche	Kürzen	Zähler und Nenner durch dieselbe Zahl teilen.	Erweitern<br>teilen<br>Zähler<br>Nenner<br>kleiner	macht den Bruch einfacher			klasse::6 niveau::g niveau::m
+bub:mathe:b-bruchrechnen-hauptnenner	Brett & Blatt::Mathe::Rechnen mit Brüchen	Hauptnenner	Kleinstes gemeinsames Vielfaches der Nenner.	Nenner<br>kgV<br>gemeinsam<br>erweitern<br>kleinste	braucht man für ungleichnamige Brüche			klasse::6 niveau::g niveau::m
+bub:mathe:b-bruchrechnen-kehrwert	Brett & Blatt::Mathe::Rechnen mit Brüchen	Kehrwert	Bruch mit vertauschtem Zähler und Nenner.	umdrehen<br>Zähler<br>Nenner<br>dividieren<br>tauschen	braucht man beim Teilen durch einen Bruch			klasse::6 niveau::g niveau::m
+bub:mathe:b-bruchrechnen-gleichnamig	Brett & Blatt::Mathe::Rechnen mit Brüchen	gleichnamig	So heißen Brüche mit demselben Nenner.	Nenner<br>gleich<br>Name<br>Bruch<br>addieren	z. B. 2/7 und 5/7			klasse::6 niveau::g niveau::m
+bub:mathe:b-koerper-quader	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Quader	Körper aus sechs Rechtecken mit acht Ecken.	Würfel<br>Rechteck<br>Karton<br>Ecken<br>Kanten	Schuhkarton			klasse::6 niveau::g niveau::m
+bub:mathe:b-koerper-netz	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Netz	Aufgeklappte Oberfläche eines Körpers in der Ebene.	aufklappen<br>Fläche<br>falten<br>Würfel<br>basteln	daraus kann man den Körper falten			klasse::6 niveau::g niveau::m
+bub:mathe:b-koerper-schraegbild	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Schrägbild	Räumliche Zeichnung mit schrägen, verkürzten Tiefenkanten.	45 Grad<br>halb<br>zeichnen<br>räumlich<br>gestrichelt	Zeichnung, die räumlich wirkt			klasse::6 niveau::g niveau::m
+bub:mathe:b-koerper-pyramide	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Pyramide	Körper mit einer Grundfläche und einer Spitze.	Ägypten<br>Spitze<br>Dreiecke<br>Grundfläche<br>Kegel	Seitenflächen sind Dreiecke			klasse::6 niveau::g niveau::m
+bub:mathe:b-koerper-zylinder	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Zylinder	Körper mit zwei Kreisen als Grund- und Deckfläche.	Dose<br>Kreis<br>rund<br>Rohr<br>Kegel	Konservendose			klasse::6 niveau::g niveau::m
+bub:mathe:b-dezimal-zehntel	Brett & Blatt::Mathe::Dezimalzahlen und Prozente	Zehntel	Erste Stelle nach dem Komma.	Komma<br>Hundertstel<br>zehn<br>Stelle<br>erste	0,1			klasse::6 niveau::g niveau::m
+bub:mathe:b-dezimal-prozent	Brett & Blatt::Mathe::Dezimalzahlen und Prozente	Prozent	Bedeutet Hundertstel.	hundert<br>Anteil<br>Zeichen<br>Rabatt<br>von	Zeichen %			klasse::6 niveau::g niveau::m
+bub:mathe:b-dezimal-runden	Brett & Blatt::Mathe::Dezimalzahlen und Prozente	Runden	Eine Zahl auf eine Stelle genau vereinfachen.	auf<br>ab<br>ungefähr<br>Ziffer<br>fünf	ab 5 nach oben			klasse::6 niveau::g niveau::m
+bub:mathe:b-dezimalrechnen-ueberschlag	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	Überschlag	Schnelle Rechnung mit gerundeten Zahlen zur Kontrolle.	ungefähr<br>runden<br>kontrollieren<br>schätzen<br>prüfen	zeigt, ob ein Ergebnis ungefähr stimmt			klasse::6 niveau::g niveau::m
+bub:mathe:b-dezimalrechnen-stufenzahl	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	Stufenzahl	Zahl wie 10, 100 oder 1000.	zehn<br>hundert<br>tausend<br>Null<br>Komma	beim Malnehmen rückt das Komma			klasse::6 niveau::g niveau::m
+bub:mathe:b-quader-volumen	Brett & Blatt::Mathe::Berechnungen am Quader	Volumen	Wie viel Raum ein Körper einnimmt.	Rauminhalt<br>Kubik<br>Liter<br>mal<br>Körper	Rauminhalt			klasse::6 niveau::g niveau::m
+bub:mathe:b-quader-oberflaeche	Brett & Blatt::Mathe::Berechnungen am Quader	Oberfläche	Summe aller Flächen eines Körpers.	Fläche<br>Quadrat<br>sechs<br>Netz<br>bekleben	so viel Papier braucht man zum Bekleben			klasse::6 niveau::g niveau::m
+bub:mathe:b-quader-kubikzentimeter	Brett & Blatt::Mathe::Berechnungen am Quader	Kubikzentimeter	Würfel mit 1 cm Kantenlänge als Raumeinheit.	Würfel<br>cm<br>Volumen<br>Milliliter<br>drei	1 ml			klasse::6 niveau::g niveau::m
+bub:mathe:b-zuordnungen-dreisatz	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Dreisatz	Rechenweg über eine Einheit zur gesuchten Menge.	drei<br>Schritte<br>Einheit<br>proportional<br>rechnen	erst auf eins schließen			klasse::6 niveau::g niveau::m
+bub:mathe:b-zuordnungen-proportional	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	proportional	Doppelt so viel von der einen Größe, doppelt so viel von der anderen.	doppelt<br>je mehr<br>Faktor<br>verhältnisgleich<br>Dreisatz	je mehr, desto mehr – im gleichen Verhältnis			klasse::6 niveau::g niveau::m
+bub:mathe:b-zuordnungen-antiproportional	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	antiproportional	Doppelt so viel von der einen Größe, halb so viel von der anderen.	halb<br>umgekehrt<br>Pumpen<br>je mehr<br>Produkt	je mehr, desto weniger – Produkt bleibt gleich			klasse::6 niveau::g niveau::m
+bub:mathe:b-daten-median	Brett & Blatt::Mathe::Daten und Diagramme	Median	Mittlerer Wert einer geordneten Liste.	Mitte<br>Zentralwert<br>ordnen<br>Mittelwert<br>Liste	Zentralwert			klasse::6 niveau::g niveau::m
+bub:mathe:b-daten-mittelwert	Brett & Blatt::Mathe::Daten und Diagramme	Mittelwert	Summe aller Werte geteilt durch ihre Anzahl.	Durchschnitt<br>addieren<br>teilen<br>Anzahl<br>Median	Durchschnitt			klasse::6 niveau::g niveau::m
+bub:mathe:b-daten-spannweite	Brett & Blatt::Mathe::Daten und Diagramme	Spannweite	Größter minus kleinster Wert.	größter<br>kleinster<br>Unterschied<br>minus<br>Werte	zeigt, wie weit die Werte streuen			klasse::6 niveau::g niveau::m
+bub:mathe:b-daten-strichliste	Brett & Blatt::Mathe::Daten und Diagramme	Strichliste	Zählt Ergebnisse mit Strichen in Fünferbündeln.	Striche<br>zählen<br>fünf<br>Umfrage<br>Tabelle	jeder fünfte Strich quer			klasse::6 niveau::g niveau::m
+bub:mathe:b-rational-betrag	Brett & Blatt::Mathe::Rationale Zahlen	Betrag	Abstand einer Zahl zur Null.	Abstand<br>Null<br>positiv<br>Striche<br>Zahlengerade	nie negativ			klasse::6 niveau::g niveau::m
+bub:mathe:b-rational-gegenzahl	Brett & Blatt::Mathe::Rationale Zahlen	Gegenzahl	Zahl mit gleichem Betrag und anderem Vorzeichen.	Vorzeichen<br>minus<br>Spiegel<br>Null<br>gleich weit	zu 5 gehört −5			klasse::6 niveau::g niveau::m
+bub:mathe:b-rational-quadrant	Brett & Blatt::Mathe::Rationale Zahlen	Quadrant	Eines der vier Felder des Koordinatensystems.	vier<br>Koordinatensystem<br>Achsen<br>viertel<br>Feld	es gibt vier davon			klasse::6 niveau::g niveau::m
