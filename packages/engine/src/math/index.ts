@@ -26,9 +26,12 @@ export {
   templateProblem,
   templateExample,
   nearbyAnswers,
+  trapAnswers,
+  type TrapAnswer,
   splitStatements,
   type TaskTemplateSource,
   type CompiledTemplate,
   type TaskInstance,
 } from './template';
 export * from './problems';
+export { ERROR_RULES, errorRuleLabel, parseErrorRules, type ErrorRuleInfo, type CompiledErrorRule } from './errors';

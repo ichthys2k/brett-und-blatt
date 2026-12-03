@@ -135,7 +135,7 @@ export interface LadderState {
   custom?: LadderQuestion[];
   own?: string;
   /** Beantwortete Fragen eigenen Stoffs (für den Karteikasten, `GameUi.learning`). */
-  answers?: { id: string; correct: boolean }[];
+  answers?: { id: string; correct: boolean; trap?: string }[];
   rng: RngState;
 }
 
@@ -429,7 +429,11 @@ export function applyMove(state: LadderState, actor: Actor, move: LadderMove): M
   if (move.type === 'answer') {
     const correct = move.option === state.question.correct;
     const events: GameEvent[] = [{ type: 'answered', correct, stage: state.stage }];
-    const base: LadderState = state.answers ? { ...state, answers: [...state.answers, { id: state.question.id, correct }] } : state;
+    // Typischer Fehler der gewählten Antwort (#1128): Antworttext in der Frage des Spielstands nachschlagen.
+    const raw = !correct ? state.custom?.find((q) => q.id === state.question.id) : undefined;
+    const trapIndex = raw ? raw.options.indexOf(state.question.options[move.option] ?? '') : -1;
+    const trap = raw?.traps && trapIndex >= 0 && raw.traps[trapIndex] !== '-' ? raw.traps[trapIndex] : undefined;
+    const base: LadderState = state.answers ? { ...state, answers: [...state.answers, { id: state.question.id, correct, ...(trap ? { trap } : {}) }] } : state;
     if (!correct) {
       return {
         state: { ...base, phase: 'reveal', chosen: move.option, outcome: 'lost', winnings: fallbackPrize(state.variant, state.stage) },
@@ -514,8 +518,8 @@ export function timeoutMove(state: LadderState, _seat: SeatId): LadderMove {
 }
 
 /** Für den Karteikasten (#793): je beantwortete Frage eigenen Stoffs die Zeile und ob die Antwort saß. */
-export function learningReport(state: LadderState): { row: string; sure: boolean }[] {
-  return (state.answers ?? []).filter((a) => a.id.startsWith('lern:')).map((a) => ({ row: a.id.slice('lern:'.length), sure: a.correct }));
+export function learningReport(state: LadderState): { row: string; sure: boolean; trap?: string }[] {
+  return (state.answers ?? []).filter((a) => a.id.startsWith('lern:')).map((a) => ({ row: a.id.slice('lern:'.length), sure: a.correct, ...(a.trap ? { trap: a.trap } : {}) }));
 }
 
 export function result(state: LadderState): Result | null {

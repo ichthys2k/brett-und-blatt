@@ -250,6 +250,28 @@ export interface GameResult {
   row: string;
   /** Sicher gewusst (Gut) oder unsicher (Schwer). */
   sure: boolean;
+  /** Kennung des typischen Fehlers einer falschen Auswahl (#1128), z. B. `nenner-addiert`. */
+  trap?: string;
+}
+
+/** Wie oft welcher typische Fehler gewählt wurde (#1128): Regel → Anzahl. Nur auf diesem Gerät, ohne Namen. */
+export type TrapTally = Record<string, number>;
+
+const TRAP_ID = /^[a-z0-9äöüß][a-z0-9äöüß-]{0,40}$/;
+const TRAP_MAX_RULES = 80;
+
+/** Zählt die Fehlerregeln aus Spielergebnissen dazu; fremde oder zu viele Kennungen fallen weg. */
+export function addTraps(tally: unknown, results: readonly GameResult[]): TrapTally {
+  const out: TrapTally = {};
+  if (tally && typeof tally === 'object') {
+    for (const [rule, n] of Object.entries(tally as Record<string, unknown>)) if (TRAP_ID.test(rule) && typeof n === 'number' && Number.isInteger(n) && n > 0) out[rule] = n;
+  }
+  for (const r of results) {
+    if (!r.trap || r.sure || !TRAP_ID.test(r.trap)) continue;
+    if (!(r.trap in out) && Object.keys(out).length >= TRAP_MAX_RULES) continue;
+    out[r.trap] = (out[r.trap] ?? 0) + 1;
+  }
+  return out;
 }
 
 /**

@@ -8,9 +8,11 @@
  * - Lösung: Ausdruck, z. B. `(a+b)/n`.
  * - Format: bruch, gemischt, dezimal, prozent oder leer (ganze Zahl bzw. gekürzter Bruch).
  * - Bedingungen: je Zeile ein Vergleich, z. B. `a + b < n` oder `ggT(a; n) = 1`.
+ * - Fehler (#1128): je Zeile `kennung = Ausdruck`, z. B. `nenner-addiert = (a+b)/(2*n)` (Katalog in `errors.ts`).
  * Funktionen in Ausdrücken: ggT, kgV, min, max, abs, ganz (Werte mit „;“ oder „, “ trennen).
  */
 import type { Rng } from '../random';
+import { parseErrorRules, type CompiledErrorRule } from './errors';
 import { checkCondition, evalExpr, exprVariables, parseCondition, parseExpr, type Condition, type Expr } from './expr';
 import { add, cmp, formatRational, MathError, mul, NUMBER_FORMATS, parseRational, rat, sub, type NumberFormat, type Rational } from './rational';
 
@@ -42,6 +44,8 @@ export interface CompiledTemplate {
   format: NumberFormat;
   conditions: Condition[];
   placeholders: Placeholder[];
+  /** Fehlerregeln (#1128): typische Fehler als Ausdrücke. */
+  errors: CompiledErrorRule[];
 }
 
 export interface TaskInstance {
@@ -141,7 +145,9 @@ export function compileTemplate(source: TaskTemplateSource): CompiledTemplate {
     placeholders.push({ start: m.index!, end: m.index! + m[0].length, expr: known(parseExpr(expr!), 'Vorlage'), format: parseFormat(fmt, 'Vorlage') });
   }
   if (!source.prompt.trim()) throw new MathError('Vorlage fehlt');
-  return { source, vars, solution, format: parseFormat(source.format, 'Format'), conditions, placeholders };
+  const errors = parseErrorRules(splitStatements(source.errors ?? ''));
+  for (const rule of errors) known(rule.expr, `Fehlerregel ${rule.id}`);
+  return { source, vars, solution, format: parseFormat(source.format, 'Format'), conditions, placeholders, errors };
 }
 
 function sampleVar(v: VarSpec, rng: Rng, scope: Record<string, Rational>): Rational {
@@ -213,12 +219,42 @@ export function templateExample(source: TaskTemplateSource, rng: Rng): { prompt:
   }
 }
 
+// ---------------------------------------------------------------- Falschantworten aus Fehlerregeln (#1128)
+
+export interface TrapAnswer {
+  text: string;
+  /** Kennung der Fehlerregel, z. B. `nenner-addiert`. */
+  rule: string;
+}
+
+/**
+ * Falschantworten aus den Fehlerregeln einer Aufgabe, im Format der Lösung: nie gleich der Lösung (auch nicht gleichwertig), keine
+ * Dubletten; Regeln, die hier nicht rechnen lassen (z. B. Division durch null), fallen weg.
+ */
+export function trapAnswers(template: CompiledTemplate, task: TaskInstance): TrapAnswer[] {
+  const seen = new Set([task.answer]);
+  const out: TrapAnswer[] = [];
+  for (const rule of template.errors) {
+    try {
+      const value = evalExpr(rule.expr, task.scope);
+      if (cmp(value, task.value) === 0) continue;
+      const text = formatRational(value, task.format);
+      if (seen.has(text)) continue;
+      seen.add(text);
+      out.push({ text, rule: rule.id });
+    } catch (e) {
+      if (!(e instanceof MathError)) throw e;
+    }
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- Falschantworten in der Nähe
 
 /**
  * Glaubwürdige Falschantworten zu einer Lösung, im selben Format: bei ganzen Zahlen Nachbarn, bei Brüchen veränderte Zähler und
  * Nenner bzw. der Kehrwert, bei Dezimalzahlen eine verschobene Kommastelle. Nie die Lösung selbst, keine Dubletten.
- * (Typische Fehler aus Fehlerregeln kommen mit #1128 dazu und gehen vor.)
+ * Typische Fehler aus Fehlerregeln (`trapAnswers`) gehen vor; diese füllen auf.
  */
 export function nearbyAnswers(value: Rational, format: NumberFormat, rng: Rng, count: number): string[] {
   const candidates: Rational[] = [];

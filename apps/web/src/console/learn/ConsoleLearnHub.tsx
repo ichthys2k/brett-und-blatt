@@ -18,6 +18,7 @@ import {
   type LearnMapping,
   type LearnMappings,
   templateExample,
+  errorRuleLabel,
   templateProblem,
   Rng,
 } from '@brett-und-blatt/engine';
@@ -47,7 +48,7 @@ import { exportApkg } from '../../lib/ankiPackage';
 import { downloadFile } from '../../lib/download';
 import { deckEntries, fitText, gameFit, kindBadges, type DeckEntry } from '../../lib/learnHub';
 import { loadOfficialPack, loadSources, officialPackIndex, type OfficialPackEntry } from '../../lib/learnSources';
-import { loadLearnBook } from '../../lib/learnStore';
+import { loadLearnBook, loadTraps } from '../../lib/learnStore';
 import { loadCollection, saveCollection } from '../../lib/library';
 import { gameInfos } from '../../lib/modules';
 import { games } from '../../lib/registry';
@@ -487,7 +488,11 @@ function StatsPart() {
     const byNote = new Map(col.notes.map((n) => [n.id, n]));
     const seen = cards.filter((c) => c.reps > 0);
     const hard = [...seen].filter((c) => c.lapses > 0).sort((a, b) => b.lapses - a.lapses).slice(0, 10);
+    const traps = Object.entries(loadTraps())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10);
     return {
+      traps,
       total: cards.length,
       fresh: cards.length - seen.length,
       learned: seen.filter((c) => c.ivl >= 21).length,
@@ -512,6 +517,15 @@ function StatsPart() {
           <KnsEmpty icon="🌱" title="Noch keine schweren Karten." />
         )}
       </KnsSection>
+      {data.traps.length > 0 && (
+        <KnsSection title="Typische Fehler" hint="Welche falschen Antworten in Mathe-Aufgaben gewählt wurden (Fehlerregeln der Aufgabenvorlagen).">
+          <KnsList>
+            {data.traps.map(([rule, n]) => (
+              <KnsListItem key={rule} title={errorRuleLabel(rule)} meta={`${n}×`} />
+            ))}
+          </KnsList>
+        </KnsSection>
+      )}
       <KnsSection title="Klasse">
         <KnsLinkRow label="🏫 Lernstand der Klasse" hint="In der Klasse unter „Lernstand“ (nur für die Leitung)." href={paths.classes} />
       </KnsSection>

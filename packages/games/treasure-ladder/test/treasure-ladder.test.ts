@@ -24,6 +24,7 @@ import {
   solutionOf,
   type LadderMove,
   type LadderState,
+  learningReport,
 } from '../src';
 
 const fragen = bibleQuizFromText(fragenText, 'bibelquiz/fragen');
@@ -353,7 +354,6 @@ describe('Eigener Lernstoff (#793)', () => {
   });
 
   it('meldet jede Antwort für den Karteikasten', async () => {
-    const { learningReport } = await import('../src/rules');
     let state = start(own);
     state = right(state);
     state = move(state, { type: 'next' });

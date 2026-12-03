@@ -27,6 +27,8 @@ export interface QuizQuestion {
   /** Index der richtigen Antwort; in der Sicht −1. */
   correct: number;
   info?: string;
+  /** Fehlerregel je Antwort (#1128), „-“ für keine; in der Sicht nie (verriete die falschen Antworten). */
+  traps?: string[];
 }
 
 export interface QuizLast {
@@ -51,7 +53,7 @@ export interface QuizPart {
   current?: (QuizQuestion | null)[];
   last: QuizLast | null;
   /** Für den Karteikasten: je beantwortete Frage, wer und ob richtig. */
-  results: { row: string; seat: SeatId; right: boolean }[];
+  results: { row: string; seat: SeatId; right: boolean; trap?: string }[];
   rng: RngState;
 }
 
@@ -78,7 +80,18 @@ function questionsFromOption(options: Options, rng: Rng): { name: string; questi
     const answers = [item.correct, ...item.wrong.slice(0, 3)];
     if (answers.length < 2 || new Set(answers).size !== answers.length || (!item.question && !item.image)) return [];
     const order = rng.shuffle(answers.map((_, i) => i));
-    return [{ id: item.id, question: item.question, ...(item.image ? { image: item.image } : {}), options: order.map((i) => answers[i]!), correct: order.indexOf(0), ...(item.info ? { info: item.info } : {}) }];
+    const traps = item.traps ? ['-', ...item.traps.slice(0, 3)] : null;
+    return [
+      {
+        id: item.id,
+        question: item.question,
+        ...(item.image ? { image: item.image } : {}),
+        options: order.map((i) => answers[i]!),
+        correct: order.indexOf(0),
+        ...(item.info ? { info: item.info } : {}),
+        ...(traps && traps.some((t) => t !== '-') ? { traps: order.map((i) => traps[i] ?? '-') } : {}),
+      },
+    ];
   });
   return questions.length >= QUIZ_HULL_MIN ? { name: decoded.name, questions } : null;
 }
@@ -95,9 +108,9 @@ export function questionFor(quiz: QuizPart, seat: SeatId): QuizQuestion | null {
   return quiz.questions[quiz.asked[seat]! % quiz.questions.length] ?? null;
 }
 
-/** Für den Karteikasten: je Frage dieses Platzes, ob sie saß. */
-export function quizLearningReport(view: { quiz: QuizPart }, seat: SeatId): { row: string; sure: boolean }[] {
-  return view.quiz.results.filter((r) => r.seat === seat).map((r) => ({ row: r.row, sure: r.right }));
+/** Für den Karteikasten: je Frage dieses Platzes, ob sie saß, und bei falscher Antwort die Fehlerregel (#1128). */
+export function quizLearningReport(view: { quiz: QuizPart }, seat: SeatId): { row: string; sure: boolean; trap?: string }[] {
+  return view.quiz.results.filter((r) => r.seat === seat).map((r) => ({ row: r.row, sure: r.right, ...(r.trap ? { trap: r.trap } : {}) }));
 }
 
 export interface QuizHullInfo {
@@ -150,7 +163,7 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
         next: quiz.next + 1,
         cleared: quiz.cleared.map((c, s) => (s === seat ? right : c)),
         last: { seat, question, chosen, right },
-        results: [...quiz.results, { row: question.id, seat, right }],
+        results: [...quiz.results, { row: question.id, seat, right, ...(!right && question.traps?.[chosen] && question.traps[chosen] !== '-' ? { trap: question.traps[chosen] } : {}) }],
         rng: rng.state,
       },
     };
@@ -224,7 +237,7 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
     playerView(state, seat) {
       const quiz = state.quiz;
       const hide = (q: QuizQuestion): QuizQuestion => {
-        const { info: _info, ...rest } = q;
+        const { info: _info, traps: _traps, ...rest } = q;
         return { ...rest, correct: -1 };
       };
       const current = quiz.asked.map((_, s) => {

@@ -1,3 +1,5 @@
+import { ERROR_RULES } from '@brett-und-blatt/engine';
+
 /* Vorlage für KI-Werkzeuge, die Karteikarten zum Anki-Import erzeugen (#101); seit #696 hier statt in `screens/AnkiText.tsx`. */
 
 export const AI_PROMPT = `Erzeuge 20 Karteikarten zum Thema „…“ für den Import in Anki.
@@ -55,7 +57,7 @@ Formeln als \\(…\\). Keine Kopfzeile, keine Nummerierung, kein Text davor oder
     notetype: 'Brett & Blatt: Aufgabenvorlage',
     prompt: `Erzeuge 10 Aufgabenvorlagen für Mathe zum Thema „…“ für Klasse … . Aus jeder Vorlage entstehen Aufgaben mit immer neuen Zahlen.
 Ausgabe: nur die Liste, eine Vorlage je Zeile, die Spalten mit einem Tabulator getrennt:
-Vorlage (Aufgabentext mit Platzhaltern in geschweiften Klammern, z. B. {a}/{n} + {b}/{n}), Variablen (z. B. a: 1..9; b: 1..9; n: 3..12 oder p: 10|20|25|50), Lösung als Rechenausdruck mit den Variablen (z. B. (a+b)/n), Format (leer, bruch, gemischt, dezimal oder prozent), Bedingungen (z. B. a+b < n; ggT(a+b; n) = 1, oder leer), Fehler (leer), Erklärung in einem Satz, Stufe 1–5, Thema.
+Vorlage (Aufgabentext mit Platzhaltern in geschweiften Klammern, z. B. {a}/{n} + {b}/{n}), Variablen (z. B. a: 1..9; b: 1..9; n: 3..12 oder p: 10|20|25|50), Lösung als Rechenausdruck mit den Variablen (z. B. (a+b)/n), Format (leer, bruch, gemischt, dezimal oder prozent), Bedingungen (z. B. a+b < n; ggT(a+b; n) = 1, oder leer), Fehler (typische Fehler als kennung = Ausdruck, mit ; getrennt, z. B. nenner-addiert = (a+b)/(2*n); Kennungen möglichst aus: ${Object.keys(ERROR_RULES).join(', ')}), Erklärung in einem Satz, Stufe 1–5, Thema.
 Rechenzeichen im Aufgabentext: + − · : . Keine Kopfzeile, keine Nummerierung, kein Text davor oder danach.`,
   },
   pair: {

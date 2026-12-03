@@ -1,4 +1,4 @@
-import { compileTemplate, instantiateMany, nearbyAnswers, templateProblem, type CompiledTemplate, type TaskInstance } from '../math/template';
+import { compileTemplate, instantiateMany, nearbyAnswers, templateProblem, trapAnswers, type CompiledTemplate, type TaskInstance } from '../math/template';
 import { MathError, toNumber as ratToNumber } from '../math/rational';
 import { Rng } from '../random';
 import type { LearnKind, OptionSpec } from '../types';
@@ -77,6 +77,11 @@ export interface ChoiceItem extends LearnBase {
   image?: string;
   /** Schwierigkeit 1–3 (Feld „Schwierigkeit“). */
   difficulty?: number;
+  /**
+   * Fehlerregeln der Falschantworten (#1128), gleich lang wie `wrong`: Kennung der Regel (z. B. `nenner-addiert`) oder „-“ für keine.
+   * Spiele melden damit, welcher typische Fehler gewählt wurde.
+   */
+  traps?: string[];
 }
 
 export interface ClozeGap {
@@ -651,11 +656,18 @@ function toPairs(items: readonly LearnItem[], rng?: Rng): PairItem[] {
   return out;
 }
 
+/** Die Fehlerregel einer gewählten Falschantwort (#1128), sonst undefined. */
+export function trapOfAnswer(item: Pick<ChoiceItem, 'wrong' | 'traps'>, answer: string): string | undefined {
+  const i = item.wrong.indexOf(answer);
+  const trap = i >= 0 ? item.traps?.[i] : undefined;
+  return trap && trap !== '-' ? trap : undefined;
+}
+
 /** So viele Aufgaben entstehen beim Ableiten aus jeder Vorlage (#1127). */
 export const TASKS_PER_TEMPLATE = 3;
 
 /** Aufgaben einer Vorlage mit Kennung `vorlage#1`, `#2` … (der Lernstand hängt an der Vorlage). */
-export function taskInstances(item: TaskItem, rng: Rng, count = TASKS_PER_TEMPLATE): { base: LearnBase; task: TaskInstance }[] {
+export function taskInstances(item: TaskItem, rng: Rng, count = TASKS_PER_TEMPLATE): { base: LearnBase; task: TaskInstance; compiled: CompiledTemplate }[] {
   let compiled: CompiledTemplate;
   try {
     compiled = compileTemplate(item);
@@ -663,7 +675,7 @@ export function taskInstances(item: TaskItem, rng: Rng, count = TASKS_PER_TEMPLA
     if (e instanceof MathError) return [];
     throw e;
   }
-  return instantiateMany(compiled, rng, count).map((task, i) => ({ base: baseOf(item, `#${i + 1}`), task }));
+  return instantiateMany(compiled, rng, count).map((task, i) => ({ base: baseOf(item, `#${i + 1}`), task, compiled }));
 }
 
 /** Auswahlfragen: vorhandene behalten ihre eigenen Falschantworten, fehlende kommen aus dem Stapel. */
@@ -673,8 +685,13 @@ function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): C
   for (const item of items) {
     if (item.kind === 'choice') drafts.push(item);
     else if (item.kind === 'task') {
-      // Falschantworten aus der Nähe der Lösung im selben Format, nie aus anderen Aufgaben.
-      for (const { base, task } of taskInstances(item, rng)) drafts.push({ ...base, kind: 'choice', question: task.prompt, correct: task.answer, wrong: nearbyAnswers(task.value, task.format, rng, wrongCount), ...(item.info ? { info: item.info } : {}) });
+      // Erst typische Fehler aus den Fehlerregeln (#1128), dann Antworten aus der Nähe der Lösung im selben Format; nie aus anderen Aufgaben.
+      for (const { base, task, compiled } of taskInstances(item, rng)) {
+        const traps = rng.shuffle(trapAnswers(compiled, task)).slice(0, wrongCount);
+        const near = nearbyAnswers(task.value, task.format, rng, wrongCount + traps.length).filter((w) => !traps.some((t) => t.text === w));
+        const wrong = [...traps.map((t) => t.text), ...near].slice(0, wrongCount);
+        drafts.push({ ...base, kind: 'choice', question: task.prompt, correct: task.answer, wrong, ...(traps.length ? { traps: wrong.map((_, i) => traps[i]?.rule ?? '-') } : {}), ...(item.info ? { info: item.info } : {}) });
+      }
     } else if (item.kind === 'estimate') drafts.push({ ...baseOf(item), kind: 'choice', question: item.question, correct: withUnit(item.value, item.unit), wrong: nearbyNumbers(item.value, rng, wrongCount).map((n) => (item.unit ? `${n} ${item.unit}` : n)), ...(item.info ? { info: item.info } : {}) });
     else if (item.kind === 'event' && item.year !== undefined) drafts.push({ ...baseOf(item), kind: 'choice', question: `Wann war das: ${item.event}?`, correct: fmtNumber(item.year), wrong: nearbyNumbers(item.year, rng, wrongCount, true), ...(item.info ? { info: item.info } : {}) });
     else if (item.kind === 'term') {
@@ -704,9 +721,9 @@ function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): C
   }
   const pool: DistractorCandidate[] = drafts.map((d) => ({ text: d.correct, ...(d.category ? { category: d.category } : {}) }));
   return drafts.map((d) => {
-    if (d.wrong.length >= wrongCount) return d.wrong.length > wrongCount ? { ...d, wrong: d.wrong.slice(0, wrongCount) } : d;
+    if (d.wrong.length >= wrongCount) return d.wrong.length > wrongCount ? { ...d, wrong: d.wrong.slice(0, wrongCount), ...(d.traps ? { traps: d.traps.slice(0, wrongCount) } : {}) } : d;
     const extra = distractorsFor(d.correct, pool.filter((p) => !d.wrong.some((w) => key(w) === key(p.text))), rng, wrongCount - d.wrong.length, d.category);
-    return { ...d, wrong: [...d.wrong, ...extra] };
+    return { ...d, wrong: [...d.wrong, ...extra], ...(d.traps ? { traps: [...d.traps, ...extra.map(() => '-')] } : {}) };
   });
 }
 
@@ -819,7 +836,7 @@ export const LEARN_NAME_MAX = 60;
 /** Felder je Lernart in der Reihenfolge, in der sie in der Option stehen (nach der Kennung). */
 const OPTION_FIELDS = {
   pair: ['a', 'b', 'level', 'category'],
-  choice: ['question', 'correct', 'wrong', 'info', 'source', 'image', 'level', 'difficulty', 'category'],
+  choice: ['question', 'correct', 'wrong', 'info', 'source', 'image', 'level', 'difficulty', 'category', 'traps'],
   cloze: ['text', 'info', 'level', 'category', 'title', 'source'],
   estimate: ['question', 'value', 'unit', 'min', 'max', 'info', 'source', 'level', 'category'],
   event: ['event', 'year', 'rank', 'series', 'info', 'source', 'level', 'category'],
@@ -830,7 +847,7 @@ const OPTION_FIELDS = {
 } as const satisfies Record<LearnKind, readonly string[]>;
 
 const NUMBER_FIELDS = new Set(['value', 'min', 'max', 'year', 'rank', 'level', 'difficulty']);
-const LIST_FIELDS = new Set(['wrong', 'taboo', 'hints', 'answers', 'aliases']);
+const LIST_FIELDS = new Set(['wrong', 'taboo', 'hints', 'answers', 'aliases', 'traps']);
 
 export interface LearnOptionValue<K extends LearnKind = LearnKind> {
   /** Name des Stoffs (z. B. Stapelname), für die Anzeige. */
@@ -926,6 +943,8 @@ function decodeEntry(kind: LearnKind, entry: unknown): LearnItem | null {
     if (out.question === undefined && out.image === undefined) return null;
     out.question ??= '';
     out.wrong ??= [];
+    // Fehlerregeln nur, wenn sie zu den Falschantworten passen (#1128).
+    if (out.traps !== undefined && (!Array.isArray(out.traps) || out.traps.length !== (out.wrong as string[]).length || (out.traps as string[]).some((t) => !/^(-|[a-z0-9äöüß][a-z0-9äöüß-]{0,40})$/.test(t)))) delete out.traps;
   }
   if (kind === 'cloze') {
     out.gaps = clozeGaps(out.text as string);
