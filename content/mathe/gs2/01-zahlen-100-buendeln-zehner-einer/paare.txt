@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs2-01-paare","name":"Mathe Klasse 2 – Zahlen bis 100: Bündeln, Zehner und Einer, Zahlwörter (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1216) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-01:p-zahlwort-34	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	34	vierunddreißig	fach::mathe klasse::2
+bub:mathe:gs2-01:p-zahlwort-43	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	43	dreiundvierzig	fach::mathe klasse::2
+bub:mathe:gs2-01:p-zahlwort-19	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	19	neunzehn	fach::mathe klasse::2
+bub:mathe:gs2-01:p-zahlwort-91	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	91	einundneunzig	fach::mathe klasse::2
+bub:mathe:gs2-01:p-zahlwort-70	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	70	siebzig	fach::mathe klasse::2
+bub:mathe:gs2-01:p-ze-58	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	5 Z 8 E	58	fach::mathe klasse::2
+bub:mathe:gs2-01:p-ze-85	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	8 Z 5 E	85	fach::mathe klasse::2
+bub:mathe:gs2-01:p-zerlegung-62	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	60 + 2	62	fach::mathe klasse::2
+bub:mathe:gs2-01:p-buendeln-53	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	4 Z 13 E	53	fach::mathe klasse::2
+bub:mathe:gs2-01:p-hundert	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	10 Zehner	100	fach::mathe klasse::2
+bub:mathe:gs2-01:p-ze-70	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	7 Z 0 E	70	fach::mathe klasse::2
+bub:mathe:gs2-01:p-buendeln-35	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	2 Z 15 E	35	fach::mathe klasse::2

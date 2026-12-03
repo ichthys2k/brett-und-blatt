@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs2-01-begriffe","name":"Mathe Klasse 2 – Zahlen bis 100: Bündeln, Zehner und Einer, Zahlwörter (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1216) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-01:b-einer	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	Einer	Die rechte Ziffer einer Zahl; steht für einzelne Würfel.	Zehner<br>Hunderter<br>rechts<br>Würfel	ganz rechts in der Zahl			fach::mathe klasse::2
+bub:mathe:gs2-01:b-zehner	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	Zehner	Zehn Einer zusammengebündelt; steht bei zweistelligen Zahlen links.	Einer<br>Hunderter<br>zehn<br>Stange	eine Zehnerstange			fach::mathe klasse::2
+bub:mathe:gs2-01:b-hunderter	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	Hunderter	Zehn Zehner oder hundert Einer zusammen.	hundert<br>Zehner<br>Einer<br>Platte	100			fach::mathe klasse::2
+bub:mathe:gs2-01:b-zehnerzahl	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	Zehnerzahl	Eine Zahl aus vollen Zehnern mit einer Null bei den Einern.	Zehner<br>Null<br>zehn<br>zwanzig	10, 20, 30, …			fach::mathe klasse::2
+bub:mathe:gs2-01:b-buendeln	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	Bündeln	Immer zehn Einzelteile zu einem größeren Päckchen zusammenfassen.	zehn<br>Päckchen<br>zusammen<br>Zehner	aus 10 Einern wird 1 Zehner			fach::mathe klasse::2
+bub:mathe:gs2-01:b-stellenwerttafel	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	Stellenwerttafel	Eine Tabelle mit Spalten für Hunderter, Zehner und Einer.	Tabelle<br>Spalten<br>Zehner<br>Einer	H | Z | E			fach::mathe klasse::2
+bub:mathe:gs2-01:b-zahlwort	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	Zahlwort	Eine Zahl in Buchstaben ausgeschrieben.	Buchstaben<br>Wort<br>schreiben<br>Zahl	zum Beispiel fünfundzwanzig			fach::mathe klasse::2
+bub:mathe:gs2-01:b-hunderterfeld	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	Hunderterfeld	Ein Feld mit zehn Reihen zu je zehn Punkten.	hundert<br>Punkte<br>Reihen<br>zehn	10 mal 10 Punkte			fach::mathe klasse::2
