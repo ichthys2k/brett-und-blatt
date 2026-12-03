@@ -197,6 +197,8 @@ import {
   detachClass,
   addLibraryPack,
   removeLibraryPack,
+  announceOrgRoom,
+  closeOrgRoom,
   dropClass,
   requestClass,
   schoolClassList,
@@ -2454,6 +2456,13 @@ export class OrgRoom extends DurableObject<Env> {
         break;
       case 'libraryRemove':
         outcome = removeLibraryPack(state, token, body.id);
+        break;
+      // Offene Räume des Vereins (#756)
+      case 'announceRoom':
+        outcome = announceOrgRoom(state, token, body.room, now);
+        break;
+      case 'closeRoom':
+        outcome = closeOrgRoom(state, token, body.room);
         break;
       case 'dissolve':
         if (!mayDissolveOrg(state, token)) return reply(403, { error: 'Das darf nur der Betreiber.' });
