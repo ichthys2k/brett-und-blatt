@@ -3,10 +3,12 @@
  * mit Stühlen bzw. Hockern, Sessel am Kamin, Regal, Bänke, Kisten, Laternen, Kronleuchter, Bild und
  * die Stühle am Spieltisch. Alles als Instanzen; nachgeladen (GLTF-Lader nicht im Hauptpaket).
  */
+import { useLoader } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
-import { BoxGeometry, Color, Euler, Float32BufferAttribute, Matrix4, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
+import { BoxGeometry, Color, Euler, Float32BufferAttribute, Matrix4, MeshStandardMaterial, Quaternion, SRGBColorSpace, TextureLoader, Vector3 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { CHANDELIER, FURNISHINGS, GAME_TABLE, PICTURE, SIDE_TABLES, chairPosition, type Vec3 } from '../../world';
+import ruebezahl from '../../../../../packages/ui/src/stammtisch/portraits/mst-ruebezahl.webp';
+import { CHANDELIER, FURNISHINGS, GAME_TABLE, PICTURE, PORTRAIT, SIDE_TABLES, chairPosition, type Vec3 } from '../../world';
 import { ContactShadows, ModelInstances, type Placement } from './Instances';
 
 /** Holzfarbe für die weiß lackierten Stühle, Hocker und Bänke (Farbe × Textur). */
@@ -45,8 +47,31 @@ export default function Furnishings() {
       <ModelInstances name="laterne" items={byModel('laterne')} glow />
       <ModelInstances name="kronleuchter" items={[{ position: CHANDELIER, yaw: 0.3 }]} glow />
       <ModelInstances name="bilderrahmen" items={[{ position: PICTURE, yaw: 0 }]} />
+      <Portrait />
       <ContactShadows spots={SHADOWS} />
     </group>
+  );
+}
+
+/** Rübezahl im Bilderrahmen (dasselbe Bild wie am Märchenstammtisch beim Poker), seitlich passend beschnitten. */
+function Portrait() {
+  const loaded = useLoader(TextureLoader, ruebezahl);
+  const map = useMemo(() => {
+    const t = loaded.clone();
+    t.colorSpace = SRGBColorSpace;
+    t.anisotropy = 4;
+    const image = t.image as { width: number; height: number };
+    const cut = Math.min(1, PORTRAIT.size[0] / PORTRAIT.size[1] / (image.width / image.height));
+    t.repeat.set(cut, 1);
+    t.offset.set((1 - cut) / 2, 0);
+    return t;
+  }, [loaded]);
+  useEffect(() => () => map.dispose(), [map]);
+  return (
+    <mesh position={[PICTURE[0], PICTURE[1], PICTURE[2] + PORTRAIT.ahead]} name="Rübezahl">
+      <planeGeometry args={[...PORTRAIT.size]} />
+      <meshStandardMaterial map={map} roughness={0.8} emissive="#ffffff" emissiveMap={map} emissiveIntensity={0.35} />
+    </mesh>
   );
 }
 
