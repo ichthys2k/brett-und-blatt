@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs1-02-merkkaesten","name":"Mathe Klasse 1 – Zahlen bis 10 vergleichen und ordnen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1202) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-02:mk-zeichen	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Das Zeichen {{c1::&gt;}} bedeutet ist größer als. Das Zeichen {{c2::&lt;}} bedeutet ist kleiner als. Das offene Maul zeigt immer zur {{c3::größeren}} Zahl.	Vergleichszeichen	7 &gt; 4 und 3 &lt; 8			fach::mathe klasse::1
+bub:mathe:gs1-02:mk-gleich	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Wenn zwei Mengen {{c1::gleich viele}} Dinge haben, setzt man das {{c2::Gleichheitszeichen}} (=).	Gleich viel	5 = 5			fach::mathe klasse::1
+bub:mathe:gs1-02:mk-nachbarzahlen	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Der {{c1::Vorgänger}} steht direkt vor einer Zahl (eins weniger). Der {{c2::Nachfolger}} steht direkt nach einer Zahl (eins mehr). Beide zusammen sind die {{c3::Nachbarzahlen}}.	Vorgänger und Nachfolger	Nachbarzahlen von 6 sind 5 und 7.			fach::mathe klasse::1
+bub:mathe:gs1-02:mk-zuordnen	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Bei der {{c1::Eins-zu-eins-Zuordnung}} verbindet man immer ein Teil der ersten Menge mit {{c2::genau einem}} Teil der zweiten Menge. Was übrig bleibt, ist {{c3::mehr}}.	Mengen vergleichen	5 Tassen und 3 Löffel: Es bleiben 2 Tassen übrig.			fach::mathe klasse::1

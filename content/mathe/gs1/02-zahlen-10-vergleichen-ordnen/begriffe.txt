@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs1-02-begriffe","name":"Mathe Klasse 1 – Zahlen bis 10 vergleichen und ordnen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1202) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-02:b-vorgaenger	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Vorgänger	Die Zahl, die genau eins kleiner ist und direkt davor steht.	Nachfolger<br>davor<br>eins<br>kleiner	Von 5 ist es die 4		ist Vorgänger von	fach::mathe klasse::1
+bub:mathe:gs1-02:b-nachfolger	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Nachfolger	Die Zahl, die genau eins größer ist und direkt danach steht.	Vorgänger<br>danach<br>eins<br>größer	Von 5 ist es die 6		ist Nachfolger von	fach::mathe klasse::1
+bub:mathe:gs1-02:b-nachbarzahlen	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Nachbarzahlen	Der Vorgänger und der Nachfolger einer Zahl zusammen.	Vorgänger<br>Nachfolger<br>links<br>rechts	Stehen direkt neben der Zahl		Nachbarzahl	fach::mathe klasse::1
+bub:mathe:gs1-02:b-groesser-als	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	ist größer als	Vergleich mit dem Zeichen &gt;, wenn links mehr ist als rechts.	kleiner<br>gleich<br>mehr<br>Zeichen	Zum Beispiel 8 &gt; 3		größer als<br>&gt;	fach::mathe klasse::1
+bub:mathe:gs1-02:b-kleiner-als	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	ist kleiner als	Vergleich mit dem Zeichen &lt;, wenn links weniger ist als rechts.	größer<br>gleich<br>weniger<br>Zeichen	Zum Beispiel 2 &lt; 6		kleiner als<br>&lt;	fach::mathe klasse::1
+bub:mathe:gs1-02:b-gleich	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	gleich	Wenn beide Seiten genau denselben Wert oder dieselbe Anzahl haben.	dasselbe<br>mehr<br>weniger<br>Unterschied	Zeichen =		ist gleich<br>=	fach::mathe klasse::1
