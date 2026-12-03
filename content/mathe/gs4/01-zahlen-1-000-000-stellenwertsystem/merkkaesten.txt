@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs4-01-merkkaesten","name":"Mathe Klasse 4 – Zahlen bis 1.000.000: Stellenwertsystem (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1245) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-01:mk-stellenwertsystem	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Im {{c1::Zehnersystem}} ergeben immer {{c2::10}} gleiche Einheiten die nächstgrößere Stufe: 10 T = 1 ZT, 10 ZT = 1 HT und 10 HT = 1 {{c3::Million}}.	Stellenwertsystem	10 · 100 000 = 1 000 000			fach::mathe klasse::4
+bub:mathe:gs4-01:mk-dreiergruppen	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Große Zahlen gliedert man von {{c1::rechts}} nach {{c2::links}} in Dreiergruppen (mit Leerzeichen oder Punkt). So erkennt man Tausender und Einer sofort.	Dreiergruppierung	240 007 = zweihundertvierzigtausendsieben			fach::mathe klasse::4
+bub:mathe:gs4-01:mk-null-platzhalter	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Bleibt eine Stelle in der Stellenwerttafel {{c1::leer}}, schreibt man dort eine {{c2::0}}. Sie hält den Platz frei und darf nicht weggelassen werden.	Die Null als Platzhalter	4 HT 5 T 3 E = 405 003			fach::mathe klasse::4
+bub:mathe:gs4-01:mk-ziffer-wert	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Jede {{c1::Ziffer}} erhält ihren {{c2::Stellenwert}} durch den Platz, an dem sie in der Zahl steht.	Ziffer und Stellenwert	In 532 100 steht die 3 für 30 000 (3 ZT).			fach::mathe klasse::4
+bub:mathe:gs4-01:mk-roemische-zahlen	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Bei {{c1::römischen Zahlzeichen}} wird ein kleineres Zeichen {{c2::rechts}} vom größeren addiert und {{c3::links}} davon abgezogen.	Römische Zahlen	VI = 5 + 1 = 6; IV = 5 − 1 = 4			fach::mathe klasse::4

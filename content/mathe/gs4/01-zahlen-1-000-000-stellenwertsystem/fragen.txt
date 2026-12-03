@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quizfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Richtig	Falsch 1	Falsch 2	Falsch 3	Erklärung	Quelle	Bild	Stufe	Schwierigkeit	Kategorie	Tags
+#guid column:1
+#deck column:2
+#tags column:14
+#bub paket:{"id":"gs4-01-fragen","name":"Mathe Klasse 4 – Zahlen bis 1.000.000: Stellenwertsystem (Quizfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1245) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-01:f-zahlwort-240007	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Wie schreibt man zweihundertvierzigtausendsieben als Zahl?	240 007	24 007	2 400 007	240 070	240 Tausender und 7 Einer: Hunderter- und Zehnerstelle erhalten eine 0.			1		Zahlen schreiben	fach::mathe klasse::4
+bub:mathe:gs4-01:f-zahlwort-608304	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Wie schreibt man sechshundertachttausenddreihundertvier in Ziffern?	608 304	680 304	608 034	68 304	608 Tausender und 304 Einer ergeben 608 304.			2		Zahlen schreiben	fach::mathe klasse::4
+bub:mathe:gs4-01:f-buendeln-million	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Wie viel ergibt 10 · 100 000?	1 000 000	100 000	10 000 000	10 000	Zehn Hunderttausender ergeben genau eine Million.			1		Bündeln	fach::mathe klasse::4
+bub:mathe:gs4-01:f-stellenwert-ziffer	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Welchen Wert hat die Ziffer 7 in 374 210?	70 000	7 000	700 000	700	Die 7 steht an der Zehntausenderstelle (7 ZT = 70 000).			2		Stellenwert	fach::mathe klasse::4
+bub:mathe:gs4-01:f-groesste-sechsstellig	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Wie heißt die größte sechsstellige Zahl?	999 999	1 000 000	900 000	999 990	Sie hat sechs Ziffern, alle sind 9; danach kommt die siebenstellige Million.			1		Zahlenraum	fach::mathe klasse::4
+bub:mathe:gs4-01:f-kleinste-sechsstellig	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Wie heißt die kleinste sechsstellige Zahl?	100 000	100 001	99 999	111 111	Sie beginnt mit 1 und hat danach fünf Nullen.			1		Zahlenraum	fach::mathe klasse::4
+bub:mathe:gs4-01:f-nachfolger-99999	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Wie lautet der Nachfolger von 99 999?	100 000	100 001	99 990	1 000 000	Nach 99 999 kommt der erste Hunderttausender: 100 000.			2		Nachbarzahlen	fach::mathe klasse::4
+bub:mathe:gs4-01:f-vorgaenger-million	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Wie lautet der Vorgänger von 1 000 000?	999 999	999 990	999 000	900 000	Eins weniger als 1 Million ist 999 999.			2		Nachbarzahlen	fach::mathe klasse::4
+bub:mathe:gs4-01:f-entbuendeln-zt	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Welche Zahl entspricht 5 HT 12 ZT 4 H?	620 400	512 400	512 040	62 400	12 ZT = 1 HT + 2 ZT, also zusammen 6 HT 2 ZT 4 H = 620 400.			4		Bündeln	fach::mathe klasse::4
+bub:mathe:gs4-01:f-einwohner-zt	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Stuttgart hat ungefähr 630 000 Einwohner. Wie viele volle Zehntausender sind das?	63	6	630	30	630 000 = 63 · 10 000, also 63 Zehntausender.			3		Stellenwert	fach::mathe klasse::4
+bub:mathe:gs4-01:f-ziffernkarten	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Was ist die kleinste fünfstellige Zahl aus den Ziffern 0, 2, 5, 7, 9?	20 579	02 579	25 790	20 597	Eine fünfstellige Zahl startet nicht mit 0; die 2 steht vorn, dann folgt die 0.			4		Ziffernkarten	fach::mathe klasse::4
+bub:mathe:gs4-01:f-null-zu-viel	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Was ergibt 300 000 + 40 000 + 80 + 5?	340 085	3 400 085	34 085	340 850	3 HT, 4 ZT, 0 T, 0 H, 8 Z, 5 E = 340 085.			3		Stellenwerttafel	fach::mathe klasse::4
+bub:mathe:gs4-01:f-roemisch-xlix	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Welche Zahl bedeutet das römische Zahlzeichen XLIX?	49	51	69	41	XL = 50 − 10 = 40 und IX = 10 − 1 = 9, zusammen 49.			4		Römische Zahlen	fach::mathe klasse::4
+bub:mathe:gs4-01:f-roemisch-d	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Welchen Wert hat das römische Zahlzeichen D?	500	100	50	1000	I = 1, V = 5, X = 10, L = 50, C = 100, D = 500, M = 1000.			3		Römische Zahlen	fach::mathe klasse::4

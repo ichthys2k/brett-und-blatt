@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"gs4-01-schaetzen","name":"Mathe Klasse 4 – Zahlen bis 1.000.000: Stellenwertsystem (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1245) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-01:s-einwohner-stuttgart	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Wie viele Einwohner hat Stuttgart ungefähr?	630000	Einwohner	200000	1000000	In der Landeshauptstadt von Baden-Württemberg leben rund 630 000 Menschen.		fach::mathe klasse::4
+bub:mathe:gs4-01:s-zugspitze	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Wie hoch ist die Zugspitze, der höchste Berg Deutschlands?	2962	m	1000	6000	Die Zugspitze ist 2962 Meter hoch.		fach::mathe klasse::4
+bub:mathe:gs4-01:s-rhein	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Wie viele Kilometer ist der Rhein insgesamt ungefähr lang?	1230	km	400	3000	Von der Quelle in den Alpen bis zur Nordsee misst der Rhein rund 1230 km.		fach::mathe klasse::4
+bub:mathe:gs4-01:s-erde-mond	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Wie viele Kilometer ist der Mond im Mittel von der Erde entfernt?	384400	km	100000	900000	Der Mond ist im Schnitt etwa 384 400 km entfernt – noch gut im Zahlenraum bis 1 Million.		fach::mathe klasse::4
+bub:mathe:gs4-01:s-stadion-stuttgart	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Wie viele Zuschauer passen ungefähr in das große Fußballstadion in Stuttgart?	60000	Plätze	20000	100000	Die Arena in Stuttgart bietet rund 60 000 Plätze.		fach::mathe klasse::4
+bub:mathe:gs4-01:s-feldberg	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Wie hoch ist der Feldberg, der höchste Berg in Baden-Württemberg?	1493	m	500	3500	Der Feldberg im Schwarzwald ist 1493 m hoch.		fach::mathe klasse::4
