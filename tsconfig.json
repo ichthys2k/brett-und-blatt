@@ -43,6 +43,7 @@
     "apps/plasma/src",
     "apps/plasma/test",
     "apps/xr/src",
+    "apps/xr/test/**/*.ts",
     "content/inhalte.d.ts"
   ]
 }

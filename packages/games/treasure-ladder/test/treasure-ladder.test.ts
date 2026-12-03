@@ -45,8 +45,8 @@ setLadderCatalog([
   ...parseCompendiumPack(starWars, 'star-wars'),
 ]);
 
-const start = (options: Options = {}, seed = 'leiter') => gameModule.setup(1, resolveOptions(gameModule, options), seed);
-const move = (state: LadderState, m: LadderMove) => gameModule.applyMove(state, 0, m).state;
+const start = (options: Options = {}, seed = 'leiter') => gameModule.setup(1, resolveOptions(gameModule, options), seed) as LadderState;
+const move = (state: LadderState, m: LadderMove) => gameModule.applyMove(state, 0, m).state as LadderState;
 const right = (state: LadderState) => move(state, { type: 'answer', option: state.question.correct });
 const wrong = (state: LadderState) => move(state, { type: 'answer', option: (state.question.correct + 1) % 4 });
 
@@ -358,7 +358,7 @@ describe('Eigener Lernstoff (#793)', () => {
     state = right(state);
     state = move(state, { type: 'next' });
     state = wrong(state);
-    const report = learningReport(gameModule.playerView(state, 0));
+    const report = learningReport(gameModule.playerView(state, 0) as LadderState);
     expect(report).toHaveLength(2);
     expect(report[0]).toEqual({ row: expect.stringMatching(/^n-/), sure: true });
     expect(report[1]!.sure).toBe(false);

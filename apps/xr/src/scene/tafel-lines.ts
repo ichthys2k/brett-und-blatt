@@ -119,6 +119,27 @@ export function tafelLines(game: GameMessage): string[] {
       const q = v.currentQuestion;
       return [`Frage ${v.currentRound} von ${v.totalRounds}${q ? ` · ${q.category}` : ''}`, q ? q.emojis : '', ...(q?.shuffledOptions.map((o, i) => `${String.fromCharCode(65 + i)}: ${o}`) ?? []), ...scoreLine(game, view)].filter(Boolean);
     }
+    case 'treasure-ladder': {
+      const v = view as {
+        stage: number;
+        phase: string;
+        question: { prompt: string; options: string[] };
+        removed?: number[];
+        mode?: string;
+        lanes?: { outcome: string | null; locked: boolean; winnings: number; seats: number[] }[];
+        shared?: { removed: number[] } | null;
+        viewer?: number | null;
+      };
+      const lane = v.lanes?.find((l) => me !== null && l.seats.includes(me));
+      const removed = v.shared?.removed ?? (lane as { help?: { removed: number[] } } | undefined)?.help?.removed ?? v.removed ?? [];
+      const dabei = v.lanes?.filter((l) => l.outcome === null).length;
+      return [
+        `Stufe ${v.stage} von 15${dabei === undefined ? '' : ` · ${dabei} von ${v.lanes!.length} noch dabei`}`,
+        v.question.prompt,
+        ...v.question.options.flatMap((o, i) => (removed.includes(i) ? [] : [`${String.fromCharCode(65 + i)}: ${o}`])),
+        ...(lane && lane.outcome !== null ? [`Ausgestiegen oder gefallen: ${lane.winnings} Taler gesichert`] : []),
+      ].filter(Boolean);
+    }
     case 'hangman': {
       const v = view as { boards: { maskedWord: string; wrongLetters: string[]; mistakes: number }[]; maxMistakes: number };
       return v.boards.flatMap((b) => [b.maskedWord.split('').join(' '), `Fehler: ${b.mistakes} von ${v.maxMistakes}${b.wrongLetters.length ? ` (${b.wrongLetters.join(', ')})` : ''}`]);

@@ -1,9 +1,17 @@
-import { cleanEntry, resolveOptions, type Options } from '@brett-und-blatt/engine';
+import { cleanEntry, encodeLearnOption, resolveOptions, sprintCatalogFromText, type Options, type TermItem } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import katalogText from '../../../../content/wortspiele/kategorien.txt';
-import { classify, gameModule, parseSprintCatalog, setSprintCatalog, sprintCatalog, type SprintState } from '../src';
-import { sprintCatalogFromText } from '@brett-und-blatt/engine';
+import {
+  SPRINT_OWN_BONUS,
+  classify,
+  gameModule,
+  learningReport,
+  parseSprintCatalog,
+  setSprintCatalog,
+  sprintCatalog,
+  type SprintState,
+} from '../src';
 
 const katalog = sprintCatalogFromText(katalogText, 'wortspiele/kategorien');
 
@@ -93,6 +101,50 @@ describe('Regeln', () => {
     state = apply(state, 0, { type: 'finish' });
     expect(state.disputed).toEqual([]);
     expect(state.status[0]![0]).toBe('unknown');
+  });
+
+  it('spielt mit eigenem Lernstoff: Kategorien aus Stoff, Bonus für Stoffwörter, Listen geheim in playerView', () => {
+    const items: TermItem[] = [
+      { kind: 'term', id: 'org:1', term: 'Herz', category: 'Organe', taboo: [], hints: [] },
+      { kind: 'term', id: 'org:2', term: 'Leber', category: 'Organe', taboo: [], hints: [] },
+      { kind: 'term', id: 'org:3', term: 'Lunge', category: 'Organe', taboo: [], hints: [] },
+      { kind: 'term', id: 'flu:1', term: 'Havel', category: 'Flüsse', taboo: [], hints: [] },
+    ];
+    const lern = encodeLearnOption({ name: 'Biologie', kind: 'term', items });
+    let state = start({ lern, count: '3', rounds: '3', stop: 'all', check: 'trust' }, 2, 'own-sprint');
+
+    expect(state.own).toBe('Biologie');
+    expect(state.categoryNames.sort()).toEqual(['Flüsse', 'Organe']);
+
+    // Stofflisten und Zeilen-IDs bleiben in playerView verborgen
+    const view0 = gameModule.playerView(state, 0);
+    expect(view0.ownWords).toBeUndefined();
+    expect(view0.ownRows).toBeUndefined();
+
+    // Passendes Stoffwort für aktuellen Buchstaben suchen
+    const letter = state.letters[0]!;
+    const orgIdx = state.categoryNames.indexOf('Organe');
+    const ownWord = state.ownWords![state.categoryIds[orgIdx]!]!.find((w) => w.startsWith(letter));
+    const wordToPlay = ownWord ?? `${letter}aut`;
+
+    state = apply(state, 0, { type: 'answer', category: orgIdx, text: wordToPlay });
+    state = apply(state, 1, { type: 'answer', category: orgIdx, text: `${letter}irgendwas` });
+    state = apply(state, 0, { type: 'finish' });
+    state = apply(state, 1, { type: 'finish' });
+    // Review (keine Zweifelsfälle wegen check: trust)
+    state = apply(state, 0, { type: 'review', verdicts: [] });
+    state = apply(state, 1, { type: 'review', verdicts: [] });
+
+    const scored0 = state.lastRound!.answers[0]![orgIdx]!;
+    const scored1 = state.lastRound!.answers[1]![orgIdx]!;
+    if (ownWord) {
+      expect(scored0.status).toBe('known');
+      expect(scored0.ownBonus).toBe(true);
+      expect(scored0.points).toBe(10 + SPRINT_OWN_BONUS);
+      expect(scored1.points).toBe(10);
+      expect(learningReport(state, 0)).toHaveLength(1);
+      expect(learningReport(state, 0)[0]!.sure).toBe(true);
+    }
   });
 });
 

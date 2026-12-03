@@ -2,8 +2,8 @@
  * Avatar mit Körper (VR-Taverne T4, #911): eine Kenney-Figur (CC0, `figures.ts`) mit eigenem Skelett
  * und eigenen Bewegungen je Person. Gespeist aus Kopf (Lage und Blick), Händen (falls Brille mit
  * Controllern oder Handtracking) und „sitzt“: Gangart aus der Geschwindigkeit (stehen, gehen,
- * laufen, sitzen), Rumpf folgt dem Blick mit Verzögerung, Kopf neigt und dreht sich, Arme zeigen zu
- * den Händen. Rechnung in `avatar-rig.ts`.
+ * laufen, sitzen), Rumpf folgt dem Blick mit Verzögerung, Kopf neigt und dreht sich, Arme reichen
+ * bis zu den Händen (`ArmLimbs.tsx`). Rechnung in `avatar-rig.ts` und `arm-rig.ts`.
  */
 import { useFrame, useLoader } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
@@ -11,6 +11,9 @@ import { AnimationMixer, LoopOnce, Quaternion, Vector3, type AnimationAction, ty
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { sleeveColor, type V3 } from '../arm-rig';
+import { boneBase } from '../avatar-pose';
+import { useArms } from './ArmLimbs';
 import { AVATAR_SCALE, followYaw, gaitFor, headTurn, pitchOf, yawOf, type Gait } from '../avatar-rig';
 import { figureModel, type FigureId } from '../figures';
 import { talkNod } from '../voice-room';
@@ -30,7 +33,6 @@ export interface AvatarInput {
   emote?: { clip: string; at: number } | null;
 }
 
-const DOWN = new Vector3(0, -1, 0);
 const CLIPS: Record<Gait, string> = { idle: 'idle', walk: 'walk', sprint: 'sprint', sit: 'sit' };
 
 export function Avatar({ figure, input }: { figure: FigureId; input: () => AvatarInput | null }) {
@@ -47,14 +49,18 @@ export function Avatar({ figure, input }: { figure: FigureId; input: () => Avata
       // Figuren werfen keine Schatten und sind auch nicht anklickbar (Strahl und Finger gehen hindurch).
       o.raycast = () => undefined;
     });
-    return { root, mixer, actions, head: bone('head'), armL: bone('arm-left'), armR: bone('arm-right') };
+    const head = bone('head');
+    const armL = bone('arm-left');
+    const armR = bone('arm-right');
+    return { root, mixer, actions, head, armL, armR, base: boneBase([head, armL, armR]) };
   }, [gltf]);
   useEffect(() => () => {
     rig.mixer.stopAllAction();
   }, [rig]);
   const holder = useRef<Group>(null);
   const state = useRef({ bodyYaw: Number.NaN, gait: 'idle' as Gait, last: new Vector3(), speed: 0, current: null as AnimationAction | null, emoteAt: 0, emoting: null as AnimationAction | null });
-  const tmp = useMemo(() => ({ shoulder: new Vector3(), dir: new Vector3(), parentQ: new Quaternion(), q: new Quaternion() }), []);
+  const tmp = useMemo(() => ({ shoulder: new Vector3() }), []);
+  const arms = useArms(sleeveColor(figure));
 
   const play = (gait: Gait) => {
     const s = state.current;
@@ -70,9 +76,12 @@ export function Avatar({ figure, input }: { figure: FigureId; input: () => Avata
     const d = input();
     if (!g) return;
     g.visible = Boolean(d);
+    for (const arm of arms) arm.group.visible = false;
     if (!d) return;
     const s = state.current;
     const t = Math.min(dt, 0.1);
+    // Kopf und Arme zuerst zurück auf die Bewegung, sonst schaukeln sich eigene Drehungen auf.
+    rig.base.restore();
     // Geschwindigkeit am Boden (geglättet)
     const moved = Math.hypot(d.head.x - s.last.x, d.head.z - s.last.z);
     s.speed += ((t > 0 ? moved / t : 0) - s.speed) * Math.min(1, t * 6);
@@ -98,33 +107,38 @@ export function Avatar({ figure, input }: { figure: FigureId; input: () => Avata
     g.position.set(d.head.x, 0, d.head.z);
     g.rotation.set(0, s.bodyYaw + Math.PI, 0);
     rig.mixer.update(t);
-    // Nach der Animation: Kopf mit Blick, Arme zu den Händen.
+    rig.base.capture();
+    // Nach der Animation: Kopf mit Blick; zu bekannten Händen reichen gezeichnete Arme.
     const turn = headTurn(headYaw, s.bodyYaw, pitchOf(d.headQuat));
     if (rig.head) {
       rig.head.rotation.y += turn.yaw;
       rig.head.rotation.x += -turn.pitch + talkNod(d.talk ?? 0, performance.now() / 1000);
     }
     g.updateMatrixWorld(true);
-    for (const [arm, hand] of [
-      [rig.armL, d.left],
-      [rig.armR, d.right],
+    for (const [bone, hand, side, arm] of [
+      [rig.armL, d.left, -1, arms[0]],
+      [rig.armR, d.right, 1, arms[1]],
     ] as const) {
+      if (!bone) continue;
+      // Der kurze Arm der Figur verschwindet, solange ein Arm bis zur Hand gezeichnet wird.
+      bone.scale.setScalar(hand ? 0.001 : 1);
+      if (!hand || !g.parent) continue;
       // Die halbe Drehung spiegelt nicht: der linke Arm der Figur ist der linke der Person.
-      if (!arm || !hand || !arm.parent) continue;
-      arm.getWorldPosition(tmp.shoulder);
-      const handWorld = g.parent ? g.parent.localToWorld(hand.clone()) : hand;
-      tmp.dir.copy(handWorld).sub(tmp.shoulder);
-      if (tmp.dir.lengthSq() < 1e-6) continue;
-      arm.parent.getWorldQuaternion(tmp.parentQ);
-      tmp.dir.applyQuaternion(tmp.parentQ.invert()).normalize();
-      arm.quaternion.setFromUnitVectors(DOWN, tmp.dir);
+      bone.getWorldPosition(tmp.shoulder);
+      g.parent.worldToLocal(tmp.shoulder);
+      const shoulder: V3 = [tmp.shoulder.x, tmp.shoulder.y, tmp.shoulder.z];
+      arm.update(shoulder, [hand.x, hand.y, hand.z], s.bodyYaw, side);
     }
   });
 
   return (
-    <group ref={holder} scale={AVATAR_SCALE}>
-      <primitive object={rig.root} />
-    </group>
+    <>
+      <group ref={holder} scale={AVATAR_SCALE}>
+        <primitive object={rig.root} />
+      </group>
+      <primitive object={arms[0].group} />
+      <primitive object={arms[1].group} />
+    </>
   );
 }
 
