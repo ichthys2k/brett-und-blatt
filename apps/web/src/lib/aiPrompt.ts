@@ -9,7 +9,7 @@ Zeilenumbrüche innerhalb einer Karte als <br>. Nutze für Fettdruck <b>…</b>.
  * Vorlagen je Lernart für den Lernen-Hub (#794): Die KI schreibt Zeilen im Spaltenformat des passenden Notiztyps (Tabulator zwischen den
  * Feldern), die sich unter „Tabelle einfügen“ einlesen lassen. Die Lehrkraft prüft die Fragen selbst.
  */
-export const AI_LEARN_PROMPTS: Readonly<Record<'choice' | 'estimate' | 'event' | 'term' | 'pair', { label: string; notetype: string; prompt: string }>> = {
+export const AI_LEARN_PROMPTS: Readonly<Record<'choice' | 'estimate' | 'event' | 'term' | 'pair' | 'cloze', { label: string; notetype: string; prompt: string }>> = {
   choice: {
     label: 'Quizfragen',
     notetype: 'Brett & Blatt: Quizfrage',
@@ -41,6 +41,14 @@ Keine Kopfzeile, keine Nummerierung, kein Text davor oder danach.`,
 Ausgabe: nur die Liste, ein Begriff je Zeile, die Spalten mit einem Tabulator getrennt:
 Begriff, Erklärung in einem Satz (ohne den Begriff selbst), fünf naheliegende Wörter mit <br> getrennt, zwei Umschreibungen mit <br> getrennt, Emoji (oder leer), andere Schreibweisen (oder leer).
 Keine Kopfzeile, keine Nummerierung, kein Text davor oder danach.`,
+  },
+  cloze: {
+    label: 'Merkkästen',
+    notetype: 'Brett & Blatt: Merkkasten',
+    prompt: `Erzeuge die wichtigsten Merkkästen (Regeln, Definitionen, Merksätze) zum Thema „…“ für Klasse … , in eigenen Worten.
+Ausgabe: nur die Liste, ein Merkkasten je Zeile, die Spalten mit einem Tabulator getrennt:
+Merksatz mit 2–4 Lücken in Anki-Schreibweise {{c1::…}}, {{c2::…}} (Lücken auf Fachbegriffe und Kernaussagen, je Lücke höchstens drei Wörter), Titel (kurz), ein Beispiel, Bild (leer), Quelle (z. B. Buchseite oder leer).
+Formeln als \\(…\\). Keine Kopfzeile, keine Nummerierung, kein Text davor oder danach.`,
   },
   pair: {
     label: 'Paare',

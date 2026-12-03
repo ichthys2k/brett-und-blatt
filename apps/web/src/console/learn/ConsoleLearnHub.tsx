@@ -247,11 +247,12 @@ function MappingDialog({ nt, initial, onClose, onSave }: { nt: AnkiNotetype; ini
 
 // ---------------------------------------------------------------- Erstellen
 
-const CREATE_KINDS = ['choice', 'estimate', 'event', 'term', 'pair'] as const;
+const CREATE_KINDS = ['choice', 'cloze', 'estimate', 'event', 'term', 'pair'] as const;
 type CreateKind = (typeof CREATE_KINDS)[number];
 
 const NOTETYPE_OF: Record<CreateKind, string> = {
   choice: 'Brett & Blatt: Quizfrage',
+  cloze: 'Brett & Blatt: Merkkasten',
   estimate: 'Brett & Blatt: Schätzfrage',
   event: 'Brett & Blatt: Ereignis',
   term: 'Brett & Blatt: Begriff',
@@ -307,7 +308,7 @@ function CreatePart() {
         <KnsChoiceRow
           label="Lernart"
           value={kind}
-          choices={CREATE_KINDS.map((k) => ({ value: k, label: LEARN_KIND_LABELS[k].one }))}
+          choices={CREATE_KINDS.map((k) => ({ value: k, label: k === 'cloze' ? 'Merkkasten (Lückentext)' : LEARN_KIND_LABELS[k].one }))}
           onChange={(k) => {
             setKind(k);
             setValues({});

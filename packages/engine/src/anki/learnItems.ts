@@ -2,6 +2,7 @@ import type { Rng } from '../random';
 import type { LearnKind, OptionSpec } from '../types';
 import {
   BUB_ESTIMATE_NOTETYPE_ID,
+  BUB_FACT_BOX_NOTETYPE_ID,
   BUB_EVENT_NOTETYPE_ID,
   BUB_POLL_NOTETYPE_ID,
   BUB_QUARTETT_CARD_NOTETYPE_ID,
@@ -87,6 +88,9 @@ export interface ClozeItem extends LearnBase {
   text: string;
   gaps: ClozeGap[];
   info?: string;
+  /** Überschrift (Merkkasten #1134), z. B. „Brüche kürzen“. */
+  title?: string;
+  source?: string;
 }
 
 export interface EstimateItem extends LearnBase {
@@ -230,7 +234,7 @@ const ROLES = {
     difficulty: ['schwierigkeit', 'difficulty'],
     category: ['kategorie', 'category'],
   },
-  cloze: { text: ['text', 'lückentext', 'cloze'], info: ['zusatzinfo', 'extra', 'back extra', 'erklärung'] },
+  cloze: { text: ['text', 'lückentext', 'cloze', 'merksatz'], info: ['zusatzinfo', 'extra', 'back extra', 'erklärung', 'beispiel'], title: ['titel', 'title', 'überschrift'], source: ['quelle', 'source'] },
   estimate: {
     question: ['frage', 'question'],
     value: ['zahl', 'wert', 'number', 'value', 'antwort', 'answer'],
@@ -326,6 +330,7 @@ const KIND_BY_ID: Readonly<Record<number, LearnKind>> = {
   [BUB_TERM_NOTETYPE_ID]: 'term',
   [BUB_POLL_NOTETYPE_ID]: 'poll',
   [BUB_QUARTETT_CARD_NOTETYPE_ID]: 'profile',
+  [BUB_FACT_BOX_NOTETYPE_ID]: 'cloze',
 };
 
 /**
@@ -337,7 +342,7 @@ export function suggestMapping(nt: AnkiNotetype): LearnMapping | null {
   if (known) return { kind: known, fields: rolesFor(nt, known) };
   if (nt.type === 1) {
     const fields = rolesFor(nt, 'cloze');
-    return { kind: 'cloze', fields: { text: fields.text ?? 0, ...(fields.info !== undefined ? { info: fields.info } : nt.flds.length > 1 ? { info: 1 } : {}) } };
+    return { kind: 'cloze', fields: { ...fields, text: fields.text ?? 0, ...(fields.info !== undefined ? { info: fields.info } : nt.flds.length > 1 && !Object.values(fields).includes(1) ? { info: 1 } : {}) } };
   }
   const has = (f: Partial<Record<string, number>>, ...roles: string[]) => roles.every((r) => f[r] !== undefined);
   const choice = rolesFor(nt, 'choice');
@@ -399,7 +404,7 @@ function itemOf(note: AnkiNote, nt: AnkiNotetype, mapping: LearnMapping, deckNam
     case 'cloze': {
       const value = text('text');
       const gaps = clozeGaps(value);
-      return gaps.length ? { ...base, kind: 'cloze', text: value, gaps, ...extra({ info: opt('info') }) } : null;
+      return gaps.length ? { ...base, kind: 'cloze', text: value, gaps, ...extra({ info: opt('info'), title: opt('title'), source: opt('source') }) } : null;
     }
     case 'estimate': {
       const question = text('question');
@@ -449,6 +454,9 @@ function profileOf(note: AnkiNote, nt: AnkiNotetype, base: LearnBase): ProfileIt
   const info = fieldText(at('InfoText')) || undefined;
   return { ...base, kind: 'profile', name, values, ...(group ? { group } : {}), ...(image ? { image } : {}), ...(info ? { info } : {}) };
 }
+
+/** Titel eines Merkkastens als Vorspann einer abgeleiteten Frage („Brüche kürzen: …“), sonst leer. */
+const clozeLead = (item: ClozeItem): string => (item.title ? `${item.title}: ` : '');
 
 /** Lücken eines Lückentexts (`{{c1::Antwort::Hinweis}}`, nicht verschachtelt). */
 export function clozeGaps(text: string): ClozeGap[] {
@@ -595,7 +603,7 @@ function toPairs(items: readonly LearnItem[]): PairItem[] {
         break;
       case 'cloze':
         for (const gap of item.gaps.filter((g, i, all) => all.findIndex((x) => x.n === g.n) === i)) {
-          out.push({ ...baseOf(item, item.gaps.length > 1 ? `#c${gap.n}` : ''), kind: 'pair', a: clozeQuestion(item.text, gap.n), b: item.gaps.filter((g) => g.n === gap.n).map((g) => g.answer).join(', ') });
+          out.push({ ...baseOf(item, item.gaps.length > 1 ? `#c${gap.n}` : ''), kind: 'pair', a: clozeLead(item) + clozeQuestion(item.text, gap.n), b: item.gaps.filter((g) => g.n === gap.n).map((g) => g.answer).join(', ') });
         }
         break;
       default:
@@ -665,7 +673,7 @@ function toTerms(items: readonly LearnItem[]): TermItem[] {
     else if (item.kind === 'pair') out.push({ ...baseOf(item), kind: 'term', term: item.a, explanation: item.b, taboo: [], hints: [] });
     else if (item.kind === 'choice' && item.question) out.push({ ...baseOf(item), kind: 'term', term: item.correct, explanation: item.question, taboo: [], hints: [], ...(item.image ? { image: item.image } : {}) });
     // Lückentext: die Lücke ist der Begriff, der Satz mit der Lücke erklärt ihn (Galgenmännchen, #795).
-    else if (item.kind === 'cloze') for (const gap of item.gaps) out.push({ ...baseOf(item, item.gaps.length > 1 ? `#c${gap.n}` : ''), kind: 'term', term: gap.answer, explanation: clozeQuestion(item.text, gap.n), taboo: [], hints: [] });
+    else if (item.kind === 'cloze') for (const gap of item.gaps) out.push({ ...baseOf(item, item.gaps.length > 1 ? `#c${gap.n}` : ''), kind: 'term', term: gap.answer, explanation: clozeLead(item) + clozeQuestion(item.text, gap.n), taboo: [], hints: [] });
   }
   return out;
 }
@@ -752,7 +760,7 @@ export const LEARN_NAME_MAX = 60;
 const OPTION_FIELDS = {
   pair: ['a', 'b', 'level', 'category'],
   choice: ['question', 'correct', 'wrong', 'info', 'source', 'image', 'level', 'difficulty', 'category'],
-  cloze: ['text', 'info', 'level', 'category'],
+  cloze: ['text', 'info', 'level', 'category', 'title', 'source'],
   estimate: ['question', 'value', 'unit', 'min', 'max', 'info', 'source', 'level', 'category'],
   event: ['event', 'year', 'rank', 'series', 'info', 'source', 'level', 'category'],
   term: ['term', 'explanation', 'taboo', 'hints', 'image', 'aliases', 'level', 'category'],

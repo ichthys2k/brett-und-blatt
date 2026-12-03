@@ -1111,7 +1111,7 @@ export const BUB_QUARTETT_CARD_NOTETYPE: AnkiNotetype = {
 // ---------------------------------------------------------------- Lernstoff (Lernen-Hub #790, H1 #791)
 
 /*
- * Fünf Notiztypen für Lernstoff, den die Spiele über die Lernschicht (`learnItems.ts`) lesen: Quizfrage, Schätzfrage, Ereignis,
+ * Notiztypen für Lernstoff, den die Spiele über die Lernschicht (`learnItems.ts`) lesen: Quizfrage, Schätzfrage, Ereignis,
  * Begriff und Umfrage. In Anki selbst fragt jede Karte offen ab: vorne die Frage, hinten die Lösung mit Erklärung. Die
  * Falschantworten der Quizfrage stehen nur auf der Rückseite, damit nichts die Lösung verrät.
  */
@@ -1136,6 +1136,11 @@ export const BUB_POLL_NOTETYPE_ID = 1_600_000_002_009;
 export const BUB_POLL_NOTETYPE_NAME = 'Brett & Blatt: Umfrage';
 export const BUB_POLL_FIELDS = ['Frage', 'Antworten'] as const;
 
+/** Merkkasten (#1134): Merksatz als Lückentext mit Titel, Beispiel, Bild und Quelle – Grundwissen zum Wiederholen. */
+export const BUB_FACT_BOX_NOTETYPE_ID = 1_600_000_002_010;
+export const BUB_FACT_BOX_NOTETYPE_NAME = 'Brett & Blatt: Merkkasten';
+export const BUB_FACT_BOX_FIELDS = ['Merksatz', 'Titel', 'Beispiel', 'Bild', 'Quelle'] as const;
+
 const LEARN_CSS = `.card {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 20px;
@@ -1154,15 +1159,20 @@ const LEARN_CSS = `.card {
 .bub-learn-wrong { margin-top: 0.6em; font-size: 0.75em; opacity: 0.7; }
 .bub-learn-meta { margin-top: 0.8em; font-size: 0.7em; opacity: 0.6; }
 .bub-learn-taboo { margin-top: 0.6em; font-size: 0.8em; color: #c62828; }
+.bub-learn-box { display: inline-block; text-align: left; border: 2px solid #1f6feb; border-radius: 10px; padding: 0.6em 0.9em; max-width: 36em; }
+.nightMode .bub-learn-box { border-color: #58a6ff; }
+.bub-learn-title { font-weight: 700; margin-bottom: 0.3em; }
+.cloze { font-weight: 700; color: #1f6feb; }
+.nightMode .cloze { color: #58a6ff; }
 `;
 
 const ANSWER = '{{FrontSide}}\n\n<hr id=answer>\n\n';
 const META = (fields: string[]): string => fields.map((f) => `{{#${f}}}<div class="bub-learn-meta">${f}: {{${f}}}</div>{{/${f}}}`).join('\n');
 
-const learnType = (id: number, name: string, fields: readonly string[], qfmt: string, afmt: string, req: AnkiNotetype['req'], tags: string[]): AnkiNotetype => ({
+const learnType = (id: number, name: string, fields: readonly string[], qfmt: string, afmt: string, req: AnkiNotetype['req'], tags: string[], kind: 0 | 1 = 0): AnkiNotetype => ({
   id,
   name,
-  type: 0,
+  type: kind,
   mod: 0,
   usn: 0,
   sortf: 0,
@@ -1228,8 +1238,23 @@ export const BUB_POLL_NOTETYPE: AnkiNotetype = learnType(
   ['umfrage'],
 );
 
-/** Die Notiztypen für Lernstoff (#791). */
-export const BUB_LEARN_NOTETYPES: readonly AnkiNotetype[] = [BUB_QUIZ_NOTETYPE, BUB_ESTIMATE_NOTETYPE, BUB_EVENT_NOTETYPE, BUB_TERM_NOTETYPE, BUB_POLL_NOTETYPE];
+/**
+ * Merkkasten (#1134): ein Lückentext-Notiztyp (Anki macht je Lücke eine Karte). Vorn der Merksatz mit verdeckter Lücke unter dem Titel,
+ * hinten der ganze Merksatz im Kasten mit Beispiel, Bild und Quelle.
+ */
+export const BUB_FACT_BOX_NOTETYPE: AnkiNotetype = learnType(
+  BUB_FACT_BOX_NOTETYPE_ID,
+  BUB_FACT_BOX_NOTETYPE_NAME,
+  BUB_FACT_BOX_FIELDS,
+  '<div class="bub-learn-box">{{#Titel}}<div class="bub-learn-title">{{Titel}}</div>{{/Titel}}{{cloze:Merksatz}}</div>',
+  '<div class="bub-learn-box">{{#Titel}}<div class="bub-learn-title">{{Titel}}</div>{{/Titel}}{{cloze:Merksatz}}</div>\n{{#Beispiel}}<div class="bub-learn-info">Beispiel: {{Beispiel}}</div>{{/Beispiel}}\n{{#Bild}}<div class="bub-learn-image">{{Bild}}</div>{{/Bild}}\n' + META(['Quelle']),
+  [],
+  ['merkkasten'],
+  1,
+);
+
+/** Die Notiztypen für Lernstoff (#791, Merkkasten #1134). */
+export const BUB_LEARN_NOTETYPES: readonly AnkiNotetype[] = [BUB_QUIZ_NOTETYPE, BUB_ESTIMATE_NOTETYPE, BUB_EVENT_NOTETYPE, BUB_TERM_NOTETYPE, BUB_POLL_NOTETYPE, BUB_FACT_BOX_NOTETYPE];
 
 /** Alle offiziellen Kartenschemata von Brett & Blatt. */
 export const ALL_BUB_NOTETYPES: readonly AnkiNotetype[] = [

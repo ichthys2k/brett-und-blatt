@@ -3,6 +3,7 @@ import {
   addNote,
   BUB_ESTIMATE_NOTETYPE,
   BUB_EVENT_NOTETYPE,
+  BUB_FACT_BOX_NOTETYPE,
   BUB_LEARN_NOTETYPES,
   BUB_POLL_NOTETYPE,
   BUB_QUARTETT_CARD_NOTETYPE,
@@ -64,18 +65,21 @@ function collection(): { col: AnkiCollection; deck: number } {
 
 describe('Lernstoff-Notiztypen (#791)', () => {
   it('haben feste Kennungen, die Felder des Konzepts und Vorlagen mit Frage vorn und Lösung hinten', () => {
-    expect(new Set(BUB_LEARN_NOTETYPES.map((nt) => nt.id)).size).toBe(5);
+    expect(new Set(BUB_LEARN_NOTETYPES.map((nt) => nt.id)).size).toBe(6);
     expect(BUB_LEARN_NOTETYPES.map((nt) => nt.name)).toEqual([
       'Brett & Blatt: Quizfrage',
       'Brett & Blatt: Schätzfrage',
       'Brett & Blatt: Ereignis',
       'Brett & Blatt: Begriff',
       'Brett & Blatt: Umfrage',
+      'Brett & Blatt: Merkkasten',
     ]);
     expect(BUB_QUIZ_NOTETYPE.flds.map((f) => f.name)).toEqual(['Frage', 'Richtig', 'Falsch 1', 'Falsch 2', 'Falsch 3', 'Erklärung', 'Quelle', 'Bild', 'Stufe', 'Schwierigkeit', 'Kategorie']);
     for (const nt of BUB_LEARN_NOTETYPES) {
       expect(nt.tmpls).toHaveLength(1);
-      expect(nt.tmpls[0]!.afmt).toContain('<hr id=answer>');
+      // Lückentext-Typen (Merkkasten) zeigen hinten den aufgedeckten Text statt der Vorderseite mit Trennlinie.
+      if (nt.type === 0) expect(nt.tmpls[0]!.afmt).toContain('<hr id=answer>');
+      else expect(nt.tmpls[0]!.afmt).toContain('{{cloze:');
       expect(nt.css).toContain('.card');
     }
   });
@@ -284,5 +288,61 @@ describe('Option lern', () => {
     expect(resolveOptions(mod, { lern: tooFew }).lern).toBe('');
     expect(resolveOptions(mod, { lern: wrongKind }).lern).toBe('');
     expect(resolveOptions(mod, { lern: 'kaputt' }).lern).toBe('');
+  });
+});
+
+describe('Merkkasten (#1134)', () => {
+  function factBox(): { col: AnkiCollection } {
+    let col = emptyCollection();
+    col = { ...col, notetypes: [...col.notetypes, ...BUB_LEARN_NOTETYPES] };
+    col = addNote(col, {
+      notetypeId: BUB_FACT_BOX_NOTETYPE.id,
+      deckId: col.decks[0]!.id,
+      fields: ['Beim {{c1::Kürzen}} dividiert man {{c2::Zähler und Nenner}} durch dieselbe Zahl.', 'Brüche kürzen', '\\(\\frac{6}{8} = \\frac{3}{4}\\)', '', 'Buch S. 16'],
+      tags: ['niveau::m', 'stufe::2'],
+    }, 1_700_000_000_000).col;
+    return { col };
+  }
+
+  it('ist ein Lückentext-Notiztyp mit Merksatz, Titel, Beispiel, Bild und Quelle', () => {
+    expect(BUB_FACT_BOX_NOTETYPE.type).toBe(1);
+    expect(BUB_FACT_BOX_NOTETYPE.flds.map((f) => f.name)).toEqual(['Merksatz', 'Titel', 'Beispiel', 'Bild', 'Quelle']);
+    expect(suggestMapping(BUB_FACT_BOX_NOTETYPE)).toEqual({ kind: 'cloze', fields: { text: 0, info: 2, title: 1, source: 4 } });
+  });
+
+  it('wird als Lückentext mit Titel und Quelle gelesen', () => {
+    const { col } = factBox();
+    const [item] = learnItemsOf(col, [col.decks[0]!.id]);
+    expect(item).toMatchObject({ kind: 'cloze', title: 'Brüche kürzen', source: 'Buch S. 16', level: 2, gaps: [{ n: 1, answer: 'Kürzen' }, { n: 2, answer: 'Zähler und Nenner' }] });
+    expect(item!.kind === 'cloze' && item.info).toContain('frac');
+  });
+
+  it('leitet Paare, Begriffe und Auswahlfragen mit dem Titel als Vorspann ab', () => {
+    const { col } = factBox();
+    const items = learnItemsOf(col, [col.decks[0]!.id]);
+    const pairs = deriveItems(items, 'pair', rng());
+    expect(pairs.map((p) => p.a)).toEqual(['Brüche kürzen: Beim … dividiert man Zähler und Nenner durch dieselbe Zahl.', 'Brüche kürzen: Beim Kürzen dividiert man … durch dieselbe Zahl.']);
+    expect(deriveItems(items, 'term', rng()).map((t) => t.term)).toEqual(['Kürzen', 'Zähler und Nenner']);
+    expect(deriveItems(items, 'choice', rng())).toHaveLength(2);
+  });
+
+  it('zeigt vorn den Titel und die verdeckte Lücke, hinten den ganzen Merkkasten mit Beispiel und Quelle', () => {
+    const { col } = factBox();
+    const note = col.notes[0]!;
+    const front = renderCardSide(col, note, 0, 'question').html;
+    const back = renderCardSide(col, note, 0, 'answer').html;
+    expect(front).toContain('Brüche kürzen');
+    expect(front).not.toContain('Kürzen</span>');
+    expect(front).toContain('Zähler und Nenner');
+    expect(back).toContain('Kürzen');
+    expect(back).toContain('Beispiel');
+    expect(back).toContain('Buch S. 16');
+  });
+
+  it('übersteht die Option lern mit Titel und Quelle', () => {
+    const { col } = factBox();
+    const items = learnItemsOf(col, [col.decks[0]!.id]);
+    const decoded = decodeLearnOption(encodeLearnOption({ name: 'Brüche', kind: 'cloze', items: items.filter((i) => i.kind === 'cloze') }));
+    expect(decoded?.items[0]).toMatchObject({ kind: 'cloze', title: 'Brüche kürzen', source: 'Buch S. 16' });
   });
 });
