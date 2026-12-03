@@ -58,6 +58,43 @@ function ranking(view: LadderGroupView): LadderLane[] {
   return [...view.lanes].sort((a, b) => b.winnings - a.winnings || (b.endedAt || view.stage) - (a.endedAt || view.stage));
 }
 
+/** Klassenstand für den Tisch-Bildschirm (#1141): Fortschritt der Antworten und Verteilung auf der Leiter, ohne Namen. */
+function ClassOverview({ view }: { view: LadderGroupView }) {
+  const total = view.lanes.length;
+  const active = view.lanes.filter((lane) => lane.outcome === null);
+  const answered = active.filter((lane) => lane.locked).length;
+  const out = view.lanes.filter((lane) => lane.outcome === 'lost' || lane.outcome === 'quit');
+  const won = view.lanes.filter((lane) => lane.outcome === 'won').length;
+  const open = view.phase === 'question';
+  const best = Math.max(0, ...view.lanes.map((lane) => lane.winnings));
+  const cells = [
+    { label: 'noch auf der Leiter', value: active.length },
+    { label: 'ausgestiegen oder gefallen', value: out.length },
+    { label: 'ganz oben', value: won },
+    { label: 'höchster Gewinn', value: `${formatTaler(best)} Taler` },
+  ];
+  return (
+    <section className="sl-overview bub-game-panel" aria-label="Klassenstand">
+      <h3 className="sl-overview-title">Klassenstand</h3>
+      {open && (
+        <div className="sl-progress" role="progressbar" aria-valuemin={0} aria-valuemax={active.length} aria-valuenow={answered} aria-label="Eingeloggte Antworten">
+          <span className="sl-progress-fill" style={{ width: `${active.length ? Math.round((100 * answered) / active.length) : 100}%` }} />
+          <span className="sl-progress-text">{answered} von {active.length} eingeloggt</span>
+        </div>
+      )}
+      <dl className="sl-overview-cells">
+        {cells.map((cell) => (
+          <div key={cell.label} className="sl-overview-cell">
+            <dt>{cell.label}</dt>
+            <dd>{cell.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="sl-overview-note">{total} Plätze</p>
+    </section>
+  );
+}
+
 function Standings({ view, seatNames, me }: { view: LadderGroupView; seatNames: readonly string[]; me: number | null }) {
   const open = view.phase === 'question';
   const rows = view.mode === 'class' && view.phase !== 'over' ? view.lanes : ranking(view);
@@ -315,6 +352,7 @@ export function GroupBoard({ view, legalMoves, onMove, seatNames, display }: Boa
             </div>
           )}
 
+          {display && view.mode === 'class' && <ClassOverview view={view} />}
           {(view.mode !== 'team' || display) && <Standings view={view} seatNames={seatNames} me={me} />}
         </div>
         <Ladder

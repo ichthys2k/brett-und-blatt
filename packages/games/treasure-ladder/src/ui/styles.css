@@ -626,3 +626,15 @@
 .sl-root[data-display] .sl-standing {
   font-size: clamp(0.9rem, 1.6cqw, 1.3rem);
 }
+
+/* Klassenstand auf dem Tisch-Bildschirm (#1141) */
+.sl-overview { display: grid; gap: 0.6rem; padding: 0.8rem 1rem; }
+.sl-overview-title { margin: 0; font-size: 1.1rem; }
+.sl-overview-cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.6rem; margin: 0; }
+.sl-overview-cell { display: grid; gap: 0.15rem; }
+.sl-overview-cell dt { font-size: 0.85rem; opacity: 0.75; }
+.sl-overview-cell dd { margin: 0; font-size: 1.5rem; font-weight: 700; }
+.sl-overview-note { margin: 0; font-size: 0.85rem; opacity: 0.7; }
+.sl-progress { position: relative; height: 1.8rem; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, currentColor 12%, transparent); }
+.sl-progress-fill { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, gold 70%, transparent); transition: width 0.3s; }
+.sl-progress-text { position: relative; display: block; text-align: center; line-height: 1.8rem; font-weight: 600; }
