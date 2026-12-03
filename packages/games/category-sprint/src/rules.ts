@@ -199,8 +199,9 @@ export function sprintCategoriesFromLearn(items: readonly LearnItem[], fallbackN
     const catName = item.category?.trim() || fallbackName;
     for (const raw of rawWords) {
       const cleaned = cleanEntry(raw);
+      if (!cleaned) continue;
       const key = normalizeWord(cleaned);
-      if (!cleaned || !key || !initialLetter(cleaned)) continue;
+      if (!key || !initialLetter(cleaned)) continue;
       let bucket = byName.get(catName);
       if (!bucket) {
         bucket = { words: [], seen: new Set(), rows: {} };
