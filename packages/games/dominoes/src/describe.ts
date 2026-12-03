@@ -1,5 +1,5 @@
 /** Zugtexte (#335, #358): kurze deutsche Beschreibung eines Zugs, auch für den Bildschirmleser und die VR-App. */
-import { STONES, type DominoEnd, type DominoMove, type DominoState } from './rules';
+import { learnText, stonesOf, type DominoEnd, type DominoMove, type DominoState } from './rules';
 
 const ENDS = { left: 'links', right: 'rechts', up: 'oben', down: 'unten' } as const;
 
@@ -13,9 +13,10 @@ function describeEnd(end: DominoEnd): string {
   return end;
 }
 
-export function describeMove(_view: DominoState, move: DominoMove): string {
+export function describeMove(view: DominoState, move: DominoMove): string {
   if (move.type === 'draw') return 'Stein ziehen';
   if (move.type === 'pass') return 'Passen';
-  const [a, b] = STONES[move.stone]!;
+  const [a, b] = stonesOf(view)[move.stone]!;
+  if (view.learn) return `${learnText(view.learn, a)} | ${learnText(view.learn, b)} ${describeEnd(move.end)} anlegen`;
   return `[${a}|${b}] ${describeEnd(move.end)} anlegen`;
 }

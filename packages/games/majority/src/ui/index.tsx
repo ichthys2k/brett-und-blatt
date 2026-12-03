@@ -1,5 +1,5 @@
-import { RoundFrame, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
-import type { MajorityMove, MajorityQuestion, MajorityState } from '../rules';
+import { LearnPicker, RoundFrame, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { MAJORITY_LEARN_MIN, type MajorityMove, type MajorityQuestion, type MajorityState } from '../rules';
 import './styles.css';
 
 function Bars({ question, answers, me }: { question: MajorityQuestion; answers: (number | null)[]; me: number | null }) {
@@ -71,6 +71,8 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
 
 export const gameUi: GameUi<MajorityState, MajorityMove> = {
   Board,
+  // Eigene Umfragen (#1138): kein Lernstand, weil es keine richtige Antwort gibt.
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="poll" min={MAJORITY_LEARN_MIN} />,
   SeatSymbol: ({ className = '' }) => <span className={className}>🙋</span>,
   seatLabel: (seat) => `Platz ${seat + 1}`,
   seatScore: (view, seat) => view.scores[seat] ?? 0,

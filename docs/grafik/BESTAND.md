@@ -31,7 +31,6 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 | `packages/games/drachenspiel/src/ui/champions` | 5 |  | 0 | 5 |  | `drachenspiel-champions` | Bildmodell ohne Angabe, November 2026 |
 | `packages/games/drachenspiel/src/ui/hauskraefte` | 4 |  | 4 |  |  | `drachenspiel-hauskraefte` | gemini-3.1-flash-image, November 2026 |
 | `packages/games/drachenspiel/src/ui/karten` | 234 |  | 234 |  |  | `drachenspiel-karten` | gemini-3.1-flash-lite-image, November 2026 |
-| `packages/games/drachenspiel/src/ui/kulissen` | 6 |  | 6 |  |  | – | Bildmodell ohne Angabe, November 2026 |
 | `packages/games/drachenspiel/src/ui/tische` | 12 |  | 12 |  |  | `drachenspiel-tische-4k`, `drachenspiel-tische` | gemini-3.1-flash-image, November 2026 |
 | `packages/games/four-in-a-row/src/ui/figuren` | 6 |  | 6 |  |  | `figuren-four-in-a-row` | gemini-3.1-flash-lite-image, November 2026 |
 | `packages/games/four-player-chess/src/ui/figuren` | 18 |  | 18 |  |  | `figuren-four-player-chess` | gemini-3.1-flash-lite-image, November 2026 |
@@ -62,7 +61,7 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 | `packages/ui/src/stammtisch/portraits` | 12 |  | 12 |  |  | `maerchenstammtisch-f2`, `maerchenstammtisch-probe` | Canva AI, November 2026 |
 | `packages/ui/src/stammtisch/rooms` | 4 |  | 4 |  |  | `maerchenstammtisch-raeume` | Canva AI, Dezember 2026 |
 | `packages/ui/src/stammtisch/treasures` | 11 |  | 11 |  |  | `maerchenstammtisch-stuecke` | Canva AI, Dezember 2026 |
-| **Summe** | **1512** | **76** | **1038** | **474** | **0** | | |
+| **Summe** | **1506** | **76** | **1032** | **474** | **0** | | |
 
 ## Geplant (Manifest vorhanden, noch keine Bilder)
 
@@ -74,6 +73,7 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 
 | Manifest | Zielordner | Motive | Grund |
 |---|---|---:|---|
+| `drachenspiel-kulissen` | `packages/games/drachenspiel/src/ui/kulissen` | 6 | Bilder am 3.12.2026 gelöscht (seit den gemalten Spieltischen #428/#430 ungenutzt, #787, Paket #1142); die Originale liegen im privaten Grafik-Repo. |
 | `menue-leer-licht` | `apps/web/src/menu` | 5 | Bilder am 22.11.2026 mit dem gemalten Hauptmenü gelöscht (Klassisch entfernen R3, #697, Commit 088db2d); die Originale liegen im privaten Grafik-Repo. |
 | `menue-leer` | `apps/web/src/menu` | 1 | Bilder am 22.11.2026 mit dem gemalten Hauptmenü gelöscht (Klassisch entfernen R3, #697, Commit 088db2d); die Originale liegen im privaten Grafik-Repo. |
 | `menue-licht-hoch` | `apps/web/src/menu` | 6 | Bilder am 22.11.2026 mit dem gemalten Hauptmenü gelöscht (Klassisch entfernen R3, #697, Commit 088db2d); die Originale liegen im privaten Grafik-Repo. |
