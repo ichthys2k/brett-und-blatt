@@ -151,18 +151,28 @@ export function Ceremony({ result, title, reason, seats, actions, trophyNote, re
           {title}
         </h2>
         {reason && <p className="bub-ceremony-reason">{reason}</p>}
-        {trophyNote && <p className="bub-ceremony-reason">🏆 {t('pass.trophy.laid')}</p>}
-        {rewardNote && (
-          <p role="status" className="bub-ceremony-reason">
-            {rewardNote}
-          </p>
-        )}
-        {bakeNote && (
-          <p role="status" className="bub-ceremony-bake">
-            <a href="#/brezelbach" aria-label={`${bakeNote} Zur Backstube in Brezelbach`}>
-              {bakeNote} <span className="bub-ceremony-bake-go">Zur Backstube ›</span>
-            </a>
-          </p>
+        {(trophyNote || rewardNote || bakeNote) && (
+          <ul className="bub-ceremony-rewards" aria-label={t('ceremony.rewards')}>
+            {trophyNote && (
+              <li>
+                <span aria-hidden="true">🏆</span>
+                <span>{t('pass.trophy.laid')}</span>
+              </li>
+            )}
+            {rewardNote && (
+              <li role="status">
+                <span aria-hidden="true">⭐</span>
+                <span>{rewardNote}</span>
+              </li>
+            )}
+            {bakeNote && (
+              <li role="status" className="bub-ceremony-bake">
+                <a href="#/brezelbach" aria-label={`${bakeNote} Zur Backstube in Brezelbach`}>
+                  {bakeNote} <span className="bub-ceremony-bake-go">Zur Backstube ›</span>
+                </a>
+              </li>
+            )}
+          </ul>
         )}
 
         {podium.length > 0 && (
