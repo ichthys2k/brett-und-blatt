@@ -13,9 +13,13 @@ export function useSeatRingScale(): SeatRingScale {
   return useContext(SeatRingScaleContext);
 }
 
-/** Der eigene Platz unten sitzt eine Stufe kleiner, damit die eigene Hand nicht schrumpft. */
-export function ownSeatScale(scale: SeatRingScale): SeatRingScale {
-  return scale === 'large' ? 'medium' : 'compact';
+/**
+ * Der eigene Platz unten sitzt eine Stufe kleiner, damit die eigene Hand nicht schrumpft. Im breiten Querformat (`wide`, #1050)
+ * sitzt er links neben der Hand und kostet keine Höhe: Dort behält er bei `medium` sein Schild (#602, auch bei 6–8 Plätzen).
+ */
+export function ownSeatScale(scale: SeatRingScale, wide = false): SeatRingScale {
+  if (scale === 'large') return 'medium';
+  return scale === 'medium' && wide ? 'medium' : 'compact';
 }
 
 /**

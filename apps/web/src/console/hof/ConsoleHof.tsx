@@ -1,4 +1,4 @@
-import { STATION_HELPERS, stationMs, PLANTS, PRODUCTS, RECIPES, STATIONS, WATER_PER_DAY, collectStation, productStock, recipeCoverage, startStation, stationStatus, albumCount, canCook, cookRecipe, isCooked, albumHas, cross, crossPreview, dayKey, harvest, isUnlocked, plantById, plotAt, plotCount, plotStatus, plotsAdjacent, sow, stock, unlockedPlants, water, waterBalance, waterToday, type HofState, type PlantId } from '@brett-und-blatt/hof';
+import { STATION_HELPERS, stationMs, PLANTS, PRODUCTS, RECIPES, STATIONS, WATER_PER_DAY, collectStation, productStock, recipeCoverage, startStation, stationStatus, albumCount, canCook, cookRecipe, isCooked, albumHas, gardenAlbumHas, cross, crossPreview, dayKey, harvest, isUnlocked, plantById, plotAt, plotCount, plotStatus, plotsAdjacent, sow, stock, unlockedPlants, water, waterBalance, waterToday, type HofState, type PlantId } from '@brett-und-blatt/hof';
 import type { ReactNode } from 'react';
 import { HofArt } from './art';
 import { arrivedResidents } from '@brett-und-blatt/brezelbach';
@@ -191,7 +191,7 @@ export function ConsoleHof() {
         </p>
       </KnsSection>
 
-      <KnsSection title="Pflanzen-Album" hint={`${albumCount(state)} von ${PLANTS.length} Pflanzen je geerntet. Die Kreuzungen stehen hier offen: Nichts ist Glückssache.`}>
+      <KnsSection title="Pflanzen-Album" hint={`${albumCount(state)} von ${PLANTS.length} Pflanzen je geerntet oder im Klostergarten gezogen (🏛). Die Kreuzungen stehen hier offen: Nichts ist Glückssache.`}>
         <KnsList>
           {PLANTS.map((p) => {
             const have = albumHas(state, p.id);
@@ -203,8 +203,8 @@ export function ConsoleHof() {
                 leading={have ? <HofArt id={p.id} emoji={p.emoji} /> : '❔'}
                 title={have ? p.name : p.parents ? 'Noch nicht geerntet' : p.name}
                 meta={p.parents ? `Kreuzung aus ${parents}${isUnlocked(state, p.id) ? ', freigeschaltet' : ''}` : 'Grundpflanze'}
-                trailing={have ? '✅' : ''}
-                label={`${p.name}: ${have ? 'im Album' : 'noch nicht geerntet'}${p.parents ? `, Kreuzung aus ${parents}` : ''}`}
+                trailing={have ? (gardenAlbumHas(state, p.id) ? '🏛 ✅' : '✅') : ''}
+                label={`${p.name}: ${have ? (gardenAlbumHas(state, p.id) ? 'im Album, auch im Klostergarten gezogen' : 'im Album') : 'noch nicht geerntet'}${p.parents ? `, Kreuzung aus ${parents}` : ''}`}
               />
             );
           })}

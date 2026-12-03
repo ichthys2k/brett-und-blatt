@@ -6,7 +6,8 @@
   "license": "AGPL-3.0-or-later",
   "description": "Text-Client auf der Kommandozeile (#336): spielt jedes Spiel nur über das offene Protokoll, ohne Spielregeln",
   "bin": {
-    "brett": "./src/main.mjs"
+    "brett": "./src/main.mjs",
+    "lernpaket": "./src/lernpaket.mjs"
   },
   "scripts": {
     "start": "node src/main.mjs"

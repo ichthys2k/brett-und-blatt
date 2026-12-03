@@ -1,6 +1,6 @@
 # KI-Lernpakete für Klassen
 
-Stand: 30.11.2026, Konzept auf Wunsch von Cornelius (Vorhaben #1051, Schritte #1052–#1057). **Alle Schritte P1–P6 sind gebaut** – Einzelheiten in Abschnitt 7 und in `docs/CHRONIK.md`. P4 und P6 wirken erst, wenn das Secret `ANTHROPIC_API_KEY` gesetzt ist (`docs/betreiber.md`); vorher Auftragsverarbeitung und Datenschutzbeauftragten klären. Baut auf den Anki-Lernpaketen (#101), dem Lernen-Hub (#790) und Schule und Klassen (#740) auf.
+Stand: 3.12.2026, Konzept auf Wunsch von Cornelius (Vorhaben #1051, Schritte #1052–#1057, Ausbau #1143–#1146). **Alle Schritte P1–P6 sind gebaut**; der Ausbau P7–P10 steht in Abschnitt 8 und ist noch nicht begonnen – Einzelheiten in Abschnitt 7 und in `docs/CHRONIK.md`. P4 und P6 wirken erst, wenn das Secret `ANTHROPIC_API_KEY` gesetzt ist (`docs/betreiber.md`); vorher Auftragsverarbeitung und Datenschutzbeauftragten klären. Baut auf den Anki-Lernpaketen (#101), dem Lernen-Hub (#790) und Schule und Klassen (#740) auf.
 
 > Wunsch von Cornelius (sinngemäß): automatisierte, KI-gestützte Erstellung von Anki-Lernpaketen für Schulklassen, mit zeitlicher Sichtbarkeit, Bild-Upload, Kontingenten und einer Paket-Bibliothek.
 
@@ -35,6 +35,12 @@ Stand: 30.11.2026, Konzept auf Wunsch von Cornelius (Vorhaben #1051, Schritte #1
 - **KI-Weg:** zuerst im Browser mit eigenem Schlüssel der Lehrkraft; Plattform-Schlüssel und Monatsbudget später (P4).
 - **Schüler-KI** erst nach P4, Guthaben über die Klasse.
 - **Bibliothek** zum Start nur innerhalb der eigenen Schule.
+
+**Nachtrag (Cornelius, 3.12.2026):**
+- **Schüler-KI** bleibt, wie gebaut: Die Klassenleitung entscheidet je Klasse, Voreinstellung Aus. Aus dem Plattform-Schlüssel bekommen zunächst nur Lehrkräfte ein festes Guthaben.
+- **Monatsbudget** des Plattform-Schlüssels: **10 €** statt 5 € (P10).
+- **Bibliothek:** zusätzlich eine **öffentliche Bibliothek**, aber nur mit Freigabe je Paket durch den Betreiber und nur CC BY-SA 4.0 (P8).
+- **Ausbau:** gemischte Pakete (P7), öffentliche Bibliothek (P8), Automatik für die eigenen Klassen (P9), kostenlose Modelle von OpenCode Zen mit eigenem Schlüssel (P10).
 
 ## 4. Schritte
 
@@ -101,3 +107,59 @@ P1 und P2 sind unabhängig und sofort umsetzbar. Danach P3, dann P5. P4 erst nac
 - **P4 (#1055):** Route `/ki` im Worker (`handleAi`, `apps/server/src/index.ts`): `status` nennt die Wege (Lehrkraft einer Schule über `OrgRoom.aiAllowance`, Schüler über `ClassRoom.aiAllowance`) mit Verbrauch; `generate` baut den Auftrag selbst mit `learnPrompt`/`learnSchema` (jetzt in `packages/engine/src/anki/aiLearnGen.ts`, gemeinsam mit dem Browser), ruft Claude Haiku über das offizielle SDK und verbucht die Kosten. Budget und Grenzen in `packages/online/src/ai-quota.ts` und im Durable Object `AiBudget` (Migration v14): 5,50 $ ≈ 5 € im Monat, 20 Anfragen je Lehrkraft (Variablen `AI_BUDGET_USD_CENTS`, `AI_TEACHER_MONTHLY`). Im Fenster „✨ Mit KI erzeugen“ erscheint der Weg „Brett & Blatt – Schule …“ mit „Noch n von 20“, ohne eigenen Schlüssel als Vorgabe. Fotos nur für Lehrkräfte.
   - **Testbetrieb (1.12.2026):** `AI_ALLOWED_ORGS` beschränkt den Plattform-Schlüssel auf genannte Schul- und Klassencodes (z. B. Cornelius' Testschule), bis Auftragsverarbeitung und Datenschutz für alle geklärt sind.
 - **P6 (#1057):** In der Klasse unter „Lernen“ stellt die Leitung „Anfragen je Schüler und Woche“ (Aus, 1–3; `ClassState.aiPerWeek`, `classAiAllowance`). Schüler sehen dann „✨ Karten mit KI erzeugen“ und im Fenster den Weg „Brett & Blatt – Klasse …“, nur mit Thema, ohne Foto. Abweichend vom Konzept zählen Schüleranfragen nicht gegen das Kontingent der Lehrkraft, sondern gegen die eigene Wochengrenze und das gemeinsame Monatsbudget.
+
+## 8. Ausbau (Konzept 3.12.2026, noch nicht gebaut)
+
+> „Die Lernkarten sollen abwechslungsreich den Stoff der Klassenarbeit abfragen und dafür verschiedene Kartenformate benutzen. Alles sollen legitime Anki Pakete sein […]. Am besten gibt es auch eine allgemeine Lernpakete Bibliothek […]. Dafür sollen Gemini und Claude Tokens bzw. kostenlose Modelle verwendet werden von Opencode.“ (Cornelius, 30.11.2026)
+
+**Weg einer Lehrkraft nach dem Ausbau:** Thema, Stufe und KA-Termin eingeben, optional ein Foto → „Gemischt“ erzeugen → Prüfansicht → mit Zeitfenster bis zum KA-Tag in die Klasse → nach der Arbeit auf Wunsch in die Schul- oder öffentliche Bibliothek einreichen.
+
+### P7 Gemischte Pakete (#1143)
+- Heute liefert eine Erzeugung genau eine Lernart (`AiLearnKind` in `packages/engine/src/anki/aiLearnGen.ts`); Lückentext fehlt als KI-Lernart.
+- Neu: Wahl „Gemischt“ mit Voreinstellung (etwa 40 % Quiz, 20 % Lückentext, 20 % Paare, 10 % Begriffe, 10 % Schätzfragen oder Ereignisse) und Reglern; ein Schema für gemischte Ausgabe, jede Karte geprüft gegen ihren Notiztyp, Dubletten über alle Formate entfernt.
+- Stufen 1–5 gestreut. Bei Mathe Zahlenantworten nachrechnen, wo das geht, und Abweichungen in der Prüfansicht markieren.
+- Das Ergebnis bleibt ein gewöhnliches Anki-Paket mit mehreren Notiztypen, das in Anki-Desktop läuft.
+
+**Umgesetzt (3.12.2026):**
+- Wahl „Gemischt“ (Voreinstellung) mit Anteil je Lernart; `learnJob`, `mixCounts`, `parseLearnAnswer` in `aiLearnGen.ts`, im Schema eine Liste je Format. Browser und Plattform-Weg (`/ki`) nutzen denselben Auftrag.
+- Neue KI-Lernart Lückentext (Anki-Notiztyp „Lückentext“).
+- Verworfen werden Karten ohne Lücke, Quizfragen mit gleichen Antworten und Dubletten über alle Formate.
+- `aiLearnTools.ts`: Rechenfragen nachrechnen (nur wenn die Frage eine reine Rechnung ist), Formatwechsel ohne erfundene Inhalte (zu Paar, Lückentext oder Begriff), Karten als Stapel ablegen.
+- Geprüft: `apps/web/test/aiMix.test.ts` (Rundlauf `.apkg`), Import eines Beispielpakets mit der Anki-Bibliothek (5 Formate, 5 Karten), Klickweg im Browser mit nachgestellter KI-Antwort.
+- Der Klickweg lief zunächst ohne Content-Security-Policy, weil diese die Anbieter sperrte; behoben mit #1151.
+- Offen: Der Plattform-Weg wurde nicht gegen einen laufenden Server geprüft.
+
+### P8 Öffentliche Bibliothek mit Freigabe (#1144)
+- Bisher galt: keine öffentliche Liste fremder Pakete (Urheberrecht, Kinderschutz; `anki-recherche.md` Abschnitt 7). Das bleibt Grundsatz; öffentlich wird ein Paket **nur nach Freigabe** durch den Betreiber.
+- Einreichen mit Fach, Stufe, Thema, Spitzname als Urheberangabe und der Zusicherung, nur Eigenes unter CC BY-SA 4.0 zu teilen. `isBlockedText` als Vorprüfung, dann Prüfwarteschlange (Freigeben, Ablehnen mit Grund, Zurückziehen).
+- Katalog im Lernen-Hub mit Suche, Filtern, Kartenvorschau, `.apkg`-Download, „In meine Sammlung“ und „In meine Klasse legen“.
+- Freigegebene Pakete liegen getrennt von den verschlüsselten Klassenpaketen.
+
+### P9 Automatik für die eigenen Klassen (#1145)
+- Ein widerrufbarer **Werkzeug-Zugang**, den die Klassenleitung im Pass erzeugt (nur ausgewählte Klassen, nur Pakete einstellen und Zeitfenster setzen).
+- Ein CLI-Befehl legt ein fertiges `.apkg` verschlüsselt in die Klasse und setzt das Zeitfenster bis zum KA-Tag.
+- Außerhalb des Repos: ein Claude-Code-Skill im Vault nimmt den Stoff aus Stundennotizen und Projektplanung und den Termin aus dem Kalender und erzeugt einen Entwurf (P7). Cornelius prüft, dann lädt der Befehl hoch. Schülerdaten fließen auf diesem Weg nie.
+
+### P10 Kostenlose Modelle und Budget (#1146)
+- **Budget umgesetzt (3.12.2026):** `AI_DEFAULT_BUDGET_MICROS` = 11 US-Dollar ≈ 10 € (überschreibbar mit `AI_BUDGET_USD_CENTS`).
+- **OpenCode Zen nicht eingebaut.** Prüfung am 3.12.2026:
+  - Die Doku (`opencode.ai/docs/zen/`) sagt: „Free-tier chat models require OpenCode; use paid models or Go from other clients.“ Die kostenlosen Modelle dürfen also nicht aus Brett & Blatt heraus genutzt werden.
+  - Aufrufe aus dem Browser gehen nicht: Die Vorabanfrage (CORS) an `opencode.ai/inference/openai/v1/chat/completions` antwortet mit 404.
+  - Einige Gratis-Modelle dürfen Eingaben speichern und zum Training nutzen.
+- Offen für Cornelius: Kostenlose Modelle ließen sich höchstens **in OpenCode selbst** auf dem eigenen Rechner nutzen (Teil der Automatik P9, nur eigener Unterrichtsstoff). In der App bleibt der günstige Weg der eigene Schlüssel bei Google oder Anthropic.
+
+**Umgesetzt (3.12.2026):** Anleitung in [`../lernpaket-werkzeug.md`](../lernpaket-werkzeug.md).
+- `ClassState.tools` (höchstens 3), Aktionen `toolAdd`/`toolRemove`; gespeichert wird nur der SHA-256 des Geheimnisses. Reine Logik in `classroom.ts`.
+- Route `/werkzeug/klassen/<Code>` (`view`, `addPack`, `packWindow`) und `PUT …/paket/<Kennung>`, ohne `Origin`, mit `Authorization: Bearer`; Fehlversuche zählt `AttemptLimiter`. Nicht Teil des offenen Protokolls.
+- `apps/cli/src/lernpaket.mjs`: `verbinden`, `liste`, `bauen`, `hochladen`, `fenster`.
+- Geprüft: `apps/web/test/lernpaketWerkzeug.test.ts`, `apps/server/scripts/werkzeug.mjs` gegen den lokalen Server, Anlegen und Widerrufen im Browser.
+- Offen: Der Skill im Vault ist nur als Vorlage beschrieben.
+
+**Umgesetzt (3.12.2026, P8):**
+- Reine Logik in `packages/online/src/public-library.ts`; Durable Object `PublicLibrary` (Migration v15); Dateien unverschlüsselt in R2 unter `bibliothek/`, höchstens 10 MB, höchstens 300 Pakete, 10 wartende je Schule.
+- Einreichen dürfen Lehrkraft, Leitung und Betreiber einer aktiven Schule; Routen `/bibliothek` und `/betreiber/bibliothek` (`handlePublicLibrary`).
+- Oberfläche: Lernen → Bibliothek (`ConsolePublicLibrary.tsx`), Prüfwarteschlange unter `#/betreiber` (`OperatorLibrary.tsx`).
+- `isBlockedText`: Angaben mit unpassenden Wörtern werden abgelehnt; in den Karten markiert die Vorschau sie, entschieden wird von Hand.
+- Geprüft: `apps/web/test/oeffentlicheBibliothek.test.ts`, `apps/server/scripts/bibliothek.mjs` (17 Prüfungen, lokaler Server), Klickweg im Browser.
+
+**Reihenfolge:** P10 (klein) und P7 zuerst, weil sie jede Erzeugung verbessern. Danach P9 für die eigenen Klassen, zuletzt P8 (Moderation und Recht).

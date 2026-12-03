@@ -1,6 +1,6 @@
 import type { ClockReading } from '@brett-und-blatt/engine';
 import type { ReactNode } from 'react';
-import { avatarImageOf, renderAvatar } from './avatarRenderer';
+import { avatarImageOf, frameImageOf, frameScale, isAvatarFrame, renderAvatar } from './avatarRenderer';
 import { clockTone } from './clockTone';
 import { PlayerShield } from './PlayerShield';
 import { SEAT_SHIELD_SIZE, useSeatRingScale } from './SeatRingScale';
@@ -51,12 +51,14 @@ export interface PlayerChipProps {
   size?: 'compact' | 'card';
   /** Wappen als Beschreibung (wie `MemberInfo.crest`); nur bei `size="card"`. */
   crest?: string;
+  /** Avatar-Rahmen (#598): kleine Chips zeichnen ihn um das Zeichen, Schilde um das Medaillon. */
+  frame?: string;
   /** Breite des Schilds in px bei `size="card"` (Vorgabe 72). */
   shieldSize?: number;
 }
 
 /** Ein Platz in der Spielerleiste: Zeichen mit Uhr-Ring, Name, Zustand. */
-export function PlayerChip({ name, symbol, avatar, detail, active, thinking, away, winner, clock, score, size, crest, shieldSize }: PlayerChipProps) {
+export function PlayerChip({ name, symbol, avatar, detail, active, thinking, away, winner, clock, score, size, crest, shieldSize, frame }: PlayerChipProps) {
   // Am Sitzring bestimmt dessen Stufe die Größe (#494); sonst gelten die Eigenschaften.
   const scale = useSeatRingScale();
   const fromRing = size === undefined && scale !== 'compact';
@@ -70,11 +72,11 @@ export function PlayerChip({ name, symbol, avatar, detail, active, thinking, awa
   const detailText = away ? 'abwesend – Computer spielt' : thinking ? 'denkt nach …' : (time ?? detail ?? '');
   return (
     <div className="bub-chip" data-size={card ? 'card' : undefined} data-active={active || undefined} data-winner={winner || undefined} aria-current={active ? 'true' : undefined} {...inspect}>
-      {card ? <PlayerShield avatar={avatar ?? ''} crest={crest} size={shieldSize} clock={clock} symbol={symbol} label={`Wappen von ${name}`} /> : <ClockRing clock={clock}>{symbol}</ClockRing>}
+      {card ? <PlayerShield avatar={avatar ?? ''} crest={crest} size={shieldSize} clock={clock} symbol={symbol} label={`Wappen von ${name}`} frame={frame} /> : <ClockRing clock={clock}>{symbol}</ClockRing>}
       <span className="bub-chip-text">
         <span className="bub-chip-name">
           {winner ? '🏆 ' : ''}
-          {!card && avatar ? <span aria-hidden="true">{renderAvatar(avatar)} </span> : null}
+          {!card && avatar ? <FramedAvatar avatar={avatar} frame={frame} /> : null}
           {name}
         </span>
         <span className="bub-chip-detail">{detailText}</span>
@@ -85,6 +87,21 @@ export function PlayerChip({ name, symbol, avatar, detail, active, thinking, awa
         </span>
       )}
     </div>
+  );
+}
+
+/** Das Avatar-Zeichen eines kleinen Chips; mit Rahmen (#598) liegt das Rahmenbild größer darüber, sein Loch umschließt das Zeichen. */
+function FramedAvatar({ avatar, frame }: { avatar: string; frame?: string }) {
+  const url = frameImageOf(frame);
+  if (!url || !isAvatarFrame(frame)) return <span aria-hidden="true">{renderAvatar(avatar)} </span>;
+  const over = ((frameScale(frame) - 1) / 2) * 100;
+  return (
+    <span aria-hidden="true">
+      <span className="bub-chip-framed">
+        {renderAvatar(avatar)}
+        <img className="bub-chip-frame" src={url} alt="" draggable={false} style={{ inset: `-${over}%`, width: `${frameScale(frame) * 100}%`, height: `${frameScale(frame) * 100}%` }} />
+      </span>{' '}
+    </span>
   );
 }
 

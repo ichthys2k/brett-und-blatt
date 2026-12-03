@@ -42,3 +42,4 @@ export * from './packs';
 export * from './anki';
 export * from './quiz-hull';
 export * from './table';
+export * from './math';

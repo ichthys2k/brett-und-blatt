@@ -4,9 +4,11 @@
  * `docs/spiele/schatzleiter.md`. Diese erste Fassung ist für einen Platz (Solo oder Familie am Gerät).
  */
 import {
+  checkTypedAnswer,
   Rng,
   decodeLearnOption,
   learnOptionSpec,
+  teamOption,
   type Actor,
   type ChoiceItem,
   type GameEvent,
@@ -135,15 +137,23 @@ export interface LadderState {
   custom?: LadderQuestion[];
   own?: string;
   /** Beantwortete Fragen eigenen Stoffs (für den Karteikasten, `GameUi.learning`). */
-  answers?: { id: string; correct: boolean }[];
+  answers?: { id: string; correct: boolean; trap?: string }[];
+  /** Antworten tippen (#1129): die Sicht zeigt die Antworten der offenen Frage nicht, Joker gibt es keine. */
+  typed?: boolean;
+  /** Getippte Antwort der aufgelösten Frage (zur Anzeige). */
+  typedText?: string;
   rng: RngState;
 }
 
 export type LadderMove =
   | { type: 'answer'; option: number }
+  /** Antwort getippt (#1129, Option „Antworten: Tippen“); gleichwertige Schreibweisen zählen. */
+  | { type: 'typed'; text: string }
   | { type: 'lifeline'; lifeline: Lifeline }
   | { type: 'quit' }
-  | { type: 'next' };
+  | { type: 'next' }
+  /** Nur im Team (#766): kein Vorschlag, die anderen entscheiden. Im Einzelspiel nie erlaubt. */
+  | { type: 'pass' };
 
 export const options: OptionSpec[] = [
   {
@@ -177,12 +187,46 @@ export const options: OptionSpec[] = [
       { value: 'risk', label: 'Risiko (4 Joker, 1 Sicherheitsstufe)' },
     ],
   },
+  {
+    id: 'mode',
+    label: 'Spielart',
+    description: 'Mit einem Platz spielst du allein (oder die Familie am Gerät). Ab zwei Plätzen: ein Team auf einer Leiter, Team gegen Team oder jeder seine eigene Leiter in der Klasse.',
+    default: 'auto',
+    choices: [
+      { value: 'auto', label: 'Allein, sonst ein Team auf einer Leiter' },
+      { value: 'duel', label: 'Team gegen Team (2–4 Teams, dieselben Fragen)' },
+      { value: 'class', label: 'Klasse (jeder seine Leiter, Leitung schaltet weiter)' },
+    ],
+  },
+  {
+    id: 'teamDecide',
+    label: 'Teamentscheidung',
+    description: 'Mehrheit: Alle schlagen vor, die meisten Stimmen gelten, bei Gleichstand entscheidet der Sprecher. Sprecher: Alle schlagen vor, der Sprecher (reihum) loggt ein.',
+    default: 'majority',
+    when: { mode: ['auto', 'duel'] },
+    choices: [
+      { value: 'majority', label: 'Mehrheit (Gleichstand: Sprecher)' },
+      { value: 'speaker', label: 'Sprecher entscheidet' },
+    ],
+  },
+  teamOption(),
   // Eigener Lernstoff (#793): Auswahlfragen aus dem Karteikasten oder einem Anki-Paket, gefüllt von der Einrichtung.
   learnOptionSpec(['choice'], LADDER_LEARN_MIN),
+  // Antwort tippen (#1129): ohne Joker, die Antworten bleiben bis zur Auflösung verborgen.
+  {
+    id: 'antworten',
+    label: 'Antworten',
+    description: 'Tippen: Die Antwort wird eingegeben statt aus vier Möglichkeiten gewählt (ohne Joker); gleichwertige Schreibweisen zählen. Gilt nur, wenn du allein spielst.',
+    default: 'waehlen',
+    choices: [
+      { value: 'waehlen', label: 'Wählen (A–D)' },
+      { value: 'tippen', label: 'Tippen (allein, ohne Joker)' },
+    ],
+  },
 ];
 
 /** Eine Frage dieser Partie: aus dem eigenen Stoff im Spielstand oder aus dem Katalog. */
-function questionOf(state: Pick<LadderState, 'custom'>, id: string): LadderQuestion | undefined {
+export function questionOf(state: { custom?: LadderQuestion[] }, id: string): LadderQuestion | undefined {
   return state.custom?.find((q) => q.id === id) ?? ladderQuestionById(id);
 }
 
@@ -192,7 +236,7 @@ export const timePresets: TimePresets = {
   fast: { kind: 'perMove', moveMs: 30_000 },
 };
 
-function toView(raw: LadderQuestion, rng: Rng): LadderQuestionView {
+export function toView(raw: LadderQuestion, rng: Rng): LadderQuestionView {
   const perm = rng.shuffle([0, 1, 2, 3]);
   return {
     id: raw.id,
@@ -212,7 +256,7 @@ function toView(raw: LadderQuestion, rng: Rng): LadderQuestionView {
  * Lösung einer Frage aus dem Katalog (dort ist die erste Antwort richtig). Die Sicht verbirgt sie,
  * solange die Frage offen ist; Bot und `sampleHidden` holen sie von hier.
  */
-export function solutionOf(question: LadderQuestionView, state?: Pick<LadderState, 'custom'>): Pick<LadderQuestionView, 'correct' | 'info' | 'link'> {
+export function solutionOf(question: LadderQuestionView, state?: { custom?: LadderQuestion[] }): Pick<LadderQuestionView, 'correct' | 'info' | 'link'> {
   const raw = state ? questionOf(state, question.id) : ladderQuestionById(question.id);
   if (!raw) return { correct: question.correct, info: question.info, ...(question.link ? { link: question.link } : {}) };
   return {
@@ -222,9 +266,17 @@ export function solutionOf(question: LadderQuestionView, state?: Pick<LadderStat
   };
 }
 
-function withoutSolution(question: LadderQuestionView): LadderQuestionView {
+export function withoutSolution(question: LadderQuestionView): LadderQuestionView {
   const { link: _link, ...rest } = question;
   return { ...rest, correct: -1, info: '' };
+}
+
+/** Höchstlänge einer getippten Antwort (#1129). */
+export const TYPED_MAX = 40;
+
+function withoutTyped(state: LadderState): LadderState {
+  const { typedText: _typedText, ...rest } = state;
+  return rest;
 }
 
 const GRADES = ['3', '4', '5', '6', '7'] as const;
@@ -284,12 +336,24 @@ function customPool(gameOptions: Options): { name: string; questions: LadderQues
   return questions.length >= STAGES ? { name: decoded.name, questions } : null;
 }
 
-export function setup(seats: number, gameOptions: Options, seed: string): LadderState {
+/** Was Einzelspiel und Gruppenspiel beim Start gleich vorbereiten: Paket, Klassenstufe, Joker-Satz, Fragenplan und erste Frage. */
+export interface LadderStart {
+  pack: PackId;
+  maxGrade: number | null;
+  variant: LadderVariant;
+  planned: string[];
+  spares: string[];
+  question: LadderQuestionView;
+  custom?: LadderQuestion[];
+  own?: string;
+  rng: Rng;
+}
+
+export function prepareStart(gameOptions: Options, seed: string): LadderStart {
   const own = customPool(gameOptions);
   if (!own && !hasLadderCatalog()) {
     throw new Error('Schatzleiter: Der Fragenkatalog fehlt – die Plattform muss ihn vor dem Start laden (`prepare`).');
   }
-  if (seats !== 1) throw new Error('Schatzleiter: Diese Fassung ist für einen Platz.');
   const pack: PackId = PACKS.some((p) => p.id === gameOptions.pack) ? (gameOptions.pack as PackId) : 'bibel';
   const maxGrade = !own && pack === 'kompendium' ? parseMaxGrade(gameOptions.klasse) : null;
   const variant: LadderVariant = gameOptions.variant === 'risk' ? 'risk' : 'classic';
@@ -297,17 +361,19 @@ export function setup(seats: number, gameOptions: Options, seed: string): Ladder
   const pool = own ? own.questions : filterPoolForGrade(ladderCatalog().filter((q) => q.pack === pack), maxGrade);
   const { planned, spares } = plan(rng, pool);
   const question = toView((own?.questions.find((q) => q.id === planned[0]) ?? ladderQuestionById(planned[0]!))!, rng);
+  return { pack, maxGrade, variant, planned, spares, question, ...(own ? { custom: own.questions, own: own.name } : {}), rng };
+}
+
+export function setup(seats: number, gameOptions: Options, seed: string): LadderState {
+  if (seats !== 1) throw new Error('Schatzleiter: Das Einzelspiel ist für einen Platz.');
+  const { rng, custom, own, ...start } = prepareStart(gameOptions, seed);
   return {
-    ...(own ? { custom: own.questions, own: own.name, answers: [] } : {}),
-    pack,
-    maxGrade,
-    variant,
+    ...(own !== undefined ? { custom, own, answers: [] } : {}),
+    ...start,
     stage: 1,
     phase: 'question',
-    question,
-    planned,
-    spares,
-    lifelines: startLifelines(variant),
+    lifelines: gameOptions.antworten === 'tippen' ? [] : startLifelines(start.variant),
+    ...(gameOptions.antworten === 'tippen' ? { typed: true } : {}),
     removed: [],
     audience: null,
     advice: null,
@@ -322,7 +388,7 @@ export function currentPlayers(state: LadderState): Actor[] {
   return state.phase === 'over' ? [] : [0];
 }
 
-function visibleOptions(state: LadderState): number[] {
+export function visibleOptions(state: { removed: number[] }): number[] {
   return [0, 1, 2, 3].filter((index) => !state.removed.includes(index));
 }
 
@@ -337,7 +403,8 @@ export function legalMoves(state: LadderState, actor: Actor): LadderMove[] {
   if (state.phase === 'reveal') return [{ type: 'next' }];
   if (state.phase !== 'question') return [];
   return [
-    ...visibleOptions(state).map((option): LadderMove => ({ type: 'answer', option })),
+    // Getippt (#1129): ein Beispielzug, erlaubt ist jeder kurze Text; die Antworten selbst stehen nicht in den Zügen.
+    ...(state.typed ? [{ type: 'typed', text: '?' } as LadderMove] : visibleOptions(state).map((option): LadderMove => ({ type: 'answer', option }))),
     ...LIFELINE_ORDER.filter((lifeline) => canUse(state, lifeline)).map((lifeline): LadderMove => ({ type: 'lifeline', lifeline })),
     { type: 'quit' },
   ];
@@ -349,7 +416,9 @@ export function isLegal(state: LadderState, actor: Actor, move: LadderMove): boo
   if (state.phase !== 'question') return false;
   switch (move.type) {
     case 'answer':
-      return Number.isInteger(move.option) && move.option >= 0 && move.option < 4 && !state.removed.includes(move.option);
+      return !state.typed && Number.isInteger(move.option) && move.option >= 0 && move.option < 4 && !state.removed.includes(move.option);
+    case 'typed':
+      return !!state.typed && typeof move.text === 'string' && move.text.trim().length > 0 && move.text.length <= TYPED_MAX;
     case 'lifeline':
       return LIFELINE_ORDER.includes(move.lifeline) && canUse(state, move.lifeline);
     case 'quit':
@@ -364,7 +433,7 @@ const AUDIENCE_KNOWS = [0.85, 0.7, 0.55, 0.4, 0.25] as const;
 /** Wie oft der Ratgeber je Klasse die Antwort wirklich weiß. */
 const ADVISOR_KNOWS = [0.95, 0.85, 0.7, 0.55, 0.4] as const;
 
-function audienceVote(state: LadderState, rng: Rng): number[] {
+export function audienceVote(state: { removed: number[]; question: LadderQuestionView }, rng: Rng): number[] {
   const visible = visibleOptions(state);
   const correct = state.question.correct;
   const wrong = visible.filter((index) => index !== correct);
@@ -379,7 +448,7 @@ function audienceVote(state: LadderState, rng: Rng): number[] {
   return votes;
 }
 
-function advisorTip(state: LadderState, rng: Rng): Advice {
+export function advisorTip(state: { removed: number[]; question: LadderQuestionView }, rng: Rng): Advice {
   if (rng.chance(ADVISOR_KNOWS[state.question.level - 1]!)) {
     return { option: state.question.correct, confidence: 70 + rng.int(26) };
   }
@@ -426,21 +495,35 @@ export function applyMove(state: LadderState, actor: Actor, move: LadderMove): M
     };
   }
 
-  if (move.type === 'answer') {
-    const correct = move.option === state.question.correct;
+  if (move.type === 'answer' || move.type === 'typed') {
+    // Getippt (#1129): richtig, wenn gleichwertig zur Lösung; sonst die gleichwertige falsche Antwort (für den typischen Fehler) oder keine.
+    const solution = state.question.options[state.question.correct] ?? '';
+    const strict = state.custom?.find((q) => q.id === state.question.id)?.strict;
+    const option =
+      move.type === 'answer'
+        ? move.option
+        : checkTypedAnswer(move.text, solution, strict)
+          ? state.question.correct
+          : state.question.options.findIndex((o, i) => i !== state.question.correct && checkTypedAnswer(move.text, o));
+    const typedText = move.type === 'typed' ? { typedText: move.text.trim() } : {};
+    const correct = option === state.question.correct;
     const events: GameEvent[] = [{ type: 'answered', correct, stage: state.stage }];
-    const base: LadderState = state.answers ? { ...state, answers: [...state.answers, { id: state.question.id, correct }] } : state;
+    // Typischer Fehler der gewählten Antwort (#1128): Antworttext in der Frage des Spielstands nachschlagen.
+    const raw = !correct ? state.custom?.find((q) => q.id === state.question.id) : undefined;
+    const trapIndex = raw && option >= 0 ? raw.options.indexOf(state.question.options[option] ?? '') : -1;
+    const trap = raw?.traps && trapIndex >= 0 && raw.traps[trapIndex] !== '-' ? raw.traps[trapIndex] : undefined;
+    const base: LadderState = state.answers ? { ...state, answers: [...state.answers, { id: state.question.id, correct, ...(trap ? { trap } : {}) }] } : state;
     if (!correct) {
       return {
-        state: { ...base, phase: 'reveal', chosen: move.option, outcome: 'lost', winnings: fallbackPrize(state.variant, state.stage) },
+        state: { ...base, ...typedText, phase: 'reveal', chosen: option, outcome: 'lost', winnings: fallbackPrize(state.variant, state.stage) },
         events,
       };
     }
     if (state.stage === STAGES) {
-      return { state: { ...base, phase: 'reveal', chosen: move.option, outcome: 'won', winnings: PRIZES[STAGES - 1] }, events };
+      return { state: { ...base, ...typedText, phase: 'reveal', chosen: option, outcome: 'won', winnings: PRIZES[STAGES - 1] }, events };
     }
     if (safeStages(state.variant).includes(state.stage)) events.push({ type: 'safe', stage: state.stage });
-    return { state: { ...base, phase: 'reveal', chosen: move.option }, events };
+    return { state: { ...base, ...typedText, phase: 'reveal', chosen: option }, events };
   }
 
   // Weiter nach der Auflösung.
@@ -451,31 +534,41 @@ export function applyMove(state: LadderState, actor: Actor, move: LadderMove): M
   const stage = state.stage + 1;
   const question = toView(questionOf(state, state.planned[stage - 1]!)!, rng);
   return {
-    state: { ...state, stage, phase: 'question', question, removed: [], audience: null, advice: null, chosen: null, rng: rng.state },
+    state: { ...withoutTyped(state), stage, phase: 'question', question, removed: [], audience: null, advice: null, chosen: null, rng: rng.state },
     events: [{ type: 'nextQuestion', stage }],
   };
 }
 
-const HIDDEN_RNG: RngState = [0, 0, 0, 0];
+export const HIDDEN_RNG: RngState = [0, 0, 0, 0];
 
 export function playerView(state: LadderState, _viewer: SeatId | 'spectator'): LadderState {
   const { custom: _custom, ...rest } = state;
   return {
     ...rest,
     rng: HIDDEN_RNG,
-    question: state.phase === 'question' ? withoutSolution(state.question) : state.question,
+    question: state.phase === 'question' ? (state.typed ? { ...withoutSolution(state.question), options: ['', '', '', ''] } : withoutSolution(state.question)) : state.question,
     planned: state.planned.slice(0, state.stage),
     spares: state.spares.map((id) => (id === '' ? '' : '?')),
   };
 }
 
-export function sampleHidden(view: LadderState, _viewer: SeatId, rng: Rng): LadderState {
-  if (view.own !== undefined) return sampleOwn(view, rng);
+/** Was Einzelspiel und Gruppenspiel an Fragen gemeinsam haben (für `sampleFlow`). */
+export interface QuestionFlow {
+  pack: PackId;
+  own?: string;
+  phase: LadderPhase;
+  question: LadderQuestionView;
+  planned: string[];
+  spares: string[];
+}
+
+/** Ergänzt, was die Sicht von den Fragen verbirgt: Lösung der offenen Frage, künftige Fragen und Ersatzfragen. */
+export function sampleFlow(view: QuestionFlow, removed: readonly number[], rng: Rng): Pick<LadderState, 'rng' | 'question' | 'planned' | 'spares' | 'custom'> {
+  if (view.own !== undefined) return sampleOwn(view, removed, rng);
   const byPack = ladderCatalog().filter((q) => q.pack === view.pack);
   const catalog = byPack.length > 0 ? byPack : ladderCatalog();
   const anyOf = (level: LadderLevel) => catalog.find((q) => q.level === level)?.id ?? catalog[0]?.id ?? '';
   return {
-    ...view,
     rng: rng.state,
     question: view.phase === 'question' ? { ...view.question, ...solutionOf(view.question) } : view.question,
     planned: Array.from({ length: STAGES }, (_, index) => view.planned[index] ?? anyOf(levelOfStage(index + 1))),
@@ -483,15 +576,19 @@ export function sampleHidden(view: LadderState, _viewer: SeatId, rng: Rng): Ladd
   };
 }
 
+export function sampleHidden(view: LadderState, _viewer: SeatId, rng: Rng): LadderState {
+  return { ...view, ...sampleFlow(view, view.removed, rng) };
+}
+
 /**
  * Mit eigenem Stoff kennt die Sicht weder Lösungen noch künftige Fragen: Die Probe denkt sich eine Lösung unter den sichtbaren
  * Antworten und Platzhalter-Fragen für die übrigen Stufen aus (`sampleHiddenApproximate`).
  */
-function sampleOwn(view: LadderState, rng: Rng): LadderState {
+function sampleOwn(view: QuestionFlow, removed: readonly number[], rng: Rng): Pick<LadderState, 'rng' | 'question' | 'planned' | 'spares' | 'custom'> {
   const filler = (id: string, level: LadderLevel): LadderQuestion => ({ id, pack: 'lern', level, prompt: '?', options: ['?', '?', '?', '?'], info: '', category: '' });
   const planned = Array.from({ length: STAGES }, (_, index) => view.planned[index] ?? `probe:${index}`);
   const spares = view.spares.map((id, index) => (id === '' ? '' : `probe:ersatz:${index}`));
-  const correct = view.phase === 'question' ? rng.pick([0, 1, 2, 3].filter((i) => !view.removed.includes(i))) : view.question.correct;
+  const correct = view.phase === 'question' ? rng.pick([0, 1, 2, 3].filter((i) => !removed.includes(i))) : view.question.correct;
   const current = view.question;
   const currentRaw: LadderQuestion = {
     id: current.id,
@@ -505,7 +602,7 @@ function sampleOwn(view: LadderState, rng: Rng): LadderState {
     category: current.category,
   };
   const custom = [currentRaw, ...planned.filter((id) => id !== current.id).map((id, i) => filler(id, levelOfStage(i + 1))), ...spares.filter(Boolean).map((id, i) => filler(id, (i + 1) as LadderLevel))];
-  return { ...view, rng: rng.state, question: view.phase === 'question' ? { ...current, correct } : current, planned, spares, custom };
+  return { rng: rng.state, question: view.phase === 'question' ? { ...current, correct } : current, planned, spares, custom };
 }
 
 /** Läuft die Bedenkzeit ab, steigt man mit dem bisher Erreichten aus. */
@@ -514,8 +611,8 @@ export function timeoutMove(state: LadderState, _seat: SeatId): LadderMove {
 }
 
 /** Für den Karteikasten (#793): je beantwortete Frage eigenen Stoffs die Zeile und ob die Antwort saß. */
-export function learningReport(state: LadderState): { row: string; sure: boolean }[] {
-  return (state.answers ?? []).filter((a) => a.id.startsWith('lern:')).map((a) => ({ row: a.id.slice('lern:'.length), sure: a.correct }));
+export function learningReport(state: LadderState): { row: string; sure: boolean; trap?: string }[] {
+  return (state.answers ?? []).filter((a) => a.id.startsWith('lern:')).map((a) => ({ row: a.id.slice('lern:'.length), sure: a.correct, ...(a.trap ? { trap: a.trap } : {}) }));
 }
 
 export function result(state: LadderState): Result | null {

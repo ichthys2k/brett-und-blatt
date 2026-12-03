@@ -237,6 +237,11 @@ export function PrivacyText() {
         mit dem Schlüssel lesen. Wer ein Paket einstellt, kann es jederzeit zurückziehen; Kopien, die andere schon geholt haben, bleiben bei ihnen.
       </p>
       <p>
+        <strong>Öffentliche Lernpakete-Bibliothek:</strong> Lehrkräfte einer bestätigten Schule können eigene Anki-Pakete unter CC BY-SA 4.0 einreichen. Anders als sonst liegt ein solches Paket unverschlüsselt in Cloudflare R2; nach der Freigabe durch den Betreiber kann
+        jede Person es ohne Anmeldung ansehen und herunterladen. Gespeichert werden dazu Name, Fach, Klassenstufe, Thema, der gewählte Spitzname als Urheberangabe, Lernarten, Kartenzahl, Größe, Zeitpunkte, der Code der Schule (nicht öffentlich) und ein Prüfwert der
+        Geräte-Kennung, damit nur du dein Paket zurückziehen kannst. Abgelehnte und zurückgezogene Dateien werden gelöscht; Kopien, die andere schon geholt haben, bleiben bei ihnen. Meldungen zu Inhalten oder Rechten bitte an die Kontaktadresse im Impressum.
+      </p>
+      <p>
         <strong>Pakete und Lernstand in der Klasse:</strong> Die Leitung kann Anki-Pakete in die Klasse legen. Dafür speichert der Spieleserver in der EU den Namen des Pakets und den Linkschlüssel, mit dem das Paket (verschlüsselt in Cloudflare R2, EU) geöffnet wird; er gibt den
         Schlüssel nur an Mitglieder der Klasse weiter und könnte das Paket damit lesen. Legt die Leitung ein Zeitfenster fest, speichert der Server dazu den ersten und den letzten Tag; außerhalb davon gibt er das Paket nicht heraus. Schon übernommene Kopien bleiben auf den Geräten. Schaltet die Leitung „Lernstand“ ein, erscheint für jedes Mitglied zuerst ein Hinweis, und erst nach der Zustimmung (bei Kindern: der Eltern) legt das Gerät den Lernstand
         der Pakete dieser Klasse ab: die Kennungen der Karten, wie oft sie wiederholt und vergessen wurden, die Art des Lernstands, Zahl und Zeitpunkt der Antworten der letzten Tage und die Lerntage in Folge, nichts anderes aus deinem Pass (keine Partien, keine Notizen).
@@ -244,6 +249,10 @@ export function PrivacyText() {
         abgelegte Stand gelöscht. Schaltet die Leitung den Lernstand aus oder löst sie die Klasse auf, wird er ebenfalls gelöscht; eine Klasse ohne Aktivität wird nach einem Jahr gelöscht. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO), bei Kindern unter 16 Jahren
         die der Eltern (Art. 8 DSGVO). Schaltet die Leitung „Fällige Karten der Klasse“ ein, kann dein Gerät nach deiner Zustimmung anonym melden, welche Karten der Klassenpakete bei dir fällig sind (nur die Kennungen der Karten, ohne Namen und Zahlen). Der Spieleserver speichert die
         Meldung je Gerät, damit eine neue die alte ersetzt, zeigt der Leitung aber nur eine Liste der in der Klasse am häufigsten fälligen Karten, und erst ab drei Meldungen. Du kannst die Zustimmung jederzeit widerrufen; dann wird deine Meldung gelöscht.
+      </p>
+      <p>
+        <strong>Werkzeug-Zugang einer Klasse:</strong> Die Leitung kann für ein Programm auf ihrem Rechner einen Zugang erzeugen, der nur Pakete in diese Klasse legen und deren Zeitfenster setzen darf. Der Spieleserver speichert dazu einen Namen,
+        einen Prüfwert des Zugangscodes, wer ihn angelegt hat, wann er angelegt und zuletzt genutzt wurde. Jede Leitung kann ihn widerrufen; gibt die anlegende Person die Leitung ab, erlischt er.
       </p>
       <p>
         <strong>Brezelbach in der Klasse:</strong> Die Leitung kann Brezelbach für die Klasse abschalten. Ein gemeinsames Klassenziel zählt nur eine Summe der Backzeit, die Mitglieder beitragen;

@@ -1,8 +1,10 @@
 import { LADDER_LEARN_MIN } from '../questions';
 import { learningReport } from '../rules';
-import { useState, type CSSProperties } from 'react';
-import { askConfirm, useInspect, useInspectProps, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
-import { LearnPicker } from '@brett-und-blatt/ui';
+import { groupLearningReport, laneIndexOf, type LadderGroupView } from '../group';
+import { isGroup, type LadderView } from '../module';
+import type { CSSProperties } from 'react';
+import { askConfirm, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { LearnPicker, TypedAnswer } from '@brett-und-blatt/ui';
 import {
   LIFELINE_NAMES,
   LIFELINE_ORDER,
@@ -19,14 +21,9 @@ import {
 } from '../rules';
 import { OPTION_LETTERS } from '../describe';
 import { lifelineImage, paintImage } from './bilder';
+import { GroupBoard, laneName } from './group';
+import { AudienceBars, LIFELINE_ICONS, Ladder, QuestionImage } from './parts';
 import './styles.css';
-
-const LIFELINE_ICONS: Record<Lifeline, string> = {
-  fifty: '½',
-  audience: '👥',
-  advisor: '🦉',
-  swap: '🔄',
-};
 
 function TreasureSymbol({ className }: { className?: string }) {
   return (
@@ -36,92 +33,7 @@ function TreasureSymbol({ className }: { className?: string }) {
   );
 }
 
-/** Die Leiter: Stufe 15 oben, Sicherheitsstufen hervorgehoben, die aktuelle Stufe leuchtet. */
-function Ladder({ view }: { view: LadderState }) {
-  const safe = safeStages(view.variant);
-  const tower = paintImage('turm');
-  const lock = paintImage('sicherheit');
-  return (
-    <ol className="sl-ladder" aria-label="Leiter der Goldtaler" reversed style={{ '--sl-turm': tower ? `url(${tower})` : 'none' } as CSSProperties}>
-      {PRIZES.map((prize, index) => {
-        const stage = index + 1;
-        const reached = stage < view.stage || (stage === view.stage && view.phase !== 'question' && view.outcome !== 'lost' && view.outcome !== 'quit');
-        const state = stage === view.stage && view.phase === 'question' ? 'current' : reached ? 'done' : undefined;
-        return (
-          <li
-            key={stage}
-            className="sl-rung"
-            data-state={state}
-            data-safe={safe.includes(stage) || undefined}
-            aria-current={state === 'current' ? 'step' : undefined}
-            style={{ '--sl-i': stage } as CSSProperties}
-          >
-            <span className="sl-rung-stage">
-              {lock && safe.includes(stage) && <img className="sl-art sl-rung-lock" src={lock} alt="" draggable={false} />}
-              {stage}
-            </span>
-            <span className="sl-rung-prize">{formatTaler(prize)}</span>
-          </li>
-        );
-      }).reverse()}
-    </ol>
-  );
-}
-
-function AudienceBars({ votes, removed }: { votes: number[]; removed: number[] }) {
-  return (
-    <div className="sl-audience bub-game-panel" role="img" aria-label={`Publikum: ${votes.map((v, i) => `${OPTION_LETTERS[i]} ${v} Prozent`).join(', ')}`}>
-      {votes.map((pct, index) => (
-        <div key={index} className="sl-audience-col" data-removed={removed.includes(index) || undefined}>
-          <span className="sl-audience-pct">{pct} %</span>
-          <span className="sl-audience-bar" style={{ height: `${Math.max(2, pct)}%` }} />
-          <span className="sl-audience-letter">{OPTION_LETTERS[index]}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** Bild zu einer Frage mit Großansicht über `CardInspect` (Klick, Hover, Rechtsklick, langes Drücken, „i“). */
-function QuestionImage({ file, alt, title }: { file: string; alt: string; title: string }) {
-  const src = `${import.meta.env?.BASE_URL ?? '/'}kompendium/bilder/${file}`;
-  const [aspect, setAspect] = useState(4 / 3);
-  const inspectApi = useInspect();
-  const content = () => ({
-    title,
-    image: { src, aspect },
-    lines: [alt],
-  });
-  const inspect = useInspectProps(content, {
-    tabIndex: 0,
-    role: 'button',
-    'aria-label': `Bild vergrößern: ${alt}`,
-    onClick: (e) => inspectApi.open(content(), e.currentTarget),
-    onKeyDown: (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        inspectApi.open(content(), e.currentTarget);
-      }
-    },
-  });
-  return (
-    <div className="sl-q-image-wrap" {...inspect}>
-      <img
-        src={src}
-        alt={alt}
-        className="sl-q-image"
-        loading="lazy"
-        draggable={false}
-        onLoad={(e) => {
-          const { naturalWidth, naturalHeight } = e.currentTarget;
-          if (naturalWidth > 0 && naturalHeight > 0) setAspect(naturalWidth / naturalHeight);
-        }}
-      />
-    </div>
-  );
-}
-
-function Board({ view, legalMoves, onMove }: BoardProps<LadderState, LadderMove>) {
+function SoloBoard({ view, legalMoves, onMove }: BoardProps<LadderState, LadderMove>) {
   const canMove = (m: LadderMove) =>
     legalMoves.some((legal) => JSON.stringify(legal) === JSON.stringify(m));
   const q = view.question;
@@ -219,6 +131,9 @@ function Board({ view, legalMoves, onMove }: BoardProps<LadderState, LadderMove>
           </div>
         )}
 
+        {view.typed && !revealed ? (
+          <TypedAnswer disabled={!canMove({ type: 'typed', text: '?' })} onSubmit={(text) => onMove({ type: 'typed', text })} />
+        ) : (
         <div className="sl-options" role="group" aria-label="Antworten">
           {q.options.map((text, index) => {
             const removed = view.removed.includes(index);
@@ -244,6 +159,7 @@ function Board({ view, legalMoves, onMove }: BoardProps<LadderState, LadderMove>
             );
           })}
         </div>
+        )}
 
         {(view.audience || view.advice) && (
           <div className="sl-help">
@@ -269,6 +185,7 @@ function Board({ view, legalMoves, onMove }: BoardProps<LadderState, LadderMove>
                   ? 'Richtig! ✅'
                   : `Leider falsch ❌ – richtig ist ${OPTION_LETTERS[q.correct]}.`}
             </h3>
+            {view.typedText && <p className="sl-info">Deine Antwort: „{view.typedText}“</p>}
             {q.info && <p className="sl-info">{q.info}</p>}
             <div className="sl-reveal-actions">
               {q.link ? (
@@ -287,7 +204,7 @@ function Board({ view, legalMoves, onMove }: BoardProps<LadderState, LadderMove>
           </div>
         )}
       </div>
-      <Ladder view={view} />
+      <Ladder variant={view.variant} stage={view.stage} phase={view.phase} outcome={view.outcome} />
     </div>
     </div>
   );
@@ -296,18 +213,32 @@ function Board({ view, legalMoves, onMove }: BoardProps<LadderState, LadderMove>
 /** Ab dieser Stufe (die 16.000-Taler-Frage) wechselt die Musik zu „The Last Tick“. */
 export const HIGH_MUSIC_STAGE = 10;
 
-export const gameUi: GameUi<LadderState, LadderMove> = {
+/** Einzelspiel oder Spiel für viele: der Stand entscheidet (alte Spielstände haben kein Feld `mode`). */
+function Board(props: BoardProps<LadderView, LadderMove>) {
+  const { view } = props;
+  return isGroup(view) ? <GroupBoard {...(props as BoardProps<LadderGroupView, LadderMove>)} view={view as LadderGroupView} /> : <SoloBoard {...(props as BoardProps<LadderState, LadderMove>)} view={view} />;
+}
+
+export const gameUi: GameUi<LadderView, LadderMove> = {
   musicVariant: (view) => (view.stage >= HIGH_MUSIC_STAGE ? 'high' : null),
   // Eigener Lernstoff (#793): Stapel wählen in Einrichtung und Lobby, Antworten an den Karteikasten.
   SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={LADDER_LEARN_MIN} />,
-  learning: { report: learningReport },
+  learning: { report: (view, seat) => (isGroup(view) ? groupLearningReport(view, seat) : learningReport(view)) },
   Board,
   SeatSymbol: TreasureSymbol,
   seatLabel: () => 'Schatzsuche',
-  seatDetail: (view) =>
-    view.phase === 'over' ? `${formatTaler(view.winnings)} Taler` : `Stufe ${view.stage} · sicher ${formatTaler(prizeBefore(view.stage))}`,
+  seatDetail: (view, seat) => {
+    if (!isGroup(view)) return view.phase === 'over' ? `${formatTaler(view.winnings)} Taler` : `Stufe ${view.stage} · sicher ${formatTaler(prizeBefore(view.stage))}`;
+    const lane = view.lanes[laneIndexOf(view, seat)];
+    if (!lane) return null;
+    const name = view.mode === 'duel' ? `${laneName(view as LadderGroupView, lane, [])} · ` : '';
+    if (lane.outcome !== null || view.phase === 'over') return `${name}${formatTaler(lane.winnings)} Taler`;
+    return `${name}Stufe ${view.stage} · sicher ${formatTaler(prizeBefore(view.stage))}`;
+  },
   sounds: {
     answered: (e) => (e.correct ? 'quiz-richtig' : 'quiz-falsch'),
+    // Spiel für viele: Alle Leitern werden zugleich aufgelöst, es zählt, ob die meisten richtig lagen.
+    reveal: (e) => (Number(e.right) >= Number(e.wrong) ? 'quiz-richtig' : 'quiz-falsch'),
     nextQuestion: 'quiz-seite',
     lifeline: 'quiz-aufloesung',
     over: (e) => (e.outcome === 'won' ? 'sieg' : null),

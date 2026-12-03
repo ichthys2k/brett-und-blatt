@@ -6,7 +6,10 @@
   "license": "AGPL-3.0-or-later",
   "description": "Online-Spielleitung ohne Bindung an einen Anbieter: Räume, Lobby, Nachrichtenformat, Emoji-Codes",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./pairing-crypto": "./src/pairing-crypto.ts",
+    "./friends-core": "./src/friends-core.ts",
+    "./friends-crypto": "./src/friends-crypto.ts"
   },
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*"

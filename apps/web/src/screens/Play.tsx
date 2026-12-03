@@ -1,3 +1,4 @@
+import { setOwnPresence } from '../lib/friends';
 import { randomSeed, sanitizeCustomCardCatalog, type GameEvent, type GameSession, type Result, type SeatId } from '@brett-und-blatt/engine';
 import {
   askConfirm,
@@ -56,6 +57,7 @@ import { useGameSounds } from '../lib/useGameSounds';
 import { useStammtisch } from '../lib/useStammtisch';
 import { useGameScene } from '../lib/gameScene';
 import { seatIdentity } from '../lib/seatIdentity';
+import { chosenFrame } from '../lib/avatarFrameStore';
 import { crestForRoom } from '../lib/crestText';
 import { useWakeLock } from '../lib/useWakeLock';
 
@@ -83,6 +85,12 @@ export function Play() {
 }
 
 function LocalTable({ active, onRestart }: { active: ActiveGame; onRestart: (game: ActiveGame) => void }) {
+  // Anwesenheit für Freunde (#1120): welches Spiel gerade läuft (nur gezeigt, wenn eingeschaltet).
+  const presenceGame = active.game.info.name;
+  useEffect(() => {
+    setOwnPresence({ where: 'partie', game: presenceGame });
+    return () => setOwnPresence(null);
+  }, [presenceGame]);
   const restart = async (rotate: boolean) => {
     const config = active.session.config;
     const nextSeats = rotate ? [...config.seats.slice(1), config.seats[0]!] : config.seats;
@@ -119,6 +127,8 @@ export interface OnlineTableProps {
   avatars?: (string | null)[];
   /** Wappen der Plätze in Sitzreihenfolge, falls bekannt (#492). */
   crests?: (string | null)[];
+  /** Avatar-Rahmen der Plätze in Sitzreihenfolge, falls bekannt (#598). */
+  frames?: (string | null)[];
   /** Z. B. die Plätze zum Übernehmen. */
   extra?: ReactNode;
   /** Knopf 💬 für Reaktionen und Schnellnachrichten; steht immer in der Kopfzeile (`inBar`: über dem Tisch). */
@@ -614,6 +624,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   const ownProfile = !online && humanSeats.length === 1 ? {
     avatar: storage.loadProfile()?.avatar ?? null,
     crest: crestForRoom(storage.loadCrestText()) ?? null,
+    frame: chosenFrame(),
   } : null;
 
   const seatIdentityFor = (index: SeatId) => {
@@ -626,6 +637,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       botId: seat.kind === 'bot' ? seat.botId : undefined,
       memberAvatar: online?.avatars?.[index],
       memberCrest: online?.crests?.[index],
+      memberFrame: online?.frames?.[index],
       own: seat.kind === 'human' ? ownProfile : null,
     });
   };
@@ -639,6 +651,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
         name={seat.name}
         avatar={id.avatar}
         crest={id.crest}
+        frame={id.frame}
         symbol={<ui.SeatSymbol seat={index} seats={seats.length} />}
         score={ui.seatScore?.(publicView, index)}
         detail={ui.seatDetail?.(publicView, index) ?? (seat.kind === 'bot' ? `${ui.seatLabel(index, seats.length)} · ${levelLabel(seat.level ?? 'medium')}` : ui.seatLabel(index, seats.length))}

@@ -125,6 +125,31 @@ export const onGoHome = (fn: () => void): (() => void) => {
 };
 export const goHome = (): void => homeListeners.forEach((fn) => fn());
 
+/** Wohin „zurück zum Platz“ führt: null = eigener Platz am Spieltisch, sonst der Zuschauerplatz (#1122). */
+export interface HomeSpot {
+  x: number;
+  z: number;
+  eye: number;
+  yaw: number;
+  pitch: number;
+}
+let home: HomeSpot | null = null;
+export const homeSpot = (): HomeSpot | null => home;
+// Für Probe und Messung im Browser lesbar (nur der Zuschauerplatz).
+if (typeof window !== 'undefined') (window as unknown as { __xrZuschauerplatz?: () => HomeSpot | null }).__xrZuschauerplatz = homeSpot;
+/**
+ * Zuschauerplatz setzen oder aufheben. Wer gerade zum Zuschauer wird (oder wieder einen Platz hat),
+ * wird dorthin gebracht; ändert sich nur die Lücke (andere kommen dazu), bleibt man, wo man ist.
+ */
+export function setHomeSpot(next: HomeSpot | null): void {
+  const same = next === null ? home === null : home !== null && home.x === next.x && home.z === next.z && home.yaw === next.yaw;
+  if (same) return;
+  const changedRole = (home === null) !== (next === null);
+  home = next;
+  notify();
+  if (changedRole) goHome();
+}
+
 /** Raumklang der Taverne (Kaminfeuer, Regen, Uhr; T1 #908), Standard an. */
 export const isAmbienceOn = (): boolean => ambience;
 export function setAmbience(next: boolean): void {

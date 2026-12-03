@@ -145,6 +145,8 @@ Hier gibt es nur Felder, Steine oder Würfe, wenn die Frage davor richtig beantw
 
 ### M – Mathe mit eigenem Aufgabenerzeuger (3)
 
+Ausbau für Mathe insgesamt (Aufgabenvorlagen, Fehlerkatalog, Zahlenstrahl, Hub-Anbindung, Pakete): [Mathe im Lernen-Hub](mathe-lernen.md), Vorhaben #1126.
+
 | Spiel | id | Anbindung |
 |---|---|---|
 | Zielzahl | `target-number` | Lernstand je Aufgabenart statt Paket; Hub verlinkt mit Voreinstellung |
@@ -291,7 +293,7 @@ Zuständig für die Rechte ist die Rolle „Lehrkraft“ (#741). Lernen selbst s
 **H4 Hub-Oberfläche (#794, 24.11.2026):**
 - Die Unterreiter Heute, Stoffe, Erstellen, Spielen, Klasse, Auswertung und Ausgeben stehen unter `#/lernstoff/<teil>`.
 - Klasse und Auswertung verlinken vorerst die vorhandenen Klassen und zeigen den eigenen Lernstand.
-- Aufgaben mit Frist, die Auswertung der Klassenspiele und die Druckvorlagen folgen mit H8.
+- Aufgaben mit Frist und die Auswertung der Klassenspiele folgen mit H8 (#798); die Druckvorlagen sind seit #1173 fertig.
 
 **H5 Weitere A-Spiele (#795, 24.11.2026):**
 - Galgenmännchen, Verboten! und Wer bin ich? nehmen eigenen Stoff an.
@@ -310,7 +312,7 @@ Zuständig für die Rechte ist die Rolle „Lehrkraft“ (#741). Lernen selbst s
 - Mindestmengen: 7 Paare (Domino), 13 Paare (Fix gefunden!), 8 Fragen (Enten-Rallye). Darunter läuft das gewöhnliche Spiel.
 - Fix gefunden!: Mehr als zwei Karten teilen ein Symbol, daher stehen A und B nur bei etwa 57–67 % der Kartenpaare auf verschiedenen Karten.
 - Bots der Enten-Rallye würfeln wie die Quiz-Hülle über den Zug `quizBot`, ob sie die Antwort wissen.
-- Die Druckvorlage des Lern-Dominos folgt mit H8 (#798).
+- Die Druckvorlage des Lern-Dominos gibt es seit #1173 (Hub, Reiter „Ausgeben“; `packages/engine/src/anki/printSheets.ts`).
 
 **H7 B-Varianten – Wortspiele und Umfragen (#797, #1138, Teil Gemini, 3.12.2026):**
 - Wort-Salat (`word-salad`, `term`/`cloze`/`pair`, min 5): Stammwörter ≥ 7 Buchstaben aus `learnWords`, Stammwort selbst zählt immer, Lernstand am Rundenende.

@@ -9,7 +9,7 @@ import { WHEEL_LEARN_MIN, learningReport } from '../rules';
  */
 import type { SeatId } from '@brett-und-blatt/engine';
 import { Die3D, FitBox, useInspect, useInspectProps, useRollCounter, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
-import { LearnPicker } from '@brett-und-blatt/ui';
+import { LearnPicker, TypedAnswer } from '@brett-und-blatt/ui';
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { BOARD, HUB } from '../board';
 import { categoryName, describeMove, fieldLabel } from '../describe';
@@ -218,7 +218,7 @@ function QuestionCard({
       </header>
       {last && (
         <p className="wr-verdict" aria-live="polite">
-          {last.right ? '✅ Richtig' : last.chosen < 0 ? '⏰ Keine Antwort' : '❌ Leider falsch'} – {name(last.seat)}
+          {last.right ? '✅ Richtig' : last.chosen < 0 && !last.typed ? '⏰ Keine Antwort' : '❌ Leider falsch'} – {name(last.seat)}
           {last.wedge !== null && (
             <span className="wr-won-wedge">
               {' '}
@@ -236,7 +236,9 @@ function QuestionCard({
             {shown.image}
           </p>
         ))}
-      {question ? (
+      {question && view.typed ? (
+        <TypedAnswer disabled={!canAnswer} onSubmit={(text) => onMove({ type: 'typed', text })} />
+      ) : question ? (
         <div className="wr-answers">
           {question.options.map((option, i) => {
             const move: KnowledgeWheelMove = { type: 'answer', option: i };
@@ -261,6 +263,11 @@ function QuestionCard({
             <li className="wr-answer-correct">
               <span className="wr-mark" aria-hidden="true">✓</span> {last.question.options[last.correct]}
             </li>
+            {last.typed && last.chosen < 0 && !last.right && (
+              <li className="wr-answer-chosen">
+                <span className="wr-mark" aria-hidden="true">✗</span> <span className="wr-sr">Getippt: </span>„{last.typed}“
+              </li>
+            )}
             {last.chosen >= 0 && last.chosen !== last.correct && (
               <li className="wr-answer-chosen">
                 <span className="wr-mark" aria-hidden="true">✗</span> <span className="wr-sr">Gewählt: </span>
@@ -370,7 +377,7 @@ function Board({ view, legalMoves, onMove, events, seatNames, hint }: BoardProps
             </div>
           )}
 
-          {!categoryMoves && <QuestionCard view={view} canAnswer={can('answer')} hint={hint} onMove={onMove} name={name} />}
+          {!categoryMoves && <QuestionCard view={view} canAnswer={can('answer') || can('typed')} hint={hint} onMove={onMove} name={name} />}
 
           <ul className="wr-seats" aria-label="Stücke der Spieler">
             {view.positions.map((pos, seat) => (

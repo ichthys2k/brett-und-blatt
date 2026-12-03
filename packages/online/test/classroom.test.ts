@@ -357,22 +357,22 @@ describe('Klassenkarten (#151)', () => {
 
   it('liefert Rahmen nur aus, wenn die Leitung sie einschaltet (Vorgabe aus)', () => {
     const state = fresh();
-    joinClass(state, { ...person(1), frame: 'gold-1' }, 2);
+    joinClass(state, { ...person(1), frame: 'efeu' }, 2);
     expect(classView(state, T(0)).frames).toBe(false);
     for (const t of [0, 1]) expect(classView(state, T(t)).members.some((m) => 'frame' in m)).toBe(false);
-    expect(JSON.stringify(classView(state, T(0)))).not.toContain('gold-1');
+    expect(JSON.stringify(classView(state, T(0)))).not.toContain('efeu');
     expect(configureClass(state, T(1), { frames: true }, 3)).toEqual({ error: expect.any(String) });
     expect(classView(state, T(0)).frames).toBe(false);
     expect(configureClass(state, T(0), { frames: true }, 3)).toEqual({ ok: true });
     expect(classView(state, T(1)).frames).toBe(true);
-    expect(classView(state, T(1)).members.find((m) => m.name === 'Kind1')?.frame).toBe('gold-1');
+    expect(classView(state, T(1)).members.find((m) => m.name === 'Kind1')?.frame).toBe('efeu');
     // Ändern und Entfernen des Rahmens; ungültige Formen werden verworfen.
     updateMember(state, T(1), { frame: 'Ungültig!' }, 4);
     expect(classView(state, T(0)).members.find((m) => m.name === 'Kind1')).not.toHaveProperty('frame');
-    updateMember(state, T(1), { frame: 'silber' }, 5);
-    expect(classView(state, T(0)).members.find((m) => m.name === 'Kind1')?.frame).toBe('silber');
+    updateMember(state, T(1), { frame: 'sterne' }, 5);
+    expect(classView(state, T(0)).members.find((m) => m.name === 'Kind1')?.frame).toBe('sterne');
     expect(configureClass(state, T(0), { frames: false }, 6)).toEqual({ ok: true });
-    expect(JSON.stringify(classView(state, T(1)))).not.toContain('silber');
+    expect(JSON.stringify(classView(state, T(1)))).not.toContain('sterne');
   });
 
   it('enthält keine Geräte-Kennung', () => {
@@ -918,5 +918,52 @@ describe('Klassenausweise der Leitungen (#743)', () => {
     expect(passEnvelopeRecipients(b64({ v: 2, i: 'x', c: 'y', to: {} }))).toBeNull();
     expect(passEnvelopeRecipients(b64({ v: 1, i: 'x', c: 'y', to: { 'kein-id': {} } }))).toBeNull();
     expect(passEnvelopeRecipients('!!')).toBeNull();
+  });
+});
+
+import { addClassTask, removeClassTask, CLASS_MAX_TASKS, CLASS_TASK_GRACE_MS } from '../src';
+
+describe('Aufgaben der Klasse (#798)', () => {
+  const day = 86_400_000;
+  const make = () => {
+    const state = createClass('🍎🍌🍇🍊🍓🥝', 'Klasse 6c', { token: 'lead-token-1', name: 'Frau Muster', avatar: '🦊' }, 1000) as ClassState;
+    joinClass(state, { token: 'kid-token-0001', name: 'Kind', avatar: '🐼' }, 2000);
+    addClassPack(state, 'lead-token-1', { name: 'Römer', key: 'k'.repeat(43) }, 3000);
+    return { state, pack: state.packs![0]!.id };
+  };
+  it('nur die Leitung stellt Aufgaben; Mitglieder sehen sie nach Frist aufsteigend, Fremde nicht', () => {
+    const { state, pack } = make();
+    const now = 10_000;
+    expect('error' in addClassTask(state, 'kid-token-0001', { pack, game: 'treasure-ladder', due: now + day }, now)).toBe(true);
+    expect(addClassTask(state, 'lead-token-1', { pack, game: 'treasure-ladder', due: now + 3 * day, note: 'Stufe 10' }, now)).toEqual({ ok: true });
+    expect(addClassTask(state, 'lead-token-1', { pack, game: 'quiz-battleship', due: now + day }, now)).toEqual({ ok: true });
+    expect(classView(state, 'kid-token-0001', now).tasks.map((t) => t.game)).toEqual(['quiz-battleship', 'treasure-ladder']);
+    expect(classView(state, 'fremd-token-99', now).tasks).toEqual([]);
+  });
+  it('prüft Paket, Spiel und Frist', () => {
+    const { state, pack } = make();
+    const now = 10_000;
+    expect('error' in addClassTask(state, 'lead-token-1', { pack: 'nix', game: 'uno', due: now + day }, now)).toBe(true);
+    expect('error' in addClassTask(state, 'lead-token-1', { pack, game: '../x', due: now + day }, now)).toBe(true);
+    expect('error' in addClassTask(state, 'lead-token-1', { pack, game: 'uno', due: now - 1 }, now)).toBe(true);
+    expect('error' in addClassTask(state, 'lead-token-1', { pack, game: 'uno', due: now + 400 * day }, now)).toBe(true);
+  });
+  it('abgelaufene Aufgaben bleiben eine Woche, die Leitung sieht alle; höchstens zehn; Paket weg, Aufgabe weg', () => {
+    const { state, pack } = make();
+    const now = 10_000;
+    addClassTask(state, 'lead-token-1', { pack, game: 'uno', due: now + day }, now);
+    const later = now + day + CLASS_TASK_GRACE_MS + 1;
+    expect(classView(state, 'kid-token-0001', now + day + 1).tasks).toHaveLength(1);
+    expect(classView(state, 'kid-token-0001', later).tasks).toEqual([]);
+    expect(classView(state, 'lead-token-1', later).tasks).toHaveLength(1);
+    // abgelaufene zählen nicht zum Limit
+    for (let i = 0; i < CLASS_MAX_TASKS - 1; i++) expect(addClassTask(state, 'lead-token-1', { pack, game: 'uno', due: later + day }, later)).toEqual({ ok: true });
+    expect(addClassTask(state, 'lead-token-1', { pack, game: 'uno', due: later + day }, later)).toEqual({ ok: true });
+    expect('error' in addClassTask(state, 'lead-token-1', { pack, game: 'uno', due: later + day }, later)).toBe(true);
+    const id = state.tasks![0]!.id;
+    expect('error' in removeClassTask(state, 'kid-token-0001', id)).toBe(true);
+    expect(removeClassTask(state, 'lead-token-1', id)).toEqual({ ok: true });
+    removeClassPack(state, 'lead-token-1', pack);
+    expect(state.tasks).toEqual([]);
   });
 });

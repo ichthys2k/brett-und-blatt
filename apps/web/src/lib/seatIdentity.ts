@@ -89,6 +89,8 @@ export function seatMember(
 export interface SeatIdentity {
   avatar: string;
   crest: string;
+  /** Avatar-Rahmen (#598), nur wenn der Platz einen trägt. */
+  frame?: string;
 }
 
 /**
@@ -103,7 +105,8 @@ export function seatIdentity(input: {
   botId?: string;                  // Bots: welcher Bot (Figuren des Märchenstammtischs haben eigene Porträts)
   memberAvatar?: string | null;    // online: Avatar des Mitglieds
   memberCrest?: string | null;     // online: Wappen des Mitglieds
-  own?: { avatar?: string | null; crest?: string | null } | null; // lokal: eigenes Profil, nur wenn es eindeutig zu diesem Platz gehört
+  memberFrame?: string | null;     // online: Avatar-Rahmen des Mitglieds (#598)
+  own?: { avatar?: string | null; crest?: string | null; frame?: string | null } | null; // lokal: eigenes Profil, nur wenn es eindeutig zu diesem Platz gehört
 }): SeatIdentity {
   if (input.kind === 'bot') {
     return {
@@ -118,5 +121,6 @@ export function seatIdentity(input: {
   const candidateCrest = input.memberCrest ?? input.own?.crest ?? null;
   const crest = candidateCrest && parseCrest(candidateCrest) ? candidateCrest : defaultCrest(input.index);
 
-  return { avatar, crest };
+  const frame = input.memberFrame ?? input.own?.frame ?? null;
+  return { avatar, crest, ...(frame ? { frame } : {}) };
 }

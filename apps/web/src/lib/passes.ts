@@ -73,6 +73,9 @@ export const SCOPED_KEYS = [
   'bub-go-zoom',
   'bub-four-player-chess-zoom',
   'brett-und-blatt:einstellungen-staende',
+  // Freunde und Anwesenheit (#1120): gehören zum Pass, nicht zum Gerät.
+  'brett-und-blatt:freunde',
+  'brett-und-blatt:anwesenheit',
   'brett-und-blatt:partiebuch',
   'brett-und-blatt:wappen',
   'brett-und-blatt:rettung',

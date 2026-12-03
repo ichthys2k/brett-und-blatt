@@ -539,13 +539,25 @@ export function setup(seats: number, options: Options, seed: string): DuckRallyS
     racers,
     finishOrder: [],
     ticks: 0,
-    ...(own ? { own: own.name, learnPool: own.questions, learned: [] } : {}),
+    ...(own ? { own: own.name, learnPool: own.questions } : {}),
+    learned: [],
   };
 }
 
-/** Für den Karteikasten (#1139): die Antworten dieses Platzes auf Fragen eigenen Stoffs, richtig oder falsch. */
+/** Aufgabenart eingebauter Aufgaben (#1131): passt zu den Vorlagen `bub:mathe:art-…` in `content/mathe/aufgabenarten.txt`. */
+const PROBLEM_ARTS: Readonly<Record<Exclude<ProblemKind, 'quiz'>, string>> = { arith: 'grundrechenarten', algebra: 'gleichungen', percent: 'prozent', prime: 'primzahlen', fraction: 'brueche' };
+
+/** Zeile für den Karteikasten: eigene Fragen über ihre Karteikarte, eingebaute Aufgaben über ihre Aufgabenart (#1131). */
+const learnRowOf = (problem: MathProblem): string | undefined => problem.row ?? (problem.kind === 'quiz' ? undefined : `guid:bub:mathe:art-${PROBLEM_ARTS[problem.kind]}`);
+
+/**
+ * Für den Karteikasten (#1139): die Antworten dieses Platzes auf Fragen eigenen Stoffs; ohne eigenen Stoff je Aufgabenart (#1131, wirkt,
+ * sobald das Paket „Mathe – Aufgabenarten“ in der eigenen Sammlung ist). Je Zeile Gut, wenn alle Antworten richtig waren.
+ */
 export function learningReport(state: DuckRallyState, seat: SeatId): { row: string; sure: boolean }[] {
-  return (state.learned ?? []).filter((l) => l.seat === seat).map((l) => ({ row: l.row, sure: l.ok }));
+  const byRow = new Map<string, boolean>();
+  for (const l of state.learned ?? []) if (l.seat === seat) byRow.set(l.row, (byRow.get(l.row) ?? true) && l.ok);
+  return [...byRow].map(([row, sure]) => ({ row, sure }));
 }
 
 /** Eine neue Aufgabe nach einem Fehlversuch: bei eigenem Stoff eine andere Frage, sonst Mathe. */
@@ -659,7 +671,8 @@ export function applyMove(
   const nextRacers = state.racers.slice();
   const nextFinishOrder = state.finishOrder.slice();
   const events: GameEvent[] = [];
-  const learned = problem.row !== undefined && state.learned ? { learned: [...state.learned, { row: problem.row, seat: actor, ok: isCorrect }] } : {};
+  const row = learnRowOf(problem);
+  const learned = row !== undefined && state.learned ? { learned: [...state.learned, { row, seat: actor, ok: isCorrect }] } : {};
 
   if (isCorrect) {
     const nextSolved = racer.solvedCount + 1;

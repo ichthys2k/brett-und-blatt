@@ -24,6 +24,7 @@ import {
   solutionOf,
   type LadderMove,
   type LadderState,
+  learningReport,
 } from '../src';
 
 const fragen = bibleQuizFromText(fragenText, 'bibelquiz/fragen');
@@ -45,8 +46,8 @@ setLadderCatalog([
   ...parseCompendiumPack(starWars, 'star-wars'),
 ]);
 
-const start = (options: Options = {}, seed = 'leiter') => gameModule.setup(1, resolveOptions(gameModule, options), seed);
-const move = (state: LadderState, m: LadderMove) => gameModule.applyMove(state, 0, m).state;
+const start = (options: Options = {}, seed = 'leiter') => gameModule.setup(1, resolveOptions(gameModule, options), seed) as LadderState;
+const move = (state: LadderState, m: LadderMove) => gameModule.applyMove(state, 0, m).state as LadderState;
 const right = (state: LadderState) => move(state, { type: 'answer', option: state.question.correct });
 const wrong = (state: LadderState) => move(state, { type: 'answer', option: (state.question.correct + 1) % 4 });
 
@@ -324,7 +325,7 @@ describe('Paket „Allgemeinwissen“ und Klassenstufe (#1092)', () => {
 });
 
 for (const check of gameContractChecks(gameModule, {
-  extraOptionSets: [{ pack: 'kompendium', klasse: '3' }, { pack: 'kompendium', variant: 'risk' }, sampleLearnOptions('choice', 24)],
+  extraOptionSets: [{ pack: 'kompendium', klasse: '3' }, { pack: 'kompendium', variant: 'risk' }, sampleLearnOptions('choice', 24), { antworten: 'tippen' }, sampleLearnOptions('choice', 24, { antworten: 'tippen' })],
 }))
   it(check.name, check.run);
 
@@ -353,12 +354,11 @@ describe('Eigener Lernstoff (#793)', () => {
   });
 
   it('meldet jede Antwort für den Karteikasten', async () => {
-    const { learningReport } = await import('../src/rules');
     let state = start(own);
     state = right(state);
     state = move(state, { type: 'next' });
     state = wrong(state);
-    const report = learningReport(gameModule.playerView(state, 0));
+    const report = learningReport(gameModule.playerView(state, 0) as LadderState);
     expect(report).toHaveLength(2);
     expect(report[0]).toEqual({ row: expect.stringMatching(/^n-/), sure: true });
     expect(report[1]!.sure).toBe(false);

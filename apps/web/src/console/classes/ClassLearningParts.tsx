@@ -1,5 +1,5 @@
 import type { ClassPack, ClassView } from '@brett-und-blatt/online';
-import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsField, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsToggleRow } from '@brett-und-blatt/ui';
+import { askConfirm, KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsField, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { listPacks, type PackSummary } from '../../lib/ankiStore';
@@ -25,6 +25,7 @@ import {
   type MemberProgress,
 } from '../../lib/classLearning';
 import { classAct } from '../../lib/classes';
+import { newClassTool } from '../../lib/classTool';
 import { dayInput, fromInputs, packWindowText, readWindowInput, untilInputs, type WindowInput } from '../../lib/classPackWindow';
 import { navigate, paths } from '../../lib/router';
 import type { ClassApply } from '../../lib/useClass';
@@ -460,6 +461,69 @@ export function ConsoleAiClass({ view, apply }: { view: ClassView; apply: ClassA
   return (
     <KnsSection title="✨ Karten mit KI erzeugen">
       <KnsLinkRow label="Eigenes Übungspaket erzeugen" hint={`Deine Lehrkraft erlaubt ${view.aiPerWeek} ${view.aiPerWeek === 1 ? 'Anfrage' : 'Anfragen'} je Woche. Gib nur ein Thema ein – keine Namen.`} href={paths.learnHub('erstellen')} />
+    </KnsSection>
+  );
+}
+
+/**
+ * Werkzeug-Zugang (#1145), nur für die Leitung: erlaubt dem Befehl `lernpaket` auf dem eigenen Rechner, Pakete in diese Klasse
+ * zu legen und deren Zeitfenster zu setzen. Der Code wird genau einmal gezeigt.
+ */
+export function ConsoleClassTools({ code, view, apply }: { code: string; view: ClassView; apply: ClassApply }) {
+  const [label, setLabel] = useState('');
+  const [access, setAccess] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [busy, setBusy] = useState(false);
+  if (!view.lead) return null;
+  const create = async () => {
+    setBusy(true);
+    try {
+      const tool = await newClassTool(code);
+      if (await apply('toolAdd', { label: label.trim() || 'Mein Rechner', hash: tool.hash })) {
+        setAccess(tool.access);
+        setCopied(false);
+        setLabel('');
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+  const revoke = async (id: string, name: string) => {
+    if (await askConfirm({ title: 'Zugang widerrufen?', text: `„${name}“ kann dann keine Pakete mehr einstellen. Schon eingestellte Pakete bleiben.`, action: 'Widerrufen', danger: true })) await apply('toolRemove', { id });
+  };
+  const date = (ms: number) => new Date(ms).toLocaleDateString('de-DE');
+  return (
+    <KnsSection title="🔧 Werkzeug-Zugang" hint="Für den Befehl „lernpaket“ auf deinem Rechner: Er darf nur Pakete in diese Klasse legen und deren Zeitfenster setzen. Er sieht keine Mitglieder und keinen Lernstand.">
+      {(view.tools ?? []).map((tool) => (
+        <KnsActionRow key={tool.id} label={tool.label} hint={`von ${tool.by}, ${date(tool.at)} · ${tool.used ? `zuletzt genutzt ${date(tool.used)}` : 'noch nicht genutzt'}`} action="Widerrufen" onAction={() => void revoke(tool.id, tool.label)} />
+      ))}
+      <KnsTextRow label="Name des Zugangs" hint="optional, z. B. „Schreibtisch“" value={label} onChange={setLabel} maxLength={40} />
+      <KnsActionRow label="Neuen Zugang erzeugen" action="＋ Erzeugen" disabled={busy} onAction={() => void create()} />
+      {access && (
+        <KnsDialog
+          title="Zugangscode"
+          size="m"
+          onClose={() => setAccess(null)}
+          actions={
+            <>
+              <KnsButton
+                onClick={() => {
+                  void navigator.clipboard?.writeText(access).then(() => setCopied(true));
+                }}
+              >
+                {copied ? '✓ Kopiert' : 'Kopieren'}
+              </KnsButton>
+              <KnsButton variant="primary" onClick={() => setAccess(null)}>
+                Fertig
+              </KnsButton>
+            </>
+          }
+        >
+          <KnsSection hint="Dieser Code wird nur jetzt gezeigt. Gib ihn bei „lernpaket verbinden“ ein und bewahre ihn wie ein Passwort auf.">
+            <KnsTextRow label="Code" value={access} onChange={() => undefined} />
+          </KnsSection>
+        </KnsDialog>
+      )}
     </KnsSection>
   );
 }

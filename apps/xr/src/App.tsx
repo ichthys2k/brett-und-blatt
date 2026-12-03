@@ -9,7 +9,10 @@ import { codeComplete } from './code-keys';
 import { createXRStore } from '@react-three/xr';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { GAME_CHOICES, LEVEL_TEXT, gameName } from './catalog';
-import { createRoom, loadProfile, openTavern, saveProfile, sendMove, serverUrl, useRoom } from './net';
+import { createRoom, knockNext, loadProfile, openTavern, saveProfile, sendMove, serverUrl, useRoom } from './net';
+import { PassPanel } from './PassPanel';
+import { loadOwnStube, saveOwnStube, showcaseOf, stubeStore, type Showcase } from './stube';
+import { loadVrPass, subscribeVrPass, type VrPass } from './vr-pass';
 import { listedMoveIndexes } from './scene/input-spec';
 import { Scene } from './scene/Scene';
 import { TouchSticks } from './TouchSticks';
@@ -22,7 +25,7 @@ import type { VoiceControls } from './scene/Panel';
 import { placeOf, play, soundsFor, unlockAudio } from './sound';
 import { PeerMesh } from './peers';
 import { isHidden, visibleMembers } from './tavern-guard';
-import { tavernNumber } from '@brett-und-blatt/online';
+import { tavernNumber, type ClientMessage, type RoomMessage } from '@brett-und-blatt/online';
 import { VoiceChat, type VoiceState } from '@brett-und-blatt/rtc';
 import type { XrSoundName } from './sound-names';
 import { toyStore } from './toys';
@@ -189,6 +192,64 @@ export function App() {
     setCode(next);
   };
 
+  // Pass aus der Web-App (#1123): Name und Bild übernehmen.
+  const pass = useSyncExternalStore(subscribeVrPass, loadVrPass);
+  const onLinked = (next: VrPass) => {
+    const p = { ...profile, name: next.name.slice(0, 16), avatar: next.avatar };
+    setProfile(p);
+    saveProfile(p);
+  };
+  // Nachkommen bzw. Anklopfen bei Freunden (#1120).
+  const follow = (target: string, knock: boolean) => {
+    if (knock) knockNext(target);
+    enter(target);
+  };
+
+  // Eigene Stube (#1123): eigener privater Raum mit Pokalregal; die Tür im Schankraum führt hinein und zurück.
+  const [ownStube, setOwnStube] = useState(loadOwnStube);
+  const inOwnStube = Boolean(code && ownStube?.code === code);
+  useEffect(() => {
+    if (inOwnStube && host && room.room?.lobby.isPublic && !room.room.match) send({ type: 'setPublic', isPublic: false });
+  }, [inOwnStube, host, room.room?.lobby.isPublic, room.room?.match, send]);
+  const ownShowcase: Showcase = pass ? showcaseOf(pass) : { name: profile.name, avatar: profile.avatar, trophies: [], stamps: [] };
+  const ownShowcaseKey = JSON.stringify(ownShowcase);
+  useEffect(() => {
+    stubeStore.setOwn(inOwnStube ? ownShowcase : null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inOwnStube, ownShowcaseKey]);
+  useEffect(() => () => stubeStore.setOwn(null), []);
+  const hostShelf = useSyncExternalStore(
+    (fn) => stubeStore.subscribe(fn),
+    () => (room.room?.hostId && room.room.hostId !== room.you ? (stubeStore.remote.get(room.room.hostId) ?? null) : null),
+  );
+  const shelf = inOwnStube ? ownShowcase : hostShelf;
+  const goStube = async () => {
+    try {
+      let target = ownStube?.code ?? null;
+      if (target) {
+        const known = (await fetch(`${server}/rooms/${encodeURIComponent(target)}`)
+          .then((r) => r.json())
+          .catch(() => null)) as { exists?: boolean } | null;
+        if (!known?.exists) target = null;
+      }
+      target ??= await createRoom(server);
+      const next = { code: target, ...(code && code !== target ? { back: code } : {}) };
+      saveOwnStube(next);
+      setOwnStube(next);
+      enter(target);
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : String(error));
+    }
+  };
+  const leaveStube = () => {
+    if (ownStube?.back) return enter(ownStube.back);
+    location.hash = '';
+    setCode(null);
+  };
+  // Für Probe und Messung im Browser: Stube betreten/verlassen ohne 3D-Klick (keine Geheimnisse).
+  (window as unknown as { __xrStube?: unknown }).__xrStube = { go: () => void goStube(), back: leaveStube, inOwn: inOwnStube, shelf };
+  const door = inOwnStube ? { label: '🚪 Zurück in die Taverne', onPress: leaveStube } : { label: '🚪 Meine Stube', onPress: () => void goStube() };
+
   if (!code) {
     return (
       <main className="xr-start">
@@ -258,6 +319,7 @@ export function App() {
           <CodeKeyboard value={joining} onChange={setJoining} />
           <button type="submit" disabled={!codeComplete(joining) && !parseRoomCode(joining)}>Beitreten</button>
         </form>
+        <PassPanel server={server} room={null} gameName={null} onEnter={follow} onLinked={onLinked} />
         {problem && <p role="alert">{problem}</p>}
       </main>
     );
@@ -284,11 +346,13 @@ export function App() {
     release: (member) => send({ type: 'releaseVoice', member }),
   };
   const lobby = room.room?.phase === 'lobby' ? room.room.lobby : null;
+  // Zuschauer (#1122): in der laufenden Partie ohne eigenen Platz.
+  const watching = Boolean(game && game.yourSeat === null);
   const mySeat = lobby?.seats.findIndex((s) => s.kind === 'human' && s.memberId === room.you) ?? -1;
   return (
     <div className="xr-shell">
       <div className="xr-canvas">
-        <Scene store={store} room={room.room} game={game} you={room.you} signals={hidden.size ? room.signals.filter((sig) => !hidden.has(sig.from)) : room.signals} bubble={tavern} send={send} onMove={onMove} gameAt={room.gameAt} mesh={mesh} xrMembers={xrMembers} voice={voiceControls} speaking={voiceState.speaking} voiceChat={voice} error={room.error} />
+        <Scene store={store} room={room.room} game={game} you={room.you} signals={hidden.size ? room.signals.filter((sig) => !hidden.has(sig.from)) : room.signals} bubble={tavern} send={send} onMove={onMove} gameAt={room.gameAt} mesh={mesh} xrMembers={xrMembers} voice={voiceControls} speaking={voiceState.speaking} voiceChat={voice} error={room.error} door={room.room ? door : null} shelf={shelf} />
         <TouchSticks />
         <GestureWheel send={send} />
       </div>
@@ -307,7 +371,7 @@ export function App() {
             </button>
           )}
           <button type="button" onClick={() => goHome()}>
-            🪑 Zurück zum Platz
+            {watching ? '👀 Zum Zuschauerplatz' : '🪑 Zurück zum Platz'}
           </button>
           {!tavern && !room.room?.lobby.isPublic && room.room?.hostId === room.you && (
             <button type="button" onClick={() => send({ type: 'gather' })} title="Alle im Raum kehren an ihre Plätze am Spieltisch zurück">
@@ -507,9 +571,34 @@ export function App() {
             )}
           </section>
         )}
+        {room.knock && (
+          <section aria-label="Anklopfen">
+            <p role="status">{room.knock === 'waiting' ? '🚪 Du hast angeklopft. Warte, bis die Raumleitung dich hereinlässt.' : room.knock === 'denied' ? 'Die Raumleitung hat dich diesmal nicht hereingelassen.' : 'Niemand hat geantwortet. Versuch es später noch einmal.'}</p>
+          </section>
+        )}
+        <PassPanel server={server} room={room.room} gameName={game ? gameName(game.gameId) : room.room?.lobby.gameId ? gameName(room.room.lobby.gameId) : null} onEnter={follow} onLinked={onLinked} />
+        {host && room.room?.knocks && room.room.knocks.length > 0 && (
+          <section aria-label="Anklopfen">
+            {/* Anklopfen (#1120): Freunde aus der Web-App bitten um Einlass in den privaten Raum. */}
+            {room.room.knocks.map((k) => (
+              <div key={k.id} className="xr-watch">
+                <p role="status">
+                  🚪 {k.avatar} {k.name} klopft an.
+                </p>
+                <button type="button" className="xr-primary" onClick={() => send({ type: 'answerKnock', id: k.id, ok: true })}>
+                  Hereinlassen
+                </button>
+                <button type="button" onClick={() => send({ type: 'answerKnock', id: k.id, ok: false })}>
+                  Ablehnen
+                </button>
+              </div>
+            ))}
+          </section>
+        )}
         {game && (
           <section>
             <h2>{gameName(game.gameId)}</h2>
+            {watching && <SpectatorNote room={room.room} you={room.you} send={send} />}
             {game.result ? (
               <>
                 <p role="status">{game.result.kind === 'win' ? `Es gewinnt ${game.result.winners.map((w) => game.seats[w]?.name).join(' und ')}` : game.result.kind === 'draw' ? 'Unentschieden' : 'Niemand gewinnt'}</p>
@@ -541,6 +630,34 @@ export function App() {
           </section>
         )}
       </aside>
+    </div>
+  );
+}
+
+/**
+ * Zuschauer (#1122): Hinweis und – wenn die Raumleitung Anfragen annimmt – „ab der nächsten Runde
+ * mitspielen“ (#299, wie in der Web-App). Turnierpartien nehmen keine Anfragen an.
+ */
+function SpectatorNote({ room, you, send }: { room: RoomMessage | null; you: string | null; send: (message: ClientMessage) => void }) {
+  const me = room?.members.find((m) => m.id === you);
+  const allowed = Boolean(room && !room.match && (room.lobby.acceptRequests ?? room.lobby.isPublic));
+  return (
+    <div className="xr-watch">
+      <p role="status">👀 Du schaust zu.</p>
+      {allowed && me && me.join === 'queued' && <p>✅ Du spielst ab der nächsten Runde mit.</p>}
+      {allowed && me && me.join === 'asking' && (
+        <p>
+          🙋 Angefragt …{' '}
+          <button type="button" onClick={() => send({ type: 'cancelAskToJoin' })}>
+            Zurückziehen
+          </button>
+        </p>
+      )}
+      {allowed && me && !me.join && (
+        <button type="button" onClick={() => send({ type: 'askToJoin' })}>
+          🙋 Ab der nächsten Runde mitspielen
+        </button>
+      )}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { quizLearningReport, questionFor, type QuizMove, type QuizView, type SeatId } from '@brett-und-blatt/engine';
 import type { BoardProps, GameUi } from '../types';
 import { LearnPicker } from './LearnPicker';
+import { TypedAnswer } from './TypedAnswer';
 
 /*
  * Oberfläche der Quiz-Hülle (Lernen-Hub #796): Ist der Platz am Zug gefragt, steht über dem Spielfeld die Frage mit ihren Antworten;
@@ -8,7 +9,16 @@ import { LearnPicker } from './LearnPicker';
  * es das Spielfeld des Spiels selbst, nur mit eingepackten Zügen. Stapelwahl über `LearnPicker`, Lernstand über `quizLearningReport`.
  */
 
-function QuizPanel({ question, onAnswer, disabled }: { question: NonNullable<ReturnType<typeof questionFor>>; onAnswer?: (option: number) => void; disabled: boolean }) {
+function QuizPanel({ question, onAnswer, onType, disabled }: { question: NonNullable<ReturnType<typeof questionFor>>; onAnswer?: (option: number) => void; onType?: (text: string) => void; disabled: boolean }) {
+  if (onType)
+    return (
+      <section className="bub-quiz-panel bub-game-panel" aria-label="Frage vor dem Zug">
+        <p className="bub-quiz-kicker">Erst die Frage, dann der Zug – Antwort tippen</p>
+        {question.image && <p className="bub-quiz-image">{question.image}</p>}
+        <p className="bub-quiz-question">{question.question}</p>
+        <TypedAnswer disabled={disabled} onSubmit={onType} />
+      </section>
+    );
   return (
     <section className="bub-quiz-panel bub-game-panel" aria-label="Frage vor dem Zug">
       <p className="bub-quiz-kicker">Erst die Frage, dann der Zug</p>
@@ -30,7 +40,7 @@ export function withQuizUi<V, M>(inner: GameUi<V, M>): GameUi<QuizView<V>, QuizM
     const { view, legalMoves, onMove, hint, humanSeats, ...rest } = props;
     const seat = props.activeSeat ?? (typeof props.viewer === 'number' ? props.viewer : null);
     const question = seat !== null ? questionFor(view.quiz, seat) : null;
-    const canAnswer = legalMoves.some((m) => m.type === 'quizAnswer');
+    const canAnswer = legalMoves.some((m) => m.type === 'quizAnswer' || m.type === 'quizTyped');
     const playMoves = legalMoves.flatMap((m) => (m.type === 'play' ? [m.move] : []));
     const last = view.quiz.last;
     return (
@@ -43,7 +53,14 @@ export function withQuizUi<V, M>(inner: GameUi<V, M>): GameUi<QuizView<V>, QuizM
             {last.question.info ? ` ${last.question.info}` : ''}
           </p>
         )}
-        {question && <QuizPanel question={question} disabled={!canAnswer} onAnswer={(option) => onMove({ type: 'quizAnswer', option })} />}
+        {question && (
+          <QuizPanel
+            question={question}
+            disabled={!canAnswer}
+            onAnswer={(option) => onMove({ type: 'quizAnswer', option })}
+            {...(view.quiz.typed ? { onType: (text: string) => onMove({ type: 'quizTyped', text }) } : {})}
+          />
+        )}
         <inner.Board
           {...rest}
           view={view.inner}

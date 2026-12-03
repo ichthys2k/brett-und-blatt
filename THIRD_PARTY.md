@@ -164,6 +164,8 @@ Gemalte Bilder für Bot-Porträts und vier neue Spiele (#805; Issues #782, #783,
 
 Das Wappen von Maulwurfsgänge (`apps/web/src/wappen/mole-tunnels.webp`, #568): **KI-erzeugt** mit der Bilderzeugung von Canva nach eigener Bildbeschreibung, November 2026. Auswahl aus drei Varianten und Zuschnitt durch Cornelius Lipponer; Eintrag `mole-tunnels` in `scripts/grafik/manifeste/wappen.json`, das Original in voller Auflösung liegt im privaten Repo `ichthys2k/brett-und-blatt-grafik`. Eigene Erfindung (Maulwurf mit Brille, Gängelabyrinth, Rübe), keine echten Personen und keine fremden Marken.
 
+Das Wappen von Klostergarten (`apps/web/src/wappen/monastery-garden.webp`, #1015): **KI-erzeugt** mit der Bilderzeugung von Canva (Canva AI, Dezember 2026) nach eigener Bildbeschreibung, eine Variante; Eintrag `monastery-garden` in `scripts/grafik/manifeste/wappen.json`, das Original in voller Auflösung liegt im privaten Repo `ichthys2k/brett-und-blatt-grafik`. Eigene Erfindung (Keimling im Steinbeet unter einer Sonne), keine echten Personen und keine fremden Marken.
+
 ## Tischflächen (KI-erzeugt)
 
 Die Tischflächen des Tavernen-Aussehens (`apps/web/src/assets/tische/*.webp`: Eichenholz, Nussholz, grüner Spielfilz): **KI-erzeugt** mit einem Gemini-Bildmodell (Google, „gemini-3.1-flash-image“) nach eigenen Bildbeschreibungen, November 2026. Auswahl und Zuschnitt durch Cornelius Lipponer; Werkzeuge und Beschreibungen in `scripts/grafik/` (Manifest `tische.json`). Sie zeigen schlichte, nahtlos kachelbare Oberflächenstrukturen ohne Gegenstände oder Personen.
@@ -746,6 +748,10 @@ Zum Aufbereiten der Modelle (nur Entwicklungswerkzeug, nicht ausgeliefert): [glT
 ## Weihnachtsmusik (Brezelbach, Weihnachtsbäckerei)
 
 Alle zwanzig Stücke der Playlist „Weihnachtsbäckerei“ (`weihnacht-01-…` bis `weihnacht-20-…` im privaten Klang-Repo, Ordner `musik/`), von Cornelius Lipponer mit Suno (bezahltes Abo) erstellt und ausgewählt, Lizenz CC BY-SA 4.0: Weihrauch, Gold und Myrrhe; Hirten auf dem Feld; Wiegenlied für das Kind; Ochs und Esel; Schneeflöckchen-Walzer; Schlittenfahrt nach Brezelbach; Kerzenschein (Weihnachtsfassung); Adventskranz; Neujahrsbrezel; Mehl auf der Nase; Der Dorfplatz im Schnee; Glocken von Bethlehem; Nacht der Hirten; Lebkuchenduft; Plätzchen im Ofen; Die Weihnachtsbäckerei von Brezelbach; Der Stern über dem Stall; Herbergssuche; Fürchtet euch nicht; Die Sternsinger. Texte und Melodien sind eigene Erfindungen.
+
+## Avatar-Rahmen (KI-erzeugt)
+
+Die vier Rahmen um Avatare (`apps/web/src/assets/rahmen/efeu|sterne|laterne|aehren.webp`, #598): **KI-erzeugt** mit dem Bildgenerator von Canva (Canva AI, „generate image“) nach eigenen Bildbeschreibungen, Dezember 2026 (das Gemini-Guthaben war aufgebraucht), eine Variante je Motiv, freigestellt mit `scripts/grafik/uebernehmen.mjs` (Manifest `avatar-rahmen.json`). Auswahl und Zuschnitt durch Cornelius Lipponer; ohne Personen und Schrift. Nach den Nutzungsbedingungen von Canva gehören die Ergebnisse dem Ersteller; sie stehen unter CC BY-SA 4.0 (Brett & Blatt).
 
 ## Open Trivia Database (Quizfragen im Kompendium)
 

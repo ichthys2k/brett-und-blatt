@@ -35,6 +35,8 @@ export interface WheelQuestion {
   info: string;
   /** Beleg, meist ein Wikipedia-Artikel. */
   source?: string;
+  /** Getippte Antworten müssen wie die Lösung geschrieben sein (#1129, eigener Stoff). */
+  strict?: boolean;
   /** Optionaler Bilddateiname aus dem Kompendium oder Emoji-Hinweis. */
   image?: string;
 }

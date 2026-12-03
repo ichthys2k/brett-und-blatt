@@ -22,7 +22,9 @@ Aus dem einzelnen Spieltisch ist eine begehbare Taverne geworden. Die Taverne gi
 | Physik | Figuren umwerfen, „👊 Auf den Tisch hauen“, „🧹 Aufräumen“; der Spielstand bleibt beim Server | T7 |
 | Öffentliche Taverne | „🏰 Öffentliche Taverne betreten“, Fantasienamen, ohne Sprache, Melden und Ausblenden, Schutzblase, nur über TURN | T8, T9 |
 | Klassen-Taverne | privater Raum; die Raumleitung ruft mit „📣 Alle an ihre Plätze“ alle zurück | T9 |
-| Freies Spielen | Würfel, Spielkegel und Karten auf den Nebentischen; Anschlagtafel mit offenen Runden; Regal mit allen Anleitungen | T10 |
+| Freies Spielen | Würfel, Spielkegel und Karten auf den Nebentischen, für alle im Raum gleich (#1121); Anschlagtafel mit offenen Runden; Regal mit allen Anleitungen | T10 |
+| Zuschauen | Laufende Runden auf der Anschlagtafel (👀), Zuschauerplatz neben dem Tisch, „ab der nächsten Runde mitspielen“, Turnier-Leinwand | #1122 |
+| Pass, Freunde, Stube | Pass aus der Web-App koppeln (Lese-Kopie), Freundesliste mit Nachkommen und Anklopfen, Tür in die eigene Stube mit Pokalregal | #1123, #1120 |
 
 ## So spielt man
 
@@ -38,7 +40,7 @@ Aus dem einzelnen Spieltisch ist eine begehbare Taverne geworden. Die Taverne gi
 | Ultimate Tic-Tac-Toe, Teiler-Duell, Schiffe versenken, Vierer-Schach, Sternhalma, Nicht ärgern! (#358) | Ultimate Tic-Tac-Toe: das Feld, in dem du spielen musst, leuchtet. Teiler-Duell: Zahlenplättchen in der Farbe ihres Besitzers. Schiffe versenken: links die eigene Flotte, rechts das Feld des Gegners mit den Zielen. Vierer-Schach: deine Farbe liegt vorn, erst Figur, dann Ziel. Sternhalma: deine Zacke liegt vorn. Nicht ärgern!: Laufstrecke als Ring mit Häusern außen und Zielen innen, gewürfelt wird über den Knopf in der Mitte. |
 | Domino, Wortgitter, Farbe & Form, Grafschaft (#358) | Domino: Kette in der Mitte, eigene Steine vorn zum Antippen, Ziehen über den Knopf am Stapel. Wortgitter und Farbe & Form: ein leuchtendes Feld antippen, dann aus den Wörtern bzw. Reihen wählen, die es berühren. Grafschaft: erst ein Plättchen vom Markt vorn wählen, dann den leuchtenden Platz. Tauschen und Passen stehen im 2D-Fenster. |
 | Würfelblock, Mäxle, Paare finden, Tiefflug (#358) | Würfel bzw. Karten auf dem Tisch. Beim Würfelblock hält Antippen einen Würfel; Würfeln über den Knopf rechts, Eintragen im Fenster. Beim Tiefflug liegt dein Raster vorn, Stapel und Ablage in der Mitte. |
-| Schätzmeister, Zeitstrahl, Wort-Salat, Kategorien-Sprint, Verboten!, Rechenmauer, Zielzahl, Enten-Rallye, Fix gefunden! (#358) | Eingabe schräg vor dir: Zahlenfeld, Tastatur (bei Kategorien-Sprint erst die Kategorie wählen), Reihenfolge antippen, Rechnung aus Zahl, Zeichen, Zahl, bei Fix gefunden! das gemeinsame Symbol auf deiner Karte. Die Beispielzüge des Servers stehen dann nicht im Fenster, weil sie teils die Lösung enthalten (`apps/xr/src/scene/input-spec.ts`). |
+| Schätzmeister, Zeitstrahl, Wort-Salat, Kategorien-Sprint, Verboten!, Rechenmauer, Zielzahl, Enten-Rallye, Fix gefunden! (#358) | Eingabe schräg vor dir: Zahlenfeld, Tastatur (bei Kategorien-Sprint erst die Kategorie wählen), Reihenfolge antippen, Rechnung aus Zahl, Zeichen, Zahl, bei Fix gefunden! das gemeinsame Symbol auf deiner Karte. Die Beispielzüge des Servers stehen dann nicht im Fenster, weil sie teils die Lösung enthalten (`apps/xr/src/scene/input-spec.ts`). Mit „Antworten: Tippen“ (Quiz-Hülle, Schatzleiter allein, Wissensrad) erscheint ein Ziffernblock für Brüche, Dezimalzahlen und Prozent, „ABC“ wechselt zur Tastatur. |
 | alle übrigen Online-Spiele (#358) | **Spieltafel** auf dem Tisch mit dem Stand (Frage und Antworten, Galgenmännchen-Wort, Bingo-Karte, eigene Quartett-Karte, Marktstände …), gezogen wird über die Knöpfe mit den Zugtexten im Fenster. |
 
 **Alles in der Brille (#349):** Das 2D-Fenster über dem Tisch kann alles, was die Leiste kann. In der Lobby wählt die Raumleitung mit ◀ ▶ das Spiel, ändert die Platzzahl und schaltet freie Plätze durch: frei → Bot leicht → mittel → schwer → frei. In der Partie gibt es dort Aufgeben (mit Rückfrage), Remis anbieten (Schach, Dame), die Bitte ums Zurücknehmen samt Abstimmung und **„💬 Nachricht“** für die Schnellnachrichten. Unter **„↕ Tisch“** stellt man Tischhöhe und Abstand ein (bleibt im Gerät gespeichert) und die Lautstärke. Neu ausrichten geht wie immer mit gedrückter Meta-Taste; danach (und beim Eintreten) setzt sich der Tisch mittig vor den Kopf, mit den Augen über der Tischplatte (#365). Bei vielen Plätzen zeigt die Lobby sie seitenweise, das Fenster bleibt über der Tischplatte (#364). Uhren stehen als „⏱ 0:42“ auf den Schildern.
@@ -186,10 +188,31 @@ Den alten Worker `brett-und-blatt-xr` (erster Versuch) kann man danach im Dashbo
   - Ohne Physik liegen sie still da. Antippen (Maus, Finger, Strahl) wirft sie und lädt dazu die Physik nach.
   - In der Brille schieben unsichtbare Kugeln an den Händen (`HandBodies`) Spielsachen und umgeworfene Figuren an.
   - Die Würfe folgen einer festen Abfolge statt Zufall (`tossVelocity`). Die oben liegende Augenzahl rechnet `dieTop` aus.
-  - „🧹 Aufräumen“ legt alles zurück. Es gibt keinen Server und nichts wird übertragen: Jedes Gerät hat seine eigenen Spielsachen.
+  - „🧹 Aufräumen“ legt alles zurück – bei allen im Raum.
+- **Gemeinsam (#1121, `toy-sync.ts`):** Wer ein Spielzeug wirft oder mit der Hand anschubst, rechnet es auf seinem Gerät und schickt etwa zehnmal je Sekunde die Lage seiner bewegten Spielsachen (gebündelt in einer Nachricht) an die anderen Brillen im Raum. Dort folgt das Spielzeug als kinematischer Körper, ohne eigene Physik. Liegt es (Rapier schläft oder 0,5 s fast still, spätestens nach 8 s), kommt die letzte Lage; alle legen es genau dort schlafen, bis jemand es anstößt. So zeigen alle dieselbe Augenzahl.
+  - Kanal: neben dem schnellen, unzuverlässigen Kanal „pose“ hat `RtcMesh` (`packages/rtc/src/mesh.ts`) einen verlässlichen, geordneten Kanal „ereignis“ (ausgehandelt, Kennung 1, `sendEvent`, `onEvent`, `onOpen`). Der Server sieht davon nichts.
+  - Werfen zwei gleichzeitig, gewinnt auf beiden Seiten die kleinere Mitglieds-Kennung. Schweigt der Werfende 2 s (Verbindung weg), bleibt das Spielzeug, wo es ist.
+  - Wer neu dazukommt, bekommt von dem, der zuletzt geworfen hat, die Ruhelagen (`greet` beim Öffnen des Kanals).
+  - Fremde Nachrichten werden geprüft (nur bekannte Spielsachen, höchstens 6 m vom Platz, gültige Drehung) und je Absender gebremst (30 je Sekunde), wichtig für die öffentliche Taverne. Ausgeblendete haben ohnehin keine Verbindung.
+  - Probe mit drei Fenstern (Werfen, Zuschauen, Nachzügler, Aufräumen): `node apps/xr/test/spielsachen-abgleich.mjs` (Server auf 8787, XR-App mit `vite preview` auf 4175). Gemessen am 2.12.2026: Abweichung unter 1 mm, Drehung gleich.
 - **Anschlagtafel** an der linken Wand (`scene/Aushang.tsx`, Rechnung `notices.ts`): bis zu fünf offene Runden aus `GET /rooms/open`, ohne Turniere, ohne volle und ohne den eigenen Raum, alle 30 s neu. Ein Zettel antippen führt in den Raum. Codes vom Server werden vorher geprüft (`isListingCode`).
 - **Regal:** „📖 Anleitungen“ schlägt ein Buch mit der Kurzanleitung (`howToPlay`) jedes Online-Spiels auf. Man blättert mit ◀ ▶ (Spiel) und ‹ › (Seite). Die Steckbriefe werden je Spiel erst beim Aufschlagen geladen (`import.meta.glob`). Zu Beginn liegt das Spiel der Lobby aufgeschlagen.
-- **Tests:** `tests/xr-spielsachen.test.ts`. Im Quest-Nachbau gemessen: im Rahmen, siehe oben.
+- **Tests:** `tests/xr-spielsachen.test.ts`, Abgleich `tests/xr-spielsachen-abgleich.test.ts`, Kanal in `tests/rtc-mesh.test.ts`. Im Quest-Nachbau gemessen: im Rahmen, siehe oben.
+
+## Zuschauen (#1122)
+
+- **Anschlagtafel:** Neben Runden mit freiem Platz stehen dort laufende Partien öffentlicher Räume mit 👀 (auch volle), nach den freien (`noticeEntries` in `apps/xr/src/notices.ts`). Antippen betritt den Raum; ohne Platz ist man Zuschauer und sieht nur die Zuschauersicht des Servers.
+- **Zuschauerplatz:** Wer in einer laufenden Partie keinen Platz hat, steht hinter dem Tisch zwischen zwei Plätzen statt im Stuhl von Platz 0 (`spectatorView` in `seating.ts`). Mehrere Zuschauer verteilen sich auf die Lücken (nach Mitglieds-Kennung), weitere stehen eine Reihe dahinter. „👀 Zum Zuschauerplatz“ bzw. R führt dorthin (`setHomeSpot`/`homeSpot` in `ui-state.ts`, Browser und Brille in `scene/Locomotion.tsx`); man wird nur beim Wechsel der Rolle versetzt.
+- **Mitspielen:** In der Leiste „👀 Du schaust zu“ und, wenn die Raumleitung Anfragen annimmt, „🙋 Ab der nächsten Runde mitspielen“ (#299, wie in der Web-App; nicht in Turnierpartien).
+- **Turnier-Leinwand:** In einer Turnierpartie hängt an der vorderen Wand rechts neben dem Fenster eine Leinwand (`scene/TurnierLeinwand.tsx`, Zeilen `turnier-leinwand.ts`) mit Turniername, dieser Partie und Serienstand; die Tabelle (erste sechs Plätze, laufende Partien, am Ende das Podest) nur, wenn der Server sie zeigen darf. Online-Turniere zeigen sie nach dem Start nur Teilnehmenden (`Tournament.maySee`); die VR-App hat ein eigenes Gerätekennzeichen, ist also meist kein Teilnehmer und zeigt dann „Die Tabelle sehen nur Teilnehmende“.
+- **Tests:** `tests/xr-zuschauen.test.ts`, Anschlagtafel in `tests/xr-spielsachen.test.ts`.
+
+## Pass, Freunde und eigene Stube (#1123, #1120)
+
+- **Pass koppeln:** In der Web-App unter Online → Freunde „🥽 Pass in die VR-Brille“: Kurzcode über den Kopplungsweg (`/kopplung`, Gerätename „VR-Brille“, #732), in der VR-App auf der Startseite oder in der Leiste unter „🥽 Pass verbinden“ eingeben, Prüfbild vergleichen, in der Web-App bestätigen. Die VR-App bekommt eine **Lese-Kopie** (`apps/web/src/lib/vrPass.ts` → `apps/xr/src/vr-pass.ts`): Name, Bild, Anwesenheit an/aus, Freunde, die neuesten 30 Pokale und 40 Stempel – keinen Passschlüssel, keine Sicherungscodes, kein Gerätekennzeichen. Gespeichert nur auf der Brille (`brett-und-blatt-xr:pass`), „Pass von dieser Brille entfernen“ löscht sie. Verschlüsselung gemeinsam mit der Web-App in `@brett-und-blatt/online/pairing-crypto`.
+- **Freunde:** Mit Pass zeigt die Leiste die Freunde mit Anwesenheit (`vr-friends.ts`, gleiche Fächer wie die Web-App, `@brett-und-blatt/online/friends-*`); „Nachkommen“ bei öffentlichen Räumen und der Taverne, „🚪 Anklopfen“ bei privaten (`knockNext` in `net.ts`). Ist im Pass die Anwesenheit eingeschaltet, schreibt die VR-App den eigenen Zettel (Taverne bzw. Raum). Die Raumleitung sieht Anklopfende in der Leiste.
+- **Stube:** Tür an der vorderen Wand (`STUBE_DOOR` in `stube.ts`, `scene/Stube.tsx`). „🚪 Meine Stube“ legt einen eigenen Raum an (Code auf der Brille gemerkt, wiederverwendet, solange es ihn gibt) und macht ihn privat; „🚪 Zurück in die Taverne“ führt in den Raum davor. Das **Pokalregal** zeigt die neuesten 8 Pokale und 12 Stempel; Besucher bekommen es über den verlässlichen Datenkanal (`{"t":"stube",…}`, nur Spielname, Bild, Datum und Stempel). Freunde kommen per Raumcode oder klopfen an.
+- **Tests:** `tests/xr-stube.test.ts`.
 
 ## Controller-Gruppen (#586)
 
@@ -202,7 +225,12 @@ Der Umbau zur begehbaren Taverne (Vorhaben #906, T0–T10) ist umgesetzt. Offen 
 - **Auf echter Quest 3 prüfen (Cornelius):** Bildrate, Teleport, Sitzen in echt, Finger, Gesten, Stimmen im Raum, Umwerfen, Spielsachen mit den Händen, Schutzblase. Gemessen ist nur im Quest-Nachbau mit Software-Grafik.
 - **Öffentliche Taverne nur mit TURN:** Ohne die Secrets `TURN_KEY_ID` und `TURN_KEY_API_TOKEN` bleibt sie zu (siehe „Umweg-Server“).
 - **Nebentische ohne eigene Partien:** Gespielt wird am Spieltisch des Raums. Eigene Partien an jedem Tisch kommen mit dem Tisch-Baukasten (#963), dort werden Tische zu Daten mit Lage und Plätzen.
-- **Spielsachen sind je Gerät:** Andere sehen meine Würfel nicht rollen. Gemeinsame Physik bräuchte einen Abgleich über den Datenkanal.
+- **Spielsachen nur zwischen Brillen-Geräten der VR-App:** Wer mit der Web-App im Raum ist, hat keine Spielsachen. Umgeworfene Figuren am Spieltisch (T7) sind weiterhin je Gerät.
+- **Anschubsen mit der Hand (#1121) nicht in der Brille geprüft (Cornelius):** Der Abgleich ist nur mit angetippten Würfen im Browser gemessen.
+- **Zuschauerplatz in der Brille (#1122) nicht geprüft (Cornelius):** Im Browser gemessen; in der Brille versetzt er den Standpunkt wie „Zurück zum Platz“.
+- **Stube und Kopplung (#1123) nicht in der Brille geprüft (Cornelius):** gemessen im Browser mit Web-App und zwei VR-Fenstern; der Code wird in der 2D-Leiste eingetippt (Systemtastatur der Brille).
+- **Pass in der VR-App ist eine Kopie:** neue Freunde oder Pokale erst nach erneutem Koppeln.
+- **Turnier-Leinwand ohne Tabelle für Fremde:** Wer das Turnier in der Web-App betreten hat, ist in der VR-App ein anderes Gerät; eine Verknüpfung über den Spielerpass gibt es noch nicht.
 - Andere Köpfe sind beim Laufen keine Hindernisse; in der öffentlichen Taverne blendet die Schutzblase zu nahe Avatare aus.
 - Kein eigener Körper beim Herunterschauen und kein Spiegel (Leistung).
 - Kartenblitz, Quartett, Marktplatz, Drachenspiel, Narrenhof und Wölfe im Schafspelz laufen über Spieltafel und Fenster, noch ohne eigene Figuren.

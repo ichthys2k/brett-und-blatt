@@ -16,6 +16,7 @@ import { operatorWhat, useOperator, type OperatorKind } from '../../lib/useOpera
 import { ImprintText, PrivacyText } from '../../components/LegalTexts';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { ConsoleLoading } from '../ConsoleState';
+import { OperatorLibrary } from './OperatorLibrary';
 
 /*
  * Die übrigen Seiten der Konsole (#652, U14): Impressum und Datenschutz (Muster „Text“, eine Textquelle mit der
@@ -91,6 +92,7 @@ export function ConsoleOperator() {
             ))}
           </KnsSection>
         )}
+        <OperatorLibrary operatorKey={op.key} />
         <KnsSection title="Per Code">
           <KnsChoiceRow<OperatorKind>
             label="Was?"

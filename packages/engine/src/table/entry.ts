@@ -43,3 +43,16 @@ export function entryTable<M extends { type: string }>(o: EntryTableOptions<M>):
   }
   return { zones, objects: [], actions, secretMoves: true, seating: { count: o.seats ?? 1, me: o.me }, ...(o.hint ? { hint: o.hint } : {}) };
 }
+
+/**
+ * Ein getippter Bruch für die Eingabe `fraction` („5/12“, „3“, auch mit Minus und Leerzeichen): Zähler und Nenner;
+ * bei einer ganzen Zahl fehlt `den`. Nenner 0, Dezimalzahlen und alles andere sind ungültig (`null`).
+ */
+export function parseFractionEntry(text: string): { value: number; den?: number } | null {
+  const m = /^\s*([-−]?\d{1,9})\s*(?:\/\s*(\d{1,9}))?\s*$/.exec(text);
+  if (!m) return null;
+  const value = Number(m[1]!.replace('−', '-'));
+  if (m[2] === undefined) return { value };
+  const den = Number(m[2]);
+  return den === 0 ? null : { value, den };
+}

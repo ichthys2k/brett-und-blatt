@@ -137,6 +137,10 @@ Eine Taverne ist ein öffentlicher Raum mit besonderen Regeln:
 
 `{ "type": "gather" }` darf nur die Raumleitung eines privaten Raums schicken (Lehrkraft in der Klassen-Taverne), höchstens einmal je 5 Sekunden. Alle bekommen `{ "type": "gather", "from": "<id>" }`. Die VR-App setzt dann alle an ihren Platz am Spieltisch zurück. Clients ohne 3D-Tisch übergehen die Nachricht. In öffentlichen Räumen und Tavernen wird sie abgelehnt.
 
+### Anklopfen (optional, #1120)
+
+Wer `hello` mit `"knock": true` schickt und in einem **privaten** Raum mit Raumleitung noch kein Mitglied ist, wird nicht sofort Mitglied: Er bekommt `{ "type": "knock", "state": "waiting" }` und wartet. Alle Mitglieder sehen ihn in `RoomMessage.knocks` (`id`, `name`, `avatar`). Die Raumleitung antwortet mit `{ "type": "answerKnock", "id": "<id>", "ok": true|false }`: Mit `ok: true` geht es weiter wie nach einem gewöhnlichen `hello` (`welcome`, `room` …), mit `false` kommt `{ "type": "knock", "state": "denied" }` und der Server schließt die Verbindung. Ohne Antwort nach zwei Minuten kommt `state: "timeout"`. Höchstens fünf dürfen gleichzeitig anklopfen. In öffentlichen Räumen, der Taverne, Turnierpartien, leeren Räumen und für frühere Mitglieder gilt `knock` nicht – sie kommen direkt hinein. Ohne `knock` ändert sich nichts.
+
 ### Sprachchat (optional, #352)
 
 Nur in **privaten Räumen** und nur, wenn die Raumleitung ihn erlaubt hat (`room.lobby.voice`, Standard: aus). Die Stimme läuft wie der VR-Treffpunkt direkt zwischen den Geräten (WebRTC); der Raum vermittelt nur, über dieselben `rtc`-Nachrichten.
@@ -207,6 +211,7 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 | 20.11.2026 | 1 | Neues optionales Feld `frame` (Avatar-Rahmen) in `hello`, `setName`, `MemberInfo`, `PublicSeat` (#572) |
 | 28.11.2026 | 1 | Alle an die Plätze (#916): Nachricht `gather` (Raumleitung, private Räume) |
 | 28.11.2026 | 1 | Öffentliche Taverne (#916): Endpunkt `POST /taverne`, Nachricht `reportMember`, Felder `RoomMessage.tavern`, `MemberInfo.hiddenUntil` |
+| 2.12.2026 | 1 | Anklopfen (#1120): Feld `knock` in `hello`, Nachrichten `answerKnock` und `knock`, Feld `RoomMessage.knocks` |
 | 20.11.2026 | 1 | Sprachchat (#352): Die Raumleitung muss ihn erlauben (`setVoice`, `LobbySettings.voice`, `voiceOff: "closed"`); `reportVoice` mit `member` schaltet eine Person stumm (`MemberInfo.voiceMuted`), `releaseVoice` gibt sie frei. **Verhalten geändert:** ohne `setVoice` ist der Sprachchat aus |
 
 ## Lizenz

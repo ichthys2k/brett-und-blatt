@@ -148,7 +148,7 @@ try {
       // wenn der Spieleserver aus dieser Herkunft nicht erlaubt oder (noch) nicht erreichbar ist.
       // Der Browser meldet diesen fehlgeschlagenen Abruf als Konsolenfehler – das Spiel startet trotzdem.
       // Ebenso die Liste offener Runden auf der Spielseite (#692): Der Spieleserver lehnt die Herkunft des Rauchtests ab.
-      if (m.type() === 'error' && !/Failed to load resource|klaenge|\.mp3|bibelquiz\/fragen|kompendium\/fragen|wortspiele\/|klassenspiele\/|WebSocket connection to '[^']*\/rooms\/open'/i.test(m.text())) errors.push(m.text());
+      if (m.type() === 'error' && !/Failed to load resource|klaenge|\.mp3|bibelquiz\/fragen|kompendium\/(fragen|star-trek|star-wars)|wortspiele\/|klassenspiele\/|WebSocket connection to '[^']*\/rooms\/open'/i.test(m.text())) errors.push(m.text());
     });
     try {
       await page.goto(`${base}#/neu/${id}`);
@@ -177,6 +177,9 @@ try {
       const violations = await page.evaluate(() => window.__csp ?? []);
       if (violations.length) problems.push(`${id}: CSP-Verletzung – ${violations.slice(0, 2).join(' | ')}`);
       if (m.interactive === 0) problems.push(`${id}: Spielfeld ohne Bedienelemente`);
+      // Platzzeichen im Wappen-Abzeichen müssen sichtbar sein (#605: Prozent-Padding ließ 2 px übrig).
+      const tinyBadge = await page.evaluate(() => [...document.querySelectorAll('.bub-shield-badge > *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && Math.min(r.width, r.height) < 10; }).length);
+      if (tinyBadge > 0) problems.push(`${id}: ${tinyBadge} Platzzeichen im Abzeichen kleiner als 10 px`);
       if (m.pageHeight > viewport.height + 2) problems.push(`${id}: Seite ist ${m.pageHeight} px hoch und rollt (Bildschirm ${viewport.height} px)`);
       if (m.footerBlocked > 0) problems.push(`${id}: ${m.footerBlocked} Knöpfe unter dem Spielfeld verdeckt oder außerhalb des Bildschirms`);
       // Hochformat (#485): nur die schmale Leiste mit ☰ über dem Spielfeld; Spielerliste und Knöpfe liegen in der Schublade.
@@ -216,7 +219,9 @@ try {
       }
       await page.keyboard.press('Escape');
     } catch (e) {
-      problems.push(`${id}: startet nicht – ${e.message.split('\n')[0]}`);
+      // Diagnose für die CI: Was steht statt der Seite da, und was ist schiefgelaufen?
+      const seen = await page.evaluate(() => `${location.hash} · ${document.body.innerText.replace(/\s+/g, ' ').slice(0, 200)}`).catch(() => '?');
+      problems.push(`${id}: startet nicht – ${e.message.split('\n')[0]} [${seen}] [Fehler: ${errors.slice(0, 3).join(' | ').slice(0, 300)}]`);
     }
     await page.close();
   }
@@ -308,7 +313,7 @@ try {
         const seats = [...document.querySelectorAll('.bub-seat-ring-seat')].map((el) => el.firstElementChild.getBoundingClientRect());
         const overlap = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
         return {
-          shown: Boolean(center) || Boolean(document.querySelector('.poker-quiet')), // ruhiger Tisch (Märchenstammtisch) hat keinen Sitzring
+          shown: Boolean(center) || Boolean(document.querySelector('.poker-quiet, .poker-arena')), // ruhiger Tisch (Märchenstammtisch) hat keinen Sitzring
           collisions: seats.filter((a, i) => seats.slice(i + 1).some((b) => overlap(a, b)) || (center && overlap(a, center))).length,
           outside: stage ? seats.filter((a) => a.left < 0 || a.right > innerWidth || a.top < 0).length : 0,
         };

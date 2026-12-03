@@ -48,7 +48,7 @@ export function pairingCodeFrom(raw: string): string | null {
 }
 
 /** Restzeit als „m:ss“. */
-function useCountdown(until: number | null): string | null {
+export function useCountdown(until: number | null): string | null {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!until) return;
@@ -61,7 +61,7 @@ function useCountdown(until: number | null): string | null {
 }
 
 /** Fragt den Vorgang ab, bis der Umschlag da ist oder er verschwindet. */
-function usePairingPoll(session: PairingSession | null, active: boolean, onUpdate: (session: PairingSession) => void, onEnvelope: (envelope: string, session: PairingSession) => void, onGone: () => void) {
+export function usePairingPoll(session: PairingSession | null, active: boolean, onUpdate: (session: PairingSession) => void, onEnvelope: (envelope: string, session: PairingSession) => void, onGone: () => void) {
   const handlers = useRef({ onUpdate, onEnvelope, onGone });
   handlers.current = { onUpdate, onEnvelope, onGone };
   useEffect(() => {
@@ -93,7 +93,7 @@ function usePairingPoll(session: PairingSession | null, active: boolean, onUpdat
 }
 
 /** Prüfbild groß. */
-function CheckEmojis({ check }: { check: string[] }) {
+export function CheckEmojis({ check }: { check: string[] }) {
   return (
     <p className="kns-pairing-check" role="img" aria-label={t('pairing.checkLabel', { emojis: check.join(' ') })}>
       {check.join(' ')}

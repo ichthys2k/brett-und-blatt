@@ -11,7 +11,9 @@ export const SEAT_RING_MAX_SEATS = 8;
 /** Poker setzt bis zu zehn Spieler um den Tisch (`seatRingFits` mit `maxSeats`). */
 export const SEAT_RING_WIDE_MAX_SEATS = 10;
 /** Poker braucht weniger Breite: Seine Sitzschilder sind schmaler als die allgemeinen Chips (siehe `.poker-ring`). */
-export const SEAT_RING_POKER_MIN_WIDTH = 640;
+export const SEAT_RING_POKER_MIN_WIDTH = 600;
+/** Ab sieben Plätzen braucht Poker wieder 640 px: Sonst wird die Tischmitte zu schmal für fünf Gemeinschaftskarten, ab neun berühren sich die Sitzschilder. */
+export const SEAT_RING_POKER_CROWDED_MIN_WIDTH = 640;
 /**
  * Breites Querformat (#1050): Ab dieser Breite und diesem Seitenverhältnis sitzen der eigene Chip und die
  * Statuszeile links neben dem unteren Bereich statt darüber – die Tischmitte behält ihre Höhe.
@@ -42,7 +44,7 @@ export interface SeatRingFitOptions {
   minWidth?: number;
 }
 
-/** Passt der Tisch in diese Fläche? Kleine Bildschirme behalten ihre Spielerleiste. Mit `options` weitet ein Spiel den Bereich (Poker: 2 bis 10 Plätze, ab 640 px). */
+/** Passt der Tisch in diese Fläche? Kleine Bildschirme behalten ihre Spielerleiste. Mit `options` weitet ein Spiel den Bereich (Poker: 2 bis 10 Plätze, ab 600 px). */
 export function seatRingFits(seats: number, width: number, height: number, options: SeatRingFitOptions = {}): boolean {
   const { minSeats = SEAT_RING_MIN_SEATS, maxSeats = SEAT_RING_MAX_SEATS, minWidth = SEAT_RING_MIN_WIDTH } = options;
   return seats >= minSeats && seats <= maxSeats && width >= minWidth && height >= SEAT_RING_MIN_HEIGHT;
@@ -112,7 +114,7 @@ export function SeatRing({ seats, bottomSeat, renderSeat, children, status, bott
       <div className="bub-seat-ring-bottom">
         <div className="bub-seat-ring-self">
           <div className="bub-seat-ring-own">
-            <SeatRingScaleContext.Provider value={ownSeatScale(scale)}>{renderSeat(bottomSeat)}</SeatRingScaleContext.Provider>
+            <SeatRingScaleContext.Provider value={ownSeatScale(scale, seatRingWide(width, height))}>{renderSeat(bottomSeat)}</SeatRingScaleContext.Provider>
           </div>
           {status !== undefined && (
             <p className="bub-seat-ring-status" aria-live="polite">

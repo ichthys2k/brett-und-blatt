@@ -90,6 +90,7 @@ describe('KI-Anbieter (#1053)', () => {
     expect(aiErrorText(401)).toMatch(/Schlüssel/);
     expect(aiErrorText(429)).toMatch(/Guthaben/);
     expect(aiErrorText(undefined)).toMatch(/Verbindung/);
+    expect(aiErrorText(undefined, 'openai')).toMatch(/Schlüssel/);
     expect(validModel('claude-haiku-5-5')).toBe(true);
     expect(validModel('../x')).toBe(false);
     expect(AI_PROVIDER_INFO.anthropic.keyPattern.test('sk-ant-api03-' + 'a'.repeat(40))).toBe(true);

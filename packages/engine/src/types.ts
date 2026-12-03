@@ -84,7 +84,7 @@ export interface GameInfo {
 }
 
 /** Lernarten der Lernschicht (`anki/learnItems.ts`): wie ein Spiel Lernstoff versteht. */
-export type LearnKind = 'pair' | 'choice' | 'cloze' | 'estimate' | 'event' | 'term' | 'profile' | 'poll';
+export type LearnKind = 'pair' | 'choice' | 'cloze' | 'estimate' | 'event' | 'term' | 'profile' | 'poll' | 'task';
 
 export interface GameLearn {
   kinds: LearnKind[];

@@ -6,10 +6,12 @@
  * Der Server prüft den Zug wie jeden anderen. Ohne three.js, damit Tests es prüfen können.
  */
 import type { GameMessage } from '@brett-und-blatt/online';
+import { plainMath } from './math-plain';
 
 export type InputSpec =
   | { kind: 'number'; prompt: string; make: (value: number) => unknown }
-  | { kind: 'text'; prompt: string; fields?: string[]; make: (text: string, field: number) => unknown }
+  /** `pad: 'math'`: startet mit dem Ziffernblock für Brüche, Dezimalzahlen und Prozent (Antwort tippen, #1129); „ABC“ wechselt zur Buchstabentastatur. */
+  | { kind: 'text'; prompt: string; fields?: string[]; pad?: 'math'; make: (text: string, field: number) => unknown }
   | { kind: 'choice'; prompt: string; options: { label: string; move: unknown }[] }
   /** `scale` 10: Eingabe mit Komma, gespeichert in Zehnteln (Rechenmauer mit Dezimalzahlen). */
   | { kind: 'numbers'; prompt: string; slots: (number | null)[]; height: number; scale: number; make: (values: number[]) => unknown }
@@ -31,12 +33,32 @@ export function fractionMove(text: string): { type: 'answer'; value: number; den
   return m[2] === undefined ? { type: 'answer', value: Number(m[1]) } : { type: 'answer', value: Number(m[1]), den: Number(m[2]) };
 }
 
+/** Die Eingabe „Antwort tippen“ (Option `antworten`, #1129): Ziffernblock, der Zug trägt nur den Text, die Lösung bleibt auf dem Server. */
+function typedAnswer(prompt: string, type: string): InputPlan {
+  return { spec: { kind: 'text', prompt: `${plainMath(prompt)} (z. B. 3/4, 0,75 oder 75 %)`, pad: 'math', make: (text) => ({ type, text }) }, hide: [type] };
+}
+
 export function inputPlan(game: GameMessage): InputPlan | null {
   const me = game.yourSeat;
   if (me === null || game.result) return null;
   const types = typesOf(game);
   const view = (game.view ?? {}) as Record<string, unknown>;
+  // Quiz-Hülle (alle `quiz-…`-Spiele): die offene Frage des eigenen Platzes steht in `quiz.current`.
+  if (types.has('quizTyped')) {
+    const question = (view as { quiz?: { current?: ({ question: string } | null)[] } }).quiz?.current?.[me];
+    return question ? typedAnswer(question.question, 'quizTyped') : null;
+  }
   switch (game.gameId) {
+    case 'treasure-ladder': {
+      if (!types.has('typed')) return null;
+      const q = (view as { question: { prompt: string; emojis?: string } }).question;
+      return typedAnswer(q.emojis ? `${q.prompt} ${q.emojis}` : q.prompt, 'typed');
+    }
+    case 'knowledge-wheel': {
+      if (!types.has('typed')) return null;
+      const question = (view as { question: { text: string } | null }).question;
+      return question ? typedAnswer(question.text, 'typed') : null;
+    }
     case 'duck-rally': {
       if (!types.has('answer')) return null;
       const problem = (view as { racers: { currentProblem: { kind?: string; prompt: string; options: number[] | null } | null }[] }).racers[me]?.currentProblem;

@@ -28,8 +28,9 @@ function env() {
 describe('Avatar-Rahmen im Raum (#572)', () => {
   it('gültige Kennungen gehen durch, ungültige und zu lange fallen weg, ohne die Nachricht zu verwerfen', () => {
     const hello = (frame: unknown) => parseClientMessage(JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: TOKEN, name: 'A', avatar: '🦊', ...(frame === undefined ? {} : { frame }) }));
-    expect(hello('gold-1')).toMatchObject({ type: 'hello', frame: 'gold-1' });
-    expect(hello('a'.repeat(20))).toMatchObject({ frame: 'a'.repeat(20) });
+    expect(hello('efeu')).toMatchObject({ type: 'hello', frame: 'efeu' });
+    expect(hello('aehren')).toMatchObject({ frame: 'aehren' });
+    expect(hello('unbekannt')).not.toHaveProperty('frame');
     expect(hello('a'.repeat(21))).not.toHaveProperty('frame');
     expect(hello('Gold')).not.toHaveProperty('frame');
     expect(hello('gold_1')).not.toHaveProperty('frame');
@@ -38,31 +39,31 @@ describe('Avatar-Rahmen im Raum (#572)', () => {
     expect(hello(5)).not.toHaveProperty('frame');
     expect(hello(undefined)).toMatchObject({ type: 'hello' });
     expect(hello(undefined)).not.toHaveProperty('frame');
-    expect(parseClientMessage(JSON.stringify({ type: 'setName', name: 'A', avatar: '🦊', frame: 'silber' }))).toMatchObject({ frame: 'silber' });
+    expect(parseClientMessage(JSON.stringify({ type: 'setName', name: 'A', avatar: '🦊', frame: 'sterne' }))).toMatchObject({ frame: 'sterne' });
     expect(parseClientMessage(JSON.stringify({ type: 'setName', name: 'A', avatar: '🦊', frame: 'X Y' }))).not.toHaveProperty('frame');
   });
 
   it('der Raum gibt den Rahmen an alle weiter; wer keinen hat, bekommt kein Feld', () => {
     const e = env();
-    e.join('anna', { frame: 'gold' });
+    e.join('anna', { frame: 'laterne' });
     e.join('ben');
-    expect(e.members().find((m) => m.name === 'anna')!.frame).toBe('gold');
+    expect(e.members().find((m) => m.name === 'anna')!.frame).toBe('laterne');
     expect(e.members().find((m) => m.name === 'ben')).not.toHaveProperty('frame');
   });
 
   it('setName setzt, ändert und löscht den Rahmen', () => {
     const e = env();
     e.join('anna');
-    e.room.receive('anna', JSON.stringify({ type: 'setName', name: 'anna', avatar: '🦊', frame: 'silber' }));
-    expect(e.members()[0]!.frame).toBe('silber');
+    e.room.receive('anna', JSON.stringify({ type: 'setName', name: 'anna', avatar: '🦊', frame: 'sterne' }));
+    expect(e.members()[0]!.frame).toBe('sterne');
     e.room.receive('anna', JSON.stringify({ type: 'setName', name: 'anna', avatar: '🦊', frame: '../x' }));
     expect(e.members()[0]).not.toHaveProperty('frame');
   });
 
   it('der Rahmen überlebt das Schlafen des Raums', () => {
     const e = env();
-    e.join('anna', { frame: 'gold' });
+    e.join('anna', { frame: 'laterne' });
     const snapshot = e.room.snapshot();
-    expect(snapshot.members.find((m) => m.name === 'anna')!.frame).toBe('gold');
+    expect(snapshot.members.find((m) => m.name === 'anna')!.frame).toBe('laterne');
   });
 });

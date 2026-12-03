@@ -59,4 +59,10 @@ describe('seatRingScale (#494)', () => {
     expect(ownSeatScale('medium')).toBe('compact');
     expect(ownSeatScale('compact')).toBe('compact');
   });
+  it('im breiten Querformat behält der eigene Platz sein Schild (#602)', () => {
+    expect(ownSeatScale('medium', true)).toBe('medium');
+    expect(ownSeatScale('medium', false)).toBe('compact');
+    expect(ownSeatScale('large', true)).toBe('medium');
+    expect(ownSeatScale('compact', true)).toBe('compact');
+  });
 });

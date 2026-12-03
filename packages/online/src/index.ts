@@ -20,6 +20,8 @@ export {
   TAKE_BACK_GAP,
   AFTER_GAME_MS,
   TAKE_BACK_MS,
+  KNOCK_TTL_MS,
+  MAX_KNOCKS,
   type MatchRoomConfig,
   type MatchRoomReport,
   type RoomDeps,
@@ -41,11 +43,13 @@ export { BACKUP_ID_PATTERN, BACKUP_MAX_BYTES, BACKUP_REVOKED, BACKUP_TTL_MS, app
 export * from './lock';
 export * from './account';
 export * from './pairing';
+export * from './friends';
 export * from './share';
 export { ATTEMPT_LIMIT, ATTEMPT_WINDOW_MS, isBlocked, recordMiss, type AttemptState } from './attempts';
 export { LEAD_GRANTABLE, ORG_ROLES, ROLE_CAPABILITIES, canGrantRole, isOrgRole, orgCapabilities, orgRoleOfLegacy, ownFieldsOnly, type LegacyTournamentRole, type OrgRole } from './org-roles';
 export { CAPABILITIES, can, roomCapabilities, tournamentCapabilities, type Capability, type TournamentRole } from './capabilities';
 export * from './classroom';
+export * from './public-library';
 export * from './classgoal';
 export * from './org';
 export * from './org-requests';

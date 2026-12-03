@@ -7,7 +7,7 @@
  * (+z, `SEAT_VIEW`); die Szene dreht den Tisch so, dass er dort ist. Aufstehen und Herumlaufen gibt den
  * Platz in einer Partie nicht ab – abgeben geht wie bisher nur in der Lobby.
  */
-import { SEAT_VIEW } from './locomotion';
+import { EYE_STANDING, SEAT_VIEW, resolve } from './locomotion';
 import { FIRE_POSITION, FURNISHINGS, GAME_TABLE, SIDE_TABLES, chairPosition, type Vec3 } from './world';
 
 export interface SeatSpot {
@@ -74,6 +74,32 @@ export function gameSeats(angles: { index: number; angle: number }[]): SeatSpot[
 export function seatedView(seat: SeatSpot, own = false): { x: number; z: number; eye: number; yaw: number; pitch: number } {
   if (own) return { x: SEAT_VIEW.x, z: SEAT_VIEW.z, eye: SEAT_VIEW.eye, yaw: SEAT_VIEW.yaw, pitch: SEAT_VIEW.pitch };
   return { x: seat.at[0], z: seat.at[2], eye: seat.height + EYE_ABOVE_SEAT, yaw: seat.yaw, pitch: seat.kind === 'sessel' ? -0.12 : -0.3 };
+}
+
+/** Ein Ort zum Stehen mit Blick (Browser: Kamera, Brille: Standpunkt). */
+export interface StandView {
+  x: number;
+  z: number;
+  eye: number;
+  yaw: number;
+  pitch: number;
+}
+
+/**
+ * Zuschauerplatz (#1122): Wer in einer laufenden Partie keinen Platz hat, steht hinter dem Tisch
+ * zwischen zwei Plätzen statt im Stuhl eines Spielers. `k` verteilt mehrere Zuschauer auf die
+ * Lücken; sind alle Lücken belegt, stehen weitere eine Reihe weiter hinten. Gerechnet im eigenen
+ * Tischsystem (Platz 0 vorn, wie `seatAngle` ohne eigenen Platz).
+ */
+export function spectatorView(count: number, k = 0): StandView {
+  const gaps = Math.max(1, count);
+  const angle = ((2 * (k % gaps) + 1) * Math.PI) / gaps;
+  const seatRadius = SEAT_VIEW.z - GAME_TABLE.center[2];
+  const radius = seatRadius + 0.35 + Math.floor(k / gaps) * 0.45;
+  const [cx, , cz] = GAME_TABLE.center;
+  const [x, z] = resolve(cx + Math.sin(angle) * radius, cz + Math.cos(angle) * radius);
+  const dist = Math.hypot(x - cx, z - cz);
+  return { x, z, eye: EYE_STANDING, yaw: yawTowards([x, 0, z], GAME_TABLE.center), pitch: Math.atan2(GAME_TABLE.center[1] + 0.05 - EYE_STANDING, Math.max(0.3, dist - 0.1)) };
 }
 
 /** Nächster Platz zu einem Punkt (höchstens `max` Meter entfernt), z. B. für „in echt hinsetzen“ in der Brille. */

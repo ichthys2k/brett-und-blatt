@@ -325,6 +325,11 @@
       "id": "knowledge-wheel",
       "titel": "Wissensrad",
       "prompt": "Emblem motif: a sturdy wooden cart wheel with six spokes, each of the six rim segments painted in a different deep colour, a small golden hub in the centre."
+    },
+    {
+      "id": "monastery-garden",
+      "titel": "Klostergarten",
+      "prompt": "Emblem motif: a single young green seedling with two round leaves sprouting from a small mound of dark garden soil inside a square stone garden bed, a tiny golden sun above it."
     }
   ],
   "zuschnittRand": 0.06

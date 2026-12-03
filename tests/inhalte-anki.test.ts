@@ -49,7 +49,7 @@ const EXPECTED: Record<string, { notes: number; kind: LearnKind }> = {
   'kompendium/star-wars': { notes: 400, kind: 'choice' },
   'klassenspiele/schaetzen': { notes: 60, kind: 'estimate' },
   'klassenspiele/mehrheit': { notes: 35, kind: 'poll' },
-  'klassenspiele/zeitstrahl': { notes: 101, kind: 'event' },
+  'klassenspiele/zeitstrahl': { notes: 141, kind: 'event' },
   'wortspiele/begriffe': { notes: 94, kind: 'term' },
   'wortspiele/wer-bin-ich': { notes: 94, kind: 'term' },
   'wortspiele/kategorien': { notes: 27, kind: 'pair' },
@@ -58,6 +58,14 @@ const EXPECTED: Record<string, { notes: number; kind: LearnKind }> = {
   'quartett/geometrie': { notes: 32, kind: 'profile' },
   'quartett/tiere': { notes: 32, kind: 'profile' },
   'quartett/weltraum': { notes: 32, kind: 'profile' },
+  'klostergarten/pflanzen': { notes: 15, kind: 'term' },
+  'mathe/aufgabenarten': { notes: 8, kind: 'task' },
+  'mathe/vorlagen': { notes: 44, kind: 'task' },
+  'mathe/merkkaesten': { notes: 38, kind: 'cloze' },
+  'mathe/fragen': { notes: 44, kind: 'choice' },
+  'mathe/begriffe': { notes: 30, kind: 'term' },
+  'mathe/paare': { notes: 43, kind: 'pair' },
+  'mathe/schaetzen': { notes: 12, kind: 'estimate' },
 };
 
 describe('Inhalte als Anki-Text (#792)', () => {

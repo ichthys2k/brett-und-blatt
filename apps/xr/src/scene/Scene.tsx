@@ -22,10 +22,13 @@ import { GameTable, TABLE_CENTER, TavernRoom } from './Tavern';
 import { FIRE_POSITION, beforeFireplace } from '../world';
 import { PhysicsLoader } from './PhysicsLoader';
 import { NoticeBoard, Shelf } from './Aushang';
+import { TournamentScreen } from './TurnierLeinwand';
+import { StubeDoor, TrophyShelf } from './Stube';
+import type { Showcase } from '../stube';
 import { DesktopLocomotion, XRLocomotion } from './Locomotion';
 import { FixedSeats, GameSeatTargets } from './Seating';
 import { GAME_TABLE as GAME_TABLE_SPOT, chairPosition } from '../world';
-import { yawTowards } from '../seating';
+import { spectatorView, yawTowards } from '../seating';
 import { BOT_FIGURE } from '../figures';
 // Sitzende Roboter für Bots (T4): nachgeladen wie alle Figuren.
 const SeatedFigure = lazy(() => import('./Avatar').then((m) => ({ default: m.SeatedFigure })));
@@ -37,7 +40,7 @@ import { alignOffset, type Offset } from './view-align';
 import { SCALE_STEP, TablePlacer, clampScale, placementOrigin, scaleAboutTable, type Placement } from './Placement';
 import { handAnchor } from '../hand-fan';
 import { ensureControllers } from '../controllers';
-import { POSTURE_LIFT, getPosture, holdingHand, onUiStateChange } from '../ui-state';
+import { POSTURE_LIFT, getPosture, holdingHand, onUiStateChange, setHomeSpot } from '../ui-state';
 import { WristMenu } from './WristMenu';
 import { clampOffset, dragOffset, inEdgeZone, nextGrabMode, pinchScale, tableGrab, tableLocked, type Offset as GrabOffset } from '../table-grab';
 import { angleDelta, lineAngle, snapYaw, tableFrame, worldToTable } from '../table-frame';
@@ -48,9 +51,14 @@ import { ControllerThumbs, fingersFromController, isThumbsUp } from '../controll
 import { SpatialAudio } from './SpatialAudio';
 import type { VoiceChat } from '@brett-und-blatt/rtc';
 import { Figures, POSE_STALE_MS, PoseSender } from './Meet';
+import { OwnArms } from './ArmLimbs';
 import type { PeerMesh } from '../peers';
 
 interface SceneProps {
+  /** Tür zur eigenen Stube bzw. zurück in die Taverne (#1123). */
+  door?: { label: string; onPress: () => void } | null;
+  /** Pokalregal in der Stube (#1123): eigenes oder das der Gastgeberin. */
+  shelf?: Showcase | null;
   store: XRStore;
   room: RoomMessage | null;
   game: GameMessage | null;
@@ -461,7 +469,7 @@ function Backdrop() {
   );
 }
 
-/** Ohne Brille: feste Blicke für Bildschirmfotos (`?blick=raum|kamin`); sonst Ich-Sicht über `DesktopLocomotion`. */
+/** Ohne Brille: feste Blicke für Bildschirmfotos (`?blick=raum|kamin|osternest`); sonst Ich-Sicht über `DesktopLocomotion`. */
 function DesktopCamera() {
   const camera = useThree((s) => s.camera);
   useEffect(() => {
@@ -477,6 +485,12 @@ function DesktopCamera() {
       const eye = beforeFireplace(1.0, 0.2);
       camera.position.set(eye[0], 0.85, eye[2]);
       camera.lookAt(FIRE_POSITION[0], 0.35, FIRE_POSITION[2]);
+      return;
+    }
+    // `?blick=osternest`: rechts neben dem Kamin, durch den Spalt auf das Versteck.
+    if (view === 'osternest') {
+      camera.position.set(-1.75, 1.05, -3.72);
+      camera.lookAt(-2.6, 0.25, -3.66);
       return;
     }
     // Sonst steuert `DesktopLocomotion` die Ich-Sicht (T2, #909), Start wie bisher am eigenen Platz.
@@ -523,7 +537,7 @@ function seatInfos(room: RoomMessage | null, game: GameMessage | null, you: stri
   });
 }
 
-export function Scene({ store, room, game, you, signals, send, onMove, gameAt, mesh, xrMembers, bubble = false, voice, speaking, voiceChat = null, error = null }: SceneProps) {
+export function Scene({ store, room, game, you, signals, send, onMove, gameAt, mesh, xrMembers, bubble = false, voice, speaking, voiceChat = null, error = null, door = null, shelf = null }: SceneProps) {
   const [now, setNow] = useState(() => Date.now());
   const ticking = Boolean(game && !game.result && game.clocks.some((c) => c?.running));
   useEffect(() => {
@@ -606,7 +620,21 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
     : undefined;
   const seats = seatInfos(room, game, you, gameAt, now).map((s) => (s.memberId && speaking.includes(s.memberId) ? { ...s, speaking: true } : s));
 
-  // Figuren der anderen Brillen: nur mit frischer Pose; einmal je Sekunde neu entschieden.
+  // Zuschauerplatz (#1122): ohne Platz in einer laufenden Partie hinter dem Tisch zwischen zwei Plätzen stehen.
+  const spectatorKey = (() => {
+    if (!game || game.yourSeat !== null || !you || !room) return null;
+    const seated = new Set(game.seats.map((s) => s.memberId).filter(Boolean));
+    const watching = room.members.filter((m) => m.connected && !seated.has(m.id)).map((m) => m.id).sort();
+    return `${game.seats.length}:${Math.max(0, watching.indexOf(you))}`;
+  })();
+  useEffect(() => {
+    if (!spectatorKey) return setHomeSpot(null);
+    const [count, k] = spectatorKey.split(':').map(Number);
+    setHomeSpot(spectatorView(count!, k!));
+  }, [spectatorKey]);
+  useEffect(() => () => setHomeSpot(null), []);
+
+    // Figuren der anderen Brillen: nur mit frischer Pose; einmal je Sekunde neu entschieden.
   const [figures, setFigures] = useState<string[]>([]);
   useEffect(() => {
     if (!mesh) return setFigures([]);
@@ -662,6 +690,7 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
         <HandAnchor />
         <GestureWatcher send={send} />
         <HandProbe />
+        {!mixed && <OwnArms />}
         <WristMenu origin={origin} canResign={Boolean(game?.canResign && !game.result)} send={send} />
         <TableGrab origin={origin} yaw={tableYaw} onYaw={setTableYaw} onSaveYaw={saveYaw} mixed={mixed} offset={offset} onOffset={live} onSaveOffset={saveOffset} tableScale={tableScale} onScale={setTableScale} onSaveScale={saveScale} />
         <SpatialAudio seats={seats} scale={scale} voice={voiceChat} />
@@ -685,6 +714,9 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
         {!mixed && <FixedSeats />}
         {/* Anschlagtafel und Regal mit Anleitungen (T10, #917). */}
         {!mixed && <NoticeBoard ownCode={room?.code ?? null} />}
+        {!mixed && room?.match && <TournamentScreen match={room.match} />}
+        {!mixed && door && <StubeDoor label={door.label} onPress={door.onPress} />}
+        {!mixed && shelf && !room?.match && <TrophyShelf showcase={shelf} />}
         {!mixed && <Shelf gameId={room?.lobby.gameId ?? null} />}
         <PerfStats />
         <group position={TABLE_CENTER} rotation={[0, tableYaw, 0]} scale={scale}>

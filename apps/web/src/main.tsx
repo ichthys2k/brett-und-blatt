@@ -5,6 +5,7 @@ import { App } from './App';
 import { startAppUpdates } from './lib/appUpdate';
 import './lib/look';
 import './lib/shell';
+import './lib/avatarFrame';
 import './lib/avatarRender';
 import './lib/pieceImages';
 import './lib/pairArt';
