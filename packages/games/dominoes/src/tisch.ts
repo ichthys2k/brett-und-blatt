@@ -6,7 +6,7 @@
  */
 import { routeActions, type Route, type TableAction, type TableObject, type TableSpec, type Zone } from '@brett-und-blatt/engine';
 import { describeMove } from './describe';
-import { STONES, type ChainStone, type DominoMove, type DominoState } from './rules';
+import { learnText, stonesOf, type ChainStone, type DominoMove, type DominoState } from './rules';
 
 const SIZE = 0.06;
 const PER_ROW = 8;
@@ -16,7 +16,11 @@ export function table(view: DominoState, moves: readonly DominoMove[], seat: num
   const objects: TableObject[] = [];
   const stone = (id: string, c: ChainStone, at: [number, number]) => {
     points.push(at);
-    objects.push({ kind: 'tile', id, spot: { zone: 'kette', at: points.length - 1 }, shape: 'domino', halves: [c.left, c.right], ...(c.left === c.right ? { across: true } : {}), label: `${c.left}|${c.right}`, background: '#fbf5e6' });
+    objects.push(
+      view.learn
+        ? { kind: 'tile', id, spot: { zone: 'kette', at: points.length - 1 }, label: `${learnText(view.learn, c.left)} | ${learnText(view.learn, c.right)}`, background: '#fbf5e6' }
+        : { kind: 'tile', id, spot: { zone: 'kette', at: points.length - 1 }, shape: 'domino', halves: [c.left, c.right], ...(c.left === c.right ? { across: true } : {}), label: `${c.left}|${c.right}`, background: '#fbf5e6' },
+    );
   };
   // Hauptkette: Schlange in Reihen, abwechselnd von links und von rechts.
   const chainAt = (k: number): [number, number] => {
@@ -41,7 +45,15 @@ export function table(view: DominoState, moves: readonly DominoMove[], seat: num
   const hand = seat === null ? [] : (view.hands[seat] ?? []).flatMap((s) => (s === null ? [] : [s]));
   if (seat !== null) {
     zones.push({ kind: 'bench', id: 'bank', owner: seat, count: hand.length });
-    hand.forEach((s, i) => objects.push({ kind: 'tile', id: `hand-${s}`, spot: { zone: 'bank', at: i }, shape: 'domino', halves: [STONES[s]![0], STONES[s]![1]], label: `${STONES[s]![0]}|${STONES[s]![1]}`, background: '#fbf5e6' }));
+    const stones = stonesOf(view);
+    hand.forEach((s, i) => {
+      const [a, b] = stones[s]!;
+      objects.push(
+        view.learn
+          ? { kind: 'tile', id: `hand-${s}`, spot: { zone: 'bank', at: i }, label: `${learnText(view.learn, a)} | ${learnText(view.learn, b)}`, background: '#fbf5e6' }
+          : { kind: 'tile', id: `hand-${s}`, spot: { zone: 'bank', at: i }, shape: 'domino', halves: [a, b], label: `${a}|${b}`, background: '#fbf5e6' },
+      );
+    });
   }
   const routes: Route[] = [];
   const actions: TableAction[] = [];

@@ -24,6 +24,7 @@ export const remoteHeads = new Map<string, [number, number, number]>();
 // Figuren samt GLTF-Lader erst laden, wenn jemand in der Taverne ist (hält das Hauptpaket klein).
 const Avatar = lazy(() => import('./Avatar').then((m) => ({ default: m.Avatar })));
 import { figureFor, isFigure } from '../figures';
+import { trackedHand } from '../tracked-hand';
 import { originQuaternion, originToWorld } from '../xr-origin';
 import { TABLE_CENTER } from './Tavern';
 import { Sign } from './ui3d';
@@ -57,7 +58,7 @@ export function PoseSender({ mesh, xrMembers, sendRoomPose, origin, scale = 1 }:
   const last = useRef<{ at: number; fallbackAt: number; head: Pose7 | null; left: Pose7 | null; right: Pose7 | null; held: Held | null; point: string; fingers: string; body: string }>({ at: 0, fallbackAt: 0, head: null, left: null, right: null, held: null, point: '', fingers: '', body: '' });
   const tmpP = useRef(new Vector3());
   const tmpQ = useRef(new Quaternion());
-  useFrame(() => {
+  useFrame((_, __, frame: XRFrame | undefined) => {
     const now = performance.now();
     const state = last.current;
     if (now - state.at < SEND_EVERY_MS) return;
@@ -70,23 +71,26 @@ export function PoseSender({ mesh, xrMembers, sendRoomPose, origin, scale = 1 }:
     let right: Pose7 | null = null;
     const point: [boolean, boolean] = [false, false];
     const session = gl.xr.getSession();
-    if (session) {
-      // Zeigestrahl der Controller bzw. der Hände; liegt im Raum der Brille, also um den eigenen Standpunkt verschoben.
-      session.inputSources.forEach((source, i) => {
-        const controller = gl.xr.getController(i);
-        if (!controller.visible) return;
-        // Raum der Brille → Welt (Standpunkt verschoben und gedreht, T2) → Tischsystem.
-        const p = new Vector3(...worldToTableBlended(originToWorld(controller.position)));
+    const space = gl.xr.getReferenceSpace();
+    if (session && space && frame) {
+      // Ort der Hand (Handgelenk bzw. Griff) und Richtung des Zeigestrahls, je Eingabequelle; beides liegt im
+      // Raum der Brille, also um den eigenen Standpunkt verschoben und gedreht (T2) → Welt → Tischsystem.
+      for (const source of session.inputSources) {
+        if (source.handedness !== 'left' && source.handedness !== 'right') continue;
+        const at = trackedHand(frame, space, source);
+        const ray = frame.getPose(source.targetRaySpace, space);
+        if (!at || !ray) continue;
+        const p = new Vector3(...worldToTableBlended(originToWorld({ x: at[0], y: at[1], z: at[2] })));
         const [qx, qy, qz, qw] = originQuaternion();
-        const q = new Quaternion(qx, qy, qz, qw).multiply(controller.quaternion);
-        const value = pose7(p, q);
+        const o = ray.transform.orientation;
+        const value = pose7(p, new Quaternion(qx, qy, qz, qw).multiply(new Quaternion(o.x, o.y, o.z, o.w)));
         if (source.handedness === 'left') left = value;
         else right = value;
         // Zeigestrahl (#385): nur, solange die Griff-Taste gehalten wird.
         const pointing = Boolean(source.gamepad?.buttons[1]?.pressed) && !tableGrab.active;
         if (source.handedness === 'left') point[0] = pointing;
         else point[1] = pointing;
-      });
+      }
     }
     // Gegriffenes Objekt (#385): nur Ort und Art, im Tischsystem des Senders.
     let held: Held | null = null;
@@ -204,12 +208,13 @@ function Figure({ pose, angle: seatAngle, info, memberId, signals, voiceLevel, b
       [right, current.right, t.r],
     ] as const) {
       if (!ref.current) continue;
+      const appeared = Boolean(value) && !ref.current.visible;
       ref.current.visible = Boolean(value);
       if (value) {
         const handQ = new Quaternion();
         transform(value, angle, v, handQ);
-        ref.current.position.lerp(v, k);
-        ref.current.quaternion.slerp(handQ, k);
+        ref.current.position.lerp(v, appeared ? 1 : k);
+        ref.current.quaternion.slerp(handQ, appeared ? 1 : k);
         const side = ref === left ? 0 : 1;
         const curls = side === 0 ? current.fingerLeft : current.fingerRight;
         fingerRefs.current[side]!.forEach((finger, i) => {

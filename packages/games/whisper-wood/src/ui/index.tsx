@@ -5,11 +5,24 @@
  */
 import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
 import { pawnImage } from '@brett-und-blatt/game-ludo/figuren';
-import { Die3D, FitBox, TintFilter, tintFilter, usePieceSet, useEventCounter, useInspectProps, useLatestEvent, useRollCounter, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { Die3D, FitBox, LearnPicker, TintFilter, tintFilter, usePieceSet, useEventCounter, useInspectProps, useLatestEvent, useRollCounter, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useEffect, useId, useState, type CSSProperties, type KeyboardEvent, type SVGProps } from 'react';
 import { BOARD_HEIGHT, BOARD_WIDTH, CASTLE, NODES, PATHS_DRAWN, TREE_SPOTS, VILLAGE } from '../board';
 import { fieldName } from '../describe';
-import { ITEM_NAMES, isDouble, wanted, type Item, type WoodMove, type WoodState } from '../rules';
+import {
+  ITEM_NAMES,
+  WOOD_LEARN_KINDS,
+  WOOD_LEARN_MIN,
+  isDouble,
+  itemClue,
+  itemLabel,
+  learningReport,
+  wanted,
+  type Item,
+  type OwnWoodItem,
+  type WoodMove,
+  type WoodState,
+} from '../rules';
 import { TREE_KINDS, itemImage, partImage } from './bilder';
 import './styles.css';
 
@@ -61,16 +74,50 @@ function activate(handler: () => void) {
 /** Die Großansicht liefert Ereignisse für HTML-Elemente; im SVG funktionieren sie genauso. */
 const svgProps = (props: object) => props as SVGProps<SVGGElement>;
 
-function itemInspect(item: Item) {
+function shortText(text: string, max: number): string {
+  const t = text.trim();
+  return t.length <= max ? t : `${t.slice(0, max - 1)}…`;
+}
+
+function itemInspect(item: Item, own?: OwnWoodItem) {
+  if (own) {
+    return {
+      title: own.label || 'Gesuchtes Ding',
+      emoji: own.image && !own.image.includes('.') ? own.image : '📖',
+      lines: [own.clue],
+    };
+  }
   const src = itemImage(item);
   return { title: ITEM_NAMES[item], emoji: ITEM_EMOJI[item], image: src ? { src } : undefined, lines: ['Eines der 13 Dinge, die die Königin im Flüsterwald verloren hat.'] };
 }
 
 /**
- * Ein Ding: gemaltes Medaillon (rund zugeschnitten, nur im Aussehen „Taverne“) oder das Emoji.
- * `r` ist der Radius, `clip` die Kennung des runden Zuschnitts im Brett.
+ * Ein Ding: gemaltes Medaillon (rund zugeschnitten, nur im Aussehen „Taverne“), das Emoji
+ * oder bei eigenem Lernstoff ein Text-/Emoji-Plättchen (auf der Wunschkarte die Erklärung).
  */
-function ItemFace({ item, r, clip }: { item: Item; r: number; clip: string }) {
+function ItemFace({ item, r, clip, own, mode = 'tile' }: { item: Item; r: number; clip: string; own?: OwnWoodItem; mode?: 'tile' | 'wish' }) {
+  if (own) {
+    const text = mode === 'wish' ? own.clue : own.label || own.clue;
+    const isEmoji = mode === 'tile' && own.image && !own.image.includes('.') && [...own.image].length <= 4;
+    if (isEmoji) {
+      return (
+        <>
+          <text className="fw-emoji" y={r * 0.12} fontSize={r * 0.9}>
+            {own.image}
+          </text>
+          <text textAnchor="middle" y={r * 0.62} fontSize={Math.max(9, r * 0.3)} fontWeight={700} fill="currentColor">
+            {shortText(text, 10)}
+          </text>
+        </>
+      );
+    }
+    const maxChars = mode === 'wish' ? 18 : 11;
+    return (
+      <text textAnchor="middle" y={r * 0.18} fontSize={Math.max(10, r * (mode === 'wish' ? 0.36 : 0.34))} fontWeight={700} fill="currentColor">
+        {shortText(text, maxChars)}
+      </text>
+    );
+  }
   const src = itemImage(item);
   return (
     <>
@@ -83,13 +130,13 @@ function ItemFace({ item, r, clip }: { item: Item; r: number; clip: string }) {
 }
 
 /** Ein Ding auf einer kleinen Tafel (gefunden oder im Merkzettel). */
-function ItemBadge({ item, x, y, small, clip }: { item: Item; x: number; y: number; small?: boolean; clip: string }) {
-  const inspect = useInspectProps(() => itemInspect(item));
+function ItemBadge({ item, x, y, small, clip, own }: { item: Item; x: number; y: number; small?: boolean; clip: string; own?: OwnWoodItem }) {
+  const inspect = useInspectProps(() => itemInspect(item, own));
   const r = small ? 22 : 30;
   return (
     <g className={`fw-badge${small ? ' fw-badge-small' : ''}`} transform={`translate(${x} ${y})`} {...svgProps(inspect)}>
       <circle r={r} />
-      <ItemFace item={item} r={r - 2} clip={clip} />
+      <ItemFace item={item} r={r - 2} clip={clip} own={own} />
     </g>
   );
 }
@@ -229,7 +276,7 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames }: BoardPro
     const guessed = fresh('guessed');
     if (guessed) {
       const who = name(guessed.seat as SeatId);
-      if (guessed.correct) return `${who} hat ${ITEM_NAMES[guessed.item as Item]} unter Baum ${(guessed.tree as number) + 1} gefunden!${fresh('wind') ? ' Ein Wirbelwind fegt durch den Wald …' : ''}`;
+      if (guessed.correct) return `${who} hat ${itemLabel(view, guessed.item as Item)} unter Baum ${(guessed.tree as number) + 1} gefunden!${fresh('wind') ? ' Ein Wirbelwind fegt durch den Wald …' : ''}`;
       return `${who} lag falsch: Unter Baum ${(guessed.tree as number) + 1} liegt etwas anderes.`;
     }
     const home = fresh('sentHome');
@@ -243,7 +290,7 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames }: BoardPro
       if (view.winners.length === 0) return 'Die Abendglocke läutet – niemand hat etwas gefunden.';
       return `${view.winners.map(name).join(' und ')} ${view.winners.length > 1 ? 'gewinnen' : 'gewinnt'}!`;
     }
-    if (guessing) return item ? `Am Schlosstor! Unter welchem Baum liegt ${ITEM_NAMES[item]}?` : 'Am Schlosstor!';
+    if (guessing) return item ? `Am Schlosstor! Unter welchem Baum liegt „${itemClue(view, item)}“?` : 'Am Schlosstor!';
     if (magicTree) return 'Zauber: Tipp einen Baum an.';
     if (canRoll) return 'Würfle!';
     if (canSkip) return 'Kein Zug möglich.';
@@ -261,7 +308,7 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames }: BoardPro
   const magicTargets = new Set(magicMoves.flatMap((m) => (m.type === 'magic' && m.kind === 'tree' ? [m.tree] : [])));
   const lastGuess = guessEvent.event && fresh('guessed') ? (guessEvent.event.tree as number) : null;
 
-  const wishInspect = useInspectProps(item ? () => itemInspect(item) : undefined);
+  const wishInspect = useInspectProps(item ? () => itemInspect(item, view.ownItems?.[item]) : undefined);
 
   return (
     <div className="fw-wrap">
@@ -311,14 +358,14 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames }: BoardPro
               ))}
               <path className="fw-gate" d="M-34 90 v-50 a34 34 0 0 1 68 0 v50 z" />
               </g>
-              <g className="fw-wish" aria-label={item ? `Gesucht: ${ITEM_NAMES[item]}` : 'Keine Wunschkarte mehr'} {...svgProps(wishInspect)}>
+              <g className="fw-wish" aria-label={item ? `Gesucht: ${itemClue(view, item)}` : 'Keine Wunschkarte mehr'} {...svgProps(wishInspect)}>
                 <rect x="-74" y="-48" width="148" height="80" rx="12" />
                 <text className="fw-wish-title" y="-26">
                   Gesucht
                 </text>
                 {item ? (
                   <g transform="translate(0 6)">
-                    <ItemFace item={item} r={28} clip={clip} />
+                    <ItemFace item={item} r={28} clip={clip} own={view.ownItems?.[item]} mode="wish" />
                   </g>
                 ) : (
                   <text className="fw-emoji" y="22" fontSize="44">
@@ -349,7 +396,7 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames }: BoardPro
               const wind = view.lastWind?.includes(tree) ? view.lastWind : null;
               const other = wind ? TREE_SPOTS[wind[0] === tree ? wind[1] : wind[0]]! : null;
               const windStyle = other ? ({ '--fw-dx': `${other.x - spot.x}px`, '--fw-dy': `${other.y - spot.y}px` } as CSSProperties) : undefined;
-              const label = `Baum ${tree + 1}${found && foundItem ? `, gefunden: ${ITEM_NAMES[foundItem]}` : ''}${memoItem ? `, gesehen: ${ITEM_NAMES[memoItem]}` : ''}`;
+              const label = `Baum ${tree + 1}${found && foundItem ? `, gefunden: ${itemLabel(view, foundItem)}` : ''}${memoItem ? `, gesehen: ${itemLabel(view, memoItem)}` : ''}`;
               const onPick = () => {
                 if (guessing) onMove({ type: 'guess', tree });
                 else {
@@ -372,13 +419,13 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames }: BoardPro
                           <g className="fw-peek-item">
                             <circle r="50" cy="4" />
                             <g transform="translate(0 4)">
-                              <ItemFace item={peek.item} r={48} clip={clip} />
+                              <ItemFace item={peek.item} r={48} clip={clip} own={view.ownItems?.[peek.item]} />
                             </g>
                           </g>
                         )}
                         <Tree number={tree + 1} lifted={lifted || found} wiggle={wiggle} />
-                        {foundItem && <ItemBadge item={foundItem} x={0} y={8} clip={clip} />}
-                        {memoItem && <ItemBadge item={memoItem} x={32} y={22} small clip={clip} />}
+                        {foundItem && <ItemBadge item={foundItem} x={0} y={8} clip={clip} own={view.ownItems?.[foundItem]} />}
+                        {memoItem && <ItemBadge item={memoItem} x={32} y={22} small clip={clip} own={view.ownItems?.[memoItem]} />}
                       </g>
                     </g>
                   </g>
@@ -488,6 +535,11 @@ function SeatSymbol({ seat, className = '' }: { seat: SeatId; seats?: number; cl
 
 export const gameUi: GameUi<WoodState, WoodMove> = {
   Board,
+  // Eigener Lernstoff (#1138): 13 verlorene Begriffe mit Erklärung auf der Wunschkarte, Meldung an den Karteikasten.
+  SetupExtra: ({ options, setOption }) => (
+    <LearnPicker options={options} setOption={setOption} kind={WOOD_LEARN_KINDS} min={WOOD_LEARN_MIN} />
+  ),
+  learning: { report: learningReport },
   SeatSymbol,
   seatLabel: (seat) => PLAYERS[Number(seat) % PLAYERS.length]!.name,
   seatDetail: (view, seat) => {

@@ -1,0 +1,309 @@
+/*
+ * Aufgabenvorlagen (#1127): Aus einer Vorlage entstehen mit dem Seed-Zufall beliebig viele Aufgaben mit neuen Zahlen.
+ *
+ * Felder (Notiztyp „Brett & Blatt: Aufgabenvorlage“):
+ * - Vorlage: Text mit Platzhaltern `{Ausdruck}` bzw. `{Ausdruck:Format}`, z. B. „{a}/{n} + {b}/{n}“ oder „{p} % von {g}“.
+ * - Variablen: je Zeile (oder durch „;“ getrennt) `a: 1..9`, `x: -5..5`, `d: 0,1..0,9 schritt 0,1`, `p: 10|20|25|50` (Auswahl) oder
+ *   `s = a + b` (berechnet, darf frühere Variablen nutzen).
+ * - Lösung: Ausdruck, z. B. `(a+b)/n`.
+ * - Format: bruch, gemischt, dezimal, prozent oder leer (ganze Zahl bzw. gekürzter Bruch); mit „!“ (z. B. „bruch!“) müssen getippte
+ *   Antworten genau so geschrieben sein, sonst zählt jede gleichwertige Schreibweise (#1129).
+ * - Bedingungen: je Zeile ein Vergleich, z. B. `a + b < n` oder `ggT(a; n) = 1`.
+ * - Fehler (#1128): je Zeile `kennung = Ausdruck`, z. B. `nenner-addiert = (a+b)/(2*n)` (Katalog in `errors.ts`).
+ * Funktionen in Ausdrücken: ggT, kgV, min, max, abs, ganz, rund (Werte mit „;“ oder „, “ trennen).
+ */
+import type { Rng } from '../random';
+import { parseErrorRules, type CompiledErrorRule } from './errors';
+import { checkCondition, evalExpr, exprVariables, parseCondition, parseExpr, type Condition, type Expr } from './expr';
+import { add, cmp, formatRational, MathError, mul, NUMBER_FORMATS, parseRational, rat, sub, type NumberFormat, type Rational } from './rational';
+
+export interface TaskTemplateSource {
+  prompt: string;
+  variables: string;
+  solution: string;
+  format?: string;
+  conditions?: string;
+  errors?: string;
+}
+
+type VarSpec =
+  | { name: string; kind: 'range'; from: Rational; to: Rational; step: Rational; count: number }
+  | { name: string; kind: 'list'; values: Rational[] }
+  | { name: string; kind: 'calc'; expr: Expr };
+
+interface Placeholder {
+  start: number;
+  end: number;
+  expr: Expr;
+  format: NumberFormat;
+}
+
+export interface CompiledTemplate {
+  source: TaskTemplateSource;
+  vars: VarSpec[];
+  solution: Expr;
+  format: NumberFormat;
+  /** Format mit „!“ (z. B. „bruch!“): getippte Antworten müssen so geschrieben sein (#1129). */
+  strict: boolean;
+  conditions: Condition[];
+  placeholders: Placeholder[];
+  /** Fehlerregeln (#1128): typische Fehler als Ausdrücke. */
+  errors: CompiledErrorRule[];
+}
+
+export interface TaskInstance {
+  /** Die Aufgabe als Text, z. B. „3/7 + 2/7“. */
+  prompt: string;
+  /** Exakte Lösung. */
+  value: Rational;
+  /** Die Lösung im Format der Vorlage, z. B. „5/7“, „0,75“, „75 %“. */
+  answer: string;
+  format: NumberFormat;
+  strict: boolean;
+  /** Belegung der Variablen (für Fehlerregeln, #1128). */
+  scope: Record<string, Rational>;
+}
+
+/** Zeilen bzw. durch „;“ getrennte Teile, außer „;“ in Klammern (Funktionswerte). */
+export function splitStatements(text: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let current = '';
+  for (const c of text.replace(/<br\s*\/?>/gi, '\n')) {
+    if (c === '(') depth++;
+    if (c === ')') depth = Math.max(0, depth - 1);
+    if ((c === '\n' || c === ';') && depth === 0) {
+      parts.push(current);
+      current = '';
+    } else current += c;
+  }
+  parts.push(current);
+  return parts.map((p) => p.trim()).filter(Boolean);
+}
+
+const NAME = /^[A-Za-zÄÖÜäöüß_][A-Za-z0-9ÄÖÜäöüß_]*$/;
+const MAX_RANGE = 100_000;
+
+function number(text: string, where: string): Rational {
+  const r = parseRational(text.trim());
+  if (!r) throw new MathError(`${where}: „${text.trim()}“ ist keine Zahl`);
+  return r;
+}
+
+function parseVariable(line: string): VarSpec {
+  const calc = /^([^:=]+)=(.+)$/.exec(line);
+  const choice = /^([^:=]+):(.+)$/.exec(line);
+  const m = choice ?? calc;
+  if (!m) throw new MathError(`Variable ohne „:“ oder „=“: ${line}`);
+  const name = m[1]!.trim();
+  if (!NAME.test(name)) throw new MathError(`Ungültiger Variablenname „${name}“`);
+  if (!choice) return { name, kind: 'calc', expr: parseExpr(m[2]!) };
+  const body = m[2]!.trim();
+  if (body.includes('|')) return { name, kind: 'list', values: body.split('|').map((v) => number(v, name)) };
+  const range = /^(.+?)\s*\.\.\s*(.+?)(?:\s+(?:schritt|step)\s+(.+))?$/i.exec(body);
+  if (!range) return { name, kind: 'list', values: [number(body, name)] };
+  const from = number(range[1]!, name);
+  const to = number(range[2]!, name);
+  const step = range[3] ? number(range[3], name) : rat(1);
+  if (cmp(step, rat(0)) <= 0) throw new MathError(`${name}: Schritt muss positiv sein`);
+  if (cmp(from, to) > 0) throw new MathError(`${name}: Bereich ${range[1]}..${range[2]} ist leer`);
+  const span = mul(sub(to, from), { n: step.d, d: step.n });
+  const count = Math.floor(span.n / span.d) + 1;
+  if (count > MAX_RANGE) throw new MathError(`${name}: Bereich zu groß`);
+  return { name, kind: 'range', from, to, step, count };
+}
+
+const PLACEHOLDER = /\{([^{}]+)\}/g;
+
+function parseFormat(text: string | undefined, where: string): NumberFormat {
+  const f = (text ?? '').trim().toLowerCase();
+  if (!f || f === 'zahl') return 'auto';
+  if ((NUMBER_FORMATS as readonly string[]).includes(f)) return f as NumberFormat;
+  throw new MathError(`${where}: unbekanntes Format „${text}“ (bruch, gemischt, dezimal, prozent)`);
+}
+
+/** Prüft und übersetzt eine Vorlage; wirft `MathError` mit einer deutschen Meldung, die die Lehrkraft versteht. */
+export function compileTemplate(source: TaskTemplateSource): CompiledTemplate {
+  const vars = splitStatements(source.variables).map(parseVariable);
+  const names = new Set<string>();
+  for (const v of vars) {
+    if (names.has(v.name)) throw new MathError(`Variable „${v.name}“ doppelt`);
+    if (v.kind === 'calc') for (const used of exprVariables(v.expr)) if (!names.has(used)) throw new MathError(`„${v.name}“ nutzt „${used}“, das vorher nicht festgelegt ist`);
+    names.add(v.name);
+  }
+  const known = (e: Expr, where: string) => {
+    for (const used of exprVariables(e)) if (!names.has(used)) throw new MathError(`${where}: unbekannte Variable „${used}“`);
+    return e;
+  };
+  if (!source.solution.trim()) throw new MathError('Lösung fehlt');
+  const solution = known(parseExpr(source.solution), 'Lösung');
+  const conditions = splitStatements(source.conditions ?? '').map((c) => {
+    const cond = parseCondition(c);
+    known(cond.a, 'Bedingung');
+    known(cond.b, 'Bedingung');
+    return cond;
+  });
+  const placeholders: Placeholder[] = [];
+  for (const m of source.prompt.matchAll(PLACEHOLDER)) {
+    const [expr, fmt] = m[1]!.split(':');
+    placeholders.push({ start: m.index!, end: m.index! + m[0].length, expr: known(parseExpr(expr!), 'Vorlage'), format: parseFormat(fmt, 'Vorlage') });
+  }
+  if (!source.prompt.trim()) throw new MathError('Vorlage fehlt');
+  const errors = parseErrorRules(splitStatements(source.errors ?? ''));
+  for (const rule of errors) known(rule.expr, `Fehlerregel ${rule.id}`);
+  const formatText = (source.format ?? '').trim();
+  const strict = formatText.endsWith('!');
+  return { source, vars, solution, format: parseFormat(formatText.replace(/!$/, ''), 'Format'), strict, conditions, placeholders, errors };
+}
+
+function sampleVar(v: VarSpec, rng: Rng, scope: Record<string, Rational>): Rational {
+  if (v.kind === 'calc') return evalExpr(v.expr, scope);
+  if (v.kind === 'list') return v.values[rng.int(v.values.length)]!;
+  return add(v.from, mul(v.step, rat(rng.int(v.count))));
+}
+
+/** Text einer Zahl in der Vorlage: negative Zahlen nach einem Rechenzeichen in Klammern („5 − (−3)“). */
+function placeholderText(value: Rational, format: NumberFormat, before: string): string {
+  const text = formatRational(value, format);
+  return value.n < 0 && /[+\-−·:*/×]\s*$/.test(before) ? `(${text})` : text;
+}
+
+/** Eine Aufgabe aus der Vorlage; null, wenn in `tries` Versuchen keine Belegung alle Bedingungen erfüllt. */
+export function instantiate(template: CompiledTemplate, rng: Rng, tries = 200): TaskInstance | null {
+  for (let attempt = 0; attempt < tries; attempt++) {
+    const scope: Record<string, Rational> = {};
+    try {
+      for (const v of template.vars) scope[v.name] = sampleVar(v, rng, scope);
+      if (!template.conditions.every((c) => checkCondition(c, scope))) continue;
+      const value = evalExpr(template.solution, scope);
+      let prompt = '';
+      let last = 0;
+      for (const p of template.placeholders) {
+        prompt += template.source.prompt.slice(last, p.start);
+        prompt += placeholderText(evalExpr(p.expr, scope), p.format, prompt);
+        last = p.end;
+      }
+      prompt += template.source.prompt.slice(last);
+      return { prompt: prompt.trim(), value, answer: formatRational(value, template.format), format: template.format, strict: template.strict, scope };
+    } catch (e) {
+      if (!(e instanceof MathError)) throw e;
+    }
+  }
+  return null;
+}
+
+/** Bis zu `count` verschiedene Aufgaben (verschiedene Texte) aus einer Vorlage. */
+export function instantiateMany(template: CompiledTemplate, rng: Rng, count: number): TaskInstance[] {
+  const out: TaskInstance[] = [];
+  for (let i = 0; i < count * 4 && out.length < count; i++) {
+    const task = instantiate(template, rng);
+    if (!task) break;
+    if (!out.some((t) => t.prompt === task.prompt)) out.push(task);
+  }
+  return out;
+}
+
+/** Prüft eine Vorlage: null, wenn sie Aufgaben liefert, sonst die Meldung. */
+export function templateProblem(source: TaskTemplateSource, rng: Rng): string | null {
+  try {
+    const compiled = compileTemplate(source);
+    return instantiate(compiled, rng, 500) ? null : 'Keine Belegung erfüllt alle Bedingungen.';
+  } catch (e) {
+    if (e instanceof MathError) return e.message;
+    throw e;
+  }
+}
+
+/** Ein festes Beispiel (immer dasselbe für denselben `seed`) für die Felder „Beispiel“ und „Beispiel-Lösung“; null bei Fehlern. */
+export function templateExample(source: TaskTemplateSource, rng: Rng): { prompt: string; answer: string } | null {
+  try {
+    const task = instantiate(compileTemplate(source), rng, 500);
+    return task ? { prompt: task.prompt, answer: task.answer } : null;
+  } catch (e) {
+    if (e instanceof MathError) return null;
+    throw e;
+  }
+}
+
+// ---------------------------------------------------------------- Falschantworten aus Fehlerregeln (#1128)
+
+export interface TrapAnswer {
+  text: string;
+  /** Kennung der Fehlerregel, z. B. `nenner-addiert`. */
+  rule: string;
+}
+
+/**
+ * Falschantworten aus den Fehlerregeln einer Aufgabe, im Format der Lösung: nie gleich der Lösung (auch nicht gleichwertig), keine
+ * Dubletten; Regeln, die hier nicht rechnen lassen (z. B. Division durch null), fallen weg.
+ */
+export function trapAnswers(template: CompiledTemplate, task: TaskInstance): TrapAnswer[] {
+  const seen = new Set([task.answer]);
+  const out: TrapAnswer[] = [];
+  for (const rule of template.errors) {
+    try {
+      const value = evalExpr(rule.expr, task.scope);
+      if (cmp(value, task.value) === 0) continue;
+      const text = formatRational(value, task.format);
+      if (seen.has(text)) continue;
+      seen.add(text);
+      out.push({ text, rule: rule.id });
+    } catch (e) {
+      if (!(e instanceof MathError)) throw e;
+    }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- Falschantworten in der Nähe
+
+/**
+ * Glaubwürdige Falschantworten zu einer Lösung, im selben Format: bei ganzen Zahlen Nachbarn, bei Brüchen veränderte Zähler und
+ * Nenner bzw. der Kehrwert, bei Dezimalzahlen eine verschobene Kommastelle. Nie die Lösung selbst, keine Dubletten.
+ * Typische Fehler aus Fehlerregeln (`trapAnswers`) gehen vor; diese füllen auf.
+ */
+export function nearbyAnswers(value: Rational, format: NumberFormat, rng: Rng, count: number): string[] {
+  const candidates: Rational[] = [];
+  const push = (r: Rational) => candidates.push(r);
+  const tryPush = (f: () => Rational) => {
+    try {
+      push(f());
+    } catch {
+      // Division durch null o. Ä.: Kandidat fällt weg
+    }
+  };
+  if (value.d === 1 && format !== 'prozent' && format !== 'dezimal') {
+    const n = value.n;
+    const spread = Math.max(2, Math.round(Math.abs(n) * 0.15));
+    for (let k = 1; k <= spread + 3; k++) {
+      push(rat(n + k));
+      push(rat(n - k));
+    }
+    push(rat(n * 10));
+    if (n % 10 === 0 && n !== 0) push(rat(n / 10));
+    if (n !== 0) push(rat(-n));
+  } else {
+    tryPush(() => rat(value.n + 1, value.d));
+    tryPush(() => rat(value.n - 1, value.d));
+    tryPush(() => rat(value.n, value.d + 1));
+    if (value.d > 2) tryPush(() => rat(value.n, value.d - 1));
+    if (value.n !== 0) tryPush(() => rat(value.d, value.n));
+    tryPush(() => mul(value, rat(10)));
+    tryPush(() => mul(value, rat(1, 10)));
+    tryPush(() => add(value, rat(1, 10)));
+    tryPush(() => sub(value, rat(1, 10)));
+    tryPush(() => rat(value.n * 2, value.d));
+  }
+  const correct = formatRational(value, format);
+  const seen = new Set([correct]);
+  const out: string[] = [];
+  for (const c of rng.shuffle(candidates)) {
+    if (format !== 'prozent' && value.n >= 0 && c.n < 0 && candidates.some((x) => x.n >= 0)) continue;
+    const text = formatRational(c, format);
+    if (seen.has(text)) continue;
+    seen.add(text);
+    out.push(text);
+    if (out.length >= count) break;
+  }
+  return out;
+}

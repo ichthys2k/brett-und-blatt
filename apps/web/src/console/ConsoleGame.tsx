@@ -1,6 +1,6 @@
 import { KnsBanner, KnsButton, KnsDialog, useInputIntent } from '@brett-und-blatt/ui';
 import type { BotLevel } from '@brett-und-blatt/engine';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ConsoleTournamentCreate } from './ConsoleTournamentCreate';
 import { ConsoleSetupForm } from './ConsoleSetupForm';
 import { t } from '../i18n';
@@ -23,6 +23,7 @@ import { GameRunning } from './GameRunning';
 import { GameShots } from './GameShots';
 import { LinkDialog } from './LinkDialog';
 import { loadClasses, openClassRoom } from '../lib/classes';
+import { loadMyClubs, openOrgRoom } from '../lib/orgServer';
 import { createRoom, GAME_SERVER } from '../lib/online';
 import { storage } from '../lib/storage';
 import { canHostTournament } from '../lib/useTournamentDraft';
@@ -62,6 +63,16 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
   const choicesRef = useRef<HTMLDivElement>(null);
   const onlineRef = useRef<HTMLButtonElement>(null);
   const [hintClosed, setHintClosed] = useState(false);
+  // Vereine (#756; vor den frühen returns, sonst ändert sich die Hook-Reihenfolge): ob das Gerät Mitglied ist, weiß nur der Server; die Liste kommt beim Öffnen des Schritts.
+  const [clubs, setClubs] = useState<{ code: string; name: string }[] | null>(null);
+  useEffect(() => {
+    if (!onlineGroup) return;
+    let alive = true;
+    void loadMyClubs().then((list) => alive && setClubs(list));
+    return () => {
+      alive = false;
+    };
+  }, [onlineGroup]);
   const tavern = useActiveLook() === 'tavern';
   const { favorites, toggle } = useFavorites();
   useInitialFocus(ref, `spiel:${gameId}`, Boolean(state.game && state.draft), true);
@@ -158,11 +169,11 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
     }
   };
   // Raum nur für eine Klasse: erscheint unter „Offene Räume der Klasse“, nicht in der öffentlichen Liste.
-  const createGroupOnline = async (classCode: string) => {
+  const createGroupOnline = async (groupCode: string, kind: 'class' | 'club' = 'class') => {
     setOnlineBusy(true);
     setOnlineError(null);
     try {
-      const result = await openClassRoom(classCode);
+      const result = await (kind === 'club' ? openOrgRoom(groupCode) : openClassRoom(groupCode));
       if ('error' in result) {
         setOnlineError(result.error);
         return;
@@ -186,6 +197,7 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
     requestAnimationFrame(() => choicesRef.current?.querySelector<HTMLElement>('button:not([disabled])')?.focus());
   };
   const classes = onlineGroup ? loadClasses() : [];
+  const groupCount = classes.length + (clubs?.length ?? 0);
   // Turnier mit diesem Spiel: derselbe Assistent wie unter „Turniere“, das Spiel ist schon gewählt.
   const profile = storage.loadProfile();
   const canTournament = Boolean(GAME_SERVER) && canHostTournament(info.id);
@@ -304,14 +316,19 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
         >
           {onlineGroup ? (
             <>
-              <p className="kns-online-text">{classes.length > 0 ? t('console.online.groupHint') : t('console.online.groupNone')}</p>
+              <p className="kns-online-text">{groupCount > 0 ? t('console.online.groupHint') : clubs === null ? t('console.online.groupLoading') : t('console.online.groupNone')}</p>
               <div ref={choicesRef} className="kns-online-choices">
                 {classes.map((entry, i) => (
                   <KnsButton key={entry.code} size="l" variant={i === 0 ? 'primary' : 'secondary'} disabled={onlineBusy} data-bub-autofocus={i === 0 ? '' : undefined} onClick={() => void createGroupOnline(entry.code)}>
                     🎒 {entry.name || entry.code}
                   </KnsButton>
                 ))}
-                {classes.length === 0 && (
+                {(clubs ?? []).map((entry, i) => (
+                  <KnsButton key={entry.code} size="l" variant={classes.length === 0 && i === 0 ? 'primary' : 'secondary'} disabled={onlineBusy} data-bub-autofocus={classes.length === 0 && i === 0 ? '' : undefined} onClick={() => void createGroupOnline(entry.code, 'club')}>
+                    🏛️ {entry.name || entry.code}
+                  </KnsButton>
+                ))}
+                {groupCount === 0 && clubs !== null && (
                   <KnsButton variant="primary" size="l" data-bub-autofocus="" onClick={() => navigate(paths.classes)}>
                     {t('console.online.groupToClasses')}
                   </KnsButton>

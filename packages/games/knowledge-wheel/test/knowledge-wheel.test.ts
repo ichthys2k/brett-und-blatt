@@ -350,7 +350,7 @@ describe('Klassenstufe (#1092)', () => {
 });
 
 describe('Vertrag für Spielmodule', () => {
-  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 2, 6], extraOptionSets: [{ klasse: '3' }, sampleLearnOptions('choice', 24)] })) test(check.name, check.run);
+  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 2, 6], extraOptionSets: [{ klasse: '3' }, sampleLearnOptions('choice', 24), { antworten: 'tippen' }, sampleLearnOptions('choice', 24, { antworten: 'tippen' })] })) test(check.name, check.run);
 });
 
 describe('Eigener Lernstoff (#793)', () => {

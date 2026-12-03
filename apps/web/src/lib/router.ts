@@ -7,7 +7,7 @@ import { HELPER_TOOLS, type HelperTool } from './helpers';
  * die App auf jedem einfachen Webspace, ohne Einstellungen am Server.
  */
 /** Unterreiter des Lernen-Hubs (#794); „Heute“ ist `#/lernen`. */
-export const LEARN_HUB_PARTS = ['stoffe', 'erstellen', 'spielen', 'klasse', 'auswertung', 'ausgeben'] as const;
+export const LEARN_HUB_PARTS = ['stoffe', 'bibliothek', 'erstellen', 'spielen', 'klasse', 'auswertung', 'ausgeben'] as const;
 export type LearnHubPart = (typeof LEARN_HUB_PARTS)[number];
 
 export type Route =

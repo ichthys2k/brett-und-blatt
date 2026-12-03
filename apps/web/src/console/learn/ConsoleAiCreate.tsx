@@ -1,11 +1,29 @@
-import { addDeck, addNote, emptyCollection, withoutScheduling, type AnkiCollection } from '@brett-und-blatt/engine';
+import { emptyCollection, withoutScheduling, type AnkiCollection } from '@brett-und-blatt/engine';
 import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsStepperRow, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { aiGenerate } from '../../lib/ai/aiGenerate';
 import { prepareAiImage, type AiImage } from '../../lib/ai/aiImage';
 import { platformGenerate, platformStatus, routeHint, routeId, routeLabel, routeLeft, type PlatformRoute } from '../../lib/ai/platform';
 import { loadAiSettings, maskKey, modelOf, saveAiSettings, withProvider, type AiSettings } from '../../lib/ai/aiKeys';
-import { AI_KIND_SPECS, AI_LEARN_KINDS, AI_MAX_CARDS, AI_TOPIC_MAX, cardSummary, learnPrompt, learnSchema, parseLearnCards, type AiLearnKind } from '../../lib/ai/learnGen';
+import {
+  AI_CONVERSIONS,
+  AI_DEFAULT_MIX,
+  AI_KIND_SPECS,
+  AI_LEARN_KINDS,
+  AI_MAX_CARDS,
+  AI_TOPIC_MAX,
+  addAiCards,
+  arithmeticWarning,
+  cardSummary,
+  convertAiCard,
+  learnJob,
+  mixCounts,
+  parseLearnAnswer,
+  type AiCard,
+  type AiLearnKind,
+  type AiMix,
+  type AiMode,
+} from '../../lib/ai/learnGen';
 import { AI_PROVIDERS, AI_PROVIDER_INFO, type AiProvider } from '../../lib/ai/providers';
 import { exportApkg, importApkg } from '../../lib/ankiPackage';
 import { savePack as saveApkgPack } from '../../lib/ankiStore';
@@ -23,8 +41,16 @@ const plain = (html: string): string => html.replace(/<br>/g, '\n').replace(/&lt
 const html = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\r?\n/g, '<br>');
 
 interface Draft {
-  fields: string[];
+  /** Die Karte, wie die KI sie geschrieben hat (samt eigenen Änderungen); Ausgangspunkt für den Formatwechsel. */
+  origin: AiCard;
+  card: AiCard;
   keep: boolean;
+}
+
+/** Bearbeitbare Felder: nur die, die die KI füllt (Stelle im Feld-Array und Beschriftung). */
+function editableFields(kind: AiLearnKind): { index: number; label: string }[] {
+  const spec = AI_KIND_SPECS[kind];
+  return spec.fields.length === 0 ? [{ index: 0, label: 'Vorderseite' }, { index: 1, label: 'Rückseite' }] : spec.keys.map((k) => ({ index: spec.fields.indexOf(k.field!), label: k.field! }));
 }
 
 export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (col: AnkiCollection) => AnkiCollection; onClose: () => void }) {
@@ -54,7 +80,8 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
   const [keyInput, setKeyInput] = useState('');
   const [editingKey, setEditingKey] = useState(false);
   const [modelInput, setModelInput] = useState(settings.models[provider] ?? '');
-  const [kind, setKind] = useState<AiLearnKind>('choice');
+  const [mode, setMode] = useState<AiMode>('mix');
+  const [mix, setMix] = useState<AiMix>({ ...AI_DEFAULT_MIX });
   const [topic, setTopic] = useState('');
   const [level, setLevel] = useState('');
   const [count, setCount] = useState(15);
@@ -78,7 +105,8 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
       if (fileInput.current) fileInput.current.value = '';
     }
   };
-  const ready = (route ? routeLeft(route) > 0 && budgetLeft : !!key) && (topic.trim() !== '' || (photo !== null && route?.type !== 'class'));
+  const mixEmpty = mode === 'mix' && !AI_LEARN_KINDS.some((k) => (mix[k] ?? 0) > 0);
+  const ready = !mixEmpty && (route ? routeLeft(route) > 0 && budgetLeft : !!key) && (topic.trim() !== '' || (photo !== null && route?.type !== 'class'));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
@@ -134,16 +162,16 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
     try {
       let text: string;
       if (route) {
-        const result = await platformGenerate(route, { kind, topic, level, count, ...(photo && route.type === 'school' ? { image: photo.image.data } : {}) }, controller.signal);
+        const result = await platformGenerate(route, { kind: mode, ...(mode === 'mix' ? { mix } : {}), topic, level, count, ...(photo && route.type === 'school' ? { image: photo.image.data } : {}) }, controller.signal);
         text = result.text;
         setRoutes((all) => all.map((r) => (routeId(r) === routeId(route) ? { ...r, used: result.used } : r)));
       } else {
-        const { system, user } = learnPrompt({ kind, topic, level, count, image: photo !== null });
-        text = await aiGenerate(provider, { model: modelOf(settings, provider), key, system, user, schema: learnSchema(kind), ...(photo ? { image: { mediaType: photo.image.mediaType, data: photo.image.data } } : {}) }, controller.signal);
+        const { system, user, schema } = learnJob({ mode, mix, topic, level, count, image: photo !== null });
+        text = await aiGenerate(provider, { model: modelOf(settings, provider), key, system, user, schema, ...(photo ? { image: { mediaType: photo.image.mediaType, data: photo.image.data } } : {}) }, controller.signal);
       }
-      const parsed = parseLearnCards(kind, text);
+      const parsed = parseLearnAnswer(mode, text);
       if (parsed.cards.length === 0) throw new Error('Die KI hat keine brauchbaren Karten geliefert. Thema genauer fassen und noch einmal versuchen.');
-      setDrafts(parsed.cards.map((fields) => ({ fields, keep: true })));
+      setDrafts(parsed.cards.map((card) => ({ origin: card, card, keep: true })));
       setSkipped(parsed.skipped);
       setDeckName((topic.trim() || 'Aus Foto').slice(0, 60));
     } catch (e) {
@@ -154,21 +182,11 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
     }
   };
 
-  const spec = AI_KIND_SPECS[kind];
   const kept = drafts?.filter((d) => d.keep) ?? [];
+  const warnings = drafts?.filter((d) => d.keep && arithmeticWarning(d.card)).length ?? 0;
+  const counts = mode === 'mix' && !mixEmpty ? mixCounts(count, mix) : {};
   /** Fügt die behaltenen Karten als neuen Stapel in `col` ein. */
-  const addKept = (base: AnkiCollection, name: string): { col: AnkiCollection; deck: string } | null => {
-    let col = withNotetypes(base);
-    const nt = col.notetypes.find((x) => x.name === spec.notetype);
-    if (!nt) return null;
-    const added = addDeck(col, name);
-    col = added.col;
-    for (const draft of kept) {
-      const fields = spec.fields.length === 0 ? nt.flds.map((_, i) => draft.fields[i] ?? '') : nt.flds.map((f) => draft.fields[spec.fields.indexOf(f.name)] ?? '');
-      col = addNote(col, { notetypeId: nt.id, deckId: added.deck.id, fields, tags: ['ki'] }).col;
-    }
-    return { col, deck: added.deck.name };
-  };
+  const addKept = (base: AnkiCollection, name: string) => addAiCards(withNotetypes(base), name, kept.map((d) => d.card));
   const save = async () => {
     if (!drafts || kept.length === 0) return;
     const name = (deckName.trim() || topic.trim() || 'KI-Stoff').slice(0, 60);
@@ -198,8 +216,6 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
     }
   };
 
-  /** Bearbeitbare Felder: nur die, die die KI füllt (Stelle im Feld-Array und Beschriftung). */
-  const editable = spec.fields.length === 0 ? [{ index: 0, label: 'Vorderseite' }, { index: 1, label: 'Rückseite' }] : spec.keys.map((k) => ({ index: spec.fields.indexOf(k.field!), label: k.field! }));
   const editDraft = editing !== null && drafts ? drafts[editing] : null;
 
   return (
@@ -287,7 +303,20 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
           </KnsSection>
           )}
           <KnsSection title="Was soll entstehen?" hint={`Thema, Stufe${route?.type === 'class' ? '' : ' und ein gewähltes Foto'} gehen ${route ? 'über Brett & Blatt an Anthropic' : 'direkt an den gewählten Anbieter'}. Keine Namen oder Daten von Schülerinnen und Schülern eingeben.`}>
-            <KnsChoiceRow label="Lernart" value={kind} choices={AI_LEARN_KINDS.map((k) => ({ value: k, label: AI_KIND_SPECS[k].label }))} onChange={setKind} mode="dialog" />
+            <KnsChoiceRow<AiMode> label="Lernart" value={mode} choices={[{ value: 'mix', label: 'Gemischt (abwechslungsreich)' }, ...AI_LEARN_KINDS.map((k) => ({ value: k, label: AI_KIND_SPECS[k].label }))]} onChange={setMode} mode="dialog" />
+            {mode === 'mix' &&
+              AI_LEARN_KINDS.map((k) => (
+                <KnsStepperRow
+                  key={k}
+                  label={`Anteil ${AI_KIND_SPECS[k].label} (%)`}
+                  hint={counts[k] ? `etwa ${counts[k]} ${counts[k] === 1 ? 'Karte' : 'Karten'}` : 'keine'}
+                  value={mix[k] ?? 0}
+                  min={0}
+                  max={100}
+                  step={5}
+                  onChange={(value) => setMix((m) => ({ ...m, [k]: value }))}
+                />
+              ))}
             <KnsTextRow label="Thema" hint={photo ? 'optional, wenn ein Foto dabei ist' : 'z. B. „Photosynthese“ oder „Lektion 12: Ablativ“'} value={topic} onChange={setTopic} maxLength={AI_TOPIC_MAX} />
             {route?.type === 'class' ? null : photo ? (
               <div className="kns-row kns-row-wide kns-ai-photo">
@@ -319,7 +348,7 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
         </>
       )}
       {drafts && (
-        <KnsSection title={`Prüfen: ${drafts.length} ${spec.label}`} hint={`KI-Karten können Fehler enthalten. Antippen nimmt eine Karte heraus oder wieder hinein, ✏️ bearbeitet sie.${skipped === 1 ? ' Eine unbrauchbare Karte wurde schon aussortiert.' : skipped > 1 ? ` ${skipped} unbrauchbare Karten wurden schon aussortiert.` : ''}`}>
+        <KnsSection title={`Prüfen: ${drafts.length} Karten`} hint={`KI-Karten können Fehler enthalten. Antippen nimmt eine Karte heraus oder wieder hinein, ✏️ bearbeitet sie.${skipped === 1 ? ' Eine unbrauchbare Karte wurde schon aussortiert.' : skipped > 1 ? ` ${skipped} unbrauchbare Karten wurden schon aussortiert.` : ''}`}>
           <KnsChoiceRow
             label="Speichern als"
             value={target}
@@ -331,16 +360,18 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
             mode="dialog"
           />
           <KnsTextRow label={target === 'pack' ? 'Name des Pakets' : 'Neuer Stapel'} value={deckName} onChange={setDeckName} maxLength={60} />
+          {warnings > 0 && <KnsBanner>{`⚠️ ${warnings === 1 ? 'Bei einer Karte' : `Bei ${warnings} Karten`} passt die Rechnung nicht zur Antwort. Bitte prüfen (⚠️).`}</KnsBanner>}
           <div className="kns-tournament-list">
             <KnsList>
               {drafts.map((draft, index) => {
-                const summary = cardSummary(kind, draft.fields);
+                const summary = cardSummary(draft.card.kind, draft.card.fields);
+                const warning = arithmeticWarning(draft.card);
                 return (
                   <KnsListItem
                     key={index}
-                    leading={draft.keep ? '✅' : '⬜'}
+                    leading={draft.keep ? (warning ? '⚠️' : '✅') : '⬜'}
                     title={summary.title}
-                    meta={summary.detail}
+                    meta={`${warning ? `${warning} · ` : ''}${AI_KIND_SPECS[draft.card.kind].label} · ${summary.detail}`}
                     onActivate={() => setDrafts(drafts.map((d, i) => (i === index ? { ...d, keep: !d.keep } : d)))}
                     actions={
                       <button type="button" className="kns-button kns-button-quiet" aria-label={`Karte ${index + 1} bearbeiten`} onClick={() => setEditing(index)}>
@@ -366,14 +397,34 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
             </KnsButton>
           }
         >
-          <KnsSection>
-            {editable.map(({ index: i, label }) => (
+          <KnsSection hint={arithmeticWarning(editDraft.card) ?? undefined}>
+            <KnsChoiceRow<AiLearnKind>
+              label="Format"
+              hint="Beim Wechsel können Zusätze wie falsche Antworten wegfallen; zurückwechseln holt sie wieder."
+              value={editDraft.card.kind}
+              choices={[editDraft.origin.kind, ...AI_CONVERSIONS[editDraft.origin.kind]].map((k) => ({ value: k, label: AI_KIND_SPECS[k].label }))}
+              onChange={(to) =>
+                setDrafts((all) => all && all.map((d, j) => (j === editing ? { ...d, card: convertAiCard(d.origin, to) ?? d.card } : d)))
+              }
+              mode="dialog"
+            />
+            {editableFields(editDraft.card.kind).map(({ index: i, label }) => (
               <KnsTextRow
-                key={label}
+                key={`${editDraft.card.kind}-${label}`}
                 label={label}
-                value={plain(editDraft.fields[i] ?? '')}
+                value={plain(editDraft.card.fields[i] ?? '')}
                 maxLength={600}
-                onChange={(value) => setDrafts((all) => all && all.map((d, j) => (j === editing ? { ...d, fields: d.fields.map((f, k) => (k === i ? html(value) : f)) } : d)))}
+                onChange={(value) =>
+                  setDrafts((all) =>
+                    all &&
+                    all.map((d, j) => {
+                      if (j !== editing) return d;
+                      const card = { ...d.card, fields: d.card.fields.map((f, k) => (k === i ? html(value) : f)) };
+                      // Eigene Änderungen gelten ab jetzt als Ausgangspunkt.
+                      return { ...d, card, origin: card };
+                    }),
+                  )
+                }
               />
             ))}
           </KnsSection>

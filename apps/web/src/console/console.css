@@ -6,6 +6,8 @@
  */
 
 :root[data-shell='console'] .kns-frame {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   height: 100dvh;
@@ -14,6 +16,14 @@
   color: var(--color-ink);
   font-size: var(--kns-text);
   line-height: 1.45;
+}
+
+/* Eigene Ebene für die Spiel-Kulisse (#755): liegt im isolierten Rahmen direkt über dem Grund, hinter allen Inhalten. */
+:root[data-shell='console'] .kns-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
 }
 
 /* ---------- Kopfleiste ---------- */
@@ -2414,6 +2424,37 @@
  * Derselbe Tisch wie in „Klassisch“ (screens/Play.tsx), nur mit der Klasse `kns-table` und den Haken
  * `bub-play-*`; Maße aus den Bausteinen (Styleguide Abschnitt 14). Das Spielfeld selbst bleibt unberührt. */
 
+:root[data-shell='console'] div.kns-table {
+  position: relative;
+  isolation: isolate;
+}
+
+/* Rand um den Spieltisch im breiten Querformat (#755): die gemalte Kulisse rahmt die Tischplatte ein,
+ * nur wo neben dem Tisch Platz ist (nicht hochkant, nicht bei eingeklappter Leiste, nicht bei fullBleed/Display). */
+@media (orientation: landscape) and (min-width: 900px) {
+  :root[data-shell='console'][data-look='tavern']:not([data-scenes='off'])[data-scene] div.kns-table:not([data-full-bleed]):not([data-display]):not([data-around]) .bub-table:not([data-collapsed]) {
+    margin: clamp(0.65rem, 1.8vh, 1.5rem) clamp(0.9rem, 2.5vw, 2.5rem);
+    border: 2px solid color-mix(in srgb, var(--tavern-wood) 65%, var(--color-line));
+    border-radius: calc(2 * var(--kns-radius));
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+  }
+  /* Am Sitzring behält <main> die volle Breite (Rauchtest), die Tischfläche zieht sich über background-clip ein. */
+  :root[data-shell='console'][data-look='tavern']:not([data-scenes='off'])[data-scene] div.kns-table[data-around]:not([data-full-bleed]):not([data-display]) .bub-table:not([data-collapsed]) {
+    padding: clamp(0.65rem, 1.8vh, 1.5rem) clamp(0.9rem, 2.5vw, 2.5rem);
+    background-clip: content-box;
+  }
+}
+
+@media (prefers-contrast: more), (prefers-reduced-data: reduce) {
+  :root[data-shell='console'][data-look='tavern'] div.kns-table .bub-table {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background-clip: border-box;
+  }
+}
+
 :root[data-shell='console'] .kns-table .bub-play-head {
   min-height: var(--kns-bar);
   height: auto;
@@ -3752,4 +3793,17 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--kns-gap, 0.75rem);
+}
+
+/* Bilder in der Vorschau eines öffentlichen Pakets (#1144). */
+:root[data-shell='console'] .kns-public-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(1 * var(--kns-u));
+  padding: calc(1 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-public-images img {
+  max-width: calc(20 * var(--kns-u));
+  max-height: calc(20 * var(--kns-u));
 }

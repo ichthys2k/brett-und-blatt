@@ -46,7 +46,25 @@ export interface ClassPack {
   /** Zeitfenster (#1052, ms nach Serveruhr): vorher bzw. ab dann sehen Mitglieder ohne Leitung das Paket samt Schlüssel nicht. Fehlt: unbegrenzt. */
   from?: number;
   until?: number;
+  /** Von einem Werkzeug-Zugang eingestellt (#1145): dessen Kennung. Nur dieser Zugang darf das Zeitfenster ändern (und die Leitung). */
+  tool?: string;
 }
+/**
+ * Werkzeug-Zugang (#1145): Eine Leitung erlaubt einem Programm auf ihrem Rechner, Pakete in diese eine Klasse zu legen und deren
+ * Zeitfenster zu setzen – sonst nichts. Gespeichert wird nur der Prüfwert (SHA-256, hex) des Zugangsgeheimnisses.
+ */
+export interface ClassTool {
+  id: string;
+  hash: string;
+  label: string;
+  /** Mitglieds-Kennung der Leitung, die ihn angelegt hat; verliert sie die Leitung, gilt der Zugang nicht mehr. */
+  by: string;
+  at: number;
+  used?: number;
+}
+export const CLASS_MAX_TOOLS = 3;
+export const CLASS_TOOL_LABEL_MAX = 40;
+const TOOL_HASH = /^[0-9a-f]{64}$/;
 export const CLASS_MAX_PACKS = 12;
 export const CLASS_PACK_NAME_MAX = 40;
 /** Höchstens so viele KI-Anfragen je Schüler und Woche (#1057, Entscheidung Cornelius). */
@@ -95,6 +113,8 @@ export interface ClassMember {
   giveDay?: { day: string; seconds: number };
   /** Nur Leitungen: öffentlicher Schlüssel, mit dem Mitglieder ihren Lernstand für sie verschlüsseln (#224). */
   key?: string;
+  /** Leitung, die über die Schule der Klasse ernannt wurde (#743): ihre Rolle in der Schule wird beim Umgang mit den Ausweisen geprüft. */
+  viaSchool?: boolean;
   /** Wann das Mitglied zuletzt seinen (verschlüsselten) Lernstand abgelegt hat. */
   progressAt?: number;
   /** Spielstand-Schnappschuss für die anderen Mitglieder (#151). */
@@ -138,6 +158,8 @@ export interface ClassState {
   maibaum?: { year: number; mask: number; by?: Record<string, string> };
   /** Pakete der Klasse (#224). */
   packs?: ClassPack[];
+  /** Werkzeug-Zugänge (#1145). */
+  tools?: ClassTool[];
   /** Räume, die Mitglieder für die Klasse geöffnet haben (#151). */
   rooms?: ClassRoomEntry[];
   /** Darf die Leitung den Lernstand der Mitglieder sehen? Nur wenn die Leitung es einschaltet; gesendet wird erst nach der Einwilligung des Mitglieds. */
@@ -157,6 +179,20 @@ export interface ClassState {
   school?: { code: string; name: string };
   /** Offener Antrag bei einer Schule (#741). */
   schoolRequest?: { code: string; name: string; at: number };
+  /** Klassenausweise der Leitungen (#743): Angaben zum verschlüsselten Block (er selbst liegt im Speicher des Servers, nie in der Sicht). */
+  passes?: ClassPassesMeta;
+  /** Der Block wurde gelöscht, weil eine Leitung ging; irgendeine Leitung mit Ausweisen legt ihn neu ab. */
+  passesStale?: boolean;
+}
+
+export interface ClassPassesMeta {
+  /** Zähler; Schreiben verlangt den zuletzt gelesenen Stand. */
+  v: number;
+  at: number;
+  /** Öffentliche Kennung der Leitung, die ihn zuletzt abgelegt hat. */
+  by: string;
+  /** Empfänger: Kennung und öffentlicher Schlüssel der Leitungen, für die der Block eingepackt ist. */
+  leads: { id: string; key: string }[];
 }
 
 export interface ClassLoginRequest {
@@ -194,6 +230,8 @@ export interface ClassView {
   maibaum?: ClassMaibaumView;
   /** Pakete der Klasse, nur für Mitglieder. */
   packs: ClassPack[];
+  /** Nur für die Leitung (#1145): Werkzeug-Zugänge, ohne Prüfwert. */
+  tools?: { id: string; label: string; by: string; at: number; used?: number }[];
   /** Offene Räume der Klasse (neueste zuerst), nur für Mitglieder; `mine`: den Raum hat dieses Mitglied geöffnet. */
   rooms: { code: string; by: string; name: string; avatar: string; at: number; mine: boolean }[];
   /** Sieht die Leitung den Lernstand? */
@@ -213,6 +251,25 @@ export interface ClassView {
   school?: { code: string; name: string };
   /** Nur für die Leitung: offener Antrag bei einer Schule. */
   schoolRequest?: { code: string; name: string; at: number };
+  /** Nur für die Leitung (#743): Stand der geteilten Klassenausweise. */
+  passes?: ClassPassesView;
+}
+
+/** Was eine Leitung über den Ausweis-Block weiß; der Block selbst kommt nur mit der Aktion `passes`. */
+export interface ClassPassesView {
+  /** Stand des Blocks (0: noch keiner abgelegt). */
+  v: number;
+  at: number;
+  /** Leitungen mit Schlüssel, für die der nächste Block eingepackt werden muss. */
+  recipients: { id: string; key: string }[];
+  /** Davon stehen diese im abgelegten Block noch nicht (oder mit anderem Schlüssel): neu ablegen. */
+  missing: string[];
+  /** Leitungen ohne Schlüssel: sie haben die Klasse noch nicht geöffnet. */
+  waitingKey: string[];
+  /** Leitungen, deren Zugriff ruht, weil sie keine Lehrkraft der Schule mehr sind. */
+  blocked: string[];
+  /** Der Block wurde gelöscht und muss neu abgelegt werden. */
+  stale: boolean;
 }
 
 const randomId = (): string => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -306,6 +363,7 @@ export function leaveClass(state: ClassState, token: unknown): Outcome {
   const member = state.members[token];
   if (!member) return ok;
   if (member.lead && leads(state) === 1 && Object.keys(state.members).length > 1) return fail('Du bist die einzige Leitung. Ernenne zuerst jemand anderen oder löse die Klasse auf.');
+  if (member.lead) dropPasses(state);
   keepGiven(state, member);
   releaseSigns(state, member);
   delete state.members[token];
@@ -341,13 +399,31 @@ export function removeMember(state: ClassState, token: unknown, id: unknown): Ou
   return ok;
 }
 
-export function setLead(state: ClassState, token: unknown, id: unknown, lead: boolean): Outcome {
+/** Geräte-Kennung des Mitglieds mit dieser öffentlichen Kennung (für die Prüfung in der Schule, #743). */
+export const tokenOfMember = (state: ClassState, id: unknown): string | null => byId(state.members, id)?.[0] ?? null;
+
+/**
+ * Leitung ernennen oder entziehen. `viaSchool`: Der Worker hat geprüft, dass das Mitglied Lehrkraft der Schule der Klasse ist (#743);
+ * dann merkt sich die Klasse das. Wird eine Leitung entzogen, ist der Ausweis-Block nicht mehr sicher und fällt weg.
+ */
+export function setLead(state: ClassState, token: unknown, id: unknown, lead: boolean, viaSchool = false): Outcome {
   const denied = mustLead(state, token);
   if (denied) return denied;
   const found = byId(state.members, id);
   if (!found) return fail('Dieses Mitglied gibt es nicht.');
   if (!lead && found[1].lead && leads(state) === 1) return fail('Es muss mindestens eine Leitung geben.');
+  if (lead && !found[1].lead && state.school && !viaSchool) return fail('Nur Lehrkräfte der Schule können Mitleitung werden.');
+  const wasLead = found[1].lead;
   found[1].lead = lead;
+  if (lead && !wasLead) {
+    if (state.school) found[1].viaSchool = true;
+    else delete found[1].viaSchool;
+  }
+  if (!lead) {
+    delete found[1].key;
+    delete found[1].viaSchool;
+    if (wasLead) dropPasses(state);
+  }
   return ok;
 }
 
@@ -409,7 +485,7 @@ export function putCard(state: ClassState, token: unknown, card: unknown, now: n
 }
 
 /** Die Sicht für ein Gerät. Ein Fremder sieht nur Name und Zustand, nicht die Mitglieder. */
-export function classView(state: ClassState, token: unknown, now = Date.now()): ClassView {
+export function classView(state: ClassState, token: unknown, now = Date.now(), blocked: readonly string[] = []): ClassView {
   const member = validToken(token) ? state.members[token] : undefined;
   const lead = member?.lead === true;
   const waiting = validToken(token) && !!state.pending[token];
@@ -445,9 +521,11 @@ export function classView(state: ClassState, token: unknown, now = Date.now()): 
     waiting,
     members: member ? Object.values(state.members).map(({ id, name, avatar, crest, frame, lead: l, card, progressAt }) => ({ id, name, avatar, ...(crest ? { crest } : {}), ...(frame && state.frames === true ? { frame } : {}), lead: l, ...(card ? { card } : {}), ...(lead && progressAt ? { progressAt } : {}) })) : [],
     pending: lead ? Object.values(state.pending).map(({ id, name, avatar }) => ({ id, name, avatar })) : [],
+    ...(lead ? { tools: liveTools(state).map(({ id, label, by, at, used }) => ({ id, label, by: Object.values(state.members).find((m) => m.id === by)?.name ?? '', at, ...(used ? { used } : {}) })) } : {}),
     ...(lead ? { loginRequests: liveLoginRequests(state, now) } : {}),
     ...(member && state.school ? { school: { ...state.school } } : {}),
     ...(lead && state.schoolRequest ? { schoolRequest: { ...state.schoolRequest } } : {}),
+    ...(lead ? { passes: passesView(state, blocked) } : {}),
   };
 }
 
@@ -599,12 +677,91 @@ export function closeClassRoom(state: ClassState, token: unknown, roomCode: unkn
   return ok;
 }
 
+// ---------------------------------------------------------------- Klassenausweise der Leitungen (#743)
+
+/** Höchstens so viele Leitungen bekommen den Ausweis-Block (Klassenleitung plus fünf). */
+export const PASSES_MAX_RECIPIENTS = 6;
+export const PASSES_MAX_CHARS = PROGRESS_MAX_CHARS;
+
+/** Wer den nächsten Block bekommt: Leitungen mit Schlüssel, nicht gesperrt, die ersten sechs nach Beitritt. */
+export function passRecipients(state: ClassState, blocked: readonly string[] = []): { id: string; key: string }[] {
+  return Object.values(state.members)
+    .filter((m) => m.lead && m.key && !blocked.includes(m.id))
+    .sort((a, b) => a.joinedAt - b.joinedAt || a.id.localeCompare(b.id))
+    .slice(0, PASSES_MAX_RECIPIENTS)
+    .map((m) => ({ id: m.id, key: m.key! }));
+}
+
+/** Kennungen der Empfänger aus der äußeren Hülle eines Blocks (der Inhalt bleibt verschlüsselt); null, wenn sie nicht stimmt. */
+export function passEnvelopeRecipients(blob: string): string[] | null {
+  try {
+    const padded = blob.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(blob.length / 4) * 4, '=');
+    const parsed = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(padded), (c) => c.charCodeAt(0)))) as { v?: unknown; i?: unknown; c?: unknown; to?: unknown };
+    if (parsed.v !== 1 || typeof parsed.i !== 'string' || typeof parsed.c !== 'string' || !parsed.to || typeof parsed.to !== 'object') return null;
+    const ids = Object.keys(parsed.to);
+    return ids.every((id) => /^[0-9a-f]{8}$/.test(id)) ? ids : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Was eine Leitung über den Block weiß (ohne den Block). */
+export function passesView(state: ClassState, blocked: readonly string[] = []): ClassPassesView {
+  const recipients = passRecipients(state, blocked);
+  const stored = state.passes;
+  return {
+    v: stored?.v ?? 0,
+    at: stored?.at ?? 0,
+    recipients,
+    missing: recipients.filter((r) => !stored?.leads.some((l) => l.id === r.id && l.key === r.key)).map((r) => r.id),
+    waitingKey: Object.values(state.members).filter((m) => m.lead && !m.key).map((m) => m.id),
+    blocked: Object.values(state.members).filter((m) => m.lead && blocked.includes(m.id)).map((m) => m.id),
+    stale: state.passesStale === true,
+  };
+}
+
+/** Darf dieses Gerät den Ausweis-Block abrufen? Nur eine Leitung, die nicht gesperrt ist. */
+export function mayReadPasses(state: ClassState, token: unknown, blocked: readonly string[] = []): Outcome {
+  const denied = mustLead(state, token);
+  if (denied) return denied;
+  if (blocked.includes(state.members[token as string]!.id)) return fail('Dein Zugriff auf die Ausweise ruht: Du bist keine Lehrkraft der Schule mehr.');
+  return ok;
+}
+
+/**
+ * Einen Ausweis-Block ablegen. `base` ist der zuletzt gelesene Stand (sonst Fehler `stale`: neu lesen und zusammenführen).
+ * Der Block muss genau für die aktuellen Empfänger eingepackt sein: niemand wird still ausgelassen, kein Fremder hineingepackt.
+ */
+export function storePasses(state: ClassState, token: unknown, blob: unknown, base: unknown, blocked: readonly string[], now: number): Outcome {
+  const denied = mayReadPasses(state, token, blocked);
+  if ('error' in denied) return denied;
+  if (typeof blob !== 'string' || blob.length === 0 || blob.length > PASSES_MAX_CHARS || !PROGRESS_BLOB.test(blob)) return fail('Ungültiger Block.');
+  if (base !== (state.passes?.v ?? 0)) return fail('stale');
+  const recipients = passRecipients(state, blocked);
+  const inside = passEnvelopeRecipients(blob);
+  if (!inside || inside.length !== recipients.length || !recipients.every((r) => inside.includes(r.id))) return fail('Der Block ist nicht für alle Leitungen der Klasse eingepackt.');
+  state.passes = { v: (state.passes?.v ?? 0) + 1, at: now, by: state.members[token as string]!.id, leads: recipients };
+  delete state.passesStale;
+  state.lastActive = now;
+  return ok;
+}
+
+/** Der Block ist nicht mehr sicher (eine Leitung ging): Angaben streichen; der Worker löscht den Block selbst. */
+export function dropPasses(state: ClassState): void {
+  if (state.passes) state.passesStale = true;
+  delete state.passes;
+}
+
 // ---------------------------------------------------------------- Pakete und Lernstand (#224)
 
 /** Die Leitung legt ein geteiltes Paket in die Klasse. */
 export function addClassPack(state: ClassState, token: unknown, pack: { name?: unknown; key?: unknown }, now: number): Outcome {
   const denied = mustLead(state, token);
   if (denied) return denied;
+  return putPack(state, pack, now);
+}
+
+function putPack(state: ClassState, pack: { name?: unknown; key?: unknown }, now: number): Outcome {
   const name = typeof pack.name === 'string' ? cleanName(pack.name, CLASS_PACK_NAME_MAX) : null;
   if (!name || typeof pack.key !== 'string' || !SHARE_KEY.test(pack.key)) return fail('Name oder Link des Pakets fehlt.');
   const packs = state.packs ?? [];
@@ -641,6 +798,10 @@ export function setClassPackWindow(state: ClassState, token: unknown, id: unknow
   if (denied) return denied;
   const pack = (state.packs ?? []).find((p) => p.id === id);
   if (!pack) return fail('Dieses Paket gibt es nicht.');
+  return applyPackWindow(state, pack, window, now);
+}
+
+function applyPackWindow(state: ClassState, pack: ClassPack, window: { from?: unknown; until?: unknown }, now: number): Outcome {
   const read = (value: unknown): number | null | false => (value === null || value === undefined ? null : typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : false);
   const from = read(window.from);
   const until = read(window.until);
@@ -655,6 +816,77 @@ export function setClassPackWindow(state: ClassState, token: unknown, id: unknow
   else pack.until = until;
   state.lastActive = now;
   return ok;
+}
+
+// ---------------------------------------------------------------- Werkzeug-Zugänge (#1145)
+
+export function addClassTool(state: ClassState, token: unknown, tool: { label?: unknown; hash?: unknown }, now: number): Outcome {
+  const denied = mustLead(state, token);
+  if (denied) return denied;
+  const label = typeof tool.label === 'string' ? cleanName(tool.label, CLASS_TOOL_LABEL_MAX) : null;
+  if (!label || typeof tool.hash !== 'string' || !TOOL_HASH.test(tool.hash)) return fail('Name oder Schlüssel des Zugangs fehlt.');
+  const tools = liveTools(state);
+  if (tools.some((x) => x.hash === tool.hash)) return fail('Diesen Zugang gibt es schon.');
+  if (tools.length >= CLASS_MAX_TOOLS) return fail(`Eine Klasse kann höchstens ${CLASS_MAX_TOOLS} Werkzeug-Zugänge haben.`);
+  state.tools = [...tools, { id: randomId(), hash: tool.hash, label, by: state.members[token as string]!.id, at: now }];
+  state.lastActive = now;
+  return ok;
+}
+
+/** Widerrufen darf jede Leitung der Klasse. */
+export function removeClassTool(state: ClassState, token: unknown, id: unknown): Outcome {
+  const denied = mustLead(state, token);
+  if (denied) return denied;
+  const tools = state.tools ?? [];
+  if (!tools.some((x) => x.id === id)) return fail('Diesen Zugang gibt es nicht.');
+  state.tools = tools.filter((x) => x.id !== id);
+  return ok;
+}
+
+/** Zugänge, deren Anlegerin oder Anleger noch Leitung ist. */
+function liveTools(state: ClassState): ClassTool[] {
+  const leads = new Set(Object.values(state.members).filter((m) => m.lead).map((m) => m.id));
+  return (state.tools ?? []).filter((x) => leads.has(x.by));
+}
+
+/** Entfernt Zugänge von Mitgliedern, die nicht mehr leiten (nach `leave`, `remove`, `lead`), damit sie nie wieder aufleben. */
+export function pruneClassTools(state: ClassState): void {
+  if (state.tools) state.tools = liveTools(state);
+}
+
+/** Der Zugang zu diesem Prüfwert, nur solange er gilt. */
+export const findClassTool = (state: ClassState, hash: string): ClassTool | null => liveTools(state).find((x) => x.hash === hash) ?? null;
+
+/** Was ein Werkzeug von der Klasse sieht: Name und Pakete – keine Mitglieder, keine Linkschlüssel. */
+export function classToolView(state: ClassState, tool: ClassTool, now: number): { name: string; packs: { id: string; name: string; from?: number; until?: number; phase: ClassPackPhase; own: boolean }[] } {
+  return {
+    name: state.name,
+    packs: (state.packs ?? []).map((p) => ({ id: p.id, name: p.name, ...(p.from !== undefined ? { from: p.from } : {}), ...(p.until !== undefined ? { until: p.until } : {}), phase: classPackPhase(p, now), own: p.tool === tool.id })),
+  };
+}
+
+/** Ein Werkzeug legt ein Paket in die Klasse (oder erneuert sein eigenes) und setzt dabei gleich das Zeitfenster. */
+export function toolPutPack(state: ClassState, tool: ClassTool, pack: { name?: unknown; key?: unknown; from?: unknown; until?: unknown }, now: number): { id: string } | { error: string } {
+  const before = (state.packs ?? []).find((p) => p.key === pack.key);
+  if (before && before.tool !== tool.id) return { error: 'Dieses Paket hat jemand anderes eingestellt.' };
+  const next = structuredClone(state);
+  const put = putPack(next, pack, now);
+  if ('error' in put) return put;
+  const added = next.packs!.find((p) => p.key === pack.key)!;
+  added.tool = tool.id;
+  const window = applyPackWindow(next, added, pack, now);
+  if ('error' in window) return window;
+  // Erst jetzt übernehmen, damit ein ungültiges Fenster kein Paket ohne Ende hinterlässt.
+  state.packs = next.packs;
+  state.lastActive = now;
+  return { id: added.id };
+}
+
+/** Ein Werkzeug ändert das Zeitfenster eines Pakets, das es selbst eingestellt hat. */
+export function toolPackWindow(state: ClassState, tool: ClassTool, id: unknown, window: { from?: unknown; until?: unknown }, now: number): Outcome {
+  const pack = (state.packs ?? []).find((p) => p.id === id);
+  if (!pack || pack.tool !== tool.id) return fail('Dieses Paket hat der Zugang nicht eingestellt.');
+  return applyPackWindow(state, pack, window, now);
 }
 
 /** Eine Leitung hinterlegt ihren öffentlichen Schlüssel; Mitglieder verschlüsseln ihren Lernstand dafür. */

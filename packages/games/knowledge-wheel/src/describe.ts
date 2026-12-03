@@ -25,6 +25,8 @@ export function describeMove(view: KnowledgeWheelState, move: KnowledgeWheelMove
       return `Kategorie ${categoryName(move.category, view.ownCategories)}`;
     case 'vote':
       return `Schlussfrage aus ${categoryName(move.category, view.ownCategories)}`;
+    case 'typed':
+      return `Antwort „${move.text}“ tippen`;
     case 'answer': {
       if (move.option < 0) return 'Keine Antwort';
       const text = view.question?.options[move.option];

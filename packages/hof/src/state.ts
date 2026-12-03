@@ -45,6 +45,8 @@ export interface HofLedger {
   usedProducts?: Partial<Record<'mehl' | 'honig' | 'eier', number>>;
   /** Das Pflanzen-Album (H3): welche Pflanzen je geerntet wurden, Bitmaske über `PLANTS`, nur ODER. */
   album: number;
+  /** Im Klostergarten gezogene Pflanzen (#1015): Bitmaske über `PLANTS`, nur ODER; zählt fürs Album, bringt sonst nichts. */
+  gardenAlbum?: number;
 }
 
 export interface HofState {
@@ -229,10 +231,31 @@ export function cross(state: HofState, deviceId: string, a: number, b: number, n
   return next;
 }
 
-/** Hat das Album diese Pflanze (je geerntet)? */
+/** Hat das Album diese Pflanze (je geerntet oder im Klostergarten gezogen)? */
 export function albumHas(state: HofState, id: PlantId): boolean {
   const bit = 1 << plantIndex(id);
-  return anyLedger(state, (l) => (l.album & bit) !== 0);
+  return anyLedger(state, (l) => ((l.album | (l.gardenAlbum ?? 0)) & bit) !== 0);
+}
+
+/** Wurde die Pflanze im Klostergarten gezogen (#1015)? Für das Kloster-Siegel im Album. */
+export function gardenAlbumHas(state: HofState, id: PlantId): boolean {
+  const bit = 1 << plantIndex(id);
+  return anyLedger(state, (l) => ((l.gardenAlbum ?? 0) & bit) !== 0);
+}
+
+/**
+ * Pflanzen aus einer Partie Klostergarten (#1015) ins Album eintragen. Sonst ändert sich nichts: kein Wasser, keine Ernte,
+ * keine freigeschalteten Kreuzungen – die Obergrenze des Hofs bleibt unberührt. Gibt den Stand unverändert zurück, wenn nichts neu ist.
+ */
+export function noteGardenAlbum(state: HofState, deviceId: string, plants: readonly unknown[]): HofState {
+  let bits = 0;
+  for (const id of plants) if (isPlantId(id)) bits |= 1 << plantIndex(id);
+  if (bits === 0) return state;
+  const old = state.devices[deviceId];
+  if (old && ((old.gardenAlbum ?? 0) | bits) === (old.gardenAlbum ?? 0)) return state;
+  const { next, ledger } = withLedger(state, deviceId);
+  ledger.gardenAlbum = (ledger.gardenAlbum ?? 0) | bits;
+  return next;
 }
 
 /** Wie viele Pflanzen das Album hat. */

@@ -24,6 +24,7 @@
       { "name": "PACKAGE_SHARES", "class_name": "PackageShare" },
       { "name": "PAIRINGS", "class_name": "PassPairing" },
       { "name": "AI_BUDGET", "class_name": "AiBudget" },
+      { "name": "PUBLIC_LIBRARY", "class_name": "PublicLibrary" },
       { "name": "FRIENDS", "class_name": "FriendBoard" }
     ]
   },
@@ -46,8 +47,10 @@
     // Pässe per QR-Code oder Kurzcode übertragen (#732): kurzlebiger Kopplungsvorgang.
     { "tag": "v13", "new_sqlite_classes": ["PassPairing"] },
     { "tag": "v14", "new_sqlite_classes": ["AiBudget"] },
+    // Öffentliche Lernpakete-Bibliothek (#1144): Verzeichnis und Prüfwarteschlange; die Dateien liegen in R2 unter `bibliothek/`.
+    { "tag": "v15", "new_sqlite_classes": ["PublicLibrary"] },
     // Freunde und Anwesenheit (#1120): verschlüsselte Zettel in undurchsichtigen Fächern.
-    { "tag": "v15", "new_sqlite_classes": ["FriendBoard"] }
+    { "tag": "v16", "new_sqlite_classes": ["FriendBoard"] }
   ],
   "vars": {
     // Von diesen Seiten aus dürfen Räume erstellt und betreten werden – nur die echten Adressen (#322).

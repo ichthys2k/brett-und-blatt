@@ -64,7 +64,7 @@ try {
     try {
       await page.waitForFunction(fn, arg, { timeout: 8000 });
     } catch {
-      const where = await page.evaluate(() => `${location.hash} · Fokus: ${document.activeElement?.outerHTML.slice(0, 140)}`);
+      const where = await page.evaluate(() => `${location.hash} · Fokus: ${document.activeElement?.outerHTML.slice(0, 140)} · Text: ${document.body.innerText.replace(/\s+/g, ' ').slice(0, 200)}`);
       throw new Error(`Konsolen-Probe, Schritt „${step}“ nicht erreicht (${where})`);
     }
   }

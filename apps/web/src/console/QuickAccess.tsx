@@ -1,8 +1,9 @@
-import { KnsDialog, KnsLinkRow, KnsSection, KnsSliderRow, KnsToggleRow } from '@brett-und-blatt/ui';
+import { KnsActionRow, KnsDialog, KnsLinkRow, KnsSection, KnsSliderRow, KnsToggleRow } from '@brett-und-blatt/ui';
 import { BrezelbachSettingsToggles } from './brezelbach/SettingsToggles';
 import { useBrezelbachAllowed } from '../lib/useBrezelbachAllowed';
 import { t } from '../i18n';
-import { paths } from '../lib/router';
+import { paths, useRoute } from '../lib/router';
+import { BREZELBACH_SETTINGS_EVENT } from './brezelbach/settingsEvent';
 import { setSoundSettings, useSoundSettings } from '../lib/sound';
 import { storage } from '../lib/storage';
 
@@ -16,6 +17,7 @@ export function QuickAccess({ onClose }: { onClose: () => void }) {
   const settings = useSoundSettings();
   const profile = storage.loadProfile();
   const brezelbach = useBrezelbachAllowed();
+  const onBrezelbachPage = useRoute().name === 'brezelbach';
   const running = storage.loadActive() !== null;
   return (
     <KnsDialog title={t('console.quick')} size="s" onClose={onClose} className="kns-quick">
@@ -43,7 +45,20 @@ export function QuickAccess({ onClose }: { onClose: () => void }) {
           onChange={(value) => setSoundSettings({ music: value / 100 })}
         />
       </KnsSection>
-      {brezelbach && <BrezelbachSettingsToggles />}
+      {brezelbach && onBrezelbachPage && (
+        <KnsSection>
+          <KnsActionRow
+            label="Einstellungen von Brezelbach"
+            hint="Backstube benennen, Feste, Glöckchen und mehr."
+            action="Öffnen"
+            onAction={() => {
+              onClose();
+              window.dispatchEvent(new Event(BREZELBACH_SETTINGS_EVENT));
+            }}
+          />
+        </KnsSection>
+      )}
+      {brezelbach && <BrezelbachSettingsToggles withSeasons={false} />}
       <KnsSection>
         {running && <KnsLinkRow label={t('console.quick.resume')} href={paths.play} onClick={onClose} data-bub-autofocus="" />}
         <KnsLinkRow label={t('console.quick.pass')} href={paths.pass} value={profile?.name ?? t('console.quick.noPass')} onClick={onClose} />

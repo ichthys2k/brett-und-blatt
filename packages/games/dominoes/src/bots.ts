@@ -1,5 +1,5 @@
 import { stateFor, type BotDefinition, type Rng } from '@brett-und-blatt/engine';
-import { applyMove, endSum, isDouble, legalMoves, mexicanOpenTargets, pipsOf, STONES, type DominoMove, type DominoState, type StoneId } from './rules';
+import { applyMove, endSum, fitsHalf, isDouble, isDoubleIn, legalMoves, mexicanOpenTargets, pipsOf, pointsOf, stonesOf, type DominoMove, type DominoState, type StoneId } from './rules';
 
 function best<T>(items: T[], score: (item: T) => number, rng: Rng): T {
   let top = items[0] as T;
@@ -49,7 +49,7 @@ export const dominoBot: BotDefinition<DominoState, DominoMove> = {
         plays,
         (m) => {
           const ownBonus = mexican && m.end === `seat-${ctx.seat}` && view.trainOpen?.[ctx.seat] ? 15 : 0;
-          return immediate(m) * 10 + pipsOf(m.stone) + ownBonus;
+          return immediate(m) * 10 + pointsOf(view, m.stone) + ownBonus;
         },
         ctx.rng,
       );
@@ -68,7 +68,7 @@ export const dominoBot: BotDefinition<DominoState, DominoMove> = {
         if (mexican) {
           const targets = mexicanOpenTargets(after, ctx.seat);
           const openVals = new Set(targets.map((t) => t.value));
-          const keep = rest.filter((s) => STONES[s]!.some((n) => openVals.has(n))).length;
+          const keep = rest.filter((s) => stonesOf(after)[s]!.some((n) => openVals.has(n))).length;
           const closedOwnTrain = m.end === `seat-${ctx.seat}` && view.trainOpen?.[ctx.seat] ? 20 : 0;
           const doubleCover = isDouble(m.stone) ? (keep > 0 ? 12 : -4) : 0;
           return pipsOf(m.stone) * 1.5 + keep * 3 + closedOwnTrain + doubleCover;
@@ -76,9 +76,9 @@ export const dominoBot: BotDefinition<DominoState, DominoMove> = {
 
         const [l, r] = [after.chain[0]!.left, after.chain[after.chain.length - 1]!.right];
         // Wie viele eigene Steine passen danach noch? Wer seine Zahlen offen hält, muss seltener ziehen.
-        const keep = rest.filter((s) => STONES[s]!.some((n) => n === l || n === r)).length;
+        const keep = rest.filter((s) => stonesOf(after)[s]!.some((n) => fitsHalf(after, n, l) || fitsHalf(after, n, r))).length;
         const blocks = (view.lacks[next] ?? []).filter((n) => n === l || n === r).length;
-        let value = immediate(m) * 3 + pipsOf(m.stone) + (isDouble(m.stone) ? 4 : 0) + keep * 2 + blocks * 3;
+        let value = immediate(m) * 3 + pointsOf(view, m.stone) + (isDoubleIn(view, m.stone) ? 4 : 0) + keep * 2 + blocks * 3;
         if (fives) {
           // Was kann der Nächste daraus machen? Mittel über einige mögliche Hände.
           let reply = 0;

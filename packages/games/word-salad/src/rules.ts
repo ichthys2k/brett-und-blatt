@@ -1,4 +1,15 @@
-import { Rng, type GameEvent, type MoveResult, type Options, type Result, type SeatId } from '@brett-und-blatt/engine';
+import {
+  Rng,
+  decodeLearnOption,
+  learnOptionSpec,
+  learnWords,
+  type GameEvent,
+  type LearnItem,
+  type MoveResult,
+  type Options,
+  type Result,
+  type SeatId,
+} from '@brett-und-blatt/engine';
 import {
   STEM_CATALOG,
   canFormFromStem,
@@ -7,6 +18,30 @@ import {
   scoreWordLength,
   type SaladCategory,
 } from './words';
+
+export const WORD_SALAD_LEARN_MIN = 5;
+export const WORD_SALAD_LEARN_KINDS = ['term', 'cloze', 'pair'] as const;
+export const learnOption = learnOptionSpec(WORD_SALAD_LEARN_KINDS, WORD_SALAD_LEARN_MIN);
+
+/** Lange Einzelwörter (≥ 7 Buchstaben) aus eigenem Lernstoff als Stammwörter. */
+export function wordSaladStemsFromLearn(
+  items: readonly LearnItem[],
+): { display: string; norm: string; hint: string; row: string }[] {
+  const seen = new Set<string>();
+  const out: { display: string; norm: string; hint: string; row: string }[] = [];
+  for (const entry of learnWords(items)) {
+    const norm = normalizeSaladWord(entry.word);
+    if (norm.length < 7 || seen.has(norm)) continue;
+    seen.add(norm);
+    out.push({
+      display: entry.word.trim(),
+      norm,
+      hint: entry.hint,
+      row: entry.id.split('#')[0] ?? entry.id,
+    });
+  }
+  return out;
+}
 
 export type SaladMode = 'classic' | 'unique';
 
@@ -58,6 +93,10 @@ export interface WordSaladState {
   players: SaladPlayerState[];
   lastRoundSummary: RoundSummary | null;
   done: boolean;
+  /** Eigener Lernstoff (#1138): Name, geheime Karteikarten-IDs je Runde und Lernstand. */
+  own?: string;
+  stemRows?: string[];
+  learned?: { row: string; seat: SeatId; sure: boolean }[];
 }
 
 export type WordSaladMove =
@@ -81,20 +120,38 @@ export function setup(seats: number, options: Options, seed: string): WordSaladS
   const totalRounds = parseRounds(options.rounds);
   const minLength = parseMinLength(options.minLength);
 
-  // Pool aus der gewählten Kategorie zusammenstellen (bei Bedarf mit 'mix' auffüllen)
-  const primaryPool = [...STEM_CATALOG[category]];
-  const fallbackPool = category === 'mix' ? [] : [...STEM_CATALOG.mix];
-  const shuffled = [...rng.shuffle(primaryPool), ...rng.shuffle(fallbackPool)];
-  const selected = shuffled.slice(0, totalRounds);
+  const decoded = decodeLearnOption(options.lern, WORD_SALAD_LEARN_MIN);
+  const ownPool =
+    decoded && (WORD_SALAD_LEARN_KINDS as readonly string[]).includes(decoded.kind)
+      ? wordSaladStemsFromLearn(decoded.items)
+      : [];
+  const ownSelected = ownPool.length >= WORD_SALAD_LEARN_MIN ? rng.shuffle(ownPool).slice(0, totalRounds) : null;
 
-  const stemWords = selected.map((e) => normalizeSaladWord(e.display));
-  const stemDisplays = selected.map((e) => e.display);
-  const stemHints = selected.map((e) => e.hint);
+  let stemWords: string[];
+  let stemDisplays: string[];
+  let stemHints: string[];
 
+  if (ownSelected) {
+    stemWords = ownSelected.map((e) => e.norm);
+    stemDisplays = ownSelected.map((e) => e.display);
+    stemHints = ownSelected.map((e) => e.hint);
+  } else {
+    // Pool aus der gewählten Kategorie zusammenstellen (bei Bedarf mit 'mix' auffüllen)
+    const primaryPool = [...STEM_CATALOG[category]];
+    const fallbackPool = category === 'mix' ? [] : [...STEM_CATALOG.mix];
+    const shuffled = [...rng.shuffle(primaryPool), ...rng.shuffle(fallbackPool)];
+    const selected = shuffled.slice(0, totalRounds);
+
+    stemWords = selected.map((e) => normalizeSaladWord(e.display));
+    stemDisplays = selected.map((e) => e.display);
+    stemHints = selected.map((e) => e.hint);
+  }
+
+  const allowStem = Boolean(ownSelected);
   const currentStem = stemWords[0] ?? 'SONNENBLUME';
   const currentDisplay = stemDisplays[0] ?? 'Sonnenblume';
   const currentHint = stemHints[0] ?? '';
-  const validNow = getValidSubwords(currentStem, minLength);
+  const validNow = getValidSubwords(currentStem, minLength, allowStem);
 
   const players: SaladPlayerState[] = Array.from({ length: seats }, (_, seat) => ({
     seat,
@@ -122,7 +179,15 @@ export function setup(seats: number, options: Options, seed: string): WordSaladS
     players,
     lastRoundSummary: null,
     done: false,
+    ...(ownSelected && decoded
+      ? { own: decoded.name, stemRows: ownSelected.map((e) => e.row), learned: [] }
+      : {}),
   };
+}
+
+/** Für den Karteikasten (#1138): je Stammwort dieses Platzes, ob es gut bearbeitet wurde. */
+export function learningReport(state: WordSaladState, seat: SeatId): { row: string; sure: boolean }[] {
+  return (state.learned ?? []).filter((l) => l.seat === seat).map((l) => ({ row: l.row, sure: l.sure }));
 }
 
 export function currentPlayers(state: WordSaladState): SeatId[] {
@@ -137,10 +202,11 @@ export function isLegal(state: WordSaladState, seat: SeatId, move: WordSaladMove
 
   if (move.type === 'finishRound') return true;
   if (move.type === 'submit') {
+    const allowStem = Boolean(state.own);
     const norm = normalizeSaladWord(move.word);
-    if (!canFormFromStem(norm, state.currentStem, state.minLength)) return false;
+    if (!canFormFromStem(norm, state.currentStem, state.minLength, allowStem)) return false;
     if (player.foundWords.includes(norm)) return false;
-    const valid = getValidSubwords(state.currentStem, state.minLength);
+    const valid = getValidSubwords(state.currentStem, state.minLength, allowStem);
     return valid.includes(norm);
   }
   return false;
@@ -151,7 +217,8 @@ export function legalMoves(state: WordSaladState, seat: SeatId): WordSaladMove[]
   const player = state.players[seat];
   if (!player || player.done) return [];
 
-  const valid = getValidSubwords(state.currentStem, state.minLength);
+  const allowStem = Boolean(state.own);
+  const valid = getValidSubwords(state.currentStem, state.minLength, allowStem);
   const foundSet = new Set(player.foundWords);
   const unfound = valid.filter((w) => !foundSet.has(w));
 
@@ -175,8 +242,9 @@ function finalizeRound(state: WordSaladState, events: GameEvent[]): WordSaladSta
     }
   }
 
+  const allowStem = Boolean(state.own);
   const allFoundSet = new Set<string>(wordCounts.keys());
-  const allValid = getValidSubwords(state.currentStem, state.minLength);
+  const allValid = getValidSubwords(state.currentStem, state.minLength, allowStem);
   const missedGems = allValid.filter((w) => !allFoundSet.has(w)).slice(0, 12);
 
   const playerFinds: FoundWordEntry[][] = [];
@@ -198,6 +266,19 @@ function finalizeRound(state: WordSaladState, events: GameEvent[]): WordSaladSta
     };
   });
 
+  const roundRow = state.stemRows?.[state.roundIndex];
+  const nextLearned =
+    roundRow && state.learned
+      ? [
+          ...state.learned,
+          ...state.players.map((p) => ({
+            row: roundRow,
+            seat: p.seat,
+            sure: p.foundWords.includes(state.currentStem) || p.foundWords.length >= 3,
+          })),
+        ]
+      : state.learned;
+
   const summary: RoundSummary = {
     round: state.roundIndex + 1,
     stemDisplay: state.currentDisplay,
@@ -218,6 +299,7 @@ function finalizeRound(state: WordSaladState, events: GameEvent[]): WordSaladSta
   if (nextRound >= state.totalRounds) {
     return {
       ...state,
+      ...(nextLearned ? { learned: nextLearned } : {}),
       players: updatedPlayers,
       lastRoundSummary: summary,
       done: true,
@@ -227,7 +309,7 @@ function finalizeRound(state: WordSaladState, events: GameEvent[]): WordSaladSta
   const nextStem = state.stemWords[nextRound] ?? 'SONNENBLUME';
   const nextDisplay = state.stemDisplays[nextRound] ?? 'Sonnenblume';
   const nextHint = state.stemHints[nextRound] ?? '';
-  const nextValid = getValidSubwords(nextStem, state.minLength);
+  const nextValid = getValidSubwords(nextStem, state.minLength, allowStem);
 
   const resetPlayers: SaladPlayerState[] = updatedPlayers.map((p) => ({
     ...p,
@@ -238,6 +320,7 @@ function finalizeRound(state: WordSaladState, events: GameEvent[]): WordSaladSta
 
   return {
     ...state,
+    ...(nextLearned ? { learned: nextLearned } : {}),
     roundIndex: nextRound,
     currentStem: nextStem,
     currentDisplay: nextDisplay,
@@ -325,6 +408,7 @@ export function playerView(state: WordSaladState, viewer: SeatId): WordSaladStat
     stemWords: [],
     stemDisplays: [],
     stemHints: [],
+    ...(state.stemRows ? { stemRows: [] } : {}),
     players: state.players.map((p) =>
       p.seat === viewer || state.done
         ? p

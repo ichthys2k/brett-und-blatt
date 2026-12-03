@@ -83,3 +83,43 @@ describe('Tischtexturen: Kontraste an dunkelster und hellster Stelle (#313)', ()
   }
 });
 
+/** Mischt eine Schleierfarbe rgb(r g b / a) über eine Hintergrundfarbe (0 = Schwarz, 255 = Weiß). */
+function blendOver(r: number, g: number, b: number, alpha: number, base: 0 | 255): string {
+  const ch = (v: number) => Math.round(v * alpha + base * (1 - alpha)).toString(16).padStart(2, '0');
+  return `#${ch(r)}${ch(g)}${ch(b)}`;
+}
+
+describe('Kulissen-Schleier: Lesbarkeit nach WCAG AA (#755)', () => {
+  // Sucht die beiden Schleier-Regeln für `.kns-scene` (Einrichtung und Lobby: zuerst hell, dann dunkel).
+  const veils = [
+    ...css.matchAll(
+      /\[data-scene\] \.kns-scene\s*\{\s*(?:\/\*[\s\S]*?\*\/\s*)?background-image:\s*linear-gradient\(rgb\((\d+)\s+(\d+)\s+(\d+)\s*\/\s*([\d.]+)\),\s*rgb\((\d+)\s+(\d+)\s+(\d+)\s*\/\s*([\d.]+)\)\)/g,
+    ),
+  ];
+
+  it('hat einen hellen und einen dunklen Schleier für .kns-scene', () => {
+    expect(veils).toHaveLength(2);
+  });
+
+  it('hell: color-ink erreicht auch auf dunkelstem Hintergrundbild (#000) mindestens 4,5:1', () => {
+    const [, r1, g1, b1, a1, r2, g2, b2, a2] = veils[0]!;
+    const top = blendOver(Number(r1), Number(g1), Number(b1), Number(a1), 0);
+    const bottom = blendOver(Number(r2), Number(g2), Number(b2), Number(a2), 0);
+    expect(contrast(blocks[0]!['color-ink']!, top)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(blocks[0]!['color-ink']!, bottom)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('dunkel: color-ink erreicht auch auf hellstem Hintergrundbild (#fff) mindestens 4,5:1', () => {
+    const [, r1, g1, b1, a1, r2, g2, b2, a2] = veils[1]!;
+    const top = blendOver(Number(r1), Number(g1), Number(b1), Number(a1), 255);
+    const bottom = blendOver(Number(r2), Number(g2), Number(b2), Number(a2), 255);
+    expect(contrast(blocks[1]!['color-ink']!, top)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(blocks[1]!['color-ink']!, bottom)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('blendet Kulissen bei prefers-contrast: more aus', () => {
+    expect(css).toMatch(/@media\s*\(prefers-contrast:\s*more\)[^{]*\{[\s\S]*?\.kns-scene[\s\S]*?background-image:\s*none/);
+  });
+});
+
+

@@ -1,0 +1,55 @@
+import { useState } from 'react';
+
+/*
+ * Antwort tippen (#1129): Eingabefeld mit Ziffernblock für Brüche, gemischte Zahlen, Dezimalzahlen, negative Zahlen und Prozent.
+ * Tastatur, Finger und Controller (Steuerkreuz + A über die Knöpfe) gehen gleichermaßen. Auch Wörter lassen sich über die Tastatur
+ * tippen. Gleichwertigkeit prüft das Spiel (`checkTypedAnswer`), nicht diese Oberfläche.
+ */
+
+const KEYS = ['7', '8', '9', '/', '4', '5', '6', ',', '1', '2', '3', '%', '−', '0', '␣', '⌫'] as const;
+
+export function TypedAnswer({ onSubmit, disabled = false, maxLength = 40, label = 'Deine Antwort' }: { onSubmit: (text: string) => void; disabled?: boolean; maxLength?: number; label?: string }) {
+  const [text, setText] = useState('');
+  const press = (key: (typeof KEYS)[number]) => {
+    if (key === '⌫') setText((t) => t.slice(0, -1));
+    else setText((t) => (t + (key === '␣' ? ' ' : key)).slice(0, maxLength));
+  };
+  const submit = () => {
+    if (!text.trim() || disabled) return;
+    onSubmit(text.trim());
+    setText('');
+  };
+  return (
+    <form
+      className="bub-typed"
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      <label className="bub-typed-label">
+        {label}
+        <input
+          className="bub-typed-input"
+          value={text}
+          maxLength={maxLength}
+          inputMode="decimal"
+          autoComplete="off"
+          spellCheck={false}
+          disabled={disabled}
+          onChange={(e) => setText(e.target.value)}
+        />
+      </label>
+      <div className="bub-typed-keys" role="group" aria-label="Ziffernblock">
+        {KEYS.map((key) => (
+          <button key={key} type="button" className="bub-game-button bub-typed-key" disabled={disabled} onClick={() => press(key)} aria-label={key === '⌫' ? 'Zeichen löschen' : key === '␣' ? 'Leerzeichen' : key}>
+            {key}
+          </button>
+        ))}
+      </div>
+      <button type="submit" className="bub-game-button bub-game-primary bub-typed-send" disabled={disabled || !text.trim()}>
+        Antworten
+      </button>
+    </form>
+  );
+}

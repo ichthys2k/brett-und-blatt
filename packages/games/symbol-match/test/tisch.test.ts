@@ -1,5 +1,5 @@
 /** Tischbeschreibung mit freier Symbolwahl (Tisch-Baukasten S5b, #968): alle Spielarten. */
-import { tableContractChecks } from '@brett-und-blatt/engine/testing';
+import { sampleLearnOptions, tableContractChecks } from '@brett-und-blatt/engine/testing';
 import type { TableOf } from '@brett-und-blatt/engine';
 import { describe, expect, it } from 'vitest';
 import { gameModule } from '../src';
@@ -21,6 +21,8 @@ describe('Tisch', () => {
 
   for (const mode of ['tower', 'fountain', 'gift', 'hotPotato'])
     for (const check of tableContractChecks(gameModule, table as TableOf, { options: { mode }, seatCounts: [2, 3], randomGames: 3 })) it(`${mode}: ${check.name}`, check.run);
+
+  for (const check of tableContractChecks(gameModule, table as TableOf, { options: sampleLearnOptions('pair', 13, { mode: 'gift' }), seatCounts: [2, 3], randomGames: 3 })) it(`Lernstoff: ${check.name}`, check.run);
 
   it('jede Handlung trägt ein Symbol zur freien Wahl, der Tisch verrät keines', () => {
     const state = gameModule.setup(2, { mode: 'tower' }, 'symbole');

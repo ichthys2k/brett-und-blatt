@@ -23,3 +23,4 @@ export * from './contentPacks';
 export * from './sheetOverrides';
 export * from './cardSpecParser';
 export * from './aiLearnGen';
+export * from './aiLearnTools';

@@ -2,7 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { CLIENT_PARAM, FRIEND_DATA_MAX, MessageBudget, PROTOCOL_VERSION, accessFor, friendShard, groupByShard, isFriendEntryStale, isFriendSlot, parseFriendRead, parseFriendWrite, type Access, type FriendEntry } from '@brett-und-blatt/online';
 import { exchangeCode } from './oidc';
 import Anthropic from '@anthropic-ai/sdk';
-import { AI_LEARN_KINDS, AI_MAX_CARDS, AI_TOPIC_MAX, learnPrompt, learnSchema, type AiLearnKind } from '@brett-und-blatt/engine';
+import { AI_MAX_CARDS, AI_TOPIC_MAX, isAiMode, learnJob, sanitizeMix } from '@brett-und-blatt/engine';
 import { AI_PLATFORM_MODEL, aiCodeAllowed, aiCostMicros, allowedOrgsFromEnv, budgetFromEnv, checkAiQuota, classAiAllowance, orgAiAllowance, recordAiUse, rollAiQuota, teacherLimitFromEnv, usedBy, type AiCheck, type AiQuotaState, type AiWho } from '@brett-und-blatt/online';
 import {
   ATTEMPT_WINDOW_MS,
@@ -50,6 +50,26 @@ import {
   mayStoreProgress,
   removeClassPack,
   setClassPackWindow,
+  PUBLIC_PACK_MAX_BYTES,
+  decidePublicPack,
+  emptyPublicLibrary,
+  isPublicPackId,
+  markUploaded,
+  mayUploadPublic,
+  operatorPublicPacks,
+  ownPublicPacks,
+  pruneUploads,
+  publicListing,
+  removePublicPack,
+  submitPublicPack,
+  type PublicLibraryState,
+  addClassTool,
+  removeClassTool,
+  pruneClassTools,
+  findClassTool,
+  classToolView,
+  toolPutPack,
+  toolPackWindow,
   setLeadKey,
   classRoles,
   OpenRoomDirectory,
@@ -174,6 +194,7 @@ import {
 import { BOT_BUDGET_MS, BOT_PAUSE_MS, BOT_STEP_MS } from './bots';
 import { bibelQuizKatalog } from './bibelquiz';
 import { kompendiumKatalog, kompendiumSonderKataloge } from './kompendium';
+import './schatzleiter';
 import { wortspielKataloge } from './wortspiele';
 import { onlineGames } from './games';
 import { isOperator } from './operator';
@@ -197,6 +218,11 @@ import {
   detachClass,
   addLibraryPack,
   removeLibraryPack,
+  announceOrgRoom,
+  mayReadPasses,
+  storePasses,
+  tokenOfMember,
+  closeOrgRoom,
   dropClass,
   requestClass,
   schoolClassList,
@@ -263,9 +289,11 @@ interface Env {
   FRIENDS: DurableObjectNamespace<FriendBoard>;
   /** Monatsbudget und Kontingente der Plattform-KI (#1055): ein einziges Objekt. */
   AI_BUDGET: DurableObjectNamespace<AiBudget>;
+  /** Öffentliche Lernpakete-Bibliothek (#1144). */
+  PUBLIC_LIBRARY: DurableObjectNamespace<PublicLibrary>;
   /** Plattform-Schlüssel für die KI-Erstellung (`wrangler secret put ANTHROPIC_API_KEY`). Fehlt er, gibt es die Plattform-KI nicht. */
   ANTHROPIC_API_KEY?: string;
-  /** Monatsbudget in US-Cent (Vorgabe 550 ≈ 5 €) und Anfragen je Lehrkraft im Monat (Vorgabe 20). */
+  /** Monatsbudget in US-Cent (Vorgabe 1100 ≈ 10 €) und Anfragen je Lehrkraft im Monat (Vorgabe 20). */
   AI_BUDGET_USD_CENTS?: string;
   AI_TEACHER_MONTHLY?: string;
   /** Testbetrieb: nur diese Schul- und Klassencodes (durch Komma getrennt); leer oder fehlend = alle. Als Secret setzen (überlebt Deploys). */
@@ -433,7 +461,7 @@ async function handleAi(request: Request, env: Env, cors: Record<string, string>
   if (body.action !== 'generate') return json({ error: 'action' }, 400, noStore);
   const route = routes.find((r) => r.type === body.routeType && r.code === body.routeCode);
   if (!route) return json({ error: 'Für diesen Weg gibt es keine KI-Anfragen.' }, 403, noStore);
-  const kind = (AI_LEARN_KINDS as readonly string[]).includes(String(body.kind)) ? (body.kind as AiLearnKind) : null;
+  const kind = isAiMode(body.kind) ? body.kind : null;
   const topic = typeof body.topic === 'string' ? body.topic.slice(0, AI_TOPIC_MAX) : '';
   const level = typeof body.level === 'string' ? body.level.slice(0, 60) : '';
   const count = typeof body.count === 'number' && Number.isInteger(body.count) ? Math.max(1, Math.min(AI_MAX_CARDS, body.count)) : 15;
@@ -443,7 +471,7 @@ async function handleAi(request: Request, env: Env, cors: Record<string, string>
   const check = (await stub.begin(JSON.stringify({ who: route.who, budget }))) as AiCheck;
   if (check === 'budget') return json({ error: 'Das KI-Budget von Brett & Blatt ist für diesen Monat aufgebraucht. Mit einem eigenen Schlüssel geht es weiter.' }, 429, noStore);
   if (check === 'limit') return json({ error: route.who.period === 'week' ? 'Deine KI-Anfragen für diese Woche sind aufgebraucht.' : 'Deine KI-Anfragen für diesen Monat sind aufgebraucht. Mit einem eigenen Schlüssel geht es weiter.' }, 429, noStore);
-  const { system, user } = learnPrompt({ kind, topic, level, count, image: image !== null });
+  const { system, user, schema } = learnJob({ mode: kind, mix: sanitizeMix(body.mix), topic, level, count, image: image !== null });
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 90_000, ...(env.ANTHROPIC_BASE_URL ? { baseURL: env.ANTHROPIC_BASE_URL } : {}) });
   try {
     const message = await client.messages.create({
@@ -451,7 +479,7 @@ async function handleAi(request: Request, env: Env, cors: Record<string, string>
       max_tokens: 16000,
       system,
       messages: [{ role: 'user', content: image ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: image } }, { type: 'text', text: user }] : user }],
-      output_config: { effort: 'low', format: { type: 'json_schema', schema: learnSchema(kind) } },
+      output_config: { effort: 'low', format: { type: 'json_schema', schema } },
     });
     await stub.finish(JSON.stringify({ cost: aiCostMicros(message.usage) }));
     if (message.stop_reason === 'refusal') return json({ error: 'Die KI hat diese Anfrage abgelehnt. Thema umformulieren und noch einmal versuchen.' }, 422, noStore);
@@ -544,6 +572,115 @@ function corsHeaders(request: Request, env: Env): Record<string, string> {
 function originAllowed(request: Request, env: Env): boolean {
   const origin = request.headers.get('Origin');
   return origin !== null && env.ALLOWED_ORIGINS.split(',').map((o) => o.trim()).includes(origin);
+}
+
+function publicLibraryStub(env: Env): DurableObjectStub<PublicLibrary> {
+  const namespace = env.ROOM_JURISDICTION === 'none' ? env.PUBLIC_LIBRARY : env.PUBLIC_LIBRARY.jurisdiction('eu');
+  return namespace.get(namespace.idFromName('bibliothek'));
+}
+
+const publicFile = (id: string): string => `bibliothek/${id}.apkg`;
+
+const sha256Hex = async (text: string): Promise<string> => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+/**
+ * Öffentliche Bibliothek (#1144): `GET /bibliothek` Verzeichnis, `GET /bibliothek/<id>/datei` Paket (nur freigegebene),
+ * `POST /bibliothek` einreichen, eigene sehen und zurückziehen, `PUT /bibliothek/<id>/datei` Datei zur Einreichung.
+ * Der Betreiber sieht unter `/betreiber/bibliothek` auch Wartendes, entscheidet und entfernt.
+ */
+async function handlePublicLibrary(request: Request, url: URL, env: Env, cors: Record<string, string>): Promise<Response> {
+  const noStore = { ...cors, 'Cache-Control': 'no-store' };
+  if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
+  const library = publicLibraryStub(env);
+  const limiter = attemptStub(env, request.headers.get('CF-Connecting-IP') ?? 'unbekannt');
+  const send = async (id: string) => {
+    const object = await env.PACKAGES.get(publicFile(id));
+    return object ? new Response(object.body, { status: 200, headers: { ...noStore, 'Content-Type': 'application/octet-stream', 'Content-Length': String(object.size) } }) : json({ error: 'missing' }, 404, noStore);
+  };
+
+  const operator = /^\/betreiber\/bibliothek(?:\/([0-9a-f]{16})(\/datei)?)?$/.exec(url.pathname);
+  if (url.pathname.startsWith('/betreiber/')) {
+    if (!env.OPERATOR_KEY) return json({ error: 'aus' }, 404, cors);
+    if (await limiter.blocked()) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(ATTEMPT_WINDOW_MS / 1000) });
+    if (!(await isOperator(request, env.OPERATOR_KEY))) {
+      await limiter.miss();
+      return json({ error: 'nicht erlaubt' }, 401, noStore);
+    }
+    if (!operator) return json({ error: 'missing' }, 404, noStore);
+    const id = operator[1];
+    if (!id) return request.method === 'GET' ? json({ packs: JSON.parse(await library.operatorList()) as unknown }, 200, noStore) : json({ error: 'method' }, 405, cors);
+    if (operator[2]) return request.method === 'GET' ? send(id) : json({ error: 'method' }, 405, cors);
+    if (request.method !== 'POST') return json({ error: 'method' }, 405, cors);
+    const body = await readJson(request, 2048);
+    if (!body) return json({ error: 'body' }, 400, noStore);
+    const result = JSON.parse(body.remove === true ? await library.remove(id, null) : await library.decide(id, body.approve === true, typeof body.reason === 'string' ? body.reason : '')) as { error?: string };
+    console.log(JSON.stringify({ betreiber: 'bibliothek', ziel: id, entfernt: body.remove === true, freigabe: body.approve === true, am: new Date().toISOString(), ok: !result.error }));
+    return json(result, result.error ? 409 : 200, noStore);
+  }
+
+  const file = /^\/bibliothek\/([0-9a-f]{16})\/datei$/.exec(url.pathname);
+  if (file) {
+    const id = file[1]!;
+    if (request.method === 'GET') return (await library.isPublic(id)) ? send(id) : json({ error: 'missing' }, 404, noStore);
+    if (request.method !== 'PUT') return json({ error: 'method' }, 405, cors);
+    const token = /^Bearer (\S{8,128})$/.exec(request.headers.get('Authorization') ?? '')?.[1];
+    if (!token) return json({ error: 'token' }, 401, noStore);
+    const owner = await sha256Hex(token);
+    const length = Number(request.headers.get('Content-Length'));
+    if (!Number.isInteger(length) || length < 22 || length > PUBLIC_PACK_MAX_BYTES || !request.body) return json({ error: 'size' }, 413, noStore);
+    if (!(await library.mayUpload(id, owner))) {
+      await limiter.miss();
+      return json({ error: 'Zu dieser Einreichung kannst du nichts hochladen.' }, 403, noStore);
+    }
+    await env.PACKAGES.put(publicFile(id), request.body, { httpMetadata: { contentType: 'application/octet-stream' } });
+    // Nur ZIP-Dateien (ein `.apkg` ist eine) und genau die angekündigte Größe.
+    const head = await env.PACKAGES.get(publicFile(id), { range: { offset: 0, length: 4 } });
+    const magic = head ? new Uint8Array(await head.arrayBuffer()) : new Uint8Array();
+    const stored = await env.PACKAGES.head(publicFile(id));
+    if (magic[0] !== 0x50 || magic[1] !== 0x4b || stored?.size !== length || !(await library.uploaded(id, owner, length))) {
+      await env.PACKAGES.delete(publicFile(id));
+      return json({ error: 'Das ist keine .apkg-Datei.' }, 400, noStore);
+    }
+    return json({ ok: true }, 200, noStore);
+  }
+
+  if (url.pathname !== '/bibliothek') return json({ error: 'missing' }, 404, noStore);
+  if (request.method === 'GET') return json({ packs: JSON.parse(await library.list()) as unknown }, 200, noStore);
+  if (request.method !== 'POST') return json({ error: 'method' }, 405, cors);
+  const body = await readJson(request, 2048);
+  const token = body && typeof body.token === 'string' && body.token.length >= 8 && body.token.length <= 128 ? body.token : null;
+  if (!body || !token) return json({ error: 'body' }, 400, noStore);
+  const owner = await sha256Hex(token);
+  if (body.action === 'mine') return json({ packs: JSON.parse(await library.mine(owner)) as unknown }, 200, noStore);
+  if (body.action === 'withdraw') {
+    const result = JSON.parse(await library.remove(typeof body.id === 'string' ? body.id : '', owner)) as { error?: string };
+    return json(result, result.error ? 409 : 200, noStore);
+  }
+  if (body.action !== 'submit') return json({ error: 'action' }, 400, noStore);
+  if (await limiter.blocked()) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(ATTEMPT_WINDOW_MS / 1000) });
+  const school = parseOrgCode(typeof body.school === 'string' ? body.school : '');
+  // Einreichen dürfen nur Lehrkräfte, Leitung oder Betreiber einer aktiven Schule (dieselben Rollen wie in der Schul-Bibliothek).
+  const teacher = school ? (JSON.parse(await orgStub(env, school).aiAllowance(token)) as unknown) : null;
+  if (!school || !teacher) {
+    await limiter.miss();
+    return json({ error: 'Einreichen können nur Lehrkräfte einer bestätigten Schule.' }, 403, noStore);
+  }
+  const result = JSON.parse(await library.submit(JSON.stringify(body), owner, school)) as { id?: string; error?: string };
+  return json(result, result.error ? 409 : 201, noStore);
+}
+
+/** Legt ein verschlüsseltes Paket in R2 ab; das Schreibgeheimnis verwaltet das Durable Object der Kennung. */
+async function putPackage(request: Request, env: Env, id: string, secret: string | null, headers: Record<string, string>): Promise<Response> {
+  const stub = packageStub(env, id);
+  const length = Number(request.headers.get('Content-Length'));
+  if (!validPackageSize(length) || !request.body) return json({ error: 'size' }, length > 0 ? 413 : 400, headers);
+  const allowed = await stub.authorize(secret);
+  if (allowed !== 200) return json({}, allowed, headers);
+  await env.PACKAGES.put(id, request.body, { httpMetadata: { contentType: 'application/octet-stream' } });
+  const stored = await env.PACKAGES.head(id);
+  const status = stored && stored.size === length ? await stub.commit(id, secret, length) : 400;
+  if (status !== 200) await env.PACKAGES.delete(id);
+  return json({}, status, headers);
 }
 
 /**
@@ -728,6 +865,11 @@ export default {
         return json({ error: result.error }, 409, noStore);
       }
       return json({ id: result.id }, 201, noStore);
+    }
+
+    // Öffentliche Lernpakete-Bibliothek (#1144). Logik in `packages/online/src/public-library.ts`.
+    if (url.pathname === '/bibliothek' || url.pathname.startsWith('/bibliothek/') || url.pathname === '/betreiber/bibliothek' || url.pathname.startsWith('/betreiber/bibliothek/')) {
+      return handlePublicLibrary(request, url, env, cors);
     }
 
     const operatorDesk = /^\/betreiber\/(antraege|antrag\/([0-9a-f]{12})|org-sperre\/([^/]+))$/.exec(url.pathname);
@@ -1012,7 +1154,7 @@ export default {
         if (text.length > 70_000) return json({ error: 'size' }, 413, noStore);
         body = JSON.parse(text) as Record<string, unknown>;
         // Nur der verschlüsselte Lernstand (Aktion `progress`) darf groß sein.
-        if (text.length > 4000 && body.action !== 'progress') return json({ error: 'size' }, 413, noStore);
+        if (text.length > 4000 && body.action !== 'progress' && body.action !== 'setPasses') return json({ error: 'size' }, 413, noStore);
       } catch {
         return json({ error: 'body' }, 400, noStore);
       }
@@ -1176,15 +1318,39 @@ export default {
         return json({}, status, noStore);
       }
       if (request.method !== 'PUT') return json({}, 405, cors);
-      const length = Number(request.headers.get('Content-Length'));
-      if (!validPackageSize(length) || !request.body) return json({ error: 'size' }, length > 0 ? 413 : 400, noStore);
-      const allowed = await stub.authorize(secret);
-      if (allowed !== 200) return json({}, allowed, noStore);
-      await env.PACKAGES.put(id, request.body, { httpMetadata: { contentType: 'application/octet-stream' } });
-      const stored = await env.PACKAGES.head(id);
-      const status = stored && stored.size === length ? await stub.commit(id, secret, length) : 400;
-      if (status !== 200) await env.PACKAGES.delete(id);
-      return json({}, status, noStore);
+      return putPackage(request, env, id, secret, noStore);
+    }
+
+    // Werkzeug-Zugang einer Klasse (#1145): für Programme der Klassenleitung, ohne Webseite und deshalb ohne `Origin`. Ausweis ist allein
+    // das Zugangsgeheimnis im Kopf `Authorization`; es gibt keine Cookies, die eine fremde Seite mitschicken könnte.
+    const tool = /^\/werkzeug\/klassen\/([^/]+)(?:\/paket\/([^/]+))?$/.exec(url.pathname);
+    if (tool) {
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      const code = parseClassCode(decodeURIComponent(tool[1]!));
+      if (!code) return json({ error: 'code' }, 404, noStore);
+      const secret = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(request.headers.get('Authorization') ?? '')?.[1];
+      const limiter = attemptStub(env, request.headers.get('CF-Connecting-IP') ?? 'unbekannt');
+      if (await limiter.blocked()) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(ATTEMPT_WINDOW_MS / 1000) });
+      if (!secret) return json({ error: 'Zugang fehlt.' }, 401, noStore);
+      const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+      const id = tool[2];
+      if (id !== undefined) {
+        // Das verschlüsselte Paket ablegen: erst der Zugang, dann dieselbe Ablage wie unter `/pakete/…`.
+        if (request.method !== 'PUT') return json({ error: 'method' }, 405, noStore);
+        const allowed = await classStub(env, code).tool(hash, JSON.stringify({ action: 'view' }));
+        if (allowed.status !== 200) {
+          await limiter.miss();
+          return json(JSON.parse(allowed.body) as Record<string, unknown>, allowed.status, noStore);
+        }
+        if (!SHARE_ID_PATTERN.test(id)) return json({ error: 'id' }, 404, noStore);
+        return putPackage(request, env, id, request.headers.get('X-Geheimnis'), noStore);
+      }
+      if (request.method !== 'POST') return json({ error: 'method' }, 405, noStore);
+      const body = await readJson(request, 2048);
+      if (!body) return json({ error: 'body' }, 400, noStore);
+      const result = await classStub(env, code).tool(hash, JSON.stringify(body));
+      if (result.status === 403) await limiter.miss();
+      return json(JSON.parse(result.body) as Record<string, unknown>, result.status, noStore);
     }
 
     // Pässe per QR-Code oder Kurzcode übertragen (#732). Logik in `packages/online/src/pairing.ts`.
@@ -2115,6 +2281,71 @@ export class PackageShare extends DurableObject<Env> {
   }
 }
 
+/** Verzeichnis und Prüfwarteschlange der öffentlichen Bibliothek (#1144); ein einziges Objekt. */
+export class PublicLibrary extends DurableObject<Env> {
+  private async load(): Promise<PublicLibraryState> {
+    const state = (await this.ctx.storage.get<PublicLibraryState>('library')) ?? emptyPublicLibrary();
+    for (const gone of pruneUploads(state, Date.now())) await this.env.PACKAGES.delete(publicFile(gone.id));
+    return state;
+  }
+
+  private async save(state: PublicLibraryState): Promise<void> {
+    await this.ctx.storage.put('library', state);
+  }
+
+  async list(): Promise<string> {
+    return JSON.stringify(publicListing(await this.load()));
+  }
+
+  async operatorList(): Promise<string> {
+    return JSON.stringify(operatorPublicPacks(await this.load()));
+  }
+
+  async mine(owner: string): Promise<string> {
+    return JSON.stringify(ownPublicPacks(await this.load(), owner));
+  }
+
+  async isPublic(id: string): Promise<boolean> {
+    return publicListing(await this.load()).some((p) => p.id === id);
+  }
+
+  async submit(json: string, owner: string, school: string): Promise<string> {
+    const state = await this.load();
+    const result = submitPublicPack(state, JSON.parse(json) as Record<string, unknown>, { owner, school }, Date.now());
+    if ('id' in result) await this.save(state);
+    return JSON.stringify(result);
+  }
+
+  async mayUpload(id: string, owner: string): Promise<boolean> {
+    return mayUploadPublic(await this.load(), id, owner);
+  }
+
+  async uploaded(id: string, owner: string, size: number): Promise<boolean> {
+    const state = await this.load();
+    const done = markUploaded(state, id, owner, size, Date.now());
+    if (done) await this.save(state);
+    return done;
+  }
+
+  async decide(id: string, approve: boolean, reason: string): Promise<string> {
+    const state = await this.load();
+    const result = decidePublicPack(state, id, approve, reason, Date.now());
+    if ('ok' in result) {
+      await this.save(state);
+      if (!approve) await this.env.PACKAGES.delete(publicFile(id));
+    }
+    return JSON.stringify(result);
+  }
+
+  async remove(id: string, owner: string | null): Promise<string> {
+    const state = await this.load();
+    if (!isPublicPackId(id) || !removePublicPack(state, id, owner)) return JSON.stringify({ error: 'Dieses Paket gibt es nicht.' });
+    await this.save(state);
+    await this.env.PACKAGES.delete(publicFile(id));
+    return JSON.stringify({ ok: true });
+  }
+}
+
 /**
  * Eine Klasse (#150) als eigenes Durable Object (eins je Code, in der EU). Logik in `packages/online/src/classroom.ts`;
  * hier nur Speicher, Frist (ein Jahr ohne Aktivität) und die Zuordnung der Aktionen.
@@ -2170,9 +2401,11 @@ export class ClassRoom extends DurableObject<Env> {
     const now = Date.now();
     const token = body.token;
     let outcome: { error: string } | { ok: true } = { ok: true };
+    // Mitleitungen aus der Schule (#743): wer die Rolle dort verloren hat, bekommt keine Ausweise mehr.
+    const blocked = await this.blockedLeads(state);
     switch (body.action) {
       case 'view':
-        return reply(200, { view: classView(state, token) });
+        return reply(200, { view: classView(state, token, now, blocked) });
       // Klassen-Login (#733): öffentliche Gesichterliste und Anmeldekennung durch die Leitung.
       case 'loginList':
         return reply(200, classLoginList(state));
@@ -2204,6 +2437,13 @@ export class ClassRoom extends DurableObject<Env> {
       case 'card':
         outcome = putCard(state, token, body.card, now);
         break;
+      // Werkzeug-Zugänge (#1145): anlegen (nur der Prüfwert kommt an) und widerrufen.
+      case 'toolAdd':
+        outcome = addClassTool(state, token, { label: body.label, hash: body.hash }, now);
+        break;
+      case 'toolRemove':
+        outcome = removeClassTool(state, token, body.id);
+        break;
       case 'leave':
         outcome = leaveClass(state, token);
         if ('ok' in outcome && typeof token === 'string') await this.ctx.storage.delete([`progress:${token}`, `due:${token}`]);
@@ -2218,9 +2458,28 @@ export class ClassRoom extends DurableObject<Env> {
         if ('ok' in outcome && gone) await this.ctx.storage.delete([`progress:${gone}`, `due:${gone}`]);
         break;
       }
-      case 'lead':
-        outcome = setLead(state, token, body.id, body.lead === true);
+      case 'lead': {
+        // Gehört die Klasse zu einer Schule, darf nur eine Lehrkraft (Leitung, Betreiber) dieser Schule Mitleitung werden (#743).
+        let viaSchool = false;
+        const target = tokenOfMember(state, body.id);
+        if (body.lead === true && state.school && target) viaSchool = (await orgRolesOf(this.env, state.school.code, target)).some((r) => r === 'teacher' || r === 'lead' || r === 'operator');
+        outcome = setLead(state, token, body.id, body.lead === true, viaSchool);
         break;
+      }
+      // Klassenausweise der Leitungen (#743): ein verschlüsselter Block, nur Leitungen lesen und schreiben.
+      case 'passes': {
+        const denied = mayReadPasses(state, token, blocked);
+        if ('error' in denied) return reply(403, { error: denied.error });
+        const stored = (await this.ctx.storage.get<string>('passes')) ?? null;
+        return reply(200, { blob: state.passes && stored ? stored : null, v: state.passes?.v ?? 0, at: state.passes?.at ?? 0 });
+      }
+      case 'setPasses': {
+        outcome = storePasses(state, token, body.blob, body.base, blocked, now);
+        if ('error' in outcome) return reply(outcome.error === 'stale' ? 409 : 403, { error: outcome.error, view: classView(state, token, now, blocked) });
+        await this.ctx.storage.put('passes', body.blob as string);
+        await this.save(state);
+        return reply(200, { view: classView(state, token, now, blocked) });
+      }
       case 'configure':
         outcome = configureClass(state, token, { name: body.name, open: body.open, approval: body.approval, sections: body.sections, leaderboard: body.leaderboard, frames: body.frames, brezelbach: body.brezelbach, seasons: body.seasons, story: body.story, learning: body.learning, dueCards: body.dueCards, aiPerWeek: body.aiPerWeek }, now);
         // Ausgeschalteter Lernstand: alles Abgelegte wird gelöscht.
@@ -2310,9 +2569,50 @@ export class ClassRoom extends DurableObject<Env> {
       default:
         return reply(400, { error: 'action' });
     }
-    if ('error' in outcome) return reply(409, { error: outcome.error, view: classView(state, token) });
+    if ('error' in outcome) return reply(409, { error: outcome.error, view: classView(state, token, now, blocked) });
+    // Ging eine Leitung, ist der Ausweis-Block nicht mehr sicher: sofort löschen (#743).
+    if (!state.passes) await this.ctx.storage.delete('passes');
+    // Wer die Leitung abgibt oder geht, nimmt die eigenen Werkzeug-Zugänge mit (#1145).
+    pruneClassTools(state);
     await this.save(state);
-    return reply(200, { view: classView(state, token) });
+    return reply(200, { view: classView(state, token, now, blocked) });
+  }
+
+  /** Mitleitungen aus der Schule, die dort keine Lehrkraft mehr sind (#743): öffentliche Kennungen. Ohne Schule oder ohne solche Leitungen kostet es nichts. */
+  private async blockedLeads(state: ClassState): Promise<string[]> {
+    if (!state.school) return [];
+    const via = Object.entries(state.members).filter(([, m]) => m.lead && m.viaSchool);
+    const checked = await Promise.all(via.map(async ([token, m]) => ((await orgRolesOf(this.env, state.school!.code, token)).some((r) => r === 'teacher' || r === 'lead' || r === 'operator') ? null : m.id)));
+    return checked.filter((id): id is string => id !== null);
+  }
+
+  /**
+   * Ein Werkzeug-Zugang (#1145), ausgewiesen durch den Prüfwert seines Geheimnisses: `view`, `addPack`, `packWindow`.
+   * 403: Zugang unbekannt oder widerrufen.
+   */
+  async tool(hash: string, json: string): Promise<{ status: number; body: string }> {
+    const reply = (status: number, value: Record<string, unknown>) => ({ status, body: JSON.stringify(value) });
+    const state = (await this.ctx.storage.get<ClassState>('class')) ?? null;
+    const now = Date.now();
+    const tool = state && !isClassExpired(state, now) ? findClassTool(state, hash) : null;
+    if (!state || !tool) return reply(403, { error: 'Diesen Zugang gibt es nicht (mehr).' });
+    // Auch eine gesperrte Mitleitung aus der Schule (#743) darf über ihren Zugang nichts mehr.
+    if ((await this.blockedLeads(state)).includes(tool.by)) return reply(403, { error: 'Diesen Zugang gibt es nicht (mehr).' });
+    const body = JSON.parse(json) as Record<string, unknown>;
+    let extra: Record<string, unknown> = {};
+    if (body.action === 'addPack') {
+      const added = toolPutPack(state, tool, { name: body.name, key: body.key, from: body.from, until: body.until }, now);
+      if ('error' in added) return reply(409, { error: added.error });
+      extra = { id: added.id };
+    } else if (body.action === 'packWindow') {
+      const outcome = toolPackWindow(state, tool, body.id, { from: body.from, until: body.until }, now);
+      if ('error' in outcome) return reply(409, { error: outcome.error });
+    } else if (body.action !== 'view') {
+      return reply(400, { error: 'action' });
+    }
+    tool.used = now;
+    await this.save(state);
+    return reply(200, { ...classToolView(state, tool, now), ...extra });
   }
 
   /** Rollen eines Geräts in dieser Klasse im Rollenmodell der Organisationen (#232); 'null', wenn es die Klasse nicht gibt. */
@@ -2489,6 +2789,13 @@ export class OrgRoom extends DurableObject<Env> {
         break;
       case 'libraryRemove':
         outcome = removeLibraryPack(state, token, body.id);
+        break;
+      // Offene Räume des Vereins (#756)
+      case 'announceRoom':
+        outcome = announceOrgRoom(state, token, body.room, now);
+        break;
+      case 'closeRoom':
+        outcome = closeOrgRoom(state, token, body.room);
         break;
       case 'dissolve':
         if (!mayDissolveOrg(state, token)) return reply(403, { error: 'Das darf nur der Betreiber.' });

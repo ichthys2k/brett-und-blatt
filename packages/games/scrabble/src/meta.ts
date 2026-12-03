@@ -13,6 +13,8 @@ export const meta: GameInfo = {
   privateViews: true,
   ruleVersion: 3,
   hints: true,
+  // Eigener Lernstoff über die Option `lern` (#1138).
+  learn: { kinds: ['term', 'cloze', 'pair'], min: 5 },
   howToPlay: [
     'Tippe einen Stein auf deinem Bänkchen an und dann ein Feld – oder ziehe ihn hin. Ein gelegter Stein geht per Antippen zurück.',
     'Lege abwechselnd Wörter waagerecht oder senkrecht an die liegenden Steine an. Unbekannte Wörter werden den übrigen Mitspielern geheim zur Abstimmung vorgelegt.',
