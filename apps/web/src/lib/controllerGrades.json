@@ -350,6 +350,15 @@
     "textInput": false,
     "unreachable": 0
   },
+  "monastery-garden": {
+    "focusLost": 0,
+    "grade": "direct",
+    "left": 0,
+    "note": "",
+    "presses": 22,
+    "textInput": false,
+    "unreachable": 0
+  },
   "number-wall": {
     "focusLost": 0,
     "grade": "cursor",
