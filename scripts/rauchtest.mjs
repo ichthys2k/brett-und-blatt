@@ -216,7 +216,9 @@ try {
       }
       await page.keyboard.press('Escape');
     } catch (e) {
-      problems.push(`${id}: startet nicht – ${e.message.split('\n')[0]}`);
+      // Diagnose für die CI: Was steht statt der Seite da, und was ist schiefgelaufen?
+      const seen = await page.evaluate(() => `${location.hash} · ${document.body.innerText.replace(/\s+/g, ' ').slice(0, 200)}`).catch(() => '?');
+      problems.push(`${id}: startet nicht – ${e.message.split('\n')[0]} [${seen}] [Fehler: ${errors.slice(0, 3).join(' | ').slice(0, 300)}]`);
     }
     await page.close();
   }
