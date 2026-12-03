@@ -41,6 +41,17 @@
   height: 2.2rem;
 }
 
+/* Lern-Domino: Begriffe brauchen mehr Platz. */
+.dm-stone.dm-stone-learn {
+  width: 7rem;
+  height: 3.2rem;
+}
+
+.dm-hand-stone.dm-hand-stone-learn {
+  width: 7.4rem;
+  height: 3.5rem;
+}
+
 .dm-stone.dm-upright {
   width: 1.8rem;
   height: 3.6rem;
@@ -390,4 +401,9 @@
   font-size: 0.8rem;
   opacity: 0.72;
   font-style: italic;
+}
+
+.dm-learn-text {
+  letter-spacing: 0;
+  font-weight: 700;
 }
