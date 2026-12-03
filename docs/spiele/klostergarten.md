@@ -1,6 +1,6 @@
 # Klostergarten – Konzept
 
-Stand: 3.12.2026, Issue #1015. **Konzept zur Prüfung durch Cornelius; gebaut wird erst nach seiner Freigabe.**
+Stand: 3.12.2026, Issue #1015. **Konzept von Cornelius freigegeben (3.12.2026); Bau K1–K5.**
 Verwandt: [`brezelbach-hof.md`](brezelbach-hof.md) (der Hof, „Weg A“), [`brezelbach-cookie-vergleich.md`](brezelbach-cookie-vergleich.md) (Nr. 13), [`lernen-hub.md`](lernen-hub.md), [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
 
 ## 0. Entscheidungen (Cornelius, 3.12.2026)
@@ -38,15 +38,15 @@ Eine Partie hat **drei Jahreszeiten mit je 6 Zügen pro Spieler** (18 Plättchen
 1. **Ein Plättchen nehmen** aus dem Saatgutmarkt (eins der vier) **und auf ein freies Feld des eigenen Gartens legen.** Legen ist Pflicht.
 2. **Optional, einmal je Jahreszeit: Kreuzen** (Abschnitt 4).
 
-Allein (1 Platz): wie oben, dazu legt nach jedem Zug der „Klosterbruder“ (ein einfacher Automat) das am weitesten links liegende Marktplättchen ab, damit der Markt sich dreht. Ziel: eigene Bestpunktzahl, Rang (Novize, Gärtner, Meistergärtner) nach Punkten.
+Allein (1 Platz): wie oben, dazu legt nach jedem Zug (nach dem Auffüllen) der „Klosterbruder“ (ein einfacher Automat) das am weitesten links liegende Marktplättchen ab, damit der Markt sich dreht. Ziel: eigene Bestpunktzahl, Rang nach Punkten: Novize unter 50, Gärtner unter 65, Meistergärtner ab 65 (gemessen an den Bots, Abschnitt 10).
 
 **Ende einer Jahreszeit:** Ernte (Abschnitt 6). Danach geht der Markt an den nächsten Startspieler.
 
-**Ende der Partie:** nach der Herbsternte Winterwertung (Nachbarn, Aufträge, Vielfalt), Sieger mit den meisten Punkten; Gleichstand: mehr Kreuzungen, dann geteilt.
+**Ende der Partie:** nach der Herbsternte Winterwertung (Nachbarn, neue Kreuzungen, junge Bäume; Aufträge zählen schon sofort), Sieger mit den meisten Punkten; Gleichstand: mehr Kreuzungen, dann geteilt.
 
 ## 4. Kreuzen und Vererbung
 
-- **Bedingung:** Zwei **angewachsene** (Abschnitt 6) Grundpflanzen verschiedener Art liegen im eigenen Garten **waagerecht oder senkrecht nebeneinander**, und es gibt ein **freies Feld, das an beide grenzt** (also schräg dazu, z. B. bei einem Winkel aus drei Feldern). Die Kreuzung dieses Paars muss noch im Vorrat sein.
+- **Bedingung:** Ein **freies Feld** im eigenen Garten, an das (waagerecht oder senkrecht) **zwei angewachsene** (Abschnitt 6) Grundpflanzen verschiedener Art grenzen. Die Eltern liegen also schräg zueinander oder mit dem freien Feld zwischen sich (z. B. A1 und C1 um B1). Die Kreuzung dieses Paars muss noch im Vorrat sein. Grenzen mehrere Paare an, wählt man eins.
 - **Wirkung:** Die Kreuzung wird auf dieses freie Feld gelegt und ist sofort angewachsen. Die Eltern bleiben liegen (anders als im Hof, wo die Beete leer werden – im Klostergarten soll der Plan nicht zerfallen).
 - **Ergebnis vorher sichtbar:** Die Kreuzungstabelle des Hofs gilt unverändert (`crossResult`), das Spiel zeigt sie jederzeit (Knopf „Kreuzungstabelle“). Kein Zufall beim Kreuzen.
 - **Vererbung, kindgerecht:** Jede Grundpflanze hat zwei **Merkmale**, die im Steckbrief und als kleine Zeichen auf dem Plättchen stehen:
@@ -113,7 +113,7 @@ Jede Pflanze hat **Saatzeiten** und eine **Erntezeit** (vereinfacht, an Mitteleu
 - **Technik:** neues Feld im Kassenbuch des Hofs, z. B. `gardenAlbum` (Bitmaske über `PLANTS`, nur ODER, Abgleich wie `album`), dazu `noteGardenAlbum(state, deviceId, plantIds)` in `packages/hof/src/state.ts`. Die Album-Seite zeigt die Vereinigung beider Masken; Einträge aus dem Klostergarten tragen ein kleines Kloster-Siegel. Der Klostergarten selbst bekommt `GameUi`-seitig einen Abschluss-Haken über denselben Weg wie die Backzeit (`brezelbachReward.ts`), das Spielmodul bleibt frei von Pass-Wissen.
 - **Album-Seite im Spiel:** Nach der Partie zeigt die Siegerehrung „Neu im Pflanzen-Album: Honigkorn“ mit dem Hof-Bild.
 
-**Offene Entscheidung A (für Cornelius):** Zählen Album-Einträge aus dem Klostergarten für den Hof-Stempel „Volles Pflanzen-Album“ (`hof-album`, heute „Alle fünfzehn Pflanzen je geerntet“)?
+**Entscheidung A (3.12.2026: ja):** Zählen Album-Einträge aus dem Klostergarten für den Hof-Stempel „Volles Pflanzen-Album“ (`hof-album`, heute „Alle fünfzehn Pflanzen je geerntet“)?
 - **Vorschlag:** ja, mit angepasstem Text („… je geerntet oder im Klostergarten gezogen“). Der Stempel ist ein Sammelziel und gibt keinen Ertrag, die Obergrenze bleibt unberührt.
 - Alternative: nein, der Stempel bleibt dem Hof vorbehalten; das Album zeigt Klostergarten-Einträge nur als Siegel.
 
@@ -180,8 +180,9 @@ Zusammen 12 Motive. Bis die Bilder da sind, zeigt das Spiel die Hof-Bilder auf s
 
 K1–K5 baut Claude Code in einem Zug; K6 ist ein eigenes Bild-Paket.
 
-## 14. Offene Punkte für Cornelius
+## 14. Entschiedene Punkte (Cornelius, 3.12.2026)
 
-- **A:** Album-Einträge aus dem Klostergarten für den Hof-Stempel „Volles Pflanzen-Album“ – ja (Vorschlag) oder nein (Abschnitt 7).
-- **B:** Kümmerliche Pflanzen (außerhalb der Saatzeit gelegt) – wie vorgeschlagen ohne Ernte, oder strenger: außerhalb der Saatzeit gar nicht legbar?
-- **C:** Allein-Modus mit Rang nach Punkten (Vorschlag) oder zusätzlich feste Tagesaufgabe („Garten des Tages“, gleiche Mischung für alle)?
+- **A:** Album-Einträge aus dem Klostergarten **zählen** für den Hof-Stempel „Volles Pflanzen-Album“; Stempeltext „… je geerntet oder im Klostergarten gezogen“.
+- **B:** Außerhalb der Saatzeit gelegte Pflanzen sind **erlaubt, aber kümmerlich** (keine Ernte, zählen für Nachbarn und Aufträge); die Gärtnerhilfe warnt vorher.
+- **C:** Allein-Modus mit **Rang nach Punkten** (Novize, Gärtner, Meistergärtner), keine Tagesaufgabe.
+- Bau K1–K5 freigegeben (3.12.2026).
