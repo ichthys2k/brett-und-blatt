@@ -154,4 +154,11 @@ P1 und P2 sind unabhängig und sofort umsetzbar. Danach P3, dann P5. P4 erst nac
 - Geprüft: `apps/web/test/lernpaketWerkzeug.test.ts`, `apps/server/scripts/werkzeug.mjs` gegen den lokalen Server, Anlegen und Widerrufen im Browser.
 - Offen: Der Skill im Vault ist nur als Vorlage beschrieben.
 
+**Umgesetzt (3.12.2026, P8):**
+- Reine Logik in `packages/online/src/public-library.ts`; Durable Object `PublicLibrary` (Migration v15); Dateien unverschlüsselt in R2 unter `bibliothek/`, höchstens 10 MB, höchstens 300 Pakete, 10 wartende je Schule.
+- Einreichen dürfen Lehrkraft, Leitung und Betreiber einer aktiven Schule; Routen `/bibliothek` und `/betreiber/bibliothek` (`handlePublicLibrary`).
+- Oberfläche: Lernen → Bibliothek (`ConsolePublicLibrary.tsx`), Prüfwarteschlange unter `#/betreiber` (`OperatorLibrary.tsx`).
+- `isBlockedText`: Angaben mit unpassenden Wörtern werden abgelehnt; in den Karten markiert die Vorschau sie, entschieden wird von Hand.
+- Geprüft: `apps/web/test/oeffentlicheBibliothek.test.ts`, `apps/server/scripts/bibliothek.mjs` (17 Prüfungen, lokaler Server), Klickweg im Browser.
+
 **Reihenfolge:** P10 (klein) und P7 zuerst, weil sie jede Erzeugung verbessern. Danach P9 für die eigenen Klassen, zuletzt P8 (Moderation und Recht).

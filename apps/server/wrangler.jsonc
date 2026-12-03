@@ -23,7 +23,8 @@
       { "name": "ACCOUNT_LOCKS", "class_name": "AccountLockBox" },
       { "name": "PACKAGE_SHARES", "class_name": "PackageShare" },
       { "name": "PAIRINGS", "class_name": "PassPairing" },
-      { "name": "AI_BUDGET", "class_name": "AiBudget" }
+      { "name": "AI_BUDGET", "class_name": "AiBudget" },
+      { "name": "PUBLIC_LIBRARY", "class_name": "PublicLibrary" }
     ]
   },
   // Geteilte Anki-Pakete mit Medien (#101, L7): verschlüsselte Bytes, Rechtsraum EU (nachträglich nicht änderbar).
@@ -44,7 +45,9 @@
     { "tag": "v12", "new_sqlite_classes": ["PackageShare"] },
     // Pässe per QR-Code oder Kurzcode übertragen (#732): kurzlebiger Kopplungsvorgang.
     { "tag": "v13", "new_sqlite_classes": ["PassPairing"] },
-    { "tag": "v14", "new_sqlite_classes": ["AiBudget"] }
+    { "tag": "v14", "new_sqlite_classes": ["AiBudget"] },
+    // Öffentliche Lernpakete-Bibliothek (#1144): Verzeichnis und Prüfwarteschlange; die Dateien liegen in R2 unter `bibliothek/`.
+    { "tag": "v15", "new_sqlite_classes": ["PublicLibrary"] }
   ],
   "vars": {
     // Von diesen Seiten aus dürfen Räume erstellt und betreten werden – nur die echten Adressen (#322).

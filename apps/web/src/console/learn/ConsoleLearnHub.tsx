@@ -57,6 +57,7 @@ import { navigate, paths, type LearnHubPart } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { ConsoleTextExport, ConsoleTextImport } from '../packs/ConsoleAnkiText';
 import { ConsoleAiCreate } from './ConsoleAiCreate';
+import { ConsolePublicLibrary } from './ConsolePublicLibrary';
 import { LearnHubTabs } from './LearnHubTabs';
 
 /*
@@ -109,6 +110,7 @@ export function ConsoleLearnHub({ part }: { part: LearnHubPart }) {
       <KnsPage title="Lernen" subtitle="Ein Stoff, viele Spiele: Stoff wählen, Spiel antippen, Runde starten.">
         <LearnHubTabs current={part} />
         {part === 'stoffe' && <StuffPart />}
+        {part === 'bibliothek' && <ConsolePublicLibrary />}
         {part === 'erstellen' && <CreatePart />}
         {part === 'spielen' && <PlayPart />}
         {part === 'klasse' && <ClassPart />}
