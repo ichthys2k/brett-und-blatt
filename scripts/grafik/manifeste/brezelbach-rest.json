@@ -1,0 +1,263 @@
+{
+  "beschreibung": "#1137 / #959 (Charge 4 und 5), Vorhaben #820: Fest-Kulissen, Dorfschild, Sauerteig-Topf, Gebäudestufen-Abzeichen und alle noch fehlenden Entdeckungs-Medaillons (inkl. Grundausstattung II und Ehrenplatz I–III). Je Motiv eine Variante, Auswahl durch Cornelius.",
+  "stil": "Painterly storybook oil illustration of a single object in the fairy-tale animal kingdom of Brezelbach, a cosy medieval market village famous for its pretzels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+  "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, engraved writing, green on the object itself, background gradient",
+  "format": "1:1",
+  "ziel": "apps/web/src/assets/brezelbach",
+  "groesse": [
+    256,
+    256
+  ],
+  "qualitaet": 80,
+  "freistellen": true,
+  "referenzen": [
+    "apps/web/src/assets/brezelbach/brezel.webp",
+    "apps/web/src/assets/brezelbach/entdeckung-oven-1.webp"
+  ],
+  "motive": [
+    {
+      "id": "kulisse-fasching",
+      "titel": "Fest-Kulisse Fasching",
+      "format": "16:9",
+      "groesse": [
+        1280,
+        720
+      ],
+      "qualitaet": 72,
+      "freistellen": false,
+      "referenzen": [
+        "apps/web/src/assets/brezelbach/dorf-sommer.webp"
+      ],
+      "stil": "Painterly storybook oil illustration, rich warm palette in the style of the reference image, visible brushwork, soft light from the upper left. Exact same layout, horizon line, winding dirt path, stream on the right and open flat calm green meadow in the centre and lower two-thirds as the reference image, completely free of buildings, houses, fences, signs and objects so small buildings can be placed on it later. No text, no letters, no numbers, no buildings, no people, no animals, no faces, no frame.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, buildings, houses, huts, castles, windmills, bridges, fences, signs, scary masks, horror",
+      "prompt": "The countryside around Brezelbach during a cheerful child-friendly village carnival (Fasching): same winding dirt path, stream on the right, trees on the left and right edges and wide empty calm green meadow in the middle as the reference image. Cheerful colourful bunting flags, paper garlands and ribbons draped across the tree branches at the far left and right edges, tiny scattered colourful confetti petals along the roadside grass, bright late-winter morning sunlight."
+    },
+    {
+      "id": "kulisse-ostern",
+      "titel": "Fest-Kulisse Ostern",
+      "format": "16:9",
+      "groesse": [
+        1280,
+        720
+      ],
+      "qualitaet": 72,
+      "freistellen": false,
+      "referenzen": [
+        "apps/web/src/assets/brezelbach/dorf-sommer.webp"
+      ],
+      "stil": "Painterly storybook oil illustration, rich warm palette in the style of the reference image, visible brushwork, soft light from the upper left. Exact same layout, horizon line, winding dirt path, stream on the right and open flat calm green meadow in the centre and lower two-thirds as the reference image, completely free of buildings, houses, fences, signs and objects so small buildings can be placed on it later. No text, no letters, no numbers, no buildings, no people, no animals, no faces, no frame.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, buildings, houses, huts, castles, windmills, bridges, fences, signs",
+      "prompt": "The countryside around Brezelbach at Easter in early spring: same winding dirt path, stream on the right, trees on the left and right edges and wide empty calm spring meadow in the middle as the reference image. Blossoming cherry and apple trees with soft pink and white flowers at the edges, daffodils and a few colourful painted Easter eggs tucked in the flowers along the far left and right foreground edges, pastel ribbons hanging from a willow branch, gentle warm spring sunshine."
+    },
+    {
+      "id": "kulisse-mai",
+      "titel": "Fest-Kulisse Maifest",
+      "format": "16:9",
+      "groesse": [
+        1280,
+        720
+      ],
+      "qualitaet": 72,
+      "freistellen": false,
+      "referenzen": [
+        "apps/web/src/assets/brezelbach/dorf-sommer.webp"
+      ],
+      "stil": "Painterly storybook oil illustration, rich warm palette in the style of the reference image, visible brushwork, soft light from the upper left. Exact same layout, horizon line, winding dirt path, stream on the right and open flat calm green meadow in the centre and lower two-thirds as the reference image, completely free of buildings, houses, fences, signs and objects so small buildings can be placed on it later. No text, no letters, no numbers, no buildings, no people, no animals, no faces, no frame.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, buildings, houses, huts, castles, windmills, bridges, fences, signs",
+      "prompt": "The countryside around Brezelbach for the May festival (Maifest): same winding dirt path, stream on the right, trees on the left and right edges and wide empty calm lush green meadow in the middle as the reference image. Flower wreaths and colourful May ribbons hanging from the leafy trees at the left and right edges, lush wildflowers in yellow, red and blue along the foreground borders, a distant decorated maypole with colourful fluttering ribbons far away near the distant wooded hills, fresh sunny May sky."
+    },
+    {
+      "id": "kulisse-sommer",
+      "titel": "Fest-Kulisse Sommerfest",
+      "format": "16:9",
+      "groesse": [
+        1280,
+        720
+      ],
+      "qualitaet": 72,
+      "freistellen": false,
+      "referenzen": [
+        "apps/web/src/assets/brezelbach/dorf-sommer.webp"
+      ],
+      "stil": "Painterly storybook oil illustration, rich warm palette in the style of the reference image, visible brushwork, soft light from the upper left. Exact same layout, horizon line, winding dirt path, stream on the right and open flat calm green meadow in the centre and lower two-thirds as the reference image, completely free of buildings, houses, fences, signs and objects so small buildings can be placed on it later. No text, no letters, no numbers, no buildings, no people, no animals, no faces, no frame.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, buildings, houses, huts, castles, windmills, bridges, fences, signs",
+      "prompt": "The countryside around Brezelbach during the grand summer festival (Sommerfest): same winding dirt path, sparkling stream on the right, golden wheat field, trees on the left and right edges and wide empty calm green meadow in the middle as the reference image. Festive golden and crimson bunting garlands and warm glowing paper lanterns strung among the trees at the left and right edges, tall sunflowers and poppies blooming in the foreground corners, radiant golden late-afternoon summer sunlight."
+    },
+    {
+      "id": "kulisse-herbst",
+      "titel": "Fest-Kulisse Herbst",
+      "format": "16:9",
+      "groesse": [
+        1280,
+        720
+      ],
+      "qualitaet": 72,
+      "freistellen": false,
+      "referenzen": [
+        "apps/web/src/assets/brezelbach/dorf-sommer.webp"
+      ],
+      "stil": "Painterly storybook oil illustration, rich warm palette in the style of the reference image, visible brushwork, soft light from the upper left. Exact same layout, horizon line, winding dirt path, stream on the right and open flat calm meadow in the centre and lower two-thirds as the reference image, completely free of buildings, houses, fences, signs and objects so small buildings can be placed on it later. No text, no letters, no numbers, no buildings, no people, no animals, no faces, no frame.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, buildings, houses, huts, castles, windmills, bridges, fences, signs",
+      "prompt": "The countryside around Brezelbach during the autumn harvest and kite festival (Herbstwind): same winding dirt path, stream on the right, trees on the left and right edges and wide empty calm golden-green meadow in the middle as the reference image. Trees glowing in rich red, amber and gold autumn foliage, plump orange pumpkins and woven harvest baskets nestled in the foreground corners, two small colourful diamond paper kites with ribbon tails flying high in the breezy warm autumn sky."
+    },
+    {
+      "id": "kulisse-martin",
+      "titel": "Fest-Kulisse Martinstag",
+      "format": "16:9",
+      "groesse": [
+        1280,
+        720
+      ],
+      "qualitaet": 72,
+      "freistellen": false,
+      "referenzen": [
+        "apps/web/src/assets/brezelbach/dorf-sommer.webp"
+      ],
+      "stil": "Painterly storybook oil illustration, rich warm palette in the style of the reference image, visible brushwork, soft atmospheric dusk light. Exact same layout, horizon line, winding dirt path, stream on the right and open flat calm darker meadow in the centre and lower two-thirds as the reference image, completely free of buildings, houses, fences, signs and objects so small buildings can be placed on it later. No text, no letters, no numbers, no buildings, no people, no animals, no faces, no frame.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, buildings, houses, huts, castles, windmills, bridges, fences, signs",
+      "prompt": "The countryside around Brezelbach on St. Martin's evening (Martinstag): same winding dirt path, stream on the right, trees on the left and right edges and wide empty calm shadowed meadow in the middle as the reference image. Deep cosy twilight blue-violet evening sky with a crescent moon and first stars, warm glowing handmade paper lanterns in amber, red and gold hanging from the tree branches at the left and right edges and along the far roadside, soft warm golden lantern reflections shimmering on the stream."
+    },
+    {
+      "id": "dorfschild",
+      "titel": "Dorfschild (ohne Schrift)",
+      "format": "16:9",
+      "groesse": [
+        512,
+        288
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A wide horizontal carved medieval wooden village signboard plaque made of warm dark oak planks with wrought-iron corner brackets and a tiny golden pretzel ornament centred on the top edge, the broad wooden front surface completely blank and smooth for a name to be overlaid later."
+    },
+    {
+      "id": "sauerteig-topf",
+      "titel": "Sauerteig-Topf",
+      "prompt": "A plump rustic stoneware crock pot with warm brown and cream glaze, wooden lid resting slightly askew beside it, filled with creamy bubbly rising sourdough starter and a small wooden spoon."
+    },
+    {
+      "id": "stufe-bronze",
+      "titel": "Gebäudestufe Bronze",
+      "prompt": "A bold simple round bronze medal badge with a thick burnished rim and a raised embossed pretzel emblem in the centre, strong silhouette readable at tiny 48 pixel icon size."
+    },
+    {
+      "id": "stufe-silber",
+      "titel": "Gebäudestufe Silber",
+      "prompt": "A bold simple round polished silver medal badge with a scalloped star rim and a raised embossed pretzel emblem in the centre, strong silhouette readable at tiny 48 pixel icon size."
+    },
+    {
+      "id": "stufe-gold",
+      "titel": "Gebäudestufe Gold",
+      "prompt": "A bold simple round gleaming gold medal badge framed by a golden laurel wreath and a raised embossed pretzel emblem in the centre, strong silhouette readable at tiny 48 pixel icon size."
+    },
+    {
+      "id": "stufe-krone",
+      "titel": "Gebäudestufe Krone",
+      "prompt": "A bold simple gleaming golden royal crown badge set with deep red velvet lining and tiny ruby gems, strong silhouette readable at tiny 48 pixel icon size."
+    },
+    {
+      "id": "entdeckung-royal-hand",
+      "titel": "Entdeckung: Königliche Hand",
+      "prompt": "A gilded royal wooden rolling pin adorned with a tiny golden crown at its centre and a dusting of sparkling flour beside a small golden pretzel."
+    },
+    {
+      "id": "entdeckung-starter-kit",
+      "titel": "Entdeckung: Grundausstattung",
+      "prompt": "A rustic wooden dough bowl brimming with soft bread dough resting beside a wooden baker's oven peel tied with a red ribbon."
+    },
+    {
+      "id": "entdeckung-starter-kit-2",
+      "titel": "Entdeckung: Grundausstattung II",
+      "prompt": "A miniature wooden watermill wheel propped beside a woven wicker basket piled high with freshly baked golden pretzels."
+    },
+    {
+      "id": "entdeckung-apprentices",
+      "titel": "Entdeckung: Fleißige Lehrlinge",
+      "prompt": "Two crisp white pleated baker's hats and a small wooden rolling pin arranged neatly on a low wooden workshop stool."
+    },
+    {
+      "id": "entdeckung-golden-long",
+      "titel": "Entdeckung: Glühende Teller",
+      "prompt": "A round hammered copper baking tray radiating warm golden sparks and embers beneath a glowing golden pretzel."
+    },
+    {
+      "id": "entdeckung-click-master",
+      "titel": "Entdeckung: Klickmeisterin",
+      "prompt": "An ornate braided golden pretzel wreath tied with a crimson velvet prize ribbon and sparkling golden highlights."
+    },
+    {
+      "id": "entdeckung-slot-1",
+      "titel": "Entdeckung: Ehrenplatz I",
+      "prompt": "A plump deep crimson velvet cushion with golden corner tassels bearing one gleaming golden star emblem on top."
+    },
+    {
+      "id": "entdeckung-slot-2",
+      "titel": "Entdeckung: Ehrenplatz II",
+      "prompt": "A plump deep crimson velvet cushion with golden corner tassels bearing two gleaming golden star emblems side by side on top."
+    },
+    {
+      "id": "entdeckung-slot-3",
+      "titel": "Entdeckung: Ehrenplatz III",
+      "prompt": "A grand deep crimson velvet cushion with golden corner tassels bearing three gleaming golden star emblems arranged in a triangle on top."
+    },
+    {
+      "id": "entdeckung-meister-bakery",
+      "titel": "Entdeckung: Meisterbrief der Backstube",
+      "prompt": "A rolled parchment guild diploma tied with a red silk ribbon, sealed with a crimson wax seal and a tiny golden pretzel medallion, completely blank without writing."
+    },
+    {
+      "id": "entdeckung-long-guild-day",
+      "titel": "Entdeckung: Langer Zunfttag",
+      "prompt": "An ornate medieval wooden and brass hourglass filled with glowing golden sand."
+    },
+    {
+      "id": "entdeckung-guild-league",
+      "titel": "Entdeckung: Zunftbund",
+      "prompt": "Three small colourful medieval heraldic guild pennants in red, blue and gold tied together in a neat bundle with a golden cord."
+    },
+    {
+      "id": "entdeckung-guild-day-plus",
+      "titel": "Entdeckung: Zunftmeisterin",
+      "prompt": "A gleaming brass medieval guild handbell with a turned wooden handle and a crimson velvet bow tied around the neck."
+    },
+    {
+      "id": "entdeckung-long-fest",
+      "titel": "Entdeckung: Großes Brezelfest",
+      "prompt": "A festive wooden archway garland wrapped in colourful bunting flags and golden ribbons with a large golden pretzel hanging from the top."
+    },
+    {
+      "id": "entdeckung-guild-cap",
+      "titel": "Entdeckung: Zunftkasse",
+      "prompt": "A sturdy small wooden guild strongbox bound with iron straps, lid cracked open to reveal gleaming golden coins inside."
+    },
+    {
+      "id": "entdeckung-meister-guilds",
+      "titel": "Entdeckung: Meisterbrief der Zünfte",
+      "prompt": "A rolled parchment guild diploma tied with a royal blue silk ribbon, sealed with a golden wax seal beside a tiny folded heraldic pennant, completely blank without writing."
+    },
+    {
+      "id": "entdeckung-scriptorium-plus",
+      "titel": "Entdeckung: Fleißige Schreibstube",
+      "prompt": "A brass inkwell with a tall golden feather quill resting beside a thick leather-bound monastery ledger open to blank parchment pages."
+    },
+    {
+      "id": "entdeckung-sourdough-jar",
+      "titel": "Entdeckung: Größerer Steinguttopf",
+      "prompt": "A large belly-shaped grey-and-blue salt-glazed stoneware fermentation crock with two side handles and frothy pale sourdough rising at the rim."
+    },
+    {
+      "id": "entdeckung-warm-ovens",
+      "titel": "Entdeckung: Warme Öfen",
+      "prompt": "A cosy miniature domed brick baking oven with warm glowing orange embers shining brightly inside the arched opening."
+    },
+    {
+      "id": "entdeckung-night-watch",
+      "titel": "Entdeckung: Nachtwächter",
+      "prompt": "A wrought-iron medieval night watchman's lantern glowing with warm golden candlelight beside a small curved brass watchman's horn."
+    },
+    {
+      "id": "entdeckung-meister-village",
+      "titel": "Entdeckung: Meisterbrief des Dorfs",
+      "prompt": "A rolled parchment village charter tied with a golden silk ribbon and sealed with a large golden wax seal and a tiny blank heraldic crest, completely blank without writing."
+    }
+  ]
+}

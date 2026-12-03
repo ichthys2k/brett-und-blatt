@@ -1,0 +1,50 @@
+{
+  "beschreibung": "Drachentürme (#786, Vorhaben #306): gemalte Ebenen für das 8×8-Spielfeld und die Türme (Konzept-Manifest, noch nicht erzeugt). Die 8 Feld- und Kappenfarben bleiben über CSS-Einfärbung klar unterscheidbar.",
+  "stil": "Painterly storybook oil illustration of a single medieval board-game piece or stone ornament, fairy-tale kingdom mood: warm golden light from the upper left, rich carved textures, visible brushwork, simple bold silhouette readable at small board-cell size, centred and fully inside the image with margin, on a plain flat pure green background (#00B140) so that it can be cut out, no cast shadow. No text, no letters, no numbers.",
+  "ohne": "text, letters, numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, background scene, cast shadow, green on the object itself, background gradient",
+  "format": "1:1",
+  "ziel": "packages/games/dragon-towers/src/ui/bilder",
+  "groesse": [
+    192,
+    192
+  ],
+  "qualitaet": 80,
+  "freistellen": true,
+  "referenzen": [
+    "packages/games/color-sorter/src/ui/items/dream-crestBook.webp"
+  ],
+  "motive": [
+    {
+      "id": "kachel-relief",
+      "titel": "Feld-Textur (neutrales Steinrelief zum Einfärben)",
+      "freistellen": false,
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 72,
+      "stil": "Seamless tileable texture, painted in a soft painterly oil style, viewed exactly from straight above, perfectly flat and evenly lit with no light source, no shadows, no vignette, no perspective. Very low contrast neutral pale warm grey stone tile with subtle engraved dragon-scale filigree, designed to be tinted in eight bright game colours via CSS multiply. No objects, no text, no letters, no numbers.",
+      "ohne": "text, letters, numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, objects, strong highlights, shadows, vignette, perspective, bright colours, visible seams",
+      "prompt": "A calm neutral pale grey-beige carved medieval stone floor tile with faint circular dragon-scale ornaments, even low-contrast painterly brushwork."
+    },
+    {
+      "id": "turm-schwarz",
+      "titel": "Schwarzer Drachenturm",
+      "prompt": "A single octagonal medieval castle tower game piece carved from dark charcoal obsidian stone with subtle silver trim and tiny crenellations around a flat top, viewed from slightly above."
+    },
+    {
+      "id": "turm-gold",
+      "titel": "Goldener Drachenturm",
+      "prompt": "A single octagonal medieval castle tower game piece crafted from warm burnished gold and brass with subtle ivory trim and tiny crenellations around a flat top, viewed from slightly above."
+    },
+    {
+      "id": "ecke-drache",
+      "titel": "Eck-Ornament für den Brettrahmen",
+      "groesse": [
+        160,
+        160
+      ],
+      "prompt": "A small ornate medieval wrought-iron and brass corner bracket shaped like a curled golden dragon wing for the corner of a wooden board frame, viewed straight from above."
+    }
+  ]
+}
