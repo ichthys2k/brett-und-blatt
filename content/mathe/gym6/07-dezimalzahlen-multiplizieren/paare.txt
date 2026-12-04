@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym6-07-paare","name":"Mathe Klasse 6 – Dezimalzahlen multiplizieren und dividieren (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1318) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-07:p-mal-tausend	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	3,7 · 1000	3700	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:p-durch-hundert	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	45,2 : 100	0,452	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:p-zehn-tel-quadrat	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	0,1 · 0,1	0,01	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:p-hundertstel-mal	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	0,4 · 0,05	0,02	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:p-mal-nullsechs	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	1,5 · 0,4	0,6	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:p-durch-hundertstel	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	7,2 : 0,08	90	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:p-ganz-durch-viertel	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	5 : 0,25	20	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:p-null-komma-achtundvierzig	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	0,48 : 6	0,08	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:p-durch-tausend	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	3,2 : 1000	0,0032	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:p-negativ-mal	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	(−0,5) · 0,6	−0,3	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:p-negativ-durch	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	(−2,4) : (−0,8)	3	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:p-periodisch	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	2 : 0,3	\(6{,}\overline{6}\)	fach::mathe klasse::6 niveau::e

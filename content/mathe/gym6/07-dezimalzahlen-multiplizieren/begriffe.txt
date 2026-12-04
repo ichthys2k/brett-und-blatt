@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym6-07-begriffe","name":"Mathe Klasse 6 – Dezimalzahlen multiplizieren und dividieren (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1318) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-07:b-kommaverschiebung	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	Kommaverschiebung	Bewegen des Kommas nach links oder rechts beim Rechnen mit Zehnerpotenzen oder bei der Division.	Komma<br>links<br>rechts<br>Stelle<br>verschieben	z. B. 7,2 : 0,08 wird zu 720 : 8			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:b-zehnerpotenz	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	Zehnerpotenz	Zahl wie 10, 100 oder 1000, mit der Stellenwerte verzehnfacht oder gezehntelt werden.	zehn<br>hundert<br>tausend<br>Stufenzahl<br>hoch	10¹, 10², 10³ …		Zehnerstufenzahl	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:b-nachkommastellen	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	Nachkommastellen	Die Ziffern einer Dezimalzahl rechts vom Komma, deren Anzahl beim Multiplizieren addiert wird.	Komma<br>rechts<br>Ziffern<br>Zehntel<br>zählen	bei 0,25 · 0,3 sind es insgesamt drei			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:b-produkt	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	Produkt	Ergebnis einer Multiplikationsaufgabe.	mal<br>Faktor<br>Ergebnis<br>Multiplikation<br>rechnen	bei 0,3 · 0,2 ist das 0,06			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:b-quotient	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	Quotient	Ergebnis einer Divisionsaufgabe.	geteilt<br>Dividend<br>Divisor<br>Division<br>Ergebnis	bei 7,2 : 0,08 ist das 90			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:b-dividend	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	Dividend	Die erste Zahl vor dem Geteiltzeichen, bei der das Komma genauso weit rückt wie beim Divisor.	geteilt<br>erste<br>Divisor<br>Quotient<br>vorne	in 7,2 : 0,08 ist das die 7,2			fach::mathe klasse::6 niveau::e
