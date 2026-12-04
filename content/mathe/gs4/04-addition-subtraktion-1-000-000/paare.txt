@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs4-04-paare","name":"Mathe Klasse 4 – Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich) (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1248) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-04:p-plus-1	Brett & Blatt::Mathe::Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich)	45 600 + 24 400	70 000	fach::mathe klasse::4
+bub:mathe:gs4-04:p-plus-2	Brett & Blatt::Mathe::Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich)	250 000 + 380 000	630 000	fach::mathe klasse::4
+bub:mathe:gs4-04:p-minus-1	Brett & Blatt::Mathe::Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich)	100 000 − 24 500	75 500	fach::mathe klasse::4
+bub:mathe:gs4-04:p-minus-2	Brett & Blatt::Mathe::Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich)	50 000 − 12 345	37 655	fach::mathe klasse::4
+bub:mathe:gs4-04:p-komma-1	Brett & Blatt::Mathe::Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich)	12,80 € + 5,45 €	18,25 €	fach::mathe klasse::4
+bub:mathe:gs4-04:p-komma-2	Brett & Blatt::Mathe::Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich)	20,00 € − 6,35 €	13,65 €	fach::mathe klasse::4
+bub:mathe:gs4-04:p-komma-3	Brett & Blatt::Mathe::Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich)	4,60 m + 2,75 m	7,35 m	fach::mathe klasse::4
+bub:mathe:gs4-04:p-drei-summanden	Brett & Blatt::Mathe::Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich)	12 000 + 18 000 + 25 000	55 000	fach::mathe klasse::4
+bub:mathe:gs4-04:p-zwei-subtrahenden	Brett & Blatt::Mathe::Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich)	90 000 − 25 000 − 15 000	50 000	fach::mathe klasse::4
+bub:mathe:gs4-04:p-begriff-summe	Brett & Blatt::Mathe::Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich)	Ergebnis der Addition	Summe	fach::mathe klasse::4
+bub:mathe:gs4-04:p-begriff-differenz	Brett & Blatt::Mathe::Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich)	Ergebnis der Subtraktion	Differenz	fach::mathe klasse::4
+bub:mathe:gs4-04:p-probe-aufgabe	Brett & Blatt::Mathe::Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich)	Probe zu 60 000 − 18 000 = 42 000	42 000 + 18 000 = 60 000	fach::mathe klasse::4

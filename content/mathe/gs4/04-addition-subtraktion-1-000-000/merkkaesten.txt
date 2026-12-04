@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs4-04-merkkaesten","name":"Mathe Klasse 4 – Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich) (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1248) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-04:mk-schriftlich-addition	Brett & Blatt::Mathe::Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich)	Bei der schriftlichen {{c1::Addition}} schreibt man die Zahlen {{c2::stellengerecht}} untereinander (Einer unter Einer) und addiert von {{c3::rechts nach links}}.	Schriftliche Addition	34 520 + 8 795 = 43 315			fach::mathe klasse::4
+bub:mathe:gs4-04:mk-schriftlich-subtraktion	Brett & Blatt::Mathe::Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich)	Bei der schriftlichen {{c1::Subtraktion}} rechnet man von rechts nach links – entweder durch {{c2::Entbündeln}} (Ausleihen) oder durch {{c3::Erweitern}} (Auffüllen).	Schriftliche Subtraktion	52 340 − 18 725 = 33 615			fach::mathe klasse::4
+bub:mathe:gs4-04:mk-nullen-minuend	Brett & Blatt::Mathe::Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich)	Stehen in der oberen Zahl mehrere {{c1::Nullen}} hintereinander, bündelt man Schritt für Schritt um: Aus 100 000 werden {{c2::9 ZT, 9 T, 9 H, 9 Z und 10 E}}.	Nullen beim Subtrahieren	100 000 − 37 468 = 62 532			fach::mathe klasse::4
+bub:mathe:gs4-04:mk-probe-ueberschlag	Brett & Blatt::Mathe::Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich)	Ein {{c1::Überschlag}} vor dem Rechnen zeigt die Größenordnung. Die {{c2::Probe}} zur Subtraktion rechnet man mit der {{c3::Addition}}.	Überschlag und Probe	82 400 − 39 100 = 43 300; Probe: 43 300 + 39 100 = 82 400			fach::mathe klasse::4
+bub:mathe:gs4-04:mk-komma-schriftlich	Brett & Blatt::Mathe::Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich)	Beim schriftlichen Rechnen mit {{c1::Kommazahlen}} schreibt man immer {{c2::Komma unter Komma}} und füllt fehlende Stellen mit {{c3::Nullen}} auf.	Größen schriftlich rechnen	14,50 € + 3,75 € = 18,25 €			fach::mathe klasse::4
