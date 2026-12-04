@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs3-09-merkkaesten","name":"Mathe Klasse 3 – Geld und Längen: Kommaschreibweise, km–m–cm–mm (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (4.12.2026, #1239) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-09:mk-geld-komma	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	Ein Euro hat {{c1::100}} Cent. Das Komma trennt {{c2::Euro}} und {{c3::Cent}}. Hinter dem Komma stehen immer {{c4::zwei}} Ziffern.	Geld mit Komma	3,45 € = 3 € 45 ct = 345 ct. Und 3,05 € = 3 € 5 ct, aber 3,50 € = 3 € 50 ct.			fach::mathe klasse::3
+bub:mathe:gs3-09:mk-laengen-umrechnen	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	Bei Längen gelten die Umrechnungszahlen: 1 km = {{c1::1000}} m, 1 m = {{c2::100}} cm und 1 cm = {{c3::10}} mm.	Längeneinheiten umrechnen	2 km = 2000 m, 3 m = 300 cm, 4 cm = 40 mm.			fach::mathe klasse::3
+bub:mathe:gs3-09:mk-laengen-komma	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	Das Komma trennt die größere von der kleineren Längeneinheit. Bei Metern und Zentimetern braucht man {{c1::zwei}} Stellen nach dem Komma, bei Kilometern und Metern {{c2::drei}} Stellen.	Längen mit Komma	1,05 m = 1 m 5 cm = 105 cm; 1,50 m = 1 m 50 cm = 150 cm; 2,350 km = 2350 m.			fach::mathe klasse::3
+bub:mathe:gs3-09:mk-stuetzpunkte	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	Zum Schätzen helfen feste Vergleiche: 1 mm ist etwa die Dicke einer {{c1::Münze}}, 1 cm etwa ein {{c2::Finger}}, 1 m ein großer {{c3::Schritt}} und 1 km geht man in etwa {{c4::15 Minuten}}.	Stützpunkte für Längen	Eine Zimmertür ist etwa 2 m hoch, ein Bleistift etwa 18 cm lang.			fach::mathe klasse::3

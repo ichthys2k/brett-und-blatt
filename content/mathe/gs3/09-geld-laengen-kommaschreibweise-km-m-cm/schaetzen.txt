@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"gs3-09-schaetzen","name":"Mathe Klasse 3 – Geld und Längen: Kommaschreibweise, km–m–cm–mm (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (4.12.2026, #1239) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-09:s-tuer	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	Wie hoch ist eine normale Zimmertür ungefähr?	2	m	1	4	Eine gewöhnliche Zimmertür ist ungefähr 2 m (200 cm) hoch.		fach::mathe klasse::3
+bub:mathe:gs3-09:s-fussballfeld	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	Wie lang ist ein großes Fußballfeld ungefähr?	105	m	40	200	Ein großes Fußballfeld misst meistens rund 100 bis 110 m.		fach::mathe klasse::3
+bub:mathe:gs3-09:s-schritt	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	Wie lang ist ein großer Schritt eines Kindes in Klasse 3 ungefähr?	60	cm	20	120	Ein Schritt ist je nach Größe etwa 50 bis 70 cm lang.		fach::mathe klasse::3
+bub:mathe:gs3-09:s-schulheft	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	Wie lang ist die längere Kante eines großen DIN-A4-Schulhefts ungefähr?	30	cm	10	60	Ein DIN-A4-Heft ist genau 29,7 cm hoch, also rund 30 cm.		fach::mathe klasse::3
+bub:mathe:gs3-09:s-muenze	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	Wie dick ist eine 1-Euro-Münze ungefähr?	2.3	mm	1	10	Eine 1-Euro-Münze ist etwas mehr als 2 mm dick.		fach::mathe klasse::3
+bub:mathe:gs3-09:s-wanderung	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	Wie viele Kilometer geht man bei einer ruhigen Wanderung in einer Stunde ungefähr?	4	km	1	10	In 15 Minuten schafft man etwa 1 km, in einer Stunde also rund 4 km.		fach::mathe klasse::3
