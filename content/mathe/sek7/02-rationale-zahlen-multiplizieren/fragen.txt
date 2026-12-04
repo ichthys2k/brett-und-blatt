@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quizfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Richtig	Falsch 1	Falsch 2	Falsch 3	Erklärung	Quelle	Bild	Stufe	Schwierigkeit	Kategorie	Tags
+#guid column:1
+#deck column:2
+#tags column:14
+#bub paket:{"id":"sek7-02-fragen","name":"Mathe Klasse 7 – Rationale Zahlen multiplizieren und dividieren, Terme mit rationalen Zahlen (Quizfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1286) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-02:f-mal-ungleich	Brett & Blatt::Mathe::Rationale Zahlen multiplizieren und dividieren	Was ergibt (−6) · 7?	−42	42	−13	−36	Plus mal Minus ergibt Minus: 6 · 7 = 42, also −42.			1		Multiplikation	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-02:f-div-gleich	Brett & Blatt::Mathe::Rationale Zahlen multiplizieren und dividieren	Was ergibt (−48) : (−6)?	8	−8	−42	6	Minus geteilt durch Minus ergibt Plus: 48 : 6 = 8.			1		Division	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-02:f-potenz-ungerade	Brett & Blatt::Mathe::Rationale Zahlen multiplizieren und dividieren	Was ergibt (−2)³?	−8	8	−6	6	(−2) · (−2) · (−2) = 4 · (−2) = −8.			2		Potenzen	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-02:f-klammer-unterschied	Brett & Blatt::Mathe::Rationale Zahlen multiplizieren und dividieren	Was unterscheidet −3² von (−3)²?	−9 und 9	beides ist 9	beides ist −9	−6 und 6	Bei −3² wird nur 3 quadriert (−9); bei (−3)² gehört das Minus zur Basis (9).			3		Potenzen	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-02:f-drei-faktoren	Brett & Blatt::Mathe::Rationale Zahlen multiplizieren und dividieren	Welches Vorzeichen hat das Produkt (−2) · (−5) · (−3)?	Minus	Plus	Keines	Null	Drei negative Faktoren: (−2) · (−5) = +10, mal (−3) gibt −30.			2		Vorzeichen	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-02:f-punkt-strich	Brett & Blatt::Mathe::Rationale Zahlen multiplizieren und dividieren	Was ergibt 3 · (−4) + 5 · (−2)?	−22	−2	22	−16	Erst malnehmen: −12 + (−10) = −22.			3		Terme	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-02:f-wann-positiv	Brett & Blatt::Mathe::Rationale Zahlen multiplizieren und dividieren	Wann ist das Produkt von drei negativen Faktoren positiv?	Nie	Immer	Wenn alle gleich sind	Wenn einer −1 ist	Eine ungerade Anzahl negativer Faktoren ergibt immer ein negatives Produkt (ungleich 0).			3		Regeln	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-02:f-gemischt	Brett & Blatt::Mathe::Rationale Zahlen multiplizieren und dividieren	Was ergibt \(\frac{1}{2} \cdot (-0{,}8)\)?	−0,4	0,4	−1,6	−0,04	0,5 · (−0,8) = −0,4.			4		Terme	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-02:f-luecke-faktor	Brett & Blatt::Mathe::Rationale Zahlen multiplizieren und dividieren	Welche Zahl fehlt in (−7) · □ = 35?	−5	5	−28	42	Das Produkt ist positiv, also muss auch der zweite Faktor negativ sein: −5.			2		Umkehrung	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-02:f-neg-ergebnis	Brett & Blatt::Mathe::Rationale Zahlen multiplizieren und dividieren	Welcher Term ergibt eine negative Zahl?	\(-4^2\)	\((-4)^2\)	\((-2)^4\)	\((-3) \cdot (-5)\)	Bei \(-4^2 = -16\) steht das Minus außerhalb der Potenz.			4		Potenzen	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-02:f-durch-minus-eins	Brett & Blatt::Mathe::Rationale Zahlen multiplizieren und dividieren	Was geschieht mit einer Zahl, wenn man sie durch −1 teilt?	Das Vorzeichen kehrt um	Sie bleibt unverändert	Sie wird immer negativ	Sie wird zu null	Teilen durch −1 liefert immer die Gegenzahl, außer bei 0.			3		Regeln	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-02:f-bruch-division	Brett & Blatt::Mathe::Rationale Zahlen multiplizieren und dividieren	Wie rechnet man \(-\frac{2}{3} : \left(-\frac{4}{5}\right)\) richtig?	\(\frac{2}{3} \cdot \frac{5}{4}\)	\(-\frac{2}{3} \cdot \frac{4}{5}\)	\(\frac{3}{2} \cdot \frac{4}{5}\)	\(-\frac{3}{2} \cdot \frac{5}{4}\)	Minus durch Minus wird Plus, und man multipliziert mit dem Kehrwert \(\frac{5}{4}\).			4		Brüche	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-02:f-distributiv	Brett & Blatt::Mathe::Rationale Zahlen multiplizieren und dividieren	Welche Umformung von −2 · (3 − 5) ist richtig?	−6 + 10	−6 − 10	−6 − 5	6 + 10	−2 · 3 = −6 und −2 · (−5) = +10; zusammen 4.			5		Rechengesetze	fach::mathe klasse::7 niveau::m

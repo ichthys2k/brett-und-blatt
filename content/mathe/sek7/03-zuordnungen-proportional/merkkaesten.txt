@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek7-03-merkkaesten","name":"Mathe Klasse 7 – Zuordnungen: proportional und antiproportional, Dreisatz (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1287) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-03:mk-prop-kennzeichen	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Bei einer proportionalen Zuordnung sind alle Quotienten y : x {{c1::gleich}} (Quotientengleichheit). Ihr Graph ist eine {{c2::Ursprungsgerade}}, ihre Gleichung lautet {{c3::y = k · x}}.	Eigenschaften proportionaler Zuordnungen	3 kg ↦ 7,50 € und 6 kg ↦ 15,00 € (k = 2,5)			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-03:mk-anti-kennzeichen	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Bei einer antiproportionalen Zuordnung sind alle {{c1::Produkte x · y}} gleich (Produktgleichheit). Ihr Graph ist eine fallende Kurve, die {{c2::Hyperbel}}, ihre Gleichung lautet {{c3::y = k : x}}.	Eigenschaften antiproportionaler Zuordnungen	4 Arbeiter brauchen 6 h, 8 Arbeiter 3 h (4 · 6 = 8 · 3 = 24)			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-03:mk-dreisatz-beide	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Beim Dreisatz schließt man erst auf {{c1::eine Einheit}}: Bei proportionalen Zuordnungen teilt man {{c2::beide Seiten}} durch dieselbe Zahl; bei antiproportionalen {{c3::multipliziert}} man auf der einen Seite, wenn man auf der anderen teilt.	Dreisatz proportional vs. antiproportional	4 Maschinen: 12 h → 1 Maschine: 48 h → 6 Maschinen: 8 h			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-03:mk-nicht-prop	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Nicht jedes „je mehr, desto mehr“ ist proportional: Kommt eine {{c1::Grundgebühr}} dazu, wächst das Ergebnis zwar gleichmäßig, aber {{c2::nicht im selben Verhältnis}} und der Graph startet nicht im {{c3::Ursprung}}.	Lineare vs. proportionale Zuordnung	Taxi: 4 € Grundpreis + 2 € pro km ist nicht proportional			fach::mathe klasse::7 niveau::g niveau::m

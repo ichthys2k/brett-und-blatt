@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek7-01-begriffe","name":"Mathe Klasse 7 – Rationale Zahlen addieren und subtrahieren (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1285) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-01:b-rationale-zahl	Brett & Blatt::Mathe::Rationale Zahlen addieren und subtrahieren	rationale Zahl	Jede Zahl, die sich als Bruch aus zwei ganzen Zahlen darstellen lässt, positiv oder negativ.	Bruch<br>positiv<br>negativ<br>Dezimalzahl	umfasst ganze Zahlen, Brüche und endliche Dezimalzahlen			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-01:b-vorzeichen	Brett & Blatt::Mathe::Rationale Zahlen addieren und subtrahieren	Vorzeichen	Plus oder Minus direkt vor einer Zahl, das ihre Lage zur Null angibt.	Plus<br>Minus<br>Rechenzeichen<br>negativ	zeigt, ob eine Zahl im Plus oder im Minus liegt			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-01:b-rechenzeichen	Brett & Blatt::Mathe::Rationale Zahlen addieren und subtrahieren	Rechenzeichen	Symbol zwischen zwei Zahlen, das angibt, ob addiert oder subtrahiert wird.	Vorzeichen<br>plus<br>minus<br>Operation	verbindet zwei Zahlen zur Rechnung			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-01:b-zahlengerade	Brett & Blatt::Mathe::Rationale Zahlen addieren und subtrahieren	Zahlengerade	Gerade Linie mit Null in der Mitte, auf der alle positiven und negativen Zahlen geordnet sind.	Strahl<br>Null<br>links<br>rechts<br>ordnen	geht im Gegensatz zum Strahl in beide Richtungen unendlich weiter			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-01:b-pfeilmodell	Brett & Blatt::Mathe::Rationale Zahlen addieren und subtrahieren	Pfeilmodell	Veranschaulichung des Rechnens durch Pfeile nach rechts für Plus und nach links für Minus.	Pfeil<br>links<br>rechts<br>Zahlengerade<br>zeichnen	Pfeile werden aneinandergehängt			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-01:b-klammeraufloesung	Brett & Blatt::Mathe::Rationale Zahlen addieren und subtrahieren	vereinfachte Schreibweise	Schreibweise ohne überflüssige Klammern, bei der Vor- und Rechenzeichen zusammengefasst werden.	Klammer<br>Vorzeichen<br>Rechenzeichen<br>weglassen	aus −(−3) wird +3			fach::mathe klasse::7 niveau::m

@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek7-01-merkkaesten","name":"Mathe Klasse 7 – Rationale Zahlen addieren und subtrahieren (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1285) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-01:mk-gleiche-vorzeichen	Brett & Blatt::Mathe::Rationale Zahlen addieren und subtrahieren	Zwei rationale Zahlen mit {{c1::gleichem Vorzeichen}} addiert man, indem man ihre {{c2::Beträge}} addiert und das gemeinsame Vorzeichen beibehält.	Addieren bei gleichem Vorzeichen	(−4,5) + (−2,5) = −7			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-01:mk-verschiedene-vorzeichen	Brett & Blatt::Mathe::Rationale Zahlen addieren und subtrahieren	Bei {{c1::verschiedenen Vorzeichen}} zieht man den {{c2::kleineren Betrag}} vom größeren ab. Das Ergebnis erhält das Vorzeichen der Zahl mit dem {{c3::größeren Betrag}}.	Addieren bei verschiedenen Vorzeichen	−9 + 4 = −5 und −3 + 8 = 5			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-01:mk-subtrahieren-gegenzahl	Brett & Blatt::Mathe::Rationale Zahlen addieren und subtrahieren	Eine rationale Zahl subtrahieren heißt, ihre {{c1::Gegenzahl}} zu {{c2::addieren}}. Aus Minus vor einem Minus wird {{c3::Plus}}.	Subtrahieren als Addition der Gegenzahl	5 − (−3) = 5 + 3 = 8			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-01:mk-vereinfachte-schreibweise	Brett & Blatt::Mathe::Rationale Zahlen addieren und subtrahieren	Bei der {{c1::vereinfachten Schreibweise}} ersetzt man gleiche Zeichen durch Plus und ungleiche durch Minus: aus +(−a) wird {{c2::−a}}, aus −(−a) wird {{c3::+a}}.	Klammern und Vorzeichen zusammenfassen	−2 + (−5) − (−3) = −2 − 5 + 3 = −4			fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-01:mk-brueche-vorzeichen	Brett & Blatt::Mathe::Rationale Zahlen addieren und subtrahieren	Negative Brüche bringt man zuerst auf den {{c1::Hauptnenner}}. Dann rechnet man mit den {{c2::Zählern}} nach den Vorzeichenregeln und behält den gemeinsamen Nenner bei.	Negative Brüche addieren und subtrahieren	\(−\frac{3}{4} + \frac{5}{6} = −\frac{9}{12} + \frac{10}{12} = \frac{1}{12}\)			fach::mathe klasse::7 niveau::m
