@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs2-05-paare","name":"Mathe Klasse 2 – Subtraktion mit Zehnerübergang bis 100, Ergänzen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1220) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-05:p-43-minus-7	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang bis 100, Ergänzen	43 − 7	36	fach::mathe klasse::2
+bub:mathe:gs2-05:p-72-minus-8	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang bis 100, Ergänzen	72 − 8	64	fach::mathe klasse::2
+bub:mathe:gs2-05:p-73-minus-28	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang bis 100, Ergänzen	73 − 28	45	fach::mathe klasse::2
+bub:mathe:gs2-05:p-64-minus-19	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang bis 100, Ergänzen	64 − 19	45	fach::mathe klasse::2
+bub:mathe:gs2-05:p-81-minus-36	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang bis 100, Ergänzen	81 − 36	45	fach::mathe klasse::2
+bub:mathe:gs2-05:p-90-minus-34	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang bis 100, Ergänzen	90 − 34	56	fach::mathe klasse::2
+bub:mathe:gs2-05:p-52-minus-27	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang bis 100, Ergänzen	52 − 27	25	fach::mathe klasse::2
+bub:mathe:gs2-05:p-hilf-65-19	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang bis 100, Ergänzen	65 − 19	65 − 20 + 1	fach::mathe klasse::2
+bub:mathe:gs2-05:p-hilf-84-28	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang bis 100, Ergänzen	84 − 28	84 − 30 + 2	fach::mathe klasse::2
+bub:mathe:gs2-05:p-probe-71-25	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang bis 100, Ergänzen	Probe zu 71 − 25 = 46	46 + 25 = 71	fach::mathe klasse::2
+bub:mathe:gs2-05:p-ergaenzen-38-72	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang bis 100, Ergänzen	38 + _ = 72	34	fach::mathe klasse::2
+bub:mathe:gs2-05:p-93-minus-47	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang bis 100, Ergänzen	93 − 47	46	fach::mathe klasse::2
