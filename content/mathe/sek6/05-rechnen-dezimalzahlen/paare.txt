@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek6-05-paare","name":"Mathe Klasse 6 – Rechnen mit Dezimalzahlen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1277) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-05:p-plus-1	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	3,6 + 1,45	5,05	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-05:p-minus-1	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	10 − 2,75	7,25	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-05:p-stufenzahl-1	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	0,48 · 100	48	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-05:p-stufenzahl-2	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	6,5 : 10	0,65	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-05:p-mal-1	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	0,4 · 0,4	0,16	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-05:p-mal-2	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	1,5 · 0,2	0,3	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-05:p-mal-3	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	2,5 · 4	10	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-05:p-mal-4	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	0,25 · 4	1	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-05:p-durch-1	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	3,6 : 4	0,9	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-05:p-durch-2	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	0,56 : 7	0,08	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-05:p-durch-dez-1	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	4,5 : 0,15	30	fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-05:p-durch-dez-2	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	3,6 : 0,6	6	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-05:p-durch-dez-3	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	0,12 : 0,04	3	fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-05:p-stufenzahl-3	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	0,07 · 1000	70	fach::mathe klasse::6 niveau::g niveau::m
