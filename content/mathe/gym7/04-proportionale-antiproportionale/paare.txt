@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym7-04-paare","name":"Mathe Klasse 7 – Zuordnungen und Dreisatz (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1329) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-04:p-gleichung-prop	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	proportional	\(y = k \cdot x\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-04:p-gleichung-anti	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	antiproportional	\(y = \frac{k}{x}\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-04:p-graph-prop	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Graph von \(y = 2x\)	Ursprungsgerade	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-04:p-graph-anti	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Graph von \(y = \frac{12}{x}\)	Hyperbel	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-04:p-quotient	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Quotientengleichheit	\(\frac{y}{x} = k\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-04:p-produkt	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Produktgleichheit	\(x \cdot y = k\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-04:p-rezept	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	4 Personen: 200 g Mehl	6 Personen: 300 g Mehl	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-04:p-geschwindigkeit	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	60 km/h: 2 Stunden	120 km/h: 1 Stunde	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-04:p-nicht-prop	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Taxi mit 4 € Grundgebühr	weder proportional noch antiproportional	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-04:p-faktor-wert	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	\((5|12{,}5)\) proportional	\(k = 2{,}5\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-04:p-konstante-wert	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	\((4|9)\) antiproportional	\(k = 36\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-04:p-arbeitsaufwand	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	3 Arbeiter: 8 Tage	6 Arbeiter: 4 Tage	fach::mathe klasse::7 niveau::e

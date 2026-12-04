@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym7-03-begriffe","name":"Mathe Klasse 7 – Terme umformen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1328) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-03:b-kommutativgesetz	Brett & Blatt::Mathe::Terme umformen	Kommutativgesetz	Rechengesetz, nach dem Summanden oder Faktoren vertauscht werden dürfen.	Vertauschungsgesetz<br>tauschen<br>Reihenfolge<br>Summe<br>Produkt	a + b = b + a		Vertauschungsgesetz	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-03:b-assoziativgesetz	Brett & Blatt::Mathe::Terme umformen	Assoziativgesetz	Rechengesetz, nach dem man Klammern in reinen Summen oder Produkten beliebig setzen darf.	Verbindungsgesetz<br>Klammern<br>zusammenfassen<br>Reihenfolge<br>Summe	(a + b) + c = a + (b + c)		Verbindungsgesetz	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-03:b-ausmultiplizieren	Brett & Blatt::Mathe::Terme umformen	Ausmultiplizieren	Eine Klammer mit einem Faktor davor auflösen, indem man jedes Glied malnimmt.	Klammer<br>auflösen<br>Distributivgesetz<br>malnehmen<br>Faktor	Verwandelt ein Produkt in eine Summe			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-03:b-ausklammern	Brett & Blatt::Mathe::Terme umformen	Ausklammern	Einen gemeinsamen Faktor aus allen Gliedern einer Summe vor eine Klammer ziehen.	Faktor<br>gemeinsam<br>Distributivgesetz<br>Klammer<br>herausziehen	Umkehrung zum Ausmultiplizieren		Faktorisieren	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-03:b-gleichartige-glieder	Brett & Blatt::Mathe::Terme umformen	gleichartige Glieder	Summanden eines Terms, die genau dieselben Variablen mit denselben Potenzen besitzen.	Variable<br>Potenz<br>zusammenfassen<br>gleich<br>Summand	dürfen addiert werden			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-03:b-plusklammer	Brett & Blatt::Mathe::Terme umformen	Plusklammer	Klammer mit einem Pluszeichen davor, die man ohne Änderung der Vorzeichen weglassen darf.	Plus<br>Klammer<br>Vorzeichen<br>weglassen<br>Minusklammer	Gegenteil zur Minusklammer			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-03:b-termumformung	Brett & Blatt::Mathe::Terme umformen	Termumformung	Schrittweises Vereinfachen oder Umschreiben eines Terms in einen gleichwertigen Term mithilfe der Rechengesetze.	umformen<br>äquivalent<br>vereinfachen<br>gleichwertig<br>Regeln	erhält den Termwert für alle Einsetzungen			fach::mathe klasse::7 niveau::e

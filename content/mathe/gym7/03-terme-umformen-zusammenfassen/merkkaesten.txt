@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym7-03-merkkaesten","name":"Mathe Klasse 7 – Terme umformen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1328) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-03:mk-zusammenfassen	Brett & Blatt::Mathe::Terme umformen	In einer Summe darf man nur {{c1::gleichartige Glieder}} zusammenfassen, also Terme mit exakt denselben {{c2::Variablen und Potenzen}}.	Gleichartige Glieder zusammenfassen	\(4x + 7 − 2x + 3y − 9 = 2x + 3y − 2\)			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-03:mk-produkte-terme	Brett & Blatt::Mathe::Terme umformen	Bei Produkten darf man Faktoren mit dem {{c1::Kommutativgesetz}} vertauschen und mit dem {{c2::Assoziativgesetz}} neu klammern. Gleiche Variablen ergeben {{c3::Potenzen}}.	Produkte vereinfachen	\(3a \cdot 4b = 12ab\); \(5x \cdot 2x = 10x^2\)			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-03:mk-ausmultiplizieren	Brett & Blatt::Mathe::Terme umformen	Beim {{c1::Ausmultiplizieren}} wird ein Faktor vor einer Klammer mit {{c2::jedem Glied}} in der Klammer multipliziert. Bei einer {{c3::Minusklammer}} drehen sich alle Vorzeichen in der Klammer um.	Ausmultiplizieren und Klammern auflösen	\(−3(2a − 5) = −6a + 15\); \(7 − (a − b) = 7 − a + b\)			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-03:mk-ausklammern	Brett & Blatt::Mathe::Terme umformen	Beim {{c1::Ausklammern}} sucht man den größten gemeinsamen {{c2::Faktor}} aller Summanden und zieht ihn vor die Klammer. Bleibt ein Summand ganz darin auf, steht dort eine {{c3::1}}.	Ausklammern (Faktorisieren)	\(12ab − 18a = 6a(2b − 3)\); \(6a + 3 = 3(2a + 1)\)			fach::mathe klasse::7 niveau::e

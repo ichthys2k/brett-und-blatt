@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym7-04-merkkaesten","name":"Mathe Klasse 7 – Zuordnungen und Dreisatz (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1329) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-04:mk-gleichung-proportional	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Eine proportionale Zuordnung hat die Gleichung {{c1::\(y = k \cdot x\)}}. Der konstante Faktor \(k = \frac{y}{x}\) heißt {{c2::Proportionalitätsfaktor}}. Der Graph ist eine {{c3::Ursprungsgerade}}.	Gleichung und Graph proportionaler Zuordnungen	\(y = 2{,}5x\): für \(x = 4\) ist \(y = 10\) und \(\frac{10}{4} = 2{,}5\).			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-04:mk-gleichung-anti	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Eine antiproportionale Zuordnung hat die Gleichung {{c1::\(y = k : x\)}} (oder \(\frac{k}{x}\)). Das Produkt \(x \cdot y = k\) ist für alle Wertepaare {{c2::gleich}}. Der Graph heißt {{c3::Hyperbel}}.	Gleichung und Graph antiproportionaler Zuordnungen	\(y = \frac{24}{x}\): die Punkte \((2|12)\), \((4|6)\) und \((8|3)\) liegen auf einer Hyperbel.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-04:mk-abgrenzung-linear	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Eine Zuordnung mit fester {{c1::Grundgebühr}} wächst zwar gleichmäßig („je mehr, desto mehr“), geht aber nicht durch den {{c2::Ursprung (0|0)}} und ist deshalb {{c3::nicht proportional}}.	Abgrenzung: Grundgebühr	Taxi: \(4 + 2x\) (bei 0 km schon 4 €, Quotient nicht konstant).			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-04:mk-sachrechnen	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Bei {{c1::Mischungen}} und Rezepten bleibt das Verhältnis gleich (proportional). Bei konstanter {{c2::Strecke oder Arbeitsmenge}} gilt: doppelte Geschwindigkeit oder doppelte Pumpenzahl bedeutet {{c3::halbe Zeit}}.	Sachzusammenhänge richtig einordnen	Strecke 120 km: 60 km/h → 2 h; 120 km/h → 1 h			fach::mathe klasse::7 niveau::e

@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym7-04-begriffe","name":"Mathe Klasse 7 – Zuordnungen und Dreisatz (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1329) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-04:b-proportionalitaetsfaktor	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Proportionalitätsfaktor	Fester Quotient k = y : x, mit dem man in der Gleichung y = k · x aus x direkt y berechnet.	Faktor<br>Quotient<br>proportional<br>konstant<br>Gleichung	der Wert k in y = k · x			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-04:b-quotientengleichheit	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Quotientengleichheit	Eigenschaft proportionaler Zuordnungen, dass y : x für alle Wertepaare gleich bleibt.	Quotient<br>teilen<br>proportional<br>gleich<br>Faktor	Prüfregel an Tabellen proportionaler Zuordnungen			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-04:b-produktgleichheit	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Produktgleichheit	Eigenschaft antiproportionaler Zuordnungen, dass x · y für alle Wertepaare gleich bleibt.	Produkt<br>mal<br>antiproportional<br>gleich<br>konstant	Prüfregel an Tabellen antiproportionaler Zuordnungen			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-04:b-ursprungsgerade	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Ursprungsgerade	Gerade im Koordinatensystem, die genau durch den Punkt (0|0) verläuft.	Gerade<br>Ursprung<br>Nullpunkt<br>Graph<br>proportional	Graph einer proportionalen Zuordnung		Ursprungshalbgerade	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-04:b-hyperbel	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Hyperbel	Gekrümmter Graph einer antiproportionalen Zuordnung, der sich den Achsen nähert.	Graph<br>Kurve<br>antiproportional<br>Achsen<br>gekrümmt	Name der Kurve zu y = k : x			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-04:b-zuordnungsvorschrift	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Zuordnungsvorschrift	Mathematische Regel oder Gleichung, die jedem Ausgangswert x eindeutig einen Wert y zuordnet.	Gleichung<br>Regel<br>Formel<br>Vorschrift<br>x und y	z. B. y = 3x oder y = 12 : x			fach::mathe klasse::7 niveau::e

@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym7-02-begriffe","name":"Mathe Klasse 7 – Terme mit Variablen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1327) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-02:b-variable	Brett & Blatt::Mathe::Terme mit Variablen	Variable	Buchstabe als Platzhalter oder Unbestimmte für veränderliche Zahlen in einem Term.	Buchstabe<br>Platzhalter<br>Unbekannte<br>x<br>Zahl	oft mit x, y oder n bezeichnet		Platzhalter<br>Unbestimmte	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-02:b-term	Brett & Blatt::Mathe::Terme mit Variablen	Term	Sinnvoller Rechenausdruck aus Zahlen, Variablen, Klammern und Rechenzeichen ohne Gleichheitszeichen.	Ausdruck<br>Variable<br>Gleichheitszeichen<br>Rechnung<br>Formel	z. B. 3x − 5			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-02:b-termwert	Brett & Blatt::Mathe::Terme mit Variablen	Termwert	Das Zahlenergebnis, das entsteht, wenn man alle Variablen eines Terms durch Zahlen ersetzt.	Ergebnis<br>einsetzen<br>Variable<br>Wert<br>berechnen	entsteht beim Einsetzen einer Zahl			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-02:b-wertetabelle	Brett & Blatt::Mathe::Terme mit Variablen	Wertetabelle	Übersicht in Tabellenform, die verschiedenen Belegungen einer Variablen den zugehörigen Termwert zuordnet.	Tabelle<br>einsetzen<br>Zeile<br>Termwert<br>zuordnen	hat meist eine Zeile für x und eine für den Term			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-02:b-aequivalent	Brett & Blatt::Mathe::Terme mit Variablen	äquivalent	Eigenschaft zweier Terme, die für alle möglichen Einsetzungen denselben Wert liefern.	gleichwertig<br>Term<br>Wert<br>einsetzen<br>identisch	Fremdwort für gleichwertig		gleichwertig	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-02:b-koeffizient	Brett & Blatt::Mathe::Terme mit Variablen	Koeffizient	Die feste Zahl, die als Faktor vor einer Variablen steht.	Faktor<br>Vorzahl<br>Variable<br>mal<br>Zahl	in 5x ist 5 gemeint		Vorzahl	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-02:b-zahlenfolge	Brett & Blatt::Mathe::Terme mit Variablen	Zahlenfolge	Geordnete Reihung von Zahlen, deren Glieder nach einer Vorschrift mit der Platznummer n entstehen.	Muster<br>n<br>Glied<br>Reihe<br>Vorschrift	z. B. 2, 4, 6, 8, …			fach::mathe klasse::7 niveau::e

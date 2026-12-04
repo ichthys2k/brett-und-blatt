@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym7-01-paare","name":"Mathe Klasse 7 – Zahlterme mit rationalen Zahlen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1326) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-01:p-klammer-quadrat	Brett & Blatt::Mathe::Zahlterme mit rationalen Zahlen	\((−2)^2\)	4	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-01:p-minus-quadrat	Brett & Blatt::Mathe::Zahlterme mit rationalen Zahlen	\(−2^2\)	−4	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-01:p-klammer-kubik	Brett & Blatt::Mathe::Zahlterme mit rationalen Zahlen	\((−3)^3\)	−27	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-01:p-gemischt-halb	Brett & Blatt::Mathe::Zahlterme mit rationalen Zahlen	\(−\frac{1}{2} + 0{,}75\)	0,25	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-01:p-minusklammer	Brett & Blatt::Mathe::Zahlterme mit rationalen Zahlen	\(1 − (3 − 5)\)	3	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-01:p-dezimal-quadrat	Brett & Blatt::Mathe::Zahlterme mit rationalen Zahlen	\((−0{,}5)^2\)	0,25	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-01:p-drittel-halb	Brett & Blatt::Mathe::Zahlterme mit rationalen Zahlen	\(\frac{1}{3} + 0{,}5\)	\(\frac{5}{6}\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-01:p-doppelklammer	Brett & Blatt::Mathe::Zahlterme mit rationalen Zahlen	\([4 − (−2)] \cdot (−3)\)	−18	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-01:p-eins-ungerade	Brett & Blatt::Mathe::Zahlterme mit rationalen Zahlen	\((−1)^5\)	−1	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-01:p-eins-gerade	Brett & Blatt::Mathe::Zahlterme mit rationalen Zahlen	\((−1)^6\)	1	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-01:p-gemischt-div	Brett & Blatt::Mathe::Zahlterme mit rationalen Zahlen	\(1{,}5 : (−\frac{3}{4})\)	−2	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-01:p-punkt-vor-strich	Brett & Blatt::Mathe::Zahlterme mit rationalen Zahlen	\(2 − 3 \cdot (−4)\)	14	fach::mathe klasse::7 niveau::e
