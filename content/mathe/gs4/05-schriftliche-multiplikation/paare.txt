@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs4-05-paare","name":"Mathe Klasse 4 – Schriftliche Multiplikation (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (4.12.2026, #1249) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-05:p-200-mal-30	Brett & Blatt::Mathe::Schriftliche Multiplikation	200 · 30	6 000	fach::mathe klasse::4
+bub:mathe:gs4-05:p-40-mal-500	Brett & Blatt::Mathe::Schriftliche Multiplikation	40 · 500	20 000	fach::mathe klasse::4
+bub:mathe:gs4-05:p-125-mal-8	Brett & Blatt::Mathe::Schriftliche Multiplikation	125 · 8	1 000	fach::mathe klasse::4
+bub:mathe:gs4-05:p-250-mal-8	Brett & Blatt::Mathe::Schriftliche Multiplikation	250 · 8	2 000	fach::mathe klasse::4
+bub:mathe:gs4-05:p-312-mal-3	Brett & Blatt::Mathe::Schriftliche Multiplikation	312 · 3	936	fach::mathe klasse::4
+bub:mathe:gs4-05:p-105-mal-6	Brett & Blatt::Mathe::Schriftliche Multiplikation	105 · 6	630	fach::mathe klasse::4
+bub:mathe:gs4-05:p-240-mal-5	Brett & Blatt::Mathe::Schriftliche Multiplikation	240 · 5	1 200	fach::mathe klasse::4
+bub:mathe:gs4-05:p-23-mal-11	Brett & Blatt::Mathe::Schriftliche Multiplikation	23 · 11	253	fach::mathe klasse::4
+bub:mathe:gs4-05:p-350-ct-mal-4	Brett & Blatt::Mathe::Schriftliche Multiplikation	3,50 € · 4	14,00 €	fach::mathe klasse::4
+bub:mathe:gs4-05:p-125-ct-mal-8	Brett & Blatt::Mathe::Schriftliche Multiplikation	1,25 € · 8	10,00 €	fach::mathe klasse::4
+bub:mathe:gs4-05:p-begriff-faktor	Brett & Blatt::Mathe::Schriftliche Multiplikation	Zahlen links und rechts vom Malpunkt	Faktoren	fach::mathe klasse::4
+bub:mathe:gs4-05:p-begriff-produkt	Brett & Blatt::Mathe::Schriftliche Multiplikation	Ergebnis einer Multiplikation	Produkt	fach::mathe klasse::4

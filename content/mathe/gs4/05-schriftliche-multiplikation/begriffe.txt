@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs4-05-begriffe","name":"Mathe Klasse 4 – Schriftliche Multiplikation (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (4.12.2026, #1249) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-05:b-multiplikation	Brett & Blatt::Mathe::Schriftliche Multiplikation	Multiplikation	Rechenart des Malnehmens; das Rechenzeichen ist der Malpunkt (·).	malnehmen<br>Produkt<br>Faktor<br>Punkt<br>Rechnung	das Gegenteil ist die Division			fach::mathe klasse::4
+bub:mathe:gs4-05:b-faktor	Brett & Blatt::Mathe::Schriftliche Multiplikation	Faktor	Eine der Zahlen, die bei einer Malaufgabe miteinander malgenommen werden.	malnehmen<br>Multiplikation<br>Produkt<br>Zahl<br>Ergebnis	in 4 · 7 = 28 sind das die 4 und die 7			fach::mathe klasse::4
+bub:mathe:gs4-05:b-produkt	Brett & Blatt::Mathe::Schriftliche Multiplikation	Produkt	Das Ergebnis einer Malaufgabe oder der gesamte Malausdruck.	Ergebnis<br>Faktor<br>Multiplikation<br>malnehmen<br>Malpunkt	bei 6 · 5 = 30 ist das die 30			fach::mathe klasse::4
+bub:mathe:gs4-05:b-teilprodukt	Brett & Blatt::Mathe::Schriftliche Multiplikation	Teilprodukt	Einzelnes Zwischenergebnis bei der schriftlichen Multiplikation, bevor man addiert.	Zwischenergebnis<br>Zeile<br>addieren<br>Multiplikation<br>Stelle	bei zweistelligem Faktor gibt es zwei davon			fach::mathe klasse::4
+bub:mathe:gs4-05:b-uebertrag	Brett & Blatt::Mathe::Schriftliche Multiplikation	Übertrag	Die gemerkte Zehnerzahl aus einer Stelle, die nach dem Malnehmen zur nächsten Stelle addiert wird.	merken<br>Zehner<br>Stelle<br>addieren<br>nächste	wird klein notiert oder im Kopf gemerkt			fach::mathe klasse::4
+bub:mathe:gs4-05:b-malkreuz	Brett & Blatt::Mathe::Schriftliche Multiplikation	Malkreuz	Rechentabelle in Kreuzform, die Faktoren in Zehner und Einer zerlegt und Teilprodukte zeigt.	Tabelle<br>zerlegen<br>Teilprodukt<br>Zehner<br>Einer	macht das schriftliche Malnehmen anschaulich			fach::mathe klasse::4
+bub:mathe:gs4-05:b-ueberschlag	Brett & Blatt::Mathe::Schriftliche Multiplikation	Überschlag	Schnelle Schätzrechnung mit gerundeten Zahlen vor oder nach der genauen Rechnung.	runden<br>ungefähr<br>schätzen<br>genau<br>Kontrolle	deckt grobe Stellenwertfehler sofort auf			fach::mathe klasse::4

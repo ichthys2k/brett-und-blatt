@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs4-05-merkkaesten","name":"Mathe Klasse 4 – Schriftliche Multiplikation (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (4.12.2026, #1249) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-05:mk-einstellig	Brett & Blatt::Mathe::Schriftliche Multiplikation	Bei der {{c1::schriftlichen Multiplikation}} rechnet man Stelle für Stelle von {{c2::rechts nach links}}. Zehner aus einem Teilschritt merkt man als {{c3::Übertrag}} und addiert sie erst nach dem nächsten Malnehmen.	Einstelliger Faktor	347 · 4 = 1388			fach::mathe klasse::4
+bub:mathe:gs4-05:mk-zweistellig	Brett & Blatt::Mathe::Schriftliche Multiplikation	Bei einem {{c1::zweistelligen}} zweiten Faktor rechnet man zwei {{c2::Teilprodukte}} getrennt. Das Teilprodukt des Zehners wird um {{c3::eine Stelle nach links}} eingerückt (hinten steht eine 0).	Zweistelliger Faktor	234 · 25 = 4680 + 1170 = 5850			fach::mathe klasse::4
+bub:mathe:gs4-05:mk-malkreuz	Brett & Blatt::Mathe::Schriftliche Multiplikation	Das {{c1::Malkreuz}} zerlegt beide Faktoren in Zehner und Einer und erklärt, warum beim Multiplizieren zweistelliger Zahlen {{c2::vier Teilprodukte}} zusammenkommen.	Verbindung zum Malkreuz	23 · 14 = 20·10 + 20·4 + 3·10 + 3·4 = 322			fach::mathe klasse::4
+bub:mathe:gs4-05:mk-ueberschlag	Brett & Blatt::Mathe::Schriftliche Multiplikation	Ein {{c1::Überschlag}} mit gerundeten Faktoren zeigt vorab, wie viele {{c2::Stellen}} das Ergebnis ungefähr hat, und schützt vor Fehlern beim Einrücken.	Überschlag zur Kontrolle	392 · 19 ≈ 400 · 20 = 8000			fach::mathe klasse::4
+bub:mathe:gs4-05:mk-geld-komma	Brett & Blatt::Mathe::Schriftliche Multiplikation	Beim Multiplizieren einer {{c1::Kommazahl}} (Geldbetrag) rechnet man wie mit ganzen Cent-Zahlen und setzt das {{c2::Komma}} im Ergebnis wieder vor die {{c3::zwei Centstellen}}.	Schriftlich mit Geld rechnen	4,25 € · 6 = 25,50 €			fach::mathe klasse::4
