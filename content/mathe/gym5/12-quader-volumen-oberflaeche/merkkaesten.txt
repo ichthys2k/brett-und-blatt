@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym5-12-merkkaesten","name":"Mathe Klasse 5 – Quader – Volumen und Oberfläche (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1309) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-12:mk-einheitswuerfel	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	Das {{c1::Volumen}} (der Rauminhalt) eines Quaders zählt die Anzahl hineinpassender {{c2::Einheitswürfel}}: In die Bodenschicht passen a · b Würfel, bei c Schichten ergibt das {{c3::V = a · b · c}} (Würfel: V = a³).	Volumenformel begründen	Quader 4 cm × 3 cm × 2 cm: 4 · 3 = 12 Würfel je Schicht, 2 Schichten = 24 cm³			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:mk-einheiten-hohlmasse	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	Bei Volumeneinheiten beträgt die Umrechnungszahl {{c1::1 000}}: 1 m³ = 1 000 dm³, 1 dm³ = 1 000 cm³, 1 cm³ = 1 000 mm³. Für Flüssigkeiten gilt: 1 l = {{c2::1 dm³}} = 1 000 ml, 1 ml = {{c3::1 cm³}} und 1 hl = 100 l.	Raum- und Hohlmaße	2,5 m³ = 2 500 l; 1,2 hl = 120 l			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:mk-oberflaeche-quader	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	Der {{c1::Oberflächeninhalt O}} eines Quaders ist die Gesamtfläche seines Netzes aus sechs Rechtecken: O = {{c2::2 · (a · b + a · c + b · c)}}. Beim Würfel sind alle sechs Flächen gleich große Quadrate: O = {{c3::6 · a²}}.	Oberflächeninhalt berechnen	Würfel mit a = 5 cm: O = 6 · 25 cm² = 150 cm²			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:mk-zusammengesetzt-koerper	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	Bei zusammengesetzten Quaderkörpern {{c1::addiert}} oder subtrahiert man die Teilvolumina. Für die Oberfläche werden die verdeckten {{c2::Klebeflächen}} zweimal abgezogen (einmal bei jedem Teilkörper): O = O₁ + O₂ {{c3::− 2 · A_Klebe}}.	Zusammengesetzte Quaderkörper	Zwei 1-cm-Würfel aneinander: V = 2 cm³, O = 6 + 6 − 2 = 10 cm²			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:mk-einheiten-skalierung	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	Vor dem Berechnen von Volumen oder Oberfläche müssen alle Kantenlängen in {{c1::dieselbe Einheit}} umgewandelt werden. Verdoppelt man alle drei Kanten eines Quaders, wird die Oberfläche {{c2::4-mal}} und das Volumen {{c3::8-mal}} so groß.	Einheiten angleichen und Skalierung	2 dm × 5 cm × 4 cm = 20 cm · 5 cm · 4 cm = 400 cm³			fach::mathe klasse::5 niveau::e
