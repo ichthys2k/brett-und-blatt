@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek5-06-merkkaesten","name":"Mathe Klasse 5 – Teiler, Vielfache, Teilbarkeitsregeln, Primzahlen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1264) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-06:mk-teiler-vielfache	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Eine Zahl a ist {{c1::Teiler}} von b, wenn b : a ohne Rest aufgeht. Alle Teiler bilden die endliche {{c2::Teilermenge}}. Die {{c3::Vielfachen}} einer Zahl entstehen durch Malnehmen mit 1, 2, 3 … und sind unendlich viele.	Teiler und Vielfache	T(12) = {1; 2; 3; 4; 6; 12}; V(4) = {4; 8; 12; 16; …}			fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-06:mk-endstellenregeln	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Bei den Endstellenregeln zählt die letzte Ziffer: Eine Zahl ist durch {{c1::2}} teilbar, wenn sie auf 0, 2, 4, 6 oder 8 endet; durch {{c2::5}}, wenn sie auf 0 oder 5 endet; durch {{c3::10}}, wenn sie auf 0 endet.	Endstellenregeln (2, 5, 10)	3 480 ist durch 2, 5 und 10 teilbar; 735 nur durch 5.			fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-06:mk-quersummenregeln	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Die {{c1::Quersumme}} ist die Summe aller Ziffern einer Zahl. Eine Zahl ist durch {{c2::3}} teilbar, wenn ihre Quersumme durch 3 teilbar ist; durch {{c3::9}}, wenn ihre Quersumme durch 9 teilbar ist.	Quersummenregeln (3 und 9)	Bei 7 452 ist die Quersumme 7 + 4 + 5 + 2 = 18: durch 3 und durch 9 teilbar.			fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-06:mk-primzahlen	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Eine {{c1::Primzahl}} hat genau {{c2::zwei}} verschiedene Teiler: 1 und sich selbst. Die Zahl {{c3::1}} ist keine Primzahl; die kleinste und einzige gerade Primzahl ist 2.	Primzahlen	2, 3, 5, 7, 11, 13, 17, 19, 23, 29 …			fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-06:mk-pfz-ggt-kgv	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Jede natürliche Zahl größer 1 lässt sich eindeutig als Produkt aus Primzahlen schreiben ({{c1::Primfaktorzerlegung}}). Der {{c2::ggT}} hilft beim Kürzen von Brüchen, das {{c3::kgV}} beim Finden des Hauptnenners.	Primfaktorzerlegung, ggT und kgV	84 = 2 · 2 · 3 · 7; ggT(12; 18) = 6; kgV(4; 6) = 12			fach::mathe klasse::5 klasse::6 niveau::m

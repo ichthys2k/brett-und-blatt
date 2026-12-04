@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek5-06-paare","name":"Mathe Klasse 5 – Teiler, Vielfache, Teilbarkeitsregeln, Primzahlen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1264) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-06:p-regel-2	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Teilbar durch 2	Endziffer 0, 2, 4, 6 oder 8	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-06:p-regel-3	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Teilbar durch 3	Quersumme durch 3 teilbar	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-06:p-regel-5	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Teilbar durch 5	Endziffer 0 oder 5	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-06:p-regel-9	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Teilbar durch 9	Quersumme durch 9 teilbar	fach::mathe klasse::5 klasse::6 niveau::m
+bub:mathe:sek5-06:p-regel-10	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Teilbar durch 10	Endziffer 0	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-06:p-menge-12	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	T(12)	{1; 2; 3; 4; 6; 12}	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-06:p-menge-18	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	T(18)	{1; 2; 3; 6; 9; 18}	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-06:p-menge-25	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	T(25)	{1; 5; 25}	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-06:p-pfz-60	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	2 · 2 · 3 · 5	60	fach::mathe klasse::5 klasse::6 niveau::m
+bub:mathe:sek5-06:p-pfz-75	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	3 · 5 · 5	75	fach::mathe klasse::5 klasse::6 niveau::m
+bub:mathe:sek5-06:p-pfz-84	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	2 · 2 · 3 · 7	84	fach::mathe klasse::5 klasse::6 niveau::m
+bub:mathe:sek5-06:p-pfz-90	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	2 · 3 · 3 · 5	90	fach::mathe klasse::5 klasse::6 niveau::m
+bub:mathe:sek5-06:p-prim-gerade	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Einzige gerade Primzahl	2	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-06:p-keine-prim-91	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	7 · 13	91 (keine Primzahl)	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
