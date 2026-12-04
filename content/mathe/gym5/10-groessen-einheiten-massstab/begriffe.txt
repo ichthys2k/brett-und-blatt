@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym5-10-begriffe","name":"Mathe Klasse 5 – Größen, Einheiten und Maßstab (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1307) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-10:b-groesse	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	Größe	Messbarer Wert, der immer aus einer Maßzahl und einer Einheit besteht.	Maßzahl<br>Einheit<br>messen<br>Zahl<br>Kilogramm	z. B. 2,5 m oder 300 g<br>Länge, Masse, Zeit und Geld gehören dazu			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:b-masszahl	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	Maßzahl	Der Zahlenwert vor der Einheit bei einer Größenangabe.	Einheit<br>Größe<br>Zahl<br>messen<br>vorne	bei 45 km ist es die 45<br>gibt an, wie oft die Einheit hineinpasst			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:b-einheit	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	Einheit	Festgelegte Vergleichsgröße hinter der Maßzahl, etwa Meter, Gramm oder Sekunde.	Maßzahl<br>Meter<br>Gramm<br>Sekunde<br>Größe	steht hinter der Zahl<br>legt fest, womit gemessen wird		Maßeinheit	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:b-zeitpunkt	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	Zeitpunkt	Bestimmter Augenblick auf der Uhr oder im Kalender.	Uhrzeit<br>Zeitspanne<br>Dauer<br>Abfahrt<br>Kalender	z. B. 08:15 Uhr<br>beantwortet die Frage „Wann?“			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:b-zeitspanne	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	Zeitspanne	Länge der Zeit zwischen einem Anfangs- und einem Endzeitpunkt.	Dauer<br>Zeitpunkt<br>Minuten<br>Stunden<br>Unterschied	z. B. 1 h 25 min<br>beantwortet die Frage „Wie lange?“		Zeitdauer	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:b-massstab	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	Maßstab	Verhältnis zwischen der Länge auf einer Karte oder Zeichnung und der wirklichen Länge.	Karte<br>Plan<br>Verhältnis<br>Wirklichkeit<br>Zeichnung	z. B. 1 : 25 000 oder 10 : 1<br>sagt, wie stark verkleinert oder vergrößert wird			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:b-stuetzpunktwissen	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	Stützpunktwissen	Bekannte Alltagsgrößen im Kopf, mit denen man andere Größen gut abschätzen kann.	schätzen<br>Alltag<br>Tür<br>Schokolade<br>Vergleich	Tür ≈ 2 m, Tafel Schokolade = 100 g<br>hilft beim Prüfen von Ergebnissen			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:b-kommaschreibweise	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	Kommaschreibweise	Schreibweise einer gemischten Größe mithilfe eines Dezimalkommas in einer einzigen Einheit.	Komma<br>Dezimalzahl<br>gemischt<br>Einheit<br>Schreibweise	3 m 5 cm schreibt man als 3,05 m<br>spart zwei verschiedene Einheiten			fach::mathe klasse::5 niveau::e

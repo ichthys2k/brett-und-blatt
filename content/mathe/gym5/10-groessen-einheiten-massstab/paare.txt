@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym5-10-paare","name":"Mathe Klasse 5 – Größen, Einheiten und Maßstab (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1307) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-10:p-milli	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	Vorsilbe milli (m)	Tausendstel (\(\frac{1}{1000}\))	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:p-centi	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	Vorsilbe centi (c)	Hundertstel (\(\frac{1}{100}\))	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:p-dezi	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	Vorsilbe dezi (d)	Zehntel (\(\frac{1}{10}\))	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:p-kilo	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	Vorsilbe kilo (k)	Tausend (1 000)	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:p-mega	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	Vorsilbe Mega (M)	Million (1 000 000)	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:p-stuetz-tuer	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	Höhe einer Zimmertür	etwa 2 m	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:p-stuetz-schoko	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	Tafel Schokolade	100 g	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:p-stuetz-wasser	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	1 Liter Wasser	1 kg	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:p-bruch-km	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	\(\frac{3}{5}\) km	600 m	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:p-bruch-stunde	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	\(\frac{2}{3}\) h	40 min	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:p-bruch-tonne	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	\(\frac{1}{4}\) t	250 kg	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:p-komma-null	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	3,08 m	308 cm	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:p-tonnen-null	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	4 t 50 kg	4 050 kg	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:p-massstab-karte	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	4 cm bei 1 : 25 000	1 km	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:p-massstab-gross	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	2 cm bei 5 : 1	10 cm Zeichnung	fach::mathe klasse::5 niveau::e

@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"gym5-10-schaetzen","name":"Mathe Klasse 5 – Größen, Einheiten und Maßstab (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1307) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-10:s-klassenzimmer-hoehe	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	Wie hoch ist ein übliches Klassenzimmer in Metern ungefähr?	3.2	m	2	6	Die Deckenhöhe in Schulen liegt meist bei rund 3 m bis 3,5 m.		fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:s-elefant-masse	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	Wie viele Tonnen wiegt ein ausgewachsener Afrikanischer Elefant ungefähr?	5.5	t	2	10	Ein ausgewachsener Elefant wiegt meist 4 bis 6 Tonnen.		fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:s-dina4-breite	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	Wie viele Millimeter breit ist ein hochkant liegendes DIN-A4-Blatt?	210	mm	100	400	Ein DIN-A4-Blatt misst genau 210 mm × 297 mm.		fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:s-apfel-masse	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	Wie viele Gramm wiegt ein mittelgroßer Apfel ungefähr?	150	g	50	400	Ein üblicher Apfel wiegt etwa 130 bis 180 Gramm.		fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:s-hochhaus-hoehe	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	Wie hoch ist ein zehngeschossiges Wohnhaus ungefähr (in Metern)?	30	m	15	60	Ein Stockwerk ist etwa 3 m hoch; bei 10 Stockwerken sind das rund 30 m.		fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:s-stuttgart-karlsruhe	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	Wie viele Kilometer beträgt die Luftlinie zwischen Stuttgart und Karlsruhe ungefähr?	65	km	20	150	Die Luftlinie zwischen beiden Städten in Baden-Württemberg liegt bei rund 65 km.		fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:s-karte-5km	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	Wie viele Zentimeter lang ist eine 5 km lange Strecke auf einer Karte im Maßstab 1 : 100 000?	5	cm	1	20	5 km = 500 000 cm; geteilt durch 100 000 ergibt genau 5 cm.		fach::mathe klasse::5 niveau::e
