@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs4-06-merkkaesten","name":"Mathe Klasse 4 – Schriftliche Division (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (4.12.2026, #1250) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-06:mk-ablauf	Brett & Blatt::Mathe::Schriftliche Division	Bei der {{c1::schriftlichen Division}} rechnet man von {{c2::links nach rechts}}. An jeder Stelle wiederholen sich vier Schritte: {{c3::teilen, malnehmen, abziehen, nächste Ziffer herunterholen}}.	Ablauf der schriftlichen Division	936 : 4 = 234			fach::mathe klasse::4
+bub:mathe:gs4-06:mk-null-ergebnis	Brett & Blatt::Mathe::Schriftliche Division	Ist eine Zwischenzahl nach dem Herunterholen kleiner als der Divisor, notiert man eine {{c1::0}} im {{c2::Ergebnis}} und holt sofort die nächste Ziffer herunter.	Null im Ergebnis	816 : 4 = 204 (1 : 4 = 0 Rest 1)			fach::mathe klasse::4
+bub:mathe:gs4-06:mk-rest	Brett & Blatt::Mathe::Schriftliche Division	Bleibt nach der letzten Ziffer beim Abziehen etwas übrig, heißt das {{c1::Rest}}. Der Rest ist immer {{c2::kleiner}} als der {{c3::Divisor}}.	Division mit Rest	735 : 4 = 183 Rest 3 (3 &lt; 4)			fach::mathe klasse::4
+bub:mathe:gs4-06:mk-probe	Brett & Blatt::Mathe::Schriftliche Division	Die {{c1::Probe}} der Division nutzt die Umkehraufgabe: {{c2::Quotient · Divisor}} plus eventueller {{c3::Rest}} ergibt wieder den Dividenden.	Probe mit der Multiplikation	183 · 4 + 3 = 735			fach::mathe klasse::4
+bub:mathe:gs4-06:mk-stellenzahl	Brett & Blatt::Mathe::Schriftliche Division	Mit einem {{c1::Überschlag}} findet man vorab die {{c2::Stellenzahl}} des Ergebnisses: Ist die erste Ziffer des Dividenden mindestens so groß wie der Divisor, behält das Ergebnis diese Stellenzahl, sonst eine Stelle {{c3::weniger}}.	Stellenzahl bestimmen	852 : 4 → 3 Stellen; 352 : 4 → 2 Stellen			fach::mathe klasse::4
