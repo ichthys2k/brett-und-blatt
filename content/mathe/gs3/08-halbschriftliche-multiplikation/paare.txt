@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs3-08-paare","name":"Mathe Klasse 3 – Halbschriftliche Multiplikation und Division (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (4.12.2026, #1238) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-08:p-1	Brett & Blatt::Mathe::Halbschriftliche Multiplikation und Division	23 · 4	20 · 4 + 3 · 4	fach::mathe klasse::3
+bub:mathe:gs3-08:p-2	Brett & Blatt::Mathe::Halbschriftliche Multiplikation und Division	19 · 6 als Hilfsaufgabe	20 · 6 − 6	fach::mathe klasse::3
+bub:mathe:gs3-08:p-3	Brett & Blatt::Mathe::Halbschriftliche Multiplikation und Division	36 · 5	180	fach::mathe klasse::3
+bub:mathe:gs3-08:p-4	Brett & Blatt::Mathe::Halbschriftliche Multiplikation und Division	48 · 3	144	fach::mathe klasse::3
+bub:mathe:gs3-08:p-5	Brett & Blatt::Mathe::Halbschriftliche Multiplikation und Division	84 : 4	80 : 4 + 4 : 4	fach::mathe klasse::3
+bub:mathe:gs3-08:p-6	Brett & Blatt::Mathe::Halbschriftliche Multiplikation und Division	75 : 3	60 : 3 + 15 : 3	fach::mathe klasse::3
+bub:mathe:gs3-08:p-7	Brett & Blatt::Mathe::Halbschriftliche Multiplikation und Division	96 : 4	24	fach::mathe klasse::3
+bub:mathe:gs3-08:p-8	Brett & Blatt::Mathe::Halbschriftliche Multiplikation und Division	128 : 4	32	fach::mathe klasse::3
+bub:mathe:gs3-08:p-9	Brett & Blatt::Mathe::Halbschriftliche Multiplikation und Division	215 · 3	645	fach::mathe klasse::3
+bub:mathe:gs3-08:p-10	Brett & Blatt::Mathe::Halbschriftliche Multiplikation und Division	29 · 5	145	fach::mathe klasse::3
+bub:mathe:gs3-08:p-11	Brett & Blatt::Mathe::Halbschriftliche Multiplikation und Division	87 : 4	21 Rest 3	fach::mathe klasse::3
+bub:mathe:gs3-08:p-12	Brett & Blatt::Mathe::Halbschriftliche Multiplikation und Division	Malkreuz 14 · 12 (Teilprodukte)	100 + 40 + 20 + 8	fach::mathe klasse::3
