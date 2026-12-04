@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quizfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Richtig	Falsch 1	Falsch 2	Falsch 3	Erklärung	Quelle	Bild	Stufe	Schwierigkeit	Kategorie	Tags
+#guid column:1
+#deck column:2
+#tags column:14
+#bub paket:{"id":"gs4-07-fragen","name":"Mathe Klasse 4 – Teilbarkeit, Zahlenmuster, Knobeln (Quizfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (4.12.2026, #1251) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-07:f-teilbar-3	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Welche dieser Zahlen ist ohne Rest durch 3 teilbar?	2 145	2 143	1 253	4 103	Entscheidend ist die Quersumme: 2 + 1 + 4 + 5 = 12 (durch 3 teilbar), nicht die letzte Ziffer.			2		Teilbarkeit	fach::mathe klasse::4
+bub:mathe:gs4-07:f-teilbar-9	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Welche Zahl ist durch 9 teilbar?	3 456	1 239	4 159	2 149	3 + 4 + 5 + 6 = 18 ist durch 9 teilbar; die anderen Quersummen (15, 19, 16) nicht.			2		Teilbarkeit	fach::mathe klasse::4
+bub:mathe:gs4-07:f-teilbar-4	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Welche Zahl ist durch 4 teilbar?	7 532	4 114	8 234	6 426	Bei 7 532 sind die letzten zwei Ziffern 32, und 32 : 4 = 8.			3		Teilbarkeit	fach::mathe klasse::4
+bub:mathe:gs4-07:f-teilbar-alle	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Durch welche dieser Zahlen ist 3 240 teilbar?	2, 3, 4, 5, 9 und 10	nur 2, 5 und 10	nur 2, 4, 5 und 10	2, 3, 5, 10, aber nicht 9	3 240 endet auf 0 (2, 5, 10), auf 40 (4) und hat die Quersumme 9 (3 und 9).			3		Teilbarkeit	fach::mathe klasse::4
+bub:mathe:gs4-07:f-teiler-18	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Welche Liste enthält genau alle Teiler von 18?	1, 2, 3, 6, 9, 18	2, 3, 6, 9	1, 2, 3, 6, 9	18, 36, 54, 72	Auch 1 und die Zahl 18 selbst gehören immer zu den Teilern dazu.			2		Teiler	fach::mathe klasse::4
+bub:mathe:gs4-07:f-vielfaches-vs-teiler	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Welche Zahl ist ein Vielfaches von 8, aber kein Teiler von 8?	24	4	2	1	Die Vielfachen von 8 sind 8, 16, 24, 32 … – sie stehen in der 8er-Reihe.			2		Vielfache	fach::mathe klasse::4
+bub:mathe:gs4-07:f-quadratzahl	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Welche Zahl ist eine Quadratzahl?	64	32	54	72	8 · 8 = 64; 32, 54 und 72 lassen sich nicht als Produkt zweier gleicher Zahlen schreiben.			1		Quadratzahlen	fach::mathe klasse::4
+bub:mathe:gs4-07:f-folge-zweistufig	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Wie geht die Zahlenfolge weiter: 3, 7, 15, 31, …?	63	33	47	62	Jeder Schritt verdoppelt die Zahl und addiert 1: 31 · 2 + 1 = 63.			3		Zahlenfolgen	fach::mathe klasse::4
+bub:mathe:gs4-07:f-folge-regel	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Welche Regel passt zur Zahlenfolge 2, 6, 12, 20, 30?	Erst +4, dann +6, dann +8, dann +10	Zu jeder Zahl immer genau +4 addieren	Immer mit 3 malnehmen und 4 abziehen	Immer verdoppeln und dann 2 addieren	Der Abstand wächst bei jedem Schritt um 2: +4, +6, +8, +10.			3		Zahlenfolgen	fach::mathe klasse::4
+bub:mathe:gs4-07:f-gauss-20	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Was ergibt die Summe 1 + 2 + 3 + … + 20?	210	200	420	190	1 + 20 = 21, 2 + 19 = 21 … insgesamt 10 solche Paare: 10 · 21 = 210.			4		Zahlenmuster	fach::mathe klasse::4
+bub:mathe:gs4-07:f-reiskorn	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Auf Feld 1 liegt 1 Reiskorn, auf jedem nächsten doppelt so viele. Wie viele liegen auf Feld 6?	32	11	16	64	Feld 1: 1, Feld 2: 2, Feld 3: 4, Feld 4: 8, Feld 5: 16, Feld 6: 32.			4		Zahlenmuster	fach::mathe klasse::4
+bub:mathe:gs4-07:f-zahlenraetsel	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Wenn ich meine Zahl halbiere und 15 addiere, erhalte ich 40. Wie heißt sie?	50	35	110	20	Rückwärts gerechnet: 40 − 15 = 25, und 25 · 2 = 50.			4		Zahlenrätsel	fach::mathe klasse::4
+bub:mathe:gs4-07:f-probieren-tiere	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Auf einem Hof stehen 10 Tiere (Hühner und Kühe) mit zusammen 28 Beinen. Wie viele Kühe sind es?	4 Kühe	6 Kühe	5 Kühe	7 Kühe	4 Kühe (16 Beine) und 6 Hühner (12 Beine) haben zusammen 10 Köpfe und 28 Beine.			5		Knobeln	fach::mathe klasse::4
+bub:mathe:gs4-07:f-teilbar-9-ziffer	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Welche Ziffer muss für ? in 4_25 stehen, damit die Zahl durch 9 teilbar ist?	7	2	9	4	4 + 2 + 5 = 11; bis zur nächsten Neunerzahl 18 fehlt die 7.			5		Teilbarkeit	fach::mathe klasse::4

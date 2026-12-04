@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs4-01-begriffe","name":"Mathe Klasse 4 – Zahlen bis 1.000.000: Stellenwertsystem (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1245) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-01:b-tausender	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Tausender	Zehn Hunderter gebündelt ergeben diese Stufe mit dem Kürzel T.	1000<br>Hunderter<br>Stelle<br>vier<br>Nullen	vierte Stelle von rechts			fach::mathe klasse::4
+bub:mathe:gs4-01:b-zehntausender	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Zehntausender	Zehn Tausender ergeben zusammen 10 000, kurz ZT.	10 000<br>Tausender<br>zehn<br>fünf<br>Stelle	fünfte Stelle von rechts			fach::mathe klasse::4
+bub:mathe:gs4-01:b-hunderttausender	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Hunderttausender	Zehn Zehntausender sind 100 000, abgekürzt HT.	100 000<br>Zehntausender<br>Million<br>sechs<br>Stelle	sechste Stelle von rechts			fach::mathe klasse::4
+bub:mathe:gs4-01:b-million	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Million	Zehn Hunderttausender ergeben diese Zahl mit einer 1 und sechs Nullen.	1 000 000<br>sechs<br>Nullen<br>Hunderttausender<br>sieben	kleinste siebenstellige Zahl			fach::mathe klasse::4
+bub:mathe:gs4-01:b-stellenwerttafel	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Stellenwerttafel	Tabelle mit Spalten von M, HT, ZT, T bis H, Z, E für große Zahlen.	Tabelle<br>Spalte<br>Einer<br>Zehner<br>Plättchen	zeigt jede Stufe ordentlich nebeneinander			fach::mathe klasse::4
+bub:mathe:gs4-01:b-stellenwert	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Stellenwert	Der Wert einer Ziffer je nach ihrem Platz in der Zahl.	Ziffer<br>Platz<br>Position<br>Zahl<br>Bedeutung	bei 40 000 ist das für die 4 vierzigtausend			fach::mathe klasse::4
+bub:mathe:gs4-01:b-ziffer	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Ziffer	Eines der zehn Zeichen 0 bis 9, aus denen Zahlen geschrieben werden.	Zahl<br>Zeichen<br>0 bis 9<br>schreiben<br>Stelle	davon gibt es genau zehn Stück			fach::mathe klasse::4
+bub:mathe:gs4-01:b-roemische-zahlen	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	Römische Zahlen	Alte Zahlenschreibweise mit Buchstaben wie I, V, X, L, C, D und M.	Buchstaben<br>Römer<br>Uhr<br>I V X<br>Zeichen	findet man oft auf alten Uhren oder Denkmälern			fach::mathe klasse::4

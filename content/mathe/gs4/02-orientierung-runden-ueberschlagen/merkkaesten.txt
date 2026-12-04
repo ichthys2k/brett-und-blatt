@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs4-02-merkkaesten","name":"Mathe Klasse 4 – Orientierung, Runden und Überschlagen im großen Zahlenraum (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1246) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-02:mk-runden-regel	Brett & Blatt::Mathe::Orientierung, Runden und Überschlagen im großen Zahlenraum	Beim {{c1::Runden}} entscheidet die Ziffer {{c2::rechts}} neben der Rundungsstelle: Bei 0 bis 4 wird {{c3::abgerundet}}, bei 5 bis 9 wird aufgerundet.	Rundungsregel	34 520 ≈ 35 000 (auf Tausender)			fach::mathe klasse::4
+bub:mathe:gs4-02:mk-kein-kettenrunden	Brett & Blatt::Mathe::Orientierung, Runden und Überschlagen im großen Zahlenraum	Man rundet immer direkt von der {{c1::Ausgangszahl}} aus – niemals {{c2::schrittweise}} von rechts nach links (kein Kettenrunden).	Kein Kettenrunden	4 449 auf Hunderter: 4 400 (nicht 4 500)			fach::mathe klasse::4
+bub:mathe:gs4-02:mk-nachbarzahlen	Brett & Blatt::Mathe::Orientierung, Runden und Überschlagen im großen Zahlenraum	Zu einer Zahl gehören neben Vorgänger und Nachfolger auch die glatten {{c1::Nachbartausender}}, Nachbarzehntausender und {{c2::Nachbarhunderttausender}}.	Nachbarzahlen in Stufen	243 600 liegt zwischen 243 000 und 244 000.			fach::mathe klasse::4
+bub:mathe:gs4-02:mk-zahlenstrahl	Brett & Blatt::Mathe::Orientierung, Runden und Überschlagen im großen Zahlenraum	Auf dem {{c1::Zahlenstrahl}} stehen kleinere Zahlen {{c2::links}} und größere {{c3::rechts}}. Gleich lange Abschnitte bedeuten immer gleich große Zahlenschritte.	Zahlenstrahl	100 000 in 5 Teilen: ein Schritt = 20 000			fach::mathe klasse::4
+bub:mathe:gs4-02:mk-ueberschlag	Brett & Blatt::Mathe::Orientierung, Runden und Überschlagen im großen Zahlenraum	Ein {{c1::Überschlag}} rechnet mit {{c2::gerundeten}} Zahlen im Kopf. Er prüft, ob ein genaues Ergebnis stimmt oder ob ein Geldbetrag reicht.	Überschlag	29 800 + 41 200 ≈ 30 000 + 40 000 = 70 000			fach::mathe klasse::4

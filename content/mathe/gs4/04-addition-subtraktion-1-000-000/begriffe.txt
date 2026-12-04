@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs4-04-begriffe","name":"Mathe Klasse 4 – Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich) (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1248) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-04:b-addition	Brett & Blatt::Mathe::Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich)	Addition	Rechenart, bei der Zahlen zusammengezählt werden; das Zeichen ist +.	plus<br>zusammenzählen<br>Summe<br>Summand<br>addieren	das Ergebnis heißt Summe			fach::mathe klasse::4
+bub:mathe:gs4-04:b-subtraktion	Brett & Blatt::Mathe::Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich)	Subtraktion	Rechenart, bei der eine Zahl von einer anderen abgezogen wird; das Zeichen ist −.	minus<br>abziehen<br>Differenz<br>wegnehmen<br>subtrahieren	das Ergebnis heißt Differenz			fach::mathe klasse::4
+bub:mathe:gs4-04:b-summe	Brett & Blatt::Mathe::Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich)	Summe	Ergebnis einer Plusaufgabe oder der gesamte Additionsausdruck.	Addition<br>plus<br>Ergebnis<br>Summand<br>zusammen	bei 15 + 25 = 40 ist das die 40			fach::mathe klasse::4
+bub:mathe:gs4-04:b-differenz	Brett & Blatt::Mathe::Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich)	Differenz	Ergebnis einer Minusaufgabe oder der Unterschied zwischen zwei Zahlen.	Subtraktion<br>minus<br>Ergebnis<br>Unterschied<br>abziehen	bei 50 − 18 = 32 ist das die 32			fach::mathe klasse::4
+bub:mathe:gs4-04:b-summand	Brett & Blatt::Mathe::Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich)	Summand	Eine der Zahlen, die bei einer Addition zusammengezählt werden.	Addition<br>Summe<br>plus<br>Zahl<br>Glied	davon kann es zwei, drei oder mehr geben			fach::mathe klasse::4
+bub:mathe:gs4-04:b-uebertrag	Brett & Blatt::Mathe::Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich)	Übertrag	Gemerkte Zahl für die nächste linke Stelle beim schriftlichen Rechnen.	Ziffer<br>Spalte<br>merken<br>zehn<br>links	entsteht zum Beispiel bei 7 + 8 = 15			fach::mathe klasse::4
+bub:mathe:gs4-04:b-entbuendeln	Brett & Blatt::Mathe::Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich)	Entbündeln	Verfahren der schriftlichen Subtraktion, bei dem eine höhere Stelle in zehn kleinere getauscht wird.	Subtraktion<br>ausleihen<br>Zehner<br>tauschen<br>Einer	aus 1 Z werden 10 E für die rechte Spalte		Ausleihen	fach::mathe klasse::4
+bub:mathe:gs4-04:b-probe	Brett & Blatt::Mathe::Addition und Subtraktion bis 1.000.000 (halbschriftlich und schriftlich)	Probe	Kontrollrechnung mit der Umkehraufgabe, um ein Ergebnis zu überprüfen.	prüfen<br>Umkehraufgabe<br>kontrollieren<br>richtig<br>Ergebnis	bei Minus rechnet man sie mit Plus			fach::mathe klasse::4

@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs4-01-paare","name":"Mathe Klasse 4 – Zahlen bis 1.000.000: Stellenwertsystem (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1245) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-01:p-10ht	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	10 Hunderttausender	1 000 000	fach::mathe klasse::4
+bub:mathe:gs4-01:p-10zt	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	10 Zehntausender	100 000	fach::mathe klasse::4
+bub:mathe:gs4-01:p-10t	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	10 Tausender	10 000	fach::mathe klasse::4
+bub:mathe:gs4-01:p-wort-305020	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	dreihundertfünftausendzwanzig	305 020	fach::mathe klasse::4
+bub:mathe:gs4-01:p-wort-740008	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	siebenhundertvierzigtausendacht	740 008	fach::mathe klasse::4
+bub:mathe:gs4-01:p-wort-90040	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	neunzigtausendvierzig	90 040	fach::mathe klasse::4
+bub:mathe:gs4-01:p-tafel-4ht-3z	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	4 HT 3 Z	400 030	fach::mathe klasse::4
+bub:mathe:gs4-01:p-tafel-8zt-5h-2e	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	8 ZT 5 H 2 E	80 502	fach::mathe klasse::4
+bub:mathe:gs4-01:p-roem-xiv	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	römisch XIV	14	fach::mathe klasse::4
+bub:mathe:gs4-01:p-roem-xc	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	römisch XC	90	fach::mathe klasse::4
+bub:mathe:gs4-01:p-roem-cd	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	römisch CD	400	fach::mathe klasse::4
+bub:mathe:gs4-01:p-roem-mcm	Brett & Blatt::Mathe::Zahlen bis 1.000.000: Stellenwertsystem	römisch MCM	1900	fach::mathe klasse::4

@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs4-07-begriffe","name":"Mathe Klasse 4 – Teilbarkeit, Zahlenmuster, Knobeln (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (4.12.2026, #1251) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-07:b-teiler	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Teiler	Zahl, durch die sich eine andere Zahl ohne Rest teilen lässt.	teilen<br>Rest<br>Division<br>Vielfaches<br>ohne	von 12 sind das 1, 2, 3, 4, 6 und 12			fach::mathe klasse::4
+bub:mathe:gs4-07:b-vielfaches	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Vielfaches	Zahl, die beim Malnehmen einer Zahl mit 1, 2, 3 oder mehr entsteht.	malnehmen<br>Reihe<br>Teiler<br>größer<br>Produkt	von 7 sind das 7, 14, 21, 28 …			fach::mathe klasse::4
+bub:mathe:gs4-07:b-quersumme	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Quersumme	Summe aller einzelnen Ziffern einer Zahl.	Ziffern<br>addieren<br>Summe<br>Teilbarkeit<br>drei	hilft bei den Teilbarkeitsregeln für 3 und 9			fach::mathe klasse::4
+bub:mathe:gs4-07:b-teilbarkeit	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Teilbarkeit	Eigenschaft einer Zahl, sich durch eine andere ohne Rest teilen zu lassen.	Rest<br>Teiler<br>Division<br>aufgehen<br>Regel	erkennt man oft an Endziffern oder Quersumme			fach::mathe klasse::4
+bub:mathe:gs4-07:b-quadratzahl	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Quadratzahl	Ergebnis, wenn eine Zahl mit sich selbst malgenommen wird.	selbst<br>malnehmen<br>Quadrat<br>Fläche<br>Produkt	zum Beispiel 9, 16, 25, 36 oder 49			fach::mathe klasse::4
+bub:mathe:gs4-07:b-zahlenfolge	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Zahlenfolge	Geordnete Reihe von Zahlen, die einer festen Regel folgt.	Regel<br>Reihe<br>Schritt<br>Muster<br>fortsetzen	zum Beispiel immer verdoppeln plus eins			fach::mathe klasse::4
+bub:mathe:gs4-07:b-gerade-zahl	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	gerade Zahl	Ganze Zahl, die durch 2 ohne Rest teilbar ist und auf 0, 2, 4, 6 oder 8 endet.	zwei<br>ungerade<br>Endziffer<br>teilen<br>Hälfte	jede zweite Zahl beim Zählen ab 0			fach::mathe klasse::4

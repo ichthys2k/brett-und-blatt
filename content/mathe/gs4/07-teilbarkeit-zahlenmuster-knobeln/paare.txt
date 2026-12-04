@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs4-07-paare","name":"Mathe Klasse 4 – Teilbarkeit, Zahlenmuster, Knobeln (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (4.12.2026, #1251) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-07:p-teilbar-2	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Teilbar durch 2	Endziffer 0, 2, 4, 6 oder 8	fach::mathe klasse::4
+bub:mathe:gs4-07:p-teilbar-5	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Teilbar durch 5	Endziffer 0 oder 5	fach::mathe klasse::4
+bub:mathe:gs4-07:p-teilbar-10	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Teilbar durch 10	Endziffer 0	fach::mathe klasse::4
+bub:mathe:gs4-07:p-teilbar-3	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Teilbar durch 3	Quersumme durch 3 teilbar	fach::mathe klasse::4
+bub:mathe:gs4-07:p-teilbar-9	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Teilbar durch 9	Quersumme durch 9 teilbar	fach::mathe klasse::4
+bub:mathe:gs4-07:p-teilbar-4	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Teilbar durch 4	letzte zwei Ziffern durch 4 teilbar	fach::mathe klasse::4
+bub:mathe:gs4-07:p-quersumme-4563	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Quersumme von 4 563	18	fach::mathe klasse::4
+bub:mathe:gs4-07:p-quadrat-8	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	8 · 8	64	fach::mathe klasse::4
+bub:mathe:gs4-07:p-quadrat-12	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	12 · 12	144	fach::mathe klasse::4
+bub:mathe:gs4-07:p-teiler-12	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Alle Teiler von 12	1, 2, 3, 4, 6, 12	fach::mathe klasse::4
+bub:mathe:gs4-07:p-gauss-10	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	1 + 2 + … + 10	55	fach::mathe klasse::4
+bub:mathe:gs4-07:p-folge-verdoppeln	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	1, 2, 4, 8, 16, …	32	fach::mathe klasse::4

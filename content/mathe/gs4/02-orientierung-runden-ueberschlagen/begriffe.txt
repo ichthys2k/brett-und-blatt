@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs4-02-begriffe","name":"Mathe Klasse 4 – Orientierung, Runden und Überschlagen im großen Zahlenraum (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1246) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-02:b-nachbarzahlen	Brett & Blatt::Mathe::Orientierung, Runden und Überschlagen im großen Zahlenraum	Nachbarzahlen	Direkte Vorgänger und Nachfolger oder die nächsten glatten Stufenzahlen links und rechts einer Zahl.	Vorgänger<br>Nachfolger<br>links<br>rechts<br>Tausender	für 45 300 sind 45 000 und 46 000 solche Stufen			fach::mathe klasse::4
+bub:mathe:gs4-02:b-runden	Brett & Blatt::Mathe::Orientierung, Runden und Überschlagen im großen Zahlenraum	Runden	Eine Zahl durch die nächstgelegene glatte Stufenzahl ersetzen.	ungefähr<br>aufrunden<br>abrunden<br>fünf<br>Stelle	ab der Ziffer 5 geht es nach oben			fach::mathe klasse::4
+bub:mathe:gs4-02:b-ueberschlag	Brett & Blatt::Mathe::Orientierung, Runden und Überschlagen im großen Zahlenraum	Überschlag	Schnelle Kopfrechnung mit gerundeten Zahlen zum Prüfen oder Abschätzen.	runden<br>ungefähr<br>genau<br>Kontrolle<br>schätzen	zeigt schnell, ob ein Ergebnis grob stimmt			fach::mathe klasse::4
+bub:mathe:gs4-02:b-zahlenstrahl	Brett & Blatt::Mathe::Orientierung, Runden und Überschlagen im großen Zahlenraum	Zahlenstrahl	Gerade Linie mit Pfeil und gleichmäßigen Strichen, auf der Zahlen der Größe nach liegen.	Linie<br>Pfeil<br>Strich<br>Skala<br>ordnen	links stehen die kleinen, rechts die großen Zahlen			fach::mathe klasse::4
+bub:mathe:gs4-02:b-nachbartausender	Brett & Blatt::Mathe::Orientierung, Runden und Überschlagen im großen Zahlenraum	Nachbartausender	Die beiden nächsten vollen Tausender direkt unter und über einer Zahl.	Tausender<br>glatt<br>zwischen<br>kleiner<br>größer	bei 23 400 sind das 23 000 und 24 000			fach::mathe klasse::4
+bub:mathe:gs4-02:b-zahlenfolge	Brett & Blatt::Mathe::Orientierung, Runden und Überschlagen im großen Zahlenraum	Zahlenfolge	Geordnete Reihe von Zahlen, die nach einer festen Regel weitergeht.	Regel<br>Schritt<br>Reihe<br>fortsetzen<br>Abstand	zum Beispiel immer plus 5000			fach::mathe klasse::4

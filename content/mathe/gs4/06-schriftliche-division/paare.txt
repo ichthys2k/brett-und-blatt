@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs4-06-paare","name":"Mathe Klasse 4 – Schriftliche Division (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (4.12.2026, #1250) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-06:p-816-4	Brett & Blatt::Mathe::Schriftliche Division	816 : 4	204	fach::mathe klasse::4
+bub:mathe:gs4-06:p-936-3	Brett & Blatt::Mathe::Schriftliche Division	936 : 3	312	fach::mathe klasse::4
+bub:mathe:gs4-06:p-1525-5	Brett & Blatt::Mathe::Schriftliche Division	1 525 : 5	305	fach::mathe klasse::4
+bub:mathe:gs4-06:p-2400-60	Brett & Blatt::Mathe::Schriftliche Division	2 400 : 60	40	fach::mathe klasse::4
+bub:mathe:gs4-06:p-4200-70	Brett & Blatt::Mathe::Schriftliche Division	4 200 : 70	60	fach::mathe klasse::4
+bub:mathe:gs4-06:p-1800-9	Brett & Blatt::Mathe::Schriftliche Division	1 800 : 9	200	fach::mathe klasse::4
+bub:mathe:gs4-06:p-29-4	Brett & Blatt::Mathe::Schriftliche Division	29 : 4	7 Rest 1	fach::mathe klasse::4
+bub:mathe:gs4-06:p-47-5	Brett & Blatt::Mathe::Schriftliche Division	47 : 5	9 Rest 2	fach::mathe klasse::4
+bub:mathe:gs4-06:p-probe	Brett & Blatt::Mathe::Schriftliche Division	Probe zu 52 : 7 = 7 Rest 3	7 · 7 + 3 = 52	fach::mathe klasse::4
+bub:mathe:gs4-06:p-dividend	Brett & Blatt::Mathe::Schriftliche Division	Zahl vor dem Geteiltzeichen	Dividend	fach::mathe klasse::4
+bub:mathe:gs4-06:p-divisor	Brett & Blatt::Mathe::Schriftliche Division	Zahl nach dem Geteiltzeichen	Divisor	fach::mathe klasse::4
+bub:mathe:gs4-06:p-quotient	Brett & Blatt::Mathe::Schriftliche Division	Ergebnis einer Division	Quotient	fach::mathe klasse::4
