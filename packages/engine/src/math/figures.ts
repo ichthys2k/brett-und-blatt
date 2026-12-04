@@ -43,8 +43,12 @@ const intIn = (x: number, lo: number, hi: number, what: string) => need(int(x) &
 
 const circle = (cx: number, cy: number, r: number, filled: boolean) =>
   filled ? `<circle cx="${fmt(cx)}" cy="${fmt(cy)}" r="${fmt(r)}" fill="${ACCENT}"/>` : `<circle cx="${fmt(cx)}" cy="${fmt(cy)}" r="${fmt(r)}" fill="none" stroke="${INK}" stroke-opacity="0.35" stroke-width="1"/>`;
-const line = (x1: number, y1: number, x2: number, y2: number, width = 1.5, extra = '') => `<line x1="${fmt(x1)}" y1="${fmt(y1)}" x2="${fmt(x2)}" y2="${fmt(y2)}" stroke="${INK}" stroke-width="${width}" stroke-linecap="round"${extra}/>`;
-const text = (x: number, y: number, s: string, size = 10, anchor = 'middle', extra = '') => `<text x="${fmt(x)}" y="${fmt(y)}" font-size="${size}" text-anchor="${anchor}" fill="${INK}" font-family="system-ui, sans-serif"${extra}>${s}</text>`;
+/** Linie; eine Farbe in `extra` (` stroke="…"`) ersetzt die Standardfarbe (kein Attribut doppelt, sonst ist das SVG ungültig). */
+const line = (x1: number, y1: number, x2: number, y2: number, width = 1.5, extra = '') =>
+  `<line x1="${fmt(x1)}" y1="${fmt(y1)}" x2="${fmt(x2)}" y2="${fmt(y2)}"${/\sstroke=/.test(extra) ? '' : ` stroke="${INK}"`} stroke-width="${width}" stroke-linecap="round"${extra}/>`;
+/** Text; eine Farbe in `extra` (` fill="…"`) ersetzt die Standardfarbe. */
+const text = (x: number, y: number, s: string, size = 10, anchor = 'middle', extra = '') =>
+  `<text x="${fmt(x)}" y="${fmt(y)}" font-size="${size}" text-anchor="${anchor}"${/\sfill=/.test(extra) ? '' : ` fill="${INK}"`} font-family="system-ui, sans-serif"${extra}>${s}</text>`;
 const rect = (x: number, y: number, w: number, h: number, extra = '') => `<rect x="${fmt(x)}" y="${fmt(y)}" width="${fmt(w)}" height="${fmt(h)}"${extra}/>`;
 
 /** Zehnerfeld-Raster (5 × 2) ab (x, y), `n` Plättchen gefüllt, Zelle `c` groß. */
@@ -459,6 +463,550 @@ const FIGURES: Record<string, FigureDef> = {
     },
   },
 };
+
+// ---------------------------------------------------------------- Geometrie und Daten (#1341)
+
+const LETTER = (i: number) => String.fromCharCode(65 + i);
+/** Farben für Kreis- und Streifendiagramm, gut unterscheidbar. */
+const PALETTE = ['#e8590c', '#2a9d8f', '#457b9d', '#e9c46a', '#9b5de5', '#8d99ae'];
+const RAD = Math.PI / 180;
+/** Punkt auf einem Kreis um (cx, cy), Winkel in Grad gegen den Uhrzeigersinn (y nach unten). */
+const polar = (cx: number, cy: number, r: number, deg: number): [number, number] => [cx + r * Math.cos(deg * RAD), cy - r * Math.sin(deg * RAD)];
+const poly = (pts: readonly (readonly [number, number])[], extra = '') => `<polygon points="${pts.map(([x, y]) => `${fmt(x)},${fmt(y)}`).join(' ')}"${extra}/>`;
+const dashed = ' stroke-dasharray="5 4"';
+const LIGHT = ` fill="${ACCENT}" fill-opacity="0.15" stroke="${INK}" stroke-width="2" stroke-linejoin="round"`;
+
+/** Winkelbogen von `a0` bis `a1` (Grad) mit Beschriftung auf der Winkelhalbierenden; `?` in Akzentfarbe. */
+function angleMark(cx: number, cy: number, a0: number, a1: number, label: string): string {
+  const size = a1 - a0;
+  const r = size < 35 ? 26 : 18;
+  const [x0, y0] = polar(cx, cy, r, a0);
+  const [x1, y1] = polar(cx, cy, r, a1);
+  let s = `<path d="M${fmt(x0)} ${fmt(y0)} A${r} ${r} 0 ${size > 180 ? 1 : 0} 0 ${fmt(x1)} ${fmt(y1)}" fill="none" stroke="${ACCENT}" stroke-width="2"/>`;
+  if (label) {
+    const [tx, ty] = polar(cx, cy, r + (size < 35 ? 26 : 22) + label.length * 1.5, (a0 + a1) / 2);
+    s += text(tx, ty + 4, label, 10, 'middle', label === '?' ? ` font-weight="700" fill="${ACCENT}"` : '');
+  }
+  return s;
+}
+
+/** Punkte so skalieren, dass sie in `w` × `h` passen (Rand `m`); y wächst nach oben. */
+function fitPoints(pts: readonly [number, number][], w: number, h: number, m = 22): { at: (p: [number, number]) => [number, number]; width: number; height: number; scale: number } {
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const scale = Math.min(w / (maxX - minX || 1), h / (maxY - minY || 1));
+  return { at: ([x, y]) => [m + (x - minX) * scale, m + (maxY - y) * scale], width: (maxX - minX) * scale + 2 * m, height: (maxY - minY) * scale + 2 * m, scale };
+}
+
+/** Beschriftung einer Seite, vom Schwerpunkt weg nach außen gerückt. */
+function sideLabel(p: [number, number], q: [number, number], center: [number, number], label: string, gap = 13): string {
+  const mx = (p[0] + q[0]) / 2;
+  const my = (p[1] + q[1]) / 2;
+  const dx = mx - center[0];
+  const dy = my - center[1];
+  const len = Math.hypot(dx, dy) || 1;
+  // Breite Beschriftungen seitlich weiter wegrücken (Text steht mittig auf dem Punkt).
+  const push = gap + Math.abs(dx / len) * label.length * 3;
+  return text(mx + (dx / len) * push, my + (dy / len) * push + 4, label, 11);
+}
+
+/** Viereck mit Höhe (gestrichelt, mit rechtem Winkel) und Beschriftungen unten, oben und an der Höhe. */
+function quadWithHeight(pts: [number, number][], bottom: string, top: string, h: string): { w: number; h: number; body: string } {
+  const fit = fitPoints(pts, 240, 120, 26);
+  const P = pts.map(fit.at);
+  const [a, b, c, d] = P as [[number, number], [number, number], [number, number], [number, number]];
+  const center: [number, number] = [(a[0] + b[0] + c[0] + d[0]) / 4, (a[1] + b[1] + c[1] + d[1]) / 4];
+  let s = poly(P, LIGHT);
+  // Höhe vom linken oberen Punkt senkrecht auf die Grundseite (deren Verlängerung gestrichelt, falls nötig).
+  const foot: [number, number] = [d[0], a[1]];
+  if (foot[0] < a[0]) s += line(foot[0], a[1], a[0], a[1], 1.2, dashed);
+  if (foot[0] > b[0]) s += line(b[0], a[1], foot[0], a[1], 1.2, dashed);
+  s += line(d[0], d[1], foot[0], foot[1], 1.4, ` stroke="${ACCENT}"${dashed}`);
+  s += `<path d="M${fmt(foot[0] + 8)} ${fmt(foot[1])} v-8 h-8" fill="none" stroke="${INK}" stroke-width="1"/>`;
+  s += sideLabel(a, b, center, bottom);
+  if (top) s += sideLabel(d, c, center, top);
+  s += text(foot[0] + 5, (d[1] + foot[1]) / 2 + 4, h, 11, 'start', ` fill="${ACCENT}"`);
+  return { w: fit.width + 20, h: fit.height, body: s };
+}
+
+/** Die elf Würfelnetze und fünf Sechslinge, die keine sind (Felder als [Spalte, Zeile]). */
+const CUBE_NETS: readonly (readonly [number, number][])[] = [
+  // 1-4-1
+  [[0, 0], [0, 1], [1, 1], [2, 1], [3, 1], [0, 2]],
+  [[0, 0], [0, 1], [1, 1], [2, 1], [3, 1], [1, 2]],
+  [[0, 0], [0, 1], [1, 1], [2, 1], [3, 1], [2, 2]],
+  [[0, 0], [0, 1], [1, 1], [2, 1], [3, 1], [3, 2]],
+  [[1, 0], [0, 1], [1, 1], [2, 1], [3, 1], [1, 2]],
+  [[1, 0], [0, 1], [1, 1], [2, 1], [3, 1], [2, 2]],
+  // 2-3-1
+  [[0, 0], [1, 0], [1, 1], [2, 1], [3, 1], [1, 2]],
+  [[0, 0], [1, 0], [1, 1], [2, 1], [3, 1], [2, 2]],
+  [[0, 0], [1, 0], [1, 1], [2, 1], [3, 1], [3, 2]],
+  // 2-2-2 und 3-3
+  [[0, 0], [1, 0], [1, 1], [2, 1], [2, 2], [3, 2]],
+  [[0, 0], [1, 0], [2, 0], [2, 1], [3, 1], [4, 1]],
+  // keine Würfelnetze
+  [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0]],
+  [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]],
+  [[0, 0], [1, 0], [0, 1], [1, 1], [2, 1], [3, 1]],
+  [[1, 0], [0, 1], [1, 1], [2, 1], [3, 1], [4, 1]],
+  [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2], [3, 2]],
+];
+/** Wie viele der Sechslinge in `CUBE_NETS` Würfelnetze sind (die ersten). */
+export const CUBE_NET_COUNT = 11;
+/** Nur für Tests: die Felder eines Sechslings. */
+export const cubeNetCells = (nr: number): readonly [number, number][] | undefined => CUBE_NETS[nr - 1];
+
+const MORE_FIGURES: Record<string, FigureDef> = {
+  koordinaten: {
+    label: 'Koordinatensystem',
+    usage: 'koordinaten(xmin; xmax; ymin; ymax; x1; y1; x2; y2; …) – Gitter mit Achsen und bis zu 6 Punkten A, B, C …',
+    min: 4,
+    max: 16,
+    check: ([x0, x1, y0, y1, ...p]) => {
+      for (const v of [x0, x1, y0, y1]) intIn(v!, -20, 20, 'Achsengrenze');
+      need(x1! - x0! >= 2 && x1! - x0! <= 20 && y1! - y0! >= 2 && y1! - y0! <= 20, 'Jede Achse muss 2 bis 20 Einheiten lang sein');
+      need(p.length % 2 === 0, 'Zu jedem Punkt gehören zwei Werte, x und y');
+      for (let i = 0; i < p.length; i += 2) need(p[i]! >= x0! && p[i]! <= x1! && p[i + 1]! >= y0! && p[i + 1]! <= y1! && int(p[i]! * 2) && int(p[i + 1]! * 2), `Punkt ${LETTER(i / 2)} muss im Gitter liegen (Werte in halben Schritten)`);
+    },
+    draw: ([x0, x1, y0, y1, ...p]) => {
+      const c = Math.min(22, 280 / (x1! - x0!), 220 / (y1! - y0!));
+      const m = 24;
+      const X = (x: number) => m + (x - x0!) * c;
+      const Y = (y: number) => m + (y1! - y) * c;
+      let s = '';
+      for (let x = x0!; x <= x1!; x++) s += line(X(x), Y(y1!), X(x), Y(y0!), 0.6, ' stroke-opacity="0.3"');
+      for (let y = y0!; y <= y1!; y++) s += line(X(x0!), Y(y), X(x1!), Y(y), 0.6, ' stroke-opacity="0.3"');
+      const ax = Math.min(Math.max(0, x0!), x1!);
+      const ay = Math.min(Math.max(0, y0!), y1!);
+      s += line(X(x0!) - 4, Y(ay), X(x1!) + 10, Y(ay), 1.6) + `<path d="M${fmt(X(x1!) + 15)} ${fmt(Y(ay))} l-8 -4 v8 z" fill="${INK}"/>` + text(X(x1!) + 12, Y(ay) - 8, 'x', 11, 'middle', ' font-style="italic"');
+      s += line(X(ax), Y(y0!) + 4, X(ax), Y(y1!) - 10, 1.6) + `<path d="M${fmt(X(ax))} ${fmt(Y(y1!) - 15)} l-4 8 h8 z" fill="${INK}"/>` + text(X(ax) + 9, Y(y1!) - 9, 'y', 11, 'start', ' font-style="italic"');
+      const ex = x1! - x0! > 12 ? 2 : 1;
+      const ey = y1! - y0! > 12 ? 2 : 1;
+      for (let x = x0!; x <= x1!; x++) {
+        if (x % ex !== 0 || (x === 0 && ay === 0 && ax === 0)) continue;
+        s += line(X(x), Y(ay) - 3, X(x), Y(ay) + 3, 1.2) + text(X(x), Y(ay) + 14, de(x), 9);
+      }
+      for (let y = y0!; y <= y1!; y++) {
+        if (y % ey !== 0 || (y === 0 && ax === 0 && ay === 0)) continue;
+        s += line(X(ax) - 3, Y(y), X(ax) + 3, Y(y), 1.2) + text(X(ax) - 6, Y(y) + 3.5, de(y), 9, 'end');
+      }
+      if (ax === 0 && ay === 0) s += text(X(0) - 6, Y(0) + 13, '0', 9, 'end');
+      for (let i = 0; i < p.length; i += 2) {
+        const [px, py] = [X(p[i]!), Y(p[i + 1]!)];
+        s += `<circle cx="${fmt(px)}" cy="${fmt(py)}" r="4" fill="${ACCENT}"/>` + text(px + 6, py - 6, LETTER(i / 2), 12, 'start', ` font-weight="700" fill="${ACCENT}"`);
+      }
+      return { w: X(x1!) + 26, h: Y(y0!) + 24, body: s };
+    },
+    alt: ([x0, x1, y0, y1, ...p]) => {
+      const pts: string[] = [];
+      for (let i = 0; i < p.length; i += 2) pts.push(`${LETTER(i / 2)}(${de(p[i]!)}|${de(p[i + 1]!)})`);
+      return `Koordinatensystem, x von ${de(x0!)} bis ${de(x1!)}, y von ${de(y0!)} bis ${de(y1!)}${pts.length ? `, Punkte ${pts.join(', ')}` : ''}`;
+    },
+  },
+  spiegeln: {
+    label: 'Kästchenmuster mit Spiegelachse',
+    usage: 'spiegeln(spalten; zeilen; achse; k1; k2; …) – Raster mit gefärbten Kästchen k (zeilenweise ab 1 gezählt, bis 40); achse 0 ohne, 1 senkrecht, 2 waagerecht, 3 beide, 4 Symmetriepunkt (jeweils in der Mitte)',
+    min: 3,
+    max: 43,
+    check: ([cols, rows, axis, ...k]) => {
+      intIn(cols!, 2, 14, 'Spalten');
+      intIn(rows!, 2, 12, 'Zeilen');
+      intIn(axis!, 0, 4, 'Achse');
+      for (const v of k) intIn(v, 1, cols! * rows!, 'Kästchen');
+    },
+    draw: ([cols, rows, axis, ...k]) => {
+      const c = Math.min(20, 280 / cols!, 220 / rows!);
+      const o = 8;
+      const on = new Set(k);
+      let s = '';
+      for (let r = 0; r < rows!; r++)
+        for (let q = 0; q < cols!; q++) s += rect(o + q * c, o + r * c, c, c, ` fill="${on.has(r * cols! + q + 1) ? ACCENT : 'none'}" fill-opacity="0.85" stroke="${INK}" stroke-opacity="0.45" stroke-width="0.8"`);
+      const mx = o + (cols! * c) / 2;
+      const my = o + (rows! * c) / 2;
+      const axisLine = (x1: number, y1: number, x2: number, y2: number) => `<line x1="${fmt(x1)}" y1="${fmt(y1)}" x2="${fmt(x2)}" y2="${fmt(y2)}" stroke="${INK}" stroke-width="2.5" stroke-dasharray="8 4"/>`;
+      if (axis === 1 || axis === 3) s += axisLine(mx, o - 6, mx, o + rows! * c + 6);
+      if (axis === 2 || axis === 3) s += axisLine(o - 6, my, o + cols! * c + 6, my);
+      if (axis === 4) s += `<circle cx="${fmt(mx)}" cy="${fmt(my)}" r="4.5" fill="${INK}"/>`;
+      return { w: 2 * o + cols! * c, h: 2 * o + rows! * c, body: s };
+    },
+    alt: ([cols, rows, axis, ...k]) =>
+      `Kästchenraster ${cols} × ${rows} mit ${new Set(k).size} gefärbten Kästchen${['', ', senkrechte Spiegelachse in der Mitte', ', waagerechte Spiegelachse in der Mitte', ', senkrechte und waagerechte Spiegelachse in der Mitte', ', Symmetriepunkt in der Mitte'][axis!]}`,
+  },
+  dreieck: {
+    label: 'Dreieck mit Seitenlängen',
+    usage: 'dreieck(a; b; c) – Dreieck ABC mit den Seitenlängen a, b, c (die Summe zweier Seiten muss größer sein als die dritte), maßstäblich',
+    min: 3,
+    max: 3,
+    check: ([a, b, c]) => {
+      need(a! > 0 && b! > 0 && c! > 0, 'Seitenlängen müssen positiv sein');
+      need(a! + b! > c! && a! + c! > b! && b! + c! > a!, 'Aus diesen Seitenlängen entsteht kein Dreieck (zwei Seiten zusammen müssen länger sein als die dritte)');
+      need(Math.max(a!, b!, c!) / Math.min(a!, b!, c!) <= 10, 'Die Seitenlängen dürfen sich höchstens um das Zehnfache unterscheiden');
+    },
+    draw: ([a, b, c]) => {
+      const cx = (b! * b! + c! * c! - a! * a!) / (2 * c!);
+      const pts: [number, number][] = [[0, 0], [c!, 0], [cx, Math.sqrt(Math.max(0, b! * b! - cx * cx))]];
+      const fit = fitPoints(pts, 240, 140, 28);
+      const [A, B, C] = pts.map(fit.at) as [[number, number], [number, number], [number, number]];
+      const center: [number, number] = [(A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3];
+      let s = poly([A, B, C], LIGHT);
+      s += sideLabel(B, C, center, `a = ${de(a!)}`) + sideLabel(A, C, center, `b = ${de(b!)}`) + sideLabel(A, B, center, `c = ${de(c!)}`);
+      s += sideLabel(A, A, center, 'A', 12).replace('font-size="11"', 'font-size="12" font-weight="700"');
+      s += sideLabel(B, B, center, 'B', 12).replace('font-size="11"', 'font-size="12" font-weight="700"');
+      s += sideLabel(C, C, center, 'C', 12).replace('font-size="11"', 'font-size="12" font-weight="700"');
+      return { w: fit.width + 40, h: fit.height, body: s };
+    },
+    alt: ([a, b, c]) => `Dreieck ABC mit a = ${de(a!)}, b = ${de(b!)}, c = ${de(c!)}`,
+  },
+  dreieckwinkel: {
+    label: 'Dreieck mit Winkeln',
+    usage: 'dreieckwinkel(alpha; beta; frage) – Dreieck mit den Winkeln α und β (γ = 180° − α − β); frage 1, 2 oder 3 zeigt bei α, β oder γ ein „?“ (Vorgabe 3), 0 zeigt alle Werte',
+    min: 2,
+    max: 3,
+    check: ([al, be, q = 3]) => {
+      need(al! >= 5 && be! >= 5 && 180 - al! - be! >= 5, 'Jeder Winkel im Dreieck muss mindestens 5° groß sein, zusammen 180°');
+      intIn(q, 0, 3, 'Frage');
+    },
+    draw: ([al, be, q = 3]) => {
+      const ga = 180 - al! - be!;
+      const b = Math.sin(be! * RAD) / Math.sin((al! + be!) * RAD);
+      const pts: [number, number][] = [[0, 0], [1, 0], [b * Math.cos(al! * RAD), b * Math.sin(al! * RAD)]];
+      const fit = fitPoints(pts, 250, 150, 30);
+      const [A, B, C] = pts.map(fit.at) as [[number, number], [number, number], [number, number]];
+      const center: [number, number] = [(A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3];
+      const label = (k: number, sym: string, v: number) => (q === k ? '?' : `${sym} = ${de(v)}°`);
+      let s = poly([A, B, C], LIGHT);
+      s += angleMark(A[0], A[1], 0, al!, label(1, 'α', al!));
+      s += angleMark(B[0], B[1], 180 - be!, 180, label(2, 'β', be!));
+      s += angleMark(C[0], C[1], 180 + al!, 360 - be!, label(3, 'γ', ga));
+      for (const [P, n] of [[A, 'A'], [B, 'B'], [C, 'C']] as const) s += sideLabel(P, P, center, n, 12).replace('font-size="11"', 'font-size="12" font-weight="700"');
+      return { w: fit.width + 30, h: fit.height, body: s };
+    },
+    alt: ([al, be, q = 3]) => {
+      const vals = [`α = ${de(al!)}°`, `β = ${de(be!)}°`, `γ = ${de(180 - al! - be!)}°`];
+      if (q) vals[q - 1] = `${['α', 'β', 'γ'][q - 1]} gesucht`;
+      return `Dreieck ABC mit ${vals.join(', ')}`;
+    },
+  },
+  parallelogramm: {
+    label: 'Parallelogramm mit Höhe',
+    usage: 'parallelogramm(g; h; versatz) – Grundseite g, Höhe h, die obere Seite um versatz nach rechts verschoben (Vorgabe g/3)',
+    min: 2,
+    max: 3,
+    check: ([g, h, v]) => {
+      need(g! > 0 && h! > 0 && g! / h! <= 10 && h! / g! <= 10, 'Grundseite und Höhe müssen positiv sein und dürfen sich höchstens um das Zehnfache unterscheiden');
+      if (v !== undefined) need(Math.abs(v) <= 2 * g!, 'Der Versatz darf höchstens doppelt so groß sein wie die Grundseite');
+    },
+    draw: ([g, h, v]) => {
+      const off = v ?? g! / 3;
+      return quadWithHeight([[0, 0], [g!, 0], [g! + off, h!], [off, h!]], `g = ${de(g!)}`, '', `h = ${de(h!)}`);
+    },
+    alt: ([g, h]) => `Parallelogramm mit Grundseite g = ${de(g!)} und Höhe h = ${de(h!)}`,
+  },
+  trapez: {
+    label: 'Trapez mit Höhe',
+    usage: 'trapez(a; c; h; versatz) – parallele Seiten a (unten) und c (oben), Höhe h; Versatz der oberen Seite (Vorgabe: mittig)',
+    min: 3,
+    max: 4,
+    check: ([a, c, h, v]) => {
+      need(a! > 0 && c! > 0 && h! > 0, 'Seiten und Höhe müssen positiv sein');
+      need(Math.max(a!, c!, h!) / Math.min(a!, c!, h!) <= 10, 'Seiten und Höhe dürfen sich höchstens um das Zehnfache unterscheiden');
+      if (v !== undefined) need(Math.abs(v) <= 2 * Math.max(a!, c!), 'Der Versatz ist zu groß');
+    },
+    draw: ([a, c, h, v]) => {
+      const off = v ?? (a! - c!) / 2;
+      return quadWithHeight([[0, 0], [a!, 0], [off + c!, h!], [off, h!]], `a = ${de(a!)}`, `c = ${de(c!)}`, `h = ${de(h!)}`);
+    },
+    alt: ([a, c, h]) => `Trapez mit den parallelen Seiten a = ${de(a!)} und c = ${de(c!)} und der Höhe h = ${de(h!)}`,
+  },
+  kreis: {
+    label: 'Kreis mit Radius oder Durchmesser',
+    usage: 'kreis(wert; art) – Kreis mit Mittelpunkt M; art 0 zeigt den Radius r = wert (Vorgabe), art 1 den Durchmesser d = wert, art 2 den Radius als „?“',
+    min: 1,
+    max: 2,
+    check: ([r, art = 0]) => {
+      need(r! > 0 && r! < 100000, 'Der Wert muss positiv sein');
+      intIn(art, 0, 2, 'Art');
+    },
+    draw: ([r, art = 0]) => {
+      const c = 85;
+      const R = 70;
+      let s = `<circle cx="${c}" cy="${c}" r="${R}" fill="${ACCENT}" fill-opacity="0.12" stroke="${INK}" stroke-width="2"/>`;
+      s += `<circle cx="${c}" cy="${c}" r="2.8" fill="${INK}"/>` + text(c - 4, c - 8, 'M', 11, 'end', ' font-weight="700"');
+      if (art === 1) s += line(c - R, c, c + R, c, 1.8, ` stroke="${ACCENT}"`) + text(c + R / 2, c + 16, `d = ${de(r!)}`, 12);
+      else {
+        const [x, y] = polar(c, c, R, -30);
+        s += line(c, c, x, y, 1.8, ` stroke="${ACCENT}"`) + text((c + x) / 2 + 2, (c + y) / 2 + 16, art === 2 ? 'r = ?' : `r = ${de(r!)}`, 12);
+      }
+      return { w: 2 * c, h: 2 * c, body: s };
+    },
+    alt: ([r, art = 0]) => (art === 1 ? `Kreis mit Durchmesser d = ${de(r!)}` : art === 2 ? 'Kreis mit eingezeichnetem Radius, Länge gesucht' : `Kreis mit Radius r = ${de(r!)}`),
+  },
+  geradenkreuzung: {
+    label: 'Winkel an einer Geradenkreuzung',
+    usage: 'geradenkreuzung(winkel; frage) – zwei Geraden schneiden sich, α = winkel ist markiert; frage 1 = Nebenwinkel links, 2 = Scheitelwinkel, 3 = Nebenwinkel unten mit „?“ (0: keiner)',
+    min: 1,
+    max: 2,
+    check: ([w, q = 0]) => {
+      need(w! >= 15 && w! <= 165, `Der Winkel muss zwischen 15° und 165° liegen, nicht ${de(w!)}°`);
+      intIn(q, 0, 3, 'Frage');
+    },
+    draw: ([w, q = 0]) => {
+      const cx = 120;
+      const cy = 95;
+      const L = 95;
+      let s = line(...polar(cx, cy, L, 180), ...polar(cx, cy, L, 0), 2) + line(...polar(cx, cy, L, w! + 180), ...polar(cx, cy, L, w!), 2);
+      s += angleMark(cx, cy, 0, w!, `α = ${de(w!)}°`);
+      const spans: [number, number][] = [[w!, 180], [180, 180 + w!], [180 + w!, 360]];
+      if (q) s += angleMark(cx, cy, spans[q - 1]![0], spans[q - 1]![1], '?');
+      return { w: 2 * cx, h: 2 * cy, body: s };
+    },
+    alt: ([w, q = 0]) => `Zwei sich schneidende Geraden, markiert α = ${de(w!)}°${q ? `, gesucht ${['der Nebenwinkel links davon', 'der Scheitelwinkel', 'der Nebenwinkel darunter'][q - 1]}` : ''}`,
+  },
+  parallelen: {
+    label: 'Winkel an geschnittenen Parallelen',
+    usage: 'parallelen(winkel; frage) – zwei Parallelen, von einer Geraden geschnitten; α = winkel oben rechts an der oberen Kreuzung; frage 1–3 obere Kreuzung (oben links, unten links, unten rechts), 4–7 untere Kreuzung (oben rechts, oben links, unten links, unten rechts) mit „?“',
+    min: 1,
+    max: 2,
+    check: ([w, q = 0]) => {
+      need(w! >= 20 && w! <= 160, `Der Winkel muss zwischen 20° und 160° liegen, nicht ${de(w!)}°`);
+      intIn(q, 0, 7, 'Frage');
+    },
+    draw: ([w, q = 0]) => {
+      const y1 = 60;
+      const y2 = 150;
+      const run = (y2 - y1) / Math.tan(w! * RAD);
+      const P1: [number, number] = [160 + run / 2, y1];
+      const P2: [number, number] = [160 - run / 2, y2];
+      let s = line(10, y1, 310, y1, 2) + line(10, y2, 310, y2, 2);
+      // Parallelpfeile
+      for (const y of [y1, y2]) s += `<path d="M36 ${y - 5} l7 5 l-7 5" fill="none" stroke="${INK}" stroke-width="1.6"/>`;
+      const ext = 55 / Math.sin(w! * RAD);
+      s += line(...polar(P2[0], P2[1], ext, w! + 180), ...polar(P1[0], P1[1], ext, w!), 2);
+      s += angleMark(P1[0], P1[1], 0, w!, `α = ${de(w!)}°`);
+      const spans: [number, number][] = [[0, w!], [w!, 180], [180, 180 + w!], [180 + w!, 360]];
+      if (q) {
+        const P = q <= 3 ? P1 : P2;
+        const span = spans[q <= 3 ? q : q - 4]!;
+        s += angleMark(P[0], P[1], span[0], span[1], '?');
+      }
+      return { w: 320, h: 210, body: s };
+    },
+    alt: ([w, q = 0]) => {
+      const where = ['oben rechts', 'oben links', 'unten links', 'unten rechts'];
+      const asked = q ? `, gesucht der Winkel an der ${q <= 3 ? 'oberen' : 'unteren'} Kreuzung ${where[q <= 3 ? q : q - 4]}` : '';
+      return `Zwei parallele Geraden, von einer dritten Geraden geschnitten; markiert α = ${de(w!)}° an der oberen Kreuzung oben rechts${asked}`;
+    },
+  },
+  wuerfelnetz: {
+    label: 'Würfelnetz',
+    usage: `wuerfelnetz(nr) – Sechsling aus Quadraten: 1 bis ${CUBE_NET_COUNT} sind die elf Würfelnetze, ${CUBE_NET_COUNT + 1} bis ${CUBE_NETS.length} keine`,
+    min: 1,
+    max: 1,
+    check: ([n]) => intIn(n!, 1, CUBE_NETS.length, 'Nummer'),
+    draw: ([n]) => {
+      const cells = CUBE_NETS[n! - 1]!;
+      const c = 32;
+      const cols = Math.max(...cells.map((p) => p[0])) + 1;
+      const rows = Math.max(...cells.map((p) => p[1])) + 1;
+      const s = cells.map(([x, y]) => rect(6 + x * c, 6 + y * c, c, c, ` fill="${ACCENT}" fill-opacity="0.2" stroke="${INK}" stroke-width="1.8"`)).join('');
+      return { w: 12 + cols * c, h: 12 + rows * c, body: s };
+    },
+    alt: () => 'Sechs zusammenhängende Quadrate, die vielleicht ein Würfelnetz sind',
+  },
+  quadernetz: {
+    label: 'Quadernetz mit Maßen',
+    usage: 'quadernetz(a; b; c) – Netz eines Quaders mit Länge a, Breite b und Höhe c',
+    min: 3,
+    max: 3,
+    check: ([a, b, c]) => need(a! > 0 && b! > 0 && c! > 0 && Math.max(a!, b!, c!) / Math.min(a!, b!, c!) <= 8, 'Kanten müssen positiv sein und dürfen sich höchstens um das Achtfache unterscheiden'),
+    draw: ([a, b, c]) => {
+      // Mittlere Reihe: b, a, b, a (Höhe c); oben und unten am a-Feld je ein Feld a × b.
+      const k = Math.min(300 / (2 * a! + 2 * b!), 200 / (c! + 2 * b!));
+      const [A, B, C] = [a! * k, b! * k, c! * k];
+      const o = 10;
+      const st = ` fill="${ACCENT}" fill-opacity="0.15" stroke="${INK}" stroke-width="1.6"`;
+      let s = rect(o, o + B, B, C, st) + rect(o + B, o + B, A, C, st) + rect(o + B + A, o + B, B, C, st) + rect(o + 2 * B + A, o + B, A, C, st);
+      s += rect(o + B, o, A, B, st) + rect(o + B, o + B + C, A, B, st);
+      s += text(o + B + A / 2, o + B + C + B + 14, `a = ${de(a!)}`, 11) + text(o + B + A + 5, o + B + C + B / 2 + 4, `b = ${de(b!)}`, 11, 'start') + text(o + 2 * B + 2 * A + 5, o + B + C / 2 + 4, `c = ${de(c!)}`, 11, 'start');
+      return { w: 2 * o + 2 * A + 2 * B + 48, h: 2 * o + C + 2 * B + 10, body: s };
+    },
+    alt: ([a, b, c]) => `Netz eines Quaders mit Länge ${de(a!)}, Breite ${de(b!)} und Höhe ${de(c!)}`,
+  },
+  quader: {
+    label: 'Quader im Schrägbild',
+    usage: 'quader(a; b; c) – Schrägbild eines Quaders mit Länge a (vorn), Breite b (nach hinten, verkürzt) und Höhe c; verdeckte Kanten gestrichelt',
+    min: 3,
+    max: 3,
+    check: ([a, b, c]) => need(a! > 0 && b! > 0 && c! > 0 && Math.max(a!, b!, c!) / Math.min(a!, b!, c!) <= 8, 'Kanten müssen positiv sein und dürfen sich höchstens um das Achtfache unterscheiden'),
+    draw: ([a, b, c]) => {
+      const k = Math.min(200 / (a! + b! * 0.35), 150 / (c! + b! * 0.35));
+      const [A, D, C] = [a! * k, b! * k * 0.5 * Math.SQRT1_2, c! * k];
+      const ox = 48;
+      const oy = 12 + D + C;
+      const p = (x: number, y: number): [number, number] => [x, y];
+      const f = [p(ox, oy), p(ox + A, oy), p(ox + A, oy - C), p(ox, oy - C)];
+      const back = f.map(([x, y]) => p(x + D, y - D));
+      const st = ` stroke="${INK}" stroke-width="2" stroke-linejoin="round"`;
+      let s = poly([f[3]!, f[2]!, back[2]!, back[3]!], ` fill="${ACCENT}" fill-opacity="0.25"${st}`) + poly([f[1]!, back[1]!, back[2]!, f[2]!], ` fill="${ACCENT}" fill-opacity="0.4"${st}`) + poly(f, ` fill="${ACCENT}" fill-opacity="0.12"${st}`);
+      // Verdeckte Kanten: von der hinteren unteren linken Ecke aus.
+      s += line(back[0]![0], back[0]![1], back[1]![0], back[1]![1], 1, dashed) + line(back[0]![0], back[0]![1], back[3]![0], back[3]![1], 1, dashed) + line(back[0]![0], back[0]![1], f[0]![0], f[0]![1], 1, dashed);
+      s += text(ox + A / 2, oy + 15, `a = ${de(a!)}`, 11) + text(ox + A + D / 2 + 6, oy - D / 2 + 6, `b = ${de(b!)}`, 11, 'start') + text(ox - 5, oy - C / 2 + 4, `c = ${de(c!)}`, 11, 'end');
+      return { w: ox + A + D + 60, h: oy + 22, body: s };
+    },
+    alt: ([a, b, c]) => `Quader im Schrägbild mit Länge ${de(a!)}, Breite ${de(b!)} und Höhe ${de(c!)}`,
+  },
+  kreisdiagramm: {
+    label: 'Kreisdiagramm',
+    usage: 'kreisdiagramm(w1; w2; …) – 1 bis 6 Anteile A, B, C …, als Werte ab 0 (das Diagramm rechnet die Anteile aus)',
+    min: 1,
+    max: 6,
+    check: (a) => {
+      for (const w of a) need(w >= 0 && w <= 1_000_000, `Werte müssen zwischen 0 und 1 000 000 liegen, nicht ${de(w)}`);
+      need(a.some((w) => w > 0), 'Mindestens ein Wert muss größer als 0 sein');
+    },
+    draw: (a) => {
+      const sum = a.reduce((x, y) => x + y, 0);
+      const c = 80;
+      const R = 70;
+      let s = '';
+      let start = 90;
+      a.forEach((w, i) => {
+        const deg = (w / sum) * 360;
+        if (deg <= 0) return;
+        const fill = ` fill="${PALETTE[i]}" stroke="#ffffff" stroke-width="1.5"`;
+        if (deg >= 359.999) s += `<circle cx="${c}" cy="${c}" r="${R}"${fill}/>`;
+        else {
+          const [x0, y0] = polar(c, c, R, start);
+          const [x1, y1] = polar(c, c, R, start - deg);
+          s += `<path d="M${c} ${c} L${fmt(x0)} ${fmt(y0)} A${R} ${R} 0 ${deg > 180 ? 1 : 0} 1 ${fmt(x1)} ${fmt(y1)} Z"${fill}/>`;
+        }
+        const [tx, ty] = polar(c, c, R * 0.62, start - deg / 2);
+        if (deg >= 14) s += `<text x="${fmt(tx)}" y="${fmt(ty + 5)}" font-size="13" font-weight="700" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif">${LETTER(i)}</text>`;
+        start -= deg;
+      });
+      // Legende
+      a.forEach((_, i) => {
+        s += rect(2 * c + 14, 20 + i * 20, 12, 12, ` fill="${PALETTE[i]}"`) + text(2 * c + 32, 30 + i * 20, LETTER(i), 11, 'start');
+      });
+      return { w: 2 * c + 50, h: 2 * c, body: s };
+    },
+    alt: (a) => {
+      const sum = a.reduce((x, y) => x + y, 0);
+      return `Kreisdiagramm: ${a.map((w, i) => `${LETTER(i)} ${de(Math.round((w / sum) * 1000) / 10)} %`).join(', ')}`;
+    },
+  },
+  streifendiagramm: {
+    label: 'Streifendiagramm',
+    usage: 'streifendiagramm(w1; w2; …) – ein Streifen aus 1 bis 6 Anteilen A, B, C … (Werte ab 0), mit Skala 0 bis 100 %',
+    min: 1,
+    max: 6,
+    check: (a) => {
+      for (const w of a) need(w >= 0 && w <= 1_000_000, `Werte müssen zwischen 0 und 1 000 000 liegen, nicht ${de(w)}`);
+      need(a.some((w) => w > 0), 'Mindestens ein Wert muss größer als 0 sein');
+    },
+    draw: (a) => {
+      const sum = a.reduce((x, y) => x + y, 0);
+      const W = 300;
+      const o = 10;
+      let x = o;
+      let s = '';
+      a.forEach((w, i) => {
+        const len = (w / sum) * W;
+        if (len <= 0) return;
+        s += rect(x, 12, len, 34, ` fill="${PALETTE[i]}" stroke="#ffffff" stroke-width="1.5"`);
+        if (len >= 16) s += `<text x="${fmt(x + len / 2)}" y="34" font-size="13" font-weight="700" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif">${LETTER(i)}</text>`;
+        x += len;
+      });
+      s += rect(o, 12, W, 34, ` fill="none" stroke="${INK}" stroke-width="1.5"`);
+      for (let p = 0; p <= 100; p += 10) s += line(o + (p / 100) * W, 50, o + (p / 100) * W, p % 50 === 0 ? 58 : 55, 1) + (p % 50 === 0 ? text(o + (p / 100) * W, 70, `${p} %`, 9) : '');
+      return { w: W + 2 * o, h: 76, body: s };
+    },
+    alt: (a) => {
+      const sum = a.reduce((x, y) => x + y, 0);
+      return `Streifendiagramm: ${a.map((w, i) => `${LETTER(i)} ${de(Math.round((w / sum) * 1000) / 10)} %`).join(', ')}`;
+    },
+  },
+  liniendiagramm: {
+    label: 'Liniendiagramm',
+    usage: 'liniendiagramm(w1; w2; …) – 2 bis 12 Werte (ab 0) über den Zeitpunkten 1, 2, 3 …, verbunden',
+    min: 2,
+    max: 12,
+    check: (a) => {
+      for (const w of a) need(w >= 0 && w <= 1_000_000, `Werte müssen zwischen 0 und 1 000 000 liegen, nicht ${de(w)}`);
+    },
+    draw: (a) => {
+      const max = Math.max(...a, 1);
+      const step = niceStep(max);
+      const top = Math.ceil(max / step) * step;
+      const x0 = 40;
+      const y0 = 130;
+      const hgt = 115;
+      const dx = Math.min(36, 260 / (a.length - 1));
+      const width = x0 + (a.length - 1) * dx + 24;
+      let s = '';
+      for (let v = 0; v <= top + 1e-9; v += step) {
+        const y = y0 - (v / top) * hgt;
+        s += line(x0, y, width - 6, y, 0.6, ' stroke-opacity="0.35"') + text(x0 - 5, y + 3.5, de(v), 9, 'end');
+      }
+      s += line(x0, y0, x0, y0 - hgt - 4, 1.5) + line(x0, y0, width - 6, y0, 1.5);
+      const pts = a.map((w, i) => [x0 + 10 + i * dx, y0 - (w / top) * hgt] as [number, number]);
+      s += `<polyline points="${pts.map(([x, y]) => `${fmt(x)},${fmt(y)}`).join(' ')}" fill="none" stroke="${ACCENT}" stroke-width="2.2" stroke-linejoin="round"/>`;
+      pts.forEach(([x, y], i) => {
+        s += `<circle cx="${fmt(x)}" cy="${fmt(y)}" r="3.2" fill="${ACCENT}"/>` + text(x, y0 + 13, String(i + 1), 9);
+      });
+      return { w: width, h: 142, body: s };
+    },
+    alt: (a) => `Liniendiagramm: ${a.map((w, i) => `${i + 1}: ${de(w)}`).join(', ')}`,
+  },
+  baum: {
+    label: 'Baumdiagramm',
+    usage: 'baum(rot; blau; stufen; zurücklegen) – Ziehen aus einer Urne mit rot roten und blau blauen Kugeln, 1 bis 3 Stufen, zurücklegen 1 = ja (Vorgabe), 0 = nein; an den Ästen stehen die Wahrscheinlichkeiten',
+    min: 3,
+    max: 4,
+    check: ([r, b, n, back = 1]) => {
+      intIn(r!, 1, 20, 'Rote Kugeln');
+      intIn(b!, 1, 20, 'Blaue Kugeln');
+      intIn(n!, 1, 3, 'Stufen');
+      intIn(back, 0, 1, 'Zurücklegen');
+      if (!back) need(r! >= n! && b! >= n!, 'Ohne Zurücklegen braucht jede Farbe mindestens so viele Kugeln wie Stufen');
+    },
+    draw: ([r, b, n, back = 1]) => {
+      const leaves = 2 ** n!;
+      const gapY = n! === 3 ? 22 : 30;
+      const dx = 100;
+      const H = leaves * gapY + 10;
+      let s = '';
+      const frac = (z: number, m: number) => `${z}/${m}`;
+      const node = (level: number, index: number, red: number, blue: number, path: string) => {
+        const span = H / 2 ** level;
+        const y = 5 + span * index + span / 2;
+        const x = 14 + level * dx;
+        if (level === n!) {
+          s += text(x + 11, y + 4, path, 11, 'start', ' font-weight="700"');
+          return;
+        }
+        const total = red + blue;
+        for (const [k, color, count] of [[0, 'R', red], [1, 'B', blue]] as const) {
+          const cy = 5 + (span / 2) * (2 * index + k) + span / 4;
+          const cx = x + dx;
+          s += line(x + 4, y, cx - 4, cy, 1.4) + text((x + cx) / 2, (y + cy) / 2 + (k ? 12 : -4), frac(count, total), 10, 'middle', ` fill="${ACCENT}"`);
+          s += `<circle cx="${fmt(cx)}" cy="${fmt(cy)}" r="7" fill="${color === 'R' ? '#d62828' : '#1d4e89'}"/>`;
+          const nr = back ? red : red - (color === 'R' ? 1 : 0);
+          const nb = back ? blue : blue - (color === 'B' ? 1 : 0);
+          node(level + 1, 2 * index + k, nr, nb, path + color);
+        }
+      };
+      s += `<circle cx="14" cy="${fmt(5 + H / 2)}" r="4" fill="${INK}"/>`;
+      node(0, 0, r!, b!, '');
+      return { w: 14 + n! * dx + 50, h: H + 10, body: s };
+    },
+    alt: ([r, b, n, back = 1]) => `Baumdiagramm: ${n}-mal ziehen ${back ? 'mit' : 'ohne'} Zurücklegen aus ${r} roten (R) und ${b} blauen (B) Kugeln, an den Ästen die Wahrscheinlichkeiten`,
+  },
+};
+Object.assign(FIGURES, MORE_FIGURES);
+
 
 /** Namen und Beschreibungen aller Zeichnungen (Hilfe im Hub, KI-Anleitung). */
 export const FIGURE_HELP: readonly { name: string; label: string; usage: string }[] = Object.entries(FIGURES).map(([name, d]) => ({ name, label: d.label, usage: d.usage }));

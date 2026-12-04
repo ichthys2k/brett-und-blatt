@@ -67,7 +67,8 @@ Gelten für jedes Themen-Issue; mit dem Gerüst #1189 bestätigt und durch `test
 - Paare: mindestens 10, z. B. Aufgabe ↔ Ergebnis, Begriff ↔ Beispiel, Bruch ↔ Dezimalzahl.
 - Schätzfragen: nur bei Größen, Sachrechnen und Fermi-Aufgaben.
 - Themen, die ein Bild brauchen, bekommen es seit #1190 über das Feld **Bild** der Aufgabenvorlage: eine Zeichnung aus dem Katalog mit Werten aus den Variablen, z. B. `uhr(h; m)`, `geld(betrag)`, `zahlenstrahl(0; 100; 10; a)`, `saeulen(a; b; c)`, `bruchkreis(z; n)` oder `wuerfelbau(2; a; b; c; d)`. Den Katalog nennt `docs/spiele/mathe-lernen.md`, Abschnitt 8. Das Feld **Beispiel-Bild** trägt `MATHE_SCHREIBEN=1` ein, wie Beispiel und Beispiel-Lösung.
-- Was der Katalog nicht zeichnen kann (Konstruktionen mit Zirkel, freie Skizzen, Netze), bleibt bei festen Fragen ohne Bild; Bildideen dafür kommen in einen Kommentar am Issue.
+- Seit #1341 zeichnet der Katalog auch Koordinatensystem, Spiegelmuster, Dreiecke, Parallelogramm, Trapez, Kreis, Winkel an Geradenkreuzungen und Parallelen, Würfel- und Quadernetze, Quader im Schrägbild, Kreis-, Streifen- und Liniendiagramm sowie Baumdiagramme. Feste Quizfragen, Begriffe und Merkkästen tragen ein solches Bild über das Feld „Bild“ als `<img src="figur-….svg">` (Dateiname wie `figureFileName`, z. B. `figur-wuerfelnetz-5.svg`).
+- Was der Katalog nicht zeichnen kann (Konstruktionen mit Zirkel und Lineal, freie Skizzen), bleibt bei festen Fragen ohne Bild; Bildideen dafür kommen in einen Kommentar am Issue.
 
 **Vorlagen-Syntax:** Kopf von `packages/engine/src/math/template.ts`.
 - Variablen: `a: 1..9`, `d: 0,1..0,9 schritt 0,1`, `p: 10|20|25`, `s = a + b`.
