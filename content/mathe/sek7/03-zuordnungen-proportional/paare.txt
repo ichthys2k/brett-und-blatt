@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek7-03-paare","name":"Mathe Klasse 7 – Zuordnungen: proportional und antiproportional, Dreisatz (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1287) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-03:p-1	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Proportionaler Graph	Ursprungsgerade	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-03:p-2	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Antiproportionaler Graph	Hyperbel	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-03:p-3	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	y = k · x	Quotient y : x konstant	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-03:p-4	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	y = k : x	Produkt x · y konstant	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-03:p-5	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	4 Hefte kosten 6 € → 10 Hefte	15 €	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-03:p-6	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	3 Bagger brauchen 8 h → 4 Bagger	6 h	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-03:p-7	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Proportional 2 ↦ 7 → 8 ↦ ?	28	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-03:p-8	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Antiproportional 2 ↦ 18 → 9 ↦ ?	4	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-03:p-9	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Proportionalitätsfaktor von 5 ↦ 12,5	2,5	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-03:p-10	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	60 km/h dauert 3 h → 90 km/h	2 h	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-03:p-11	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	5 l Saft aus 8 kg Äpfeln → 15 l	24 kg	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-03:p-12	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	50 km/h für 150 km	3 h	fach::mathe klasse::7 niveau::g niveau::m

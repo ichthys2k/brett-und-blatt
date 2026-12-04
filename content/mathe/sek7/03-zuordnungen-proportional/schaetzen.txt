@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"sek7-03-schaetzen","name":"Mathe Klasse 7 – Zuordnungen: proportional und antiproportional, Dreisatz (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1287) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-03:s-radtour	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Ein Radfahrer fährt im Schnitt 20 km/h. Wie viele Minuten braucht er für 15 km?	45	min	15	120	20 km in 60 min bedeutet 5 km in 15 min, also 15 km in 45 min.		fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-03:s-duschen	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Durch einen Duschkopf fließen 12 Liter pro Minute. Wie viel Wasser verbraucht 8 Minuten Duschen?	96	l	20	250	8 · 12 l = 96 l (knapp eine halbe volle Badewanne).		fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-03:s-lesen	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Jemand liest 2 Seiten in 3 Minuten. Wie viele Seiten schafft man bei gleichem Tempo in 1 Stunde?	40	Seiten	10	120	60 min : 3 min = 20 Abschnitte; 20 · 2 Seiten = 40 Seiten.		fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-03:s-benzin	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Ein Pkw verbraucht 6 Liter auf 100 km. Wie viel Liter sind das auf 350 km?	21	l	5	60	3,5 · 6 l = 21 l.		fach::mathe klasse::7 niveau::g niveau::m
