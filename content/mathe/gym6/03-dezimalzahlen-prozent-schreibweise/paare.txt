@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym6-03-paare","name":"Mathe Klasse 6 – Dezimalzahlen und Prozent als Schreibweise (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1314) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-03:p-3-5-prozent	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	\(\frac{3}{5}\)	60 %	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-03:p-2-5-dezimal	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	\(\frac{2}{5}\)	0,4	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-03:p-3-8-prozent	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	\(\frac{3}{8}\)	37,5 %	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-03:p-5-8-dezimal	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	\(\frac{5}{8}\)	0,625	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-03:p-7-8-prozent	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	\(\frac{7}{8}\)	87,5 %	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-03:p-1-3-periode	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	\(\frac{1}{3}\)	\(0{,}\overline{3}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-03:p-2-3-periode	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	\(\frac{2}{3}\)	\(0{,}\overline{6}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-03:p-1-6-periode	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	\(\frac{1}{6}\)	\(0{,}1\overline{6}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-03:p-1-20-prozent	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	\(\frac{1}{20}\)	5 %	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-03:p-125-prozent	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	\(1\frac{1}{4}\)	125 %	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-03:p-004-bruch	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	0,04	\(\frac{1}{25}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-03:p-305-m	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	3,05 m	3 m 5 cm	fach::mathe klasse::6 niveau::e

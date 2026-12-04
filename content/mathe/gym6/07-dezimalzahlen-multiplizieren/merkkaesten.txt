@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym6-07-merkkaesten","name":"Mathe Klasse 6 – Dezimalzahlen multiplizieren und dividieren (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1318) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-07:mk-zehnerpotenzen	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	Multipliziert man eine Dezimalzahl mit 10, 100, 1000, rückt das Komma um so viele Stellen nach {{c1::rechts}}, wie die Stufenzahl Nullen hat, weil sich jeder {{c2::Stellenwert}} verzehnfacht, verhundertfacht … Beim Dividieren rückt das Komma nach {{c3::links}}.	Mit Zehnerpotenzen rechnen	3,7 · 1000 = 3700; 45,2 : 100 = 0,452			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:mk-dezimal-mal-dezimal	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	Man multipliziert zwei Dezimalzahlen zunächst {{c1::ohne Komma}} wie natürliche Zahlen. Das Ergebnis erhält so viele {{c2::Nachkommastellen}}, wie beide Faktoren {{c3::zusammen}} haben.	Dezimalzahlen multiplizieren	0,3 · 0,2 = 0,06 (1 + 1 = 2 Nachkommastellen)			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:mk-durch-dezimal	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	Durch eine Dezimalzahl dividiert man, indem man bei {{c1::Dividend und Divisor}} das Komma um gleich viele Stellen nach {{c2::rechts}} verschiebt, bis der {{c3::Divisor}} eine natürliche Zahl ist.	Durch eine Dezimalzahl dividieren	7,2 : 0,08 = 720 : 8 = 90			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:mk-periode-und-wirkung	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	Wiederholt sich beim schriftlichen Dividieren ein Rest immer wieder, entsteht eine {{c1::periodische}} Dezimalzahl. Teilt man eine positive Zahl durch eine Zahl zwischen 0 und 1, wird das Ergebnis {{c2::größer}} als der Dividend.	Periodische Ergebnisse und Größenwirkung	1,4 : 0,3 = 14 : 3 = \(4{,}\overline{6}\); 5 : 0,25 = 20			fach::mathe klasse::6 niveau::e

@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym6-03-begriffe","name":"Mathe Klasse 6 – Dezimalzahlen und Prozent als Schreibweise (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1314) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-03:b-zehnerbruch	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	Zehnerbruch	Bruch, dessen Nenner eine Stufenzahl wie 10, 100 oder 1000 ist.	Nenner<br>zehn<br>hundert<br>tausend<br>Stufenzahl	Zwischenschritt zur Dezimalzahl			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-03:b-dezimalzahl	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	Dezimalzahl	Zahl mit Komma, deren Stellenwertsystem auf Zehnerpotenzen beruht.	Komma<br>Zehntel<br>Hundertstel<br>Bruch<br>Nachkomma	z. B. 3,45 oder 0,125	Kommazahl		fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-03:b-hundertstel	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	Hundertstel	Zweite Stelle nach dem Komma; entspricht genau einem Prozent.	Komma<br>zweite<br>hundert<br>Prozent<br>Stelle	0,01			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-03:b-tausendstel	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	Tausendstel	Dritte Stelle nach dem Komma.	Komma<br>dritte<br>tausend<br>Stelle<br>Millimeter	0,001			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-03:b-abbrechend	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	abbrechende Dezimalzahl	Dezimalzahl mit endlich vielen Nachkommastellen.	endlich<br>aufhören<br>Nachkommastellen<br>Periode<br>kurz	z. B. 0,375 oder 0,25			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-03:b-periodisch	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	periodische Dezimalzahl	Dezimalzahl, bei der sich eine Ziffernfolge ab einer Stelle endlos wiederholt.	Periode<br>unendlich<br>wiederholen<br>Strich<br>Ziffer	z. B. \(0{,}\overline{3}\) oder \(0{,}\overline{45}\)			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-03:b-periode	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	Periode	Die sich ständig wiederholende Ziffernfolge unter dem Überstrich.	wiederholen<br>Strich<br>Ziffern<br>unendlich<br>Komma	beim schriftlichen Teilen bleibt derselbe Rest			fach::mathe klasse::6 niveau::e

@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym6-02-paare","name":"Mathe Klasse 6 – Erweitern, Kürzen, Vergleichen – Brüche auf der Zahlengeraden (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1313) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-02:p-kuerz-18-24	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	\(\frac{18}{24}\) vollständig gekürzt	\(\frac{3}{4}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-02:p-kuerz-28-35	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	\(\frac{28}{35}\) vollständig gekürzt	\(\frac{4}{5}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-02:p-kuerz-24-36	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	\(\frac{24}{36}\) vollständig gekürzt	\(\frac{2}{3}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-02:p-kuerz-15-40	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	\(\frac{15}{40}\) vollständig gekürzt	\(\frac{3}{8}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-02:p-erw-5-6	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	\(\frac{5}{6}\) erweitert auf 24	\(\frac{20}{24}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-02:p-erw-3-7	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	\(\frac{3}{7}\) erweitert auf 21	\(\frac{9}{21}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-02:p-verh-12-8	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	Verhältnis 12 : 8 gekürzt	3 : 2	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-02:p-neg-12-16	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	−\(\frac{12}{16}\) vollständig gekürzt	−\(\frac{3}{4}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-02:p-hn-4-6	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	Hauptnenner von \(\frac{1}{4}\) und \(\frac{1}{6}\)	12	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-02:p-hn-6-9	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	Hauptnenner von \(\frac{1}{6}\) und \(\frac{1}{9}\)	18	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-02:p-mitte-13-12	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	Mitte zwischen \(\frac{1}{3}\) und \(\frac{1}{2}\)	\(\frac{5}{12}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-02:p-vergleich-neg	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	Kleiner als −\(\frac{1}{3}\)	−\(\frac{1}{2}\)	fach::mathe klasse::6 niveau::e

@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym6-03-merkkaesten","name":"Mathe Klasse 6 – Dezimalzahlen und Prozent als Schreibweise (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1314) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-03:mk-zehnerbruch-stellenwert	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	Brüche mit den Nennern 10, 100, 1000 heißen {{c1::Zehnerbrüche}}. Ihre Nachkommastellen in der Stellenwerttafel sind der Reihe nach {{c2::Zehntel}}, {{c3::Hundertstel}} und Tausendstel.	Zehnerbrüche und Dezimalzahlen	\(\frac{7}{100}\) = 0,07 (0 Einer, 0 Zehntel, 7 Hundertstel)			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-03:mk-abbrechend-periodisch	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	Enthält der Nenner eines vollständig gekürzten Bruchs nur die Primfaktoren {{c1::2 und 5}}, entsteht eine {{c2::abbrechende}} Dezimalzahl; sonst entsteht eine {{c3::periodische}} Dezimalzahl.	Abbrechende und periodische Dezimalzahlen	\(\frac{3}{8}\) = 0,375 (abbrechend, 8 = 2³); \(\frac{2}{3}\) = \(0{,}\overline{6}\) (periodisch)			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-03:mk-periode-als-bruch	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	Eine reinperiodische Dezimalzahl zwischen 0 und 1 schreibt man als Bruch mit der Ziffernfolge der {{c1::Periode}} im Zähler und so vielen {{c2::Neunern}} im Nenner, wie die Periode lang ist.	Periodische Dezimalzahl umwandeln	\(0{,}\overline{3}\) = \(\frac{3}{9}\) = \(\frac{1}{3}\); \(0{,}\overline{45}\) = \(\frac{45}{99}\) = \(\frac{5}{11}\)			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-03:mk-bruch-dezimal-prozent	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	Bruch, Dezimalzahl und {{c1::Prozent}} sind verschiedene Schreibweisen für denselben {{c2::Anteil}}. Von der Dezimalzahl zu Prozent rückt das Komma um {{c3::zwei Stellen}} nach rechts.	Drei Schreibweisen eines Anteils	\(\frac{3}{8}\) = 0,375 = 37,5 %; 1,25 = 125 %			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-03:mk-groessen-komma	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	Bei Größen in Kommaschreibweise füllen fehlende Zwischenstellen eine {{c1::Null}} aus. Die Anzahl der Nachkommastellen richtet sich nach der {{c2::Umrechnungszahl}} der Einheit.	Größen in Dezimalschreibweise	3,05 m = 3 m 5 cm = 305 cm (nicht 3 m 50 cm)			fach::mathe klasse::6 niveau::e

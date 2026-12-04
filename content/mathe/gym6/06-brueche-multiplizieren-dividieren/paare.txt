@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym6-06-paare","name":"Mathe Klasse 6 – Brüche multiplizieren und dividieren (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1317) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-06:p-kehrwert-5-8	Brett & Blatt::Mathe::Brüche multiplizieren und dividieren	Kehrwert von \(\frac{5}{8}\)	\(\frac{8}{5}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-06:p-kehrwert-gemischt	Brett & Blatt::Mathe::Brüche multiplizieren und dividieren	Kehrwert von \(1\frac{1}{3}\)	\(\frac{3}{4}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-06:p-vervielfachen	Brett & Blatt::Mathe::Brüche multiplizieren und dividieren	\(3 \cdot \frac{2}{7}\)	\(\frac{6}{7}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-06:p-teilen-zahl	Brett & Blatt::Mathe::Brüche multiplizieren und dividieren	\(\frac{4}{9} : 2\)	\(\frac{2}{9}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-06:p-mal-kuerzen	Brett & Blatt::Mathe::Brüche multiplizieren und dividieren	\(\frac{3}{5} \cdot \frac{5}{9}\)	\(\frac{1}{3}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-06:p-div-gleichnamig	Brett & Blatt::Mathe::Brüche multiplizieren und dividieren	\(\frac{4}{7} : \frac{2}{7}\)	2	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-06:p-ganz-durch-stammbruch	Brett & Blatt::Mathe::Brüche multiplizieren und dividieren	\(5 : \frac{1}{4}\)	20	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-06:p-gemischt-mal	Brett & Blatt::Mathe::Brüche multiplizieren und dividieren	\(2\frac{1}{2} \cdot 4\)	10	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-06:p-anteil-vom-anteil	Brett & Blatt::Mathe::Brüche multiplizieren und dividieren	\(\frac{1}{2}\) von \(\frac{3}{4}\)	\(\frac{3}{8}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-06:p-negativ-mal	Brett & Blatt::Mathe::Brüche multiplizieren und dividieren	\(−\frac{2}{3} \cdot \frac{3}{5}\)	\(−\frac{2}{5}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-06:p-negativ-div	Brett & Blatt::Mathe::Brüche multiplizieren und dividieren	\(−\frac{3}{4} : (−\frac{3}{8})\)	2	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-06:p-potenz	Brett & Blatt::Mathe::Brüche multiplizieren und dividieren	\((\frac{2}{5})^2\)	\(\frac{4}{25}\)	fach::mathe klasse::6 niveau::e

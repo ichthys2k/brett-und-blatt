@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym6-05-merkkaesten","name":"Mathe Klasse 6 – Dezimalzahlen addieren und subtrahieren, runden und überschlagen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1316) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-05:mk-komma-unter-komma	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	Beim schriftlichen Addieren und Subtrahieren von Dezimalzahlen schreibt man {{c1::Komma unter Komma}}, damit gleiche {{c2::Stellenwerte}} untereinanderstehen. Fehlende Endstellen nach dem Komma füllt man mit {{c3::Nullen}} auf.	Dezimalzahlen addieren und subtrahieren	12,7 − 3,85 = 12,70 − 3,85 = 8,85			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-05:mk-negative-dezimalzahlen	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	Auch für negative Dezimalzahlen gelten die {{c1::Vorzeichenregeln}}: Eine negative Zahl subtrahieren heißt ihre {{c2::Gegenzahl}} addieren. In Summen darf man Summanden {{c3::vertauschen}} und günstig zusammenfassen.	Negative Dezimalzahlen und Rechenvorteile	−3,4 − (−1,2) = −3,4 + 1,2 = −2,2			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-05:mk-runden-dezimal	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	Beim {{c1::Runden}} entscheidet die Ziffer direkt {{c2::rechts}} von der Rundungsstelle: Bei 0 bis 4 wird {{c3::abgerundet}}, bei 5 bis 9 aufgerundet. Überträgt sich ein Aufrunden auf eine 9, entsteht eine 0 und die Stelle links daneben wächst um 1.	Dezimalzahlen runden	2,96 auf Zehntel gerundet ergibt 3,0 (nicht 2,1).			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-05:mk-ueberschlag-genauigkeit	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	Beim {{c1::Überschlag}} rechnet man vorab mit grob {{c2::gerundeten}} Werten. Das Ergebnis einer Rechnung mit gerundeten Messwerten darf nie genauer angegeben werden als der {{c3::ungenaueste}} Messwert; Endnullen zeigen die erreichte Genauigkeit an.	Überschlag und Genauigkeit	3,00 m + 1,2 m ≈ 4,2 m (auf Dezimeter genau, da 1,2 m nur auf Dezimeter gerundet ist).			fach::mathe klasse::6 niveau::e
