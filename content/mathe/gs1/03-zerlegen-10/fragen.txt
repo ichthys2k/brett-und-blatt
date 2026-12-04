@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quizfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Richtig	Falsch 1	Falsch 2	Falsch 3	Erklärung	Quelle	Bild	Stufe	Schwierigkeit	Kategorie	Tags
+#guid column:1
+#deck column:2
+#tags column:14
+#bub paket:{"id":"gs1-03-fragen","name":"Mathe Klasse 1 – Zerlegen bis 10 (Teile-Ganzes) (Quizfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1203) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-03:f-zehnerfreund-7	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	Welche Zahl ist der Zehnerfreund von 7?	3	4	2	10	7 + 3 = 10, also gehören 7 und 3 zusammen.			1		Zehnerfreunde	fach::mathe klasse::1
+bub:mathe:gs1-03:f-zehnerfreund-4	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	Welche Zahl ist mit 4 verliebt und ergibt zusammen 10?	6	5	7	4	4 + 6 = 10, also ist 6 die Partnerzahl zu 4.			1		Zehnerfreunde	fach::mathe klasse::1
+bub:mathe:gs1-03:f-ganzes-als-teil	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	Was gehört in die Lücke: 8 = 8 + __?	0	8	1	16	8 ist schon das ganze Stück; es fehlt also nichts mehr: 0.			2		Zerlegen bis 10	fach::mathe klasse::1
+bub:mathe:gs1-03:f-schuettelbox-9	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	In der Schüttelbox sind 9 Kugeln. Links liegen 5. Wie viele liegen rechts?	4	9	14	3	Von 5 fehlen noch 4 Kugeln bis 9.			2		Schüttelbox	fach::mathe klasse::1
+bub:mathe:gs1-03:f-teil-ganzes-vertauscht	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	Im Zahlenhaus steht oben im Dach die 6. Links steht 2. Was steht rechts?	4	8	6	3	Die 6 wird in 2 und 4 zerlegt (nicht 6 + 2 = 8).			2		Zahlenhaus	fach::mathe klasse::1
+bub:mathe:gs1-03:f-dach-gesucht	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	Im Zahlenhaus stehen unten die Teile 3 und 6. Welche Zahl steht im Dach?	9	3	6	10	Die beiden Teile 3 und 6 ergeben zusammen 9 im Dach.			1		Zahlenhaus	fach::mathe klasse::1
+bub:mathe:gs1-03:f-systematisch-reihe	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	Welche Zerlegung von 6 fehlt in dieser Reihe: 0+6, 1+5, 2+4, __, 4+2, 5+1, 6+0?	3+3	3+4	2+3	4+3	Links wird es immer eins mehr (2 → 3), rechts eins weniger (4 → 3).			3		Zahlenhaus	fach::mathe klasse::1
+bub:mathe:gs1-03:f-anzahl-zerlegungen-5	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	Wie viele verschiedene Zerlegungen hat die Zahl 5 (mit 0 und in fester Reihenfolge)?	6	5	4	10	Es sind 6 Stück: 0+5, 1+4, 2+3, 3+2, 4+1 und 5+0.			5		Zahlenhaus	fach::mathe klasse::1
+bub:mathe:gs1-03:f-drei-teile-10	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	Welche Zahl fehlt bei der Zerlegung in drei Teile: 10 = 4 + 3 + __?	3	7	4	2	4 + 3 = 7, von 7 bis 10 fehlen noch 3.			3		Zerlegen bis 10	fach::mathe klasse::1
+bub:mathe:gs1-03:f-drei-teile-8	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	Wie kannst du die Zahl 8 richtig in drei Teile zerlegen?	2 + 4 + 2	2 + 4 + 3	3 + 3 + 3	1 + 5 + 1	2 + 4 = 6 und + 2 = 8.			4		Zerlegen bis 10	fach::mathe klasse::1
+bub:mathe:gs1-03:f-zehnerfreunde-alle	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	Welches Zahlenpaar gehört NICHT zu den verliebten Zahlen (Summe 10)?	3 und 8	2 und 8	1 und 9	5 und 5	3 + 8 = 11, das ist mehr als 10.			3		Zehnerfreunde	fach::mathe klasse::1
+bub:mathe:gs1-03:f-kugeln-gleich	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	In einer Schüttelbox sind 10 Kugeln. Auf beiden Seiten liegen gleich viele. Wie viele sind auf einer Seite?	5	10	2	4	10 wird halbiert in 5 und 5 Kugeln.			2		Schüttelbox	fach::mathe klasse::1
+bub:mathe:gs1-03:f-wahr-zerlegen	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	Welche Zerlegung der Zahl 7 stimmt?	7 = 0 + 7	7 = 7 + 7	7 = 4 + 4	7 = 2 + 6	0 und 7 ergeben zusammen 7.			2		Zerlegen bis 10	fach::mathe klasse::1
+bub:mathe:gs1-03:f-knobelei-zwei-teile	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	Ich zerlege 9 in zwei Teile. Ein Teil ist um 1 größer als der andere. Wie heißen die Teile?	4 und 5	3 und 6	4 und 6	5 und 5	4 + 5 = 9 und 5 ist genau eins mehr als 4.			5		Zerlegen bis 10	fach::mathe klasse::1

@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quizfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Richtig	Falsch 1	Falsch 2	Falsch 3	Erklärung	Quelle	Bild	Stufe	Schwierigkeit	Kategorie	Tags
+#guid column:1
+#deck column:2
+#tags column:14
+#bub paket:{"id":"gs1-02-fragen","name":"Mathe Klasse 1 – Zahlen bis 10 vergleichen und ordnen (Quizfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1202) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-02:f-zeichen-7-5	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Welches Zeichen passt zwischen 7 und 5: 7 ○ 5?	&gt;	&lt;	=	+	7 ist größer als 5, also zeigt die Öffnung zur 7: 7 &gt; 5.			1		Vergleichen bis 10	fach::mathe klasse::1
+bub:mathe:gs1-02:f-zeichen-3-8	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Welches Zeichen passt zwischen 3 und 8: 3 ○ 8?	&lt;	&gt;	=	−	3 ist kleiner als 8, also zeigt die Spitze zur 3: 3 &lt; 8.			1		Vergleichen bis 10	fach::mathe klasse::1
+bub:mathe:gs1-02:f-zeichen-gleich	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Welches Zeichen passt zwischen 6 und 6: 6 ○ 6?	=	&gt;	&lt;	+	Auf beiden Seiten steht dieselbe Zahl, sie sind gleich.			1		Vergleichen bis 10	fach::mathe klasse::1
+bub:mathe:gs1-02:f-vorgaenger-8	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Wie heißt der Vorgänger von 8?	7	9	6	10	Der Vorgänger kommt direkt vor der 8, also 7.			2		Nachbarzahlen	fach::mathe klasse::1
+bub:mathe:gs1-02:f-nachfolger-5	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Wie heißt der Nachfolger von 5?	6	4	7	5	Der Nachfolger kommt direkt nach der 5, also 6.			2		Nachbarzahlen	fach::mathe klasse::1
+bub:mathe:gs1-02:f-nachbarzahlen-4	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Welche beiden Zahlen sind die Nachbarzahlen von 4?	3 und 5	2 und 6	4 und 5	3 und 6	Direkt vor der 4 steht die 3, direkt danach die 5.			2		Nachbarzahlen	fach::mathe klasse::1
+bub:mathe:gs1-02:f-ordnen-aufsteigend	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Welche Reihe ist richtig von klein nach groß geordnet?	2, 5, 8, 9	9, 8, 5, 2	2, 8, 5, 9	5, 2, 8, 9	Von der kleinsten zur größten Zahl: erst 2, dann 5, 8, 9.			3		Ordnen	fach::mathe klasse::1
+bub:mathe:gs1-02:f-ordnen-absteigend	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Welche Reihe ist von groß nach klein geordnet?	10, 7, 4, 1	1, 4, 7, 10	10, 4, 7, 1	7, 10, 4, 1	Die größte Zahl 10 steht ganz vorn, die kleinste 1 ganz hinten.			3		Ordnen	fach::mathe klasse::1
+bub:mathe:gs1-02:f-mehr-als-summe	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Anna hat 7 Stifte, Ben hat 4 Stifte. Wie viele Stifte hat Anna mehr?	3	11	4	7	4 Stifte gehören zusammen; die restlichen 3 hat Anna mehr.			3		Vergleichen bis 10	fach::mathe klasse::1
+bub:mathe:gs1-02:f-eins-zu-eins	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Auf dem Tisch stehen 6 Teller und 9 Löffel. Du legst auf jeden Teller einen Löffel. Was stimmt?	3 Löffel übrig	3 Teller übrig	15 Löffel übrig	alles gleich	Von 9 Löffeln werden 6 verteilt, 3 bleiben übrig.			4		Vergleichen bis 10	fach::mathe klasse::1
+bub:mathe:gs1-02:f-kleinste-groesste	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Welche Zahl liegt zwischen 6 und 8?	7	5	9	6	Beim Zählen folgt nach 6 die 7 und dann die 8.			2		Nachbarzahlen	fach::mathe klasse::1
+bub:mathe:gs1-02:f-aussage-falsch	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Welcher Vergleich ist richtig?	4 &lt; 9	9 &lt; 4	5 &gt; 8	2 = 3	4 ist kleiner als 9, also 4 &lt; 9.			4		Vergleichen bis 10	fach::mathe klasse::1
+bub:mathe:gs1-02:f-null-vorgaenger	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Von welcher Zahl ist 0 der Vorgänger?	1	0	2	10	Direkt nach der 0 kommt beim Zählen die 1.			4		Nachbarzahlen	fach::mathe klasse::1
+bub:mathe:gs1-02:f-raetsel-zahl	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Meine Zahl ist größer als 6 und kleiner als 8. Welche Zahl meine ich?	7	6	8	9	Die einzige ganze Zahl zwischen 6 und 8 ist 7.			5		Ordnen	fach::mathe klasse::1

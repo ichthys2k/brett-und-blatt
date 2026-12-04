@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs1-01-begriffe","name":"Mathe Klasse 1 – Zahlen bis 10: zählen, Anzahlen erfassen, Ziffern (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1201) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-01:b-ziffer	Brett & Blatt::Mathe::Zahlen bis 10: zählen, Anzahlen erfassen, Ziffern	Ziffer	Ein einzelnes Zahlzeichen von 0 bis 9.	Zahl<br>Zeichen<br>schreiben<br>Buchstabe	Damit schreibt man Zahlen auf			fach::mathe klasse::1
+bub:mathe:gs1-01:b-null	Brett & Blatt::Mathe::Zahlen bis 10: zählen, Anzahlen erfassen, Ziffern	Null	Die Zahl für nichts oder keinen Gegenstand.	nichts<br>leer<br>keins<br>Kreis	Steht ganz links vor der 1			fach::mathe klasse::1
+bub:mathe:gs1-01:b-anzahl	Brett & Blatt::Mathe::Zahlen bis 10: zählen, Anzahlen erfassen, Ziffern	Anzahl	Wie viele Dinge es zusammen sind.	Menge<br>zählen<br>wie viele<br>Zahl	Antwort auf die Frage: Wie viele?			fach::mathe klasse::1
+bub:mathe:gs1-01:b-zehnerfeld	Brett & Blatt::Mathe::Zahlen bis 10: zählen, Anzahlen erfassen, Ziffern	Zehnerfeld	Ein Feld aus zwei Fünferreihen für bis zu 10 Plättchen.	Plättchen<br>Reihe<br>fünf<br>zehn	Oben 5 Plätze, unten 5 Plätze			fach::mathe klasse::1
+bub:mathe:gs1-01:b-ordnungszahl	Brett & Blatt::Mathe::Zahlen bis 10: zählen, Anzahlen erfassen, Ziffern	Ordnungszahl	Zahl mit Punkt, die einen Platz in der Reihe nennt.	Punkt<br>Reihe<br>Platz<br>erste	Zum Beispiel 1., 2., 3.		Ordnungszahlen	fach::mathe klasse::1
+bub:mathe:gs1-01:b-wuerfelbild	Brett & Blatt::Mathe::Zahlen bis 10: zählen, Anzahlen erfassen, Ziffern	Würfelbild	Festes Punktmuster für die Zahlen 1 bis 6 auf einem Würfel.	Augen<br>Punkte<br>Würfel<br>sechs	Erkennt man auf einen Blick			fach::mathe klasse::1

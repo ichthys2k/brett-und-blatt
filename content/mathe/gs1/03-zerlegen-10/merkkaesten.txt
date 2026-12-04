@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs1-03-merkkaesten","name":"Mathe Klasse 1 – Zerlegen bis 10 (Teile-Ganzes) (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1203) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-03:mk-teile-ganzes	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	Man kann jede Zahl in zwei oder mehr {{c1::Teile}} zerlegen. Alle Teile zusammen ergeben wieder das {{c2::Ganze}}.	Teile und Ganzes	8 = 5 + 3 und 8 = 2 + 4 + 2			fach::mathe klasse::1
+bub:mathe:gs1-03:mk-zehnerfreunde	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	Zwei Zahlen, die zusammen genau {{c1::10}} ergeben, heißen {{c2::Zehnerfreunde}} oder verliebte Zahlen.	Zehnerfreunde	7 und 3 sind Zehnerfreunde, denn 7 + 3 = 10.			fach::mathe klasse::1
+bub:mathe:gs1-03:mk-schuettelbox	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	In einer {{c1::Schüttelbox}} bleibt die Anzahl aller Kugeln immer {{c2::gleich}}, auch wenn auf beiden Seiten verschieden viele Kugeln liegen.	Schüttelbox	7 Kugeln: 4 links und 3 rechts, oder 2 links und 5 rechts.			fach::mathe klasse::1
+bub:mathe:gs1-03:mk-systematisch	Brett & Blatt::Mathe::Zerlegen bis 10 (Teile-Ganzes)	Wenn du eine Zahl der Reihe nach zerlegst (links immer {{c1::eins mehr}}, rechts immer {{c2::eins weniger}}), vergisst du {{c3::keine}} Zerlegung.	Systematisch zerlegen	4 = 0 + 4, 1 + 3, 2 + 2, 3 + 1, 4 + 0			fach::mathe klasse::1

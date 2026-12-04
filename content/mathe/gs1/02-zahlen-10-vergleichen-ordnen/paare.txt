@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs1-02-paare","name":"Mathe Klasse 1 – Zahlen bis 10 vergleichen und ordnen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1202) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-02:p-vg-1	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Vorgänger von 1	0	fach::mathe klasse::1
+bub:mathe:gs1-02:p-nf-0	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Nachfolger von 0	1	fach::mathe klasse::1
+bub:mathe:gs1-02:p-nf-1	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Nachfolger von 1	2	fach::mathe klasse::1
+bub:mathe:gs1-02:p-zw-2-4	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	liegt zwischen 2 und 4	3	fach::mathe klasse::1
+bub:mathe:gs1-02:p-zw-3-5	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	liegt zwischen 3 und 5	4	fach::mathe klasse::1
+bub:mathe:gs1-02:p-nf-4	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Nachfolger von 4	5	fach::mathe klasse::1
+bub:mathe:gs1-02:p-vg-7	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Vorgänger von 7	6	fach::mathe klasse::1
+bub:mathe:gs1-02:p-nf-6	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Nachfolger von 6	7	fach::mathe klasse::1
+bub:mathe:gs1-02:p-zw-7-9	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	liegt zwischen 7 und 9	8	fach::mathe klasse::1
+bub:mathe:gs1-02:p-vg-10	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Vorgänger von 10	9	fach::mathe klasse::1
+bub:mathe:gs1-02:p-nf-9	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	Nachfolger von 9	10	fach::mathe klasse::1
+bub:mathe:gs1-02:p-groesser	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	7 &gt; 5	7 ist größer als 5	fach::mathe klasse::1
+bub:mathe:gs1-02:p-kleiner	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	4 &lt; 8	4 ist kleiner als 8	fach::mathe klasse::1
+bub:mathe:gs1-02:p-gleich	Brett & Blatt::Mathe::Zahlen bis 10 vergleichen und ordnen	6 = 6	6 ist gleich 6	fach::mathe klasse::1

@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs1-01-merkkaesten","name":"Mathe Klasse 1 – Zahlen bis 10: zählen, Anzahlen erfassen, Ziffern (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1201) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-01:mk-null	Brett & Blatt::Mathe::Zahlen bis 10: zählen, Anzahlen erfassen, Ziffern	Die Zahl {{c1::0}} (Null) bedeutet, dass {{c2::nichts}} da ist.	Die Null	Auf einem leeren Teller liegen 0 Äpfel.			fach::mathe klasse::1
+bub:mathe:gs1-01:mk-fuenferstruktur	Brett & Blatt::Mathe::Zahlen bis 10: zählen, Anzahlen erfassen, Ziffern	Im Zehnerfeld liegen oben höchstens {{c1::5}} Plättchen. Mit der {{c2::Fünferstruktur}} erkennst du Zahlen von 6 bis 10 ohne einzelnes Abzählen.	Fünferstruktur im Zehnerfeld	5 Plättchen oben und 3 unten sind zusammen 8.			fach::mathe klasse::1
+bub:mathe:gs1-01:mk-zaehlen	Brett & Blatt::Mathe::Zahlen bis 10: zählen, Anzahlen erfassen, Ziffern	Beim {{c1::Vorwärtszählen}} wird jede Zahl um 1 {{c2::größer}}. Beim {{c3::Rückwärtszählen}} wird sie um 1 kleiner.	Vorwärts und rückwärts zählen	Vorwärts: 3, 4, 5, 6 · Rückwärts: 6, 5, 4, 3			fach::mathe klasse::1
+bub:mathe:gs1-01:mk-ordnungszahl	Brett & Blatt::Mathe::Zahlen bis 10: zählen, Anzahlen erfassen, Ziffern	{{c1::Ordnungszahlen}} nennen einen Platz in einer Reihe und bekommen einen {{c2::Punkt}} hinter die Ziffer.	Ordnungszahlen	1. (der erste), 2. (der zweite), 3. (der dritte)			fach::mathe klasse::1
