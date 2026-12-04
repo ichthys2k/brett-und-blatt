@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs1-04-merkkaesten","name":"Mathe Klasse 1 – Addieren bis 10 (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1204) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-04:mk-plus	Brett & Blatt::Mathe::Addieren bis 10	Beim {{c1::Addieren}} fügt man Mengen zusammen oder gibt etwas {{c2::dazu}}. Das Zeichen dafür ist {{c3::+}} (plus).	Plus rechnen	3 Äpfel + 2 Äpfel = 5 Äpfel			fach::mathe klasse::1
+bub:mathe:gs1-04:mk-tauschaufgabe	Brett & Blatt::Mathe::Addieren bis 10	Bei der {{c1::Tauschaufgabe}} tauscht man die beiden Zahlen vor dem Gleichheitszeichen. Das {{c2::Ergebnis}} bleibt gleich.	Tauschaufgabe	2 + 7 = 9 und 7 + 2 = 9			fach::mathe klasse::1
+bub:mathe:gs1-04:mk-null	Brett & Blatt::Mathe::Addieren bis 10	Rechnest du {{c1::plus 0}}, kommt nichts dazu. Die Zahl {{c2::bleibt gleich}}.	Plus Null	6 + 0 = 6 und 0 + 6 = 6			fach::mathe klasse::1
+bub:mathe:gs1-04:mk-paeckchen	Brett & Blatt::Mathe::Addieren bis 10	In einem {{c1::starken Päckchen}} verändert sich eine Zahl immer gleich. Wird vorne {{c2::1 dazugegeben}}, wird auch das Ergebnis um {{c3::1 größer}}.	Starke Päckchen	3 + 4 = 7, dann 4 + 4 = 8, dann 5 + 4 = 9			fach::mathe klasse::1
