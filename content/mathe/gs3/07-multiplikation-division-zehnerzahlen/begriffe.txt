@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs3-07-begriffe","name":"Mathe Klasse 3 – Multiplikation und Division mit Zehnerzahlen, Vielfache und Teiler (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (4.12.2026, #1237) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-07:b-vielfaches	Brett & Blatt::Mathe::Multiplikation und Division mit Zehnerzahlen, Vielfache und Teiler	Vielfaches	Ergebnis, wenn man eine Zahl mit 1, 2, 3 … malnimmt.	malnehmen<br>Produkt<br>Reihe<br>Zahl<br>größer	von 6 sind es 6, 12, 18, 24 …			fach::mathe klasse::3
+bub:mathe:gs3-07:b-teiler	Brett & Blatt::Mathe::Multiplikation und Division mit Zehnerzahlen, Vielfache und Teiler	Teiler	Zahl, durch die sich eine andere Zahl ohne Rest teilen lässt.	teilen<br>Rest<br>Division<br>Zahl<br>durch	1 und die Zahl selbst gehören immer dazu			fach::mathe klasse::3
+bub:mathe:gs3-07:b-teilbar	Brett & Blatt::Mathe::Multiplikation und Division mit Zehnerzahlen, Vielfache und Teiler	teilbar	Eigenschaft einer Zahl, wenn beim Teilen durch eine andere Zahl kein Rest bleibt.	Rest<br>teilen<br>Division<br>ohne<br>aufgeht	72 ist es durch 8 und 9			fach::mathe klasse::3
+bub:mathe:gs3-07:b-teilbarkeitsregel	Brett & Blatt::Mathe::Multiplikation und Division mit Zehnerzahlen, Vielfache und Teiler	Teilbarkeitsregel	Kurzer Trick anhand der Endziffer, ob man eine Zahl ohne Rest durch 2, 5 oder 10 teilen kann.	Endziffer<br>Regel<br>Rest<br>prüfen<br>teilen	schaut nur auf die letzte Ziffer			fach::mathe klasse::3
+bub:mathe:gs3-07:b-zehnerzahl	Brett & Blatt::Mathe::Multiplikation und Division mit Zehnerzahlen, Vielfache und Teiler	Zehnerzahl	Glatte Zahl mit mindestens einer Null am Ende, die aus vollen Zehnern besteht.	Null<br>Zehner<br>Ende<br>voll<br>glatt	zum Beispiel 20, 70 oder 240			fach::mathe klasse::3
+bub:mathe:gs3-07:b-hunderterzahl	Brett & Blatt::Mathe::Multiplikation und Division mit Zehnerzahlen, Vielfache und Teiler	Hunderterzahl	Glatte Zahl mit zwei Nullen am Ende, die aus vollen Hundertern besteht.	Hunderter<br>Null<br>zwei<br>Ende<br>glatt	zum Beispiel 100, 300 oder 800			fach::mathe klasse::3
+bub:mathe:gs3-07:b-zehner-einmaleins	Brett & Blatt::Mathe::Multiplikation und Division mit Zehnerzahlen, Vielfache und Teiler	Zehner-Einmaleins	Mal- und Geteiltaufgaben mit Zehnerzahlen, die man mit dem kleinen Einmaleins löst.	Einmaleins<br>Zehner<br>Null<br>klein<br>mal	aus 4 · 7 wird 4 · 70			fach::mathe klasse::3
