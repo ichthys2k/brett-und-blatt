@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym6-04-paare","name":"Mathe Klasse 6 – Brüche addieren und subtrahieren (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1315) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-04:p-gleichnamig-plus	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	\(\frac{2}{7} + \frac{3}{7}\)	\(\frac{5}{7}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-04:p-gleichnamig-minus	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	\(\frac{7}{9} − \frac{4}{9}\)	\(\frac{1}{3}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-04:p-halb-viertel-plus	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	\(\frac{1}{2} + \frac{1}{4}\)	\(\frac{3}{4}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-04:p-dreiviertel-minus	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	\(\frac{3}{4} − \frac{1}{2}\)	\(\frac{1}{4}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-04:p-drittel-viertel	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	\(\frac{1}{3} + \frac{1}{4}\)	\(\frac{7}{12}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-04:p-fuenftel-halb	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	\(\frac{3}{5} − \frac{1}{2}\)	\(\frac{1}{10}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-04:p-ganz-minus	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	\(1 − \frac{3}{8}\)	\(\frac{5}{8}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-04:p-gemischt-plus	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	\(2\frac{1}{4} + 1\frac{1}{2}\)	\(3\frac{3}{4}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-04:p-gemischt-minus	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	\(3\frac{1}{5} − 1\frac{4}{5}\)	\(1\frac{2}{5}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-04:p-negativ-plus	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	−\(\frac{3}{4}\) + \(\frac{1}{4}\)	−\(\frac{1}{2}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-04:p-negativ-minus	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	−\(\frac{1}{2}\) − \(\frac{1}{3}\)	−\(\frac{5}{6}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-04:p-rechenvorteil	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	\(\frac{2}{5} + \frac{1}{3} + \frac{3}{5}\)	\(1\frac{1}{3}\)	fach::mathe klasse::6 niveau::e
