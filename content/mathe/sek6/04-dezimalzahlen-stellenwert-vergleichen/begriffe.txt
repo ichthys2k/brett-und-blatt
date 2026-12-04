@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek6-04-begriffe","name":"Mathe Klasse 6 – Dezimalzahlen: Stellenwert, Vergleichen, Runden, Umwandeln (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1276) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-04:b-hundertstel	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	Hundertstel	Die zweite Stelle rechts nach dem Komma; ein Hundertstel ist 0,01.	zweite<br>Komma<br>hundert<br>Prozent<br>Zehntel	entspricht einem Prozent			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-04:b-tausendstel	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	Tausendstel	Die dritte Stelle rechts nach dem Komma; ein Tausendstel ist 0,001.	dritte<br>Komma<br>tausend<br>Hundertstel<br>Stelle	z. B. 1 mm = 0,001 m			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-04:b-stellenwerttafel	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	Stellenwerttafel	Tabelle mit Spalten für Einer, Zehntel, Hundertstel und weitere Stellen.	Tabelle<br>Spalten<br>Einer<br>Zehntel<br>Komma	hilft beim Eintragen und Vergleichen			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-04:b-abbrechende-dezimalzahl	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	abbrechende Dezimalzahl	Eine Dezimalzahl mit endlich vielen Nachkommastellen.	endlich<br>aufhören<br>Nachkommastellen<br>periodisch<br>Komma	z. B. 0,375 oder 0,25			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-04:b-periodische-dezimalzahl	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	periodische Dezimalzahl	Eine Dezimalzahl, bei der sich Ziffern nach dem Komma endlos wiederholen.	unendlich<br>wiederholen<br>Strich<br>Periode<br>Komma	z. B. \(0,\overline{3}\)			fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-04:b-periode	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	Periode	Die Ziffernfolge nach dem Komma, die sich immer wiederholt und einen Strich trägt.	wiederholen<br>Strich<br>Ziffern<br>unendlich<br>Komma	wird oben überstrichen			fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-04:b-zehnerbruch	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	Zehnerbruch	Ein Bruch, dessen Nenner eine Stufenzahl wie 10, 100 oder 1000 ist.	Nenner<br>zehn<br>hundert<br>tausend<br>Stufenzahl	lässt sich direkt als Kommazahl schreiben			fach::mathe klasse::6 niveau::g niveau::m
