@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek5-07-begriffe","name":"Mathe Klasse 5 – Größen: Geld, Zeit, Masse, Länge – Einheiten und Umrechnen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1265) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-07:b-groesse	Brett & Blatt::Mathe::Größen und Einheiten	Größe	Messbare Eigenschaft wie Länge, Masse, Zeit oder Geldwert aus Maßzahl und Einheit.	Maßzahl<br>Einheit<br>messen<br>Länge<br>Masse	Besteht immer aus zwei Teilen			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:b-masszahl	Brett & Blatt::Mathe::Größen und Einheiten	Maßzahl	Die Zahl vor der Einheit bei einer Größenangabe.	Zahl<br>Einheit<br>Größe<br>vorn<br>Wert	In „5 m“ ist es die 5			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:b-einheit	Brett & Blatt::Mathe::Größen und Einheiten	Einheit	Festgelegtes Vergleichsmaß beim Messen, zum Beispiel Meter, Kilogramm oder Sekunde.	Meter<br>Gramm<br>Maßzahl<br>messen<br>Vergleich	Steht hinter der Zahl			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:b-zeitpunkt	Brett & Blatt::Mathe::Größen und Einheiten	Zeitpunkt	Bestimmte Uhrzeit oder Datum, wann ein Ereignis stattfindet.	Uhrzeit<br>wann<br>Zeitspanne<br>Datum<br>Beginn	Zum Beispiel 8:15 Uhr			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:b-zeitspanne	Brett & Blatt::Mathe::Größen und Einheiten	Zeitspanne	Dauer zwischen zwei Zeitpunkten.	Dauer<br>Zeitpunkt<br>wie lange<br>Minuten<br>Stunden	Zum Beispiel eine 45-Minuten-Stunde			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:b-umrechnungszahl	Brett & Blatt::Mathe::Größen und Einheiten	Umrechnungszahl	Zahl, mit der man von einer Einheit in eine benachbarte Einheit umrechnet.	Faktor<br>umrechnen<br>benachbart<br>tausend<br>sechzig	Bei h und min ist sie 60			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:b-vorsilbe-kilo	Brett & Blatt::Mathe::Größen und Einheiten	Kilo	Vorsilbe vor einer Einheit, die das Tausendfache bedeutet.	tausend<br>Kilometer<br>Kilogramm<br>Vorsilbe<br>mal	Macht aus Meter 1000 Meter			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:b-stuetzpunkt	Brett & Blatt::Mathe::Größen und Einheiten	Stützpunkt	Bekannte Alltagsgröße, die beim Schätzen anderer Größen hilft.	schätzen<br>Alltag<br>Vergleich<br>Tür<br>Schokolade	Zum Beispiel eine 100-g-Tafel Schokolade			fach::mathe klasse::5 niveau::g niveau::m

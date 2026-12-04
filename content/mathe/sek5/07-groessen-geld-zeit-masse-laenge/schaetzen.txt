@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"sek5-07-schaetzen","name":"Mathe Klasse 5 – Größen: Geld, Zeit, Masse, Länge – Einheiten und Umrechnen (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1265) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-07:s-fahrrad-masse	Brett & Blatt::Mathe::Größen und Einheiten	Wie viele Kilogramm wiegt ein übliches Fahrrad ungefähr?	15	kg	5	40	Ein Alltagsrad wiegt meist zwischen 12 und 18 kg.		fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:s-tuer-hoehe	Brett & Blatt::Mathe::Größen und Einheiten	Wie viele Meter hoch ist eine normale Zimmertür ungefähr?	2	m	1	4	Eine genormte Zimmertür ist rund 2 m hoch.		fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:s-schokolade-masse	Brett & Blatt::Mathe::Größen und Einheiten	Wie viele Gramm wiegt eine gewöhnliche Tafel Schokolade?	100	g	20	500	Die Standardgröße einer Tafel Schokolade beträgt 100 g.		fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:s-schulbus-laenge	Brett & Blatt::Mathe::Größen und Einheiten	Wie viele Meter lang ist ein gewöhnlicher Linienbus ungefähr?	12	m	5	25	Ein Standard-Linienbus ist etwa 12 m lang.		fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:s-elefant-masse	Brett & Blatt::Mathe::Größen und Einheiten	Wie viele Kilogramm wiegt ein ausgewachsener Afrikanischer Elefant ungefähr?	5000	kg	1000	12000	Ausgewachsene Tiere wiegen etwa 4 bis 6 Tonnen, also 4000 bis 6000 kg.		fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:s-schulstunde-zeit	Brett & Blatt::Mathe::Größen und Einheiten	Wie viele Minuten dauert eine gewöhnliche Schulstunde in Deutschland?	45	min	15	90	Eine Schulstunde dauert üblicherweise 45 Minuten.		fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:s-ranzen-masse	Brett & Blatt::Mathe::Größen und Einheiten	Wie viele Kilogramm wiegt ein gepackter Schulranzen in Klasse 5 ungefähr?	5	kg	1	15	Mit Büchern, Heften und Trinkflasche wiegt ein Schulranzen meist 4 bis 6 kg.		fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:s-fernsehturm-stuttgart	Brett & Blatt::Mathe::Größen und Einheiten	Wie viele Meter hoch ist der Stuttgarter Fernsehturm insgesamt (mit Antenne)?	217	m	80	500	Der Stuttgarter Fernsehturm ist genau 216,6 m (rund 217 m) hoch.		fach::mathe klasse::5 niveau::g niveau::m

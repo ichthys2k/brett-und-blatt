@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek5-07-paare","name":"Mathe Klasse 5 – Größen: Geld, Zeit, Masse, Länge – Einheiten und Umrechnen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1265) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-07:p-km-m	Brett & Blatt::Mathe::Größen und Einheiten	1 km	1000 m	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:p-m-dm	Brett & Blatt::Mathe::Größen und Einheiten	1 m	10 dm	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:p-m-cm	Brett & Blatt::Mathe::Größen und Einheiten	1 m	100 cm	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:p-cm-mm	Brett & Blatt::Mathe::Größen und Einheiten	1 cm	10 mm	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:p-t-kg	Brett & Blatt::Mathe::Größen und Einheiten	1 t	1000 kg	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:p-kg-g	Brett & Blatt::Mathe::Größen und Einheiten	1 kg	1000 g	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:p-g-mg	Brett & Blatt::Mathe::Größen und Einheiten	1 g	1000 mg	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:p-euro-ct	Brett & Blatt::Mathe::Größen und Einheiten	1 €	100 ct	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:p-d-h	Brett & Blatt::Mathe::Größen und Einheiten	1 d	24 h	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:p-h-min	Brett & Blatt::Mathe::Größen und Einheiten	1 h	60 min	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:p-min-s	Brett & Blatt::Mathe::Größen und Einheiten	1 min	60 s	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:p-halb-h	Brett & Blatt::Mathe::Größen und Einheiten	0,5 h	30 min	fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-07:p-viertel-h	Brett & Blatt::Mathe::Größen und Einheiten	0,25 h	15 min	fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-07:p-milli	Brett & Blatt::Mathe::Größen und Einheiten	Vorsilbe milli	Tausendstel	fach::mathe klasse::5 niveau::g niveau::m
