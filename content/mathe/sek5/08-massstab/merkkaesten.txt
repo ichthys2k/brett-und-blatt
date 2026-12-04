@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek5-08-merkkaesten","name":"Mathe Klasse 5 – Maßstab (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1266) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-08:mk-verkleinerung	Brett & Blatt::Mathe::Maßstab	Ein Maßstab wie {{c1::1 : 100}} beschreibt eine Verkleinerung: 1 cm im Plan entspricht {{c2::100 cm}} (also 1 m) in Wirklichkeit. Die {{c3::Bildlänge}} ist kleiner als die Originallänge.	Maßstab als Verkleinerung	Karte 1 : 25 000: 4 cm entsprechen 4 · 25 000 cm = 100 000 cm = 1 km.			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-08:mk-vergroesserung	Brett & Blatt::Mathe::Maßstab	Steht die größere Zahl vorne, wie bei {{c1::20 : 1}}, handelt es sich um eine {{c2::Vergrößerung}}. Dann sind 20 mm im Bild {{c3::1 mm}} in Wirklichkeit.	Maßstab als Vergrößerung	Eine 3 mm lange Ameise ist im Maßstab 10 : 1 genau 30 mm = 3 cm groß gezeichnet.			fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-08:mk-einheiten	Brett & Blatt::Mathe::Maßstab	Der Maßstab gilt immer für {{c1::gleiche Einheiten}} (z. B. cm zu cm). Erst nach dem Malnehmen oder vor dem Teilen rechnet man in {{c2::Meter oder Kilometer}} um.	Einheiten beim Maßstab beachten	2 cm ≙ 50 m = 5 000 cm → Maßstab 2 : 5 000 = 1 : 2 500			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-08:mk-drei-aufgaben	Brett & Blatt::Mathe::Maßstab	Bei Verkleinerungen 1 : k gilt: {{c1::Originallänge}} = Bildlänge · k, {{c2::Bildlänge}} = Originallänge : k und die {{c3::Maßstabszahl}} k = Originallänge : Bildlänge (gleiche Einheit).	Die drei Grundaufgaben zum Maßstab	Original 6 m = 600 cm bei 1 : 100 → Bild 600 : 100 = 6 cm			fach::mathe klasse::5 niveau::m

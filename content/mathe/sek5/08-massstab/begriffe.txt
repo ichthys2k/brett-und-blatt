@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek5-08-begriffe","name":"Mathe Klasse 5 – Maßstab (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1266) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-08:b-massstab	Brett & Blatt::Mathe::Maßstab	Maßstab	Verhältnis zwischen der Länge auf einer Karte oder Zeichnung und der wirklichen Länge.	Karte<br>Verhältnis<br>Plan<br>Original<br>Bild	Steht oft unten auf Landkarten			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-08:b-verkleinerung	Brett & Blatt::Mathe::Maßstab	Verkleinerung	Darstellung, die kleiner ist als das Original (Maßstab wie 1 : 100).	kleiner<br>Karte<br>Plan<br>Original<br>Eins	Vorne steht eine 1			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-08:b-vergroesserung	Brett & Blatt::Mathe::Maßstab	Vergrößerung	Darstellung, die größer ist als das Original (Maßstab wie 20 : 1).	größer<br>Lupe<br>Insekt<br>klein<br>Mikroskop	Hinten steht eine 1			fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-08:b-originallaenge	Brett & Blatt::Mathe::Maßstab	Originallänge	Die echte Länge eines Gegenstands oder einer Strecke in der Wirklichkeit.	wirklich<br>echt<br>Bildlänge<br>Plan<br>Natur	Das Gegenteil zur Länge auf dem Papier			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-08:b-bildlaenge	Brett & Blatt::Mathe::Maßstab	Bildlänge	Die gemessene Länge auf einer Karte, einem Foto oder einem Bauplan.	Karte<br>Plan<br>Zeichnung<br>Originallänge<br>Papier	Misst man mit dem Lineal auf dem Plan			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-08:b-massstabszahl	Brett & Blatt::Mathe::Maßstab	Maßstabszahl	Der Faktor bei einem Maßstab, mit dem verkleinert oder vergrößert wird.	Faktor<br>Zahl<br>mal<br>teilen<br>Verhältnis	Bei 1 : 500 ist es die 500			fach::mathe klasse::5 niveau::m
