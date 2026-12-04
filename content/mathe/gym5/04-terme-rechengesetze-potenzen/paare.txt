@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym5-04-paare","name":"Mathe Klasse 5 – Terme, Rechengesetze und Potenzen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1301) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-04:p-kommutativ	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Kommutativgesetz	\(a \cdot b = b \cdot a\)	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-04:p-assoziativ	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Assoziativgesetz	\((a + b) + c = a + (b + c)\)	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-04:p-distributiv	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Distributivgesetz	\(a \cdot (b + c) = a \cdot b + a \cdot c\)	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-04:p-ausklammern	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	\(7 \cdot 16 + 7 \cdot 4\) ausgeklammert	\(7 \cdot (16 + 4)\)	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-04:p-ausmultiplizieren	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	\(6 \cdot (100 - 2)\) ausmultipliziert	\(600 - 12\)	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-04:p-text-summe-produkt	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Produkt aus 4 und der Summe von 5 und 7	\(4 \cdot (5 + 7)\)	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-04:p-text-diff-quotient	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Quotient aus der Differenz von 30 und 6 und 4	\((30 - 6) : 4\)	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-04:p-potenz-26	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	\(2^6\)	64	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-04:p-potenz-35	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	\(3^5\)	243	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-04:p-quadrat-17	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	\(17^2 + 11\)	300	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-04:p-quadrat-18	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	\(18^2 - 4\)	320	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-04:p-quadrat-19	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	\(19^2 - 11\)	350	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-04:p-vorteil-25	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	\(25 \cdot 17 \cdot 4\)	1 700	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-04:p-vorteil-125	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	\(125 \cdot 7 \cdot 8\)	7 000	fach::mathe klasse::5 niveau::e
