@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs3-14-paare","name":"Mathe Klasse 3 – Sachrechnen, Daten, Kombinatorik und Zufall (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (4.12.2026, #1244) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-14:p-1	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	Waagerechte Reihe in der Tabelle	Zeile	fach::mathe klasse::3
+bub:mathe:gs3-14:p-2	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	Senkrechte Reihe in der Tabelle	Spalte	fach::mathe klasse::3
+bub:mathe:gs3-14:p-3	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	Mit einem 6er-Würfel eine 7 werfen	unmöglich	fach::mathe klasse::3
+bub:mathe:gs3-14:p-4	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	Mit einem 6er-Würfel 1 bis 6 werfen	sicher	fach::mathe klasse::3
+bub:mathe:gs3-14:p-5	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	Mit einem 6er-Würfel eine 6 werfen	möglich	fach::mathe klasse::3
+bub:mathe:gs3-14:p-6	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	3 Hosen und 4 T-Shirts	12 Outfits	fach::mathe klasse::3
+bub:mathe:gs3-14:p-7	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	2 Vorspeisen und 5 Hauptgerichte	10 Menüs	fach::mathe klasse::3
+bub:mathe:gs3-14:p-8	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	Möglichkeiten übersichtlich verzweigen	Baumdiagramm	fach::mathe klasse::3
+bub:mathe:gs3-14:p-9	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	Fünferbündel in der Strichliste	4 Striche + 1 Querstrich	fach::mathe klasse::3
+bub:mathe:gs3-14:p-10	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	Grundschritte für Textaufgaben	Frage – Rechnung – Antwort	fach::mathe klasse::3
+bub:mathe:gs3-14:p-11	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	Überflüssige Angabe bei Einkaufspreis	Alter der Käuferin	fach::mathe klasse::3
+bub:mathe:gs3-14:p-12	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	Glücksrad halb Rot, halb Blau	beide Farben gleich wahrscheinlich	fach::mathe klasse::3

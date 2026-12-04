@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs3-14-merkkaesten","name":"Mathe Klasse 3 – Sachrechnen, Daten, Kombinatorik und Zufall (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (4.12.2026, #1244) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-14:mk-sachaufgaben	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	Bei Sachaufgaben helfen diese Schritte: Text genau {{c1::lesen}}, {{c2::Frage}} klären, wichtige Angaben in Skizze oder Tabelle ordnen, {{c3::Rechnung}} lösen und {{c4::Antwort}} schreiben.	Sachaufgaben strukturieren	Überflüssige Angaben im Text lässt man weg; fehlt eine Angabe, ist die Aufgabe nicht lösbar.			fach::mathe klasse::3
+bub:mathe:gs3-14:mk-tabellen-diagramme	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	Eine {{c1::Tabelle}} hat waagerechte {{c2::Zeilen}} und senkrechte {{c3::Spalten}}. Im Säulendiagramm prüft man zuerst die {{c4::Skala}}, um den Wert jedes Schritts genau zu wissen.	Tabellen und Diagramme	Steht an der Skala 0, 10, 20, 30, zählt ein großer Abschnitt 10 und die Mitte davon 5.			fach::mathe klasse::3
+bub:mathe:gs3-14:mk-kombinatorik	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	Mit einem {{c1::Baumdiagramm}} oder einer Tabelle findet man systematisch alle Kombinationen. Kombiniert man zwei Auswahlen unabhängig, {{c2::multipliziert}} man die Anzahlen.	Kombinatorik	3 Hosen und 4 T-Shirts ergeben 3 · 4 = 12 Outfits (nicht 3 + 4 = 7).			fach::mathe klasse::3
+bub:mathe:gs3-14:mk-zufall	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	Ein Zufallsereignis heißt {{c1::sicher}}, wenn es immer eintritt, {{c2::möglich}}, wenn es passieren kann oder nicht, und {{c3::unmöglich}}, wenn es niemals eintreten kann.	Zufall: sicher, möglich, unmöglich	Mit einem 6er-Würfel eine 7 zu würfeln ist unmöglich; eine Zahl unter 7 ist sicher; eine 6 ist möglich.			fach::mathe klasse::3

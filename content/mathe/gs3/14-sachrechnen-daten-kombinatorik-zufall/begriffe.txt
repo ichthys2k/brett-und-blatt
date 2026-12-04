@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs3-14-begriffe","name":"Mathe Klasse 3 – Sachrechnen, Daten, Kombinatorik und Zufall (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (4.12.2026, #1244) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-14:b-tabelle	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	Tabelle	Geordnete Übersicht mit waagerechten Zeilen und senkrechten Spalten zum Eintragen von Werten.	Zeile<br>Spalte<br>Übersicht<br>Daten<br>Feld	wie ein Stundenplan oder Fahrplan			fach::mathe klasse::3
+bub:mathe:gs3-14:b-zeile	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	Zeile	Waagerechte Reihe von Feldern nebeneinander in einer Tabelle.	waagerecht<br>Reihe<br>Tabelle<br>Spalte<br>links	läuft von links nach rechts			fach::mathe klasse::3
+bub:mathe:gs3-14:b-spalte	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	Spalte	Senkrechte Reihe von Feldern untereinander in einer Tabelle.	senkrecht<br>Reihe<br>Tabelle<br>Zeile<br>oben	läuft von oben nach unten			fach::mathe klasse::3
+bub:mathe:gs3-14:b-sicher	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	sicher	Eigenschaft eines Zufallsereignisses, das auf jeden Fall und jedes Mal eintritt.	immer<br>garantiert<br>Zufall<br>möglich<br>unmöglich	beim Würfeln eine Zahl unter 7 bekommen			fach::mathe klasse::3
+bub:mathe:gs3-14:b-moeglich	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	möglich	Eigenschaft eines Zufallsereignisses, das eintreten kann, aber nicht muss.	vielleicht<br>Zufall<br>sicher<br>unmöglich<br>passieren	beim Würfeln eine 6 bekommen			fach::mathe klasse::3
+bub:mathe:gs3-14:b-unmoeglich	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	unmöglich	Eigenschaft eines Zufallsereignisses, das niemals eintreten kann.	nie<br>niemals<br>Zufall<br>sicher<br>möglich	mit einem 6er-Würfel eine 7 werfen			fach::mathe klasse::3
+bub:mathe:gs3-14:b-saeulendiagramm	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	Säulendiagramm	Schaubild mit senkrechten Balken (Säulen), deren Höhe Anzahlen oder Werte darstellt.	Säule<br>Balken<br>Höhe<br>Skala<br>Diagramm	Balken wachsen von unten nach oben			fach::mathe klasse::3
+bub:mathe:gs3-14:b-kombinatorik	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	Kombinatorik	Teilbereich der Mathematik, in dem man systematisch zählt, wie viele Möglichkeiten es gibt.	Möglichkeiten<br>zählen<br>Baumdiagramm<br>Auswahl<br>malnehmen	zum Beispiel alle Outfits aus 3 Hosen und 4 T-Shirts			fach::mathe klasse::3
