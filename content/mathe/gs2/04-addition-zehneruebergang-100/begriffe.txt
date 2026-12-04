@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs2-04-begriffe","name":"Mathe Klasse 2 – Addition mit Zehnerübergang bis 100, Rechenwege (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1219) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-04:b-zehneruebergang	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	Zehnerübergang	Wenn beim Rechnen ein voller Zehner überschritten wird.	Zehner<br>Übergang<br>Übertrag<br>zehn	bei 47 + 8 geht es über die 50			fach::mathe klasse::2
+bub:mathe:gs2-04:b-uebertrag	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	Übertrag	Ein neuer Zehner, der entsteht, wenn die Einer zusammen zehn oder mehr sind.	Zehner<br>Einer<br>behalten<br>zehn	aus 7 + 8 = 15 wandert 1 Zehner weiter			fach::mathe klasse::2
+bub:mathe:gs2-04:b-schrittweise	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	schrittweise rechnen	Bei der zweiten Zahl zuerst die Zehner und dann die Einer rechnen.	Schritt<br>Zehner<br>Einer<br>erst	47 + 28 = 47 + 20 + 8			fach::mathe klasse::2
+bub:mathe:gs2-04:b-stellenweise	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	stellenweise rechnen	Zehner und Einer erst getrennt rechnen und dann zusammenzählen.	Stellen<br>getrennt<br>Zehner<br>Einer	40 + 20 und 7 + 8			fach::mathe klasse::2
+bub:mathe:gs2-04:b-hilfsaufgabe	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	Hilfsaufgabe	Eine leichte Aufgabe mit voller Zehnerzahl, deren Unterschied man danach ausgleicht.	helfen<br>leicht<br>Zehnerzahl<br>ausgleichen	statt +29 erst +30, dann −1			fach::mathe klasse::2
+bub:mathe:gs2-04:b-rechenweg	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	Rechenweg	Die Art und Reihenfolge, wie man eine Aufgabe im Kopf oder schriftlich löst.	Weg<br>lösen<br>Rechnen<br>Schritt	schrittweise, stellenweise oder Hilfsaufgabe			fach::mathe klasse::2

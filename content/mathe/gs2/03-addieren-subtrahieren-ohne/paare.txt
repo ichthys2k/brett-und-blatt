@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs2-03-paare","name":"Mathe Klasse 2 – Addieren und Subtrahieren ohne Zehnerübergang (bis 100) (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1218) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-03:p-zehner-plus	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	30 + 50	80	fach::mathe klasse::2
+bub:mathe:gs2-03:p-zehner-minus	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	90 − 40	50	fach::mathe klasse::2
+bub:mathe:gs2-03:p-ze-plus-e	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	42 + 7	49	fach::mathe klasse::2
+bub:mathe:gs2-03:p-ze-minus-e	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	68 − 5	63	fach::mathe klasse::2
+bub:mathe:gs2-03:p-ze-plus-z	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	34 + 20	54	fach::mathe klasse::2
+bub:mathe:gs2-03:p-ze-minus-z	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	85 − 30	55	fach::mathe klasse::2
+bub:mathe:gs2-03:p-ze-plus-ze	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	23 + 45	68	fach::mathe klasse::2
+bub:mathe:gs2-03:p-ze-minus-ze	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	79 − 24	55	fach::mathe klasse::2
+bub:mathe:gs2-03:p-ergaenzen-zehner	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	63 + _ = 70	7	fach::mathe klasse::2
+bub:mathe:gs2-03:p-ergaenzen-100-35	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	35 + _ = 100	65	fach::mathe klasse::2
+bub:mathe:gs2-03:p-ergaenzen-100-82	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	82 + _ = 100	18	fach::mathe klasse::2
+bub:mathe:gs2-03:p-ze-plus-ze-2	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	51 + 28	79	fach::mathe klasse::2

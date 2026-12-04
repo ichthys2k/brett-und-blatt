@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs2-02-begriffe","name":"Mathe Klasse 2 – Orientierung im Hunderterraum (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1217) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-02:b-vorgaenger	Brett & Blatt::Mathe::Orientierung im Hunderterraum	Vorgänger	Die Zahl, die genau um eins kleiner ist und direkt davor kommt.	Nachfolger<br>davor<br>eins<br>kleiner	bei 25 ist es die 24		ist Vorgänger von	fach::mathe klasse::2
+bub:mathe:gs2-02:b-nachfolger	Brett & Blatt::Mathe::Orientierung im Hunderterraum	Nachfolger	Die Zahl, die genau um eins größer ist und direkt danach kommt.	Vorgänger<br>danach<br>eins<br>größer	bei 25 ist es die 26		ist Nachfolger von	fach::mathe klasse::2
+bub:mathe:gs2-02:b-gerade-zahl	Brett & Blatt::Mathe::Orientierung im Hunderterraum	gerade Zahl	Eine Zahl, die man ohne Rest gerecht durch zwei teilen kann.	ungerade<br>zwei<br>teilen<br>Rest	endet auf 0, 2, 4, 6 oder 8			fach::mathe klasse::2
+bub:mathe:gs2-02:b-ungerade-zahl	Brett & Blatt::Mathe::Orientierung im Hunderterraum	ungerade Zahl	Eine Zahl, bei der beim Teilen durch zwei immer eins übrig bleibt.	gerade<br>zwei<br>Rest<br>eins	endet auf 1, 3, 5, 7 oder 9			fach::mathe klasse::2
+bub:mathe:gs2-02:b-nachbarzehner	Brett & Blatt::Mathe::Orientierung im Hunderterraum	Nachbarzehner	Die beiden vollen Zehner direkt vor und hinter einer Zahl.	Zehner<br>Nachbar<br>davor<br>dahinter	für 37 sind es 30 und 40			fach::mathe klasse::2
+bub:mathe:gs2-02:b-hundertertafel	Brett & Blatt::Mathe::Orientierung im Hunderterraum	Hundertertafel	Ein großes Quadrat aus zehn Reihen mit den Zahlen von 1 bis 100.	hundert<br>Tafel<br>Reihen<br>Zahlen	eine Zeile tiefer bedeutet +10			fach::mathe klasse::2
+bub:mathe:gs2-02:b-zahlenstrahl	Brett & Blatt::Mathe::Orientierung im Hunderterraum	Zahlenstrahl	Ein gerader Strich mit gleichmäßigen Abständen, auf dem Zahlen geordnet stehen.	Strich<br>Pfeil<br>Zahlen<br>Abstand	weiter rechts stehen größere Zahlen			fach::mathe klasse::2
+bub:mathe:gs2-02:b-vergleichszeichen	Brett & Blatt::Mathe::Orientierung im Hunderterraum	Vergleichszeichen	Die Zeichen für ist größer als, ist kleiner als und gleich.	größer<br>kleiner<br>gleich<br>Krokodil	&lt;, &gt; und =			fach::mathe klasse::2

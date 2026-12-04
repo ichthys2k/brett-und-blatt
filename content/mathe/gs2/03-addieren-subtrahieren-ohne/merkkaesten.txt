@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs2-03-merkkaesten","name":"Mathe Klasse 2 – Addieren und Subtrahieren ohne Zehnerübergang (bis 100) (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1218) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-03:mk-zehnerzahlen	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	Zehnerzahlen rechnest du wie {{c1::Einer}}, nur mit einer {{c2::Null}} am Ende.	Zehnerzahlen rechnen	3 + 4 = 7, also 30 + 40 = 70			fach::mathe klasse::2
+bub:mathe:gs2-03:mk-analogie	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	Kennst du die {{c1::kleine Aufgabe}}, dann kennst du auch die {{c2::große Aufgabe}}. Der Zehner bleibt dabei unverändert.	Kleine und große Aufgabe	4 + 5 = 9, also 34 + 5 = 39			fach::mathe klasse::2
+bub:mathe:gs2-03:mk-zehner-einer	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	Ohne Zehnerübergang rechnest du {{c1::Zehner}} mit Zehnern und {{c2::Einer}} mit Einern getrennt.	Zehner und Einer getrennt	34 + 25: 30 + 20 = 50 und 4 + 5 = 9 → 59			fach::mathe klasse::2
+bub:mathe:gs2-03:mk-hunderterfreunde	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	Beim Ergänzen zu {{c1::100}} füllst du erst die Einer zum nächsten Zehner auf und ergänzt danach die fehlenden Zehner auf {{c2::9 Zehner}}.	Ergänzen zu 100	35 + _ = 100: 5 + 5 = 10, dann 40 + 60 = 100 → 65			fach::mathe klasse::2

@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quizfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Richtig	Falsch 1	Falsch 2	Falsch 3	Erklärung	Quelle	Bild	Stufe	Schwierigkeit	Kategorie	Tags
+#guid column:1
+#deck column:2
+#tags column:14
+#bub paket:{"id":"gs2-01-fragen","name":"Mathe Klasse 2 – Zahlen bis 100: Bündeln, Zehner und Einer, Zahlwörter (Quizfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1216) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-01:f-zahlwort-47	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	Wie schreibt man „siebenundvierzig“ als Zahl?	47	74	407	704	Vierzig bedeutet 4 Zehner, sieben bedeutet 7 Einer: 47.			1		Zahlen bis 100	fach::mathe klasse::2
+bub:mathe:gs2-01:f-zahlwort-83	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	Wie heißt die Zahl 83 als Zahlwort?	dreiundachtzig	achtunddreißig	dreißigacht	achtzigdrei	Erst nennt man die 3 Einer, dann die 80: dreiundachtzig.			2		Zahlen bis 100	fach::mathe klasse::2
+bub:mathe:gs2-01:f-zahlwort-60	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	Welches Zahlwort gehört zur Zahl 60?	sechzig	sechzehn	sechsundzehn	sechshundert	Volle Zehner enden auf -zig, 6 Zehner sind sechzig.			1		Zahlen bis 100	fach::mathe klasse::2
+bub:mathe:gs2-01:f-zerlegung-90	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	Welche Zahl ergibt 90 + 4?	94	904	49	13	Die 4 ersetzt die Null bei den Einern: 94.			1		Zahlen bis 100	fach::mathe klasse::2
+bub:mathe:gs2-01:f-zehner-wert	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	Welchen Wert hat die Ziffer 6 in der Zahl 68?	60	6	8	68	Die 6 steht an der Zehnerstelle und ist 60 wert.			2		Zahlen bis 100	fach::mathe klasse::2
+bub:mathe:gs2-01:f-buendeln-zehn	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	Wie viele Einerwürfel gehören zu einer Zehnerstange?	10	5	20	100	Eine Zehnerstange besteht aus genau 10 Einerwürfeln.			1		Zahlen bis 100	fach::mathe klasse::2
+bub:mathe:gs2-01:f-hundert-zehner	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	Wie viele Zehnerstangen sind zusammen ein Hunderter?	10	100	20	5	10 Zehnerstangen ergeben 100: 10 · 10 = 100.			2		Zahlen bis 100	fach::mathe klasse::2
+bub:mathe:gs2-01:f-entbuendeln-5-12	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	Eine Zahl hat 5 Zehner und 12 Einer. Welche Zahl ist das?	62	512	52	17	12 Einer sind 1 Zehner und 2 Einer, zusammen 6 Zehner und 2 Einer: 62.			3		Zahlen bis 100	fach::mathe klasse::2
+bub:mathe:gs2-01:f-entbuendeln-umgekehrt	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	Wie kannst du die Zahl 54 entbündeln?	4 Zehner und 14 Einer	5 Zehner und 14 Einer	4 Zehner und 4 Einer	54 Zehner und 0 Einer	Ein Zehner wird in 10 Einer getauscht: aus 5 Z 4 E werden 4 Z 14 E.			4		Zahlen bis 100	fach::mathe klasse::2
+bub:mathe:gs2-01:f-hunderterfeld-zeilen	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	Wie viele volle Reihen zu 10 Punkten hat die Zahl 73 im Hunderterfeld?	7 volle Reihen	3 volle Reihen	73 volle Reihen	8 volle Reihen	73 besteht aus 7 Zehnern (7 volle Reihen) und 3 einzelnen Punkten.			2		Zahlen bis 100	fach::mathe klasse::2
+bub:mathe:gs2-01:f-ziffernkarte-null	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	Welche echte zweistellige Zahl kannst du aus 0 und 5 bilden?	50	05	55	500	Eine zweistellige Zahl beginnt nicht mit 0; die 5 muss an die Zehnerstelle.			4		Zahlen bis 100	fach::mathe klasse::2
+bub:mathe:gs2-01:f-zehner-einer-tausch	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	Bei welcher Zahl ist die Einerziffer größer als die Zehnerziffer?	38	83	55	70	Bei 38 ist die 8 (Einer) größer als die 3 (Zehner).			3		Zahlen bis 100	fach::mathe klasse::2
+bub:mathe:gs2-01:f-zahl-mit-null	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	Wie heißt die Zahl mit 9 Zehnern und 0 Einern?	90	9	09	900	9 Zehner und 0 Einer ergeben die Zehnerzahl 90.			2		Zahlen bis 100	fach::mathe klasse::2

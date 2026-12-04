@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs2-05-begriffe","name":"Mathe Klasse 2 – Subtraktion mit Zehnerübergang bis 100, Ergänzen (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1220) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-05:b-abziehen	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang bis 100, Ergänzen	Abziehen	Von einer größeren Zahl etwas wegnehmen, um den Rest zu berechnen.	Minus<br>wegnehmen<br>Rest<br>ergänzen	73 − 28 = 45			fach::mathe klasse::2
+bub:mathe:gs2-05:b-ergaenzen	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang bis 100, Ergänzen	Ergänzen	Von der kleineren Zahl bis zur größeren hinaufrechnen, um den Unterschied zu finden.	hinauf<br>Unterschied<br>fehlen<br>Plus	von 28 bis 73 sind es 45			fach::mathe klasse::2
+bub:mathe:gs2-05:b-umkehraufgabe	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang bis 100, Ergänzen	Umkehraufgabe	Die Gegenaufgabe, die eine Rechnung wieder rückgängig macht.	Probe<br>Gegenteil<br>zurück<br>tauschen	zu 73 − 28 = 45 gehört 45 + 28 = 73			fach::mathe klasse::2
+bub:mathe:gs2-05:b-probe	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang bis 100, Ergänzen	Probe	Eine Kontrollrechnung mit der Umkehraufgabe, um ein Ergebnis zu überprüfen.	prüfen<br>kontrollieren<br>Umkehraufgabe<br>richtig	Minusaufgabe mit Plus prüfen			fach::mathe klasse::2
+bub:mathe:gs2-05:b-unterschied	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang bis 100, Ergänzen	Unterschied	Wie weit zwei Zahlen auseinander liegen; findet man durch Abziehen oder Ergänzen.	Abstand<br>Minus<br>ergänzen<br>Differenz	zwischen 28 und 73 liegen 45			fach::mathe klasse::2
+bub:mathe:gs2-05:b-hilfsaufgabe-minus	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang bis 100, Ergänzen	Hilfsaufgabe beim Minusrechnen	Erst einen ganzen Zehner abziehen und das zu viel Abgezogene wieder dazuzählen.	Zehner<br>abziehen<br>leicht<br>dazuzählen	73 − 29 = 73 − 30 + 1			fach::mathe klasse::2

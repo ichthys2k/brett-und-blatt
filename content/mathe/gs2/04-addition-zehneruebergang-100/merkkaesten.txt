@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs2-04-merkkaesten","name":"Mathe Klasse 2 – Addition mit Zehnerübergang bis 100, Rechenwege (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1219) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-04:mk-zehneruebergang	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	Bei einer Plusaufgabe mit {{c1::Zehnerübergang}} ergeben die Einer zusammen {{c2::10 oder mehr}}. Dann kommt 1 neuer Zehner dazu.	Zehnerübergang beim Addieren	47 + 28: 7 + 8 = 15 → 1 Zehner Übertrag → 75			fach::mathe klasse::2
+bub:mathe:gs2-04:mk-schrittweise	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	Beim {{c1::schrittweisen Rechnen}} bleibt die erste Zahl ganz. Du zählst erst die {{c2::Zehner}} und dann die {{c3::Einer}} der zweiten Zahl dazu.	Rechenweg: Schrittweise	47 + 28 = 47 + 20 + 8 = 67 + 8 = 75			fach::mathe klasse::2
+bub:mathe:gs2-04:mk-stellenweise	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	Beim {{c1::stellenweisen Rechnen}} addierst du {{c2::Zehner plus Zehner}} und {{c3::Einer plus Einer}} und zählst beide Ergebnisse zusammen.	Rechenweg: Stellenweise	47 + 28: 40 + 20 = 60, 7 + 8 = 15 → 60 + 15 = 75			fach::mathe klasse::2
+bub:mathe:gs2-04:mk-hilfsaufgabe	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	Liegt eine Zahl knapp unter einem vollen Zehner, nutzt du eine {{c1::Hilfsaufgabe}}: Erst den vollen Zehner addieren und den Rest wieder {{c2::abziehen}}.	Rechenweg: Hilfsaufgabe	47 + 29 = 47 + 30 − 1 = 76			fach::mathe klasse::2
