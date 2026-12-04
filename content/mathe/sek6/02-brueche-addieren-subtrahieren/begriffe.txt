@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek6-02-begriffe","name":"Mathe Klasse 6 – Brüche addieren und subtrahieren (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1274) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-02:b-ungleichnamig	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	ungleichnamig	So heißen Brüche mit verschiedenen Nennern.	verschieden<br>Nenner<br>gleich<br>Hauptnenner	z. B. \(\frac{1}{2}\) und \(\frac{1}{3}\)			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-02:b-entbuendeln	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	Entbündeln	Ein Ganzes in gleich große Bruchteile auflösen, um subtrahieren zu können.	Ganzes<br>subtrahieren<br>abziehen<br>tauschen	z. B. 1 in \(\frac{4}{4}\) umwandeln		Entbündeln beim Subtrahieren	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-02:b-summand	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	Summand	Eine der Zahlen oder Brüche, die addiert werden.	addieren<br>plus<br>Summe<br>Ergebnis	Teil einer Plusaufgabe			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-02:b-ergaenzen-zum-ganzen	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	Ergänzen zum Ganzen	Den fehlenden Bruchteil bis zur Zahl 1 bestimmen.	eins<br>fehlen<br>Rest<br>ganz	z. B. \(\frac{3}{4}\) + \(\frac{1}{4}\) = 1			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-02:b-minuend	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	Minuend	Die Zahl vorne in einer Minusaufgabe, von der abgezogen wird.	abziehen<br>Minus<br>Differenz<br>Subtrahend	steht links vom Minuszeichen			fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-02:b-subtrahend	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	Subtrahend	Die Zahl hinter dem Minuszeichen, die abgezogen wird.	abziehen<br>Minus<br>Differenz<br>Minuend	steht rechts vom Minuszeichen			fach::mathe klasse::6 niveau::m
