@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym6-05-begriffe","name":"Mathe Klasse 6 – Dezimalzahlen addieren und subtrahieren, runden und überschlagen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1316) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-05:b-rundungsstelle	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	Rundungsstelle	Die Stelle einer Zahl, auf die gerundet wird.	runden<br>Stelle<br>Ziffer<br>aufrunden<br>abrunden	rechts daneben steht die entscheidende Ziffer			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-05:b-aufrunden	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	Aufrunden	Erhöhen der Rundungsziffer um eins, wenn rechts eine 5 bis 9 steht.	abrunden<br>runden<br>fünf<br>größer<br>erhöhen	Gegenteil von abrunden			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-05:b-abrunden	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	Abrunden	Beibehalten der Rundungsziffer, wenn rechts eine 0 bis 4 steht.	aufrunden<br>runden<br>vier<br>kleiner<br>streichen	Gegenteil von aufrunden			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-05:b-endnull	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	Endnull	Eine Null ganz rechts nach dem Komma, die die Messgenauigkeit anzeigt.	Null<br>Komma<br>rechts<br>Genauigkeit<br>Wert	z. B. die letzte 0 in 2,40 m			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-05:b-ueberschlagsrechnung	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	Überschlagsrechnung	Schnelle Rechnung mit stark gerundeten Zahlen zur groben Kontrolle.	runden<br>genau<br>ungefähr<br>prüfen<br>schätzen	z. B. 19,85 € + 4,12 € ≈ 20 € + 4 €		Überschlag	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-05:b-messgenauigkeit	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	Messgenauigkeit	Gibt an, auf welche Stelle genau ein Messwert bestimmt wurde.	messen<br>runden<br>Stelle<br>Millimeter<br>Abweichung	bestimmt die sinnvolle Anzahl der Nachkommastellen		Genauigkeit	fach::mathe klasse::6 niveau::e

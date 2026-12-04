@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"gym6-05-schaetzen","name":"Mathe Klasse 6 – Dezimalzahlen addieren und subtrahieren, runden und überschlagen (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1316) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-05:s-kassenzettel	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	Überschlag für den Kassenzettel: 3,89 € + 12,15 € + 6,95 € + 1,99 €. Etwa wie viel Euro?	24.98	€	15	35	4 + 12 + 7 + 2 = 25 €; genau sind es 24,98 €.		fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-05:s-wechselgeld	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	Überschlag: Du kaufst für 14,79 € und 18,35 € ein und zahlst mit 50 €. Wie viel Wechselgeld bleibt etwa?	16.86	€	5	30	15 + 18 = 33 €, 50 − 33 = 17 €; genau sind es 16,86 €.		fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-05:s-wanderung	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	Überschlag: Drei Wanderetappen sind 7,85 km, 11,2 km und 5,95 km lang. Wie lang ist die Tour etwa?	25	km	15	40	8 + 11 + 6 = 25 km (genau 25,00 km).		fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-05:s-gepaeck	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	Überschlag: Ein Koffer wiegt 14,6 kg, ein Rucksack 4,85 kg und eine Tasche 2,35 kg. Wie schwer ist alles zusammen?	21.8	kg	10	35	15 + 5 + 2 = 22 kg; genau sind es 21,8 kg.		fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-05:s-weitsprung	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	Überschlag: Im Weitsprung erreicht Luca 4,87 m und Mira 4,19 m. Wie groß ist der Unterschied ungefähr (in cm)?	68	cm	10	150	4,87 m − 4,19 m = 0,68 m = 68 cm (Überschlag: 4,9 m − 4,2 m = 0,7 m = 70 cm).		fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-05:s-temperatur	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	Überschlag: Morgens sind es −3,8 °C, mittags 8,4 °C. Um wie viel Grad ist die Temperatur gestiegen?	12.2	°C	2	25	8,4 − (−3,8) = 12,2 °C (Überschlag: 8 + 4 = 12 °C).		fach::mathe klasse::6 niveau::e

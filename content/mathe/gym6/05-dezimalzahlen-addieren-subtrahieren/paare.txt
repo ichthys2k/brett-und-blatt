@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym6-05-paare","name":"Mathe Klasse 6 – Dezimalzahlen addieren und subtrahieren, runden und überschlagen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1316) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-05:p-subtraktion-endnull	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	12,7 − 3,85	8,85	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-05:p-addition-stellen	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	4,3 + 2,75	7,05	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-05:p-ganz-minus-dezimal	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	10 − 3,45	6,55	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-05:p-runden-neun	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	2,96 auf Zehntel gerundet	3,0	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-05:p-runden-hundertstel	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	4,348 auf Hundertstel gerundet	4,35	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-05:p-negativ-plus	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	−3,5 + 1,25	−2,25	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-05:p-negativ-minus	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	−1,8 − (−4,2)	2,4	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-05:p-laengen-addieren	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	4,28 m + 75 cm	5,03 m	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-05:p-massen-subtrahieren	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	2,5 kg − 650 g	1,85 kg	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-05:p-ergaenzen-eins	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	0,75 + 0,25	1	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-05:p-ueberschlag-summe	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	Überschlag: 9,89 € + 5,14 €	15 €	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-05:p-genauigkeit-cm	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	3,42 m + 1,5 m (gerundet)	4,9 m	fach::mathe klasse::6 niveau::e
