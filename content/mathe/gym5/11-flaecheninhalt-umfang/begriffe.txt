@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym5-11-begriffe","name":"Mathe Klasse 5 – Flächeninhalt und Umfang (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1308) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-11:b-flaecheninhalt	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Flächeninhalt	Maß dafür, wie groß die gesamte Oberfläche einer ebenen Figur ist.	Fläche<br>Einheitsquadrat<br>Größe<br>Quadratzentimeter<br>Umfang	Formelzeichen A<br>beim Rechteck Länge mal Breite		Fläche	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-11:b-umfang	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Umfang	Gesamtlänge aller Seitenlinien, die eine ebene Figur außen umschließen.	Rand<br>Linie<br>Seiten<br>Fläche<br>Zaun	Formelzeichen u<br>so lang wie ein Zaun um ein Grundstück			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-11:b-einheitsquadrat	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Einheitsquadrat	Quadrat mit der Seitenlänge 1 mm, 1 cm, 1 dm oder 1 m zum Auslegen von Flächen.	Quadrat<br>auslegen<br>Eins<br>Kästchen<br>Fläche	1 cm × 1 cm = 1 cm²<br>dient zum Messen eines Flächeninhalts			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-11:b-ar	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Ar	Flächeneinheit, die genau 100 m² groß ist (ein 10 m × 10 m-Quadrat).	hundert<br>Quadratmeter<br>Hektar<br>Grundstück<br>Fläche	Kurzzeichen a<br>zwischen Quadratmeter und Hektar			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-11:b-hektar	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Hektar	Flächeneinheit, die 100 Ar oder 10 000 m² entspricht (ein 100 m × 100 m-Quadrat).	Ar<br>zehntausend<br>Feld<br>Fläche<br>Quadratkilometer	Kurzzeichen ha<br>etwa anderthalb Fußballfelder groß			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-11:b-zerlegungsmethode	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Zerlegungsmethode	Verfahren, eine zusammengesetzte Figur in einzelne Rechtecke aufzuteilen und deren Flächen zu addieren.	zerlegen<br>teilen<br>Rechteck<br>L-Figur<br>addieren	Gegenstück zum Ergänzen<br>aus einer L-Figur zwei Teilrechtecke machen		Zerlegen	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-11:b-ergaenzungsmethode	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Ergänzungsmethode	Verfahren, eine Figur zu einem großen Rechteck aufzufüllen und das ergänzte Stück abzuziehen.	ergänzen<br>abziehen<br>L-Figur<br>Rechteck<br>Lücke	Gegenstück zum Zerlegen<br>erst großes Rechteck, dann Eckstück minus		Ergänzen	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-11:b-vieleck	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Vieleck	Ebene Figur, die von geraden Strecken (Seiten) begrenzt wird, etwa Dreieck, Viereck oder L-Figur.	Seiten<br>Ecken<br>Strecke<br>gerade<br>Polygon	Umfang = Summe aller Seiten<br>auch Polygon genannt		Polygon	fach::mathe klasse::5 niveau::e

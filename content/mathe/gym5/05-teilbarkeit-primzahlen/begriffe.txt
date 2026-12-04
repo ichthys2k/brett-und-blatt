@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym5-05-begriffe","name":"Mathe Klasse 5 – Teilbarkeit und Primzahlen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1302) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-05:b-teiler	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Teiler	Natürliche Zahl, durch die sich eine andere Zahl ohne Rest teilen lässt.	Rest<br>dividieren<br>Vielfaches<br>Menge<br>aufgehen	für 12 sind es 1, 2, 3, 4, 6 und 12<br>Gegenstück zum Vielfachen			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-05:b-vielfaches	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Vielfaches	Zahl, die entsteht, wenn man eine Zahl mit 1, 2, 3 usw. malnimmt.	Teiler<br>malnehmen<br>Reihe<br>kgV<br>Produkt	von 7 sind es 7, 14, 21, 28 …<br>größer oder gleich der Ausgangszahl			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-05:b-teilermenge	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Teilermenge	Menge aller natürlichen Zahlen, die eine gegebene Zahl ohne Rest teilen.	Teiler<br>Menge<br>Klammer<br>Rest<br>alle	T(10) = {1, 2, 5, 10}<br>wird mit geschweiften Klammern geschrieben			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-05:b-quersumme	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Quersumme	Summe aller einzelnen Ziffern einer Zahl.	Ziffer<br>addieren<br>Summe<br>drei<br>neun	von 471 ist es 4 + 7 + 1 = 12<br>hilft bei der Teilbarkeit durch 3 und 9			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-05:b-primzahl	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Primzahl	Natürliche Zahl größer als 1, die genau zwei Teiler besitzt: 1 und sich selbst.	Teiler<br>eins<br>zwei<br>ungerade<br>Faktor	2, 3, 5, 7, 11, 13 …<br>die 1 gehört nicht dazu			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-05:b-primfaktorzerlegung	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Primfaktorzerlegung	Darstellung einer Zahl als Produkt, in dem alle Faktoren Primzahlen sind.	Primzahl<br>Produkt<br>Faktor<br>zerlegen<br>Malaufgabe	\(360 = 2^3 \cdot 3^2 \cdot 5\)<br>bis auf die Reihenfolge eindeutig			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-05:b-teilerfremd	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	teilerfremd	Eigenschaft zweier Zahlen, die außer der 1 keinen gemeinsamen Teiler haben.	ggT<br>eins<br>gemeinsam<br>Teiler<br>fremd	gilt etwa für 8 und 15<br>ihr kgV ist genau ihr Produkt			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-05:b-ggt	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	ggT	Größter gemeinsamer Teiler zweier oder mehrerer Zahlen.	größter<br>gemeinsam<br>Teiler<br>kgV<br>kürzen	hilft beim vollständigen Kürzen<br>von 18 und 24 ist er 6		größter gemeinsamer Teiler	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-05:b-kgv	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	kgV	Kleinstes gemeinsames Vielfaches zweier oder mehrerer Zahlen.	kleinstes<br>gemeinsam<br>Vielfaches<br>ggT<br>Hauptnenner	hilft bei Taktaufgaben und Hauptnenner<br>von 4 und 6 ist es 12		kleinstes gemeinsames Vielfaches	fach::mathe klasse::5 niveau::e

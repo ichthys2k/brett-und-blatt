@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym5-12-paare","name":"Mathe Klasse 5 – Quader – Volumen und Oberfläche (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1309) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-12:p-m3-dm3	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	1 m³	1 000 dm³	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:p-cm3-mm3	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	1 cm³	1 000 mm³	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:p-hl-l	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	1 hl	100 l	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:p-l-cm3	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	2,5 l	2 500 cm³	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:p-m3-l	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	0,4 m³	400 l	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:p-wuerfel-4-v	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	Würfel (a = 4 cm): Volumen	64 cm³	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:p-wuerfel-4-o	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	Würfel (a = 4 cm): Oberfläche	96 cm²	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:p-wuerfel-5-v	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	Würfel (a = 5 cm): Volumen	125 cm³	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:p-wuerfel-5-o	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	Würfel (a = 5 cm): Oberfläche	150 cm²	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:p-quader-1-2-3-o	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	Quader 1 × 2 × 3 cm: Oberfläche	22 cm²	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:p-kante-doppelt-v	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	Kante verdoppelt (Volumen)	verachtfacht sich	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:p-kante-doppelt-o	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	Kante verdoppelt (Oberfläche)	vervierfacht sich	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:p-zwei-wuerfel-v	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	2 zusammengeklebte 1-cm-Würfel: Volumen	2 cm³	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:p-zwei-wuerfel-o	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	2 zusammengeklebte 1-cm-Würfel: Oberfläche	10 cm²	fach::mathe klasse::5 niveau::e

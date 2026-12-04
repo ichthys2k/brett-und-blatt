@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym5-04-merkkaesten","name":"Mathe Klasse 5 – Terme, Rechengesetze und Potenzen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1301) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-04:mk-vorrangregeln	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Bei der Berechnung von Termen gilt von innen nach außen: erst {{c1::Klammern}}, dann {{c2::Potenzen}}, dann {{c3::Punkt vor Strich}}, sonst von links nach rechts.	Vorrangregeln	\(3 + 2 \cdot 4^2 = 3 + 2 \cdot 16 = 3 + 32 = 35\)			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-04:mk-termgliederung	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Die Art eines zusammengesetzten Terms richtet sich nach dem {{c1::letzten}} Rechenschritt. Bei Übersetzungen vom Text in einen Term setzen Teilausdrücke wie Summe oder Differenz oft {{c2::Klammern}}.	Terme gliedern und aufstellen	\((7 + 5) \cdot (9 - 3)\) ist ein Produkt aus einer Summe und einer Differenz.			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-04:mk-kommutativ-assoziativ	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	In reinen Summen und Produkten darf man nach dem {{c1::Vertauschungsgesetz}} (Kommutativgesetz) die Reihenfolge tauschen und nach dem {{c2::Verbindungsgesetz}} (Assoziativgesetz) Klammern beliebig umsetzen.	Kommutativ- und Assoziativgesetz	\(25 \cdot 17 \cdot 4 = (25 \cdot 4) \cdot 17 = 100 \cdot 17 = 1700\)			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-04:mk-distributivgesetz	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Nach dem {{c1::Verteilungsgesetz}} (Distributivgesetz) gilt: \(a \cdot (b + c) =\) {{c2::\(a \cdot b + a \cdot c\)}}. Vom Produkt zur Summe heißt {{c3::Ausmultiplizieren}}, umgekehrt {{c4::Ausklammern}}.	Distributivgesetz	\(7 \cdot 98 = 7 \cdot (100 - 2) = 700 - 14 = 686\)			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-04:mk-potenzen	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Ein Produkt aus gleichen Faktoren schreibt man kurz als {{c1::Potenz}} \(a^n\): \(a\) ist die {{c2::Basis}} (Grundzahl), \(n\) der {{c3::Exponent}} (Hochzahl). Sonderfälle für \(a \ne 0\): \(a^1 = a\) und \(a^0 =\) {{c4::1}}.	Potenzen und Quadratzahlen	\(2^5 = 2 \cdot 2 \cdot 2 \cdot 2 \cdot 2 = 32\); \(18^2 = 324\)			fach::mathe klasse::5 niveau::e

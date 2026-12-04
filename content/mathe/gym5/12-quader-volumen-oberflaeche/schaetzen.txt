@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"gym5-12-schaetzen","name":"Mathe Klasse 5 – Quader – Volumen und Oberfläche (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1309) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-12:s-pet-flasche	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	Wie viele Milliliter passen in eine große PET-Wasserflasche?	1500	ml	500	3000	Eine übliche große Getränkeflasche fasst 1,5 Liter = 1 500 ml.		fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:s-schuhkarton-liter	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	Wie viele Liter Rauminhalt hat ein gewöhnlicher Schuhkarton (ca. 30 cm × 20 cm × 12 cm)?	7.2	l	2	20	30 · 20 · 12 = 7 200 cm³ = 7,2 dm³ = 7,2 Liter.		fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:s-schwimmbecken-m3	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	Wie viele Kubikmeter Wasser fasst ein 25-m-Schwimmbecken (25 m × 12,5 m × 2 m) ungefähr?	625	m³	200	1500	25 m · 12,5 m · 2 m = 625 m³ (= 625 000 Liter).		fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:s-trinkpaeckchen	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	Wie viele Kubikzentimeter (cm³) passen in ein kleines Trinkpäckchen?	200	cm³	50	600	Ein kleines Trinkpäckchen fasst 0,2 Liter = 200 ml = 200 cm³.		fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:s-spielwuerfel-oberflaeche	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	Wie groß ist der Oberflächeninhalt eines normalen Spielwürfels (Kantenlänge 1,6 cm) in cm² ungefähr?	15.4	cm²	5	40	6 · 1,6 cm · 1,6 cm = 15,36 cm² ≈ 15,4 cm².		fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:s-container-m3	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	Wie viele Kubikmeter Innenraum hat ein normaler 20-Fuß-Überseecontainer ungefähr?	33	m³	10	80	Ein 20-Fuß-Container ist innen rund 5,9 m × 2,35 m × 2,39 m groß, also etwa 33 m³.		fach::mathe klasse::5 niveau::e

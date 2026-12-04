@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym5-10-merkkaesten","name":"Mathe Klasse 5 – Größen, Einheiten und Maßstab (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1307) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-10:mk-groesse-aufbau	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	Jede {{c1::Größe}} besteht aus einer {{c2::Maßzahl}} und einer {{c3::Einheit}}. Messen heißt, ein Objekt mit einer festgelegten Einheit zu vergleichen. Rechnet man in eine kleinere Einheit um, wird die Maßzahl größer.	Größe, Maßzahl und Einheit	3 m = 300 cm (3 bzw. 300 ist die Maßzahl, m bzw. cm die Einheit)			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:mk-vorsilben	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	Vorsilben verändern Einheiten um feste Faktoren: {{c1::milli (m)}} bedeutet Tausendstel, {{c2::centi (c)}} Hundertstel, {{c3::dezi (d)}} Zehntel, kilo (k) Tausend und Mega (M) Million.	Vorsilben bei Einheiten	1 km = 1 000 m; 1 mm = \(\frac{1}{1000}\) m			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:mk-laengen-massen	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	Bei Längen gilt: 1 km = {{c1::1 000}} m, 1 m = 10 dm = {{c2::100}} cm = 1 000 mm. Bei Massen beträgt die Umrechnungszahl immer {{c3::1 000}}: 1 t = 1 000 kg, 1 kg = 1 000 g, 1 g = 1 000 mg.	Längen und Massen umrechnen	3,05 m = 305 cm; 2 t 50 kg = 2 050 kg			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:mk-zeit	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	Bei der Zeit gilt kein Zehnersystem: 1 Tag = {{c1::24}} h, 1 h = {{c2::60}} min, 1 min = {{c3::60}} s. Man unterscheidet zwischen einem Zeitpunkt (Uhrzeit) und einer Zeitspanne (Dauer).	Zeitpunkte und Zeitspannen	\(1\frac{1}{2}\) h = 1,5 h = 90 min (nicht 1 h 50 min!)			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-10:mk-massstab	Brett & Blatt::Mathe::Größen, Einheiten und Maßstab	Ein {{c1::Maßstab 1 : n}} zeigt eine Verkleinerung: {{c2::1 cm}} im Bild entspricht {{c3::n cm}} in der Wirklichkeit. Umgekehrt bedeutet ein Maßstab wie 5 : 1 eine Vergrößerung.	Maßstab	Maßstab 1 : 25 000 → 4 cm auf der Karte sind 100 000 cm = 1 km			fach::mathe klasse::5 niveau::e

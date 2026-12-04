@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym5-03-merkkaesten","name":"Mathe Klasse 5 – Rechnen mit natürlichen Zahlen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1300) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-03:mk-add-sub-begriffe	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	Bei der Addition heißt die Rechnung 1. {{c1::Summand}} + 2. Summand = {{c2::Summe}}. Bei der Subtraktion heißt sie {{c3::Minuend}} − {{c4::Subtrahend}} = Differenz.	Fachbegriffe: Addition und Subtraktion	18 − 5 = 13 (18 Minuend, 5 Subtrahend, 13 Differenz)			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-03:mk-mul-div-begriffe	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	Bei der Multiplikation gilt {{c1::Faktor}} · Faktor = {{c2::Produkt}}. Bei der Division gilt {{c3::Dividend}} : {{c4::Divisor}} = Quotient. Durch Null darf man nicht teilen.	Fachbegriffe: Multiplikation und Division	48 : 6 = 8 (48 Dividend, 6 Divisor, 8 Quotient)			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-03:mk-schriftlich-mul-div	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	Beim schriftlichen Multiplizieren rückt jedes neue {{c1::Teilprodukt}} stellengerecht nach rechts. Beim schriftlichen Dividieren steht eine {{c2::Null}} im Quotienten, wenn die Zahl nach dem Herunterholen {{c3::kleiner}} als der Divisor ist.	Schriftlich multiplizieren und dividieren	3 618 : 18 = 201 (nicht 21!)			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-03:mk-ueberschlag-probe	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	Vor oder nach dem Rechnen prüft ein {{c1::Überschlag}} mit gerundeten Zahlen die Größenordnung. Mit der {{c2::Umkehraufgabe}} macht man die exakte Probe (bei Rest: Quotient · Divisor + {{c3::Rest}} = Dividend).	Überschlag und Probe	403 · 19 ≈ 400 · 20 = 8 000			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-03:mk-unbekannte-rueckwaerts	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	Bei Zahlenrätseln mit einer {{c1::Unbekannten}} rechnet man von hinten nach vorn {{c2::rückwärts}} und ersetzt jede Rechenart durch ihre {{c3::Umkehraufgabe}}.	Zahlenrätsel rückwärts lösen	□ · 4 + 6 = 26 → (26 − 6) : 4 = 5			fach::mathe klasse::5 niveau::e

@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym5-05-paare","name":"Mathe Klasse 5 – Teilbarkeit und Primzahlen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1302) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-05:p-regel-2	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	teilbar durch 2	Endziffer 0, 2, 4, 6 oder 8	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-05:p-regel-3	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	teilbar durch 3	Quersumme durch 3 teilbar	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-05:p-regel-5	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	teilbar durch 5	Endziffer 0 oder 5	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-05:p-regel-6	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	teilbar durch 6	durch 2 und durch 3 teilbar	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-05:p-regel-9	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	teilbar durch 9	Quersumme durch 9 teilbar	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-05:p-regel-10	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	teilbar durch 10	Endziffer 0	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-05:p-pfz-360	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Primfaktorzerlegung von 360	\(2^3 \cdot 3^2 \cdot 5\)	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-05:p-pfz-120	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Primfaktorzerlegung von 120	\(2^3 \cdot 3 \cdot 5\)	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-05:p-pfz-84	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Primfaktorzerlegung von 84	\(2^2 \cdot 3 \cdot 7\)	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-05:p-t-18	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	T(18)	{1, 2, 3, 6, 9, 18}	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-05:p-t-28	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	T(28)	{1, 2, 4, 7, 14, 28}	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-05:p-primzahlen-30	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Primzahlen zwischen 20 und 30	23 und 29	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-05:p-teilerfremd	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	teilerfremdes Paar	8 und 15	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-05:p-quersumme-4716	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Quersumme von 4 716	18	fach::mathe klasse::5 niveau::e

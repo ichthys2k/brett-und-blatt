@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym5-03-begriffe","name":"Mathe Klasse 5 – Rechnen mit natürlichen Zahlen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1300) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-03:b-summand	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	Summand	Eine der Zahlen, die bei einer Addition zusammengezählt werden.	Addition<br>plus<br>Summe<br>addieren<br>zusammen	in 4 + 7 = 11 sind es die 4 und die 7<br>man darf sie vertauschen			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-03:b-summe	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	Summe	Ergebnis oder Rechenausdruck einer Addition.	Addition<br>Ergebnis<br>plus<br>Summand<br>addieren	bei 12 + 8 ist es 20<br>Name für das Ganze mit Pluszeichen			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-03:b-minuend	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	Minuend	Die vordere Zahl einer Subtraktion, von der etwas abgezogen wird.	Subtraktion<br>minus<br>abziehen<br>Subtrahend<br>Differenz	steht links vom Minuszeichen<br>in 15 − 6 = 9 ist es die 15			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-03:b-subtrahend	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	Subtrahend	Die Zahl bei einer Subtraktion, die abgezogen wird.	Subtraktion<br>minus<br>abziehen<br>Minuend<br>Differenz	steht rechts vom Minuszeichen<br>in 15 − 6 = 9 ist es die 6			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-03:b-differenz	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	Differenz	Ergebnis oder Rechenausdruck einer Subtraktion.	Subtraktion<br>minus<br>Unterschied<br>Minuend<br>Subtrahend	bei 20 − 7 ist es 13<br>zeigt den Unterschied zwischen zwei Zahlen			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-03:b-faktor	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	Faktor	Eine der Zahlen, die bei einer Multiplikation miteinander malgenommen werden.	Multiplikation<br>mal<br>Produkt<br>multiplizieren<br>Zahl	in 6 · 8 = 48 sind es 6 und 8<br>darf man beliebig vertauschen			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-03:b-produkt	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	Produkt	Ergebnis oder Rechenausdruck einer Multiplikation.	Multiplikation<br>mal<br>Faktor<br>Ergebnis<br>multiplizieren	bei 5 · 9 ist es 45<br>wie man das Resultat einer Malaufgabe nennt			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-03:b-dividend	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	Dividend	Die Zahl vor dem Geteiltzeichen, die aufgeteilt wird.	Division<br>teilen<br>Divisor<br>Quotient<br>vorne	steht links vom Doppelpunkt<br>in 36 : 4 = 9 ist es die 36			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-03:b-divisor	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	Divisor	Die Zahl nach dem Geteiltzeichen, durch die geteilt wird.	Division<br>teilen<br>Dividend<br>Quotient<br>Teiler	darf niemals Null sein<br>in 36 : 4 = 9 ist es die 4			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-03:b-quotient	Brett & Blatt::Mathe::Rechnen mit natürlichen Zahlen	Quotient	Ergebnis oder Rechenausdruck einer Division.	Division<br>teilen<br>Dividend<br>Divisor<br>Ergebnis	bei 42 : 7 ist es 6<br>Resultat einer Geteiltaufgabe			fach::mathe klasse::5 niveau::e

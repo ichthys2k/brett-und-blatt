@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym5-13-merkkaesten","name":"Mathe Klasse 5 – Negative Zahlen am Zahlenstrahl (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1310) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-13:mk-ganze-zahlen	Brett & Blatt::Mathe::Negative Zahlen am Zahlenstrahl	Erweitert man die natürlichen Zahlen unter die {{c1::Null}} um die negativen Zahlen −1, −2, −3 …, erhält man die Menge der {{c2::ganzen Zahlen}} (Zeichen {{c3::ℤ}}). Sie beschreiben z. B. Frostgrade, Schulden oder Tiefen unter NN.	Die ganzen Zahlen ℤ	ℤ = {…, −3, −2, −1, 0, 1, 2, 3, …}			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-13:mk-zustand-aenderung	Brett & Blatt::Mathe::Negative Zahlen am Zahlenstrahl	Auf einer Skala unterscheidet man den {{c1::Zustand}} (ein fester Wert, etwa −5 °C) von der {{c2::Änderung}} (eine Bewegung nach rechts bzw. oben mit + oder nach links bzw. unten mit −).	Zustand und Änderung	Start −5 °C, Änderung +8 Grad → neuer Zustand +3 °C			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-13:mk-vergleichen-ordnen	Brett & Blatt::Mathe::Negative Zahlen am Zahlenstrahl	Auf der Zahlengeraden steht die {{c1::kleinere}} Zahl immer weiter {{c2::links}}. Bei zwei negativen Zahlen ist diejenige kleiner, die den {{c3::größeren Betrag}} hat.	Ganze Zahlen vergleichen	−12 &lt; −3 &lt; 0 &lt; 2 (obwohl 12 &gt; 3 ist)			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-13:mk-abstand-mitte	Brett & Blatt::Mathe::Negative Zahlen am Zahlenstrahl	Der {{c1::Abstand}} zweier Zahlen auf verschiedenen Seiten der 0 ist die {{c2::Summe}} ihrer Beträge (Abstände zu 0). Zahl und {{c3::Gegenzahl}} liegen gleich weit von 0 entfernt.	Abstand auf der Zahlengeraden	Abstand zwischen −6 und +4: 6 + 4 = 10; Mitte: −1			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-13:mk-vier-quadranten	Brett & Blatt::Mathe::Negative Zahlen am Zahlenstrahl	Mit negativen Koordinaten zerlegen x- und y-Achse die Ebene in {{c1::vier Quadranten}}, gezählt gegen den {{c2::Uhrzeigersinn}}: I (+|+), II (−|+), III ({{c3::−|−}}), IV (+|−).	Koordinatensystem mit vier Quadranten	P(−3 | −4) liegt unten links im III. Quadranten.			fach::mathe klasse::5 niveau::e

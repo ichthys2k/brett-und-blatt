@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym5-13-paare","name":"Mathe Klasse 5 – Negative Zahlen am Zahlenstrahl (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1310) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-13:p-vorgaenger-m10	Brett & Blatt::Mathe::Negative Zahlen am Zahlenstrahl	Vorgänger von −10	−11	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-13:p-nachfolger-m10	Brett & Blatt::Mathe::Negative Zahlen am Zahlenstrahl	Nachfolger von −10	−9	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-13:p-mitte-m6-10	Brett & Blatt::Mathe::Negative Zahlen am Zahlenstrahl	Mitte zwischen −6 und 10	2	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-13:p-abstand-m7-5	Brett & Blatt::Mathe::Negative Zahlen am Zahlenstrahl	Abstand zwischen −7 und 5	12	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-13:p-quadrant-1	Brett & Blatt::Mathe::Negative Zahlen am Zahlenstrahl	I. Quadrant	(+x | +y)	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-13:p-quadrant-2	Brett & Blatt::Mathe::Negative Zahlen am Zahlenstrahl	II. Quadrant	(−x | +y)	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-13:p-quadrant-3	Brett & Blatt::Mathe::Negative Zahlen am Zahlenstrahl	III. Quadrant	(−x | −y)	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-13:p-quadrant-4	Brett & Blatt::Mathe::Negative Zahlen am Zahlenstrahl	IV. Quadrant	(+x | −y)	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-13:p-meeresspiegel	Brett & Blatt::Mathe::Negative Zahlen am Zahlenstrahl	35 m unter dem Meeresspiegel	−35 m über NN	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-13:p-temp-waermer	Brett & Blatt::Mathe::Negative Zahlen am Zahlenstrahl	von −4 °C um 9 Grad wärmer	+5 °C	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-13:p-temp-kaelter	Brett & Blatt::Mathe::Negative Zahlen am Zahlenstrahl	von +3 °C um 8 Grad kälter	−5 °C	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-13:p-aufzug-stock	Brett & Blatt::Mathe::Negative Zahlen am Zahlenstrahl	2. UG, 5 Stockwerke hoch	3. OG	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-13:p-konto-einzahlung	Brett & Blatt::Mathe::Negative Zahlen am Zahlenstrahl	Konto −25 €, Einzahlung 40 €	+15 €	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-13:p-symbol-z	Brett & Blatt::Mathe::Negative Zahlen am Zahlenstrahl	Menge der ganzen Zahlen	ℤ	fach::mathe klasse::5 niveau::e

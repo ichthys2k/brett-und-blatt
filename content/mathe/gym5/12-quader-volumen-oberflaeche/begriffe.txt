@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym5-12-begriffe","name":"Mathe Klasse 5 – Quader – Volumen und Oberfläche (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1309) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-12:b-einheitswuerfel	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	Einheitswürfel	Würfel mit 1 mm, 1 cm, 1 dm oder 1 m Kantenlänge zum Ausfüllen von Körpern.	Würfel<br>ausfüllen<br>Volumen<br>Eins<br>Kante	1 cm × 1 cm × 1 cm = 1 cm³<br>dient als Grundbaustein fürs Volumenmessen			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:b-kubikmeter	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	Kubikmeter	Raumeinheit eines Würfels mit 1 Meter Kantenlänge (1 m³).	Meter<br>tausend<br>Volumen<br>Würfel<br>Liter	entspricht 1 000 Litern<br>übliche Einheit für Zimmer oder Container			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:b-kubikdezimeter	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	Kubikdezimeter	Raumeinheit eines Würfels mit 1 Dezimeter (10 cm) Kantenlänge (1 dm³).	Dezimeter<br>Liter<br>tausend<br>Würfel<br>Volumen	ist genauso groß wie 1 Liter<br>entspricht 1 000 cm³			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:b-hohlmass	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	Hohlmaß	Maßeinheit für das Fassungsvermögen von Gefäßen für Flüssigkeiten oder Schüttgut.	Liter<br>Milliliter<br>Hektoliter<br>Flüssigkeit<br>Gefäß	Liter, Milliliter und Hektoliter gehören dazu<br>1 l = 1 dm³			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:b-hektoliter	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	Hektoliter	Hohlmaß für genau hundert Liter.	hundert<br>Liter<br>Fass<br>Hohlmaß<br>hl	Kurzzeichen hl<br>ein Zehntel Kubikmeter			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:b-milliliter	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	Milliliter	Hohlmaß für ein Tausendstel Liter, genau gleich einem Kubikzentimeter.	tausend<br>Liter<br>Kubikzentimeter<br>klein<br>Flasche	Kurzzeichen ml<br>1 ml = 1 cm³			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:b-grundflaeche	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	Grundfläche	Die untere Begrenzungsfläche, auf der ein Quader oder Prisma steht.	Boden<br>unten<br>Fläche<br>Deckfläche<br>Höhe	Flächeninhalt G = a · b<br>Volumen = Grundfläche mal Höhe			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-12:b-klebeflaeche	Brett & Blatt::Mathe::Quader – Volumen und Oberfläche	Klebefläche	Die verdeckte Berührungsfläche zwischen zwei zusammengesetzten Quadern.	verdeckt<br>innen<br>zusammengesetzt<br>Oberfläche<br>abziehen	liegt im Inneren des neuen Körpers<br>muss bei der Gesamtoberfläche zweimal abgezogen werden			fach::mathe klasse::5 niveau::e

@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym5-14-merkkaesten","name":"Mathe Klasse 5 – Rechnen mit ganzen Zahlen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1311) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-14:mk-addition-ganze	Brett & Blatt::Mathe::Rechnen mit ganzen Zahlen	Bei {{c1::gleichen Vorzeichen}} addiert man die Beträge und behält das Vorzeichen bei. Bei {{c2::verschiedenen Vorzeichen}} bildet man die Differenz der Beträge; das Ergebnis erhält das Vorzeichen der Zahl mit dem {{c3::größeren Betrag}}.	Ganze Zahlen addieren	−3 + (−4) = −7 (nicht +7!); −9 + 4 = −5			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-14:mk-subtraktion-gegenzahl	Brett & Blatt::Mathe::Rechnen mit ganzen Zahlen	Eine ganze Zahl subtrahieren heißt, ihre {{c1::Gegenzahl addieren}}: \(a - (-b) =\) {{c2::\(a + b\)}} und \(a - (+b) = a + (-b)\).	Subtrahieren mit Gegenzahl	(−17) − (−25) = −17 + 25 = +8			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-14:mk-mehrgliedrige-summe	Brett & Blatt::Mathe::Rechnen mit ganzen Zahlen	Mehrgliedrige Summen darf man nach dem {{c1::Kommutativgesetz}} und {{c2::Assoziativgesetz}} beliebig ordnen und bündeln. Jede Zahl nimmt ihr {{c3::Vorzeichen}} beim Verschieben mit.	Mehrgliedrige Summen ordnen	−15 + 9 − 4 + 15 = (−15 + 15) + 9 − 4 = 5			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-14:mk-vorzeichen-mul-div	Brett & Blatt::Mathe::Rechnen mit ganzen Zahlen	Beim Multiplizieren und Dividieren ergeben {{c1::gleiche Vorzeichen}} ein positives Ergebnis und {{c2::verschiedene Vorzeichen}} ein negatives Ergebnis. Bei einem Produkt entscheidet die Anzahl negativer Faktoren: gerade ergibt {{c3::+}}, ungerade ergibt −.	Multiplizieren und Dividieren	(−6) · (−4) · (−2) = −48; (−72) : 9 = −8			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-14:mk-klammer-und-potenz	Brett & Blatt::Mathe::Rechnen mit ganzen Zahlen	Steht vor einer Klammer ein Minuszeichen ({{c1::Minusklammer}}), werden beim Auflösen alle Zeichen in der Klammer {{c2::umgedreht}}. Bei Potenzen mit negativer Basis gilt: \((−3)^2 =\) {{c3::9}}, aber \(−3^2 = −9\).	Minusklammer und Potenzen	40 − (12 − 7) = 40 − 12 + 7 = 35			fach::mathe klasse::5 niveau::e

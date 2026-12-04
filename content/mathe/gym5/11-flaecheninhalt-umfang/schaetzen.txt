@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"gym5-11-schaetzen","name":"Mathe Klasse 5 – Flächeninhalt und Umfang (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1308) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-11:s-fussballfeld-ar	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Wie viele Ar (a) groß ist ein übliches Fußballfeld (105 m × 68 m) ungefähr?	71.4	a	20	150	105 m · 68 m = 7 140 m² = 71,4 a (knapp dreiviertel Hektar).		fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-11:s-klassenzimmer-flaeche	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Wie viele Quadratmeter (m²) misst der Boden eines üblichen Klassenzimmers ungefähr?	60	m²	25	120	Klassenzimmer sind etwa 8 m lang und 7,5 m breit: rund 60 m².		fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-11:s-dina4-flaeche	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Wie viele Quadratzentimeter (cm²) groß ist ein DIN-A4-Blatt (21 cm × 29,7 cm) ungefähr?	624	cm²	300	1200	21 cm · 29,7 cm ≈ 624 cm² (rund 6 dm²).		fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-11:s-zimmertuer-flaeche	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Wie viele Quadratmeter (m²) beträgt die Fläche einer normalen Zimmertür ungefähr?	1.8	m²	0.5	4	Eine Tür ist rund 0,9 m breit und 2 m hoch: 0,9 · 2 = 1,8 m².		fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-11:s-bw-flaeche	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Wie viele Quadratkilometer (km²) groß ist das Land Baden-Württemberg ungefähr?	35751	km²	10000	80000	Die Landesfläche von Baden-Württemberg beträgt rund 35 750 km².		fach::mathe klasse::5 niveau::e

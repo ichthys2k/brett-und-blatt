@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"gym5-02-schaetzen","name":"Mathe Klasse 5 – Natürliche Zahlen und Stellenwertsysteme (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1299) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-02:s-einwohner-de	Brett & Blatt::Mathe::Natürliche Zahlen	Wie viele Einwohner hat Deutschland ungefähr (in Millionen)?	84	Mio.	50	120	Deutschland hat rund 83 bis 84 Millionen Einwohner.		fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-02:s-sekunden-tag	Brett & Blatt::Mathe::Natürliche Zahlen	Wie viele Sekunden hat ein voller Tag (24 Stunden)?	86400	s	10000	200000	24 Stunden · 60 Minuten · 60 Sekunden = 86 400 s.		fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-02:s-erdaequator	Brett & Blatt::Mathe::Natürliche Zahlen	Wie viele Kilometer lang ist der Erdumfang am Äquator ungefähr?	40075	km	10000	100000	Der Erdumfang beträgt etwa 40 000 km.		fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-02:s-einwohner-bw	Brett & Blatt::Mathe::Natürliche Zahlen	Wie viele Einwohner leben in Baden-Württemberg ungefähr (in Millionen)?	11.3	Mio.	5	25	In Baden-Württemberg leben etwas mehr als 11 Millionen Menschen.		fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-02:s-minuten-jahr	Brett & Blatt::Mathe::Natürliche Zahlen	Wie viele Minuten hat ein Jahr mit 365 Tagen?	525600	min	100000	1000000	365 Tage · 24 Stunden · 60 Minuten = 525 600 min.		fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-02:s-entfernung-mond	Brett & Blatt::Mathe::Natürliche Zahlen	Wie viele Kilometer ist der Mond im Mittel von der Erde entfernt?	384400	km	100000	1000000	Die mittlere Entfernung zum Mond beträgt rund 384 400 km.		fach::mathe klasse::5 niveau::e
