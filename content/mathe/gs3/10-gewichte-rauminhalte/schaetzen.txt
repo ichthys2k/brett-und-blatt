@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"gs3-10-schaetzen","name":"Mathe Klasse 3 – Gewichte und Rauminhalte (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (4.12.2026, #1240) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-10:s-schokolade	Brett & Blatt::Mathe::Gewichte und Rauminhalte	Wie viel Gramm wiegt eine normale Tafel Schokolade meistens?	100	g	30	300	Eine übliche Tafel Schokolade wiegt genau 100 g.		fach::mathe klasse::3
+bub:mathe:gs3-10:s-schulranzen	Brett & Blatt::Mathe::Gewichte und Rauminhalte	Wie viel Kilogramm wiegt ein voll gepackter Schulranzen in Klasse 3 ungefähr?	4	kg	1	10	Ein gepackter Schulranzen wiegt meist rund 3 bis 5 kg.		fach::mathe klasse::3
+bub:mathe:gs3-10:s-kleinwagen	Brett & Blatt::Mathe::Gewichte und Rauminhalte	Wie viel Kilogramm wiegt ein kleiner PKW ungefähr?	1100	kg	400	2500	Ein Kleinwagen wiegt rund 1 Tonne (etwa 1000 bis 1200 kg).		fach::mathe klasse::3
+bub:mathe:gs3-10:s-teeloeffel	Brett & Blatt::Mathe::Gewichte und Rauminhalte	Wie viel Milliliter Wasser passen ungefähr auf einen Teelöffel?	5	ml	1	20	Auf einen Teelöffel passen etwa 5 ml Flüssigkeit.		fach::mathe klasse::3
+bub:mathe:gs3-10:s-putzeimer	Brett & Blatt::Mathe::Gewichte und Rauminhalte	Wie viel Liter Wasser fasst ein gewöhnlicher Putzeimer ungefähr?	10	l	3	25	Ein üblicher Putzeimer fasst meistens 10 bis 12 Liter.		fach::mathe klasse::3
+bub:mathe:gs3-10:s-trinkflasche	Brett & Blatt::Mathe::Gewichte und Rauminhalte	Wie viel Milliliter fasst eine übliche Kinder-Trinkflasche für die Schule meistens?	500	ml	150	1500	Viele Schul-Trinkflaschen fassen genau 500 ml (einen halben Liter).		fach::mathe klasse::3
