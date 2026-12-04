@@ -158,7 +158,17 @@ export interface DeviceLedger {
   levels?: Partial<Record<BuildingId, number>>;
   /** Aus früheren Abschnitten (nach Aufstiegen); fehlt, wenn es keine gab. */
   kept?: Kept;
+  /** Zeitspannen, für die dieses Gerät Produktion gutgeschrieben hat (#1354): `[von, bis, Brezeln]`, die jüngsten `BAKES_KEPT`; fehlt, wenn keine. */
+  bakes?: Bake[];
+  /** Brezeln, die dieses Gerät für Zeit gutgeschrieben hat, die ein anderes Gerät schon gebacken hatte (#1354); zählt vom Vorrat ab, wächst nur, fehlt bei 0. */
+  dup?: number;
 }
+
+/** Eine gutgeschriebene Zeitspanne der Produktion: von (ms), bis (ms), Brezeln. */
+export type Bake = [from: number, to: number, pretzels: number];
+
+/** So viele Zeitspannen merkt sich ein Kassenbuch für den Abgleich. */
+export const BAKES_KEPT = 60;
 
 /**
  * Sauerteig je Gerät (#928). Fortschritt = jetzt − frühestes `started` + Summe `fedMs` − Summe `lostMs`; jede
@@ -239,7 +249,7 @@ export const ledgersOf = (state: BrezelbachState): readonly DeviceLedger[] => al
 /** Schließt den bisherigen Abschnitt eines Kassenbuchs ab und beginnt einen neuen auf `rank` (verändert `ledger`). */
 function startEra(ledger: DeviceLedger, rank: number): void {
   const kept: Kept = ledger.kept ?? { earned: 0, clicks: 0, bought: {}, upgrades: {}, guilds: {} };
-  kept.earned += ledger.earned;
+  kept.earned += ledger.earned - (ledger.dup ?? 0);
   kept.clicks += ledger.clicks;
   for (const [id, n] of Object.entries(ledger.bought)) kept.bought[id as BuildingId] = Math.max(kept.bought[id as BuildingId] ?? 0, n ?? 0);
   for (const id of Object.keys(ledger.upgrades ?? {})) kept.upgrades[id] = 1;
@@ -247,6 +257,8 @@ function startEra(ledger: DeviceLedger, rank: number): void {
   ledger.kept = kept;
   ledger.earned = 0;
   ledger.spent = 0;
+  delete ledger.bakes;
+  delete ledger.dup;
   ledger.clicks = 0;
   ledger.bought = {};
   delete ledger.upgrades;
@@ -258,17 +270,17 @@ function startEra(ledger: DeviceLedger, rank: number): void {
 
 /** Je verdiente Brezeln über alle Geräte und alle Abschnitte. */
 export function totalEarned(state: BrezelbachState): number {
-  return allLedgers(state).reduce((sum, l) => sum + l.earned + (l.kept?.earned ?? 0), 0);
+  return allLedgers(state).reduce((sum, l) => sum + l.earned - (l.dup ?? 0) + (l.kept?.earned ?? 0), 0);
 }
 
 /** Brezeln, die im aktuellen Abschnitt gebacken wurden (für den Aufstieg). */
 export function eraEarned(state: BrezelbachState): number {
-  return ledgers(state).reduce((sum, l) => sum + l.earned, 0);
+  return ledgers(state).reduce((sum, l) => sum + l.earned - (l.dup ?? 0), 0);
 }
 
 /** Vorrat in der Backstube. Kann nach einem Abgleich kurz negativ sein, dann ist Kaufen gesperrt. */
 export function balance(state: BrezelbachState): number {
-  return ledgers(state).reduce((sum, l) => sum + l.earned - l.spent, 0);
+  return ledgers(state).reduce((sum, l) => sum + l.earned - (l.dup ?? 0) - l.spent, 0);
 }
 
 /** Geschlungene Brezeln über alle Geräte und Abschnitte. */
@@ -581,6 +593,17 @@ export function lastTickAt(state: BrezelbachState, now: number): number {
  * Gerechnet wird ab dem jüngsten `lastTick` **aller** Geräte, damit dieselbe Zeit nicht auf zwei Geräten zählt.
  * Beim allerersten Aufruf wird nur die Uhr gestellt.
  */
+/** Hängt eine Zeitspanne an (lückenlos anschließende werden verlängert) und kürzt auf die jüngsten `BAKES_KEPT`. */
+function addBake(bakes: Bake[] | undefined, from: number, to: number, pretzels: number): Bake[] {
+  const list = (bakes ?? []).map((b): Bake => [b[0], b[1], b[2]]);
+  const lastBake = list[list.length - 1];
+  if (lastBake && lastBake[1] === from) {
+    lastBake[1] = to;
+    lastBake[2] += pretzels;
+  } else list.push([from, to, pretzels]);
+  return list.slice(-BAKES_KEPT);
+}
+
 export function tick(state: BrezelbachState, deviceId: string, now: number): TickResult {
   const last = lastTickAt(state, now);
   const { next, ledger } = withLedger(state, deviceId);
@@ -617,6 +640,7 @@ export function tick(state: BrezelbachState, deviceId: string, now: number): Tic
   // Narrenfreiheit (#936): Der Mehrertrag des Tages gilt für die ganze Lücke bis jetzt.
   if (foolRuleIs(now, 'narrenfreiheit')) gained *= 1.25;
   ledger.earned += gained;
+  if (gained > 0) ledger.bakes = addBake(ledger.bakes, last, now, gained);
   // Schreibstube (#941): Das Kloster forscht Wissen, solange die Öfen noch etwas backen.
   ledger.knowledge = (ledger.knowledge ?? 0) + scriptoriumRate(state) * awayWarmMs(level, gap) / 1000;
   // Warme Öfen (#941): Wer nach mindestens einer Stunde zurückkommt, bekommt eine Minute Ofenglut.

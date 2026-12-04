@@ -2,7 +2,7 @@ import { BUILDINGS, GUILDS, type BuildingId, type GuildId } from './buildings';
 import { GOLDEN_BOOSTS, type GoldenBoost } from './boosts';
 import { FEST_IDS, type FestId } from './calendar';
 import { FED_DAYS_KEPT } from './sourdough';
-import { CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, createBrezelbach, pruneDays, pruneHerald, pruneXmas, type BrezelbachState, type DayLog, type DeviceLedger, type Kept, type SourdoughLedger } from './state';
+import { BAKES_KEPT, CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, createBrezelbach, pruneDays, pruneHerald, pruneXmas, type Bake, type BrezelbachState, type DayLog, type DeviceLedger, type Kept, type SourdoughLedger } from './state';
 
 /*
  * Abgleich zwischen Geräten (#824, Plan Abschnitt 8): Jedes Gerät führt sein eigenes Kassenbuch mit nur wachsenden
@@ -108,6 +108,53 @@ function mergeLifetime(a: DeviceLedger, b: DeviceLedger): Pick<DeviceLedger, 'so
     ...(hofMarks > 0 ? { hofMarks } : {}), ...(borns.length > 0 ? { born: Math.min(...borns) } : {}), ...(Object.keys(fest).length > 0 ? { fest } : {}), ...(Object.keys(festCounts).length > 0 ? { festCounts } : {}), ...(knowledge > 0 ? { knowledge } : {}), ...(Object.keys(discoveryLevels).length > 0 ? { discoveryLevels } : {}), ...(bookStamps > 0 ? { bookStamps } : {}), ...(bakery ? { bakery: { ...bakery } } : {}), ...(namedEver ? { namedEver: true as const } : {}), ...(staff > 0 ? { staff } : {}), ...(sourdough ? { sourdough } : {}), ...(Object.keys(levels).length > 0 ? { levels } : {}), ...(starCount > 0 ? { starCount } : {}), ...(crib > 0 ? { crib } : {}), ...(santa > 0 ? { santa } : {}), ...(treats > 0 ? { treats } : {}), ...(Object.keys(xmas).length > 0 ? { xmas: pruneXmas(xmas) } : {}), ...(Object.keys(privileges).length > 0 ? { privileges } : {}), ...(goldenCount > 0 ? { goldenCount } : {}), ...(heraldCount > 0 ? { heraldCount } : {}), ...(gamesEver.length > 0 ? { gamesEver } : {}) };
 }
 
+/** Zeitspannen zweier Fassungen desselben Geräts: je Beginn gilt die längere (sie wachsen nur), die jüngsten bleiben. */
+function mergeBakes(a: Bake[] | undefined, b: Bake[] | undefined): Bake[] | undefined {
+  const byStart = new Map<number, Bake>();
+  for (const bake of [...(a ?? []), ...(b ?? [])]) {
+    const known = byStart.get(bake[0]);
+    if (!known || bake[1] > known[1] || (bake[1] === known[1] && bake[2] > known[2])) byStart.set(bake[0], [bake[0], bake[1], bake[2]]);
+  }
+  const list = [...byStart.values()].sort((x, y) => x[0] - y[0]).slice(-BAKES_KEPT);
+  return list.length > 0 ? list : undefined;
+}
+
+/** Fasst Zeitspannen zu einer geordneten Liste ohne Überlappung zusammen. */
+function unionSpans(spans: [number, number][]): [number, number][] {
+  const sorted = [...spans].sort((x, y) => x[0] - y[0]);
+  const out: [number, number][] = [];
+  for (const [from, to] of sorted) {
+    const last = out[out.length - 1];
+    if (last && from <= last[1]) last[1] = Math.max(last[1], to);
+    else out.push([from, to]);
+  }
+  return out;
+}
+
+/**
+ * Doppelte Produktion (#1354): Haben zwei Geräte vor dem Abgleich dieselbe Zeit gutgeschrieben, zählt sie nur einmal.
+ * Das Gerät mit der kleineren Kennung behält seine Zeit, jedes andere zieht den Anteil seiner Zeitspannen ab, der in
+ * einer Zeitspanne eines Geräts mit kleinerer Kennung liegt (`dup`, wächst nur). Gerechnet wird nur unter Kassenbüchern
+ * gleicher Stufe; der Abzug hängt nur von der Menge der Zeitspannen ab, nicht von der Reihenfolge des Abgleichs.
+ */
+function removeDoubleBakes(entries: (readonly [string, DeviceLedger])[]): (readonly [string, DeviceLedger])[] {
+  return entries.map(([id, ledger]) => {
+    if (!ledger.bakes) return [id, ledger] as const;
+    const others = unionSpans(
+      entries.filter(([other, l]) => other < id && (l.rank ?? 0) === (ledger.rank ?? 0) && l.bakes).flatMap(([, l]) => l.bakes!.map((b): [number, number] => [b[0], b[1]])),
+    );
+    if (others.length === 0) return [id, ledger] as const;
+    let dup = 0;
+    for (const [from, to, pretzels] of ledger.bakes) {
+      let covered = 0;
+      for (const [oFrom, oTo] of others) covered += Math.max(0, Math.min(to, oTo) - Math.max(from, oFrom));
+      dup += (pretzels * Math.min(covered, to - from)) / (to - from);
+    }
+    const next = Math.min(Math.max(ledger.dup ?? 0, dup), ledger.earned);
+    return next > (ledger.dup ?? 0) ? ([id, { ...ledger, dup: next }] as const) : ([id, ledger] as const);
+  });
+}
+
 function mergeLedger(a: DeviceLedger | undefined, b: DeviceLedger | undefined): DeviceLedger {
   if (!a) return structuredCloneLedger(b!);
   if (!b) return structuredCloneLedger(a);
@@ -154,6 +201,8 @@ function mergeLedger(a: DeviceLedger | undefined, b: DeviceLedger | undefined): 
     ...(Object.keys(guildUntil).length > 0 ? { guildUntil } : {}),
     ...(Object.keys(goldenUntil).length > 0 ? { goldenUntil } : {}),
     ...(Object.keys(upgrades).length > 0 ? { upgrades } : {}),
+    ...(mergeBakes(a.bakes, b.bakes) ? { bakes: mergeBakes(a.bakes, b.bakes)! } : {}),
+    ...(Math.max(a.dup ?? 0, b.dup ?? 0) > 0 ? { dup: Math.max(a.dup ?? 0, b.dup ?? 0) } : {}),
     earned: Math.max(a.earned, b.earned),
     spent: Math.max(a.spent, b.spent),
     clicks: Math.max(a.clicks, b.clicks),
@@ -189,7 +238,7 @@ function structuredCloneLedger(l: DeviceLedger): DeviceLedger {
 export function mergeBrezelbach(remote: BrezelbachState, local: BrezelbachState): BrezelbachState {
   const merged = createBrezelbach();
   const ids = [...new Set([...Object.keys(local.devices), ...Object.keys(remote.devices)])];
-  const ledgers = ids.map((id) => [id, mergeLedger(remote.devices[id], local.devices[id])] as const);
+  const ledgers = removeDoubleBakes(ids.map((id) => [id, mergeLedger(remote.devices[id], local.devices[id])] as const));
   ledgers.sort(([idA, a], [idB, b]) => b.lastTick - a.lastTick || (idA < idB ? -1 : idA > idB ? 1 : 0));
   for (const [id, ledger] of ledgers.slice(0, DEVICES_LIMIT).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) merged.devices[id] = ledger;
   // Gemerkte Partien: die eigenen zuletzt, damit sie beim Kürzen bleiben (die Reihenfolge zählt für `sameBrezelbach` nicht).
@@ -205,6 +254,11 @@ export function compactBrezelbach(state: BrezelbachState): BrezelbachState {
   const fits = (s: BrezelbachState) => JSON.stringify(s).length <= BREZELBACH_MAX_CHARS;
   if (fits(state)) return state;
   let next: BrezelbachState = { ...state, credited: state.credited.slice(-50) };
+  // Die Zeitspannen für den Abgleich (#1354) sind verzichtbar: lieber weniger davon als weniger Tagesbuch.
+  if (Object.values(next.devices).some((l) => l.bakes && l.bakes.length > 8)) {
+    next = { ...next, devices: Object.fromEntries(Object.entries(next.devices).map(([id, ledger]) => [id, ledger.bakes ? { ...ledger, bakes: ledger.bakes.slice(-8) } : ledger])) };
+    if (fits(next)) return next;
+  }
   const steps: [days: number, games: number][] = [
     [2, Infinity],
     [1, Infinity],
