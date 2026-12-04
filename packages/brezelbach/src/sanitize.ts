@@ -12,7 +12,7 @@ import { cleanBakeryName } from './bakery';
 import { FEST_IDS, type FestId } from './calendar';
 import { FESTIVALS } from './festivals';
 import { REPEAT_MAX, discoveryById, isDiscoveryId } from './tree';
-import { FEST_COUNTS_KEPT, FEST_YEARS_KEPT, CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, STATE_VERSION, createBrezelbach, pruneDays, pruneHerald, pruneXmas, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
+import { BAKES_KEPT, FEST_COUNTS_KEPT, FEST_YEARS_KEPT, CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, STATE_VERSION, createBrezelbach, pruneDays, pruneHerald, pruneXmas, type Bake, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
 
 /*
  * Macht aus fremden Daten (Speicher, Abgleich, Hand eines Neugierigen) einen gültigen Stand. Unbekanntes fällt weg,
@@ -55,6 +55,12 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
   ledger.spent = amount(raw.spent);
   ledger.clicks = count(raw.clicks);
   ledger.lastTick = amount(raw.lastTick);
+  if (amount(raw.dup) > 0) ledger.dup = amount(raw.dup);
+  if (Array.isArray(raw.bakes)) {
+    const bakes: Bake[] = [];
+    for (const b of raw.bakes) if (Array.isArray(b) && amount(b[1]) > amount(b[0]) && amount(b[2]) > 0) bakes.push([amount(b[0]), amount(b[1]), amount(b[2])]);
+    if (bakes.length > 0) ledger.bakes = bakes.slice(-BAKES_KEPT);
+  }
   if (isRecord(raw.bought)) {
     for (const [id, n] of Object.entries(raw.bought)) if (isBuildingId(id) && count(n) > 0) ledger.bought[id as BuildingId] = count(n);
   }
