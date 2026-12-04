@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"sek5-08-schaetzen","name":"Mathe Klasse 5 – Maßstab (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1266) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-08:s-modellauto	Brett & Blatt::Mathe::Maßstab	Ein echtes Auto ist 4,5 m lang. Wie viele Zentimeter lang ist ein Modell im Maßstab 1 : 50?	9	cm	3	20	4,5 m = 450 cm; 450 cm : 50 = 9 cm.		fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-08:s-deutschlandkarte	Brett & Blatt::Mathe::Maßstab	Auf einer Deutschlandkarte im Maßstab 1 : 5 000 000 liegen zwei Städte 600 km Luftlinie auseinander. Wie viele Zentimeter sind das auf der Karte?	12	cm	3	30	1 cm entspricht 5 000 000 cm = 50 km; 600 km : 50 km = 12 cm.		fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-08:s-wanderweg	Brett & Blatt::Mathe::Maßstab	Auf einer Wanderkarte im Maßstab 1 : 25 000 misst ein Weg 8 cm. Wie viele Meter ist er in Wirklichkeit lang?	2000	m	500	5000	8 cm · 25 000 = 200 000 cm = 2 000 m (= 2 km).		fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-08:s-turmmodell	Brett & Blatt::Mathe::Maßstab	Ein 30 m hoher Aussichtsturm wird als Modell im Maßstab 1 : 100 gebaut. Wie viele Zentimeter hoch wird das Modell?	30	cm	10	80	30 m = 3 000 cm; 3 000 cm : 100 = 30 cm.		fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-08:s-biene-lupe	Brett & Blatt::Mathe::Maßstab	Eine 6 mm lange Biene wird durch eine Lupe im Maßstab 5 : 1 betrachtet. Wie viele Millimeter lang erscheint sie?	30	mm	10	60	6 mm · 5 = 30 mm (= 3 cm).		fach::mathe klasse::5 niveau::m

@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek5-12-paare","name":"Mathe Klasse 5 – Flächeninhalt und Umfang von Rechteck und Quadrat, Flächeneinheiten (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1270) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-12:p-km2-ha	Brett & Blatt::Mathe::Flächeninhalt und Umfang	1 km²	100 ha	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-12:p-ha-a	Brett & Blatt::Mathe::Flächeninhalt und Umfang	1 ha	100 a	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-12:p-a-m2	Brett & Blatt::Mathe::Flächeninhalt und Umfang	1 a	100 m²	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-12:p-m2-dm2	Brett & Blatt::Mathe::Flächeninhalt und Umfang	1 m²	100 dm²	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-12:p-dm2-cm2	Brett & Blatt::Mathe::Flächeninhalt und Umfang	1 dm²	100 cm²	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-12:p-cm2-mm2	Brett & Blatt::Mathe::Flächeninhalt und Umfang	1 cm²	100 mm²	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-12:p-ha-m2	Brett & Blatt::Mathe::Flächeninhalt und Umfang	1 ha in Quadratmetern	10 000 m²	fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-12:p-m2-cm2	Brett & Blatt::Mathe::Flächeninhalt und Umfang	1 m² in Quadratzentimetern	10 000 cm²	fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-12:p-formel-a-rechteck	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Flächeninhalt Rechteck	A = a · b	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-12:p-formel-u-rechteck	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Umfang Rechteck	u = 2 · (a + b)	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-12:p-formel-a-quadrat	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Flächeninhalt Quadrat	A = a · a	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-12:p-formel-u-quadrat	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Umfang Quadrat	u = 4 · a	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-12:p-beispiel-komma	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Rechteck 7 cm × 4,5 cm (Fläche)	31,5 cm²	fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-12:p-beispiel-quadrat	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Quadrat mit u = 20 cm (Fläche)	25 cm²	fach::mathe klasse::5 niveau::g niveau::m

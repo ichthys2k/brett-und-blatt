@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek5-07-merkkaesten","name":"Mathe Klasse 5 – Größen: Geld, Zeit, Masse, Länge – Einheiten und Umrechnen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1265) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-07:mk-messen-vorsilben	Brett & Blatt::Mathe::Größen und Einheiten	Messen bedeutet, eine Größe mit einer festen {{c1::Einheit}} zu vergleichen; jede Größe besteht aus {{c2::Maßzahl}} und Einheit. Vorsilben geben den Faktor an: {{c3::kilo}} bedeutet 1000, zenti bedeutet Hundertstel und milli bedeutet Tausendstel.	Größen und Vorsilben	2,5 kg: 2,5 ist die Maßzahl, kg die Einheit (1 kg = 1000 g).			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:mk-laengen	Brett & Blatt::Mathe::Größen und Einheiten	Bei Längen gilt: 1 km = {{c1::1000}} m, 1 m = {{c2::10}} dm = 100 cm, 1 dm = 10 cm und 1 cm = {{c3::10}} mm.	Längeneinheiten umrechnen	3,4 km = 3400 m; 4,5 m = 450 cm			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:mk-massen-geld	Brett & Blatt::Mathe::Größen und Einheiten	Bei Massen ist die Umrechnungszahl jeweils {{c1::1000}}: 1 t = 1000 kg, 1 kg = 1000 g, 1 g = {{c2::1000}} mg. Bei Geld gilt: 1 € = {{c3::100}} ct.	Massen und Geld	2,3 t = 2300 kg; 4,50 € = 450 ct			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:mk-zeit	Brett & Blatt::Mathe::Größen und Einheiten	Ein {{c1::Zeitpunkt}} gibt an, wann etwas passiert (z. B. 8:15 Uhr), eine {{c2::Zeitspanne}}, wie lange etwas dauert. Es gilt: 1 d = {{c3::24}} h, 1 h = 60 min und 1 min = 60 s.	Zeitpunkt, Zeitspanne und Zeiteinheiten	Von 7:45 Uhr bis 9:15 Uhr vergeht eine Zeitspanne von 1 h 30 min = 90 min.			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-07:mk-komma-richtung	Brett & Blatt::Mathe::Größen und Einheiten	Rechnet man in eine {{c1::kleinere}} Einheit um, wird die Maßzahl {{c2::größer}} (multiplizieren); rechnet man in eine größere Einheit um, wird die Maßzahl kleiner (dividieren). In der Kommaschreibweise trennt das Komma die {{c3::größere}} Einheit von den Unterteilungen.	Richtung und Kommaschreibweise	3,05 m = 3 m 5 cm = 305 cm			fach::mathe klasse::5 niveau::m

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek5-06-begriffe","name":"Mathe Klasse 5 – Teiler, Vielfache, Teilbarkeitsregeln, Primzahlen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1264) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-06:b-teiler	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Teiler	Natürliche Zahl, die eine andere Zahl ohne Rest teilt.	teilen<br>ohne Rest<br>Division<br>Vielfaches<br>Menge	3 ist einer von 12			fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-06:b-vielfaches	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Vielfaches	Zahl, die entsteht, wenn man eine Zahl mit 1, 2, 3 usw. multipliziert.	malnehmen<br>Reihe<br>Teiler<br>unendlich<br>Einmaleins	24 ist eines von 6			fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-06:b-quersumme	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Quersumme	Summe aller einzelnen Ziffern einer Zahl.	Ziffern<br>addieren<br>drei<br>neun<br>Summe	Bei 234 ist sie 2 + 3 + 4 = 9			fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-06:b-primzahl	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Primzahl	Natürliche Zahl größer 1, die nur durch 1 und sich selbst teilbar ist.	zwei<br>Teiler<br>eins<br>selbst<br>zerlegen	Die kleinste ist 2			fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-06:b-primfaktorzerlegung	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Primfaktorzerlegung	Darstellung einer zusammengesetzten Zahl als Produkt aus lauter Primzahlen.	Primzahl<br>Produkt<br>Faktor<br>zerlegen<br>multiplizieren	Für 12 gilt 2 · 2 · 3			fach::mathe klasse::5 klasse::6 niveau::m
+bub:mathe:sek5-06:b-teilermenge	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Teilermenge	Menge aller Teiler einer Zahl in geschweiften Klammern.	alle<br>Teiler<br>Klammern<br>Paar<br>endlich	T(6) = {1; 2; 3; 6}			fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-06:b-ggt	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	ggT	Größter gemeinsamer Teiler zweier oder mehrerer Zahlen.	größter<br>gemeinsam<br>Teiler<br>kürzen<br>kgV	Hilft beim vollständigen Kürzen		größter gemeinsamer Teiler	fach::mathe klasse::5 klasse::6 niveau::m
+bub:mathe:sek5-06:b-kgv	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	kgV	Kleinstes gemeinsames Vielfaches zweier oder mehrerer Zahlen.	kleinstes<br>gemeinsam<br>Vielfaches<br>Hauptnenner<br>ggT	Hilft beim Finden des Hauptnenners		kleinstes gemeinsames Vielfaches	fach::mathe klasse::5 klasse::6 niveau::m

@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek5-13-merkkaesten","name":"Mathe Klasse 5 – Brüche: Anteile darstellen und Bruchteile von Größen (Einstieg) (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1271) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-13:mk-anteile-gleich	Brett & Blatt::Mathe::Brüche – Einstieg	Brüche beschreiben Teile von einem {{c1::Ganzen}}, das in {{c2::gleich große}} Stücke geteilt ist (z. B. am Bruchkreis oder {{c3::Bruchstreifen}}).	Anteile darstellen	Ein Kreis in 8 gleich große Stücke geteilt, 3 davon gefärbt: \(\frac{3}{8}\)			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-13:mk-mehrere-ganze	Brett & Blatt::Mathe::Brüche – Einstieg	Ein Bruch kann auch beim gerechten {{c1::Verteilen mehrerer Ganzer}} entstehen: Werden a Ganze auf b Personen verteilt, bekommt jede Person {{c2::\(\frac{a}{b}\)}} eines Ganzen.	Anteile mehrerer Ganzer	3 Pizzen auf 4 Kinder verteilt ergibt für jedes Kind \(\frac{3}{4}\) Pizza.			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-13:mk-stammbruch-arten	Brett & Blatt::Mathe::Brüche – Einstieg	Ein Bruch mit dem Zähler 1 heißt {{c1::Stammbruch}}. Ist der Zähler kleiner als der Nenner, ist der Bruch ein {{c2::echter Bruch}}; ist der Zähler größer oder gleich dem Nenner, heißt er {{c3::unechter Bruch}}.	Stammbrüche, echte und unechte Brüche	Stammbruch: \(\frac{1}{5}\); echter Bruch: \(\frac{3}{4}\); unechter Bruch: \(\frac{7}{4}\)			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-13:mk-bruchteil-operator	Brett & Blatt::Mathe::Brüche – Einstieg	Einen Bruchteil einer Größe berechnet man in zwei Schritten: Zuerst durch den {{c1::Nenner teilen}} (ein Teil), danach mit dem {{c2::Zähler malnehmen}}.	Bruchteil einer Größe berechnen	\(\frac{3}{5}\) von 40 €: 40 € : 5 = 8 €, dann 8 € · 3 = 24 €			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-13:mk-ganzes-umgekehrt	Brett & Blatt::Mathe::Brüche – Einstieg	Ist ein Bruchteil gegeben und das {{c1::Ganze}} gesucht, rechnet man rückwärts: Erst durch den {{c2::Zähler}} teilen, dann mit dem {{c3::Nenner}} malnehmen.	Vom Bruchteil auf das Ganze schließen	\(\frac{2}{5}\) sind 12 € → \(\frac{1}{5}\) ist 12 € : 2 = 6 € → Ganzes = 6 € · 5 = 30 €			fach::mathe klasse::5 niveau::m

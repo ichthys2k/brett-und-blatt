@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"sek5-12-schaetzen","name":"Mathe Klasse 5 – Flächeninhalt und Umfang von Rechteck und Quadrat, Flächeneinheiten (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1270) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-12:s-klassenzimmer	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Wie viele Quadratmeter Fläche hat ein übliches Klassenzimmer (ca. 8 m × 7 m) ungefähr?	56	m²	25	120	Ein normales Klassenzimmer misst meist rund 50 bis 65 m².		fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-12:s-fussballfeld-ha	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Wie viele Hektar (ha) groß ist ein übliches Fußballfeld (ca. 105 m × 68 m) ungefähr?	0.7	ha	0.2	2	105 m · 68 m = 7 140 m² ≈ 0,7 ha.		fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-12:s-dina4-cm2	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Wie viele Quadratzentimeter (cm²) hat ein DIN-A4-Blatt (21 cm × 29,7 cm) ungefähr?	624	cm²	200	1500	21 cm · 29,7 cm = 623,7 cm² ≈ 624 cm² (rund 6 dm²).		fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-12:s-zimmertuer	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Wie viele Quadratmeter Fläche hat eine normale Zimmertür (ca. 2 m × 0,9 m)?	1.8	m²	0.5	5	2 m · 0,9 m = 1,8 m².		fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-12:s-basketballfeld	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Ein Basketballfeld ist 28 m lang und 15 m breit. Wie viele Quadratmeter groß ist es?	420	m²	150	900	28 m · 15 m = 420 m².		fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-12:s-daumennagel	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Wie viele Quadratzentimeter (cm²) groß ist ein Daumennagel ungefähr?	1.5	cm²	0.5	5	Ein Daumennagel ist etwas größer als 1 cm² (ca. 1,5 cm²).		fach::mathe klasse::5 niveau::g niveau::m

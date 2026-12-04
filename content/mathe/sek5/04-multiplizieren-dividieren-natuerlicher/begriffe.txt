@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek5-04-begriffe","name":"Mathe Klasse 5 – Multiplizieren und Dividieren natürlicher Zahlen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1262) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-04:b-faktor	Brett & Blatt::Mathe::Multiplizieren und Dividieren natürlicher Zahlen	Faktor	Eine der Zahlen, die bei einer Multiplikation miteinander malgenommen werden.	Multiplikation<br>mal<br>Produkt<br>Zahl<br>Ergebnis	In 6 · 7 = 42 sind es 6 und 7			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-04:b-produkt	Brett & Blatt::Mathe::Multiplizieren und Dividieren natürlicher Zahlen	Produkt	Ergebnis einer Multiplikation sowie der gesamte Mal-Ausdruck.	multiplizieren<br>mal<br>Ergebnis<br>Faktor<br>Rechnung	Bei 5 · 9 ist es 45			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-04:b-quotient	Brett & Blatt::Mathe::Multiplizieren und Dividieren natürlicher Zahlen	Quotient	Ergebnis einer Division oder der gesamte Geteilt-Ausdruck.	dividieren<br>teilen<br>Ergebnis<br>Dividend<br>Divisor	Bei 36 : 4 ist es 9			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-04:b-dividend	Brett & Blatt::Mathe::Multiplizieren und Dividieren natürlicher Zahlen	Dividend	Die Zahl bei einer Division, die durch eine andere geteilt wird.	geteilt<br>vorne<br>Divisor<br>Quotient<br>teilen	Steht vor dem Doppelpunkt			fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-04:b-divisor	Brett & Blatt::Mathe::Multiplizieren und Dividieren natürlicher Zahlen	Divisor	Die Zahl bei einer Division, durch die geteilt wird (darf nie null sein).	geteilt<br>hinten<br>Dividend<br>Quotient<br>Teiler	Steht nach dem Geteiltzeichen			fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-04:b-rest	Brett & Blatt::Mathe::Multiplizieren und Dividieren natürlicher Zahlen	Rest	Das, was beim Teilen übrig bleibt, wenn die Division nicht glatt aufgeht.	übrig<br>Division<br>kleiner<br>teilen<br>glatt	Muss kleiner sein als der Divisor			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-04:b-teilprodukt	Brett & Blatt::Mathe::Multiplizieren und Dividieren natürlicher Zahlen	Teilprodukt	Einzelzeile beim schriftlichen Multiplizieren, die zu einer Ziffer des zweiten Faktors gehört.	schriftlich<br>Zeile<br>einrücken<br>multiplizieren<br>addieren	Stehen versetzt untereinander			fach::mathe klasse::5 niveau::g niveau::m

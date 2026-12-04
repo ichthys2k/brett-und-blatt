@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek5-02-begriffe","name":"Mathe Klasse 5 – Natürliche Zahlen: Stellenwerte, große Zahlen, Zahlenstrahl, Runden (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1260) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-02:b-stellenwertsystem	Brett & Blatt::Mathe::Natürliche Zahlen	Stellenwertsystem	Zahlensystem, bei dem der Wert einer Ziffer von ihrer Position in der Zahl abhängt.	Zehnersystem<br>Stelle<br>Ziffer<br>Wert<br>Position	Das Zehnersystem ist eines			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-02:b-stellenwerttafel	Brett & Blatt::Mathe::Natürliche Zahlen	Stellenwerttafel	Tabelle mit Spalten für Einer, Zehner, Hunderter, Tausender und weitere Stufen.	Tabelle<br>Einer<br>Zehner<br>Hunderter<br>Spalte	Hilft beim Lesen großer Zahlen			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-02:b-zahlenstrahl	Brett & Blatt::Mathe::Natürliche Zahlen	Zahlenstrahl	Linie mit Anfang bei null und gleichmäßigen Abständen, auf der Zahlen nach rechts größer werden.	Strich<br>Pfeil<br>Null<br>Abstand<br>Skala	Zeigt Zahlen der Größe nach			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-02:b-vorgaenger	Brett & Blatt::Mathe::Natürliche Zahlen	Vorgänger	Natürliche Zahl, die direkt vor einer anderen liegt (um eins kleiner).	vorher<br>eins<br>kleiner<br>Nachfolger<br>links	Bei 1000 ist es 999			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-02:b-nachfolger	Brett & Blatt::Mathe::Natürliche Zahlen	Nachfolger	Natürliche Zahl, die direkt nach einer anderen kommt (um eins größer).	danach<br>eins<br>größer<br>Vorgänger<br>rechts	Bei 999 ist es 1000			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-02:b-milliarde	Brett & Blatt::Mathe::Natürliche Zahlen	Milliarde	Stufenzahl mit einer Eins und neun Nullen, also tausend Millionen.	Million<br>neun<br>Nullen<br>tausend<br>Billion	Zwischen Million und Billion			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-02:b-rundungsstelle	Brett & Blatt::Mathe::Natürliche Zahlen	Rundungsstelle	Die Stelle einer Zahl, auf die genau gerundet werden soll.	runden<br>Ziffer<br>auf<br>ab<br>Stelle	Rechts davon stehen nachher nur Nullen			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-02:b-roemische-zahlen	Brett & Blatt::Mathe::Natürliche Zahlen	Römische Zahlen	Alte Zahlschrift aus Buchstaben wie I, V, X, L, C, D und M.	Buchstaben<br>Antike<br>Uhr<br>Addieren<br>Rom	IV steht für 4			fach::mathe klasse::5 niveau::m

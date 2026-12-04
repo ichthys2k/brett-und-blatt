@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"sek5-02-schaetzen","name":"Mathe Klasse 5 – Natürliche Zahlen: Stellenwerte, große Zahlen, Zahlenstrahl, Runden (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1260) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-02:s-einwohner-de	Brett & Blatt::Mathe::Natürliche Zahlen	Wie viele Millionen Einwohner hat Deutschland ungefähr?	84	Mio.	40	150	Deutschland hat rund 84 Millionen Einwohner.		fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-02:s-einwohner-bw	Brett & Blatt::Mathe::Natürliche Zahlen	Wie viele Millionen Einwohner hat Baden-Württemberg ungefähr?	11.3	Mio.	5	25	In Baden-Württemberg leben rund 11,3 Millionen Menschen.		fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-02:s-sekunden-tag	Brett & Blatt::Mathe::Natürliche Zahlen	Wie viele Sekunden hat ein ganzer Tag (24 Stunden)?	86400	s	10000	200000	24 · 60 · 60 = 86 400 Sekunden.		fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-02:s-minuten-jahr	Brett & Blatt::Mathe::Natürliche Zahlen	Wie viele Minuten hat ein Jahr mit 365 Tagen?	525600	min	100000	1000000	365 · 24 · 60 = 525 600 Minuten.		fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-02:s-abstand-mond	Brett & Blatt::Mathe::Natürliche Zahlen	Wie viele Kilometer ist der Mond im Mittel von der Erde entfernt?	384400	km	100000	1000000	Der mittlere Abstand beträgt rund 384 400 km.		fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-02:s-erdumfang	Brett & Blatt::Mathe::Natürliche Zahlen	Wie viele Kilometer lang ist der Äquator rund um die Erde?	40075	km	10000	100000	Der Erdumfang am Äquator beträgt rund 40 075 km.		fach::mathe klasse::5 niveau::g niveau::m

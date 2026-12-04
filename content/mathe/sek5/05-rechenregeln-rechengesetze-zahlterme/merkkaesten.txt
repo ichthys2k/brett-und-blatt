@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek5-05-merkkaesten","name":"Mathe Klasse 5 – Rechenregeln, Rechengesetze, Zahlterme und Potenzen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1263) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-05:mk-vorrangregeln	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Beim Rechnen gilt die Reihenfolge: zuerst die {{c1::Klammer}} (bei mehreren von innen nach außen), dann {{c2::Potenzen}}, dann {{c3::Punkt vor Strich}}, sonst von links nach rechts.	Vorrangregeln	2 + 3 · 4² = 2 + 3 · 16 = 2 + 48 = 50			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-05:mk-kommutativ-assoziativ	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Bei Addition und Multiplikation gilt das {{c1::Kommutativgesetz}} (Vertauschen: a + b = b + a, a · b = b · a) und das {{c2::Assoziativgesetz}} (Klammern setzen: (a · b) · c = a · (b · c)). Für Subtraktion und Division gelten sie {{c3::nicht}}.	Vertauschungs- und Verbindungsgesetz	25 · 17 · 4 = (25 · 4) · 17 = 100 · 17 = 1 700			fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-05:mk-distributiv	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Das {{c1::Distributivgesetz}} (Verteilungsgesetz) verbindet Punkt- und Strichrechnung: a · (b + c) = {{c2::a · b + a · c}}. Umgekehrt nennt man das Herausziehen eines gemeinsamen Faktors {{c3::Ausklammern}}.	Distributivgesetz	7 · 98 = 7 · (100 − 2) = 700 − 14 = 686			fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-05:mk-potenzen	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Ein Produkt aus gleichen Faktoren schreibt man kurz als {{c1::Potenz}} \(a^n\). Dabei heißt \(a\) die {{c2::Basis}} (Grundzahl) und \(n\) der {{c3::Exponent}} (Hochzahl).	Potenzen	2⁵ = 2 · 2 · 2 · 2 · 2 = 32; Basis 2, Exponent 5			fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-05:mk-termnamen	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Ein Rechenausdruck ohne Gleichheitszeichen heißt {{c1::Term}}. Seine Art (Summe, Differenz, Produkt, Quotient, Potenz) bestimmt die {{c2::zuletzt}} ausgeführte Rechenart.	Terme benennen	(4 + 5) · 3 ist ein Produkt (zuletzt wird malgenommen).			fach::mathe klasse::5 niveau::g niveau::m

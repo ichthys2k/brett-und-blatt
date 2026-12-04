@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek5-04-paare","name":"Mathe Klasse 5 – Multiplizieren und Dividieren natürlicher Zahlen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1262) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-04:p-faktor	Brett & Blatt::Mathe::Multiplizieren und Dividieren natürlicher Zahlen	Faktor	Zahl, die multipliziert wird	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-04:p-produkt	Brett & Blatt::Mathe::Multiplizieren und Dividieren natürlicher Zahlen	Produkt	Ergebnis einer Multiplikation	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-04:p-dividend	Brett & Blatt::Mathe::Multiplizieren und Dividieren natürlicher Zahlen	Dividend	Zahl vor dem Geteiltzeichen	fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-04:p-divisor	Brett & Blatt::Mathe::Multiplizieren und Dividieren natürlicher Zahlen	Divisor	Zahl nach dem Geteiltzeichen	fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-04:p-quotient	Brett & Blatt::Mathe::Multiplizieren und Dividieren natürlicher Zahlen	Quotient	Ergebnis einer Division	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-04:p-stufenzahl-1	Brett & Blatt::Mathe::Multiplizieren und Dividieren natürlicher Zahlen	30 · 400	12 000	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-04:p-stufenzahl-2	Brett & Blatt::Mathe::Multiplizieren und Dividieren natürlicher Zahlen	48 000 : 600	80	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-04:p-stufenzahl-3	Brett & Blatt::Mathe::Multiplizieren und Dividieren natürlicher Zahlen	720 000 : 8 000	90	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-04:p-stufenzahl-4	Brett & Blatt::Mathe::Multiplizieren und Dividieren natürlicher Zahlen	25 · 40	1 000	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-04:p-null-quotient	Brett & Blatt::Mathe::Multiplizieren und Dividieren natürlicher Zahlen	6 024 : 6	1 004	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-04:p-rest	Brett & Blatt::Mathe::Multiplizieren und Dividieren natürlicher Zahlen	53 : 7	7 Rest 4	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-04:p-probe	Brett & Blatt::Mathe::Multiplizieren und Dividieren natürlicher Zahlen	Probe zu 47 : 5 = 9 Rest 2	9 · 5 + 2 = 47	fach::mathe klasse::5 niveau::g niveau::m

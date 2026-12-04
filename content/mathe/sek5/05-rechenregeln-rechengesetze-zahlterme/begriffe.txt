@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek5-05-begriffe","name":"Mathe Klasse 5 – Rechenregeln, Rechengesetze, Zahlterme und Potenzen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1263) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-05:b-term	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Term	Sinnvoller Rechenausdruck aus Zahlen, Rechenzeichen und Klammern ohne Gleichheitszeichen.	Ausdruck<br>Rechnung<br>Gleichheitszeichen<br>Zahl<br>Formel	Zum Beispiel (3 + 4) · 5			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-05:b-klammer	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Klammer	Zeichen in einem Term, die festlegen, welcher Teil zuerst berechnet werden muss.	zuerst<br>Vorrang<br>rund<br>eckig<br>Reihenfolge	Hebt Punkt vor Strich auf			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-05:b-potenz	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Potenz	Kurzschreibweise für ein Produkt aus lauter gleichen Faktoren.	Basis<br>Exponent<br>hoch<br>Faktor<br>Produkt	Beispiel: \(2^5 = 32\)			fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-05:b-basis	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Basis	Die Grundzahl einer Potenz, die mehrfach mit sich selbst malgenommen wird.	Grundzahl<br>Potenz<br>Exponent<br>unten<br>Faktor	In \(3^4\) ist es die 3		Grundzahl	fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-05:b-exponent	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Exponent	Die Hochzahl einer Potenz, die angibt, wie oft die Basis als Faktor vorkommt.	Hochzahl<br>Potenz<br>Basis<br>oben<br>wie oft	In \(3^4\) ist es die 4		Hochzahl	fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-05:b-quadratzahl	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Quadratzahl	Produkt einer natürlichen Zahl mit sich selbst.	hoch zwei<br>Quadrat<br>selbst<br>Fläche<br>Potenz	1, 4, 9, 16, 25 …			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-05:b-kommutativgesetz	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Kommutativgesetz	Rechengesetz, nach dem man Summanden oder Faktoren vertauschen darf.	Vertauschungsgesetz<br>vertauschen<br>Reihenfolge<br>Summe<br>Produkt	a + b = b + a		Vertauschungsgesetz	fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-05:b-distributivgesetz	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Distributivgesetz	Rechengesetz zum Ausmultiplizieren von Klammern und zum Ausklammern gemeinsamer Faktoren.	Verteilungsgesetz<br>ausmultiplizieren<br>ausklammern<br>Klammer<br>verteilen	a · (b + c) = a · b + a · c		Verteilungsgesetz	fach::mathe klasse::5 niveau::m

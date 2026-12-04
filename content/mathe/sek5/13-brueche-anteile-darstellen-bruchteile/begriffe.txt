@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek5-13-begriffe","name":"Mathe Klasse 5 – Brüche: Anteile darstellen und Bruchteile von Größen (Einstieg) (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1271) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-13:b-bruchstrich	Brett & Blatt::Mathe::Brüche – Einstieg	Bruchstrich	Waagerechte Linie zwischen Zähler und Nenner, die auch für Geteilt steht.	Linie<br>Strich<br>Zähler<br>Nenner<br>geteilt	Steht zwischen oben und unten beim Bruch			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-13:b-stammbruch	Brett & Blatt::Mathe::Brüche – Einstieg	Stammbruch	Bruch mit dem Zähler 1, zum Beispiel ein Halbes, ein Drittel oder ein Viertel.	eins<br>Zähler<br>Bruch<br>oben<br>Teil	Zum Beispiel \(\frac{1}{4}\) oder \(\frac{1}{8}\)			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-13:b-echter-bruch	Brett & Blatt::Mathe::Brüche – Einstieg	echter Bruch	Bruch, dessen Zähler kleiner ist als sein Nenner (kleiner als ein Ganzes).	kleiner<br>Zähler<br>Nenner<br>unecht<br>Ganzes	Weniger als 1, z. B. \(\frac{3}{4}\)			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-13:b-unechter-bruch	Brett & Blatt::Mathe::Brüche – Einstieg	unechter Bruch	Bruch, dessen Zähler größer als oder gleich seinem Nenner ist.	größer<br>Zähler<br>Nenner<br>echt<br>gemischt	Mindestens 1 Ganzes, z. B. \(\frac{7}{4}\)			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-13:b-gemischte-zahl	Brett & Blatt::Mathe::Brüche – Einstieg	gemischte Zahl	Schreibweise aus einer ganzen Zahl und einem echten Bruch nebeneinander.	ganz<br>Bruch<br>unecht<br>Rest<br>kombiniert	Zum Beispiel \(2\frac{1}{4}\)			fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-13:b-bruchstreifen	Brett & Blatt::Mathe::Brüche – Einstieg	Bruchstreifen	Rechteckiger Streifen, der in gleich breite Abschnitte geteilt wird, um Brüche zu zeigen.	Streifen<br>Rechteck<br>Balken<br>färben<br>Teile	Hilft beim Vergleichen von Brüchen			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-13:b-bruchteil	Brett & Blatt::Mathe::Brüche – Einstieg	Bruchteil	Der Teil einer Größe oder eines Ganzen, der zu einem gegebenen Bruch gehört.	Anteil<br>Größe<br>Menge<br>Operator<br>von	Bei \(\frac{3}{4}\) von 60 min sind es 45 min			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-13:b-bruchoperator	Brett & Blatt::Mathe::Brüche – Einstieg	Operator	Deutung eines Bruchs als Rechenvorschrift, zuerst durch den Nenner zu teilen und dann mit dem Zähler malzunehmen.	Rechenvorschrift<br>von<br>teilen<br>malnehmen<br>Bruchteil	Bedeutet „geteilt durch Nenner, mal Zähler“			fach::mathe klasse::5 niveau::m

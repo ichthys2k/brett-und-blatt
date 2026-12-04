@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek5-03-begriffe","name":"Mathe Klasse 5 – Addieren und Subtrahieren natürlicher Zahlen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1261) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-03:b-summand	Brett & Blatt::Mathe::Addieren und Subtrahieren natürlicher Zahlen	Summand	Eine der Zahlen, die bei einer Addition zusammengezählt werden.	Addition<br>plus<br>Summe<br>addieren<br>Teil	In 3 + 5 = 8 sind es 3 und 5			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-03:b-summe	Brett & Blatt::Mathe::Addieren und Subtrahieren natürlicher Zahlen	Summe	Ergebnis einer Addition und Bezeichnung für den gesamten Plus-Ausdruck.	addieren<br>plus<br>Ergebnis<br>Summand<br>zusammenzählen	Bei 12 + 8 ist es 20			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-03:b-differenz	Brett & Blatt::Mathe::Addieren und Subtrahieren natürlicher Zahlen	Differenz	Ergebnis einer Subtraktion (Unterschied zwischen zwei Zahlen).	subtrahieren<br>minus<br>Ergebnis<br>abziehen<br>Unterschied	Bei 20 − 7 ist es 13			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-03:b-minuend	Brett & Blatt::Mathe::Addieren und Subtrahieren natürlicher Zahlen	Minuend	Die erste Zahl bei einer Subtraktion, von der abgezogen wird.	minus<br>vorne<br>abziehen<br>Subtrahend<br>Differenz	Steht vor dem Minuszeichen			fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-03:b-subtrahend	Brett & Blatt::Mathe::Addieren und Subtrahieren natürlicher Zahlen	Subtrahend	Die Zahl bei einer Subtraktion, die von einer anderen abgezogen wird.	minus<br>hinten<br>abziehen<br>Minuend<br>Differenz	Steht nach dem Minuszeichen			fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-03:b-uebertrag	Brett & Blatt::Mathe::Addieren und Subtrahieren natürlicher Zahlen	Übertrag	Zehner oder Hunderter, der beim schriftlichen Rechnen in die nächste linke Spalte wandert.	schriftlich<br>merken<br>Spalte<br>links<br>Zehner	Wird oft klein unter die Nachbarziffer geschrieben			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-03:b-umkehraufgabe	Brett & Blatt::Mathe::Addieren und Subtrahieren natürlicher Zahlen	Umkehraufgabe	Gegenrechnung mit der anderen Rechenart, die zur Probe dient.	Probe<br>rückwärts<br>prüfen<br>Gegenrechnung<br>tauschen	Plus prüft Minus und umgekehrt			fach::mathe klasse::5 niveau::g niveau::m

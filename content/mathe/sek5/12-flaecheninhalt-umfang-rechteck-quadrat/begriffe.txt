@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek5-12-begriffe","name":"Mathe Klasse 5 – Flächeninhalt und Umfang von Rechteck und Quadrat, Flächeneinheiten (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1270) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-12:b-flaecheninhalt	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Flächeninhalt	Maß für die Größe einer Fläche, gemessen in Einheitsquadraten wie cm² oder m².	Fläche<br>Größe<br>Quadrat<br>mal<br>Umfang	Bei einem Rechteck Länge mal Breite			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-12:b-umfang	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Umfang	Gesamtlänge der äußeren Randlinie um eine ebene Figur herum.	Rand<br>außen<br>Zaun<br>addieren<br>Flächeninhalt	So viel Zaun braucht man für ein Grundstück			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-12:b-einheitsquadrat	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Einheitsquadrat	Quadrat mit der Seitenlänge 1 (z. B. 1 cm oder 1 m) zum Auslegen und Messen von Flächen.	Quadrat<br>auslegen<br>messen<br>eins<br>Fläche	Baustein für den Flächeninhalt			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-12:b-quadratmeter	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Quadratmeter	Fläche eines Quadrats mit 1 m Seitenlänge; Abkürzung m².	Meter<br>Quadrat<br>Fläche<br>eins<br>Zimmer	Wichtige Einheit für Zimmer oder Wohnungen			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-12:b-ar	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Ar	Flächeneinheit für ein Quadrat mit 10 m Seitenlänge, also 100 m².	hundert<br>Quadratmeter<br>Grundstück<br>Hektar<br>Fläche	Einheit zwischen m² und Hektar			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-12:b-hektar	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Hektar	Flächeneinheit für ein Quadrat mit 100 m Seitenlänge, also 100 Ar oder 10 000 m².	Ar<br>Feld<br>Wald<br>zehntausend<br>hundert	Übliche Einheit für Felder und Sportanlagen			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-12:b-rechteck	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Rechteck	Viereck mit vier rechten Winkeln, bei dem gegenüberliegende Seiten gleich lang sind.	Viereck<br>Winkel<br>neunzig<br>Seiten<br>Quadrat	Die Fläche berechnet man mit a · b			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-12:b-quadrat	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Quadrat	Besonderes Rechteck mit vier gleich langen Seiten und vier rechten Winkeln.	gleich lang<br>vier<br>Winkel<br>Rechteck<br>Seiten	Sein Umfang ist 4 · a			fach::mathe klasse::5 niveau::g niveau::m

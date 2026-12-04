@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek5-14-paare","name":"Mathe Klasse 5 – Dezimalschreibweise (Einstieg) und Quader/Würfel (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1272) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-14:p-zehntel	Brett & Blatt::Mathe::Dezimalschreibweise und Quader	1 Zehntel	0,1	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-14:p-hundertstel	Brett & Blatt::Mathe::Dezimalschreibweise und Quader	1 Hundertstel	0,01	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-14:p-tausendstel	Brett & Blatt::Mathe::Dezimalschreibweise und Quader	1 Tausendstel	0,001	fach::mathe klasse::5 klasse::6 niveau::m
+bub:mathe:sek5-14:p-groesse-m	Brett & Blatt::Mathe::Dezimalschreibweise und Quader	1 m 25 cm	1,25 m	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-14:p-groesse-null-m	Brett & Blatt::Mathe::Dezimalschreibweise und Quader	2 m 5 cm	2,05 m	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-14:p-groesse-kg	Brett & Blatt::Mathe::Dezimalschreibweise und Quader	3 kg 40 g	3,04 kg	fach::mathe klasse::5 klasse::6 niveau::m
+bub:mathe:sek5-14:p-groesse-euro	Brett & Blatt::Mathe::Dezimalschreibweise und Quader	4 € 5 ct	4,05 €	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-14:p-wuerfel-steckbrief	Brett & Blatt::Mathe::Dezimalschreibweise und Quader	Würfel (Ecken, Kanten, Flächen)	8 Ecken, 12 Kanten, 6 Flächen	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-14:p-dreiecksprisma	Brett & Blatt::Mathe::Dezimalschreibweise und Quader	Dreiecksprisma (Flächen)	5 Flächen (2 Dreiecke, 3 Rechtecke)	fach::mathe klasse::5 klasse::6 niveau::m
+bub:mathe:sek5-14:p-pyramide-steckbrief	Brett & Blatt::Mathe::Dezimalschreibweise und Quader	Quadratische Pyramide (Ecken, Kanten)	5 Ecken, 8 Kanten	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-14:p-kegel-steckbrief	Brett & Blatt::Mathe::Dezimalschreibweise und Quader	Kegel (Ecken, Kanten, Flächen)	1 Spitze, 1 Kante, 2 Flächen	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-14:p-zylinder-steckbrief	Brett & Blatt::Mathe::Dezimalschreibweise und Quader	Zylinder (Flächen)	2 Kreise und 1 gekrümmter Mantel	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-14:p-schraegbild	Brett & Blatt::Mathe::Dezimalschreibweise und Quader	Tiefenkante 8 cm im Schrägbild	4 cm unter 45° zeichnen	fach::mathe klasse::5 klasse::6 niveau::m
+bub:mathe:sek5-14:p-wuerfelnetze	Brett & Blatt::Mathe::Dezimalschreibweise und Quader	Verschiedene Würfelnetze	11 Netze	fach::mathe klasse::5 klasse::6 niveau::m
