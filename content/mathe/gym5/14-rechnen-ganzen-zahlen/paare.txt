@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym5-14-paare","name":"Mathe Klasse 5 – Rechnen mit ganzen Zahlen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1311) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-14:p-sub-doppelt-minus	Brett & Blatt::Mathe::Rechnen mit ganzen Zahlen	(−17) − (−25)	8	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-14:p-prod-drei-minus	Brett & Blatt::Mathe::Rechnen mit ganzen Zahlen	(−6) · (−4) · (−2)	−48	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-14:p-div-72	Brett & Blatt::Mathe::Rechnen mit ganzen Zahlen	(−72) : 9	−8	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-14:p-minusklammer-40	Brett & Blatt::Mathe::Rechnen mit ganzen Zahlen	40 − (12 − 7)	35	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-14:p-minus-3-quadrat	Brett & Blatt::Mathe::Rechnen mit ganzen Zahlen	−3²	−9	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-14:p-klammer-4-quadrat	Brett & Blatt::Mathe::Rechnen mit ganzen Zahlen	(−4)²	16	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-14:p-klammer-2-hoch-3	Brett & Blatt::Mathe::Rechnen mit ganzen Zahlen	(−2)³	−8	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-14:p-add-beide-negativ	Brett & Blatt::Mathe::Rechnen mit ganzen Zahlen	(−15) + (−12)	−27	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-14:p-summe-vorteil	Brett & Blatt::Mathe::Rechnen mit ganzen Zahlen	−19 + 7 + 19	7	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-14:p-distributiv-ausmult	Brett & Blatt::Mathe::Rechnen mit ganzen Zahlen	(−5) · (20 − 2)	−90	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-14:p-distributiv-auskl	Brett & Blatt::Mathe::Rechnen mit ganzen Zahlen	−8 · 13 + (−8) · 7	−160	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-14:p-minusklammer-negativ	Brett & Blatt::Mathe::Rechnen mit ganzen Zahlen	−(14 − 20)	6	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-14:p-eins-ungerade	Brett & Blatt::Mathe::Rechnen mit ganzen Zahlen	(−1)⁵	−1	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-14:p-eins-gerade	Brett & Blatt::Mathe::Rechnen mit ganzen Zahlen	(−1)⁶	1	fach::mathe klasse::5 niveau::e
