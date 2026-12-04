@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs3-03-paare","name":"Mathe Klasse 3 – Orientierung bis 1000, Runden (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1233) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-03:p-1	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Vorgänger von 500	499	fach::mathe klasse::3
+bub:mathe:gs3-03:p-2	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Nachfolger von 699	700	fach::mathe klasse::3
+bub:mathe:gs3-03:p-3	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Nachbarzehner von 436	430 und 440	fach::mathe klasse::3
+bub:mathe:gs3-03:p-4	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Nachbarhunderter von 642	600 und 700	fach::mathe klasse::3
+bub:mathe:gs3-03:p-5	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	348 auf Zehner gerundet	350	fach::mathe klasse::3
+bub:mathe:gs3-03:p-6	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	750 auf Hunderter gerundet	800	fach::mathe klasse::3
+bub:mathe:gs3-03:p-7	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	439 auf Hunderter gerundet	400	fach::mathe klasse::3
+bub:mathe:gs3-03:p-8	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Mitte zwischen 200 und 300	250	fach::mathe klasse::3
+bub:mathe:gs3-03:p-9	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Quersumme von 574	16	fach::mathe klasse::3
+bub:mathe:gs3-03:p-10	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	Folge 150, 300, 450, …	600	fach::mathe klasse::3
+bub:mathe:gs3-03:p-11	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	kleinste dreistellige Zahl	100	fach::mathe klasse::3
+bub:mathe:gs3-03:p-12	Brett & Blatt::Mathe::Orientierung bis 1000, Runden	größte Zahl unter 1000	999	fach::mathe klasse::3

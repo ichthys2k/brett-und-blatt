@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs3-11-paare","name":"Mathe Klasse 3 – Zeit: Stunden, Minuten, Sekunden, Zeitspannen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (4.12.2026, #1241) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-11:p-1	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	1 h	60 min	fach::mathe klasse::3
+bub:mathe:gs3-11:p-2	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	1 min	60 s	fach::mathe klasse::3
+bub:mathe:gs3-11:p-3	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	\(\frac{1}{4}\) h	15 min	fach::mathe klasse::3
+bub:mathe:gs3-11:p-4	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	\(\frac{1}{2}\) h	30 min	fach::mathe klasse::3
+bub:mathe:gs3-11:p-5	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	\(\frac{3}{4}\) h	45 min	fach::mathe klasse::3
+bub:mathe:gs3-11:p-6	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	135 min	2 h 15 min	fach::mathe klasse::3
+bub:mathe:gs3-11:p-7	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	1 min 40 s	100 s	fach::mathe klasse::3
+bub:mathe:gs3-11:p-8	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	1 Tag	24 Stunden	fach::mathe klasse::3
+bub:mathe:gs3-11:p-9	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	1 gewöhnliches Jahr	365 Tage	fach::mathe klasse::3
+bub:mathe:gs3-11:p-10	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	1 Schaltjahr	366 Tage	fach::mathe klasse::3
+bub:mathe:gs3-11:p-11	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	16:15 Uhr	Viertel nach vier nachmittags	fach::mathe klasse::3
+bub:mathe:gs3-11:p-12	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	10:45 bis 11:15 Uhr	30 min	fach::mathe klasse::3
+bub:mathe:gs3-11:p-13	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	9:45 bis 11:15 Uhr	1 h 30 min	fach::mathe klasse::3

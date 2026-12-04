@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs3-01-paare","name":"Mathe Klasse 3 – Einmaleins sichern, Division mit Rest (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1231) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-01:p-1	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	6 · 7	42	fach::mathe klasse::3
+bub:mathe:gs3-01:p-2	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	7 · 8	56	fach::mathe klasse::3
+bub:mathe:gs3-01:p-3	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	8 · 9	72	fach::mathe klasse::3
+bub:mathe:gs3-01:p-4	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	9 · 9	81	fach::mathe klasse::3
+bub:mathe:gs3-01:p-5	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	54 : 6	9	fach::mathe klasse::3
+bub:mathe:gs3-01:p-6	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	48 : 8	6	fach::mathe klasse::3
+bub:mathe:gs3-01:p-7	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	29 : 4	7 Rest 1	fach::mathe klasse::3
+bub:mathe:gs3-01:p-8	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	38 : 5	7 Rest 3	fach::mathe klasse::3
+bub:mathe:gs3-01:p-9	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	53 : 6	8 Rest 5	fach::mathe klasse::3
+bub:mathe:gs3-01:p-10	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	3 + 4 · 5	23	fach::mathe klasse::3
+bub:mathe:gs3-01:p-11	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	(3 + 4) · 5	35	fach::mathe klasse::3
+bub:mathe:gs3-01:p-12	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	Quadratzahl von 7	49	fach::mathe klasse::3

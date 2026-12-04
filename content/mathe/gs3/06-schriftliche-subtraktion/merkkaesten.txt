@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs3-06-merkkaesten","name":"Mathe Klasse 3 – Schriftliche Subtraktion (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1236) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-06:mk-entbuendeln	Brett & Blatt::Mathe::Schriftliche Subtraktion	Beim schriftlichen Subtrahieren mit {{c1::Entbündeln}} tauscht man 1 Zehner in {{c2::10 Einer}} (oder 1 Hunderter in 10 Zehner), wenn die obere Ziffer kleiner als die untere ist.	Abziehen mit Entbündeln	532 − 278: 1 Z entbündeln → 12 E − 8 E = 4 E.			fach::mathe klasse::3
+bub:mathe:gs3-06:mk-erweitern	Brett & Blatt::Mathe::Schriftliche Subtraktion	Beim {{c1::Erweitern}} vergrößert man oben um {{c2::10}} und gleicht dies gleichzeitig in der nächsten Spalte links unten mit einem {{c3::Übertrag 1}} aus.	Schriftliche Subtraktion mit Erweitern	532 − 278: oben 12 − 8 = 4, unten bei Z dafür 7 + 1 = 8.			fach::mathe klasse::3
+bub:mathe:gs3-06:mk-nullen	Brett & Blatt::Mathe::Schriftliche Subtraktion	Bei {{c1::Nullen}} in der oberen Zahl entbündelt man von links her schrittweise: Aus 1 Hunderter werden {{c2::9 Zehner}} und {{c3::10 Einer}}.	Nullen im Minuenden	500 − 237 = 263 (aus 5 H werden 4 H, 9 Z, 10 E)			fach::mathe klasse::3
+bub:mathe:gs3-06:mk-probe	Brett & Blatt::Mathe::Schriftliche Subtraktion	Die {{c1::Probe}} zur Subtraktion ist die {{c2::Addition}}: Ergebnis plus abgezogene Zahl ergibt wieder die {{c3::Startzahl}}.	Probe rechnen	532 − 278 = 254 → Probe: 254 + 278 = 532			fach::mathe klasse::3

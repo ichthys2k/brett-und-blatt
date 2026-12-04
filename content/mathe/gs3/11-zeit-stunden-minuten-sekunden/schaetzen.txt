@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"gs3-11-schaetzen","name":"Mathe Klasse 3 – Zeit: Stunden, Minuten, Sekunden, Zeitspannen (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (4.12.2026, #1241) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-11:s-zaehneputzen	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	Wie viele Minuten soll man sich laut Empfehlung ungefähr die Zähne putzen?	3	min	1	10	Zahnärzte empfehlen etwa 2 bis 3 Minuten für gründliches Putzen.		fach::mathe klasse::3
+bub:mathe:gs3-11:s-schulstunde	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	Wie viele Minuten dauert eine gewöhnliche Schulstunde?	45	min	15	90	Eine Schulstunde dauert meistens genau 45 Minuten (\(\frac{3}{4}\) h).		fach::mathe klasse::3
+bub:mathe:gs3-11:s-sprint	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	Wie viele Sekunden braucht ein Drittklässler ungefähr für einen 50-Meter-Lauf?	9	s	4	20	Je nach Tempo liegt ein 50-Meter-Sprint meist zwischen 8 und 11 Sekunden.		fach::mathe klasse::3
+bub:mathe:gs3-11:s-schlaf	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	Wie viele Stunden schlafen Kinder im Grundschulalter nachts ungefähr?	10	h	5	15	Grundschulkinder brauchen meist etwa 9 bis 11 Stunden Schlaf.		fach::mathe klasse::3
+bub:mathe:gs3-11:s-ampel	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	Wie viele Sekunden dauert eine rote Phase an einer normalen Fußgängerampel ungefähr?	40	s	10	120	An vielen Kreuzungen wartet man ungefähr 30 bis 50 Sekunden auf Grün.		fach::mathe klasse::3

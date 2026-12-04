@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs3-02-paare","name":"Mathe Klasse 3 – Zahlen bis 1000: Stellenwerte und Darstellungen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1232) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-02:p-1	Brett & Blatt::Mathe::Zahlen bis 1000: Stellenwerte und Darstellungen	dreihundertsiebenundvierzig	347	fach::mathe klasse::3
+bub:mathe:gs3-02:p-2	Brett & Blatt::Mathe::Zahlen bis 1000: Stellenwerte und Darstellungen	siebenhundertvierunddreißig	734	fach::mathe klasse::3
+bub:mathe:gs3-02:p-3	Brett & Blatt::Mathe::Zahlen bis 1000: Stellenwerte und Darstellungen	vierhundertfünf	405	fach::mathe klasse::3
+bub:mathe:gs3-02:p-4	Brett & Blatt::Mathe::Zahlen bis 1000: Stellenwerte und Darstellungen	sechshundertachtzig	680	fach::mathe klasse::3
+bub:mathe:gs3-02:p-5	Brett & Blatt::Mathe::Zahlen bis 1000: Stellenwerte und Darstellungen	6 H 0 Z 8 E	608	fach::mathe klasse::3
+bub:mathe:gs3-02:p-6	Brett & Blatt::Mathe::Zahlen bis 1000: Stellenwerte und Darstellungen	2 H 15 Z 4 E	354	fach::mathe klasse::3
+bub:mathe:gs3-02:p-7	Brett & Blatt::Mathe::Zahlen bis 1000: Stellenwerte und Darstellungen	500 + 80 + 9	589	fach::mathe klasse::3
+bub:mathe:gs3-02:p-8	Brett & Blatt::Mathe::Zahlen bis 1000: Stellenwerte und Darstellungen	900 + 3	903	fach::mathe klasse::3
+bub:mathe:gs3-02:p-9	Brett & Blatt::Mathe::Zahlen bis 1000: Stellenwerte und Darstellungen	4 Hunderterplatten, 2 Zehnerstangen	420	fach::mathe klasse::3
+bub:mathe:gs3-02:p-10	Brett & Blatt::Mathe::Zahlen bis 1000: Stellenwerte und Darstellungen	10 Hunderter	1000	fach::mathe klasse::3
+bub:mathe:gs3-02:p-11	Brett & Blatt::Mathe::Zahlen bis 1000: Stellenwerte und Darstellungen	35 Zehner	350	fach::mathe klasse::3
+bub:mathe:gs3-02:p-12	Brett & Blatt::Mathe::Zahlen bis 1000: Stellenwerte und Darstellungen	größte dreistellige Zahl	999	fach::mathe klasse::3

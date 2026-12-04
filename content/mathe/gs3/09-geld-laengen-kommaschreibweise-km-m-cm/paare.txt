@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs3-09-paare","name":"Mathe Klasse 3 – Geld und Längen: Kommaschreibweise, km–m–cm–mm (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (4.12.2026, #1239) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-09:p-1	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	3,45 €	3 € 45 ct	fach::mathe klasse::3
+bub:mathe:gs3-09:p-2	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	3,05 €	305 ct	fach::mathe klasse::3
+bub:mathe:gs3-09:p-3	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	1 km	1000 m	fach::mathe klasse::3
+bub:mathe:gs3-09:p-4	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	1 m	100 cm	fach::mathe klasse::3
+bub:mathe:gs3-09:p-5	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	1 cm	10 mm	fach::mathe klasse::3
+bub:mathe:gs3-09:p-6	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	1,5 m	150 cm	fach::mathe klasse::3
+bub:mathe:gs3-09:p-7	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	1 m 5 cm	1,05 m	fach::mathe klasse::3
+bub:mathe:gs3-09:p-8	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	2 km 400 m	2400 m	fach::mathe klasse::3
+bub:mathe:gs3-09:p-9	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	Dicke einer 1-Euro-Münze	etwa 2 mm	fach::mathe klasse::3
+bub:mathe:gs3-09:p-10	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	Breite eines Daumens	etwa 1 cm	fach::mathe klasse::3
+bub:mathe:gs3-09:p-11	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	Höhe einer Zimmertür	etwa 2 m	fach::mathe klasse::3
+bub:mathe:gs3-09:p-12	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	15 Minuten zu Fuß gehen	etwa 1 km	fach::mathe klasse::3
+bub:mathe:gs3-09:p-13	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	Länge eines neuen Bleistifts	etwa 18 cm	fach::mathe klasse::3

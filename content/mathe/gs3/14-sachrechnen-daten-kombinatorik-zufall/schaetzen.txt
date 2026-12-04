@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"gs3-14-schaetzen","name":"Mathe Klasse 3 – Sachrechnen, Daten, Kombinatorik und Zufall (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (4.12.2026, #1244) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-14:s-fermi-schultage	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	Fermi-Frage: Wie viele Schultage hat ein Kind in der ganzen Grundschulzeit (Klasse 1 bis 4) ungefähr?	760	Tage	400	1200	Ein Schuljahr hat etwa 190 Schultage; in 4 Jahren sind das 4 · 190 = 760 Tage.		fach::mathe klasse::3
+bub:mathe:gs3-14:s-fermi-schritte	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	Fermi-Frage: Wie viele Schritte geht ein Kind auf einem 1 km langen Schulweg ungefähr?	1700	Schritte	500	4000	Bei etwa 60 cm Schrittlänge sind 1000 m : 0,6 m ≈ 1670 Schritte.		fach::mathe klasse::3
+bub:mathe:gs3-14:s-fermi-unterricht	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	Fermi-Frage: Wie viele Minuten reiner Unterricht sind 25 Schulstunden (zu je 45 min) in einer Woche?	1125	min	500	2000	25 · 45 min = 25 · 40 + 25 · 5 = 1000 + 125 = 1125 Minuten.		fach::mathe klasse::3
+bub:mathe:gs3-14:s-fermi-gummibaerchen	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	Fermi-Frage: Wie viele kleine Gummibärchen passen ungefähr in eine leere 1-Liter-Milchtüte?	400	Stück	100	1200	Ein Gummibärchen ist ungefähr 2 bis 3 cm³ groß; in 1000 cm³ passen rund 350 bis 450 Stück.		fach::mathe klasse::3
+bub:mathe:gs3-14:s-klassenstaerke	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	Wie viele Kinder sitzen meistens in einer deutschen Grundschulklasse?	23	Kinder	10	40	In Deutschland sind Grundschulklassen im Schnitt etwa 20 bis 25 Kinder groß.		fach::mathe klasse::3
+bub:mathe:gs3-14:s-herzschlag	Brett & Blatt::Mathe::Sachrechnen, Daten, Kombinatorik und Zufall	Wie oft schlägt das Herz eines Grundschulkindes in einer Minute in Ruhe ungefähr?	85	Schläge	40	150	Bei Kindern schlägt das Herz in Ruhe etwa 80- bis 95-mal pro Minute.		fach::mathe klasse::3

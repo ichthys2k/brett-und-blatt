@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs3-11-begriffe","name":"Mathe Klasse 3 – Zeit: Stunden, Minuten, Sekunden, Zeitspannen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (4.12.2026, #1241) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-11:b-sekunde	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	Sekunde	Sehr kurze Zeiteinheit; 60 davon ergeben eine Minute.	Minute<br>sechzig<br>Uhr<br>kurz<br>s	Abkürzung s, ungefähr ein ruhiger Herzschlag		s	fach::mathe klasse::3
+bub:mathe:gs3-11:b-minute	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	Minute	Zeiteinheit auf der Uhr; 60 davon bilden zusammen eine Stunde.	Stunde<br>sechzig<br>Sekunde<br>Zeiger<br>min	Abkürzung min, eine Schulstunde hat 45 davon		min	fach::mathe klasse::3
+bub:mathe:gs3-11:b-stunde	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	Stunde	Längere Zeiteinheit mit 60 Minuten; ein voller Tag hat 24 davon.	sechzig<br>Minute<br>Tag<br>vierundzwanzig<br>h	Abkürzung h, auf der Analoguhr der kleine Zeiger		h	fach::mathe klasse::3
+bub:mathe:gs3-11:b-zeitpunkt	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	Zeitpunkt	Genaue Uhrzeit zu einem bestimmten Moment, zum Beispiel 14:25 Uhr.	Uhrzeit<br>Moment<br>Dauer<br>Zeitspanne<br>wann	beantwortet die Frage „Wann genau?“			fach::mathe klasse::3
+bub:mathe:gs3-11:b-zeitspanne	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	Zeitspanne	Die Dauer zwischen einem Anfangs- und einem Endzeitpunkt, zum Beispiel 35 Minuten.	Dauer<br>Anfang<br>Ende<br>Zeitpunkt<br>lange	beantwortet die Frage „Wie lange?“		Dauer	fach::mathe klasse::3
+bub:mathe:gs3-11:b-fahrplan	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	Fahrplan	Tabelle mit Abfahrts- und Ankunftszeiten von Bussen oder Zügen an den Haltestellen.	Bus<br>Zug<br>Abfahrt<br>Ankunft<br>Tabelle	hängt an der Haltestelle oder am Bahnhof			fach::mathe klasse::3
+bub:mathe:gs3-11:b-schaltjahr	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	Schaltjahr	Besonderes Jahr mit 366 Tagen, in dem der Februar 29 Tage hat.	Februar<br>neunundzwanzig<br>vier<br>Jahr<br>Tag	kommt meistens alle vier Jahre vor			fach::mathe klasse::3

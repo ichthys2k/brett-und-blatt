@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs3-04-paare","name":"Mathe Klasse 3 – Kopf- und halbschriftliches Addieren und Subtrahieren bis 1000 (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1234) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-04:p-1	Brett & Blatt::Mathe::Kopf- und halbschriftliches Addieren und Subtrahieren bis 1000	400 + 500	900	fach::mathe klasse::3
+bub:mathe:gs3-04:p-2	Brett & Blatt::Mathe::Kopf- und halbschriftliches Addieren und Subtrahieren bis 1000	80 + 70	150	fach::mathe klasse::3
+bub:mathe:gs3-04:p-3	Brett & Blatt::Mathe::Kopf- und halbschriftliches Addieren und Subtrahieren bis 1000	800 − 300	500	fach::mathe klasse::3
+bub:mathe:gs3-04:p-4	Brett & Blatt::Mathe::Kopf- und halbschriftliches Addieren und Subtrahieren bis 1000	450 + _ = 1000	550	fach::mathe klasse::3
+bub:mathe:gs3-04:p-5	Brett & Blatt::Mathe::Kopf- und halbschriftliches Addieren und Subtrahieren bis 1000	1000 − 347	653	fach::mathe klasse::3
+bub:mathe:gs3-04:p-6	Brett & Blatt::Mathe::Kopf- und halbschriftliches Addieren und Subtrahieren bis 1000	1000 − 625	375	fach::mathe klasse::3
+bub:mathe:gs3-04:p-7	Brett & Blatt::Mathe::Kopf- und halbschriftliches Addieren und Subtrahieren bis 1000	364 + 199	563	fach::mathe klasse::3
+bub:mathe:gs3-04:p-8	Brett & Blatt::Mathe::Kopf- und halbschriftliches Addieren und Subtrahieren bis 1000	620 − 298	322	fach::mathe klasse::3
+bub:mathe:gs3-04:p-9	Brett & Blatt::Mathe::Kopf- und halbschriftliches Addieren und Subtrahieren bis 1000	605 − 597	8	fach::mathe klasse::3
+bub:mathe:gs3-04:p-10	Brett & Blatt::Mathe::Kopf- und halbschriftliches Addieren und Subtrahieren bis 1000	Überschlag für 291 + 408	300 + 400 = 700	fach::mathe klasse::3
+bub:mathe:gs3-04:p-11	Brett & Blatt::Mathe::Kopf- und halbschriftliches Addieren und Subtrahieren bis 1000	250 + 370	620	fach::mathe klasse::3
+bub:mathe:gs3-04:p-12	Brett & Blatt::Mathe::Kopf- und halbschriftliches Addieren und Subtrahieren bis 1000	740 − 280	460	fach::mathe klasse::3

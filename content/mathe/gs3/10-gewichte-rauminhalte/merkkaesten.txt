@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs3-10-merkkaesten","name":"Mathe Klasse 3 – Gewichte und Rauminhalte (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (4.12.2026, #1240) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-10:mk-gewichte-einheiten	Brett & Blatt::Mathe::Gewichte und Rauminhalte	Gewichte misst man in {{c1::Tonne}} (t), {{c2::Kilogramm}} (kg) und {{c3::Gramm}} (g). Die Umrechnungszahl ist immer {{c4::1000}}: 1 t = 1000 kg und 1 kg = 1000 g.	Gewichte: t, kg und g	1 kg Mehl = 1000 g; ein Kleinwagen wiegt etwa 1 t = 1000 kg.			fach::mathe klasse::3
+bub:mathe:gs3-10:mk-rauminhalte	Brett & Blatt::Mathe::Gewichte und Rauminhalte	Rauminhalte (Hohlmaße) misst man in {{c1::Liter}} (l) und {{c2::Milliliter}} (ml). Es gilt immer: 1 l = {{c3::1000}} ml.	Rauminhalte: l und ml	Eine große Milchtüte fasst 1 l = 1000 ml, ein Trinkglas etwa 200 ml.			fach::mathe klasse::3
+bub:mathe:gs3-10:mk-bruchteile	Brett & Blatt::Mathe::Gewichte und Rauminhalte	Bei Kilogramm (1000 g) und Liter (1000 ml) sind wichtige Bruchteile: {{c1::\(\frac{1}{2}\)}} = 500, {{c2::\(\frac{1}{4}\)}} = 250 und {{c3::\(\frac{3}{4}\)}} = 750 in der kleineren Einheit.	Bruchteile bei Größen	\(\frac{1}{2}\) kg = 500 g, \(\frac{1}{4}\) l = 250 ml, \(\frac{3}{4}\) kg = 750 g.			fach::mathe klasse::3
+bub:mathe:gs3-10:mk-einheit-angleichen	Brett & Blatt::Mathe::Gewichte und Rauminhalte	Bevor man Gewichte oder Rauminhalte zusammenzählt oder vergleicht, wandelt man alles in {{c1::dieselbe Einheit}} um.	Mit Größen rechnen	1 kg 250 g + 750 g = 1250 g + 750 g = 2000 g = 2 kg.			fach::mathe klasse::3

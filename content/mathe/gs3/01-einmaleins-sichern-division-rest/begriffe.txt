@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs3-01-begriffe","name":"Mathe Klasse 3 – Einmaleins sichern, Division mit Rest (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1231) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-01:b-multiplikation	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	Multiplikation	Das Malrechnen mit dem Malzeichen ·.	malnehmen<br>Malaufgabe<br>Faktor<br>Produkt<br>einmaleins	Fachwort für das Malrechnen			fach::mathe klasse::3
+bub:mathe:gs3-01:b-division	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	Division	Das Teilen durch eine Zahl mit dem Geteiltzeichen :.	teilen<br>verteilen<br>aufteilen<br>Geteiltaufgabe<br>Rest	Fachwort für das Geteiltrechnen			fach::mathe klasse::3
+bub:mathe:gs3-01:b-rest	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	Rest	Was beim Teilen übrig bleibt und kleiner als der Teiler ist.	übrig<br>Division<br>teilen<br>Teiler<br>Probe	bleibt beim Aufteilen manchmal übrig			fach::mathe klasse::3
+bub:mathe:gs3-01:b-umkehraufgabe	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	Umkehraufgabe	Die passende Gegenaufgabe mit den gleichen drei Zahlen, zum Beispiel 56 : 7 = 8 zu 7 · 8 = 56.	Probe<br>geteilt<br>rückwärts<br>Gegenteil<br>zurück	macht eine Malaufgabe rückgängig			fach::mathe klasse::3
+bub:mathe:gs3-01:b-tauschaufgabe	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	Tauschaufgabe	Malaufgabe mit vertauschten Zahlen und gleichem Ergebnis.	tauschen<br>vertauschen<br>Reihenfolge<br>Faktor<br>gleich	aus 4 · 9 wird 9 · 4			fach::mathe klasse::3
+bub:mathe:gs3-01:b-quadratzahl	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	Quadratzahl	Ergebnis, wenn man eine Zahl mit sich selbst malnimmt.	selbst<br>gleich<br>Quadrat<br>Reihe<br>Einmaleins	zum Beispiel 25, 36, 49 oder 64			fach::mathe klasse::3
+bub:mathe:gs3-01:b-punkt-vor-strich	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	Punkt vor Strich	Rechenregel, nach der Mal und Geteilt vor Plus und Minus gerechnet werden.	Regel<br>mal<br>geteilt<br>plus<br>minus	gilt immer, wenn keine Klammer steht			fach::mathe klasse::3

@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs3-08-begriffe","name":"Mathe Klasse 3 – Halbschriftliche Multiplikation und Division (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (4.12.2026, #1238) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-08:b-halbschriftlich-multiplizieren	Brett & Blatt::Mathe::Halbschriftliche Multiplikation und Division	halbschriftliches Multiplizieren	Malrechnen mit Zwischenschritten, indem man eine Zahl in Zehner und Einer zerlegt und einzeln malnimmt.	zerlegen<br>Zwischenschritt<br>Zehner<br>Einer<br>malnehmen	zum Beispiel 23 · 4 = 20 · 4 + 3 · 4		halbschriftlich multiplizieren	fach::mathe klasse::3
+bub:mathe:gs3-08:b-halbschriftlich-dividieren	Brett & Blatt::Mathe::Halbschriftliche Multiplikation und Division	halbschriftliches Dividieren	Geteiltrechnen mit Zwischenschritten, indem man die Startzahl in passende Vielfache des Teilers zerlegt.	zerlegen<br>teilen<br>Vielfache<br>Zwischenschritt<br>Rest	zum Beispiel 75 : 3 = 60 : 3 + 15 : 3		halbschriftlich dividieren	fach::mathe klasse::3
+bub:mathe:gs3-08:b-malkreuz	Brett & Blatt::Mathe::Halbschriftliche Multiplikation und Division	Malkreuz	Rechentabelle mit einem Kreuz, in der Zahlen zerlegt und die Teilprodukte in Feldern berechnet werden.	Tabelle<br>Kreuz<br>Teilprodukt<br>Feld<br>zerlegen	übersichtliches Raster für 14 · 12			fach::mathe klasse::3
+bub:mathe:gs3-08:b-teilprodukt	Brett & Blatt::Mathe::Halbschriftliche Multiplikation und Division	Teilprodukt	Ergebnis eines einzelnen Zerlegungsschritts beim Multiplizieren, bevor alles zusammengezählt wird.	Produkt<br>Schritt<br>Teil<br>Ergebnis<br>zerlegen	bei 23 · 4 sind es 80 und 12			fach::mathe klasse::3
+bub:mathe:gs3-08:b-faktor	Brett & Blatt::Mathe::Halbschriftliche Multiplikation und Division	Faktor	Eine der Zahlen, die bei einer Malaufgabe miteinander malgenommen werden.	Multiplikation<br>Produkt<br>mal<br>Zahl<br>multiplizieren	1. und 2. Zahl vor und nach dem Malpunkt			fach::mathe klasse::3
+bub:mathe:gs3-08:b-produkt	Brett & Blatt::Mathe::Halbschriftliche Multiplikation und Division	Produkt	Das Ergebnis einer Multiplikation.	Ergebnis<br>Multiplikation<br>Faktor<br>mal<br>Zahl	bei 20 · 4 ist es 80			fach::mathe klasse::3
+bub:mathe:gs3-08:b-term	Brett & Blatt::Mathe::Halbschriftliche Multiplikation und Division	Term	Rechenausdruck aus Zahlen und Rechenzeichen, den man ausrechnen kann.	Ausdruck<br>Rechnung<br>Gleichung<br>Zeichen<br>Zahl	zum Beispiel 50 · 3 + 6 · 3			fach::mathe klasse::3

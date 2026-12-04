@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs3-06-paare","name":"Mathe Klasse 3 – Schriftliche Subtraktion (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1236) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-06:p-1	Brett & Blatt::Mathe::Schriftliche Subtraktion	687 − 243	444	fach::mathe klasse::3
+bub:mathe:gs3-06:p-2	Brett & Blatt::Mathe::Schriftliche Subtraktion	532 − 278	254	fach::mathe klasse::3
+bub:mathe:gs3-06:p-3	Brett & Blatt::Mathe::Schriftliche Subtraktion	500 − 237	263	fach::mathe klasse::3
+bub:mathe:gs3-06:p-4	Brett & Blatt::Mathe::Schriftliche Subtraktion	700 − 452	248	fach::mathe klasse::3
+bub:mathe:gs3-06:p-5	Brett & Blatt::Mathe::Schriftliche Subtraktion	604 − 258	346	fach::mathe klasse::3
+bub:mathe:gs3-06:p-6	Brett & Blatt::Mathe::Schriftliche Subtraktion	825 − 67	758	fach::mathe klasse::3
+bub:mathe:gs3-06:p-7	Brett & Blatt::Mathe::Schriftliche Subtraktion	732 − 237	495	fach::mathe klasse::3
+bub:mathe:gs3-06:p-8	Brett & Blatt::Mathe::Schriftliche Subtraktion	900 − 245 − 185	470	fach::mathe klasse::3
+bub:mathe:gs3-06:p-9	Brett & Blatt::Mathe::Schriftliche Subtraktion	Probe zu 643 − 287 = 356	356 + 287 = 643	fach::mathe klasse::3
+bub:mathe:gs3-06:p-10	Brett & Blatt::Mathe::Schriftliche Subtraktion	Überschlag zu 812 − 395	800 − 400 = 400	fach::mathe klasse::3
+bub:mathe:gs3-06:p-11	Brett & Blatt::Mathe::Schriftliche Subtraktion	1 Hunderter entbündelt	10 Zehner	fach::mathe klasse::3
+bub:mathe:gs3-06:p-12	Brett & Blatt::Mathe::Schriftliche Subtraktion	4_1 − 186 = 235 (fehlende Ziffer)	2	fach::mathe klasse::3

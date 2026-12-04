@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs3-05-paare","name":"Mathe Klasse 3 – Schriftliche Addition (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1235) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-05:p-1	Brett & Blatt::Mathe::Schriftliche Addition	234 + 153	387	fach::mathe klasse::3
+bub:mathe:gs3-05:p-2	Brett & Blatt::Mathe::Schriftliche Addition	358 + 217	575	fach::mathe klasse::3
+bub:mathe:gs3-05:p-3	Brett & Blatt::Mathe::Schriftliche Addition	486 + 275	761	fach::mathe klasse::3
+bub:mathe:gs3-05:p-4	Brett & Blatt::Mathe::Schriftliche Addition	594 + 87	681	fach::mathe klasse::3
+bub:mathe:gs3-05:p-5	Brett & Blatt::Mathe::Schriftliche Addition	648 + 9	657	fach::mathe klasse::3
+bub:mathe:gs3-05:p-6	Brett & Blatt::Mathe::Schriftliche Addition	128 + 235 + 314	677	fach::mathe klasse::3
+bub:mathe:gs3-05:p-7	Brett & Blatt::Mathe::Schriftliche Addition	249 + 378 + 185	812	fach::mathe klasse::3
+bub:mathe:gs3-05:p-8	Brett & Blatt::Mathe::Schriftliche Addition	198 + 402	600	fach::mathe klasse::3
+bub:mathe:gs3-05:p-9	Brett & Blatt::Mathe::Schriftliche Addition	10 Einer gebündelt	1 Zehner	fach::mathe klasse::3
+bub:mathe:gs3-05:p-10	Brett & Blatt::Mathe::Schriftliche Addition	10 Zehner gebündelt	1 Hunderter	fach::mathe klasse::3
+bub:mathe:gs3-05:p-11	Brett & Blatt::Mathe::Schriftliche Addition	Überschlag für 392 + 488	400 + 500 = 900	fach::mathe klasse::3
+bub:mathe:gs3-05:p-12	Brett & Blatt::Mathe::Schriftliche Addition	45_ + 238 = 695 (fehlende Ziffer)	7	fach::mathe klasse::3

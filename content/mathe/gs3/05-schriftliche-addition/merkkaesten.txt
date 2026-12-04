@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs3-05-merkkaesten","name":"Mathe Klasse 3 – Schriftliche Addition (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1235) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-05:mk-stellengerecht	Brett & Blatt::Mathe::Schriftliche Addition	Bei der schriftlichen Addition schreibt man die Zahlen {{c1::stellengerecht}} untereinander: {{c2::Einer unter Einer}}, Zehner unter Zehner, Hunderter unter Hunderter.	Stellengerecht schreiben	Bei 437 + 58 steht die 5 unter der 3 und die 8 unter der 7.			fach::mathe klasse::3
+bub:mathe:gs3-05:mk-richtung	Brett & Blatt::Mathe::Schriftliche Addition	Man addiert Spalte für Spalte {{c1::von rechts nach links}}: zuerst die Einer, dann die Zehner, dann die Hunderter.	Rechenrichtung	Bei 248 + 135 beginnt man rechts bei 8 + 5.			fach::mathe klasse::3
+bub:mathe:gs3-05:mk-uebertrag	Brett & Blatt::Mathe::Schriftliche Addition	Ist eine Spaltensumme {{c1::10 oder größer}}, bündelt man 10 zur nächsten Stelle. Der {{c2::Übertrag}} wird links {{c3::mitaddiert}}.	Übertrag	8 + 5 = 13 → 3 notieren, 1 Übertrag in die Zehnerspalte.			fach::mathe klasse::3
+bub:mathe:gs3-05:mk-ueberschlag	Brett & Blatt::Mathe::Schriftliche Addition	Vor dem schriftlichen Rechnen hilft ein {{c1::Überschlag}} mit gerundeten Zahlen. So erkennt man falsche {{c2::Stellenwerte}} sofort.	Überschlag vorab	384 + 219 ≈ 400 + 200 = 600 (genau: 603)			fach::mathe klasse::3
