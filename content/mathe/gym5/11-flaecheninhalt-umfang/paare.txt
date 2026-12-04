@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym5-11-paare","name":"Mathe Klasse 5 – Flächeninhalt und Umfang (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1308) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-11:p-quadrat-flaeche-7	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Quadrat (a = 7 cm): Fläche	49 cm²	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-11:p-quadrat-umfang-7	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Quadrat (a = 7 cm): Umfang	28 cm	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-11:p-rechteck-flaeche-6-4	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Rechteck (6 cm × 4 cm): Fläche	24 cm²	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-11:p-rechteck-umfang-6-4	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Rechteck (6 cm × 4 cm): Umfang	20 cm	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-11:p-m2-zu-cm2	Brett & Blatt::Mathe::Flächeninhalt und Umfang	1 m²	10 000 cm²	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-11:p-ha-zu-m2	Brett & Blatt::Mathe::Flächeninhalt und Umfang	1 ha	10 000 m²	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-11:p-km2-zu-m2	Brett & Blatt::Mathe::Flächeninhalt und Umfang	1 km²	1 000 000 m²	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-11:p-dezimal-dm2	Brett & Blatt::Mathe::Flächeninhalt und Umfang	3,5 dm²	350 cm²	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-11:p-ar-zu-ha	Brett & Blatt::Mathe::Flächeninhalt und Umfang	450 a	4,5 ha	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-11:p-doppelt-flaeche	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Seitenlänge verdoppelt (Fläche)	vervierfacht sich	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-11:p-dreifach-flaeche	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Seitenlänge verdreifacht (Fläche)	verneunfacht sich	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-11:p-doppelt-umfang	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Seitenlänge verdoppelt (Umfang)	verdoppelt sich	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-11:p-seite-aus-flaeche	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Rechteck: A = 48 cm², a = 8 cm	b = 6 cm	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-11:p-seite-aus-umfang	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Quadrat: u = 36 cm	a = 9 cm	fach::mathe klasse::5 niveau::e
