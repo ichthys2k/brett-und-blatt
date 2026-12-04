@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek5-14-merkkaesten","name":"Mathe Klasse 5 – Dezimalschreibweise (Einstieg) und Quader/Würfel (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1272) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-14:mk-dezimal-stellen	Brett & Blatt::Mathe::Dezimalschreibweise und Quader	Bei einer {{c1::Dezimalzahl}} trennt das Komma die {{c2::Ganzen}} von den Bruchteilen: Rechts vom Komma stehen der Reihe nach {{c3::Zehntel, Hundertstel und Tausendstel}}.	Stellenwerte nach dem Komma	2,407 = 2 Ganze, 4 Zehntel, 0 Hundertstel, 7 Tausendstel			fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-14:mk-dezimal-groessen	Brett & Blatt::Mathe::Dezimalschreibweise und Quader	In der Kommaschreibweise von Größen gibt das Komma die {{c1::größere Einheit}} an. Leere Stellen zwischen den Einheiten werden mit {{c2::Nullen}} gefüllt (z. B. 1 m 5 cm = {{c3::1,05 m}}).	Dezimalschreibweise bei Größen	3 kg 40 g = 3,040 kg = 3,04 kg			fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-14:mk-quader-kanten	Brett & Blatt::Mathe::Dezimalschreibweise und Quader	Ein Quader hat 8 Ecken, {{c1::12 Kanten}} und 6 rechteckige Flächen. Je {{c2::vier}} Kanten sind gleich lang und parallel; für ein Kantenmodell gilt die Gesamtlänge {{c3::4 · (a + b + c)}}.	Quader und Kantenmodell	Quader 5 cm × 3 cm × 2 cm: Kantenlänge = 4 · (5 + 3 + 2) = 40 cm			fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-14:mk-koerper-uebersicht	Brett & Blatt::Mathe::Dezimalschreibweise und Quader	Körper mit ebenen Flächen sind {{c1::Quader, Würfel, Prisma}} und Pyramide. Körper mit gekrümmten Flächen sind {{c2::Zylinder, Kegel}} und {{c3::Kugel}}.	Geometrische Körper unterscheiden	Eine Konservendose ist ein Zylinder, eine Eistüte ein Kegel, ein Spielwürfel ein Würfel.			fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-14:mk-netze-schraegbild	Brett & Blatt::Mathe::Dezimalschreibweise und Quader	Im {{c1::Körpernetz}} liegen alle Flächen ausgeklappt in einer Ebene; gegenüberliegende Flächen berühren sich dabei nicht. Im {{c2::Schrägbild}} zeichnet man Tiefenkanten im Winkel von {{c3::45°}} und halb so lang.	Körpernetz und Schrägbild	Eine 6 cm lange Tiefenkante wird im Schrägbild 3 cm lang unter 45° gezeichnet.			fach::mathe klasse::5 klasse::6 niveau::m
