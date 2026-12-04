@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek6-02-paare","name":"Mathe Klasse 6 – Brüche addieren und subtrahieren (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1274) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-02:p-gleichnamig-1	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	\(\frac{1}{5}\) + \(\frac{2}{5}\)	\(\frac{3}{5}\)	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-02:p-gleichnamig-2	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	\(\frac{5}{8}\) − \(\frac{2}{8}\)	\(\frac{3}{8}\)	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-02:p-vielfach-1	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	\(\frac{1}{4}\) + \(\frac{1}{2}\)	\(\frac{3}{4}\)	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-02:p-vielfach-2	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	\(\frac{1}{2}\) + \(\frac{1}{6}\)	\(\frac{2}{3}\)	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-02:p-ungleich-1	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	\(\frac{1}{2}\) + \(\frac{1}{3}\)	\(\frac{5}{6}\)	fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-02:p-ungleich-2	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	\(\frac{1}{3}\) + \(\frac{1}{4}\)	\(\frac{7}{12}\)	fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-02:p-ungleich-3	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	\(\frac{1}{4}\) + \(\frac{1}{5}\)	\(\frac{9}{20}\)	fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-02:p-minus-1	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	\(\frac{1}{2}\) − \(\frac{1}{3}\)	\(\frac{1}{6}\)	fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-02:p-minus-2	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	\(\frac{3}{4}\) − \(\frac{1}{2}\)	\(\frac{1}{4}\)	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-02:p-ganz-1	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	1 − \(\frac{3}{7}\)	\(\frac{4}{7}\)	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-02:p-ganz-2	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	2 − \(\frac{1}{3}\)	\(1\frac{2}{3}\)	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-02:p-gemischt-1	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	\(\frac{3}{4}\) + \(\frac{3}{4}\)	\(1\frac{1}{2}\)	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-02:p-gemischt-2	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	\(\frac{3}{5}\) + \(\frac{3}{5}\)	\(1\frac{1}{5}\)	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-02:p-gemischt-3	Brett & Blatt::Mathe::Brüche addieren und subtrahieren	\(\frac{2}{3}\) + \(\frac{3}{4}\)	\(1\frac{5}{12}\)	fach::mathe klasse::6 niveau::m

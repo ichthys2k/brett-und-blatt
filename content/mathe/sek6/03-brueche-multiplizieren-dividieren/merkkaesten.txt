@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek6-03-merkkaesten","name":"Mathe Klasse 6 – Brüche multiplizieren und dividieren (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1275) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-03:mk-bruch-mal-zahl	Brett & Blatt::Mathe::Brüche multiplizieren und dividieren	Einen Bruch vervielfacht man mit einer natürlichen Zahl, indem man nur den {{c1::Zähler}} mit der Zahl multipliziert; der {{c2::Nenner}} bleibt gleich.	Bruch mit natürlicher Zahl malnehmen	\(4\) · \(\frac{2}{9}\) = \(\frac{4 \cdot 2}{9}\) = \(\frac{8}{9}\)			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-03:mk-bruch-durch-zahl	Brett & Blatt::Mathe::Brüche multiplizieren und dividieren	Teilt man einen Bruch durch eine natürliche Zahl, teilt man den {{c1::Zähler}}, falls das aufgeht; sonst multipliziert man den {{c2::Nenner}} mit der Zahl.	Bruch durch natürliche Zahl teilen	\(\frac{6}{7}\) : 3 = \(\frac{2}{7}\), aber \(\frac{3}{5}\) : 2 = \(\frac{3}{10}\)			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-03:mk-anteil-vom-anteil	Brett & Blatt::Mathe::Brüche multiplizieren und dividieren	Bei Bruch mal Bruch berechnet man einen {{c1::Anteil vom Anteil}}: {{c2::Zähler mal Zähler}} geteilt durch {{c3::Nenner mal Nenner}}.	Bruch mal Bruch und vorher kürzen	\(\frac{3}{4}\) · \(\frac{2}{5}\) = \(\frac{3}{2}\) · \(\frac{1}{5}\) = \(\frac{3}{10}\)			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-03:mk-ueber-kreuz-kuerzen	Brett & Blatt::Mathe::Brüche multiplizieren und dividieren	Vor dem Multiplizieren zweier Brüche darf man auch {{c1::über Kreuz}} kürzen: also jeden Zähler mit jedem {{c2::Nenner}} durch denselben Teiler teilen.	Über Kreuz kürzen	\(\frac{5}{8}\) · \(\frac{4}{15}\) = \(\frac{1}{2}\) · \(\frac{1}{3}\) = \(\frac{1}{6}\)			fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-03:mk-durch-bruch-teilen	Brett & Blatt::Mathe::Brüche multiplizieren und dividieren	Durch einen Bruch teilt man, indem man den ersten Bruch mit dem {{c1::Kehrwert}} des zweiten Bruchs {{c2::multipliziert}}. Eine natürliche Zahl hat den Kehrwert \(\frac{1}{n}\).	Durch einen Bruch dividieren	\(\frac{3}{5}\) : \(\frac{2}{7}\) = \(\frac{3}{5}\) · \(\frac{7}{2}\) = \(\frac{21}{10}\) = \(2\frac{1}{10}\)			fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-03:mk-gemischte-rechnen	Brett & Blatt::Mathe::Brüche multiplizieren und dividieren	Gemischte Zahlen wandelt man vor dem Multiplizieren oder Dividieren zuerst in {{c1::unechte Brüche}} um.	Mit gemischten Zahlen malnehmen und teilen	\(1\frac{1}{2}\) · \(\frac{2}{3}\) = \(\frac{3}{2}\) · \(\frac{2}{3}\) = 1			fach::mathe klasse::6 niveau::g niveau::m

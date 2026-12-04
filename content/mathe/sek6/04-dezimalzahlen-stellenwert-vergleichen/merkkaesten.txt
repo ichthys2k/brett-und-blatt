@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek6-04-merkkaesten","name":"Mathe Klasse 6 – Dezimalzahlen: Stellenwert, Vergleichen, Runden, Umwandeln (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1276) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-04:mk-stellenwerttafel-dezimal	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	In der Stellenwerttafel stehen links vom Komma die {{c1::Einer, Zehner, Hunderter}}, rechts folgen {{c2::Zehntel (z), Hundertstel (h) und Tausendstel (t)}}. Jeder Schritt nach rechts teilt den Stellenwert durch {{c3::10}}.	Stellenwerttafel nach dem Komma	2,308 = 2 Einer, 3 Zehntel, 0 Hundertstel, 8 Tausendstel			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-04:mk-nullen-am-ende	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	Nullen am {{c1::Ende}} hinter dem Komma verändern den Wert einer Dezimalzahl {{c2::nicht}}. Nullen zwischen Komma und Ziffer darf man dagegen {{c3::nicht weglassen}}.	Endnullen bei Dezimalzahlen	0,6 = 0,60 = 0,600, aber 0,6 &gt; 0,06			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-04:mk-periodische-dezimalzahlen	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	Bricht die Division Zähler : Nenner nicht ab und wiederholt sich eine Ziffernfolge immer wieder, entsteht eine {{c1::periodische Dezimalzahl}}. Man markiert die sich wiederholenden Ziffern mit einem {{c2::Periodenstrich}}.	Periodische Dezimalzahlen	\(\frac{1}{3}\) = \(0,\overline{3}\) und \(\frac{5}{11}\) = \(0,\overline{45}\)			fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-04:mk-zehnerbruch-umwandeln	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	Lässt sich ein Bruch auf den Nenner {{c1::10, 100 oder 1000}} erweitern, kann man die {{c2::Dezimalzahl}} direkt ablesen. Umgekehrt schreibt man abbrechende Dezimalzahlen als {{c3::Zehnerbruch}} und kürzt.	Zehnerbrüche und Dezimalzahlen	\(\frac{7}{20}\) = \(\frac{35}{100}\) = 0,35			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-04:mk-bruch-dezimal-prozent	Brett & Blatt::Mathe::Dezimalzahlen und Prozent	Bruch, Dezimalzahl und Prozent sind drei {{c1::Schreibweisen}} für denselben Anteil. Von der Dezimalzahl kommt man zur Prozentzahl, indem man das Komma um {{c2::zwei Stellen}} nach {{c3::rechts}} verschiebt.	Bruch, Dezimalzahl und Prozent	\(\frac{1}{5}\) = \(\frac{20}{100}\) = 0,20 = 20 %			fach::mathe klasse::6 niveau::g niveau::m
