@@ -553,7 +553,10 @@
 [data-look='tavern'] .dr-art-bank > .dr-bank-bottom {
   height: 22px;
   border: 0;
-  background: var(--dr-bank) 0 50% / auto 100% repeat-x;
+  /* Sandfarbe unter dem Bild: Lücken im Bildrand lassen kein Wasser durchscheinen. */
+  background:
+    var(--dr-bank) 0 50% / auto 100% repeat-x,
+    #c8a15a;
 }
 
 /* Startsteg über die ganze Flusshöhe: Kappe oben und unten (Poller, Seile), das Mittelstück wiederholt sich. */
