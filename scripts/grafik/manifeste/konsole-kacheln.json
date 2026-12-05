@@ -1,0 +1,144 @@
+{
+  "beschreibung": "Konsolen-Kacheln (#306): Bilder für die Kacheln von Online, Spielhelfern, Lernen und der Bausteine-Galerie statt Emoji. Lokal erzeugt mit FLUX.2 [klein] 4B (ComfyUI), drei Varianten, Auswahl Cornelius Lipponer.",
+  "stil": "Painterly storybook illustration of a single {motiv}, warm rich colours, bold dark outline, simple chunky shapes and few details, clear silhouette that stays readable at very small size, soft highlights, centred and floating fully inside the image with wide margin around it. Isolated on a completely flat, uniform, saturated chroma-key green background (#00B140), like a green screen.",
+  "ohne": "text, letters, numbers, watermark, border, frame, background scene, people, logos, photo, cast shadow, alcohol, tobacco, drugs",
+  "ziel": "apps/web/src/assets/konsole",
+  "groesse": [
+    256,
+    256
+  ],
+  "freistellen": true,
+  "grund": "gemessen",
+  "saum": "rand",
+  "fuzz": 16,
+  "trimmen": true,
+  "qualitaet": 82,
+  "motive": [
+    {
+      "id": "galerie-buecher",
+      "prompt": "small stack of three coloured books",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "galerie-welt",
+      "prompt": "small globe with blue seas and olive-green lands on a wooden stand",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "helfer-kampf",
+      "prompt": "two crossed swords with golden hilts",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "helfer-leben",
+      "prompt": "plump red heart with a small golden plus sign",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "helfer-muenze",
+      "prompt": "large golden coin standing on its edge",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "helfer-punkte",
+      "prompt": "parchment score sheet with a feather quill",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "helfer-sanduhr",
+      "prompt": "wooden hourglass with golden sand running",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "helfer-startspieler",
+      "prompt": "cartoon hand seen from the side, pointing to the right with the index finger stretched out, thumb resting on top, the other fingers curled, lying horizontally",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "helfer-wuerfel",
+      "prompt": "pair of white six-sided dice with black dots, tumbling",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "lernen-notizen",
+      "prompt": "open notebook with handwritten lines and a yellow pencil",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "lernen-paket",
+      "prompt": "small cardboard parcel full of index cards, tied with string",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "online-code",
+      "prompt": "old golden key with a round bow and a small paper tag, lying diagonally",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "online-neu",
+      "prompt": "open wooden game box with golden sparkles and little stars rising out of it",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "online-taverne",
+      "prompt": "cosy medieval half-timbered tavern with a hanging sign and warm glowing windows",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    }
+  ]
+}

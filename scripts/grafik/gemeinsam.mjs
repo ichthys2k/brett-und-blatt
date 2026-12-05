@@ -183,20 +183,33 @@ const gruenSaumDaempfen = ['-channel', 'G', '-fx', 'min(g,max(r,b))', '+channel'
  * `rand`: Anteil, der ringsum abgeschnitten wird; `frei`: grünen Grund freistellen (`fuzz` in %);
  * `saum: false` lässt den Grünsaum-Filter weg (nötig, wenn das Motiv selbst grün ist, z. B. die grüne Ente).
  */
-export function schreibeWebp({ quelle, ziel, breite, hoehe, qualitaet = 80, rand = 0, frei = false, fuzz = 22, saum = true }) {
+export function schreibeWebp({ quelle, ziel, breite, hoehe, qualitaet = 80, rand = 0, frei = false, fuzz = 22, saum = true, grund = null, trimmen = false }) {
   const zuschnitt = rand ? ['-gravity', 'center', '-crop', `${Math.round((1 - 2 * rand) * 100)}%x${Math.round((1 - 2 * rand) * 100)}%+0+0`, '+repage'] : [];
-  const freistellen = ['-alpha', 'set', '-fuzz', `${fuzz}%`, '-transparent', '#00B140', '-channel', 'A', '-blur', '0x0.8', '-level', '50%,100%', '+channel'];
+  // `grund: 'gemessen'`: Schlüsselfarbe ist das tatsächliche Grün aus der linken oberen Ecke statt #00B140 (lokale
+  // Modelle malen eher #0BDC0B); mit kleinerer Toleranz bleiben olivgrüne Blätter im Motiv heil.
+  const schluessel = frei && grund === 'gemessen' ? grundFarbe(quelle) : '#00B140';
+  const freistellen = ['-alpha', 'set', '-fuzz', `${fuzz}%`, '-transparent', schluessel, '-channel', 'A', '-blur', '0x0.8', '-level', '50%,100%', '+channel'];
+  // `saum: 'rand'`: Grünsaum nur in halbdurchsichtigen Randpixeln dämpfen, grüne Flächen im Motiv bleiben grün.
+  const saumFilter = saum === 'rand' ? ['-channel', 'G', '-fx', 'a<0.98 ? min(g,max(r,b)) : g', '+channel'] : gruenSaumDaempfen;
   execFileSync(magick(), [
     quelle,
     ...zuschnitt,
     ...(frei ? freistellen : []),
     ...(frei ? ['-background', 'none'] : []),
-    '-resize', `${breite}x${hoehe}^`, '-gravity', 'center', '-extent', `${breite}x${hoehe}`,
-    ...(frei && saum ? gruenSaumDaempfen : []),
+    // `trimmen` (nur mit `frei`): durchsichtigen Rand abschneiden und das Motiv mit 4 % Luft einpassen, statt zu beschneiden.
+    ...(frei && trimmen
+      ? ['-trim', '+repage', '-resize', `${Math.round(breite * 0.92)}x${Math.round(hoehe * 0.92)}`, '-gravity', 'center', '-extent', `${breite}x${hoehe}`]
+      : ['-resize', `${breite}x${hoehe}^`, '-gravity', 'center', '-extent', `${breite}x${hoehe}`]),
+    ...(frei && saum ? saumFilter : []),
     '-quality', String(qualitaet),
     ...(frei ? ['-define', 'webp:alpha-quality=95', '-define', 'webp:exact=false'] : []),
     ziel,
   ]);
+}
+
+/** Mittlere Farbe der linken oberen Ecke (24 × 24 px) als #RRGGBB: der grüne Grund eines Rohbilds. */
+export function grundFarbe(datei) {
+  return execFileSync(magick(), [datei, '-crop', '24x24+0+0', '-resize', '1x1!', '-format', '#%[hex:p{0,0}]', 'info:'], { encoding: 'utf8' }).trim().slice(0, 7);
 }
 
 /** Pixelgröße eines Bildes als [Breite, Höhe]. */

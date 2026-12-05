@@ -5,6 +5,7 @@ import { dueTotal, useLearnHome, type DueCounts } from '../../lib/useLearnHome';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { ClassTasksOverview } from './ClassTasksOverview';
 import { LearnHubTabs } from './LearnHubTabs';
+import { consoleArt } from '../consoleArt';
 
 const dueText = (counts: DueCounts | null) => (counts ? `neu ${counts.new} · lernen ${counts.learning} · fällig ${counts.review}` : '…');
 
@@ -16,8 +17,8 @@ const dueText = (counts: DueCounts | null) => (counts ? `neu ${counts.new} · le
 export function ConsoleLearn() {
   const { own, ownDue, packs } = useLearnHome();
   const sources = [
-    { id: OWN, title: 'Meine Notizen', art: '📝', cards: own.cards.length, counts: ownDue?.counts ?? null, streak: ownDue?.streak ?? 0 },
-    ...(packs ?? []).map((p) => ({ id: p.id, title: p.name, art: '📦', cards: p.cards, counts: p.due as DueCounts | null, streak: 0 })),
+    { id: OWN, title: 'Meine Notizen', art: consoleArt('lernen-notizen', '📝'), cards: own.cards.length, counts: ownDue?.counts ?? null, streak: ownDue?.streak ?? 0 },
+    ...(packs ?? []).map((p) => ({ id: p.id, title: p.name, art: consoleArt('lernen-paket', '📦'), cards: p.cards, counts: p.due as DueCounts | null, streak: 0 })),
   ];
   const best = sources.filter((s) => s.counts && dueTotal(s.counts) > 0).sort((a, b) => dueTotal(b.counts!) - dueTotal(a.counts!))[0];
   return (

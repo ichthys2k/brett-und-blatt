@@ -1,0 +1,72 @@
+{
+  "beschreibung": "Marktplatz (#306): Wappentiere der sechs Familien (Dachs, Fuchs, Igel, Gans, Biber, Eule) für Karren, Rangliste und Platzzeichen, Reihenfolge wie FAMILY_ICONS. Lokal erzeugt mit FLUX.2 [klein] 4B (ComfyUI), drei Varianten, Auswahl Cornelius Lipponer.",
+  "stil": "Painterly storybook illustration of a single {motiv}, warm rich colours, bold dark outline, simple chunky shapes and few details, clear silhouette that stays readable at very small size, soft highlights, centred and floating fully inside the image with wide margin around it. Isolated on a completely flat, uniform, saturated chroma-key green background (#00B140), like a green screen.",
+  "ohne": "text, letters, numbers, watermark, border, frame, people, logos, photo, cast shadow, alcohol, tobacco, drugs",
+  "ziel": "packages/games/marketplace/src/ui/familien",
+  "groesse": [
+    128,
+    128
+  ],
+  "freistellen": true,
+  "grund": "gemessen",
+  "saum": "rand",
+  "fuzz": 16,
+  "trimmen": true,
+  "qualitaet": 82,
+  "motive": [
+    {
+      "id": "dachs",
+      "prompt": "friendly badger head and shoulders, facing the viewer, as a heraldic family emblem",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "fuchs",
+      "prompt": "friendly red fox head and shoulders, facing the viewer, as a heraldic family emblem",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "igel",
+      "prompt": "friendly hedgehog head and shoulders, facing the viewer, as a heraldic family emblem",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "gans",
+      "prompt": "friendly white goose head and shoulders, facing the viewer, as a heraldic family emblem",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "biber",
+      "prompt": "friendly beaver head and shoulders, facing the viewer, as a heraldic family emblem",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "eule",
+      "prompt": "friendly owl head and shoulders, facing the viewer, as a heraldic family emblem",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    }
+  ]
+}

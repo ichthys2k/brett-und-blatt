@@ -1,0 +1,21 @@
+{
+  "beschreibung": "Marktplatz (#306): Feldbild Dorfbrunnen (Feld 35), bisher ohne Bild. Lokal erzeugt mit FLUX.2 [klein] 4B (ComfyUI), drei Varianten, Auswahl Cornelius Lipponer; ganze Szene, nicht freigestellt.",
+  "ohne": "text, letters, numbers, watermark, border, frame, people, logos, photo, cast shadow, alcohol, tobacco, drugs, background green screen",
+  "ziel": "packages/games/marketplace/src/ui/fields",
+  "groesse": [
+    320,
+    320
+  ],
+  "qualitaet": 78,
+  "motive": [
+    {
+      "id": "special-well",
+      "prompt": "Painterly storybook oil painting in a warm medieval fairy-tale style, square composition showing a village well: a round stone fountain with a little wooden roof and a bucket in the centre of a cosy village square. Friendly anthropomorphic animal townsfolk such as badgers, foxes, hedgehogs and geese in simple medieval clothes, cobblestones, half-timbered houses, lush trees, warm golden afternoon light, rich detail, the building or main subject large and centred, painting fills the whole image edge to edge.",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    }
+  ]
+}

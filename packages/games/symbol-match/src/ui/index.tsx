@@ -4,6 +4,7 @@ import { type BoardProps, type GameUi, LearnPicker, MathText } from '@brett-und-
 import { LEARN_MIN, buildCards, symbolText, type SymbolSet } from '../deck';
 import { learnText, learningReport, type SymbolMatchMove, type SymbolMatchOptions, type SymbolMatchView } from '../rules';
 import './styles.css';
+import { symbolArt } from './symbolArt';
 import { mathToPlain } from '@brett-und-blatt/engine';
 
 interface Placed {
@@ -87,13 +88,19 @@ function SymbolCard({ card, options, learn, onPick, flash, className = '', label
           transform: `translate(-50%, -50%) rotate(${p.rot}deg)`,
         };
         const cls = `sm-symbol${math ? ' sm-math' : ''}${learn ? ' sm-learn' : ''}${hit}`;
+        const art = math ? undefined : symbolArt(text);
+        const content = art ? (
+          <img className={`sm-img${art.portrait ? ' sm-img-portrait' : ''}`} src={art.url} alt="" draggable={false} decoding="async" />
+        ) : (
+          <MathText text={text} />
+        );
         return onPick ? (
           <button key={p.symbol} type="button" className={cls} style={style} aria-label={mathToPlain(text)} onClick={() => onPick(p.symbol)}>
-            <MathText text={text} />
+            {content}
           </button>
         ) : (
           <span key={p.symbol} className={cls} style={style} aria-hidden="true">
-            <MathText text={text} />
+            {content}
           </span>
         );
       })}
