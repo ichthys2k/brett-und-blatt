@@ -85,7 +85,7 @@ function FloodScene({ view, events, big, record }: { view: TowerState; events: G
   const danger = height - water < 1.2;
   const remaining = Math.max(0, height - water);
   return (
-    <div className="tc-scene tc-flood" data-danger={danger || undefined} style={ART}>
+    <div className="tc-scene tc-flood" data-danger={danger || undefined}>
       <div className="tc-sky" />
       <div className="tc-island" style={{ bottom: `calc(${y(0)} - 1.2rem)` }} />
       <div className="tc-tower" style={{ bottom: y(0), height: `${(height / span) * 100}%` }}>
@@ -130,7 +130,7 @@ function ClimbScene({ view, seatNames, me, big }: { view: TowerState; seatNames:
   const pct = (h: number) => `${(h / climb.summit) * 92 + 2}%`;
   const ranked = rankClimbers(view);
   return (
-    <div className="tc-scene tc-climb" data-big={big || undefined} style={ART}>
+    <div className="tc-scene tc-climb" data-big={big || undefined}>
       <div className="tc-sky" />
       <div className="tc-wall">
         {camps.map((camp) => (
@@ -198,11 +198,13 @@ function Controls({ view, me, moves, onMove }: { view: TowerState; me: Climber; 
               <span className="tc-stage-stone" aria-hidden="true">
                 {STAGE_INFO[m.stage].icon}
               </span>
-              <span className="tc-stage-name">
-                Stufe {m.stage}: {STAGE_INFO[m.stage].name}
-              </span>
-              <span className="tc-stage-gain">
-                {reward(m.stage)} · {STAGE_INFO[m.stage].stone}
+              <span className="tc-stage-text">
+                <span className="tc-stage-name">
+                  Stufe {m.stage}: {STAGE_INFO[m.stage].name}
+                </span>
+                <span className="tc-stage-gain">
+                  {reward(m.stage)} · {STAGE_INFO[m.stage].stone}
+                </span>
               </span>
             </button>
           ))}
@@ -242,7 +244,7 @@ function HostPanel({ view, moves, onMove }: { view: TowerState; moves: TowerMove
       <button type="button" className="bub-game-button" disabled={!surge} onClick={() => surge && onMove(surge)}>
         🌊 Wasser anheben ({MAX_SURGES - flood.surges})
       </button>
-      <span className="tc-host-info">Tempo {Math.round((waterRate(flood) * 30) / FLOOR * 10) / 10} Stockwerke je Minute</span>
+      <span className="tc-host-info">Wasser steigt {((waterRate(flood) * 30) / FLOOR).toFixed(1).replace('.', ',')} Stockwerke je Minute</span>
     </div>
   );
 }
@@ -278,7 +280,7 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames, display, i
   const title = view.flood ? '🌊 Turmbau – Hochwasser' : '🧗 Turmbau – Wettklettern';
 
   return (
-    <div className="tc-root" data-mode={view.mode} data-wall={wallOnly || undefined}>
+    <div className="tc-root" data-mode={view.mode} data-wall={wallOnly || undefined} style={ART}>
       <div className="tc-bar">
         <span className="tc-title">{title}</span>
         {view.own && <span className="tc-stuff">📚 {view.own}</span>}
@@ -297,7 +299,9 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames, display, i
       {isHost && view.flood && !over && <HostPanel view={view} moves={legalMoves} onMove={onMove} />}
       {wall && (
         <RoundWall title={title} link={invite?.link} onClose={() => setWall(false)}>
-          <div className="tc-wallscene">{scene(true)}</div>
+          <div className="tc-wallscene" style={ART}>
+            {scene(true)}
+          </div>
         </RoundWall>
       )}
     </div>

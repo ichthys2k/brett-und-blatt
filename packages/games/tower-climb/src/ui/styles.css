@@ -65,6 +65,8 @@
 /* ------------------------------------------------------------ Szene */
 
 .tc-scene {
+  --tc-w: min(24cqw, 26cqh);
+  container-type: size;
   position: relative;
   flex: 1;
   min-height: 14rem;
@@ -90,7 +92,18 @@
 }
 
 [data-look='tavern'] .tc-sky {
-  background: var(--tc-kulisse) center 40% / cover no-repeat;
+  background: var(--tc-kulisse) center 30% / cover no-repeat;
+}
+
+/* Die gemalte Kulisse hat ihre eigene Insel weit hinten; der Turm steht vorn auf einem Sockel im Fluss. */
+[data-look='tavern'] .tc-island {
+  left: calc(50% - var(--tc-w) * 0.65);
+  right: calc(50% - var(--tc-w) * 0.65);
+  height: 40%;
+  transform: translateY(100%);
+  margin-bottom: 1.2rem;
+  border-radius: 0.4rem 0.4rem 0 0;
+  background: linear-gradient(90deg, #6b5a44, #8d7759 40%, #5c4c38);
 }
 
 .tc-island {
@@ -105,8 +118,8 @@
 
 .tc-tower {
   position: absolute;
-  left: 38%;
-  width: 24%;
+  left: calc(50% - var(--tc-w) / 2);
+  width: var(--tc-w);
   min-height: 2px;
   border: 2px solid #8a6a3e;
   border-bottom: 0;
@@ -133,8 +146,8 @@
 
 .tc-course {
   position: absolute;
-  left: 38%;
-  width: 24%;
+  left: calc(50% - var(--tc-w) / 2);
+  width: var(--tc-w);
   display: flex;
   flex-wrap: wrap;
   align-content: flex-end;
@@ -163,8 +176,8 @@
 
 .tc-top {
   position: absolute;
-  left: calc(38% - 1%);
-  width: 26%;
+  left: calc(50% - var(--tc-w) * 0.6);
+  width: calc(var(--tc-w) * 1.2);
   height: 0;
   transition: bottom 0.6s ease;
 }
@@ -178,12 +191,13 @@
   font-size: 1.4rem;
 }
 
+/* Das Bild hat breiten Rand: auf den Turmkopf zuschneiden (Ausschnitt 92 × 153 von 192 × 256). */
 [data-look='tavern'] .tc-top::after {
   content: '';
-  width: 3.2rem;
-  height: 4.2rem;
-  background: var(--tc-turm-spitze) center bottom / 170% no-repeat;
-  bottom: -0.6rem;
+  width: 100%;
+  aspect-ratio: 92 / 153;
+  background: var(--tc-turm-spitze) 60% 42% / 209% auto no-repeat;
+  bottom: -0.3rem;
 }
 
 .tc-record {
@@ -281,7 +295,7 @@
 
 .tc-flight {
   position: absolute;
-  left: 46%;
+  left: calc(50% - 1rem);
   width: 2rem;
   height: 1.2rem;
   border-radius: 3px;
@@ -525,18 +539,23 @@
   gap: 0.5rem;
 }
 
-.tc-stage {
-  display: grid;
-  grid-template-columns: 3rem 1fr;
-  grid-template-rows: auto auto;
+.tc-controls .tc-stage {
+  display: flex;
   align-items: center;
+  justify-content: flex-start;
+  gap: 0.7rem;
   min-height: 3.6rem;
   text-align: left;
-  column-gap: 0.6rem;
+}
+
+.tc-stage-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
 .tc-stage-stone {
-  grid-row: span 2;
+  flex: 0 0 auto;
   display: grid;
   place-items: center;
   width: 3rem;
