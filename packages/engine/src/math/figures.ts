@@ -434,6 +434,39 @@ const FIGURES: Record<string, FigureDef> = {
       return `Würfelgebäude, Bauplan von hinten nach vorn: ${lines.join(' / ')}`;
     },
   },
+  quaderbau: {
+    label: 'Quader aus Würfeln',
+    usage: 'quaderbau(länge; breite; höhe) – lückenloser Quader aus kleinen Würfeln: Länge 1 bis 4 (nach rechts), Breite 1 bis 4 (nach hinten), Höhe 1 bis 5',
+    min: 3,
+    max: 3,
+    check: ([l, b, h]) => {
+      intIn(l!, 1, 4, 'Länge');
+      intIn(b!, 1, 4, 'Breite');
+      intIn(h!, 1, 5, 'Höhe');
+    },
+    // Wie `wuerfelbau` mit überall gleicher Höhe.
+    draw: ([l, b, h]) => FIGURES.wuerfelbau!.draw([l!, ...Array<number>(l! * b!).fill(h!)]),
+    alt: ([l, b, h]) => `Quader aus Würfeln: ${l} Würfel lang, ${b} breit und ${h} hoch`,
+  },
+  zweigruppen: {
+    label: 'Zwei Gruppen von Punkten',
+    usage: 'zweigruppen(a; b) – links a ausgefüllte Punkte, rechts b Punkte in anderer Farbe (je 0 bis 10), zum Zusammenfügen und Dazukommen',
+    min: 2,
+    max: 2,
+    check: ([a, b]) => {
+      intIn(a!, 0, 10, 'Anzahl links');
+      intIn(b!, 0, 10, 'Anzahl rechts');
+    },
+    draw: ([a, b]) => {
+      const group = (x0: number, n: number, color: string) => {
+        let g = '';
+        for (let i = 0; i < n; i++) g += `<circle cx="${fmt(x0 + 10 + (i % 5) * 20)}" cy="${fmt(15 + Math.floor(i / 5) * 20)}" r="7.5" fill="${color}"/>`;
+        return g;
+      };
+      return { w: 230, h: 50, body: group(5, a!, ACCENT) + group(125, b!, '#1c7ed6') };
+    },
+    alt: ([a, b]) => `${a} orange Punkte links und ${b} blaue Punkte rechts`,
+  },
   bauplan: {
     label: 'Bauplan',
     usage: 'bauplan(spalten; h1; h2; …) – Bauplan als Raster mit Zahlen, zeilenweise von hinten nach vorn',

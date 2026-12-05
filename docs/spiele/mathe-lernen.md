@@ -150,6 +150,8 @@ Eine Aufgabenvorlage kann ein Bild mitbringen, das mit jeder Aufgabe neu gezeich
 | Bruchkreis, Bruchstreifen | `bruchkreis(z; n)`, `bruchstreifen(z; n)` | Bruchteile, Ergänzen zum Ganzen |
 | Stellenwerttafel | `stellenwerttafel(zahl)` | Stellenwerte bis zu den Millionen |
 | Würfelgebäude, Bauplan | `wuerfelbau(spalten; h1; h2; …)`, `bauplan(spalten; h1; h2; …)` | Würfel zählen, Bauplan und Ansicht |
+| Quader aus Würfeln | `quaderbau(länge; breite; höhe)` (wie `wuerfelbau` mit gleich hohen Säulen, Länge und Breite 1–4, Höhe 1–5) | Volumen als Würfelzählen |
+| Zwei Punktgruppen | `zweigruppen(a; b)` (je 0–10, links orange, rechts blau) | Zusammenfügen, Dazukommen, Bildgeschichten |
 | Koordinatensystem (#1341) | `koordinaten(xmin; xmax; ymin; ymax; x1; y1; …)` (bis 6 Punkte A, B, C …, auch negativ, halbe Schritte) | Punkte ablesen und eintragen, negative Zahlen |
 | Kästchenmuster mit Spiegelachse | `spiegeln(spalten; zeilen; achse; k1; k2; …)` (k zeilenweise ab 1; achse 0 ohne, 1 senkrecht, 2 waagerecht, 3 beide, 4 Symmetriepunkt) | Achsen- und Punktsymmetrie, Muster ergänzen |
 | Dreieck | `dreieck(a; b; c)` (Seiten), `dreieckwinkel(α; β; frage)` (Winkel; frage 1–3 setzt „?“ bei α, β oder γ, Vorgabe γ) | Dreiecksarten, Winkelsumme, Umfang |
