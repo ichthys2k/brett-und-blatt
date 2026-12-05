@@ -5,6 +5,8 @@ import { ChatText } from './ChatText';
 import { useGameMenu } from '../gameMenu';
 import { QuietMenu, QuietSettings } from './QuietMenu';
 import { useLatestBubble } from './useLatestBubble';
+import { FigureMotion } from './FigureMotion';
+import { hasMotion, motionFor } from './motion';
 
 type Chatter = NonNullable<BoardProps<unknown, unknown>['chatter']>;
 
@@ -116,7 +118,11 @@ export function QuietStage({
                 )}
                 <div className="bub-quiet-portrait">
                   {figure?.portrait ? (
-                    <img src={figure.portrait} alt="" draggable={false} />
+                    <>
+                      <img src={figure.portrait} alt="" draggable={false} />
+                      {/* Bewegte Figur (#1395): Ruhe-Schleife, beim Sprechen oder bei einer Marotte der passende Clip. */}
+                      {!s.out && hasMotion(figure.figure) && <FigureMotion figure={figure.figure} motion={motionFor(figure.figure, said)} />}
+                    </>
                   ) : table.people?.[s.seat]?.portrait ? (
                     <img src={table.people[s.seat]!.portrait} alt="" draggable={false} />
                   ) : (
