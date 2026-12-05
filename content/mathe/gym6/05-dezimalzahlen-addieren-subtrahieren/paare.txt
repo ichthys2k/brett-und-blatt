@@ -18,4 +18,4 @@ bub:mathe:gym6-05:p-laengen-addieren	Brett & Blatt::Mathe::Dezimalzahlen addiere
 bub:mathe:gym6-05:p-massen-subtrahieren	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	2,5 kg − 650 g	1,85 kg	fach::mathe klasse::6 niveau::e
 bub:mathe:gym6-05:p-ergaenzen-eins	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	0,75 + 0,25	1	fach::mathe klasse::6 niveau::e
 bub:mathe:gym6-05:p-ueberschlag-summe	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	Überschlag: 9,89 € + 5,14 €	15 €	fach::mathe klasse::6 niveau::e
-bub:mathe:gym6-05:p-genauigkeit-cm	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	3,42 m + 1,5 m (gerundet)	4,9 m	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-05:p-genauigkeit-cm	Brett & Blatt::Mathe::Dezimalzahlen addieren und subtrahieren	3,42 m (auf cm) + 1,5 m (auf dm), sinnvoll gerundet	4,9 m	fach::mathe klasse::6 niveau::e

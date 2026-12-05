@@ -17,5 +17,5 @@ bub:mathe:gym6-06:p-ganz-durch-stammbruch	Brett & Blatt::Mathe::Brüche multipli
 bub:mathe:gym6-06:p-gemischt-mal	Brett & Blatt::Mathe::Brüche multiplizieren und dividieren	\(2\frac{1}{2} \cdot 4\)	10	fach::mathe klasse::6 niveau::e
 bub:mathe:gym6-06:p-anteil-vom-anteil	Brett & Blatt::Mathe::Brüche multiplizieren und dividieren	\(\frac{1}{2}\) von \(\frac{3}{4}\)	\(\frac{3}{8}\)	fach::mathe klasse::6 niveau::e
 bub:mathe:gym6-06:p-negativ-mal	Brett & Blatt::Mathe::Brüche multiplizieren und dividieren	\(−\frac{2}{3} \cdot \frac{3}{5}\)	\(−\frac{2}{5}\)	fach::mathe klasse::6 niveau::e
-bub:mathe:gym6-06:p-negativ-div	Brett & Blatt::Mathe::Brüche multiplizieren und dividieren	\(−\frac{3}{4} : (−\frac{3}{8})\)	2	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-06:p-negativ-div	Brett & Blatt::Mathe::Brüche multiplizieren und dividieren	\(−\frac{3}{4} : (−\frac{1}{4})\)	3	fach::mathe klasse::6 niveau::e
 bub:mathe:gym6-06:p-potenz	Brett & Blatt::Mathe::Brüche multiplizieren und dividieren	\((\frac{2}{5})^2\)	\(\frac{4}{25}\)	fach::mathe klasse::6 niveau::e
