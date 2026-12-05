@@ -80,10 +80,11 @@ describe('Format geld (#1387)', () => {
     expect(checkTypedAnswer('12.345,00', `12${NNBSP}345,00`, true)).toBe(true);
   });
 
-  it('„dezimal!“ verlangt jetzt ebenfalls Komma und die Stellen der Lösung', () => {
+  it('„dezimal!“ bleibt wie bisher: jede Dezimalschreibweise zählt, aber kein Bruch', () => {
     expect(checkTypedAnswer('0,5', '0,5', true)).toBe(true);
-    expect(checkTypedAnswer('0.5', '0,5', true)).toBe(false);
-    expect(checkTypedAnswer('0,50', '0,5', true)).toBe(false);
+    expect(checkTypedAnswer('0.5', '0,5', true)).toBe(true);
+    expect(checkTypedAnswer('0,50', '0,5', true)).toBe(true);
+    expect(checkTypedAnswer('1/2', '0,5', true)).toBe(false);
     expect(checkTypedAnswer('0.5', '0,5')).toBe(true);
   });
 

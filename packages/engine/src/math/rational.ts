@@ -327,10 +327,13 @@ export function checkTypedAnswer(input: string, correctText: string, strict = fa
     }
     if (form === 'ganz') return mine === 'ganz';
     if (form === 'dezimal') {
-      // Genau so geschrieben (#1387): mit Komma und so vielen Nachkommastellen wie die Lösung – bei „geld!“ zählt „40,30“, nicht „40,3“.
+      if (mine !== 'dezimal') return false;
+      // Geldbeträge (#1387): Endet die Lösung auf eine Null („40,30“, „5,00“), stammt sie aus „geld“ (dezimal schreibt keine
+      // Endnullen); dann zählt nur die Schreibweise mit Komma und gleich vielen Nachkommastellen. Sonst wie bisher jede Dezimalschreibweise.
       const wantDec = decimalPart(withoutCurrency(correct));
+      if (!wantDec || !/0\s*$/.test(withoutCurrency(correct).split(/[.,]/)[1] ?? '')) return true;
       const mineDec = decimalPart(withoutCurrency(input));
-      return mine === 'dezimal' && !!wantDec && !!mineDec && mineDec.comma && mineDec.digits === wantDec.digits;
+      return !!mineDec && mineDec.comma && mineDec.digits === wantDec.digits;
     }
     return mine === form;
   }
