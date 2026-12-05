@@ -4,6 +4,8 @@ description: Erzeugt gemalte Bilder für ein Grafik-Paket (#306) mit dem eingeba
 
 Für Google Antigravity (Gemini) und jeden Agenten mit eingebautem Bildwerkzeug. Wer einen API-Schlüssel hat, kann Schritt 2–3 stattdessen mit `node scripts/grafik/erzeugen.mjs <Manifest>` erledigen; alles andere bleibt gleich. Allgemeiner Issue-Ablauf (Reservieren, Zweig, PR): [`issue-bearbeiten.md`](issue-bearbeiten.md).
 
+**Lokal und kostenlos (Desktop):** ComfyUI mit FLUX.2 [klein] 4B, siehe [`docs/grafik/lokal-erzeugen.md`](../../docs/grafik/lokal-erzeugen.md).
+
 **Voraussetzungen:** ImageMagick (`magick` oder `convert`) und das private Repo der Originale neben dem Projekt: `gh repo clone ichthys2k/brett-und-blatt-grafik ../brett-und-blatt-grafik` (anderer Ort: `GRAFIK_ORIGINALE_DIR=…/originale`). Ohne es bricht die Übernahme ab.
 
 1. **Lesen:** das Issue, die Stilbibel [`docs/grafik/STILBIBEL.md`](../../docs/grafik/STILBIBEL.md) und das **Manifest** des Pakets unter `scripts/grafik/manifeste/` (maßgebliche Motivliste; Übersicht Paket → Manifest in `scripts/grafik/README.md`). Die im Manifest unter `referenzen` genannten **Referenzbilder ansehen**.
