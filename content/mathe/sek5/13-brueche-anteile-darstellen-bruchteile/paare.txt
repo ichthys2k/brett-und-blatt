@@ -15,9 +15,9 @@ bub:mathe:sek5-13:p-masse-dreiviertel	Brett & Blatt::Mathe::Brüche – Einstieg
 bub:mathe:sek5-13:p-laenge-halb	Brett & Blatt::Mathe::Brüche – Einstieg	\(\frac{1}{2}\) m	50 cm	fach::mathe klasse::5 niveau::g niveau::m
 bub:mathe:sek5-13:p-laenge-fuenftel	Brett & Blatt::Mathe::Brüche – Einstieg	\(\frac{1}{5}\) m	20 cm	fach::mathe klasse::5 niveau::g niveau::m
 bub:mathe:sek5-13:p-operator-euro	Brett & Blatt::Mathe::Brüche – Einstieg	\(\frac{3}{5}\) von 40 €	24 €	fach::mathe klasse::5 niveau::m
-bub:mathe:sek5-13:p-ganzes-euro	Brett & Blatt::Mathe::Brüche – Einstieg	\(\frac{2}{5}\) sind 12 € (Ganzes)	30 €	fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-13:p-ganzes-euro	Brett & Blatt::Mathe::Brüche – Einstieg	Ganzes, wenn \(\frac{2}{5}\) = 12 €	30 €	fach::mathe klasse::5 niveau::m
 bub:mathe:sek5-13:p-mehrere-ganze	Brett & Blatt::Mathe::Brüche – Einstieg	3 Pizzen für 4 Kinder	\(\frac{3}{4}\) Pizza je Kind	fach::mathe klasse::5 niveau::g niveau::m
 bub:mathe:sek5-13:p-gemischt-1	Brett & Blatt::Mathe::Brüche – Einstieg	\(2\frac{1}{5}\)	\(\frac{11}{5}\)	fach::mathe klasse::5 niveau::m
 bub:mathe:sek5-13:p-gemischt-2	Brett & Blatt::Mathe::Brüche – Einstieg	\(\frac{13}{4}\)	\(3\frac{1}{4}\)	fach::mathe klasse::5 niveau::m
-bub:mathe:sek5-13:p-stammbruch	Brett & Blatt::Mathe::Brüche – Einstieg	Stammbruch	\(\frac{1}{8}\)	fach::mathe klasse::5 niveau::g niveau::m
-bub:mathe:sek5-13:p-unecht	Brett & Blatt::Mathe::Brüche – Einstieg	unechter Bruch	\(\frac{9}{4}\)	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-13:p-stammbruch	Brett & Blatt::Mathe::Brüche – Einstieg	Stammbruch	Zähler ist 1	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-13:p-unecht	Brett & Blatt::Mathe::Brüche – Einstieg	unechter Bruch	Zähler ist größer oder gleich dem Nenner	fach::mathe klasse::5 niveau::g niveau::m
