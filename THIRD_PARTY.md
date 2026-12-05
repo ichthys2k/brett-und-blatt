@@ -258,6 +258,8 @@ Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis:
 
 Die 76 Tavernengäste (`apps/web/src/assets/avatare/avatar-*.webp`, ein Tier je bisherigem Emoji-Avatar): **KI-erzeugt** mit „gemini-3.1-flash-lite-image“ (Google) nach eigenen Bildbeschreibungen, November 2026 (#312). Auswahl durch Cornelius Lipponer; Manifest `avatare.json`. Die Figuren sind eigene Erfindungen (Tiere in einfacher Reisekleidung), keine echten Personen.
 
+Die bewegten Fassungen (`apps/web/src/assets/avatare/bewegt/avatar-*.webm|mp4`, bisher Fuchs und Hase, #1395): **KI-erzeugt** aus den Standbildern oben mit dem Modell „Wan 2.2 TI2V 5B“ (Wan-AI/Alibaba, Apache-2.0), Dezember 2026, lokal mit ComfyUI auf Cornelius' Rechner; nahtlose Schleife und Kodierung durch Claude (`scripts/grafik/schleife.mjs`). Nach der Apache-2.0-Lizenz dürfen die Ergebnisse für jeden Zweck genutzt werden. Sie stehen wie die Standbilder unter CC BY-SA 4.0 (Brett & Blatt).
+
 Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
 
 ## Gemalte Spielfiguren der Brettspiele (KI-erzeugt)

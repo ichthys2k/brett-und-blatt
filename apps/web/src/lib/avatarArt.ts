@@ -24,3 +24,17 @@ export function avatarLargeUrl(emoji: string): string | undefined {
   const id = avatarId(emoji);
   return (id && LARGE[`../assets/avatare/gross/avatar-${id}.webp`]) || avatarUrl(emoji);
 }
+
+// Bewegte Fassungen (#1395): kurze, nahtlose Schleifen (WebM/VP9, dazu MP4/H.264 für Safari) nur für die Bühne der
+// Porträtgalerie. Nur die Adressen stehen im Bundle; geladen wird erst, wenn Bewegung erlaubt ist.
+const CLIPS = import.meta.glob<string>('../assets/avatare/bewegt/avatar-*.{webm,mp4}', { eager: true, query: '?url', import: 'default' });
+
+/** Adressen der Schleife zu einem Avatar-Emoji (WebM zuerst), sonst leer. */
+export function avatarClipUrls(emoji: string): { src: string; type: string }[] {
+  const id = avatarId(emoji);
+  if (!id) return [];
+  return (['webm', 'mp4'] as const).flatMap((ext) => {
+    const src = CLIPS[`../assets/avatare/bewegt/avatar-${id}.${ext}`];
+    return src ? [{ src, type: `video/${ext}` }] : [];
+  });
+}
