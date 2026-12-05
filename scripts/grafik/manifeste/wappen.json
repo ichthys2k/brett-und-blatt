@@ -330,6 +330,11 @@
       "id": "monastery-garden",
       "titel": "Klostergarten",
       "prompt": "Emblem motif: a single young green seedling with two round leaves sprouting from a small mound of dark garden soil inside a square stone garden bed, a tiny golden sun above it."
+    },
+    {
+      "id": "tower-climb",
+      "titel": "Turmbau",
+      "prompt": "Emblem motif: a single sturdy golden-sandstone castle tower with battlements and a small red pennant on top, rising out of curling deep-blue waves at its foot."
     }
   ],
   "zuschnittRand": 0.06

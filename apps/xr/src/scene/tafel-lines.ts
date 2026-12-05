@@ -125,6 +125,19 @@ function rawTafelLines(game: GameMessage): string[] {
       const q = v.currentQuestion;
       return [`Frage ${v.currentRound} von ${v.totalRounds}${q ? ` · ${q.category}` : ''}`, q ? q.emojis : '', ...(q?.shuffledOptions.map((o, i) => `${String.fromCharCode(65 + i)}: ${o}`) ?? []), ...scoreLine(game, view)].filter(Boolean);
     }
+    case 'tower-climb': {
+      const v = view as {
+        flood: { stones: number; perFloor: number; water: number } | null;
+        climb: { summit: number } | null;
+        climbers: { seat: number; plays: boolean; height: number; camp: number; question: { prompt: string; choices: string[] } | null }[];
+      };
+      const mine = me === null ? undefined : v.climbers[me];
+      const head = v.flood
+        ? `Turm: ${Math.floor(v.flood.stones / v.flood.perFloor)} Stockwerke · Wasser ${(v.flood.water / 1000).toFixed(1).replace('.', ',')}`
+        : `Gipfel ${v.climb?.summit ?? ''}${mine ? ` · deine Höhe ${mine.height}, Lager ${mine.camp}` : ''}`;
+      const q = mine?.question;
+      return [head, q ? q.prompt : '', ...(q?.choices.map((o, i) => `${String.fromCharCode(65 + i)}: ${o}`) ?? [])].filter(Boolean);
+    }
     case 'treasure-ladder': {
       const v = view as {
         stage: number;
