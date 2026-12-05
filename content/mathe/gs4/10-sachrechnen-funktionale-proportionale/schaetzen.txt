@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"gs4-10-schaetzen","name":"Mathe Klasse 4 – Sachrechnen: funktionale und proportionale Zusammenhänge (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1254) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-10:s-schritte-km	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Wie viele Schritte braucht ein Kind für 1 Kilometer?	1400	Schritte	700	2500	Ein Kinderschritt ist etwa 70 cm lang. 1 000 m : 0,7 m sind rund 1 400 Schritte.		fach::mathe klasse::4
+bub:mathe:gs4-10:s-gummibaerchen	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Wie viele Gummibärchen sind in einer Tüte mit 200 g (ein Bärchen wiegt etwa 2 g)?	100	Stück	50	200	200 g : 2 g = 100 Stück.		fach::mathe klasse::4
+bub:mathe:gs4-10:s-stadion	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Wie viele Menschen passen in ein großes Fußballstadion?	50000	Menschen	20000	90000	Große Stadien fassen etwa 40 000 bis 80 000 Menschen.		fach::mathe klasse::4
+bub:mathe:gs4-10:s-herz-tag	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Wie oft schlägt das Herz eines Kindes an einem ganzen Tag?	115000	Schläge	60000	200000	Etwa 80 Schläge in der Minute: 80 · 60 · 24 sind rund 115 000.		fach::mathe klasse::4
+bub:mathe:gs4-10:s-schlaf-jahr	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Wie viele Stunden schläft ein Kind in einem Jahr?	3650	Stunden	2500	4500	Etwa 10 Stunden in der Nacht mal 365 Tage.		fach::mathe klasse::4
+bub:mathe:gs4-10:s-10000-schritte	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Wie viele Kilometer sind 10 000 Schritte ungefähr?	7	km	4	10	10 000 · 0,7 m = 7 000 m = 7 km.		fach::mathe klasse::4

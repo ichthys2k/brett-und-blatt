@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs4-13-paare","name":"Mathe Klasse 4 – Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1257) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-13:p-norden	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	Gegenüber von Norden	Süden	fach::mathe klasse::4
+bub:mathe:gs4-13:p-osten	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	Gegenüber von Osten	Westen	fach::mathe klasse::4
+bub:mathe:gs4-13:p-nordosten	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	Zwischen Norden und Osten	Nordosten	fach::mathe klasse::4
+bub:mathe:gs4-13:p-c4	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	Planquadrat C4	3. Spalte, 4. Zeile	fach::mathe klasse::4
+bub:mathe:gs4-13:p-b2	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	Planquadrat B2	2. Spalte, 2. Zeile	fach::mathe klasse::4
+bub:mathe:gs4-13:p-d1	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	Planquadrat D1	4. Spalte, 1. Zeile	fach::mathe klasse::4
+bub:mathe:gs4-13:p-pfeil-rechts	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	Pfeil →	ein Schritt nach rechts	fach::mathe klasse::4
+bub:mathe:gs4-13:p-pfeil-hoch	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	Pfeil ↑	ein Schritt nach oben	fach::mathe klasse::4
+bub:mathe:gs4-13:p-quadrat	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	Spiegelachsen eines Quadrats	4	fach::mathe klasse::4
+bub:mathe:gs4-13:p-rechteck	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	Spiegelachsen eines Rechtecks (kein Quadrat)	2	fach::mathe klasse::4
+bub:mathe:gs4-13:p-dreieck	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	Spiegelachsen eines gleichseitigen Dreiecks	3	fach::mathe klasse::4
+bub:mathe:gs4-13:p-buchstabe-h	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	Buchstabe H	2 Spiegelachsen	fach::mathe klasse::4
+bub:mathe:gs4-13:p-buchstabe-t	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	Buchstabe T	1 Spiegelachse	fach::mathe klasse::4
+bub:mathe:gs4-13:p-band	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	Muster in einer Richtung	Bandornament	fach::mathe klasse::4
+bub:mathe:gs4-13:p-flaeche	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	Muster in zwei Richtungen	Flächenornament	fach::mathe klasse::4
+bub:mathe:gs4-13:p-parkett	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	Plättchen ohne Lücken	Parkett	fach::mathe klasse::4

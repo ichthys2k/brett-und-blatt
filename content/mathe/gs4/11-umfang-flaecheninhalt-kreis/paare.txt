@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs4-11-paare","name":"Mathe Klasse 4 – Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1255) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-11:p-umfang-quadrat-6	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Umfang eines Quadrats mit Seitenlänge 6 cm	24 cm	fach::mathe klasse::4
+bub:mathe:gs4-11:p-umfang-8-5	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Umfang eines Rechtecks, 8 cm lang und 5 cm breit	26 cm	fach::mathe klasse::4
+bub:mathe:gs4-11:p-flaeche-8-5	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Rechteck mit 8 mal 5 Kästchen: Anzahl der Kästchen	40 Kästchen	fach::mathe klasse::4
+bub:mathe:gs4-11:p-flaeche-6-6	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Quadrat mit 6 mal 6 Kästchen: Anzahl der Kästchen	36 Kästchen	fach::mathe klasse::4
+bub:mathe:gs4-11:p-radius-9	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Kreis mit Radius 9 cm: Durchmesser	18 cm	fach::mathe klasse::4
+bub:mathe:gs4-11:p-radius-15	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Kreis mit Radius 15 cm: Durchmesser	30 cm	fach::mathe klasse::4
+bub:mathe:gs4-11:p-durchmesser-14	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Kreis mit Durchmesser 14 cm: Radius	7 cm	fach::mathe klasse::4
+bub:mathe:gs4-11:p-durchmesser-50	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Kreis mit Durchmesser 50 cm: Radius	25 cm	fach::mathe klasse::4
+bub:mathe:gs4-11:p-doppelt-umfang	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Rechteck doppelt so lang und breit: Umfang	doppelt so groß	fach::mathe klasse::4
+bub:mathe:gs4-11:p-doppelt-flaeche	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Rechteck doppelt so lang und breit: Flächeninhalt	viermal so groß	fach::mathe klasse::4
+bub:mathe:gs4-11:p-zaun-garten	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Zaun um einen Garten mit 12 m Länge und 8 m Breite	40 m	fach::mathe klasse::4
+bub:mathe:gs4-11:p-l-form-p	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	L-Form aus 5 mal 2 und 3 mal 2 Kästchen	16 Kästchen	fach::mathe klasse::4
+bub:mathe:gs4-11:p-quadrat-seite-p	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Quadrat mit Umfang 36 cm: Seitenlänge	9 cm	fach::mathe klasse::4
+bub:mathe:gs4-11:p-kreis-quadrat-p	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Kreis mit Radius 5 cm passt genau in ein Quadrat: Seitenlänge des Quadrats	10 cm	fach::mathe klasse::4
+bub:mathe:gs4-11:p-umfang-16	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Rechtecke mit Umfang 16 cm: größte Fläche	4 cm mal 4 cm	fach::mathe klasse::4

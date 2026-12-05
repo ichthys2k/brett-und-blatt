@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs4-14-paare","name":"Mathe Klasse 4 – Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1258) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-14:p-skala-5	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	8 Kästchen, 1 Kästchen = 5	40	fach::mathe klasse::4
+bub:mathe:gs4-14:p-skala-20	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	6 Kästchen, 1 Kästchen = 20	120	fach::mathe klasse::4
+bub:mathe:gs4-14:p-skala-100	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	9 Kästchen, 1 Kästchen = 100	900	fach::mathe klasse::4
+bub:mathe:gs4-14:p-haende-4	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	Händedrücke bei 4 Kindern	6	fach::mathe klasse::4
+bub:mathe:gs4-14:p-haende-6	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	Händedrücke bei 6 Kindern	15	fach::mathe klasse::4
+bub:mathe:gs4-14:p-podest-5	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	Siegerpodeste bei 5 Kindern	60	fach::mathe klasse::4
+bub:mathe:gs4-14:p-kombi-3-5	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	3 Hosen und 6 Shirts: Outfits	18	fach::mathe klasse::4
+bub:mathe:gs4-14:p-kombi-4-6	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	4 Sorten und 6 Soßen: Kombinationen	24	fach::mathe klasse::4
+bub:mathe:gs4-14:p-summe-7	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	häufigste Augensumme bei zwei Würfeln	7	fach::mathe klasse::4
+bub:mathe:gs4-14:p-summe-2	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	Möglichkeiten für Augensumme 2	1	fach::mathe klasse::4
+bub:mathe:gs4-14:p-wuerfel-7	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	Mit einem Würfel eine 7 würfeln	unmöglich	fach::mathe klasse::4
+bub:mathe:gs4-14:p-beutel-rot	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	Aus einem Beutel mit nur roten Kugeln Rot ziehen	sicher	fach::mathe klasse::4
+bub:mathe:gs4-14:p-muenze	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	Beim Münzwurf Kopf werfen	möglich	fach::mathe klasse::4
+bub:mathe:gs4-14:p-zeile	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	waagerechte Reihe der Tabelle	Zeile	fach::mathe klasse::4
+bub:mathe:gs4-14:p-spalte	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	senkrechte Reihe der Tabelle	Spalte	fach::mathe klasse::4
+bub:mathe:gs4-14:p-fuenfer	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	Fünferbündel in der Strichliste	5 Striche	fach::mathe klasse::4

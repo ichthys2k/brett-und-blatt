@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs4-09-begriffe","name":"Mathe Klasse 4 – Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1253) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-09:b-sekunde	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Sekunde	Sehr kleine Zeiteinheit; 60 davon ergeben eine Minute.	Minute<br>sechzig<br>Stoppuhr<br>kurz<br>s	Abkürzung s; eine Stoppuhr misst damit		s	fach::mathe klasse::4
+bub:mathe:gs4-09:b-minute	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Minute	Zeiteinheit, die aus 60 Sekunden besteht und 60 davon ergeben eine Stunde.	Sekunde<br>Stunde<br>sechzig<br>Uhr<br>min	Abkürzung min		min	fach::mathe klasse::4
+bub:mathe:gs4-09:b-stunde	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Stunde	Zeiteinheit mit 60 Minuten; 24 davon bilden einen Tag.	Minute<br>Tag<br>sechzig<br>Uhr<br>h	Abkürzung h		h	fach::mathe klasse::4
+bub:mathe:gs4-09:b-tag	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Tag	Zeitspanne von 24 Stunden, von Mitternacht bis Mitternacht.	Stunde<br>Nacht<br>Woche<br>vierundzwanzig<br>Datum	Sieben davon ergeben eine Woche		d	fach::mathe klasse::4
+bub:mathe:gs4-09:b-woche	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Woche	Zeitspanne von sieben Tagen, von Montag bis Sonntag.	Tag<br>sieben<br>Montag<br>Sonntag<br>Kalender	Vier davon sind 28 Tage			fach::mathe klasse::4
+bub:mathe:gs4-09:b-monat	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Monat	Teil des Jahres mit 28 bis 31 Tagen; zwölf davon bilden ein Jahr.	Jahr<br>Tag<br>Kalender<br>Januar<br>zwölf	Er hat 30 oder 31 Tage, nur der Februar weniger			fach::mathe klasse::4
+bub:mathe:gs4-09:b-jahr	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Jahr	Zeitspanne von zwölf Monaten oder 365 Tagen.	Monat<br>Tag<br>Kalender<br>365<br>Schaltjahr	Hundert davon ergeben ein Jahrhundert			fach::mathe klasse::4
+bub:mathe:gs4-09:b-schaltjahr	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Schaltjahr	Jahr mit 366 Tagen, in dem der Februar 29 Tage hat.	366<br>Februar<br>vier<br>Kalender<br>Jahr	Es kommt alle vier Jahre vor		Schaltjahre	fach::mathe klasse::4
+bub:mathe:gs4-09:b-jahrhundert	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Jahrhundert	Zeitspanne von hundert Jahren.	Jahr<br>hundert<br>Zeitstrahl<br>Epoche<br>Zeit	Das Jahr 2026 liegt im 21. davon			fach::mathe klasse::4
+bub:mathe:gs4-09:b-zeitpunkt	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Zeitpunkt	Genauer Moment, zum Beispiel eine Uhrzeit oder ein Datum.	Uhrzeit<br>Moment<br>Dauer<br>Zeitspanne<br>wann	Beantwortet die Frage „Wann?“			fach::mathe klasse::4
+bub:mathe:gs4-09:b-zeitspanne	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Zeitspanne	Länge der Zeit zwischen zwei Zeitpunkten, also wie lange etwas dauert.	Dauer<br>Zeitpunkt<br>zwischen<br>Anfang<br>Ende	Beantwortet die Frage „Wie lange?“			fach::mathe klasse::4
+bub:mathe:gs4-09:b-fahrplan	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Fahrplan	Tabelle mit den Abfahrts- und Ankunftszeiten von Bussen oder Zügen.	Tabelle<br>Bus<br>Zug<br>Haltestelle<br>Abfahrt	Daraus liest du die Fahrzeit ab			fach::mathe klasse::4
+bub:mathe:gs4-09:b-tabelle	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Tabelle	Übersicht mit Zeilen und Spalten, in der Angaben geordnet stehen.	Zeile<br>Spalte<br>Raster<br>Fahrplan<br>Kästchen	Auch ein Fahrplan ist meistens so aufgebaut			fach::mathe klasse::4
+bub:mathe:gs4-09:b-zeile	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Zeile	Waagerechte Reihe in einer Tabelle.	Spalte<br>waagerecht<br>Tabelle<br>Reihe<br>quer	Im Fahrplan gehört sie meist zu einer Haltestelle			fach::mathe klasse::4
+bub:mathe:gs4-09:b-spalte	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Spalte	Senkrechte Reihe in einer Tabelle.	Zeile<br>senkrecht<br>Tabelle<br>Reihe<br>hoch	Im Fahrplan gehört sie oft zu einer Fahrt			fach::mathe klasse::4

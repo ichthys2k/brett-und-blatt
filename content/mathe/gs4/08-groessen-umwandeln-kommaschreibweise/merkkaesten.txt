@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs4-08-merkkaesten","name":"Mathe Klasse 4 – Größen umwandeln, Kommaschreibweise, Brüche bei Größen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1252) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-08:mk-umrechnungszahlen	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	1 km = {{c1::1000}} m, 1 kg = {{c2::1000}} g, 1 l = {{c3::1000}} ml und 1 t = {{c4::1000}} kg. Beim Umwandeln in die kleinere Einheit rechnest du mal 1000.	Die Umrechnungszahl 1000	3 km = 3000 m; 4 l = 4000 ml			fach::mathe klasse::4
+bub:mathe:gs4-08:mk-komma-drei-stellen	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Hinter dem Komma stehen bei km, kg und l bis zu {{c1::drei}} Stellen für die kleinere Einheit. Fehlt eine Stelle, schreibst du eine {{c2::Null}} dazu.	Komma und Einheit	2,35 kg = 2 kg 350 g = 2350 g			fach::mathe klasse::4
+bub:mathe:gs4-08:mk-nullen-zaehlen	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Eine Null hinter dem Komma {{c1::zählt mit}}: 1,05 km sind {{c2::1050}} m, nicht 1500 m.	Die Null hinter dem Komma	1,05 km: 1 km und 50 m, also 1050 m			fach::mathe klasse::4
+bub:mathe:gs4-08:mk-brueche	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Bei 1 kg, 1 l oder 1 km sind \(\frac{1}{2}\) = {{c1::500}}, \(\frac{1}{4}\) = {{c2::250}} und \(\frac{3}{4}\) = {{c3::750}} der kleineren Einheit.	Brüche bei Größen	3/4 km = 750 m			fach::mathe klasse::4
+bub:mathe:gs4-08:mk-vergleichen	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Zum Vergleichen und Rechnen schreibst du alle Größen in {{c1::derselben Einheit}} auf. Verschiedene Einheiten darfst du nicht einfach {{c2::zusammenzählen}}.	Größen vergleichen und rechnen	0,5 kg = 500 g, also mehr als 300 g			fach::mathe klasse::4

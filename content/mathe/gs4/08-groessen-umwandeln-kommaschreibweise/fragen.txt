@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quizfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Richtig	Falsch 1	Falsch 2	Falsch 3	Erklärung	Quelle	Bild	Stufe	Schwierigkeit	Kategorie	Tags
+#guid column:1
+#deck column:2
+#tags column:14
+#bub paket:{"id":"gs4-08-fragen","name":"Mathe Klasse 4 – Größen umwandeln, Kommaschreibweise, Brüche bei Größen (Quizfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1252) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-08:f-km-in-m	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Wie viele Meter sind 1 km?	1000 m	100 m	10 m	10 000 m	1 km hat 1000 m.			1		Größen umwandeln	fach::mathe klasse::4
+bub:mathe:gs4-08:f-t-in-kg	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Wie viele Kilogramm sind 3 t?	3000 kg	300 kg	30 kg	3 kg	1 Tonne hat 1000 kg, also 3 t = 3000 kg.			1		Größen umwandeln	fach::mathe klasse::4
+bub:mathe:gs4-08:f-l-komma	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Wie viele Milliliter sind 2,5 l?	2500 ml	250 ml	2005 ml	25 ml	2,5 l sind 2 l und 500 ml, zusammen 2500 ml.			2		Größen umwandeln	fach::mathe klasse::4
+bub:mathe:gs4-08:f-kg-komma	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Was bedeutet 2,35 kg?	2 kg 350 g	2 kg 35 g	23 kg 50 g	235 g	Hinter dem Komma stehen drei Stellen für Gramm: 2,350 kg.			2		Größen umwandeln	fach::mathe klasse::4
+bub:mathe:gs4-08:f-km-null	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Wie viele Meter sind 1,05 km?	1050 m	1500 m	1005 m	105 m	Hinter dem Komma steht erst die 0 für die Hunderter, dann 5 Zehner: 1 km und 50 m.			3		Größen umwandeln	fach::mathe klasse::4
+bub:mathe:gs4-08:f-3km50	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Wie schreibst du 3 km 50 m nur in Metern?	3050 m	3500 m	350 m	30 050 m	3 km sind 3000 m, dazu kommen 50 m.			2		Größen umwandeln	fach::mathe klasse::4
+bub:mathe:gs4-08:f-dreiviertel-kg	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Wie viele Gramm sind \(\frac{3}{4}\) kg?	750 g	75 g	250 g	340 g	Ein Viertel sind 250 g, drei Viertel also 750 g.			2		Größen umwandeln	fach::mathe klasse::4
+bub:mathe:gs4-08:f-halber-liter	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Wie viele Milliliter sind \(\frac{1}{2}\) l?	500 ml	50 ml	200 ml	5000 ml	Die Hälfte von 1000 ml sind 500 ml.			1		Größen umwandeln	fach::mathe klasse::4
+bub:mathe:gs4-08:f-eineinviertel	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Wie viele Milliliter sind \(1\frac{1}{4}\) l?	1250 ml	125 ml	250 ml	1140 ml	1 l sind 1000 ml, ein Viertel sind 250 ml.			3		Größen umwandeln	fach::mathe klasse::4
+bub:mathe:gs4-08:f-g-zu-kg	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Wie schreibst du 750 g in Kilogramm?	0,75 kg	7,5 kg	0,075 kg	75 kg	750 g sind 0,750 kg, also 0,75 kg.			4		Größen umwandeln	fach::mathe klasse::4
+bub:mathe:gs4-08:f-vergleich	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Was ist mehr: 0,5 kg oder 300 g?	0,5 kg	300 g	Beides ist gleich viel.	Das kann man nicht vergleichen.	0,5 kg sind 500 g und das ist mehr als 300 g.			3		Größen umwandeln	fach::mathe klasse::4
+bub:mathe:gs4-08:f-ordnen	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Wie sind die Längen von klein nach groß geordnet: 1,2 km; 900 m; 1 km 50 m?	900 m; 1 km 50 m; 1,2 km	1,2 km; 1 km 50 m; 900 m	900 m; 1,2 km; 1 km 50 m	1 km 50 m; 900 m; 1,2 km	In Metern: 900 m, 1050 m und 1200 m.			4		Größen umwandeln	fach::mathe klasse::4
+bub:mathe:gs4-08:f-summe	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Wie viele Meter sind 1,5 km + 300 m?	1800 m	301,5 m	1305 m	450 m	1,5 km sind 1500 m, dazu 300 m ergibt 1800 m.			4		Größen umwandeln	fach::mathe klasse::4
+bub:mathe:gs4-08:f-butter	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Wie schwer ist ein Stück Butter aus dem Supermarkt ungefähr?	250 g	250 kg	2,5 kg	25 t	Eine Butterpackung wiegt 250 g.			2		Größen umwandeln	fach::mathe klasse::4
+bub:mathe:gs4-08:f-zentner	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Ein Zentner sind in Deutschland 50 kg. Wie viele Zentner sind 200 kg?	4 Zentner	40 Zentner	2 Zentner	250 Zentner	200 : 50 = 4.			5		Größen umwandeln	fach::mathe klasse::4
+bub:mathe:gs4-08:f-elle	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Wie lang war früher ungefähr eine Elle?	etwa 50 bis 70 cm	etwa 5 m	etwa 5 cm	etwa 30 m	Eine Elle ist etwa so lang wie ein Unterarm, je nach Ort meist 50 bis 70 cm (in Württemberg gut 61 cm).			5		Größen umwandeln	fach::mathe klasse::4

@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs4-13-begriffe","name":"Mathe Klasse 4 – Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1257) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-13:b-planquadrat	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	Planquadrat	Ein Feld auf einer Karte, das mit Buchstabe und Zahl benannt ist.	Karte<br>Buchstabe<br>Zahl<br>Feld	C4 ist ein Beispiel			fach::mathe klasse::4
+bub:mathe:gs4-13:b-himmelsrichtung	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	Himmelsrichtung	Eine der Richtungen Norden, Osten, Süden und Westen.	Norden<br>Kompass<br>Osten<br>Karte	Merkspruch: Nie Ohne Seife Waschen			fach::mathe klasse::4
+bub:mathe:gs4-13:b-stadtplan	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	Stadtplan	Eine Karte, auf der Straßen und Gebäude einer Stadt eingezeichnet sind.	Karte<br>Straße<br>Stadt<br>Weg	damit findest du den Weg zur Schule			fach::mathe klasse::4
+bub:mathe:gs4-13:b-liniennetz	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	Liniennetz	Alle Buslinien oder Bahnlinien einer Stadt mit ihren Haltestellen auf einem Plan.	Bus<br>Bahn<br>Haltestelle<br>Linie	der Plan an der Haltestelle			fach::mathe klasse::4
+bub:mathe:gs4-13:b-spalte	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	Spalte	Eine senkrechte Reihe von Feldern in einer Tabelle oder auf einem Plan.	senkrecht<br>Zeile<br>Feld<br>Reihe	wird von links gezählt			fach::mathe klasse::4
+bub:mathe:gs4-13:b-zeile	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	Zeile	Eine waagerechte Reihe von Feldern in einer Tabelle oder auf einem Plan.	waagerecht<br>Spalte<br>Feld<br>Reihe	wird von oben gezählt			fach::mathe klasse::4
+bub:mathe:gs4-13:b-spiegelachse	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	Spiegelachse	Die Linie, an der eine Figur gefaltet wird, sodass beide Hälften genau aufeinanderliegen.	Linie<br>falten<br>spiegeln<br>Hälfte	ein Quadrat hat vier davon		Symmetrieachse	fach::mathe klasse::4
+bub:mathe:gs4-13:b-symmetrisch	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	symmetrisch	Eine Figur ist symmetrisch, wenn sie an einer Linie so gefaltet werden kann, dass beide Hälften genau passen.	Achse<br>Spiegel<br>falten<br>Hälfte	der Buchstabe H ist es		achsensymmetrisch	fach::mathe klasse::4
+bub:mathe:gs4-13:b-spiegelbild	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	Spiegelbild	Das Bild einer Figur auf der anderen Seite der Spiegelachse, mit gleichem Abstand zur Achse.	Achse<br>spiegeln<br>Abstand<br>Seite	links und rechts sind vertauscht			fach::mathe klasse::4
+bub:mathe:gs4-13:b-pfeilprogramm	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	Pfeilprogramm	Eine Folge von Pfeilen, die Schritt für Schritt einen Weg beschreibt.	Pfeil<br>Weg<br>Befehl<br>Schritt	→ → ↑ geht zweimal nach rechts und einmal hoch		Pfeilcode	fach::mathe klasse::4
+bub:mathe:gs4-13:b-ornament	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	Ornament	Ein Muster aus Formen, die sich regelmäßig wiederholen.	Muster<br>Form<br>Verzierung<br>wiederholen	ein Band an einer Mauer			fach::mathe klasse::4
+bub:mathe:gs4-13:b-parkett	Brett & Blatt::Mathe::Orientierung im Raum: Pläne, Karten, Wege, Symmetrie und Muster	Parkett	Eine Fläche, die ohne Lücken und ohne Überlappung mit gleichen Plättchen belegt ist.	Fliese<br>Boden<br>Lücke<br>Plättchen	wie ein Fliesenboden		Parkettierung	fach::mathe klasse::4

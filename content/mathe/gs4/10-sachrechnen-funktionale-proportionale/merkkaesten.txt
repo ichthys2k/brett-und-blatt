@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs4-10-merkkaesten","name":"Mathe Klasse 4 – Sachrechnen: funktionale und proportionale Zusammenhänge (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1254) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-10:mk-proportional	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Bei einer {{c1::proportionalen}} Zuordnung gehört zum Doppelten der einen Größe auch das {{c2::Doppelte}} der anderen. Von Zeile zu Zeile nimmst du beide Größen mit derselben Zahl {{c3::mal}} oder teilst beide durch dieselbe Zahl. Einfach dieselbe Zahl dazuzählen ist falsch.	Proportionale Zuordnung	3 kg kosten 6 €, 6 kg kosten 12 €, 9 kg kosten 18 €			fach::mathe klasse::4
+bub:mathe:gs4-10:mk-einheit	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Beim Schluss über die {{c1::Einheit}} rechnest du erst auf {{c2::1}} zurück (durch {{c3::Teilen}}) und dann auf die gesuchte Menge (durch {{c4::Malnehmen}}).	Schluss über die Einheit	4 kg kosten 12 € → 1 kg kostet 3 € → 7 kg kosten 21 €			fach::mathe klasse::4
+bub:mathe:gs4-10:mk-massstab	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Beim Maßstab 1 : 100 sind 1 cm im Plan {{c1::100 cm}} in Wirklichkeit, das ist {{c2::1 m}}. Vom Plan zur Wirklichkeit rechnest du {{c3::mal}}, von der Wirklichkeit zum Plan {{c4::geteilt}}.	Maßstab	Plan: 6 cm → Wirklichkeit: 6 m			fach::mathe klasse::4
+bub:mathe:gs4-10:mk-mehrschritt	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Bei Sachaufgaben mit mehreren Schritten schreibst du zuerst die {{c1::Frage}} auf, dann einen {{c2::Lösungsplan}} mit den Zwischenschritten. Am Ende prüfst du, ob dein Ergebnis zur {{c3::Frage}} passt.	Sachaufgaben in Schritten	Preis der Karten ausrechnen, dann vom bezahlten Geld abziehen			fach::mathe klasse::4
+bub:mathe:gs4-10:mk-ueberschlag	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Beim {{c1::Überschlag}} rundest du die Zahlen erst und rechnest dann mit den gerundeten Zahlen. Das Ergebnis ist nur {{c2::ungefähr}} richtig, zeigt aber schnell, ob ein genaues Ergebnis {{c3::passen}} kann.	Überschlag oder genau	4 Tickets zu 29 € → 4 · 30 € = 120 €			fach::mathe klasse::4
+bub:mathe:gs4-10:mk-fermi	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Bei einer {{c1::Fermi-Aufgabe}} schätzt du Zahlen, die du nicht kennst, und rechnest Schritt für Schritt. Das Ergebnis ist nur eine {{c2::grobe}} Antwort.	Fermi-Aufgabe	Wie viele Schritte sind es bis zum Bahnhof? Schrittlänge schätzen, Weg schätzen, teilen			fach::mathe klasse::4
