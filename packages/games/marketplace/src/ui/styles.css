@@ -460,3 +460,18 @@
     transition: none;
   }
 }
+
+/* Wappentiere der Familien (#306): auf dem Karren, in der Rangliste und als Platzzeichen. */
+.mkt-family-img {
+  display: inline-block;
+  width: 1.25em;
+  height: 1.25em;
+  object-fit: contain;
+  vertical-align: -0.25em;
+  pointer-events: none;
+}
+
+.mkt-cart .mkt-family-img {
+  width: 82%;
+  height: 82%;
+}
