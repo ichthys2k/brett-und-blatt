@@ -539,6 +539,15 @@
     "textInput": false,
     "unreachable": 0
   },
+  "tower-climb": {
+    "focusLost": 0,
+    "grade": "direct",
+    "left": 0,
+    "note": "",
+    "presses": 0,
+    "textInput": false,
+    "unreachable": 0
+  },
   "treasure-ladder": {
     "focusLost": 1,
     "grade": "direct",
