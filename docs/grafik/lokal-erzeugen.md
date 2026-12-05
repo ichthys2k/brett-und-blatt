@@ -102,3 +102,9 @@ node scripts/grafik/schleife.mjs --quelle /tmp/bewegt/fuchs --ziel /tmp/bewegt/o
 - Das Video verändert das Gesicht leicht (kräftigere Farben, beim Fuchs breiteres Lächeln). Die App blendet es deshalb weich über das Standbild ein.
 - Größen bei 384 px und 2,5 s: WebM 11–18 KB, MP4 13–23 KB, animiertes WebP 12–154 KB (stark schwankend, darum nicht verwendet).
 - Originale (Einzelbilder in 640 px) gehören wie Bilder nur ins private Repo `brett-und-blatt-grafik`.
+
+### Gefühle und aneinanderreihbare Clips (Probe 5.12.2026)
+
+- Für Clips, die sich in beliebiger Reihenfolge aneinanderreihen sollen (Ruhe → Freude → Ruhe → Sprechen …), `schleife.mjs --modus pendel` nehmen: Der Clip läuft vorwärts und zurück, beginnt und endet also im ersten Bild. Das erste Bild ist bei jedem Lauf dasselbe Standbild nach VAE (Abweichung zwischen Läufen etwa 0,1 %), die Übergänge springen daher nicht.
+- Je Gefühl genügen 49 Bilder (2 s, etwa 55 s Rechenzeit), gependelt 4 s, WebM 25–68 KB.
+- Bewährte Prompt-Teile: Freude „bursts into a happy, hearty laugh, eyes squeezing shut with joy“; Traurig „eyes looking down, ears drooping, mouth turning down into a gentle frown“; Staunen „suddenly gasps in astonishment: its eyes open very wide and its mouth drops open into a big round O“; Sprechen „its mouth clearly opening and closing again and again while speaking“. Sprechen bleibt zurückhaltend; Lippensynchronisation zu Ton kann das Modell nicht. Manche Zufallszahlen übertreiben (aufgerissenes Maul), darum je Gefühl 2–3 probieren.
