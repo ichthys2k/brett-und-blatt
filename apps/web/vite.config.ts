@@ -11,11 +11,10 @@ import { snes } from './snes.ts';
 
 /** Kennung dieses Builds (Commit-Kurzform aus der CI, sonst „dev“) und Zeitpunkt – für die Versionsanzeige (#175). */
 const buildId = (process.env.GITHUB_SHA ?? 'dev').slice(0, 7);
-const buildDate = new Date().toISOString().slice(0, 10);
 const buildTime = Date.now();
 
 export default defineConfig({
-  define: { __BUILD_ID__: JSON.stringify(buildId), __BUILD_DATE__: JSON.stringify(buildDate), __BUILD_TIME__: buildTime },
+  define: { __BUILD_ID__: JSON.stringify(buildId), __BUILD_TIME__: buildTime },
   // Unter einer Unteradresse (z. B. GitHub Pages) mit BASE_PATH=/brett-und-blatt/ bauen.
   base: process.env.BASE_PATH ?? '/',
   plugins: [
