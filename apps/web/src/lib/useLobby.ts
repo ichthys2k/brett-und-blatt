@@ -25,7 +25,8 @@ export function useLobby(room: RoomMessage, state: RoomState, connection: RoomCo
     (typeof lobby.options?.cardCatalogChecksum === 'string' && lobby.options.cardCatalogChecksum) ||
     parseCatalogOption(lobby.options?.customCardCatalog)?.checksum;
   // Neue Mitglieder kündigen sich mit ihrem Tier an – nicht beim Öffnen der Lobby und
-  // nicht beim Wiederverbinden, denn dabei bleibt die Mitglieds-ID gleich.
+  // nicht beim Wiederverbinden, denn dabei bleibt die Mitglieds-ID gleich. Ist ein Tisch-Bildschirm
+  // verbunden, übernimmt er die Ansage (Party-Lobby, #1399), damit sie nicht doppelt klingt.
   const announced = useRef<Set<string> | null>(null);
   useEffect(() => {
     if (!announced.current) {
@@ -35,11 +36,13 @@ export function useLobby(room: RoomMessage, state: RoomState, connection: RoomCo
     for (const member of room.members) {
       if (announced.current.has(member.id)) continue;
       announced.current.add(member.id);
-      announceAvatar(member.avatar);
+      if (!room.displays) announceAvatar(member.avatar);
     }
-  }, [room.members]);
+  }, [room.members, room.displays]);
   const link = `${window.location.origin}${window.location.pathname}${paths.room(room.code)}`;
   const displayLink = `${window.location.origin}${window.location.pathname}${paths.display(room.code)}`;
+  /** Beamer-Fenster der Raumleitung (#1399): dasselbe Gerät, darum mit Leitungsrechten in der Party-Lobby. */
+  const partyLink = `${displayLink}?leitung=1`;
   const memberName = (id: string | null) => room.members.find((m) => m.id === id);
   const send = connection.send.bind(connection);
   const mySeat = lobby.seats.findIndex((seat) => seat.kind === 'human' && seat.memberId === state.you);
@@ -76,6 +79,7 @@ export function useLobby(room: RoomMessage, state: RoomState, connection: RoomCo
     checksum,
     link,
     displayLink,
+    partyLink,
     memberName,
     send,
     mySeat,
