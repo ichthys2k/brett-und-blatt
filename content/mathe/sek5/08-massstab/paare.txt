@@ -18,4 +18,4 @@ bub:mathe:sek5-08:p-1-1	Brett & Blatt::Mathe::Maßstab	1 : 1	Originalgröße	fac
 bub:mathe:sek5-08:p-10-1	Brett & Blatt::Mathe::Maßstab	10 : 1	10-fache Vergrößerung	fach::mathe klasse::5 niveau::m
 bub:mathe:sek5-08:p-20-1	Brett & Blatt::Mathe::Maßstab	20 : 1	1 mm wird 2 cm lang	fach::mathe klasse::5 niveau::m
 bub:mathe:sek5-08:p-plan-50	Brett & Blatt::Mathe::Maßstab	2 cm im Plan 1 : 50	1 m in Wirklichkeit	fach::mathe klasse::5 niveau::g niveau::m
-bub:mathe:sek5-08:p-karte-25000	Brett & Blatt::Mathe::Maßstab	4 cm auf Karte 1 : 25 000	1 km in Wirklichkeit	fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-08:p-karte-25000	Brett & Blatt::Mathe::Maßstab	6 cm auf Karte 1 : 25 000	1,5 km in Wirklichkeit	fach::mathe klasse::5 niveau::m
