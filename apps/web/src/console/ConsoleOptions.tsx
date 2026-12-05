@@ -26,7 +26,7 @@ import { useEffect, useState } from 'react';
 import { ConsolePieceSets } from './ConsolePieceSets';
 import { ConsolePush } from './ConsolePush';
 import { t } from '../i18n';
-import { APP_DATE, APP_VERSION, checkForUpdate, resetApp } from '../lib/appUpdate';
+import { APP_STAMP, APP_VERSION, applyUpdateNow, checkForUpdate, resetApp } from '../lib/appUpdate';
 import { setBoardHidden, useBoardHidden } from '../lib/boardPrefs';
 import { hapticsSupported, setHaptics, useHaptics } from '../lib/haptics';
 import { saveInputSettings, useInputSettings } from '../lib/inputSettings';
@@ -305,14 +305,22 @@ function AppCategory() {
     setState('checking');
     const found = await checkForUpdate();
     setState(found ? 'found' : 'upToDate');
+    if (found) applyUpdateNow();
   };
-  const status = state === 'upToDate' ? t('update.upToDate') : state === 'found' ? t('update.found') : undefined;
+  const status = state === 'upToDate' ? t('update.upToDate') : state === 'found' ? t('update.found') : t('update.auto');
   return (
     <>
       <KnsSection title={t('update.title')}>
-        <KnsInfoRow label={t('console.options.version')} value={`${APP_VERSION}${APP_DATE ? ` · ${APP_DATE}` : ''}`} />
-        <KnsActionRow label={t('update.check')} hint={status} action={state === 'checking' ? t('update.checking') : t('update.check')} disabled={state === 'checking'} onAction={() => void check()} />
-        <KnsActionRow label={t('update.reset')} hint={t('update.resetHint')} action={t('console.options.reset.action')} variant="danger" onAction={() => setConfirmReset(true)} />
+        <KnsInfoRow label={t('console.options.version')} value={`${APP_VERSION}${APP_STAMP ? ` · ${APP_STAMP}` : ''}`} />
+        {/* Ein Knopf (#1383): erst prüfen; nur wenn nichts Neues kommt, bietet er das Neuladen mit leerem Zwischenspeicher an. */}
+        <KnsActionRow
+          label={t('update.row')}
+          hint={status}
+          action={state === 'checking' ? t('update.checking') : state === 'upToDate' ? t('console.options.reset.action') : t('update.check')}
+          variant={state === 'upToDate' ? 'danger' : 'secondary'}
+          disabled={state === 'checking' || state === 'found'}
+          onAction={() => (state === 'upToDate' ? setConfirmReset(true) : void check())}
+        />
       </KnsSection>
       <KnsSection>
         <KnsLinkRow label={t('legal.imprint')} href={paths.imprint} />

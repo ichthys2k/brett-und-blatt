@@ -19,5 +19,5 @@ bub:mathe:gym5-05:p-pfz-84	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Prim
 bub:mathe:gym5-05:p-t-18	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	T(18)	{1, 2, 3, 6, 9, 18}	fach::mathe klasse::5 niveau::e
 bub:mathe:gym5-05:p-t-28	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	T(28)	{1, 2, 4, 7, 14, 28}	fach::mathe klasse::5 niveau::e
 bub:mathe:gym5-05:p-primzahlen-30	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Primzahlen zwischen 20 und 30	23 und 29	fach::mathe klasse::5 niveau::e
-bub:mathe:gym5-05:p-teilerfremd	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	teilerfremdes Paar	8 und 15	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-05:p-teilerfremd	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	teilerfremd, obwohl keine Primzahlen	8 und 15	fach::mathe klasse::5 niveau::e
 bub:mathe:gym5-05:p-quersumme-4716	Brett & Blatt::Mathe::Teilbarkeit und Primzahlen	Quersumme von 4 716	18	fach::mathe klasse::5 niveau::e

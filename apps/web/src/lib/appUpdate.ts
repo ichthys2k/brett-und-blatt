@@ -1,21 +1,31 @@
 import { useSyncExternalStore } from 'react';
 import { registerSW } from 'virtual:pwa-register';
-import { isNewerBuild, parseBuildInfo } from './buildVersion';
-import { isTableRoute } from './tableRoute';
+import { formatBuildTime, isNewerBuild, parseBuildInfo } from './buildVersion';
+import { isTableRoute, isTextEntry } from './tableRoute';
 
 /*
  * Aktualisierung der installierten Web-App (#175). Der Service Worker speichert die App für die Nutzung ohne
  * Internet – dadurch läuft sie sonst auf dem alten Stand weiter, bis jemand sie schließt. Darum:
  *  - regelmäßig und beim Zurückkehren in die App nach einer neuen Version fragen,
- *  - eine bereitstehende Version außerhalb einer Partie sofort anwenden, in einer Partie erst auf Knopfdruck
- *    (Hinweisleiste) oder sobald die Person den Tisch verlässt.
+ *  - eine bereitstehende Version außerhalb einer Partie still anwenden, in einer Partie oder nach einer angefangenen
+ *    Texteingabe auf der Seite (Lernstoff, KI-Entwurf, Formulare; #1383) erst auf Knopfdruck (Hinweisleiste) oder
+ *    beim nächsten Seitenwechsel.
  */
 export const APP_VERSION = typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : 'dev';
 export const APP_TIME = typeof __BUILD_TIME__ === 'number' ? __BUILD_TIME__ : 0;
-export const APP_DATE = typeof __BUILD_DATE__ === 'string' ? __BUILD_DATE__ : '';
+/** Veröffentlichungszeitpunkt in deutscher Zeit, z. B. „05.12.2026, 10:39 Uhr“ (leer in der Entwicklung). */
+export const APP_STAMP = formatBuildTime(APP_TIME);
 
 /** So oft fragt eine offene App nach einer neuen Version. */
-export const UPDATE_CHECK_MS = 30 * 60 * 1000;
+export const UPDATE_CHECK_MS = 15 * 60 * 1000;
+
+/** Hat die Person auf dieser Seite etwas getippt? Dann würde ein stilles Neuladen die Eingabe verlieren (#1383). */
+let typedOnPage = false;
+
+/** Darf eine bereitstehende Version jetzt ohne Rückfrage geladen werden? */
+function quietReloadAllowed(): boolean {
+  return !typedOnPage && !isTableRoute(window.location.hash);
+}
 
 let ready = false;
 let registration: ServiceWorkerRegistration | undefined;
@@ -55,26 +65,48 @@ async function newerBuildAvailable(): Promise<boolean> {
   }
 }
 
-let verifying = false;
+let verifying: Promise<void> | undefined;
 
-/** Prüft eine bereitstehende Version und meldet sie erst, wenn sie wirklich jünger ist. */
-async function announceWaiting(): Promise<void> {
-  if (verifying || ready) return;
-  verifying = true;
-  try {
-    if (!(await newerBuildAvailable())) return;
-    set(true);
-    // Nicht in einer Partie: dann sofort aktualisieren.
-    if (!isTableRoute(window.location.hash)) applyUpdateNow();
-  } finally {
-    verifying = false;
-  }
+/** Prüft eine bereitstehende Version und meldet sie erst, wenn sie wirklich jünger ist. Gleichzeitige Aufrufe warten auf dieselbe Prüfung. */
+function announceWaiting(): Promise<void> {
+  if (ready) return Promise.resolve();
+  verifying ??= (async () => {
+    try {
+      if (!(await newerBuildAvailable())) return;
+      set(true);
+      // Keine Partie, nichts getippt: dann still aktualisieren, sonst bleibt die Hinweisleiste.
+      if (quietReloadAllowed()) applyUpdateNow();
+    } finally {
+      verifying = undefined;
+    }
+  })();
+  return verifying;
+}
+
+/** Wartet, bis ein gerade geladener Worker fertig installiert ist (höchstens `limitMs`). */
+function installed(reg: ServiceWorkerRegistration, limitMs = 30_000): Promise<void> {
+  const worker = reg.installing;
+  if (!worker) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => {
+      worker.removeEventListener('statechange', onChange);
+      window.clearTimeout(timer);
+      resolve();
+    };
+    const onChange = () => {
+      if (worker.state !== 'installing') done();
+    };
+    const timer = window.setTimeout(done, limitMs);
+    worker.addEventListener('statechange', onChange);
+  });
 }
 
 /** Fragt jetzt nach einer neuen Version. `true`, wenn eine bereitsteht. */
 export async function checkForUpdate(): Promise<boolean> {
   try {
     await registration?.update();
+    // Sonst hieße es „neueste Version“, während die neue noch geladen wird.
+    if (registration) await installed(registration);
     // Ein Worker, der früher als nicht jünger galt, wird erneut geprüft (der Zwischenspeicher kann inzwischen nachgezogen haben).
     if (!ready && registration?.waiting) await announceWaiting();
   } catch {
@@ -123,8 +155,17 @@ export function startAppUpdates(): void {
     if (!document.hidden) void checkForUpdate();
   });
   window.addEventListener('online', () => void checkForUpdate());
-  // Verlässt jemand den Tisch, wird eine wartende Version angewendet.
+  // Getippte Eingaben merken; Schalter und Regler zählen nicht.
+  document.addEventListener(
+    'input',
+    (event) => {
+      if (isTextEntry(event.target as HTMLInputElement | null)) typedOnPage = true;
+    },
+    true,
+  );
+  // Seitenwechsel: Die Eingaben der alten Seite sind weg oder gespeichert; eine wartende Version wird angewendet.
   window.addEventListener('hashchange', () => {
-    if (ready && !isTableRoute(window.location.hash)) applyUpdateNow();
+    typedOnPage = false;
+    if (ready && quietReloadAllowed()) applyUpdateNow();
   });
 }

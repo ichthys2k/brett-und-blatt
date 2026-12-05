@@ -16,8 +16,8 @@ bub:mathe:gym5-11:p-ha-zu-m2	Brett & Blatt::Mathe::Flächeninhalt und Umfang	1 h
 bub:mathe:gym5-11:p-km2-zu-m2	Brett & Blatt::Mathe::Flächeninhalt und Umfang	1 km²	1 000 000 m²	fach::mathe klasse::5 niveau::e
 bub:mathe:gym5-11:p-dezimal-dm2	Brett & Blatt::Mathe::Flächeninhalt und Umfang	3,5 dm²	350 cm²	fach::mathe klasse::5 niveau::e
 bub:mathe:gym5-11:p-ar-zu-ha	Brett & Blatt::Mathe::Flächeninhalt und Umfang	450 a	4,5 ha	fach::mathe klasse::5 niveau::e
-bub:mathe:gym5-11:p-doppelt-flaeche	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Seitenlänge verdoppelt (Fläche)	vervierfacht sich	fach::mathe klasse::5 niveau::e
-bub:mathe:gym5-11:p-dreifach-flaeche	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Seitenlänge verdreifacht (Fläche)	verneunfacht sich	fach::mathe klasse::5 niveau::e
-bub:mathe:gym5-11:p-doppelt-umfang	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Seitenlänge verdoppelt (Umfang)	verdoppelt sich	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-11:p-doppelt-flaeche	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Alle Seiten verdoppelt (Fläche)	vervierfacht sich	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-11:p-dreifach-flaeche	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Alle Seiten verdreifacht (Fläche)	verneunfacht sich	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-11:p-doppelt-umfang	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Alle Seiten verdoppelt (Umfang)	verdoppelt sich	fach::mathe klasse::5 niveau::e
 bub:mathe:gym5-11:p-seite-aus-flaeche	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Rechteck: A = 48 cm², a = 8 cm	b = 6 cm	fach::mathe klasse::5 niveau::e
 bub:mathe:gym5-11:p-seite-aus-umfang	Brett & Blatt::Mathe::Flächeninhalt und Umfang	Quadrat: u = 36 cm	a = 9 cm	fach::mathe klasse::5 niveau::e

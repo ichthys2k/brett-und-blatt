@@ -9,7 +9,7 @@
 #bub paket:{"id":"gym5-14-paare","name":"Mathe Klasse 5 – Rechnen mit ganzen Zahlen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1311) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
 bub:mathe:gym5-14:p-sub-doppelt-minus	Brett & Blatt::Mathe::Rechnen mit ganzen Zahlen	(−17) − (−25)	8	fach::mathe klasse::5 niveau::e
 bub:mathe:gym5-14:p-prod-drei-minus	Brett & Blatt::Mathe::Rechnen mit ganzen Zahlen	(−6) · (−4) · (−2)	−48	fach::mathe klasse::5 niveau::e
-bub:mathe:gym5-14:p-div-72	Brett & Blatt::Mathe::Rechnen mit ganzen Zahlen	(−72) : 9	−8	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-14:p-div-72	Brett & Blatt::Mathe::Rechnen mit ganzen Zahlen	(−63) : 9	−7	fach::mathe klasse::5 niveau::e
 bub:mathe:gym5-14:p-minusklammer-40	Brett & Blatt::Mathe::Rechnen mit ganzen Zahlen	40 − (12 − 7)	35	fach::mathe klasse::5 niveau::e
 bub:mathe:gym5-14:p-minus-3-quadrat	Brett & Blatt::Mathe::Rechnen mit ganzen Zahlen	−3²	−9	fach::mathe klasse::5 niveau::e
 bub:mathe:gym5-14:p-klammer-4-quadrat	Brett & Blatt::Mathe::Rechnen mit ganzen Zahlen	(−4)²	16	fach::mathe klasse::5 niveau::e
