@@ -31,6 +31,7 @@ import {
 import { useState } from "react";
 import { paths } from "../lib/router";
 import { ConsoleFrame } from "./ConsoleFrame";
+import { consoleArt } from './consoleArt';
 
 /*
  * Schauseite der Konsolen-Bausteine (#636, U1): jeder Baustein in seinen Zuständen, nur mit Beispielwerten und
@@ -304,7 +305,7 @@ function Tiles() {
           <li>
             <KnsTile
               href={paths.gallery}
-              art="🌐"
+              art={consoleArt('galerie-welt', '🌐')}
               title="Online"
               meta="Mit anderen spielen"
               variant="link"
@@ -313,7 +314,7 @@ function Tiles() {
           <li>
             <KnsTile
               href={paths.gallery}
-              art="📚"
+              art={consoleArt('galerie-buecher', '📚')}
               title="Lernen"
               meta="Karteikasten und Lernpakete für die Schule"
               variant="link"
@@ -322,7 +323,7 @@ function Tiles() {
           <li>
             <KnsTile
               href={paths.gallery}
-              art="🎲"
+              art={consoleArt('helfer-wuerfel', '🎲')}
               title="Helfer"
               meta="Würfel, Uhr und Punkte"
               variant="link"

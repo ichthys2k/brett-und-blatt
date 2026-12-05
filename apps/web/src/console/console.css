@@ -3877,3 +3877,12 @@
   flex-wrap: wrap;
   gap: var(--kns-gap);
 }
+
+/* Gemalte Kachelbilder (#306, consoleArt.tsx): so groß wie das Emoji, das sie ersetzen (Schriftgröße der Bildfläche),
+   sonst laufen sie auf schmalen Kacheln in Titel und Beschreibung. */
+:root[data-shell='console'] .kns-tile-art img.kns-art-painted {
+  height: 1em;
+  max-height: 1em;
+  width: auto;
+  object-fit: contain;
+}

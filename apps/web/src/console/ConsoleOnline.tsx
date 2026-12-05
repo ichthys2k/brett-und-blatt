@@ -12,6 +12,7 @@ import { paths } from '../lib/router';
 import { useOnlineHome } from '../lib/useOnlineHome';
 import { ConsoleFrame } from './ConsoleFrame';
 import { openRoomHref } from './openRooms';
+import { consoleArt } from './consoleArt';
 
 type Panel = null | 'new' | 'code';
 
@@ -75,13 +76,13 @@ export function ConsoleOnline() {
 
         <ul className="kns-online-actions">
           <li>
-            <KnsTile onActivate={() => setPanel('new')} art="✨" title={t('console.online.create')} meta={t('console.online.createHint')} variant="link" data-kns-id="online:new" data-kns-autofocus="" aria-haspopup="dialog" />
+            <KnsTile onActivate={() => setPanel('new')} art={consoleArt('online-neu', '✨')} title={t('console.online.create')} meta={t('console.online.createHint')} variant="link" data-kns-id="online:new" data-kns-autofocus="" aria-haspopup="dialog" />
           </li>
           <li>
-            <KnsTile onActivate={() => setPanel('code')} art="🔑" title={t('online.join')} meta={t('console.online.joinHint')} variant="link" data-kns-id="online:code" aria-haspopup="dialog" />
+            <KnsTile onActivate={() => setPanel('code')} art={consoleArt('online-code', '🔑')} title={t('online.join')} meta={t('console.online.joinHint')} variant="link" data-kns-id="online:code" aria-haspopup="dialog" />
           </li>
           <li>
-            <KnsTile href={`${VR_APP}#taverne`} art="🏰" title={t('console.online.tavern')} meta={t('console.online.tavernHint')} variant="link" data-kns-id="online:taverne" />
+            <KnsTile href={`${VR_APP}#taverne`} art={consoleArt('online-taverne', '🏰')} title={t('console.online.tavern')} meta={t('console.online.tavernHint')} variant="link" data-kns-id="online:taverne" />
           </li>
         </ul>
 
