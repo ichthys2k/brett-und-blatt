@@ -69,3 +69,43 @@ Das destillierte Modell malt **alles, was im Prompt steht** – auch Verneinunge
 - ComfyUI aktualisieren: `cd ~/code/comfyui && git pull && .venv/bin/pip install -r requirements.txt`.
 - PyTorch ist aus `https://download.pytorch.org/whl/cu130` installiert (die RTX 5070 – Blackwell, `sm_120` – braucht mindestens CUDA 12.8).
 - Nur auf dem Desktop eingerichtet (braucht mindestens 8 GB VRAM); auf dem Laptop weiter Gemini oder Canva.
+
+## Bewegte Bilder (Wan 2.2 TI2V 5B)
+
+Seit 5.12.2026 (Refs #1395) macht ComfyUI aus einem Standbild eine kurze Videoschleife, zuerst für die Avatare Fuchs und Hase.
+
+| Was | Wo |
+| --- | --- |
+| Videomodell (Text und Bild zu Video, 5 Mrd. Parameter) | `~/code/comfyui/models/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors` (10,0 GB) |
+| Text-Encoder (umT5-XXL, fp8) | `~/code/comfyui/models/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors` (6,7 GB) |
+| VAE | `~/code/comfyui/models/vae/wan2.2_vae.safetensors` (1,4 GB) |
+| Workflow (API-Format) | [`docs/grafik/comfyui-wan22-ti2v-5b.json`](comfyui-wan22-ti2v-5b.json) |
+
+- **Lizenz:** Wan 2.2 TI2V 5B von Wan-AI (Alibaba), Modellseite `huggingface.co/Wan-AI/Wan2.2-TI2V-5B`, **Apache-2.0** (geprüft am 5.12.2026, ohne Anmeldung). Die Dateien stammen aus `huggingface.co/Comfy-Org/Wan-2.2` (`split_files/…`, ebenfalls Apache-2.0); Prüfsummen stimmen mit den Angaben dort überein. Nicht verwenden: LTX-Video bzw. LTX-2 (eigene Lizenz mit Umsatzgrenze).
+- **Laden:** Hugging Face liefert je Verbindung nur etwa 1,5 MB/s; mit acht parallelen Teil-Downloads (`curl -r`) dauerten die 18 GB rund 30 Minuten.
+- **Grafikspeicher und Dauer:** 73 Bilder (3 s bei 24 Bildern/s) in 640 × 640 mit 20 Schritten brauchen etwa **100 Sekunden** und bis zu **10,6 GB** Grafikspeicher (gemessen 5.12.2026). Das Modell teilt sich die Warteschlange mit FLUX; ComfyUI lädt das jeweils nötige Modell selbst nach.
+
+### Ablauf
+
+```bash
+node scripts/grafik/bewegen.mjs --bild ../brett-und-blatt-grafik/originale/apps/web/src/assets/avatare/avatar-fuchs.png \
+  --ziel /tmp/bewegt/fuchs --seed 2 --prompt "Oil painting portrait of a fox … The fox closes both eyes completely, then opens them again, a slow natural blink. … Static camera, locked-off shot, unchanged dark background, consistent painterly brushwork."
+node scripts/grafik/schleife.mjs --quelle /tmp/bewegt/fuchs --ziel /tmp/bewegt/out --name avatar-fuchs --groesse 384
+```
+
+`bewegen.mjs` lädt das Bild hoch, reiht den Workflow ein (laufende Aufträge anderer Sitzungen kommen zuerst dran) und speichert die Einzelbilder. `schleife.mjs` blendet die letzten 12 Bilder in die ersten über (Modus `blende`, alternativ `pendel` vorwärts und rückwärts) und kodiert WebM (VP9, `--crf 40`), MP4 (H.264) und animiertes WebP. Die WebM- und MP4-Dateien kommen nach `apps/web/src/assets/avatare/bewegt/avatar-<id>.webm|mp4`.
+
+### Erfahrungen
+
+- Ohne ausdrücklichen Wunsch bewegt sich fast nichts; **„closes both eyes completely, then opens them again“** löst Blinzeln aus. Gleiche Pose und gleichen Ausdruck positiv beschreiben, die Kamera als „static camera, locked-off shot“. Der negative Prompt in Knoten `6` hält Kamerafahrten und verformte Gesichter fern.
+- Je Zufallszahl fällt die Bewegung sehr verschieden aus (von fast still bis Augen bleiben zu); zwei bis drei Zufallszahlen probieren und die Augenpartie über die Bilder ansehen.
+- Das Video verändert das Gesicht leicht (kräftigere Farben, beim Fuchs breiteres Lächeln). Die App blendet es deshalb weich über das Standbild ein.
+- Größen bei 384 px und 2,5 s: WebM 11–18 KB, MP4 13–23 KB, animiertes WebP 12–154 KB (stark schwankend, darum nicht verwendet).
+- Originale (Einzelbilder in 640 px) gehören wie Bilder nur ins private Repo `brett-und-blatt-grafik`.
+
+### Gefühle und aneinanderreihbare Clips (Probe 5.12.2026)
+
+- Für Clips, die sich in beliebiger Reihenfolge aneinanderreihen sollen (Ruhe → Freude → Ruhe → Sprechen …), `schleife.mjs --modus pendel` nehmen: Der Clip läuft vorwärts und zurück, beginnt und endet also im ersten Bild. Das erste Bild ist bei jedem Lauf dasselbe Standbild nach VAE (Abweichung zwischen Läufen etwa 0,1 %), die Übergänge springen daher nicht.
+- Je Gefühl genügen 49 Bilder (2 s, etwa 55 s Rechenzeit), gependelt 4 s, WebM 25–68 KB.
+- Bewährte Prompt-Teile: Freude „bursts into a happy, hearty laugh, eyes squeezing shut with joy“; Traurig „eyes looking down, ears drooping, mouth turning down into a gentle frown“; Staunen „suddenly gasps in astonishment: its eyes open very wide and its mouth drops open into a big round O“; Sprechen „its mouth clearly opening and closing again and again while speaking“. Sprechen bleibt zurückhaltend; Lippensynchronisation zu Ton kann das Modell nicht. Manche Zufallszahlen übertreiben (aufgerissenes Maul), darum je Gefühl 2–3 probieren.
+- **In der App (Stand 5.12.2026):** die Ruhe-Schleifen von Fuchs und Hase im Modus `pendel` (6 s, zwei Lidschläge), WebM 27–34 KB, MP4 24–40 KB; `apps/web/test/avatarClips.test.ts` erlaubt bis 60 KB je Datei. Die Originale in 640 px liegen unter `originale/apps/web/src/assets/avatare/bewegt/` im privaten Grafik-Repo.

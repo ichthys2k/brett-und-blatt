@@ -361,6 +361,22 @@
 [data-look='tavern'] .bub-av-img + .bub-av-emoji {
   display: none;
 }
+/* Bewegte Schleife (#1395): liegt genau über dem Standbild und blendet erst ein, wenn sie läuft. */
+.bub-av-clip {
+  display: none;
+}
+[data-look='tavern'] .bub-av-clip {
+  display: block;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+[data-look='tavern'] .bub-av-clip[data-playing] {
+  opacity: 1;
+}
+[data-look='tavern'] .bub-av-clip ~ .bub-av-emoji {
+  display: none;
+}
 /* Porträt im Wappenschild (#491): im Taverne-Aussehen das Bild, sonst das Emoji. */
 [data-look='tavern'] .bub-crest-portrait {
   display: inline;
