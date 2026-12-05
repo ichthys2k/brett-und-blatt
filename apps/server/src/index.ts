@@ -3,6 +3,7 @@ import { CLIENT_PARAM, FRIEND_DATA_MAX, MessageBudget, PROTOCOL_VERSION, accessF
 import { exchangeCode } from './oidc';
 import Anthropic from '@anthropic-ai/sdk';
 import { AI_MAX_CARDS, AI_TOPIC_MAX, isAiMode, learnJob, sanitizeMix } from '@brett-und-blatt/engine';
+import { FEATURE_OFF_MESSAGE, classFeatureBlocked, featuresFromEnv, featuresMessage, type Feature } from '@brett-und-blatt/online';
 import { AI_PLATFORM_MODEL, aiCodeAllowed, aiCostMicros, allowedOrgsFromEnv, budgetFromEnv, checkAiQuota, classAiAllowance, orgAiAllowance, recordAiUse, rollAiQuota, teacherLimitFromEnv, usedBy, type AiCheck, type AiQuotaState, type AiWho } from '@brett-und-blatt/online';
 import {
   FLOW_TTL_MS,
@@ -333,7 +334,17 @@ interface Env {
   TAVERN_WITHOUT_TURN?: string;
   /** "eu" im echten Betrieb. Nur der lokale Testserver kennt keine Jurisdiktionen und setzt "none". */
   ROOM_JURISDICTION: string;
+  /**
+   * Freigabepflichtige Schulfunktionen (#1359): eingeschaltete Schalter aus `packages/online/src/features.ts`, durch Komma getrennt,
+   * oder `alle`. In `apps/server/wrangler.jsonc` steht für die Produktion bewusst nichts (alles aus); `dev` setzt `alle`.
+   */
+  FREIGABEN?: string;
 }
+
+/** Ist eine freigabepflichtige Schulfunktion eingeschaltet (#1359)? */
+const featureOn = (env: Pick<Env, 'FREIGABEN'>, feature: Feature): boolean => featuresFromEnv(env.FREIGABEN).has(feature);
+/** Antwort für eine ausgeschaltete Funktion: 403 mit deutschem Text und dem Namen des Schalters. */
+const featureOff = (feature: Feature, headers: Record<string, string>): Response => json({ error: FEATURE_OFF_MESSAGE, feature }, 403, headers);
 
 /** Was an jeder WebSocket-Verbindung hängt und auch das Schlafen des Raums übersteht. */
 interface Attachment {
@@ -427,6 +438,9 @@ async function aiRoutesFor(env: Env, token: string, schools: unknown, classes: u
   const teacherLimit = teacherLimitFromEnv(env.AI_TEACHER_MONTHLY);
   const allowed = allowedOrgsFromEnv(env.AI_ALLOWED_ORGS);
   const out: AiRoute[] = [];
+  // Schalter (#1359): ohne Freigabe gibt es den Weg gar nicht; `AI_ALLOWED_ORGS` grenzt danach weiter ein.
+  if (!featureOn(env, 'ki-lehrkraefte')) schools = [];
+  if (!featureOn(env, 'ki-schueler')) classes = [];
   for (const code of list(schools).filter((c) => aiCodeAllowed(allowed, c))) {
     const found = JSON.parse(await orgStub(env, code).aiAllowance(token)) as { member: string; school: string } | null;
     if (found) out.push({ type: 'school', code, name: found.school, who: { key: `t:${code}:${found.member}`, limit: teacherLimit, period: 'month' } });
@@ -473,7 +487,7 @@ async function handleAi(request: Request, env: Env, cors: Record<string, string>
   const level = typeof body.level === 'string' ? body.level.slice(0, 60) : '';
   const count = typeof body.count === 'number' && Number.isInteger(body.count) ? Math.max(1, Math.min(AI_MAX_CARDS, body.count)) : 15;
   // Fotos nur für Lehrkräfte (Entscheidung: Schüler zunächst nur mit Thema), nur JPEG aus `aiImage.ts`.
-  const image = route.type === 'school' && typeof body.image === 'string' && body.image.length <= AI_IMAGE_MAX_CHARS && /^[A-Za-z0-9+/]+=*$/.test(body.image) ? body.image : null;
+  const image = route.type === 'school' && featureOn(env, 'fotos') && typeof body.image === 'string' && body.image.length <= AI_IMAGE_MAX_CHARS && /^[A-Za-z0-9+/]+=*$/.test(body.image) ? body.image : null;
   if (!kind || (!topic.trim() && !image)) return json({ error: 'Lernart und Thema fehlen.' }, 400, noStore);
   const check = (await stub.begin(JSON.stringify({ who: route.who, budget }))) as AiCheck;
   if (check === 'budget') return json({ error: 'Das KI-Budget von Brett & Blatt ist für diesen Monat aufgebraucht. Mit einem eigenen Schlüssel geht es weiter.' }, 429, noStore);
@@ -700,6 +714,7 @@ async function handlePublicLibrary(request: Request, url: URL, env: Env, cors: R
     const id = file[1]!;
     if (request.method === 'GET') return (await library.isPublic(id)) ? send(id) : json({ error: 'missing' }, 404, noStore);
     if (request.method !== 'PUT') return json({ error: 'method' }, 405, cors);
+    if (!featureOn(env, 'bibliothek')) return featureOff('bibliothek', noStore);
     const token = /^Bearer (\S{8,128})$/.exec(request.headers.get('Authorization') ?? '')?.[1];
     if (!token) return json({ error: 'token' }, 401, noStore);
     const owner = await sha256Hex(token);
@@ -735,6 +750,8 @@ async function handlePublicLibrary(request: Request, url: URL, env: Env, cors: R
   }
   if (body.action !== 'submit') return json({ error: 'action' }, 400, noStore);
   { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
+  // Einreichen ist freigabepflichtig (#1359); Ansehen, Herunterladen, eigene Einreichungen sehen und zurückziehen bleiben.
+  if (!featureOn(env, 'bibliothek')) return featureOff('bibliothek', noStore);
   const school = parseOrgCode(typeof body.school === 'string' ? body.school : '');
   // Einreichen dürfen nur Lehrkräfte, Leitung oder Betreiber einer aktiven Schule (dieselben Rollen wie in der Schul-Bibliothek).
   const teacher = school ? (JSON.parse(await orgStub(env, school).aiAllowance(token)) as unknown) : null;
@@ -917,6 +934,12 @@ export default {
     if (wortspiel !== undefined && request.method === 'GET') {
       if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
       return json(wortspiel, 200, { ...cors, 'Cache-Control': 'public, max-age=300' });
+    }
+
+    // Freigabepflichtige Schulfunktionen (#1359): welche Schalter an sind; der Browser blendet den Rest aus.
+    if (url.pathname === '/freigaben' && request.method === 'GET') {
+      if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
+      return json(featuresMessage(featuresFromEnv(env.FREIGABEN)), 200, { ...cors, 'Cache-Control': 'no-store' });
     }
 
     // Plattform-KI für Lernkarten (#1055, #1057).
@@ -1246,6 +1269,8 @@ export default {
       // Ein Klassencode hat 16,7 Millionen Möglichkeiten; dennoch zählen Fehlversuche je Absender wie beim Spielercode.
       const limiter = attemptStub(env, request);
       { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
+      // Schulzuordnung ist freigabepflichtig (#1359).
+      if ((body.action === 'seekSchool' || body.action === 'schoolView') && !featureOn(env, 'schulzuordnung')) return featureOff('schulzuordnung', noStore);
       // Schule zuordnen (#741): Klasse prüft die Leitung, die Schule prüft die Lehrkraft und legt den Antrag an, die Klasse vermerkt ihn.
       if (body.action === 'seekSchool') {
         const orgCode = parseOrgCode(typeof body.org === 'string' ? body.org : '');
@@ -1324,6 +1349,8 @@ export default {
       }
       const limiter = attemptStub(env, request);
       { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
+      // Klassen bestätigen und die Klassenliste für Schulgeräte gibt es nur mit der Schulzuordnung (#1359); Lösen geht immer.
+      if ((body.action === 'acceptClass' || body.action === 'classList') && !featureOn(env, 'schulzuordnung')) return featureOff('schulzuordnung', noStore);
       const result = await orgStub(env, code).act(JSON.stringify(body));
       if (result.status === 404) await limiter.miss();
       const parsed = JSON.parse(result.body) as Record<string, unknown>;
@@ -2497,6 +2524,9 @@ export class ClassRoom extends DurableObject<Env> {
     const now = Date.now();
     const token = body.token;
     let outcome: { error: string } | { ok: true } = { ok: true };
+    // Freigabepflichtige Schulfunktionen (#1359): ausgeschaltet antwortet die Klasse mit 403 und dem Namen des Schalters.
+    const off = classFeatureBlocked(body, state, (f) => featureOn(this.env, f));
+    if (off) return reply(403, { error: FEATURE_OFF_MESSAGE, feature: off });
     // Mitleitungen aus der Schule (#743): wer die Rolle dort verloren hat, bekommt keine Ausweise mehr.
     const blocked = await this.blockedLeads(state);
     switch (body.action) {
