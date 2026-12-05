@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym7-07-merkkaesten","name":"Mathe Klasse 7 – Lineare Gleichungen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1332) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-07:mk-aequivalenz	Brett & Blatt::Mathe::Lineare Gleichungen	Eine {{c1::Äquivalenzumformung}} ändert die Lösung einer Gleichung nicht. Erlaubt ist, auf {{c2::beiden Seiten}} dieselbe Zahl zu addieren oder zu subtrahieren oder beide Seiten mit derselben Zahl {{c3::ungleich 0}} zu multiplizieren oder durch sie zu dividieren.	Äquivalenzumformungen	\(3x + 4 = 19\ \mid -4\) ergibt \(3x = 15\), danach \(\mid :3\) ergibt \(x = 5\).			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-07:mk-schritte	Brett & Blatt::Mathe::Lineare Gleichungen	Zum Lösen bringt man alle Glieder mit {{c1::x}} auf eine Seite und alle {{c2::Zahlen}} auf die andere. Beim Seitenwechsel wechselt das {{c3::Vorzeichen}}. Zum Schluss teilt man durch die Zahl vor x.	Gleichung Schritt für Schritt lösen	\(5x - 3 = 2x + 9\ \mid -2x\ \mid +3\) ergibt \(3x = 12\), also \(x = 4\).			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-07:mk-klammern	Brett & Blatt::Mathe::Lineare Gleichungen	Klammern löst man zuerst auf: Der Faktor vor der Klammer wird mit {{c1::jedem Glied}} in der Klammer multipliziert. Danach fasst man auf jeder Seite {{c2::gleichartige Glieder}} zusammen und löst wie gewohnt.	Gleichungen mit Klammern	\(3(x - 4) + 2 = 5x - 6\) wird zu \(3x - 10 = 5x - 6\), also \(x = -2\).			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-07:mk-loesungsmenge	Brett & Blatt::Mathe::Lineare Gleichungen	Eine lineare Gleichung kann {{c1::genau eine}}, {{c2::keine}} oder {{c3::unendlich viele}} Lösungen haben. Entsteht beim Umformen eine falsche Aussage (z. B. \(3 = 2\)), gibt es keine Lösung. Entsteht eine immer wahre Aussage (z. B. \(0 = 0\)), ist jede Zahl eine Lösung.	Lösungsmenge: eine, keine oder unendlich viele	\(2x + 3 = 2(x + 1)\) ergibt \(3 = 2\): \(L = \{\}\). \(2(x + 1) = 2x + 2\) ergibt \(0 = 0\): jede Zahl löst sie.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-07:mk-aufstellen	Brett & Blatt::Mathe::Lineare Gleichungen	Beim Aufstellen einer Gleichung legt man zuerst fest, was die {{c1::Variable}} bedeutet. Dann übersetzt man den Text in einen {{c2::Term}} je Seite und setzt beide mit {{c3::=}} gleich. Am Ende prüft man mit der {{c4::Probe}} am Text.	Gleichungen aufstellen und die Probe	Ben ist x Jahre alt, Anna ist 4 Jahre älter. Zusammen 30: \(x + (x + 4) = 30\), also \(x = 13\). Probe: \(13 + 17 = 30\).			fach::mathe klasse::7 niveau::e

@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym7-13-paare","name":"Mathe Klasse 7 – Daten auswerten und Zufallsexperimente (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1338) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-13:p-muenzen	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	Ergebnismenge bei zwei Münzwürfen	{KK; KZ; ZK; ZZ}	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-13:p-gerade	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	Würfel: Ereignis „Augenzahl gerade“	{2; 4; 6}	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-13:p-groesser4	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	Würfel: Ereignis „Augenzahl größer als 4“	{5; 6}	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-13:p-kleiner3	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	Würfel: Ereignis „Augenzahl kleiner als 3“	{1; 2}	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-13:p-prim	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	Würfel: Ereignis „Augenzahl ist eine Primzahl“	{2; 3; 5}	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-13:p-neun-zwanzig	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	9 Treffer bei 20 Versuchen	45 %	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-13:p-drei-zwoelf	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	3 Treffer bei 12 Versuchen	25 %	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-13:p-dreissig-vierzig	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	30 Treffer bei 40 Versuchen	75 %	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-13:p-sieben-fuenfzig	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	7 Treffer bei 50 Versuchen	14 %	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-13:p-menge	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	Menge aller möglichen Ergebnisse	Ergebnismenge	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-13:p-teilmenge	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	Teilmenge der Ergebnismenge	Ereignis	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-13:p-anzahl	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	Anzahl der Treffer	absolute Häufigkeit	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-13:p-quotient	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	Treffer geteilt durch Versuche	relative Häufigkeit	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-13:p-gedaechtnis	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	Nach 5-mal Rot sei Schwarz „fällig“	Spielerfehlschluss	fach::mathe klasse::7 niveau::e

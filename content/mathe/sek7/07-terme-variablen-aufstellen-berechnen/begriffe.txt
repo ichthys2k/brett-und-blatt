@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek7-07-begriffe","name":"Mathe Klasse 7 – Terme mit Variablen: aufstellen, berechnen, Zahlenfolgen (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1291) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-07:b-variable	Brett & Blatt::Mathe::Terme mit Variablen	Variable	Buchstabe in einem Term, der für eine beliebige Zahl steht.	Buchstabe<br>Zahl<br>x<br>Unbekannte	zum Beispiel x oder n; man kann verschiedene Zahlen einsetzen		Platzhalter	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-07:b-term	Brett & Blatt::Mathe::Terme mit Variablen	Term	Rechenausdruck aus Zahlen, Variablen und Rechenzeichen, der kein Gleichheitszeichen enthält.	Rechnung<br>Zahlen<br>Variable<br>Gleichung	3x + 2 ist ein Term, 3x + 2 = 8 ist eine Gleichung			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-07:b-termwert	Brett & Blatt::Mathe::Terme mit Variablen	Termwert	Zahl, die herauskommt, wenn man in einen Term Zahlen einsetzt und ausrechnet.	Ergebnis<br>einsetzen<br>Term<br>rechnen	für x = 2 hat 3x + 1 den Termwert 7			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-07:b-einsetzen	Brett & Blatt::Mathe::Terme mit Variablen	Einsetzen	Eine Variable durch eine bestimmte Zahl ersetzen, bevor man rechnet.	ersetzen<br>Variable<br>Zahl<br>Platz	bei negativen Zahlen in Klammern setzen			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-07:b-wertetabelle	Brett & Blatt::Mathe::Terme mit Variablen	Wertetabelle	Tabelle, in der zu jeder eingesetzten Zahl der Termwert steht.	Tabelle<br>Zeile<br>Werte<br>x	jede Spalte oder Zeile ist eine Einsetzung			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-07:b-gleichwertig	Brett & Blatt::Mathe::Terme mit Variablen	gleichwertige Terme	Terme, die für jede eingesetzte Zahl denselben Wert haben.	gleich<br>Wert<br>Einsetzen<br>Term	x + x und 2x gehören dazu			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-07:b-zahlenfolge	Brett & Blatt::Mathe::Terme mit Variablen	Zahlenfolge	Geordnete Reihe von Zahlen, bei der man jede Zahl nach einer Regel bildet.	Reihe<br>Muster<br>Zahlen<br>Regel	4, 7, 10, 13, …			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-07:b-folgenglied	Brett & Blatt::Mathe::Terme mit Variablen	Folgenglied	Eine einzelne Zahl an einer bestimmten Stelle einer Zahlenfolge.	Stelle<br>Zahl<br>Folge<br>Platz	das dritte Glied von 4, 7, 10 ist 10		Glied	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-07:b-koeffizient	Brett & Blatt::Mathe::Terme mit Variablen	Koeffizient	Zahl, mit der eine Variable multipliziert wird.	Faktor<br>Variable<br>Zahl<br>mal	in 5x ist es die 5			fach::mathe klasse::7 niveau::g niveau::m

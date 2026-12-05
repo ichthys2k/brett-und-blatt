@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek7-07-merkkaesten","name":"Mathe Klasse 7 – Terme mit Variablen: aufstellen, berechnen, Zahlenfolgen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1291) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-07:mk-variable	Brett & Blatt::Mathe::Terme mit Variablen	Eine {{c1::Variable}} ist ein {{c2::Platzhalter}} für eine Zahl. Sie darf in einem Term verschiedene Zahlen annehmen. Sie ist keine Abkürzung für einen Gegenstand.	Was ist eine Variable?	In 3x + 2 steht x für jede Zahl, die du einsetzt.			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-07:mk-termwert	Brett & Blatt::Mathe::Terme mit Variablen	Den {{c1::Termwert}} berechnest du, indem du für die Variable eine Zahl {{c2::einsetzt}}. Zwischen Zahl und Variable steht ein verstecktes {{c3::Malzeichen}}. Beim Rechnen gilt Punkt vor Strich.	Einsetzen und Termwert	4x − 3 für x = 5: 4 · 5 − 3 = 17			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-07:mk-text-term	Brett & Blatt::Mathe::Terme mit Variablen	Beim Aufstellen eines Terms übersetzt du jedes Wort in eine Rechnung. „{{c1::vermindert um}}“ heißt: von der Zahl wird etwas {{c2::abgezogen}}. „Das Doppelte“ heißt {{c3::mal 2}}. Wird eine „Summe aus … und …“ noch vervielfacht, gehört die Summe in eine {{c4::Klammer}}.	Text in Term übersetzen	Das Doppelte einer Zahl, vermindert um 5: 2x − 5			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-07:mk-potenz	Brett & Blatt::Mathe::Terme mit Variablen	Bei {{c1::3x²}} gehört die Hochzahl nur zu {{c2::x}}. Du rechnest also 3 · x · x. Mit negativem x gilt: Zuerst die {{c3::Potenz}} berechnen, dann mit dem Faktor multiplizieren.	Potenz in einem Term	x = −2: 3x² = 3 · (−2)² = 3 · 4 = 12, nicht (3 · (−2))² = 36			fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-07:mk-folge	Brett & Blatt::Mathe::Terme mit Variablen	Eine {{c1::Zahlenfolge}} ordnet jeder Stelle n eine Zahl zu. Der Term für das {{c2::n-te Glied}} sagt, wie du jede Zahl der Folge aus ihrer Stelle berechnest. Wächst die Folge immer um d, so steht d vor dem {{c3::n}}.	Zahlenfolge und Term	4, 7, 10, 13, … hat den Term 3n + 1: für n = 4 ist es 3 · 4 + 1 = 13.			fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-07:mk-gleichwertig	Brett & Blatt::Mathe::Terme mit Variablen	Zwei Terme sind {{c1::gleichwertig}}, wenn sie für {{c2::jede}} eingesetzte Zahl denselben Wert haben. Ein Beispiel genügt nicht als Beweis, aber ein Beispiel mit verschiedenen Werten zeigt, dass Terme {{c3::nicht}} gleichwertig sind.	Gleichwertige Terme	x + x und 2x sind gleichwertig; x + x und x² nicht (x = 3: 6 und 9).			fach::mathe klasse::7 niveau::g niveau::m

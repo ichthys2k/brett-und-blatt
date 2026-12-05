@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym7-12-paare","name":"Mathe Klasse 7 – Zinsen, Zinseszins, Kredit und Tilgung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1337) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-12:p-zins-1000-3	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Zinsen: 1000 € zu 3 %, ein Jahr	30 €	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:p-zins-2400-25	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Zinsen: 2400 € zu 2,5 %, ein Jahr	60 €	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:p-zins-1500-3monate	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Zinsen: 1500 € zu 4 %, 3 Monate	15 €	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:p-zins-3600-90tage	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Zinsen: 3600 € zu 2 %, 90 Tage (360-Tage-Jahr)	18 €	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:p-end-2000-5	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Guthaben: 2000 € zu 5 %, nach einem Jahr	2100 €	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:p-zz-1000-5	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Guthaben: 1000 € zu 5 % mit Zinseszins, nach 2 Jahren	1102,50 €	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:p-zz-1000-10	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Guthaben: 1000 € zu 10 % mit Zinseszins, nach 2 Jahren	1210 €	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:p-kredit-5000-4	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Zinsen im 1. Jahr: Kredit über 5000 € zu 4 %	200 €	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:p-dezimal-3	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Zinssatz 3 % als Dezimalzahl	0,03	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:p-dezimal-25	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Zinssatz 2,5 % als Dezimalzahl	0,025	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:p-rate	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Rate	Zinsen plus Tilgung	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:p-tilgung	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Tilgung	Teil der Rate, der die Schuld senkt	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:p-restschuld	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Restschuld	Was nach der Zahlung noch geschuldet wird	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:p-bankjahr	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Ein Bankjahr hat	360 Tage	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:p-72er	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	72er-Regel: Verdopplung bei 6 % mit Zinseszins nach etwa	12 Jahren	fach::mathe klasse::7 niveau::e

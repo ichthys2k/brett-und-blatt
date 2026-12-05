@@ -1,0 +1,29 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym7-14-paare","name":"Mathe Klasse 7 – Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1339) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-14:p-summe-7	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Zwei Würfel: P(Augensumme 7)	\(\frac{1}{6}\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:p-summe-2	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Zwei Würfel: P(Augensumme 2)	\(\frac{1}{36}\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:p-summe-4	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Zwei Würfel: P(Augensumme 4)	\(\frac{1}{12}\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:p-summe-6	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Zwei Würfel: P(Augensumme 6)	\(\frac{5}{36}\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:p-summe-3	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Zwei Würfel: P(Augensumme 3)	\(\frac{1}{18}\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:p-paare-36	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Anzahl der Ergebnisse bei zwei Würfeln	36	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:p-muenzen-8	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Anzahl der Ergebnisfolgen bei drei Münzwürfen	8	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:p-herz	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Skatblatt: P(Herz)	\(\frac{1}{4}\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:p-ass	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Skatblatt: P(Ass)	\(\frac{1}{8}\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:p-herz-ass	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Skatblatt: P(Herz-Ass)	\(\frac{1}{32}\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:p-gerade	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Würfel: P(gerade Zahl)	\(\frac{1}{2}\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:p-keine-sechs	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Würfel: P(keine 6)	\(\frac{5}{6}\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:p-gegen-mindestens	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Gegenereignis zu „mindestens eine 6“	keine 6	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:p-gegen-hoechstens	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Gegenereignis zu „höchstens 3“	mindestens 4	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:p-gegen-035	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	P(E) = 0,35, dann P(Ē) =	0,65	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:p-prozent-38	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Die Wahrscheinlichkeit \(\frac{3}{8}\) in Prozent	37,5 %	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:p-schloss	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Zahlenschloss mit 3 Ringen und je 10 Ziffern	1000 Codes	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:p-outfit	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	3 Hosen und 4 Shirts kombinieren	12 Outfits	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:p-laplace	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Laplace-Experiment	alle Ergebnisse gleich wahrscheinlich	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:p-zaehlprinzip	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Zählprinzip	Anzahlen der Stufen multiplizieren	fach::mathe klasse::7 niveau::e

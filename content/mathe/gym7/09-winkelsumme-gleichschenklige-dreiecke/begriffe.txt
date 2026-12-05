@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym7-09-begriffe","name":"Mathe Klasse 7 – Winkelsumme und gleichschenklige Dreiecke – Beweisen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1334) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-09:b-satz	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	Satz	Eine mathematische Aussage, die man beweisen kann und die dann immer gilt.	Aussage<br>beweisen<br>wahr<br>Mathematik<br>gilt	Winkelsumme im Dreieck ist ein Satz			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:b-voraussetzung	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	Voraussetzung	Der Teil eines Satzes, den man als gegeben annimmt.	wenn<br>gegeben<br>Annahme<br>Satz<br>Behauptung	steht nach „wenn“			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:b-behauptung	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	Behauptung	Der Teil eines Satzes, der aus der Voraussetzung folgen soll.	dann<br>folgt<br>Voraussetzung<br>Satz<br>Beweis	steht nach „dann“			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:b-beweis	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	Beweis	Lückenlose Begründung in Schritten, die zeigt, dass die Behauptung aus der Voraussetzung folgt.	Begründung<br>zeigen<br>Schritte<br>Satz<br>Messen	Messen ersetzt keinen Beweis			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:b-kehrsatz	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	Kehrsatz	Die Umkehrung eines Satzes: Voraussetzung und Behauptung haben die Plätze getauscht.	umdrehen<br>umkehren<br>tauschen<br>Voraussetzung<br>Behauptung	nicht automatisch wahr		Umkehrung	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:b-basiswinkel	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	Basiswinkel	Die zwei Winkel, die an den Enden der Basis eines gleichschenkligen Dreiecks liegen. Sie sind gleich groß.	Basis<br>gleich<br>Schenkel<br>Spitze<br>Dreieck	liegen den Schenkeln gegenüber			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:b-aussenwinkel	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	Außenwinkel	Nebenwinkel eines Innenwinkels. Er entsteht, wenn man eine Dreiecksseite verlängert.	Innenwinkel<br>Seite<br>verlängern<br>Nebenwinkel<br>außen	so groß wie die zwei nicht anliegenden Innenwinkel			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:b-wechselwinkel	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	Wechselwinkel	Zwei Winkel an Parallelen, die auf gegenüberliegenden Seiten der schneidenden Geraden liegen. Beide sind gleich groß.	Parallelen<br>Gerade<br>gleich<br>Z<br>schneiden	Z-Muster		Z-Winkel	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:b-schenkel	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	Schenkel	So heißen die zwei gleich langen Seiten eines gleichschenkligen Dreiecks.	Seite<br>gleich<br>lang<br>Basis<br>Spitze	treffen sich an der Spitze			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:b-winkelsumme	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	Winkelsumme	Zusammen gerechnet ergeben alle Innenwinkel einer Figur diese Größe, im Dreieck 180°.	Innenwinkel<br>addieren<br>180<br>Dreieck<br>Grad	im Viereck 360°			fach::mathe klasse::7 niveau::e

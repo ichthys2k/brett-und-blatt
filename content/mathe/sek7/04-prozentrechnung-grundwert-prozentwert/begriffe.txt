@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek7-04-begriffe","name":"Mathe Klasse 7 – Prozentrechnung: Grundwert, Prozentwert, Prozentsatz (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1288) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-04:b-prozent	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	Prozent	Eine Zahl mit dem Zeichen %, die sagt, wie viele von 100 gleich großen Teilen gemeint sind.	Hundertstel<br>100<br>Anteil<br>Prozentzeichen<br>Bruch	„vom Hundert“; 1 % schreibt man auch als 0,01			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-04:b-grundwert	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	Grundwert	Das Ganze, von dem man einen Teil nimmt; es entspricht immer 100 %.	Ganzes<br>100 %<br>Prozent<br>Basis<br>Wert	steht in der Aufgabe oft nach dem Wort „von“			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-04:b-prozentwert	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	Prozentwert	Der Teil des Ganzen, der zu einem bestimmten Prozentsatz gehört.	Teil<br>Ergebnis<br>Grundwert<br>Prozent<br>Anteil	bei 15 % von 240 € ist es der Betrag 36 €			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-04:b-prozentsatz	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	Prozentsatz	Die Angabe in Prozent, die sagt, wie groß der Teil im Verhältnis zum Ganzen ist.	Prozent<br>Teil<br>Ganzes<br>Zahl<br>Zeichen	steht in der Aufgabe vor dem Prozentzeichen			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-04:b-prozentstreifen	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	Prozentstreifen	Ein Rechteck, das für das Ganze steht und oben mit den Prozenten, unten mit den Größen beschriftet wird.	Rechteck<br>Skala<br>Grundwert<br>Diagramm<br>Streifen	hilft beim Ablesen und Ergänzen von Prozentwerten	"<img src=""figur-streifendiagramm-40-60.svg"">"		fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-04:b-dreisatz	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	Dreisatz	Lösungsweg in drei Schritten: gegeben, Schluss auf eine Einheit (hier 1 %), Schluss auf die gesuchte Größe.	eins<br>Einheit<br>teilen<br>malnehmen<br>Schluss	drei Sätze: gegeben, auf 1 geschlossen, gesucht			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-04:b-anteil	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	Anteil	Sagt, welcher Teil vom Ganzen gemeint ist, zum Beispiel als ¾, als 0,75 oder als 75 %.	Teil<br>Ganzes<br>Bruch<br>Dezimalzahl<br>Hälfte	3 von 4 Kindern: der Anteil ist 75 %			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-04:b-bequeme-prozentsaetze	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	Bequeme Prozentsätze	Prozentsätze wie 50 %, 25 %, 10 % und 1 %, die man im Kopf mit einem einfachen Bruch ausrechnen kann.	Kopfrechnen<br>Hälfte<br>Viertel<br>leicht<br>Bruch	50 % = ½, 25 % = ¼, 10 % = ⅒			fach::mathe klasse::7 niveau::g niveau::m

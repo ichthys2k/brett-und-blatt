@@ -645,6 +645,23 @@
   box-shadow: 0 0 2.2rem 0.4rem rgba(233, 184, 90, 0.5);
 }
 .poker-quiet-folded .poker-quiet-portrait img { filter: brightness(0.38) saturate(0.6); }
+/* Bewegte Figur (#1395): liegt genau über dem Porträt, mit derselben Abdunklung; sichtbar erst, wenn ein Clip läuft. */
+.poker-quiet-motion {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  filter: brightness(0.62) saturate(0.85);
+  transition: opacity 0.18s, filter 0.3s;
+}
+.poker-quiet-motion[data-shown] { opacity: 1; }
+.poker-quiet-turn .poker-quiet-motion,
+.poker-quiet-speaking .poker-quiet-motion { filter: none; }
+.poker-quiet-folded .poker-quiet-motion { filter: brightness(0.38) saturate(0.6); }
 .poker-quiet-out .poker-quiet-portrait img { filter: grayscale(1) brightness(0.35); }
 .poker-quiet-marks {
   position: absolute;

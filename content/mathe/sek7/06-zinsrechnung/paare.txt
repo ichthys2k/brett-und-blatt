@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek7-06-paare","name":"Mathe Klasse 7 – Zinsrechnung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1290) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-06:p-kapital	Brett & Blatt::Mathe::Zinsrechnung	Kapital	Geld, das angelegt oder geliehen wird	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-06:p-zinsen	Brett & Blatt::Mathe::Zinsrechnung	Zinsen	Preis für geliehenes Geld	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-06:p-zinssatz	Brett & Blatt::Mathe::Zinsrechnung	Zinssatz	Prozentzahl pro Jahr	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-06:p-formel	Brett & Blatt::Mathe::Zinsrechnung	Z = K · p : 100	Formel für Jahreszinsen	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-06:p-zinseszins	Brett & Blatt::Mathe::Zinsrechnung	Zinseszins	Zinsen werden mitverzinst	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-06:p-bankjahr	Brett & Blatt::Mathe::Zinsrechnung	Bankjahr	360 Tage	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-06:p-zinsmonat	Brett & Blatt::Mathe::Zinsrechnung	Zinsmonat	30 Tage	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-06:p-tausend	Brett & Blatt::Mathe::Zinsrechnung	1 000 € zu 3 % im Jahr	30 € Zinsen	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-06:p-zweitausend	Brett & Blatt::Mathe::Zinsrechnung	2 000 € zu 2 % im Jahr	40 € Zinsen	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-06:p-fuenfhundert	Brett & Blatt::Mathe::Zinsrechnung	500 € zu 4 % im Jahr	20 € Zinsen	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-06:p-drei-monate	Brett & Blatt::Mathe::Zinsrechnung	1 200 € zu 5 % für 3 Monate	15 € Zinsen im Vierteljahr	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-06:p-zinssatz-gesucht	Brett & Blatt::Mathe::Zinsrechnung	18 € Zinsen auf 600 € in einem Jahr	3 % Zinssatz	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-06:p-kapital-gesucht	Brett & Blatt::Mathe::Zinsrechnung	24 € Zinsen im Jahr bei 2 %	1 200 € Kapital	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-06:p-endstand	Brett & Blatt::Mathe::Zinsrechnung	200 € zu 5 % nach einem Jahr	210 € auf dem Konto	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-06:p-zweites-jahr	Brett & Blatt::Mathe::Zinsrechnung	2 000 € zu 3 %: Zinsen im 2. Jahr	61,80 € mit Zinseszins	fach::mathe klasse::7 niveau::g niveau::m

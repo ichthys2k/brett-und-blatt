@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym7-05-paare","name":"Mathe Klasse 7 – Konstruieren mit Zirkel und Lineal: Ortslinien und Tangenten (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1330) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-05:p-gleich-weit-ab	Brett & Blatt::Mathe::Konstruieren mit Zirkel und Lineal: Ortslinien und Tangenten	Alle Punkte, die von A und B gleich weit entfernt sind	Mittelsenkrechte von AB	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-05:p-gleich-weit-schenkel	Brett & Blatt::Mathe::Konstruieren mit Zirkel und Lineal: Ortslinien und Tangenten	Alle Punkte, die von beiden Schenkeln eines Winkels gleich weit entfernt sind	Winkelhalbierende	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-05:p-fester-abstand-punkt	Brett & Blatt::Mathe::Konstruieren mit Zirkel und Lineal: Ortslinien und Tangenten	Alle Punkte mit festem Abstand von einem Punkt	Kreis	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-05:p-fester-abstand-gerade	Brett & Blatt::Mathe::Konstruieren mit Zirkel und Lineal: Ortslinien und Tangenten	Alle Punkte mit festem Abstand von einer Geraden	zwei Parallelen	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-05:p-zwei-parallelen	Brett & Blatt::Mathe::Konstruieren mit Zirkel und Lineal: Ortslinien und Tangenten	Alle Punkte, die von zwei Parallelen gleich weit entfernt sind	Mittelparallele	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-05:p-rechter-winkel	Brett & Blatt::Mathe::Konstruieren mit Zirkel und Lineal: Ortslinien und Tangenten	Alle Punkte, von denen die Strecke AB unter 90° erscheint	Thaleskreis über AB	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-05:p-tangente-radius	Brett & Blatt::Mathe::Konstruieren mit Zirkel und Lineal: Ortslinien und Tangenten	Tangente und Berührradius	stehen senkrecht aufeinander	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-05:p-tangenten-anzahl	Brett & Blatt::Mathe::Konstruieren mit Zirkel und Lineal: Ortslinien und Tangenten	Tangenten von einem äußeren Punkt an einen Kreis	genau zwei	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-05:p-tangente-kreispunkt	Brett & Blatt::Mathe::Konstruieren mit Zirkel und Lineal: Ortslinien und Tangenten	Tangenten in einem Punkt des Kreises	genau eine	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-05:p-drei-orte	Brett & Blatt::Mathe::Konstruieren mit Zirkel und Lineal: Ortslinien und Tangenten	Gleich weit von drei Ecken eines Dreiecks	Umkreismittelpunkt	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-05:p-thales-radius	Brett & Blatt::Mathe::Konstruieren mit Zirkel und Lineal: Ortslinien und Tangenten	Thaleskreis über AB = 10 cm	Radius 5 cm	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-05:p-winkelhalbe-80	Brett & Blatt::Mathe::Konstruieren mit Zirkel und Lineal: Ortslinien und Tangenten	Winkelhalbierende eines 80°-Winkels	zwei Winkel von 40°	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-05:p-zirkel	Brett & Blatt::Mathe::Konstruieren mit Zirkel und Lineal: Ortslinien und Tangenten	Zirkelöffnung bei der Mittelsenkrechten	größer als die halbe Strecke	fach::mathe klasse::7 niveau::e

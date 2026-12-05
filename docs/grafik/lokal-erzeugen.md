@@ -117,3 +117,10 @@ node scripts/grafik/schleife.mjs --quelle /tmp/bewegt/fuchs --ziel /tmp/bewegt/o
 - Je Gefühl genügen 49 Bilder (2 s, etwa 55 s Rechenzeit), gependelt 4 s, WebM 25–68 KB.
 - Bewährte Prompt-Teile: Freude „bursts into a happy, hearty laugh, eyes squeezing shut with joy“; Traurig „eyes looking down, ears drooping, mouth turning down into a gentle frown“; Staunen „suddenly gasps in astonishment: its eyes open very wide and its mouth drops open into a big round O“; Sprechen „its mouth clearly opening and closing again and again while speaking“. Sprechen bleibt zurückhaltend; Lippensynchronisation zu Ton kann das Modell nicht. Manche Zufallszahlen übertreiben (aufgerissenes Maul), darum je Gefühl 2–3 probieren.
 - **In der App (Stand 5.12.2026):** die Ruhe-Schleifen von Fuchs und Hase im Modus `pendel` (6 s, zwei Lidschläge), WebM 27–34 KB, MP4 24–40 KB; `apps/web/test/avatarClips.test.ts` erlaubt bis 60 KB je Datei. Die Originale in 640 px liegen unter `originale/apps/web/src/assets/avatare/bewegt/` im privaten Grafik-Repo.
+
+### Figuren des Märchenstammtischs (Stand 5.12.2026)
+
+- Porträts im Hochformat 3:4: `bewegen.mjs --breite 480 --hoehe 640 --frames 49` (Ruhe 73), etwa 40 Sekunden je Versuch.
+- Kodieren für den Tisch (Porträt höchstens 160 px breit): `schleife.mjs --modus pendel --groesse 288 --hoehe 384 --crf 48 --crf-h264 32 --fps-aus 15`, je Clip 26–78 KB. Die gemalten Szenen mit Kerzenlicht sind bei 384 × 512 und 24 Bildern/s drei- bis fünfmal so groß.
+- Clip-Satz je Figur (11): `ruhe`, `sprechen1` (erzählen), `sprechen2` (flüstern), `sprechen3` (aufgeregt), `freude`, `aerger`, `staunen`, `traurig`, `nachdenken`, `stark` und `schwach` (Marotten aus `tells.ts`). Dateien `packages/ui/src/stammtisch/bewegt/mst-<figur>-<bewegung>.webm|mp4`.
+- Je Bewegung zwei bis drei Zufallszahlen; „stays seated in the middle of the picture“ hält wilde Bewegungen (Wut, Hüpfen) im Bild. Für Staunen half „eyes pop open very wide … mouth falls wide open in a big round O“.

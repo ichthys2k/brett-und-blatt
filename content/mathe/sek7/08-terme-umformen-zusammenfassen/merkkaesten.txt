@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek7-08-merkkaesten","name":"Mathe Klasse 7 – Terme umformen: zusammenfassen, ausmultiplizieren, ausklammern (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1292) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-08:mk-gleichartig	Brett & Blatt::Mathe::Terme umformen	{{c1::Gleichartige Glieder}} haben denselben Buchstaben mit gleicher Hochzahl. Du fasst sie zusammen, indem du ihre {{c2::Vorzahlen}} addierst oder subtrahierst. Zahlen ohne Buchstaben fasst du {{c3::für sich}} zusammen.	Gleichartige Glieder zusammenfassen	4x + 7 − x + 2 = 3x + 9. Das x allein hat die Vorzahl 1.			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-08:mk-produkt	Brett & Blatt::Mathe::Terme umformen	Bei einem Produkt wie 3x · 4 multiplizierst du die {{c1::Zahlen}} miteinander und behältst den {{c2::Buchstaben}}. Die Faktoren darfst du dafür {{c3::vertauschen}} und neu zusammenfassen (Kommutativ- und Assoziativgesetz).	Produkte vereinfachen	3x · 4 = 3 · 4 · x = 12x			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-08:mk-klammer	Brett & Blatt::Mathe::Terme umformen	Steht vor der Klammer ein {{c1::Plus}}, bleiben alle Vorzeichen in der Klammer. Steht ein {{c2::Minus}} davor, wechselt in der Klammer jedes {{c3::Vorzeichen}}.	Klammern auflösen	5x − (2x − 3) = 5x − 2x + 3 = 3x + 3			fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-08:mk-ausmultiplizieren	Brett & Blatt::Mathe::Terme umformen	Mit dem {{c1::Distributivgesetz}} multiplizierst du den Faktor vor der Klammer mit {{c2::jedem}} Glied in der Klammer: a · (b + c) = {{c3::a · b + a · c}}.	Ausmultiplizieren	3 · (2a − 5) = 6a − 15			fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-08:mk-ausklammern	Brett & Blatt::Mathe::Terme umformen	Beim {{c1::Ausklammern}} schreibst du eine Summe als Produkt: a · b + a · c = {{c2::a · (b + c)}}. Gemeinsame Faktoren erkennst du, wenn du jedes Glied in {{c3::Faktoren}} zerlegst. Die Probe ist das Ausmultiplizieren.	Ausklammern	12y + 18 = 6 · (2y + 3)			fach::mathe klasse::7 niveau::m

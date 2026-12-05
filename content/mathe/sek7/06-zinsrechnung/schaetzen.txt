@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"sek7-06-schaetzen","name":"Mathe Klasse 7 – Zinsrechnung (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1290) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-06:s-sparkonto	Brett & Blatt::Mathe::Zinsrechnung	Auf einem Sparkonto liegen 5 000 € zu 2 %. Wie viel Euro Zinsen gibt es in einem Jahr?	100	€	20	500	5 000 · 2 : 100 = 100 €.		fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-06:s-sechs-monate	Brett & Blatt::Mathe::Zinsrechnung	Wie viel Euro Zinsen bringen 3 600 € zu 1 % in 6 Monaten?	18	€	5	100	Jahreszinsen: 36 €. Ein halbes Jahr: 18 €.		fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-06:s-kredit-monat	Brett & Blatt::Mathe::Zinsrechnung	Ein Kredit über 8 000 € kostet 6 % Zinsen im Jahr. Wie viel Euro Zinsen sind das im Schnitt pro Monat?	40	€	10	200	Jahreszinsen 480 €, durch 12: 40 € pro Monat.		fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-06:s-zinsen-gleich-kapital	Brett & Blatt::Mathe::Zinsrechnung	Bei 5 % ohne Zinseszins: Nach wie vielen Jahren sind die gezahlten Zinsen so groß wie das Kapital?	20	Jahre	5	60	Pro Jahr kommen 5 % des Kapitals dazu. Wie oft passen 5 % in 100 %?		fach::mathe klasse::7 niveau::g niveau::m

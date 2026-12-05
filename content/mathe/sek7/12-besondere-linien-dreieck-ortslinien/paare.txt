@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek7-12-paare","name":"Mathe Klasse 7 – Besondere Linien im Dreieck, Ortslinien; Flächeninhalt und Umfang des Dreiecks (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1296) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-12:p-kreis-ort	Brett & Blatt::Mathe::Besondere Linien im Dreieck, Ortslinien; Flächeninhalt und Umfang des Dreiecks	Alle Punkte, die von einem Punkt M denselben Abstand r haben	Kreis um M	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-12:p-mittelsenkrechte	Brett & Blatt::Mathe::Besondere Linien im Dreieck, Ortslinien; Flächeninhalt und Umfang des Dreiecks	Alle Punkte mit gleichem Abstand von A und B	Mittelsenkrechte von AB	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-12:p-umkreis	Brett & Blatt::Mathe::Besondere Linien im Dreieck, Ortslinien; Flächeninhalt und Umfang des Dreiecks	Schnittpunkt der drei Mittelsenkrechten	Mittelpunkt des Umkreises	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-12:p-inkreis	Brett & Blatt::Mathe::Besondere Linien im Dreieck, Ortslinien; Flächeninhalt und Umfang des Dreiecks	Schnittpunkt der drei Winkelhalbierenden	Mittelpunkt des Inkreises	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-12:p-winkelhalbierende	Brett & Blatt::Mathe::Besondere Linien im Dreieck, Ortslinien; Flächeninhalt und Umfang des Dreiecks	Alle Punkte mit gleichem Abstand von beiden Schenkeln eines Winkels	Winkelhalbierende	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-12:p-thales	Brett & Blatt::Mathe::Besondere Linien im Dreieck, Ortslinien; Flächeninhalt und Umfang des Dreiecks	Alle Punkte, von denen die Strecke AB unter 90° erscheint	Thaleskreis über AB	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-12:p-formel	Brett & Blatt::Mathe::Besondere Linien im Dreieck, Ortslinien; Flächeninhalt und Umfang des Dreiecks	A = ½ · g · h	Flächeninhalt eines Dreiecks	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-12:p-flaeche-8-5	Brett & Blatt::Mathe::Besondere Linien im Dreieck, Ortslinien; Flächeninhalt und Umfang des Dreiecks	Dreieck mit g = 8 cm und h = 5 cm	A = 20 cm²	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-12:p-umfang-formel	Brett & Blatt::Mathe::Besondere Linien im Dreieck, Ortslinien; Flächeninhalt und Umfang des Dreiecks	u = a + b + c	Umfang eines Dreiecks	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-12:p-hoehe	Brett & Blatt::Mathe::Besondere Linien im Dreieck, Ortslinien; Flächeninhalt und Umfang des Dreiecks	Senkrechte von einer Ecke zur Gegenseite	Höhe	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-12:p-hoehe-gesucht	Brett & Blatt::Mathe::Besondere Linien im Dreieck, Ortslinien; Flächeninhalt und Umfang des Dreiecks	A = 24 cm² und g = 8 cm	Höhe 6 cm	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-12:p-seitenhalbierende	Brett & Blatt::Mathe::Besondere Linien im Dreieck, Ortslinien; Flächeninhalt und Umfang des Dreiecks	Linie von einer Ecke zur Mitte der Gegenseite	Seitenhalbierende	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-12:p-umfang-5-5-6	Brett & Blatt::Mathe::Besondere Linien im Dreieck, Ortslinien; Flächeninhalt und Umfang des Dreiecks	Dreieck mit den Seiten 5 cm, 5 cm und 6 cm	Umfang 16 cm	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-12:p-thales-radius	Brett & Blatt::Mathe::Besondere Linien im Dreieck, Ortslinien; Flächeninhalt und Umfang des Dreiecks	Thaleskreis über AB mit AB = 12 cm	Radius 6 cm	fach::mathe klasse::7 niveau::m

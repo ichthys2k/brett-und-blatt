@@ -1,0 +1,12 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"sek7-12-schaetzen","name":"Mathe Klasse 7 – Besondere Linien im Dreieck, Ortslinien; Flächeninhalt und Umfang des Dreiecks (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1296) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-12:s-giebel	Brett & Blatt::Mathe::Besondere Linien im Dreieck, Ortslinien; Flächeninhalt und Umfang des Dreiecks	Die dreieckige Giebelwand eines Hauses ist 8 m breit und 3 m hoch. Wie viele Quadratmeter hat sie?	12	m²	4	40	½ · 8 m · 3 m = 12 m².		fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-12:s-schild	Brett & Blatt::Mathe::Besondere Linien im Dreieck, Ortslinien; Flächeninhalt und Umfang des Dreiecks	Ein Vorfahrtschild hat die Form eines gleichseitigen Dreiecks mit 90 cm Seitenlänge. Wie lang ist sein Rand in cm?	270	cm	100	600	3 · 90 cm = 270 cm.		fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-12:s-segel	Brett & Blatt::Mathe::Besondere Linien im Dreieck, Ortslinien; Flächeninhalt und Umfang des Dreiecks	Ein dreieckiges Sonnensegel ist am Boden 4 m breit und 3 m hoch. Wie viele Quadratmeter Stoff braucht man?	6	m²	2	30	½ · 4 m · 3 m = 6 m².		fach::mathe klasse::7 niveau::g niveau::m

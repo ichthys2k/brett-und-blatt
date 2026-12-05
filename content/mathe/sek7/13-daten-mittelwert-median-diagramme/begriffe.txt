@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek7-13-begriffe","name":"Mathe Klasse 7 – Daten: Mittelwert und Median, Diagramme bewerten (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1297) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-13:b-mittelwert	Brett & Blatt::Mathe::Daten: Mittelwert und Median, Diagramme bewerten	Mittelwert	Die Summe aller Werte geteilt durch ihre Anzahl.	Durchschnitt<br>addieren<br>teilen<br>Summe	bei 3, 8 und 4 ist er 5		arithmetisches Mittel<br>Durchschnitt	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-13:b-median	Brett & Blatt::Mathe::Daten: Mittelwert und Median, Diagramme bewerten	Median	Der mittlere Wert, wenn man die Werte der Größe nach ordnet.	Mitte<br>ordnen<br>Mittelwert<br>sortieren	bei gerader Anzahl der Mittelwert der beiden mittleren Werte		Zentralwert	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-13:b-ausreisser	Brett & Blatt::Mathe::Daten: Mittelwert und Median, Diagramme bewerten	Ausreißer	Ein Wert, der weit von allen anderen entfernt liegt.	extrem<br>weit<br>Wert<br>groß	verändert den Mittelwert stark, den Median kaum		Ausreisser	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-13:b-datenreihe	Brett & Blatt::Mathe::Daten: Mittelwert und Median, Diagramme bewerten	Datenreihe	Alle Werte, die man bei einer Befragung oder Messung gesammelt hat.	Zahlen<br>Liste<br>Umfrage<br>Messwerte	zum Beispiel alle Körpergrößen der Klasse		Urliste	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-13:b-stichprobe	Brett & Blatt::Mathe::Daten: Mittelwert und Median, Diagramme bewerten	Stichprobe	Eine kleine Auswahl aus allen, über die man etwas wissen will.	befragen<br>Auswahl<br>Umfrage<br>Zufall	sie soll zufällig gewählt sein			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-13:b-fragebogen	Brett & Blatt::Mathe::Daten: Mittelwert und Median, Diagramme bewerten	Fragebogen	Eine Liste von Fragen, mit der man Daten bei vielen Menschen sammelt.	Umfrage<br>Fragen<br>ankreuzen<br>Antworten	die Fragen sollen neutral sein			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-13:b-relativ	Brett & Blatt::Mathe::Daten: Mittelwert und Median, Diagramme bewerten	relative Häufigkeit	Der Anteil eines Wertes an allen Werten, zum Beispiel in Prozent.	Anteil<br>Prozent<br>Gesamtzahl<br>Bruch	12 von 24 sind 50 %			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-13:b-achse	Brett & Blatt::Mathe::Daten: Mittelwert und Median, Diagramme bewerten	Achse	Die Linie am Rand eines Diagramms mit der Skala, an der man die Werte abliest.	Skala<br>Diagramm<br>senkrecht<br>Zahlen	sie sollte bei 0 beginnen		Koordinatenachse	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-13:b-irrefuehrend	Brett & Blatt::Mathe::Daten: Mittelwert und Median, Diagramme bewerten	irreführend	So gezeichnet oder gesagt, dass man einen falschen Eindruck bekommt.	täuschen<br>falsch<br>Eindruck<br>Diagramm	zum Beispiel durch eine abgeschnittene Achse		täuschend	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-13:b-spannweite	Brett & Blatt::Mathe::Daten: Mittelwert und Median, Diagramme bewerten	Spannweite	Der Unterschied zwischen dem größten und dem kleinsten Wert.	Maximum<br>Minimum<br>Differenz<br>Abstand	größter Wert minus kleinster Wert			fach::mathe klasse::7 niveau::g niveau::m

@@ -1,5 +1,5 @@
 import type { CardId, SeatId } from '@brett-und-blatt/engine';
-import { ChatText, PlayingCard, QuietMenu, QuietSettings, useGameMenu, useLatestBubble, type BoardProps, type QuietTable } from '@brett-und-blatt/ui';
+import { ChatText, FigureMotion, hasMotion, motionFor, PlayingCard, QuietMenu, QuietSettings, useGameMenu, useLatestBubble, type BoardProps, type QuietTable } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState, type WheelEvent } from 'react';
 import { bestFive, describeValue } from '../eval';
 import { isLegal, raiseBounds, totalPot, type PokerMove, type PokerView } from '../rules';
@@ -147,7 +147,13 @@ export function QuietTableBoard({ view, legalMoves, onMove, activeSeat, viewer, 
                 )}
                 <div className="poker-quiet-portrait">
                   {figure?.portrait ? (
-                    <img src={figure.portrait} alt="" draggable={false} />
+                    <>
+                      <img src={figure.portrait} alt="" draggable={false} />
+                      {/* Bewegte Figur (#1395): Ruhe-Schleife, beim Sprechen oder bei einer Marotte der passende Clip. */}
+                      {!out && hasMotion(figure.figure) && (
+                        <FigureMotion figure={figure.figure} motion={motionFor(figure.figure, bubbleSeat === s.seat ? chatter?.seats[s.seat] : undefined)} className="poker-quiet-motion" />
+                      )}
+                    </>
                   ) : table.people?.[s.seat]?.portrait ? (
                     <img src={table.people[s.seat]!.portrait} alt="" draggable={false} />
                   ) : (
