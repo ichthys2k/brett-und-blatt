@@ -165,13 +165,16 @@ describe('Aufgabenvorlagen (#1127)', () => {
     }
   });
 
-  it('große Zahlen: Falschantworten in der Nähe ohne Milliarden Kandidaten (Absturz im Lernen-Hub, 10⁹)', () => {
-    const value = rat(9_000_000_000);
-    const started = Date.now();
-    const wrong = nearbyAnswers(value, 'auto', rng(), 3);
-    expect(Date.now() - started).toBeLessThan(1000);
-    expect(wrong).toHaveLength(3);
-    expect(wrong).not.toContain(formatRational(value, 'auto'));
+  it('Große Zahlen: wenige Kandidaten, schnell und trotzdem in der Nähe (#1358)', () => {
+    // Früher je Abstand 1 … 15 % des Werts ein Kandidat: bei Milliarden hunderte Millionen – die Seite „Stoffe“ fror ein.
+    for (const n of [1_000_000, 4_500_000_000, -2_000_000_000_000]) {
+      const start = performance.now();
+      const wrong = nearbyAnswers(rat(n), 'auto', rng(), 3);
+      expect(performance.now() - start).toBeLessThan(50);
+      expect(wrong).toHaveLength(3);
+      expect(new Set(wrong).size).toBe(3);
+      expect(wrong).not.toContain(formatRational(rat(n), 'auto'));
+    }
   });
 });
 

@@ -2,10 +2,15 @@ import { Rng } from '@brett-und-blatt/engine';
 import { gameContractChecks, sampleLearnOptions } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import type { EventItem } from '@brett-und-blatt/engine';
-import { buildQuestion, formatScaleValue, gameModule, isNumberSeries, NUMBER_PACK, parseScaleValue, scoreTimeline, splitItem, timelineSetsFromLearn } from '../src';
+import { BAND_MODE, buildQuestion, centuryHint, correctGaps, dealBand, formatScaleValue, gameModule, isNumberSeries, NUMBER_PACK, parseScaleValue, parseYear, scoreBandGap, scoreTimeline, splitItem, timelineSetsFromLearn } from '../src';
+import type { TimelineState } from '../src';
 
 describe('timeline: allgemeine Prüfungen', () => {
-  for (const check of gameContractChecks(gameModule, { randomGames: 8, extraOptionSets: [sampleLearnOptions('event', 14)] })) test(check.name, check.run, 120_000);
+  for (const check of gameContractChecks(gameModule, {
+    randomGames: 8,
+    extraOptionSets: [sampleLearnOptions('event', 14), { modus: BAND_MODE }, { modus: BAND_MODE, bandPack: 'geschichte', count: '15', seconds: 'none' }, { ...sampleLearnOptions('event', 14), modus: BAND_MODE }],
+  }))
+    test(check.name, check.run, 120_000);
 });
 
 describe('timeline: Regeln', () => {
@@ -88,5 +93,114 @@ describe('timeline: Zahlenstrahl (#1130)', () => {
       expect([...(values as number[])].sort((a, b) => a - b)).toEqual(values);
     }
     for (let i = 0; i < 10; i++) expect(gameModule.setup(1, { pack: 'all' }, `a${i}`).questions.some((q) => q?.scale)).toBe(false);
+  });
+});
+
+describe('timeline: Zeitband (#1360)', () => {
+  const band = [{ value: 1500 }, { value: 1800 }, { value: 1805 }, { value: 1950 }];
+
+  it('liest Jahreszahlen aus dem Katalog', () => {
+    expect(parseYear('1876')).toBe(1876);
+    expect(parseYear('um 1450')).toBe(1450);
+    expect(parseYear('753 v. Chr.')).toBe(-753);
+    expect(parseYear('um 2500 v. Chr.')).toBe(-2500);
+    expect(parseYear('1519–1522')).toBe(1519);
+    expect(parseYear('1920er')).toBe(1920);
+    expect(parseYear('')).toBeNull();
+  });
+
+  it('nennt die Jahrhunderthälfte als letzten Hinweis', () => {
+    expect(centuryHint(1876)).toBe('Zweite Hälfte des 19. Jahrhunderts');
+    expect(centuryHint(1900)).toBe('Zweite Hälfte des 19. Jahrhunderts');
+    expect(centuryHint(1901)).toBe('Erste Hälfte des 20. Jahrhunderts');
+    expect(centuryHint(-753)).toBe('Erste Hälfte des 8. Jahrhunderts v. Chr.');
+    expect(centuryHint(-720)).toBe('Zweite Hälfte des 8. Jahrhunderts v. Chr.');
+  });
+
+  it('findet die richtige Lücke, bei gleichem Jahr beide Nachbarlücken', () => {
+    expect(correctGaps(band, 1400)).toEqual([0]);
+    expect(correctGaps(band, 1600)).toEqual([1]);
+    expect(correctGaps(band, 1802)).toEqual([2]);
+    expect(correctGaps(band, 2000)).toEqual([4]);
+    expect(correctGaps(band, 1800)).toEqual([1, 2]);
+  });
+
+  it('wertet nach Engstelle und Hinweisstufe', () => {
+    // eng (5 Jahre)
+    expect([0, 1, 2].map((s) => scoreBandGap(band, 1802, 2, s))).toEqual([4, 3, 2]);
+    // mittel (1805 bis 1950 ist weit, 1500 bis 1800 auch) – eigenes Band für mittel
+    const mid = [{ value: 1900 }, { value: 1930 }];
+    expect([0, 1, 2].map((s) => scoreBandGap(mid, 1910, 1, s))).toEqual([3, 2, 1]);
+    // weit und am Rand
+    expect([0, 1, 2].map((s) => scoreBandGap(band, 1600, 1, s))).toEqual([2, 1, 1]);
+    expect(scoreBandGap(band, 1400, 0, 0)).toBe(2);
+    // Nachbarlücke und daneben
+    expect([0, 1, 2].map((s) => scoreBandGap(band, 1802, 1, s))).toEqual([1, 1, 0]);
+    expect(scoreBandGap(band, 1802, 4, 0)).toBe(0);
+  });
+
+  it('teilt Anker gut verteilt und höchstens eine Karte je Jahr aus', () => {
+    const pool = Array.from({ length: 30 }, (_, i) => ({ name: `K${i}`, year: String(1000 + (i % 20) * 50), value: 1000 + (i % 20) * 50, topic: 'T' }));
+    const { anchors, cards } = dealBand(pool, 10, Rng.fromSeed('d'));
+    expect(anchors).toHaveLength(3);
+    expect(cards).toHaveLength(10);
+    const values = [...anchors, ...cards].map((c) => c.value);
+    expect(new Set(values).size).toBe(values.length);
+  });
+
+  it('läuft mit drei Hinweisstufen als Systemzug und verbirgt spätere Stufen und das Jahr', () => {
+    let s: TimelineState = gameModule.setup(2, { modus: BAND_MODE, seconds: '30' }, 'z');
+    expect(s.stages).toBe(3);
+    expect(gameModule.systemDelayMs!(s)).toBe(10_000);
+    const view = () => gameModule.playerView(s, 0).questions[0]!;
+    expect(view().value).toBeNull();
+    expect(view().years).toBeNull();
+    expect(view().hints).toEqual([null, null]);
+    expect(view().band).toHaveLength(3);
+    expect(gameModule.legalMoves(s, 0)).toHaveLength(4);
+    s = gameModule.applyMove(s, 0, { type: 'answer', answer: [1] }).state;
+    expect(gameModule.legalMoves(s, 'system')).toEqual([{ type: 'hint' }]);
+    s = gameModule.applyMove(s, 'system', { type: 'hint' }).state;
+    expect(view().hints![0]).toMatch(/^Thema: /);
+    expect(view().hints![1]).toBeNull();
+    s = gameModule.applyMove(s, 'system', { type: 'hint' }).state;
+    expect(view().hints![1]).toMatch(/Hälfte/);
+    expect(gameModule.legalMoves(s, 'system')).toEqual([{ type: 'close' }]);
+    s = gameModule.applyMove(s, 1, { type: 'answer', answer: [1] }).state;
+    expect(s.phase).toBe('reveal');
+    expect(s.answerStages).toEqual([0, 2]);
+    const q = s.questions[0]!;
+    expect(s.gained).toEqual([scoreBandGap(q.band!, q.value!, 1, 0), scoreBandGap(q.band!, q.value!, 1, 2)]);
+    // Nächste Runde: die Karte liegt jetzt im Band, die Stufen beginnen von vorn.
+    s = gameModule.applyMove(s, 'system', { type: 'next' }).state;
+    expect(s.stage).toBe(0);
+    expect(s.questions[1]!.band).toHaveLength(4);
+    expect(s.questions[1]!.band!.some((c) => c.name === q.items[0])).toBe(true);
+  });
+
+  it('ohne Zeitlimit gehen die Stufen trotzdem auf, danach wartet das Spiel', () => {
+    let s: TimelineState = gameModule.setup(1, { modus: BAND_MODE, seconds: 'none' }, 'n');
+    expect(gameModule.currentPlayers(s)).toContain('system');
+    s = gameModule.applyMove(s, 'system', { type: 'hint' }).state;
+    s = gameModule.applyMove(s, 'system', { type: 'hint' }).state;
+    expect(gameModule.currentPlayers(s)).toEqual([0]);
+    expect(gameModule.legalMoves(s, 'system')).toEqual([]);
+  });
+
+  it('der schwere Bot liegt meist richtig', () => {
+    let hits = 0;
+    for (let i = 0; i < 40; i++) {
+      const s = gameModule.setup(1, { modus: BAND_MODE }, `b${i}`);
+      const q = s.questions[0]!;
+      const move = gameModule.bots[0]!.chooseMove({ module: gameModule, view: gameModule.playerView(s, 0), seat: 0, level: 'hard', rng: Rng.fromSeed(`r${i}`), timeBudgetMs: 10, now: () => 0 });
+      if (move.type === 'answer' && scoreBandGap(q.band!, q.value!, move.answer[0]!, 0) >= 2) hits++;
+    }
+    expect(hits).toBeGreaterThan(28);
+  });
+
+  it('die Spielart Reihenfolge bleibt unverändert', () => {
+    const s = gameModule.setup(1, {}, 's');
+    expect(s.stages).toBeUndefined();
+    expect(s.questions[0]!.band).toBeUndefined();
   });
 });

@@ -1,5 +1,6 @@
 import { decodeLearnOption, learnOptionSpec, loadCatalog, makeRoundGame, type BotLevel, type EventItem, type Options, type PrepareContext, type Rng, type RoundMove, type RoundState } from '@brett-und-blatt/engine';
 import { meta } from './meta';
+import { BAND_ANCHORS, BAND_STAGES, type BandCard, type BandSource, bandSourcesFromLearn, botGap, centuryHint, dealBand, gapLabel, insertCard, parseYear, scoreBandGap } from './band';
 
 /**
  * Ein Satz Ereignisse. `items` steht durcheinander und ohne Jahreszahl, sonst verriete die
@@ -15,7 +16,17 @@ export interface TimelineQuestion {
   years: string[] | null;
   /** Zahlenstrahl (#1130): Zahlen der Größe nach ordnen; die Werte stehen nach der Auflösung in `years`. */
   scale?: 'number';
+  /** Zeitband (#1360): das gemeinsame Band vor dieser Runde, nach Jahr sortiert und öffentlich. Fehlt in der Spielart Reihenfolge. */
+  band?: BandCard[];
+  /** Zeitband: Jahr der neuen Karte als Zahl; während der Antwortzeit null. */
+  value?: number | null;
+  /** Zeitband: Stufe 2 und 3 der Hinweisleiter (Thema, Jahrhunderthälfte); noch nicht offene Stufen null. */
+  hints?: (string | null)[];
 }
+
+/** Spielart: Reihenfolge ordnen (Standard) oder Zeitband (#1360). */
+export const BAND_MODE = 'band';
+export const isBand = (q: TimelineQuestion): q is TimelineQuestion & { band: BandCard[] } => Array.isArray(q.band);
 
 interface RawSet {
   id: string;
@@ -146,6 +157,57 @@ export function timelineSetsFromLearn(items: readonly EventItem[], count: number
   return sets;
 }
 
+/** Karten mit Jahr aus den Paketen fürs Zeitband; „Alles gemischt“ heißt Geschichte und Erfindungen. */
+function catalogBandSources(pack: string | undefined): BandSource[] {
+  if (!catalog) throw new Error('Zeitstrahl: Katalog nicht geladen');
+  const all = pack === undefined || pack === 'all';
+  return catalog
+    .filter((p) => (all ? p.id === 'geschichte' || p.id === 'erfindungen' : p.id === pack))
+    .flatMap((p) =>
+      p.sets.flatMap((set) =>
+        set.items.flatMap((item) => {
+          const { name, year } = splitItem(item);
+          const value = parseYear(year);
+          return value === null ? [] : [{ name, year, value, topic: set.title }];
+        }),
+      ),
+    );
+}
+
+/** Runden des Zeitbands: je Runde das Band vor der Karte, die Karte selbst und ihre Hinweise. */
+function bandQuestions(options: Options, count: number, rng: Rng): TimelineQuestion[] {
+  const decoded = decodeLearnOption(options.lern, TIMELINE_SET_SIZE);
+  const own = decoded && decoded.kind === 'event' ? bandSourcesFromLearn(decoded.items as EventItem[], decoded.name) : [];
+  const pool = new Set(own.map((c) => c.value)).size >= BAND_ANCHORS + 3 ? own : catalogBandSources(options.bandPack);
+  const { anchors, cards } = dealBand(pool, count, rng);
+  let band: BandCard[] = anchors.map(({ name, year, value }) => ({ name, year, value })).sort((a, b) => a.value - b.value);
+  return cards.map((card, round) => {
+    const question: TimelineQuestion = {
+      id: `band:${round}`,
+      title: 'Zeitband',
+      items: [card.name],
+      order: [0],
+      years: [card.year],
+      band,
+      value: card.value,
+      hints: [`Thema: ${card.topic}`, centuryHint(card.value)],
+    };
+    band = insertCard(band, { name: card.name, year: card.year, value: card.value });
+    return question;
+  });
+}
+
+/** Jahr einer Karte aus dem Katalog (für den Bot, der die Lösung nicht in der Sicht hat). */
+function catalogValueOf(name: string): number | null {
+  for (const set of catalog?.flatMap((p) => p.sets) ?? []) {
+    for (const item of set.items) {
+      const split = splitItem(item);
+      if (split.name === name) return parseYear(split.year);
+    }
+  }
+  return null;
+}
+
 function ownSets(options: Options, count: number, rng: Rng): RawSet[] | null {
   const decoded = decodeLearnOption(options.lern, TIMELINE_SET_SIZE);
   if (!decoded || decoded.kind !== 'event') return null;
@@ -162,8 +224,19 @@ const baseModule = makeRoundGame<TimelineQuestion, number[]>({
   botName: 'Chronist',
   options: [
     {
+      id: 'modus',
+      label: 'Spielart',
+      description: 'Zeitband: Alle legen gleichzeitig eine neue Karte auf ein gemeinsames Band. Enge Lücken und frühes Festlegen geben mehr Punkte.',
+      choices: [
+        { value: 'reihe', label: 'Reihenfolge ordnen' },
+        { value: BAND_MODE, label: 'Zeitband' },
+      ],
+      default: 'reihe',
+    },
+    {
       id: 'pack',
       label: 'Ereignisse',
+      when: { modus: ['reihe'] },
       choices: [
         { value: 'all', label: 'Alles gemischt' },
         { value: 'bibel', label: 'Bibel' },
@@ -173,10 +246,23 @@ const baseModule = makeRoundGame<TimelineQuestion, number[]>({
       ],
       default: 'all',
     },
+    {
+      id: 'bandPack',
+      label: 'Ereignisse',
+      when: { modus: [BAND_MODE] },
+      choices: [
+        { value: 'all', label: 'Alles gemischt' },
+        { value: 'geschichte', label: 'Geschichte' },
+        { value: 'erfindungen', label: 'Erfindungen' },
+      ],
+      default: 'all',
+    },
     // Eigener Lernstoff (#793): Ereignisse mit Jahr oder Rang statt der Pakete.
     learnOptionSpec(['event'], TIMELINE_SET_SIZE),
   ],
+  stages: (options) => (options.modus === BAND_MODE ? BAND_STAGES : 1),
   pickQuestions(options, count, rng) {
+    if (options.modus === BAND_MODE) return bandQuestions(options, count, rng);
     const own = ownSets(options, count, rng);
     if (own) return own.map((set) => buildQuestion(set, rng));
     if (!catalog) throw new Error('Zeitstrahl: Katalog nicht geladen');
@@ -186,12 +272,20 @@ const baseModule = makeRoundGame<TimelineQuestion, number[]>({
       .flatMap((p) => (p.id === NUMBER_PACK ? p.sets.map((set) => ({ ...set, scale: 'number' as const })) : p.sets));
     return rng.shuffle(pool).slice(0, count).map((set) => buildQuestion(set, rng));
   },
-  publicQuestion: (q) => ({ ...q, order: null, years: null }),
-  isValidAnswer: (q, a): a is number[] => isPermutation(a, q.items.length),
-  describeAnswer: (q, a) => `Reihenfolge: ${a.map((i) => q.items[i] ?? '?').join(' → ')}`,
-  sampleAnswers: (q) => [q.items.map((_, i) => i), q.items.map((_, i) => q.items.length - 1 - i)],
-  scoreRound: (q, answers) => scoreTimeline(q.order!, answers),
+  publicQuestion: (q, stage) => ({
+    ...q,
+    order: null,
+    years: null,
+    ...(isBand(q) ? { value: null, hints: (q.hints ?? []).map((h, i) => (i < stage ? h : null)) } : {}),
+  }),
+  isValidAnswer: (q, a): a is number[] =>
+    isBand(q) ? Array.isArray(a) && a.length === 1 && Number.isInteger(a[0]) && a[0] >= 0 && a[0] <= q.band.length : isPermutation(a, q.items.length),
+  describeAnswer: (q, a) => (isBand(q) ? `„${q.items[0]}“ ${gapLabel(q.band, a[0]!)}` : `Reihenfolge: ${a.map((i) => q.items[i] ?? '?').join(' → ')}`),
+  sampleAnswers: (q) => (isBand(q) ? q.band.map((_, i) => [i]).concat([[q.band.length]]) : [q.items.map((_, i) => i), q.items.map((_, i) => q.items.length - 1 - i)]),
+  scoreRound: (q, answers, stages) =>
+    isBand(q) ? answers.map((a, seat) => (a === null ? 0 : scoreBandGap(q.band, q.value!, a[0]!, stages[seat] ?? 0))) : scoreTimeline(q.order!, answers),
   botAnswer(q, level, rng) {
+    if (isBand(q)) return [botGap(q.band, catalogValueOf(q.items[0]!), level, rng)];
     // Der Bot kennt die Reihenfolge aus dem Katalog und vertauscht je nach Stufe ein paar Einträge.
     const set = catalog?.flatMap((p) => p.sets).find((s) => s.id === q.id);
     const names = set?.items.map((item) => splitItem(item).name) ?? q.items;
@@ -206,7 +300,11 @@ const baseModule = makeRoundGame<TimelineQuestion, number[]>({
 });
 
 /** Die Beispielzüge der Antwort verraten sie: Online-Clients bekommen sie ohne Lösung (Protokoll 2). */
-export const gameModule: typeof baseModule = { ...baseModule, redactMove: (move) => (move.type === 'answer' ? { ...move, answer: [] } : move) };
+export const gameModule: typeof baseModule = {
+  ...baseModule,
+  // Im Zeitband sind die Beispielzüge alle Lücken und verraten nichts.
+  redactMove: (move) => (move.type === 'answer' && move.answer.length > 1 ? { ...move, answer: [] } : move),
+};
 
 export type TimelineState = RoundState<TimelineQuestion, number[]>;
 export type TimelineMove = RoundMove<number[]>;

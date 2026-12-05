@@ -6,7 +6,21 @@ import { filterTopics, fitText, gameFit, kindBadges, NO_FILTER, topicEntries } f
 
 const source = (key: string, text: string) => ({ key, group: 'Offizielle Pakete', col: contentPackCollection(readContentPack(text, key)) });
 
+/** Alle Mathe-Pakete (#1188), wie sie die Seite „Stoffe“ lädt. */
+const MATHE = Object.entries(import.meta.glob<string>('../../../content/mathe/**/*.txt', { eager: true, import: 'default' })).map(([path, text]) => {
+  const pfad = path.replace('../../../content/', '').replace(/\.txt$/, '');
+  return source(`bub:${pfad}`, text);
+});
+
 describe('Lernen-Hub (#794)', () => {
+  it('zählt die Lernarten aller Mathe-Pakete in kurzer Zeit (#1358)', () => {
+    // Große Zahlen (Milliarden) erzeugten früher Millionen Falschantwort-Kandidaten: „Stoffe“ fror ein, der Speicher lief voll.
+    expect(MATHE.length).toBeGreaterThan(100);
+    const start = performance.now();
+    for (const level of [null, 'g', 'e'] as const) expect(topicEntries(MATHE, {}, level).length).toBeGreaterThan(20);
+    expect(performance.now() - start).toBeLessThan(10_000);
+  }, 30_000);
+
   it('zeigt je Thema die Lernarten, direkt und abgeleitet (#1186)', () => {
     const orteCount = readContentPack(orteText, 'kompendium/orte').notes.length;
     const entries = topicEntries([source('bub:kompendium/orte', orteText), source('bub:paare/einmaleins', einmaleinsText)], {});

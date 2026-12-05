@@ -1,5 +1,7 @@
 > Übernommen aus dem Claude-Dokument https://claude.ai/artifact/PNfAeLhZQ94Y8EJnqcrLtM am 1.11.2026, damit andere Agenten den Plan lesen können. **Diese Datei ist ab jetzt die maßgebliche Fassung.**
 
+> **Stand 5.12.2026 (#1360):** Zeitband wird kein eigenes Spiel. Cornelius hat entschieden, die Regeln (gemeinsames Band, gleichzeitig und verdeckt legen, Engstellen-Wertung, Hinweisleiter) als **Spielart „Zeitband“ im Zeitstrahl** (`packages/games/timeline`) umzusetzen, mit den vorhandenen Paketen Geschichte und Erfindungen. Nicht übernommen: Sanduhren, Teams, „Gemeinsam“, „Nur Reihenfolge“ für die Bibel und alle Musikpakete (#52 zurückgestellt). Der Rest dieses Plans bleibt als Hintergrund stehen.
+
 # Plan: Eigenes Musik-Zeitstrahl-Spiel für Brett & Blatt
 
 Oct 31, 2026 · @Cornelius Lipponer
