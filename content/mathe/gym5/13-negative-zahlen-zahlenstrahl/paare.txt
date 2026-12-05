@@ -15,7 +15,7 @@ bub:mathe:gym5-13:p-quadrant-1	Brett & Blatt::Mathe::Negative Zahlen am Zahlenst
 bub:mathe:gym5-13:p-quadrant-2	Brett & Blatt::Mathe::Negative Zahlen am Zahlenstrahl	II. Quadrant	(−x | +y)	fach::mathe klasse::5 niveau::e
 bub:mathe:gym5-13:p-quadrant-3	Brett & Blatt::Mathe::Negative Zahlen am Zahlenstrahl	III. Quadrant	(−x | −y)	fach::mathe klasse::5 niveau::e
 bub:mathe:gym5-13:p-quadrant-4	Brett & Blatt::Mathe::Negative Zahlen am Zahlenstrahl	IV. Quadrant	(+x | −y)	fach::mathe klasse::5 niveau::e
-bub:mathe:gym5-13:p-meeresspiegel	Brett & Blatt::Mathe::Negative Zahlen am Zahlenstrahl	35 m unter dem Meeresspiegel	−35 m über NN	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-13:p-meeresspiegel	Brett & Blatt::Mathe::Negative Zahlen am Zahlenstrahl	35 m unter dem Meeresspiegel	−35 m NN	fach::mathe klasse::5 niveau::e
 bub:mathe:gym5-13:p-temp-waermer	Brett & Blatt::Mathe::Negative Zahlen am Zahlenstrahl	von −4 °C um 9 Grad wärmer	+5 °C	fach::mathe klasse::5 niveau::e
 bub:mathe:gym5-13:p-temp-kaelter	Brett & Blatt::Mathe::Negative Zahlen am Zahlenstrahl	von +3 °C um 8 Grad kälter	−5 °C	fach::mathe klasse::5 niveau::e
 bub:mathe:gym5-13:p-aufzug-stock	Brett & Blatt::Mathe::Negative Zahlen am Zahlenstrahl	2. UG, 5 Stockwerke hoch	3. OG	fach::mathe klasse::5 niveau::e
