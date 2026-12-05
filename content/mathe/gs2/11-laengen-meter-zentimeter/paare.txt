@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs2-11-paare","name":"Mathe Klasse 2 – Längen: Meter und Zentimeter (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1226) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-11:p-daumen	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Breite deines Daumens	etwa 1 cm	fach::mathe klasse::2
+bub:mathe:gs2-11:p-radierer	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Länge eines Radiergummis	etwa 5 cm	fach::mathe klasse::2
+bub:mathe:gs2-11:p-lineal	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Länge eines Schullineals	30 cm	fach::mathe klasse::2
+bub:mathe:gs2-11:p-meterstab	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Länge eines Kinderschritts	etwa 50 cm	fach::mathe klasse::2
+bub:mathe:gs2-11:p-tisch	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Höhe eines Schultisches	etwa 70 cm	fach::mathe klasse::2
+bub:mathe:gs2-11:p-tuer	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Höhe einer Tür	etwa 2 m	fach::mathe klasse::2
+bub:mathe:gs2-11:p-auto	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Länge eines Autos	etwa 4 m	fach::mathe klasse::2
+bub:mathe:gs2-11:p-klasse	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Länge eines Klassenzimmers	etwa 8 m	fach::mathe klasse::2
+bub:mathe:gs2-11:p-1m5	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	1 m 5 cm	105 cm	fach::mathe klasse::2
+bub:mathe:gs2-11:p-1m50	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	1 m 50 cm	150 cm	fach::mathe klasse::2
+bub:mathe:gs2-11:p-2m30	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	2 m 30 cm	230 cm	fach::mathe klasse::2
+bub:mathe:gs2-11:p-3m	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	3 m	300 cm	fach::mathe klasse::2
+bub:mathe:gs2-11:p-120	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	120 cm	1 m 20 cm	fach::mathe klasse::2
+bub:mathe:gs2-11:p-2m	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	200 cm	2 m	fach::mathe klasse::2
+bub:mathe:gs2-11:p-4m60	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	4 m 60 cm	460 cm	fach::mathe klasse::2

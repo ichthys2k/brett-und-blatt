@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs2-11-merkkaesten","name":"Mathe Klasse 2 – Längen: Meter und Zentimeter (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1226) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-11:mk-cm-m	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Längen misst du in {{c1::Zentimetern}} (cm) und in {{c2::Metern}} (m). 1 m sind {{c3::100}} cm.	Zentimeter und Meter	2 m = 200 cm<br>300 cm = 3 m			fach::mathe klasse::2
+bub:mathe:gs2-11:mk-gemischt	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	1 m 35 cm sind {{c1::135}} cm: {{c2::100}} cm + 35 cm. Bei 1 m 5 cm schreibst du die Zentimeter mit {{c3::zwei}} Stellen: 105 cm, nicht 15 cm.	Meter und Zentimeter zusammen	1 m 5 cm = 105 cm<br>2 m 40 cm = 240 cm			fach::mathe klasse::2
+bub:mathe:gs2-11:mk-lineal	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Beim Messen legst du die {{c1::0}} des Lineals an den {{c2::Anfang}} der Strecke. Am {{c3::Ende}} liest du die Länge ab. Lange Strecken misst du mit Meterstab oder Bandmaß.	Mit dem Lineal messen	Der Stift beginnt bei 0 und endet bei 9: Er ist 9 cm lang.			fach::mathe klasse::2
+bub:mathe:gs2-11:mk-stuetzpunkte	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Merke dir Dinge, die du kennst: Dein Daumen ist etwa {{c1::1 cm}} breit. Eine Tür ist etwa {{c2::2 m}} hoch. Damit kannst du Längen {{c3::schätzen}}.	Längen schätzen	Ein Schrank ist so hoch wie eine Tür: etwa 2 m.			fach::mathe klasse::2
+bub:mathe:gs2-11:mk-vergleichen	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Beim {{c1::direkten}} Vergleich legst du zwei Dinge nebeneinander. Beim {{c2::indirekten}} Vergleich misst du beide mit demselben {{c3::Maß}}, zum Beispiel mit einem Faden oder dem Lineal.	Längen vergleichen	Zwei Tische im Flur vergleichst du mit dem Meterstab.			fach::mathe klasse::2
+bub:mathe:gs2-11:mk-addieren	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Längen mit der {{c1::gleichen}} Einheit zählst du {{c2::zusammen}}. Bei Meter und Zentimeter rechnest du zuerst alles in {{c3::Zentimeter}} um.	Längen addieren	40 cm + 35 cm = 75 cm<br>1 m 20 cm + 30 cm = 120 cm + 30 cm = 150 cm			fach::mathe klasse::2

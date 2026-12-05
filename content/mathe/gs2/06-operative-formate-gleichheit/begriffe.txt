@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs2-06-begriffe","name":"Mathe Klasse 2 – Operative Formate und Gleichheit (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1221) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-06:b-zahlenmauer	Brett & Blatt::Mathe::Operative Formate und Gleichheit	Zahlenmauer	Eine Mauer aus Zahlensteinen. Jeder Stein ist die Summe der zwei Steine darunter.	Stein<br>Summe<br>Reihe<br>bauen	12 und 8 unten, 20 oben		Rechenmauer	fach::mathe klasse::2
+bub:mathe:gs2-06:b-grundstein	Brett & Blatt::Mathe::Operative Formate und Gleichheit	Grundstein	Ein Stein in der untersten Reihe der Zahlenmauer.	unten<br>Reihe<br>Mauer<br>Boden	die Zahlen ganz unten			fach::mathe klasse::2
+bub:mathe:gs2-06:b-deckstein	Brett & Blatt::Mathe::Operative Formate und Gleichheit	Deckstein	Der oberste Stein der Zahlenmauer. Er ist die Summe der zwei Steine direkt darunter.	oben<br>Summe<br>Mauer<br>Spitze	der Stein ganz oben		oberster Stein	fach::mathe klasse::2
+bub:mathe:gs2-06:b-rechendreieck	Brett & Blatt::Mathe::Operative Formate und Gleichheit	Rechendreieck	Ein Dreieck mit Zahlen innen und außen. Außen steht die Summe der zwei inneren Nachbarzahlen.	innen<br>außen<br>Summe<br>Nachbar	30 und 20 innen, 50 außen			fach::mathe klasse::2
+bub:mathe:gs2-06:b-rechenkette	Brett & Blatt::Mathe::Operative Formate und Gleichheit	Rechenkette	Eine Reihe von Rechenschritten. Jeder Schritt startet mit dem Ergebnis davor.	Schritt<br>Start<br>Ergebnis<br>Reihe	40, + 15, − 6			fach::mathe klasse::2
+bub:mathe:gs2-06:b-zauberquadrat	Brett & Blatt::Mathe::Operative Formate und Gleichheit	Zauberquadrat	Ein Quadrat aus Zahlen. Zeilen, Spalten und Diagonalen haben dieselbe Summe.	Summe<br>Zeile<br>Spalte<br>magisch	Summe 15 in jeder Zeile		magisches Quadrat	fach::mathe klasse::2
+bub:mathe:gs2-06:b-paeckchen	Brett & Blatt::Mathe::Operative Formate und Gleichheit	Päckchen	Mehrere Aufgaben mit einem Muster. Du siehst, wie sich die Ergebnisse verändern.	Muster<br>Aufgaben<br>Reihe<br>Ergebnis	20 + 5, 21 + 5, 22 + 5		Aufgabenpäckchen<br>Rechenpäckchen	fach::mathe klasse::2
+bub:mathe:gs2-06:b-gleich	Brett & Blatt::Mathe::Operative Formate und Gleichheit	gleich	Auf beiden Seiten ist gleich viel. Das Zeichen dafür ist =.	Zeichen<br>Seite<br>Ergebnis<br>genauso	34 + 18 = 32 + 20		ist gleich<br>gleich viel	fach::mathe klasse::2

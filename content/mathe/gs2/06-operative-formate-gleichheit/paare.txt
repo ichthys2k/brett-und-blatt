@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs2-06-paare","name":"Mathe Klasse 2 – Operative Formate und Gleichheit (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1221) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-06:p-mauer-12-8	Brett & Blatt::Mathe::Operative Formate und Gleichheit	Zahlenmauer: unten 12 und 8	Deckstein 20	fach::mathe klasse::2
+bub:mathe:gs2-06:p-mauer-25-17	Brett & Blatt::Mathe::Operative Formate und Gleichheit	Zahlenmauer: unten 25 und 17	Deckstein 42	fach::mathe klasse::2
+bub:mathe:gs2-06:p-mauer-5-10-15	Brett & Blatt::Mathe::Operative Formate und Gleichheit	Mauer mit drei Reihen: unten 5, 10 und 15	Deckstein 40	fach::mathe klasse::2
+bub:mathe:gs2-06:p-mauer-mitte-3	Brett & Blatt::Mathe::Operative Formate und Gleichheit	Mauer mit drei Reihen: mittlerer Grundstein um 3 größer	Deckstein um 6 größer	fach::mathe klasse::2
+bub:mathe:gs2-06:p-mauer-aussen-3	Brett & Blatt::Mathe::Operative Formate und Gleichheit	Mauer mit drei Reihen: äußerer Grundstein um 3 größer	Deckstein um 3 größer	fach::mathe klasse::2
+bub:mathe:gs2-06:p-dreieck-30-20	Brett & Blatt::Mathe::Operative Formate und Gleichheit	Rechendreieck: innen 30 und 20	außen 50	fach::mathe klasse::2
+bub:mathe:gs2-06:p-kette-40	Brett & Blatt::Mathe::Operative Formate und Gleichheit	Rechenkette: 40, + 15, − 6	49	fach::mathe klasse::2
+bub:mathe:gs2-06:p-term-34	Brett & Blatt::Mathe::Operative Formate und Gleichheit	34 + 18 = 32 + _	20	fach::mathe klasse::2
+bub:mathe:gs2-06:p-term-27	Brett & Blatt::Mathe::Operative Formate und Gleichheit	27 + 25 = 30 + _	22	fach::mathe klasse::2
+bub:mathe:gs2-06:p-term-60	Brett & Blatt::Mathe::Operative Formate und Gleichheit	60 − 25 = 65 − _	30	fach::mathe klasse::2
+bub:mathe:gs2-06:p-zauber-30	Brett & Blatt::Mathe::Operative Formate und Gleichheit	Zauberquadrat: Zeilensumme 30, in der Zeile 10 und 8	12	fach::mathe klasse::2
+bub:mathe:gs2-06:p-paeckchen-25	Brett & Blatt::Mathe::Operative Formate und Gleichheit	20 + 5, 21 + 4, 22 + 3	Die Summe bleibt 25.	fach::mathe klasse::2
+bub:mathe:gs2-06:p-mauer-1-4	Brett & Blatt::Mathe::Operative Formate und Gleichheit	Mauer mit vier Reihen: unten 1, 2, 3 und 5	Deckstein 21	fach::mathe klasse::2
+bub:mathe:gs2-06:p-zauber-45	Brett & Blatt::Mathe::Operative Formate und Gleichheit	Zauberquadrat: Zeilensumme 45, in der Zeile 12 und 20	13	fach::mathe klasse::2

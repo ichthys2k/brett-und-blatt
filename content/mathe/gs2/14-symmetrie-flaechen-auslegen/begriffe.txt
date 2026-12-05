@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs2-14-begriffe","name":"Mathe Klasse 2 – Symmetrie und Flächen auslegen (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1229) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-14:b-spiegelachse	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	Spiegelachse	Die Linie, an der man ein Bild falten oder spiegeln kann, sodass beide Hälften aufeinanderliegen.	Linie<br>falten<br>Spiegel<br>Mitte	teilt einen Schmetterling in zwei gleiche Flügel		Achse	fach::mathe klasse::2
+bub:mathe:gs2-14:b-symmetrisch	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	symmetrisch	Eine Figur ist symmetrisch, wenn beide Hälften an der Spiegelachse gleich aussehen.	gleich<br>Spiegel<br>Hälfte<br>falten	so ist der Buchstabe A, aber nicht das F		achsensymmetrisch	fach::mathe klasse::2
+bub:mathe:gs2-14:b-spiegelbild	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	Spiegelbild	Das Bild, das beim Spiegeln entsteht: gleich groß, im gleichen Abstand, aber auf der anderen Seite.	Spiegel<br>Bild<br>Seite<br>gleich	darin sind links und rechts vertauscht			fach::mathe klasse::2
+bub:mathe:gs2-14:b-flaeche	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	Fläche	Der Platz, den eine Figur bedeckt. Du misst sie, indem du Kästchen oder Plättchen zählst.	Platz<br>Kästchen<br>Plättchen<br>zählen	so viel bedeckt ein Teppich vom Boden			fach::mathe klasse::2
+bub:mathe:gs2-14:b-plaettchen	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	Plättchen	Ein kleines flaches Teil zum Auslegen. Jedes Plättchen bedeckt eine Einheit der Fläche.	legen<br>Fläche<br>Kästchen<br>klein	damit deckst du eine Figur ohne Lücken ab			fach::mathe klasse::2
+bub:mathe:gs2-14:b-kaestchen	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	Kästchen	Ein kleines Quadrat im Raster. Beim Zählen ist jedes ganze Kästchen eine Einheit.	Raster<br>Quadrat<br>Heft<br>zählen	auf Rechenpapier sind ganz viele davon			fach::mathe klasse::2
+bub:mathe:gs2-14:b-muster	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	Muster	Etwas, das sich nach einer Regel wiederholt oder immer größer wird.	Regel<br>wiederholen<br>Reihe<br>fortsetzen	rot, blau, rot, blau …			fach::mathe klasse::2
+bub:mathe:gs2-14:b-tangram	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	Tangram	Ein Legespiel aus 7 Teilen: 5 Dreiecken, 1 Quadrat und 1 Parallelogramm.	Teile<br>legen<br>Dreieck<br>Quadrat	ein altes Puzzle aus China mit sieben Stücken			fach::mathe klasse::2
+bub:mathe:gs2-14:b-faltlinie	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	Faltlinie	Die Linie, an der du ein Blatt faltest. Bei einer symmetrischen Figur ist das die Spiegelachse.	falten<br>Papier<br>Knick<br>Spiegel	damit teilst du beim Basteln ein Blatt in zwei Hälften			fach::mathe klasse::2
+bub:mathe:gs2-14:b-geobrett	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	Geobrett	Ein Brett mit Nägeln oder Stiften, über die du Gummibänder zu Figuren spannst.	Brett<br>Gummi<br>Nagel<br>spannen	darauf entstehen Vierecke aus bunten Bändern			fach::mathe klasse::2

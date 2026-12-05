@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs2-09-paare","name":"Mathe Klasse 2 – Division: Aufteilen und Verteilen, Division mit Rest (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1224) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-09:p-20-10	Brett & Blatt::Mathe::Division: Aufteilen und Verteilen, Division mit Rest	20 : 10	2	fach::mathe klasse::2
+bub:mathe:gs2-09:p-12-4	Brett & Blatt::Mathe::Division: Aufteilen und Verteilen, Division mit Rest	12 : 4	3	fach::mathe klasse::2
+bub:mathe:gs2-09:p-16-4	Brett & Blatt::Mathe::Division: Aufteilen und Verteilen, Division mit Rest	16 : 4	4	fach::mathe klasse::2
+bub:mathe:gs2-09:p-45-9	Brett & Blatt::Mathe::Division: Aufteilen und Verteilen, Division mit Rest	45 : 9	5	fach::mathe klasse::2
+bub:mathe:gs2-09:p-24-4	Brett & Blatt::Mathe::Division: Aufteilen und Verteilen, Division mit Rest	24 : 4	6	fach::mathe klasse::2
+bub:mathe:gs2-09:p-21-3	Brett & Blatt::Mathe::Division: Aufteilen und Verteilen, Division mit Rest	21 : 3	7	fach::mathe klasse::2
+bub:mathe:gs2-09:p-56-7	Brett & Blatt::Mathe::Division: Aufteilen und Verteilen, Division mit Rest	56 : 7	8	fach::mathe klasse::2
+bub:mathe:gs2-09:p-27-3	Brett & Blatt::Mathe::Division: Aufteilen und Verteilen, Division mit Rest	27 : 3	9	fach::mathe klasse::2
+bub:mathe:gs2-09:p-100-10	Brett & Blatt::Mathe::Division: Aufteilen und Verteilen, Division mit Rest	100 : 10	10	fach::mathe klasse::2
+bub:mathe:gs2-09:p-23-5	Brett & Blatt::Mathe::Division: Aufteilen und Verteilen, Division mit Rest	23 : 5	4 Rest 3	fach::mathe klasse::2
+bub:mathe:gs2-09:p-17-3	Brett & Blatt::Mathe::Division: Aufteilen und Verteilen, Division mit Rest	17 : 3	5 Rest 2	fach::mathe klasse::2
+bub:mathe:gs2-09:p-29-4	Brett & Blatt::Mathe::Division: Aufteilen und Verteilen, Division mit Rest	29 : 4	7 Rest 1	fach::mathe klasse::2
+bub:mathe:gs2-09:p-50-8	Brett & Blatt::Mathe::Division: Aufteilen und Verteilen, Division mit Rest	50 : 8	6 Rest 2	fach::mathe klasse::2

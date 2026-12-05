@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs2-12-merkkaesten","name":"Mathe Klasse 2 – Uhrzeit, Zeitspannen und Kalender (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1227) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-12:mk-uhr-minuten	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	Der kleine Zeiger zeigt die {{c1::Stunde}}, der große Zeiger zeigt die {{c2::Minuten}}. Von einer Zahl zur nächsten sind es {{c3::5}} Minuten.	Die Uhr mit Minuten lesen	Großer Zeiger auf der 4: 4 · 5 = 20 Minuten. Der kleine Zeiger steht kurz hinter der 3. Es ist 3:20 Uhr.	"<img src=""figur-uhr-3-20.svg"">"		fach::mathe klasse::2
+bub:mathe:gs2-12:mk-halb-viertel	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	Halb drei ist {{c1::2:30}} Uhr. Viertel nach drei ist {{c2::3:15}} Uhr. Viertel vor drei ist {{c3::2:45}} Uhr.	Halb, Viertel nach, Viertel vor	Bei „halb drei“ hat die Drei noch nicht angefangen. Es ist die halbe Stunde vor drei Uhr.	"<img src=""figur-uhr-2-30.svg"">"		fach::mathe klasse::2
+bub:mathe:gs2-12:mk-stunde-minuten	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	Eine Stunde hat {{c1::60}} Minuten. Eine halbe Stunde sind {{c2::30}} Minuten und eine Viertelstunde sind {{c3::15}} Minuten.	Stunde und Minuten	Von 8 Uhr bis 10:30 Uhr vergehen 2 Stunden und 30 Minuten. Das sind 120 + 30 = 150 Minuten.			fach::mathe klasse::2
+bub:mathe:gs2-12:mk-zeitspanne	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	Eine Zeitspanne ist die Zeit, die zwischen zwei {{c1::Uhrzeiten}} vergeht. Springe zuerst zur nächsten {{c2::vollen}} Stunde und zähle dann die {{c3::Stunden}} und die übrigen Minuten dazu.	Zeitspannen bestimmen	Von 9:30 Uhr bis 11:15 Uhr: erst 30 Minuten bis 10 Uhr, dann 1 Stunde bis 11 Uhr, dann 15 Minuten. Das sind 1 Stunde und 45 Minuten.			fach::mathe klasse::2
+bub:mathe:gs2-12:mk-vierundzwanzig	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	Nach 12 Uhr mittags zählt die Digitaluhr weiter mit 13, 14, 15 und so fort. Dann gilt: Zahl der Zeigeruhr gleich Zahl der Digitaluhr minus {{c1::12}}. 15 Uhr sind {{c2::3}} Uhr nachmittags. Ein Tag hat {{c3::24}} Stunden.	Die 24-Stunden-Zählung	18:00 Uhr sind 18 - 12 = 6 Uhr abends.			fach::mathe klasse::2
+bub:mathe:gs2-12:mk-kalender	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	Eine Woche hat {{c1::7}} Tage. Ein Jahr hat {{c2::12}} Monate. Ein Monat hat {{c3::28 bis 31}} Tage.	Kalender: Woche, Monat, Jahr	Eine Woche nach dem 12. Mai ist der 19. Mai. Der Juni hat 30 Tage, der Juli hat 31 Tage.			fach::mathe klasse::2

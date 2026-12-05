@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs2-07-merkkaesten","name":"Mathe Klasse 2 – Multiplikation verstehen, Kernaufgaben (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1222) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-07:mk-plus-mal	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Eine {{c1::Malaufgabe}} ist die kurze Schreibweise für {{c2::gleiche Summanden}}. Die erste Zahl sagt, {{c3::wie oft}} die zweite Zahl addiert wird.	Plusaufgabe und Malaufgabe	4 + 4 + 4 = 3 · 4 = 12			fach::mathe klasse::2
+bub:mathe:gs2-07:mk-punktefeld	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Im Punktefeld rechnest du {{c1::Reihen}} mal {{c2::Punkte in einer Reihe}}. Die Zahlen heißen {{c3::Faktoren}}, das Ergebnis heißt {{c4::Produkt}}.	Punktefeld	3 Reihen mit je 5 Punkten: 3 · 5 = 15			fach::mathe klasse::2
+bub:mathe:gs2-07:mk-tausch	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Bei der {{c1::Tauschaufgabe}} tauschen die {{c2::Faktoren}} ihren Platz. Das {{c3::Produkt}} bleibt {{c4::gleich}}.	Tauschaufgabe	2 · 5 = 10 und 5 · 2 = 10			fach::mathe klasse::2
+bub:mathe:gs2-07:mk-null-eins	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Mal {{c1::0}} ergibt immer {{c2::0}}. Mal {{c3::1}} lässt die Zahl {{c4::gleich}}.	Mal 0 und mal 1	7 · 0 = 0 und 7 · 1 = 7			fach::mathe klasse::2
+bub:mathe:gs2-07:mk-kernaufgaben	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Die Aufgaben mit {{c1::1, 2, 5 und 10}} heißen Kernaufgaben. 2 mal eine Zahl ist das {{c2::Doppelte}}. Bei 10 mal einer Zahl hängst du hinten eine {{c3::Null}} an. 5 mal eine Zahl ist die {{c4::Hälfte}} von 10 mal der Zahl.	Kernaufgaben	2 · 7 = 14, 10 · 7 = 70, 5 · 7 = 35			fach::mathe klasse::2

@@ -1,0 +1,26 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quizfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Richtig	Falsch 1	Falsch 2	Falsch 3	Erklärung	Quelle	Bild	Stufe	Schwierigkeit	Kategorie	Tags
+#guid column:1
+#deck column:2
+#tags column:14
+#bub paket:{"id":"gs2-07-fragen","name":"Mathe Klasse 2 – Multiplikation verstehen, Kernaufgaben (Quizfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1222) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-07:f-plus-zu-mal	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Welche Malaufgabe passt zu 5 + 5 + 5? Die erste Zahl sagt, wie oft addiert wird.	3 · 5	5 · 5	3 + 5	2 · 5	Die 5 wird dreimal addiert, also 3 mal 5.			1		Plus und Mal	fach::mathe klasse::2
+bub:mathe:gs2-07:f-mal-zu-plus	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Welche Plusaufgabe passt zu 3 · 4?	4 + 4 + 4	3 + 4	4 + 4 + 4 + 4	3 + 3 + 3	3 · 4 heißt: dreimal die 4 addieren.			1		Plus und Mal	fach::mathe klasse::2
+bub:mathe:gs2-07:f-punktefeld	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Ein Punktefeld hat 4 Reihen mit je 5 Punkten. Welche Malaufgabe passt (Reihen mal Punkte je Reihe)?	4 · 5	4 + 5	5 · 5	4 · 4	Es sind 4 Reihen, in jeder liegen 5 Punkte.			1		Punktefeld	fach::mathe klasse::2
+bub:mathe:gs2-07:f-punktefeld-summe	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Ein Punktefeld hat 3 Reihen mit je 5 Punkten. Wie viele Punkte sind es?	15	8	20	10	3 mal 5 sind 15. Du kannst auch 5 + 5 + 5 rechnen.			2		Punktefeld	fach::mathe klasse::2
+bub:mathe:gs2-07:f-null	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Was ist 8 · 0?	0	8	80	1	Mal 0 ergibt immer 0.			1		Null und Eins	fach::mathe klasse::2
+bub:mathe:gs2-07:f-eins	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Was ist 1 · 9?	9	1	10	90	Mal 1 lässt die Zahl gleich.			1		Null und Eins	fach::mathe klasse::2
+bub:mathe:gs2-07:f-null-immer	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Wann ist das Ergebnis immer 0?	Eine Zahl mal 0	Eine Zahl mal 1	Eine Zahl plus 0	Eine Zahl mal 2	Nur mal 0 ergibt immer 0.			2		Null und Eins	fach::mathe klasse::2
+bub:mathe:gs2-07:f-tausch	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Welche Aufgabe ist die Tauschaufgabe zu 5 · 3?	3 · 5	5 + 3	5 · 5	3 + 3	Bei der Tauschaufgabe tauschen die Faktoren ihren Platz.			2		Tauschaufgabe	fach::mathe klasse::2
+bub:mathe:gs2-07:f-faktor	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Wie heißen die Zahlen 4 und 6 in der Aufgabe 4 · 6?	Faktoren	Produkte	Summanden	Differenzen	Die Zahlen, die man malnimmt, heißen Faktoren.			2		Fachwörter	fach::mathe klasse::2
+bub:mathe:gs2-07:f-produkt	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Wie heißt das Ergebnis einer Malaufgabe?	Produkt	Faktor	Summe	Differenz	Das Ergebnis einer Malaufgabe heißt Produkt.			2		Fachwörter	fach::mathe klasse::2
+bub:mathe:gs2-07:f-plus-statt-mal	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Mia sagt: „2 · 6 = 8.“ Was hat sie falsch gemacht?	Sie hat plus gerechnet statt mal.	Sie hat 6 · 6 gerechnet.	Sie hat 2 · 6 mit 6 · 2 verwechselt.	Sie hat 0 · 6 gerechnet.	2 + 6 ist 8. Richtig ist 2 · 6 = 12.			3		Typische Fehler	fach::mathe klasse::2
+bub:mathe:gs2-07:f-zwei	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Was ist 2 · 8?	16	10	6	28	Mal 2 ist das Doppelte: 8 + 8 = 16.			1		Kernaufgaben	fach::mathe klasse::2
+bub:mathe:gs2-07:f-fuenf	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Was ist 5 · 6?	30	11	36	56	5 mal 6 sind 30. Die Hälfte von 10 · 6 = 60 ist 30.			2		Kernaufgaben	fach::mathe klasse::2
+bub:mathe:gs2-07:f-zehn	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Was ist 10 · 7?	70	17	7	77	Bei 10 mal einer Zahl hängst du eine Null an.			2		Kernaufgaben	fach::mathe klasse::2
+bub:mathe:gs2-07:f-fahrraeder	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Wie viele Räder haben 5 Fahrräder? Jedes Fahrrad hat 2 Räder.	10	7	5	25	5 Fahrräder mit je 2 Rädern: 5 · 2 = 10.			2		Rechengeschichten	fach::mathe klasse::2
+bub:mathe:gs2-07:f-schachteln	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	In einer Schachtel liegen 10 Stifte. Wie viele Stifte sind in 6 Schachteln?	60	16	10	50	6 Schachteln mit je 10 Stiften: 6 · 10 = 60.			2		Rechengeschichten	fach::mathe klasse::2
+bub:mathe:gs2-07:f-doppelt	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Welche Plusaufgabe passt zu 2 · 8?	8 + 8	2 + 8	8 + 8 + 8	16 + 2	2 mal die 8 heißt: die 8 zweimal addieren.			2		Plus und Mal	fach::mathe klasse::2

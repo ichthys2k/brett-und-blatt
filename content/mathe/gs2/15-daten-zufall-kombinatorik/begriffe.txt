@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs2-15-begriffe","name":"Mathe Klasse 2 – Daten, Zufall und Kombinatorik (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1230) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-15:b-strichliste	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	Strichliste	Eine Liste zum Mitschreiben: Für jedes Ding kommt ein senkrechtes Zeichen dazu. Das letzte Zeichen einer Gruppe liegt quer über den anderen.	zählen<br>fünf<br>Bündel<br>Strich	Eine volle Gruppe sieht aus wie ein kleines Gartentor.		Strichlisten	fach::mathe klasse::2
+bub:mathe:gs2-15:b-tabelle	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	Tabelle	Eine Übersicht, in der Namen und Zahlen ordentlich untereinander stehen.	Zeile<br>Spalte<br>Liste<br>Gitter	Sie zeigt zum Beispiel, wie viele Kinder welches Tier mögen.		Tabellen	fach::mathe klasse::2
+bub:mathe:gs2-15:b-zeile	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	Zeile	Ein Streifen einer Übersicht, der von links nach rechts läuft.	Tabelle<br>waagerecht<br>Reihe<br>Spalte	In einem Buch gibt es viele davon auf jeder Seite.		Zeilen	fach::mathe klasse::2
+bub:mathe:gs2-15:b-diagramm	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	Diagramm	Eine Zeichnung, in der Mengen mit hohen Balken oder Linien dargestellt sind.	Säule<br>Zahlen<br>Bild<br>Tabelle	Man sieht damit auf einen Blick, was mehr und was weniger ist.		Diagramme	fach::mathe klasse::2
+bub:mathe:gs2-15:b-saeule	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	Säule	Ein senkrechter Streifen in einer Zeichnung mit Mengen. Je weiter er nach oben reicht, desto größer ist der Wert.	Diagramm<br>hoch<br>Balken<br>Zahl	Man liest sie ab, indem man von der Spitze nach links geht.		Säulen	fach::mathe klasse::2
+bub:mathe:gs2-15:b-skala	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	Skala	Die Beschriftung am Rand einer Zeichnung mit Mengen. Sie verrät, wie viel jeder Strich auf dem Bild bedeutet.	Diagramm<br>Linie<br>Zahlen<br>Achse	Manchmal geht es in Zweier- oder Fünferschritten weiter.		Skalen	fach::mathe klasse::2
+bub:mathe:gs2-15:b-zufall	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	Zufall	Wenn niemand im Voraus sagen kann, was gleich passiert.	Würfel<br>Glück<br>vorher<br>wissen	Beim Ziehen eines Loses spielt er mit.			fach::mathe klasse::2
+bub:mathe:gs2-15:b-gluecksrad	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	Glücksrad	Ein Rad mit bunten Stücken, das man anstößt. Am Ende deutet ein Pfeil auf eines davon.	drehen<br>Zeiger<br>Feld<br>Farbe	Es gibt es oft auf dem Jahrmarkt.		Glücksräder	fach::mathe klasse::2
+bub:mathe:gs2-15:b-wuerfel	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	Würfel	Ein Körper mit 6 gleichen Seiten, auf denen Punkte von 1 bis 6 sind.	Augen<br>Spiel<br>werfen<br>sechs	Er ist auch ein Körper in der Geometrie.		Würfel	fach::mathe klasse::2
+bub:mathe:gs2-15:b-moeglich	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	möglich	Es passiert vielleicht, vielleicht auch nicht.	manchmal<br>eventuell<br>sicher<br>unmöglich	Eine 4 zu würfeln ist so ein Fall.			fach::mathe klasse::2
+bub:mathe:gs2-15:b-sicher	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	sicher	Es passiert auf jeden Fall.	immer<br>bestimmt<br>möglich<br>unmöglich	Wenn nur rote Kugeln in der Tüte sind, ist eine rote Kugel so ein Fall.			fach::mathe klasse::2
+bub:mathe:gs2-15:b-unmoeglich	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	unmöglich	Es kann nie passieren.	nie<br>nicht<br>möglich<br>sicher	Mit einem normalen Würfel eine 8 zu würfeln ist so ein Fall.			fach::mathe klasse::2
+bub:mathe:gs2-15:b-kombinieren	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	Kombination	Wenn man aus zwei oder mehr Gruppen jeweils ein Teil nimmt und die Teile passend verbindet.	zusammen<br>Auswahl<br>Möglichkeit<br>auswählen	Mütze und Schal, die man gemeinsam trägt.		Kombinationen	fach::mathe klasse::2
+bub:mathe:gs2-15:b-reihenfolge	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	Reihenfolge	Wer oder was vorn steht, wer oder was in der Mitte und wer oder was hinten.	erste<br>zweite<br>danach<br>ordnen	Beim Wettlauf zählt sie für Gold und Silber.		Reihenfolgen	fach::mathe klasse::2
+bub:mathe:gs2-15:b-ziffernkarte	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	Ziffernkarte	Ein Kärtchen mit genau einem Zeichen von 0 bis 9.	Zahl<br>Ziffer<br>Karte<br>legen	Zwei davon nebeneinander ergeben etwas wie 47.		Ziffernkarten	fach::mathe klasse::2

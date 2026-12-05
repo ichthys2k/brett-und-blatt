@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs2-15-paare","name":"Mathe Klasse 2 – Daten, Zufall und Kombinatorik (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1230) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-15:p-buendel	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	ein Bündel in der Strichliste	5 Striche	fach::mathe klasse::2
+bub:mathe:gs2-15:p-zwei-buendel	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	3 Bündel und 2 Striche	17 Striche	fach::mathe klasse::2
+bub:mathe:gs2-15:p-hoechste	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	die höchste Säule im Diagramm	die meisten Kinder	fach::mathe klasse::2
+bub:mathe:gs2-15:p-niedrigste	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	die niedrigste Säule im Diagramm	die wenigsten Kinder	fach::mathe klasse::2
+bub:mathe:gs2-15:p-wuerfel-8	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	mit einem Würfel eine 8 würfeln	unmöglich	fach::mathe klasse::2
+bub:mathe:gs2-15:p-wuerfel-bis6	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	mit einem Würfel eine Zahl von 1 bis 6 würfeln	sicher	fach::mathe klasse::2
+bub:mathe:gs2-15:p-wuerfel-4	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	mit einem Würfel eine 4 würfeln	möglich	fach::mathe klasse::2
+bub:mathe:gs2-15:p-tuete-rot	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	Tüte mit 2 roten und 2 blauen Kugeln: Welche Farbe kommt öfter?	beide ungefähr gleich oft	fach::mathe klasse::2
+bub:mathe:gs2-15:p-tuete-blau	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	Tüte mit 1 roten und 4 blauen Kugeln: Welche Farbe kommt öfter?	Blau kommt öfter	fach::mathe klasse::2
+bub:mathe:gs2-15:p-rad-rot	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	Glücksrad mit 5 roten Feldern und 1 blauen Feld	Rot kommt öfter dran	fach::mathe klasse::2
+bub:mathe:gs2-15:p-outfit-6	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	2 Mützen und 5 Schals	10 Möglichkeiten	fach::mathe klasse::2
+bub:mathe:gs2-15:p-outfit-12	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	4 Mützen und 3 Schals	12 Möglichkeiten	fach::mathe klasse::2
+bub:mathe:gs2-15:p-ziffern-25	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	Karten 2 und 5 zu einer zweistelligen Zahl	25 und 52	fach::mathe klasse::2
+bub:mathe:gs2-15:p-treppchen	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	Gold und Silber für 3 Kinder	6 Möglichkeiten	fach::mathe klasse::2
+bub:mathe:gs2-15:p-tabelle-fehlt	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	Tabelle: 30 Kinder gefragt, bekannt sind 12 und 8	Der fehlende Wert ist 10	fach::mathe klasse::2

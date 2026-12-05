@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs2-10-merkkaesten","name":"Mathe Klasse 2 – Geld bis 100 € (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1225) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-10:mk-scheine	Brett & Blatt::Mathe::Geld bis 100 €	Es gibt Scheine zu {{c1::5 €, 10 €, 20 €, 50 €}} und zu 100 €. Münzen gibt es zu 1 €, 2 € und zu {{c2::1 ct, 2 ct, 5 ct, 10 ct, 20 ct, 50 ct}}.	Münzen und Scheine	37 € = 20 € + 10 € + 5 € + 2 €	"<img src=""figur-geld-37.svg"">"		fach::mathe klasse::2
+bub:mathe:gs2-10:mk-euro-cent	Brett & Blatt::Mathe::Geld bis 100 €	{{c1::1 €}} sind {{c2::100 ct}}. Mit der Umrechnung wird aus Euro Cent: {{c3::mal 100}}.	1 € = 100 ct	3 € = 300 ct<br>2 € 30 ct = 230 ct			fach::mathe klasse::2
+bub:mathe:gs2-10:mk-getrennt	Brett & Blatt::Mathe::Geld bis 100 €	Beim Zusammenzählen rechnest du {{c1::Euro mit Euro}} und {{c2::Cent mit Cent}}. Zusammen sind 100 ct ein {{c3::Euro}}.	Euro und Cent getrennt	3 € 50 ct + 80 ct: 50 ct + 80 ct = 130 ct = 1 € 30 ct, dazu 3 € ergibt 4 € 30 ct.			fach::mathe klasse::2
+bub:mathe:gs2-10:mk-rueckgeld	Brett & Blatt::Mathe::Geld bis 100 €	Das Rückgeld findest du durch {{c1::Ergänzen}}: Vom Preis zählst du {{c2::bis zum nächsten Zehner}} und dann weiter {{c3::bis zu dem Schein}}, mit dem du bezahlst.	Rückgeld durch Ergänzen	Preis 34 €, bezahlt mit 50 €: 34 + 6 = 40, 40 + 10 = 50. Rückgeld: 6 € + 10 € = 16 €.			fach::mathe klasse::2
+bub:mathe:gs2-10:mk-preistabelle	Brett & Blatt::Mathe::Geld bis 100 €	In der Preistabelle kommt bei jeder Sache {{c1::der gleiche Preis}} dazu. Zwei Brezeln kosten {{c2::das Doppelte}} von einer Brezel.	Preistabelle	1 Brezel: 60 ct<br>2 Brezeln: 120 ct<br>3 Brezeln: 180 ct			fach::mathe klasse::2
+bub:mathe:gs2-10:mk-wenige	Brett & Blatt::Mathe::Geld bis 100 €	Mit {{c1::möglichst wenigen}} Scheinen und Münzen legst du einen Betrag, wenn du immer zuerst das {{c2::größte}} Geldstück nimmst, das noch passt.	Mit wenigen Münzen legen	46 € = 20 € + 20 € + 5 € + 1 €			fach::mathe klasse::2

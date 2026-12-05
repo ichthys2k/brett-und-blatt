@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"gs2-11-schaetzen","name":"Mathe Klasse 2 – Längen: Meter und Zentimeter (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1226) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-11:s-bleistift	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Wie lang ist ein neuer Bleistift ungefähr?	18	cm	1	100	Ein neuer Bleistift ist meist etwa 17 bis 19 cm lang.		fach::mathe klasse::2
+bub:mathe:gs2-11:s-radierer	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Wie lang ist ein Radiergummi ungefähr?	5	cm	1	50	Ein Radiergummi ist meist 4 bis 6 cm lang.		fach::mathe klasse::2
+bub:mathe:gs2-11:s-lineal	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Wie lang ist ein Schullineal ungefähr?	30	cm	1	100	Ein Schullineal ist meist 30 cm lang.		fach::mathe klasse::2
+bub:mathe:gs2-11:s-tisch	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Wie hoch ist ein Schultisch ungefähr?	70	cm	10	200	Ein Schultisch ist meist 60 bis 76 cm hoch.		fach::mathe klasse::2
+bub:mathe:gs2-11:s-tuer	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Wie hoch ist eine Tür ungefähr?	2	m	1	10	Eine Tür ist meist 2 m hoch.		fach::mathe klasse::2
+bub:mathe:gs2-11:s-klassenzimmer	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Wie lang ist ein Klassenzimmer ungefähr?	8	m	1	50	Ein Klassenzimmer ist meist 7 bis 9 m lang.		fach::mathe klasse::2
+bub:mathe:gs2-11:s-auto	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Wie lang ist ein Auto ungefähr?	4	m	1	20	Ein Auto ist meist 4 bis 5 m lang.		fach::mathe klasse::2
+bub:mathe:gs2-11:s-turnhalle	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Wie lang ist eine Turnhalle ungefähr?	27	m	5	100	Eine Turnhalle der Schule ist meist 27 m lang.		fach::mathe klasse::2

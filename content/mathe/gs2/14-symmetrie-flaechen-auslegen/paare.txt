@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs2-14-paare","name":"Mathe Klasse 2 – Symmetrie und Flächen auslegen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1229) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-14:p-spiegelachse	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	Spiegelachse	die Linie, an der man spiegelt	fach::mathe klasse::2
+bub:mathe:gs2-14:p-symmetrisch	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	symmetrisch	beide Hälften sind an der Achse gleich	fach::mathe klasse::2
+bub:mathe:gs2-14:p-schmetterling	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	Schmetterling	linker und rechter Flügel sind gleich	fach::mathe klasse::2
+bub:mathe:gs2-14:p-rechteck	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	Rechteck (kein Quadrat)	2 Spiegelachsen	fach::mathe klasse::2
+bub:mathe:gs2-14:p-quadrat	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	Quadrat	4 Spiegelachsen	fach::mathe klasse::2
+bub:mathe:gs2-14:p-buchstabe-a	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	Buchstabe A	senkrechte Spiegelachse	fach::mathe klasse::2
+bub:mathe:gs2-14:p-buchstabe-e	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	Buchstabe E	waagerechte Spiegelachse	fach::mathe klasse::2
+bub:mathe:gs2-14:p-spalte	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	Spalte 2 von 8, gespiegelt	Spalte 7	fach::mathe klasse::2
+bub:mathe:gs2-14:p-halbe	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	2 halbe Kästchen	1 ganzes Kästchen	fach::mathe klasse::2
+bub:mathe:gs2-14:p-tangram	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	Tangram	7 Teile	fach::mathe klasse::2
+bub:mathe:gs2-14:p-reihen	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	3 Reihen mit je 4 Plättchen	12 Plättchen	fach::mathe klasse::2
+bub:mathe:gs2-14:p-reihen-5	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	2 Reihen mit je 5 Plättchen	10 Plättchen	fach::mathe klasse::2
+bub:mathe:gs2-14:p-faltlinie	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	Faltlinie	Knick im gefalteten Blatt	fach::mathe klasse::2
+bub:mathe:gs2-14:p-geobrett	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	Geobrett	Brett mit Gummibändern	fach::mathe klasse::2

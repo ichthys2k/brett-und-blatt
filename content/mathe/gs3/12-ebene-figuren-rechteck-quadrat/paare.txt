@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs3-12-paare","name":"Mathe Klasse 3 – Ebene Figuren: Rechteck und Quadrat, parallel und senkrecht, Symmetrie (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1242) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-12:p-rechteck	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	Rechteck	vier Ecken und vier rechte Winkel	fach::mathe klasse::3
+bub:mathe:gs3-12:p-quadrat	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	Quadrat	vier gleich lange Seiten und vier rechte Winkel	fach::mathe klasse::3
+bub:mathe:gs3-12:p-dreieck	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	Dreieck	drei Ecken	fach::mathe klasse::3
+bub:mathe:gs3-12:p-kreis	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	Kreis	keine Ecken	fach::mathe klasse::3
+bub:mathe:gs3-12:p-achsen-quadrat	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	Spiegelachsen eines Quadrats	4	fach::mathe klasse::3
+bub:mathe:gs3-12:p-achsen-rechteck	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	Spiegelachsen eines Rechtecks (kein Quadrat)	2	fach::mathe klasse::3
+bub:mathe:gs3-12:p-achsen-dreieck	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	Spiegelachsen eines Dreiecks mit drei gleich langen Seiten	3	fach::mathe klasse::3
+bub:mathe:gs3-12:p-parallel	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	parallel	treffen sich nie	fach::mathe klasse::3
+bub:mathe:gs3-12:p-senkrecht	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	senkrecht	bilden einen rechten Winkel	fach::mathe klasse::3
+bub:mathe:gs3-12:p-geodreieck	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	Geodreieck	prüft rechte Winkel	fach::mathe klasse::3
+bub:mathe:gs3-12:p-spiegelachse	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	Spiegelachse	Linie zum Falten, beide Hälften liegen aufeinander	fach::mathe klasse::3
+bub:mathe:gs3-12:p-faltschnitt	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	1 Loch im einmal gefalteten Blatt	2 Löcher im aufgefalteten Blatt	fach::mathe klasse::3
+bub:mathe:gs3-12:p-buchstabe-h	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	Buchstabe H	2 Spiegelachsen	fach::mathe klasse::3
+bub:mathe:gs3-12:p-buchstabe-a	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	Buchstabe A	1 senkrechte Spiegelachse	fach::mathe klasse::3

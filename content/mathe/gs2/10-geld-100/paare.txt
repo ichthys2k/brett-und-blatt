@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs2-10-paare","name":"Mathe Klasse 2 – Geld bis 100 € (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1225) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-10:p-1e	Brett & Blatt::Mathe::Geld bis 100 €	1 €	100 ct	fach::mathe klasse::2
+bub:mathe:gs2-10:p-2e	Brett & Blatt::Mathe::Geld bis 100 €	2 €	200 ct	fach::mathe klasse::2
+bub:mathe:gs2-10:p-5e	Brett & Blatt::Mathe::Geld bis 100 €	5 €	500 ct	fach::mathe klasse::2
+bub:mathe:gs2-10:p-400ct	Brett & Blatt::Mathe::Geld bis 100 €	400 ct	4 €	fach::mathe klasse::2
+bub:mathe:gs2-10:p-1e50	Brett & Blatt::Mathe::Geld bis 100 €	1 € 50 ct	150 ct	fach::mathe klasse::2
+bub:mathe:gs2-10:p-2e30	Brett & Blatt::Mathe::Geld bis 100 €	2 € 30 ct	230 ct	fach::mathe klasse::2
+bub:mathe:gs2-10:p-2x50ct	Brett & Blatt::Mathe::Geld bis 100 €	50 ct + 50 ct	1 €	fach::mathe klasse::2
+bub:mathe:gs2-10:p-50e	Brett & Blatt::Mathe::Geld bis 100 €	20 € + 20 € + 10 €	50 €	fach::mathe klasse::2
+bub:mathe:gs2-10:p-rueck-50	Brett & Blatt::Mathe::Geld bis 100 €	Preis 32 €, bezahlt mit 50 €	18 € zurück	fach::mathe klasse::2
+bub:mathe:gs2-10:p-rueck-100	Brett & Blatt::Mathe::Geld bis 100 €	Preis 70 €, bezahlt mit 100 €	30 € zurück	fach::mathe klasse::2
+bub:mathe:gs2-10:p-brezeln	Brett & Blatt::Mathe::Geld bis 100 €	3 Brezeln zu je 60 ct	180 ct	fach::mathe klasse::2
+bub:mathe:gs2-10:p-karten	Brett & Blatt::Mathe::Geld bis 100 €	2 Karten zu je 5 €	10 €	fach::mathe klasse::2
+bub:mathe:gs2-10:p-summe	Brett & Blatt::Mathe::Geld bis 100 €	Heft 8 € + Stift 7 €	15 €	fach::mathe klasse::2
+bub:mathe:gs2-10:p-wenig-47	Brett & Blatt::Mathe::Geld bis 100 €	47 € mit wenigen Geldstücken	20 € + 20 € + 5 € + 2 €	fach::mathe klasse::2
+bub:mathe:gs2-10:p-wenig-37	Brett & Blatt::Mathe::Geld bis 100 €	37 € mit wenigen Geldstücken	20 € + 10 € + 5 € + 2 €	fach::mathe klasse::2

@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"gs2-12-schaetzen","name":"Mathe Klasse 2 – Uhrzeit, Zeitspannen und Kalender (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1227) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-12:s-schulstunde	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	Wie viele Minuten dauert eine Schulstunde ungefähr?	45	Minuten	20	90	Eine Schulstunde dauert meistens 45 Minuten.		fach::mathe klasse::2
+bub:mathe:gs2-12:s-pause	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	Wie viele Minuten dauert die große Pause in der Schule ungefähr?	20	Minuten	5	45	Die große Pause dauert oft 15 bis 20 Minuten.		fach::mathe klasse::2
+bub:mathe:gs2-12:s-zaehneputzen	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	Wie viele Minuten solltest du dir die Zähne putzen?	3	Minuten	1	10	Zahnärzte empfehlen etwa 2 bis 3 Minuten.		fach::mathe klasse::2
+bub:mathe:gs2-12:s-fruehstueck	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	Wie viele Minuten brauchst du ungefähr für dein Frühstück?	15	Minuten	5	45	Für ein Frühstück braucht man oft etwa eine Viertelstunde.		fach::mathe klasse::2
+bub:mathe:gs2-12:s-kinderfilm	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	Wie viele Minuten dauert ein Kinderfilm im Kino ungefähr?	90	Minuten	50	180	Ein Kinderfilm dauert oft etwa 90 Minuten, also eine Stunde und eine halbe Stunde.		fach::mathe klasse::2
+bub:mathe:gs2-12:s-jahr-tage	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	Wie viele Tage hat ein Jahr ungefähr?	365	Tage	250	450	Ein Jahr hat 365 Tage, in einem Schaltjahr 366.		fach::mathe klasse::2

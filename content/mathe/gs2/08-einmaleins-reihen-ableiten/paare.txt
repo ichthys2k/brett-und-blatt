@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs2-08-paare","name":"Mathe Klasse 2 – Einmaleins: Reihen ableiten und automatisieren (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1223) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-08:p-3-9	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	3 · 9	27	fach::mathe klasse::2
+bub:mathe:gs2-08:p-6-7	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	6 · 7	42	fach::mathe klasse::2
+bub:mathe:gs2-08:p-7-8	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	7 · 8	56	fach::mathe klasse::2
+bub:mathe:gs2-08:p-8-8	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	8 · 8	64	fach::mathe klasse::2
+bub:mathe:gs2-08:p-9-9	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	9 · 9	81	fach::mathe klasse::2
+bub:mathe:gs2-08:p-4-8	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	4 · 8	32	fach::mathe klasse::2
+bub:mathe:gs2-08:p-6-6	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	6 · 6	36	fach::mathe klasse::2
+bub:mathe:gs2-08:p-7-7	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	7 · 7	49	fach::mathe klasse::2
+bub:mathe:gs2-08:p-9-4	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	9 · 6	10 · 6 − 6	fach::mathe klasse::2
+bub:mathe:gs2-08:p-7-6	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	7 · 9	5 · 9 + 2 · 9	fach::mathe klasse::2
+bub:mathe:gs2-08:p-8-7	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	8 · 6	4 · 6 + 4 · 6	fach::mathe klasse::2
+bub:mathe:gs2-08:p-10-7	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	10 · 7	70	fach::mathe klasse::2
+bub:mathe:gs2-08:p-doppelt-15	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Das Doppelte von 15	30	fach::mathe klasse::2
+bub:mathe:gs2-08:p-haelfte-18	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Die Hälfte von 18	9	fach::mathe klasse::2
+bub:mathe:gs2-08:p-fuenfer	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Endziffern der 5er-Reihe	0 oder 5	fach::mathe klasse::2
+bub:mathe:gs2-08:p-5-5	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	5 · 5	Quadratzahl 25	fach::mathe klasse::2

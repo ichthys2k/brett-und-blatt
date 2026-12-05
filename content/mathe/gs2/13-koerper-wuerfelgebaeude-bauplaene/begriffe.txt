@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs2-13-begriffe","name":"Mathe Klasse 2 – Körper, Würfelgebäude, Baupläne, Ansichten (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1228) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-13:b-wuerfel	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	Würfel	Ein Körper, dessen Flächen alle gleich groß sind. Er steht auf jeder Fläche gleich gut.	Quadrat<br>sechs<br>Spiel<br>eckig	Spielwürfel, Würfelzucker			fach::mathe klasse::2
+bub:mathe:gs2-13:b-kugel	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	Kugel	Ein Körper ohne Ecken und Kanten, der überall gleich gewölbt ist.	rund<br>rollen<br>Ball<br>Murmel	Ball, Murmel, Globus			fach::mathe klasse::2
+bub:mathe:gs2-13:b-quader	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	Quader	Ein Körper, der wie eine Schachtel aussieht und nicht überall gleich lang ist.	Schachtel<br>Karton<br>Würfel<br>Ziegel	Schuhkarton, Ziegelstein			fach::mathe klasse::2
+bub:mathe:gs2-13:b-zylinder	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	Zylinder	Ein Körper mit zwei runden Flächen oben und unten und einer gebogenen Seite.	Dose<br>Rohr<br>Kreis<br>Rolle	Konservendose, Papprolle			fach::mathe klasse::2
+bub:mathe:gs2-13:b-ecke	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	Ecke	Die Stelle an einem Körper, an der mehrere Flächen zusammenstoßen.	Punkt<br>spitz<br>Kante<br>Würfel	Ein Würfel hat 8			fach::mathe klasse::2
+bub:mathe:gs2-13:b-flaeche	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	Fläche	Ein glatter Teil von außen an einem Körper, zum Beispiel oben oder unten.	Seite<br>eben<br>Würfel<br>Quadrat	Ein Würfel hat 6			fach::mathe klasse::2
+bub:mathe:gs2-13:b-kante	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	Kante	Dort, wo zwei Seiten eines Körpers wie ein Knick aufeinandertreffen.	Linie<br>Fläche<br>Ecke<br>Würfel	Ein Würfel hat 12			fach::mathe klasse::2
+bub:mathe:gs2-13:b-bauplan	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	Bauplan	Eine Zeichnung, die verrät, wie viele Würfel du wo aufeinanderlegst.	Zahl<br>Feld<br>Plan<br>Höhe	Die Zahl ist die Höhe des Turms	"<img src=""figur-bauplan-2-2-1-3-1.svg"">"		fach::mathe klasse::2
+bub:mathe:gs2-13:b-wuerfelgebaeude	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	Würfelgebäude	Ein Bauwerk aus vielen gleich großen Klötzen.	bauen<br>Turm<br>Würfel<br>Bauplan	Es kann Türme und Treppen haben	"<img src=""figur-wuerfelbau-3-1-2-3.svg"">"	Würfelbau	fach::mathe klasse::2
+bub:mathe:gs2-13:b-ansicht	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	Ansicht	So erscheint ein Gebäude, wenn du es aus einer bestimmten Richtung anschaust.	Blick<br>vorn<br>oben<br>Seite	von vorn, von der Seite, von oben			fach::mathe klasse::2
+bub:mathe:gs2-13:b-turm	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	Turm	Viele Bausteine, die auf einem Feld in die Höhe gebaut sind.	hoch<br>Stapel<br>Würfel<br>Säule	Im Bauplan: eine Zahl			fach::mathe klasse::2
+bub:mathe:gs2-13:b-verdeckt	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	verdeckt	Von etwas anderem bedeckt, sodass man es von außen nicht erkennt.	sehen<br>versteckt<br>hinter<br>Würfel	Es zählt trotzdem mit			fach::mathe klasse::2
+bub:mathe:gs2-13:b-rollen	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	rollen	Sich fortbewegen, indem man sich immer weiter über den Boden wälzt, wie ein Rad.	Ball<br>drehen<br>Kugel<br>laufen	Kugeln rollen, Würfel kippen			fach::mathe klasse::2
+bub:mathe:gs2-13:b-kippen	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	kippen	Umklappen auf eine andere Seite, ohne weiterzulaufen.	Kante<br>fallen<br>Würfel<br>umfallen	So bewegt sich ein Würfel			fach::mathe klasse::2
+bub:mathe:gs2-13:b-oben	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	von oben	Du schaust genau senkrecht von der Decke auf das Gebäude herab.	Dach<br>sehen<br>Ansicht<br>hoch	Du siehst nur die oberste Fläche jedes Turms			fach::mathe klasse::2

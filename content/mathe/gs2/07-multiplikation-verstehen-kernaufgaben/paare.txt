@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs2-07-paare","name":"Mathe Klasse 2 – Multiplikation verstehen, Kernaufgaben (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1222) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-07:p-2-mal-6	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	2 · 6	12	fach::mathe klasse::2
+bub:mathe:gs2-07:p-5-mal-7	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	5 · 7	35	fach::mathe klasse::2
+bub:mathe:gs2-07:p-10-mal-9	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	10 · 9	90	fach::mathe klasse::2
+bub:mathe:gs2-07:p-1-mal-8	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	1 · 8	8	fach::mathe klasse::2
+bub:mathe:gs2-07:p-9-mal-0	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	9 · 0	0	fach::mathe klasse::2
+bub:mathe:gs2-07:p-plus-vier-3	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	3 + 3 + 3 + 3	4 · 3	fach::mathe klasse::2
+bub:mathe:gs2-07:p-plus-drei-5	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	5 + 5 + 5	3 · 5	fach::mathe klasse::2
+bub:mathe:gs2-07:p-tausch-2-9	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Tauschaufgabe zu 2 · 9	9 · 2	fach::mathe klasse::2
+bub:mathe:gs2-07:p-produkt	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Ergebnis einer Malaufgabe	Produkt	fach::mathe klasse::2
+bub:mathe:gs2-07:p-faktor	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Zahlen, die man malnimmt	Faktoren	fach::mathe klasse::2
+bub:mathe:gs2-07:p-feld-3-10	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	3 Reihen mit je 10 Punkten	3 · 10	fach::mathe klasse::2
+bub:mathe:gs2-07:p-5-mal-9	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	5 · 9	45	fach::mathe klasse::2

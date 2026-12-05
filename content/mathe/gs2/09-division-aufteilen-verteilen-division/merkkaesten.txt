@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs2-09-merkkaesten","name":"Mathe Klasse 2 – Division: Aufteilen und Verteilen, Division mit Rest (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1224) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-09:mk-aufteilen	Brett & Blatt::Mathe::Division: Aufteilen und Verteilen, Division mit Rest	Beim {{c1::Aufteilen}} ist die Größe jeder Gruppe bekannt. Du suchst die {{c2::Anzahl der Gruppen}}.	Aufteilen und Verteilen	20 Stifte, je 4 in eine Dose: 20 : 4 = 5 Dosen			fach::mathe klasse::2
+bub:mathe:gs2-09:mk-verteilen	Brett & Blatt::Mathe::Division: Aufteilen und Verteilen, Division mit Rest	Beim {{c1::Verteilen}} ist die Zahl der Gruppen bekannt. Du suchst, wie viel {{c2::jede Gruppe}} bekommt.	Aufteilen und Verteilen	20 Stifte gerecht auf 4 Kinder: 20 : 4 = 5 Stifte für jedes Kind			fach::mathe klasse::2
+bub:mathe:gs2-09:mk-familie	Brett & Blatt::Mathe::Division: Aufteilen und Verteilen, Division mit Rest	Zu einer Malaufgabe gehört eine {{c1::Umkehraufgabe}} mit dem Geteiltzeichen. Eine {{c2::Aufgabenfamilie}} nutzt immer dieselben drei Zahlen.	Umkehraufgabe und Aufgabenfamilie	3 · 6 = 18, 6 · 3 = 18, 18 : 3 = 6, 18 : 6 = 3			fach::mathe klasse::2
+bub:mathe:gs2-09:mk-rest	Brett & Blatt::Mathe::Division: Aufteilen und Verteilen, Division mit Rest	Bei der {{c1::Division mit Rest}} geht die Aufgabe nicht genau auf. Der Rest ist immer {{c2::kleiner}} als der {{c3::Teiler}}.	Division mit Rest	23 : 5 = 4 Rest 3, denn 4 · 5 = 20 und 23 − 20 = 3			fach::mathe klasse::2
+bub:mathe:gs2-09:mk-probe	Brett & Blatt::Mathe::Division: Aufteilen und Verteilen, Division mit Rest	Die Probe bei der Division mit Rest: {{c1::Ergebnis mal Teiler}}, dann den {{c2::Rest}} dazuzählen. So kommst du wieder bei der {{c3::Startzahl}} an.	Probe	23 : 5 = 4 Rest 3. Probe: 4 · 5 + 3 = 23			fach::mathe klasse::2

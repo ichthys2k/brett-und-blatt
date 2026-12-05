@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs3-12-begriffe","name":"Mathe Klasse 3 – Ebene Figuren: Rechteck und Quadrat, parallel und senkrecht, Symmetrie (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1242) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-12:b-rechteck	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	Rechteck	Eine Figur mit vier Ecken und vier rechten Winkeln. Gegenüberliegende Seiten sind gleich lang.	Ecke<br>Seite<br>Winkel<br>Quadrat	ein Buch von oben	"<img src=""figur-rechteck-6-4.svg"">"		fach::mathe klasse::3
+bub:mathe:gs3-12:b-quadrat	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	Quadrat	Ein Rechteck, bei dem alle vier Seiten gleich lang sind.	Rechteck<br>Seite<br>vier<br>gleich	ein Kästchen im Heft	"<img src=""figur-rechteck-5-5.svg"">"		fach::mathe klasse::3
+bub:mathe:gs3-12:b-ecke	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	Ecke	Die Stelle, an der zwei Seiten einer Figur zusammentreffen.	Seite<br>Spitze<br>Dreieck<br>Kante	ein Rechteck hat vier davon			fach::mathe klasse::3
+bub:mathe:gs3-12:b-seite	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	Seite	Eine gerade Linie, die zu einer Figur gehört und zwei benachbarte Ecken verbindet.	Linie<br>Ecke<br>Rand<br>gerade	ein Dreieck hat drei davon			fach::mathe klasse::3
+bub:mathe:gs3-12:b-parallel	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	parallel	So liegen zwei Linien, die überall den gleichen Abstand haben und sich nie treffen.	Abstand<br>treffen<br>Schienen<br>gerade	Schienen einer Bahn			fach::mathe klasse::3
+bub:mathe:gs3-12:b-senkrecht	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	senkrecht	So liegen zwei Linien, die einen rechten Winkel bilden.	rechter Winkel<br>Ecke<br>Geodreieck<br>gerade	Wand und Boden		rechtwinklig	fach::mathe klasse::3
+bub:mathe:gs3-12:b-rechter-winkel	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	rechter Winkel	Ein Winkel, wie er in der Ecke eines Blattes Papier vorkommt.	Ecke<br>Blatt<br>Quadrat<br>Geodreieck	die Ecke eines Heftes			fach::mathe klasse::3
+bub:mathe:gs3-12:b-spiegelachse	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	Spiegelachse	Eine Linie, an der du eine Figur falten kannst, sodass beide Hälften genau aufeinanderliegen.	falten<br>Hälfte<br>Spiegel<br>Linie	ein Quadrat hat vier davon	"<img src=""figur-spiegeln-6-4-3-1-6-19-24.svg"">"	Symmetrieachse	fach::mathe klasse::3
+bub:mathe:gs3-12:b-symmetrisch	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	symmetrisch	So heißt eine Figur, die eine Spiegelachse hat.	Spiegel<br>falten<br>Hälften<br>gleich	der Buchstabe A		achsensymmetrisch	fach::mathe klasse::3
+bub:mathe:gs3-12:b-dreieck	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	Dreieck	Eine Figur mit drei Ecken und drei Seiten.	Ecke<br>Seite<br>drei<br>Viereck	ein Verkehrsschild Vorfahrt achten	"<img src=""figur-dreieck-5-5-5.svg"">"		fach::mathe klasse::3
+bub:mathe:gs3-12:b-kreis	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	Kreis	Eine runde Figur ohne Ecken.	Ecke<br>rund<br>Rad<br>Mitte	eine Münze			fach::mathe klasse::3
+bub:mathe:gs3-12:b-geodreieck	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	Geodreieck	Ein Zeichenwerkzeug, mit dem du gerade Linien ziehst und rechte Winkel prüfst.	Lineal<br>Winkel<br>messen<br>Linie	liegt im Mäppchen			fach::mathe klasse::3
+bub:mathe:gs3-12:b-faltschnitt	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	Faltschnitt	Ein gefaltetes Papier, in das du Formen schneidest. Beim Auffalten ist das Muster symmetrisch.	Schere<br>falten<br>Papier<br>Muster	Papierschneeflocke			fach::mathe klasse::3
+bub:mathe:gs3-12:b-geobrett	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	Geobrett	Ein Brett mit Nägeln, auf das du Gummibänder spannst, um Figuren zu legen.	Nagel<br>Gummiband<br>Brett<br>spannen	Figuren legen ohne Stift			fach::mathe klasse::3

@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs3-13-merkkaesten","name":"Mathe Klasse 3 – Körper, Würfelnetze, Würfelbauten (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1243) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-13:mk-wuerfel	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Ein {{c1::Würfel}} hat {{c2::8}} Ecken, {{c3::12}} Kanten und {{c4::6}} Flächen. Alle Flächen sind {{c5::gleich große Quadrate}}.	Der Würfel	Spielwürfel: 8 Ecken, 12 Kanten, 6 Flächen			fach::mathe klasse::3
+bub:mathe:gs3-13:mk-quader	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Ein {{c1::Quader}} hat auch {{c2::8}} Ecken, {{c3::12}} Kanten und {{c4::6}} Flächen. Die Flächen sind {{c5::Rechtecke}}; je zwei gegenüberliegende Flächen sind gleich groß.	Der Quader	Schuhkarton, Ziegelstein, Milchtüte	"<img src=""figur-quader-4-3-2.svg"">"		fach::mathe klasse::3
+bub:mathe:gs3-13:mk-rund	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Eine {{c1::Kugel}} hat keine Ecken und keine Kanten. Ein {{c2::Zylinder}} hat zwei runde, ebene Flächen und eine gewölbte Fläche.	Runde Körper	Fußball = Kugel, Konservendose = Zylinder			fach::mathe klasse::3
+bub:mathe:gs3-13:mk-netz	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Ein {{c1::Würfelnetz}} besteht aus {{c2::6}} Quadraten, die mit ganzen Seiten aneinanderhängen. Es gibt {{c3::11}} verschiedene Würfelnetze. Mehr als {{c4::4}} Quadrate in einer Reihe sind nie ein Würfelnetz.	Würfelnetz	Die sechs Quadrate lassen sich zu einem Würfel falten, ohne dass eine Fläche doppelt liegt.	"<img src=""figur-wuerfelnetz-1.svg"">"		fach::mathe klasse::3
+bub:mathe:gs3-13:mk-gegenueber	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Beim Spielwürfel ergeben gegenüberliegende Augenzahlen zusammen {{c1::7}}: 1 und {{c2::6}}, 2 und {{c3::5}}, 3 und {{c4::4}}.	Gegenüberliegende Augenzahlen	Oben die 2, unten die 5			fach::mathe klasse::3
+bub:mathe:gs3-13:mk-bauplan	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Im {{c1::Bauplan}} steht in jedem Feld, wie viele Würfel {{c2::übereinander}} stehen. Zum Zählen {{c3::addierst}} du alle Zahlen, auch Würfel, die man {{c4::nicht sieht}}.	Bauplan zum Würfelgebäude	Bauplan 3 1 / 2 2: 3 + 1 + 2 + 2 = 8 Würfel	"<img src=""figur-bauplan-2-3-1-2-2.svg"">"		fach::mathe klasse::3

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs2-09-begriffe","name":"Mathe Klasse 2 – Division: Aufteilen und Verteilen, Division mit Rest (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1224) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-09:b-geteiltzeichen	Brett & Blatt::Mathe::Division: Aufteilen und Verteilen, Division mit Rest	Geteiltzeichen	Das Zeichen : für das Teilen.	Doppelpunkt<br>teilen<br>Zeichen<br>mal	12 : 3 = 4			fach::mathe klasse::2
+bub:mathe:gs2-09:b-aufteilen	Brett & Blatt::Mathe::Division: Aufteilen und Verteilen, Division mit Rest	Aufteilen	Du weißt, wie viele in eine Gruppe kommen, und suchst die Zahl der Gruppen.	Gruppen<br>Anzahl<br>verteilen<br>teilen	Je 4 in eine Dose			fach::mathe klasse::2
+bub:mathe:gs2-09:b-verteilen	Brett & Blatt::Mathe::Division: Aufteilen und Verteilen, Division mit Rest	Verteilen	Du weißt, auf wie viele Gruppen es gerecht geht, und suchst, wie viel jede bekommt.	gerecht<br>Kinder<br>aufteilen<br>teilen	Auf 4 Kinder gerecht			fach::mathe klasse::2
+bub:mathe:gs2-09:b-division	Brett & Blatt::Mathe::Division: Aufteilen und Verteilen, Division mit Rest	Division	Das Rechnen mit dem Geteiltzeichen.	teilen<br>Geteiltzeichen<br>mal<br>aufteilen<br>Rest	Fachwort für das Geteiltrechnen		Geteiltrechnen	fach::mathe klasse::2
+bub:mathe:gs2-09:b-umkehraufgabe	Brett & Blatt::Mathe::Division: Aufteilen und Verteilen, Division mit Rest	Umkehraufgabe	Die Aufgabe mit denselben Zahlen, die die erste rückgängig macht.	Gegenteil<br>zurück<br>Probe<br>mal<br>geteilt	aus 3 · 6 = 18 wird 18 : 3 = 6			fach::mathe klasse::2
+bub:mathe:gs2-09:b-aufgabenfamilie	Brett & Blatt::Mathe::Division: Aufteilen und Verteilen, Division mit Rest	Aufgabenfamilie	Aufgaben mit denselben drei Zahlen: Mal- und Geteiltaufgaben.	Familie<br>Zahlen<br>drei<br>mal<br>geteilt	3 · 6, 6 · 3, 18 : 3, 18 : 6			fach::mathe klasse::2
+bub:mathe:gs2-09:b-rest	Brett & Blatt::Mathe::Division: Aufteilen und Verteilen, Division mit Rest	Rest	Das, was beim Teilen übrig bleibt. Er ist kleiner als die Zahl, durch die du teilst.	übrig<br>teilen<br>bleiben<br>kleiner	bei 23 : 5 bleibt 3 übrig			fach::mathe klasse::2
+bub:mathe:gs2-09:b-probe	Brett & Blatt::Mathe::Division: Aufteilen und Verteilen, Division mit Rest	Probe	Das Nachrechnen mit der Umkehraufgabe, um zu prüfen, ob das Ergebnis stimmt.	prüfen<br>nachrechnen<br>Ergebnis<br>Umkehr	4 · 5 + 3 = 23			fach::mathe klasse::2
