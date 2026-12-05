@@ -1,0 +1,94 @@
+{
+  "beschreibung": "Turmbau (#1364): gemalte Ebenen für Turm, Steine, Wasser und Kletterwand. Lokal erzeugt (ComfyUI, FLUX.2 [klein] 4B, docs/grafik/lokal-erzeugen.md). Fehlt ein Bild, bleibt die gezeichnete Fassung (SVG/CSS). Spielerfarben und Figuren bleiben gezeichnet.",
+  "stil": "Painterly storybook oil illustration of a single medieval fairy-tale game element, warm friendly colours, visible brushwork, soft highlights, simple bold silhouette that stays readable at very small size, centred and floating fully inside the image with wide margin around it. Isolated on a completely flat, uniform, saturated chroma-key green background (#00B140), like a green screen.",
+  "ohne": "text, letters, numbers, watermark, border, frame, logos, real people, celebrities, modern objects, photo, alcohol, beer, wine, tobacco, smoking, drugs, people, faces, hands, cast shadow, green on the object itself, background gradient",
+  "format": "1:1",
+  "ziel": "packages/games/tower-climb/src/ui/bilder",
+  "groesse": [
+    192,
+    192
+  ],
+  "qualitaet": 80,
+  "freistellen": true,
+  "referenzen": [
+    "packages/games/duck-rally/src/ui/bilder/fluss-wasser.webp"
+  ],
+  "motive": [
+    {
+      "id": "kulisse",
+      "titel": "Hintergrund: Flusslandschaft im Abendlicht (Hochwasser und Kletterwand)",
+      "freistellen": false,
+      "format": "16:9",
+      "groesse": [
+        1280,
+        720
+      ],
+      "qualitaet": 72,
+      "stil": "Painterly storybook oil landscape painting for a children's game background, medieval fairy-tale kingdom, warm evening light, soft visible brushwork, gentle colours, calm and uncluttered so that game pieces stay readable on top.",
+      "ohne": "text, letters, numbers, watermark, border, frame, logos, people, animals, buildings in the centre, towers, castles in the foreground, photo, alcohol, tobacco, drugs",
+      "prompt": "A wide calm fairy-tale river valley at golden evening hour: soft rolling green hills and a distant small castle on the far left horizon, misty blue mountains far away, a pastel peach and lavender sky with a few soft clouds, the lower third a broad calm blue river. The middle of the picture is open empty sky above a tiny flat grassy island in the river, wide open space in the centre."
+    },
+    {
+      "id": "stein-feld",
+      "titel": "Stein Stufe 1: grauer Feldstein",
+      "prompt": "A single rectangular medieval building block of rough grey fieldstone, slightly rounded chunky edges, viewed straight from the front like a brick in a wall, warm grey with tiny moss-free speckles."
+    },
+    {
+      "id": "stein-ziegel",
+      "titel": "Stein Stufe 2: roter Ziegel",
+      "prompt": "A single rectangular medieval building block of warm red-orange fired clay brick, crisp chunky edges, viewed straight from the front like a brick in a wall, rich terracotta colour with soft highlights."
+    },
+    {
+      "id": "stein-marmor",
+      "titel": "Stein Stufe 3: Marmor mit Goldadern",
+      "prompt": "A single rectangular precious building block of polished creamy white marble with shining golden veins and a thin gold edge, viewed straight from the front like a brick in a wall, gleaming and magical."
+    },
+    {
+      "id": "turm-spitze",
+      "titel": "Turmspitze mit Wimpel",
+      "format": "3:4",
+      "groesse": [
+        192,
+        256
+      ],
+      "prompt": "The pointed top of a medieval fairy-tale tower: a dark blue slate cone roof on a short round stone ring with tiny battlements, a long red and gold pennant flag waving from the tip."
+    },
+    {
+      "id": "lager-fahne",
+      "titel": "Lager: Holzbalkon mit Fahne",
+      "format": "4:3",
+      "groesse": [
+        256,
+        192
+      ],
+      "prompt": "A small rustic wooden lookout balcony platform with a short railing, sticking out sideways, with a little blue triangular banner flag on a wooden pole and a coiled rope."
+    },
+    {
+      "id": "mauer",
+      "titel": "Turmmauer (nahtlos kachelbar)",
+      "freistellen": false,
+      "groesse": [
+        384,
+        384
+      ],
+      "qualitaet": 72,
+      "stil": "Seamless tileable texture, painted in a soft painterly storybook oil style, viewed exactly from the front, evenly lit, flat, no perspective.",
+      "ohne": "text, letters, numbers, watermark, border, frame, objects, windows, doors, plants, vignette, perspective, visible seams, alcohol, tobacco, drugs",
+      "prompt": "A warm sandstone castle wall of evenly laid rectangular blocks in neat rows with light mortar lines, soft beige and honey tones, low contrast, left edge continues seamlessly into right edge and top into bottom."
+    },
+    {
+      "id": "wasser-wellen",
+      "titel": "Wasser von der Seite (nahtlos waagrecht kachelbar)",
+      "freistellen": false,
+      "format": "16:9",
+      "groesse": [
+        768,
+        432
+      ],
+      "qualitaet": 72,
+      "stil": "Seamless horizontally tileable texture, painted in a soft painterly storybook oil style, side view, evenly lit.",
+      "ohne": "text, letters, numbers, watermark, border, frame, objects, boats, fish, animals, sky, land, visible seams, alcohol, tobacco, drugs",
+      "prompt": "A side view cross-section of deep fairy-tale river water filling the whole picture: a wavy foamy light-blue crest along the very top edge, below it clear deep blue water getting darker towards the bottom, soft painted ripples and small sparkles, left edge continues seamlessly into right edge."
+    }
+  ]
+}
