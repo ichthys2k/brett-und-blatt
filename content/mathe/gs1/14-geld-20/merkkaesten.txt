@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs1-14-merkkaesten","name":"Mathe Klasse 1 – Geld bis 20 € (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1214) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-14:mk-muenzen-scheine	Brett & Blatt::Mathe::Geld bis 20 €	Geld gibt es als {{c1::Münzen}} und als {{c2::Scheine}}. Die größte Münze ist {{c3::2 €}}, der kleinste Schein ist 5 €.	Münzen und Scheine	Münzen: 1 ct, 2 ct, 5 ct, 10 ct, 20 ct, 50 ct, 1 €, 2 €<br>Scheine: 5 €, 10 €, 20 €			fach::mathe klasse::1
+bub:mathe:gs1-14:mk-euro-cent	Brett & Blatt::Mathe::Geld bis 20 €	Geld zählt man in {{c1::Euro}} (€) und in {{c2::Cent}} (ct). Euro und Cent zählst du {{c3::getrennt}}.	Euro und Cent	2 € und 50 ct sind 2 € 50 ct, nicht 52 €.			fach::mathe klasse::1
+bub:mathe:gs1-14:mk-wert-zaehlen	Brett & Blatt::Mathe::Geld bis 20 €	Beim Geldzählen zählt der {{c1::Wert}}, nicht die {{c2::Anzahl}} der Münzen. Fang mit dem {{c3::größten}} Wert an.	Geld zählen	5 € + 2 € + 1 € = 8 €, nicht 3 €.	"<img src=""figur-geld-8.svg"">"		fach::mathe klasse::1
+bub:mathe:gs1-14:mk-schein-muenze	Brett & Blatt::Mathe::Geld bis 20 €	Ein Schein ist {{c1::genauso viel}} wert wie Münzen, die zusammen {{c2::den gleichen Betrag}} ergeben.	Schein oder Münzen	Ein 5-€-Schein ist so viel wert wie 2 € + 2 € + 1 €.			fach::mathe klasse::1
+bub:mathe:gs1-14:mk-wenige-muenzen	Brett & Blatt::Mathe::Geld bis 20 €	Mit möglichst {{c1::wenigen}} Münzen und Scheinen legst du einen Betrag, wenn du immer zuerst das {{c2::größte}} Geldstück nimmst, das noch passt.	Mit wenigen Münzen legen	9 € = 5 € + 2 € + 2 €			fach::mathe klasse::1
+bub:mathe:gs1-14:mk-rueckgeld	Brett & Blatt::Mathe::Geld bis 20 €	Das {{c1::Rückgeld}} findest du durch {{c2::Ergänzen}}: Vom Preis zählst du weiter bis zu dem Geld, mit dem du bezahlst.	Rückgeld	Preis 7 €, bezahlt mit 10 €: 7 + 3 = 10. Du bekommst 3 € zurück.			fach::mathe klasse::1

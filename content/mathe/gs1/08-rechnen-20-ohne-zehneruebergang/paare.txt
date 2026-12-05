@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs1-08-paare","name":"Mathe Klasse 1 – Rechnen bis 20 ohne Zehnerübergang, operative Übungen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1208) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-08:p-13-plus-4	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	13 + 4	17	fach::mathe klasse::1
+bub:mathe:gs1-08:p-18-minus-5	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	18 − 5	13	fach::mathe klasse::1
+bub:mathe:gs1-08:p-6-plus-10	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	6 + 10	16	fach::mathe klasse::1
+bub:mathe:gs1-08:p-19-minus-10	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	19 − 10	9	fach::mathe klasse::1
+bub:mathe:gs1-08:p-11-plus-7	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	11 + 7	18	fach::mathe klasse::1
+bub:mathe:gs1-08:p-15-minus-3	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	15 − 3	12	fach::mathe klasse::1
+bub:mathe:gs1-08:p-12-plus-2	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	12 + 2	14	fach::mathe klasse::1
+bub:mathe:gs1-08:p-16-minus-5	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	16 − 5	11	fach::mathe klasse::1
+bub:mathe:gs1-08:p-10-plus-10	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	10 + 10	20	fach::mathe klasse::1
+bub:mathe:gs1-08:p-17-minus-2	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	17 − 2	15	fach::mathe klasse::1
+bub:mathe:gs1-08:p-14-minus-4	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	14 − 4	10	fach::mathe klasse::1
+bub:mathe:gs1-08:p-12-plus-7	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	12 + 7	19	fach::mathe klasse::1
+bub:mathe:gs1-08:p-analog-4-plus-5	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	4 + 5	14 + 5	fach::mathe klasse::1
+bub:mathe:gs1-08:p-analog-7-minus-3	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	7 − 3	17 − 3	fach::mathe klasse::1
+bub:mathe:gs1-08:p-analog-2-plus-6	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	2 + 6	12 + 6	fach::mathe klasse::1

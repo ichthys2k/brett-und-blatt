@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs1-15-merkkaesten","name":"Mathe Klasse 1 – Zeit, Daten und Zufall im Alltag (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1215) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-15:mk-uhr	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	Der {{c1::kleine}} Zeiger zeigt die Stunde. Bei einer vollen Stunde zeigt der {{c2::große}} Zeiger genau auf die {{c3::12}}.	Die Uhr lesen	Kleiner Zeiger auf der 3, großer Zeiger auf der 12: Es ist 3 Uhr. Die Digitaluhr zeigt 3:00 oder am Nachmittag 15:00.	"<img src=""figur-uhr-3-0.svg"">"		fach::mathe klasse::1
+bub:mathe:gs1-15:mk-tageszeiten	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	Im Lauf des Tages kommt zuerst der {{c1::Morgen}}, dann der {{c2::Mittag}} und dann der {{c3::Abend}}. In der Nacht schlafen wir.	Der Tagesablauf	Morgens frühstücken, mittags zu Mittag essen, abends ins Bett gehen.			fach::mathe klasse::1
+bub:mathe:gs1-15:mk-woche	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	Eine Woche hat {{c1::7}} Tage: Montag, Dienstag, {{c2::Mittwoch}}, Donnerstag, Freitag, Samstag und {{c3::Sonntag}}.	Die Wochentage	Nach Mittwoch kommt Donnerstag. Vor Montag kommt Sonntag.			fach::mathe klasse::1
+bub:mathe:gs1-15:mk-jahr	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	Ein Jahr hat {{c1::12}} Monate und {{c2::4}} Jahreszeiten: Frühling, Sommer, {{c3::Herbst}} und Winter.	Monate und Jahreszeiten	Januar, Februar, März, April, Mai, Juni, Juli, August, September, Oktober, November, Dezember			fach::mathe klasse::1
+bub:mathe:gs1-15:mk-strichliste	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	In einer Strichliste machst du für jedes Ding einen Strich. Der {{c1::fünfte}} Strich geht quer über die ersten vier. So ist ein Bündel immer {{c2::5}}.	Die Strichliste	Ein Bündel und 2 Striche sind 5 + 2 = 7.	"<img src=""figur-strichliste-7.svg"">"		fach::mathe klasse::1
+bub:mathe:gs1-15:mk-zufall	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	Ein Würfel hat die Augenzahlen 1 bis 6. Eine 4 zu würfeln ist {{c1::möglich}}. Eine 7 zu würfeln ist {{c2::unmöglich}}.	Möglich oder unmöglich	Bei einer Münze ist Kopf oder Zahl möglich. Eine 3 zu werfen ist unmöglich.	"<img src=""figur-wuerfel-4.svg"">"		fach::mathe klasse::1

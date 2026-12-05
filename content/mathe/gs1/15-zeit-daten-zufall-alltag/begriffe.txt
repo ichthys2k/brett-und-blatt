@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs1-15-begriffe","name":"Mathe Klasse 1 – Zeit, Daten und Zufall im Alltag (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1215) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-15:b-stunde	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	Stunde	So lange dauert es, bis der kleine Zeiger von einer Zahl zur nächsten wandert.	Uhr<br>Zeiger<br>Zeit<br>lang	Eine Schulstunde ist etwas kürzer.		Stunden	fach::mathe klasse::1
+bub:mathe:gs1-15:b-tag	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	Tag	Die Zeit von einem Morgen bis zum nächsten Morgen.	Nacht<br>Morgen<br>Woche<br>hell	Montag ist einer davon.		Tage	fach::mathe klasse::1
+bub:mathe:gs1-15:b-woche	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	Woche	7 Tage hintereinander, von Montag bis Sonntag.	sieben<br>Tage<br>Montag<br>Sonntag	Danach kommt wieder Montag.		Wochen	fach::mathe klasse::1
+bub:mathe:gs1-15:b-monat	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	Monat	Ein Teil des Jahres, zum Beispiel Mai oder Dezember. Ein Jahr hat 12 davon.	Jahr<br>Mai<br>zwölf<br>Kalender	Januar ist der erste.		Monate	fach::mathe klasse::1
+bub:mathe:gs1-15:b-jahr	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	Jahr	12 Monate hintereinander, von Januar bis Dezember.	Monat<br>zwölf<br>Geburtstag<br>Silvester	Einmal darin hast du Geburtstag.		Jahre	fach::mathe klasse::1
+bub:mathe:gs1-15:b-jahreszeit	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	Jahreszeit	Frühling, Sommer, Herbst oder Winter.	Sommer<br>Winter<br>Frühling<br>Herbst	Es gibt 4 davon.		Jahreszeiten	fach::mathe klasse::1
+bub:mathe:gs1-15:b-strichliste	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	Strichliste	Man zählt mit Strichen. Der fünfte Strich geht quer über die anderen vier.	Strich<br>zählen<br>fünf<br>Bündel	So zählt man Stimmen bei einer Wahl.	"<img src=""figur-strichliste-8.svg"">"		fach::mathe klasse::1
+bub:mathe:gs1-15:b-uhr	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	Uhr	Sie zeigt mit Zeigern oder mit Ziffern, wie spät es ist.	Zeiger<br>spät<br>Zeit<br>Wecker	Sie hängt oft im Klassenzimmer an der Wand.	"<img src=""figur-uhr-10-0.svg"">"	Zeigeruhr	fach::mathe klasse::1
+bub:mathe:gs1-15:b-moeglich	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	möglich	Das kann passieren, zum Beispiel eine 6 beim Würfeln.	kann<br>passieren<br>unmöglich<br>vielleicht	Das Gegenteil von unmöglich.			fach::mathe klasse::1
+bub:mathe:gs1-15:b-unmoeglich	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	unmöglich	Das kann nie passieren, zum Beispiel eine 7 mit einem Würfel.	nie<br>möglich<br>geht<br>passieren	Das Gegenteil von möglich.			fach::mathe klasse::1

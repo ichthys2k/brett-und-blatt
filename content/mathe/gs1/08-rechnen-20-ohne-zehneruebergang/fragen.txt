@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quizfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Richtig	Falsch 1	Falsch 2	Falsch 3	Erklärung	Quelle	Bild	Stufe	Schwierigkeit	Kategorie	Tags
+#guid column:1
+#deck column:2
+#tags column:14
+#bub paket:{"id":"gs1-08-fragen","name":"Mathe Klasse 1 – Rechnen bis 20 ohne Zehnerübergang, operative Übungen (Quizfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1208) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-08:f-analogie-plus	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	Du weißt: 3 + 4 = 7. Was ergibt 13 + 4?	17	7	27	18	Die Einer: 3 + 4 = 7. Der Zehner bleibt: 17.			1		Rechnen bis 20	fach::mathe klasse::1
+bub:mathe:gs1-08:f-analogie-minus	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	Du weißt: 8 − 5 = 3. Was ergibt 18 − 5?	13	3	23	14	Die Einer: 8 − 5 = 3. Der Zehner bleibt: 13.			1		Rechnen bis 20	fach::mathe klasse::1
+bub:mathe:gs1-08:f-plus-zehn	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	Was ergibt 6 + 10?	16	7	61	4	Ein Zehner kommt zu 6 Einern dazu: 16.			1		Rechnen bis 20	fach::mathe klasse::1
+bub:mathe:gs1-08:f-minus-zehn	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	Was ergibt 17 − 10?	7	16	27	6	Der Zehner geht weg, die 7 Einer bleiben.			1		Rechnen bis 20	fach::mathe klasse::1
+bub:mathe:gs1-08:f-hilfsaufgabe	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	Welche Aufgabe bis 10 hilft dir bei 15 + 3?	5 + 3	1 + 3	15 − 3	5 − 3	15 hat 5 Einer. 5 + 3 = 8, also 15 + 3 = 18.			2		Rechnen bis 20	fach::mathe klasse::1
+bub:mathe:gs1-08:f-nachbar-plus	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	Du weißt: 12 + 5 = 17. Was ergibt 12 + 6?	18	17	16	8	6 ist um 1 größer als 5. Also ist auch das Ergebnis um 1 größer.			2		Rechnen bis 20	fach::mathe klasse::1
+bub:mathe:gs1-08:f-nachbar-minus	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	Du weißt: 16 − 3 = 13. Was ergibt 16 − 4?	12	13	14	2	Du nimmst 1 mehr weg. Also ist das Ergebnis um 1 kleiner.			3		Rechnen bis 20	fach::mathe klasse::1
+bub:mathe:gs1-08:f-mauer-oben	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	Zahlenmauer: Unten stehen 11, 2 und 3. In der Mitte stehen 13 und 5. Welche Zahl steht ganz oben?	18	16	10	8	Oben steht die Summe der beiden mittleren Steine: 13 + 5 = 18.			2		Rechnen bis 20	fach::mathe klasse::1
+bub:mathe:gs1-08:f-mauer-luecke	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	Zahlenmauer: Oben steht 18. Unten links steht 5. Welche Zahl steht unten rechts?	13	23	3	14	5 + 13 = 18. Du rechnest 18 − 5 = 13.			3		Rechnen bis 20	fach::mathe klasse::1
+bub:mathe:gs1-08:f-dreieck	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	Rechendreieck: Innen stehen 11, 4 und 2. Welche Zahl steht außen zwischen 11 und 4?	15	6	5	7	Außen steht die Summe der Nachbarfelder: 11 + 4 = 15.			2		Rechnen bis 20	fach::mathe klasse::1
+bub:mathe:gs1-08:f-paeckchen-weiter	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	Wie geht das Päckchen weiter?<br>11 + 2 = 13<br>12 + 2 = 14<br>13 + 2 = 15	14 + 2 = 16	14 + 2 = 15	14 + 2 = 6	14 + 3 = 16	Die erste Zahl wird um 1 größer, das Ergebnis auch: 14 + 2 = 16.			2		Rechnen bis 20	fach::mathe klasse::1
+bub:mathe:gs1-08:f-paeckchen-fehler	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	Wo steckt der Fehler im Päckchen?<br>15 − 1 = 14<br>15 − 2 = 13<br>15 − 3 = 11<br>15 − 4 = 11	15 − 3 = 11	15 − 1 = 14	15 − 2 = 13	15 − 4 = 11	Richtig ist 15 − 3 = 12. Das Ergebnis wird jedes Mal um 1 kleiner.			3		Rechnen bis 20	fach::mathe klasse::1
+bub:mathe:gs1-08:f-paeckchen-muster	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	Starkes Päckchen: 14 − 1, 14 − 2, 14 − 3. Was passiert mit dem Ergebnis?	Es wird jedes Mal um 1 kleiner.	Es wird jedes Mal um 1 größer.	Es bleibt immer gleich.	Es wird jedes Mal um 2 kleiner.	Du nimmst jedes Mal 1 mehr weg: 13, 12, 11.			3		Rechnen bis 20	fach::mathe klasse::1
+bub:mathe:gs1-08:f-ohne-uebergang	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	Bei welcher Aufgabe rechnest du nicht über die 10 hinweg?	14 + 5	8 + 5	9 + 4	12 − 5	14 + 5 = 19 bleibt zwischen 10 und 20. Die anderen Aufgaben gehen über die 10.			3		Rechnen bis 20	fach::mathe klasse::1
+bub:mathe:gs1-08:f-zehner-mehr	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	Was ändert sich von 4 + 3 zu 14 + 3?	Das Ergebnis hat einen Zehner mehr.	Das Ergebnis bleibt gleich.	Das Ergebnis hat zwei Zehner mehr.	Das Ergebnis hat einen Einer mehr.	4 + 3 = 7 und 14 + 3 = 17. Nur der Zehner kommt dazu.			2		Rechnen bis 20	fach::mathe klasse::1
+bub:mathe:gs1-08:f-sach-sticker	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	Ben hat 12 Sticker. Er bekommt 6 Sticker dazu. Wie viele Sticker hat er jetzt?	18	8	6	28	12 + 6 = 18. Die Einer: 2 + 6 = 8, dazu der Zehner.			4		Rechnen bis 20	fach::mathe klasse::1

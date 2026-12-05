@@ -1,0 +1,26 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quizfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Richtig	Falsch 1	Falsch 2	Falsch 3	Erklärung	Quelle	Bild	Stufe	Schwierigkeit	Kategorie	Tags
+#guid column:1
+#deck column:2
+#tags column:14
+#bub paket:{"id":"gs1-10-fragen","name":"Mathe Klasse 1 – Subtraktion mit Zehnerübergang (Quizfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1210) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-10:f-feld	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Im Zwanzigerfeld liegen 14 Plättchen. Du nimmst 6 weg. Wie viele Plättchen bleiben übrig?	8	12	9	20	Erst 4 wegnehmen, dann bist du bei 10. Dann noch 2 wegnehmen: 8.		"<img src=""figur-zwanzigerfeld-14.svg"">"	1		Minus bis 20	fach::mathe klasse::1
+bub:mathe:gs1-10:f-13-minus-5	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Was ergibt 13 − 5?	8	12	9	18	13 − 3 = 10, dann 10 − 2 = 8.			1		Minus bis 20	fach::mathe klasse::1
+bub:mathe:gs1-10:f-17-minus-8	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Was ergibt 17 − 8?	9	11	10	5	17 − 7 = 10, dann 10 − 1 = 9.			2		Minus bis 20	fach::mathe klasse::1
+bub:mathe:gs1-10:f-uebergang-erkennen	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Bei welcher Minusaufgabe kommst du unter die 10?	16 − 7	16 − 4	16 − 6	18 − 5	Bei 16 − 7 reichen die 6 Einer nicht. Du musst unter die 10.			1		Minus bis 20	fach::mathe klasse::1
+bub:mathe:gs1-10:f-erst-bis-zehn	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Wie rechnest du 14 − 6, wenn du erst bis 10 gehst?	14 − 4 − 2	14 − 4 − 4	14 − 4 − 6	14 − 6 − 2	Mit 14 − 4 bist du bei 10. Von der 6 bleiben noch 2 übrig.			2		Minus bis 20	fach::mathe klasse::1
+bub:mathe:gs1-10:f-zwei-schritte	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Bei 12 − 5 rechnest du erst 12 − 2 = 10. Wie viel ziehst du dann noch ab?	3	2	5	7	5 ist 2 und 3. Die 2 hast du schon abgezogen, es fehlen noch 3.			2		Minus bis 20	fach::mathe klasse::1
+bub:mathe:gs1-10:f-nah-an-zehn	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Wie rechnest du 15 − 9 geschickt?	15 − 10 + 1	15 − 10 − 1	15 − 10	15 − 9 + 1	Du ziehst 10 ab, also 1 zu viel. Diese 1 zählst du wieder dazu.			3		Minus bis 20	fach::mathe klasse::1
+bub:mathe:gs1-10:f-15-minus-9	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Was ergibt 15 − 9?	6	4	5	14	15 − 10 = 5, dann 5 + 1 = 6.			3		Minus bis 20	fach::mathe klasse::1
+bub:mathe:gs1-10:f-ergaenzen	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Ergänze: 9 + _ = 13	4	1	13	5	Von 9 bis 10 ist 1, von 10 bis 13 sind 3. Zusammen 4.			3		Minus bis 20	fach::mathe klasse::1
+bub:mathe:gs1-10:f-ergaenzen-weg	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Wie kannst du 13 − 9 durch Ergänzen lösen?	Von 9 bis 13 zählen: 4	Von 9 bis 10 zählen: 1	Von 0 bis 9 zählen: 9	Von 9 bis 13 zählen: 5	Beim Ergänzen gehst du von der kleinen Zahl bis zur großen Zahl.			3		Minus bis 20	fach::mathe klasse::1
+bub:mathe:gs1-10:f-platzhalter	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	14 − _ = 6	8	2	9	20	Von 14 bis 10 sind 4, von 10 bis 6 sind 4. Zusammen 8. Probe: 6 + 8 = 14.			4		Minus bis 20	fach::mathe klasse::1
+bub:mathe:gs1-10:f-probe	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Welche Plusaufgabe ist die Probe zu 12 − 7 = 5?	5 + 7 = 12	12 + 7 = 19	5 + 2 = 7	12 − 5 = 7	Ergebnis plus abgezogene Zahl muss wieder die Startzahl geben.			4		Minus bis 20	fach::mathe klasse::1
+bub:mathe:gs1-10:f-umkehr-hilft	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Du weißt: 7 + 6 = 13. Was ergibt 13 − 6?	7	6	19	8	Zu 7 + 6 = 13 gehört die Minusaufgabe 13 − 6 = 7.			4		Minus bis 20	fach::mathe klasse::1
+bub:mathe:gs1-10:f-familie	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Welche Aufgabe gehört nicht zur Aufgabenfamilie mit 6, 8 und 14?	8 − 6 = 2	14 − 8 = 6	6 + 8 = 14	14 − 6 = 8	Zur Familie gehören nur Aufgaben mit allen drei Zahlen 6, 8 und 14.			4		Minus bis 20	fach::mathe klasse::1
+bub:mathe:gs1-10:f-fehler-finden	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Paul rechnet 16 − 8 = 12. Was hat er falsch gemacht?	Er hat 8 − 6 gerechnet und die 10 behalten.	Er hat plus statt minus gerechnet.	Er hat sich nur um 1 verzählt.	Nichts, 16 − 8 = 12 ist richtig.	Richtig ist 16 − 6 − 2 = 8. Die Einer darf man nicht einfach umdrehen.			5		Minus bis 20	fach::mathe klasse::1
+bub:mathe:gs1-10:f-rechenwege	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Lea rechnet 14 − 9 = 14 − 10 + 1. Tim rechnet 14 − 9 = 14 − 4 − 5. Was stimmt?	Beide Wege sind richtig und ergeben 5.	Nur der Weg von Lea ist richtig.	Nur der Weg von Tim ist richtig.	Beide Wege sind falsch.	14 − 10 + 1 = 5 und 14 − 4 − 5 = 5. Es gibt mehrere richtige Rechenwege.			5		Minus bis 20	fach::mathe klasse::1
+bub:mathe:gs1-10:f-aepfel	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Im Korb sind 11 Äpfel. Mama nimmt 4 Äpfel heraus. Wie viele Äpfel sind noch im Korb?	7	13	8	15	11 − 1 = 10, dann 10 − 3 = 7.			5		Minus bis 20	fach::mathe klasse::1

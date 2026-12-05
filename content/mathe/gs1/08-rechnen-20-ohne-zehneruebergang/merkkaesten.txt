@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs1-08-merkkaesten","name":"Mathe Klasse 1 – Rechnen bis 20 ohne Zehnerübergang, operative Übungen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1208) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-08:mk-analogie	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	Bei {{c1::verwandten Aufgaben}} hilft dir die kleine Aufgabe bis 10. Die {{c2::Einer}} rechnest du gleich, der {{c3::Zehner}} bleibt stehen.	Verwandte Aufgaben	3 + 4 = 7, also 13 + 4 = 17<br>8 − 5 = 3, also 18 − 5 = 13			fach::mathe klasse::1
+bub:mathe:gs1-08:mk-plus-minus-zehn	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	Bei plus 10 kommt ein {{c1::Zehner}} dazu, bei minus 10 geht ein Zehner weg. Die {{c2::Einer}} bleiben gleich.	Plus 10 und minus 10	6 + 10 = 16<br>17 − 10 = 7			fach::mathe klasse::1
+bub:mathe:gs1-08:mk-nachbaraufgabe	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	Bei einer {{c1::Nachbaraufgabe}} ist eine Zahl um 1 größer oder kleiner. Wird bei Plus eine Zahl um 1 größer, wird das Ergebnis um {{c2::1 größer}}. Nimmst du bei Minus 1 mehr weg, wird das Ergebnis um {{c3::1 kleiner}}.	Nachbaraufgaben	12 + 5 = 17, also 12 + 6 = 18<br>16 − 3 = 13, also 16 − 4 = 12			fach::mathe klasse::1
+bub:mathe:gs1-08:mk-zahlenmauer	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	In der Zahlenmauer steht auf zwei Steinen immer ihre {{c1::Summe}}. Fehlt ein Stein unten, rechnest du {{c2::minus}}: oberer Stein minus Nachbarstein.	Zahlenmauer	unten 11, 2, 3 → Mitte 13 und 5 → oben 18<br>oben 18, unten 5 → 18 − 5 = 13			fach::mathe klasse::1
+bub:mathe:gs1-08:mk-rechendreieck	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	Im {{c1::Rechendreieck}} steht außen die Summe der zwei {{c2::Nachbarfelder}} innen.	Rechendreieck	innen 11 und 4 → außen 15			fach::mathe klasse::1
+bub:mathe:gs1-08:mk-paeckchen	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	In einem {{c1::starken Päckchen}} ändern sich die Zahlen nach einem {{c2::Muster}}. Wird eine Plus-Zahl um 1 größer, wird das Ergebnis um {{c3::1 größer}}.	Starke Päckchen	11 + 2 = 13<br>12 + 2 = 14<br>13 + 2 = 15			fach::mathe klasse::1

@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs1-11-begriffe","name":"Mathe Klasse 1 – Rechengeschichten, Gleichungen und Ungleichungen (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1211) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-11:b-gleich	Brett & Blatt::Mathe::Rechengeschichten, Gleichungen und Ungleichungen	gleich	Auf beiden Seiten ist genauso viel. Man schreibt dafür das Zeichen =.	genauso<br>Seite<br>Zeichen<br>dasselbe	5 + 3 = 6 + 2		ist gleich<br>gleich viel	fach::mathe klasse::1
+bub:mathe:gs1-11:b-groesser	Brett & Blatt::Mathe::Rechengeschichten, Gleichungen und Ungleichungen	ist größer als	Eine Zahl oder Aufgabe ergibt mehr als die andere. Man schreibt dafür das Zeichen &gt;.	mehr<br>Zeichen<br>groß<br>kleiner	8 + 5 &gt; 12		größer als<br>&gt;	fach::mathe klasse::1
+bub:mathe:gs1-11:b-kleiner	Brett & Blatt::Mathe::Rechengeschichten, Gleichungen und Ungleichungen	ist kleiner als	Eine Zahl oder Aufgabe ergibt weniger als die andere. Man schreibt dafür das Zeichen &lt;.	weniger<br>Zeichen<br>klein<br>größer	7 + 6 &lt; 15		kleiner als<br>&lt;	fach::mathe klasse::1
+bub:mathe:gs1-11:b-rechengeschichte	Brett & Blatt::Mathe::Rechengeschichten, Gleichungen und Ungleichungen	Rechengeschichte	Eine kurze Geschichte, die zu einer Plus- oder Minusaufgabe passt.	erzählen<br>Aufgabe<br>rechnen<br>Text	Zu 6 + 2: Im Teich schwimmen 6 Enten, 2 kommen dazu.		Rechengeschichten	fach::mathe klasse::1
+bub:mathe:gs1-11:b-antwortsatz	Brett & Blatt::Mathe::Rechengeschichten, Gleichungen und Ungleichungen	Antwortsatz	Ein ganzer Satz am Ende einer Sachaufgabe, der die Frage beantwortet.	Frage<br>Satz<br>Ergebnis<br>Antwort	Es sind 9 Kinder.		Antwort	fach::mathe klasse::1
+bub:mathe:gs1-11:b-gleichheitszeichen	Brett & Blatt::Mathe::Rechengeschichten, Gleichungen und Ungleichungen	Gleichheitszeichen	Das Zeichen =. Es zeigt: Links und rechts ist gleich viel.	gleich<br>Zeichen<br>Striche<br>Seite	zwei kurze Striche übereinander		Gleichzeichen<br>Ist-gleich-Zeichen	fach::mathe klasse::1
+bub:mathe:gs1-11:b-knobeln	Brett & Blatt::Mathe::Rechengeschichten, Gleichungen und Ungleichungen	knobeln	Eine Rätselaufgabe lösen, indem man nachdenkt und probiert.	Rätsel<br>probieren<br>denken<br>lösen	Ich denke mir eine Zahl …		Knobeln	fach::mathe klasse::1

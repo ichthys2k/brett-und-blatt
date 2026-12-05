@@ -1,0 +1,20 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs1-06-paare","name":"Mathe Klasse 1 – Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1206) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-06:p-elf	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	elf	11	fach::mathe klasse::1
+bub:mathe:gs1-06:p-zwoelf	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	zwölf	12	fach::mathe klasse::1
+bub:mathe:gs1-06:p-dreizehn	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	dreizehn	13	fach::mathe klasse::1
+bub:mathe:gs1-06:p-sechzehn	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	sechzehn	16	fach::mathe klasse::1
+bub:mathe:gs1-06:p-siebzehn	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	siebzehn	17	fach::mathe klasse::1
+bub:mathe:gs1-06:p-neunzehn	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	neunzehn	19	fach::mathe klasse::1
+bub:mathe:gs1-06:p-zwanzig	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	zwanzig	20	fach::mathe klasse::1
+bub:mathe:gs1-06:p-ze-14	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	1 Zehner und 4 Einer	14	fach::mathe klasse::1
+bub:mathe:gs1-06:p-ze-15	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	Z | E = 1 | 5	15	fach::mathe klasse::1
+bub:mathe:gs1-06:p-ze-18	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	8 Einer und 1 Zehner	18	fach::mathe klasse::1
+bub:mathe:gs1-06:p-buendeln	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	10 Einer	1 Zehner	fach::mathe klasse::1

@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs1-12-merkkaesten","name":"Mathe Klasse 1 – Kombinieren (erste Kombinatorik) (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1212) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-12:mk-kombinieren	Brett & Blatt::Mathe::Kombinieren	Beim {{c1::Kombinieren}} nimmst du von jeder Sache eins und setzt sie zusammen, zum Beispiel 1 T-Shirt und 1 Hose. Jede solche Zusammenstellung ist eine {{c2::Möglichkeit}}.	Kombinieren	2 T-Shirts und 2 Hosen: 4 Möglichkeiten			fach::mathe klasse::1
+bub:mathe:gs1-12:mk-der-reihe-nach	Brett & Blatt::Mathe::Kombinieren	Damit du keine Möglichkeit vergisst, gehst du {{c1::der Reihe nach}} vor: Nimm das erste T-Shirt und probiere {{c2::alle Hosen}}. Dann kommt das nächste T-Shirt dran.	Der Reihe nach auflisten	rot + kurz, rot + lang<br>blau + kurz, blau + lang			fach::mathe klasse::1
+bub:mathe:gs1-12:mk-reihenfolge	Brett & Blatt::Mathe::Kombinieren	Frage dich immer: Ist die {{c1::Reihenfolge}} wichtig? Beim Turm ist rot unten und blau oben etwas anderes als blau unten und rot oben. Bei 2 Kugeln im Becher ist es meist {{c2::egal}}, welche oben liegt.	Ist die Reihenfolge wichtig?	Turm: rot–blau und blau–rot sind 2 Türme<br>Becher: Schoko und Vanille ist 1 Becher			fach::mathe klasse::1
+bub:mathe:gs1-12:mk-doppelt	Brett & Blatt::Mathe::Kombinieren	Schau am Ende nach, ob eine Möglichkeit {{c1::doppelt}} dasteht. Jede Möglichkeit zählst du nur {{c2::einmal}}.	Nichts doppelt zählen	Erdbeere–Vanille und Vanille–Erdbeere im Becher: nur 1 Möglichkeit			fach::mathe klasse::1
+bub:mathe:gs1-12:mk-tuerme	Brett & Blatt::Mathe::Kombinieren	Bei Türmen aus roten und blauen Steinen {{c1::verdoppelt}} sich die Anzahl mit jedem neuen Stein.	Türme aus 2 Farben	1 Stein: 2 Türme<br>2 Steine: 4 Türme<br>3 Steine: 8 Türme			fach::mathe klasse::1

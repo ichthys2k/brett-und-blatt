@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs1-15-paare","name":"Mathe Klasse 1 – Zeit, Daten und Zufall im Alltag (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1215) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-15:p-woche	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	1 Woche	7 Tage	fach::mathe klasse::1
+bub:mathe:gs1-15:p-jahr	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	1 Jahr	12 Monate	fach::mathe klasse::1
+bub:mathe:gs1-15:p-jahreszeiten	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	Frühling, Sommer, Herbst und Winter	4 Jahreszeiten	fach::mathe klasse::1
+bub:mathe:gs1-15:p-nach-mittwoch	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	der Tag nach Mittwoch	Donnerstag	fach::mathe klasse::1
+bub:mathe:gs1-15:p-nach-samstag	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	der Tag nach Samstag	Sonntag	fach::mathe klasse::1
+bub:mathe:gs1-15:p-vor-dienstag	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	der Tag vor Dienstag	Montag	fach::mathe klasse::1
+bub:mathe:gs1-15:p-nach-juli	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	der Monat nach Juli	August	fach::mathe klasse::1
+bub:mathe:gs1-15:p-vor-mai	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	der Monat vor Mai	April	fach::mathe klasse::1
+bub:mathe:gs1-15:p-nach-winter	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	die Jahreszeit nach dem Winter	Frühling	fach::mathe klasse::1
+bub:mathe:gs1-15:p-nach-herbst	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	die Jahreszeit nach dem Herbst	Winter	fach::mathe klasse::1
+bub:mathe:gs1-15:p-drei-uhr	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	3 Uhr in der Nacht auf der Digitaluhr	3:00	fach::mathe klasse::1
+bub:mathe:gs1-15:p-acht-uhr-abends	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	8 Uhr am Abend auf der Digitaluhr	20:00	fach::mathe klasse::1
+bub:mathe:gs1-15:p-strichliste-10	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	zwei volle Bündel in der Strichliste	10 Striche	fach::mathe klasse::1
+bub:mathe:gs1-15:p-wuerfel-7	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	eine 7 mit einem Würfel	unmöglich	fach::mathe klasse::1
+bub:mathe:gs1-15:p-wuerfel-6	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	eine 6 mit einem Würfel	möglich	fach::mathe klasse::1

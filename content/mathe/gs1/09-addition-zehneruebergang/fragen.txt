@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quizfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Richtig	Falsch 1	Falsch 2	Falsch 3	Erklärung	Quelle	Bild	Stufe	Schwierigkeit	Kategorie	Tags
+#guid column:1
+#deck column:2
+#tags column:14
+#bub paket:{"id":"gs1-09-fragen","name":"Mathe Klasse 1 – Addition mit Zehnerübergang (Quizfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1209) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-09:f-8-plus-5	Brett & Blatt::Mathe::Addition mit Zehnerübergang	Was ergibt 8 + 5?	13	12	14	3	8 + 2 = 10, und 10 + 3 = 13.			1		Zehnerübergang	fach::mathe klasse::1
+bub:mathe:gs1-09:f-uebergang-erkennen	Brett & Blatt::Mathe::Addition mit Zehnerübergang	Bei welcher Aufgabe musst du über die 10 rechnen?	7 + 6	4 + 5	5 + 3	2 + 6	Bei 7 + 6 kommst du über die 10: 7 + 3 = 10, dann noch 3 dazu. Die anderen Ergebnisse sind kleiner als 10.			1		Zehnerübergang	fach::mathe klasse::1
+bub:mathe:gs1-09:f-zehnerfeld-7	Brett & Blatt::Mathe::Addition mit Zehnerübergang	Im Zehnerfeld liegen 7 Plättchen. Wie viele fehlen bis 10?	3	4	2	17	7 + 3 = 10. Es fehlen 3 Plättchen.		"<img src=""figur-zehnerfeld-7.svg"">"	1		Erst bis 10	fach::mathe klasse::1
+bub:mathe:gs1-09:f-zerlegen-5	Brett & Blatt::Mathe::Addition mit Zehnerübergang	Du rechnest 8 + 5 erst bis 10. Welcher Rechenweg passt?	8 + 2 + 3	8 + 3 + 2	8 + 1 + 4	8 + 4 + 1	Von 8 bis 10 fehlen 2. Von der 5 bleiben dann noch 3.			2		Erst bis 10	fach::mathe klasse::1
+bub:mathe:gs1-09:f-7-plus-7	Brett & Blatt::Mathe::Addition mit Zehnerübergang	Was ergibt 7 + 7?	14	4	13	15	7 + 7 ist eine Verdopplungsaufgabe: 7 + 3 = 10, und 10 + 4 = 14.			1		Verdoppeln	fach::mathe klasse::1
+bub:mathe:gs1-09:f-9-plus-9	Brett & Blatt::Mathe::Addition mit Zehnerübergang	Was ergibt 9 + 9?	18	8	17	19	9 + 9 ist das Doppelte von 9. Das sind 18.			2		Verdoppeln	fach::mathe klasse::1
+bub:mathe:gs1-09:f-fast-verdoppeln-6-7	Brett & Blatt::Mathe::Addition mit Zehnerübergang	Du rechnest 6 + 7 mit 6 + 6. Was musst du danach noch tun?	1 dazuzählen	1 wegnehmen	7 dazuzählen	nichts mehr	6 + 6 = 12. Die 7 ist um 1 größer als 6, also 12 + 1 = 13.			2		Verdoppeln	fach::mathe klasse::1
+bub:mathe:gs1-09:f-weg-7-plus-8	Brett & Blatt::Mathe::Addition mit Zehnerübergang	Welcher Rechenweg passt zu 7 + 8?	7 + 7 + 1	7 + 7 − 1	8 + 8 + 1	10 + 8 − 1	7 + 7 = 14, und 14 + 1 = 15. Das ist 7 + 8.			3		Verdoppeln	fach::mathe klasse::1
+bub:mathe:gs1-09:f-nah-an-10-9-6	Brett & Blatt::Mathe::Addition mit Zehnerübergang	Du rechnest 9 + 6 als 10 + 6. Was musst du danach noch tun?	1 wegnehmen	1 dazuzählen	6 wegnehmen	nichts mehr	Du hast 1 zu viel dazugezählt. 16 − 1 = 15.			2		Nah an der 10	fach::mathe klasse::1
+bub:mathe:gs1-09:f-9-plus-6	Brett & Blatt::Mathe::Addition mit Zehnerübergang	Was ergibt 9 + 6?	15	16	17	5	10 + 6 = 16, und 16 − 1 = 15.			2		Nah an der 10	fach::mathe klasse::1
+bub:mathe:gs1-09:f-strategie-9	Brett & Blatt::Mathe::Addition mit Zehnerübergang	Bei welcher Aufgabe hilft dir „nah an der 10“ am besten?	9 + 7	6 + 6	5 + 6	4 + 3	Bei 9 + 7 rechnest du 10 + 7 = 17 und nimmst 1 weg: 16.			3		Strategien	fach::mathe klasse::1
+bub:mathe:gs1-09:f-nachbar-8-5	Brett & Blatt::Mathe::Addition mit Zehnerübergang	Du weißt: 8 + 4 = 12. Was ergibt 8 + 5?	13	12	11	3	5 ist um 1 größer als 4. Also ist auch das Ergebnis um 1 größer: 13.			3		Nachbaraufgabe	fach::mathe klasse::1
+bub:mathe:gs1-09:f-tafel-gleich	Brett & Blatt::Mathe::Addition mit Zehnerübergang	Was stimmt für 8 + 5 und 9 + 4?	Beide ergeben 13.	9 + 4 ergibt 1 mehr.	8 + 5 ergibt 1 mehr.	9 + 4 ergibt 2 mehr.	Die 9 ist um 1 größer, die 4 um 1 kleiner. Das Ergebnis bleibt 13.			4		Einspluseins-Tafel	fach::mathe klasse::1
+bub:mathe:gs1-09:f-fehler-finden	Brett & Blatt::Mathe::Addition mit Zehnerübergang	Tim rechnet 8 + 5 = 3. Was ist passiert?	Er hat den Zehner vergessen. Richtig ist 13.	Er hat sich um 1 verzählt. Richtig ist 12.	Er hat sich um 1 verzählt. Richtig ist 14.	Nichts. 3 ist richtig.	8 + 5 geht über die 10. Zur 3 gehört noch der Zehner: 13.			4		Zehnerübergang	fach::mathe klasse::1
+bub:mathe:gs1-09:f-sticker	Brett & Blatt::Mathe::Addition mit Zehnerübergang	Lena hat 7 Sticker. Sie bekommt 6 Sticker dazu. Wie viele Sticker hat sie jetzt?	13	3	14	1	7 + 3 = 10, und 10 + 3 = 13.			3		Sachaufgaben	fach::mathe klasse::1
+bub:mathe:gs1-09:f-platzhalter-8	Brett & Blatt::Mathe::Addition mit Zehnerübergang	8 + _ = 13. Welche Zahl fehlt?	5	3	6	4	Von 8 bis 10 sind es 2, von 10 bis 13 noch 3. Zusammen 5.			4		Erst bis 10	fach::mathe klasse::1

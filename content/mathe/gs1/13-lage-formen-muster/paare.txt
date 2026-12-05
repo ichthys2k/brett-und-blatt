@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs1-13-paare","name":"Mathe Klasse 1 – Lage, Formen und Muster (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1213) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-13:p-gegenteil-links	Brett & Blatt::Mathe::Lage, Formen und Muster	Gegenteil von links	rechts	fach::mathe klasse::1
+bub:mathe:gs1-13:p-gegenteil-ueber	Brett & Blatt::Mathe::Lage, Formen und Muster	Gegenteil von über	unter	fach::mathe klasse::1
+bub:mathe:gs1-13:p-gegenteil-vor	Brett & Blatt::Mathe::Lage, Formen und Muster	Gegenteil von vor	hinter	fach::mathe klasse::1
+bub:mathe:gs1-13:p-gegenteil-oben	Brett & Blatt::Mathe::Lage, Formen und Muster	Gegenteil von oben	unten	fach::mathe klasse::1
+bub:mathe:gs1-13:p-dreieck	Brett & Blatt::Mathe::Lage, Formen und Muster	3 Ecken und 3 Seiten	Dreieck	fach::mathe klasse::1
+bub:mathe:gs1-13:p-viereck	Brett & Blatt::Mathe::Lage, Formen und Muster	4 Ecken und 4 Seiten	Viereck	fach::mathe klasse::1
+bub:mathe:gs1-13:p-kreis	Brett & Blatt::Mathe::Lage, Formen und Muster	flach, rund, ohne Ecken	Kreis	fach::mathe klasse::1
+bub:mathe:gs1-13:p-ball	Brett & Blatt::Mathe::Lage, Formen und Muster	Ball	Kugel	fach::mathe klasse::1
+bub:mathe:gs1-13:p-spielwuerfel	Brett & Blatt::Mathe::Lage, Formen und Muster	Spielwürfel	Würfel	fach::mathe klasse::1
+bub:mathe:gs1-13:p-muster-zwei	Brett & Blatt::Mathe::Lage, Formen und Muster	▲ ● ▲ ● ▲ … Was kommt als Nächstes?	●	fach::mathe klasse::1
+bub:mathe:gs1-13:p-muster-drei	Brett & Blatt::Mathe::Lage, Formen und Muster	■ ■ ▲ ■ ■ ▲ ■ ■ … Was kommt als Nächstes?	▲	fach::mathe klasse::1
+bub:mathe:gs1-13:p-weg-rechts	Brett & Blatt::Mathe::Lage, Formen und Muster	von Feld 4 drei Felder nach rechts	Feld 7	fach::mathe klasse::1
+bub:mathe:gs1-13:p-weg-links	Brett & Blatt::Mathe::Lage, Formen und Muster	von Feld 6 zwei Felder nach links	Feld 4	fach::mathe klasse::1

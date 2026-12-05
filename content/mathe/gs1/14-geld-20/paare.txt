@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs1-14-paare","name":"Mathe Klasse 1 – Geld bis 20 € (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1214) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-14:p-5e-2e	Brett & Blatt::Mathe::Geld bis 20 €	5 € + 2 €	7 €	fach::mathe klasse::1
+bub:mathe:gs1-14:p-10e-10e	Brett & Blatt::Mathe::Geld bis 20 €	10 € + 10 €	20 €	fach::mathe klasse::1
+bub:mathe:gs1-14:p-10e-5e-1e	Brett & Blatt::Mathe::Geld bis 20 €	10 € + 5 € + 1 €	16 €	fach::mathe klasse::1
+bub:mathe:gs1-14:p-2e-2e-1e	Brett & Blatt::Mathe::Geld bis 20 €	2 € + 2 € + 1 €	5 €	fach::mathe klasse::1
+bub:mathe:gs1-14:p-10ct-5ct-2ct	Brett & Blatt::Mathe::Geld bis 20 €	10 ct + 5 ct + 2 ct	17 ct	fach::mathe klasse::1
+bub:mathe:gs1-14:p-2ct-2ct-2ct	Brett & Blatt::Mathe::Geld bis 20 €	2 ct + 2 ct + 2 ct	6 ct	fach::mathe klasse::1
+bub:mathe:gs1-14:p-5ct-5ct	Brett & Blatt::Mathe::Geld bis 20 €	5 ct + 5 ct	10 ct	fach::mathe klasse::1
+bub:mathe:gs1-14:p-2e-und-50ct	Brett & Blatt::Mathe::Geld bis 20 €	2 € und 50 ct	2 € 50 ct	fach::mathe klasse::1
+bub:mathe:gs1-14:p-rueck-10-6	Brett & Blatt::Mathe::Geld bis 20 €	Preis 6 €, bezahlt mit 10 €	4 € zurück	fach::mathe klasse::1
+bub:mathe:gs1-14:p-rueck-20-15	Brett & Blatt::Mathe::Geld bis 20 €	Preis 15 €, bezahlt mit 20 €	5 € zurück	fach::mathe klasse::1
+bub:mathe:gs1-14:p-wenig-12	Brett & Blatt::Mathe::Geld bis 20 €	12 € mit wenigen Geldstücken	10 € + 2 €	fach::mathe klasse::1
+bub:mathe:gs1-14:p-wenig-9	Brett & Blatt::Mathe::Geld bis 20 €	9 € mit wenigen Geldstücken	5 € + 2 € + 2 €	fach::mathe klasse::1
+bub:mathe:gs1-14:p-groesste-muenze	Brett & Blatt::Mathe::Geld bis 20 €	größte Münze	2-€-Münze	fach::mathe klasse::1
+bub:mathe:gs1-14:p-kleinste-muenze	Brett & Blatt::Mathe::Geld bis 20 €	kleinste Münze	1-ct-Münze	fach::mathe klasse::1

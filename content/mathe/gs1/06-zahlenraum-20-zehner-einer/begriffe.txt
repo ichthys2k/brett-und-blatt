@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs1-06-begriffe","name":"Mathe Klasse 1 – Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1206) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-06:b-einer	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	Einer	Die einzelnen Dinge, die nicht zu einem Zehner gebündelt sind. In der Zahl stehen sie hinten.	eins<br>einzeln<br>hinten<br>Zehner	bei 17 sind es 7			fach::mathe klasse::1
+bub:mathe:gs1-06:b-zehner	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	Zehner	10 Einer zusammen. In einer Zahl bis 20 steht er vorne.	zehn<br>bündeln<br>vorne<br>Einer	bei 17 ist es 1			fach::mathe klasse::1
+bub:mathe:gs1-06:b-buendeln	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	bündeln	Immer 10 Dinge zu einem Päckchen zusammenlegen.	zehn<br>Zehner<br>zusammen<br>Päckchen	aus 10 Einern wird 1 Zehner			fach::mathe klasse::1
+bub:mathe:gs1-06:b-stellenwerttafel	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	Stellenwerttafel	Eine Tabelle mit den Spalten Z und E. Dort trägt man Zehner und Einer einer Zahl ein.	Zehner<br>Einer<br>Tabelle<br>Spalte	Z | E		Stellentafel	fach::mathe klasse::1
+bub:mathe:gs1-06:b-zahlenstrahl	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	Zahlenstrahl	Eine Linie mit Strichen, an der die Zahlen der Reihe nach stehen. Nach rechts werden sie größer.	Linie<br>Strich<br>rechts<br>größer	beginnt bei 0			fach::mathe klasse::1
+bub:mathe:gs1-06:b-zwanzigerfeld	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	Zwanzigerfeld	Zwei Zehnerfelder übereinander. Darauf kann man 20 Plättchen legen.	zwanzig<br>Plättchen<br>Zehnerfeld<br>zwei	oben 10, unten 10	"<img src=""figur-zwanzigerfeld-15.svg"">"		fach::mathe klasse::1
+bub:mathe:gs1-06:b-vorgaenger	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	ist Vorgänger von	Eine Zahl, die genau um 1 kleiner ist und direkt davor kommt.	vor<br>kleiner<br>Nachfolger<br>davor	14 und 15		Vorgänger	fach::mathe klasse::1
+bub:mathe:gs1-06:b-nachfolger	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	ist Nachfolger von	Eine Zahl, die genau um 1 größer ist und direkt danach kommt.	nach<br>größer<br>Vorgänger<br>danach	16 und 15		Nachfolger	fach::mathe klasse::1
+bub:mathe:gs1-06:b-nachbarzahlen	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	Nachbarzahlen	Der Vorgänger und der Nachfolger einer Zahl zusammen.	Nachbar<br>Vorgänger<br>Nachfolger<br>neben	13 und 15 bei 14		Nachbarzahl	fach::mathe klasse::1
+bub:mathe:gs1-06:b-zwischen	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	liegt zwischen	Eine Zahl ist größer als die eine und kleiner als die andere Zahl.	mitten<br>Mitte<br>größer<br>kleiner	14 bei 13 und 15		zwischen	fach::mathe klasse::1

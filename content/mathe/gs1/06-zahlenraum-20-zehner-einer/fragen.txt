@@ -1,0 +1,27 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quizfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Richtig	Falsch 1	Falsch 2	Falsch 3	Erklärung	Quelle	Bild	Stufe	Schwierigkeit	Kategorie	Tags
+#guid column:1
+#deck column:2
+#tags column:14
+#bub paket:{"id":"gs1-06-fragen","name":"Mathe Klasse 1 – Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl (Quizfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1206) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-06:f-siebzehn	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	Wie schreibt man siebzehn mit Ziffern?	17	71	710	7	Siebzehn hat 1 Zehner und 7 Einer. Der Zehner steht vorne: 17.			1		Zahlwörter	fach::mathe klasse::1
+bub:mathe:gs1-06:f-dreizehn	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	Wie schreibt man dreizehn mit Ziffern?	13	31	310	3	Dreizehn hat 1 Zehner und 3 Einer: 13.			1		Zahlwörter	fach::mathe klasse::1
+bub:mathe:gs1-06:f-neunzehn-wort	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	Wie heißt die Zahl 19 als Zahlwort?	neunzehn	neunzig	zehnneun	einsneun	19 hat 1 Zehner und 9 Einer. Man sagt zuerst die Einer: neun-zehn.			2		Zahlwörter	fach::mathe klasse::1
+bub:mathe:gs1-06:f-zehn	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	Welche Zahl hat 1 Zehner und 0 Einer?	10	1	100	11	1 Zehner und keine Einer sind genau 10.			1		Zehner und Einer	fach::mathe klasse::1
+bub:mathe:gs1-06:f-sechzehn-ze	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	Wie viele Zehner und Einer hat die Zahl 16?	1 Zehner und 6 Einer	6 Zehner und 1 Einer	10 Zehner und 6 Einer	1 Zehner und 5 Einer	Vorne steht die 1 für 1 Zehner, hinten die 6 für 6 Einer.			2		Zehner und Einer	fach::mathe klasse::1
+bub:mathe:gs1-06:f-zwanzig-zehner	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	Wie viele Zehner hat die Zahl 20?	2	0	20	10	20 sind zwei volle Zehner und keine Einer.			2		Zehner und Einer	fach::mathe klasse::1
+bub:mathe:gs1-06:f-buendeln	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	Wie viele Einer bündelt man zu 1 Zehner?	10	1	5	20	10 Einer ergeben zusammen 1 Zehner.			1		Bündeln	fach::mathe klasse::1
+bub:mathe:gs1-06:f-ze-tafel	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	In der Stellenwerttafel steht bei Z eine 1 und bei E eine 4. Welche Zahl ist das?	14	41	5	104	1 Zehner und 4 Einer sind 14. Z steht für Zehner, E für Einer.			2		Zehner und Einer	fach::mathe klasse::1
+bub:mathe:gs1-06:f-zwanzigerfeld-13	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	Wie viele Plättchen liegen im Zwanzigerfeld?	13	4	31	3	Oben sind 10 Plättchen, unten 3. Zusammen sind es 13.		"<img src=""figur-zwanzigerfeld-13.svg"">"	1		Zwanzigerfeld	fach::mathe klasse::1
+bub:mathe:gs1-06:f-strahl-17	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	Welche Zahl ist am Zahlenstrahl markiert?	17	18	16	71	Links vom Pfeil steht 16. Ein Strich weiter ist 17.		"<img src=""figur-zahlenstrahl-0-20-1-17.svg"">"	3		Zahlenstrahl	fach::mathe klasse::1
+bub:mathe:gs1-06:f-strahl-rechts	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	Wo stehen am Zahlenstrahl die größeren Zahlen?	weiter rechts	weiter links	ganz am Anfang	immer in der Mitte	Am Zahlenstrahl wird jede Zahl nach rechts um 1 größer.			1		Zahlenstrahl	fach::mathe klasse::1
+bub:mathe:gs1-06:f-zwischen-13-15	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	Welche Zahl liegt zwischen 13 und 15?	14	13	15	41	Nach 13 kommt 14, danach 15. Die 14 liegt dazwischen.			2		Nachbarzahlen	fach::mathe klasse::1
+bub:mathe:gs1-06:f-vorgaenger-20	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	Wie heißt der Vorgänger von 20?	19	21	91	18	Der Vorgänger ist um 1 kleiner: 20 − 1 = 19.			2		Nachbarzahlen	fach::mathe klasse::1
+bub:mathe:gs1-06:f-nachfolger-19	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	Wie heißt der Nachfolger von 19?	20	18	110	21	Nach 19 kommt 20. Aus 10 Einern wird ein neuer Zehner: 2 Zehner und 0 Einer.			3		Nachbarzahlen	fach::mathe klasse::1
+bub:mathe:gs1-06:f-nachbarn-16	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	Welche Zahlen sind die Nachbarzahlen von 16?	15 und 17	14 und 18	16 und 17	51 und 71	Die Nachbarzahlen sind der Vorgänger 15 und der Nachfolger 17.			2		Nachbarzahlen	fach::mathe klasse::1
+bub:mathe:gs1-06:f-vergleich-12-9	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	Was stimmt?	12 &gt; 9	12 &lt; 9	12 = 9	9 &gt; 12	12 hat einen Zehner, 9 hat keinen. Also ist 12 größer als 9.			3		Vergleichen	fach::mathe klasse::1
+bub:mathe:gs1-06:f-ordnen	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	Welche Reihe ist von klein nach groß geordnet?	8, 11, 15, 18	11, 15, 18, 8	18, 15, 11, 8	11, 8, 18, 15	8 hat keinen Zehner und kommt zuerst. Dann folgen 11, 15 und 18.			3		Vergleichen	fach::mathe klasse::1
+bub:mathe:gs1-06:f-vierzehn-sprechen	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	Was spricht man bei vierzehn zuerst?	die Einer	den Zehner	beide zugleich	die Null	Vier-zehn: Zuerst kommen die 4 Einer, dann der Zehner.			2		Zahlwörter	fach::mathe klasse::1

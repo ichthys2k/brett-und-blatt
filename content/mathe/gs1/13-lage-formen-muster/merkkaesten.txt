@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs1-13-merkkaesten","name":"Mathe Klasse 1 – Lage, Formen und Muster (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1213) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-13:mk-links-rechts	Brett & Blatt::Mathe::Lage, Formen und Muster	{{c1::Rechts}} und {{c2::links}} hängen davon ab, wohin man schaut. Sitzt dir jemand {{c3::gegenüber}}, ist seine rechte Seite von dir aus links.	Rechts und links	Lena sitzt dir gegenüber und hebt die rechte Hand. Du siehst die Hand auf deiner linken Seite.			fach::mathe klasse::1
+bub:mathe:gs1-13:mk-lagewoerter	Brett & Blatt::Mathe::Lage, Formen und Muster	Lagewörter sagen, wo etwas ist: Die Lampe hängt {{c1::über}} dem Tisch, die Katze liegt {{c2::unter}} dem Tisch. Wer zwischen zwei Kindern steht, hat auf jeder Seite {{c3::ein Kind}} neben sich.	Lagewörter	Der Ball liegt vor dem Schrank, der Besen steht hinter dem Schrank.			fach::mathe klasse::1
+bub:mathe:gs1-13:mk-formen	Brett & Blatt::Mathe::Lage, Formen und Muster	Ein {{c1::Dreieck}} hat 3 Ecken und 3 Seiten. Ein {{c2::Viereck}} hat 4 Ecken und 4 Seiten. Ein {{c3::Kreis}} hat keine Ecken.	Ebene Formen	Ein Verkehrsschild kann ein Dreieck sein, ein Fenster ein Viereck, ein Teller ein Kreis.	"<img src=""figur-dreieck-4-6-7.svg"">"		fach::mathe klasse::1
+bub:mathe:gs1-13:mk-gedreht	Brett & Blatt::Mathe::Lage, Formen und Muster	Eine Form bleibt dieselbe, auch wenn du sie {{c1::drehst}}. Ein Quadrat auf der Spitze ist immer noch ein {{c2::Viereck}}: Es hat weiter {{c3::4}} Ecken.	Gedrehte Formen	Stell ein quadratisches Plättchen auf eine Ecke: Du zählst immer noch 4 Ecken und 4 Seiten.			fach::mathe klasse::1
+bub:mathe:gs1-13:mk-koerper	Brett & Blatt::Mathe::Lage, Formen und Muster	Eine {{c1::Kugel}} ist rund wie ein Ball und rollt in alle Richtungen. Ein {{c2::Würfel}} hat 6 gleiche Flächen, er rollt nicht, sondern {{c3::kippt}}.	Würfel und Kugel	Ein Kreis ist flach wie ein Bild auf Papier, eine Kugel kannst du in die Hand nehmen.	"<img src=""figur-wuerfelbau-1-1.svg"">"		fach::mathe klasse::1
+bub:mathe:gs1-13:mk-muster	Brett & Blatt::Mathe::Lage, Formen und Muster	Bei einem {{c1::Muster}} wiederholt sich immer derselbe Teil. Findest du diesen Teil, kannst du das Muster {{c2::fortsetzen}}.	Muster fortsetzen	▲ ● ■ ▲ ● ■ … Der Teil ▲ ● ■ kommt immer wieder, als Nächstes kommt ▲.			fach::mathe klasse::1

@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs1-06-merkkaesten","name":"Mathe Klasse 1 – Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1206) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-06:mk-buendeln	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	{{c1::10 Einer}} kann man zu {{c2::1 Zehner}} bündeln.	Bündeln	Ein volles Zehnerfeld sind 10 Plättchen, also 1 Zehner.	"<img src=""figur-zwanzigerfeld-10.svg"">"		fach::mathe klasse::1
+bub:mathe:gs1-06:mk-zehner-einer	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	In der Zahl 17 steht die {{c1::1}} für 1 Zehner und die {{c2::7}} für 7 Einer. Den {{c3::Zehner}} schreibt man vorne.	Zehner und Einer	Z | E = 1 | 7 → 17			fach::mathe klasse::1
+bub:mathe:gs1-06:mk-sprechen-schreiben	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	Bei siebzehn spricht man zuerst die {{c1::Einer}}, aber man schreibt zuerst den {{c2::Zehner}}.	Sprechen und Schreiben	siebzehn: sieben und zehn → 17, nicht 71			fach::mathe klasse::1
+bub:mathe:gs1-06:mk-zahlenstrahl	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	Am Zahlenstrahl werden die Zahlen nach rechts immer {{c1::größer}}. Hat jeder Strich eine eigene Zahl, ist es von Strich zu Strich immer {{c2::1}} mehr.	Zahlenstrahl	Rechts von 15 steht 16.			fach::mathe klasse::1
+bub:mathe:gs1-06:mk-nachbarn	Brett & Blatt::Mathe::Zahlenraum bis 20: Zehner und Einer, Zahlenstrahl	Der {{c1::Vorgänger}} ist um 1 kleiner, der {{c2::Nachfolger}} ist um 1 größer. Beide zusammen sind die {{c3::Nachbarzahlen}}.	Nachbarzahlen bis 20	Die Nachbarzahlen von 14 sind 13 und 15.			fach::mathe klasse::1

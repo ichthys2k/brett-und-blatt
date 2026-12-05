@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs1-05-paare","name":"Mathe Klasse 1 – Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1205) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-05:p-7-2	Brett & Blatt::Mathe::Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien	7 − 2	5	fach::mathe klasse::1
+bub:mathe:gs1-05:p-9-3	Brett & Blatt::Mathe::Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien	9 − 3	6	fach::mathe klasse::1
+bub:mathe:gs1-05:p-8-1	Brett & Blatt::Mathe::Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien	8 − 1	7	fach::mathe klasse::1
+bub:mathe:gs1-05:p-10-6	Brett & Blatt::Mathe::Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien	10 − 6	4	fach::mathe klasse::1
+bub:mathe:gs1-05:p-6-3	Brett & Blatt::Mathe::Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien	6 − 3	3	fach::mathe klasse::1
+bub:mathe:gs1-05:p-5-3	Brett & Blatt::Mathe::Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien	5 − 3	2	fach::mathe klasse::1
+bub:mathe:gs1-05:p-10-2	Brett & Blatt::Mathe::Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien	10 − 2	8	fach::mathe klasse::1
+bub:mathe:gs1-05:p-4-4	Brett & Blatt::Mathe::Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien	4 − 4	0	fach::mathe klasse::1
+bub:mathe:gs1-05:p-9-0	Brett & Blatt::Mathe::Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien	9 − 0	9	fach::mathe klasse::1
+bub:mathe:gs1-05:p-10-9	Brett & Blatt::Mathe::Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien	10 − 9	1	fach::mathe klasse::1
+bub:mathe:gs1-05:p-umkehr-3-5	Brett & Blatt::Mathe::Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien	3 + 5 = 8	8 − 5 = 3 (Umkehraufgabe)	fach::mathe klasse::1
+bub:mathe:gs1-05:p-umkehr-2-7	Brett & Blatt::Mathe::Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien	2 + 7 = 9	9 − 7 = 2 (Umkehraufgabe)	fach::mathe klasse::1
+bub:mathe:gs1-05:p-minus-zeichen	Brett & Blatt::Mathe::Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien	−	minus (wegnehmen)	fach::mathe klasse::1

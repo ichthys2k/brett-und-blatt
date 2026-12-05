@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"gs1-15-schaetzen","name":"Mathe Klasse 1 – Zeit, Daten und Zufall im Alltag (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1215) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-15:s-schlaf	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	Wie viele Stunden schläft ein Kind in der 1. Klasse ungefähr in einer Nacht?	10	Stunden	6	14	Kinder in diesem Alter brauchen etwa 10 bis 11 Stunden Schlaf.		fach::mathe klasse::1
+bub:mathe:gs1-15:s-schulvormittag	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	Wie viele Stunden dauert ein Schulvormittag in Klasse 1 ungefähr?	4	Stunden	2	7	Oft geht die Schule von 8 Uhr bis 12 Uhr. Das sind etwa 4 Stunden.		fach::mathe klasse::1
+bub:mathe:gs1-15:s-sommerferien	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	Wie viele Wochen dauern die Sommerferien in Baden-Württemberg ungefähr?	6	Wochen	3	10	Die Sommerferien in Baden-Württemberg dauern etwa 6 Wochen.		fach::mathe klasse::1
+bub:mathe:gs1-15:s-fussball	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	Wie viele Stunden dauert ein Fußballspiel der Profis mit Pause ungefähr?	2	Stunden	1	4	Zwei Halbzeiten und die Pause dauern zusammen knapp 2 Stunden.		fach::mathe klasse::1
+bub:mathe:gs1-15:s-wach	Brett & Blatt::Mathe::Zeit, Daten und Zufall im Alltag	Wie viele Stunden ist ein Kind in der 1. Klasse an einem Tag ungefähr wach?	14	Stunden	8	20	Kinder schlafen etwa 10 Stunden. Den übrigen Tag, etwa 14 Stunden, sind sie wach.		fach::mathe klasse::1
