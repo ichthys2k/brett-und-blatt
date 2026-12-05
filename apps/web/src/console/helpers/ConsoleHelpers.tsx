@@ -2,18 +2,19 @@ import { KnsGrid, KnsPage, KnsSection, KnsSplit, KnsTile } from '@brett-und-blat
 import type { HelperTool } from '../../lib/helpers';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
+import { consoleArt, type ConsoleArtName } from '../consoleArt';
 import { ConsoleDice, ConsoleRandom, ConsoleScorepad, ConsoleStarter, ConsoleTimer } from './HelperTools';
 import { ConsoleInitiative } from './Initiative';
 import { ConsoleLifePoints } from './LifePoints';
 
-const TOOLS: readonly { id: HelperTool; emoji: string; title: string; description: string }[] = [
-  { id: 'wuerfel', emoji: '🎲', title: 'Würfel', description: 'W2 bis W100, eigene Seiten, Formeln wie 2W6+3, Vorteil und gespeicherte Würfe' },
-  { id: 'zufall', emoji: '🪙', title: 'Münze & Zufall', description: 'Münze, Zahl von–bis, Liste, Zufallstabellen und Glücksrad' },
-  { id: 'startspieler', emoji: '👆', title: 'Startspieler & Teams', description: 'Namen oder Finger auflegen, Teams auslosen' },
-  { id: 'uhren', emoji: '⏳', title: 'Sanduhr & Zugzeit', description: 'Sanduhr und Schachuhr für 2 bis 6' },
-  { id: 'punkte', emoji: '📝', title: 'Punktezettel', description: 'Runden, Summen und Rangliste' },
-  { id: 'leben', emoji: '❤️', title: 'Lebenspunkte', description: 'Punkte für Figuren und Spieler, Schaden, Heilung, Rückgängig' },
-  { id: 'initiative', emoji: '⚔️', title: 'Initiative', description: 'Wer im Kampf dran ist – Reihenfolge, Runden und Zustände' },
+const TOOLS: readonly { id: HelperTool; emoji: string; art: ConsoleArtName; title: string; description: string }[] = [
+  { id: 'wuerfel', art: 'helfer-wuerfel', emoji: '🎲', title: 'Würfel', description: 'W2 bis W100, eigene Seiten, Formeln wie 2W6+3, Vorteil und gespeicherte Würfe' },
+  { id: 'zufall', art: 'helfer-muenze', emoji: '🪙', title: 'Münze & Zufall', description: 'Münze, Zahl von–bis, Liste, Zufallstabellen und Glücksrad' },
+  { id: 'startspieler', art: 'helfer-startspieler', emoji: '👆', title: 'Startspieler & Teams', description: 'Namen oder Finger auflegen, Teams auslosen' },
+  { id: 'uhren', art: 'helfer-sanduhr', emoji: '⏳', title: 'Sanduhr & Zugzeit', description: 'Sanduhr und Schachuhr für 2 bis 6' },
+  { id: 'punkte', art: 'helfer-punkte', emoji: '📝', title: 'Punktezettel', description: 'Runden, Summen und Rangliste' },
+  { id: 'leben', art: 'helfer-leben', emoji: '❤️', title: 'Lebenspunkte', description: 'Punkte für Figuren und Spieler, Schaden, Heilung, Rückgängig' },
+  { id: 'initiative', art: 'helfer-kampf', emoji: '⚔️', title: 'Initiative', description: 'Wer im Kampf dran ist – Reihenfolge, Runden und Zustände' },
 ];
 
 /**
@@ -42,7 +43,7 @@ export function ConsoleHelpers({ tool }: { tool?: HelperTool }) {
             <KnsGrid label="Spielhelfer">
               {TOOLS.map((t) => (
                 <li key={t.id}>
-                  <KnsTile href={paths.helper(t.id)} art={t.emoji} title={t.title} meta={t.description} variant="link" data-kns-autofocus={t.id === 'wuerfel' ? '' : undefined} />
+                  <KnsTile href={paths.helper(t.id)} art={consoleArt(t.art, t.emoji)} title={t.title} meta={t.description} variant="link" data-kns-autofocus={t.id === 'wuerfel' ? '' : undefined} />
                 </li>
               ))}
             </KnsGrid>

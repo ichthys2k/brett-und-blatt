@@ -568,3 +568,31 @@
     --lf-small: clamp(22px, min(5.5cqi, 4.5cqh), 42px);
   }
 }
+
+/* Gemalte Früchte (#306): wie bei der Obstglocke nur im Aussehen „Taverne“, sonst bleiben die Emoji. */
+.lf-fruit-art {
+  display: none;
+}
+
+[data-look='tavern'] .lf-fruit-art {
+  display: block;
+  width: 1.15em;
+  height: 1.15em;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+[data-look='tavern'] .lf-fruit-art ~ .lf-fruit-emoji {
+  display: none;
+}
+
+.lf-fruit-emoji {
+  display: contents;
+}
+
+.lf-plane-art {
+  width: 1.3em;
+  height: 1.3em;
+  object-fit: contain;
+  vertical-align: middle;
+}

@@ -258,6 +258,8 @@ Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis:
 
 Die 76 Tavernengäste (`apps/web/src/assets/avatare/avatar-*.webp`, ein Tier je bisherigem Emoji-Avatar): **KI-erzeugt** mit „gemini-3.1-flash-lite-image“ (Google) nach eigenen Bildbeschreibungen, November 2026 (#312). Auswahl durch Cornelius Lipponer; Manifest `avatare.json`. Die Figuren sind eigene Erfindungen (Tiere in einfacher Reisekleidung), keine echten Personen.
 
+Die bewegten Fassungen (`apps/web/src/assets/avatare/bewegt/avatar-*.webm|mp4`, bisher Fuchs und Hase, #1395): **KI-erzeugt** aus den Standbildern oben mit dem Modell „Wan 2.2 TI2V 5B“ (Wan-AI/Alibaba, Apache-2.0), Dezember 2026, lokal mit ComfyUI auf Cornelius' Rechner; nahtlose Schleife und Kodierung durch Claude (`scripts/grafik/schleife.mjs`). Nach der Apache-2.0-Lizenz dürfen die Ergebnisse für jeden Zweck genutzt werden. Sie stehen wie die Standbilder unter CC BY-SA 4.0 (Brett & Blatt).
+
 Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
 
 ## Gemalte Spielfiguren der Brettspiele (KI-erzeugt)
@@ -758,6 +760,10 @@ Zum Aufbereiten der Modelle (nur Entwicklungswerkzeug, nicht ausgeliefert): [glT
 ## Weihnachtsmusik (Brezelbach, Weihnachtsbäckerei)
 
 Alle zwanzig Stücke der Playlist „Weihnachtsbäckerei“ (`weihnacht-01-…` bis `weihnacht-20-…` im privaten Klang-Repo, Ordner `musik/`), von Cornelius Lipponer mit Suno (bezahltes Abo) erstellt und ausgewählt, Lizenz CC BY-SA 4.0: Weihrauch, Gold und Myrrhe; Hirten auf dem Feld; Wiegenlied für das Kind; Ochs und Esel; Schneeflöckchen-Walzer; Schlittenfahrt nach Brezelbach; Kerzenschein (Weihnachtsfassung); Adventskranz; Neujahrsbrezel; Mehl auf der Nase; Der Dorfplatz im Schnee; Glocken von Bethlehem; Nacht der Hirten; Lebkuchenduft; Plätzchen im Ofen; Die Weihnachtsbäckerei von Brezelbach; Der Stern über dem Stall; Herbergssuche; Fürchtet euch nicht; Die Sternsinger. Texte und Melodien sind eigene Erfindungen.
+
+## Gemalte Symbole statt Emoji (KI-erzeugt)
+
+Die Symbole von Fix gefunden! (`packages/games/symbol-match/src/ui/symbole/*.webp`, Manifest `scripts/grafik/manifeste/fix-gefunden.json`), der Kater von Schwarzer Peter (`packages/games/black-peter/src/ui/bilder/`, `schwarzer-peter-bilder.json`), die Sonderkarten von Eins! (`packages/games/uno/src/ui/bilder/`, `eins-bilder.json`) Früchte und Flieger von Tiefflug (`packages/games/low-flight/src/ui/bilder/`, `tiefflug-bilder.json`) sowie Wappentiere der Familien und das Feld Dorfbrunnen im Marktplatz (`packages/games/marketplace/src/ui/familien/`, `fields/special-well.webp`, `marktplatz-familien.json`, `marktplatz-felder-lokal.json`) und die Bilder der Konsolen-Kacheln (`apps/web/src/assets/konsole/`, `konsole-kacheln.json`), #306: **KI-erzeugt** nach eigenen Bildbeschreibungen, Dezember 2026, mit dem Modell „flux-2-klein-4b“ (Black Forest Labs, FLUX.2 [klein] 4B, Apache-2.0), lokal mit ComfyUI auf Cornelius' Rechner (`docs/grafik/lokal-erzeugen.md`). Je Motiv drei Varianten, Auswahl durch Cornelius Lipponer; Freistellen und Einpassen durch Claude. Nach der Lizenz dürfen die Ergebnisse für jeden Zweck genutzt werden; Black Forest Labs beansprucht keine Rechte an ihnen. Die Originale in voller Auflösung und alle Varianten liegen im privaten Repo `ichthys2k/brett-und-blatt-grafik`. Gegenstände, Tiere und Symbole ohne Schrift; das Jesuskind in der Krippe ist eine eigene Darstellung, keine echte Person. Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt); ob an KI-erzeugten Bildern ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
 
 ## Avatar-Rahmen (KI-erzeugt)
 

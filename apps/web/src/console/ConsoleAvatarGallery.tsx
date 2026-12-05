@@ -150,7 +150,7 @@ export function ConsoleAvatarGallery({ value, name, onPick, onClose }: { value: 
         <section ref={stageRef} className="kns-gallery-stage" aria-label={t('console.gallery.stage')} aria-live="polite">
           <div className="kns-gallery-card" data-rolling={rolling || undefined}>
             <span className="kns-gallery-portrait" aria-hidden="true">
-              <Avatar value={shown} large />
+              <Avatar value={shown} large animated={!rolling} />
             </span>
             <div className="kns-gallery-info">
               <h3 className="kns-gallery-name">{guest?.name ?? shown}</h3>

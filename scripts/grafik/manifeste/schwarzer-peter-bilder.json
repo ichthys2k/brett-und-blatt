@@ -1,0 +1,28 @@
+{
+  "beschreibung": "Schwarzer Peter (#306): der Kater auf der Peter-Karte. Lokal erzeugt mit FLUX.2 [klein] 4B (ComfyUI), drei Varianten, Auswahl Cornelius Lipponer.",
+  "stil": "Painterly storybook illustration of a single {motiv}, warm rich colours, bold dark outline, simple chunky shapes and few details, clear silhouette that stays readable at very small size, soft highlights, centred and floating fully inside the image with wide margin around it. Isolated on a completely flat, uniform, saturated chroma-key green background (#00B140), like a green screen.",
+  "ohne": "text, letters, numbers, watermark, border, frame, background scene, people, logos, photo, cast shadow, alcohol, tobacco, drugs",
+  "ziel": "packages/games/black-peter/src/ui/bilder",
+  "groesse": [
+    256,
+    256
+  ],
+  "freistellen": true,
+  "grund": "gemessen",
+  "saum": "rand",
+  "fuzz": 16,
+  "trimmen": true,
+  "qualitaet": 82,
+  "motive": [
+    {
+      "id": "kater",
+      "roh": "kater",
+      "prompt": "black cat sitting upright, facing the viewer, with bright yellow-green eyes and a small red neckerchief, friendly and a little cheeky, with a thick cream-white outline around the whole silhouette",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    }
+  ]
+}

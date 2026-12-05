@@ -19,7 +19,8 @@ export type FieldGraphicId =
   | 'corner-gate'
   | 'corner-jail'
   | 'corner-fair'
-  | 'corner-guard';
+  | 'corner-guard'
+  | 'special-well';
 
 export function fieldGraphicFor(field: number): string | null {
   switch (field) {
@@ -65,6 +66,8 @@ export function fieldGraphicFor(field: number): string | null {
       return files['./fields/special-forest.webp'] ?? null;
     case 31:
       return files['./fields/comm-tavern.webp'] ?? null;
+    case 35:
+      return files['./fields/special-well.webp'] ?? null;
     default:
       return null;
   }

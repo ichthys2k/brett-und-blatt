@@ -4,6 +4,7 @@ import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
 import { CARD_TEXT, FAMILIES, FAMILY_COLORS, FAMILY_ICONS, FIELD_COUNT, FIELD_ICONS, FIELD_NAMES, GUILDS, NEWS_TEXT, SEASONS, guildOf, priceOf, type CardId, type NewsId } from '../board';
 import { buildCost, isLegal, isTradable, redeemCost, rentOf, worth, type MarketMove, type MarketView } from '../rules';
 import { fieldGraphicFor } from './fields';
+import { familyImage } from './familien';
 import { FIGURES, figureForField, jesterJoke } from './figures';
 import './styles.css';
 
@@ -102,6 +103,12 @@ function fieldInspect(view: MarketView, field: number, name: (seat: SeatId) => s
     lines: lines.length > 0 ? lines : undefined,
     quote: figure ? (field === 9 ? jesterJoke(view.round) : figure.quote) : undefined,
   };
+}
+
+/** Wappentier einer Familie als Bild, sonst das Emoji (#306). */
+function FamilyIcon({ seat, className = '' }: { seat: number; className?: string }) {
+  const src = familyImage(seat);
+  return src ? <img className={`mkt-family-img ${className}`} src={src} alt="" draggable={false} /> : <span className={className}>{FAMILY_ICONS[seat] ?? '🥨'}</span>;
 }
 
 function FieldSheet({ view, field, name, onClose }: { view: MarketView; field: number; name: (seat: SeatId) => string; onClose(): void }) {
@@ -566,7 +573,7 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames, hint }: Pr
           <div className="mkt-ranks" aria-label="Vermögen">
             {ranks.map((r) => (
               <span key={r.seat}>
-                {FAMILY_ICONS[r.seat]} {r.worth}
+                <FamilyIcon seat={r.seat} /> {r.worth}
               </span>
             ))}
           </div>
@@ -592,7 +599,7 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames, hint }: Pr
                 style={{ left: `${(col - 0.5) * 10 + dx}%`, top: `${(row - 0.5) * 10 + dy}%`, '--mkt-cart': FAMILY_COLORS[s] } as React.CSSProperties}
                 aria-hidden="true"
               >
-                {FAMILY_ICONS[s]}
+                <FamilyIcon seat={s} />
               </span>
             );
           })}
@@ -608,7 +615,7 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames, hint }: Pr
 
 export const gameUi: GameUi<MarketView, MarketMove> = {
   Board,
-  SeatSymbol: ({ seat, className = '' }) => <span className={className}>{FAMILY_ICONS[seat] ?? '🥨'}</span>,
+  SeatSymbol: ({ seat, className = '' }) => <FamilyIcon seat={seat} className={className} />,
   seatLabel: (seat) => `Familie ${FAMILIES[seat] ?? seat + 1}`,
   seatDetail: (view, seat) => {
     const p = view.players[seat];
