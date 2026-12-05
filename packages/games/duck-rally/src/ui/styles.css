@@ -467,3 +467,74 @@
   opacity: 0.6;
   font-weight: 900;
 }
+
+/*
+ * Gemalte Ebenen (#786): nur im Aussehen „Taverne“ und nur, wenn das Bild da ist (Klasse am Fluss,
+ * Adresse als Variable). Die bunten Enten bleiben gezeichnet und damit für bis zu acht Plätze unterscheidbar.
+ */
+.dr-art {
+  display: none;
+}
+
+[data-look='tavern'] .dr-art {
+  display: block;
+}
+
+[data-look='tavern'] .dr-river.dr-art-water {
+  background: var(--dr-water) 0 0 / 256px repeat, #2a7fb8;
+  animation: dr-water-flow 24s linear infinite;
+}
+
+/* Die gezeichneten Wellen würden das gemalte Wasser nur grau überziehen. */
+[data-look='tavern'] .dr-art-water > .dr-river-waves {
+  display: none;
+}
+
+@keyframes dr-water-flow {
+  to {
+    background-position: 256px 0, 0 0;
+  }
+}
+
+[data-look='tavern'] .dr-art-bank > .dr-bank-top,
+[data-look='tavern'] .dr-art-bank > .dr-bank-bottom {
+  height: 22px;
+  border: 0;
+  background: var(--dr-bank) 0 50% / auto 100% repeat-x;
+}
+
+.dr-art-pier {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 40px;
+  height: 72%;
+  object-fit: contain;
+  translate: 0 -50%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.dr-art-buoy {
+  position: absolute;
+  right: 44px;
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.dr-art-buoy-top {
+  top: 4px;
+}
+
+.dr-art-buoy-bottom {
+  bottom: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-look='tavern'] .dr-river.dr-art-water {
+    animation: none;
+  }
+}
