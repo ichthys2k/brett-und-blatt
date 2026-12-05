@@ -7,7 +7,7 @@
 #deck column:2
 #tags column:5
 #bub paket:{"id":"gs3-07-paare","name":"Mathe Klasse 3 – Multiplikation und Division mit Zehnerzahlen, Vielfache und Teiler (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (4.12.2026, #1237) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
-bub:mathe:gs3-07:p-1	Brett & Blatt::Mathe::Multiplikation und Division mit Zehnerzahlen, Vielfache und Teiler	4 · 70	280	fach::mathe klasse::3
+bub:mathe:gs3-07:p-1	Brett & Blatt::Mathe::Multiplikation und Division mit Zehnerzahlen, Vielfache und Teiler	3 · 80	240	fach::mathe klasse::3
 bub:mathe:gs3-07:p-2	Brett & Blatt::Mathe::Multiplikation und Division mit Zehnerzahlen, Vielfache und Teiler	60 · 8	480	fach::mathe klasse::3
 bub:mathe:gs3-07:p-3	Brett & Blatt::Mathe::Multiplikation und Division mit Zehnerzahlen, Vielfache und Teiler	360 : 9	40	fach::mathe klasse::3
 bub:mathe:gs3-07:p-4	Brett & Blatt::Mathe::Multiplikation und Division mit Zehnerzahlen, Vielfache und Teiler	450 : 50	9	fach::mathe klasse::3

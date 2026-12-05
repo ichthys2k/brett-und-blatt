@@ -16,7 +16,7 @@ bub:mathe:gs3-09:p-6	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, 
 bub:mathe:gs3-09:p-7	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	1 m 5 cm	1,05 m	fach::mathe klasse::3
 bub:mathe:gs3-09:p-8	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	2 km 400 m	2400 m	fach::mathe klasse::3
 bub:mathe:gs3-09:p-9	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	Dicke einer 1-Euro-Münze	etwa 2 mm	fach::mathe klasse::3
-bub:mathe:gs3-09:p-10	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	Breite eines Daumens	etwa 1 cm	fach::mathe klasse::3
+bub:mathe:gs3-09:p-10	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	Breite des kleinen Fingers	etwa 1 cm	fach::mathe klasse::3
 bub:mathe:gs3-09:p-11	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	Höhe einer Zimmertür	etwa 2 m	fach::mathe klasse::3
 bub:mathe:gs3-09:p-12	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	15 Minuten zu Fuß gehen	etwa 1 km	fach::mathe klasse::3
 bub:mathe:gs3-09:p-13	Brett & Blatt::Mathe::Geld und Längen: Kommaschreibweise, km–m–cm–mm	Länge eines neuen Bleistifts	etwa 18 cm	fach::mathe klasse::3

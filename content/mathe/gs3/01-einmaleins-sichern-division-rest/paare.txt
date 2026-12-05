@@ -18,4 +18,4 @@ bub:mathe:gs3-01:p-8	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest
 bub:mathe:gs3-01:p-9	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	53 : 6	8 Rest 5	fach::mathe klasse::3
 bub:mathe:gs3-01:p-10	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	3 + 4 · 5	23	fach::mathe klasse::3
 bub:mathe:gs3-01:p-11	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	(3 + 4) · 5	35	fach::mathe klasse::3
-bub:mathe:gs3-01:p-12	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	Quadratzahl von 7	49	fach::mathe klasse::3
+bub:mathe:gs3-01:p-12	Brett & Blatt::Mathe::Einmaleins sichern, Division mit Rest	7 · 7 (Quadratzahl)	49	fach::mathe klasse::3
