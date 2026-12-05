@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs1-11-paare","name":"Mathe Klasse 1 – Rechengeschichten, Gleichungen und Ungleichungen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1211) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-11:p-gleich-6	Brett & Blatt::Mathe::Rechengeschichten, Gleichungen und Ungleichungen	7 + 4 = _ + 5	6	fach::mathe klasse::1
+bub:mathe:gs1-11:p-gleich-5	Brett & Blatt::Mathe::Rechengeschichten, Gleichungen und Ungleichungen	4 + 4 = 3 + _	5	fach::mathe klasse::1
+bub:mathe:gs1-11:p-gleich-1	Brett & Blatt::Mathe::Rechengeschichten, Gleichungen und Ungleichungen	9 + 2 = 10 + _	1	fach::mathe klasse::1
+bub:mathe:gs1-11:p-gleich-3	Brett & Blatt::Mathe::Rechengeschichten, Gleichungen und Ungleichungen	7 − 2 = 8 − _	3	fach::mathe klasse::1
+bub:mathe:gs1-11:p-gleich-9	Brett & Blatt::Mathe::Rechengeschichten, Gleichungen und Ungleichungen	_ + 6 = 10 + 5	9	fach::mathe klasse::1
+bub:mathe:gs1-11:p-ungleich-kleiner	Brett & Blatt::Mathe::Rechengeschichten, Gleichungen und Ungleichungen	8 + 7 ○ 16	&lt;	fach::mathe klasse::1
+bub:mathe:gs1-11:p-ungleich-groesser	Brett & Blatt::Mathe::Rechengeschichten, Gleichungen und Ungleichungen	9 + 9 ○ 17	&gt;	fach::mathe klasse::1
+bub:mathe:gs1-11:p-ungleich-gleich	Brett & Blatt::Mathe::Rechengeschichten, Gleichungen und Ungleichungen	8 + 4 ○ 6 + 6	=	fach::mathe klasse::1
+bub:mathe:gs1-11:p-geschichte-minus	Brett & Blatt::Mathe::Rechengeschichten, Gleichungen und Ungleichungen	Im Netz sind 11 Bälle. 4 Bälle werden herausgeholt.	11 − 4	fach::mathe klasse::1
+bub:mathe:gs1-11:p-geschichte-plus	Brett & Blatt::Mathe::Rechengeschichten, Gleichungen und Ungleichungen	Auf dem Teller liegen 8 Kekse. Oma legt 5 Kekse dazu.	8 + 5	fach::mathe klasse::1
+bub:mathe:gs1-11:p-knobel-plus	Brett & Blatt::Mathe::Rechengeschichten, Gleichungen und Ungleichungen	Ich denke mir eine Zahl. Plus 7 ergibt 15.	8	fach::mathe klasse::1
+bub:mathe:gs1-11:p-knobel-minus	Brett & Blatt::Mathe::Rechengeschichten, Gleichungen und Ungleichungen	Ich denke mir eine Zahl. Minus 6 ergibt 7.	13	fach::mathe klasse::1
+bub:mathe:gs1-11:p-frage-rechnung	Brett & Blatt::Mathe::Rechengeschichten, Gleichungen und Ungleichungen	Frage – Rechnung – …	Antwort	fach::mathe klasse::1

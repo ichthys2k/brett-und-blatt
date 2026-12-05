@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs1-08-begriffe","name":"Mathe Klasse 1 – Rechnen bis 20 ohne Zehnerübergang, operative Übungen (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1208) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-08:b-zehner	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	Zehner	Zehn Einer zusammen. In 17 steckt einer davon.	zehn<br>Einer<br>Stange<br>Bündel	die 1 in 15			fach::mathe klasse::1
+bub:mathe:gs1-08:b-einer	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	Einer	Die Stelle ganz rechts in einer Zahl. In 17 sind es 7.	Zehner<br>eins<br>rechts<br>Stelle	die 5 in 15			fach::mathe klasse::1
+bub:mathe:gs1-08:b-verwandte-aufgabe	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	verwandte Aufgabe	Eine Aufgabe mit denselben Einern, die dir beim Rechnen hilft.	Zehner<br>ähnlich<br>helfen<br>klein	3 + 4 hilft bei 13 + 4		Analogieaufgabe	fach::mathe klasse::1
+bub:mathe:gs1-08:b-nachbaraufgabe	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	Nachbaraufgabe	Eine Aufgabe, bei der eine Zahl um 1 größer oder kleiner ist.	Nachbar<br>eins<br>größer<br>kleiner	12 + 5 und 12 + 6			fach::mathe klasse::1
+bub:mathe:gs1-08:b-zahlenmauer	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	Zahlenmauer	Steine mit Zahlen. Auf zwei Steinen steht immer ihre Summe.	Stein<br>oben<br>unten<br>Summe	unten 3 und 4, darüber 7			fach::mathe klasse::1
+bub:mathe:gs1-08:b-rechendreieck	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	Rechendreieck	Ein Dreieck mit Feldern innen und außen. Außen steht die Summe der Nachbarfelder.	Dreieck<br>innen<br>außen<br>Nachbar	innen 11 und 4, außen 15			fach::mathe klasse::1
+bub:mathe:gs1-08:b-starkes-paeckchen	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	starkes Päckchen	Aufgaben, die sich nach einem Muster verändern.	Muster<br>Reihe<br>Aufgaben<br>weiter	11 + 2, 12 + 2, 13 + 2		schönes Päckchen	fach::mathe klasse::1
+bub:mathe:gs1-08:b-gleich	Brett & Blatt::Mathe::Rechnen bis 20 ohne Zehnerübergang	gleich	Beide Seiten haben denselben Wert. Dafür steht das Zeichen =.	Zeichen<br>Wert<br>Ergebnis<br>Seite	13 + 4 = 17		ist gleich	fach::mathe klasse::1

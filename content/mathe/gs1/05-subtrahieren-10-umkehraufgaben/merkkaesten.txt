@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs1-05-merkkaesten","name":"Mathe Klasse 1 – Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1205) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-05:mk-minus	Brett & Blatt::Mathe::Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien	Beim {{c1::Subtrahieren}} nimmt man etwas {{c2::weg}}. Das Zeichen dafür ist {{c3::−}} (minus).	Minus rechnen	7 Äpfel − 3 Äpfel = 4 Äpfel			fach::mathe klasse::1
+bub:mathe:gs1-05:mk-ergaenzen	Brett & Blatt::Mathe::Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien	Beim {{c1::Ergänzen}} fragst du: Wie viel fehlt noch bis zum {{c2::Ganzen}}? Die Lösung ist der {{c3::fehlende Teil}}, nicht das Ganze.	Ergänzen	4 + 5 = 9, also fehlen von 4 bis 9 genau 5			fach::mathe klasse::1
+bub:mathe:gs1-05:mk-umkehraufgabe	Brett & Blatt::Mathe::Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien	Die {{c1::Umkehraufgabe}} macht eine Rechnung {{c2::rückgängig}}. Zu einer Plusaufgabe gehört eine {{c3::Minusaufgabe}}. Damit kannst du die {{c4::Probe}} machen.	Umkehraufgabe	5 + 3 = 8 und 8 − 3 = 5			fach::mathe klasse::1
+bub:mathe:gs1-05:mk-familie	Brett & Blatt::Mathe::Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien	Aus drei passenden Zahlen kannst du eine {{c1::Aufgabenfamilie}} bauen: {{c2::zwei}} Plusaufgaben und {{c3::zwei}} Minusaufgaben.	Aufgabenfamilie	2, 6, 8: 2 + 6 = 8, 6 + 2 = 8, 8 − 2 = 6, 8 − 6 = 2			fach::mathe klasse::1
+bub:mathe:gs1-05:mk-null	Brett & Blatt::Mathe::Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien	Ziehst du {{c1::0}} ab, bleibt die Zahl {{c2::gleich}}. Ziehst du eine Zahl von {{c3::sich selbst}} ab, bleibt {{c4::0}} übrig.	Minus 0 und minus alles	6 − 0 = 6 und 6 − 6 = 0			fach::mathe klasse::1

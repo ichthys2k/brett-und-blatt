@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs1-13-begriffe","name":"Mathe Klasse 1 – Lage, Formen und Muster (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1213) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-13:b-rechts	Brett & Blatt::Mathe::Lage, Formen und Muster	rechts	Eine Seite, das Gegenteil von links.	links<br>Seite<br>Hand<br>Richtung	Im Straßenverkehr fährt man in Deutschland auf dieser Seite.			fach::mathe klasse::1
+bub:mathe:gs1-13:b-links	Brett & Blatt::Mathe::Lage, Formen und Muster	links	Eine Seite, das Gegenteil von rechts.	rechts<br>Seite<br>Hand<br>Richtung	Beim Lesen fängt man auf dieser Seite der Zeile an.			fach::mathe klasse::1
+bub:mathe:gs1-13:b-ueber	Brett & Blatt::Mathe::Lage, Formen und Muster	über	Weiter oben als etwas anderes, ohne es zu berühren.	unter<br>oben<br>darüber<br>hoch	Die Lampe hängt so zum Tisch.			fach::mathe klasse::1
+bub:mathe:gs1-13:b-unter	Brett & Blatt::Mathe::Lage, Formen und Muster	unter	Weiter unten als etwas anderes, zum Beispiel unter dem Tisch.	über<br>unten<br>darunter<br>Boden	Die Katze schläft so zum Tisch.			fach::mathe klasse::1
+bub:mathe:gs1-13:b-auf	Brett & Blatt::Mathe::Lage, Formen und Muster	auf	Etwas liegt oben drauf und berührt es.	oben<br>drauf<br>liegen<br>Tisch	Das Buch liegt so zum Tisch.			fach::mathe klasse::1
+bub:mathe:gs1-13:b-vor	Brett & Blatt::Mathe::Lage, Formen und Muster	vor	Näher bei dir oder weiter vorn in einer Reihe.	hinter<br>vorne<br>Reihe<br>zuerst	In der Schlange kommt dieses Kind früher dran.			fach::mathe klasse::1
+bub:mathe:gs1-13:b-hinter	Brett & Blatt::Mathe::Lage, Formen und Muster	hinter	Weiter hinten, oft verdeckt von etwas, das davor steht.	vor<br>hinten<br>verdeckt<br>Rücken	Der Besen steht so zum Schrank und ist kaum zu sehen.			fach::mathe klasse::1
+bub:mathe:gs1-13:b-zwischen	Brett & Blatt::Mathe::Lage, Formen und Muster	zwischen	In der Mitte von zwei Dingen oder zwei Personen.	Mitte<br>neben<br>beide<br>dazwischen	Der Buchstabe B steht so zu A und C.			fach::mathe klasse::1
+bub:mathe:gs1-13:b-dreieck	Brett & Blatt::Mathe::Lage, Formen und Muster	Dreieck	Eine flache Form mit 3 Ecken und 3 Seiten.	drei<br>Ecke<br>Seite<br>Form	Viele Verkehrsschilder haben diese Form.	"<img src=""figur-dreieck-5-5-5.svg"">"		fach::mathe klasse::1
+bub:mathe:gs1-13:b-viereck	Brett & Blatt::Mathe::Lage, Formen und Muster	Viereck	Eine flache Form mit 4 Ecken und 4 Seiten.	vier<br>Ecke<br>Seite<br>Quadrat	Ein Fenster oder ein Blatt Papier hat oft diese Form.	"<img src=""figur-rechteck-4-3.svg"">"		fach::mathe klasse::1
+bub:mathe:gs1-13:b-kreis	Brett & Blatt::Mathe::Lage, Formen und Muster	Kreis	Eine flache, ganz runde Form ohne Ecken.	rund<br>Ecke<br>Ball<br>Kugel	Ein Teller oder eine Münze von oben hat diese Form.			fach::mathe klasse::1
+bub:mathe:gs1-13:b-wuerfel	Brett & Blatt::Mathe::Lage, Formen und Muster	Würfel	Ein Körper mit 6 gleichen quadratischen Flächen und 8 Ecken.	sechs<br>Spiel<br>Augen<br>Quadrat	Man wirft ihn beim Mensch-ärgere-dich-nicht.	"<img src=""figur-wuerfelbau-1-1.svg"">"		fach::mathe klasse::1
+bub:mathe:gs1-13:b-kugel	Brett & Blatt::Mathe::Lage, Formen und Muster	Kugel	Ein Körper, der überall rund ist und in jede Richtung rollt.	Ball<br>rund<br>rollen<br>Kreis	Ein Fußball oder eine Murmel hat diese Form.			fach::mathe klasse::1
+bub:mathe:gs1-13:b-ecke	Brett & Blatt::Mathe::Lage, Formen und Muster	Ecke	Die Stelle, an der zwei Seiten einer Form zusammenstoßen.	spitz<br>Seite<br>Dreieck<br>Viereck	Ein Kreis hat keine davon, ein Dreieck hat 3.			fach::mathe klasse::1
+bub:mathe:gs1-13:b-muster	Brett & Blatt::Mathe::Lage, Formen und Muster	Muster	Ein Bild oder eine Reihe, in der sich derselbe Teil immer wiederholt.	wiederholen<br>Reihe<br>fortsetzen<br>immer	Bei rot, blau, rot, blau, … weißt du, wie es weitergeht.			fach::mathe klasse::1

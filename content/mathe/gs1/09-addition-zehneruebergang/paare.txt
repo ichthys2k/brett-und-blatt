@@ -1,0 +1,20 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs1-09-paare","name":"Mathe Klasse 1 – Addition mit Zehnerübergang (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1209) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-09:p-4-7	Brett & Blatt::Mathe::Addition mit Zehnerübergang	4 + 7	11	fach::mathe klasse::1
+bub:mathe:gs1-09:p-9-3	Brett & Blatt::Mathe::Addition mit Zehnerübergang	9 + 3	10 + 3 − 1	fach::mathe klasse::1
+bub:mathe:gs1-09:p-8-5	Brett & Blatt::Mathe::Addition mit Zehnerübergang	8 + 5	8 + 2 + 3	fach::mathe klasse::1
+bub:mathe:gs1-09:p-7-7	Brett & Blatt::Mathe::Addition mit Zehnerübergang	7 + 7	14	fach::mathe klasse::1
+bub:mathe:gs1-09:p-9-6	Brett & Blatt::Mathe::Addition mit Zehnerübergang	9 + 6	15	fach::mathe klasse::1
+bub:mathe:gs1-09:p-8-8	Brett & Blatt::Mathe::Addition mit Zehnerübergang	8 + 8	16	fach::mathe klasse::1
+bub:mathe:gs1-09:p-8-9	Brett & Blatt::Mathe::Addition mit Zehnerübergang	8 + 9	8 + 8 + 1	fach::mathe klasse::1
+bub:mathe:gs1-09:p-9-9	Brett & Blatt::Mathe::Addition mit Zehnerübergang	9 + 9	18	fach::mathe klasse::1
+bub:mathe:gs1-09:p-bis-10-7	Brett & Blatt::Mathe::Addition mit Zehnerübergang	7 + _ = 10	3	fach::mathe klasse::1
+bub:mathe:gs1-09:p-bis-10-6	Brett & Blatt::Mathe::Addition mit Zehnerübergang	6 + _ = 10	4	fach::mathe klasse::1
+bub:mathe:gs1-09:p-bis-10-8	Brett & Blatt::Mathe::Addition mit Zehnerübergang	8 + _ = 10	2	fach::mathe klasse::1

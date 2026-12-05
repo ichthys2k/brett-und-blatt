@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs1-09-begriffe","name":"Mathe Klasse 1 – Addition mit Zehnerübergang (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1209) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-09:b-zehneruebergang	Brett & Blatt::Mathe::Addition mit Zehnerübergang	Zehnerübergang	Beim Rechnen kommst du über die 10 hinaus.	Zehn<br>über<br>Übergang<br>Zehner	8 + 5: erst bis 10, dann weiter			fach::mathe klasse::1
+bub:mathe:gs1-09:b-einspluseins	Brett & Blatt::Mathe::Addition mit Zehnerübergang	Einspluseins	Alle Plusaufgaben mit zwei Zahlen von 0 bis 10.	eins<br>plus<br>Tafel<br>auswendig	3 + 4, 8 + 5, 10 + 10 …			fach::mathe klasse::1
+bub:mathe:gs1-09:b-verdopplungsaufgabe	Brett & Blatt::Mathe::Addition mit Zehnerübergang	Verdopplungsaufgabe	Plusaufgabe mit zwei gleichen Zahlen.	doppelt<br>gleich<br>zwei<br>Spiegel	6 + 6 oder 8 + 8		Verdopplung	fach::mathe klasse::1
+bub:mathe:gs1-09:b-fast-verdoppeln	Brett & Blatt::Mathe::Addition mit Zehnerübergang	Fast-Verdoppeln	Eine Zahl ist um 1 größer. Du verdoppelst die kleinere und zählst 1 dazu.	doppelt<br>fast<br>gleich<br>eins	6 + 7 = 6 + 6 + 1			fach::mathe klasse::1
+bub:mathe:gs1-09:b-nachbaraufgabe	Brett & Blatt::Mathe::Addition mit Zehnerübergang	Nachbaraufgabe	Aufgabe, bei der eine Zahl um 1 größer oder kleiner ist als bei einer bekannten Aufgabe.	Nachbar<br>eins<br>neben<br>bekannt	8 + 4 hilft bei 8 + 5			fach::mathe klasse::1
+bub:mathe:gs1-09:b-zehner	Brett & Blatt::Mathe::Addition mit Zehnerübergang	Zehner	Zehn Einer zusammen sind ein Zehner.	zehn<br>Einer<br>voll<br>Bündel	13 hat 1 Zehner und 3 Einer			fach::mathe klasse::1
+bub:mathe:gs1-09:b-einer	Brett & Blatt::Mathe::Addition mit Zehnerübergang	Einer	Die einzelnen Plättchen, die nicht zu einem vollen Zehner gehören.	eins<br>Zehner<br>einzeln<br>Stelle	bei 15 sind es 5			fach::mathe klasse::1
+bub:mathe:gs1-09:b-zwanzigerfeld	Brett & Blatt::Mathe::Addition mit Zehnerübergang	Zwanzigerfeld	Zwei Zehnerfelder untereinander. Darin kannst du bis 20 Plättchen legen.	zwanzig<br>zehn<br>Plättchen<br>Feld	oben voll, unten der Rest	"<img src=""figur-zwanzigerfeld-13.svg"">"		fach::mathe klasse::1
+bub:mathe:gs1-09:b-doppelte	Brett & Blatt::Mathe::Addition mit Zehnerübergang	ist das Doppelte von	Eine Zahl ist zweimal so groß wie eine andere.	zwei<br>gleich<br>verdoppeln<br>Hälfte	14 und 7		das Doppelte	fach::mathe klasse::1

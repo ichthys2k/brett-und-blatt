@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs1-10-merkkaesten","name":"Mathe Klasse 1 – Subtraktion mit Zehnerübergang (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1210) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-10:mk-erst-bis-zehn	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Beim {{c1::Zehnerübergang}} rechnest du erst bis zur {{c2::10}} zurück. Dann ziehst du den {{c3::Rest}} ab.	Erst bis 10, dann weiter	13 − 5 = 13 − 3 − 2 = 8			fach::mathe klasse::1
+bub:mathe:gs1-10:mk-ergaenzen	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Beim {{c1::Ergänzen}} zählst du von der kleinen Zahl bis zur großen Zahl. Was du dazuzählst, ist das {{c2::Ergebnis}}.	Ergänzen	13 − 9: von 9 bis 10 sind 1, von 10 bis 13 sind 3. Zusammen 4.			fach::mathe klasse::1
+bub:mathe:gs1-10:mk-nah-an-zehn	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Ist die Zahl nah an der 10, ziehst du erst {{c1::10}} ab. Weil du zu viel abgezogen hast, zählst du den Unterschied wieder {{c2::dazu}}.	Nah an der 10	15 − 9 = 15 − 10 + 1 = 6			fach::mathe klasse::1
+bub:mathe:gs1-10:mk-probe	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Mit der {{c1::Umkehraufgabe}} machst du die {{c2::Probe}}. Zum Minus gehört eine {{c3::Plusaufgabe}}.	Probe mit der Umkehraufgabe	12 − 7 = 5, Probe: 5 + 7 = 12			fach::mathe klasse::1
+bub:mathe:gs1-10:mk-familie	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Drei Zahlen bilden eine {{c1::Aufgabenfamilie}}: zwei {{c2::Plusaufgaben}} und zwei {{c3::Minusaufgaben}}.	Aufgabenfamilie	6 + 8 = 14, 8 + 6 = 14, 14 − 8 = 6, 14 − 6 = 8			fach::mathe klasse::1

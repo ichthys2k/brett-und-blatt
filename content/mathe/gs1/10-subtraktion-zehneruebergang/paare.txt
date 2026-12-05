@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs1-10-paare","name":"Mathe Klasse 1 – Subtraktion mit Zehnerübergang (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1210) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-10:p-11-minus-2	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	11 − 2	9	fach::mathe klasse::1
+bub:mathe:gs1-10:p-12-minus-4	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	12 − 4	8	fach::mathe klasse::1
+bub:mathe:gs1-10:p-13-minus-6	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	13 − 6	7	fach::mathe klasse::1
+bub:mathe:gs1-10:p-14-minus-8	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	14 − 8	6	fach::mathe klasse::1
+bub:mathe:gs1-10:p-11-minus-6	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	11 − 6	5	fach::mathe klasse::1
+bub:mathe:gs1-10:p-13-minus-9	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	13 − 9	4	fach::mathe klasse::1
+bub:mathe:gs1-10:p-12-minus-9	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	12 − 9	3	fach::mathe klasse::1
+bub:mathe:gs1-10:p-11-minus-9	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	11 − 9	2	fach::mathe klasse::1
+bub:mathe:gs1-10:p-nah-15-9	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	15 − 9 nah an der 10	15 − 10 + 1	fach::mathe klasse::1
+bub:mathe:gs1-10:p-schritt-13-5	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	13 − 5 erst bis 10	13 − 3 − 2	fach::mathe klasse::1
+bub:mathe:gs1-10:p-probe-12-7	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Probe zu 12 − 7 = 5	5 + 7 = 12	fach::mathe klasse::1
+bub:mathe:gs1-10:p-ergaenzen-8-15	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	von 8 bis 15 ergänzen	8 + 7 = 15	fach::mathe klasse::1

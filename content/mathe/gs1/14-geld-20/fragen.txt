@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quizfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Richtig	Falsch 1	Falsch 2	Falsch 3	Erklärung	Quelle	Bild	Stufe	Schwierigkeit	Kategorie	Tags
+#guid column:1
+#deck column:2
+#tags column:14
+#bub paket:{"id":"gs1-14-fragen","name":"Mathe Klasse 1 – Geld bis 20 € (Quizfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1214) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-14:f-schein	Brett & Blatt::Mathe::Geld bis 20 €	Welches Geld ist ein Schein?	5 €	2 €	1 €	50 ct	Der kleinste Schein ist 5 €. 1 € und 2 € sind Münzen, 50 ct auch.			1		Geld bis 20 €	fach::mathe klasse::1
+bub:mathe:gs1-14:f-groesste-muenze	Brett & Blatt::Mathe::Geld bis 20 €	Welche Münze ist am meisten wert?	2 €	50 ct	20 ct	10 ct	2 € sind mehr als 50 ct. Ein Euro ist mehr wert als jede Cent-Münze.			1		Geld bis 20 €	fach::mathe klasse::1
+bub:mathe:gs1-14:f-weniger-als-10ct	Brett & Blatt::Mathe::Geld bis 20 €	Welche Münze ist weniger wert als 10 ct?	5 ct	20 ct	50 ct	1 €	5 ct sind weniger als 10 ct. 1 € ist viel mehr wert als 10 ct.			2		Geld bis 20 €	fach::mathe klasse::1
+bub:mathe:gs1-14:f-gibt-es-nicht	Brett & Blatt::Mathe::Geld bis 20 €	Welches Geldstück gibt es nicht?	3-€-Münze	2-€-Münze	5-€-Schein	20-ct-Münze	Es gibt Münzen zu 1 € und 2 €, aber keine zu 3 €.			2		Geld bis 20 €	fach::mathe klasse::1
+bub:mathe:gs1-14:f-bild-8-euro	Brett & Blatt::Mathe::Geld bis 20 €	Ben legt dieses Geld auf den Tisch. Wie viel Geld ist das?	8 €	3 €	7 €	8 ct	5 € + 2 € + 1 € = 8 €. Das sind 3 Geldstücke, aber 8 €.		"<img src=""figur-geld-8.svg"">"	1		Geld bis 20 €	fach::mathe klasse::1
+bub:mathe:gs1-14:f-bild-17-cent	Brett & Blatt::Mathe::Geld bis 20 €	Diese Münzen sind in Emmas Sparschwein. Wie viel Geld ist das?	17 ct	3 ct	16 ct	17 €	10 ct + 5 ct + 2 ct = 17 ct. Es sind Cent-Münzen, keine Euro.		"<img src=""figur-geld-0p17.svg"">"	1		Geld bis 20 €	fach::mathe klasse::1
+bub:mathe:gs1-14:f-bild-2-euro-50	Brett & Blatt::Mathe::Geld bis 20 €	Wie viel Geld ist auf dem Bild?	2 € 50 ct	52 €	52 ct	2 € 5 ct	Eine 2-€-Münze und eine 50-ct-Münze. Euro und Cent zählst du getrennt: 2 € 50 ct.		"<img src=""figur-geld-2p5.svg"">"	3		Geld bis 20 €	fach::mathe klasse::1
+bub:mathe:gs1-14:f-schein-gleich	Brett & Blatt::Mathe::Geld bis 20 €	Ist ein 10-€-Schein mehr wert als zehn 1-€-Münzen?	Nein, beides ist gleich viel wert.	Ja, ein Schein ist immer mehr wert.	Die Münzen sind mehr wert, weil es mehr Stücke sind.	Ja, der Schein ist doppelt so viel wert.	Zehn 1-€-Münzen sind zusammen 10 €, genau wie der Schein.			2		Geld bis 20 €	fach::mathe klasse::1
+bub:mathe:gs1-14:f-reicht-nicht	Brett & Blatt::Mathe::Geld bis 20 €	Mia hat 7 €. Ein Buch kostet 9 €. Reicht ihr Geld?	Nein, es fehlen 2 €.	Ja, es bleiben 2 € übrig.	Nein, es fehlen 16 €.	Ja, es passt genau.	7 € sind weniger als 9 €. Von 7 bis 9 fehlen 2 €.			3		Geld bis 20 €	fach::mathe klasse::1
+bub:mathe:gs1-14:f-reicht-ja	Brett & Blatt::Mathe::Geld bis 20 €	Tom hat einen 5-€-Schein und eine 2-€-Münze. Ein Ball kostet 6 €. Reicht sein Geld?	Ja, er bekommt 1 € zurück.	Nein, er hat nur 2 Geldstücke.	Nein, es fehlt 1 €.	Ja, er bekommt 3 € zurück.	Tom hat 5 € + 2 € = 7 €. Das ist 1 € mehr als 6 €.			3		Geld bis 20 €	fach::mathe klasse::1
+bub:mathe:gs1-14:f-teurer	Brett & Blatt::Mathe::Geld bis 20 €	Ein Saft kostet 2 €. Ein Apfel kostet 50 ct. Was ist teurer?	der Saft	der Apfel	Beide kosten gleich viel.	Das kann man nicht vergleichen.	2 € sind mehr als 50 ct. Ein Euro allein ist schon mehr als 50 ct.			3		Geld bis 20 €	fach::mathe klasse::1
+bub:mathe:gs1-14:f-rueckgeld-6	Brett & Blatt::Mathe::Geld bis 20 €	Ein Buch kostet 6 €. Du bezahlst mit einem 10-€-Schein. Wie viel Euro bekommst du zurück?	4 €	6 €	16 €	5 €	Von 6 bis 10 sind es 4. Du bekommst 4 € zurück.			3		Geld bis 20 €	fach::mathe klasse::1
+bub:mathe:gs1-14:f-wenige-7	Brett & Blatt::Mathe::Geld bis 20 €	Wie legst du 7 € mit möglichst wenigen Scheinen und Münzen?	5 € + 2 €	2 € + 2 € + 2 € + 1 €	5 € + 1 € + 1 €	1 € + 1 € + 1 € + 1 € + 1 € + 1 € + 1 €	Erst der größte Schein, der passt: 5 €. Dann fehlen noch 2 €, also eine 2-€-Münze.			4		Geld bis 20 €	fach::mathe klasse::1
+bub:mathe:gs1-14:f-wenige-4	Brett & Blatt::Mathe::Geld bis 20 €	Wie viele Münzen brauchst du mindestens für 4 €?	2	4	3	1	4 € = 2 € + 2 €. Eine 4-€-Münze gibt es nicht.			4		Geld bis 20 €	fach::mathe klasse::1
+bub:mathe:gs1-14:f-rueckgeld-20	Brett & Blatt::Mathe::Geld bis 20 €	Ein Spiel kostet 15 €. Du bezahlst mit einem 20-€-Schein. Wie viel Euro bekommst du zurück?	5 €	15 €	6 €	35 €	Von 15 bis 20 sind es 5. Du bekommst 5 € zurück.			4		Geld bis 20 €	fach::mathe klasse::1

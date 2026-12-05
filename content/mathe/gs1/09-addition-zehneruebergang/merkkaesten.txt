@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs1-09-merkkaesten","name":"Mathe Klasse 1 – Addition mit Zehnerübergang (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1209) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-09:mk-erst-bis-10	Brett & Blatt::Mathe::Addition mit Zehnerübergang	Bei einer Plusaufgabe mit {{c1::Zehnerübergang}} rechnest du zuerst {{c2::bis 10}}. Dann zählst du den {{c3::Rest}} dazu.	Erst bis 10, dann weiter	8 + 5 = 8 + 2 + 3 = 10 + 3 = 13			fach::mathe klasse::1
+bub:mathe:gs1-09:mk-verdoppeln	Brett & Blatt::Mathe::Addition mit Zehnerübergang	Sind beide Zahlen gleich, ist es eine {{c1::Verdopplungsaufgabe}}. Ist eine Zahl um 1 größer, rechnest du {{c2::fast verdoppeln}}: erst die kleinere Zahl verdoppeln, dann {{c3::1 dazu}}.	Verdoppeln und Fast-Verdoppeln	6 + 7 = 6 + 6 + 1 = 12 + 1 = 13			fach::mathe klasse::1
+bub:mathe:gs1-09:mk-nah-an-10	Brett & Blatt::Mathe::Addition mit Zehnerübergang	Ist eine Zahl die {{c1::9}}, rechnest du mit {{c2::10}}. Danach nimmst du {{c3::1 weg}}.	Nah an der 10	9 + 6 = 10 + 6 − 1 = 16 − 1 = 15			fach::mathe klasse::1
+bub:mathe:gs1-09:mk-nachbaraufgabe	Brett & Blatt::Mathe::Addition mit Zehnerübergang	Eine {{c1::Nachbaraufgabe}} unterscheidet sich nur um 1. Ist eine Zahl um 1 größer, ist auch das Ergebnis um {{c2::1 größer}}.	Nachbaraufgaben nutzen	8 + 4 = 12, also ist 8 + 5 = 13			fach::mathe klasse::1
+bub:mathe:gs1-09:mk-tafel	Brett & Blatt::Mathe::Addition mit Zehnerübergang	In der {{c1::Einspluseins-Tafel}} stehen alle Plusaufgaben bis 10 + 10. Wird die erste Zahl um 1 größer und die zweite um 1 kleiner, bleibt das {{c2::Ergebnis gleich}}.	Die Einspluseins-Tafel	8 + 5 = 13 und 9 + 4 = 13			fach::mathe klasse::1

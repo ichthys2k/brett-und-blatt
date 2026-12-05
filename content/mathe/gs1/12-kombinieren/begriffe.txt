@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs1-12-begriffe","name":"Mathe Klasse 1 – Kombinieren (erste Kombinatorik) (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1212) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-12:b-kombinieren	Brett & Blatt::Mathe::Kombinieren	kombinieren	Verschiedene Sachen auf alle Arten miteinander verbinden, zum Beispiel T-Shirts und Hosen.	zusammen<br>T-Shirt<br>Hose<br>Paar	2 T-Shirts und 2 Hosen ergeben 4 Möglichkeiten		zusammenstellen	fach::mathe klasse::1
+bub:mathe:gs1-12:b-moeglichkeit	Brett & Blatt::Mathe::Kombinieren	Möglichkeit	Eine Art, wie man etwas machen oder zusammenstellen kann.	Art<br>Weg<br>Wahl<br>Kombination	rot + kurz ist eine von 4 Möglichkeiten		Möglichkeiten	fach::mathe klasse::1
+bub:mathe:gs1-12:b-reihenfolge	Brett & Blatt::Mathe::Kombinieren	Reihenfolge	Was zuerst kommt und was danach.	zuerst<br>danach<br>Erster<br>ordnen	beim Turm: was unten und was oben ist			fach::mathe klasse::1
+bub:mathe:gs1-12:b-verschieden	Brett & Blatt::Mathe::Kombinieren	verschieden	Nicht gleich, sondern anders.	gleich<br>anders<br>Unterschied<br>nicht	Rot und Blau sind verschiedene Farben		unterschiedlich	fach::mathe klasse::1
+bub:mathe:gs1-12:b-doppelt	Brett & Blatt::Mathe::Kombinieren	doppelt	Zweimal da oder zweimal gezählt.	zwei<br>zweimal<br>noch einmal<br>gleich	Erdbeere + Vanille und Vanille + Erdbeere im Becher			fach::mathe klasse::1
+bub:mathe:gs1-12:b-auflisten	Brett & Blatt::Mathe::Kombinieren	auflisten	Alle Möglichkeiten der Reihe nach untereinander notieren.	Liste<br>aufschreiben<br>Reihe<br>alle	erst alle Türme mit Rot unten, dann alle mit Blau unten		aufschreiben	fach::mathe klasse::1

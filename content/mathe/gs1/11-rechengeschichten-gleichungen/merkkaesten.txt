@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs1-11-merkkaesten","name":"Mathe Klasse 1 – Rechengeschichten, Gleichungen und Ungleichungen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1211) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-11:mk-frage-rechnung-antwort	Brett & Blatt::Mathe::Rechengeschichten, Gleichungen und Ungleichungen	Eine Sachaufgabe löst du in drei Schritten: {{c1::Frage}}, {{c2::Rechnung}}, {{c3::Antwort}}.	Frage – Rechnung – Antwort	Frage: Wie viele Kinder sind es? Rechnung: 6 + 3 = 9. Antwort: Es sind 9 Kinder.			fach::mathe klasse::1
+bub:mathe:gs1-11:mk-gleichheitszeichen	Brett & Blatt::Mathe::Rechengeschichten, Gleichungen und Ungleichungen	Das Zeichen = heißt: Links und rechts ist {{c1::gleich viel}}. Es heißt nicht „jetzt kommt das Ergebnis“.	Das Gleichheitszeichen	5 + 3 = 6 + 2, denn auf beiden Seiten sind es 8.			fach::mathe klasse::1
+bub:mathe:gs1-11:mk-ungleichung	Brett & Blatt::Mathe::Rechengeschichten, Gleichungen und Ungleichungen	Das Zeichen &lt; heißt {{c1::ist kleiner als}}, das Zeichen &gt; heißt {{c2::ist größer als}}. Rechne zuerst beide Seiten aus, dann vergleiche.	Größer, kleiner oder gleich?	7 + 6 &lt; 15, denn 13 ist kleiner als 15.			fach::mathe klasse::1
+bub:mathe:gs1-11:mk-signalwoerter	Brett & Blatt::Mathe::Rechengeschichten, Gleichungen und Ungleichungen	Das Wort „weniger“ heißt nicht immer {{c1::minus}}. Stell dir die Geschichte genau vor: Wer hat {{c2::mehr}}?	Vorsicht bei „mehr“ und „weniger“	Tom hat 5 Sticker. Das sind 2 weniger als bei Lea. Lea hat mehr: 5 + 2 = 7.			fach::mathe klasse::1
+bub:mathe:gs1-11:mk-wichtige-zahlen	Brett & Blatt::Mathe::Rechengeschichten, Gleichungen und Ungleichungen	Nicht jede Zahl im Text braucht man. Rechne nur mit den Zahlen, die zur {{c1::Frage}} passen.	Welche Zahlen brauche ich?	Ida ist 7 Jahre alt. Sie hat 4 Bälle und bekommt 2 dazu. Rechnung: 4 + 2 = 6. Die 7 braucht man nicht.			fach::mathe klasse::1
+bub:mathe:gs1-11:mk-knobeln	Brett & Blatt::Mathe::Rechengeschichten, Gleichungen und Ungleichungen	Beim Knobeln darfst du {{c1::probieren}}. Mit der {{c2::Umkehraufgabe}} findest du die Zahl schneller und kannst sie prüfen.	Knobeln und Probieren	Ich denke mir eine Zahl. Plus 4 ergibt 11. 11 − 4 = 7. Probe: 7 + 4 = 11.			fach::mathe klasse::1

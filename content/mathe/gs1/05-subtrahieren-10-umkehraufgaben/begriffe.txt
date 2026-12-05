@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs1-05-begriffe","name":"Mathe Klasse 1 – Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1205) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-05:b-minus	Brett & Blatt::Mathe::Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien	minus	Rechenwort für das Wegnehmen, mit dem Zeichen −.	plus<br>weg<br>weniger<br>Zeichen	Steht bei 7 − 2 zwischen den Zahlen			fach::mathe klasse::1
+bub:mathe:gs1-05:b-minusaufgabe	Brett & Blatt::Mathe::Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien	Minusaufgabe	Eine Rechenaufgabe mit dem Minuszeichen.	Plusaufgabe<br>wegnehmen<br>Rechnung<br>Zeichen	Zum Beispiel 9 − 4 = 5		Subtraktionsaufgabe	fach::mathe klasse::1
+bub:mathe:gs1-05:b-subtraktion	Brett & Blatt::Mathe::Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien	Subtraktion	Fachwort für das Minusrechnen.	minus<br>wegnehmen<br>abziehen<br>Addition	Das Gegenteil der Addition		Subtrahieren	fach::mathe klasse::1
+bub:mathe:gs1-05:b-wegnehmen	Brett & Blatt::Mathe::Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien	wegnehmen	Von einer Menge geht etwas weg, danach sind es weniger.	minus<br>weniger<br>weg<br>abziehen	Von 5 Keksen werden 2 gegessen			fach::mathe klasse::1
+bub:mathe:gs1-05:b-ergaenzen	Brett & Blatt::Mathe::Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien	ergänzen	Herausfinden, wie viel bis zu einer Zahl noch fehlt.	fehlen<br>dazu<br>bis<br>auffüllen	Von 6 bis 10 fehlen 4			fach::mathe klasse::1
+bub:mathe:gs1-05:b-unterschied	Brett & Blatt::Mathe::Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien	Unterschied	So viel hat der eine mehr als der andere.	mehr<br>weniger<br>vergleichen<br>Abstand	Zwischen 9 und 5 sind es 4			fach::mathe klasse::1
+bub:mathe:gs1-05:b-umkehraufgabe	Brett & Blatt::Mathe::Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien	Umkehraufgabe	Eine Aufgabe, die eine andere Aufgabe rückgängig macht.	umkehren<br>rückgängig<br>Probe<br>Minusaufgabe	Zu 5 + 3 = 8 gehört 8 − 3 = 5			fach::mathe klasse::1
+bub:mathe:gs1-05:b-aufgabenfamilie	Brett & Blatt::Mathe::Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien	Aufgabenfamilie	Vier Aufgaben, die aus denselben drei Zahlen gebaut sind.	Familie<br>vier<br>drei Zahlen<br>Plus und Minus	Zu 2, 6 und 8 gehören 2 + 6, 6 + 2, 8 − 2 und 8 − 6			fach::mathe klasse::1
+bub:mathe:gs1-05:b-probe	Brett & Blatt::Mathe::Subtrahieren bis 10, Umkehraufgaben, Aufgabenfamilien	Probe	Eine Nachrechnung, mit der du prüfst, ob dein Ergebnis stimmt.	prüfen<br>nachrechnen<br>richtig<br>Umkehraufgabe	9 − 4 = 5, denn 5 + 4 = 9			fach::mathe klasse::1

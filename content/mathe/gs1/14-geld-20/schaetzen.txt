@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"gs1-14-schaetzen","name":"Mathe Klasse 1 – Geld bis 20 € (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1214) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-14:s-brezel	Brett & Blatt::Mathe::Geld bis 20 €	Wie viel kostet eine Brezel beim Bäcker ungefähr?	1	€	0	10	Eine Brezel kostet beim Bäcker meist ungefähr 1 €.		fach::mathe klasse::1
+bub:mathe:gs1-14:s-eis	Brett & Blatt::Mathe::Geld bis 20 €	Wie viel kostet eine Kugel Eis ungefähr?	2	€	0	10	Eine Kugel Eis kostet heute meist ungefähr 2 €.		fach::mathe klasse::1
+bub:mathe:gs1-14:s-brot	Brett & Blatt::Mathe::Geld bis 20 €	Wie viel kostet ein großes Brot beim Bäcker ungefähr?	4	€	0	20	Ein großes Brot kostet beim Bäcker meist 3 bis 5 €.		fach::mathe klasse::1
+bub:mathe:gs1-14:s-kino	Brett & Blatt::Mathe::Geld bis 20 €	Wie viel kostet eine Kinokarte für ein Kind ungefähr?	8	€	1	20	Eine Kinokarte für Kinder kostet meist 6 bis 9 €.		fach::mathe klasse::1
+bub:mathe:gs1-14:s-kinderbuch	Brett & Blatt::Mathe::Geld bis 20 €	Wie viel kostet ein neues Kinderbuch ungefähr?	12	€	1	20	Ein neues Kinderbuch mit festem Umschlag kostet meist 10 bis 15 €.		fach::mathe klasse::1
+bub:mathe:gs1-14:s-fussball	Brett & Blatt::Mathe::Geld bis 20 €	Wie viel kostet ein einfacher Fußball ungefähr?	15	€	1	20	Ein einfacher Fußball kostet meist 10 bis 20 €.		fach::mathe klasse::1

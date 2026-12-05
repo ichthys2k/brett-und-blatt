@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs1-12-paare","name":"Mathe Klasse 1 – Kombinieren (erste Kombinatorik) (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1212) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-12:p-turm-1	Brett & Blatt::Mathe::Kombinieren	Türme aus 1 Stein, rot oder blau	2 Türme	fach::mathe klasse::1
+bub:mathe:gs1-12:p-turm-2	Brett & Blatt::Mathe::Kombinieren	Türme aus 2 Steinen, rot oder blau	4 Türme	fach::mathe klasse::1
+bub:mathe:gs1-12:p-turm-3	Brett & Blatt::Mathe::Kombinieren	Türme aus 3 Steinen, rot oder blau	8 Türme	fach::mathe klasse::1
+bub:mathe:gs1-12:p-turm-4	Brett & Blatt::Mathe::Kombinieren	Türme aus 4 Steinen, rot oder blau	16 Türme	fach::mathe klasse::1
+bub:mathe:gs1-12:p-kleidung-3-2	Brett & Blatt::Mathe::Kombinieren	3 T-Shirts und 2 Hosen, je 1 T-Shirt und 1 Hose	6 Möglichkeiten	fach::mathe klasse::1
+bub:mathe:gs1-12:p-muetzen-3-3	Brett & Blatt::Mathe::Kombinieren	3 Mützen und 3 Schals, je 1 Mütze und 1 Schal	9 Möglichkeiten	fach::mathe klasse::1
+bub:mathe:gs1-12:p-eis-3	Brett & Blatt::Mathe::Kombinieren	3 Eissorten, 2 verschiedene Kugeln im Becher, egal welche oben	3 Becher	fach::mathe klasse::1
+bub:mathe:gs1-12:p-waffel-4	Brett & Blatt::Mathe::Kombinieren	4 Eissorten, 2 verschiedene Kugeln in der Waffel, unten und oben wichtig	12 Waffeln	fach::mathe klasse::1
+bub:mathe:gs1-12:p-haende-5	Brett & Blatt::Mathe::Kombinieren	5 Kinder, jedes gibt jedem anderen einmal die Hand	10 Handschläge	fach::mathe klasse::1
+bub:mathe:gs1-12:p-wege-1-5	Brett & Blatt::Mathe::Kombinieren	1 Weg zum Park und 5 Wege vom Park zur Eisdiele	5 Wege	fach::mathe klasse::1
+bub:mathe:gs1-12:p-reihenfolge-wichtig	Brett & Blatt::Mathe::Kombinieren	Reihenfolge wichtig	Erster und Zweiter beim Wettlauf	fach::mathe klasse::1
+bub:mathe:gs1-12:p-reihenfolge-egal	Brett & Blatt::Mathe::Kombinieren	Reihenfolge egal	2 Kugeln im Becher, welche oben liegt, zählt nicht	fach::mathe klasse::1

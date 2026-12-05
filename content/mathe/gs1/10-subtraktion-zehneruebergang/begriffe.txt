@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs1-10-begriffe","name":"Mathe Klasse 1 – Subtraktion mit Zehnerübergang (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1210) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs1-10:b-minus	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	minus	Rechenwort für Wegnehmen mit dem Zeichen −.	wegnehmen<br>Zeichen<br>abziehen<br>weniger	Bei 13 − 5 steht es zwischen den Zahlen		−	fach::mathe klasse::1
+bub:mathe:gs1-10:b-zehneruebergang	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Zehnerübergang	Beim Rechnen kommst du über die 10 hinweg.	Zehner<br>über<br>zehn<br>hinweg	Bei 13 − 5 musst du unter die 10			fach::mathe klasse::1
+bub:mathe:gs1-10:b-ergaenzen	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	ergänzen	Von der kleinen Zahl bis zur großen Zahl dazuzählen.	dazuzählen<br>fehlen<br>auffüllen<br>bis	9 + _ = 13		Ergänzen	fach::mathe klasse::1
+bub:mathe:gs1-10:b-umkehraufgabe	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Umkehraufgabe	Die Plusaufgabe, die eine Minusaufgabe rückgängig macht.	umkehren<br>rückwärts<br>plus<br>minus	Zu 12 − 7 = 5 gehört 5 + 7 = 12			fach::mathe klasse::1
+bub:mathe:gs1-10:b-probe	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Probe	Damit prüfst du, ob dein Ergebnis stimmt.	prüfen<br>richtig<br>kontrollieren<br>stimmt	Mit der Umkehraufgabe			fach::mathe klasse::1
+bub:mathe:gs1-10:b-aufgabenfamilie	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Aufgabenfamilie	Vier Aufgaben aus denselben drei Zahlen.	Familie<br>vier<br>drei<br>Zahlen	6 + 8, 8 + 6, 14 − 8, 14 − 6			fach::mathe klasse::1
+bub:mathe:gs1-10:b-hilfsaufgabe	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Hilfsaufgabe	Eine leichte Aufgabe, die dir bei einer schweren hilft.	helfen<br>leicht<br>schwer<br>Aufgabe	Für 15 − 9 erst 15 − 10			fach::mathe klasse::1
+bub:mathe:gs1-10:b-unterschied	Brett & Blatt::Mathe::Subtraktion mit Zehnerübergang	Unterschied	So viel hat einer mehr als der andere.	mehr<br>weniger<br>vergleichen<br>Differenz	Zwischen 9 und 13 sind es 4		Differenz	fach::mathe klasse::1
