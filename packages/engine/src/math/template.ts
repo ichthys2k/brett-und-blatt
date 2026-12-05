@@ -334,7 +334,9 @@ export function nearbyAnswers(value: Rational, format: NumberFormat, rng: Rng, c
   if (value.d === 1 && format !== 'prozent' && format !== 'dezimal') {
     const n = value.n;
     const spread = Math.max(2, Math.round(Math.abs(n) * 0.15));
-    for (let k = 1; k <= spread + 3; k++) {
+    // Bei großen Zahlen (z. B. 9 · 10⁹) nicht jeden Nachbarn einzeln, sonst Milliarden Kandidaten: höchstens 100 Schritte je Richtung.
+    const stride = Math.max(1, Math.ceil((spread + 3) / 100));
+    for (let k = stride; k <= spread + 3; k += stride) {
       push(rat(n + k));
       push(rat(n - k));
     }

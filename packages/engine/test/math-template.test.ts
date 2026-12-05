@@ -164,6 +164,15 @@ describe('Aufgabenvorlagen (#1127)', () => {
       if (format === 'prozent') expect(wrong.every((w) => w.endsWith('%'))).toBe(true);
     }
   });
+
+  it('große Zahlen: Falschantworten in der Nähe ohne Milliarden Kandidaten (Absturz im Lernen-Hub, 10⁹)', () => {
+    const value = rat(9_000_000_000);
+    const started = Date.now();
+    const wrong = nearbyAnswers(value, 'auto', rng(), 3);
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(wrong).toHaveLength(3);
+    expect(wrong).not.toContain(formatRational(value, 'auto'));
+  });
 });
 
 describe('Aufgabenvorlage in der Lernschicht (#1127)', () => {
