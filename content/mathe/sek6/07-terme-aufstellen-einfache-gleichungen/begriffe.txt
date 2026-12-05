@@ -1,0 +1,20 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek6-07-begriffe","name":"Mathe Klasse 6 – Terme aufstellen und einfache Gleichungen lösen (Vorstufe zur Algebra) (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1279) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-07:b-term	Brett & Blatt::Mathe::Terme aufstellen und einfache Gleichungen	Term	Eine Rechenvorschrift aus Zahlen, Rechenzeichen und oft einer Variablen, aber ohne Gleichheitszeichen.	Rechnung<br>Variable<br>Zahlen<br>Gleichheitszeichen	z. B. 3 · x + 2		Rechenausdruck	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-07:b-variable	Brett & Blatt::Mathe::Terme aufstellen und einfache Gleichungen	Variable	Ein Buchstabe, der für eine Zahl steht, die man einsetzen kann.	Buchstabe<br>x<br>Zahl<br>einsetzen	z. B. x oder n		Platzhalter	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-07:b-gleichung	Brett & Blatt::Mathe::Terme aufstellen und einfache Gleichungen	Gleichung	Zwei Terme, die durch ein Gleichheitszeichen verbunden sind.	Gleichheitszeichen<br>Terme<br>gleich<br>Lösung	z. B. x + 6 = 15			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-07:b-loesung	Brett & Blatt::Mathe::Terme aufstellen und einfache Gleichungen	Lösung	Die Zahl, die man für die Variable einsetzt, sodass beide Seiten der Gleichung gleich groß sind.	einsetzen<br>Gleichung<br>Variable<br>stimmt	bei x + 6 = 15 ist es 9			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-07:b-einsetzen	Brett & Blatt::Mathe::Terme aufstellen und einfache Gleichungen	Einsetzen	Eine Zahl an die Stelle der Variablen schreiben und den Term ausrechnen.	Variable<br>Zahl<br>ausrechnen<br>Wert	liefert den Wert des Terms			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-07:b-zahlenfolge	Brett & Blatt::Mathe::Terme aufstellen und einfache Gleichungen	Zahlenfolge	Zahlen, die nach einer festen Regel nacheinander aufgeschrieben werden.	Regel<br>Reihe<br>fortsetzen<br>Zahlen	z. B. 3, 6, 9, 12, …		Folge	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-07:b-glied	Brett & Blatt::Mathe::Terme aufstellen und einfache Gleichungen	Glied einer Folge	Eine einzelne Zahl in einer Zahlenfolge; sie steht an einer bestimmten Stelle.	Zahl<br>Folge<br>Stelle<br>Nummer	das 3. Glied von 4, 7, 10 ist 10		Folgenglied	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-07:b-figurenfolge	Brett & Blatt::Mathe::Terme aufstellen und einfache Gleichungen	Figurenfolge	Eine Reihe von Figuren, bei der jede aus der vorherigen nach einer festen Regel entsteht.	Reihe<br>Hölzer<br>Figur<br>Regel	z. B. immer ein Quadrat mehr		Muster	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-07:b-umkehraufgabe	Brett & Blatt::Mathe::Terme aufstellen und einfache Gleichungen	Umkehraufgabe	Die Rechnung, die einen Rechenschritt rückgängig macht.	rückgängig<br>plus<br>minus<br>umgekehrt	zu „mal 4“ gehört „geteilt durch 4“			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-07:b-probe	Brett & Blatt::Mathe::Terme aufstellen und einfache Gleichungen	Probe	Das Einsetzen der gefundenen Lösung in die Gleichung, um zu prüfen, ob beide Seiten gleich sind.	prüfen<br>einsetzen<br>Lösung<br>Gleichung	bei x = 8 in 3 · x + 5 = 29			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-07:b-umfang	Brett & Blatt::Mathe::Terme aufstellen und einfache Gleichungen	Umfang	Die Länge des Randes einer Figur, also die Summe aller Seitenlängen.	Rand<br>Seiten<br>Länge<br>herum	beim Rechteck 2 · a + 2 · b			fach::mathe klasse::6 niveau::m

@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"sek6-10-schaetzen","name":"Mathe Klasse 6 – Zuordnungen und Dreisatz (proportional; antiproportional nur E) (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1282) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-10:s-broetchen	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Ein Brötchen kostet 0,45 €. Wie viel Euro kosten 12 Brötchen?	5.4	€	2	15	0,45 € · 12 = 5,40 €.		fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:s-atmen	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Ein Mensch atmet in Ruhe etwa 15-mal in der Minute. Wie oft atmet er in einer Stunde?	900	mal	200	3000	15 · 60 = 900 Atemzüge.		fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:s-wandern	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Beim Wandern kommt man etwa 4 km in einer Stunde voran. Wie viele Kilometer sind es in 2,5 Stunden?	10	km	3	30	4 km · 2,5 = 10 km.		fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:s-benzin	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Ein Auto braucht auf 100 km etwa 6 Liter Benzin. Wie viele Liter braucht es für 350 km?	21	l	8	60	6 l : 100 · 350 = 21 l.		fach::mathe klasse::6 niveau::g niveau::m

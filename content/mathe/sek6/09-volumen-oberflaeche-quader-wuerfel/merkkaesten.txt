@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek6-09-merkkaesten","name":"Mathe Klasse 6 – Volumen und Oberfläche von Quader und Würfel (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1281) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-09:mk-volumen-quader	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	Das Volumen eines Quaders berechnet man mit V = {{c1::a · b · c}} (Länge mal Breite mal Höhe). Beim Würfel mit der Kante a ist es V = {{c2::a · a · a}}. Das Ergebnis steht in {{c3::Kubikeinheiten}} wie cm³.	Volumen von Quader und Würfel	Quader 5 cm × 3 cm × 2 cm: V = 5 · 3 · 2 = 30 cm³			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:mk-einheitswuerfel	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	Das Volumen sagt, wie viele {{c1::Einheitswürfel}} in einen Körper passen. Ein Würfel mit 1 cm Kante hat das Volumen {{c2::1 cm³}}. Der Boden eines Quaders fasst a · b Würfel, mit {{c3::c Schichten}} übereinander ergibt das a · b · c Würfel.	Volumen durch Auslegen	Boden 4 · 3 = 12 Würfel, 2 Schichten: 12 · 2 = 24 Würfel, also 24 cm³			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:mk-raumeinheiten	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	Bei Raumeinheiten gilt von einer Einheit zur nächsten die Umrechnungszahl {{c1::1000}}. Es ist 1 m³ = {{c2::1000 dm³}} und 1 dm³ = {{c3::1000 cm³}}. Bei Längen ist die Umrechnungszahl nur 10, bei Flächen 100.	Raumeinheiten umrechnen	3 dm³ = 3000 cm³ und 4500 cm³ = 4,5 dm³			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:mk-hohlmasse	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	1 Liter ist genauso viel wie {{c1::1 dm³}}, also {{c2::1000 cm³}}. 1 Milliliter ist {{c3::1 cm³}}. Ein Hektoliter sind {{c4::100 Liter}}.	Liter und Milliliter	2,5 l = 2,5 dm³ = 2500 cm³ = 2500 ml			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:mk-oberflaeche	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	Die Oberfläche eines Quaders besteht aus {{c1::sechs}} Rechtecken, je zwei sind gleich groß: O = {{c2::2 · (a · b + a · c + b · c)}}. Beim Würfel gilt O = {{c3::6 · a · a}}. Die Einheit ist cm², denn es sind {{c4::Flächen}}.	Oberfläche von Quader und Würfel	Quader 5 cm × 3 cm × 2 cm: O = 2 · (15 + 10 + 6) = 62 cm²			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:mk-zusammengesetzt	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	Bei einem zusammengesetzten Körper zerlegt man in {{c1::Quader}}, berechnet jedes Volumen einzeln und {{c2::addiert}} die Ergebnisse. Bei der Oberfläche zählen nur die {{c3::außen liegenden}} Flächen. Wo zwei Teile aneinanderstoßen, fallen die {{c4::Berührflächen}} weg.	Zusammengesetzte Körper	Zwei Würfel mit 2 cm Kante, Fläche auf Fläche: V = 8 + 8 = 16 cm³, O = 24 + 24 - 2 · 4 = 40 cm²			fach::mathe klasse::6 niveau::m

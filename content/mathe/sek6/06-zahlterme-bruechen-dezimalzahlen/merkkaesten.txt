@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek6-06-merkkaesten","name":"Mathe Klasse 6 – Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1278) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-06:mk-vorrang	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	In einem Term gilt: {{c1::Klammern}} zuerst, dann {{c2::Punktrechnung}} (· und :), zuletzt {{c3::Strichrechnung}} (+ und −). Gleichrangige Rechnungen rechnet man von links nach rechts.	Vorrangregeln	0,5 + 0,4 · 3 = 0,5 + 1,2 = 1,7			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:mk-gleiche-darstellung	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	Bei Zahltermen mit Brüchen oder Dezimalzahlen bleibt man in einer {{c1::Darstellung}}: Man rechnet entweder nur mit {{c2::Brüchen}} oder nur mit {{c3::Dezimalzahlen}}.	Eine Darstellung wählen	\(\frac{1}{2}\) + \(\frac{1}{4}\) = \(\frac{3}{4}\) und 0,5 + 0,25 = 0,75			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:mk-kommutativ-assoziativ	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	Beim Addieren und Multiplizieren darf man die Zahlen vertauschen ({{c1::Kommutativgesetz}}) und beliebig zusammenfassen ({{c2::Assoziativgesetz}}). So findet man {{c3::Rechenvorteile}}.	Rechenvorteile	0,25 · 17 · 4 = 17 · (0,25 · 4) = 17 · 1 = 17			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:mk-distributiv	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	Beim {{c1::Distributivgesetz}} verteilt man den Faktor vor der Klammer auf {{c2::jeden}} Summanden: a · (b + c) = {{c3::a · b + a · c}}. Rückwärts heißt das Ausklammern.	Distributivgesetz	\(\frac{5}{8}\) · 7 + \(\frac{5}{8}\) · 9 = \(\frac{5}{8}\) · 16 = 10			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:mk-mehrere-klammern	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	Kommen mehrere Klammern vor, rechnet man jede Klammer für sich {{c1::aus}}; verschachtelte Klammern löst man von {{c2::innen}} nach außen. Erst dann folgt der Rest des Terms.	Mehrere Klammern	(1,5 + 0,5) · (4 − 1,5) = 2 · 2,5 = 5			fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-06:mk-term-in-worten	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	Terme kann man in Worten beschreiben: Summe (+), Differenz (−), {{c1::Produkt}} (·) und {{c2::Quotient}} (:). Was im Text zuerst gebildet und dann weiterverrechnet wird (z. B. eine Summe), steht im Term in einer {{c3::Klammer}}.	Term und Text	„Die Summe aus 2 und 3, mit 4 multipliziert“ lautet (2 + 3) · 4 = 20			fach::mathe klasse::6 niveau::g niveau::m

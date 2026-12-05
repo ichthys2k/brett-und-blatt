@@ -1,0 +1,26 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek6-06-paare","name":"Mathe Klasse 6 – Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1278) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-06:p-term-1	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	Summe aus 3 und 5, mal 2	(3 + 5) · 2	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:p-term-2	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	3 plus das Produkt aus 5 und 2	3 + 5 · 2	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:p-term-3	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	Das Produkt aus 4 und 0,5, von 6 subtrahiert	6 − 4 · 0,5	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:p-term-4	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	Die Differenz von 6 und 4, mal 0,5	(6 − 4) · 0,5	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:p-pvs-1	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	0,6 + 0,2 · 4	1,4	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:p-pvs-2	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	(0,6 + 0,2) · 4	3,2	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:p-pvs-3	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	\(\frac{1}{2}\) + \(\frac{1}{4}\) · 2	1	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:p-pvs-4	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	(\(\frac{1}{2}\) + \(\frac{1}{4}\)) · 2	\(1\frac{1}{2}\)	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:p-vorteil-1	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	0,25 · 9 · 4	9	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:p-vorteil-2	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	0,5 · 17 · 2	17	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:p-vorteil-3	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	5 · 3,2 · 2	32	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:p-distri-1	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	0,5 · 6 + 0,5 · 4	5	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:p-distri-2	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	\(\frac{3}{4}\) · 6 + \(\frac{3}{4}\) · 2	6	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:p-gesetz-1	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	a + b = b + a	Kommutativgesetz	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:p-gesetz-2	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	a · (b + c) = a · b + a · c	Distributivgesetz	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:p-gesetz-3	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	(a · b) · c = a · (b · c)	Assoziativgesetz	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:p-klammer-m	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	(1,5 + 0,5) · (3 − 1,5)	3	fach::mathe klasse::6 niveau::m

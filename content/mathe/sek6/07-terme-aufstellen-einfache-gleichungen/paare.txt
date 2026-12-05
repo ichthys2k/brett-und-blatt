@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek6-07-paare","name":"Mathe Klasse 6 – Terme aufstellen und einfache Gleichungen lösen (Vorstufe zur Algebra) (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1279) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-07:p-doppelte	Brett & Blatt::Mathe::Terme aufstellen und einfache Gleichungen	Das Doppelte von x	2 · x	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-07:p-vermehrt	Brett & Blatt::Mathe::Terme aufstellen und einfache Gleichungen	x vermehrt um 7	x + 7	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-07:p-vermindert	Brett & Blatt::Mathe::Terme aufstellen und einfache Gleichungen	x vermindert um 7	x − 7	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-07:p-dreifache	Brett & Blatt::Mathe::Terme aufstellen und einfache Gleichungen	Das Dreifache von x	3 · x	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-07:p-haelfte	Brett & Blatt::Mathe::Terme aufstellen und einfache Gleichungen	Die Hälfte von x	x : 2	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-07:p-vierfach-minus	Brett & Blatt::Mathe::Terme aufstellen und einfache Gleichungen	Um 5 kleiner als das Vierfache von x	4 · x − 5	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-07:p-einsetzen	Brett & Blatt::Mathe::Terme aufstellen und einfache Gleichungen	3 · n + 2 für n = 4	14	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-07:p-umkehr-plus	Brett & Blatt::Mathe::Terme aufstellen und einfache Gleichungen	Umkehraufgabe zu „plus 8“	minus 8	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-07:p-umkehr-mal	Brett & Blatt::Mathe::Terme aufstellen und einfache Gleichungen	Umkehraufgabe zu „mal 5“	geteilt durch 5	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-07:p-folge-vier	Brett & Blatt::Mathe::Terme aufstellen und einfache Gleichungen	4, 8, 12, 16, …	immer + 4	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-07:p-folge-doppelt	Brett & Blatt::Mathe::Terme aufstellen und einfache Gleichungen	2, 4, 8, 16, …	immer mal 2	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-07:p-gleichung-loesung	Brett & Blatt::Mathe::Terme aufstellen und einfache Gleichungen	x + 4 = 11	x = 7	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-07:p-gleichung-mal	Brett & Blatt::Mathe::Terme aufstellen und einfache Gleichungen	5 · x = 40	x = 8	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-07:p-figur-term	Brett & Blatt::Mathe::Terme aufstellen und einfache Gleichungen	Figur n hat 2 · n + 1 Hölzer: Figur 5	11 Hölzer	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-07:p-umfang-term	Brett & Blatt::Mathe::Terme aufstellen und einfache Gleichungen	Umfang eines Rechtecks mit den Seiten a und b	2 · a + 2 · b	fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-07:p-folge-wachsend	Brett & Blatt::Mathe::Terme aufstellen und einfache Gleichungen	1, 2, 4, 7, 11, …	Die Abstände wachsen um 1	fach::mathe klasse::6 niveau::m

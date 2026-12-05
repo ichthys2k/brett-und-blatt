@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek6-09-paare","name":"Mathe Klasse 6 – Volumen und Oberfläche von Quader und Würfel (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1281) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-09:p-l-dm3	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	1 l	1 dm³	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:p-ml-cm3	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	1 ml	1 cm³	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:p-m3-dm3	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	1 m³	1000 dm³	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:p-hl-l	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	1 hl	100 l	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:p-l-ml	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	5 l	5000 ml	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:p-cm3-l	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	2500 cm³	2,5 l	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:p-formel-v	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	V = a · b · c	Volumen eines Quaders	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:p-formel-o	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	O = 2 · (a · b + a · c + b · c)	Oberfläche eines Quaders	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:p-formel-ow	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	O = 6 · a · a	Oberfläche eines Würfels	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:p-wuerfel3-v	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	Würfel mit 3 cm Kante: Volumen	27 cm³	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:p-wuerfel3-o	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	Würfel mit 3 cm Kante: Oberfläche	54 cm²	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:p-quader-v	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	Quader 4 cm × 2 cm × 3 cm: Volumen	24 cm³	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:p-wuerfel2-v	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	Würfel mit 2 cm Kante: Volumen	8 cm³	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:p-quader-ecken	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	Anzahl der Ecken eines Quaders	8	fach::mathe klasse::6 niveau::g niveau::m

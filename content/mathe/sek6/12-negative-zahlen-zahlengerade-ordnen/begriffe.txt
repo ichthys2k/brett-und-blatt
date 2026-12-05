@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek6-12-begriffe","name":"Mathe Klasse 6 – Negative Zahlen: Zahlengerade, Ordnen, Koordinatensystem (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1284) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-12:b-negative-zahl	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	negative Zahl	Eine Zahl kleiner als 0; sie hat ein Minuszeichen und liegt links von der 0.	Minus<br>kleiner<br>links<br>Null<br>Zahlengerade	z. B. −5 °C			fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:b-positive-zahl	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	positive Zahl	Eine Zahl größer als 0; sie liegt rechts von der 0.	Plus<br>größer<br>rechts<br>Null<br>Zahlengerade	0 ist weder positiv noch negativ			fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:b-zahlengerade	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Zahlengerade	Eine Linie, auf der alle Zahlen nach ihrer Größe geordnet stehen: links von der 0 die negativen, rechts die positiven Zahlen.	Linie<br>Zahlen<br>Null<br>Größe<br>Strich	Pfeil nach rechts: Zahlen werden größer	"<img src=""figur-zahlenstrahl-m5-5-1-m3.svg"">"		fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:b-gegenzahl	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Gegenzahl	Die Zahl auf der anderen Seite der 0 mit gleichem Abstand zur 0.	Gegenteil<br>Minus<br>Null<br>Abstand<br>Vorzeichen	Gegenzahl von 4 ist −4			fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:b-vorzeichen	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Vorzeichen	Das Plus- oder Minuszeichen vor einer Zahl.	Plus<br>Minus<br>vorne<br>Zahl<br>Zeichen	zeigt, ob die Zahl links oder rechts von 0 liegt			fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:b-ganze-zahlen	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	ganze Zahlen	Alle Zahlen ohne Komma: …, −2, −1, 0, 1, 2, …	Komma<br>Zahlen<br>negativ<br>positiv<br>Null	wird mit ℤ abgekürzt			fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:b-ursprung	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Ursprung	Der Punkt (0|0), in dem sich die beiden Achsen im Koordinatensystem treffen.	Achsen<br>Null<br>treffen<br>Mitte<br>Koordinaten	beide Koordinaten sind 0			fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:b-koordinatensystem	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Koordinatensystem	Ein Gitter mit zwei Achsen, in dem man Punkte mit zwei Zahlen genau festlegt.	Achse<br>Gitter<br>Punkt<br>zwei<br>Zahlen	vier Quadranten	"<img src=""figur-koordinaten-m4-4-m4-4-3-2-m3-2-m3-m2-3-m2.svg"">"		fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:b-quadrant	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Quadrant	Eines der vier Viertel des Koordinatensystems.	Viertel<br>Achsen<br>vier<br>Koordinatensystem<br>Ebene	wird gegen den Uhrzeigersinn gezählt			fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:b-x-achse	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	x-Achse	Die waagerechte Zahlengerade im Koordinatensystem.	waagerecht<br>horizontal<br>Achse<br>Koordinatensystem<br>rechts	dort steht die x-Koordinate			fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:b-y-achse	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	y-Achse	Die senkrechte Zahlengerade im Koordinatensystem.	senkrecht<br>vertikal<br>Achse<br>Koordinatensystem<br>oben	dort steht die y-Koordinate			fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:b-koordinaten	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Koordinaten	Das Zahlenpaar, das die Lage eines Punktes angibt: erst x, dann y.	Zahlenpaar<br>Punkt<br>Lage<br>x<br>y	z. B. P(−3|2)			fach::mathe klasse::6 klasse::7 niveau::g niveau::m

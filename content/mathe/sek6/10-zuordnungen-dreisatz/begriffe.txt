@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek6-10-begriffe","name":"Mathe Klasse 6 – Zuordnungen und Dreisatz (proportional; antiproportional nur E) (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1282) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-10:b-zuordnung	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Zuordnung	Eine Vorschrift, die jedem Wert einer Größe genau einen Wert einer anderen Größe zuweist.	Größe<br>Wert<br>Vorschrift<br>Paar<br>Tabelle	z. B. Gewicht ↦ Preis			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:b-proportional	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	proportional	Zum Doppelten der einen Größe gehört das Doppelte der anderen, zum Dreifachen das Dreifache und so weiter.	doppelt<br>dreifach<br>Faktor<br>gleich<br>Quotient	der Quotient bleibt gleich		proportionale Zuordnung	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:b-proportionalitaetsfaktor	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Proportionalitätsfaktor	Die Zahl, mit der man jeden x-Wert malnehmen muss, um den y-Wert zu bekommen.	malnehmen<br>Quotient<br>y-Wert<br>x-Wert<br>gleich	Faktor = y : x		Faktor	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:b-quotientengleichheit	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Quotientengleichheit	Bei jedem Wertepaar ergibt y geteilt durch x dieselbe Zahl.	Quotient<br>teilen<br>gleich<br>Wertepaar<br>Faktor	Probe, ob eine Zuordnung proportional ist			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:b-dreisatz	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Dreisatz	Rechenweg in drei Sätzen: gegeben, auf eine Einheit schließen, auf die gesuchte Menge schließen.	Einheit<br>drei<br>Schritte<br>teilen<br>malnehmen	z. B. bei Preisen und Rezepten			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:b-wertetabelle	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Wertetabelle	Tabelle, in der zusammengehörende Werte zweier Größen untereinander stehen.	Tabelle<br>Zeilen<br>Spalten<br>Paare<br>Werte	Zeile für x, Zeile für y			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:b-ursprungsgerade	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Ursprungsgerade	Eine Gerade, die durch den Nullpunkt des Koordinatensystems verläuft; so sieht der Graph einer proportionalen Zuordnung aus.	Nullpunkt<br>Gerade<br>Graph<br>Ursprung<br>Koordinatensystem	beginnt bei (0|0)			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:b-einheitspreis	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Einheitspreis	Der Preis für eine Einheit, zum Beispiel für ein Stück oder ein Kilogramm.	Preis<br>ein<br>Stück<br>Kilogramm<br>Einheit	wird durch Teilen berechnet			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:b-koordinatensystem	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Koordinatensystem	Ein Gitter aus einer waagerechten x-Achse und einer senkrechten y-Achse, in dem Punkte durch zwei Zahlen festgelegt werden.	Achse<br>Punkt<br>waagerecht<br>senkrecht<br>Gitter	Punkte werden als (x|y) angegeben			fach::mathe klasse::6 niveau::g niveau::m

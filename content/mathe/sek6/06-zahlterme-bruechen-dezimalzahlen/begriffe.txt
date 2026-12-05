@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek6-06-begriffe","name":"Mathe Klasse 6 – Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1278) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-06:b-term	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	Term	Ein Rechenausdruck aus Zahlen und Rechenzeichen, auch mit Klammern.	Rechnung<br>Zahlen<br>Rechenzeichen<br>Klammer<br>Ausdruck	z. B. 0,5 + 0,4 · 3		Rechenausdruck	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:b-vorrangregel	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	Vorrangregel	Die Regel, in welcher Reihenfolge man die Rechnungen eines Terms ausführt.	Reihenfolge<br>Klammer<br>Punkt<br>Strich<br>zuerst	Klammern, dann Punkt, dann Strich		Vorrang	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:b-punktrechnung	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	Punktrechnung	Das Malnehmen und das Teilen.	mal<br>geteilt<br>Strich<br>Rechenart<br>Vorrang	geht vor der Strichrechnung			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:b-strichrechnung	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	Strichrechnung	Das Addieren und das Subtrahieren.	plus<br>minus<br>Punkt<br>Rechenart<br>zusammenzählen	kommt nach der Punktrechnung			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:b-kommutativgesetz	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	Kommutativgesetz	Beim Addieren und beim Malnehmen darf man die Zahlen vertauschen, ohne dass sich das Ergebnis ändert.	Vertauschungsgesetz<br>vertauschen<br>Reihenfolge<br>plus<br>mal	a + b = b + a		Vertauschungsgesetz	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:b-assoziativgesetz	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	Assoziativgesetz	Beim Addieren und beim Malnehmen darf man die Zahlen beliebig zu Paaren zusammenfassen.	Verbindungsgesetz<br>Klammer<br>zusammenfassen<br>gruppieren<br>Paar	(a · b) · c = a · (b · c)		Verbindungsgesetz	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:b-distributivgesetz	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	Distributivgesetz	Ein Faktor vor einer Klammer wird mit jedem Summanden in der Klammer multipliziert.	Verteilungsgesetz<br>verteilen<br>Klammer<br>ausmultiplizieren<br>Summand	a · (b + c) = a · b + a · c		Verteilungsgesetz	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:b-ausklammern	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	Ausklammern	Einen gemeinsamen Faktor aus mehreren Summanden vor eine Klammer ziehen.	Faktor<br>gemeinsam<br>Klammer<br>vorziehen<br>Distributivgesetz	Umkehrung des Ausmultiplizierens			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:b-rechenvorteil	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	Rechenvorteil	Ein geschickter Rechenweg, bei dem man Zahlen so ordnet oder zusammenfasst, dass das Rechnen leicht wird.	Trick<br>geschickt<br>leicht<br>Gesetz<br>schnell	z. B. 0,25 · 17 · 4		geschicktes Rechnen	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-06:b-summand	Brett & Blatt::Mathe::Zahlterme mit Brüchen und Dezimalzahlen, Rechengesetze	Summand	Eine Zahl, die man in einer Addition zu anderen zählt.	Plus<br>addieren<br>Summe<br>Zahl<br>Term	steht neben dem Pluszeichen			fach::mathe klasse::6 niveau::g niveau::m

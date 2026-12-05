@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"sek6-09-schaetzen","name":"Mathe Klasse 6 – Volumen und Oberfläche von Quader und Würfel (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1281) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-09:s-klassenzimmer	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	Wie viel Raum (in m³) hat ein Klassenzimmer ungefähr?	180	m³	60	500	Etwa 9 m lang, 7 m breit und 3 m hoch: 9 · 7 · 3 = 189 m³.		fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:s-schuhkarton	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	Wie groß ist das Volumen eines Schuhkartons ungefähr in cm³?	7000	cm³	1000	20000	Etwa 30 cm lang, 20 cm breit und 12 cm hoch: 30 · 20 · 12 = 7200 cm³.		fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:s-kuehlschrank	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	Wie viele Liter fasst ein normaler Kühlschrank ungefähr?	250	l	80	600	Ein Kühlschrank für den Haushalt fasst meist 150 bis 350 Liter.		fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:s-aquarium	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	Wie viele Liter fasst ein Aquarium mit 80 cm Länge, 35 cm Breite und 40 cm Höhe ungefähr?	110	l	30	400	80 · 35 · 40 = 112000 cm³, das sind 112 Liter.		fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:s-schwimmbecken	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	Wie viele m³ Wasser fasst ein Schwimmbecken von 25 m Länge, 12 m Breite und 2 m Tiefe ungefähr?	600	m³	150	2000	25 · 12 · 2 = 600 m³, das sind 600000 Liter.		fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:s-regentonne	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	Wie viele Liter fasst eine Regentonne im Garten ungefähr?	200	l	50	600	Übliche Regentonnen fassen 200 bis 300 Liter.		fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:s-zuckerwuerfel	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	Welches Volumen hat ein Stück Würfelzucker ungefähr in cm³?	3	cm³	1	10	Ein Zuckerwürfel ist etwa 1,5 cm breit, also rund 3 cm³ groß.		fach::mathe klasse::6 niveau::g niveau::m

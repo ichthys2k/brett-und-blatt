@@ -6,9 +6,11 @@
 #guid column:1
 #deck column:2
 #tags column:10
-#bub paket:{"id":"sek6-05-schaetzen","name":"Mathe Klasse 6 – Rechnen mit Dezimalzahlen (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1277) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+#bub paket:{"id":"sek6-05-schaetzen","name":"Mathe Klasse 6 – Rechnen mit Dezimalzahlen (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini begonnen (4.12.2026, #1277), von Claude ergänzt und korrigiert (5.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
 bub:mathe:sek6-05:s-einkauf-hefte	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	Überschlag: 4 Hefte zu je 1,95 € und 2 Stifte zu je 1,49 €. Wie viel Euro kostet der Einkauf?	10.78	€	5	20	4 · 1,95 + 2 · 1,49 = 7,80 + 2,98 = 10,78 € (Überschlag: 4 · 2 + 2 · 1,50 = 11 €).		fach::mathe klasse::6 niveau::g niveau::m
 bub:mathe:sek6-05:s-aepfel-gewicht	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	Überschlag: 4,8 kg Äpfel zu 2,45 € je Kilogramm. Wie viel Euro kosten sie?	11.76	€	6	25	5 · 2,50 = 12,50 € als Überschlag; genau 4,8 · 2,45 = 11,76 €.		fach::mathe klasse::6 niveau::m
 bub:mathe:sek6-05:s-schritte-meter	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	Eine Schrittlänge misst etwa 0,65 m. Wie viele Meter legt man mit 1000 Schritten zurück?	650	m	200	1500	0,65 · 1000 = 650 m (Komma drei Stellen nach rechts).		fach::mathe klasse::6 niveau::g niveau::m
 bub:mathe:sek6-05:s-buecherstapel	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	Ein Buch ist 2,4 cm dick. Wie viele Zentimeter hoch ist ein Stapel aus 25 solchen Büchern?	60	cm	20	120	2,4 · 25 = 60 cm.		fach::mathe klasse::6 niveau::g niveau::m
 bub:mathe:sek6-05:s-rechnung-teilen	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	Sechs Kinder teilen eine Rechnung von 44,70 € gleichmäßig auf. Wie viel Euro zahlt jedes Kind?	7.45	€	3	15	44,70 : 6 = 7,45 € (Überschlag: 45 : 6 = 7,50 €).		fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-05:s-milch-liter	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	Ein Liter Milch kostet 1,19 €. Wie viel Euro kosten 12 Liter?	14.28	€	8	25	1,19 · 12 = 14,28 € (Überschlag: 1,20 · 12 = 14,40 €).		fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-05:s-band-meter	Brett & Blatt::Mathe::Rechnen mit Dezimalzahlen	Ein Meter Band kostet 0,80 €. Wie viel Euro kosten 7,5 Meter?	6	€	2	15	0,80 · 7,5 = 6,00 € (Überschlag: 8 · 0,80 = 6,40 €).		fach::mathe klasse::6 niveau::m

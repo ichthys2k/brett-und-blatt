@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek6-10-paare","name":"Mathe Klasse 6 – Zuordnungen und Dreisatz (proportional; antiproportional nur E) (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1282) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-10:p-kg	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	3 kg kosten 6 €	1 kg kostet 2 €	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:p-personen	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	4 Personen: 200 g Reis	1 Person: 50 g Reis	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:p-eier	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	6 Eier kosten 1,80 €	1 Ei kostet 0,30 €	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:p-stunden	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	2 Stunden: 30 km	1 Stunde: 15 km	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:p-faktor-wert	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Faktor 4: 5 ↦ ?	20	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:p-faktor-bestimmen	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	7 ↦ 21	Faktor 3	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:p-quotient	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Quotient y : x	Proportionalitätsfaktor	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:p-graph	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Graph einer proportionalen Zuordnung	Gerade durch den Nullpunkt	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:p-dreisatz-erst	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Erster Schritt beim Dreisatz	Auf die Einheit schließen	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:p-nullwert	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Zu x = 0 gehört bei proportionalen Zuordnungen	y = 0	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:p-x-achse	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	x-Wert	Waagerechte Achse	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:p-y-achse	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	y-Wert	Senkrechte Achse	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:p-punkt	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	A(3|5)	3 nach rechts, 5 nach oben	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:p-doppelt	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Doppelte Menge	Doppelter Preis	fach::mathe klasse::6 niveau::g niveau::m

@@ -1,0 +1,26 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek6-11-paare","name":"Mathe Klasse 6 – Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1283) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-11:p-kreis-25	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	25 % im Kreisdiagramm	90°	fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-11:p-kreis-50	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	50 % im Kreisdiagramm	180°	fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-11:p-kreis-75	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	75 % im Kreisdiagramm	270°	fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-11:p-kreis-10	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	10 % im Kreisdiagramm	36°	fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-11:p-kreis-5	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	5 % im Kreisdiagramm	18°	fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-11:p-kreis-1	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	1 % im Kreisdiagramm	3,6°	fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-11:p-kreis-30	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	30 % im Kreisdiagramm	108°	fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-11:p-rel-sechs-24	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	6 von 24	25 %	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-11:p-rel-drei-4	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	3 von 4	75 %	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-11:p-rel-neun-20	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	9 von 20	45 %	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-11:p-rel-zwei-5	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	\(\frac{2}{5}\)	40 %	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-11:p-rel-dezimal	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	0,2	20 %	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-11:p-mittel-1	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	Mittelwert von 4, 8 und 6	6	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-11:p-mittel-2	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	Mittelwert von 10, 12, 20 und 18	15	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-11:p-spann-1	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	Spannweite von 3, 9, 5 und 12	9	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-11:p-spann-2	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	Spannweite von 21, 8 und 15	13	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-11:p-streifen	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	Streifen, 10 cm lang: 7 cm	70 %	fach::mathe klasse::6 niveau::g niveau::m

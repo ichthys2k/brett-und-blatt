@@ -1,0 +1,20 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek6-11-begriffe","name":"Mathe Klasse 6 – Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1283) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-11:b-datenreihe	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	Datenreihe	Alle gesammelten Werte einer Umfrage oder Messung.	Werte<br>Umfrage<br>Messung<br>sammeln<br>Liste	Zum Beispiel alle Noten einer Klassenarbeit			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-11:b-absolut	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	absolute Häufigkeit	Die Anzahl, wie oft ein Wert vorkommt.	zählen<br>oft<br>Anzahl<br>Wert<br>Prozent	Eine ganze Zahl, noch kein Anteil			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-11:b-relativ	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	relative Häufigkeit	Der Anteil eines Wertes an allen Werten.	Anteil<br>Prozent<br>Gesamtzahl<br>geteilt<br>Bruch	Als Bruch, Dezimalzahl oder in Prozent			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-11:b-gesamtzahl	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	Gesamtzahl	Die Anzahl aller Werte einer Datenreihe.	alle<br>Werte<br>zusammen<br>Befragte<br>Ganzes	Das Ganze, durch das man bei der relativen Häufigkeit teilt			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-11:b-maximum	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	Maximum	Der größte Wert einer Datenreihe.	größte<br>höchste<br>Wert<br>Reihe<br>Spitze	Das Gegenstück ist das Minimum		größter Wert	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-11:b-minimum	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	Minimum	Der kleinste Wert einer Datenreihe.	kleinste<br>niedrigste<br>Wert<br>Reihe<br>Tiefstwert	Das Gegenstück ist das Maximum		kleinster Wert	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-11:b-spannweite	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	Spannweite	Der Unterschied zwischen dem größten und dem kleinsten Wert.	Maximum<br>Minimum<br>Unterschied<br>Abstand<br>größte	Maximum minus Minimum			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-11:b-mittelwert	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	Mittelwert	Die Summe aller Werte geteilt durch ihre Anzahl.	Summe<br>Anzahl<br>teilen<br>addieren<br>Werte	Muss in der Reihe nicht vorkommen		arithmetisches Mittel<br>Durchschnitt	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-11:b-kreisdiagramm	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	Kreisdiagramm	Diagramm, in dem ein Kreis in Teile zerlegt ist, die Anteile zeigen.	Kreis<br>Teile<br>Anteile<br>Torte<br>Sektor	Der ganze Kreis sind 100 %			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-11:b-streifendiagramm	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	Streifendiagramm	Diagramm, in dem ein langer Streifen in Abschnitte zerlegt ist, die Anteile zeigen.	Streifen<br>Abschnitte<br>Anteile<br>lang<br>Prozent	Der ganze Streifen sind 100 %			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-11:b-sektor	Brett & Blatt::Mathe::Häufigkeiten, Mittelwert, Kreis- und Streifendiagramm	Sektor	Ein Teil des Kreisdiagramms, begrenzt von zwei Radien und einem Kreisbogen.	Kreis<br>Teil<br>Tortenstück<br>Winkel<br>Radius	Sein Winkel zeigt den Anteil		Kreisausschnitt	fach::mathe klasse::6 niveau::m

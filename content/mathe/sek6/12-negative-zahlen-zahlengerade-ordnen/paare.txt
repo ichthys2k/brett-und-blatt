@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek6-12-paare","name":"Mathe Klasse 6 – Negative Zahlen: Zahlengerade, Ordnen, Koordinatensystem (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1284) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-12:p-gegen-7	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Gegenzahl von 7	−7	fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:p-gegen-m12	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Gegenzahl von −12	12	fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:p-gegen-0	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Gegenzahl von 0	0	fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:p-kleiner	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Die kleinere Zahl von −5 und −2	−5	fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:p-unter-null	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	5 Grad unter dem Gefrierpunkt	−5 °C	fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:p-schulden	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	30 € Schulden	−30 €	fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:p-meer	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Höhe des Meeresspiegels	0 m	fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:p-vorgaenger	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Vorgänger von −3	−4	fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:p-nachfolger	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Nachfolger von −6	−5	fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:p-mitte	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Mitte zwischen −6 und 2	−2	fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:p-ursprung	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Punkt (0|0)	Ursprung	fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:p-q-oben-links	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Quadrant oben links	2. Quadrant	fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:p-q-unten-links	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Quadrant unten links	3. Quadrant	fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:p-q-unten-rechts	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Quadrant unten rechts	4. Quadrant	fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:p-achse-x	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Der Punkt (−3|0) liegt auf der …	x-Achse	fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:p-achse-y	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Der Punkt (0|4) liegt auf der …	y-Achse	fach::mathe klasse::6 klasse::7 niveau::g niveau::m

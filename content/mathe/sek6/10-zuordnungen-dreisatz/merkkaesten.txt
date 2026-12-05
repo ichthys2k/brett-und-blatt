@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek6-10-merkkaesten","name":"Mathe Klasse 6 – Zuordnungen und Dreisatz (proportional; antiproportional nur E) (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1282) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-10:mk-proportional	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Bei einer proportionalen Zuordnung gehört zum {{c1::Doppelten}}, Dreifachen … der einen Größe das {{c2::Doppelte}}, Dreifache … der anderen. Der {{c3::Quotient}} y : x ist immer gleich.	Proportionale Zuordnung	1 kg ↦ 2 €, 2 kg ↦ 4 €, 3 kg ↦ 6 €; immer 2 € je kg			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:mk-dreisatz	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Beim Dreisatz schließt man zuerst durch {{c1::Teilen}} auf die {{c2::Einheit}} und danach durch {{c3::Malnehmen}} auf die gesuchte Menge.	Dreisatz	4 Hefte kosten 3 €; 1 Heft: 3 € : 4 = 0,75 €; 6 Hefte: 0,75 € · 6 = 4,50 €			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:mk-faktor	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Der {{c1::Proportionalitätsfaktor}} ist der Quotient {{c2::y : x}}. Mit ihm rechnet man von jedem x-Wert auf den y-Wert: y = {{c3::Faktor · x}}.	Proportionalitätsfaktor	4 ↦ 28: Faktor 28 : 4 = 7; zu 5 gehört 5 · 7 = 35			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:mk-graph	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Der Graph einer proportionalen Zuordnung ist eine {{c1::Gerade}} durch den {{c2::Nullpunkt}}. Zu x = 0 gehört immer y = {{c3::0}}.	Graph einer proportionalen Zuordnung	A(2|6) liegt auf der Geraden; dann liegt auch B(4|12) darauf			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-10:mk-additiv	Brett & Blatt::Mathe::Zuordnungen und Dreisatz	Nicht jede Zuordnung ist proportional. Wer nur {{c1::dazuzählt}} statt mit demselben {{c2::Faktor}} zu rechnen, bekommt ein falsches Ergebnis. Prüfe, ob der {{c3::Quotient}} gleich bleibt.	Vorsicht: Addieren reicht nicht	3 kg kosten 6 €. Für 5 kg gilt nicht 6 € + 2 € = 8 €, sondern 6 € : 3 · 5 = 10 €			fach::mathe klasse::6 niveau::g niveau::m
