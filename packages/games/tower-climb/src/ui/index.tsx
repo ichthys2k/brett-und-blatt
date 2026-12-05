@@ -76,9 +76,10 @@ function FloodScene({ view, events, big, record }: { view: TowerState; events: G
   const floors = towerFloors(flood);
   const height = towerHeight(flood) / FLOOR;
   const water = flood.water / FLOOR;
-  // Sichtfenster: etwa zehn Stockwerke, die Spitze im oberen Drittel.
+  // Sichtfenster: etwa zehn Stockwerke. Die Turmkante bleibt unter 55 %, damit das Dach mit Fahne
+  // (bis etwa 40 % der Szenenhöhe) ganz zu sehen ist; das Wasser rutscht notfalls nach unten aus dem Bild.
   const span = big ? 12 : 9;
-  const bottom = Math.max(-2, Math.min(height, water) - span * 0.45);
+  const bottom = Math.max(-2, Math.min(height, water) - span * 0.45, height - span * 0.55);
   const y = (h: number) => `${((h - bottom) / span) * 100}%`;
   const partial = flood.stones % flood.perFloor;
   const flights = useFlights(events);

@@ -1,0 +1,20 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym6-12-begriffe","name":"Mathe Klasse 6 – Proportionale und antiproportionale Zuordnungen, Dreisatz (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1323) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-12:b-zuordnung	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	Zuordnung	Eine Vorschrift, die jedem Wert einer Größe genau einen Wert einer anderen Größe zuweist.	Wert<br>Größe<br>Vorschrift<br>Tabelle	Menge in kg → Preis in €			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:b-proportional	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	proportional	Eine Zuordnung, bei der zum Doppelten, Dreifachen … des einen Werts das Doppelte, Dreifache … des anderen gehört.	verdoppeln<br>Quotient<br>gleich<br>Verhältnis	je Kilogramm gleich viel Geld		verhältnisgleich	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:b-antiproportional	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	antiproportional	Eine Zuordnung, bei der zum Doppelten des einen Werts die Hälfte des anderen gehört.	halbieren<br>Produkt<br>gleich<br>umgekehrt	mehr Arbeiter, weniger Tage		umgekehrt proportional	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:b-quotientengleichheit	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	Quotientengleichheit	Alle Paare der Zuordnung haben denselben Quotienten y : x.	Quotient<br>teilen<br>proportional<br>gleich	y : x ist immer 2,5			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:b-produktgleichheit	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	Produktgleichheit	Alle Paare der Zuordnung haben dasselbe Produkt x · y.	Produkt<br>malnehmen<br>antiproportional<br>gleich	x · y ist immer 24			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:b-proportionalitaetsfaktor	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	Proportionalitätsfaktor	Der feste Quotient k = y : x einer proportionalen Zuordnung.	Quotient<br>Faktor<br>y<br>x	bei y = 2,5 · x ist k = 2,5		Faktor k	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:b-dreisatz	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	Dreisatz	Ein Rechenweg in drei Schritten: Gegebene Angabe, Rückschluss auf die Einheit (1), Schluss auf die gesuchte Menge.	drei<br>Einheit<br>Schritt<br>schließen	3 kg → 1 kg → 5 kg			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:b-ursprungshalbgerade	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	Ursprungshalbgerade	Halbgerade, die im Punkt (0|0) beginnt; so sieht der Graph einer proportionalen Zuordnung aus.	Ursprung<br>Gerade<br>Graph<br>Anfang	Punkte (1|2), (2|4), (3|6)			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:b-hyperbelast	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	Hyperbelast	Der Kurvenast, der den Graphen einer antiproportionalen Zuordnung bildet; er berührt keine der beiden Achsen.	Kurve<br>Graph<br>Achse<br>antiproportional	Graph von y = 12 : x für x größer als 0		Hyperbel	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:b-zahlenfolge	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	Zahlenfolge	Zahlen, die der Reihe nach nach einer Regel aufgeschrieben werden.	Reihe<br>Muster<br>Regel<br>Glieder	3, 7, 15, 31, …		Folge	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:b-folgenglied	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	Glied einer Folge	Eine einzelne Zahl an einer bestimmten Stelle der Zahlenfolge.	Zahl<br>Stelle<br>Folge<br>Platz	in 2, 4, 6, 8 ist 6 das dritte Glied		Folgenglied	fach::mathe klasse::6 niveau::e

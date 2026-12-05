@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym6-10-merkkaesten","name":"Mathe Klasse 6 – Flächeninhalt von Parallelogramm, Dreieck und Trapez (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1321) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-10:mk-hoehe	Brett & Blatt::Mathe::Flächeninhalt von Parallelogramm, Dreieck und Trapez	Die {{c1::Höhe}} ist der {{c2::senkrechte}} Abstand zwischen einer Grundseite und der gegenüberliegenden parallelen Seite (beim Dreieck: bis zur Gegenecke). Sie steht im {{c3::rechten Winkel}} zur Grundseite und ist nie die schräge Seite.	Höhe und Grundseite	Beim Dreieck mit stumpfem Winkel liegen zwei der drei Höhen außerhalb; ihr Fußpunkt liegt auf der Verlängerung der Grundseite.			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-10:mk-parallelogramm	Brett & Blatt::Mathe::Flächeninhalt von Parallelogramm, Dreieck und Trapez	Für den Flächeninhalt eines Parallelogramms gilt A = {{c1::g · h}}. Man kann ein Dreieckstück abschneiden und auf der anderen Seite ansetzen, dann entsteht ein {{c2::Rechteck}} mit gleicher Grundseite und Höhe.	Parallelogramm	g = 8 cm, h = 5 cm: A = 8 · 5 = 40 cm²	"<img src=""figur-parallelogramm-8-5.svg"">"		fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-10:mk-dreieck	Brett & Blatt::Mathe::Flächeninhalt von Parallelogramm, Dreieck und Trapez	Ein Dreieck ist {{c1::halb}} so groß wie ein Parallelogramm mit gleicher Grundseite und Höhe: A = {{c2::½ · g · h}}. Zwei gleiche Dreiecke legen sich zu einem {{c3::Parallelogramm}} zusammen.	Dreieck	g = 10 cm, h = 7 cm: A = ½ · 10 · 7 = 35 cm²			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-10:mk-trapez	Brett & Blatt::Mathe::Flächeninhalt von Parallelogramm, Dreieck und Trapez	Für ein Trapez mit den parallelen Seiten a und c und der Höhe h gilt A = {{c1::½ · (a + c) · h}}. Man legt ein zweites, gleiches Trapez {{c2::umgedreht}} an; beide zusammen bilden ein {{c3::Parallelogramm}} mit der Grundseite a + c.	Trapez	a = 9 cm, c = 5 cm, h = 4 cm: A = ½ · 14 · 4 = 28 cm²	"<img src=""figur-trapez-9-5-4.svg"">"		fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-10:mk-einheiten	Brett & Blatt::Mathe::Flächeninhalt von Parallelogramm, Dreieck und Trapez	Vor dem Rechnen müssen alle Längen in {{c1::derselben Einheit}} stehen. Bei Flächeneinheiten ist der Umrechnungsfaktor {{c2::100}}, zum Beispiel 1 m² = 100 dm² = 10 000 cm².	Einheiten angleichen	g = 2 m, h = 50 cm: 200 cm · 50 cm = 10 000 cm²			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-10:mk-zusammengesetzt	Brett & Blatt::Mathe::Flächeninhalt von Parallelogramm, Dreieck und Trapez	Eine zusammengesetzte Figur {{c1::zerlegst}} du in Rechtecke, Dreiecke oder Parallelogramme und {{c2::addierst}} ihre Flächeninhalte. Alternativ {{c3::ergänzt}} du sie zu einer einfachen Figur und ziehst den Rest ab.	Zusammengesetzte Figuren	Haus: Rechteck 6 m · 4 m = 24 m², Dreieck ½ · 6 · 3 = 9 m², zusammen 33 m²			fach::mathe klasse::6 niveau::e

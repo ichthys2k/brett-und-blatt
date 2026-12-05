@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"gym6-12-schaetzen","name":"Mathe Klasse 6 – Proportionale und antiproportionale Zuordnungen, Dreisatz (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1323) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-12:s-wanne	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	Ein Wasserhahn liefert 8 Liter je Minute. Wie viele Minuten dauert es etwa, eine Badewanne mit 160 Litern zu füllen?	20	min	5	60	160 : 8 = 20 Minuten. Die Zeit ist proportional zur Wassermenge.		fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:s-broetchen	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	Ein Brötchen kostet 0,45 €. Wie viel Euro kosten 12 Brötchen ungefähr?	5.4	€	2	15	Ungefähr 12 · 0,50 € = 6 €; genau sind es 12 · 0,45 € = 5,40 €.		fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:s-radfahrer	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	Eine Radfahrerin schafft 15 km in einer Stunde. Wie viele Kilometer legt sie in 2 Stunden und 20 Minuten ungefähr zurück?	35	km	10	60	2 h 20 min sind etwa 2⅓ Stunden; 15 · 2⅓ = 35 km.		fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:s-maler	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	Vier Maler streichen ein Haus in 6 Tagen. Wie viele Tage brauchen 3 Maler bei gleichem Tempo?	8	Tage	3	20	4 · 6 = 24 Maler-Tage; 24 : 3 = 8 Tage.		fach::mathe klasse::6 niveau::e

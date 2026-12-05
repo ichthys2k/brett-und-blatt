@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"gym6-11-schaetzen","name":"Mathe Klasse 6 – Kreis: Umfang, Flächeninhalt und die Zahl π (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1322) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-11:s-pi-schaetzen	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Etwa wie viele Durchmesser lang ist der Umfang eines Kreises (die Zahl π)?	3.14	Durchmesser	2	5	Der Umfang passt etwas mehr als dreimal um den Durchmesser: π ≈ 3,14.		fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:s-pizza	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Eine Pizza hat 30 cm Durchmesser. Wie lang ist ihr Rand ungefähr?	94.2	cm	50	150	u = 3,14 · 30 = 94,2 cm; grob 3 · 30 = 90 cm.		fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:s-tisch	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Ein runder Tisch hat 1,2 m Durchmesser. Wie groß ist die Tischplatte ungefähr?	1.13	m²	0.5	3	r = 0,6 m: 3,14 · 0,6 · 0,6 ≈ 1,13 m².		fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:s-reifen	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Ein Fahrradreifen hat 70 cm Durchmesser. Wie viele Zentimeter rollt das Rad bei einer Umdrehung?	219.8	cm	100	400	u = 3,14 · 70 = 219,8 cm; grob 3 · 70 = 210 cm.		fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:s-teller	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Ein Teller hat 24 cm Durchmesser. Wie groß ist seine Fläche ungefähr?	452.16	cm²	200	800	r = 12 cm: 3,14 · 144 = 452,16 cm²; grob 3 · 150 = 450 cm².		fach::mathe klasse::6 niveau::e

@@ -54,6 +54,7 @@ WebSocket auf `wss://…/rooms/<Code>?client=mein-client`. Die erste Nachricht i
 - `token` ist die **geheime Kennung dieses Geräts** (16 bis 100 Zeichen, zufällig erzeugen und sicher aufbewahren). Wer mit demselben Token wiederkommt, bekommt seinen Platz zurück (Wiedereinstieg). Das Token nie anzeigen oder weitergeben.
 - Antwort: `{ "type": "welcome", "protocol": 2, "you": "m1", "serverNow": … }`, danach sofort eine `room`-Nachricht. Das erste Mitglied leitet den Raum (`hostId`).
 - Ein Tisch-Bildschirm ohne Platz meldet sich stattdessen mit `{ "type": "display", "protocol": 2 }` an und bekommt nur die Zuschauersicht.
+  Mit `token` eines Mitglieds (`{ "type": "display", "protocol": 2, "token": "…" }`, Beamer-Fenster der Raumleitung, #1399) meldet `welcome` zusätzlich `leader`; solange dieses Mitglied die Raumleitung ist, darf der Bildschirm in der Lobby `placeMember`, `unseat`, `setTeam`, `shuffleTeams`, `setSeat`, `setSeatCount`, `fillSeats`, `countdown` und `start` senden. Er bleibt Nicht-Mitglied und sieht in der Partie nur die Zuschauersicht. `countdown` setzt `RoomMessage.startsAt` (Serverzeit des geplanten Starts).
 
 ### 3. Lobby
 

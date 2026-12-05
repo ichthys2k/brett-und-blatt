@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym6-14-merkkaesten","name":"Mathe Klasse 6 – Kenngrößen von Daten: Mittelwert, Median, Spannweite (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1325) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-14:mk-spannweite	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	Das {{c1::Maximum}} ist der größte, das {{c2::Minimum}} der kleinste Wert einer Datenreihe. Die {{c3::Spannweite}} ist der Unterschied zwischen beiden: Maximum minus Minimum.	Maximum, Minimum und Spannweite	Werte 4, 9, 6, 15: Spannweite = 15 − 4 = 11			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-14:mk-mittelwert	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	Den {{c1::Mittelwert}} (arithmetisches Mittel) erhältst du, wenn du {{c2::alle Werte addierst}} und die Summe durch die {{c3::Anzahl der Werte}} teilst.	Mittelwert	Werte 4, 9, 6, 5: (4 + 9 + 6 + 5) : 4 = 24 : 4 = 6			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-14:mk-median-ungerade	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	Für den {{c1::Median}} ordnest du die Werte {{c2::der Größe nach}}. Bei einer ungeraden Anzahl ist der {{c3::mittlere Wert}} der Median.	Median bei ungerader Anzahl	Werte 7, 2, 9, 4, 5 → geordnet 2, 4, 5, 7, 9 → Median 5			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-14:mk-median-gerade	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	Bei einer geraden Anzahl von Werten gibt es zwei mittlere Werte. Der Median ist dann ihr {{c1::Mittelwert}}.	Median bei gerader Anzahl	Werte 3, 4, 9, 12: mittlere Werte 4 und 9 → Median (4 + 9) : 2 = 6,5			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-14:mk-ausreisser	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	Ein {{c1::Ausreißer}} ist ein Wert, der weit von den übrigen entfernt liegt. Er verändert den {{c2::Mittelwert}} stark, den {{c3::Median}} aber kaum.	Ausreißer	Taschengeld 10, 10, 12, 15, 100 €: Mittelwert 29,40 €, Median 12 €			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-14:mk-untersuchung	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	Bei einer statistischen Untersuchung befragt man eine {{c1::Stichprobe}}. Sie soll möglichst {{c2::zufällig}} ausgewählt sein und für alle stehen. Die Fragen eines {{c3::Fragebogens}} müssen klar und neutral sein.	Eine Untersuchung planen	Wie kommen Kinder zur Schule? Zufällig aus allen Klassen 40 Kinder befragen.			fach::mathe klasse::6 niveau::e

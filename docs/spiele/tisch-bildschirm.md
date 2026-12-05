@@ -32,6 +32,12 @@ Statt Rollenabfragen im Code sollen alle Ansichten aus **Fähigkeiten** gespeist
 
 Die Spielszene läuft auf einer **Bühne** (`Stage` in `Display.tsx`, Faktor `stageScale` in `lib/stage.ts`): Das Spiel rechnet mit einer Fläche von etwa 1280 × 720 und wird als Ganzes hochskaliert (`transform: scale`, höchstens 2,5; auf Full-HD 1,5, nie kleiner als 1). Karten, Steine und Schrift werden so größer, ohne dass jedes Spiel eine eigene Fernsehansicht braucht. Der `GameTable` nimmt dort `h-full` statt `h-dvh` (`OnlineTableProps.display`). Festgesetzte Elemente (Siegerehrung, Sprechblasen) bleiben in der Bühne. Grenze: Medienabfragen der Spiele (`max-height: 720px` u. ä.) sehen weiter die echte Bildschirmgröße; geprüft mit zwölf Spielen auf 1920 × 1080, ohne Überlauf (Mau-Mau, Schach, Nicht ärgern!, Eins!, Poker, Skat, Domino, Sternhalma, Go, Narrenhof, Doppelkopf).
 
+## Schritt 2d (umgesetzt, #1399): Party-Lobby und Beamer-Fenster der Raumleitung
+
+- Die Lobby-Szene ist eine festliche Bühne: Sitzschilder mit gemalten Avataren, Teams als Spalten, Wartebereich mit herumlaufenden Avataren, Einflug mit Konfetti und Tierlaut, Countdown (`screens/display/PartyLobby.tsx`).
+- `display` darf den Geräte-Token mitschicken (`#/tisch/<Code>?leitung=1`, Knopf in der Lobby). Gehört er der Raumleitung, darf der Bildschirm Lobby-Arbeit tun (`DISPLAY_LEADER_MESSAGES`), bleibt aber Nicht-Mitglied mit Zuschauersicht. Damit gibt es eine vierte Mischform: **Beamer mit Leitung** – sieht wie der Beamer, darf in der Lobby wie die Leitung.
+- `placeMember` und `countdown`/`startsAt` im Protokoll; Einzelheiten in der Chronik.
+
 ## Schritt 3 (umgesetzt für Mau-Mau, Eins!, Skat, Doppelkopf, Schafkopf, Binokel, Elf zuerst!, Präsident, Mäxle und Würfelblock): Hand-Ansicht fürs Handy
 
 - `BoardProps.handOnly` und `GameUi.handView` (`packages/ui/src/types.ts`): Ein Spiel mit `handView: true` zeigt in der Hand-Ansicht nur die eigene Hand mit den Aktionsknöpfen und eine kleine Zusammenfassung des Tisches (Ablage, aktuelle Farbe, Kartenzahlen der anderen, Talon; im Skat der Stich klein und die Reiz- und Ansagefelder).

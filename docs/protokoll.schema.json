@@ -169,6 +169,9 @@
             },
             "protocol": {
               "type": "number"
+            },
+            "token": {
+              "type": "string"
             }
           },
           "required": [
@@ -386,6 +389,42 @@
           },
           "required": [
             "type"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "placeMember"
+            },
+            "memberId": {
+              "type": "string"
+            },
+            "index": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "memberId",
+            "index"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "countdown"
+            },
+            "on": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "on"
           ]
         },
         {
@@ -1906,6 +1945,10 @@
           "type": "number",
           "description": "Wie viele Tisch-Bildschirme verbunden sind; fehlt, wenn keiner da ist."
         },
+        "startsAt": {
+          "type": "number",
+          "description": "Countdown der Party-Lobby (#1399): Serverzeit, zu der die Raumleitung starten will; fehlt ohne Countdown."
+        },
         "correspondence": {
           "type": "boolean",
           "const": true,
@@ -2102,6 +2145,9 @@
             },
             "serverNow": {
               "type": "number"
+            },
+            "leader": {
+              "type": "string"
             }
           },
           "required": [

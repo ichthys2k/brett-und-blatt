@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym6-12-paare","name":"Mathe Klasse 6 – Proportionale und antiproportionale Zuordnungen, Dreisatz (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1323) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-12:p-3kg-7-20	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	3 kg kosten 7,20 € – Preis für 1 kg?	2,40 €	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:p-y-3x	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	y = 3 · x	zu x = 5 gehört y = 15	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:p-y-12-x	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	y = 12 : x	zu x = 3 gehört y = 4	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:p-ursprung	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	Ursprungshalbgerade	Graph einer proportionalen Zuordnung	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:p-hyperbel	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	Hyperbelast	Graph einer antiproportionalen Zuordnung	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:p-quotient	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	Quotientengleichheit	y : x ist immer gleich	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:p-produkt	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	Produktgleichheit	x · y ist immer gleich	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:p-doppelt-menge	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	doppelte Menge, doppelter Preis	proportional	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:p-doppelt-arbeiter	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	doppelt so viele Arbeiter, halbe Zeit	antiproportional	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:p-tempo-zeit	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	Geschwindigkeit → Fahrzeit (feste Strecke)	60 km/h: 2 h, 120 km/h: 1 h	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:p-broetchen	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	Anzahl der Brötchen → Preis	1 Brötchen 0,40 €, 5 Brötchen 2,00 €	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:p-alter	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	Alter → Körpergröße	weder noch	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:p-quadrat	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	Seitenlänge eines Quadrats → Flächeninhalt	doppelte Seite, vierfache Fläche	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:p-folge	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	3, 7, 15, 31, …	63	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:p-faktor	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	y = k · x mit x = 4 und y = 10: k =	2,5	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-12:p-produkt-24	Brett & Blatt::Mathe::Proportionale und antiproportionale Zuordnungen, Dreisatz	x = 3, y = 8: Produkt x · y	24	fach::mathe klasse::6 niveau::e

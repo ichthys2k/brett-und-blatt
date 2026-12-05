@@ -1922,7 +1922,8 @@ export class GameRoom extends DurableObject<Env> {
     // Nach der Anmeldung merkt sich die Verbindung ihr Mitglied – für das Aufwachen.
     if (message.type === 'welcome') {
       const { client, xr, voice } = ws.deserializeAttachment() as Attachment;
-      ws.serializeAttachment({ id, memberId: message.you, ...(client ? { client } : {}), ...(xr ? { xr } : {}), ...(voice ? { voice } : {}) } satisfies Attachment);
+      // Beamer-Fenster der Raumleitung (#1399) merkt sich, für wen es handelt: „@display:<Mitglied>“.
+      ws.serializeAttachment({ id, memberId: message.leader ? `${message.you}:${message.leader}` : message.you, ...(client ? { client } : {}), ...(xr ? { xr } : {}), ...(voice ? { voice } : {}) } satisfies Attachment);
       if (pushConfigured(this.env)) void this.sendPushState(id, message.you);
     }
     try {
