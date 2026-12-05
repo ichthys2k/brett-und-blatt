@@ -235,6 +235,84 @@
   right: 6%;
 }
 
+/*
+ * Gemalte Ebenen (#786): nur im Aussehen „Taverne“ und nur, wenn das Bild da ist (Klasse an .dt-wrap,
+ * Adresse als Variable). Das graue Relief wird mit der Feldfarbe multipliziert, damit die acht Farben
+ * spielentscheidend lesbar bleiben; die Türme behalten ihre farbige Kappe als klaren Ring.
+ */
+.dt-art {
+  display: none;
+}
+
+[data-look='tavern'] .dt-art {
+  display: block;
+}
+
+[data-look='tavern'] .dt-art-relief .dt-board .bub-cell.dt-cell {
+  background: var(--dt-relief) center / cover, var(--dt-color);
+  background-blend-mode: multiply;
+}
+
+[data-look='tavern'] .dt-art-black .dt-black .dt-body,
+[data-look='tavern'] .dt-art-gold .dt-gold .dt-body {
+  clip-path: none;
+  background: var(--dt-tower) center / contain no-repeat;
+}
+
+.dt-art-black .dt-black {
+  --dt-tower: var(--dt-tower-black);
+}
+
+.dt-art-gold .dt-gold {
+  --dt-tower: var(--dt-tower-gold);
+}
+
+/* Auf dem gemalten Turm sitzt die Kappe etwas höher (Draufsicht von schräg oben) und kleiner. */
+[data-look='tavern'] .dt-art-black .dt-black .dt-cap,
+[data-look='tavern'] .dt-art-gold .dt-gold .dt-cap {
+  width: 46%;
+  height: 46%;
+  translate: 0 var(--dt-cap-shift, -12%);
+}
+
+.dt-corner {
+  position: absolute;
+  width: 34%;
+  height: 34%;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Das Motiv zeigt die Ecke oben links; die übrigen drei sind gespiegelt. */
+.dt-corner-tl {
+  top: 0;
+  left: 0;
+}
+
+.dt-corner-tr {
+  top: 0;
+  right: 0;
+  scale: -1 1;
+}
+
+.dt-corner-bl {
+  bottom: 0;
+  left: 0;
+  scale: 1 -1;
+}
+
+.dt-corner-br {
+  right: 0;
+  bottom: 0;
+  scale: -1 -1;
+}
+
+.dt-cell > .dt-tower,
+.dt-cell > .dt-target {
+  z-index: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dt-tower.dt-required,
   .dt-tower.dt-gliding.bub-piece-slide {

@@ -14,7 +14,24 @@ import {
   type RallyAnswer,
 } from '../rules';
 import { RallyAudio } from './audio';
+import { partImage, riverArt } from './bilder';
 import './styles.css';
+
+/** Gemalte Ebenen am Fluss (#786): fest beim Laden, weil die Bilder mitgebaut werden. */
+const RIVER_ART = riverArt();
+const BUOY = partImage('ziel-boje');
+const PIER = partImage('start-bruecke');
+
+/** Startsteg und Zielbojen; nur im Aussehen „Taverne“ sichtbar (CSS `dr-art`). */
+function RiverDecor() {
+  return (
+    <>
+      {PIER && <img className="dr-art dr-art-pier" src={PIER} alt="" draggable={false} />}
+      {BUOY && <img className="dr-art dr-art-buoy dr-art-buoy-top" src={BUOY} alt="" draggable={false} />}
+      {BUOY && <img className="dr-art dr-art-buoy dr-art-buoy-bottom" src={BUOY} alt="" draggable={false} />}
+    </>
+  );
+}
 
 const LEADER_TRACKS_BY_COLOR: Record<string, string> = {
   '#facc15': 'gelbe_ente.mp3',
@@ -800,8 +817,9 @@ function Board({
               })}
             </div>
             <div
-              className="dr-river"
+              className={`dr-river ${RIVER_ART.className}`}
               style={{
+                ...RIVER_ART.style,
                 borderColor: leaderSeat !== null ? duckColorOf(leaderSeat) : '#1d4ed8',
               }}
             >
@@ -814,6 +832,7 @@ function Board({
                 ◀ START
               </div>
               <div className="dr-finish-line" />
+              <RiverDecor />
               <div className="pointer-events-none absolute right-2 bottom-3 z-3 text-[11px] font-extrabold text-white/85">
                 ZIEL 🏁
               </div>
@@ -903,8 +922,9 @@ function Board({
             )}
           </div>
           <div
-            className="dr-river"
+            className={`dr-river ${RIVER_ART.className}`}
             style={{
+              ...RIVER_ART.style,
               borderColor: leaderSeat !== null ? duckColorOf(leaderSeat) : '#1d4ed8',
             }}
           >
@@ -917,6 +937,7 @@ function Board({
               ◀ START
             </div>
             <div className="dr-finish-line" />
+            <RiverDecor />
             <div className="pointer-events-none absolute right-2 bottom-3 z-3 text-[11px] font-extrabold text-white/85">
               ZIEL 🏁
             </div>

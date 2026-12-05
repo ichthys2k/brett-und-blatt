@@ -1,5 +1,5 @@
 {
-  "beschreibung": "Drachentürme (#786, Vorhaben #306): gemalte Ebenen für das 8×8-Spielfeld und die Türme (Konzept-Manifest, noch nicht erzeugt). Die 8 Feld- und Kappenfarben bleiben über CSS-Einfärbung klar unterscheidbar.",
+  "beschreibung": "Drachentürme (#786, Vorhaben #306): gemalte Ebenen für das 8×8-Spielfeld und die Türme. Freigegeben von Cornelius am 3.12.2026 (einfärbbares graues Relief statt fester Farben); Einbau-Code steht (packages/games/dragon-towers/src/ui/bilder.ts), fehlt ein Bild, bleibt das gezeichnete Brett. Die 8 Feld- und Kappenfarben bleiben über CSS-Einfärbung klar unterscheidbar.",
   "stil": "Painterly storybook oil illustration of a single medieval board-game piece or stone ornament, fairy-tale kingdom mood: warm golden light from the upper left, rich carved textures, visible brushwork, simple bold silhouette readable at small board-cell size, centred and fully inside the image with margin, on a plain flat pure green background (#00B140) so that it can be cut out, no cast shadow. No text, no letters, no numbers.",
   "ohne": "text, letters, numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, background scene, cast shadow, green on the object itself, background gradient",
   "format": "1:1",
@@ -16,7 +16,7 @@
   "motive": [
     {
       "id": "kachel-relief",
-      "titel": "Feld-Textur (neutrales Steinrelief zum Einfärben)",
+      "titel": "Feld-Textur (neutrales Steinrelief zum Einfärben, ein Bild je Feld)",
       "freistellen": false,
       "groesse": [
         256,
@@ -30,12 +30,12 @@
     {
       "id": "turm-schwarz",
       "titel": "Schwarzer Drachenturm",
-      "prompt": "A single octagonal medieval castle tower game piece carved from dark charcoal obsidian stone with subtle silver trim and tiny crenellations around a flat top, viewed from slightly above."
+      "prompt": "A single octagonal medieval castle tower game piece carved from dark charcoal obsidian stone with subtle silver trim and tiny crenellations around a wide flat round top platform, viewed from slightly above so the empty top platform fills the upper middle of the piece (a coloured cap is laid on it later), the whole tower fits inside the square with margin."
     },
     {
       "id": "turm-gold",
       "titel": "Goldener Drachenturm",
-      "prompt": "A single octagonal medieval castle tower game piece crafted from warm burnished gold and brass with subtle ivory trim and tiny crenellations around a flat top, viewed from slightly above."
+      "prompt": "A single octagonal medieval castle tower game piece crafted from warm burnished gold and brass with subtle ivory trim and tiny crenellations around a wide flat round top platform, viewed from slightly above so the empty top platform fills the upper middle of the piece (a coloured cap is laid on it later), the whole tower fits inside the square with margin."
     },
     {
       "id": "ecke-drache",
@@ -44,7 +44,7 @@
         160,
         160
       ],
-      "prompt": "A small ornate medieval wrought-iron and brass corner bracket shaped like a curled golden dragon wing for the corner of a wooden board frame, viewed straight from above."
+      "prompt": "A small ornate medieval wrought-iron and brass corner bracket shaped like a curled golden dragon wing, viewed straight from above, filling the top-left corner of the square: one arm runs along the top edge, the other down the left edge, the inner bottom-right area stays empty."
     }
   ]
 }
