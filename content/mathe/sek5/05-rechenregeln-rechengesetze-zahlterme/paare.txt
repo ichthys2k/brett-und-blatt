@@ -11,10 +11,11 @@ bub:mathe:sek5-05:p-text-1	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenz
 bub:mathe:sek5-05:p-text-2	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Multipliziere die Summe aus 7 und 5 mit 3	(7 + 5) · 3	fach::mathe klasse::5 niveau::g niveau::m
 bub:mathe:sek5-05:p-text-3	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Teile die Differenz aus 20 und 8 durch 4	(20 − 8) : 4	fach::mathe klasse::5 niveau::g niveau::m
 bub:mathe:sek5-05:p-text-4	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Subtrahiere den Quotienten aus 18 und 3 von 10	10 − 18 : 3	fach::mathe klasse::5 niveau::g niveau::m
-bub:mathe:sek5-05:p-termname-1	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Summe aus Zahl und Quotient	5 + 12 : 4	fach::mathe klasse::5 niveau::m
-bub:mathe:sek5-05:p-termname-2	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Produkt aus Zahl und Differenz	7 · (9 − 4)	fach::mathe klasse::5 niveau::m
-bub:mathe:sek5-05:p-termname-3	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Differenz aus Zahl und Produkt	20 − 3 · 4	fach::mathe klasse::5 niveau::m
-bub:mathe:sek5-05:p-termname-4	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Quotient aus Summe und Zahl	(18 + 6) : 3	fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-05:p-termname-1	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Summe	8 + 5	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-05:p-termname-2	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Differenz	20 − 7	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-05:p-termname-3	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Produkt	6 · 4	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-05:p-termname-4	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Quotient	18 : 3	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-05:p-termname-5	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Potenz	\(2^4\)	fach::mathe klasse::5 niveau::m
 bub:mathe:sek5-05:p-gesetz-1	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Kommutativgesetz	18 · 5 = 5 · 18	fach::mathe klasse::5 niveau::m
 bub:mathe:sek5-05:p-gesetz-2	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Assoziativgesetz	(25 · 7) · 4 = 25 · (7 · 4)	fach::mathe klasse::5 niveau::m
 bub:mathe:sek5-05:p-gesetz-3	Brett & Blatt::Mathe::Terme, Rechengesetze und Potenzen	Distributivgesetz	6 · (10 + 3) = 6 · 10 + 6 · 3	fach::mathe klasse::5 niveau::m
