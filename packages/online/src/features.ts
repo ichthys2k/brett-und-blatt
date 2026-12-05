@@ -104,3 +104,34 @@ export function classFeatureBlocked(body: Record<string, unknown>, state: { scho
       return null;
   }
 }
+
+/*
+ * Testliste (#1359, Familien-Klasse): `FREIGABEN_TEST` nennt Klassen- und Schulcodes (Emojis, durch Komma getrennt), für die alle
+ * Schalter an sind, auch wenn `FREIGABEN` leer ist. Als Wrangler-Secret, weil ein Klassencode zugleich der Zugang zur Klasse ist
+ * und nicht ins öffentliche Repo gehört. Für eine Klasse zählt nur ihr eigener Code, für eine Schule der Code der Schule.
+ */
+
+/** Leerzeichen, Bindestriche und unsichtbare Emoji-Zeichen zählen nicht (wie bei `AI_ALLOWED_ORGS`). */
+export const normalizeFeatureCode = (code: string): string => code.normalize('NFC').toUpperCase().replace(/[\s\-︎️‍]/g, '');
+
+export function testCodesFromEnv(value: string | undefined): ReadonlySet<string> {
+  return new Set((value ?? '').split(/[,;]+/).map(normalizeFeatureCode).filter((c) => c.length > 0));
+}
+
+/** Ist der Schalter an, global oder für einen der Codes (Klasse, Schule) über die Testliste? */
+export function featureOnFor(features: Features, testCodes: ReadonlySet<string>, feature: Feature, codes: readonly (string | null | undefined)[] = []): boolean {
+  if (features.has(feature)) return true;
+  return codes.some((code) => typeof code === 'string' && code.length > 0 && testCodes.has(normalizeFeatureCode(code)));
+}
+
+/** Antwort von `POST /freigaben`: globale Schalter und die der gefragten Codes, die auf der Testliste stehen. */
+export const FEATURE_QUERY_MAX_CODES = 30;
+export function featuresAnswer(features: Features, testCodes: ReadonlySet<string>, asked: unknown): { on: Feature[]; test: string[] } {
+  const codes = Array.isArray(asked) ? asked.filter((c): c is string => typeof c === 'string' && c.length > 0 && c.length <= 64).slice(0, FEATURE_QUERY_MAX_CODES) : [];
+  return { ...featuresMessage(features), test: codes.filter((c) => testCodes.has(normalizeFeatureCode(c))) };
+}
+
+export function parseFeatureTestCodes(data: unknown): ReadonlySet<string> {
+  const test = data && typeof data === 'object' && Array.isArray((data as { test?: unknown }).test) ? (data as { test: unknown[] }).test : [];
+  return new Set(test.filter((c): c is string => typeof c === 'string').map(normalizeFeatureCode));
+}

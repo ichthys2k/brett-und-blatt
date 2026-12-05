@@ -51,7 +51,7 @@ export function ConsoleClass({ code }: { code: string }) {
   const [passesTick, setPassesTick] = useState(0);
   const passesSig = useRef('');
   // Geteilte Klassenausweise sind freigabepflichtig (#1359).
-  const sharePasses = useFeature('mitleitung');
+  const sharePasses = useFeature('mitleitung', code);
   useEffect(() => {
     if (!sharePasses || !view?.lead || !view.passes) return;
     const sig = JSON.stringify([view.passes.v, view.passes.missing, view.passes.stale, view.passes.recipients.map((r) => r.id), view.passes.blocked, loadChildPasses().filter((c) => c.classCode === code).map((c) => c.at)]);
@@ -221,7 +221,7 @@ function ClassMembers({ code, view, apply, onVisibility, onMessage }: { code: st
   const [hidden, setHidden] = useState<CardSection[]>(hiddenSections);
   const member = view.members.find((m) => m.id === selected);
   // Mitleitung in einer Schulklasse ist freigabepflichtig (#1359); entziehen geht immer.
-  const coLead = useFeature('mitleitung') || !view.school;
+  const coLead = useFeature('mitleitung', view.code) || !view.school;
   // Leitung entziehen (#743): Was die Person schon von den Ausweisen kennt, bleibt bei ihr.
   const toggleLead = async (m: { id: string; name: string; lead: boolean }) => {
     if (m.lead && !(await askConfirm({ title: `${m.name} nicht mehr als Leitung?`, text: `${m.name} kannte die Ausweise der Klasse (Rettungscodes, Anmeldedaten) und behält, was schon im eigenen Pass liegt. Wer verhindern will, dass ${m.name} sich damit anmeldet oder PINs zurücksetzt, stellt neue Karten aus (Reiter „Leitung“ → Klassenausweise). Neue Ausweise bekommt ${m.name} nicht mehr.`, action: 'Leitung entziehen' }))) return;
@@ -712,7 +712,7 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
  */
 function ClassSchool({ view, apply }: { view: ClassView; apply: (action: string, extra?: Record<string, unknown>) => Promise<unknown> }) {
   const [text, setText] = useState('');
-  const on = useFeature('schulzuordnung');
+  const on = useFeature('schulzuordnung', view.code);
   const schools = loadOrgs();
   const typed = parseOrgCode(text);
   if (view.school)

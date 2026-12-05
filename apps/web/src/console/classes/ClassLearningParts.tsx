@@ -206,7 +206,7 @@ export function ConsoleClassPacks({ code, view, apply }: { code: string; view: C
 export function ConsoleLearningMember({ code, view }: { code: string; view: ClassView }) {
   const [consent, setConsent] = useState(() => hasLearningConsent(code));
   const [note, setNote] = useState<string | null>(null);
-  const on = useFeature('auswertung');
+  const on = useFeature('auswertung', view.code);
   if (!on || !view.learning || view.lead) return null;
   return (
     <KnsSection title="Lernstand für die Leitung" hint={LEARNING_NOTICE}>
@@ -248,7 +248,7 @@ export function ConsoleLearningLead({ code, view, apply }: { code: string; view:
   const [fronts, setFronts] = useState<Map<string, string>>(new Map());
   const me = view.me;
   // Freigabepflichtig (#1359): ausgeschaltet bleibt nur der Hinweis und, falls noch an, der Weg zum Ausschalten.
-  const on = useFeature('auswertung');
+  const on = useFeature('auswertung', view.code);
   const learning = view.learning && on;
   useEffect(() => {
     if (!learning || !me) return;
@@ -354,7 +354,7 @@ export function ConsoleLearningLead({ code, view, apply }: { code: string; view:
 /** Mitglied: anonyme Meldung fälliger Karten. */
 export function ConsoleDueMember({ code, view }: { code: string; view: ClassView }) {
   const [consent, setConsent] = useState(() => hasDueConsent(code));
-  const on = useFeature('auswertung');
+  const on = useFeature('auswertung', view.code);
   if (!on || !view.dueCards || view.lead) return null;
   return (
     <KnsSection title="Fällige Karten der Klasse" hint={DUE_NOTICE}>
@@ -383,7 +383,7 @@ export function ConsoleDueLead({ code, view, apply }: { code: string; view: Clas
   const [packId, setPackId] = useState('');
   const [game, setGame] = useState<{ link: string; pairs: number; preferred: number } | 'none' | null>(null);
   const [showLink, setShowLink] = useState(false);
-  const on = useFeature('auswertung');
+  const on = useFeature('auswertung', view.code);
   const dueCards = view.dueCards && on;
   useEffect(() => {
     if (!dueCards) return void setAggregate(null);
@@ -457,7 +457,7 @@ export function ConsoleDueLead({ code, view, apply }: { code: string; view: Clas
  */
 export function ConsoleAiClass({ view, apply }: { view: ClassView; apply: ClassApply }) {
   // Freigabepflichtig (#1359): ausgeschaltet nur der Hinweis und, falls noch etwas eingestellt ist, der Weg zurück auf „Aus“.
-  const on = useFeature('ki-schueler');
+  const on = useFeature('ki-schueler', view.code);
   if (view.lead)
     return (
       <KnsSection title="✨ KI-Karten für Schüler" hint="Schüler dürfen über den Schlüssel von Brett & Blatt selbst kleine Übungspakete erzeugen (nur mit Thema, ohne Foto). Thema und Stufe gehen dabei über den Spieleserver an Anthropic. Wirkt nur, wenn Brett & Blatt die Plattform-KI eingerichtet hat.">

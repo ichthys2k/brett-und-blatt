@@ -96,7 +96,7 @@ function SchoolClasses({ view, busy, act }: { view: OrgView; busy: boolean; act:
   const [detach, setDetach] = useState<{ code: string; name: string } | null>(null);
   const [devices, setDevices] = useState(false);
   // Freigabepflichtig (#1359): ausgeschaltet bleiben nur Ablehnen und Lösen.
-  const on = useFeature('schulzuordnung');
+  const on = useFeature('schulzuordnung', view.code);
   const requests = view.classRequests ?? [];
   const classes = view.classes ?? [];
   return (

@@ -90,7 +90,7 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
   const [photo, setPhoto] = useState<{ image: AiImage; preview: string } | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
   // Fotos sind freigabepflichtig (#1359) und über die Klasse (Schüler) nie erlaubt.
-  const photosOn = useFeature('fotos');
+  const photosOn = useFeature('fotos', route?.type === 'school' ? route.code : null);
   const photoAllowed = photosOn && route?.type !== 'class';
   const fileInput = useRef<HTMLInputElement>(null);
   useEffect(() => () => void (photo && URL.revokeObjectURL(photo.preview)), [photo]);
