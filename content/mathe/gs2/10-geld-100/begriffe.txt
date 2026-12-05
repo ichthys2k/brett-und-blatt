@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs2-10-begriffe","name":"Mathe Klasse 2 – Geld bis 100 € (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1225) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-10:b-euro	Brett & Blatt::Mathe::Geld bis 100 €	Euro	Damit bezahlen wir in Deutschland. Ein Euro sind 100 Cent.	Cent<br>Geld<br>Schein<br>bezahlen	das Zeichen ist €			fach::mathe klasse::2
+bub:mathe:gs2-10:b-cent	Brett & Blatt::Mathe::Geld bis 100 €	Cent	So zählt man den Teil von einem Euro. Hundert davon sind ein ganzer Euro.	Euro<br>Münze<br>klein<br>Geld	das Zeichen ist ct			fach::mathe klasse::2
+bub:mathe:gs2-10:b-betrag	Brett & Blatt::Mathe::Geld bis 100 €	Geldbetrag	So viel Geld ist es zusammen, zum Beispiel alle Münzen und Scheine in deinem Geldbeutel.	Geld<br>Summe<br>zählen<br>Euro	zum Beispiel 37 € oder 2 € 30 ct		Betrag	fach::mathe klasse::2
+bub:mathe:gs2-10:b-muenze	Brett & Blatt::Mathe::Geld bis 100 €	Münze	Ein rundes Geldstück aus Metall.	rund<br>Geld<br>Metall<br>Schein	zum Beispiel 2 € oder 20 ct	"<img src=""figur-geld-2.svg"">"	Geldmünze	fach::mathe klasse::2
+bub:mathe:gs2-10:b-schein	Brett & Blatt::Mathe::Geld bis 100 €	Geldschein	Geld aus Papier. Der kleinste ist 5 € wert.	Papier<br>Geld<br>Münze<br>Euro	zum Beispiel 20 € oder 50 €	"<img src=""figur-geld-50.svg"">"	Schein	fach::mathe klasse::2
+bub:mathe:gs2-10:b-preis	Brett & Blatt::Mathe::Geld bis 100 €	Preis	So viel Geld kostet eine Sache.	kosten<br>Geld<br>bezahlen<br>Euro	steht im Laden auf einem Schild			fach::mathe klasse::2
+bub:mathe:gs2-10:b-rueckgeld	Brett & Blatt::Mathe::Geld bis 100 €	Rückgeld	Das Geld, das du zurückbekommst, wenn du mit mehr Geld bezahlst, als die Sache kostet.	zurück<br>bezahlen<br>Geld<br>Preis	Preis 32 €, bezahlt mit 50 €: 18 €		Wechselgeld	fach::mathe klasse::2
+bub:mathe:gs2-10:b-einkaufszettel	Brett & Blatt::Mathe::Geld bis 100 €	Einkaufszettel	Darauf schreibst du, was du kaufen willst.	Liste<br>kaufen<br>Laden<br>Zettel	oft mit dem Preis daneben			fach::mathe klasse::2
+bub:mathe:gs2-10:b-preistabelle	Brett & Blatt::Mathe::Geld bis 100 €	Preistabelle	Eine Tabelle, die zeigt, wie viel eine, zwei oder drei gleiche Sachen kosten.	Tabelle<br>Preis<br>Anzahl<br>kosten	1 Brezel: 60 ct, 2 Brezeln: 120 ct			fach::mathe klasse::2

@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs2-12-begriffe","name":"Mathe Klasse 2 – Uhrzeit, Zeitspannen und Kalender (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1227) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-12:b-minute	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	Minute	Ein kleines Stück Zeit. Fünf davon vergehen von einer Zahl zur nächsten auf dem Ziffernblatt.	Stunde<br>Uhr<br>Zeiger<br>sechzig	Beim Pausenklingeln fehlen oft nur noch ein paar davon.	"<img src=""figur-uhr-5-20.svg"">"	Minuten	fach::mathe klasse::2
+bub:mathe:gs2-12:b-stunde	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	Stunde	Ein Stück Zeit. So lange braucht der kleine Zeiger von einer Zahl zur nächsten.	Minute<br>Tag<br>sechzig<br>Uhr	Eine Schulstunde ist etwas kürzer.		Stunden	fach::mathe klasse::2
+bub:mathe:gs2-12:b-uhrzeit	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	Uhrzeit	Sie sagt genau, wann etwas ist, zum Beispiel 3:45.	Uhr<br>spät<br>Stunde<br>Minute	Du liest sie am Ziffernblatt oder an der Digitalanzeige ab.		Uhrzeiten	fach::mathe klasse::2
+bub:mathe:gs2-12:b-digitaluhr	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	Digitaluhr	Sie zeigt die Zeit nicht mit drehenden Pfeilen, sondern nur mit Zahlen an.	Zeiger<br>Ziffern<br>Uhr<br>Display	Zum Beispiel steht darauf 9:30.		Ziffernuhr	fach::mathe klasse::2
+bub:mathe:gs2-12:b-ziffernblatt	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	Ziffernblatt	Die Scheibe, auf der die Ziffern von 1 bis 12 im Kreis stehen.	Uhr<br>Zahlen<br>rund<br>Zeiger	Die Zeiger drehen sich darüber.			fach::mathe klasse::2
+bub:mathe:gs2-12:b-halbe-stunde	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	halbe Stunde	Wenn der große Zeiger von der 12 bis zur 6 gewandert ist, ist sie vorbei.	Minute<br>Hälfte<br>dreißig<br>Stunde	Bei halb fünf ist es 4:30.	"<img src=""figur-uhr-4-30.svg"">"		fach::mathe klasse::2
+bub:mathe:gs2-12:b-viertelstunde	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	Viertelstunde	Wenn der große Zeiger von der 12 bis zur 3 gewandert ist, ist sie vorbei.	Minute<br>fünfzehn<br>Stunde<br>vier	Bei Viertel nach steht der große Zeiger auf der 3.	"<img src=""figur-uhr-4-15.svg"">"		fach::mathe klasse::2
+bub:mathe:gs2-12:b-zeitspanne	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	Zeitspanne	Das Stück Zeit vom Anfang bis zum Ende einer Sache.	Dauer<br>Uhrzeit<br>vergehen<br>zwischen	Von 8 Uhr bis 10 Uhr sind es 2 Stunden.		Dauer	fach::mathe klasse::2
+bub:mathe:gs2-12:b-nachmittag	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	Nachmittag	Der Teil des Tages von 12 Uhr bis etwa 18 Uhr.	Mittag<br>Abend<br>Vormittag<br>Kaffee	Auf der Digitaluhr zeigt er Zahlen ab 13.			fach::mathe klasse::2
+bub:mathe:gs2-12:b-kalender	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	Kalender	Eine Übersicht zum Nachschauen, wann Ferien und Feste sind.	Datum<br>Tag<br>Monat<br>Jahr	Er hängt oft an der Wand.			fach::mathe klasse::2
+bub:mathe:gs2-12:b-datum	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	Datum	Die Zahlen und der Name, die genau sagen, wann etwas war, zum Beispiel 12. Mai.	Kalender<br>Tag<br>Monat<br>heute	Du schreibst es oben auf dein Blatt.		Tagesdatum	fach::mathe klasse::2
+bub:mathe:gs2-12:b-wochenende	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	Wochenende	Die zwei Tage nach dem Freitag, an denen meistens keine Schule ist.	Samstag<br>Sonntag<br>Woche<br>frei	Danach fängt die Schule wieder an.			fach::mathe klasse::2
+bub:mathe:gs2-12:b-monat	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	Monat	Ein Zeitabschnitt wie Mai oder Juli. Er ist länger als eine Woche.	Jahr<br>Tage<br>Kalender<br>zwölf	Es gibt 12 davon im Jahr.		Monate	fach::mathe klasse::2
+bub:mathe:gs2-12:b-woche	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	Woche	Ein Zeitabschnitt, in dem sich alle Wochentage einmal wiederholen.	sieben<br>Tage<br>Montag<br>Sonntag	Zwei davon sind 14 Tage.		Wochen	fach::mathe klasse::2

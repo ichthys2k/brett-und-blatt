@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs2-15-merkkaesten","name":"Mathe Klasse 2 – Daten, Zufall und Kombinatorik (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1230) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-15:mk-strichliste	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	Ein Bündel mit {{c1::Querstrich}} sind genau {{c2::5}} Striche. Zähle in Fünferschritten und dann die einzelnen Striche dazu.	Strichliste lesen und anlegen	3 Bündel und 2 Striche: 5, 10, 15, dann 16, 17. Es sind 17 Striche.	"<img src=""figur-strichliste-17.svg"">"		fach::mathe klasse::2
+bub:mathe:gs2-15:mk-saeulen	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	Beim Säulendiagramm gehst du von der {{c1::Spitze}} der Säule waagerecht nach {{c2::links}}. Schau vorher auf die {{c3::Skala}}: Zwischen zwei Linien kann mehr als 1 liegen.	Säulendiagramm lesen	Hier zählen die Linien in Fünferschritten. Säule B endet bei 20.	"<img src=""figur-saeulen-10-20-5.svg"">"		fach::mathe klasse::2
+bub:mathe:gs2-15:mk-tabelle	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	In einer Tabelle steht in jeder {{c1::Zeile}} ein Eintrag mit seiner {{c2::Zahl}}. Alle Zahlen zusammen ergeben die {{c3::Gesamtzahl}}. Fehlt eine Zahl, ziehst du die bekannten Zahlen von der Gesamtzahl ab.	Tabelle lesen und ergänzen	Gefragt: 30 Kinder. Hund 12, Katze 8. Hase: 30 − 12 − 8 = 10.			fach::mathe klasse::2
+bub:mathe:gs2-15:mk-moeglich	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	{{c1::Sicher}} ist, was immer passiert. {{c2::Unmöglich}} ist, was nie passieren kann. {{c3::Möglich}} ist, was passieren kann, aber nicht muss.	sicher, möglich, unmöglich	Mit einem Würfel eine Zahl von 1 bis 6 zu würfeln ist sicher. Eine 4 zu würfeln ist möglich. Eine 8 zu würfeln ist unmöglich.	"<img src=""figur-wuerfel-4.svg"">"		fach::mathe klasse::2
+bub:mathe:gs2-15:mk-gluecksrad	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	Hat eine Farbe auf dem Glücksrad {{c1::mehr}} gleich große Felder, kommt sie bei vielen Drehungen {{c2::öfter}} dran. Sind die Felder gleich viele, kommen die Farben {{c3::ungefähr gleich oft}}.	Glücksrad und Chancen	Ein Rad hat 5 rote und 1 blaues Feld. Rot kommt öfter. Blau ist trotzdem möglich.			fach::mathe klasse::2
+bub:mathe:gs2-15:mk-kombinieren	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	Zu jedem Teil der ersten Gruppe passt jedes Teil der zweiten Gruppe. Darum {{c1::malnehmen}}: 3 Mützen und 2 Schals ergeben 3 · 2 = {{c2::6}} Möglichkeiten. Ordne beim Aufschreiben {{c3::der Reihe nach}}, dann vergisst du keine.	Kombinieren	Mütze 1 mit Schal 1, Mütze 1 mit Schal 2, dann Mütze 2 mit beiden Schals, dann Mütze 3 mit beiden Schals.			fach::mathe klasse::2
+bub:mathe:gs2-15:mk-ziffernkarten	Brett & Blatt::Mathe::Daten, Zufall und Kombinatorik	Aus den Karten 1, 2 und 3 legst du 6 zweistellige Zahlen: 12, 13, 21, 23, 31, 32. 12 und 21 sind {{c1::verschiedene}} Zahlen, weil die {{c2::Reihenfolge}} der Ziffern zählt. Jede Karte nimmst du nur {{c3::einmal}}.	Zahlen aus Ziffernkarten	Für den Zehner hast du 3 Karten, für den Einer bleiben 2: 3 · 2 = 6.			fach::mathe klasse::2

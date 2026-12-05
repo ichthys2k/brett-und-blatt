@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs2-14-merkkaesten","name":"Mathe Klasse 2 – Symmetrie und Flächen auslegen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1229) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-14:mk-symmetrie	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	Eine Figur ist {{c1::symmetrisch}}, wenn man sie an einer Linie falten kann und beide Hälften {{c2::genau aufeinanderliegen}}. Die Linie heißt {{c3::Spiegelachse}}.	Symmetrische Figuren	Ein schönes Beispiel ist ein Schmetterling: Der linke und der rechte Flügel sind gleich.	"<img src=""figur-spiegeln-6-2-1-2-5-8-11.svg"">"		fach::mathe klasse::2
+bub:mathe:gs2-14:mk-spiegelachse	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	Die {{c1::Spiegelachse}} kann senkrecht, {{c2::waagerecht}} oder schräg verlaufen. Manche Figuren haben mehr als eine Achse.	Spiegelachse	Ein Rechteck hat 2 Spiegelachsen, ein Quadrat hat 4.	"<img src=""figur-spiegeln-6-4-2-7-10-13-16.svg"">"		fach::mathe klasse::2
+bub:mathe:gs2-14:mk-spiegeln-gitter	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	Beim Spiegeln im Gitter hat jedes Kästchen sein Spiegelbild im {{c1::gleichen Abstand}} zur Achse, aber auf der {{c2::anderen Seite}}. Das ist etwas anderes als {{c3::verschieben}}.	Im Gitter spiegeln	In einem Raster mit 8 Spalten gehört Spalte 2 zu Spalte 7.			fach::mathe klasse::2
+bub:mathe:gs2-14:mk-flaeche	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	Die {{c1::Fläche}} einer Figur misst du, indem du die {{c2::Kästchen}} oder Plättchen zählst, die sie ausfüllen. Zähle Reihe für Reihe, damit du kein Kästchen vergisst.	Fläche durch Zählen	3 Reihen mit je 4 Plättchen: 4 + 4 + 4 = 12 Plättchen			fach::mathe klasse::2
+bub:mathe:gs2-14:mk-halbe	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	{{c1::Zwei halbe}} Kästchen sind zusammen ein {{c2::ganzes}} Kästchen. Lege halbe Kästchen zu Paaren, dann kannst du sie leichter zählen.	Halbe Kästchen	2 ganze und 4 halbe Kästchen sind zusammen 4 ganze Kästchen.			fach::mathe klasse::2
+bub:mathe:gs2-14:mk-tangram	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	Ein {{c1::Tangram}} hat {{c2::7}} Teile: 5 Dreiecke, 1 Quadrat und 1 Parallelogramm. Mit allen Teilen legst du Figuren, ohne dass die Teile übereinanderliegen.	Tangram	Aus allen 7 Teilen kannst du zum Beispiel ein Haus oder eine Katze legen.			fach::mathe klasse::2
+bub:mathe:gs2-14:mk-muster	Brett & Blatt::Mathe::Symmetrie und Flächen auslegen	Ein Muster {{c1::setzt du fort}}, indem du die {{c2::Regel}} suchst: Was wiederholt sich, oder um wie viel wird es mehr?	Muster fortsetzen	1, 3, 5, 7: Es kommen immer 2 dazu, also folgt 9.			fach::mathe klasse::2

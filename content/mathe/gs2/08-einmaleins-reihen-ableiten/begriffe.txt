@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs2-08-begriffe","name":"Mathe Klasse 2 – Einmaleins: Reihen ableiten und automatisieren (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1223) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-08:b-einmaleins	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Einmaleins	Alle Rechnungen, bei denen zwei Zahlen bis 10 vervielfacht werden.	Reihe<br>Tafel<br>Malaufgabe<br>Zehn	3 · 4, 7 · 8, 10 · 10 …			fach::mathe klasse::2
+bub:mathe:gs2-08:b-reihe	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Einmaleinsreihe	Alle Ergebnisse, die entstehen, wenn du eine feste Zahl der Reihe nach vervielfachst: einmal, zweimal, dreimal …	Tafel<br>Schritt<br>Folge<br>Zählen	3er-Reihe: 3, 6, 9, 12 …		Reihe	fach::mathe klasse::2
+bub:mathe:gs2-08:b-tauschaufgabe	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Tauschaufgabe	Aufgabe mit denselben Zahlen in anderer Reihenfolge. Das Ergebnis ist gleich.	tauschen<br>Mal<br>umdrehen<br>vertauschen	3 · 5 und 5 · 3			fach::mathe klasse::2
+bub:mathe:gs2-08:b-nachbaraufgabe	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Nachbaraufgabe	Aufgabe, die du über eine schon bekannte Aufgabe löst. Eine Zahl ist dabei um 1 größer oder kleiner.	neben<br>Reihe<br>Hilfe<br>Straße	6 · 7 hilft bei 7 · 7			fach::mathe klasse::2
+bub:mathe:gs2-08:b-kernaufgabe	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Kernaufgabe	Leichte Aufgabe, die man gut im Kopf hat. Von ihr aus findest du schwere Aufgaben.	einfach<br>Tipp<br>merken<br>Grundlage	1 ·, 2 ·, 5 ·, 10 ·			fach::mathe klasse::2
+bub:mathe:gs2-08:b-verdoppeln	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Verdoppeln	Eine Zahl zweimal nehmen und zusammenzählen.	doppelt<br>Doppelte<br>Zwilling<br>groß	Verdoppeln von 7 ist 14			fach::mathe klasse::2
+bub:mathe:gs2-08:b-halbieren	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Halbieren	Etwas in zwei gleich große Teile teilen.	Hälfte<br>Kuchen<br>Messer<br>Stück	Halbieren von 14 ist 7			fach::mathe klasse::2
+bub:mathe:gs2-08:b-doppelte	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	das Doppelte	Die Zahl, die entsteht, wenn du eine Zahl mit sich selbst zusammenzählst.	verdoppeln<br>zwei<br>plus<br>Hälfte	Das Doppelte von 8 ist 16		ist das Doppelte von	fach::mathe klasse::2
+bub:mathe:gs2-08:b-haelfte	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	die Hälfte	Eines von zwei gleich großen Stücken eines Ganzen.	halb<br>halbieren<br>Teil<br>Ganzes	Die Hälfte von 20 ist 10		ist die Hälfte von	fach::mathe klasse::2
+bub:mathe:gs2-08:b-quadratzahl	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Quadratzahl	Ergebnis, wenn eine Zahl mit der gleichen Zahl vervielfacht wird.	selbst<br>Fläche<br>Wurzel<br>Punktefeld	25 = 5 · 5			fach::mathe klasse::2
+bub:mathe:gs2-08:b-einmaleinstafel	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Einmaleinstafel	Tabelle, in der alle Ergebnisse von 1 · 1 bis 10 · 10 stehen.	Zeile<br>Spalte<br>Poster<br>Wand	Zeile und Spalte treffen sich beim Ergebnis			fach::mathe klasse::2
+bub:mathe:gs2-08:b-umkehraufgabe	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Umkehraufgabe	Aufgabe, bei der du vom Ergebnis zurück zur gesuchten Zahl rechnest.	umkehren<br>rückwärts<br>Gegenteil<br>Spiegel	_ · 7 = 42 zu 42 : 7			fach::mathe klasse::2

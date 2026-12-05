@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs2-11-begriffe","name":"Mathe Klasse 2 – Längen: Meter und Zentimeter (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1226) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-11:b-laenge	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Länge	Sie sagt dir, wie lang etwas ist.	kurz<br>messen<br>Meter<br>Lineal	Man gibt sie in cm oder m an			fach::mathe klasse::2
+bub:mathe:gs2-11:b-zentimeter	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Zentimeter	Damit misst du kurze Dinge, zum Beispiel einen Stift. Hundert davon sind ein Meter.	cm<br>Meter<br>Lineal<br>100	das Zeichen ist cm			fach::mathe klasse::2
+bub:mathe:gs2-11:b-meter	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Meter	Damit misst du lange Dinge, zum Beispiel ein Zimmer. Er hat hundert Zentimeter.	m<br>Zentimeter<br>100<br>Meterstab	das Zeichen ist m			fach::mathe klasse::2
+bub:mathe:gs2-11:b-lineal	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Lineal	Ein Stab mit Strichen und Zahlen zum Messen kurzer Strecken. Die Zahl 0 ist am Anfang.	messen<br>Zentimeter<br>zeichnen<br>Strich	liegt im Mäppchen			fach::mathe klasse::2
+bub:mathe:gs2-11:b-meterstab	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Meterstab	Ein Stab aus Gliedern zum Messen langer Dinge. Du klappst ihn auf, meist ist er dann 2 m lang.	Meter<br>messen<br>klappen<br>Zimmer	liegt im Werkzeugkasten		Zollstock	fach::mathe klasse::2
+bub:mathe:gs2-11:b-bandmass	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Bandmaß	Ein aufgerolltes Band mit Zahlen zum Messen langer oder runder Dinge.	messen<br>rollen<br>Meter<br>Stoff	wird zum Beispiel beim Schneidern benutzt		Maßband	fach::mathe klasse::2
+bub:mathe:gs2-11:b-messen	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	messen	Du findest heraus, wie lang etwas ist. Dazu legst du ein Lineal oder Bandmaß an.	Länge<br>Lineal<br>Zahl<br>Meterstab	beginnt bei der Null			fach::mathe klasse::2
+bub:mathe:gs2-11:b-schaetzen	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	schätzen	Du sagst ungefähr, wie lang etwas ist, ohne zu messen.	ungefähr<br>messen<br>raten<br>Länge	dabei hilft dir zum Beispiel der Daumen			fach::mathe klasse::2
+bub:mathe:gs2-11:b-strecke	Brett & Blatt::Mathe::Längen: Meter und Zentimeter	Strecke	Eine gerade Linie mit Anfang und Ende. Du kannst sie messen.	Linie<br>gerade<br>Lineal<br>zeichnen	hat zwei Endpunkte			fach::mathe klasse::2

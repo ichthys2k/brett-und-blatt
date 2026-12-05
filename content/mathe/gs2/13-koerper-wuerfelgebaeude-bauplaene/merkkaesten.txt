@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs2-13-merkkaesten","name":"Mathe Klasse 2 – Körper, Würfelgebäude, Baupläne, Ansichten (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1228) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-13:mk-koerper	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	Die {{c1::Kugel}} ist ganz rund und rollt in jede Richtung. Der {{c2::Würfel}} hat sechs gleich große Quadrate als Flächen. Der {{c3::Quader}} gleicht einer Schachtel. Der {{c4::Zylinder}} ist wie eine Dose.	Körper erkennen	Ball = Kugel, Spielwürfel = Würfel, Schuhkarton = Quader, Dose = Zylinder			fach::mathe klasse::2
+bub:mathe:gs2-13:mk-eigenschaften	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	Würfel und Quader haben je {{c1::6}} Flächen und {{c2::8}} Ecken. Sie {{c3::kippen}}, aber sie rollen nicht. Eine Kugel hat keine Ecken und keine ebene Fläche, sie {{c4::rollt}}.	Ecken, Flächen, Rollen und Kippen	Würfel: 8 Ecken, 6 Flächen, kippt. Kugel: rollt.			fach::mathe klasse::2
+bub:mathe:gs2-13:mk-bauplan	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	Im {{c1::Bauplan}} steht auf jedem Feld eine Zahl. Sie sagt, wie viele Würfel dort {{c2::übereinander}} stehen. Ein leeres Feld hat {{c3::keinen}} Turm.	Bauplan lesen	Zahlen 2, 1, 3, 1: 2 + 1 + 3 + 1 = 7 Würfel	"<img src=""figur-bauplan-2-2-1-3-1.svg"">"		fach::mathe klasse::2
+bub:mathe:gs2-13:mk-zaehlen	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	Beim Zählen eines Würfelgebäudes gehören auch die {{c1::verdeckten}} Würfel dazu. Im Bauplan addierst du {{c2::alle Zahlen}}. Von oben siehst du nur {{c3::ein Quadrat}} je Turm.	Würfel zählen und Ansichten	Plan 3, 1, 2: zusammen 6 Würfel, von oben 3 Quadrate	"<img src=""figur-wuerfelbau-3-3-1-2.svg"">"		fach::mathe klasse::2

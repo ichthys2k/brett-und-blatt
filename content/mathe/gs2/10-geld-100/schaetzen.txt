@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"gs2-10-schaetzen","name":"Mathe Klasse 2 – Geld bis 100 € (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1225) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-10:s-broetchen	Brett & Blatt::Mathe::Geld bis 100 €	Wie viel kostet ein Brötchen beim Bäcker ungefähr?	60	ct	0	300	Ein Brötchen kostet beim Bäcker meist 40 bis 80 ct.		fach::mathe klasse::2
+bub:mathe:gs2-10:s-pizza	Brett & Blatt::Mathe::Geld bis 100 €	Wie viel kostet eine Pizza im Restaurant ungefähr?	10	€	1	30	Eine einfache Pizza kostet meist 8 bis 12 €.		fach::mathe klasse::2
+bub:mathe:gs2-10:s-schwimmbad	Brett & Blatt::Mathe::Geld bis 100 €	Wie viel kostet der Eintritt ins Schwimmbad für ein Kind ungefähr?	4	€	0	20	Eine Kinderkarte kostet meist 3 bis 5 €.		fach::mathe klasse::2
+bub:mathe:gs2-10:s-gummistiefel	Brett & Blatt::Mathe::Geld bis 100 €	Wie viel kosten Gummistiefel für Kinder ungefähr?	25	€	1	100	Kinder-Gummistiefel kosten meist 15 bis 30 €.		fach::mathe klasse::2
+bub:mathe:gs2-10:s-helm	Brett & Blatt::Mathe::Geld bis 100 €	Wie viel kostet ein Fahrradhelm für Kinder ungefähr?	40	€	5	150	Ein Kinderhelm kostet meist 30 bis 50 €.		fach::mathe klasse::2
+bub:mathe:gs2-10:s-winterjacke	Brett & Blatt::Mathe::Geld bis 100 €	Wie viel kostet eine Winterjacke für Kinder ungefähr?	60	€	5	200	Eine Kinder-Winterjacke kostet meist 40 bis 80 €.		fach::mathe klasse::2

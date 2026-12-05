@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs2-07-begriffe","name":"Mathe Klasse 2 – Multiplikation verstehen, Kernaufgaben (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1222) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-07:b-malaufgabe	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Malaufgabe	Eine Aufgabe, in der eine Zahl mehrmals genommen wird.	mal<br>Zahl<br>Aufgabe<br>oft	3 · 4			fach::mathe klasse::2
+bub:mathe:gs2-07:b-malzeichen	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Malzeichen	Das Zeichen, das zwischen den Zahlen einer Malaufgabe steht.	mal<br>Zeichen<br>Punkt<br>Aufgabe	der Punkt in 3 · 4			fach::mathe klasse::2
+bub:mathe:gs2-07:b-faktor	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Faktor	Eine Zahl, die man in einer Malaufgabe malnimmt.	mal<br>Zahl<br>Aufgabe<br>Produkt	in 3 · 4 sind 3 und 4 Faktoren			fach::mathe klasse::2
+bub:mathe:gs2-07:b-produkt	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Produkt	Das Ergebnis einer Malaufgabe.	mal<br>Faktor<br>Ergebnis<br>Aufgabe	in 3 · 4 = 12 ist 12 das Produkt			fach::mathe klasse::2
+bub:mathe:gs2-07:b-tauschaufgabe	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Tauschaufgabe	Eine Malaufgabe, bei der die beiden Faktoren den Platz tauschen.	Platz<br>gleich<br>Ergebnis<br>tauschen	2 · 5 und 5 · 2			fach::mathe klasse::2
+bub:mathe:gs2-07:b-punktefeld	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Punktefeld	Ein Bild aus Punkten in gleich langen Reihen.	Reihe<br>Punkt<br>Spalte<br>mal	3 Reihen mit je 4 Punkten			fach::mathe klasse::2
+bub:mathe:gs2-07:b-kernaufgabe	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	Kernaufgabe	Eine leichte Malaufgabe, mit der man schwere Aufgaben ausrechnen kann.	leicht<br>Aufgabe<br>Reihe<br>fünf	mal 1, mal 2, mal 5 oder mal 10			fach::mathe klasse::2
+bub:mathe:gs2-07:b-doppelte	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	das Doppelte	Eine Zahl noch einmal dazu, also mal 2.	zwei<br>mal<br>Zahl<br>verdoppeln	das Doppelte von 7 ist 14		Verdoppeln	fach::mathe klasse::2
+bub:mathe:gs2-07:b-haelfte	Brett & Blatt::Mathe::Multiplikation verstehen, Kernaufgaben	die Hälfte	Eine Zahl in zwei gleich große Teile geteilt: einer der Teile.	zwei<br>teilen<br>Teil<br>halb	die Hälfte von 10 ist 5			fach::mathe klasse::2

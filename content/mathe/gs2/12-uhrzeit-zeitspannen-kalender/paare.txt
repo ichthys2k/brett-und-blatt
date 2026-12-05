@@ -1,0 +1,29 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs2-12-paare","name":"Mathe Klasse 2 – Uhrzeit, Zeitspannen und Kalender (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1227) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-12:p-halb-drei	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	halb drei	2:30	fach::mathe klasse::2
+bub:mathe:gs2-12:p-halb-acht	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	halb acht	7:30	fach::mathe klasse::2
+bub:mathe:gs2-12:p-viertel-nach-vier	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	Viertel nach vier	4:15	fach::mathe klasse::2
+bub:mathe:gs2-12:p-viertel-vor-sechs	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	Viertel vor sechs	5:45	fach::mathe klasse::2
+bub:mathe:gs2-12:p-stunde	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	1 Stunde	60 Minuten	fach::mathe klasse::2
+bub:mathe:gs2-12:p-halbe-stunde	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	eine halbe Stunde	30 Minuten	fach::mathe klasse::2
+bub:mathe:gs2-12:p-viertelstunde	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	eine Viertelstunde	15 Minuten	fach::mathe klasse::2
+bub:mathe:gs2-12:p-anderthalb	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	1 Stunde und 30 Minuten	90 Minuten	fach::mathe klasse::2
+bub:mathe:gs2-12:p-dreizehn	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	13:00 Uhr	1 Uhr nachmittags	fach::mathe klasse::2
+bub:mathe:gs2-12:p-achtzehn	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	18:00 Uhr	6 Uhr abends	fach::mathe klasse::2
+bub:mathe:gs2-12:p-tag	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	1 Tag	24 Stunden	fach::mathe klasse::2
+bub:mathe:gs2-12:p-woche	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	1 Woche	7 Tage	fach::mathe klasse::2
+bub:mathe:gs2-12:p-zwei-wochen	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	2 Wochen	14 Tage	fach::mathe klasse::2
+bub:mathe:gs2-12:p-jahr	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	1 Jahr	12 Monate	fach::mathe klasse::2
+bub:mathe:gs2-12:p-februar	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	der kürzeste Monat im Jahr	Februar	fach::mathe klasse::2
+bub:mathe:gs2-12:p-dezember	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	der letzte Monat im Jahr	Dezember	fach::mathe klasse::2
+bub:mathe:gs2-12:p-mai	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	der 5. Monat im Jahr	Mai	fach::mathe klasse::2
+bub:mathe:gs2-12:p-woche-spaeter	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	eine Woche nach dem 3. Juni	10. Juni	fach::mathe klasse::2
+bub:mathe:gs2-12:p-kleiner-zeiger	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	der kleine Zeiger zeigt	die Stunden	fach::mathe klasse::2
+bub:mathe:gs2-12:p-grosser-zeiger	Brett & Blatt::Mathe::Uhrzeit, Zeitspannen und Kalender	der große Zeiger zeigt	die Minuten	fach::mathe klasse::2

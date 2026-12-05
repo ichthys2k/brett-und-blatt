@@ -1,0 +1,30 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quizfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Richtig	Falsch 1	Falsch 2	Falsch 3	Erklärung	Quelle	Bild	Stufe	Schwierigkeit	Kategorie	Tags
+#guid column:1
+#deck column:2
+#tags column:14
+#bub paket:{"id":"gs2-08-fragen","name":"Mathe Klasse 2 – Einmaleins: Reihen ableiten und automatisieren (Quizfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1223) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-08:f-6-mal-7	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Was ergibt 6 · 7?	42	36	48	13	5 · 7 = 35, und noch einmal 7 dazu gibt 42.			2		Reihen	fach::mathe klasse::2
+bub:mathe:gs2-08:f-7-mal-8	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Was ergibt 7 · 8?	56	54	63	15	5 · 8 = 40 und 2 · 8 = 16. Zusammen sind das 56.			2		Reihen	fach::mathe klasse::2
+bub:mathe:gs2-08:f-6-mal-8	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Tom sagt: „6 · 8 = 42.“ Stimmt das?	Nein, 6 · 8 = 48. 42 ist 6 · 7.	Ja, 6 · 8 = 42.	Nein, 6 · 8 = 54.	Nein, 6 · 8 = 14.	6 · 7 = 42, und 6 · 8 ist noch einmal 6 mehr: 48. Er hat die Reihen verwechselt.			3		Typische Fehler	fach::mathe klasse::2
+bub:mathe:gs2-08:f-9-mal-7	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Wie rechnest du 9 · 7 mit dem Zehnertrick?	10 · 7 − 7 = 63	10 · 7 = 70	10 · 7 − 1 = 69	10 · 7 − 9 = 61	9 ist 10 weniger 1. Also 10 · 7 minus einmal die 7: 70 − 7 = 63.			3		9er-Reihe	fach::mathe klasse::2
+bub:mathe:gs2-08:f-9-mal-4	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Was ergibt 9 · 4?	36	40	35	13	10 · 4 = 40, dann 4 abziehen: 36.			2		9er-Reihe	fach::mathe klasse::2
+bub:mathe:gs2-08:f-nachbar-plus	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	6 · 7 = 5 · 7 + _. Was fehlt?	7	6	35	42	Von 5 · 7 zu 6 · 7 kommt eine Reihe dazu, also noch einmal 7.			2		Nachbaraufgabe	fach::mathe klasse::2
+bub:mathe:gs2-08:f-nachbar-minus	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	7 · 8 = 8 · 8 − _. Was fehlt?	8	7	64	56	8 · 8 ist 64. Eine Reihe weniger sind 64 − 8 = 56, und das ist 7 · 8.			3		Nachbaraufgabe	fach::mathe klasse::2
+bub:mathe:gs2-08:f-nachbar-5-9	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Du weißt 5 · 9 = 45. Was ergibt 6 · 9?	54	51	50	63	6 · 9 ist 5 · 9 und noch einmal 9: 45 + 9 = 54.			2		Nachbaraufgabe	fach::mathe klasse::2
+bub:mathe:gs2-08:f-zur-reihe	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Welche Zahl gehört zur 7er-Reihe?	42	36	48	54	7 · 6 = 42. Die anderen Zahlen stehen nicht in der 7er-Reihe.			2		Reihen	fach::mathe klasse::2
+bub:mathe:gs2-08:f-36-in-7	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Gehört 36 zur 7er-Reihe?	Nein, 7 · 5 = 35 und 7 · 6 = 42	Ja, 7 · 5 = 36	Ja, 7 · 6 = 36	Nein, weil 36 gerade ist	36 liegt zwischen 35 und 42 und gehört deshalb nicht zur 7er-Reihe.			3		Reihen	fach::mathe klasse::2
+bub:mathe:gs2-08:f-5er-ende	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Wie enden alle Zahlen der 5er-Reihe?	Auf 0 oder 5	Nur auf 5	Nur auf 0	Auf 0, 2, 4, 6 oder 8	5, 10, 15, 20, 25 … Die Endziffer ist immer 5 oder 0.			1		Muster	fach::mathe klasse::2
+bub:mathe:gs2-08:f-10er-ende	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Wie enden alle Zahlen der 10er-Reihe?	Auf 0	Auf 1	Auf 5	Auf 10	10, 20, 30 … Bei jeder Zahl der 10er-Reihe steht hinten eine 0.			1		Muster	fach::mathe klasse::2
+bub:mathe:gs2-08:f-doppelt-35	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Was ist das Doppelte von 35?	70	60	40	67	30 + 30 = 60 und 5 + 5 = 10, zusammen 70.			2		Verdoppeln und Halbieren	fach::mathe klasse::2
+bub:mathe:gs2-08:f-haelfte-56	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Was ist die Hälfte von 56?	28	23	112	30	Die Hälfte von 50 ist 25 und die Hälfte von 6 ist 3. Zusammen sind das 28.			3		Verdoppeln und Halbieren	fach::mathe klasse::2
+bub:mathe:gs2-08:f-quadratzahl	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Welche Zahl ist eine Quadratzahl?	36	24	32	40	36 = 6 · 6. Die anderen Zahlen kommen bei einer Zahl mal sich selbst nicht heraus.			3		Quadratzahlen	fach::mathe klasse::2
+bub:mathe:gs2-08:f-8-mal-8	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Was ergibt 8 · 8?	64	16	72	56	8 · 8 ist die Quadratzahl 64. 7 · 8 = 56 und 9 · 8 = 72 liegen daneben.			2		Quadratzahlen	fach::mathe klasse::2
+bub:mathe:gs2-08:f-vier-mit-zwei	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Wie rechnest du 4 · 7 mit der 2er-Reihe?	Erst 2 · 7 = 14, dann verdoppeln: 28	Erst 2 · 7 = 14, dann noch 2 dazu: 16	Erst 2 · 7 = 14, dann halbieren: 7	Erst 2 · 7 = 14, dann noch 4 dazu: 18	Die 4er-Reihe ist das Doppelte der 2er-Reihe.			2		Verdoppeln und Halbieren	fach::mathe klasse::2
+bub:mathe:gs2-08:f-acht-aus-vier	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Du weißt 4 · 6 = 24. Was ergibt 8 · 6?	48	30	32	12	8 · 6 ist das Doppelte von 4 · 6, also 24 + 24 = 48.			3		Verdoppeln und Halbieren	fach::mathe klasse::2
+bub:mathe:gs2-08:f-zahlenstrahl-6	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Der Zahlenstrahl zählt in 6er-Schritten. Welche Zahl steht beim Fragezeichen?	42	36	48	13	Das Fragezeichen steht beim 7. Schritt: 7 · 6 = 42.		"<img src=""figur-zahlenstrahl-0-60-6-42.svg"">"	2		Reihen	fach::mathe klasse::2
+bub:mathe:gs2-08:f-tafel-3-8	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Wo steht in der Einmaleinstafel das Ergebnis von 3 · 8 noch einmal?	Bei 8 · 3	Bei 3 + 8	Bei 3 · 3	Bei 8 · 8	Tauschaufgaben haben dasselbe Ergebnis, deshalb steht es in der Tafel zweimal.			2		Einmaleinstafel	fach::mathe klasse::2
+bub:mathe:gs2-08:f-tausch-7-4	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Welche Aufgabe hat dasselbe Ergebnis wie 7 · 4?	4 · 7	4 + 7	7 · 3	7 · 5	Beim Malnehmen darf man die Zahlen tauschen.			1		Einmaleinstafel	fach::mathe klasse::2

@@ -6,5 +6,10 @@
 #guid column:1
 #deck column:2
 #tags column:8
-#bub paket:{"id":"gs2-08-merkkaesten","name":"Mathe Klasse 2 – Einmaleins (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (3.12.2026, #1189) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
-bub:mathe:gs2-08:mk-tauschaufgabe	Brett & Blatt::Mathe::Einmaleins	Bei einer Malaufgabe darf man die beiden Zahlen {{c1::tauschen}}. Das {{c2::Ergebnis}} bleibt gleich.	Tauschaufgabe	3 · 5 = 15 und 5 · 3 = 15			fach::mathe klasse::2
+#bub paket:{"id":"gs2-08-merkkaesten","name":"Mathe Klasse 2 – Einmaleins: Reihen ableiten und automatisieren (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (3.12.2026, #1189), von Claude ergänzt (5.12.2026, #1223) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-08:mk-tauschaufgabe	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Bei einer Malaufgabe darf man die beiden Zahlen {{c1::tauschen}}. Das {{c2::Ergebnis}} bleibt gleich.	Tauschaufgabe	3 · 5 = 15 und 5 · 3 = 15			fach::mathe klasse::2
+bub:mathe:gs2-08:mk-nachbaraufgabe	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Bei einer {{c1::Nachbaraufgabe}} nutzt du eine Aufgabe, die du schon kennst. Dazu nimmst du eine {{c2::Reihe}} dazu oder weg.	Nachbaraufgabe	6 · 7 = 5 · 7 + 7 = 35 + 7 = 42			fach::mathe klasse::2
+bub:mathe:gs2-08:mk-verdoppeln	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Die 4er-Reihe ist das {{c1::Doppelte}} der 2er-Reihe. Die 8er-Reihe ist das {{c2::Doppelte}} der 4er-Reihe.	Verdoppeln: 4er- und 8er-Reihe	4 · 6: 2 · 6 = 12, doppelt 24. 8 · 6: 24 verdoppeln, das sind 48.			fach::mathe klasse::2
+bub:mathe:gs2-08:mk-neunerreihe	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Für die 9er-Reihe rechnest du zuerst {{c1::10}} mal die andere Zahl. Dann ziehst du die {{c2::andere Zahl}} einmal ab.	Die 9er-Reihe	9 · 7 = 10 · 7 − 7 = 70 − 7 = 63			fach::mathe klasse::2
+bub:mathe:gs2-08:mk-fuenferreihe	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Die Zahlen der 5er-Reihe enden immer auf {{c1::0}} oder {{c2::5}}. Bei einer geraden Anzahl endet die Zahl auf {{c3::0}}.	Muster in der 5er-Reihe	5, 10, 15, 20, 25, 30 …			fach::mathe klasse::2
+bub:mathe:gs2-08:mk-quadratzahl	Brett & Blatt::Mathe::Einmaleins: Reihen ableiten	Eine {{c1::Quadratzahl}} entsteht, wenn du eine Zahl mit {{c2::sich selbst}} malnimmst.	Quadratzahlen	1, 4, 9, 16, 25, 36, 49, 64, 81, 100			fach::mathe klasse::2

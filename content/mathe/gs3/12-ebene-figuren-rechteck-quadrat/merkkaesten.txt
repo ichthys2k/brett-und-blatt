@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs3-12-merkkaesten","name":"Mathe Klasse 3 – Ebene Figuren: Rechteck und Quadrat, parallel und senkrecht, Symmetrie (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1242) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-12:mk-rechteck	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	Ein {{c1::Rechteck}} hat {{c2::vier Ecken}} und {{c3::vier rechte Winkel}}. Gegenüberliegende Seiten sind gleich lang.	Das Rechteck	Tür, Heft, Handy: Die langen Seiten sind gleich, die kurzen auch.	"<img src=""figur-rechteck-6-4.svg"">"		fach::mathe klasse::3
+bub:mathe:gs3-12:mk-quadrat	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	Ein {{c1::Quadrat}} ist ein besonderes Rechteck: Alle {{c2::vier Seiten}} sind gleich lang. Jedes Quadrat ist auch ein {{c3::Rechteck}}, aber nicht jedes Rechteck ist ein Quadrat.	Das Quadrat	Ein Quadrat bleibt ein Quadrat, auch wenn es auf einer Ecke steht.	"<img src=""figur-rechteck-5-5.svg"">"		fach::mathe klasse::3
+bub:mathe:gs3-12:mk-parallel-senkrecht	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	{{c1::Parallele}} Linien haben überall den gleichen Abstand und treffen sich nie. {{c2::Senkrechte}} Linien bilden einen {{c3::rechten Winkel}}. Das prüfst du mit dem Geodreieck.	Parallel und senkrecht	Gegenüberliegende Seiten eines Rechtecks sind parallel, nebeneinanderliegende Seiten stehen senkrecht.			fach::mathe klasse::3
+bub:mathe:gs3-12:mk-spiegelachse	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	Eine {{c1::Spiegelachse}} teilt eine Figur in zwei Hälften, die beim Falten genau aufeinanderliegen. Ein Rechteck, das kein Quadrat ist, hat {{c2::2}} Spiegelachsen, ein Quadrat hat {{c3::4}}. Die Diagonale eines solchen Rechtecks ist keine Spiegelachse.	Die Spiegelachse	Der Buchstabe A hat eine senkrechte Spiegelachse.	"<img src=""figur-spiegeln-6-4-3-1-6-19-24.svg"">"		fach::mathe klasse::3
+bub:mathe:gs3-12:mk-faltschnitt	Brett & Blatt::Mathe::Ebene Figuren: Rechteck, Quadrat, parallel, senkrecht, Symmetrie	Beim {{c1::Faltschnitt}} faltest du Papier an einer {{c2::Spiegelachse}}. Was du einmal schneidest, erscheint nach dem Auffalten {{c3::doppelt}}.	Faltschnitt	3 Löcher in das gefaltete Blatt: aufgefaltet sind es 6.			fach::mathe klasse::3

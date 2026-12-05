@@ -1,0 +1,27 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quizfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Richtig	Falsch 1	Falsch 2	Falsch 3	Erklärung	Quelle	Bild	Stufe	Schwierigkeit	Kategorie	Tags
+#guid column:1
+#deck column:2
+#tags column:14
+#bub paket:{"id":"gs2-10-fragen","name":"Mathe Klasse 2 – Geld bis 100 € (Quizfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1225) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-10:f-euro-in-cent	Brett & Blatt::Mathe::Geld bis 100 €	Wie viele Cent sind 1 €?	100 ct	10 ct	1000 ct	1 ct	1 € sind 100 ct, nicht 10 ct.			1		Geld bis 100 €	fach::mathe klasse::2
+bub:mathe:gs2-10:f-3-euro	Brett & Blatt::Mathe::Geld bis 100 €	3 € sind wie viel Cent?	300 ct	30 ct	3 ct	3000 ct	1 € sind 100 ct. Drei Euro sind drei Hunderter: 300 ct.			2		Geld bis 100 €	fach::mathe klasse::2
+bub:mathe:gs2-10:f-400-cent	Brett & Blatt::Mathe::Geld bis 100 €	400 ct sind wie viel Euro?	4 €	40 €	400 €	14 €	100 ct sind 1 €. In 400 ct stecken vier Hunderter, also 4 €.			2		Geld bis 100 €	fach::mathe klasse::2
+bub:mathe:gs2-10:f-groesster-schein	Brett & Blatt::Mathe::Geld bis 100 €	Welcher dieser Scheine ist am meisten wert?	50 €	20 €	10 €	5 €	50 € ist mehr als 20 €, 10 € und 5 €.			1		Geld bis 100 €	fach::mathe klasse::2
+bub:mathe:gs2-10:f-gibt-es-nicht	Brett & Blatt::Mathe::Geld bis 100 €	Welchen Schein gibt es nicht?	30-€-Schein	20-€-Schein	50-€-Schein	10-€-Schein	Es gibt Scheine zu 5, 10, 20, 50 und 100 € (und noch größere), aber keinen zu 30 €.			2		Geld bis 100 €	fach::mathe klasse::2
+bub:mathe:gs2-10:f-1-euro-10-cent	Brett & Blatt::Mathe::Geld bis 100 €	Ben sagt: „1 € sind 10 ct.“ Stimmt das?	Nein, 1 € sind 100 ct.	Ja, 1 € sind 10 ct.	Nein, 1 € sind 1000 ct.	Ja, aber nur bei Münzen.	Hundert Cent sind ein Euro.			2		Geld bis 100 €	fach::mathe klasse::2
+bub:mathe:gs2-10:f-bild-37	Brett & Blatt::Mathe::Geld bis 100 €	Ben legt dieses Geld auf den Tisch. Wie viel Euro sind das?	37 €	4 €	36 €	37 ct	20 € + 10 € + 5 € + 2 € = 37 €. Das sind 4 Geldstücke, aber 37 €.		"<img src=""figur-geld-37.svg"">"	1		Geld bis 100 €	fach::mathe klasse::2
+bub:mathe:gs2-10:f-bild-2-30	Brett & Blatt::Mathe::Geld bis 100 €	Wie viel Geld liegt hier auf dem Tisch?	2 € 30 ct	32 €	2 € 3 ct	3 Münzen	Eine 2-€-Münze, eine 20-ct-Münze und eine 10-ct-Münze. Euro und Cent zählst du getrennt: 2 € 30 ct.		"<img src=""figur-geld-2p3.svg"">"	2		Geld bis 100 €	fach::mathe klasse::2
+bub:mathe:gs2-10:f-bild-1-75	Brett & Blatt::Mathe::Geld bis 100 €	Diese Münzen liegen im Sparschwein. Wie viel Geld ist das?	1 € 75 ct	175 €	1 € 7 ct	4 €	1 € + 50 ct + 20 ct + 5 ct = 1 € 75 ct.		"<img src=""figur-geld-1p75.svg"">"	3		Geld bis 100 €	fach::mathe klasse::2
+bub:mathe:gs2-10:f-1-20-in-cent	Brett & Blatt::Mathe::Geld bis 100 €	Wie viele Cent sind 1 € 20 ct?	120 ct	12 ct	1020 ct	21 ct	1 € sind 100 ct, dazu kommen 20 ct: 120 ct.			3		Geld bis 100 €	fach::mathe klasse::2
+bub:mathe:gs2-10:f-minimum-80ct	Brett & Blatt::Mathe::Geld bis 100 €	Wie viele Münzen brauchst du mindestens für 80 ct?	3	8	4	2	80 ct = 50 ct + 20 ct + 10 ct. Mit zwei Münzen geht es nicht.			4		Geld bis 100 €	fach::mathe klasse::2
+bub:mathe:gs2-10:f-wenige-46	Brett & Blatt::Mathe::Geld bis 100 €	Wie legst du 46 € mit möglichst wenigen Scheinen und Münzen?	20 € + 20 € + 5 € + 1 €	20 € + 10 € + 10 € + 5 € + 1 €	10 € + 10 € + 10 € + 10 € + 5 € + 1 €	20 € + 20 € + 2 € + 2 € + 2 €	Nimm immer zuerst das größte Geldstück, das passt: 20, 20, 5 und 1. Das sind nur 4 Stücke.			4		Geld bis 100 €	fach::mathe klasse::2
+bub:mathe:gs2-10:f-minimum-63	Brett & Blatt::Mathe::Geld bis 100 €	Wie viele Scheine und Münzen brauchst du mindestens für 63 €?	4	5	3	6	63 € = 50 € + 10 € + 2 € + 1 €. Das sind 4 Geldstücke.			5		Geld bis 100 €	fach::mathe klasse::2
+bub:mathe:gs2-10:f-brezeln	Brett & Blatt::Mathe::Geld bis 100 €	Eine Brezel kostet 60 ct. Wie viel kosten 3 Brezeln?	180 ct	63 ct	120 ct	90 ct	60 ct, 120 ct, 180 ct: Bei jeder Brezel kommen 60 ct dazu.			3		Geld bis 100 €	fach::mathe klasse::2
+bub:mathe:gs2-10:f-einkauf-cent	Brett & Blatt::Mathe::Geld bis 100 €	Mia kauft für 3 € 50 ct ein. Dazu kauft sie eine Brezel für 80 ct. Wie viel bezahlt sie?	4 € 30 ct	4 € 130 ct	3 € 30 ct	4 € 3 ct	50 ct + 80 ct = 130 ct. Das sind 1 € 30 ct. Dazu kommen 3 €: 4 € 30 ct.			4		Geld bis 100 €	fach::mathe klasse::2
+bub:mathe:gs2-10:f-rueckgeld-50	Brett & Blatt::Mathe::Geld bis 100 €	Ein Buch kostet 32 €. Du bezahlst mit einem 50-€-Schein. Wie viel Euro bekommst du zurück?	18 €	22 €	32 €	82 €	Von 32 bis 40 sind es 8, von 40 bis 50 sind es 10. Zusammen 18 €.			4		Geld bis 100 €	fach::mathe klasse::2
+bub:mathe:gs2-10:f-rueckgeld-100	Brett & Blatt::Mathe::Geld bis 100 €	Ein Spiel kostet 64 €. Du bezahlst mit einem 100-€-Schein. Wie viel Euro bekommst du zurück?	36 €	44 €	64 €	164 €	Von 64 bis 70 sind es 6, von 70 bis 100 sind es 30. Zusammen 36 €.			5		Geld bis 100 €	fach::mathe klasse::2
+bub:mathe:gs2-10:f-fehlt	Brett & Blatt::Mathe::Geld bis 100 €	Mia hat 35 €. Ein Helm kostet 42 €. Wie viel Euro fehlen ihr?	7 €	77 €	42 €	13 €	Von 35 bis 42 sind es 7. Die 7 € fehlen noch.			4		Geld bis 100 €	fach::mathe klasse::2

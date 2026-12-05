@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs2-13-paare","name":"Mathe Klasse 2 – Körper, Würfelgebäude, Baupläne, Ansichten (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1228) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-13:p-ball	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	Ball	Kugel	fach::mathe klasse::2
+bub:mathe:gs2-13:p-dose	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	Konservendose	Zylinder	fach::mathe klasse::2
+bub:mathe:gs2-13:p-wuerfel	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	Spielwürfel	Würfel	fach::mathe klasse::2
+bub:mathe:gs2-13:p-karton	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	Schuhkarton	Quader	fach::mathe klasse::2
+bub:mathe:gs2-13:p-wuerfel-ecken	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	Ecken eines Würfels	8	fach::mathe klasse::2
+bub:mathe:gs2-13:p-wuerfel-flaechen	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	Flächen eines Würfels	6	fach::mathe klasse::2
+bub:mathe:gs2-13:p-kugel-rollt	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	So bewegt sich eine Kugel	rollt in jede Richtung	fach::mathe klasse::2
+bub:mathe:gs2-13:p-wuerfel-kippt	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	So bewegt sich ein Würfel	kippt und rollt nicht	fach::mathe klasse::2
+bub:mathe:gs2-13:p-zahl	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	Zahl 3 im Bauplan	3 Würfel übereinander	fach::mathe klasse::2
+bub:mathe:gs2-13:p-oben	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	Ansicht von oben	ein Quadrat je Turm	fach::mathe klasse::2
+bub:mathe:gs2-13:p-turm	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	Türme aus 2, 1 und 3 Würfeln	6 Würfel	fach::mathe klasse::2
+bub:mathe:gs2-13:p-treppe	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	Treppe aus 2, 3 und 4 Würfeln	9 Würfel	fach::mathe klasse::2
+bub:mathe:gs2-13:p-vorne	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	Vorne im Bauplan	die untere Zeile	fach::mathe klasse::2
+bub:mathe:gs2-13:p-kugel-ecken	Brett & Blatt::Mathe::Körper, Würfelgebäude, Baupläne, Ansichten	Ecken einer Kugel	keine	fach::mathe klasse::2

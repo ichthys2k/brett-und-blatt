@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs2-06-merkkaesten","name":"Mathe Klasse 2 – Operative Formate und Gleichheit (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1221) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs2-06:mk-zahlenmauer	Brett & Blatt::Mathe::Operative Formate und Gleichheit	In einer {{c1::Zahlenmauer}} ist jeder Stein die {{c2::Summe}} der beiden Steine direkt darunter. Der oberste Stein heißt {{c3::Deckstein}}.	Zahlenmauer	12 + 8 = 20, 8 + 5 = 13, 20 + 13 = 33			fach::mathe klasse::2
+bub:mathe:gs2-06:mk-mitte-doppelt	Brett & Blatt::Mathe::Operative Formate und Gleichheit	Bei einer Mauer mit drei Reihen zählt der {{c1::mittlere}} Grundstein {{c2::doppelt}} für den Deckstein. Die äußeren Grundsteine zählen {{c3::einmal}}.	Welcher Grundstein wirkt wie stark?	Unten 5, 4, 6: oben 5 + 2 · 4 + 6 = 19			fach::mathe klasse::2
+bub:mathe:gs2-06:mk-rueckwaerts	Brett & Blatt::Mathe::Operative Formate und Gleichheit	Fehlt ein Stein in der Mauer, rechnest du {{c1::rückwärts}}: Der Stein oben ist die {{c2::Summe}}. Den fehlenden Stein findest du mit {{c3::minus}}.	Lückenmauer	Oben 52, links 27: 52 − 27 = 25			fach::mathe klasse::2
+bub:mathe:gs2-06:mk-rechendreieck	Brett & Blatt::Mathe::Operative Formate und Gleichheit	Im {{c1::Rechendreieck}} steht außen die {{c2::Summe}} der zwei inneren Nachbarzahlen. Fehlt eine innere Zahl, rechnest du {{c3::minus}}.	Rechendreieck	innen 30 und 20: außen 50; außen 65, innen 28: 65 − 28 = 37			fach::mathe klasse::2
+bub:mathe:gs2-06:mk-rechenkette	Brett & Blatt::Mathe::Operative Formate und Gleichheit	Eine {{c1::Rechenkette}} rechnest du Schritt für Schritt. Jeder Schritt startet mit dem {{c2::Ergebnis}} des Schritts davor. Rückwärts kehrst du jede Rechenart {{c3::um}}.	Rechenketten	40 + 15 = 55, 55 − 6 = 49; zurück: 49 + 6 = 55, 55 − 15 = 40			fach::mathe klasse::2
+bub:mathe:gs2-06:mk-gleichheit	Brett & Blatt::Mathe::Operative Formate und Gleichheit	Das Zeichen = heißt: Beide Seiten sind {{c1::gleich viel}}. Es heißt nicht „jetzt kommt das {{c2::Ergebnis}}“. Wird links eine Zahl kleiner, muss rechts eine Zahl {{c3::größer}} werden.	Gleichheitszeichen	34 + 18 = 32 + 20, denn beide Seiten sind 52			fach::mathe klasse::2
+bub:mathe:gs2-06:mk-zauberquadrat	Brett & Blatt::Mathe::Operative Formate und Gleichheit	In einem {{c1::Zauberquadrat}} haben alle Zeilen, Spalten und {{c2::Diagonalen}} dieselbe {{c3::Summe}}.	Zauberquadrat	Summe 15: 2 7 6 / 9 5 1 / 4 3 8			fach::mathe klasse::2

@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs3-13-paare","name":"Mathe Klasse 3 – Körper, Würfelnetze, Würfelbauten (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1243) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-13:p-staebchen	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Stäbchen im Kantenmodell eines Würfels	12 Stäbchen	fach::mathe klasse::3
+bub:mathe:gs3-13:p-knetkugeln	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Knetkugeln im Kantenmodell eines Würfels	8 Knetkugeln	fach::mathe klasse::3
+bub:mathe:gs3-13:p-flaechen	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Flächen eines Würfels	6 Quadrate	fach::mathe klasse::3
+bub:mathe:gs3-13:p-fussball	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Fußball	Kugel	fach::mathe klasse::3
+bub:mathe:gs3-13:p-schuhkarton	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Schuhkarton	Quader	fach::mathe klasse::3
+bub:mathe:gs3-13:p-dose	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Konservendose	Zylinder	fach::mathe klasse::3
+bub:mathe:gs3-13:p-spielwuerfel	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Spielwürfel	Würfel	fach::mathe klasse::3
+bub:mathe:gs3-13:p-gegen-1	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Gegenüber der 1 auf dem Spielwürfel	6	fach::mathe klasse::3
+bub:mathe:gs3-13:p-gegen-2	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Gegenüber der 2 auf dem Spielwürfel	5	fach::mathe klasse::3
+bub:mathe:gs3-13:p-gegen-3	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Gegenüber der 3 auf dem Spielwürfel	4	fach::mathe klasse::3
+bub:mathe:gs3-13:p-netz	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Würfelnetz	6 zusammenhängende Quadrate	fach::mathe klasse::3
+bub:mathe:gs3-13:p-netz-anzahl	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Anzahl verschiedener Würfelnetze	11	fach::mathe klasse::3
+bub:mathe:gs3-13:p-kugel-kanten	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Kanten einer Kugel	keine	fach::mathe klasse::3
+bub:mathe:gs3-13:p-quader-kanten	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Gleich lange Kanten eines Quaders	je 4 Stück	fach::mathe klasse::3
+bub:mathe:gs3-13:p-bauplan	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Zahl 3 im Bauplan	3 Würfel übereinander	fach::mathe klasse::3

@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs3-13-begriffe","name":"Mathe Klasse 3 – Körper, Würfelnetze, Würfelbauten (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1243) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs3-13:b-wuerfel	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Würfel	Ein Körper mit sechs gleich großen Quadraten als Seiten.	Quadrat<br>Spiel<br>sechs<br>Augen	zum Beispiel ein Spielwürfel			fach::mathe klasse::3
+bub:mathe:gs3-13:b-quader	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Quader	Ein Körper mit sechs Rechtecken als Seiten, wie ein Schuhkarton.	Rechteck<br>Karton<br>sechs<br>Kante	der Würfel ist ein besonderer Quader	"<img src=""figur-quader-4-3-2.svg"">"		fach::mathe klasse::3
+bub:mathe:gs3-13:b-kugel	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Kugel	Ein runder Körper ohne Ecken und ohne Kanten.	rund<br>Ball<br>rollen<br>Fußball	ein Fußball hat diese Form			fach::mathe klasse::3
+bub:mathe:gs3-13:b-zylinder	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Zylinder	Ein Körper mit zwei Kreisen oben und unten und einer gewölbten Seite.	Dose<br>Kreis<br>rund<br>Röhre	zum Beispiel eine Konservendose			fach::mathe klasse::3
+bub:mathe:gs3-13:b-ecke	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Ecke	Der Punkt, an dem sich bei einem Körper mehrere Kanten treffen.	Punkt<br>Kante<br>Würfel<br>acht	ein Würfel hat 8 davon		Eckpunkt	fach::mathe klasse::3
+bub:mathe:gs3-13:b-kante	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Kante	Die Linie, an der zwei Flächen eines Körpers zusammenstoßen.	Linie<br>Fläche<br>Ecke<br>zwölf	ein Würfel hat 12 davon			fach::mathe klasse::3
+bub:mathe:gs3-13:b-flaeche	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Fläche	Eine der glatten oder gewölbten Seiten, die einen Körper begrenzen.	Seite<br>Quadrat<br>sechs<br>glatt	ein Würfel hat 6 davon		Seitenfläche	fach::mathe klasse::3
+bub:mathe:gs3-13:b-koerper	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Körper	Ein Gegenstand, den man anfassen kann und der Länge, Breite und Höhe hat.	dreidimensional<br>Würfel<br>Kugel<br>Raum	Würfel, Quader und Kugel sind Beispiele			fach::mathe klasse::3
+bub:mathe:gs3-13:b-kantenmodell	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Kantenmodell	Ein Körper, den man aus Stäbchen und Knetkugeln nur als Kanten und Ecken baut.	Stäbchen<br>Knete<br>bauen<br>Gerüst	für den Würfel brauchst du 12 Stäbchen			fach::mathe klasse::3
+bub:mathe:gs3-13:b-wuerfelnetz	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Würfelnetz	Sechs Quadrate, die man zu einem Würfel falten kann.	falten<br>Quadrate<br>sechs<br>Körper	es gibt 11 verschiedene	"<img src=""figur-wuerfelnetz-1.svg"">"	Netz	fach::mathe klasse::3
+bub:mathe:gs3-13:b-gegenueber	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	gegenüberliegend	Zwei Flächen eines Körpers, die sich nicht berühren und einander genau ansehen.	Seite<br>berühren<br>oben<br>unten	beim Spielwürfel liegen 1 und 6 so			fach::mathe klasse::3
+bub:mathe:gs3-13:b-bauplan	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Bauplan	Ein Raster aus Feldern, in dem steht, wie viele Würfel dort aufeinanderstehen.	Zahl<br>Feld<br>Plan<br>Gebäude	von hinten nach vorn gelesen	"<img src=""figur-bauplan-2-3-1-2-2.svg"">"	Plan	fach::mathe klasse::3
+bub:mathe:gs3-13:b-wuerfelgebaeude	Brett & Blatt::Mathe::Körper, Würfelnetze, Würfelbauten	Würfelgebäude	Ein Bauwerk, das man aus vielen gleich großen Würfeln zusammenstellt.	bauen<br>Turm<br>stapeln<br>Bauplan	verdeckte Würfel zählen mit	"<img src=""figur-wuerfelbau-3-1-2-3.svg"">"	Würfelbau	fach::mathe klasse::3
