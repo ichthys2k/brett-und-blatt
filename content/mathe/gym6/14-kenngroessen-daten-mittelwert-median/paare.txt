@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym6-14-paare","name":"Mathe Klasse 6 – Kenngrößen von Daten: Mittelwert, Median, Spannweite (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1325) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-14:p-spannweite-1	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	Spannweite von 4, 9, 6, 15	11	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-14:p-spannweite-2	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	Spannweite von 21, 8, 30, 14	22	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-14:p-mittelwert-1	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	Mittelwert von 3, 8, 4	5	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-14:p-mittelwert-2	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	Mittelwert von 10, 6, 14, 6	9	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-14:p-mittelwert-3	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	Mittelwert von 0, 6, 8, 10	6	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-14:p-median-1	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	Median von 8, 3, 10, 6, 7	7	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-14:p-median-2	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	Median von 3, 4, 9, 12	6,5	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-14:p-median-3	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	Median von 1, 1, 2, 3, 100	2	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-14:p-maximum	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	größter Wert einer Datenreihe	Maximum	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-14:p-minimum	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	kleinster Wert einer Datenreihe	Minimum	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-14:p-median-def	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	mittlerer Wert der geordneten Liste	Median	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-14:p-mittel-def	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	Summe aller Werte : Anzahl der Werte	Mittelwert	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-14:p-spann-def	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	Maximum − Minimum	Spannweite	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-14:p-ausreisser	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	verändert den Mittelwert stark, den Median kaum	Ausreißer	fach::mathe klasse::6 niveau::e

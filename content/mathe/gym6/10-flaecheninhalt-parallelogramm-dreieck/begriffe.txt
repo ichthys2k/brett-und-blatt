@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym6-10-begriffe","name":"Mathe Klasse 6 – Flächeninhalt von Parallelogramm, Dreieck und Trapez (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1321) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-10:b-hoehe	Brett & Blatt::Mathe::Flächeninhalt von Parallelogramm, Dreieck und Trapez	Höhe	Der senkrechte Abstand zwischen einer Grundseite und der gegenüberliegenden Seite oder Ecke.	senkrecht<br>Abstand<br>Grundseite<br>rechter Winkel<br>Dreieck	steht im rechten Winkel zur Grundseite			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-10:b-grundseite	Brett & Blatt::Mathe::Flächeninhalt von Parallelogramm, Dreieck und Trapez	Grundseite	Die Seite einer Figur, auf die man die zugehörige Höhe bezieht.	Höhe<br>Seite<br>Basis<br>unten<br>Dreieck	jede Seite kann es sein		Basis	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-10:b-parallelogramm	Brett & Blatt::Mathe::Flächeninhalt von Parallelogramm, Dreieck und Trapez	Parallelogramm	Viereck, bei dem gegenüberliegende Seiten parallel und gleich lang sind.	Viereck<br>parallel<br>Seiten<br>schief<br>Rechteck	ein „schief gedrücktes“ Rechteck			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-10:b-trapez	Brett & Blatt::Mathe::Flächeninhalt von Parallelogramm, Dreieck und Trapez	Trapez	Viereck mit mindestens einem Paar paralleler Seiten.	Viereck<br>parallel<br>Grundseiten<br>Schenkel<br>Höhe	Name kommt vom griechischen Wort für „Tischchen“			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-10:b-schenkel	Brett & Blatt::Mathe::Flächeninhalt von Parallelogramm, Dreieck und Trapez	Schenkel	Die beiden nicht parallelen Seiten eines Trapezes.	Trapez<br>Seiten<br>schräg<br>parallel<br>Grundseiten	sie verbinden die Grundseiten			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-10:b-abstand	Brett & Blatt::Mathe::Flächeninhalt von Parallelogramm, Dreieck und Trapez	Abstand paralleler Geraden	Die Länge der kürzesten Verbindung zwischen zwei parallelen Geraden; sie steht senkrecht auf beiden.	kürzeste<br>senkrecht<br>parallel<br>Gerade<br>Höhe	bei Parallelogramm und Trapez ist das die Höhe			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-10:b-flaecheninhalt	Brett & Blatt::Mathe::Flächeninhalt von Parallelogramm, Dreieck und Trapez	Flächeninhalt	Das Maß dafür, wie viel Platz eine Fläche einnimmt, angegeben in Quadrateinheiten.	Fläche<br>cm²<br>groß<br>Quadrat<br>Platz	Einheiten wie cm² oder m²		Flächenmaß	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-10:b-zerlegen-ergaenzen	Brett & Blatt::Mathe::Flächeninhalt von Parallelogramm, Dreieck und Trapez	Zerlegen und Ergänzen	Verfahren, bei dem man eine Figur in einfache Teile schneidet oder zu einer einfachen Figur ergänzt, um die Fläche zu bestimmen.	Teile<br>Rechteck<br>schneiden<br>zusammensetzen<br>Fläche	so begründet man die Formeln			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-10:b-lot	Brett & Blatt::Mathe::Flächeninhalt von Parallelogramm, Dreieck und Trapez	Lot	Gerade durch einen Punkt, die senkrecht auf einer anderen Geraden steht.	senkrecht<br>Gerade<br>Punkt<br>rechter Winkel<br>Höhe	dazu braucht man das Geodreieck			fach::mathe klasse::6 niveau::e

@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"gym6-09-schaetzen","name":"Mathe Klasse 6 – Winkel (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1320) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-09:s-pisa	Brett & Blatt::Mathe::Winkel	Um wie viel Grad ist der Schiefe Turm von Pisa ungefähr gegen die Senkrechte geneigt?	4	°	0	30	Die Neigung beträgt knapp 4°. Das sieht man dem Turm schon deutlich an.		fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:s-dach	Brett & Blatt::Mathe::Winkel	Wie groß ist der Winkel zwischen der Dachfläche eines Satteldachs und der Waagerechten ungefähr?	40	°	10	90	Übliche Satteldächer sind etwa 30° bis 45° geneigt.		fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:s-pizza	Brett & Blatt::Mathe::Winkel	Eine Pizza wird in 8 gleich große Stücke geschnitten. Wie groß ist der Winkel eines Stücks an der Spitze?	45	°	0	180	Ein ganzer Kreis hat 360°, geteilt durch 8 sind das 45°.		fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:s-laptop	Brett & Blatt::Mathe::Winkel	Wie weit klappt man einen Laptop-Bildschirm zum Arbeiten ungefähr auf (Winkel zwischen Bildschirm und Tastatur)?	110	°	45	180	Meist stellt man den Bildschirm etwas weiter als einen rechten Winkel auf, also etwa 100° bis 120°.		fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:s-erde	Brett & Blatt::Mathe::Winkel	Um wie viel Grad dreht sich die Erde in einer Stunde ungefähr um ihre Achse?	15	°	1	90	Eine volle Drehung (360°) dauert 24 Stunden, also dreht sich die Erde je Stunde um 360° : 24 = 15°.		fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:s-zeiger-5	Brett & Blatt::Mathe::Winkel	Um wie viel Grad dreht sich der Stundenzeiger einer Uhr in einer Stunde?	30	°	1	180	In 12 Stunden dreht er sich einmal um 360°, also in einer Stunde um 360° : 12 = 30°.		fach::mathe klasse::6 niveau::e

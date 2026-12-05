@@ -1,0 +1,20 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym6-08-begriffe","name":"Mathe Klasse 6 – Rationale Zahlen gemischt: Terme und Rechenvorteile (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1319) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-08:b-term	Brett & Blatt::Mathe::Rationale Zahlen gemischt: Terme und Rechenvorteile	Term	Ein sinnvoller Rechenausdruck aus Zahlen und Rechenzeichen, auch mit Klammern.	Rechnung<br>Ausdruck<br>Zahlen<br>Klammer<br>Ergebnis	z. B. \(\frac{1}{2} \cdot (3 + 5)\)			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-08:b-summe	Brett & Blatt::Mathe::Rationale Zahlen gemischt: Terme und Rechenvorteile	Summe	Ergebnis einer Addition; auch ein Term, dessen letzte Rechenart das Plus ist.	plus<br>addieren<br>zusammen<br>Summand<br>Ergebnis	z. B. \(\frac{1}{4} + \frac{1}{2}\)			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-08:b-differenz	Brett & Blatt::Mathe::Rationale Zahlen gemischt: Terme und Rechenvorteile	Differenz	Ergebnis einer Subtraktion; auch ein Term, dessen letzte Rechenart das Minus ist.	minus<br>abziehen<br>subtrahieren<br>Unterschied<br>Ergebnis	z. B. \(5 - 0{,}5\)			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-08:b-produkt	Brett & Blatt::Mathe::Rationale Zahlen gemischt: Terme und Rechenvorteile	Produkt	Ergebnis einer Multiplikation; auch ein Term, dessen letzte Rechenart das Malnehmen ist.	mal<br>multiplizieren<br>Faktor<br>vervielfachen<br>Ergebnis	z. B. \(3 \cdot (4 + 2)\)			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-08:b-quotient	Brett & Blatt::Mathe::Rationale Zahlen gemischt: Terme und Rechenvorteile	Quotient	Ergebnis einer Division; auch ein Term, dessen letzte Rechenart das Teilen ist.	geteilt<br>dividieren<br>Divisor<br>Dividend<br>Ergebnis	z. B. \((1 + 3) : 8\)			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-08:b-summand	Brett & Blatt::Mathe::Rationale Zahlen gemischt: Terme und Rechenvorteile	Summand	Eine Zahl oder ein Term, der in einer Summe addiert wird.	plus<br>addieren<br>Summe<br>Zahl<br>zusammenzählen	In \(2 + 5\) sind 2 und 5 Summanden.			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-08:b-faktor	Brett & Blatt::Mathe::Rationale Zahlen gemischt: Terme und Rechenvorteile	Faktor	Eine Zahl oder ein Term, der in einem Produkt malgenommen wird.	mal<br>multiplizieren<br>Produkt<br>Zahl<br>Ergebnis	In \(3 \cdot 4\) sind 3 und 4 Faktoren.			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-08:b-dividend-divisor	Brett & Blatt::Mathe::Rationale Zahlen gemischt: Terme und Rechenvorteile	Dividend und Divisor	Beim Teilen heißt die Zahl, die geteilt wird, Dividend. Die Zahl, durch die geteilt wird, heißt Divisor.	teilen<br>Quotient<br>geteilt<br>Zahl<br>durch	In \(12 : 4\) ist 12 der Dividend und 4 der Divisor.			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-08:b-distributivgesetz	Brett & Blatt::Mathe::Rationale Zahlen gemischt: Terme und Rechenvorteile	Verteilungsgesetz	Regel, mit der man eine Summe in der Klammer gliedweise malnehmen kann.	Klammer<br>auflösen<br>ausmultiplizieren<br>Summe<br>verteilen	z. B. \(a \cdot (b + c) = a \cdot b + a \cdot c\)		Distributivgesetz	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-08:b-umkehraufgabe	Brett & Blatt::Mathe::Rationale Zahlen gemischt: Terme und Rechenvorteile	Umkehraufgabe	Rechnung, die eine andere rückgängig macht. Man benutzt sie zur Probe.	rückwärts<br>Probe<br>Gegenteil<br>Ergebnis<br>prüfen	z. B. zu \(a : b = c\) gehört \(c \cdot b = a\)		Probe	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-08:b-platzhalter	Brett & Blatt::Mathe::Rationale Zahlen gemischt: Terme und Rechenvorteile	Platzhalter	Ein Kästchen oder Zeichen, für das man die passende Zahl finden soll.	Lücke<br>Kästchen<br>Gleichung<br>unbekannt<br>Zahl	z. B. \(\square + \frac{1}{2} = 2\)			fach::mathe klasse::6 niveau::e

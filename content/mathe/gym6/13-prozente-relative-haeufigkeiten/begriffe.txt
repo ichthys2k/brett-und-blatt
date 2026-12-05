@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym6-13-begriffe","name":"Mathe Klasse 6 – Prozente, relative Häufigkeiten und Diagramme (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1324) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-13:b-prozent	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	Prozent	Eine Angabe in Hundertsteln; 1 von 100 Teilen.	hundert<br>Anteil<br>Zeichen<br>von<br>Rabatt	Zeichen %			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:b-anteil	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	Anteil	Der Teil, den man von einem Ganzen betrachtet.	Teil<br>Ganzes<br>Bruch<br>Prozent<br>von	3 von 12 Kindern			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:b-absolut	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	absolute Häufigkeit	Die Zahl, wie oft ein Ergebnis in den Daten vorkommt.	zählen<br>Anzahl<br>relativ<br>oft<br>Strich	8-mal die Sechs			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:b-relativ	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	relative Häufigkeit	Die absolute Häufigkeit geteilt durch die Anzahl aller Versuche.	absolut<br>Anteil<br>geteilt<br>Bruch<br>Prozent	\(\frac{8}{50}\) = 0,16			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:b-urliste	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	Urliste	Die Liste, in der alle erhobenen Daten in der Reihenfolge stehen, wie sie gesammelt wurden.	Daten<br>Liste<br>Reihenfolge<br>Umfrage<br>sammeln	3, 1, 4, 3, 2, 3			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:b-haeufigkeitstabelle	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	Häufigkeitstabelle	Eine Tabelle, die zu jedem Ergebnis zeigt, wie oft es vorkam.	Tabelle<br>zählen<br>Strichliste<br>Ergebnis<br>oft	Ergebnis | Anzahl			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:b-kreisdiagramm	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	Kreisdiagramm	Ein Diagramm, in dem ein Kreis in Ausschnitte für die Anteile geteilt ist.	Kreis<br>Winkel<br>Anteile<br>Torte<br>Ausschnitt	ganzer Kreis = 100 % = 360°		Tortendiagramm	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:b-streifendiagramm	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	Streifendiagramm	Ein Diagramm, in dem ein langer Streifen in Abschnitte für die Anteile geteilt ist.	Streifen<br>Anteile<br>Länge<br>Abschnitt<br>Prozent	ganzer Streifen = 100 %			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:b-saeulendiagramm	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	Säulendiagramm	Ein Diagramm, in dem die Häufigkeiten als Säulen nebeneinander stehen.	Säule<br>Balken<br>Höhe<br>Häufigkeit<br>Achse	Je höher die Säule, desto häufiger		Balkendiagramm	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:b-tabellenkalkulation	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	Tabellenkalkulation	Ein Computerprogramm, das mit Tabellen rechnet und daraus Diagramme zeichnen kann.	Excel<br>Computer<br>Zelle<br>Tabelle<br>Programm	Zellen, Formeln, Diagramme			fach::mathe klasse::6 niveau::e

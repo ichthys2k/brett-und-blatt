@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym6-09-begriffe","name":"Mathe Klasse 6 – Winkel (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1320) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-09:b-winkel	Brett & Blatt::Mathe::Winkel	Winkel	Das Gebilde aus zwei Strahlen, die im selben Punkt beginnen, und dem Stück Ebene dazwischen.	Grad<br>Drehung<br>Ecke<br>Schenkel	α, β, γ oder ∠ASB			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:b-scheitel	Brett & Blatt::Mathe::Winkel	Scheitel	Der Punkt, in dem beide Schenkel eines Winkels beginnen.	Winkel<br>Schenkel<br>Ecke<br>Punkt	beim Winkel ∠ASB der Punkt S		Scheitelpunkt	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:b-schenkel	Brett & Blatt::Mathe::Winkel	Schenkel	Einer der beiden Strahlen, die einen Winkel begrenzen.	Winkel<br>Bein<br>Scheitel<br>Strahl	beim Winkel ∠ASB die Strahlen SA und SB			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:b-grad	Brett & Blatt::Mathe::Winkel	Grad	Die Einheit, in der man die Größe eines Winkels angibt.	Winkel<br>Maß<br>Kreis<br>360	ein rechter Winkel hat 90 Grad			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:b-spitzer-winkel	Brett & Blatt::Mathe::Winkel	spitzer Winkel	Ein Winkel, der kleiner als 90° ist.	klein<br>recht<br>Winkel<br>Grad	35°			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:b-rechter-winkel	Brett & Blatt::Mathe::Winkel	rechter Winkel	Ein Winkel mit genau 90°, wie die Ecke eines Blatts Papier.	Ecke<br>Winkel<br>senkrecht<br>Viertel	die Ecke einer Heftseite			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:b-stumpfer-winkel	Brett & Blatt::Mathe::Winkel	stumpfer Winkel	Ein Winkel, der größer als 90° und kleiner als 180° ist.	spitz<br>recht<br>Winkel<br>groß	120°			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:b-gestreckter-winkel	Brett & Blatt::Mathe::Winkel	gestreckter Winkel	Ein Winkel von genau 180°, dessen Schenkel eine gerade Linie bilden.	Linie<br>Winkel<br>halb<br>gerade	eine halbe Drehung			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:b-ueberstumpfer-winkel	Brett & Blatt::Mathe::Winkel	überstumpfer Winkel	Ein Winkel, der größer als 180° und kleiner als 360° ist.	stumpf<br>Winkel<br>groß<br>Drehung	250°			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:b-vollwinkel	Brett & Blatt::Mathe::Winkel	Vollwinkel	Ein Winkel von genau 360°, also eine ganze Drehung.	Kreis<br>Drehung<br>Winkel<br>ganz	der Zeiger einer Uhr, der wieder bei der 12 ankommt			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:b-geodreieck	Brett & Blatt::Mathe::Winkel	Geodreieck	Ein Zeichendreieck mit Skala, mit dem man Winkel misst und zeichnet.	messen<br>Winkel<br>Lineal<br>Skala				fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:b-mittelpunktswinkel	Brett & Blatt::Mathe::Winkel	Mittelpunktswinkel	Der Winkel eines Kreisausschnitts, dessen Scheitel im Mittelpunkt des Kreises liegt.	Kreisdiagramm<br>Ausschnitt<br>Winkel<br>Anteil	ein Viertel des Kreises hat 90°			fach::mathe klasse::6 niveau::e

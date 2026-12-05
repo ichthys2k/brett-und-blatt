@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym6-11-paare","name":"Mathe Klasse 6 – Kreis: Umfang, Flächeninhalt und die Zahl π (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1322) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-11:p-umfang-d	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Umfang eines Kreises mit dem Durchmesser d	u = π · d	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:p-flaeche-r	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Flächeninhalt eines Kreises mit dem Radius r	A = π · r²	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:p-umfang-r	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Umfang eines Kreises mit dem Radius r	u = 2 · π · r	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:p-pi	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Kreiszahl π (gerundet)	3,14	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:p-r-5	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Kreis mit Radius 5 cm: Durchmesser	10 cm	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:p-d-14	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Kreis mit Durchmesser 14 cm: Radius	7 cm	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:p-u-r10	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Kreis mit r = 10 cm: Umfang (π ≈ 3,14)	62,8 cm	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:p-a-r10	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Kreis mit r = 10 cm: Fläche (π ≈ 3,14)	314 cm²	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:p-u-d100	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Kreis mit d = 100 cm: Umfang (π ≈ 3,14)	314 cm	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:p-a-r1	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Kreis mit r = 1 cm: Fläche (π ≈ 3,14)	3,14 cm²	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:p-u-r3	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Kreis mit r = 3 cm: Umfang (π ≈ 3,14)	18,84 cm	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:p-a-r2m	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Kreis mit r = 2 m: Fläche (π ≈ 3,14)	12,56 m²	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:p-halbkreis-a	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Halbkreis mit d = 10 cm: Fläche (π ≈ 3,14)	39,25 cm²	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:p-einheit	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Einheit der Kreisfläche bei Maßen in cm	cm²	fach::mathe klasse::6 niveau::e

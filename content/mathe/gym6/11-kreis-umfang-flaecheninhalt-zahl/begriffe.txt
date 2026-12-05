@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym6-11-begriffe","name":"Mathe Klasse 6 – Kreis: Umfang, Flächeninhalt und die Zahl π (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1322) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-11:b-kreis	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Kreis	Alle Punkte einer Ebene, die von einem Punkt (dem Mittelpunkt) gleich weit entfernt sind.	rund<br>Mittelpunkt<br>Abstand<br>Punkte	Mit dem Zirkel zeichnest du ihn.			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:b-mittelpunkt	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Mittelpunkt	Der Punkt in der Mitte des Kreises, von dem alle Punkte der Kreislinie gleich weit weg sind.	Mitte<br>Kreis<br>Zirkel<br>Abstand	Der Zirkel sticht hier ein.			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:b-radius	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Radius	Die Strecke vom Mittelpunkt zu einem Punkt auf der Kreislinie.	Mittelpunkt<br>Kreis<br>halb<br>Durchmesser	r = d : 2			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:b-durchmesser	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Durchmesser	Die längste Strecke durch den Mittelpunkt von einem Kreispunkt zum gegenüberliegenden.	Mittelpunkt<br>Radius<br>Kreis<br>doppelt	d = 2 · r			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:b-umfang	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Umfang	Die Länge der Kreislinie, einmal ganz herum.	Rand<br>Linie<br>herum<br>Länge	u = π · d			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:b-kreiszahl	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Kreiszahl π	Die Zahl, die entsteht, wenn man den Umfang durch den Durchmesser teilt; etwa 3,14.	Umfang<br>Durchmesser<br>3,14<br>Verhältnis	Bei jedem Kreis gleich		Pi	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:b-kreisflaeche	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Kreisfläche	Der Inhalt der Fläche, die von der Kreislinie eingeschlossen wird.	innen<br>Fläche<br>Kreis<br>cm²	A = π · r²		Flächeninhalt des Kreises	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:b-halbkreis	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Halbkreis	Die Hälfte einer Kreisfläche, begrenzt von einem Bogen und einem Durchmesser.	halb<br>Kreis<br>Bogen<br>Hälfte	Rand = halber Umfang + d			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:b-kreisring	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Kreisring	Die Fläche zwischen zwei Kreisen mit demselben Mittelpunkt und verschiedenen Radien.	Kreis<br>Loch<br>innen<br>außen	A = π · R² − π · r²			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:b-kreisausschnitt	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Kreisausschnitt	Ein Stück des Kreises, das von zwei Radien und dem Bogen dazwischen begrenzt wird.	Kreis<br>Tortenstück<br>Radius<br>Bogen	Sieht aus wie ein Stück Torte		Sektor	fach::mathe klasse::6 niveau::e

@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym6-14-begriffe","name":"Mathe Klasse 6 – Kenngrößen von Daten: Mittelwert, Median, Spannweite (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1325) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-14:b-maximum	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	Maximum	Der größte Wert einer Datenreihe.	größter<br>Wert<br>Daten	bei 3, 8, 5 ist es die 8			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-14:b-minimum	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	Minimum	Der kleinste Wert einer Datenreihe.	kleinster<br>Wert<br>Daten	bei 3, 8, 5 ist es die 3			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-14:b-spannweite	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	Spannweite	Der Unterschied zwischen dem größten und dem kleinsten Wert.	Maximum<br>Minimum<br>Differenz	bei 3, 8, 5 ist sie 5			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-14:b-mittelwert	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	Mittelwert	Die Summe aller Werte geteilt durch ihre Anzahl.	Durchschnitt<br>addieren<br>teilen	bei 3, 8, 4 ist er 5		arithmetisches Mittel<br>Durchschnitt	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-14:b-median	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	Median	Der mittlere Wert, wenn man die Werte der Größe nach ordnet.	Mitte<br>ordnen<br>Mittelwert	bei gerader Anzahl der Mittelwert der beiden mittleren Werte		Zentralwert	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-14:b-ausreisser	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	Ausreißer	Ein Wert, der weit von allen anderen entfernt liegt.	extrem<br>weit<br>Wert	verändert den Mittelwert stark		Ausreisser	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-14:b-datenreihe	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	Datenreihe	Die Werte, die man bei einer Untersuchung gesammelt hat.	Zahlen<br>Messwerte<br>Liste	zum Beispiel alle Körpergrößen der Klasse		Urliste	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-14:b-stichprobe	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	Stichprobe	Eine kleine Gruppe, die man befragt oder misst, um etwas über alle zu erfahren.	befragen<br>Auswahl<br>Gruppe	sollte zufällig gewählt sein			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-14:b-fragebogen	Brett & Blatt::Mathe::Kenngrößen von Daten: Mittelwert, Median, Spannweite	Fragebogen	Eine Liste von Fragen, die viele Personen gleich beantworten.	Umfrage<br>Fragen<br>Antworten	Fragen klar und neutral stellen			fach::mathe klasse::6 niveau::e

@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym6-13-merkkaesten","name":"Mathe Klasse 6 – Prozente, relative Häufigkeiten und Diagramme (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1324) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-13:mk-prozent	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	{{c1::Prozent}} bedeutet {{c2::Hundertstel}}: 1 % = \(\frac{1}{100}\). Einen Anteil in Prozent schreibt man, indem man ihn auf den {{c3::Nenner 100}} bringt.	Prozent als Hundertstel	12 von 40 = \(\frac{12}{40}\) = \(\frac{30}{100}\) = 30 %			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:mk-vergleichen	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	Anteile mit verschiedenen Gesamtzahlen vergleicht man, indem man sie in {{c1::Prozent}} umrechnet. Die {{c2::absoluten Anzahlen}} allein sagen nichts über den Anteil.	Anteile vergleichen	Klasse A: 9 von 25 = 36 %. Klasse B: 10 von 40 = 25 %. A hat den größeren Anteil, obwohl B mehr Kinder zählt.			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:mk-haeufigkeit	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	Die {{c1::absolute Häufigkeit}} gibt an, wie oft ein Ergebnis vorkommt. Die {{c2::relative Häufigkeit}} ist die absolute Häufigkeit geteilt durch die {{c3::Anzahl aller Versuche}}.	Absolute und relative Häufigkeit	Bei 50 Würfen fällt 8-mal die Sechs: absolut 8, relativ \(\frac{8}{50}\) = 0,16 = 16 %.			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:mk-summe	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	Alle relativen Häufigkeiten einer Datenreihe ergeben zusammen {{c1::1}}, in Prozent {{c2::100 %}}. Ist die Summe anders, stimmt etwas nicht.	Summe der relativen Häufigkeiten	0,3 + 0,45 + 0,25 = 1 passt. 0,3 + 0,45 + 0,35 = 1,1 passt nicht.			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:mk-kreis	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	Im Kreisdiagramm steht der ganze Kreis für {{c1::100 %}} und {{c2::360°}}. 1 % entspricht {{c3::3,6°}}. Den Winkel eines Ausschnitts erhält man als Prozentzahl mal 3,6.	Kreisdiagramm	25 % → 25 · 3,6° = 90°; 20 % → 72°; 50 % → 180°	"<img src=""figur-kreisdiagramm-25-75.svg"">"		fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:mk-streifen	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	Im {{c1::Streifendiagramm}} steht der ganze Streifen für {{c2::100 %}}. Bei einem 10 cm langen Streifen sind 35 % genau {{c3::3,5 cm}} lang.	Streifendiagramm	Streifen 10 cm: 10 % → 1 cm, 35 % → 3,5 cm	"<img src=""figur-streifendiagramm-35-65.svg"">"		fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:mk-irrefuehrend	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	Diagramme können {{c1::irreführen}}: Eine Achse, die nicht bei {{c2::0}} beginnt, lässt Unterschiede größer wirken. Prozente bei sehr {{c3::kleinen Gesamtzahlen}} wirken genauer, als sie sind.	Diagramme kritisch lesen	Eine Säule 52 neben einer Säule 50 sieht bei Achsenstart 49 dreimal so hoch aus.			fach::mathe klasse::6 niveau::e

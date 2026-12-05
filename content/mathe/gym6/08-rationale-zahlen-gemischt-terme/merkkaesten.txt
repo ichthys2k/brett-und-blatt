@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym6-08-merkkaesten","name":"Mathe Klasse 6 – Rationale Zahlen gemischt: Terme und Rechenvorteile (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1319) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-08:mk-reihenfolge	Brett & Blatt::Mathe::Rationale Zahlen gemischt: Terme und Rechenvorteile	Bei jedem Term gilt: Zuerst rechnest du {{c1::in der Klammer}}, dann {{c2::Punktrechnung (· und :)}} und zuletzt {{c3::Strichrechnung (+ und −)}}. Gleichwertige Rechenarten rechnest du von links nach rechts.	Rechenreihenfolge	\(\frac{2}{3} + \frac{1}{3} \cdot 6 = \frac{2}{3} + 2 = 2\frac{2}{3}\)			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-08:mk-minus-klammer	Brett & Blatt::Mathe::Rationale Zahlen gemischt: Terme und Rechenvorteile	Steht ein {{c1::Minus}} vor einer Klammer, ändert sich beim Auflösen das {{c2::Vorzeichen}} jedes Gliedes in der Klammer. Rechnest du die Klammer zuerst aus, brauchst du das nicht.	Minus vor der Klammer	\(8 - (3 - 5) = 8 - 3 + 5 = 10\)			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-08:mk-verteilen	Brett & Blatt::Mathe::Rationale Zahlen gemischt: Terme und Rechenvorteile	Eine Summe in der Klammer darfst du einzeln malnehmen: \(a \cdot (b + c) = a \cdot b + a \cdot c\). Das gilt auch für {{c1::Summe durch Zahl}}: \((b + c) : a\). Für {{c2::Zahl durch Summe}} gilt es {{c3::nicht}}.	Verteilungsgesetz (Distributivgesetz)	\((12 + 8) : 4 = 3 + 2\); aber \(12 : (3 + 1) = 3\), nicht \(4 + 12\)			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-08:mk-rechenvorteil	Brett & Blatt::Mathe::Rationale Zahlen gemischt: Terme und Rechenvorteile	Kommt derselbe {{c1::Faktor}} in mehreren Summanden vor, kannst du ihn {{c2::ausklammern}} und erst die {{c3::Summe}} der übrigen Zahlen bilden. So rechnest du im Kopf.	Geschickt rechnen	\(\frac{3}{4} \cdot 17 + \frac{3}{4} \cdot 3 = \frac{3}{4} \cdot 20 = 15\)			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-08:mk-darstellung	Brett & Blatt::Mathe::Rationale Zahlen gemischt: Terme und Rechenvorteile	Rechne nur mit Zahlen in {{c1::gleicher Darstellung}}. Wandle vorher Brüche in {{c2::Dezimalzahlen}} um oder umgekehrt. Das geht nur bequem, wenn der Nenner ein Teiler von {{c3::10, 100 oder 1000}} ist (oder sich dazu erweitern lässt).	Brüche und Dezimalzahlen mischen	\(0{,}25 + \frac{3}{5} = 0{,}25 + 0{,}6 = 0{,}85\)			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-08:mk-rueckwaerts	Brett & Blatt::Mathe::Rationale Zahlen gemischt: Terme und Rechenvorteile	Bei einer Gleichung mit Platzhalter rechnest du {{c1::rückwärts}} mit der {{c2::Umkehraufgabe}}: Aus Plus wird Minus, aus Mal wird Geteilt. Die {{c3::Probe}} setzt das Ergebnis wieder ein.	Rückwärtsrechnen und Probe	\(\square \cdot \frac{2}{5} = 6\) heißt \(\square = 6 : \frac{2}{5} = 15\); Probe: \(15 \cdot \frac{2}{5} = 6\)			fach::mathe klasse::6 niveau::e
