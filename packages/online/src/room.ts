@@ -32,6 +32,8 @@ import {
   MAX_SEATS,
   PHRASES,
   DISPLAY_MEMBER,
+  DISPLAY_LEADER_MESSAGES,
+  COUNTDOWN_MS,
   PROTOCOL_VERSION,
   frameField,
   protocolSupported,
@@ -272,6 +274,10 @@ export class Room {
   private kicked = new Set<string>();
   /** Verbindungen von Tisch-Bildschirmen (#100): keine Mitglieder, nur Zuschauersicht. */
   private displays = new Set<string>();
+  /** Beamer-Fenster der Raumleitung (#1399): Tisch-Bildschirm → Mitglied, für das er in der Lobby handeln darf. */
+  private displayLeaders = new Map<string, string>();
+  /** Countdown der Party-Lobby (#1399): Serverzeit des geplanten Starts; nicht im Schnappschuss. */
+  private startsAt: number | null = null;
   /** Verbindung → Protokollversion des Clients (ab 2 bekommt er Zuglisten ohne Verratenes). */
   private protocols = new Map<string, number>();
   /** VR-Treffpunkt (#351): Verbindungen von Brillen, die andere Brillen sehen möchten (am Adapter gespeichert, nicht im Schnappschuss). */
@@ -435,9 +441,11 @@ export class Room {
 
   /** Nach einem Neustart des Servers: eine noch offene Verbindung wieder einem Mitglied zuordnen. */
   reattach(connectionId: string, memberId: string): void {
-    if (memberId === DISPLAY_MEMBER) {
+    if (memberId === DISPLAY_MEMBER || memberId.startsWith(`${DISPLAY_MEMBER}:`)) {
       this.connections.set(connectionId, null);
       this.displays.add(connectionId);
+      const leader = memberId.slice(DISPLAY_MEMBER.length + 1);
+      if (leader && this.members.has(leader)) this.displayLeaders.set(connectionId, leader);
       return;
     }
     const member = this.members.get(memberId);
@@ -451,6 +459,7 @@ export class Room {
     this.protocols.delete(connectionId);
     if (this.dropKnocksOf(connectionId)) this.broadcastRoom();
     if (this.displays.delete(connectionId)) {
+      this.displayLeaders.delete(connectionId);
       this.connections.delete(connectionId);
       this.broadcastRoom();
       this.deps.changed?.();
@@ -482,7 +491,15 @@ export class Room {
     if (message.type === 'ping') return this.deps.send(connectionId, { type: 'pong', serverNow: this.deps.now() });
     if (message.type === 'xr' || message.type === 'rtc' || message.type === 'pose' || message.type === 'voice' || message.type === 'reportVoice' || message.type === 'setVoice' || message.type === 'releaseVoice') return this.receiveXr(connectionId, message);
     if (message.type === 'display') return this.attachDisplay(connectionId, message);
-    if (isDisplay) return message.type === 'leave' ? this.deps.close(connectionId) : this.error(connectionId, 'notAllowed', 'Ein Tisch-Bildschirm kann nur zuschauen.');
+    if (isDisplay) {
+      if (message.type === 'leave') return this.deps.close(connectionId);
+      // Beamer-Fenster der Raumleitung (#1399): Lobby-Arbeit im Namen des Mitglieds; ob es noch leitet, prüft `handle`.
+      const leader = this.members.get(this.displayLeaders.get(connectionId) ?? '');
+      if (!leader || !(DISPLAY_LEADER_MESSAGES as readonly string[]).includes(message.type)) return this.error(connectionId, 'notAllowed', 'Ein Tisch-Bildschirm kann nur zuschauen.');
+      this.handle(connectionId, leader, message);
+      this.deps.changed?.();
+      return;
+    }
     if (message.type === 'hello') return this.hello(connectionId, message);
     const member = this.memberOf(connectionId);
     if (!member) return this.error(connectionId, 'notReady', 'Erst anmelden.');
@@ -717,7 +734,11 @@ export class Room {
     }
     this.displays.add(connectionId);
     this.protocols.set(connectionId, message.protocol);
-    this.deps.send(connectionId, { type: 'welcome', protocol: PROTOCOL_VERSION, you: DISPLAY_MEMBER, serverNow: this.deps.now() });
+    // Mit dem Token eines Mitglieds (Beamer-Fenster aus demselben Browser) darf der Bildschirm für es Lobby-Arbeit tun.
+    const leader = message.token && !this.kicked.has(message.token) ? this.tokens.get(message.token) : undefined;
+    if (leader) this.displayLeaders.set(connectionId, leader);
+    else this.displayLeaders.delete(connectionId);
+    this.deps.send(connectionId, { type: 'welcome', protocol: PROTOCOL_VERSION, you: DISPLAY_MEMBER, serverNow: this.deps.now(), ...(leader ? { leader } : {}) });
     this.broadcastRoom();
     if (this.game) this.sendGame(connectionId, []);
     if (this.after) this.sendAfter(connectionId);
@@ -959,6 +980,29 @@ export class Room {
         const own = seat?.kind === 'human' && seat.memberId === member.id;
         if (this.phase !== 'lobby' || !seat || message.team >= count || !(isHost || own)) return deny();
         seat.team = message.team;
+        return this.broadcastRoom();
+      }
+      case 'placeMember': {
+        const target = this.members.get(message.memberId);
+        const seat = this.lobby.seats[message.index];
+        if (!isHost || this.phase !== 'lobby' || this.match || !target || seat?.kind === undefined) return deny();
+        const from = this.lobby.seats.findIndex((s) => s.kind === 'human' && s.memberId === target.id);
+        if (from === message.index) return;
+        if (seat.kind === 'human' && seat.memberId !== null && from >= 0) {
+          // Beide sitzen: Plätze tauschen (Teams bleiben am Platz).
+          (this.lobby.seats[from] as { memberId: string | null }).memberId = seat.memberId;
+        } else {
+          this.unseat(target.id);
+        }
+        const team = seat.team;
+        this.lobby.seats[message.index] = { kind: 'human', memberId: target.id, ...(team !== undefined ? { team } : {}) };
+        delete target.join;
+        delete target.joinAt;
+        return this.broadcastRoom();
+      }
+      case 'countdown': {
+        if (!isHost || this.phase !== 'lobby') return deny();
+        this.startsAt = message.on ? this.deps.now() + COUNTDOWN_MS : null;
         return this.broadcastRoom();
       }
       case 'shuffleTeams': {
@@ -1219,6 +1263,7 @@ export class Room {
   // Lobby und Partie
 
   private start(connectionId: string): void {
+    this.startsAt = null;
     const module = this.lobbyModule();
     if (!module) return this.error(connectionId, 'notAllowed', 'Bitte zuerst ein Spiel wählen.');
     this.seatQueued();
@@ -1847,7 +1892,7 @@ export class Room {
     const match = this.match
       ? { tournament: this.match.config.tournament, label: this.match.config.label, noShow: this.match.noShow !== null, ...(series ? { series: { bestOf: series.bestOf, score: this.seriesScoreBySeat(series), next: series.nextAt, done: series.winner !== undefined } } : {}) }
       : undefined;
-    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar })) } : {}) };
+    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar })) } : {}) };
   }
 
   /** Muss ein Neuer anklopfen (#1120)? Nur in privaten Räumen mit Raumleitung, nicht in Taverne und Turnierpartien. */

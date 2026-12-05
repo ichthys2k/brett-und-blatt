@@ -6,6 +6,7 @@ import {
   AWAY_AFTER_DISCONNECT_MS,
   CLOCK_GRACE_MS,
   CORRESPONDENCE_ROOM_TTL_MS,
+  COUNTDOWN_MS,
   DISPLAY_MEMBER,
   HOST_HANDOVER_MS,
   KNOCK_TTL_MS,
@@ -1238,6 +1239,106 @@ describe('Tisch-Bildschirm (#100)', () => {
     restored.receive('tisch', JSON.stringify({ type: 'ping' }));
     expect(screen.last('pong')).toBeDefined();
     restored.receive('anna', JSON.stringify({ type: 'ping' }));
+  });
+});
+
+describe('Beamer-Fenster der Raumleitung (#1399)', () => {
+  const beamer = (env: Env, token: string, connection = 'beamer') => {
+    const screen = env.client(connection);
+    screen.send({ type: 'display', protocol: PROTOCOL_VERSION, token });
+    return screen;
+  };
+  const lobby = (env: Env) => {
+    const anna = env.client('anna');
+    const ben = env.client('ben');
+    const cara = env.client('cara');
+    [anna, ben, cara].forEach((c) => c.hello());
+    anna.send({ type: 'setGame', gameId: 'zugleich' });
+    return { anna, ben, cara, id: (c: typeof anna) => c.last('welcome')!.you };
+  };
+
+  it('handelt mit dem Token der Leitung in der Lobby, bleibt aber Nicht-Mitglied', () => {
+    const env = setup();
+    const { anna, ben, cara, id } = lobby(env);
+    const screen = beamer(env, anna.token);
+    expect(screen.last('welcome')?.you).toBe(DISPLAY_MEMBER);
+    expect(screen.last('welcome')?.leader).toBe(id(anna));
+    expect(screen.room().members).toHaveLength(3);
+    screen.send({ type: 'placeMember', memberId: id(ben), index: 0 });
+    screen.send({ type: 'placeMember', memberId: id(cara), index: 1 });
+    expect(anna.room().lobby.seats.map((s) => (s.kind === 'human' ? s.memberId : 'bot'))).toEqual([id(ben), id(cara)]);
+    // Tauschen: Cara auf Platz 0, Ben rückt auf Platz 1.
+    screen.send({ type: 'placeMember', memberId: id(cara), index: 0 });
+    expect(anna.room().lobby.seats.map((s) => (s.kind === 'human' ? s.memberId : 'bot'))).toEqual([id(cara), id(ben)]);
+    // Wer ohne Platz ist, verdrängt den Sitzenden in den Wartebereich.
+    screen.send({ type: 'placeMember', memberId: id(anna), index: 1 });
+    expect(anna.room().lobby.seats.map((s) => (s.kind === 'human' ? s.memberId : 'bot'))).toEqual([id(cara), id(anna)]);
+    screen.send({ type: 'start' });
+    expect(screen.game().yourSeat).toBeNull();
+    expect(screen.game().legalMoves).toEqual([]);
+    // In der Partie sieht der Beamer nie die Hand der Leitung und darf nicht ziehen.
+    anna.send({ type: 'move', version: anna.game().version, move: 4 });
+    expect(screen.game().view).toEqual({ picks: [null, null] });
+    const version = screen.game().version;
+    screen.clear();
+    screen.send({ type: 'move', version, move: 5 });
+    expect(screen.last('error')?.code).toBe('notAllowed');
+  });
+
+  it('darf nur Lobby-Arbeit und nur, solange das Mitglied leitet', () => {
+    const env = setup();
+    const { anna, ben, id } = lobby(env);
+    const fremd = beamer(env, ben.token, 'fremd');
+    fremd.send({ type: 'placeMember', memberId: id(anna), index: 0 });
+    expect(fremd.last('error')?.code).toBe('notAllowed');
+    const screen = beamer(env, anna.token);
+    for (const message of [{ type: 'setGame', gameId: 'tic-tac-toe' }, { type: 'kick', memberId: id(ben) }, { type: 'react', emoji: '👍' }, { type: 'takeSeat', index: 0 }]) {
+      screen.clear();
+      screen.send(message);
+      expect(screen.last('error')?.code, JSON.stringify(message)).toBe('notAllowed');
+    }
+    expect(anna.room().members).toHaveLength(3);
+  });
+
+  it('ein unbekannter Token ergibt einen reinen Tisch-Bildschirm', () => {
+    const env = setup();
+    const { anna, id } = lobby(env);
+    const screen = beamer(env, 'token-unbekannt-0123456789');
+    expect(screen.last('welcome')?.leader).toBeUndefined();
+    screen.send({ type: 'placeMember', memberId: id(anna), index: 0 });
+    expect(screen.last('error')?.code).toBe('notAllowed');
+  });
+
+  it('Countdown: alle sehen den geplanten Start, der Start räumt ihn weg', () => {
+    const env = setup();
+    const { anna, ben } = lobby(env);
+    anna.send({ type: 'takeSeat', index: 0 });
+    ben.send({ type: 'takeSeat', index: 1 });
+    ben.clear();
+    ben.send({ type: 'countdown', on: true });
+    expect(ben.last('error')?.code).toBe('notAllowed');
+    const screen = beamer(env, anna.token);
+    screen.send({ type: 'countdown', on: true });
+    const at = ben.room().startsAt;
+    expect(at).toBe(env.deps.now() + COUNTDOWN_MS);
+    screen.send({ type: 'countdown', on: false });
+    expect(ben.room().startsAt).toBeUndefined();
+    screen.send({ type: 'countdown', on: true });
+    screen.send({ type: 'start' });
+    expect(ben.room().startsAt).toBeUndefined();
+    expect(ben.room().phase).toBe('playing');
+  });
+
+  it('kommt nach einem Neustart des Servers mit seinen Rechten zurück', () => {
+    const env = setup();
+    const { anna, ben, id } = lobby(env);
+    beamer(env, anna.token);
+    const restored = Room.restore(env.room.snapshot(), env.deps);
+    env.replaceRoom(restored);
+    restored.reattach('beamer', `${DISPLAY_MEMBER}:${id(anna)}`);
+    restored.reattach('ben', id(ben));
+    restored.receive('beamer', JSON.stringify({ type: 'placeMember', memberId: id(ben), index: 1 }));
+    expect(ben.room().lobby.seats[1]).toMatchObject({ kind: 'human', memberId: id(ben) });
   });
 });
 
