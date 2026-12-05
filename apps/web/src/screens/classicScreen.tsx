@@ -24,7 +24,7 @@ export function classicScreen(route: Route): ReactElement {
     case 'room':
       return <RoomScreen key={`${route.code}${route.knock ? '-anklopfen' : ''}`} code={route.code} knock={route.knock === true} />;
     case 'display':
-      return <DisplayScreen key={route.code} code={route.code} />;
+      return <DisplayScreen key={route.code} code={route.code} leader={route.leader === true} />;
     case 'tournamentBeamer':
       return <TournamentBeamerScreen key={route.code} code={route.code} />;
     case 'tournamentEmbed':

@@ -1,12 +1,12 @@
-import { parseRoomCode, type RoomMessage } from '@brett-und-blatt/online';
+import { parseRoomCode, type ClientMessage } from '@brett-und-blatt/online';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '../components/controls';
-import { QrCode, SignalToasts } from '../components/OnlineParts';
+import { SignalToasts } from '../components/OnlineParts';
+import { PartyLobby } from './display/PartyLobby';
 import { reloadForUpdate } from '../lib/appUpdate';
 import { t } from '../i18n';
 import { GAME_SERVER, useRoomConnection, type RoomState } from '../lib/online';
 import { stageScale } from '../lib/stage';
-import type { LoadedGame } from '../lib/registry';
 import { paths } from '../lib/router';
 import { GameTable } from './Play';
 import { useLoadedGame } from './Room';
@@ -88,49 +88,7 @@ function Message({ text, action }: { text: string; action?: React.ReactNode }) {
   );
 }
 
-/** Die Lobby auf dem großen Bildschirm: Code und QR zum Mitspielen, Spiel und besetzte Plätze. */
-function LobbyScene({ room, game }: { room: RoomMessage; game: LoadedGame | null }) {
-  const link = `${window.location.origin}${window.location.pathname}${paths.room(room.code)}`;
-  const memberOf = (id: string | null) => room.members.find((m) => m.id === id);
-  const seatedIds = new Set(room.lobby.seats.flatMap((seat) => (seat.kind === 'human' && seat.memberId ? [seat.memberId] : [])));
-  const watching = room.members.filter((m) => m.connected && !seatedIds.has(m.id));
-  return (
-    <main className="bub-display-lobby mx-auto flex min-h-dvh max-w-[96rem] flex-col items-center justify-center gap-8 p-8 text-center">
-      <p className="text-[clamp(1.1rem,2.6vw,2rem)] text-muted">{t('display.join')}</p>
-      <div className="flex flex-wrap items-center justify-center gap-[clamp(1.5rem,5vw,4rem)]">
-        <div className="w-[clamp(10rem,32vmin,24rem)]">
-          <QrCode text={link} label={`${t('online.qr')}: ${link}`} />
-        </div>
-        <div className="space-y-3">
-          <p className="bub-room-code text-[clamp(3rem,13vmin,10rem)] leading-none tracking-widest" aria-label={`${t('online.room')} ${room.code}`}>
-            {room.code}
-          </p>
-          <p className="text-[clamp(1.4rem,3.4vw,2.6rem)] font-semibold">{game ? `${game.info.emoji} ${game.info.name}` : t('display.noGame')}</p>
-        </div>
-      </div>
-      {room.lobby.seats.length > 0 && (
-        <ul className="grid w-full max-w-4xl grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-3 text-[clamp(1.1rem,2.2vw,1.8rem)]">
-          {room.lobby.seats.map((seat, index) => {
-            const member = seat.kind === 'human' ? memberOf(seat.memberId) : undefined;
-            const text = seat.kind === 'bot' ? `🤖 ${t('display.bot')}` : member ? `${member.avatar} ${member.name}` : `⬜ ${t('display.seatFree')}`;
-            return (
-              <li key={index} className={`bub-display-seat rounded-2xl border border-line bg-surface px-4 py-3 ${member && !member.connected ? 'opacity-50' : ''} ${seat.kind === 'human' && !member ? 'text-muted' : ''}`}>
-                {text}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {watching.length > 0 && (
-        <p className="text-[clamp(1rem,1.8vw,1.4rem)] text-muted">
-          {t('display.spectators')}: {watching.map((m) => `${m.avatar} ${m.name}`).join(' · ')}
-        </p>
-      )}
-    </main>
-  );
-}
-
-function Scene({ state }: { state: RoomState }) {
+function Scene({ state, send }: { state: RoomState; send: (message: ClientMessage) => void }) {
   const room = state.room!;
   useGameScene(room.lobby.gameId ?? undefined, true);
   const game = useLoadedGame(room.lobby.gameId);
@@ -157,13 +115,19 @@ function Scene({ state }: { state: RoomState }) {
       </Stage>
     );
   }
-  return <LobbyScene room={room} game={game} />;
+  // Party-Lobby (#1399): Steuern darf nur das Fenster, das die Raumleitung mit ihrem Geräte-Token geöffnet hat.
+  const canLead = state.leader != null && state.leader === room.hostId && room.phase === 'lobby';
+  return <PartyLobby room={room} game={game} canLead={canLead} serverOffset={state.serverOffset ?? 0} send={send} />;
 }
 
-/** Tisch-Bildschirm (#100): zeigt den offenen Tisch groß, ohne Platz, ohne Bedienung. */
-export function DisplayScreen({ code: rawCode }: { code: string }) {
+/**
+ * Tisch-Bildschirm (#100): zeigt den offenen Tisch groß, ohne Platz. Mit `leader` (Beamer-Fenster der Raumleitung,
+ * `#/tisch/<Code>?leitung=1`, #1399) meldet er sich mit dem Geräte-Token an und darf in der Party-Lobby Plätze,
+ * Teams und Start bedienen; in der Partie bleibt er reine Zuschauersicht.
+ */
+export function DisplayScreen({ code: rawCode, leader = false }: { code: string; leader?: boolean }) {
   const code = parseRoomCode(rawCode);
-  const [state] = useRoomConnection(code ?? '', null, code !== null);
+  const [state, connection] = useRoomConnection(code ?? '', null, code !== null ? (leader ? 'leader' : true) : false);
   useWakeLock();
 
   if (!code) return <Message text={t('online.notFound')} />;
@@ -180,7 +144,7 @@ export function DisplayScreen({ code: rawCode }: { code: string }) {
   if (!state.room) return <Message text={t('online.connecting')} />;
   return (
     <>
-      <Scene state={state} />
+      <Scene state={state} send={(message) => connection?.send(message)} />
       <SignalToasts signals={state.signals} members={state.room.members} />
       <FullscreenButton />
       {state.status === 'reconnecting' && <p className="bub-room-banner bub-room-warning fixed inset-x-0 bottom-0 z-30 bg-warning px-3 py-2 text-center text-sm font-medium text-white">{t('online.reconnecting')}</p>}
