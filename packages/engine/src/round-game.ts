@@ -28,9 +28,21 @@ export interface RoundState<Q, A> {
   advance: 'auto' | 'lead';
   /** Eigener Lernstoff (#793): je aufgelöste Frage die Karteikarte und je Platz, ob die Antwort saß (null: keine Antwort). */
   learned?: { row: string; sure: (boolean | null)[] }[];
+  /**
+   * Hinweisleiter (Zeitstrahl-Modus Zeitband, #1360): Die Antwortzeit hat `stages` Stufen, die nacheinander als Systemzug
+   * `hint` aufgehen (je `stageMs`). `stage` ist die offene Stufe (ab 0), `answerStages` je Platz die Stufe beim Abgeben.
+   * Fehlt bei Spielen ohne Stufen.
+   */
+  stages?: number;
+  stage?: number;
+  stageMs?: number;
+  answerStages?: (number | null)[];
 }
 
-export type RoundMove<A> = { type: 'answer'; answer: A } | { type: 'close' } | { type: 'next' };
+export type RoundMove<A> = { type: 'answer'; answer: A } | { type: 'close' } | { type: 'next' } | { type: 'hint' };
+
+/** Dauer einer Hinweisstufe ohne Zeitlimit. */
+export const ROUND_STAGE_MS_UNLIMITED = 15_000;
 
 export interface RoundGameSpec<Q, A> {
   info: GameInfo;
@@ -39,12 +51,15 @@ export interface RoundGameSpec<Q, A> {
   prepare?(context: PrepareContext): Promise<void>;
   /** Fragen der Partie; `count` ist die gewählte Anzahl. */
   pickQuestions(options: Options, count: number, rng: Rng): Q[];
-  /** Die Frage ohne Lösung. Muss bei einer schon verdeckten Frage dasselbe ergeben. */
-  publicQuestion(question: Q): Q;
+  /** Die Frage ohne Lösung (und ohne Hinweise über der offenen Stufe `stage`). Muss bei einer schon verdeckten Frage dasselbe ergeben. */
+  publicQuestion(question: Q, stage: number): Q;
   isValidAnswer(question: Q, answer: unknown): answer is A;
   /** Beispiele für `legalMoves`; erlaubt ist mehr, das prüft `isValidAnswer`. */
   sampleAnswers(question: Q): A[];
-  scoreRound(question: Q, answers: (A | null)[]): number[];
+  /** `stages`: je Platz die Hinweisstufe beim Abgeben (ohne Hinweisleiter immer 0). */
+  scoreRound(question: Q, answers: (A | null)[], stages: (number | null)[]): number[];
+  /** Hinweisleiter (#1360): Zahl der Stufen je Runde für diese Optionen; fehlt sie oder ist sie 1, gibt es keine Stufen. */
+  stages?(options: Options): number;
   botAnswer(question: Q, level: BotLevel, rng: Rng): A;
   botName: string;
   /** Zugtext einer Antwort (#335, #358), nur aus der öffentlichen Frage; fehlt er, steht dort die Antwort als JSON. */
@@ -97,10 +112,12 @@ export function makeRoundGame<Q, A>(spec: RoundGameSpec<Q, A>): GameModule<Round
   type Move = RoundMove<A>;
 
   const open = (state: State): SeatId[] => state.answered.flatMap((done, seat) => (done ? [] : [seat]));
+  /** Geht in der Antwortzeit noch eine Hinweisstufe auf? */
+  const hintPending = (state: State): boolean => state.stages !== undefined && (state.stage ?? 0) < state.stages - 1;
 
   const reveal = (state: State, events: GameEvent[]): State => {
     const question = state.questions[state.round]!;
-    const gained = spec.scoreRound(question, state.answers);
+    const gained = spec.scoreRound(question, state.answers, state.answerStages ?? state.answers.map(() => 0));
     events.push({ type: 'revealed', round: state.round });
     const row = spec.learnRow?.(question);
     const learned = row && spec.learnSure ? { learned: [...(state.learned ?? []), { row, sure: state.answers.map((a) => (a === null ? null : spec.learnSure!(question, a))) }] } : {};
@@ -114,7 +131,8 @@ export function makeRoundGame<Q, A>(spec: RoundGameSpec<Q, A>): GameModule<Round
       return { ...state, phase: 'finished' };
     }
     events.push({ type: 'nextRound', round });
-    return { ...state, round, phase: 'answer', answers: new Array(state.seats).fill(null), answered: new Array(state.seats).fill(false) };
+    const staged = state.stages ? { stage: 0, answerStages: new Array(state.seats).fill(null) } : {};
+    return { ...state, ...staged, round, phase: 'answer', answers: new Array(state.seats).fill(null), answered: new Array(state.seats).fill(false) };
   };
 
   const module: GameModule<State, Move> = {
@@ -126,6 +144,12 @@ export function makeRoundGame<Q, A>(spec: RoundGameSpec<Q, A>): GameModule<Round
       const count = Number(options.count ?? 10);
       const seconds = options.seconds ?? String(spec.defaultSeconds);
       const rng = Rng.fromSeed(seed, spec.info.id);
+      const stages = spec.stages?.(options) ?? 1;
+      const answerMs = seconds === 'none' ? null : Number(seconds) * 1000;
+      const staged =
+        stages > 1
+          ? { stages, stage: 0, stageMs: answerMs === null ? ROUND_STAGE_MS_UNLIMITED : Math.round(answerMs / stages), answerStages: new Array(seats).fill(null) }
+          : {};
       return {
         seats,
         questions: spec.pickQuestions(options, count, rng),
@@ -135,20 +159,21 @@ export function makeRoundGame<Q, A>(spec: RoundGameSpec<Q, A>): GameModule<Round
         answered: new Array(seats).fill(false),
         scores: new Array(seats).fill(0),
         gained: new Array(seats).fill(0),
-        answerMs: seconds === 'none' ? null : Number(seconds) * 1000,
+        answerMs,
         revealMs: 9000,
         advance: options.advance === 'lead' ? 'lead' : 'auto',
+        ...staged,
       };
     },
     currentPlayers(state): Actor[] {
       if (state.phase === 'finished') return [];
       if (state.phase === 'reveal') return state.advance === 'lead' ? [0] : ['system'];
-      return state.answerMs === null ? open(state) : [...open(state), 'system'];
+      return state.answerMs === null && !hintPending(state) ? open(state) : [...open(state), 'system'];
     },
     legalMoves(state, actor) {
       if (state.phase === 'reveal') return (actor === 'system') === (state.advance === 'auto') && (actor === 'system' || actor === 0) ? [{ type: 'next' }] : [];
       if (state.phase !== 'answer') return [];
-      if (actor === 'system') return state.answerMs === null ? [] : [{ type: 'close' }];
+      if (actor === 'system') return hintPending(state) ? [{ type: 'hint' }] : state.answerMs === null ? [] : [{ type: 'close' }];
       if (state.answered[actor]) return [];
       return spec.sampleAnswers(state.questions[state.round]!).map((answer) => ({ type: 'answer' as const, answer }));
     },
@@ -162,24 +187,31 @@ export function makeRoundGame<Q, A>(spec: RoundGameSpec<Q, A>): GameModule<Round
       const events: GameEvent[] = [];
       if (move.type === 'close') return { state: reveal(state, events), events };
       if (move.type === 'next') return { state: next(state, events), events };
+      if (move.type === 'hint') {
+        const stage = (state.stage ?? 0) + 1;
+        events.push({ type: 'hint', round: state.round, stage });
+        return { state: { ...state, stage }, events };
+      }
       const seat = actor as SeatId;
       const answers = [...state.answers];
       answers[seat] = move.answer;
       const answered = [...state.answered];
       answered[seat] = true;
       events.push({ type: 'answered', seat });
-      const after = { ...state, answers, answered };
+      const staged = state.answerStages ? { answerStages: state.answerStages.map((s, i) => (i === seat ? (state.stage ?? 0) : s)) } : {};
+      const after = { ...state, ...staged, answers, answered };
       // Haben alle abgegeben, muss niemand auf die Uhr warten.
       return { state: answered.every(Boolean) ? reveal(after, events) : after, events };
     },
     systemDelayMs(state) {
-      if (state.phase === 'answer') return state.answerMs ?? 0;
+      if (state.phase === 'answer') return state.stages ? (state.stageMs ?? 0) : (state.answerMs ?? 0);
       return state.phase === 'reveal' ? state.revealMs : 0;
     },
-    systemTimerKey: (state) => `${state.phase}:${state.round}`,
+    systemTimerKey: (state) => `${state.phase}:${state.round}${state.stages ? `:${state.stage ?? 0}` : ''}`,
     describeMove(view, move) {
       if (move.type === 'close') return 'Zeit ist um';
       if (move.type === 'next') return 'Weiter';
+      if (move.type === 'hint') return 'Nächster Hinweis';
       const question = view.questions[view.round];
       return question && spec.describeAnswer ? spec.describeAnswer(question, move.answer) : `Antwort ${JSON.stringify(move.answer)}`;
     },
@@ -189,7 +221,7 @@ export function makeRoundGame<Q, A>(spec: RoundGameSpec<Q, A>): GameModule<Round
         ...state,
         questions: state.questions.map((question, i) => {
           if (question === null || i > state.round) return null;
-          return i === state.round && !shown ? spec.publicQuestion(question) : question;
+          return i === state.round && !shown ? spec.publicQuestion(question, state.stage ?? 0) : question;
         }),
         answers: shown ? state.answers : state.answers.map((answer, i) => (i === seat ? answer : null)),
       };

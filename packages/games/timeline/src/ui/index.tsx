@@ -1,4 +1,5 @@
-import { parseScaleValue, TIMELINE_SET_SIZE } from '../rules';
+import { isBand, parseScaleValue, TIMELINE_SET_SIZE } from '../rules';
+import { BAND_STAGES, bandMaxPoints, type BandCard, correctGaps, gapLabel } from '../band';
 import { mathToPlain, roundLearningReport } from '@brett-und-blatt/engine';
 import { type BoardProps, type GameUi, math, RoundFrame } from '@brett-und-blatt/ui';
 import { LearnPicker } from '@brett-und-blatt/ui';
@@ -55,7 +56,144 @@ function Solution({ question, mine }: { question: TimelineQuestion; mine: number
   );
 }
 
-function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardProps<TimelineState, TimelineMove>) {
+/** Neue Karte und Hinweisleiter des Zeitbands (#1360): offene Stufen mit Text, die übrigen noch verschlossen. */
+function BandCardBox({ question, stage, open }: { question: TimelineQuestion; stage: number; open: boolean }) {
+  const hints = question.hints ?? [];
+  return (
+    <div className="tl-card">
+      <p className="tl-card-name">{math(question.items[0])}</p>
+      {!open && question.years?.[0] && <p className="tl-card-year">{question.years[0]}</p>}
+      <ol className="tl-ladder" aria-label="Hinweise">
+        {hints.map((hint, i) => (
+          <li key={i} className="tl-ladder-step" data-open={hint !== null || undefined}>
+            {hint ?? `Stufe ${i + 2} öffnet bald`}
+          </li>
+        ))}
+      </ol>
+      {open && (
+        <p className="tl-hint">
+          Stufe {Math.min(stage, BAND_STAGES - 1) + 1} von {BAND_STAGES}: jetzt festlegen bringt bis zu {bandMaxPoints(stage)} Punkte
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Das gemeinsame Band: Karten nach Jahr, dazwischen die Lücken. In der Antwortzeit sind die Lücken Knöpfe (`onPick`); nach der
+ * Auflösung zeigen sie, wie viele dort gelegt haben, welche richtig war und wo die eigene Kerbe saß.
+ */
+function BandList({ band, pick, onPick, reveal }: { band: BandCard[]; pick: number | null; onPick?: (gap: number) => void; reveal?: { card: string; year: string; value: number; counts: number[]; mine: number | null } }) {
+  const right = reveal ? correctGaps(band, reveal.value) : [];
+  const gap = (i: number) => {
+    const isRight = right.includes(i);
+    const label = gapLabel(band, i);
+    if (onPick) {
+      return (
+        <li key={`g${i}`} className="tl-gap-row">
+          <button type="button" className="tl-gap bub-game-button" aria-pressed={pick === i} aria-label={`Einordnen ${label}`} onClick={() => onPick(i)}>
+            {pick === i ? '▶ Hier eingeordnet' : 'Hier einordnen'}
+          </button>
+        </li>
+      );
+    }
+    const count = reveal?.counts[i] ?? 0;
+    return (
+      <li key={`g${i}`} className="tl-gap-row" data-right={isRight || undefined} data-mine={reveal?.mine === i || undefined} aria-label={`${label}: ${count} gelegt${isRight ? ', richtig' : ''}`}>
+        {isRight && right[0] === i && reveal ? (
+          <span className="tl-gap-card">
+            <span className="tl-name">{math(reveal.card)}</span>
+            <span className="tl-year">{reveal.year}</span>
+          </span>
+        ) : (
+          <span className="tl-gap-line" />
+        )}
+        {reveal && (
+          <span className="tl-gap-count">
+            {reveal.mine === i ? '★ ' : ''}
+            {count > 0 ? `${count}×` : ''}
+          </span>
+        )}
+      </li>
+    );
+  };
+  return (
+    <ol className="tl-band" aria-label="Zeitband">
+      {band.flatMap((card, i) => [
+        gap(i),
+        <li key={`c${i}`} className="tl-row tl-band-card">
+          <span className="tl-name">{math(card.name)}</span>
+          <span className="tl-year">{card.year}</span>
+        </li>,
+      ])}
+      {gap(band.length)}
+    </ol>
+  );
+}
+
+function bandReveal(question: TimelineQuestion, answers: (number[] | null)[], me: number | null) {
+  const n = question.band!.length;
+  const counts = new Array(n + 1).fill(0) as number[];
+  for (const a of answers) if (a && a[0] !== undefined && a[0] <= n) counts[a[0]]!++;
+  return { card: question.items[0]!, year: question.years?.[0] ?? '', value: question.value ?? 0, counts, mine: me === null ? null : (answers[me]?.[0] ?? null) };
+}
+
+function BandBoard({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardProps<TimelineState, TimelineMove>) {
+  const me = typeof viewer === 'number' ? viewer : null;
+  const question = view.questions[view.round]!;
+  const band = question.band!;
+  const stage = view.stage ?? 0;
+  const [pick, setPick] = useState<number | null>(null);
+  useEffect(() => setPick(null), [view.round]);
+  const canAnswer = view.phase === 'answer' && me !== null && !view.answered[me] && legalMoves.length > 0;
+  const answering = view.phase === 'answer';
+  return (
+    <RoundFrame
+      view={view}
+      seatNames={seatNames}
+      viewer={viewer}
+      title="⏳ Zeitband"
+      invite={invite}
+      canNext={view.phase === 'reveal' && legalMoves.some((m) => m.type === 'next')}
+      onNext={() => onMove({ type: 'next' })}
+      wall={
+        <>
+          <BandCardBox question={question} stage={stage} open={answering} />
+          <BandList band={band} pick={null} reveal={answering ? undefined : bandReveal(question, view.answers, null)} />
+        </>
+      }
+    >
+      <BandCardBox question={question} stage={stage} open={answering} />
+      {canAnswer && (
+        <>
+          <BandList band={band} pick={pick} onPick={setPick} />
+          <button type="button" className="tl-send bub-game-button bub-game-primary" disabled={pick === null} onClick={() => pick !== null && onMove({ type: 'answer', answer: [pick] })}>
+            Festlegen
+          </button>
+        </>
+      )}
+      {answering && !canAnswer && (
+        <>
+          <p className="tl-hint">Warte auf die anderen …</p>
+          <BandList band={band} pick={null} reveal={undefined} />
+        </>
+      )}
+      {!answering && (
+        <>
+          <BandList band={band} pick={null} reveal={bandReveal(question, view.answers, me)} />
+          {me !== null && <p className="tl-hint">+{view.gained[me] ?? 0} {(view.gained[me] ?? 0) === 1 ? 'Punkt' : 'Punkte'}{view.answerStages?.[me] != null ? ` (gelegt auf Stufe ${view.answerStages[me]! + 1})` : ''}</p>}
+        </>
+      )}
+    </RoundFrame>
+  );
+}
+
+function Board(props: BoardProps<TimelineState, TimelineMove>) {
+  const question = props.view.questions[props.view.round];
+  return question && isBand(question) ? <BandBoard {...props} /> : <OrderBoard {...props} />;
+}
+
+function OrderBoard({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardProps<TimelineState, TimelineMove>) {
   const me = typeof viewer === 'number' ? viewer : null;
   const question = view.questions[view.round]!;
   const [order, setOrder] = useState<number[]>(() => question.items.map((_, i) => i));
