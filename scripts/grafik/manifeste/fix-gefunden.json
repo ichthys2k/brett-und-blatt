@@ -1,0 +1,1657 @@
+{
+  "beschreibung": "Bilder für die Symbole von Fix gefunden! (symbol-match, #306): Sätze Emoji, Bibel und Tiere (alle 59 Tiere sowie Schaf und Trampeltier für den Bibel-Satz). Lokal erzeugt mit FLUX.2 [klein] 4B (ComfyUI, docs/grafik/lokal-erzeugen.md), je Motiv drei Varianten (Seeds im Motiv), Auswahl durch Cornelius Lipponer. Prompt = stil mit {motiv} ersetzt. Ohne eigenes Bild greift die Web-App auf den Avatar zurück; Bibel-Symbole, die auch im Emoji-Satz stehen, nutzen dessen Bild (verweise).",
+  "stil": "Painterly storybook illustration of a single {motiv}, warm rich colours, bold dark outline, simple chunky shapes and few details, clear silhouette that stays readable at very small size, soft highlights, centred and floating fully inside the image with wide margin around it. Isolated on a completely flat, uniform, saturated chroma-key green background (#00B140), like a green screen.",
+  "ohne": "text, letters, numbers, watermark, border, frame, background scene, people, logos, photo, cast shadow, alcohol, tobacco, drugs",
+  "ziel": "packages/games/symbol-match/src/ui/symbole",
+  "groesse": [
+    192,
+    192
+  ],
+  "freistellen": true,
+  "grund": "gemessen",
+  "saum": "rand",
+  "fuzz": 16,
+  "trimmen": true,
+  "qualitaet": 82,
+  "verweise": {
+    "🌈": "rainbow",
+    "🐟": "fish",
+    "👑": "crown",
+    "⭐": "star",
+    "🐑": "sheep",
+    "🌳": "tree",
+    "🍎": "apple",
+    "🔥": "fire",
+    "🍇": "grapes",
+    "🦁": "lion",
+    "🌙": "moon",
+    "☀️": "sun",
+    "🔑": "key",
+    "🐫": "camel",
+    "⛺": "tent",
+    "💧": "drop",
+    "⚡": "lightning"
+  },
+  "motive": [
+    {
+      "id": "emoji-apple",
+      "emoji": "🍎",
+      "prompt": "shiny red apple with one deep olive-green leaf and a short brown stem",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-car",
+      "emoji": "🚗",
+      "prompt": "small round red toy car seen from the side with black wheels",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-star",
+      "emoji": "⭐",
+      "prompt": "plump golden five-pointed star",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-moon",
+      "emoji": "🌙",
+      "prompt": "pale yellow crescent moon",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-fire",
+      "emoji": "🔥",
+      "prompt": "bright orange and yellow flame",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-drop",
+      "emoji": "💧",
+      "prompt": "shiny blue water droplet",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-balloon",
+      "emoji": "🎈",
+      "prompt": "shiny red party balloon on a curly string",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-gift",
+      "emoji": "🎁",
+      "prompt": "gift box wrapped in blue paper with a red ribbon bow",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-bell",
+      "emoji": "🔔",
+      "prompt": "golden bell with a small clapper",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-note",
+      "emoji": "🎵",
+      "prompt": "black musical eighth note, with a thick cream-white outline around the whole silhouette",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-books",
+      "emoji": "📚",
+      "prompt": "small stack of three coloured books",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-house",
+      "emoji": "🏠",
+      "prompt": "small cosy house with a red roof, a door and one window",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-tree",
+      "emoji": "🌳",
+      "prompt": "round leafy tree with a deep olive-green crown and a brown trunk",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-blossom",
+      "emoji": "🌸",
+      "prompt": "pink cherry blossom flower with five petals",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-pizza",
+      "emoji": "🍕",
+      "prompt": "slice of pizza with tomato, cheese and salami",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-icecream",
+      "emoji": "🍦",
+      "prompt": "ice cream cone with a swirl of pink and white soft serve",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-football",
+      "emoji": "⚽",
+      "prompt": "round classic soccer ball with black pentagons and white hexagons",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-rocket",
+      "emoji": "🚀",
+      "prompt": "red and white rocket with a round window and a flame",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-palette",
+      "emoji": "🎨",
+      "prompt": "wooden painter's palette with colourful paint blobs and a brush",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-key",
+      "emoji": "🔑",
+      "prompt": "old golden key with a round bow, lying diagonally",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-lightbulb",
+      "emoji": "💡",
+      "prompt": "clear glass light bulb with a glowing warm yellow filament inside and a silver screw base, standing upright",
+      "seeds": [
+        404,
+        505,
+        606
+      ]
+    },
+    {
+      "id": "emoji-magnet",
+      "emoji": "🧲",
+      "prompt": "red horseshoe magnet with silver tips",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-die",
+      "emoji": "🎲",
+      "prompt": "white six-sided die with black dots, seen at an angle",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-puzzle",
+      "emoji": "🧩",
+      "prompt": "blue jigsaw puzzle piece",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-kite",
+      "emoji": "🪁",
+      "prompt": "diamond-shaped kite in red and yellow with a ribbon tail",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-mushroom",
+      "emoji": "🍄",
+      "prompt": "red fly agaric mushroom with white dots and a white stem",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-rainbow",
+      "emoji": "🌈",
+      "prompt": "arched rainbow with small white clouds at both ends",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-sun",
+      "emoji": "☀",
+      "prompt": "smiling golden sun with short rays",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-snowflake",
+      "emoji": "❄",
+      "prompt": "icy light blue snowflake",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-lightning",
+      "emoji": "⚡",
+      "prompt": "yellow zigzag lightning bolt",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-strawberry",
+      "emoji": "🍓",
+      "prompt": "red strawberry with seeds and a deep olive-green leafy top",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-banana",
+      "emoji": "🍌",
+      "prompt": "curved yellow banana",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-grapes",
+      "emoji": "🍇",
+      "prompt": "bunch of purple grapes with one deep olive-green leaf",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-carrot",
+      "emoji": "🥕",
+      "prompt": "orange carrot with deep olive-green leaves, lying diagonally",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-corn",
+      "emoji": "🌽",
+      "prompt": "yellow corn cob with deep olive-green husks, lying diagonally",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-cookie",
+      "emoji": "🍪",
+      "prompt": "round chocolate chip cookie",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-cake",
+      "emoji": "🎂",
+      "prompt": "birthday cake with pink icing and three candles",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-teddy",
+      "emoji": "🧸",
+      "prompt": "brown teddy bear sitting",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-crown",
+      "emoji": "👑",
+      "prompt": "golden crown with three points and red and blue gems",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-diamond",
+      "emoji": "💎",
+      "prompt": "sparkling light blue cut diamond",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-chair",
+      "emoji": "🪑",
+      "prompt": "simple wooden chair",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-sock",
+      "emoji": "🧦",
+      "prompt": "striped red and white sock",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-glasses",
+      "emoji": "👓",
+      "prompt": "pair of round glasses with thick red frames, with a thick cream-white outline around the whole silhouette",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-tophat",
+      "emoji": "🎩",
+      "prompt": "black top hat with a red band, with a thick cream-white outline around the whole silhouette",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-plant",
+      "emoji": "🪴",
+      "prompt": "potted plant with olive-green leaves in a terracotta pot, with a thick cream-white outline around the whole silhouette",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-bicycle",
+      "emoji": "🚲",
+      "prompt": "red bicycle seen from the side",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-violin",
+      "emoji": "🎻",
+      "prompt": "small wooden violin with its bow, lying diagonally",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-drum",
+      "emoji": "🥁",
+      "prompt": "red drum with drumsticks",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-wand",
+      "emoji": "🪄",
+      "prompt": "black magic wand with a white tip and golden sparkles, lying diagonally, with a thick cream-white outline around the whole silhouette",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-telescope",
+      "emoji": "🔭",
+      "prompt": "brass telescope on a small tripod",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-clock",
+      "emoji": "⏰",
+      "prompt": "red alarm clock with two bells",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-compass",
+      "emoji": "🧭",
+      "prompt": "golden compass with a red needle",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-target",
+      "emoji": "🎯",
+      "prompt": "red and white archery target with an arrow in the centre",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-canoe",
+      "emoji": "🛶",
+      "prompt": "wooden canoe with a paddle, seen from the side",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-donut",
+      "emoji": "🍩",
+      "prompt": "donut with pink icing and sprinkles",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-pretzel",
+      "emoji": "🥨",
+      "prompt": "glossy brown baked pretzel with coarse salt crystals",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-cheese",
+      "emoji": "🧀",
+      "prompt": "yellow wedge of cheese with holes",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-watermelon",
+      "emoji": "🍉",
+      "prompt": "slice of watermelon with red flesh, black seeds and a deep olive-green rind",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-kiwi",
+      "emoji": "🥝",
+      "prompt": "halved kiwi fruit with brown skin and olive-green flesh with black seeds",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-cherries",
+      "emoji": "🍒",
+      "prompt": "pair of shiny red cherries joined by brown stems with one deep olive-green leaf",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-tent",
+      "emoji": "⛺",
+      "prompt": "orange camping tent",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "emoji-icecube",
+      "emoji": "🧊",
+      "prompt": "translucent pale blue ice cube",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-ark",
+      "emoji": "🚢",
+      "prompt": "wooden Noah's ark boat with a small house on top",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-dove",
+      "emoji": "🕊️",
+      "prompt": "white dove with an olive-green twig in its beak",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-bread",
+      "emoji": "🍞",
+      "prompt": "round loaf of brown bread",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-bowl",
+      "emoji": "🥣",
+      "prompt": "clay bowl of lentil stew",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-wave",
+      "emoji": "🌊",
+      "prompt": "curling blue sea wave with white foam",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-wheat",
+      "emoji": "🌾",
+      "prompt": "bundle of golden wheat ears",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-olivebranch",
+      "emoji": "🫒",
+      "prompt": "olive branch with olive-green leaves and dark olives, lying diagonally, with a thick cream-white outline around the whole silhouette",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-scroll",
+      "emoji": "📜",
+      "prompt": "rolled parchment scroll with wooden handles",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-jar",
+      "emoji": "🏺",
+      "prompt": "ancient clay amphora jar",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-scales",
+      "emoji": "⚖️",
+      "prompt": "golden balance scales",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-sword",
+      "emoji": "🗡️",
+      "prompt": "short sword with a golden hilt, lying diagonally",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-shield",
+      "emoji": "🛡️",
+      "prompt": "round wooden shield with an iron rim",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-whale",
+      "emoji": "🐋",
+      "prompt": "big blue whale spouting water",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-coin",
+      "emoji": "🪙",
+      "prompt": "old golden coin",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-palm",
+      "emoji": "🌴",
+      "prompt": "palm tree with olive-green fronds and a curved trunk, with a thick cream-white outline around the whole silhouette",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-church",
+      "emoji": "⛪",
+      "prompt": "small white church with a steeple and a cross",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-door",
+      "emoji": "🚪",
+      "prompt": "arched wooden door with iron fittings",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-cross",
+      "emoji": "✝️",
+      "prompt": "simple wooden cross",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-trumpet",
+      "emoji": "🎺",
+      "prompt": "golden trumpet, lying diagonally",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-notes",
+      "emoji": "🎶",
+      "prompt": "pair of black musical notes, with a thick cream-white outline around the whole silhouette",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-lamp",
+      "emoji": "🪔",
+      "prompt": "small clay oil lamp with a flame",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-basket",
+      "emoji": "🧺",
+      "prompt": "woven wicker basket with bread and fish",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-eagle",
+      "emoji": "🦅",
+      "prompt": "brown eagle with spread wings",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-stone",
+      "emoji": "🪨",
+      "prompt": "grey rounded stone",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-donkey",
+      "emoji": "🫏",
+      "prompt": "grey donkey standing, seen from the side",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-candle",
+      "emoji": "🕯️",
+      "prompt": "white candle with a flame",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-honey",
+      "emoji": "🍯",
+      "prompt": "clay honey pot with golden honey dripping",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-mountain",
+      "emoji": "⛰️",
+      "prompt": "rocky mountain with a snowy peak",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-anchor",
+      "emoji": "⚓",
+      "prompt": "dark iron anchor, with a thick cream-white outline around the whole silhouette",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-heart",
+      "emoji": "❤️",
+      "prompt": "plump red heart",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-prayinghands",
+      "emoji": "🙏",
+      "prompt": "pair of folded praying hands",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-temple",
+      "emoji": "🏛️",
+      "prompt": "ancient temple with columns",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-wood",
+      "emoji": "🪵",
+      "prompt": "stack of firewood logs",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-ring",
+      "emoji": "💍",
+      "prompt": "golden ring with a small gem",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-cloud",
+      "emoji": "☁️",
+      "prompt": "fluffy white cloud",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-bible",
+      "emoji": "📖",
+      "prompt": "open book with golden edges",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-baby",
+      "emoji": "👶",
+      "prompt": "baby wrapped in a white cloth lying in a small manger with straw",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-wing",
+      "emoji": "🪽",
+      "prompt": "single white feathered angel wing",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bibel-footprints",
+      "emoji": "👣",
+      "prompt": "pair of bare footprints",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-chicken",
+      "emoji": "🐔",
+      "prompt": "brown hen standing",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-penguin",
+      "emoji": "🐧",
+      "prompt": "cute round penguin standing upright, facing the viewer, black back and head, white belly, orange beak and feet, with a thick cream-white outline around the whole silhouette",
+      "seeds": [
+        404,
+        505,
+        606
+      ]
+    },
+    {
+      "id": "tier-bird",
+      "emoji": "🐦",
+      "prompt": "small blue songbird",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-owl",
+      "emoji": "🦉",
+      "prompt": "brown owl with big round eyes",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-bat",
+      "emoji": "🦇",
+      "prompt": "black bat with spread wings, with a thick cream-white outline around the whole silhouette",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-wolf",
+      "emoji": "🐺",
+      "prompt": "grey wolf sitting, facing the viewer",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-horse",
+      "emoji": "🐴",
+      "prompt": "brown horse head with a dark mane",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-snail",
+      "emoji": "🐌",
+      "prompt": "snail with a spiral brown shell",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-ladybug",
+      "emoji": "🐞",
+      "prompt": "red ladybug with black dots, seen from above",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-ant",
+      "emoji": "🐜",
+      "prompt": "black ant seen from the side, with a thick cream-white outline around the whole silhouette",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-snake",
+      "emoji": "🐍",
+      "prompt": "coiled snake with olive-green and yellow scales and a red tongue, with a thick cream-white outline around the whole silhouette",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-lizard",
+      "emoji": "🦎",
+      "prompt": "lizard with olive-green and yellow scales, seen from above, lying diagonally, with a thick cream-white outline around the whole silhouette",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-hedgehog",
+      "emoji": "🦔",
+      "prompt": "brown hedgehog with spines, seen from the side",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-dog",
+      "emoji": "🐶",
+      "prompt": "friendly brown and white dog sitting, facing the viewer",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-cat",
+      "emoji": "🐱",
+      "prompt": "orange tabby cat sitting, facing the viewer",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-mouse",
+      "emoji": "🐭",
+      "prompt": "small grey mouse with big round ears and a pink tail",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-hamster",
+      "emoji": "🐹",
+      "prompt": "round golden hamster with chubby cheeks",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-rabbit",
+      "emoji": "🐰",
+      "prompt": "white bunny with long ears sitting upright",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-fox",
+      "emoji": "🦊",
+      "prompt": "red fox sitting, facing the viewer, with a bushy white-tipped tail",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-bear",
+      "emoji": "🐻",
+      "prompt": "brown bear sitting, facing the viewer",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-panda",
+      "emoji": "🐼",
+      "prompt": "giant panda sitting, facing the viewer, black and white, with a thick cream-white outline around the whole silhouette",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-koala",
+      "emoji": "🐨",
+      "prompt": "grey koala with big fluffy ears",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-tiger",
+      "emoji": "🐯",
+      "prompt": "tiger head, facing the viewer, orange with black stripes",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-lion",
+      "emoji": "🦁",
+      "prompt": "lion head with a big golden mane, facing the viewer",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-cow",
+      "emoji": "🐮",
+      "prompt": "black and white spotted cow head, facing the viewer",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-pig",
+      "emoji": "🐷",
+      "prompt": "pink pig, seen from the side",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-frog",
+      "emoji": "🐸",
+      "prompt": "green frog sitting, facing the viewer, olive-green with a pale belly",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-monkey",
+      "emoji": "🐵",
+      "prompt": "brown monkey head, facing the viewer",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-duck",
+      "emoji": "🦆",
+      "prompt": "yellow duck with an orange beak, seen from the side",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-unicorn",
+      "emoji": "🦄",
+      "prompt": "white unicorn with a golden horn and a rainbow mane, seen from the side",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-bee",
+      "emoji": "🐝",
+      "prompt": "round honey bee with yellow and black stripes and small wings",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-caterpillar",
+      "emoji": "🐛",
+      "prompt": "olive-green caterpillar with round segments and a smiling face",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-butterfly",
+      "emoji": "🦋",
+      "prompt": "colourful butterfly with blue and orange wings, seen from above",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-octopus",
+      "emoji": "🐙",
+      "prompt": "purple octopus with curly tentacles",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-squid",
+      "emoji": "🦑",
+      "prompt": "red squid with long tentacles, pointing upward",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-crab",
+      "emoji": "🦀",
+      "prompt": "red crab with big claws, seen from above",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-tropicalfish",
+      "emoji": "🐠",
+      "prompt": "tropical fish with orange, white and blue stripes, seen from the side",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-fish",
+      "emoji": "🐟",
+      "prompt": "blue fish, seen from the side",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-dolphin",
+      "emoji": "🐬",
+      "prompt": "grey-blue dolphin jumping in an arc",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-whale",
+      "emoji": "🐳",
+      "prompt": "blue whale spouting water, seen from the side",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-shark",
+      "emoji": "🦈",
+      "prompt": "grey shark, seen from the side",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-crocodile",
+      "emoji": "🐊",
+      "prompt": "olive-green crocodile, seen from the side",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-tiger2",
+      "emoji": "🐅",
+      "prompt": "tiger walking, seen from the side, orange with black stripes",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-leopard",
+      "emoji": "🐆",
+      "prompt": "leopard walking, seen from the side, golden with black spots",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-zebra",
+      "emoji": "🦓",
+      "prompt": "zebra standing, seen from the side, black and white stripes, with a thick cream-white outline around the whole silhouette",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-giraffe",
+      "emoji": "🦒",
+      "prompt": "giraffe standing, seen from the side, with a long neck and brown patches",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-elephant",
+      "emoji": "🐘",
+      "prompt": "grey elephant standing, seen from the side",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-rhino",
+      "emoji": "🦏",
+      "prompt": "grey rhinoceros standing, seen from the side",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-camel",
+      "emoji": "🐪",
+      "prompt": "one-humped camel standing, seen from the side",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-kangaroo",
+      "emoji": "🦘",
+      "prompt": "brown kangaroo standing upright, seen from the side",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-sloth",
+      "emoji": "🦥",
+      "prompt": "brown sloth hanging from a short branch",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-flamingo",
+      "emoji": "🦩",
+      "prompt": "pink flamingo standing on one leg",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-parrot",
+      "emoji": "🦜",
+      "prompt": "red, blue and yellow parrot sitting on a short branch",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-swan",
+      "emoji": "🦢",
+      "prompt": "white swan swimming, seen from the side, with a thick cream-white outline around the whole silhouette",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-peacock",
+      "emoji": "🦚",
+      "prompt": "peacock with its blue and green tail fanned out",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-rooster",
+      "emoji": "🐓",
+      "prompt": "rooster with a red comb and colourful tail feathers, seen from the side",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-rabbit2",
+      "emoji": "🐇",
+      "prompt": "brown rabbit sitting, seen from the side",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-squirrel",
+      "emoji": "🐿",
+      "prompt": "red squirrel holding a nut, with a bushy tail",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-turtle",
+      "emoji": "🐢",
+      "prompt": "turtle with an olive-green and brown shell, seen from the side",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-sheep",
+      "emoji": "🐑",
+      "prompt": "fluffy white sheep standing, seen from the side, with a thick cream-white outline around the whole silhouette",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "tier-camel2",
+      "emoji": "🐫",
+      "prompt": "two-humped camel standing, seen from the side",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    }
+  ]
+}

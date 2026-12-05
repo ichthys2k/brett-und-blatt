@@ -2,7 +2,9 @@
 // Übernimmt gewählte Varianten als WebP ins Projekt (Zielordner und Größe stehen im Manifest)
 // und archiviert das Original im privaten Repo (G0, #307).
 //   node scripts/grafik/uebernehmen.mjs <Manifest> k-h=2 d-s=1 …
-// Optionen: --fuzz=22 (Toleranz in % beim Freistellen des grünen Grunds)
+// Optionen: --fuzz=22 (Toleranz in % beim Freistellen des grünen Grunds; auch Manifest-Feld „fuzz“). Manifest/Motiv:
+// „grund“: "gemessen" nimmt das Grün aus der Bildecke als Schlüssel, „saum“: "rand" dämpft Grünsaum nur am Rand,
+// „trimmen“: true schneidet den freien Rand ab und passt das Motiv formatfüllend ein.
 // Alle erzeugten Varianten der gewählten Motive (auch die nicht gewählten) kommen verlustfrei nach
 // <privates Repo>/varianten/<Manifest>/<Motiv>/v<n>.webp. Fehlt grafik-roh/, wird eine gewählte
 // Variante aus diesem Archiv geholt: so kann man sich später umentscheiden.
@@ -34,7 +36,9 @@ const groesseFuer = (id) => motivFuer(id)?.groesse ?? manifest.groesse ?? [320, 
 // Optional: einen schmalen Rand (Anteil, z. B. 0.06) abschneiden, falls die KI Platten- oder Bildränder malt.
 const randFuer = (id) => motivFuer(id)?.zuschnittRand ?? manifest.zuschnittRand ?? 0;
 const freistellenFuer = (id) => Boolean(motivFuer(id)?.freistellen ?? manifest.freistellen);
-const fuzz = Number(optionen.fuzz ?? 22);
+const fuzz = Number(optionen.fuzz ?? manifest.fuzz ?? 22);
+// Grünsaum: true (ganzes Bild), false (aus) oder 'rand' (nur halbdurchsichtige Randpixel); Motiv vor Manifest.
+const saumFuer = (id) => (motivFuer(id)?.saumDaempfen === false ? false : (motivFuer(id)?.saum ?? manifest.saum ?? true));
 
 const uebernommen = [];
 for (const wahl of positionen.slice(1)) {
@@ -58,7 +62,7 @@ for (const wahl of positionen.slice(1)) {
   // Manifest-Option „zweifach“: zusätzlich <name>@2x.webp in doppelter Größe (z. B. Kulissen für den Tisch-Bildschirm).
   const fassungen = [[ziel, 1], ...(manifest.zweifach ? [[resolve(zielDir, `${name}@2x.webp`), 2]] : [])];
   for (const [datei, faktor] of fassungen) {
-    schreibeWebp({ quelle, ziel: datei, breite: breite * faktor, hoehe: hoehe * faktor, qualitaet: motivFuer(id)?.qualitaet ?? manifest.qualitaet ?? 80, rand, frei, fuzz, saum: motivFuer(id)?.saumDaempfen !== false });
+    schreibeWebp({ quelle, ziel: datei, breite: breite * faktor, hoehe: hoehe * faktor, qualitaet: motivFuer(id)?.qualitaet ?? manifest.qualitaet ?? 80, rand, frei, fuzz, saum: saumFuer(id), grund: motivFuer(id)?.grund ?? manifest.grund ?? null, trimmen: Boolean(motivFuer(id)?.trimmen ?? manifest.trimmen) });
     if (faktor === 2) uebernommen.push(relative(WURZEL, datei));
   }
   // Manifest-Option „gross“: Großfassung für die Großansicht (#419) in <ziel>/gross/, erst beim Ansehen geladen.

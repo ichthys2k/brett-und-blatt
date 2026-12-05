@@ -64,6 +64,14 @@ Das destillierte Modell malt **alles, was im Prompt steht** – auch Verneinunge
   > Painterly storybook oil illustration of a single game piece: a golden octagonal castle tower with battlements and small arched windows, polished warm gold metal with soft highlights, simple bold silhouette that stays readable at very small size, centred and floating fully inside the image with wide margin around it. Isolated on a completely flat, uniform, saturated chroma-key green background (#00B140), like a green screen.
 - Den „Avoid: …“-Teil der Manifeste (`ohne`) beim lokalen Erzeugen **weglassen** und stattdessen bei der Selbstprüfung (Schritt 4 in `grafik-erzeugen.md`) genau hinsehen. Eine Einbindung in `erzeugen.mjs` sollte das berücksichtigen.
 
+### Erfahrungen aus den Emoji-Ersatzbildern (5.12.2026, #306)
+
+- **Freistellen:** Nicht mit #00B140 und 22 %, sondern mit dem tatsächlich gemalten Grün (Bildecke) und 16 %: Manifest-Felder `"grund": "gemessen"`, `"fuzz": 16`, dazu `"saum": "rand"` (Grünsaum nur am Rand dämpfen) und für Symbole `"trimmen": true`. Mit der alten Einstellung bekamen olivgrüne Blätter Löcher und wurden durch den Saumfilter braun.
+- **Grüne Teile** im Motiv als „deep olive-green“ beschreiben.
+- **Dunkle Motive** (schwarzer Kater, Zylinder, Fledermaus …) mit „with a thick cream-white outline around the whole silhouette“. „glowing rim“ oder „halo“ mischt sich mit dem Grün und bleibt nach dem Freistellen grünlich.
+- **Hohe, schmale Motive** (Schlüssel, Geige, Zauberstab) „lying diagonally“ bestellen, sonst sind sie bei 40 px zu klein.
+- Verwechslungsgefahr beachten: ein senkrecht erhobener Zeigefinger kann wie ein Mittelfinger aussehen; Hand lieber waagerecht zeigen lassen.
+
 ## Pflege
 
 - ComfyUI aktualisieren: `cd ~/code/comfyui && git pull && .venv/bin/pip install -r requirements.txt`.

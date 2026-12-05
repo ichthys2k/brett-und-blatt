@@ -1,0 +1,83 @@
+{
+  "beschreibung": "Tiefflug (#306): Früchte der Junior-Karten im Stil der Obstglocke und der Flieger als Platzzeichen. Lokal erzeugt mit FLUX.2 [klein] 4B (ComfyUI), drei Varianten, Auswahl Cornelius Lipponer. Die Früchte haben einen eigenen Prompt (vollerPrompt, realistischer gemalt).",
+  "stil": "Painterly storybook illustration of a single {motiv}, warm rich colours, bold dark outline, simple chunky shapes and few details, clear silhouette that stays readable at very small size, soft highlights, centred and floating fully inside the image with wide margin around it. Isolated on a completely flat, uniform, saturated chroma-key green background (#00B140), like a green screen.",
+  "ohne": "text, letters, numbers, watermark, border, frame, background scene, people, logos, photo, cast shadow, alcohol, tobacco, drugs",
+  "ziel": "packages/games/low-flight/src/ui/bilder",
+  "groesse": [
+    128,
+    128
+  ],
+  "freistellen": true,
+  "grund": "gemessen",
+  "saum": "rand",
+  "fuzz": 16,
+  "trimmen": true,
+  "qualitaet": 82,
+  "motive": [
+    {
+      "id": "kirsche",
+      "roh": "frucht-kirsche",
+      "prompt": "pair of shiny dark red cherries joined by brown stems with one deep olive-green leaf",
+      "seeds": [
+        101,
+        202,
+        303
+      ],
+      "vollerPrompt": "Realistic painterly oil illustration of a single pair of shiny dark red cherries joined by brown stems with one deep olive-green leaf, rich natural colours, soft painterly shading and gentle brush texture, soft highlights, clear simple silhouette that stays readable at small size, centred and floating fully inside the image with wide margin around it. Isolated on a completely flat, uniform, saturated chroma-key green background (#00B140), like a green screen."
+    },
+    {
+      "id": "erdbeere",
+      "roh": "frucht-erdbeere",
+      "prompt": "ripe red strawberry with tiny seeds and a deep olive-green leafy top",
+      "seeds": [
+        101,
+        202,
+        303
+      ],
+      "vollerPrompt": "Realistic painterly oil illustration of a single ripe red strawberry with tiny seeds and a deep olive-green leafy top, rich natural colours, soft painterly shading and gentle brush texture, soft highlights, clear simple silhouette that stays readable at small size, centred and floating fully inside the image with wide margin around it. Isolated on a completely flat, uniform, saturated chroma-key green background (#00B140), like a green screen."
+    },
+    {
+      "id": "zitrone",
+      "roh": "frucht-zitrone",
+      "prompt": "bright yellow lemon with one deep olive-green leaf",
+      "seeds": [
+        101,
+        202,
+        303
+      ],
+      "vollerPrompt": "Realistic painterly oil illustration of a single bright yellow lemon with one deep olive-green leaf, rich natural colours, soft painterly shading and gentle brush texture, soft highlights, clear simple silhouette that stays readable at small size, centred and floating fully inside the image with wide margin around it. Isolated on a completely flat, uniform, saturated chroma-key green background (#00B140), like a green screen."
+    },
+    {
+      "id": "apfel",
+      "roh": "frucht-apfel",
+      "prompt": "red apple with a short brown stem and one deep olive-green leaf",
+      "seeds": [
+        101,
+        202,
+        303
+      ],
+      "vollerPrompt": "Realistic painterly oil illustration of a single red apple with a short brown stem and one deep olive-green leaf, rich natural colours, soft painterly shading and gentle brush texture, soft highlights, clear simple silhouette that stays readable at small size, centred and floating fully inside the image with wide margin around it. Isolated on a completely flat, uniform, saturated chroma-key green background (#00B140), like a green screen."
+    },
+    {
+      "id": "melone",
+      "roh": "frucht-melone",
+      "prompt": "slice of watermelon with red flesh, black seeds and a deep olive-green rind",
+      "seeds": [
+        101,
+        202,
+        303
+      ],
+      "vollerPrompt": "Realistic painterly oil illustration of a single slice of watermelon with red flesh, black seeds and a deep olive-green rind, rich natural colours, soft painterly shading and gentle brush texture, soft highlights, clear simple silhouette that stays readable at small size, centred and floating fully inside the image with wide margin around it. Isolated on a completely flat, uniform, saturated chroma-key green background (#00B140), like a green screen."
+    },
+    {
+      "id": "flieger",
+      "roh": "flieger",
+      "prompt": "small red propeller airplane with white stripes, seen from the side, flying to the right",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    }
+  ]
+}

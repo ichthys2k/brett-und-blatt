@@ -1,0 +1,58 @@
+{
+  "beschreibung": "Eins! (#306): Bilder der Sonderkarten Feuer, Farbroulette, Treffer (Explosion) und Stern. Lokal erzeugt mit FLUX.2 [klein] 4B (ComfyUI), drei Varianten, Auswahl Cornelius Lipponer.",
+  "stil": "Painterly storybook illustration of a single {motiv}, warm rich colours, bold dark outline, simple chunky shapes and few details, clear silhouette that stays readable at very small size, soft highlights, centred and floating fully inside the image with wide margin around it. Isolated on a completely flat, uniform, saturated chroma-key green background (#00B140), like a green screen.",
+  "ohne": "text, letters, numbers, watermark, border, frame, background scene, people, logos, photo, cast shadow, alcohol, tobacco, drugs",
+  "ziel": "packages/games/uno/src/ui/bilder",
+  "groesse": [
+    192,
+    192
+  ],
+  "freistellen": true,
+  "grund": "gemessen",
+  "saum": "rand",
+  "fuzz": 16,
+  "trimmen": true,
+  "qualitaet": 82,
+  "motive": [
+    {
+      "id": "feuer",
+      "roh": "eins-feuer",
+      "prompt": "fierce bright orange and red fire flame",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "ziel",
+      "roh": "eins-ziel",
+      "prompt": "red and white archery target with a golden arrow stuck in the centre",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "explosion",
+      "roh": "eins-explosion",
+      "prompt": "comic-style orange and yellow explosion burst with a jagged star shape",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "stern",
+      "roh": "eins-stern",
+      "prompt": "sparkling plump golden star with small twinkles",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    }
+  ]
+}
