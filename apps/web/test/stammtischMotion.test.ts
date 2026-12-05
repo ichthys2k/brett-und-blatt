@@ -1,0 +1,41 @@
+import { existsSync, readdirSync, statSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { FIGURES } from '../../../packages/ui/src/stammtisch/figures';
+import { FIGURE_LINES } from '../../../packages/ui/src/stammtisch/lines';
+import { FIGURE_TELLS } from '../../../packages/ui/src/stammtisch/tells';
+import { MOTIONS, hasMotion, motionFor } from '../../../packages/ui/src/stammtisch/motion';
+
+// Bewegte Figuren (#1395): vollständiger Clip-Satz je Figur, kleine Dateien, sinnvolle Zuordnung der Zeilen.
+const dir = resolve(__dirname, '../../../packages/ui/src/stammtisch/bewegt');
+const files = existsSync(dir) ? readdirSync(dir) : [];
+const figures = [...new Set(files.map((f) => f.replace(/^mst-([a-z]+)-.*$/, '$1')))];
+
+describe('Bewegte Figuren des Märchenstammtischs (#1395)', () => {
+  it('nur bekannte Figuren, Bewegungen und Formate', () => {
+    const pattern = new RegExp(`^mst-(${Object.keys(FIGURES).join('|')})-(${MOTIONS.join('|')})\\.(webm|mp4)$`);
+    expect(files.filter((f) => !pattern.test(f))).toEqual([]);
+  });
+
+  it.each(figures)('%s hat jede Bewegung als WebM und MP4, je Datei unter 100 KB', (figure) => {
+    for (const motion of MOTIONS)
+      for (const ext of ['webm', 'mp4']) {
+        const file = resolve(dir, `mst-${figure}-${motion}.${ext}`);
+        expect(existsSync(file), `${motion}.${ext}`).toBe(true);
+        expect(statSync(file).size).toBeLessThan(100 * 1024);
+      }
+    expect(hasMotion(figure)).toBe(true);
+  });
+
+  it('ordnet Zeilen und Marotten Rumpelstilzchens passend zu', () => {
+    const lines = FIGURE_LINES.rumpelstilzchen!;
+    expect(motionFor('rumpelstilzchen', undefined)).toBe('ruhe');
+    expect(motionFor('rumpelstilzchen', lines.gewinnt![0])).toBe('freude');
+    expect(motionFor('rumpelstilzchen', lines.verliert![0])).toBe('aerger');
+    expect(motionFor('rumpelstilzchen', lines.schieben![0])).toBe('sprechen2');
+    expect(motionFor('rumpelstilzchen', lines.allIn![0])).toBe('sprechen3');
+    expect(motionFor('rumpelstilzchen', FIGURE_TELLS.rumpelstilzchen!.strong[0])).toBe('stark');
+    expect(motionFor('rumpelstilzchen', FIGURE_TELLS.rumpelstilzchen!.weak[1])).toBe('schwach');
+    expect(motionFor('rumpelstilzchen', 'Wer bist du denn?')).toBe('staunen');
+  });
+});

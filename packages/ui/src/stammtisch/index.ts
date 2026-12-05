@@ -13,3 +13,5 @@ export { ROOMS, SECRET_STEPS, hostName, secretStepAt, secretStepsReached, unlock
 export { QuietExtras } from './QuietExtras';
 export { useLatestBubble } from './useLatestBubble';
 export { QuietMenu, QuietSettings } from './QuietMenu';
+export { FigureMotion } from './FigureMotion';
+export { MOTIONS, hasMotion, motionFor, motionSources, type Motion } from './motion';

@@ -6,7 +6,7 @@
  * `docs/grafik/comfyui-wan22-ti2v-5b.json`, reiht ihn in die Warteschlange von ComfyUI ein (andere Aufträge
  * laufen vorher fertig) und speichert die Einzelbilder als PNG in `--ziel`.
  *
- *   node scripts/grafik/bewegen.mjs --bild <png> --prompt "<Bewegung>" --ziel <Ordner> [--seed 1] [--frames 73] [--size 640] [--steps 20]
+ *   node scripts/grafik/bewegen.mjs --bild <png> --prompt "<Bewegung>" --ziel <Ordner> [--seed 1] [--frames 73] [--size 640 | --breite 480 --hoehe 640] [--steps 20]
  *
  * Danach macht `scripts/grafik/schleife.mjs` daraus eine nahtlose Schleife (WebM, animiertes WebP).
  * Anleitung: docs/grafik/lokal-erzeugen.md, Abschnitt „Bewegte Bilder“.
@@ -25,7 +25,10 @@ if (!args.bild || !args.prompt || !args.ziel) {
 const frames = Number(args.frames || 73);
 if ((frames - 1) % 4 !== 0) throw new Error('--frames muss 4·k + 1 sein (z. B. 49, 73, 97).');
 const size = Number(args.size || 640);
-if (size % 32 !== 0) throw new Error('--size muss ein Vielfaches von 32 sein.');
+// Hochformat (z. B. Porträts 3:4 des Märchenstammtischs): --breite 480 --hoehe 640; sonst quadratisch --size.
+const width = Number(args.breite || size);
+const height = Number(args.hoehe || size);
+if (width % 32 !== 0 || height % 32 !== 0) throw new Error('Breite und Höhe müssen Vielfache von 32 sein.');
 
 const workflow = JSON.parse(await readFile(new URL('../../docs/grafik/comfyui-wan22-ti2v-5b.json', import.meta.url), 'utf8'));
 
@@ -38,7 +41,7 @@ const upload = await (await fetch(`${server}/upload/image`, { method: 'POST', bo
 // 2. Workflow füllen und einreihen.
 workflow['5'].inputs.text = args.prompt;
 workflow['7'].inputs.image = upload.subfolder ? `${upload.subfolder}/${upload.name}` : upload.name;
-Object.assign(workflow['8'].inputs, { width: size, height: size, length: frames });
+Object.assign(workflow['8'].inputs, { width, height, length: frames });
 Object.assign(workflow['9'].inputs, { seed: Number(args.seed || 1), steps: Number(args.steps || 20) });
 const started = Date.now();
 const queued = await (await fetch(`${server}/prompt`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: workflow, client_id: randomUUID() }) })).json();
@@ -64,5 +67,5 @@ for (const [i, img] of images.entries()) {
   await writeFile(join(args.ziel, `f${String(i).padStart(4, '0')}.png`), data);
 }
 const seconds = Math.round((Date.now() - started) / 1000);
-await writeFile(join(args.ziel, 'auftrag.json'), JSON.stringify({ prompt: args.prompt, seed: Number(args.seed || 1), frames, size, steps: Number(args.steps || 20), seconds }, null, 2));
+await writeFile(join(args.ziel, 'auftrag.json'), JSON.stringify({ prompt: args.prompt, seed: Number(args.seed || 1), frames, width, height, steps: Number(args.steps || 20), seconds }, null, 2));
 console.log(`${images.length} Bilder in ${args.ziel} (${seconds} s inkl. Warteschlange)`);

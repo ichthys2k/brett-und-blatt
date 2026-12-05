@@ -5,6 +5,7 @@
  *
  *   node scripts/grafik/schleife.mjs --quelle <Ordner mit f0000.png …> --ziel <Ordner> [--modus blende|pendel]
  *        [--blende 12] [--fps 24] [--groesse 384] [--von 0] [--bis <letztes Bild>] [--crf 40] [--webp-q 55]
+ *        [--hoehe <px, Hochformat>] [--fps-aus 15]
  *
  * Modus `blende` (Standard): die letzten `--blende` Bilder gehen weich in die ersten über, der Clip beginnt
  * danach. Modus `pendel`: vorwärts und wieder rückwärts (gut für Atmen, schlecht für Gesten mit Richtung).
@@ -27,6 +28,8 @@ const src = all.slice(from, to + 1).map((f) => join(args.quelle, f));
 const mode = args.modus || 'blende';
 const fps = Number(args.fps || 24);
 const size = Number(args.groesse || 384);
+// Höhe für Hochformat (z. B. --groesse 384 --hoehe 512); ohne Angabe quadratisch.
+const height = Number(args.hoehe || size);
 const name = args.name || 'clip';
 
 const work = join(args.ziel, `${name}-bilder`);
@@ -51,13 +54,15 @@ if (mode === 'pendel') {
 }
 
 const input = ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', join(work, '%04d.png')];
-const scale = ['-vf', `scale=${size}:${size}:flags=lanczos`];
+// --fps-aus senkt die Bildrate der Ausgabe (z. B. 15 statt 24), spart etwa ein Drittel.
+const outFps = args['fps-aus'] ? `fps=${Number(args['fps-aus'])},` : '';
+const scale = ['-vf', `${outFps}scale=${size}:${height}:flags=lanczos`];
 const out = (ext) => join(args.ziel, `${name}-${size}.${ext}`);
 execFileSync('ffmpeg', [...input, ...scale, '-c:v', 'libvpx-vp9', '-crf', String(args.crf || 40), '-b:v', '0', '-row-mt', '1', '-pix_fmt', 'yuv420p', '-an', out('webm')]);
 execFileSync('ffmpeg', [...input, ...scale, '-c:v', 'libx264', '-crf', String(args['crf-h264'] || 28), '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', out('mp4')]);
 execFileSync('ffmpeg', [...input, ...scale, '-c:v', 'libwebp_anim', '-q:v', String(args['webp-q'] || 55), '-loop', '0', '-an', out('webp')]);
 
-const report = { name, mode, frames: n, seconds: +(n / fps).toFixed(2), size, bytes: {} };
+const report = { name, mode, frames: n, seconds: +(n / fps).toFixed(2), size, height, bytes: {} };
 for (const ext of ['webm', 'mp4', 'webp']) report.bytes[ext] = statSync(out(ext)).size;
 writeFileSync(join(args.ziel, `${name}-${size}.json`), JSON.stringify(report, null, 2));
 console.log(JSON.stringify(report));

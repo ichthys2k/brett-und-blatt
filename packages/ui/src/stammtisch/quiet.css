@@ -102,6 +102,23 @@
   filter: brightness(0.62) saturate(0.85);
   transition: filter 0.3s, box-shadow 0.3s;
 }
+/* Bewegte Figur (#1395): liegt genau über dem Standbild, mit derselben Abdunklung; sichtbar erst, wenn ein Clip läuft. */
+.bub-quiet-motion {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  filter: brightness(0.62) saturate(0.85);
+  transition: opacity 0.18s, filter 0.3s;
+}
+.bub-quiet-motion[data-shown] { opacity: 1; }
+.bub-quiet-turn .bub-quiet-motion,
+.bub-quiet-speaking .bub-quiet-motion { filter: none; }
+.bub-quiet-folded .bub-quiet-motion { filter: brightness(0.38) saturate(0.6); }
 .bub-quiet-turn .bub-quiet-portrait img {
   filter: none;
   box-shadow: 0 0 2.2rem 0.4rem rgba(233, 184, 90, 0.5);
