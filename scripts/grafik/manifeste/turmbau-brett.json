@@ -54,6 +54,17 @@
       "prompt": "The pointed top of a medieval fairy-tale tower: a dark blue slate cone roof on a short round stone ring with tiny battlements, a long red and gold pennant flag waving from the tip."
     },
     {
+      "id": "turm-dach",
+      "titel": "Turmdach mit Wimpel",
+      "format": "1:1",
+      "groesse": [
+        512,
+        528
+      ],
+      "prompt": "Painterly storybook oil illustration of a single game piece: the conical roof of a medieval fairy-tale castle tower seen straight from the front, a wide dark blue slate cone with a broad overhanging eave whose lower edge is a straight horizontal line, a small golden ball at the tip with a long red and gold pennant flag waving to the right, symmetrical bold silhouette filling most of the image width. Isolated on a completely flat, uniform, saturated chroma-key green background (#00B140).",
+      "ohne": "text, letters, numbers, watermark, border, frame, logos, real people, celebrities, modern objects, photo, alcohol, beer, wine, tobacco, smoking, drugs, people, faces, hands, cast shadow, green on the object itself, background gradient"
+    },
+    {
       "id": "lager-fahne",
       "titel": "Lager: Holzbalkon mit Fahne",
       "format": "4:3",
