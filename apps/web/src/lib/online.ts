@@ -150,6 +150,10 @@ export interface RoomState {
   status: ConnectionStatus;
   /** Die eigene Mitgliedsnummer im Raum. */
   you: string | null;
+  /** Beamer-Fenster der Raumleitung (#1399): für welches Mitglied dieser Tisch-Bildschirm in der Lobby handeln darf. */
+  leader?: string | null;
+  /** Serverzeit minus Gerätezeit in ms (aus `welcome`), z. B. für den Countdown der Party-Lobby. */
+  serverOffset?: number;
   room: RoomMessage | null;
   game: { session: OnlineSession; loaded: LoadedGame } | null;
   error: string | null;
@@ -186,8 +190,8 @@ export class RoomConnection {
   constructor(
     readonly code: string,
     private profile: Profile | null,
-    /** Tisch-Bildschirm (#100): kein Mitglied, nur zuschauen. */
-    private readonly display = false,
+    /** Tisch-Bildschirm (#100): kein Mitglied, nur zuschauen; `leader` meldet sich mit dem Geräte-Token (Beamer-Fenster der Raumleitung, #1399). */
+    private readonly display: boolean | 'leader' = false,
     /** Anklopfen (#1120): als Neuer in einem privaten Raum auf die Raumleitung warten. */
     private readonly knock = false,
   ) {
@@ -256,7 +260,7 @@ export class RoomConnection {
       opened = true;
       this.retries = 0;
       const hello: ClientMessage = this.display
-        ? { type: 'display', protocol: PROTOCOL_VERSION }
+        ? { type: 'display', protocol: PROTOCOL_VERSION, ...(this.display === 'leader' ? { token: storage.deviceToken() } : {}) }
         : { type: 'hello', protocol: PROTOCOL_VERSION, token: storage.deviceToken(), name: this.profile?.name ?? '', avatar: this.profile?.avatar ?? '', ...(crestForRoom(storage.loadCrestText()) ? { crest: crestForRoom(storage.loadCrestText()) } : {}), ...(frameForRoom() ? { frame: frameForRoom() } : {}), ...(this.knock ? { knock: true as const } : {}) };
       ws.send(JSON.stringify(hello));
     };
@@ -303,7 +307,7 @@ export class RoomConnection {
   private receive(message: ServerMessage): void {
     switch (message.type) {
       case 'welcome':
-        return this.set({ status: 'open', you: message.you });
+        return this.set({ status: 'open', you: message.you, leader: message.leader ?? null, serverOffset: message.serverNow - Date.now() });
       case 'room':
         // In der Lobby gibt es keine laufende Partie mehr – auch keine, die gerade noch lädt.
         if (message.phase === 'lobby') this.pendingGame = null;
@@ -390,7 +394,7 @@ export class RoomConnection {
 }
 
 /** Verbindung zu einem Raum für die Dauer eines Bildschirms. */
-export function useRoomConnection(code: string, profile: Profile | null, display = false, knock = false): [RoomState | null, RoomConnection | null] {
+export function useRoomConnection(code: string, profile: Profile | null, display: boolean | 'leader' = false, knock = false): [RoomState | null, RoomConnection | null] {
   const [connection, setConnection] = useState<RoomConnection | null>(null);
   useEffect(() => {
     if ((!profile && !display) || !GAME_SERVER) return;

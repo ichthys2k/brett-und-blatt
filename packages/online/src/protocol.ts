@@ -169,8 +169,11 @@ export type ClientMessage =
   /**
    * Erste Nachricht eines Tisch-Bildschirms (Fernseher, Beamer, Tablet auf dem Tisch, #100): Er ist kein Mitglied,
    * hat keinen Platz und keinen Namen, bekommt nur die Zuschauersicht und darf nichts außer Lebenszeichen senden.
+   * Mit `token` eines Mitglieds (Beamer-Fenster der Raumleitung, #1399) darf er zusätzlich in der Lobby Plätze und
+   * Teams verteilen und starten (`DISPLAY_LEADER_MESSAGES`) – nur solange dieses Mitglied die Raumleitung ist; er
+   * bleibt Nicht-Mitglied und sieht in der Partie nie mehr als die Zuschauersicht.
    */
-  | { type: 'display'; protocol: number }
+  | { type: 'display'; protocol: number; token?: string }
   | { type: 'setName'; name: string; avatar: string; crest?: string; frame?: string }
   // Lobby (nur die Raumleitung, außer takeSeat/leaveSeat)
   | { type: 'setGame'; gameId: string }
@@ -183,6 +186,10 @@ export type ClientMessage =
   | { type: 'takeSeat'; index: number }
   | { type: 'leaveSeat' }
   | { type: 'fillSeats' }
+  /** Nur Raumleitung, Lobby (#1399): Mitglied auf Platz `index` setzen; sitzt dort schon jemand, wird getauscht bzw. er rückt in den Wartebereich. */
+  | { type: 'placeMember'; memberId: string; index: number }
+  /** Nur Raumleitung, Lobby (#1399): Countdown vor dem Start ein- (`on`) oder ausschalten; alle sehen `RoomMessage.startsAt`. */
+  | { type: 'countdown'; on: boolean }
   /** Teamspiele: Team eines Platzes wechseln (Raumleitung jeden, Mitglieder den eigenen). */
   | { type: 'setTeam'; index: number; team: number }
   /** Teamspiele (Raumleitung): besetzte Plätze zufällig und gleichmäßig auf die Teams verteilen. */
@@ -313,6 +320,8 @@ export interface RoomMessage {
   lobby: LobbySettings;
   /** Wie viele Tisch-Bildschirme verbunden sind; fehlt, wenn keiner da ist. */
   displays?: number;
+  /** Countdown der Party-Lobby (#1399): Serverzeit, zu der die Raumleitung starten will; fehlt ohne Countdown. */
+  startsAt?: number;
   /** Läuft der Raum als Fernpartie? Nur dann bietet die Oberfläche Hinweise aufs Gerät an (#242); fehlt sonst. */
   correspondence?: true;
   /**
@@ -392,7 +401,8 @@ export interface GameMessage {
 }
 
 export type ServerMessage =
-  | { type: 'welcome'; protocol: number; you: string; serverNow: number }
+  /** `leader`: nur für einen Tisch-Bildschirm mit Token (#1399) – das Mitglied, für das er in der Lobby handeln darf. */
+  | { type: 'welcome'; protocol: number; you: string; serverNow: number; leader?: string }
   | RoomMessage
   | GameMessage
   | { type: 'signal'; from: string; kind: 'react' | 'say'; value: string }
@@ -416,6 +426,15 @@ export type ServerMessage =
 
 /** Statt einer Mitgliedsnummer im `welcome` eines Tisch-Bildschirms. */
 export const DISPLAY_MEMBER = '@display';
+
+/**
+ * Was ein Tisch-Bildschirm mit Token der Raumleitung senden darf (Beamer-Fenster, #1399): nur Lobby-Arbeit –
+ * Plätze, Teams, Bots, Countdown und Start. Der Raum prüft dazu wie sonst, ob das Mitglied die Raumleitung ist.
+ */
+export const DISPLAY_LEADER_MESSAGES = ['placeMember', 'unseat', 'setTeam', 'shuffleTeams', 'setSeat', 'setSeatCount', 'fillSeats', 'countdown', 'start'] as const satisfies readonly ClientMessage['type'][];
+
+/** Wie lange der Countdown der Party-Lobby läuft (#1399). */
+export const COUNTDOWN_MS = 5000;
 
 export type ErrorCode = 'badMessage' | 'protocol' | 'notAllowed' | 'roomFull' | 'badName' | 'notReady' | 'staleMove' | 'illegalMove' | 'tooLate' | 'tooFast';
 
@@ -463,7 +482,9 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
         ? { type: 'hello', protocol: m.protocol, token: m.token, name: m.name, avatar: m.avatar, ...(typeof m.crest === 'string' && m.crest.length <= 120 ? { crest: m.crest } : {}), ...frameField(m.frame), ...(m.knock === true ? { knock: true as const } : {}) }
         : null;
     case 'display':
-      return isInt(m.protocol) ? { type: 'display', protocol: m.protocol } : null;
+      if (!isInt(m.protocol)) return null;
+      if (m.token === undefined) return { type: 'display', protocol: m.protocol };
+      return isString(m.token, 100) && m.token.length >= 16 ? { type: 'display', protocol: m.protocol, token: m.token } : null;
     case 'setName':
       return isString(m.name) && isString(m.avatar, 20) ? { type: 'setName', name: m.name, avatar: m.avatar, ...(typeof m.crest === 'string' && m.crest.length <= 120 ? { crest: m.crest } : {}), ...frameField(m.frame) } : null;
     case 'setGame':
@@ -529,6 +550,10 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
       return isString(m.emoji, 20) ? { type: 'react', emoji: m.emoji } : null;
     case 'say':
       return isString(m.phrase, 40) ? { type: 'say', phrase: m.phrase } : null;
+    case 'placeMember':
+      return isString(m.memberId, 60) && isInt(m.index, 0, MAX_SEATS - 1) ? { type: 'placeMember', memberId: m.memberId, index: m.index } : null;
+    case 'countdown':
+      return typeof m.on === 'boolean' ? { type: 'countdown', on: m.on } : null;
     case 'start':
       return { type: 'start', ...(typeof m.rotate === 'boolean' ? { rotate: m.rotate } : {}) };
     case 'pushSubscribe': {

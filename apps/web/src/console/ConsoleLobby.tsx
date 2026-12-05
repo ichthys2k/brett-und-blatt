@@ -15,7 +15,8 @@ import {
   KnsTile,
   KnsToggleRow,
 } from '@brett-und-blatt/ui';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { countdownLeft } from '../lib/partyLobby';
 
 /**
  * Die Optionen für `SetupExtra` in der Lobby: wie `resolveOptions`, aber geheime Optionen (#793) behalten ihre Kurzform vom Server
@@ -111,6 +112,11 @@ export function ConsoleLobby({
           <KnsButton aria-haspopup="dialog" onClick={() => setDialog('invite')}>
             📨 {t('console.lobby.invite')}
           </KnsButton>
+          {isHost && (
+            <KnsButton title={t('display.party.openHint')} onClick={() => window.open(l.partyLink, 'bub-beamer', 'popup,width=1280,height=720')}>
+              📺 {t('display.party.open')}
+            </KnsButton>
+          )}
           <KnsButton variant="quiet" onClick={onLeave}>
             ← {t('online.leave')}
           </KnsButton>
@@ -118,6 +124,7 @@ export function ConsoleLobby({
       </section>
 
       <div className="kns-lobby-main">
+        <LobbyCountdown startsAt={room.startsAt} serverOffset={state.serverOffset ?? 0} />
         {isHost ? (
           <div className="kns-lobby-start">
             <KnsButton variant="primary" size="l" disabled={!l.ready} data-kns-autofocus="" data-kns-id="lobby:start" onClick={() => send({ type: 'start' })}>
@@ -309,6 +316,23 @@ export function ConsoleLobby({
       )}
 
       {l.showCustomCards && l.checksum && <ConsoleCustomCards checksum={l.checksum} catalog={parseCatalogOption(lobby.options?.customCardCatalog)} onClose={() => l.setShowCustomCards(false)} />}
+    </div>
+  );
+}
+
+/** Countdown der Party-Lobby (#1399) auch auf dem eigenen Gerät: „Gleich geht’s los: 3“. */
+function LobbyCountdown({ startsAt, serverOffset }: { startsAt: number | undefined; serverOffset: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (startsAt === undefined) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(timer);
+  }, [startsAt]);
+  const left = countdownLeft(startsAt, serverOffset, now);
+  if (left === null) return null;
+  return (
+    <div role="status" aria-live="polite">
+      <KnsBanner>⏱ {left > 0 ? t('console.lobby.countdown', { n: left }) : t('display.party.go')}</KnsBanner>
     </div>
   );
 }
