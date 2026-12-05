@@ -308,11 +308,12 @@ let timer: number | undefined;
 let soon: number | undefined;
 
 async function syncAll(): Promise<void> {
-  // Lernstand und Meldungen sind freigabepflichtig (#1359).
+  const consented = loadClasses().filter((known) => hasLearningConsent(known.code) || hasDueConsent(known.code));
+  if (consented.length === 0) return;
+  // Lernstand und Meldungen sind freigabepflichtig (#1359); gefragt wird erst, wenn es überhaupt etwas zu senden gibt.
   await loadFeatures();
   if (!featureOn('auswertung')) return;
-  for (const known of loadClasses()) {
-    if (!hasLearningConsent(known.code) && !hasDueConsent(known.code)) continue;
+  for (const known of consented) {
     const reply = await classAct(known.code, 'view');
     if (!reply.ok) continue;
     if (hasLearningConsent(known.code)) await sendProgress(known.code, reply.view).catch(() => false);
