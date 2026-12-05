@@ -16,6 +16,6 @@ bub:mathe:gs4-02:p-rund-ht-2	Brett & Blatt::Mathe::Orientierung, Runden und Übe
 bub:mathe:gs4-02:p-mitte-t	Brett & Blatt::Mathe::Orientierung, Runden und Überschlagen im großen Zahlenraum	Mitte von 72 000 und 73 000	72 500	fach::mathe klasse::4
 bub:mathe:gs4-02:p-mitte-ht	Brett & Blatt::Mathe::Orientierung, Runden und Überschlagen im großen Zahlenraum	Mitte von 600 000 und 800 000	700 000	fach::mathe klasse::4
 bub:mathe:gs4-02:p-nachbar-zt	Brett & Blatt::Mathe::Orientierung, Runden und Überschlagen im großen Zahlenraum	Nachbarzehntausender von 53 400	50 000 und 60 000	fach::mathe klasse::4
-bub:mathe:gs4-02:p-ueberschlag-1	Brett & Blatt::Mathe::Orientierung, Runden und Überschlagen im großen Zahlenraum	Überschlag zu 198 400 + 301 200	500 000	fach::mathe klasse::4
+bub:mathe:gs4-02:p-ueberschlag-1	Brett & Blatt::Mathe::Orientierung, Runden und Überschlagen im großen Zahlenraum	Überschlag zu 198 400 + 101 200	300 000	fach::mathe klasse::4
 bub:mathe:gs4-02:p-ueberschlag-2	Brett & Blatt::Mathe::Orientierung, Runden und Überschlagen im großen Zahlenraum	Überschlag zu 794 000 − 196 000	600 000	fach::mathe klasse::4
 bub:mathe:gs4-02:p-folge	Brett & Blatt::Mathe::Orientierung, Runden und Überschlagen im großen Zahlenraum	Nach 150 000, 175 000 folgt …	200 000	fach::mathe klasse::4

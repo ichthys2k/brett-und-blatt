@@ -15,8 +15,8 @@ bub:mathe:gs3-10:p-5	Brett & Blatt::Mathe::Gewichte und Rauminhalte	\(\frac{1}{4
 bub:mathe:gs3-10:p-6	Brett & Blatt::Mathe::Gewichte und Rauminhalte	\(\frac{3}{4}\) kg	750 g	fach::mathe klasse::3
 bub:mathe:gs3-10:p-7	Brett & Blatt::Mathe::Gewichte und Rauminhalte	\(\frac{1}{4}\) l	250 ml	fach::mathe klasse::3
 bub:mathe:gs3-10:p-8	Brett & Blatt::Mathe::Gewichte und Rauminhalte	1 kg 50 g	1050 g	fach::mathe klasse::3
-bub:mathe:gs3-10:p-9	Brett & Blatt::Mathe::Gewichte und Rauminhalte	1 Päckchen Butter	etwa 250 g	fach::mathe klasse::3
-bub:mathe:gs3-10:p-10	Brett & Blatt::Mathe::Gewichte und Rauminhalte	1 Packung Mehl	etwa 1 kg	fach::mathe klasse::3
-bub:mathe:gs3-10:p-11	Brett & Blatt::Mathe::Gewichte und Rauminhalte	1 Kleinwagen	etwa 1 t	fach::mathe klasse::3
-bub:mathe:gs3-10:p-12	Brett & Blatt::Mathe::Gewichte und Rauminhalte	1 volle Milchtüte	1 l	fach::mathe klasse::3
+bub:mathe:gs3-10:p-9	Brett & Blatt::Mathe::Gewichte und Rauminhalte	1 Päckchen Butter	ungefähr 250 g	fach::mathe klasse::3
+bub:mathe:gs3-10:p-10	Brett & Blatt::Mathe::Gewichte und Rauminhalte	1 Packung Mehl	ungefähr 1 kg	fach::mathe klasse::3
+bub:mathe:gs3-10:p-11	Brett & Blatt::Mathe::Gewichte und Rauminhalte	1 Kleinwagen	ungefähr 1 t	fach::mathe klasse::3
+bub:mathe:gs3-10:p-12	Brett & Blatt::Mathe::Gewichte und Rauminhalte	1 volle Milchtüte	ungefähr 1 l	fach::mathe klasse::3
 bub:mathe:gs3-10:p-13	Brett & Blatt::Mathe::Gewichte und Rauminhalte	1 volles Trinkglas	etwa 200 ml	fach::mathe klasse::3

@@ -17,5 +17,5 @@ bub:mathe:gs2-01:p-ze-85	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner 
 bub:mathe:gs2-01:p-zerlegung-62	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	60 + 2	62	fach::mathe klasse::2
 bub:mathe:gs2-01:p-buendeln-53	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	4 Z 13 E	53	fach::mathe klasse::2
 bub:mathe:gs2-01:p-hundert	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	10 Zehner	100	fach::mathe klasse::2
-bub:mathe:gs2-01:p-ze-70	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	7 Z 0 E	70	fach::mathe klasse::2
+bub:mathe:gs2-01:p-ze-70	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	4 Z 0 E	40	fach::mathe klasse::2
 bub:mathe:gs2-01:p-buendeln-35	Brett & Blatt::Mathe::Zahlen bis 100: Bündeln, Zehner und Einer	2 Z 15 E	35	fach::mathe klasse::2

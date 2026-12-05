@@ -18,5 +18,5 @@ bub:mathe:gs3-11:p-8	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zei
 bub:mathe:gs3-11:p-9	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	1 gewöhnliches Jahr	365 Tage	fach::mathe klasse::3
 bub:mathe:gs3-11:p-10	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	1 Schaltjahr	366 Tage	fach::mathe klasse::3
 bub:mathe:gs3-11:p-11	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	16:15 Uhr	Viertel nach vier nachmittags	fach::mathe klasse::3
-bub:mathe:gs3-11:p-12	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	10:45 bis 11:15 Uhr	30 min	fach::mathe klasse::3
+bub:mathe:gs3-11:p-12	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	10:45 bis 11:20 Uhr	35 min	fach::mathe klasse::3
 bub:mathe:gs3-11:p-13	Brett & Blatt::Mathe::Zeit: Stunden, Minuten, Sekunden, Zeitspannen	9:45 bis 11:15 Uhr	1 h 30 min	fach::mathe klasse::3

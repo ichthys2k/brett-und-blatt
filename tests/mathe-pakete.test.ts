@@ -47,6 +47,22 @@ describe('Mathe-Pakete je Klasse und Thema (#1189)', () => {
     }
   });
 
+  it('das Feld „Bild“ enthält nur Bilder oder Zeichnungen (keinen verrutschten Text)', () => {
+    // Gegenprüfung 5.12.2026 (#1188): In Begriffen war „Auch richtig“ in die Spalte „Bild“ gerutscht.
+    for (const path of paths) {
+      const text = TEXTS[path]!;
+      const columns = /^#columns:(.*)$/m.exec(text)?.[1]?.split('\t') ?? [];
+      const at = columns.indexOf('Bild');
+      if (at < 0) continue;
+      for (const line of text.split('\n')) {
+        if (!line.trim() || line.startsWith('#')) continue;
+        const cells = line.split('\t');
+        const value = cells[at] ?? '';
+        expect(!value || /<img\b/.test(value) || /^[a-z]+\(.*\)$/.test(value), `${path}: ${cells[0]} hat im Feld „Bild“ „${value}“`).toBe(true);
+      }
+    }
+  });
+
   for (const path of paths) {
     it(`${path} folgt den Regeln`, () => {
       const parts = path.split('/');
