@@ -7,7 +7,7 @@ Für den Betreiber (Cornelius) gibt es kein Konto, sondern einen **Schlüssel**:
 - **Turnier löschen (Kommandozeile):** `OPERATOR_KEY=… node apps/server/scripts/betreiber.mjs https://brett-und-blatt.lipponer.workers.dev turnier <Code>` (der Code steht in der Adresse der Turnierseite `#/turnier/<Code>`). Das Turnier verschwindet auch aus „Offene Runden“.
 - **Klasse auflösen:** dasselbe mit `klasse` und dem Klassencode (sechs Emoji).
 - **Was er nicht kann:** Ausweise, Sicherungen, Schlösser, geteilte Pässe oder Partien lesen oder ändern.
-- **Schutz:** Falsche Schlüssel zählt der Server wie Fehlversuche beim Spielercode (Sperre je Absender). Jeder Löschbefehl steht ohne den Schlüssel im Protokoll des Workers (Art, Ziel, Zeit).
+- **Schutz:** Falsche Schlüssel zählt der Server wie Fehlversuche beim Spielercode (gemeinsame Bremse je Absender, `packages/online/src/brake.ts`, #321). Erreicht das Anlegen von Räumen, Turnieren, Klassen oder Serien die Obergrenze für alle zusammen, steht `{"bremse":"global",…}` im Protokoll des Workers; die Grenzen stehen in `BRAKE_GLOBAL_RULES`. Jeder Löschbefehl steht ohne den Schlüssel im Protokoll des Workers (Art, Ziel, Zeit).
 - **Schlüssel getauscht oder verloren:** neues Secret setzen, der alte gilt sofort nicht mehr.
 
 ## Freigabepflichtige Schulfunktionen (#1359)

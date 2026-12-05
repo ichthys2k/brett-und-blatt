@@ -861,6 +861,7 @@ const de = {
   'online.notFound': 'Diesen Raum gibt es nicht (mehr).',
   'online.unavailable': 'Online-Spiele kommen bald.',
   'online.serverError': 'Der Spieleserver ist gerade nicht erreichbar.',
+  'online.tooMany': 'Zu viele Versuche von diesem Anschluss. Bitte eine Minute warten und dann noch einmal versuchen.',
   'online.connecting': 'Verbinde …',
   'push.title': 'Hinweise aufs Gerät',
   'push.explain': 'Auch bei geschlossener App: eine Meldung, wenn deine Turnierpartie aufgerufen wird, eine Frist bald abläuft oder du in einer Fernpartie am Zug bist. Die Meldung nennt keine Namen.',

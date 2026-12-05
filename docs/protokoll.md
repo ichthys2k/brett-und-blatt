@@ -20,6 +20,7 @@ Der Spieleserver von Brett & Blatt ist offen: Neben der Web-App dürfen auch eig
 - Die Kennung ist **öffentlich und kein Geheimnis**. Sie dient nur der Ratenbegrenzung. Bitte einen Namen wählen, der den eigenen Client erkennbar macht.
 - Ein vorhandener, nicht eingetragener `Origin` wird immer abgelehnt, auch mit Kennung.
 - **Ratenbegrenzung** für Programme: höchstens 40 Nachrichten am Stück, danach 8 je Sekunde. Darüber verwirft der Server Nachrichten und meldet höchstens einmal je Sekunde `{ "type": "error", "code": "tooFast" }`.
+- **Bremse je Anschluss** (seit #321, für alle Clients): Raumcodes, die es nicht gibt (Abfrage oder WebSocket), höchstens 15 je Minute und 120 je Stunde; neue Räume höchstens 40 je Minute und 240 je Stunde. Gezählt wird je IPv4-Adresse bzw. je IPv6-/64-Netz. Darüber antwortet der Server mit `429` und `Retry-After` (Sekunden) – dann auch für Codes, die es gibt. Ein Client sollte so lange warten und die Antwort nicht als „Raum gibt es nicht“ deuten.
 - **Regeln wie in der Web-App:** kein freier Text. Gesellschaft gibt es nur über die festen Listen `REACTIONS` (Emoji) und `PHRASES` (Schnellnachrichten). Namen werden gekürzt und geprüft (höchstens 16 Zeichen), Avatare müssen aus `AVATARS` stammen, sonst gilt der erste. Nachrichten haben höchstens 16 000 Zeichen.
 
 ## Ablauf
@@ -217,3 +218,4 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 ## Lizenz
 
 Der Server-Code steht unter AGPL-3.0. Ein eigener Client, der nur über dieses Protokoll mit dem Server spricht und keinen Code aus diesem Repo übernimmt, ist davon nicht betroffen und kann unter jeder Lizenz stehen. Wer Code aus dem Repo übernimmt, etwa `packages/online` oder die Spielmodule, muss die AGPL-3.0 einhalten.
+| 5.12.2026 | 1 | Bremse je Anschluss (#321): `GET /rooms/<Code>` braucht `Origin` oder `?client=`; vertippte Raumcodes und neue Räume zählen, darüber `429` mit `Retry-After` |
