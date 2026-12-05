@@ -182,9 +182,21 @@ function Controls({ view, me, moves, onMove }: { view: TowerState; me: Climber; 
   const answers = moves.filter((m): m is Extract<TowerMove, { type: 'answer' }> => m.type === 'answer');
   const q = me.question;
   const blocked = me.plays && me.blockedUntil > view.ticks;
+  const root = useRef<HTMLDivElement>(null);
+  const step = `${me.phase}:${me.asked}:${blocked ? 1 : 0}`;
+  const lastStep = useRef(step);
+  // Fokus mitnehmen, wenn Stufen- und Antwortknöpfe wechseln (Controller, Tastatur)
+  useEffect(() => {
+    if (lastStep.current === step) return;
+    lastStep.current = step;
+    const el = root.current;
+    const active = document.activeElement;
+    if (!el || (active && active !== document.body && !el.contains(active))) return;
+    el.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+  }, [step]);
   const reward = view.flood ? (s: Stage) => `+${s} ${s === 1 ? 'Stein' : 'Steine'}` : (s: Stage) => `+${s} ${s === 1 ? 'Stockwerk' : 'Stockwerke'}`;
   return (
-    <div className="tc-controls">
+    <div className="tc-controls" ref={root}>
       {me.last && me.phase === 'pick' && (
         <p className="tc-feedback" data-ok={me.last.ok || undefined} role="status">
           {me.last.ok ? `✔ Richtig! ${reward(me.last.stage)}` : <>✘ Leider falsch{view.climb ? ' – zurück zum Lager' : ''}. Richtig war: {math(me.last.correct)}</>}

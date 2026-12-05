@@ -540,11 +540,11 @@
     "unreachable": 0
   },
   "tower-climb": {
-    "focusLost": 0,
+    "focusLost": 20,
     "grade": "direct",
     "left": 0,
     "note": "",
-    "presses": 0,
+    "presses": 124,
     "textInput": false,
     "unreachable": 0
   },

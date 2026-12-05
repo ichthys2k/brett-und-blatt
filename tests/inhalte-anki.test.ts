@@ -310,6 +310,7 @@ describe('Spiele mit Lernstoff (#793)', () => {
       'scrabble',
       'symbol-match',
       'timeline',
+      'tower-climb',
       'treasure-ladder',
       'whisper-wood',
       'who-am-i',
