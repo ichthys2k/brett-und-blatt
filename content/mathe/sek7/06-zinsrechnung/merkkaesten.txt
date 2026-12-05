@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek7-06-merkkaesten","name":"Mathe Klasse 7 – Zinsrechnung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1290) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-06:mk-grundgroessen	Brett & Blatt::Mathe::Zinsrechnung	Das {{c1::Kapital}} ist das Geld, das angelegt oder geliehen wird. Der {{c2::Zinssatz}} sagt, wie viel Prozent des Kapitals in einem Jahr als {{c3::Zinsen}} gezahlt werden.	Kapital, Zinssatz und Zinsen	2 400 € zu 1,5 % bringen in einem Jahr 36 € Zinsen.			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-06:mk-jahreszinsen	Brett & Blatt::Mathe::Zinsrechnung	Jahreszinsen sind Prozentrechnung: Das Kapital ist der {{c1::Grundwert}}, der Zinssatz der {{c2::Prozentsatz}} und die Zinsen sind der {{c3::Prozentwert}}. Es gilt Z = {{c4::K · p : 100}}.	Jahreszinsen berechnen	2 400 · 1,5 : 100 = 36, also 36 € Zinsen.			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-06:mk-zinseszins	Brett & Blatt::Mathe::Zinsrechnung	Beim Zinseszins werden die Zinsen am Jahresende {{c1::zum Kapital gelegt}} und im nächsten Jahr {{c2::mitverzinst}}. Das Kapital wird jedes Jahr {{c3::größer}}; mit einfachen Zinsen wäre es weniger.	Zinseszins	1 000 € zu 5 %: nach einem Jahr 1 050 €, im zweiten Jahr 52,50 € Zinsen, danach 1 102,50 €.			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-06:mk-teile-jahr	Brett & Blatt::Mathe::Zinsrechnung	Für Teile eines Jahres rechnet man zuerst die {{c1::Jahreszinsen}} aus. Bei Monaten nimmt man davon {{c2::m : 12}}, bei Tagen {{c3::t : 360}} (das Bankjahr hat 360 Tage).	Zinsen für Monate und Tage	1 800 € zu 2 %: Jahreszinsen 36 €; für 5 Monate 36 € · 5 : 12 = 15 €.			fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-06:mk-umkehraufgaben	Brett & Blatt::Mathe::Zinsrechnung	Gesucht sind der Zinssatz oder das Kapital? Man stellt die Grundformel um: Zinssatz p % = {{c1::Z : K}}, Kapital K = {{c2::Z : p · 100}}.	Zinssatz und Kapital gesucht	60 € auf 4 000 €: 60 : 4 000 = 0,015 = 1,5 %. 45 € bei 3 %: 45 : 3 · 100 = 1 500 €.			fach::mathe klasse::7 niveau::m

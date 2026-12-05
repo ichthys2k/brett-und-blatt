@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek7-09-merkkaesten","name":"Mathe Klasse 7 – Lineare Gleichungen lösen und Sachaufgaben (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1293) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-09:mk-aequivalenz	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	Eine Gleichung bleibt gültig, wenn man auf {{c1::beiden Seiten}} dasselbe tut: dieselbe Zahl addieren oder subtrahieren, mit derselben Zahl {{c2::(nicht null)}} malnehmen oder durch sie {{c3::teilen}}.	Äquivalenzumformung	3x + 7 = 25 | − 7 ergibt 3x = 18; 3x = 18 | : 3 ergibt x = 6			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-09:mk-waage	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	Eine Gleichung gleicht einer {{c1::Waage}} im Gleichgewicht. Nimmt man links etwas weg, muss man {{c2::rechts}} genauso viel wegnehmen.	Gleichung als Waage	x + 4 = 9: Nimmt man auf beiden Seiten 4 weg, bleibt x = 5.			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-09:mk-vorgehen	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	Beim Lösen fasst man zuerst gleichartige Glieder zusammen. Dann bringt man die {{c1::x-Terme}} auf eine Seite und die Zahlen auf die andere. Zuletzt teilt man durch die {{c2::Zahl vor dem x}}.	Gleichungen schrittweise lösen	5x − 4 = 2x + 11 | − 2x ergibt 3x − 4 = 11; | + 4 ergibt 3x = 15; | : 3 ergibt x = 5			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-09:mk-probe	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	Bei der Probe setzt man die Lösung in die {{c1::ursprüngliche}} Gleichung ein. Kommt links und rechts {{c2::dieselbe Zahl}} heraus, stimmt die Lösung.	Die Probe	x = 6 in 3x + 7 = 25: links 3 · 6 + 7 = 25, rechts 25, also stimmt es.			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-09:mk-sachaufgabe	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	Bei Sachaufgaben legt man zuerst die {{c1::Unbekannte}} fest (x = …), stellt dann die {{c2::Gleichung}} auf, löst sie und prüft das Ergebnis am {{c3::Text}}.	Sachaufgaben mit Gleichungen	Taxi: 4 € plus 2 € je km, Fahrt 18 €: 4 + 2x = 18, also x = 7 km.			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-09:mk-loesbarkeit	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	Eine lineare Gleichung hat {{c1::genau eine}}, {{c2::keine}} oder {{c3::unendlich viele}} Lösungen. Fällt x beim Umformen weg, entscheidet die übrig gebliebene Aussage: falsch heißt keine, immer wahr heißt unendlich viele.	Wie viele Lösungen?	2x + 1 = 2x + 3 ergibt 1 = 3 (falsch): keine Lösung. 2x + 1 = 2x + 1 ergibt 1 = 1: unendlich viele.			fach::mathe klasse::7 niveau::m

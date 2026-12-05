@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek7-08-begriffe","name":"Mathe Klasse 7 – Terme umformen: zusammenfassen, ausmultiplizieren, ausklammern (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1292) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-08:b-term	Brett & Blatt::Mathe::Terme umformen	Term	Ein Rechenausdruck aus Zahlen, Buchstaben und Rechenzeichen, aber ohne Gleichheitszeichen.	Gleichung<br>Rechnung<br>Buchstabe<br>Zahl	zum Beispiel 3x + 5			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-08:b-variable	Brett & Blatt::Mathe::Terme umformen	Variable	Ein Buchstabe als Platzhalter für eine Zahl, die sich ändern darf.	Platzhalter<br>Buchstabe<br>x<br>Zahl	oft x, y oder a			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-08:b-glied	Brett & Blatt::Mathe::Terme umformen	Glied	Ein Teil eines Terms, der durch Plus oder Minus von den anderen getrennt ist.	Summand<br>Plus<br>Minus<br>Teil	4x + 7 hat zwei Glieder		Summand	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-08:b-gleichartig	Brett & Blatt::Mathe::Terme umformen	gleichartige Glieder	Glieder mit demselben Buchstaben und gleicher Hochzahl; nur sie lassen sich zusammenfassen.	Variable<br>Buchstabe<br>zusammen<br>gleich	3x und 5x, aber nicht 3x und 3y			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-08:b-vorzahl	Brett & Blatt::Mathe::Terme umformen	Vorzahl	Die Zahl, die vor dem Buchstaben steht und mit ihm malgenommen wird.	Koeffizient<br>Zahl<br>Buchstabe<br>mal	bei 7y ist es die 7		Koeffizient	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-08:b-zusammenfassen	Brett & Blatt::Mathe::Terme umformen	Zusammenfassen	Gleichartige Glieder zu einem einzigen Glied verbinden.	Glieder<br>vereinfachen<br>addieren<br>kürzer	5x + 2x = 7x			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-08:b-distributiv	Brett & Blatt::Mathe::Terme umformen	Distributivgesetz	Ein Faktor wird auf jedes Glied einer Summe verteilt: a · (b + c) = a · b + a · c.	Klammer<br>verteilen<br>Faktor<br>Summe	3 · (x + 4) = 3x + 12		Verteilungsgesetz	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-08:b-ausmultiplizieren	Brett & Blatt::Mathe::Terme umformen	Ausmultiplizieren	Eine Klammer auflösen, indem man den Faktor davor mit jedem Glied multipliziert.	Klammer<br>Faktor<br>auflösen<br>mal	2 · (x + 5) = 2x + 10			fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-08:b-ausklammern	Brett & Blatt::Mathe::Terme umformen	Ausklammern	Einen gemeinsamen Faktor aus mehreren Gliedern vor eine Klammer setzen.	Klammer<br>Faktor<br>gemeinsam<br>Produkt	6x + 9 = 3 · (2x + 3)			fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-08:b-faktor	Brett & Blatt::Mathe::Terme umformen	Faktor	Eine Zahl oder ein Term, der in einem Produkt mit etwas anderem malgenommen wird.	Produkt<br>mal<br>Zahl<br>multiplizieren	in 3 · x sind 3 und x Faktoren			fach::mathe klasse::7 niveau::g niveau::m

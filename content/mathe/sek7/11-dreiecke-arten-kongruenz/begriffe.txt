@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek7-11-begriffe","name":"Mathe Klasse 7 – Dreiecke: Arten, Kongruenz, Konstruktionen (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1295) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-11:b-gleichschenklig	Brett & Blatt::Mathe::Dreiecke: Arten, Kongruenz, Konstruktionen	Gleichschenkliges Dreieck	Dreieck mit mindestens zwei gleich langen Seiten.	Seiten<br>Schenkel<br>Basis<br>gleich<br>zwei	die gleichen Seiten heißen Schenkel			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-11:b-gleichseitig	Brett & Blatt::Mathe::Dreiecke: Arten, Kongruenz, Konstruktionen	Gleichseitiges Dreieck	Dreieck, bei dem alle drei Seiten gleich lang sind.	Seiten<br>drei<br>gleich<br>60<br>Winkel	alle Winkel messen 60°			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-11:b-spitzwinklig	Brett & Blatt::Mathe::Dreiecke: Arten, Kongruenz, Konstruktionen	Spitzwinkliges Dreieck	Dreieck, bei dem jeder Winkel kleiner als 90° ist.	Winkel<br>spitz<br>90<br>klein<br>alle	kein rechter und kein stumpfer Winkel			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-11:b-rechtwinklig	Brett & Blatt::Mathe::Dreiecke: Arten, Kongruenz, Konstruktionen	Rechtwinkliges Dreieck	Dreieck mit einem Winkel von genau 90°.	Winkel<br>90<br>recht<br>Hypotenuse<br>Kathete	zwei Seiten stehen senkrecht aufeinander			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-11:b-stumpfwinklig	Brett & Blatt::Mathe::Dreiecke: Arten, Kongruenz, Konstruktionen	Stumpfwinkliges Dreieck	Dreieck mit einem Winkel, der größer als 90° ist.	Winkel<br>stumpf<br>90<br>groß<br>180	die beiden anderen Winkel sind spitz			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-11:b-hypotenuse	Brett & Blatt::Mathe::Dreiecke: Arten, Kongruenz, Konstruktionen	Hypotenuse	Die längste Seite im rechtwinkligen Dreieck, sie liegt dem rechten Winkel gegenüber.	Seite<br>lang<br>rechtwinklig<br>Kathete<br>Winkel	die beiden anderen Seiten heißen Katheten			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-11:b-dreiecksungleichung	Brett & Blatt::Mathe::Dreiecke: Arten, Kongruenz, Konstruktionen	Dreiecksungleichung	Regel, nach der je zwei Seiten zusammen länger sein müssen als die dritte Seite, damit ein Dreieck entsteht.	Summe<br>Seiten<br>länger<br>dritte<br>Dreieck	3 cm, 4 cm und 8 cm ergeben kein Dreieck			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-11:b-planfigur	Brett & Blatt::Mathe::Dreiecke: Arten, Kongruenz, Konstruktionen	Planfigur	Grobe Skizze vor der Konstruktion, in der alle gegebenen Größen eingetragen sind.	Skizze<br>Zeichnung<br>Konstruktion<br>Maße<br>vorher	zuerst skizzieren, dann konstruieren			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-11:b-kongruent	Brett & Blatt::Mathe::Dreiecke: Arten, Kongruenz, Konstruktionen	Kongruent	Zwei Figuren sind kongruent, wenn sie genau aufeinander passen, sie sind also gleich in Form und Größe.	gleich<br>Form<br>Größe<br>Figur<br>passen	durch Verschieben, Drehen oder Spiegeln aufeinanderlegbar		deckungsgleich	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-11:b-kongruenzsatz	Brett & Blatt::Mathe::Dreiecke: Arten, Kongruenz, Konstruktionen	Kongruenzsatz	Regel, welche drei Angaben ausreichen, damit zwei Dreiecke kongruent sind, zum Beispiel SSS oder SWS.	Dreieck<br>Seiten<br>Winkel<br>Angaben<br>kongruent	SSS, SWS, WSW und SsW			fach::mathe klasse::7 niveau::m

@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek7-11-paare","name":"Mathe Klasse 7 – Dreiecke: Arten, Kongruenz, Konstruktionen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1295) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-11:p-gleichseitig	Brett & Blatt::Mathe::Dreiecke: Arten, Kongruenz, Konstruktionen	Gleichseitiges Dreieck	Alle drei Seiten gleich lang	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-11:p-gleichschenklig	Brett & Blatt::Mathe::Dreiecke: Arten, Kongruenz, Konstruktionen	Gleichschenkliges Dreieck	Mindestens zwei gleich lange Seiten	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-11:p-rechtwinklig	Brett & Blatt::Mathe::Dreiecke: Arten, Kongruenz, Konstruktionen	Rechtwinkliges Dreieck	Ein Winkel misst genau 90°	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-11:p-stumpfwinklig	Brett & Blatt::Mathe::Dreiecke: Arten, Kongruenz, Konstruktionen	Stumpfwinkliges Dreieck	Ein Winkel ist größer als 90°	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-11:p-spitzwinklig	Brett & Blatt::Mathe::Dreiecke: Arten, Kongruenz, Konstruktionen	Spitzwinkliges Dreieck	Alle drei Winkel sind kleiner als 90°	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-11:p-hypotenuse	Brett & Blatt::Mathe::Dreiecke: Arten, Kongruenz, Konstruktionen	Längste Seite im rechtwinkligen Dreieck	Hypotenuse	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-11:p-ungleichung	Brett & Blatt::Mathe::Dreiecke: Arten, Kongruenz, Konstruktionen	Dreiecksungleichung	Je zwei Seiten zusammen sind länger als die dritte	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-11:p-sss	Brett & Blatt::Mathe::Dreiecke: Arten, Kongruenz, Konstruktionen	Drei Seiten sind gegeben	SSS	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-11:p-sws	Brett & Blatt::Mathe::Dreiecke: Arten, Kongruenz, Konstruktionen	Zwei Seiten und der eingeschlossene Winkel	SWS	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-11:p-wsw	Brett & Blatt::Mathe::Dreiecke: Arten, Kongruenz, Konstruktionen	Eine Seite und die beiden anliegenden Winkel	WSW	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-11:p-ssw	Brett & Blatt::Mathe::Dreiecke: Arten, Kongruenz, Konstruktionen	Zwei Seiten und der Winkel gegenüber der längeren Seite	SsW	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-11:p-planfigur	Brett & Blatt::Mathe::Dreiecke: Arten, Kongruenz, Konstruktionen	Skizze mit allen gegebenen Angaben	Planfigur	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-11:p-kongruent	Brett & Blatt::Mathe::Dreiecke: Arten, Kongruenz, Konstruktionen	Deckungsgleich	Kongruent	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-11:p-aehnlich	Brett & Blatt::Mathe::Dreiecke: Arten, Kongruenz, Konstruktionen	Gleiche Form, aber andere Größe	Ähnlich	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-11:p-90-45-45	Brett & Blatt::Mathe::Dreiecke: Arten, Kongruenz, Konstruktionen	Dreieck mit 90°, 45° und 45°	Rechtwinklig und gleichschenklig	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-11:p-stab	Brett & Blatt::Mathe::Dreiecke: Arten, Kongruenz, Konstruktionen	Stäbe von 3 cm, 4 cm und 8 cm	Kein Dreieck möglich	fach::mathe klasse::7 niveau::g niveau::m

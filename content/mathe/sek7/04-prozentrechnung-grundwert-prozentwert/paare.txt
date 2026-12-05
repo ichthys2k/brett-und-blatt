@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek7-04-paare","name":"Mathe Klasse 7 – Prozentrechnung: Grundwert, Prozentwert, Prozentsatz (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1288) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-04:p-1	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	50 %	die Hälfte	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-04:p-2	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	25 %	ein Viertel	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-04:p-3	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	75 %	drei Viertel	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-04:p-4	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	10 %	ein Zehntel	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-04:p-5	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	1 %	ein Hundertstel	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-04:p-6	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	20 %	ein Fünftel	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-04:p-7	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	5 %	ein Zwanzigstel	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-04:p-8	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	Das Ganze (100 %)	Grundwert	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-04:p-9	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	Der Teil vom Ganzen	Prozentwert	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-04:p-10	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	Die Angabe mit %-Zeichen	Prozentsatz	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-04:p-11	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	25 % von 80	20	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-04:p-12	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	10 % von 350 €	35 €	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-04:p-13	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	1 % von 4500	45	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-04:p-14	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	75 % von 40	30	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-04:p-15	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	50 % von 18	9	fach::mathe klasse::7 niveau::g niveau::m

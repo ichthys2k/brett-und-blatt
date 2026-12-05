@@ -1,0 +1,20 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym7-10-begriffe","name":"Mathe Klasse 7 – Satz des Thales, Umkreis und Inkreis (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1335) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-10:b-thaleskreis	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Thaleskreis	Kreis, dessen Durchmesser die Hypotenuse eines rechtwinkligen Dreiecks ist; auf ihm liegt der rechte Winkel.	Halbkreis<br>Durchmesser<br>rechter Winkel<br>Hypotenuse<br>Winkel	Alle Punkte, von denen man eine Strecke unter 90° sieht			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-10:b-hypotenuse	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Hypotenuse	Längste Seite im rechtwinkligen Dreieck, sie liegt dem rechten Winkel gegenüber.	Kathete<br>rechter Winkel<br>länger<br>Dreieck<br>gegenüber	Im Thaleskreis der Durchmesser			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-10:b-mittelsenkrechte	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Mittelsenkrechte	Gerade, die eine Strecke in der Mitte im rechten Winkel schneidet; ihre Punkte sind von beiden Endpunkten gleich weit entfernt.	Strecke<br>Mitte<br>senkrecht<br>Gerade<br>halbieren	Linie für den Umkreis			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-10:b-winkelhalbierende	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Winkelhalbierende	Halbgerade, die einen Winkel in zwei gleich große Winkel teilt; ihre Punkte sind von beiden Schenkeln gleich weit entfernt.	Winkel<br>halbieren<br>Schenkel<br>teilen<br>Hälfte	Linie für den Inkreis			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-10:b-umkreis	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Umkreis	Kreis, der durch alle drei Ecken eines Dreiecks geht.	Dreieck<br>Ecken<br>umgeben<br>außen<br>Mittelsenkrechten	Mittelpunkt: Schnitt der Mittelsenkrechten			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-10:b-inkreis	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Inkreis	Kreis im Inneren eines Dreiecks, der alle drei Seiten von innen berührt.	Dreieck<br>Seiten<br>berühren<br>innen<br>Winkelhalbierenden	Mittelpunkt: Schnitt der Winkelhalbierenden			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-10:b-umkreismittelpunkt	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Umkreismittelpunkt	Schnittpunkt der drei Mittelsenkrechten eines Dreiecks; er ist von den Ecken gleich weit entfernt.	Mittelsenkrechten<br>Ecken<br>Dreieck<br>Schnittpunkt<br>gleich weit	Kann außerhalb des Dreiecks liegen			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-10:b-inkreismittelpunkt	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Inkreismittelpunkt	Schnittpunkt der drei Winkelhalbierenden eines Dreiecks; er ist von den Seiten gleich weit entfernt.	Winkelhalbierenden<br>Seiten<br>Dreieck<br>Schnittpunkt<br>gleich weit	Liegt immer im Dreieck			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-10:b-tangente	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Tangente	Gerade, die einen Kreis in genau einem Punkt berührt und dort senkrecht auf dem Radius steht.	Kreis<br>berühren<br>Gerade<br>Radius<br>Punkt	Berührende Gerade		Berührgerade	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-10:b-beruehrpunkt	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Berührpunkt	Der eine Punkt, in dem eine Tangente den Kreis trifft.	Tangente<br>Kreis<br>Punkt<br>treffen<br>Radius	Radius dorthin steht senkrecht zur Tangente			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-10:b-kathete	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Kathete	Eine der beiden kürzeren Seiten eines rechtwinkligen Dreiecks; beide liegen am rechten Winkel an.	Hypotenuse<br>rechter Winkel<br>Seite<br>Dreieck<br>anliegen	Beim Thaleskreis die Seiten zum Punkt C			fach::mathe klasse::7 niveau::e

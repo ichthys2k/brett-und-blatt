@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym7-11-begriffe","name":"Mathe Klasse 7 – Prozentrechnung (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1336) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-11:b-grundwert	Brett & Blatt::Mathe::Prozentrechnung	Grundwert	Das Ganze, auf das sich ein Prozentsatz bezieht; er entspricht 100 %.	Ganzes<br>100<br>Prozent<br>Basis<br>Bezug	steht meist hinter „von“			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:b-prozentwert	Brett & Blatt::Mathe::Prozentrechnung	Prozentwert	Der Teil des Ganzen, der dem Prozentsatz entspricht.	Teil<br>Anteil<br>Prozent<br>Grundwert<br>Ergebnis	wird mit W abgekürzt			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:b-prozentsatz	Brett & Blatt::Mathe::Prozentrechnung	Prozentsatz	Angabe, wie viel Hundertstel vom Ganzen gemeint sind, mit dem Zeichen %.	Hundertstel<br>Anteil<br>Zeichen<br>Prozent<br>Zahl	wird mit p % abgekürzt		Prozentzahl	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:b-prozentstreifen	Brett & Blatt::Mathe::Prozentrechnung	Prozentstreifen	Ein langer Streifen, auf dem oben die Prozente und unten die zugehörigen Werte stehen.	Streifen<br>Skala<br>Bild<br>Dreisatz<br>zeichnen	hilft beim Dreisatz			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:b-wachstumsfaktor	Brett & Blatt::Mathe::Prozentrechnung	Wachstumsfaktor	Zahl über 1, mit der man den alten Wert malnimmt, um den neuen nach einer Zunahme zu erhalten.	Prozent<br>Zunahme<br>malnehmen<br>1,05<br>Eins	bei +8 % ist er 1,08		Änderungsfaktor	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:b-abnahmefaktor	Brett & Blatt::Mathe::Prozentrechnung	Abnahmefaktor	Zahl unter 1, mit der man den alten Wert malnimmt, um den neuen nach einer Abnahme zu erhalten.	Prozent<br>kleiner<br>malnehmen<br>0,9<br>Rabatt	bei −8 % ist er 0,92			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:b-vermehrt	Brett & Blatt::Mathe::Prozentrechnung	Vermehrter Grundwert	Der Wert nach einer Zunahme: der Grundwert plus der Zuwachs, also mehr als 100 %.	Aufschlag<br>größer<br>Steuer<br>neu<br>Zuwachs	z. B. Bruttopreis			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:b-vermindert	Brett & Blatt::Mathe::Prozentrechnung	Verminderter Grundwert	Der Wert nach einer Abnahme: der Grundwert minus der Abzug, also weniger als 100 %.	Rabatt<br>kleiner<br>Senkung<br>neu<br>Abzug	z. B. Preis nach dem Sale			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:b-punkt	Brett & Blatt::Mathe::Prozentrechnung	Prozentpunkt	Einheit für den Abstand zweier Prozentsätze.	Differenz<br>Prozent<br>Unterschied<br>Wahl<br>Zinsen	von 20 % auf 25 % sind es 5 davon			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:b-brutto	Brett & Blatt::Mathe::Prozentrechnung	Bruttopreis	Preis, der die Mehrwertsteuer schon enthält.	Netto<br>Steuer<br>Kasse<br>Schild<br>Preis	ist der vermehrte Grundwert			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:b-netto	Brett & Blatt::Mathe::Prozentrechnung	Nettopreis	Preis, bevor die Mehrwertsteuer aufgeschlagen wird.	Brutto<br>Steuer<br>ohne<br>Preis<br>Händler	ist der Grundwert der Steuer			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:b-dreisatz	Brett & Blatt::Mathe::Prozentrechnung	Dreisatz	Rechenweg, bei dem man zuerst auf eine Einheit schließt (hier 1 %) und dann auf die gesuchte Größe.	Einheit<br>Schluss<br>proportional<br>drei<br>Zeilen	passt zum Prozentstreifen			fach::mathe klasse::7 niveau::e

@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym7-09-paare","name":"Mathe Klasse 7 – Winkelsumme und gleichschenklige Dreiecke – Beweisen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1334) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-09:p-dreieck	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	Innenwinkel eines Dreiecks zusammen	180°	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:p-viereck	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	Winkelsumme im Viereck	360°	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:p-sechseck	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	Winkelsumme im Sechseck	720°	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:p-zehneck	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	Winkelsumme im Zehneck	1440°	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:p-formel	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	Winkelsumme im n-Eck	\(\left(n-2\right)\cdot 180^\circ\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:p-gleichseitig	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	Ein Winkel im gleichseitigen Dreieck	60°	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:p-fuenfeck	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	Innenwinkel im regelmäßigen Fünfeck	108°	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:p-sechseck-reg	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	Innenwinkel im regelmäßigen Sechseck	120°	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:p-achteck	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	Innenwinkel im regelmäßigen Achteck	135°	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:p-basis	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	Spitze 80°: Basiswinkel	50°	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:p-aussen	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	α = 70°, β = 40°: Außenwinkel bei C	110°	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:p-voraus	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	„Wenn ein Dreieck gleichschenklig ist …“	Voraussetzung	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:p-behaupt	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	„… dann sind die Basiswinkel gleich.“	Behauptung	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:p-kehr	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	In einem Satz Voraussetzung und Behauptung tauschen	Kehrsatz	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:p-wechsel	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	Winkel in Z-Form an Parallelen	Wechselwinkel	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:p-beweisschritt	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	Parallele durch C zu AB zeichnen	Erster Schritt im Beweis der Winkelsumme	fach::mathe klasse::7 niveau::e

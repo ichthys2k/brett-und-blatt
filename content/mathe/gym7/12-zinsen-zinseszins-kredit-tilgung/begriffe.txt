@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym7-12-begriffe","name":"Mathe Klasse 7 – Zinsen, Zinseszins, Kredit und Tilgung (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1337) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-12:b-kapital	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Kapital	Das Geld, das angelegt oder geliehen wird.	Geld<br>Zinsen<br>Bank<br>anlegen	2400 € auf dem Sparbuch			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:b-zinsen	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Zinsen	Der Preis für geliehenes Geld oder der Lohn für angelegtes Geld.	Kapital<br>Prozent<br>Bank<br>Jahr	Die Bank zahlt sie fürs Sparen			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:b-zinssatz	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Zinssatz	Der Prozentsatz, der angibt, wie viel vom Kapital in einem Jahr als Zinsen anfällt.	Prozent<br>Kapital<br>Zinsen<br>Jahr	2,5 % pro Jahr		Zins	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:b-laufzeit	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Laufzeit	Die Zeit, für die Geld angelegt oder ein Kredit aufgenommen wird.	Jahre<br>Monate<br>Dauer<br>Kredit	3 Jahre			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:b-zinseszins	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Zinseszins	Zinsen, die im nächsten Jahr selbst mitverzinst werden.	Zinsen<br>Kapital<br>Jahr<br>mitverzinst	Kapital wächst immer schneller			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:b-kredit	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Kredit	Geld, das man sich leiht und mit Zinsen zurückzahlen muss.	leihen<br>Bank<br>Schulden<br>Zinsen	Auto auf Raten kaufen		Darlehen	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:b-tilgung	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Tilgung	Der Teil einer Rate, der die Schuld wirklich kleiner macht.	Rate<br>Zinsen<br>Schuld<br>zurückzahlen	Rate minus Zinsen			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:b-rate	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Rate	Der Betrag, den man regelmäßig an die Bank zahlt.	Zinsen<br>Tilgung<br>Monat<br>zahlen	Zinsen plus Tilgung			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:b-restschuld	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Restschuld	Der Betrag, den man nach einer Zahlung noch zurückzahlen muss.	Kredit<br>Schuld<br>Rest<br>Bank	Sie wird nach jeder Tilgung kleiner.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:b-annuitaet	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Annuität	Die Rate, die bei einem Kredit jedes Jahr gleich hoch bleibt.	Rate<br>gleich<br>Kredit<br>Jahr	Zinsanteil sinkt, Tilgung steigt		Annuitätendarlehen	fach::mathe klasse::7 niveau::e

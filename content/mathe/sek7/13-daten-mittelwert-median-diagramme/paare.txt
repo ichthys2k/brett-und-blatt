@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek7-13-paare","name":"Mathe Klasse 7 – Daten: Mittelwert und Median, Diagramme bewerten (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1297) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-13:p-mw-4-8-12	Brett & Blatt::Mathe::Daten: Mittelwert und Median, Diagramme bewerten	Mittelwert von 4, 8 und 12	8	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-13:p-mw-2-4-9-5	Brett & Blatt::Mathe::Daten: Mittelwert und Median, Diagramme bewerten	Mittelwert von 2, 4, 9 und 5	5	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-13:p-mw-0-6-12	Brett & Blatt::Mathe::Daten: Mittelwert und Median, Diagramme bewerten	Mittelwert von 0, 6 und 12	6	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-13:p-mw-10-20-30-40	Brett & Blatt::Mathe::Daten: Mittelwert und Median, Diagramme bewerten	Mittelwert von 10, 20, 30 und 40	25	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-13:p-med-11-2-7	Brett & Blatt::Mathe::Daten: Mittelwert und Median, Diagramme bewerten	Median von 11, 2 und 7	7	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-13:p-med-1-1-5-9	Brett & Blatt::Mathe::Daten: Mittelwert und Median, Diagramme bewerten	Median von 1, 1, 5 und 9	3	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-13:p-med-5er	Brett & Blatt::Mathe::Daten: Mittelwert und Median, Diagramme bewerten	Median von 15, 2, 12, 20 und 9	12	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-13:p-med-2-3-10-11	Brett & Blatt::Mathe::Daten: Mittelwert und Median, Diagramme bewerten	Median von 2, 3, 10 und 11	6,5	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-13:p-rel-6-24	Brett & Blatt::Mathe::Daten: Mittelwert und Median, Diagramme bewerten	6 von 24 Kindern	25 %	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-13:p-rel-9-20	Brett & Blatt::Mathe::Daten: Mittelwert und Median, Diagramme bewerten	9 von 20 Kindern	45 %	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-13:p-rel-30-50	Brett & Blatt::Mathe::Daten: Mittelwert und Median, Diagramme bewerten	30 von 50 Kindern	60 %	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-13:p-begriff-ausreisser	Brett & Blatt::Mathe::Daten: Mittelwert und Median, Diagramme bewerten	Ausreißer	ein Wert weit weg von allen anderen	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-13:p-begriff-achse	Brett & Blatt::Mathe::Daten: Mittelwert und Median, Diagramme bewerten	Achse beginnt bei 50 statt bei 0	Unterschiede wirken größer als sie sind	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-13:p-begriff-stichprobe	Brett & Blatt::Mathe::Daten: Mittelwert und Median, Diagramme bewerten	zufällig gewählte Befragte aus allen Gruppen	gute Stichprobe	fach::mathe klasse::7 niveau::g niveau::m

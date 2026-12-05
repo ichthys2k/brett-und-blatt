@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek7-10-merkkaesten","name":"Mathe Klasse 7 – Winkel an Geradenkreuzungen, Winkelsumme im Dreieck, Basiswinkel (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1294) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-10:mk-neben-scheitel	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	Zwei sich schneidende Geraden bilden vier Winkel. Winkel, die nebeneinander liegen, heißen {{c1::Nebenwinkel}}; sie ergeben zusammen {{c2::180°}}. Winkel, die sich gegenüberliegen, heißen {{c3::Scheitelwinkel}}; sie sind {{c4::gleich groß}}.	Nebenwinkel und Scheitelwinkel	α = 50° → Nebenwinkel 180° − 50° = 130°, Scheitelwinkel 50°	"<img src=""figur-geradenkreuzung-50-0.svg"">"		fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-10:mk-stufe-wechsel	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	An {{c1::parallelen}} Geraden, die eine dritte Gerade schneidet, sind {{c2::Stufenwinkel}} gleich groß und {{c3::Wechselwinkel}} gleich groß. Ohne Parallelität gilt das nicht.	Stufen- und Wechselwinkel an Parallelen	Ist ein Winkel an g 50° groß, dann ist sein Stufenwinkel an h 50° und sein Wechselwinkel an h ebenfalls 50°	"<img src=""figur-parallelen-50-0.svg"">"		fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-10:mk-winkelsumme	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	In jedem Dreieck sind die drei Winkel zusammen {{c1::180°}} groß: α + β + γ = {{c2::180°}}. Den dritten Winkel findest du, indem du die beiden bekannten Winkel von {{c3::180°}} abziehst.	Winkelsumme im Dreieck	α = 50°, β = 60° → γ = 180° − 50° − 60° = 70°	"<img src=""figur-dreieckwinkel-50-60-3.svg"">"		fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-10:mk-basiswinkel	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	Im gleichschenkligen Dreieck sind die {{c1::Basiswinkel}} gleich groß. Für den Winkel an der Spitze gilt: {{c2::180° − 2 · Basiswinkel}}. Umgekehrt (Kehrsatz): Sind zwei Winkel eines Dreiecks gleich groß, dann ist das Dreieck {{c3::gleichschenklig}}.	Basiswinkelsatz und Kehrsatz	Spitze 40° → Basiswinkel (180° − 40°) : 2 = 70°			fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-10:mk-begruenden	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	Winkelsumme begründen: Zeichne durch die Ecke C eine {{c1::Parallele}} zur Seite AB. Dann treten α und β dort als {{c2::Wechselwinkel}} noch einmal auf. Mit γ zusammen bilden sie einen {{c3::gestreckten Winkel}} von 180°.	Warum die Winkelsumme 180° beträgt	Parallele durch C: α und β liegen neben γ und füllen mit ihm die Gerade			fach::mathe klasse::7 niveau::m

@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym7-07-paare","name":"Mathe Klasse 7 – Lineare Gleichungen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1332) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-07:p-plus	Brett & Blatt::Mathe::Lineare Gleichungen	\(x + 9 = 15\)	\(x = 6\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-07:p-minus	Brett & Blatt::Mathe::Lineare Gleichungen	\(x - 8 = 3\)	\(x = 11\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-07:p-mal	Brett & Blatt::Mathe::Lineare Gleichungen	\(4x = 28\)	\(x = 7\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-07:p-minus-x	Brett & Blatt::Mathe::Lineare Gleichungen	\(-x = 6\)	\(x = -6\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-07:p-zweischritt	Brett & Blatt::Mathe::Lineare Gleichungen	\(2x + 1 = 9\)	\(x = 4\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-07:p-zweischritt-minus	Brett & Blatt::Mathe::Lineare Gleichungen	\(5x - 10 = 15\)	\(x = 5\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-07:p-beide-1	Brett & Blatt::Mathe::Lineare Gleichungen	\(3x = x + 16\)	\(x = 8\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-07:p-klammer	Brett & Blatt::Mathe::Lineare Gleichungen	\(2(x + 3) = 24\)	\(x = 9\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-07:p-beide-2	Brett & Blatt::Mathe::Lineare Gleichungen	\(4x + 3 = 2x + 9\)	\(x = 3\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-07:p-minus-x-2	Brett & Blatt::Mathe::Lineare Gleichungen	\(7 - x = 10\)	\(x = -3\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-07:p-beide-3	Brett & Blatt::Mathe::Lineare Gleichungen	\(3x - 4 = x + 16\)	\(x = 10\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-07:p-keine	Brett & Blatt::Mathe::Lineare Gleichungen	\(x + 4 = x + 5\)	keine Lösung	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-07:p-unendlich	Brett & Blatt::Mathe::Lineare Gleichungen	\(2(x + 1) = 2x + 2\)	unendlich viele Lösungen	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-07:p-begriff-probe	Brett & Blatt::Mathe::Lineare Gleichungen	Zahl einsetzen und beide Seiten vergleichen	Probe	fach::mathe klasse::7 niveau::e

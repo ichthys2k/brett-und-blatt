@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym7-11-paare","name":"Mathe Klasse 7 – Prozentrechnung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1336) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-11:p-1	Brett & Blatt::Mathe::Prozentrechnung	Preis steigt um 12 %	Faktor 1,12	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:p-2	Brett & Blatt::Mathe::Prozentrechnung	Preis sinkt um 12 %	Faktor 0,88	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:p-3	Brett & Blatt::Mathe::Prozentrechnung	Faktor 1,5	Zunahme um 50 %	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:p-4	Brett & Blatt::Mathe::Prozentrechnung	Faktor 0,4	Abnahme um 60 %	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:p-5	Brett & Blatt::Mathe::Prozentrechnung	Faktor 2	Verdopplung (+100 %)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:p-6	Brett & Blatt::Mathe::Prozentrechnung	Faktor 1,19	Brutto bei 19 % Mehrwertsteuer	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:p-7	Brett & Blatt::Mathe::Prozentrechnung	22 € nach +10 %: alter Preis	20 €	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:p-8	Brett & Blatt::Mathe::Prozentrechnung	60 € nach −25 %: alter Preis	80 €	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:p-9	Brett & Blatt::Mathe::Prozentrechnung	+20 % und danach −20 %	96 % vom Anfangswert	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:p-10	Brett & Blatt::Mathe::Prozentrechnung	−30 % und danach −20 %	56 % vom Anfangswert	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:p-11	Brett & Blatt::Mathe::Prozentrechnung	Von 40 € auf 50 €	+25 %	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:p-12	Brett & Blatt::Mathe::Prozentrechnung	Von 50 € auf 40 €	−20 %	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:p-13	Brett & Blatt::Mathe::Prozentrechnung	Von 30 % auf 36 %	6 Prozentpunkte	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:p-14	Brett & Blatt::Mathe::Prozentrechnung	Das Ganze in der Prozentrechnung	Grundwert	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:p-15	Brett & Blatt::Mathe::Prozentrechnung	Der Teil vom Ganzen	Prozentwert	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:p-16	Brett & Blatt::Mathe::Prozentrechnung	Rechenweg über 1 %	Dreisatz	fach::mathe klasse::7 niveau::e

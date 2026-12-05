@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek7-07-paare","name":"Mathe Klasse 7 – Terme mit Variablen: aufstellen, berechnen, Zahlenfolgen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1291) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-07:p-doppelte	Brett & Blatt::Mathe::Terme mit Variablen	das Doppelte von x	2x	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-07:p-vermehrt	Brett & Blatt::Mathe::Terme mit Variablen	x um 5 vermehrt	x + 5	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-07:p-vermindert	Brett & Blatt::Mathe::Terme mit Variablen	x um 5 vermindert	x − 5	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-07:p-haelfte	Brett & Blatt::Mathe::Terme mit Variablen	die Hälfte von x	x : 2	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-07:p-dreifache-weniger	Brett & Blatt::Mathe::Terme mit Variablen	5 weniger als das Dreifache von x	3x − 5	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-07:p-summe-dreifach	Brett & Blatt::Mathe::Terme mit Variablen	das Dreifache der Summe aus x und 4	3 · (x + 4)	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-07:p-doppelte-plus	Brett & Blatt::Mathe::Terme mit Variablen	das Doppelte von x, dazu 1	2x + 1	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-07:p-nachfolger	Brett & Blatt::Mathe::Terme mit Variablen	der Nachfolger der Zahl n	n + 1	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-07:p-quadrat	Brett & Blatt::Mathe::Terme mit Variablen	das Quadrat von x	x²	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-07:p-umfang-quadrat	Brett & Blatt::Mathe::Terme mit Variablen	Umfang eines Quadrats mit der Seite a	4a	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-07:p-umfang-rechteck	Brett & Blatt::Mathe::Terme mit Variablen	Umfang eines Rechtecks, Länge x, Breite 3	2x + 6	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-07:p-flaeche-rechteck	Brett & Blatt::Mathe::Terme mit Variablen	Fläche eines Rechtecks, Länge x, Breite 3	3x	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-07:p-folge-drei	Brett & Blatt::Mathe::Terme mit Variablen	Folge 3, 6, 9, 12, …	3n	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-07:p-abgezogen	Brett & Blatt::Mathe::Terme mit Variablen	x wird von 5 abgezogen	5 − x	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-07:p-vorgaenger	Brett & Blatt::Mathe::Terme mit Variablen	der Vorgänger der Zahl n	n − 1	fach::mathe klasse::7 niveau::g niveau::m

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym7-06-begriffe","name":"Mathe Klasse 7 – Dreiecke konstruieren und Kongruenz (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1331) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-06:b-planfigur	Brett & Blatt::Mathe::Dreiecke konstruieren und Kongruenz	Planfigur	Skizze eines Dreiecks mit allen gegebenen Größen, an der man die Konstruktion plant.	Skizze<br>Konstruktion<br>zeichnen<br>Angaben	Sie muss nicht maßgenau sein		Entwurf	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-06:b-dreiecksungleichung	Brett & Blatt::Mathe::Dreiecke konstruieren und Kongruenz	Dreiecksungleichung	Regel, nach der jede Seite eines Dreiecks kürzer ist als die Summe der beiden anderen.	Summe<br>Seite<br>kürzer<br>Dreieck	a &lt; b + c			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-06:b-kongruent	Brett & Blatt::Mathe::Dreiecke konstruieren und Kongruenz	kongruent	Zwei Figuren, die in Form und Größe übereinstimmen und sich deshalb aufeinanderlegen lassen.	gleich<br>Form<br>Größe<br>Figuren	Das Zeichen ist ≅		deckungsgleich	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-06:b-kongruenzsatz	Brett & Blatt::Mathe::Dreiecke konstruieren und Kongruenz	Kongruenzsatz	Regel, die sagt, welche Angaben genügen, um zwei Dreiecke als kongruent zu erkennen.	Dreiecke<br>Seiten<br>Winkel<br>Angaben	SSS, SWS, WSW und SsW			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-06:b-eingeschlossener-winkel	Brett & Blatt::Mathe::Dreiecke konstruieren und Kongruenz	eingeschlossener Winkel	Der Winkel, dessen beide Schenkel auf den zwei gegebenen Seiten liegen.	Seiten<br>zwischen<br>Schenkel<br>Ecke	wichtig bei SWS			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-06:b-gegenwinkel	Brett & Blatt::Mathe::Dreiecke konstruieren und Kongruenz	gegenüberliegender Winkel	Der Winkel, der einer Seite gegenüber liegt und nicht an ihr anliegt.	Seite<br>Ecke<br>gegenüber<br>Dreieck	α liegt der Seite a gegenüber		Gegenwinkel	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-06:b-konstruktionsbeschreibung	Brett & Blatt::Mathe::Dreiecke konstruieren und Kongruenz	Konstruktionsbeschreibung	Kurzer Text oder Liste, die in der richtigen Reihenfolge sagt, wie man eine Figur zeichnet.	Schritte<br>Reihenfolge<br>Zirkel<br>Zeichnung	Planfigur, dann Schritte 1, 2, 3 …			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-06:b-massstab	Brett & Blatt::Mathe::Dreiecke konstruieren und Kongruenz	Maßstab	Verhältnis von Länge in der Zeichnung zur Länge in Wirklichkeit.	Zeichnung<br>Wirklichkeit<br>Verhältnis<br>verkleinern	1 : 200 heißt 1 cm ≙ 2 m			fach::mathe klasse::7 niveau::e

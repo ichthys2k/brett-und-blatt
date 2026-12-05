@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek7-09-paare","name":"Mathe Klasse 7 – Lineare Gleichungen lösen und Sachaufgaben (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1293) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-09:p-1	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	x + 5 = 12	x = 7	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-09:p-2	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	3x = 18	x = 6	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-09:p-3	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	x − 4 = 9	x = 13	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-09:p-4	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	2x + 1 = 11	x = 5	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-09:p-5	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	4x − 3 = 29	x = 8	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-09:p-6	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	6x + 2 = 2x + 18	x = 4	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-09:p-7	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	x : 4 = 3	x = 12	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-09:p-8	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	3x + 4 = 2x + 15	x = 11	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-09:p-9	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	7x − 5 = 9	x = 2	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-09:p-10	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	2(x + 3) = 24	x = 9	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-09:p-11	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	5x + 3 = 5x + 7	keine Lösung	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-09:p-12	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	4x + 2 = 4x + 2	unendlich viele Lösungen	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-09:p-13	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	Gegenoperation zu „+ 7“	− 7	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-09:p-14	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	Gegenoperation zu „· 4“	: 4	fach::mathe klasse::7 niveau::g niveau::m

@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek7-05-paare","name":"Mathe Klasse 7 – Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1289) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-05:p-1	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Preis sinkt um 5 %	Faktor 0,95	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-05:p-2	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Preis sinkt um 10 %	Faktor 0,9	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-05:p-3	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Preis sinkt um 25 %	Faktor 0,75	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-05:p-4	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Preis steigt um 5 %	Faktor 1,05	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-05:p-5	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Preis steigt um 7 %	Faktor 1,07	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-05:p-6	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Preis steigt um 19 %	Faktor 1,19	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-05:p-7	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	80 € minus 25 %	60 €	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-05:p-8	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	200 € netto plus 19 % Mehrwertsteuer	238 € brutto	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-05:p-9	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	100 € plus 10 %, dann minus 10 %	99 €	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-05:p-10	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	64 € nach 20 % Rabatt: alter Preis	80 €	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-05:p-11	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Preisnachlass beim Kauf, z. B. im Schlussverkauf	Rabatt	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-05:p-12	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Nachlass für pünktliches Bezahlen	Skonto	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-05:p-13	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Preis mit Steuer	Brutto	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-05:p-14	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Preis ohne Steuer	Netto	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-05:p-15	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	ermäßigter Mehrwertsteuersatz	7 %	fach::mathe klasse::7 niveau::g niveau::m

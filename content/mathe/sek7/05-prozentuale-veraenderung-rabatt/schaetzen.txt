@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"sek7-05-schaetzen","name":"Mathe Klasse 7 – Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1289) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-05:s-fahrrad	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Ein Fahrrad kostet 349 €. Es gibt 20 % Rabatt. Etwa wie viel Euro zahlt man?	279,2	€	100	400	20 % von 349 € sind etwa 70 €. Genau: 349 € · 0,8 = 279,20 €.		fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-05:s-netto	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Ein Laptop kostet netto 350 €. Etwa wie viel Euro kostet er mit 19 % Mehrwertsteuer?	416,5	€	250	550	19 % sind etwa ein Fünftel: 350 € + 70 € = 420 €. Genau: 350 € · 1,19 = 416,50 €.		fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-05:s-strom	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Die Stromrechnung beträgt 1200 € im Jahr und steigt um 8 %. Etwa wie viel Euro sind es dann?	1296	€	1000	1600	8 % von 1200 € sind 96 €. 1200 € + 96 € = 1296 €.		fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-05:s-handy	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Ein Handy kostet 600 € und wird 15 % teurer. Etwa wie viel Euro kostet es dann?	690	€	500	800	10 % sind 60 €, 5 % sind 30 €: zusammen 90 €. 600 € + 90 € = 690 €.		fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-05:s-plusminus	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Ein Preis von 40 € steigt um 10 % und sinkt danach um 10 %. Etwa wie viel Euro kostet die Ware am Ende?	39,6	€	30	50	40 € · 1,1 = 44 €; 44 € · 0,9 = 39,60 €.		fach::mathe klasse::7 niveau::m

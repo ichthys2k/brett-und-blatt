@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym7-13-begriffe","name":"Mathe Klasse 7 – Daten auswerten und Zufallsexperimente (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1338) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-13:b-zufallsexperiment	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	Zufallsexperiment	Ein Versuch, dessen Ausgang man vorher nicht sicher weiß, obwohl man weiß, was passieren kann.	Zufall<br>Versuch<br>Ergebnis<br>Würfel	z. B. eine Münze werfen			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-13:b-ergebnis	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	Ergebnis	Ein möglicher Ausgang eines Zufallsexperiments.	Versuch<br>Ausgang<br>möglich<br>Ereignis	beim Würfeln die 4			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-13:b-ergebnismenge	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	Ergebnismenge	Die Menge aller möglichen Ergebnisse eines Zufallsexperiments.	alle<br>Ergebnisse<br>Menge<br>möglich	beim Würfel {1; 2; 3; 4; 5; 6}			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-13:b-ereignis	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	Ereignis	Eine Teilmenge der Ergebnismenge, die zu einer Aussage über den Versuch passt.	Teilmenge<br>Ergebnismenge<br>Ergebnis<br>Aussage	„Augenzahl gerade“ = {2; 4; 6}			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-13:b-absolute-haeufigkeit	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	absolute Häufigkeit	Die Anzahl, wie oft ein Ergebnis oder Ereignis bei einer Versuchsreihe eintritt.	Anzahl<br>zählen<br>Treffer<br>relativ	7-mal Kopf bei 10 Würfen			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-13:b-relative-haeufigkeit	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	relative Häufigkeit	Der Anteil der Treffer an allen Versuchen, also die absolute Häufigkeit geteilt durch die Anzahl der Versuche.	Anteil<br>Treffer<br>Versuche<br>absolut	7 von 10 = 0,7 = 70 %			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-13:b-gesetz-grosse-zahlen	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	Gesetz der großen Zahlen	Bei sehr vielen Versuchen wird die relative Häufigkeit stabil und nähert sich der Wahrscheinlichkeit.	viele<br>Versuche<br>Wahrscheinlichkeit<br>stabil	Der Anteil Kopf nähert sich 50 %.		Stabilisierung der relativen Häufigkeit	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-13:b-simulation	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	Simulation	Das Nachspielen eines Zufallsexperiments mit Zufallszahlen, zum Beispiel am Computer.	Computer<br>Zufallszahl<br>nachspielen<br>Tabelle	in der Tabellenkalkulation 1000 Würfe erzeugen			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-13:b-spielerfehlschluss	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	Spielerfehlschluss	Der Irrtum, nach einer Serie sei das Gegenteil „fällig“.	Serie<br>fällig<br>Gedächtnis<br>Roulette	nach 5-mal Rot sei Schwarz dran			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-13:b-prozentpunkt	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	Prozentpunkt	Die Einheit für den Abstand zweier Prozentwerte.	Abstand<br>Prozent<br>Differenz<br>Anteil	von 10 % auf 20 % sind 10 Prozentpunkte			fach::mathe klasse::7 niveau::e
