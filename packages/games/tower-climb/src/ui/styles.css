@@ -1,0 +1,725 @@
+/* Turmbau (#1364). Präfix tc-. Gemalte Teile nur im Aussehen „Taverne“ ([data-look='tavern']), sonst gezeichnet. */
+
+.tc-root {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  gap: 0.5rem;
+  user-select: none;
+}
+
+.tc-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.tc-title {
+  font-size: 1.05rem;
+}
+
+.tc-stuff {
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.tc-countdown,
+.tc-newrecord {
+  border-radius: 999px;
+  padding: 0.15rem 0.7rem;
+  background: #fde68a;
+  color: #3f2d00;
+}
+
+.tc-newrecord {
+  animation: tc-pop 0.6s ease-out;
+}
+
+.tc-wallbtn {
+  margin-left: auto;
+}
+
+.tc-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 0.6rem;
+}
+
+@media (min-width: 900px) {
+  .tc-main {
+    display: grid;
+    grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.1fr);
+  }
+}
+
+.tc-root[data-wall] .tc-main {
+  display: flex;
+}
+
+/* ------------------------------------------------------------ Szene */
+
+.tc-scene {
+  --tc-w: min(24cqw, 26cqh);
+  container-type: size;
+  position: relative;
+  flex: 1;
+  min-height: 14rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: linear-gradient(#fbcfe8 0%, #fde68a 45%, #bae6fd 100%);
+}
+
+.tc-root:not([data-wall]) .tc-scene {
+  min-height: 11rem;
+  max-height: 46vh;
+}
+
+@media (min-width: 900px) {
+  .tc-root:not([data-wall]) .tc-scene {
+    max-height: none;
+  }
+}
+
+.tc-sky {
+  position: absolute;
+  inset: 0;
+}
+
+[data-look='tavern'] .tc-sky {
+  background: var(--tc-kulisse) center 30% / cover no-repeat;
+}
+
+/* Die gemalte Kulisse hat ihre eigene Insel weit hinten; der Turm steht vorn auf einem Sockel im Fluss. */
+[data-look='tavern'] .tc-island {
+  left: calc(50% - var(--tc-w) * 0.65);
+  right: calc(50% - var(--tc-w) * 0.65);
+  height: 40%;
+  transform: translateY(100%);
+  margin-bottom: 1.2rem;
+  border-radius: 0.4rem 0.4rem 0 0;
+  background: linear-gradient(90deg, #6b5a44, #8d7759 40%, #5c4c38);
+}
+
+.tc-island {
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  height: 2.4rem;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 30%, #86b35a, #4d7c2f 70%, transparent 72%);
+  transition: bottom 0.6s ease;
+}
+
+.tc-tower {
+  position: absolute;
+  left: calc(50% - var(--tc-w) / 2);
+  width: var(--tc-w);
+  min-height: 2px;
+  border: 2px solid #8a6a3e;
+  border-bottom: 0;
+  border-top: 0;
+  background-color: #e8d3a6;
+  background-image:
+    repeating-linear-gradient(to top, transparent 0 0.9rem, #b89766 0.9rem 1rem),
+    repeating-linear-gradient(90deg, transparent 0 1.8rem, #c9a978 1.8rem 1.9rem);
+  transition:
+    bottom 0.6s ease,
+    height 0.6s ease;
+}
+
+[data-look='tavern'] .tc-tower {
+  border-color: transparent;
+  background-image: var(--tc-mauer);
+  background-size: 5rem;
+  background-repeat: repeat;
+  background-position: center bottom;
+  box-shadow:
+    inset 0.6rem 0 0.8rem rgb(0 0 0 / 0.18),
+    inset -0.6rem 0 0.8rem rgb(0 0 0 / 0.25);
+}
+
+.tc-course {
+  position: absolute;
+  left: calc(50% - var(--tc-w) / 2);
+  width: var(--tc-w);
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-end;
+  gap: 1px;
+  transition: bottom 0.6s ease;
+}
+
+.tc-slot {
+  flex: 1 0 calc(25% - 1px);
+  min-height: 0.35rem;
+  max-height: 0.8rem;
+  border: 1px dashed rgb(120 90 50 / 0.45);
+  border-radius: 2px;
+}
+
+.tc-slot[data-full] {
+  border: 1px solid #8a6a3e;
+  background: #e8d3a6;
+  animation: tc-pop 0.35s ease-out;
+}
+
+[data-look='tavern'] .tc-slot[data-full] {
+  border-color: transparent;
+  background: var(--tc-stein-feld) center / 240% no-repeat;
+}
+
+.tc-top {
+  position: absolute;
+  left: calc(50% - var(--tc-w) * 0.6);
+  width: calc(var(--tc-w) * 1.2);
+  height: 0;
+  transition: bottom 0.6s ease;
+}
+
+.tc-top::after {
+  content: '🚩';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  font-size: 1.4rem;
+}
+
+/* Das Bild hat breiten Rand: auf den Turmkopf zuschneiden (Ausschnitt 92 × 153 von 192 × 256). */
+[data-look='tavern'] .tc-top::after {
+  content: '';
+  width: 100%;
+  aspect-ratio: 92 / 153;
+  background: var(--tc-turm-spitze) 60% 42% / 209% auto no-repeat;
+  bottom: -0.3rem;
+}
+
+.tc-record {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  border-top: 3px dashed #d4a017;
+  transition: bottom 0.6s ease;
+}
+
+.tc-record span {
+  position: absolute;
+  right: 0;
+  top: -1.6rem;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: #6b4e00;
+  background: rgb(255 248 220 / 0.85);
+  padding: 0 0.4rem;
+  border-radius: 0.4rem;
+}
+
+.tc-water {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(#4aa3df, #1d4f91);
+  opacity: 0.92;
+  transition: height 2s linear;
+}
+
+.tc-water-crest {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -0.6rem;
+  height: 1.2rem;
+  background: radial-gradient(circle at 0.75rem 1.2rem, #4aa3df 0.75rem, transparent 0.8rem) 0 0 / 1.5rem 1.2rem repeat-x;
+  animation: tc-waves 3s linear infinite;
+}
+
+[data-look='tavern'] .tc-water {
+  background: var(--tc-wasser-wellen) 0 -2.2rem / 18rem auto repeat-x, #1d5ea8;
+  animation: tc-waves-art 9s linear infinite;
+}
+
+[data-look='tavern'] .tc-water-crest {
+  display: none;
+}
+
+.tc-water[data-paused] {
+  animation-play-state: paused;
+  filter: saturate(0.7);
+}
+
+.tc-flood[data-danger] .tc-sky {
+  filter: brightness(0.75) saturate(0.8);
+  transition: filter 1s;
+}
+
+.tc-gauge {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.3rem 0.7rem;
+  border-radius: 0.8rem;
+  background: rgb(255 255 255 / 0.85);
+  color: #1f2328;
+  line-height: 1.1;
+}
+
+.tc-gauge strong {
+  font-size: 1.8rem;
+}
+
+.tc-gauge span,
+.tc-gauge small {
+  font-size: 0.75rem;
+}
+
+.tc-waterinfo {
+  position: absolute;
+  bottom: 0.4rem;
+  left: 0.5rem;
+  right: 0.5rem;
+  text-align: center;
+  font-weight: 600;
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+}
+
+.tc-flight {
+  position: absolute;
+  left: calc(50% - 1rem);
+  width: 2rem;
+  height: 1.2rem;
+  border-radius: 3px;
+  border: 2px solid var(--tc-seat);
+  background: #e8d3a6;
+  pointer-events: none;
+}
+
+.tc-flight[data-stage='2'] {
+  background: #c8553d;
+}
+
+.tc-flight[data-stage='3'] {
+  background: linear-gradient(135deg, #fffaf0, #f5e6b8 60%, #d4a017);
+}
+
+[data-look='tavern'] .tc-flight[data-stage='1'] {
+  background: var(--tc-stein-feld) center / 220% no-repeat;
+}
+
+[data-look='tavern'] .tc-flight[data-stage='2'] {
+  background: var(--tc-stein-ziegel) center / 220% no-repeat;
+}
+
+[data-look='tavern'] .tc-flight[data-stage='3'] {
+  background: var(--tc-stein-marmor) center / 220% no-repeat;
+}
+
+.tc-flight-stone {
+  animation: tc-fly-in 0.9s ease-out forwards;
+}
+
+.tc-flight-crumble {
+  animation: tc-fall 1s ease-in forwards;
+}
+
+/* ------------------------------------------------------------ Wettklettern */
+
+.tc-wall {
+  position: absolute;
+  inset: 0.5rem 0.5rem 0.5rem 3.2rem;
+  border-radius: 0.6rem;
+  background-color: #e8d3a6;
+  background-image:
+    repeating-linear-gradient(to top, transparent 0 1.4rem, #c9a978 1.4rem 1.5rem),
+    repeating-linear-gradient(90deg, transparent 0 2.8rem, #d6b98a 2.8rem 2.9rem);
+  opacity: 0.95;
+}
+
+[data-look='tavern'] .tc-wall {
+  background-image: var(--tc-mauer);
+  background-size: 6rem;
+}
+
+.tc-climb[data-big] .tc-wall {
+  right: 13rem;
+}
+
+.tc-camp {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 2px solid rgb(120 80 30 / 0.55);
+}
+
+.tc-camp-flag {
+  position: absolute;
+  left: -2.9rem;
+  bottom: -0.2rem;
+  width: 2.6rem;
+  height: 1.9rem;
+}
+
+.tc-camp-flag::after {
+  content: '🏕️';
+  font-size: 1.1rem;
+}
+
+[data-look='tavern'] .tc-camp-flag {
+  background: var(--tc-lager-fahne) center / 160% no-repeat;
+}
+
+[data-look='tavern'] .tc-camp-flag::after {
+  content: none;
+}
+
+.tc-camp-label {
+  position: absolute;
+  right: 0.2rem;
+  top: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #5b3d10;
+}
+
+.tc-summit {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 3px solid #d4a017;
+  font-weight: 700;
+}
+
+.tc-summit span {
+  position: absolute;
+  right: 0.2rem;
+  top: -1.4rem;
+  font-size: 0.85rem;
+}
+
+.tc-lanes {
+  position: absolute;
+  inset: 0;
+  display: grid;
+}
+
+.tc-lane {
+  position: relative;
+}
+
+.tc-lane[data-me] {
+  background: rgb(255 255 255 / 0.28);
+}
+
+.tc-rope {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 2px;
+  transform: translateX(-50%);
+  background: rgb(90 60 20 / 0.45);
+  transition: height 0.6s ease;
+}
+
+.tc-climber {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, 50%);
+  display: grid;
+  place-items: center;
+  width: clamp(1rem, 3.4vw, 2rem);
+  height: clamp(1rem, 3.4vw, 2rem);
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: var(--tc-seat);
+  color: #fff;
+  font-size: clamp(0.5rem, 1.3vw, 0.8rem);
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
+  transition: bottom 0.6s cubic-bezier(0.3, 1.4, 0.6, 1);
+}
+
+.tc-lane[data-me] .tc-climber {
+  outline: 3px solid #facc15;
+}
+
+.tc-climber[data-fell] {
+  transition: bottom 0.8s cubic-bezier(0.5, 0, 1, 0.6);
+}
+
+.tc-leaders {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.6rem;
+  margin: 0;
+  padding: 0.3rem 0.6rem;
+  list-style: none;
+  border-radius: 0.7rem;
+  background: rgb(255 255 255 / 0.88);
+  color: #1f2328;
+  font-size: 0.8rem;
+  min-width: 9rem;
+}
+
+.tc-climb:not([data-big]) .tc-leaders {
+  display: none;
+}
+
+.tc-leaders li {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.tc-leaders li[data-me] {
+  font-weight: 700;
+}
+
+.tc-leader-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tc-climb .tc-gauge {
+  left: auto;
+  right: 0.6rem;
+  top: auto;
+  bottom: 0.6rem;
+}
+
+.tc-climb[data-big] .tc-gauge {
+  bottom: auto;
+  top: 9rem;
+}
+
+/* ------------------------------------------------------------ Steuerung */
+
+.tc-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.tc-feedback {
+  margin: 0;
+  padding: 0.5rem 0.8rem;
+  border-radius: 0.7rem;
+  background: #fee2e2;
+  color: #7f1d1d;
+  font-weight: 600;
+  animation: tc-pop 0.35s ease-out;
+}
+
+.tc-feedback[data-ok] {
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.tc-wait {
+  margin: 0;
+  text-align: center;
+  font-style: italic;
+  opacity: 0.8;
+}
+
+.tc-stages {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.tc-controls .tc-stage {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.7rem;
+  min-height: 3.6rem;
+  text-align: left;
+}
+
+.tc-stage-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.tc-stage-stone {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 2.4rem;
+  font-size: 1.6rem;
+}
+
+[data-look='tavern'] .tc-stage-stone {
+  font-size: 0;
+}
+
+[data-look='tavern'] .tc-stage[data-stage='1'] .tc-stage-stone {
+  background: var(--tc-stein-feld) center / 200% no-repeat;
+}
+
+[data-look='tavern'] .tc-stage[data-stage='2'] .tc-stage-stone {
+  background: var(--tc-stein-ziegel) center / 200% no-repeat;
+}
+
+[data-look='tavern'] .tc-stage[data-stage='3'] .tc-stage-stone {
+  background: var(--tc-stein-marmor) center / 200% no-repeat;
+}
+
+.tc-stage-name {
+  font-weight: 700;
+}
+
+.tc-stage-gain {
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+.tc-question {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.tc-prompt {
+  margin: 0;
+  font-size: clamp(1.2rem, 4vw, 1.8rem);
+  font-weight: 700;
+  text-align: center;
+}
+
+.tc-figure {
+  align-self: center;
+  max-width: 12rem;
+}
+
+.tc-emoji {
+  margin: 0;
+  text-align: center;
+  font-size: 2.4rem;
+}
+
+.tc-answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.tc-answer {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.4rem;
+  font-size: 1.15rem;
+  text-align: left;
+}
+
+.tc-letter {
+  display: grid;
+  place-items: center;
+  flex: 0 0 1.8rem;
+  height: 1.8rem;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.12);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.tc-host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tc-host-info {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.tc-seat {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
+}
+
+/* Tafel (Beamer): Szene über die ganze Fläche. */
+.tc-wallscene {
+  display: flex;
+  width: min(92vw, 160vh);
+  height: 70vh;
+}
+
+.tc-wallscene .tc-scene {
+  font-size: 1.3rem;
+}
+
+@keyframes tc-pop {
+  from {
+    transform: scale(0.85);
+    opacity: 0.4;
+  }
+}
+
+@keyframes tc-waves {
+  to {
+    background-position: 1.5rem 0;
+  }
+}
+
+@keyframes tc-waves-art {
+  to {
+    background-position:
+      18rem -2.2rem,
+      0 0;
+  }
+}
+
+@keyframes tc-fly-in {
+  from {
+    transform: translate(-6rem, 8rem) rotate(-30deg);
+    opacity: 0;
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(0, 0) rotate(0);
+    opacity: 0;
+  }
+}
+
+@keyframes tc-fall {
+  to {
+    transform: translate(3rem, 14rem) rotate(80deg);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-water,
+  .tc-water-crest,
+  [data-look='tavern'] .tc-water {
+    animation: none;
+  }
+
+  .tc-flight {
+    display: none;
+  }
+}

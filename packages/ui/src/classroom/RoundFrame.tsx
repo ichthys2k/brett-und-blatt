@@ -21,7 +21,7 @@ export function RoundStandings({ view, seatNames, me, limit = 5 }: { view: Round
 }
 
 /** Die Tafel für den Beamer: groß, mit QR-Code zum Mitspielen. */
-function RoundWall({ title, link, onClose, children }: { title: string; link?: string; onClose(): void; children: ReactNode }) {
+export function RoundWall({ title, link, onClose, children }: { title: string; link?: string; onClose(): void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const svg = useMemo(() => (link ? renderSVG(link, { border: 2, whiteColor: '#ffffff', blackColor: '#1f2328' }) : null), [link]);
   useEffect(() => {
