@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek5-10-paare","name":"Mathe Klasse 5 – Achsensymmetrie und Vierecke (Punktsymmetrie M/E) (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1268) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-10:p-achsen-rechteck	Brett & Blatt::Mathe::Achsensymmetrie und Vierecke	Symmetrieachsen eines Rechtecks (kein Quadrat)	zwei, die beiden Mittellinien	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-10:p-achsen-quadrat	Brett & Blatt::Mathe::Achsensymmetrie und Vierecke	Symmetrieachsen eines Quadrats	4	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-10:p-achsen-kreis	Brett & Blatt::Mathe::Achsensymmetrie und Vierecke	Symmetrieachsen eines Kreises	unendlich viele	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-10:p-achsen-dreieck	Brett & Blatt::Mathe::Achsensymmetrie und Vierecke	Symmetrieachsen eines gleichseitigen Dreiecks	3	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-10:p-buchstabe-h	Brett & Blatt::Mathe::Achsensymmetrie und Vierecke	Symmetrieachsen des Buchstabens H	zwei, senkrecht und waagerecht	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-10:p-buchstabe-a	Brett & Blatt::Mathe::Achsensymmetrie und Vierecke	Symmetrieachsen des Buchstabens A	eine, senkrecht	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-10:p-buchstabe-f	Brett & Blatt::Mathe::Achsensymmetrie und Vierecke	Symmetrieachsen des Buchstabens F	keine	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-10:p-eigenschaft-rechteck	Brett & Blatt::Mathe::Achsensymmetrie und Vierecke	Rechteck (kein Quadrat)	vier rechte Winkel, benachbarte Seiten verschieden lang	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-10:p-eigenschaft-quadrat	Brett & Blatt::Mathe::Achsensymmetrie und Vierecke	Quadrat	vier gleich lange Seiten, senkrechte Diagonalen	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-10:p-abstand	Brett & Blatt::Mathe::Achsensymmetrie und Vierecke	Punkt 4 cm von der Achse: Abstand zum Bildpunkt	8 cm	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-10:p-durchmesser	Brett & Blatt::Mathe::Achsensymmetrie und Vierecke	Radius 5 cm: Länge einer Symmetrieachse im Kreis	10 cm	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-10:p-punkt-drehung	Brett & Blatt::Mathe::Achsensymmetrie und Vierecke	Punktsymmetrie	halbe Drehung (180°) um den Symmetriepunkt	fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-10:p-punkt-n	Brett & Blatt::Mathe::Achsensymmetrie und Vierecke	Buchstabe N	punktsymmetrisch, nicht achsensymmetrisch	fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-10:p-punkt-rechteck	Brett & Blatt::Mathe::Achsensymmetrie und Vierecke	Symmetriepunkt eines Rechtecks	Schnittpunkt der Diagonalen	fach::mathe klasse::5 niveau::m

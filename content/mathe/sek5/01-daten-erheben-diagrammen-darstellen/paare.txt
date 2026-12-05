@@ -1,0 +1,26 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek5-01-paare","name":"Mathe Klasse 5 – Daten erheben und in Diagrammen darstellen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1259) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-01:p-urliste	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	Urliste	Alle Antworten in der Reihenfolge der Befragung	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-01:p-strichliste	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	Strichliste	Zählliste mit Fünferbündeln	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-01:p-haeufigkeit	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	Häufigkeit	Wie oft eine Antwort vorkommt	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-01:p-merkmal	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	Merkmal	Das, wonach gefragt wird	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-01:p-saeulen	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	Säulendiagramm	Senkrechte Säulen	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-01:p-balken	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	Balkendiagramm	Waagerechte Balken	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-01:p-skala	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	Skala	Gleichmäßige Einteilung der Achse	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-01:p-strich-1	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	3 Fünferbündel	15 Stimmen	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-01:p-strich-2	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	2 Fünferbündel und 3 Striche	13 Stimmen	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-01:p-strich-3	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	5 Fünferbündel	25 Stimmen	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-01:p-bild-1	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	1 Symbol = 5 Kinder, 4 Symbole	20 Kinder	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-01:p-bild-2	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	1 Symbol = 10 Kinder, 3 Symbole	30 Kinder	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-01:p-bild-3	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	1 Symbol = 10 Kinder, 2 Symbole und ein halbes	25 Kinder	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-01:p-cm-1	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	1 cm = 10 Kinder, Balken 6 cm lang	60 Kinder	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-01:p-cm-2	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	1 cm = 5 Kinder, 40 Kinder	Balken 8 cm lang	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-01:p-kreis	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	Hälfte des Kreisdiagramms bei 30 Kindern	15 Kinder	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-01:p-stichprobe	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	Stichprobe	Kleine Gruppe, die für alle befragt wird	fach::mathe klasse::5 niveau::m

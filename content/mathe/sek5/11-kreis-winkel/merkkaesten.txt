@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek5-11-merkkaesten","name":"Mathe Klasse 5 – Kreis und Winkel (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1269) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-11:mk-kreis	Brett & Blatt::Mathe::Kreis und Winkel	Alle Punkte auf dem Rand eines Kreises sind gleich weit vom {{c1::Mittelpunkt}} entfernt. Diese Strecke heißt {{c2::Radius}}. Eine Strecke durch den Mittelpunkt von Rand zu Rand heißt {{c3::Durchmesser}}.	Kreis, Radius, Durchmesser	Beim Radius 5 cm ist der Durchmesser 10 cm. Den Kreis zeichnest du mit dem Zirkel, den du auf den Radius einstellst.	"<img src=""figur-kreis-5.svg"">"		fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:mk-durchmesser	Brett & Blatt::Mathe::Kreis und Winkel	Der Durchmesser ist {{c1::doppelt}} so lang wie der Radius: d = {{c2::2 · r}}. Der Radius ist die {{c3::Hälfte}} des Durchmessers.	Radius und Durchmesser umrechnen	Durchmesser 12 cm: Radius 12 cm : 2 = 6 cm.			fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:mk-winkel	Brett & Blatt::Mathe::Kreis und Winkel	Ein Winkel entsteht, wenn zwei {{c1::Schenkel}} von einem gemeinsamen Punkt ausgehen. Dieser Punkt heißt {{c2::Scheitel}}. Gemessen wird ein Winkel in {{c3::Grad}} (°).	Winkel: Scheitel und Schenkel	Eine ganze Drehung um den Scheitel hat 360°.	"<img src=""figur-winkel-60.svg"">"		fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:mk-winkelarten	Brett & Blatt::Mathe::Kreis und Winkel	Ein spitzer Winkel ist kleiner als {{c1::90°}}. Ein rechter Winkel misst genau {{c2::90°}}. Ein stumpfer Winkel liegt zwischen {{c3::90° und 180°}}. Ein gestreckter Winkel misst genau {{c4::180°}}.	Winkelarten bis 180°	35° ist spitz, 90° ist recht, 135° ist stumpf, 180° ist gestreckt.			fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:mk-ueberstumpf	Brett & Blatt::Mathe::Kreis und Winkel	Ein überstumpfer Winkel liegt zwischen {{c1::180° und 360°}}. Ein Vollwinkel misst genau {{c2::360°}}. Der überstumpfe Winkel zu α ist {{c3::360° − α}}.	Überstumpfe Winkel und Vollwinkel	Zu 70° gehört auf der anderen Seite der überstumpfe Winkel 360° − 70° = 290°.			fach::mathe klasse::5 klasse::6 niveau::m
+bub:mathe:sek5-11:mk-geodreieck	Brett & Blatt::Mathe::Kreis und Winkel	Beim Messen mit dem Geodreieck liegt der {{c1::Scheitel}} auf dem Nullpunkt und ein Schenkel auf der {{c2::Nulllinie}}. Dann liest du an der Skala ab, die an diesem Schenkel bei {{c3::0°}} beginnt. Bei einem spitzen Winkel ist es die {{c4::kleinere}} der beiden Zahlen, bei einem stumpfen die größere.	Winkel messen mit dem Geodreieck	Ein Schenkel zeigt die Zahlen 50 und 130. Ist der Winkel spitz, sind es 50°.			fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:mk-uhr	Brett & Blatt::Mathe::Kreis und Winkel	Das Zifferblatt hat 360° und 12 Stunden. Von einer Stundenzahl zur nächsten sind es {{c1::30°}}. Der Minutenzeiger dreht sich in einer Minute um {{c2::6°}}.	Winkel an der Uhr	Um 3 Uhr bilden die Zeiger 3 · 30° = 90°.			fach::mathe klasse::5 klasse::6 niveau::g niveau::m

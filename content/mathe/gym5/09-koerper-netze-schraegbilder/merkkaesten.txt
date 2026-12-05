@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym5-09-merkkaesten","name":"Mathe Klasse 5 – Körper, Netze und Schrägbilder (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1306) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-09:mk-zaehlen	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Ein Prisma mit einer {{c1::n}}-eckigen Grundfläche hat {{c2::2n}} Ecken, {{c3::3n}} Kanten und {{c4::n + 2}} Flächen. Eine Pyramide hat {{c5::n + 1}} Ecken, {{c6::2n}} Kanten und {{c7::n + 1}} Flächen.	Ecken, Kanten und Flächen zählen	Sechseckiges Prisma: 12 Ecken, 18 Kanten, 8 Flächen			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:mk-euler	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Für Körper mit ebenen Flächen gilt der Euler-Satz: {{c1::Ecken}} + {{c2::Flächen}} − {{c3::Kanten}} = {{c4::2}}.	Euler-Satz	Würfel: 8 + 6 − 12 = 2			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:mk-wuerfelnetz	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Es gibt genau {{c1::11}} verschiedene Würfelnetze. Ein Netz aus sechs Quadraten ist nur dann ein Würfelnetz, wenn beim Falten {{c2::keine zwei Quadrate}} aufeinanderliegen. Vier Quadrate in einer Reihe, eines {{c3::darüber}} und eines {{c4::darunter}}, sind immer ein Würfelnetz.	Würfelnetze	Ein Block aus 2 × 2 Quadraten kommt in keinem Würfelnetz vor.	"<img src=""figur-wuerfelnetz-5.svg"">"		fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:mk-schraegbild	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Im Schrägbild zeichnet man die Vorderfläche in {{c1::wahrer Größe}}. Die Kanten nach hinten laufen unter {{c2::45°}} und werden nur {{c3::halb so lang}} gezeichnet. Verdeckte Kanten sind {{c4::gestrichelt}}.	Schrägbild eines Quaders	Tiefenkante 6 cm: im Schrägbild 3 cm	"<img src=""figur-quader-4-3-2.svg"">"		fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:mk-ansichten	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Der {{c1::Grundriss}} zeigt einen Körper von oben, der {{c2::Aufriss}} von vorn und der {{c3::Seitenriss}} von der Seite. Ein stehender Zylinder hat als Grundriss einen {{c4::Kreis}} und als Aufriss ein {{c5::Rechteck}}.	Grundriss, Aufriss und Seitenriss	Quader 4 × 3 × 2 (l × b × h): Aufriss 4 cm × 2 cm			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:mk-koerperarten	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Ein {{c1::Prisma}} hat zwei gleiche Flächen, die parallel liegen, und {{c2::Rechtecke}} als Seitenflächen. Eine {{c3::Pyramide}} hat eine Spitze und {{c4::Dreiecke}} als Seitenflächen. Zylinder, Kegel und Kugel sind {{c5::runde}} Körper.	Prisma, Pyramide und runde Körper	Eine Konservendose hat die Form eines Zylinders.			fach::mathe klasse::5 niveau::e

@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"sek5-11-schaetzen","name":"Mathe Klasse 5 – Kreis und Winkel (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1269) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-11:s-pizza	Brett & Blatt::Mathe::Kreis und Winkel	Welchen Durchmesser hat eine große Pizza im Restaurant ungefähr?	30	cm	5	80	Eine große Pizza hat meist 28 bis 32 cm Durchmesser.		fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:s-cd	Brett & Blatt::Mathe::Kreis und Winkel	Welchen Durchmesser hat eine CD ungefähr?	12	cm	1	50	Eine CD ist 12 cm breit.		fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:s-muenze	Brett & Blatt::Mathe::Kreis und Winkel	Welchen Durchmesser hat eine 1-Euro-Münze ungefähr?	2,3	cm	0,5	10	Die 1-Euro-Münze misst rund 2,3 cm.		fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:s-fahrrad	Brett & Blatt::Mathe::Kreis und Winkel	Welchen Durchmesser hat ein Laufrad eines Fahrrads für Erwachsene ungefähr?	70	cm	10	200	Die Räder haben meist 65 bis 73 cm Durchmesser.		fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:s-pizzastueck	Brett & Blatt::Mathe::Kreis und Winkel	Eine Pizza ist in 8 gleich große Stücke geschnitten. Wie groß ist der Winkel eines Stücks ungefähr?	45	°	0	360	360° : 8 = 45°.		fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:s-zeiger	Brett & Blatt::Mathe::Kreis und Winkel	Um wie viele Grad dreht sich der Minutenzeiger in 10 Minuten?	60	°	0	360	10 Minuten sind ein Sechstel einer Stunde, also 360° : 6 = 60°.		fach::mathe klasse::5 klasse::6 niveau::g niveau::m

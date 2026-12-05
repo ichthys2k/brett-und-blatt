@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek5-11-begriffe","name":"Mathe Klasse 5 – Kreis und Winkel (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1269) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-11:b-kreis	Brett & Blatt::Mathe::Kreis und Winkel	Kreis	Eine runde Figur, deren Rand überall gleich weit von der Mitte entfernt ist.	rund<br>Zirkel<br>Mitte<br>Rand<br>Ball	Hat keine Ecken	"<img src=""figur-kreis-5.svg"">"		fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:b-mittelpunkt	Brett & Blatt::Mathe::Kreis und Winkel	Mittelpunkt	Der Punkt in der Mitte eines Kreises, in den du beim Zeichnen die Zirkelspitze setzt.	Kreis<br>Mitte<br>Zirkel<br>Rand<br>Punkt	Hat meist den Buchstaben M			fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:b-radius	Brett & Blatt::Mathe::Kreis und Winkel	Radius	Die Strecke vom Mittelpunkt eines Kreises bis zum Rand.	Kreis<br>Mittelpunkt<br>Rand<br>Durchmesser<br>Hälfte	Ist der halbe Durchmesser			fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:b-durchmesser	Brett & Blatt::Mathe::Kreis und Winkel	Durchmesser	Die Strecke von Rand zu Rand, die durch den Mittelpunkt geht.	Kreis<br>Mittelpunkt<br>Radius<br>doppelt<br>Rand	Hat zwei Radien			fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:b-zirkel	Brett & Blatt::Mathe::Kreis und Winkel	Zirkel	Ein Gerät mit Spitze und Stift zum Zeichnen von Kreisen.	Kreis<br>zeichnen<br>Spitze<br>Stift<br>Radius	Du stellst damit den Radius ein			fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:b-winkel	Brett & Blatt::Mathe::Kreis und Winkel	Winkel	Die Öffnung zwischen zwei Strahlen, die am selben Punkt beginnen. Man misst sie in Grad.	Grad<br>Schenkel<br>Scheitel<br>Geodreieck<br>Ecke	Steckt in jeder Ecke			fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:b-scheitel	Brett & Blatt::Mathe::Kreis und Winkel	Scheitel	Der Punkt, von dem beide Schenkel eines Winkels ausgehen.	Winkel<br>Schenkel<br>Punkt<br>Ecke<br>Grad	Liegt beim Messen auf dem Nullpunkt			fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:b-schenkel	Brett & Blatt::Mathe::Kreis und Winkel	Schenkel	Eine der beiden Linien, die einen Winkel bilden.	Winkel<br>Scheitel<br>Strahl<br>Linie<br>Grad	Es gibt immer zwei		Winkelschenkel	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:b-grad	Brett & Blatt::Mathe::Kreis und Winkel	Grad	Die Einheit, in der man Winkel misst. Das Zeichen ist °.	Winkel<br>messen<br>Einheit<br>Geodreieck<br>Temperatur	Eine ganze Drehung hat 360 davon		Winkelgrad	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:b-geodreieck	Brett & Blatt::Mathe::Kreis und Winkel	Geodreieck	Ein Dreieck aus Kunststoff mit zwei Skalen, mit dem man Winkel misst und zeichnet.	messen<br>Winkel<br>Lineal<br>Skala<br>zeichnen	Hat eine Mittellinie und zwei Zahlenreihen			fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:b-spitz	Brett & Blatt::Mathe::Kreis und Winkel	Spitzer Winkel	Ein Winkel, der kleiner als 90° ist.	Winkel<br>90<br>klein<br>rechter<br>Grad	Wie die Spitze eines Bleistifts		Spitzwinkel	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:b-recht	Brett & Blatt::Mathe::Kreis und Winkel	Rechter Winkel	Ein Winkel mit genau 90°, wie die Ecke eines Blattes.	Winkel<br>90<br>Ecke<br>Quadrat<br>Grad	Wird mit einem Bogen und einem Punkt markiert		Rechtwinkel	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:b-stumpf	Brett & Blatt::Mathe::Kreis und Winkel	Stumpfer Winkel	Ein Winkel, der größer als 90° und kleiner als 180° ist.	Winkel<br>90<br>180<br>groß<br>Grad	Zwischen recht und gestreckt		Stumpfwinkel	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:b-gestreckt	Brett & Blatt::Mathe::Kreis und Winkel	Gestreckter Winkel	Ein Winkel mit genau 180°. Seine Schenkel bilden eine gerade Linie.	Winkel<br>180<br>gerade<br>Linie<br>Grad	Eine halbe Drehung			fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:b-ueberstumpf	Brett & Blatt::Mathe::Kreis und Winkel	Überstumpfer Winkel	Ein Winkel, der größer als 180° und kleiner als 360° ist.	Winkel<br>180<br>360<br>groß<br>Grad	Mehr als eine halbe Drehung			fach::mathe klasse::5 klasse::6 niveau::m
+bub:mathe:sek5-11:b-vollwinkel	Brett & Blatt::Mathe::Kreis und Winkel	Vollwinkel	Ein Winkel mit genau 360°, eine ganze Drehung um den Scheitel.	Winkel<br>360<br>Drehung<br>Runde<br>Grad	Die Schenkel liegen wieder aufeinander			fach::mathe klasse::5 klasse::6 niveau::m

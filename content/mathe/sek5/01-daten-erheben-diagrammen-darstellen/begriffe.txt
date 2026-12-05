@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek5-01-begriffe","name":"Mathe Klasse 5 – Daten erheben und in Diagrammen darstellen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1259) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-01:b-umfrage	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	Umfrage	Man fragt viele Personen dasselbe und sammelt ihre Antworten.	fragen<br>Antworten<br>Befragung<br>sammeln<br>Kinder	Zum Beispiel nach dem Lieblingstier der Klasse		Befragung	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-01:b-urliste	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	Urliste	Die Antworten einer Umfrage in der Reihenfolge, wie sie gesammelt wurden.	Umfrage<br>Antworten<br>Reihenfolge<br>ungeordnet<br>Liste	Noch nicht gezählt			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-01:b-strichliste	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	Strichliste	Zählliste, in der jede Antwort einen Strich bekommt; fünf Striche bilden ein Bündel.	Striche<br>zählen<br>Bündel<br>fünf<br>Querstrich	Der fünfte Strich geht quer	"<img src=""figur-strichliste-12.svg"">"		fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-01:b-haeufigkeit	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	Häufigkeit	Wie oft eine Antwort vorkommt.	Anzahl<br>oft<br>zählen<br>Antwort<br>Umfrage	Aus der Strichliste wird eine Zahl		Anzahl	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-01:b-haeufigkeitstabelle	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	Häufigkeitstabelle	Tabelle, die zu jeder Antwort ihre Häufigkeit zeigt.	Tabelle<br>Antworten<br>Häufigkeit<br>Zahlen<br>Strichliste	Aus der Strichliste entstanden			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-01:b-merkmal	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	Merkmal	Das, wonach in einer Umfrage gefragt wird.	fragen<br>Umfrage<br>Antwort<br>Eigenschaft<br>Thema	Zum Beispiel Lieblingstier oder Schuhgröße			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-01:b-saeulendiagramm	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	Säulendiagramm	Diagramm, in dem senkrechte Säulen die Anzahlen zeigen.	Säulen<br>senkrecht<br>Anzahl<br>Diagramm<br>hoch	Je höher die Säule, desto größer der Wert	"<img src=""figur-saeulen-10-30-20.svg"">"		fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-01:b-balkendiagramm	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	Balkendiagramm	Diagramm, in dem waagerechte Balken die Anzahlen zeigen.	Balken<br>waagerecht<br>Anzahl<br>Diagramm<br>lang	Wie ein Säulendiagramm, nur gedreht			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-01:b-bilddiagramm	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	Bilddiagramm	Diagramm, in dem kleine Bilder für eine feste Anzahl stehen.	Symbole<br>Bilder<br>Anzahl<br>Diagramm<br>zeichnen	Immer die Angabe beachten, wofür ein Symbol steht			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-01:b-skala	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	Skala	Die Einteilung der Achse eines Diagramms in gleich große Schritte.	Achse<br>Zahlen<br>Schritte<br>Linien<br>Abstand	Zuerst den Abstand der Linien klären			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-01:b-kreisdiagramm	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	Kreisdiagramm	Diagramm, in dem ein Kreis in Teile zerlegt ist; jedes Teil zeigt den Anteil einer Antwort.	Kreis<br>Anteil<br>Teile<br>Diagramm<br>Torte	Die Hälfte des Kreises ist die Hälfte aller Antworten	"<img src=""figur-kreisdiagramm-1-2-1.svg"">"		fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-01:b-stichprobe	Brett & Blatt::Mathe::Daten erheben und in Diagrammen darstellen	Stichprobe	Eine kleine Gruppe, die für alle befragt wird.	Gruppe<br>befragen<br>alle<br>auswählen<br>Umfrage	Sie soll möglichst gut zu allen passen			fach::mathe klasse::5 niveau::m

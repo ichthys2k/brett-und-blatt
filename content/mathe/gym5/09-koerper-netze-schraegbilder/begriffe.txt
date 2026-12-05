@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym5-09-begriffe","name":"Mathe Klasse 5 – Körper, Netze und Schrägbilder (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1306) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-09:b-ecke	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Ecke	Punkt, an dem mindestens drei Kanten eines Körpers zusammentreffen.	Kante<br>Punkt<br>Spitze<br>Würfel<br>Fläche	ein Würfel hat acht davon		Eckpunkt	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:b-kante	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Kante	Strecke, an der zwei Flächen eines Körpers zusammenstoßen.	Ecke<br>Fläche<br>Linie<br>Würfel<br>Rand	ein Würfel hat zwölf davon			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:b-flaeche	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Fläche	Ebener Teil der Oberfläche eines Körpers, zum Beispiel ein Quadrat oder Dreieck.	Oberfläche<br>eben<br>Seite<br>Quadrat<br>Körper	ein Würfel hat sechs davon		Seitenfläche	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:b-prisma	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Prisma	Körper mit zwei gleichen, parallelen Vielecken als Grund- und Deckfläche und Rechtecken als Seitenflächen.	Grundfläche<br>Deckfläche<br>Rechteck<br>Pyramide<br>Quader	ein Quader ist ein besonderes Prisma			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:b-pyramide	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Pyramide	Körper mit einem Vieleck als Grundfläche und Dreiecken, die sich in einer Spitze treffen.	Spitze<br>Ägypten<br>Dreieck<br>Grundfläche<br>Prisma	Seitenflächen sind Dreiecke			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:b-netz	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Netz	Die Oberfläche eines Körpers, aufgeklappt in die Ebene.	falten<br>aufklappen<br>Würfel<br>basteln<br>Fläche	aus dem Netz lässt sich der Körper falten		Körpernetz	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:b-schraegbild	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Schrägbild	Räumliche Zeichnung eines Körpers, bei der Kanten nach hinten schräg und verkürzt laufen.	45 Grad<br>halb<br>räumlich<br>zeichnen<br>Quader	verdeckte Kanten sind gestrichelt			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:b-grundriss	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Grundriss	Zeichnung eines Körpers, wie man ihn von oben sieht.	oben<br>Ansicht<br>Zeichnung<br>Aufriss<br>Haus	Ansicht von oben		Draufsicht	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:b-aufriss	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Aufriss	Zeichnung eines Körpers, wie man ihn von vorn sieht.	vorn<br>Ansicht<br>Zeichnung<br>Grundriss<br>Front	Ansicht von vorn		Vorderansicht	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:b-kegel	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Kegel	Runder Körper mit einem Kreis als Grundfläche und einer Spitze.	Kreis<br>Spitze<br>Eistüte<br>Pyramide<br>rund	Eiswaffel oder Hütchen			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:b-zylinder	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Zylinder	Runder Körper mit zwei gleichen, parallelen Kreisen als Grund- und Deckfläche.	Dose<br>Kreis<br>Rohr<br>rund<br>Walze	Konservendose			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:b-kugel	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Kugel	Runder Körper, dessen Oberfläche überall gleich weit vom Mittelpunkt entfernt ist.	Ball<br>rund<br>Mittelpunkt<br>Erde<br>Murmel	keine Ecken, keine Kanten			fach::mathe klasse::5 niveau::e

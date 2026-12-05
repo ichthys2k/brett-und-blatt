@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek5-09-paare","name":"Mathe Klasse 5 – Geometrische Grundbegriffe: Strecke, Gerade, senkrecht, parallel, Abstand, Koordinatensystem (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1267) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-09:p-strecke	Brett & Blatt::Mathe::Geometrische Grundbegriffe: Strecke, Gerade, senkrecht, parallel, Abstand, Koordinatensystem	Strecke	zwei Endpunkte, begrenzt	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-09:p-strahl	Brett & Blatt::Mathe::Geometrische Grundbegriffe: Strecke, Gerade, senkrecht, parallel, Abstand, Koordinatensystem	Strahl	ein Anfangspunkt, kein Ende	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-09:p-gerade	Brett & Blatt::Mathe::Geometrische Grundbegriffe: Strecke, Gerade, senkrecht, parallel, Abstand, Koordinatensystem	Gerade	kein Anfang und kein Ende	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-09:p-parallel	Brett & Blatt::Mathe::Geometrische Grundbegriffe: Strecke, Gerade, senkrecht, parallel, Abstand, Koordinatensystem	g ∥ h	g ist parallel zu h	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-09:p-senkrecht	Brett & Blatt::Mathe::Geometrische Grundbegriffe: Strecke, Gerade, senkrecht, parallel, Abstand, Koordinatensystem	g ⊥ h	g steht senkrecht auf h	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-09:p-rechter-winkel	Brett & Blatt::Mathe::Geometrische Grundbegriffe: Strecke, Gerade, senkrecht, parallel, Abstand, Koordinatensystem	rechter Winkel	90°	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-09:p-ursprung	Brett & Blatt::Mathe::Geometrische Grundbegriffe: Strecke, Gerade, senkrecht, parallel, Abstand, Koordinatensystem	Ursprung	(0|0)	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-09:p-x-achse	Brett & Blatt::Mathe::Geometrische Grundbegriffe: Strecke, Gerade, senkrecht, parallel, Abstand, Koordinatensystem	x-Achse	waagerechte Achse	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-09:p-y-achse	Brett & Blatt::Mathe::Geometrische Grundbegriffe: Strecke, Gerade, senkrecht, parallel, Abstand, Koordinatensystem	y-Achse	senkrechte Achse	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-09:p-punkt-p	Brett & Blatt::Mathe::Geometrische Grundbegriffe: Strecke, Gerade, senkrecht, parallel, Abstand, Koordinatensystem	P(3|5)	3 nach rechts, 5 nach oben	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-09:p-abstand	Brett & Blatt::Mathe::Geometrische Grundbegriffe: Strecke, Gerade, senkrecht, parallel, Abstand, Koordinatensystem	Abstand Punkt–Gerade	kürzeste, senkrechte Strecke	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-09:p-schnittpunkt	Brett & Blatt::Mathe::Geometrische Grundbegriffe: Strecke, Gerade, senkrecht, parallel, Abstand, Koordinatensystem	Schnittpunkt	gemeinsamer Punkt zweier Linien	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-09:p-parallel-abstand	Brett & Blatt::Mathe::Geometrische Grundbegriffe: Strecke, Gerade, senkrecht, parallel, Abstand, Koordinatensystem	parallele Geraden	überall gleicher Abstand	fach::mathe klasse::5 niveau::g niveau::m

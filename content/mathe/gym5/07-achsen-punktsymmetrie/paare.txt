@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym5-07-paare","name":"Mathe Klasse 5 – Achsen- und Punktsymmetrie (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1304) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-07:p-quadrat	Brett & Blatt::Mathe::Achsen- und Punktsymmetrie	Quadrat	4 Symmetrieachsen	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-07:p-rechteck	Brett & Blatt::Mathe::Achsen- und Punktsymmetrie	Rechteck (kein Quadrat)	2 Symmetrieachsen	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-07:p-dreieck	Brett & Blatt::Mathe::Achsen- und Punktsymmetrie	gleichseitiges Dreieck	3 Symmetrieachsen	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-07:p-sechseck	Brett & Blatt::Mathe::Achsen- und Punktsymmetrie	regelmäßiges Sechseck	6 Symmetrieachsen	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-07:p-kreis	Brett & Blatt::Mathe::Achsen- und Punktsymmetrie	Kreis	unendlich viele Symmetrieachsen	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-07:p-parallelogramm	Brett & Blatt::Mathe::Achsen- und Punktsymmetrie	Parallelogramm (allgemein)	keine Achse, aber punktsymmetrisch	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-07:p-buchstabe-a	Brett & Blatt::Mathe::Achsen- und Punktsymmetrie	Buchstabe A	nur achsensymmetrisch	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-07:p-buchstabe-n	Brett & Blatt::Mathe::Achsen- und Punktsymmetrie	Buchstabe N	nur punktsymmetrisch	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-07:p-buchstabe-h	Brett & Blatt::Mathe::Achsen- und Punktsymmetrie	Buchstabe H	achsen- und punktsymmetrisch	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-07:p-y-achse	Brett & Blatt::Mathe::Achsen- und Punktsymmetrie	A(3|2) an der y-Achse	A'(−3|2)	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-07:p-x-achse	Brett & Blatt::Mathe::Achsen- und Punktsymmetrie	A(3|2) an der x-Achse	A'(3|−2)	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-07:p-ursprung	Brett & Blatt::Mathe::Achsen- und Punktsymmetrie	A(3|2) am Ursprung	A'(−3|−2)	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-07:p-achse-eigenschaft	Brett & Blatt::Mathe::Achsen- und Punktsymmetrie	Achsenspiegelung	Achse steht senkrecht auf PP' und halbiert die Strecke	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-07:p-punkt-eigenschaft	Brett & Blatt::Mathe::Achsen- und Punktsymmetrie	Punktspiegelung	Zentrum liegt in der Mitte von PP'	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-07:p-faltprobe	Brett & Blatt::Mathe::Achsen- und Punktsymmetrie	Faltprobe	prüft die Achsensymmetrie	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-07:p-halbe-drehung	Brett & Blatt::Mathe::Achsen- und Punktsymmetrie	Drehung um 180°	prüft die Punktsymmetrie	fach::mathe klasse::5 niveau::e
