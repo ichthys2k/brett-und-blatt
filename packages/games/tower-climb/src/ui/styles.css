@@ -191,13 +191,16 @@
   font-size: 1.4rem;
 }
 
-/* Das Bild hat breiten Rand: auf den Turmkopf zuschneiden (Ausschnitt 92 × 153 von 192 × 256). */
+/* Gemaltes Kegeldach: Die Traufe (90 % der Bildbreite, Mitte bei 45 %, die Fahne weht nach rechts)
+   steht auf jeder Seite etwa 15 % über den Turm hinaus und sitzt bündig auf dem obersten Stockwerk. */
 [data-look='tavern'] .tc-top::after {
   content: '';
-  width: 100%;
-  aspect-ratio: 92 / 153;
-  background: var(--tc-turm-spitze) 60% 42% / 209% auto no-repeat;
-  bottom: -0.3rem;
+  width: calc(var(--tc-w) * 1.45);
+  aspect-ratio: 512 / 528;
+  transform: translateX(-45%);
+  bottom: -2px;
+  background: var(--tc-turm-dach) center bottom / 100% auto no-repeat;
+  filter: drop-shadow(0 0.2rem 0.25rem rgb(0 0 0 / 0.3));
 }
 
 .tc-record {
