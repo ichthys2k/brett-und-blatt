@@ -14,7 +14,24 @@ import {
   type RallyAnswer,
 } from '../rules';
 import { RallyAudio } from './audio';
+import { duckImage, partImage, riverArt } from './bilder';
 import './styles.css';
+
+/** Gemalte Ebenen am Fluss (#786): fest beim Laden, weil die Bilder mitgebaut werden. */
+const RIVER_ART = riverArt();
+const BUOY = partImage('ziel-boje');
+const PIER = partImage('start-bruecke');
+
+/** Startsteg und Zielbojen; nur im Aussehen „Taverne“ sichtbar (CSS `dr-art`). */
+function RiverDecor() {
+  return (
+    <>
+      {PIER && <div className="dr-art dr-art-pier" style={{ borderImageSource: `url("${PIER}")` }} />}
+      {BUOY && <img className="dr-art dr-art-buoy dr-art-buoy-top" src={BUOY} alt="" draggable={false} />}
+      {BUOY && <img className="dr-art dr-art-buoy dr-art-buoy-bottom" src={BUOY} alt="" draggable={false} />}
+    </>
+  );
+}
 
 const LEADER_TRACKS_BY_COLOR: Record<string, string> = {
   '#facc15': 'gelbe_ente.mp3',
@@ -87,8 +104,36 @@ function duckColorOf(seat: SeatId): string {
   return DUCK_COLORS[seat % DUCK_COLORS.length]!;
 }
 
+/**
+ * Gummiente: gezeichnet (SVG) und, wenn für die Farbe ein gemaltes Bild da ist (#786), zusätzlich als Bild.
+ * Gezeigt wird das Bild nur im Aussehen „Taverne“, dort verschwindet die gezeichnete Ente (CSS `dr-duck-has-art`).
+ */
+function RubberDuckSVG(props: {
+  color?: string;
+  size?: number | string;
+  className?: string;
+}) {
+  const { color = '#facc15', size = 44, className = 'dr-duck-svg' } = props;
+  const art = duckImage(DUCK_COLORS.indexOf(color));
+  const dim = typeof size === 'number' ? `${size}px` : size;
+  return (
+    <>
+      {art && (
+        <img
+          className="dr-art dr-duck-art"
+          src={art}
+          alt=""
+          draggable={false}
+          style={{ width: dim, height: dim, flexShrink: 0 }}
+        />
+      )}
+      <DrawnDuckSVG color={color} size={size} className={art ? `${className} dr-duck-has-art` : className} />
+    </>
+  );
+}
+
 /** 3D-schattierte Gummiente als SVG (übernommen aus `KopfrechenArena.jsx` in Der Große Preis). */
-function RubberDuckSVG({
+function DrawnDuckSVG({
   color = '#facc15',
   size = 44,
   className = 'dr-duck-svg',
@@ -800,8 +845,9 @@ function Board({
               })}
             </div>
             <div
-              className="dr-river"
+              className={`dr-river ${RIVER_ART.className}`}
               style={{
+                ...RIVER_ART.style,
                 borderColor: leaderSeat !== null ? duckColorOf(leaderSeat) : '#1d4ed8',
               }}
             >
@@ -814,6 +860,7 @@ function Board({
                 ◀ START
               </div>
               <div className="dr-finish-line" />
+              <RiverDecor />
               <div className="pointer-events-none absolute right-2 bottom-3 z-3 text-[11px] font-extrabold text-white/85">
                 ZIEL 🏁
               </div>
@@ -903,8 +950,9 @@ function Board({
             )}
           </div>
           <div
-            className="dr-river"
+            className={`dr-river ${RIVER_ART.className}`}
             style={{
+              ...RIVER_ART.style,
               borderColor: leaderSeat !== null ? duckColorOf(leaderSeat) : '#1d4ed8',
             }}
           >
@@ -917,6 +965,7 @@ function Board({
               ◀ START
             </div>
             <div className="dr-finish-line" />
+            <RiverDecor />
             <div className="pointer-events-none absolute right-2 bottom-3 z-3 text-[11px] font-extrabold text-white/85">
               ZIEL 🏁
             </div>

@@ -1,5 +1,5 @@
 {
-  "beschreibung": "Enten-Rallye (#786, Vorhaben #306): gemalte Ebenen für den Rennfluss (Konzept-Manifest, noch nicht erzeugt). Die farbigen Enten bleiben klar unterscheidbar; der Fluss bekommt gemaltes Wasser, Uferstreifen und Zielbojen.",
+  "beschreibung": "Enten-Rallye (#786, Vorhaben #306): gemalte Ebenen für den Rennfluss. Freigegeben von Cornelius am 3.12.2026; Einbau-Code steht (packages/games/duck-rally/src/ui/bilder.ts), fehlt ein Bild, bleibt der gezeichnete Fluss. Die farbigen Enten bleiben gezeichnet und damit klar unterscheidbar.",
   "stil": "Painterly storybook oil illustration for children, medieval fairy-tale countryside mood: warm friendly colours, visible brushwork, viewed from straight above or slightly raised, centred with margin on a plain flat pure green background (#00B140) so that it can be cut out. No text, no letters, no numbers.",
   "ohne": "text, letters, numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, faces, hands, background gradient",
   "format": "1:1",
@@ -29,23 +29,28 @@
     },
     {
       "id": "ufer-stein",
-      "titel": "Ufer-Kiesel und Schilf (Deko-Element)",
-      "prompt": "A small cluster of smooth river pebbles, warm wooden pier posts and golden-brown cattail reeds for a stream bank decoration, no bright green leaves so it separates cleanly from green background."
+      "titel": "Uferstreifen mit Kieseln und Schilf (wird oben und unten am Fluss wiederholt)",
+      "prompt": "A long low horizontal strip of stream bank seen from straight above: smooth grey and sandy river pebbles, a few warm wooden pier posts and golden-brown cattail reeds spread evenly along the whole width, both short ends fading out naturally so the strip can be repeated side by side, no bright green leaves so it separates cleanly from the green background.",
+      "format": "21:9",
+      "groesse": [
+        512,
+        132
+      ]
     },
     {
       "id": "ziel-boje",
       "titel": "Zielboje mit Wimpel",
-      "prompt": "A cheerful little painted red-and-cream wooden river race buoy topped with a tiny chequered wooden pennant flag."
+      "prompt": "A cheerful little painted red-and-cream wooden river race buoy seen from slightly above, topped with a tiny black-and-white chequered wooden pennant flag, compact round silhouette readable at 40 pixels."
     },
     {
       "id": "start-bruecke",
-      "titel": "Start-Steg (Holzplanke)",
-      "format": "16:9",
+      "titel": "Start-Steg (Holzplanke, hochkant am linken Flussrand)",
+      "format": "9:16",
       "groesse": [
-        512,
-        288
+        160,
+        361
       ],
-      "prompt": "A small rustic medieval wooden landing plank with rope coils and brass cleats at both ends, viewed straight from above."
+      "prompt": "A narrow rustic medieval wooden landing pier seen exactly from straight above, running vertically from top to bottom of the image, weathered planks laid crosswise, coils of rope and brass cleats at both ends."
     }
   ]
 }

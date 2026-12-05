@@ -1,0 +1,56 @@
+{
+  "beschreibung": "Enten-Rallye (#786, Vorhaben #306): gemalte Gummienten, je Entenfarbe (DUCK_COLORS in packages/games/duck-rally/src/ui/index.tsx) ein Bild; im Aussehen „Taverne“ statt der gezeichneten Ente. Lokal erzeugt mit FLUX.2 klein 4B (ComfyUI, docs/grafik/lokal-erzeugen.md); grüne und türkise Ente auf magentafarbenem Grund, der vor dem Übernehmen auf #00B140 gesetzt wird.",
+  "stil": "Painterly storybook oil illustration for children, warm friendly colours, visible brushwork.",
+  "ohne": "text, letters, numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, faces, hands, background gradient",
+  "format": "1:1",
+  "ziel": "packages/games/duck-rally/src/ui/bilder",
+  "groesse": [
+    192,
+    192
+  ],
+  "qualitaet": 80,
+  "freistellen": true,
+  "motive": [
+    {
+      "id": "ente-gelb",
+      "titel": "Gummiente Sunny yellow (#facc15)",
+      "prompt": "A glossy rubber bath duck with a sunny yellow body and a small orange beak, seen from the side and facing right, centred with margin on a plain flat saturated chroma-key green background like a green screen."
+    },
+    {
+      "id": "ente-rot",
+      "titel": "Gummiente Coral red (#ef4444)",
+      "prompt": "A glossy rubber bath duck with a coral red body and a small orange beak, seen from the side and facing right, centred with margin on a plain flat saturated chroma-key green background like a green screen."
+    },
+    {
+      "id": "ente-blau",
+      "titel": "Gummiente Ocean blue (#3b82f6)",
+      "prompt": "A glossy rubber bath duck with a ocean blue body and a small orange beak, seen from the side and facing right, centred with margin on a plain flat saturated chroma-key green background like a green screen."
+    },
+    {
+      "id": "ente-gruen",
+      "titel": "Gummiente Emerald green (#10b981)",
+      "prompt": "A glossy rubber bath duck with a emerald green body and a small orange beak, seen from the side and facing right, centred with margin on a plain flat saturated chroma-key green background like a green screen.",
+      "saumDaempfen": false
+    },
+    {
+      "id": "ente-violett",
+      "titel": "Gummiente Violet (#a855f7)",
+      "prompt": "A glossy rubber bath duck with a violet body and a small orange beak, seen from the side and facing right, centred with margin on a plain flat saturated chroma-key green background like a green screen."
+    },
+    {
+      "id": "ente-orange",
+      "titel": "Gummiente Tangerine orange (#f97316)",
+      "prompt": "A glossy rubber bath duck with a tangerine orange body and a small orange beak, seen from the side and facing right, centred with margin on a plain flat saturated chroma-key green background like a green screen."
+    },
+    {
+      "id": "ente-tuerkis",
+      "titel": "Gummiente Turquoise (#06b6d4)",
+      "prompt": "A glossy rubber bath duck with a turquoise body and a small orange beak, seen from the side and facing right, centred with margin on a plain flat saturated chroma-key green background like a green screen."
+    },
+    {
+      "id": "ente-pink",
+      "titel": "Gummiente Pink (#ec4899)",
+      "prompt": "A glossy rubber bath duck with a pink body and a small orange beak, seen from the side and facing right, centred with margin on a plain flat saturated chroma-key green background like a green screen."
+    }
+  ]
+}

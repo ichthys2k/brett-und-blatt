@@ -2,11 +2,25 @@ import type { SeatId } from '@brett-und-blatt/engine';
 import { FitBox, GridBoard, useGridMoveAnimation, usePointerDrag, type BoardProps, type CellSlideProps, type GameUi } from '@brett-und-blatt/ui';
 import { useRef, useState, type CSSProperties } from 'react';
 import { describeMove } from '../describe';
+import { artStyle, partImage } from './bilder';
 import { BOARD_COLORS, COLOR_NAMES, SIZE, distance, movableSquares, squareName, type DragonTowersMove, type DragonTowersState, type Tower } from '../rules';
 import './styles.css';
 
 const LABELS = ['Schwarz', 'Gold'];
 const FILES = 'abcdefgh';
+
+/** Gemalte Ebenen (#786): fest beim Laden, weil die Bilder mitgebaut werden. */
+const ART = artStyle();
+const CORNER = partImage('ecke-drache');
+
+/** Eck-Ornament in den vier Eckfeldern (nur im Aussehen „Taverne“ sichtbar). */
+function corner(dc: number, dr: number) {
+  if (!CORNER) return null;
+  const v = dr === 0 ? 't' : dr === SIZE - 1 ? 'b' : null;
+  const h = dc === 0 ? 'l' : dc === SIZE - 1 ? 'r' : null;
+  if (!v || !h) return null;
+  return <img className={`dt-art dt-corner dt-corner-${v}${h}`} src={CORNER} alt="" draggable={false} />;
+}
 
 /** Gleitdauer je nach Weg: kurze Züge flink, weite Züge sichtbar über das Brett. */
 export function glideMs(fields: number): number {
@@ -170,7 +184,7 @@ function Board({ view, legalMoves, onMove, viewer, activeSeat, hint, seatNames }
 
   return (
     <FitBox ratio={8 / 9} className="dt-fit">
-      <div className="dt-wrap">
+      <div className={`dt-wrap ${ART.className}`} style={ART.style}>
         <StatusBar view={view} seatNames={seatNames} canPass={passMove !== undefined} onPass={() => passMove && onMove(passMove)} />
         <GridBoard
           cols={SIZE}
@@ -194,6 +208,7 @@ function Board({ view, legalMoves, onMove, viewer, activeSeat, hint, seatNames }
                 ) : shown.has(index) ? (
                   <span className="dt-target" />
                 ) : null}
+                {corner(dc, dr)}
                 {dc === 0 && <span className="dt-coord dt-rank">{flipped ? dr + 1 : SIZE - dr}</span>}
                 {dr === SIZE - 1 && <span className="dt-coord dt-file">{flipped ? FILES[SIZE - 1 - dc] : FILES[dc]}</span>}
               </>

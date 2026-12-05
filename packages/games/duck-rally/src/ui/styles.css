@@ -205,7 +205,8 @@
   filter: drop-shadow(0 4px 6px rgba(15, 23, 42, 0.35));
 }
 
-.dr-duck-boosting .dr-duck-svg {
+.dr-duck-boosting .dr-duck-svg,
+.dr-duck-boosting .dr-duck-art {
   animation: dr-boost-surge 0.45s ease-out;
 }
 
@@ -466,4 +467,148 @@
   min-width: 1.25rem;
   opacity: 0.6;
   font-weight: 900;
+}
+
+/*
+ * Gemalte Ebenen (#786): nur im Aussehen „Taverne“ und nur, wenn das Bild da ist (Klasse am Fluss,
+ * Adresse als Variable). Die Enten gibt es als acht gemalte Bilder, je Entenfarbe eins (`dr-duck-art`, weiter unten).
+ */
+.dr-art {
+  display: none;
+}
+
+[data-look='tavern'] .dr-art {
+  display: block;
+}
+
+[data-look='tavern'] .dr-river.dr-art-water {
+  background: var(--dr-water) 0 0 / 256px repeat, #2a7fb8;
+  animation: dr-water-flow 24s linear infinite;
+}
+
+/* Die gezeichneten Wellen würden das gemalte Wasser nur grau überziehen. */
+[data-look='tavern'] .dr-art-water > .dr-river-waves {
+  display: none;
+}
+
+@keyframes dr-water-flow {
+  to {
+    background-position: 256px 0, 0 0;
+  }
+}
+
+/*
+ * Zwei weitere Wasserschichten (dasselbe Bild, kleiner, gespiegelt, unterschiedlich schnell und gegenläufig)
+ * liegen hinter den Enten und mischen sich weich ins Wasser; aus der Überlagerung entsteht das Wellenspiel.
+ */
+[data-look='tavern'] .dr-river.dr-art-water {
+  isolation: isolate;
+}
+
+[data-look='tavern'] .dr-river.dr-art-water::before,
+[data-look='tavern'] .dr-river.dr-art-water::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--dr-water);
+  background-repeat: repeat;
+}
+
+[data-look='tavern'] .dr-river.dr-art-water::before {
+  background-size: 170px;
+  opacity: 0.5;
+  mix-blend-mode: soft-light;
+  animation: dr-water-flow-back 17s linear infinite;
+}
+
+[data-look='tavern'] .dr-river.dr-art-water::after {
+  background-size: 110px;
+  opacity: 0.35;
+  mix-blend-mode: screen;
+  transform: scaleX(-1);
+  animation: dr-water-flow-fast 11s linear infinite;
+}
+
+@keyframes dr-water-flow-back {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: -170px 85px;
+  }
+}
+
+@keyframes dr-water-flow-fast {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 110px -55px;
+  }
+}
+
+[data-look='tavern'] .dr-art-bank > .dr-bank-top,
+[data-look='tavern'] .dr-art-bank > .dr-bank-bottom {
+  height: 22px;
+  border: 0;
+  /* Sandfarbe unter dem Bild: Lücken im Bildrand lassen kein Wasser durchscheinen. */
+  background:
+    var(--dr-bank) 0 50% / auto 100% repeat-x,
+    #c8a15a;
+}
+
+/* Startsteg über die ganze Flusshöhe: Kappe oben und unten (Poller, Seile), das Mittelstück wiederholt sich. */
+.dr-art-pier {
+  position: absolute;
+  top: 22px;
+  bottom: 22px;
+  left: 0;
+  width: 44px;
+  box-sizing: border-box;
+  border-style: solid;
+  border-width: 18px 0;
+  border-image-slice: 16% 0 16% 0 fill;
+  border-image-width: 18px 0 18px 0;
+  border-image-repeat: stretch round;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.dr-art-buoy {
+  position: absolute;
+  right: 44px;
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.dr-art-buoy-top {
+  top: 4px;
+}
+
+.dr-art-buoy-bottom {
+  bottom: 4px;
+}
+
+/* Gemalte Enten: ersetzen im Aussehen „Taverne“ die gezeichnete Ente (gleiche Größe, gleiches Wippen). */
+[data-look='tavern'] .dr-duck-has-art {
+  display: none;
+}
+
+.dr-duck-art {
+  object-fit: contain;
+  animation: dr-bob 2.2s ease-in-out infinite;
+  filter: drop-shadow(0 4px 6px rgba(15, 23, 42, 0.35));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-look='tavern'] .dr-river.dr-art-water,
+  [data-look='tavern'] .dr-river.dr-art-water::before,
+  [data-look='tavern'] .dr-river.dr-art-water::after {
+    animation: none;
+  }
 }

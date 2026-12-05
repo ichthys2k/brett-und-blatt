@@ -180,9 +180,10 @@ const gruenSaumDaempfen = ['-channel', 'G', '-fx', 'min(g,max(r,b))', '+channel'
 /**
  * Schreibt ein Bild als WebP in Zielgröße (zuschneiden auf das Seitenverhältnis, nie verzerren).
  * Gemeinsam für die kleine Fassung (uebernehmen.mjs) und die Großfassung (gross-erzeugen.mjs).
- * `rand`: Anteil, der ringsum abgeschnitten wird; `frei`: grünen Grund freistellen (`fuzz` in %).
+ * `rand`: Anteil, der ringsum abgeschnitten wird; `frei`: grünen Grund freistellen (`fuzz` in %);
+ * `saum: false` lässt den Grünsaum-Filter weg (nötig, wenn das Motiv selbst grün ist, z. B. die grüne Ente).
  */
-export function schreibeWebp({ quelle, ziel, breite, hoehe, qualitaet = 80, rand = 0, frei = false, fuzz = 22 }) {
+export function schreibeWebp({ quelle, ziel, breite, hoehe, qualitaet = 80, rand = 0, frei = false, fuzz = 22, saum = true }) {
   const zuschnitt = rand ? ['-gravity', 'center', '-crop', `${Math.round((1 - 2 * rand) * 100)}%x${Math.round((1 - 2 * rand) * 100)}%+0+0`, '+repage'] : [];
   const freistellen = ['-alpha', 'set', '-fuzz', `${fuzz}%`, '-transparent', '#00B140', '-channel', 'A', '-blur', '0x0.8', '-level', '50%,100%', '+channel'];
   execFileSync(magick(), [
@@ -191,7 +192,7 @@ export function schreibeWebp({ quelle, ziel, breite, hoehe, qualitaet = 80, rand
     ...(frei ? freistellen : []),
     ...(frei ? ['-background', 'none'] : []),
     '-resize', `${breite}x${hoehe}^`, '-gravity', 'center', '-extent', `${breite}x${hoehe}`,
-    ...(frei ? gruenSaumDaempfen : []),
+    ...(frei && saum ? gruenSaumDaempfen : []),
     '-quality', String(qualitaet),
     ...(frei ? ['-define', 'webp:alpha-quality=95', '-define', 'webp:exact=false'] : []),
     ziel,
@@ -218,6 +219,6 @@ export function schreibeGross({ quelle, ziel, manifest, motiv, rand = 0, frei = 
   const faktor = Math.min(1, nutzB / zielB, nutzH / zielH);
   const breite = Math.floor(zielB * faktor);
   const hoehe = Math.floor(zielH * faktor);
-  schreibeWebp({ quelle, ziel, breite, hoehe, qualitaet: manifest.grossQualitaet ?? GROSS_QUALITAET, rand, frei, fuzz });
+  schreibeWebp({ quelle, ziel, breite, hoehe, qualitaet: manifest.grossQualitaet ?? GROSS_QUALITAET, rand, frei, fuzz, saum: motiv?.saumDaempfen !== false });
   return { breite, hoehe, verkleinert: faktor < 1 };
 }
