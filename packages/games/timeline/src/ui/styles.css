@@ -165,3 +165,119 @@
 .tl-scale-mark[data-row='1'] {
   top: 3rem;
 }
+
+/* Zeitband (#1360): neue Karte mit Hinweisleiter und gemeinsames Band */
+.tl-card {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.6rem 0.8rem;
+  border: 2px solid var(--color-accent);
+  border-radius: 0.7rem;
+  background: var(--color-surface);
+  text-align: center;
+}
+
+.tl-card-name {
+  margin: 0;
+  font-size: clamp(1.1rem, 4vw, 1.6rem);
+  font-weight: 800;
+}
+
+.tl-card-year {
+  margin: 0;
+  font-weight: 700;
+}
+
+.tl-ladder {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tl-ladder-step {
+  padding: 0.15rem 0.5rem;
+  border: 1px dashed var(--color-line);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  opacity: 0.6;
+}
+
+.tl-ladder-step[data-open] {
+  border-style: solid;
+  background: var(--color-surface-2);
+  opacity: 1;
+}
+
+.tl-band {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tl-band-card {
+  min-height: 2.2rem;
+}
+
+.tl-gap-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.4rem;
+}
+
+.tl-gap {
+  flex: 1;
+  min-height: 2.75rem;
+  border: 1px dashed var(--color-line);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--color-ink);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.tl-gap[aria-pressed='true'] {
+  border: 2px solid var(--color-accent);
+  background: var(--color-surface-2);
+  font-weight: 700;
+}
+
+.tl-gap-line {
+  flex: 1;
+  height: 0;
+  border-top: 2px dotted var(--color-line);
+}
+
+.tl-gap-row[data-right] .tl-gap-line {
+  border-top-color: #2f7d4a;
+}
+
+.tl-gap-card {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 2.2rem;
+  padding: 0.1rem 0.5rem;
+  border: 2px solid #2f7d4a;
+  border-radius: 0.5rem;
+  background: var(--color-surface-2);
+}
+
+.tl-gap-count {
+  flex: none;
+  min-width: 2.5rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.tl-gap-row[data-mine]:not([data-right]) .tl-gap-count {
+  color: #b4412f;
+}
