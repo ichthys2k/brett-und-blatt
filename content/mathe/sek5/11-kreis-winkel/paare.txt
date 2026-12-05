@@ -1,0 +1,26 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek5-11-paare","name":"Mathe Klasse 5 – Kreis und Winkel (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1269) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-11:p-spitz	Brett & Blatt::Mathe::Kreis und Winkel	Spitzer Winkel	kleiner als 90°	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:p-recht	Brett & Blatt::Mathe::Kreis und Winkel	Rechter Winkel	genau 90°	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:p-stumpf	Brett & Blatt::Mathe::Kreis und Winkel	Stumpfer Winkel	zwischen 90° und 180°	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:p-gestreckt	Brett & Blatt::Mathe::Kreis und Winkel	Gestreckter Winkel	genau 180°	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:p-ueberstumpf	Brett & Blatt::Mathe::Kreis und Winkel	Überstumpfer Winkel	zwischen 180° und 360°	fach::mathe klasse::5 klasse::6 niveau::m
+bub:mathe:sek5-11:p-voll	Brett & Blatt::Mathe::Kreis und Winkel	Vollwinkel	genau 360°	fach::mathe klasse::5 klasse::6 niveau::m
+bub:mathe:sek5-11:p-radius-6	Brett & Blatt::Mathe::Kreis und Winkel	Radius 6 cm	Durchmesser 12 cm	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:p-durchmesser-20	Brett & Blatt::Mathe::Kreis und Winkel	Durchmesser 20 cm	Radius 10 cm	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:p-radius-9	Brett & Blatt::Mathe::Kreis und Winkel	Radius 9 cm	Durchmesser 18 cm	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:p-uhr-3	Brett & Blatt::Mathe::Kreis und Winkel	3 Uhr	90° zwischen den Zeigern	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:p-uhr-2	Brett & Blatt::Mathe::Kreis und Winkel	2 Uhr	60° zwischen den Zeigern	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:p-uhr-6	Brett & Blatt::Mathe::Kreis und Winkel	6 Uhr	180° zwischen den Zeigern	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:p-mittelpunkt	Brett & Blatt::Mathe::Kreis und Winkel	Mittelpunkt	Punkt in der Mitte des Kreises	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:p-scheitel	Brett & Blatt::Mathe::Kreis und Winkel	Scheitel	Punkt, an dem die Schenkel beginnen	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:p-ergaenzen-90	Brett & Blatt::Mathe::Kreis und Winkel	65° und 25°	ergeben einen rechten Winkel	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:p-ergaenzen-180	Brett & Blatt::Mathe::Kreis und Winkel	110° und 70°	ergeben einen gestreckten Winkel	fach::mathe klasse::5 klasse::6 niveau::g niveau::m
+bub:mathe:sek5-11:p-ergaenzen-360	Brett & Blatt::Mathe::Kreis und Winkel	70° und 290°	ergeben einen Vollwinkel	fach::mathe klasse::5 klasse::6 niveau::m

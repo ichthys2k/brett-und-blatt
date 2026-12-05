@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym5-09-paare","name":"Mathe Klasse 5 – Körper, Netze und Schrägbilder (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1306) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-09:p-wuerfel	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Würfel: Ecken, Kanten, Flächen	8, 12, 6	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:p-quader	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Quader: Kanten mit gleicher Länge	je 4 Stück	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:p-prisma3	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	dreiseitiges Prisma: Ecken, Kanten, Flächen	6, 9, 5	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:p-prisma6	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	sechsseitiges Prisma: Ecken, Kanten, Flächen	12, 18, 8	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:p-pyramide4	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	vierseitige Pyramide: Ecken, Kanten, Flächen	5, 8, 5	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:p-pyramide6	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	sechsseitige Pyramide: Ecken, Kanten, Flächen	7, 12, 7	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:p-grundriss	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Grundriss	Ansicht von oben	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:p-aufriss	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Aufriss	Ansicht von vorn	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:p-seitenriss	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Seitenriss	Ansicht von der Seite	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:p-zylinder	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Zylinder	zwei Kreise und ein gebogener Mantel	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:p-kegel	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Kegel	ein Kreis und eine Spitze	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:p-kugel	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Kugel	keine Ecke, keine Kante, keine ebene Fläche	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:p-netze	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Anzahl der Würfelnetze	11	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:p-tiefe	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Tiefenkante 6 cm	im Schrägbild 3 cm	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:p-winkel	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Tiefenkanten im Schrägbild	unter 45°	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-09:p-euler	Brett & Blatt::Mathe::Körper, Netze und Schrägbilder	Euler-Satz	Ecken + Flächen − Kanten = 2	fach::mathe klasse::5 niveau::e

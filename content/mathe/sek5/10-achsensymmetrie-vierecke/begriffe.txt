@@ -1,0 +1,20 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek5-10-begriffe","name":"Mathe Klasse 5 – Achsensymmetrie und Vierecke (Punktsymmetrie M/E) (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1268) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek5-10:b-symmetrieachse	Brett & Blatt::Mathe::Achsensymmetrie und Vierecke	Symmetrieachse	Gerade, an der man eine Figur so falten kann, dass beide Hälften genau aufeinanderliegen.	falten<br>Spiegel<br>Gerade<br>Hälfte<br>Mitte	Beim Buchstaben A ist es eine senkrechte Linie		Spiegelachse	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-10:b-achsensymmetrisch	Brett & Blatt::Mathe::Achsensymmetrie und Vierecke	achsensymmetrisch	Eigenschaft einer Figur, die mindestens eine Symmetrieachse hat.	Symmetrieachse<br>falten<br>Spiegel<br>gleich<br>Hälften	Zum Beispiel das Quadrat und der Buchstabe H			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-10:b-bildpunkt	Brett & Blatt::Mathe::Achsensymmetrie und Vierecke	Bildpunkt	Der Punkt, der beim Spiegeln aus einem Punkt entsteht. Er liegt auf der anderen Seite der Achse im gleichen Abstand.	Spiegel<br>Achse<br>Abstand<br>Punkt<br>gespiegelt	Bezeichnung oft A mit einem Strich: A′			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-10:b-spiegelachse	Brett & Blatt::Mathe::Achsensymmetrie und Vierecke	Spiegelachse	Gerade, an der man einen Punkt oder eine Figur spiegelt.	Gerade<br>spiegeln<br>Bild<br>Abstand<br>Linie	Die Verbindungsstrecke von Punkt und Bildpunkt steht senkrecht darauf			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-10:b-diagonale	Brett & Blatt::Mathe::Achsensymmetrie und Vierecke	Diagonale	Verbindungsstrecke zwischen zwei nicht benachbarten Ecken eines Vierecks.	Ecke<br>Strecke<br>Viereck<br>verbinden<br>gegenüber	Ein Viereck hat zwei davon			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-10:b-rechteck	Brett & Blatt::Mathe::Achsensymmetrie und Vierecke	Rechteck	Viereck mit vier rechten Winkeln, bei dem gegenüberliegende Seiten gleich lang sind.	Viereck<br>rechter Winkel<br>Seiten<br>Länge<br>Breite	Es hat zwei Symmetrieachsen, wenn es kein Quadrat ist			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-10:b-quadrat	Brett & Blatt::Mathe::Achsensymmetrie und Vierecke	Quadrat	Rechteck, bei dem alle vier Seiten gleich lang sind.	Viereck<br>Seiten<br>rechter Winkel<br>gleich<br>vier	Es hat vier Symmetrieachsen			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-10:b-kreis	Brett & Blatt::Mathe::Achsensymmetrie und Vierecke	Kreis	Figur aus allen Punkten, die vom Mittelpunkt denselben Abstand haben.	rund<br>Mittelpunkt<br>Radius<br>Zirkel<br>Rand	Er hat unendlich viele Symmetrieachsen			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-10:b-durchmesser	Brett & Blatt::Mathe::Achsensymmetrie und Vierecke	Durchmesser	Strecke durch den Mittelpunkt von einem Randpunkt des Kreises zum gegenüberliegenden.	Kreis<br>Mittelpunkt<br>Radius<br>Strecke<br>doppelt	Er ist doppelt so lang wie der Radius und eine Symmetrieachse des Kreises			fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-10:b-punktsymmetrisch	Brett & Blatt::Mathe::Achsensymmetrie und Vierecke	punktsymmetrisch	Eigenschaft einer Figur, die nach einer halben Drehung um einen Punkt auf sich selbst fällt.	Drehung<br>Symmetriepunkt<br>180<br>halb<br>Mitte	Zum Beispiel das Rechteck und der Buchstabe N			fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-10:b-symmetriepunkt	Brett & Blatt::Mathe::Achsensymmetrie und Vierecke	Symmetriepunkt	Punkt, um den man eine punktsymmetrische Figur halb herumdrehen kann, bis sie wieder auf sich liegt.	Punkt<br>Drehpunkt<br>Mitte<br>punktsymmetrisch<br>Drehung	Beim Rechteck ist es der Schnittpunkt der Diagonalen		Drehpunkt	fach::mathe klasse::5 niveau::m

@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym5-08-paare","name":"Mathe Klasse 5 – Vierecke und Kreise (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1305) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-08:p-quadrat	Brett & Blatt::Mathe::Vierecke und Kreise	Quadrat	vier gleich lange Seiten und vier rechte Winkel	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:p-rechteck	Brett & Blatt::Mathe::Vierecke und Kreise	Rechteck	vier rechte Winkel, gegenüberliegende Seiten gleich lang	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:p-raute	Brett & Blatt::Mathe::Vierecke und Kreise	Raute	vier gleich lange Seiten, Diagonalen stehen senkrecht	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:p-parallelogramm	Brett & Blatt::Mathe::Vierecke und Kreise	Parallelogramm	gegenüberliegende Seiten parallel und gleich lang	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:p-trapez	Brett & Blatt::Mathe::Vierecke und Kreise	Trapez	mindestens ein Paar paralleler Seiten	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:p-drachen	Brett & Blatt::Mathe::Vierecke und Kreise	Drachenviereck	zwei Paare gleich langer Nachbarseiten	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:p-achsen-quadrat	Brett & Blatt::Mathe::Vierecke und Kreise	Symmetrieachsen eines Quadrats	vier: zwei Diagonalen und zwei Mittellinien	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:p-achsen-rechteck	Brett & Blatt::Mathe::Vierecke und Kreise	Symmetrieachsen eines Rechtecks (kein Quadrat)	zwei: die beiden Mittellinien	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:p-achsen-raute	Brett & Blatt::Mathe::Vierecke und Kreise	Symmetrieachsen einer Raute (kein Quadrat)	zwei: die beiden Diagonalen	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:p-achsen-drachen	Brett & Blatt::Mathe::Vierecke und Kreise	Symmetrieachsen eines Drachenvierecks (keine Raute)	eine: die Diagonale zwischen den Spitzen	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:p-achsen-para	Brett & Blatt::Mathe::Vierecke und Kreise	Symmetrieachsen eines Parallelogramms (kein Rechteck, keine Raute)	keine	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:p-radius-6	Brett & Blatt::Mathe::Vierecke und Kreise	Radius 6 cm	Durchmesser 12 cm	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:p-durchmesser-18	Brett & Blatt::Mathe::Vierecke und Kreise	Durchmesser 18 cm	Radius 9 cm	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:p-zirkel-5	Brett & Blatt::Mathe::Vierecke und Kreise	Zirkel auf 5 cm eingestellt	Kreis mit Durchmesser 10 cm	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:p-gleichseitig	Brett & Blatt::Mathe::Vierecke und Kreise	gleichseitiges Dreieck	drei gleich lange Seiten	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:p-gleichschenklig	Brett & Blatt::Mathe::Vierecke und Kreise	gleichschenkliges Dreieck	mindestens zwei gleich lange Seiten (Schenkel)	fach::mathe klasse::5 niveau::e

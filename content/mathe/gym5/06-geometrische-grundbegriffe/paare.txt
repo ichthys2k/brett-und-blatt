@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym5-06-paare","name":"Mathe Klasse 5 – Geometrische Grundbegriffe und Koordinatensystem (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1303) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-06:p-parallel-symbol	Brett & Blatt::Mathe::Geometrische Grundbegriffe und Koordinatensystem	g ∥ h	g ist parallel zu h	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-06:p-senkrecht-symbol	Brett & Blatt::Mathe::Geometrische Grundbegriffe und Koordinatensystem	g ⊥ h	g steht senkrecht auf h	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-06:p-strecke	Brett & Blatt::Mathe::Geometrische Grundbegriffe und Koordinatensystem	Strecke	hat zwei Endpunkte und eine Länge	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-06:p-strahl	Brett & Blatt::Mathe::Geometrische Grundbegriffe und Koordinatensystem	Strahl	hat einen Anfangspunkt und kein Ende	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-06:p-gerade	Brett & Blatt::Mathe::Geometrische Grundbegriffe und Koordinatensystem	Gerade	hat weder Anfang noch Ende	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-06:p-ursprung	Brett & Blatt::Mathe::Geometrische Grundbegriffe und Koordinatensystem	(0|0)	Ursprung	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-06:p-quadrant-i	Brett & Blatt::Mathe::Geometrische Grundbegriffe und Koordinatensystem	(2|7)	Quadrant I	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-06:p-quadrant-ii	Brett & Blatt::Mathe::Geometrische Grundbegriffe und Koordinatensystem	(−4|5)	Quadrant II	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-06:p-quadrant-iii	Brett & Blatt::Mathe::Geometrische Grundbegriffe und Koordinatensystem	(−1|−6)	Quadrant III	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-06:p-quadrant-iv	Brett & Blatt::Mathe::Geometrische Grundbegriffe und Koordinatensystem	(3|−2)	Quadrant IV	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-06:p-x-achse	Brett & Blatt::Mathe::Geometrische Grundbegriffe und Koordinatensystem	(6|0)	liegt auf der x-Achse	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-06:p-y-achse	Brett & Blatt::Mathe::Geometrische Grundbegriffe und Koordinatensystem	(0|−3)	liegt auf der y-Achse	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-06:p-winkel	Brett & Blatt::Mathe::Geometrische Grundbegriffe und Koordinatensystem	senkrecht	Winkel von 90°	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-06:p-abstand	Brett & Blatt::Mathe::Geometrische Grundbegriffe und Koordinatensystem	kürzester Abstand	senkrecht gemessen	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-06:p-p41	Brett & Blatt::Mathe::Geometrische Grundbegriffe und Koordinatensystem	P(4|1)	4 nach rechts, 1 nach oben	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-06:p-geodreieck	Brett & Blatt::Mathe::Geometrische Grundbegriffe und Koordinatensystem	Geodreieck	Parallelen und Senkrechte zeichnen	fach::mathe klasse::5 niveau::e

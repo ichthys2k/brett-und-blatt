@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym5-08-begriffe","name":"Mathe Klasse 5 – Vierecke und Kreise (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1305) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym5-08:b-viereck	Brett & Blatt::Mathe::Vierecke und Kreise	Viereck	Figur mit vier Ecken und vier Seiten.	vier<br>Ecken<br>Seiten<br>Figur<br>Rechteck	Quadrat, Raute und Trapez sind Beispiele			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:b-quadrat	Brett & Blatt::Mathe::Vierecke und Kreise	Quadrat	Viereck, bei dem alle Seiten gleich lang sind und alle Winkel rechte Winkel.	Seiten<br>gleich<br>Winkel<br>recht<br>Rechteck	hat die meisten Symmetrieachsen unter den Vierecken			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:b-rechteck	Brett & Blatt::Mathe::Vierecke und Kreise	Rechteck	Viereck mit vier rechten Winkeln, bei dem gegenüberliegende Seiten gleich lang sind.	Winkel<br>recht<br>Seiten<br>Quadrat<br>lang	Tür, Heft und Handy haben meist diese Form			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:b-raute	Brett & Blatt::Mathe::Vierecke und Kreise	Raute	Viereck mit vier gleich langen Seiten, dessen Diagonalen senkrecht aufeinander stehen.	Seiten<br>gleich<br>Diagonalen<br>Quadrat<br>lang	sieht aus wie ein schräg zusammengedrücktes Quadrat		Rhombus	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:b-parallelogramm	Brett & Blatt::Mathe::Vierecke und Kreise	Parallelogramm	Viereck, bei dem sich gegenüberliegende Seiten nie schneiden, auch wenn man sie verlängert.	parallel<br>Seiten<br>Viereck<br>schief<br>gleich	Rechteck und Raute sind Sonderfälle			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:b-trapez	Brett & Blatt::Mathe::Vierecke und Kreise	Trapez	Viereck mit mindestens einem Paar paralleler Seiten.	parallel<br>Seiten<br>Viereck<br>Paar<br>Schenkel	Die Parallelen heißen Grundseiten			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:b-drachenviereck	Brett & Blatt::Mathe::Vierecke und Kreise	Drachenviereck	Viereck mit zwei Paaren gleich langer Nachbarseiten, das aussieht wie ein Flugdrachen.	Seiten<br>gleich<br>Nachbarseiten<br>Viereck<br>Papier	hat mindestens eine Symmetrieachse		Drachen	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:b-diagonale	Brett & Blatt::Mathe::Vierecke und Kreise	Diagonale	Strecke, die zwei nicht benachbarte Ecken eines Vierecks verbindet.	Ecken<br>Strecke<br>Viereck<br>Linie<br>quer	Ein Viereck hat zwei davon			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:b-symmetrieachse	Brett & Blatt::Mathe::Vierecke und Kreise	Symmetrieachse	Gerade, an der man eine Figur so falten kann, dass beide Hälften genau aufeinanderliegen.	spiegeln<br>Spiegel<br>falten<br>Hälfte<br>Mitte	wird auch Spiegelachse genannt		Spiegelachse	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:b-kreis	Brett & Blatt::Mathe::Vierecke und Kreise	Kreis	Figur, bei der alle Randpunkte vom Mittelpunkt gleich weit entfernt sind.	rund<br>Mittelpunkt<br>Radius<br>Rand<br>Zirkel	wird mit dem Zirkel gezeichnet			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:b-radius	Brett & Blatt::Mathe::Vierecke und Kreise	Radius	Strecke vom Mittelpunkt eines Kreises zu einem Punkt auf dem Rand.	Mittelpunkt<br>Kreis<br>Durchmesser<br>halb<br>Rand	wird mit r bezeichnet	"<img src=""figur-kreis-6-0.svg"">"		fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:b-durchmesser	Brett & Blatt::Mathe::Vierecke und Kreise	Durchmesser	Strecke durch den Mittelpunkt eines Kreises, die auf beiden Seiten am Rand endet.	Mittelpunkt<br>Kreis<br>Radius<br>doppelt<br>Rand	wird mit d bezeichnet, die längste Strecke im Kreis	"<img src=""figur-kreis-12-1.svg"">"		fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:b-zirkel	Brett & Blatt::Mathe::Vierecke und Kreise	Zirkel	Zeichengerät mit Spitze und Mine, mit dem man Kreise zieht.	Kreis<br>Radius<br>Spitze<br>Mine<br>zeichnen	Der Abstand zwischen Spitze und Mine ist der Radius			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:b-gleichseitig	Brett & Blatt::Mathe::Vierecke und Kreise	gleichseitiges Dreieck	Dreieck, dessen drei Seiten alle dieselbe Länge haben.	Seiten<br>gleich<br>drei<br>lang<br>Dreieck	Alle Winkel sind gleich groß			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:b-gleichschenklig	Brett & Blatt::Mathe::Vierecke und Kreise	gleichschenkliges Dreieck	Dreieck mit mindestens zwei gleich langen Seiten.	Seiten<br>gleich<br>zwei<br>Schenkel<br>Dreieck	Die dritte Seite heißt Basis			fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-08:b-haus	Brett & Blatt::Mathe::Vierecke und Kreise	Haus der Vierecke	Übersicht, die zeigt, welches Viereck ein Sonderfall eines anderen Vierecks ist.	Vierecke<br>Quadrat<br>Rechteck<br>Übersicht<br>Sonderfall	Ganz oben steht das Viereck, ganz unten das Quadrat			fach::mathe klasse::5 niveau::e
