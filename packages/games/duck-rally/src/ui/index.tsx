@@ -26,7 +26,7 @@ const PIER = partImage('start-bruecke');
 function RiverDecor() {
   return (
     <>
-      {PIER && <img className="dr-art dr-art-pier" src={PIER} alt="" draggable={false} />}
+      {PIER && <div className="dr-art dr-art-pier" style={{ borderImageSource: `url("${PIER}")` }} />}
       {BUOY && <img className="dr-art dr-art-buoy dr-art-buoy-top" src={BUOY} alt="" draggable={false} />}
       {BUOY && <img className="dr-art dr-art-buoy dr-art-buoy-bottom" src={BUOY} alt="" draggable={false} />}
     </>
