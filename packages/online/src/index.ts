@@ -65,3 +65,4 @@ export { DEADLINE_LEAD_MS, PUSH_SENDS_PER_RUN, claimSilently, newTournamentPushS
 export { TTL_TURN_S, deliverTurnPush } from './room-push';
 export * from './tavern';
 export * from './ai-quota';
+export * from './features';

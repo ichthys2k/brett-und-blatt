@@ -30,6 +30,8 @@ import { dayInput, fromInputs, packWindowText, readWindowInput, untilInputs, typ
 import { navigate, paths } from '../../lib/router';
 import type { ClassApply } from '../../lib/useClass';
 import { DUE_NOTICE } from '../../lib/classLearningText';
+import { useFeature } from '../../lib/features';
+import { FeatureOffRow } from '../FeatureOff';
 import { LinkDialog } from '../LinkDialog';
 
 /*
@@ -204,7 +206,8 @@ export function ConsoleClassPacks({ code, view, apply }: { code: string; view: C
 export function ConsoleLearningMember({ code, view }: { code: string; view: ClassView }) {
   const [consent, setConsent] = useState(() => hasLearningConsent(code));
   const [note, setNote] = useState<string | null>(null);
-  if (!view.learning || view.lead) return null;
+  const on = useFeature('auswertung');
+  if (!on || !view.learning || view.lead) return null;
   return (
     <KnsSection title="Lernstand für die Leitung" hint={LEARNING_NOTICE}>
       {consent ? (
@@ -244,12 +247,15 @@ export function ConsoleLearningLead({ code, view, apply }: { code: string; view:
   const [open, setOpen] = useState<string | null>(null);
   const [fronts, setFronts] = useState<Map<string, string>>(new Map());
   const me = view.me;
+  // Freigabepflichtig (#1359): ausgeschaltet bleibt nur der Hinweis und, falls noch an, der Weg zum Ausschalten.
+  const on = useFeature('auswertung');
+  const learning = view.learning && on;
   useEffect(() => {
-    if (!view.learning || !me) return;
+    if (!learning || !me) return;
     void ensureLeadKeys().then(async (keys) => {
       if (!view.leadKeys.some((k) => k.id === me && k.key === keys.pub)) await classAct(code, 'leadKey', { key: keys.pub });
     });
-  }, [code, me, view.learning, view.leadKeys]);
+  }, [code, me, learning, view.leadKeys]);
   const reload = useCallback(async () => {
     if (!me) return;
     const list = await loadMemberProgress(code, me);
@@ -261,22 +267,23 @@ export function ConsoleLearningLead({ code, view, apply }: { code: string; view:
     setFronts(texts);
   }, [code, me, view.packs]);
   useEffect(() => {
-    if (view.learning) void reload();
+    if (learning) void reload();
     else setRows(null);
-  }, [view.learning, view.members, reload]);
+  }, [learning, view.members, reload]);
   const member = (id: string) => view.members.find((m) => m.id === id);
   const opened = rows?.find((row) => row.id === open);
   return (
     <KnsSection title="Lernstand der Mitglieder" hint={LEARNING_NOTICE}>
-      <KnsToggleRow
+      {!on && <FeatureOffRow feature="auswertung" />}
+      {(on || view.learning) && <KnsToggleRow
         label="Lernstand der Mitglieder sehen"
         hint="Jedes Mitglied (bei Kindern die Eltern) bekommt zuerst den Hinweis und muss zustimmen. Der Stand ist verschlüsselt; nur du kannst ihn öffnen. Beim Ausschalten wird alles Abgelegte gelöscht."
         checked={view.learning}
-        onChange={(learning) => void apply('configure', { learning })}
-      />
-      {view.learning && problem && <KnsBanner tone="danger">{problem}</KnsBanner>}
-      {view.learning && rows && rows.length === 0 && <KnsInfoRow label="Noch hat niemand zugestimmt und gelernt." value="" />}
-      {view.learning && rows && rows.length > 0 && (
+        onChange={(value) => void apply('configure', { learning: value })}
+      />}
+      {learning && problem && <KnsBanner tone="danger">{problem}</KnsBanner>}
+      {learning && rows && rows.length === 0 && <KnsInfoRow label="Noch hat niemand zugestimmt und gelernt." value="" />}
+      {learning && rows && rows.length > 0 && (
         <div className="kns-tournament-list">
           <KnsList>
             {rows.map((row) => {
@@ -347,7 +354,8 @@ export function ConsoleLearningLead({ code, view, apply }: { code: string; view:
 /** Mitglied: anonyme Meldung fälliger Karten. */
 export function ConsoleDueMember({ code, view }: { code: string; view: ClassView }) {
   const [consent, setConsent] = useState(() => hasDueConsent(code));
-  if (!view.dueCards || view.lead) return null;
+  const on = useFeature('auswertung');
+  if (!on || !view.dueCards || view.lead) return null;
   return (
     <KnsSection title="Fällige Karten der Klasse" hint={DUE_NOTICE}>
       {consent ? (
@@ -375,10 +383,12 @@ export function ConsoleDueLead({ code, view, apply }: { code: string; view: Clas
   const [packId, setPackId] = useState('');
   const [game, setGame] = useState<{ link: string; pairs: number; preferred: number } | 'none' | null>(null);
   const [showLink, setShowLink] = useState(false);
+  const on = useFeature('auswertung');
+  const dueCards = view.dueCards && on;
   useEffect(() => {
-    if (!view.dueCards) return void setAggregate(null);
+    if (!dueCards) return void setAggregate(null);
     void loadDueAggregate(code).then(setAggregate);
-  }, [code, view.dueCards, view.members]);
+  }, [code, dueCards, view.members]);
   useEffect(() => {
     void (async () => {
       const texts = new Map<string, string>();
@@ -389,13 +399,14 @@ export function ConsoleDueLead({ code, view, apply }: { code: string; view: Clas
   const chosen = view.packs.find((p) => p.id === (packId || view.packs[0]?.id));
   return (
     <KnsSection title="Fällige Karten der Klasse">
-      <KnsToggleRow
+      {!on && <FeatureOffRow feature="auswertung" />}
+      {(on || view.dueCards) && <KnsToggleRow
         label="Fällige Karten anonym sammeln"
         hint="Geräte melden ohne Namen, welche Karten der Klassenpakete fällig sind; jedes Mitglied stimmt selbst zu; Liste erst ab drei Meldungen. Beim Ausschalten werden alle Meldungen gelöscht."
         checked={view.dueCards}
-        onChange={(dueCards) => void apply('configure', { dueCards })}
-      />
-      {view.dueCards && aggregate && (
+        onChange={(value) => void apply('configure', { dueCards: value })}
+      />}
+      {dueCards && aggregate && (
         <>
           <KnsInfoRow label={`${aggregate.reporters} ${aggregate.reporters === 1 ? 'Meldung' : 'Meldungen'}`} hint={aggregate.cards.length === 0 ? 'Erst ab drei Meldungen gibt es eine Liste.' : undefined} value="" />
           {aggregate.cards.slice(0, 10).map(({ card, n }, index) => (
@@ -445,19 +456,22 @@ export function ConsoleDueLead({ code, view, apply }: { code: string; view: Clas
  * Mitglieder sehen dann einen Weg zum Erzeugen. Schüler erzeugen nur mit Thema, ohne Foto.
  */
 export function ConsoleAiClass({ view, apply }: { view: ClassView; apply: ClassApply }) {
+  // Freigabepflichtig (#1359): ausgeschaltet nur der Hinweis und, falls noch etwas eingestellt ist, der Weg zurück auf „Aus“.
+  const on = useFeature('ki-schueler');
   if (view.lead)
     return (
       <KnsSection title="✨ KI-Karten für Schüler" hint="Schüler dürfen über den Schlüssel von Brett & Blatt selbst kleine Übungspakete erzeugen (nur mit Thema, ohne Foto). Thema und Stufe gehen dabei über den Spieleserver an Anthropic. Wirkt nur, wenn Brett & Blatt die Plattform-KI eingerichtet hat.">
-        <KnsChoiceRow
+        {!on && <FeatureOffRow feature="ki-schueler" />}
+        {(on || view.aiPerWeek > 0) && <KnsChoiceRow
           label="Anfragen je Schüler und Woche"
           value={String(view.aiPerWeek)}
           choices={[0, 1, 2, 3].map((n) => ({ value: String(n), label: n === 0 ? 'Aus' : `${n} je Woche` }))}
           onChange={(value) => void apply('configure', { aiPerWeek: Number(value) })}
           mode="dialog"
-        />
+        />}
       </KnsSection>
     );
-  if (view.aiPerWeek <= 0) return null;
+  if (!on || view.aiPerWeek <= 0) return null;
   return (
     <KnsSection title="✨ Karten mit KI erzeugen">
       <KnsLinkRow label="Eigenes Übungspaket erzeugen" hint={`Deine Lehrkraft erlaubt ${view.aiPerWeek} ${view.aiPerWeek === 1 ? 'Anfrage' : 'Anfragen'} je Woche. Gib nur ein Thema ein – keine Namen.`} href={paths.learnHub('erstellen')} />
