@@ -24,7 +24,7 @@ import { GameShots } from './GameShots';
 import { LinkDialog } from './LinkDialog';
 import { loadClasses, openClassRoom } from '../lib/classes';
 import { loadMyClubs, openOrgRoom } from '../lib/orgServer';
-import { createRoom, GAME_SERVER } from '../lib/online';
+import { createRoom, GAME_SERVER, onlineErrorKey } from '../lib/online';
 import { storage } from '../lib/storage';
 import { canHostTournament } from '../lib/useTournamentDraft';
 import { setPendingRoomGame } from '../lib/pendingRoomGame';
@@ -162,8 +162,8 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
       const code = await createRoom({ isPublic });
       setPendingRoomGame(code, info.id);
       navigate(paths.room(code));
-    } catch {
-      setOnlineError(t('online.serverError'));
+    } catch (e) {
+      setOnlineError(t(onlineErrorKey(e)));
     } finally {
       setOnlineBusy(false);
     }
