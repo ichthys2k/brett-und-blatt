@@ -14,7 +14,7 @@ export interface SymbolArt {
 }
 
 export function symbolArt(emoji: string): SymbolArt | undefined {
-  const key = emoji.replace(/️/g, '');
+  const key = emoji.replace(/\uFE0F/g, '');
   const id = (map as Record<string, string>)[key];
   const own = id ? FILES[`./symbole/${id}.webp`] : undefined;
   if (own) return { url: own, portrait: false };

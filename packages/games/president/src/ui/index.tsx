@@ -3,11 +3,18 @@ import { cardRank, isJoker, rankLabel, type CardId, type DeckStyle, type SeatId 
 import { SeatRing, PlayingCard, RoundSummary, type RoundSummaryPlayer, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { cardValue, groupsOf, JOKER_VALUE, placeKind, placeTitle, topPlay, type PlaceKind, type PresidentMove, type PresidentView, type Titles } from '../rules';
 import './styles.css';
+import { badgeImage } from './bilder';
 
 const BADGES: Record<Titles, Record<PlaceKind, string>> = {
   president: { top: '👑', vice: '🎩', middle: '🙂', viceLow: '🧹', low: '🪣' },
   court: { top: '🤴', vice: '🗡️', middle: '🙂', viceLow: '🧺', low: '🪣' },
 };
+
+/** Rang-Abzeichen als gemaltes Bild (#306), sonst das Emoji. */
+function Badge({ emoji }: { emoji: string }) {
+  const src = badgeImage(emoji);
+  return src ? <img className="prs-badge-img" src={src} alt="" draggable={false} /> : <>{emoji}</>;
+}
 
 const COUNT_WORDS = ['', 'Einzelkarte', 'Paar', 'Drilling', 'Vierling'];
 
@@ -78,7 +85,7 @@ function ExchangeStage({
           return (
             <div key={idx} className={`prs-exchange-lane${isCurrent ? ' prs-lane-active' : ''}${s.done ? ' prs-lane-done' : ''}`}>
               <div className="prs-exchange-party prs-party-low">
-                <span className="prs-exchange-badge">{lowTitle?.badge}</span>
+                <span className="prs-exchange-badge">{lowTitle && <Badge emoji={lowTitle.badge} />}</span>
                 <span className="prs-exchange-role">{lowTitle?.title ?? 'Bettler'}</span>
                 <span className="prs-exchange-name">{seatName(names, s.low)}</span>
               </div>
@@ -138,7 +145,7 @@ function ExchangeStage({
               </div>
 
               <div className="prs-exchange-party prs-party-high">
-                <span className="prs-exchange-badge">{highTitle?.badge}</span>
+                <span className="prs-exchange-badge">{highTitle && <Badge emoji={highTitle.badge} />}</span>
                 <span className="prs-exchange-role">{highTitle?.title ?? 'Präsident'}</span>
                 <span className="prs-exchange-name">{seatName(names, s.high)}</span>
               </div>
@@ -225,7 +232,7 @@ export function PresidentBoard({ view, legalMoves, onMove, viewer, seatNames, hi
           return (
             <div key={seat} className={`prs-opp${active ? ' prs-opp-active' : ''}${out ? ' prs-opp-out' : ''}`}>
               <div className="prs-opp-name">
-                {title && <span title={title.title}>{title.badge} </span>}
+                {title && <span title={title.title}><Badge emoji={title.badge} /> </span>}
                 {seatName(seatNames, seat)}
               </div>
               <div className="prs-opp-cards">
@@ -284,7 +291,7 @@ export function PresidentBoard({ view, legalMoves, onMove, viewer, seatNames, hi
           <div className="prs-me-head">
             {myTitle && (
               <span className="prs-me-title">
-                {myTitle.badge} {myTitle.title}
+                <Badge emoji={myTitle.badge} /> {myTitle.title}
               </span>
             )}
             {mySwap && view.phase === 'exchange' && mySwap.low === me && (
@@ -362,7 +369,7 @@ export function PresidentBoard({ view, legalMoves, onMove, viewer, seatNames, hi
                 )}
                 {table.seatChip(seat)}
                 <div className="prs-opp-state">
-                  {title && !out ? `${title.badge} ` : ''}
+                  {title && !out ? <><Badge emoji={title.badge} /> </> : ''}
                   {out ? title?.title : view.phase === 'play' && view.passed[seat] && view.trick.length > 0 ? 'passt' : ' '}
                 </div>
               </>
@@ -391,10 +398,8 @@ export function PresidentBoard({ view, legalMoves, onMove, viewer, seatNames, hi
             const currentScore = view.scores[seat] ?? 0;
             const previousScore = currentScore - roundChange;
             const placeIndex = view.lastRound!.order.indexOf(seat);
-            const badge =
-              placeIndex >= 0
-                ? BADGES[view.options.titles][placeKind(placeIndex, view.counts.length)]
-                : undefined;
+            const badgeEmoji = placeIndex >= 0 ? BADGES[view.options.titles][placeKind(placeIndex, view.counts.length)] : undefined;
+            const badge = badgeEmoji ? <Badge emoji={badgeEmoji} /> : undefined;
             const detail =
               placeIndex >= 0
                 ? placeTitle(placeIndex, view.counts.length, view.options.titles)

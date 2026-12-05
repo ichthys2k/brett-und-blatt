@@ -5,10 +5,10 @@ import type { CardFace, UnoCard, UnoColor } from '../types';
 import { juniorAnimalImage, unoImage } from './bilder';
 
 /** Gemaltes Bild in der Kartenmitte, wahlweise mit Zusatzzeichen darüber (z. B. „2“ auf der Explosion). */
-function Art({ src, mark, round = false }: { src: string; mark?: string; round?: boolean }) {
+function Art({ src, mark }: { src: string; mark?: string }) {
   return (
     <span className="uno-art">
-      <img className={`uno-art-img${round ? ' uno-art-round' : ''}`} src={src} alt="" draggable={false} />
+      <img className="uno-art-img" src={src} alt="" draggable={false} />
       {mark && <span className="uno-art-mark">{mark}</span>}
     </span>
   );
@@ -52,7 +52,7 @@ function formatCardSymbol(face: CardFace, mathExpr: string | null): { center: Re
   }
   if (face.animal) {
     const art = juniorAnimalImage(face.animal);
-    return { center: art ? <Art src={art} round /> : <span className="text-3xl sm:text-4xl">{face.animal}</span>, corner: face.type };
+    return { center: art ? <Art src={art} /> : <span className="text-3xl sm:text-4xl">{face.animal}</span>, corner: face.type };
   }
 
   switch (face.type) {

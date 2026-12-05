@@ -1,0 +1,48 @@
+{
+  "beschreibung": "Poker (#306): Einsätze Chips, Bohnen und Streichhölzer. Lokal erzeugt mit FLUX.2 [klein] 4B (ComfyUI), drei Varianten, Auswahl Cornelius Lipponer.",
+  "stil": "Painterly storybook illustration of a single {motiv}, warm rich colours, bold dark outline, simple chunky shapes and few details, clear silhouette that stays readable at very small size, soft highlights, centred and floating fully inside the image with wide margin around it. Isolated on a completely flat, uniform, saturated chroma-key green background (#00B140), like a green screen.",
+  "ohne": "text, letters, numbers, watermark, border, frame, background scene, people, logos, photo, cast shadow, alcohol, tobacco, drugs",
+  "ziel": "packages/games/poker/src/ui/bilder",
+  "groesse": [
+    96,
+    96
+  ],
+  "freistellen": true,
+  "grund": "gemessen",
+  "saum": "rand",
+  "fuzz": 16,
+  "trimmen": true,
+  "qualitaet": 82,
+  "motive": [
+    {
+      "id": "chips",
+      "roh": "rest/poker-chips",
+      "prompt": "small stack of red, blue and white poker chips",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "bohnen",
+      "roh": "rest/poker-bohnen",
+      "prompt": "small pile of brown beans",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "streichhoelzer",
+      "roh": "rest/poker-streichhoelzer",
+      "prompt": "small bundle of wooden matches with red heads, lying diagonally",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    }
+  ]
+}

@@ -547,3 +547,12 @@
     transform: none;
   }
 }
+
+/* Gemalte Rang-Abzeichen (#306). */
+.prs-badge-img {
+  display: inline-block;
+  width: 1.35em;
+  height: 1.35em;
+  object-fit: contain;
+  vertical-align: -0.3em;
+}
