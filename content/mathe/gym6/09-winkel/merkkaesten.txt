@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym6-09-merkkaesten","name":"Mathe Klasse 6 – Winkel (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1320) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-09:mk-winkel-benennen	Brett & Blatt::Mathe::Winkel	Ein Winkel entsteht aus zwei {{c1::Schenkeln}}, die im {{c2::Scheitel}} beginnen. Man nennt ihn mit einem griechischen Buchstaben wie {{c3::α}} oder mit drei Punkten wie {{c4::∠ASB}}, wobei in der Mitte der Scheitel steht.	Winkel beschreiben und benennen	α = ∠ASB mit dem Scheitel S und den Schenkeln SA und SB			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:mk-winkelarten	Brett & Blatt::Mathe::Winkel	Spitz: kleiner als {{c1::90°}}. Recht: genau {{c2::90°}}. Stumpf: zwischen 90° und {{c3::180°}}. Gestreckt: genau 180°. Überstumpf: zwischen {{c4::180°}} und 360°. Voll: genau 360°.	Winkelarten	35° ist spitz, 90° ist recht, 120° ist stumpf, 250° ist überstumpf			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:mk-geodreieck	Brett & Blatt::Mathe::Winkel	Beim Messen mit dem {{c1::Geodreieck}} liegt der Scheitel auf dem {{c2::Mittelpunkt}} und ein Schenkel auf der {{c3::Nulllinie}}. Lies die Skala ab, die bei der Null beginnt. Schätze vorher: Ist der Winkel spitz, dann ist die kleinere Zahl richtig.	Winkel messen	Der Schenkel zeigt auf 40° und 140°. Der Winkel sieht spitz aus, also misst er 40°.			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:mk-ueberstumpf-rechnen	Brett & Blatt::Mathe::Winkel	Einen überstumpfen Winkel findest du mit {{c1::360°}} minus dem Winkel auf der anderen Seite. Zwei Winkel, die zusammen eine gerade Linie bilden, ergeben {{c2::180°}}. Um einen Punkt herum ergeben alle Winkel {{c3::360°}}.	Ergänzen zu 180° und 360°	Der Winkel misst 50°. Der überstumpfe Winkel dazu misst 360° − 50° = 310°.			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:mk-kreisdiagramm	Brett & Blatt::Mathe::Winkel	Im Kreisdiagramm gehört zum ganzen Kreis der Winkel {{c1::360°}}. Den Mittelpunktswinkel eines Ausschnitts berechnest du mit {{c2::Anteil mal 360°}}.	Kreisdiagramm und Mittelpunktswinkel	15 von 60 Stimmen: Anteil 1/4, Winkel 1/4 · 360° = 90°. 25 % entsprechen also 90°, nicht 25°.			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:mk-dreiecksarten	Brett & Blatt::Mathe::Winkel	Nach den Winkeln heißt ein Dreieck {{c1::spitzwinklig}} (nur spitze Winkel), {{c2::rechtwinklig}} (ein rechter Winkel) oder {{c3::stumpfwinklig}} (ein stumpfer Winkel). Nach den Seiten heißt es gleichschenklig bei zwei und gleichseitig bei drei gleich langen Seiten.	Dreiecke einteilen	Winkel 100°, 50°, 30°: stumpfwinkliges Dreieck			fach::mathe klasse::6 niveau::e

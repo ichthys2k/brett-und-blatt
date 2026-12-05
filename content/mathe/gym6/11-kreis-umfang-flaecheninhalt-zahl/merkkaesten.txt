@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym6-11-merkkaesten","name":"Mathe Klasse 6 – Kreis: Umfang, Flächeninhalt und die Zahl π (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1322) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-11:mk-pi	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Teilst du bei jedem Kreis den {{c1::Umfang}} durch den {{c2::Durchmesser}}, kommt dieselbe Zahl heraus: die Kreiszahl π ≈ {{c3::3,14}}.	Die Kreiszahl π	Dose: u = 31,4 cm, d = 10 cm → 31,4 : 10 = 3,14			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:mk-umfang	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Der Umfang eines Kreises ist u = {{c1::π · d}}. Mit dem Radius gilt u = {{c2::2 · π · r}}.	Umfang des Kreises	d = 10 cm: u = 3,14 · 10 = 31,4 cm			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:mk-flaeche	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Die Fläche eines Kreises ist A = {{c1::π · r · r}} = π · r². Dabei bedeutet r² nicht {{c2::2 · r}}, sondern r mal r.	Flächeninhalt des Kreises	r = 5 cm: A = 3,14 · 5 · 5 = 78,5 cm²			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:mk-herleitung	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Zerlegst du einen Kreis in viele schmale {{c1::Kreisausschnitte}} und legst sie abwechselnd nebeneinander, entsteht fast ein {{c2::Parallelogramm}}. Seine Grundseite ist der halbe Umfang π · r, seine Höhe ist der {{c3::Radius}}.	Warum A = π · r² gilt	Fläche des Parallelogramms: π · r · r			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:mk-halbkreis	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Beim Halbkreis ist die Fläche {{c1::die Hälfte}} der Kreisfläche. Sein Rand besteht aus dem halben Kreisumfang und dem {{c2::Durchmesser}}.	Halbkreis	d = 10 cm: A = 39,25 cm²; Rand = 15,7 + 10 = 25,7 cm			fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-11:mk-kreisring	Brett & Blatt::Mathe::Kreis: Umfang, Flächeninhalt und die Zahl π	Die Fläche eines Kreisrings ist A = π · {{c1::R²}} − π · {{c2::r²}}. Du rechnest erst beide Kreise und ziehst dann ab; π · (R − r)² ist falsch.	Kreisring	R = 5 cm, r = 3 cm: 3,14 · 25 − 3,14 · 9 = 50,24 cm²			fach::mathe klasse::6 niveau::e

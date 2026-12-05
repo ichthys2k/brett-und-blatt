@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"gym6-10-schaetzen","name":"Mathe Klasse 6 – Flächeninhalt von Parallelogramm, Dreieck und Trapez (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1321) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-10:s-giebel	Brett & Blatt::Mathe::Flächeninhalt von Parallelogramm, Dreieck und Trapez	Die Giebelwand eines Hauses ist ein Dreieck: unten 8 m breit, in der Mitte 5 m hoch. Wie groß ist die Fläche in m²?	20	m²	5	60	½ · 8 · 5 = 20 m².		fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-10:s-segel	Brett & Blatt::Mathe::Flächeninhalt von Parallelogramm, Dreieck und Trapez	Ein dreieckiges Segel ist am Mast 6 m hoch und unten 3,5 m breit. Wie groß ist es etwa in m²?	10,5	m²	3	30	Mast als Höhe, Unterkante als Grundseite: ½ · 3,5 · 6 = 10,5 m².		fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-10:s-dachflaeche	Brett & Blatt::Mathe::Flächeninhalt von Parallelogramm, Dreieck und Trapez	Eine Dachfläche hat die Form eines Trapezes: unten 12 m, oben 8 m, dazwischen 5 m Höhe. Wie groß ist sie in m²?	50	m²	20	120	½ · (12 + 8) · 5 = 50 m².		fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-10:s-beet	Brett & Blatt::Mathe::Flächeninhalt von Parallelogramm, Dreieck und Trapez	Ein Blumenbeet ist ein Parallelogramm mit der Grundseite 4,5 m und der Höhe 2 m. Wie groß ist es in m²?	9	m²	3	25	4,5 · 2 = 9 m². Die schräge Seite ist dafür egal.		fach::mathe klasse::6 niveau::e

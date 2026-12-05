@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym6-09-paare","name":"Mathe Klasse 6 – Winkel (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1320) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-09:p-spitz	Brett & Blatt::Mathe::Winkel	spitzer Winkel	kleiner als 90°	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:p-recht	Brett & Blatt::Mathe::Winkel	rechter Winkel	genau 90°	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:p-stumpf	Brett & Blatt::Mathe::Winkel	stumpfer Winkel	zwischen 90° und 180°	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:p-gestreckt	Brett & Blatt::Mathe::Winkel	gestreckter Winkel	genau 180°	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:p-ueberstumpf	Brett & Blatt::Mathe::Winkel	überstumpfer Winkel	zwischen 180° und 360°	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:p-voll	Brett & Blatt::Mathe::Winkel	Vollwinkel	genau 360°	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:p-kreis-25	Brett & Blatt::Mathe::Winkel	20 % im Kreisdiagramm	72°	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:p-kreis-50	Brett & Blatt::Mathe::Winkel	75 % im Kreisdiagramm	270°	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:p-kreis-10	Brett & Blatt::Mathe::Winkel	10 % im Kreisdiagramm	36°	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:p-kreis-eintel	Brett & Blatt::Mathe::Winkel	\(\frac{1}{8}\) des Kreises	45°	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:p-uhr-vier	Brett & Blatt::Mathe::Winkel	Winkel zwischen den Zeigern um 4 Uhr	120°	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:p-uhr-viertel	Brett & Blatt::Mathe::Winkel	Minutenzeiger: 10 Minuten	60°	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:p-ueber-50	Brett & Blatt::Mathe::Winkel	überstumpfer Winkel zu 50°	310°	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-09:p-neben-70	Brett & Blatt::Mathe::Winkel	Ergänzung von 70° zum gestreckten Winkel	110°	fach::mathe klasse::6 niveau::e

@@ -6,7 +6,7 @@
 #guid column:1
 #deck column:2
 #tags column:5
-#bub paket:{"id":"gym6-07-paare","name":"Mathe Klasse 6 – Dezimalzahlen multiplizieren und dividieren (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1318) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+#bub paket:{"id":"gym6-07-paare","name":"Mathe Klasse 6 – Dezimalzahlen multiplizieren und dividieren (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt, von Claude ergänzt (5.12.2026, #1318) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
 bub:mathe:gym6-07:p-mal-tausend	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	3,7 · 1000	3700	fach::mathe klasse::6 niveau::e
 bub:mathe:gym6-07:p-durch-hundert	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	45,2 : 100	0,452	fach::mathe klasse::6 niveau::e
 bub:mathe:gym6-07:p-zehn-tel-quadrat	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	0,1 · 0,1	0,01	fach::mathe klasse::6 niveau::e
@@ -19,3 +19,12 @@ bub:mathe:gym6-07:p-durch-tausend	Brett & Blatt::Mathe::Dezimalzahlen multiplizi
 bub:mathe:gym6-07:p-negativ-mal	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	(−0,5) · 0,6	−0,3	fach::mathe klasse::6 niveau::e
 bub:mathe:gym6-07:p-negativ-durch	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	(−2,4) : (−0,8)	3	fach::mathe klasse::6 niveau::e
 bub:mathe:gym6-07:p-periodisch	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	2 : 0,3	\(6{,}\overline{6}\)	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:p-drei-mal-zwei	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	0,3 · 0,2	0,06	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:p-komma-bestimmen	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	2,45 · 1,6	3,92	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:p-quadrat-sechs	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	0,6 · 0,6	0,36	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:p-durch-vierzehntel	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	12 : 0,4	30	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:p-durch-sieben-zehntel	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	6,3 : 0,7	9	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:p-fuenf-hundertstel-quadrat	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	0,05 · 0,05	0,0025	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:p-acht-mal-drei	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	0,8 · 0,3	0,24	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:p-mal-hundert	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	1,25 · 100	125	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-07:p-durch-sechs-hundertstel	Brett & Blatt::Mathe::Dezimalzahlen multiplizieren und dividieren	36 : 0,06	600	fach::mathe klasse::6 niveau::e

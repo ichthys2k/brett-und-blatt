@@ -1,0 +1,27 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym6-13-paare","name":"Mathe Klasse 6 – Prozente, relative Häufigkeiten und Diagramme (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1324) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym6-13:p-halb	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	\(\frac{1}{2}\)	50 %	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:p-viertel	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	\(\frac{1}{4}\)	25 %	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:p-dreiviertel	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	\(\frac{3}{4}\)	75 %	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:p-fuenftel	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	\(\frac{1}{5}\)	20 %	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:p-zehntel3	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	\(\frac{3}{10}\)	30 %	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:p-achtel	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	\(\frac{1}{8}\)	12,5 %	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:p-zweifuenftel	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	\(\frac{2}{5}\)	40 %	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:p-dez-007	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	0,07	7 %	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:p-dez-035	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	0,35	35 %	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:p-18-von-20	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	18 von 20	90 %	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:p-9-von-25	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	9 von 25	36 %	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:p-12-von-40	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	26 von 40	65 %	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:p-7-von-25	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	7 von 25	28 %	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:p-w90	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	54° im Kreisdiagramm	15 %	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:p-w180	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	162° im Kreisdiagramm	45 %	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:p-w36	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	36° im Kreisdiagramm	10 %	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:p-w72	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	288° im Kreisdiagramm	80 %	fach::mathe klasse::6 niveau::e
+bub:mathe:gym6-13:p-rel-016	Brett & Blatt::Mathe::Prozente, relative Häufigkeiten und Diagramme	relative Häufigkeit 0,16	16 %	fach::mathe klasse::6 niveau::e
