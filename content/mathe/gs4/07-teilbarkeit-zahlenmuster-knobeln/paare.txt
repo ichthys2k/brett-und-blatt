@@ -6,7 +6,7 @@
 #guid column:1
 #deck column:2
 #tags column:5
-#bub paket:{"id":"gs4-07-paare","name":"Mathe Klasse 4 – Teilbarkeit, Zahlenmuster, Knobeln (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (4.12.2026, #1251) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+#bub paket:{"id":"gs4-07-paare","name":"Mathe Klasse 4 – Teilbarkeit, Zahlenmuster, Knobeln (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini begonnen (4.12.2026, #1251), von Claude ergänzt und korrigiert (5.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
 bub:mathe:gs4-07:p-teilbar-2	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Teilbar durch 2	Endziffer 0, 2, 4, 6 oder 8	fach::mathe klasse::4
 bub:mathe:gs4-07:p-teilbar-5	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Teilbar durch 5	Endziffer 0 oder 5	fach::mathe klasse::4
 bub:mathe:gs4-07:p-teilbar-10	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Teilbar durch 10	Endziffer 0	fach::mathe klasse::4
@@ -19,3 +19,9 @@ bub:mathe:gs4-07:p-quadrat-12	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, K
 bub:mathe:gs4-07:p-teiler-12	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Alle Teiler von 12	1, 2, 3, 4, 6, 12	fach::mathe klasse::4
 bub:mathe:gs4-07:p-gauss-10	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	1 + 2 + … + 10	55	fach::mathe klasse::4
 bub:mathe:gs4-07:p-folge-verdoppeln	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	1, 2, 4, 8, 16, …	32	fach::mathe klasse::4
+bub:mathe:gs4-07:p-gauss-100	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	1 + 2 + … + 100	5 050	fach::mathe klasse::4
+bub:mathe:gs4-07:p-teiler-20	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Alle Teiler von 20	1, 2, 4, 5, 10, 20	fach::mathe klasse::4
+bub:mathe:gs4-07:p-vielfache-6	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Die ersten fünf Vielfachen von 6	6, 12, 18, 24, 30	fach::mathe klasse::4
+bub:mathe:gs4-07:p-quadrat-9	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	9 · 9	81	fach::mathe klasse::4
+bub:mathe:gs4-07:p-folge-quadrat	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	1, 4, 9, 16, 25, …	36	fach::mathe klasse::4
+bub:mathe:gs4-07:p-teilbar-5-endziffer	Brett & Blatt::Mathe::Teilbarkeit, Zahlenmuster, Knobeln	Endziffer 5 bedeutet: teilbar durch …	5, aber nicht durch 2 oder 10	fach::mathe klasse::4

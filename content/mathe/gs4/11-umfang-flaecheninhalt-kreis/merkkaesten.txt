@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs4-11-merkkaesten","name":"Mathe Klasse 4 – Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1255) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-11:mk-umfang	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Der {{c1::Umfang}} einer Figur ist die Länge ihres {{c2::Randes}}. Bei einem Rechteck addierst du {{c3::alle vier Seiten}}: zweimal die Länge und zweimal die Breite.	Der Umfang	Rechteck 7 cm lang, 3 cm breit: 7 + 3 + 7 + 3 = 20 cm	"<img src=""figur-rechteck-7-3.svg"">"		fach::mathe klasse::4
+bub:mathe:gs4-11:mk-flaeche	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Der {{c1::Flächeninhalt}} sagt, wie viele {{c2::Einheitsquadrate}} in eine Figur passen, zum Beispiel Kästchen. Bei einem Rechteck rechnest du {{c3::Länge mal Breite}}.	Der Flächeninhalt	Rechteck 7 cm lang, 3 cm breit: 7 · 3 = 21 Quadrate mit 1 cm Seitenlänge	"<img src=""figur-rechteck-7-3.svg"">"		fach::mathe klasse::4
+bub:mathe:gs4-11:mk-kreis	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Beim Kreis haben alle Punkte auf dem Rand den gleichen Abstand zum {{c1::Mittelpunkt}}. Dieser Abstand heißt {{c2::Radius}}. Der {{c3::Durchmesser}} geht durch den Mittelpunkt von Rand zu Rand und ist doppelt so lang wie der Radius.	Der Kreis	Radius 4 cm → Durchmesser 8 cm; mit dem Zirkel stichst du im Mittelpunkt ein	"<img src=""figur-kreis-4.svg"">"		fach::mathe klasse::4
+bub:mathe:gs4-11:mk-vergroessern	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Beim {{c1::Vergrößern}} im Maßstab 2 : 1 wird jede Seite {{c2::doppelt}} so lang. Der Umfang wird dabei {{c3::doppelt}} so groß, der Flächeninhalt aber {{c4::viermal}} so groß.	Vergrößern und Verkleinern	Rechteck 3 mal 2 → 6 mal 4: Umfang 10 → 20, Fläche 6 → 24	"<img src=""figur-rechteck-6-4.svg"">"		fach::mathe klasse::4
+bub:mathe:gs4-11:mk-zerlegen	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Eine Fläche, die kein Rechteck ist, {{c1::zerlegst}} du in Rechtecke. Dann rechnest du jede Teilfläche aus und {{c2::addierst}} die Ergebnisse. Fehlt ein Stück, ziehst du es {{c3::ab}}.	Flächen zerlegen	L-Form aus 4 · 3 und 2 · 2 Kästchen: 12 + 4 = 16 Kästchen			fach::mathe klasse::4
+bub:mathe:gs4-11:mk-verwechseln	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Umfang und Flächeninhalt sind verschieden: Der Umfang ist eine {{c1::Länge}} (Rand), der Flächeninhalt zählt {{c2::Quadrate}}. Zwei Rechtecke mit gleichem Umfang können {{c3::verschieden große}} Flächen haben.	Umfang oder Fläche?	Umfang 16 cm: 4 mal 4 hat 16 Quadrate, 6 mal 2 hat nur 12			fach::mathe klasse::4

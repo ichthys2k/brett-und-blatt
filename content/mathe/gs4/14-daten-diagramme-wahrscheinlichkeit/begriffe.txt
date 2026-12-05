@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs4-14-begriffe","name":"Mathe Klasse 4 – Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1258) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-14:b-tabelle	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	Tabelle	Ordnung von Daten in Feldern, die in Zeilen und Spalten stehen.	Zeile<br>Spalte<br>Daten<br>Felder	zum Beispiel ein Stundenplan			fach::mathe klasse::4
+bub:mathe:gs4-14:b-zeile	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	Zeile	Waagerechte Reihe von Feldern in einer Tabelle.	Tabelle<br>waagerecht<br>Reihe<br>Spalte	von links nach rechts gelesen			fach::mathe klasse::4
+bub:mathe:gs4-14:b-spalte	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	Spalte	Senkrechte Reihe von Feldern in einer Tabelle.	Tabelle<br>senkrecht<br>Reihe<br>Zeile	von oben nach unten gelesen			fach::mathe klasse::4
+bub:mathe:gs4-14:b-saeulendiagramm	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	Säulendiagramm	Zeichnung, in der senkrechte Säulen Zahlen zeigen: je höher, desto größer der Wert.	Säule<br>Skala<br>hoch<br>Daten	liegende Säulen heißen Balken			fach::mathe klasse::4
+bub:mathe:gs4-14:b-skala	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	Skala	Die Zahlen an der Achse eines Diagramms, an denen man die Werte abliest.	Diagramm<br>Achse<br>Zahlen<br>Kästchen	ein Kästchen kann für 5 stehen			fach::mathe klasse::4
+bub:mathe:gs4-14:b-befragung	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	Befragung	Viele Personen werden dasselbe gefragt, um Daten zu sammeln.	fragen<br>Antworten<br>Daten<br>Umfrage	zum Beispiel Lieblingsessen der Klasse		Umfrage	fach::mathe klasse::4
+bub:mathe:gs4-14:b-strichliste	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	Strichliste	Liste, in der man jede Antwort mit einem Strich zählt; fünf Striche werden gebündelt.	Striche<br>zählen<br>Fünfer<br>Querstrich	vier Striche und ein Querstrich			fach::mathe klasse::4
+bub:mathe:gs4-14:b-zufall	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	Zufallsexperiment	Versuch, bei dem man vorher nicht weiß, was herauskommt, zum Beispiel Würfeln.	Zufall<br>Würfel<br>Ergebnis<br>Versuch	man kann es oft wiederholen			fach::mathe klasse::4
+bub:mathe:gs4-14:b-sicher	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	sicher	Ein Ereignis, das immer eintritt.	immer<br>Zufall<br>Ereignis<br>unmöglich	Aus einem Beutel mit nur roten Kugeln ziehst du sicher Rot			fach::mathe klasse::4
+bub:mathe:gs4-14:b-moeglich	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	möglich	Ein Ereignis, das eintreten kann, aber nicht eintreten muss.	vielleicht<br>Ereignis<br>Zufall<br>sicher	Beim Münzwurf ist Kopf möglich			fach::mathe klasse::4
+bub:mathe:gs4-14:b-unmoeglich	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	unmöglich	Ein Ereignis, das nie eintritt.	nie<br>Ereignis<br>Zufall<br>möglich	Mit einem normalen Würfel eine 7 zu würfeln			fach::mathe klasse::4
+bub:mathe:gs4-14:b-kombination	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	Kombination	Eine Auswahl, bei der man aus verschiedenen Gruppen je ein Teil nimmt.	Auswahl<br>Möglichkeit<br>Outfit<br>mischen	Hose und Shirt ergeben ein Outfit		Möglichkeit	fach::mathe klasse::4

@@ -1,0 +1,20 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs4-08-begriffe","name":"Mathe Klasse 4 – Größen umwandeln, Kommaschreibweise, Brüche bei Größen (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1252) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-08:b-kilometer	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Kilometer	Eine Längeneinheit für weite Strecken. 1000 Meter sind ein Kilometer.	Meter<br>Länge<br>1000<br>km	1 km sind etwa 15 Minuten zu Fuß		km	fach::mathe klasse::4
+bub:mathe:gs4-08:b-millimeter	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Millimeter	Eine sehr kleine Längeneinheit. 10 Millimeter sind 1 Zentimeter.	Zentimeter<br>Länge<br>klein<br>mm	so dick wie eine Münze		mm	fach::mathe klasse::4
+bub:mathe:gs4-08:b-tonne	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Tonne	Eine Gewichtseinheit für sehr schwere Dinge. Sie hat 1000 Kilogramm.	Kilogramm<br>schwer<br>1000<br>Gewicht	ein Kleinwagen wiegt etwa 1 t		t	fach::mathe klasse::4
+bub:mathe:gs4-08:b-kilogramm	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Kilogramm	Eine Gewichtseinheit. Sie hat 1000 Gramm.	Gramm<br>Gewicht<br>1000<br>kg	eine Packung Mehl		kg	fach::mathe klasse::4
+bub:mathe:gs4-08:b-gramm	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Gramm	Eine kleine Gewichtseinheit. 1000 davon sind ein Kilogramm.	Kilogramm<br>Gewicht<br>leicht<br>g	ein Stück Butter hat 250 g		g	fach::mathe klasse::4
+bub:mathe:gs4-08:b-liter	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Liter	Eine Einheit für Rauminhalte, zum Beispiel bei Getränken. Sie hat 1000 Milliliter.	Milliliter<br>Inhalt<br>Flasche<br>l	eine Mehrwegflasche fasst oft 1 l		l	fach::mathe klasse::4
+bub:mathe:gs4-08:b-milliliter	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Milliliter	Eine kleine Einheit für Rauminhalte. 1000 davon sind ein Liter.	Liter<br>Inhalt<br>klein<br>ml	ein Teelöffel hat etwa 5 ml		ml	fach::mathe klasse::4
+bub:mathe:gs4-08:b-kommaschreibweise	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Kommaschreibweise	Eine Größe wird mit einem Komma in nur einer Einheit geschrieben.	Komma<br>Einheit<br>Zahl<br>Stellen	2,350 kg statt 2 kg 350 g		Dezimalschreibweise	fach::mathe klasse::4
+bub:mathe:gs4-08:b-bruchteil	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Bruchteil	Ein Teil von einer Einheit, zum Beispiel die Hälfte oder ein Viertel.	Bruch<br>Teil<br>halb<br>Viertel	3/4 km sind 750 m			fach::mathe klasse::4
+bub:mathe:gs4-08:b-zentner	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Zentner	Ein altes Gewichtsmaß. In Deutschland sind es 50 Kilogramm.	alt<br>Kilogramm<br>Gewicht<br>50	früher bei Kartoffeln und Kohle			fach::mathe klasse::4
+bub:mathe:gs4-08:b-elle	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Elle	Ein altes Längenmaß, ungefähr so lang wie ein Unterarm.	alt<br>Länge<br>Arm<br>Stoff	früher beim Stoffverkauf			fach::mathe klasse::4

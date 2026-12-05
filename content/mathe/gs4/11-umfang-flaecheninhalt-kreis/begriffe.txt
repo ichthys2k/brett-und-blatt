@@ -1,0 +1,20 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs4-11-begriffe","name":"Mathe Klasse 4 – Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1255) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-11:b-umfang	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Umfang	Die Länge des Randes einer Figur, einmal ganz herum.	Rand<br>Seiten<br>herum<br>Länge	beim Rechteck zweimal Länge plus zweimal Breite	"<img src=""figur-rechteck-7-3.svg"">"		fach::mathe klasse::4
+bub:mathe:gs4-11:b-flaecheninhalt	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Flächeninhalt	Die Größe einer Fläche. Du zählst, wie viele Einheitsquadrate hineinpassen.	Quadrate<br>Kästchen<br>Fläche<br>Größe	beim Rechteck Länge mal Breite	"<img src=""figur-rechteck-7-3.svg"">"	Fläche	fach::mathe klasse::4
+bub:mathe:gs4-11:b-kreis	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Kreis	Eine runde Figur, bei der alle Punkte auf dem Rand gleich weit vom Mittelpunkt entfernt sind.	rund<br>Mittelpunkt<br>Rand<br>Zirkel	eine Münze von oben	"<img src=""figur-kreis-4.svg"">"		fach::mathe klasse::4
+bub:mathe:gs4-11:b-mittelpunkt	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Mittelpunkt	Der Punkt in der Mitte eines Kreises. Von ihm ist jeder Randpunkt gleich weit entfernt.	Kreis<br>Mitte<br>Punkt<br>Rand	hier sticht der Zirkel ein			fach::mathe klasse::4
+bub:mathe:gs4-11:b-radius	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Radius	Die Strecke vom Mittelpunkt bis zum Rand des Kreises.	Kreis<br>Mittelpunkt<br>Rand<br>halb	halb so lang wie der Durchmesser	"<img src=""figur-kreis-4.svg"">"		fach::mathe klasse::4
+bub:mathe:gs4-11:b-durchmesser	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Durchmesser	Eine Strecke von Rand zu Rand, die durch den Mittelpunkt geht.	Kreis<br>Radius<br>Mittelpunkt<br>doppelt	doppelt so lang wie der Radius	"<img src=""figur-kreis-4-1.svg"">"		fach::mathe klasse::4
+bub:mathe:gs4-11:b-zirkel	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Zirkel	Ein Werkzeug zum Zeichnen von Kreisen. Eine Spitze steht im Mittelpunkt, die Mine zeichnet den Rand.	Kreis<br>Spitze<br>Mine<br>zeichnen	der Abstand der Schenkel ist der Radius			fach::mathe klasse::4
+bub:mathe:gs4-11:b-vergroessern	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	vergrößern	Eine Figur so zeichnen, dass jede Seite länger wird, aber die Form gleich bleibt.	größer<br>Seite<br>Maßstab<br>doppelt	Maßstab 2 : 1 heißt: doppelt so lang			fach::mathe klasse::4
+bub:mathe:gs4-11:b-verkleinern	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	verkleinern	Eine Figur so zeichnen, dass jede Seite kürzer wird, aber die Form gleich bleibt.	kleiner<br>Seite<br>Maßstab<br>halb	jede Seite nur halb so lang			fach::mathe klasse::4
+bub:mathe:gs4-11:b-rechteck	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Rechteck	Eine Figur mit vier Ecken und vier rechten Winkeln. Gegenüberliegende Seiten sind gleich lang.	Ecke<br>Seite<br>Winkel<br>Quadrat	Umfang und Fläche rechnest du mit Länge und Breite	"<img src=""figur-rechteck-6-4.svg"">"		fach::mathe klasse::4
+bub:mathe:gs4-11:b-quadrat	Brett & Blatt::Mathe::Umfang und Flächeninhalt, Kreis, Vergrößern und Verkleinern	Quadrat	Ein Rechteck, bei dem alle vier Seiten gleich lang sind.	Rechteck<br>Seite<br>vier<br>gleich	ein Kästchen im Heft	"<img src=""figur-rechteck-5-5.svg"">"		fach::mathe klasse::4

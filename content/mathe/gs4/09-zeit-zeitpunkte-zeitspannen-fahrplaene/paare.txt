@@ -1,0 +1,27 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs4-09-paare","name":"Mathe Klasse 4 – Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1253) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-09:p-1	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	1 Tag	24 Stunden	fach::mathe klasse::4
+bub:mathe:gs4-09:p-2	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	1 Stunde	60 Minuten	fach::mathe klasse::4
+bub:mathe:gs4-09:p-3	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	1 Minute	60 Sekunden	fach::mathe klasse::4
+bub:mathe:gs4-09:p-4	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Sekunden in 1 Stunde	3600 Sekunden	fach::mathe klasse::4
+bub:mathe:gs4-09:p-5	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	1 Woche	7 Tage	fach::mathe klasse::4
+bub:mathe:gs4-09:p-6	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	1 Jahr	12 Monate	fach::mathe klasse::4
+bub:mathe:gs4-09:p-7	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Schaltjahr	366 Tage	fach::mathe klasse::4
+bub:mathe:gs4-09:p-8	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Februar im Schaltjahr	29 Tage	fach::mathe klasse::4
+bub:mathe:gs4-09:p-9	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	1 Jahrhundert	100 Jahre	fach::mathe klasse::4
+bub:mathe:gs4-09:p-10	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	1,5 h	1 h 30 min	fach::mathe klasse::4
+bub:mathe:gs4-09:p-11	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	2,5 h	150 min	fach::mathe klasse::4
+bub:mathe:gs4-09:p-12	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	3 h 20 min	200 min	fach::mathe klasse::4
+bub:mathe:gs4-09:p-13	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	2 Tage	48 Stunden	fach::mathe klasse::4
+bub:mathe:gs4-09:p-14	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	4 Wochen	28 Tage	fach::mathe klasse::4
+bub:mathe:gs4-09:p-15	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	90 s	1 min 30 s	fach::mathe klasse::4
+bub:mathe:gs4-09:p-16	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Ein Zeitpunkt	9:45 Uhr	fach::mathe klasse::4
+bub:mathe:gs4-09:p-17	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Eine Zeitspanne	35 Minuten	fach::mathe klasse::4
+bub:mathe:gs4-09:p-18	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Das Jahr 1850	19. Jahrhundert	fach::mathe klasse::4

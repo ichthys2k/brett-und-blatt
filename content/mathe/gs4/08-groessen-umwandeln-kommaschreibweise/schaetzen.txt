@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"gs4-08-schaetzen","name":"Mathe Klasse 4 – Größen umwandeln, Kommaschreibweise, Brüche bei Größen (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1252) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-08:s-butter	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Wie schwer ist eine Packung Butter?	250	g	50	1000	Eine Butterpackung wiegt 250 g.		fach::mathe klasse::4
+bub:mathe:gs4-08:s-tasse	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Wie viele Milliliter passen in eine normale Tasse?	250	ml	50	1000	In eine Tasse passen etwa 200 bis 250 ml.		fach::mathe klasse::4
+bub:mathe:gs4-08:s-auto	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Wie schwer ist ein Kleinwagen?	1000	kg	200	5000	Ein Kleinwagen wiegt ungefähr 1 t, also 1000 kg.		fach::mathe klasse::4
+bub:mathe:gs4-08:s-fussweg	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Wie viele Kilometer geht man zu Fuß in einer Stunde?	5	km	1	20	Zu Fuß schafft man etwa 4 bis 5 km in einer Stunde.		fach::mathe klasse::4
+bub:mathe:gs4-08:s-badewanne	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Wie viele Liter Wasser passen in eine volle Badewanne?	150	l	30	600	In eine Badewanne passen etwa 150 l.		fach::mathe klasse::4
+bub:mathe:gs4-08:s-apfel	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Wie schwer ist ein mittelgroßer Apfel?	150	g	20	800	Ein Apfel wiegt etwa 150 g.		fach::mathe klasse::4

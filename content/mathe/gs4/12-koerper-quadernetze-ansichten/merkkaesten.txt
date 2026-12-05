@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs4-12-merkkaesten","name":"Mathe Klasse 4 – Körper, Quadernetze, Ansichten, Rauminhalt (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1256) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-12:mk-quader	Brett & Blatt::Mathe::Körper, Quadernetze, Ansichten, Rauminhalt	Ein Quader hat {{c1::6}} Flächen, {{c2::12}} Kanten und {{c3::8}} Ecken. Flächen, die sich gegenüberliegen, sind {{c4::gleich groß}}.	Der Quader	Schuhkarton: Deckel und Boden sind gleich groß, die zwei langen Seiten auch, die zwei kurzen auch.	"<img src=""figur-quader-4-3-2.svg"">"		fach::mathe klasse::4
+bub:mathe:gs4-12:mk-netz	Brett & Blatt::Mathe::Körper, Quadernetze, Ansichten, Rauminhalt	Ein {{c1::Netz}} entsteht, wenn man einen Körper an den Kanten aufschneidet und flach hinlegt. Ein Quadernetz hat {{c2::sechs Rechtecke}}, je zwei davon sind {{c3::gleich groß}}.	Das Quadernetz	Netz eines Quaders mit 4, 3 und 2: zwei Rechtecke 4 × 3, zwei Rechtecke 4 × 2, zwei Rechtecke 3 × 2.	"<img src=""figur-quadernetz-4-3-2.svg"">"		fach::mathe klasse::4
+bub:mathe:gs4-12:mk-rauminhalt	Brett & Blatt::Mathe::Körper, Quadernetze, Ansichten, Rauminhalt	Den Rauminhalt eines Quaders bestimmst du mit {{c1::Einheitswürfeln}}. Du zählst die Würfel einer {{c2::Schicht}} und rechnest mal die Anzahl der {{c3::Schichten}}.	Rauminhalt mit Würfeln	4 Reihen mit je 3 Würfeln sind 12 Würfel in einer Schicht. Bei 2 Schichten sind es 12 · 2 = 24 Würfel.	"<img src=""figur-quader-4-3-2.svg"">"		fach::mathe klasse::4
+bub:mathe:gs4-12:mk-ansichten	Brett & Blatt::Mathe::Körper, Quadernetze, Ansichten, Rauminhalt	Ein Würfelgebäude kannst du von {{c1::vorn}}, von der {{c2::Seite}} und von {{c3::oben}} betrachten. Im {{c4::Bauplan}} steht in jedem Feld, wie viele Würfel dort übereinander stehen.	Ansichten und Bauplan	Von oben siehst du nur, welche Felder bebaut sind. Von vorn und von der Seite siehst du auch, wie hoch die Türme sind.	"<img src=""figur-bauplan-3-2-1-3-1-2-1.svg"">"		fach::mathe klasse::4
+bub:mathe:gs4-12:mk-kippen	Brett & Blatt::Mathe::Körper, Quadernetze, Ansichten, Rauminhalt	Kippst du einen Quader nach vorn, bleibt die {{c1::Kante}} liegen, über die er kippt. {{c2::Höhe}} und {{c3::Tiefe}} tauschen die Plätze.	Quader kippen	Ein Quader ist 6 hoch, 3 tief und 2 breit. Du kippst ihn nach vorn: Danach ist er 3 hoch und 6 tief.			fach::mathe klasse::4
+bub:mathe:gs4-12:mk-koerper	Brett & Blatt::Mathe::Körper, Quadernetze, Ansichten, Rauminhalt	Eine {{c1::Kugel}} hat keine Ecke und keine Kante. Ein {{c2::Zylinder}} hat zwei gleich große Kreise als Boden und Deckel. Eine {{c3::Pyramide}} hat eine Spitze, auf der die Seitenflächen zusammenlaufen.	Körper in der Umwelt	Fußball: Kugel. Konservendose: Zylinder. Pyramide in Ägypten: Pyramide mit viereckigem Boden.			fach::mathe klasse::4

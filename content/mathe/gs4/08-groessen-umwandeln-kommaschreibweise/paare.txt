@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs4-08-paare","name":"Mathe Klasse 4 – Größen umwandeln, Kommaschreibweise, Brüche bei Größen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1252) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-08:p-2-5-kg	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	2,5 kg	2500 g	fach::mathe klasse::4
+bub:mathe:gs4-08:p-1-5-km	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	1,5 km	1500 m	fach::mathe klasse::4
+bub:mathe:gs4-08:p-0-5-l	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	0,5 l	500 ml	fach::mathe klasse::4
+bub:mathe:gs4-08:p-3-4-kg	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	\(\frac{3}{4}\) kg	750 g	fach::mathe klasse::4
+bub:mathe:gs4-08:p-1-05-km	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	1,05 km	1050 m	fach::mathe klasse::4
+bub:mathe:gs4-08:p-2-t	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	2 t	2000 kg	fach::mathe klasse::4
+bub:mathe:gs4-08:p-3-25-l	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	3,25 l	3250 ml	fach::mathe klasse::4
+bub:mathe:gs4-08:p-0-75-kg	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	0,75 km	750 m	fach::mathe klasse::4
+bub:mathe:gs4-08:p-1-4-l	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	\(\frac{1}{4}\) l	250 ml	fach::mathe klasse::4
+bub:mathe:gs4-08:p-1-5-t	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	1,5 t	1500 kg	fach::mathe klasse::4
+bub:mathe:gs4-08:p-butter	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Packung Butter	250 g	fach::mathe klasse::4
+bub:mathe:gs4-08:p-auto	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Kleinwagen	etwa 1 t	fach::mathe klasse::4
+bub:mathe:gs4-08:p-flasche	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	große Wasserflasche	1 l	fach::mathe klasse::4
+bub:mathe:gs4-08:p-loeffel	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	Teelöffel Medizin	5 ml	fach::mathe klasse::4
+bub:mathe:gs4-08:p-zentner	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	1 Zentner	50 kg	fach::mathe klasse::4
+bub:mathe:gs4-08:p-fuss	Brett & Blatt::Mathe::Größen umwandeln, Kommaschreibweise, Brüche bei Größen	1 Fuß (altes Maß)	etwa 30 cm	fach::mathe klasse::4

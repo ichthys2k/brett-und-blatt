@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs4-10-paare","name":"Mathe Klasse 4 – Sachrechnen: funktionale und proportionale Zusammenhänge (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1254) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-10:p-einzel-kg	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	3 kg kosten 6 €. Preis für 1 kg	2 €	fach::mathe klasse::4
+bub:mathe:gs4-10:p-einzel-heft	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	4 Hefte kosten 12 €. Preis für 1 Heft	3 €	fach::mathe klasse::4
+bub:mathe:gs4-10:p-plan-3	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Maßstab 1 : 100: 3 cm im Plan	3 m	fach::mathe klasse::4
+bub:mathe:gs4-10:p-plan-7	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Maßstab 1 : 100: 7 cm im Plan	7 m	fach::mathe klasse::4
+bub:mathe:gs4-10:p-plan-5	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	1 cm im Plan = 5 m: 4 cm im Plan	20 m	fach::mathe klasse::4
+bub:mathe:gs4-10:p-plan-10	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	1 cm im Plan = 10 m: 6 cm im Plan	60 m	fach::mathe klasse::4
+bub:mathe:gs4-10:p-zug	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Ein Zug fährt in 2 Stunden 100 km. Weg in 6 Stunden	300 km	fach::mathe klasse::4
+bub:mathe:gs4-10:p-brot	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	2 kg Brot kosten 5 €. Preis für 6 kg	15 €	fach::mathe klasse::4
+bub:mathe:gs4-10:p-ue-49	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Überschlag: 3 Bücher zu je 49 €	etwa 150 €	fach::mathe klasse::4
+bub:mathe:gs4-10:p-ue-198	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Überschlag: 5 Kisten zu je 198 Flaschen	etwa 1 000 Flaschen	fach::mathe klasse::4
+bub:mathe:gs4-10:p-wirk-plan	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Maßstab 1 : 100: 1 m in Wirklichkeit	1 cm im Plan	fach::mathe klasse::4
+bub:mathe:gs4-10:p-hefte-4	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	10 Hefte kosten 30 €. Preis für 4 Hefte	12 €	fach::mathe klasse::4
+bub:mathe:gs4-10:p-stifte	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	8 Stifte kosten 4 €. Preis für 12 Stifte	6 €	fach::mathe klasse::4

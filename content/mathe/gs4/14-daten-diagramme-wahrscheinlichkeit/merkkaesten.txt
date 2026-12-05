@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs4-14-merkkaesten","name":"Mathe Klasse 4 – Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1258) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-14:mk-tabelle	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	Eine Tabelle ordnet Daten in {{c1::Zeilen}} und {{c2::Spalten}}. Eine Zeile läuft waagerecht, eine Spalte senkrecht.	Tabellen lesen	Zeile „Dienstag“, Spalte „Bücher“: dort steht die Zahl für Dienstag			fach::mathe klasse::4
+bub:mathe:gs4-14:mk-skala	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	Bei einem Säulendiagramm schaut man zuerst auf die {{c1::Skala}}. Steht ein Kästchen für 5, dann zählt man die Kästchen und rechnet {{c2::mal 5}}.	Diagramme mit Skala	8 Kästchen mit 5 je Kästchen: 8 · 5 = 40			fach::mathe klasse::4
+bub:mathe:gs4-14:mk-chance	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	Ein Ereignis ist {{c1::sicher}}, wenn es immer eintritt, {{c2::unmöglich}}, wenn es nie eintritt, und {{c3::möglich}}, wenn es eintreten kann, aber nicht muss.	Sicher, möglich, unmöglich	Mit einem Würfel eine 7 würfeln ist unmöglich, eine 6 ist möglich			fach::mathe klasse::4
+bub:mathe:gs4-14:mk-wahrscheinlicher	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	Ein Ergebnis ist {{c1::wahrscheinlicher}}, wenn es unter allen gleich wahrscheinlichen Möglichkeiten einen größeren Teil ausmacht. Vergleiche beim Glücksrad den {{c2::Anteil}} der Felder, nicht nur die Anzahl.	Chancen vergleichen	2 von 4 Feldern rot ist eine bessere Chance als 3 von 8 Feldern rot			fach::mathe klasse::4
+bub:mathe:gs4-14:mk-kombi-mal	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	Wenn du aus zwei Gruppen je eines wählst, {{c1::multiplizierst}} du die Anzahlen. Alle Möglichkeiten zusammen heißen {{c2::Kombinationen}}.	Kombinieren	3 Hosen und 4 Shirts: 3 · 4 = 12 Outfits			fach::mathe klasse::4
+bub:mathe:gs4-14:mk-reihenfolge	Brett & Blatt::Mathe::Daten, Diagramme, Wahrscheinlichkeit und Kombinatorik	Zählt die {{c1::Reihenfolge}} (Siegerpodest mit drei Plätzen), rechnest du n · (n − 1) · (n − 2). Zählt sie nicht (Händeschütteln, immer zwei Kinder), teilst du durch {{c2::2}}: n · (n − 1) : 2.	Mit und ohne Reihenfolge	5 Kinder: 5 · 4 = 20, geteilt durch 2 sind 10 Händedrücke			fach::mathe klasse::4

@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"gs4-09-schaetzen","name":"Mathe Klasse 4 – Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1253) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-09:s-herzschlag	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Wie oft schlägt das Herz eines Kindes in einer Minute in Ruhe ungefähr?	90	Schläge	50	160	In Ruhe schlägt das Herz eines Kindes etwa 80- bis 100-mal pro Minute.		fach::mathe klasse::4
+bub:mathe:gs4-09:s-fussball	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Wie viele Minuten dauert ein Fußballspiel ohne Pause und Nachspielzeit?	90	min	30	200	Zwei Halbzeiten zu je 45 Minuten ergeben 90 Minuten.		fach::mathe klasse::4
+bub:mathe:gs4-09:s-zaehneputzen	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Wie viele Sekunden sollte man sich die Zähne putzen?	120	s	30	400	Zahnärzte empfehlen etwa zwei Minuten, das sind 120 Sekunden.		fach::mathe klasse::4
+bub:mathe:gs4-09:s-schulstunde	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Wie viele Minuten dauert eine Schulstunde meistens?	45	min	15	120	Eine Schulstunde hat in der Regel 45 Minuten.		fach::mathe klasse::4
+bub:mathe:gs4-09:s-schlaf	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Wie viele Stunden schläft ein Kind in der Grundschule ungefähr pro Nacht?	10	h	5	15	Kinder in diesem Alter brauchen etwa 9 bis 11 Stunden Schlaf.		fach::mathe klasse::4
+bub:mathe:gs4-09:s-ice	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Wie viele Stunden fährt ein Fernzug von Stuttgart nach Hamburg ungefähr?	6	h	2	12	Die Fahrt dauert rund sechs Stunden.		fach::mathe klasse::4

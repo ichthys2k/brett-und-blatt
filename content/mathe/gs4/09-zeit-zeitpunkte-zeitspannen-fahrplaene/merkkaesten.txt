@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gs4-09-merkkaesten","name":"Mathe Klasse 4 – Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1253) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-09:mk-zeiteinheiten	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Ein Tag hat {{c1::24}} Stunden, eine Stunde {{c2::60}} Minuten und eine Minute {{c3::60}} Sekunden. Eine Woche hat {{c4::7}} Tage.	Zeiteinheiten	1 Tag = 24 h, 1 h = 60 min = 3600 s. 3 Tage = 72 h.			fach::mathe klasse::4
+bub:mathe:gs4-09:mk-zeitspanne-mitternacht	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Geht eine Zeitspanne über {{c1::Mitternacht}}, rechnest du erst bis {{c2::24 Uhr}} und zählst dann die Stunden ab 0 Uhr {{c3::dazu}}.	Zeitspannen über Mitternacht	Von 22 Uhr bis 6 Uhr: 2 h bis 24 Uhr, dazu 6 h = 8 h.			fach::mathe klasse::4
+bub:mathe:gs4-09:mk-zeit-nicht-dezimal	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Bei der Zeit gilt nicht 100, sondern 60: {{c1::1,5 h}} sind 1 h {{c2::30}} min und {{c3::0,25 h}} sind 15 min.	Zeit ist nicht dezimal	2,5 h = 2 h 30 min = 150 min (nicht 2 h 50 min).			fach::mathe klasse::4
+bub:mathe:gs4-09:mk-kalender	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Ein Jahr hat {{c1::12}} Monate und {{c2::365}} Tage. Ein {{c3::Schaltjahr}} hat {{c4::366}} Tage, weil der Februar dann 29 Tage hat.	Kalender und Schaltjahr	Alle 4 Jahre ist Schaltjahr, zum Beispiel 2024 und 2028.			fach::mathe klasse::4
+bub:mathe:gs4-09:mk-fahrplan	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Die Fahrzeit im Fahrplan ist die {{c1::Zeitspanne}} von der {{c2::Abfahrt}} bis zur {{c3::Ankunft}}. Du rechnest in Schritten über volle Stunden.	Fahrplan lesen	Ab 14:45, an 15:20: 15 min bis 15:00 Uhr, dazu 20 min = 35 min.			fach::mathe klasse::4
+bub:mathe:gs4-09:mk-jahrhundert	Brett & Blatt::Mathe::Zeit: Zeitpunkte, Zeitspannen, Fahrpläne, Kalender	Ein {{c1::Jahrhundert}} hat {{c2::100}} Jahre. Das Jahr 1850 liegt im {{c3::19.}} Jahrhundert, denn die Jahre 1801 bis 1900 gehören zum 19. Jahrhundert.	Jahrhunderte	Das Jahr 2026 liegt im 21. Jahrhundert.			fach::mathe klasse::4

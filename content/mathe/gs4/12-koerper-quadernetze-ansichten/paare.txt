@@ -1,0 +1,27 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gs4-12-paare","name":"Mathe Klasse 4 – Körper, Quadernetze, Ansichten, Rauminhalt (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1256) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-12:p-quader	Brett & Blatt::Mathe::Körper, Quadernetze, Ansichten, Rauminhalt	Quader	Schuhkarton	fach::mathe klasse::4
+bub:mathe:gs4-12:p-wuerfel	Brett & Blatt::Mathe::Körper, Quadernetze, Ansichten, Rauminhalt	Würfel	Spielwürfel	fach::mathe klasse::4
+bub:mathe:gs4-12:p-kugel	Brett & Blatt::Mathe::Körper, Quadernetze, Ansichten, Rauminhalt	Kugel	Fußball	fach::mathe klasse::4
+bub:mathe:gs4-12:p-zylinder	Brett & Blatt::Mathe::Körper, Quadernetze, Ansichten, Rauminhalt	Zylinder	Konservendose	fach::mathe klasse::4
+bub:mathe:gs4-12:p-kegel	Brett & Blatt::Mathe::Körper, Quadernetze, Ansichten, Rauminhalt	Kegel	Eistüte	fach::mathe klasse::4
+bub:mathe:gs4-12:p-pyramide	Brett & Blatt::Mathe::Körper, Quadernetze, Ansichten, Rauminhalt	Pyramide	Spitze und viereckiger Boden	fach::mathe klasse::4
+bub:mathe:gs4-12:p-kanten	Brett & Blatt::Mathe::Körper, Quadernetze, Ansichten, Rauminhalt	Kanten eines Quaders	12	fach::mathe klasse::4
+bub:mathe:gs4-12:p-ecken	Brett & Blatt::Mathe::Körper, Quadernetze, Ansichten, Rauminhalt	Ecken eines Quaders	8	fach::mathe klasse::4
+bub:mathe:gs4-12:p-flaechen	Brett & Blatt::Mathe::Körper, Quadernetze, Ansichten, Rauminhalt	Flächen eines Quaders	6	fach::mathe klasse::4
+bub:mathe:gs4-12:p-4-3-2	Brett & Blatt::Mathe::Körper, Quadernetze, Ansichten, Rauminhalt	4 · 3 · 2 Würfel	24 Würfel	fach::mathe klasse::4
+bub:mathe:gs4-12:p-5-5-5	Brett & Blatt::Mathe::Körper, Quadernetze, Ansichten, Rauminhalt	5 · 5 · 5 Würfel	125 Würfel	fach::mathe klasse::4
+bub:mathe:gs4-12:p-72	Brett & Blatt::Mathe::Körper, Quadernetze, Ansichten, Rauminhalt	6 · 4 Würfel in einer Schicht, 3 Schichten	72 Würfel	fach::mathe klasse::4
+bub:mathe:gs4-12:p-oben	Brett & Blatt::Mathe::Körper, Quadernetze, Ansichten, Rauminhalt	Ansicht von oben	zeigt die bebauten Felder	fach::mathe klasse::4
+bub:mathe:gs4-12:p-vorn	Brett & Blatt::Mathe::Körper, Quadernetze, Ansichten, Rauminhalt	Ansicht von vorn	zeigt Breite und Höhe der Türme	fach::mathe klasse::4
+bub:mathe:gs4-12:p-gestrichelt	Brett & Blatt::Mathe::Körper, Quadernetze, Ansichten, Rauminhalt	gestrichelte Kante im Schrägbild	verdeckte Kante	fach::mathe klasse::4
+bub:mathe:gs4-12:p-kippen	Brett & Blatt::Mathe::Körper, Quadernetze, Ansichten, Rauminhalt	Quader 6 lang, 3 tief, 2 hoch, nach vorn gekippt	danach 3 hoch	fach::mathe klasse::4
+bub:mathe:gs4-12:p-kantenmodell	Brett & Blatt::Mathe::Körper, Quadernetze, Ansichten, Rauminhalt	Kantenmodell eines Quaders	Stäbe und Knetkugeln	fach::mathe klasse::4
+bub:mathe:gs4-12:p-netz	Brett & Blatt::Mathe::Körper, Quadernetze, Ansichten, Rauminhalt	Netz eines Quaders	6 Rechtecke, je zwei gleich groß	fach::mathe klasse::4

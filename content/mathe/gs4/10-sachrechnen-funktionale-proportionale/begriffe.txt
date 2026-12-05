@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gs4-10-begriffe","name":"Mathe Klasse 4 – Sachrechnen: funktionale und proportionale Zusammenhänge (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1254) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gs4-10:b-tabelle	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Tabelle	Eine Übersicht in Zeilen und Spalten, in der Zahlen geordnet stehen.	Zeile<br>Spalte<br>Zahlen<br>Übersicht	Menge und Preis stehen untereinander			fach::mathe klasse::4
+bub:mathe:gs4-10:b-zeile	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Zeile	Ein waagerechter Streifen in einer Tabelle.	Spalte<br>Tabelle<br>waagerecht<br>Reihe	in einer Preistabelle: 3 kg – 6 €			fach::mathe klasse::4
+bub:mathe:gs4-10:b-spalte	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Spalte	Ein senkrechter Streifen in einer Tabelle.	Zeile<br>Tabelle<br>senkrecht<br>Reihe	die Spalte mit allen Preisen			fach::mathe klasse::4
+bub:mathe:gs4-10:b-ueberschlag	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Überschlag	Grob rechnen mit gerundeten Zahlen, um das Ergebnis ungefähr zu wissen.	runden<br>ungefähr<br>genau<br>schätzen	29 € · 4 ist ungefähr 30 € · 4			fach::mathe klasse::4
+bub:mathe:gs4-10:b-runden	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Runden	Eine Zahl durch eine nahe, glattere Zahl ersetzen, zum Beispiel auf Zehner.	Zehner<br>Hunderter<br>ungefähr<br>Zahl	49 wird zu 50			fach::mathe klasse::4
+bub:mathe:gs4-10:b-massstab	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Maßstab	Er sagt, wie viel Mal größer die Wirklichkeit als der Plan ist.	Plan<br>Karte<br>Verhältnis<br>verkleinern	bei 1 : 100 sind 1 cm im Plan 1 m in Wirklichkeit			fach::mathe klasse::4
+bub:mathe:gs4-10:b-proportional	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	proportional	Doppelte Menge, doppelter Preis: beide Größen wachsen im gleichen Verhältnis.	doppelt<br>Menge<br>Preis<br>gleich	4 Brötchen 2 €, 8 Brötchen 4 €		gleichmäßig zugeordnet	fach::mathe klasse::4
+bub:mathe:gs4-10:b-einzelpreis	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Einzelpreis	Der Preis für ein einziges Stück.	Stück<br>einzeln<br>Preis<br>eins	Preis für 1 Heft		Stückpreis	fach::mathe klasse::4
+bub:mathe:gs4-10:b-gesamtpreis	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Gesamtpreis	Der Preis für alles, was man kauft, zusammen.	Summe<br>alles<br>zusammen<br>bezahlen	3 Hefte zu je 2 € kosten 6 €			fach::mathe klasse::4
+bub:mathe:gs4-10:b-fermi	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Fermi-Aufgabe	Eine Schätzaufgabe, die man mit einigen geschätzten Zahlen Schritt für Schritt löst.	schätzen<br>raten<br>Schritte<br>ungefähr	Wie viele Schritte bis zum Bahnhof?			fach::mathe klasse::4
+bub:mathe:gs4-10:b-loesungsplan	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Lösungsplan	Eine Liste der Schritte, die man nacheinander rechnet.	Schritte<br>Reihenfolge<br>Aufgabe<br>Plan	erst Preis für 1 Stück, dann mal Anzahl			fach::mathe klasse::4
+bub:mathe:gs4-10:b-antwortsatz	Brett & Blatt::Mathe::Sachrechnen: funktionale und proportionale Zusammenhänge	Antwortsatz	Ein ganzer Satz, der die Frage der Aufgabe beantwortet, mit Einheit.	Frage<br>Satz<br>Ergebnis<br>Einheit	Fünf Hefte kosten 10 €.			fach::mathe klasse::4
