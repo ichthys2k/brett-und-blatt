@@ -321,6 +321,9 @@ export function trapAnswers(template: CompiledTemplate, task: TaskInstance): Tra
  * Nenner bzw. der Kehrwert, bei Dezimalzahlen eine verschobene Kommastelle. Nie die Lösung selbst, keine Dubletten.
  * Typische Fehler aus Fehlerregeln (`trapAnswers`) gehen vor; diese füllen auf.
  */
+/** So viele Abstände je Seite prüft `nearbyAnswers` bei ganzen Zahlen höchstens. */
+export const NEARBY_STEPS = 24;
+
 export function nearbyAnswers(value: Rational, format: NumberFormat, rng: Rng, count: number): string[] {
   const candidates: Rational[] = [];
   const push = (r: Rational) => candidates.push(r);
@@ -334,7 +337,13 @@ export function nearbyAnswers(value: Rational, format: NumberFormat, rng: Rng, c
   if (value.d === 1 && format !== 'prozent' && format !== 'dezimal') {
     const n = value.n;
     const spread = Math.max(2, Math.round(Math.abs(n) * 0.15));
-    for (let k = 1; k <= spread + 3; k++) {
+    // Höchstens NEARBY_STEPS Abstände je Seite: Bei großen Zahlen (Milliarden) wären es sonst Millionen Kandidaten – das fror die Seite
+    // „Stoffe“ ein und sprengte den Speicher (#1358). Große Spannen werden gleichmäßig abgetastet, kleine bleiben vollständig.
+    const steps = spread + 3;
+    const offsets = new Set<number>();
+    if (steps <= NEARBY_STEPS) for (let k = 1; k <= steps; k++) offsets.add(k);
+    else for (let i = 1; i <= NEARBY_STEPS; i++) offsets.add(Math.round((steps * i) / NEARBY_STEPS));
+    for (const k of offsets) {
       push(rat(n + k));
       push(rat(n - k));
     }

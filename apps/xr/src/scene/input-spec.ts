@@ -79,9 +79,16 @@ export function inputPlan(game: GameMessage): InputPlan | null {
     }
     case 'timeline': {
       if (!types.has('answer')) return null;
-      const v = view as { questions: ({ title: string; items: string[] } | null)[]; round: number };
+      const v = view as { questions: ({ title: string; items: string[]; band?: { name: string }[] } | null)[]; round: number };
       const q = v.questions[v.round];
       if (!q) return null;
+      if (q.band) {
+        // Zeitband (#1360): jede Lücke des Bands ist eine Wahl.
+        const band = q.band;
+        const at = (i: number) => (i === 0 ? `vor ${band[0]?.name ?? ''}` : i === band.length ? `nach ${band[i - 1]!.name}` : `zwischen ${band[i - 1]!.name} und ${band[i]!.name}`);
+        const options = Array.from({ length: band.length + 1 }, (_, i) => ({ label: at(i), move: { type: 'answer', answer: [i] } }));
+        return { spec: { kind: 'choice', prompt: `Wohin gehört „${q.items[0] ?? ''}“?`, options }, hide: ['answer'] };
+      }
       return { spec: { kind: 'order', prompt: `${q.title}: vom frühesten zum spätesten antippen`, items: q.items, make: (answer) => ({ type: 'answer', answer }) }, hide: ['answer'] };
     }
     case 'word-salad': {
