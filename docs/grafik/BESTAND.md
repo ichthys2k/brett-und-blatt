@@ -34,8 +34,8 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 | `packages/games/drachenspiel/src/ui/hauskraefte` | 4 |  | 4 |  |  | `drachenspiel-hauskraefte` | gemini-3.1-flash-image, November 2026 |
 | `packages/games/drachenspiel/src/ui/karten` | 234 |  | 234 |  |  | `drachenspiel-karten` | gemini-3.1-flash-lite-image, November 2026 |
 | `packages/games/drachenspiel/src/ui/tische` | 12 |  | 12 |  |  | `drachenspiel-tische-4k`, `drachenspiel-tische` | gemini-3.1-flash-image + gemini-3-pro-image, November 2026 |
-| `packages/games/dragon-towers/src/ui/bilder` | 4 |  | 4 |  |  | `drachentuerme-brett` | flux-2-klein-9b + Canva AI, Dezember 2026 |
-| `packages/games/duck-rally/src/ui/bilder` | 2 |  | 2 |  |  | `enten-rallye-brett` | flux-2-klein-9b + Canva AI, Dezember 2026 |
+| `packages/games/dragon-towers/src/ui/bilder` | 4 |  | 4 |  |  | `drachentuerme-brett` | flux-2-klein-4b + flux-2-klein-9b + Canva AI, Dezember 2026 |
+| `packages/games/duck-rally/src/ui/bilder` | 4 |  | 4 |  |  | `enten-rallye-brett` | flux-2-klein-4b + flux-2-klein-9b + Canva AI, Dezember 2026 |
 | `packages/games/four-in-a-row/src/ui/figuren` | 6 |  | 6 |  |  | `figuren-four-in-a-row` | gemini-3.1-flash-lite-image, November 2026 |
 | `packages/games/four-player-chess/src/ui/figuren` | 18 |  | 18 |  |  | `figuren-four-player-chess` | gemini-3.1-flash-lite-image, November 2026 |
 | `packages/games/fruit-bell/src/ui/bilder` | 6 |  | 6 |  |  | `obstglocke` | gemini-3.1-flash-image, November 2026 |
@@ -65,7 +65,7 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 | `packages/ui/src/stammtisch/portraits` | 12 |  | 12 |  |  | `maerchenstammtisch-f2`, `maerchenstammtisch-probe` | Canva AI, November 2026 |
 | `packages/ui/src/stammtisch/rooms` | 4 |  | 4 |  |  | `maerchenstammtisch-raeume` | Canva AI, Dezember 2026 |
 | `packages/ui/src/stammtisch/treasures` | 11 |  | 11 |  |  | `maerchenstammtisch-stuecke` | Canva AI, Dezember 2026 |
-| **Summe** | **1682** | **76** | **1076** | **474** | **132** | | |
+| **Summe** | **1684** | **76** | **1078** | **474** | **132** | | |
 
 ## Geplant (Manifest vorhanden, noch keine Bilder)
 

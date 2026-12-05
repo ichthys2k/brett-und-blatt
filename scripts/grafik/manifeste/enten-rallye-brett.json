@@ -34,7 +34,7 @@
       "format": "21:9",
       "groesse": [
         512,
-        220
+        148
       ]
     },
     {
@@ -48,7 +48,7 @@
       "format": "9:16",
       "groesse": [
         160,
-        284
+        361
       ],
       "prompt": "A narrow rustic medieval wooden landing pier seen exactly from straight above, running vertically from top to bottom of the image, weathered planks laid crosswise, coils of rope and brass cleats at both ends."
     }
