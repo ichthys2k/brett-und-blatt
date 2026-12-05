@@ -13,12 +13,12 @@ bub:mathe:sek6-01:p-erw-dreiviertel	Brett & Blatt::Mathe::Brüche erweitern, kü
 bub:mathe:sek6-01:p-erw-zweisiebtel	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	\(\frac{2}{7}\)	\(\frac{6}{21}\)	fach::mathe klasse::6 niveau::g niveau::m
 bub:mathe:sek6-01:p-erw-fuenfachtel	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	\(\frac{5}{8}\)	\(\frac{15}{24}\)	fach::mathe klasse::6 niveau::m
 bub:mathe:sek6-01:p-erw-viersiebtel	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	\(\frac{4}{7}\)	\(\frac{12}{21}\)	fach::mathe klasse::6 niveau::m
-bub:mathe:sek6-01:p-kuerz-fuenfsechstel	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	\(\frac{35}{42}\) gekürzt	\(\frac{5}{6}\)	fach::mathe klasse::6 niveau::m
-bub:mathe:sek6-01:p-kuerz-vierfuenftel	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	\(\frac{16}{20}\) gekürzt	\(\frac{4}{5}\)	fach::mathe klasse::6 niveau::g niveau::m
-bub:mathe:sek6-01:p-kuerz-dreiachtel	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	\(\frac{9}{24}\) gekürzt	\(\frac{3}{8}\)	fach::mathe klasse::6 niveau::g niveau::m
-bub:mathe:sek6-01:p-kuerz-fuenfneuntel	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	\(\frac{20}{36}\) gekürzt	\(\frac{5}{9}\)	fach::mathe klasse::6 niveau::m
-bub:mathe:sek6-01:p-kuerz-siebenachtel	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	\(\frac{14}{16}\) gekürzt	\(\frac{7}{8}\)	fach::mathe klasse::6 niveau::g niveau::m
-bub:mathe:sek6-01:p-kuerz-dreifuenftel	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	\(\frac{27}{45}\) gekürzt	\(\frac{3}{5}\)	fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-01:p-kuerz-fuenfsechstel	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	\(\frac{35}{42}\) vollständig gekürzt	\(\frac{5}{6}\)	fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-01:p-kuerz-vierfuenftel	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	\(\frac{16}{20}\) vollständig gekürzt	\(\frac{4}{5}\)	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-01:p-kuerz-dreiachtel	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	\(\frac{9}{24}\) vollständig gekürzt	\(\frac{3}{8}\)	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-01:p-kuerz-fuenfneuntel	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	\(\frac{20}{36}\) vollständig gekürzt	\(\frac{5}{9}\)	fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-01:p-kuerz-siebenachtel	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	\(\frac{14}{16}\) vollständig gekürzt	\(\frac{7}{8}\)	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-01:p-kuerz-dreifuenftel	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	\(\frac{27}{45}\) vollständig gekürzt	\(\frac{3}{5}\)	fach::mathe klasse::6 niveau::m
 bub:mathe:sek6-01:p-hn-4-6	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	Hauptnenner von 4 und 6	12	fach::mathe klasse::6 niveau::m
 bub:mathe:sek6-01:p-hn-6-9	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	Hauptnenner von 6 und 9	18	fach::mathe klasse::6 niveau::m
 bub:mathe:sek6-01:p-hn-8-12	Brett & Blatt::Mathe::Brüche erweitern, kürzen und vergleichen	Hauptnenner von 8 und 12	24	fach::mathe klasse::6 niveau::m
