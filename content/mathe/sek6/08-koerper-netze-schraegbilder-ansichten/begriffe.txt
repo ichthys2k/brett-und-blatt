@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek6-08-begriffe","name":"Mathe Klasse 6 – Körper: Netze, Schrägbilder, Ansichten (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1280) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-08:b-ecke	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	Ecke	Punkt, an dem mehrere Kanten eines Körpers zusammentreffen.	Punkt<br>Kante<br>Spitze<br>Würfel<br>treffen	Ein Quader hat acht davon			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-08:b-kante	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	Kante	Linie, an der zwei Flächen eines Körpers zusammenstoßen.	Linie<br>Ecke<br>Fläche<br>Würfel<br>Rand	Ein Quader hat zwölf davon			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-08:b-seitenflaeche	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	Seitenfläche	Fläche an der Seite eines Prismas oder einer Pyramide, also jede Fläche außer Grund- und Deckfläche.	Wand<br>Grundfläche<br>Seite<br>Rechteck<br>Mantel	Beim Prisma Rechtecke, bei der Pyramide Dreiecke			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-08:b-prisma	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	Prisma	Körper mit zwei gleichen Vielecken als Grund- und Deckfläche und Rechtecken als Seitenflächen.	Zelt<br>Glas<br>Dreieck<br>Vieleck<br>Pyramide	Dreiecksprisma sieht aus wie ein Zeltdach			fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-08:b-grundflaeche	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	Grundfläche	Fläche, auf der ein Körper steht.	unten<br>stehen<br>Boden<br>Deckfläche<br>Spitze	Beim Prisma gibt es noch eine gleiche Deckfläche			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-08:b-spitze	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	Spitze	Oberster Punkt einer Pyramide oder eines Kegels, in dem die Seitenflächen bzw. der Mantel zusammenlaufen.	oben<br>Pyramide<br>Kegel<br>Dach<br>Ecke	Prismen und Zylinder haben keine			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-08:b-mantel	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	Mantel	Gekrümmte Fläche eines Zylinders oder Kegels rund um den Körper.	Jacke<br>Zylinder<br>Kegel<br>rund<br>Kreis	Aufgerollt wird er beim Zylinder zum Rechteck			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-08:b-grundriss	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	Grundriss	Zeichnung eines Körpers, wie man ihn von oben sieht.	oben<br>Haus<br>Ansicht<br>Plan<br>Draufsicht	Beim Quader ein Rechteck aus Länge und Breite		Draufsicht<br>Ansicht von oben	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-08:b-aufriss	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	Aufriss	Zeichnung eines Körpers, wie man ihn von vorn sieht.	vorn<br>Ansicht<br>Vorderseite<br>Zeichnung<br>Frontansicht	Beim Quader ein Rechteck aus Länge und Höhe		Vorderansicht<br>Ansicht von vorn	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-08:b-wuerfelnetz	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	Würfelnetz	Sechs zusammenhängende Quadrate, aus denen man einen Würfel falten kann.	falten<br>Quadrate<br>Würfel<br>basteln<br>sechs	Es gibt elf verschiedene	"<img src=""figur-wuerfelnetz-1.svg"">"		fach::mathe klasse::6 niveau::g niveau::m

@@ -1,0 +1,27 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek6-08-paare","name":"Mathe Klasse 6 – Körper: Netze, Schrägbilder, Ansichten (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1280) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-08:p-dreiecksprisma	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	Dreiecksprisma	6 Ecken, 9 Kanten, 5 Flächen	fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-08:p-fuenfeckprisma	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	Fünfeckprisma	10 Ecken, 15 Kanten, 7 Flächen	fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-08:p-dreieckspyramide	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	Pyramide mit Dreieck als Grundfläche	4 Ecken, 6 Kanten, 4 Flächen	fach::mathe klasse::6 niveau::m
+bub:mathe:sek6-08:p-steckbrief-pyramide	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	5 Ecken, 8 Kanten, 5 Flächen	Quadratische Pyramide	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-08:p-netz-pyramide	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	Ein Quadrat und vier Dreiecke	Netz der quadratischen Pyramide	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-08:p-netz-zylinder	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	Zwei Kreise und ein Rechteck	Netz des Zylinders	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-08:p-netz-kegel	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	Ein Kreis und ein Kreisausschnitt	Netz des Kegels	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-08:p-netz-wuerfel	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	Sechs gleiche Quadrate in einem Netz	Würfel	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-08:p-oben-zylinder	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	Zylinder von oben	Kreis	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-08:p-vorn-zylinder	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	Zylinder von vorn	Rechteck	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-08:p-vorn-kegel	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	Kegel von vorn	Gleichschenkliges Dreieck	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-08:p-oben-wuerfel	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	Würfel von oben	Quadrat	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-08:p-oben-quader	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	Quader (5 cm lang, 3 cm breit, 2 cm hoch) von oben	Rechteck mit 5 cm × 3 cm	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-08:p-netz-block	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	Sechs Quadrate als Block aus 2 mal 3	Kein Würfelnetz	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-08:p-netz-treppe	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	Treppe aus drei Quadratpaaren	Würfelnetz	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-08:p-schraegbild-tiefe	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	8 cm lange Tiefenkante im Schrägbild	4 cm gezeichnet	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-08:p-grundriss	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	Grundriss	Ansicht von oben	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-08:p-aufriss	Brett & Blatt::Mathe::Körper: Netze, Schrägbilder, Ansichten	Aufriss	Ansicht von vorn	fach::mathe klasse::6 niveau::g niveau::m

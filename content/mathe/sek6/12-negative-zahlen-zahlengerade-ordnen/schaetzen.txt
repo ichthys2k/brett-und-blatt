@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"sek6-12-schaetzen","name":"Mathe Klasse 6 – Negative Zahlen: Zahlengerade, Ordnen, Koordinatensystem (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1284) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-12:s-zugspitze	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Wie hoch liegt der Gipfel der Zugspitze über dem Meeresspiegel?	2962	m	1000	5000	Die Zugspitze ist mit etwa 2 962 m der höchste Berg Deutschlands.		fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:s-tiefster-punkt	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Auf welcher Höhe liegt der tiefste Punkt Deutschlands (als Zahl, unter dem Meeresspiegel negativ)?	-3,5	m	-50	10	Der tiefste Punkt liegt in Neuendorf-Sachsenbande bei etwa −3,5 m, also knapp unter dem Meeresspiegel.		fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:s-kaelterekord	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Wie kalt war die tiefste auf der Erde gemessene Temperatur (in °C)?	-89	°C	-130	-40	In der Antarktis wurde etwa −89 °C gemessen.		fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:s-meerestiefe	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Wie tief ist das Meer im Durchschnitt (als negative Höhe zum Meeresspiegel)?	-3700	m	-10000	-500	Die Weltmeere sind im Mittel etwa 3 700 m tief.		fach::mathe klasse::6 klasse::7 niveau::g niveau::m

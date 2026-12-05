@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek6-12-merkkaesten","name":"Mathe Klasse 6 – Negative Zahlen: Zahlengerade, Ordnen, Koordinatensystem (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1284) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-12:mk-zahlengerade	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Auf der Zahlengeraden stehen links von der 0 die {{c1::negativen Zahlen}} und rechts die {{c2::positiven Zahlen}}. Je weiter {{c3::rechts}} eine Zahl liegt, desto größer ist sie.	Zahlengerade und negative Zahlen	−4 liegt links von −1, deshalb gilt −4 &lt; −1	"<img src=""figur-zahlenstrahl-m5-5-1-m3.svg"">"		fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:mk-gegenzahl	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Eine Zahl und ihre {{c1::Gegenzahl}} liegen auf der Zahlengeraden gleich weit von {{c2::0}} entfernt, aber auf {{c3::verschiedenen Seiten}}. Die Gegenzahl von 0 ist {{c2::0}}.	Gegenzahl	Gegenzahl von 7 ist −7, Gegenzahl von −12 ist 12			fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:mk-ordnen	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Von zwei negativen Zahlen ist die kleiner, die {{c1::weiter von 0 entfernt}} ist. Jede negative Zahl ist {{c2::kleiner}} als 0 und kleiner als jede {{c3::positive}} Zahl.	Negative Zahlen ordnen	−8 &lt; −3 &lt; 0 &lt; 2			fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:mk-koordinatensystem	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Das Koordinatensystem hat zwei Achsen, die sich im {{c1::Ursprung}} (0|0) treffen. Sie teilen die Ebene in {{c2::vier}} Quadranten, die gegen den {{c3::Uhrzeigersinn}} gezählt werden. Bei einem Punkt P(x|y) steht die {{c4::x-Koordinate}} zuerst.	Koordinatensystem und Quadranten	P(−3|2) liegt im 2. Quadranten, links der y-Achse und über der x-Achse	"<img src=""figur-koordinaten-m4-4-m4-4-3-2-m3-2-m3-m2-3-m2.svg"">"		fach::mathe klasse::6 klasse::7 niveau::g niveau::m
+bub:mathe:sek6-12:mk-zu-abnahme	Brett & Blatt::Mathe::Negative Zahlen und Koordinatensystem	Eine Zunahme geht auf der Zahlengeraden nach {{c1::rechts}}, eine Abnahme nach {{c2::links}}. Der Unterschied zwischen zwei Werten ist die {{c3::Strecke}} zwischen ihnen.	Zunahme und Abnahme	Von −7 °C steigt die Temperatur um 12 Grad auf 5 °C			fach::mathe klasse::6 klasse::7 niveau::g niveau::m

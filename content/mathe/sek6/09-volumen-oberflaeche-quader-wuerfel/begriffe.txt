@@ -1,0 +1,20 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek6-09-begriffe","name":"Mathe Klasse 6 – Volumen und Oberfläche von Quader und Würfel (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1281) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek6-09:b-volumen	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	Volumen	Das Maß dafür, wie viele Einheitswürfel in einen Körper hineinpassen.	Raum<br>Würfel<br>cm³<br>Inhalt<br>ausfüllen	Einheit ist ein Kubikmaß		Rauminhalt	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:b-oberflaeche	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	Oberfläche	Alle Flächen zusammen, die einen Körper nach außen abschließen.	Fläche<br>außen<br>Netz<br>cm²<br>Hülle	Einheit ist ein Quadratmaß		Oberflächeninhalt	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:b-quader	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	Quader	Ein Körper, der von sechs Rechtecken begrenzt wird; je zwei gegenüberliegende sind gleich groß und parallel.	Rechteck<br>Schachtel<br>sechs<br>Kante<br>Ecke	z. B. ein Ziegelstein			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:b-wuerfel	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	Würfel	Ein besonderer Quader mit zwölf gleich langen Kanten.	Quader<br>Spiel<br>gleich<br>Kante<br>Quadrat	sechs gleich große Quadrate			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:b-einheitswuerfel	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	Einheitswürfel	Ein kleiner Würfel mit Kantenlänge 1 (z. B. 1 cm), mit dem man Körper ausfüllt, um das Volumen zu zählen.	Würfel<br>1 cm<br>Kante<br>Volumen<br>auslegen	hat das Volumen 1 cm³			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:b-kubikzentimeter	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	Kubikzentimeter	So groß ist der Raum eines Würfels, dessen Kanten je einen Zentimeter lang sind.	Würfel<br>cm³<br>Volumen<br>Milliliter<br>Einheit	1 cm³ = 1 ml		cm³	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:b-liter	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	Liter	Ein Hohlmaß für Flüssigkeiten; es entspricht dem Volumen eines Würfels mit 10 cm Kantenlänge.	Flüssigkeit<br>Wasser<br>dm³<br>Milliliter<br>Flasche	1 l = 1000 ml		l	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:b-netz	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	Netz	Die Fläche, die entsteht, wenn man einen Körper entlang der Kanten aufschneidet und flach ausbreitet.	aufschneiden<br>ausbreiten<br>Faltvorlage<br>Kante<br>Fläche	daraus liest man die Oberfläche ab		Körpernetz	fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:b-kante	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	Kante	Die Strecke, an der zwei Seitenflächen eines Körpers aneinanderstoßen.	Strecke<br>Fläche<br>Körper<br>Ecke<br>Linie	ein Quader hat 12 davon			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:b-zusammengesetzter-koerper	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	zusammengesetzter Körper	Ein Körper, den man in mehrere einfache Körper wie Quader zerlegen kann.	zerlegen<br>Quader<br>Teile<br>Treppe<br>Form	z. B. ein Treppenkörper			fach::mathe klasse::6 niveau::g niveau::m
+bub:mathe:sek6-09:b-hektoliter	Brett & Blatt::Mathe::Volumen und Oberfläche von Quader und Würfel	Hektoliter	Eine Maßeinheit für Flüssigkeiten, die 100 Liter umfasst.	Hohlmaß<br>100<br>Liter<br>Fass<br>hl	1 hl = 100 l		hl	fach::mathe klasse::6 niveau::g niveau::m
