@@ -7,7 +7,7 @@ import type { CSSProperties } from 'react';
 
 const BILDER = import.meta.glob<string>('./bilder/*.webp', { eager: true, query: '?url', import: 'default' });
 
-export type PartName = 'kulisse' | 'stein-feld' | 'stein-ziegel' | 'stein-marmor' | 'turm-spitze' | 'lager-fahne' | 'mauer' | 'wasser-wellen';
+export type PartName = 'kulisse' | 'stein-feld' | 'stein-ziegel' | 'stein-marmor' | 'turm-dach' | 'lager-fahne' | 'mauer' | 'wasser-wellen';
 
 export const partImage = (name: PartName): string | undefined => BILDER[`./bilder/${name}.webp`];
 
@@ -17,7 +17,7 @@ export const STONE_ART: Record<1 | 2 | 3, PartName> = { 1: 'stein-feld', 2: 'ste
 /** CSS-Variablen für alle vorhandenen Bilder (`--tc-kulisse` usw.); ohne Bild fehlt die Variable, die Zeichnung bleibt. */
 export function artVars(): CSSProperties {
   const vars: Record<string, string> = {};
-  for (const name of ['kulisse', 'stein-feld', 'stein-ziegel', 'stein-marmor', 'turm-spitze', 'lager-fahne', 'mauer', 'wasser-wellen'] as const) {
+  for (const name of ['kulisse', 'stein-feld', 'stein-ziegel', 'stein-marmor', 'turm-dach', 'lager-fahne', 'mauer', 'wasser-wellen'] as const) {
     const url = partImage(name);
     if (url) vars[`--tc-${name}`] = `url("${url}")`;
   }

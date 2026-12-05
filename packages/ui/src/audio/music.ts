@@ -53,6 +53,14 @@ export function seasonTracks(playlistId: string): MusicTrack[] {
   return allTracks.filter((track) => track.playlist === playlistId && seasonal.has(playlistId));
 }
 
+/** Playlist der Party-Lobby auf dem Beamer (#1399). */
+export const LOBBY_PLAYLIST = 'warteraum';
+
+/** Stücke des Warteraums, streng wie bei der Saisonmusik: ohne eigene Stücke läuft in der Lobby nichts. */
+export function lobbyTracks(tracks: readonly MusicTrack[] = musicTracks): MusicTrack[] {
+  return tracks.filter((track) => inPlaylist(track, LOBBY_PLAYLIST));
+}
+
 /** Ohne eigene Zuordnung spielt ein neues Spiel den Spielabend. */
 const FALLBACK_PLAYLIST = 'spielabend';
 
