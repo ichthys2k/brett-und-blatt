@@ -118,6 +118,12 @@ Die Bilder von Brezelbach (`apps/web/src/assets/brezelbach/*.webp`: Kulisse Back
 
 Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
 
+## Gemalte Spielfelder: Enten-Rallye und Drachentürme (KI-erzeugt)
+
+Die Ebenen der Spielfelder von Enten-Rallye (`packages/games/duck-rally/src/ui/bilder/*.webp`, Manifest `enten-rallye-brett.json`) und Drachentürme (`packages/games/dragon-towers/src/ui/bilder/*.webp`, Manifest `drachentuerme-brett.json`), #786, #1356, #1357: **KI-erzeugt** nach eigenen Bildbeschreibungen, Dezember 2026, je Motiv eine Variante. Das Flusswasser stammt aus dem Bildgenerator von Canva (Canva AI), alle übrigen Bilder aus dem Modell „flux-2-klein-9b“ (Black Forest Labs, FLUX.2 [klein] 9B) über Cloudflare Workers AI. Nach der Lizenz von Black Forest Labs dürfen die Ergebnisse für jeden Zweck genutzt werden; Black Forest Labs beansprucht keine Rechte an ihnen. Auswahl durch Cornelius Lipponer; Freistellen und Zuschnitt (Eckbeschlag) durch Claude. Die Originale in voller Auflösung liegen im privaten Repo `ichthys2k/brett-und-blatt-grafik`. Gegenstände und Texturen ohne Personen und Schrift.
+
+Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
+
 ## Die Schatzleiter (KI-erzeugt)
 
 Die Bilder für Die Schatzleiter (`packages/games/treasure-ladder/src/ui/bilder/sl-*.webp`: Turm mit Leiter, Wirtin als Gastgeberin, Schatztruhe, Joker-Symbole, Sicherheitsstufe, Goldtaler): **KI-erzeugt** mit einem Gemini-Bildmodell (Google, „gemini-3.1-flash-image“) nach eigenen Bildbeschreibungen, Dezember 2026 (#1137, #769; Manifest `schatzleiter.json`, je Motiv eine Variante). Auswahl und Zuschnitt durch Cornelius Lipponer; die Originale in voller Auflösung liegen im privaten Repo `ichthys2k/brett-und-blatt-grafik`. Die Wirtin ist eine frei erfundene Märchenfigur (Dachs), keine echte Person.
