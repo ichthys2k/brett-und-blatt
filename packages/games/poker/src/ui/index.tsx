@@ -8,13 +8,16 @@ import { ChipStack } from './chips';
 import { QuietTableBoard } from './quiet';
 import { HAND_RANKINGS } from './rankings';
 import './styles.css';
+import { unitImage } from './bilder';
 
 const SEAT_COLORS = ['#e11d48', '#2563eb', '#16a34a', '#d97706', '#9333ea', '#0891b2', '#db2777', '#65a30d', '#ea580c', '#4f46e5'];
 
-function themeUnit(theme: ChipTheme): { icon: string; name: string } {
-  if (theme === 'beans') return { icon: '🫘', name: 'Bohnen' };
-  if (theme === 'matches') return { icon: '🔥', name: 'Hölzer' };
-  return { icon: '🪙', name: 'Chips' };
+/** Einheit der Einsätze: gemaltes Bild (#306), sonst das Emoji; `name` für Vorlesetexte. */
+function themeUnit(theme: ChipTheme): { icon: ReactNode; name: string } {
+  const [file, emoji, name] =
+    theme === 'beans' ? (['bohnen', '🫘', 'Bohnen'] as const) : theme === 'matches' ? (['streichhoelzer', '🔥', 'Hölzer'] as const) : (['chips', '🪙', 'Chips'] as const);
+  const src = unitImage(file);
+  return { icon: src ? <img className="poker-unit-img" src={src} alt={name} draggable={false} /> : emoji, name };
 }
 
 function streetLabel(street: PokerView['street']): string {

@@ -1,0 +1,98 @@
+{
+  "beschreibung": "Präsident (#306): Abzeichen der Ränge (Präsident und Hofstaat). Krone, Zylinder und Schwert wie bei Fix gefunden!. Lokal erzeugt mit FLUX.2 [klein] 4B (ComfyUI), drei Varianten, Auswahl Cornelius Lipponer.",
+  "stil": "Painterly storybook illustration of a single {motiv}, warm rich colours, bold dark outline, simple chunky shapes and few details, clear silhouette that stays readable at very small size, soft highlights, centred and floating fully inside the image with wide margin around it. Isolated on a completely flat, uniform, saturated chroma-key green background (#00B140), like a green screen.",
+  "ohne": "text, letters, numbers, watermark, border, frame, background scene, people, logos, photo, cast shadow, alcohol, tobacco, drugs",
+  "ziel": "packages/games/president/src/ui/bilder",
+  "groesse": [
+    96,
+    96
+  ],
+  "freistellen": true,
+  "grund": "gemessen",
+  "saum": "rand",
+  "fuzz": 16,
+  "trimmen": true,
+  "qualitaet": 82,
+  "motive": [
+    {
+      "id": "krone",
+      "roh": "fix-gefunden/emoji-crown",
+      "prompt": "golden crown with three points and red and blue gems",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "zylinder",
+      "roh": "fix-gefunden/emoji-tophat",
+      "prompt": "black top hat with a red band, with a thick cream-white outline around the whole silhouette",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "laecheln",
+      "roh": "rest/praesident-laecheln",
+      "prompt": "round yellow smiling face",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "besen",
+      "roh": "rest/praesident-besen",
+      "prompt": "wooden broom with straw bristles, lying diagonally",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "eimer",
+      "roh": "rest/praesident-eimer",
+      "prompt": "dented tin bucket with a handle",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "prinz",
+      "roh": "rest/hof-prinz",
+      "prompt": "young prince with a small golden crown, head and shoulders, facing the viewer",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "schwert",
+      "roh": "fix-gefunden/bibel-sword",
+      "prompt": "short sword with a golden hilt, lying diagonally",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "korb",
+      "roh": "rest/hof-korb",
+      "prompt": "empty woven wicker basket with a handle",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    }
+  ]
+}

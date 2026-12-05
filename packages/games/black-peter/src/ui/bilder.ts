@@ -9,5 +9,5 @@ const BILDER = import.meta.glob<string>('./bilder/*.webp', { eager: true, query:
 export const peterImage = (): string | undefined => BILDER['./bilder/kater.webp'];
 
 export function animalImage(setId: string, face: string, custom: boolean): string | undefined {
-  return setId === 'tiere' && !custom ? avatarImageOf(face.replace(/️/g, '')) : undefined;
+  return setId === 'tiere' && !custom ? avatarImageOf(face.replace(/\uFE0F/g, '')) : undefined;
 }

@@ -1052,3 +1052,12 @@
   background: radial-gradient(circle at 50% 40%, #4a3320, #24180e 75%);
   font-size: clamp(2rem, 8cqh, 4.5rem);
 }
+
+/* Gemalte Einsätze (#306) im Text: Pot, Mitgehen, Setzen. */
+.poker-unit-img {
+  display: inline-block;
+  width: 1.3em;
+  height: 1.3em;
+  object-fit: contain;
+  vertical-align: -0.3em;
+}
