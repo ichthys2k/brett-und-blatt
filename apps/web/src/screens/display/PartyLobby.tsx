@@ -9,6 +9,7 @@ import { botAvatar, botName, botPortraitUrl } from '../../lib/botPortraits';
 import { PARTY_TEAM_ICONS, allSeated, countdownLeft, partyColumns, seatOfMember, waitingMembers, wanderPath } from '../../lib/partyLobby';
 import type { LoadedGame } from '../../lib/registry';
 import { paths } from '../../lib/router';
+import { useLobbyMusic } from '../../lib/music';
 import { sound } from '../../lib/sound';
 import './partyLobby.css';
 
@@ -65,6 +66,7 @@ interface Props {
 
 export function PartyLobby({ room, game, canLead, serverOffset, send }: Props) {
   const { lobby } = room;
+  useLobbyMusic();
   const link = `${window.location.origin}${window.location.pathname}${paths.room(room.code)}`;
   const teams = game ? teamsFor(game.info, lobby.options, lobby.seats.length) : undefined;
   const teamCount = teams?.count ?? 0;

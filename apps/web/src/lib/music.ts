@@ -1,4 +1,4 @@
-import { DEFAULT_MUSIC_PREFS, defaultPlaylist, MusicPlayer, type MusicPrefs, type MusicTrack, playlistTracks, playlists, seasonTracks, variantPlaylist } from '@brett-und-blatt/ui';
+import { DEFAULT_MUSIC_PREFS, defaultPlaylist, lobbyTracks, MusicPlayer, type MusicPrefs, type MusicTrack, playlistTracks, playlists, seasonTracks, variantPlaylist } from '@brett-und-blatt/ui';
 import { useEffect, useSyncExternalStore } from 'react';
 import { getSoundSettings, sound, subscribeSoundSettings } from './sound';
 
@@ -111,6 +111,17 @@ export function useSeasonMusic(playlistId: string, enabled: boolean): void {
     music.play(tracks, settings);
     return () => music.stop();
   }, [playlistId, settings, enabled]);
+}
+
+/** Musik der Party-Lobby auf dem Beamer (#1399): der Warteraum, solange die Lobby zu sehen ist. */
+export function useLobbyMusic(enabled = true): void {
+  const settings = useMusicPrefs();
+  useEffect(() => {
+    const tracks = enabled ? lobbyTracks() : [];
+    if (tracks.length === 0) return;
+    music.play(tracks, settings);
+    return () => music.stop();
+  }, [settings, enabled]);
 }
 
 const applyVolume = () => {

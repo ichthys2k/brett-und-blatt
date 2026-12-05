@@ -144,3 +144,14 @@ describe('Stücke in mehreren Playlists (also)', () => {
     expect(variantPlaylist('uno', 'dark', [t])).toBeNull();
   });
 });
+
+import { LOBBY_PLAYLIST, lobbyTracks } from '../src/audio/music';
+
+describe('Warteraum der Party-Lobby (#1399)', () => {
+  it('hat Stücke und spielt streng nur sie', () => {
+    expect(playlists.some((list) => list.id === LOBBY_PLAYLIST)).toBe(true);
+    expect(lobbyTracks().map((track) => track.id)).toContain('before-the-buzz');
+    expect(lobbyTracks().every((track) => track.playlist === LOBBY_PLAYLIST || track.also?.includes(LOBBY_PLAYLIST))).toBe(true);
+    expect(lobbyTracks([])).toEqual([]);
+  });
+});
