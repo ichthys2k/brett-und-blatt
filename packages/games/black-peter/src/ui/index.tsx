@@ -4,13 +4,16 @@ import { useEffect, useRef, useState } from 'react';
 import { faceOf, PETER } from '../content';
 import { learningReport, sourceOf, type BlackPeterMove, type BlackPeterState, type Card } from '../rules';
 import './styles.css';
+import { animalImage, peterImage } from './bilder';
 
 const SEAT_COLORS = ['#d6336c', '#1c7ed6', '#2f9e44', '#f08c00', '#7048e8', '#0c8599'];
 
 function Face({ set, custom, card, small = false, anim }: { set: string; custom?: { a: string; b: string }[]; card: Card; small?: boolean; anim?: 'drop' | 'shake' | 'deal' | null }) {
+  const content = faceOf(set, card.pair, card.side, custom);
   return (
     <ContentCard
-      content={faceOf(set, card.pair, card.side, custom)}
+      content={content}
+      image={card.pair === PETER ? peterImage() : animalImage(set, content, !!custom)}
       caption={card.pair === PETER && !small ? 'Schwarzer Peter' : undefined}
       className={card.pair === PETER ? 'bp-peter' : ''}
       anim={anim}

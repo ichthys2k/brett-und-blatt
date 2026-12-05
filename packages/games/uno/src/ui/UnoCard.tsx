@@ -2,6 +2,17 @@ import React from 'react';
 import { getActiveFace, mathCardLabel } from '../rules';
 import { unoFaceName } from '../describe';
 import type { CardFace, UnoCard, UnoColor } from '../types';
+import { juniorAnimalImage, unoImage } from './bilder';
+
+/** Gemaltes Bild in der Kartenmitte, wahlweise mit Zusatzzeichen darüber (z. B. „2“ auf der Explosion). */
+function Art({ src, mark, round = false }: { src: string; mark?: string; round?: boolean }) {
+  return (
+    <span className="uno-art">
+      <img className={`uno-art-img${round ? ' uno-art-round' : ''}`} src={src} alt="" draggable={false} />
+      {mark && <span className="uno-art-mark">{mark}</span>}
+    </span>
+  );
+}
 
 export interface UnoCardViewProps {
   card?: UnoCard;
@@ -40,7 +51,8 @@ function formatCardSymbol(face: CardFace, mathExpr: string | null): { center: Re
     };
   }
   if (face.animal) {
-    return { center: <span className="text-3xl sm:text-4xl">{face.animal}</span>, corner: face.type };
+    const art = juniorAnimalImage(face.animal);
+    return { center: art ? <Art src={art} round /> : <span className="text-3xl sm:text-4xl">{face.animal}</span>, corner: face.type };
   }
 
   switch (face.type) {
@@ -67,18 +79,26 @@ function formatCardSymbol(face: CardFace, mathExpr: string | null): { center: Re
       return { center: <span className="text-2xl font-black">+10</span>, corner: '+10' };
     case 'flip':
       return { center: <span className="text-3xl font-black">↻</span>, corner: '↻' };
-    case 'hit2':
-      return { center: <span className="text-2xl font-black">💥2</span>, corner: '💥2' };
+    case 'hit2': {
+      const art = unoImage('explosion');
+      return { center: art ? <Art src={art} mark="2" /> : <span className="text-2xl font-black">💥2</span>, corner: '💥2' };
+    }
     case 'tradeHands':
       return { center: <span className="text-3xl font-black">⇆</span>, corner: '⇆' };
-    case 'wildAllHit':
-      return { center: <span className="text-2xl font-black">💥∀</span>, corner: '💥∀' };
-    case 'wildHitFire':
-      return { center: <span className="text-3xl">🔥</span>, corner: '🔥' };
+    case 'wildAllHit': {
+      const art = unoImage('explosion');
+      return { center: art ? <Art src={art} mark="∀" /> : <span className="text-2xl font-black">💥∀</span>, corner: '💥∀' };
+    }
+    case 'wildHitFire': {
+      const art = unoImage('feuer');
+      return { center: art ? <Art src={art} /> : <span className="text-3xl">🔥</span>, corner: '🔥' };
+    }
     case 'discardAll':
       return { center: <span className="text-2xl font-black tracking-tighter">▤▤</span>, corner: '▤' };
-    case 'roulette':
-      return { center: <span className="text-3xl">🎯</span>, corner: '🎯' };
+    case 'roulette': {
+      const art = unoImage('ziel');
+      return { center: art ? <Art src={art} /> : <span className="text-3xl">🎯</span>, corner: '🎯' };
+    }
     case 'wildSwap':
       return { center: <span className="text-3xl font-black">⇆</span>, corner: '⇆' };
     case 'wild':

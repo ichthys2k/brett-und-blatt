@@ -3,6 +3,7 @@ import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
 import { GameCard, RoundSummary, cardOverrideOf, getNoteField, useCardCosmetics, type BoardProps, type GameUi, type RoundSummaryPlayer } from '@brett-und-blatt/ui';
 import { hiddenSlots, openSum, type LowFlightMove, type LowFlightView } from '../rules';
 import './styles.css';
+import { fruitImage, planeImage } from './bilder';
 
 type ViewCell = LowFlightView['players'][number]['grid'][number];
 
@@ -57,7 +58,10 @@ export function Card({
     <>
       <span className="lf-num">{overrideVal || value}</span>
       <span className="lf-fruits" aria-hidden="true">
-        {FRUITS[value]!.repeat(value)}
+        {fruitImage(value)
+          ? Array.from({ length: value }, (_, i) => <img key={i} className="lf-fruit-art" src={fruitImage(value)} alt="" draggable={false} />)
+          : null}
+        <span className="lf-fruit-emoji">{FRUITS[value]!.repeat(value)}</span>
       </span>
     </>
   ) : (
@@ -484,7 +488,10 @@ export function LowFlightBoard({ view, legalMoves, onMove, viewer, activeSeat, s
 export const gameUi: GameUi<LowFlightView, LowFlightMove> = {
   Board: LowFlightBoard,
   handView: true,
-  SeatSymbol: ({ className }) => <span className={className}>🛩️</span>,
+  SeatSymbol: ({ className }) => {
+    const plane = planeImage();
+    return plane ? <img className={`${className ?? ''} lf-plane-art`} src={plane} alt="" draggable={false} /> : <span className={className}>🛩️</span>;
+  },
   seatLabel: (seat) => `Platz ${Number(seat) + 1}`,
   seatDetail: (view, seat) => `Σ ${openSum(view.players[seat]?.grid ?? [])} offen`,
   seatScore: (view, seat) => view.players[seat]?.total ?? 0,
