@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { t } from '../i18n';
-import { createRoom, roomExists, useOpenRooms, type OpenRoomListing } from './online';
+import { createRoom, onlineErrorKey, roomExists, useOpenRooms, type OpenRoomListing } from './online';
 import { saveOwnProfile } from './playerPass';
 import { roomCodeFromInput } from './roomCodeInput';
 import { navigate, paths } from './router';
@@ -26,8 +26,8 @@ export function useOnlineHome() {
     setError(null);
     try {
       navigate(paths.room(await createRoom({ isPublic })));
-    } catch {
-      setError(t('online.serverError'));
+    } catch (e) {
+      setError(t(onlineErrorKey(e)));
     } finally {
       setBusy(false);
     }
@@ -40,8 +40,8 @@ export function useOnlineHome() {
     try {
       if (await roomExists(code)) navigate(paths.room(code));
       else setError(t('online.notFound'));
-    } catch {
-      setError(t('online.serverError'));
+    } catch (e) {
+      setError(t(onlineErrorKey(e)));
     }
   };
 
