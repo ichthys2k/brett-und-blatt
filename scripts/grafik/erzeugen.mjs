@@ -12,12 +12,15 @@
 //     --pause=4       Sekunden Pause zwischen Anfragen (Standard 4)
 //     --anbieter=cloudflare   statt Gemini Cloudflare Workers AI (Standardmodell FLUX.1 schnell); braucht
 //                     CLOUDFLARE_ACCOUNT_ID und CLOUDFLARE_API_TOKEN (Berechtigung „Workers AI“). Keine Referenzbilder,
-//                     keine Verbote (FLUX kennt keinen Negativ-Prompt), festes Format; Dateien heißen cf-v<n>.<jpg|png>.
+//                     keine Verbote (FLUX kennt keinen Negativ-Prompt); Dateien heißen cf-v<n>.<jpg|png>. Mit
+//                     --modell=@cf/black-forest-labs/flux-2-klein-9b (Empfehlung, etwa 7 Bilder je Tag gratis) Format aus
+//                     dem Manifest und wählbare v<n>.png.
 //   node scripts/grafik/erzeugen.mjs --modelle   zeigt die Modelle, die dein Schlüssel kennt
 //
 // Vorhandenes wird übersprungen; bei Limits (429) wird gewartet und weitergemacht.
 // Der Schlüssel steht nur in der Umgebung, nie im Repo.
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, unlinkSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { resolve, dirname } from 'node:path';
 import { argumente, ladeManifest, ordner, WURZEL } from './gemeinsam.mjs';
 
@@ -117,18 +120,41 @@ async function einBild(motiv, nr) {
 }
 
 // Cloudflare Workers AI: Text → Bild, Antwort {result:{image:<base64>}}. Keine Referenzbilder, kein Negativ-Prompt.
+// FLUX.2-Modelle (z. B. @cf/black-forest-labs/flux-2-klein-9b, Vergleich 5.12.2026) nehmen Formulardaten mit Größe aus
+// `format` an; ihre Bilder sind wählbar und landen als v<n>.png wie Gemini-Bilder. Ältere Modelle bleiben cf-v<n> (nur Vergleich).
+const flux2 = /flux-2/.test(modell);
+
+function cloudflareGroesse(format) {
+  const [b, h] = String(format ?? '1:1').split(':').map(Number);
+  const faktor = Math.sqrt((1024 * 1024) / (b * h)); // etwa ein Megapixel (kostet bei klein-9b am wenigsten je Bild)
+  const auf16 = (x) => Math.max(256, Math.round((x * faktor) / 16) * 16);
+  return [auf16(b), auf16(h)];
+}
+
 async function einBildCloudflare(motiv, nr) {
   const konto = process.env.CLOUDFLARE_ACCOUNT_ID;
   const token = process.env.CLOUDFLARE_API_TOKEN;
   if (!konto || !token) return 'CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN fehlen';
-  const basis = resolve(ordner(manifest.name, motiv.id), `cf-v${nr}`);
+  const basis = resolve(ordner(manifest.name, motiv.id), flux2 ? `v${nr}` : `cf-v${nr}`);
   if (existsSync(`${basis}.jpg`) || existsSync(`${basis}.png`)) return 'vorhanden';
   const prompt = [motiv.stil ?? manifest.stil, motiv.prompt].filter(Boolean).join('\n\n').slice(0, 2000);
   for (let versuch = 1; versuch <= 4; versuch++) {
+    let body;
+    const headers = { authorization: `Bearer ${token}` };
+    if (flux2) {
+      const [breite, hoehe] = cloudflareGroesse(motiv.format ?? manifest.format);
+      body = new FormData();
+      body.set('prompt', prompt);
+      body.set('width', String(breite));
+      body.set('height', String(hoehe));
+    } else {
+      headers['content-type'] = 'application/json';
+      body = JSON.stringify({ prompt, steps: 8 });
+    }
     const antwort = await fetch(`https://api.cloudflare.com/client/v4/accounts/${konto}/ai/run/${modell}`, {
       method: 'POST',
-      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ prompt, steps: 8 }),
+      headers,
+      body,
     });
     const text = await antwort.text();
     let json;
@@ -136,7 +162,14 @@ async function einBildCloudflare(motiv, nr) {
     const base64 = json.result?.image;
     if (antwort.status === 200 && base64) {
       const daten = Buffer.from(base64, 'base64');
-      writeFileSync(`${basis}.${daten[0] === 0xff ? 'jpg' : 'png'}`, daten);
+      if (flux2 && daten[0] === 0xff) {
+        // uebernehmen.mjs erwartet v<n>.png
+        writeFileSync(`${basis}.jpg`, daten);
+        execFileSync('convert', [`${basis}.jpg`, `${basis}.png`]);
+        unlinkSync(`${basis}.jpg`);
+      } else {
+        writeFileSync(`${basis}.${daten[0] === 0xff ? 'jpg' : 'png'}`, daten);
+      }
       return 'neu';
     }
     if (antwort.status === 429 || antwort.status >= 500) {

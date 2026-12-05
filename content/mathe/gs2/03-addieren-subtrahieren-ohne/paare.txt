@@ -14,7 +14,7 @@ bub:mathe:gs2-03:p-ze-minus-e	Brett & Blatt::Mathe::Addieren und Subtrahieren oh
 bub:mathe:gs2-03:p-ze-plus-z	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	34 + 20	54	fach::mathe klasse::2
 bub:mathe:gs2-03:p-ze-minus-z	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	85 − 30	55	fach::mathe klasse::2
 bub:mathe:gs2-03:p-ze-plus-ze	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	23 + 45	68	fach::mathe klasse::2
-bub:mathe:gs2-03:p-ze-minus-ze	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	79 − 24	55	fach::mathe klasse::2
+bub:mathe:gs2-03:p-ze-minus-ze	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	79 − 23	56	fach::mathe klasse::2
 bub:mathe:gs2-03:p-ergaenzen-zehner	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	63 + _ = 70	7	fach::mathe klasse::2
 bub:mathe:gs2-03:p-ergaenzen-100-35	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	35 + _ = 100	65	fach::mathe klasse::2
 bub:mathe:gs2-03:p-ergaenzen-100-82	Brett & Blatt::Mathe::Addieren und Subtrahieren ohne Zehnerübergang (bis 100)	82 + _ = 100	18	fach::mathe klasse::2

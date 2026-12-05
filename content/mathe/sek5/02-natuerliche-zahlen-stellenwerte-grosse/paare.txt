@@ -14,10 +14,10 @@ bub:mathe:sek5-02:p-zahlwort-4	Brett & Blatt::Mathe::Natürliche Zahlen	eine Mil
 bub:mathe:sek5-02:p-zahlwort-5	Brett & Blatt::Mathe::Natürliche Zahlen	eine Billion	1 000 000 000 000	fach::mathe klasse::5 niveau::g niveau::m
 bub:mathe:sek5-02:p-buendeln-1	Brett & Blatt::Mathe::Natürliche Zahlen	10 Tausender	1 Zehntausender	fach::mathe klasse::5 niveau::g niveau::m
 bub:mathe:sek5-02:p-buendeln-2	Brett & Blatt::Mathe::Natürliche Zahlen	100 Tausender	1 Hunderttausender	fach::mathe klasse::5 niveau::g niveau::m
-bub:mathe:sek5-02:p-runden-1	Brett & Blatt::Mathe::Natürliche Zahlen	39 960 auf Hunderter gerundet	40 000	fach::mathe klasse::5 niveau::g niveau::m
-bub:mathe:sek5-02:p-runden-2	Brett & Blatt::Mathe::Natürliche Zahlen	4 586 312 auf Tausender gerundet	4 586 000	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-02:p-runden-1	Brett & Blatt::Mathe::Natürliche Zahlen	59 970 auf Hunderter gerundet	60 000	fach::mathe klasse::5 niveau::g niveau::m
+bub:mathe:sek5-02:p-runden-2	Brett & Blatt::Mathe::Natürliche Zahlen	7 238 516 auf Tausender gerundet	7 239 000	fach::mathe klasse::5 niveau::g niveau::m
 bub:mathe:sek5-02:p-vorgaenger-1	Brett & Blatt::Mathe::Natürliche Zahlen	Vorgänger von 100 000	99 999	fach::mathe klasse::5 niveau::g niveau::m
-bub:mathe:sek5-02:p-roemisch-1	Brett & Blatt::Mathe::Natürliche Zahlen	XIV	14	fach::mathe klasse::5 niveau::m
+bub:mathe:sek5-02:p-roemisch-1	Brett & Blatt::Mathe::Natürliche Zahlen	XXIV	24	fach::mathe klasse::5 niveau::m
 bub:mathe:sek5-02:p-roemisch-2	Brett & Blatt::Mathe::Natürliche Zahlen	XLII	42	fach::mathe klasse::5 niveau::m
 bub:mathe:sek5-02:p-roemisch-3	Brett & Blatt::Mathe::Natürliche Zahlen	XCIX	99	fach::mathe klasse::5 niveau::m
 bub:mathe:sek5-02:p-roemisch-4	Brett & Blatt::Mathe::Natürliche Zahlen	CDL	450	fach::mathe klasse::5 niveau::m

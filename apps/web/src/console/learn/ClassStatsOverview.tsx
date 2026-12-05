@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { classStats, WEAK_MIN_KIDS, type ClassStats } from '../../lib/classStats';
 import { frontTexts, loadMemberProgress } from '../../lib/classLearning';
 import { classAct, loadClasses } from '../../lib/classes';
+import { featureOn, useFeature } from '../../lib/features';
 
 /*
  * Auswertung der Klassen im Lernen-Hub (#1176, H8b): für jede eigene Klasse, in der der Lernstand eingeschaltet ist, die Zusammenfassung
@@ -20,11 +21,14 @@ interface ClassReport {
 
 export function ClassStatsOverview() {
   const [reports, setReports] = useState<ClassReport[] | null>(null);
+  // Freigabepflichtig (#1359): ausgeschaltet bleibt der Abschnitt weg.
+  const on = useFeature('auswertung', ...loadClasses().map((k) => k.code));
   useEffect(() => {
+    if (!on) return void setReports(null);
     let cancelled = false;
     const run = async () => {
       const out: ClassReport[] = [];
-      for (const known of loadClasses()) {
+      for (const known of loadClasses().filter((k) => featureOn('auswertung', k.code))) {
         const reply = await classAct(known.code, 'view');
         if (!reply.ok || !reply.view.lead || !reply.view.learning || !reply.view.me) continue;
         const rows = await loadMemberProgress(known.code, reply.view.me);
@@ -39,7 +43,7 @@ export function ClassStatsOverview() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [on]);
   if (!reports || reports.length === 0) return null;
   return (
     <>

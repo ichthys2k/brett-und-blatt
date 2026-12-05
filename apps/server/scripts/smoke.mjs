@@ -90,7 +90,8 @@ check(created.status === 201 && typeof code === 'string', `Raum erstellt: ${code
 const foreign = await fetch(`${base}/rooms`, { method: 'POST', headers: { Origin: 'https://fremde-seite.example' } });
 check(foreign.status === 403, 'fremde Seiten dürfen keine Räume anlegen');
 
-const missing = await fetch(`${base}/rooms/${encodeURIComponent('🐶🐶🐶🐶')}`);
+const missing = await fetch(`${base}/rooms/${encodeURIComponent('🐶🐶🐶🐶')}`, { headers: { Origin: origin } });
+check((await fetch(`${base}/rooms/${encodeURIComponent('🐶🐶🐶🐶')}`)).status === 403, 'die Raum-Abfrage braucht eine erlaubte Seite oder ?client= (#321)');
 check((await missing.json()).exists === false, 'ein unbekannter Code führt ins Leere');
 
 const openInitial = await fetch(`${base}/rooms/open`, { headers: { Origin: origin } });

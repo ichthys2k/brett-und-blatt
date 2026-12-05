@@ -20,3 +20,20 @@ export function parseBuildInfo(value: unknown): BuildInfo | null {
 export function isNewerBuild(remote: BuildInfo, own: BuildInfo): boolean {
   return remote.id !== own.id && remote.time > own.time;
 }
+
+/**
+ * Zeitpunkt eines Builds für die Versionsanzeige, immer in deutscher Zeit (Europe/Berlin), z. B.
+ * „05.12.2026, 10:39 Uhr“. `0` (Entwicklung) ergibt einen leeren Text.
+ */
+export function formatBuildTime(time: number): string {
+  if (!time) return '';
+  const text = new Intl.DateTimeFormat('de-DE', {
+    timeZone: 'Europe/Berlin',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(time));
+  return `${text} Uhr`;
+}

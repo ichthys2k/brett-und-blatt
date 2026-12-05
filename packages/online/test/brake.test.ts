@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import { BRAKE_GLOBAL_RULES, BRAKE_HOUR_MS, BRAKE_MINUTE_MS, BRAKE_RULES, brakeCount, brakeWait, senderKey, type BrakeRule, type BrakeState } from '../src/brake';
+
+function countTimes(n: number, at: (i: number) => number, start: BrakeState | null = null): BrakeState | null {
+  let state = start;
+  for (let i = 0; i < n; i++) state = brakeCount(state, at(i));
+  return state;
+}
+
+describe('Gemeinsame Bremse (#321)', () => {
+  const rule: BrakeRule = { perMinute: 5, perHour: 12 };
+
+  it('ist frei für unbekannte Absender', () => {
+    expect(brakeWait(null, rule, 0)).toBe(0);
+  });
+
+  it('sperrt nach der Minutengrenze bis zum Ende der Minute', () => {
+    const state = countTimes(5, () => 1000);
+    expect(brakeWait(countTimes(4, () => 1000), rule, 1000)).toBe(0);
+    expect(brakeWait(state, rule, 1000)).toBe(60);
+    expect(brakeWait(state, rule, 1000 + BRAKE_MINUTE_MS - 1)).toBe(1);
+    expect(brakeWait(state, rule, 1000 + BRAKE_MINUTE_MS)).toBe(0);
+  });
+
+  it('beginnt die Minute neu, behält aber die Stunde', () => {
+    const state = countTimes(5, () => 0);
+    const next = brakeCount(state, BRAKE_MINUTE_MS);
+    expect(next).toEqual({ minuteSince: BRAKE_MINUTE_MS, minuteCount: 1, hourSince: 0, hourCount: 6 });
+  });
+
+  it('sperrt nach der Stundengrenze bis zum Ende der Stunde, auch wenn jede Minute frei wäre', () => {
+    // Je Minute vier Versuche, nie an der Minutengrenze: Nach drei Minuten ist die Stunde voll.
+    const state = countTimes(12, (i) => Math.floor(i / 4) * BRAKE_MINUTE_MS);
+    const now = 10 * BRAKE_MINUTE_MS;
+    expect(brakeWait(state, rule, now)).toBe((BRAKE_HOUR_MS - now) / 1000);
+    expect(brakeWait(state, rule, BRAKE_HOUR_MS)).toBe(0);
+    expect(brakeCount(state, BRAKE_HOUR_MS)).toEqual({ minuteSince: BRAKE_HOUR_MS, minuteCount: 1, hourSince: BRAKE_HOUR_MS, hourCount: 1 });
+  });
+
+  it('lässt eine Schulklasse hinter einer Adresse spielen', () => {
+    // 30 Kinder, jedes vertippt sich beim Raumcode einmal, verteilt über zwei Minuten.
+    const rooms = countTimes(30, (i) => Math.floor(i / 15) * BRAKE_MINUTE_MS);
+    expect(brakeWait(rooms, BRAKE_RULES.room, 2 * BRAKE_MINUTE_MS)).toBe(0);
+    // 15 Paare legen in derselben Minute je einen Raum an, später alle 30 Kinder einzeln in derselben Minute,
+    // und das dreimal in der Stunde: Jedes Anlegen muss durchgehen.
+    const times = [...Array<number>(15).fill(0), ...[5, 20, 40].flatMap((m) => Array<number>(30).fill(m * BRAKE_MINUTE_MS))];
+    let created: BrakeState | null = null;
+    for (const t of times) {
+      expect(brakeWait(created, BRAKE_RULES.createRoom, t)).toBe(0);
+      created = brakeCount(created, t);
+    }
+  });
+
+  it('hält die Spielercodes bei höchstens 60 Fehlversuchen je Stunde (#112)', () => {
+    expect(BRAKE_RULES.code.perHour).toBe(60);
+  });
+
+  it('hat für alle zusammen höhere Grenzen als für einen Absender', () => {
+    for (const [kind, global] of Object.entries(BRAKE_GLOBAL_RULES)) {
+      const own = BRAKE_RULES[kind as keyof typeof BRAKE_RULES];
+      expect(global!.perMinute).toBeGreaterThan(own.perMinute);
+      expect(global!.perHour).toBeGreaterThan(own.perHour);
+    }
+  });
+});
+
+describe('Absender für die Bremse', () => {
+  it('nimmt IPv4-Adressen einzeln', () => {
+    expect(senderKey('203.0.113.7')).toBe('203.0.113.7');
+    expect(senderKey(' 203.0.113.7 ')).toBe('203.0.113.7');
+  });
+
+  it('fasst IPv6-Adressen auf ihr /64-Netz zusammen', () => {
+    const a = senderKey('2001:db8:1234:5678:aaaa:bbbb:cccc:dddd');
+    expect(a).toBe('2001:db8:1234:5678::/64');
+    expect(senderKey('2001:0DB8:1234:5678::1')).toBe(a);
+    expect(senderKey('2001:db8:1234:5678:0:0:0:ffff')).toBe(a);
+    expect(senderKey('2001:db8:1234:5679::1')).not.toBe(a);
+  });
+
+  it('versteht Kurzschreibweisen mit :: an jeder Stelle', () => {
+    expect(senderKey('2001:db8::1')).toBe('2001:db8:0:0::/64');
+    expect(senderKey('::1')).toBe('0:0:0:0::/64');
+    expect(senderKey('fe80::1%eth0')).toBe('fe80:0:0:0::/64');
+    expect(senderKey('2001:db8:0:1::192.0.2.1')).toBe('2001:db8:0:1::/64');
+  });
+
+  it('kommt mit fehlenden oder kaputten Adressen zurecht', () => {
+    expect(senderKey(null)).toBe('unbekannt');
+    expect(senderKey('')).toBe('unbekannt');
+    expect(senderKey('1:2:3')).toBe('1:2:3');
+    expect(senderKey('1::2::3')).toBe('1::2::3');
+  });
+});

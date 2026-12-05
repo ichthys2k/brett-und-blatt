@@ -19,6 +19,8 @@ import {
 } from '../../lib/publicLibrary';
 import { paths, navigate } from '../../lib/router';
 import { storage } from '../../lib/storage';
+import { useFeature } from '../../lib/features';
+import { FeatureOffRow } from '../FeatureOff';
 
 /*
  * Öffentliche Bibliothek im Lernen-Hub (#1144): suchen, ansehen, holen; Lehrkräfte reichen eigene Pakete ein.
@@ -66,6 +68,8 @@ export function ConsolePublicLibrary() {
   const [adding, setAdding] = useState(false);
   const [round, setRound] = useState(0);
   const schools = useMemo(() => loadOrgs(), []);
+  // Einreichen ist freigabepflichtig (#1359); Ansehen und Herunterladen bleiben.
+  const maySubmit = useFeature('bibliothek', ...schools.map((s) => s.code));
   useEffect(() => {
     let alive = true;
     listPublicPacks().then(
@@ -101,7 +105,8 @@ export function ConsolePublicLibrary() {
         {choices('Fach', unique(all.map((p) => p.subject)), subject, setSubject)}
         {choices('Klassenstufe', unique(all.map((p) => p.level)), level, setLevel)}
         {choices('Lernart', unique(all.flatMap((p) => p.kinds)), kind, setKind, (k) => kindText([k]))}
-        {schools.length > 0 && <KnsActionRow label="Eigenes Paket einreichen" hint="Für Lehrkräfte. Sichtbar erst nach der Freigabe." action="➕ Einreichen" variant="primary" onAction={() => setAdding(true)} />}
+        {schools.length > 0 && !maySubmit && <FeatureOffRow feature="bibliothek" />}
+        {schools.length > 0 && maySubmit && <KnsActionRow label="Eigenes Paket einreichen" hint="Für Lehrkräfte. Sichtbar erst nach der Freigabe." action="➕ Einreichen" variant="primary" onAction={() => setAdding(true)} />}
       </KnsSection>
       {error && <KnsBanner>{error}</KnsBanner>}
       {packs === null ? (

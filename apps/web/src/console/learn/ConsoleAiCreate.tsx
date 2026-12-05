@@ -3,6 +3,7 @@ import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsInfoRow
 import { useEffect, useRef, useState } from 'react';
 import { aiGenerate } from '../../lib/ai/aiGenerate';
 import { prepareAiImage, type AiImage } from '../../lib/ai/aiImage';
+import { useFeature } from '../../lib/features';
 import { platformGenerate, platformStatus, routeHint, routeId, routeLabel, routeLeft, type PlatformRoute } from '../../lib/ai/platform';
 import { loadAiSettings, maskKey, modelOf, saveAiSettings, withProvider, type AiSettings } from '../../lib/ai/aiKeys';
 import {
@@ -88,6 +89,9 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
   /** Foto als Vorlage (#1054): verkleinert, ohne Metadaten; `preview` ist eine Objekt-Adresse für die Vorschau. */
   const [photo, setPhoto] = useState<{ image: AiImage; preview: string } | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
+  // Fotos sind freigabepflichtig (#1359) und über die Klasse (Schüler) nie erlaubt.
+  const photosOn = useFeature('fotos', route?.type === 'school' ? route.code : null);
+  const photoAllowed = photosOn && route?.type !== 'class';
   const fileInput = useRef<HTMLInputElement>(null);
   useEffect(() => () => void (photo && URL.revokeObjectURL(photo.preview)), [photo]);
   const pickPhoto = async (file: File | undefined) => {
@@ -106,7 +110,7 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
     }
   };
   const mixEmpty = mode === 'mix' && !AI_LEARN_KINDS.some((k) => (mix[k] ?? 0) > 0);
-  const ready = !mixEmpty && (route ? routeLeft(route) > 0 && budgetLeft : !!key) && (topic.trim() !== '' || (photo !== null && route?.type !== 'class'));
+  const ready = !mixEmpty && (route ? routeLeft(route) > 0 && budgetLeft : !!key) && (topic.trim() !== '' || (photo !== null && photoAllowed));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
@@ -162,12 +166,12 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
     try {
       let text: string;
       if (route) {
-        const result = await platformGenerate(route, { kind: mode, ...(mode === 'mix' ? { mix } : {}), topic, level, count, ...(photo && route.type === 'school' ? { image: photo.image.data } : {}) }, controller.signal);
+        const result = await platformGenerate(route, { kind: mode, ...(mode === 'mix' ? { mix } : {}), topic, level, count, ...(photo && photoAllowed ? { image: photo.image.data } : {}) }, controller.signal);
         text = result.text;
         setRoutes((all) => all.map((r) => (routeId(r) === routeId(route) ? { ...r, used: result.used } : r)));
       } else {
-        const { system, user, schema } = learnJob({ mode, mix, topic, level, count, image: photo !== null });
-        text = await aiGenerate(provider, { model: modelOf(settings, provider), key, system, user, schema, ...(photo ? { image: { mediaType: photo.image.mediaType, data: photo.image.data } } : {}) }, controller.signal);
+        const { system, user, schema } = learnJob({ mode, mix, topic, level, count, image: photo !== null && photoAllowed });
+        text = await aiGenerate(provider, { model: modelOf(settings, provider), key, system, user, schema, ...(photo && photoAllowed ? { image: { mediaType: photo.image.mediaType, data: photo.image.data } } : {}) }, controller.signal);
       }
       const parsed = parseLearnAnswer(mode, text);
       if (parsed.cards.length === 0) throw new Error('Die KI hat keine brauchbaren Karten geliefert. Thema genauer fassen und noch einmal versuchen.');
@@ -272,7 +276,7 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
                   label={routeHint(route)}
                   hint={
                     budgetLeft
-                      ? `Die Anfrage läuft über den Spieleserver von Brett & Blatt zu Anthropic (Claude Haiku); dabei sieht der Server Thema und Stufe${route.type === 'school' ? ' und ein gewähltes Foto' : ''}, speichert sie aber nicht.`
+                      ? `Die Anfrage läuft über den Spieleserver von Brett & Blatt zu Anthropic (Claude Haiku); dabei sieht der Server Thema und Stufe${photoAllowed ? ' und ein gewähltes Foto' : ''}, speichert sie aber nicht.`
                       : 'Das KI-Budget von Brett & Blatt ist für diesen Monat aufgebraucht. Mit einem eigenen Schlüssel geht es weiter.'
                   }
                   value=""
@@ -302,7 +306,7 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
             <KnsTextRow label="Modell" hint={`Leer lassen für ${info.model}`} value={modelInput} onChange={storeModel} placeholder={info.model} maxLength={80} />
           </KnsSection>
           )}
-          <KnsSection title="Was soll entstehen?" hint={`Thema, Stufe${route?.type === 'class' ? '' : ' und ein gewähltes Foto'} gehen ${route ? 'über Brett & Blatt an Anthropic' : 'direkt an den gewählten Anbieter'}. Keine Namen oder Daten von Schülerinnen und Schülern eingeben.`}>
+          <KnsSection title="Was soll entstehen?" hint={`Thema, Stufe${photoAllowed ? ' und ein gewähltes Foto' : ''} gehen ${route ? 'über Brett & Blatt an Anthropic' : 'direkt an den gewählten Anbieter'}. Keine Namen oder Daten von Schülerinnen und Schülern eingeben.`}>
             <KnsChoiceRow<AiMode> label="Lernart" value={mode} choices={[{ value: 'mix', label: 'Gemischt (abwechslungsreich)' }, ...AI_LEARN_KINDS.map((k) => ({ value: k, label: AI_KIND_SPECS[k].label }))]} onChange={setMode} mode="dialog" />
             {mode === 'mix' &&
               AI_LEARN_KINDS.map((k) => (
@@ -318,7 +322,7 @@ export function ConsoleAiCreate({ withNotetypes, onClose }: { withNotetypes: (co
                 />
               ))}
             <KnsTextRow label="Thema" hint={photo ? 'optional, wenn ein Foto dabei ist' : 'z. B. „Photosynthese“ oder „Lektion 12: Ablativ“'} value={topic} onChange={setTopic} maxLength={AI_TOPIC_MAX} />
-            {route?.type === 'class' ? null : photo ? (
+            {!photoAllowed ? null : photo ? (
               <div className="kns-row kns-row-wide kns-ai-photo">
                 <img src={photo.preview} alt="Gewähltes Foto als Vorlage" />
                 <span className="kns-row-text">

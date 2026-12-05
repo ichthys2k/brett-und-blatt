@@ -13,11 +13,11 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 | `apps/web/src/assets/brezelbach/bewohner` | 8 |  | 8 |  |  | `brezelbach-bewohner`, `brezelbach-hinze` | gemini-3.1-flash-image, November 2026 |
 | `apps/web/src/assets/ehrung` | 12 |  | 12 |  |  | `ehrung` | gemini-3-pro-image, November 2026 |
 | `apps/web/src/assets/hof` | 18 |  | 18 |  |  | `brezelbach-hof` | gemini-3.1-flash-image, November 2026 |
-| `apps/web/src/assets/kulissen` | 26 |  | 26 |  |  | `kulissen-spiele` | gemini-3-pro-image, November 2026 |
+| `apps/web/src/assets/kulissen` | 26 |  | 26 |  |  | `kulissen-spiele` | gemini-3-pro-image, November 2026; gemini-3-pro-image + gemini-3.1-flash-image, November 2026 |
 | `apps/web/src/assets/raeume` | 3 |  | 0 | 3 |  | `raeume` | Bildmodell ohne Angabe, November 2026 |
 | `apps/web/src/assets/rahmen` | 4 |  | 4 |  |  | `avatar-rahmen` | Canva AI, Dezember 2026 |
 | `apps/web/src/assets/tische` | 12 |  | 12 |  |  | `tische` | gemini-3.1-flash-image, November 2026; gemini-3-pro-image, November 2026 |
-| `apps/web/src/wappen` | 64 |  | 10 | 54 |  | `wappen` | gemini-3.1-flash-image, November 2026; Canva AI, November 2026; Canva AI, Dezember 2026; gemini-3-pro-image, November 2026 |
+| `apps/web/src/wappen` | 64 |  | 10 | 54 |  | `wappen` | gemini-3.1-flash-image, November 2026; Bildmodell ohne Angabe, November 2026; Canva AI, Dezember 2026; gemini-3-pro-image + gemini-3.1-flash-image, November 2026 |
 | `content/kompendium/bilder` | 132 |  | 0 |  | 132 | – | – (kein Abschnitt in THIRD_PARTY.md) |
 | `content/quartett/bilder/bibel` | 32 |  | 32 |  |  | `quartett-bibel` | gemini-3.1-flash-lite-image, November 2026 |
 | `content/quartett/bilder/dinosaurier` | 32 |  | 32 |  |  | `quartett-dinosaurier` | gemini-3.1-flash-lite-image, November 2026 |
@@ -27,13 +27,15 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 | `packages/games/checkers/src/ui/figuren` | 12 |  | 12 |  |  | `figuren-checkers` | gemini-3.1-flash-lite-image, November 2026 |
 | `packages/games/chess/src/ui/figuren` | 36 |  | 36 |  |  | `figuren-chess` | gemini-3.1-flash-lite-image, November 2026 |
 | `packages/games/chinese-checkers/src/ui/figuren` | 3 |  | 3 |  |  | `figuren-chinese-checkers` | gemini-3.1-flash-lite-image, November 2026 |
-| `packages/games/color-sorter/src/ui/items` | 70 |  | 2 | 68 |  | `jahrmarkt-2`, `jahrmarkt-3`, `jahrmarkt` | gemini-2.5-flash-image, November 2026; Canva AI; Canva AI, November 2026 |
+| `packages/games/color-sorter/src/ui/items` | 70 |  | 2 | 68 |  | `jahrmarkt-2`, `jahrmarkt-3`, `jahrmarkt` | gemini-2.5-flash-image, November 2026; Bildmodell ohne Angabe; Canva AI, November 2026 |
 | `packages/games/color-sorter/src/ui/kulissen` | 5 |  | 0 | 5 |  | `kulissen` | gemini-2.5-flash-image, November 2026 |
-| `packages/games/color-sorter/src/ui/portraits` | 286 |  | 1 | 285 |  | `narren` | Canva AI, Oktober 2026; gemini-3.1-flash-image, November 2026; Canva AI |
+| `packages/games/color-sorter/src/ui/portraits` | 286 |  | 1 | 285 |  | `narren` | Canva AI, Oktober 2026; gemini-3.1-flash-image, November 2026; Bildmodell ohne Angabe |
 | `packages/games/drachenspiel/src/ui/champions` | 5 |  | 0 | 5 |  | `drachenspiel-champions` | Bildmodell ohne Angabe, November 2026 |
 | `packages/games/drachenspiel/src/ui/hauskraefte` | 4 |  | 4 |  |  | `drachenspiel-hauskraefte` | gemini-3.1-flash-image, November 2026 |
 | `packages/games/drachenspiel/src/ui/karten` | 234 |  | 234 |  |  | `drachenspiel-karten` | gemini-3.1-flash-lite-image, November 2026 |
-| `packages/games/drachenspiel/src/ui/tische` | 12 |  | 12 |  |  | `drachenspiel-tische-4k`, `drachenspiel-tische` | gemini-3.1-flash-image, November 2026 |
+| `packages/games/drachenspiel/src/ui/tische` | 12 |  | 12 |  |  | `drachenspiel-tische-4k`, `drachenspiel-tische` | gemini-3.1-flash-image + gemini-3-pro-image, November 2026 |
+| `packages/games/dragon-towers/src/ui/bilder` | 4 |  | 4 |  |  | `drachentuerme-brett` | flux-2-klein-4b + flux-2-klein-9b + Canva AI, Dezember 2026 |
+| `packages/games/duck-rally/src/ui/bilder` | 12 |  | 12 |  |  | `enten-rallye-brett`, `enten-rallye-enten` | flux-2-klein-4b + flux-2-klein-9b + Canva AI, Dezember 2026 |
 | `packages/games/four-in-a-row/src/ui/figuren` | 6 |  | 6 |  |  | `figuren-four-in-a-row` | gemini-3.1-flash-lite-image, November 2026 |
 | `packages/games/four-player-chess/src/ui/figuren` | 18 |  | 18 |  |  | `figuren-four-player-chess` | gemini-3.1-flash-lite-image, November 2026 |
 | `packages/games/fruit-bell/src/ui/bilder` | 6 |  | 6 |  |  | `obstglocke` | gemini-3.1-flash-image, November 2026 |
@@ -51,11 +53,11 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 | `packages/games/reversi/src/ui/figuren` | 6 |  | 6 |  |  | `figuren-reversi` | gemini-3.1-flash-lite-image, November 2026 |
 | `packages/games/tic-tac-toe/src/ui/figuren` | 6 |  | 6 |  |  | `figuren-tic-tac-toe` | gemini-3.1-flash-lite-image, November 2026 |
 | `packages/games/treasure-ladder/src/ui/bilder` | 10 |  | 10 |  |  | `schatzleiter` | gemini-3.1-flash-image, Dezember 2026; gemini-3.1-flash-image, November 2026 |
-| `packages/games/turnip-patch/src/ui/brett` | 10 |  | 10 |  |  | `ruebenacker-acker`, `ruebenacker-brett` | Canva AI, November 2026 |
+| `packages/games/turnip-patch/src/ui/brett` | 10 |  | 10 |  |  | `ruebenacker-acker`, `ruebenacker-brett` | Bildmodell ohne Angabe, November 2026 |
 | `packages/games/turnip-patch/src/ui/karten` | 5 |  | 5 |  |  | `ruebenacker-karten` | Bildmodell ohne Angabe, November 2026 |
 | `packages/games/turnip-patch/src/ui/teile` | 10 |  | 10 |  |  | `ruebenacker-teile` | Bildmodell ohne Angabe, November 2026 |
-| `packages/games/whisper-wood/src/ui/bilder` | 6 |  | 6 |  |  | `fluesterwald-boden`, `fluesterwald-teile` | gemini-3-pro-image, November 2026 |
-| `packages/games/whisper-wood/src/ui/dinge` | 13 |  | 13 |  |  | `fluesterwald-dinge` | gemini-3-pro-image, November 2026 |
+| `packages/games/whisper-wood/src/ui/bilder` | 6 |  | 6 |  |  | `fluesterwald-boden`, `fluesterwald-teile` | gemini-3-pro-image + gemini-3.1-flash-image, November 2026 |
+| `packages/games/whisper-wood/src/ui/dinge` | 13 |  | 13 |  |  | `fluesterwald-dinge` | gemini-3-pro-image + gemini-3.1-flash-image, November 2026 |
 | `packages/games/wolves-sheep/src/ui/cards` | 11 |  | 0 | 11 |  | `rollenkarten` | gemini-3.1-flash-image, November 2026 |
 | `packages/ui/src/bots/portraits` | 52 |  | 52 |  |  | `bots` | gemini-3.1-flash-image, November 2026; gemini-3.1-flash-lite-image, November 2026 |
 | `packages/ui/src/cards/backs` | 6 |  | 6 |  |  | `kartenruecken` | gemini-3-pro-image, November 2026 |
@@ -63,14 +65,12 @@ Spalten: **WebP** im öffentlichen Repo · **groß** Großfassungen im Unterordn
 | `packages/ui/src/stammtisch/portraits` | 12 |  | 12 |  |  | `maerchenstammtisch-f2`, `maerchenstammtisch-probe` | Canva AI, November 2026 |
 | `packages/ui/src/stammtisch/rooms` | 4 |  | 4 |  |  | `maerchenstammtisch-raeume` | Canva AI, Dezember 2026 |
 | `packages/ui/src/stammtisch/treasures` | 11 |  | 11 |  |  | `maerchenstammtisch-stuecke` | Canva AI, Dezember 2026 |
-| **Summe** | **1676** | **76** | **1070** | **474** | **132** | | |
+| **Summe** | **1692** | **76** | **1086** | **474** | **132** | | |
 
 ## Geplant (Manifest vorhanden, noch keine Bilder)
 
 | Manifest | Zielordner | Motive |
 |---|---|---:|
-| `drachentuerme-brett` | `packages/games/dragon-towers/src/ui/bilder` | 4 |
-| `enten-rallye-brett` | `packages/games/duck-rally/src/ui/bilder` | 4 |
 | `tiefflug-brett` | `packages/games/low-flight/src/ui/bilder` | 3 |
 
 ## Entfernt (Bilder gelöscht, Manifest bleibt für die Originale)

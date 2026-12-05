@@ -61,7 +61,9 @@ function herkunft(ordner) {
   const treffer = new Set();
   for (const abschnitt of abschnitte) {
     if (!ordnerPfade(abschnitt).some((muster) => muster.test(ordner))) continue;
-    const modell = /„(gemini[^“]*)“/.exec(abschnitt)?.[1] ?? (/Canva/.test(abschnitt) ? 'Canva AI' : 'Bildmodell ohne Angabe');
+    const modelle = [...abschnitt.matchAll(/„((?:gemini|flux)[^“]*)“/g)].map((m) => m[1]);
+    if (/Canva AI/.test(abschnitt)) modelle.push('Canva AI');
+    const modell = modelle.length ? [...new Set(modelle)].join(' + ') : 'Bildmodell ohne Angabe';
     const monat = /(Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember) \d{4}/.exec(abschnitt)?.[0] ?? '';
     treffer.add(`${modell}${monat ? `, ${monat}` : ''}`);
   }
