@@ -13,6 +13,8 @@ import { LinkDialog } from '../LinkDialog';
 import { AddByCardDialog } from '../AddByCard';
 import { SchoolLibrary } from './SchoolLibrary';
 import { enrollInOrg } from '../../lib/memberCard';
+import { useFeature } from '../../lib/features';
+import { FeatureOffRow } from '../FeatureOff';
 
 type Tab = 'overview' | 'classes' | 'library' | 'members' | 'invite' | 'settings' | 'log';
 const ICONS: Record<Tab, string> = { overview: '🏠', classes: '🏫', library: '📚', members: '👥', invite: '📨', settings: '🛠', log: '📜' };
@@ -93,10 +95,17 @@ export function ConsoleOrg({ code, invite }: { code: string; invite?: string }) 
 function SchoolClasses({ view, busy, act }: { view: OrgView; busy: boolean; act: Act }) {
   const [detach, setDetach] = useState<{ code: string; name: string } | null>(null);
   const [devices, setDevices] = useState(false);
+  // Freigabepflichtig (#1359): ausgeschaltet bleiben nur Ablehnen und Lösen.
+  const on = useFeature('schulzuordnung');
   const requests = view.classRequests ?? [];
   const classes = view.classes ?? [];
   return (
     <>
+      {!on && (
+        <KnsSection title="Klassen der Schule">
+          <FeatureOffRow feature="schulzuordnung" />
+        </KnsSection>
+      )}
       {requests.length > 0 && (
         <KnsSection title={`Anträge (${requests.length})`} hint="Eine Lehrkraft möchte ihre Klasse der Schule zuordnen. Danach siehst du die Klasse hier.">
           <KnsList>
@@ -108,9 +117,11 @@ function SchoolClasses({ view, busy, act }: { view: OrgView; busy: boolean; act:
                 meta={`von ${r.byName || 'unbekannt'} · ${orgWhen(r.at)}`}
                 actions={
                   <>
-                    <KnsButton variant="quiet" aria-label={`Bestätigen: ${r.name}`} disabled={busy} onClick={() => void act('acceptClass', { classCode: r.code })}>
-                      ✓
-                    </KnsButton>
+                    {on && (
+                      <KnsButton variant="quiet" aria-label={`Bestätigen: ${r.name}`} disabled={busy} onClick={() => void act('acceptClass', { classCode: r.code })}>
+                        ✓
+                      </KnsButton>
+                    )}
                     <KnsButton variant="quiet" aria-label={`Ablehnen: ${r.name}`} disabled={busy} onClick={() => void act('rejectClass', { classCode: r.code })}>
                       ✕
                     </KnsButton>
@@ -132,7 +143,7 @@ function SchoolClasses({ view, busy, act }: { view: OrgView; busy: boolean; act:
                 leading="🏫"
                 title={c.name}
                 meta={`seit ${orgWhen(c.at)}`}
-                href={paths.schoolClass(view.code, c.code)}
+                href={on ? paths.schoolClass(view.code, c.code) : undefined}
                 actions={
                   <KnsButton variant="quiet" aria-label={`Lösen: ${c.name}`} disabled={busy} onClick={() => setDetach({ code: c.code, name: c.name })}>
                     ✂️
@@ -143,7 +154,7 @@ function SchoolClasses({ view, busy, act }: { view: OrgView; busy: boolean; act:
           </KnsList>
         )}
       </KnsSection>
-      {classes.length > 0 && (
+      {on && classes.length > 0 && (
         <KnsSection title="Schulgeräte einrichten" hint="Öffne den Link oder QR-Code einmal auf jedem Schul-Tablet: Es kennt dann alle Klassen der Schule. Kinder wählen ihre Klasse, tippen ihr Gesicht an und geben ihre vier Bilder ein.">
           <KnsActionRow label="Link und QR-Code" action="▦" onAction={() => setDevices(true)} />
         </KnsSection>

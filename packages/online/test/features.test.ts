@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import { ALL_FEATURES, FEATURE_NAMES, FEATURES, classFeatureBlocked, featuresFromEnv, featuresMessage, parseFeatures, type Feature } from '../src/features';
+
+describe('Freigabepflichtige Schulfunktionen (#1359)', () => {
+  it('sind ohne Variable, leer oder mit Unbekanntem aus', () => {
+    expect(featuresFromEnv(undefined).size).toBe(0);
+    expect(featuresFromEnv('').size).toBe(0);
+    expect(featuresFromEnv('  ,; ').size).toBe(0);
+    expect([...featuresFromEnv('irgendwas, ki')]).toEqual([]);
+  });
+
+  it('lassen sich einzeln oder mit „alle“ einschalten', () => {
+    expect([...featuresFromEnv('fotos, Auswertung;ki-schueler')].sort()).toEqual(['auswertung', 'fotos', 'ki-schueler']);
+    expect(featuresFromEnv('alle')).toBe(ALL_FEATURES);
+    expect(featuresFromEnv('fotos ALLE').size).toBe(FEATURE_NAMES.length);
+  });
+
+  it('jeder Schalter hat Text und Issue', () => {
+    for (const name of FEATURE_NAMES) {
+      expect(name).toMatch(/^[a-z]+(-[a-z]+)*$/);
+      expect(FEATURES[name].label.length).toBeGreaterThan(5);
+      expect(FEATURES[name].issues.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('kommen über GET /freigaben unverändert beim Browser an, Fremdes fällt weg', () => {
+    const on = featuresFromEnv('mitleitung,bibliothek');
+    const back = parseFeatures(JSON.parse(JSON.stringify(featuresMessage(on))));
+    expect([...back].sort()).toEqual(['bibliothek', 'mitleitung']);
+    expect(parseFeatures({ on: ['fotos', 'hack', 3] }).has('fotos')).toBe(true);
+    expect(parseFeatures(null).size).toBe(0);
+    expect(parseFeatures({ on: 'alle' }).size).toBe(0);
+  });
+
+  describe('Aktionen einer Klasse', () => {
+    const none = () => false;
+    const all = () => true;
+    const only = (feature: Feature) => (f: Feature) => f === feature;
+    const school = { school: { code: 'X', name: 'Schule' } };
+
+    it('sperren Lernstand und Auswertung, Widerrufen bleibt', () => {
+      expect(classFeatureBlocked({ action: 'progress', blob: 'abc' }, {}, none)).toBe('auswertung');
+      expect(classFeatureBlocked({ action: 'progress', blob: '' }, {}, none)).toBeNull();
+      expect(classFeatureBlocked({ action: 'due', cards: ['a'] }, {}, none)).toBe('auswertung');
+      expect(classFeatureBlocked({ action: 'due', cards: [] }, {}, none)).toBeNull();
+      expect(classFeatureBlocked({ action: 'due' }, {}, none)).toBeNull();
+      expect(classFeatureBlocked({ action: 'getProgress' }, {}, none)).toBe('auswertung');
+      expect(classFeatureBlocked({ action: 'dueCards' }, {}, none)).toBe('auswertung');
+      expect(classFeatureBlocked({ action: 'configure', learning: true }, {}, none)).toBe('auswertung');
+      expect(classFeatureBlocked({ action: 'configure', dueCards: true }, {}, none)).toBe('auswertung');
+      expect(classFeatureBlocked({ action: 'configure', learning: false }, {}, none)).toBeNull();
+      expect(classFeatureBlocked({ action: 'getProgress' }, {}, only('auswertung'))).toBeNull();
+    });
+
+    it('sperren KI für Schüler, Abschalten bleibt', () => {
+      expect(classFeatureBlocked({ action: 'configure', aiPerWeek: 2 }, {}, none)).toBe('ki-schueler');
+      expect(classFeatureBlocked({ action: 'configure', aiPerWeek: 0 }, {}, none)).toBeNull();
+      expect(classFeatureBlocked({ action: 'configure', aiPerWeek: 2 }, {}, only('ki-schueler'))).toBeNull();
+    });
+
+    it('sperren geteilte Ausweise und Mitleitung in Schulklassen', () => {
+      expect(classFeatureBlocked({ action: 'passes' }, {}, none)).toBe('mitleitung');
+      expect(classFeatureBlocked({ action: 'setPasses' }, {}, none)).toBe('mitleitung');
+      expect(classFeatureBlocked({ action: 'lead', lead: true }, school, none)).toBe('mitleitung');
+      expect(classFeatureBlocked({ action: 'lead', lead: true }, {}, none)).toBeNull();
+      expect(classFeatureBlocked({ action: 'lead', lead: false }, school, none)).toBeNull();
+      expect(classFeatureBlocked({ action: 'lead', lead: true }, school, all)).toBeNull();
+    });
+
+    it('lassen alles Übrige durch', () => {
+      for (const action of ['view', 'join', 'card', 'configure', 'addPack', 'addTask', 'leave', 'dissolve']) expect(classFeatureBlocked({ action }, school, none)).toBeNull();
+    });
+  });
+});
