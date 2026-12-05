@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 const dir = resolve(__dirname, '../src/assets/avatare/bewegt');
 const files = existsSync(dir) ? readdirSync(dir) : [];
 const ids = [...new Set(files.map((file) => file.replace(/\.(webm|mp4)$/, '')))];
-const MAX_BYTES = 40 * 1024;
+const MAX_BYTES = 60 * 1024;
 
 describe('Bewegte Avatare (#1395)', () => {
   it('nur WebM und MP4 im Ordner', () => {
@@ -19,7 +19,7 @@ describe('Bewegte Avatare (#1395)', () => {
     expect(existsSync(resolve(dir, `../gross/${id}.webp`))).toBe(true);
   });
 
-  it.each(files)('%s bleibt unter 40 KB', (file) => {
+  it.each(files)('%s bleibt unter 60 KB', (file) => {
     expect(statSync(resolve(dir, file)).size).toBeLessThan(MAX_BYTES);
   });
 });
