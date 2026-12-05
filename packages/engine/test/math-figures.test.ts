@@ -43,6 +43,8 @@ const SAMPLES: Record<string, string> = {
   stellenwerttafel: 'figur:stellenwerttafel(3052)',
   wuerfelbau: 'figur:wuerfelbau(2; 1; 2; 3; 0)',
   bauplan: 'figur:bauplan(2; 1; 2; 3; 0)',
+  quaderbau: 'figur:quaderbau(3; 2; 4)',
+  zweigruppen: 'figur:zweigruppen(4; 3)',
   // #1341
   koordinaten: 'figur:koordinaten(-2; 8; -2; 6; 3; 4; 6; 1; 0; 2.5)',
   spiegeln: 'figur:spiegeln(8; 6; 1; 2; 3; 10; 11; 19; 27)',

@@ -1,7 +1,7 @@
 /*
  * Kleiner Ausdrucksleser für Aufgabenvorlagen (#1127): Zahlen (auch mit Dezimalkomma), Variablen, + − · : * / ^ („/“ ist der
  * Bruchstrich und bindet stärker als „·“ und „:“), Klammern und die
- * Funktionen ggT, kgV, min, max, abs, ganz, rund. Kein `eval`: Vorlagen kommen aus fremden Anki-Paketen und laufen auch auf dem Server.
+ * Funktionen ggT, kgV, min, max, abs, ganz, rund, sgn und vergleich. Kein `eval`: Vorlagen kommen aus fremden Anki-Paketen und laufen auch auf dem Server.
  * Bedingungen vergleichen zwei Ausdrücke mit = ≠ < > ≤ ≥ (auch != <= >=).
  */
 import { abs, add, cmp, div, fromDecimal, gcd, isInt, lcm, MathError, mul, neg, ONE, pow, rat, sub, ZERO, type Rational } from './rational';
@@ -57,6 +57,10 @@ const FUNCTIONS: Record<string, { min: number; max: number; run: (args: Rational
   ganz: { min: 1, max: 1, run: ([x]) => (isInt(x!) ? ONE : ZERO) },
   /** Runden auf `stellen` Nachkommastellen (ab 5 auf), z. B. „rund(x; 1)“ (#1132). */
   rund: { min: 1, max: 2, run: ([x, digits]) => roundTo(x!, digits ? intOf(digits) : 0) },
+  /** Vorzeichen: −1, 0 oder 1 (#1387). */
+  sgn: { min: 1, max: 1, run: ([x]) => rat(Math.sign(x!.n)) },
+  /** −1, wenn a < b, 0 bei Gleichheit, 1, wenn a > b – mit Format `zeichen` als „<“, „=“, „>“ (#1387). */
+  vergleich: { min: 2, max: 2, run: ([a, b]) => rat(cmp(a!, b!)) },
 };
 
 function roundTo(x: Rational, digits: number): Rational {
