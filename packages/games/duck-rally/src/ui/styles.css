@@ -205,7 +205,8 @@
   filter: drop-shadow(0 4px 6px rgba(15, 23, 42, 0.35));
 }
 
-.dr-duck-boosting .dr-duck-svg {
+.dr-duck-boosting .dr-duck-svg,
+.dr-duck-boosting .dr-duck-art {
   animation: dr-boost-surge 0.45s ease-out;
 }
 
@@ -470,7 +471,7 @@
 
 /*
  * Gemalte Ebenen (#786): nur im Aussehen „Taverne“ und nur, wenn das Bild da ist (Klasse am Fluss,
- * Adresse als Variable). Die bunten Enten bleiben gezeichnet und damit für bis zu acht Plätze unterscheidbar.
+ * Adresse als Variable). Die Enten gibt es als acht gemalte Bilder, je Entenfarbe eins (`dr-duck-art`, weiter unten).
  */
 .dr-art {
   display: none;
@@ -531,6 +532,17 @@
 
 .dr-art-buoy-bottom {
   bottom: 4px;
+}
+
+/* Gemalte Enten: ersetzen im Aussehen „Taverne“ die gezeichnete Ente (gleiche Größe, gleiches Wippen). */
+[data-look='tavern'] .dr-duck-has-art {
+  display: none;
+}
+
+.dr-duck-art {
+  object-fit: contain;
+  animation: dr-bob 2.2s ease-in-out infinite;
+  filter: drop-shadow(0 4px 6px rgba(15, 23, 42, 0.35));
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -9,6 +9,11 @@ const BILDER = import.meta.glob<string>('./bilder/*.webp', { eager: true, query:
 
 export type PartName = 'fluss-wasser' | 'ufer-stein' | 'ziel-boje' | 'start-bruecke';
 
+/** Gemalte Gummienten, je Entenfarbe (`DUCK_COLORS` in index.tsx) ein Bild; fehlt eines, bleibt die gezeichnete Ente. */
+export const DUCK_ART_NAMES = ['ente-gelb', 'ente-rot', 'ente-blau', 'ente-gruen', 'ente-violett', 'ente-orange', 'ente-tuerkis', 'ente-pink'] as const;
+
+export const duckImage = (index: number): string | undefined => BILDER[`./bilder/${DUCK_ART_NAMES[index % DUCK_ART_NAMES.length]}.webp`];
+
 export const partImage = (name: PartName): string | undefined => BILDER[`./bilder/${name}.webp`];
 
 /** Klassen und CSS-Variablen für Wasser und Ufer am Fluss; ohne Bild bleibt beides weg. */

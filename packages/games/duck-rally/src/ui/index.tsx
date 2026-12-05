@@ -14,7 +14,7 @@ import {
   type RallyAnswer,
 } from '../rules';
 import { RallyAudio } from './audio';
-import { partImage, riverArt } from './bilder';
+import { duckImage, partImage, riverArt } from './bilder';
 import './styles.css';
 
 /** Gemalte Ebenen am Fluss (#786): fest beim Laden, weil die Bilder mitgebaut werden. */
@@ -104,8 +104,36 @@ function duckColorOf(seat: SeatId): string {
   return DUCK_COLORS[seat % DUCK_COLORS.length]!;
 }
 
+/**
+ * Gummiente: gezeichnet (SVG) und, wenn für die Farbe ein gemaltes Bild da ist (#786), zusätzlich als Bild.
+ * Gezeigt wird das Bild nur im Aussehen „Taverne“, dort verschwindet die gezeichnete Ente (CSS `dr-duck-has-art`).
+ */
+function RubberDuckSVG(props: {
+  color?: string;
+  size?: number | string;
+  className?: string;
+}) {
+  const { color = '#facc15', size = 44, className = 'dr-duck-svg' } = props;
+  const art = duckImage(DUCK_COLORS.indexOf(color));
+  const dim = typeof size === 'number' ? `${size}px` : size;
+  return (
+    <>
+      {art && (
+        <img
+          className="dr-art dr-duck-art"
+          src={art}
+          alt=""
+          draggable={false}
+          style={{ width: dim, height: dim, flexShrink: 0 }}
+        />
+      )}
+      <DrawnDuckSVG color={color} size={size} className={art ? `${className} dr-duck-has-art` : className} />
+    </>
+  );
+}
+
 /** 3D-schattierte Gummiente als SVG (übernommen aus `KopfrechenArena.jsx` in Der Große Preis). */
-function RubberDuckSVG({
+function DrawnDuckSVG({
   color = '#facc15',
   size = 44,
   className = 'dr-duck-svg',
