@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_FEATURES, FEATURE_NAMES, FEATURES, classFeatureBlocked, featuresFromEnv, featuresMessage, parseFeatures, type Feature } from '../src/features';
+import { ALL_FEATURES, FEATURE_NAMES, FEATURES, classFeatureBlocked, featureOnFor, featuresAnswer, featuresFromEnv, featuresMessage, normalizeFeatureCode, parseFeatureTestCodes, parseFeatures, testCodesFromEnv, type Feature } from '../src/features';
 
 describe('Freigabepflichtige Schulfunktionen (#1359)', () => {
   it('sind ohne Variable, leer oder mit Unbekanntem aus', () => {
@@ -70,5 +70,23 @@ describe('Freigabepflichtige Schulfunktionen (#1359)', () => {
     it('lassen alles Übrige durch', () => {
       for (const action of ['view', 'join', 'card', 'configure', 'addPack', 'addTask', 'leave', 'dissolve']) expect(classFeatureBlocked({ action }, school, none)).toBeNull();
     });
+  });
+});
+
+describe('Testliste FREIGABEN_TEST (#1359)', () => {
+  const test = testCodesFromEnv('🦊🍀☀️🎲🐢🌙, 🐸 🍎 🐸 🍓 🍕 ⭐');
+  it('schaltet alles nur für die genannten Codes ein', () => {
+    expect(featureOnFor(new Set(), test, 'auswertung', ['🦊🍀☀🎲🐢🌙'])).toBe(true);
+    expect(featureOnFor(new Set(), test, 'ki-schueler', ['🐸🍎🐸🍓🍕⭐'])).toBe(true);
+    expect(featureOnFor(new Set(), test, 'auswertung', ['🐶🐱🦊🐻🐸🐧'])).toBe(false);
+    expect(featureOnFor(new Set(), test, 'auswertung')).toBe(false);
+    expect(featureOnFor(new Set(), testCodesFromEnv(undefined), 'auswertung', ['🦊🍀☀️🎲🐢🌙'])).toBe(false);
+    expect(featureOnFor(new Set<Feature>(['fotos']), new Set(), 'fotos', [])).toBe(true);
+  });
+  it('verrät über POST /freigaben nur gefragte Codes', () => {
+    const answer = featuresAnswer(new Set(), test, ['🐶🐱🦊🐻🐸🐧', '🦊🍀☀️🎲🐢🌙', 3]);
+    expect(answer).toEqual({ on: [], test: ['🦊🍀☀️🎲🐢🌙'] });
+    expect(parseFeatureTestCodes(answer).has(normalizeFeatureCode('🦊🍀☀🎲🐢🌙'))).toBe(true);
+    expect(featuresAnswer(new Set(), test, undefined).test).toEqual([]);
   });
 });

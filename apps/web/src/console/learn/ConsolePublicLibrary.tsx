@@ -69,7 +69,7 @@ export function ConsolePublicLibrary() {
   const [round, setRound] = useState(0);
   const schools = useMemo(() => loadOrgs(), []);
   // Einreichen ist freigabepflichtig (#1359); Ansehen und Herunterladen bleiben.
-  const maySubmit = useFeature('bibliothek');
+  const maySubmit = useFeature('bibliothek', ...schools.map((s) => s.code));
   useEffect(() => {
     let alive = true;
     listPublicPacks().then(

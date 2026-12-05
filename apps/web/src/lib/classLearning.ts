@@ -195,7 +195,7 @@ export async function buildProgress(code: string, packs: readonly ClassPack[], n
 
 /** Legt den eigenen Lernstand verschlüsselt für die Leitung ab (nur mit Einwilligung, eingeschaltetem Lernstand und vorhandenem Schlüssel). */
 export async function sendProgress(code: string, view: ClassView): Promise<boolean> {
-  if (!featureOn('auswertung') || !view.me || view.lead || !view.learning || !hasLearningConsent(code) || view.leadKeys.length === 0 || view.packs.length === 0) return false;
+  if (!featureOn('auswertung', code) || !view.me || view.lead || !view.learning || !hasLearningConsent(code) || view.leadKeys.length === 0 || view.packs.length === 0) return false;
   const payload = await buildProgress(code, view.packs);
   if (payload.packs.length === 0) return false;
   const blob = await sealProgress(payload, view.leadKeys);
@@ -267,7 +267,7 @@ export async function buildDue(code: string, packs: readonly ClassPack[], now = 
 
 /** Meldet anonym die fälligen Karten (nur mit Einwilligung und eingeschaltetem Sammeln). */
 export async function sendDue(code: string, view: ClassView): Promise<boolean> {
-  if (!featureOn('auswertung') || !view.me || !view.dueCards || !hasDueConsent(code) || view.packs.length === 0) return false;
+  if (!featureOn('auswertung', code) || !view.me || !view.dueCards || !hasDueConsent(code) || view.packs.length === 0) return false;
   const reply = await classAct(code, 'due', { cards: await buildDue(code, view.packs) });
   return reply.ok;
 }
@@ -312,8 +312,7 @@ async function syncAll(): Promise<void> {
   if (consented.length === 0) return;
   // Lernstand und Meldungen sind freigabepflichtig (#1359); gefragt wird erst, wenn es überhaupt etwas zu senden gibt.
   await loadFeatures();
-  if (!featureOn('auswertung')) return;
-  for (const known of consented) {
+  for (const known of consented.filter((k) => featureOn('auswertung', k.code))) {
     const reply = await classAct(known.code, 'view');
     if (!reply.ok) continue;
     if (hasLearningConsent(known.code)) await sendProgress(known.code, reply.view).catch(() => false);
