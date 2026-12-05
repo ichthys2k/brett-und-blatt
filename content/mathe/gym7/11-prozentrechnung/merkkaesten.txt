@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym7-11-merkkaesten","name":"Mathe Klasse 7 – Prozentrechnung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1336) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-11:mk-formel	Brett & Blatt::Mathe::Prozentrechnung	Es gilt W = G · p % mit dem Grundwert {{c1::G}} (das Ganze, 100 %), dem Prozentwert {{c2::W}} (der Teil) und dem Prozentsatz {{c3::p %}}. Löst man nach G auf, teilt man den Prozentwert durch den {{c4::Prozentsatz}}.	Grundwert, Prozentwert, Prozentsatz	18 % von 250 €: 250 € · 0,18 = 45 €. 45 € sind 18 % von 250 €: 45 € : 0,18 = 250 €.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:mk-streifen	Brett & Blatt::Mathe::Prozentrechnung	Am Prozentstreifen entsprechen {{c1::100 %}} dem Grundwert und {{c2::p %}} dem Prozentwert. Im Dreisatz rechnet man zuerst auf {{c3::1 %}} und dann auf den gewünschten Prozentsatz (z. B. 100 % für den Grundwert).	Prozentstreifen und Dreisatz	45 sind 15 %: 1 % sind 45 : 15 = 3; 100 % sind 300.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:mk-faktor	Brett & Blatt::Mathe::Prozentrechnung	Bei einer Zunahme um p % ist der Wachstumsfaktor {{c1::1 + p %}}, bei einer Abnahme um p % der Abnahmefaktor {{c2::1 − p %}}. Neuer Wert = alter Wert · {{c3::Faktor}}.	Wachstumsfaktor	Preis 80 €, +19 %: 80 € · 1,19 = 95,20 €. Preis 80 €, −20 %: 80 € · 0,8 = 64 €.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:mk-rueckwaerts	Brett & Blatt::Mathe::Prozentrechnung	Der neue Wert gehört zu {{c1::100 % ± p %}} des alten Werts. Den alten Wert (Grundwert) erhält man, indem man den neuen Wert {{c2::durch den Faktor teilt}}. Er ist nicht „neuer Wert plus p % vom neuen Wert“.	Vermehrter und verminderter Grundwert	Nach −20 % kostet es 64 €: 64 € : 0,8 = 80 €. Mit 19 % Steuer 119 €: 119 € : 1,19 = 100 €.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:mk-mehrstufig	Brett & Blatt::Mathe::Prozentrechnung	Mehrere prozentuale Änderungen nacheinander verrechnet man, indem man die {{c1::Faktoren multipliziert}}. Die Prozentsätze {{c2::addiert}} man nicht, weil jeder Schritt einen anderen {{c3::Grundwert}} hat.	Mehrstufige Änderungen	+10 % und −10 %: 1,1 · 0,9 = 0,99, also 1 % weniger.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:mk-punkte	Brett & Blatt::Mathe::Prozentrechnung	Die Differenz zweier Prozentsätze gibt man in {{c1::Prozentpunkten}} an. Die {{c2::relative Änderung}} in Prozent bezieht die Differenz auf den {{c3::alten Prozentsatz}}.	Prozentpunkte und Prozent	Von 20 % auf 25 %: +5 Prozentpunkte, aber +25 % relativ (5 : 20).			fach::mathe klasse::7 niveau::e

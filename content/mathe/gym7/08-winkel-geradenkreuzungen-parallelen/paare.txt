@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym7-08-paare","name":"Mathe Klasse 7 – Winkel an Geradenkreuzungen und Parallelen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1333) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-08:p-neben	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und Parallelen	Winkelpaar, das sich an einer Kreuzung auf einer Geraden zu 180° ergänzt	Nebenwinkel	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-08:p-scheitel	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und Parallelen	Winkelpaar an einer Kreuzung, das gegenüberliegt	Scheitelwinkel	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-08:p-stufe	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und Parallelen	Stufenwinkel an Parallelen	F-Muster, gleich groß	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-08:p-wechsel	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und Parallelen	Wechselwinkel an Parallelen	Z-Muster, gleich groß	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-08:p-e-winkel	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und Parallelen	Winkel auf derselben Seite zwischen Parallelen	E-Muster, Summe 180°	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-08:p-umkehrung	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und Parallelen	Gleiche Stufenwinkel an g und h	g und h sind parallel	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-08:p-neben72	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und Parallelen	Nebenwinkel von 72°	108°	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-08:p-scheitel135	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und Parallelen	Scheitelwinkel von 135°	135°	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-08:p-wechsel47	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und Parallelen	Wechselwinkel von 47° an Parallelen	47°	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-08:p-stufe-neben	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und Parallelen	Nebenwinkel eines Stufenwinkels von 123° an Parallelen	57°	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-08:p-vier	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und Parallelen	Alle vier Winkel an einer Kreuzung	zusammen 360°	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-08:p-acht	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und Parallelen	Acht Winkel an geschnittenen Parallelen	nur zwei Größen: α und 180° − α	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-08:p-neben-gleich	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und Parallelen	Nebenwinkel, die gleich groß sind	beide 90°	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-08:p-grund	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und Parallelen	Warum sind Scheitelwinkel gleich?	beide ergänzen denselben Nebenwinkel	fach::mathe klasse::7 niveau::e

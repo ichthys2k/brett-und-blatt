@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek7-04-merkkaesten","name":"Mathe Klasse 7 – Prozentrechnung: Grundwert, Prozentwert, Prozentsatz (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1288) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-04:mk-drei-groessen	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	Das Ganze heißt {{c1::Grundwert}} (G). Der Teil davon ist der {{c2::Prozentwert}} (W). Der {{c3::Prozentsatz}} (p %) gibt an, wie groß der Teil im Verhältnis zum Ganzen ist.	Grundwert, Prozentwert, Prozentsatz	15 % von 240 € = 36 €: G = 240 €, p % = 15 %, W = 36 €			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-04:mk-bequeme-saetze	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	Bequeme Prozentsätze rechnet man im Kopf: 50 % sind {{c1::die Hälfte}}, 25 % sind {{c2::ein Viertel}}, 10 % sind {{c3::ein Zehntel}} und 1 % ist {{c4::ein Hundertstel}} des Grundwerts.	Bequeme Prozentsätze	25 % von 80 € = 80 € : 4 = 20 €			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-04:mk-formeln	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	Prozentwert: W = {{c1::G · p : 100}}. Grundwert: G = {{c2::W : p · 100}}. Prozentsatz: p % = {{c3::W : G}}.	Die drei Grundaufgaben	12 % von 300 € = 36 €; 36 € sind 12 % von 300 €; 36 von 300 sind 12 %			fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-04:mk-dreisatz	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	Im Dreisatz schließt man erst auf {{c1::1 %}} (Prozentwert durch den Prozentsatz teilen) und dann auf {{c2::100 %}} (mal 100). So findet man den {{c3::Grundwert}}.	Grundwert mit dem Dreisatz	12 % sind 36 € → 1 % sind 3 € → 100 % sind 300 €			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-04:mk-streifen	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	Beim Prozentstreifen steht die ganze Länge für den {{c1::Grundwert}} und für {{c2::100 %}}. Oben liest man die Prozente ab, unten die zugehörigen Größen.	Der Prozentstreifen	Streifen für 80 €: 25 % liegen bei 20 €, 50 % bei 40 €			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-04:mk-welche-groesse	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	Zuerst fragen: Welche Größe ist gesucht? Steht das Wort „von“ vor einer Zahl, ist das der {{c1::Grundwert}}. Fragt die Aufgabe „wie viel Prozent“, ist der {{c2::Prozentsatz}} gesucht.	Welche Größe ist gesucht?	„36 sind 12 % von ?“: Gesucht ist der Grundwert.			fach::mathe klasse::7 niveau::g niveau::m

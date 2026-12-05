@@ -1,0 +1,28 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quizfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Richtig	Falsch 1	Falsch 2	Falsch 3	Erklärung	Quelle	Bild	Stufe	Schwierigkeit	Kategorie	Tags
+#guid column:1
+#deck column:2
+#tags column:14
+#bub paket:{"id":"gym7-11-fragen","name":"Mathe Klasse 7 – Prozentrechnung (Quizfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1336) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-11:f-wert	Brett & Blatt::Mathe::Prozentrechnung	Wie viel sind 18 % von 250 €?	45 €	4,50 €	450 €	205 €	250 € · 0,18 = 45 €.			1		Prozentwert	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:f-wert-breit	Brett & Blatt::Mathe::Prozentrechnung	Wie viel sind 4 % von 3 500?	140	14	875	1 400	3 500 · 0,04 = 140.			2		Prozentwert	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:f-satz	Brett & Blatt::Mathe::Prozentrechnung	Wie viel Prozent sind 36 von 80?	45 %	0,45 %	36 %	55 %	36 : 80 = 0,45 = 45 %.			2		Prozentsatz	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:f-grundwert	Brett & Blatt::Mathe::Prozentrechnung	45 sind 15 % des Grundwerts. Wie groß ist der Grundwert?	300	6,75	675	30	45 : 0,15 = 300. Der Grundwert ist größer als der Prozentwert.			2		Grundwert	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:f-begriff	Brett & Blatt::Mathe::Prozentrechnung	Im Satz „Von 400 Schülern fahren 120 mit dem Rad“ ist 120 der …	Prozentwert	Grundwert	Prozentsatz	Wachstumsfaktor	Das Ganze (400) ist der Grundwert, der Teil (120) der Prozentwert; 30 % wäre der Prozentsatz.			2		Begriffe	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:f-faktor-plus	Brett & Blatt::Mathe::Prozentrechnung	Ein Preis steigt um 19 %. Mit welchem Faktor rechnet man?	1,19	0,19	0,81	19	100 % + 19 % = 119 % = 1,19.			3		Faktor	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:f-faktor-minus	Brett & Blatt::Mathe::Prozentrechnung	Mit welchem Faktor rechnet man bei einer Senkung um 35 %?	0,65	0,35	1,35	0,065	100 % − 35 % = 65 % = 0,65.			3		Faktor	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:f-faktor-prozent	Brett & Blatt::Mathe::Prozentrechnung	Ein Wachstumsfaktor ist 1,07. Was bedeutet das?	Zunahme um 7 %	Zunahme um 107 %	Abnahme um 7 %	Zunahme um 0,7 %	1,07 = 100 % + 7 %.			3		Faktor	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:f-einschritt	Brett & Blatt::Mathe::Prozentrechnung	Ein Handy kostet 400 €. Der Preis sinkt um 15 %. Welche Rechnung ergibt den neuen Preis in einem Schritt?	400 € · 0,85	400 € · 0,15	400 € · 1,15	400 € − 15 €	Neuer Preis = alter Preis · Abnahmefaktor.			3		Faktor	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:f-vor-rabatt	Brett & Blatt::Mathe::Prozentrechnung	Nach einem Rabatt von 20 % kostet ein Rucksack 56 €. Was kostete er vorher?	70 €	67,20 €	44,80 €	75 €	56 € sind 80 % des alten Preises. 56 € : 0,8 = 70 €.			4		Rückrechnen	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:f-netto	Brett & Blatt::Mathe::Prozentrechnung	Ein Tablet kostet mit 19 % Mehrwertsteuer 357 €. Wie hoch ist der Nettopreis?	300 €	289,17 €	338 €	424,83 €	357 € sind 119 % vom Nettopreis: 357 € : 1,19 = 300 €.			4		Rückrechnen	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:f-aenderung	Brett & Blatt::Mathe::Prozentrechnung	Ein Preis steigt von 40 € auf 50 €. Um wie viel Prozent?	25 %	20 %	10 %	125 %	Differenz 10 €, bezogen auf den alten Preis 40 €: 10 : 40 = 25 %.			4		Prozentsatz	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:f-aenderung-minus	Brett & Blatt::Mathe::Prozentrechnung	Ein Preis sinkt von 50 € auf 40 €. Um wie viel Prozent?	20 %	25 %	10 %	80 %	Differenz 10 €, bezogen auf den alten Preis 50 €: 10 : 50 = 20 %. Rauf und runter sind nicht symmetrisch.			4		Prozentsatz	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:f-plus-minus	Brett & Blatt::Mathe::Prozentrechnung	Ein Preis steigt um 20 % und sinkt danach um 20 %. Wie ist der Endpreis im Vergleich zum Anfangspreis?	4 % niedriger	gleich	4 % höher	20 % niedriger	1,2 · 0,8 = 0,96; das sind 96 % des Anfangspreises.			5		Mehrstufig	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:f-hundert-zwanzig	Brett & Blatt::Mathe::Prozentrechnung	Eine Hose kostet 100 €. Erst gibt es 30 % Rabatt, an der Kasse nochmals 20 % vom reduzierten Preis. Wie viel zahlt man?	56 €	50 €	70 €	44 €	100 € · 0,7 · 0,8 = 56 €. Gesamtrabatt 44 %, nicht 50 %.			5		Mehrstufig	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:f-punkte	Brett & Blatt::Mathe::Prozentrechnung	Die Wahlbeteiligung sinkt von 80 % auf 72 %. Was stimmt?	Sie sinkt um 8 Prozentpunkte, relativ um 10 %.	Sie sinkt um 10 Prozentpunkte, relativ um 8 %.	Sie sinkt um 8 Prozentpunkte, relativ um 8 %.	Sie sinkt um 10 Prozentpunkte, relativ um 10 %.	72 − 80 = −8 Prozentpunkte; 8 : 80 = 10 % relativ.			5		Prozentpunkte	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:f-zuruecklauf	Brett & Blatt::Mathe::Prozentrechnung	Ein Preis steigt um 25 %. Um wie viel Prozent muss er danach sinken, damit er wieder dem alten Preis entspricht?	20 %	25 %	30 %	75 %	Faktor 1,25 muss durch 0,8 rückgängig gemacht werden: 1,25 · 0,8 = 1.			5		Mehrstufig	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:f-drei-prozent	Brett & Blatt::Mathe::Prozentrechnung	Wie schreibt man 3 % als Dezimalzahl?	0,03	0,3	3	0,003	3 % = 3 : 100 = 0,03.			1		Schreibweise	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:f-kreis	Brett & Blatt::Mathe::Prozentrechnung	In einem Kreisdiagramm gehört zu einem Anteil ein Winkel von 90°. Wie viel Prozent sind das?	25 %	90 %	75 %	9 %	Der ganze Kreis (360°) entspricht 100 %. 90 : 360 = 1/4 = 25 %.			2		Grafiken	fach::mathe klasse::7 niveau::e

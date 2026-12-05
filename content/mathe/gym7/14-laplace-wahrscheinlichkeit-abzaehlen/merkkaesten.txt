@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym7-14-merkkaesten","name":"Mathe Klasse 7 – Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1339) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-14:mk-laplace	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Ein {{c1::Laplace-Experiment}} ist ein Zufallsexperiment, bei dem alle {{c2::Ergebnisse gleich wahrscheinlich}} sind. Nur dann darf man die Wahrscheinlichkeit durch Abzählen bestimmen.	Laplace-Experiment	Fairer Würfel: ja. Glücksrad mit Sektoren unterschiedlicher Größe: nein. Zwei Würfel, Ergebnis = Augensumme: nein, aber die 36 Würfelpaare sind gleich wahrscheinlich.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:mk-formel	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Bei einem Laplace-Experiment gilt: P(E) = {{c1::Anzahl der günstigen Ergebnisse}} geteilt durch {{c2::Anzahl aller möglichen Ergebnisse}}.	Wahrscheinlichkeit bei Laplace	Würfel, E = „gerade Zahl“: 3 günstige von 6 möglichen, also P(E) = 3/6 = 1/2.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:mk-bereich	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Jede Wahrscheinlichkeit liegt zwischen {{c1::0}} und {{c2::1}} (also zwischen 0 % und 100 %). Ein unmögliches Ereignis hat P = {{c3::0}}, ein sicheres Ereignis hat P = 1.	Wahrscheinlichkeiten liegen zwischen 0 und 1	3/8 = 0,375 = 37,5 %. Ein Wert wie 1,2 oder 120 % kann keine Wahrscheinlichkeit sein.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:mk-zaehlprinzip	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Beim {{c1::Zählprinzip}} werden die Anzahlen der Möglichkeiten der einzelnen Stufen {{c2::multipliziert}}, nicht addiert.	Zählprinzip	3 Brötchen und 4 Aufstriche ergeben 3 · 4 = 12 Kombinationen. Ein Code aus 3 Ziffern von 1 bis 4: 4 · 4 · 4 = 64.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:mk-ohne-wiederholung	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Wird bei jeder Stufe ein Element {{c1::verbraucht}}, bleibt bei der nächsten Stufe eine Möglichkeit {{c2::weniger}}. Dann multipliziert man die kleiner werdenden Anzahlen.	Ohne Wiederholung	Platz 1, 2 und 3 unter 5 Läufern: 5 · 4 · 3 = 60 Möglichkeiten.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:mk-gegenereignis	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Das {{c1::Gegenereignis}} Ē tritt genau dann ein, wenn E nicht eintritt. Es gilt P(Ē) = {{c2::1 − P(E)}}. Das hilft besonders bei „{{c3::mindestens}}“.	Gegenereignis	Mindestens eine 6 bei zwei Würfeln: Gegenereignis „keine 6“ mit 25/36, also P = 1 − 25/36 = 11/36.			fach::mathe klasse::7 niveau::e

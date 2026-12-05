@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym7-12-merkkaesten","name":"Mathe Klasse 7 – Zinsen, Zinseszins, Kredit und Tilgung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1337) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-12:mk-jahreszins	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Das {{c1::Kapital}} K ist das angelegte oder geliehene Geld. Der {{c2::Zinssatz}} p sagt, wie viel Prozent des Kapitals in einem Jahr als {{c3::Zinsen}} Z gezahlt werden. Es gilt Z = {{c4::K · p : 100}}.	Jahreszinsen	2400 € zu 2,5 %: 2400 · 2,5 : 100 = 60, also 60 € Zinsen im Jahr.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:mk-zeitanteil	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Für einen Teil des Jahres rechnest du zuerst die {{c1::Jahreszinsen}} und nimmst dann den Bruchteil: für m Monate {{c2::m : 12}}, für t Tage {{c3::t : 360}} (das Bankjahr hat 360 Tage).	Monats- und Tageszinsen	3600 € zu 4 %: Jahreszinsen 144 €. Für 5 Monate: 144 · 5 : 12 = 60 €.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:mk-zinseszins	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Beim {{c1::Zinseszins}} werden die Zinsen am Jahresende dem Kapital {{c2::gutgeschrieben}} und im nächsten Jahr {{c3::mitverzinst}}. Du rechnest Jahr für Jahr mit dem neuen Kapital weiter.	Zinseszins Jahr für Jahr	1000 € zu 5 %: nach Jahr 1 sind es 1050 €, im 2. Jahr gibt es 52,50 € Zinsen, danach 1102,50 €.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:mk-rate	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Die {{c1::Rate}} eines Kredits besteht aus {{c2::Zinsen}} und {{c3::Tilgung}}. Die Zinsen berechnest du von der {{c4::Restschuld}}. Nur die Tilgung macht die Schuld kleiner.	Rate, Zinsen und Tilgung	10000 € zu 5 %, Rate 1500 €: Zinsen 500 €, Tilgung 1000 €.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:mk-restschuld	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Die neue Restschuld ist die alte Restschuld minus die {{c1::Tilgung}}, und die Tilgung ist die Rate minus die {{c2::Zinsen}}. Bei gleicher Rate werden die Zinsen jedes Jahr {{c3::kleiner}} und die Tilgung {{c4::größer}}.	Restschuld und Tilgungsplan	10000 €, 5 %, Rate 1500 €: Rest nach Jahr 1 = 9000 €; Jahr 2: Zinsen 450 €, Tilgung 1050 €, Rest 7950 €.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:mk-verdopplung	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Faustregel (Ausblick): Mit Zinseszins verdoppelt sich ein Kapital bei p % in etwa {{c1::72 : p}} Jahren. Ohne Zinseszins dauert es {{c2::100 : p}} Jahre.	Wann hat sich das Kapital verdoppelt?	Bei 4 %: etwa 72 : 4 = 18 Jahre mit Zinseszins, 100 : 4 = 25 Jahre ohne.			fach::mathe klasse::7 niveau::e

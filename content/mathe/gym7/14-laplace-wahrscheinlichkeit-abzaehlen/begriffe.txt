@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym7-14-begriffe","name":"Mathe Klasse 7 – Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1339) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-14:b-zufallsexperiment	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Zufallsexperiment	Ein Vorgang, dessen Ausgang man nicht sicher vorhersagen kann, den man aber beliebig oft wiederholen könnte.	Zufall<br>Ausgang<br>Versuch<br>Würfel	etwa Würfeln oder Münzwurf			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:b-ergebnis	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Ergebnis	Einer der möglichen Ausgänge eines Zufallsexperiments.	Ausgang<br>möglich<br>Experiment<br>Zufall	beim Würfel: 1, 2, 3, 4, 5 oder 6			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:b-ergebnismenge	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Ergebnismenge	Die Menge aller möglichen Ergebnisse eines Zufallsexperiments.	alle<br>Ergebnisse<br>Menge<br>möglich	Münzwurf: {Zahl, Wappen}		Ergebnisraum	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:b-ereignis	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Ereignis	Eine Teilmenge der Ergebnismenge, also ein oder mehrere Ergebnisse, die man zusammenfasst.	Ergebnis<br>Teilmenge<br>zusammenfassen<br>eintreten	„gerade Zahl“ beim Würfel: {2, 4, 6}			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:b-laplace	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Laplace-Experiment	Ein Zufallsexperiment, bei dem alle Ergebnisse gleich wahrscheinlich sind.	gleich<br>wahrscheinlich<br>Würfel<br>fair	der faire Würfel			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:b-wahrscheinlichkeit	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Wahrscheinlichkeit	Eine Zahl zwischen 0 und 1, die angibt, wie sicher ein Ereignis eintritt.	Chance<br>Prozent<br>Zufall<br>sicher	als Bruch, Dezimalzahl oder Prozent			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:b-guenstig	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	günstige Ergebnisse	Die Ergebnisse, bei denen das gesuchte Ereignis eintritt.	gesucht<br>Ereignis<br>Ergebnisse<br>zählen	Augensumme 7: sechs günstige Paare			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:b-gegenereignis	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Gegenereignis	Das Ereignis, das genau dann eintritt, wenn ein anderes Ereignis nicht eintritt.	Gegenteil<br>nicht<br>Ereignis<br>eins	zu „mindestens eine 6“ gehört „keine 6“			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:b-zaehlprinzip	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	Zählprinzip	Die Regel, nach der man die Anzahlen der Möglichkeiten mehrerer Stufen multipliziert.	multiplizieren<br>Möglichkeiten<br>Stufen<br>mal	3 Hosen · 4 Shirts = 12		Multiplikationsprinzip	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-14:b-sicher	Brett & Blatt::Mathe::Laplace-Wahrscheinlichkeit, Abzählen und Gegenereignis	sicheres und unmögliches Ereignis	Ein sicheres Ereignis hat die Wahrscheinlichkeit 1, ein unmögliches Ereignis die Wahrscheinlichkeit 0.	immer<br>nie<br>null<br>eins	„Augenzahl kleiner als 7“ ist sicher			fach::mathe klasse::7 niveau::e

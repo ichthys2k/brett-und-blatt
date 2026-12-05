@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym7-09-merkkaesten","name":"Mathe Klasse 7 – Winkelsumme und gleichschenklige Dreiecke – Beweisen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1334) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-09:mk-winkelsumme	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	In jedem Dreieck sind die Innenwinkel zusammen {{c1::180°}}. Beweisidee: Man zeichnet durch C die {{c2::Parallele zu AB}}. Dort liegen {{c3::Wechselwinkel}} an α und β, und mit γ bilden sie einen gestreckten Winkel.	Winkelsumme im Dreieck beweisen	α = 50°, β = 60° ⇒ γ = 180° − 50° − 60° = 70°.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:mk-n-eck	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	Jedes Viereck hat die Winkelsumme {{c1::360°}}. Ein n-Eck zerlegt man von einer Ecke aus in {{c2::n − 2}} Dreiecke, seine Winkelsumme ist also {{c3::(n − 2) · 180°}}.	Winkelsumme im Viereck und im n-Eck	Sechseck: (6 − 2) · 180° = 720°.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:mk-aussenwinkel	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	Ein {{c1::Außenwinkel}} ist der Nebenwinkel eines Innenwinkels. Er ist so groß wie die {{c2::beiden nicht anliegenden Innenwinkel}} zusammen. Beweis: Beide ergänzen den Innenwinkel γ zu {{c3::180°}}.	Außenwinkelsatz	α = 50°, β = 60° ⇒ Außenwinkel bei C: 110°.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:mk-basiswinkelsatz	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	Im gleichschenkligen Dreieck sind die beiden {{c1::Basiswinkel}} gleich groß. Der {{c2::Kehrsatz}} lautet: Sind zwei Winkel eines Dreiecks gleich groß, dann ist es {{c3::gleichschenklig}}, und die Seiten gegenüber diesen Winkeln sind gleich lang.	Basiswinkelsatz und Kehrsatz	γ = 40° an der Spitze ⇒ α = β = 70°.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-09:mk-satz-kehrsatz	Brett & Blatt::Mathe::Winkelsumme und gleichschenklige Dreiecke – Beweisen	Ein Satz hat die Form „Wenn {{c1::Voraussetzung}}, dann {{c2::Behauptung}}“. Beim {{c3::Kehrsatz}} tauscht man beide. Der Kehrsatz muss nicht wahr sein und braucht einen eigenen Beweis.	Satz, Voraussetzung, Behauptung, Kehrsatz	Satz: Wenn eine Zahl durch 4 teilbar ist, dann ist sie gerade. Kehrsatz: falsch (6 ist gerade, aber nicht durch 4 teilbar).			fach::mathe klasse::7 niveau::e

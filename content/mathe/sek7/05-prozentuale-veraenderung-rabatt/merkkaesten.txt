@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek7-05-merkkaesten","name":"Mathe Klasse 7 – Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1289) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-05:mk-vermindert-vermehrt	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Beim verminderten Grundwert rechnet man den Prozentwert aus und {{c1::zieht}} ihn ab, beim vermehrten Grundwert {{c2::addiert}} man ihn. Der Prozentwert gehört immer zum {{c3::alten}} Preis.	Rabatt und Erhöhung in zwei Schritten	Jacke 80 € minus 25 %: 25 % von 80 € = 20 €; 80 € − 20 € = 60 €			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-05:mk-faktor	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Bei einer Erhöhung um 5 % rechnet man mit dem Faktor {{c1::1,05}}, bei einer Senkung um 5 % mit {{c2::0,95}}. Neuer Preis = alter Preis · {{c3::Faktor}}.	Der Faktor für Erhöhung und Senkung	80 € minus 25 %: 80 € · 0,75 = 60 €			fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-05:mk-rueckrechnen	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Kennt man den neuen Preis, rechnet man zurück: Nach einem Rabatt von 20 % entsprechen {{c1::80 %}} dem neuen Preis, nach einem Aufschlag von 20 % sind es {{c2::120 %}}. Man {{c3::dividiert}} durch den Faktor.	Den alten Preis zurückrechnen	Neuer Preis 64 € nach 20 % Rabatt: 64 € : 0,8 = 80 €			fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-05:mk-mwst	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Der Bruttopreis ist der Preis {{c1::mit}} Mehrwertsteuer, der Nettopreis der Preis {{c2::ohne}}. Bei 19 % gilt: Brutto = Netto · {{c3::1,19}}.	Netto und Brutto	Netto 200 €: 200 € · 1,19 = 238 € brutto			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-05:mk-hin-zurueck	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Erst +10 % und dann −10 % ergibt nicht den alten Preis, denn die zweiten 10 % werden vom {{c1::neuen}} Preis berechnet. Das Ergebnis ist {{c2::kleiner}} als der Start (Faktor {{c3::0,99}}).	Plus und Minus gleichen sich nicht aus	100 € → 110 € → 99 €			fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-05:mk-skonto	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Skonto ist ein {{c1::Preisnachlass}} für schnelles Bezahlen einer Rechnung. Er wird vom {{c2::Rechnungsbetrag}} berechnet und {{c3::abgezogen}}.	Skonto	Rechnung 500 €, 2 % Skonto: 500 € − 10 € = 490 €			fach::mathe klasse::7 niveau::g niveau::m

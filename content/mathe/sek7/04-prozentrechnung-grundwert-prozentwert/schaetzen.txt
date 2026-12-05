@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"sek7-04-schaetzen","name":"Mathe Klasse 7 – Prozentrechnung: Grundwert, Prozentwert, Prozentsatz (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1288) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-04:s-dreissig-von-61	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	Schätze im Kopf: Wie viel sind etwa 30 % von 61?	18,3		5	40	Runde 61 auf 60: 10 % sind 6, also 30 % etwa 18. Genau sind es 18,3.		fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-04:s-trinkgeld	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	Die Rechnung im Restaurant beträgt 38,70 €. Wie viel Euro sind 10 % davon?	3,87	€	1	10	10 % sind ein Zehntel, also 38,70 € : 10 = 3,87 €.		fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-04:s-klasse-haustier	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	In einer Klasse mit 28 Kindern haben 75 % ein Haustier. Wie viele Kinder sind das?	21	Kinder	5	28	75 % sind drei Viertel: 28 : 4 = 7 und 7 · 3 = 21.		fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-04:s-rabattmarke	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	Wie viel Euro sind 25 % von 119 €?	29,75	€	10	60	25 % sind ein Viertel: 119 € : 4 = 29,75 €. Im Kopf: etwa 120 € : 4 = 30 €.		fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-04:s-laufanteil	Brett & Blatt::Mathe::Prozentrechnung: Grundwert, Prozentwert, Prozentsatz	Etwa wie viel Prozent sind 47 von 200?	23,5	%	5	60	47 ist etwa 50, und 50 von 200 ist ein Viertel (25 %). Genau sind es 23,5 %.		fach::mathe klasse::7 niveau::g niveau::m

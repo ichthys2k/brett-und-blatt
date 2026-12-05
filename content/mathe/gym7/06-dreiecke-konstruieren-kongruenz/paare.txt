@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym7-06-paare","name":"Mathe Klasse 7 – Dreiecke konstruieren und Kongruenz (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1331) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-06:p-drei-seiten	Brett & Blatt::Mathe::Dreiecke konstruieren und Kongruenz	Drei Seiten sind gegeben	SSS	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-06:p-zwei-seiten-winkel	Brett & Blatt::Mathe::Dreiecke konstruieren und Kongruenz	Zwei Seiten und der eingeschlossene Winkel	SWS	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-06:p-seite-zwei-winkel	Brett & Blatt::Mathe::Dreiecke konstruieren und Kongruenz	Eine Seite und die beiden anliegenden Winkel	WSW	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-06:p-zwei-seiten-gegenwinkel	Brett & Blatt::Mathe::Dreiecke konstruieren und Kongruenz	Zwei Seiten und der Winkel gegenüber der längeren Seite	SsW	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-06:p-drei-winkel	Brett & Blatt::Mathe::Dreiecke konstruieren und Kongruenz	Drei Winkel sind gegeben	kein Kongruenzsatz	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-06:p-4-5-10	Brett & Blatt::Mathe::Dreiecke konstruieren und Kongruenz	a = 4 cm, b = 5 cm, c = 10 cm	4 + 5 &lt; 10: kein Dreieck	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-06:p-3-4-7	Brett & Blatt::Mathe::Dreiecke konstruieren und Kongruenz	a = 3 cm, b = 4 cm, c = 7 cm	3 + 4 = 7: nur eine Strecke	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-06:p-3-4-6	Brett & Blatt::Mathe::Dreiecke konstruieren und Kongruenz	a = 3 cm, b = 4 cm, c = 6 cm	3 + 4 &gt; 6: konstruierbar	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-06:p-100-80	Brett & Blatt::Mathe::Dreiecke konstruieren und Kongruenz	α = 100°, β = 80°	kein Dreieck, γ wäre 0°	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-06:p-50-70	Brett & Blatt::Mathe::Dreiecke konstruieren und Kongruenz	α = 50°, β = 70°	γ = 60°	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-06:p-5-8	Brett & Blatt::Mathe::Dreiecke konstruieren und Kongruenz	Seiten 5 cm und 8 cm, dritte Seite c	3 cm &lt; c &lt; 13 cm	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-06:p-massstab-1-500	Brett & Blatt::Mathe::Dreiecke konstruieren und Kongruenz	4 cm in der Zeichnung bei 1 : 500	20 m in Wirklichkeit	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-06:p-kleine-seite	Brett & Blatt::Mathe::Dreiecke konstruieren und Kongruenz	Winkel liegt der kürzeren Seite gegenüber	keine, eine oder zwei Lösungen	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-06:p-deckungsgleich	Brett & Blatt::Mathe::Dreiecke konstruieren und Kongruenz	kongruente Dreiecke	deckungsgleiche Dreiecke	fach::mathe klasse::7 niveau::e

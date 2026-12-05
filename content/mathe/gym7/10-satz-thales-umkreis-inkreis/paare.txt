@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym7-10-paare","name":"Mathe Klasse 7 – Satz des Thales, Umkreis und Inkreis (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1335) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-10:p-umkreis	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Mittelsenkrechte einer Seite	Gleich weit von beiden Endpunkten	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-10:p-inkreis	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Winkelhalbierende	Gleich weit von beiden Schenkeln	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-10:p-umkreis-abstand	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Kreis durch alle drei Ecken	Umkreis	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-10:p-inkreis-abstand	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Kreis, der alle drei Seiten berührt	Inkreis	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-10:p-thales	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Winkel im Halbkreis	90°	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-10:p-hypo	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Hypotenuse im Thaleskreis	Durchmesser	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-10:p-recht	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Umkreismittelpunkt im rechtwinkligen Dreieck	Mitte der Hypotenuse	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-10:p-stumpf	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Umkreismittelpunkt im stumpfwinkligen Dreieck	Außerhalb des Dreiecks	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-10:p-spitz	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Umkreismittelpunkt im spitzwinkligen Dreieck	Im Inneren des Dreiecks	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-10:p-inkreisradius	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Inkreisradius	Lot vom Inkreismittelpunkt auf eine Seite	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-10:p-tangente	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Gerade, die den Kreis in genau einem Punkt berührt	Tangente	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-10:p-brunnen	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Brunnen gleich weit von drei Häusern	Umkreismittelpunkt	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-10:p-thales-weg	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Tangente von äußerem Punkt konstruieren	Thaleskreis über PM	fach::mathe klasse::7 niveau::e

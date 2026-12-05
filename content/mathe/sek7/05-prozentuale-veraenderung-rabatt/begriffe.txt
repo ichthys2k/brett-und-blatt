@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek7-05-begriffe","name":"Mathe Klasse 7 – Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1289) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-05:b-rabatt	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Rabatt	Ermäßigung beim Kauf, die man beim Bezahlen abgezogen bekommt.	Preis<br>billiger<br>Sale<br>Prozent<br>Nachlass	steht oft auf roten Schildern im Laden			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-05:b-skonto	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Skonto	Ein Teil des Betrags, den man sparen darf, wenn man innerhalb weniger Tage zahlt.	Rechnung<br>Rabatt<br>bezahlen<br>schnell<br>Abzug	belohnt pünktliche Zahler			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-05:b-mehrwertsteuer	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Mehrwertsteuer	Abgabe an das Finanzamt, die beim Einkauf auf Waren aufgeschlagen wird und die Käufer mitzahlen.	Steuer<br>Staat<br>Preis<br>19<br>Prozent	es gibt einen Regelsatz und einen ermäßigten Satz		MwSt<br>Umsatzsteuer<br>MwSt.	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-05:b-bruttopreis	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Bruttopreis	Betrag, der alles enthält, auch die Abgaben an das Finanzamt, so wie er auf dem Schild steht.	Netto<br>Steuer<br>Preis<br>Mehrwertsteuer<br>Laden	das zahlt man an der Kasse		Brutto	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-05:b-nettopreis	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Nettopreis	Betrag einer Ware, bevor die Abgabe an das Finanzamt aufgeschlagen wird.	Brutto<br>Steuer<br>ohne<br>Preis<br>Mehrwertsteuer	Ausgangsbetrag für die Berechnung der Abgabe		Netto	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-05:b-aufschlag	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Aufschlag	Zusatzbetrag oder Prozentsatz, der zu einem Wert dazukommt und ihn größer macht.	teurer<br>Preis<br>mehr<br>Zuschlag<br>erhöhen	das Gegenteil von Nachlass		Zuschlag	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-05:b-wachstumsfaktor	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Wachstumsfaktor	Wert, mit dem man multipliziert, um eine Größe in einem Rechenschritt um einen Anteil zu verändern.	Prozent<br>malnehmen<br>1,05<br>Erhöhung<br>Zahl	bei einer Senkung kleiner als 1		Änderungsfaktor	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-05:b-vermehrter-grundwert	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Vermehrter Grundwert	Ausgangswert plus Zuwachs; er liegt über 100 %.	Aufschlag<br>größer<br>Erhöhung<br>neu<br>Grundwert	z. B. 119 % bei 19 % Mehrwertsteuer			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-05:b-verminderter-grundwert	Brett & Blatt::Mathe::Prozentuale Veränderung: Rabatt, Erhöhung, Mehrwertsteuer	Verminderter Grundwert	Ausgangswert minus Abzug; er liegt unter 100 %.	Rabatt<br>kleiner<br>Senkung<br>neu<br>Grundwert	z. B. 80 % nach einem Rabatt von 20 %			fach::mathe klasse::7 niveau::g niveau::m

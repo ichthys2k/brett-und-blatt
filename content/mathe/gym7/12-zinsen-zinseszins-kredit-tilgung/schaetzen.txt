@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"gym7-12-schaetzen","name":"Mathe Klasse 7 – Zinsen, Zinseszins, Kredit und Tilgung (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1337) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-12:s-verdopplung-3	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Ein Kapital wird zu 3 % im Jahr mit Zinseszins angelegt. Nach etwa wie vielen Jahren hat es sich verdoppelt?	24	Jahre	10	60	Faustregel: 72 : 3 = 24 Jahre.		fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:s-sparbuch-minizins	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Ein Sparbuch mit 10000 € bringt 0,5 % Zinsen. Etwa wie viele Euro Zinsen sind das in einem Jahr?	50	€	10	500	10000 · 0,5 : 100 = 50 €.		fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:s-kredit-zinsen	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Ein Kredit über 20000 € kostet 6 % Zinsen im Jahr. Etwa wie viele Euro Zinsen fallen im ersten Jahr an?	1200	€	300	4000	20000 · 6 : 100 = 1200 €.		fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:s-kapital-fuer-rente	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Wie viel Euro Kapital braucht man bei 2 % Zinsen im Jahr, um monatlich 100 € Zinsen zu bekommen?	60000	€	20000	200000	100 € im Monat sind 1200 € im Jahr. 1200 € sind 2 % von 60000 €.		fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:s-dispo-monat	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	Ein Konto ist 1500 € im Minus, die Bank verlangt 12 % Zinsen im Jahr. Etwa wie viele Euro Zinsen sind das für einen Monat?	15	€	5	60	Jahreszinsen: 180 €. Ein Monat ist ein Zwölftel: 15 €.		fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-12:s-zz-zehn-jahre	Brett & Blatt::Mathe::Zinsen, Zinseszins, Kredit und Tilgung	5000 € werden 10 Jahre lang zu 4 % mit Zinseszins angelegt. Etwa wie viele Euro sind es danach?	7400	€	5500	10000	Das Kapital wächst jedes Jahr um 4 %. Nach 10 Jahren sind es etwa das 1,48-Fache.		fach::mathe klasse::7 niveau::e

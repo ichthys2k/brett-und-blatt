@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek7-09-begriffe","name":"Mathe Klasse 7 – Lineare Gleichungen lösen und Sachaufgaben (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1293) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-09:b-gleichung	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	Gleichung	Aussage, bei der zwei Terme durch ein Gleichheitszeichen verbunden sind.	Gleichheitszeichen<br>Seite<br>Term<br>Waage<br>Rechnung	bei 3x + 7 = 25 stehen links und rechts Terme			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-09:b-variable	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	Variable	Buchstabe als Platzhalter für eine Zahl, die man nicht kennt oder die sich ändern darf.	Platzhalter<br>Buchstabe<br>x<br>Zahl<br>Wert	oft x genannt		Unbekannte	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-09:b-loesung	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	Lösung	Zahl, die man für die Variable einsetzt und die die Gleichung wahr macht.	einsetzen<br>wahr<br>Ergebnis<br>x<br>Probe	bei x + 5 = 12 ist es die 7			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-09:b-aequivalenzumformung	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	Äquivalenzumformung	Umformung, die auf beiden Seiten dasselbe tut und die Lösung der Gleichung nicht verändert.	beide Seiten<br>gleich<br>addieren<br>Gleichung<br>umformen	Merkwort: Waage bleibt im Gleichgewicht			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-09:b-gegenoperation	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	Gegenoperation	Rechenart, die eine andere wieder rückgängig macht, zum Beispiel − bei +.	Umkehrung<br>rückgängig<br>plus<br>minus<br>Rechenart	Teilen macht das Malnehmen rückgängig		Umkehroperation	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-09:b-probe	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	Probe	Kontrolle, ob eine Lösung stimmt: Man setzt sie in die Gleichung ein und rechnet beide Seiten aus.	einsetzen<br>prüfen<br>kontrollieren<br>Lösung<br>Seiten	beide Seiten müssen denselben Wert haben			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-09:b-term	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	Term	Rechenausdruck aus Zahlen, Variablen und Rechenzeichen, aber ohne Gleichheitszeichen.	Rechenausdruck<br>Zahlen<br>Gleichheitszeichen<br>Variable<br>Rechenzeichen	3x + 7 ist einer			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-09:b-koeffizient	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	Koeffizient	Zahl, die direkt vor der Variablen steht und mit ihr malgenommen wird.	Zahl<br>Variable<br>Faktor<br>vor<br>x	bei 3x ist es die 3			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-09:b-probieren	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	Systematisches Probieren	Lösungsweg, bei dem man Zahlen in die Gleichung einsetzt und sich mit jedem Versuch dem Ziel nähert.	einsetzen<br>Tabelle<br>Versuch<br>raten<br>Zahl	Man vergleicht die beiden Seiten und wählt den nächsten Wert klüger			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-09:b-loesungsmenge	Brett & Blatt::Mathe::Lineare Gleichungen lösen und Sachaufgaben	Lösungsmenge	Menge aller Zahlen, die die Gleichung wahr machen.	alle<br>Zahlen<br>Lösung<br>Menge<br>wahr	kann leer sein oder unendlich viele Zahlen enthalten			fach::mathe klasse::7 niveau::m

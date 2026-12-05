@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym7-05-begriffe","name":"Mathe Klasse 7 – Konstruieren mit Zirkel und Lineal: Ortslinien und Tangenten (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1330) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-05:b-ortslinie	Brett & Blatt::Mathe::Konstruieren mit Zirkel und Lineal: Ortslinien und Tangenten	Ortslinie	Menge aller Punkte, die eine bestimmte Bedingung erfüllen, zum Beispiel einen festen Abstand.	Punkte<br>Menge<br>Bedingung<br>Eigenschaft<br>Linie	Kreis, Gerade oder Parallelen			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-05:b-mittelsenkrechte	Brett & Blatt::Mathe::Konstruieren mit Zirkel und Lineal: Ortslinien und Tangenten	Mittelsenkrechte	Gerade, die eine Strecke in ihrer Mitte rechtwinklig schneidet.	Strecke<br>Mitte<br>senkrecht<br>halbieren<br>gleich weit	Ortslinie zu zwei Punkten			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-05:b-winkelhalbierende	Brett & Blatt::Mathe::Konstruieren mit Zirkel und Lineal: Ortslinien und Tangenten	Winkelhalbierende	Gerade durch den Scheitel eines Winkels, die ihn in zwei gleiche Teile teilt.	Winkel<br>halbieren<br>Scheitel<br>Schenkel<br>gleich	Ortslinie zu zwei Schenkeln			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-05:b-mittelparallele	Brett & Blatt::Mathe::Konstruieren mit Zirkel und Lineal: Ortslinien und Tangenten	Mittelparallele	Gerade in der Mitte zwischen zwei parallelen Geraden.	Parallele<br>Mitte<br>Gerade<br>Abstand<br>gleich weit	Ortslinie zu zwei Parallelen			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-05:b-thaleskreis	Brett & Blatt::Mathe::Konstruieren mit Zirkel und Lineal: Ortslinien und Tangenten	Thaleskreis	Kreis über einem Durchmesser; von jedem Punkt auf ihm sieht man den Durchmesser unter einem rechten Winkel.	Kreis<br>Durchmesser<br>rechter Winkel<br>Halbkreis<br>Thales	Satz des Thales		Halbkreisbogen	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-05:b-tangente	Brett & Blatt::Mathe::Konstruieren mit Zirkel und Lineal: Ortslinien und Tangenten	Tangente	Gerade, die einen Kreis in genau einem Punkt berührt.	Kreis<br>berühren<br>Gerade<br>Radius<br>Punkt	steht senkrecht auf dem Berührradius			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-05:b-beruehrpunkt	Brett & Blatt::Mathe::Konstruieren mit Zirkel und Lineal: Ortslinien und Tangenten	Berührpunkt	Der einzige gemeinsame Punkt von Kreis und Tangente.	Tangente<br>Kreis<br>Punkt<br>gemeinsam<br>Radius	Hier steht der Radius senkrecht zur Tangente			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-05:b-scheitel	Brett & Blatt::Mathe::Konstruieren mit Zirkel und Lineal: Ortslinien und Tangenten	Scheitel eines Winkels	Der Punkt, in dem die beiden Schenkel eines Winkels zusammentreffen.	Winkel<br>Schenkel<br>Spitze<br>Ecke<br>Punkt	Dort zeichnet man den Winkelbogen			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-05:b-abstand-punkt-gerade	Brett & Blatt::Mathe::Konstruieren mit Zirkel und Lineal: Ortslinien und Tangenten	Abstand eines Punktes von einer Geraden	Länge der kürzesten Verbindung, die senkrecht auf der Geraden steht.	Punkt<br>Gerade<br>senkrecht<br>kürzeste<br>Entfernung	Lot			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-05:b-umkreismittelpunkt	Brett & Blatt::Mathe::Konstruieren mit Zirkel und Lineal: Ortslinien und Tangenten	Umkreismittelpunkt	Punkt, der von allen drei Ecken eines Dreiecks gleich weit entfernt ist; er liegt auf den Mittelsenkrechten der Seiten.	Dreieck<br>Ecken<br>gleich weit<br>Kreis<br>Mittelsenkrechte	Schnittpunkt der Mittelsenkrechten			fach::mathe klasse::7 niveau::e

@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym7-10-merkkaesten","name":"Mathe Klasse 7 – Satz des Thales, Umkreis und Inkreis (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1335) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-10:mk-thales	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Liegt der Punkt C auf dem Halbkreis über der Strecke AB, dann hat das Dreieck ABC bei {{c1::C}} einen {{c2::rechten Winkel}}. Die Strecke AB ist die {{c3::Hypotenuse}} und zugleich ein {{c4::Durchmesser}} des Kreises.	Satz des Thales	Ist AB = 10 cm lang und liegt C auf dem Halbkreis, dann ist der Winkel bei C genau 90°.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-10:mk-umkehrung	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Umkehrung des Satzes von Thales: Hat ein Dreieck einen {{c1::rechten Winkel}} bei C, dann liegt C auf dem {{c2::Thaleskreis}} über der {{c3::Hypotenuse}}. Der Mittelpunkt der Hypotenuse ist der {{c4::Umkreismittelpunkt}}.	Umkehrung des Satzes von Thales	Ein Dreieck mit 90° bei C hat die Hypotenuse AB = 8 cm, der Umkreisradius beträgt dann 4 cm.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-10:mk-umkreis	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Der {{c1::Umkreismittelpunkt}} eines Dreiecks ist der Schnittpunkt der drei {{c2::Mittelsenkrechten}}. Er ist von allen drei {{c3::Ecken}} gleich weit entfernt. Dieser Abstand ist der {{c4::Umkreisradius}}.	Umkreis eines Dreiecks	Konstruktion: Mittelsenkrechten von AB und BC zeichnen, ihr Schnittpunkt ist M, dann den Kreis um M durch A ziehen.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-10:mk-inkreis	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Der {{c1::Inkreismittelpunkt}} eines Dreiecks ist der Schnittpunkt der drei {{c2::Winkelhalbierenden}}. Er ist von allen drei {{c3::Seiten}} gleich weit entfernt. Der Radius reicht {{c4::senkrecht}} von I zu einer Seite.	Inkreis eines Dreiecks	Konstruktion: Winkelhalbierende bei A und B zeichnen, das Lot von I auf AB fällen, den Kreis durch den Lotfußpunkt ziehen.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-10:mk-lage	Brett & Blatt::Mathe::Satz des Thales, Umkreis und Inkreis	Der Umkreismittelpunkt liegt beim {{c1::spitzwinkligen}} Dreieck im Inneren, beim {{c2::rechtwinkligen}} Dreieck auf der Mitte der Hypotenuse und beim {{c3::stumpfwinkligen}} Dreieck außerhalb des Dreiecks. Der Inkreismittelpunkt liegt immer {{c4::im Inneren}}.	Lage der Mittelpunkte	Ein Dreieck mit den Winkeln 120°, 30° und 30° hat seinen Umkreismittelpunkt außerhalb.			fach::mathe klasse::7 niveau::e

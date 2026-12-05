@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym7-07-begriffe","name":"Mathe Klasse 7 – Lineare Gleichungen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1332) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-07:b-gleichung	Brett & Blatt::Mathe::Lineare Gleichungen	Gleichung	Aussage, dass zwei Rechenausdrücke denselben Wert haben.	Gleichheitszeichen<br>Term<br>Seite<br>Variable<br>gleich	z. B. 2x + 1 = 7			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-07:b-lineare-gleichung	Brett & Blatt::Mathe::Lineare Gleichungen	lineare Gleichung	Aussage über zwei Rechenausdrücke, in der die gesuchte Zahl höchstens mit festen Zahlen malgenommen wird, aber nie mit sich selbst (sie darf auch auf beiden Seiten stehen).	Variable<br>Quadrat<br>hoch<br>Potenz<br>Exponent	z. B. 3x − 5 = 2x + 4			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-07:b-loesung	Brett & Blatt::Mathe::Lineare Gleichungen	Lösung einer Gleichung	Zahl, die man für die gesuchte Größe einsetzen kann, sodass links und rechts dasselbe herauskommt.	Ergebnis<br>lösen<br>Probe<br>x<br>Unbekannte	Prüfen mit der Probe			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-07:b-loesungsmenge	Brett & Blatt::Mathe::Lineare Gleichungen	Lösungsmenge	Sammlung aller Einsetzungen, bei denen die Aussage aufgeht; sie kann auch ohne Inhalt sein.	Lösung<br>Menge<br>Gleichung<br>erfüllen<br>Zahlen	Kurz mit L bezeichnet			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-07:b-grundmenge	Brett & Blatt::Mathe::Lineare Gleichungen	Grundmenge	Sammlung der Werte, aus denen man bei einer Aufgabe überhaupt auswählen darf.	Menge<br>Zahlen<br>Lösung<br>suchen<br>erlaubt	Hier meist die rationalen Zahlen			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-07:b-aequivalenzumformung	Brett & Blatt::Mathe::Lineare Gleichungen	Äquivalenzumformung	Veränderung, bei der links wie rechts genau dasselbe passiert, sodass die passenden Zahlen dieselben bleiben.	gleichwertig<br>umformen<br>Gleichung<br>Lösung<br>Seiten	z. B. auf beiden Seiten 3 addieren		gleichwertige Umformung	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-07:b-probe	Brett & Blatt::Mathe::Lineare Gleichungen	Probe	Nachrechnen, ob ein gefundener Wert wirklich passt, indem man ihn statt des Buchstabens in die Ausgangsaufgabe schreibt.	einsetzen<br>Lösung<br>Kontrolle<br>prüfen<br>Seiten	Am besten am Aufgabentext, nicht an der selbst umgeformten Gleichung			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-07:b-koeffizient	Brett & Blatt::Mathe::Lineare Gleichungen	Koeffizient	Der Faktor, der direkt vor dem gesuchten Buchstaben steht.	Variable<br>x<br>Zahl<br>davor<br>Vorzahl	In 5x ist es die 5		Vorzahl	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-07:b-unbekannte	Brett & Blatt::Mathe::Lineare Gleichungen	Unbekannte	Das Zeichen, hinter dem sich der noch fehlende Wert versteckt.	Variable<br>x<br>gesucht<br>Platzhalter<br>Buchstabe	Meist x, aber auch jeder andere Buchstabe			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-07:b-gegenzahl	Brett & Blatt::Mathe::Lineare Gleichungen	Gegenzahl	Der Wert, der mit der gegebenen Zahl zusammen genau 0 ergibt.	Vorzeichen<br>Plus<br>Minus<br>null<br>Summe	Die Gegenzahl von 7 ist −7			fach::mathe klasse::7 niveau::e

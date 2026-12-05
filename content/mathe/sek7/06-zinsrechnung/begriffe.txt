@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek7-06-begriffe","name":"Mathe Klasse 7 – Zinsrechnung (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1290) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-06:b-kapital	Brett & Blatt::Mathe::Zinsrechnung	Kapital	Der Betrag, der auf ein Konto eingezahlt oder von der Bank geliehen wird und mit dem die Bank rechnet.	Geld<br>Konto<br>Sparen<br>Schulden<br>Euro	entspricht dem Grundwert		Guthaben	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-06:b-zinsen	Brett & Blatt::Mathe::Zinsrechnung	Zinsen	Der Preis für geliehenes Geld oder die Belohnung fürs Sparen, die man für eine bestimmte Zeit bekommt oder zahlt.	Kredit<br>Bank<br>Prozent<br>Sparbuch<br>Gebühr	entspricht dem Prozentwert		Zins	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-06:b-zinssatz	Brett & Blatt::Mathe::Zinsrechnung	Zinssatz	Die Prozentzahl, die sagt, wie groß die Zinsen für ein Jahr im Verhältnis zum Kapital sind.	Prozent<br>Hundertstel<br>Jahr<br>Kapital<br>Anteil	entspricht dem Prozentsatz			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-06:b-laufzeit	Brett & Blatt::Mathe::Zinsrechnung	Laufzeit	Die Zeit, für die Geld angelegt oder geliehen wird.	Jahre<br>Monate<br>Tage<br>Dauer<br>Anlage	wird in Jahren, Monaten oder Tagen angegeben			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-06:b-zinseszins	Brett & Blatt::Mathe::Zinsrechnung	Zinseszins	Zinsen, die man nicht abhebt, sondern liegen lässt, sodass im nächsten Jahr auch auf sie Zinsen gezahlt werden.	Zinsen<br>mitverzinst<br>Kapital<br>Jahr<br>doppelt	das Kapital wächst Jahr für Jahr stärker			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-06:b-endkapital	Brett & Blatt::Mathe::Zinsrechnung	Endkapital	Der Geldbetrag, der am Ende der Laufzeit auf dem Konto liegt, also Anfangsbetrag und alle Zinsen zusammen.	Kapital<br>Zinsen<br>Ende<br>Summe<br>Konto	Anfangskapital plus Zinsen		Guthaben am Ende	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-06:b-bankjahr	Brett & Blatt::Mathe::Zinsrechnung	Bankjahr	Ein Jahr, das man bei Tageszinsen vereinfacht mit zwölf Monaten zu je dreißig Tagen zählt.	360<br>Tage<br>Monate<br>Jahr<br>365	nur bei Zinsen für Tage nötig		Zinsjahr	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-06:b-jahreszinsen	Brett & Blatt::Mathe::Zinsrechnung	Jahreszinsen	Die Zinsen, die für genau zwölf Monate anfallen.	Zinsen<br>ein Jahr<br>Prozent<br>Kapital<br>Monate	Grundlage für Zinsen auf Teile eines Jahres			fach::mathe klasse::7 niveau::g niveau::m

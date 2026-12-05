@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek7-08-paare","name":"Mathe Klasse 7 – Terme umformen: zusammenfassen, ausmultiplizieren, ausklammern (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1292) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-08:p-x-plus-x	Brett & Blatt::Mathe::Terme umformen	x + x	2x	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-08:p-drei-vier	Brett & Blatt::Mathe::Terme umformen	3x + 4x	7x	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-08:p-fuenf-zwei	Brett & Blatt::Mathe::Terme umformen	5x − 2x	3x	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-08:p-mal	Brett & Blatt::Mathe::Terme umformen	3x · 4	12x	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-08:p-zwei-fuenf	Brett & Blatt::Mathe::Terme umformen	2 · 5y	10y	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-08:p-gemischt	Brett & Blatt::Mathe::Terme umformen	4x + 7 − x + 2	3x + 9	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-08:p-kommutativ	Brett & Blatt::Mathe::Terme umformen	Kommutativgesetz	a + b = b + a	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-08:p-klammer-plus	Brett & Blatt::Mathe::Terme umformen	2 · (x + 3)	2x + 6	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-08:p-klammer-minus	Brett & Blatt::Mathe::Terme umformen	3 · (a − 4)	3a − 12	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-08:p-minus-faktor	Brett & Blatt::Mathe::Terme umformen	−2 · (x − 4)	−2x + 8	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-08:p-minus-vor	Brett & Blatt::Mathe::Terme umformen	6x − (2x + 1)	4x − 1	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-08:p-distributiv	Brett & Blatt::Mathe::Terme umformen	Distributivgesetz	a · (b + c) = a · b + a · c	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-08:p-ausklammern-1	Brett & Blatt::Mathe::Terme umformen	4x + 8	4 · (x + 2)	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-08:p-ausklammern-2	Brett & Blatt::Mathe::Terme umformen	6y − 9	3 · (2y − 3)	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-08:p-ausklammern-3	Brett & Blatt::Mathe::Terme umformen	10a + 15	5 · (2a + 3)	fach::mathe klasse::7 niveau::m

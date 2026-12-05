@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek7-10-paare","name":"Mathe Klasse 7 – Winkel an Geradenkreuzungen, Winkelsumme im Dreieck, Basiswinkel (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1294) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-10:p-neben	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	Nebenwinkel	ergänzen sich zu 180°	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-10:p-scheitel	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	Scheitelwinkel	liegen gegenüber und sind gleich groß	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-10:p-stufe	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	Stufenwinkel an Parallelen	liegen an gleicher Stelle und sind gleich groß	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-10:p-wechsel	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	Wechselwinkel an Parallelen	liegen auf verschiedenen Seiten und sind gleich groß	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-10:p-summe	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	Winkelsumme im Dreieck	180°	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-10:p-gleichseitig	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	Winkel im gleichseitigen Dreieck	60°	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-10:p-spitze40	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	Spitze 40°, gleichschenklig: Basiswinkel	70°	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-10:p-basis65	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	Basiswinkel je 65°: Winkel an der Spitze	50°	fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-10:p-neben65	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	Nebenwinkel von 65°	115°	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-10:p-scheitel65	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	Scheitelwinkel von 65°	65°	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-10:p-rechtwinklig	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	Rechtwinkliges Dreieck, ein Winkel 28°: der dritte Winkel	62°	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-10:p-gamma	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	α = 48°, β = 79°: γ im Dreieck	53°	fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-10:p-moeglich	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	Dreieck mit 100° und 90°	gibt es nicht	fach::mathe klasse::7 niveau::g niveau::m

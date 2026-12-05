@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek7-12-merkkaesten","name":"Mathe Klasse 7 – Besondere Linien im Dreieck, Ortslinien; Flächeninhalt und Umfang des Dreiecks (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1296) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-12:mk-flaeche	Brett & Blatt::Mathe::Besondere Linien im Dreieck, Ortslinien; Flächeninhalt und Umfang des Dreiecks	Der Flächeninhalt eines Dreiecks ist A = {{c1::½ · g · h}}. Die {{c2::Höhe}} steht {{c3::senkrecht}} auf der Grundseite.	Flächeninhalt des Dreiecks	g = 8 cm, h = 5 cm: A = ½ · 8 · 5 = 20 cm²			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-12:mk-umfang	Brett & Blatt::Mathe::Besondere Linien im Dreieck, Ortslinien; Flächeninhalt und Umfang des Dreiecks	Der Umfang eines Dreiecks ist die {{c1::Summe}} aller {{c2::drei}} Seitenlängen: u = {{c3::a + b + c}}.	Umfang des Dreiecks	a = 5 cm, b = 5 cm, c = 6 cm: u = 16 cm			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-12:mk-mittelsenkrechte	Brett & Blatt::Mathe::Besondere Linien im Dreieck, Ortslinien; Flächeninhalt und Umfang des Dreiecks	Die {{c1::Mittelsenkrechte}} einer Strecke AB steht senkrecht auf AB und geht durch die {{c2::Mitte}}. Jeder ihrer Punkte ist von A und B {{c3::gleich weit}} entfernt.	Mittelsenkrechte und Umkreis	Die drei Mittelsenkrechten eines Dreiecks treffen sich im Mittelpunkt des Umkreises.			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-12:mk-winkelhalbierende	Brett & Blatt::Mathe::Besondere Linien im Dreieck, Ortslinien; Flächeninhalt und Umfang des Dreiecks	Die {{c1::Winkelhalbierende}} teilt einen Winkel in zwei gleich große Teile. Jeder ihrer Punkte ist von beiden {{c2::Schenkeln}} gleich weit entfernt. Die drei Winkelhalbierenden eines Dreiecks treffen sich im Mittelpunkt des {{c3::Inkreises}}.	Winkelhalbierende und Inkreis	Winkel 70°: Jeder Teilwinkel ist 35° groß.			fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-12:mk-kreis-ort	Brett & Blatt::Mathe::Besondere Linien im Dreieck, Ortslinien; Flächeninhalt und Umfang des Dreiecks	Alle Punkte mit demselben Abstand r von einem Punkt M liegen auf einem {{c1::Kreis}} um M mit dem {{c2::Radius}} r. Eine solche Menge von Punkten heißt {{c3::Ortslinie}}.	Ortslinie Kreis	Alle Punkte, die genau 3 cm von M entfernt sind, bilden einen Kreis mit r = 3 cm.			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-12:mk-thales	Brett & Blatt::Mathe::Besondere Linien im Dreieck, Ortslinien; Flächeninhalt und Umfang des Dreiecks	Liegt C auf dem Kreis über dem Durchmesser AB, so hat das Dreieck ABC bei C einen {{c1::rechten Winkel}}. Dieser Kreis heißt {{c2::Thaleskreis}}. Der Mittelpunkt ist die {{c3::Mitte}} der Strecke AB.	Satz des Thales	AB = 10 cm: Der Thaleskreis hat den Radius 5 cm.			fach::mathe klasse::7 niveau::m

@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"gym7-11-schaetzen","name":"Mathe Klasse 7 – Prozentrechnung (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1336) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-11:s-wasser	Brett & Blatt::Mathe::Prozentrechnung	Wie viel Prozent der Erdoberfläche sind von Wasser bedeckt?	71	%	0	100	Etwa sieben Zehntel der Erdoberfläche sind Meer und anderes Wasser.		fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:s-sauerstoff	Brett & Blatt::Mathe::Prozentrechnung	Wie viel Prozent der Luft bestehen aus Sauerstoff?	21	%	0	100	Etwa ein Fünftel der Luft ist Sauerstoff, der größte Teil ist Stickstoff (rund 78 %).		fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:s-koerper	Brett & Blatt::Mathe::Prozentrechnung	Wie viel Prozent des Körpergewichts eines Erwachsenen sind etwa Wasser?	60	%	0	100	Bei Erwachsenen sind es grob 55 bis 65 Prozent.		fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:s-wald	Brett & Blatt::Mathe::Prozentrechnung	Wie viel Prozent der Fläche Deutschlands sind etwa mit Wald bedeckt?	32	%	0	100	Fast ein Drittel der Fläche ist Wald.		fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:s-siebzehn	Brett & Blatt::Mathe::Prozentrechnung	Wie viel Prozent sind 17 von 80?	21,25	%	0	100	17 : 80 = 0,2125. Zum Schätzen: 16 von 80 wären 20 %.		fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-11:s-trinkgeld	Brett & Blatt::Mathe::Prozentrechnung	Etwa wie viel Euro sind 15 % von 38,60 €?	5,79	€	0	20	10 % sind etwa 3,86 €, 5 % etwa 1,93 €. Zusammen etwa 5,79 €.		fach::mathe klasse::7 niveau::e

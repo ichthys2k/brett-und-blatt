@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym7-13-merkkaesten","name":"Mathe Klasse 7 – Daten auswerten und Zufallsexperimente (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1338) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym7-13:mk-zufallsexperiment	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	Ein {{c1::Zufallsexperiment}} hat mehrere mögliche {{c2::Ergebnisse}}. Vorher weiß man nicht, welches eintritt. Alle möglichen Ergebnisse zusammen bilden die {{c3::Ergebnismenge}}.	Zufallsexperiment und Ergebnismenge	Zwei Münzen werfen: Ω = {KK; KZ; ZK; ZZ}. Die Reihenfolge zählt, KZ und ZK sind zwei Ergebnisse.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-13:mk-ereignis	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	Ein {{c1::Ereignis}} ist eine {{c2::Teilmenge}} der Ergebnismenge. Es tritt ein, wenn das Ergebnis des Versuchs {{c3::in dieser Menge liegt}}.	Ereignis	Würfel: E = „Augenzahl gerade“ = {2; 4; 6}. Fällt eine 4, tritt E ein.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-13:mk-relative-haeufigkeit	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	Die {{c1::absolute Häufigkeit}} ist die Anzahl der Treffer. Die {{c2::relative Häufigkeit}} ist die absolute Häufigkeit geteilt durch die {{c3::Anzahl aller Versuche}}.	Relative Häufigkeit	18 Treffer bei 50 Versuchen: 18 : 50 = 0,36 = 36 %.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-13:mk-gesetz-grosse-zahlen	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	Je {{c1::mehr}} Versuche man durchführt, desto {{c2::stabiler}} wird die relative Häufigkeit. Sie nähert sich dann dem Wert der {{c3::Wahrscheinlichkeit}}.	Gesetz der großen Zahlen	Bei 10 Münzwürfen sind 70 % Kopf nicht ungewöhnlich, bei 10 000 Würfen liegt der Anteil sehr nahe bei 50 %.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-13:mk-kein-gedaechtnis	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	Ein Zufallsexperiment hat {{c1::kein Gedächtnis}}: Frühere Ergebnisse ändern {{c2::nichts}} an den Chancen beim nächsten Versuch. Zu glauben, nach einer Serie sei das Gegenteil „fällig“, ist der {{c3::Spielerfehlschluss}}.	Zufall hat kein Gedächtnis	Nach fünfmal Kopf ist Kopf beim sechsten Wurf einer fairen Münze immer noch genauso wahrscheinlich wie Zahl.			fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-13:mk-daten-pruefen	Brett & Blatt::Mathe::Daten auswerten und Zufallsexperimente	Bevor man einer Statistik glaubt, prüft man die {{c1::Quelle}}, die Größe und Auswahl der {{c2::Stichprobe}} und die {{c3::Achsen}} der Grafik.	Statistische Aussagen bewerten	Eine Grafik, deren Achse erst bei 90 beginnt, lässt kleine Unterschiede riesig wirken.			fach::mathe klasse::7 niveau::e

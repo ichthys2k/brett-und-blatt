@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek7-10-begriffe","name":"Mathe Klasse 7 – Winkel an Geradenkreuzungen, Winkelsumme im Dreieck, Basiswinkel (Begriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (5.12.2026, #1294) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek7-10:b-nebenwinkel	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	Nebenwinkel	Zwei Winkel an einer Geradenkreuzung, die nebeneinander liegen. Zusammen ergeben sie einen gestreckten Winkel.	180°<br>Gerade<br>Scheitelwinkel<br>ergänzen	180° − α	"<img src=""figur-geradenkreuzung-50-1.svg"">"		fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-10:b-scheitelwinkel	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	Scheitelwinkel	Zwei Winkel an einer Geradenkreuzung, die sich gegenüberliegen. Sie sind gleich groß.	gegenüber<br>gleich<br>Schnittpunkt<br>Nebenwinkel	liegen über Kreuz wie die Arme eines X	"<img src=""figur-geradenkreuzung-50-2.svg"">"		fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-10:b-stufenwinkel	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	Stufenwinkel	Winkelpaar an zwei Geraden, die eine dritte schneidet, mit gleicher Lage an den beiden Kreuzungen. An Parallelen sind sie gleich groß.	parallel<br>gleich<br>Kreuzung<br>Wechselwinkel	liegen wie Stufen übereinander	"<img src=""figur-parallelen-50-4.svg"">"		fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-10:b-wechselwinkel	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	Wechselwinkel	Winkelpaar an zwei Geraden, die eine dritte schneidet, über Kreuz: auf verschiedenen Seiten der schneidenden Geraden, der eine oberhalb, der andere unterhalb der geschnittenen Geraden. An Parallelen sind sie gleich groß.	parallel<br>gleich<br>Seite<br>Stufenwinkel	bilden ein Z-Muster	"<img src=""figur-parallelen-50-6.svg"">"		fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-10:b-parallelen	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	Parallelen	Geraden, die immer den gleichen Abstand haben und sich nie schneiden.	Abstand<br>schneiden<br>Gerade<br>Strecke	Zeichen ∥			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-10:b-winkelsumme	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	Winkelsumme	Der Wert, den die Winkel einer Figur zusammen ergeben. Im Dreieck ist er immer 180°.	addieren<br>Dreieck<br>Winkel<br>180°	α + β + γ			fach::mathe klasse::7 niveau::g niveau::m
+bub:mathe:sek7-10:b-basiswinkel	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	Basiswinkel	Die beiden gleich großen Winkel an der Grundseite eines gleichschenkligen Dreiecks.	Grundseite<br>gleichschenklig<br>gleich<br>Spitze	liegen an den Enden der Basis			fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-10:b-spitze	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	Winkel an der Spitze	Der Winkel zwischen den beiden gleich langen Seiten eines gleichschenkligen Dreiecks.	Schenkel<br>Basis<br>Winkel<br>oben	gegenüber der Basis			fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-10:b-gleichschenklig	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	gleichschenkliges Dreieck	Ein Dreieck mit zwei gleich langen Seiten. Auch die beiden Winkel an der dritten Seite sind gleich groß.	Schenkel<br>gleich<br>Dreieck<br>Basiswinkel	zwei Seiten, zwei Winkel gleich			fach::mathe klasse::7 niveau::m
+bub:mathe:sek7-10:b-kehrsatz	Brett & Blatt::Mathe::Winkel an Geradenkreuzungen und im Dreieck	Kehrsatz	Die Umkehrung einer Aussage: Wenn ein Dreieck zwei gleich große Winkel hat, dann ist es gleichschenklig.	Umkehrung<br>Satz<br>Dreieck<br>gleichschenklig	Voraussetzung und Folgerung vertauscht			fach::mathe klasse::7 niveau::m
