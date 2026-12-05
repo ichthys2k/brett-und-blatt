@@ -6,19 +6,29 @@
  * - Variablen: je Zeile (oder durch „;“ getrennt) `a: 1..9`, `x: -5..5`, `d: 0,1..0,9 schritt 0,1`, `p: 10|20|25|50` (Auswahl) oder
  *   `s = a + b` (berechnet, darf frühere Variablen nutzen).
  * - Lösung: Ausdruck, z. B. `(a+b)/n`.
- * - Format: bruch, gemischt, dezimal, prozent oder leer (ganze Zahl bzw. gekürzter Bruch); mit „!“ (z. B. „bruch!“) müssen getippte
- *   Antworten genau so geschrieben sein, sonst zählt jede gleichwertige Schreibweise (#1129).
+ * - Format: bruch, gemischt, dezimal, prozent, geld, gegliedert, zeichen oder leer (ganze Zahl bzw. gekürzter Bruch); mit „!“ (z. B.
+ *   „bruch!“) müssen getippte Antworten genau so geschrieben sein, sonst zählt jede gleichwertige Schreibweise (#1129). Dieselben
+ *   Formate gelten für Platzhalter `{ausdruck:format}`. Neu seit #1387:
+ *   - `geld`: genau zwei Nachkommastellen mit Komma („40,30“, „5,00“, „−2,50“), ab 10 000 in Dreiergruppen; was nicht in Cent aufgeht,
+ *     wird kaufmännisch gerundet. Getippt zählen „40,3“, „40,30“, „40.30“ und „40,30 €“, mit „geld!“ nur „40,30“ (Komma, zwei Stellen).
+ *   - `gegliedert`: ganze Zahlen ab fünf Stellen in Dreiergruppen mit schmalem Leerzeichen („12 500“, „1 250 000“; „2024“ bleibt);
+ *     Brüche wie `bruch`. Leer bzw. `auto` gliedert nicht, damit bestehende Vorlagen und ihre Beispiele gleich bleiben. Getippt zählen
+ *     Zahlen mit und ohne Gliederung („1250000“, „1 250 000“, „1.250.000“).
+ *   - `zeichen`: Vergleichszeichen nach dem Vorzeichen der Lösung, negativ „<“, null „=“, positiv „>“; Lösung meist `vergleich(a; b)`.
+ *     Falschantworten sind die beiden anderen Zeichen (auch ohne Fehlerregeln). Getippt zählen die Zeichen und Wörter („kleiner“,
+ *     „größer“, „gleich“), mit „zeichen!“ nur die Zeichen; „≤“ und „≥“ zählen nie.
  * - Bedingungen: je Zeile ein Vergleich, z. B. `a + b < n` oder `ggT(a; n) = 1`.
  * - Fehler (#1128): je Zeile `kennung = Ausdruck`, z. B. `nenner-addiert = (a+b)/(2*n)` (Katalog in `errors.ts`).
  * - Bild (#1190): eine Zeichnung mit Ausdrücken, z. B. `uhr(h; m)` oder `zehnerfeld(a)` (Katalog in `figures.ts`); die Aufgabe trägt dann
  *   `figure` = `figur:uhr(3; 45)`.
- * Funktionen in Ausdrücken: ggT, kgV, min, max, abs, ganz, rund (Werte mit „;“ oder „, “ trennen).
+ * Funktionen in Ausdrücken: ggT, kgV, min, max, abs, ganz, rund, sgn (Vorzeichen −1, 0, 1), vergleich(a; b) (−1, 0, 1; #1387)
+ * (Werte mit „;“ oder „, “ trennen).
  */
 import type { Rng } from '../random';
 import { parseErrorRules, type CompiledErrorRule } from './errors';
 import { checkFigureShape, figureCode } from './figures';
 import { checkCondition, evalExpr, exprVariables, parseCondition, parseExpr, type Condition, type Expr } from './expr';
-import { add, cmp, formatRational, MathError, mul, NUMBER_FORMATS, parseRational, fractionToTex, rat, rationalToTex, sub, toNumber as ratToNumber, type NumberFormat, type Rational } from './rational';
+import { add, cmp, COMPARISON_SIGNS, formatRational, GROUP_SEPARATOR, MathError, mul, NUMBER_FORMATS, numberTextToTex, parseRational, fractionToTex, rat, sub, toNumber as ratToNumber, type NumberFormat, type Rational } from './rational';
 import { splitMath } from '../anki/math';
 
 export interface TaskTemplateSource {
@@ -131,7 +141,7 @@ function parseFormat(text: string | undefined, where: string): NumberFormat {
   const f = (text ?? '').trim().toLowerCase();
   if (!f || f === 'zahl') return 'auto';
   if ((NUMBER_FORMATS as readonly string[]).includes(f)) return f as NumberFormat;
-  throw new MathError(`${where}: unbekanntes Format „${text}“ (bruch, gemischt, dezimal, prozent)`);
+  throw new MathError(`${where}: unbekanntes Format „${text}“ (${NUMBER_FORMATS.filter((n) => n !== 'auto').join(', ')})`);
 }
 
 /** Prüft und übersetzt eine Vorlage; wirft `MathError` mit einer deutschen Meldung, die die Lehrkraft versteht. */
@@ -199,9 +209,14 @@ function sampleVar(v: VarSpec, rng: Rng, scope: Record<string, Rational>): Ratio
   return add(v.from, mul(v.step, rat(rng.int(v.count))));
 }
 
-/** Text einer Zahl in der Vorlage: negative Zahlen nach einem Rechenzeichen in Klammern („5 − (−3)“). */
-function placeholderText(value: Rational, format: NumberFormat, before: string, inMath: boolean): string {
-  const text = inMath ? rationalToTex(value, format) : formatRational(value, format);
+/**
+ * Text einer Zahl in der Vorlage: negative Zahlen nach einem Rechenzeichen in Klammern („5 − (−3)“). Am Bruchstrich („{z}/{n}“) bleibt die
+ * Zahl ungegliedert, sonst läse man „12 345/7“ als gemischte Zahl (#1387); in einer Formel werden Gruppen zu `\,`.
+ */
+function placeholderText(value: Rational, format: NumberFormat, before: string, after: string, inMath: boolean): string {
+  let plain = formatRational(value, format);
+  if (/\/\s*$/.test(before) || /^\s*\//.test(after)) plain = plain.split(GROUP_SEPARATOR).join('');
+  const text = inMath ? numberTextToTex(plain) : plain;
   const needsParens = value.n < 0 && /[+\-−·:*/×]\s*$/.test(before.replace(/\\(?:cdot|times|div)\s*$/, '·'));
   // In einer Formel bleibt die Klammer als LaTeX-Gruppe stehen, damit z. B. `\\frac{a}{b}` auch mit zweistelligen Zahlen stimmt.
   if (inMath) return needsParens ? `{\\left(${text}\\right)}` : `{${text}}`;
@@ -220,8 +235,8 @@ export function texifyFractions(text: string): string {
           ? `\\[${part.tex}\\]`
           : `\\(${part.tex}\\)`
         : part.text
-            .replace(/(?<![\d/,.])(\d+) (\d+)\/(\d+)(?![\d/,.])/g, (_, w: string, n: string, d: string) => `\\(${w}\\frac{${n}}{${d}}\\)`)
-            .replace(/(?<![\d/,.])(\d+)\/(\d+)(?![\d/,.])/g, (_, n: string, d: string) => `\\(\\frac{${n}}{${d}}\\)`),
+            .replace(/(?<![\d/,.\u202f])(\d+) (\d+)\/(\d+)(?![\d/,.])/g, (_, w: string, n: string, d: string) => `\\(${w}\\frac{${n}}{${d}}\\)`)
+            .replace(/(?<![\d/,.\u202f])(\d+)\/(\d+)(?![\d/,.])/g, (_, n: string, d: string) => `\\(\\frac{${n}}{${d}}\\)`),
     )
     .join('');
 }
@@ -238,7 +253,7 @@ export function instantiate(template: CompiledTemplate, rng: Rng, tries = 200): 
       let last = 0;
       for (const p of template.placeholders) {
         prompt += template.source.prompt.slice(last, p.start);
-        prompt += placeholderText(evalExpr(p.expr, scope), p.format, prompt, p.inMath);
+        prompt += placeholderText(evalExpr(p.expr, scope), p.format, prompt, template.source.prompt.slice(p.end), p.inMath);
         last = p.end;
       }
       prompt += template.source.prompt.slice(last);
@@ -318,9 +333,13 @@ export function trapAnswers(template: CompiledTemplate, task: TaskInstance): Tra
 
 /**
  * Glaubwürdige Falschantworten zu einer Lösung, im selben Format: bei ganzen Zahlen Nachbarn, bei Brüchen veränderte Zähler und
- * Nenner bzw. der Kehrwert, bei Dezimalzahlen eine verschobene Kommastelle. Nie die Lösung selbst, keine Dubletten.
+ * Nenner bzw. der Kehrwert, bei Dezimalzahlen eine verschobene Kommastelle, bei Geld ± 0,10 €, ± 1,00 € und das verschobene Komma
+ * (danach ± 0,01 €, ± 0,50 €, ± 10,00 €), bei Vergleichszeichen die beiden anderen Zeichen (#1387). Nie die Lösung selbst, keine Dubletten.
  * Typische Fehler aus Fehlerregeln (`trapAnswers`) gehen vor; diese füllen auf.
  */
+/** So viele Abstände je Seite prüft `nearbyAnswers` bei ganzen Zahlen höchstens. */
+export const NEARBY_STEPS = 24;
+
 export function nearbyAnswers(value: Rational, format: NumberFormat, rng: Rng, count: number): string[] {
   const candidates: Rational[] = [];
   const push = (r: Rational) => candidates.push(r);
@@ -331,10 +350,27 @@ export function nearbyAnswers(value: Rational, format: NumberFormat, rng: Rng, c
       // Division durch null o. Ä.: Kandidat fällt weg
     }
   };
-  if (value.d === 1 && format !== 'prozent' && format !== 'dezimal') {
+  const correct = formatRational(value, format);
+  // Vergleichszeichen: Es gibt genau zwei falsche (#1387).
+  if (format === 'zeichen') return rng.shuffle(COMPARISON_SIGNS.filter((s) => s !== correct)).slice(0, count);
+  /** Kandidaten zweiter Wahl: nur, wenn die ersten nicht reichen. */
+  const fallback: Rational[] = [];
+  if (format === 'geld') {
+    const cents = (c: number) => rat(c, 100);
+    for (const c of [10, -10, 100, -100]) push(add(value, cents(c)));
+    tryPush(() => mul(value, rat(10)));
+    tryPush(() => mul(value, rat(1, 10)));
+    for (const c of [1, -1, 50, -50, 1000, -1000]) fallback.push(add(value, cents(c)));
+  } else if (value.d === 1 && format !== 'prozent' && format !== 'dezimal') {
     const n = value.n;
     const spread = Math.max(2, Math.round(Math.abs(n) * 0.15));
-    for (let k = 1; k <= spread + 3; k++) {
+    // Höchstens NEARBY_STEPS Abstände je Seite: Bei großen Zahlen (Milliarden) wären es sonst Millionen Kandidaten – das fror die Seite
+    // „Stoffe“ ein und sprengte den Speicher (#1358). Große Spannen werden gleichmäßig abgetastet, kleine bleiben vollständig.
+    const steps = spread + 3;
+    const offsets = new Set<number>();
+    if (steps <= NEARBY_STEPS) for (let k = 1; k <= steps; k++) offsets.add(k);
+    else for (let i = 1; i <= NEARBY_STEPS; i++) offsets.add(Math.round((steps * i) / NEARBY_STEPS));
+    for (const k of offsets) {
       push(rat(n + k));
       push(rat(n - k));
     }
@@ -353,11 +389,11 @@ export function nearbyAnswers(value: Rational, format: NumberFormat, rng: Rng, c
     tryPush(() => sub(value, rat(1, 10)));
     tryPush(() => rat(value.n * 2, value.d));
   }
-  const correct = formatRational(value, format);
   const seen = new Set([correct]);
   const out: string[] = [];
-  for (const c of rng.shuffle(candidates)) {
-    if (format !== 'prozent' && value.n >= 0 && c.n < 0 && candidates.some((x) => x.n >= 0)) continue;
+  const ordered = fallback.length ? [...rng.shuffle(candidates), ...rng.shuffle(fallback)] : rng.shuffle(candidates);
+  for (const c of ordered) {
+    if (format !== 'prozent' && value.n >= 0 && c.n < 0 && ordered.some((x) => x.n >= 0)) continue;
     const text = formatRational(c, format);
     if (seen.has(text)) continue;
     seen.add(text);

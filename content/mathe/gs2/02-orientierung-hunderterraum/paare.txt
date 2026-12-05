@@ -10,12 +10,12 @@
 bub:mathe:gs2-02:p-vorgaenger-60	Brett & Blatt::Mathe::Orientierung im Hunderterraum	Vorgänger von 60	59	fach::mathe klasse::2
 bub:mathe:gs2-02:p-nachfolger-89	Brett & Blatt::Mathe::Orientierung im Hunderterraum	Nachfolger von 89	90	fach::mathe klasse::2
 bub:mathe:gs2-02:p-nachbarzehner-43	Brett & Blatt::Mathe::Orientierung im Hunderterraum	Nachbarzehner von 43	40 und 50	fach::mathe klasse::2
-bub:mathe:gs2-02:p-tafel-38-runter	Brett & Blatt::Mathe::Orientierung im Hunderterraum	38 in der Hundertertafel eins tiefer	48	fach::mathe klasse::2
+bub:mathe:gs2-02:p-tafel-38-runter	Brett & Blatt::Mathe::Orientierung im Hunderterraum	27 in der Hundertertafel eins tiefer	37	fach::mathe klasse::2
 bub:mathe:gs2-02:p-tafel-74-hoch	Brett & Blatt::Mathe::Orientierung im Hunderterraum	74 in der Hundertertafel eins höher	64	fach::mathe klasse::2
 bub:mathe:gs2-02:p-groesser-67	Brett & Blatt::Mathe::Orientierung im Hunderterraum	67 &gt; 59	67 ist größer als 59	fach::mathe klasse::2
 bub:mathe:gs2-02:p-kleiner-24	Brett & Blatt::Mathe::Orientierung im Hunderterraum	24 &lt; 42	24 ist kleiner als 42	fach::mathe klasse::2
 bub:mathe:gs2-02:p-mitte-20-30	Brett & Blatt::Mathe::Orientierung im Hunderterraum	Mitte zwischen 20 und 30	25	fach::mathe klasse::2
-bub:mathe:gs2-02:p-gerade-nach-36	Brett & Blatt::Mathe::Orientierung im Hunderterraum	gerade Zahl nach 36	38	fach::mathe klasse::2
-bub:mathe:gs2-02:p-ungerade-vor-51	Brett & Blatt::Mathe::Orientierung im Hunderterraum	ungerade Zahl vor 51	49	fach::mathe klasse::2
+bub:mathe:gs2-02:p-gerade-nach-36	Brett & Blatt::Mathe::Orientierung im Hunderterraum	nächste gerade Zahl nach 36	38	fach::mathe klasse::2
+bub:mathe:gs2-02:p-ungerade-vor-51	Brett & Blatt::Mathe::Orientierung im Hunderterraum	ungerade Zahl direkt vor 51	49	fach::mathe klasse::2
 bub:mathe:gs2-02:p-naeher-73	Brett & Blatt::Mathe::Orientierung im Hunderterraum	73 liegt näher bei	70	fach::mathe klasse::2
 bub:mathe:gs2-02:p-naeher-88	Brett & Blatt::Mathe::Orientierung im Hunderterraum	88 liegt näher bei	90	fach::mathe klasse::2

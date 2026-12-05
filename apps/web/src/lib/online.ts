@@ -15,18 +15,33 @@ import { storage, type Profile } from './storage';
 export type { OpenRoomListing };
 export { GAME_SERVER };
 
+/** Der Server bremst diesen Anschluss gerade (#321): zu viele neue Räume oder vertippte Codes. */
+export class TooManyAttemptsError extends Error {
+  constructor() {
+    super('Zu viele Versuche');
+  }
+}
+
+/** Passender Fehlertext für eine fehlgeschlagene Anfrage an den Spieleserver. */
+export function onlineErrorKey(error: unknown): 'online.tooMany' | 'online.serverError' {
+  return error instanceof TooManyAttemptsError ? 'online.tooMany' : 'online.serverError';
+}
+
 export async function createRoom(options?: { isPublic?: boolean }): Promise<string> {
   const response = await fetch(`${GAME_SERVER}/rooms`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ isPublic: options?.isPublic ?? true }),
   });
+  if (response.status === 429) throw new TooManyAttemptsError();
   if (!response.ok) throw new Error(`Server antwortet mit ${response.status}`);
   return ((await response.json()) as { code: string }).code;
 }
 
 export async function roomExists(code: string): Promise<boolean> {
   const response = await fetch(`${GAME_SERVER}/rooms/${encodeURIComponent(code)}`);
+  // Bremse gegen Durchprobieren (#321): „gerade zu viele Versuche“ heißt nicht „den Raum gibt es nicht“.
+  if (response.status === 429) throw new TooManyAttemptsError();
   return response.ok && ((await response.json()) as { exists: boolean }).exists;
 }
 

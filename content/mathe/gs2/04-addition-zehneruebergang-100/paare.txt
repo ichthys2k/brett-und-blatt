@@ -18,4 +18,4 @@ bub:mathe:gs2-04:p-hilf-18	Brett & Blatt::Mathe::Addition mit Zehnerübergang bi
 bub:mathe:gs2-04:p-schritt-27	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	56 + 27	56 + 20 + 7	fach::mathe klasse::2
 bub:mathe:gs2-04:p-stellen-75	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	40 + 20 und 7 + 8	60 + 15 = 75	fach::mathe klasse::2
 bub:mathe:gs2-04:p-78-plus-15	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	78 + 15	93	fach::mathe klasse::2
-bub:mathe:gs2-04:p-19-plus-46	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	19 + 46	65	fach::mathe klasse::2
+bub:mathe:gs2-04:p-19-plus-46	Brett & Blatt::Mathe::Addition mit Zehnerübergang bis 100, Rechenwege	19 + 48	67	fach::mathe klasse::2

@@ -16,6 +16,6 @@ bub:mathe:gs1-04:p-4-3	Brett & Blatt::Mathe::Addieren bis 10	4 + 3	7	fach::mathe
 bub:mathe:gs1-04:p-5-3	Brett & Blatt::Mathe::Addieren bis 10	5 + 3	8	fach::mathe klasse::1
 bub:mathe:gs1-04:p-6-3	Brett & Blatt::Mathe::Addieren bis 10	6 + 3	9	fach::mathe klasse::1
 bub:mathe:gs1-04:p-6-4	Brett & Blatt::Mathe::Addieren bis 10	6 + 4	10	fach::mathe klasse::1
-bub:mathe:gs1-04:p-tausch	Brett & Blatt::Mathe::Addieren bis 10	3 + 6	6 + 3 (Tauschaufgabe)	fach::mathe klasse::1
-bub:mathe:gs1-04:p-null	Brett & Blatt::Mathe::Addieren bis 10	5 + 0	5 (plus null bleibt gleich)	fach::mathe klasse::1
+bub:mathe:gs1-04:p-tausch	Brett & Blatt::Mathe::Addieren bis 10	Tauschaufgabe	Zahlen tauschen, Ergebnis bleibt gleich	fach::mathe klasse::1
+bub:mathe:gs1-04:p-null	Brett & Blatt::Mathe::Addieren bis 10	1 + 0	1 (plus null bleibt gleich)	fach::mathe klasse::1
 bub:mathe:gs1-04:p-plus	Brett & Blatt::Mathe::Addieren bis 10	+	plus (dazugeben)	fach::mathe klasse::1

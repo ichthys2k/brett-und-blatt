@@ -25,6 +25,8 @@ import { LinkDialog } from '../LinkDialog';
 import { ConsoleClassTasks } from './ClassTasks';
 import { ConsoleClassPacks, ConsoleDueLead, ConsoleDueMember, ConsoleLearningLead, ConsoleLearningMember, ConsoleAiClass, ConsoleClassTools } from './ClassLearningParts';
 import { ConsoleLoading } from '../ConsoleState';
+import { FeatureOffRow } from '../FeatureOff';
+import { useFeature } from '../../lib/features';
 import { AddByCardDialog } from '../AddByCard';
 import { enrollInClass } from '../../lib/memberCard';
 
@@ -48,8 +50,10 @@ export function ConsoleClass({ code }: { code: string }) {
   // Klassenausweise mit der Mitleitung teilen (#743): beim Öffnen und nach jeder Änderung abgleichen.
   const [passesTick, setPassesTick] = useState(0);
   const passesSig = useRef('');
+  // Geteilte Klassenausweise sind freigabepflichtig (#1359).
+  const sharePasses = useFeature('mitleitung', code);
   useEffect(() => {
-    if (!view?.lead || !view.passes) return;
+    if (!sharePasses || !view?.lead || !view.passes) return;
     const sig = JSON.stringify([view.passes.v, view.passes.missing, view.passes.stale, view.passes.recipients.map((r) => r.id), view.passes.blocked, loadChildPasses().filter((c) => c.classCode === code).map((c) => c.at)]);
     if (passesSig.current === sig) return;
     passesSig.current = sig;
@@ -59,7 +63,7 @@ export function ConsoleClass({ code }: { code: string }) {
       if (result.status === 'stored') void apply('view');
       setPassesTick((tick) => tick + 1);
     });
-  }, [code, view, alive, apply, setMessage]);
+  }, [code, view, alive, apply, setMessage, sharePasses]);
   const title = view?.name ?? 'Klasse';
   let content: React.ReactNode;
   if (state === 'loading' && !view) content = <ConsoleLoading />;
@@ -216,6 +220,8 @@ function ClassMembers({ code, view, apply, onVisibility, onMessage }: { code: st
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
   const [hidden, setHidden] = useState<CardSection[]>(hiddenSections);
   const member = view.members.find((m) => m.id === selected);
+  // Mitleitung in einer Schulklasse ist freigabepflichtig (#1359); entziehen geht immer.
+  const coLead = useFeature('mitleitung', view.code) || !view.school;
   // Leitung entziehen (#743): Was die Person schon von den Ausweisen kennt, bleibt bei ihr.
   const toggleLead = async (m: { id: string; name: string; lead: boolean }) => {
     if (m.lead && !(await askConfirm({ title: `${m.name} nicht mehr als Leitung?`, text: `${m.name} kannte die Ausweise der Klasse (Rettungscodes, Anmeldedaten) und behält, was schon im eigenen Pass liegt. Wer verhindern will, dass ${m.name} sich damit anmeldet oder PINs zurücksetzt, stellt neue Karten aus (Reiter „Leitung“ → Klassenausweise). Neue Ausweise bekommt ${m.name} nicht mehr.`, action: 'Leitung entziehen' }))) return;
@@ -268,9 +274,11 @@ function ClassMembers({ code, view, apply, onVisibility, onMessage }: { code: st
                   actions={
                     view.lead && m.id !== view.me ? (
                       <>
-                        <KnsButton variant="quiet" aria-label={`${m.name} ${m.lead ? 'als Leitung entfernen' : 'zur Leitung machen'}`} onClick={() => void toggleLead(m)}>
-                          {m.lead ? '⭐' : '☆'}
-                        </KnsButton>
+                        {(m.lead || coLead) && (
+                          <KnsButton variant="quiet" aria-label={`${m.name} ${m.lead ? 'als Leitung entfernen' : 'zur Leitung machen'}`} onClick={() => void toggleLead(m)}>
+                            {m.lead ? '⭐' : '☆'}
+                          </KnsButton>
+                        )}
                         {!m.lead && (
                           <KnsButton variant="quiet" aria-label={`${m.name} entfernen`} onClick={() => setRemoving({ id: m.id, name: m.name })}>
                             ✕
@@ -704,6 +712,7 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
  */
 function ClassSchool({ view, apply }: { view: ClassView; apply: (action: string, extra?: Record<string, unknown>) => Promise<unknown> }) {
   const [text, setText] = useState('');
+  const on = useFeature('schulzuordnung', view.code);
   const schools = loadOrgs();
   const typed = parseOrgCode(text);
   if (view.school)
@@ -712,6 +721,13 @@ function ClassSchool({ view, apply }: { view: ClassView; apply: (action: string,
         <KnsInfoRow label={view.school.name} value="✓" />
       </KnsSection>
     );
+  // Freigabepflichtig (#1359): ausgeschaltet nur der Hinweis, nur für Leitungen, die eine Schule kennen.
+  if (!on)
+    return schools.length > 0 || view.schoolRequest ? (
+      <KnsSection title="🏫 Schule">
+        <FeatureOffRow feature="schulzuordnung" />
+      </KnsSection>
+    ) : null;
   return (
     <KnsSection title="🏫 Schule" hint="Ordne die Klasse deiner Schule zu. Dafür brauchst du dort die Rolle „Lehrkraft“; die Schule bestätigt. Danach sieht die Schulleitung die Klasse, ihre Mitglieder und die Stempelwand.">
       {view.schoolRequest && <KnsInfoRow label={`Antrag bei „${view.schoolRequest.name}“`} hint="Wartet auf Bestätigung der Schule." value="⏳" />}

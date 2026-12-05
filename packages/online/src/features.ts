@@ -1,0 +1,137 @@
+/*
+ * Freigabepflichtige Schulfunktionen (#1359, Hintergrund #1180): Was für den Schuleinsatz eine Datenschutz-Freigabe braucht,
+ * ist fertig gebaut, in Produktion aber ausgeschaltet, bis die Freigabe da ist. Diese Liste ist die einzige Stelle, die die
+ * Schalter kennt; der Server liest sie aus der Variablen `FREIGABEN` (`apps/server/wrangler.jsonc`, Produktion leer = alles aus,
+ * lokal `alle`), der Browser fragt sie über `GET /freigaben` ab und blendet Ausgeschaltetes aus.
+ *
+ * Ohne Schalter bleiben: Spiele gegen Bots, Räume mit Fantasienamen, der private Lernen-Hub und Klassen mit Pseudonym-Ausweisen
+ * ohne Auswertung.
+ */
+
+export const FEATURES = {
+  auswertung: {
+    label: 'Lernstand und Auswertung je Kind',
+    detail: 'Die Klassenleitung bekommt den (verschlüsselten) Lernstand jedes Kindes und die anonym gemeldeten fälligen Karten der Klasse.',
+    issues: [224, 1176],
+  },
+  'ki-lehrkraefte': {
+    label: 'KI über den Schlüssel von Brett & Blatt für Lehrkräfte',
+    detail: 'Thema, Stufe und ggf. ein Foto gehen über den Spieleserver an Anthropic. Zusätzlich wirkt `AI_ALLOWED_ORGS`.',
+    issues: [1055],
+  },
+  'ki-schueler': {
+    label: 'KI über den Schlüssel von Brett & Blatt für Schüler',
+    detail: 'Die Klassenleitung gibt Schülern 1–3 KI-Anfragen je Woche; Thema und Stufe gehen über den Spieleserver an Anthropic.',
+    issues: [1057],
+  },
+  fotos: {
+    label: 'Fotos von Tafel und Arbeitsblatt als KI-Vorlage',
+    detail: 'Ein Foto (ohne Metadaten) geht an den KI-Anbieter, mit eigenem Schlüssel direkt, sonst über den Spieleserver.',
+    issues: [1054],
+  },
+  mitleitung: {
+    label: 'Mitleitung aus der Schule mit geteilten Klassenausweisen',
+    detail: 'Lehrkräfte der Schule werden Mitleitung und bekommen die Klassenausweise (verschlüsselt) geteilt.',
+    issues: [743],
+  },
+  schulzuordnung: {
+    label: 'Klassen einer Schule zuordnen',
+    detail: 'Eine Klasse beantragt die Zuordnung zu einer Schule; die Schulleitung sieht die Klassen ihrer Schule.',
+    issues: [740, 741, 742],
+  },
+  bibliothek: {
+    label: 'Einreichen in die öffentliche Lernpakete-Bibliothek',
+    detail: 'Lehrkräfte reichen eigene Pakete ein; der Betreiber gibt sie frei. Ansehen und Herunterladen bleibt immer möglich.',
+    issues: [1144],
+  },
+} as const satisfies Record<string, { label: string; detail: string; issues: readonly number[] }>;
+
+export type Feature = keyof typeof FEATURES;
+export const FEATURE_NAMES = Object.keys(FEATURES) as Feature[];
+export const isFeature = (value: unknown): value is Feature => typeof value === 'string' && Object.prototype.hasOwnProperty.call(FEATURES, value);
+
+/** Eingeschaltete Freigaben. Leer (Standard) heißt: alle freigabepflichtigen Funktionen sind aus. */
+export type Features = ReadonlySet<Feature>;
+export const NO_FEATURES: Features = new Set<Feature>();
+export const ALL_FEATURES: Features = new Set<Feature>(FEATURE_NAMES);
+
+/**
+ * Liest `FREIGABEN`: Namen durch Komma, Semikolon oder Leerzeichen getrennt, `alle` schaltet alles ein. Fehlt die Variable, ist sie
+ * leer oder steht etwas Unbekanntes darin, bleibt das jeweils aus (lieber zu wenig als zu viel).
+ */
+export function featuresFromEnv(value: string | undefined): Features {
+  const names = (value ?? '').split(/[\s,;]+/).map((n) => n.trim().toLowerCase()).filter((n) => n.length > 0);
+  if (names.includes('alle')) return ALL_FEATURES;
+  return new Set(names.filter(isFeature));
+}
+
+/** Antwort von `GET /freigaben` in einer festen Reihenfolge; der Browser liest sie mit `parseFeatures`. */
+export const featuresMessage = (features: Features): { on: Feature[] } => ({ on: FEATURE_NAMES.filter((f) => features.has(f)) });
+
+export function parseFeatures(data: unknown): Features {
+  const on = data && typeof data === 'object' && Array.isArray((data as { on?: unknown }).on) ? (data as { on: unknown[] }).on : [];
+  return new Set(on.filter(isFeature));
+}
+
+/** Meldung, wenn eine ausgeschaltete Funktion trotzdem angefragt wird (Server antwortet 403 mit `{ error, feature }`). */
+export const FEATURE_OFF_MESSAGE = 'Diese Funktion ist auf Brett & Blatt noch nicht freigeschaltet (Datenschutz-Freigabe für Schulen steht aus).';
+
+/**
+ * Welche Aktion einer Klasse ein ausgeschalteter Schalter sperrt (#1359); `null` heißt erlaubt. Widerrufen und Löschen bleiben
+ * immer möglich (leerer Lernstand, leere Meldung, Ausschalten), damit niemand auf Daten sitzen bleibt.
+ */
+export function classFeatureBlocked(body: Record<string, unknown>, state: { school?: unknown }, on: (feature: Feature) => boolean): Feature | null {
+  const need = (feature: Feature): Feature | null => (on(feature) ? null : feature);
+  switch (body.action) {
+    case 'progress':
+      return body.blob === '' ? null : need('auswertung');
+    case 'due':
+      return Array.isArray(body.cards) && body.cards.length > 0 ? need('auswertung') : null;
+    case 'getProgress':
+    case 'dueCards':
+      return need('auswertung');
+    case 'configure':
+      if (body.learning === true || body.dueCards === true) return need('auswertung');
+      if (typeof body.aiPerWeek === 'number' && body.aiPerWeek > 0) return need('ki-schueler');
+      return null;
+    case 'passes':
+    case 'setPasses':
+      return need('mitleitung');
+    case 'lead':
+      // Ohne Schule bleibt eine zweite Leitung wie bisher möglich; in einer Schulklasse ist es die Mitleitung aus #743.
+      return body.lead === true && state.school ? need('mitleitung') : null;
+    default:
+      return null;
+  }
+}
+
+/*
+ * Testliste (#1359, Familien-Klasse): `FREIGABEN_TEST` nennt Klassen- und Schulcodes (Emojis, durch Komma getrennt), für die alle
+ * Schalter an sind, auch wenn `FREIGABEN` leer ist. Als Wrangler-Secret, weil ein Klassencode zugleich der Zugang zur Klasse ist
+ * und nicht ins öffentliche Repo gehört. Für eine Klasse zählt nur ihr eigener Code, für eine Schule der Code der Schule.
+ */
+
+/** Leerzeichen, Bindestriche und unsichtbare Emoji-Zeichen zählen nicht (wie bei `AI_ALLOWED_ORGS`). */
+export const normalizeFeatureCode = (code: string): string => code.normalize('NFC').toUpperCase().replace(/[\s\-︎️‍]/g, '');
+
+export function testCodesFromEnv(value: string | undefined): ReadonlySet<string> {
+  return new Set((value ?? '').split(/[,;]+/).map(normalizeFeatureCode).filter((c) => c.length > 0));
+}
+
+/** Ist der Schalter an, global oder für einen der Codes (Klasse, Schule) über die Testliste? */
+export function featureOnFor(features: Features, testCodes: ReadonlySet<string>, feature: Feature, codes: readonly (string | null | undefined)[] = []): boolean {
+  if (features.has(feature)) return true;
+  return codes.some((code) => typeof code === 'string' && code.length > 0 && testCodes.has(normalizeFeatureCode(code)));
+}
+
+/** Antwort von `POST /freigaben`: globale Schalter und die der gefragten Codes, die auf der Testliste stehen. */
+export const FEATURE_QUERY_MAX_CODES = 30;
+export function featuresAnswer(features: Features, testCodes: ReadonlySet<string>, asked: unknown): { on: Feature[]; test: string[] } {
+  const codes = Array.isArray(asked) ? asked.filter((c): c is string => typeof c === 'string' && c.length > 0 && c.length <= 64).slice(0, FEATURE_QUERY_MAX_CODES) : [];
+  return { ...featuresMessage(features), test: codes.filter((c) => testCodes.has(normalizeFeatureCode(c))) };
+}
+
+export function parseFeatureTestCodes(data: unknown): ReadonlySet<string> {
+  const test = data && typeof data === 'object' && Array.isArray((data as { test?: unknown }).test) ? (data as { test: unknown[] }).test : [];
+  return new Set(test.filter((c): c is string => typeof c === 'string').map(normalizeFeatureCode));
+}

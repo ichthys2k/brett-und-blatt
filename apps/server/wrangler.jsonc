@@ -58,7 +58,11 @@
     // Dazu die Browser-Erweiterung „Brezelbach“ (#1027, feste Kennung über `key` in apps/erweiterung/manifest.json).
     "ALLOWED_ORIGINS": "https://spiele.lipponer.de,https://vr.spiele.lipponer.de,https://brett-und-blatt-vr.pages.dev,chrome-extension://cbnfjkinggiijogddkkhieelmklbkegk",
     // Räume liegen in der EU. Der lokale Testserver kann das nicht und überschreibt es mit "none".
-    "ROOM_JURISDICTION": "eu"
+    "ROOM_JURISDICTION": "eu",
+    // Freigabepflichtige Schulfunktionen (#1359, Liste in packages/online/src/features.ts): leer = alle aus, bis die
+    // Datenschutz-Freigabe für Schulen da ist. Einschalten nur hier (Namen durch Komma, z. B. "auswertung,fotos", oder "alle")
+    // und per Deploy – Variablen aus dem Dashboard überschreibt jeder Deploy. Der lokale Server (`dev`) setzt "alle".
+    "FREIGABEN": ""
     // Web Push (#242): VAPID_PUBLIC_KEY und VAPID_SUBJECT setzt die CI aus den GitHub-Variablen gleichen Namens, der private
     // Schlüssel VAPID_PRIVATE_KEY ist ein Wrangler-Secret. Fehlt einer, ignoriert der Server Abos. Siehe docs/spiele/web-push.md.
   }

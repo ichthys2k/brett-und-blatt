@@ -20,4 +20,4 @@ bub:mathe:gym5-02:p-binaer-29	Brett & Blatt::Mathe::Natürliche Zahlen	\(11101_2
 bub:mathe:gym5-02:p-wort-2mrd	Brett & Blatt::Mathe::Natürliche Zahlen	zwei Milliarden dreißigtausend	2 000 030 000	fach::mathe klasse::5 niveau::e
 bub:mathe:gym5-02:p-wort-5mio	Brett & Blatt::Mathe::Natürliche Zahlen	fünf Millionen zwanzig	5 000 020	fach::mathe klasse::5 niveau::e
 bub:mathe:gym5-02:p-vorgaenger-10000	Brett & Blatt::Mathe::Natürliche Zahlen	Vorgänger von 10 000	9 999	fach::mathe klasse::5 niveau::e
-bub:mathe:gym5-02:p-kleinste-ziffern	Brett & Blatt::Mathe::Natürliche Zahlen	kleinste Zahl aus 0, 3, 5, 8	3 058	fach::mathe klasse::5 niveau::e
+bub:mathe:gym5-02:p-kleinste-ziffern	Brett & Blatt::Mathe::Natürliche Zahlen	kleinste vierstellige Zahl aus 0, 3, 5, 8 (jede Ziffer einmal)	3 058	fach::mathe klasse::5 niveau::e

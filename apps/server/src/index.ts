@@ -3,9 +3,9 @@ import { CLIENT_PARAM, FRIEND_DATA_MAX, MessageBudget, PROTOCOL_VERSION, accessF
 import { exchangeCode } from './oidc';
 import Anthropic from '@anthropic-ai/sdk';
 import { AI_MAX_CARDS, AI_TOPIC_MAX, isAiMode, learnJob, sanitizeMix } from '@brett-und-blatt/engine';
+import { FEATURE_OFF_MESSAGE, classFeatureBlocked, featureOnFor, featuresAnswer, featuresFromEnv, featuresMessage, testCodesFromEnv, type Feature } from '@brett-und-blatt/online';
 import { AI_PLATFORM_MODEL, aiCodeAllowed, aiCostMicros, allowedOrgsFromEnv, budgetFromEnv, checkAiQuota, classAiAllowance, orgAiAllowance, recordAiUse, rollAiQuota, teacherLimitFromEnv, usedBy, type AiCheck, type AiQuotaState, type AiWho } from '@brett-und-blatt/online';
 import {
-  ATTEMPT_WINDOW_MS,
   FLOW_TTL_MS,
   TICKET_TTL_MS,
   ACCOUNT_PROVIDERS,
@@ -144,9 +144,15 @@ import {
   type TournamentSettings,
   type PointRules,
   type StoredTournamentSnapshot,
-  isBlocked,
-  recordMiss,
-  type AttemptState,
+  BRAKE_GLOBAL_RULES,
+  BRAKE_GLOBAL_SENDER,
+  BRAKE_HOUR_MS,
+  BRAKE_RULES,
+  brakeCount,
+  brakeWait,
+  senderKey,
+  type BrakeKind,
+  type BrakeState,
 } from '@brett-und-blatt/online';
 import {
   PACKAGE_TTL_MS,
@@ -328,7 +334,20 @@ interface Env {
   TAVERN_WITHOUT_TURN?: string;
   /** "eu" im echten Betrieb. Nur der lokale Testserver kennt keine Jurisdiktionen und setzt "none". */
   ROOM_JURISDICTION: string;
+  /**
+   * Freigabepflichtige Schulfunktionen (#1359): eingeschaltete Schalter aus `packages/online/src/features.ts`, durch Komma getrennt,
+   * oder `alle`. In `apps/server/wrangler.jsonc` steht für die Produktion bewusst nichts (alles aus); `dev` setzt `alle`.
+   */
+  FREIGABEN?: string;
+  /** Testliste (#1359): Klassen- und Schulcodes, für die alle Schalter an sind. Als Secret setzen (Codes sind Zugänge). */
+  FREIGABEN_TEST?: string;
 }
+
+/** Ist eine freigabepflichtige Schulfunktion eingeschaltet (#1359)? */
+const featureOn = (env: Pick<Env, 'FREIGABEN' | 'FREIGABEN_TEST'>, feature: Feature, ...codes: (string | null | undefined)[]): boolean =>
+  featureOnFor(featuresFromEnv(env.FREIGABEN), testCodesFromEnv(env.FREIGABEN_TEST), feature, codes);
+/** Antwort für eine ausgeschaltete Funktion: 403 mit deutschem Text und dem Namen des Schalters. */
+const featureOff = (feature: Feature, headers: Record<string, string>): Response => json({ error: FEATURE_OFF_MESSAGE, feature }, 403, headers);
 
 /** Was an jeder WebSocket-Verbindung hängt und auch das Schlafen des Raums übersteht. */
 interface Attachment {
@@ -422,11 +441,12 @@ async function aiRoutesFor(env: Env, token: string, schools: unknown, classes: u
   const teacherLimit = teacherLimitFromEnv(env.AI_TEACHER_MONTHLY);
   const allowed = allowedOrgsFromEnv(env.AI_ALLOWED_ORGS);
   const out: AiRoute[] = [];
-  for (const code of list(schools).filter((c) => aiCodeAllowed(allowed, c))) {
+  // Schalter (#1359): ohne Freigabe gibt es den Weg gar nicht; `AI_ALLOWED_ORGS` grenzt danach weiter ein.
+  for (const code of list(schools).filter((c) => featureOn(env, 'ki-lehrkraefte', c) && aiCodeAllowed(allowed, c))) {
     const found = JSON.parse(await orgStub(env, code).aiAllowance(token)) as { member: string; school: string } | null;
     if (found) out.push({ type: 'school', code, name: found.school, who: { key: `t:${code}:${found.member}`, limit: teacherLimit, period: 'month' } });
   }
-  for (const code of list(classes).filter((c) => aiCodeAllowed(allowed, c))) {
+  for (const code of list(classes).filter((c) => featureOn(env, 'ki-schueler', c) && aiCodeAllowed(allowed, c))) {
     const found = JSON.parse(await classStub(env, code).aiAllowance(token)) as { member: string; perWeek: number; name: string } | null;
     if (found) out.push({ type: 'class', code, name: found.name, who: { key: `s:${code}:${found.member}`, limit: found.perWeek, period: 'week' } });
   }
@@ -468,7 +488,7 @@ async function handleAi(request: Request, env: Env, cors: Record<string, string>
   const level = typeof body.level === 'string' ? body.level.slice(0, 60) : '';
   const count = typeof body.count === 'number' && Number.isInteger(body.count) ? Math.max(1, Math.min(AI_MAX_CARDS, body.count)) : 15;
   // Fotos nur für Lehrkräfte (Entscheidung: Schüler zunächst nur mit Thema), nur JPEG aus `aiImage.ts`.
-  const image = route.type === 'school' && typeof body.image === 'string' && body.image.length <= AI_IMAGE_MAX_CHARS && /^[A-Za-z0-9+/]+=*$/.test(body.image) ? body.image : null;
+  const image = route.type === 'school' && featureOn(env, 'fotos', route.code) && typeof body.image === 'string' && body.image.length <= AI_IMAGE_MAX_CHARS && /^[A-Za-z0-9+/]+=*$/.test(body.image) ? body.image : null;
   if (!kind || (!topic.trim() && !image)) return json({ error: 'Lernart und Thema fehlen.' }, 400, noStore);
   const check = (await stub.begin(JSON.stringify({ who: route.who, budget }))) as AiCheck;
   if (check === 'budget') return json({ error: 'Das KI-Budget von Brett & Blatt ist für diesen Monat aufgebraucht. Mit einem eigenen Schlüssel geht es weiter.' }, 429, noStore);
@@ -540,9 +560,79 @@ function providerCredentials(env: Env, provider: AccountProvider): { clientId: s
   return isPlausibleClientId(provider, clientId) ? { clientId, clientSecret } : null;
 }
 
-function attemptStub(env: Env, sender: string): DurableObjectStub<AttemptLimiter> {
+/** Absender einer Anfrage für die Bremse (#321): IPv4 einzeln, IPv6 je /64-Netz. */
+function senderOf(request: Request): string {
+  return senderKey(request.headers.get('CF-Connecting-IP'));
+}
+
+/** Zähler der Bremse für den Absender einer Anfrage (oder `BRAKE_GLOBAL_SENDER` für alle zusammen). */
+function attemptStub(env: Env, from: Request | string): DurableObjectStub<AttemptLimiter> {
   const namespace = env.ROOM_JURISDICTION === 'none' ? env.ATTEMPTS : env.ATTEMPTS.jurisdiction('eu');
-  return namespace.get(namespace.idFromName(sender));
+  return namespace.get(namespace.idFromName(typeof from === 'string' ? from : senderOf(from)));
+}
+
+/**
+ * Gesperrte Absender merkt sich jede Worker-Instanz bis zum Ende der Sperre, damit eine Flut von Anfragen
+ * nicht jedes Mal das Durable Object weckt und dabei selbst das Tageskontingent aufbraucht (#321).
+ */
+const brakeMemo = new Map<string, number>();
+
+function memoWait(kind: BrakeKind, sender: string): number {
+  const key = `${kind}|${sender}`;
+  const until = brakeMemo.get(key);
+  if (until === undefined) return 0;
+  const left = Math.ceil((until - Date.now()) / 1000);
+  if (left > 0) return left;
+  brakeMemo.delete(key);
+  return 0;
+}
+
+function memoBlock(kind: BrakeKind, sender: string, seconds: number): void {
+  if (brakeMemo.size > 5000) brakeMemo.clear();
+  brakeMemo.set(`${kind}|${sender}`, Date.now() + seconds * 1000);
+}
+
+function rateLimited(seconds: number, headers: Record<string, string>): Response {
+  return json({ error: 'rate', message: 'Zu viele Versuche von diesem Anschluss. Bitte etwas warten und dann noch einmal versuchen.' }, 429, { ...headers, 'Cache-Control': 'no-store', 'Retry-After': String(seconds) });
+}
+
+/** Wartezeit in Sekunden, bevor dieser Absender wieder Codes dieser Art probieren darf (0: frei). */
+async function brakeWaitFor(env: Env, request: Request, kind: BrakeKind): Promise<number> {
+  const sender = senderOf(request);
+  const memo = memoWait(kind, sender);
+  if (memo) return memo;
+  const seconds = await attemptStub(env, sender).wait(kind);
+  if (seconds) memoBlock(kind, sender, seconds);
+  return seconds;
+}
+
+/** Zählt einen Fehlversuch dieser Art. */
+async function brakeMiss(env: Env, request: Request, kind: BrakeKind): Promise<void> {
+  await attemptStub(env, senderOf(request)).miss(kind);
+}
+
+/**
+ * Anlegen (#321): zählt je Absender und für alle zusammen und lässt nur durch, solange beide Grenzen frei sind.
+ * Gibt die Antwort `429` zurück oder null, wenn es weitergehen darf.
+ */
+async function brakeTake(env: Env, request: Request, kind: 'createRoom' | 'create', headers: Record<string, string>): Promise<Response | null> {
+  const sender = senderOf(request);
+  const memo = memoWait(kind, sender) || memoWait(kind, BRAKE_GLOBAL_SENDER);
+  if (memo) return rateLimited(memo, headers);
+  const own = await attemptStub(env, sender).take(kind, false);
+  if (own) {
+    memoBlock(kind, sender, own);
+    return rateLimited(own, headers);
+  }
+  if (BRAKE_GLOBAL_RULES[kind]) {
+    const all = await attemptStub(env, BRAKE_GLOBAL_SENDER).take(kind, true);
+    if (all) {
+      memoBlock(kind, BRAKE_GLOBAL_SENDER, all);
+      console.log(JSON.stringify({ bremse: 'global', art: kind, sekunden: all, am: new Date().toISOString() }));
+      return rateLimited(all, headers);
+    }
+  }
+  return null;
 }
 
 function tournamentStub(env: Env, code: string): DurableObjectStub<TournamentRoom> {
@@ -594,7 +684,7 @@ async function handlePublicLibrary(request: Request, url: URL, env: Env, cors: R
   const noStore = { ...cors, 'Cache-Control': 'no-store' };
   if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
   const library = publicLibraryStub(env);
-  const limiter = attemptStub(env, request.headers.get('CF-Connecting-IP') ?? 'unbekannt');
+  const limiter = attemptStub(env, request);
   const send = async (id: string) => {
     const object = await env.PACKAGES.get(publicFile(id));
     return object ? new Response(object.body, { status: 200, headers: { ...noStore, 'Content-Type': 'application/octet-stream', 'Content-Length': String(object.size) } }) : json({ error: 'missing' }, 404, noStore);
@@ -603,7 +693,7 @@ async function handlePublicLibrary(request: Request, url: URL, env: Env, cors: R
   const operator = /^\/betreiber\/bibliothek(?:\/([0-9a-f]{16})(\/datei)?)?$/.exec(url.pathname);
   if (url.pathname.startsWith('/betreiber/')) {
     if (!env.OPERATOR_KEY) return json({ error: 'aus' }, 404, cors);
-    if (await limiter.blocked()) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(ATTEMPT_WINDOW_MS / 1000) });
+    { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
     if (!(await isOperator(request, env.OPERATOR_KEY))) {
       await limiter.miss();
       return json({ error: 'nicht erlaubt' }, 401, noStore);
@@ -659,7 +749,9 @@ async function handlePublicLibrary(request: Request, url: URL, env: Env, cors: R
     return json(result, result.error ? 409 : 200, noStore);
   }
   if (body.action !== 'submit') return json({ error: 'action' }, 400, noStore);
-  if (await limiter.blocked()) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(ATTEMPT_WINDOW_MS / 1000) });
+  { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
+  // Einreichen ist freigabepflichtig (#1359); Ansehen, Herunterladen, eigene Einreichungen sehen und zurückziehen bleiben.
+  if (!featureOn(env, 'bibliothek', typeof body.school === 'string' ? body.school : null)) return featureOff('bibliothek', noStore);
   const school = parseOrgCode(typeof body.school === 'string' ? body.school : '');
   // Einreichen dürfen nur Lehrkräfte, Leitung oder Betreiber einer aktiven Schule (dieselben Rollen wie in der Schul-Bibliothek).
   const teacher = school ? (JSON.parse(await orgStub(env, school).aiAllowance(token)) as unknown) : null;
@@ -763,6 +855,8 @@ export default {
 
     if (url.pathname === '/rooms' && request.method === 'POST') {
       if (!roomAccess(request, url, env)) return json({ error: 'origin' }, 403, cors);
+      const braked = await brakeTake(env, request, 'createRoom', cors);
+      if (braked) return braked;
       let isPublic = true;
       try {
         const body = (await request.json()) as { isPublic?: boolean };
@@ -842,6 +936,15 @@ export default {
       return json(wortspiel, 200, { ...cors, 'Cache-Control': 'public, max-age=300' });
     }
 
+    // Freigabepflichtige Schulfunktionen (#1359): welche Schalter an sind; der Browser blendet den Rest aus.
+    if (url.pathname === '/freigaben' && (request.method === 'GET' || request.method === 'POST')) {
+      if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
+      if (request.method === 'GET') return json(featuresMessage(featuresFromEnv(env.FREIGABEN)), 200, { ...cors, 'Cache-Control': 'no-store' });
+      // POST mit `codes`: dazu, welche dieser Klassen- und Schulcodes auf der Testliste stehen (nur wer den Code kennt, erfährt es).
+      const body = await readJson(request, 4096);
+      return json(featuresAnswer(featuresFromEnv(env.FREIGABEN), testCodesFromEnv(env.FREIGABEN_TEST), body?.codes), 200, { ...cors, 'Cache-Control': 'no-store' });
+    }
+
     // Plattform-KI für Lernkarten (#1055, #1057).
     if (url.pathname === '/ki' && request.method === 'POST') return handleAi(request, env, cors);
 
@@ -857,8 +960,8 @@ export default {
       } catch {
         return json({ error: 'body' }, 400, noStore);
       }
-      const limiter = attemptStub(env, request.headers.get('CF-Connecting-IP') ?? 'unbekannt');
-      if (await limiter.blocked()) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(ATTEMPT_WINDOW_MS / 1000) });
+      const limiter = attemptStub(env, request);
+      { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
       if (body.action === 'status') return json({ requests: JSON.parse(await orgDeskStub(env).mine(String(body.token ?? ''))) as unknown }, 200, noStore);
       if (body.action !== 'submit') return json({ error: 'action' }, 400, noStore);
       const result = JSON.parse(await orgDeskStub(env).submit(JSON.stringify(body))) as { error?: string; id?: string };
@@ -878,8 +981,8 @@ export default {
     if (operatorDesk) {
       const noStore = { ...cors, 'Cache-Control': 'no-store' };
       if (!env.OPERATOR_KEY) return json({ error: 'aus' }, 404, cors);
-      const limiter = attemptStub(env, request.headers.get('CF-Connecting-IP') ?? 'unbekannt');
-      if (await limiter.blocked()) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(ATTEMPT_WINDOW_MS / 1000) });
+      const limiter = attemptStub(env, request);
+      { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
       const wanted = operatorDesk[1] === 'antraege' ? 'GET' : 'POST';
       if (request.method !== wanted) return json({ error: 'method' }, 405, cors);
       if (!(await isOperator(request, env.OPERATOR_KEY))) {
@@ -927,8 +1030,8 @@ export default {
       if (!env.OPERATOR_KEY) return json({ error: 'aus' }, 404, cors);
       const wanted = operator[1] === 'liste' ? 'GET' : 'DELETE';
       if (request.method !== wanted) return json({ error: 'method' }, 405, cors);
-      const limiter = attemptStub(env, request.headers.get('CF-Connecting-IP') ?? 'unbekannt');
-      if (await limiter.blocked()) return json({ error: 'rate' }, 429, { ...cors, 'Retry-After': String(ATTEMPT_WINDOW_MS / 1000) });
+      const limiter = attemptStub(env, request);
+      { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...cors, 'Retry-After': String(blockedFor) }); }
       if (!(await isOperator(request, env.OPERATOR_KEY))) {
         await limiter.miss();
         return json({ error: 'nicht erlaubt' }, 401, cors);
@@ -972,6 +1075,8 @@ export default {
       }
       const settings = parseTournamentSettings(body.settings, (id) => gamesById.get(id));
       if (!settings || typeof body.token !== 'string' || body.token.length < 16 || body.token.length > 100 || typeof body.name !== 'string') return json({ error: 'body' }, 400, cors);
+      const braked = await brakeTake(env, request, 'create', cors);
+      if (braked) return braked;
       // Ein Turnier unter dem Namen einer Organisation (#230) darf nur anlegen, wer dort das Recht dazu hat.
       if (settings.org) {
         const roles = await orgRolesOf(env, settings.org, body.token);
@@ -998,6 +1103,8 @@ export default {
       if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
       const body = await readJson(request, 2_000);
       if (!body || typeof body.name !== 'string' || typeof body.token !== 'string' || (body.scheme !== 'linear' && body.scheme !== 'f1')) return json({ error: 'body' }, 400, cors);
+      const braked = await brakeTake(env, request, 'create', cors);
+      if (braked) return braked;
       // Eine Serie der Gruppe (#231) darf nur anlegen, wer dort Turniere anlegen darf.
       let org: string | undefined;
       if (body.org !== undefined && body.org !== '') {
@@ -1040,8 +1147,8 @@ export default {
         }
         if (body.action === 'take') {
           // Fehlversuche je Absender zählen, damit sich der Code nicht durchprobieren lässt.
-          const limiter = attemptStub(env, request.headers.get('CF-Connecting-IP') ?? 'unbekannt');
-          if (await limiter.blocked()) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(ATTEMPT_WINDOW_MS / 1000) });
+          const limiter = attemptStub(env, request);
+          { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
           const failure = await stub.takeLeadership(bearer, typeof body.code === 'string' ? body.code.slice(0, 20) : '');
           if (failure) {
             await limiter.miss();
@@ -1092,8 +1199,8 @@ export default {
       const noStore = { ...cors, 'Cache-Control': 'no-store' };
       if (request.method === 'GET') {
         // Fehlversuche je Absender zählen: Spielercodes sind kurz und dürfen nicht durchprobiert werden.
-        const limiter = attemptStub(env, request.headers.get('CF-Connecting-IP') ?? 'unbekannt');
-        if (await limiter.blocked()) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(ATTEMPT_WINDOW_MS / 1000) });
+        const limiter = attemptStub(env, request);
+        { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
         const stored = await backupStub(env, id).load();
         if (!stored) {
           await limiter.miss();
@@ -1131,6 +1238,8 @@ export default {
       } catch {
         return json({ error: 'body' }, 400, cors);
       }
+      const braked = await brakeTake(env, request, 'create', cors);
+      if (braked) return braked;
       for (let attempt = 0; attempt < 8; attempt++) {
         const code = randomClassCode((n) => crypto.getRandomValues(new Uint32Array(1))[0]! % n);
         // Klassen und Organisationen teilen die Form des Codes; ein Code gehört nur einer von beiden (#232).
@@ -1161,8 +1270,10 @@ export default {
         return json({ error: 'body' }, 400, noStore);
       }
       // Ein Klassencode hat 16,7 Millionen Möglichkeiten; dennoch zählen Fehlversuche je Absender wie beim Spielercode.
-      const limiter = attemptStub(env, request.headers.get('CF-Connecting-IP') ?? 'unbekannt');
-      if (await limiter.blocked()) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(ATTEMPT_WINDOW_MS / 1000) });
+      const limiter = attemptStub(env, request);
+      { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
+      // Schulzuordnung ist freigabepflichtig (#1359).
+      if ((body.action === 'seekSchool' || body.action === 'schoolView') && !featureOn(env, 'schulzuordnung', code, typeof body.org === 'string' ? body.org : null)) return featureOff('schulzuordnung', noStore);
       // Schule zuordnen (#741): Klasse prüft die Leitung, die Schule prüft die Lehrkraft und legt den Antrag an, die Klasse vermerkt ihn.
       if (body.action === 'seekSchool') {
         const orgCode = parseOrgCode(typeof body.org === 'string' ? body.org : '');
@@ -1199,8 +1310,8 @@ export default {
       if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
       const noStore = { ...cors, 'Cache-Control': 'no-store' };
       if (!env.OPERATOR_KEY) return json({ error: 'aus' }, 404, cors);
-      const limiter = attemptStub(env, request.headers.get('CF-Connecting-IP') ?? 'unbekannt');
-      if (await limiter.blocked()) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(ATTEMPT_WINDOW_MS / 1000) });
+      const limiter = attemptStub(env, request);
+      { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
       if (!(await isOperator(request, env.OPERATOR_KEY))) {
         await limiter.miss();
         return json({ error: 'nicht erlaubt' }, 401, noStore);
@@ -1239,8 +1350,10 @@ export default {
       } catch {
         return json({ error: 'body' }, 400, noStore);
       }
-      const limiter = attemptStub(env, request.headers.get('CF-Connecting-IP') ?? 'unbekannt');
-      if (await limiter.blocked()) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(ATTEMPT_WINDOW_MS / 1000) });
+      const limiter = attemptStub(env, request);
+      { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
+      // Klassen bestätigen und die Klassenliste für Schulgeräte gibt es nur mit der Schulzuordnung (#1359); Lösen geht immer.
+      if ((body.action === 'acceptClass' || body.action === 'classList') && !featureOn(env, 'schulzuordnung', code, typeof body.classCode === 'string' ? body.classCode : null)) return featureOff('schulzuordnung', noStore);
       const result = await orgStub(env, code).act(JSON.stringify(body));
       if (result.status === 404) await limiter.miss();
       const parsed = JSON.parse(result.body) as Record<string, unknown>;
@@ -1271,8 +1384,8 @@ export default {
       const stub = shareStub(env, id);
       if (request.method === 'GET' && !share[2]) {
         // Lesen ist für alle mit dem Link möglich; Anfragen an nicht vorhandene Schnappschüsse zählen je Absender wie bei Sicherungen.
-        const limiter = attemptStub(env, request.headers.get('CF-Connecting-IP') ?? 'unbekannt');
-        if (await limiter.blocked()) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(ATTEMPT_WINDOW_MS / 1000) });
+        const limiter = attemptStub(env, request);
+        { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
         const data = await stub.read();
         if (data === null) {
           await limiter.miss();
@@ -1302,8 +1415,8 @@ export default {
       const noStore = { ...cors, 'Cache-Control': 'no-store' };
       const stub = packageStub(env, id);
       if (request.method === 'GET' && !packageShare[2]) {
-        const limiter = attemptStub(env, request.headers.get('CF-Connecting-IP') ?? 'unbekannt');
-        if (await limiter.blocked()) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(ATTEMPT_WINDOW_MS / 1000) });
+        const limiter = attemptStub(env, request);
+        { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
         const size = await stub.touch();
         const object = size === null ? null : await env.PACKAGES.get(id);
         if (!object) {
@@ -1331,8 +1444,8 @@ export default {
       const code = parseClassCode(decodeURIComponent(tool[1]!));
       if (!code) return json({ error: 'code' }, 404, noStore);
       const secret = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(request.headers.get('Authorization') ?? '')?.[1];
-      const limiter = attemptStub(env, request.headers.get('CF-Connecting-IP') ?? 'unbekannt');
-      if (await limiter.blocked()) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(ATTEMPT_WINDOW_MS / 1000) });
+      const limiter = attemptStub(env, request);
+      { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
       if (!secret) return json({ error: 'Zugang fehlt.' }, 401, noStore);
       const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret)))].map((b) => b.toString(16).padStart(2, '0')).join('');
       const id = tool[2];
@@ -1359,7 +1472,7 @@ export default {
     if (url.pathname === '/kopplung' || url.pathname.startsWith('/kopplung/')) {
       if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
       const noStore = { ...cors, 'Cache-Control': 'no-store' };
-      const limiter = attemptStub(env, request.headers.get('CF-Connecting-IP') ?? 'unbekannt');
+      const limiter = attemptStub(env, request);
       if (url.pathname === '/kopplung') {
         if (request.method !== 'POST') return json({ error: 'method' }, 405, cors);
         const body = await readJson(request, 2048);
@@ -1380,7 +1493,7 @@ export default {
       const action = match[2];
       // Nachschlagen und Beitreten zählen Fehlversuche je Absender, damit niemand fremde Kurzcodes durchprobiert.
       if (!action || action === 'beitreten') {
-        if (await limiter.blocked()) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(ATTEMPT_WINDOW_MS / 1000) });
+        { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
       }
       if (!action) {
         if (request.method !== 'GET') return json({ error: 'method' }, 405, cors);
@@ -1416,8 +1529,8 @@ export default {
         if (request.method !== 'POST') return json({ error: 'method' }, 405, cors);
         if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
         if (!credentials || !env.PASS_PEPPER) return json({ error: 'not-configured' }, 503, { ...cors, 'Cache-Control': 'no-store' });
-        const limiter = attemptStub(env, request.headers.get('CF-Connecting-IP') ?? 'unbekannt');
-        if (await limiter.blocked()) return json({ error: 'rate' }, 429, { ...cors, 'Retry-After': String(ATTEMPT_WINDOW_MS / 1000) });
+        const limiter = attemptStub(env, request);
+        { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...cors, 'Retry-After': String(blockedFor) }); }
         const body = await readJson(request, 1024);
         const binding = body?.binding;
         if (typeof binding !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(binding)) return json({ error: 'binding' }, 400, cors);
@@ -1456,8 +1569,8 @@ export default {
     if (url.pathname === '/konto/ticket' && request.method === 'POST') {
       if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
       const noStore = { ...cors, 'Cache-Control': 'no-store' };
-      const limiter = attemptStub(env, request.headers.get('CF-Connecting-IP') ?? 'unbekannt');
-      if (await limiter.blocked()) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(ATTEMPT_WINDOW_MS / 1000) });
+      const limiter = attemptStub(env, request);
+      { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
       const body = await readJson(request, 1024);
       const ticketText = body && typeof body.ticket === 'string' && /^[A-Za-z0-9_-]{32}$/.test(body.ticket) ? await flowStub(env, `ticket:${body.ticket}`).peek() : null;
       const ticket = ticketText ? (JSON.parse(ticketText) as TicketRecord) : null;
@@ -1476,8 +1589,8 @@ export default {
       const action = accountLock[2]!;
       if (!/^[0-9a-f]{32}$/.test(id)) return json({ error: 'id' }, 404, cors);
       if (request.method !== 'POST' || !['status', 'anlegen', 'oeffnen', 'speichern', 'loeschen'].includes(action)) return json({ error: 'method' }, 405, cors);
-      const limiter = attemptStub(env, request.headers.get('CF-Connecting-IP') ?? 'unbekannt');
-      if (await limiter.blocked()) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(ATTEMPT_WINDOW_MS / 1000) });
+      const limiter = attemptStub(env, request);
+      { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
       const body = await readJson(request, 80 * 1024);
       if (!body) return json({ error: 'body' }, 400, noStore);
       const ticketText = typeof body.ticket === 'string' && /^[A-Za-z0-9_-]{32}$/.test(body.ticket) ? await flowStub(env, `ticket:${body.ticket}`).peek() : null;
@@ -1497,8 +1610,8 @@ export default {
       const id = lock[1]!;
       if (!LOCK_ID_PATTERN.test(id)) return json({ error: 'id' }, 404, cors);
       const noStore = { ...cors, 'Cache-Control': 'no-store' };
-      const limiter = attemptStub(env, request.headers.get('CF-Connecting-IP') ?? 'unbekannt');
-      if (await limiter.blocked()) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(ATTEMPT_WINDOW_MS / 1000) });
+      const limiter = attemptStub(env, request);
+      { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
       const stub = lockStub(env, id);
       if (request.method === 'GET' && !lock[2]) {
         const exists = await stub.exists();
@@ -1527,12 +1640,23 @@ export default {
     if (match && request.method === 'GET') {
       const code = parseRoomCode(decodeURIComponent(match[1]!));
       if (!code) return json({ error: 'code' }, 404, cors);
-      if (request.headers.get('Upgrade') !== 'websocket') {
-        return json({ exists: await roomStub(env, code).exists() }, 200, cors);
-      }
       const access = roomAccess(request, url, env);
+      // Raumcodes sind kurz (16⁴): Abfrage und Beitritt nur von erlaubten Seiten bzw. benannten Clients, und Codes,
+      // die ins Leere gehen, zählen je Absender (#321). Wer einen echten Code kennt, kommt immer sofort hinein.
+      if (request.headers.get('Upgrade') !== 'websocket') {
+        if (!access) return json({ error: 'origin' }, 403, cors);
+        const blockedFor = await brakeWaitFor(env, request, 'room');
+        if (blockedFor) return rateLimited(blockedFor, cors);
+        const exists = await roomStub(env, code).exists();
+        if (!exists) await brakeMiss(env, request, 'room');
+        return json({ exists }, 200, { ...cors, 'Cache-Control': 'no-store' });
+      }
       if (!access) return new Response('Origin nicht erlaubt', { status: 403 });
-      return roomStub(env, code).fetch(forwardWithAccess(request, access));
+      const blockedFor = await brakeWaitFor(env, request, 'room');
+      if (blockedFor) return new Response('Zu viele Versuche von diesem Anschluss. Bitte etwas warten.', { status: 429, headers: { 'Retry-After': String(blockedFor) } });
+      const response = await roomStub(env, code).fetch(forwardWithAccess(request, access));
+      if (response.status === 404) await brakeMiss(env, request, 'room');
+      return response;
     }
 
     if (url.pathname === '/') return new Response(SERVER_INFO, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
@@ -2403,6 +2527,9 @@ export class ClassRoom extends DurableObject<Env> {
     const now = Date.now();
     const token = body.token;
     let outcome: { error: string } | { ok: true } = { ok: true };
+    // Freigabepflichtige Schulfunktionen (#1359): ausgeschaltet antwortet die Klasse mit 403 und dem Namen des Schalters.
+    const off = classFeatureBlocked(body, state, (f) => featureOn(this.env, f, state.code));
+    if (off) return reply(403, { error: FEATURE_OFF_MESSAGE, feature: off });
     // Mitleitungen aus der Schule (#743): wer die Rolle dort verloren hat, bekommt keine Ausweise mehr.
     const blocked = await this.blockedLeads(state);
     switch (body.action) {
@@ -3007,7 +3134,6 @@ export class AccountLockBox extends DurableObject<Env> {
   }
 }
 
-/** Zählt je Absender (Adresse) die Anfragen an nicht vorhandene Sicherungen; Logik in `packages/online/src/attempts.ts`. */
 /**
  * Ein Kopplungsvorgang (#732): ein Objekt je Kurzcode, in der EU, höchstens drei Minuten. Nach dem Abholen des Umschlags
  * oder dem Abbrechen ist er sofort weg. Logik in `packages/online/src/pairing.ts`.
@@ -3139,16 +3265,37 @@ export class PassPairing extends DurableObject<Env> {
   }
 }
 
+/** Zähler der gemeinsamen Bremse (#321) für einen Absender oder alle zusammen; Logik in `packages/online/src/brake.ts`. */
 export class AttemptLimiter extends DurableObject<Env> {
-  async blocked(): Promise<boolean> {
-    return isBlocked((await this.ctx.storage.get<AttemptState>('attempts')) ?? null, Date.now());
+  private async state(kind: BrakeKind): Promise<BrakeState | null> {
+    return (await this.ctx.storage.get<BrakeState>(`brake:${kind}`)) ?? null;
   }
 
-  async miss(): Promise<void> {
+  private async count(kind: BrakeKind, state: BrakeState | null): Promise<void> {
     const now = Date.now();
-    const state = recordMiss((await this.ctx.storage.get<AttemptState>('attempts')) ?? null, now);
-    await this.ctx.storage.put('attempts', state);
-    await this.ctx.storage.setAlarm(state.since + ATTEMPT_WINDOW_MS);
+    await this.ctx.storage.put(`brake:${kind}`, brakeCount(state, now));
+    // Nach einer Stunde ohne Zählung ist jedes Fenster abgelaufen: Dann darf alles weg.
+    await this.ctx.storage.setAlarm(now + BRAKE_HOUR_MS);
+  }
+
+  /** Sekunden bis zum Ende einer Sperre (0: frei). Ohne Angabe: Fehlversuche bei Codes. */
+  async wait(kind: BrakeKind = 'code'): Promise<number> {
+    return brakeWait(await this.state(kind), BRAKE_RULES[kind], Date.now());
+  }
+
+  /** Einen Fehlversuch zählen. */
+  async miss(kind: BrakeKind = 'code'): Promise<void> {
+    await this.count(kind, await this.state(kind));
+  }
+
+  /** Prüfen und, wenn frei, sofort zählen (Anlegen). `global`: die Grenzen für alle Absender zusammen. */
+  async take(kind: BrakeKind, global: boolean): Promise<number> {
+    const rule = (global ? BRAKE_GLOBAL_RULES[kind] : undefined) ?? BRAKE_RULES[kind];
+    const state = await this.state(kind);
+    const seconds = brakeWait(state, rule, Date.now());
+    if (seconds) return seconds;
+    await this.count(kind, state);
+    return 0;
   }
 
   override async alarm(): Promise<void> {

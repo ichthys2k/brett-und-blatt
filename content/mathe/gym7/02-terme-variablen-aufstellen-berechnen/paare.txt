@@ -9,13 +9,13 @@
 #bub paket:{"id":"gym7-02-paare","name":"Mathe Klasse 7 – Terme mit Variablen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Gemini erstellt (3.12.2026, #1327) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
 bub:mathe:gym7-02:p-doppelte-minus-sieben	Brett & Blatt::Mathe::Terme mit Variablen	Das Doppelte von x, vermindert um 7	\(2x − 7\)	fach::mathe klasse::7 niveau::e
 bub:mathe:gym7-02:p-summe-verdreifacht	Brett & Blatt::Mathe::Terme mit Variablen	Das Dreifache der Summe aus x und 4	\(3(x + 4)\)	fach::mathe klasse::7 niveau::e
-bub:mathe:gym7-02:p-gerade-zahlen	Brett & Blatt::Mathe::Terme mit Variablen	Alle geraden natürlichen Zahlen	\(2n\)	fach::mathe klasse::7 niveau::e
-bub:mathe:gym7-02:p-ungerade-zahlen	Brett & Blatt::Mathe::Terme mit Variablen	Alle ungeraden natürlichen Zahlen	\(2n − 1\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-02:p-gerade-zahlen	Brett & Blatt::Mathe::Terme mit Variablen	Alle geraden natürlichen Zahlen (\(n = 1, 2, 3, …\))	\(2n\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-02:p-ungerade-zahlen	Brett & Blatt::Mathe::Terme mit Variablen	Alle ungeraden natürlichen Zahlen (\(n = 1, 2, 3, …\))	\(2n − 1\)	fach::mathe klasse::7 niveau::e
 bub:mathe:gym7-02:p-einsetzen-neg	Brett & Blatt::Mathe::Terme mit Variablen	\(4x − 3\) für \(x = −2\)	−11	fach::mathe klasse::7 niveau::e
-bub:mathe:gym7-02:p-einsetzen-quad	Brett & Blatt::Mathe::Terme mit Variablen	\(2x^2\) für \(x = −3\)	18	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-02:p-einsetzen-quad	Brett & Blatt::Mathe::Terme mit Variablen	\(3x^2\) für \(x = −2\)	12	fach::mathe klasse::7 niveau::e
 bub:mathe:gym7-02:p-rechteck-umfang	Brett & Blatt::Mathe::Terme mit Variablen	Umfang eines Quadrats mit Seite a	\(4a\)	fach::mathe klasse::7 niveau::e
 bub:mathe:gym7-02:p-rechteck-flaeche	Brett & Blatt::Mathe::Terme mit Variablen	Fläche eines Rechtecks mit Seiten x und 5	\(5x\)	fach::mathe klasse::7 niveau::e
-bub:mathe:gym7-02:p-tarif	Brett & Blatt::Mathe::Terme mit Variablen	5 € Grundgebühr plus 2 € je Stunde h	\(5 + 2h\)	fach::mathe klasse::7 niveau::e
+bub:mathe:gym7-02:p-tarif	Brett & Blatt::Mathe::Terme mit Variablen	5 € Grundgebühr plus 2 € je Stunde (\(t\) Stunden)	\(5 + 2t\)	fach::mathe klasse::7 niveau::e
 bub:mathe:gym7-02:p-differenz-quadrat	Brett & Blatt::Mathe::Terme mit Variablen	Das Quadrat einer Zahl x, vermehrt um 1	\(x^2 + 1\)	fach::mathe klasse::7 niveau::e
 bub:mathe:gym7-02:p-quotient-text	Brett & Blatt::Mathe::Terme mit Variablen	Die Hälfte einer Zahl x, vermehrt um 3	\(\frac{x}{2} + 3\)	fach::mathe klasse::7 niveau::e
 bub:mathe:gym7-02:p-aequivalent	Brett & Blatt::Mathe::Terme mit Variablen	gleichwertig zu \(3(x + 2)\)	\(3x + 6\)	fach::mathe klasse::7 niveau::e
