@@ -83,15 +83,36 @@ export function fromDecimal(text: string): Rational {
 const MINUS = /[−–]/g;
 
 /**
+ * Zahl ohne Gliederung und ohne Vorzeichen-Leerzeichen, z. B. „1 250 000“ → „1250000“, „1.250.000“ → „1250000“, „1.250,5“ → „1250,5“;
+ * null, wenn der Text keine (Dezimal-)Zahl ist oder die Gliederung nicht stimmt. Gruppen trennen gewöhnliche, schmale und geschützte
+ * Leerzeichen (#1387). Der Punkt als Tausendertrenner gilt nur, wo er nicht der Dezimalpunkt sein kann: mit mindestens zwei Gruppen
+ * („1.250.000“) oder vor einem Dezimalkomma („1.250,5“); „1.250“ bleibt mehrdeutig (null).
+ */
+function plainNumber(text: string): string | null {
+  const m = /^([-+]?)\s*(.+)$/.exec(text.replace(MINUS, '-').trim());
+  if (!m) return null;
+  const sign = m[1]!;
+  const body = m[2]!;
+  if (/^\d{1,3}(?:\.\d{3}){2,}$/.test(body) || /^\d{1,3}(?:\.\d{3})+,\d+$/.test(body)) return sign + body.replace(/\./g, '');
+  if (/^\d{1,3}\.\d{3}$/.test(body)) return null;
+  if (/^\d+(?:[.,]\d+)?$/.test(body)) return sign + body;
+  if (/^\d{1,3}(?:\s\d{3})+(?:[.,]\d+)?$/.test(body)) return sign + body.replace(/\s/g, '');
+  return null;
+}
+
+/**
  * Liest eine Zahl, wie sie Schülerinnen und Schüler schreiben: „12“, „−3“, „3/4“, „1 1/2“ (gemischt), „0,75“, „0.75“, „75 %“,
- * „-2/3“. Null bei allem anderen.
+ * „-2/3“, gegliedert „12 500“ bzw. „1.250.000“ (#1387). Null bei allem anderen.
  */
 export function parseRational(input: string): Rational | null {
-  const t = input.replace(MINUS, '-').replace(/[  ]/g, ' ').trim();
+  const t = input.replace(MINUS, '-').replace(/\s+/g, ' ').trim();
   if (!t) return null;
   try {
-    let m = /^([-+]?\d+(?:[.,]\d+)?)\s*%$/.exec(t);
-    if (m) return div(fromDecimal(m[1]!), rat(100));
+    let m = /^(.+?)\s*%$/.exec(t);
+    if (m) {
+      const plain = plainNumber(m[1]!);
+      return plain === null ? null : div(fromDecimal(plain), rat(100));
+    }
     m = /^([-+]?)(\d+)\s+(\d+)\s*\/\s*(\d+)$/.exec(t);
     if (m) {
       const whole = add(rat(Number(m[2])), rat(Number(m[3]), Number(m[4])));
@@ -99,9 +120,8 @@ export function parseRational(input: string): Rational | null {
     }
     m = /^([-+]?)\s*(\d+)\s*\/\s*(\d+)$/.exec(t);
     if (m) return rat(m[1] === '-' ? -Number(m[2]) : Number(m[2]), Number(m[3]));
-    m = /^[-+]?\d+(?:[.,]\d+)?$/.exec(t.replace(/\s/g, ''));
-    if (m && !/^[-+]?\d{1,3}(\.\d{3})+$/.test(t)) return fromDecimal(t.replace(/\s/g, ''));
-    return null;
+    const plain = plainNumber(t);
+    return plain === null ? null : fromDecimal(plain);
   } catch {
     return null;
   }
@@ -109,11 +129,44 @@ export function parseRational(input: string): Rational | null {
 
 // ---------------------------------------------------------------- Schreiben
 
-/** So wird eine Zahl gezeigt: ganz/Bruch (`auto`), immer als Bruch, gemischte Zahl, Dezimalzahl oder Prozent. */
-export type NumberFormat = 'auto' | 'bruch' | 'gemischt' | 'dezimal' | 'prozent';
-export const NUMBER_FORMATS: readonly NumberFormat[] = ['auto', 'bruch', 'gemischt', 'dezimal', 'prozent'];
+/**
+ * So wird eine Zahl gezeigt: ganz/Bruch (`auto`), immer als Bruch, gemischte Zahl, Dezimalzahl, Prozent, Geldbetrag mit zwei
+ * Nachkommastellen (`geld`), ganze Zahl in Dreiergruppen (`gegliedert`) oder Vergleichszeichen (`zeichen`: „<“, „=“, „>“ nach dem
+ * Vorzeichen des Werts, #1387).
+ */
+export type NumberFormat = 'auto' | 'bruch' | 'gemischt' | 'dezimal' | 'prozent' | 'geld' | 'gegliedert' | 'zeichen';
+export const NUMBER_FORMATS: readonly NumberFormat[] = ['auto', 'bruch', 'gemischt', 'dezimal', 'prozent', 'geld', 'gegliedert', 'zeichen'];
 
 const minus = (s: string): string => s.replace(/^-/, '−');
+
+/**
+ * Trennzeichen der Dreiergruppen (#1387): schmales geschütztes Leerzeichen U+202F, wie der Duden empfiehlt. Es bricht nicht um und
+ * verwechselt sich nicht mit dem gewöhnlichen Leerzeichen der gemischten Zahl („2 1/3“). Getippt zählt jedes Leerzeichen.
+ */
+export const GROUP_SEPARATOR = '\u202f';
+
+/** Ziffernfolge in Dreiergruppen, erst ab fünf Stellen (Duden: „1000“, aber „10 000“). */
+export function groupDigits(digits: string): string {
+  return digits.length < 5 ? digits : digits.replace(/\B(?=(\d{3})+(?!\d))/g, GROUP_SEPARATOR);
+}
+
+/**
+ * Geldbetrag (#1387): genau zwei Nachkommastellen mit Komma, ganzer Teil ab fünf Stellen in Dreiergruppen („40,30“, „5,00“, „−2,50“,
+ * „12 345,00“). Was nicht in Cent aufgeht, wird kaufmännisch gerundet (ab einem halben Cent auf, vom Betrag her), ohne „≈“ – so wie
+ * Preise geschrieben werden; wer exakte Beträge will, schließt den Rest mit einer Bedingung aus, z. B. `ganz(100 * x) = 1`.
+ */
+export function formatMoney(a: Rational): string {
+  const scaled = safe(Math.abs(a.n) * 100);
+  let cents = Math.floor(scaled / a.d);
+  if (2 * (scaled % a.d) >= a.d) cents++;
+  const sign = a.n < 0 && cents > 0 ? '-' : '';
+  return minus(`${sign}${groupDigits(String(Math.floor(cents / 100)))},${String(cents % 100).padStart(2, '0')}`);
+}
+
+/** Vergleichszeichen zum Vorzeichen eines Werts (#1387): negativ „<“, null „=“, positiv „>“ – passend zu `vergleich(a; b)`. */
+export const COMPARISON_SIGNS = ['<', '=', '>'] as const;
+export type ComparisonSign = (typeof COMPARISON_SIGNS)[number];
+export const comparisonSignOf = (a: Rational): ComparisonSign => COMPARISON_SIGNS[Math.sign(a.n) + 1]!;
 
 /** Dezimalzahl mit Komma; nicht endende Zahlen gerundet auf `digits` Stellen mit „≈“. */
 export function formatDecimal(a: Rational, digits = 3): string {
@@ -141,6 +194,12 @@ export function formatRational(a: Rational, format: NumberFormat = 'auto'): stri
       return formatDecimal(a);
     case 'prozent':
       return `${formatDecimal(mul(a, rat(100))).replace(/^≈ /, '≈ ')} %`;
+    case 'geld':
+      return formatMoney(a);
+    case 'zeichen':
+      return comparisonSignOf(a);
+    case 'gegliedert':
+      return a.d === 1 ? minus(`${a.n < 0 ? '-' : ''}${groupDigits(String(Math.abs(a.n)))}`) : formatRational(a, 'bruch');
     case 'gemischt': {
       if (a.d === 1 || Math.abs(a.n) < a.d) return formatRational(a, 'bruch');
       const whole = Math.trunc(a.n / a.d);
@@ -169,22 +228,61 @@ export function fractionToTex(text: string): string {
 
 /** Eine Zahl als LaTeX ohne `\(…\)` – für Platzhalter, die schon in einer Formel stehen. */
 export function rationalToTex(a: Rational, format: NumberFormat = 'auto'): string {
-  const text = formatRational(a, format).replace(MINUS, '-');
+  return numberTextToTex(formatRational(a, format));
+}
+
+/**
+ * Zahlentext aus `formatRational` als LaTeX ohne `\(…\)`: Bruch als `\frac`, Dezimalkomma als `{,}`, Dreiergruppen mit `\,` (#1387),
+ * Prozent mit `\,\%`, „≈“ als `\approx`. Vergleichszeichen bleiben, wie sie sind.
+ */
+export function numberTextToTex(formatted: string): string {
+  const text = formatted.replace(MINUS, '-');
   const inner = fractionToTex(text);
   if (inner !== text) return inner.slice(2, -2);
-  return text.replace(/,/g, '{,}').replace(/\s*%$/, '\\,\\%').replace(/^≈\s*/, '\\approx ');
+  return text
+    .replace(/,/g, '{,}')
+    .replace(/\s*%$/, '\\,\\%')
+    .replace(/^≈\s*/, '\\approx ')
+    .replace(/\u202f/g, '\\,');
 }
 
 // ---------------------------------------------------------------- Getippte Antworten (#1129)
 
 /** In welcher Form eine Zahl geschrieben ist. */
 export function writtenForm(input: string): 'ganz' | 'bruch' | 'gemischt' | 'dezimal' | 'prozent' | null {
-  const t = input.replace(MINUS, '-').replace(/[  ]/g, ' ').trim();
+  const t = input.replace(MINUS, '-').replace(/\s+/g, ' ').trim();
   if (/%$/.test(t)) return 'prozent';
   if (/^[-+]?\d+\s+\d+\s*\/\s*\d+$/.test(t)) return 'gemischt';
   if (/\//.test(t)) return 'bruch';
-  if (/[.,]/.test(t)) return 'dezimal';
-  return /^[-+]?\d+$/.test(t.replace(/\s/g, '')) ? 'ganz' : null;
+  // Gegliederte Zahlen („12 500“, „1.250.000“) sind ganz; ein Komma bzw. Dezimalpunkt bleibt dezimal.
+  const plain = plainNumber(t);
+  if (plain !== null) return /[.,]/.test(plain) ? 'dezimal' : 'ganz';
+  return /[.,]/.test(t) ? 'dezimal' : null;
+}
+
+/** Nachkommastellen einer Dezimalzahl, wie sie geschrieben ist („40,30“ → 2), und ob sie ein Komma trägt; null ohne Dezimalteil. */
+function decimalPart(input: string): { digits: number; comma: boolean } | null {
+  const plain = plainNumber(input.replace(/\s*%$/, ''));
+  const m = plain ? /([.,])(\d+)$/.exec(plain) : null;
+  return m ? { digits: m[2]!.length, comma: m[1] === ',' } : null;
+}
+
+/** Währung am Ende einer getippten Antwort („40,30 €“, „5 Euro“) zählt nicht mit (#1387). */
+const withoutCurrency = (s: string): string => s.replace(/\s*(?:€|eur|euro)\s*$/i, '');
+
+/**
+ * Vergleichszeichen aus einer getippten Antwort (#1387): „<“, „>“, „=“, auch als Wort („kleiner“, „ist größer als“, „gleich“) und als
+ * HTML-Verweis (`&lt;`, `&gt;`). „≤“, „≥“ und „≠“ sind keine Antwort auf „<, = oder >?“ und ergeben null. Mit `symbolOnly` nur die Zeichen.
+ */
+export function parseComparisonSign(input: string, symbolOnly = false): ComparisonSign | null {
+  const t = input.replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/\s+/g, ' ').trim().toLocaleLowerCase('de-DE');
+  if ((COMPARISON_SIGNS as readonly string[]).includes(t)) return t as ComparisonSign;
+  if (symbolOnly) return null;
+  const word = t.replace(/[.!]$/, '').replace(/^ist /, '').replace(/ (?:als|wie)$/, '').trim();
+  if (word === 'kleiner') return '<';
+  if (word === 'größer' || word === 'groesser' || word === 'grösser') return '>';
+  if (word === 'gleich' || word === 'gleich groß' || word === 'gleich gross') return '=';
+  return null;
 }
 
 const plainText = (s: string): string =>
@@ -197,32 +295,43 @@ const plainText = (s: string): string =>
 /**
  * Stimmt eine getippte Antwort? Zahlen zählen, wenn sie gleich viel wert sind (0,75 = 3/4 = 6/8 = 75 %). Mit `strict` muss die Antwort
  * zusätzlich so geschrieben sein wie die Lösung: Bruch vollständig gekürzt, gemischte Zahl als gemischte Zahl, Dezimalzahl als
- * Dezimalzahl, Prozent als Prozent. Nicht endende Dezimalzahlen („≈ 0,667“) zählen, wenn sie auf die gezeigten Stellen stimmen.
- * Alles andere vergleicht den Text ohne Groß- und Kleinschreibung und doppelte Leerzeichen.
+ * Dezimalzahl mit Komma und so vielen Nachkommastellen wie die Lösung (#1387), Prozent als Prozent. Nicht endende Dezimalzahlen
+ * („≈ 0,667“) zählen, wenn sie auf die gezeigten Stellen stimmen. Gruppenleerzeichen („12 500“) und ein Euro-Zeichen am Ende zählen nie
+ * mit. Vergleichszeichen („<“, „=“, „>“) zählen auch als Wort („kleiner“), mit `strict` nur als Zeichen. Alles andere vergleicht den
+ * Text ohne Groß- und Kleinschreibung und doppelte Leerzeichen.
  */
 export function checkTypedAnswer(input: string, correctText: string, strict = false): boolean {
   if (!input.trim()) return false;
   // Lösungen dürfen als Formel vorliegen (`\(\frac{3}{4}\)`, #1181); getippt wird „3/4“.
   const correct = mathToPlain(correctText);
+  // Vergleichszeichen (#1387): Zeichen oder Wort; mit „zeichen!“ nur das Zeichen.
+  const sign = parseComparisonSign(correct, true);
+  if (sign) return parseComparisonSign(input, strict) === sign;
   const approx = /^≈\s*/.test(correct.trim());
-  const want = parseRational(correct.replace(/^≈\s*/, '').replace(/\s*%$/, '') + (/%\s*$/.test(correct) ? ' %' : ''));
-  const got = parseRational(input);
+  const want = parseRational(withoutCurrency(correct).replace(/^≈\s*/, '').replace(/\s*%$/, '') + (/%\s*$/.test(correct) ? ' %' : ''));
+  const got = parseRational(input) ?? parseRational(withoutCurrency(input));
   if (want && got) {
     if (approx) {
       const digits = (correct.split(/[.,]/)[1] ?? '').replace(/\D/g, '').length;
       const f = 10 ** digits;
-      return Math.round(toNumber(got) * f) === Math.round(toNumber(want) * f) && (!strict || writtenForm(input) === 'dezimal');
+      return Math.round(toNumber(got) * f) === Math.round(toNumber(want) * f) && (!strict || writtenForm(withoutCurrency(input)) === 'dezimal');
     }
     if (!eq(want, got)) return false;
     if (!strict) return true;
-    const form = writtenForm(correct);
-    const mine = writtenForm(input);
+    const form = writtenForm(withoutCurrency(correct));
+    const mine = writtenForm(withoutCurrency(input));
     if (form === 'bruch') {
       // vollständig gekürzt: „6/8“ zählt nicht, „3/4“ schon
       const m = /^\s*[-+−]?\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(input.replace(MINUS, '-'));
       return mine === 'bruch' && !!m && gcd(Number(m[1]), Number(m[2])) === 1;
     }
     if (form === 'ganz') return mine === 'ganz';
+    if (form === 'dezimal') {
+      // Genau so geschrieben (#1387): mit Komma und so vielen Nachkommastellen wie die Lösung – bei „geld!“ zählt „40,30“, nicht „40,3“.
+      const wantDec = decimalPart(withoutCurrency(correct));
+      const mineDec = decimalPart(withoutCurrency(input));
+      return mine === 'dezimal' && !!wantDec && !!mineDec && mineDec.comma && mineDec.digits === wantDec.digits;
+    }
     return mine === form;
   }
   return plainText(input) === plainText(correct);

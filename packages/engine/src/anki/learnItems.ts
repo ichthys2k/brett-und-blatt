@@ -691,6 +691,8 @@ export function taskInstances(item: TaskItem, rng: Rng, count = TASKS_PER_TEMPLA
 /** Auswahlfragen: vorhandene behalten ihre eigenen Falschantworten, fehlende kommen aus dem Stapel. */
 function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): ChoiceItem[] {
   const drafts: ChoiceItem[] = [];
+  /** Fragen mit fester Auswahl (Vergleichszeichen, #1387): Nicht mit Antworten anderer Fragen auffüllen. */
+  const closed = new Set<ChoiceItem>();
   const profiles = items.filter((i): i is ProfileItem => i.kind === 'profile');
   for (const item of items) {
     if (item.kind === 'choice') drafts.push(item);
@@ -701,7 +703,9 @@ function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): C
         const near = nearbyAnswers(task.value, task.format, rng, wrongCount + traps.length).filter((w) => !traps.some((t) => t.text === w));
         // Brüche als Formel (#1181); getippte Antworten prüft `checkTypedAnswer` weiter gegen „3/4“.
         const wrong = [...traps.map((t) => t.text), ...near].slice(0, wrongCount).map(fractionToTex);
-        drafts.push({ ...base, kind: 'choice', question: task.prompt, correct: fractionToTex(task.answer), wrong, ...(traps.length ? { traps: wrong.map((_, i) => traps[i]?.rule ?? '-') } : {}), ...(task.strict ? { strict: true } : {}), ...(task.figure ? { image: task.figure } : {}), ...(item.info ? { info: item.info } : {}) });
+        const draft: ChoiceItem = { ...base, kind: 'choice', question: task.prompt, correct: fractionToTex(task.answer), wrong, ...(traps.length ? { traps: wrong.map((_, i) => traps[i]?.rule ?? '-') } : {}), ...(task.strict ? { strict: true } : {}), ...(task.figure ? { image: task.figure } : {}), ...(item.info ? { info: item.info } : {}) };
+        drafts.push(draft);
+        if (task.format === 'zeichen') closed.add(draft);
       }
     } else if (item.kind === 'estimate') drafts.push({ ...baseOf(item), kind: 'choice', question: item.question, correct: withUnit(item.value, item.unit), wrong: nearbyNumbers(item.value, rng, wrongCount).map((n) => (item.unit ? `${n} ${item.unit}` : n)), ...(item.info ? { info: item.info } : {}) });
     else if (item.kind === 'event' && item.year !== undefined) drafts.push({ ...baseOf(item), kind: 'choice', question: `Wann war das: ${item.event}?`, correct: fmtNumber(item.year), wrong: nearbyNumbers(item.year, rng, wrongCount, true), ...(item.info ? { info: item.info } : {}) });
@@ -732,7 +736,7 @@ function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): C
   }
   const pool: DistractorCandidate[] = drafts.map((d) => ({ text: d.correct, ...(d.category ? { category: d.category } : {}) }));
   return drafts.map((d) => {
-    if (d.wrong.length >= wrongCount) return d.wrong.length > wrongCount ? { ...d, wrong: d.wrong.slice(0, wrongCount), ...(d.traps ? { traps: d.traps.slice(0, wrongCount) } : {}) } : d;
+    if (d.wrong.length >= wrongCount || closed.has(d)) return d.wrong.length > wrongCount ? { ...d, wrong: d.wrong.slice(0, wrongCount), ...(d.traps ? { traps: d.traps.slice(0, wrongCount) } : {}) } : d;
     const extra = distractorsFor(d.correct, pool.filter((p) => !d.wrong.some((w) => key(w) === key(p.text))), rng, wrongCount - d.wrong.length, d.category);
     return { ...d, wrong: [...d.wrong, ...extra], ...(d.traps ? { traps: [...d.traps, ...extra.map(() => '-')] } : {}) };
   });
@@ -748,7 +752,7 @@ function toEstimates(items: readonly LearnItem[], rng?: Rng): EstimateItem[] {
     // Vorlagen mit Dezimal- oder ganzzahliger Lösung als Überschlag (Prozent und Brüche lassen sich schlecht schätzen).
     else if (item.kind === 'task' && rng)
       for (const { base, task } of taskInstances(item, rng))
-        if (task.format === 'dezimal' || (task.format === 'auto' && task.value.d === 1)) out.push({ ...base, kind: 'estimate', question: `${task.prompt} = ?`, value: ratToNumber(task.value), unit: '', ...(item.info ? { info: item.info } : {}) });
+        if (task.format === 'dezimal' || task.format === 'geld' || ((task.format === 'auto' || task.format === 'gegliedert') && task.value.d === 1)) out.push({ ...base, kind: 'estimate', question: `${task.prompt} = ?`, value: ratToNumber(task.value), unit: '', ...(item.info ? { info: item.info } : {}) });
   }
   return out;
 }

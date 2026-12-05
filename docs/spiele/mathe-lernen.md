@@ -184,3 +184,21 @@ Eine Aufgabenvorlage kann ein Bild mitbringen, das mit jeder Aufgabe neu gezeich
 Würfelnetze und Symmetrie taugen eher als feste Quizfragen mit Bild (siehe oben) als als Vorlage mit Zahlen.
 
 **Tippen in der VR-App (3.12.2026):** umgesetzt – Ziffernblock und Buchstabentastatur in `apps/xr/src/scene/input.tsx`, Formeln als Klartext auf den Schildern (`math-plain.ts`); Einzelheiten in `docs/CHRONIK.md`. Offen: Die VR-Lobby kann die Option „Antworten“ noch nicht einstellen, und der Quiz-Tisch zeigt LaTeX roh (#1181).
+
+## 9. Formate geld, gegliedert und zeichen (#1387, 5.12.2026)
+
+Die Spalte „Format“ einer Aufgabenvorlage und Platzhalter `{ausdruck:format}` kennen jetzt neben `bruch`, `gemischt`, `dezimal` und `prozent` drei weitere Formate (`packages/engine/src/math/rational.ts`, Tests in `packages/engine/test/math-formate.test.ts`):
+
+| Format | Ausgabe | Getippt zählt | Mit `!` |
+|---|---|---|---|
+| `geld` | genau zwei Nachkommastellen mit Komma: „40,30“, „5,00“, „−2,50“, ab 10 000 gegliedert; was nicht in Cent aufgeht, wird kaufmännisch gerundet (ohne „≈“) | „40,3“, „40,30“, „40.30“, „40,30 €“ | nur „40,30“ (Komma, zwei Stellen) |
+| `gegliedert` | ganze Zahlen ab fünf Stellen in Dreiergruppen mit schmalem geschütztem Leerzeichen (U+202F): „12 500“, „1 250 000“; „2024“ bleibt; Brüche wie `bruch` | mit und ohne Gliederung: „1250000“, „1 250 000“, „1.250.000“ | ebenso (Gliederung ist Satz, keine Schreibweise) |
+| `zeichen` | Vergleichszeichen nach dem Vorzeichen der Lösung: negativ „<“, null „=“, positiv „>“ | „<“, „=“, „>“ und Wörter („kleiner“, „ist größer als“, „gleich“); nie „≤“, „≥“ | nur die Zeichen |
+
+- **Leer bzw. `auto` gliedert nicht:** 82 bestehende Vorlagen haben fünfstellige Zahlen in Aufgabe oder Beispiel; automatisches Gliedern hätte ihre Beispiele geändert. Wer gliedern will, schreibt `gegliedert` (Lösung) bzw. `{a:gegliedert}` (Platzhalter). Am Bruchstrich (`{z:gegliedert}/{n}`) bleibt die Zahl ungegliedert, in Formeln `\(…\)` werden die Gruppen zu `\,`.
+- **Lesen:** `parseRational` nimmt Gruppen aus gewöhnlichen, schmalen und geschützten Leerzeichen nur noch als echte Dreiergruppen („1 25“ ist keine Zahl mehr); der Punkt als Tausendertrenner gilt nur eindeutig („1.250.000“, „1.250,5“), „1.250“ bleibt mehrdeutig.
+- **Streng (`dezimal!`, `geld!`):** verlangt jetzt Komma und genau so viele Nachkommastellen wie die Lösung („0.5“ und „0,50“ zählen bei `dezimal!` mit Lösung „0,5“ nicht mehr).
+- **Neue Funktionen:** `vergleich(a; b)` (−1, 0, 1) und `sgn(x)`. Beispiel: Vorlage „Setze das passende Zeichen ein: {a}/{n} _ {b}/{n}“, Variablen `a: 1..9; b: 1..9; n: 10`, Lösung `vergleich(a/n; b/n)`, Format `zeichen`.
+- **Falschantworten:** `geld` erst ± 0,10, ± 1,00, Komma verschoben (· 10, : 10), dann ± 0,01, ± 0,50, ± 10,00; `zeichen` immer die beiden anderen Zeichen – die Lernschicht füllt solche Fragen nicht mit Antworten anderer Fragen auf (sie haben also zwei Falschantworten, auch wenn drei verlangt sind).
+- **HTML:** Erzeugte Antworten sind Klartext und werden mit `MathText` als Text gesetzt; „<“ geht nicht verloren. In Anki-Feldern (`#html:true`) steht es als `&lt;` (`fieldHtml`/`fieldText` übersetzen), `checkTypedAnswer` versteht beides.
+- **Offen:** Der Ziffernblock (`TypedAnswer`, VR-Ziffernblock) hat keine Tasten für „<“, „=“, „>“, und `inputMode="decimal"` bietet sie auf Handys nicht an – Vergleichsaufgaben also vorerst im Modus „Wählen“. Die KI-Vorlage in `apps/web/src/lib/aiPrompt.ts` nennt die neuen Formate noch nicht.

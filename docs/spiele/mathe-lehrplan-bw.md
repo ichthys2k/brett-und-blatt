@@ -73,8 +73,8 @@ Gelten für jedes Themen-Issue; mit dem Gerüst #1189 bestätigt und durch `test
 **Vorlagen-Syntax:** Kopf von `packages/engine/src/math/template.ts`.
 - Variablen: `a: 1..9`, `d: 0,1..0,9 schritt 0,1`, `p: 10|20|25`, `s = a + b`.
 - Bedingungen: `a + b < n`, `ggT(a; n) = 1`.
-- Funktionen: `ggT`, `kgV`, `min`, `max`, `abs`, `ganz`, `rund`.
-- Formate: `bruch`, `gemischt`, `dezimal`, `prozent`; mit `!` (z. B. `bruch!`) nur in dieser Schreibweise.
+- Funktionen: `ggT`, `kgV`, `min`, `max`, `abs`, `ganz`, `rund`, `sgn`, `vergleich` (#1387).
+- Formate: `bruch`, `gemischt`, `dezimal`, `prozent`, `geld`, `gegliedert`, `zeichen` (#1387, siehe `mathe-lernen.md` Abschnitt 9); mit `!` (z. B. `bruch!`) nur in dieser Schreibweise.
 - Fehlerkennungen stehen in `packages/engine/src/math/errors.ts` (`ERROR_RULES`, seit #1189 auch alle Vorschläge der Recherche und Grundschul-Fehler wie `zaehlfehler`, `zahlendreher`, `zehneruebergang`, `nachbaraufgabe`, `plus-statt-mal`, `rest-zu-gross`, `stunde-100-minuten`). Neue Kennungen dort mit Anzeigenamen ergänzen.
 
 **Formeln:** in `\(…\)` (KaTeX), z. B. `\(\frac{3}{4}\)`. In Vorlagen geht auch `{a}/{b}`.
