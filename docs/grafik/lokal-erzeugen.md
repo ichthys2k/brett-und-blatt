@@ -124,3 +124,7 @@ node scripts/grafik/schleife.mjs --quelle /tmp/bewegt/fuchs --ziel /tmp/bewegt/o
 - Kodieren für den Tisch (Porträt höchstens 160 px breit): `schleife.mjs --modus pendel --groesse 288 --hoehe 384 --crf 48 --crf-h264 32 --fps-aus 15`, je Clip 26–78 KB. Die gemalten Szenen mit Kerzenlicht sind bei 384 × 512 und 24 Bildern/s drei- bis fünfmal so groß.
 - Clip-Satz je Figur (11): `ruhe`, `sprechen1` (erzählen), `sprechen2` (flüstern), `sprechen3` (aufgeregt), `freude`, `aerger`, `staunen`, `traurig`, `nachdenken`, `stark` und `schwach` (Marotten aus `tells.ts`). Dateien `packages/ui/src/stammtisch/bewegt/mst-<figur>-<bewegung>.webm|mp4`.
 - Je Bewegung zwei bis drei Zufallszahlen; „stays seated in the middle of the picture“ hält wilde Bewegungen (Wut, Hüpfen) im Bild. Für Staunen half „eyes pop open very wide … mouth falls wide open in a big round O“.
+
+## Stil-LoRA (in Arbeit, #1421)
+
+Ein eigenes Stil-LoRA „bubstil“ auf FLUX.2 klein 4B Base ist am Desktop vorbereitet (AI-Toolkit, Datensatz, Konfiguration), aber noch nicht trainiert. Stand, Pfade und nächste Schritte: [`stil-lora.md`](stil-lora.md).
