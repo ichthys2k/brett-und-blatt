@@ -14,6 +14,8 @@ export {
   frameScale,
   isAvatarFrame,
   renderAvatar,
+  renderAvatarMood,
+  setAvatarMoodRenderer,
   setAvatarImageResolver,
   setAvatarRenderer,
   setFrameImageResolver,
