@@ -1,0 +1,287 @@
+/*
+ * Sprechtext für den Vorleser (#1432): macht aus Lernstoff mit Formeln (`\(…\)`), Ziffern, Rechenzeichen, Geld, Uhrzeiten und Einheiten
+ * einen deutschen Text, den eine Sprachsynthese ohne eigenes Mathe-Wissen richtig vorliest: `\frac{3}{4}` → „drei Viertel“,
+ * `3,25 €` → „drei Euro fünfundzwanzig“, `6 · _ = 48` → „sechs mal Lücke ist gleich achtundvierzig“.
+ * Der Sprechtext ist zugleich der Schlüssel der vorab erzeugten Audiodateien: gleiche Ausgabe heißt gleiche Datei.
+ */
+
+import { hasMath, splitMath, texToPlain } from './math';
+
+const ONES = ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf', 'dreizehn', 'vierzehn', 'fünfzehn', 'sechzehn', 'siebzehn', 'achtzehn', 'neunzehn'];
+const TENS = ['', '', 'zwanzig', 'dreißig', 'vierzig', 'fünfzig', 'sechzig', 'siebzig', 'achtzig', 'neunzig'];
+
+/** Zahl unter 1000 als Wort; `one` ist die Form der Eins am Ende („eins“ allein, „ein“ vor „tausend“). */
+function below1000(n: number, one: string): string {
+  const h = Math.floor(n / 100);
+  const r = n % 100;
+  let out = h ? (h === 1 ? 'hundert' : ONES[h]! + 'hundert') : '';
+  if (r === 1) out += h ? 'eins' : one;
+  else if (r < 20) out += r ? ONES[r]! : '';
+  else {
+    const t = Math.floor(r / 10);
+    const o = r % 10;
+    out += (o ? (o === 1 ? 'ein' : ONES[o]!) + 'und' : '') + TENS[t]!;
+  }
+  return out;
+}
+
+/**
+ * Ganze Zahl als deutsches Zahlwort (bis unter einer Billion): 1 → „eins“, 21 → „einundzwanzig“, 100 → „hundert“,
+ * 340085 → „dreihundertvierzigtausendfünfundachtzig“, 2000000 → „zwei Millionen“. Mit `article` steht die Eins als „ein“ (vor einem Hauptwort).
+ */
+export function numberToWords(value: number, article: 'ein' | 'eine' | null = null): string {
+  if (!Number.isFinite(value)) return String(value);
+  if (value < 0) return `minus ${numberToWords(-value, article)}`;
+  const n = Math.floor(value);
+  if (n === 0) return 'null';
+  if (n >= 1e12) return String(n).split('').map((d) => ONES[+d]).join(' ');
+  const billions = Math.floor(n / 1e9);
+  const millions = Math.floor((n % 1e9) / 1e6);
+  const thousands = Math.floor((n % 1e6) / 1e3);
+  const rest = n % 1e3;
+  const parts: string[] = [];
+  if (billions) parts.push(billions === 1 ? 'eine Milliarde' : `${below1000(billions, 'eins')} Milliarden`);
+  if (millions) parts.push(millions === 1 ? 'eine Million' : `${below1000(millions, 'eins')} Millionen`);
+  let tail = '';
+  if (thousands) tail += thousands === 1 ? 'tausend' : below1000(thousands, 'ein') + 'tausend';
+  // Ein kleiner Rest hinter „tausend“ bekommt ein „und“: „dreihundertvierzigtausend und fünfundachtzig“. In der Hörkontrolle (#1432)
+  // sprach die Stimme so die Zahl in drei von drei Fällen richtig, zusammengeschrieben nur in zwei.
+  if (rest && n >= 1000 && rest < 100) tail += ' und ';
+  if (rest) tail += below1000(rest, article ?? 'eins');
+  if (tail) parts.push(tail);
+  return parts.join(' ');
+}
+
+const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Nenner als Bruchwort: 2 → „Halb“, 3 → „Drittel“, 4 → „Viertel“, 7 → „Siebtel“, 20 → „Zwanzigstel“, 100 → „Hundertstel“. */
+function denominatorWord(den: number): string {
+  if (den === 3) return 'Drittel';
+  if (den === 7) return 'Siebtel';
+  if (den === 8) return 'Achtel';
+  const word = numberToWords(den);
+  return capital(word + (den < 20 ? 'tel' : 'stel'));
+}
+
+/** Bruch aus ganzen Zahlen: 1/2 → „ein Halb“, 3/2 → „drei Halbe“, 3/4 → „drei Viertel“, 1/5 → „ein Fünftel“. */
+export function fractionToWords(num: number, den: number): string {
+  const neg = num < 0 !== den < 0 && num !== 0;
+  const a = Math.abs(num);
+  const b = Math.abs(den);
+  const sign = neg ? 'minus ' : '';
+  if (b === 1) return sign + numberToWords(a);
+  const count = a === 1 ? 'ein' : numberToWords(a);
+  if (b === 2) return sign + count + (a === 1 ? ' Halb' : ' Halbe');
+  return `${sign}${count} ${denominatorWord(b)}`;
+}
+
+/** Ordnungszahl: 1 → „erste“, 3 → „dritte“, 7 → „siebte“, 20 → „zwanzigste“; `ending` ist „e“ oder „en“. */
+export function ordinalToWords(n: number, ending: 'e' | 'en' = 'e'): string {
+  const special: Record<number, string> = { 1: 'erst', 3: 'dritt', 7: 'siebt', 8: 'acht' };
+  const stem = special[n] ?? (n < 20 ? numberToWords(n) + 't' : numberToWords(n) + 'st');
+  return stem + ending;
+}
+
+/** Ziffern einzeln (Nachkommastellen, Periode): „25“ → „zwei fünf“. */
+const digits = (s: string): string => s.split('').map((d) => ONES[+d]).join(' ');
+
+/** Dezimalzahl mit Komma: „3,25“ → „drei Komma zwei fünf“. */
+export function decimalToWords(text: string): string {
+  const [int, frac] = text.split(',');
+  return frac ? `${numberToWords(Number(int))} Komma ${digits(frac)}` : numberToWords(Number(int));
+}
+
+// Marken zwischen Formel- und Textschritt (Zeichen aus dem privaten Bereich, kommen im Lernstoff nicht vor)
+const F_OPEN = '\uE000';
+const F_SEP = '\uE001';
+const F_CLOSE = '\uE002';
+const PERIOD = '\uE003';
+// Gesprochene Klammern: werden erst am Ende zu „, Klammer auf, …, Klammer zu,“ (die Kommas geben der Stimme eine kurze Pause)
+const K_OPEN = '\uE004';
+const K_CLOSE = '\uE005';
+
+const INT = /^[−-]?\d+$/;
+const toInt = (s: string): number => Number(s.replace('−', '-'));
+
+/** Formel → Text mit Bruch- und Periodenmarken; der Textschritt spricht dann alles zusammen. */
+const texToSpeechPlain = (tex: string): string =>
+  texToPlain(tex.replace(/\^\s*\{?\s*\\circ\s*\}?/g, '°'), {
+    frac: (num, den, mixed) => (mixed ? ' und ' : '') + F_OPEN + num.trim() + F_SEP + den.trim() + F_CLOSE,
+    overline: (inner, before) => (/[\d,]$/.test(before) && /^\d+$/.test(inner) ? PERIOD + inner : ` Strecke ${inner.split('').join(' ')} `),
+  }).replace(/(?<=[\p{L}\d)\s])-(?=[\p{L}\d(\s])/gu, '−');
+
+interface Unit {
+  one: string;
+  many: string;
+  article: 'ein' | 'eine';
+}
+const unit = (one: string, many = one, article: 'ein' | 'eine' = 'ein'): Unit => ({ one, many, article });
+const UNITS: Record<string, Unit> = {
+  km: unit('Kilometer'), m: unit('Meter'), dm: unit('Dezimeter'), cm: unit('Zentimeter'), mm: unit('Millimeter'),
+  'km²': unit('Quadratkilometer'), 'm²': unit('Quadratmeter'), 'dm²': unit('Quadratdezimeter'), 'cm²': unit('Quadratzentimeter'), 'mm²': unit('Quadratmillimeter'),
+  'm³': unit('Kubikmeter'), 'dm³': unit('Kubikdezimeter'), 'cm³': unit('Kubikzentimeter'), 'mm³': unit('Kubikmillimeter'),
+  ha: unit('Hektar'), t: unit('Tonne', 'Tonnen', 'eine'), kg: unit('Kilogramm'), g: unit('Gramm'), mg: unit('Milligramm'),
+  l: unit('Liter'), ml: unit('Milliliter'), hl: unit('Hektoliter'), cl: unit('Zentiliter'),
+  h: unit('Stunde', 'Stunden', 'eine'), min: unit('Minute', 'Minuten', 'eine'), s: unit('Sekunde', 'Sekunden', 'eine'),
+  '€': unit('Euro'), ct: unit('Cent'), '%': unit('Prozent'), '‰': unit('Promille'), '°': unit('Grad'), '°C': unit('Grad Celsius'),
+};
+const UNIT_RE = Object.keys(UNITS)
+  .sort((a, b) => b.length - a.length)
+  .map((u) => u.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  .join('|');
+
+/** Zahl (ganz oder mit Komma) mit Einheit: „1 m“ → „ein Meter“, „2,5 kg“ → „zwei Komma fünf Kilogramm“, „1 h“ → „eine Stunde“. */
+function amount(num: string, u: Unit): string {
+  if (num.includes(',')) return `${decimalToWords(num)} ${u.many}`;
+  const n = Number(num);
+  return n === 1 ? `${u.article} ${u.one}` : `${numberToWords(n)} ${u.many}`;
+}
+
+/** Geldbetrag: „3,25“ → „drei Euro fünfundzwanzig“, „0,50“ → „fünfzig Cent“, „4,00“ → „vier Euro“, „1,05“ → „ein Euro fünf“. */
+function money(euro: number, cent: number): string {
+  if (!euro) return cent === 1 ? 'ein Cent' : `${numberToWords(cent)} Cent`;
+  const e = euro === 1 ? 'ein Euro' : `${numberToWords(euro)} Euro`;
+  return cent ? `${e} ${numberToWords(cent)}` : e;
+}
+
+const SUPER: Record<string, string> = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-' };
+const OPERATOR = /[+−·×:=<>≤≥≠≈]|(?<=\s)-(?=\s)/;
+
+/** Spricht Klartext (Formeln schon als Marken). */
+function speakPlain(input: string, context: string): string {
+  let t = input
+    .replace(/[\u00a0\u2009\u202f]/g, ' ')
+    // Lückentext-Markup von Anki: {{c1::Antwort::Hinweis}} → Antwort
+    .replace(/\{\{c\d+::([\s\S]*?)(?:::[\s\S]*?)?\}\}/g, '$1')
+    .replace(/<=/g, '≤')
+    .replace(/>=/g, '≥')
+    // Tausendergruppen „1 000 000“, „340 085“, „1 102,50“ zusammenziehen
+    .replace(/(?<![\d,])\d{1,3}(?: \d{3})+(?!\d)/g, (m) => m.replace(/ /g, ''))
+    // „^2“ aus Klartext-Formeln und hochgestellte Ziffern einheitlich
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, (m) => '^' + [...m].map((c) => SUPER[c]).join(''));
+
+  // Brüche aus Formeln
+  t = t.replace(new RegExp(`${F_OPEN}([^${F_OPEN}${F_CLOSE}]*)${F_SEP}([^${F_OPEN}${F_CLOSE}]*)${F_CLOSE}`, 'g'), (_m, num: string, den: string) =>
+    INT.test(num) && INT.test(den) ? ` ${fractionToWords(toInt(num), toInt(den))} ` : ` ${speakPlain(num, context)}, geteilt durch ${speakPlain(den, context)}, `,
+  );
+  // Bruch vor Einheit: „ein Halb l“ → „ein halber Liter“, „drei Viertel kg“ → „drei Viertel Kilogramm“
+  t = t.replace(new RegExp(`\\b(ein Halb|\\p{L}+ (?:Halbe|\\p{Lu}\\p{Ll}*tel))\\s+(${UNIT_RE})(?![\\p{L}\\d²³^])`, 'gu'), (_m, frac: string, u: string) => {
+    const un = UNITS[u]!;
+    if (frac === 'ein Halb') return `${un.article === 'eine' ? 'eine halbe' : 'ein halber'} ${un.one}`;
+    return `${frac} ${frac.startsWith('ein ') ? un.one : un.many}`;
+  });
+  // Brüche im Klartext „3/4“ (nicht Datum oder Pfad)
+  t = t.replace(/(?<![\d/.])(\d+)\/(\d+)(?![\d/])/g, (_m, a: string, b: string) => ` ${fractionToWords(+a, +b)} `);
+
+  // Uhrzeiten
+  t = t.replace(/(?<![\d,])(\d{1,2}):(\d{2})\s*Uhr\b/g, (_m, h: string, m: string) => `${+h === 1 ? 'ein' : numberToWords(+h)} Uhr${+m ? ' ' + numberToWords(+m) : ''}`);
+  t = t.replace(/(?<![\d,:])(\d{1,2})(?=\s*Uhr\b)/g, (_m, h: string) => (+h === 1 ? 'ein' : numberToWords(+h)));
+
+  // Ordnungszahlen nach Artikel oder Präposition: „die 3. Spalte“ → „die dritte Spalte“, „im 2. Jahr“ → „im zweiten Jahr“
+  t = t.replace(/\b([Dd]er|[Dd]ie|[Dd]as|[Dd]em|[Dd]en|[Dd]es|[Ii]m|[Aa]m|[Zz]um|[Zz]ur|[Vv]om|[Bb]eim|[Ii]ns|[Jj]ede|[Jj]eder|[Jj]edes|[Jj]eden|[Jj]edem)\s+(\d+)\.\s+(?=\p{L})/gu, (_m, art: string, n: string) => `${art} ${ordinalToWords(+n, /^(der|die|das|jede|jeder|jedes)$/i.test(art) ? 'e' : 'en')} `);
+  // Mengen und Teilermengen: „T(12) = {1, 2, …}“ → „T von zwölf ist gleich die Menge eins, zwei, …“
+  t = t
+    .replace(/\\?\{\s*/g, ' die Menge ')
+    .replace(/\s*\\?\}/g, ' ')
+    .replace(/\b([TV])\((\d+)\)/g, '$1 von $2')
+    .replace(/ℕ/g, ' die natürlichen Zahlen ')
+    .replace(/ℤ/g, ' die ganzen Zahlen ')
+    .replace(/ℚ/g, ' die rationalen Zahlen ');
+  // Koordinaten „A(1|3)“
+  t = t.replace(/(Punkt\s*)?(\p{Lu}?)\s*\((−?-?\d+(?:,\d+)?)\s*\|\s*(−?-?\d+(?:,\d+)?)\)/gu, (_m, punkt: string | undefined, name: string, x: string, y: string) => ` ${punkt ?? ''}${name || (punkt ? '' : 'Punkt')} mit x ${x} und y ${y} `);
+  // Quadranten „II“
+  if (/Quadrant/i.test(context)) t = t.replace(/(?<![\p{L}])(IV|III|II|I)(?![\p{L}])/gu, (q) => ` ${numberToWords({ I: 1, II: 2, III: 3, IV: 4 }[q]!)} `);
+  // Zusammensetzungen „2-€-Münze“, „50-ct-Münze“
+  t = t.replace(/(?<![\d,])(\d+)-(€|ct)-/g, (_m, n: string, u: string) => `${capital(numberToWords(+n))}-${u === '€' ? 'Euro' : 'Cent'}-`);
+  // Planquadrate und Bezeichner „C4“, „DIN-A4“, „Ü1“
+  t = t.replace(/(?<![\p{L}\d])(\p{Lu})(\d{1,2})(?![\p{L}\d,])/gu, (_m, l: string, n: string) => `${l} ${numberToWords(+n)}`);
+
+  // Geld mit Komma
+  t = t.replace(/(?<![\d,])(\d+),(\d{2})\s*€/g, (_m, e: string, c: string) => money(+e, +c));
+  // Verhältnis und Maßstab: „1 : 4“ → „eins zu vier“
+  if (/Verhältnis|Maßstab/i.test(context)) t = t.replace(/(?<![\d,])(\d+)\s*:\s*(\d+)(?!\d|,\d)/g, (_m, a: string, b: string) => `${numberToWords(+a)} zu ${numberToWords(+b)}`);
+  // Zahl mit Einheit (auch „cm^2“)
+  t = t.replace(/(?<![\d,])(\d+(?:,\d+)?)\s*(km|dm|cm|mm|m)\^([23])(?![\p{L}\d])/gu, (_m, n: string, u: string, p: string) => `${n} ${u}${p === '2' ? '²' : '³'}`);
+  t = t.replace(new RegExp(`(?<![\\d,])(\\d+(?:,\\d+)?)\\s*(${UNIT_RE})(?![\\p{L}\\d²³])`, 'gu'), (_m, n: string, u: string) => amount(n, UNITS[u]!));
+  // Einheit ohne Zahl nach „in“ („Wie viel Draht braucht man (in cm)?“)
+  t = t.replace(/(?<![\p{L}\d])(km|dm|cm|mm|m)\^([23])(?![\d])/gu, (_m, u: string, p: string) => UNITS[u + (p === '2' ? '²' : '³')]!.many);
+  t = t.replace(new RegExp(`(?<=\\b(?:in|viele?|welche|Einheit)\\s)(${UNIT_RE})(?![\\p{L}\\d²³^])`, 'gu'), (u) => UNITS[u]!.many);
+  // Einheit ohne Zahl davor (z. B. in „Wie viel cm²?“)
+  t = t.replace(/(?<![\p{L}\d])(km|dm|cm|mm|m)([²³])(?![\p{L}\d])/gu, (m) => UNITS[m]?.many ?? m);
+
+  // Potenzen
+  t = t.replace(/\^\(?(-?\d+)\)?/g, (_m, p: string) => ` hoch ${numberToWords(toInt(p))} `);
+
+  // Klammern nur, wenn darin gerechnet wird
+  t = t.replace(/\(([^()]*)\)/g, (m, inner: string) => (OPERATOR.test(inner) && /[\d\p{L}]/u.test(inner) && !/\p{L}{3,}/u.test(inner) ? ` ${K_OPEN} ${inner} ${K_CLOSE} ` : m));
+
+  // Lücken und Platzhalter
+  t = t.replace(/_+|□|\[\s*\]/g, ' Lücke ');
+
+  // Rechenzeichen
+  t = t
+    .replace(/\s*\+\s*/g, ' plus ')
+    .replace(/\s*[·×]\s*/g, ' mal ')
+    .replace(/\s*≈\s*/g, ' ist ungefähr ')
+    .replace(/\s*≠\s*/g, ' ist ungleich ')
+    .replace(/\s*≤\s*/g, ' ist kleiner oder gleich ')
+    .replace(/\s*≥\s*/g, ' ist größer oder gleich ')
+    .replace(/\s+<\s+/g, ' ist kleiner als ')
+    .replace(/\s+>\s+/g, ' ist größer als ')
+    .replace(/\s*=\s*/g, ' ist gleich ')
+    .replace(/\s*[→⇒]\s*/g, ', dann ')
+    .replace(/\s*∣\s*/g, ' teilt ')
+    .replace(/(?<=[\p{L}\d)])\s*\/\s*(?=[\p{L}\d(])/gu, ' geteilt durch ')
+    .replace(/√\s*/g, ' Wurzel aus ')
+    .replace(/π/g, ' Pi ')
+    // Geteilt: Doppelpunkt zwischen Zahlen, Buchstaben, Lücken oder Klammern (nicht am Satzende „Rechne:“)
+    .replace(/(?<=(?:^|[^\p{L}])\p{L}|[\d)\uE005]|Lücke)\s*:\s*(?=[\d(\uE004]|Lücke|\p{L}(?!\p{L}))/gu, ' geteilt durch ')
+    // Minus: Strich zwischen Leerzeichen, Gedankenstrich-Minus oder vor einer Zahl
+    .replace(/\s*−\s*/g, ' minus ')
+    .replace(/(?<=(?:^|[^\p{L}])\p{L}|[\d)\uE005]|Lücke)\s+-\s+(?=[\d(\uE004]|Lücke|\p{L}(?!\p{L}))/gu, ' minus ')
+    .replace(/(?<![\p{L}\d])-(?=\d)/gu, 'minus ');
+
+  // Dezimalzahlen mit Periode und Komma
+  t = t.replace(new RegExp(`(?<![\\d,])(\\d+),(\\d*)${PERIOD}(\\d+)`, 'g'), (_m, i: string, f: string, p: string) => `${numberToWords(+i)} Komma${f ? ' ' + digits(f) : ''} Periode ${digits(p)}`);
+  t = t.replace(/(?<!\d|\d,)(\d+),(\d+)(?!\d|,\d)/g, (m) => decimalToWords(m));
+  t = t.replace(/(?<![\d\p{L}]),(\d+)/gu, (_m, f: string) => `Komma ${digits(f)}`);
+
+  // Übrige ganze Zahlen
+  t = t.replace(/(?<![\p{L}\d,])(\d+)(?!\d|,\d)/gu, (_m, n: string) => ` ${numberToWords(+n)} `);
+
+  // Zeichen ohne Zahl davor („das Zeichen <“, „Wie viel °C?“, „p %“)
+  t = t
+    .replace(/°C/g, ' Grad Celsius ')
+    .replace(/°/g, ' Grad ')
+    .replace(/%/g, ' Prozent ')
+    .replace(/‰/g, ' Promille ')
+    .replace(/€/g, ' Euro ')
+    .replace(/</g, ' kleiner als ')
+    .replace(/>/g, ' größer als ')
+    .replace(/=/g, ' ist gleich ')
+    .replace(/\+/g, ' plus ');
+
+  t = t.replace(/\uE004/g, ', Klammer auf, ').replace(/\uE005/g, ', Klammer zu, ');
+
+  return t
+    .replace(/\(\s+/g, '(')
+    .replace(/\s+\)/g, ')')
+    .replace(/\s+([,.!?;:])/g, '$1')
+    .replace(/,\s*([,.!?;:])/g, '$1')
+    .replace(/,\s*$/g, '')
+    .replace(/^,\s*/g, '')
+    .replace(/([:.!?;])\s*,/g, '$1')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/ *\n */g, '\n')
+    .trim();
+}
+
+/**
+ * Lernstoff als Sprechtext (#1432): Formeln, Zahlen, Rechenzeichen, Geld, Uhrzeiten und Einheiten ausgeschrieben.
+ * Eingabe ist Klartext wie aus `fieldText`; Formeln stehen als `\(…\)` oder `\[…\]` darin. Steht in einer Notiz ein Feld „Sprechtext“,
+ * hat es Vorrang und wird gar nicht erst durch diese Funktion geschickt.
+ */
+export function mathToSpeech(text: string): string {
+  const plain = hasMath(text) ? splitMath(text).map((p) => ('tex' in p ? ` ${texToSpeechPlain(p.tex)} ` : p.text)).join('') : text;
+  return speakPlain(plain, text);
+}

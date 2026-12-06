@@ -14,6 +14,7 @@ export * from './media';
 export * from './learn';
 export * from './learnbook';
 export * from './math';
+export * from './speech';
 export * from './occlusion';
 export * from './hints';
 export * from './gameNotetypes';
