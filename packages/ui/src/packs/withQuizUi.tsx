@@ -23,7 +23,7 @@ function QuizPanel({ question, onAnswer, onType, disabled }: { question: NonNull
         <p className="bub-quiz-kicker">Erst die Frage, dann der Zug – Antwort tippen</p>
         {question.image && <QuestionImage image={question.image} />}
         <p className="bub-quiz-question">{math(question.question)}</p>
-        <TypedAnswer disabled={disabled} onSubmit={onType} />
+        <TypedAnswer disabled={disabled} onSubmit={onType} signs={question.signs} />
       </section>
     );
   return (

@@ -94,6 +94,23 @@ describe('Katalog', () => {
       setQuestionCatalog(original);
     }
   });
+
+  it('meldet beim Tippen Vergleichsaufgaben für eigene Tasten (#1392)', () => {
+    const original = questionCatalog();
+    try {
+      // Nur drei Vergleichszeichen möglich – `setQuestionCatalog` prüft (anders als `parseQuestionCatalog`) keine Dubletten.
+      const sample = CATEGORIES.map((c, i) => ({ id: 9100 + i, category: c.id, difficulty: 1 as const, question: `Vergleiche: ${i} _ ${i + 1}`, options: ['<', '=', '>', '>'] as const, info: 'Kleiner als' }));
+      setQuestionCatalog(sample);
+      let s = start({ antworten: 'tippen' }, 2, 'zeichenfrage');
+      s = apply(at(s, HUB, 1), { type: 'move', to: spokeField(0, 1) });
+      expect(s.phase).toBe('question');
+      const view = gameModule.playerView(s, 0);
+      expect(view.question?.options).toEqual(['', '', '', '']);
+      expect(view.question?.signs).toBe(true);
+    } finally {
+      setQuestionCatalog(original);
+    }
+  });
 });
 
 describe('Rad', () => {

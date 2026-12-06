@@ -1,5 +1,5 @@
 import { decodeLearnOption, learnOptionSpec, type ChoiceItem } from './anki/learnItems';
-import { checkTypedAnswer } from './math/rational';
+import { checkTypedAnswer, isComparisonOptions } from './math/rational';
 import { isLegalMove } from './module-helpers';
 import { Rng, type RngState } from './random';
 import type { Actor, BotDefinition, BotLevel, GameEvent, GameInfo, GameModule, MoveResult, Options, SeatId } from './types';
@@ -32,6 +32,8 @@ export interface QuizQuestion {
   traps?: string[];
   /** Getippte Antwort muss wie die Lösung geschrieben sein (#1129). */
   strict?: boolean;
+  /** Antworten sind Vergleichszeichen (#1392): beim Tippen eigene Tasten „<“, „=“, „>“ statt Ziffern. Nur in der Sicht gesetzt. */
+  signs?: boolean;
 }
 
 export interface QuizLast {
@@ -276,8 +278,8 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
       };
       const current = quiz.asked.map((_, s) => {
         const q = needsQuestion(quiz, s) ? quiz.questions[quiz.asked[s]! % quiz.questions.length] : undefined;
-        // Beim Tippen bleiben die Antworten verborgen, sonst ließen sie sich abschreiben.
-        return q ? (quiz.typed ? { ...hide(q), options: [] } : hide(q)) : null;
+        // Beim Tippen bleiben die Antworten verborgen, sonst ließen sie sich abschreiben; ob es Vergleichszeichen sind, verrät nichts.
+        return q ? (quiz.typed ? { ...hide(q), options: [], signs: isComparisonOptions(q.options) } : hide(q)) : null;
       });
       return { inner: innerView(state, seat), quiz: { ...quiz, questions: [], next: 0, current, rng: HIDDEN_RNG } };
     },

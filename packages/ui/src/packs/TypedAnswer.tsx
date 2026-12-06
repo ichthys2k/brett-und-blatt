@@ -4,14 +4,31 @@ import { useState } from 'react';
  * Antwort tippen (#1129): Eingabefeld mit Ziffernblock für Brüche, gemischte Zahlen, Dezimalzahlen, negative Zahlen und Prozent.
  * Tastatur, Finger und Controller (Steuerkreuz + A über die Knöpfe) gehen gleichermaßen. Auch Wörter lassen sich über die Tastatur
  * tippen. Gleichwertigkeit prüft das Spiel (`checkTypedAnswer`), nicht diese Oberfläche.
+ * Bei Vergleichsaufgaben (Format `zeichen`, #1392) ist die Antwort immer genau eines der drei Zeichen – mit `signs` zeigt der
+ * Ziffernblock statt der Ziffern nur „<“, „=“ und „>“ an; ein Tastendruck ersetzt die Eingabe, statt sie zu verlängern.
  */
 
 const KEYS = ['7', '8', '9', '/', '4', '5', '6', ',', '1', '2', '3', '%', '−', '0', '␣', '⌫'] as const;
+const SIGN_KEYS = ['<', '=', '>', '⌫'] as const;
 
-export function TypedAnswer({ onSubmit, disabled = false, maxLength = 40, label = 'Deine Antwort' }: { onSubmit: (text: string) => void; disabled?: boolean; maxLength?: number; label?: string }) {
+export function TypedAnswer({
+  onSubmit,
+  disabled = false,
+  maxLength = 40,
+  label = 'Deine Antwort',
+  signs = false,
+}: {
+  onSubmit: (text: string) => void;
+  disabled?: boolean;
+  maxLength?: number;
+  label?: string;
+  signs?: boolean;
+}) {
   const [text, setText] = useState('');
-  const press = (key: (typeof KEYS)[number]) => {
+  const keys: readonly string[] = signs ? SIGN_KEYS : KEYS;
+  const press = (key: string) => {
     if (key === '⌫') setText((t) => t.slice(0, -1));
+    else if (signs) setText(key);
     else setText((t) => (t + (key === '␣' ? ' ' : key)).slice(0, maxLength));
   };
   const submit = () => {
@@ -33,15 +50,15 @@ export function TypedAnswer({ onSubmit, disabled = false, maxLength = 40, label 
           className="bub-typed-input"
           value={text}
           maxLength={maxLength}
-          inputMode="decimal"
+          inputMode={signs ? 'text' : 'decimal'}
           autoComplete="off"
           spellCheck={false}
           disabled={disabled}
           onChange={(e) => setText(e.target.value)}
         />
       </label>
-      <div className="bub-typed-keys" role="group" aria-label="Ziffernblock">
-        {KEYS.map((key) => (
+      <div className="bub-typed-keys" role="group" aria-label={signs ? 'Vergleichszeichen' : 'Ziffernblock'}>
+        {keys.map((key) => (
           <button key={key} type="button" className="bub-game-button bub-typed-key" disabled={disabled} onClick={() => press(key)} aria-label={key === '⌫' ? 'Zeichen löschen' : key === '␣' ? 'Leerzeichen' : key}>
             {key}
           </button>

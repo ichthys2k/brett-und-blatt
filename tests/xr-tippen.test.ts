@@ -3,13 +3,13 @@
  * Geprüft wird, dass die Eingabe in Quiz-Hülle, Schatzleiter und Wissensrad erscheint, den erlaubten Zug baut und der Server ihn annimmt.
  */
 import { describe, expect, it } from 'vitest';
-import type { AnyGameModule } from '../packages/engine/src';
-import { resolveOptions } from '../packages/engine/src';
+import type { AnyGameModule, ChoiceItem } from '../packages/engine/src';
+import { encodeLearnOption, resolveOptions } from '../packages/engine/src';
 import { sampleLearnOptions } from '../packages/engine/src/testing';
 import type { GameMessage } from '../packages/online/src';
 import { onlineGames } from '../apps/server/src/games';
 import { hiddenMoveIndexes, inputPlan, listedMoveIndexes } from '../apps/xr/src/scene/input-spec';
-import { MATH_PAD_ROWS, pressMathKey, TYPED_MAX, wrapText } from '../apps/xr/src/scene/math-pad';
+import { MATH_PAD_ROWS, pressMathKey, pressSignKey, SIGN_PAD_ROW, TYPED_MAX, wrapText } from '../apps/xr/src/scene/math-pad';
 import { plainMath, texToPlain } from '../apps/xr/src/scene/math-plain';
 
 describe('VR: Formeln als Klartext', () => {
@@ -61,6 +61,18 @@ describe('VR: Ziffernblock', () => {
   it('bietet alle Zeichen, die checkTypedAnswer liest', () => {
     const keys = MATH_PAD_ROWS.flat();
     for (const k of ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '/', ',', '%', '−', 'Leer', '⌫']) expect(keys).toContain(k);
+  });
+});
+
+describe('VR: Zeichen-Ziffernblock (#1392)', () => {
+  it('ein Zeichen ersetzt die Eingabe statt sie zu verlängern, ⌫ löscht', () => {
+    expect(pressSignKey('', '<')).toBe('<');
+    expect(pressSignKey('<', '=')).toBe('=');
+    expect(pressSignKey('>', '⌫')).toBe('');
+    expect(pressSignKey('<', 'x')).toBe('<');
+  });
+  it('kennt genau die drei Vergleichszeichen und Löschen', () => {
+    expect(SIGN_PAD_ROW).toEqual(['<', '=', '>', '⌫']);
   });
 });
 
@@ -124,6 +136,37 @@ describe('VR: Antwort tippen im Spiel', () => {
     expect(plan.spec.kind === 'text' && plan.spec.prompt).toContain('Rechne 1/2+1/4.');
     expect(plan.spec.kind === 'text' && plan.spec.make('3/4', 0)).toEqual({ type: 'quizTyped', text: '3/4' });
     expect(inputPlan({ ...message, yourSeat: 1 } as GameMessage)).toBeNull();
+  });
+
+  it('Vergleichsaufgaben (Format `zeichen`, #1392) bekommen den Zeichen-Ziffernblock', () => {
+    const message = {
+      gameId: 'quiz-tic-tac-toe',
+      yourSeat: 0,
+      seats: [],
+      view: { inner: {}, quiz: { current: [{ question: 'Vergleiche: 3 _ 5', options: [], correct: -1, signs: true }, null] } },
+      legalMoves: [{ type: 'quizTyped', text: '?' }],
+      result: null,
+    } as unknown as GameMessage;
+    const plan = inputPlan(message)!;
+    expect(plan.spec.kind === 'text' && plan.spec.pad).toBe('sign');
+    expect(plan.spec.kind === 'text' && plan.spec.make('<', 0)).toEqual({ type: 'quizTyped', text: '<' });
+  });
+
+  it('quiz-tic-tac-toe mit echten Vergleichsaufgaben: Eingabe nutzt den Zeichen-Ziffernblock', () => {
+    const module = onlineGames.find((m) => m.info.id === 'quiz-tic-tac-toe') as AnyGameModule;
+    const comparisons: ChoiceItem[] = (['<', '=', '>', '<'] as const).map((sign, i) => ({
+      kind: 'choice',
+      id: `z-${i}`,
+      question: `Vergleiche: ${i} _ ${i + 1}`,
+      correct: sign,
+      wrong: (['<', '=', '>'] as const).filter((s) => s !== sign),
+    }));
+    const options = resolveOptions(module, { lern: encodeLearnOption({ name: 'Vergleichen', kind: 'choice', items: comparisons }), antworten: 'tippen' });
+    const state = module.setup(2, options, 'vr-zeichen');
+    const seat = module.currentPlayers(state).find((a): a is number => a !== 'system')!;
+    const message = { gameId: 'quiz-tic-tac-toe', yourSeat: seat, seats: [], view: module.playerView(state, seat), legalMoves: module.legalMoves(state, seat), result: null } as unknown as GameMessage;
+    const plan = inputPlan(message)!;
+    expect(plan.spec.kind === 'text' && plan.spec.pad).toBe('sign');
   });
 
   it('die Lösung steht weder im Schild noch in der Eingabe', () => {

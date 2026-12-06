@@ -10,6 +10,9 @@ export const MATH_PAD_ROWS: string[][] = [
   ['−', '0', 'Leer', '⌫'],
 ];
 
+/** Eigene Tasten für Vergleichsaufgaben (Format `zeichen`, #1392): Die Antwort ist immer genau eines der drei Zeichen. */
+export const SIGN_PAD_ROW: string[] = ['<', '=', '>', '⌫'];
+
 /** Höchstlänge einer getippten Antwort (`QUIZ_TYPED_MAX` der Quiz-Hülle, Schatzleiter und Wissensrad). */
 export const TYPED_MAX = 40;
 
@@ -19,6 +22,12 @@ export function pressMathKey(text: string, key: string, max = TYPED_MAX): string
   if (key === 'Leer') return text === '' || text.endsWith(' ') || text.length >= max ? text : `${text} `;
   if (!MATH_PAD_ROWS.some((row) => row.includes(key))) return text;
   return text.length >= max ? text : text + key;
+}
+
+/** Wie `pressMathKey`, aber für den Zeichen-Ziffernblock: ein Zeichen ersetzt die bisherige Eingabe statt sie zu verlängern. */
+export function pressSignKey(text: string, key: string): string {
+  if (key === '⌫') return text.slice(0, -1);
+  return SIGN_PAD_ROW.includes(key) ? key : text;
 }
 
 /** Bricht einen langen Text an Wortgrenzen in Zeilen von höchstens `max` Zeichen (ein längeres Wort bleibt ganz). */

@@ -168,6 +168,12 @@ export const COMPARISON_SIGNS = ['<', '=', '>'] as const;
 export type ComparisonSign = (typeof COMPARISON_SIGNS)[number];
 export const comparisonSignOf = (a: Rational): ComparisonSign => COMPARISON_SIGNS[Math.sign(a.n) + 1]!;
 
+/**
+ * Ob alle Antworten einer Auswahlfrage Vergleichszeichen sind (#1392): Aufgaben im Format `zeichen` haben immer genau diese drei
+ * Antworten. Verrät nicht, welches davon richtig ist – der Ziffernblock zeigt dann eigene Tasten für „<“, „=“ und „>“ statt Ziffern.
+ */
+export const isComparisonOptions = (options: readonly string[]): boolean => options.length > 0 && options.every((o) => (COMPARISON_SIGNS as readonly string[]).includes(o));
+
 /** Dezimalzahl mit Komma; nicht endende Zahlen gerundet auf `digits` Stellen mit „≈“. */
 export function formatDecimal(a: Rational, digits = 3): string {
   if (isTerminating(a, 12)) {
