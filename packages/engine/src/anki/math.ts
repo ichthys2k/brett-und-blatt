@@ -55,7 +55,7 @@ const SYMBOLS: Record<string, string> = {
   cdot: '·', times: '×', div: ':', pm: '±', mp: '∓', le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠', approx: '≈', pi: 'π',
   infty: '∞', degree: '°', circ: '°', to: '→', rightarrow: '→', Rightarrow: '⇒', implies: '⇒', leftarrow: '←', square: '□', Box: '□',
   euro: '€', percent: '%', lt: '<', gt: '>', alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', Delta: 'Δ', varnothing: '∅', emptyset: '∅',
-  in: '∈', notin: '∉', subset: '⊂', cup: '∪', cap: '∩', angle: '∠', perp: '⊥', parallel: '∥', triangle: '△', ldots: '…', dots: '…', cdots: '⋯',
+  mid: '∣', in: '∈', notin: '∉', subset: '⊂', cup: '∪', cap: '∩', angle: '∠', perp: '⊥', parallel: '∥', triangle: '△', ldots: '…', dots: '…', cdots: '⋯',
 };
 const SUPERSCRIPT: Record<string, string> = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻', '+': '⁺', n: 'ⁿ' };
 const SUBSCRIPT: Record<string, string> = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉' };
@@ -78,8 +78,16 @@ function group(tex: string, start: number): { inner: string; end: number } {
 /** Klammert einen Zähler oder Nenner, wenn er mehr als eine Zahl bzw. ein Zeichen ist (`(3·4)/12`). */
 const operand = (s: string): string => (/^[\w.,]+$|^\(.*\)$/u.test(s) ? s : `(${s})`);
 
+/** Abweichende Ausgabe einzelner Befehle (für den Sprechtext, #1432); ohne Haken gilt die Klartext-Form. */
+export interface TexHooks {
+  /** Bruch aus bereits umgesetztem Zähler und Nenner; `mixed`, wenn direkt davor eine Ziffer steht (gemischte Zahl). */
+  frac?: (num: string, den: string, mixed: boolean) => string;
+  /** Überstrich (`\overline`) mit umgesetztem Inhalt; `before` ist der Text davor. */
+  overline?: (inner: string, before: string) => string;
+}
+
 /** Eine Formel als lesbarer Text: `\frac{3}{4}` → `3/4`, `2\frac{1}{3}` → `2 1/3`, `\cdot` → `·`, `x^2` → `x²`. */
-export function texToPlain(tex: string): string {
+export function texToPlain(tex: string, hooks: TexHooks = {}): string {
   let out = '';
   let i = 0;
   while (i < tex.length) {
@@ -92,25 +100,30 @@ export function texToPlain(tex: string): string {
         const a = group(tex, skipSpace(tex, i));
         const b = group(tex, skipSpace(tex, a.end));
         i = b.end;
-        const num = texToPlain(a.inner);
-        const den = texToPlain(b.inner);
-        // Gemischte Zahl: Ziffer direkt davor → Leerzeichen
-        if (/\d$/.test(out)) out += ' ';
-        out += `${operand(num)}/${operand(den)}`;
+        const num = texToPlain(a.inner, hooks);
+        const den = texToPlain(b.inner, hooks);
+        const mixed = /\d$/.test(out);
+        if (hooks.frac) out += hooks.frac(num, den, mixed);
+        else {
+          // Gemischte Zahl: Ziffer direkt davor → Leerzeichen
+          if (mixed) out += ' ';
+          out += `${operand(num)}/${operand(den)}`;
+        }
       } else if (name === 'sqrt') {
         const a = group(tex, skipSpace(tex, i));
         i = a.end;
-        out += `√${operand(texToPlain(a.inner))}`;
+        out += `√${operand(texToPlain(a.inner, hooks))}`;
       } else if (name === 'text' || name === 'mathrm' || name === 'textrm' || name === 'mathbf' || name === 'textbf' || name === 'operatorname' || name === 'mbox' || name === 'mathit' || name === 'boldsymbol') {
         const a = group(tex, skipSpace(tex, i));
         i = a.end;
-        out += name.startsWith('text') || name === 'mbox' ? a.inner : texToPlain(a.inner);
+        out += name.startsWith('text') || name === 'mbox' ? a.inner : texToPlain(a.inner, hooks);
       } else if (name === 'left' || name === 'right' || name === 'big' || name === 'Big' || name === 'bigl' || name === 'bigr' || name === 'displaystyle' || name === 'limits') {
         // nur Größe: weglassen, die Klammer selbst folgt
       } else if (name === 'overline' || name === 'underline' || name === 'vec' || name === 'hat' || name === 'bar') {
         const a = group(tex, skipSpace(tex, i));
         i = a.end;
-        out += texToPlain(a.inner);
+        const inner = texToPlain(a.inner, hooks);
+        out += name === 'overline' && hooks.overline ? hooks.overline(inner, out) : inner;
       } else if (name === ',' || name === ';' || name === ':' || name === ' ' || name === 'quad' || name === 'qquad' || name === '!') {
         out += name === '!' ? '' : ' ';
       } else if (name === '{' || name === '}' || name === '%' || name === '$' || name === '&' || name === '#' || name === '_') {
@@ -123,7 +136,7 @@ export function texToPlain(tex: string): string {
     } else if (ch === '^' || ch === '_') {
       const a = group(tex, i + 1);
       i = a.end;
-      const plain = texToPlain(a.inner);
+      const plain = texToPlain(a.inner, hooks);
       const map = ch === '^' ? SUPERSCRIPT : SUBSCRIPT;
       const mapped = [...plain].every((c) => map[c]) ? [...plain].map((c) => map[c]).join('') : null;
       out += mapped ?? (ch === '^' ? `^${operand(plain)}` : `_${operand(plain)}`);
