@@ -1,5 +1,5 @@
 {
-  "beschreibung": "Marktplatz (#306): Feldbild Dorfbrunnen (Feld 35), bisher ohne Bild. Lokal erzeugt mit FLUX.2 [klein] 4B (ComfyUI), drei Varianten, Auswahl Cornelius Lipponer; ganze Szene, nicht freigestellt.",
+  "beschreibung": "Marktplatz (#306, #1419): Feldbilder Dorfbrunnen (Feld 35), Ausrufer (Felder 3, 17, 25, 33), Zehnt (5), Kloster (12), Thronsaal (21) und Königszoll (34); bisher ohne Bild bzw. mit Figurenporträt. Lokal erzeugt mit FLUX.2 [klein] 4B (ComfyUI), drei Varianten, Auswahl Cornelius Lipponer; ganze Szene, nicht freigestellt.",
   "ohne": "text, letters, numbers, watermark, border, frame, people, logos, photo, cast shadow, alcohol, tobacco, drugs, background green screen",
   "ziel": "packages/games/marketplace/src/ui/fields",
   "groesse": [
@@ -11,6 +11,51 @@
     {
       "id": "special-well",
       "prompt": "Painterly storybook oil painting in a warm medieval fairy-tale style, square composition showing a village well: a round stone fountain with a little wooden roof and a bucket in the centre of a cosy village square. Friendly anthropomorphic animal townsfolk such as badgers, foxes, hedgehogs and geese in simple medieval clothes, cobblestones, half-timbered houses, lush trees, warm golden afternoon light, rich detail, the building or main subject large and centred, painting fills the whole image edge to edge.",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "special-herald",
+      "prompt": "Painterly storybook oil painting in a warm medieval fairy-tale style, square composition showing a town crier: a fox herald in a red and gold tabard standing on a small wooden platform in a busy market square, ringing a hand bell and holding an unrolled proclamation. Friendly anthropomorphic animal townsfolk such as badgers, foxes, hedgehogs and geese in simple medieval clothes, cobblestones, half-timbered houses, lush trees, warm golden afternoon light, rich detail, the building or main subject large and centred, painting fills the whole image edge to edge.",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "special-tithe",
+      "prompt": "Painterly storybook oil painting in a warm medieval fairy-tale style, square composition showing a tithe barn: a large timber barn with open doors, sacks of grain and baskets of produce, a badger clerk counting coins at a wooden table. Friendly anthropomorphic animal townsfolk such as badgers, foxes, hedgehogs and geese in simple medieval clothes, cobblestones, half-timbered houses, lush trees, warm golden afternoon light, rich detail, the building or main subject large and centred, painting fills the whole image edge to edge.",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "special-abbey",
+      "prompt": "Painterly storybook oil painting in a warm medieval fairy-tale style, square composition showing a monastery herb garden: a stone abbey with a small bell tower and a cloister, neat herb beds with lavender and sage tended by an owl monk in a brown habit. Friendly anthropomorphic animal townsfolk such as badgers, foxes, hedgehogs and geese in simple medieval clothes, cobblestones, half-timbered houses, lush trees, warm golden afternoon light, rich detail, the building or main subject large and centred, painting fills the whole image edge to edge.",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "special-throne",
+      "prompt": "Painterly storybook oil painting in a warm medieval fairy-tale style, square composition showing a royal throne room: a golden throne on a dais under red and gold banners, tall arched windows, a stone hall with a red carpet. Friendly anthropomorphic animal townsfolk such as badgers, foxes, hedgehogs and geese in simple medieval clothes, cobblestones, half-timbered houses, lush trees, warm golden afternoon light, rich detail, the building or main subject large and centred, painting fills the whole image edge to edge.",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "special-toll",
+      "prompt": "Painterly storybook oil painting in a warm medieval fairy-tale style, square composition showing a royal toll gate: a striped wooden barrier across a road at a small stone toll house with a royal crown sign, a goose toll keeper with a chest of coins. Friendly anthropomorphic animal townsfolk such as badgers, foxes, hedgehogs and geese in simple medieval clothes, cobblestones, half-timbered houses, lush trees, warm golden afternoon light, rich detail, the building or main subject large and centred, painting fills the whole image edge to edge.",
       "seeds": [
         101,
         202,

@@ -20,12 +20,31 @@ export type FieldGraphicId =
   | 'corner-jail'
   | 'corner-fair'
   | 'corner-guard'
-  | 'special-well';
+  | 'special-well'
+  | 'special-herald'
+  | 'special-tithe'
+  | 'special-abbey'
+  | 'special-throne'
+  | 'special-toll';
 
 export function fieldGraphicFor(field: number): string | null {
   switch (field) {
     case 0:
       return files['./fields/corner-gate.webp'] ?? null;
+    // Ausrufer, Zehnt, Kloster, Thronsaal, Königszoll: Szenen (#1419); das Feldblatt zeigt weiter die Figur.
+    case 2:
+    case 16:
+    case 24:
+    case 32:
+      return files['./fields/special-herald.webp'] ?? null;
+    case 4:
+      return files['./fields/special-tithe.webp'] ?? null;
+    case 11:
+      return files['./fields/special-abbey.webp'] ?? null;
+    case 20:
+      return files['./fields/special-throne.webp'] ?? null;
+    case 33:
+      return files['./fields/special-toll.webp'] ?? null;
     case 1:
     case 3:
     case 5:
