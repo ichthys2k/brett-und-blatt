@@ -25,3 +25,15 @@ describe('Figurensätze (#1425)', () => {
     expect(baseOffset(0.02, 0.55, 0)).toBe(0.02);
   });
 });
+
+describe('Fabeltiere (#1425)', () => {
+  it('färbt nur Gewand und Sockel und bringt den eigenen Sockel mit', async () => {
+    const { FABLE_SET, figureSetById, FIGURE_SETS } = await import('../src/figures');
+    expect(tintMaterials(FABLE_SET)).toEqual(['Gewand']);
+    expect(FABLE_SET.baseMaterial).toBe('Sockel');
+    expect(FABLE_SET.ownBase).toBe('Sockel');
+    expect(figureSetById('fabel')).toBe(FABLE_SET);
+    expect(figureSetById('gibt-es-nicht')).toBe(MONSTER_SET);
+    expect(Object.keys(FIGURE_SETS)).toEqual(['monster', 'fabel']);
+  });
+});

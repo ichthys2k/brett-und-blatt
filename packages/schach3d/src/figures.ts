@@ -93,3 +93,33 @@ export const MONSTER_SET: FigureSet = {
   tintMaterial: 'Atlas',
   hats: false,
 };
+
+const fabel = (name: string) => new URL(`./modelle/fabel-${name}.glb`, import.meta.url).href;
+
+/**
+ * Fabeltiere in Gewändern (#1425), lokal erzeugt (Vorlage FLUX.2 klein 4B, Bild zu 3D TRELLIS.2, starre Teile
+ * und Bewegungen in Blender): König Löwe, Dame Schwan, Turm Bär mit Turmschild, Läufer Fuchs als Herold,
+ * Springer Pferd als Ritter, Bauer Igel als Knappe. Jede Figur steht auf ihrem eigenen gemalten Sockel, der
+ * fest bleibt; eingefärbt werden nur Gewand und Sockel, Fell, Gesicht und Gold behalten ihre Farben.
+ */
+export const FABLE_SET: FigureSet = {
+  id: 'fabel',
+  name: 'Fabeltiere',
+  model: { k: fabel('loewe'), q: fabel('schwan'), r: monster('yeti') /* Platzhalter, bis fabel-baer.glb da ist */, b: fabel('fuchs'), n: fabel('pferd'), p: fabel('igel') },
+  clips: { idle: 'Idle', walk: 'Walk', jump: 'Jump', attack: 'Punch', hit: 'HitReact', death: 'Death', cheer: 'Yes', sad: 'No' },
+  // Der König schwingt das Zepter, der Bär den Schild, der Fuchs seinen Stab.
+  attackFor: { k: 'Weapon', r: 'Weapon', b: 'Weapon' },
+  height: { p: 0.86, n: 1.12, b: 1.16, r: 1.2, q: 1.24, k: 1.32 },
+  tint: { white: '#f3ead6', black: '#3a3a48' },
+  baseColor: { white: '#efe6cf', black: '#2e2e3a' },
+  tintMaterial: ['Gewand'],
+  baseMaterial: 'Sockel',
+  ownBase: 'Sockel',
+  hats: false,
+};
+
+/** Alle Figurensätze des 3D-Schachs nach Kennung; die Wahl speichert die Oberfläche je Gerät. */
+export const FIGURE_SETS: Record<string, FigureSet> = { [MONSTER_SET.id]: MONSTER_SET, [FABLE_SET.id]: FABLE_SET };
+
+/** Figurensatz zu einer Kennung; Unbekanntes ergibt die Monster. */
+export const figureSetById = (id: string | null | undefined): FigureSet => (id && FIGURE_SETS[id]) || MONSTER_SET;

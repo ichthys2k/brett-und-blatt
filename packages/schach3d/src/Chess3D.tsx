@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { moveSteps, parsePlacement, pendingMoves, squareName, stepCursor, type PieceType, type PlayedMove } from './choreo';
-import { MONSTER_SET, baseOffset, sideColor, sideKey, tintMaterials, type FigureSet } from './figures';
+import { baseOffset, figureSetById, sideColor, sideKey, tintMaterials, type FigureSet } from './figures';
 import './schach3d.css';
 
 /**
@@ -43,6 +43,8 @@ export interface Chess3DProps {
   /** 3D geht auf diesem Gerät nicht (kein WebGL o. Ä.). */
   onUnavailable?: () => void;
   figureSet?: FigureSet;
+  /** Kennung eines Figurensatzes aus `FIGURE_SETS` (z. B. `fabel`), wenn `figureSet` fehlt. */
+  figureSetId?: string;
 }
 
 const LIGHT = '#ead6ad';
@@ -223,7 +225,7 @@ function squarePos(index: number): THREE.Vector3 {
 const homeAngle = (white: boolean) => (white ? Math.PI : 0);
 
 function Scene(props: SceneProps) {
-  const set = props.figureSet ?? MONSTER_SET;
+  const set = props.figureSet ?? figureSetById(props.figureSetId);
   const urls = PIECE_TYPES.map((type) => (typeof set.model === 'string' ? set.model : set.model[type]));
   const loaded = useLoader(GLTFLoader, urls) as GLTF[];
   const root = useRef<THREE.Group>(null);
