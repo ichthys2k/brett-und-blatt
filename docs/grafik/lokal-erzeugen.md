@@ -138,3 +138,19 @@ node scripts/grafik/schleife.mjs --quelle /tmp/bewegt/fuchs --ziel /tmp/bewegt/o
 - Kodieren für den Tisch (Porträt höchstens 160 px breit): `schleife.mjs --modus pendel --groesse 288 --hoehe 384 --crf 48 --crf-h264 32 --fps-aus 15`, je Clip 26–78 KB. Die gemalten Szenen mit Kerzenlicht sind bei 384 × 512 und 24 Bildern/s drei- bis fünfmal so groß.
 - Clip-Satz je Figur (11): `ruhe`, `sprechen1` (erzählen), `sprechen2` (flüstern), `sprechen3` (aufgeregt), `freude`, `aerger`, `staunen`, `traurig`, `nachdenken`, `stark` und `schwach` (Marotten aus `tells.ts`). Dateien `packages/ui/src/stammtisch/bewegt/mst-<figur>-<bewegung>.webm|mp4`.
 - Je Bewegung zwei bis drei Zufallszahlen; „stays seated in the middle of the picture“ hält wilde Bewegungen (Wut, Hüpfen) im Bild. Für Staunen half „eyes pop open very wide … mouth falls wide open in a big round O“.
+
+## Bilder per Anweisung abwandeln (Qwen-Image-Edit 2511, #1422)
+
+Seit 6.12.2026 (Refs #1422) wandelt ComfyUI am Desktop vorhandene Bilder per Textanweisung deckungsgleich ab (Tag → Nacht, Jahreszeiten, andere Pose derselben Figur, Schrift im Bild ändern) – mit **Qwen-Image-Edit 2511** und dem 4-Schritte-Lightning-LoRA.
+
+| Was | Wo |
+| --- | --- |
+| Bildmodell (FP8 mixed, 20,5 GB, `Comfy-Org/Qwen-Image-Edit`) | `~/code/comfyui/models/diffusion_models/qwen_image_edit_2511_fp8mixed.safetensors` |
+| Text-Encoder (Qwen 2.5 VL 7B FP8, 9,4 GB, `Comfy-Org/Qwen-Image_ComfyUI`) | `~/code/comfyui/models/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors` |
+| VAE (254 MB, `Comfy-Org/Qwen-Image_ComfyUI`) | `~/code/comfyui/models/vae/qwen_image_vae.safetensors` |
+| Lightning-LoRA (4 Schritte, 850 MB, `lightx2v/Qwen-Image-Edit-2511-Lightning`) | `~/code/comfyui/models/loras/Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors` |
+| Workflow (API-Format, native ComfyUI-Knoten) | [`docs/grafik/comfyui-qwen-image-edit-2511.json`](comfyui-qwen-image-edit-2511.json) |
+
+- **Lizenzen (geprüft am 6.12.2026 über HuggingFace-API):** `Qwen/Qwen-Image-Edit-2511`, `Comfy-Org/Qwen-Image-Edit`, `Comfy-Org/Qwen-Image_ComfyUI` und `lightx2v/Qwen-Image-Edit-2511-Lightning` stehen alle unter **Apache-2.0** (`gated: false`).
+- **Leistung (RTX 5070 12 GB, 78 GB RAM, 4 Schritte, CFG 1,0, `ModelSamplingAuraFlow` shift 3,1 + `CFGNorm` 1,0):** Erstes Bild inkl. Laden ~32 s; danach **~17 s je Bild** (1024 × 1024 bis 1344 × 768) bei ~11,5 GiB VRAM (automatisches RAM-Offloading durch ComfyUI).
+- **Bewährte Anweisungen:** Explizit benennen, was gleich bleiben soll (*„keep all buildings, composition and painterly storybook oil style identical“* bzw. *„Keep the exact same fox character, face, fur markings…“*) und die gewünschte Änderung klar positiv beschreiben. Textänderungen in Anführungszeichen angeben (*`from "TAVERNE" to "BREZELBACH"`*).
