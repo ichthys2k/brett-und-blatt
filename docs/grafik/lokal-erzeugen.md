@@ -138,3 +138,21 @@ node scripts/grafik/schleife.mjs --quelle /tmp/bewegt/fuchs --ziel /tmp/bewegt/o
 - Kodieren für den Tisch (Porträt höchstens 160 px breit): `schleife.mjs --modus pendel --groesse 288 --hoehe 384 --crf 48 --crf-h264 32 --fps-aus 15`, je Clip 26–78 KB. Die gemalten Szenen mit Kerzenlicht sind bei 384 × 512 und 24 Bildern/s drei- bis fünfmal so groß.
 - Clip-Satz je Figur (11): `ruhe`, `sprechen1` (erzählen), `sprechen2` (flüstern), `sprechen3` (aufgeregt), `freude`, `aerger`, `staunen`, `traurig`, `nachdenken`, `stark` und `schwach` (Marotten aus `tells.ts`). Dateien `packages/ui/src/stammtisch/bewegt/mst-<figur>-<bewegung>.webm|mp4`.
 - Je Bewegung zwei bis drei Zufallszahlen; „stays seated in the middle of the picture“ hält wilde Bewegungen (Wut, Hüpfen) im Bild. Für Staunen half „eyes pop open very wide … mouth falls wide open in a big round O“.
+
+### Lippensynchrones Sprechen (InfiniteTalk / Wan 2.1 14B, #1423)
+
+Seit 6.12.2026 (Refs #1423) erzeugt ComfyUI am Desktop über den nativen Knoten `WanInfiniteTalkToVideo` lippensynchrone Sprech-Clips aus einem Porträt und einer Sprachaufnahme (`../brett-und-blatt-klaenge/stammtisch/`).
+
+| Was | Wo |
+| --- | --- |
+| Videomodell (Wan 2.1 I2V 480p 14B FP8, 15,6 GB, Apache-2.0) | `~/code/comfyui/models/diffusion_models/wan2.1_i2v_480p_14B_fp8_e4m3fn.safetensors` |
+| InfiniteTalk-Patch (Single Speaker, 4,9 GB, Apache-2.0) | `~/code/comfyui/models/model_patches/wan2.1_infiniteTalk_single_fp16.safetensors` |
+| CLIP Vision (1,2 GB, Apache-2.0) | `~/code/comfyui/models/clip_vision/clip_vision_h.safetensors` |
+| Audio-Encoder (wav2vec2-chinese-base FP16, 190 MB, MIT) | `~/code/comfyui/models/audio_encoders/wav2vec2-chinese-base_fp16.safetensors` |
+| VAE (Wan 2.1, 242 MB, Apache-2.0) | `~/code/comfyui/models/vae/wan_2.1_vae.safetensors` |
+| 4-Schritte-LoRA (`lightx2v`, 738 MB, Apache-2.0) | `~/code/comfyui/models/loras/lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors` |
+| Workflow (API-Format, native ComfyUI-Knoten) | [`docs/grafik/comfyui-wan21-infinitetalk.json`](comfyui-wan21-infinitetalk.json) |
+
+- **Lizenzen (geprüft am 6.12.2026 über HuggingFace-API):** `MeiGen-AI/InfiniteTalk`, `Wan-AI/Wan2.1-I2V-14B-480P` und `Comfy-Org/Wan_2.1_ComfyUI_repackaged` stehen unter **Apache-2.0** (`gated: false`), `TencentGameMate/chinese-wav2vec2-base` unter **MIT**.
+- **Probe (RTX 5070 12 GB, 78 GB RAM, 4 Schritte, CFG 1,0):** Till Eulenspiegel (`480 × 640`) + 2,80-s-Satz (`73 Frames` bei 25 fps) in **97,5 s** (inkl. Modell-Laden). In Tischgröße (`288 × 384`, 15 fps, stumm) **50 KB MP4** / 126 KB WebM (Vergleich Wan 2.2: 41 KB MP4 / 27 KB WebM).
+- **Ablage:** Originale nur im privaten Grafik-Repo, Sprachaufnahmen nur im privaten Klang-Repo. Einbindung (on-demand je Satz vs. ausgewählte Kern-Sätze) nach Entscheidung von Cornelius.
