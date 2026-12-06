@@ -138,3 +138,14 @@ node scripts/grafik/schleife.mjs --quelle /tmp/bewegt/fuchs --ziel /tmp/bewegt/o
 - Kodieren für den Tisch (Porträt höchstens 160 px breit): `schleife.mjs --modus pendel --groesse 288 --hoehe 384 --crf 48 --crf-h264 32 --fps-aus 15`, je Clip 26–78 KB. Die gemalten Szenen mit Kerzenlicht sind bei 384 × 512 und 24 Bildern/s drei- bis fünfmal so groß.
 - Clip-Satz je Figur (11): `ruhe`, `sprechen1` (erzählen), `sprechen2` (flüstern), `sprechen3` (aufgeregt), `freude`, `aerger`, `staunen`, `traurig`, `nachdenken`, `stark` und `schwach` (Marotten aus `tells.ts`). Dateien `packages/ui/src/stammtisch/bewegt/mst-<figur>-<bewegung>.webm|mp4`.
 - Je Bewegung zwei bis drei Zufallszahlen; „stays seated in the middle of the picture“ hält wilde Bewegungen (Wut, Hüpfen) im Bild. Für Staunen half „eyes pop open very wide … mouth falls wide open in a big round O“.
+
+## Nahtlos kachelbare 3D/VR-Texturen (#1426)
+
+Für gemalte Oberflächen des 3D-Tischs (`packages/tisch3d`) und der VR-Taverne (`apps/xr/public/texturen/`) entstehen eigene Kacheltexturen in drei Schritten:
+
+1. **Farbkarte erzeugen:** Mit FLUX.2 [klein] 4B Base + Stil-LoRA (`bubstil`), 1024 × 1024, flache Draufsicht („flat top-down orthographic seamless repeating surface texture …, even diffuse lighting, completely flat perspective with no objects“), etwa 33 s je Fläche.
+2. **Nahtlos kacheln:** Zyklischer 50-%-Versatz mit normierter 2D-Kosinus-Fensterung (`sin²(x)·sin²(y)`) blendet die Bildränder ohne Helligkeitssprung in die Mitte ein (0 px Sprung im 2×2-Kacheltest).
+3. **Normal- und ARM-Karte ableiten:** Periodische Sobel-Gradienten (OpenGL-Konvention `+Y`) liefern eine ebenfalls nahtlose Normal-Map (`-normal.webp`, Qualität 92); aus der Luminanz entsteht die ARM-Karte (`-arm.webp`, R = Ambient Occlusion, G = materialtypische Rauheit z. B. Holz 0,58–0,86, Filz 0,86–0,98, Stein 0,70–0,95, B = 0).
+
+- **Dateigrößen (Probe 6.12.2026, 1024 × 1024 WebP):** Tischholz 29 / 237 / 5 KB, Spielfilz 176 / 485 / 2 KB, Steinboden 61 / 433 / 10 KB – deutlich unter dem Limit von 1 MB/Datei und 10 MB gesamt (`tests/xr-modelle.test.ts`).
+- **Übernahme in `apps/xr`:** Erst nach Cornelius' Entscheidung zur Regel für eigene Texturen (`eigen:<Pfad>`, `CC BY-SA 4.0` / `CC0-1.0` analog zu `apps/xr/modelle.json`) über `scripts/xr/textur-uebernehmen.mjs`, danach `node scripts/xr/licht-backen.mjs` und `apps/xr/test/leistung.mjs`.
