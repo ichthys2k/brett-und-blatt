@@ -15,6 +15,7 @@ import { navigate, paths } from '../lib/router';
 import { storage } from '../lib/storage';
 import { ConsoleFrame } from './ConsoleFrame';
 import { GameTile, useTileScene } from './GameTile';
+import { HeraldCard } from './HeraldCard';
 import { MyRoomsShelf, OpenRoomsShelf } from './OpenRoomsShelf';
 import { ConsoleStartNotices } from './pass/PassAccount';
 import { recentGameIds } from './recentGames';
@@ -91,6 +92,7 @@ export function ConsoleHome() {
       <div ref={ref}>
         {snapshot && resumeInfo && <ResumePanel snapshot={snapshot} info={resumeInfo} onDiscard={discard} />}
         <ConsoleStartNotices />
+        <HeraldCard />
         {recent.length > 0 && <KnsShelf title={t('console.shelf.recent')}>{recent.map((info) => tile('recent', info))}</KnsShelf>}
         <MyRoomsShelf />
         <OpenRoomsShelf />

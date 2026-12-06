@@ -87,7 +87,7 @@ Brezelbach ist schon die Welt von Marktplatz und Narrenhof ([`marktplatz.md`](ma
 
 So bleiben auch die Minigames des Originals verbunden: Tic-Tac-Toe (Strategie & Brett), Emoji-Sortierer → Narrenhof, Drachenspiel, Bibel-Quiz, Emojifarm → Rübenacker und Grafschaft (Familie & Gesellschaft), Math with Lava → Rechenmauer, Zielzahl, Teiler-Duell, Schätzmeister.
 
-**Der Ausrufer** verkündet jeden Tag eine Hofnachricht als Tagesauftrag (Phase 3), z. B. „Hört, hört! Heute ist Würfeltag – Würfelspiele bringen das Doppelte!“ oder „Die Gänse feiern Hochzeit: Wer heute drei verschiedene Spiele spielt, bekommt eine Festbrezel.“ Wer nicht kommt, verpasst nichts Bleibendes.
+**Der Ausrufer** verkündet jeden Tag eine Hofnachricht als Tagesauftrag (Phase 3), z. B. „Hört, hört! Heute ist Würfeltag – Würfelspiele bringen das Doppelte!“ oder „Die Gänse feiern Hochzeit: Wer heute drei verschiedene Spiele spielt, bekommt eine Festbrezel.“ Wer nicht kommt, verpasst nichts Bleibendes. Seit #1430 steht der Auftrag auch als Karte auf dem Startbildschirm, beim ersten Start des Tages einmal als Fenster.
 
 **Bewohner ziehen ein** (Phase 2): Mit dem Wachsen des Dorfs ziehen die Familien Dachs, Fuchs, Igel, Gans, Biber und Eule, die Wirtin, der Abt (Esel) und weitere Tiere ein – jedes mit Porträt als Platz im Sammelalbum.
 
