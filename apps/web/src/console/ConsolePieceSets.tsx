@@ -1,4 +1,4 @@
-import { BOARD_3D_GAMES, CardInspectProvider, KnsSection, KnsToggleRow, setBoard3D, useBoard3D, PIECE_SET_IDS, PIECE_SET_LABELS, setPieceSet, useInspect, usePieceSet, type PieceSetId } from '@brett-und-blatt/ui';
+import { BOARD_3D_FIGURES, BOARD_3D_GAMES, CardInspectProvider, KnsChoiceRow, KnsSection, KnsToggleRow, setBoard3D, setBoard3DFigures, useBoard3D, useBoard3DFigures, PIECE_SET_IDS, PIECE_SET_LABELS, setPieceSet, useInspect, usePieceSet, type PieceSetId } from '@brett-und-blatt/ui';
 import { PIECE_GAMES, type PieceGame } from '../lib/pieceGames';
 import { t } from '../i18n';
 
@@ -59,5 +59,18 @@ export function PieceSetChoice({ game }: { game: PieceGame }) {
 /** Schalter für das 3D-Brett mit animierten Figuren (#710) – auf Handy, Tablet und Desktop. */
 function Board3DRow({ gameId, name }: { gameId: string; name: string }) {
   const on = useBoard3D(gameId);
-  return <KnsToggleRow label={t('pieces.board3d', { game: name })} hint={t('pieces.board3dHint')} checked={on} onChange={(value) => setBoard3D(gameId, value)} />;
+  const figures = useBoard3DFigures(gameId);
+  return (
+    <>
+      <KnsToggleRow label={t('pieces.board3d', { game: name })} hint={t('pieces.board3dHint')} checked={on} onChange={(value) => setBoard3D(gameId, value)} />
+      {on && (
+        <KnsChoiceRow
+          label={t('pieces.board3dFigures', { game: name })}
+          value={figures}
+          choices={BOARD_3D_FIGURES.map((id) => ({ value: id, label: t(`pieces.board3dFigures.${id}` as Parameters<typeof t>[0]) }))}
+          onChange={(value) => setBoard3DFigures(gameId, value)}
+        />
+      )}
+    </>
+  );
 }

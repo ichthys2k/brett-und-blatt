@@ -1,4 +1,4 @@
-import { setBoard3D, useBoard3D, useInputIntent } from '@brett-und-blatt/ui';
+import { setBoard3D, useBoard3D, useBoard3DFigures, useInputIntent } from '@brett-und-blatt/ui';
 import { lazy, Suspense, useRef, useState } from 'react';
 import type { Chess3DProps } from '@brett-und-blatt/schach3d';
 import { stepCursor } from '@brett-und-blatt/schach3d/choreo';
@@ -30,6 +30,7 @@ export function Board3D(props: Chess3DProps) {
   const [cursor, setCursor] = useState<number | null>(null);
   const busy = useRef(false);
   const skip = useRef<() => void>(() => {});
+  const figures = useBoard3DFigures('chess');
   useInputIntent((intent) => {
     const active = typeof document !== 'undefined' ? document.activeElement : null;
     if (!root.current || !active || !root.current.contains(active)) return false;
@@ -47,7 +48,7 @@ export function Board3D(props: Chess3DProps) {
   return (
     <div className="ch-3d-board" ref={root} onBlur={() => setCursor(null)}>
       <Suspense fallback={<p className="ch-3d-loading">3D-Brett wird geladen …</p>}>
-        <Chess3D {...props} cursor={cursor} skipRef={skip} onBusyChange={(b) => (busy.current = b)} />
+        <Chess3D figureSetId={figures} {...props} cursor={cursor} skipRef={skip} onBusyChange={(b) => (busy.current = b)} />
       </Suspense>
     </div>
   );
