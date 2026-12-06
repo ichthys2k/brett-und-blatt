@@ -277,7 +277,7 @@ async function einBildComfyui(motiv, nr) {
 }
 
 const motive = manifest.motive.filter((m) => !nur || nur.has(m.id));
-console.log(`${manifest.name}: ${motive.length} Motive × ${varianten} Varianten, Modell ${modell}${cloudflare ? ' (Cloudflare)' : comfyui ? ` (ComfyUI ${COMFYUI})` : ''}`);
+console.log(`${manifest.name}: ${motive.length} Motive × ${varianten} ${varianten === 1 ? 'Variante' : 'Varianten'}, Modell ${modell}${cloudflare ? ' (Cloudflare)' : comfyui ? ` (ComfyUI ${COMFYUI})` : ''}`);
 if (comfyui) {
   await comfyuiPruefen();
   if (motive.some((m) => m.ohne ?? manifest.ohne)) {

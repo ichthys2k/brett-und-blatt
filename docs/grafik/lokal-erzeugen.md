@@ -2,7 +2,7 @@
 
 Seit 5.12.2026 (Refs #786) gibt es auf dem Desktop `cornelius-desktop` eine **kostenlose, lokale Bilderzeugung** als Alternative zu Gemini und Canva. Sie läuft vollständig auf der eigenen Grafikkarte; es fallen keine API-Kosten an und keine Prompts verlassen den Rechner.
 
-> **Stand:** Eingerichtet und mit einem Testbild geprüft. In `scripts/grafik/erzeugen.mjs` ist ComfyUI **noch nicht** eingebunden; die Angaben unten (Port, Workflow-Datei, Aufruf) sind die Grundlage dafür.
+> **Stand (6.12.2026, #1418):** `scripts/grafik/erzeugen.mjs --anbieter=comfyui` erzeugt ganze Manifeste über dieses ComfyUI (Abschnitt „Mit erzeugen.mjs“). Die Angaben zur API weiter unten braucht man nur noch für eigene Aufrufe.
 
 ## Was wo liegt
 
@@ -37,6 +37,20 @@ ComfyUI lauscht dann **nur auf `127.0.0.1:8188`** (nicht im Netz erreichbar). Di
 
 Hardware (Desktop): RTX 5070 mit 12 GB VRAM, 78 GB RAM. Bild- und Textmodell passen nicht gleichzeitig in den Grafikspeicher; ComfyUI lagert den Text-Encoder nach dem Kodieren selbst in den Arbeitsspeicher aus. Ein Bild 1024 × 1024 dauert nach dem ersten Laden etwa **3 Sekunden**; das erste Bild nach dem Start etwa 30 Sekunden, weil die 16 GB Modelle von der Platte geladen werden (gemessen 5.12.2026, ComfyUI 0.47.0, PyTorch 2.14.1+cu130).
 
+## Mit erzeugen.mjs (Manifeste)
+
+```bash
+node scripts/grafik/erzeugen.mjs scripts/grafik/manifeste/<name>.json --anbieter=comfyui [--varianten=3] [--nur=a,b]
+node scripts/grafik/kontaktbogen.mjs scripts/grafik/manifeste/<name>.json --anbieter=comfyui
+```
+
+- Ablage wie bei Gemini: `grafik-roh/<manifest>/<motiv>/v<n>.png`, daneben `v<n>.json` mit Zufallszahl, Größe, Prompt und Rechenzeit (zum Nachstellen; der Kontaktbogen beschriftet die Bilder damit als „ComfyUI“). Vorhandene Varianten werden übersprungen, ein Abbruch setzt also beim nächsten Aufruf fort.
+- **Größe** aus `format` des Motivs bzw. Manifests: etwa 1 Megapixel, Breite und Höhe auf Vielfache von 16 gerundet (4:5 → 912 × 1152, 1:1 → 1024 × 1024, 16:9 → 1360 × 768). `--megapixel=2` für größere Bilder (dauert länger).
+- **Zufallszahl** je Variante neu; `--seed=<n>` gibt v1 die Zahl n, v2 n + 1 usw.
+- **Prompt** = `stil` + `prompt`. Der „Avoid“-Teil (`ohne`) bleibt weg (siehe unten), die Ausgabe weist darauf hin. Referenzbilder aus `referenzen` gehen nicht mit; den Stil trägt allein der Prompt.
+- **Adresse** aus `COMFYUI_URL` (Standard `http://127.0.0.1:8188`). Läuft ComfyUI nicht oder fehlt das Modell, bricht das Skript vor dem ersten Bild mit einer klaren Meldung ab.
+- **Gemeinsame Warteschlange:** Andere Sitzungen (z. B. Videos mit `bewegen.mjs`) reihen sich in dieselbe Warteschlange ein; das Skript meldet wartende Aufträge und wartet bis zu 30 Minuten je Bild. Große Manifeste in Chargen (`--nur`) erzeugen, damit andere dazwischen drankommen.
+
 ## Über die API erzeugen
 
 Die Workflow-Datei ist im **API-Format** (Knoten-ID → `class_type` + `inputs`). Für ein Bild:
@@ -62,7 +76,7 @@ Das destillierte Modell malt **alles, was im Prompt steht** – auch Verneinunge
 - „on a plain flat pure green background (#00B140)“ allein lieferte ein gedämpftes Grün (etwa `#68B24C`). Gut funktioniert: **„Isolated on a completely flat, uniform, saturated chroma-key green background (#00B140), like a green screen.“** Das Grün liegt dann bei etwa `#0BDC0B`; `uebernehmen.mjs` stellt es mit dem Standard `--fuzz=22` sauber frei (geprüft).
 - Bewährter Testprompt (goldener Burgturm, 3 von 3 Zufallszahlen sauber):
   > Painterly storybook oil illustration of a single game piece: a golden octagonal castle tower with battlements and small arched windows, polished warm gold metal with soft highlights, simple bold silhouette that stays readable at very small size, centred and floating fully inside the image with wide margin around it. Isolated on a completely flat, uniform, saturated chroma-key green background (#00B140), like a green screen.
-- Den „Avoid: …“-Teil der Manifeste (`ohne`) beim lokalen Erzeugen **weglassen** und stattdessen bei der Selbstprüfung (Schritt 4 in `grafik-erzeugen.md`) genau hinsehen. Eine Einbindung in `erzeugen.mjs` sollte das berücksichtigen.
+- Den „Avoid: …“-Teil der Manifeste (`ohne`) beim lokalen Erzeugen **weglassen** und stattdessen bei der Selbstprüfung (Schritt 4 in `grafik-erzeugen.md`) genau hinsehen. `erzeugen.mjs --anbieter=comfyui` tut das von selbst.
 
 ### Erfahrungen aus den Emoji-Ersatzbildern (5.12.2026, #306)
 
