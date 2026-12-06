@@ -20,7 +20,7 @@ Stil, Verbote, Kartenregeln und Referenzbilder: [`docs/grafik/STILBIBEL.md`](../
 
 | Skript | Zweck |
 |---|---|
-| `erzeugen.mjs <Manifest>` | Varianten über die Gemini-API erzeugen (braucht `GEMINI_API_KEY`) |
+| `erzeugen.mjs <Manifest>` | Varianten über die Gemini-API erzeugen (braucht `GEMINI_API_KEY_GRATIS`/`_BEZAHLT`); `--anbieter=cloudflare` über Cloudflare Workers AI; `--anbieter=comfyui` lokal und kostenlos über ComfyUI mit FLUX.2 [klein] 4B auf dem Desktop (`COMFYUI_URL`, Standard `http://127.0.0.1:8188`; lässt `ohne` weg, keine Referenzbilder; Anleitung `docs/grafik/lokal-erzeugen.md`) |
 | `kontaktbogen.mjs <Manifest>` | Auswahlseite `grafik-roh/<name>/kontaktbogen.html` bauen |
 | `uebernehmen.mjs <Manifest> <id>=<v> …` | WebP schreiben, bei `"freistellen": true` grünen Grund entfernen (`--fuzz=<Prozent>`, Standard 22), Original ins private Repo; ImageMagick 6 (`convert`) oder 7 (`magick`) |
 | `gross-erzeugen.mjs <Manifest> [motiv-id …] [--neu]` | Großfassungen (#419) aus den archivierten Originalen bauen: `<ziel>/gross/<name>.webp` in der Größe der Manifest-Option `gross`; nie vergrößert (kleineres Original → Originalgröße, Warnung), fehlende Originale werden übersprungen und am Ende aufgelistet, vorhandene Dateien nur mit `--neu` überschrieben; Warnung über 200 KB |
