@@ -2,19 +2,19 @@
 
 Ziel: ein eigenes Stil-LoRA auf **FLUX.2 [klein] 4B Base** (Apache-2.0), damit lokal erzeugte Bilder ohne lange Stil-Köpfe im Tavernenstil der [Stilbibel](STILBIBEL.md) gelingen. Ablauf und Hardware wie in [`lokal-erzeugen.md`](lokal-erzeugen.md) (Desktop `cornelius-desktop`, RTX 5070 12 GB).
 
-## Stand (6.12.2026, Übergabe an Antigravity)
+## Stand (6.12.2026, Training und Vergleich abgeschlossen)
 
 | Schritt | Stand |
 | --- | --- |
-| Trainingsbilder ausgewählt (45) | ✅ Liste mit Bildunterschriften: [`stil-lora-bildunterschriften.tsv`](stil-lora-bildunterschriften.tsv); Kontaktbogen lag Cornelius im Projekt-Thread vor, noch ohne ausdrückliches OK |
+| Trainingsbilder ausgewählt (45) | ✅ Liste mit Bildunterschriften: [`stil-lora-bildunterschriften.tsv`](stil-lora-bildunterschriften.tsv) |
 | AI-Toolkit am Desktop eingerichtet | ✅ |
 | Modell geladen und geprüft | ✅ |
 | Datensatz am Desktop gebaut | ✅ 45 PNG + 45 TXT |
-| Konfiguration | ✅ vorbereitet, **nicht gestartet** |
-| Training | ❌ offen – GPU war belegt (#1420 Gefühls-Clips, #1432 Vorleser) |
-| Kontaktbogen mit/ohne LoRA | ❌ offen |
-| ComfyUI-Workflow mit LoRA | ✅ Entwurf [`comfyui-flux2-klein-4b-stil-lora.json`](comfyui-flux2-klein-4b-stil-lora.json), ungetestet |
-| Anleitung in `lokal-erzeugen.md` | ❌ offen (nach dem Vergleich) |
+| Training (2000 Schritte, Rang 16) | ✅ 1 h 10 min Training + Probebilder = **1 h 46 min** gesamt; Spitzen-VRAM **8,4 GiB** |
+| Vergleich mit/ohne LoRA (7 Motive) | ✅ Kontaktbogen erstellt (Seed 101, 4 Varianten); Entscheidung von Cornelius über Standard offen |
+| ComfyUI-Workflows mit LoRA | ✅ [`comfyui-flux2-klein-base-4b-stil-lora.json`](comfyui-flux2-klein-base-4b-stil-lora.json) (empfohlen, Base) und [`comfyui-flux2-klein-4b-stil-lora.json`](comfyui-flux2-klein-4b-stil-lora.json) (destilliert), beide in ComfyUI getestet |
+| Anleitung in `lokal-erzeugen.md` | ✅ ergänzt |
+| LoRA archiviert | ✅ `~/code/comfyui/models/loras/bub-stil.safetensors` und `../brett-und-blatt-grafik/loras/bub-stil.safetensors` (45 MB, **nicht** im öffentlichen Repo) |
 
 ## Auswahl der Trainingsbilder
 
@@ -47,27 +47,38 @@ AI-Toolkit kennt klein als `arch: flux2_klein_4b` (`extensions_built_in/diffusio
 
 - LoRA Rang 16, alpha 16, ohne conv; adamw8bit, lr 1e-4, weight_decay 1e-4, 2000 Schritte, Batch 1, bf16
 - Auflösungen 512/768/1024, Latents auf Platte zwischengespeichert, Text-Embeddings zwischengespeichert (dann wirken `trigger_word` und `caption_dropout` nicht – deshalb steht `bubstil` direkt in jeder Unterschrift)
-- 12-GB-Schalter: `quantize`/`quantize_te` mit `qfloat8`, `low_vram: true`, `gradient_checkpointing: true`
+- 12-GB-Schalter: `quantize`/`quantize_te` mit `float8`, `low_vram: true`, `layer_offloading: true` (`layer_offloading_text_encoder_percent: 1.0`, `layer_offloading_transformer_percent: 1.0`), `gradient_checkpointing: true`
 - flowmatch, `timestep_type: weighted`, `content_or_style: balanced`
 - Speichern und Proben alle 250 Schritte (4 Probe-Prompts: Igel-Bäcker, Burghof, Eule auf Ast, Schatztruhe auf Grün; guidance 4, 30 Schritte, seed 42)
 
-Ob das in 12 GB passt, zeigt erst der echte Lauf; sonst `layer_offloading` einschalten oder Auflösung 1024 weglassen.
+### Trainingslauf (6.12.2026, RTX 5070 12 GB)
 
-## Nächste Schritte
+- **VRAM-Stolperstein beim Caching:** Standardmäßig kodiert AI-Toolkit 16 Prompts gleichzeitig (`TEXT_EMBED_CACHE_BATCH = 16` in `toolkit/dataloader_mixins.py`), was Qwen3-4B neben dem Desktop-VRAM (~4,1 GiB) ins OOM trieb. Lösung ohne Änderung am AI-Toolkit-Klon:
+  ```bash
+  cd ~/code/ai-toolkit && PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+    .venv/bin/python -c "import sys; sys.argv=['run.py', 'config/bub-stil.yaml']; import toolkit.dataloader_mixins as m; m.TEXT_EMBED_CACHE_BATCH = 1; import run; run.main()"
+  ```
+- **Dauer & Werte:** 2000 Schritte in **1 h 09 min 55 s** (~2,1 s/Schritt im Mittel über 512/768/1024 px), plus 9 × ~4 min für Probebilder = **1 h 46 min** gesamt; Spitzen-VRAM **8,4 GiB / 12 GiB** (100 % GPU-Last, ~79 °C).
+- **Zwischenstände (0–2000):** Ab Schritt 750 greift der warme Ölmalerei-Stil klar; bei Schritt 500 tauchte noch vereinzelt „BUBSTIL“ als Text auf. Bis **Schritt 2000** (`bub-stil.safetensors`, 45 MB) keine Überanpassung, sauberster Gesamteindruck über alle vier Proben (insbesondere Kulisse und freigestellte Schatztruhe).
+- **ComfyUI-Kompatibilität:** Das diffusers-LoRA aus AI-Toolkit lädt in ComfyUI 0.47.0 direkt über `LoraLoaderModelOnly` mit allen 80 Modulen (`80 patches attached`), ohne Warnungen und ohne Umwandlung.
 
-1. **GPU frei?** `nvidia-smi` – ComfyUI und andere Läufe müssen beendet sein (der Lauf belegt die Karte 1,5–3 h; vorher mit Cornelius bzw. den anderen Aufgaben abstimmen).
-2. Training starten:
-   ```bash
-   cd ~/code/ai-toolkit && .venv/bin/python run.py config/bub-stil.yaml
-   ```
-   Dauer, Spitzen-VRAM und gewählte Einstellungen notieren. Probebilder je 250 Schritte ansehen; bei Überanpassung (Motive der Trainingsbilder tauchen auf, Gesichter gleich) einen früheren Stand nehmen.
-3. Gewählten Stand nach `~/code/comfyui/models/loras/bub-stil.safetensors` kopieren (AI-Toolkit speichert im diffusers-Format; prüfen, ob ComfyUI ihn ohne Warnung „lora key not loaded“ lädt, sonst umwandeln).
-4. **Vergleich:** 6–8 Motive aus bestehenden Manifesten (`scripts/grafik/manifeste/`, z. B. je ein Porträt, Avatar, Kulisse, Kartenbild, Wappen, Gegenstand auf Grün), je gleiche Zufallszahl
-   - ohne LoRA: destilliert, voller Stil-Kopf ([`comfyui-flux2-klein-4b.json`](comfyui-flux2-klein-4b.json))
-   - mit LoRA am destillierten Modell: `bubstil, ` + Motiv ohne Stil-Kopf ([`comfyui-flux2-klein-4b-stil-lora.json`](comfyui-flux2-klein-4b-stil-lora.json), Knoten `14` = LoRA, Stärke 0,8–1,0 probieren)
-   - mit LoRA am Base-Modell (≈20 Schritte, CFG 5; dafür `flux-2-klein-base-4b.safetensors` nach `~/code/comfyui/models/diffusion_models/` verlinken und im Workflow Knoten `1`, `7`, `10` anpassen)
-   Als Kontaktbogen Cornelius vorlegen; er entscheidet, ob es Standard wird. Zeit je Bild notieren.
-5. LoRA-Datei nur im privaten Grafik-Repo (z. B. `loras/bub-stil.safetensors`) bzw. am Desktop – **nie** ins öffentliche Repo. Anleitung in `lokal-erzeugen.md` ergänzen, `THIRD_PARTY.md` ggf. um AI-Toolkit/Base-Modell, Chronik-Eintrag, Issue #1421 auf `status: Review`.
+## Vergleich: Base vs. destilliert (7 Motive, Seed 101)
+
+Geprüft an 7 Motiven aus bestehenden Manifesten, die **nicht** im Trainingssatz waren (Bot-Porträt Otter-Admiral, Avatar Beagle, Märchenstammtisch Mephisto, Kulisse Jahrmarkt, Drachenspiel-Karte Eichelhäher, Wappen Galeone, Objekt auf Grün Kamin):
+
+| Variante | Modell & Einstellungen | Prompt | Zeit/Bild (warm) | Ergebnis |
+| --- | --- | --- | --- | --- |
+| **A – Ohne LoRA** | `flux-2-klein-4b` (destilliert), 4 Schr., CFG 1 | voller Stil-Kopf aus Manifest | **3,9 s** | Schnell, malt aber teils ungewollte weiße Kreise, Kerzen oder Zierrahmen; verfehlt bei komplexen Prompts gelegentlich das Motiv (Eichelhäher → Fuchs). |
+| **B / C – LoRA destilliert** | `flux-2-klein-4b` + `bub-stil` (0,85 / 1,0), 4 Schr., CFG 1 | `bubstil, ` + Motiv | **4,0 s** | Praktisch kein Zeitaufschlag, aber das LoRA wirkt am destillierten Modell deutlich schwächer (Porträts/Avatare bleiben eher fotorealistisch) und bei Karten-/Wappen-Prompts wird `bubstil` teils als Text ins Bild gemalt. |
+| **D – LoRA Base (empfohlen)** | `flux-2-klein-base-4b` + `bub-stil` (1,0), 25 Schr., CFG 4, **leerer `CLIPTextEncode("")`** | `bubstil, ` + Motiv | **32,9 s** | **Volle Stilwirkung:** warmer Brett-&-Blatt-Tavernenstil bei Porträts, Avataren, Stammtisch, Kulissen, Karten und Objekten auf Grün – ohne langen Stil-Kopf, ohne weiße Kreise/Kerzen, ohne `bubstil`-Text. |
+
+> **Wichtiger Hinweis zu Base + CFG > 1 in ComfyUI:** Knoten `5` (negatives Conditioning) muss ein leerer `CLIPTextEncode` (`""`) sein, **kein** `ConditioningZeroOut` – sonst übersteuern die Farben bei CFG 4–5 massiv. Im Workflow [`comfyui-flux2-klein-base-4b-stil-lora.json`](comfyui-flux2-klein-base-4b-stil-lora.json) ist das bereits richtig verdrahtet.
+
+## Ablage der LoRA-Datei (nicht im öffentlichen Repo)
+
+- Aktiv in ComfyUI am Desktop: `~/code/comfyui/models/loras/bub-stil.safetensors` (Base-Modell verlinkt unter `~/code/comfyui/models/diffusion_models/flux-2-klein-base-4b.safetensors`)
+- Archiv im privaten Grafik-Repo: `../brett-und-blatt-grafik/loras/bub-stil.safetensors`
+- Trainings-Checkpoints (250–2000) und Proben: `~/code/ai-toolkit/output/bub-stil/`
 
 ## Quellpfade der 45 Bilder (unter `originale/` im Grafik-Repo)
 
