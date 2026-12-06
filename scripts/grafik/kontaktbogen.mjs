@@ -4,7 +4,7 @@
 // Reihenfolge: zuerst alles Neue und Unentschiedene (1. neue Version, noch nichts übernommen, 2. neuere Variante seit der Übernahme,
 // 3. eine Variante, noch nichts übernommen), dann die festgelegten Motive (die übernommene Variante ist markiert), zuletzt Motive ohne Bilder.
 // Unten stehen die Zeilen für übernehmen.mjs und (für gewünschte Neuerzeugungen) erzeugen.mjs.
-//   --modell=… --schluessel=…   werden in die erzeugen.mjs-Zeile übernommen (mit --ja, die Kosten sind bekannt)
+//   --modell=… --schluessel=… --anbieter=…   werden in die erzeugen.mjs-Zeile übernommen (mit --ja, die Kosten sind bekannt)
 import { readdirSync, writeFileSync, existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { argumente, ladeManifest, ordner, WURZEL, ORIGINALE } from './gemeinsam.mjs';
@@ -13,7 +13,7 @@ import { relative } from 'node:path';
 const { positionen, optionen } = argumente(process.argv.slice(2));
 const manifest = ladeManifest(positionen[0]);
 const basis = ordner(manifest.name);
-const zusatz = [optionen.schluessel && `--schluessel=${optionen.schluessel}`, optionen.modell && `--modell=${optionen.modell}`, optionen.schluessel === 'bezahlt' && '--ja'].filter(Boolean).join(' ');
+const zusatz = [optionen.anbieter && `--anbieter=${optionen.anbieter}`, optionen.schluessel && `--schluessel=${optionen.schluessel}`, optionen.modell && `--modell=${optionen.modell}`, optionen.schluessel === 'bezahlt' && '--ja'].filter(Boolean).join(' ');
 const zielDir = manifest.ziel ? resolve(WURZEL, manifest.ziel) : null;
 const webpPfad = (id) => zielDir && resolve(zielDir, `${manifest.praefix ?? ''}${id}${manifest.suffix ?? ''}.webp`);
 // Welche Variante übernommen wurde, zeigt das Original im privaten Repo: es ist byte-gleich mit der gewählten Rohdatei.
@@ -37,9 +37,12 @@ manifest.motive.forEach((m) => {
   const bilder = dateien.map((d) => {
     const fremd = d.startsWith('cf-'); // Cloudflare-Bilder nur zum Vergleich, nicht wählbar
     const v = d.match(/v(\d+)/)[1];
+    // Herkunft: erzeugen.mjs legt bei ComfyUI v<n>.json mit Anbieter und Zufallszahl daneben (#1418), sonst Gemini.
+    const angaben = resolve(dir, d.replace(/(-ganz)?\.(png|jpg)$/, '.json'));
+    const herkunft = fremd ? 'Cloudflare' : existsSync(angaben) ? ({ comfyui: 'ComfyUI' }[JSON.parse(readFileSync(angaben, 'utf8')).anbieter] ?? 'Gemini') : 'Gemini';
     const klasse = [fremd && 'fremd', !fremd && v === gewaehlt && 'uebernommen'].filter(Boolean).join(' ');
     const neuHinweis = !fremd && ((uebernommen && neuer.includes(d)) || (!uebernommen && Number(v) > 1)) ? ' · neu' : '';
-    return `<figure${klasse ? ` class="${klasse}"` : ''}><img src="${m.id}/${d}" ${fremd ? '' : `data-id="${m.id}" data-v="${v}" `}loading="lazy"><figcaption>${fremd ? 'Cloudflare' : 'Gemini'} ${v}${!fremd && v === gewaehlt ? ' · übernommen' : ''}${neuHinweis}</figcaption></figure>`;
+    return `<figure${klasse ? ` class="${klasse}"` : ''}><img src="${m.id}/${d}" ${fremd ? '' : `data-id="${m.id}" data-v="${v}" `}loading="lazy"><figcaption>${herkunft} ${v}${!fremd && v === gewaehlt ? ' · übernommen' : ''}${neuHinweis}</figcaption></figure>`;
   }).join('');
   const gruppe = !eigene.length ? 'leer' : !uebernommen ? (eigene.length > 1 ? 'neu' : 'offen') : neuer.length ? 'nachtrag' : 'fest';
   abschnitte[gruppe].push(`<section><h2>${m.titel ?? m.id} <small>${m.id}</small> <button data-neu="${m.id}" data-n="${eigene.reduce((n, d) => Math.max(n, Number(d.match(/v(\d+)/)[1])), 0)}">↻ Neue Version</button></h2>${m.beschreibung ? `<p class="funktion">${m.beschreibung}</p>` : ''}<div>${bilder || '<em>noch keine Bilder</em>'}</div></section>`);
