@@ -138,3 +138,19 @@ node scripts/grafik/schleife.mjs --quelle /tmp/bewegt/fuchs --ziel /tmp/bewegt/o
 - Kodieren für den Tisch (Porträt höchstens 160 px breit): `schleife.mjs --modus pendel --groesse 288 --hoehe 384 --crf 48 --crf-h264 32 --fps-aus 15`, je Clip 26–78 KB. Die gemalten Szenen mit Kerzenlicht sind bei 384 × 512 und 24 Bildern/s drei- bis fünfmal so groß.
 - Clip-Satz je Figur (11): `ruhe`, `sprechen1` (erzählen), `sprechen2` (flüstern), `sprechen3` (aufgeregt), `freude`, `aerger`, `staunen`, `traurig`, `nachdenken`, `stark` und `schwach` (Marotten aus `tells.ts`). Dateien `packages/ui/src/stammtisch/bewegt/mst-<figur>-<bewegung>.webm|mp4`.
 - Je Bewegung zwei bis drei Zufallszahlen; „stays seated in the middle of the picture“ hält wilde Bewegungen (Wut, Hüpfen) im Bild. Für Staunen half „eyes pop open very wide … mouth falls wide open in a big round O“.
+
+## Bilder hochrechnen (SeedVR2 3B FP8, #1424)
+
+Seit 6.12.2026 (Refs #1424) rechnet ComfyUI am Desktop Bilder lokal mit **SeedVR2 3B** (inkl. Alpha-Kanal für freigestellte Symbole) scharf hoch – z. B. für Fernseher (1080p/4K) und die Großansicht (`CardInspect`), wenn kein ausreichend großes Original im privaten Grafik-Repo vorliegt.
+
+| Was | Wo |
+| --- | --- |
+| Custom Node (`numz/ComfyUI-SeedVR2_VideoUpscaler`, Apache-2.0) | `~/code/comfyui/custom_nodes/seedvr2_videoupscaler` |
+| DiT-Modell (3B FP8, 3,2 GB) | `~/code/comfyui/models/SEEDVR2/seedvr2_ema_3b_fp8_e4m3fn.safetensors` |
+| VAE (FP16, 479 MB) | `~/code/comfyui/models/SEEDVR2/ema_vae_fp16.safetensors` |
+| Workflow (API-Format, inkl. Alpha) | [`docs/grafik/comfyui-seedvr2-upscale.json`](comfyui-seedvr2-upscale.json) |
+
+- **Lizenz:** `ByteDance-Seed/SeedVR2-3B` (Gewichte und Code) steht unter **Apache-2.0** (`gated: false`, geprüft am 6.12.2026 über die HuggingFace-API); die ComfyUI-Portierung `numz/SeedVR2_comfyUI` ebenfalls unter Apache-2.0.
+- **Alpha-Kanal:** Für freigestellte RGBA-Bilder speist `LoadImage` + `JoinImageWithAlpha` den 4-Kanal-Eingang von `SeedVR2VideoUpscaler` (Ausgabe bleibt RGBA ohne Farbsaum). Für opake RGB-Bilder kann `LoadImage` direkt an `SeedVR2VideoUpscaler` hängen.
+- **Gemessene Zeiten (RTX 5070 12 GB, `blocks_to_swap: 16`, tiled VAE):** Erstes Bild inkl. Laden ~23 s; danach 360×450 → 768×960 und 192×192 RGBA → 768×768 je **3,5 s**, 960×536 → 1934×1080 **7,1 s**, 960×540 → 2560×1440 **10,1 s**.
+- **Wann nötig (Messung 6.12.2026):** Bei Bot-Porträts, Drachenspiel-Karten, Vollbild-Kulissen (bis 1440p) und Fix-gefunden!-Symbolen sind die Originale im Grafik-Repo schon groß genug (896–2752 px). Echten Upscaling-Bedarf haben Räume (`assets/raeume`, 960×536), Narrenhof-Kulissen (960×540) und Wölfe-Rollenkarten (360×450) ohne größere Originale sowie 4K-Stufen der Kulissen.
