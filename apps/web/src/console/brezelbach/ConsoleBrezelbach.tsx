@@ -111,6 +111,7 @@ import { sound } from '../../lib/sound';
 import type { BulkChoice } from '../../lib/brezelbachStore';
 import { goldenSoundEnabled, loadBrezelbach, loadBulk, loadSeenAchievements, loadSeenMilestones, saveBulk, saveSeenAchievements, saveSeenMilestones, setGoldenSoundEnabled, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
 import { guildForGame } from '../../lib/brezelbachGuilds';
+import { takeBrezelbachJump } from '../../lib/brezelbachJump';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { LiveStockText } from '../LiveStock';
@@ -636,6 +637,12 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
       focusable?.focus({ preventScroll: true });
     }, 50);
   };
+
+  // Sprung von außen (#1430), z. B. von der Ausrufer-Karte auf dem Startbildschirm.
+  useEffect(() => {
+    const jump = takeBrezelbachJump();
+    if (jump && jump in FEATURE_INFO && unlocked.has(jump as BrezelbachFeature)) showFeature(jump as BrezelbachFeature);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const body =
     tab === 'dorf' ? (
