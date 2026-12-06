@@ -10,8 +10,11 @@ import { plainMath } from './math-plain';
 
 export type InputSpec =
   | { kind: 'number'; prompt: string; make: (value: number) => unknown }
-  /** `pad: 'math'`: startet mit dem Ziffernblock für Brüche, Dezimalzahlen und Prozent (Antwort tippen, #1129); „ABC“ wechselt zur Buchstabentastatur. */
-  | { kind: 'text'; prompt: string; fields?: string[]; pad?: 'math'; make: (text: string, field: number) => unknown }
+  /**
+   * `pad: 'math'`: startet mit dem Ziffernblock für Brüche, Dezimalzahlen und Prozent (Antwort tippen, #1129); „ABC“ wechselt zur
+   * Buchstabentastatur. `pad: 'sign'`: nur die drei Tasten „<“, „=“ und „>“ für Vergleichsaufgaben (Format `zeichen`, #1392).
+   */
+  | { kind: 'text'; prompt: string; fields?: string[]; pad?: 'math' | 'sign'; make: (text: string, field: number) => unknown }
   | { kind: 'choice'; prompt: string; options: { label: string; move: unknown }[] }
   /** `scale` 10: Eingabe mit Komma, gespeichert in Zehnteln (Rechenmauer mit Dezimalzahlen). */
   | { kind: 'numbers'; prompt: string; slots: (number | null)[]; height: number; scale: number; make: (values: number[]) => unknown }
@@ -34,8 +37,11 @@ export function fractionMove(text: string): { type: 'answer'; value: number; den
 }
 
 /** Die Eingabe „Antwort tippen“ (Option `antworten`, #1129): Ziffernblock, der Zug trägt nur den Text, die Lösung bleibt auf dem Server. */
-function typedAnswer(prompt: string, type: string): InputPlan {
-  return { spec: { kind: 'text', prompt: `${plainMath(prompt)} (z. B. 3/4, 0,75 oder 75 %)`, pad: 'math', make: (text) => ({ type, text }) }, hide: [type] };
+function typedAnswer(prompt: string, type: string, signs = false): InputPlan {
+  return {
+    spec: { kind: 'text', prompt: signs ? plainMath(prompt) : `${plainMath(prompt)} (z. B. 3/4, 0,75 oder 75 %)`, pad: signs ? 'sign' : 'math', make: (text) => ({ type, text }) },
+    hide: [type],
+  };
 }
 
 export function inputPlan(game: GameMessage): InputPlan | null {
@@ -45,19 +51,19 @@ export function inputPlan(game: GameMessage): InputPlan | null {
   const view = (game.view ?? {}) as Record<string, unknown>;
   // Quiz-Hülle (alle `quiz-…`-Spiele): die offene Frage des eigenen Platzes steht in `quiz.current`.
   if (types.has('quizTyped')) {
-    const question = (view as { quiz?: { current?: ({ question: string } | null)[] } }).quiz?.current?.[me];
-    return question ? typedAnswer(question.question, 'quizTyped') : null;
+    const question = (view as { quiz?: { current?: ({ question: string; signs?: boolean } | null)[] } }).quiz?.current?.[me];
+    return question ? typedAnswer(question.question, 'quizTyped', question.signs) : null;
   }
   switch (game.gameId) {
     case 'treasure-ladder': {
       if (!types.has('typed')) return null;
-      const q = (view as { question: { prompt: string; emojis?: string } }).question;
-      return typedAnswer(q.emojis ? `${q.prompt} ${q.emojis}` : q.prompt, 'typed');
+      const q = (view as { question: { prompt: string; emojis?: string; signs?: boolean } }).question;
+      return typedAnswer(q.emojis ? `${q.prompt} ${q.emojis}` : q.prompt, 'typed', q.signs);
     }
     case 'knowledge-wheel': {
       if (!types.has('typed')) return null;
-      const question = (view as { question: { text: string } | null }).question;
-      return question ? typedAnswer(question.text, 'typed') : null;
+      const question = (view as { question: { text: string; signs?: boolean } | null }).question;
+      return question ? typedAnswer(question.text, 'typed', question.signs) : null;
     }
     case 'duck-rally': {
       if (!types.has('answer')) return null;

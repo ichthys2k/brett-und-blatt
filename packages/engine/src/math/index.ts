@@ -26,6 +26,7 @@ export {
   COMPARISON_SIGNS,
   comparisonSignOf,
   parseComparisonSign,
+  isComparisonOptions,
   type ComparisonSign,
   NUMBER_FORMATS,
   type NumberFormat,

@@ -1,4 +1,4 @@
-import { deriveItems, encodeLearnOption, resolveOptions, Rng, type TaskItem } from '@brett-und-blatt/engine';
+import { deriveItems, encodeLearnOption, resolveOptions, Rng, type ChoiceItem, type TaskItem } from '@brett-und-blatt/engine';
 import { gameContractChecks, sampleLearnOptions } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import { gameModule, needsQuestion, quizLearningReport } from '../src';
@@ -62,5 +62,24 @@ describe('quiz-tic-tac-toe: typische Fehler (#1128)', () => {
     state = quiz.applyMove(state, 0, { type: 'quizAnswer', option: wrong }).state;
     expect(quizLearningReport(quiz.playerView(state, 0), 0)).toEqual([{ row: q.id, sure: false, trap: q.traps![wrong] }]);
   });
+});
 
+describe('quiz-tic-tac-toe: Vergleichsaufgaben beim Tippen (#1392)', () => {
+  const comparisons: ChoiceItem[] = (['<', '=', '>', '<'] as const).map((sign, i) => ({
+    kind: 'choice',
+    id: `z-${i}`,
+    question: `Vergleiche: ${i} _ ${i + 1}`,
+    correct: sign,
+    wrong: (['<', '=', '>'] as const).filter((s) => s !== sign),
+  }));
+
+  it('meldet in der Sicht Vergleichsaufgaben, ohne die Antworten zu verraten', () => {
+    const options = resolveOptions(gameModule, { lern: encodeLearnOption({ name: 'Vergleichen', kind: 'choice', items: comparisons }), antworten: 'tippen' });
+    const state = gameModule.setup(2, options, 'zeichen');
+    const seat = gameModule.currentPlayers(state).find((a): a is number => typeof a === 'number')!;
+    const view = gameModule.playerView(state, seat);
+    const question = view.quiz.current![seat]!;
+    expect(question.options).toEqual([]);
+    expect(question.signs).toBe(true);
+  });
 });

@@ -6,7 +6,7 @@
 import type { GameMessage } from '@brett-und-blatt/online';
 import { useState } from 'react';
 import { inputPlan, type InputSpec } from './input-spec';
-import { MATH_PAD_ROWS, pressMathKey, wrapText } from './math-pad';
+import { MATH_PAD_ROWS, pressMathKey, pressSignKey, SIGN_PAD_ROW, wrapText } from './math-pad';
 import { TABLE_CENTER } from './Tavern';
 import { WOOD_DARK } from './text';
 import { Button3D, Sign } from './ui3d';
@@ -57,21 +57,28 @@ function NumberPad({ prompt, onOk, decimals }: { prompt: string; onOk: (value: n
 
 const ROWS = ['QWERTZUIOPÜ', 'ASDFGHJKLÖÄ', 'YXCVBNMß'];
 
-function Keyboard({ prompt, fields, pad, onOk }: { prompt: string; fields?: string[]; pad?: 'math'; onOk: (text: string, field: number) => void }) {
+function Keyboard({ prompt, fields, pad, onOk }: { prompt: string; fields?: string[]; pad?: 'math' | 'sign'; onOk: (text: string, field: number) => void }) {
   const [text, setText] = useState('');
   const [field, setField] = useState(0);
-  const [letters, setLetters] = useState(pad !== 'math');
+  const [letters, setLetters] = useState(pad !== 'math' && pad !== 'sign');
+  const submit = () => {
+    if (text.trim()) {
+      onOk(text.trim(), field);
+      setText('');
+    }
+  };
   const key = (k: string) => {
+    if (pad === 'sign') {
+      if (k === 'OK') submit();
+      else setText((t) => pressSignKey(t, k));
+      return;
+    }
     if (k === '123' || k === 'ABC') setLetters(k === 'ABC');
     else if (!letters && k !== 'OK') setText((t) => pressMathKey(t, k));
     else if (k === '⌫') setText((t) => t.slice(0, -1));
     else if (k === 'Leer') setText((t) => `${t} `);
-    else if (k === 'OK') {
-      if (text.trim()) {
-        onOk(text.trim(), field);
-        setText('');
-      }
-    } else setText((t) => (t.length < 40 ? t + k.toLowerCase() : t));
+    else if (k === 'OK') submit();
+    else setText((t) => (t.length < 40 ? t + k.toLowerCase() : t));
   };
   const shown = text === '' ? '…' : text.charAt(0).toUpperCase() + text.slice(1);
   return (
@@ -82,12 +89,20 @@ function Keyboard({ prompt, fields, pad, onOk }: { prompt: string; fields?: stri
           <Keys labels={fields} y={0} width={Math.min(0.12, 0.6 / fields.length - GAP)} onKey={(k) => setField(fields.indexOf(k))} active={(k) => fields.indexOf(k) === field} />
         </group>
       )}
-      {letters ? (
+      {pad === 'sign' ? (
+        <Keys labels={SIGN_PAD_ROW} y={0.03} onKey={key} />
+      ) : letters ? (
         ROWS.map((row, r) => <Keys key={row} labels={[...row]} y={0.03 - r * 0.051} width={0.042} onKey={key} />)
       ) : (
         MATH_PAD_ROWS.map((row, r) => <Keys key={row.join('')} labels={row} y={0.03 - r * 0.051} onKey={key} />)
       )}
-      <Keys labels={letters ? (pad === 'math' ? ['123', '⌫', 'Leer', 'OK'] : ['⌫', 'Leer', 'OK']) : ['ABC', 'OK']} y={0.03 - (letters ? 3 : 4) * 0.051} width={0.12} onKey={key} active={(k) => k === 'OK'} />
+      <Keys
+        labels={pad === 'sign' ? ['OK'] : letters ? (pad === 'math' ? ['123', '⌫', 'Leer', 'OK'] : ['⌫', 'Leer', 'OK']) : ['ABC', 'OK']}
+        y={0.03 - (pad === 'sign' ? 1 : letters ? 3 : 4) * 0.051}
+        width={0.12}
+        onKey={key}
+        active={(k) => k === 'OK'}
+      />
     </>
   );
 }

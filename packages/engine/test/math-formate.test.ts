@@ -13,6 +13,7 @@ import {
   groupDigits,
   instantiate,
   instantiateMany,
+  isComparisonOptions,
   learnItemsOf,
   nearbyAnswers,
   NUMBER_FORMATS,
@@ -271,6 +272,14 @@ describe('Vergleichszeichen (#1387)', () => {
     expect(checkTypedAnswer('<', '&lt;')).toBe(true);
     // Zahlen bleiben Zahlen
     expect(checkTypedAnswer('1', '>')).toBe(false);
+  });
+
+  it('isComparisonOptions erkennt Vergleichsaufgaben (#1392)', () => {
+    expect(isComparisonOptions(['<', '=', '>'])).toBe(true);
+    expect(isComparisonOptions(['>', '<'])).toBe(true);
+    expect(isComparisonOptions(['<', '=', '>', '1'])).toBe(false);
+    expect(isComparisonOptions(['Paris', 'Berlin'])).toBe(false);
+    expect(isComparisonOptions([])).toBe(false);
   });
 
   it('Vorlage: Lösung als Zeichen, genau zwei Falschantworten, auch in der Lernschicht', () => {

@@ -5,6 +5,7 @@
  */
 import {
   checkTypedAnswer,
+  isComparisonOptions,
   Rng,
   decodeLearnOption,
   learnOptionSpec,
@@ -97,6 +98,8 @@ export interface LadderQuestionView {
   /** Erklärung; leer, solange die Frage offen ist. */
   info: string;
   link?: string;
+  /** Antworten sind Vergleichszeichen (#1392): beim Tippen eigene Tasten „<“, „=“, „>“ statt Ziffern. Nur in der Sicht gesetzt. */
+  signs?: boolean;
 }
 
 export interface Advice {
@@ -546,7 +549,12 @@ export function playerView(state: LadderState, _viewer: SeatId | 'spectator'): L
   return {
     ...rest,
     rng: HIDDEN_RNG,
-    question: state.phase === 'question' ? (state.typed ? { ...withoutSolution(state.question), options: ['', '', '', ''] } : withoutSolution(state.question)) : state.question,
+    question:
+      state.phase === 'question'
+        ? state.typed
+          ? { ...withoutSolution(state.question), options: ['', '', '', ''], signs: isComparisonOptions(state.question.options) }
+          : withoutSolution(state.question)
+        : state.question,
     planned: state.planned.slice(0, state.stage),
     spares: state.spares.map((id) => (id === '' ? '' : '?')),
   };

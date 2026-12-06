@@ -1,5 +1,6 @@
 import {
   checkTypedAnswer,
+  isComparisonOptions,
   Rng,
   decodeLearnOption,
   learnOptionSpec,
@@ -39,6 +40,8 @@ export interface CurrentQuestion {
   correct: number;
   /** Ist das die Schlussfrage in der Nabe? */
   finale: boolean;
+  /** Antworten sind Vergleichszeichen (#1392): beim Tippen eigene Tasten „<“, „=“, „>“ statt Ziffern. Nur in der Sicht gesetzt. */
+  signs?: boolean;
 }
 
 export interface LastAnswer {
@@ -567,7 +570,9 @@ export function playerView(full: KnowledgeWheelState, _viewer: SeatId | 'spectat
   return {
     ...state,
     rng: NO_RNG,
-    question: state.question ? { ...state.question, correct: -1, ...(state.typed ? { options: state.question.options.map(() => '') } : {}) } : null,
+    question: state.question
+      ? { ...state.question, correct: -1, ...(state.typed ? { options: state.question.options.map(() => ''), signs: isComparisonOptions(state.question.options) } : {}) }
+      : null,
   };
 }
 

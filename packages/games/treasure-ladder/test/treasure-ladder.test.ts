@@ -22,6 +22,7 @@ import {
   prizeBefore,
   setLadderCatalog,
   solutionOf,
+  type LadderLevel,
   type LadderMove,
   type LadderState,
   learningReport,
@@ -123,6 +124,31 @@ describe('Schatzleiter – Fragen', () => {
       expect(view.question.image).toBe('orte-eiffelturm.webp');
       expect(view.question.correct).toBe(-1);
       expect(view.question.info).toBe('');
+    } finally {
+      setLadderCatalog(original);
+    }
+  });
+
+  it('meldet beim Tippen Vergleichsaufgaben für eigene Tasten (#1392)', () => {
+    const original = ladderCatalog();
+    try {
+      // Nur drei Vergleichszeichen möglich – der Katalog kommt hier ohne den Parser, der auf vier verschiedene Antworten besteht.
+      setLadderCatalog(
+        Array.from({ length: STAGES }, (_, i) => ({
+          id: `zeichen-${i}`,
+          pack: 'kompendium' as const,
+          level: (Math.floor(i / 3) + 1) as LadderLevel,
+          prompt: `Vergleiche: ${i} _ ${i + 1}`,
+          options: ['<', '=', '>', '>'] as const,
+          info: 'Kleiner als',
+          category: 'Mathe',
+        })),
+      );
+      const typed = gameModule.playerView(start({ pack: 'kompendium', antworten: 'tippen' }, 'zeichen-leiter'), 0);
+      expect(typed.question.options).toEqual(['', '', '', '']);
+      expect(typed.question.signs).toBe(true);
+      // Ohne Tippen bleibt die Auswahl sichtbar; `signs` ist dann nicht gesetzt.
+      expect(gameModule.playerView(start({ pack: 'kompendium' }, 'zeichen-leiter-2'), 0).question.signs).toBeUndefined();
     } finally {
       setLadderCatalog(original);
     }
