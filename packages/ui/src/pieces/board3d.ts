@@ -7,17 +7,24 @@ import { useSyncExternalStore } from 'react';
  */
 export const BOARD_3D_GAMES: readonly string[] = ['chess'];
 
+/** Spiele, die ohne gespeicherte Wahl gleich in 3D starten (Schach seit 6.12.2026, Wunsch Cornelius). */
+export const BOARD_3D_DEFAULT_ON: readonly string[] = ['chess'];
+
+const defaultOn = (gameId: string) => BOARD_3D_DEFAULT_ON.includes(gameId);
+
 const key = (gameId: string) => `brett-und-blatt:brett-3d:${gameId}`;
 const listeners = new Set<() => void>();
 const cache = new Map<string, boolean>();
 
 function read(gameId: string): boolean {
   if (!cache.has(gameId)) {
-    let on = false;
+    let on = defaultOn(gameId);
     try {
-      on = typeof window !== 'undefined' && window.localStorage.getItem(key(gameId)) === '1';
+      const stored = typeof window !== 'undefined' ? window.localStorage.getItem(key(gameId)) : null;
+      if (stored === '1') on = true;
+      else if (stored === '0') on = false;
     } catch {
-      // Ohne Speicher bleibt es beim flachen Brett.
+      // Ohne Speicher gilt die Voreinstellung des Spiels.
     }
     cache.set(gameId, on);
   }
@@ -27,8 +34,9 @@ function read(gameId: string): boolean {
 export function setBoard3D(gameId: string, on: boolean): void {
   cache.set(gameId, on);
   try {
-    if (on) window.localStorage.setItem(key(gameId), '1');
-    else window.localStorage.removeItem(key(gameId));
+    // Die Wahl bleibt ausdrücklich gespeichert, damit „aus“ auch bei Spielen gilt, die in 3D starten.
+    if (on === defaultOn(gameId)) window.localStorage.removeItem(key(gameId));
+    else window.localStorage.setItem(key(gameId), on ? '1' : '0');
   } catch {
     // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
   }
@@ -42,7 +50,7 @@ export function useBoard3D(gameId: string): boolean {
       return () => listeners.delete(listener);
     },
     () => read(gameId),
-    () => false,
+    () => defaultOn(gameId),
   );
 }
 
@@ -51,16 +59,19 @@ export const BOARD_3D_FIGURES = ['monster', 'fabel'] as const;
 export type Board3DFigures = (typeof BOARD_3D_FIGURES)[number];
 
 const figuresKey = (gameId: string) => `brett-und-blatt:brett-3d-figuren:${gameId}`;
+
+/** Figurensatz ohne gespeicherte Wahl: die Fabeltiere (seit 6.12.2026, Wunsch Cornelius). */
+export const BOARD_3D_DEFAULT_FIGURES: Board3DFigures = 'fabel';
 const figuresCache = new Map<string, Board3DFigures>();
 
 function readFigures(gameId: string): Board3DFigures {
   if (!figuresCache.has(gameId)) {
-    let value: Board3DFigures = 'monster';
+    let value: Board3DFigures = BOARD_3D_DEFAULT_FIGURES;
     try {
       const stored = typeof window !== 'undefined' ? window.localStorage.getItem(figuresKey(gameId)) : null;
       if (stored && (BOARD_3D_FIGURES as readonly string[]).includes(stored)) value = stored as Board3DFigures;
     } catch {
-      // Ohne Speicher bleiben es die Monster.
+      // Ohne Speicher gilt die Voreinstellung.
     }
     figuresCache.set(gameId, value);
   }
@@ -71,7 +82,7 @@ function readFigures(gameId: string): Board3DFigures {
 export function setBoard3DFigures(gameId: string, figures: Board3DFigures): void {
   figuresCache.set(gameId, figures);
   try {
-    if (figures === 'monster') window.localStorage.removeItem(figuresKey(gameId));
+    if (figures === BOARD_3D_DEFAULT_FIGURES) window.localStorage.removeItem(figuresKey(gameId));
     else window.localStorage.setItem(figuresKey(gameId), figures);
   } catch {
     // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
@@ -86,6 +97,6 @@ export function useBoard3DFigures(gameId: string): Board3DFigures {
       return () => listeners.delete(listener);
     },
     () => readFigures(gameId),
-    () => 'monster',
+    () => BOARD_3D_DEFAULT_FIGURES,
   );
 }
