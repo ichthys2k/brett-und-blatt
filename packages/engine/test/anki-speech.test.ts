@@ -45,7 +45,7 @@ describe('Sprechtext für den Vorleser (#1432)', () => {
       ['\\(\\frac{x+1}{2}\\)', 'x plus eins, geteilt durch zwei'],
       ['\\(0,\\overline{3}\\)', 'null Komma Periode drei'],
       ['\\(\\overline{AB}\\) ist 3 cm lang.', 'Strecke A B ist drei Zentimeter lang.'],
-      ['\\(\\left(n-2\\right)\\cdot 180^\\circ\\)', 'Klammer auf n minus zwei Klammer zu mal hundertachtzig Grad'],
+      ['\\(\\left(n-2\\right)\\cdot 180^\\circ\\)', 'Klammer auf, n minus zwei, Klammer zu, mal hundertachtzig Grad'],
       ['\\(7^2\\) und x² + 10^3', 'sieben hoch zwei und x hoch zwei plus zehn hoch drei'],
       ['\\(L = \\{0\\}\\)', 'L ist gleich die Menge null'],
     ];
@@ -56,7 +56,9 @@ describe('Sprechtext für den Vorleser (#1432)', () => {
     expect(mathToSpeech('6 · _ = 48')).toBe('sechs mal Lücke ist gleich achtundvierzig');
     expect(mathToSpeech('68 : 7 = _ Rest 5. Welche Zahl gehört in die Lücke?')).toBe('achtundsechzig geteilt durch sieben ist gleich Lücke Rest fünf. Welche Zahl gehört in die Lücke?');
     expect(mathToSpeech('Rechne: 12 : 0,1 = 120')).toBe('Rechne: zwölf geteilt durch null Komma eins ist gleich hundertzwanzig');
-    expect(mathToSpeech('(a + b) · c')).toBe('Klammer auf a plus b Klammer zu mal c');
+    expect(mathToSpeech('(a + b) · c')).toBe('Klammer auf, a plus b, Klammer zu, mal c');
+    expect(mathToSpeech('Berechne (12 − 4) : 2.')).toBe('Berechne, Klammer auf, zwölf minus vier, Klammer zu, geteilt durch zwei.');
+    expect(mathToSpeech('3 · (2 + 5)')).toBe('drei mal, Klammer auf, zwei plus fünf, Klammer zu');
     expect(mathToSpeech('−5 und 3 − 5 und 7 - 2 und d - x')).toBe('minus fünf und drei minus fünf und sieben minus zwei und d minus x');
     expect(mathToSpeech('9 → 8 (eins) → 7 (zwei)')).toBe('neun, dann acht (eins), dann sieben (zwei)');
     expect(mathToSpeech('kgV(n; m) <= 24')).toBe('kgV(n; m) ist kleiner oder gleich vierundzwanzig');

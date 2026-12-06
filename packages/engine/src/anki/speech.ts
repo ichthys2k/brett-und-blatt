@@ -92,10 +92,13 @@ export function decimalToWords(text: string): string {
 }
 
 // Marken zwischen Formel- und Textschritt (Zeichen aus dem privaten Bereich, kommen im Lernstoff nicht vor)
-const F_OPEN = '';
-const F_SEP = '';
-const F_CLOSE = '';
-const PERIOD = '';
+const F_OPEN = '\uE000';
+const F_SEP = '\uE001';
+const F_CLOSE = '\uE002';
+const PERIOD = '\uE003';
+// Gesprochene Klammern: werden erst am Ende zu „, Klammer auf, …, Klammer zu,“ (die Kommas geben der Stimme eine kurze Pause)
+const K_OPEN = '\uE004';
+const K_CLOSE = '\uE005';
 
 const INT = /^[−-]?\d+$/;
 const toInt = (s: string): number => Number(s.replace('−', '-'));
@@ -210,7 +213,7 @@ function speakPlain(input: string, context: string): string {
   t = t.replace(/\^\(?(-?\d+)\)?/g, (_m, p: string) => ` hoch ${numberToWords(toInt(p))} `);
 
   // Klammern nur, wenn darin gerechnet wird
-  t = t.replace(/\(([^()]*)\)/g, (m, inner: string) => (OPERATOR.test(inner) && /[\d\p{L}]/u.test(inner) && !/\p{L}{3,}/u.test(inner) ? ` Klammer auf ${inner} Klammer zu ` : m));
+  t = t.replace(/\(([^()]*)\)/g, (m, inner: string) => (OPERATOR.test(inner) && /[\d\p{L}]/u.test(inner) && !/\p{L}{3,}/u.test(inner) ? ` ${K_OPEN} ${inner} ${K_CLOSE} ` : m));
 
   // Lücken und Platzhalter
   t = t.replace(/_+|□|\[\s*\]/g, ' Lücke ');
@@ -232,10 +235,10 @@ function speakPlain(input: string, context: string): string {
     .replace(/√\s*/g, ' Wurzel aus ')
     .replace(/π/g, ' Pi ')
     // Geteilt: Doppelpunkt zwischen Zahlen, Buchstaben, Lücken oder Klammern (nicht am Satzende „Rechne:“)
-    .replace(/(?<=(?:^|[^\p{L}])\p{L}|[\d)]|Lücke)\s*:\s*(?=[\d(]|Lücke|\p{L}(?!\p{L}))/gu, ' geteilt durch ')
+    .replace(/(?<=(?:^|[^\p{L}])\p{L}|[\d)\uE005]|Lücke)\s*:\s*(?=[\d(\uE004]|Lücke|\p{L}(?!\p{L}))/gu, ' geteilt durch ')
     // Minus: Strich zwischen Leerzeichen, Gedankenstrich-Minus oder vor einer Zahl
     .replace(/\s*−\s*/g, ' minus ')
-    .replace(/(?<=(?:^|[^\p{L}])\p{L}|[\d)]|Lücke)\s+-\s+(?=[\d(]|Lücke|\p{L}(?!\p{L}))/gu, ' minus ')
+    .replace(/(?<=(?:^|[^\p{L}])\p{L}|[\d)\uE005]|Lücke)\s+-\s+(?=[\d(\uE004]|Lücke|\p{L}(?!\p{L}))/gu, ' minus ')
     .replace(/(?<![\p{L}\d])-(?=\d)/gu, 'minus ');
 
   // Dezimalzahlen mit Periode und Komma
@@ -258,12 +261,16 @@ function speakPlain(input: string, context: string): string {
     .replace(/=/g, ' ist gleich ')
     .replace(/\+/g, ' plus ');
 
+  t = t.replace(/\uE004/g, ', Klammer auf, ').replace(/\uE005/g, ', Klammer zu, ');
+
   return t
     .replace(/\(\s+/g, '(')
     .replace(/\s+\)/g, ')')
     .replace(/\s+([,.!?;:])/g, '$1')
     .replace(/,\s*([,.!?;:])/g, '$1')
     .replace(/,\s*$/g, '')
+    .replace(/^,\s*/g, '')
+    .replace(/([:.!?;])\s*,/g, '$1')
     .replace(/[ \t]+/g, ' ')
     .replace(/ *\n */g, '\n')
     .trim();
