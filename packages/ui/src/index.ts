@@ -20,7 +20,7 @@ export {
   type AvatarFrameId,
 } from './avatarRenderer';
 export { TintFilter, TintFilters, tintFilter, tintId } from './pieces/tint';
-export { BOARD_3D_FIGURES, BOARD_3D_GAMES, setBoard3D, setBoard3DFigures, useBoard3D, useBoard3DFigures, type Board3DFigures } from './pieces/board3d';
+export { BOARD_3D_DEFAULT_FIGURES, BOARD_3D_DEFAULT_ON, BOARD_3D_FIGURES, BOARD_3D_GAMES, setBoard3D, setBoard3DFigures, setBoard3DUnavailable, useBoard3D, useBoard3DUnavailable, useBoard3DFigures, type Board3DFigures } from './pieces/board3d';
 export { PIECE_SET_DEFAULTS, PIECE_SET_IDS, PIECE_SET_LABELS, chosenPieceSet, reloadPieceSets, resolvePieceSet, setPieceImageResolver, setPieceSet, usePieceSet, type PieceSetId } from './pieces/pieceSets';
 export { ClockRing, PlayerChip, formatClock, type PlayerChipProps } from './PlayerChip';
 export { clockTone, type ClockTone } from './clockTone';

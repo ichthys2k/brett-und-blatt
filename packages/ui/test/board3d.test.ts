@@ -1,0 +1,64 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+// Kleiner Ersatz für den Speicher des Browsers; jedes Modul wird frisch geladen, damit sein Zwischenspeicher leer ist.
+function fakeStorage(initial: Record<string, string> = {}) {
+  const data = new Map(Object.entries(initial));
+  return {
+    data,
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => void data.set(k, v),
+    removeItem: (k: string) => void data.delete(k),
+  };
+}
+
+async function load(initial?: Record<string, string>) {
+  const storage = fakeStorage(initial);
+  vi.stubGlobal('window', { localStorage: storage, sessionStorage: fakeStorage() });
+  vi.resetModules();
+  const mod = await import('../src/pieces/board3d');
+  return { mod, storage };
+}
+
+describe('3D-Brett: Voreinstellungen', () => {
+  beforeEach(() => vi.unstubAllGlobals());
+
+  it('Schach startet ohne gespeicherte Wahl in 3D mit den Fabeltieren', async () => {
+    const { mod } = await load();
+    expect(mod.BOARD_3D_DEFAULT_ON).toContain('chess');
+    expect(mod.BOARD_3D_DEFAULT_FIGURES).toBe('fabel');
+  });
+
+  it('„aus“ bleibt bei einem Spiel gespeichert, das in 3D startet', async () => {
+    const { mod, storage } = await load();
+    mod.setBoard3D('chess', false);
+    expect(storage.data.get('brett-und-blatt:brett-3d:chess')).toBe('0');
+    mod.setBoard3D('chess', true);
+    expect(storage.data.has('brett-und-blatt:brett-3d:chess')).toBe(false);
+  });
+
+  it('andere Spiele bleiben flach, bis man 3D wählt', async () => {
+    const { mod, storage } = await load();
+    mod.setBoard3D('mill', true);
+    expect(storage.data.get('brett-und-blatt:brett-3d:mill')).toBe('1');
+    mod.setBoard3D('mill', false);
+    expect(storage.data.has('brett-und-blatt:brett-3d:mill')).toBe(false);
+  });
+
+  it('die Monster bleiben gespeichert, wenn man sie wählt', async () => {
+    const { mod, storage } = await load();
+    mod.setBoard3DFigures('chess', 'monster');
+    expect(storage.data.get('brett-und-blatt:brett-3d-figuren:chess')).toBe('monster');
+    mod.setBoard3DFigures('chess', 'fabel');
+    expect(storage.data.has('brett-und-blatt:brett-3d-figuren:chess')).toBe(false);
+  });
+
+  it('ein Ausfall von 3D gilt nur für die Sitzung und lässt sich zurücknehmen', async () => {
+    const { mod } = await load();
+    mod.setBoard3DUnavailable('chess', true);
+    expect((window as unknown as { sessionStorage: ReturnType<typeof fakeStorage> }).sessionStorage.data.get('brett-und-blatt:brett-3d-ausgefallen:chess')).toBe('1');
+    // Gespeichert wird nichts Dauerhaftes: Die Wahl des Nutzers bleibt unberührt.
+    expect((window as unknown as { localStorage: ReturnType<typeof fakeStorage> }).localStorage.data.size).toBe(0);
+    mod.setBoard3DUnavailable('chess', false);
+    expect((window as unknown as { sessionStorage: ReturnType<typeof fakeStorage> }).sessionStorage.data.size).toBe(0);
+  });
+});
