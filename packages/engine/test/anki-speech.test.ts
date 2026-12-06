@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest';
+import { decimalToWords, fractionToWords, mathToSpeech, numberToWords, ordinalToWords } from '../src';
+
+describe('Sprechtext für den Vorleser (#1432)', () => {
+  it('Zahlwörter', () => {
+    expect(numberToWords(0)).toBe('null');
+    expect(numberToWords(1)).toBe('eins');
+    expect(numberToWords(1, 'ein')).toBe('ein');
+    expect(numberToWords(21)).toBe('einundzwanzig');
+    expect(numberToWords(48)).toBe('achtundvierzig');
+    expect(numberToWords(101)).toBe('hunderteins');
+    expect(numberToWords(120)).toBe('hundertzwanzig');
+    expect(numberToWords(1000)).toBe('tausend');
+    expect(numberToWords(1001)).toBe('tausend und eins');
+    expect(numberToWords(1102)).toBe('tausendhundertzwei');
+    expect(numberToWords(21000)).toBe('einundzwanzigtausend');
+    expect(numberToWords(340085)).toBe('dreihundertvierzigtausend und fünfundachtzig');
+    expect(numberToWords(1000000)).toBe('eine Million');
+    expect(numberToWords(2500000)).toBe('zwei Millionen fünfhunderttausend');
+    expect(numberToWords(-7)).toBe('minus sieben');
+  });
+
+  it('Brüche, Dezimalzahlen und Ordnungszahlen', () => {
+    expect(fractionToWords(1, 2)).toBe('ein Halb');
+    expect(fractionToWords(3, 2)).toBe('drei Halbe');
+    expect(fractionToWords(1, 3)).toBe('ein Drittel');
+    expect(fractionToWords(3, 4)).toBe('drei Viertel');
+    expect(fractionToWords(1, 5)).toBe('ein Fünftel');
+    expect(fractionToWords(2, 7)).toBe('zwei Siebtel');
+    expect(fractionToWords(7, 8)).toBe('sieben Achtel');
+    expect(fractionToWords(5, 16)).toBe('fünf Sechzehntel');
+    expect(fractionToWords(3, 20)).toBe('drei Zwanzigstel');
+    expect(fractionToWords(1, 100)).toBe('ein Hundertstel');
+    expect(fractionToWords(-2, 3)).toBe('minus zwei Drittel');
+    expect(decimalToWords('3,25')).toBe('drei Komma zwei fünf');
+    expect(ordinalToWords(1)).toBe('erste');
+    expect(ordinalToWords(3, 'en')).toBe('dritten');
+    expect(ordinalToWords(20)).toBe('zwanzigste');
+  });
+
+  it('Formeln aus dem Lernstoff', () => {
+    const cases: [string, string][] = [
+      ['\\(\\frac{3}{4}\\) + \\(\\frac{1}{8}\\) = \\(\\frac{7}{8}\\)', 'drei Viertel plus ein Achtel ist gleich sieben Achtel'],
+      ['\\(2\\frac{3}{5}\\) als Bruch.', 'zwei und drei Fünftel als Bruch.'],
+      ['\\(\\frac{x+1}{2}\\)', 'x plus eins, geteilt durch zwei'],
+      ['\\(0,\\overline{3}\\)', 'null Komma Periode drei'],
+      ['\\(\\overline{AB}\\) ist 3 cm lang.', 'Strecke A B ist drei Zentimeter lang.'],
+      ['\\(\\left(n-2\\right)\\cdot 180^\\circ\\)', 'Klammer auf n minus zwei Klammer zu mal hundertachtzig Grad'],
+      ['\\(7^2\\) und x² + 10^3', 'sieben hoch zwei und x hoch zwei plus zehn hoch drei'],
+      ['\\(L = \\{0\\}\\)', 'L ist gleich die Menge null'],
+    ];
+    for (const [input, speech] of cases) expect(mathToSpeech(input), input).toBe(speech);
+  });
+
+  it('Rechenzeichen, Lücken und Klammern', () => {
+    expect(mathToSpeech('6 · _ = 48')).toBe('sechs mal Lücke ist gleich achtundvierzig');
+    expect(mathToSpeech('68 : 7 = _ Rest 5. Welche Zahl gehört in die Lücke?')).toBe('achtundsechzig geteilt durch sieben ist gleich Lücke Rest fünf. Welche Zahl gehört in die Lücke?');
+    expect(mathToSpeech('Rechne: 12 : 0,1 = 120')).toBe('Rechne: zwölf geteilt durch null Komma eins ist gleich hundertzwanzig');
+    expect(mathToSpeech('(a + b) · c')).toBe('Klammer auf a plus b Klammer zu mal c');
+    expect(mathToSpeech('−5 und 3 − 5 und 7 - 2 und d - x')).toBe('minus fünf und drei minus fünf und sieben minus zwei und d minus x');
+    expect(mathToSpeech('9 → 8 (eins) → 7 (zwei)')).toBe('neun, dann acht (eins), dann sieben (zwei)');
+    expect(mathToSpeech('kgV(n; m) <= 24')).toBe('kgV(n; m) ist kleiner oder gleich vierundzwanzig');
+    expect(mathToSpeech('Man schreibt dafür das Zeichen <.')).toBe('Man schreibt dafür das Zeichen kleiner als.');
+    expect(mathToSpeech('c · h / 2')).toBe('c mal h geteilt durch zwei');
+  });
+
+  it('Große Zahlen, Geld, Uhrzeiten, Einheiten', () => {
+    expect(mathToSpeech('Was ergibt 300 000 + 40 000 + 80 + 5?')).toBe('Was ergibt dreihunderttausend plus vierzigtausend plus achtzig plus fünf?');
+    expect(mathToSpeech('also 1 102,50 €')).toBe('also tausendhundertzwei Euro fünfzig');
+    expect(mathToSpeech('Wie viel Cent sind 3,05 €? 305 ct')).toBe('Wie viel Cent sind drei Euro fünf? dreihundertfünf Cent');
+    expect(mathToSpeech('0,25 € und 1,00 € und 2 € 50 ct')).toBe('fünfundzwanzig Cent und ein Euro und zwei Euro fünfzig Cent');
+    expect(mathToSpeech('Ist ein 10-€-Schein mehr wert als zehn 1-€-Münzen?')).toBe('Ist ein Zehn-Euro-Schein mehr wert als zehn Eins-Euro-Münzen?');
+    expect(mathToSpeech('Halb vier ist 15:30 Uhr, um 7:05 Uhr und um 1 Uhr.')).toBe('Halb vier ist fünfzehn Uhr dreißig, um sieben Uhr fünf und um ein Uhr.');
+    expect(mathToSpeech('5 cm² und 1 m und 1 h und 2 h und 2,5 kg und 25 %')).toBe('fünf Quadratzentimeter und ein Meter und eine Stunde und zwei Stunden und zwei Komma fünf Kilogramm und fünfundzwanzig Prozent');
+    expect(mathToSpeech('Es ist −15 °C. Wie viel Draht braucht man (in cm)?')).toBe('Es ist minus fünfzehn Grad Celsius. Wie viel Draht braucht man (in Zentimeter)?');
+    expect(mathToSpeech('Wie viele ml sind \\(\\frac{1}{2}\\) l? \\(\\frac{3}{4}\\) kg und \\(\\frac{1}{2}\\) h')).toBe('Wie viele Milliliter sind ein halber Liter? drei Viertel Kilogramm und eine halbe Stunde');
+    expect(mathToSpeech('Wie viele \\(\\text{cm}^3\\) sind 1 m³?')).toBe('Wie viele Kubikzentimeter sind ein Kubikmeter?');
+    expect(mathToSpeech('Sirup und Wasser werden im Verhältnis 1 : 4 gemischt.')).toBe('Sirup und Wasser werden im Verhältnis eins zu vier gemischt.');
+  });
+
+  it('Ordnungszahlen, Planquadrate, Koordinaten, Mengen, Lückentext', () => {
+    expect(mathToSpeech('C4 ist die 3. Spalte von links. Im 2. Jahr')).toBe('C vier ist die dritte Spalte von links. Im zweiten Jahr');
+    expect(mathToSpeech('A(1|3) und (0|0)')).toBe('A mit x eins und y drei und Punkt mit x null und y null');
+    expect(mathToSpeech('In welchem Quadranten liegt der Punkt (−3|2)? II')).toBe('In welchem Quadranten liegt der Punkt mit x minus drei und y zwei? zwei');
+    expect(mathToSpeech('T(12) = {1, 2, 3, 4, 6, 12}')).toBe('T von zwölf ist gleich die Menge eins, zwei, drei, vier, sechs, zwölf');
+    expect(mathToSpeech('Die Zahl {{c1::0}} bedeutet {{c2::nichts::Hinweis}}.')).toBe('Die Zahl null bedeutet nichts.');
+  });
+});
+
+/** Alle Texte der Mathe-Pakete: Im Sprechtext bleiben keine Ziffern, Formelbefehle oder Rechenzeichen stehen. */
+const TEXTS = import.meta.glob<string>('../../../content/mathe/**/*.txt', { eager: true, import: 'default' });
+describe('Sprechtext für alle Mathe-Pakete (#1432)', async () => {
+  const { fieldText } = await import('../src');
+  it('enthält keine Ziffern und Zeichen mehr', () => {
+    const left: string[] = [];
+    let count = 0;
+    for (const [path, source] of Object.entries(TEXTS)) {
+      const lines = source.split('\n');
+      const columns = (lines.find((l) => l.startsWith('#columns:')) ?? '').slice(9).split('\t');
+      // Nur, was Kinder hören: bei Vorlagen die ausgerechneten Beispiele, nicht Variablen, Bedingungen und Fehlerregeln
+      const spoken = new Set(path.includes('vorlagen') ? ['Beispiel', 'Beispiel-Lösung', 'Erklärung'] : columns.filter((c) => !['guid', 'Stapel', 'Tags', 'Bild', 'Quelle', 'Tabuwörter', 'Stufe', 'Schwierigkeit', 'Kategorie', 'Beispiel-Bild'].includes(c)));
+      for (const line of lines) {
+        if (!line.startsWith('bub:')) continue;
+        line.split('\t').forEach((field, i) => {
+          if (!spoken.has(columns[i] ?? '') || !field) return;
+          for (const piece of fieldText(field).split('\n')) {
+            count++;
+            // Namen von Vorlagen-Variablen wie „m1“ ersetzt die Engine vor dem Vorlesen
+            const speech = mathToSpeech(piece).replace(/\b\p{Ll}+\d\b/gu, '');
+            if (/[\d\\{}^_=+·×<>≤≥%€°²³−∣√]|\s:\s/.test(speech)) left.push(`${piece} → ${speech}`);
+          }
+        });
+      }
+    }
+    expect(count).toBeGreaterThan(10000);
+    expect(left.slice(0, 20)).toEqual([]);
+  });
+});
