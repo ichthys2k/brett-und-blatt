@@ -75,6 +75,8 @@ describe('Sprechtext für den Vorleser (#1432)', () => {
     expect(mathToSpeech('Es ist −15 °C. Wie viel Draht braucht man (in cm)?')).toBe('Es ist minus fünfzehn Grad Celsius. Wie viel Draht braucht man (in Zentimeter)?');
     expect(mathToSpeech('Wie viele ml sind \\(\\frac{1}{2}\\) l? \\(\\frac{3}{4}\\) kg und \\(\\frac{1}{2}\\) h')).toBe('Wie viele Milliliter sind ein halber Liter? drei Viertel Kilogramm und eine halbe Stunde');
     expect(mathToSpeech('Wie viele \\(\\text{cm}^3\\) sind 1 m³?')).toBe('Wie viele Kubikzentimeter sind ein Kubikmeter?');
+    expect(mathToSpeech('im Verhältnis 1 : 4, Maßstab 1 : 100')).toBe('im Verhältnis eins zu vier, Maßstab eins zu hundert');
+    expect(mathToSpeech('\\(\\frac{1}{4}\\) h und \\(\\frac{3}{4}\\) h')).toBe('ein Viertel Stunde und drei Viertel Stunden');
     expect(mathToSpeech('Sirup und Wasser werden im Verhältnis 1 : 4 gemischt.')).toBe('Sirup und Wasser werden im Verhältnis eins zu vier gemischt.');
   });
 

@@ -164,7 +164,8 @@ function speakPlain(input: string, context: string): string {
   // Bruch vor Einheit: „ein Halb l“ → „ein halber Liter“, „drei Viertel kg“ → „drei Viertel Kilogramm“
   t = t.replace(new RegExp(`\\b(ein Halb|\\p{L}+ (?:Halbe|\\p{Lu}\\p{Ll}*tel))\\s+(${UNIT_RE})(?![\\p{L}\\d²³^])`, 'gu'), (_m, frac: string, u: string) => {
     const un = UNITS[u]!;
-    return frac === 'ein Halb' ? `${un.article === 'eine' ? 'eine halbe' : 'ein halber'} ${un.one}` : `${frac} ${un.many}`;
+    if (frac === 'ein Halb') return `${un.article === 'eine' ? 'eine halbe' : 'ein halber'} ${un.one}`;
+    return `${frac} ${frac.startsWith('ein ') ? un.one : un.many}`;
   });
   // Brüche im Klartext „3/4“ (nicht Datum oder Pfad)
   t = t.replace(/(?<![\d/.])(\d+)\/(\d+)(?![\d/])/g, (_m, a: string, b: string) => ` ${fractionToWords(+a, +b)} `);
@@ -195,7 +196,7 @@ function speakPlain(input: string, context: string): string {
   // Geld mit Komma
   t = t.replace(/(?<![\d,])(\d+),(\d{2})\s*€/g, (_m, e: string, c: string) => money(+e, +c));
   // Verhältnis und Maßstab: „1 : 4“ → „eins zu vier“
-  if (/Verhältnis|Maßstab/i.test(context)) t = t.replace(/(?<![\d,])(\d+)\s*:\s*(\d+)(?![\d,])/g, (_m, a: string, b: string) => `${numberToWords(+a)} zu ${numberToWords(+b)}`);
+  if (/Verhältnis|Maßstab/i.test(context)) t = t.replace(/(?<![\d,])(\d+)\s*:\s*(\d+)(?!\d|,\d)/g, (_m, a: string, b: string) => `${numberToWords(+a)} zu ${numberToWords(+b)}`);
   // Zahl mit Einheit (auch „cm^2“)
   t = t.replace(/(?<![\d,])(\d+(?:,\d+)?)\s*(km|dm|cm|mm|m)\^([23])(?![\p{L}\d])/gu, (_m, n: string, u: string, p: string) => `${n} ${u}${p === '2' ? '²' : '³'}`);
   t = t.replace(new RegExp(`(?<![\\d,])(\\d+(?:,\\d+)?)\\s*(${UNIT_RE})(?![\\p{L}\\d²³])`, 'gu'), (_m, n: string, u: string) => amount(n, UNITS[u]!));
