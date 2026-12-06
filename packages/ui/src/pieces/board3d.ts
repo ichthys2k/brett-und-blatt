@@ -43,15 +43,54 @@ export function setBoard3D(gameId: string, on: boolean): void {
   for (const listener of listeners) listener();
 }
 
+/**
+ * 3D ging auf diesem Gerät nicht (z. B. „Error creating WebGL context“ auf dem iPhone): Für den Rest der Sitzung
+ * zeigt das Spiel wieder das flache Brett, statt eine Fehlermeldung stehen zu lassen. Nur im Sitzungsspeicher,
+ * damit ein späterer Start es wieder versucht; der Schalter „3D“ probiert es auf Wunsch sofort noch einmal.
+ */
+const failedKey = (gameId: string) => `brett-und-blatt:brett-3d-ausgefallen:${gameId}`;
+const failed = new Set<string>();
+const failedLoaded = new Set<string>();
+
+function readFailed(gameId: string): boolean {
+  if (!failedLoaded.has(gameId)) {
+    failedLoaded.add(gameId);
+    try {
+      if (typeof window !== 'undefined' && window.sessionStorage.getItem(failedKey(gameId)) === '1') failed.add(gameId);
+    } catch {
+      // Ohne Sitzungsspeicher gilt es nur bis zum Neuladen.
+    }
+  }
+  return failed.has(gameId);
+}
+
+export function setBoard3DUnavailable(gameId: string, unavailable: boolean): void {
+  readFailed(gameId);
+  if (unavailable) failed.add(gameId);
+  else failed.delete(gameId);
+  try {
+    if (unavailable) window.sessionStorage.setItem(failedKey(gameId), '1');
+    else window.sessionStorage.removeItem(failedKey(gameId));
+  } catch {
+    // siehe oben
+  }
+  for (const listener of listeners) listener();
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** Ist 3D in dieser Sitzung wegen eines Fehlers abgeschaltet? */
+export function useBoard3DUnavailable(gameId: string): boolean {
+  return useSyncExternalStore(subscribe, () => readFailed(gameId), () => false);
+}
+
 export function useBoard3D(gameId: string): boolean {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => read(gameId),
-    () => defaultOn(gameId),
-  );
+  const unavailable = useBoard3DUnavailable(gameId);
+  const on = useSyncExternalStore(subscribe, () => read(gameId), () => defaultOn(gameId));
+  return on && !unavailable;
 }
 
 /** Figurensätze des 3D-Bretts (Kennung wie in `@brett-und-blatt/schach3d`); die Bezeichnungen liefert die App. */

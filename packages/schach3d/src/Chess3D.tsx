@@ -133,11 +133,19 @@ async function reloadWithUpdate(): Promise<void> {
   window.location.reload();
 }
 
-/** Kann der Browser WebGL 2? three.js braucht es; ohne gibt es eine klare Meldung statt eines Absturzes. */
+/**
+ * Kann der Browser WebGL 2? three.js braucht es; ohne gibt es eine klare Meldung statt eines Absturzes.
+ * Die Probe gibt ihren Kontext sofort wieder frei: Safari auf dem iPhone erlaubt nur wenige gleichzeitige
+ * WebGL-Kontexte und gibt vergessene erst spät zurück, dann scheitert das eigentliche Brett mit
+ * „Error creating WebGL context“.
+ */
 function webgl2Available(): boolean {
   try {
     if (typeof document === 'undefined') return true;
-    return Boolean(document.createElement('canvas').getContext('webgl2'));
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl) return false;
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return true;
   } catch {
     return false;
   }
@@ -148,17 +156,35 @@ function webgl2Available(): boolean {
  * Fehler auf fremden Geräten nachvollziehen lassen. „Neu laden“ holt die App frisch – hilft, wenn der
  * Offline-Speicher noch eine ältere Fassung mit nicht mehr vorhandenen Modellen hält.
  */
-class Boundary extends Component<{ children: ReactNode; onError?: () => void }, { error: string | null; attempt: number }> {
-  override state = { error: webgl2Available() ? null : 'WebGL 2 ist in diesem Browser nicht verfügbar.', attempt: 0 };
+class Boundary extends Component<{ children: ReactNode; onError?: () => void }, { error: string | null; attempt: number; retrying: boolean }> {
+  override state = { error: webgl2Available() ? null : 'WebGL 2 ist in diesem Browser nicht verfügbar.', attempt: 0, retrying: false };
+  private autoRetried = false;
+  private timer: number | undefined;
+  override componentDidMount() {
+    // Ohne WebGL 2 wirft nichts: Die Oberfläche muss trotzdem zum flachen Brett zurück.
+    if (this.state.error !== null) this.props.onError?.();
+  }
   static getDerivedStateFromError(error: unknown) {
     const text = error instanceof Error ? error.message : String(error);
     return { error: text.slice(0, 240) || 'Unbekannter Fehler' };
   }
   override componentDidCatch(error: unknown) {
     console.error('3D-Schach:', error);
+    if (!this.autoRetried) {
+      // Der WebGL-Kontext fehlt manchmal nur kurz (Safari gibt den alten erst spät frei): einmal still neu versuchen.
+      this.autoRetried = true;
+      this.setState({ retrying: true });
+      this.timer = window.setTimeout(() => this.setState((s) => ({ error: null, retrying: false, attempt: s.attempt + 1 })), 700);
+      return;
+    }
+    // Danach gibt die Oberfläche auf und zeigt das flache Brett (`onUnavailable`).
     this.props.onError?.();
   }
+  override componentWillUnmount() {
+    window.clearTimeout(this.timer);
+  }
   override render() {
+    if (this.state.retrying) return <div className="s3d-failed" role="status"><p>3D-Ansicht wird gestartet …</p></div>;
     if (this.state.error === null) return <Fragment key={this.state.attempt}>{this.props.children}</Fragment>;
     return (
       <div className="s3d-failed" role="alert">

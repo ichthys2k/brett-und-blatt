@@ -13,7 +13,7 @@ function fakeStorage(initial: Record<string, string> = {}) {
 
 async function load(initial?: Record<string, string>) {
   const storage = fakeStorage(initial);
-  vi.stubGlobal('window', { localStorage: storage });
+  vi.stubGlobal('window', { localStorage: storage, sessionStorage: fakeStorage() });
   vi.resetModules();
   const mod = await import('../src/pieces/board3d');
   return { mod, storage };
@@ -50,5 +50,15 @@ describe('3D-Brett: Voreinstellungen', () => {
     expect(storage.data.get('brett-und-blatt:brett-3d-figuren:chess')).toBe('monster');
     mod.setBoard3DFigures('chess', 'fabel');
     expect(storage.data.has('brett-und-blatt:brett-3d-figuren:chess')).toBe(false);
+  });
+
+  it('ein Ausfall von 3D gilt nur für die Sitzung und lässt sich zurücknehmen', async () => {
+    const { mod } = await load();
+    mod.setBoard3DUnavailable('chess', true);
+    expect((window as unknown as { sessionStorage: ReturnType<typeof fakeStorage> }).sessionStorage.data.get('brett-und-blatt:brett-3d-ausgefallen:chess')).toBe('1');
+    // Gespeichert wird nichts Dauerhaftes: Die Wahl des Nutzers bleibt unberührt.
+    expect((window as unknown as { localStorage: ReturnType<typeof fakeStorage> }).localStorage.data.size).toBe(0);
+    mod.setBoard3DUnavailable('chess', false);
+    expect((window as unknown as { sessionStorage: ReturnType<typeof fakeStorage> }).sessionStorage.data.size).toBe(0);
   });
 });

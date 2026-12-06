@@ -1,4 +1,4 @@
-import { setBoard3D, useBoard3D, useBoard3DFigures, useInputIntent } from '@brett-und-blatt/ui';
+import { setBoard3D, setBoard3DUnavailable, useBoard3D, useBoard3DFigures, useBoard3DUnavailable, useInputIntent } from '@brett-und-blatt/ui';
 import { lazy, Suspense, useRef, useState } from 'react';
 import type { Chess3DProps } from '@brett-und-blatt/schach3d';
 import { stepCursor } from '@brett-und-blatt/schach3d/choreo';
@@ -11,9 +11,17 @@ import { stepCursor } from '@brett-und-blatt/schach3d/choreo';
 export const useChess3D = () => useBoard3D('chess');
 
 export function Toggle3D({ on }: { on: boolean }) {
-  const label = on ? 'Zurück zum flachen Brett' : '3D-Brett mit animierten Figuren';
+  const unavailable = useBoard3DUnavailable('chess');
+  const label = unavailable ? '3D ging auf diesem Gerät nicht, es bleibt beim flachen Brett. Tippen versucht es noch einmal.' : on ? 'Zurück zum flachen Brett' : '3D-Brett mit animierten Figuren';
+  const click = () => {
+    if (unavailable) {
+      // Neuer Versuch, etwa nachdem andere Tabs geschlossen wurden.
+      setBoard3DUnavailable('chess', false);
+      setBoard3D('chess', true);
+    } else setBoard3D('chess', !on);
+  };
   return (
-    <button type="button" className={`ch-3d-toggle ${on ? 'ch-3d-on' : ''}`} aria-pressed={on} aria-label={label} title={label} onClick={() => setBoard3D('chess', !on)}>
+    <button type="button" className={`ch-3d-toggle ${on ? 'ch-3d-on' : ''} ${unavailable ? 'ch-3d-off' : ''}`} aria-pressed={on} aria-label={label} title={label} onClick={click}>
       3D
     </button>
   );
@@ -48,7 +56,7 @@ export function Board3D(props: Chess3DProps) {
   return (
     <div className="ch-3d-board" ref={root} onBlur={() => setCursor(null)}>
       <Suspense fallback={<p className="ch-3d-loading">3D-Brett wird geladen …</p>}>
-        <Chess3D figureSetId={figures} {...props} cursor={cursor} skipRef={skip} onBusyChange={(b) => (busy.current = b)} />
+        <Chess3D figureSetId={figures} onUnavailable={() => setBoard3DUnavailable('chess', true)} {...props} cursor={cursor} skipRef={skip} onBusyChange={(b) => (busy.current = b)} />
       </Suspense>
     </div>
   );
