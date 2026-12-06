@@ -21,10 +21,9 @@ Der frühere Platzhalter „RobotExpressive“ (Tomás Laulhé/Quaternius, CC0) 
 |---|---|---|
 | `fabel-loewe.glb` | König | Löwe |
 | `fabel-schwan.glb` | Dame | Schwan |
+| `fabel-baer.glb` | Turm | Bär |
 | `fabel-fuchs.glb` | Läufer | Fuchs |
 | `fabel-pferd.glb` | Springer | Pferd |
 | `fabel-igel.glb` | Bauer | Igel |
-
-(Der Turm, ein Bär, fehlt noch: seine Bewegungen zerreißen das Netz; er ist zurückgestellt.)
 
 Selbst erzeugt, Lizenz der Modelle **CC BY-SA 4.0**. Vorlagenbilder mit FLUX.2 [klein] 4B (Apache 2.0), daraus Netze mit TRELLIS.2-4B (MIT; dabei der DINOv3-Bildencoder unter der DINOv3-Lizenz und BiRefNet, MIT). Starre Teile, Materialien (`Fell`, `Gewand`, `Sockel`) und Bewegungen (`Idle`, `Walk`, `Jump`, `Punch`, `Weapon`, `HitReact`, `Death`, `Yes`, `No`) in Blender, danach mit glTF-Transform verkleinert. Die Originale liegen im privaten Grafik-Repo.

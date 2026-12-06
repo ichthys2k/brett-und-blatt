@@ -105,7 +105,7 @@ const fabel = (name: string) => new URL(`./modelle/fabel-${name}.glb`, import.me
 export const FABLE_SET: FigureSet = {
   id: 'fabel',
   name: 'Fabeltiere',
-  model: { k: fabel('loewe'), q: fabel('schwan'), r: monster('yeti') /* Platzhalter, bis fabel-baer.glb da ist */, b: fabel('fuchs'), n: fabel('pferd'), p: fabel('igel') },
+  model: { k: fabel('loewe'), q: fabel('schwan'), r: fabel('baer'), b: fabel('fuchs'), n: fabel('pferd'), p: fabel('igel') },
   clips: { idle: 'Idle', walk: 'Walk', jump: 'Jump', attack: 'Punch', hit: 'HitReact', death: 'Death', cheer: 'Yes', sad: 'No' },
   // Der König schwingt das Zepter, der Bär den Schild, der Fuchs seinen Stab.
   attackFor: { k: 'Weapon', r: 'Weapon', b: 'Weapon' },
