@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { moveSteps, parsePlacement, pendingMoves, squareName, stepCursor, type PieceType, type PlayedMove } from './choreo';
-import { MONSTER_SET, type FigureSet } from './figures';
+import { MONSTER_SET, baseOffset, sideColor, sideKey, tintMaterials, type FigureSet } from './figures';
 import './schach3d.css';
 
 /**
@@ -185,6 +185,20 @@ interface Actor {
   mixer: THREE.AnimationMixer;
   actions: Map<string, THREE.AnimationAction>;
   current: THREE.AnimationAction | null;
+  /** Eigener Sockel des Modells (`FigureSet.ownBase`) und seine Ruhehöhe. */
+  base?: { node: THREE.Object3D; restY: number };
+}
+
+/** Hebt eine Figur an; ein eigener Sockel bleibt dabei am Boden stehen. */
+function liftActor(actor: Actor, y: number) {
+  actor.group.position.y = y;
+  const base = actor.base;
+  if (!base) return;
+  const parent = base.node.parent;
+  if (!parent) return;
+  parent.updateWorldMatrix(true, false);
+  const scale = parent.getWorldScale(new THREE.Vector3()).y;
+  base.node.position.y = baseOffset(base.restY, y, scale);
 }
 
 interface Task {
@@ -304,6 +318,7 @@ function Scene(props: SceneProps) {
         continue;
       }
       actor.group.position.copy(squarePos(index));
+      liftActor(actor, 0);
       actor.group.rotation.y = homeAngle(actor.white);
       actor.group.scale.setScalar(1);
       play(actor, set.clips.idle);
@@ -334,7 +349,7 @@ function Scene(props: SceneProps) {
     play(actor, jump && set.clips.jump ? set.clips.jump : set.clips.walk);
     await tween(seconds, (k) => {
       actor.group.position.lerpVectors(start, target, jump ? ease(k) : k);
-      actor.group.position.y = jump ? Math.sin(Math.PI * k) * 0.55 : 0;
+      liftActor(actor, jump ? Math.sin(Math.PI * k) * 0.55 : 0);
     });
   };
 
@@ -600,13 +615,16 @@ function buildKit(models: Record<PieceType, GLTF>, set: FigureSet) {
   };
 
   const sideMaterials = new Map<string, THREE.Material>();
+  const tinted = new Set(tintMaterials(set));
   const materialFor = (original: THREE.Material, white: boolean) => {
-    if (original.name !== set.tintMaterial) return original;
-    const key = `${white ? 'w' : 'b'}:${original.uuid}`;
+    const part = set.baseMaterial && original.name === set.baseMaterial ? 'base' : tinted.has(original.name) ? 'tint' : null;
+    if (!part) return original;
+    const side = sideKey(white);
+    const key = `${side}:${part}:${original.uuid}`;
     let material = sideMaterials.get(key);
     if (!material) {
       const copy = (original as THREE.MeshStandardMaterial).clone();
-      copy.color = new THREE.Color(white ? set.tint.white : set.tint.black);
+      copy.color = new THREE.Color(sideColor(set, side, part));
       material = copy;
       sideMaterials.set(key, material);
     }
@@ -616,8 +634,8 @@ function buildKit(models: Record<PieceType, GLTF>, set: FigureSet) {
   const gold = new THREE.MeshStandardMaterial({ color: GOLD, metalness: 0.6, roughness: 0.35 });
   const stone = new THREE.MeshStandardMaterial({ color: '#9c9a94', roughness: 0.8 });
   const sideCloth = {
-    white: new THREE.MeshStandardMaterial({ color: set.baseColor?.white ?? set.tint.white, roughness: 0.6 }),
-    black: new THREE.MeshStandardMaterial({ color: set.baseColor?.black ?? set.tint.black, roughness: 0.6 }),
+    white: new THREE.MeshStandardMaterial({ color: sideColor(set, 'white', 'base'), roughness: 0.6 }),
+    black: new THREE.MeshStandardMaterial({ color: sideColor(set, 'black', 'base'), roughness: 0.6 }),
   };
   const puffMaterial = new THREE.MeshBasicMaterial({ color: '#f4efe6', transparent: true, opacity: 0.85 });
   const ballGeometry = new THREE.SphereGeometry(0.12, 12, 8);
@@ -685,11 +703,15 @@ function buildKit(models: Record<PieceType, GLTF>, set: FigureSet) {
     const group = new THREE.Group();
     group.add(model);
 
-    // Sockel in der Farbe der Seite – damit beide Seiten auch von oben klar zu trennen sind.
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.33, 0.05, 32), white ? sideCloth.white : sideCloth.black);
-    base.position.y = 0.025;
-    base.receiveShadow = true;
-    group.add(base);
+    // Sockel in der Farbe der Seite – damit beide Seiten auch von oben klar zu trennen sind. Bringt das Modell
+    // einen eigenen, gemalten Sockel mit, trägt der die Farbe und die Scheibe entfällt.
+    const ownBase = set.ownBase ? model.getObjectByName(set.ownBase) : undefined;
+    if (!ownBase) {
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.33, 0.05, 32), white ? sideCloth.white : sideCloth.black);
+      base.position.y = 0.025;
+      base.receiveShadow = true;
+      group.add(base);
+    }
 
     if (set.hats) {
       group.updateMatrixWorld(true);
@@ -705,7 +727,7 @@ function buildKit(models: Record<PieceType, GLTF>, set: FigureSet) {
     const mixer = new THREE.AnimationMixer(model);
     const actions = new Map<string, THREE.AnimationAction>();
     for (const clip of gltf.animations) actions.set(clip.name, mixer.clipAction(clip));
-    return { type, white, group, mixer, actions, current: null };
+    return { type, white, group, mixer, actions, current: null, base: ownBase ? { node: ownBase, restY: ownBase.position.y } : undefined };
   };
 
   const makePuff = () => {

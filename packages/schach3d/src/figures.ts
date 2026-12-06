@@ -5,6 +5,31 @@ import type { PieceType } from './choreo';
  * für Stehen, Laufen, Springen, Angriff, Sturz und Jubel stehen. So lassen sich die Platzhalter später gegen
  * die Fabeltiere tauschen, ohne den Ablauf der Szenen anzufassen.
  */
+/** Farben je Seite: `white` und `black` immer, weitere Seiten nach Bedarf. */
+export type SideColors = { white: string; black: string } & Partial<Record<string, string>>;
+
+/** Schlüssel der Seite einer Figur im klassischen Schach. */
+export const sideKey = (white: boolean): 'white' | 'black' => (white ? 'white' : 'black');
+
+/** Namen der Materialien, die die Seitenfarbe bekommen. */
+export function tintMaterials(set: Pick<FigureSet, 'tintMaterial'>): string[] {
+  return Array.isArray(set.tintMaterial) ? set.tintMaterial : [set.tintMaterial];
+}
+
+/** Farbe eines Teils für eine Seite; unbekannte Seiten fallen auf Weiß zurück. */
+export function sideColor(set: Pick<FigureSet, 'tint' | 'baseColor'>, side: string, part: 'tint' | 'base'): string {
+  const colors = part === 'base' ? (set.baseColor ?? set.tint) : set.tint;
+  return colors[side] ?? (part === 'base' ? set.tint[side] : undefined) ?? colors.white;
+}
+
+/**
+ * Hebt die Figur um `lift` an, der eigene Sockel bleibt am Boden: Er wird im Raum seines Elternknotens
+ * um denselben Betrag zurückgeschoben (`parentScale` = Weltmaßstab des Elternknotens in der Höhe).
+ */
+export function baseOffset(restY: number, lift: number, parentScale: number): number {
+  return parentScale > 0 ? restY - lift / parentScale : restY;
+}
+
 export interface FigureSet {
   id: string;
   name: string;
@@ -25,12 +50,25 @@ export interface FigureSet {
   attackFor?: Partial<Record<PieceType, string>>;
   /** Höhe der Figur in Feldbreiten. */
   height: Record<PieceType, number>;
-  /** Farben der Gewänder (Material „Main“ o. ä.) je Seite. */
-  tint: { white: string; black: string };
+  /**
+   * Farben der Gewänder je Seite. `white` und `black` sind Pflicht; weitere Seiten (etwa die vier Farben des
+   * Vierer-Schachs) können dazukommen, ohne dass sich die Modelle ändern.
+   */
+  tint: SideColors;
   /** Farbe des Sockels je Seite (sonst `tint`). */
-  baseColor?: { white: string; black: string };
-  /** Name des Materials, das die Seitenfarbe bekommt (Farbton wird mit der Textur multipliziert). */
-  tintMaterial: string;
+  baseColor?: SideColors;
+  /**
+   * Material(ien), die die Seitenfarbe bekommen (Farbton wird mit der Textur multipliziert). Alle anderen
+   * Materialien – etwa Fell, Gesicht und Gold der Fabeltiere – behalten ihre Farben.
+   */
+  tintMaterial: string | string[];
+  /**
+   * Name des Knotens im Modell, der den eigenen, gemalten Sockel trägt. Dann entfällt die Scheibe des Spiels,
+   * der Sockel bekommt die Sockelfarbe und bleibt beim Springen am Boden: Nur die Figur hebt ab.
+   */
+  ownBase?: string;
+  /** Material des eigenen Sockels (bekommt `baseColor`). */
+  baseMaterial?: string;
   /** Platzhalter ohne eigene Figurenarten: Kopfbedeckung aus einfachen Körpern unterscheidet sie. */
   hats: boolean;
 }

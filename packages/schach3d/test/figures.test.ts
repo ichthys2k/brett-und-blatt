@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest';
+import { MONSTER_SET, baseOffset, sideColor, sideKey, tintMaterials } from '../src/figures';
+
+describe('Figurensätze (#1425)', () => {
+  it('nimmt einen oder mehrere Materialnamen für die Seitenfarbe', () => {
+    expect(tintMaterials(MONSTER_SET)).toEqual(['Atlas']);
+    expect(tintMaterials({ tintMaterial: ['Gewand', 'Sockel'] })).toEqual(['Gewand', 'Sockel']);
+  });
+
+  it('kennt weitere Seiten neben Weiß und Schwarz', () => {
+    const set = { tint: { white: '#fff', black: '#333', red: '#c33' }, baseColor: { white: '#eee', black: '#222' } };
+    expect(sideColor(set, sideKey(true), 'tint')).toBe('#fff');
+    expect(sideColor(set, sideKey(false), 'base')).toBe('#222');
+    expect(sideColor(set, 'red', 'tint')).toBe('#c33');
+    // Ohne eigene Sockelfarbe nimmt die Seite ihre Gewandfarbe, unbekannte Seiten fallen auf Weiß zurück.
+    expect(sideColor(set, 'red', 'base')).toBe('#c33');
+    expect(sideColor(set, 'green', 'tint')).toBe('#fff');
+    expect(sideColor({ tint: set.tint }, 'black', 'base')).toBe('#333');
+  });
+
+  it('hält den eigenen Sockel beim Sprung am Boden', () => {
+    expect(baseOffset(0, 0, 0.5)).toBe(0);
+    // Die Figur steigt um 0,55; im halb so großen Elternraum muss der Sockel 1,1 zurück.
+    expect(baseOffset(0.02, 0.55, 0.5)).toBeCloseTo(0.02 - 1.1);
+    expect(baseOffset(0.02, 0.55, 0)).toBe(0.02);
+  });
+});
