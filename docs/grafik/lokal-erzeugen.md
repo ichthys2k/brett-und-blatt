@@ -151,3 +151,19 @@ Seit 6.12.2026 gibt es ein eigenes Stil-LoRA (`bub-stil.safetensors`, 45 MB, tra
 - **Prompt:** Mit `bubstil, ` beginnen und nur das Motiv beschreiben (keinen langen Stil-Kopf). Für freigestellte Objekte auf Grün weiterhin den bewährten Chroma-Key-Zusatz anhängen.
 - **Negativ-Prompt bei Base:** Im Base-Workflow ist Knoten `5` ein leerer `CLIPTextEncode` (`""`) – **nicht** `ConditioningZeroOut` verwenden, sonst übersteuern die Farben bei CFG > 1 stark.
 - **Einzelheiten** zu Training, Einstellungen, 45 Trainingsbildern und dem 7-Motive-Vergleich: [`stil-lora.md`](stil-lora.md).
+
+## Bilder hochrechnen (SeedVR2 3B FP8, #1424)
+
+Seit 6.12.2026 (Refs #1424) rechnet ComfyUI am Desktop Bilder lokal mit **SeedVR2 3B** (inkl. Alpha-Kanal für freigestellte Symbole) scharf hoch – z. B. für Fernseher (1080p/4K) und die Großansicht (`CardInspect`), wenn kein ausreichend großes Original im privaten Grafik-Repo vorliegt.
+
+| Was | Wo |
+| --- | --- |
+| Custom Node (`numz/ComfyUI-SeedVR2_VideoUpscaler`, Apache-2.0) | `~/code/comfyui/custom_nodes/seedvr2_videoupscaler` |
+| DiT-Modell (3B FP8, 3,2 GB) | `~/code/comfyui/models/SEEDVR2/seedvr2_ema_3b_fp8_e4m3fn.safetensors` |
+| VAE (FP16, 479 MB) | `~/code/comfyui/models/SEEDVR2/ema_vae_fp16.safetensors` |
+| Workflow (API-Format, inkl. Alpha) | [`docs/grafik/comfyui-seedvr2-upscale.json`](comfyui-seedvr2-upscale.json) |
+
+- **Lizenz:** `ByteDance-Seed/SeedVR2-3B` (Gewichte und Code) steht unter **Apache-2.0** (`gated: false`, geprüft am 6.12.2026 über die HuggingFace-API); die ComfyUI-Portierung `numz/SeedVR2_comfyUI` ebenfalls unter Apache-2.0.
+- **Alpha-Kanal:** Für freigestellte RGBA-Bilder speist `LoadImage` + `JoinImageWithAlpha` den 4-Kanal-Eingang von `SeedVR2VideoUpscaler` (Ausgabe bleibt RGBA ohne Farbsaum). Für opake RGB-Bilder kann `LoadImage` direkt an `SeedVR2VideoUpscaler` hängen.
+- **Gemessene Zeiten (RTX 5070 12 GB, `blocks_to_swap: 16`, tiled VAE):** Erstes Bild inkl. Laden ~23 s; danach 360×450 → 768×960 und 192×192 RGBA → 768×768 je **3,5 s**, 960×536 → 1934×1080 **7,1 s**, 960×540 → 2560×1440 **10,1 s**.
+- **Wann nötig (Messung 6.12.2026):** Bei Bot-Porträts, Drachenspiel-Karten, Vollbild-Kulissen (bis 1440p) und Fix-gefunden!-Symbolen sind die Originale im Grafik-Repo schon groß genug (896–2752 px). Echten Upscaling-Bedarf haben Räume (`assets/raeume`, 960×536), Narrenhof-Kulissen (960×540) und Wölfe-Rollenkarten (360×450) ohne größere Originale sowie 4K-Stufen der Kulissen.
