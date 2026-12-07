@@ -681,10 +681,17 @@ body {
   height: 100%;
   opacity: 0.8;
 }
-.bub-3d-reset {
+.bub-3d-tools {
   position: absolute;
   right: 0.5rem;
   bottom: 0.5rem;
+  z-index: 2;
+  display: flex;
+  gap: 0.4rem;
+}
+.bub-3d-tool {
+  display: inline-grid;
+  place-items: center;
   min-width: 44px;
   min-height: 44px;
   border-radius: 999px;
@@ -707,7 +714,7 @@ body {
 .bub-3d-hand,
 .bub-3d-entry {
   position: relative;
-  padding: 0.5rem 3.5rem 0.6rem 0.75rem;
+  padding: 0.5rem 7rem 0.6rem 0.75rem;
   background: linear-gradient(to top, rgb(0 0 0 / 0.55), transparent);
   pointer-events: none;
 }

@@ -62,12 +62,22 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,mp3,json,woff2}'],
         // Musik, Tierstimmen (Drachenspiel, rund 14 MB), Avatar-Ansagen (gut 5 MB), Enten-Rallye-Ton und die Stimmen
         // des Märchenstammtischs (gut 30 MB) sind zu groß zum Vorab-Speichern: Sie kommen beim ersten Abspielen in einen eigenen Speicher.
-        globIgnores: ['**/version.json', '**/snes/**', '**/quartett/bilder/**', '**/gross/**', '**/klaenge/musik/**', '**/klaenge/tiere/**', '**/klaenge/avatare/**', '**/klaenge/duck-rally/**', '**/klaenge/stammtisch/**'],
+        // Ebenso wird Rapier (3D-Physik, ~2,3 MB WASM) erst geladen, wenn der 3D-Modus mit Physik läuft (#1455).
+        globIgnores: ['**/version.json', '**/snes/**', '**/quartett/bilder/**', '**/gross/**', '**/klaenge/musik/**', '**/klaenge/tiere/**', '**/klaenge/avatare/**', '**/klaenge/duck-rally/**', '**/klaenge/stammtisch/**', '**/physik3d-rapier-*.js', '**/rapier*.js'],
         navigateFallback: 'index.html',
         // Das Easter Egg (#596) liegt als eigene Seite unter snes/ und lädt erst beim Auslösen.
         // Die Spotify-Brücke von Plattenjahr (#759) ist eine eigene Seite mit eigener CSP und Rückleit-Adresse der Anmeldung.
         navigateFallbackDenylist: [/\/snes\//, /\/spotify\//],
         runtimeCaching: [
+          {
+            urlPattern: ({ url }) => /\/(?:physik3d-rapier|rapier)[^/]*\.js$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'physik3d',
+              expiration: { maxEntries: 6, purgeOnQuotaError: true },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
           {
             // Quartett-Bilder (#319): je Set beim ersten Spielen laden, dann offline da.
             urlPattern: ({ url }) => url.pathname.includes('/quartett/bilder/'),
@@ -141,6 +151,8 @@ export default defineConfig({
       },
     }),
   ],
+  // Rapier (#1455) bringt sein WASM eingebettet mit (~2,3 MB), wird erst im 3D-Modus mit Physik nachgeladen.
+  build: { chunkSizeWarningLimit: 2400 },
   resolve: {
     dedupe: ['react', 'react-dom'],
   },

@@ -1,0 +1,28 @@
+{
+  "name": "@brett-und-blatt/physik3d",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Gemeinsame 3D-Physik (Rapier) für Web-3D, Handy und VR (#1455)",
+  "exports": {
+    ".": "./src/physik3d-rapier.tsx",
+    "./light": "./src/light.ts",
+    "./knock": "./src/knock.ts",
+    "./colliders": "./src/colliders.ts"
+  },
+  "dependencies": {
+    "@brett-und-blatt/engine": "workspace:*",
+    "@dimforge/rapier3d-compat": "0.19.2",
+    "@react-three/fiber": "9.8.1",
+    "@react-three/rapier": "2.2.0",
+    "three": "0.186.1"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.186.0",
+    "react": "^19.3.1"
+  }
+}

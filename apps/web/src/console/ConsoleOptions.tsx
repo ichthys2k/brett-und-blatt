@@ -16,8 +16,11 @@ import {
   playlists,
   playlistTracks,
   setCardPortraits,
+  setPhysics3D,
   useCardPortraits,
   useInputSource,
+  usePhysics3D,
+  usePrefersReducedMotion,
   type ControlMode,
   type MusicTrack,
   inPlaylist,
@@ -225,10 +228,21 @@ function LookCategory() {
 
 function PiecesCategory() {
   const portraits = useCardPortraits();
+  const physics3d = usePhysics3D();
+  const reducedMotion = usePrefersReducedMotion();
   return (
     <>
       <KnsSection title={t('cards.portraits')}>
         <KnsToggleRow label={t('cards.portraits')} hint={t('cards.portraits.text')} checked={portraits} onChange={setCardPortraits} />
+      </KnsSection>
+      <KnsSection title={t('pieces.physics3d.section')}>
+        <KnsToggleRow
+          label={t('pieces.physics3d')}
+          hint={reducedMotion ? t('pieces.physics3d.reducedMotion') : t('pieces.physics3d.hint')}
+          checked={physics3d && !reducedMotion}
+          disabled={reducedMotion}
+          onChange={setPhysics3D}
+        />
       </KnsSection>
       <ConsolePieceSets title={t('pieces.title')} hint={t('pieces.hint')} />
     </>
