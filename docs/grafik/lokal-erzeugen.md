@@ -167,3 +167,14 @@ Seit 6.12.2026 (Refs #1424) rechnet ComfyUI am Desktop Bilder lokal mit **SeedVR
 - **Alpha-Kanal:** Für freigestellte RGBA-Bilder speist `LoadImage` + `JoinImageWithAlpha` den 4-Kanal-Eingang von `SeedVR2VideoUpscaler` (Ausgabe bleibt RGBA ohne Farbsaum). Für opake RGB-Bilder kann `LoadImage` direkt an `SeedVR2VideoUpscaler` hängen.
 - **Gemessene Zeiten (RTX 5070 12 GB, `blocks_to_swap: 16`, tiled VAE):** Erstes Bild inkl. Laden ~23 s; danach 360×450 → 768×960 und 192×192 RGBA → 768×768 je **3,5 s**, 960×536 → 1934×1080 **7,1 s**, 960×540 → 2560×1440 **10,1 s**.
 - **Wann nötig (Messung 6.12.2026):** Bei Bot-Porträts, Drachenspiel-Karten, Vollbild-Kulissen (bis 1440p) und Fix-gefunden!-Symbolen sind die Originale im Grafik-Repo schon groß genug (896–2752 px). Echten Upscaling-Bedarf haben Räume (`assets/raeume`, 960×536), Narrenhof-Kulissen (960×540) und Wölfe-Rollenkarten (360×450) ohne größere Originale sowie 4K-Stufen der Kulissen.
+
+## Nahtlos kachelbare 3D/VR-Texturen (#1426)
+
+Für gemalte Oberflächen des 3D-Tischs (`packages/tisch3d`) und der VR-Taverne (`apps/xr/public/texturen/`) entstehen eigene Kacheltexturen in drei Schritten:
+
+1. **Farbkarte erzeugen:** Mit FLUX.2 [klein] 4B Base + Stil-LoRA (`bubstil`), 1024 × 1024, flache Draufsicht („flat top-down orthographic seamless repeating surface texture …, even diffuse lighting, completely flat perspective with no objects“), etwa 33 s je Fläche.
+2. **Nahtlos kacheln:** Zyklischer 50-%-Versatz mit normierter 2D-Kosinus-Fensterung (`sin²(x)·sin²(y)`) blendet die Bildränder ohne Helligkeitssprung in die Mitte ein (0 px Sprung im 2×2-Kacheltest).
+3. **Normal- und ARM-Karte ableiten:** Periodische Sobel-Gradienten (OpenGL-Konvention `+Y`) liefern eine ebenfalls nahtlose Normal-Map (`-normal.webp`, Qualität 92); aus der Luminanz entsteht die ARM-Karte (`-arm.webp`, R = Ambient Occlusion, G = materialtypische Rauheit z. B. Holz 0,58–0,86, Filz 0,86–0,98, Stein 0,70–0,95, B = 0).
+
+- **Dateigrößen (Probe 6.12.2026, 1024 × 1024 WebP):** Tischholz 29 / 237 / 5 KB, Spielfilz 176 / 485 / 2 KB, Steinboden 61 / 433 / 10 KB – deutlich unter dem Limit von 1 MB/Datei und 10 MB gesamt (`tests/xr-modelle.test.ts`).
+- **Übernahme in `apps/xr`:** Erst nach Cornelius' Entscheidung zur Regel für eigene Texturen (`eigen:<Pfad>`, `CC BY-SA 4.0` / `CC0-1.0` analog zu `apps/xr/modelle.json`) über `scripts/xr/textur-uebernehmen.mjs`, danach `node scripts/xr/licht-backen.mjs` und `apps/xr/test/leistung.mjs`.
