@@ -1064,7 +1064,7 @@ const de = {
   'console.sub.helpers': 'Helfer',
   'console.sub.apps': 'Apps',
   'console.apps.title': 'Apps',
-  'console.apps.subtitle': 'Weitere Projekte von Cornelius Lipponer – jede öffnet in einem neuen Tab.',
+  'console.apps.subtitle': 'Weitere Projekte aus der Familie Lipponer – jede öffnet in einem neuen Tab.',
   'console.apps.newTab': 'öffnet in neuem Tab',
   'console.sub.play': 'Spielen',
   'console.sub.board': 'Schwarzes Brett',

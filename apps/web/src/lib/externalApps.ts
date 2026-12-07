@@ -1,6 +1,6 @@
 /*
- * Apps (Bibliothek → Apps, #715): weitere Projekte von Cornelius auf eigenen Seiten. Sie öffnen in einem neuen Tab –
- * bewusst kein iframe. Neue Einträge einfach hier anhängen (Name, Adresse, ein Satz, Zeichen).
+ * Apps (Bibliothek → Apps, #715): weitere Projekte aus der Familie Lipponer auf eigenen Seiten. Sie öffnen in einem
+ * neuen Tab – bewusst kein iframe. Neue Einträge einfach hier anhängen (Name, Adresse, ein Satz, Zeichen).
  */
 
 export interface ExternalApp {
@@ -32,5 +32,12 @@ export const EXTERNAL_APPS: readonly ExternalApp[] = [
     title: 'Der Große Preis',
     description: 'Quiz im Stil von „Jeopardy“ für den Unterricht, gedacht für die spielerische Wiederholung vor Klassenarbeiten.',
     url: 'https://grosser-preis.lipponer.de/',
+  },
+  {
+    id: 'mini-spiele-werkstatt',
+    emoji: '🕹️',
+    title: 'Mini-Spiele-Werkstatt',
+    description: 'Erste eigene Spiele meiner Söhne – entstanden beim Ausprobieren von Vibe Programming.',
+    url: 'https://claude.ai/artifact/F6TBgPMupXj2PwUNrVD8jR',
   },
 ];
