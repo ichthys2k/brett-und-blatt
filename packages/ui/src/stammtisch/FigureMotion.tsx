@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { motionSources, type Motion } from './motion';
+import { lipsyncSource, motionSources, type Motion } from './motion';
 
 const calmQuery = '(prefers-reduced-motion: reduce)';
 
@@ -22,38 +22,43 @@ function useMotionAllowed(): boolean {
   return allowed;
 }
 
-function load(video: HTMLVideoElement, figure: string, motion: Motion) {
+function loadSources(video: HTMLVideoElement, sources: readonly { src: string; type: string }[], loop: boolean, tag: string) {
   video.replaceChildren(
-    ...motionSources(figure, motion).map(({ src, type }) => {
+    ...sources.map(({ src, type }) => {
       const source = document.createElement('source');
       source.src = src;
       source.type = type;
       return source;
     }),
   );
-  video.loop = motion === 'ruhe';
-  video.dataset.motion = motion;
+  video.loop = loop;
+  video.dataset.motion = tag;
   video.load();
 }
 
 /**
- * Bewegtes Porträt einer Figur (#1395) über dem Standbild: Ruhe-Schleife, und wenn die Figur spricht oder eine
- * Marotte zeigt, einmal der passende Clip, danach wieder Ruhe. Zwei Videos wechseln sich ab, damit der Übergang ohne
- * Ladepause gelingt. `className` setzt das Spiel (eigenes Präfix, z. B. `poker-quiet-motion`). Das Standbild darunter bleibt der Rückfall (Bewegung reduzieren, Datensparmodus, Fehler).
+ * Bewegtes Porträt einer Figur (#1395, #1423) über dem Standbild:
+ * - Gibt es für `said` einen lippensynchronen Clip (`lippensync/<figur>-<hash>.mp4`), läuft genau dieser einmal ab.
+ * - Sonst läuft der passende Bewegungs-Clip aus `bewegt/` und danach die Ruhe-Schleife (oder weich zurück ins
+ *   Standbild, wenn die Figur keine Ruhe-Schleife hat).
+ * Zwei Videos wechseln sich ab, damit Übergänge ohne Ladepause gelingen. Das Standbild darunter bleibt der Rückfall
+ * (Bewegung reduzieren, Datensparmodus, Fehler).
  */
-export function FigureMotion({ figure, motion, className = 'bub-quiet-motion' }: { figure: string; motion: Motion; className?: string }) {
+export function FigureMotion({ figure, motion, said, className = 'bub-quiet-motion' }: { figure: string; motion: Motion; said?: string; className?: string }) {
   const allowed = useMotionAllowed();
   const [failed, setFailed] = useState(false);
   const videos = [useRef<HTMLVideoElement>(null), useRef<HTMLVideoElement>(null)] as const;
   const front = useRef(0);
   const queued = useRef<Motion | null>(null);
   const [shown, setShown] = useState<number | null>(null);
+  const hasIdle = motionSources(figure, 'ruhe').length > 0;
 
   // Clip im hinteren Video laden und nach vorn holen, sobald er läuft.
-  const show = (next: Motion) => {
+  const showSources = (sources: readonly { src: string; type: string }[], loop: boolean, tag: string) => {
+    if (sources.length === 0) return;
     const back = videos[1 - front.current]!.current;
     if (!back) return;
-    load(back, figure, next);
+    loadSources(back, sources, loop, tag);
     back.onplaying = () => {
       back.onplaying = null;
       front.current = 1 - front.current;
@@ -66,29 +71,48 @@ export function FigureMotion({ figure, motion, className = 'bub-quiet-motion' }:
     });
   };
 
-  // Beginn: Ruhe-Schleife.
+  const show = (next: Motion) => {
+    showSources(motionSources(figure, next), next === 'ruhe', next);
+  };
+
+  // Beginn: Ruhe-Schleife (falls vorhanden).
   useEffect(() => {
     if (!allowed || failed) return;
     front.current = 1;
-    show('ruhe');
+    if (hasIdle) show('ruhe');
     return () => videos.forEach((v) => v.current?.pause());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [allowed, failed, figure]);
+  }, [allowed, failed, figure, hasIdle]);
 
-  // Neue Bewegung: sofort, wenn gerade Ruhe läuft; sonst nach dem laufenden Clip.
+  // Lippensync-Clip für die aktuelle Sprechzeile hat Vorrang (#1423).
+  const lipSrc = lipsyncSource(figure, said);
   useEffect(() => {
-    if (!allowed || failed || motion === 'ruhe') return;
+    if (!allowed || failed || !lipSrc) return;
+    queued.current = null;
+    showSources([{ src: lipSrc, type: 'video/mp4' }], false, `lipsync:${lipSrc}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lipSrc, allowed, failed]);
+
+  // Allgemeine Bewegung (#1395), wenn kein Lippensync-Clip für diese Zeile da ist.
+  useEffect(() => {
+    if (!allowed || failed || lipSrc || motion === 'ruhe' || !hasIdle) return;
     const current = videos[front.current]!.current?.dataset.motion;
     if (!current || current === 'ruhe') show(motion);
     else queued.current = motion;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [motion, allowed, failed]);
+  }, [motion, lipSrc, allowed, failed, hasIdle]);
 
   if (!allowed || failed) return null;
   const onEnded = () => {
-    const next = queued.current ?? 'ruhe';
+    if (queued.current && hasIdle) {
+      const next = queued.current;
+      queued.current = null;
+      show(next);
+      return;
+    }
     queued.current = null;
-    show(next);
+    if (hasIdle) show('ruhe');
+    else setShown(null);
   };
   return (
     <>

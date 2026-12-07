@@ -120,8 +120,8 @@ export function QuietStage({
                   {figure?.portrait ? (
                     <>
                       <img src={figure.portrait} alt="" draggable={false} />
-                      {/* Bewegte Figur (#1395): Ruhe-Schleife, beim Sprechen oder bei einer Marotte der passende Clip. */}
-                      {!s.out && hasMotion(figure.figure) && <FigureMotion figure={figure.figure} motion={motionFor(figure.figure, said)} />}
+                      {/* Bewegte Figur (#1395, #1423): Lippensync-Clip je Zeile oder Ruhe-Schleife + Bewegung. */}
+                      {!s.out && hasMotion(figure.figure) && <FigureMotion figure={figure.figure} motion={motionFor(figure.figure, said)} said={said} />}
                     </>
                   ) : table.people?.[s.seat]?.portrait ? (
                     <img src={table.people[s.seat]!.portrait} alt="" draggable={false} />

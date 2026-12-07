@@ -33,7 +33,7 @@ export function spokenText(text: string): string {
 }
 
 /** Kurzer, fester Schlüssel einer Zeile (FNV-1a, 32 Bit, hexadezimal). */
-function lineKey(text: string): string {
+export function lineKey(text: string): string {
   let hash = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {
     hash ^= text.charCodeAt(i);

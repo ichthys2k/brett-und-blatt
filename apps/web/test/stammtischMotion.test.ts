@@ -4,12 +4,16 @@ import { describe, expect, it } from 'vitest';
 import { FIGURES } from '../../../packages/ui/src/stammtisch/figures';
 import { FIGURE_LINES } from '../../../packages/ui/src/stammtisch/lines';
 import { FIGURE_TELLS } from '../../../packages/ui/src/stammtisch/tells';
-import { MOTIONS, hasMotion, motionFor } from '../../../packages/ui/src/stammtisch/motion';
+import { MOTIONS, hasLipsync, hasMotion, lipsyncSource, motionFor } from '../../../packages/ui/src/stammtisch/motion';
+import { lineKey } from '../../../packages/ui/src/stammtisch/voices';
 
 // Bewegte Figuren (#1395): vollständiger Clip-Satz je Figur, kleine Dateien, sinnvolle Zuordnung der Zeilen.
 const dir = resolve(__dirname, '../../../packages/ui/src/stammtisch/bewegt');
 const files = existsSync(dir) ? readdirSync(dir) : [];
 const figures = [...new Set(files.map((f) => f.replace(/^mst-([a-z]+)-.*$/, '$1')))];
+
+const lipDir = resolve(__dirname, '../../../packages/ui/src/stammtisch/lippensync');
+const lipFiles = existsSync(lipDir) ? readdirSync(lipDir) : [];
 
 describe('Bewegte Figuren des Märchenstammtischs (#1395)', () => {
   it('nur bekannte Figuren, Bewegungen und Formate', () => {
@@ -37,5 +41,21 @@ describe('Bewegte Figuren des Märchenstammtischs (#1395)', () => {
     expect(motionFor('rumpelstilzchen', FIGURE_TELLS.rumpelstilzchen!.strong[0])).toBe('stark');
     expect(motionFor('rumpelstilzchen', FIGURE_TELLS.rumpelstilzchen!.weak[1])).toBe('schwach');
     expect(motionFor('rumpelstilzchen', 'Wer bist du denn?')).toBe('staunen');
+  });
+
+  it('Lippensync-Clips (#1423) haben gültige Namen und bleiben kompakt (unter 150 KB)', () => {
+    const pattern = new RegExp(`^(${Object.keys(FIGURES).join('|')})-[0-9a-f]{8}\\.mp4$`);
+    expect(lipFiles.filter((f) => !pattern.test(f))).toEqual([]);
+    for (const file of lipFiles) {
+      expect(statSync(resolve(lipDir, file)).size, file).toBeLessThan(150 * 1024);
+    }
+    if (lipFiles.some((f) => f.startsWith('eulenspiegel-'))) {
+      expect(hasLipsync('eulenspiegel')).toBe(true);
+      expect(hasMotion('eulenspiegel')).toBe(true);
+      const sample = FIGURE_LINES.eulenspiegel!.gewinnt![0]!;
+      if (lipFiles.includes(`eulenspiegel-${lineKey(sample)}.mp4`)) {
+        expect(lipsyncSource('eulenspiegel', sample)).toBeTruthy();
+      }
+    }
   });
 });

@@ -149,10 +149,11 @@ export function QuietTableBoard({ view, legalMoves, onMove, activeSeat, viewer, 
                   {figure?.portrait ? (
                     <>
                       <img src={figure.portrait} alt="" draggable={false} />
-                      {/* Bewegte Figur (#1395): Ruhe-Schleife, beim Sprechen oder bei einer Marotte der passende Clip. */}
-                      {!out && hasMotion(figure.figure) && (
-                        <FigureMotion figure={figure.figure} motion={motionFor(figure.figure, bubbleSeat === s.seat ? chatter?.seats[s.seat] : undefined)} className="poker-quiet-motion" />
-                      )}
+                      {/* Bewegte Figur (#1395, #1423): Lippensync-Clip je Zeile oder Ruhe-Schleife + Bewegung. */}
+                      {!out && hasMotion(figure.figure) && (() => {
+                        const said = bubbleSeat === s.seat ? chatter?.seats[s.seat] : undefined;
+                        return <FigureMotion figure={figure.figure} motion={motionFor(figure.figure, said)} said={said} className="poker-quiet-motion" />;
+                      })()}
                     </>
                   ) : table.people?.[s.seat]?.portrait ? (
                     <img src={table.people[s.seat]!.portrait} alt="" draggable={false} />
