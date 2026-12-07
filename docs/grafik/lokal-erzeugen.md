@@ -138,3 +138,16 @@ node scripts/grafik/schleife.mjs --quelle /tmp/bewegt/fuchs --ziel /tmp/bewegt/o
 - Kodieren für den Tisch (Porträt höchstens 160 px breit): `schleife.mjs --modus pendel --groesse 288 --hoehe 384 --crf 48 --crf-h264 32 --fps-aus 15`, je Clip 26–78 KB. Die gemalten Szenen mit Kerzenlicht sind bei 384 × 512 und 24 Bildern/s drei- bis fünfmal so groß.
 - Clip-Satz je Figur (11): `ruhe`, `sprechen1` (erzählen), `sprechen2` (flüstern), `sprechen3` (aufgeregt), `freude`, `aerger`, `staunen`, `traurig`, `nachdenken`, `stark` und `schwach` (Marotten aus `tells.ts`). Dateien `packages/ui/src/stammtisch/bewegt/mst-<figur>-<bewegung>.webm|mp4`.
 - Je Bewegung zwei bis drei Zufallszahlen; „stays seated in the middle of the picture“ hält wilde Bewegungen (Wut, Hüpfen) im Bild. Für Staunen half „eyes pop open very wide … mouth falls wide open in a big round O“.
+
+## Stil-LoRA „Brett & Blatt“ (`bubstil`, #1421)
+
+Seit 6.12.2026 gibt es ein eigenes Stil-LoRA (`bub-stil.safetensors`, 45 MB, trainiert auf 45 eigenen Originalen aus `brett-und-blatt-grafik` mit AI-Toolkit auf FLUX.2 [klein] 4B Base, Apache-2.0). **Projektweite Vorgabe (Cornelius, 7.12.2026):** Für lokales Rendern am Desktop bevorzugt die **Base-Variante mit Stil-LoRA** verwenden. Die LoRA-Datei liegt nur lokal am Desktop (`~/code/comfyui/models/loras/bub-stil.safetensors`) und im privaten Grafik-Repo (`../brett-und-blatt-grafik/loras/bub-stil.safetensors`), **nie** im öffentlichen Repo.
+
+| Was | Workflow | Schritte / CFG | Zeit/Bild (warm) | Einsatz |
+| --- | --- | --- | --- | --- |
+| **Base + LoRA (Standard, bevorzugt)** | [`comfyui-flux2-klein-base-4b-stil-lora.json`](comfyui-flux2-klein-base-4b-stil-lora.json) | 25 / CFG 4 | ~33 s | Volle Stilwirkung mit kurzem Prompt (`bubstil, <Motiv>`), ohne langen Stil-Kopf. Benötigt `flux-2-klein-base-4b.safetensors` in `~/code/comfyui/models/diffusion_models/`. |
+| **Destilliert + LoRA** | [`comfyui-flux2-klein-4b-stil-lora.json`](comfyui-flux2-klein-4b-stil-lora.json) | 4 / CFG 1 | ~4 s | Lädt ohne Warnung, aber das LoRA wirkt schwächer (eher realistisch) und bei Karten/Wappen kann `bubstil` als Text erscheinen. |
+
+- **Prompt:** Mit `bubstil, ` beginnen und nur das Motiv beschreiben (keinen langen Stil-Kopf). Für freigestellte Objekte auf Grün weiterhin den bewährten Chroma-Key-Zusatz anhängen.
+- **Negativ-Prompt bei Base:** Im Base-Workflow ist Knoten `5` ein leerer `CLIPTextEncode` (`""`) – **nicht** `ConditioningZeroOut` verwenden, sonst übersteuern die Farben bei CFG > 1 stark.
+- **Einzelheiten** zu Training, Einstellungen, 45 Trainingsbildern und dem 7-Motive-Vergleich: [`stil-lora.md`](stil-lora.md).
