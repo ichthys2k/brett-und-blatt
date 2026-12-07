@@ -11,7 +11,7 @@ Ziel: ein eigenes Stil-LoRA auf **FLUX.2 [klein] 4B Base** (Apache-2.0), damit l
 | Modell geladen und geprüft | ✅ |
 | Datensatz am Desktop gebaut | ✅ 45 PNG + 45 TXT |
 | Training (2000 Schritte, Rang 16) | ✅ 1 h 10 min Training + Probebilder = **1 h 46 min** gesamt; Spitzen-VRAM **8,4 GiB** |
-| Vergleich mit/ohne LoRA (7 Motive) | ✅ Kontaktbogen erstellt (Seed 101, 4 Varianten); Entscheidung von Cornelius über Standard offen |
+| Vergleich mit/ohne LoRA (7 Motive) | ✅ Kontaktbogen erstellt (Seed 101, 4 Varianten); **Entscheidung Cornelius (7.12.2026):** Base + LoRA bevorzugt zum Rendern verwenden |
 | ComfyUI-Workflows mit LoRA | ✅ [`comfyui-flux2-klein-base-4b-stil-lora.json`](comfyui-flux2-klein-base-4b-stil-lora.json) (empfohlen, Base) und [`comfyui-flux2-klein-4b-stil-lora.json`](comfyui-flux2-klein-4b-stil-lora.json) (destilliert), beide in ComfyUI getestet |
 | Anleitung in `lokal-erzeugen.md` | ✅ ergänzt |
 | LoRA archiviert | ✅ `~/code/comfyui/models/loras/bub-stil.safetensors` und `../brett-und-blatt-grafik/loras/bub-stil.safetensors` (45 MB, **nicht** im öffentlichen Repo) |

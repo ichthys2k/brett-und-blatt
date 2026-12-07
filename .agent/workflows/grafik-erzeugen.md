@@ -4,7 +4,7 @@ description: Erzeugt gemalte Bilder für ein Grafik-Paket (#306) mit dem eingeba
 
 Für Google Antigravity (Gemini) und jeden Agenten mit eingebautem Bildwerkzeug. Wer einen API-Schlüssel hat, kann Schritt 2–3 stattdessen mit `node scripts/grafik/erzeugen.mjs <Manifest>` erledigen; alles andere bleibt gleich. Allgemeiner Issue-Ablauf (Reservieren, Zweig, PR): [`issue-bearbeiten.md`](issue-bearbeiten.md).
 
-**Lokal und kostenlos (Desktop):** ComfyUI mit FLUX.2 [klein] 4B, siehe [`docs/grafik/lokal-erzeugen.md`](../../docs/grafik/lokal-erzeugen.md).
+**Lokal und kostenlos (Desktop):** ComfyUI bevorzugt mit **FLUX.2 [klein] 4B Base + Stil-LoRA `bub-stil`** (Standard seit 7.12.2026, #1421: [`docs/grafik/comfyui-flux2-klein-base-4b-stil-lora.json`](../../docs/grafik/comfyui-flux2-klein-base-4b-stil-lora.json), Triggerwort `bubstil`, 25 Schritte, CFG 4, ~33 s/Bild), siehe [`docs/grafik/lokal-erzeugen.md`](../../docs/grafik/lokal-erzeugen.md).
 
 **Voraussetzungen:** ImageMagick (`magick` oder `convert`) und das private Repo der Originale neben dem Projekt: `gh repo clone ichthys2k/brett-und-blatt-grafik ../brett-und-blatt-grafik` (anderer Ort: `GRAFIK_ORIGINALE_DIR=…/originale`). Ohne es bricht die Übernahme ab.
 
