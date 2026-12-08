@@ -449,13 +449,14 @@ function useIntentHub(): TableIntents & { emit: (i: TableIntent) => boolean } {
 export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels }: Table3DProps) {
   const [table, setTable] = useState<TableOf | null>(null);
   const [resetKey, setResetKey] = useState(0);
+  const [viewReady, setViewReady] = useState(false);
   const physicsActive = usePhysics3DActive();
   const [physicsFailed, setPhysicsFailed] = useState(false);
   const physicsOn = physicsActive && !physicsFailed;
   const hasFigureModels = gameHasFigureModels(gameId);
   const figureSet: TableFigureSetId = useTable3DFigureSet(gameId);
   const hostValue = useMemo<TableHost>(
-    () => ({ ...(physicsOn ? webHostPhysics : webHostStatic), figureSet }),
+    () => ({ ...(physicsOn ? webHostPhysics : webHostStatic), figureSet, onImpact: () => sound.play('stein-fallen') }),
     [physicsOn, figureSet],
   );
   const knockedCount = useSyncExternalStore(
@@ -463,6 +464,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
     () => knockStore.knocked.size,
   );
   useEffect(() => {
+    setViewReady(false);
     let alive = true;
     void loadTable(gameId).then((t) => alive && setTable(() => t));
     return () => {
@@ -489,11 +491,11 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
   }, 5);
   const tableView = spec ? (
     <TableHostProvider value={hostValue}>
-      <TableView spec={spec} labels={spec.secretMoves ? [] : labels} intents={hub} onSelection={setSelection} floatingButtons={false} onMove={(i, set) => legalMoves[i] !== undefined && onMove(set ? withSet(legalMoves[i], set) : legalMoves[i])} />
+      <TableView spec={spec} labels={spec.secretMoves ? [] : labels} intents={hub} onSelection={setSelection} floatingButtons={false} onReady={() => setViewReady(true)} onMove={(i, set) => legalMoves[i] !== undefined && onMove(set ? withSet(legalMoves[i], set) : legalMoves[i])} />
     </TableHostProvider>
   ) : null;
   return (
-    <div ref={root} className="bub-3d-table" data-physics={physicsOn ? 'on' : 'off'} tabIndex={0} aria-label="Spielfeld in 3D. Pfeiltasten wählen ein Ziel, Eingabe setzt.">
+    <div ref={root} className="bub-3d-table" data-physics={physicsOn ? 'on' : 'off'} data-ready={viewReady ? '1' : '0'} tabIndex={0} aria-label="Spielfeld in 3D. Pfeiltasten wählen ein Ziel, Eingabe setzt.">
       {spec ? (
         <Canvas className="bub-3d-canvas" camera={{ fov: 40, near: 0.02, far: 20 }} dpr={[1, 2]}>
           <color attach="background" args={['#2a1c12']} />

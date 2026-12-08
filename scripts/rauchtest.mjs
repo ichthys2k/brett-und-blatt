@@ -412,17 +412,24 @@ try {
     try {
       await page3d.locator('.bub-3d-canvas canvas').waitFor({ timeout: 20_000 });
       const moves = page3d.locator('.bub-3d-moves button');
+      // Auf vollständig gemounteten 3D-Tisch warten (auch nach Lazy-Load von Rapier-WASM unter CI-Last, #1393).
+      await page3d.waitForSelector('.bub-3d-table[data-ready="1"]', { timeout: 20_000 }).catch(() => {});
       // Bei manchen Spielen beginnen Bots (Vorbehalt, Ansagen): warten, bis man selbst dran ist.
       await page3d.waitForFunction(() => document.querySelectorAll('.bub-3d-moves button').length > 0, null, { timeout: 15_000 }).catch(() => {});
       let before = await moves.allTextContents();
-      // Echtzeit-Spiele (Obstglocke) haben kurz keine Züge, etwa nach einem Treffer; unter Last länger.
-      for (let k = 0; k < 8 && before.length === 0; k++) {
-        await sleep(3000);
+      // Echtzeit-Spiele (Obstglocke, Speed) haben kurz keine Züge, etwa nach einem Treffer: engmaschig prüfen,
+      // damit kurze Zug-Fenster unter CI-Last nicht verschlafen werden (#1393).
+      for (let k = 0; k < 40 && before.length === 0; k++) {
+        await sleep(400);
         before = await moves.allTextContents();
+        if (before.length === 0) {
+          const txt = await page3d.locator('body').innerText();
+          if (/Revanche|Nachspielen|gewonnen|verloren|Unentschieden|Vorbei|Spielende/.test(txt)) break;
+        }
       }
       const pageBefore = await page3d.locator('body').innerText();
       // Echtzeit-Spiele mit Bots (Obstglocke) sind unter Last schon zu Ende, bevor die Seite bereit ist: kein Fehler.
-      const over = before.length === 0 && /Revanche|Nachspielen|gewonnen|verloren/.test(pageBefore);
+      const over = before.length === 0 && /Revanche|Nachspielen|gewonnen|verloren|Unentschieden|Vorbei|Spielende/.test(pageBefore);
       if (over) {
         await context.close();
         continue;
@@ -466,17 +473,22 @@ try {
         // Unter Last dauert die Antwort des Spiels länger: bis zu 6 s auf eine geänderte Zugliste warten.
         for (let w = 0; w < 12 && (await moves.allTextContents()).join('|') === before.join('|'); w++) await sleep(500);
       }
-      // Bis zu viermal: Manche Züge brauchen mehrere Schritte (Bube, dann Wunschfarbe; Buchstabe, Startfeld, Wort).
-      for (let k = 0; k < 4; k++) {
-        await page3d.keyboard.press('ArrowUp');
+      // Bis zu sechs Versuche mit wechselnden Pfeilrichtungen: Manche Züge brauchen mehrere Schritte
+      // (z. B. Speed: Handkarte wählen, dann Ablagestapel; Bube + Wunschfarbe; Wortgitter).
+      const dirs = ['ArrowUp', 'ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'];
+      for (let k = 0; k < dirs.length; k++) {
+        await page3d.locator('.bub-3d-table').focus();
+        await page3d.keyboard.press(dirs[k]);
         await page3d.keyboard.press('Enter');
-        await sleep(1200);
-        if ((await moves.allTextContents()).join('|') !== before.join('|')) break;
+        await sleep(900);
+        const nowMoves = await moves.allTextContents();
+        if (nowMoves.join('|') !== before.join('|')) break;
+        if ((await page3d.locator('body').innerText()) !== pageBefore) break;
         // Die Wahl unter mehreren Zügen (Wörter, Enden) steht im Web nur in der 2D-Leiste unter dem Tisch.
         const choice = page3d.locator('.bub-3d-choice').filter({ hasNotText: /Tauschen|Passen|weitere|weniger/ }).first();
         if ((await choice.count()) > 0 && k > 0) {
           await choice.click().catch(() => {});
-          await sleep(1200);
+          await sleep(900);
           if ((await moves.allTextContents()).join('|') !== before.join('|')) break;
         }
       }
