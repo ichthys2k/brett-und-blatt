@@ -206,7 +206,7 @@ export function PieceMesh({ look, size, glow = false, win = false, figureSet }: 
 
   const modelSpec = resolveFigureModel(look.model, figureSet ?? 'models');
   if (!modelSpec) return fallback;
-  // Zielhöhe passend zur Feldgröße und Bauform (Kegel/Sternhalma hoch, Go-/Reversi-Steine flach)
+  // Zielhöhe passend zur Feldgröße und Bauform (Kegel/Sternhalma hoch, Steine flach, gekrönte Dame höher)
   const targetHeight =
     look.shape === 'peg'
       ? size * 1.15
@@ -214,7 +214,11 @@ export function PieceMesh({ look, size, glow = false, win = false, figureSet }: 
         ? size * 1.05
         : look.shape === 'stone'
           ? size * 0.55
-          : size * 1.2;
+          : look.shape === 'checker'
+            ? look.crowned
+              ? size * 0.58
+              : size * 0.24
+            : size * 1.2;
   return <FigureModel spec={modelSpec} targetHeight={targetHeight} color={color} glow={glow} win={win} fallback={fallback} />;
 }
 
@@ -925,6 +929,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
             zone={z}
             floorY={diceFloorY(zones, z.at)}
             simulateDice={host.simulateDice}
+            figureSet={host.figureSet}
             litAt={(i) => {
               const k = spotKey({ zone: z.id, at: i });
               return litKeys.has(k) || pathKeys.has(k);
@@ -967,7 +972,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
       case 'cup': {
         const spot = { zone: z.id, at: 0 };
         const active = litKeys.has(spotKey(spot));
-        return [<CupMesh key={z.id} position={[z.at[0], 0, z.at[1]]} lit={active} onPress={active ? () => tap(spot) : undefined} hover={host.hover} />];
+        return [<CupMesh key={z.id} position={[z.at[0], 0, z.at[1]]} lit={active} figureSet={host.figureSet} onPress={active ? () => tap(spot) : undefined} hover={host.hover} />];
       }
       default:
         return [];

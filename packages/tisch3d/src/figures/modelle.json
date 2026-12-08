@@ -1,5 +1,80 @@
 [
   {
+    "schluessel": "checkers.dame",
+    "datei": "checkers/dame.glb",
+    "lod1": "checkers/dame-lod1.glb",
+    "lod1Dreiecke": 600,
+    "titel": "Dame-Stein (gekrönt)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/checkers/dame",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2400,
+    "groesseKb": 70.9,
+    "hoeheMeter": 0.022,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.01101,
+      "radius": 0.01043,
+      "bbox": {
+        "breite": 0.02086,
+        "hoehe": 0.02203,
+        "tiefe": 0.02057
+      }
+    },
+    "uebernommen": "2026-12-08"
+  },
+  {
+    "schluessel": "checkers.stein",
+    "datei": "checkers/stein.glb",
+    "lod1": "checkers/stein-lod1.glb",
+    "lod1Dreiecke": 600,
+    "titel": "Dame-Stein (Holz)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/checkers/stein",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2400,
+    "groesseKb": 52.7,
+    "hoeheMeter": 0.012,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.0063,
+      "radius": 0.03709,
+      "bbox": {
+        "breite": 0.07414,
+        "hoehe": 0.01261,
+        "tiefe": 0.07419
+      }
+    },
+    "uebernommen": "2026-12-08"
+  },
+  {
+    "schluessel": "dice.becher",
+    "datei": "dice/becher.glb",
+    "lod1": "dice/becher-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Würfelbecher (Leder & Messing)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/dice/becher",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 86.1,
+    "hoeheMeter": 0.085,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.04299,
+      "radius": 0.02855,
+      "bbox": {
+        "breite": 0.05685,
+        "hoehe": 0.08597,
+        "tiefe": 0.05711
+      }
+    },
+    "uebernommen": "2026-12-08"
+  },
+  {
     "schluessel": "go.stein",
     "datei": "go/stein.glb",
     "lod1": "go/stein-lod1.glb",
@@ -70,6 +145,31 @@
         "breite": 0.02114,
         "hoehe": 0.04497,
         "tiefe": 0.02123
+      }
+    },
+    "uebernommen": "2026-12-08"
+  },
+  {
+    "schluessel": "mill.stein",
+    "datei": "mill/stein.glb",
+    "lod1": "mill/stein-lod1.glb",
+    "lod1Dreiecke": 600,
+    "titel": "Mühle-Stein (Holz)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/mill/stein",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2200,
+    "groesseKb": 66.7,
+    "hoeheMeter": 0.012,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.00624,
+      "radius": 0.03234,
+      "bbox": {
+        "breite": 0.06468,
+        "hoehe": 0.01248,
+        "tiefe": 0.06458
       }
     },
     "uebernommen": "2026-12-08"

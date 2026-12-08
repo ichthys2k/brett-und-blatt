@@ -36,7 +36,7 @@ function millLines(): [number, number][] {
   return lines;
 }
 
-const look = (seat: number): PieceLook => ({ shape: 'stone', color: seat === 0 ? 'light' : 'dark' });
+const look = (seat: number): PieceLook => ({ shape: 'stone', model: 'mill.stein', color: seat === 0 ? 'light' : 'dark' });
 const supplyId = (seat: number) => `vorrat-${seat}`;
 
 export function table(view: MillState, moves: readonly MillMove[], seat: number | null): TableSpec {
