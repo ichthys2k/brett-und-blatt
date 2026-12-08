@@ -5,7 +5,8 @@
  */
 import { withSet } from '@brett-und-blatt/engine';
 import type { GameMessage } from '@brett-und-blatt/online';
-import { TableHostProvider, TableView, type GrabOptions, type TableHost } from '@brett-und-blatt/tisch3d';
+import { simulateDiceThrow } from '@brett-und-blatt/physik3d/dice';
+import { TableHostProvider, TableView, type DiceRollRequest, type DiceSimulator, type GrabOptions, type TableHost } from '@brett-und-blatt/tisch3d';
 import { useMemo } from 'react';
 import { pulse } from '../haptics';
 import { tableFor } from '../tables';
@@ -14,12 +15,30 @@ import { Knockable } from './Knockable';
 import { TABLE_CENTER } from './Tavern';
 import { Button3D } from './ui3d';
 
+const xrSimulateDice: DiceSimulator = async (req: DiceRollRequest) =>
+  simulateDiceThrow({
+    dice: req.values.map((value, i) => ({
+      value,
+      size: req.size,
+      still: req.held[i] ?? false,
+      position: req.prevPositions?.[i],
+      quaternion: req.prevQuaternions?.[i],
+      targetSpot: [req.at[0] + (i - (req.values.length - 1) / 2) * req.size * 1.4, req.floorY, req.at[1]],
+      delayMs: i * 35,
+    })),
+    floorY: req.floorY,
+    cup: req.cup,
+    arena: req.arena,
+    unitSize: 0.05,
+  });
+
 const host: TableHost = {
   useGrab: (options: GrabOptions) => useGrab<string>(options),
   Knock: Knockable,
   Button: Button3D,
   Bowl,
   hover: () => void pulse('hover'),
+  simulateDice: xrSimulateDice,
 };
 
 /** Höhe der Brettunterkante über der Tischplatte wie bei den bisherigen Brettern. */
