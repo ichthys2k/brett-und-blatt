@@ -7,7 +7,7 @@ import { describeMove } from './describe';
 import type { ReversiMove, ReversiState } from './rules';
 
 const BOARD = 0.42;
-const look = (seat: number): PieceLook => ({ shape: 'stone', color: seat === 0 ? 'dark' : 'light' });
+const look = (seat: number): PieceLook => ({ shape: 'stone', model: 'reversi.stein', color: seat === 0 ? 'dark' : 'light' });
 
 export function table(view: ReversiState, moves: readonly ReversiMove[], seat: number | null): TableSpec {
   const cell = BOARD / view.size;

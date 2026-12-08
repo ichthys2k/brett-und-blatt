@@ -206,8 +206,15 @@ export function PieceMesh({ look, size, glow = false, win = false, figureSet }: 
 
   const modelSpec = resolveFigureModel(look.model, figureSet ?? 'models');
   if (!modelSpec) return fallback;
-  // Zielhöhe passend zur Feldgröße (bei Ludo size = 0.03 → ~3,2 cm hoch, griffig und proportional zum Brett)
-  const targetHeight = look.shape === 'peg' ? size * 1.15 : size * 1.2;
+  // Zielhöhe passend zur Feldgröße und Bauform (Kegel/Sternhalma hoch, Go-/Reversi-Steine flach)
+  const targetHeight =
+    look.shape === 'peg'
+      ? size * 1.15
+      : look.shape === 'marble'
+        ? size * 1.05
+        : look.shape === 'stone'
+          ? size * 0.55
+          : size * 1.2;
   return <FigureModel spec={modelSpec} targetHeight={targetHeight} color={color} glow={glow} win={win} fallback={fallback} />;
 }
 

@@ -66,6 +66,8 @@ def parse_args():
         default="zylinder",
         help="Kollisionsform für Rapier-Physik",
     )
+    p.add_argument("--drehen-x", type=float, default=0.0, help="Drehung um X-Achse in Grad")
+    p.add_argument("--drehen-y", type=float, default=0.0, help="Drehung um Y-Achse in Grad")
     p.add_argument("--drehen-z", type=float, default=0.0, help="Drehung um Z-Achse in Grad")
     return p.parse_args(argv)
 
@@ -108,10 +110,12 @@ def join_all_meshes():
     return obj
 
 
-def normalize_pose_and_scale(obj, target_height: float, rot_z_deg: float):
-    if abs(rot_z_deg) > 1e-4:
-        obj.rotation_euler = Euler((0.0, 0.0, math.radians(rot_z_deg)), "XYZ")
-        bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+def normalize_pose_and_scale(obj, target_height: float, rot_z_deg: float, rot_x_deg: float = 0.0, rot_y_deg: float = 0.0):
+    if abs(rot_x_deg) > 1e-4 or abs(rot_y_deg) > 1e-4 or abs(rot_z_deg) > 1e-4:
+        rot = Euler((math.radians(rot_x_deg), math.radians(rot_y_deg), math.radians(rot_z_deg)), "XYZ").to_matrix()
+        for v in obj.data.vertices:
+            v.co = rot @ v.co
+        obj.data.update()
 
     verts = [obj.matrix_world @ v.co for v in obj.data.vertices]
     min_x = min(v.x for v in verts)
@@ -280,6 +284,10 @@ def export_glb(obj, out_path: str):
 
 def render_turntable(obj, out_png: str, height: float):
     """Rendert 8 Ansichten (je 45 Grad) um die Figur und setzt sie als 4x2-Kontaktbogen zusammen."""
+    verts = [v.co for v in obj.data.vertices]
+    span_x = max(v.x for v in verts) - min(v.x for v in verts)
+    span_y = max(v.y for v in verts) - min(v.y for v in verts)
+    extent = max(height, span_x, span_y)
     scene = bpy.context.scene
     # CYCLES auf CPU oder EEVEE – in Headless Linux ohne Display läuft CYCLES CPU zuverlässig
     scene.render.engine = "CYCLES"
@@ -303,7 +311,7 @@ def render_turntable(obj, out_png: str, height: float):
         bg.inputs[1].default_value = 0.9
 
     # Bodenscheibe als Maßstab / Schattenfänger
-    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=height * 0.9, depth=height * 0.04, location=(0, 0, -height * 0.02))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=extent * 0.9, depth=extent * 0.04, location=(0, 0, -extent * 0.02))
     base = bpy.context.active_object
     mat_base = bpy.data.materials.new("Boden")
     if not mat_base.use_nodes:
@@ -319,7 +327,7 @@ def render_turntable(obj, out_png: str, height: float):
         ld = bpy.data.lights.new(name, type="AREA")
         ld.energy = energy
         ld.color = color
-        ld.size = height * 1.6
+        ld.size = extent * 1.6
         lo = bpy.data.objects.new(name, ld)
         scene.collection.objects.link(lo)
         lo.location = loc
@@ -327,19 +335,19 @@ def render_turntable(obj, out_png: str, height: float):
         lo.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
         return lo
 
-    l1 = add_light("Key", (height * 2.2, -height * 2.4, height * 2.6), height * 22.0, (1.0, 0.96, 0.90))
-    l2 = add_light("Fill", (-height * 2.4, -height * 1.2, height * 1.4), height * 10.0, (0.85, 0.92, 1.0))
-    l3 = add_light("Rim", (0.0, height * 2.6, height * 2.2), height * 14.0, (1.0, 0.94, 0.84))
+    l1 = add_light("Key", (extent * 2.2, -extent * 2.4, extent * 2.6), extent * 22.0, (1.0, 0.96, 0.90))
+    l2 = add_light("Fill", (-extent * 2.4, -extent * 1.2, extent * 1.4), extent * 10.0, (0.85, 0.92, 1.0))
+    l3 = add_light("Rim", (0.0, extent * 2.6, extent * 2.2), extent * 14.0, (1.0, 0.94, 0.84))
 
     cam_data = bpy.data.cameras.new("Kamera")
     cam_data.lens = 65
-    cam_data.clip_start = max(0.001, height * 0.05)
-    cam_data.clip_end = max(10.0, height * 200.0)
+    cam_data.clip_start = max(0.001, extent * 0.05)
+    cam_data.clip_end = max(10.0, extent * 200.0)
     cam = bpy.data.objects.new("Kamera", cam_data)
     scene.collection.objects.link(cam)
     scene.camera = cam
 
-    dist = height * 2.45
+    dist = extent * 2.45
     target = Vector((0.0, 0.0, height * 0.48))
 
     with tempfile.TemporaryDirectory(prefix="bub-drehteller-") as tmp:
@@ -386,7 +394,7 @@ def main():
     obj = join_all_meshes()
     raw_tris = count_triangles(obj)
 
-    normalize_pose_and_scale(obj, args.hoehe, args.drehen_z)
+    normalize_pose_and_scale(obj, args.hoehe, args.drehen_z, args.drehen_x, args.drehen_y)
     lod0_tris = decimate_to(obj, args.lod0)
     smooth_shade(obj)
     resize_textures(args.textur)
