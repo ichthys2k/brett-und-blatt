@@ -11,6 +11,8 @@ import { useFrame } from '@react-three/fiber';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import type { Group } from 'three';
 import { BellMesh, CupMesh, DiceZoneGroup, dieSpot, type DiceSimulator } from './dice';
+import { FigureModel } from './figures/FigureModel';
+import { resolveFigureModel, type TableFigureSetId } from './figures/catalog';
 import { SignMesh, TileMesh, benchSlot } from './tiles';
 import { FigureMesh, HeroMesh, ManaCrystals, Socket, arenaSlot, heroSpot, manaSpot } from './arena';
 import { CARD_H, CardMesh, buttonSlot, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
@@ -48,6 +50,8 @@ export interface TableHost {
   hover?: () => void;
   /** Optionale physikalische Vorausrechnung für Würfelwürfe (#1456). Ohne Angabe läuft der einfache Fallback. */
   simulateDice?: DiceSimulator;
+  /** Figurensatz für 3D-Modelle (`models` = echte 3D-Figuren aus dem Katalog, `classic` = Grundkörper, #1458). */
+  figureSet?: TableFigureSetId;
 }
 
 const HostContext = createContext<TableHost | null>(null);
@@ -111,87 +115,95 @@ function Flip({ token, children }: { token: string; children: ReactNode }) {
   return <group ref={group}>{children}</group>;
 }
 
-export function PieceMesh({ look, size, glow = false, win = false }: { look: PieceLook; size: number; glow?: boolean; win?: boolean }) {
+export function PieceMesh({ look, size, glow = false, win = false, figureSet }: { look: PieceLook; size: number; glow?: boolean; win?: boolean; figureSet?: TableFigureSetId }) {
   const color = PALETTE[look.color];
-  switch (look.shape) {
-    case 'cross':
-      return (
-        <group rotation={[0, Math.PI / 4, 0]}>
-          <mesh>
-            <boxGeometry args={[size * 0.75, 0.02, size * 0.15]} />
-            <meshStandardMaterial color={win ? GOLD : color} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.5 : 0} />
-          </mesh>
-          <mesh>
-            <boxGeometry args={[size * 0.15, 0.02, size * 0.75]} />
-            <meshStandardMaterial color={win ? GOLD : color} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.5 : 0} />
-          </mesh>
-        </group>
-      );
-    case 'ring':
-      return (
-        <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[size * 0.29, size * 0.075, 12, 32]} />
-          <meshStandardMaterial color={win ? GOLD : color} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.5 : 0} />
-        </mesh>
-      );
-    case 'disc':
-      return (
-        <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[size * 0.42, size * 0.42, 0.012, 24]} />
-          <meshStandardMaterial color={color} emissive={win || glow ? GOLD : '#000000'} emissiveIntensity={win ? 0.6 : glow ? 0.5 : 0} />
-        </mesh>
-      );
-    case 'stone':
-      return (
-        <mesh position={[0, size * 0.25, 0]} scale={[1, 0.38, 1]}>
-          <sphereGeometry args={[size, 20, 12]} />
-          <meshStandardMaterial color={color} roughness={0.35} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.5 : 0} />
-        </mesh>
-      );
-    case 'checker':
-      // Damestein; als Dame mit goldener Krone obenauf. Unterkante bei 0.
-      return (
-        <group>
-          <mesh position={[0, 0.006, 0]}>
-            <cylinderGeometry args={[size * 0.38, size * 0.4, 0.012, 24]} />
-            <meshStandardMaterial color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
-          </mesh>
-          {look.crowned && (
-            <mesh position={[0, 0.018, 0]}>
-              <cylinderGeometry args={[size * 0.32, size * 0.36, 0.012, 24]} />
-              <meshStandardMaterial color={GOLD} metalness={0.5} roughness={0.35} />
+  const fallback = (() => {
+    switch (look.shape) {
+      case 'cross':
+        return (
+          <group rotation={[0, Math.PI / 4, 0]}>
+            <mesh>
+              <boxGeometry args={[size * 0.75, 0.02, size * 0.15]} />
+              <meshStandardMaterial color={win ? GOLD : color} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.5 : 0} />
             </mesh>
-          )}
-        </group>
-      );
-    case 'peg':
-      // Spielfigur (Nicht ärgern!): Fuß, Leib und Kopf, nach Feldgröße.
-      return (
-        <group scale={size / 0.03}>
-          <mesh position={[0, 0.003, 0]}>
-            <cylinderGeometry args={[0.009, 0.01, 0.006, 20]} />
-            <meshStandardMaterial color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
+            <mesh>
+              <boxGeometry args={[size * 0.15, 0.02, size * 0.75]} />
+              <meshStandardMaterial color={win ? GOLD : color} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.5 : 0} />
+            </mesh>
+          </group>
+        );
+      case 'ring':
+        return (
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[size * 0.29, size * 0.075, 12, 32]} />
+            <meshStandardMaterial color={win ? GOLD : color} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.5 : 0} />
           </mesh>
-          <mesh position={[0, 0.013, 0]}>
-            <coneGeometry args={[0.007, 0.018, 20]} />
-            <meshStandardMaterial color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
+        );
+      case 'disc':
+        return (
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[size * 0.42, size * 0.42, 0.012, 24]} />
+            <meshStandardMaterial color={color} emissive={win || glow ? GOLD : '#000000'} emissiveIntensity={win ? 0.6 : glow ? 0.5 : 0} />
           </mesh>
-          <mesh position={[0, 0.024, 0]}>
-            <sphereGeometry args={[0.0055, 16, 12]} />
-            <meshStandardMaterial color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
+        );
+      case 'stone':
+        return (
+          <mesh position={[0, size * 0.25, 0]} scale={[1, 0.38, 1]}>
+            <sphereGeometry args={[size, 20, 12]} />
+            <meshStandardMaterial color={color} roughness={0.35} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.5 : 0} />
           </mesh>
-        </group>
-      );
-    case 'marble':
-      return (
-        <mesh position={[0, size * 0.36, 0]}>
-          <sphereGeometry args={[size * 0.36, 18, 14]} />
-          <meshStandardMaterial color={color} roughness={0.2} metalness={0.1} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
-        </mesh>
-      );
-    default:
-      return <ChessFigure type={look.shape} color={color} size={size} glow={glow || win} />;
-  }
+        );
+      case 'checker':
+        // Damestein; als Dame mit goldener Krone obenauf. Unterkante bei 0.
+        return (
+          <group>
+            <mesh position={[0, 0.006, 0]}>
+              <cylinderGeometry args={[size * 0.38, size * 0.4, 0.012, 24]} />
+              <meshStandardMaterial color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
+            </mesh>
+            {look.crowned && (
+              <mesh position={[0, 0.018, 0]}>
+                <cylinderGeometry args={[size * 0.32, size * 0.36, 0.012, 24]} />
+                <meshStandardMaterial color={GOLD} metalness={0.5} roughness={0.35} />
+              </mesh>
+            )}
+          </group>
+        );
+      case 'peg':
+        // Spielfigur (Nicht ärgern!): Fuß, Leib und Kopf, nach Feldgröße.
+        return (
+          <group scale={size / 0.03}>
+            <mesh position={[0, 0.003, 0]}>
+              <cylinderGeometry args={[0.009, 0.01, 0.006, 20]} />
+              <meshStandardMaterial color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
+            </mesh>
+            <mesh position={[0, 0.013, 0]}>
+              <coneGeometry args={[0.007, 0.018, 20]} />
+              <meshStandardMaterial color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
+            </mesh>
+            <mesh position={[0, 0.024, 0]}>
+              <sphereGeometry args={[0.0055, 16, 12]} />
+              <meshStandardMaterial color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
+            </mesh>
+          </group>
+        );
+      case 'marble':
+        return (
+          <mesh position={[0, size * 0.36, 0]}>
+            <sphereGeometry args={[size * 0.36, 18, 14]} />
+            <meshStandardMaterial color={color} roughness={0.2} metalness={0.1} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
+          </mesh>
+        );
+      default:
+        return <ChessFigure type={look.shape} color={color} size={size} glow={glow || win} />;
+    }
+  })();
+
+  const modelSpec = resolveFigureModel(look.model, figureSet ?? 'models');
+  if (!modelSpec) return fallback;
+  // Zielhöhe passend zur Feldgröße (bei Ludo size = 0.03 → ~3,2 cm hoch, griffig und proportional zum Brett)
+  const targetHeight = look.shape === 'peg' ? size * 1.15 : size * 1.2;
+  return <FigureModel spec={modelSpec} targetHeight={targetHeight} color={color} glow={glow} win={win} fallback={fallback} />;
 }
 
 /** Schachfigur, gebaut für ein Feld von 5 cm und auf `size` skaliert; Unterkante bei 0. */
@@ -714,7 +726,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
       >
         <host.Knock id={o.id}>
           <Flip token={o.color}>
-            <PieceMesh look={o} size={size} glow={glow} win={o.mark === 'win'} />
+            <PieceMesh look={o} size={size} glow={glow} win={o.mark === 'win'} figureSet={host.figureSet} />
           </Flip>
         </host.Knock>
       </group>
@@ -1037,7 +1049,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
           </group>
         ) : (
           <group position={[grab.held.x, heldLook.shape === 'stone' ? 0.016 : 0.07, grab.held.z]}>
-            <PieceMesh look={heldLook} size={heldSpot ? pieceSize(zoneById.get(heldSpot.zone), zones) : 0.018} glow={heldLook.shape === 'stone'} />
+            <PieceMesh look={heldLook} size={heldSpot ? pieceSize(zoneById.get(heldSpot.zone), zones) : 0.018} glow={heldLook.shape === 'stone'} figureSet={host.figureSet} />
           </group>
         )
       )}

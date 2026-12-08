@@ -47,6 +47,39 @@ export function bumpVelocity(i: number, strength = 1): { linear: V3; angular: V3
 /** Ruhen alle Kopien? (Geschwindigkeiten in m/s) */
 export const atRest = (speeds: number[], limit = 0.03): boolean => speeds.every((s) => s < limit);
 
+/** Zustand einer über Feder gezogenen Figur im Browser-3D (P4, #1458). */
+export interface SpringGrabState {
+  x: number;
+  z: number;
+  vx: number;
+  vz: number;
+}
+
+/**
+ * Gedämpfte Feder für das Greifen im Browser-3D: zieht die Figur weich zum Zeigerziel `(tx, tz)`,
+ * liefert neue Lage, Geschwindigkeit und leichte Neigung in Bewegungsrichtung.
+ */
+export function stepSpringGrab(
+  state: SpringGrabState,
+  targetX: number,
+  targetZ: number,
+  dt: number,
+  stiffness = 260,
+  damping = 26,
+): SpringGrabState {
+  const step = Math.min(0.05, Math.max(0.001, dt));
+  const ax = (targetX - state.x) * stiffness - state.vx * damping;
+  const az = (targetZ - state.z) * stiffness - state.vz * damping;
+  const vx = state.vx + ax * step;
+  const vz = state.vz + az * step;
+  return {
+    x: state.x + vx * step,
+    z: state.z + vz * step,
+    vx,
+    vz,
+  };
+}
+
 /** Eine umgestoßene Figur: Kopie, Lage beim Umstoßen (Welt, mit Größe) und Anfangsschwung. */
 export interface Knocked {
   id: string;
@@ -65,6 +98,8 @@ export class KnockStore {
   readonly knocked = new Map<string, Knocked>();
   /** Angemeldete Figuren: Id → Umstoßen mit gegebenem Schwung. */
   readonly pieces = new Map<string, (linear: V3, angular: V3) => void>();
+  /** Weltpositionen der angemeldeten Figuren (für Anstoßen beim Greifen im Browser, #1458). */
+  readonly positions = new Map<string, () => V3 | null>();
   /** Gerade beim Zurückgleiten (Ids). */
   readonly returning = new Set<string>();
   private listeners = new Set<Listener>();
@@ -115,6 +150,36 @@ export class KnockStore {
       knock(v.linear, v.angular);
       i += 1;
     }
+  }
+
+  /**
+   * Stößt stehende Figuren an, die eine gegriffene Figur beim Ziehen in `(x, z)` streift (#1458).
+   * Liefert die Anzahl neu angestoßener Figuren.
+   */
+  knockNearby(x: number, z: number, vx: number, vz: number, radius = 0.036, excludeId?: string): number {
+    const speed = Math.hypot(vx, vz);
+    if (speed < 0.05) return 0;
+    let count = 0;
+    for (const [id, getPos] of this.positions.entries()) {
+      if (id === excludeId || this.knocked.has(id)) continue;
+      const pos = getPos();
+      if (!pos) continue;
+      const dx = pos[0] - x;
+      const dz = pos[2] - z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > radius) continue;
+      const knock = this.pieces.get(id);
+      if (!knock) continue;
+      // Stoßrichtung: Mischung aus Ziehrichtung und Wegstoß von der Mitte
+      const nx = dist > 1e-4 ? dx / dist : vx / speed;
+      const nz = dist > 1e-4 ? dz / dist : vz / speed;
+      const push = Math.min(1.4, Math.max(0.35, speed * 0.9));
+      const lx = (nx * 0.5 + (vx / speed) * 0.5) * push;
+      const lz = (nz * 0.5 + (vz / speed) * 0.5) * push;
+      knock([lx, 0.28 + Math.min(0.3, speed * 0.15), lz], [lz * 9, 0, -lx * 9]);
+      count += 1;
+    }
+    return count;
   }
 }
 

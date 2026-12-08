@@ -8,10 +8,10 @@
  * - Bildschirmleser: unsichtbare Zugliste mit den Zugtexten (`describeMove`).
  */
 import { isCard, parseFractionEntry, spotKey, withSet, type EntryZone, type Spot, type TableOf, type TableSpec } from '@brett-und-blatt/engine';
-import { Knockable, knockStore } from '@brett-und-blatt/physik3d/light';
-import { TableHostProvider, TableView, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableHost, type TableIntent, type TableIntents, type Vec3 } from '@brett-und-blatt/tisch3d';
+import { Knockable, knockStore, stepSpringGrab, type SpringGrabState } from '@brett-und-blatt/physik3d/light';
+import { TableHostProvider, TableView, gameHasFigureModels, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableFigureSetId, type TableHost, type TableIntent, type TableIntents, type Vec3 } from '@brett-und-blatt/tisch3d';
 import { RACK_Z } from '@brett-und-blatt/tisch3d/layout';
-import { math, useInputIntent, usePhysics3DActive } from '@brett-und-blatt/ui';
+import { math, setTable3DFigureSet, useInputIntent, usePhysics3DActive, useTable3DFigureSet } from '@brett-und-blatt/ui';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Component, Suspense, createContext, lazy, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { CanvasTexture, Plane, Raycaster, SRGBColorSpace, Vector2, Vector3 } from 'three';
@@ -48,25 +48,62 @@ export interface Table3DProps {
 // Gastgeber für die Web-App: Greifen mit Maus/Finger, Knöpfe, Schale, kein Umwerfen.
 
 const GRAB_START = 0.004;
+const RETURN_MS = 220;
 
-/** Greifen: der gegriffene Stein folgt dem Zeiger auf einer gedachten Ebene, Loslassen rastet ein. */
+interface GrabSession {
+  id: string;
+  startX: number;
+  startZ: number;
+  moved: boolean;
+  targetX: number;
+  targetZ: number;
+  spring: SpringGrabState;
+  returning: { fromX: number; fromZ: number; startedAt: number } | null;
+}
+
+/**
+ * Greifen im Browser-3D (#1458): der gegriffene Stein folgt dem Zeiger über eine gedämpfte Feder,
+ * stößt bei aktiver Physik andere Figuren über `knockStore.knockNearby` an, rastet beim Loslassen
+ * auf erlaubten Zielen ein und gleitet sonst sanft an seinen Ausgangsplatz zurück.
+ */
 function useWebGrab(options: GrabOptions): GrabHandle {
   const [held, setHeld] = useState<{ id: string; x: number; z: number } | null>(null);
   const opts = useRef(options);
   opts.current = options;
-  const start = useRef<{ x: number; z: number; moved: boolean } | null>(null);
+  const session = useRef<GrabSession | null>(null);
   const begin = (id: string, x: number, z: number, event?: { pointerId?: number }) => {
     // Nur die linke Maustaste bzw. ein Finger greift; die rechte dreht den Blick.
     if ((event as { button?: number } | undefined)?.button !== undefined && (event as { button: number }).button !== 0) return;
-    start.current = { x, z, moved: false };
+    session.current = {
+      id,
+      startX: x,
+      startZ: z,
+      moved: false,
+      targetX: x,
+      targetZ: z,
+      spring: { x, z, vx: 0, vz: 0 },
+      returning: null,
+    };
     setHeld({ id, x, z });
   };
-  const layer = held ? <GrabFollower held={held} setHeld={setHeld} start={start} opts={opts} /> : null;
-  return { held: held && start.current?.moved ? held : null, begin, layer };
+  const layer = held ? <GrabFollower held={held} setHeld={setHeld} session={session} opts={opts} /> : null;
+  return { held: held && (session.current?.moved || session.current?.returning) ? held : null, begin, layer };
 }
 
-function GrabFollower({ held, setHeld, start, opts }: { held: { id: string; x: number; z: number }; setHeld: (h: { id: string; x: number; z: number } | null) => void; start: React.RefObject<{ x: number; z: number; moved: boolean } | null>; opts: React.RefObject<GrabOptions> }) {
+function GrabFollower({
+  held,
+  setHeld,
+  session,
+  opts,
+}: {
+  held: { id: string; x: number; z: number };
+  setHeld: (h: { id: string; x: number; z: number } | null) => void;
+  session: React.RefObject<GrabSession | null>;
+  opts: React.RefObject<GrabOptions>;
+}) {
   const { camera, gl } = useThree();
+  const physicsOn = useContext(PhysicsEnabledContext);
+
   useEffect(() => {
     const el = gl.domElement;
     const ray = new Raycaster();
@@ -79,27 +116,38 @@ function GrabFollower({ held, setHeld, start, opts }: { held: { id: string; x: n
       if (!ray.ray.intersectPlane(plane, hit)) return null;
       return wall ? [hit.x, hit.y] : [hit.x, hit.z];
     };
-    let current = { x: held.x, z: held.z };
     const move = (e: PointerEvent) => {
+      const s = session.current;
+      if (!s || s.returning) return;
       const p = point(e);
-      if (!p || !start.current) return;
-      if (!start.current.moved && Math.hypot(p[0] - start.current.x, p[1] - start.current.z) < GRAB_START) return;
-      start.current.moved = true;
-      current = { x: wall && opts.current.alongX ? p[0] : p[0], z: p[1] };
-      setHeld({ id: held.id, ...current });
+      if (!p) return;
+      if (!s.moved && Math.hypot(p[0] - s.startX, p[1] - s.startZ) < GRAB_START) return;
+      s.moved = true;
+      s.targetX = p[0];
+      s.targetZ = p[1];
     };
     const up = () => {
-      const s = start.current;
-      start.current = null;
-      setHeld(null);
-      if (!s?.moved) return; // ohne Bewegung zählt der Klick (onClick des Steins)
+      const s = session.current;
+      if (!s || s.returning) return;
+      if (!s.moved) {
+        session.current = null;
+        setHeld(null);
+        return; // ohne Bewegung zählt der Klick (onClick des Steins)
+      }
       const o = opts.current;
       let best: { id: string | number; d: number } | null = null;
       for (const t of o.targets(held.id)) {
-        const d = wall && o.alongX ? Math.abs(t.x - current.x) : Math.hypot(t.x - current.x, t.z - current.z);
+        const d = wall && o.alongX ? Math.abs(t.x - s.targetX) : Math.hypot(t.x - s.targetX, t.z - s.targetZ);
         if (d <= o.radius * 1.4 && (!best || d < best.d)) best = { id: t.id, d };
       }
-      o.onDrop(held.id, best ? best.id : null);
+      if (best) {
+        session.current = null;
+        setHeld(null);
+        o.onDrop(held.id, best.id);
+      } else {
+        // Kein erlaubtes Ziel: sanft an den Ausgangsplatz zurückgleiten lassen.
+        s.returning = { fromX: s.spring.x, fromZ: s.spring.z, startedAt: performance.now() };
+      }
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up, { once: true });
@@ -110,6 +158,30 @@ function GrabFollower({ held, setHeld, start, opts }: { held: { id: string; x: n
     // Nur beim Beginn eines Griffs neu verbinden.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [held.id]);
+
+  useFrame((_, dt) => {
+    const s = session.current;
+    if (!s) return;
+    if (s.returning) {
+      const k = Math.min(1, (performance.now() - s.returning.startedAt) / RETURN_MS);
+      const e = 1 - (1 - k) * (1 - k);
+      const x = s.returning.fromX + (s.startX - s.returning.fromX) * e;
+      const z = s.returning.fromZ + (s.startZ - s.returning.fromZ) * e;
+      setHeld({ id: s.id, x, z });
+      if (k >= 1) {
+        session.current = null;
+        setHeld(null);
+      }
+      return;
+    }
+    if (!s.moved) return;
+    s.spring = stepSpringGrab(s.spring, s.targetX, s.targetZ, dt);
+    if (physicsOn && opts.current.plane !== 'wall') {
+      knockStore.knockNearby(s.spring.x, s.spring.z, s.spring.vx, s.spring.vz, Math.max(0.032, opts.current.radius * 0.9));
+    }
+    setHeld({ id: s.id, x: s.spring.x, z: s.spring.z });
+  });
+
   return null;
 }
 
@@ -380,6 +452,12 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
   const physicsActive = usePhysics3DActive();
   const [physicsFailed, setPhysicsFailed] = useState(false);
   const physicsOn = physicsActive && !physicsFailed;
+  const hasFigureModels = gameHasFigureModels(gameId);
+  const figureSet: TableFigureSetId = useTable3DFigureSet(gameId);
+  const hostValue = useMemo<TableHost>(
+    () => ({ ...(physicsOn ? webHostPhysics : webHostStatic), figureSet }),
+    [physicsOn, figureSet],
+  );
   const knockedCount = useSyncExternalStore(
     (fn) => knockStore.subscribe(fn),
     () => knockStore.knocked.size,
@@ -410,7 +488,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
     return false;
   }, 5);
   const tableView = spec ? (
-    <TableHostProvider value={physicsOn ? webHostPhysics : webHostStatic}>
+    <TableHostProvider value={hostValue}>
       <TableView spec={spec} labels={spec.secretMoves ? [] : labels} intents={hub} onSelection={setSelection} floatingButtons={false} onMove={(i, set) => legalMoves[i] !== undefined && onMove(set ? withSet(legalMoves[i], set) : legalMoves[i])} />
     </TableHostProvider>
   ) : null;
@@ -452,6 +530,18 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
         </div>
       )}
       <div className="bub-3d-tools">
+        {hasFigureModels && (
+          <button
+            type="button"
+            className="bub-3d-tool bub-3d-figures"
+            onClick={() => setTable3DFigureSet(gameId, figureSet === 'models' ? 'classic' : 'models')}
+            title={figureSet === 'models' ? 'Figurensatz: 3D-Figuren (klicken für Klassisch)' : 'Figurensatz: Klassisch (klicken für 3D-Figuren)'}
+            aria-label={figureSet === 'models' ? 'Auf klassische Grundkörper umschalten' : 'Auf 3D-Figuren umschalten'}
+            aria-pressed={figureSet === 'models'}
+          >
+            {figureSet === 'models' ? '♟' : '▲'}
+          </button>
+        )}
         {physicsOn && knockedCount > 0 && (
           <button type="button" className="bub-3d-tool bub-3d-tidy" onClick={() => knockStore.tidy()} title="Figuren wieder aufräumen" aria-label="Figuren aufräumen">
             🧹

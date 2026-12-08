@@ -32,13 +32,16 @@ export {
   setBoard3DFigures,
   setBoard3DUnavailable,
   setPhysics3D,
+  setTable3DFigureSet,
   useBoard3D,
   useBoard3DFigures,
   useBoard3DUnavailable,
   usePhysics3D,
   usePhysics3DActive,
   usePrefersReducedMotion,
+  useTable3DFigureSet,
   type Board3DFigures,
+  type Table3DFigureSet,
 } from './pieces/board3d';
 export { PIECE_SET_DEFAULTS, PIECE_SET_IDS, PIECE_SET_LABELS, chosenPieceSet, reloadPieceSets, resolvePieceSet, setPieceImageResolver, setPieceSet, usePieceSet, type PieceSetId } from './pieces/pieceSets';
 export { ClockRing, PlayerChip, formatClock, type PlayerChipProps } from './PlayerChip';

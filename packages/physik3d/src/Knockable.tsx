@@ -59,10 +59,17 @@ export function Knockable({ id, children, enabled = true, store = knockStore, ha
   useEffect(() => {
     if (!enabled) return;
     store.pieces.set(id, knock);
+    store.positions.set(id, () => {
+      const g = ref.current;
+      if (!g || !g.parent) return null;
+      g.getWorldPosition(tmp.p);
+      return [tmp.p.x, tmp.p.y, tmp.p.z];
+    });
     return () => {
       store.pieces.delete(id);
+      store.positions.delete(id);
     };
-  }, [enabled, id, knock, store]);
+  }, [enabled, id, knock, store, tmp]);
 
   useFrame(() => {
     if (!enabled || !handKnock || knocked || hands.points.length === 0 || !ref.current) return;
