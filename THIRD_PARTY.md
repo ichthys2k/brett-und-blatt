@@ -766,8 +766,9 @@ Zum Aufbereiten der Modelle (nur Entwicklungswerkzeug, nicht ausgeliefert): [glT
 <!-- 3d-figuren: Einträge schreibt scripts/3d/uebernehmen.mjs -->
 - `checkers/dame.glb` – Dame-Stein (gekrönt), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
 - `checkers/stein.glb` – Dame-Stein (Holz), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
-- `mill/stein.glb` – Mühle-Stein (Holz), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `dice/becher.glb` – Würfelbecher (Leder & Messing), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
 - `ludo/kegel.glb` – Spielfigur Kegel (Nicht ärgern!), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `mill/stein.glb` – Mühle-Stein (Holz), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
 
 ## Weihnachtsmusik (Brezelbach, Weihnachtsbäckerei)
 

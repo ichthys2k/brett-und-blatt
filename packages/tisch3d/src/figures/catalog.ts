@@ -32,10 +32,15 @@ export interface TableFigureSetChoice {
 }
 
 /** Explizite URL-Zuordnung, damit Vite nur im 3D-Chunk die zugehörigen GLBs als Asset bündelt. */
-const MODEL_URLS: Record<string, { lod0: string; lod1?: string }> = {
+const MODEL_URLS: Record<string, { lod0: string; lod1?: string; tintable?: boolean }> = {
   'ludo.kegel': {
     lod0: new URL('./modelle/ludo/kegel.glb', import.meta.url).href,
     lod1: new URL('./modelle/ludo/kegel-lod1.glb', import.meta.url).href,
+  },
+  'dice.becher': {
+    lod0: new URL('./modelle/dice/becher.glb', import.meta.url).href,
+    lod1: new URL('./modelle/dice/becher-lod1.glb', import.meta.url).href,
+    tintable: false,
   },
   'mill.stein': {
     lod0: new URL('./modelle/mill/stein.glb', import.meta.url).href,
@@ -71,7 +76,7 @@ for (const entry of entries as {
     triangles: entry.dreiecke,
     sizeKb: entry.groesseKb,
     collision: entry.kollision,
-    tintable: true,
+    tintable: urls.tintable ?? true,
   });
 }
 
@@ -84,8 +89,16 @@ export function getFigureModel(key: string | undefined): FigureModelSpec | null 
   return catalogMap.get(key) ?? null;
 }
 
-/** Prüft, ob für das Spiel mindestens ein 3D-Figurenmodell im Katalog liegt (z. B. `ludo`). */
+/** Spiele, die gemeinsame 3D-Requisiten wie den Würfelbecher (`dice.becher`) nutzen. */
+const SHARED_MODEL_GAMES: Record<string, string> = {
+  kniffel: 'dice.becher',
+  maexle: 'dice.becher',
+};
+
+/** Prüft, ob für das Spiel mindestens ein 3D-Figurenmodell im Katalog liegt (z. B. `ludo`, `maexle`). */
 export function gameHasFigureModels(gameId: string): boolean {
+  const shared = SHARED_MODEL_GAMES[gameId];
+  if (shared && catalogMap.has(shared)) return true;
   const prefix = `${gameId}.`;
   for (const key of catalogMap.keys()) {
     if (key.startsWith(prefix)) return true;
