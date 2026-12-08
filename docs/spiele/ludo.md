@@ -59,7 +59,7 @@ Kein eigenes Spiel, sondern ein zweites Brett im selben Modul.
 - **Plätze und Arme:** `armOf(seat, seats)` verteilt weniger als sechs Spieler gleichmäßig (zu zweit Arme 0 und 3, zu dritt 0, 2, 4, zu viert 0, 1, 3, 4). Freie Arme bleiben grau.
 - **Farben:** zwei neue Farben mit Formsymbol: Lila (◆ Raute) und Türkis (✚ Kreuz). Die Farbe hängt nur am Platz (`colorIndex`), nicht am Brett.
 - **Zustand:** `LudoState.board` (`'classic' | 'six'`); fehlt das Feld (ältere Partien), gilt das Kreuzbrett. Regeln und Bot rechnen überall mit `trackLengthOf(state.board)`.
-- **Oberfläche:** Die Geometrie beider Bretter steht in `src/ui/geometry.ts` (`geometryOf`, `cornerOf`, `cornerColors`). Das Sternbrett hat eine viewBox von 1360, die Häuschen sitzen als runde Flächen in den Lücken zwischen den Armen; der 3D-Würfel liest die Brettgröße aus `--ludo-size`. Im 3D-Modus (Web und VR, #1456, 8.12.2026) rollt der Würfel über `packages/physik3d/src/dice.ts` mit echter Physik auf dem Spielbrett (`BOARD_TOP`) und landet auf der festgelegten Augenzahl.
+- **Oberfläche:** Die Geometrie beider Bretter steht in `src/ui/geometry.ts` (`geometryOf`, `cornerOf`, `cornerColors`). Das Sternbrett hat eine viewBox von 1360, die Häuschen sitzen als runde Flächen in den Lücken zwischen den Armen; der 3D-Würfel liest die Brettgröße aus `--ludo-size`. Im 3D-Modus (Web und VR, #1456/#1458, 8.12.2026) rollt der Würfel über `packages/physik3d/src/dice.ts` mit echter Physik auf dem Spielbrett (`BOARD_TOP`) und landet auf der festgelegten Augenzahl; die Figuren nutzen das 3D-Kegel-Modell `ludo.kegel` (umschaltbar auf klassische Grundkörper) und lassen sich mit Physik greifen und aufs Zielfeld ziehen (Antippen und Steuerkreuz bleiben weiterhin möglich).
 
 ## Spielmodell
 

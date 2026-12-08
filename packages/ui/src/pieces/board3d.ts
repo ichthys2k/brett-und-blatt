@@ -117,6 +117,48 @@ function readFigures(gameId: string): Board3DFigures {
   return figuresCache.get(gameId)!;
 }
 
+/**
+ * Figurensatz für Spiele im 3D-Tisch-Baukasten (P4, #1458): `'models'` zeigt echte 3D-Figuren aus dem
+ * Katalog (z. B. Holz-Kegel bei Nicht ärgern!), `'classic'` zeigt die schlichten Grundkörper.
+ * Je Spiel und Gerät gespeichert.
+ */
+export type Table3DFigureSet = 'models' | 'classic';
+const table3DFiguresKey = (gameId: string) => `brett-und-blatt:tisch-3d-figuren:${gameId}`;
+const table3DFiguresCache = new Map<string, Table3DFigureSet>();
+
+function readTable3DFigureSet(gameId: string): Table3DFigureSet {
+  if (!table3DFiguresCache.has(gameId)) {
+    let value: Table3DFigureSet = 'models';
+    try {
+      const stored = typeof window !== 'undefined' ? window.localStorage.getItem(table3DFiguresKey(gameId)) : null;
+      if (stored === 'classic' || stored === 'models') value = stored;
+    } catch {
+      // Ohne Speicher gilt die Voreinstellung.
+    }
+    table3DFiguresCache.set(gameId, value);
+  }
+  return table3DFiguresCache.get(gameId)!;
+}
+
+export function setTable3DFigureSet(gameId: string, setId: Table3DFigureSet): void {
+  table3DFiguresCache.set(gameId, setId);
+  try {
+    if (setId === 'models') window.localStorage.removeItem(table3DFiguresKey(gameId));
+    else window.localStorage.setItem(table3DFiguresKey(gameId), setId);
+  } catch {
+    // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
+  }
+  for (const listener of listeners) listener();
+}
+
+export function useTable3DFigureSet(gameId: string): Table3DFigureSet {
+  return useSyncExternalStore(
+    subscribe,
+    () => readTable3DFigureSet(gameId),
+    () => 'models',
+  );
+}
+
 /** Figurensatz des 3D-Bretts je Spiel und Gerät (#1425). */
 export function setBoard3DFigures(gameId: string, figures: Board3DFigures): void {
   figuresCache.set(gameId, figures);

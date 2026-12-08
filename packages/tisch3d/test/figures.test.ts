@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest';
+import { FIGURE_CATALOG, TABLE_FIGURE_SETS, gameHasFigureModels, getFigureModel, resolveFigureModel } from '../src/figures/catalog';
+
+describe('3D-Figurenkatalog (P4, #1458)', () => {
+  it('enthält den Kegel für Nicht ärgern! mit Kollisionsform und Zielhöhe', () => {
+    const kegel = getFigureModel('ludo.kegel');
+    expect(kegel).not.toBeNull();
+    expect(kegel?.key).toBe('ludo.kegel');
+    expect(kegel?.url).toContain('kegel.glb');
+    expect(kegel?.heightMeter).toBeGreaterThan(0);
+    expect(kegel?.triangles).toBeLessThanOrEqual(3000);
+    expect(kegel?.sizeKb).toBeLessThanOrEqual(150);
+    expect(kegel?.collision.form).toBe('cylinder');
+    expect(FIGURE_CATALOG.has('ludo.kegel')).toBe(true);
+  });
+
+  it('fällt bei fehlendem oder unbekanntem Schlüssel auf Grundkörper zurück', () => {
+    expect(getFigureModel(undefined)).toBeNull();
+    expect(getFigureModel('')).toBeNull();
+    expect(getFigureModel('unbekannt.figur')).toBeNull();
+  });
+
+  it('fällt im Satz „classic“ auf Grundkörper zurück und liefert im Satz „models“ das Modell', () => {
+    expect(resolveFigureModel('ludo.kegel', 'models')?.key).toBe('ludo.kegel');
+    expect(resolveFigureModel('ludo.kegel', 'classic')).toBeNull();
+    expect(TABLE_FIGURE_SETS.map((s) => s.id)).toEqual(['models', 'classic']);
+  });
+
+  it('erkennt, welche Spiele 3D-Modelle im Katalog haben', () => {
+    expect(gameHasFigureModels('ludo')).toBe(true);
+    expect(gameHasFigureModels('mill')).toBe(false);
+    expect(gameHasFigureModels('checkers')).toBe(false);
+  });
+});
