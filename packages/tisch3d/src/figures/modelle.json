@@ -1,0 +1,277 @@
+[
+  {
+    "schluessel": "checkers.dame",
+    "datei": "checkers/dame.glb",
+    "lod1": "checkers/dame-lod1.glb",
+    "lod1Dreiecke": 600,
+    "titel": "Dame-Stein (gekrönt)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/checkers/dame",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2400,
+    "groesseKb": 70.9,
+    "hoeheMeter": 0.022,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.01101,
+      "radius": 0.01043,
+      "bbox": {
+        "breite": 0.02086,
+        "hoehe": 0.02203,
+        "tiefe": 0.02057
+      }
+    },
+    "uebernommen": "2026-12-08"
+  },
+  {
+    "schluessel": "checkers.stein",
+    "datei": "checkers/stein.glb",
+    "lod1": "checkers/stein-lod1.glb",
+    "lod1Dreiecke": 600,
+    "titel": "Dame-Stein (Holz)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/checkers/stein",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2400,
+    "groesseKb": 52.7,
+    "hoeheMeter": 0.012,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.0063,
+      "radius": 0.03709,
+      "bbox": {
+        "breite": 0.07414,
+        "hoehe": 0.01261,
+        "tiefe": 0.07419
+      }
+    },
+    "uebernommen": "2026-12-08"
+  },
+  {
+    "schluessel": "dice.becher",
+    "datei": "dice/becher.glb",
+    "lod1": "dice/becher-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Würfelbecher (Leder & Messing)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/dice/becher",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 86.1,
+    "hoeheMeter": 0.085,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.04299,
+      "radius": 0.02855,
+      "bbox": {
+        "breite": 0.05685,
+        "hoehe": 0.08597,
+        "tiefe": 0.05711
+      }
+    },
+    "uebernommen": "2026-12-08"
+  },
+  {
+    "schluessel": "dragon-towers.turm",
+    "datei": "dragon-towers/turm.glb",
+    "lod1": "dragon-towers/turm-lod1.glb",
+    "lod1Dreiecke": 600,
+    "titel": "Drachentürme-Turm",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/dragon-towers/turm",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2400,
+    "groesseKb": 52.6,
+    "hoeheMeter": 0.048,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.02407,
+      "radius": 0.01304,
+      "bbox": {
+        "breite": 0.02585,
+        "hoehe": 0.04814,
+        "tiefe": 0.02608
+      }
+    },
+    "uebernommen": "2026-12-08"
+  },
+  {
+    "schluessel": "go.stein",
+    "datei": "go/stein.glb",
+    "lod1": "go/stein-lod1.glb",
+    "lod1Dreiecke": 500,
+    "titel": "Go-Stein (Linse)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/go/stein",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 1799,
+    "groesseKb": 39.3,
+    "hoeheMeter": 0.008,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.004,
+      "radius": 0.01779,
+      "bbox": {
+        "breite": 0.03557,
+        "hoehe": 0.00801,
+        "tiefe": 0.0355
+      }
+    },
+    "uebernommen": "2026-12-08"
+  },
+  {
+    "schluessel": "halma.murmel",
+    "datei": "halma/murmel.glb",
+    "lod1": "halma/murmel-lod1.glb",
+    "lod1Dreiecke": 599,
+    "titel": "Sternhalma-Figur (Holz)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/halma/murmel",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2200,
+    "groesseKb": 49.3,
+    "hoeheMeter": 0.028,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.01404,
+      "radius": 0.00636,
+      "bbox": {
+        "breite": 0.01272,
+        "hoehe": 0.02808,
+        "tiefe": 0.01267
+      }
+    },
+    "uebernommen": "2026-12-08"
+  },
+  {
+    "schluessel": "ludo.kegel",
+    "datei": "ludo/kegel.glb",
+    "lod1": "ludo/kegel-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Spielfigur Kegel (Nicht ärgern!)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/ludo/kegel",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 47.4,
+    "hoeheMeter": 0.045,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.02249,
+      "radius": 0.01062,
+      "bbox": {
+        "breite": 0.02114,
+        "hoehe": 0.04497,
+        "tiefe": 0.02123
+      }
+    },
+    "uebernommen": "2026-12-08"
+  },
+  {
+    "schluessel": "mill.stein",
+    "datei": "mill/stein.glb",
+    "lod1": "mill/stein-lod1.glb",
+    "lod1Dreiecke": 600,
+    "titel": "Mühle-Stein (Holz)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/mill/stein",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2200,
+    "groesseKb": 66.7,
+    "hoeheMeter": 0.012,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.00624,
+      "radius": 0.03234,
+      "bbox": {
+        "breite": 0.06468,
+        "hoehe": 0.01248,
+        "tiefe": 0.06458
+      }
+    },
+    "uebernommen": "2026-12-08"
+  },
+  {
+    "schluessel": "mole-tunnels.maulwurf",
+    "datei": "mole-tunnels/maulwurf.glb",
+    "lod1": "mole-tunnels/maulwurf-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Maulwurfsgänge-Maulwurf",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/mole-tunnels/maulwurf",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 59.9,
+    "hoeheMeter": 0.042,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.02108,
+      "radius": 0.01177,
+      "bbox": {
+        "breite": 0.02332,
+        "hoehe": 0.04217,
+        "tiefe": 0.02353
+      }
+    },
+    "uebernommen": "2026-12-08"
+  },
+  {
+    "schluessel": "reversi.stein",
+    "datei": "reversi/stein.glb",
+    "lod1": "reversi/stein-lod1.glb",
+    "lod1Dreiecke": 500,
+    "titel": "Reversi-Stein (Holz)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/reversi/stein",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 1799,
+    "groesseKb": 46.3,
+    "hoeheMeter": 0.008,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.00415,
+      "radius": 0.02414,
+      "bbox": {
+        "breite": 0.04828,
+        "hoehe": 0.0083,
+        "tiefe": 0.04818
+      }
+    },
+    "uebernommen": "2026-12-08"
+  },
+  {
+    "schluessel": "turnip-patch.hase",
+    "datei": "turnip-patch/hase.glb",
+    "lod1": "turnip-patch/hase-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Rübenacker-Hase",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/turnip-patch/hase",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 68.3,
+    "hoeheMeter": 0.045,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.02252,
+      "radius": 0.0091,
+      "bbox": {
+        "breite": 0.0182,
+        "hoehe": 0.04504,
+        "tiefe": 0.01809
+      }
+    },
+    "uebernommen": "2026-12-08"
+  }
+]

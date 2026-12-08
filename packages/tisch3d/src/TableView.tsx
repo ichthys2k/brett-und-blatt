@@ -10,7 +10,10 @@ import { drop, dropTargets, highlighted, isCard, isFigure, isPiece, isTile, next
 import { useFrame } from '@react-three/fiber';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import type { Group } from 'three';
-import { BellMesh, CupMesh, DieMesh, dieSpot } from './dice';
+import { BellMesh, CupMesh, DiceZoneGroup, dieSpot, type DiceSimulator } from './dice';
+import { FigureModel } from './figures/FigureModel';
+import { resolveFigureModel, type TableFigureSetId } from './figures/catalog';
+import { CaptureLid, FallingDisc, RackLever } from './polish';
 import { SignMesh, TileMesh, benchSlot } from './tiles';
 import { FigureMesh, HeroMesh, ManaCrystals, Socket, arenaSlot, heroSpot, manaSpot } from './arena';
 import { CARD_H, CardMesh, buttonSlot, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
@@ -39,13 +42,19 @@ export interface GrabHandle {
   layer: ReactNode;
 }
 
-/** Bausteine der App: Greifen, Umwerfen, Knöpfe, Schale, Vibration beim Überfahren. */
+/** Bausteine der App: Greifen, Umwerfen, Knöpfe, Schale, Vibration beim Überfahren, Würfel-Physik. */
 export interface TableHost {
   useGrab: (options: GrabOptions) => GrabHandle;
   Knock: ComponentType<{ id: string; children: ReactNode }>;
   Button: ComponentType<{ label: string; position: Vec3; rotation?: Vec3; width?: number; height?: number; onPress: () => void }>;
   Bowl: ComponentType<{ x: number; z: number; onGrab: (e: { pointerId?: number }) => void; children?: ReactNode }>;
   hover?: () => void;
+  /** Optionale physikalische Vorausrechnung für Würfelwürfe (#1456). Ohne Angabe läuft der einfache Fallback. */
+  simulateDice?: DiceSimulator;
+  /** Figurensatz für 3D-Modelle (`models` = echte 3D-Figuren aus dem Katalog, `classic` = Grundkörper, #1458). */
+  figureSet?: TableFigureSetId;
+  /** Optionaler Aufprallklang für fallende Scheiben (#1460). */
+  onImpact?: () => void;
 }
 
 const HostContext = createContext<TableHost | null>(null);
@@ -60,33 +69,28 @@ export const PALETTE: Record<PieceLook['color'], string> = { light: '#efe3c8', d
 export const GOLD = '#e6b450';
 const LINE = '#2f1f12';
 
-/** Ein Spielstein nach seinem Aussehen. `size`: Feldgröße bzw. Steinradius je nach Form. */
-/** Wie lange der angehobene Becher offen bleibt (ms). */
-const PEEK_MS = 3500;
-
-/** Eigene Würfel unter dem Becher: antippen hebt ihn an, nach einer Weile (und nach jedem Wurf kurz) steht er wieder. */
-function PeekDice({ at, tick, host, children }: { at: [number, number]; tick?: string; host: TableHost; children: ReactNode }) {
-  const [open, setOpen] = useState(true);
-  useEffect(() => {
-    setOpen(true);
-    const t = setTimeout(() => setOpen(false), PEEK_MS);
-    return () => clearTimeout(t);
-  }, [tick]);
-  useEffect(() => {
-    if (!open) return;
-    const t = setTimeout(() => setOpen(false), PEEK_MS);
-    return () => clearTimeout(t);
-  }, [open]);
-  if (open) return <group onClick={(e) => { e.stopPropagation(); setOpen(false); }}>{children}</group>;
-  return <CupMesh position={[at[0], 0, at[1]]} covering lit onPress={() => setOpen(true)} hover={host.hover} />;
+/** Prüft, ob an `(x, z)` eine Brett-Platte liegt (z. B. Ludo), damit Würfel darauf statt darin landen. */
+function diceFloorY(zones: readonly Zone[], at: readonly [number, number]): number {
+  for (const z of zones) {
+    if (z.kind === 'grid' && z.plate[0] > 0 && z.plate[1] > 0) {
+      const cx = z.at?.[0] ?? 0;
+      const cz = z.at?.[1] ?? 0;
+      if (Math.abs(at[0] - cx) <= z.plate[0] / 2 && Math.abs(at[1] - cz) <= z.plate[1] / 2) return BOARD_TOP;
+    } else if (z.kind === 'points' && z.plate[0] > 0 && z.plate[1] > 0) {
+      if (z.shape === 'round' || z.shape === 'hex') {
+        if (Math.hypot(at[0], at[1]) <= z.plate[0] / 2) return BOARD_TOP;
+      } else if (Math.abs(at[0]) <= z.plate[0] / 2 && Math.abs(at[1]) <= z.plate[1] / 2) return BOARD_TOP;
+    }
+  }
+  return 0;
 }
 
 /** Dauer des Wendens (ms). */
 const FLIP_MS = 480;
 
 /**
- * Dreht seinen Inhalt einmal um (mit kleinem Hüpfer), sobald sich `token` ändert – etwa wenn ein Reversi-Stein
- * die Farbe wechselt. Beim ersten Zeigen bleibt alles ruhig.
+ * Dreht seinen Inhalt plastisch um (Ease-In-Out mit Hüpfer und leichtem Nachwippen), sobald sich
+ * `token` ändert – etwa wenn ein Reversi-Stein die Farbe wechselt (#1460). Beim ersten Zeigen ruhig.
  */
 function Flip({ token, children }: { token: string; children: ReactNode }) {
   const group = useRef<Group>(null);
@@ -108,93 +112,127 @@ function Flip({ token, children }: { token: string; children: ReactNode }) {
       g.position.y = 0;
       return;
     }
-    g.rotation.x = k * Math.PI;
-    g.position.y = Math.sin(k * Math.PI) * 0.03;
+    const ease = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    g.rotation.x = ease * Math.PI;
+    g.rotation.z = Math.sin(k * Math.PI * 2) * 0.14 * (1 - k);
+    g.position.y = Math.sin(k * Math.PI) * 0.036;
   });
   return <group ref={group}>{children}</group>;
 }
 
-export function PieceMesh({ look, size, glow = false, win = false }: { look: PieceLook; size: number; glow?: boolean; win?: boolean }) {
+export function PieceMesh({ look, size, glow = false, win = false, figureSet }: { look: PieceLook; size: number; glow?: boolean; win?: boolean; figureSet?: TableFigureSetId }) {
   const color = PALETTE[look.color];
-  switch (look.shape) {
-    case 'cross':
-      return (
-        <group rotation={[0, Math.PI / 4, 0]}>
-          <mesh>
-            <boxGeometry args={[size * 0.75, 0.02, size * 0.15]} />
-            <meshStandardMaterial color={win ? GOLD : color} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.5 : 0} />
-          </mesh>
-          <mesh>
-            <boxGeometry args={[size * 0.15, 0.02, size * 0.75]} />
-            <meshStandardMaterial color={win ? GOLD : color} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.5 : 0} />
-          </mesh>
-        </group>
-      );
-    case 'ring':
-      return (
-        <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[size * 0.29, size * 0.075, 12, 32]} />
-          <meshStandardMaterial color={win ? GOLD : color} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.5 : 0} />
-        </mesh>
-      );
-    case 'disc':
-      return (
-        <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[size * 0.42, size * 0.42, 0.012, 24]} />
-          <meshStandardMaterial color={color} emissive={win || glow ? GOLD : '#000000'} emissiveIntensity={win ? 0.6 : glow ? 0.5 : 0} />
-        </mesh>
-      );
-    case 'stone':
-      return (
-        <mesh position={[0, size * 0.25, 0]} scale={[1, 0.38, 1]}>
-          <sphereGeometry args={[size, 20, 12]} />
-          <meshStandardMaterial color={color} roughness={0.35} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.5 : 0} />
-        </mesh>
-      );
-    case 'checker':
-      // Damestein; als Dame mit goldener Krone obenauf. Unterkante bei 0.
-      return (
-        <group>
-          <mesh position={[0, 0.006, 0]}>
-            <cylinderGeometry args={[size * 0.38, size * 0.4, 0.012, 24]} />
-            <meshStandardMaterial color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
-          </mesh>
-          {look.crowned && (
-            <mesh position={[0, 0.018, 0]}>
-              <cylinderGeometry args={[size * 0.32, size * 0.36, 0.012, 24]} />
-              <meshStandardMaterial color={GOLD} metalness={0.5} roughness={0.35} />
+  const fallback = (() => {
+    switch (look.shape) {
+      case 'cross':
+        return (
+          <group rotation={[0, Math.PI / 4, 0]}>
+            <mesh>
+              <boxGeometry args={[size * 0.75, 0.02, size * 0.15]} />
+              <meshStandardMaterial color={win ? GOLD : color} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.5 : 0} />
             </mesh>
-          )}
-        </group>
-      );
-    case 'peg':
-      // Spielfigur (Nicht ärgern!): Fuß, Leib und Kopf, nach Feldgröße.
-      return (
-        <group scale={size / 0.03}>
-          <mesh position={[0, 0.003, 0]}>
-            <cylinderGeometry args={[0.009, 0.01, 0.006, 20]} />
-            <meshStandardMaterial color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
+            <mesh>
+              <boxGeometry args={[size * 0.15, 0.02, size * 0.75]} />
+              <meshStandardMaterial color={win ? GOLD : color} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.5 : 0} />
+            </mesh>
+          </group>
+        );
+      case 'ring':
+        return (
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[size * 0.29, size * 0.075, 12, 32]} />
+            <meshStandardMaterial color={win ? GOLD : color} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.5 : 0} />
           </mesh>
-          <mesh position={[0, 0.013, 0]}>
-            <coneGeometry args={[0.007, 0.018, 20]} />
-            <meshStandardMaterial color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
+        );
+      case 'disc':
+        return (
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[size * 0.42, size * 0.42, 0.012, 24]} />
+            <meshStandardMaterial color={color} emissive={win || glow ? GOLD : '#000000'} emissiveIntensity={win ? 0.6 : glow ? 0.5 : 0} />
           </mesh>
-          <mesh position={[0, 0.024, 0]}>
-            <sphereGeometry args={[0.0055, 16, 12]} />
-            <meshStandardMaterial color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
+        );
+      case 'stone':
+        return (
+          <mesh position={[0, size * 0.25, 0]} scale={[1, 0.38, 1]}>
+            <sphereGeometry args={[size, 20, 12]} />
+            <meshStandardMaterial color={color} roughness={0.35} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.5 : 0} />
           </mesh>
-        </group>
-      );
-    case 'marble':
-      return (
-        <mesh position={[0, size * 0.36, 0]}>
-          <sphereGeometry args={[size * 0.36, 18, 14]} />
-          <meshStandardMaterial color={color} roughness={0.2} metalness={0.1} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
+        );
+      case 'checker':
+        // Damestein; als Dame mit goldener Krone obenauf. Unterkante bei 0.
+        return (
+          <group>
+            <mesh position={[0, 0.006, 0]}>
+              <cylinderGeometry args={[size * 0.38, size * 0.4, 0.012, 24]} />
+              <meshStandardMaterial color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
+            </mesh>
+            {look.crowned && (
+              <mesh position={[0, 0.018, 0]}>
+                <cylinderGeometry args={[size * 0.32, size * 0.36, 0.012, 24]} />
+                <meshStandardMaterial color={GOLD} metalness={0.5} roughness={0.35} />
+              </mesh>
+            )}
+          </group>
+        );
+      case 'peg':
+        // Spielfigur (Nicht ärgern!): Fuß, Leib und Kopf, nach Feldgröße.
+        return (
+          <group scale={size / 0.03}>
+            <mesh position={[0, 0.003, 0]}>
+              <cylinderGeometry args={[0.009, 0.01, 0.006, 20]} />
+              <meshStandardMaterial color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
+            </mesh>
+            <mesh position={[0, 0.013, 0]}>
+              <coneGeometry args={[0.007, 0.018, 20]} />
+              <meshStandardMaterial color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
+            </mesh>
+            <mesh position={[0, 0.024, 0]}>
+              <sphereGeometry args={[0.0055, 16, 12]} />
+              <meshStandardMaterial color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
+            </mesh>
+          </group>
+        );
+      case 'marble':
+        return (
+          <mesh position={[0, size * 0.36, 0]}>
+            <sphereGeometry args={[size * 0.36, 18, 14]} />
+            <meshStandardMaterial color={color} roughness={0.2} metalness={0.1} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
+          </mesh>
+        );
+      default:
+        return <ChessFigure type={look.shape} color={color} size={size} glow={glow || win} />;
+    }
+  })();
+
+  const modelSpec = resolveFigureModel(look.model, figureSet ?? 'models');
+  if (!modelSpec) return fallback;
+  // Zielhöhe passend zur Feldgröße und Bauform (Kegel/Sternhalma/Türme hoch, Steine flach, gekrönte Dame höher)
+  const targetHeight =
+    look.model === 'dragon-towers.turm'
+      ? size * 1.1
+      : look.shape === 'peg'
+        ? size * 1.15
+        : look.shape === 'marble'
+          ? size * 1.05
+          : look.shape === 'stone'
+            ? size * 0.55
+            : look.shape === 'checker'
+              ? look.crowned
+                ? size * 0.58
+                : size * 0.24
+              : size * 1.2;
+  if (look.model === 'dragon-towers.turm' && look.crowned) {
+    return (
+      <group>
+        <FigureModel spec={modelSpec} targetHeight={targetHeight} color={color} glow={glow} win={win} fallback={fallback} />
+        <mesh position={[0, 0.004, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[size * 0.34, size * 0.045, 10, 24]} />
+          <meshStandardMaterial color={GOLD} metalness={0.55} roughness={0.3} />
         </mesh>
-      );
-    default:
-      return <ChessFigure type={look.shape} color={color} size={size} glow={glow || win} />;
+      </group>
+    );
   }
+  return <FigureModel spec={modelSpec} targetHeight={targetHeight} color={color} glow={glow} win={win} fallback={fallback} />;
 }
 
 /** Schachfigur, gebaut für ein Feld von 5 cm und auf `size` skaliert; Unterkante bei 0. */
@@ -523,11 +561,19 @@ export interface TableViewProps {
   onMove: (moveIndex: number, set?: { field: string; value: number | string | number[] | number[][] | Record<string, unknown> }) => void;
   /** Zugtexte (`moveLabels`) für Bildschirmleser und Hinweise. */
   labels?: readonly string[];
+  /** Meldet einmalig nach dem Mounten, dass die 3D-Ansicht Eingaben entgegennimmt (#1393). */
+  onReady?: () => void;
 }
 
-export function TableView({ spec, onMove, labels, intents, onSelection, floatingButtons = true }: TableViewProps) {
+export function TableView({ spec, onMove, labels, intents, onSelection, floatingButtons = true, onReady }: TableViewProps) {
   const host = useHost();
   const [path, setPath] = useState<Spot[]>([]);
+  const [leverPulled, setLeverPulled] = useState(false);
+  const seenRackIds = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    onReady?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const actionsKey = useMemo(() => JSON.stringify(spec.actions), [spec.actions]);
   const [buttonPage, setButtonPage] = useState(0);
   useEffect(() => {
@@ -549,6 +595,25 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
   const starts = useMemo(() => new Set(nextSpots(spec.actions, [], unordered).map(spotKey)), [spec.actions, unordered]);
   const occupied = new Map(spec.objects.map((o) => [spotKey(o.spot), o]));
   const rack = zones.find((z) => z.kind === 'rack');
+  const rackDiscIds = useMemo(
+    () => spec.objects.filter((o): o is PieceObject => isPiece(o) && zoneById.get(o.spot.zone)?.kind === 'rack').map((o) => o.id),
+    [spec.objects, zoneById],
+  );
+  // Bestehende Scheiben beim ersten Mounten nicht fallen lassen; nur neu eingeworfene fallen mit Schwerkraft.
+  if (seenRackIds.current === null) {
+    seenRackIds.current = new Set(rackDiscIds);
+  }
+  useEffect(() => {
+    const set = seenRackIds.current!;
+    for (const id of rackDiscIds) set.add(id);
+    if (rackDiscIds.length === 0) {
+      set.clear();
+      setLeverPulled(false);
+    }
+  }, [rackDiscIds]);
+  useEffect(() => {
+    if (spec.actions.length > 0) setLeverPulled(false);
+  }, [spec.actions.length]);
 
   const apply = (r: SelectResult | null) => {
     if (!r) return;
@@ -717,7 +782,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
       >
         <host.Knock id={o.id}>
           <Flip token={o.color}>
-            <PieceMesh look={o} size={size} glow={glow} win={o.mark === 'win'} />
+            <PieceMesh look={o} size={size} glow={glow} win={o.mark === 'win'} figureSet={host.figureSet} />
           </Flip>
         </host.Knock>
       </group>
@@ -871,22 +936,25 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
       case 'mana':
         return [<ManaCrystals key={z.id} zone={z} position={manaSpot(z, spec)} facing={0} />];
       case 'dice': {
-        // Verdeckt (Mäxle bei den anderen): umgedrehter Becher über den Würfeln.
-        if (z.covered) return [<CupMesh key={z.id} position={[z.at[0], 0, z.at[1]]} covering />];
-        const dice = z.values.map((value, i) => {
-          const spot = { zone: z.id, at: i };
-          const k = spotKey(spot);
-          const active = litKeys.has(k) || pathKeys.has(k);
-          return <DieMesh key={`${z.id}-${i}`} value={value} position={dieSpot(z, i)} size={z.size} held={z.held?.[i]} lit={active} tick={z.tick} onPress={active ? () => tap(spot) : undefined} hover={host.hover} />;
-        });
-        if (z.peek && z.values.some((v) => v !== null)) {
-          return [
-            <PeekDice key={z.id} at={z.at} tick={z.tick} host={host}>
-              {dice}
-            </PeekDice>,
-          ];
-        }
-        return dice;
+        return [
+          <DiceZoneGroup
+            key={z.id}
+            zone={z}
+            floorY={diceFloorY(zones, z.at)}
+            simulateDice={host.simulateDice}
+            figureSet={host.figureSet}
+            litAt={(i) => {
+              const k = spotKey({ zone: z.id, at: i });
+              return litKeys.has(k) || pathKeys.has(k);
+            }}
+            onPressAt={(i) => {
+              const spot = { zone: z.id, at: i };
+              const k = spotKey(spot);
+              return litKeys.has(k) || pathKeys.has(k) ? () => tap(spot) : undefined;
+            }}
+            hover={host.hover}
+          />,
+        ];
       }
       case 'meter': {
         const width = z.width ?? 0.4;
@@ -917,7 +985,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
       case 'cup': {
         const spot = { zone: z.id, at: 0 };
         const active = litKeys.has(spotKey(spot));
-        return [<CupMesh key={z.id} position={[z.at[0], 0, z.at[1]]} lit={active} onPress={active ? () => tap(spot) : undefined} hover={host.hover} />];
+        return [<CupMesh key={z.id} position={[z.at[0], 0, z.at[1]]} lit={active} figureSet={host.figureSet} onPress={active ? () => tap(spot) : undefined} hover={host.hover} />];
       }
       default:
         return [];
@@ -932,17 +1000,32 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
       {cardZones}
       {/* Steine auf Brett und Gestell */}
       {spec.objects.filter(isTile).map(renderTile)}
-      {boardObjects.map((o) => {
+      {boardObjects.map((o, idx) => {
         const zone = zoneById.get(o.spot.zone)!;
         const p = spotPosition(zone, o.spot.at);
-        if (zone.kind === 'rack')
+        if (zone.kind === 'rack') {
+          const isNew = seenRackIds.current !== null && !seenRackIds.current.has(o.id);
+          const startY = RACK_BASE + zone.rows * zone.cell + 0.035;
           return (
             <group key={o.id} position={[0, 0, RACK_Z]}>
-              {renderObject(o, p, zone.cell, { inRack: true })}
+              <FallingDisc startY={startY} targetY={p[1]} animate={isNew} drained={leverPulled} drainIndex={idx} onImpact={host.onImpact}>
+                {renderObject(o, p, zone.cell, { inRack: true })}
+              </FallingDisc>
             </group>
           );
+        }
         return renderObject(o, zone.kind === 'grid' && zone.lift ? [p[0], p[1] + zone.lift, p[2]] : p, pieceSize(zone, zones, o.shape));
       })}
+      {/* Vier in einer Reihe: Auslöse-Hebel am Partieende zum Leeren des Gestells (#1460) */}
+      {rack?.kind === 'rack' && spec.actions.length === 0 && rackDiscIds.length > 0 && (
+        <RackLever
+          x={(rack.cols * rack.cell) / 2 + 0.018}
+          y={RACK_BASE + 0.025}
+          z={RACK_Z}
+          pulled={leverPulled}
+          onToggle={() => setLeverPulled((v) => !v)}
+        />
+      )}
       {/* Vorräte */}
       {zones.map((z) => {
         if (z.kind !== 'supply') return null;
@@ -951,23 +1034,15 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
         const held = grab.held?.id === spotKey(start);
         const size = pieceSize(z, zones);
         if (z.style === 'lid') {
-          const n = Math.min(60, Math.max(0, z.count ?? 0));
           return (
-            <group key={z.id} position={[z.at[0], 0, z.at[1]]}>
-              <mesh position={[0, 0.006, 0]}>
-                <cylinderGeometry args={[0.07, 0.065, 0.012, 32]} />
-                <meshStandardMaterial color={z.color ?? "#6b4a2b"} roughness={0.8} />
-              </mesh>
-              {Array.from({ length: n }, (_, i) => {
-                const a = i * 2.399963;
-                const r = 0.05 * Math.sqrt((i + 0.5) / 60 + 0.1);
-                return (
-                  <group key={i} position={[Math.cos(a) * r, 0.014 + Math.floor(i / 24) * 0.007, Math.sin(a) * r]}>
-                    <PieceMesh look={z.piece} size={0.02} />
-                  </group>
-                );
-              })}
-            </group>
+            <CaptureLid
+              key={z.id}
+              at={z.at}
+              count={z.count ?? 0}
+              color={z.color}
+              piece={z.piece}
+              renderPiece={(look) => <PieceMesh look={look} size={0.02} figureSet={host.figureSet} />}
+            />
           );
         }
         if (z.style === 'bowl') {
@@ -1038,7 +1113,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
           </group>
         ) : (
           <group position={[grab.held.x, heldLook.shape === 'stone' ? 0.016 : 0.07, grab.held.z]}>
-            <PieceMesh look={heldLook} size={heldSpot ? pieceSize(zoneById.get(heldSpot.zone), zones) : 0.018} glow={heldLook.shape === 'stone'} />
+            <PieceMesh look={heldLook} size={heldSpot ? pieceSize(zoneById.get(heldSpot.zone), zones) : 0.018} glow={heldLook.shape === 'stone'} figureSet={host.figureSet} />
           </group>
         )
       )}

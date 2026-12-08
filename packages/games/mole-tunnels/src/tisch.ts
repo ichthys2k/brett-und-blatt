@@ -16,7 +16,10 @@ export function table(view: MoleState, moves: readonly MoleMove[], seat: number 
   const c = Math.min(0.07, 0.46 / n);
   const zones: Zone[] = [{ kind: 'grid', id: 'brett', cols: n, rows: n, cell: c, plate: [n * c + 0.03, n * c + 0.03], color: '#3f2a18' }];
   const objects: TableObject[] = view.cells.map((t, i) => ({ kind: 'tile', id: `gang-${t.id}`, spot: { zone: 'brett', at: i }, label: label(t), background: t.mole ? '#b8a890' : '#efe3c8' }));
-  view.hares.forEach(([row, col], s) => objects.push({ id: `hase-${s}`, shape: 'peg', color: SEAT[s % SEAT.length]!, spot: { zone: 'brett', at: row * n + col } }));
+  view.cells.forEach((t, i) => {
+    if (t.mole) objects.push({ id: `maulwurf-${t.id}`, shape: 'peg', model: 'mole-tunnels.maulwurf', color: 'grey', spot: { zone: 'brett', at: i } });
+  });
+  view.hares.forEach(([row, col], s) => objects.push({ id: `hase-${s}`, shape: 'peg', model: 'turnip-patch.hase', color: SEAT[s % SEAT.length]!, spot: { zone: 'brett', at: row * n + col } }));
   // Freiteil neben dem Brett.
   zones.push({ kind: 'points', id: 'frei', points: [[(n / 2 + 0.9) * c, 0]], lines: [], plate: [0, 0], cell: c });
   objects.push({ kind: 'tile', id: `frei-${view.spare.id}`, spot: { zone: 'frei', at: 0 }, label: label(view.spare), background: '#d8c8a0' });

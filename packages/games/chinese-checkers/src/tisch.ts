@@ -33,7 +33,7 @@ export function table(view: ChineseCheckersState, moves: readonly ChineseChecker
     return [x * c + z * s, -x * s + z * c];
   });
   const zones: Zone[] = [{ kind: 'points', id: 'stern', points, lines: [], plate: [0.56, 0.56], shape: 'hex', holes: true, cell: D }];
-  const objects: TableObject[] = view.board.flatMap((owner, i) => (owner === null || owner === undefined ? [] : [{ id: `halma-${i}-${owner}`, shape: 'marble' as const, color: view.out[owner] ? ('grey' as const) : (COLORS[owner] ?? 'grey'), spot: { zone: 'stern', at: i } }]));
+  const objects: TableObject[] = view.board.flatMap((owner, i) => (owner === null || owner === undefined ? [] : [{ id: `halma-${i}-${owner}`, shape: 'marble' as const, model: 'halma.murmel', color: view.out[owner] ? ('grey' as const) : (COLORS[owner] ?? 'grey'), spot: { zone: 'stern', at: i } }]));
   const actions: TableAction[] = [];
   const buttons: string[] = [];
   if (seat !== null)

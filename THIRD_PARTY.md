@@ -713,15 +713,15 @@ Die vier Hauskraft-Medaillons des Drachenspiels (`packages/games/drachenspiel/sr
 
 Easter Egg „Brett & Blatt 16“ (#596): Das SNES-ROM aus `apps/snes` läuft im Browser mit [EmulatorJS](https://emulatorjs.org) 4.2.3 (GPL-3.0) und dessen Snes9x-Kern (`@emulatorjs/core-snes9x`). Snes9x ist nur für **nicht-kommerzielle** Nutzung freigegeben ([Lizenz](https://ftp.netbsd.org/pub/NetBSD/NetBSD-current/pkgsrc/licenses/snes9x-license)); das passt zu dieser werbefreien, kostenlosen Seite. Beides ist keine pnpm-Abhängigkeit, sondern wird beim Bauen mit festem SHA-512-Prüfwert aus der npm-Registry geladen (`apps/web/snes.ts`) und unter `snes/emulatorjs/` mitgeliefert. Der Emulator wird erst nach dem Auslöser (siebenmal aufs Logo tippen) geladen.
 
-## Rapier (Physik der VR-App)
+## Rapier (3D-Physik: Web-App und VR-App)
 
-Die VR-App (`apps/xr`) nutzt seit der VR-Taverne T0 (#907) die Physik-Engine [Rapier](https://rapier.rs) als WebAssembly über `@dimforge/rapier3d-compat` 0.19.2 (**Apache-2.0**, © Dimforge EURL) und die Anbindung [`@react-three/rapier`](https://github.com/pmndrs/react-three-rapier) 2.2.0 (**MIT**, © Poimandres) mit `three-stdlib` (MIT). Beides wird erst geladen, wenn eine VR-Sitzung beginnt oder die Adresse `?physik=1` trägt. Lizenztexte: https://www.apache.org/licenses/LICENSE-2.0 und die `LICENSE`-Dateien der Pakete.
+Das gemeinsame Physik-Paket `packages/physik3d` (`apps/web` im 3D-Modus und `apps/xr` ab VR-Taverne T0 #907 / P1 #1455) nutzt die Physik-Engine [Rapier](https://rapier.rs) als WebAssembly über `@dimforge/rapier3d-compat` 0.19.2 (**Apache-2.0**, © Dimforge EURL) und die Anbindung [`@react-three/rapier`](https://github.com/pmndrs/react-three-rapier) 2.2.0 (**MIT**, © Poimandres) mit `three-stdlib` (MIT). In der Web-App wird Rapier erst nachgeladen, wenn der 3D-Modus mit aktiver Physik geöffnet wird; in der VR-App erst bei VR-Sitzung, `?physik=1` oder erstem Umwerfen. Lizenztexte: https://www.apache.org/licenses/LICENSE-2.0 und die `LICENSE`-Dateien der Pakete.
 
-Zum Aufbereiten der Modelle (nur Entwicklungswerkzeug, nicht ausgeliefert): [glTF Transform](https://gltf-transform.dev) 4.5.1 (`@gltf-transform/core`, `@gltf-transform/functions`, **MIT**, © Don McCurdy) und [meshoptimizer](https://github.com/zeux/meshoptimizer) 1.3.0 (**MIT**, © Arseny Kapoulkine); den Decoder liefert three.js selbst mit.
+Zum Aufbereiten der Modelle (nur Entwicklungswerkzeug, nicht ausgeliefert): [glTF Transform](https://gltf-transform.dev) 4.5.1 (`@gltf-transform/core`, `@gltf-transform/functions`, **MIT**, © Don McCurdy) und [meshoptimizer](https://github.com/zeux/meshoptimizer) 1.3.0 (**MIT**, © Arseny Kapoulkine); den Decoder liefert three.js selbst mit. Für die lokale 3D-Figuren-Pipeline (#1457, `docs/grafik/lokal-erzeugen-3d.md`) zusätzlich nur lokal am Desktop: [BiRefNet](https://github.com/ZhengPeng7/BiRefNet) (**MIT**, Freistellen), [TRELLIS.2](https://github.com/microsoft/TRELLIS) (**MIT**, © Microsoft, Bild → 3D-Modell) und [Blender](https://www.blender.org) (**GPL-3.0**, Aufbereitung und Drehteller-Kontaktbogen).
 
-## VR-Modelle (nur CC0)
+## VR-Modelle (Fremdmodelle CC0, eigene auch CC BY-SA 4.0)
 
-3D-Modelle der VR-Taverne liegen unter `apps/xr/public/modelle/`, Kacheltexturen unter `apps/xr/public/texturen/`; sie stehen mit Titel, Urheber, Quelle und Lizenz in `apps/xr/modelle.json` bzw. `apps/xr/texturen.json`. Die meisten stammen von [Poly Haven](https://polyhaven.com) (alle Inhalte CC0; Dank an die dort genannten Urheber). Die Figuren der Avatare (`figur-*.glb`) und ihre Vorschaubilder (`apps/xr/public/figuren/*.webp`) stammen aus „Mini Characters“ 2.0 von [Kenney](https://kenney.nl/assets/mini-characters) (CC0). Zugelassen ist nur **CC0 1.0** (gemeinfrei, keine Pflichten; https://creativecommons.org/publicdomain/zero/1.0/) oder Eigenes, das unter CC0 gestellt wird. Aufgenommen werden sie nur über `node scripts/xr/modell-uebernehmen.mjs`, `apps/xr/test/xr-modelle.test.ts` prüft die Liste.
+3D-Modelle der VR-Taverne liegen unter `apps/xr/public/modelle/`, Kacheltexturen unter `apps/xr/public/texturen/`; sie stehen mit Titel, Urheber, Quelle und Lizenz in `apps/xr/modelle.json` bzw. `apps/xr/texturen.json`. Die meisten stammen von [Poly Haven](https://polyhaven.com) (alle Inhalte CC0; Dank an die dort genannten Urheber). Die Figuren der Avatare (`figur-*.glb`) und ihre Vorschaubilder (`apps/xr/public/figuren/*.webp`) stammen aus „Mini Characters“ 2.0 von [Kenney](https://kenney.nl/assets/mini-characters) (CC0). Für Fremdmodelle ist nur **CC0 1.0** (https://creativecommons.org/publicdomain/zero/1.0/) zugelassen; selbst erzeugte 3D-Modelle (`quelle: "eigen:…"`) dürfen auch unter **CC BY-SA 4.0** (https://creativecommons.org/licenses/by-sa/4.0/) stehen (Entscheidung 7.12.2026, #1457). Aufgenommen werden sie nur über `node scripts/xr/modell-uebernehmen.mjs`, `tests/xr-modelle.test.ts` prüft die Liste.
 
 <!-- vr-modelle: Einträge schreibt scripts/xr/modell-uebernehmen.mjs -->
 - `figur-robot.glb` – Mini Character robot, Kenney (kenney.nl), https://kenney.nl/assets/mini-characters, CC0-1.0
@@ -758,6 +758,23 @@ Zum Aufbereiten der Modelle (nur Entwicklungswerkzeug, nicht ausgeliefert): [glT
 - `bank.glb` – Painted Wooden Bench, Kirill Sannikov (Poly Haven), https://polyhaven.com/a/painted_wooden_bench, CC0-1.0
 - `tisch-rund.glb` – Round Wooden Table 02, Ulan Cabanilla (Poly Haven), https://polyhaven.com/a/round_wooden_table_02, CC0-1.0
 - `stuhl.glb` – Painted Wooden Chair 01, Kuutti Siitonen (Poly Haven), https://polyhaven.com/a/painted_wooden_chair_01, CC0-1.0
+
+## 3D-Spielfiguren (CC BY-SA 4.0 / CC0)
+
+3D-Spielfiguren für den Web-3D- und VR-Tisch (`packages/tisch3d/src/figures/modelle/`, #1457) werden lokal über die Pipeline `docs/grafik/lokal-erzeugen-3d.md` erzeugt (FLUX.2 [klein] 4B Base Apache-2.0 + Stil-LoRA `bub-stil` → BiRefNet MIT → TRELLIS.2 MIT → Blender → glTF Transform + meshoptimizer) und nur über `node scripts/3d/uebernehmen.mjs` aufgenommen (`packages/tisch3d/src/figures/modelle.json`, geprüft durch `tests/3d-figuren.test.ts`). Vorlagebilder, Rohmodelle und `.blend`-Dateien liegen ausschließlich im privaten Repo `ichthys2k/brett-und-blatt-grafik` (`originale/3d/`). Selbst erzeugte Figuren stehen unter **CC BY-SA 4.0** (Brett & Blatt), Fremdmodelle unter **CC0-1.0**.
+
+<!-- 3d-figuren: Einträge schreibt scripts/3d/uebernehmen.mjs -->
+- `checkers/dame.glb` – Dame-Stein (gekrönt), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `checkers/stein.glb` – Dame-Stein (Holz), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `dice/becher.glb` – Würfelbecher (Leder & Messing), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `dragon-towers/turm.glb` – Drachentürme-Turm, Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `go/stein.glb` – Go-Stein (Linse), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `halma/murmel.glb` – Sternhalma-Figur (Holz), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `ludo/kegel.glb` – Spielfigur Kegel (Nicht ärgern!), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `mill/stein.glb` – Mühle-Stein (Holz), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `mole-tunnels/maulwurf.glb` – Maulwurfsgänge-Maulwurf, Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `reversi/stein.glb` – Reversi-Stein (Holz), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `turnip-patch/hase.glb` – Rübenacker-Hase, Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
 
 ## Weihnachtsmusik (Brezelbach, Weihnachtsbäckerei)
 

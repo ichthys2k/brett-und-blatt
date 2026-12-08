@@ -45,7 +45,8 @@ corepack pnpm neues-spiel <id> "<Name>"               # neues Spiel aus der Vorl
 corepack pnpm --filter @brett-und-blatt/web dev       # Web-App, http://localhost:5173
 corepack pnpm --filter @brett-und-blatt/server dev    # Spieleserver, http://127.0.0.1:8787
 corepack pnpm --filter @brett-und-blatt/xr dev        # VR-App (#339), http://localhost:5175/?server=http://127.0.0.1:8787
-node scripts/xr/modell-uebernehmen.mjs <glb> --name … --lizenz CC0-1.0 …   # 3D-Modelle der VR-App: nur CC0, nur über dieses Skript (#907)
+node scripts/xr/modell-uebernehmen.mjs <glb> --name … --lizenz CC0-1.0 …   # VR-Modelle: Fremdmodelle nur CC0, eigene auch CC BY-SA 4.0 (#907, #1457)
+node scripts/3d/uebernehmen.mjs --satz … --name … --variante … --titel …   # 3D-Spielfiguren: CC BY-SA 4.0 (eigene) / CC0 (fremde), Originale ins private Repo (#1457)
 node apps/server/scripts/smoke.mjs                    # Rauchtest gegen den lokalen Server
 node apps/cli/test/partie.mjs                         # Text-Client spielt gegen den lokalen Server (#336)
 eval "$(apps/snes/werkzeuge/werkzeugkette.sh)" && make -C apps/snes   # SNES-ROM (#516), prüfen: corepack pnpm exec vitest run apps/snes

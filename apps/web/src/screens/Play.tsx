@@ -26,6 +26,7 @@ import { avatarLargeUrl } from '../lib/avatarArt';
 import { useInputSettings } from '../lib/inputSettings';
 import { AfterGameBar } from '../components/AfterGameBar';
 import { Ceremony } from '../components/Ceremony';
+import { seatMood } from '../lib/moodClips';
 import { Notes } from '../components/Notes';
 import { hasNote, notesKey } from '../lib/notes';
 import { Replay, canReplay } from '../components/Replay';
@@ -331,6 +332,9 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   else if (!needsHandover) viewer = humans.length === 1 ? (humans[0] as number) : (actingSeat ?? 'spectator');
   else viewer = revealedFor !== null && revealedFor === turnSeat ? revealedFor : 'spectator';
   const legalMoves = actingSeat !== undefined ? session.legalMoves(actingSeat) : [];
+  // Echtzeit-Spiele wie Obstglocke erlauben Züge auch außerhalb von `currentPlayers` (z. B. jederzeit läuten, #1393).
+  const table3DSeat = actingSeat !== undefined ? actingSeat : handoverSeat === null && typeof viewer === 'number' && humans.includes(viewer) ? viewer : null;
+  const table3DMoves = legalMoves.length > 0 ? legalMoves : table3DSeat !== null ? session.legalMoves(table3DSeat) : [];
   // 3D-Modus (Tisch-Baukasten S2, #965): Umschalter je Spiel und Gerät, nicht am Tisch-Bildschirm.
   // Am Handy nur im Querformat (Plan Abschnitt 2): Im Hochformat bleibt das flache Spielfeld.
   const viewport3D = useViewportSize();
@@ -340,9 +344,9 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     if (!table3D) return [];
     const describe = game.module.describeMove as ((v: unknown, m: unknown) => string) | undefined;
     const view = session.view(viewer);
-    return legalMoves.map((m, i) => (describe ? mathToPlain(describe(view, m)) : `Zug ${i + 1}`));
+    return table3DMoves.map((m, i) => (describe ? mathToPlain(describe(view, m)) : `Zug ${i + 1}`));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [table3D, session.version, legalMoves.length, viewer]);
+  }, [table3D, session.version, table3DMoves.length, viewer]);
   // Online geht der Hinweis nur an den, dessen Platz der Computer übernommen hat.
   const awaySeats = humans.filter((seat) => session.isAway(seat) && (!online || seat === online.yourSeat));
   const publicView = session.view('spectator');
@@ -659,6 +663,8 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
         thinking={!concealed && session.isThinking(index) && seat.kind === 'bot'}
         away={session.isAway(index)}
         winner={result?.kind === 'win' && result.winners.includes(index)}
+        // Gefühls-Clip (#1420), sobald die Siegerehrung zu ist: Sieger freuen sich, die anderen sind enttäuscht.
+        mood={result && ceremonyClosed ? seatMood(result, index) : undefined}
         clock={session.timed ? session.clock(index) : null}
         // Im Sitzring bestimmt dessen Stufe die Größe (#494, #548); nur in der Leiste gilt `sideShield`.
         size={around ? undefined : sideShield > 0 ? 'card' : 'compact'}
@@ -1049,11 +1055,11 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             <Table3D
               gameId={info.id}
               view={session.view(viewer)}
-              legalMoves={legalMoves}
-              seat={actingSeat !== undefined ? actingSeat : typeof viewer === 'number' ? viewer : null}
+              legalMoves={table3DMoves}
+              seat={table3DSeat}
               labels={moveLabels3D}
               onMove={(move) => {
-                const seat = actingSeat !== undefined ? actingSeat : (typeof viewer === 'number' ? viewer : undefined);
+                const seat = table3DSeat ?? undefined;
                 if (seat === undefined) return;
                 const ok = session.submit(seat, move);
                 countHumanMove(ok);
