@@ -29,7 +29,8 @@ const OUT_DIR = join(ROOT, 'apps/xr/public/modelle');
 const LIST = join(ROOT, 'apps/xr/modelle.json');
 const THIRD = join(ROOT, 'THIRD_PARTY.md');
 const MARKER = '<!-- vr-modelle: Einträge schreibt scripts/xr/modell-uebernehmen.mjs -->';
-export const ALLOWED_LICENSES = ['CC0-1.0'];
+export const ALLOWED_FOREIGN_LICENSES = ['CC0-1.0'];
+export const ALLOWED_OWN_LICENSES = ['CC0-1.0', 'CC BY-SA 4.0'];
 
 function args(argv) {
   const out = { _: [] };
@@ -51,7 +52,9 @@ const input = a._[0];
 if (!input) fail('Eingabedatei fehlt (glb oder gltf).');
 for (const key of ['name', 'titel', 'autor', 'quelle', 'lizenz']) if (!a[key]) fail(`--${key} fehlt.`);
 if (!/^[a-z0-9][a-z0-9-]*$/.test(a.name)) fail('--name nur aus Kleinbuchstaben, Ziffern und Bindestrich.');
-if (!ALLOWED_LICENSES.includes(a.lizenz)) fail(`Lizenz „${a.lizenz}“ ist nicht erlaubt; nur ${ALLOWED_LICENSES.join(', ')} (Entscheidung 28.11.2026, docs/spiele/vr-taverne.md).`);
+const isOwn = a.quelle.startsWith('eigen:');
+const allowed = isOwn ? ALLOWED_OWN_LICENSES : ALLOWED_FOREIGN_LICENSES;
+if (!allowed.includes(a.lizenz)) fail(`Lizenz „${a.lizenz}“ ist nicht erlaubt; für ${isOwn ? 'eigene' : 'fremde'} Modelle nur ${allowed.join(', ')} (Entscheidung 7.12.2026, #1457).`);
 if (!/^https:\/\/\S+$/.test(a.quelle) && !/^eigen:\S+$/.test(a.quelle)) fail('--quelle muss eine https-Adresse oder „eigen:<Pfad>“ sein.');
 const maxKb = Number(a['max-kb'] ?? 2048);
 const texturePx = Number(a.textur ?? 1024);

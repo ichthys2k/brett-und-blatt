@@ -1,0 +1,27 @@
+[
+  {
+    "schluessel": "ludo.kegel",
+    "datei": "ludo/kegel.glb",
+    "lod1": "ludo/kegel-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Spielfigur Kegel (Nicht ärgern!)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/ludo/kegel",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 47.4,
+    "hoeheMeter": 0.045,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.02249,
+      "radius": 0.01062,
+      "bbox": {
+        "breite": 0.02114,
+        "hoehe": 0.04497,
+        "tiefe": 0.02123
+      }
+    },
+    "uebernommen": "2026-12-08"
+  }
+]
