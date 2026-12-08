@@ -90,8 +90,8 @@ export interface QuietTable {
    * ihre Marotten häufiger. Fehlt, wenn es auf diesem Gerät nichts zu bestellen gibt.
    */
   cocoa?: { cost: number; balance: number; served: boolean; order: () => void };
-  /** Raum-Themen (F6): gewählter Raum mit Hintergrundbild, alle Räume mit Stand, Wechseln. */
-  room?: { id: string; image?: string; rooms: { id: string; name: string; unlocked: boolean }[]; choose: (id: string) => void };
+  /** Raum-Themen (F6): gewählter Raum mit Hintergrundbild und optionalem Loop-Video, alle Räume mit Stand, Wechseln. */
+  room?: { id: string; image?: string; video?: string; rooms: { id: string; name: string; unlocked: boolean }[]; choose: (id: string) => void };
   /** Geheimnis des Gastgebers (F6): erreichte Schritte, Siege bis zum nächsten (`null` = gelüftet). */
   secret?: { steps: number; total: number; nextIn: number | null };
   /**

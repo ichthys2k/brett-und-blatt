@@ -456,6 +456,26 @@ html[data-look='tavern']:not([data-scenes='off'])[data-scene] .kns-scene {
   background-position: center;
   background-size: cover;
 }
+.bub-scene-video {
+  display: none;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+html[data-look='tavern']:not([data-scenes='off'])[data-scene] .bub-scene-video { display: block; }
+html[data-look='tavern']:not([data-scenes='off'])[data-scene] .bub-scene-video[data-shown] { opacity: 0.24; }
+@media (prefers-color-scheme: dark) {
+  html[data-look='tavern']:not([data-scenes='off'])[data-scene] .bub-scene-video[data-shown] { opacity: 0.28; }
+}
+@media (prefers-reduced-motion: reduce), (prefers-contrast: more), (prefers-reduced-data: reduce) {
+  .bub-scene-video { display: none !important; }
+}
 html[data-look='tavern']:not([data-scenes='off'])[data-scene] body {
   background-attachment: fixed;
 }

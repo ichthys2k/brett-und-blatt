@@ -5,7 +5,7 @@ import { botPortraitUrl } from './botPortraits';
 import { updateBrezelbach, useBrezelbach } from './brezelbachStore';
 import { deviceCounterId } from './deviceCounter';
 import { saveFinds } from './passRecorder';
-import { addStammtischWin, loadStammtischRoom, loadStammtischWins, roomImage, saveStammtischRoom } from './stammtischSecret';
+import { addStammtischWin, loadStammtischRoom, loadStammtischWins, roomImage, roomVideo, saveStammtischRoom } from './stammtischSecret';
 import { setSoundSettings, sound } from './sound';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -358,8 +358,9 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
       settings: { chatter: chattiness, voices, autoDeal },
       room: {
         id: room,
-        // Der Startraum (Gewölbekeller) zeigt das Märchenwald-Bild, damit der Tisch von Anfang an einen Hintergrund hat.
+        // Der Startraum (Gewölbekeller) zeigt das Märchenwald-Bild (und Loop-Video), damit der Tisch von Anfang an einen Hintergrund hat.
         image: roomImage(room === 'keller' ? 'maerchenwald' : room),
+        video: roomVideo(room === 'keller' ? 'maerchenwald' : room),
         rooms: ROOMS.map((r) => ({ id: r.id, name: r.name, unlocked: unlockedRooms(wins).includes(r.id) })),
         choose: (id: string) => {
           saveStammtischRoom(id);
