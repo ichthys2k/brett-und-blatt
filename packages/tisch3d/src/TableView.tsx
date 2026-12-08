@@ -206,8 +206,21 @@ export function PieceMesh({ look, size, glow = false, win = false, figureSet }: 
 
   const modelSpec = resolveFigureModel(look.model, figureSet ?? 'models');
   if (!modelSpec) return fallback;
-  // Zielhöhe passend zur Feldgröße (bei Ludo size = 0.03 → ~3,5 cm hoch, griffig und proportional zum Brett)
-  const targetHeight = look.model === 'dragon-towers.turm' ? size * 1.1 : look.shape === 'peg' ? size * 1.15 : size * 1.2;
+  // Zielhöhe passend zur Feldgröße und Bauform (Kegel/Sternhalma/Türme hoch, Steine flach, gekrönte Dame höher)
+  const targetHeight =
+    look.model === 'dragon-towers.turm'
+      ? size * 1.1
+      : look.shape === 'peg'
+        ? size * 1.15
+        : look.shape === 'marble'
+          ? size * 1.05
+          : look.shape === 'stone'
+            ? size * 0.55
+            : look.shape === 'checker'
+              ? look.crowned
+                ? size * 0.58
+                : size * 0.24
+              : size * 1.2;
   if (look.model === 'dragon-towers.turm' && look.crowned) {
     return (
       <group>
@@ -929,6 +942,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
             zone={z}
             floorY={diceFloorY(zones, z.at)}
             simulateDice={host.simulateDice}
+            figureSet={host.figureSet}
             litAt={(i) => {
               const k = spotKey({ zone: z.id, at: i });
               return litKeys.has(k) || pathKeys.has(k);
@@ -971,7 +985,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
       case 'cup': {
         const spot = { zone: z.id, at: 0 };
         const active = litKeys.has(spotKey(spot));
-        return [<CupMesh key={z.id} position={[z.at[0], 0, z.at[1]]} lit={active} onPress={active ? () => tap(spot) : undefined} hover={host.hover} />];
+        return [<CupMesh key={z.id} position={[z.at[0], 0, z.at[1]]} lit={active} figureSet={host.figureSet} onPress={active ? () => tap(spot) : undefined} hover={host.hover} />];
       }
       default:
         return [];

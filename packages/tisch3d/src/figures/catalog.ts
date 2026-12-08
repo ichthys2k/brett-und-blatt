@@ -32,10 +32,39 @@ export interface TableFigureSetChoice {
 }
 
 /** Explizite URL-Zuordnung, damit Vite nur im 3D-Chunk die zugehörigen GLBs als Asset bündelt. */
-const MODEL_URLS: Record<string, { lod0: string; lod1?: string }> = {
+const MODEL_URLS: Record<string, { lod0: string; lod1?: string; tintable?: boolean }> = {
   'ludo.kegel': {
     lod0: new URL('./modelle/ludo/kegel.glb', import.meta.url).href,
     lod1: new URL('./modelle/ludo/kegel-lod1.glb', import.meta.url).href,
+  },
+  'dice.becher': {
+    lod0: new URL('./modelle/dice/becher.glb', import.meta.url).href,
+    lod1: new URL('./modelle/dice/becher-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'mill.stein': {
+    lod0: new URL('./modelle/mill/stein.glb', import.meta.url).href,
+    lod1: new URL('./modelle/mill/stein-lod1.glb', import.meta.url).href,
+  },
+  'checkers.stein': {
+    lod0: new URL('./modelle/checkers/stein.glb', import.meta.url).href,
+    lod1: new URL('./modelle/checkers/stein-lod1.glb', import.meta.url).href,
+  },
+  'checkers.dame': {
+    lod0: new URL('./modelle/checkers/dame.glb', import.meta.url).href,
+    lod1: new URL('./modelle/checkers/dame-lod1.glb', import.meta.url).href,
+  },
+  'halma.murmel': {
+    lod0: new URL('./modelle/halma/murmel.glb', import.meta.url).href,
+    lod1: new URL('./modelle/halma/murmel-lod1.glb', import.meta.url).href,
+  },
+  'go.stein': {
+    lod0: new URL('./modelle/go/stein.glb', import.meta.url).href,
+    lod1: new URL('./modelle/go/stein-lod1.glb', import.meta.url).href,
+  },
+  'reversi.stein': {
+    lod0: new URL('./modelle/reversi/stein.glb', import.meta.url).href,
+    lod1: new URL('./modelle/reversi/stein-lod1.glb', import.meta.url).href,
   },
   'turnip-patch.hase': {
     lod0: new URL('./modelle/turnip-patch/hase.glb', import.meta.url).href,
@@ -71,7 +100,7 @@ for (const entry of entries as {
     triangles: entry.dreiecke,
     sizeKb: entry.groesseKb,
     collision: entry.kollision,
-    tintable: true,
+    tintable: urls.tintable ?? true,
   });
 }
 
@@ -84,8 +113,17 @@ export function getFigureModel(key: string | undefined): FigureModelSpec | null 
   return catalogMap.get(key) ?? null;
 }
 
-/** Prüft, ob für das Spiel mindestens ein 3D-Figurenmodell im Katalog liegt (z. B. `ludo`). */
+/** Spiele mit eigenem Katalogpräfix oder gemeinsamen 3D-Requisiten (z. B. `chinese-checkers`, `maexle`). */
+const GAME_MODEL_ALIAS: Record<string, string> = {
+  'chinese-checkers': 'halma.murmel',
+  kniffel: 'dice.becher',
+  maexle: 'dice.becher',
+};
+
+/** Prüft, ob für das Spiel mindestens ein 3D-Figurenmodell im Katalog liegt (z. B. `ludo`, `go`, `maexle`). */
 export function gameHasFigureModels(gameId: string): boolean {
+  const alias = GAME_MODEL_ALIAS[gameId];
+  if (alias && catalogMap.has(alias)) return true;
   const prefix = `${gameId}.`;
   for (const key of catalogMap.keys()) {
     if (key.startsWith(prefix)) return true;
