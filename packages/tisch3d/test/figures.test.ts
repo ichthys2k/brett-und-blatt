@@ -35,7 +35,10 @@ describe('3D-Figurenkatalog (P4, #1458)', () => {
     expect(gameHasFigureModels('chinese-checkers')).toBe(true);
     expect(gameHasFigureModels('go')).toBe(true);
     expect(gameHasFigureModels('reversi')).toBe(true);
-    expect(gameHasFigureModels('turnip-patch')).toBe(false);
+    expect(gameHasFigureModels('turnip-patch')).toBe(true);
+    expect(gameHasFigureModels('mole-tunnels')).toBe(true);
+    expect(gameHasFigureModels('dragon-towers')).toBe(true);
+    expect(gameHasFigureModels('connect-four')).toBe(false);
     expect(getFigureModel('dice.becher')?.tintable).toBe(false);
     expect(getFigureModel('mill.stein')?.url).toContain('stein.glb');
     expect(getFigureModel('checkers.stein')?.url).toContain('stein.glb');
@@ -43,5 +46,14 @@ describe('3D-Figurenkatalog (P4, #1458)', () => {
     expect(getFigureModel('halma.murmel')?.url).toContain('murmel.glb');
     expect(getFigureModel('go.stein')?.url).toContain('stein.glb');
     expect(getFigureModel('reversi.stein')?.url).toContain('stein.glb');
+  });
+
+  it('enthält die Familienspiel-Figuren Hase, Maulwurf und Drachenturm (#1470)', () => {
+    for (const key of ['turnip-patch.hase', 'mole-tunnels.maulwurf', 'dragon-towers.turm']) {
+      const spec = getFigureModel(key);
+      expect(spec).not.toBeNull();
+      expect(spec?.triangles).toBeLessThanOrEqual(3000);
+      expect(spec?.sizeKb).toBeLessThanOrEqual(150);
+    }
   });
 });

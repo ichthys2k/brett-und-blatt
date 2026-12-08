@@ -206,19 +206,32 @@ export function PieceMesh({ look, size, glow = false, win = false, figureSet }: 
 
   const modelSpec = resolveFigureModel(look.model, figureSet ?? 'models');
   if (!modelSpec) return fallback;
-  // Zielhöhe passend zur Feldgröße und Bauform (Kegel/Sternhalma hoch, Steine flach, gekrönte Dame höher)
+  // Zielhöhe passend zur Feldgröße und Bauform (Kegel/Sternhalma/Türme hoch, Steine flach, gekrönte Dame höher)
   const targetHeight =
-    look.shape === 'peg'
-      ? size * 1.15
-      : look.shape === 'marble'
-        ? size * 1.05
-        : look.shape === 'stone'
-          ? size * 0.55
-          : look.shape === 'checker'
-            ? look.crowned
-              ? size * 0.58
-              : size * 0.24
-            : size * 1.2;
+    look.model === 'dragon-towers.turm'
+      ? size * 1.1
+      : look.shape === 'peg'
+        ? size * 1.15
+        : look.shape === 'marble'
+          ? size * 1.05
+          : look.shape === 'stone'
+            ? size * 0.55
+            : look.shape === 'checker'
+              ? look.crowned
+                ? size * 0.58
+                : size * 0.24
+              : size * 1.2;
+  if (look.model === 'dragon-towers.turm' && look.crowned) {
+    return (
+      <group>
+        <FigureModel spec={modelSpec} targetHeight={targetHeight} color={color} glow={glow} win={win} fallback={fallback} />
+        <mesh position={[0, 0.004, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[size * 0.34, size * 0.045, 10, 24]} />
+          <meshStandardMaterial color={GOLD} metalness={0.55} roughness={0.3} />
+        </mesh>
+      </group>
+    );
+  }
   return <FigureModel spec={modelSpec} targetHeight={targetHeight} color={color} glow={glow} win={win} fallback={fallback} />;
 }
 

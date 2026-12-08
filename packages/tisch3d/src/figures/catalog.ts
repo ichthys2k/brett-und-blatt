@@ -66,6 +66,18 @@ const MODEL_URLS: Record<string, { lod0: string; lod1?: string; tintable?: boole
     lod0: new URL('./modelle/reversi/stein.glb', import.meta.url).href,
     lod1: new URL('./modelle/reversi/stein-lod1.glb', import.meta.url).href,
   },
+  'turnip-patch.hase': {
+    lod0: new URL('./modelle/turnip-patch/hase.glb', import.meta.url).href,
+    lod1: new URL('./modelle/turnip-patch/hase-lod1.glb', import.meta.url).href,
+  },
+  'mole-tunnels.maulwurf': {
+    lod0: new URL('./modelle/mole-tunnels/maulwurf.glb', import.meta.url).href,
+    lod1: new URL('./modelle/mole-tunnels/maulwurf-lod1.glb', import.meta.url).href,
+  },
+  'dragon-towers.turm': {
+    lod0: new URL('./modelle/dragon-towers/turm.glb', import.meta.url).href,
+    lod1: new URL('./modelle/dragon-towers/turm-lod1.glb', import.meta.url).href,
+  },
 };
 
 const catalogMap = new Map<string, FigureModelSpec>();
