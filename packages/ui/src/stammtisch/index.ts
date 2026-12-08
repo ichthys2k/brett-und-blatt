@@ -14,4 +14,4 @@ export { QuietExtras } from './QuietExtras';
 export { useLatestBubble } from './useLatestBubble';
 export { QuietMenu, QuietSettings } from './QuietMenu';
 export { FigureMotion } from './FigureMotion';
-export { MOTIONS, hasLipsync, hasMotion, lipsyncSource, motionFor, motionSources, type Motion } from './motion';
+export { MOTIONS, hasLipsync, hasMotion, idleSources, lipsyncSource, motionFor, motionSources, pickNextIdle, type Motion } from './motion';

@@ -19,6 +19,7 @@ export type Motion = (typeof MOTIONS)[number];
 
 const files = import.meta.glob<string>('./bewegt/mst-*.{webm,mp4}', { eager: true, query: '?url', import: 'default' });
 const lipsyncFiles = import.meta.glob<string>('./lippensync/*.mp4', { eager: true, query: '?url', import: 'default' });
+const idleFiles = import.meta.glob<string>('./ruhe/*.mp4', { eager: true, query: '?url', import: 'default' });
 
 /** Quellen eines Clips (WebM zuerst, MP4 für ältere Safari) oder leer. */
 export function motionSources(figure: string, motion: Motion): { src: string; type: string }[] {
@@ -26,6 +27,34 @@ export function motionSources(figure: string, motion: Motion): { src: string; ty
     const src = files[`./bewegt/mst-${figure}-${motion}.${ext}`];
     return src ? [{ src, type: `video/${ext}` }] : [];
   });
+}
+
+/**
+ * Alle Ruhe-Varianten einer Figur für zufällige, nahtlose Pausen-Schleifen (`ruhe/<figur>-ruhe<n>.mp4`),
+ * mit Rückfall auf die einzelne Ruhe-Schleife aus `bewegt/mst-<figur>-ruhe.*`.
+ */
+export function idleSources(figure: string): { src: string; type: string }[][] {
+  const prefix = `./ruhe/${figure}-ruhe`;
+  const multi = Object.keys(idleFiles)
+    .filter((k) => k.startsWith(prefix))
+    .sort()
+    .map((k) => [{ src: idleFiles[k]!, type: 'video/mp4' }]);
+  if (multi.length > 0) return multi;
+  const single = motionSources(figure, 'ruhe');
+  return single.length > 0 ? [single] : [];
+}
+
+/** Wählt den nächsten Ruhe-Clip zufällig aus (bei ≥ 2 Varianten nie zweimal denselben direkt hintereinander). */
+export function pickNextIdle(
+  variants: readonly { src: string; type: string }[][],
+  lastIndex: number,
+  random: () => number = Math.random,
+): { index: number; sources: { src: string; type: string }[] } | null {
+  if (variants.length === 0) return null;
+  if (variants.length === 1) return { index: 0, sources: variants[0]! };
+  const pool = variants.map((_, i) => i).filter((i) => i !== lastIndex);
+  const index = pool[Math.floor(random() * pool.length)] ?? 0;
+  return { index, sources: variants[index]! };
 }
 
 /** Adresse des lippensynchronen Clips für genau diese Zeile (#1423) oder `null`. */
@@ -40,9 +69,9 @@ export function hasLipsync(figure: string): boolean {
   return Object.keys(lipsyncFiles).some((k) => k.startsWith(prefix));
 }
 
-/** Hat die Figur bewegte Clips (Ruhe-Schleife aus #1395 oder Lippensync-Clips aus #1423)? */
+/** Hat die Figur bewegte Clips (Ruhe-Schleifen aus #1395 oder Lippensync-Clips aus #1423)? */
 export function hasMotion(figure: string): boolean {
-  return motionSources(figure, 'ruhe').length > 0 || hasLipsync(figure);
+  return idleSources(figure).length > 0 || hasLipsync(figure);
 }
 
 // Welche Bewegung zu welcher Art von Zeile passt. Ärger statt Enttäuschung bei Figuren, die vor Wut stampfen.

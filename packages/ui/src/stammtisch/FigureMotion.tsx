@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { lipsyncSource, motionSources, type Motion } from './motion';
+import { idleSources, lipsyncSource, motionSources, pickNextIdle, type Motion } from './motion';
 
 const calmQuery = '(prefers-reduced-motion: reduce)';
 
@@ -49,9 +49,12 @@ export function FigureMotion({ figure, motion, said, className = 'bub-quiet-moti
   const [failed, setFailed] = useState(false);
   const videos = [useRef<HTMLVideoElement>(null), useRef<HTMLVideoElement>(null)] as const;
   const front = useRef(0);
+  const lastIdle = useRef(-1);
   const queued = useRef<Motion | null>(null);
   const [shown, setShown] = useState<number | null>(null);
-  const hasIdle = motionSources(figure, 'ruhe').length > 0;
+  const idleVariants = idleSources(figure);
+  const hasIdle = idleVariants.length > 0;
+  const hasMotionSet = motionSources(figure, 'sprechen1').length > 0;
 
   // Clip im hinteren Video laden und nach vorn holen, sobald er läuft.
   const showSources = (sources: readonly { src: string; type: string }[], loop: boolean, tag: string) => {
@@ -71,15 +74,30 @@ export function FigureMotion({ figure, motion, said, className = 'bub-quiet-moti
     });
   };
 
-  const show = (next: Motion) => {
-    showSources(motionSources(figure, next), next === 'ruhe', next);
+  const showIdle = () => {
+    const picked = pickNextIdle(idleVariants, lastIdle.current);
+    if (!picked) {
+      setShown(null);
+      return;
+    }
+    lastIdle.current = picked.index;
+    showSources(picked.sources, idleVariants.length === 1, 'ruhe');
   };
 
-  // Beginn: Ruhe-Schleife (falls vorhanden).
+  const show = (next: Motion) => {
+    if (next === 'ruhe') {
+      showIdle();
+      return;
+    }
+    showSources(motionSources(figure, next), false, next);
+  };
+
+  // Beginn: Ruhe-Schleife (oder zufällige Ruhe-Clips, falls vorhanden).
   useEffect(() => {
     if (!allowed || failed) return;
     front.current = 1;
-    if (hasIdle) show('ruhe');
+    lastIdle.current = -1;
+    if (hasIdle) showIdle();
     return () => videos.forEach((v) => v.current?.pause());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allowed, failed, figure, hasIdle]);
@@ -95,23 +113,23 @@ export function FigureMotion({ figure, motion, said, className = 'bub-quiet-moti
 
   // Allgemeine Bewegung (#1395), wenn kein Lippensync-Clip für diese Zeile da ist.
   useEffect(() => {
-    if (!allowed || failed || lipSrc || motion === 'ruhe' || !hasIdle) return;
+    if (!allowed || failed || lipSrc || motion === 'ruhe' || !hasMotionSet) return;
     const current = videos[front.current]!.current?.dataset.motion;
     if (!current || current === 'ruhe') show(motion);
     else queued.current = motion;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [motion, lipSrc, allowed, failed, hasIdle]);
+  }, [motion, lipSrc, allowed, failed, hasMotionSet]);
 
   if (!allowed || failed) return null;
   const onEnded = () => {
-    if (queued.current && hasIdle) {
+    if (queued.current && hasMotionSet) {
       const next = queued.current;
       queued.current = null;
       show(next);
       return;
     }
     queued.current = null;
-    if (hasIdle) show('ruhe');
+    if (hasIdle) showIdle();
     else setShown(null);
   };
   return (
