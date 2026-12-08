@@ -47,7 +47,16 @@ export function table(view: LudoState, moves: readonly LudoMove[], seat: number 
     return homeAt(s, k);
   };
   const objects: TableObject[] = view.pieces.flatMap((pieces, s) => pieces.map((_, k) => ({ id: `ludo-${s}-${k}`, shape: 'peg' as const, model: 'ludo.kegel', color: COLORS[colorIndex(s, view.seats)] ?? 'grey', spot: { zone: 'brett', at: where(s, k) } })));
-  if (view.dice !== null) zones.push({ kind: 'dice', id: 'wuerfel', at: [0, 0], values: [view.dice], size: 0.035, tick: `${view.turn}-${view.rollsLeft}-${view.dice}` });
+  // Beim letzten Fehlversuch (z. B. 3. Wurf ohne 6) setzt rules.ts `dice` schon auf null und merkt den Wurf
+  // in `lastRoll` – den 3D-Würfel trotzdem zeigen und neu rollen lassen (#1476).
+  const shownDice = view.dice ?? view.lastRoll?.dice ?? null;
+  if (shownDice !== null) {
+    const tick =
+      view.dice !== null
+        ? `${view.turn}-${view.rollsLeft}-${view.dice}-${view.history.length}`
+        : `last-${view.turn}-${view.lastRoll?.seat}-${view.lastRoll?.dice}-${view.history.length}`;
+    zones.push({ kind: 'dice', id: 'wuerfel', at: [0, 0], values: [shownDice], size: 0.035, tick });
+  }
   zones.push({ kind: 'cup', id: 'becher', at: [0.36, 0.14] });
   const actions: TableAction[] = [];
   const buttons: string[] = [];

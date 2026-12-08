@@ -1,6 +1,7 @@
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import { SIX_GEOMETRY, cornerColors } from '../src/ui/geometry';
+import { table as ludoTable } from '../src/tisch';
 import {
   SIX_TRACK_LENGTH,
   armOf,
@@ -291,6 +292,22 @@ describe('Nicht ärgern! zu sechst – Sternbrett', () => {
     const res = gameModule.applyMove(state, 0, { type: 'move', pieceIndex: 0 });
     expect(res.state.pieces[0][0]).toEqual({ area: 'track', index: 9 });
     expect(res.state.pieces[1][0]).toEqual({ area: 'home', index: 0 });
+  });
+  it('3D-Tisch zeigt auch den letzten von 3 Fehlversuchen als Würfel (#1476)', () => {
+    const state: LudoState = {
+      ...(gameModule.setup(4, {}, 'wuerfel3') as LudoState),
+      turn: 1,
+      phase: 'roll',
+      dice: null,
+      rollsLeft: 3,
+      lastRoll: { seat: 0, dice: 4 },
+      history: ['Gelb würfelt 2', 'Gelb würfelt 3', 'Gelb würfelt 4'],
+    };
+    const spec = ludoTable(state, [{ type: 'roll' }], 1);
+    const diceZone = spec.zones.find((z) => z.kind === 'dice');
+    expect(diceZone).toBeDefined();
+    expect(diceZone?.kind === 'dice' ? diceZone.values : null).toEqual([4]);
+    expect(diceZone?.kind === 'dice' ? diceZone.tick : null).toContain('last-1-0-4-3');
   });
 });
 
