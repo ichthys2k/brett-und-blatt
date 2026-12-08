@@ -1,0 +1,42 @@
+# Echte 3D-Spielfelder mit Figuren und Physik
+
+Plan und Stand für das Vorhaben [#1461](https://github.com/ichthys2k/brett-und-blatt/issues/1461). Aufbauend auf dem Tisch-Baukasten ([#963](https://github.com/ichthys2k/brett-und-blatt/issues/963), `docs/spiele/spiele-3d-und-vr.md`), der VR-Taverne ([#906](https://github.com/ichthys2k/brett-und-blatt/issues/906), `docs/vr.md`), dem 3D-Schachbrett ([#710](https://github.com/ichthys2k/brett-und-blatt/issues/710)) und den 3D-Würfeln ([#811](https://github.com/ichthys2k/brett-und-blatt/issues/811)).
+
+## Ziel
+
+Spielfelder und Spielfiguren werden schrittweise **echt dreidimensional**: richtige 3D-Figuren, Physik mit Schwerkraft und Kollisionen – gleich am Handy (Querformat), am Desktop und in VR. Die 2D-Spielfelder bleiben; 3D ist eine zusätzliche Art, dieselben Spiele zu spielen. Modelle sollen zum Teil lokal am Desktop erzeugt werden.
+
+## Grundsätze
+
+1. **2D bleibt das Original:** 3D zeigt denselben Spielzustand (`TableSpec` aus `tisch.ts`).
+2. **Der Server entscheidet, die Physik zeigt nur:** Physik schickt nie einen Zug. Figuren rasten auf erlaubten Zielen ein; Würfel rollen echt und landen auf dem festgelegten Wert.
+3. **Eine Physik für alle Geräte:** gemeinsames Paket `packages/physik3d` (`@brett-und-blatt/physik3d`), genutzt von `apps/web` und `apps/xr`.
+4. **Grundkörper bleiben Rückfall:** Fehlt ein Modell oder lädt es noch, stehen die bekannten Grundkörper auf dem Tisch.
+5. **Erst beim Einschalten laden & feste Budgets:** Rapier-WASM und Modelle werden erst im 3D-Modus geladen (das 2D-Start-Bundle bleibt unverändert). Budgets: Figur LOD0 ≤ 3 000 Dreiecke / ≤ 150 KB, ganzes Brett ≤ 2 MB; Handy ≥ 60 Bilder/s, Quest 3 ≥ 72 Bilder/s.
+6. **Bewegung reduzieren achten:** Bei `prefers-reduced-motion: reduce` oder abgeschalteter Einstellung bleibt die Physik aus.
+
+## Entscheidungen (7.12.2026)
+
+- Bestehende Engine bleibt: three.js + React Three Fiber + Rapier (`@dimforge/rapier3d-compat`, `@react-three/rapier`).
+- Einstieg über P1 (Physik-Paket) und P2 (Würfel mit Physik), parallel P3 (lokale Pipeline Bild → 3D am Desktop).
+- Lizenz selbst erzeugter 3D-Modelle: **CC BY-SA 4.0** mit Herkunftseintrag; Fremdmodelle bleiben **CC0 1.0**.
+- Pilotspiel für echte 3D-Figuren: **Nicht ärgern!** (Kegel).
+
+## Schritte und Stand
+
+| Schritt | Thema | Issue | Stand |
+| --- | --- | --- | --- |
+| **P1** | Gemeinsames Physik-Paket `packages/physik3d` für Web, Handy und VR | [#1455](https://github.com/ichthys2k/brett-und-blatt/issues/1455) | **umgesetzt** (7.12.2026) |
+| **P2** | Würfel mit echter Physik und festem Ergebnis (Würfelblock, Mäxle, Nicht ärgern!, Spielhelfer) | [#1456](https://github.com/ichthys2k/brett-und-blatt/issues/1456) | offen |
+| **P3** | Lokale Pipeline Bild → 3D-Figur am Desktop (Probe: Kegel) | [#1457](https://github.com/ichthys2k/brett-und-blatt/issues/1457) | offen |
+| **P4** | Figurenkatalog (`TableObject.model`) und Greifen mit Physik (Pilot Nicht ärgern!) | [#1458](https://github.com/ichthys2k/brett-und-blatt/issues/1458) | offen |
+| **P5** | Figurensätze für weitere Spiele (Sammel-Issue) | [#1459](https://github.com/ichthys2k/brett-und-blatt/issues/1459) | offen |
+| **P6** | Feinschliff (Schachuhr, Reversi-Wenden, Vier-in-einer-Reihe-Fallen, Go-Deckel) und stabiler 3D-Rauchtest (#1393) | [#1460](https://github.com/ichthys2k/brett-und-blatt/issues/1460) | offen |
+
+## P1: Paket `packages/physik3d` (umgesetzt am 7.12.2026)
+
+- **Leichter Einstieg (`@brett-und-blatt/physik3d/light`, `/knock`, `/colliders`):** ohne Rapier/WASM; enthält `knockStore`/`KnockStore`, die Umwerfen- und Ruhe-Rechnung (`knock.ts`), `Knockable` sowie die reine Kollisionsgeometrie `tableColliders(spec, table)` (Tischplatte, unsichtbarer 16-teiliger Tischrand gegen Herunterrollen, Fangboden, Zonen `grid`, `points`, `rack`, `supply` als `bowl`/`lid`).
+- **Rapier-Einstieg (`@brett-und-blatt/physik3d`):** nur dynamisch per `React.lazy` geladen; enthält `PhysicsTable`, `StaticColliders`, `KnockedBodies` (mit Aufprallklang-Callback, Zurückgleiten beim Aufräumen und Auto-Aufräumen nach `REST_MS = 3 000 ms`) und `PHYSICS_STEP = 1/72`.
+- **VR-App (`apps/xr`):** `knock.ts`, `scene/Knockable.tsx` und `scene/PhysicsWorld.tsx` nutzen `packages/physik3d`; `worldColliders`, Nebentisch-Spielsachen und Hände bleiben in `apps/xr`.
+- **Web-3D (`apps/web/src/components/table3d/Table3D.tsx`):** `TableView` läuft in `LazyPhysicsTable`; `useIntentHub` puffert Eingaben kurz während der WASM-Initialisierung; eine Error-Boundary fällt bei WebGL-/WASM-Fehlern auf die Darstellung ohne Physik zurück. Unten rechts stehen neben `⟲` der Knopf `👊` (Tisch anstoßen) und, sobald Figuren umgeworfen sind, `🧹` (sofort aufräumen).
+- **Einstellung & PWA:** Schalter „Physik im 3D-Modus“ in **Optionen → Figuren** (`packages/ui/src/pieces/board3d.ts`: `PHYSICS_3D_KEY`, `usePhysics3DActive`). Bei `prefers-reduced-motion: reduce` oder abgeschalteter Einstellung bleibt Rapier komplett ungeladen. In `apps/web/vite.config.ts` sind die Rapier-Chunks aus dem Workbox-Precache ausgeschlossen und werden bei Bedarf über `runtimeCaching` gespeichert.

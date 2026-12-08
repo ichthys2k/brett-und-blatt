@@ -713,9 +713,9 @@ Die vier Hauskraft-Medaillons des Drachenspiels (`packages/games/drachenspiel/sr
 
 Easter Egg „Brett & Blatt 16“ (#596): Das SNES-ROM aus `apps/snes` läuft im Browser mit [EmulatorJS](https://emulatorjs.org) 4.2.3 (GPL-3.0) und dessen Snes9x-Kern (`@emulatorjs/core-snes9x`). Snes9x ist nur für **nicht-kommerzielle** Nutzung freigegeben ([Lizenz](https://ftp.netbsd.org/pub/NetBSD/NetBSD-current/pkgsrc/licenses/snes9x-license)); das passt zu dieser werbefreien, kostenlosen Seite. Beides ist keine pnpm-Abhängigkeit, sondern wird beim Bauen mit festem SHA-512-Prüfwert aus der npm-Registry geladen (`apps/web/snes.ts`) und unter `snes/emulatorjs/` mitgeliefert. Der Emulator wird erst nach dem Auslöser (siebenmal aufs Logo tippen) geladen.
 
-## Rapier (Physik der VR-App)
+## Rapier (3D-Physik: Web-App und VR-App)
 
-Die VR-App (`apps/xr`) nutzt seit der VR-Taverne T0 (#907) die Physik-Engine [Rapier](https://rapier.rs) als WebAssembly über `@dimforge/rapier3d-compat` 0.19.2 (**Apache-2.0**, © Dimforge EURL) und die Anbindung [`@react-three/rapier`](https://github.com/pmndrs/react-three-rapier) 2.2.0 (**MIT**, © Poimandres) mit `three-stdlib` (MIT). Beides wird erst geladen, wenn eine VR-Sitzung beginnt oder die Adresse `?physik=1` trägt. Lizenztexte: https://www.apache.org/licenses/LICENSE-2.0 und die `LICENSE`-Dateien der Pakete.
+Das gemeinsame Physik-Paket `packages/physik3d` (`apps/web` im 3D-Modus und `apps/xr` ab VR-Taverne T0 #907 / P1 #1455) nutzt die Physik-Engine [Rapier](https://rapier.rs) als WebAssembly über `@dimforge/rapier3d-compat` 0.19.2 (**Apache-2.0**, © Dimforge EURL) und die Anbindung [`@react-three/rapier`](https://github.com/pmndrs/react-three-rapier) 2.2.0 (**MIT**, © Poimandres) mit `three-stdlib` (MIT). In der Web-App wird Rapier erst nachgeladen, wenn der 3D-Modus mit aktiver Physik geöffnet wird; in der VR-App erst bei VR-Sitzung, `?physik=1` oder erstem Umwerfen. Lizenztexte: https://www.apache.org/licenses/LICENSE-2.0 und die `LICENSE`-Dateien der Pakete.
 
 Zum Aufbereiten der Modelle (nur Entwicklungswerkzeug, nicht ausgeliefert): [glTF Transform](https://gltf-transform.dev) 4.5.1 (`@gltf-transform/core`, `@gltf-transform/functions`, **MIT**, © Don McCurdy) und [meshoptimizer](https://github.com/zeux/meshoptimizer) 1.3.0 (**MIT**, © Arseny Kapoulkine); den Decoder liefert three.js selbst mit.
 

@@ -1,0 +1,7 @@
+/**
+ * Leichter Einstieg ohne Rapier/WASM (#1455): Umwerfen-Speicher, Geometrie-Rechnung und
+ * `Knockable` lassen sich sofort importieren, ohne dass Rapier mitgeladen wird.
+ */
+export * from './knock';
+export * from './colliders';
+export { Knockable, type KnockableProps } from './Knockable';

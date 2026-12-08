@@ -8,13 +8,31 @@
  * - Bildschirmleser: unsichtbare Zugliste mit den Zugtexten (`describeMove`).
  */
 import { isCard, parseFractionEntry, spotKey, withSet, type EntryZone, type Spot, type TableOf, type TableSpec } from '@brett-und-blatt/engine';
+import { Knockable, knockStore } from '@brett-und-blatt/physik3d/light';
 import { TableHostProvider, TableView, type GrabHandle, type GrabOptions, type TableHost, type TableIntent, type TableIntents, type Vec3 } from '@brett-und-blatt/tisch3d';
 import { RACK_Z } from '@brett-und-blatt/tisch3d/layout';
-import { math, useInputIntent } from '@brett-und-blatt/ui';
+import { math, useInputIntent, usePhysics3DActive } from '@brett-und-blatt/ui';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Component, Suspense, createContext, lazy, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { CanvasTexture, Plane, Raycaster, SRGBColorSpace, Vector2, Vector3 } from 'three';
+import { sound } from '../../lib/sound';
 import { loadTable } from './tables';
+
+/** Physik-Welt (Rapier/WASM) erst bei Bedarf im 3D-Modus nachladen (#1455). */
+const LazyPhysicsTable = lazy(() => import('@brett-und-blatt/physik3d'));
+
+class PhysicsErrorBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override componentDidCatch() {
+    this.props.onError();
+  }
+  override render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 export interface Table3DProps {
   gameId: string;
@@ -157,9 +175,18 @@ function WebBowl({ x, z, onGrab, children }: { x: number; z: number; onGrab: (e:
   );
 }
 
-const PassThrough = ({ children }: { id: string; children: ReactNode }) => <>{children}</>;
+const PhysicsEnabledContext = createContext(false);
 
-const webHost: TableHost = { useGrab: useWebGrab, Knock: PassThrough, Button: WebButton, Bowl: WebBowl };
+function WebKnock({ id, children }: { id: string; children: ReactNode }) {
+  const enabled = useContext(PhysicsEnabledContext);
+  return (
+    <Knockable id={id} enabled={enabled}>
+      {children}
+    </Knockable>
+  );
+}
+
+const webHost: TableHost = { useGrab: useWebGrab, Knock: WebKnock, Button: WebButton, Bowl: WebBowl };
 
 // ---------------------------------------------------------------------------
 // Kamera „Tischblick“
@@ -288,12 +315,34 @@ function useIntentHub(): TableIntents & { emit: (i: TableIntent) => boolean } {
   // (Pfeile, Bestätigen, Abbrechen und Antippen aus der 2D-Leiste)
   return useMemo(() => {
     const handlers = new Set<(i: TableIntent) => boolean>();
+    const pending: TableIntent[] = [];
+    let flushing = false;
+    const flushNext = () => {
+      const next = pending.shift();
+      if (!next || handlers.size === 0) {
+        flushing = false;
+        return;
+      }
+      for (const fn of handlers) {
+        if (fn(next)) break;
+      }
+      if (pending.length > 0) setTimeout(flushNext, 0);
+      else flushing = false;
+    };
     return {
       subscribe(fn) {
         handlers.add(fn);
+        if (pending.length > 0 && !flushing) {
+          flushing = true;
+          setTimeout(flushNext, 0);
+        }
         return () => handlers.delete(fn);
       },
       emit(i) {
+        if (handlers.size === 0) {
+          if (pending.length < 4) pending.push(i);
+          return true;
+        }
         for (const fn of handlers) if (fn(i)) return true;
         return false;
       },
@@ -304,6 +353,13 @@ function useIntentHub(): TableIntents & { emit: (i: TableIntent) => boolean } {
 export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels }: Table3DProps) {
   const [table, setTable] = useState<TableOf | null>(null);
   const [resetKey, setResetKey] = useState(0);
+  const physicsActive = usePhysics3DActive();
+  const [physicsFailed, setPhysicsFailed] = useState(false);
+  const physicsOn = physicsActive && !physicsFailed;
+  const knockedCount = useSyncExternalStore(
+    (fn) => knockStore.subscribe(fn),
+    () => knockStore.knocked.size,
+  );
   useEffect(() => {
     let alive = true;
     void loadTable(gameId).then((t) => alive && setTable(() => t));
@@ -311,6 +367,14 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
       alive = false;
     };
   }, [gameId]);
+  useEffect(() => {
+    knockStore.clear();
+  }, [gameId, view]);
+  useEffect(() => {
+    if (!physicsOn) knockStore.clear();
+  }, [physicsOn]);
+  useEffect(() => () => knockStore.clear(), []);
+
   const spec: TableSpec | null = useMemo(() => (table ? table(view, legalMoves, seat) : null), [table, view, legalMoves, seat]);
   const root = useRef<HTMLDivElement>(null);
   const hub = useIntentHub();
@@ -321,8 +385,13 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
     if (intent === 'up' || intent === 'down' || intent === 'left' || intent === 'right' || intent === 'confirm' || intent === 'cancel') return hub.emit(intent);
     return false;
   }, 5);
+  const tableView = spec ? (
+    <TableHostProvider value={webHost}>
+      <TableView spec={spec} labels={spec.secretMoves ? [] : labels} intents={hub} onSelection={setSelection} floatingButtons={false} onMove={(i, set) => legalMoves[i] !== undefined && onMove(set ? withSet(legalMoves[i], set) : legalMoves[i])} />
+    </TableHostProvider>
+  ) : null;
   return (
-    <div ref={root} className="bub-3d-table" tabIndex={0} aria-label="Spielfeld in 3D. Pfeiltasten wählen ein Ziel, Eingabe setzt.">
+    <div ref={root} className="bub-3d-table" data-physics={physicsOn ? 'on' : 'off'} tabIndex={0} aria-label="Spielfeld in 3D. Pfeiltasten wählen ein Ziel, Eingabe setzt.">
       {spec ? (
         <Canvas className="bub-3d-canvas" camera={{ fov: 40, near: 0.02, far: 20 }} dpr={[1, 2]}>
           <color attach="background" args={['#2a1c12']} />
@@ -335,9 +404,19 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
             <cylinderGeometry args={[0.62, 0.62, 0.02, 64]} />
             <meshStandardMaterial color="#6b4528" roughness={0.75} />
           </mesh>
-          <TableHostProvider value={webHost}>
-            <TableView spec={spec} labels={spec.secretMoves ? [] : labels} intents={hub} onSelection={setSelection} floatingButtons={false} onMove={(i, set) => legalMoves[i] !== undefined && onMove(set ? withSet(legalMoves[i], set) : legalMoves[i])} />
-          </TableHostProvider>
+          <PhysicsEnabledContext.Provider value={physicsOn}>
+            {physicsOn ? (
+              <PhysicsErrorBoundary onError={() => setPhysicsFailed(true)}>
+                <Suspense fallback={null}>
+                  <LazyPhysicsTable spec={spec} onImpact={() => sound.play('stein-fallen')}>
+                    {tableView}
+                  </LazyPhysicsTable>
+                </Suspense>
+              </PhysicsErrorBoundary>
+            ) : (
+              tableView
+            )}
+          </PhysicsEnabledContext.Provider>
         </Canvas>
       ) : (
         <p className="bub-3d-loading">3D-Tisch wird geladen …</p>
@@ -348,9 +427,21 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
           <HandBar spec={spec} selection={selection} onTap={(spot) => hub.emit({ tap: spot })} />
         </div>
       )}
-      <button type="button" className="bub-3d-reset" onClick={() => setResetKey((k) => k + 1)} title="Blick zurück auf den eigenen Platz">
-        ⟲
-      </button>
+      <div className="bub-3d-tools">
+        {physicsOn && knockedCount > 0 && (
+          <button type="button" className="bub-3d-tool bub-3d-tidy" onClick={() => knockStore.tidy()} title="Figuren wieder aufräumen" aria-label="Figuren aufräumen">
+            🧹
+          </button>
+        )}
+        {physicsOn && (
+          <button type="button" className="bub-3d-tool bub-3d-bump" onClick={() => knockStore.bump()} title="Auf den Tisch hauen – Figuren hüpfen lassen" aria-label="Auf den Tisch hauen">
+            👊
+          </button>
+        )}
+        <button type="button" className="bub-3d-tool bub-3d-reset" onClick={() => setResetKey((k) => k + 1)} title="Blick zurück auf den eigenen Platz" aria-label="Blick zurücksetzen">
+          ⟲
+        </button>
+      </div>
       {/* Zugliste für Bildschirmleser */}
       <ul className="bub-3d-moves sr-only" aria-label="Mögliche Züge">
         {legalMoves.map((m, i) => (

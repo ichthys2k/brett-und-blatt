@@ -4,7 +4,8 @@
  * der Spieltisch ist einer davon. Reine Daten und Rechnung ohne three.js – dieselben Angaben bauen
  * die Szene, die Kollisionswelt der Physik und die Tests.
  */
-export type Vec3 = [number, number, number];
+import type { ColliderSpec, Vec3 } from '@brett-und-blatt/physik3d/colliders';
+export type { ColliderSpec, Vec3 };
 
 /** Innenmaße des Schankraums: halbe Breite (x), halbe Tiefe (z), Höhe bis zur Decke. */
 export const ROOM = { halfX: 4, halfZ: 4, height: 3.2, wallThickness: 0.2 } as const;
@@ -131,10 +132,6 @@ export function chairPosition(table: TableSpot, angle: number): Vec3 {
   const r = chairDistance(table);
   return [table.center[0] + Math.sin(angle) * r, 0, table.center[2] + Math.cos(angle) * r];
 }
-
-export type ColliderSpec =
-  | { kind: 'cuboid'; id: string; position: Vec3; half: Vec3; yaw?: number }
-  | { kind: 'cylinder'; id: string; position: Vec3; halfHeight: number; radius: number };
 
 /**
  * Feste Körper der Welt für die Physik: Boden, vier Wände, Decke, Kamin und je Tisch Platte und Fuß.
