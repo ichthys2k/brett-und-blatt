@@ -28,7 +28,11 @@ describe('3D-Figurenkatalog (P4, #1458)', () => {
 
   it('erkennt, welche Spiele 3D-Modelle im Katalog haben', () => {
     expect(gameHasFigureModels('ludo')).toBe(true);
-    expect(gameHasFigureModels('mill')).toBe(false);
-    expect(gameHasFigureModels('checkers')).toBe(false);
+    expect(gameHasFigureModels('mill')).toBe(true);
+    expect(gameHasFigureModels('checkers')).toBe(true);
+    expect(gameHasFigureModels('go')).toBe(false);
+    expect(getFigureModel('mill.stein')?.url).toContain('stein.glb');
+    expect(getFigureModel('checkers.stein')?.url).toContain('stein.glb');
+    expect(getFigureModel('checkers.dame')?.url).toContain('dame.glb');
   });
 });

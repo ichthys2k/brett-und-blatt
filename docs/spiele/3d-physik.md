@@ -30,7 +30,7 @@ Spielfelder und Spielfiguren werden schrittweise **echt dreidimensional**: richt
 | **P2** | Würfel mit echter Physik und festem Ergebnis (Würfelblock, Mäxle, Nicht ärgern!, Spielhelfer) | [#1456](https://github.com/ichthys2k/brett-und-blatt/issues/1456) | **umgesetzt** (8.12.2026) |
 | **P3** | Lokale Pipeline Bild → 3D-Figur am Desktop (Probe: Kegel) | [#1457](https://github.com/ichthys2k/brett-und-blatt/issues/1457) | **umgesetzt** (8.12.2026) |
 | **P4** | Figurenkatalog (`TableObject.model`) und Greifen mit Physik (Pilot Nicht ärgern!) | [#1458](https://github.com/ichthys2k/brett-und-blatt/issues/1458) | **umgesetzt** (8.12.2026) |
-| **P5** | Figurensätze für weitere Spiele (Sammel-Issue) | [#1459](https://github.com/ichthys2k/brett-und-blatt/issues/1459) | offen |
+| **P5** | Figurensätze für weitere Spiele (Sammel-Issue) | [#1459](https://github.com/ichthys2k/brett-und-blatt/issues/1459) | **in Arbeit** (P5a #1467 Mühle & Dame umgesetzt; #1468–#1470 offen) |
 | **P6** | Feinschliff (Schachuhr, Reversi-Wenden, Vier-in-einer-Reihe-Fallen, Go-Deckel) und stabiler 3D-Rauchtest (#1393) | [#1460](https://github.com/ichthys2k/brett-und-blatt/issues/1460) | **umgesetzt** (8.12.2026) |
 
 ## P1: Paket `packages/physik3d` (umgesetzt am 7.12.2026)
