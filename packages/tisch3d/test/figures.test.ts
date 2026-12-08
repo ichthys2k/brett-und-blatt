@@ -32,10 +32,16 @@ describe('3D-Figurenkatalog (P4, #1458)', () => {
     expect(gameHasFigureModels('kniffel')).toBe(true);
     expect(gameHasFigureModels('mill')).toBe(true);
     expect(gameHasFigureModels('checkers')).toBe(true);
-    expect(gameHasFigureModels('go')).toBe(false);
+    expect(gameHasFigureModels('chinese-checkers')).toBe(true);
+    expect(gameHasFigureModels('go')).toBe(true);
+    expect(gameHasFigureModels('reversi')).toBe(true);
+    expect(gameHasFigureModels('turnip-patch')).toBe(false);
     expect(getFigureModel('dice.becher')?.tintable).toBe(false);
     expect(getFigureModel('mill.stein')?.url).toContain('stein.glb');
     expect(getFigureModel('checkers.stein')?.url).toContain('stein.glb');
     expect(getFigureModel('checkers.dame')?.url).toContain('dame.glb');
+    expect(getFigureModel('halma.murmel')?.url).toContain('murmel.glb');
+    expect(getFigureModel('go.stein')?.url).toContain('stein.glb');
+    expect(getFigureModel('reversi.stein')?.url).toContain('stein.glb');
   });
 });

@@ -66,6 +66,8 @@ def parse_args():
         default="zylinder",
         help="Kollisionsform für Rapier-Physik",
     )
+    p.add_argument("--drehen-x", type=float, default=0.0, help="Drehung um X-Achse in Grad")
+    p.add_argument("--drehen-y", type=float, default=0.0, help="Drehung um Y-Achse in Grad")
     p.add_argument("--drehen-z", type=float, default=0.0, help="Drehung um Z-Achse in Grad")
     return p.parse_args(argv)
 
@@ -108,10 +110,12 @@ def join_all_meshes():
     return obj
 
 
-def normalize_pose_and_scale(obj, target_height: float, rot_z_deg: float):
-    if abs(rot_z_deg) > 1e-4:
-        obj.rotation_euler = Euler((0.0, 0.0, math.radians(rot_z_deg)), "XYZ")
-        bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+def normalize_pose_and_scale(obj, target_height: float, rot_z_deg: float, rot_x_deg: float = 0.0, rot_y_deg: float = 0.0):
+    if abs(rot_x_deg) > 1e-4 or abs(rot_y_deg) > 1e-4 or abs(rot_z_deg) > 1e-4:
+        rot = Euler((math.radians(rot_x_deg), math.radians(rot_y_deg), math.radians(rot_z_deg)), "XYZ").to_matrix()
+        for v in obj.data.vertices:
+            v.co = rot @ v.co
+        obj.data.update()
 
     verts = [obj.matrix_world @ v.co for v in obj.data.vertices]
     min_x = min(v.x for v in verts)
@@ -390,7 +394,7 @@ def main():
     obj = join_all_meshes()
     raw_tris = count_triangles(obj)
 
-    normalize_pose_and_scale(obj, args.hoehe, args.drehen_z)
+    normalize_pose_and_scale(obj, args.hoehe, args.drehen_z, args.drehen_x, args.drehen_y)
     lod0_tris = decimate_to(obj, args.lod0)
     smooth_shade(obj)
     resize_textures(args.textur)

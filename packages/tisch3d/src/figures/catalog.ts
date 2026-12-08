@@ -54,6 +54,18 @@ const MODEL_URLS: Record<string, { lod0: string; lod1?: string; tintable?: boole
     lod0: new URL('./modelle/checkers/dame.glb', import.meta.url).href,
     lod1: new URL('./modelle/checkers/dame-lod1.glb', import.meta.url).href,
   },
+  'halma.murmel': {
+    lod0: new URL('./modelle/halma/murmel.glb', import.meta.url).href,
+    lod1: new URL('./modelle/halma/murmel-lod1.glb', import.meta.url).href,
+  },
+  'go.stein': {
+    lod0: new URL('./modelle/go/stein.glb', import.meta.url).href,
+    lod1: new URL('./modelle/go/stein-lod1.glb', import.meta.url).href,
+  },
+  'reversi.stein': {
+    lod0: new URL('./modelle/reversi/stein.glb', import.meta.url).href,
+    lod1: new URL('./modelle/reversi/stein-lod1.glb', import.meta.url).href,
+  },
 };
 
 const catalogMap = new Map<string, FigureModelSpec>();
@@ -89,16 +101,17 @@ export function getFigureModel(key: string | undefined): FigureModelSpec | null 
   return catalogMap.get(key) ?? null;
 }
 
-/** Spiele, die gemeinsame 3D-Requisiten wie den Würfelbecher (`dice.becher`) nutzen. */
-const SHARED_MODEL_GAMES: Record<string, string> = {
+/** Spiele mit eigenem Katalogpräfix oder gemeinsamen 3D-Requisiten (z. B. `chinese-checkers`, `maexle`). */
+const GAME_MODEL_ALIAS: Record<string, string> = {
+  'chinese-checkers': 'halma.murmel',
   kniffel: 'dice.becher',
   maexle: 'dice.becher',
 };
 
-/** Prüft, ob für das Spiel mindestens ein 3D-Figurenmodell im Katalog liegt (z. B. `ludo`, `maexle`). */
+/** Prüft, ob für das Spiel mindestens ein 3D-Figurenmodell im Katalog liegt (z. B. `ludo`, `go`, `maexle`). */
 export function gameHasFigureModels(gameId: string): boolean {
-  const shared = SHARED_MODEL_GAMES[gameId];
-  if (shared && catalogMap.has(shared)) return true;
+  const alias = GAME_MODEL_ALIAS[gameId];
+  if (alias && catalogMap.has(alias)) return true;
   const prefix = `${gameId}.`;
   for (const key of catalogMap.keys()) {
     if (key.startsWith(prefix)) return true;

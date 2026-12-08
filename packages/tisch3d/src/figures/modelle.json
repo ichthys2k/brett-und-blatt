@@ -75,6 +75,56 @@
     "uebernommen": "2026-12-08"
   },
   {
+    "schluessel": "go.stein",
+    "datei": "go/stein.glb",
+    "lod1": "go/stein-lod1.glb",
+    "lod1Dreiecke": 500,
+    "titel": "Go-Stein (Linse)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/go/stein",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 1799,
+    "groesseKb": 39.3,
+    "hoeheMeter": 0.008,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.004,
+      "radius": 0.01779,
+      "bbox": {
+        "breite": 0.03557,
+        "hoehe": 0.00801,
+        "tiefe": 0.0355
+      }
+    },
+    "uebernommen": "2026-12-08"
+  },
+  {
+    "schluessel": "halma.murmel",
+    "datei": "halma/murmel.glb",
+    "lod1": "halma/murmel-lod1.glb",
+    "lod1Dreiecke": 599,
+    "titel": "Sternhalma-Figur (Holz)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/halma/murmel",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2200,
+    "groesseKb": 49.3,
+    "hoeheMeter": 0.028,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.01404,
+      "radius": 0.00636,
+      "bbox": {
+        "breite": 0.01272,
+        "hoehe": 0.02808,
+        "tiefe": 0.01267
+      }
+    },
+    "uebernommen": "2026-12-08"
+  },
+  {
     "schluessel": "ludo.kegel",
     "datei": "ludo/kegel.glb",
     "lod1": "ludo/kegel-lod1.glb",
@@ -120,6 +170,31 @@
         "breite": 0.06468,
         "hoehe": 0.01248,
         "tiefe": 0.06458
+      }
+    },
+    "uebernommen": "2026-12-08"
+  },
+  {
+    "schluessel": "reversi.stein",
+    "datei": "reversi/stein.glb",
+    "lod1": "reversi/stein-lod1.glb",
+    "lod1Dreiecke": 500,
+    "titel": "Reversi-Stein (Holz)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/reversi/stein",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 1799,
+    "groesseKb": 46.3,
+    "hoeheMeter": 0.008,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.00415,
+      "radius": 0.02414,
+      "bbox": {
+        "breite": 0.04828,
+        "hoehe": 0.0083,
+        "tiefe": 0.04818
       }
     },
     "uebernommen": "2026-12-08"
