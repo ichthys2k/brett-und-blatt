@@ -1,5 +1,30 @@
 [
   {
+    "schluessel": "dice.becher",
+    "datei": "dice/becher.glb",
+    "lod1": "dice/becher-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Würfelbecher (Leder & Messing)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/dice/becher",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 86.1,
+    "hoeheMeter": 0.085,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.04299,
+      "radius": 0.02855,
+      "bbox": {
+        "breite": 0.05685,
+        "hoehe": 0.08597,
+        "tiefe": 0.05711
+      }
+    },
+    "uebernommen": "2026-12-08"
+  },
+  {
     "schluessel": "ludo.kegel",
     "datei": "ludo/kegel.glb",
     "lod1": "ludo/kegel-lod1.glb",

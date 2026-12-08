@@ -10,6 +10,8 @@ import type { DiceZone } from '@brett-und-blatt/engine';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CanvasTexture, Quaternion, SRGBColorSpace, Vector3, type Group } from 'three';
+import { FigureModel } from './figures/FigureModel';
+import { resolveFigureModel, type TableFigureSetId } from './figures/catalog';
 import type { Vec3 } from './layout';
 
 const GOLD = '#e6b450';
@@ -281,6 +283,7 @@ export function DiceZoneGroup({
   zone,
   floorY = 0,
   simulateDice,
+  figureSet,
   litAt,
   onPressAt,
   hover,
@@ -288,6 +291,7 @@ export function DiceZoneGroup({
   zone: DiceZone;
   floorY?: number;
   simulateDice?: DiceSimulator;
+  figureSet?: TableFigureSetId;
   litAt: (i: number) => boolean;
   onPressAt: (i: number) => (() => void) | undefined;
   hover?: () => void;
@@ -421,6 +425,7 @@ export function DiceZoneGroup({
         <PeekCup
           position={[zone.at[0], floorY, zone.at[1]]}
           open={peekOpen}
+          figureSet={figureSet}
           onToggle={() => setPeekOpen((o) => !o)}
           hover={hover}
         />
@@ -432,7 +437,7 @@ export function DiceZoneGroup({
 }
 
 /** Becher über eigenen Mäxle-Würfeln: hebt sich beim „heimlich ansehen“ sanft an und senkt sich wieder ab. */
-function PeekCup({ position, open, onToggle, hover }: { position: Vec3; open: boolean; onToggle: () => void; hover?: () => void }) {
+function PeekCup({ position, open, figureSet, onToggle, hover }: { position: Vec3; open: boolean; figureSet?: TableFigureSetId; onToggle: () => void; hover?: () => void }) {
   const g = useRef<Group>(null);
   const progress = useRef(open ? 1 : 0);
   useFrame((_, delta) => {
@@ -448,15 +453,22 @@ function PeekCup({ position, open, onToggle, hover }: { position: Vec3; open: bo
   });
   return (
     <group ref={g} position={position}>
-      <CupMesh position={[0, 0, 0]} covering lit={!open} onPress={onToggle} hover={hover} />
+      <CupMesh position={[0, 0, 0]} covering lit={!open} figureSet={figureSet} onPress={onToggle} hover={hover} />
     </group>
   );
 }
 
-/** Würfelbecher; `covering`: steht umgedreht über den Würfeln. */
-export function CupMesh({ position, lit = false, covering = false, onPress, hover }: { position: Vec3; lit?: boolean; covering?: boolean; onPress?: () => void; hover?: () => void }) {
+/** Würfelbecher; `covering`: steht umgedreht über den Würfeln. Nutzt `dice.becher` aus dem Katalog (#1468). */
+export function CupMesh({ position, lit = false, covering = false, figureSet, onPress, hover }: { position: Vec3; lit?: boolean; covering?: boolean; figureSet?: TableFigureSetId; onPress?: () => void; hover?: () => void }) {
   const [on, setOn] = useState(false);
-  const h = covering ? 0.09 : 0.1;
+  const h = covering ? 0.095 : 0.105;
+  const modelSpec = resolveFigureModel('dice.becher', figureSet ?? 'models');
+  const fallback = (
+    <mesh position={[0, h / 2, 0]} rotation={covering ? [Math.PI, 0, 0] : [0, 0, 0]}>
+      <cylinderGeometry args={[covering ? 0.075 : 0.05, covering ? 0.06 : 0.062, h, 28, 1, !covering]} />
+      <meshStandardMaterial color="#5a3b22" roughness={0.6} emissive={lit ? GOLD : '#000000'} emissiveIntensity={lit ? (on ? 0.45 : 0.25) : 0} side={2} />
+    </mesh>
+  );
   return (
     <group
       position={position}
@@ -477,10 +489,13 @@ export function CupMesh({ position, lit = false, covering = false, onPress, hove
       onPointerOut={() => setOn(false)}
       userData={{ label: covering ? 'Becher anheben' : 'Würfeln' }}
     >
-      <mesh position={[0, h / 2, 0]} rotation={covering ? [Math.PI, 0, 0] : [0, 0, 0]}>
-        <cylinderGeometry args={[covering ? 0.075 : 0.05, covering ? 0.06 : 0.062, h, 28, 1, !covering]} />
-        <meshStandardMaterial color="#5a3b22" roughness={0.6} emissive={lit ? GOLD : '#000000'} emissiveIntensity={lit ? (on ? 0.45 : 0.25) : 0} side={2} />
-      </mesh>
+      {modelSpec ? (
+        <group position={[0, covering ? h : 0, 0]} rotation={covering ? [Math.PI, 0, 0] : [0, 0, 0]}>
+          <FigureModel spec={modelSpec} targetHeight={h} color="#ffffff" glow={lit && on} fallback={fallback} />
+        </group>
+      ) : (
+        fallback
+      )}
     </group>
   );
 }
