@@ -14,6 +14,7 @@ import { BellMesh, CupMesh, DiceZoneGroup, dieSpot, type DiceSimulator } from '.
 import { FigureModel } from './figures/FigureModel';
 import { resolveFigureModel, type TableFigureSetId } from './figures/catalog';
 import { CaptureLid, FallingDisc, RackLever } from './polish';
+import { buildPieceWaypoints, chooseMotionStyle, edgePointFor, samplePieceMotion, type PieceMotionStyle } from './motion';
 import { SignMesh, TileMesh, benchSlot } from './tiles';
 import { FigureMesh, HeroMesh, ManaCrystals, Socket, arenaSlot, heroSpot, manaSpot } from './arena';
 import { CARD_H, CardMesh, buttonSlot, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
@@ -118,6 +119,117 @@ function Flip({ token, children }: { token: string; children: ReactNode }) {
     g.position.y = Math.sin(k * Math.PI) * 0.036;
   });
   return <group ref={group}>{children}</group>;
+}
+
+const reducedMotion = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Bewegt eine 3D-Spielfigur organisch (Hüpfen im Bogen, Feld-für-Feld-Hüpfen oder sanftes Gleiten)
+ * statt sie hart an die neue Position zu beamen (#1477).
+ */
+function AnimatedPiece({
+  targetPos,
+  spot,
+  zone,
+  look,
+  restYOffset,
+  enterFrom,
+  skipOnce,
+  onPointerDown,
+  onClick,
+  children,
+}: {
+  targetPos: Vec3;
+  spot: Spot;
+  zone: Zone | undefined;
+  look: PieceLook;
+  restYOffset: number;
+  enterFrom?: Vec3;
+  skipOnce?: boolean;
+  onPointerDown: (e: { stopPropagation: () => void; pointerId?: number }) => void;
+  onClick: (e: { stopPropagation: () => void }) => void;
+  children: ReactNode;
+}) {
+  const group = useRef<Group>(null);
+  const mountPos = useRef<Vec3>(enterFrom ?? targetPos);
+  const prevPos = useRef<Vec3>(enterFrom ?? targetPos);
+  const prevSpot = useRef<Spot | undefined>(enterFrom ? undefined : spot);
+  const anim = useRef<{ waypoints: Vec3[]; style: PieceMotionStyle; startMs: number } | null>(
+    enterFrom && !reducedMotion() ? { waypoints: [enterFrom, targetPos], style: 'place', startMs: performance.now() } : null,
+  );
+  const posKey = `${targetPos[0].toFixed(4)}:${targetPos[1].toFixed(4)}:${targetPos[2].toFixed(4)}:${spot.zone}:${spot.at}`;
+
+  useEffect(() => {
+    const g = group.current;
+    const from: Vec3 = g ? [g.position.x, g.position.y, g.position.z] : prevPos.current;
+    const dist = Math.hypot(targetPos[0] - from[0], targetPos[1] - from[1], targetPos[2] - from[2]);
+    if (dist > 0.002 && !skipOnce && !reducedMotion()) {
+      const waypoints = buildPieceWaypoints(prevSpot.current, spot, from, targetPos, zone, restYOffset);
+      const style = chooseMotionStyle(look, from, targetPos, waypoints.length);
+      anim.current = { waypoints, style, startMs: performance.now() };
+    } else if (dist > 0.002) {
+      anim.current = null;
+      if (g) {
+        g.position.set(targetPos[0], targetPos[1], targetPos[2]);
+        g.rotation.set(0, 0, 0);
+      }
+    }
+    prevPos.current = targetPos;
+    prevSpot.current = spot;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [posKey]);
+
+  useFrame(() => {
+    const g = group.current;
+    if (!g) return;
+    const a = anim.current;
+    if (!a) return;
+    const sample = samplePieceMotion(a.waypoints, performance.now() - a.startMs, a.style);
+    g.position.set(sample.pos[0], sample.pos[1], sample.pos[2]);
+    g.rotation.set(sample.tiltX, 0, sample.tiltZ);
+    if (sample.done) {
+      anim.current = null;
+      g.rotation.set(0, 0, 0);
+    }
+  });
+
+  return (
+    <group ref={group} position={mountPos.current} onPointerDown={onPointerDown} onClick={onClick}>
+      {children}
+    </group>
+  );
+}
+
+/** Vom Brett geschlagene/entfernte Figur: fliegt im Bogen zum Spielrand bzw. Vorrat (#1477). */
+interface DepartingEntry {
+  key: string;
+  look: PieceObject;
+  size: number;
+  from: Vec3;
+  to: Vec3;
+}
+
+function DepartingPiece({ entry, figureSet, onDone }: { entry: DepartingEntry; figureSet?: TableFigureSetId; onDone: (key: string) => void }) {
+  const group = useRef<Group>(null);
+  const startMs = useRef(performance.now());
+  const finished = useRef(false);
+  useFrame(() => {
+    if (finished.current) return;
+    const g = group.current;
+    if (!g) return;
+    const sample = samplePieceMotion([entry.from, entry.to], performance.now() - startMs.current, 'remove');
+    g.position.set(sample.pos[0], sample.pos[1], sample.pos[2]);
+    g.rotation.set(sample.tiltX, 0, sample.tiltZ);
+    if (sample.done) {
+      finished.current = true;
+      onDone(entry.key);
+    }
+  });
+  return (
+    <group ref={group} position={entry.from}>
+      <PieceMesh look={entry.look} size={entry.size} figureSet={figureSet} />
+    </group>
+  );
 }
 
 export function PieceMesh({ look, size, glow = false, win = false, figureSet }: { look: PieceLook; size: number; glow?: boolean; win?: boolean; figureSet?: TableFigureSetId }) {
@@ -570,6 +682,9 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
   const [path, setPath] = useState<Spot[]>([]);
   const [leverPulled, setLeverPulled] = useState(false);
   const seenRackIds = useRef<Set<string> | null>(null);
+  const seenBoardPieces = useRef<Map<string, { pos: Vec3; look: PieceObject; size: number }> | null>(null);
+  const [departing, setDeparting] = useState<DepartingEntry[]>([]);
+  const lastDropped = useRef<{ id: string; atMs: number } | null>(null);
   useEffect(() => {
     onReady?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -749,7 +864,12 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
           size: floorSize,
           radius: grid?.kind === 'grid' ? grid.cell * 0.42 : arena ? 0.045 : bench ? 0.032 : 0.03,
           targets: (from) => dropTargets(spec.actions, parse(from), unordered).map((s) => ({ id: spotKey(s), x: targetPos(s)[0], z: targetPos(s)[2] })),
-          onDrop: (from, to) => to !== null && apply(drop(spec.actions, parse(from), parse(String(to)), unordered)),
+          onDrop: (from, to) => {
+            if (to === null) return;
+            const droppedObj = occupied.get(from);
+            if (droppedObj && isPiece(droppedObj)) lastDropped.current = { id: droppedObj.id, atMs: performance.now() };
+            apply(drop(spec.actions, parse(from), parse(String(to)), unordered));
+          },
           onTap: (from) => tap(parse(from)),
         },
   );
@@ -758,38 +878,94 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
   const heldLook: PieceLook | null = heldSpot ? (heldObject && isPiece(heldObject) ? heldObject : ((zoneById.get(heldSpot.zone) as { piece?: PieceLook } | undefined)?.piece ?? null)) : null;
   const grabbable = (spot: Spot) => starts.has(spotKey(spot)) && path.length <= 1 && dropTargets(spec.actions, spot, unordered).length > 0;
 
-  /** Ein Objekt an seinem Platz: antippbar, greifbar, umwerfbar. */
+  const boardObjects = spec.objects.filter((o): o is PieceObject => isPiece(o) && zoneById.get(o.spot.zone)?.kind !== 'supply');
+  // Verfolgt bekannte Brett-Figuren: neu gesetzte Steine fliegen vom Rand/Vorrat ein, entfernte fliegen aus (#1477).
+  const currentBoardMap = new Map<string, { pos: Vec3; look: PieceObject; size: number }>();
+  for (const o of boardObjects) {
+    const zone = zoneById.get(o.spot.zone);
+    if (!zone || zone.kind === 'rack') continue;
+    const p = spotPosition(zone, o.spot.at);
+    const lifted: Vec3 = zone.kind === 'grid' && zone.lift ? [p[0], p[1] + zone.lift, p[2]] : p;
+    const pos: Vec3 = [lifted[0], restY(o) + Math.max(0, lifted[1] - BOARD_TOP), lifted[2]];
+    currentBoardMap.set(o.id, { pos, look: o, size: pieceSize(zone, zones, o.shape) });
+  }
+  const mountedBoardRef = seenBoardPieces.current !== null;
+  if (seenBoardPieces.current === null) {
+    seenBoardPieces.current = new Map(currentBoardMap);
+  }
+  useEffect(() => {
+    const prev = seenBoardPieces.current!;
+    if (!reducedMotion()) {
+      const removed: DepartingEntry[] = [];
+      for (const [id, info] of prev.entries()) {
+        if (!currentBoardMap.has(id)) {
+          removed.push({
+            key: `${id}-${performance.now()}`,
+            look: info.look,
+            size: info.size,
+            from: info.pos,
+            to: edgePointFor(info.pos, zones, info.look.color),
+          });
+        }
+      }
+      if (removed.length > 0 && removed.length <= 12) {
+        setDeparting((cur) => [...cur, ...removed]);
+      }
+    }
+    seenBoardPieces.current = new Map(currentBoardMap);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spec.objects]);
+
+  /** Ein Objekt an seinem Platz: antippbar, greifbar, umwerfbar – und nie hart gebeamt (#1477). */
   const renderObject = (o: PieceObject, position: Vec3, size: number, extra?: { inRack?: boolean }) => {
     const key = spotKey(o.spot);
     if (grab.held && grab.held.id === key) return null;
     const active = litKeys.has(key) || pathKeys.has(key) || starts.has(key);
     const glow = pathKeys.has(key) || (path.length > 0 && litKeys.has(key));
     const pos: Vec3 = extra?.inRack ? [position[0], position[1], 0] : [position[0], restY(o) + Math.max(0, position[1] - BOARD_TOP), position[2]];
+    const onPointerDown = (e: { stopPropagation: () => void; pointerId?: number }) => {
+      if (!grabbable(o.spot) || (path.length > 0 && litKeys.has(key) && !pathKeys.has(key))) return;
+      e.stopPropagation();
+      grab.begin(key, position[0], position[2], e);
+    };
+    const onClick = (e: { stopPropagation: () => void }) => {
+      if (!active) return;
+      e.stopPropagation();
+      tap(o.spot);
+    };
+    const body = (
+      <host.Knock id={o.id}>
+        <Flip token={o.color}>
+          <PieceMesh look={o} size={size} glow={glow} win={o.mark === 'win'} figureSet={host.figureSet} />
+        </Flip>
+      </host.Knock>
+    );
+    if (extra?.inRack) {
+      return (
+        <group key={o.id} position={pos} onPointerDown={onPointerDown} onClick={onClick}>
+          {body}
+        </group>
+      );
+    }
+    const isNew = mountedBoardRef && !seenBoardPieces.current!.has(o.id);
+    const justDropped = lastDropped.current !== null && lastDropped.current.id === o.id && performance.now() - lastDropped.current.atMs < 350;
     return (
-      <group
+      <AnimatedPiece
         key={o.id}
-        position={pos}
-        onPointerDown={(e) => {
-          if (!grabbable(o.spot) || (path.length > 0 && litKeys.has(key) && !pathKeys.has(key))) return;
-          e.stopPropagation();
-          grab.begin(key, position[0], position[2], e);
-        }}
-        onClick={(e) => {
-          if (!active) return;
-          e.stopPropagation();
-          tap(o.spot);
-        }}
+        targetPos={pos}
+        spot={o.spot}
+        zone={zoneById.get(o.spot.zone)}
+        look={o}
+        restYOffset={restY(o)}
+        enterFrom={isNew && !justDropped ? edgePointFor(pos, zones, o.color) : undefined}
+        skipOnce={justDropped}
+        onPointerDown={onPointerDown}
+        onClick={onClick}
       >
-        <host.Knock id={o.id}>
-          <Flip token={o.color}>
-            <PieceMesh look={o} size={size} glow={glow} win={o.mark === 'win'} figureSet={host.figureSet} />
-          </Flip>
-        </host.Knock>
-      </group>
+        {body}
+      </AnimatedPiece>
     );
   };
-
-  const boardObjects = spec.objects.filter((o): o is PieceObject => isPiece(o) && zoneById.get(o.spot.zone)?.kind !== 'supply');
   const figuresAt = new Map(spec.objects.filter(isFigure).map((o) => [spotKey(o.spot), o]));
   const heldFigure: FigureObject | undefined = heldSpot ? figuresAt.get(spotKey(heldSpot)) : undefined;
   const tilesAt = new Map(spec.objects.filter(isTile).map((o) => [spotKey(o.spot), o]));
@@ -1016,6 +1192,15 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
         }
         return renderObject(o, zone.kind === 'grid' && zone.lift ? [p[0], p[1] + zone.lift, p[2]] : p, pieceSize(zone, zones, o.shape));
       })}
+      {/* Geschlagene/entfernte Figuren fliegen im Bogen zum Spielrand (#1477) */}
+      {departing.map((entry) => (
+        <DepartingPiece
+          key={entry.key}
+          entry={entry}
+          figureSet={host.figureSet}
+          onDone={(k) => setDeparting((cur) => cur.filter((d) => d.key !== k))}
+        />
+      ))}
       {/* Vier in einer Reihe: Auslöse-Hebel am Partieende zum Leeren des Gestells (#1460) */}
       {rack?.kind === 'rack' && spec.actions.length === 0 && rackDiscIds.length > 0 && (
         <RackLever
