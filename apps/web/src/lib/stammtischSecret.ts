@@ -8,7 +8,9 @@ const WINS_KEY = 'brett-und-blatt:stammtisch-siege';
 const ROOM_KEY = 'brett-und-blatt:stammtisch-raum';
 
 const ROOM_FILES = import.meta.glob<string>('../../../../packages/ui/src/stammtisch/rooms/*.webp', { eager: true, query: '?url', import: 'default' });
+const ROOM_VIDEO_FILES = import.meta.glob<string>('../../../../packages/ui/src/stammtisch/rooms/*.mp4', { eager: true, query: '?url', import: 'default' });
 export const roomImage = (id: string): string | undefined => ROOM_FILES[`../../../../packages/ui/src/stammtisch/rooms/mst-raum-${id}.webp`];
+export const roomVideo = (id: string): string | undefined => ROOM_VIDEO_FILES[`../../../../packages/ui/src/stammtisch/rooms/mst-raum-${id}.mp4`];
 
 export function loadStammtischWins(): number {
   try {

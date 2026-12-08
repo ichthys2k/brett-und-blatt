@@ -1,5 +1,5 @@
 import type { CardId, SeatId } from '@brett-und-blatt/engine';
-import { ChatText, FigureMotion, hasMotion, motionFor, PlayingCard, QuietMenu, QuietSettings, useGameMenu, useLatestBubble, type BoardProps, type QuietTable } from '@brett-und-blatt/ui';
+import { ChatText, FigureMotion, hasMotion, motionFor, PlayingCard, QuietMenu, QuietSettings, RoomVideo, useGameMenu, useLatestBubble, type BoardProps, type QuietTable } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState, type WheelEvent } from 'react';
 import { bestFive, describeValue } from '../eval';
 import { isLegal, raiseBounds, totalPot, type PokerMove, type PokerView } from '../rules';
@@ -102,6 +102,7 @@ export function QuietTableBoard({ view, legalMoves, onMove, activeSeat, viewer, 
 
   return (
     <div ref={rootRef} className="poker-quiet" role="region" aria-label="Märchenstammtisch" data-room={table.room?.image ? table.room.id : undefined} style={table.room?.image ? { ['--poker-quiet-room' as string]: `url("${table.room.image}")` } : undefined}>
+      <RoomVideo src={table.room?.video} className="poker-quiet-room-video" />
       <div className="poker-quiet-top">
         <span>
           Hand <b>{view.handNumber}</b>/{view.maxHands} · Blinds <b>{view.smallBlind}/{view.bigBlind}</b>

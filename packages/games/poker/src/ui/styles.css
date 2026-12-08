@@ -921,10 +921,26 @@
   .poker-seat-box-speaking, .poker-quiet-speaking .poker-quiet-portrait img { animation: none; }
 }
 
-/* Raum-Themen des Märchenstammtischs (#1069, F6): gemalter Hintergrund hinter dem ruhigen Tisch. */
+/* Raum-Themen des Märchenstammtischs (#1069, F6): gemalter Hintergrund hinter dem ruhigen Tisch, optional als Loop-Video. */
 .poker-quiet[data-room] {
+  position: relative;
+  overflow: hidden;
   background: linear-gradient(rgba(20, 13, 8, 0.45), rgba(20, 13, 8, 0.82) 70%), var(--poker-quiet-room) center / cover no-repeat, #1d130c;
 }
+.poker-quiet-room-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  filter: brightness(0.45) saturate(0.95);
+}
+.poker-quiet-room-video[data-shown] { opacity: 0.72; }
+.poker-quiet > :not(.poker-quiet-room-video) { position: relative; z-index: 1; }
 
 /* ── Chip-Stapel (Stapel der Spieler, Einsätze, Pot) ───────────────────────────────────────── */
 .poker-chipstack {
