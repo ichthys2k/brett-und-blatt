@@ -14,7 +14,7 @@ export function table(view: DragonTowersState, moves: readonly DragonTowersMove[
   const flip = seat === 1;
   const at = (i: number) => (flip ? SIZE * SIZE - 1 - i : i);
   const zones: Zone[] = [{ kind: 'grid', id: 'brett', cols: SIZE, rows: SIZE, cell: 0.05, plate: [SIZE * 0.05 + 0.04, SIZE * 0.05 + 0.04], color: '#3f2a18', checkered: ['#d9b98a', '#6b4728'] }];
-  const objects: TableObject[] = view.towers.flatMap((t, i) => (t ? [{ id: `turm-${i}-${t.seat}${t.color}`, shape: t.seat === 0 ? ('rook' as const) : ('bishop' as const), color: COLOR[t.color] ?? 'grey', spot: { zone: 'brett', at: at(i) }, ...(view.lastMove?.to === i ? { mark: 'last' as const } : {}) }] : []));
+  const objects: TableObject[] = view.towers.flatMap((t, i) => (t ? [{ id: `turm-${i}-${t.seat}${t.color}`, shape: t.seat === 0 ? ('rook' as const) : ('bishop' as const), model: 'dragon-towers.turm', ...(t.seat === 1 ? { crowned: true } : {}), color: COLOR[t.color] ?? 'grey', spot: { zone: 'brett', at: at(i) }, ...(view.lastMove?.to === i ? { mark: 'last' as const } : {}) }] : []));
   const routes: Route[] = [];
   moves.forEach((m, i) => m.type === 'move' && routes.push({ path: [{ zone: 'brett', at: at(m.from) }, { zone: 'brett', at: at(m.to) }], move: i, label: describeMove(view, m) }));
   const { actions, choices } = seat === null ? { actions: [], choices: null } : routeActions(routes);

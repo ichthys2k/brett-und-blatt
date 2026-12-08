@@ -1,5 +1,30 @@
 [
   {
+    "schluessel": "dragon-towers.turm",
+    "datei": "dragon-towers/turm.glb",
+    "lod1": "dragon-towers/turm-lod1.glb",
+    "lod1Dreiecke": 600,
+    "titel": "Drachentürme-Turm",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/dragon-towers/turm",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2400,
+    "groesseKb": 52.6,
+    "hoeheMeter": 0.048,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.02407,
+      "radius": 0.01304,
+      "bbox": {
+        "breite": 0.02585,
+        "hoehe": 0.04814,
+        "tiefe": 0.02608
+      }
+    },
+    "uebernommen": "2026-12-08"
+  },
+  {
     "schluessel": "ludo.kegel",
     "datei": "ludo/kegel.glb",
     "lod1": "ludo/kegel-lod1.glb",
@@ -20,6 +45,56 @@
         "breite": 0.02114,
         "hoehe": 0.04497,
         "tiefe": 0.02123
+      }
+    },
+    "uebernommen": "2026-12-08"
+  },
+  {
+    "schluessel": "mole-tunnels.maulwurf",
+    "datei": "mole-tunnels/maulwurf.glb",
+    "lod1": "mole-tunnels/maulwurf-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Maulwurfsgänge-Maulwurf",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/mole-tunnels/maulwurf",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 59.9,
+    "hoeheMeter": 0.042,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.02108,
+      "radius": 0.01177,
+      "bbox": {
+        "breite": 0.02332,
+        "hoehe": 0.04217,
+        "tiefe": 0.02353
+      }
+    },
+    "uebernommen": "2026-12-08"
+  },
+  {
+    "schluessel": "turnip-patch.hase",
+    "datei": "turnip-patch/hase.glb",
+    "lod1": "turnip-patch/hase-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Rübenacker-Hase",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/turnip-patch/hase",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 68.3,
+    "hoeheMeter": 0.045,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.02252,
+      "radius": 0.0091,
+      "bbox": {
+        "breite": 0.0182,
+        "hoehe": 0.04504,
+        "tiefe": 0.01809
       }
     },
     "uebernommen": "2026-12-08"

@@ -206,8 +206,19 @@ export function PieceMesh({ look, size, glow = false, win = false, figureSet }: 
 
   const modelSpec = resolveFigureModel(look.model, figureSet ?? 'models');
   if (!modelSpec) return fallback;
-  // Zielhöhe passend zur Feldgröße (bei Ludo size = 0.03 → ~3,2 cm hoch, griffig und proportional zum Brett)
-  const targetHeight = look.shape === 'peg' ? size * 1.15 : size * 1.2;
+  // Zielhöhe passend zur Feldgröße (bei Ludo size = 0.03 → ~3,5 cm hoch, griffig und proportional zum Brett)
+  const targetHeight = look.model === 'dragon-towers.turm' ? size * 1.1 : look.shape === 'peg' ? size * 1.15 : size * 1.2;
+  if (look.model === 'dragon-towers.turm' && look.crowned) {
+    return (
+      <group>
+        <FigureModel spec={modelSpec} targetHeight={targetHeight} color={color} glow={glow} win={win} fallback={fallback} />
+        <mesh position={[0, 0.004, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[size * 0.34, size * 0.045, 10, 24]} />
+          <meshStandardMaterial color={GOLD} metalness={0.55} roughness={0.3} />
+        </mesh>
+      </group>
+    );
+  }
   return <FigureModel spec={modelSpec} targetHeight={targetHeight} color={color} glow={glow} win={win} fallback={fallback} />;
 }
 

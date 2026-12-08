@@ -28,7 +28,19 @@ describe('3D-Figurenkatalog (P4, #1458)', () => {
 
   it('erkennt, welche Spiele 3D-Modelle im Katalog haben', () => {
     expect(gameHasFigureModels('ludo')).toBe(true);
+    expect(gameHasFigureModels('turnip-patch')).toBe(true);
+    expect(gameHasFigureModels('mole-tunnels')).toBe(true);
+    expect(gameHasFigureModels('dragon-towers')).toBe(true);
     expect(gameHasFigureModels('mill')).toBe(false);
     expect(gameHasFigureModels('checkers')).toBe(false);
+  });
+
+  it('enthält die Familienspiel-Figuren Hase, Maulwurf und Drachenturm (#1470)', () => {
+    for (const key of ['turnip-patch.hase', 'mole-tunnels.maulwurf', 'dragon-towers.turm']) {
+      const spec = getFigureModel(key);
+      expect(spec).not.toBeNull();
+      expect(spec?.triangles).toBeLessThanOrEqual(3000);
+      expect(spec?.sizeKb).toBeLessThanOrEqual(150);
+    }
   });
 });

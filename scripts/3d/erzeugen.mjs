@@ -45,12 +45,60 @@ function vramMiB() {
   }
 }
 
-async function comfyQueueAndWait(workflow, label) {
+const pausedPrompts = [];
+
+async function preemptComfyIfBusy() {
+  try {
+    const res = await fetch(`${COMFY}/queue`);
+    if (!res.ok) return;
+    const q = await res.json();
+    const running = Array.isArray(q.queue_running) ? q.queue_running : [];
+    if (running.length === 0) return;
+    for (const item of running) {
+      // ComfyUI-Format: [number, prompt_id, prompt_graph, extra_data, outputs_to_execute]
+      if (Array.isArray(item) && item[2] && typeof item[2] === 'object') {
+        pausedPrompts.push({ prompt: item[2], extra_data: item[3] ?? {} });
+      }
+    }
+    console.log(`⚡ ComfyUI belegt (${running.length} laufende Aufgabe) – unterbreche vorübergehend (Vorrang) …`);
+    await fetch(`${COMFY}/interrupt`, { method: 'POST' });
+    // Kurz warten, bis die GPU frei ist (max. 15 s)
+    for (let i = 0; i < 30; i += 1) {
+      await new Promise((r) => setTimeout(r, 500));
+      const check = await fetch(`${COMFY}/queue`);
+      if (!check.ok) break;
+      const cq = await check.json();
+      if (!Array.isArray(cq.queue_running) || cq.queue_running.length === 0) break;
+    }
+  } catch {
+    // Falls /queue oder /interrupt nicht erreichbar, normal weiter
+  }
+}
+
+async function restorePausedComfyJobs() {
+  if (pausedPrompts.length === 0) return;
+  const jobs = pausedPrompts.splice(0, pausedPrompts.length);
+  console.log(`↻ Reihe ${jobs.length} zuvor unterbrochene ComfyUI-Aufgabe(n) wieder ein …`);
+  for (const job of jobs) {
+    try {
+      await fetch(`${COMFY}/prompt`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: job.prompt, client_id: randomUUID(), ...(job.extra_data ? { extra_data: job.extra_data } : {}) }),
+      });
+    } catch {
+      // Best effort
+    }
+  }
+}
+
+async function comfyQueueAndWait(workflow, label, priority = true) {
+  if (priority) await preemptComfyIfBusy();
   const clientId = randomUUID();
   const res = await fetch(`${COMFY}/prompt`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ prompt: workflow, client_id: clientId }),
+    body: JSON.stringify({ prompt: workflow, client_id: clientId, ...(priority ? { front: true } : {}) }),
   });
   if (!res.ok) throw new Error(`ComfyUI /prompt (${label}): ${res.status} ${await res.text()}`);
   const { prompt_id: promptId } = await res.json();
@@ -186,7 +234,8 @@ async function main() {
 
   const variants = [];
 
-  for (let n = 1; n <= count; n += 1) {
+  try {
+    for (let n = 1; n <= count; n += 1) {
     const seed = baseSeed + (n - 1) * 17;
     const vorlagePath = join(outDir, `v${n}-vorlage.png`);
     const rohPath = join(outDir, `v${n}-roh.glb`);
@@ -292,6 +341,9 @@ async function main() {
     stats.lod1Dreiecke = meta.lod1Dreiecke;
     writeFileSync(statsPath, `${JSON.stringify(stats, null, 2)}\n`);
     variants.push(stats);
+  }
+  } finally {
+    await restorePausedComfyJobs();
   }
 
   writeContactSheet(outDir, { satz, name, titel, variants });
