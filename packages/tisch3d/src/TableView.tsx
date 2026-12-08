@@ -13,6 +13,7 @@ import type { Group } from 'three';
 import { BellMesh, CupMesh, DiceZoneGroup, dieSpot, type DiceSimulator } from './dice';
 import { FigureModel } from './figures/FigureModel';
 import { resolveFigureModel, type TableFigureSetId } from './figures/catalog';
+import { CaptureLid, FallingDisc, RackLever } from './polish';
 import { SignMesh, TileMesh, benchSlot } from './tiles';
 import { FigureMesh, HeroMesh, ManaCrystals, Socket, arenaSlot, heroSpot, manaSpot } from './arena';
 import { CARD_H, CardMesh, buttonSlot, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
@@ -52,6 +53,8 @@ export interface TableHost {
   simulateDice?: DiceSimulator;
   /** Figurensatz für 3D-Modelle (`models` = echte 3D-Figuren aus dem Katalog, `classic` = Grundkörper, #1458). */
   figureSet?: TableFigureSetId;
+  /** Optionaler Aufprallklang für fallende Scheiben (#1460). */
+  onImpact?: () => void;
 }
 
 const HostContext = createContext<TableHost | null>(null);
@@ -86,8 +89,8 @@ function diceFloorY(zones: readonly Zone[], at: readonly [number, number]): numb
 const FLIP_MS = 480;
 
 /**
- * Dreht seinen Inhalt einmal um (mit kleinem Hüpfer), sobald sich `token` ändert – etwa wenn ein Reversi-Stein
- * die Farbe wechselt. Beim ersten Zeigen bleibt alles ruhig.
+ * Dreht seinen Inhalt plastisch um (Ease-In-Out mit Hüpfer und leichtem Nachwippen), sobald sich
+ * `token` ändert – etwa wenn ein Reversi-Stein die Farbe wechselt (#1460). Beim ersten Zeigen ruhig.
  */
 function Flip({ token, children }: { token: string; children: ReactNode }) {
   const group = useRef<Group>(null);
@@ -109,8 +112,10 @@ function Flip({ token, children }: { token: string; children: ReactNode }) {
       g.position.y = 0;
       return;
     }
-    g.rotation.x = k * Math.PI;
-    g.position.y = Math.sin(k * Math.PI) * 0.03;
+    const ease = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    g.rotation.x = ease * Math.PI;
+    g.rotation.z = Math.sin(k * Math.PI * 2) * 0.14 * (1 - k);
+    g.position.y = Math.sin(k * Math.PI) * 0.036;
   });
   return <group ref={group}>{children}</group>;
 }
@@ -532,11 +537,19 @@ export interface TableViewProps {
   onMove: (moveIndex: number, set?: { field: string; value: number | string | number[] | number[][] | Record<string, unknown> }) => void;
   /** Zugtexte (`moveLabels`) für Bildschirmleser und Hinweise. */
   labels?: readonly string[];
+  /** Meldet einmalig nach dem Mounten, dass die 3D-Ansicht Eingaben entgegennimmt (#1393). */
+  onReady?: () => void;
 }
 
-export function TableView({ spec, onMove, labels, intents, onSelection, floatingButtons = true }: TableViewProps) {
+export function TableView({ spec, onMove, labels, intents, onSelection, floatingButtons = true, onReady }: TableViewProps) {
   const host = useHost();
   const [path, setPath] = useState<Spot[]>([]);
+  const [leverPulled, setLeverPulled] = useState(false);
+  const seenRackIds = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    onReady?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const actionsKey = useMemo(() => JSON.stringify(spec.actions), [spec.actions]);
   const [buttonPage, setButtonPage] = useState(0);
   useEffect(() => {
@@ -558,6 +571,25 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
   const starts = useMemo(() => new Set(nextSpots(spec.actions, [], unordered).map(spotKey)), [spec.actions, unordered]);
   const occupied = new Map(spec.objects.map((o) => [spotKey(o.spot), o]));
   const rack = zones.find((z) => z.kind === 'rack');
+  const rackDiscIds = useMemo(
+    () => spec.objects.filter((o): o is PieceObject => isPiece(o) && zoneById.get(o.spot.zone)?.kind === 'rack').map((o) => o.id),
+    [spec.objects, zoneById],
+  );
+  // Bestehende Scheiben beim ersten Mounten nicht fallen lassen; nur neu eingeworfene fallen mit Schwerkraft.
+  if (seenRackIds.current === null) {
+    seenRackIds.current = new Set(rackDiscIds);
+  }
+  useEffect(() => {
+    const set = seenRackIds.current!;
+    for (const id of rackDiscIds) set.add(id);
+    if (rackDiscIds.length === 0) {
+      set.clear();
+      setLeverPulled(false);
+    }
+  }, [rackDiscIds]);
+  useEffect(() => {
+    if (spec.actions.length > 0) setLeverPulled(false);
+  }, [spec.actions.length]);
 
   const apply = (r: SelectResult | null) => {
     if (!r) return;
@@ -943,17 +975,32 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
       {cardZones}
       {/* Steine auf Brett und Gestell */}
       {spec.objects.filter(isTile).map(renderTile)}
-      {boardObjects.map((o) => {
+      {boardObjects.map((o, idx) => {
         const zone = zoneById.get(o.spot.zone)!;
         const p = spotPosition(zone, o.spot.at);
-        if (zone.kind === 'rack')
+        if (zone.kind === 'rack') {
+          const isNew = seenRackIds.current !== null && !seenRackIds.current.has(o.id);
+          const startY = RACK_BASE + zone.rows * zone.cell + 0.035;
           return (
             <group key={o.id} position={[0, 0, RACK_Z]}>
-              {renderObject(o, p, zone.cell, { inRack: true })}
+              <FallingDisc startY={startY} targetY={p[1]} animate={isNew} drained={leverPulled} drainIndex={idx} onImpact={host.onImpact}>
+                {renderObject(o, p, zone.cell, { inRack: true })}
+              </FallingDisc>
             </group>
           );
+        }
         return renderObject(o, zone.kind === 'grid' && zone.lift ? [p[0], p[1] + zone.lift, p[2]] : p, pieceSize(zone, zones, o.shape));
       })}
+      {/* Vier in einer Reihe: Auslöse-Hebel am Partieende zum Leeren des Gestells (#1460) */}
+      {rack?.kind === 'rack' && spec.actions.length === 0 && rackDiscIds.length > 0 && (
+        <RackLever
+          x={(rack.cols * rack.cell) / 2 + 0.018}
+          y={RACK_BASE + 0.025}
+          z={RACK_Z}
+          pulled={leverPulled}
+          onToggle={() => setLeverPulled((v) => !v)}
+        />
+      )}
       {/* Vorräte */}
       {zones.map((z) => {
         if (z.kind !== 'supply') return null;
@@ -962,23 +1009,15 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
         const held = grab.held?.id === spotKey(start);
         const size = pieceSize(z, zones);
         if (z.style === 'lid') {
-          const n = Math.min(60, Math.max(0, z.count ?? 0));
           return (
-            <group key={z.id} position={[z.at[0], 0, z.at[1]]}>
-              <mesh position={[0, 0.006, 0]}>
-                <cylinderGeometry args={[0.07, 0.065, 0.012, 32]} />
-                <meshStandardMaterial color={z.color ?? "#6b4a2b"} roughness={0.8} />
-              </mesh>
-              {Array.from({ length: n }, (_, i) => {
-                const a = i * 2.399963;
-                const r = 0.05 * Math.sqrt((i + 0.5) / 60 + 0.1);
-                return (
-                  <group key={i} position={[Math.cos(a) * r, 0.014 + Math.floor(i / 24) * 0.007, Math.sin(a) * r]}>
-                    <PieceMesh look={z.piece} size={0.02} />
-                  </group>
-                );
-              })}
-            </group>
+            <CaptureLid
+              key={z.id}
+              at={z.at}
+              count={z.count ?? 0}
+              color={z.color}
+              piece={z.piece}
+              renderPiece={(look) => <PieceMesh look={look} size={0.02} figureSet={host.figureSet} />}
+            />
           );
         }
         if (z.style === 'bowl') {
