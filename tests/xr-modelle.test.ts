@@ -1,5 +1,6 @@
 /**
- * VR-Taverne T0 (#907): Jede Modelldatei der VR-App hat Quelle und Lizenz (nur CC0) in
+ * VR-Taverne T0 (#907) & 3D-Physik P3 (#1457): Jede Modelldatei der VR-App hat Quelle und Lizenz
+ * (Fremdmodelle nur CC0-1.0, selbst erzeugte Modelle mit `eigen:` auch CC BY-SA 4.0) in
  * `apps/xr/modelle.json`, steht in THIRD_PARTY.md und bleibt klein. Neue Modelle nur über
  * `node scripts/xr/modell-uebernehmen.mjs`.
  */
@@ -29,11 +30,15 @@ describe('Modelle der VR-App (T0)', () => {
     expect(files.sort()).toEqual(list.map((e) => e.datei).sort());
   });
 
-  it('jeder Eintrag: CC0, Quelle als https oder eigen:<Pfad>, Titel und Urheber', () => {
+  it('jeder Eintrag: Fremdmodelle CC0-1.0, eigene Modelle CC0-1.0 oder CC BY-SA 4.0, Titel und Urheber', () => {
     for (const e of list) {
-      expect(e.lizenz, e.datei).toBe('CC0-1.0');
       expect(e.quelle, e.datei).toMatch(/^(https:\/\/\S+|eigen:\S+)$/);
-      if (e.quelle.startsWith('eigen:')) expect(existsSync(e.quelle.slice(6)), e.quelle).toBe(true);
+      if (e.quelle.startsWith('eigen:')) {
+        expect(['CC0-1.0', 'CC BY-SA 4.0'], e.datei).toContain(e.lizenz);
+        expect(existsSync(e.quelle.slice(6)), e.quelle).toBe(true);
+      } else {
+        expect(e.lizenz, e.datei).toBe('CC0-1.0');
+      }
       expect(e.titel.length).toBeGreaterThan(0);
       expect(e.autor.length).toBeGreaterThan(0);
       expect(e.dreiecke).toBeGreaterThan(0);

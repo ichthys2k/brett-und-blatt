@@ -117,6 +117,48 @@ function readFigures(gameId: string): Board3DFigures {
   return figuresCache.get(gameId)!;
 }
 
+/**
+ * Figurensatz für Spiele im 3D-Tisch-Baukasten (P4, #1458): `'models'` zeigt echte 3D-Figuren aus dem
+ * Katalog (z. B. Holz-Kegel bei Nicht ärgern!), `'classic'` zeigt die schlichten Grundkörper.
+ * Je Spiel und Gerät gespeichert.
+ */
+export type Table3DFigureSet = 'models' | 'classic';
+const table3DFiguresKey = (gameId: string) => `brett-und-blatt:tisch-3d-figuren:${gameId}`;
+const table3DFiguresCache = new Map<string, Table3DFigureSet>();
+
+function readTable3DFigureSet(gameId: string): Table3DFigureSet {
+  if (!table3DFiguresCache.has(gameId)) {
+    let value: Table3DFigureSet = 'models';
+    try {
+      const stored = typeof window !== 'undefined' ? window.localStorage.getItem(table3DFiguresKey(gameId)) : null;
+      if (stored === 'classic' || stored === 'models') value = stored;
+    } catch {
+      // Ohne Speicher gilt die Voreinstellung.
+    }
+    table3DFiguresCache.set(gameId, value);
+  }
+  return table3DFiguresCache.get(gameId)!;
+}
+
+export function setTable3DFigureSet(gameId: string, setId: Table3DFigureSet): void {
+  table3DFiguresCache.set(gameId, setId);
+  try {
+    if (setId === 'models') window.localStorage.removeItem(table3DFiguresKey(gameId));
+    else window.localStorage.setItem(table3DFiguresKey(gameId), setId);
+  } catch {
+    // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
+  }
+  for (const listener of listeners) listener();
+}
+
+export function useTable3DFigureSet(gameId: string): Table3DFigureSet {
+  return useSyncExternalStore(
+    subscribe,
+    () => readTable3DFigureSet(gameId),
+    () => 'models',
+  );
+}
+
 /** Figurensatz des 3D-Bretts je Spiel und Gerät (#1425). */
 export function setBoard3DFigures(gameId: string, figures: Board3DFigures): void {
   figuresCache.set(gameId, figures);
@@ -138,4 +180,65 @@ export function useBoard3DFigures(gameId: string): Board3DFigures {
     () => readFigures(gameId),
     () => BOARD_3D_DEFAULT_FIGURES,
   );
+}
+
+/** Physik im 3D-Modus (#1455): Standard an, ausschaltbar je Gerät; bei „Bewegung reduzieren“ immer aus. */
+export const PHYSICS_3D_KEY = 'brett-und-blatt:physik-3d';
+let physics3dCache: boolean | undefined;
+
+function readPhysics3D(): boolean {
+  if (physics3dCache === undefined) {
+    let on = true;
+    try {
+      const stored = typeof window !== 'undefined' ? window.localStorage.getItem(PHYSICS_3D_KEY) : null;
+      if (stored === '0') on = false;
+    } catch {
+      // Ohne Speicher gilt der Standard (an).
+    }
+    physics3dCache = on;
+  }
+  return physics3dCache;
+}
+
+export function getPhysics3D(): boolean {
+  return readPhysics3D();
+}
+
+export function setPhysics3D(on: boolean): void {
+  physics3dCache = on;
+  try {
+    if (on) window.localStorage.removeItem(PHYSICS_3D_KEY);
+    else window.localStorage.setItem(PHYSICS_3D_KEY, '0');
+  } catch {
+    // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
+  }
+  for (const listener of listeners) listener();
+}
+
+export function usePhysics3D(): boolean {
+  return useSyncExternalStore(subscribe, readPhysics3D, () => true);
+}
+
+export function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+export function usePrefersReducedMotion(): boolean {
+  return useSyncExternalStore(
+    (listener) => {
+      if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {};
+      const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+      query.addEventListener?.('change', listener);
+      return () => query.removeEventListener?.('change', listener);
+    },
+    prefersReducedMotion,
+    () => false,
+  );
+}
+
+export function usePhysics3DActive(): boolean {
+  const wanted = usePhysics3D();
+  const reduced = usePrefersReducedMotion();
+  return wanted && !reduced;
 }

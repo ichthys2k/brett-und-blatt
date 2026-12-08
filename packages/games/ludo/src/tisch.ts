@@ -46,16 +46,45 @@ export function table(view: LudoState, moves: readonly LudoMove[], seat: number 
     if (p.area === 'goal') return goalAt(s, p.index);
     return homeAt(s, k);
   };
-  const objects: TableObject[] = view.pieces.flatMap((pieces, s) => pieces.map((_, k) => ({ id: `ludo-${s}-${k}`, shape: 'peg' as const, color: COLORS[colorIndex(s, view.seats)] ?? 'grey', spot: { zone: 'brett', at: where(s, k) } })));
-  if (view.dice !== null) zones.push({ kind: 'dice', id: 'wuerfel', at: [0, 0], values: [view.dice], size: 0.035, tick: `${view.turn}-${view.rollsLeft}-${view.dice}` });
+  const objects: TableObject[] = view.pieces.flatMap((pieces, s) => pieces.map((_, k) => ({ id: `ludo-${s}-${k}`, shape: 'peg' as const, model: 'ludo.kegel', color: COLORS[colorIndex(s, view.seats)] ?? 'grey', spot: { zone: 'brett', at: where(s, k) } })));
+  // Beim letzten Fehlversuch (z. B. 3. Wurf ohne 6) setzt rules.ts `dice` schon auf null und merkt den Wurf
+  // in `lastRoll` – den 3D-Würfel trotzdem zeigen und neu rollen lassen (#1476).
+  const shownDice = view.dice ?? view.lastRoll?.dice ?? null;
+  if (shownDice !== null) {
+    const tick =
+      view.dice !== null
+        ? `${view.turn}-${view.rollsLeft}-${view.dice}-${view.history.length}`
+        : `last-${view.turn}-${view.lastRoll?.seat}-${view.lastRoll?.dice}-${view.history.length}`;
+    zones.push({ kind: 'dice', id: 'wuerfel', at: [0, 0], values: [shownDice], size: 0.035, tick });
+  }
   zones.push({ kind: 'cup', id: 'becher', at: [0.36, 0.14] });
   const actions: TableAction[] = [];
   const buttons: string[] = [];
+  /** Zielpunkt eines Zugs (für Greifen und Ziehen im 3D-Modus, #1458). */
+  const targetAt = (s: number, k: number): number | null => {
+    const dice = view.dice;
+    if (dice === null) return null;
+    const p = view.pieces[s]?.[k];
+    if (!p) return null;
+    if (p.area === 'home') return startTrackIndex(s, view.seats, board);
+    if (p.area === 'track') {
+      const next = p.index + dice;
+      if (next < length) return (startTrackIndex(s, view.seats, board) + next) % length;
+      const g = next - length;
+      return g < PIECES_PER_PLAYER ? goalAt(s, g) : null;
+    }
+    const g = p.index + dice;
+    return g < PIECES_PER_PLAYER ? goalAt(s, g) : null;
+  };
   if (seat !== null)
     moves.forEach((m, i) => {
       if (m.type === 'roll') actions.push({ kind: 'roll', path: [{ zone: 'becher', at: 0 }], move: i });
-      else if (m.type === 'move') actions.push({ kind: 'tap', path: [{ zone: 'brett', at: where(seat, m.pieceIndex) }], move: i });
-      else {
+      else if (m.type === 'move') {
+        const from = { zone: 'brett', at: where(seat, m.pieceIndex) };
+        const toAt = targetAt(seat, m.pieceIndex);
+        if (toAt !== null) actions.push({ kind: 'move', path: [from, { zone: 'brett', at: toAt }], move: i });
+        else actions.push({ kind: 'tap', path: [from], move: i });
+      } else {
         actions.push({ kind: 'choose', path: [{ zone: 'aktionen', at: buttons.length }], move: i });
         buttons.push(describeMove(view, m));
       }

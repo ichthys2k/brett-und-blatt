@@ -61,4 +61,25 @@ describe('3D-Brett: Voreinstellungen', () => {
     mod.setBoard3DUnavailable('chess', false);
     expect((window as unknown as { sessionStorage: ReturnType<typeof fakeStorage> }).sessionStorage.data.size).toBe(0);
   });
+
+  it('Physik im 3D-Modus ist Standard an, ausschaltbar und achtet prefers-reduced-motion', async () => {
+    const { mod, storage } = await load();
+    expect(mod.getPhysics3D()).toBe(true);
+    expect(mod.prefersReducedMotion()).toBe(false);
+    mod.setPhysics3D(false);
+    expect(mod.getPhysics3D()).toBe(false);
+    expect(storage.data.get(mod.PHYSICS_3D_KEY)).toBe('0');
+    mod.setPhysics3D(true);
+    expect(mod.getPhysics3D()).toBe(true);
+    expect(storage.data.has(mod.PHYSICS_3D_KEY)).toBe(false);
+
+    vi.stubGlobal('window', {
+      localStorage: fakeStorage(),
+      sessionStorage: fakeStorage(),
+      matchMedia: (q: string) => ({ matches: q.includes('reduce') }),
+    });
+    vi.resetModules();
+    const reduced = await import('../src/pieces/board3d');
+    expect(reduced.prefersReducedMotion()).toBe(true);
+  });
 });

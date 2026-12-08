@@ -8,7 +8,7 @@ import { describeMove } from './describe';
 import type { GoMove, GoState } from './rules';
 
 const BOARD = 0.42;
-const look = (color: 1 | 2): PieceLook => ({ shape: 'stone', color: color === 1 ? 'dark' : 'light' });
+const look = (color: 1 | 2): PieceLook => ({ shape: 'stone', model: 'go.stein', color: color === 1 ? 'dark' : 'light' });
 
 export function table(view: GoState, moves: readonly GoMove[], seat: number | null): TableSpec {
   const cell = BOARD / view.size;

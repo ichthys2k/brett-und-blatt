@@ -1,6 +1,6 @@
-import type { TableDie } from '@brett-und-blatt/dice3d';
+import type { DiceTableSimRequest, DiceTableSimulator, TableDie } from '@brett-und-blatt/dice3d';
 import { canUseWebGL, DICE_SETS, requestShakePermission, shakeSupported, useShake, type DiceSetId } from '@brett-und-blatt/dice3d/light';
-import { KnsChoiceRow, KnsInfoRow, KnsSection, KnsToggleRow } from '@brett-und-blatt/ui';
+import { KnsChoiceRow, KnsInfoRow, KnsSection, KnsToggleRow, usePhysics3DActive } from '@brett-und-blatt/ui';
 import { Component, lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { loadHelperState, saveHelperState } from '../../lib/helpers';
 
@@ -10,6 +10,19 @@ import { loadHelperState, saveHelperState } from '../../lib/helpers';
  */
 
 const DiceTable = lazy(() => import('@brett-und-blatt/dice3d'));
+
+/** Lädt Rapier-Würfelphysik erst im Würfel-Helfer, wenn Physik aktiv und kein `prefers-reduced-motion` (#1456). */
+let helperDiceSimModule: Promise<typeof import('@brett-und-blatt/physik3d/dice')> | null = null;
+const helperSimulateDice: DiceTableSimulator = async (req: DiceTableSimRequest) => {
+  helperDiceSimModule ??= import('@brett-und-blatt/physik3d/dice');
+  const { simulateDiceThrow } = await helperDiceSimModule;
+  return simulateDiceThrow({
+    dice: req.dice,
+    arena: req.arena,
+    throwFrom: req.throwFrom,
+    unitSize: req.unitSize,
+  });
+};
 
 export interface Dice3dPrefs {
   on: boolean;
@@ -68,11 +81,21 @@ export function DiceStage({
   const show = active && dice.length > 0 && dice.length <= MAX_TABLE_DICE;
   useShake(onRoll, prefs.shake && show);
   const calm = useMemo(reducedMotion, []);
+  const physicsActive = usePhysics3DActive();
   if (!show) return <>{flat}</>;
   return (
     <TableBoundary fallback={flat}>
       <Suspense fallback={flat}>
-        <DiceTable dice={dice} rollKey={rollKey} setId={prefs.set} calm={calm} onDieTap={onDieTap} onFlick={onRoll} className="kns-tool-table" />
+        <DiceTable
+          dice={dice}
+          rollKey={rollKey}
+          setId={prefs.set}
+          calm={calm}
+          simulateDice={physicsActive && !calm ? helperSimulateDice : undefined}
+          onDieTap={onDieTap}
+          onFlick={onRoll}
+          className="kns-tool-table"
+        />
       </Suspense>
     </TableBoundary>
   );

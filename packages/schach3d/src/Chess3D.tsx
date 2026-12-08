@@ -541,6 +541,8 @@ function Scene(props: SceneProps) {
           <boxGeometry args={[9, 0.3, 9]} />
           <meshStandardMaterial color="#4a2e1c" roughness={0.6} />
         </mesh>
+        {/* Klassische 3D-Schachuhr am Brettrand (Zierde mit laufenden Zeigern und Druckknöpfen, #1460) */}
+        <ChessClock3D turn={props.fen.split(' ')[1] === 'b' ? 'b' : 'w'} running={!props.winner} />
         {Array.from({ length: 64 }, (_, index) => {
           const pos = squarePos(index);
           const light = (Math.floor(index / 8) + (index % 8)) % 2 === 0;
@@ -778,4 +780,77 @@ function findBone(root: THREE.Object3D, name: string): THREE.Bone | undefined {
     if (!found && (object as THREE.Bone).isBone && object.name === name) found = object as THREE.Bone;
   });
   return found;
+}
+
+/** Klassische Holz-Schachuhr neben dem Brett (#1460): zwei Zifferblätter, wippende Metall-Druckknöpfe. */
+function ChessClock3D({ turn, running }: { turn: 'w' | 'b'; running: boolean }) {
+  const handW = useRef<THREE.Mesh>(null);
+  const handB = useRef<THREE.Mesh>(null);
+  const btnW = useRef<THREE.Mesh>(null);
+  const btnB = useRef<THREE.Mesh>(null);
+  const [pulse, setPulse] = useState(0);
+  const elapsed = useRef({ w: 0, b: 0 });
+
+  useFrame((_, dt) => {
+    if (running) {
+      elapsed.current[turn] += dt;
+    }
+    if (handW.current) handW.current.rotation.z = -(elapsed.current.w * Math.PI) / 30;
+    if (handB.current) handB.current.rotation.z = -(elapsed.current.b * Math.PI) / 30;
+    const goalW = turn === 'w' ? 0.52 : 0.42;
+    const goalB = turn === 'b' ? 0.52 : 0.42;
+    const extra = pulse > 0 ? -0.05 : 0;
+    if (btnW.current) btnW.current.position.y += (goalW + (turn === 'w' ? extra : 0) - btnW.current.position.y) * Math.min(1, dt * 14);
+    if (btnB.current) btnB.current.position.y += (goalB + (turn === 'b' ? extra : 0) - btnB.current.position.y) * Math.min(1, dt * 14);
+  });
+
+  useEffect(() => {
+    if (pulse <= 0) return;
+    const id = setTimeout(() => setPulse(0), 160);
+    return () => clearTimeout(id);
+  }, [pulse]);
+
+  return (
+    <group
+      position={[5.45, 0.25, 0]}
+      rotation={[0, -Math.PI / 2, 0]}
+      onClick={(e) => {
+        e.stopPropagation();
+        setPulse((n) => n + 1);
+      }}
+    >
+      <mesh castShadow receiveShadow>
+        <boxGeometry args={[1.6, 0.85, 0.55]} />
+        <meshStandardMaterial color="#5c361e" roughness={0.55} />
+      </mesh>
+      <group position={[-0.38, 0.02, 0.285]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.28, 0.28, 0.02, 24]} />
+          <meshStandardMaterial color="#f5ebd6" roughness={0.4} />
+        </mesh>
+        <mesh ref={handW} position={[0, 0, 0.02]}>
+          <boxGeometry args={[0.03, 0.22, 0.01]} />
+          <meshStandardMaterial color="#23170f" />
+        </mesh>
+      </group>
+      <group position={[0.38, 0.02, 0.285]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.28, 0.28, 0.02, 24]} />
+          <meshStandardMaterial color="#f5ebd6" roughness={0.4} />
+        </mesh>
+        <mesh ref={handB} position={[0, 0, 0.02]}>
+          <boxGeometry args={[0.03, 0.22, 0.01]} />
+          <meshStandardMaterial color="#23170f" />
+        </mesh>
+      </group>
+      <mesh ref={btnW} position={[-0.38, 0.5, 0]}>
+        <cylinderGeometry args={[0.14, 0.14, 0.18, 20]} />
+        <meshStandardMaterial color={turn === 'w' ? GOLD : '#a88b5a'} metalness={0.55} roughness={0.3} />
+      </mesh>
+      <mesh ref={btnB} position={[0.38, 0.44, 0]}>
+        <cylinderGeometry args={[0.14, 0.14, 0.18, 20]} />
+        <meshStandardMaterial color={turn === 'b' ? GOLD : '#a88b5a'} metalness={0.55} roughness={0.3} />
+      </mesh>
+    </group>
+  );
 }

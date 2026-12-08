@@ -345,6 +345,8 @@ export interface PieceLook {
   color: 'light' | 'dark' | 'red' | 'yellow' | 'green' | 'blue' | 'orange' | 'purple' | 'teal' | 'grey';
   /** Damestein als Dame (Krone obenauf). */
   crowned?: boolean;
+  /** Optionaler Schlüssel im 3D-Figurenkatalog (z. B. `ludo.kegel`, #1458). Ohne Eintrag oder beim Laden: Grundkörper. */
+  model?: string;
 }
 
 /** Bild einer Kartenvorderseite (Text und Farben); die Darstellung malt daraus die Karte. */
