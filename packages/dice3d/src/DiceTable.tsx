@@ -14,6 +14,7 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   PMREMGenerator,
+  Quaternion,
   Raycaster,
   RingGeometry,
   Scene,
@@ -26,7 +27,7 @@ import {
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { layoutDice, poseAt, THROW_MS, throwDone, type DieThrow } from './motion';
 import { diceSet, type DiceSet, type DiceSetId } from './sets';
-import { buildDieShape, restHeight, restingQuaternion, type DieFaces, type DieShape } from './shapes';
+import { buildDieShape, restHeight, restingQuaternion, SHAPED_SIDES, type DieFaces, type DieShape } from './shapes';
 import { feltTexture, labelTexture, surfaceTexture } from './textures';
 
 /*
@@ -48,6 +49,41 @@ export interface TableDie {
   crit?: 'hit' | 'miss' | null;
 }
 
+export interface DiceTableSimTrajectory {
+  dt: number;
+  delay: number;
+  duration: number;
+  positions: Float32Array;
+  quaternions: Float32Array;
+  count: number;
+  still: boolean;
+}
+
+export interface DiceTableSimDie {
+  value: number;
+  size: number;
+  collider:
+    | { kind: 'box'; half: [number, number, number] }
+    | { kind: 'cylinder'; halfHeight: number; radius: number }
+    | { kind: 'ball'; radius: number }
+    | { kind: 'convexHull'; vertices: Float32Array };
+  targets: Record<number, readonly { dir: [number, number, number]; up: [number, number, number] }[]>;
+  still?: boolean;
+  position?: [number, number, number];
+  quaternion?: [number, number, number, number];
+  targetSpot?: [number, number, number];
+  delayMs?: number;
+}
+
+export interface DiceTableSimRequest {
+  dice: readonly DiceTableSimDie[];
+  arena: { center: [number, number]; halfX: number; halfZ: number };
+  throwFrom?: [number, number];
+  unitSize: number;
+}
+
+export type DiceTableSimulator = (req: DiceTableSimRequest) => Promise<{ trajectories: DiceTableSimTrajectory[] } | null>;
+
 export interface DiceTableProps {
   dice: readonly TableDie[];
   /** Wechselt dieser Wert, rollen alle nicht gehaltenen Würfel neu herein. */
@@ -55,6 +91,8 @@ export interface DiceTableProps {
   setId?: DiceSetId;
   /** Ohne Flug: Würfel liegen sofort (prefers-reduced-motion). */
   calm?: boolean;
+  /** Optionaler Physik-Simulator (#1456). Ohne Angabe läuft die Bahn aus `motion.ts`. */
+  simulateDice?: DiceTableSimulator;
   felt?: string;
   accent?: string;
   /** Antippen eines Würfels (Index in `dice`). */
@@ -79,6 +117,7 @@ interface DieObject {
   setId: DiceSetId;
   spot: Vector3;
   throw: DieThrow | null;
+  physThrow: DiceTableSimTrajectory | null;
   crit: TableDie['crit'];
   critStart: number;
 }
@@ -137,7 +176,64 @@ function buildDie(sides: number, faces: DieFaces, set: DiceSet, accent: string):
   const ring = new Mesh(new RingGeometry(shape.radius * 1.02, shape.radius * 1.18, 48), new MeshStandardMaterial({ color: accent, emissive: new Color(accent), emissiveIntensity: 0.5, transparent: true, opacity: 0.9 }));
   ring.rotation.x = -Math.PI / 2;
   ring.visible = false;
-  return { sides, faces, shape, group, body, bodyMat, ring, dynamicLabel, setId: set.id, spot: new Vector3(), throw: null, crit: null, critStart: 0 };
+  return { sides, faces, shape, group, body, bodyMat, ring, dynamicLabel, setId: set.id, spot: new Vector3(), throw: null, physThrow: null, crit: null, critStart: 0 };
+}
+
+const PHYS_Q1 = new Quaternion();
+const PHYS_Q2 = new Quaternion();
+
+function shapeColliderFor(shape: DieShape): DiceTableSimDie['collider'] {
+  if (shape.sides === 6 || shape.sides === 3) return { kind: 'box', half: [0.6, 0.6, 0.6] };
+  if (shape.sides === 2) return { kind: 'cylinder', halfHeight: 0.08, radius: 0.85 };
+  if (shape.faces === 'standard' && !(SHAPED_SIDES as readonly number[]).includes(shape.sides)) {
+    return { kind: 'ball', radius: shape.radius };
+  }
+  const pos = shape.geometry.getAttribute('position');
+  return { kind: 'convexHull', vertices: new Float32Array(pos.array as Float32Array) };
+}
+
+function shapeTargetsFor(shape: DieShape): DiceTableSimDie['targets'] {
+  const out: Record<number, { dir: [number, number, number]; up: [number, number, number] }[]> = {};
+  for (const [k, list] of Object.entries(shape.targets)) {
+    out[Number(k)] = list.map((t) => ({ dir: [t.dir.x, t.dir.y, t.dir.z], up: [t.up.x, t.up.y, t.up.z] }));
+  }
+  return out;
+}
+
+function applyPhysPose(traj: DiceTableSimTrajectory, elapsedSec: number, d: DieObject): boolean {
+  const localT = elapsedSec - traj.delay;
+  if (traj.count <= 1 || localT <= 0) {
+    d.group.position.set(traj.positions[0]!, traj.positions[1]!, traj.positions[2]!);
+    d.group.quaternion.set(traj.quaternions[0]!, traj.quaternions[1]!, traj.quaternions[2]!, traj.quaternions[3]!);
+    d.ring.position.set(traj.positions[0]!, 0.01, traj.positions[2]!);
+    return traj.still || traj.count <= 1;
+  }
+  const f = localT / traj.dt;
+  const maxIdx = traj.count - 1;
+  if (f >= maxIdx) {
+    const pOff = maxIdx * 3;
+    const qOff = maxIdx * 4;
+    d.group.position.set(traj.positions[pOff]!, traj.positions[pOff + 1]!, traj.positions[pOff + 2]!);
+    d.group.quaternion.set(traj.quaternions[qOff]!, traj.quaternions[qOff + 1]!, traj.quaternions[qOff + 2]!, traj.quaternions[qOff + 3]!);
+    d.ring.position.set(traj.positions[pOff]!, 0.01, traj.positions[pOff + 2]!);
+    return true;
+  }
+  const i0 = Math.floor(f);
+  const i1 = i0 + 1;
+  const a = f - i0;
+  const p0 = i0 * 3;
+  const p1 = i1 * 3;
+  const px = traj.positions[p0]! + (traj.positions[p1]! - traj.positions[p0]!) * a;
+  const py = traj.positions[p0 + 1]! + (traj.positions[p1 + 1]! - traj.positions[p0 + 1]!) * a;
+  const pz = traj.positions[p0 + 2]! + (traj.positions[p1 + 2]! - traj.positions[p0 + 2]!) * a;
+  d.group.position.set(px, py, pz);
+  d.ring.position.set(px, 0.01, pz);
+  const q0 = i0 * 4;
+  const q1 = i1 * 4;
+  PHYS_Q1.set(traj.quaternions[q0]!, traj.quaternions[q0 + 1]!, traj.quaternions[q0 + 2]!, traj.quaternions[q0 + 3]!);
+  PHYS_Q2.set(traj.quaternions[q1]!, traj.quaternions[q1 + 1]!, traj.quaternions[q1 + 2]!, traj.quaternions[q1 + 3]!);
+  d.group.quaternion.copy(PHYS_Q1).slerp(PHYS_Q2, a);
+  return false;
 }
 
 function disposeDie(d: DieObject) {
@@ -146,7 +242,7 @@ function disposeDie(d: DieObject) {
   (d.ring.material as MeshStandardMaterial).dispose();
 }
 
-export default function DiceTable({ dice, rollKey, setId, calm, felt = '#2f5d3a', accent = '#f2c14e', onDieTap, onFlick, onSettled, className = '', style }: DiceTableProps) {
+export default function DiceTable({ dice, rollKey, setId, calm, simulateDice, felt = '#2f5d3a', accent = '#f2c14e', onDieTap, onFlick, onSettled, className = '', style }: DiceTableProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const world = useRef<{
     renderer: WebGLRenderer;
@@ -161,6 +257,7 @@ export default function DiceTable({ dice, rollKey, setId, calm, felt = '#2f5d3a'
     depth: number;
   } | null>(null);
   const lastRoll = useRef<number | null>(null);
+  const rollSeq = useRef(0);
   const flickFrom = useRef<Vector3 | null>(null);
   const handlers = useRef({ onDieTap, onFlick, onSettled });
   handlers.current = { onDieTap, onFlick, onSettled };
@@ -243,7 +340,13 @@ export default function DiceTable({ dice, rollKey, setId, calm, felt = '#2f5d3a'
       const now = performance.now() - w.t0;
       let moving = false;
       for (const d of w.dice) {
-        if (d.throw) {
+        if (d.physThrow) {
+          const done = applyPhysPose(d.physThrow, now / 1000, d);
+          if (done) {
+            d.physThrow = null;
+            if (d.crit) d.critStart = performance.now();
+          } else moving = true;
+        } else if (d.throw) {
           const pose = poseAt(d.throw, now);
           d.group.position.copy(pose.position);
           d.group.quaternion.copy(pose.quaternion);
@@ -253,7 +356,7 @@ export default function DiceTable({ dice, rollKey, setId, calm, felt = '#2f5d3a'
             if (d.crit) d.critStart = performance.now();
           } else moving = true;
         }
-        if (d.crit && !d.throw) {
+        if (d.crit && !d.throw && !d.physThrow) {
           const age = (performance.now() - d.critStart) / 1000;
           const glow = d.crit === 'hit' ? new Color('#ffcc33') : new Color('#ff2a2a');
           d.bodyMat.emissive.copy(glow);
@@ -361,45 +464,102 @@ export default function DiceTable({ dice, rollKey, setId, calm, felt = '#2f5d3a'
     const host = hostRef.current;
     const aspect = host ? host.clientWidth / Math.max(1, host.clientHeight) : 1.6;
     if (rolled || countChanged) {
+      const seq = ++rollSeq.current;
       const { spots, width, depth } = layoutDice(next.length, aspect, Math.random);
       w.width = width;
       w.depth = depth;
       w.fit();
       const from = flickFrom.current ?? new Vector3(Math.random() < 0.5 ? -0.8 : 0.8, 0, 1).normalize();
       flickFrom.current = null;
-      let order = 0;
-      next.forEach((d, i) => {
-        const spec = dice[i]!;
-        // Gehaltene Würfel bleiben, wo sie liegen (nur beim reinen Neuwurf).
-        if (spec.held && rolled && !countChanged && !d.throw) return;
-        d.spot.copy(spots[i]!);
-        const finalQ = restingQuaternion(d.shape, Math.max(1, Math.min(d.sides, spec.value)), (Math.random() - 0.5) * 0.6, Math.floor(Math.random() * 4));
-        const restY = restHeight(d.shape, finalQ);
-        if (d.dynamicLabel) d.dynamicLabel.material = labelMaterial(labelTexture(String(spec.value), 'number', set), set);
-        d.crit = spec.crit ?? null;
-        d.bodyMat.emissiveIntensity = 0;
-        if (calm || !rolled) {
-          d.throw = null;
-          d.group.position.set(d.spot.x, restY, d.spot.z);
-          d.group.quaternion.copy(finalQ);
-          d.ring.position.set(d.spot.x, 0.01, d.spot.z);
-          if (d.crit) d.critStart = performance.now();
-          return;
+
+      const startFallbackThrow = () => {
+        let order = 0;
+        next.forEach((d, i) => {
+          const spec = dice[i]!;
+          if (spec.held && rolled && !countChanged && !d.throw && !d.physThrow) return;
+          d.spot.copy(spots[i]!);
+          const finalQ = restingQuaternion(d.shape, Math.max(1, Math.min(d.sides, spec.value)), (Math.random() - 0.5) * 0.6, Math.floor(Math.random() * 4));
+          const restY = restHeight(d.shape, finalQ);
+          if (d.dynamicLabel) d.dynamicLabel.material = labelMaterial(labelTexture(String(spec.value), 'number', set), set);
+          d.crit = spec.crit ?? null;
+          d.bodyMat.emissiveIntensity = 0;
+          d.physThrow = null;
+          if (calm || !rolled) {
+            d.throw = null;
+            d.group.position.set(d.spot.x, restY, d.spot.z);
+            d.group.quaternion.copy(finalQ);
+            d.ring.position.set(d.spot.x, 0.01, d.spot.z);
+            if (d.crit) d.critStart = performance.now();
+            return;
+          }
+          const start = d.spot.clone().addScaledVector(from, 7 + Math.random() * 2);
+          d.throw = {
+            from: start,
+            to: d.spot.clone(),
+            restY,
+            radius: d.shape.radius,
+            finalQ,
+            spinAxis: new Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(),
+            spinTurns: 2.2 + Math.random() * 1.6,
+            delayMs: order++ * 45,
+            durationMs: THROW_MS,
+          };
+        });
+        w.t0 = performance.now();
+        w.kick();
+      };
+
+      if (simulateDice && !calm && rolled && next.length > 0) {
+        let order = 0;
+        const simDice: DiceTableSimDie[] = next.map((d, i) => {
+          const spec = dice[i]!;
+          const isStill = Boolean(spec.held && rolled && !countChanged && !d.throw && !d.physThrow);
+          if (!isStill) {
+            d.spot.copy(spots[i]!);
+            if (d.dynamicLabel) d.dynamicLabel.material = labelMaterial(labelTexture(String(spec.value), 'number', set), set);
+            d.crit = spec.crit ?? null;
+            d.bodyMat.emissiveIntensity = 0;
+          }
+          return {
+            value: Math.max(1, Math.min(d.sides, spec.value)),
+            size: d.shape.radius * 1.4,
+            collider: shapeColliderFor(d.shape),
+            targets: shapeTargetsFor(d.shape),
+            still: isStill,
+            position: isStill ? [d.group.position.x, d.group.position.y, d.group.position.z] : undefined,
+            quaternion: isStill ? [d.group.quaternion.x, d.group.quaternion.y, d.group.quaternion.z, d.group.quaternion.w] : undefined,
+            targetSpot: [d.spot.x, 0, d.spot.z],
+            delayMs: isStill ? 0 : order++ * 40,
+          };
+        });
+        if (simDice.some((s) => !s.still)) {
+          void simulateDice({
+            dice: simDice,
+            arena: { center: [0, 0], halfX: Math.max(3.4, width / 2 + 1.3), halfZ: Math.max(2.6, depth / 2 + 1.1) },
+            throwFrom: [from.x, from.z],
+            unitSize: 1.2,
+          })
+            .then((res) => {
+              if (rollSeq.current !== seq || world.current !== w) return;
+              if (!res || res.trajectories.length !== next.length) {
+                startFallbackThrow();
+                return;
+              }
+              next.forEach((d, i) => {
+                const traj = res.trajectories[i]!;
+                d.throw = null;
+                d.physThrow = traj.still ? null : traj;
+              });
+              w.t0 = performance.now();
+              w.kick();
+            })
+            .catch(() => {
+              if (rollSeq.current === seq && world.current === w) startFallbackThrow();
+            });
         }
-        const start = d.spot.clone().addScaledVector(from, 7 + Math.random() * 2);
-        d.throw = {
-          from: start,
-          to: d.spot.clone(),
-          restY,
-          radius: d.shape.radius,
-          finalQ,
-          spinAxis: new Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(),
-          spinTurns: 2.2 + Math.random() * 1.6,
-          delayMs: order++ * 45,
-          durationMs: THROW_MS,
-        };
-      });
-      w.t0 = performance.now();
+      } else {
+        startFallbackThrow();
+      }
     }
     // Markierungen: gehalten, weggefallen.
     next.forEach((d, i) => {
@@ -416,7 +576,7 @@ export default function DiceTable({ dice, rollKey, setId, calm, felt = '#2f5d3a'
       }
     });
     w.kick();
-  }, [dice, rollKey, setId, calm, accent]);
+  }, [dice, rollKey, setId, calm, simulateDice, accent]);
 
   return <div ref={hostRef} className={`dice3d-table ${className}`.trim()} style={{ position: 'relative', width: '100%', height: 'clamp(220px, 46vh, 420px)', borderRadius: 16, overflow: 'hidden', ...style }} />;
 }

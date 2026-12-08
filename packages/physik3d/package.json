@@ -9,7 +9,8 @@
     ".": "./src/physik3d-rapier.tsx",
     "./light": "./src/light.ts",
     "./knock": "./src/knock.ts",
-    "./colliders": "./src/colliders.ts"
+    "./colliders": "./src/colliders.ts",
+    "./dice": "./src/dice.ts"
   },
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",

@@ -118,4 +118,5 @@ Der Bot kennt die **Wahrscheinlichkeiten**: Jeder normale Wurf kommt mit 2/36, j
 - Mäxle-Sonderfall mit beiden Optionen; blind weitergeben.
 - Ausscheiden, Sieger, Strafpunkte-Wertung.
 - `playerView` zeigt den Wurf nur dem Würfelnden bis zum Aufdecken.
+- 3D-Würfelphysik (#1456, 8.12.2026): Im 3D-Modus (Web und VR) rollen beide Würfel vorausberechnet im Becher-Hohlkörper (`packages/physik3d/src/dice.ts`) und landen exakt auf dem Server-Wert; „heimlich ansehen“ hebt den Becher (`PeekCup`) nur auf dem eigenen Gerät animiert an.
 - **Bot:** Der schwere Bot schlägt den leichten deutlich (statistischer Test); keine feste Lügenquote, die sich leicht ausnutzen lässt.

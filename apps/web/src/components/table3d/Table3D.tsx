@@ -9,7 +9,7 @@
  */
 import { isCard, parseFractionEntry, spotKey, withSet, type EntryZone, type Spot, type TableOf, type TableSpec } from '@brett-und-blatt/engine';
 import { Knockable, knockStore } from '@brett-und-blatt/physik3d/light';
-import { TableHostProvider, TableView, type GrabHandle, type GrabOptions, type TableHost, type TableIntent, type TableIntents, type Vec3 } from '@brett-und-blatt/tisch3d';
+import { TableHostProvider, TableView, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableHost, type TableIntent, type TableIntents, type Vec3 } from '@brett-und-blatt/tisch3d';
 import { RACK_Z } from '@brett-und-blatt/tisch3d/layout';
 import { math, useInputIntent, usePhysics3DActive } from '@brett-und-blatt/ui';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
@@ -186,7 +186,31 @@ function WebKnock({ id, children }: { id: string; children: ReactNode }) {
   );
 }
 
-const webHost: TableHost = { useGrab: useWebGrab, Knock: WebKnock, Button: WebButton, Bowl: WebBowl };
+/** Lädt die Rapier-Würfelsimulation erst beim ersten Wurf im 3D-Modus mit aktiver Physik (#1456). */
+let diceSimModule: Promise<typeof import('@brett-und-blatt/physik3d/dice')> | null = null;
+
+const webSimulateDice: DiceSimulator = async (req: DiceRollRequest) => {
+  diceSimModule ??= import('@brett-und-blatt/physik3d/dice');
+  const { simulateDiceThrow } = await diceSimModule;
+  return simulateDiceThrow({
+    dice: req.values.map((value, i) => ({
+      value,
+      size: req.size,
+      still: req.held[i] ?? false,
+      position: req.prevPositions?.[i],
+      quaternion: req.prevQuaternions?.[i],
+      targetSpot: [req.at[0] + (i - (req.values.length - 1) / 2) * req.size * 1.4, req.floorY, req.at[1]],
+      delayMs: i * 35,
+    })),
+    floorY: req.floorY,
+    cup: req.cup,
+    arena: req.arena,
+    unitSize: 0.05,
+  });
+};
+
+const webHostStatic: TableHost = { useGrab: useWebGrab, Knock: WebKnock, Button: WebButton, Bowl: WebBowl };
+const webHostPhysics: TableHost = { ...webHostStatic, simulateDice: webSimulateDice };
 
 // ---------------------------------------------------------------------------
 // Kamera „Tischblick“
@@ -386,7 +410,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
     return false;
   }, 5);
   const tableView = spec ? (
-    <TableHostProvider value={webHost}>
+    <TableHostProvider value={physicsOn ? webHostPhysics : webHostStatic}>
       <TableView spec={spec} labels={spec.secretMoves ? [] : labels} intents={hub} onSelection={setSelection} floatingButtons={false} onMove={(i, set) => legalMoves[i] !== undefined && onMove(set ? withSet(legalMoves[i], set) : legalMoves[i])} />
     </TableHostProvider>
   ) : null;

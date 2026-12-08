@@ -10,7 +10,7 @@ import { drop, dropTargets, highlighted, isCard, isFigure, isPiece, isTile, next
 import { useFrame } from '@react-three/fiber';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import type { Group } from 'three';
-import { BellMesh, CupMesh, DieMesh, dieSpot } from './dice';
+import { BellMesh, CupMesh, DiceZoneGroup, dieSpot, type DiceSimulator } from './dice';
 import { SignMesh, TileMesh, benchSlot } from './tiles';
 import { FigureMesh, HeroMesh, ManaCrystals, Socket, arenaSlot, heroSpot, manaSpot } from './arena';
 import { CARD_H, CardMesh, buttonSlot, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
@@ -39,13 +39,15 @@ export interface GrabHandle {
   layer: ReactNode;
 }
 
-/** Bausteine der App: Greifen, Umwerfen, Knöpfe, Schale, Vibration beim Überfahren. */
+/** Bausteine der App: Greifen, Umwerfen, Knöpfe, Schale, Vibration beim Überfahren, Würfel-Physik. */
 export interface TableHost {
   useGrab: (options: GrabOptions) => GrabHandle;
   Knock: ComponentType<{ id: string; children: ReactNode }>;
   Button: ComponentType<{ label: string; position: Vec3; rotation?: Vec3; width?: number; height?: number; onPress: () => void }>;
   Bowl: ComponentType<{ x: number; z: number; onGrab: (e: { pointerId?: number }) => void; children?: ReactNode }>;
   hover?: () => void;
+  /** Optionale physikalische Vorausrechnung für Würfelwürfe (#1456). Ohne Angabe läuft der einfache Fallback. */
+  simulateDice?: DiceSimulator;
 }
 
 const HostContext = createContext<TableHost | null>(null);
@@ -60,25 +62,20 @@ export const PALETTE: Record<PieceLook['color'], string> = { light: '#efe3c8', d
 export const GOLD = '#e6b450';
 const LINE = '#2f1f12';
 
-/** Ein Spielstein nach seinem Aussehen. `size`: Feldgröße bzw. Steinradius je nach Form. */
-/** Wie lange der angehobene Becher offen bleibt (ms). */
-const PEEK_MS = 3500;
-
-/** Eigene Würfel unter dem Becher: antippen hebt ihn an, nach einer Weile (und nach jedem Wurf kurz) steht er wieder. */
-function PeekDice({ at, tick, host, children }: { at: [number, number]; tick?: string; host: TableHost; children: ReactNode }) {
-  const [open, setOpen] = useState(true);
-  useEffect(() => {
-    setOpen(true);
-    const t = setTimeout(() => setOpen(false), PEEK_MS);
-    return () => clearTimeout(t);
-  }, [tick]);
-  useEffect(() => {
-    if (!open) return;
-    const t = setTimeout(() => setOpen(false), PEEK_MS);
-    return () => clearTimeout(t);
-  }, [open]);
-  if (open) return <group onClick={(e) => { e.stopPropagation(); setOpen(false); }}>{children}</group>;
-  return <CupMesh position={[at[0], 0, at[1]]} covering lit onPress={() => setOpen(true)} hover={host.hover} />;
+/** Prüft, ob an `(x, z)` eine Brett-Platte liegt (z. B. Ludo), damit Würfel darauf statt darin landen. */
+function diceFloorY(zones: readonly Zone[], at: readonly [number, number]): number {
+  for (const z of zones) {
+    if (z.kind === 'grid' && z.plate[0] > 0 && z.plate[1] > 0) {
+      const cx = z.at?.[0] ?? 0;
+      const cz = z.at?.[1] ?? 0;
+      if (Math.abs(at[0] - cx) <= z.plate[0] / 2 && Math.abs(at[1] - cz) <= z.plate[1] / 2) return BOARD_TOP;
+    } else if (z.kind === 'points' && z.plate[0] > 0 && z.plate[1] > 0) {
+      if (z.shape === 'round' || z.shape === 'hex') {
+        if (Math.hypot(at[0], at[1]) <= z.plate[0] / 2) return BOARD_TOP;
+      } else if (Math.abs(at[0]) <= z.plate[0] / 2 && Math.abs(at[1]) <= z.plate[1] / 2) return BOARD_TOP;
+    }
+  }
+  return 0;
 }
 
 /** Dauer des Wendens (ms). */
@@ -871,22 +868,24 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
       case 'mana':
         return [<ManaCrystals key={z.id} zone={z} position={manaSpot(z, spec)} facing={0} />];
       case 'dice': {
-        // Verdeckt (Mäxle bei den anderen): umgedrehter Becher über den Würfeln.
-        if (z.covered) return [<CupMesh key={z.id} position={[z.at[0], 0, z.at[1]]} covering />];
-        const dice = z.values.map((value, i) => {
-          const spot = { zone: z.id, at: i };
-          const k = spotKey(spot);
-          const active = litKeys.has(k) || pathKeys.has(k);
-          return <DieMesh key={`${z.id}-${i}`} value={value} position={dieSpot(z, i)} size={z.size} held={z.held?.[i]} lit={active} tick={z.tick} onPress={active ? () => tap(spot) : undefined} hover={host.hover} />;
-        });
-        if (z.peek && z.values.some((v) => v !== null)) {
-          return [
-            <PeekDice key={z.id} at={z.at} tick={z.tick} host={host}>
-              {dice}
-            </PeekDice>,
-          ];
-        }
-        return dice;
+        return [
+          <DiceZoneGroup
+            key={z.id}
+            zone={z}
+            floorY={diceFloorY(zones, z.at)}
+            simulateDice={host.simulateDice}
+            litAt={(i) => {
+              const k = spotKey({ zone: z.id, at: i });
+              return litKeys.has(k) || pathKeys.has(k);
+            }}
+            onPressAt={(i) => {
+              const spot = { zone: z.id, at: i };
+              const k = spotKey(spot);
+              return litKeys.has(k) || pathKeys.has(k) ? () => tap(spot) : undefined;
+            }}
+            hover={host.hover}
+          />,
+        ];
       }
       case 'meter': {
         const width = z.width ?? 0.4;
