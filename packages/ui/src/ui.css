@@ -200,6 +200,39 @@ button.bub-cell:focus-visible {
   display: block;
 }
 
+/* Gefühls-Clip über dem Porträt im Schild (#1420): rund beschnitten, Lage setzt PlayerShield in px. */
+.bub-shield-overlay {
+  position: absolute;
+  display: grid;
+  overflow: hidden;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.bub-shield-overlay > * {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Kleiner Chip mit Gefühls-Clip (#1420): Clip liegt genau über dem Standbild. */
+.bub-chip-mood {
+  display: inline-grid;
+  vertical-align: -0.3em;
+}
+
+.bub-chip-mood > * {
+  grid-area: 1 / 1;
+}
+
+.bub-chip-mood > video {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .bub-shield-badge {
   position: absolute;
   right: 0;

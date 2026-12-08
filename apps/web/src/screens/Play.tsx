@@ -26,6 +26,7 @@ import { avatarLargeUrl } from '../lib/avatarArt';
 import { useInputSettings } from '../lib/inputSettings';
 import { AfterGameBar } from '../components/AfterGameBar';
 import { Ceremony } from '../components/Ceremony';
+import { seatMood } from '../lib/moodClips';
 import { Notes } from '../components/Notes';
 import { hasNote, notesKey } from '../lib/notes';
 import { Replay, canReplay } from '../components/Replay';
@@ -662,6 +663,8 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
         thinking={!concealed && session.isThinking(index) && seat.kind === 'bot'}
         away={session.isAway(index)}
         winner={result?.kind === 'win' && result.winners.includes(index)}
+        // Gefühls-Clip (#1420), sobald die Siegerehrung zu ist: Sieger freuen sich, die anderen sind enttäuscht.
+        mood={result && ceremonyClosed ? seatMood(result, index) : undefined}
         clock={session.timed ? session.clock(index) : null}
         // Im Sitzring bestimmt dessen Stufe die Größe (#494, #548); nur in der Leiste gilt `sideShield`.
         size={around ? undefined : sideShield > 0 ? 'card' : 'compact'}

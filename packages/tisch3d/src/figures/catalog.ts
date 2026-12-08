@@ -42,6 +42,18 @@ const MODEL_URLS: Record<string, { lod0: string; lod1?: string; tintable?: boole
     lod1: new URL('./modelle/dice/becher-lod1.glb', import.meta.url).href,
     tintable: false,
   },
+  'mill.stein': {
+    lod0: new URL('./modelle/mill/stein.glb', import.meta.url).href,
+    lod1: new URL('./modelle/mill/stein-lod1.glb', import.meta.url).href,
+  },
+  'checkers.stein': {
+    lod0: new URL('./modelle/checkers/stein.glb', import.meta.url).href,
+    lod1: new URL('./modelle/checkers/stein-lod1.glb', import.meta.url).href,
+  },
+  'checkers.dame': {
+    lod0: new URL('./modelle/checkers/dame.glb', import.meta.url).href,
+    lod1: new URL('./modelle/checkers/dame-lod1.glb', import.meta.url).href,
+  },
 };
 
 const catalogMap = new Map<string, FigureModelSpec>();
