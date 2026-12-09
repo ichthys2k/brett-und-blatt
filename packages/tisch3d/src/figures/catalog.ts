@@ -128,6 +128,21 @@ const MODEL_URLS: Record<string, { lod0: string; lod1?: string; tintable?: boole
     lod1: new URL('./modelle/arena/brunnen-lod1.glb', import.meta.url).href,
     tintable: false,
   },
+  'arena.baum': {
+    lod0: new URL('./modelle/arena/baum.glb', import.meta.url).href,
+    lod1: new URL('./modelle/arena/baum-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'arena.busch': {
+    lod0: new URL('./modelle/arena/busch.glb', import.meta.url).href,
+    lod1: new URL('./modelle/arena/busch-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'arena.kisten': {
+    lod0: new URL('./modelle/arena/kisten.glb', import.meta.url).href,
+    lod1: new URL('./modelle/arena/kisten-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
 };
 
 const catalogMap = new Map<string, FigureModelSpec>();

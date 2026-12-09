@@ -10,7 +10,7 @@ describe('3D-Dame-Arena „Brezelbach bei Abendlicht“ (#1482)', () => {
     expect(new Set(samples.map((n) => n.toFixed(3))).size).toBeGreaterThan(10);
   });
 
-  it('stellt alle zehn 3D-Arena-Modelle (Requisiten + Marktplatz-Gebäude) ungefärbt im Katalog bereit', () => {
+  it('stellt alle 13 3D-Arena-Modelle (Requisiten, Marktplatz-Gebäude, Bäume, Büsche & Kisten) ungefärbt im Katalog bereit', () => {
     for (const key of [
       'arena.laterne',
       'arena.fass',
@@ -22,6 +22,9 @@ describe('3D-Dame-Arena „Brezelbach bei Abendlicht“ (#1482)', () => {
       'arena.haus-turm',
       'arena.marktstand',
       'arena.brunnen',
+      'arena.baum',
+      'arena.busch',
+      'arena.kisten',
     ]) {
       const spec = getFigureModel(key);
       expect(spec, key).not.toBeNull();
@@ -30,17 +33,21 @@ describe('3D-Dame-Arena „Brezelbach bei Abendlicht“ (#1482)', () => {
     }
   });
 
-  it('stellt modulare Marktplatz-Gebäude rings um das Brett auf und hält Brett & Kameragasse frei', () => {
+  it('stellt modulare Marktplatz-Gebäude, Bäume, Büsche & Utensilien kompakt ums Brett auf und hält Brett & Kameragasse frei', () => {
     const kinds = new Set(MARKET_SQUARE_BUILDINGS.map((b) => b.kind));
-    expect(kinds).toEqual(new Set(['haus-taverne', 'haus-giebel', 'haus-laden', 'haus-turm', 'marktstand', 'brunnen']));
-    expect(MARKET_SQUARE_BUILDINGS.length).toBeGreaterThanOrEqual(12);
+    expect(kinds).toEqual(
+      new Set(['haus-taverne', 'haus-giebel', 'haus-laden', 'haus-turm', 'marktstand', 'brunnen', 'baum', 'busch', 'kisten']),
+    );
+    expect(MARKET_SQUARE_BUILDINGS.length).toBeGreaterThanOrEqual(30);
     for (const b of MARKET_SQUARE_BUILDINGS) {
       const [x, , z] = b.position;
       const dist = Math.hypot(x, z);
-      // Kein Gebäude steht auf dem Damebrett oder den Steinschalen
-      expect(dist).toBeGreaterThan(0.7);
-      // Vordere Kamerasichtlinie (mittig vorne) bleibt frei
-      if (z > 0.55) expect(Math.abs(x)).toBeGreaterThan(0.35);
+      // Kein Objekt steht auf dem Damebrett oder den Steinschalen
+      expect(dist).toBeGreaterThan(0.42);
+      // Alles bleibt kompakt im Dota-Underlords-Diorama-Ring
+      expect(dist).toBeLessThan(0.85);
+      // Vordere Kamerasichtlinie bleibt frei von hohen Dächern
+      if (z > 0.45 && b.height > 0.12) expect(Math.abs(x)).toBeGreaterThan(0.35);
     }
   });
 });
