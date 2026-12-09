@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { flickerIntensity } from '../src/arenas';
+import { MARKET_SQUARE_BUILDINGS, flickerIntensity } from '../src/arenas';
 import { getFigureModel } from '../src/figures/catalog';
 
 describe('3D-Dame-Arena „Brezelbach bei Abendlicht“ (#1482)', () => {
@@ -10,12 +10,37 @@ describe('3D-Dame-Arena „Brezelbach bei Abendlicht“ (#1482)', () => {
     expect(new Set(samples.map((n) => n.toFixed(3))).size).toBeGreaterThan(10);
   });
 
-  it('stellt alle vier 3D-Arena-Requisiten ungefärbt im Figurenkatalog bereit', () => {
-    for (const key of ['arena.laterne', 'arena.fass', 'arena.rabe', 'arena.pfeiler']) {
+  it('stellt alle zehn 3D-Arena-Modelle (Requisiten + Marktplatz-Gebäude) ungefärbt im Katalog bereit', () => {
+    for (const key of [
+      'arena.laterne',
+      'arena.fass',
+      'arena.rabe',
+      'arena.pfeiler',
+      'arena.haus-taverne',
+      'arena.haus-giebel',
+      'arena.haus-laden',
+      'arena.haus-turm',
+      'arena.marktstand',
+      'arena.brunnen',
+    ]) {
       const spec = getFigureModel(key);
       expect(spec, key).not.toBeNull();
       expect(spec!.tintable).toBe(false);
       expect(spec!.sizeKb).toBeLessThanOrEqual(150);
+    }
+  });
+
+  it('stellt modulare Marktplatz-Gebäude rings um das Brett auf und hält Brett & Kameragasse frei', () => {
+    const kinds = new Set(MARKET_SQUARE_BUILDINGS.map((b) => b.kind));
+    expect(kinds).toEqual(new Set(['haus-taverne', 'haus-giebel', 'haus-laden', 'haus-turm', 'marktstand', 'brunnen']));
+    expect(MARKET_SQUARE_BUILDINGS.length).toBeGreaterThanOrEqual(12);
+    for (const b of MARKET_SQUARE_BUILDINGS) {
+      const [x, , z] = b.position;
+      const dist = Math.hypot(x, z);
+      // Kein Gebäude steht auf dem Damebrett oder den Steinschalen
+      expect(dist).toBeGreaterThan(0.7);
+      // Vordere Kamerasichtlinie (mittig vorne) bleibt frei
+      if (z > 0.55) expect(Math.abs(x)).toBeGreaterThan(0.35);
     }
   });
 });
