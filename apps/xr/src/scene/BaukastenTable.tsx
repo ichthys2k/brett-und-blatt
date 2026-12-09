@@ -50,7 +50,7 @@ export function BaukastenTable({ game, onMove }: { game: GameMessage; onMove: (m
   return (
     <TableHostProvider value={host}>
       <group position={[TABLE_CENTER[0], TOP, TABLE_CENTER[2]]}>
-        {game.gameId === 'checkers' && <CheckersArena spec={spec} vr onInteract={() => void pulse('hover')} />}
+        {(game.gameId === 'checkers' || game.gameId === 'chess') && <CheckersArena spec={spec} vr onInteract={() => void pulse('hover')} />}
         <TableView spec={spec} labels={spec.secretMoves ? undefined : game.moveLabels} onMove={(i, set) => onMove(set ? withSet(game.legalMoves[i], set) : game.legalMoves[i])} />
       </group>
     </TableHostProvider>

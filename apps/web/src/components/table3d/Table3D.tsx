@@ -9,7 +9,7 @@
  */
 import { isCard, parseFractionEntry, spotKey, withSet, type EntryZone, type Spot, type TableOf, type TableSpec } from '@brett-und-blatt/engine';
 import { Knockable, knockStore, stepSpringGrab, type SpringGrabState } from '@brett-und-blatt/physik3d/light';
-import { CheckersArena, TableHostProvider, TableView, gameHasFigureModels, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableFigureSetId, type TableHost, type TableIntent, type TableIntents, type Vec3 } from '@brett-und-blatt/tisch3d';
+import { CheckersArena, FullscreenIcon, TableHostProvider, TableView, gameHasFigureModels, useFullscreen3D, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableFigureSetId, type TableHost, type TableIntent, type TableIntents, type Vec3 } from '@brett-und-blatt/tisch3d';
 import { RACK_Z } from '@brett-und-blatt/tisch3d/layout';
 import { math, setTable3DFigureSet, useInputIntent, usePhysics3DActive, useTable3DFigureSet } from '@brett-und-blatt/ui';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
@@ -490,6 +490,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
 
   const spec: TableSpec | null = useMemo(() => (table ? table(view, legalMoves, seat) : null), [table, view, legalMoves, seat]);
   const root = useRef<HTMLDivElement>(null);
+  const fullscreen = useFullscreen3D(root);
   const hub = useIntentHub();
   const [selection, setSelection] = useState<{ path: Spot[]; lit: Spot[] }>({ path: [], lit: [] });
   useInputIntent((intent) => {
@@ -504,7 +505,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
     </TableHostProvider>
   ) : null;
   return (
-    <div ref={root} className="bub-3d-table" data-physics={physicsOn ? 'on' : 'off'} data-ready={viewReady ? '1' : '0'} tabIndex={0} aria-label="Spielfeld in 3D. Pfeiltasten wählen ein Ziel, Eingabe setzt.">
+    <div ref={root} className="bub-3d-table" data-physics={physicsOn ? 'on' : 'off'} data-ready={viewReady ? '1' : '0'} data-fullscreen={fullscreen.active ? '1' : undefined} tabIndex={0} aria-label="Spielfeld in 3D. Pfeiltasten wählen ein Ziel, Eingabe setzt.">
       {spec ? (
         <Canvas className="bub-3d-canvas" camera={{ fov: 40, near: 0.02, far: 20 }} dpr={[1, 2]}>
           {gameId === 'checkers' ? (
@@ -571,6 +572,16 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
         )}
         <button type="button" className="bub-3d-tool bub-3d-reset" onClick={() => setResetKey((k) => k + 1)} title="Blick zurück auf den eigenen Platz" aria-label="Blick zurücksetzen">
           ⟲
+        </button>
+        <button
+          type="button"
+          className="bub-3d-tool bub-3d-fullscreen"
+          onClick={fullscreen.toggle}
+          title={fullscreen.active ? 'Vollbild beenden' : '3D-Ansicht im Vollbild'}
+          aria-label={fullscreen.active ? 'Vollbild beenden' : '3D-Ansicht im Vollbild'}
+          aria-pressed={fullscreen.active}
+        >
+          <FullscreenIcon active={fullscreen.active} />
         </button>
       </div>
       {/* Zugliste für Bildschirmleser */}

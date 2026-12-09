@@ -10,8 +10,49 @@
 .s3d-wrap:focus-visible {
   box-shadow: 0 0 0 3px #2f7bd8;
 }
+.s3d-wrap[data-fullscreen='1'] {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  width: 100vw;
+  height: 100dvh;
+  border-radius: 0;
+  background: #05070e;
+}
+.s3d-wrap:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  border-radius: 0;
+  background: #05070e;
+}
 .s3d-wrap canvas {
   touch-action: none;
+}
+.s3d-tools {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  z-index: 2;
+  display: flex;
+  gap: 0.4rem;
+}
+.s3d-tool {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: none;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.45);
+  color: #fff;
+  cursor: pointer;
+}
+.s3d-tool:hover {
+  background: rgb(0 0 0 / 0.65);
+}
+.s3d-tool:focus-visible {
+  outline: 2px solid #e6b450;
+  outline-offset: 2px;
 }
 .s3d-skip {
   position: absolute;
