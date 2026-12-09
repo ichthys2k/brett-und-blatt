@@ -185,3 +185,50 @@ export function samplePieceMotion(
     done: false,
   };
 }
+
+export interface BoardPieceSnapshot {
+  pos: Vec3;
+  look: Pick<PieceLook, 'color' | 'shape'>;
+}
+
+/**
+ * Ordnet neu erschienene Brett-Figuren ohne stabile ID (z. B. Dame `dame-${feld}-...`, Mühle)
+ * verschwundenen Figuren derselben Farbe & Form zu, damit sie direkt von Ort zu Ort ziehen
+ * statt von außen anzufliegen (#1477). Nur wirklich geschlagene/entfernte Steine bleiben in `removedIds`.
+ */
+export function matchMovedPieces<T extends BoardPieceSnapshot>(
+  prev: ReadonlyMap<string, T>,
+  next: ReadonlyMap<string, T>,
+): { movedFrom: Map<string, { fromId: string; fromPos: Vec3 }>; removedIds: Set<string> } {
+  const missing: { id: string; item: T }[] = [];
+  const added: { id: string; item: T }[] = [];
+  for (const [id, item] of prev.entries()) {
+    if (!next.has(id)) missing.push({ id, item });
+  }
+  for (const [id, item] of next.entries()) {
+    if (!prev.has(id)) added.push({ id, item });
+  }
+
+  const movedFrom = new Map<string, { fromId: string; fromPos: Vec3 }>();
+  const usedMissing = new Set<string>();
+
+  for (const add of added) {
+    let best: { id: string; item: T; dist: number } | null = null;
+    for (const miss of missing) {
+      if (usedMissing.has(miss.id)) continue;
+      if (miss.item.look.color !== add.item.look.color || miss.item.look.shape !== add.item.look.shape) continue;
+      const d = distXZ(miss.item.pos, add.item.pos);
+      if (!best || d < best.dist) best = { id: miss.id, item: miss.item, dist: d };
+    }
+    if (best) {
+      usedMissing.add(best.id);
+      movedFrom.set(add.id, { fromId: best.id, fromPos: best.item.pos });
+    }
+  }
+
+  const removedIds = new Set<string>();
+  for (const miss of missing) {
+    if (!usedMissing.has(miss.id)) removedIds.add(miss.id);
+  }
+  return { movedFrom, removedIds };
+}
