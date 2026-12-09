@@ -6,3 +6,4 @@ export { BellMesh, CupMesh, DieMesh, DiceZoneGroup, dieSpot, type DiceRollReques
 export { SignMesh, TileMesh, benchSlot } from './tiles';
 export { FIGURE_CATALOG, TABLE_FIGURE_SETS, gameHasFigureModels, getFigureModel, resolveFigureModel, type CollisionSpec, type FigureModelSpec, type TableFigureSetChoice, type TableFigureSetId } from './figures/catalog';
 export { CheckersArena, MarketSquareArena, NightSkybox, flickerIntensity, scalePointLight, skyboxRadiusForScale, type CheckersArenaProps, type NightSkyboxProps } from './arenas';
+export { FullscreenIcon, canUseNativeFullscreen, currentFullscreenElement, useFullscreen3D, type Fullscreen3DHandle } from './fullscreen';

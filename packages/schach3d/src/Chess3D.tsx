@@ -1,4 +1,4 @@
-import { MarketSquareArena } from '@brett-und-blatt/tisch3d';
+import { FullscreenIcon, MarketSquareArena, useFullscreen3D } from '@brett-und-blatt/tisch3d';
 import { Canvas, useFrame, useLoader, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Component, Fragment, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import * as THREE from 'three';
@@ -55,6 +55,8 @@ const GOLD = '#d8a838';
 const ARROWS: Record<string, 'up' | 'down' | 'left' | 'right'> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
 
 export default function Chess3D(props: Chess3DProps) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const fullscreen = useFullscreen3D(wrapRef);
   const [busy, setBusyState] = useState(false);
   const [ownCursor, setCursor] = useState<number | null>(null);
   const ownSkip = useRef<() => void>(() => {});
@@ -86,7 +88,9 @@ export default function Chess3D(props: Chess3DProps) {
   return (
     <Boundary onError={props.onUnavailable}>
       <div
+        ref={wrapRef}
         className="s3d-wrap"
+        data-fullscreen={fullscreen.active ? '1' : undefined}
         tabIndex={0}
         role="application"
         aria-roledescription="3D-Schachbrett"
@@ -104,6 +108,18 @@ export default function Chess3D(props: Chess3DProps) {
             Überspringen
           </button>
         )}
+        <div className="s3d-tools">
+          <button
+            type="button"
+            className="s3d-tool s3d-fullscreen"
+            onClick={fullscreen.toggle}
+            title={fullscreen.active ? 'Vollbild beenden' : '3D-Ansicht im Vollbild'}
+            aria-label={fullscreen.active ? 'Vollbild beenden' : '3D-Ansicht im Vollbild'}
+            aria-pressed={fullscreen.active}
+          >
+            <FullscreenIcon active={fullscreen.active} />
+          </button>
+        </div>
         <span className="s3d-sr" aria-live="polite">
           {cursor !== null ? (props.squareLabel?.(cursor) ?? squareName(cursor)) : ''}
         </span>
