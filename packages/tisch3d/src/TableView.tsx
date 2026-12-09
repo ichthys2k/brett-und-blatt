@@ -318,7 +318,8 @@ export function PieceMesh({ look, size, glow = false, win = false, figureSet }: 
 
   const modelSpec = resolveFigureModel(look.model, figureSet ?? 'models');
   if (!modelSpec) return fallback;
-  // Zielhöhe passend zur Feldgröße und Bauform (Kegel/Sternhalma/Türme hoch, Steine flach, gekrönte Dame höher)
+  // Zielhöhe und Maximaldurchmesser passend zur Feldgröße (flache Steine wie Dame/Mühle/Go/Reversi
+  // dürfen trotz kleinem Höhen-Breiten-Verhältnis niemals über ihr Feld hinauswachsen).
   const targetHeight =
     look.model === 'dragon-towers.turm'
       ? size * 1.1
@@ -330,13 +331,19 @@ export function PieceMesh({ look, size, glow = false, win = false, figureSet }: 
             ? size * 0.55
             : look.shape === 'checker'
               ? look.crowned
-                ? size * 0.58
+                ? size * 0.5
                 : size * 0.24
               : size * 1.2;
+  const maxDiameter =
+    look.shape === 'stone'
+      ? size * 1.85
+      : look.shape === 'checker'
+        ? size * 0.76
+        : size * 0.78;
   if (look.model === 'dragon-towers.turm' && look.crowned) {
     return (
       <group>
-        <FigureModel spec={modelSpec} targetHeight={targetHeight} color={color} glow={glow} win={win} fallback={fallback} />
+        <FigureModel spec={modelSpec} targetHeight={targetHeight} maxDiameter={maxDiameter} color={color} glow={glow} win={win} fallback={fallback} />
         <mesh position={[0, 0.004, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[size * 0.34, size * 0.045, 10, 24]} />
           <meshStandardMaterial color={GOLD} metalness={0.55} roughness={0.3} />
@@ -344,7 +351,7 @@ export function PieceMesh({ look, size, glow = false, win = false, figureSet }: 
       </group>
     );
   }
-  return <FigureModel spec={modelSpec} targetHeight={targetHeight} color={color} glow={glow} win={win} fallback={fallback} />;
+  return <FigureModel spec={modelSpec} targetHeight={targetHeight} maxDiameter={maxDiameter} color={color} glow={glow} win={win} fallback={fallback} />;
 }
 
 /** Schachfigur, gebaut für ein Feld von 5 cm und auf `size` skaliert; Unterkante bei 0. */

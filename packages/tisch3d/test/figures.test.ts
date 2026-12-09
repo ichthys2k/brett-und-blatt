@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FIGURE_CATALOG, TABLE_FIGURE_SETS, gameHasFigureModels, getFigureModel, resolveFigureModel } from '../src/figures/catalog';
+import { computeFigureScale } from '../src/figures/FigureModel';
 
 describe('3D-Figurenkatalog (P4, #1458)', () => {
   it('enthält den Kegel für Nicht ärgern! mit Kollisionsform und Zielhöhe', () => {
@@ -55,5 +56,14 @@ describe('3D-Figurenkatalog (P4, #1458)', () => {
       expect(spec?.triangles).toBeLessThanOrEqual(3000);
       expect(spec?.sizeKb).toBeLessThanOrEqual(150);
     }
+  });
+
+  it('begrenzt den Durchmesser flacher Spielsteine (Dame, Mühle, Go, Reversi) auf das Feld', () => {
+    const stein = getFigureModel('checkers.stein')!;
+    const cell = 0.0525; // 8×8-Damebrett
+    const scale = computeFigureScale(stein, cell * 0.24, cell * 0.76);
+    const renderedDiameter = (stein.collision.form === 'cylinder' ? stein.collision.radius * 2 : 0) * scale;
+    expect(renderedDiameter).toBeLessThanOrEqual(cell * 0.76 + 1e-6);
+    expect(renderedDiameter).toBeGreaterThan(cell * 0.6);
   });
 });
