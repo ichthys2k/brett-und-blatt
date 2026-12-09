@@ -256,14 +256,39 @@ function BuildingFallback({ kind, height }: { kind: MarketBuildingKind; height: 
   );
 }
 
+/**
+ * Überträgt eine Position aus dem Web-Diorama (`r ≈ 0,36–0,78 m`) kompakt auf den runden
+ * VR-Tavernentisch (`GAME_TABLE.radius = 0,62 m`), sodass kein Objekt ins Damebrett ragt
+ * und keines über die Tischkante übersteht.
+ */
+export function vrTablePosition([x, y, z]: Vec3): Vec3 {
+  const dist = Math.hypot(x, z);
+  if (dist < 0.001) return [x, Math.max(0, y), z];
+  const mapped = 0.36 + Math.max(0, dist - 0.36) * 0.44;
+  const clamped = Math.min(0.545, mapped);
+  const scale = clamped / dist;
+  return [x * scale, Math.max(0, y), z * scale];
+}
+
 /** Ein einzelnes 3D-Gebäude am Marktplatz (lädt `arena.<kind>` aus dem Figurenkatalog). */
-function MarketBuilding({ placement }: { placement: MarketBuildingPlacement }) {
+function MarketBuilding({ placement, vr = false }: { placement: MarketBuildingPlacement; vr?: boolean }) {
   const spec = getFigureModel(`arena.${placement.kind}`);
-  const fallback = <BuildingFallback kind={placement.kind} height={placement.height} />;
+  const height = vr ? placement.height * 0.62 : placement.height;
+  const maxDiameter = vr ? placement.maxDiameter * 0.62 : placement.maxDiameter;
+  const pos = vr ? vrTablePosition(placement.position) : placement.position;
+  const fallback = <BuildingFallback kind={placement.kind} height={height} />;
   return (
-    <group position={placement.position} rotation={[0, placement.rotY, 0]}>
+    <group position={pos} rotation={[0, placement.rotY, 0]}>
       {spec ? (
-        <FigureModel spec={spec} targetHeight={placement.height} maxDiameter={placement.maxDiameter} color="#ffffff" fallback={fallback} />
+        <FigureModel
+          spec={spec}
+          targetHeight={height}
+          maxDiameter={maxDiameter}
+          color="#ffffff"
+          preferLod1={vr}
+          castShadow={!vr}
+          fallback={fallback}
+        />
       ) : (
         fallback
       )}
@@ -272,18 +297,18 @@ function MarketBuilding({ placement }: { placement: MarketBuildingPlacement }) {
 }
 
 /** Sanft aufsteigende Kaminrauch-Wölkchen über den Marktplatz-Dächern in einem Draw-Call. */
-function ChimneySmoke() {
+function ChimneySmoke({ vr = false }: { vr?: boolean }) {
   const meshRef = useRef<InstancedMesh>(null);
   const chimneys = useMemo(
     () =>
-      MARKET_SQUARE_BUILDINGS.filter((b) => b.smoke).map((b) => ({
-        x: b.position[0],
-        y: b.position[1] + b.height + 0.02,
-        z: b.position[2],
-      })),
-    [],
+      MARKET_SQUARE_BUILDINGS.filter((b) => b.smoke).map((b) => {
+        const p = vr ? vrTablePosition(b.position) : b.position;
+        const h = vr ? b.height * 0.62 : b.height;
+        return { x: p[0], y: p[1] + h + (vr ? 0.012 : 0.02), z: p[2] };
+      }),
+    [vr],
   );
-  const puffsPerChimney = 7;
+  const puffsPerChimney = vr ? 5 : 7;
   const count = chimneys.length * puffsPerChimney;
   const dummy = useMemo(() => new Object3D(), []);
 
@@ -291,15 +316,16 @@ function ChimneySmoke() {
     const inst = meshRef.current;
     if (!inst || count === 0) return;
     const t = reducedMotion() ? 0.3 : clock.getElapsedTime();
+    const scaleFactor = vr ? 0.65 : 1;
     let idx = 0;
     for (let c = 0; c < chimneys.length; c++) {
       const ch = chimneys[c]!;
       for (let p = 0; p < puffsPerChimney; p++) {
         const life = ((t * 0.22 + p / puffsPerChimney + c * 0.31) % 1 + 1) % 1;
-        const driftX = Math.sin(life * 3.2 + c) * 0.025 + life * 0.035;
-        const driftZ = Math.cos(life * 2.5 + c) * 0.018;
-        const s = 0.01 + Math.sin(life * Math.PI) * 0.022;
-        dummy.position.set(ch.x + driftX, ch.y + life * 0.22, ch.z + driftZ);
+        const driftX = (Math.sin(life * 3.2 + c) * 0.025 + life * 0.035) * scaleFactor;
+        const driftZ = Math.cos(life * 2.5 + c) * 0.018 * scaleFactor;
+        const s = (0.01 + Math.sin(life * Math.PI) * 0.022) * scaleFactor;
+        dummy.position.set(ch.x + driftX, ch.y + life * 0.22 * scaleFactor, ch.z + driftZ);
         dummy.scale.setScalar(s);
         dummy.updateMatrix();
         inst.setMatrixAt(idx++, dummy.matrix);
@@ -361,26 +387,26 @@ export function flickerIntensity(base: number, timeSec: number, phase = 0): numb
   return base + Math.sin(timeSec * 4.3 + phase) * 0.08 + Math.sin(timeSec * 11.7 + phase * 1.9) * 0.04;
 }
 
-/** 36 schwebende Glühwürmchen / warme Lichtstäubchen in einem einzigen Draw-Call. */
-function EveningFireflies() {
+/** Schwebende Glühwürmchen / warme Lichtstäubchen in einem einzigen Draw-Call. */
+function EveningFireflies({ vr = false }: { vr?: boolean }) {
   const meshRef = useRef<InstancedMesh>(null);
-  const count = 36;
+  const count = vr ? 18 : 36;
   const dummy = useMemo(() => new Object3D(), []);
   const seeds = useMemo(
     () =>
       Array.from({ length: count }, (_, i) => {
         const a = (i / count) * Math.PI * 2 + (i % 3) * 0.4;
-        const r = 0.28 + ((i * 37) % 100) / 100 * 0.42;
+        const r = vr ? 0.24 + ((i * 37) % 100) / 100 * 0.28 : 0.28 + ((i * 37) % 100) / 100 * 0.42;
         return {
           x: Math.cos(a) * r,
           z: Math.sin(a) * r,
-          y: 0.05 + ((i * 53) % 100) / 100 * 0.24,
+          y: (vr ? 0.04 : 0.05) + ((i * 53) % 100) / 100 * (vr ? 0.16 : 0.24),
           speed: 0.45 + ((i * 29) % 100) / 100 * 0.55,
           phase: i * 1.37,
-          scale: 0.0032 + ((i * 19) % 10) * 0.00028,
+          scale: (0.0032 + ((i * 19) % 10) * 0.00028) * (vr ? 0.85 : 1),
         };
       }),
-    [],
+    [count, vr],
   );
 
   useFrame(({ clock }) => {
@@ -448,15 +474,16 @@ function TavernBanner({ position, rotationY = 0, color = '#9c2d24' }: { position
 }
 
 /** Flackernde Tavernen-Laterne (nutzt `arena.laterne` falls im Katalog, sonst stilisierte Laterne). */
-function StreetLantern({ position, phase = 0 }: { position: Vec3; phase?: number }) {
+function StreetLantern({ position, phase = 0, vr = false }: { position: Vec3; phase?: number; vr?: boolean }) {
   const lightRef = useRef<PointLight>(null);
   const spec = getFigureModel('arena.laterne');
+  const pos = vr ? vrTablePosition(position) : position;
   useFrame(({ clock }) => {
     if (!lightRef.current) return;
     lightRef.current.intensity = reducedMotion() ? 0.85 : flickerIntensity(0.85, clock.getElapsedTime(), phase);
   });
   const fallback = (
-    <group>
+    <group scale={vr ? 0.72 : 1}>
       <mesh position={[0, 0.014, 0]}>
         <cylinderGeometry args={[0.02, 0.026, 0.028, 8]} />
         <meshStandardMaterial color="#5c534c" roughness={0.88} />
@@ -476,20 +503,29 @@ function StreetLantern({ position, phase = 0 }: { position: Vec3; phase?: number
     </group>
   );
   return (
-    <group position={position}>
+    <group position={pos}>
       {spec ? (
-        <FigureModel spec={spec} targetHeight={0.19} maxDiameter={0.075} color="#ffffff" fallback={fallback} />
+        <FigureModel
+          spec={spec}
+          targetHeight={vr ? 0.135 : 0.19}
+          maxDiameter={vr ? 0.055 : 0.075}
+          color="#ffffff"
+          preferLod1={vr}
+          castShadow={!vr}
+          fallback={fallback}
+        />
       ) : (
         fallback
       )}
-      <pointLight ref={lightRef} position={[0, 0.17, 0]} color="#ffba63" intensity={0.85} distance={1.1} decay={2} />
+      {!vr && <pointLight ref={lightRef} position={[0, 0.17, 0]} color="#ffba63" intensity={0.85} distance={1.1} decay={2} />}
     </group>
   );
 }
 
 /** Eichenfass-Gruppe am Gassenrand (nutzt `arena.fass` falls im Katalog). */
-function TavernBarrel({ position, scale = 1, rotY = 0 }: { position: Vec3; scale?: number; rotY?: number }) {
+function TavernBarrel({ position, scale = 1, rotY = 0, vr = false }: { position: Vec3; scale?: number; rotY?: number; vr?: boolean }) {
   const spec = getFigureModel('arena.fass');
+  const pos = vr ? vrTablePosition(position) : position;
   const fallback = (
     <group>
       <mesh position={[0, 0.045, 0]}>
@@ -507,9 +543,17 @@ function TavernBarrel({ position, scale = 1, rotY = 0 }: { position: Vec3; scale
     </group>
   );
   return (
-    <group position={position} rotation={[0, rotY, 0]} scale={scale}>
+    <group position={pos} rotation={[0, rotY, 0]} scale={scale * (vr ? 0.72 : 1)}>
       {spec ? (
-        <FigureModel spec={spec} targetHeight={0.095} maxDiameter={0.075} color="#ffffff" fallback={fallback} />
+        <FigureModel
+          spec={spec}
+          targetHeight={0.095}
+          maxDiameter={0.075}
+          color="#ffffff"
+          preferLod1={vr}
+          castShadow={!vr}
+          fallback={fallback}
+        />
       ) : (
         fallback
       )}
@@ -518,10 +562,11 @@ function TavernBarrel({ position, scale = 1, rotY = 0 }: { position: Vec3; scale
 }
 
 /** Stein- und Fachwerk-Eckpfeiler (nutzt `arena.pfeiler` falls im Katalog). */
-function CornerPillar({ position, rotY = 0 }: { position: Vec3; rotY?: number }) {
+function CornerPillar({ position, rotY = 0, vr = false }: { position: Vec3; rotY?: number; vr?: boolean }) {
   const spec = getFigureModel('arena.pfeiler');
+  const pos = vr ? vrTablePosition(position) : position;
   const fallback = (
-    <group>
+    <group scale={vr ? 0.72 : 1}>
       <mesh position={[0, 0.048, 0]}>
         <boxGeometry args={[0.065, 0.096, 0.065]} />
         <meshStandardMaterial color="#58504a" roughness={0.9} />
@@ -533,9 +578,17 @@ function CornerPillar({ position, rotY = 0 }: { position: Vec3; rotY?: number })
     </group>
   );
   return (
-    <group position={position} rotation={[0, rotY, 0]}>
+    <group position={pos} rotation={[0, rotY, 0]}>
       {spec ? (
-        <FigureModel spec={spec} targetHeight={0.11} maxDiameter={0.09} color="#ffffff" fallback={fallback} />
+        <FigureModel
+          spec={spec}
+          targetHeight={vr ? 0.08 : 0.11}
+          maxDiameter={vr ? 0.065 : 0.09}
+          color="#ffffff"
+          preferLod1={vr}
+          castShadow={!vr}
+          fallback={fallback}
+        />
       ) : (
         fallback
       )}
@@ -544,10 +597,11 @@ function CornerPillar({ position, rotY = 0 }: { position: Vec3; rotY?: number })
 }
 
 /** Anklickbares Brezelbach-Maskottchen (kleiner Rabe auf Holzpfosten, wippt beim Antippen). */
-function MascotRaven({ position, onInteract }: { position: Vec3; onInteract?: () => void }) {
+function MascotRaven({ position, onInteract, vr = false }: { position: Vec3; onInteract?: () => void; vr?: boolean }) {
   const grp = useRef<Group>(null);
   const hopAt = useRef(-10);
   const spec = getFigureModel('arena.rabe');
+  const pos = vr ? vrTablePosition(position) : position;
 
   useFrame(({ clock }) => {
     const g = grp.current;
@@ -590,7 +644,7 @@ function MascotRaven({ position, onInteract }: { position: Vec3; onInteract?: ()
 
   return (
     <group
-      position={position}
+      position={pos}
       onClick={(e) => {
         e.stopPropagation();
         hopAt.current = performance.now() / 1000;
@@ -602,7 +656,15 @@ function MascotRaven({ position, onInteract }: { position: Vec3; onInteract?: ()
       <RavenHopper hopRef={hopAt}>
         <group ref={grp}>
           {spec ? (
-            <FigureModel spec={spec} targetHeight={0.078} maxDiameter={0.065} color="#ffffff" fallback={fallback} />
+            <FigureModel
+              spec={spec}
+              targetHeight={vr ? 0.062 : 0.078}
+              maxDiameter={vr ? 0.052 : 0.065}
+              color="#ffffff"
+              preferLod1={vr}
+              castShadow={!vr}
+              fallback={fallback}
+            />
           ) : (
             fallback
           )}
@@ -686,16 +748,24 @@ function ArenaBurst({ burst, onDone }: { burst: BurstEvent; onDone: (id: string)
 export interface CheckersArenaProps {
   spec: TableSpec;
   onInteract?: () => void;
+  /** Kompaktes Tabletop-Diorama für den VR-Tavernentisch (ohne Hintergrund/Nebel/Schatten, mit LOD1). */
+  vr?: boolean;
 }
 
 /**
- * Vollständige 3D-Dame-Arena „Brezelbach bei Abendlicht“: ersetzt Hintergrundfarbe, Licht und die
- * schlichte runde Tischplatte in `Table3D.tsx` für `gameId === 'checkers'`.
+ * Vollständige 3D-Dame-Arena „Brezelbach bei Abendlicht“: ersetzt im Web-3D-Modus Hintergrund, Licht und
+ * Tischplatte (`vr = false`) und legt sich im VR-Modus (`vr = true`) als leichtes LOD1-Tabletop-Diorama
+ * bündig auf den runden Tavernentisch (`GAME_TABLE.radius = 0,62 m`).
  */
-export function CheckersArena({ spec, onInteract }: CheckersArenaProps) {
+export function CheckersArena({ spec, onInteract, vr = false }: CheckersArenaProps) {
   const cobble = useMemo(() => cobblestoneTexture(), []);
   const [bursts, setBursts] = useState<BurstEvent[]>([]);
   const prevBoard = useRef<Map<string, { pos: Vec3; crowned: boolean }> | null>(null);
+  const pennantPos = (p: Vec3): Vec3 => {
+    if (!vr) return p;
+    const mapped = vrTablePosition(p);
+    return [mapped[0], p[1] * 0.65, mapped[2]];
+  };
 
   // Erkennt neu gekrönte Damen und geschlagene Steine für Spiel-Reaktionen.
   useEffect(() => {
@@ -732,29 +802,33 @@ export function CheckersArena({ spec, onInteract }: CheckersArenaProps) {
 
   return (
     <group>
-      {/* Abendhimmel & Tiefennebel (wie White Spire, warmes Brezelbach-Nachtblau) */}
-      <color attach="background" args={['#181c28']} />
-      <fog attach="fog" args={['#181c28', 1.55, 4.1]} />
+      {!vr && (
+        <>
+          {/* Abendhimmel & Tiefennebel (wie White Spire, warmes Brezelbach-Nachtblau) */}
+          <color attach="background" args={['#181c28']} />
+          <fog attach="fog" args={['#181c28', 1.55, 4.1]} />
 
-      {/* Warm-Kalt-Beleuchtung: kühles Mondlicht von oben + warmes Abendlicht mit Schatten */}
-      <hemisphereLight args={['#8aa4d6', '#3b2618', 0.68]} />
-      <directionalLight position={[0.65, 1.35, 0.85]} intensity={1.45} color="#ffe3b8" castShadow />
-      <directionalLight position={[-0.7, 0.8, -0.6]} intensity={0.45} color="#7aa0e6" />
+          {/* Warm-Kalt-Beleuchtung: kühles Mondlicht von oben + warmes Abendlicht mit Schatten */}
+          <hemisphereLight args={['#8aa4d6', '#3b2618', 0.68]} />
+          <directionalLight position={[0.65, 1.35, 0.85]} intensity={1.45} color="#ffe3b8" castShadow />
+          <directionalLight position={[-0.7, 0.8, -0.6]} intensity={0.45} color="#7aa0e6" />
+        </>
+      )}
 
-      {/* Kompakter Kopfsteinpflaster-Marktplatz (Dota-Underlords-Diorama) */}
-      <mesh position={[0, -0.028, 0]} receiveShadow>
-        <cylinderGeometry args={[0.94, 1.0, 0.036, 56]} />
+      {/* Kompakter Kopfsteinpflaster-Marktplatz (in VR flach und bündig auf dem runden Tavernentisch) */}
+      <mesh position={[0, vr ? -0.0025 : -0.028, 0]} receiveShadow={!vr}>
+        <cylinderGeometry args={vr ? [0.595, 0.605, 0.005, 44] : [0.94, 1.0, 0.036, 56]} />
         <meshStandardMaterial map={cobble} roughness={0.9} />
       </mesh>
       {/* Stein-Einfassung rund um den Marktplatz */}
-      <mesh position={[0, -0.012, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.93, 0.022, 10, 56]} />
+      <mesh position={[0, vr ? 0.001 : -0.012, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={vr ? [0.59, 0.009, 8, 44] : [0.93, 0.022, 10, 56]} />
         <meshStandardMaterial color="#4b443f" roughness={0.92} />
       </mesh>
 
       {/* Gestuftes Holz-/Stein-Podest direkt unter dem Damebrett */}
-      <mesh position={[0, -0.004, 0]} receiveShadow>
-        <boxGeometry args={[0.5, 0.014, 0.5]} />
+      <mesh position={[0, vr ? 0.001 : -0.004, 0]} receiveShadow={!vr}>
+        <boxGeometry args={[0.5, vr ? 0.006 : 0.014, 0.5]} />
         <meshStandardMaterial color="#3c2a1b" roughness={0.78} />
       </mesh>
       {/* 4 kleine Messing-Eckbeschläge am Brettsockel */}
@@ -770,53 +844,54 @@ export function CheckersArena({ spec, onInteract }: CheckersArenaProps) {
         </mesh>
       ))}
 
-      {/* Zwei eingelassene Steinschalen links & rechts für geschlagene Steine */}
-      {[-0.3, 0.3].map((x, idx) => (
-        <group key={idx} position={[x, -0.006, 0]}>
-          <mesh receiveShadow>
-            <boxGeometry args={[0.068, 0.012, 0.44]} />
-            <meshStandardMaterial color="#2f251d" roughness={0.85} />
-          </mesh>
-          <mesh position={[0, 0.006, 0]}>
-            <boxGeometry args={[0.056, 0.004, 0.42]} />
-            <meshStandardMaterial color="#221912" roughness={0.92} />
-          </mesh>
-        </group>
-      ))}
+      {/* Zwei eingelassene Steinschalen links & rechts für geschlagene Steine (im Web-3D; VR nutzt eigene Schalen) */}
+      {!vr &&
+        [-0.3, 0.3].map((x, idx) => (
+          <group key={idx} position={[x, -0.006, 0]}>
+            <mesh receiveShadow>
+              <boxGeometry args={[0.068, 0.012, 0.44]} />
+              <meshStandardMaterial color="#2f251d" roughness={0.85} />
+            </mesh>
+            <mesh position={[0, 0.006, 0]}>
+              <boxGeometry args={[0.056, 0.004, 0.42]} />
+              <meshStandardMaterial color="#221912" roughness={0.92} />
+            </mesh>
+          </group>
+        ))}
 
-      {/* Einzeln gerenderte 3D-Häuser, Marktstände und Brunnen rings um den Marktplatz */}
+      {/* Einzeln gerenderte 3D-Häuser, Marktstände, Bäume, Büsche, Kisten & Brunnen */}
       {MARKET_SQUARE_BUILDINGS.map((b, i) => (
-        <MarketBuilding key={`${b.kind}-${i}`} placement={b} />
+        <MarketBuilding key={`${b.kind}-${i}`} placement={b} vr={vr} />
       ))}
 
       {/* Bunte Wimpelketten eng zwischen den Marktplatz-Häusern */}
-      <FestivePennantLine from={[-0.56, 0.27, -0.40]} to={[0.56, 0.26, -0.38]} />
-      <FestivePennantLine from={[-0.60, 0.23, -0.08]} to={[-0.31, 0.26, -0.52]} />
-      <FestivePennantLine from={[0.60, 0.24, -0.06]} to={[0.31, 0.24, -0.51]} />
+      <FestivePennantLine from={pennantPos([-0.56, 0.27, -0.40])} to={pennantPos([0.56, 0.26, -0.38])} />
+      <FestivePennantLine from={pennantPos([-0.60, 0.23, -0.08])} to={pennantPos([-0.31, 0.26, -0.52])} />
+      <FestivePennantLine from={pennantPos([0.60, 0.24, -0.06])} to={pennantPos([0.31, 0.24, -0.51])} />
 
       {/* Sanft aufsteigender Kaminrauch über den Fachwerk-Dächern */}
-      <ChimneySmoke />
+      <ChimneySmoke vr={vr} />
 
       {/* 3D-Randrequisiten dicht rund um das Damebrett */}
-      <StreetLantern position={[-0.36, -0.01, -0.31]} phase={0} />
-      <StreetLantern position={[0.36, -0.01, -0.31]} phase={2.1} />
-      <StreetLantern position={[-0.38, -0.01, 0.30]} phase={4.0} />
-      <StreetLantern position={[0.38, -0.01, 0.30]} phase={1.1} />
-      <CornerPillar position={[-0.32, -0.01, 0.35]} rotY={0.4} />
-      <CornerPillar position={[0.32, -0.01, 0.35]} rotY={-0.4} />
-      <TavernBarrel position={[-0.41, -0.01, -0.14]} scale={1.0} rotY={0.3} />
-      <TavernBarrel position={[-0.45, -0.01, -0.05]} scale={0.86} rotY={1.4} />
-      <TavernBarrel position={[0.42, -0.01, 0.12]} scale={0.92} rotY={-0.6} />
+      <StreetLantern position={[-0.36, -0.01, -0.31]} phase={0} vr={vr} />
+      <StreetLantern position={[0.36, -0.01, -0.31]} phase={2.1} vr={vr} />
+      <StreetLantern position={[-0.38, -0.01, 0.30]} phase={4.0} vr={vr} />
+      <StreetLantern position={[0.38, -0.01, 0.30]} phase={1.1} vr={vr} />
+      <CornerPillar position={[-0.32, -0.01, 0.35]} rotY={0.4} vr={vr} />
+      <CornerPillar position={[0.32, -0.01, 0.35]} rotY={-0.4} vr={vr} />
+      <TavernBarrel position={[-0.41, -0.01, -0.14]} scale={1.0} rotY={0.3} vr={vr} />
+      <TavernBarrel position={[-0.45, -0.01, -0.05]} scale={0.86} rotY={1.4} vr={vr} />
+      <TavernBarrel position={[0.42, -0.01, 0.12]} scale={0.92} rotY={-0.6} vr={vr} />
 
       {/* Wehende Brezelbach-Wimpel direkt hinter dem Brett */}
-      <TavernBanner position={[-0.18, -0.01, -0.37]} rotationY={0.12} color="#9c2d24" />
-      <TavernBanner position={[0.18, -0.01, -0.37]} rotationY={-0.12} color="#27507a" />
+      <TavernBanner position={vr ? vrTablePosition([-0.18, 0, -0.37]) : [-0.18, -0.01, -0.37]} rotationY={0.12} color="#9c2d24" />
+      <TavernBanner position={vr ? vrTablePosition([0.18, 0, -0.37]) : [0.18, -0.01, -0.37]} rotationY={-0.12} color="#27507a" />
 
       {/* Anklickbares Brezelbach-Maskottchen (kleiner Rabe) */}
-      <MascotRaven position={[0.39, -0.01, -0.13]} onInteract={onInteract} />
+      <MascotRaven position={[0.39, -0.01, -0.13]} onInteract={onInteract} vr={vr} />
 
       {/* Schwebende Abend-Glühwürmchen / Lichtstäubchen */}
-      <EveningFireflies />
+      <EveningFireflies vr={vr} />
 
       {/* Spiel-Reaktionen (Krönungs-Funken & Schlag-Staub) */}
       {bursts.map((b) => (

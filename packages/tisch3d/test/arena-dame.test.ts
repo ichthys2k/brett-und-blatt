@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MARKET_SQUARE_BUILDINGS, flickerIntensity } from '../src/arenas';
+import { MARKET_SQUARE_BUILDINGS, flickerIntensity, vrTablePosition } from '../src/arenas';
+import { selectModelUrl } from '../src/figures/FigureModel';
 import { getFigureModel } from '../src/figures/catalog';
 
 describe('3D-Dame-Arena „Brezelbach bei Abendlicht“ (#1482)', () => {
@@ -48,6 +49,20 @@ describe('3D-Dame-Arena „Brezelbach bei Abendlicht“ (#1482)', () => {
       expect(dist).toBeLessThan(0.85);
       // Vordere Kamerasichtlinie bleibt frei von hohen Dächern
       if (z > 0.45 && b.height > 0.12) expect(Math.abs(x)).toBeGreaterThan(0.35);
+    }
+  });
+
+  it('passt alle 36 Objekte für VR innerhalb des Tavernentischs (r = 0,62 m) ein und nutzt LOD1', () => {
+    for (const b of MARKET_SQUARE_BUILDINGS) {
+      const [vx, vy, vz] = vrTablePosition(b.position);
+      const dist = Math.hypot(vx, vz);
+      expect(dist).toBeGreaterThanOrEqual(0.36);
+      expect(dist).toBeLessThanOrEqual(0.55);
+      expect(vy).toBeGreaterThanOrEqual(0);
+      const spec = getFigureModel(`arena.${b.kind}`);
+      expect(spec?.lod1Url).toBeTruthy();
+      expect(selectModelUrl(spec!, true)).toBe(spec!.lod1Url);
+      expect(selectModelUrl(spec!, false)).toBe(spec!.url);
     }
   });
 });
