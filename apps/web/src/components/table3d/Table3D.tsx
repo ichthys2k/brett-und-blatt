@@ -9,7 +9,7 @@
  */
 import { isCard, parseFractionEntry, spotKey, withSet, type EntryZone, type Spot, type TableOf, type TableSpec } from '@brett-und-blatt/engine';
 import { Knockable, knockStore, stepSpringGrab, type SpringGrabState } from '@brett-und-blatt/physik3d/light';
-import { TableHostProvider, TableView, gameHasFigureModels, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableFigureSetId, type TableHost, type TableIntent, type TableIntents, type Vec3 } from '@brett-und-blatt/tisch3d';
+import { CheckersArena, TableHostProvider, TableView, gameHasFigureModels, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableFigureSetId, type TableHost, type TableIntent, type TableIntents, type Vec3 } from '@brett-und-blatt/tisch3d';
 import { RACK_Z } from '@brett-und-blatt/tisch3d/layout';
 import { math, setTable3DFigureSet, useInputIntent, usePhysics3DActive, useTable3DFigureSet } from '@brett-und-blatt/ui';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
@@ -498,16 +498,22 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
     <div ref={root} className="bub-3d-table" data-physics={physicsOn ? 'on' : 'off'} data-ready={viewReady ? '1' : '0'} tabIndex={0} aria-label="Spielfeld in 3D. Pfeiltasten wählen ein Ziel, Eingabe setzt.">
       {spec ? (
         <Canvas className="bub-3d-canvas" camera={{ fov: 40, near: 0.02, far: 20 }} dpr={[1, 2]}>
-          <color attach="background" args={['#2a1c12']} />
-          <ambientLight intensity={0.55} />
-          <directionalLight position={[0.6, 1.4, 0.9]} intensity={1.6} />
-          <pointLight position={[-0.5, 0.6, -0.4]} intensity={0.6} color="#ffcf8a" />
+          {gameId === 'checkers' ? (
+            <CheckersArena spec={spec} onInteract={() => sound.play('stein-setzen')} />
+          ) : (
+            <>
+              <color attach="background" args={['#2a1c12']} />
+              <ambientLight intensity={0.55} />
+              <directionalLight position={[0.6, 1.4, 0.9]} intensity={1.6} />
+              <pointLight position={[-0.5, 0.6, -0.4]} intensity={0.6} color="#ffcf8a" />
+              {/* Tischplatte */}
+              <mesh position={[0, -0.01, 0]} receiveShadow>
+                <cylinderGeometry args={[0.62, 0.62, 0.02, 64]} />
+                <meshStandardMaterial color="#6b4528" roughness={0.75} />
+              </mesh>
+            </>
+          )}
           <TableCamera resetKey={resetKey} home={framingFor(spec)} />
-          {/* Tischplatte */}
-          <mesh position={[0, -0.01, 0]} receiveShadow>
-            <cylinderGeometry args={[0.62, 0.62, 0.02, 64]} />
-            <meshStandardMaterial color="#6b4528" roughness={0.75} />
-          </mesh>
           <PhysicsEnabledContext.Provider value={physicsOn}>
             {physicsOn ? (
               <PhysicsErrorBoundary onError={() => setPhysicsFailed(true)}>
