@@ -64,12 +64,15 @@ function useInView(ref: RefObject<Element | null>, enabled: boolean): boolean {
  * Bewegte Schleife über dem Standbild (#1395). Das Standbild bleibt darunter stehen und ist der Rückfall: Die
  * Schleife erscheint erst, wenn sie wirklich läuft, und gar nicht bei „Bewegung reduzieren“, Datensparmodus,
  * fehlender Datei oder einem Abspielfehler. Stumm, ohne Bedienelemente, nur im Taverne-Aussehen (look.css).
- * Außerhalb des sichtbaren Bereichs wird das Video wieder entfernt, damit Regale mit vielen Tieren flüssig bleiben.
+ * Mit `anchorRef` wird das Video außerhalb des sichtbaren Bereichs entfernt (Auswahllisten mit vielen Tieren);
+ * ohne `anchorRef` (z. B. Spielerchips in der Seitenleiste) läuft es unmittelbar über dem Porträt (`data-overlay`).
  */
-function AvatarClip({ value, anchorRef }: { value: string; anchorRef: RefObject<Element | null> }) {
+export function AvatarLoop({ value, anchorRef }: { value: string; anchorRef?: RefObject<Element | null> }) {
   const allowed = useMotionAllowed();
   const sources = avatarClipUrls(value);
-  const visible = useInView(anchorRef, allowed && sources.length > 0);
+  const fallbackRef = useRef<Element | null>(null);
+  const inView = useInView(anchorRef ?? fallbackRef, Boolean(anchorRef) && allowed && sources.length > 0);
+  const visible = anchorRef ? inView : true;
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -79,6 +82,7 @@ function AvatarClip({ value, anchorRef }: { value: string; anchorRef: RefObject<
   return (
     <video
       className="bub-av-clip"
+      data-overlay={!anchorRef ? '' : undefined}
       data-playing={playing || undefined}
       autoPlay
       muted
@@ -96,6 +100,10 @@ function AvatarClip({ value, anchorRef }: { value: string; anchorRef: RefObject<
       ))}
     </video>
   );
+}
+
+function AvatarClip({ value, anchorRef }: { value: string; anchorRef: RefObject<Element | null> }) {
+  return <AvatarLoop value={value} anchorRef={anchorRef} />;
 }
 
 /** Wartezeit, bevor ein Gefühls-Clip startet: Siegerehrung und Treppchen sollen erst stehen. */

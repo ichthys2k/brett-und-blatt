@@ -389,7 +389,7 @@
 [data-look='tavern'] .bub-av-stack + .bub-av-emoji {
   display: none;
 }
-[data-look='tavern'] .bub-av-clip[data-mood] {
+[data-look='tavern'] .bub-av-clip:is([data-mood], [data-overlay]) {
   width: 100%;
   height: 100%;
   border-radius: 50%;
