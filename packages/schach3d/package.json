@@ -10,6 +10,7 @@
     "./choreo": "./src/choreo.ts"
   },
   "dependencies": {
+    "@brett-und-blatt/tisch3d": "workspace:*",
     "@react-three/fiber": "9.8.1",
     "three": "0.186.1"
   },

@@ -28,6 +28,13 @@ import {
 import { FigureModel } from '../figures/FigureModel';
 import { getFigureModel } from '../figures/catalog';
 import { BOARD_TOP, spotPosition, type Vec3 } from '../layout';
+import { NIGHT_SKY_FOG_COLOR, NightSkybox } from './NightSkybox';
+
+/** Skaliert Intensität und Reichweite eines PointLights (decay = 2) physikalisch konsistent für `worldScale`. */
+export function scalePointLight(baseIntensity: number, baseDistance: number, worldScale = 1): { intensity: number; distance: number } {
+  const s = Math.max(0.1, worldScale);
+  return { intensity: baseIntensity * s * s, distance: baseDistance * s };
+}
 
 const reducedMotion = () =>
   typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -681,13 +688,15 @@ function TavernBanner({ position, rotationY = 0, color = '#9c2d24' }: { position
 }
 
 /** Flackernde Tavernen-Laterne (nutzt `arena.laterne` falls im Katalog, sonst stilisierte Laterne). */
-function StreetLantern({ position, phase = 0, vr = false }: { position: Vec3; phase?: number; vr?: boolean }) {
+function StreetLantern({ position, phase = 0, vr = false, worldScale = 1 }: { position: Vec3; phase?: number; vr?: boolean; worldScale?: number }) {
   const lightRef = useRef<PointLight>(null);
   const spec = getFigureModel('arena.laterne');
   const pos = vr ? vrTablePosition(position) : position;
+  const scaled = scalePointLight(0.42, 0.68, worldScale);
+  const s2 = worldScale * worldScale;
   useFrame(({ clock }) => {
     if (!lightRef.current) return;
-    lightRef.current.intensity = reducedMotion() ? 0.42 : flickerIntensity(0.42, clock.getElapsedTime(), phase);
+    lightRef.current.intensity = (reducedMotion() ? 0.42 : flickerIntensity(0.42, clock.getElapsedTime(), phase)) * s2;
   });
   const fallback = (
     <group scale={vr ? 0.72 : 1}>
@@ -724,7 +733,7 @@ function StreetLantern({ position, phase = 0, vr = false }: { position: Vec3; ph
       ) : (
         fallback
       )}
-      {!vr && <pointLight ref={lightRef} position={[0, 0.17, 0]} color="#ff9933" intensity={0.42} distance={0.68} decay={2} />}
+      {!vr && <pointLight ref={lightRef} position={[0, 0.17, 0]} color="#ff9933" intensity={scaled.intensity} distance={scaled.distance} decay={2} />}
     </group>
   );
 }
@@ -953,18 +962,36 @@ function ArenaBurst({ burst, onDone }: { burst: BurstEvent; onDone: (id: string)
 }
 
 export interface CheckersArenaProps {
-  spec: TableSpec;
+  /** Optionale Tischbeschreibung (für Krönungs- und Schlag-Funken bei Dame/tisch3d). */
+  spec?: TableSpec;
   onInteract?: () => void;
   /** Kompaktes Tabletop-Diorama für den VR-Tavernentisch (ohne Hintergrund/Nebel/Schatten, mit LOD1). */
   vr?: boolean;
+  /** Weltmaßstab der Arena (1 für `tisch3d` in Metern, z. B. 20 für `schach3d`). */
+  worldScale?: number;
+  /** Vertikaler Versatz der gesamten Arena-Geometrie im Eltern-Koordinatensystem. */
+  yOffset?: number;
+  /** Seitliche Ablagebretter für geschlagene Damesteine anzeigen (Standard: true). */
+  sideTrays?: boolean;
+  /** Faktor für die Brett- und Mond-Aufhellung (Standard: 1; bei Schach z. B. 1.5 für klare Figuren). */
+  boardBrightness?: number;
 }
 
 /**
- * Vollständige 3D-Dame-Arena „Brezelbach bei Abendlicht“: ersetzt im Web-3D-Modus Hintergrund, Licht und
- * Tischplatte (`vr = false`) und legt sich im VR-Modus (`vr = true`) als leichtes LOD1-Tabletop-Diorama
- * bündig auf den runden Tavernentisch (`GAME_TABLE.radius = 0,62 m`).
+ * Vollständige 3D-Marktplatz-Arena „Brezelbach bei Abendlicht“ (Dame & Schach, #1482):
+ * ersetzt im Web-3D-Modus Hintergrund (Nacht-Skybox), Licht und Tischplatte (`vr = false`)
+ * und legt sich im VR-Modus (`vr = true`) als leichtes LOD1-Tabletop-Diorama bündig auf den
+ * runden Tavernentisch (`GAME_TABLE.radius = 0,62 m`).
  */
-export function CheckersArena({ spec, onInteract, vr = false }: CheckersArenaProps) {
+export function CheckersArena({
+  spec,
+  onInteract,
+  vr = false,
+  worldScale = 1,
+  yOffset = 0,
+  sideTrays = true,
+  boardBrightness = 1,
+}: CheckersArenaProps) {
   const ground = useMemo(() => marketSquareTextures(), []);
   const [bursts, setBursts] = useState<BurstEvent[]>([]);
   const prevBoard = useRef<Map<string, { pos: Vec3; crowned: boolean }> | null>(null);
@@ -974,8 +1001,9 @@ export function CheckersArena({ spec, onInteract, vr = false }: CheckersArenaPro
     return [mapped[0], p[1] * 0.65, mapped[2]];
   };
 
-  // Erkennt neu gekrönte Damen und geschlagene Steine für Spiel-Reaktionen.
+  // Erkennt neu gekrönte Damen und geschlagene Steine für Spiel-Reaktionen (wenn `spec` übergeben wird).
   useEffect(() => {
+    if (!spec) return;
     const grid = spec.zones.find((z) => z.kind === 'grid');
     if (!grid) return;
     const next = new Map<string, { pos: Vec3; crowned: boolean }>();
@@ -1007,111 +1035,140 @@ export function CheckersArena({ spec, onInteract, vr = false }: CheckersArenaPro
     prevBoard.current = next;
   }, [spec]);
 
+  const s = Math.max(0.1, worldScale);
+  const tavernLight = scalePointLight(0.25, 0.58, s);
+  const boardLight = scalePointLight(0.22 * boardBrightness, 0.68, s);
+  const shadowExtent = 0.55 * s;
+
   return (
-    <group>
+    <>
       {!vr && (
         <>
-          {/* Echte Nachtstimmung: tiefes Nachtblau, sehr schwaches Mondlicht, lokale warme Laterneninseln */}
-          <color attach="background" args={['#05070e']} />
-          <fog attach="fog" args={['#05070e', 1.15, 3.1]} />
-
-          {/* Schwaches kühles Mondlicht + dezenter Tavernen-Schein + sanfte Brett-Aufhellung */}
-          <hemisphereLight args={['#3b558a', '#0c0806', 0.14]} />
-          <directionalLight position={[0.6, 1.35, 0.8]} intensity={0.22} color="#7ea2e0" castShadow />
-          <pointLight position={[0, 0.22, -0.38]} color="#ff922b" intensity={0.25} distance={0.58} decay={2} />
-          <pointLight position={[0, 0.36, 0.04]} color="#ffdcb0" intensity={0.22} distance={0.68} decay={2} />
+          {/* Echte Nachtstimmung direkt an der Szene: Nachtblau-Grund + Tiefennebel */}
+          <color attach="background" args={[NIGHT_SKY_FOG_COLOR]} />
+          <fog attach="fog" args={[NIGHT_SKY_FOG_COLOR, 1.15 * s, 3.1 * s]} />
         </>
       )}
 
-      {/* Abwechslungsreicher Marktplatz-Boden (scharfe Pflastersteine + 7 Gassenwege zwischen den Häusern) */}
-      <mesh position={[0, vr ? -0.0025 : -0.028, 0]} receiveShadow={!vr}>
-        <cylinderGeometry args={vr ? [0.595, 0.605, 0.005, 48] : [0.78, 0.84, 0.036, 64]} />
-        <meshStandardMaterial
-          map={ground.map}
-          bumpMap={ground.bumpMap}
-          bumpScale={0.014}
-          roughnessMap={ground.roughnessMap}
-          roughness={0.95}
-        />
-      </mesh>
-      {/* Stein-Einfassung rund um den Marktplatz */}
-      <mesh position={[0, vr ? 0.001 : -0.012, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={vr ? [0.59, 0.009, 8, 48] : [0.77, 0.02, 10, 64]} />
-        <meshStandardMaterial color="#3c3633" roughness={0.92} />
-      </mesh>
+      <group position={[0, yOffset, 0]} scale={s}>
+        {!vr && (
+          <>
+            {/* 360°-Nachthimmel-Kuppel mit Mond, Sternen, Wolken & ferner Dorfsilhouette */}
+            <NightSkybox />
 
-      {/* Gestuftes Holz-/Stein-Podest direkt unter dem Damebrett */}
-      <mesh position={[0, vr ? 0.001 : -0.004, 0]} receiveShadow={!vr}>
-        <boxGeometry args={[0.5, vr ? 0.006 : 0.014, 0.5]} />
-        <meshStandardMaterial color="#3c2a1b" roughness={0.78} />
-      </mesh>
-      {/* 4 kleine Messing-Eckbeschläge am Brettsockel */}
-      {[
-        [-0.242, -0.242],
-        [0.242, -0.242],
-        [-0.242, 0.242],
-        [0.242, 0.242],
-      ].map(([cx, cz], i) => (
-        <mesh key={i} position={[cx, 0.004, cz]}>
-          <boxGeometry args={[0.028, 0.008, 0.028]} />
-          <meshStandardMaterial color="#c99a3e" metalness={0.62} roughness={0.34} />
+            {/* Kühles Mondlicht + dezenter Tavernen-Schein + sanfte Brett-Aufhellung */}
+            <hemisphereLight args={['#46649e', '#100b08', 0.14 * boardBrightness]} />
+            <directionalLight
+              position={[0.6, 1.35, 0.8]}
+              intensity={0.26 * boardBrightness}
+              color="#96b6ec"
+              castShadow
+              shadow-mapSize-width={1024}
+              shadow-mapSize-height={1024}
+              shadow-camera-left={-shadowExtent}
+              shadow-camera-right={shadowExtent}
+              shadow-camera-top={shadowExtent}
+              shadow-camera-bottom={-shadowExtent}
+            />
+            <pointLight position={[0, 0.22, -0.38]} color="#ff922b" intensity={tavernLight.intensity} distance={tavernLight.distance} decay={2} />
+            <pointLight position={[0, 0.36, 0.04]} color="#ffe0b8" intensity={boardLight.intensity} distance={boardLight.distance} decay={2} />
+          </>
+        )}
+
+        {/* Abwechslungsreicher Marktplatz-Boden (scharfe Pflastersteine + 7 Gassenwege zwischen den Häusern) */}
+        <mesh position={[0, vr ? -0.0025 : -0.028, 0]} receiveShadow={!vr}>
+          <cylinderGeometry args={vr ? [0.595, 0.605, 0.005, 48] : [0.78, 0.84, 0.036, 64]} />
+          <meshStandardMaterial
+            map={ground.map}
+            bumpMap={ground.bumpMap}
+            bumpScale={0.014}
+            roughnessMap={ground.roughnessMap}
+            roughness={0.95}
+          />
         </mesh>
-      ))}
+        {/* Stein-Einfassung rund um den Marktplatz */}
+        <mesh position={[0, vr ? 0.001 : -0.012, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={vr ? [0.59, 0.009, 8, 48] : [0.77, 0.02, 10, 64]} />
+          <meshStandardMaterial color="#3c3633" roughness={0.92} />
+        </mesh>
 
-      {/* Zwei eingelassene Ablagebretter links & rechts (Oberkante exakt auf BOARD_TOP, passend für 2×6 geschlagene Steine) */}
-      {!vr &&
-        [-0.303, 0.303].map((x, idx) => (
-          <group key={idx} position={[x, 0.008, 0]}>
-            <mesh receiveShadow>
-              <boxGeometry args={[0.088, 0.018, 0.42]} />
-              <meshStandardMaterial color="#3c2b1d" roughness={0.84} />
-            </mesh>
-            <mesh position={[0, 0.009, 0]} receiveShadow>
-              <boxGeometry args={[0.076, 0.002, 0.40]} />
-              <meshStandardMaterial color="#271c14" roughness={0.92} />
-            </mesh>
-          </group>
+        {/* Gestuftes Holz-/Stein-Podest direkt unter dem Spielbrett */}
+        <mesh position={[0, vr ? 0.001 : -0.004, 0]} receiveShadow={!vr}>
+          <boxGeometry args={[0.5, vr ? 0.006 : 0.014, 0.5]} />
+          <meshStandardMaterial color="#3c2a1b" roughness={0.78} />
+        </mesh>
+        {/* 4 kleine Messing-Eckbeschläge am Brettsockel */}
+        {[
+          [-0.242, -0.242],
+          [0.242, -0.242],
+          [-0.242, 0.242],
+          [0.242, 0.242],
+        ].map(([cx, cz], i) => (
+          <mesh key={i} position={[cx, 0.004, cz]}>
+            <boxGeometry args={[0.028, 0.008, 0.028]} />
+            <meshStandardMaterial color="#c99a3e" metalness={0.62} roughness={0.34} />
+          </mesh>
         ))}
 
-      {/* Einzeln gerenderte 3D-Häuser, Marktstände, Bäume, Büsche, Kisten & Brunnen */}
-      {MARKET_SQUARE_BUILDINGS.map((b, i) => (
-        <MarketBuilding key={`${b.kind}-${i}`} placement={b} vr={vr} />
-      ))}
+        {/* Zwei eingelassene Ablagebretter links & rechts (nur Dame: passend für 2×6 geschlagene Steine) */}
+        {!vr &&
+          sideTrays &&
+          [-0.303, 0.303].map((x, idx) => (
+            <group key={idx} position={[x, 0.008, 0]}>
+              <mesh receiveShadow>
+                <boxGeometry args={[0.088, 0.018, 0.42]} />
+                <meshStandardMaterial color="#3c2b1d" roughness={0.84} />
+              </mesh>
+              <mesh position={[0, 0.009, 0]} receiveShadow>
+                <boxGeometry args={[0.076, 0.002, 0.40]} />
+                <meshStandardMaterial color="#271c14" roughness={0.92} />
+              </mesh>
+            </group>
+          ))}
 
-      {/* Bunte Wimpelketten eng zwischen den gedrängten Marktplatz-Häusern */}
-      <FestivePennantLine from={pennantPos([-0.48, 0.25, -0.34])} to={pennantPos([0.48, 0.24, -0.32])} />
-      <FestivePennantLine from={pennantPos([-0.51, 0.22, -0.07])} to={pennantPos([-0.26, 0.24, -0.44])} />
-      <FestivePennantLine from={pennantPos([0.51, 0.23, -0.05])} to={pennantPos([0.26, 0.22, -0.43])} />
+        {/* Einzeln gerenderte 3D-Häuser, Marktstände, Bäume, Büsche, Kisten & Brunnen */}
+        {MARKET_SQUARE_BUILDINGS.map((b, i) => (
+          <MarketBuilding key={`${b.kind}-${i}`} placement={b} vr={vr} />
+        ))}
 
-      {/* Sanft aufsteigender Kaminrauch über den Fachwerk-Dächern */}
-      <ChimneySmoke vr={vr} />
+        {/* Bunte Wimpelketten eng zwischen den gedrängten Marktplatz-Häusern */}
+        <FestivePennantLine from={pennantPos([-0.48, 0.25, -0.34])} to={pennantPos([0.48, 0.24, -0.32])} />
+        <FestivePennantLine from={pennantPos([-0.51, 0.22, -0.07])} to={pennantPos([-0.26, 0.24, -0.44])} />
+        <FestivePennantLine from={pennantPos([0.51, 0.23, -0.05])} to={pennantPos([0.26, 0.22, -0.43])} />
 
-      {/* 3D-Randrequisiten dicht gedrängt rund um das Damebrett */}
-      <StreetLantern position={[-0.33, -0.01, -0.29]} phase={0} vr={vr} />
-      <StreetLantern position={[0.33, -0.01, -0.29]} phase={2.1} vr={vr} />
-      <StreetLantern position={[-0.35, -0.01, 0.28]} phase={4.0} vr={vr} />
-      <StreetLantern position={[0.35, -0.01, 0.28]} phase={1.1} vr={vr} />
-      <CornerPillar position={[-0.29, -0.01, 0.32]} rotY={0.4} vr={vr} />
-      <CornerPillar position={[0.29, -0.01, 0.32]} rotY={-0.4} vr={vr} />
-      <TavernBarrel position={[-0.37, -0.01, -0.13]} scale={0.96} rotY={0.3} vr={vr} />
-      <TavernBarrel position={[-0.41, -0.01, -0.04]} scale={0.82} rotY={1.4} vr={vr} />
-      <TavernBarrel position={[0.38, -0.01, 0.11]} scale={0.90} rotY={-0.6} vr={vr} />
-      <TavernBarrel position={[0.42, -0.01, -0.05]} scale={0.80} rotY={2.1} vr={vr} />
+        {/* Sanft aufsteigender Kaminrauch über den Fachwerk-Dächern */}
+        <ChimneySmoke vr={vr} />
 
-      {/* Wehende Brezelbach-Wimpel direkt hinter dem Brett */}
-      <TavernBanner position={vr ? vrTablePosition([-0.15, 0, -0.33]) : [-0.15, -0.01, -0.33]} rotationY={0.12} color="#9c2d24" />
-      <TavernBanner position={vr ? vrTablePosition([0.15, 0, -0.33]) : [0.15, -0.01, -0.33]} rotationY={-0.12} color="#27507a" />
+        {/* 3D-Randrequisiten dicht gedrängt rund um das Brett */}
+        <StreetLantern position={[-0.33, -0.01, -0.29]} phase={0} vr={vr} worldScale={s} />
+        <StreetLantern position={[0.33, -0.01, -0.29]} phase={2.1} vr={vr} worldScale={s} />
+        <StreetLantern position={[-0.35, -0.01, 0.28]} phase={4.0} vr={vr} worldScale={s} />
+        <StreetLantern position={[0.35, -0.01, 0.28]} phase={1.1} vr={vr} worldScale={s} />
+        <CornerPillar position={[-0.29, -0.01, 0.32]} rotY={0.4} vr={vr} />
+        <CornerPillar position={[0.29, -0.01, 0.32]} rotY={-0.4} vr={vr} />
+        <TavernBarrel position={[-0.37, -0.01, -0.13]} scale={0.96} rotY={0.3} vr={vr} />
+        <TavernBarrel position={[-0.41, -0.01, -0.04]} scale={0.82} rotY={1.4} vr={vr} />
+        <TavernBarrel position={[0.38, -0.01, 0.11]} scale={0.90} rotY={-0.6} vr={vr} />
+        <TavernBarrel position={[0.42, -0.01, -0.05]} scale={0.80} rotY={2.1} vr={vr} />
 
-      {/* Anklickbares Brezelbach-Maskottchen (kleiner Rabe) */}
-      <MascotRaven position={[0.36, -0.01, -0.12]} onInteract={onInteract} vr={vr} />
+        {/* Wehende Brezelbach-Wimpel direkt hinter dem Brett */}
+        <TavernBanner position={vr ? vrTablePosition([-0.15, 0, -0.33]) : [-0.15, -0.01, -0.33]} rotationY={0.12} color="#9c2d24" />
+        <TavernBanner position={vr ? vrTablePosition([0.15, 0, -0.33]) : [0.15, -0.01, -0.33]} rotationY={-0.12} color="#27507a" />
 
-      {/* Schwebende Abend-Glühwürmchen / Lichtstäubchen */}
-      <EveningFireflies vr={vr} />
+        {/* Anklickbares Brezelbach-Maskottchen (kleiner Rabe) */}
+        <MascotRaven position={[0.36, -0.01, -0.12]} onInteract={onInteract} vr={vr} />
 
-      {/* Spiel-Reaktionen (Krönungs-Funken & Schlag-Staub) */}
-      {bursts.map((b) => (
-        <ArenaBurst key={b.id} burst={b} onDone={(id) => setBursts((cur) => cur.filter((x) => x.id !== id))} />
-      ))}
-    </group>
+        {/* Schwebende Abend-Glühwürmchen / Lichtstäubchen */}
+        <EveningFireflies vr={vr} />
+
+        {/* Spiel-Reaktionen (Krönungs-Funken & Schlag-Staub) */}
+        {bursts.map((b) => (
+          <ArenaBurst key={b.id} burst={b} onDone={(id) => setBursts((cur) => cur.filter((x) => x.id !== id))} />
+        ))}
+      </group>
+    </>
   );
 }
+
+/** Allgemeiner Name der Brezelbach-Marktplatz-Arena (für Dame, Schach und weitere Brettspiele). */
+export const MarketSquareArena = CheckersArena;

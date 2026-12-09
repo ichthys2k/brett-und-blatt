@@ -1,14 +1,49 @@
 import { describe, expect, it } from 'vitest';
-import { MARKET_SQUARE_BUILDINGS, flickerIntensity, vrTablePosition } from '../src/arenas';
+import {
+  CheckersArena,
+  MARKET_SQUARE_BUILDINGS,
+  MarketSquareArena,
+  NIGHT_SKY_FOG_COLOR,
+  NIGHT_SKY_HORIZON,
+  SKYBOX_BASE_RADIUS,
+  flickerIntensity,
+  scalePointLight,
+  skyboxRadiusForScale,
+  vrTablePosition,
+} from '../src/arenas';
 import { selectModelUrl } from '../src/figures/FigureModel';
 import { getFigureModel } from '../src/figures/catalog';
 
-describe('3D-Dame-Arena „Brezelbach bei Abendlicht“ (#1482)', () => {
+describe('3D-Marktplatz-Arena „Brezelbach bei Abendlicht“ (#1482)', () => {
   it('moduliert Laternen-Flackern sanft um die Grundhelligkeit', () => {
     const samples = Array.from({ length: 40 }, (_, i) => flickerIntensity(0.85, i * 0.25, 1.2));
     expect(Math.min(...samples)).toBeGreaterThan(0.7);
     expect(Math.max(...samples)).toBeLessThan(1.0);
     expect(new Set(samples.map((n) => n.toFixed(3))).size).toBeGreaterThan(10);
+  });
+
+  it('skaliert PointLights (decay = 2) quadratisch in der Intensität und linear in der Reichweite (Dame ×1 vs. Schach ×20)', () => {
+    const checkers = scalePointLight(0.42, 0.68, 1);
+    const chess = scalePointLight(0.42, 0.68, 20);
+    expect(checkers).toEqual({ intensity: 0.42, distance: 0.68 });
+    expect(chess.distance).toBeCloseTo(0.68 * 20, 5);
+    expect(chess.intensity).toBeCloseTo(0.42 * 400, 5);
+    // Gleiche Beleuchtungsstärke im skalierten Abstand: I / d² bleibt invariant
+    const eCheckers = checkers.intensity / (0.34 * 0.34);
+    const eChess = chess.intensity / (0.34 * 20 * (0.34 * 20));
+    expect(eChess).toBeCloseTo(eCheckers, 5);
+  });
+
+  it('konfiguriert die Nacht-Skybox passend zur Tabletop-Perspektive und Kamera-Sichtweite (Dame & Schach)', () => {
+    expect(MarketSquareArena).toBe(CheckersArena);
+    expect(NIGHT_SKY_FOG_COLOR).toBe('#05070e');
+    // Horizont leicht unter Äquator, damit Himmel, Sterne & Silhouette im Schrägblick sichtbar sind
+    expect(NIGHT_SKY_HORIZON).toBeGreaterThan(0.55);
+    expect(NIGHT_SKY_HORIZON).toBeLessThan(0.7);
+    // Kuppel liegt weit hinter dem Diorama (r=0,84 m), aber deutlich vor camera.far (20 m bzw. 400 Einheiten)
+    expect(SKYBOX_BASE_RADIUS).toBeGreaterThan(3);
+    expect(SKYBOX_BASE_RADIUS).toBeLessThan(15);
+    expect(skyboxRadiusForScale(20)).toBeLessThan(350);
   });
 
   it('stellt alle 13 3D-Arena-Modelle (Requisiten, Marktplatz-Gebäude, Bäume, Büsche & Kisten) ungefärbt im Katalog bereit', () => {

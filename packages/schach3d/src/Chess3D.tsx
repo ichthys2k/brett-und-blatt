@@ -1,3 +1,4 @@
+import { MarketSquareArena } from '@brett-und-blatt/tisch3d';
 import { Canvas, useFrame, useLoader, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Component, Fragment, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import * as THREE from 'three';
@@ -93,7 +94,7 @@ export default function Chess3D(props: Chess3DProps) {
         onKeyDown={onKey}
         onBlur={() => setCursor(null)}
       >
-        <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 9.3, 12.1], fov: 38 }} gl={{ antialias: true, alpha: true }}>
+        <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 11.4, 13.8], fov: 38, near: 0.2, far: 400 }} gl={{ antialias: true }}>
           <Suspense fallback={null}>
             <Scene {...props} cursor={cursor} onBusy={setBusy} skipRef={skipRef} />
           </Suspense>
@@ -523,18 +524,7 @@ function Scene(props: SceneProps) {
 
   return (
     <>
-      <hemisphereLight args={['#fff4dc', '#5a4030', 0.9]} />
-      <directionalLight
-        position={[-4, 9, 5]}
-        intensity={1.6}
-        castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
-        shadow-camera-left={-6}
-        shadow-camera-right={6}
-        shadow-camera-top={6}
-        shadow-camera-bottom={-6}
-      />
+      <MarketSquareArena worldScale={20} yOffset={-0.41} sideTrays={false} boardBrightness={2.1} />
       <Controls />
       <group ref={root} rotation-y={props.flipped ? Math.PI : 0}>
         <mesh position={[0, -0.2, 0]} receiveShadow>
@@ -596,11 +586,11 @@ function Controls() {
     const orbit = new OrbitControls(camera, gl.domElement);
     orbit.enablePan = false;
     orbit.enableDamping = true;
-    orbit.minPolarAngle = 0.2;
-    orbit.maxPolarAngle = 1.25;
-    orbit.minDistance = 8;
-    orbit.maxDistance = 18;
-    orbit.target.set(0, 0, 0.4);
+    orbit.minPolarAngle = 0.32;
+    orbit.maxPolarAngle = 1.18;
+    orbit.minDistance = 8.5;
+    orbit.maxDistance = 24;
+    orbit.target.set(0, 0.4, -0.2);
     orbit.update();
     controls.current = orbit;
     return () => orbit.dispose();
@@ -812,7 +802,7 @@ function ChessClock3D({ turn, running }: { turn: 'w' | 'b'; running: boolean }) 
 
   return (
     <group
-      position={[5.45, 0.25, 0]}
+      position={[5.85, -0.185, 0]}
       rotation={[0, -Math.PI / 2, 0]}
       onClick={(e) => {
         e.stopPropagation();
