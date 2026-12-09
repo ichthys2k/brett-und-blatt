@@ -78,6 +78,26 @@ const MODEL_URLS: Record<string, { lod0: string; lod1?: string; tintable?: boole
     lod0: new URL('./modelle/dragon-towers/turm.glb', import.meta.url).href,
     lod1: new URL('./modelle/dragon-towers/turm-lod1.glb', import.meta.url).href,
   },
+  'arena.laterne': {
+    lod0: new URL('./modelle/arena/laterne.glb', import.meta.url).href,
+    lod1: new URL('./modelle/arena/laterne-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'arena.fass': {
+    lod0: new URL('./modelle/arena/fass.glb', import.meta.url).href,
+    lod1: new URL('./modelle/arena/fass-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'arena.rabe': {
+    lod0: new URL('./modelle/arena/rabe.glb', import.meta.url).href,
+    lod1: new URL('./modelle/arena/rabe-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'arena.pfeiler': {
+    lod0: new URL('./modelle/arena/pfeiler.glb', import.meta.url).href,
+    lod1: new URL('./modelle/arena/pfeiler-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
 };
 
 const catalogMap = new Map<string, FigureModelSpec>();

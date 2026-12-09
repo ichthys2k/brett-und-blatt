@@ -1,5 +1,105 @@
 [
   {
+    "schluessel": "arena.fass",
+    "datei": "arena/fass.glb",
+    "lod1": "arena/fass-lod1.glb",
+    "lod1Dreiecke": 600,
+    "titel": "Weinfass (Brezelbach)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/arena/fass",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2199,
+    "groesseKb": 95.7,
+    "hoeheMeter": 0.09,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.04578,
+      "radius": 0.04368,
+      "bbox": {
+        "breite": 0.07057,
+        "hoehe": 0.09157,
+        "tiefe": 0.08737
+      }
+    },
+    "uebernommen": "2026-12-09"
+  },
+  {
+    "schluessel": "arena.laterne",
+    "datei": "arena/laterne.glb",
+    "lod1": "arena/laterne-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Tavernen-Laterne (Brezelbach)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/arena/laterne",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 97.5,
+    "hoeheMeter": 0.24,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.12011,
+      "radius": 0.03465,
+      "bbox": {
+        "breite": 0.0693,
+        "hoehe": 0.24022,
+        "tiefe": 0.0677
+      }
+    },
+    "uebernommen": "2026-12-09"
+  },
+  {
+    "schluessel": "arena.pfeiler",
+    "datei": "arena/pfeiler.glb",
+    "lod1": "arena/pfeiler-lod1.glb",
+    "lod1Dreiecke": 600,
+    "titel": "Steinpfeiler (Brezelbach)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/arena/pfeiler",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2200,
+    "groesseKb": 87.4,
+    "hoeheMeter": 0.14,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.07017,
+      "radius": 0.02317,
+      "bbox": {
+        "breite": 0.04613,
+        "hoehe": 0.14035,
+        "tiefe": 0.04635
+      }
+    },
+    "uebernommen": "2026-12-09"
+  },
+  {
+    "schluessel": "arena.rabe",
+    "datei": "arena/rabe.glb",
+    "lod1": "arena/rabe-lod1.glb",
+    "lod1Dreiecke": 650,
+    "titel": "Brezelbach-Rabe (Maskottchen)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/arena/rabe",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2400,
+    "groesseKb": 101.4,
+    "hoeheMeter": 0.08,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.04043,
+      "radius": 0.04675,
+      "bbox": {
+        "breite": 0.05983,
+        "hoehe": 0.08086,
+        "tiefe": 0.0935
+      }
+    },
+    "uebernommen": "2026-12-09"
+  },
+  {
     "schluessel": "checkers.dame",
     "datei": "checkers/dame.glb",
     "lod1": "checkers/dame-lod1.glb",
