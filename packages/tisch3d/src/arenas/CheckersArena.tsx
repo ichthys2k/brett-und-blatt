@@ -12,7 +12,19 @@
 import { isPiece, type PieceObject, type TableSpec } from '@brett-und-blatt/engine';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CanvasTexture, DoubleSide, InstancedMesh, Matrix4, Object3D, PointLight, RepeatWrapping, SRGBColorSpace, type Group } from 'three';
+import {
+  CanvasTexture,
+  DoubleSide,
+  InstancedMesh,
+  Matrix4,
+  Object3D,
+  PointLight,
+  QuadraticBezierCurve3,
+  SRGBColorSpace,
+  TubeGeometry,
+  Vector3,
+  type Group,
+} from 'three';
 import { FigureModel } from '../figures/FigureModel';
 import { getFigureModel } from '../figures/catalog';
 import { BOARD_TOP, spotPosition, type Vec3 } from '../layout';
@@ -21,9 +33,12 @@ const reducedMotion = () =>
   typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * Erzeugt eine abwechslungsreiche, hochauflösende (1024×1024) Marktplatz-Bodentextur
- * samt Bump- und Roughness-Map: konzentrische historische Pflasterbögen, hellere Laufplatten-Wege,
- * Naturstein-Farbspiel, dunkle Fugen mit Moos-Akzenten am Rand und feuchte Abend-Glanzstellen.
+ * Erzeugt eine knackige, plastische Marktplatz-Bodentextur (768×768) samt Bump- und Roughness-Map:
+ * - Zentraler gepflasterter Marktplatz (`r ≤ 0,58 × R`) mit dichtem, einzeln gerändertem Kopfsteinpflaster
+ * - 7 gepflasterte, von Bordsteinen eingefasste Gassenwege, die exakt zwischen den Fachwerkhäusern
+ *   hindurch auf den Marktplatz münden (inkl. breiter Hauptgasse vorn)
+ * - Dunkler, leicht moosiger Erd-/Gartenboden unter den Häusern, Bäumen & Büschen für klaren Kontrast
+ * - Dezente abendliche Feuchte-Glanzstellen, die das warme Laternenlicht spiegeln
  */
 interface MarketGroundTextures {
   map: CanvasTexture;
@@ -33,9 +48,11 @@ interface MarketGroundTextures {
 let cachedGround: MarketGroundTextures | null = null;
 function marketSquareTextures(): MarketGroundTextures {
   if (cachedGround) return cachedGround;
-  const size = 512;
+  const size = 768;
   const cx = size / 2;
   const cy = size / 2;
+  const radius = size * 0.5;
+  const plazaR = radius * 0.61; // innerer Marktplatz bis vor die Häuserzeile
 
   const colCanvas = document.createElement('canvas');
   colCanvas.width = size;
@@ -52,31 +69,139 @@ function marketSquareTextures(): MarketGroundTextures {
   roughCanvas.height = size;
   const rCtx = roughCanvas.getContext('2d')!;
 
-  // Dunkle Erd-/Mörtel-Fugen als Basis
-  ctx.fillStyle = '#1c1816';
-  ctx.fillRect(0, 0, size, size);
-  bCtx.fillStyle = '#1e1e1e';
-  bCtx.fillRect(0, 0, size, size);
-  rCtx.fillStyle = '#e8e8e8';
-  rCtx.fillRect(0, 0, size, size);
-
-  let s = 20261209;
+  let s = 20261210;
   const rand = () => {
     s = (s * 1664525 + 1013904223) >>> 0;
     return s / 0xffffffff;
   };
 
-  // Farbpaletten: historischer Granit, warmer Sandstein, dunkler Basalt, leicht rötlicher Porphyr
-  const cobblePalette = ['#4b4440', '#584e46', '#3d393a', '#63564a', '#4a464a', '#5b4c42', '#443e3b', '#695b4e'];
-  const pathPalette = ['#736658', '#6b5e51', '#7d7060', '#665a4e'];
-  const curbPalette = ['#5e554d', '#514942', '#6a6057'];
+  // 1) Dunkler Erd-/Moosboden unter den Häusern, Bäumen & Büschen (äußerer Ring)
+  ctx.fillStyle = '#1b1d17';
+  ctx.fillRect(0, 0, size, size);
+  bCtx.fillStyle = '#181818';
+  bCtx.fillRect(0, 0, size, size);
+  rCtx.fillStyle = '#f2f2f2';
+  rCtx.fillRect(0, 0, size, size);
 
-  // 1) Konzentrische Kopfsteinpflaster-Ringe rund um den Marktplatz
-  const ringStep = 15;
-  for (let r = 24; r < size * 0.495; r += ringStep) {
-    const isAccentRing = Math.round(r / ringStep) % 5 === 0;
+  for (let i = 0; i < 320; i++) {
+    const a = rand() * Math.PI * 2;
+    const r = plazaR * 0.92 + rand() * (radius - plazaR * 0.92);
+    const gx = cx + Math.cos(a) * r;
+    const gy = cy + Math.sin(a) * r;
+    const gr = 5 + rand() * 14;
+    const moss = rand() < 0.55;
+    ctx.fillStyle = moss
+      ? `rgba(${32 + Math.floor(rand() * 20)}, ${46 + Math.floor(rand() * 22)}, ${24 + Math.floor(rand() * 14)}, ${0.32 + rand() * 0.28})`
+      : `rgba(${34 + Math.floor(rand() * 18)}, ${28 + Math.floor(rand() * 14)}, ${22 + Math.floor(rand() * 10)}, ${0.28 + rand() * 0.22})`;
+    ctx.beginPath();
+    ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Exakte Gassen-Winkel zwischen den Häusern in MARKET_SQUARE_BUILDINGS (in Canvas-Winkeln atan2(z, x))
+  const alleys: { angle: number; halfWidth: number }[] = [
+    { angle: Math.PI / 2, halfWidth: 44 }, // Breite Hauptgasse vorne mittig
+    { angle: -2.32, halfWidth: 26 }, // Hinten links (zwischen Giebelhaus & Eckturm)
+    { angle: -0.81, halfWidth: 26 }, // Hinten rechts (zwischen Ladenhaus & Eckturm)
+    { angle: 3.04, halfWidth: 24 }, // Westgasse (zwischen linkem Laden & Giebelhaus)
+    { angle: 0.13, halfWidth: 24 }, // Ostgasse (zwischen rechter Taverne & Laden)
+    { angle: 2.55, halfWidth: 22 }, // Südwest-Weg (am linken Marktstand vorbei)
+    { angle: 0.60, halfWidth: 22 }, // Südost-Weg (am rechten Marktstand vorbei)
+  ];
+
+  // Hilfsfunktion: zeichnet einen einzelnen plastischen Kopfsteinpflaster-Stein
+  const cobblePalette = ['#564e48', '#645950', '#484342', '#6f6154', '#504b4f', '#615247', '#4b4541', '#756657'];
+  const curbPalette = ['#7c7063', '#6e6357', '#86796b'];
+  const drawCobble = (x: number, y: number, w: number, h: number, rot: number, palette: string[], wetChance = 0.12) => {
+    const fill = palette[Math.floor(rand() * palette.length)]!;
+    const drawOn = (c: CanvasRenderingContext2D, color: string, shrink = 0) => {
+      c.save();
+      c.translate(x, y);
+      c.rotate(rot);
+      c.fillStyle = color;
+      c.beginPath();
+      c.roundRect(-w / 2 + shrink, -h / 2 + shrink, Math.max(2, w - shrink * 2), Math.max(2, h - shrink * 2), 2.8);
+      c.fill();
+      c.restore();
+    };
+    drawOn(ctx, fill);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.strokeStyle = 'rgba(255, 228, 190, 0.14)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(-w / 2 + 0.8, -h / 2 + 0.8, Math.max(1.5, w - 1.6), Math.max(1.5, h - 1.6), 2.4);
+    ctx.stroke();
+    ctx.restore();
+
+    const bVal = Math.round(170 + rand() * 75);
+    drawOn(bCtx, `rgb(${bVal},${bVal},${bVal})`, 0.9);
+
+    const wet = rand() < wetChance;
+    const rVal = wet ? Math.round(75 + rand() * 50) : Math.round(185 + rand() * 48);
+    drawOn(rCtx, `rgb(${rVal},${rVal},${rVal})`, 0.4);
+  };
+
+  // 2) Dunkles Mörtelbett für alle 7 Gassenwege + inneren Marktplatz
+  const fillPavedBed = (c: CanvasRenderingContext2D, color: string) => {
+    c.fillStyle = color;
+    c.beginPath();
+    c.arc(cx, cy, plazaR, 0, Math.PI * 2);
+    c.fill();
+    for (const alley of alleys) {
+      c.save();
+      c.translate(cx, cy);
+      c.rotate(alley.angle);
+      c.fillRect(plazaR * 0.72, -alley.halfWidth, radius - plazaR * 0.72 + 4, alley.halfWidth * 2);
+      c.restore();
+    }
+  };
+  fillPavedBed(ctx, '#171412');
+  fillPavedBed(bCtx, '#1c1c1c');
+  fillPavedBed(rCtx, '#dcdcdc');
+
+  // 3) Gepflasterte Gassenwege zwischen den Häusern mit seitlichen Bordsteinen
+  const rowStep = 11.5;
+  for (const alley of alleys) {
+    const cos = Math.cos(alley.angle);
+    const sin = Math.sin(alley.angle);
+    const nx = -sin;
+    const ny = cos;
+    const startDist = plazaR - 10;
+    const endDist = radius - 6;
+    for (let d = startDist, row = 0; d <= endDist; d += rowStep, row++) {
+      // Bordsteine links & rechts am Wegesrand
+      for (const side of [-1, 1] as const) {
+        const off = side * (alley.halfWidth - 3.5);
+        drawCobble(cx + cos * d + nx * off, cy + sin * d + ny * off, rowStep - 1.5, 6.2, alley.angle, curbPalette, 0.08);
+      }
+      // Kopfsteinpflaster quer über die Gasse
+      const innerHalf = alley.halfWidth - 8;
+      const stoneLen = 10.5;
+      const stagger = (row % 2) * (stoneLen * 0.48);
+      for (let off = -innerHalf + stoneLen / 2 + stagger; off <= innerHalf - stoneLen / 2; off += stoneLen) {
+        const px = cx + cos * d + nx * off;
+        const py = cy + sin * d + ny * off;
+        drawCobble(
+          px,
+          py,
+          rowStep * (0.82 + rand() * 0.1) - 1.6,
+          stoneLen * (0.84 + rand() * 0.1) - 1.5,
+          alley.angle + (rand() - 0.5) * 0.08,
+          cobblePalette,
+          0.16,
+        );
+      }
+    }
+  }
+
+  // 4) Konzentrisches Kopfsteinpflaster auf dem zentralen Marktplatz (scharfe, kleine Steine)
+  const ringStep = 12.5;
+  for (let r = 18; r <= plazaR - 6; r += ringStep) {
+    const isCurb = r > plazaR - 18 || Math.round(r / ringStep) % 6 === 0;
     const circumference = 2 * Math.PI * r;
-    const stoneArc = isAccentRing ? 18 : 13;
+    const stoneArc = isCurb ? 14.5 : 11.2;
     const count = Math.max(12, Math.round(circumference / stoneArc));
     const phase = (Math.round(r / ringStep) % 2) * (Math.PI / count);
 
@@ -84,104 +209,52 @@ function marketSquareTextures(): MarketGroundTextures {
       const a = (i / count) * Math.PI * 2 + phase;
       const sx = cx + Math.cos(a) * r;
       const sy = cy + Math.sin(a) * r;
-      const sw = (circumference / count) * (0.82 + rand() * 0.1) - 1.4;
-      const sh = ringStep * (0.78 + rand() * 0.12) - 1.5;
-
-      // Kreuzwege (Nord/Süd/Ost/West) mit etwas helleren, abgenutzten Marktplatz-Laufplatten
-      const onPath = Math.abs(Math.sin(a)) < 0.16 || Math.abs(Math.cos(a)) < 0.16;
-      const palette = isAccentRing ? curbPalette : onPath && r > 85 ? pathPalette : cobblePalette;
-      const fill = palette[Math.floor(rand() * palette.length)]!;
-
-      const drawStone = (c: CanvasRenderingContext2D, color: string, shrink = 0) => {
-        c.save();
-        c.translate(sx, sy);
-        c.rotate(a + Math.PI / 2 + (rand() - 0.5) * 0.05);
-        c.fillStyle = color;
-        c.beginPath();
-        c.roundRect(-sw / 2 + shrink, -sh / 2 + shrink, Math.max(2, sw - shrink * 2), Math.max(2, sh - shrink * 2), 4.5);
-        c.fill();
-        c.restore();
-      };
-
-      drawStone(ctx, fill);
-      // Feiner heller Kanten-Schimmer auf dem Stein
-      ctx.save();
-      ctx.translate(sx, sy);
-      ctx.rotate(a + Math.PI / 2);
-      ctx.strokeStyle = 'rgba(255, 224, 185, 0.08)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.roundRect(-sw / 2 + 1, -sh / 2 + 1, Math.max(2, sw - 2), Math.max(2, sh - 2), 4);
-      ctx.stroke();
-      ctx.restore();
-
-      // Bump-Höhe je Stein leicht variiert
-      const bVal = Math.round(165 + rand() * 70);
-      drawStone(bCtx, `rgb(${bVal},${bVal},${bVal})`, 1);
-
-      // Roughness: einzelne leicht feuchte / abgetretene Steine reflektieren warmes Laternenlicht
-      const wet = rand() < 0.14;
-      const rVal = wet ? Math.round(90 + rand() * 55) : Math.round(195 + rand() * 45);
-      drawStone(rCtx, `rgb(${rVal},${rVal},${rVal})`, 0.5);
+      const sw = (circumference / count) * (0.84 + rand() * 0.08) - 1.6;
+      const sh = ringStep * (0.82 + rand() * 0.08) - 1.6;
+      drawCobble(sx, sy, sw, sh, a + Math.PI / 2 + (rand() - 0.5) * 0.06, isCurb ? curbPalette : cobblePalette, 0.14);
     }
   }
 
-  // 2) Dezente Moos-Akzente in den äußeren Pflasterfugen (nahe Bäumen & Häusern)
-  for (let i = 0; i < 140; i++) {
-    const a = rand() * Math.PI * 2;
-    const r = size * (0.28 + rand() * 0.2);
-    const mx = cx + Math.cos(a) * r;
-    const my = cy + Math.sin(a) * r;
-    const mr = 2 + rand() * 4.5;
-    ctx.fillStyle = `rgba(${42 + Math.floor(rand() * 25)}, ${66 + Math.floor(rand() * 28)}, ${34 + Math.floor(rand() * 16)}, ${0.18 + rand() * 0.24})`;
-    ctx.beginPath();
-    ctx.arc(mx, my, mr, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // 3) Drei dezente abendliche Feuchte-Schimmer (spiegeln das Laternenlicht weich auf dem Platz)
+  // 5) Dezente abendliche Feuchte-Glanzstellen auf dem Platz (spiegeln warmes Laternenlicht)
   const puddles: [number, number, number][] = [
-    [cx - 88, cy - 60, 32],
-    [cx + 82, cy + 48, 28],
-    [cx - 68, cy + 80, 24],
+    [cx - 110, cy - 72, 42],
+    [cx + 108, cy + 62, 36],
+    [cx - 88, cy + 108, 34],
   ];
   for (const [px, py, pr] of puddles) {
-    const gCol = ctx.createRadialGradient(px, py, 4, px, py, pr);
-    gCol.addColorStop(0, 'rgba(20, 28, 42, 0.34)');
-    gCol.addColorStop(1, 'rgba(20, 28, 42, 0)');
+    const gCol = ctx.createRadialGradient(px, py, 3, px, py, pr);
+    gCol.addColorStop(0, 'rgba(12, 18, 30, 0.36)');
+    gCol.addColorStop(1, 'rgba(12, 18, 30, 0)');
     ctx.fillStyle = gCol;
     ctx.beginPath();
     ctx.arc(px, py, pr, 0, Math.PI * 2);
     ctx.fill();
 
-    const gRough = rCtx.createRadialGradient(px, py, 4, px, py, pr);
-    gRough.addColorStop(0, 'rgba(42, 42, 42, 0.85)');
-    gRough.addColorStop(1, 'rgba(42, 42, 42, 0)');
+    const gRough = rCtx.createRadialGradient(px, py, 3, px, py, pr);
+    gRough.addColorStop(0, 'rgba(34, 34, 34, 0.88)');
+    gRough.addColorStop(1, 'rgba(34, 34, 34, 0)');
     rCtx.fillStyle = gRough;
     rCtx.beginPath();
     rCtx.arc(px, py, pr, 0, Math.PI * 2);
     rCtx.fill();
   }
 
-  // 4) Sanfte Vignette am äußersten Marktplatz-Rand (unter den Häusern etwas schattiger)
+  // 6) Nacht-Vignette am äußersten Rand unter den Häusern
   const vig = ctx.createRadialGradient(cx, cy, size * 0.24, cx, cy, size * 0.5);
   vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
-  vig.addColorStop(1, 'rgba(8, 7, 12, 0.48)');
+  vig.addColorStop(1, 'rgba(5, 6, 10, 0.58)');
   ctx.fillStyle = vig;
   ctx.fillRect(0, 0, size, size);
 
   const map = new CanvasTexture(colCanvas);
   map.colorSpace = SRGBColorSpace;
-  map.wrapS = RepeatWrapping;
-  map.wrapT = RepeatWrapping;
+  map.anisotropy = 8;
 
   const bumpMap = new CanvasTexture(bumpCanvas);
-  bumpMap.wrapS = RepeatWrapping;
-  bumpMap.wrapT = RepeatWrapping;
+  bumpMap.anisotropy = 4;
 
   const roughnessMap = new CanvasTexture(roughCanvas);
-  roughnessMap.wrapS = RepeatWrapping;
-  roughnessMap.wrapT = RepeatWrapping;
+  roughnessMap.anisotropy = 4;
 
   cachedGround = { map, bumpMap, roughnessMap };
   return cachedGround;
@@ -467,38 +540,48 @@ function ChimneySmoke({ vr = false }: { vr?: boolean }) {
   );
 }
 
-/** Bunte Wimpelkette zwischen zwei Marktplatz-Häusern, schwingt sanft im Abendwind. */
+/** Bunte Wimpelkette mit sichtbarer, leicht durchhängender Schnur zwischen zwei Marktplatz-Häusern. */
 function FestivePennantLine({ from, to }: { from: Vec3; to: Vec3 }) {
   const grpRef = useRef<Group>(null);
   const flags = 9;
   const colors = ['#b43b2c', '#d8a23d', '#2f638d', '#4f7d47'];
-  const points = useMemo(
-    () =>
-      Array.from({ length: flags }, (_, i) => {
-        const k = (i + 0.5) / flags;
-        const sag = Math.sin(k * Math.PI) * 0.055;
-        return {
-          x: from[0] + (to[0] - from[0]) * k,
-          y: from[1] + (to[1] - from[1]) * k - sag,
-          z: from[2] + (to[2] - from[2]) * k,
-          color: colors[i % colors.length]!,
-        };
-      }),
-    [from, to],
-  );
+  const sagDepth = 0.052;
+  const { points, ropeGeo } = useMemo(() => {
+    const p0 = new Vector3(from[0], from[1], from[2]);
+    const p2 = new Vector3(to[0], to[1], to[2]);
+    const mid = new Vector3((from[0] + to[0]) / 2, (from[1] + to[1]) / 2 - sagDepth * 2, (from[2] + to[2]) / 2);
+    const curve = new QuadraticBezierCurve3(p0, mid, p2);
+    const pts = Array.from({ length: flags }, (_, i) => {
+      const k = (i + 0.5) / flags;
+      const pt = curve.getPoint(k);
+      return {
+        x: pt.x,
+        y: pt.y - 0.017,
+        z: pt.z,
+        color: colors[i % colors.length]!,
+      };
+    });
+    const geo = new TubeGeometry(curve, 20, 0.0028, 6, false);
+    return { points: pts, ropeGeo: geo };
+  }, [from, to]);
+  useEffect(() => () => ropeGeo.dispose(), [ropeGeo]);
   const angleY = Math.atan2(to[0] - from[0], to[2] - from[2]);
 
   useFrame(({ clock }) => {
     const g = grpRef.current;
     if (!g || reducedMotion()) return;
-    g.rotation.z = Math.sin(clock.getElapsedTime() * 1.7 + from[0] * 3) * 0.025;
+    g.rotation.z = Math.sin(clock.getElapsedTime() * 1.7 + from[0] * 3) * 0.022;
   });
 
   return (
     <group ref={grpRef}>
+      {/* Sichtbare, leicht durchhängende Hanfschnur */}
+      <mesh geometry={ropeGeo}>
+        <meshStandardMaterial color="#b59a72" emissive="#3d2d18" emissiveIntensity={0.35} roughness={0.85} />
+      </mesh>
       {points.map((p, i) => (
         <mesh key={i} position={[p.x, p.y, p.z]} rotation={[0, angleY + Math.PI / 2, Math.PI]}>
-          <coneGeometry args={[0.016, 0.036, 3]} />
+          <coneGeometry args={[0.015, 0.034, 3]} />
           <meshStandardMaterial color={p.color} roughness={0.85} side={DoubleSide} />
         </mesh>
       ))}
@@ -604,7 +687,7 @@ function StreetLantern({ position, phase = 0, vr = false }: { position: Vec3; ph
   const pos = vr ? vrTablePosition(position) : position;
   useFrame(({ clock }) => {
     if (!lightRef.current) return;
-    lightRef.current.intensity = reducedMotion() ? 1.55 : flickerIntensity(1.55, clock.getElapsedTime(), phase);
+    lightRef.current.intensity = reducedMotion() ? 0.42 : flickerIntensity(0.42, clock.getElapsedTime(), phase);
   });
   const fallback = (
     <group scale={vr ? 0.72 : 1}>
@@ -641,7 +724,7 @@ function StreetLantern({ position, phase = 0, vr = false }: { position: Vec3; ph
       ) : (
         fallback
       )}
-      {!vr && <pointLight ref={lightRef} position={[0, 0.17, 0]} color="#ff9d3b" intensity={1.55} distance={1.45} decay={1.8} />}
+      {!vr && <pointLight ref={lightRef} position={[0, 0.17, 0]} color="#ff9933" intensity={0.42} distance={0.68} decay={2} />}
     </group>
   );
 }
@@ -928,25 +1011,25 @@ export function CheckersArena({ spec, onInteract, vr = false }: CheckersArenaPro
     <group>
       {!vr && (
         <>
-          {/* Tiefes Nachtblau & Abendnebel – warmes Laternenlicht übernimmt die Bühne */}
-          <color attach="background" args={['#080b13']} />
-          <fog attach="fog" args={['#080b13', 1.35, 3.6]} />
+          {/* Echte Nachtstimmung: tiefes Nachtblau, sehr schwaches Mondlicht, lokale warme Laterneninseln */}
+          <color attach="background" args={['#05070e']} />
+          <fog attach="fog" args={['#05070e', 1.15, 3.1]} />
 
-          {/* Gedämpfte Nacht-Beleuchtung: kühles Mondlicht + warmer Schein aus der Taverne */}
-          <hemisphereLight args={['#5a73a8', '#1a110b', 0.28]} />
-          <directionalLight position={[0.6, 1.35, 0.8]} intensity={0.58} color="#9db8ec" castShadow />
-          <directionalLight position={[-0.7, 0.75, -0.6]} intensity={0.22} color="#5472b0" />
-          <pointLight position={[0, 0.22, -0.38]} color="#ff9630" intensity={0.72} distance={0.95} decay={2} />
+          {/* Schwaches kühles Mondlicht + dezenter Tavernen-Schein + sanfte Brett-Aufhellung */}
+          <hemisphereLight args={['#3b558a', '#0c0806', 0.14]} />
+          <directionalLight position={[0.6, 1.35, 0.8]} intensity={0.22} color="#7ea2e0" castShadow />
+          <pointLight position={[0, 0.22, -0.38]} color="#ff922b" intensity={0.25} distance={0.58} decay={2} />
+          <pointLight position={[0, 0.36, 0.04]} color="#ffdcb0" intensity={0.22} distance={0.68} decay={2} />
         </>
       )}
 
-      {/* Abwechslungsreicher Marktplatz-Boden (Fächerpflaster, Laufplatten, Moos & feuchter Abendglanz) */}
+      {/* Abwechslungsreicher Marktplatz-Boden (scharfe Pflastersteine + 7 Gassenwege zwischen den Häusern) */}
       <mesh position={[0, vr ? -0.0025 : -0.028, 0]} receiveShadow={!vr}>
         <cylinderGeometry args={vr ? [0.595, 0.605, 0.005, 48] : [0.78, 0.84, 0.036, 64]} />
         <meshStandardMaterial
           map={ground.map}
           bumpMap={ground.bumpMap}
-          bumpScale={0.008}
+          bumpScale={0.014}
           roughnessMap={ground.roughnessMap}
           roughness={0.95}
         />
@@ -975,17 +1058,17 @@ export function CheckersArena({ spec, onInteract, vr = false }: CheckersArenaPro
         </mesh>
       ))}
 
-      {/* Zwei eingelassene Steinschalen links & rechts für geschlagene Steine (im Web-3D; VR nutzt eigene Schalen) */}
+      {/* Zwei eingelassene Ablagebretter links & rechts (Oberkante exakt auf BOARD_TOP, passend für 2×6 geschlagene Steine) */}
       {!vr &&
-        [-0.3, 0.3].map((x, idx) => (
-          <group key={idx} position={[x, -0.006, 0]}>
+        [-0.303, 0.303].map((x, idx) => (
+          <group key={idx} position={[x, 0.008, 0]}>
             <mesh receiveShadow>
-              <boxGeometry args={[0.068, 0.012, 0.44]} />
-              <meshStandardMaterial color="#2f251d" roughness={0.85} />
+              <boxGeometry args={[0.088, 0.018, 0.42]} />
+              <meshStandardMaterial color="#3c2b1d" roughness={0.84} />
             </mesh>
-            <mesh position={[0, 0.006, 0]}>
-              <boxGeometry args={[0.056, 0.004, 0.42]} />
-              <meshStandardMaterial color="#221912" roughness={0.92} />
+            <mesh position={[0, 0.009, 0]} receiveShadow>
+              <boxGeometry args={[0.076, 0.002, 0.40]} />
+              <meshStandardMaterial color="#271c14" roughness={0.92} />
             </mesh>
           </group>
         ))}

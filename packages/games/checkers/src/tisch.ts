@@ -17,14 +17,36 @@ export function table(view: CheckersState, moves: readonly CheckersMove[], seat:
   const zones: Zone[] = [{ kind: 'grid', id: 'brett', cols: n, rows: n, cell, plate: [BOARD + 0.03, BOARD + 0.03], color: '#3f2a18', checkered: ['#d9b98a', '#6b4728'] }];
   const last = view.lastMove ? new Set([view.lastMove.from, view.lastMove.to]) : new Set<number>();
   const objects: TableObject[] = view.cells.flatMap((p, i) => (p ? [{ id: `dame-${i}-${p.seat}${p.king ? 'k' : ''}`, shape: 'checker' as const, model: p.king ? 'checkers.dame' : 'checkers.stein', color: p.seat === 0 ? ('light' as const) : ('dark' as const), ...(p.king ? { crowned: true } : {}), spot: { zone: 'brett', at: at(i) }, ...(last.has(i) ? { mark: 'last' as const } : {}) }] : []));
-  // Geschlagene Steine am Rand: links die weißen, rechts die schwarzen (Anfangszahl minus Steine auf dem Brett; höchstens 12 sichtbar).
+  // Geschlagene Steine ordentlich in 2 Reihen à 6 Steinen auf den seitlichen Ablagebrettern neben dem Spielfeld.
   const start = view.variant === 'international' ? 20 : 12;
   for (const owner of [0, 1] as const) {
     const lost = Math.min(12, Math.max(0, start - view.cells.filter((p) => p?.seat === owner).length));
     if (lost === 0) continue;
-    const id = `geschlagen-${owner}`;
-    zones.push({ kind: 'supply', id, owner, at: [owner === 0 ? -(BOARD / 2 + 0.09) : BOARD / 2 + 0.09, -0.22], style: 'row', piece: { shape: 'checker', model: 'checkers.stein', color: owner === 0 ? 'light' : 'dark' } });
-    for (let k = 0; k < lost; k++) objects.push({ id: `${id}-${k}`, shape: 'checker', model: 'checkers.stein', color: owner === 0 ? 'light' : 'dark', spot: { zone: id, at: k } });
+    const sign = owner === 0 ? -1 : 1;
+    const cols = [0.284, 0.322];
+    for (let col = 0; col < 2; col++) {
+      const countInCol = Math.min(6, Math.max(0, lost - col * 6));
+      if (countInCol === 0) continue;
+      const id = `geschlagen-${owner}-${col}`;
+      // 6 Steine mit ROW_STEP=0.042 → 0,21 m lang, zentriert auf z ∈ [-0.105, +0.105] (mitten auf dem 0,42 m-Brett).
+      zones.push({
+        kind: 'supply',
+        id,
+        owner,
+        at: [sign * cols[col]!, -0.105],
+        style: 'row',
+        piece: { shape: 'checker', model: 'checkers.stein', color: owner === 0 ? 'light' : 'dark' },
+      });
+      for (let k = 0; k < countInCol; k++) {
+        objects.push({
+          id: `${id}-${k}`,
+          shape: 'checker',
+          model: 'checkers.stein',
+          color: owner === 0 ? 'light' : 'dark',
+          spot: { zone: id, at: k },
+        });
+      }
+    }
   }
   const routes: Route[] = [];
   const actions: TableAction[] = [];
