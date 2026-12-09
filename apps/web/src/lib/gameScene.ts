@@ -14,9 +14,21 @@ export function sceneFor(gameId: string): string {
   return SCENE_BY_GAME[gameId] ?? SCENE_BY_CATEGORY[categoryOf(gameId)] ?? 'rubrik-familie';
 }
 
-/** Adresse der Kulisse; `large` ist die @2x-Fassung (2560 × 1440) für den Tisch-Bildschirm. */
-export function sceneUrl(sceneId: string, large = false): string | undefined {
-  return FILES[`../assets/kulissen/${sceneId}${large ? '@2x' : ''}.webp`];
+/** Gilt aktuell eine Nacht-Kulisse? Ja im Dunkelmodus oder abends/nachts (20–6 Uhr Ortszeit). */
+export function isNightScene(now: Date = new Date(), darkScheme = false): boolean {
+  if (darkScheme) return true;
+  const hour = now.getHours();
+  return hour >= 20 || hour < 6;
+}
+
+/** Adresse der Kulisse; `large` ist die @2x-Fassung (2560 × 1440) für den Tisch-Bildschirm, `night` nutzt ggf. `*-nacht`. */
+export function sceneUrl(sceneId: string, large = false, night = false): string | undefined {
+  const suffix = large ? '@2x' : '';
+  if (night) {
+    const nightUrl = FILES[`../assets/kulissen/${sceneId}-nacht${suffix}.webp`];
+    if (nightUrl) return nightUrl;
+  }
+  return FILES[`../assets/kulissen/${sceneId}${suffix}.webp`];
 }
 
 /** Adresse eines optionalen animierten Kulissen-Loops (MP4). */
@@ -39,11 +51,19 @@ export function useGameScene(gameId: string | undefined, large = false): void {
   useEffect(() => {
     if (!gameId) return undefined;
     const id = sceneFor(gameId);
-    const url = sceneUrl(id, large);
     const root = document.documentElement;
-    if (!url) return undefined;
-    root.dataset.scene = id;
-    root.style.setProperty('--bub-scene', `url("${url}")`);
+    const darkMedia = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-color-scheme: dark)')
+      : null;
+    const apply = () => {
+      const url = sceneUrl(id, large, isNightScene(new Date(), darkMedia?.matches ?? false));
+      if (!url) return false;
+      root.dataset.scene = id;
+      root.style.setProperty('--bub-scene', `url("${url}")`);
+      return true;
+    };
+    if (!apply()) return undefined;
+    darkMedia?.addEventListener?.('change', apply);
 
     let video: HTMLVideoElement | null = null;
     const videoUrl = sceneMotionAllowed() ? sceneVideoUrl(id) : undefined;
@@ -64,6 +84,7 @@ export function useGameScene(gameId: string | undefined, large = false): void {
     }
 
     return () => {
+      darkMedia?.removeEventListener?.('change', apply);
       delete root.dataset.scene;
       root.style.removeProperty('--bub-scene');
       if (video) {
