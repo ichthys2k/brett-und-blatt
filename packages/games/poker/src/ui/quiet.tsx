@@ -1,5 +1,5 @@
 import type { CardId, SeatId } from '@brett-und-blatt/engine';
-import { ChatText, FigureMotion, hasMotion, motionFor, PlayingCard, QuietMenu, QuietSettings, useGameMenu, useLatestBubble, type BoardProps, type QuietTable } from '@brett-und-blatt/ui';
+import { ChatText, FigureMotion, hasMotion, motionFor, PlayingCard, QuietMenu, QuietSettings, RoomVideo, useGameMenu, useLatestBubble, type BoardProps, type QuietTable } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState, type WheelEvent } from 'react';
 import { bestFive, describeValue } from '../eval';
 import { isLegal, raiseBounds, totalPot, type PokerMove, type PokerView } from '../rules';
@@ -102,6 +102,7 @@ export function QuietTableBoard({ view, legalMoves, onMove, activeSeat, viewer, 
 
   return (
     <div ref={rootRef} className="poker-quiet" role="region" aria-label="Märchenstammtisch" data-room={table.room?.image ? table.room.id : undefined} style={table.room?.image ? { ['--poker-quiet-room' as string]: `url("${table.room.image}")` } : undefined}>
+      <RoomVideo src={table.room?.video} className="poker-quiet-room-video" />
       <div className="poker-quiet-top">
         <span>
           Hand <b>{view.handNumber}</b>/{view.maxHands} · Blinds <b>{view.smallBlind}/{view.bigBlind}</b>
@@ -149,10 +150,11 @@ export function QuietTableBoard({ view, legalMoves, onMove, activeSeat, viewer, 
                   {figure?.portrait ? (
                     <>
                       <img src={figure.portrait} alt="" draggable={false} />
-                      {/* Bewegte Figur (#1395): Ruhe-Schleife, beim Sprechen oder bei einer Marotte der passende Clip. */}
-                      {!out && hasMotion(figure.figure) && (
-                        <FigureMotion figure={figure.figure} motion={motionFor(figure.figure, bubbleSeat === s.seat ? chatter?.seats[s.seat] : undefined)} className="poker-quiet-motion" />
-                      )}
+                      {/* Bewegte Figur (#1395, #1423): Lippensync-Clip je Zeile oder Ruhe-Schleife + Bewegung. */}
+                      {!out && hasMotion(figure.figure) && (() => {
+                        const said = bubbleSeat === s.seat ? chatter?.seats[s.seat] : undefined;
+                        return <FigureMotion figure={figure.figure} motion={motionFor(figure.figure, said)} said={said} className="poker-quiet-motion" />;
+                      })()}
                     </>
                   ) : table.people?.[s.seat]?.portrait ? (
                     <img src={table.people[s.seat]!.portrait} alt="" draggable={false} />

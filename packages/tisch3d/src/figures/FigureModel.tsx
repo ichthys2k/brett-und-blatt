@@ -50,31 +50,62 @@ export interface FigureModelProps {
   spec: FigureModelSpec;
   /** Gewünschte Zielhöhe auf dem Spielbrett (m), abgeleitet aus der Feldgröße. */
   targetHeight: number;
+  /** Optionaler maximaler Durchmesser (m), damit flache Steine (Dame, Mühle, Go, Reversi) nie über ihr Feld ragen. */
+  maxDiameter?: number;
   /** Spielerfarbe (CSS-Farbe aus `PALETTE`). */
   color: string;
   /** Leuchten bei Auswahl/Gewinn. */
   glow?: boolean;
   win?: boolean;
+  /** Lädt bevorzugt die leichtere LOD1-Fassung (z. B. für VR / Quest-Framerate). */
+  preferLod1?: boolean;
+  /** Schattenwurf der Meshes (Standard `true`; in VR für Deko-Props deaktivierbar). */
+  castShadow?: boolean;
   /** Grundkörper während des Ladens oder bei Ladefehler. */
   fallback: ReactNode;
 }
 
+/** Wählt die Modell-URL anhand von `preferLod1` (fällt nahtlos auf LOD0 zurück). */
+export function selectModelUrl(spec: Pick<FigureModelSpec, 'url' | 'lod1Url'>, preferLod1 = false): string {
+  return preferLod1 && spec.lod1Url ? spec.lod1Url : spec.url;
+}
+
+/** Berechnet den einheitlichen Skalierungsfaktor aus Zielhöhe und optionalem Maximaldurchmesser. */
+export function computeFigureScale(spec: Pick<FigureModelSpec, 'heightMeter' | 'collision'>, targetHeight: number, maxDiameter?: number): number {
+  const heightScale = spec.heightMeter > 0 ? targetHeight / spec.heightMeter : 1;
+  const modelDiameter =
+    spec.collision.form === 'cylinder' || spec.collision.form === 'capsule' ? spec.collision.radius * 2 : 0;
+  const widthScale = maxDiameter && modelDiameter > 0 ? maxDiameter / modelDiameter : Infinity;
+  return Math.min(heightScale, widthScale);
+}
+
 const GOLD = '#e6b450';
 
-export function FigureModel({ spec, targetHeight, color, glow = false, win = false, fallback }: FigureModelProps) {
-  const [template, setTemplate] = useState<Group | null>(() => templateCache.get(spec.url) ?? null);
+export function FigureModel({
+  spec,
+  targetHeight,
+  maxDiameter,
+  color,
+  glow = false,
+  win = false,
+  preferLod1 = false,
+  castShadow = true,
+  fallback,
+}: FigureModelProps) {
+  const modelUrl = selectModelUrl(spec, preferLod1);
+  const [template, setTemplate] = useState<Group | null>(() => templateCache.get(modelUrl) ?? null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
-    const cached = templateCache.get(spec.url);
+    const cached = templateCache.get(modelUrl);
     if (cached) {
       setTemplate(cached);
       setFailed(false);
       return;
     }
     setFailed(false);
-    loadTemplate(spec.url)
+    loadTemplate(modelUrl)
       .then((scene) => {
         if (active) setTemplate(scene);
       })
@@ -84,22 +115,25 @@ export function FigureModel({ spec, targetHeight, color, glow = false, win = fal
     return () => {
       active = false;
     };
-  }, [spec.url]);
+  }, [modelUrl]);
 
   const instance = useMemo(() => {
     if (!template) return null;
     const clone = template.clone(true);
-    const tint = new Color(color);
-    const emissive = new Color(glow || win ? GOLD : '#000000');
+    const needsCustomMaterial = spec.tintable || glow || win;
+    const tint = needsCustomMaterial ? new Color(color) : null;
+    const emissive = needsCustomMaterial ? new Color(glow || win ? GOLD : '#000000') : null;
     const emissiveIntensity = win ? 0.55 : glow ? 0.45 : 0;
 
     clone.traverse((node) => {
       if (!(node instanceof Mesh)) return;
+      node.castShadow = castShadow;
+      if (!needsCustomMaterial) return;
       const updateMat = (mat: Material): Material => {
         const copy = mat.clone();
         if (copy instanceof MeshStandardMaterial) {
-          if (spec.tintable) copy.color.copy(tint);
-          copy.emissive.copy(emissive);
+          if (spec.tintable && tint) copy.color.copy(tint);
+          if (emissive) copy.emissive.copy(emissive);
           copy.emissiveIntensity = emissiveIntensity;
           copy.roughness = Math.min(0.85, Math.max(0.32, copy.roughness));
           copy.needsUpdate = true;
@@ -109,10 +143,10 @@ export function FigureModel({ spec, targetHeight, color, glow = false, win = fal
       node.material = Array.isArray(node.material) ? node.material.map(updateMat) : updateMat(node.material);
     });
     return clone;
-  }, [template, color, glow, win, spec.tintable]);
+  }, [template, color, glow, win, spec.tintable, castShadow]);
 
   if (failed || !instance) return <>{fallback}</>;
-  const scale = spec.heightMeter > 0 ? targetHeight / spec.heightMeter : 1;
+  const scale = computeFigureScale(spec, targetHeight, maxDiameter);
   return (
     <group scale={scale}>
       <primitive object={instance} />

@@ -1,5 +1,5 @@
 export { FIGURES, figureName } from './figures';
-export { FIGURE_VOICES, lineAudioFile, speakerFigure, spokenText, voiceLines } from './voices';
+export { FIGURE_VOICES, lineAudioFile, lineKey, speakerFigure, spokenText, voiceLines } from './voices';
 export { CONVERSATIONS, THREADS, pickConversation, type Conversation, type ConversationLine } from './conversations';
 export { FIGURE_LINES, HOST_LINES, type FigureLines } from './lines';
 export { ROUND_END_EVENT, createNarrator, eliminations, figureOfBot, readingTimeMs, stammtischGame, type Chattiness, type ChatLineKind, type NarratorOptions, type StammtischGame, type Utterance } from './narrator';
@@ -14,4 +14,5 @@ export { QuietExtras } from './QuietExtras';
 export { useLatestBubble } from './useLatestBubble';
 export { QuietMenu, QuietSettings } from './QuietMenu';
 export { FigureMotion } from './FigureMotion';
-export { MOTIONS, hasMotion, motionFor, motionSources, type Motion } from './motion';
+export { RoomVideo } from './RoomVideo';
+export { MOTIONS, hasLipsync, hasMotion, idleSources, lipsyncSource, motionFor, motionSources, pickNextIdle, type Motion } from './motion';

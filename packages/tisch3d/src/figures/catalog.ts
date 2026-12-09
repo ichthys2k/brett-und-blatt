@@ -78,6 +78,71 @@ const MODEL_URLS: Record<string, { lod0: string; lod1?: string; tintable?: boole
     lod0: new URL('./modelle/dragon-towers/turm.glb', import.meta.url).href,
     lod1: new URL('./modelle/dragon-towers/turm-lod1.glb', import.meta.url).href,
   },
+  'arena.laterne': {
+    lod0: new URL('./modelle/arena/laterne.glb', import.meta.url).href,
+    lod1: new URL('./modelle/arena/laterne-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'arena.fass': {
+    lod0: new URL('./modelle/arena/fass.glb', import.meta.url).href,
+    lod1: new URL('./modelle/arena/fass-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'arena.rabe': {
+    lod0: new URL('./modelle/arena/rabe.glb', import.meta.url).href,
+    lod1: new URL('./modelle/arena/rabe-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'arena.pfeiler': {
+    lod0: new URL('./modelle/arena/pfeiler.glb', import.meta.url).href,
+    lod1: new URL('./modelle/arena/pfeiler-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'arena.haus-taverne': {
+    lod0: new URL('./modelle/arena/haus-taverne.glb', import.meta.url).href,
+    lod1: new URL('./modelle/arena/haus-taverne-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'arena.haus-giebel': {
+    lod0: new URL('./modelle/arena/haus-giebel.glb', import.meta.url).href,
+    lod1: new URL('./modelle/arena/haus-giebel-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'arena.haus-laden': {
+    lod0: new URL('./modelle/arena/haus-laden.glb', import.meta.url).href,
+    lod1: new URL('./modelle/arena/haus-laden-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'arena.haus-turm': {
+    lod0: new URL('./modelle/arena/haus-turm.glb', import.meta.url).href,
+    lod1: new URL('./modelle/arena/haus-turm-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'arena.marktstand': {
+    lod0: new URL('./modelle/arena/marktstand.glb', import.meta.url).href,
+    lod1: new URL('./modelle/arena/marktstand-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'arena.brunnen': {
+    lod0: new URL('./modelle/arena/brunnen.glb', import.meta.url).href,
+    lod1: new URL('./modelle/arena/brunnen-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'arena.baum': {
+    lod0: new URL('./modelle/arena/baum.glb', import.meta.url).href,
+    lod1: new URL('./modelle/arena/baum-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'arena.busch': {
+    lod0: new URL('./modelle/arena/busch.glb', import.meta.url).href,
+    lod1: new URL('./modelle/arena/busch-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'arena.kisten': {
+    lod0: new URL('./modelle/arena/kisten.glb', import.meta.url).href,
+    lod1: new URL('./modelle/arena/kisten-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
 };
 
 const catalogMap = new Map<string, FigureModelSpec>();

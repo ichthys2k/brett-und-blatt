@@ -117,7 +117,7 @@ export function ProfileForm({ initial, onSave, submitLabel }: { initial: Profile
                 }`}
                 onClick={() => setAvatar(emoji)}
               >
-                <Avatar value={emoji} />
+                <Avatar value={emoji} animated />
               </button>
             );
           })}

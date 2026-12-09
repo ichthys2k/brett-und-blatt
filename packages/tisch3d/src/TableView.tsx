@@ -14,7 +14,7 @@ import { BellMesh, CupMesh, DiceZoneGroup, dieSpot, type DiceSimulator } from '.
 import { FigureModel } from './figures/FigureModel';
 import { resolveFigureModel, type TableFigureSetId } from './figures/catalog';
 import { CaptureLid, FallingDisc, RackLever } from './polish';
-import { buildPieceWaypoints, chooseMotionStyle, edgePointFor, samplePieceMotion, type PieceMotionStyle } from './motion';
+import { buildPieceWaypoints, chooseMotionStyle, edgePointFor, matchMovedPieces, samplePieceMotion, type PieceMotionStyle } from './motion';
 import { SignMesh, TileMesh, benchSlot } from './tiles';
 import { FigureMesh, HeroMesh, ManaCrystals, Socket, arenaSlot, heroSpot, manaSpot } from './arena';
 import { CARD_H, CardMesh, buttonSlot, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
@@ -134,6 +134,7 @@ function AnimatedPiece({
   look,
   restYOffset,
   enterFrom,
+  movedFrom,
   skipOnce,
   onPointerDown,
   onClick,
@@ -145,21 +146,34 @@ function AnimatedPiece({
   look: PieceLook;
   restYOffset: number;
   enterFrom?: Vec3;
+  movedFrom?: Vec3;
   skipOnce?: boolean;
   onPointerDown: (e: { stopPropagation: () => void; pointerId?: number }) => void;
   onClick: (e: { stopPropagation: () => void }) => void;
   children: ReactNode;
 }) {
   const group = useRef<Group>(null);
-  const mountPos = useRef<Vec3>(enterFrom ?? targetPos);
-  const prevPos = useRef<Vec3>(enterFrom ?? targetPos);
-  const prevSpot = useRef<Spot | undefined>(enterFrom ? undefined : spot);
+  const initialFrom = skipOnce ? undefined : (movedFrom ?? enterFrom);
+  const mountPos = useRef<Vec3>(initialFrom ?? targetPos);
+  const prevPos = useRef<Vec3>(targetPos);
+  const prevSpot = useRef<Spot | undefined>(spot);
+  const isFirstRender = useRef(true);
   const anim = useRef<{ waypoints: Vec3[]; style: PieceMotionStyle; startMs: number } | null>(
-    enterFrom && !reducedMotion() ? { waypoints: [enterFrom, targetPos], style: 'place', startMs: performance.now() } : null,
+    initialFrom && !reducedMotion()
+      ? {
+          waypoints: [initialFrom, targetPos],
+          style: movedFrom ? chooseMotionStyle(look, movedFrom, targetPos, 2) : 'place',
+          startMs: performance.now(),
+        }
+      : null,
   );
   const posKey = `${targetPos[0].toFixed(4)}:${targetPos[1].toFixed(4)}:${targetPos[2].toFixed(4)}:${spot.zone}:${spot.at}`;
 
   useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
     const g = group.current;
     const from: Vec3 = g ? [g.position.x, g.position.y, g.position.z] : prevPos.current;
     const dist = Math.hypot(targetPos[0] - from[0], targetPos[1] - from[1], targetPos[2] - from[2]);
@@ -318,7 +332,8 @@ export function PieceMesh({ look, size, glow = false, win = false, figureSet }: 
 
   const modelSpec = resolveFigureModel(look.model, figureSet ?? 'models');
   if (!modelSpec) return fallback;
-  // Zielhöhe passend zur Feldgröße und Bauform (Kegel/Sternhalma/Türme hoch, Steine flach, gekrönte Dame höher)
+  // Zielhöhe und Maximaldurchmesser passend zur Feldgröße (flache Steine wie Dame/Mühle/Go/Reversi
+  // dürfen trotz kleinem Höhen-Breiten-Verhältnis niemals über ihr Feld hinauswachsen).
   const targetHeight =
     look.model === 'dragon-towers.turm'
       ? size * 1.1
@@ -330,13 +345,19 @@ export function PieceMesh({ look, size, glow = false, win = false, figureSet }: 
             ? size * 0.55
             : look.shape === 'checker'
               ? look.crowned
-                ? size * 0.58
+                ? size * 0.5
                 : size * 0.24
               : size * 1.2;
+  const maxDiameter =
+    look.shape === 'stone'
+      ? size * 1.85
+      : look.shape === 'checker'
+        ? size * 0.76
+        : size * 0.78;
   if (look.model === 'dragon-towers.turm' && look.crowned) {
     return (
       <group>
-        <FigureModel spec={modelSpec} targetHeight={targetHeight} color={color} glow={glow} win={win} fallback={fallback} />
+        <FigureModel spec={modelSpec} targetHeight={targetHeight} maxDiameter={maxDiameter} color={color} glow={glow} win={win} fallback={fallback} />
         <mesh position={[0, 0.004, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[size * 0.34, size * 0.045, 10, 24]} />
           <meshStandardMaterial color={GOLD} metalness={0.55} roughness={0.3} />
@@ -344,7 +365,7 @@ export function PieceMesh({ look, size, glow = false, win = false, figureSet }: 
       </group>
     );
   }
-  return <FigureModel spec={modelSpec} targetHeight={targetHeight} color={color} glow={glow} win={win} fallback={fallback} />;
+  return <FigureModel spec={modelSpec} targetHeight={targetHeight} maxDiameter={maxDiameter} color={color} glow={glow} win={win} fallback={fallback} />;
 }
 
 /** Schachfigur, gebaut für ein Feld von 5 cm und auf `size` skaliert; Unterkante bei 0. */
@@ -893,20 +914,23 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
   if (seenBoardPieces.current === null) {
     seenBoardPieces.current = new Map(currentBoardMap);
   }
+  const { movedFrom, removedIds } = mountedBoardRef
+    ? matchMovedPieces(seenBoardPieces.current, currentBoardMap)
+    : { movedFrom: new Map<string, { fromId: string; fromPos: Vec3 }>(), removedIds: new Set<string>() };
   useEffect(() => {
     const prev = seenBoardPieces.current!;
     if (!reducedMotion()) {
       const removed: DepartingEntry[] = [];
-      for (const [id, info] of prev.entries()) {
-        if (!currentBoardMap.has(id)) {
-          removed.push({
-            key: `${id}-${performance.now()}`,
-            look: info.look,
-            size: info.size,
-            from: info.pos,
-            to: edgePointFor(info.pos, zones, info.look.color),
-          });
-        }
+      for (const id of removedIds) {
+        const info = prev.get(id);
+        if (!info) continue;
+        removed.push({
+          key: `${id}-${performance.now()}`,
+          look: info.look,
+          size: info.size,
+          from: info.pos,
+          to: edgePointFor(info.pos, zones, info.look.color),
+        });
       }
       if (removed.length > 0 && removed.length <= 12) {
         setDeparting((cur) => [...cur, ...removed]);
@@ -947,8 +971,10 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
         </group>
       );
     }
-    const isNew = mountedBoardRef && !seenBoardPieces.current!.has(o.id);
-    const justDropped = lastDropped.current !== null && lastDropped.current.id === o.id && performance.now() - lastDropped.current.atMs < 350;
+    const moved = movedFrom.get(o.id);
+    const isNew = mountedBoardRef && !seenBoardPieces.current!.has(o.id) && !moved;
+    const droppedId = lastDropped.current && performance.now() - lastDropped.current.atMs < 350 ? lastDropped.current.id : null;
+    const justDropped = droppedId !== null && (droppedId === o.id || droppedId === moved?.fromId);
     return (
       <AnimatedPiece
         key={o.id}
@@ -957,6 +983,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
         zone={zoneById.get(o.spot.zone)}
         look={o}
         restYOffset={restY(o)}
+        movedFrom={moved?.fromPos}
         enterFrom={isNew && !justDropped ? edgePointFor(pos, zones, o.color) : undefined}
         skipOnce={justDropped}
         onPointerDown={onPointerDown}

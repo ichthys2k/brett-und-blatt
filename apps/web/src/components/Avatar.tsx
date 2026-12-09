@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { avatarClipUrls, avatarLargeUrl, avatarUrl } from '../lib/avatarArt';
 import { botPortraitUrl } from '../lib/botPortraits';
 import { useMotionAllowed } from '../lib/motionAllowed';
@@ -14,8 +14,9 @@ export function Avatar({ value, large = false, animated = false, mood }: { value
   // Bot-Sitze tragen `bot:<kennung>` (#311); ohne Bild bleibt das Roboter-Emoji.
   const isBot = value.startsWith('bot:');
   const url = isBot ? botPortraitUrl(value) : large ? avatarLargeUrl(value) : avatarUrl(value);
+  const imgRef = useRef<HTMLImageElement>(null);
   if (!url) return <>{isBot ? '🤖' : value}</>;
-  const img = <img className="bub-av-img" src={url} alt="" draggable={false} loading="lazy" decoding="async" />;
+  const img = <img ref={imgRef} className="bub-av-img" src={url} alt="" draggable={false} loading="lazy" decoding="async" />;
   // Mit Gefühl (#1420) liegen Standbild und Clip gestapelt in einem Kästchen, damit der Clip überall genau darüber sitzt.
   if (mood) {
     return (
@@ -31,23 +32,50 @@ export function Avatar({ value, large = false, animated = false, mood }: { value
   return (
     <>
       {img}
-      {animated && !isBot && <AvatarClip key={value} value={value} />}
+      {animated && !isBot && <AvatarClip key={value} value={value} anchorRef={imgRef} />}
       <span className="bub-av-emoji">{isBot ? '🤖' : value}</span>
     </>
   );
+}
+
+/** Beobachtet, ob das Standbild sichtbar ist – damit in Auswahllisten nur sichtbare Schleifen laufen. */
+function useInView(ref: RefObject<Element | null>, enabled: boolean): boolean {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    if (!enabled) {
+      setVisible(false);
+      return;
+    }
+    const node = ref.current;
+    if (!node || typeof IntersectionObserver !== 'function') {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => setVisible(entries.some((entry) => entry.isIntersecting)), {
+      rootMargin: '80px',
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [ref, enabled]);
+  return visible;
 }
 
 /**
  * Bewegte Schleife über dem Standbild (#1395). Das Standbild bleibt darunter stehen und ist der Rückfall: Die
  * Schleife erscheint erst, wenn sie wirklich läuft, und gar nicht bei „Bewegung reduzieren“, Datensparmodus,
  * fehlender Datei oder einem Abspielfehler. Stumm, ohne Bedienelemente, nur im Taverne-Aussehen (look.css).
+ * Außerhalb des sichtbaren Bereichs wird das Video wieder entfernt, damit Regale mit vielen Tieren flüssig bleiben.
  */
-function AvatarClip({ value }: { value: string }) {
+function AvatarClip({ value, anchorRef }: { value: string; anchorRef: RefObject<Element | null> }) {
   const allowed = useMotionAllowed();
+  const sources = avatarClipUrls(value);
+  const visible = useInView(anchorRef, allowed && sources.length > 0);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
-  const sources = avatarClipUrls(value);
-  if (!allowed || failed || sources.length === 0) return null;
+  useEffect(() => {
+    if (!visible) setPlaying(false);
+  }, [visible]);
+  if (!allowed || !visible || failed || sources.length === 0) return null;
   return (
     <video
       className="bub-av-clip"

@@ -379,10 +379,26 @@
   .bub-quiet-speaking .bub-quiet-portrait img { animation: none; }
 }
 
-/* Raum-Themen (F6): gemalter Hintergrund hinter dem ruhigen Tisch. */
+/* Raum-Themen (F6): gemalter Hintergrund hinter dem ruhigen Tisch, optional belebt durch Loop-Video. */
 .bub-quiet[data-room] {
+  position: relative;
+  overflow: hidden;
   background: linear-gradient(rgba(20, 13, 8, 0.45), rgba(20, 13, 8, 0.82) 70%), var(--bub-quiet-room) center / cover no-repeat, #1d130c;
 }
+.bub-quiet-room-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  filter: brightness(0.45) saturate(0.95);
+}
+.bub-quiet-room-video[data-shown] { opacity: 0.72; }
+.bub-quiet > :not(.bub-quiet-room-video) { position: relative; z-index: 1; }
 
 /* Abschnitte eines Spiels im Menü ☰ der Partie (`GameMenuSection`), z. B. „Am Tisch“ am ruhigen Tisch. Farben aus dem Thema, denn das Menü ist hell oder dunkel. */
 .bub-game-menu-section {

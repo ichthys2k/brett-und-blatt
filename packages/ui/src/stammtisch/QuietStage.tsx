@@ -6,6 +6,7 @@ import { useGameMenu } from '../gameMenu';
 import { QuietMenu, QuietSettings } from './QuietMenu';
 import { useLatestBubble } from './useLatestBubble';
 import { FigureMotion } from './FigureMotion';
+import { RoomVideo } from './RoomVideo';
 import { hasMotion, motionFor } from './motion';
 
 type Chatter = NonNullable<BoardProps<unknown, unknown>['chatter']>;
@@ -79,6 +80,7 @@ export function QuietStage({
 
   return (
     <div className="bub-quiet" role="region" aria-label={label} data-room={table.room?.image ? table.room.id : undefined} style={table.room?.image ? { ['--bub-quiet-room' as string]: `url("${table.room.image}")` } : undefined}>
+      <RoomVideo src={table.room?.video} className="bub-quiet-room-video" />
       <div className="bub-quiet-top">
         <span>{top}</span>
         <span className="bub-quiet-grow" />
@@ -120,8 +122,8 @@ export function QuietStage({
                   {figure?.portrait ? (
                     <>
                       <img src={figure.portrait} alt="" draggable={false} />
-                      {/* Bewegte Figur (#1395): Ruhe-Schleife, beim Sprechen oder bei einer Marotte der passende Clip. */}
-                      {!s.out && hasMotion(figure.figure) && <FigureMotion figure={figure.figure} motion={motionFor(figure.figure, said)} />}
+                      {/* Bewegte Figur (#1395, #1423): Lippensync-Clip je Zeile oder Ruhe-Schleife + Bewegung. */}
+                      {!s.out && hasMotion(figure.figure) && <FigureMotion figure={figure.figure} motion={motionFor(figure.figure, said)} said={said} />}
                     </>
                   ) : table.people?.[s.seat]?.portrait ? (
                     <img src={table.people[s.seat]!.portrait} alt="" draggable={false} />
