@@ -98,6 +98,36 @@ const MODEL_URLS: Record<string, { lod0: string; lod1?: string; tintable?: boole
     lod1: new URL('./modelle/arena/pfeiler-lod1.glb', import.meta.url).href,
     tintable: false,
   },
+  'arena.haus-taverne': {
+    lod0: new URL('./modelle/arena/haus-taverne.glb', import.meta.url).href,
+    lod1: new URL('./modelle/arena/haus-taverne-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'arena.haus-giebel': {
+    lod0: new URL('./modelle/arena/haus-giebel.glb', import.meta.url).href,
+    lod1: new URL('./modelle/arena/haus-giebel-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'arena.haus-laden': {
+    lod0: new URL('./modelle/arena/haus-laden.glb', import.meta.url).href,
+    lod1: new URL('./modelle/arena/haus-laden-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'arena.haus-turm': {
+    lod0: new URL('./modelle/arena/haus-turm.glb', import.meta.url).href,
+    lod1: new URL('./modelle/arena/haus-turm-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'arena.marktstand': {
+    lod0: new URL('./modelle/arena/marktstand.glb', import.meta.url).href,
+    lod1: new URL('./modelle/arena/marktstand-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'arena.brunnen': {
+    lod0: new URL('./modelle/arena/brunnen.glb', import.meta.url).href,
+    lod1: new URL('./modelle/arena/brunnen-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
 };
 
 const catalogMap = new Map<string, FigureModelSpec>();

@@ -1,5 +1,30 @@
 [
   {
+    "schluessel": "arena.brunnen",
+    "datei": "arena/brunnen.glb",
+    "lod1": "arena/brunnen-lod1.glb",
+    "lod1Dreiecke": 650,
+    "titel": "Marktbrunnen (Brezelbach)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/arena/brunnen",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2399,
+    "groesseKb": 96.8,
+    "hoeheMeter": 0.16,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.08067,
+      "radius": 0.07653,
+      "bbox": {
+        "breite": 0.14934,
+        "hoehe": 0.16133,
+        "tiefe": 0.15307
+      }
+    },
+    "uebernommen": "2026-12-09"
+  },
+  {
     "schluessel": "arena.fass",
     "datei": "arena/fass.glb",
     "lod1": "arena/fass-lod1.glb",
@@ -25,6 +50,106 @@
     "uebernommen": "2026-12-09"
   },
   {
+    "schluessel": "arena.haus-giebel",
+    "datei": "arena/haus-giebel.glb",
+    "lod1": "arena/haus-giebel-lod1.glb",
+    "lod1Dreiecke": 699,
+    "titel": "Fachwerk-Giebelhaus",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/arena/haus-giebel",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2599,
+    "groesseKb": 128.3,
+    "hoeheMeter": 0.38,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.19004,
+      "radius": 0.0812,
+      "bbox": {
+        "breite": 0.1624,
+        "hoehe": 0.38009,
+        "tiefe": 0.13369
+      }
+    },
+    "uebernommen": "2026-12-09"
+  },
+  {
+    "schluessel": "arena.haus-laden",
+    "datei": "arena/haus-laden.glb",
+    "lod1": "arena/haus-laden-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Fachwerk-Ladenhaus",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/arena/haus-laden",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 122.4,
+    "hoeheMeter": 0.3,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.15014,
+      "radius": 0.10053,
+      "bbox": {
+        "breite": 0.20105,
+        "hoehe": 0.30028,
+        "tiefe": 0.19213
+      }
+    },
+    "uebernommen": "2026-12-09"
+  },
+  {
+    "schluessel": "arena.haus-taverne",
+    "datei": "arena/haus-taverne.glb",
+    "lod1": "arena/haus-taverne-lod1.glb",
+    "lod1Dreiecke": 750,
+    "titel": "Brezelbach-Gasthof (Taverne)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/arena/haus-taverne",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2800,
+    "groesseKb": 142,
+    "hoeheMeter": 0.36,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.18054,
+      "radius": 0.1208,
+      "bbox": {
+        "breite": 0.23446,
+        "hoehe": 0.36108,
+        "tiefe": 0.2416
+      }
+    },
+    "uebernommen": "2026-12-09"
+  },
+  {
+    "schluessel": "arena.haus-turm",
+    "datei": "arena/haus-turm.glb",
+    "lod1": "arena/haus-turm-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Marktplatz-Eckturm",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/arena/haus-turm",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 138.3,
+    "hoeheMeter": 0.42,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.20989,
+      "radius": 0.09484,
+      "bbox": {
+        "breite": 0.18968,
+        "hoehe": 0.41979,
+        "tiefe": 0.18948
+      }
+    },
+    "uebernommen": "2026-12-09"
+  },
+  {
     "schluessel": "arena.laterne",
     "datei": "arena/laterne.glb",
     "lod1": "arena/laterne-lod1.glb",
@@ -45,6 +170,31 @@
         "breite": 0.0693,
         "hoehe": 0.24022,
         "tiefe": 0.0677
+      }
+    },
+    "uebernommen": "2026-12-09"
+  },
+  {
+    "schluessel": "arena.marktstand",
+    "datei": "arena/marktstand.glb",
+    "lod1": "arena/marktstand-lod1.glb",
+    "lod1Dreiecke": 650,
+    "titel": "Marktstand (Brezelbach)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/arena/marktstand",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2400,
+    "groesseKb": 109.5,
+    "hoeheMeter": 0.19,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.09627,
+      "radius": 0.0752,
+      "bbox": {
+        "breite": 0.1504,
+        "hoehe": 0.19253,
+        "tiefe": 0.11757
       }
     },
     "uebernommen": "2026-12-09"

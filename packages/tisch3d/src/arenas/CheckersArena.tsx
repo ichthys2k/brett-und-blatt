@@ -62,9 +62,206 @@ function cobblestoneTexture(): CanvasTexture {
   tex.colorSpace = SRGBColorSpace;
   tex.wrapS = RepeatWrapping;
   tex.wrapT = RepeatWrapping;
-  tex.repeat.set(3.5, 3.5);
+  tex.repeat.set(5.5, 5.5);
   cachedCobble = tex;
   return tex;
+}
+
+export type MarketBuildingKind = 'haus-taverne' | 'haus-giebel' | 'haus-laden' | 'haus-turm' | 'marktstand' | 'brunnen';
+
+export interface MarketBuildingPlacement {
+  kind: MarketBuildingKind;
+  position: Vec3;
+  rotY: number;
+  height: number;
+  maxDiameter: number;
+  smoke?: boolean;
+}
+
+/**
+ * Modulare Häuser, Marktstände und Brunnen rund um den Dame-Marktplatz (#1482).
+ * Vorne mittig bleibt eine Gassenöffnung (|x| < 0,35 bei z > 0,55), damit die Standardkamera
+ * das Damebrett nie durch ein Dach verdeckt.
+ */
+export const MARKET_SQUARE_BUILDINGS: readonly MarketBuildingPlacement[] = [
+  // Hintere Häuserzeile (Blickfang hinter dem Brett)
+  { kind: 'haus-taverne', position: [0, -0.01, -0.96], rotY: 0, height: 0.36, maxDiameter: 0.42, smoke: true },
+  { kind: 'haus-giebel', position: [-0.46, -0.01, -0.88], rotY: 0.3, height: 0.38, maxDiameter: 0.32, smoke: true },
+  { kind: 'haus-laden', position: [0.46, -0.01, -0.86], rotY: -0.32, height: 0.30, maxDiameter: 0.34 },
+  { kind: 'haus-turm', position: [-0.84, -0.01, -0.60], rotY: 0.65, height: 0.43, maxDiameter: 0.30 },
+  { kind: 'haus-turm', position: [0.84, -0.01, -0.58], rotY: -0.68, height: 0.40, maxDiameter: 0.30 },
+  // Linke & rechte Marktplatz-Flanken
+  { kind: 'haus-laden', position: [-0.98, -0.01, -0.14], rotY: Math.PI / 2 - 0.1, height: 0.30, maxDiameter: 0.34 },
+  { kind: 'haus-giebel', position: [-0.95, -0.01, 0.32], rotY: Math.PI / 2 + 0.22, height: 0.34, maxDiameter: 0.30, smoke: true },
+  { kind: 'haus-taverne', position: [0.98, -0.01, -0.10], rotY: -Math.PI / 2 + 0.1, height: 0.34, maxDiameter: 0.40 },
+  { kind: 'haus-laden', position: [0.94, -0.01, 0.36], rotY: -Math.PI / 2 - 0.22, height: 0.29, maxDiameter: 0.32 },
+  // Vordere Ecken (flankieren die Kameragasse, schließen den Platz beim Drehen)
+  { kind: 'haus-giebel', position: [-0.74, -0.01, 0.86], rotY: 2.6, height: 0.30, maxDiameter: 0.28 },
+  { kind: 'haus-laden', position: [0.74, -0.01, 0.86], rotY: -2.6, height: 0.28, maxDiameter: 0.30 },
+  // Marktstände & Dorfbrunnen am Platzrand
+  { kind: 'marktstand', position: [-0.62, -0.01, 0.56], rotY: 2.25, height: 0.19, maxDiameter: 0.24 },
+  { kind: 'marktstand', position: [0.62, -0.01, 0.56], rotY: -2.25, height: 0.19, maxDiameter: 0.24 },
+  { kind: 'marktstand', position: [0.62, -0.01, -0.44], rotY: -0.75, height: 0.19, maxDiameter: 0.24 },
+  { kind: 'brunnen', position: [-0.62, -0.01, -0.44], rotY: 0.4, height: 0.16, maxDiameter: 0.20 },
+];
+
+/** Prozeduraler Fachwerk-Platzhalter für ein Marktplatz-Gebäude (bis das 3D-GLB im Katalog steht). */
+function BuildingFallback({ kind, height }: { kind: MarketBuildingKind; height: number }) {
+  if (kind === 'brunnen') {
+    return (
+      <group>
+        <mesh position={[0, 0.032, 0]} receiveShadow>
+          <cylinderGeometry args={[0.072, 0.08, 0.064, 10]} />
+          <meshStandardMaterial color="#67605a" roughness={0.9} />
+        </mesh>
+        <mesh position={[0, 0.056, 0]}>
+          <cylinderGeometry args={[0.058, 0.058, 0.018, 10]} />
+          <meshStandardMaterial color="#3c6b8e" roughness={0.22} metalness={0.15} />
+        </mesh>
+        <mesh position={[0, 0.095, 0]}>
+          <cylinderGeometry args={[0.016, 0.02, 0.09, 8]} />
+          <meshStandardMaterial color="#58524c" roughness={0.9} />
+        </mesh>
+      </group>
+    );
+  }
+  if (kind === 'marktstand') {
+    return (
+      <group>
+        <mesh position={[0, 0.04, 0]}>
+          <boxGeometry args={[0.16, 0.08, 0.09]} />
+          <meshStandardMaterial color="#6b4426" roughness={0.85} />
+        </mesh>
+        <mesh position={[0, 0.145, 0]} rotation={[0.22, 0, 0]}>
+          <boxGeometry args={[0.18, 0.018, 0.12]} />
+          <meshStandardMaterial color="#a4382c" roughness={0.8} />
+        </mesh>
+      </group>
+    );
+  }
+  const w = kind === 'haus-taverne' ? 0.26 : kind === 'haus-turm' ? 0.15 : 0.19;
+  const d = kind === 'haus-turm' ? 0.15 : 0.17;
+  const wallH = height * 0.62;
+  const roofH = height * 0.38;
+  return (
+    <group>
+      <mesh position={[0, wallH / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[w, wallH, d]} />
+        <meshStandardMaterial color={kind === 'haus-turm' ? '#6a625b' : '#c9b79c'} roughness={0.88} />
+      </mesh>
+      <mesh position={[0, wallH + roofH / 2, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+        <coneGeometry args={[Math.max(w, d) * 0.78, roofH, 4]} />
+        <meshStandardMaterial color={kind === 'haus-giebel' ? '#58392a' : '#7b3828'} roughness={0.86} />
+      </mesh>
+      {/* Warm leuchtende Fenster */}
+      {[-w * 0.24, w * 0.24].map((wx, i) => (
+        <mesh key={i} position={[wx, wallH * 0.56, d / 2 + 0.002]}>
+          <planeGeometry args={[0.032, 0.042]} />
+          <meshStandardMaterial color="#ffd580" emissive="#ff9f38" emissiveIntensity={1.4} roughness={0.3} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/** Ein einzelnes 3D-Gebäude am Marktplatz (lädt `arena.<kind>` aus dem Figurenkatalog). */
+function MarketBuilding({ placement }: { placement: MarketBuildingPlacement }) {
+  const spec = getFigureModel(`arena.${placement.kind}`);
+  const fallback = <BuildingFallback kind={placement.kind} height={placement.height} />;
+  return (
+    <group position={placement.position} rotation={[0, placement.rotY, 0]}>
+      {spec ? (
+        <FigureModel spec={spec} targetHeight={placement.height} maxDiameter={placement.maxDiameter} color="#ffffff" fallback={fallback} />
+      ) : (
+        fallback
+      )}
+    </group>
+  );
+}
+
+/** Sanft aufsteigende Kaminrauch-Wölkchen über den Marktplatz-Dächern in einem Draw-Call. */
+function ChimneySmoke() {
+  const meshRef = useRef<InstancedMesh>(null);
+  const chimneys = useMemo(
+    () =>
+      MARKET_SQUARE_BUILDINGS.filter((b) => b.smoke).map((b) => ({
+        x: b.position[0],
+        y: b.position[1] + b.height + 0.02,
+        z: b.position[2],
+      })),
+    [],
+  );
+  const puffsPerChimney = 7;
+  const count = chimneys.length * puffsPerChimney;
+  const dummy = useMemo(() => new Object3D(), []);
+
+  useFrame(({ clock }) => {
+    const inst = meshRef.current;
+    if (!inst || count === 0) return;
+    const t = reducedMotion() ? 0.3 : clock.getElapsedTime();
+    let idx = 0;
+    for (let c = 0; c < chimneys.length; c++) {
+      const ch = chimneys[c]!;
+      for (let p = 0; p < puffsPerChimney; p++) {
+        const life = ((t * 0.22 + p / puffsPerChimney + c * 0.31) % 1 + 1) % 1;
+        const driftX = Math.sin(life * 3.2 + c) * 0.025 + life * 0.035;
+        const driftZ = Math.cos(life * 2.5 + c) * 0.018;
+        const s = 0.01 + Math.sin(life * Math.PI) * 0.022;
+        dummy.position.set(ch.x + driftX, ch.y + life * 0.22, ch.z + driftZ);
+        dummy.scale.setScalar(s);
+        dummy.updateMatrix();
+        inst.setMatrixAt(idx++, dummy.matrix);
+      }
+    }
+    inst.instanceMatrix.needsUpdate = true;
+  });
+
+  if (count === 0) return null;
+  return (
+    <instancedMesh ref={meshRef} args={[undefined, undefined, count]} frustumCulled={false}>
+      <sphereGeometry args={[1, 7, 6]} />
+      <meshBasicMaterial color="#aeb9cf" transparent opacity={0.22} depthWrite={false} />
+    </instancedMesh>
+  );
+}
+
+/** Bunte Wimpelkette zwischen zwei Marktplatz-Häusern, schwingt sanft im Abendwind. */
+function FestivePennantLine({ from, to }: { from: Vec3; to: Vec3 }) {
+  const grpRef = useRef<Group>(null);
+  const flags = 9;
+  const colors = ['#b43b2c', '#d8a23d', '#2f638d', '#4f7d47'];
+  const points = useMemo(
+    () =>
+      Array.from({ length: flags }, (_, i) => {
+        const k = (i + 0.5) / flags;
+        const sag = Math.sin(k * Math.PI) * 0.055;
+        return {
+          x: from[0] + (to[0] - from[0]) * k,
+          y: from[1] + (to[1] - from[1]) * k - sag,
+          z: from[2] + (to[2] - from[2]) * k,
+          color: colors[i % colors.length]!,
+        };
+      }),
+    [from, to],
+  );
+  const angleY = Math.atan2(to[0] - from[0], to[2] - from[2]);
+
+  useFrame(({ clock }) => {
+    const g = grpRef.current;
+    if (!g || reducedMotion()) return;
+    g.rotation.z = Math.sin(clock.getElapsedTime() * 1.7 + from[0] * 3) * 0.025;
+  });
+
+  return (
+    <group ref={grpRef}>
+      {points.map((p, i) => (
+        <mesh key={i} position={[p.x, p.y, p.z]} rotation={[0, angleY + Math.PI / 2, Math.PI]}>
+          <coneGeometry args={[0.016, 0.036, 3]} />
+          <meshStandardMaterial color={p.color} roughness={0.85} side={DoubleSide} />
+        </mesh>
+      ))}
+    </group>
+  );
 }
 
 /** Berechnet flackernde Laternen-Intensität (rein deterministisch, testbar). */
@@ -445,21 +642,21 @@ export function CheckersArena({ spec, onInteract }: CheckersArenaProps) {
     <group>
       {/* Abendhimmel & Tiefennebel (wie White Spire, warmes Brezelbach-Nachtblau) */}
       <color attach="background" args={['#181c28']} />
-      <fog attach="fog" args={['#181c28', 1.45, 3.8]} />
+      <fog attach="fog" args={['#181c28', 1.85, 4.8]} />
 
       {/* Warm-Kalt-Beleuchtung: kühles Mondlicht von oben + warmes Abendlicht mit Schatten */}
-      <hemisphereLight args={['#8aa4d6', '#3b2618', 0.65]} />
+      <hemisphereLight args={['#8aa4d6', '#3b2618', 0.68]} />
       <directionalLight position={[0.65, 1.35, 0.85]} intensity={1.45} color="#ffe3b8" castShadow />
       <directionalLight position={[-0.7, 0.8, -0.6]} intensity={0.45} color="#7aa0e6" />
 
-      {/* Kopfsteinpflaster-Platz (Diorama-Boden) */}
+      {/* Erweiterter Kopfsteinpflaster-Marktplatz */}
       <mesh position={[0, -0.028, 0]} receiveShadow>
-        <cylinderGeometry args={[0.88, 0.94, 0.036, 48]} />
+        <cylinderGeometry args={[1.35, 1.42, 0.036, 64]} />
         <meshStandardMaterial map={cobble} roughness={0.9} />
       </mesh>
-      {/* Stein-Einfassung rund um das Diorama */}
+      {/* Stein-Einfassung rund um den Marktplatz */}
       <mesh position={[0, -0.012, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.87, 0.022, 10, 48]} />
+        <torusGeometry args={[1.34, 0.024, 10, 64]} />
         <meshStandardMaterial color="#4b443f" roughness={0.92} />
       </mesh>
 
@@ -495,37 +692,33 @@ export function CheckersArena({ spec, onInteract }: CheckersArenaProps) {
         </group>
       ))}
 
-      {/* Niedrige Fachwerk-Gassenmauer am hinteren Rand */}
-      <group position={[0, -0.01, -0.44]}>
-        <mesh position={[0, 0.036, 0]}>
-          <boxGeometry args={[0.74, 0.072, 0.048]} />
-          <meshStandardMaterial color="#4e4640" roughness={0.92} />
-        </mesh>
-        <mesh position={[0, 0.076, 0]}>
-          <boxGeometry args={[0.78, 0.012, 0.06]} />
-          <meshStandardMaterial color="#615851" roughness={0.88} />
-        </mesh>
-        {/* Dunkle Fachwerk-Balken */}
-        {[-0.24, 0, 0.24].map((bx, i) => (
-          <mesh key={i} position={[bx, 0.038, 0.025]}>
-            <boxGeometry args={[0.018, 0.074, 0.008]} />
-            <meshStandardMaterial color="#362214" roughness={0.85} />
-          </mesh>
-        ))}
-      </group>
+      {/* Einzeln gerenderte 3D-Häuser, Marktstände und Brunnen rings um den Marktplatz */}
+      {MARKET_SQUARE_BUILDINGS.map((b, i) => (
+        <MarketBuilding key={`${b.kind}-${i}`} placement={b} />
+      ))}
 
-      {/* 3D-Randrequisiten rund um die Arena (laden nach Auswahl die eigenen GLBs) */}
-      <StreetLantern position={[-0.4, -0.01, -0.34]} phase={0} />
-      <StreetLantern position={[0.4, -0.01, -0.34]} phase={2.1} />
-      <CornerPillar position={[-0.42, -0.01, 0.32]} rotY={0.4} />
-      <CornerPillar position={[0.42, -0.01, 0.32]} rotY={-0.4} />
-      <TavernBarrel position={[-0.46, -0.01, -0.14]} scale={1.0} rotY={0.3} />
-      <TavernBarrel position={[-0.52, -0.01, -0.04]} scale={0.86} rotY={1.4} />
-      <TavernBarrel position={[0.47, -0.01, 0.14]} scale={0.92} rotY={-0.6} />
+      {/* Bunte Wimpelketten zwischen den Marktplatz-Häusern */}
+      <FestivePennantLine from={[-0.78, 0.29, -0.56]} to={[0.78, 0.28, -0.54]} />
+      <FestivePennantLine from={[-0.88, 0.25, -0.10]} to={[-0.44, 0.28, -0.78]} />
+      <FestivePennantLine from={[0.88, 0.26, -0.08]} to={[0.44, 0.26, -0.76]} />
 
-      {/* Wehende Brezelbach-Wimpel am hinteren Rand */}
-      <TavernBanner position={[-0.22, -0.01, -0.42]} rotationY={0.12} color="#9c2d24" />
-      <TavernBanner position={[0.22, -0.01, -0.42]} rotationY={-0.12} color="#27507a" />
+      {/* Sanft aufsteigender Kaminrauch über den Fachwerk-Dächern */}
+      <ChimneySmoke />
+
+      {/* 3D-Randrequisiten rund um das Damebrett */}
+      <StreetLantern position={[-0.44, -0.01, -0.36]} phase={0} />
+      <StreetLantern position={[0.44, -0.01, -0.36]} phase={2.1} />
+      <StreetLantern position={[-0.46, -0.01, 0.38]} phase={4.0} />
+      <StreetLantern position={[0.46, -0.01, 0.38]} phase={1.1} />
+      <CornerPillar position={[-0.42, -0.01, 0.30]} rotY={0.4} />
+      <CornerPillar position={[0.42, -0.01, 0.30]} rotY={-0.4} />
+      <TavernBarrel position={[-0.50, -0.01, -0.14]} scale={1.0} rotY={0.3} />
+      <TavernBarrel position={[-0.56, -0.01, -0.04]} scale={0.86} rotY={1.4} />
+      <TavernBarrel position={[0.50, -0.01, 0.14]} scale={0.92} rotY={-0.6} />
+
+      {/* Wehende Brezelbach-Wimpel am Platzrand */}
+      <TavernBanner position={[-0.28, -0.01, -0.48]} rotationY={0.12} color="#9c2d24" />
+      <TavernBanner position={[0.28, -0.01, -0.48]} rotationY={-0.12} color="#27507a" />
 
       {/* Anklickbares Brezelbach-Maskottchen (kleiner Rabe) */}
       <MascotRaven position={[0.44, -0.01, -0.16]} onInteract={onInteract} />
