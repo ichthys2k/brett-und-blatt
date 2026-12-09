@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Zone } from '@brett-und-blatt/engine';
-import { buildPieceWaypoints, chooseMotionStyle, edgePointFor, motionDurationMs, samplePieceMotion } from '../src/motion';
+import { buildPieceWaypoints, chooseMotionStyle, edgePointFor, matchMovedPieces, motionDurationMs, samplePieceMotion } from '../src/motion';
 
 describe('3D-Figurenbewegung ohne Beamen (#1477)', () => {
   it('erzeugt bei Ludo-Rundkurs Feld-für-Feld-Zwischenpunkte für 2..6 Schritte', () => {
@@ -54,5 +54,19 @@ describe('3D-Figurenbewegung ohne Beamen (#1477)', () => {
     expect(p[2]).toBeCloseTo(0.1, 3);
     const fallback = edgePointFor([0.1, 0.015, 0], [], 'dark');
     expect(Math.hypot(fallback[0], fallback[2])).toBeGreaterThan(0.3);
+  });
+
+  it('erkennt gezogene Dame-Steine mit feld-basierten IDs als Ort-zu-Ort-Bewegung und trennt geschlagene Steine ab', () => {
+    const prev = new Map([
+      ['dame-10-0', { pos: [-0.1, 0.015, 0.1] as [number, number, number], look: { color: 'light' as const, shape: 'checker' as const } }],
+      ['dame-19-1', { pos: [-0.05, 0.015, 0.05] as [number, number, number], look: { color: 'dark' as const, shape: 'checker' as const } }],
+    ]);
+    // Weißer Stein schlägt schwarzen Stein und landet als Dame auf Feld 28 (neue ID `dame-28-0k`)
+    const next = new Map([
+      ['dame-28-0k', { pos: [0, 0.015, 0] as [number, number, number], look: { color: 'light' as const, shape: 'checker' as const } }],
+    ]);
+    const { movedFrom, removedIds } = matchMovedPieces(prev, next);
+    expect(movedFrom.get('dame-28-0k')).toEqual({ fromId: 'dame-10-0', fromPos: [-0.1, 0.015, 0.1] });
+    expect([...removedIds]).toEqual(['dame-19-1']);
   });
 });

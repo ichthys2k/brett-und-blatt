@@ -44,11 +44,11 @@ describe('3D-Dame-Arena „Brezelbach bei Abendlicht“ (#1482)', () => {
       const [x, , z] = b.position;
       const dist = Math.hypot(x, z);
       // Kein Objekt steht auf dem Damebrett oder den Steinschalen
-      expect(dist).toBeGreaterThan(0.42);
-      // Alles bleibt kompakt im Dota-Underlords-Diorama-Ring
-      expect(dist).toBeLessThan(0.85);
+      expect(dist).toBeGreaterThan(0.35);
+      // Alles steht sehr gedrängt im Dota-Underlords-Diorama-Ring
+      expect(dist).toBeLessThan(0.72);
       // Vordere Kamerasichtlinie bleibt frei von hohen Dächern
-      if (z > 0.45 && b.height > 0.12) expect(Math.abs(x)).toBeGreaterThan(0.35);
+      if (z > 0.4 && b.height > 0.12) expect(Math.abs(x)).toBeGreaterThan(0.32);
     }
   });
 
