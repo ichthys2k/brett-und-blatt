@@ -25,8 +25,8 @@ export function avatarLargeUrl(emoji: string): string | undefined {
   return (id && LARGE[`../assets/avatare/gross/avatar-${id}.webp`]) || avatarUrl(emoji);
 }
 
-// Bewegte Fassungen (#1395): kurze, nahtlose Schleifen (WebM/VP9, dazu MP4/H.264 für Safari) nur für die Bühne der
-// Porträtgalerie. Nur die Adressen stehen im Bundle; geladen wird erst, wenn Bewegung erlaubt ist.
+// Bewegte Fassungen (#1395): kurze, nahtlose Schleifen (WebM/VP9, dazu MP4/H.264 für Safari) für Bühne und
+// Auswahlkacheln der Porträt- und Tierauswahl. Nur die Adressen stehen im Bundle; geladen wird erst, wenn sichtbar und Bewegung erlaubt ist.
 const CLIPS = import.meta.glob<string>('../assets/avatare/bewegt/avatar-*.{webm,mp4}', { eager: true, query: '?url', import: 'default' });
 
 /** Adressen der Schleife zu einem Avatar-Emoji (WebM zuerst), sonst leer. */

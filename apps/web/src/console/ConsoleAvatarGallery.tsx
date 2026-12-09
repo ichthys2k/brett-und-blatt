@@ -132,7 +132,7 @@ export function ConsoleAvatarGallery({ value, name, onPick, onClose }: { value: 
           }}
         >
           <span className="kns-gallery-tile-pic" aria-hidden="true">
-            <Avatar value={avatar} />
+            <Avatar value={avatar} animated />
           </span>
           <span className="kns-gallery-tile-name" aria-hidden="true">
             {guest?.name ?? avatar}

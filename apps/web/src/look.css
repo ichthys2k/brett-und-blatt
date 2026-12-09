@@ -402,10 +402,13 @@
 [data-look='tavern'] .bub-crest-portrait + .bub-crest-emoji {
   display: none;
 }
-[data-look='tavern'] button[data-avatar] .bub-av-img,
-[data-look='tavern'] fieldset button .bub-av-img {
+[data-look='tavern'] button[data-avatar] :is(.bub-av-img, .bub-av-clip),
+[data-look='tavern'] fieldset button :is(.bub-av-img, .bub-av-clip) {
+  grid-area: 1 / 1;
   width: 2.3rem;
   height: 2.3rem;
+  border-radius: 50%;
+  object-fit: cover;
   vertical-align: middle;
 }
 
