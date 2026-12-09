@@ -298,7 +298,9 @@ interface Framing {
 }
 
 /** Bildausschnitt nach dem Inhalt: flache Bretter von schräg oben, ein Gestell eher von vorn. */
-export function framingFor(spec: TableSpec): Framing {
+export function framingFor(spec: TableSpec, gameId?: string): Framing {
+  // Dame-Marktplatz-Arena (#1482): Dota-Underlords-Tabletop-Perspektive (~51° über Boden, kompakter Diorama-Blick).
+  if (gameId === 'checkers') return { azimuth: 0, polar: 0.68, radius: 0.92, lookY: 0.05, lookZ: -0.02 };
   // Kartenspiele: Hände rundum, etwas höher und weiter weg, damit alle Plätze im Bild sind.
   if (spec.zones.some((z) => z.kind === 'hand' || z.kind === 'seat-hand')) return { azimuth: 0, polar: 0.85, radius: 1.15, lookY: 0.02, lookZ: 0.2 };
   const rack = spec.zones.find((z) => z.kind === 'rack');
@@ -315,7 +317,7 @@ export function framingFor(spec: TableSpec): Framing {
   return { azimuth: 0, polar: 0.9, radius: 0.95, lookY: 0.04 };
 }
 
-function TableCamera({ resetKey, home }: { resetKey: number; home: Framing }) {
+function TableCamera({ resetKey, home, arena = false }: { resetKey: number; home: Framing; arena?: boolean }) {
   const { camera, gl } = useThree();
   const orbit = useRef({ ...home });
   useEffect(() => {
@@ -330,8 +332,8 @@ function TableCamera({ resetKey, home }: { resetKey: number; home: Framing }) {
     let pinch: { d: number; mx: number; my: number } | null = null;
     const clamp = () => {
       const o = orbit.current;
-      o.polar = Math.min(1.35, Math.max(0.25, o.polar));
-      o.radius = Math.min(1.6, Math.max(0.35, o.radius));
+      o.polar = Math.min(arena ? 1.16 : 1.35, Math.max(arena ? 0.34 : 0.25, o.polar));
+      o.radius = Math.min(arena ? 1.32 : 1.6, Math.max(arena ? 0.52 : 0.35, o.radius));
     };
     const turn = (dx: number, dy: number) => {
       orbit.current.azimuth -= dx * 0.008;
@@ -513,7 +515,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
               </mesh>
             </>
           )}
-          <TableCamera resetKey={resetKey} home={framingFor(spec)} />
+          <TableCamera resetKey={resetKey} home={framingFor(spec, gameId)} arena={gameId === 'checkers'} />
           <PhysicsEnabledContext.Provider value={physicsOn}>
             {physicsOn ? (
               <PhysicsErrorBoundary onError={() => setPhysicsFailed(true)}>
