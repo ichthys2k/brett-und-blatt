@@ -318,7 +318,7 @@ export function framingFor(spec: TableSpec, gameId?: string): Framing {
 }
 
 function TableCamera({ resetKey, home, arena = false }: { resetKey: number; home: Framing; arena?: boolean }) {
-  const { camera, gl } = useThree();
+  const { camera, gl, size } = useThree();
   const orbit = useRef({ ...home });
   useEffect(() => {
     orbit.current = { ...home };
@@ -400,7 +400,14 @@ function TableCamera({ resetKey, home, arena = false }: { resetKey: number; home
   useFrame(() => {
     const o = orbit.current;
     const lz = o.lookZ ?? 0;
-    camera.position.set(Math.sin(o.azimuth) * Math.sin(o.polar) * o.radius, Math.cos(o.polar) * o.radius + o.lookY, Math.cos(o.azimuth) * Math.sin(o.polar) * o.radius + lz);
+    // Im Hochformat auf Mobilgeräten schrumpft der waagerechte Bildwinkel; etwas weiter herauszoomen,
+    // damit Brett und seitliche Ablagebretter komplett im Bild bleiben.
+    const portraitScale =
+      size.width > 0 && size.height > 0 && size.width < size.height
+        ? Math.min(1.65, 1 / Math.max(0.58, size.width / size.height))
+        : 1;
+    const r = o.radius * portraitScale;
+    camera.position.set(Math.sin(o.azimuth) * Math.sin(o.polar) * r, Math.cos(o.polar) * r + o.lookY, Math.cos(o.azimuth) * Math.sin(o.polar) * r + lz);
     camera.lookAt(0, o.lookY, lz);
   });
   return null;

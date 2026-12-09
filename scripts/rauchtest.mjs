@@ -508,13 +508,20 @@ try {
     }
     if (errors.length > 0) problems.push(`${where}: ${errors[0]}`);
     await context.close();
-    // Hochformat: kein 3D, auch wenn es eingeschaltet ist.
+    // Hochformat: Spiele mit 3D als Standard (z. B. Dame) laufen auch im Hochformat in 3D,
+    // übrige Tisch-3D-Spiele bleiben im Hochformat flach.
     const portrait = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const pagePortrait = await portrait.newPage();
     await pagePortrait.addInitScript((game) => localStorage.setItem(`brett-und-blatt:brett-3d:${game}`, '1'), id);
     await pagePortrait.goto(base);
     await startGame(pagePortrait, id);
-    if ((await pagePortrait.locator('.bub-3d-table').count()) > 0) problems.push(`${id}: 3D im Hochformat (soll flach bleiben)`);
+    if (id === 'checkers') {
+      await pagePortrait.locator('.bub-3d-canvas canvas').waitFor({ timeout: 20_000 });
+      const widePortrait = await pagePortrait.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      if (widePortrait > 2) problems.push(`${id}: 3D im Hochformat ragt ${widePortrait}px über den Rand`);
+    } else if ((await pagePortrait.locator('.bub-3d-table').count()) > 0) {
+      problems.push(`${id}: 3D im Hochformat (soll flach bleiben)`);
+    }
     await portrait.close();
   }
   // CSP (#322): Selbst wenn der Bereiniger für Anki-Karten umgangen würde, läuft eingeschleustes Skript nicht.

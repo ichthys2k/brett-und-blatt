@@ -22,18 +22,23 @@ async function load(initial?: Record<string, string>) {
 describe('3D-Brett: Voreinstellungen', () => {
   beforeEach(() => vi.unstubAllGlobals());
 
-  it('Schach startet ohne gespeicherte Wahl in 3D mit den Fabeltieren', async () => {
+  it('Schach und Dame starten ohne gespeicherte Wahl in 3D (Schach mit den Fabeltieren)', async () => {
     const { mod } = await load();
     expect(mod.BOARD_3D_DEFAULT_ON).toContain('chess');
+    expect(mod.BOARD_3D_DEFAULT_ON).toContain('checkers');
     expect(mod.BOARD_3D_DEFAULT_FIGURES).toBe('fabel');
   });
 
-  it('„aus“ bleibt bei einem Spiel gespeichert, das in 3D startet', async () => {
+  it('„aus“ bleibt bei Spielen gespeichert, die in 3D starten', async () => {
     const { mod, storage } = await load();
     mod.setBoard3D('chess', false);
     expect(storage.data.get('brett-und-blatt:brett-3d:chess')).toBe('0');
     mod.setBoard3D('chess', true);
     expect(storage.data.has('brett-und-blatt:brett-3d:chess')).toBe(false);
+    mod.setBoard3D('checkers', false);
+    expect(storage.data.get('brett-und-blatt:brett-3d:checkers')).toBe('0');
+    mod.setBoard3D('checkers', true);
+    expect(storage.data.has('brett-und-blatt:brett-3d:checkers')).toBe(false);
   });
 
   it('andere Spiele bleiben flach, bis man 3D wählt', async () => {
