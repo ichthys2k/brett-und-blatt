@@ -50,6 +50,8 @@ export interface FigureModelProps {
   spec: FigureModelSpec;
   /** Gewünschte Zielhöhe auf dem Spielbrett (m), abgeleitet aus der Feldgröße. */
   targetHeight: number;
+  /** Optionaler maximaler Durchmesser (m), damit flache Steine (Dame, Mühle, Go, Reversi) nie über ihr Feld ragen. */
+  maxDiameter?: number;
   /** Spielerfarbe (CSS-Farbe aus `PALETTE`). */
   color: string;
   /** Leuchten bei Auswahl/Gewinn. */
@@ -59,9 +61,18 @@ export interface FigureModelProps {
   fallback: ReactNode;
 }
 
+/** Berechnet den einheitlichen Skalierungsfaktor aus Zielhöhe und optionalem Maximaldurchmesser. */
+export function computeFigureScale(spec: Pick<FigureModelSpec, 'heightMeter' | 'collision'>, targetHeight: number, maxDiameter?: number): number {
+  const heightScale = spec.heightMeter > 0 ? targetHeight / spec.heightMeter : 1;
+  const modelDiameter =
+    spec.collision.form === 'cylinder' || spec.collision.form === 'capsule' ? spec.collision.radius * 2 : 0;
+  const widthScale = maxDiameter && modelDiameter > 0 ? maxDiameter / modelDiameter : Infinity;
+  return Math.min(heightScale, widthScale);
+}
+
 const GOLD = '#e6b450';
 
-export function FigureModel({ spec, targetHeight, color, glow = false, win = false, fallback }: FigureModelProps) {
+export function FigureModel({ spec, targetHeight, maxDiameter, color, glow = false, win = false, fallback }: FigureModelProps) {
   const [template, setTemplate] = useState<Group | null>(() => templateCache.get(spec.url) ?? null);
   const [failed, setFailed] = useState(false);
 
@@ -112,7 +123,7 @@ export function FigureModel({ spec, targetHeight, color, glow = false, win = fal
   }, [template, color, glow, win, spec.tintable]);
 
   if (failed || !instance) return <>{fallback}</>;
-  const scale = spec.heightMeter > 0 ? targetHeight / spec.heightMeter : 1;
+  const scale = computeFigureScale(spec, targetHeight, maxDiameter);
   return (
     <group scale={scale}>
       <primitive object={instance} />
