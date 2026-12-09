@@ -7,8 +7,8 @@ import { useSyncExternalStore } from 'react';
  */
 export const BOARD_3D_GAMES: readonly string[] = ['chess'];
 
-/** Spiele, die ohne gespeicherte Wahl gleich in 3D starten (Schach seit 6.12.2026, Wunsch Cornelius). */
-export const BOARD_3D_DEFAULT_ON: readonly string[] = ['chess'];
+/** Spiele, die ohne gespeicherte Wahl gleich in 3D starten (Schach seit 6.12.2026, Dame seit 9.12.2026; Wunsch Cornelius). */
+export const BOARD_3D_DEFAULT_ON: readonly string[] = ['chess', 'checkers'];
 
 const defaultOn = (gameId: string) => BOARD_3D_DEFAULT_ON.includes(gameId);
 

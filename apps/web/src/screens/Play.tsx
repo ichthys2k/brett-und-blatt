@@ -33,7 +33,7 @@ import { Replay, canReplay } from '../components/Replay';
 import { usePassRecorder } from '../lib/passRecorder';
 import { setHandView, useHandView, useHandViewChoice } from '../lib/handView';
 import { Button } from '../components/controls';
-import { GameMenuProvider, knsLayout, useBoard3D, useViewportSize } from '@brett-und-blatt/ui';
+import { BOARD_3D_DEFAULT_ON, GameMenuProvider, knsLayout, useBoard3D, useViewportSize } from '@brett-und-blatt/ui';
 import { has3DTable } from '../components/table3d/tables';
 import { Toggle3DButton } from '../components/table3d/Toggle3DButton';
 import { CustomCardsOverlay } from '../components/CustomCardsOverlay';
@@ -336,9 +336,9 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   const table3DSeat = actingSeat !== undefined ? actingSeat : handoverSeat === null && typeof viewer === 'number' && humans.includes(viewer) ? viewer : null;
   const table3DMoves = legalMoves.length > 0 ? legalMoves : table3DSeat !== null ? session.legalMoves(table3DSeat) : [];
   // 3D-Modus (Tisch-Baukasten S2, #965): Umschalter je Spiel und Gerät, nicht am Tisch-Bildschirm.
-  // Am Handy nur im Querformat (Plan Abschnitt 2): Im Hochformat bleibt das flache Spielfeld.
+  // Spiele mit 3D als Standard (z. B. Dame) laufen auch am Handy im Hochformat in 3D; übrige Tisch-3D-Spiele bleiben im Hochformat flach.
   const viewport3D = useViewportSize();
-  const can3D = has3DTable(info.id) && knsLayout(viewport3D.width, viewport3D.height) === 'landscape';
+  const can3D = has3DTable(info.id) && (BOARD_3D_DEFAULT_ON.includes(info.id) || knsLayout(viewport3D.width, viewport3D.height) === 'landscape');
   const table3D = useBoard3D(info.id) && can3D && !online?.display && !handOnly;
   const moveLabels3D = useMemo(() => {
     if (!table3D) return [];
