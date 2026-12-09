@@ -1,5 +1,30 @@
 [
   {
+    "schluessel": "arena.baum",
+    "datei": "arena/baum.glb",
+    "lod1": "arena/baum-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Dorflinde (Brezelbach)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/arena/baum",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 139.8,
+    "hoeheMeter": 0.26,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.13034,
+      "radius": 0.10189,
+      "bbox": {
+        "breite": 0.20377,
+        "hoehe": 0.26069,
+        "tiefe": 0.16133
+      }
+    },
+    "uebernommen": "2026-12-09"
+  },
+  {
     "schluessel": "arena.brunnen",
     "datei": "arena/brunnen.glb",
     "lod1": "arena/brunnen-lod1.glb",
@@ -20,6 +45,31 @@
         "breite": 0.14934,
         "hoehe": 0.16133,
         "tiefe": 0.15307
+      }
+    },
+    "uebernommen": "2026-12-09"
+  },
+  {
+    "schluessel": "arena.busch",
+    "datei": "arena/busch.glb",
+    "lod1": "arena/busch-lod1.glb",
+    "lod1Dreiecke": 600,
+    "titel": "Blütenbusch im Steintopf (Brezelbach)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/arena/busch",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2197,
+    "groesseKb": 127.4,
+    "hoeheMeter": 0.09,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.04584,
+      "radius": 0.0406,
+      "bbox": {
+        "breite": 0.0812,
+        "hoehe": 0.09168,
+        "tiefe": 0.08026
       }
     },
     "uebernommen": "2026-12-09"
@@ -145,6 +195,31 @@
         "breite": 0.18968,
         "hoehe": 0.41979,
         "tiefe": 0.18948
+      }
+    },
+    "uebernommen": "2026-12-09"
+  },
+  {
+    "schluessel": "arena.kisten",
+    "datei": "arena/kisten.glb",
+    "lod1": "arena/kisten-lod1.glb",
+    "lod1Dreiecke": 650,
+    "titel": "Marktkiste & Mehlsack (Brezelbach)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/arena/kisten",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2399,
+    "groesseKb": 98.9,
+    "hoeheMeter": 0.1,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.04992,
+      "radius": 0.03451,
+      "bbox": {
+        "breite": 0.06856,
+        "hoehe": 0.09984,
+        "tiefe": 0.06901
       }
     },
     "uebernommen": "2026-12-09"

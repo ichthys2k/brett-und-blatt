@@ -62,12 +62,21 @@ function cobblestoneTexture(): CanvasTexture {
   tex.colorSpace = SRGBColorSpace;
   tex.wrapS = RepeatWrapping;
   tex.wrapT = RepeatWrapping;
-  tex.repeat.set(5.5, 5.5);
+  tex.repeat.set(4.2, 4.2);
   cachedCobble = tex;
   return tex;
 }
 
-export type MarketBuildingKind = 'haus-taverne' | 'haus-giebel' | 'haus-laden' | 'haus-turm' | 'marktstand' | 'brunnen';
+export type MarketBuildingKind =
+  | 'haus-taverne'
+  | 'haus-giebel'
+  | 'haus-laden'
+  | 'haus-turm'
+  | 'marktstand'
+  | 'brunnen'
+  | 'baum'
+  | 'busch'
+  | 'kisten';
 
 export interface MarketBuildingPlacement {
   kind: MarketBuildingKind;
@@ -79,34 +88,117 @@ export interface MarketBuildingPlacement {
 }
 
 /**
- * Modulare Häuser, Marktstände und Brunnen rund um den Dame-Marktplatz (#1482).
- * Vorne mittig bleibt eine Gassenöffnung (|x| < 0,35 bei z > 0,55), damit die Standardkamera
- * das Damebrett nie durch ein Dach verdeckt.
+ * Kompaktes Dota-Underlords-Diorama rund um das Damebrett (#1482):
+ * Fachwerkhäuser, Laubbäume, Marktstände, Brunnen, Kisten und Büsche rücken dicht an den Brettrand
+ * (`r ≈ 0,44–0,78 m`), sodass alles direkt im normalen Kamerablick steht.
+ * Vorne mittig bleibt eine niedrige Gassenöffnung (`|x| < 0,34` bei `z > 0,45` ohne hohe Dächer)
+ * für 100 % freie Sicht auf alle Spielsteine.
  */
 export const MARKET_SQUARE_BUILDINGS: readonly MarketBuildingPlacement[] = [
-  // Hintere Häuserzeile (Blickfang hinter dem Brett)
-  { kind: 'haus-taverne', position: [0, -0.01, -0.96], rotY: 0, height: 0.36, maxDiameter: 0.42, smoke: true },
-  { kind: 'haus-giebel', position: [-0.46, -0.01, -0.88], rotY: 0.3, height: 0.38, maxDiameter: 0.32, smoke: true },
-  { kind: 'haus-laden', position: [0.46, -0.01, -0.86], rotY: -0.32, height: 0.30, maxDiameter: 0.34 },
-  { kind: 'haus-turm', position: [-0.84, -0.01, -0.60], rotY: 0.65, height: 0.43, maxDiameter: 0.30 },
-  { kind: 'haus-turm', position: [0.84, -0.01, -0.58], rotY: -0.68, height: 0.40, maxDiameter: 0.30 },
-  // Linke & rechte Marktplatz-Flanken
-  { kind: 'haus-laden', position: [-0.98, -0.01, -0.14], rotY: Math.PI / 2 - 0.1, height: 0.30, maxDiameter: 0.34 },
-  { kind: 'haus-giebel', position: [-0.95, -0.01, 0.32], rotY: Math.PI / 2 + 0.22, height: 0.34, maxDiameter: 0.30, smoke: true },
-  { kind: 'haus-taverne', position: [0.98, -0.01, -0.10], rotY: -Math.PI / 2 + 0.1, height: 0.34, maxDiameter: 0.40 },
-  { kind: 'haus-laden', position: [0.94, -0.01, 0.36], rotY: -Math.PI / 2 - 0.22, height: 0.29, maxDiameter: 0.32 },
-  // Vordere Ecken (flankieren die Kameragasse, schließen den Platz beim Drehen)
-  { kind: 'haus-giebel', position: [-0.74, -0.01, 0.86], rotY: 2.6, height: 0.30, maxDiameter: 0.28 },
-  { kind: 'haus-laden', position: [0.74, -0.01, 0.86], rotY: -2.6, height: 0.28, maxDiameter: 0.30 },
-  // Marktstände & Dorfbrunnen am Platzrand
-  { kind: 'marktstand', position: [-0.62, -0.01, 0.56], rotY: 2.25, height: 0.19, maxDiameter: 0.24 },
-  { kind: 'marktstand', position: [0.62, -0.01, 0.56], rotY: -2.25, height: 0.19, maxDiameter: 0.24 },
-  { kind: 'marktstand', position: [0.62, -0.01, -0.44], rotY: -0.75, height: 0.19, maxDiameter: 0.24 },
-  { kind: 'brunnen', position: [-0.62, -0.01, -0.44], rotY: 0.4, height: 0.16, maxDiameter: 0.20 },
+  // Hintere Häuserzeile (direkt hinter dem Brett im Kamerablick)
+  { kind: 'haus-taverne', position: [0, -0.01, -0.60], rotY: 0, height: 0.33, maxDiameter: 0.36, smoke: true },
+  { kind: 'haus-giebel', position: [-0.33, -0.01, -0.58], rotY: 0.28, height: 0.35, maxDiameter: 0.26, smoke: true },
+  { kind: 'haus-laden', position: [0.34, -0.01, -0.57], rotY: -0.3, height: 0.27, maxDiameter: 0.28 },
+  { kind: 'haus-turm', position: [-0.60, -0.01, -0.44], rotY: 0.65, height: 0.39, maxDiameter: 0.26 },
+  { kind: 'haus-turm', position: [0.60, -0.01, -0.42], rotY: -0.68, height: 0.37, maxDiameter: 0.26 },
+  // Linke & rechte Marktplatz-Flanken (eng am Brett)
+  { kind: 'haus-laden', position: [-0.66, -0.01, -0.10], rotY: Math.PI / 2 - 0.1, height: 0.27, maxDiameter: 0.28 },
+  { kind: 'haus-giebel', position: [-0.64, -0.01, 0.24], rotY: Math.PI / 2 + 0.2, height: 0.31, maxDiameter: 0.26, smoke: true },
+  { kind: 'haus-taverne', position: [0.67, -0.01, -0.08], rotY: -Math.PI / 2 + 0.1, height: 0.31, maxDiameter: 0.34 },
+  { kind: 'haus-laden', position: [0.64, -0.01, 0.26], rotY: -Math.PI / 2 - 0.22, height: 0.26, maxDiameter: 0.27 },
+  // Vordere Ecken (flankieren die Kameragasse, schließen das Diorama kompakt)
+  { kind: 'haus-giebel', position: [-0.54, -0.01, 0.56], rotY: 2.55, height: 0.27, maxDiameter: 0.25 },
+  { kind: 'haus-laden', position: [0.54, -0.01, 0.56], rotY: -2.55, height: 0.25, maxDiameter: 0.26 },
+  // Marktstände & Dorfbrunnen dicht am inneren Platzrand
+  { kind: 'brunnen', position: [-0.46, -0.01, -0.34], rotY: 0.4, height: 0.15, maxDiameter: 0.18 },
+  { kind: 'marktstand', position: [0.47, -0.01, -0.33], rotY: -0.75, height: 0.17, maxDiameter: 0.21 },
+  { kind: 'marktstand', position: [-0.49, -0.01, 0.36], rotY: 2.25, height: 0.17, maxDiameter: 0.21 },
+  { kind: 'marktstand', position: [0.49, -0.01, 0.36], rotY: -2.25, height: 0.17, maxDiameter: 0.21 },
+  // Dichte Brezelbach-Laubbäume in den Lücken zwischen den Häusern
+  { kind: 'baum', position: [-0.49, -0.01, -0.56], rotY: 0.5, height: 0.27, maxDiameter: 0.24 },
+  { kind: 'baum', position: [0.50, -0.01, -0.55], rotY: 2.1, height: 0.26, maxDiameter: 0.23 },
+  { kind: 'baum', position: [-0.66, -0.01, 0.08], rotY: 1.2, height: 0.25, maxDiameter: 0.22 },
+  { kind: 'baum', position: [0.66, -0.01, 0.09], rotY: -1.4, height: 0.24, maxDiameter: 0.22 },
+  { kind: 'baum', position: [-0.65, -0.01, 0.44], rotY: 2.8, height: 0.22, maxDiameter: 0.20 },
+  { kind: 'baum', position: [0.65, -0.01, 0.44], rotY: -2.6, height: 0.22, maxDiameter: 0.20 },
+  // Üppige Büsche & Blumenkübel als grüner Saum rund um das Brett und die Häuser
+  { kind: 'busch', position: [-0.24, -0.01, -0.39], rotY: 0.3, height: 0.085, maxDiameter: 0.11 },
+  { kind: 'busch', position: [0.24, -0.01, -0.39], rotY: 1.7, height: 0.085, maxDiameter: 0.11 },
+  { kind: 'busch', position: [-0.45, -0.01, 0.06], rotY: 2.4, height: 0.09, maxDiameter: 0.11 },
+  { kind: 'busch', position: [0.45, -0.01, 0.02], rotY: -0.8, height: 0.09, maxDiameter: 0.11 },
+  { kind: 'busch', position: [-0.56, -0.01, -0.22], rotY: 1.1, height: 0.095, maxDiameter: 0.12 },
+  { kind: 'busch', position: [0.56, -0.01, -0.20], rotY: -1.9, height: 0.095, maxDiameter: 0.12 },
+  { kind: 'busch', position: [-0.54, -0.01, 0.18], rotY: 0.6, height: 0.085, maxDiameter: 0.11 },
+  { kind: 'busch', position: [0.54, -0.01, 0.18], rotY: -2.2, height: 0.085, maxDiameter: 0.11 },
+  { kind: 'busch', position: [-0.36, -0.01, 0.44], rotY: 1.4, height: 0.075, maxDiameter: 0.10 },
+  { kind: 'busch', position: [0.36, -0.01, 0.44], rotY: -1.4, height: 0.075, maxDiameter: 0.10 },
+  // Holzkisten-, Sack- & Markt-Utensilien an Ständen, Fässern und Ladenhäusern
+  { kind: 'kisten', position: [-0.44, -0.01, 0.18], rotY: 0.4, height: 0.095, maxDiameter: 0.12 },
+  { kind: 'kisten', position: [0.44, -0.01, -0.22], rotY: -0.7, height: 0.095, maxDiameter: 0.12 },
+  { kind: 'kisten', position: [0.45, -0.01, 0.22], rotY: 1.9, height: 0.09, maxDiameter: 0.11 },
+  { kind: 'kisten', position: [-0.36, -0.01, -0.44], rotY: 0.8, height: 0.09, maxDiameter: 0.11 },
+  { kind: 'kisten', position: [0.36, -0.01, -0.44], rotY: -1.1, height: 0.09, maxDiameter: 0.11 },
 ];
 
-/** Prozeduraler Fachwerk-Platzhalter für ein Marktplatz-Gebäude (bis das 3D-GLB im Katalog steht). */
+/** Prozeduraler Platzhalter für ein Marktplatz-Gebäude, Baum, Busch oder Utensil (bis das 3D-GLB im Katalog steht). */
 function BuildingFallback({ kind, height }: { kind: MarketBuildingKind; height: number }) {
+  if (kind === 'baum') {
+    const trunkH = height * 0.42;
+    const crownR = height * 0.32;
+    return (
+      <group>
+        <mesh position={[0, trunkH / 2, 0]} castShadow>
+          <cylinderGeometry args={[0.016, 0.024, trunkH, 8]} />
+          <meshStandardMaterial color="#4e3522" roughness={0.92} />
+        </mesh>
+        <mesh position={[0, trunkH + crownR * 0.65, 0]} castShadow>
+          <dodecahedronGeometry args={[crownR, 1]} />
+          <meshStandardMaterial color="#3b6334" roughness={0.86} />
+        </mesh>
+        <mesh position={[crownR * 0.42, trunkH + crownR * 0.35, crownR * 0.22]} castShadow>
+          <dodecahedronGeometry args={[crownR * 0.68, 1]} />
+          <meshStandardMaterial color="#48753e" roughness={0.86} />
+        </mesh>
+      </group>
+    );
+  }
+  if (kind === 'busch') {
+    const r = height * 0.55;
+    return (
+      <group>
+        <mesh position={[0, r * 0.72, 0]} castShadow>
+          <dodecahedronGeometry args={[r, 1]} />
+          <meshStandardMaterial color="#3f6e37" roughness={0.88} />
+        </mesh>
+        <mesh position={[r * 0.45, r * 0.55, r * 0.25]}>
+          <dodecahedronGeometry args={[r * 0.68, 1]} />
+          <meshStandardMaterial color="#4f8243" roughness={0.88} />
+        </mesh>
+        <mesh position={[-r * 0.35, r * 0.9, r * 0.3]}>
+          <sphereGeometry args={[r * 0.18, 6, 6]} />
+          <meshStandardMaterial color="#e09a3c" roughness={0.7} />
+        </mesh>
+      </group>
+    );
+  }
+  if (kind === 'kisten') {
+    return (
+      <group>
+        <mesh position={[-0.018, 0.026, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.052, 0.052, 0.052]} />
+          <meshStandardMaterial color="#7b522e" roughness={0.85} />
+        </mesh>
+        <mesh position={[0.024, 0.02, 0.014]} rotation={[0, 0.35, 0]} castShadow>
+          <boxGeometry args={[0.04, 0.04, 0.04]} />
+          <meshStandardMaterial color="#8c6139" roughness={0.85} />
+        </mesh>
+        <mesh position={[-0.01, 0.066, -0.004]} rotation={[0, -0.25, 0]} castShadow>
+          <boxGeometry args={[0.036, 0.032, 0.036]} />
+          <meshStandardMaterial color="#b99c72" roughness={0.92} />
+        </mesh>
+      </group>
+    );
+  }
   if (kind === 'brunnen') {
     return (
       <group>
@@ -642,21 +734,21 @@ export function CheckersArena({ spec, onInteract }: CheckersArenaProps) {
     <group>
       {/* Abendhimmel & Tiefennebel (wie White Spire, warmes Brezelbach-Nachtblau) */}
       <color attach="background" args={['#181c28']} />
-      <fog attach="fog" args={['#181c28', 1.85, 4.8]} />
+      <fog attach="fog" args={['#181c28', 1.55, 4.1]} />
 
       {/* Warm-Kalt-Beleuchtung: kühles Mondlicht von oben + warmes Abendlicht mit Schatten */}
       <hemisphereLight args={['#8aa4d6', '#3b2618', 0.68]} />
       <directionalLight position={[0.65, 1.35, 0.85]} intensity={1.45} color="#ffe3b8" castShadow />
       <directionalLight position={[-0.7, 0.8, -0.6]} intensity={0.45} color="#7aa0e6" />
 
-      {/* Erweiterter Kopfsteinpflaster-Marktplatz */}
+      {/* Kompakter Kopfsteinpflaster-Marktplatz (Dota-Underlords-Diorama) */}
       <mesh position={[0, -0.028, 0]} receiveShadow>
-        <cylinderGeometry args={[1.35, 1.42, 0.036, 64]} />
+        <cylinderGeometry args={[0.94, 1.0, 0.036, 56]} />
         <meshStandardMaterial map={cobble} roughness={0.9} />
       </mesh>
       {/* Stein-Einfassung rund um den Marktplatz */}
       <mesh position={[0, -0.012, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[1.34, 0.024, 10, 64]} />
+        <torusGeometry args={[0.93, 0.022, 10, 56]} />
         <meshStandardMaterial color="#4b443f" roughness={0.92} />
       </mesh>
 
@@ -697,31 +789,31 @@ export function CheckersArena({ spec, onInteract }: CheckersArenaProps) {
         <MarketBuilding key={`${b.kind}-${i}`} placement={b} />
       ))}
 
-      {/* Bunte Wimpelketten zwischen den Marktplatz-Häusern */}
-      <FestivePennantLine from={[-0.78, 0.29, -0.56]} to={[0.78, 0.28, -0.54]} />
-      <FestivePennantLine from={[-0.88, 0.25, -0.10]} to={[-0.44, 0.28, -0.78]} />
-      <FestivePennantLine from={[0.88, 0.26, -0.08]} to={[0.44, 0.26, -0.76]} />
+      {/* Bunte Wimpelketten eng zwischen den Marktplatz-Häusern */}
+      <FestivePennantLine from={[-0.56, 0.27, -0.40]} to={[0.56, 0.26, -0.38]} />
+      <FestivePennantLine from={[-0.60, 0.23, -0.08]} to={[-0.31, 0.26, -0.52]} />
+      <FestivePennantLine from={[0.60, 0.24, -0.06]} to={[0.31, 0.24, -0.51]} />
 
       {/* Sanft aufsteigender Kaminrauch über den Fachwerk-Dächern */}
       <ChimneySmoke />
 
-      {/* 3D-Randrequisiten rund um das Damebrett */}
-      <StreetLantern position={[-0.44, -0.01, -0.36]} phase={0} />
-      <StreetLantern position={[0.44, -0.01, -0.36]} phase={2.1} />
-      <StreetLantern position={[-0.46, -0.01, 0.38]} phase={4.0} />
-      <StreetLantern position={[0.46, -0.01, 0.38]} phase={1.1} />
-      <CornerPillar position={[-0.42, -0.01, 0.30]} rotY={0.4} />
-      <CornerPillar position={[0.42, -0.01, 0.30]} rotY={-0.4} />
-      <TavernBarrel position={[-0.50, -0.01, -0.14]} scale={1.0} rotY={0.3} />
-      <TavernBarrel position={[-0.56, -0.01, -0.04]} scale={0.86} rotY={1.4} />
-      <TavernBarrel position={[0.50, -0.01, 0.14]} scale={0.92} rotY={-0.6} />
+      {/* 3D-Randrequisiten dicht rund um das Damebrett */}
+      <StreetLantern position={[-0.36, -0.01, -0.31]} phase={0} />
+      <StreetLantern position={[0.36, -0.01, -0.31]} phase={2.1} />
+      <StreetLantern position={[-0.38, -0.01, 0.30]} phase={4.0} />
+      <StreetLantern position={[0.38, -0.01, 0.30]} phase={1.1} />
+      <CornerPillar position={[-0.32, -0.01, 0.35]} rotY={0.4} />
+      <CornerPillar position={[0.32, -0.01, 0.35]} rotY={-0.4} />
+      <TavernBarrel position={[-0.41, -0.01, -0.14]} scale={1.0} rotY={0.3} />
+      <TavernBarrel position={[-0.45, -0.01, -0.05]} scale={0.86} rotY={1.4} />
+      <TavernBarrel position={[0.42, -0.01, 0.12]} scale={0.92} rotY={-0.6} />
 
-      {/* Wehende Brezelbach-Wimpel am Platzrand */}
-      <TavernBanner position={[-0.28, -0.01, -0.48]} rotationY={0.12} color="#9c2d24" />
-      <TavernBanner position={[0.28, -0.01, -0.48]} rotationY={-0.12} color="#27507a" />
+      {/* Wehende Brezelbach-Wimpel direkt hinter dem Brett */}
+      <TavernBanner position={[-0.18, -0.01, -0.37]} rotationY={0.12} color="#9c2d24" />
+      <TavernBanner position={[0.18, -0.01, -0.37]} rotationY={-0.12} color="#27507a" />
 
       {/* Anklickbares Brezelbach-Maskottchen (kleiner Rabe) */}
-      <MascotRaven position={[0.44, -0.01, -0.16]} onInteract={onInteract} />
+      <MascotRaven position={[0.39, -0.01, -0.13]} onInteract={onInteract} />
 
       {/* Schwebende Abend-Glühwürmchen / Lichtstäubchen */}
       <EveningFireflies />
