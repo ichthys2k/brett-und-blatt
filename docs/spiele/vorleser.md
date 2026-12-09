@@ -35,3 +35,11 @@ Weitere Regeln: Anki-Lückentext `{{c1::…}}` wird zur Antwort, Klammern werden
 1. Render-Skript für ComfyUI bzw. qwen-tts mit Prüfsummen, Whisper-Kontrolle und Lautheitsangleich.
 2. Abspielen in der Web-App: Lautsprecher-Knopf, Einstellung „aus / auf Knopfdruck / automatisch“, Lautstärke „Sprache“, Caching; zuerst Mathe Grundschule.
 3. Vorlagen über Bausteine vorlesbar machen.
+
+## Umsetzung (#1444, 8.12.2026)
+
+- **Manifest/Arbeitsliste:** `node scripts/vorleser/texte-sammeln.mjs` liest standardmäßig alle Mathe-Stufen (`content/mathe/gs1`–`gs4`, `sek5`–`sek7`, `gym5`–`gym7`; per Argument einschränkbar), überspringt Aufgabenvorlagen (`task`, Zufallszahlen) und schreibt `apps/web/src/lib/vorleser-manifest.json` (Hash → Datei, für die Web-App) sowie lokal `scripts/vorleser/arbeit.json`/`bericht.json` (gitignoriert).
+- **Rendern (Desktop):** `~/tts-hoerprobe/qwen/bin/python scripts/vorleser/rendern.py --out ../brett-und-blatt-klaenge/vorleser` rendert nur fehlende MP3s (Qwen3-TTS Base, Klon von `bub-grafik-vorleser/hoerproben/vorleser-stimme/referenz.wav`, Seed 1432 pro Satz neu gesetzt), normalisiert mit ffmpeg genau nach `stimme.json` und prüft jede Datei mit faster-whisper (`small`, Deutsch). Bei Abweichung bis zu 3 Neuversuche, sonst Eintrag in `scripts/vorleser/render-bericht.json`.
+- **Auslieferung:** MP3s im privaten Repo `brett-und-blatt-klaenge/vorleser/` (on demand, nicht vorab gecacht; Service-Worker-Cache `vorleser`, CacheFirst). Das öffentliche Repo enthält kein MP3.
+- **Web-App:** `apps/web/src/lib/vorleser.ts` spielt `klaenge/vorleser/<hash>.mp3` ab; fehlt die Datei, fällt es auf Browser-`speechSynthesis` mit `mathToSpeech` zurück. Einstellung „Vorlesen“ (aus/Knopfdruck/automatisch) und Lautstärke „Sprache“ in `#/ton` und in der Partie-Tonschublade. Lautsprecher-Knopf in der Lernrunde (Frage/Antwort) und in der Quiz-Hülle (Frage, Lösung).
+- **Hörprobe:** `scripts/vorleser/hoerprobe.html` (20 zufällige Einträge, lokal öffnen).

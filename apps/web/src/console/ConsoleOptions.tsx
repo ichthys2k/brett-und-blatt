@@ -94,6 +94,27 @@ function SoundCategory() {
       {hapticsSupported() && <KnsToggleRow label={t('sound.vibration')} hint={t('sound.vibrationHint')} checked={haptics} onChange={setHaptics} />}
       <KnsToggleRow label={t('sound.clientMusic')} hint={t('sound.clientMusicHint')} checked={settings.clientMusic ?? false} onChange={(on) => setSoundSettings({ clientMusic: on })} />
       <KnsChoiceRow
+        label={t('sound.speech')}
+        hint={t('sound.speechHint')}
+        value={settings.speechMode ?? 'button'}
+        onChange={(speechMode) => setSoundSettings({ speechMode })}
+        choices={[
+          { value: 'off', label: t('sound.speechOff') },
+          { value: 'button', label: t('sound.speechButton') },
+          { value: 'auto', label: t('sound.speechAuto') },
+        ]}
+      />
+      <KnsSliderRow
+        label={t('sound.speechVolume')}
+        value={Math.round((settings.speechVolume ?? 0.9) * 100)}
+        min={0}
+        max={100}
+        step={5}
+        disabled={(settings.speechMode ?? 'button') === 'off'}
+        format={percent}
+        onChange={(value) => setSoundSettings({ speechVolume: value / 100 })}
+      />
+      <KnsChoiceRow
         label={t('sound.chatter')}
         hint={t('sound.chatterHint')}
         value={settings.chatter ?? 'sometimes'}

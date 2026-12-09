@@ -1,9 +1,11 @@
 import { quizLearningReport, questionFor, type QuizMove, type QuizView, type SeatId } from '@brett-und-blatt/engine';
+import { useEffect } from 'react';
 import type { BoardProps, GameUi } from '../types';
 import { math } from '../math/MathText';
 import { isMathFigure, LearnFigure } from '../math/LearnFigure';
 import { LearnPicker } from './LearnPicker';
 import { TypedAnswer } from './TypedAnswer';
+import { speakUiText, speechMode } from '../speech';
 
 /*
  * Oberfläche der Quiz-Hülle (Lernen-Hub #796): Ist der Platz am Zug gefragt, steht über dem Spielfeld die Frage mit ihren Antworten;
@@ -17,10 +19,22 @@ function QuestionImage({ image }: { image: string }) {
 }
 
 function QuizPanel({ question, onAnswer, onType, disabled }: { question: NonNullable<ReturnType<typeof questionFor>>; onAnswer?: (option: number) => void; onType?: (text: string) => void; disabled: boolean }) {
+  const mode = speechMode();
+  const speakQuestion = (force = true) => {
+    const options = question.options.length > 0 ? '. ' + question.options.map((text, i) => `${String.fromCharCode(65 + i)}: ${text}`).join('. ') : '';
+    speakUiText(`${question.question}${options}`, { force });
+  };
+  useEffect(() => {
+    if (speechMode() === 'auto') speakQuestion(false);
+  }, [question.question, question.options.join('|')]);
+
   if (onType)
     return (
       <section className="bub-quiz-panel bub-game-panel" aria-label="Frage vor dem Zug">
-        <p className="bub-quiz-kicker">Erst die Frage, dann der Zug – Antwort tippen</p>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
+          <p className="bub-quiz-kicker">Erst die Frage, dann der Zug – Antwort tippen</p>
+          {mode !== 'off' && <button type="button" className="bub-game-button bub-game-button-icon" aria-label="Frage vorlesen" title="Frage vorlesen" onClick={() => speakQuestion(true)}>🔊</button>}
+        </div>
         {question.image && <QuestionImage image={question.image} />}
         <p className="bub-quiz-question">{math(question.question)}</p>
         <TypedAnswer disabled={disabled} onSubmit={onType} signs={question.signs} />
@@ -28,7 +42,10 @@ function QuizPanel({ question, onAnswer, onType, disabled }: { question: NonNull
     );
   return (
     <section className="bub-quiz-panel bub-game-panel" aria-label="Frage vor dem Zug">
-      <p className="bub-quiz-kicker">Erst die Frage, dann der Zug</p>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
+        <p className="bub-quiz-kicker">Erst die Frage, dann der Zug</p>
+        {mode !== 'off' && <button type="button" className="bub-game-button bub-game-button-icon" aria-label="Frage vorlesen" title="Frage vorlesen" onClick={() => speakQuestion(true)}>🔊</button>}
+      </div>
       {question.image && <QuestionImage image={question.image} />}
       <p className="bub-quiz-question">{math(question.question)}</p>
       <div className="bub-quiz-options">
@@ -50,6 +67,12 @@ export function withQuizUi<V, M>(inner: GameUi<V, M>): GameUi<QuizView<V>, QuizM
     const canAnswer = legalMoves.some((m) => m.type === 'quizAnswer' || m.type === 'quizTyped');
     const playMoves = legalMoves.flatMap((m) => (m.type === 'play' ? [m.move] : []));
     const last = view.quiz.last;
+    useEffect(() => {
+      if (!last || speechMode() !== 'auto') return;
+      const correct = last.question.options[last.question.correct] ?? '';
+      const text = last.right ? `Richtig. ${correct}. ${last.question.info ?? ''}` : `Falsch. Richtig war: ${correct}. ${last.question.info ?? ''}`;
+      speakUiText(text, { force: false });
+    }, [last?.question.id, last?.right]);
     return (
       <div className="bub-quiz-root">
         {view.quiz.own && <p className="bub-quiz-own">📚 {view.quiz.own}</p>}
@@ -64,6 +87,22 @@ export function withQuizUi<V, M>(inner: GameUi<V, M>): GameUi<QuizView<V>, QuizM
               </>
             )}
             {last.question.info ? <> {math(last.question.info)}</> : null}
+            {speechMode() !== 'off' && (
+              <button
+                type="button"
+                className="bub-game-button bub-game-button-icon"
+                style={{ marginLeft: 8 }}
+                aria-label="Lösung vorlesen"
+                title="Lösung vorlesen"
+                onClick={() => {
+                  const correct = last.question.options[last.question.correct] ?? '';
+                  const text = last.right ? `Richtig. ${correct}. ${last.question.info ?? ''}` : `Falsch. Richtig war: ${correct}. ${last.question.info ?? ''}`;
+                  speakUiText(text, { force: true });
+                }}
+              >
+                🔊
+              </button>
+            )}
           </p>
         )}
         {question && (

@@ -78,6 +78,9 @@ export function soundDuration(name: SoundName): number {
   return spec.end === undefined ? 0.3 : (spec.end - (spec.start ?? 0)) / (spec.rate ?? 1);
 }
 
+/** Vorlesen des Lernstoffs (#1444): aus, nur auf Knopfdruck oder automatisch. */
+export type SpeechMode = 'off' | 'button' | 'auto';
+
 export interface SoundSettings {
   /** Soundeffekte aus; die Lautstärke bleibt für später erhalten. */
   effectsOff: boolean;
@@ -95,9 +98,13 @@ export interface SoundSettings {
   chatterVoices?: boolean;
   /** Ruhiger Tisch des Märchenstammtischs: die nächste Hand ohne „Tippen zum Geben“ (Standard: aus). */
   chatterAutoDeal?: boolean;
+  /** Vorlesen des Lernstoffs (#1444). */
+  speechMode?: SpeechMode;
+  /** Lautstärke der Vorlesestimme, 0 bis 1 (#1444). */
+  speechVolume?: number;
 }
 
-export const DEFAULT_SOUND_SETTINGS: SoundSettings = { effectsOff: false, musicOff: false, effects: 0.7, music: 0.4, clientMusic: false, chatter: 'sometimes', chatterVoices: true, chatterAutoDeal: false };
+export const DEFAULT_SOUND_SETTINGS: SoundSettings = { effectsOff: false, musicOff: false, effects: 0.7, music: 0.4, clientMusic: false, chatter: 'sometimes', chatterVoices: true, chatterAutoDeal: false, speechMode: 'button', speechVolume: 0.9 };
 
 /** Liest gespeicherte Einstellungen; das frühere gemeinsame `muted` schaltet beides aus. */
 export function soundSettingsFrom(saved: Partial<SoundSettings> & { muted?: unknown }): SoundSettings {
@@ -111,6 +118,8 @@ export function soundSettingsFrom(saved: Partial<SoundSettings> & { muted?: unkn
     chatterVoices: typeof saved.chatterVoices === 'boolean' ? saved.chatterVoices : true,
     chatterAutoDeal: typeof saved.chatterAutoDeal === 'boolean' ? saved.chatterAutoDeal : false,
     chatter: saved.chatter === 'chatty' || saved.chatter === 'quiet' || saved.chatter === 'sometimes' ? saved.chatter : 'sometimes',
+    speechMode: saved.speechMode === 'off' || saved.speechMode === 'auto' || saved.speechMode === 'button' ? saved.speechMode : DEFAULT_SOUND_SETTINGS.speechMode,
+    speechVolume: typeof saved.speechVolume === 'number' ? Math.max(0, Math.min(1, saved.speechVolume)) : (DEFAULT_SOUND_SETTINGS.speechVolume ?? 0.9),
   };
 }
 

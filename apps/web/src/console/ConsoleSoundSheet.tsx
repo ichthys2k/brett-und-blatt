@@ -51,6 +51,27 @@ export function ConsoleSoundSheet({ gameId, isClient, ownMusic, onClose }: { gam
         <KnsSliderRow label={t('sound.music')} value={Math.round(settings.music * 100)} min={0} max={100} step={5} disabled={settings.musicOff} format={percent} onChange={(value) => setSoundSettings({ music: value / 100 })} />
         {hapticsSupported() && <KnsToggleRow label={t('sound.vibration')} hint={t('sound.vibrationHint')} checked={haptics} onChange={setHaptics} />}
         {isClient && <KnsToggleRow label={t('sound.clientMusic')} hint={t('sound.clientMusicHint')} checked={settings.clientMusic ?? false} onChange={(on) => setSoundSettings({ clientMusic: on })} />}
+        <KnsChoiceRow
+          label={t('sound.speech')}
+          hint={t('sound.speechHint')}
+          value={settings.speechMode ?? 'button'}
+          onChange={(speechMode) => setSoundSettings({ speechMode })}
+          choices={[
+            { value: 'off', label: t('sound.speechOff') },
+            { value: 'button', label: t('sound.speechButton') },
+            { value: 'auto', label: t('sound.speechAuto') },
+          ]}
+        />
+        <KnsSliderRow
+          label={t('sound.speechVolume')}
+          value={Math.round((settings.speechVolume ?? 0.9) * 100)}
+          min={0}
+          max={100}
+          step={5}
+          disabled={(settings.speechMode ?? 'button') === 'off'}
+          format={percent}
+          onChange={(value) => setSoundSettings({ speechVolume: value / 100 })}
+        />
       </KnsSection>
       {musicOn && (
         <KnsSection title={t('music.playlist')}>

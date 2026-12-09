@@ -4,6 +4,7 @@ export { GameMenuProvider, GameMenuSection, useGameMenu } from './gameMenu';
 export { DrawOfferBar, type DrawOfferBarProps } from './DrawOfferBar';
 export { FitBox } from './FitBox';
 export { loadKatex, math, MathText, renderTex, useKatex, type MathTextProps } from './math/MathText';
+export { registerSpeech, speakUiText, speechMode, type SpeakFn } from './speech';
 export { isMathFigure, LearnFigure, type LearnFigureProps } from './math/LearnFigure';
 export { GridBoard, type GridBoardProps } from './GridBoard';
 export {
@@ -109,6 +110,7 @@ export {
   type SoundMap,
   type SoundName,
   type SoundSettings,
+  type SpeechMode,
   soundSettingsFrom,
   type SoundSpec,
   eventsOfSeats,

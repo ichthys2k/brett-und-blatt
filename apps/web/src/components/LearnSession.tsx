@@ -5,6 +5,8 @@ import { CardHtml } from './CardHtml';
 import { Button } from './controls';
 import { bakeNoteFor, creditLearningRound, type BakeResult } from '../lib/brezelbachReward';
 import { dueInfo, type Learner } from '../lib/learner';
+import { speakMathHtml, stopSpeech } from '../lib/vorleser';
+import { useSoundSettings } from '../lib/sound';
 
 /** Die Lernrunde (Karte, Antwort, Bewertung); auch in der Konsole unverändert, wie eine Partie (#649). */
 export function Session({ learner, media, deck, now, refreshNow, practice, onStop }: { learner: Learner; media: (name: string) => string | null; deck: number | 'all'; now: number; refreshNow: () => void; practice: ApkgCard[] | null; onStop: () => void }) {
@@ -37,6 +39,16 @@ export function Session({ learner, media, deck, now, refreshNow, practice, onSto
   }, [current?.id, current?.reps]);
 
   const rendered = useMemo(() => (current && note ? renderCard(learner.collection, note, current.ord, { media, typed: shown ? typed : undefined }) : null), [current, note, learner.collection, media, shown, typed]);
+  const soundSettings = useSoundSettings();
+  const speakSide = useCallback((force = false) => {
+    if (!rendered) return false;
+    return speakMathHtml(shown ? rendered.answer : rendered.question, { force });
+  }, [rendered, shown]);
+  useEffect(() => {
+    if (!rendered) return;
+    if ((soundSettings.speechMode ?? 'button') === 'auto') speakSide(false);
+    return () => stopSpeech();
+  }, [rendered?.question, rendered?.answer, shown, soundSettings.speechMode, speakSide, rendered]);
   const hints = useMemo(() => {
     const nt = note ? learner.collection.notetypes.find((t) => t.id === note.mid) : undefined;
     return note ? unsupportedHints([...note.fields, ...(nt?.tmpls.flatMap((t) => [t.qfmt, t.afmt]) ?? [])]) : [];
@@ -121,6 +133,19 @@ export function Session({ learner, media, deck, now, refreshNow, practice, onSto
       )}
       {rendered && (
         <figure className="bub-learn-card space-y-2" aria-label={shown ? 'Rückseite' : 'Vorderseite'}>
+          <div className="flex justify-end">
+            {(soundSettings.speechMode ?? 'button') !== 'off' && (
+              <Button
+                variant="ghost"
+                className="px-2 py-1 text-sm"
+                aria-label={shown ? 'Lösung vorlesen' : 'Frage vorlesen'}
+                title={shown ? 'Lösung vorlesen' : 'Frage vorlesen'}
+                onClick={() => speakSide(true)}
+              >
+                🔊 Vorlesen
+              </Button>
+            )}
+          </div>
           <style>{`${CARD_BASE_CSS}\n${rendered.css}`}</style>
           <div className={CARD_SCOPE.slice(1)} data-side={shown ? 'answer' : 'question'}>
             <CardHtml
