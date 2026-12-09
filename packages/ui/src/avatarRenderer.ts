@@ -15,17 +15,17 @@ export function renderAvatar(avatar: string): ReactNode {
 }
 
 /**
- * Gefühls-Clip über einem Avatar (#1420), z. B. Freude des Siegers nach dem Partieende. Die Web-App meldet hier,
- * wie sie ihn zeichnet; ohne Anmeldung oder ohne passenden Clip kommt `null`, und das Standbild bleibt.
+ * Bewegter Clip über einem Avatar: im Spielverlauf die ruhige Tier-Schleife (#1395), nach Partieende ggf. ein
+ * Gefühls-Clip (#1420). Die Web-App meldet hier, wie er gezeichnet wird; ohne Anmeldung oder Clip bleibt das Standbild.
  */
-let moodRenderer: ((avatar: string, mood: string) => ReactNode) | null = null;
+let moodRenderer: ((avatar: string, mood: string | undefined) => ReactNode) | null = null;
 
-export function setAvatarMoodRenderer(next: ((avatar: string, mood: string) => ReactNode) | null): void {
+export function setAvatarMoodRenderer(next: ((avatar: string, mood: string | undefined) => ReactNode) | null): void {
   moodRenderer = next;
 }
 
 export function renderAvatarMood(avatar: string, mood: string | undefined): ReactNode {
-  return moodRenderer && mood ? moodRenderer(avatar, mood) : null;
+  return moodRenderer && avatar ? moodRenderer(avatar, mood) : null;
 }
 
 /**
