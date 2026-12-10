@@ -2,7 +2,9 @@
   "$kommentar": "Welche Kulisse welches Spiel bekommt (#1498). 'tischarten': Standard je Tischart (gilt für alle Spiele dieser Art). 'spiele': Abweichungen je Spiel-id, mit eigenen Einstellungen. Fehlt ein Eintrag, gilt 'schlicht'.",
   "tischarten": {
     "brett": "marktplatz",
-    "stern": "marktplatz"
+    "stern": "marktplatz",
+    "wuerfel": "wirtsstube",
+    "karten": "wirtsstube"
   },
   "spiele": {
     "checkers": { "kulisse": "marktplatz", "optionen": { "ablagen": true } },

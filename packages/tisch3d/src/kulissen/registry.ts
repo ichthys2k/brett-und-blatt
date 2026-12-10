@@ -5,11 +5,12 @@
  */
 import { marktplatz } from './marktplatz';
 import { schlicht } from './schlicht';
+import { wirtsstube } from './wirtsstube';
 import type { Backdrop, BackdropOptions, Footprint, TableKind } from './types';
 import zuordnung from './zuordnung.json';
 
 /** Alle Kulissen, nach Kennung. */
-export const BACKDROPS: Readonly<Record<string, Backdrop>> = Object.fromEntries([schlicht, marktplatz].map((b) => [b.id, b]));
+export const BACKDROPS: Readonly<Record<string, Backdrop>> = Object.fromEntries([schlicht, marktplatz, wirtsstube].map((b) => [b.id, b]));
 
 /** Kulisse, die gilt, wenn nichts anderes passt. */
 export const FALLBACK_BACKDROP = 'schlicht';
