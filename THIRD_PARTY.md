@@ -764,6 +764,28 @@ Zum Aufbereiten der Modelle (nur Entwicklungswerkzeug, nicht ausgeliefert): [glT
 3D-Spielfiguren für den Web-3D- und VR-Tisch (`packages/tisch3d/src/figures/modelle/`, #1457) werden lokal über die Pipeline `docs/grafik/lokal-erzeugen-3d.md` erzeugt (FLUX.2 [klein] 4B Base Apache-2.0 + Stil-LoRA `bub-stil` → BiRefNet MIT → TRELLIS.2 MIT → Blender → glTF Transform + meshoptimizer) und nur über `node scripts/3d/uebernehmen.mjs` aufgenommen (`packages/tisch3d/src/figures/modelle.json`, geprüft durch `tests/3d-figuren.test.ts`). Vorlagebilder, Rohmodelle und `.blend`-Dateien liegen ausschließlich im privaten Repo `ichthys2k/brett-und-blatt-grafik` (`originale/3d/`). Selbst erzeugte Figuren stehen unter **CC BY-SA 4.0** (Brett & Blatt), Fremdmodelle unter **CC0-1.0**.
 
 <!-- 3d-figuren: Einträge schreibt scripts/3d/uebernehmen.mjs -->
+- `hoehle/truhe.glb` – Schatztruhe (Drachenhöhle), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `hoehle/kristall.glb` – Kristallgruppe (Drachenhöhle), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `hoehle/felsen.glb` – Felsbrocken (Drachenhöhle), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `hoehle/fackel.glb` – Wandfackel (Drachenhöhle), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `hafen/poller.glb` – Poller mit Tau (Hafen), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `hafen/leuchtturm.glb` – Leuchtturm (Hafen), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `hafen/kisten.glb` – Fischkisten (Hafen), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `hafen/fischerboot.glb` – Fischerboot (Hafen), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `hafen/anker.glb` – Anker (Hafen), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `schreibstube/tintenfass.glb` – Tintenfass mit Feder (Schreibstube), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `schreibstube/sanduhr.glb` – Sanduhr (Schreibstube), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `schreibstube/globus.glb` – Globus (Schreibstube), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `schreibstube/buecherstapel.glb` – Bücherstapel (Schreibstube), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `schreibstube/buecherregal.glb` – Bücherregal (Schreibstube), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `wirtsstube/wanduhr.glb` – Kuckucksuhr (Wirtsstube), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `wirtsstube/tresen.glb` – Schanktresen (Wirtsstube), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `wirtsstube/stuhl.glb` – Wirtshausstuhl (Wirtsstube), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `wirtsstube/leuchter.glb` – Wagenrad-Leuchter (Wirtsstube), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `wirtsstube/kraeuter.glb` – Kräuterbündel (Wirtsstube), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `wirtsstube/kerze.glb` – Kerzenständer (Wirtsstube), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `wirtsstube/kamin.glb` – Kamin mit Feuer (Wirtsstube), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `wirtsstube/bank.glb` – Holzbank (Wirtsstube), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
 - `arena/kisten.glb` – Marktkiste & Mehlsack (Brezelbach), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
 - `arena/busch.glb` – Blütenbusch im Steintopf (Brezelbach), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
 - `arena/baum.glb` – Dorflinde (Brezelbach), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0

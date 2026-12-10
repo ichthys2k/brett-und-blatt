@@ -450,6 +450,131 @@
     "uebernommen": "2026-12-08"
   },
   {
+    "schluessel": "hafen.anker",
+    "datei": "hafen/anker.glb",
+    "lod1": "hafen/anker-lod1.glb",
+    "lod1Dreiecke": 699,
+    "titel": "Anker (Hafen)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/hafen/anker",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 76,
+    "hoeheMeter": 0.08,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.04005,
+      "radius": 0.02354,
+      "bbox": {
+        "breite": 0.04709,
+        "hoehe": 0.08009,
+        "tiefe": 0.01213
+      }
+    },
+    "uebernommen": "2026-12-10"
+  },
+  {
+    "schluessel": "hafen.fischerboot",
+    "datei": "hafen/fischerboot.glb",
+    "lod1": "hafen/fischerboot-lod1.glb",
+    "lod1Dreiecke": 699,
+    "titel": "Fischerboot (Hafen)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/hafen/fischerboot",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2599,
+    "groesseKb": 127.2,
+    "hoeheMeter": 0.1,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.04973,
+      "radius": 0.08224,
+      "bbox": {
+        "breite": 0.12364,
+        "hoehe": 0.09947,
+        "tiefe": 0.16447
+      }
+    },
+    "uebernommen": "2026-12-10"
+  },
+  {
+    "schluessel": "hafen.kisten",
+    "datei": "hafen/kisten.glb",
+    "lod1": "hafen/kisten-lod1.glb",
+    "lod1Dreiecke": 699,
+    "titel": "Fischkisten (Hafen)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/hafen/kisten",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 92.9,
+    "hoeheMeter": 0.07,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.03503,
+      "radius": 0.02048,
+      "bbox": {
+        "breite": 0.04094,
+        "hoehe": 0.07007,
+        "tiefe": 0.04097
+      }
+    },
+    "uebernommen": "2026-12-10"
+  },
+  {
+    "schluessel": "hafen.leuchtturm",
+    "datei": "hafen/leuchtturm.glb",
+    "lod1": "hafen/leuchtturm-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Leuchtturm (Hafen)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/hafen/leuchtturm",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 113.9,
+    "hoeheMeter": 0.35,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.17519,
+      "radius": 0.12199,
+      "bbox": {
+        "breite": 0.23748,
+        "hoehe": 0.35039,
+        "tiefe": 0.24398
+      }
+    },
+    "uebernommen": "2026-12-10"
+  },
+  {
+    "schluessel": "hafen.poller",
+    "datei": "hafen/poller.glb",
+    "lod1": "hafen/poller-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Poller mit Tau (Hafen)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/hafen/poller",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 126.8,
+    "hoeheMeter": 0.05,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.02515,
+      "radius": 0.01184,
+      "bbox": {
+        "breite": 0.02363,
+        "hoehe": 0.05029,
+        "tiefe": 0.02368
+      }
+    },
+    "uebernommen": "2026-12-10"
+  },
+  {
     "schluessel": "halma.murmel",
     "datei": "halma/murmel.glb",
     "lod1": "halma/murmel-lod1.glb",
@@ -473,6 +598,106 @@
       }
     },
     "uebernommen": "2026-12-08"
+  },
+  {
+    "schluessel": "hoehle.fackel",
+    "datei": "hoehle/fackel.glb",
+    "lod1": "hoehle/fackel-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Wandfackel (Drachenhöhle)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/hoehle/fackel",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 102.5,
+    "hoeheMeter": 0.1,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.0499,
+      "radius": 0.02363,
+      "bbox": {
+        "breite": 0.04726,
+        "hoehe": 0.09981,
+        "tiefe": 0.02254
+      }
+    },
+    "uebernommen": "2026-12-10"
+  },
+  {
+    "schluessel": "hoehle.felsen",
+    "datei": "hoehle/felsen.glb",
+    "lod1": "hoehle/felsen-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Felsbrocken (Drachenhöhle)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/hoehle/felsen",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 108,
+    "hoeheMeter": 0.12,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.05969,
+      "radius": 0.06925,
+      "bbox": {
+        "breite": 0.13849,
+        "hoehe": 0.11938,
+        "tiefe": 0.12865
+      }
+    },
+    "uebernommen": "2026-12-10"
+  },
+  {
+    "schluessel": "hoehle.kristall",
+    "datei": "hoehle/kristall.glb",
+    "lod1": "hoehle/kristall-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Kristallgruppe (Drachenhöhle)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/hoehle/kristall",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 116.5,
+    "hoeheMeter": 0.1,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.05039,
+      "radius": 0.06044,
+      "bbox": {
+        "breite": 0.1208,
+        "hoehe": 0.10078,
+        "tiefe": 0.12089
+      }
+    },
+    "uebernommen": "2026-12-10"
+  },
+  {
+    "schluessel": "hoehle.truhe",
+    "datei": "hoehle/truhe.glb",
+    "lod1": "hoehle/truhe-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Schatztruhe (Drachenhöhle)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/hoehle/truhe",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 107.5,
+    "hoeheMeter": 0.06,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.03013,
+      "radius": 0.03019,
+      "bbox": {
+        "breite": 0.05434,
+        "hoehe": 0.06026,
+        "tiefe": 0.06038
+      }
+    },
+    "uebernommen": "2026-12-10"
   },
   {
     "schluessel": "ludo.kegel",
@@ -575,6 +800,131 @@
     "uebernommen": "2026-12-08"
   },
   {
+    "schluessel": "schreibstube.buecherregal",
+    "datei": "schreibstube/buecherregal.glb",
+    "lod1": "schreibstube/buecherregal-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Bücherregal (Schreibstube)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/schreibstube/buecherregal",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 88.6,
+    "hoeheMeter": 0.3,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.15122,
+      "radius": 0.11983,
+      "bbox": {
+        "breite": 0.23967,
+        "hoehe": 0.30245,
+        "tiefe": 0.10415
+      }
+    },
+    "uebernommen": "2026-12-10"
+  },
+  {
+    "schluessel": "schreibstube.buecherstapel",
+    "datei": "schreibstube/buecherstapel.glb",
+    "lod1": "schreibstube/buecherstapel-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Bücherstapel (Schreibstube)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/schreibstube/buecherstapel",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 98.7,
+    "hoeheMeter": 0.07,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.03495,
+      "radius": 0.02375,
+      "bbox": {
+        "breite": 0.0412,
+        "hoehe": 0.0699,
+        "tiefe": 0.04751
+      }
+    },
+    "uebernommen": "2026-12-10"
+  },
+  {
+    "schluessel": "schreibstube.globus",
+    "datei": "schreibstube/globus.glb",
+    "lod1": "schreibstube/globus-lod1.glb",
+    "lod1Dreiecke": 699,
+    "titel": "Globus (Schreibstube)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/schreibstube/globus",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2599,
+    "groesseKb": 123.9,
+    "hoeheMeter": 0.12,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.05981,
+      "radius": 0.04064,
+      "bbox": {
+        "breite": 0.07769,
+        "hoehe": 0.11961,
+        "tiefe": 0.08128
+      }
+    },
+    "uebernommen": "2026-12-10"
+  },
+  {
+    "schluessel": "schreibstube.sanduhr",
+    "datei": "schreibstube/sanduhr.glb",
+    "lod1": "schreibstube/sanduhr-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Sanduhr (Schreibstube)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/schreibstube/sanduhr",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 93.8,
+    "hoeheMeter": 0.06,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.03048,
+      "radius": 0.01808,
+      "bbox": {
+        "breite": 0.03607,
+        "hoehe": 0.06096,
+        "tiefe": 0.03617
+      }
+    },
+    "uebernommen": "2026-12-10"
+  },
+  {
+    "schluessel": "schreibstube.tintenfass",
+    "datei": "schreibstube/tintenfass.glb",
+    "lod1": "schreibstube/tintenfass-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Tintenfass mit Feder (Schreibstube)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/schreibstube/tintenfass",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 88,
+    "hoeheMeter": 0.05,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.02512,
+      "radius": 0.0155,
+      "bbox": {
+        "breite": 0.02303,
+        "hoehe": 0.05024,
+        "tiefe": 0.03099
+      }
+    },
+    "uebernommen": "2026-12-10"
+  },
+  {
     "schluessel": "turnip-patch.hase",
     "datei": "turnip-patch/hase.glb",
     "lod1": "turnip-patch/hase-lod1.glb",
@@ -598,5 +948,205 @@
       }
     },
     "uebernommen": "2026-12-08"
+  },
+  {
+    "schluessel": "wirtsstube.bank",
+    "datei": "wirtsstube/bank.glb",
+    "lod1": "wirtsstube/bank-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Holzbank (Wirtsstube)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/wirtsstube/bank",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 77.5,
+    "hoeheMeter": 0.1,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.05017,
+      "radius": 0.08364,
+      "bbox": {
+        "breite": 0.06172,
+        "hoehe": 0.10034,
+        "tiefe": 0.16729
+      }
+    },
+    "uebernommen": "2026-12-10"
+  },
+  {
+    "schluessel": "wirtsstube.kamin",
+    "datei": "wirtsstube/kamin.glb",
+    "lod1": "wirtsstube/kamin-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Kamin mit Feuer (Wirtsstube)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/wirtsstube/kamin",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 83,
+    "hoeheMeter": 0.36,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.18118,
+      "radius": 0.18076,
+      "bbox": {
+        "breite": 0.36152,
+        "hoehe": 0.36237,
+        "tiefe": 0.24142
+      }
+    },
+    "uebernommen": "2026-12-10"
+  },
+  {
+    "schluessel": "wirtsstube.kerze",
+    "datei": "wirtsstube/kerze.glb",
+    "lod1": "wirtsstube/kerze-lod1.glb",
+    "lod1Dreiecke": 699,
+    "titel": "Kerzenständer (Wirtsstube)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/wirtsstube/kerze",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2599,
+    "groesseKb": 97,
+    "hoeheMeter": 0.07,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.03536,
+      "radius": 0.01337,
+      "bbox": {
+        "breite": 0.02674,
+        "hoehe": 0.07072,
+        "tiefe": 0.02659
+      }
+    },
+    "uebernommen": "2026-12-10"
+  },
+  {
+    "schluessel": "wirtsstube.kraeuter",
+    "datei": "wirtsstube/kraeuter.glb",
+    "lod1": "wirtsstube/kraeuter-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Kräuterbündel (Wirtsstube)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/wirtsstube/kraeuter",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 121.2,
+    "hoeheMeter": 0.08,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.03983,
+      "radius": 0.02468,
+      "bbox": {
+        "breite": 0.04936,
+        "hoehe": 0.07965,
+        "tiefe": 0.04806
+      }
+    },
+    "uebernommen": "2026-12-10"
+  },
+  {
+    "schluessel": "wirtsstube.leuchter",
+    "datei": "wirtsstube/leuchter.glb",
+    "lod1": "wirtsstube/leuchter-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Wagenrad-Leuchter (Wirtsstube)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/wirtsstube/leuchter",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 149.5,
+    "hoeheMeter": 0.1,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.04974,
+      "radius": 0.05027,
+      "bbox": {
+        "breite": 0.10054,
+        "hoehe": 0.09948,
+        "tiefe": 0.10028
+      }
+    },
+    "uebernommen": "2026-12-10"
+  },
+  {
+    "schluessel": "wirtsstube.stuhl",
+    "datei": "wirtsstube/stuhl.glb",
+    "lod1": "wirtsstube/stuhl-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Wirtshausstuhl (Wirtsstube)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/wirtsstube/stuhl",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 60.9,
+    "hoeheMeter": 0.12,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.06015,
+      "radius": 0.03362,
+      "bbox": {
+        "breite": 0.06724,
+        "hoehe": 0.12031,
+        "tiefe": 0.06526
+      }
+    },
+    "uebernommen": "2026-12-10"
+  },
+  {
+    "schluessel": "wirtsstube.tresen",
+    "datei": "wirtsstube/tresen.glb",
+    "lod1": "wirtsstube/tresen-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Schanktresen (Wirtsstube)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/wirtsstube/tresen",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 97.6,
+    "hoeheMeter": 0.2,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.09937,
+      "radius": 0.09882,
+      "bbox": {
+        "breite": 0.19765,
+        "hoehe": 0.19873,
+        "tiefe": 0.09525
+      }
+    },
+    "uebernommen": "2026-12-10"
+  },
+  {
+    "schluessel": "wirtsstube.wanduhr",
+    "datei": "wirtsstube/wanduhr.glb",
+    "lod1": "wirtsstube/wanduhr-lod1.glb",
+    "lod1Dreiecke": 698,
+    "titel": "Kuckucksuhr (Wirtsstube)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/wirtsstube/wanduhr",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2599,
+    "groesseKb": 116.1,
+    "hoeheMeter": 0.12,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.06029,
+      "radius": 0.0317,
+      "bbox": {
+        "breite": 0.06339,
+        "hoehe": 0.12058,
+        "tiefe": 0.04612
+      }
+    },
+    "uebernommen": "2026-12-10"
   }
 ]

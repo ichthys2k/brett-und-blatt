@@ -142,6 +142,46 @@ const MODEL_URLS: Record<string, { lod0: string; lod1?: string; tintable?: boole
     lod0: new URL('./modelle/arena/kisten.glb', import.meta.url).href,
     lod1: new URL('./modelle/arena/kisten-lod1.glb', import.meta.url).href,
     tintable: false,
+  },  // Kulisse Wirtsstube (#1498 K4)
+  'wirtsstube.bank': {
+    lod0: new URL('./modelle/wirtsstube/bank.glb', import.meta.url).href,
+    lod1: new URL('./modelle/wirtsstube/bank-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'wirtsstube.kamin': {
+    lod0: new URL('./modelle/wirtsstube/kamin.glb', import.meta.url).href,
+    lod1: new URL('./modelle/wirtsstube/kamin-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'wirtsstube.kerze': {
+    lod0: new URL('./modelle/wirtsstube/kerze.glb', import.meta.url).href,
+    lod1: new URL('./modelle/wirtsstube/kerze-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'wirtsstube.kraeuter': {
+    lod0: new URL('./modelle/wirtsstube/kraeuter.glb', import.meta.url).href,
+    lod1: new URL('./modelle/wirtsstube/kraeuter-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'wirtsstube.leuchter': {
+    lod0: new URL('./modelle/wirtsstube/leuchter.glb', import.meta.url).href,
+    lod1: new URL('./modelle/wirtsstube/leuchter-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'wirtsstube.stuhl': {
+    lod0: new URL('./modelle/wirtsstube/stuhl.glb', import.meta.url).href,
+    lod1: new URL('./modelle/wirtsstube/stuhl-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'wirtsstube.tresen': {
+    lod0: new URL('./modelle/wirtsstube/tresen.glb', import.meta.url).href,
+    lod1: new URL('./modelle/wirtsstube/tresen-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'wirtsstube.wanduhr': {
+    lod0: new URL('./modelle/wirtsstube/wanduhr.glb', import.meta.url).href,
+    lod1: new URL('./modelle/wirtsstube/wanduhr-lod1.glb', import.meta.url).href,
+    tintable: false,
   },
 };
 

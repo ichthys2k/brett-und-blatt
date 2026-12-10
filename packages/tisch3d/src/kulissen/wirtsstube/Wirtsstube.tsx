@@ -327,6 +327,40 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
           </Prop>
         </group>
 
+        {/* Milchkrug und Brezelkorb auf dem Tresen */}
+        <Prop model="wirtsstube.krug" position={[-wallX + 0.4, FLOOR + 1.05, 0.05]} rotY={0.6} height={0.2} diameter={0.16}>
+          <mesh position={[0, 0.09, 0]}>
+            <cylinderGeometry args={[0.06, 0.07, 0.18, 12]} />
+            <meshStandardMaterial color="#d9cbb0" roughness={0.6} />
+          </mesh>
+        </Prop>
+        <Prop model="wirtsstube.brezelkorb" position={[-wallX + 0.42, FLOOR + 1.05, -0.3]} rotY={-0.3} height={0.12} diameter={0.3}>
+          <mesh position={[0, 0.05, 0]}>
+            <cylinderGeometry args={[0.13, 0.1, 0.1, 14]} />
+            <meshStandardMaterial color="#a77b45" roughness={0.9} />
+          </mesh>
+        </Prop>
+
+        {/* Holzbank an der Rückwand links vom Kamin, Kuckucksuhr rechts davon */}
+        <Prop model="wirtsstube.bank" position={[-1.25, FLOOR, wallZ + 0.3]} height={0.48} diameter={1.3}>
+          <Box at={[0, 0.44, 0]} size={[1.2, 0.06, 0.32]} color="#5b3a20" />
+          <Box at={[-0.5, 0.21, 0]} size={[0.08, 0.42, 0.28]} color="#4a2f19" />
+          <Box at={[0.5, 0.21, 0]} size={[0.08, 0.42, 0.28]} color="#4a2f19" />
+        </Prop>
+        <Prop model="wirtsstube.wanduhr" position={[1.15, FLOOR + 1.3, wallZ + 0.08]} height={0.6} diameter={0.35}>
+          <Box at={[0, 0.3, 0]} size={[0.3, 0.45, 0.1]} color="#5a3a20" />
+        </Prop>
+
+        {/* Kräuterbündel unter dem Deckenbalken über dem Tresen */}
+        {[-0.45, 0.5].map((z, i) => (
+          <Prop key={z} model="wirtsstube.kraeuter" position={[-wallX + 0.5, ceiling - 0.16 - 0.42, z]} rotY={i * 1.3} height={0.42} diameter={0.25}>
+            <mesh position={[0, 0.2, 0]}>
+              <coneGeometry args={[0.08, 0.36, 8]} />
+              <meshStandardMaterial color="#6f7a3c" roughness={0.95} />
+            </mesh>
+          </Prop>
+        ))}
+
         {/* Fässer und Kisten in den Ecken */}
         <Prop model="arena.fass" position={[-wallX + 0.45, FLOOR, 0.75]} rotY={0.4} height={0.6} diameter={0.5}>
           <mesh position={[0, 0.3, 0]}>
