@@ -402,6 +402,11 @@ button.ch-log-cell:hover {
   box-shadow: inset 0 0 0 3px #d62828;
 }
 
+/* Eigener Turm als zweites Ziel der Rochade (König antippen, dann Turm) */
+.ch-board .bub-cell.ch-castle {
+  box-shadow: inset 0 0 0 3px #3fae5a;
+}
+
 .ch-board .bub-cell.ch-hint {
   box-shadow: inset 0 0 0 3px #f2b705;
 }
@@ -848,4 +853,52 @@ button.ch-log-cell:hover {
   place-items: center;
   height: 100%;
   margin: 0;
+}
+
+/* 3D mit Seitenleiste (#1477 ff.): nur die Szene im Spielfeld, Knöpfe und Hinweise im Abschnitt „Schach“ */
+.ch-fill {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.ch-wrap.ch-wrap-3d {
+  grid-template-rows: minmax(0, 1fr);
+}
+.ch-wrap-3d .ch-3d-board {
+  aspect-ratio: auto;
+  height: 100%;
+}
+.ch-wrap-3d .ch-board-area {
+  min-height: 0;
+}
+.ch-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.ch-side-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.ch-side .ch-3d-toggle,
+.ch-side .ch-time {
+  position: static;
+}
+.ch-side .ch-review {
+  flex-wrap: wrap;
+  padding-right: 0;
+}
+.ch-side .ch-check-pill,
+.ch-side .ch-premove-text {
+  white-space: normal;
+}
+.ch-side .ch-moves-button {
+  align-self: flex-start;
+}
+.ch-side .ch-check-pill,
+.ch-side .ch-premove-text {
+  font-size: 0.85rem;
+  border-radius: 0.8em;
 }

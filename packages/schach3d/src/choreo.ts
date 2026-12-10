@@ -105,3 +105,41 @@ export function stepCursor(cursor: number | null, direction: 'up' | 'down' | 'le
   const row = Math.min(7, Math.max(0, Math.floor(start / 8) + dr * sign));
   return row * 8 + col;
 }
+
+const CAPTURE_ORDER: PieceType[] = ['q', 'r', 'b', 'n', 'p'];
+
+/**
+ * Geschlagene Figuren einer Farbe (wie die Leisten im 2D-Schach): Anfangsbestand minus Figuren auf dem Brett,
+ * wertvollste zuerst. Umwandlungen zählen nicht als geschlagen – eine zweite Dame war vorher ein Bauer.
+ */
+export function capturedPieces(fen: string, white: boolean, startFen?: string): PieceType[] {
+  const count = (placement: string) => {
+    const counts: Record<PieceType, number> = { k: 0, q: 0, r: 0, b: 0, n: 0, p: 0 };
+    for (const piece of parsePlacement(placement).values()) if (piece.white === white) counts[piece.type]++;
+    return counts;
+  };
+  const base = startFen ? count(startFen) : { k: 1, q: 1, r: 2, b: 2, n: 2, p: 8 };
+  const left = count(fen);
+  let promoted = 0;
+  for (const type of ['q', 'r', 'b', 'n'] as const) promoted += Math.max(0, left[type] - base[type]);
+  return CAPTURE_ORDER.flatMap((type) => {
+    const missing = type === 'p' ? base.p - left.p - promoted : base[type] - left[type];
+    return Array.from({ length: Math.max(0, missing) }, () => type);
+  });
+}
+
+/** Mitte der Ablagebretter links und rechts neben dem Brett (Brett-Einheiten: ein Feld = 1). */
+export const TRAY_X = 6.06;
+
+/**
+ * Platz einer geschlagenen Figur auf ihrem Ablagebrett: Weiße liegen links (aus Sicht von Weiß), Schwarze rechts,
+ * je zwei Spalten à acht Plätze – die innere, brettnahe Spalte füllt sich zuerst, von der eigenen Seite her.
+ */
+export function traySpot(white: boolean, slot: number): { x: number; z: number } {
+  const column = Math.floor(slot / 8);
+  const row = slot % 8;
+  const side = white ? -1 : 1;
+  const x = side * (TRAY_X + (column === 0 ? -0.38 : 0.38));
+  const z = white ? 3.5 - row : -3.5 + row;
+  return { x, z };
+}

@@ -5,18 +5,21 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { moveSteps, parsePlacement, pendingMoves, squareName, stepCursor, type PieceType, type PlayedMove } from './choreo';
+import { capturedPieces, moveSteps, parsePlacement, pendingMoves, squareName, stepCursor, traySpot, type PieceType, type PlayedMove } from './choreo';
 import { baseOffset, figureSetById, sideColor, sideKey, tintMaterials, type FigureSet } from './figures';
 import './schach3d.css';
 
 /**
  * 3D-Schachbrett (#710): Figuren als animierte Modelle. Sie laufen zum Zielfeld, Springer hüpfen, beim Schlagen
- * läuft der Angreifer heran, schlägt zu, das Opfer purzelt in einem Rauchwölkchen vom Brett. Die Spiellogik
+ * läuft der Angreifer heran, schlägt zu, das Opfer fliegt in einem Rauchwölkchen auf das Ablagebrett seiner Farbe
+ * neben dem Spielfeld (wie bei Dame, Weiß links, Schwarz rechts) und bleibt dort stehen. Die Spiellogik
  * (Auswahl, Zielfelder, Umwandlung, Warnungen) bleibt im Schach-Modul; das Brett zeigt nur und meldet Tipps.
  */
 export interface Chess3DProps {
   /** Gezeigte Stellung. */
   fen: string;
+  /** Startstellung der Partie (Sandkasten, Stellung aus PGN); ohne gilt die Grundstellung. Zählt die geschlagenen Figuren. */
+  startFen?: string;
   /** Alle gespielten Züge der gezeigten Partie; neue am Ende werden als Szene gespielt. */
   moves: readonly PlayedMove[];
   /** Ohne Animation (Rückblick, „Bewegung reduzieren“) springt das Brett auf die neue Stellung. */
@@ -264,6 +267,17 @@ function squarePos(index: number): THREE.Vector3 {
   return new THREE.Vector3((index % 8) - 3.5, 0, Math.floor(index / 8) - 3.5);
 }
 
+/** Höhe der Ablagebretter (`MarketSquareArena` mit `sideTrays`) gegenüber der Brettoberfläche. */
+const TRAY_Y = -0.05;
+/** Geschlagene Figuren stehen verkleinert auf den Ablagebrettern. */
+const TRAY_SCALE = 0.55;
+/** Auf der Ablage schauen die Figuren zum Brett. */
+const trayAngle = (white: boolean) => (white ? Math.PI / 2 : -Math.PI / 2);
+function trayPos(white: boolean, slot: number): THREE.Vector3 {
+  const { x, z } = traySpot(white, slot);
+  return new THREE.Vector3(x, TRAY_Y, z);
+}
+
 /** Blickrichtung der Figuren in Ruhe: Weiß schaut nach hinten (−z), Schwarz nach vorn. Das Modell schaut nach +z. */
 const homeAngle = (white: boolean) => (white ? Math.PI : 0);
 
@@ -273,6 +287,8 @@ function Scene(props: SceneProps) {
   const loaded = useLoader(GLTFLoader, urls) as GLTF[];
   const root = useRef<THREE.Group>(null);
   const actors = useRef(new Map<number, Actor>());
+  /** Geschlagene Figuren je Farbe, in der Reihenfolge ihrer Plätze auf dem Ablagebrett. */
+  const graves = useRef<{ white: Actor[]; black: Actor[] }>({ white: [], black: [] });
   const extras = useRef(new Set<THREE.Object3D>());
   const tasks = useRef(new Set<Task>());
   const skipping = useRef(false);
@@ -309,6 +325,7 @@ function Scene(props: SceneProps) {
       }
     }
     for (const actor of actors.current.values()) actor.mixer.update(delta);
+    for (const actor of [...graves.current.white, ...graves.current.black]) actor.mixer.update(delta);
     for (const extra of extras.current) (extra.userData.mixer as THREE.AnimationMixer | undefined)?.update(delta);
   });
 
@@ -346,8 +363,35 @@ function Scene(props: SceneProps) {
     extras.current.delete(object);
   };
 
+  const placeInTray = (actor: Actor, slot: number) => {
+    // Der eigene Sockel steht mit der Figur auf der Ablage (nicht auf Brett-Höhe zurückgehalten).
+    liftActor(actor, 0);
+    actor.group.position.copy(trayPos(actor.white, slot));
+    actor.group.rotation.y = trayAngle(actor.white);
+    actor.group.scale.setScalar(TRAY_SCALE);
+    play(actor, set.clips.idle);
+  };
+
+  /** Ablagebretter an die Stellung angleichen: vorhandene Figuren gleicher Art bleiben, fehlende kommen dazu. */
+  const reconcileTrays = (fen: string) => {
+    for (const white of [true, false]) {
+      const key = white ? 'white' : 'black';
+      const pool = [...graves.current[key]];
+      const next = capturedPieces(fen, white, latest.current.startFen).map((type, slot) => {
+        const same = pool[slot]?.type === type ? slot : pool.findIndex((a) => a.type === type);
+        const actor = same >= 0 ? pool.splice(same, 1)[0]! : kit.makeActor(type, white);
+        if (same < 0) root.current?.add(actor.group);
+        placeInTray(actor, slot);
+        return actor;
+      });
+      for (const left of pool) left.group.removeFromParent();
+      graves.current[key] = next;
+    }
+  };
+
   const reconcile = (fen: string) => {
     for (const extra of [...extras.current]) removeObject(extra);
+    reconcileTrays(fen);
     const wanted = parsePlacement(fen);
     for (const [index, actor] of [...actors.current]) {
       const piece = wanted.get(index);
@@ -438,17 +482,28 @@ function Scene(props: SceneProps) {
         const death = play(victim, set.clips.death, true);
         puff(victimPos);
         await wait(Math.max(attackSeconds * 0.55, (death?.getClip().duration ?? 0.9) * 0.85));
-        // Das Opfer purzelt vom Brett: schrumpft, dreht sich und sinkt.
+        // Das Opfer fliegt im Bogen auf das Ablagebrett seiner Farbe, schrumpft dabei und dreht sich zum Brett.
         actors.current.delete(steps.victim);
-        extras.current.add(victim.group);
-        victim.group.userData.mixer = victim.mixer;
+        const key = victim.white ? 'white' : 'black';
+        const slot = Math.max(0, capturedPieces(move.after, victim.white, latest.current.startFen).lastIndexOf(victim.type));
+        const target = trayPos(victim.white, slot);
         const spin = victim.group.rotation.y;
-        await tween(0.45, (k) => {
-          victim.group.scale.setScalar(1 - k);
-          victim.group.rotation.y = spin + k * 4;
-          victim.group.position.y = -k * 0.2;
+        let turn = (trayAngle(victim.white) - spin) % (Math.PI * 2);
+        if (turn > Math.PI) turn -= Math.PI * 2;
+        if (turn < -Math.PI) turn += Math.PI * 2;
+        liftActor(victim, 0);
+        play(victim, set.clips.jump ?? set.clips.idle);
+        await tween(0.8, (k) => {
+          const e = ease(k);
+          victim.group.position.lerpVectors(victimPos, target, e);
+          // Ganze Figur samt Sockel hebt ab (anders als `liftActor`, der den Sockel am Boden lässt).
+          victim.group.position.y = victimPos.y + (TRAY_Y - victimPos.y) * e + Math.sin(Math.PI * k) * 1.6;
+          victim.group.scale.setScalar(1 + (TRAY_SCALE - 1) * e);
+          victim.group.rotation.y = spin + turn * e;
         });
-        removeObject(victim.group);
+        // Wie in der Stellung danach einsortiert: Die Ablage übernimmt die Figur, statt eine neue anzulegen.
+        graves.current[key].splice(slot, 0, victim);
+        placeInTray(victim, slot);
       }
     }
     const moves: Promise<void>[] = [travel(mover, to, steps.jump)];
@@ -540,14 +595,15 @@ function Scene(props: SceneProps) {
 
   return (
     <>
-      <MarketSquareArena worldScale={20} yOffset={-0.41} sideTrays={false} boardBrightness={2.1} />
+      {/* Ablagebretter links und rechts für geschlagene Figuren, wie bei Dame */}
+      <MarketSquareArena worldScale={20} yOffset={-0.41} boardBrightness={2.1} />
       <Controls />
       <group ref={root} rotation-y={props.flipped ? Math.PI : 0}>
         <mesh position={[0, -0.2, 0]} receiveShadow>
           <boxGeometry args={[9, 0.3, 9]} />
           <meshStandardMaterial color="#4a2e1c" roughness={0.6} />
         </mesh>
-        {/* Klassische 3D-Schachuhr am Brettrand (Zierde mit laufenden Zeigern und Druckknöpfen, #1460) */}
+        {/* Klassische 3D-Schachuhr hinter dem Brett (Zierde mit laufenden Zeigern und Druckknöpfen, #1460); seitlich liegen die Ablagebretter */}
         <ChessClock3D turn={props.fen.split(' ')[1] === 'b' ? 'b' : 'w'} running={!props.winner} />
         {Array.from({ length: 64 }, (_, index) => {
           const pos = squarePos(index);
@@ -595,9 +651,23 @@ function Scene(props: SceneProps) {
   );
 }
 
+/** Halbe Breite, die immer ins Bild soll: Brett samt Ablagebrettern links und rechts. */
+const VIEW_HALF_WIDTH = 7.6;
+
 function Controls() {
-  const { camera, gl } = useThree();
+  const { camera, gl, size } = useThree();
   const controls = useRef<OrbitControls | null>(null);
+  // Schmales Spielfeld (Hochformat, Seitenleiste): Kamera so weit zurück, dass die Ablagebretter nicht abgeschnitten sind.
+  useEffect(() => {
+    const perspective = camera as THREE.PerspectiveCamera;
+    if (!perspective.isPerspectiveCamera || size.height <= 0) return;
+    const halfH = Math.tan(THREE.MathUtils.degToRad(perspective.fov / 2));
+    const need = VIEW_HALF_WIDTH / (halfH * (size.width / size.height));
+    const target = controls.current?.target ?? new THREE.Vector3(0, 0.4, -0.2);
+    const offset = perspective.position.clone().sub(target);
+    if (offset.length() < need) perspective.position.copy(target).add(offset.setLength(need));
+    if (controls.current) controls.current.maxDistance = Math.max(24, need * 1.25);
+  }, [camera, size.width, size.height]);
   useEffect(() => {
     const orbit = new OrbitControls(camera, gl.domElement);
     orbit.enablePan = false;
@@ -605,7 +675,7 @@ function Controls() {
     orbit.minPolarAngle = 0.32;
     orbit.maxPolarAngle = 1.18;
     orbit.minDistance = 8.5;
-    orbit.maxDistance = 24;
+    orbit.maxDistance = Math.max(24, orbit.getDistance() * 1.25);
     orbit.target.set(0, 0.4, -0.2);
     orbit.update();
     controls.current = orbit;
@@ -788,7 +858,7 @@ function findBone(root: THREE.Object3D, name: string): THREE.Bone | undefined {
   return found;
 }
 
-/** Klassische Holz-Schachuhr neben dem Brett (#1460): zwei Zifferblätter, wippende Metall-Druckknöpfe. */
+/** Klassische Holz-Schachuhr hinter dem Brett (#1460): zwei Zifferblätter, wippende Metall-Druckknöpfe. */
 function ChessClock3D({ turn, running }: { turn: 'w' | 'b'; running: boolean }) {
   const handW = useRef<THREE.Mesh>(null);
   const handB = useRef<THREE.Mesh>(null);
@@ -818,8 +888,7 @@ function ChessClock3D({ turn, running }: { turn: 'w' | 'b'; running: boolean }) 
 
   return (
     <group
-      position={[5.85, -0.185, 0]}
-      rotation={[0, -Math.PI / 2, 0]}
+      position={[0, -0.185, -5.35]}
       onClick={(e) => {
         e.stopPropagation();
         setPulse((n) => n + 1);
