@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { capturedPieces, moveSteps, parsePlacement, pendingMoves, squareIndex, squareName, traySpot, type PlayedMove } from '../src/choreo';
+import { capturedPieces, isSoftwareRenderer, moveSteps, parsePlacement, pendingMoves, squareIndex, squareName, traySpot, type PlayedMove } from '../src/choreo';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const move = (m: Partial<PlayedMove>): PlayedMove => ({ from: 'e2', to: 'e4', piece: 'p', color: 'w', flags: 'b', after: START, ...m });
@@ -67,5 +67,15 @@ describe('3D-Schach: geschlagene Figuren', () => {
     expect(Math.abs(traySpot(true, 8).x)).toBeGreaterThan(Math.abs(traySpot(true, 0).x));
     const spots = new Set(Array.from({ length: 16 }, (_, i) => JSON.stringify(traySpot(true, i))));
     expect(spots.size).toBe(16);
+  });
+});
+
+describe('3D-Schach: Zeichnen ohne Grafikkarte', () => {
+  it('erkennt Software-Renderer', () => {
+    expect(isSoftwareRenderer('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)')).toBe(true);
+    expect(isSoftwareRenderer('llvmpipe (LLVM 19.1.0, 256 bits)')).toBe(true);
+    expect(isSoftwareRenderer('ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11)')).toBe(true);
+    expect(isSoftwareRenderer('ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Direct3D11 vs_5_0 ps_5_0)')).toBe(false);
+    expect(isSoftwareRenderer('Apple GPU')).toBe(false);
   });
 });

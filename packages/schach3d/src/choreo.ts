@@ -143,3 +143,11 @@ export function traySpot(white: boolean, slot: number): { x: number; z: number }
   const z = white ? 3.5 - row : -3.5 + row;
   return { x, z };
 }
+
+/**
+ * Zeichnet der Browser WebGL ohne Grafikkarte (SwiftShader, llvmpipe, „Microsoft Basic Render Driver“ …)?
+ * Dann wird jede Bildzeile vom Prozessor berechnet; das 3D-Brett spart dort an Auflösung und Schatten.
+ */
+export function isSoftwareRenderer(renderer: string): boolean {
+  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
+}
