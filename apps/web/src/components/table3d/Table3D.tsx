@@ -9,7 +9,7 @@
  */
 import { isCard, parseFractionEntry, spotKey, withSet, type EntryZone, type Spot, type TableOf, type TableSpec } from '@brett-und-blatt/engine';
 import { Knockable, knockStore, stepSpringGrab, type SpringGrabState } from '@brett-und-blatt/physik3d/light';
-import { CheckersArena, FullscreenIcon, TableHostProvider, TableView, gameHasFigureModels, useFullscreen3D, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableFigureSetId, type TableHost, type TableIntent, type TableIntents, type Vec3 } from '@brett-und-blatt/tisch3d';
+import { FullscreenIcon, TableHostProvider, TableView, gameHasFigureModels, useBackdrop, useFullscreen3D, type BackdropCamera, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableFigureSetId, type TableHost, type TableIntent, type TableIntents, type Vec3 } from '@brett-und-blatt/tisch3d';
 import { RACK_Z } from '@brett-und-blatt/tisch3d/layout';
 import { math, setTable3DFigureSet, useInputIntent, usePhysics3DActive, useTable3DFigureSet } from '@brett-und-blatt/ui';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
@@ -298,9 +298,9 @@ interface Framing {
 }
 
 /** Bildausschnitt nach dem Inhalt: flache Bretter von schräg oben, ein Gestell eher von vorn. */
-export function framingFor(spec: TableSpec, gameId?: string): Framing {
-  // Dame-Marktplatz-Arena (#1482): Dota-Underlords-Tabletop-Perspektive (~51° über Boden, kompakter Diorama-Blick).
-  if (gameId === 'checkers') return { azimuth: 0, polar: 0.68, radius: 0.92, lookY: 0.05, lookZ: -0.02 };
+export function framingFor(spec: TableSpec, camera?: BackdropCamera): Framing {
+  // Eigener Blick der Kulisse (#1498), z. B. Tabletop-Perspektive des Marktplatzes (#1482).
+  if (camera) return { azimuth: 0, polar: camera.polar, radius: camera.radius, lookY: camera.lookY, lookZ: camera.lookZ };
   // Kartenspiele: Hände rundum, etwas höher und weiter weg, damit alle Plätze im Bild sind.
   if (spec.zones.some((z) => z.kind === 'hand' || z.kind === 'seat-hand')) return { azimuth: 0, polar: 0.85, radius: 1.15, lookY: 0.02, lookZ: 0.2 };
   const rack = spec.zones.find((z) => z.kind === 'rack');
@@ -317,7 +317,10 @@ export function framingFor(spec: TableSpec, gameId?: string): Framing {
   return { azimuth: 0, polar: 0.9, radius: 0.95, lookY: 0.04 };
 }
 
-function TableCamera({ resetKey, home, arena = false }: { resetKey: number; home: Framing; arena?: boolean }) {
+/** Grenzen für Neigen und Zoomen ohne eigene Kamera der Kulisse. */
+const FREE_LIMITS = { minPolar: 0.25, maxPolar: 1.35, minRadius: 0.35, maxRadius: 1.6 };
+
+function TableCamera({ resetKey, home, limits = FREE_LIMITS }: { resetKey: number; home: Framing; limits?: Pick<BackdropCamera, 'minPolar' | 'maxPolar' | 'minRadius' | 'maxRadius'> }) {
   const { camera, gl, size } = useThree();
   const orbit = useRef({ ...home });
   useEffect(() => {
@@ -325,6 +328,8 @@ function TableCamera({ resetKey, home, arena = false }: { resetKey: number; home
   }, [resetKey, home.polar, home.radius, home.lookY, home.lookZ]);
   const homeRef = useRef(home);
   homeRef.current = home;
+  const limitsRef = useRef(limits);
+  limitsRef.current = limits;
   useEffect(() => {
     const el = gl.domElement;
     let drag: { x: number; y: number } | null = null;
@@ -332,8 +337,9 @@ function TableCamera({ resetKey, home, arena = false }: { resetKey: number; home
     let pinch: { d: number; mx: number; my: number } | null = null;
     const clamp = () => {
       const o = orbit.current;
-      o.polar = Math.min(arena ? 1.16 : 1.35, Math.max(arena ? 0.34 : 0.25, o.polar));
-      o.radius = Math.min(arena ? 1.32 : 1.6, Math.max(arena ? 0.52 : 0.35, o.radius));
+      const l = limitsRef.current;
+      o.polar = Math.min(l.maxPolar, Math.max(l.minPolar, o.polar));
+      o.radius = Math.min(l.maxRadius, Math.max(l.minRadius, o.radius));
     };
     const turn = (dx: number, dy: number) => {
       orbit.current.azimuth -= dx * 0.008;
@@ -489,6 +495,8 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
   useEffect(() => () => knockStore.clear(), []);
 
   const spec: TableSpec | null = useMemo(() => (table ? table(view, legalMoves, seat) : null), [table, view, legalMoves, seat]);
+  // Kulisse (#1498): gewählt über die Zuordnung je Tischart bzw. Spiel.
+  const backdrop = useBackdrop(gameId, spec);
   const root = useRef<HTMLDivElement>(null);
   const fullscreen = useFullscreen3D(root);
   const hub = useIntentHub();
@@ -505,25 +513,13 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
     </TableHostProvider>
   ) : null;
   return (
-    <div ref={root} className="bub-3d-table" data-physics={physicsOn ? 'on' : 'off'} data-ready={viewReady ? '1' : '0'} data-fullscreen={fullscreen.active ? '1' : undefined} tabIndex={0} aria-label="Spielfeld in 3D. Pfeiltasten wählen ein Ziel, Eingabe setzt.">
+    <div ref={root} className="bub-3d-table" data-physics={physicsOn ? 'on' : 'off'} data-ready={viewReady ? '1' : '0'} data-backdrop={backdrop?.backdrop.id} data-fullscreen={fullscreen.active ? '1' : undefined} tabIndex={0} aria-label="Spielfeld in 3D. Pfeiltasten wählen ein Ziel, Eingabe setzt.">
       {spec ? (
         <Canvas className="bub-3d-canvas" camera={{ fov: 40, near: 0.02, far: 20 }} dpr={[1, 2]}>
-          {gameId === 'checkers' ? (
-            <CheckersArena spec={spec} onInteract={() => sound.play('stein-setzen')} />
-          ) : (
-            <>
-              <color attach="background" args={['#2a1c12']} />
-              <ambientLight intensity={0.55} />
-              <directionalLight position={[0.6, 1.4, 0.9]} intensity={1.6} />
-              <pointLight position={[-0.5, 0.6, -0.4]} intensity={0.6} color="#ffcf8a" />
-              {/* Tischplatte */}
-              <mesh position={[0, -0.01, 0]} receiveShadow>
-                <cylinderGeometry args={[0.62, 0.62, 0.02, 64]} />
-                <meshStandardMaterial color="#6b4528" roughness={0.75} />
-              </mesh>
-            </>
+          {backdrop && (
+            <backdrop.backdrop.Component spec={spec} footprint={backdrop.footprint} options={backdrop.options} onInteract={() => sound.play('stein-setzen')} />
           )}
-          <TableCamera resetKey={resetKey} home={framingFor(spec, gameId)} arena={gameId === 'checkers'} />
+          <TableCamera resetKey={resetKey} home={framingFor(spec, backdrop?.camera)} limits={backdrop?.camera} />
           <PhysicsEnabledContext.Provider value={physicsOn}>
             {physicsOn ? (
               <PhysicsErrorBoundary onError={() => setPhysicsFailed(true)}>

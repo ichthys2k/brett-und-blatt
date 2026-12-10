@@ -1,0 +1,62 @@
+# Kulissen für den 3D-Tisch entwerfen und tauschen
+
+Stand: 10.12.2026, Vorhaben #1498. Eine **Kulisse** ist die Umgebung um den 3D-Tisch: Boden, Bauten, Licht, Himmel, kleine Effekte. Sie kennt keine Spielregeln. Brett, Figuren und Karten zeichnet weiterhin der Tisch-Baukasten (`TableView`).
+
+## Wie ein Spiel zu seiner Kulisse kommt
+
+1. **Tischart:** `tableKindOf(spec)` (`packages/tisch3d/src/kulissen/tischart.ts`) leitet aus der ersten Tischbeschreibung eines Spiels seine Art ab:
+
+   | Tischart | erkannt an | Beispiele |
+   |---|---|---|
+   | `kampf` | Zonen `arena`/`hero` | Drachenspiel |
+   | `karten` | Kartenzonen (`hand`, `seat-hand`, `pile`, `stock`, `row`, `trick`, `chips`, `bell`) | Mau-Mau, Skat, Uno, Poker, Obstglocke |
+   | `wuerfel` | `cup` oder `dice` | Nicht ärgern!, Mäxle, Kniffel |
+   | `gestell` | `rack` | Vier in einer Reihe |
+   | `lege` | `bench` | Scrabble, Domino, Grafschaft, Klostergarten |
+   | `plaetze` | mindestens zwei aus der Mitte gerückte Raster | Schiffe versenken, Tiefflug |
+   | `stern` | Punktbrett mit Form `hex` | Sternhalma |
+   | `brett` | Raster oder Punktbrett mit Platte | Dame, Reversi, Go, Mühle, Tic-Tac-Toe |
+   | `ohne` | sonst | Quiz-, Wort- und Ratespiele |
+
+   Die Reihenfolge der Regeln zählt (von oben nach unten). `apps/web/test/kulissen.test.ts` hält die erwartete Art der bekannten Spiele fest.
+2. **Grundfläche:** `tableFootprint(spec)` misst Bretter und alles daneben (Schalen, Becher, Gestell). Die Kulisse hält diesen Kreis frei. Tischart und Grundfläche gelten für die ganze Partie (`useBackdrop`), damit später auftauchende Vorräte die Umgebung nicht verschieben.
+3. **Zuordnung:** `packages/tisch3d/src/kulissen/zuordnung.json`
+
+   ```json
+   {
+     "tischarten": { "brett": "marktplatz", "stern": "marktplatz" },
+     "spiele": { "checkers": { "kulisse": "marktplatz", "optionen": { "ablagen": true } } }
+   }
+   ```
+
+   Die Auswahl (`backdropFor`) geht so vor: eigene Wahl (später, #1498 K5) → Eintrag des Spiels → Standard der Tischart → `schlicht`. Eine Stufe zählt nur, wenn die Kulisse existiert, die Tischart kann und (in VR) auf den Tavernentisch passt.
+
+**Alle Spiele einer Art umstellen:** die Zeile der Tischart in `zuordnung.json` ändern. **Ein Spiel abweichen lassen:** Eintrag unter `spiele` mit `kulisse` und optional `optionen`.
+
+## Eine neue Kulisse bauen
+
+1. Ordner `packages/tisch3d/src/kulissen/<id>/` anlegen (Kennung klein, deutsch, z. B. `wirtsstube`).
+2. Darin die Komponente (Props `BackdropProps` aus `kulissen/types.ts`) und `index.ts` mit dem Steckbrief `Backdrop`:
+   - `id`, `name`, `description`,
+   - `kinds`: Tischarten, für die sie gebaut ist,
+   - `vrMaxRadius`: nur setzen, wenn sie eine leichte VR-Fassung hat (`vr = true`: kein Himmel, kein Nebel, keine Schatten, keine globalen Lichter); größere Grundflächen fallen in VR auf `schlicht` zurück,
+   - `camera(footprint)`: eigener Blick und Grenzen fürs Drehen und Zoomen (sonst rechnet die App den Ausschnitt),
+   - `budget.pointLights`: Obergrenze für Handy und Quest.
+3. Die Komponente
+   - setzt im Web selbst Hintergrund, Nebel und Licht (die App zeichnet nichts mehr dazu),
+   - richtet sich nach `footprint` (Podest in Brettgröße, Umgebung bei großen Brettern nach außen rücken, siehe `marketSpread`),
+   - rechnet in Metern und beachtet `worldScale` und `yOffset` (3D-Schach: ×20),
+   - nutzt die Bausteine in `kulissen/bausteine/`: `NightSkybox`, `EveningFireflies`, `TableBursts` (Funken und Staub zu Spielzügen), `scalePointLight`, `flickerIntensity`, `reducedMotion`,
+   - nimmt Rücksicht auf `prefers-reduced-motion`.
+4. In `BACKDROPS` (`kulissen/registry.ts`) eintragen und in `zuordnung.json` einer Tischart oder einem Spiel zuordnen.
+5. Requisiten (Häuser, Fässer …) nur über die lokale 3D-Pipeline (`docs/grafik/lokal-erzeugen-3d.md`) und `node scripts/3d/uebernehmen.mjs`, mit Herkunftseintrag; Originale ins private Grafik-Repo. Platzhalter aus Grundformen, bis ein Modell übernommen ist (wie `BuildingFallback` im Marktplatz).
+6. Prüfen: `corepack pnpm exec vitest run packages/tisch3d apps/web/test/kulissen.test.ts`, im Browser mehrere Spiele der Tischart ansehen (am Element `.bub-3d-table` zeigt `data-backdrop`, welche Kulisse gewählt ist), bei VR-Fassung `apps/xr/test/leistung.mjs`, danach `corepack pnpm check` und `corepack pnpm rauchtest`.
+
+## Vorhandene Kulissen
+
+- **`marktplatz`** – Brezelbacher Marktplatz bei Abendlicht (#1482): Fachwerkhäuser, Laternen, Glühwürmchen, Nachthimmel, Rabe. Tischarten `brett` und `stern`; VR bis 0,34 m Radius. Optionen: `ablagen` (Ablagebretter links und rechts, Dame), `helligkeit` (Schach 2,1).
+- **`schlicht`** – runder Holztisch ohne Umgebung; Rückfall für alle Tischarten, in VR unsichtbar.
+
+## Geplant (#1498)
+
+Schauseite `#/kulissen` mit Beispieltischen je Tischart und Vorlage `node scripts/3d/neue-kulisse.mjs` (K3), zweite Kulisse „Wirtsstube mit Rundtisch“ für Würfel und Karten (K4), Auswahl durch Spielerinnen und Spieler (K5).

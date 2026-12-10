@@ -214,7 +214,7 @@ Neues Vorhaben **„Ein Tisch für alle Formate“** mit eigenen Issues; die off
 - **Ansicht** (`table3d/Table3D.tsx`, nachgeladen, 19 KB plus three.js): `TableView` aus `tisch3d` mit einem Web-Gastgeber.
   - Greifen: Der Stein folgt dem Zeiger auf einer gedachten Ebene. Loslassen rastet ein, und ohne Bewegung zählt der Klick.
   - Knöpfe aus einer Canvas-Textur, eine einfache Schale, kein Umwerfen.
-- **Tischblick:** Rechte Maustaste bzw. zwei Finger drehen, Rad bzw. Spreizen zoomt, Doppelklick oder ⟲ stellt zurück. Der Bildausschnitt richtet sich nach dem Inhalt (`framingFor`): Flache Bretter werden schräg von oben gezeigt, ein Gestell von vorn.
+- **Tischblick:** Rechte Maustaste bzw. zwei Finger drehen, Rad bzw. Spreizen zoomt, Doppelklick oder ⟲ stellt zurück. Der Bildausschnitt richtet sich nach dem Inhalt (`framingFor`): Flache Bretter werden schräg von oben gezeigt, ein Gestell von vorn. Hat die Kulisse einen eigenen Blick (Marktplatz, #1498), gilt dieser samt Grenzen fürs Drehen und Zoomen; Kulissen und ihre Zuordnung je Tischart: `docs/grafik/kulisse-entwerfen.md`.
 - **Steuerkreuz und Tastatur:** räumlicher Fokus in `tisch3d` (`stepFocus` in `layout.ts`, weißer Ring). Pfeile springen zum nächsten Ziel in der Richtung; der erste Druck landet am Ziel nächst dem eigenen Platz. A bzw. Eingabe tippt an, B bzw. Escape hebt die Auswahl auf.
 - **Bildschirmleser:** unsichtbare Zugliste mit den Zugtexten (`describeMove`) im 3D-Tisch.
 - **Rauchtest:** Jedes Spiel mit `tisch.ts` startet zusätzlich im Querformat in 3D. Geprüft wird: Bild da, Zugliste, Zug per Pfeiltaste und Eingabe, kein waagerechtes Rollen. Im Hochformat darf kein 3D erscheinen.

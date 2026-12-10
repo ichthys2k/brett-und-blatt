@@ -1,4 +1,4 @@
-import { FullscreenIcon, MarketSquareArena, useFullscreen3D } from '@brett-und-blatt/tisch3d';
+import { FullscreenIcon, backdropFor, squareFootprint, useFullscreen3D } from '@brett-und-blatt/tisch3d';
 import { Canvas, useFrame, useLoader, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Component, Fragment, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import * as THREE from 'three';
@@ -540,7 +540,7 @@ function Scene(props: SceneProps) {
 
   return (
     <>
-      <MarketSquareArena worldScale={20} yOffset={-0.41} sideTrays={false} boardBrightness={2.1} />
+      <ChessBackdrop />
       <Controls />
       <group ref={root} rotation-y={props.flipped ? Math.PI : 0}>
         <mesh position={[0, -0.2, 0]} receiveShadow>
@@ -859,4 +859,14 @@ function ChessClock3D({ turn, running }: { turn: 'w' | 'b'; running: boolean }) 
       </mesh>
     </group>
   );
+}
+
+/**
+ * Kulisse des 3D-Schachs (#1498): über die Zuordnung (Spiel `chess`, Tischart Brett). Das Schachbrett hier
+ * rechnet in Einheiten (×20 gegenüber dem Tisch-Baukasten), die Grundfläche entspricht 0,45 m.
+ */
+const CHESS_FOOTPRINT = squareFootprint(0.45);
+function ChessBackdrop() {
+  const { backdrop, options } = useMemo(() => backdropFor({ gameId: 'chess', kind: 'brett', footprint: CHESS_FOOTPRINT }), []);
+  return <backdrop.Component footprint={CHESS_FOOTPRINT} options={options} worldScale={20} yOffset={-0.41} />;
 }
