@@ -40,14 +40,14 @@ describe('Kulissen für alle Spiele', () => {
     expect(pick.backdrop.kinds).toContain(kind);
   });
 
-  it('Dame und Schach behalten den Marktplatz in alter Größe, mit Ablagen nur bei Dame', async () => {
+  it('Dame und Schach behalten den Marktplatz in alter Größe, beide mit Ablagen', async () => {
     for (const id of ['checkers', 'chess']) {
       const spec = await firstSpec(id);
       const footprint = tableFootprint(spec);
       const pick = backdropFor({ gameId: id, kind: tableKindOf(spec), footprint });
       expect(pick.backdrop.id).toBe('marktplatz');
       expect(marketSpread(footprint)).toBe(1);
-      expect(Boolean(pick.options.ablagen)).toBe(id === 'checkers');
+      expect(pick.options.ablagen).toBe(true);
       // VR: passt auf den Tavernentisch.
       expect(backdropFor({ gameId: id, kind: tableKindOf(spec), footprint, vr: true }).backdrop.id).toBe('marktplatz');
     }

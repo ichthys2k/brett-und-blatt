@@ -205,14 +205,19 @@ try {
       if (mode === 'controller') await installVirtualPad(page);
       for (const [label, hash] of TARGETS) {
         errors.length = 0;
-        await page.goto(`${baseUrl}/${hash}`, { waitUntil: 'networkidle' });
-        if (gameMode) {
-          await page.waitForURL(/#\/partie/, { timeout: 10000 });
-          await page.waitForSelector('main.bub-table', { timeout: 10000 });
-          await page.waitForTimeout(1200);
-        } else {
-          await page.waitForSelector('.kns-frame', { timeout: 10000 });
-          await page.waitForTimeout(250);
+        // CI-Läufer sind langsamer (3D-Tische laden nach): 30 s Wartezeit, Fehler nennen Ziel, Größe und Eingabe.
+        try {
+          await page.goto(`${baseUrl}/${hash}`, { waitUntil: 'networkidle' });
+          if (gameMode) {
+            await page.waitForURL(/#\/partie/, { timeout: 30000 });
+            await page.waitForSelector('main.bub-table', { timeout: 30000 });
+            await page.waitForTimeout(1200);
+          } else {
+            await page.waitForSelector('.kns-frame', { timeout: 30000 });
+            await page.waitForTimeout(250);
+          }
+        } catch (err) {
+          throw new Error(`${label} (${width}×${height}, ${mode}): ${err.message}`, { cause: err });
         }
         const found = await page.evaluate(inspect, { minTarget: MIN_TARGET, game: gameMode });
         // Den Fokusweg in der Partie prüfen `scripts/controller-probe.mjs` und `controller-audit.mjs`.

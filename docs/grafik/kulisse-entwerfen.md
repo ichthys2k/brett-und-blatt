@@ -54,7 +54,7 @@ Stand: 10.12.2026, Vorhaben #1498. Eine **Kulisse** ist die Umgebung um den 3D-T
 
 ## Vorhandene Kulissen
 
-- **`marktplatz`** – Brezelbacher Marktplatz bei Abendlicht (#1482): Fachwerkhäuser, Laternen, Glühwürmchen, Nachthimmel, Rabe. Tischarten `brett` und `stern`; VR bis 0,34 m Radius. Optionen: `ablagen` (Ablagebretter links und rechts, Dame), `helligkeit` (Schach 2,1).
+- **`marktplatz`** – Brezelbacher Marktplatz bei Abendlicht (#1482): Fachwerkhäuser, Laternen, Glühwürmchen, Nachthimmel, Rabe. Tischarten `brett` und `stern`; VR bis 0,34 m Radius. Optionen: `ablagen` (Ablagebretter links und rechts, Dame), `helligkeit` (Schach 2,1; Ablagen bei Dame und Schach).
 - **`schlicht`** – runder Holztisch ohne Umgebung; Rückfall für alle Tischarten, in VR unsichtbar.
 
 ## Geplant (#1498)

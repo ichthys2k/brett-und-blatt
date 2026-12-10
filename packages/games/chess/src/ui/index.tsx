@@ -1,8 +1,8 @@
 import type { SeatId } from '@brett-und-blatt/engine';
-import { DrawOfferBar, FitBox, GridBoard, useGridMoveAnimation, usePieceSet, usePointerDrag, type BoardProps, type GameUi, type MoveAnimationItem, type PieceSetId } from '@brett-und-blatt/ui';
+import { DrawOfferBar, FitBox, GameMenuSection, GridBoard, useGameMenu, useGridMoveAnimation, usePieceSet, usePointerDrag, type BoardProps, type GameUi, type MoveAnimationItem, type PieceSetId } from '@brett-und-blatt/ui';
 import { pieceImage } from './bilder';
 import { Chess, type Move, type Square } from 'chess.js';
-import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { describeMove } from '../describe';
 import { START_FEN, toPgn, type BoardMove, type ChessMove, type ChessState, type Promotion } from '../rules';
 import { SandboxSetup } from './SandboxSetup';
@@ -183,6 +183,9 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
   const pieceSet = usePieceSet('chess');
   const era = useChessEra();
   const threeD = useChess3D();
+  // Im 3D-Modus gehören Knöpfe und Hinweise in die Seitenleiste (Menü der Partie), das Spielfeld bleibt der Szene.
+  const inMenu = useGameMenu();
+  const sideTools = threeD && inMenu;
   const [reducedMotion] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   const [promotion, setPromotion] = useState<BoardMove[] | null>(null);
   const [showMoves, setShowMoves] = useState(false);
@@ -234,8 +237,24 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
   const preMoves = useMemo(() => (canPremove && myWhite !== null ? premoveCandidates(view.fen, myWhite) : []), [canPremove, myWhite, view.fen]);
   const preMovable = new Set(preMoves.map((m) => m.from));
 
+  // Rochade auch über den Turm: König antippen und dann den eigenen Turm (oder den König auf den Turm ziehen).
+  // Der Zug selbst bleibt der Königszug um zwei Felder; der Turm ist nur ein zweites Ziel dafür.
+  const castlesByRook = (from: number) =>
+    board[from]?.type !== 'k'
+      ? []
+      : moves.flatMap((m) => {
+          if (m.from !== from || Math.abs(m.to - m.from) !== 2) return [];
+          const rook = m.to > m.from ? from - (from % 8) + 7 : from - (from % 8);
+          return board[rook]?.type === 'r' && board[rook]?.white === board[from]?.white ? [{ rook, move: m.move }] : [];
+        });
+  const castleVia = (from: number, to: number) => castlesByRook(from).find((c) => c.rook === to)?.move;
+
   const targets = new Set(
-    selected === null ? [] : canPremove ? preMoves.filter((m) => m.from === selected).map((m) => m.to) : moves.filter((m) => m.from === selected).map((m) => m.to),
+    selected === null
+      ? []
+      : canPremove
+        ? preMoves.filter((m) => m.from === selected).map((m) => m.to)
+        : [...moves.filter((m) => m.from === selected).map((m) => m.to), ...castlesByRook(selected).map((c) => c.rook)],
   );
   const last = lastMove ? [squareIndex(lastMove.from), squareIndex(lastMove.to)] : [];
   const hinted = hint && !reviewing ? [squareIndex(hint.from), squareIndex(hint.to)] : [];
@@ -334,7 +353,8 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
         }
         return false;
       }
-      const options = moves.filter((m) => m.from === fromIndex && m.to === toIndex).map((m) => m.move);
+      const castle = castleVia(fromIndex, toIndex);
+      const options = castle ? [castle] : moves.filter((m) => m.from === fromIndex && m.to === toIndex).map((m) => m.move);
       if (options.length > 1) {
         setWarning(null);
         setPromotion(PROMOTIONS.map((p) => options.find((o) => o.promotion === p)).filter((o): o is BoardMove => !!o));
@@ -353,7 +373,10 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
 
   const dragSource = dragState.isDragging && dragState.item !== null ? dragState.item : null;
   const dragList = canPremove ? preMoves : moves;
-  const dragTargets = dragSource !== null ? new Set(dragList.filter((m) => m.from === dragSource).map((m) => m.to)) : null;
+  const dragTargets =
+    dragSource !== null
+      ? new Set([...dragList.filter((m) => m.from === dragSource).map((m) => m.to), ...(canPremove ? [] : castlesByRook(dragSource).map((c) => c.rook))])
+      : null;
   const effectiveTargets = dragTargets ?? targets;
 
   // Pfeiltasten im Rückblick.
@@ -394,7 +417,8 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
     // 1. Zielfeld für bereits ausgewählte Figur angetippt
     if (selected !== null && targets.has(index)) {
       setWarning(null);
-      const options = moves.filter((m) => m.from === selected && m.to === index).map((m) => m.move);
+      const castle = castleVia(selected, index);
+      const options = castle ? [castle] : moves.filter((m) => m.from === selected && m.to === index).map((m) => m.move);
       if (options.length > 1) setPromotion(PROMOTIONS.map((p) => options.find((o) => o.promotion === p)).filter((o): o is BoardMove => !!o));
       else if (options[0]) onMove(options[0]);
       return;
@@ -464,36 +488,79 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
     ? `${view.end === 'checkmate' && !reviewing ? 'Schachmatt!' : 'Schach!'} ${ownKing && myWhite !== null ? 'Dein König' : `Der ${whiteToMove ? 'weiße' : 'schwarze'} König`} wird ${check.attackers.map((a) => `${PIECE_DATIVE[a.type]} auf ${squareName(a.sq)}`).join(' und ')} angegriffen.`
     : null;
 
-  // 8 : 10 – Brett, Leisten darüber und darunter und die Remis-Zeile.
+  const reviewBar = reviewing ? (
+    <div className="ch-review">
+      <button type="button" onClick={() => step(-1)} disabled={review === 0} aria-label="Zug zurück" title="Zug zurück (←)">
+        ◀
+      </button>
+      <span>
+        Rückblick · Zug {Math.floor(review / 2) + 1}
+        {review % 2 === 1 ? ' (Schwarz)' : ' (Weiß)'}
+      </span>
+      <button type="button" onClick={() => step(1)} aria-label="Zug vor" title="Zug vor (→)">
+        ▶
+      </button>
+      <button type="button" className="ch-review-back bub-game-button" onClick={() => setReview(null)} title="Zurück zur Partie (Esc)">
+        Zur Partie
+      </button>
+    </div>
+  ) : null;
+  const drawBar = !reviewing && (
+    <DrawOfferBar
+      offer={view.drawOffer}
+      legalMoves={allMoves}
+      onMove={onMove}
+      turn={view.fen.split(' ')[1] === 'w' ? 0 : 1}
+      ply={view.history.length}
+      seatNames={seatNames}
+      ended={view.end !== null}
+    />
+  );
+  const statusPill = checkText ? (
+    <span className="ch-check-pill" role="status">
+      ⚠️ {checkText}
+    </span>
+  ) : premove ? (
+    <span className="ch-premove-text">
+      ⏳ Vorgemerkt: {squareName(premove.from)}–{squareName(premove.to)}
+    </span>
+  ) : null;
+  const movesButton = view.history.length > 0 && (
+    <button type="button" className="ch-moves-button bub-game-button" onClick={() => setShowMoves(true)} aria-label="Chronik anzeigen" title="Chronik">
+      {Math.ceil(view.history.length / 2)}.{view.history.length % 2 === 0 ? '…' : ''} {germanSan(view.history.at(-1) ?? '')} 📜
+    </button>
+  );
+
+  // 8 : 10 – Brett, Leisten darüber und darunter und die Remis-Zeile. In 3D mit Seitenleiste nur das Brett.
   return (
     <EraContext.Provider value={era}>
-    <FitBox ratio={8 / 10} className="ch-fit">
-      <div className="ch-wrap" data-ch-era={era ?? undefined} style={eraStyle(era)}>
-        <TimeMachine era={era} />
-        <Toggle3D on={threeD} />
-        {reviewing ? (
-          <div className="ch-review">
-            <button type="button" onClick={() => step(-1)} disabled={review === 0} aria-label="Zug zurück" title="Zug zurück (←)">
-              ◀
-            </button>
-            <span>
-              Rückblick · Zug {Math.floor(review / 2) + 1}
-              {review % 2 === 1 ? ' (Schwarz)' : ' (Weiß)'}
-            </span>
-            <button type="button" onClick={() => step(1)} aria-label="Zug vor" title="Zug vor (→)">
-              ▶
-            </button>
-            <button type="button" className="ch-review-back bub-game-button" onClick={() => setReview(null)} title="Zurück zur Partie (Esc)">
-              Zur Partie
-            </button>
-          </div>
+    <Frame fill={sideTools}>
+      <div className={`ch-wrap ${sideTools ? 'ch-wrap-3d' : ''}`} data-ch-era={era ?? undefined} style={eraStyle(era)}>
+        {sideTools ? (
+          <GameMenuSection title="Schach">
+            <div className="ch-side">
+              <div className="ch-side-tools">
+                <Toggle3D on={threeD} />
+                <TimeMachine era={era} />
+              </div>
+              {reviewBar}
+              {statusPill}
+              {movesButton}
+              {drawBar}
+            </div>
+          </GameMenuSection>
         ) : (
-          <CaptureStrip board={board} white={flipped} startFen={view.startFen} lead={materialLead(fen, flipped)} />
+          <>
+            <TimeMachine era={era} />
+            <Toggle3D on={threeD} />
+            {reviewBar ?? <CaptureStrip board={board} white={flipped} startFen={view.startFen} lead={materialLead(fen, flipped)} />}
+          </>
         )}
         <div className="ch-board-area">
           {threeD ? (
             <Board3D
               fen={fen}
+              startFen={view.startFen}
               moves={reviewing || !played ? [] : played.moves}
               animate={!reviewing && !reducedMotion}
               flipped={flipped}
@@ -578,7 +645,7 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
               if (index === checkedKing) classes.push('ch-check');
               if (checkers.has(index)) classes.push('ch-checker');
               if (index === selected || index === dragSource) classes.push(canPremove ? 'ch-selected-pre' : 'ch-selected');
-              if (effectiveTargets.has(index) && board[index]) classes.push(canPremove ? 'ch-capture-pre' : 'ch-capture');
+              if (effectiveTargets.has(index) && board[index]) classes.push(canPremove ? 'ch-capture-pre' : board[index]?.white === whiteToMove ? 'ch-castle' : 'ch-capture');
               if (premove && (premove.from === index || premove.to === index)) classes.push('ch-premove');
               if (hinted.includes(index)) classes.push('ch-hint');
               if (warning?.pinnedSquare === index) classes.push('ch-pinned');
@@ -633,38 +700,16 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
             </button>
           </div>
         )}
-        {!reviewing && (
-          <DrawOfferBar
-            offer={view.drawOffer}
-            legalMoves={allMoves}
-            onMove={onMove}
-            turn={view.fen.split(' ')[1] === 'w' ? 0 : 1}
-            ply={view.history.length}
-            seatNames={seatNames}
-            ended={view.end !== null}
-          />
+        {!sideTools && (
+          <>
+            {drawBar}
+            <div className="ch-bottom">
+              {/* Ein Hinweis liegt über dieser Leiste – dann bleibt sie leer, damit sich nichts überdeckt. */}
+              {warning ? <span /> : (statusPill ?? <CaptureStrip board={board} white={!flipped} startFen={view.startFen} lead={materialLead(fen, !flipped)} />)}
+              {movesButton}
+            </div>
+          </>
         )}
-        <div className="ch-bottom">
-          {/* Ein Hinweis liegt über dieser Leiste – dann bleibt sie leer, damit sich nichts überdeckt. */}
-          {warning ? (
-            <span />
-          ) : checkText ? (
-            <span className="ch-check-pill" role="status">
-              ⚠️ {checkText}
-            </span>
-          ) : premove ? (
-            <span className="ch-premove-text">
-              ⏳ Vorgemerkt: {squareName(premove.from)}–{squareName(premove.to)}
-            </span>
-          ) : (
-            <CaptureStrip board={board} white={!flipped} startFen={view.startFen} lead={materialLead(fen, !flipped)} />
-          )}
-          {view.history.length > 0 && (
-            <button type="button" className="ch-moves-button bub-game-button" onClick={() => setShowMoves(true)} aria-label="Chronik anzeigen" title="Chronik">
-              {Math.ceil(view.history.length / 2)}.{view.history.length % 2 === 0 ? '…' : ''} {germanSan(view.history.at(-1) ?? '')} 📜
-            </button>
-          )}
-        </div>
         {fly && (
           <span
             key={fly.key}
@@ -698,9 +743,14 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
           </div>
         )}
       </div>
-    </FitBox>
+    </Frame>
     </EraContext.Provider>
   );
+}
+
+/** Rahmen des Spielfelds: 8 : 10 mit Leisten – oder in 3D mit Seitenleiste die ganze Fläche für die Szene. */
+function Frame({ fill, children }: { fill: boolean; children: ReactNode }) {
+  return fill ? <div className="ch-fill">{children}</div> : <FitBox ratio={8 / 10} className="ch-fit">{children}</FitBox>;
 }
 
 /** Speichert Text als Datei (z. B. die Partie als .pgn). */

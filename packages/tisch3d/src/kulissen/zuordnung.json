@@ -6,6 +6,6 @@
   },
   "spiele": {
     "checkers": { "kulisse": "marktplatz", "optionen": { "ablagen": true } },
-    "chess": { "kulisse": "marktplatz", "optionen": { "helligkeit": 2.1 } }
+    "chess": { "kulisse": "marktplatz", "optionen": { "ablagen": true, "helligkeit": 2.1 } }
   }
 }

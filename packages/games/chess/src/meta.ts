@@ -17,6 +17,6 @@ export const meta: GameInfo = {
     'Ziel ist das Schachmatt: Der gegnerische König wird angegriffen und kann dem Angriff nicht mehr entkommen.',
     'Sonderzüge: Rochade (König und Turm tauschen die Seite), en passant (ein Bauer schlägt einen Bauern, der gerade zwei Felder an ihm vorbeigezogen ist) und Umwandlung (ein Bauer auf der letzten Reihe wird zu Dame, Turm, Läufer oder Springer).',
     'Unentschieden: Patt (kein erlaubter Zug, aber nicht im Schach), dreimal dieselbe Stellung, 50 Züge ohne Schlagen und Bauernzug, oder zu wenig Material für ein Matt. Wer am Zug ist, kann auch Remis anbieten – nimmt der Gegner an, endet die Partie unentschieden.',
-    'Bedienung: Figur antippen, dann das leuchtende Zielfeld. „Tipp“ schlägt einen Zug vor.',
+    'Bedienung: Figur antippen, dann das leuchtende Zielfeld. Rochade: König antippen, dann den Turm (oder das Feld zwei Schritte neben dem König). „Tipp“ schlägt einen Zug vor.',
   ],
 };
