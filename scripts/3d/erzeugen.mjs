@@ -141,10 +141,9 @@ async function comfyQueueFreshly(workflow, label) {
     return await comfyQueueAndWait(workflow, label);
   } catch (err) {
     if (!String(err?.message ?? err).includes('OutOfMemoryError')) throw err;
-    // Zweiter Versuch mit feinerem Raster 768 statt 1024: braucht deutlich weniger Speicher, und LOD0 wird
-    // ohnehin auf ≤ 3 000 Dreiecke reduziert.
-    console.log(`  ! Grafikspeicher voll (${label}) – Speicher freigeben, noch einmal mit Auflösung 768`);
-    if (workflow['20']?.inputs?.target_resolution) workflow['20'].inputs.target_resolution = 768;
+    // TRELLIS.2 erlaubt keine kleinere Auflösung als 1024; hilft der zweite Versuch nicht, ist das Motiv zu
+    // kleinteilig (viele Voxel) – dann ein einfacheres Vorlagebild erzeugen (docs/grafik/lokal-erzeugen-3d.md).
+    console.log(`  ! Grafikspeicher voll (${label}) – Speicher freigeben und noch einmal`);
     await comfyFree();
     await new Promise((r) => setTimeout(r, 10000));
     return await comfyQueueAndWait(workflow, label);
