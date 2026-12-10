@@ -124,6 +124,30 @@ async function comfyQueueAndWait(workflow, label, priority = true) {
   throw new Error(`Zeitüberschreitung in ComfyUI (${label})`);
 }
 
+/** Entlädt Modelle und gibt Grafikspeicher frei (FLUX und TRELLIS.2 passen nicht gemeinsam in 12 GB). */
+async function comfyFree() {
+  try {
+    await fetch(`${COMFY}/free`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ unload_models: true, free_memory: true }) });
+    await new Promise((r) => setTimeout(r, 3000));
+  } catch {
+    // ComfyUI ohne /free: weiter wie bisher
+  }
+}
+
+/** Wie `comfyQueueAndWait`, aber vorher Speicher frei und bei vollem Grafikspeicher ein zweiter Versuch. */
+async function comfyQueueFreshly(workflow, label) {
+  await comfyFree();
+  try {
+    return await comfyQueueAndWait(workflow, label);
+  } catch (err) {
+    if (!String(err?.message ?? err).includes('OutOfMemoryError')) throw err;
+    console.log(`  ! Grafikspeicher voll (${label}) – Speicher freigeben und noch einmal`);
+    await comfyFree();
+    await new Promise((r) => setTimeout(r, 10000));
+    return await comfyQueueAndWait(workflow, label);
+  }
+}
+
 async function comfyUploadImage(filePath, remoteName) {
   const form = new FormData();
   const blob = new Blob([readFileSync(filePath)], { type: 'image/png' });
@@ -276,7 +300,7 @@ async function main() {
       wf3d['21'].inputs.seed = seed;
       wf3d['24'].inputs.seed = seed + 1;
       wf3d['33'].inputs.filename_prefix = `3d/${satz}-${name}-v${n}`;
-      const res = await comfyQueueAndWait(wf3d, `TRELLIS.2 v${n}`);
+      const res = await comfyQueueFreshly(wf3d, `TRELLIS.2 v${n}`);
       const glb = findOutputFile(res.outputs, '.glb');
       if (!glb) throw new Error(`Kein GLB-Ausgabemodell von ComfyUI für v${n}: ${JSON.stringify(res.outputs)}`);
       await comfyDownload(glb, rohPath);
