@@ -1,4 +1,4 @@
-import { FullscreenIcon, MarketSquareArena, useFullscreen3D } from '@brett-und-blatt/tisch3d';
+import { FullscreenIcon, backdropFor, squareFootprint, useFullscreen3D } from '@brett-und-blatt/tisch3d';
 import { Canvas, useFrame, useLoader, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Component, Fragment, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import * as THREE from 'three';
@@ -283,7 +283,7 @@ function squarePos(index: number): THREE.Vector3 {
   return new THREE.Vector3((index % 8) - 3.5, 0, Math.floor(index / 8) - 3.5);
 }
 
-/** Höhe der Ablagebretter (`MarketSquareArena` mit `sideTrays`) gegenüber der Brettoberfläche. */
+/** Höhe der Ablagebretter (Kulisse `marktplatz` mit Option `ablagen`, #1498) gegenüber der Brettoberfläche. */
 const TRAY_Y = -0.05;
 /** Geschlagene Figuren stehen verkleinert auf den Ablagebrettern. */
 const TRAY_SCALE = 0.55;
@@ -611,8 +611,8 @@ function Scene(props: SceneProps) {
 
   return (
     <>
-      {/* Ablagebretter links und rechts für geschlagene Figuren, wie bei Dame */}
-      <MarketSquareArena worldScale={20} yOffset={-0.41} boardBrightness={2.1} />
+      {/* Kulisse aus der Zuordnung (#1498), mit Ablagebrettern für geschlagene Figuren wie bei Dame */}
+      <ChessBackdrop />
       <Controls />
       <group ref={root} rotation-y={props.flipped ? Math.PI : 0}>
         <mesh position={[0, -0.2, 0]} receiveShadow>
@@ -944,4 +944,14 @@ function ChessClock3D({ turn, running }: { turn: 'w' | 'b'; running: boolean }) 
       </mesh>
     </group>
   );
+}
+
+/**
+ * Kulisse des 3D-Schachs (#1498): über die Zuordnung (Spiel `chess`, Tischart Brett). Das Schachbrett hier
+ * rechnet in Einheiten (×20 gegenüber dem Tisch-Baukasten), die Grundfläche entspricht 0,45 m.
+ */
+const CHESS_FOOTPRINT = squareFootprint(0.45);
+function ChessBackdrop() {
+  const { backdrop, options } = useMemo(() => backdropFor({ gameId: 'chess', kind: 'brett', footprint: CHESS_FOOTPRINT }), []);
+  return <backdrop.Component footprint={CHESS_FOOTPRINT} options={options} worldScale={20} yOffset={-0.41} />;
 }
