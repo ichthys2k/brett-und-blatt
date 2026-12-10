@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { capturedPieces, moveSteps, parsePlacement, pendingMoves, squareName, stepCursor, traySpot, type PieceType, type PlayedMove } from './choreo';
+import { capturedPieces, isSoftwareRenderer, moveSteps, parsePlacement, pendingMoves, squareName, stepCursor, traySpot, type PieceType, type PlayedMove } from './choreo';
 import { baseOffset, figureSetById, sideColor, sideKey, tintMaterials, type FigureSet } from './figures';
 import './schach3d.css';
 
@@ -61,6 +61,7 @@ export default function Chess3D(props: Chess3DProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const fullscreen = useFullscreen3D(wrapRef);
   const [busy, setBusyState] = useState(false);
+  const [software] = useState(softwareRendering);
   const [ownCursor, setCursor] = useState<number | null>(null);
   const ownSkip = useRef<() => void>(() => {});
   const skipRef = props.skipRef ?? ownSkip;
@@ -101,7 +102,12 @@ export default function Chess3D(props: Chess3DProps) {
         onKeyDown={onKey}
         onBlur={() => setCursor(null)}
       >
-        <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 11.4, 13.8], fov: 38, near: 0.2, far: 400 }} gl={{ antialias: true }}>
+        <Canvas
+          shadows={!software}
+          dpr={software ? 0.5 : [1, 2]}
+          camera={{ position: [0, 11.4, 13.8], fov: 38, near: 0.2, far: 400 }}
+          gl={{ antialias: !software }}
+        >
           <Suspense fallback={null}>
             <Scene {...props} cursor={cursor} onBusy={setBusy} skipRef={skipRef} />
           </Suspense>
@@ -159,17 +165,27 @@ async function reloadWithUpdate(): Promise<void> {
  * WebGL-Kontexte und gibt vergessene erst spät zurück, dann scheitert das eigentliche Brett mit
  * „Error creating WebGL context“.
  */
-function webgl2Available(): boolean {
+let probed: { available: boolean; software: boolean } | null = null;
+function probeWebgl(): { available: boolean; software: boolean } {
+  if (probed) return probed;
   try {
-    if (typeof document === 'undefined') return true;
+    if (typeof document === 'undefined') return { available: true, software: false };
     const gl = document.createElement('canvas').getContext('webgl2');
-    if (!gl) return false;
+    if (!gl) return (probed = { available: false, software: false });
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const renderer = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? '');
     gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return true;
+    return (probed = { available: true, software: isSoftwareRenderer(renderer) });
   } catch {
-    return false;
+    return (probed = { available: false, software: false });
   }
 }
+const webgl2Available = () => probeWebgl().available;
+/**
+ * Ohne Grafikkarte (Schulrechner ohne Treiber, Testbrowser) zeichnet der Prozessor jedes Bild: dann mit halber
+ * Auflösung, ohne Kantenglättung und Schatten, damit die Seite bedienbar bleibt.
+ */
+const softwareRendering = () => probeWebgl().software;
 
 /**
  * Fängt Fehler der 3D-Szene ab (Modell lädt nicht, WebGL fehlt …) und zeigt sie mit Grund an, damit sich
