@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { moveSteps, parsePlacement, pendingMoves, squareIndex, squareName, type PlayedMove } from '../src/choreo';
+import { capturedPieces, moveSteps, parsePlacement, pendingMoves, squareIndex, squareName, traySpot, type PlayedMove } from '../src/choreo';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const move = (m: Partial<PlayedMove>): PlayedMove => ({ from: 'e2', to: 'e4', piece: 'p', color: 'w', flags: 'b', after: START, ...m });
@@ -36,5 +36,36 @@ describe('3D-Schach: Hilfen', () => {
     expect(pendingMoves([a, b], 1, 'X')).toBeNull();
     expect(pendingMoves([a], 1, 'A')).toBeNull();
     expect(pendingMoves([a, b, a, b, a], 0, START)).toBeNull();
+  });
+});
+
+describe('3D-Schach: geschlagene Figuren', () => {
+  it('zählt fehlende Figuren, wertvollste zuerst', () => {
+    // Weiß fehlen Dame und zwei Bauern, Schwarz ein Springer.
+    const fen = 'r1bqkbnr/pppppppp/8/8/8/8/PPPPPP2/RNB1KBNR w KQkq - 0 1';
+    expect(capturedPieces(fen, true)).toEqual(['q', 'p', 'p']);
+    expect(capturedPieces(fen, false)).toEqual(['n']);
+    expect(capturedPieces(START, true)).toEqual([]);
+  });
+
+  it('zählt eine Umwandlung nicht als geschlagen', () => {
+    // Weiß hat zwei Damen und nur sieben Bauern: Der fehlende Bauer wurde zur Dame.
+    const fen = 'rnbqkbnr/pppppppp/Q7/8/8/8/PPPPPPP1/RNBQKBNR w KQkq - 0 1';
+    expect(capturedPieces(fen, true)).toEqual([]);
+  });
+
+  it('rechnet von einer eigenen Startstellung aus', () => {
+    const start = '4k3/8/8/8/8/8/4P3/4K2R w K - 0 1';
+    expect(capturedPieces('4k3/8/8/8/8/8/8/4K2R b K - 0 1', true, start)).toEqual(['p']);
+  });
+
+  it('legt Weiß links und Schwarz rechts in je zwei Spalten ab', () => {
+    expect(traySpot(true, 0).x).toBeLessThan(-5);
+    expect(traySpot(false, 0).x).toBeGreaterThan(5);
+    expect(traySpot(true, 0).z).toBe(3.5);
+    expect(traySpot(false, 0).z).toBe(-3.5);
+    expect(Math.abs(traySpot(true, 8).x)).toBeGreaterThan(Math.abs(traySpot(true, 0).x));
+    const spots = new Set(Array.from({ length: 16 }, (_, i) => JSON.stringify(traySpot(true, i))));
+    expect(spots.size).toBe(16);
   });
 });
