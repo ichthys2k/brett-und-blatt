@@ -886,6 +886,12 @@ button.ch-log-cell:hover {
 .ch-side .ch-time {
   position: static;
 }
+/* In der Seitenleiste sind es richtige Bedienziele: mindestens 44 px für Finger und Controller (Konsolen-Probe). */
+.ch-side .ch-3d-toggle,
+.ch-side .ch-time-machine {
+  min-width: 44px;
+  min-height: 44px;
+}
 .ch-side .ch-review {
   flex-wrap: wrap;
   padding-right: 0;
