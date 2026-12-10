@@ -1,20 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CheckersArena,
+  MARKET_FREE_RADIUS,
   MARKET_SQUARE_BUILDINGS,
-  MarketSquareArena,
   NIGHT_SKY_FOG_COLOR,
   NIGHT_SKY_HORIZON,
   SKYBOX_BASE_RADIUS,
   flickerIntensity,
   scalePointLight,
   skyboxRadiusForScale,
+  marketCamera,
+  marketSpread,
+  squareFootprint,
+  trayX,
   vrTablePosition,
-} from '../src/arenas';
+} from '../src/kulissen';
 import { selectModelUrl } from '../src/figures/FigureModel';
 import { getFigureModel } from '../src/figures/catalog';
 
-describe('3D-Marktplatz-Arena „Brezelbach bei Abendlicht“ (#1482)', () => {
+describe('Kulisse „Marktplatz“ – Brezelbach bei Abendlicht (#1482, #1498)', () => {
   it('moduliert Laternen-Flackern sanft um die Grundhelligkeit', () => {
     const samples = Array.from({ length: 40 }, (_, i) => flickerIntensity(0.85, i * 0.25, 1.2));
     expect(Math.min(...samples)).toBeGreaterThan(0.7);
@@ -35,7 +38,6 @@ describe('3D-Marktplatz-Arena „Brezelbach bei Abendlicht“ (#1482)', () => {
   });
 
   it('konfiguriert die Nacht-Skybox passend zur Tabletop-Perspektive und Kamera-Sichtweite (Dame & Schach)', () => {
-    expect(MarketSquareArena).toBe(CheckersArena);
     expect(NIGHT_SKY_FOG_COLOR).toBe('#05070e');
     // Horizont leicht unter Äquator, damit Himmel, Sterne & Silhouette im Schrägblick sichtbar sind
     expect(NIGHT_SKY_HORIZON).toBeGreaterThan(0.55);
@@ -99,5 +101,19 @@ describe('3D-Marktplatz-Arena „Brezelbach bei Abendlicht“ (#1482)', () => {
       expect(selectModelUrl(spec!, true)).toBe(spec!.lod1Url);
       expect(selectModelUrl(spec!, false)).toBe(spec!.url);
     }
+  });
+
+  it('rückt die Umgebung nur für größere Grundflächen auseinander; Dame und Schach bleiben wie bisher', () => {
+    const dame = squareFootprint(0.45);
+    expect(marketSpread(dame)).toBe(1);
+    expect(trayX(dame.halfWidth)).toBeCloseTo(0.303, 3);
+    expect(marketCamera(dame)).toMatchObject({ polar: 0.68, radius: 0.92, minPolar: 0.34, maxPolar: 1.16, minRadius: 0.52, maxRadius: 1.32 });
+    const gross = { halfWidth: 0.4, halfDepth: 0.4, radius: 0.51, shape: 'round' as const };
+    expect(marketSpread(gross)).toBeCloseTo(0.51 / MARKET_FREE_RADIUS, 5);
+    expect(marketCamera(gross).radius).toBeCloseTo(0.92 * marketSpread(gross), 5);
+  });
+
+  it('lässt den freien Kreis um das Brett leer (Häuser, Bäume, Kisten)', () => {
+    for (const b of MARKET_SQUARE_BUILDINGS) expect(Math.hypot(b.position[0], b.position[2])).toBeGreaterThan(MARKET_FREE_RADIUS);
   });
 });

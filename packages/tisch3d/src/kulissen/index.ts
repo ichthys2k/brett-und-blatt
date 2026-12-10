@@ -1,0 +1,10 @@
+/** Kulissen-System (#1498): austauschbare Umgebungen um den 3D-Tisch, zugeordnet je Tischart und Spiel. */
+export * from './types';
+export { tableFootprint, tableKindOf, squareFootprint } from './tischart';
+export { BACKDROPS, BACKDROP_ASSIGNMENT, FALLBACK_BACKDROP, backdropFits, backdropFor, backdropsForKind, type BackdropAssignment, type BackdropChoice, type BackdropRequest, type GameBackdropEntry } from './registry';
+export { scalePointLight, flickerIntensity, reducedMotion } from './bausteine/licht';
+export { NightSkybox, NIGHT_SKY_FOG_COLOR, NIGHT_SKY_HORIZON, SKYBOX_BASE_RADIUS, skyboxRadiusForScale, type NightSkyboxProps } from './bausteine/NightSkybox';
+export { EveningFireflies } from './bausteine/Gluehwuermchen';
+export { TableBursts, boardPieces, detectBursts, type BoardPieces } from './bausteine/Funken';
+export { MARKET_FREE_RADIUS, MARKET_SQUARE_BUILDINGS, Marktplatz, marketCamera, marketSpread, trayX, vrTablePosition, type MarketBuildingKind, type MarketBuildingPlacement } from './marktplatz/Marktplatz';
+export { useBackdrop, type StagedBackdrop } from './useBackdrop';

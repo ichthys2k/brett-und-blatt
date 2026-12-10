@@ -6,7 +6,7 @@
 import { withSet } from '@brett-und-blatt/engine';
 import type { GameMessage } from '@brett-und-blatt/online';
 import { simulateDiceThrow } from '@brett-und-blatt/physik3d/dice';
-import { CheckersArena, TableHostProvider, TableView, type DiceRollRequest, type DiceSimulator, type GrabOptions, type TableHost } from '@brett-und-blatt/tisch3d';
+import { TableHostProvider, TableView, useBackdrop, type DiceRollRequest, type DiceSimulator, type GrabOptions, type TableHost } from '@brett-und-blatt/tisch3d';
 import { useMemo } from 'react';
 import { pulse } from '../haptics';
 import { tableFor } from '../tables';
@@ -46,11 +46,13 @@ const TOP = TABLE_CENTER[1] + 0.002;
 
 export function BaukastenTable({ game, onMove }: { game: GameMessage; onMove: (move: unknown) => void }) {
   const spec = useMemo(() => tableFor(game), [game]);
+  // Kulisse (#1498) über die Zuordnung; in VR nur, wenn sie auf den Tavernentisch passt.
+  const backdrop = useBackdrop(game.gameId, spec, { vr: true });
   if (!spec) return null;
   return (
     <TableHostProvider value={host}>
       <group position={[TABLE_CENTER[0], TOP, TABLE_CENTER[2]]}>
-        {(game.gameId === 'checkers' || game.gameId === 'chess') && <CheckersArena spec={spec} vr onInteract={() => void pulse('hover')} />}
+        {backdrop && <backdrop.backdrop.Component spec={spec} footprint={backdrop.footprint} options={backdrop.options} vr onInteract={() => void pulse('hover')} />}
         <TableView spec={spec} labels={spec.secretMoves ? undefined : game.moveLabels} onMove={(i, set) => onMove(set ? withSet(game.legalMoves[i], set) : game.legalMoves[i])} />
       </group>
     </TableHostProvider>
