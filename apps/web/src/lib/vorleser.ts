@@ -203,6 +203,29 @@ export function vorleserVoice(): string {
   return VOICE;
 }
 
+/** Spricht Template-Aufgabenteile nacheinander: die zerteilten Teile (fixed + values) mit Fallback auf Browserstimme (#1505). */
+export async function speakTaskParts(
+  speechPartsList: Array<{ kind: 'fixed' | 'value'; text: string }> | null,
+  fallbackText: string,
+  opts: { volume?: number; force?: boolean } = {}
+): Promise<boolean> {
+  if (!speechPartsList) return speakMathText(fallbackText, opts);
+  const settings = getSoundSettings();
+  const mode = settings.speechMode ?? 'button';
+  if (!opts.force && mode === 'off') return false;
+  const volume = opts.volume ?? settings.speechVolume ?? 0.9;
+  stopSpeech();
+  const token = Symbol('speech');
+  (speakTaskParts as any)._token = token;
+  for (const part of speechPartsList) {
+    if ((speakTaskParts as any)._token !== token) return false;
+    const spoken = speechText(part.text);
+    const ok = await playSpokenAsync(spoken, volume);
+    if (!ok && (speakTaskParts as any)._token !== token) return false;
+  }
+  return true;
+}
+
 // Web-App meldet den Vorleser bei der UI an (für Quiz-Hülle usw.).
 registerSpeech(
   (text, opts) => speakMathText(text, opts),
