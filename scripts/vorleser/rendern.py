@@ -41,39 +41,188 @@ def set_seed(seed: int) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
-_ONES = {0:'null',1:'eins',2:'zwei',3:'drei',4:'vier',5:'fuenf',6:'sechs',7:'sieben',8:'acht',9:'neun',10:'zehn',11:'elf',12:'zwoelf',13:'dreizehn',14:'vierzehn',15:'fuenfzehn',16:'sechzehn',17:'siebzehn',18:'achtzehn',19:'neunzehn'}
-_TENS = {20:'zwanzig',30:'dreissig',40:'vierzig',50:'fuenfzig',60:'sechzig',70:'siebzig',80:'achtzig',90:'neunzig'}
+# --- Vergleich von Soll- und Whisper-Text -------------------------------------
+# Whisper schreibt gesprochene Wörter wieder als Ziffern und Kürzel („fünf Zentimeter“ → „5 cm“,
+# „1.440 Grad“ → „1.440 Grad“, „180 Grad minus 50 Grad“ → „180°-50°“). Für die Hörkontrolle werden
+# beide Seiten deshalb in eine gemeinsame Form gebracht; verglichen wird zeichenweise ohne
+# Leerzeichen, damit Whisper-Zerlegungen („Zahlengeraden“ / „Zahlen geraden“) nicht stören.
+# Die Zahlwörter folgen bewusst packages/engine/src/anki/speech.ts.
+SIMILARITY_THRESHOLD = 0.85
+
+_ONES = ['null', 'eins', 'zwei', 'drei', 'vier', 'fuenf', 'sechs', 'sieben', 'acht', 'neun',
+         'zehn', 'elf', 'zwoelf', 'dreizehn', 'vierzehn', 'fuenfzehn', 'sechzehn', 'siebzehn',
+         'achtzehn', 'neunzehn']
+_TENS = ['', '', 'zwanzig', 'dreissig', 'vierzig', 'fuenfzig', 'sechzig', 'siebzig', 'achtzig', 'neunzig']
+
+
+def _below_1000(n: int, one: str) -> str:
+    h, r = divmod(n, 100)
+    out = '' if h == 0 else ('hundert' if h == 1 else _ONES[h] + 'hundert')
+    if r == 1:
+        out += 'eins' if h else one
+    elif r < 20:
+        if r:
+            out += _ONES[r]
+    else:
+        t, o = divmod(r, 10)
+        out += ('' if not o else ('ein' if o == 1 else _ONES[o]) + 'und') + _TENS[t]
+    return out
+
 
 def _num_to_words(n: int) -> str:
-    if n < 0: return 'minus ' + _num_to_words(-n)
-    if n < 20: return _ONES[n]
-    if n < 100:
-        t, o = divmod(n, 10)
-        if o == 0: return _TENS[t*10]
-        return ('ein' if o==1 else _ONES[o]) + 'und' + _TENS[t*10]
-    if n < 1000:
-        h, r = divmod(n, 100)
-        return ('ein' if h==1 else _ONES[h]) + 'hundert' + (_num_to_words(r) if r else '')
-    if n < 1000000:
-        th, r = divmod(n, 1000)
-        return (('ein' if th==1 else _num_to_words(th)) + 'tausend' + (_num_to_words(r) if r else ''))
-    return str(n)
+    if n < 0:
+        return 'minus ' + _num_to_words(-n)
+    if n == 0:
+        return 'null'
+    if n >= 10 ** 12:
+        return ' '.join(_ONES[int(d)] for d in str(n))
+    billions, millions = n // 10 ** 9, (n % 10 ** 9) // 10 ** 6
+    thousands, rest = (n % 10 ** 6) // 1000, n % 1000
+    parts = []
+    if billions:
+        parts.append('eine Milliarde' if billions == 1 else _below_1000(billions, 'eins') + ' Milliarden')
+    if millions:
+        parts.append('eine Million' if millions == 1 else _below_1000(millions, 'eins') + ' Millionen')
+    tail = ''
+    if thousands:
+        tail += 'tausend' if thousands == 1 else _below_1000(thousands, 'ein') + 'tausend'
+    if rest and n >= 1000 and rest < 100:
+        tail += ' und '
+    if rest:
+        tail += _below_1000(rest, 'eins')
+    if tail:
+        parts.append(tail)
+    return ' '.join(parts)
 
-def _normalize_numbers(text: str) -> str:
-    # Zahlen in Ziffern zu Zahlwörtern (gleiche Basis wie TTS-Eingabe), damit Whisper-Normalisierung nicht als Fehler zählt.
-    def repl(m):
-        s = m.group(0)
-        try: return _num_to_words(int(s))
-        except Exception: return s
-    return re.sub(r'\d+', repl, text)
 
-def normalize(text: str) -> str:
-    text = text.lower().strip()
-    text = text.replace('ß', 'ss').replace('ä','ae').replace('ö','oe').replace('ü','ue')
-    text = _normalize_numbers(text)
-    text = re.sub(r"[^\w ]+", " ", text, flags=re.UNICODE)
-    text = re.sub(r"\s+", " ", text).strip()
-    return text
+def _digits_to_words(s: str) -> str:
+    return ' '.join(_ONES[int(d)] for d in s)
+
+
+# Einheiten und Zeichen, die Whisper abkürzt. Reihenfolge zählt (cm³ vor cm, °C vor °).
+_UNITS = [
+    ('kubikzentimeter', r'(?<![a-z0-9])cm\s*kubik'),
+    ('kubikzentimeter', r'(?<![a-z])cc(?![a-z])'),
+    ('kubikzentimeter', r'(?<![a-z0-9])cm\s*[³3]'),
+    ('kubikmeter', r'(?<![a-z0-9])m\s*[³3]'),
+    ('quadratzentimeter', r'(?<![a-z0-9])cm\s*[²2]'),
+    ('quadratmeter', r'(?<![a-z0-9])m\s*[²2]'),
+    ('kilometer', r'(?<![a-z])km(?![a-z])'),
+    ('dezimeter', r'(?<![a-z])dm(?![a-z])'),
+    ('zentimeter', r'(?<![a-z])cm(?![a-z])'),
+    ('millimeter', r'(?<![a-z])mm(?![a-z])'),
+    ('kilogramm', r'(?<![a-z])kg(?![a-z])'),
+    ('milligramm', r'(?<![a-z])mg(?![a-z])'),
+    ('milliliter', r'(?<![a-z])ml(?![a-z])'),
+    ('gramm', r'(?<![a-z])g(?![a-z])'),
+    ('meter', r'(?<![a-z])m(?![a-z])'),
+    ('liter', r'(?<![a-z])l(?![a-z])'),
+    ('prozent', r'%'),
+    ('euro', r'€'),
+    ('grad', r'°'),
+]
+_GREEK = {'α': 'alpha', 'β': 'beta', 'γ': 'gamma', 'δ': 'delta', 'λ': 'lambda', 'μ': 'mikro',
+          'π': 'pi', 'σ': 'sigma', 'ω': 'omega'}
+# Bruchzeichen, die Whisper aus dem Sprechtext zurückschreibt (Reihenfolge: ½ zuletzt, s. o.)
+_FRACTIONS = [
+    ('⅓', 'ein drittel'), ('⅔', 'zwei drittel'), ('¼', 'ein viertel'), ('¾', 'drei viertel'),
+    ('⅕', 'ein fuenftel'), ('⅖', 'zwei fuenftel'), ('⅗', 'drei fuenftel'), ('⅘', 'vier fuenftel'),
+    ('⅙', 'ein sechstel'), ('⅚', 'fuenf sechstel'), ('⅐', 'ein siebtel'), ('⅛', 'ein achtel'),
+    ('⅜', 'drei achtel'), ('⅝', 'fuenf achtel'), ('⅞', 'sieben achtel'), ('⅑', 'ein neuntel'),
+    ('⅒', 'ein zehntel'), ('½', 'ein halb'),
+]
+
+# Einzelbuchstaben, die Whisper als Namen zurückschreibt („C“ → „See“). Nur wenn der ganze
+# kanonische Text ein solcher Name ist – sonst würde jedes „See“ zum Buchstaben.
+_LETTER_NAMES = {
+    'be': 'b', 'cee': 'c', 'see': 'c', 'de': 'd', 'dee': 'd', 'eh': 'e', 'ef': 'f', 'ge': 'g',
+    'ha': 'h', 'jot': 'j', 'ka': 'k', 'ell': 'l', 'em': 'm', 'en': 'n', 'pe': 'p', 'ku': 'q',
+    'er': 'r', 'es': 's', 'te': 't', 'vau': 'v', 'we': 'w', 'ix': 'x', 'ypsilon': 'y', 'zett': 'z',
+}
+# „sechseinhalb Kilogramm“ (= 6,5 kg) und „6,5 kg“ gleich behandeln
+_HALF_WORDS = {'ein': 1, 'zwei': 2, 'drei': 3, 'vier': 4, 'fuenf': 5, 'sechs': 6, 'sieben': 7,
+               'acht': 8, 'neun': 9, 'zehn': 10, 'elf': 11, 'zwoelf': 12}
+
+
+def _price_words(m: re.Match) -> str:
+    """„27,20 Euro“ → „siebenundzwanzig Euro zwanzig“ (so sprechen money() und speech.ts)."""
+    euros, cents = int(m.group(1)), int(m.group(2))
+    if euros == 0:
+        return ' ' + _num_to_words(cents) + ' cent '
+    if cents == 0:
+        return ' ' + _num_to_words(euros) + ' euro '
+    word = _num_to_words(euros) + ' euro ' + _num_to_words(cents)
+    if cents < 10:
+        word += ' cent'
+    return ' ' + word + ' '
+
+
+def _fraction_words(m: re.Match) -> str:
+    """„4.9.“ → „vier Neuntel“, „9.12. Liter“ → „neun Zwölftel Liter“ (Whisper-Schreibweise)."""
+    return ' ' + _num_to_words(int(m.group(1))) + ' ' + _num_to_words(int(m.group(2))) + 'stel '
+
+
+def canonical(text: str) -> str:
+    t = text.lower().replace('ß', 'ss').replace('ä', 'ae').replace('ö', 'oe').replace('ü', 'ue')
+    t = re.sub(r'°\s*[-–—]\s*', ' grad minus ', t)  # 180°-50°, 180°-alpha
+    t = re.sub(r'°\s*c(?![a-z])', ' grad celsius ', t)
+    t = re.sub(r'°\s*f(?![a-z])', ' grad fahrenheit ', t)
+    for word, pattern in _UNITS:
+        t = re.sub(pattern, ' ' + word + ' ', t)
+    t = t.replace('grad celsius', 'grad').replace('grad fahrenheit', 'grad')
+    # Abkürzungen, die Whisper stehen lässt (der Sprechtext schreibt sie aus)
+    t = re.sub(r'\bz\.\s*b\.?', ' zum beispiel ', t)
+    t = re.sub(r'\bd\.\s*h\.?', ' das heisst ', t)
+    t = re.sub(r'\bbzw\.?', ' beziehungsweise ', t)
+    t = re.sub(r'\busw\.?', ' und so weiter ', t)
+    t = re.sub(r'\bca\.', ' circa ', t)
+    # „sechseinhalb“ und „6,5“ sind dasselbe
+    t = re.sub(r'\b(ein|zwei|drei|vier|fuenf|sechs|sieben|acht|neun|zehn|elf|zwoelf)einhalb\b',
+               lambda m: ' ' + _num_to_words(_HALF_WORDS[m.group(1)]) + ' komma fuenf ', t)
+    # Preise: 27,20 Euro
+    t = re.sub(r'\b(\d+),(\d{2})\s*euro\b', _price_words, t)
+    t = re.sub(r'\bcent\b', ' ', t)  # Whisper lässt „Cent“ weg oder schreibt es als „ct“
+    # Brüche: 6.24. / 4.9. / 9.12. Liter; ein 33. ist „ein Dreiunddreißigstel“
+    t = re.sub(r'\b(\d+)\.(\d{1,2})\.(?=\s*(?:liter|$))', _fraction_words, t)
+    t = re.sub(r'(?<![a-z0-9])ein\s+(\d{1,2})\.(?=\s|$)', lambda m: ' ein ' + _num_to_words(int(m.group(1))) + 'stel ', t)
+    for symbol, word in _GREEK.items():
+        t = t.replace(symbol, ' ' + word + ' ')
+    # Bruchzeichen wie im Sprechtext: „5 ½ kg“ = „fünfeinhalb Kilogramm“, „½“ = „ein Halb“
+    t = re.sub(r'\b(\d+)\s*½', lambda m: ' ' + _num_to_words(int(m.group(1))) + ' komma fuenf ', t)
+    for symbol, words in _FRACTIONS:
+        t = t.replace(symbol, ' ' + words + ' ')
+    t = re.sub(r'[·×]', ' mal ', t)
+    # Bindestrich zwischen Zahl/Variable und Zahl ist ein Minus („3a-12“, „180°-50°“)
+    t = re.sub(r'(?<=[a-z0-9])\s*[-–—]\s*(?=\d)', ' minus ', t)
+    t = re.sub(r'(?<=\d)\s*[x*]\s*(?=\d)', ' mal ', t)
+    # Deutsche Schreibweisen: 19.438 → 19438, 3,25 → drei komma zwei fünf
+    t = re.sub(r'\b\d{1,3}(?:\.\d{3})+\b', lambda m: _num_to_words(int(m.group(0).replace('.', ''))), t)
+    t = re.sub(r'\b(\d+),(\d+)\b',
+               lambda m: _num_to_words(int(m.group(1))) + ' komma ' + _digits_to_words(m.group(2)), t)
+    t = re.sub(r'\bein(?=hundert|tausend)', '', t)  # „eintausend“ und „1.000“ gleich behandeln
+    t = re.sub(r'\d+', lambda m: _num_to_words(int(m.group(0))), t)
+    t = re.sub(r'[^a-z0-9]', '', t)
+    return _LETTER_NAMES.get(t, t)
+
+
+def _levenshtein(a: str, b: str) -> int:
+    if len(a) < len(b):
+        a, b = b, a
+    previous = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        current = [i]
+        for j, cb in enumerate(b, 1):
+            current.append(min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (ca != cb)))
+        previous = current
+    return previous[-1]
+
+
+def similarity(a: str, b: str) -> float:
+    """Ähnlichkeit 0…1 der kanonischen Formen; 1 = identisch."""
+    ca, cb = canonical(a), canonical(b)
+    if not ca or not cb:
+        return 0.0
+    return 1 - _levenshtein(ca, cb) / max(len(ca), len(cb))
 
 
 def postprocess(wav_in: Path, mp3_out: Path) -> None:
@@ -118,25 +267,7 @@ def transcribe(model, audio_path: Path) -> str:
 
 
 def similar(a: str, b: str) -> bool:
-    a = normalize(a)
-    b = normalize(b)
-    if not a or not b:
-        return False
-    if a == b:
-        return True
-    # Toleranz: kleine Abweichungen (Satzzeichen/Einzelwörter) kommen bei Whisper vor.
-    a_words = a.split()
-    b_words = b.split()
-    if not a_words or not b_words:
-        return False
-    common = 0
-    b_left = b_words[:]
-    for w in a_words:
-        if w in b_left:
-            common += 1
-            b_left.remove(w)
-    ratio = common / max(len(a_words), len(b_words))
-    return ratio >= 0.88
+    return similarity(a, b) >= SIMILARITY_THRESHOLD
 
 
 def main() -> int:
@@ -193,64 +324,73 @@ def main() -> int:
         text = item["text"]
         ok = False
         last_heard = ""
+        best_score = -1.0
+        best_mp3 = None
         try:
-          for attempt in range(3):
-            seed = SEED if attempt == 0 else SEED + attempt * 101
-            set_seed(seed)
-            wavs, sr = model.generate_voice_clone(
-                text=text,
-                language="German",
-                voice_clone_prompt=prompt,
-                max_new_tokens=MAX_NEW_TOKENS,
-                do_sample=True,
-                temperature=0.9,
-                top_p=1.0,
-                top_k=50,
-                repetition_penalty=1.05,
-                subtalker_dosample=True,
-                subtalker_temperature=0.9,
-                subtalker_top_p=1.0,
-                subtalker_top_k=50,
-            )
-            with tempfile.TemporaryDirectory() as td:
-                wav_path = Path(td) / "out.wav"
-                # qwen-tts gibt numpy/torch arrays zurück; soundfile schreiben
-                import soundfile as sf
-                audio = wavs[0]
-                if hasattr(audio, "cpu"):
-                    audio = audio.cpu().numpy()
-                sf.write(str(wav_path), audio, sr)
-                postprocess(wav_path, target)
-            if whisper is None:
-                ok = True
-                break
-            try:
-                heard = transcribe(whisper, target)
-            except Exception as e:
-                print(f"  WHISPER-FEHLER {i}/{len(todo)} hash={item['hash']}: {e}")
+            for attempt in range(3):
+                seed = SEED if attempt == 0 else SEED + attempt * 101
+                set_seed(seed)
+                wavs, sr = model.generate_voice_clone(
+                    text=text,
+                    language="German",
+                    voice_clone_prompt=prompt,
+                    max_new_tokens=MAX_NEW_TOKENS,
+                    do_sample=True,
+                    temperature=0.9,
+                    top_p=1.0,
+                    top_k=50,
+                    repetition_penalty=1.05,
+                    subtalker_dosample=True,
+                    subtalker_temperature=0.9,
+                    subtalker_top_p=1.0,
+                    subtalker_top_k=50,
+                )
                 heard = ""
-            last_heard = heard
-            if heard and similar(text, heard):
-                ok = True
-                break
-            if heard:
-                print(f"  MISMATCH {i}/{len(todo)} versuch={attempt+1} hash={item['hash']}\n    soll: {text}\n    ist:  {heard}")
-            else:
-                print(f"  KEIN WHISPER-ERGEBNIS {i}/{len(todo)} versuch={attempt+1} hash={item['hash']}")
+                with tempfile.TemporaryDirectory() as td:
+                    wav_path = Path(td) / "out.wav"
+                    # qwen-tts gibt numpy/torch arrays zurück; soundfile schreiben
+                    import soundfile as sf
+                    audio = wavs[0]
+                    if hasattr(audio, "cpu"):
+                        audio = audio.cpu().numpy()
+                    sf.write(str(wav_path), audio, sr)
+                    attempt_mp3 = Path(td) / "out.mp3"
+                    postprocess(wav_path, attempt_mp3)
+                    mp3_bytes = attempt_mp3.read_bytes()
+                    if whisper is None:
+                        score = 1.0
+                    else:
+                        try:
+                            heard = transcribe(whisper, attempt_mp3)
+                        except Exception as e:
+                            print(f"  WHISPER-FEHLER {i}/{len(todo)} hash={item['hash']}: {e}")
+                            heard = ""
+                        last_heard = heard
+                        score = similarity(text, heard) if heard else 0.0
+                if score > best_score:
+                    best_score, best_mp3 = score, mp3_bytes
+                if whisper is None or (heard and score >= SIMILARITY_THRESHOLD):
+                    ok = True
+                    break
+                if heard:
+                    print(f"  MISMATCH {i}/{len(todo)} versuch={attempt+1} hash={item['hash']} score={score:.2f}\n    soll: {text}\n    ist:  {heard}")
+                else:
+                    print(f"  KEIN WHISPER-ERGEBNIS {i}/{len(todo)} versuch={attempt+1} hash={item['hash']}")
         except Exception as e:
-          print(f"  FEHLER {i}/{len(todo)} hash={item['hash']}: {e}")
-          failed.append({"hash": item["hash"], "text": text, "error": str(e)})
-          # defekte Teil-Datei entfernen
-          try:
-            if target.exists() and not ok:
-              target.unlink()
-          except Exception:
-            pass
-          continue
+            print(f"  FEHLER {i}/{len(todo)} hash={item['hash']}: {e}")
+            failed.append({"hash": item["hash"], "text": text, "error": str(e)})
+            if best_mp3 is not None:
+                target.write_bytes(best_mp3)
+            else:
+                target.unlink(missing_ok=True)
+            continue
+        if best_mp3 is not None:
+            # Bei drei Fehlversuchen die ähnlichste Fassung behalten, nicht blind die letzte.
+            target.write_bytes(best_mp3)
         if ok:
             rendered += 1
         else:
-            mismatches.append({"hash": item["hash"], "text": text, "heard": last_heard})
+            mismatches.append({"hash": item["hash"], "text": text, "heard": last_heard, "score": round(best_score, 3)})
         if i % 25 == 0 or i == len(todo):
             print(f"[{i}/{len(todo)}] gerendert={rendered} abweichungen={len(mismatches)}")
     report = {
@@ -260,6 +400,7 @@ def main() -> int:
         "skippedExisting": len(items) - len(todo),
         "failed": failed,
         "mismatches": mismatches,
+        "threshold": SIMILARITY_THRESHOLD,
         "voice": VOICE,
         "seed": SEED,
     }

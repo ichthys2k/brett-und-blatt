@@ -38,6 +38,14 @@ describe('Sprechtext für den Vorleser (#1432)', () => {
     expect(ordinalToWords(20)).toBe('zwanzigste');
   });
 
+  it('Abkürzungen und Bruchzeichen', () => {
+    expect(mathToSpeech('z. B. ein Schuhkarton')).toBe('zum Beispiel ein Schuhkarton');
+    expect(mathToSpeech('z.B. drei bzw. vier usw.')).toBe('zum Beispiel drei beziehungsweise vier und so weiter');
+    expect(mathToSpeech('ca. fünf Minuten, d. h. dreihundert Sekunden')).toBe('circa fünf Minuten, das heißt dreihundert Sekunden');
+    expect(mathToSpeech('A ist gleich ½ mal a mal c')).toBe('A ist gleich ein Halb mal a mal c');
+    expect(mathToSpeech('⅔ plus ¼')).toBe('zwei Drittel plus ein Viertel');
+  });
+
   it('Formeln aus dem Lernstoff', () => {
     const cases: [string, string][] = [
       ['\\(\\frac{3}{4}\\) + \\(\\frac{1}{8}\\) = \\(\\frac{7}{8}\\)', 'drei Viertel plus ein Achtel ist gleich sieben Achtel'],
@@ -76,6 +84,8 @@ describe('Sprechtext für den Vorleser (#1432)', () => {
     expect(mathToSpeech('5 cm² und 1 m und 1 h und 2 h und 2,5 kg und 25 %')).toBe('fünf Quadratzentimeter und ein Meter und eine Stunde und zwei Stunden und zwei Komma fünf Kilogramm und fünfundzwanzig Prozent');
     expect(mathToSpeech('Es ist −15 °C. Wie viel Draht braucht man (in cm)?')).toBe('Es ist minus fünfzehn Grad Celsius. Wie viel Draht braucht man (in Zentimeter)?');
     expect(mathToSpeech('Wie viele ml sind \\(\\frac{1}{2}\\) l? \\(\\frac{3}{4}\\) kg und \\(\\frac{1}{2}\\) h')).toBe('Wie viele Milliliter sind ein halber Liter? drei Viertel Kilogramm und eine halbe Stunde');
+    expect(mathToSpeech('5 ½ kg und 6 ½ kg')).toBe('fünfeinhalb Kilogramm und sechseinhalb Kilogramm');
+    expect(mathToSpeech('\\(\\frac{1}{2}\\) kg sind 500 g')).toBe('ein halbes Kilogramm sind fünfhundert Gramm');
     expect(mathToSpeech('Wie viele \\(\\text{cm}^3\\) sind 1 m³?')).toBe('Wie viele Kubikzentimeter sind ein Kubikmeter?');
     expect(mathToSpeech('im Verhältnis 1 : 4, Maßstab 1 : 100')).toBe('im Verhältnis eins zu vier, Maßstab eins zu hundert');
     expect(mathToSpeech('\\(\\frac{1}{4}\\) h und \\(\\frac{3}{4}\\) h')).toBe('ein Viertel Stunde und drei Viertel Stunden');

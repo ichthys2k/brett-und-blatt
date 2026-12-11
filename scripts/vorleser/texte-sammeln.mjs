@@ -14,13 +14,25 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-// mathToSpeech aus der Engine bündeln (einmalig), damit das Skript ohne TS-Loader läuft.
+// mathToSpeech und fieldText aus der Engine bündeln, damit das Skript ohne TS-Loader läuft.
+// fieldText gehört dazu: die Web-App spricht den sauberen Text (ohne `<br>`/`&lt;`), also muss der
+// Sprechtext hier aus derselben Eingabe entstehen – sonst passen die Hashes nicht.
 const bundlePath = path.join(root, 'scripts/vorleser/_speech.mjs');
-if (!fs.existsSync(bundlePath)) {
-  const { build } = await import(path.join(root, 'node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js'));
-  await build({ entryPoints: [path.join(root, 'packages/engine/src/anki/speech.ts')], bundle: true, platform: 'node', format: 'esm', outfile: bundlePath });
-}
-const { mathToSpeech } = await import(bundlePath);
+const { build } = await import(path.join(root, 'node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js'));
+await build({
+  stdin: {
+    contents: "export { mathToSpeech } from './packages/engine/src/anki/speech';\nexport { fieldText } from './packages/engine/src/anki/learnItems';",
+    resolveDir: root,
+    sourcefile: 'sprech-einstieg.ts',
+    loader: 'ts',
+  },
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  outfile: bundlePath,
+  logLevel: 'error',
+});
+const { mathToSpeech, fieldText } = await import(bundlePath);
 
 const VOICE = 'vorleser-kind';
 // Standard: alle Mathe-Stufen. Per Argument einschränken: node ... gs1 gs2
@@ -49,7 +61,8 @@ function fnv1a64(input) {
 }
 
 function speechText(text) {
-  return mathToSpeech(String(text ?? '')).replace(/\s+/g, ' ').trim();
+  // Wie die Web-App: erst HTML zu Klartext (fieldText), dann aussprechen.
+  return mathToSpeech(fieldText(String(text ?? ''))).replace(/\s+/g, ' ').trim();
 }
 
 function hashOf(spoken) {
@@ -116,6 +129,16 @@ for (const file of collectFiles()) {
       if (e.sources.length < 3) e.sources.push(path.relative(root, file) + '#' + col);
     }
   }
+}
+
+// Feste Bausteine der Oberfläche (Quiz-Hülle, withQuizUi): Antwortbuchstaben und Rückmeldungen.
+// Sie stehen in keinem Inhalt, werden aber genauso gesprochen – ohne Eintrag fiele die App auf die Browserstimme zurück.
+const FIXED_TEXTS = ['A', 'B', 'C', 'D', 'Richtig.', 'Falsch.', 'Richtig war:'];
+for (const value of FIXED_TEXTS) {
+  const spoken = speechText(value);
+  if (!spoken) continue;
+  const hash = hashOf(spoken);
+  if (!entries.has(hash)) entries.set(hash, { hash, text: spoken, sources: ['<feste Oberfläche>'] });
 }
 
 const list = [...entries.values()].sort((a, b) => a.hash.localeCompare(b.hash));
