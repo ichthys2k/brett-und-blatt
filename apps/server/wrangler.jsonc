@@ -29,7 +29,11 @@
     ]
   },
   // Geteilte Anki-Pakete mit Medien (#101, L7): verschlüsselte Bytes, Rechtsraum EU (nachträglich nicht änderbar).
-  "r2_buckets": [{ "binding": "PACKAGES", "bucket_name": "anki-brett-blatt", "jurisdiction": "eu" }],
+  // Vorleser (#1444): vorgerenderte MP3s des Lernstoffs, Schlüssel = Hash des Sprechtexts, kein Nutzerbezug.
+  "r2_buckets": [
+    { "binding": "PACKAGES", "bucket_name": "anki-brett-blatt", "jurisdiction": "eu" },
+    { "binding": "VORLESER", "bucket_name": "vorleser-brett-und-blatt", "jurisdiction": "eu" }
+  ],
   // Im Gratis-Tarif gibt es nur Durable Objects mit SQLite-Speicher.
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["GameRoom"] },

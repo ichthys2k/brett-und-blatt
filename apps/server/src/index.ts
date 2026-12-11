@@ -286,6 +286,8 @@ interface Env {
   /** Geteilte Anki-Pakete mit Medien (#101, L7): Verwaltung im Durable Object, die verschlüsselten Bytes in R2 (EU). */
   PACKAGE_SHARES: DurableObjectNamespace<PackageShare>;
   PACKAGES: R2Bucket;
+  /** Vorgerenderte Vorleser-MP3s (#1444), Schlüssel = Hash des Sprechtexts; liegt außerhalb des Browser-Bundles. */
+  VORLESER: R2Bucket;
   CLASSES: DurableObjectNamespace<ClassRoom>;
   SERIES: DurableObjectNamespace<SeriesRoom>;
   ORGS: DurableObjectNamespace<OrgRoom>;
@@ -911,6 +913,17 @@ export default {
     if (url.pathname === '/rtc/ice' && request.method === 'GET') {
       if (!roomAccess(request, url, env)) return json({ error: 'origin' }, 403, cors);
       return json({ iceServers: await iceServers(env) }, 200, { ...cors, 'Cache-Control': 'no-store' });
+    }
+
+    // Vorleser (#1444): vorgerenderte MP3s des Lernstoffs liegen in R2 statt im Browser-Bundle, sonst würde jeder
+    // Deploy mit jedem neuen Sprechtext größer. Der Dateiname ist der Hash des Sprechtexts (inhaltsadressiert),
+    // darum darf die Antwort unbegrenzt im Cache bleiben. Kein Origin-Check: <audio src> schickt keinen
+    // verlässlichen Origin-Header, und die Dateien sind ohnehin öffentlicher Lernstoff ohne Nutzerbezug.
+    const vorleserFile = /^\/vorleser\/([0-9a-f]{16})\.mp3$/.exec(url.pathname);
+    if (vorleserFile && request.method === 'GET') {
+      const object = await env.VORLESER.get(`${vorleserFile[1]}.mp3`);
+      if (!object) return json({ error: 'missing' }, 404, cors);
+      return new Response(object.body, { status: 200, headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': String(object.size), 'Cache-Control': 'public, max-age=31536000, immutable', 'Access-Control-Allow-Origin': '*' } });
     }
 
     if (url.pathname === '/bibelquiz/fragen' && request.method === 'GET') {

@@ -424,6 +424,9 @@ jobs:
       always() && needs.umfang.outputs.veroeffentlichen == 'true' && needs.bauen.result == 'success'
       && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-latest
+    env:
+      HAS_KLAENGE: ${{ secrets.KLAENGE_DEPLOY_KEY != '' }}
+      HAS_R2_VORLESER: ${{ secrets.R2_ACCOUNT_ID != '' }}
     concurrency:
       group: cloudflare-worker
       cancel-in-progress: false
@@ -455,6 +458,27 @@ jobs:
           VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
           VAPID_SUBJECT: ${{ vars.VAPID_SUBJECT }}
           WRANGLER_SEND_METRICS: 'false'
+
+      # Vorleser (#1444): neue MP3s aus dem privaten Klänge-Repo zu R2 hochladen (inkrementell, nur fehlende
+      # Dateien). Ohne die Secrets KLAENGE_DEPLOY_KEY/R2_ACCOUNT_ID/R2_ACCESS_KEY_ID/R2_SECRET_ACCESS_KEY
+      # bleibt dieser Schritt aus – dann liefert der Server weiterhin die zuletzt hochgeladenen Dateien.
+      - name: Klänge aus dem privaten Repo holen
+        if: env.HAS_KLAENGE == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ichthys2k/brett-und-blatt-klaenge
+          ssh-key: ${{ secrets.KLAENGE_DEPLOY_KEY }}
+          path: klaenge-repo
+          persist-credentials: false
+
+      - name: Vorleser-MP3s zu R2 hochladen
+        if: env.HAS_KLAENGE == 'true' && env.HAS_R2_VORLESER == 'true'
+        run: node scripts/vorleser/hochladen.mjs
+        env:
+          KLAENGE_DIR: ${{ github.workspace }}/klaenge-repo
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
 
   # VR-App (#339): statische Dateien bei Cloudflare Pages (Projekt brett-und-blatt-vr), eigene
   # Unterdomain vr.spiele.lipponer.de per CNAME bei Strato. Läuft nach dem Spieleserver, blockiert

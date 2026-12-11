@@ -5,7 +5,7 @@ import { math } from '../math/MathText';
 import { isMathFigure, LearnFigure } from '../math/LearnFigure';
 import { LearnPicker } from './LearnPicker';
 import { TypedAnswer } from './TypedAnswer';
-import { speakUiText, speechMode } from '../speech';
+import { speakUiSequence, speechMode } from '../speech';
 
 /*
  * Oberfläche der Quiz-Hülle (Lernen-Hub #796): Ist der Platz am Zug gefragt, steht über dem Spielfeld die Frage mit ihren Antworten;
@@ -18,11 +18,21 @@ function QuestionImage({ image }: { image: string }) {
   return isMathFigure(image) ? <LearnFigure code={image} className="bub-quiz-figure" /> : <p className="bub-quiz-image">{image}</p>;
 }
 
+/**
+ * Rückmeldung als Einzelteile. Getrennt gesprochen bleibt „A“ ein Buchstabe; zusammengesetzt
+ * läse die Stimme „A: 0“ als Rechnung („A geteilt durch null“).
+ */
+function feedbackTexts(right: boolean, correct: string, info?: string): string[] {
+  const parts = right ? ['Richtig.', correct] : ['Falsch.', 'Richtig war:', correct];
+  if (info) parts.push(info);
+  return parts;
+}
+
 function QuizPanel({ question, onAnswer, onType, disabled }: { question: NonNullable<ReturnType<typeof questionFor>>; onAnswer?: (option: number) => void; onType?: (text: string) => void; disabled: boolean }) {
   const mode = speechMode();
   const speakQuestion = (force = true) => {
-    const options = question.options.length > 0 ? '. ' + question.options.map((text, i) => `${String.fromCharCode(65 + i)}: ${text}`).join('. ') : '';
-    speakUiText(`${question.question}${options}`, { force });
+    const parts = question.options.flatMap((text, i) => [String.fromCharCode(65 + i), text]);
+    speakUiSequence([question.question, ...parts], { force });
   };
   useEffect(() => {
     if (speechMode() === 'auto') speakQuestion(false);
@@ -70,8 +80,7 @@ export function withQuizUi<V, M>(inner: GameUi<V, M>): GameUi<QuizView<V>, QuizM
     useEffect(() => {
       if (!last || speechMode() !== 'auto') return;
       const correct = last.question.options[last.question.correct] ?? '';
-      const text = last.right ? `Richtig. ${correct}. ${last.question.info ?? ''}` : `Falsch. Richtig war: ${correct}. ${last.question.info ?? ''}`;
-      speakUiText(text, { force: false });
+      speakUiSequence(feedbackTexts(last.right, correct, last.question.info), { force: false });
     }, [last?.question.id, last?.right]);
     return (
       <div className="bub-quiz-root">
@@ -96,8 +105,7 @@ export function withQuizUi<V, M>(inner: GameUi<V, M>): GameUi<QuizView<V>, QuizM
                 title="Lösung vorlesen"
                 onClick={() => {
                   const correct = last.question.options[last.question.correct] ?? '';
-                  const text = last.right ? `Richtig. ${correct}. ${last.question.info ?? ''}` : `Falsch. Richtig war: ${correct}. ${last.question.info ?? ''}`;
-                  speakUiText(text, { force: true });
+                  speakUiSequence(feedbackTexts(last.right, correct, last.question.info), { force: true });
                 }}
               >
                 🔊

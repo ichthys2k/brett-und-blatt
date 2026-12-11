@@ -1,6 +1,7 @@
 import { mathToSpeech } from '@brett-und-blatt/engine';
-import { registerSpeech } from '@brett-und-blatt/ui';
+import { registerSpeech, registerSpeechSequence } from '@brett-und-blatt/ui';
 import manifest from './vorleser-manifest.json';
+import { GAME_SERVER } from './server';
 import { getSoundSettings } from './sound';
 
 /*
@@ -11,7 +12,10 @@ import { getSoundSettings } from './sound';
 
 const VOICE: string = (manifest as { voice?: string }).voice ?? 'vorleser-kind';
 const FILES: Record<string, string> = (manifest as { files?: Record<string, string> }).files ?? {};
-const BASE = `${import.meta.env.BASE_URL}klaenge/vorleser/`;
+// Die MP3s liegen nicht im Browser-Bundle, sondern in R2 (#1444) – sonst würde jeder Deploy mit jedem
+// neuen Sprechtext größer. Ausgeliefert über den Spieleserver, Dateiname = Hash des Sprechtexts.
+// Ohne Server (GAME_SERVER null) bleibt nur die Browserstimme.
+const BASE = GAME_SERVER ? `${GAME_SERVER}/vorleser/` : null;
 
 /** Sprechtext wie ihn Manifest und Render-Skript verwenden. */
 export function speechText(text: string): string {
@@ -88,9 +92,9 @@ function playSpoken(spoken: string, opts: { volume?: number; force?: boolean } =
   stopSpeech();
   const hash = speechHashFromSpoken(spoken);
   const id = FILES[hash] ?? FILES[spoken];
-  const file = id ? `${id}.mp3` : null;
+  const file = id && BASE ? `${BASE}${id}.mp3` : null;
   if (file) {
-    const audio = new Audio(`${BASE}${file}`);
+    const audio = new Audio(file);
     audio.volume = Math.max(0, Math.min(1, volume));
     currentAudio = audio;
     audio.onended = () => {
@@ -136,9 +140,9 @@ function playSpokenAsync(spoken: string, volume: number): Promise<boolean> {
     if (!spoken) return resolve(false);
     const hash = speechHashFromSpoken(spoken);
     const id = FILES[hash] ?? FILES[spoken];
-    const file = id ? `${id}.mp3` : null;
+    const file = id && BASE ? `${BASE}${id}.mp3` : null;
     if (file) {
-      const audio = new Audio(`${BASE}${file}`);
+      const audio = new Audio(file);
       audio.volume = Math.max(0, Math.min(1, volume));
       currentAudio = audio;
       audio.onended = () => { if (currentAudio === audio) currentAudio = null; resolve(true); };
@@ -204,3 +208,6 @@ registerSpeech(
   (text, opts) => speakMathText(text, opts),
   () => (getSoundSettings().speechMode ?? 'button'),
 );
+registerSpeechSequence((texts, opts) => {
+  void speakMathSequence(texts, opts);
+});
