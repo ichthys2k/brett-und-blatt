@@ -47,7 +47,13 @@ export function numberToWords(value: number, article: 'ein' | 'eine' | null = nu
   // Ein kleiner Rest hinter „tausend“ bekommt ein „und“: „dreihundertvierzigtausend und fünfundachtzig“. In der Hörkontrolle (#1432)
   // sprach die Stimme so die Zahl in drei von drei Fällen richtig, zusammengeschrieben nur in zwei.
   if (rest && n >= 1000 && rest < 100) tail += ' und ';
-  if (rest) tail += below1000(rest, article ?? 'eins');
+  if (rest) {
+    const word = below1000(rest, article ?? 'eins');
+    // Steht vor dem Rest schon „tausend“ oder „Million“, fehlt sonst das „ein“ vor „hundert“:
+    // „tausendhundertzwei“ statt „tausendeinhundertzwei“ (#1507). Allein bleibt „hundertzwei“ wie gewohnt.
+    const compound = (thousands > 0 || parts.length > 0) && rest >= 100 && rest < 200;
+    tail += compound ? `ein${word}` : word;
+  }
   if (tail) parts.push(tail);
   return parts.join(' ');
 }
