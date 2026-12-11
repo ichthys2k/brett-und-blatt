@@ -30,6 +30,14 @@ Weitere Regeln: Anki-Lückentext `{{c1::…}}` wird zur Antwort, Klammern werden
 
 **Hörkontrolle (6.12.2026)** mit der Kinderstimme und Whisper small (Grafik-Repo `hoerproben/vorleser-sprechtext-2026-12-06/`): 9 von 16 Sprechtexten fehlerfrei erkannt. Cornelius hat alle Hörproben bis auf die Klammern (s15) abgenommen, „tausend und …“ und „zwei und drei Fünftel“ bestätigt. Daraus folgt eine Regel: Ein Rest unter hundert hinter „tausend“ bekommt ein „und“ („dreihundertvierzigtausend und fünfundachtzig“, 3 von 3 Seeds richtig, zusammengeschrieben 2 von 3). Für „Fünftel“ und „Zwölftel“ hilft keine andere Schreibweise („Fünf-tel“ wurde schlechter); die Endung -tel bleibt eine Schwäche der Stimme. Beim Rendern deshalb jede Datei mit Whisper gegenprüfen und bei Abweichung mit neuem Seed wiederholen. Auffällig außerdem „Hundertstelstelle“ und „Periode“ (s10, s14).
 
+## Vorlagen mit Zufallszahlen (#1505, Prototyp 11.12.2026)
+
+Aufgaben aus Aufgabenvorlagen entstehen erst zur Laufzeit; ihre Hashes stehen deshalb nicht im Manifest, und die App fiel bisher komplett auf die Browserstimme zurück. Entscheidung (11.12.2026): **Bausteine** statt Instanzen – die Vorlage wird an den Platzhaltern in feste Stücke und Werte zerlegt, jedes Stück ist eine eigene MP3, die App spricht sie als Sequenz.
+
+- `speechParts(template, task)` in `packages/engine/src/math/template.ts` zerlegt eine instanzierte Aufgabe. Formeln `\(…\)`/`\[…\]` bleiben **ein** Teil (sonst zerfiele `\frac{3}{4}` in unsprechbare Bruchstücke), Werte außerhalb stehen separat. Ergibt die Zerlegung nicht exakt den Aufgabentext (z. B. ein Bruch, den erst `texifyFractions` über die Teilgrenze zusammensetzt), kommt `null` und die Aufgabe bleibt am Stück. Test `packages/engine/test/math-template-speech.test.ts`: 1.717 von 1.840 Vorlagen (93,3 %) zerlegbar.
+- `node scripts/vorleser/vorlagen-teile.mjs --datei <vorlagen.txt> --guids <guid,…> --proben 12 --aus /tmp/opencode/vorleser-proto` sammelt die festen Stücke und Werte, schreibt `arbeit.json` und eine Hörseite. Rendern mit `rendern.py --arbeit … --out …`; die Seite spielt jede Aufgabe aus Teilen und stellt die Browserstimme gegenüber. Erster Lauf (gym5-01, zwei Vorlagen, 24 Aufgaben): 24 zerlegt, 14 verschiedene Teile, eine Whisper-Abweichung („zehn“ → „Zähn“, Fehlalarm bei einem Einzelwort).
+- Offen: Katalog der Werte (welche Zahlen/Brüche vorgerendert werden – Zahlen lassen sich aus Bausteinen wie „siebenundvierzig“ + „tausend“ + „dreihundertzwölf“ zusammensetzen), App-Anbindung als Sequenz (wie `speakUiSequence` in der Quiz-Hülle) und die Hörabnahme der Schnittstellen, bevor gerendert wird.
+
 ## Nächste Schritte
 
 1. Render-Skript für ComfyUI bzw. qwen-tts mit Prüfsummen, Whisper-Kontrolle und Lautheitsangleich.
