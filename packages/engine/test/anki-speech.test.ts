@@ -126,12 +126,20 @@ describe('Sprechtext für alle Mathe-Pakete (#1432)', async () => {
             count++;
             // Namen von Vorlagen-Variablen wie „m1“ ersetzt die Engine vor dem Vorlesen
             const speech = mathToSpeech(piece).replace(/\b\p{Ll}+\d\b/gu, '');
-            if (/[\d\\{}^_=+·×<>≤≥%€°²³−∣√]|\s:\s/.test(speech)) left.push(`${piece} → ${speech}`);
+            if (/[\d\\{}^_=+·×<>≤≥%€°²³₀-₉−∣√]|\s:\s/.test(speech)) left.push(`${piece} → ${speech}`);
           }
         });
       }
     }
     expect(count).toBeGreaterThan(10000);
     expect(left.slice(0, 20)).toEqual([]);
+  });
+
+  it('Indexziffern und Dualzahlen (#1507)', () => {
+    expect(mathToSpeech('\\(11001_2\\)')).toBe('eins eins null null eins zur Basis zwei');
+    expect(mathToSpeech('\\(100000_2\\)')).toBe('eins null null null null null zur Basis zwei');
+    expect(mathToSpeech('\\(x_1\\)')).toBe('x eins');
+    expect(mathToSpeech('O₁ + O₂')).toBe('O eins plus O zwei');
+    expect(mathToSpeech('x₁ mal y₁ ist gleich x₂ mal y₂')).toBe('x eins mal y eins ist gleich x zwei mal y zwei');
   });
 });
