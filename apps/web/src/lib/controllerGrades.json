@@ -548,6 +548,15 @@
     "textInput": false,
     "unreachable": 0
   },
+  "who-has": {
+    "focusLost": 0,
+    "grade": "direct",
+    "left": 0,
+    "note": "",
+    "presses": null,
+    "textInput": false,
+    "unreachable": 0
+  },
   "tower-climb": {
     "focusLost": 20,
     "grade": "direct",

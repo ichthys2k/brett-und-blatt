@@ -91,6 +91,7 @@ const ALL_GAMES: [id: string, name: string][] = [
   ['tic-tac-toe', 'Tic-Tac-Toe'],
   ['low-flight', 'Tiefflug'],
   ['tower-climb', 'Turmbau'],
+  ['who-has', 'Wer hat …?'],
   ['ultimate-tic-tac-toe', 'Ultimate Tic-Tac-Toe'],
   ['describe-duel', 'Verboten!'],
   ['four-in-a-row', 'Vier in einer Reihe'],

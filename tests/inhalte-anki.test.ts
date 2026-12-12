@@ -315,6 +315,7 @@ describe('Spiele mit Lernstoff (#793)', () => {
       'treasure-ladder',
       'whisper-wood',
       'who-am-i',
+      'who-has',
       'word-salad',
     ]);
   });

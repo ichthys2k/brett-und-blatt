@@ -335,6 +335,11 @@
       "id": "tower-climb",
       "titel": "Turmbau",
       "prompt": "Emblem motif: a single sturdy golden-sandstone castle tower with battlements and a small red pennant on top, rising out of curling deep-blue waves at its foot."
+    },
+    {
+      "id": "who-has",
+      "titel": "Wer hat …?",
+      "prompt": "Emblem motif: three heavy golden chain links interlocked in a diagonal line, a single open link at the end."
     }
   ],
   "zuschnittRand": 0.06

@@ -79,6 +79,7 @@
     "@brett-und-blatt/game-uno": "workspace:*",
     "@brett-und-blatt/game-whisper-wood": "workspace:*",
     "@brett-und-blatt/game-who-am-i": "workspace:*",
+    "@brett-und-blatt/game-who-has": "workspace:*",
     "@brett-und-blatt/game-wolves-sheep": "workspace:*",
     "@brett-und-blatt/game-word-salad": "workspace:*",
     "@brett-und-blatt/online": "workspace:*"
