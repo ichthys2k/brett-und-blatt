@@ -1,14 +1,19 @@
 #!/usr/bin/env node
 /**
- * Erzeugt Manifest, Arbeitsliste und Bericht für den Vorleser (#1444).
+ * Erzeugt Manifest, Arbeitsliste und Bericht für den Vorleser (#1444, #1505).
  *
  * Ausgabe:
- *   apps/web/src/lib/vorleser-manifest.json  – Hash -> Hash (für die Web-App)
+ *   apps/web/src/lib/vorleser-manifest.json  – Hash -> Hash (für die Web-App), getrennt nach
+ *                                              `files` (feste Texte aus dem Inhalt) und `parts`
+ *                                              (Bausteine der Aufgabenvorlagen aus dem Katalog)
  *   scripts/vorleser/arbeit.json              – Arbeitsliste für rendern.py (hash, text)
  *   scripts/vorleser/bericht.json             – Zahlen/Übersicht
  *
  * Aufruf: node scripts/vorleser/texte-sammeln.mjs            (alle Mathe-Stufen)
  *         node scripts/vorleser/texte-sammeln.mjs gs1 gs2    (nur diese)
+ *
+ * Der Katalog der Vorlagen-Bausteine entsteht vorher mit `katalog-bauen.mjs` und steht in
+ * `scripts/vorleser/katalog.json` (nicht im Repo). Fehlt er, enthält das Manifest nur die festen Texte.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,14 +24,31 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const stufen = process.argv.slice(2).length ? process.argv.slice(2) : ALL_STUFEN;
 const { entries: list, scannedFiles, scannedNotes, skippedTemplates } = await collectEntries({ stufen });
 
+/*
+ * Bausteine der Aufgabenvorlagen (#1505) getrennt von den festen Texten halten: Die festen Texte
+ * kommen aus dem Inhalt selbst, die Bausteine aus dem Katalog. So kann `pruefen.mjs` den Inhalt
+ * weiterhin frisch gegen das Manifest abgleichen und die Bausteine gesondert prüfen.
+ */
+const katalogPath = path.join(root, 'scripts/vorleser/katalog.json');
+const parts = [];
+if (stufen.length === ALL_STUFEN.length && fs.existsSync(katalogPath)) {
+  const known = new Set(list.map((e) => e.hash));
+  for (const { hash, text } of JSON.parse(fs.readFileSync(katalogPath, 'utf8')).items ?? []) {
+    if (!hash || !text || known.has(hash)) continue;
+    known.add(hash);
+    parts.push({ hash, text });
+  }
+}
+
 const generated = new Date().toISOString().slice(0, 10);
 const manifest = {
   voice: VOICE,
   generated,
-  count: list.length,
+  count: list.length + parts.length,
   files: Object.fromEntries(list.map((e) => [e.hash, e.hash])),
+  ...(parts.length ? { parts: Object.fromEntries(parts.map((p) => [p.hash, p.hash])) } : {}),
 };
-const work = { voice: VOICE, generated, items: list.map(({ hash, text }) => ({ hash, text })) };
+const work = { voice: VOICE, generated, items: [...list, ...parts].map(({ hash, text }) => ({ hash, text })) };
 const report = {
   voice: VOICE,
   generated,
@@ -34,7 +56,8 @@ const report = {
   scannedFiles,
   scannedNotes,
   skippedTemplateNotes: skippedTemplates,
-  uniqueTexts: list.length,
+  katalogParts: parts.length,
+  uniqueTexts: list.length + parts.length,
   sample: list.slice(0, 20).map((e) => ({ hash: e.hash, text: e.text.slice(0, 120) })),
 };
 
@@ -42,4 +65,10 @@ fs.mkdirSync(path.join(root, 'scripts/vorleser'), { recursive: true });
 fs.writeFileSync(path.join(root, 'apps/web/src/lib/vorleser-manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 fs.writeFileSync(path.join(root, 'scripts/vorleser/arbeit.json'), JSON.stringify(work, null, 2) + '\n');
 fs.writeFileSync(path.join(root, 'scripts/vorleser/bericht.json'), JSON.stringify(report, null, 2) + '\n');
-console.log(JSON.stringify({ scannedFiles, scannedNotes, skippedTemplateNotes: skippedTemplates, uniqueTexts: list.length }, null, 2));
+console.log(
+  JSON.stringify(
+    { scannedFiles, scannedNotes, skippedTemplateNotes: skippedTemplates, katalogParts: parts.length, uniqueTexts: list.length + parts.length },
+    null,
+    2,
+  ),
+);

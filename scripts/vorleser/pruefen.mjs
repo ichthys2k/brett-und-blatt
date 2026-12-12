@@ -30,6 +30,31 @@ const nurWarnen = args.has('--warnen');
 const { entries } = await collectEntries();
 const expected = new Map(entries.map((e) => [e.hash, { stufen: [...e.stufen] }]));
 
+const manifestPath = path.join(root, 'apps/web/src/lib/vorleser-manifest.json');
+const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+
+// Bausteine der Aufgabenvorlagen (#1505): Der Katalog selbst ist nicht eingecheckt, also zählen die
+// Hashes aus dem Manifest – jede davon muss eine MP3 haben.
+for (const hash of Object.keys(manifest.parts ?? {})) {
+  if (!expected.has(hash)) expected.set(hash, { stufen: ['Vorlagen'] });
+}
+
+// Ist der Katalog frisch gebaut (Deploy, lokal), muss er zum Manifest passen: sonst fehlen neue oder
+// veraltete Bausteine, und Aufgaben fielen still auf die Browserstimme zurück.
+const katalogPath = path.join(root, 'scripts/vorleser/katalog.json');
+let katalogDrift = null;
+if (fs.existsSync(katalogPath)) {
+  const hashes = (JSON.parse(fs.readFileSync(katalogPath, 'utf8')).items ?? []).map((i) => i.hash).filter(Boolean);
+  // Bausteine, die schon als fester Text im Manifest stehen, zählen mit; „veraltet“ betrifft nur `parts`.
+  const all = new Set([...Object.keys(manifest.files ?? {}), ...Object.keys(manifest.parts ?? {})]);
+  const parts = new Set(Object.keys(manifest.parts ?? {}));
+  const katalogSet = new Set(hashes);
+  katalogDrift = {
+    missingInManifest: hashes.filter((h) => !all.has(h)),
+    staleInManifest: [...parts].filter((h) => !katalogSet.has(h)),
+  };
+}
+
 let keys;
 if (lokal) {
   const basis = process.env.KLAENGE_DIR ? path.resolve(process.env.KLAENGE_DIR) : path.resolve(root, '../brett-und-blatt-klaenge');
@@ -51,15 +76,17 @@ if (lokal) {
   console.log(`Im Bucket: ${keys.size} Objekte`);
 }
 
-const manifestPath = path.join(root, 'apps/web/src/lib/vorleser-manifest.json');
-const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-const drift = manifestDrift({ contentHashes: expected.keys(), manifestHashes: Object.keys(manifest.files ?? {}) });
+const drift = manifestDrift({ contentHashes: expected.keys(), manifestHashes: [...Object.keys(manifest.files ?? {}), ...Object.keys(manifest.parts ?? {})] });
 
 const result = compareInventory({ expected, keys });
 console.log(formatReport(result, { drift }));
+if (katalogDrift) {
+  console.log(`Katalog der Vorlagen: ${katalogDrift.missingInManifest.length} Bausteine fehlen im Manifest, ${katalogDrift.staleInManifest.length} veraltet`);
+}
 
-if (result.missing.length === 0 && drift.missingInManifest.length === 0 && drift.staleInManifest.length === 0) {
-  console.log('Bestand vollständig, Manifest passt zum Inhalt.');
+const katalogOk = !katalogDrift || (katalogDrift.missingInManifest.length === 0 && katalogDrift.staleInManifest.length === 0);
+if (result.missing.length === 0 && drift.missingInManifest.length === 0 && drift.staleInManifest.length === 0 && katalogOk) {
+  console.log('Bestand vollständig, Manifest und Katalog passen zum Inhalt.');
   process.exit(0);
 }
 
@@ -67,5 +94,5 @@ if (nurWarnen) {
   console.warn('Bestand unvollständig – nur Warnung (--warnen).');
   process.exit(0);
 }
-console.error('Bestand unvollständig. Bitte am Desktop rendern (scripts/vorleser/rendern.py), hochladen und das Manifest neu erzeugen (scripts/vorleser/texte-sammeln.mjs).');
+console.error('Bestand unvollständig. Bitte am Desktop rendern (scripts/vorleser/rendern.py), hochladen und das Manifest neu erzeugen (katalog-bauen.mjs, texte-sammeln.mjs).');
 process.exit(1);
