@@ -122,11 +122,15 @@ export const FURNISHINGS: Furnishing[] = [
   { model: 'arena.fass', position: [-2.95, 0, 3.6], yaw: 0.6, footprint: [0.26, 0.26], height: 0.66, size: { height: 0.66, width: 0.52 } },
   { model: 'arena.kisten', position: [3.45, 0, 3.5], yaw: -0.3, footprint: [0.34, 0.34], height: 0.75, size: { height: 0.75, width: 0.68 } },
   { model: 'eimer', position: beforeFireplace(0.35, 1.25), yaw: 0.6, footprint: [0.18, 0.18], height: 0.55 },
+  // Kupferkessel und schlafender Hund am Kamin, Truhe an der rechten Wand.
+  { model: 'wirtsstube.kessel', position: beforeFireplace(0.25, -0.75), yaw: FIREPLACE.yaw, footprint: [0.2, 0.2], height: 0.42, size: { height: 0.42, width: 0.4 } },
+  { model: 'wirtsstube.hund', position: beforeFireplace(0.7, 0), yaw: FIREPLACE.yaw + 0.5, footprint: [0.26, 0.22], height: 0.25, size: { height: 0.3, width: 0.55 } },
+  { model: 'wirtsstube.truhe', position: [ROOM.halfX - 0.34, 0, -2.75], yaw: -Math.PI / 2, footprint: [0.34, 0.26], height: 0.55, size: { height: 0.55, width: 0.68 }, turn: Math.PI / 2 },
   // Kleines auf den Tischen.
   { model: 'laterne', position: onTable(KAMINTISCH), yaw: 0.3 },
   { model: 'laterne', position: onTable(FENSTERTISCH), yaw: 1.1 },
   { model: 'laterne', position: onTable(ECKTISCH), yaw: 2.0 },
-  { model: 'teller', position: onTable(KAMINTISCH, 0.2, 0.1), yaw: 0 },
+  { model: 'wirtsstube.brotzeit', position: onTable(KAMINTISCH, 0.2, 0.1), yaw: 0.6, size: { height: 0.12, width: 0.24 } },
   { model: 'schale', position: onTable(FENSTERTISCH, -0.18, 0.12), yaw: 0 },
   { model: 'teller', position: onTable(ECKTISCH, 0.15, -0.15), yaw: 1 },
 ];
