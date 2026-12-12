@@ -477,8 +477,11 @@ try {
       // (z. B. Speed: Handkarte wählen, dann Ablagestapel; Bube + Wunschfarbe; Wortgitter).
       const dirs = ['ArrowUp', 'ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'];
       for (let k = 0; k < dirs.length; k++) {
+        // Echtzeit-Spiele (Obstglocke): das Zugfenster ist oft gerade zu – erst auf offene Züge warten, dann drücken (#1499).
+        if (k > 0) await page3d.waitForFunction(() => document.querySelectorAll('.bub-3d-moves button').length > 0, null, { timeout: 5000 }).catch(() => {});
         await page3d.locator('.bub-3d-table').focus();
         await page3d.keyboard.press(dirs[k]);
+        await sleep(150);
         await page3d.keyboard.press('Enter');
         await sleep(900);
         const nowMoves = await moves.allTextContents();
