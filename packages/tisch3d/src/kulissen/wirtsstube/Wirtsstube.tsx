@@ -26,6 +26,9 @@ export const tavernSpread = (footprint: Footprint): number => tavernTableRadius(
 /** Höhe der Tischplatte über dem Boden. */
 export const TAVERN_TABLE_HEIGHT = 0.75;
 const FLOOR = -TAVERN_TABLE_HEIGHT;
+/** Modellhöhe des Tresens (mit Fässchen); die Tischfläche liegt bei 61 % davon. */
+const COUNTER_MODEL = 1.35;
+const COUNTER_TOP = COUNTER_MODEL * 0.61;
 
 let cachedFloor: CanvasTexture | null = null;
 /** Dielenboden als Leinwand-Textur (einmal erzeugt). */
@@ -296,7 +299,7 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
 
         {/* Schanktresen links, mit Laterne */}
         <group position={[-wallX + 0.38, FLOOR, -0.35]} rotation={[0, Math.PI / 2, 0]}>
-          <Prop model="wirtsstube.tresen" position={[0, 0, 0]} height={1.05} diameter={1.8}>
+          <Prop model="wirtsstube.tresen" position={[0, 0, 0]} height={COUNTER_MODEL} diameter={1.8}>
             <Box at={[0, 0.5, 0]} size={[1.7, 1.0, 0.5]} color="#4a2c17" />
             <Box at={[0, 1.02, 0]} size={[1.8, 0.06, 0.6]} color="#2f1b0d" />
             <mesh position={[0.5, 1.17, 0]} rotation={[0, 0, Math.PI / 2]}>
@@ -305,7 +308,7 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
             </mesh>
           </Prop>
         </group>
-        <Prop model="arena.laterne" position={[-wallX + 0.4, FLOOR + 1.05, -0.95]} height={0.32} diameter={0.12}>
+        <Prop model="arena.laterne" position={[-wallX + 0.4, FLOOR + COUNTER_TOP, -0.92]} height={0.32} diameter={0.12}>
           <mesh position={[0, 0.12, 0]}>
             <cylinderGeometry args={[0.04, 0.035, 0.15, 6]} />
             <meshStandardMaterial color="#ffcf70" emissive="#ff9f30" emissiveIntensity={1.6} />
@@ -328,13 +331,13 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
         </group>
 
         {/* Milchkrug und Brezel auf dem Tresen */}
-        <Prop model="wirtsstube.krug" position={[-wallX + 0.4, FLOOR + 1.05, 0.05]} rotY={0.6} height={0.2} diameter={0.16}>
+        <Prop model="wirtsstube.krug" position={[-wallX + 0.4, FLOOR + COUNTER_TOP, -0.28]} rotY={0.6} height={0.2} diameter={0.16}>
           <mesh position={[0, 0.09, 0]}>
             <cylinderGeometry args={[0.06, 0.07, 0.18, 12]} />
             <meshStandardMaterial color="#d9cbb0" roughness={0.6} />
           </mesh>
         </Prop>
-        <Prop model="wirtsstube.brezel" position={[-wallX + 0.42, FLOOR + 1.05, -0.3]} rotY={-0.3} height={0.08} diameter={0.3}>
+        <Prop model="wirtsstube.brezel" position={[-wallX + 0.42, FLOOR + COUNTER_TOP, -0.56]} rotY={-0.3} height={0.08} diameter={0.3}>
           <mesh position={[0, 0.05, 0]}>
             <cylinderGeometry args={[0.13, 0.1, 0.1, 14]} />
             <meshStandardMaterial color="#a77b45" roughness={0.9} />
