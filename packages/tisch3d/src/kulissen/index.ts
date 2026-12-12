@@ -8,3 +8,4 @@ export { EveningFireflies } from './bausteine/Gluehwuermchen';
 export { TableBursts, boardPieces, detectBursts, type BoardPieces } from './bausteine/Funken';
 export { MARKET_FREE_RADIUS, MARKET_SQUARE_BUILDINGS, Marktplatz, marketCamera, marketSpread, trayX, vrTablePosition, type MarketBuildingKind, type MarketBuildingPlacement } from './marktplatz/Marktplatz';
 export { useBackdrop, type StagedBackdrop } from './useBackdrop';
+export { BACKDROP_SAMPLE_GAMES } from './beispiele';

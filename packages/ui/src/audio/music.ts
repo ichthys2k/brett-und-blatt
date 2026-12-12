@@ -135,6 +135,7 @@ export class MusicPlayer {
   private active = 0;
   private master: GainNode | null = null;
   private volume = 0;
+  private ducked = false;
   private hidden = false;
   private selection: { tracks: MusicTrack[]; prefs: MusicPrefs } | null = null;
   /** Zuletzt gespielte Stücke, damit sich nichts direkt wiederholt. */
@@ -186,9 +187,31 @@ export class MusicPlayer {
   setVolume(volume: number): void {
     const was = this.volume;
     this.volume = Math.max(0, Math.min(1, volume));
-    if (this.master) this.master.gain.value = this.volume;
+    this.applyGain(0);
     if (this.volume === 0 && was > 0) this.halt();
     else if (this.volume > 0 && was === 0) this.kick();
+  }
+
+  /** Senkt die Musik auf 10 % (Vorleser spricht) und blendet sie danach wieder auf. */
+  setDucked(ducked: boolean): void {
+    if (this.ducked === ducked) return;
+    this.ducked = ducked;
+    this.applyGain(ducked ? 0.15 : 0.4);
+  }
+
+  private applyGain(seconds: number): void {
+    if (!this.master) return;
+    const target = this.volume * (this.ducked ? 0.1 : 1);
+    const param = this.master.gain;
+    const context = this.getContext();
+    if (!context || seconds === 0) {
+      param.value = target;
+      return;
+    }
+    const now = context.currentTime;
+    param.cancelScheduledValues(now);
+    param.setValueAtTime(param.value, now);
+    param.linearRampToValueAtTime(target, now + seconds);
   }
 
   /** Wenn die Seite verborgen ist (Handy gesperrt, anderer Tab), pausiert die Musik. */
@@ -341,7 +364,7 @@ export class MusicPlayer {
     const context = this.getContext();
     if (!context || typeof Audio === 'undefined') return false;
     this.master = context.createGain();
-    this.master.gain.value = this.volume;
+    this.master.gain.value = this.volume * (this.ducked ? 0.1 : 1);
     this.master.connect(context.destination);
     for (let i = 0; i < 2; i++) {
       const element = new Audio();

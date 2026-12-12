@@ -4,7 +4,7 @@
  * unten, damit eine Änderung an `tableKindOf` nicht unbemerkt Spiele in eine andere Kulisse schiebt.
  */
 import { resolveOptions, type AnyGameModule, type TableOf } from '@brett-und-blatt/engine';
-import { backdropFor, marketSpread, tableFootprint, tableKindOf, type TableKind } from '@brett-und-blatt/tisch3d';
+import { BACKDROP_SAMPLE_GAMES, TABLE_KINDS, backdropFor, marketSpread, tableFootprint, tableKindOf, type TableKind } from '@brett-und-blatt/tisch3d';
 import { describe, expect, it } from 'vitest';
 
 const modules = import.meta.glob<Record<string, unknown>>('../../../packages/games/*/src/index.ts', { eager: true });
@@ -50,6 +50,16 @@ describe('Kulissen für alle Spiele', () => {
       expect(pick.options.ablagen).toBe(true);
       // VR: passt auf den Tavernentisch.
       expect(backdropFor({ gameId: id, kind: tableKindOf(spec), footprint, vr: true }).backdrop.id).toBe('marktplatz');
+    }
+  });
+
+  it('Beispielspiele der Schauseite #/kulissen: für jede Tischart, mit der richtigen Tischart', async () => {
+    for (const kind of TABLE_KINDS) {
+      expect(BACKDROP_SAMPLE_GAMES[kind].length, kind).toBeGreaterThan(0);
+      for (const id of BACKDROP_SAMPLE_GAMES[kind]) {
+        expect(ids, id).toContain(id);
+        expect(tableKindOf(await firstSpec(id)), id).toBe(kind);
+      }
     }
   });
 });

@@ -3938,3 +3938,10 @@
   color: var(--color-muted);
   font-size: var(--kns-text-s);
 }
+
+/* Schauseite der 3D-Kulissen (#1498 K3): Probetisch in fester Höhe. */
+:root[data-shell='console'] .kns-backdrops-stage {
+  height: min(70vh, 720px);
+  min-height: 360px;
+  margin-top: var(--kns-gap, 1rem);
+}

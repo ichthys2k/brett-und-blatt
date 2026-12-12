@@ -42,6 +42,34 @@ export interface Table3DProps {
   seat: number | null;
   onMove: (move: unknown) => void;
   labels: readonly string[];
+  /** Kulisse ausdrücklich wählen (Schauseite #1498, später Auswahl der Spielerin bzw. des Spielers); sonst Zuordnung. */
+  backdropChoice?: string | null;
+  /** Meldet etwa einmal je Sekunde Zeichenaufrufe, Dreiecke und Punktlichter der Szene (Schauseite). */
+  onStats?: (stats: SceneStats) => void;
+}
+
+/** Kennzahlen einer gezeichneten Szene. */
+export interface SceneStats {
+  drawCalls: number;
+  triangles: number;
+  pointLights: number;
+}
+
+/** Liest die Kennzahlen des Renderers (nur wenn jemand zuhört). */
+function SceneStatsProbe({ onStats }: { onStats: (stats: SceneStats) => void }) {
+  const { gl, scene } = useThree();
+  const last = useRef(0);
+  useFrame(({ clock }) => {
+    const t = clock.getElapsedTime();
+    if (t - last.current < 1) return;
+    last.current = t;
+    let pointLights = 0;
+    scene.traverse((o) => {
+      if ((o as { isPointLight?: boolean }).isPointLight && o.visible) pointLights++;
+    });
+    onStats({ drawCalls: gl.info.render.calls, triangles: gl.info.render.triangles, pointLights });
+  });
+  return null;
 }
 
 // ---------------------------------------------------------------------------
@@ -461,7 +489,7 @@ function useIntentHub(): TableIntents & { emit: (i: TableIntent) => boolean } {
   }, []);
 }
 
-export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels }: Table3DProps) {
+export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats }: Table3DProps) {
   const [table, setTable] = useState<TableOf | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const [viewReady, setViewReady] = useState(false);
@@ -496,7 +524,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
 
   const spec: TableSpec | null = useMemo(() => (table ? table(view, legalMoves, seat) : null), [table, view, legalMoves, seat]);
   // Kulisse (#1498): gewählt über die Zuordnung je Tischart bzw. Spiel.
-  const backdrop = useBackdrop(gameId, spec);
+  const backdrop = useBackdrop(gameId, spec, { choice: backdropChoice });
   const root = useRef<HTMLDivElement>(null);
   const fullscreen = useFullscreen3D(root);
   const hub = useIntentHub();
@@ -520,6 +548,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
             <backdrop.backdrop.Component spec={spec} footprint={backdrop.footprint} options={backdrop.options} onInteract={() => sound.play('stein-setzen')} />
           )}
           <TableCamera resetKey={resetKey} home={framingFor(spec, backdrop?.camera)} limits={backdrop?.camera} />
+          {onStats && <SceneStatsProbe onStats={onStats} />}
           <PhysicsEnabledContext.Provider value={physicsOn}>
             {physicsOn ? (
               <PhysicsErrorBoundary onError={() => setPhysicsFailed(true)}>

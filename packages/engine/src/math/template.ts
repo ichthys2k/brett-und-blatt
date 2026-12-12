@@ -266,6 +266,75 @@ export function instantiate(template: CompiledTemplate, rng: Rng, tries = 200): 
   return null;
 }
 
+/** Ein sprechbarer Teil einer Aufgabe (#1505): fester Text der Vorlage oder eingesetzter Wert. */
+export interface TaskSpeechPart {
+  kind: 'fixed' | 'value';
+  /** Der Teil als Aufgabentext; die App spricht ihn über `mathToSpeech`. */
+  text: string;
+}
+
+/**
+ * Zerlegt eine instanzierte Aufgabe an den Platzhaltern in sprechbare Teile (#1505).
+ *
+ * Formeln `\(…\)`/`\[…\]` bleiben als **ein** Teil zusammen – sonst zerfielen `\frac{3}{4}` oder
+ * `\text{ min}` in unsprechbare Bruchstücke. Gibt `null` zurück, wenn die Teile den Aufgabentext
+ * nicht exakt ergeben (z. B. wenn erst `texifyFractions` aus „3/7“ einen Bruch macht, der über eine
+ * Teilgrenze läuft); dann lieber die ganze Aufgabe am Stück sprechen.
+ */
+export function speechParts(template: CompiledTemplate, task: TaskInstance): TaskSpeechPart[] | null {
+  const src = template.source.prompt;
+  const mathRanges = [...src.matchAll(/\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]/g)].map((m) => [m.index!, m.index! + m[0].length] as const);
+  const bounds = new Set<number>([0, src.length]);
+  for (const p of template.placeholders) {
+    bounds.add(p.start);
+    bounds.add(p.end);
+  }
+  for (const [a, b] of mathRanges) {
+    bounds.add(a);
+    bounds.add(b);
+  }
+  const points = [...bounds].sort((a, b) => a - b);
+
+  interface Piece {
+    kind: 'fixed' | 'value';
+    start: number;
+    end: number;
+    /** Index der Formel, in der das Stück liegt, sonst −1. */
+    math: number;
+  }
+  const pieces: Piece[] = [];
+  let built = '';
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i]!;
+    const b = points[i + 1]!;
+    if (a === b) continue;
+    const p = template.placeholders.find((x) => x.start === a && x.end === b);
+    const start = built.length;
+    built += p ? placeholderText(evalExpr(p.expr, task.scope), p.format, built, src.slice(p.end), p.inMath) : src.slice(a, b);
+    pieces.push({ kind: p ? 'value' : 'fixed', start, end: built.length, math: mathRanges.findIndex(([x, y]) => x <= a && b <= y) });
+  }
+
+  const parts: TaskSpeechPart[] = [];
+  for (let i = 0; i < pieces.length; ) {
+    const piece = pieces[i]!;
+    if (piece.math >= 0) {
+      let j = i;
+      while (j + 1 < pieces.length && pieces[j + 1]!.math === piece.math) j++;
+      const text = texifyFractions(built.slice(piece.start, pieces[j]!.end));
+      const kind = pieces.slice(i, j + 1).some((x) => x.kind === 'value') ? 'value' : 'fixed';
+      if (text) parts.push({ kind, text });
+      i = j + 1;
+    } else {
+      const text = texifyFractions(built.slice(piece.start, piece.end));
+      if (text) parts.push({ kind: piece.kind, text });
+      i++;
+    }
+  }
+
+  if (parts.map((p) => p.text).join('').trim() !== texifyFractions(built).trim()) return null;
+  return parts;
+}
+
 /** Bis zu `count` verschiedene Aufgaben (verschiedene Texte) aus einer Vorlage. */
 export function instantiateMany(template: CompiledTemplate, rng: Rng, count: number): TaskInstance[] {
   const out: TaskInstance[] = [];

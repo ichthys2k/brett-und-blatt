@@ -1,5 +1,5 @@
 import { fractionToTex } from '../math/rational';
-import { compileTemplate, instantiateMany, nearbyAnswers, templateProblem, trapAnswers, type CompiledTemplate, type TaskInstance } from '../math/template';
+import { compileTemplate, instantiateMany, nearbyAnswers, speechParts, templateProblem, trapAnswers, type CompiledTemplate, type TaskInstance } from '../math/template';
 import { MathError, toNumber as ratToNumber } from '../math/rational';
 import { figureFromFileName } from '../math/figures';
 import { Rng } from '../random';
@@ -86,6 +86,8 @@ export interface ChoiceItem extends LearnBase {
   traps?: string[];
   /** Getippte Antworten müssen wie die Lösung geschrieben sein (z. B. vollständig gekürzt), sonst zählt jede gleichwertige (#1129). */
   strict?: boolean;
+  /** Sprechbare Teile einer Aufgabe aus einer Vorlage (#1505): Die App spielt sie nacheinander als vorgerenderte Bausteine. */
+  speech?: string[];
 }
 
 export interface ClozeGap {
@@ -703,7 +705,9 @@ function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): C
         const near = nearbyAnswers(task.value, task.format, rng, wrongCount + traps.length).filter((w) => !traps.some((t) => t.text === w));
         // Brüche als Formel (#1181); getippte Antworten prüft `checkTypedAnswer` weiter gegen „3/4“.
         const wrong = [...traps.map((t) => t.text), ...near].slice(0, wrongCount).map(fractionToTex);
-        const draft: ChoiceItem = { ...base, kind: 'choice', question: task.prompt, correct: fractionToTex(task.answer), wrong, ...(traps.length ? { traps: wrong.map((_, i) => traps[i]?.rule ?? '-') } : {}), ...(task.strict ? { strict: true } : {}), ...(task.figure ? { image: task.figure } : {}), ...(item.info ? { info: item.info } : {}) };
+        // Sprechbare Teile (#1505): Sie reisen im Wert der Option mit, damit auch Server und andere Geräte sie haben.
+        const speech = speechParts(compiled, task);
+        const draft: ChoiceItem = { ...base, kind: 'choice', question: task.prompt, correct: fractionToTex(task.answer), wrong, ...(traps.length ? { traps: wrong.map((_, i) => traps[i]?.rule ?? '-') } : {}), ...(task.strict ? { strict: true } : {}), ...(task.figure ? { image: task.figure } : {}), ...(item.info ? { info: item.info } : {}), ...(speech && speech.length > 1 ? { speech: speech.map((p) => p.text) } : {}) };
         drafts.push(draft);
         if (task.format === 'zeichen') closed.add(draft);
       }
@@ -851,7 +855,7 @@ export const LEARN_NAME_MAX = 60;
 /** Felder je Lernart in der Reihenfolge, in der sie in der Option stehen (nach der Kennung). */
 const OPTION_FIELDS = {
   pair: ['a', 'b', 'level', 'category'],
-  choice: ['question', 'correct', 'wrong', 'info', 'source', 'image', 'level', 'difficulty', 'category', 'traps', 'strict'],
+  choice: ['question', 'correct', 'wrong', 'info', 'source', 'image', 'level', 'difficulty', 'category', 'traps', 'strict', 'speech'],
   cloze: ['text', 'info', 'level', 'category', 'title', 'source'],
   estimate: ['question', 'value', 'unit', 'min', 'max', 'info', 'source', 'level', 'category'],
   event: ['event', 'year', 'rank', 'series', 'info', 'source', 'level', 'category'],
@@ -906,6 +910,13 @@ const cleanText = (value: unknown, max = LEARN_FIELD_MAX): string | null => {
   return t.length > 0 && t.length <= max ? t : null;
 };
 const cleanNumber = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null);
+/** Sprechteil unverändert lassen – Leerzeichen am Rand gehören zum Sprechtext („+ _ <“), nur Steuerzeichen fallen weg. */
+const cleanSpeech = (value: unknown): string | null => {
+  if (typeof value !== 'string') return null;
+  // eslint-disable-next-line no-control-regex
+  const t = value.replace(/[\x00-\x09\x0b-\x1f\x7f]/g, '');
+  return t.trim().length > 0 && t.length <= 200 ? t : null;
+};
 const ENTRY_ID = /^[^\s]{1,80}$/;
 
 function decodeEntry(kind: LearnKind, entry: unknown): LearnItem | null {
@@ -916,7 +927,13 @@ function decodeEntry(kind: LearnKind, entry: unknown): LearnItem | null {
     const f = fields[i]!;
     const v = entry[i + 1];
     if (v === null || v === undefined) continue;
-    if (f === 'values') {
+    if (f === 'speech') {
+      // Sprechteile sind Beiwerk (#1505): Unbrauchbare fallen weg, statt die ganze Frage zu verwerfen.
+      if (Array.isArray(v) && v.length <= 32) {
+        const list = v.map(cleanSpeech);
+        if (list.every((x) => x !== null) && list.length > 1) out.speech = list;
+      }
+    } else if (f === 'values') {
       if (!Array.isArray(v)) return null;
       const values: ProfileValue[] = [];
       for (const p of v.slice(0, 6)) {

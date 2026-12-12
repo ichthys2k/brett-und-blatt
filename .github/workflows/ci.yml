@@ -480,6 +480,12 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
 
+      # Vorleser (#1505): Katalog der Vorlagen-Bausteine deterministisch neu bauen (gleiche Proben wie
+      # beim Rendern), damit die Prüfung neue oder veraltete Bausteine im Manifest erkennt.
+      - name: Vorleser-Katalog der Vorlagen bauen
+        if: env.HAS_KLAENGE == 'true' && env.HAS_R2_VORLESER == 'true'
+        run: node scripts/vorleser/katalog-bauen.mjs
+
       # Vorleser (#1506): Der Bestand wird aus dem Inhalt frisch berechnet, nicht aus dem eingecheckten
       # Manifest gelesen – so fällt auch neuer Text auf, für den niemand gerendert hat. Fehlt eine MP3,
       # bricht der Deploy ab: Die App würde sonst still auf die Browserstimme zurückfallen.

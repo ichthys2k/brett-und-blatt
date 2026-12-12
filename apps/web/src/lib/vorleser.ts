@@ -1,7 +1,7 @@
 import { mathToSpeech } from '@brett-und-blatt/engine';
-import { registerSpeech, registerSpeechSequence } from '@brett-und-blatt/ui';
-import manifest from './vorleser-manifest.json';
+import { registerSpeech, registerSpeechSequence, registerSpeechTask } from '@brett-und-blatt/ui';
 import { GAME_SERVER } from './server';
+import { music } from './music';
 import { getSoundSettings } from './sound';
 
 /*
@@ -10,8 +10,22 @@ import { getSoundSettings } from './sound';
  * mit dem gesprochenen Text aus mathToSpeech, nie mit dem Rohtext.
  */
 
-const VOICE: string = (manifest as { voice?: string }).voice ?? 'vorleser-kind';
-const FILES: Record<string, string> = (manifest as { files?: Record<string, string> }).files ?? {};
+type VorleserManifest = { voice?: string; files?: Record<string, string>; parts?: Record<string, string> };
+
+// Das Manifest wiegt rund 1,4 MB. Als eigenes Bündel bleibt der Start-Brocken unter der Vorab-Speichergrenze
+// des Service Workers (2 MiB); offline kommt es trotzdem mit, weil der Service Worker es mit speichert.
+const manifestLoad: Promise<VorleserManifest> = import('./vorleser-manifest.json')
+  .then((m) => (m.default ?? m) as VorleserManifest)
+  .catch(() => ({}));
+let loadedManifest: VorleserManifest | null = null;
+// Feste Texte (`files`) und Bausteine der Aufgabenvorlagen (`parts`, #1505) sind getrennt abgelegt.
+const FILES: Record<string, string> = {};
+void manifestLoad.then((m) => {
+  loadedManifest = m;
+  Object.assign(FILES, m.files, m.parts);
+});
+
+const VOICE = 'vorleser-kind';
 // Die MP3s liegen nicht im Browser-Bundle, sondern in R2 (#1444) – sonst würde jeder Deploy mit jedem
 // neuen Sprechtext größer. Ausgeliefert über den Spieleserver, Dateiname = Hash des Sprechtexts.
 // Ohne Server (GAME_SERVER null) bleibt nur die Browserstimme.
@@ -49,11 +63,31 @@ export function vorleserFile(text: string): string | null {
   return id ? `${id}.mp3` : null;
 }
 
+// Solange der Vorleser spricht, läuft die Musik auf 10 %. Kurze Pausen zwischen Teilen einer Folge
+// halten sie unten; erst nach einer Gedenksekunde blendet sie wieder auf.
+let duckRelease: ReturnType<typeof setTimeout> | null = null;
+function duckMusic(on: boolean): void {
+  if (duckRelease) clearTimeout(duckRelease);
+  duckRelease = null;
+  if (on) music.setDucked(true);
+  else duckRelease = setTimeout(() => music.setDucked(false), 500);
+}
+
 let currentAudio: HTMLAudioElement | null = null;
 let currentUtterance: SpeechSynthesisUtterance | null = null;
 
+// Beendet das gerade laufende Teilstück einer Folge, ohne dass es auf die Browserstimme ausweicht.
+let abortPart: (() => void) | null = null;
+
 export function stopSpeech(): void {
+  duckMusic(false);
+  (speakMathSequence as any)._token = null;
+  const abort = abortPart;
+  abortPart = null;
+  abort?.();
   if (currentAudio) {
+    currentAudio.onended = null;
+    currentAudio.onerror = null;
     currentAudio.pause();
     currentAudio.src = '';
     currentAudio = null;
@@ -68,7 +102,10 @@ export function stopSpeech(): void {
 
 function speakWithBrowser(spoken: string, volume: number): void {
   try {
-    if (typeof speechSynthesis === 'undefined') return;
+    if (typeof speechSynthesis === 'undefined') {
+      duckMusic(false);
+      return;
+    }
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(spoken);
     u.lang = 'de-DE';
@@ -76,10 +113,12 @@ function speakWithBrowser(spoken: string, volume: number): void {
     currentUtterance = u;
     u.onend = () => {
       if (currentUtterance === u) currentUtterance = null;
+      duckMusic(false);
     };
+    u.onerror = () => duckMusic(false);
     speechSynthesis.speak(u);
   } catch {
-    // ohne Sprachausgabe bleibt es still
+    duckMusic(false);
   }
 }
 
@@ -90,6 +129,7 @@ function playSpoken(spoken: string, opts: { volume?: number; force?: boolean } =
   const volume = opts.volume ?? settings.speechVolume ?? 0.9;
   if (!spoken) return false;
   stopSpeech();
+  duckMusic(true);
   const hash = speechHashFromSpoken(spoken);
   const id = FILES[hash] ?? FILES[spoken];
   const file = id && BASE ? `${BASE}${id}.mp3` : null;
@@ -99,6 +139,7 @@ function playSpoken(spoken: string, opts: { volume?: number; force?: boolean } =
     currentAudio = audio;
     audio.onended = () => {
       if (currentAudio === audio) currentAudio = null;
+      duckMusic(false);
     };
     void audio.play().catch(() => {
       if (currentAudio === audio) currentAudio = null;
@@ -130,14 +171,34 @@ export async function speakMathSequence(texts: string[], opts: { volume?: number
   for (const spoken of parts) {
     if ((speakMathSequence as any)._token !== token) return false;
     const ok = await playSpokenAsync(spoken, volume);
-    if (!ok && (speakMathSequence as any)._token !== token) return false;
+    if ((speakMathSequence as any)._token !== token) return false;
+    void ok;
   }
   return true;
 }
 
 function playSpokenAsync(spoken: string, volume: number): Promise<boolean> {
-  return new Promise((resolve) => {
+  return new Promise((resolveRaw) => {
+    let done = false;
+    const resolve = (ok: boolean) => {
+      if (done) return;
+      done = true;
+      if (abortPart === abort) abortPart = null;
+      duckMusic(false);
+      resolveRaw(ok);
+    };
+    // stopSpeech() (neue Folge, Seitenwechsel): still beenden, nicht auf die Browserstimme ausweichen.
+    const abort = () => {
+      done = true;
+      resolveRaw(false);
+    };
     if (!spoken) return resolve(false);
+    abortPart = abort;
+    duckMusic(true);
+    const fallback = () => {
+      if (done) return;
+      void speakWithBrowserAsync(spoken, volume).then(resolve);
+    };
     const hash = speechHashFromSpoken(spoken);
     const id = FILES[hash] ?? FILES[spoken];
     const file = id && BASE ? `${BASE}${id}.mp3` : null;
@@ -146,11 +207,11 @@ function playSpokenAsync(spoken: string, volume: number): Promise<boolean> {
       audio.volume = Math.max(0, Math.min(1, volume));
       currentAudio = audio;
       audio.onended = () => { if (currentAudio === audio) currentAudio = null; resolve(true); };
-      audio.onerror = () => { if (currentAudio === audio) currentAudio = null; speakWithBrowserAsync(spoken, volume).then(resolve); };
-      void audio.play().catch(() => { if (currentAudio === audio) currentAudio = null; speakWithBrowserAsync(spoken, volume).then(resolve); });
+      audio.onerror = () => { if (currentAudio === audio) currentAudio = null; fallback(); };
+      void audio.play().catch(() => { if (currentAudio === audio) currentAudio = null; fallback(); });
       return;
     }
-    speakWithBrowserAsync(spoken, volume).then(resolve);
+    fallback();
   });
 }
 
@@ -200,7 +261,26 @@ export function speechAvailable(): boolean {
 }
 
 export function vorleserVoice(): string {
-  return VOICE;
+  return loadedManifest?.voice ?? VOICE;
+}
+
+/**
+ * Spricht eine Aufgabe aus einer Vorlage (#1505): Die Bausteine kommen als vorgerenderte Sequenz,
+ * danach der Anschluss (z. B. A–D). Fehlt auch nur ein Baustein, kommt die ganze Aufgabe am Stück
+ * über die Browserstimme – nie halb vorgerendert, halb Browser.
+ */
+export async function speakTaskParts(
+  parts: string[] | null,
+  fallbackText: string,
+  tail: string[] = [],
+  opts: { volume?: number; force?: boolean; lead?: string[] } = {}
+): Promise<boolean> {
+  // Erst wenn das Manifest da ist, lässt sich sagen, ob alle Bausteine vorgerendert sind.
+  await manifestLoad;
+  // Teile ohne Sprechtext (z. B. ein Komma) fallen weg; erst dann entscheidet sich, ob alle Bausteine da sind.
+  const audible = (parts ?? []).filter((part) => speechText(part) !== '');
+  const complete = audible.length > 1 && audible.every((part) => vorleserFile(part) !== null);
+  return speakMathSequence([...(opts.lead ?? []), ...(complete ? audible : [fallbackText]), ...tail], opts);
 }
 
 // Web-App meldet den Vorleser bei der UI an (für Quiz-Hülle usw.).
@@ -210,4 +290,7 @@ registerSpeech(
 );
 registerSpeechSequence((texts, opts) => {
   void speakMathSequence(texts, opts);
+});
+registerSpeechTask((parts, fallback, tail, opts) => {
+  void speakTaskParts(parts, fallback, tail, opts);
 });

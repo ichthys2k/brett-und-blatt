@@ -70,8 +70,8 @@ export const CONSOLE_TABS: readonly ConsoleTabEntry[] = [
   { id: 'options', labelKey: 'console.tab.options', icon: '⚙️', path: paths.sound, sub: [], routes: ['sound', 'imprint', 'privacy', 'operator'] },
 ];
 
-/** Routen, die bewusst ohne Konsolen-Rahmen erscheinen: die Partie, Bildschirme für Fernseher und Beamer, Einbettungen, die Schauseite. */
-export const ROUTES_WITHOUT_PLACE: readonly string[] = ['play', 'display', 'tournamentBeamer', 'tournamentEmbed', 'seriesEmbed', 'gallery', 'recordScanner'];
+/** Routen, die bewusst ohne Konsolen-Rahmen erscheinen: die Partie, Bildschirme für Fernseher und Beamer, Einbettungen, die Schauseiten. */
+export const ROUTES_WITHOUT_PLACE: readonly string[] = ['play', 'display', 'tournamentBeamer', 'tournamentEmbed', 'seriesEmbed', 'gallery', 'backdrops', 'recordScanner'];
 
 /** Haupt- und Unterreiter einer Route; `null`, wenn die Route keinen Platz in der Navigation hat. */
 export function placeForRoute(routeName: string): { tab: ConsoleTab; sub: string | null } | null {
