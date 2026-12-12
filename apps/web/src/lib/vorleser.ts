@@ -76,9 +76,18 @@ function duckMusic(on: boolean): void {
 let currentAudio: HTMLAudioElement | null = null;
 let currentUtterance: SpeechSynthesisUtterance | null = null;
 
+// Beendet das gerade laufende Teilstück einer Folge, ohne dass es auf die Browserstimme ausweicht.
+let abortPart: (() => void) | null = null;
+
 export function stopSpeech(): void {
   duckMusic(false);
+  (speakMathSequence as any)._token = null;
+  const abort = abortPart;
+  abortPart = null;
+  abort?.();
   if (currentAudio) {
+    currentAudio.onended = null;
+    currentAudio.onerror = null;
     currentAudio.pause();
     currentAudio.src = '';
     currentAudio = null;
@@ -162,19 +171,34 @@ export async function speakMathSequence(texts: string[], opts: { volume?: number
   for (const spoken of parts) {
     if ((speakMathSequence as any)._token !== token) return false;
     const ok = await playSpokenAsync(spoken, volume);
-    if (!ok && (speakMathSequence as any)._token !== token) return false;
+    if ((speakMathSequence as any)._token !== token) return false;
+    void ok;
   }
   return true;
 }
 
 function playSpokenAsync(spoken: string, volume: number): Promise<boolean> {
   return new Promise((resolveRaw) => {
+    let done = false;
     const resolve = (ok: boolean) => {
+      if (done) return;
+      done = true;
+      if (abortPart === abort) abortPart = null;
       duckMusic(false);
       resolveRaw(ok);
     };
+    // stopSpeech() (neue Folge, Seitenwechsel): still beenden, nicht auf die Browserstimme ausweichen.
+    const abort = () => {
+      done = true;
+      resolveRaw(false);
+    };
     if (!spoken) return resolve(false);
+    abortPart = abort;
     duckMusic(true);
+    const fallback = () => {
+      if (done) return;
+      void speakWithBrowserAsync(spoken, volume).then(resolve);
+    };
     const hash = speechHashFromSpoken(spoken);
     const id = FILES[hash] ?? FILES[spoken];
     const file = id && BASE ? `${BASE}${id}.mp3` : null;
@@ -183,11 +207,11 @@ function playSpokenAsync(spoken: string, volume: number): Promise<boolean> {
       audio.volume = Math.max(0, Math.min(1, volume));
       currentAudio = audio;
       audio.onended = () => { if (currentAudio === audio) currentAudio = null; resolve(true); };
-      audio.onerror = () => { if (currentAudio === audio) currentAudio = null; speakWithBrowserAsync(spoken, volume).then(resolve); };
-      void audio.play().catch(() => { if (currentAudio === audio) currentAudio = null; speakWithBrowserAsync(spoken, volume).then(resolve); });
+      audio.onerror = () => { if (currentAudio === audio) currentAudio = null; fallback(); };
+      void audio.play().catch(() => { if (currentAudio === audio) currentAudio = null; fallback(); });
       return;
     }
-    speakWithBrowserAsync(spoken, volume).then(resolve);
+    fallback();
   });
 }
 
