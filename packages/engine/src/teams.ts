@@ -81,3 +81,12 @@ export function teamsFor(info: Pick<GameInfo, 'teams'>, options: Options, seats?
   if (when.seats !== undefined && seats !== undefined && seats !== when.seats) return undefined;
   return teams;
 }
+
+/**
+ * Teamwahl für viele Plätze (Teamstaffel, #1367): Teilt die Plätze zufällig in so wenige Gruppen,
+ * dass keine mehr als `maxSize` Plätze hat; die Größen unterscheiden sich höchstens um eins
+ * (6 Plätze: 3 + 3, 10: 4 + 3 + 3, 30: acht Gruppen zu 4 und 3). Gibt je Platz die Gruppe (ab 0) zurück.
+ */
+export function randomGroups(seats: number, maxSize: number, random: () => number): number[] {
+  return shuffledTeams(seats, Math.max(1, Math.ceil(seats / Math.max(1, maxSize))), random);
+}

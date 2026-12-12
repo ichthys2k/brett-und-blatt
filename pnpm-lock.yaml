@@ -417,6 +417,9 @@ importers:
       '@brett-und-blatt/game-target-number':
         specifier: workspace:*
         version: link:../../packages/games/target-number
+      '@brett-und-blatt/game-team-relay':
+        specifier: workspace:*
+        version: link:../../packages/games/team-relay
       '@brett-und-blatt/game-ten-stages':
         specifier: workspace:*
         version: link:../../packages/games/ten-stages
@@ -716,6 +719,9 @@ importers:
       '@brett-und-blatt/game-symbol-match':
         specifier: workspace:*
         version: link:../../packages/games/symbol-match
+      '@brett-und-blatt/game-team-relay':
+        specifier: workspace:*
+        version: link:../../packages/games/team-relay
       '@brett-und-blatt/game-ten-stages':
         specifier: workspace:*
         version: link:../../packages/games/ten-stages
@@ -1581,6 +1587,22 @@ importers:
       '@brett-und-blatt/engine':
         specifier: workspace:*
         version: link:../../engine
+      '@brett-und-blatt/ui':
+        specifier: workspace:*
+        version: link:../../ui
+    devDependencies:
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+
+  packages/games/team-relay:
+    dependencies:
+      '@brett-und-blatt/engine':
+        specifier: workspace:*
+        version: link:../../engine
+      '@brett-und-blatt/game-knowledge-wheel':
+        specifier: workspace:*
+        version: link:../knowledge-wheel
       '@brett-und-blatt/ui':
         specifier: workspace:*
         version: link:../../ui

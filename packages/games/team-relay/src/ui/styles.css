@@ -1,0 +1,158 @@
+.trl {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  width: 100%;
+  max-width: 44rem;
+  margin: 0 auto;
+}
+
+.trl-bar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+
+.trl-mates,
+.trl-hint,
+.trl-info,
+.trl-wait {
+  margin: 0;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.trl-question {
+  margin: 0;
+  font-size: clamp(1.1rem, 3.6vw, 1.7rem);
+  font-weight: 700;
+  text-align: center;
+}
+
+.trl-hand {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.5rem;
+}
+
+.trl-card {
+  min-height: 4.5rem;
+  padding: 0.5rem 0.8rem;
+  border: 2px solid var(--color-line);
+  border-radius: 0.8rem;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.trl-card[data-chosen] {
+  border-color: var(--color-accent);
+  outline: 3px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.trl-card:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.trl-submit {
+  align-self: center;
+  min-height: 3rem;
+  padding-inline: 1.4rem;
+}
+
+.trl-answers {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trl-answers > li {
+  padding: 0.5rem 0.8rem;
+  border: 2px solid var(--color-line);
+  border-radius: 0.6rem;
+  background: var(--color-surface);
+}
+
+.trl-answers > li[data-correct] {
+  border-color: var(--color-accent);
+  font-weight: 700;
+}
+
+.trl-answers > li[data-correct]::before {
+  content: '✓ ';
+}
+
+.trl-answers > li[data-picked]:not([data-correct])::before {
+  content: '✗ ';
+}
+
+.trl-verdict {
+  margin: 0;
+  font-weight: 700;
+  text-align: center;
+}
+
+.trl-over {
+  text-align: center;
+}
+
+.trl-progress {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trl-progress > li {
+  display: grid;
+  grid-template-columns: 6rem 1fr 3.2rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+}
+
+.trl-progress > li[data-mine] {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.trl-progress > li[data-winner] .trl-name::after {
+  content: ' 🏆';
+}
+
+.trl-bar {
+  height: 0.8rem;
+  border-radius: 0.4rem;
+  background: var(--color-line);
+  overflow: hidden;
+}
+
+.trl-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
+}
+
+.trl-members {
+  grid-column: 1 / -1;
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+
+.trl-wall-goal {
+  margin: 0 0 0.6rem;
+  font-size: 1.3rem;
+  text-align: center;
+}
