@@ -975,6 +975,31 @@
     "uebernommen": "2026-12-10"
   },
   {
+    "schluessel": "wirtsstube.brezel",
+    "datei": "wirtsstube/brezel.glb",
+    "lod1": "wirtsstube/brezel-lod1.glb",
+    "lod1Dreiecke": 699,
+    "titel": "Brezel auf Holzteller (Wirtsstube)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/wirtsstube/brezel",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 71.6,
+    "hoeheMeter": 0.04,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.02042,
+      "radius": 0.0661,
+      "bbox": {
+        "breite": 0.13219,
+        "hoehe": 0.04085,
+        "tiefe": 0.12644
+      }
+    },
+    "uebernommen": "2026-12-12"
+  },
+  {
     "schluessel": "wirtsstube.kamin",
     "datei": "wirtsstube/kamin.glb",
     "lod1": "wirtsstube/kamin-lod1.glb",
@@ -998,6 +1023,31 @@
       }
     },
     "uebernommen": "2026-12-10"
+  },
+  {
+    "schluessel": "wirtsstube.katze",
+    "datei": "wirtsstube/katze.glb",
+    "lod1": "wirtsstube/katze-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Tavernenkatze (Wirtsstube)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/wirtsstube/katze",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 65.6,
+    "hoeheMeter": 0.06,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.03004,
+      "radius": 0.01962,
+      "bbox": {
+        "breite": 0.03609,
+        "hoehe": 0.06007,
+        "tiefe": 0.03923
+      }
+    },
+    "uebernommen": "2026-12-12"
   },
   {
     "schluessel": "wirtsstube.kerze",
@@ -1050,6 +1100,31 @@
     "uebernommen": "2026-12-10"
   },
   {
+    "schluessel": "wirtsstube.krug",
+    "datei": "wirtsstube/krug.glb",
+    "lod1": "wirtsstube/krug-lod1.glb",
+    "lod1Dreiecke": 699,
+    "titel": "Milchkrug (Wirtsstube)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/wirtsstube/krug",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 60.6,
+    "hoeheMeter": 0.05,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.02511,
+      "radius": 0.01921,
+      "bbox": {
+        "breite": 0.03825,
+        "hoehe": 0.05022,
+        "tiefe": 0.03842
+      }
+    },
+    "uebernommen": "2026-12-12"
+  },
+  {
     "schluessel": "wirtsstube.leuchter",
     "datei": "wirtsstube/leuchter.glb",
     "lod1": "wirtsstube/leuchter-lod1.glb",
@@ -1073,6 +1148,31 @@
       }
     },
     "uebernommen": "2026-12-10"
+  },
+  {
+    "schluessel": "wirtsstube.regal",
+    "datei": "wirtsstube/regal.glb",
+    "lod1": "wirtsstube/regal-lod1.glb",
+    "lod1Dreiecke": 700,
+    "titel": "Vorratsregal (Wirtsstube)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/wirtsstube/regal",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2600,
+    "groesseKb": 97.2,
+    "hoeheMeter": 0.32,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.1606,
+      "radius": 0.24522,
+      "bbox": {
+        "breite": 0.49044,
+        "hoehe": 0.3212,
+        "tiefe": 0.16757
+      }
+    },
+    "uebernommen": "2026-12-12"
   },
   {
     "schluessel": "wirtsstube.stuhl",

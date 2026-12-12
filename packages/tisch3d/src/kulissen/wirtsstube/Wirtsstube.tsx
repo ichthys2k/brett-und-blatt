@@ -1,7 +1,7 @@
 /**
  * Kulisse „Wirtsstube“ (#1498 K4): warme Gaststube in Brezelbach für Würfel- und Kartenspiele. Der Tisch ist
  * ein runder Wirtshaustisch; dahinter Kamin mit Feuer, an den Seiten Schanktresen und Wandregal, darüber ein
- * Wagenrad-Leuchter, rundum Stühle, Fässer und Kisten, am Kamin schläft die Tavernenkatze (antippbar).
+ * Wagenrad-Leuchter, rundum Stühle, Fässer und Kisten, am Kamin sitzt die Tavernenkatze (antippbar).
  *
  * Maße in Metern wie eine echte Stube (Tischplatte bei y = 0, Boden 0,75 m darunter). Requisiten kommen aus
  * dem Figurenkatalog (`wirtsstube.*`, `arena.*`); fehlt ein Modell, steht eine einfache Ersatzform da.
@@ -190,7 +190,7 @@ function TableCandle({ position, env }: { position: Vec3; env: number }) {
   );
 }
 
-/** Schlafende Tavernenkatze: atmet, streckt sich beim Antippen. */
+/** Tavernenkatze am Kamin: atmet, streckt sich beim Antippen. */
 function TavernCat({ position, rotY, onInteract }: { position: Vec3; rotY: number; onInteract?: () => void }) {
   const grp = useRef<Group>(null);
   const woke = useRef(-10);
@@ -327,14 +327,14 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
           </Prop>
         </group>
 
-        {/* Milchkrug und Brezelkorb auf dem Tresen */}
+        {/* Milchkrug und Brezel auf dem Tresen */}
         <Prop model="wirtsstube.krug" position={[-wallX + 0.4, FLOOR + 1.05, 0.05]} rotY={0.6} height={0.2} diameter={0.16}>
           <mesh position={[0, 0.09, 0]}>
             <cylinderGeometry args={[0.06, 0.07, 0.18, 12]} />
             <meshStandardMaterial color="#d9cbb0" roughness={0.6} />
           </mesh>
         </Prop>
-        <Prop model="wirtsstube.brezelkorb" position={[-wallX + 0.42, FLOOR + 1.05, -0.3]} rotY={-0.3} height={0.12} diameter={0.3}>
+        <Prop model="wirtsstube.brezel" position={[-wallX + 0.42, FLOOR + 1.05, -0.3]} rotY={-0.3} height={0.08} diameter={0.3}>
           <mesh position={[0, 0.05, 0]}>
             <cylinderGeometry args={[0.13, 0.1, 0.1, 14]} />
             <meshStandardMaterial color="#a77b45" roughness={0.9} />
@@ -342,7 +342,7 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
         </Prop>
 
         {/* Holzbank an der Rückwand links vom Kamin, Kuckucksuhr rechts davon */}
-        <Prop model="wirtsstube.bank" position={[-1.25, FLOOR, wallZ + 0.3]} height={0.48} diameter={1.3}>
+        <Prop model="wirtsstube.bank" position={[-1.25, FLOOR, wallZ + 0.3]} rotY={Math.PI / 2} height={0.48} diameter={1.3}>
           <Box at={[0, 0.44, 0]} size={[1.2, 0.06, 0.32]} color="#5b3a20" />
           <Box at={[-0.5, 0.21, 0]} size={[0.08, 0.42, 0.28]} color="#4a2f19" />
           <Box at={[0.5, 0.21, 0]} size={[0.08, 0.42, 0.28]} color="#4a2f19" />
@@ -394,7 +394,14 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
           </Prop>
         ))}
 
-        <TavernCat position={[0.85, FLOOR, wallZ + 0.6]} rotY={-0.6} onInteract={onInteract} />
+        {/* Die Katze sitzt auf einem Fass neben dem Kamin – am Boden verdeckte sie der Tisch */}
+        <Prop model="arena.fass" position={[0.95, FLOOR, wallZ + 0.45]} rotY={0.9} height={0.5} diameter={0.42}>
+          <mesh position={[0, 0.25, 0]}>
+            <cylinderGeometry args={[0.2, 0.2, 0.5, 16]} />
+            <meshStandardMaterial color="#6b4322" roughness={0.85} />
+          </mesh>
+        </Prop>
+        <TavernCat position={[0.95, FLOOR + 0.5, wallZ + 0.45]} rotY={-0.4} onInteract={onInteract} />
         <Chandelier env={env} />
       </group>
 

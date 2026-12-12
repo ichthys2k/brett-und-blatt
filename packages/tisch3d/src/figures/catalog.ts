@@ -143,6 +143,26 @@ const MODEL_URLS: Record<string, { lod0: string; lod1?: string; tintable?: boole
     lod1: new URL('./modelle/arena/kisten-lod1.glb', import.meta.url).href,
     tintable: false,
   },  // Kulisse Wirtsstube (#1498 K4)
+  'wirtsstube.brezel': {
+    lod0: new URL('./modelle/wirtsstube/brezel.glb', import.meta.url).href,
+    lod1: new URL('./modelle/wirtsstube/brezel-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'wirtsstube.katze': {
+    lod0: new URL('./modelle/wirtsstube/katze.glb', import.meta.url).href,
+    lod1: new URL('./modelle/wirtsstube/katze-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'wirtsstube.krug': {
+    lod0: new URL('./modelle/wirtsstube/krug.glb', import.meta.url).href,
+    lod1: new URL('./modelle/wirtsstube/krug-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'wirtsstube.regal': {
+    lod0: new URL('./modelle/wirtsstube/regal.glb', import.meta.url).href,
+    lod1: new URL('./modelle/wirtsstube/regal-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
   'wirtsstube.bank': {
     lod0: new URL('./modelle/wirtsstube/bank.glb', import.meta.url).href,
     lod1: new URL('./modelle/wirtsstube/bank-lod1.glb', import.meta.url).href,
