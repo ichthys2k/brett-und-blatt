@@ -269,7 +269,10 @@ export default function DiceTable({ dice, rollKey, setId, calm, simulateDice, fe
     const renderer = new WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = SRGBColorSpace;
-    renderer.shadowMap.enabled = true;
+    // PowerVR-Grafik (Pixel 10) stürzt beim Lesen der Schattenkarte ab (three.js #34311): dort ohne Schatten.
+    const gpu = renderer.getContext();
+    const gpuInfo = gpu.getExtension('WEBGL_debug_renderer_info');
+    renderer.shadowMap.enabled = !/powervr/i.test(String(gpu.getParameter(gpuInfo ? gpuInfo.UNMASKED_RENDERER_WEBGL : gpu.RENDERER)));
     renderer.shadowMap.type = PCFSoftShadowMap;
     renderer.domElement.setAttribute('aria-hidden', 'true');
     renderer.domElement.style.display = 'block';

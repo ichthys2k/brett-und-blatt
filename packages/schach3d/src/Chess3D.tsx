@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { capturedPieces, isSoftwareRenderer, moveSteps, parsePlacement, pendingMoves, squareName, stepCursor, traySpot, type PieceType, type PlayedMove } from './choreo';
+import { capturedPieces, isSoftwareRenderer, moveSteps, parsePlacement, pendingMoves, shadowsCrash, squareName, stepCursor, traySpot, type PieceType, type PlayedMove } from './choreo';
 import { baseOffset, figureSetById, sideColor, sideKey, tintMaterials, type FigureSet } from './figures';
 import './schach3d.css';
 
@@ -61,7 +61,7 @@ export default function Chess3D(props: Chess3DProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const fullscreen = useFullscreen3D(wrapRef);
   const [busy, setBusyState] = useState(false);
-  const [software] = useState(softwareRendering);
+  const [{ software, noShadows }] = useState(probeWebgl);
   const [ownCursor, setCursor] = useState<number | null>(null);
   const ownSkip = useRef<() => void>(() => {});
   const skipRef = props.skipRef ?? ownSkip;
@@ -103,7 +103,7 @@ export default function Chess3D(props: Chess3DProps) {
         onBlur={() => setCursor(null)}
       >
         <Canvas
-          shadows={!software}
+          shadows={!software && !noShadows}
           dpr={software ? 0.5 : [1, 2]}
           camera={{ position: [0, 11.4, 13.8], fov: 38, near: 0.2, far: 400 }}
           gl={{ antialias: !software }}
@@ -159,33 +159,35 @@ async function reloadWithUpdate(): Promise<void> {
   window.location.reload();
 }
 
+interface WebglProbe {
+  available: boolean;
+  software: boolean;
+  noShadows: boolean;
+}
 /**
  * Kann der Browser WebGL 2? three.js braucht es; ohne gibt es eine klare Meldung statt eines Absturzes.
  * Die Probe gibt ihren Kontext sofort wieder frei: Safari auf dem iPhone erlaubt nur wenige gleichzeitige
  * WebGL-Kontexte und gibt vergessene erst spät zurück, dann scheitert das eigentliche Brett mit
  * „Error creating WebGL context“.
- */
-let probed: { available: boolean; software: boolean } | null = null;
-function probeWebgl(): { available: boolean; software: boolean } {
-  if (probed) return probed;
-  try {
-    if (typeof document === 'undefined') return { available: true, software: false };
-    const gl = document.createElement('canvas').getContext('webgl2');
-    if (!gl) return (probed = { available: false, software: false });
-    const info = gl.getExtension('WEBGL_debug_renderer_info');
-    const renderer = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? '');
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return (probed = { available: true, software: isSoftwareRenderer(renderer) });
-  } catch {
-    return (probed = { available: false, software: false });
-  }
-}
-const webgl2Available = () => probeWebgl().available;
-/**
  * Ohne Grafikkarte (Schulrechner ohne Treiber, Testbrowser) zeichnet der Prozessor jedes Bild: dann mit halber
  * Auflösung, ohne Kantenglättung und Schatten, damit die Seite bedienbar bleibt.
  */
-const softwareRendering = () => probeWebgl().software;
+let probed: WebglProbe | null = null;
+function probeWebgl(): WebglProbe {
+  if (probed) return probed;
+  try {
+    if (typeof document === 'undefined') return { available: true, software: false, noShadows: false };
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl) return (probed = { available: false, software: false, noShadows: false });
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const renderer = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? '');
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return (probed = { available: true, software: isSoftwareRenderer(renderer), noShadows: shadowsCrash(renderer) });
+  } catch {
+    return (probed = { available: false, software: false, noShadows: false });
+  }
+}
+const webgl2Available = () => probeWebgl().available;
 
 /**
  * Fängt Fehler der 3D-Szene ab (Modell lädt nicht, WebGL fehlt …) und zeigt sie mit Grund an, damit sich
