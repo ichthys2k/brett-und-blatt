@@ -1,3 +1,4 @@
+import { iconNode } from "../icons";
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
 import { KnsDialog } from "./KnsDialog";
 
@@ -55,7 +56,7 @@ export function KnsIconButton({
       {...rest}
     >
       <span className="kns-iconbutton-icon" aria-hidden="true">
-        {icon}
+        {iconNode(icon)}
       </span>
       {showLabel && <span className="kns-iconbutton-label">{label}</span>}
     </button>
@@ -203,7 +204,7 @@ export function KnsSeatRow({
       aria-current={active ? "true" : undefined}
       {...rest}
     >
-      {leading && <span className="kns-seat-leading">{leading}</span>}
+      {leading && <span className="kns-seat-leading">{iconNode(leading)}</span>}
       <span className="kns-seat-text">
         <span className="kns-seat-name">
           {winner ? "🏆 " : ""}

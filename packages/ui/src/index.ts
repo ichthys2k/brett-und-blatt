@@ -222,3 +222,4 @@ export { MoveCarouselBar, type MoveCarouselBarProps } from './input/MoveCarousel
 
 export * from './konsole';
 export { withQuizUi } from './packs/withQuizUi';
+export * from './icons';

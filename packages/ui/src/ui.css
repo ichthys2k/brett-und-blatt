@@ -2741,3 +2741,23 @@ body:has(.bub-dragging) .bub-inspect-float {
 /* Erzeugte Bilder in Aufgaben (#1190): passt sich der Breite an, bleibt lesbar groß. */
 .bub-figure { display: inline-flex; justify-content: center; max-width: 100%; }
 .bub-figure > svg { width: auto; height: auto; max-width: min(100%, 22rem); max-height: 11rem; }
+
+/* Kleine Symbole (#1512): `Icon` zeichnet in `currentColor`; Gold nur als Zweitfarbe. */
+.bub-icon {
+  --bub-icon-gold: #c9962b;
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.125em;
+}
+.bub-icon-missing {
+  opacity: 0.5;
+}
+.bub-icon-img {
+  object-fit: contain;
+  vertical-align: -0.25em;
+}
+
+/* Raumcode-Emoji (die 16 echten Emoji, #1520): immer die Systemschrift, nie die eigene Emoji-Schrift. */
+.bub-roomcode {
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+}

@@ -1,3 +1,4 @@
+import { iconNode } from "../icons";
 import { useEffect, useState, type ReactNode } from 'react';
 import { splitMode } from './logic';
 
@@ -66,7 +67,7 @@ export function KnsSplit({ nav, current, onSelect, label = 'Kategorien', classNa
           <button key={item.id} type="button" className="kns-split-tab" aria-current={item.id === current ? 'true' : undefined} data-kns-id={`cat:${item.id}`} onClick={() => onSelect(item.id)}>
             {item.icon && (
               <span className="kns-split-icon" aria-hidden="true">
-                {item.icon}
+                {iconNode(item.icon)}
               </span>
             )}
             {item.label}

@@ -24,7 +24,7 @@ export function ConsoleEmojiKeypad({ onComplete, length = ROOM_CODE_LENGTH, emoj
     <div className="kns-keypad">
       <div className="kns-keypad-slots" aria-live="polite" aria-label={t('console.online.codeSoFar')}>
         {Array.from({ length }, (_, i) => (
-          <span key={i} className="kns-keypad-slot">
+          <span key={i} className="kns-keypad-slot bub-roomcode">
             {parts[i] ?? ''}
           </span>
         ))}
@@ -34,7 +34,7 @@ export function ConsoleEmojiKeypad({ onComplete, length = ROOM_CODE_LENGTH, emoj
       </div>
       <div className="kns-keypad-keys">
         {emojis.map((emoji, index) => (
-          <button key={emoji} type="button" className="kns-keypad-key" data-kns-autofocus={index === 0 ? '' : undefined} onClick={() => add(emoji)}>
+          <button key={emoji} type="button" className="kns-keypad-key bub-roomcode" data-kns-autofocus={index === 0 ? '' : undefined} onClick={() => add(emoji)}>
             {emoji}
           </button>
         ))}
