@@ -83,7 +83,10 @@ export const WINDOWS: WindowSpot[] = [
 /** Wanduhr (T1): an der Rückwand zwischen Kamin und Bilderrahmen. */
 export const WALL_CLOCK = { position: [-1.35, 2.05, -ROOM.halfZ + 0.04] as Vec3, radius: 0.22 };
 
-/** Ein Möbelstück aus der Modell-Leitung: Name der Datei (ohne .glb), Lage am Boden, Drehung. */
+/**
+ * Ein Möbelstück: Name der Datei in `public/modelle` (ohne .glb) oder – mit Punkt im Namen – Schlüssel
+ * im Figurenkatalog von `tisch3d` (eigene Modelle der Wirtsstube, #1498). Lage am Boden, Drehung.
+ */
 export interface Furnishing {
   model: string;
   position: Vec3;
@@ -91,10 +94,18 @@ export interface Furnishing {
   /** Halbe Grundfläche für die Kollisionswelt (Breite, Tiefe); fehlt bei Kleinem auf Tischen. */
   footprint?: [number, number];
   height?: number;
+  /** Nur Katalogmodelle: Zielhöhe und größte Breite in Metern (das Modell wird gleichmäßig eingepasst). */
+  size?: { height: number; width?: number };
+  /** Nur Katalogmodelle: zusätzliche Drehung, wenn das Modell quer zu seiner Grundfläche steht. */
+  turn?: number;
 }
 
 const onTable = (t: TableSpot, dx = 0, dz = 0): Vec3 => [t.center[0] + dx, t.center[1], t.center[2] + dz];
 const [KAMINTISCH, FENSTERTISCH, ECKTISCH] = SIDE_TABLES as [TableSpot, TableSpot, TableSpot];
+
+/** Modellhöhe des Tresens (mit Fässchen); die Tischfläche, auf der etwas steht, liegt bei 61 % davon. */
+const COUNTER_MODEL = 1.4;
+export const COUNTER_HEIGHT = COUNTER_MODEL * 0.61;
 
 /** Alles, was außer Tischen, Stühlen und Hockern im Raum steht (T1, Poly-Haven-Modelle, CC0). */
 export const FURNISHINGS: Furnishing[] = [
@@ -103,10 +114,13 @@ export const FURNISHINGS: Furnishing[] = [
   { model: 'sessel', position: beforeFireplace(1.35, 0.55), yaw: FIREPLACE.yaw + Math.PI - 0.25, footprint: [0.42, 0.42], height: 1.06 },
   // Regal mit Spielen an der Rückwand, Bänke an Rück- und linker Wand.
   { model: 'regal', position: [1.25, 0, -ROOM.halfZ + 0.3], yaw: 0, footprint: [0.69, 0.29], height: 2.06 },
-  { model: 'bank', position: [2.9, 0, -ROOM.halfZ + 0.28], yaw: 0, footprint: [0.59, 0.25], height: 0.89 },
-  { model: 'bank', position: [-ROOM.halfX + 0.28, 0, 2.3], yaw: Math.PI / 2, footprint: [0.59, 0.25], height: 0.89 },
-  { model: 'kiste', position: [3.45, 0, 3.55], yaw: -0.3, footprint: [0.41, 0.21], height: 0.34 },
-  { model: 'kiste', position: [3.5, 0.34, 3.5], yaw: 0.2 },
+  { model: 'wirtsstube.bank', position: [2.9, 0, -ROOM.halfZ + 0.28], yaw: 0, footprint: [0.6, 0.25], height: 0.72, size: { height: 0.89, width: 1.2 }, turn: Math.PI / 2 },
+  { model: 'wirtsstube.bank', position: [-ROOM.halfX + 0.28, 0, 2.3], yaw: Math.PI / 2, footprint: [0.6, 0.25], height: 0.72, size: { height: 0.89, width: 1.2 }, turn: Math.PI / 2 },
+  // Schanktresen an der linken Wand; vorn links zwei weitere, vorn rechts die Kisten.
+  { model: 'wirtsstube.tresen', position: [-ROOM.halfX + 0.36, 0, -0.75], yaw: Math.PI / 2, footprint: [0.7, 0.34], height: COUNTER_HEIGHT, size: { height: COUNTER_MODEL } },
+  { model: 'arena.fass', position: [-3.55, 0, 3.45], yaw: 1.7, footprint: [0.3, 0.3], height: 0.75, size: { height: 0.75, width: 0.6 } },
+  { model: 'arena.fass', position: [-2.95, 0, 3.6], yaw: 0.6, footprint: [0.26, 0.26], height: 0.66, size: { height: 0.66, width: 0.52 } },
+  { model: 'arena.kisten', position: [3.45, 0, 3.5], yaw: -0.3, footprint: [0.34, 0.34], height: 0.75, size: { height: 0.75, width: 0.68 } },
   { model: 'eimer', position: beforeFireplace(0.35, 1.25), yaw: 0.6, footprint: [0.18, 0.18], height: 0.55 },
   // Kleines auf den Tischen.
   { model: 'laterne', position: onTable(KAMINTISCH), yaw: 0.3 },
@@ -115,6 +129,23 @@ export const FURNISHINGS: Furnishing[] = [
   { model: 'teller', position: onTable(KAMINTISCH, 0.2, 0.1), yaw: 0 },
   { model: 'schale', position: onTable(FENSTERTISCH, -0.18, 0.12), yaw: 0 },
   { model: 'teller', position: onTable(ECKTISCH, 0.15, -0.15), yaw: 1 },
+];
+
+const counter = (z: number, x = 0): Vec3 => [-ROOM.halfX + 0.36 + x, COUNTER_HEIGHT, -0.75 + z];
+
+/**
+ * Was an Wand und Decke hängt oder auf dem Tresen steht (ohne Kollisionskörper). `position` ist wie
+ * überall die Unterkante.
+ */
+export const INN_DECOR: Furnishing[] = [
+  { model: 'wirtsstube.regal', position: [-ROOM.halfX + 0.16, 1.55, -0.75], yaw: Math.PI / 2, size: { height: 0.9, width: 1.3 } },
+  { model: 'wirtsstube.krug', position: counter(-0.2), yaw: 0.6, size: { height: 0.22, width: 0.18 } },
+  { model: 'wirtsstube.brezel', position: counter(0.08, 0.06), yaw: -0.3, size: { height: 0.1, width: 0.3 } },
+  { model: 'wirtsstube.katze', position: counter(-0.56), yaw: Math.PI / 2 - 0.4, size: { height: 0.3, width: 0.24 } },
+  { model: 'wirtsstube.kraeuter', position: [-ROOM.halfX + 0.3, 2.55, 0.2], yaw: 0, size: { height: 0.5 } },
+  { model: 'wirtsstube.kraeuter', position: [-ROOM.halfX + 0.3, 2.55, -1.65], yaw: 1.3, size: { height: 0.5 } },
+  // Wagenrad-Leuchter über dem Spieltisch, die Kette endet an der Decke.
+  { model: 'wirtsstube.leuchter', position: [GAME_TABLE.center[0], ROOM.height - 0.9, GAME_TABLE.center[2]], yaw: 0.3, size: { height: 0.9, width: 0.95 } },
 ];
 
 /** Der Kronleuchter hängt über dem Spieltisch von der Decke. */

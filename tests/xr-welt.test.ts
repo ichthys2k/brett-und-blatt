@@ -4,8 +4,9 @@
  */
 // Rapier ist Abhängigkeit der XR-App, nicht des Hauptordners: direkt aus ihrem Paketordner.
 import RAPIER from '../apps/xr/node_modules/@dimforge/rapier3d-compat';
+import { getFigureModel } from '../packages/tisch3d/src/figures/catalog';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CHANDELIER, FIREPLACE, FIRE_POSITION, FURNISHINGS, GAME_TABLE, ROOM, SIDE_TABLES, TABLES, WALL_CLOCK, WINDOWS, beforeFireplace, chairPosition, insideRoom, worldColliders, type ColliderSpec, type Vec3 } from '../apps/xr/src/world';
+import { CHANDELIER, FIREPLACE, FIRE_POSITION, FURNISHINGS, GAME_TABLE, INN_DECOR, ROOM, SIDE_TABLES, TABLES, WALL_CLOCK, WINDOWS, beforeFireplace, chairPosition, insideRoom, worldColliders, type ColliderSpec, type Vec3 } from '../apps/xr/src/world';
 import { handAngles } from '../apps/xr/src/scene/tavern/WallClock';
 import { candleFlicker, fireFlicker } from '../apps/xr/src/scene/tavern/flicker';
 import { tableToWorld, worldToTable } from '../apps/xr/src/table-frame';
@@ -86,6 +87,14 @@ describe('Raumplan der Taverne (T0)', () => {
       const t = TABLES.find((x) => Math.hypot(f.position[0] - x.center[0], f.position[2] - x.center[2]) < x.radius);
       expect(t, f.model).toBeDefined();
       expect(f.position[1]).toBeCloseTo(t!.center[1], 6);
+    }
+  });
+
+  it('Wirtshaus: jedes Katalogmodell ist bekannt, Wandschmuck und Tresengut hängen im Raum (#1498)', () => {
+    for (const f of [...FURNISHINGS, ...INN_DECOR].filter((x) => x.model.includes('.'))) {
+      expect(getFigureModel(f.model), f.model).not.toBeNull();
+      expect(f.size, f.model).toBeDefined();
+      expect(insideRoom(f.position), f.model).toBe(true);
     }
   });
 

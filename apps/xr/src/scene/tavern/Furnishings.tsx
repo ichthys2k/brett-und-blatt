@@ -1,17 +1,19 @@
 /**
- * Einrichtung der Taverne aus der Modell-Leitung (T1, #908; Poly-Haven-Modelle, CC0): Nebentische
- * mit Stühlen bzw. Hockern, Sessel am Kamin, Regal, Bänke, Kisten, Laternen, Kronleuchter, Bild und
- * die Stühle am Spieltisch. Alles als Instanzen; nachgeladen (GLTF-Lader nicht im Hauptpaket).
+ * Einrichtung der Taverne (T1, #908; #1498): Nebentische, Sessel, Spieleregal, Laternen und Bild aus
+ * der Modell-Leitung (Poly Haven, CC0); Stühle, Tresen, Vorratsregal, Katze, Fässer und Leuchter sind
+ * die eigenen Modelle der Wirtsstube aus dem Figurenkatalog (CC BY-SA 4.0). Alles als Instanzen;
+ * nachgeladen (GLTF-Lader nicht im Hauptpaket).
  */
+import { getFigureModel } from '@brett-und-blatt/tisch3d';
 import { useLoader } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { BoxGeometry, Color, Euler, Float32BufferAttribute, Matrix4, MeshStandardMaterial, Quaternion, SRGBColorSpace, TextureLoader, Vector3 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import ruebezahl from '../../../../../packages/ui/src/stammtisch/portraits/mst-ruebezahl.webp';
-import { CHANDELIER, FURNISHINGS, GAME_TABLE, PICTURE, PORTRAIT, SIDE_TABLES, chairPosition, type Vec3 } from '../../world';
+import { FURNISHINGS, GAME_TABLE, INN_DECOR, PICTURE, PORTRAIT, SIDE_TABLES, chairPosition, type Furnishing, type Vec3 } from '../../world';
 import { ContactShadows, ModelInstances, type Placement } from './Instances';
 
-/** Holzfarbe für die weiß lackierten Stühle, Hocker und Bänke (Farbe × Textur). */
+/** Holzfarbe für die weiß lackierten Hocker (Farbe × Textur). */
 const PAINT = '#9a7452';
 
 /** Stuhlmodell schaut entlang +z; am Tisch soll es zur Tischmitte schauen. */
@@ -37,15 +39,16 @@ export default function Furnishings() {
   return (
     <group>
       <ModelInstances name="tisch-rund" items={SIDE_TABLES.map((t) => ({ position: [t.center[0], 0, t.center[2]], yaw: 0 }))} />
-      <ModelInstances name="stuhl" items={sideSeats(false)} tint={PAINT} />
+      <InnChairs items={sideSeats(false)} />
       <ModelInstances name="hocker-holz" items={sideSeats(true)} tint={PAINT} />
-      <ModelInstances name="bank" items={byModel('bank')} tint={PAINT} />
-      {['sessel', 'regal', 'kiste', 'eimer', 'teller', 'schale'].map((m) => (
+      {['sessel', 'regal', 'eimer', 'teller', 'schale'].map((m) => (
         <ModelInstances key={m} name={m} items={byModel(m)} />
       ))}
       <ShelfGames />
       <ModelInstances name="laterne" items={byModel('laterne')} glow />
-      <ModelInstances name="kronleuchter" items={[{ position: CHANDELIER, yaw: 0.3 }]} glow />
+      {catalogGroups([...FURNISHINGS, ...INN_DECOR]).map(({ key, url, first, items }) => (
+        <ModelInstances key={key} url={url} fit={first.size} turn={first.turn} items={items} />
+      ))}
       <ModelInstances name="bilderrahmen" items={[{ position: PICTURE, yaw: 0 }]} />
       <Portrait />
       <ContactShadows spots={SHADOWS} />
@@ -77,7 +80,29 @@ function Portrait() {
 
 /** Stühle am Spieltisch an den Winkeln der übrigen Plätze (im Tischsystem, dreht mit dem Tisch). */
 export function GameChairs({ angles }: { angles: number[] }) {
-  return <ModelInstances name="stuhl" tint={PAINT} items={angles.map((a) => ({ position: chairPosition(GAME_TABLE, a), yaw: facingTable(a) }))} />;
+  return <InnChairs items={angles.map((a) => ({ position: chairPosition(GAME_TABLE, a), yaw: facingTable(a) }))} />;
+}
+
+/** Wirtshausstühle mit Herzlehne; in der leichten Fassung, weil viele im Raum stehen. */
+function InnChairs({ items }: { items: Placement[] }) {
+  const spec = getFigureModel('wirtsstube.stuhl');
+  return spec ? <ModelInstances url={spec.lod1Url ?? spec.url} fit={CHAIR_SIZE} items={items} /> : null;
+}
+
+const CHAIR_SIZE = { height: 0.95, width: 0.55 };
+
+/** Katalogmodelle, je Modell und Größe zu einer Instanzgruppe zusammengefasst. */
+function catalogGroups(list: Furnishing[]) {
+  const groups = new Map<string, { key: string; url: string; first: Furnishing; items: Placement[] }>();
+  for (const f of list) {
+    const spec = f.model.includes('.') ? getFigureModel(f.model) : null;
+    if (!spec) continue;
+    const key = `${f.model}:${f.size?.height}:${f.size?.width}:${f.turn ?? 0}`;
+    const group = groups.get(key) ?? { key, url: spec.url, first: f, items: [] };
+    group.items.push({ position: f.position, yaw: f.yaw });
+    groups.set(key, group);
+  }
+  return [...groups.values()];
 }
 
 /** Höhen der Regalböden im Modell „regal“ (aus dem Modell ausgelesen) und Farben der Schachteln (Stilbibel). */
