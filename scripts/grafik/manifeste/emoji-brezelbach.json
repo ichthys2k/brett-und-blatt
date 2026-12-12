@@ -1,0 +1,378 @@
+{
+ "beschreibung": "Bilder für Emoji der Brezelbach-Seite und -Logik (Vorhaben #1520, #1515): 34 Motive ohne eigenes Bild. Lokal mit FLUX.2 klein Base 4B + Stil-LoRA bub-stil, je Motiv drei Varianten, Auswahl Cornelius. Prompt = stil mit {motiv} ersetzt.",
+ "stil": "Painterly storybook illustration of a single {motiv}, warm rich colours, bold dark outline, simple chunky shapes and few details, clear silhouette that stays readable at very small size, soft highlights, centred and floating fully inside the image with wide margin around it. Isolated on a completely flat, uniform, saturated chroma-key green background (#00B140), like a green screen.",
+ "ohne": "text, letters, numbers, watermark, border, frame, background scene, people, logos, photo, cast shadow, alcohol, tobacco, drugs",
+ "ziel": "packages/brezelbach/src/symbole",
+ "groesse": [
+  192,
+  192
+ ],
+ "freistellen": true,
+ "grund": "gemessen",
+ "saum": "rand",
+ "fuzz": 16,
+ "trimmen": true,
+ "qualitaet": 82,
+ "motive": [
+  {
+   "id": "brezelbach-fortune-cookie",
+   "emoji": "🥠",
+   "prompt": "a fortune cookie",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-flute",
+   "emoji": "🪈",
+   "prompt": "a simple wooden flute",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-rope-knot",
+   "emoji": "🪢",
+   "prompt": "a coiled rope with a knot",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-angel",
+   "emoji": "👼",
+   "prompt": "a tiny cherub angel with small wings",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-santa",
+   "emoji": "🎅",
+   "prompt": "a friendly old Saint Nicholas with a red hat and white beard, bust only",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-house",
+   "emoji": "🏡",
+   "prompt": "a small cottage with a garden and a tree",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-village",
+   "emoji": "🏘️",
+   "prompt": "a cluster of three small half-timbered village houses",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-city",
+   "emoji": "🏙️",
+   "prompt": "a small medieval town skyline with towers",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-open-hands",
+   "emoji": "👐",
+   "prompt": "two open hands held out together, palms up",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-wrench",
+   "emoji": "🔧",
+   "prompt": "a plain iron wrench",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-dna",
+   "emoji": "🧬",
+   "prompt": "a twisted double helix strand",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-green-book",
+   "emoji": "📗",
+   "prompt": "a closed green book without writing",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-stew",
+   "emoji": "🍲",
+   "prompt": "a steaming pot of stew",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-cook-man",
+   "emoji": "👨‍🍳",
+   "prompt": "a cheerful cook with a tall white hat, bust only",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-signpost",
+   "emoji": "🪧",
+   "prompt": "a wooden signpost with two blank boards",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-jar",
+   "emoji": "🫙",
+   "prompt": "a glass jar with a cork lid",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-shooting-star",
+   "emoji": "🌠",
+   "prompt": "a shooting star with a short tail",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-galaxy",
+   "emoji": "🌌",
+   "prompt": "a spiral galaxy of stars and soft violet clouds",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-fir-tree",
+   "emoji": "🎄",
+   "prompt": "a decorated Christmas fir tree with a star on top",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-salt",
+   "emoji": "🧂",
+   "prompt": "a salt shaker",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-pumpkin",
+   "emoji": "🎃",
+   "prompt": "a round orange pumpkin with a small stem",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-plate",
+   "emoji": "🍽️",
+   "prompt": "a plate with knife and fork beside it",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-lantern",
+   "emoji": "🏮",
+   "prompt": "a hanging red paper lantern",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-coat",
+   "emoji": "🧥",
+   "prompt": "a warm winter coat",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-sled",
+   "emoji": "🛷",
+   "prompt": "a small wooden sled",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-cart",
+   "emoji": "🛒",
+   "prompt": "a small wooden market handcart",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-bridge",
+   "emoji": "🌉",
+   "prompt": "a stone arch bridge over water",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-cook-person",
+   "emoji": "🧑‍🍳",
+   "prompt": "a cheerful cook with a tall white hat, bust only, neutral look",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-raised-hand",
+   "emoji": "🖐️",
+   "prompt": "a raised open hand",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-ruin",
+   "emoji": "🏚️",
+   "prompt": "an old crumbling stone house",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-hot-spring",
+   "emoji": "♨️",
+   "prompt": "three curls of steam rising from a bowl of hot water",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-bouquet",
+   "emoji": "💐",
+   "prompt": "a small bouquet of flowers",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-bamboo",
+   "emoji": "🎍",
+   "prompt": "a bundle of three bamboo stalks tied with a ribbon",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-hut",
+   "emoji": "🛖",
+   "prompt": "a small round straw-roofed hut",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-wind",
+   "emoji": "🌬️",
+   "prompt": "a swirl of wind with curling lines",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "brezelbach-printe",
+   "emoji": "🟫",
+   "prompt": "a flat rectangular spiced gingerbread biscuit with a pattern pressed into it",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  }
+ ]
+}

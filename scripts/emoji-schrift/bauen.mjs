@@ -74,6 +74,14 @@ export function bildListe(vektor, raum) {
       if (z && !liste.has(z.codePointAt(0))) liste.set(z.codePointAt(0), join(root, 'packages/games', spiel, `src/ui/symbole/${datei}.webp`));
     }
   }
+  // Dasselbe für das Paket Brezelbach (`packages/brezelbach/src/symbole.json`).
+  const brezel = join(root, 'packages/brezelbach/src/symbole.json');
+  if (existsSync(brezel)) {
+    for (const [g, datei] of Object.entries(JSON.parse(readFileSync(brezel, 'utf8')))) {
+      const z = einzel(g);
+      if (z && !liste.has(z.codePointAt(0))) liste.set(z.codePointAt(0), join(root, `packages/brezelbach/src/symbole/${datei}.webp`));
+    }
+  }
   const avatare = JSON.parse(readFileSync(join(root, 'apps/web/src/lib/avatarMap.json'), 'utf8'));
   for (const [g, slug] of Object.entries(avatare)) {
     const z = einzel(g);

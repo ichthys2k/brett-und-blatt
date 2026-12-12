@@ -33,6 +33,8 @@ export const AUSNAHMEN = new Set([
   'apps/web/src/lib/avatarGuests.ts',
   'apps/web/src/lib/seatIdentity.ts',
   'packages/games/symbol-match/src/ui/symbole.json',
+  'packages/games/drachenspiel/src/ui/symbole.json',
+  'packages/brezelbach/src/symbole.json',
 ]);
 
 const SKIP_DIRS = new Set(['node_modules', 'dist', '.wrangler', 'test', 'tests', '.git', 'content', 'build']);
