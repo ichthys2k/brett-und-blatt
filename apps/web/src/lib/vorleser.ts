@@ -195,8 +195,11 @@ function playSpokenAsync(spoken: string, volume: number): Promise<boolean> {
     if (!spoken) return resolve(false);
     abortPart = abort;
     duckMusic(true);
+    // onerror und ein abgelehntes play() melden denselben Fehler; die Browserstimme spricht nur einmal.
+    let fellBack = false;
     const fallback = () => {
-      if (done) return;
+      if (done || fellBack) return;
+      fellBack = true;
       void speakWithBrowserAsync(spoken, volume).then(resolve);
     };
     const hash = speechHashFromSpoken(spoken);
@@ -219,13 +222,21 @@ function speakWithBrowserAsync(spoken: string, volume: number): Promise<boolean>
   return new Promise((resolve) => {
     try {
       if (typeof speechSynthesis === 'undefined') return resolve(false);
-      speechSynthesis.cancel();
+      // Kein cancel() hier: Eine neue Folge hat schon über stopSpeech() aufgeräumt, und ein cancel() unmittelbar
+      // vor speak() lässt Chrome die neue Äußerung verschlucken (dann fehlten Teile der Folge).
       const u = new SpeechSynthesisUtterance(spoken);
       u.lang = 'de-DE';
       u.volume = Math.max(0, Math.min(1, volume));
       currentUtterance = u;
-      u.onend = () => { if (currentUtterance === u) currentUtterance = null; resolve(true); };
-      u.onerror = () => { if (currentUtterance === u) currentUtterance = null; resolve(false); };
+      // Sicherung: Bleibt das Ende-Ereignis aus (bekannter Fehler langer Äußerungen), geht die Folge trotzdem weiter.
+      const guard = setTimeout(() => finish(true), 3000 + spoken.length * 120);
+      const finish = (ok: boolean) => {
+        clearTimeout(guard);
+        if (currentUtterance === u) currentUtterance = null;
+        resolve(ok);
+      };
+      u.onend = () => finish(true);
+      u.onerror = () => finish(false);
       speechSynthesis.speak(u);
     } catch {
       resolve(false);
