@@ -6,7 +6,16 @@
 export type SpeakFn = (text: string, opts?: { force?: boolean }) => boolean;
 export type SpeakSequenceFn = (texts: string[], opts?: { force?: boolean }) => void;
 /** Spricht eine Aufgabe aus Vorlagen (#1505): ihre Bausteine, dann den Anschluss (z. B. A–D); ohne Bausteine den ganzen Text. */
-export type SpeakTaskFn = (parts: string[] | null, fallback: string, tail: string[], opts?: { force?: boolean; lead?: string[] }) => void;
+/**
+ * Optionen beim Sprechen einer Aufgabe. `onTail` meldet, welches Teil des Anschlusses (z. B. Buchstabe und Text
+ * einer Antwort) gerade gesprochen wird (0 = erstes Teil), und `null`, wenn die Folge zu Ende ist.
+ */
+export interface SpeakTaskOptions {
+  force?: boolean;
+  lead?: string[];
+  onTail?: (index: number | null) => void;
+}
+export type SpeakTaskFn = (parts: string[] | null, fallback: string, tail: string[], opts?: SpeakTaskOptions) => void;
 
 let handler: SpeakFn | null = null;
 let sequenceHandler: SpeakSequenceFn | null = null;
@@ -52,14 +61,19 @@ export function speakUiSequence(texts: string[], opts?: { force?: boolean }): bo
  * (z. B. die Antwortbuchstaben). Fehlt ein Baustein, spricht die App die ganze Aufgabe mit der
  * Browserstimme – nie halb vorgerendert, halb Browser (das entscheidet die Web-App).
  */
-export function speakUiTask(parts: string[] | null | undefined, fallback: string, tail: string[], opts?: { force?: boolean; lead?: string[] }): boolean {
+export function speakUiTask(parts: string[] | null | undefined, fallback: string, tail: string[], opts?: SpeakTaskOptions): boolean {
   const rest = tail.map((text) => text.trim()).filter(Boolean);
   const usable = parts && parts.length > 1 ? parts : null;
   if (taskHandler) {
     taskHandler(usable, fallback, rest, opts);
     return true;
   }
-  return speakUiSequence([...(opts?.lead ?? []), ...(usable ?? [fallback]), ...rest], opts);
+  const head = [...(opts?.lead ?? []), ...(usable ?? [fallback])];
+  const onTail = opts?.onTail;
+  if (!onTail) return speakUiSequence([...head, ...rest], opts);
+  // Ohne Web-App-Sprecher gibt es keine Teilmeldungen; dann bleibt es beim zusammengesetzten Text.
+  onTail(null);
+  return speakUiSequence([...head, ...rest], opts);
 }
 
 export function speechMode(): 'off' | 'button' | 'auto' {

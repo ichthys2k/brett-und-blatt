@@ -1,4 +1,4 @@
-import { KnsBanner, KnsButton, KnsDialog, useInputIntent } from '@brett-und-blatt/ui';
+import { Icon, KnsBanner, KnsButton, KnsDialog, useInputIntent } from '@brett-und-blatt/ui';
 import type { BotLevel } from '@brett-und-blatt/engine';
 import { useEffect, useRef, useState } from 'react';
 import { ConsoleTournamentCreate } from './ConsoleTournamentCreate';
@@ -227,7 +227,9 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
 
         <div className="kns-actions">
           <button type="button" className="kns-action kns-action-primary" data-kns-autofocus data-kns-id="play" disabled={missing > 0} onClick={() => void state.start()}>
-            <span className="kns-action-label">{t('console.play')}</span>
+            <span className="kns-action-label">
+              <Icon name="abspielen" size={22} /> {t('console.play')}
+            </span>
             <span className="kns-action-sub">
               {summary} · {t('console.time')}: {t(`time.${draft.time}` as Parameters<typeof t>[0])}
             </span>
@@ -248,7 +250,9 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
           )}
 
           <button ref={configureRef} type="button" className="kns-action" data-kns-id="configure" aria-expanded={panel === 'configure'} onClick={() => open('configure')}>
-            <span className="kns-action-label">{t('console.configure')}</span>
+            <span className="kns-action-label">
+              <Icon name="zahnrad" size={22} /> {t('console.configure')}
+            </span>
           </button>
           {panel === 'configure' && (
             <div ref={panelRef} className="kns-panel">
@@ -258,7 +262,9 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
 
           {canOnline && (
             <button ref={onlineRef} type="button" className="kns-action" data-kns-id="online" aria-haspopup="dialog" onClick={() => setOnlineOpen(true)}>
-              <span className="kns-action-label">🌐 {t('console.game.online')}</span>
+              <span className="kns-action-label">
+                <Icon name="globus" size={22} /> {t('console.game.online')}
+              </span>
               <span className="kns-action-sub">{t('console.game.onlineSub')}</span>
             </button>
           )}
@@ -272,7 +278,9 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
               aria-haspopup={profile ? 'dialog' : undefined}
               onClick={() => (profile ? setTournamentOpen(true) : navigate(paths.tournaments))}
             >
-              <span className="kns-action-label">🏆 {t('console.game.tournament')}</span>
+              <span className="kns-action-label">
+                <Icon name="pokal" size={22} /> {t('console.game.tournament')}
+              </span>
               <span className="kns-action-sub">{t('console.game.tournamentSub', { name: info.name })}</span>
             </button>
           )}
@@ -280,7 +288,9 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
           <GameRunning info={info} />
 
           <button ref={howtoRef} type="button" className="kns-action" data-kns-id="howto" aria-expanded={panel === 'howto'} onClick={() => open('howto')}>
-            <span className="kns-action-label">{t('howto.title')}</span>
+            <span className="kns-action-label">
+              <Icon name="buch" size={22} /> {t('howto.title')}
+            </span>
           </button>
           {panel === 'howto' && (
             <div ref={panelRef} className="kns-panel" tabIndex={-1}>
@@ -294,11 +304,15 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
           )}
 
           <button type="button" className="kns-action" data-kns-id="link" onClick={() => setLinkOpen(true)}>
-            <span className="kns-action-label">🔗 {t('console.game.link')}</span>
+            <span className="kns-action-label">
+              <Icon name="kette" size={22} /> {t('console.game.link')}
+            </span>
           </button>
 
           <button type="button" className="kns-action" data-kns-id="favorite" aria-pressed={favorite} onClick={() => toggle(info.id)}>
-            <span className="kns-action-label">{favorite ? t('console.favorite.on') : t('console.favorite.off')}</span>
+            <span className="kns-action-label">
+              <Icon name="stern" size={22} /> {favorite ? t('console.favorite.on') : t('console.favorite.off')}
+            </span>
           </button>
         </div>
       </div>

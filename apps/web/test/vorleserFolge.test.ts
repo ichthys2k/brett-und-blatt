@@ -16,6 +16,7 @@ describe('Vorleser-Folge', () => {
       constructor(public src: string) {}
       play() {
         played.push(this.src);
+        setTimeout(() => this.onended?.(), 0);
         return Promise.resolve();
       }
       pause() {}
@@ -63,5 +64,13 @@ describe('Vorleser-Folge', () => {
     const { speakTaskParts } = await import('../src/lib/vorleser');
     await speakTaskParts(null, 'Richtig.', ['Falsch.'], { force: true });
     expect(spoken).toEqual(['Richtig.', 'Falsch.']);
+  });
+
+  it('meldet, welche Antwort gerade gesprochen wird', async () => {
+    const { speakTaskParts } = await import('../src/lib/vorleser');
+    const seen: Array<number | null> = [];
+    await speakTaskParts(null, 'Aufgabe', ['A', 'eins', 'B', 'zwei'], { force: true, lead: ['Richtig.'], onTail: (i) => seen.push(i) });
+    // Lead und Aufgabe gehören nicht zum Anschluss, am Ende kommt null
+    expect(seen).toEqual([null, null, 0, 1, 2, 3, null]);
   });
 });
