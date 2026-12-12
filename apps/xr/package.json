@@ -19,6 +19,7 @@
     "@brett-und-blatt/game-quiz-battleship": "workspace:*",
     "@brett-und-blatt/game-quiz-four-in-a-row": "workspace:*",
     "@brett-und-blatt/game-quiz-tic-tac-toe": "workspace:*",
+    "@brett-und-blatt/game-team-relay": "workspace:*",
     "@brett-und-blatt/game-ten-stages": "workspace:*",
     "@brett-und-blatt/game-market-stalls": "workspace:*",
     "@brett-und-blatt/game-marketplace": "workspace:*",
