@@ -1,6 +1,7 @@
 import { mathToSpeech } from '@brett-und-blatt/engine';
 import { registerSpeech, registerSpeechSequence, registerSpeechTask } from '@brett-und-blatt/ui';
 import { GAME_SERVER } from './server';
+import { music } from './music';
 import { getSoundSettings } from './sound';
 
 /*
@@ -62,10 +63,21 @@ export function vorleserFile(text: string): string | null {
   return id ? `${id}.mp3` : null;
 }
 
+// Solange der Vorleser spricht, läuft die Musik auf 10 %. Kurze Pausen zwischen Teilen einer Folge
+// halten sie unten; erst nach einer Gedenksekunde blendet sie wieder auf.
+let duckRelease: ReturnType<typeof setTimeout> | null = null;
+function duckMusic(on: boolean): void {
+  if (duckRelease) clearTimeout(duckRelease);
+  duckRelease = null;
+  if (on) music.setDucked(true);
+  else duckRelease = setTimeout(() => music.setDucked(false), 500);
+}
+
 let currentAudio: HTMLAudioElement | null = null;
 let currentUtterance: SpeechSynthesisUtterance | null = null;
 
 export function stopSpeech(): void {
+  duckMusic(false);
   if (currentAudio) {
     currentAudio.pause();
     currentAudio.src = '';
@@ -81,7 +93,10 @@ export function stopSpeech(): void {
 
 function speakWithBrowser(spoken: string, volume: number): void {
   try {
-    if (typeof speechSynthesis === 'undefined') return;
+    if (typeof speechSynthesis === 'undefined') {
+      duckMusic(false);
+      return;
+    }
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(spoken);
     u.lang = 'de-DE';
@@ -89,10 +104,12 @@ function speakWithBrowser(spoken: string, volume: number): void {
     currentUtterance = u;
     u.onend = () => {
       if (currentUtterance === u) currentUtterance = null;
+      duckMusic(false);
     };
+    u.onerror = () => duckMusic(false);
     speechSynthesis.speak(u);
   } catch {
-    // ohne Sprachausgabe bleibt es still
+    duckMusic(false);
   }
 }
 
@@ -103,6 +120,7 @@ function playSpoken(spoken: string, opts: { volume?: number; force?: boolean } =
   const volume = opts.volume ?? settings.speechVolume ?? 0.9;
   if (!spoken) return false;
   stopSpeech();
+  duckMusic(true);
   const hash = speechHashFromSpoken(spoken);
   const id = FILES[hash] ?? FILES[spoken];
   const file = id && BASE ? `${BASE}${id}.mp3` : null;
@@ -112,6 +130,7 @@ function playSpoken(spoken: string, opts: { volume?: number; force?: boolean } =
     currentAudio = audio;
     audio.onended = () => {
       if (currentAudio === audio) currentAudio = null;
+      duckMusic(false);
     };
     void audio.play().catch(() => {
       if (currentAudio === audio) currentAudio = null;
@@ -149,8 +168,13 @@ export async function speakMathSequence(texts: string[], opts: { volume?: number
 }
 
 function playSpokenAsync(spoken: string, volume: number): Promise<boolean> {
-  return new Promise((resolve) => {
+  return new Promise((resolveRaw) => {
+    const resolve = (ok: boolean) => {
+      duckMusic(false);
+      resolveRaw(ok);
+    };
     if (!spoken) return resolve(false);
+    duckMusic(true);
     const hash = speechHashFromSpoken(spoken);
     const id = FILES[hash] ?? FILES[spoken];
     const file = id && BASE ? `${BASE}${id}.mp3` : null;
