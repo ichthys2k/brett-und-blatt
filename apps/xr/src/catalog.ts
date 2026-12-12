@@ -77,6 +77,7 @@ const ALL_GAMES: [id: string, name: string][] = [
   ['chess', 'Schach'],
   ['schafkopf', 'Schafkopf'],
   ['treasure-ladder', 'Die Schatzleiter'],
+  ['team-relay', 'Teamstaffel'],
   ['estimate', 'Schätzmeister'],
   ['battleship', 'Schiffe versenken'],
   ['black-peter', 'Schwarzer Peter'],

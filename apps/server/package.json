@@ -68,6 +68,7 @@
     "@brett-und-blatt/game-speed": "workspace:*",
     "@brett-und-blatt/game-symbol-match": "workspace:*",
     "@brett-und-blatt/game-target-number": "workspace:*",
+    "@brett-und-blatt/game-team-relay": "workspace:*",
     "@brett-und-blatt/game-ten-stages": "workspace:*",
     "@brett-und-blatt/game-tic-tac-toe": "workspace:*",
     "@brett-und-blatt/game-timeline": "workspace:*",
