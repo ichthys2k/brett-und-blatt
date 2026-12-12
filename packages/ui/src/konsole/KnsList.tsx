@@ -1,3 +1,4 @@
+import { iconNode } from "../icons";
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 
 /** Liste der Konsole (#636); Kinder sind `KnsListItem`. */
@@ -40,7 +41,7 @@ export function KnsListItem({ title, meta, leading, trailing, href, external = f
     <>
       {leading && (
         <span className="kns-list-leading" aria-hidden="true">
-          {leading}
+          {iconNode(leading)}
         </span>
       )}
       <span className="kns-list-text">

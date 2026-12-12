@@ -1,3 +1,4 @@
+import { iconNode } from "../icons";
 import { Children, cloneElement, isValidElement, useEffect, useId, useState, type HTMLAttributes, type ReactElement, type ReactNode } from 'react';
 import { KnsButton } from './KnsButton';
 
@@ -55,7 +56,7 @@ export function KnsEmpty({ icon, title, text, action, className = '', ...rest }:
     <div className={`kns-empty ${className}`.trim()} {...rest}>
       {icon && (
         <span className="kns-empty-icon" aria-hidden="true">
-          {icon}
+          {iconNode(icon)}
         </span>
       )}
       <p className="kns-empty-title">{title}</p>

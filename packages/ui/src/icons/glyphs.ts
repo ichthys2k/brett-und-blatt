@@ -48,3 +48,17 @@ export function iconPlainText(text: string): string {
     .replace(/\s{2,}/g, ' ')
     .trim();
 }
+
+/**
+ * Gemalte Bilder für Emoji, die kein Symbol im Katalog haben (Tiere, Gegenstände). Die Web-App meldet hier ihre
+ * Bilder an (Avatare, Fix-gefunden-Symbole); Rückgabe ist die Bild-Adresse oder `undefined`.
+ */
+let imageResolver: ((glyph: string) => string | undefined) | null = null;
+
+export function setGlyphImageResolver(next: ((glyph: string) => string | undefined) | null): void {
+  imageResolver = next;
+}
+
+export function glyphImageOf(glyph: string): string | undefined {
+  return imageResolver ? imageResolver(strip(glyph)) : undefined;
+}

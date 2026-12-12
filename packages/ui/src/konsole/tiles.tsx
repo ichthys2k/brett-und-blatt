@@ -1,3 +1,4 @@
+import { iconNode } from "../icons";
 import type { AnchorHTMLAttributes, ReactNode, WheelEvent as ReactWheelEvent } from 'react';
 
 export interface KnsTileProps extends Omit<AnchorHTMLAttributes<HTMLElement>, 'title' | 'onClick'> {
@@ -30,7 +31,7 @@ export function KnsTile({ href, onActivate, image, art, title, meta, badge, mark
   const content = (
     <>
       <span className="kns-tile-art" aria-hidden="true">
-        {art}
+        {iconNode(art)}
       </span>
       {preview && (
         <span className="kns-tile-preview" aria-hidden="true">

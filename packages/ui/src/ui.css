@@ -2752,3 +2752,7 @@ body:has(.bub-dragging) .bub-inspect-float {
 .bub-icon-missing {
   opacity: 0.5;
 }
+.bub-icon-img {
+  object-fit: contain;
+  vertical-align: -0.25em;
+}

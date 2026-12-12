@@ -1,4 +1,4 @@
-import { KnsSubTabs, useInputContext, useInputIntent, useInputSource, usePromptItems, type PromptItem } from '@brett-und-blatt/ui';
+import { iconNode, KnsSubTabs, useInputContext, useInputIntent, useInputSource, usePromptItems, type PromptItem } from '@brett-und-blatt/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Avatar } from '../components/Avatar';
@@ -106,7 +106,7 @@ export function ConsoleFrame({ tab, prompts, children }: { tab: ConsoleTab | nul
         <a key={entry.id} href={entry.path} className={portrait ? 'kns-nav-tab' : 'kns-tab'} aria-current={entry.id === tab ? 'page' : undefined}>
           {portrait && (
             <span className="kns-nav-icon" aria-hidden="true">
-              {entry.icon}
+              {iconNode(entry.icon)}
             </span>
           )}
           <span className={portrait ? 'kns-nav-label' : undefined}>{t(entry.labelKey as MessageKey)}</span>
