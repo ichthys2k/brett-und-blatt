@@ -125,6 +125,10 @@ function rawTafelLines(game: GameMessage): string[] {
       const q = v.currentQuestion;
       return [`Frage ${v.currentRound} von ${v.totalRounds}${q ? ` · ${q.category}` : ''}`, q ? q.emojis : '', ...(q?.shuffledOptions.map((o, i) => `${String.fromCharCode(65 + i)}: ${o}`) ?? []), ...scoreLine(game, view)].filter(Boolean);
     }
+    case 'who-has': {
+      const v = view as { current: string | null; chain: unknown[]; total: number; hand: { answer: string }[] };
+      return [`Karte ${Math.min(v.chain.length + 1, v.total)} von ${v.total}`, v.current ? `Wer hat ${v.current}?` : 'Geschafft!', ...v.hand.map((c) => `Ich habe ${c.answer}`)];
+    }
     case 'tower-climb': {
       const v = view as {
         flood: { stones: number; perFloor: number; water: number } | null;

@@ -12,6 +12,8 @@ Alle drei laufen gleich: Frage, alle antworten gleichzeitig und verdeckt, Zeit l
 
 „Zug zurück“ ist abgeschaltet (`noUndo`), sonst könnte man nach der Auflösung neu antworten.
 
+**Wer hat …?** (`who-has`, 8–30, seit 12.12.2026, #1365) gehört zur Familie, läuft aber nicht über `makeRoundGame`: Eine geheim verteilte Kartenkette, alle zusammen gegen die Uhr (Details in der Chronik).
+
 ## Inhalte
 
 `content/klassenspiele/` (60 Schätzfragen, 35 Mehrheitsfragen, 20 Zeitstrahl-Sätze), ausgeliefert unter `GET /klassenspiele/<name>`. **Status „freigegeben“** (von Cornelius am 10.11.2026 geprüft und freigegeben, Issue #81).
