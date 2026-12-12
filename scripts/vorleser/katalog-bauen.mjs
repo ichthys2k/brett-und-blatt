@@ -13,7 +13,7 @@ async function loadEngine() {
       contents: [
         "export { compileTemplate, instantiate, speechParts } from './packages/engine/src/math/template';",
         "export { mathToSpeech } from './packages/engine/src/anki/speech';",
-        "export { fieldText } from './packages/engine/src/anki/learnItems';",
+        "export { fieldText, deriveItems } from './packages/engine/src/anki/learnItems';",
         "export { Rng } from './packages/engine/src/random';",
       ].join('\n'),
       resolveDir: root,
@@ -29,7 +29,7 @@ async function loadEngine() {
   return import(bundlePath);
 }
 
-const { compileTemplate, instantiate, speechParts, fieldText, Rng, mathToSpeech } = await loadEngine();
+const { compileTemplate, instantiate, speechParts, fieldText, deriveItems, Rng, mathToSpeech } = await loadEngine();
 
 /*
  * Sprechkatalog der Aufgabenvorlagen (#1505): Alle einzigartigen Bausteine, die `speechParts` aus den
@@ -65,21 +65,22 @@ function parseAnkiTxt(file) {
 }
 
 const files = [];
-for (const stufe of ['gs1','gs2','gs3','gs4','sek5','sek6','sek7','gym5','gym6','gym7']) {
-  const dir = path.join(root, 'content/mathe', stufe);
-  if (!fs.existsSync(dir)) continue;
-  const walk = (d) => {
-    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-      const p = path.join(d, e.name);
-      if (e.isDirectory()) walk(p);
-      else if (e.name === 'vorlagen.txt') files.push(p);
-    }
-  };
-  walk(dir);
-}
+// Alle Vorlagen unter content/mathe, auch die losen im Wurzelordner (#1535).
+const walk = (d) => {
+  for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    const p = path.join(d, e.name);
+    if (e.isDirectory()) walk(p);
+    else if (e.name === 'vorlagen.txt') files.push(p);
+  }
+};
+walk(path.join(root, 'content/mathe'));
+files.sort();
 
 const items = [];
 const seen = new Set();
+/** Antworten der Quiz-Hülle (richtig und falsch) mit Häufigkeit; nur häufige kommen in den Katalog (#1535). */
+const answers = new Map();
+const MIN_HAEUFIG = Number(process.env.KATALOG_MIN_HAEUFIG ?? 3);
 /** Bereits bekannte Dateischlüssel; verschiedene Rohtexte können denselben Sprechtext ergeben. */
 const byHash = new Set();
 
@@ -111,6 +112,32 @@ for (const file of files) {
   }
 }
 
+// Antworten: dieselben Proben, über die Quiz-Ableitung; nur Texte, die oft vorkommen.
+for (const file of files) {
+  for (const row of parseAnkiTxt(file)) {
+    const item = { kind: 'task', id: row.guid, prompt: fieldText(row.Vorlage ?? ''), variables: fieldText(row.Variablen ?? ''), solution: fieldText(row['Lösung'] ?? ''), format: fieldText(row.Format ?? ''), conditions: fieldText(row.Bedingungen ?? ''), errors: fieldText(row.Fehler ?? ''), figure: fieldText(row.Bild ?? '') };
+    for (let i = 0; i < 100; i++) {
+      let choices;
+      try { choices = deriveItems([item], 'choice', Rng.fromSeed(`${row.guid}#${i}`, 'katalog-antworten')); } catch { break; }
+      for (const c of choices.slice(0, 1)) {
+        for (const opt of [c.correct, ...c.wrong]) {
+          const spoken = mathToSpeech(opt).replace(/\s+/g, ' ').trim();
+          if (spoken) answers.set(spoken, (answers.get(spoken) ?? 0) + 1);
+        }
+      }
+    }
+  }
+}
+let answersAdded = 0;
+for (const [spoken, n] of [...answers.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de'))) {
+  if (n < MIN_HAEUFIG) break;
+  const hash = fnv1a64(`vorleser-kind\n${spoken}`);
+  if (byHash.has(hash)) continue;
+  byHash.add(hash);
+  items.push({ hash, text: spoken });
+  answersAdded++;
+}
+
 const katalog = {
   voice: 'vorleser-kind',
   generated: new Date().toISOString(),
@@ -120,4 +147,5 @@ const katalog = {
 const out = path.join(root, 'scripts/vorleser/katalog.json');
 fs.writeFileSync(out, JSON.stringify(katalog, null, 1) + '\n');
 
+console.log(`Davon ${answersAdded} Antworten (ab ${MIN_HAEUFIG}× in 100 Proben).`);
 console.log(`Katalog: ${items.length} unique parts → ${path.relative(root, out)} (Hashes gebaut, noch nicht gerendert).`);
