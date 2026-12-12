@@ -35,6 +35,7 @@ export const AUSNAHMEN = new Set([
   'packages/games/symbol-match/src/ui/symbole.json',
   'packages/games/drachenspiel/src/ui/symbole.json',
   'packages/brezelbach/src/symbole.json',
+  'packages/games/color-sorter/src/ui/symbole.json',
 ]);
 
 const SKIP_DIRS = new Set(['node_modules', 'dist', '.wrangler', 'test', 'tests', '.git', 'content', 'build']);
