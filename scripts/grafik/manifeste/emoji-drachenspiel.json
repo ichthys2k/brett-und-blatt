@@ -1,0 +1,608 @@
+{
+  "beschreibung": "Bilder für die Emoji des Drachenspiels (Vorhaben #1520, #1516): Tiere, Gegenstände und Zeichen ohne eigenes Bild. Lokal mit FLUX.2 klein Base 4B + Stil-LoRA bub-stil, je Motiv drei Varianten, Auswahl Cornelius. Prompt = stil mit {motiv} ersetzt.",
+  "stil": "Painterly storybook illustration of a single {motiv}, warm rich colours, bold dark outline, simple chunky shapes and few details, clear silhouette that stays readable at very small size, soft highlights, centred and floating fully inside the image with wide margin around it. Isolated on a completely flat, uniform, saturated chroma-key green background (#00B140), like a green screen.",
+  "ohne": "text, letters, numbers, watermark, border, frame, background scene, people, logos, photo, cast shadow, alcohol, tobacco, drugs",
+  "ziel": "packages/games/drachenspiel/src/ui/symbole",
+  "groesse": [
+    192,
+    192
+  ],
+  "freistellen": true,
+  "grund": "gemessen",
+  "saum": "rand",
+  "fuzz": 16,
+  "trimmen": true,
+  "qualitaet": 82,
+  "motive": [
+    {
+      "id": "drachen-drache",
+      "emoji": "🐉",
+      "prompt": "a friendly green dragon, full body, small wings",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "drachen-mausefalle",
+      "emoji": "🪤",
+      "prompt": "a wooden mouse trap with a piece of cheese",
+      "seeds": [
+        108,
+        209,
+        310
+      ]
+    },
+    {
+      "id": "drachen-turnier",
+      "emoji": "🏇",
+      "prompt": "a knight on a horse with a lance and a pennant",
+      "seeds": [
+        115,
+        216,
+        317
+      ]
+    },
+    {
+      "id": "drachen-drachenkopf",
+      "emoji": "🐲",
+      "prompt": "the friendly head of a green dragon",
+      "seeds": [
+        122,
+        223,
+        324
+      ]
+    },
+    {
+      "id": "drachen-baustelle",
+      "emoji": "🏗",
+      "prompt": "a small wooden building scaffold with a crane",
+      "seeds": [
+        129,
+        230,
+        331
+      ]
+    },
+    {
+      "id": "drachen-seifenblase",
+      "emoji": "🫧",
+      "prompt": "three shiny soap bubbles with rainbow reflections",
+      "seeds": [
+        136,
+        237,
+        338
+      ]
+    },
+    {
+      "id": "drachen-erleichtert",
+      "emoji": "😌",
+      "prompt": "a calm smiling face with closed eyes, golden yellow",
+      "seeds": [
+        143,
+        244,
+        345
+      ]
+    },
+    {
+      "id": "drachen-kueken",
+      "emoji": "🐥",
+      "prompt": "a fluffy yellow baby chick",
+      "seeds": [
+        150,
+        251,
+        352
+      ]
+    },
+    {
+      "id": "drachen-kaefer",
+      "emoji": "🪲",
+      "prompt": "a shiny green beetle",
+      "seeds": [
+        157,
+        258,
+        359
+      ]
+    },
+    {
+      "id": "drachen-strudel",
+      "emoji": "🌀",
+      "prompt": "a blue swirling whirlpool",
+      "seeds": [
+        164,
+        265,
+        366
+      ]
+    },
+    {
+      "id": "drachen-gruenes-herz",
+      "emoji": "💚",
+      "prompt": "a green heart",
+      "seeds": [
+        171,
+        272,
+        373
+      ]
+    },
+    {
+      "id": "drachen-schlaf",
+      "emoji": "💤",
+      "prompt": "three floating letter-less sleep bubbles with a small crescent moon",
+      "seeds": [
+        178,
+        279,
+        380
+      ]
+    },
+    {
+      "id": "drachen-traktor",
+      "emoji": "🚜",
+      "prompt": "a small red farm tractor",
+      "seeds": [
+        185,
+        286,
+        387
+      ]
+    },
+    {
+      "id": "drachen-pfotenspur",
+      "emoji": "🐾",
+      "prompt": "two brown animal paw prints",
+      "seeds": [
+        192,
+        293,
+        394
+      ]
+    },
+    {
+      "id": "drachen-muschel",
+      "emoji": "🐚",
+      "prompt": "a spiral seashell in pink and cream",
+      "seeds": [
+        199,
+        300,
+        401
+      ]
+    },
+    {
+      "id": "drachen-spinnennetz",
+      "emoji": "🕸",
+      "prompt": "a round spider web with dew drops",
+      "seeds": [
+        206,
+        307,
+        408
+      ]
+    },
+    {
+      "id": "drachen-gans",
+      "emoji": "🪿",
+      "prompt": "a white goose",
+      "seeds": [
+        213,
+        314,
+        415
+      ]
+    },
+    {
+      "id": "drachen-spinne",
+      "emoji": "🕷",
+      "prompt": "a friendly brown tarantula",
+      "seeds": [
+        220,
+        321,
+        422
+      ]
+    },
+    {
+      "id": "drachen-stosszahn",
+      "emoji": "🦷",
+      "prompt": "a curved ivory tusk",
+      "seeds": [
+        227,
+        328,
+        429
+      ]
+    },
+    {
+      "id": "drachen-fliege",
+      "emoji": "🪰",
+      "prompt": "a small housefly",
+      "seeds": [
+        234,
+        335,
+        436
+      ]
+    },
+    {
+      "id": "drachen-biber",
+      "emoji": "🦫",
+      "prompt": "a brown beaver with flat tail",
+      "seeds": [
+        241,
+        342,
+        443
+      ]
+    },
+    {
+      "id": "drachen-kastanie",
+      "emoji": "🌰",
+      "prompt": "a shiny brown chestnut in a spiky green husk",
+      "seeds": [
+        248,
+        349,
+        450
+      ]
+    },
+    {
+      "id": "drachen-muskeln",
+      "emoji": "💪",
+      "prompt": "a flexed strong arm, held horizontally",
+      "seeds": [
+        255,
+        356,
+        457
+      ]
+    },
+    {
+      "id": "drachen-grille",
+      "emoji": "🦗",
+      "prompt": "a green cricket",
+      "seeds": [
+        262,
+        363,
+        464
+      ]
+    },
+    {
+      "id": "drachen-schlaefer",
+      "emoji": "😴",
+      "prompt": "a sleeping face with closed eyes, golden yellow",
+      "seeds": [
+        269,
+        370,
+        471
+      ]
+    },
+    {
+      "id": "drachen-wildschwein",
+      "emoji": "🐗",
+      "prompt": "a brown wild boar with small tusks",
+      "seeds": [
+        276,
+        377,
+        478
+      ]
+    },
+    {
+      "id": "drachen-robbe",
+      "emoji": "🦭",
+      "prompt": "a grey seal",
+      "seeds": [
+        283,
+        384,
+        485
+      ]
+    },
+    {
+      "id": "drachen-kobold",
+      "emoji": "🧌",
+      "prompt": "a friendly green forest goblin with big ears",
+      "seeds": [
+        290,
+        391,
+        492
+      ]
+    },
+    {
+      "id": "drachen-hole",
+      "emoji": "🕳",
+      "prompt": "a round dark hole in the ground with earth around it",
+      "seeds": [
+        297,
+        398,
+        499
+      ]
+    },
+    {
+      "id": "drachen-reagenzglas",
+      "emoji": "🧪",
+      "prompt": "a glass test tube with a bubbling green liquid",
+      "seeds": [
+        304,
+        405,
+        506
+      ]
+    },
+    {
+      "id": "drachen-laeufer",
+      "emoji": "🏃",
+      "prompt": "a running child in simple clothes",
+      "seeds": [
+        311,
+        412,
+        513
+      ]
+    },
+    {
+      "id": "drachen-sonnenaufgang",
+      "emoji": "🌅",
+      "prompt": "a sun rising over the horizon with orange sky",
+      "seeds": [
+        318,
+        419,
+        520
+      ]
+    },
+    {
+      "id": "drachen-nachdenken",
+      "emoji": "🤔",
+      "prompt": "a thinking face with hand on chin, golden yellow",
+      "seeds": [
+        325,
+        426,
+        527
+      ]
+    },
+    {
+      "id": "drachen-schluepfen",
+      "emoji": "🐣",
+      "prompt": "a baby chick hatching from a cracked egg",
+      "seeds": [
+        332,
+        433,
+        534
+      ]
+    },
+    {
+      "id": "drachen-sommerregen",
+      "emoji": "🌦",
+      "prompt": "a sun behind a cloud with rain drops",
+      "seeds": [
+        339,
+        440,
+        541
+      ]
+    },
+    {
+      "id": "drachen-wirbelsturm",
+      "emoji": "🌪",
+      "prompt": "a grey tornado funnel",
+      "seeds": [
+        346,
+        447,
+        548
+      ]
+    },
+    {
+      "id": "drachen-garnele",
+      "emoji": "🍤",
+      "prompt": "a pink shrimp",
+      "seeds": [
+        353,
+        454,
+        555
+      ]
+    },
+    {
+      "id": "drachen-muecke",
+      "emoji": "🦟",
+      "prompt": "a small mosquito",
+      "seeds": [
+        360,
+        461,
+        562
+      ]
+    },
+    {
+      "id": "drachen-skorpion",
+      "emoji": "🦂",
+      "prompt": "a brown scorpion",
+      "seeds": [
+        367,
+        468,
+        569
+      ]
+    },
+    {
+      "id": "drachen-hummer",
+      "emoji": "🦞",
+      "prompt": "a red lobster",
+      "seeds": [
+        374,
+        475,
+        576
+      ]
+    },
+    {
+      "id": "drachen-affe",
+      "emoji": "🐒",
+      "prompt": "a small brown monkey",
+      "seeds": [
+        381,
+        482,
+        583
+      ]
+    },
+    {
+      "id": "drachen-feder",
+      "emoji": "🪶",
+      "prompt": "a single blue feather",
+      "seeds": [
+        388,
+        489,
+        590
+      ]
+    },
+    {
+      "id": "drachen-tanne",
+      "emoji": "🌲",
+      "prompt": "a dark green fir tree",
+      "seeds": [
+        395,
+        496,
+        597
+      ]
+    },
+    {
+      "id": "drachen-elfe",
+      "emoji": "🧝",
+      "prompt": "a forest elf woman in a green dress with pointed ears",
+      "seeds": [
+        402,
+        503,
+        604
+      ]
+    },
+    {
+      "id": "drachen-elch",
+      "emoji": "🫎",
+      "prompt": "a brown moose with big antlers",
+      "seeds": [
+        409,
+        510,
+        611
+      ]
+    },
+    {
+      "id": "drachen-magier",
+      "emoji": "🧙",
+      "prompt": "an old wizard with a pointed hat and a long beard",
+      "seeds": [
+        416,
+        517,
+        618
+      ]
+    },
+    {
+      "id": "drachen-dodo",
+      "emoji": "🦤",
+      "prompt": "a dodo bird",
+      "seeds": [
+        423,
+        524,
+        625
+      ]
+    },
+    {
+      "id": "drachen-mammut",
+      "emoji": "🦣",
+      "prompt": "a woolly mammoth with long tusks",
+      "seeds": [
+        430,
+        531,
+        632
+      ]
+    },
+    {
+      "id": "drachen-bison",
+      "emoji": "🦬",
+      "prompt": "a brown bison",
+      "seeds": [
+        437,
+        538,
+        639
+      ]
+    },
+    {
+      "id": "drachen-windstoss",
+      "emoji": "💨",
+      "prompt": "a white puff of wind with swirl lines",
+      "seeds": [
+        444,
+        545,
+        646
+      ]
+    },
+    {
+      "id": "drachen-nebel",
+      "emoji": "🌫",
+      "prompt": "a grey bank of fog",
+      "seeds": [
+        451,
+        552,
+        653
+      ]
+    },
+    {
+      "id": "drachen-koralle",
+      "emoji": "🪸",
+      "prompt": "an orange coral",
+      "seeds": [
+        458,
+        559,
+        660
+      ]
+    },
+    {
+      "id": "drachen-nest",
+      "emoji": "🪺",
+      "prompt": "a bird nest with three speckled eggs",
+      "seeds": [
+        465,
+        566,
+        667
+      ]
+    },
+    {
+      "id": "drachen-gebrochenes-herz",
+      "emoji": "💔",
+      "prompt": "a red heart broken in two halves",
+      "seeds": [
+        472,
+        573,
+        674
+      ]
+    },
+    {
+      "id": "drachen-fahne",
+      "emoji": "🚩",
+      "prompt": "a red triangular flag on a wooden pole",
+      "seeds": [
+        479,
+        580,
+        681
+      ]
+    },
+    {
+      "id": "drachen-tee",
+      "emoji": "🍵",
+      "prompt": "a green tea cup without handle",
+      "seeds": [
+        486,
+        587,
+        688
+      ]
+    },
+    {
+      "id": "drachen-silbermedaille",
+      "emoji": "🥈",
+      "prompt": "a silver medal with a ribbon",
+      "seeds": [
+        493,
+        594,
+        695
+      ]
+    },
+    {
+      "id": "drachen-goldmedaille",
+      "emoji": "🥇",
+      "prompt": "a gold medal with a ribbon",
+      "seeds": [
+        500,
+        601,
+        702
+      ]
+    },
+    {
+      "id": "drachen-wanderstiefel",
+      "emoji": "🥾",
+      "prompt": "a brown leather hiking boot",
+      "seeds": [
+        507,
+        608,
+        709
+      ]
+    }
+  ]
+}

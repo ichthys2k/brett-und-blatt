@@ -56,7 +56,7 @@ export function raumEmoji() {
 }
 
 /**
- * Emoji, für die es ein gemaltes Bild gibt: zuerst die freigestellten Symbole von „Fix gefunden!“, dann die gemalten Avatare.
+ * Emoji, für die es ein gemaltes Bild gibt: zuerst die freigestellten Symbole der Spiele (`symbole.json`), dann die gemalten Avatare.
  * Ohne die Zeichen der Vektorschrift (`vektor`) und ohne Raumcode-Emoji; nur Einzelzeichen.
  */
 export function bildListe(vektor, raum) {
@@ -65,10 +65,14 @@ export function bildListe(vektor, raum) {
     return punkte.length === 1 ? punkte[0] : null;
   };
   const liste = new Map();
-  const symbole = JSON.parse(readFileSync(join(root, 'packages/games/symbol-match/src/ui/symbole.json'), 'utf8'));
-  for (const [g, datei] of Object.entries(symbole)) {
-    const z = einzel(g);
-    if (z) liste.set(z.codePointAt(0), join(root, `packages/games/symbol-match/src/ui/symbole/${datei}.webp`));
+  // Jedes Spiel darf unter `src/ui/symbole.json` (Emoji → Dateiname ohne Endung) und `src/ui/symbole/<name>.webp` eigene Bilder ablegen.
+  for (const spiel of readdirSync(join(root, 'packages/games')).sort()) {
+    const karte = join(root, 'packages/games', spiel, 'src/ui/symbole.json');
+    if (!existsSync(karte)) continue;
+    for (const [g, datei] of Object.entries(JSON.parse(readFileSync(karte, 'utf8')))) {
+      const z = einzel(g);
+      if (z && !liste.has(z.codePointAt(0))) liste.set(z.codePointAt(0), join(root, 'packages/games', spiel, `src/ui/symbole/${datei}.webp`));
+    }
   }
   const avatare = JSON.parse(readFileSync(join(root, 'apps/web/src/lib/avatarMap.json'), 'utf8'));
   for (const [g, slug] of Object.entries(avatare)) {
