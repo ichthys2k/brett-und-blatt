@@ -6,7 +6,7 @@
 export type SpeakFn = (text: string, opts?: { force?: boolean }) => boolean;
 export type SpeakSequenceFn = (texts: string[], opts?: { force?: boolean }) => void;
 /** Spricht eine Aufgabe aus Vorlagen (#1505): ihre Bausteine, dann den Anschluss (z. B. A–D); ohne Bausteine den ganzen Text. */
-export type SpeakTaskFn = (parts: string[] | null, fallback: string, tail: string[], opts?: { force?: boolean }) => void;
+export type SpeakTaskFn = (parts: string[] | null, fallback: string, tail: string[], opts?: { force?: boolean; lead?: string[] }) => void;
 
 let handler: SpeakFn | null = null;
 let sequenceHandler: SpeakSequenceFn | null = null;
@@ -52,14 +52,14 @@ export function speakUiSequence(texts: string[], opts?: { force?: boolean }): bo
  * (z. B. die Antwortbuchstaben). Fehlt ein Baustein, spricht die App die ganze Aufgabe mit der
  * Browserstimme – nie halb vorgerendert, halb Browser (das entscheidet die Web-App).
  */
-export function speakUiTask(parts: string[] | null | undefined, fallback: string, tail: string[], opts?: { force?: boolean }): boolean {
+export function speakUiTask(parts: string[] | null | undefined, fallback: string, tail: string[], opts?: { force?: boolean; lead?: string[] }): boolean {
   const rest = tail.map((text) => text.trim()).filter(Boolean);
   const usable = parts && parts.length > 1 ? parts : null;
   if (taskHandler) {
     taskHandler(usable, fallback, rest, opts);
     return true;
   }
-  return speakUiSequence([...(usable ?? [fallback]), ...rest], opts);
+  return speakUiSequence([...(opts?.lead ?? []), ...(usable ?? [fallback]), ...rest], opts);
 }
 
 export function speechMode(): 'off' | 'button' | 'auto' {
