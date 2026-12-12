@@ -47,7 +47,13 @@ export function numberToWords(value: number, article: 'ein' | 'eine' | null = nu
   // Ein kleiner Rest hinter „tausend“ bekommt ein „und“: „dreihundertvierzigtausend und fünfundachtzig“. In der Hörkontrolle (#1432)
   // sprach die Stimme so die Zahl in drei von drei Fällen richtig, zusammengeschrieben nur in zwei.
   if (rest && n >= 1000 && rest < 100) tail += ' und ';
-  if (rest) tail += below1000(rest, article ?? 'eins');
+  if (rest) {
+    const word = below1000(rest, article ?? 'eins');
+    // Steht vor dem Rest schon „tausend“ oder „Million“, fehlt sonst das „ein“ vor „hundert“:
+    // „tausendhundertzwei“ statt „tausendeinhundertzwei“ (#1507). Allein bleibt „hundertzwei“ wie gewohnt.
+    const compound = (thousands > 0 || parts.length > 0) && rest >= 100 && rest < 200;
+    tail += compound ? `ein${word}` : word;
+  }
   if (tail) parts.push(tail);
   return parts.join(' ');
 }
@@ -129,6 +135,8 @@ const UNIT_RE = Object.keys(UNITS)
   .sort((a, b) => b.length - a.length)
   .map((u) => u.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
   .join('|');
+/** Sächliche Einheiten: „ein halbes Kilogramm“ statt „ein halber Kilogramm“. */
+const NEUTER_UNITS = new Set(['kg', 'g', 'mg']);
 
 /** Zahl (ganz oder mit Komma) mit Einheit: „1 m“ → „ein Meter“, „2,5 kg“ → „zwei Komma fünf Kilogramm“, „1 h“ → „eine Stunde“. */
 function amount(num: string, u: Unit): string {
@@ -155,6 +163,36 @@ function speakPlain(input: string, context: string): string {
     .replace(/\{\{c\d+::([\s\S]*?)(?:::[\s\S]*?)?\}\}/g, '$1')
     .replace(/<=/g, '≤')
     .replace(/>=/g, '≥')
+    // Abkürzungen ausschreiben; sonst liest die Stimme „z. B.“ als „zehn B.“
+    .replace(/\bz\.\s*B\.?/gi, ' zum Beispiel ')
+    .replace(/\bd\.\s*h\.?/gi, ' das heißt ')
+    .replace(/\bbzw\.?/gi, ' beziehungsweise ')
+    .replace(/\busw\.?/gi, ' und so weiter ')
+    .replace(/\bca\./gi, ' circa ')
+    .replace(/\bNr\./gi, ' Nummer ')
+    .replace(/\bvgl\./gi, ' vergleiche ')
+    .replace(/\bevtl\./gi, ' eventuell ')
+    .replace(/\bggf\./gi, ' gegebenenfalls ')
+    .replace(/\binkl\./gi, ' inklusive ')
+    // Bruchzeichen aus dem Inhalt (statt „½“ liest die Stimme sonst „eilt“ o. Ä.)
+    .replace(/½/g, ' ein Halb ')
+    .replace(/⅓/g, ' ein Drittel ')
+    .replace(/⅔/g, ' zwei Drittel ')
+    .replace(/¼/g, ' ein Viertel ')
+    .replace(/¾/g, ' drei Viertel ')
+    .replace(/⅕/g, ' ein Fünftel ')
+    .replace(/⅖/g, ' zwei Fünftel ')
+    .replace(/⅗/g, ' drei Fünftel ')
+    .replace(/⅘/g, ' vier Fünftel ')
+    .replace(/⅙/g, ' ein Sechstel ')
+    .replace(/⅚/g, ' fünf Sechstel ')
+    .replace(/⅐/g, ' ein Siebtel ')
+    .replace(/⅛/g, ' ein Achtel ')
+    .replace(/⅜/g, ' drei Achtel ')
+    .replace(/⅝/g, ' fünf Achtel ')
+    .replace(/⅞/g, ' sieben Achtel ')
+    .replace(/⅑/g, ' ein Neuntel ')
+    .replace(/⅒/g, ' ein Zehntel ')
     // Tausendergruppen „1 000 000“, „340 085“, „1 102,50“ zusammenziehen
     .replace(/(?<![\d,])\d{1,3}(?: \d{3})+(?!\d)/g, (m) => m.replace(/ /g, ''))
     // „^2“ aus Klartext-Formeln und hochgestellte Ziffern einheitlich
@@ -165,9 +203,17 @@ function speakPlain(input: string, context: string): string {
     INT.test(num) && INT.test(den) ? ` ${fractionToWords(toInt(num), toInt(den))} ` : ` ${speakPlain(num, context)}, geteilt durch ${speakPlain(den, context)}, `,
   );
   // Bruch vor Einheit: „ein Halb l“ → „ein halber Liter“, „drei Viertel kg“ → „drei Viertel Kilogramm“
+  t = t.replace(new RegExp(`\\b(\\d+)\\s+ein Halb\\s+(${UNIT_RE})(?![\\p{L}\\d²³^])`, 'gu'), (_m, n: string, u: string) => {
+    const un = UNITS[u]!;
+    return `${+n === 1 ? 'eineinhalb' : `${numberToWords(+n)}einhalb`} ${un.many}`;
+  });
   t = t.replace(new RegExp(`\\b(ein Halb|\\p{L}+ (?:Halbe|\\p{Lu}\\p{Ll}*tel))\\s+(${UNIT_RE})(?![\\p{L}\\d²³^])`, 'gu'), (_m, frac: string, u: string) => {
     const un = UNITS[u]!;
-    if (frac === 'ein Halb') return `${un.article === 'eine' ? 'eine halbe' : 'ein halber'} ${un.one}`;
+    if (frac === 'ein Halb') {
+      // „ein halbes Kilogramm“ (sächlich), aber „ein halber Liter“ und „eine halbe Stunde“
+      const half = NEUTER_UNITS.has(u) ? 'ein halbes' : un.article === 'eine' ? 'eine halbe' : 'ein halber';
+      return `${half} ${un.one}`;
+    }
     return `${frac} ${frac.startsWith('ein ') ? un.one : un.many}`;
   });
   // Brüche im Klartext „3/4“ (nicht Datum oder Pfad)
@@ -218,6 +264,17 @@ function speakPlain(input: string, context: string): string {
   // Lücken und Platzhalter
   t = t.replace(/_+|□|\[\s*\]/g, ' Lücke ');
 
+  // Satzdoppelpunkt nach einer Klammer ist kein Geteilt-Zeichen (#1507): „… (einmal bei jedem Teilkörper): O = O₁ + O₂“
+  // wurde sonst „… geteilt durch O ist gleich …“. Nach einer Rechnung wie „(180° − 40°) : 2“ bleibt es Geteilt.
+  t = t.replace(/\(([^()]*)\)\s*:\s*/gu, (_m, inner: string, offset: number, whole: string) => {
+    const after = whole.slice(offset + _m.length);
+    const sentence =
+      /^\p{L}{2,}/u.test(after) ||
+      /^\p{L}\s*=/u.test(after) ||
+      (/^\d/.test(after) && /\p{L}/u.test(inner) && !/[+−·×:/=<>]/.test(inner));
+    return sentence ? `(${inner}). ` : _m;
+  });
+
   // Rechenzeichen
   t = t
     .replace(/\s*\+\s*/g, ' plus ')
@@ -245,6 +302,15 @@ function speakPlain(input: string, context: string): string {
   t = t.replace(new RegExp(`(?<![\\d,])(\\d+),(\\d*)${PERIOD}(\\d+)`, 'g'), (_m, i: string, f: string, p: string) => `${numberToWords(+i)} Komma${f ? ' ' + digits(f) : ''} Periode ${digits(p)}`);
   t = t.replace(/(?<!\d|\d,)(\d+),(\d+)(?!\d|,\d)/g, (m) => decimalToWords(m));
   t = t.replace(/(?<![\d\p{L}]),(\d+)/gu, (_m, f: string) => `Komma ${digits(f)}`);
+
+  // Indexziffern und Basisangaben (#1507): „x₁“ → „x eins“, „O₁₂“ → „O eins zwei“;
+  // „11001₂“ → „eins eins null null eins zur Basis zwei“ (sonst läse die Stimme „elftausend und eins“).
+  const SUB_DIGITS = '₀₁₂₃₄₅₆₇₈₉';
+  const basis = (b: string): string => numberToWords(Number([...b].map((c) => SUB_DIGITS.indexOf(c)).join('')));
+  // „(10100)₂“: die Klammern um eine reine Zahl tragen nichts bei
+  t = t.replace(/\((\d+)\)\s*([₀-₉]+)/g, (_m, n: string, b: string) => ` ${digits(n)} zur Basis ${basis(b)} `);
+  t = t.replace(/(?<![\d₀-₉])(\d+)\s*([₀-₉]+)(?![\d₀-₉])/g, (_m, n: string, b: string) => ` ${digits(n)} zur Basis ${basis(b)} `);
+  t = t.replace(/(\p{L})\s*([₀-₉]+)/gu, (_m, l: string, b: string) => `${l} ${[...b].map((c) => ONES[SUB_DIGITS.indexOf(c)]!).join(' ')} `);
 
   // Übrige ganze Zahlen
   t = t.replace(/(?<![\p{L}\d,])(\d+)(?!\d|,\d)/gu, (_m, n: string) => ` ${numberToWords(+n)} `);
