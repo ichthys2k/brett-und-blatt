@@ -5,7 +5,7 @@
  */
 import { useLoader } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
-import { CanvasTexture, Color, DynamicDrawUsage, Euler, InstancedMesh, Matrix4, MeshBasicMaterial, PlaneGeometry, Quaternion, Vector3, type Material, type Mesh, type MeshStandardMaterial } from 'three';
+import { Box3, CanvasTexture, Color, DynamicDrawUsage, Euler, InstancedMesh, Matrix4, MeshBasicMaterial, PlaneGeometry, Quaternion, Vector3, type Material, type Mesh, type MeshStandardMaterial, type Object3D } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { Vec3 } from '../../world';
@@ -26,16 +26,32 @@ function placementMatrix(p: Placement): Matrix4 {
 }
 
 /**
+ * Passt ein Modell beliebiger Größe ein: höchstens `height` hoch und `width` breit, Mitte über dem
+ * Ursprung, Unterkante bei 0 (die eigenen Modelle sind verschieden groß gespeichert).
+ */
+function fitMatrix(scene: Object3D, fit: { height: number; width?: number }, turn: number): Matrix4 {
+  const box = new Box3().setFromObject(scene);
+  const size = box.getSize(new Vector3());
+  const center = box.getCenter(new Vector3());
+  const s = Math.min(fit.height / size.y, fit.width ? fit.width / Math.max(size.x, size.z) : Infinity);
+  return new Matrix4()
+    .makeRotationY(turn)
+    .multiply(new Matrix4().makeScale(s, s, s))
+    .multiply(new Matrix4().makeTranslation(-center.x, -box.min.y, -center.z));
+}
+
+/**
  * Ein Modell an mehreren Stellen. `glow` lässt Glas und Lampen warm leuchten (Laternen, Leuchter).
  * Die Instanzen ändern sich nur, wenn sich die Stellen ändern (`key` der Liste).
  */
-export function ModelInstances({ name, items, glow = false, tint }: { name: string; items: Placement[]; glow?: boolean; tint?: string }) {
-  const gltf = useLoader(GLTFLoader, modelUrl(name), (loader) => {
+export function ModelInstances({ name, url, fit, turn = 0, items, glow = false, tint }: { name?: string; url?: string; fit?: { height: number; width?: number }; turn?: number; items: Placement[]; glow?: boolean; tint?: string }) {
+  const gltf = useLoader(GLTFLoader, url ?? modelUrl(name!), (loader) => {
     loader.setMeshoptDecoder(MeshoptDecoder);
   });
   const signature = items.map((p) => `${p.position.join(',')}:${p.yaw}:${p.scale ?? 1}`).join('|');
   const meshes = useMemo(() => {
     gltf.scene.updateMatrixWorld(true);
+    const base = fit ? fitMatrix(gltf.scene, fit, turn) : new Matrix4();
     const out: InstancedMesh[] = [];
     gltf.scene.traverse((o) => {
       const mesh = o as Mesh;
@@ -62,7 +78,7 @@ export function ModelInstances({ name, items, glow = false, tint }: { name: stri
       }
       const inst = new InstancedMesh(mesh.geometry, material, items.length);
       inst.instanceMatrix.setUsage(DynamicDrawUsage);
-      items.forEach((p, i) => inst.setMatrixAt(i, placementMatrix(p).multiply(mesh.matrixWorld)));
+      items.forEach((p, i) => inst.setMatrixAt(i, placementMatrix(p).multiply(base).multiply(mesh.matrixWorld)));
       inst.instanceMatrix.needsUpdate = true;
       inst.computeBoundingSphere();
       out.push(inst);
@@ -70,7 +86,7 @@ export function ModelInstances({ name, items, glow = false, tint }: { name: stri
     return out;
     // `signature` fasst die Stellen zusammen; items selbst ist bei jedem Aufbau ein neues Feld.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gltf, signature, glow, tint]);
+  }, [gltf, signature, glow, tint, turn, fit?.height, fit?.width]);
   useEffect(() => () => meshes.forEach((m) => m.dispose()), [meshes]);
   return (
     <group>

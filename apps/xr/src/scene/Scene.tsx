@@ -469,7 +469,7 @@ function Backdrop() {
   );
 }
 
-/** Ohne Brille: feste Blicke für Bildschirmfotos (`?blick=raum|kamin|osternest`); sonst Ich-Sicht über `DesktopLocomotion`. */
+/** Ohne Brille: feste Blicke für Bildschirmfotos (`?blick=raum|kamin|tresen|osternest`); sonst Ich-Sicht über `DesktopLocomotion`. */
 function DesktopCamera() {
   const camera = useThree((s) => s.camera);
   useEffect(() => {
@@ -485,6 +485,12 @@ function DesktopCamera() {
       const eye = beforeFireplace(1.0, 0.2);
       camera.position.set(eye[0], 0.85, eye[2]);
       camera.lookAt(FIRE_POSITION[0], 0.35, FIRE_POSITION[2]);
+      return;
+    }
+    // `?blick=tresen` (#1498): Schanktresen mit Vorratsregal und Katze an der linken Wand.
+    if (view === 'tresen') {
+      camera.position.set(-1.0, 1.75, 0.5);
+      camera.lookAt(-3.8, 1.2, -0.9);
       return;
     }
     // `?blick=osternest`: rechts neben dem Kamin, durch den Spalt auf das Versteck.

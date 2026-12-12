@@ -47,7 +47,7 @@ export function fixedSeats(): SeatSpot[] {
       // Blick aufs Feuer (die Sessel stehen leicht schräg, man schaut trotzdem in die Glut).
       out.push({ id: `sessel-${i}`, kind: 'sessel', at, yaw: yawTowards(at, FIRE_POSITION), height: 0.42 });
     }
-    if (f.model === 'bank') {
+    if (f.model.endsWith('bank')) {
       // Zwei Plätze nebeneinander, Blick vom Bankrücken weg (+z des Modells).
       const fx = Math.sin(f.yaw);
       const fz = Math.cos(f.yaw);

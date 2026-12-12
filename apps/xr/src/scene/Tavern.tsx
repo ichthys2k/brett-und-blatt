@@ -7,8 +7,8 @@
  */
 import { useFrame } from '@react-three/fiber';
 import { useXR } from '@react-three/xr';
-import { Suspense, lazy, useRef } from 'react';
-import type { Mesh, PointLight } from 'three';
+import { Suspense, lazy, useEffect, useMemo, useRef } from 'react';
+import { CanvasTexture, SRGBColorSpace, type Mesh, type PointLight } from 'three';
 import { woodTexture } from './text';
 import { CHANDELIER, GAME_TABLE, type TableSpot } from '../world';
 import { candleFlicker } from './tavern/flicker';
@@ -81,6 +81,40 @@ function RoundTable({ table, topOnly = false }: { table: TableSpot; topOnly?: bo
   );
 }
 
+/** Gewebter Teppich unter dem Spieltisch (gezeichnet, keine Datei). */
+function Rug() {
+  const map = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 256;
+    const ctx = canvas.getContext('2d')!;
+    const rings: [number, string][] = [[128, '#5a1f1a'], [116, '#c99a4a'], [108, '#6e2a22'], [78, '#2f4a3a'], [70, '#7a3226'], [34, '#c99a4a'], [26, '#5a1f1a']];
+    for (const [radius, color] of rings) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(128, 128, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Zackenband
+    ctx.fillStyle = '#e6b450';
+    for (let i = 0; i < 32; i += 1) {
+      const a = (i / 32) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(128 + Math.cos(a) * 93, 128 + Math.sin(a) * 93, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    return texture;
+  }, []);
+  useEffect(() => () => map.dispose(), [map]);
+  return (
+    <mesh position={[GAME_TABLE.center[0], 0.002, GAME_TABLE.center[2]]} rotation={[-Math.PI / 2, 0, 0]}>
+      <circleGeometry args={[1.55, 48]} />
+      <meshStandardMaterial map={map} roughness={1} />
+    </mesh>
+  );
+}
+
 /**
  * Der Schankraum in Weltkoordinaten. Lichter (Richtwert 4, siehe `perf.ts`): Kamin, Kronleuchter
  * und die zwei Kerzen am Spieltisch; Laternen leuchten nur selbst. In Mixed Reality (#369) nur das
@@ -90,14 +124,15 @@ export function TavernRoom() {
   const mixed = useXR((state) => state.mode) === 'immersive-ar';
   return (
     <group>
-      <ambientLight color="#ffd9a8" intensity={0.18} />
+      <ambientLight color="#ffd9a8" intensity={0.3} />
       {/* Himmel kühl (Nacht durch die Fenster), Boden warm (Feuerschein) */}
-      <hemisphereLight args={['#8a90b8', '#3a2010', 0.25]} />
+      <hemisphereLight args={['#9a94b0', '#5a3418', 0.4]} />
       {/* Licht des Kronleuchters über dem Spieltisch, von oben wie in der Stilbibel */}
       <pointLight position={[CHANDELIER[0], CHANDELIER[1] - 0.7, CHANDELIER[2]]} color="#ffc27a" intensity={3.2} distance={7} decay={1.8} />
       {!mixed && (
         <>
           <RoomShell />
+          <Rug />
           <Fire />
           <EasterNest />
           <WallClock />
