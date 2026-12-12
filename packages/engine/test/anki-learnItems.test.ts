@@ -8,6 +8,7 @@ import {
   BUB_POLL_NOTETYPE,
   BUB_QUARTETT_CARD_NOTETYPE,
   BUB_QUIZ_NOTETYPE,
+  BUB_TASK_NOTETYPE,
   BUB_TERM_NOTETYPE,
   clozeQuestion,
   decodeLearnOption,
@@ -170,6 +171,43 @@ describe('learnItemsOf', () => {
       expect.objectContaining({ kind: 'profile', name: 'Elefant', group: 'Savanne', image: '🐘', values: [{ label: 'Gewicht', value: 6000, unit: 'kg', higherWins: true }] }),
       expect.objectContaining({ kind: 'profile', name: 'Löwe' }),
     ]);
+  });
+});
+
+describe('Sprechbare Teile der Aufgaben (#1505)', () => {
+  const taskItems = (): LearnItem[] => {
+    let col = emptyCollection();
+    col = { ...col, notetypes: [...col.notetypes, ...BUB_LEARN_NOTETYPES] };
+    const deck = col.decks[0]!.id;
+    const added = addNote(
+      col,
+      {
+        notetypeId: BUB_TASK_NOTETYPE.id,
+        deckId: deck,
+        fields: ['Wie viele Äpfel bleiben, wenn {a} von {b} gegessen werden?', 'a: 1..3\nb: 4..9', 'b - a', '', '', '', '', '', '', '', '', '', ''],
+        tags: [],
+      },
+      1_700_000_000_000,
+    );
+    return learnItemsOf(added.col, [deck]);
+  };
+
+  it('Aufgaben aus Vorlagen tragen die Teile, die zusammen den Aufgabentext ergeben', () => {
+    const choices = deriveItems(taskItems(), 'choice', rng('teile'));
+    expect(choices.length).toBeGreaterThan(0);
+    for (const choice of choices) {
+      expect(choice.speech?.length).toBeGreaterThan(1);
+      expect(choice.speech!.join('')).toBe(choice.question);
+    }
+  });
+
+  it('die Teile reisen im Wert der Option `lern` und kommen unverändert zurück', () => {
+    const choices = deriveItems(taskItems(), 'choice', rng('teile'));
+    const decoded = decodeLearnOption(encodeLearnOption({ name: 'Vorlagen', kind: 'choice', items: choices }), 1)!;
+    expect(decoded.kind).toBe('choice');
+    const returned = (decoded.items as ChoiceItem[]).filter((i) => i.speech);
+    expect(returned.length).toBe(choices.filter((i) => i.speech).length);
+    expect(returned[0]!.speech).toEqual(choices.find((i) => i.speech)!.speech);
   });
 });
 

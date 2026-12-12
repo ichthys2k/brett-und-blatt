@@ -1,9 +1,41 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 
-const root = import.meta.dirname.split('/scripts')[0];
-const { compileTemplate, instantiate, speechParts, fieldText, Rng, mathToSpeech } = await import(`${root}/scripts/vorleser/_teile.mjs`);
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const bundlePath = path.join(root, 'scripts/vorleser/_teile.mjs');
+
+/** Bündelt die Engine-Funktionen selbst, damit der Katalog auch in der CI ohne Vorlauf läuft. */
+async function loadEngine() {
+  const { build } = await import(path.join(root, 'node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js'));
+  await build({
+    stdin: {
+      contents: [
+        "export { compileTemplate, instantiate, speechParts } from './packages/engine/src/math/template';",
+        "export { mathToSpeech } from './packages/engine/src/anki/speech';",
+        "export { fieldText } from './packages/engine/src/anki/learnItems';",
+        "export { Rng } from './packages/engine/src/random';",
+      ].join('\n'),
+      resolveDir: root,
+      sourcefile: 'katalog-einstieg.ts',
+      loader: 'ts',
+    },
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    outfile: bundlePath,
+    logLevel: 'error',
+  });
+  return import(bundlePath);
+}
+
+const { compileTemplate, instantiate, speechParts, fieldText, Rng, mathToSpeech } = await loadEngine();
+
+/*
+ * Sprechkatalog der Aufgabenvorlagen (#1505): Alle einzigartigen Bausteine, die `speechParts` aus den
+ * Vorlagen schneidet, mit Sprechtext und Dateischlüssel. `texte-sammeln.mjs` nimmt die Liste ins Manifest
+ * auf, `rendern.py` rendert sie. Ausgabe: `scripts/vorleser/katalog.json` (nicht im Repo).
+ */
 
 function fnv1a64(input) {
   let h = 0xcbf29ce484222325n;
@@ -48,6 +80,8 @@ for (const stufe of ['gs1','gs2','gs3','gs4','sek5','sek6','sek7','gym5','gym6',
 
 const items = [];
 const seen = new Set();
+/** Bereits bekannte Dateischlüssel; verschiedene Rohtexte können denselben Sprechtext ergeben. */
+const byHash = new Set();
 
 for (const file of files) {
   for (const row of parseAnkiTxt(file)) {
@@ -62,32 +96,28 @@ for (const file of files) {
       if (!parts) continue;
       
       for (const p of parts) {
-        const t = p.text.trim();
-        if (!t || seen.has(t)) continue;
-        seen.add(t);
-        
-        const spoken = mathToSpeech(t).replace(/\s+/g, ' ').trim();
+        // Der Rohtext bleibt unverändert: Leerzeichen am Rand ändern den Sprechtext („+ _ <“ → „plus Lücke ist kleiner als“).
+        if (!p.text.trim() || seen.has(p.text)) continue;
+        seen.add(p.text);
+
+        const spoken = mathToSpeech(p.text).replace(/\s+/g, ' ').trim();
+        if (!spoken) continue;
         const hash = fnv1a64(`vorleser-kind\n${spoken}`);
+        if (byHash.has(hash)) continue;
+        byHash.add(hash);
         items.push({ hash, text: spoken });
       }
     }
   }
 }
 
-const manifest = {
-  voice: 'vorleser-kind',
-  generated: new Date().toISOString(),
-  count: items.length,
-  files: Object.fromEntries(items.map(it => [it.hash, it.hash])),
-};
-
-const arbeit = {
+const katalog = {
   voice: 'vorleser-kind',
   generated: new Date().toISOString(),
   items,
 };
 
-fs.writeFileSync('/tmp/opencode/katalog-manifest.json', JSON.stringify(manifest, null, 1) + '\n');
-fs.writeFileSync('/tmp/opencode/katalog-arbeit.json', JSON.stringify(arbeit, null, 1) + '\n');
+const out = path.join(root, 'scripts/vorleser/katalog.json');
+fs.writeFileSync(out, JSON.stringify(katalog, null, 1) + '\n');
 
-console.log(`Katalog: ${items.length} unique parts (hashes gebaut, noch nicht gerendert).`);
+console.log(`Katalog: ${items.length} unique parts → ${path.relative(root, out)} (Hashes gebaut, noch nicht gerendert).`);
