@@ -4,7 +4,9 @@
 //   node scripts/emoji-zaehlen.mjs --schreiben  # tests/emoji-baseline.json neu schreiben
 //
 // `tests/emoji-frei.test.ts` vergleicht die Zählung mit der Baseline: sie darf nur sinken.
-// Nicht gezählt: Tests, Skripte, Doku, `content/` (Lernstoff) und die Ausnahmen in `AUSNAHMEN`.
+// Gezählt werden nur Emoji, die KEINE unserer Schriften (Symbole und Bilder, `apps/web/src/assets/schrift/bub-emoji.json`)
+// zeichnet – also die Stellen, an denen noch die Systemglyphe erscheint. Nicht gezählt: Tests, Skripte, Doku, `content/`
+// (Lernstoff) und die Ausnahmen in `AUSNAHMEN`. Mit `--alle` zählt auch, was die Schrift schon abdeckt.
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,13 +55,21 @@ export function bereichOf(rel) {
   return `${s[0]}/${s[1]}`;
 }
 
-export function countEmoji(base = root) {
+export function countEmoji(base = root, alle = false) {
   const counts = {};
+  const abgedeckt = new Set();
+  if (!alle) {
+    const daten = JSON.parse(readFileSync(join(base, 'apps/web/src/assets/schrift/bub-emoji.json'), 'utf8'));
+    for (const p of [...daten.zeichen, ...daten.bilder]) abgedeckt.add(p);
+  }
   for (const top of ['apps', 'packages']) {
     for (const file of walk(join(base, top))) {
       const rel = relative(base, file).split('\\').join('/');
       if (AUSNAHMEN.has(rel)) continue;
-      const n = [...readFileSync(file, 'utf8').matchAll(EMOJI_PATTERN)].filter((m) => !TEXT_SYMBOLS.has(m[0].replace(/\uFE0F/g, ''))).length;
+      const n = [...readFileSync(file, 'utf8').matchAll(EMOJI_PATTERN)].filter((m) => {
+        const z = m[0].replace(/\uFE0F/g, '');
+        return !TEXT_SYMBOLS.has(z) && !([...z].length === 1 && abgedeckt.has(z.codePointAt(0)));
+      }).length;
       if (n) counts[bereichOf(rel)] = (counts[bereichOf(rel)] ?? 0) + n;
     }
   }
@@ -67,7 +77,7 @@ export function countEmoji(base = root) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const counts = countEmoji();
+  const counts = countEmoji(root, process.argv.includes('--alle'));
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   if (process.argv.includes('--schreiben')) {
     writeFileSync(join(root, 'tests/emoji-baseline.json'), `${JSON.stringify(counts, null, 2)}\n`);

@@ -1,6 +1,6 @@
 /*
- * Ratsche gegen Emoji im Quellcode (Vorhaben Emoji-Unabhängigkeit, #1520, #1512): Die Zahl je Bereich darf nur sinken.
- * Neues Emoji? Stattdessen `<Icon>` oder ein gemaltes Bild nehmen (Katalog `packages/ui/src/icons/`).
+ * Ratsche gegen Emoji ohne eigenes Bild im Quellcode (Vorhaben Emoji-Unabhängigkeit, #1520, #1512): Die Zahl je Bereich darf nur sinken.
+ * Neues Emoji, das keine unserer Schriften zeichnet? Stattdessen `<Icon>` oder ein gemaltes Bild nehmen (Katalog `packages/ui/src/icons/`).
  * Weniger Emoji? `node scripts/emoji-zaehlen.mjs --schreiben` und die Baseline mit einchecken.
  */
 import { describe, expect, it } from 'vitest';
