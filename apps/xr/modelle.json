@@ -1,14 +1,5 @@
 [
   {
-    "datei": "bank.glb",
-    "titel": "Painted Wooden Bench",
-    "autor": "Kirill Sannikov (Poly Haven)",
-    "quelle": "https://polyhaven.com/a/painted_wooden_bench",
-    "lizenz": "CC0-1.0",
-    "dreiecke": 630,
-    "uebernommen": "2026-11-28"
-  },
-  {
     "datei": "bilderrahmen.glb",
     "titel": "Hanging Picture Frame 01",
     "autor": "James Ray Cock (Poly Haven)",
@@ -372,24 +363,6 @@
     "uebernommen": "2026-11-28"
   },
   {
-    "datei": "kiste.glb",
-    "titel": "Wooden Crate 01",
-    "autor": "James Ray Cock (Poly Haven)",
-    "quelle": "https://polyhaven.com/a/wooden_crate_01",
-    "lizenz": "CC0-1.0",
-    "dreiecke": 6576,
-    "uebernommen": "2026-11-28"
-  },
-  {
-    "datei": "kronleuchter.glb",
-    "titel": "Lantern Chandelier 01",
-    "autor": "Kirill Sannikov (Poly Haven)",
-    "quelle": "https://polyhaven.com/a/lantern_chandelier_01",
-    "lizenz": "CC0-1.0",
-    "dreiecke": 5971,
-    "uebernommen": "2026-11-28"
-  },
-  {
     "datei": "laterne.glb",
     "titel": "Wooden Lantern 01",
     "autor": "James Ray Cock (Poly Haven)",
@@ -423,15 +396,6 @@
     "quelle": "https://polyhaven.com/a/ArmChair_01",
     "lizenz": "CC0-1.0",
     "dreiecke": 5626,
-    "uebernommen": "2026-11-28"
-  },
-  {
-    "datei": "stuhl.glb",
-    "titel": "Painted Wooden Chair 01",
-    "autor": "Kuutti Siitonen (Poly Haven)",
-    "quelle": "https://polyhaven.com/a/painted_wooden_chair_01",
-    "lizenz": "CC0-1.0",
-    "dreiecke": 724,
     "uebernommen": "2026-11-28"
   },
   {

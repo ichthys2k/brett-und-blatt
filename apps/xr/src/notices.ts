@@ -8,8 +8,8 @@ import { ROOM_EMOJIS } from '@brett-und-blatt/online';
 import type { Vec3 } from './world';
 import { FURNISHINGS, ROOM } from './world';
 
-/** Anschlagtafel an der linken Wand zwischen Kamin und Bank, Blick in den Raum (+x). */
-export const NOTICE_BOARD = { position: [-ROOM.halfX + 0.03, 1.45, -0.45] as Vec3, yaw: Math.PI / 2, width: 0.9, height: 0.75 };
+/** Anschlagtafel an der linken Wand zwischen Tresen und Bank, Blick in den Raum (+x). */
+export const NOTICE_BOARD = { position: [-ROOM.halfX + 0.03, 1.55, 0.95] as Vec3, yaw: Math.PI / 2, width: 0.9, height: 0.75 };
 
 /** Regal an der Rückwand; die Anleitungen schweben davor. */
 const SHELF = FURNISHINGS.find((f) => f.model === 'regal')!;

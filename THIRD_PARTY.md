@@ -749,15 +749,11 @@ Zum Aufbereiten der Modelle (nur Entwicklungswerkzeug, nicht ausgeliefert): [glT
 - `bilderrahmen.glb` – Hanging Picture Frame 01, James Ray Cock (Poly Haven), https://polyhaven.com/a/hanging_picture_frame_01, CC0-1.0
 - `schale.glb` – Wooden Bowl 02, Kuutti Siitonen (Poly Haven), https://polyhaven.com/a/wooden_bowl_02, CC0-1.0
 - `teller.glb` – Carved Wooden Plate, Jan Martens (Poly Haven), https://polyhaven.com/a/carved_wooden_plate, CC0-1.0
-- `kiste.glb` – Wooden Crate 01, James Ray Cock (Poly Haven), https://polyhaven.com/a/wooden_crate_01, CC0-1.0
-- `kronleuchter.glb` – Lantern Chandelier 01, Kirill Sannikov (Poly Haven), https://polyhaven.com/a/lantern_chandelier_01, CC0-1.0
 - `laterne.glb` – Wooden Lantern 01, James Ray Cock (Poly Haven), https://polyhaven.com/a/wooden_lantern_01, CC0-1.0
 - `regal.glb` – Wooden Bookshelf Worn, Ulan Cabanilla (Poly Haven), https://polyhaven.com/a/wooden_bookshelf_worn, CC0-1.0
 - `sessel.glb` – Arm Chair 01, Kirill Sannikov (Poly Haven), https://polyhaven.com/a/ArmChair_01, CC0-1.0
 - `hocker-holz.glb` – Painted Wooden Stool, Kirill Sannikov (Poly Haven), https://polyhaven.com/a/painted_wooden_stool, CC0-1.0
-- `bank.glb` – Painted Wooden Bench, Kirill Sannikov (Poly Haven), https://polyhaven.com/a/painted_wooden_bench, CC0-1.0
 - `tisch-rund.glb` – Round Wooden Table 02, Ulan Cabanilla (Poly Haven), https://polyhaven.com/a/round_wooden_table_02, CC0-1.0
-- `stuhl.glb` – Painted Wooden Chair 01, Kuutti Siitonen (Poly Haven), https://polyhaven.com/a/painted_wooden_chair_01, CC0-1.0
 
 ## 3D-Spielfiguren (CC BY-SA 4.0 / CC0)
 
