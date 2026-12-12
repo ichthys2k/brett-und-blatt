@@ -10,7 +10,7 @@
 //   apps/web/src/assets/schrift/bub-emoji.json  – Liste der abgedeckten Zeichen (prüft `tests/emoji-schrift.test.ts`)
 // Werkzeug: nanoemoji und fonttools in einer eigenen Python-Umgebung unter ~/.cache/brett-und-blatt-schrift (einmalig, Netz nötig).
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -48,6 +48,38 @@ export function zeichenListe({ svgs, glyphen }, behalten = []) {
   return liste;
 }
 
+/** Die 16 Raumcode-Emoji (bleiben echte Emoji, auch nicht als Bild). */
+export function raumEmoji() {
+  const quelle = readFileSync(join(root, 'packages/online/src/codes.ts'), 'utf8');
+  const block = /ROOM_EMOJIS = \[([\s\S]*?)\] as const/.exec(quelle)?.[1] ?? '';
+  return [...block.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+}
+
+/**
+ * Emoji, für die es ein gemaltes Bild gibt: zuerst die freigestellten Symbole von „Fix gefunden!“, dann die gemalten Avatare.
+ * Ohne die Zeichen der Vektorschrift (`vektor`) und ohne Raumcode-Emoji; nur Einzelzeichen.
+ */
+export function bildListe(vektor, raum) {
+  const einzel = (g) => {
+    const punkte = [...g.replace(/\uFE0F/g, '')];
+    return punkte.length === 1 ? punkte[0] : null;
+  };
+  const liste = new Map();
+  const symbole = JSON.parse(readFileSync(join(root, 'packages/games/symbol-match/src/ui/symbole.json'), 'utf8'));
+  for (const [g, datei] of Object.entries(symbole)) {
+    const z = einzel(g);
+    if (z) liste.set(z.codePointAt(0), join(root, `packages/games/symbol-match/src/ui/symbole/${datei}.webp`));
+  }
+  const avatare = JSON.parse(readFileSync(join(root, 'apps/web/src/lib/avatarMap.json'), 'utf8'));
+  for (const [g, slug] of Object.entries(avatare)) {
+    const z = einzel(g);
+    const punkt = z?.codePointAt(0);
+    if (punkt && !liste.has(punkt)) liste.set(punkt, join(root, `apps/web/src/assets/avatare/avatar-${slug}.webp`));
+  }
+  const gesperrt = new Set([...vektor.keys(), ...raum.map((g) => einzel(g)?.codePointAt(0))]);
+  return new Map([...liste].filter(([punkt, datei]) => !gesperrt.has(punkt) && existsSync(datei)));
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!existsSync(bin('nanoemoji'))) {
     console.log('Richte die Python-Umgebung ein …');
@@ -73,8 +105,17 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const bereich = punkte.map((p) => `U+${p.toString(16).toUpperCase()}`).join(', ');
   const kopf = '/* Erzeugt von scripts/emoji-schrift/bauen.mjs – nicht von Hand bearbeiten. */\n';
   const face = (family) => `@font-face {\n  font-family: '${family}';\n  src: url('./bub-emoji.woff2') format('woff2') tech(color-COLRv1);\n  unicode-range: ${bereich};\n  font-display: swap;\n}\n`;
-  writeFileSync(join(ziel, 'bub-emoji.css'), kopf + face('Brett und Blatt Emoji'));
-  writeFileSync(join(ziel, 'bub-emoji.json'), `${JSON.stringify({ zeichen: punkte, symbol: Object.fromEntries(punkte.map((p) => [p, liste.get(p)])) }, null, 2)}\n`);
+  // Bitmap-Schrift mit gemalten Bildern (sbix: Chrome, Edge, Safari)
+  const bilder = bildListe(liste, raumEmoji());
+  mkdirSync(join(arbeit, 'bilder'), { recursive: true });
+  writeFileSync(join(arbeit, 'bilder.json'), JSON.stringify([...bilder].map(([punkt, datei]) => ({ punkt, datei }))));
+  execFileSync(bin('python'), [join(root, 'scripts/emoji-schrift/bilder.py'), join(arbeit, 'bilder.json'), join(arbeit, 'bilder')], { stdio: 'inherit' });
+  const bildDateien = readdirSync(join(arbeit, 'bilder')).map((d) => join(arbeit, 'bilder', d));
+  execFileSync(bin('nanoemoji'), ['--color_format', 'sbix', '--family', 'Brett und Blatt Emoji Bilder', '--output_file', 'bub-emoji-bilder.ttf', '--build_dir', join(arbeit, 'build-bilder'), ...bildDateien], { env, stdio: 'inherit', cwd: arbeit });
+  execFileSync(bin('python'), ['-c', `from fontTools.ttLib import TTFont; f=TTFont(${JSON.stringify(join(arbeit, 'build-bilder/bub-emoji-bilder.ttf'))}); f.flavor='woff2'; f.save(${JSON.stringify(join(ziel, 'bub-emoji-bilder.woff2'))})`], { stdio: 'inherit' });
+  const bildPunkte = [...bilder.keys()].sort((a, b) => a - b);
+  writeFileSync(join(ziel, 'bub-emoji.css'), kopf + face('Brett und Blatt Emoji') + `@font-face {\n  font-family: 'Brett und Blatt Emoji';\n  src: url('./bub-emoji-bilder.woff2') format('woff2');\n  unicode-range: ${bildPunkte.map((p) => `U+${p.toString(16).toUpperCase()}`).join(', ')};\n  font-display: swap;\n}\n`);
+  writeFileSync(join(ziel, 'bub-emoji.json'), `${JSON.stringify({ zeichen: punkte, symbol: Object.fromEntries(punkte.map((p) => [p, liste.get(p)])), bilder: bildPunkte }, null, 2)}\n`);
   rmSync(arbeit, { recursive: true, force: true });
-  console.log(`Schrift mit ${punkte.length} Zeichen geschrieben nach ${ziel}`);
+  console.log(`Schrift mit ${punkte.length} Symbolen und ${bildPunkte.length} Bildern geschrieben nach ${ziel}`);
 }
