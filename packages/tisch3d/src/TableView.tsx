@@ -810,7 +810,14 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
   };
 
   // Räumlicher Fokus (S2): alles, was man gerade antippen kann – Ziele, wählbare Steine, Knöpfe.
-  const [cursor, setCursor] = useState<string | null>(null);
+  const [cursor, setCursorState] = useState<string | null>(null);
+  // Der Fokus gilt sofort, nicht erst nach dem nächsten Zeichnen: „Pfeil, Eingabe“ in schneller Folge (oder unter Last)
+  // sonst mit dem alten Fokus bestätigt (#1499).
+  const cursorRef = useRef<string | null>(null);
+  const setCursor = (key: string | null) => {
+    cursorRef.current = key;
+    setCursorState(key);
+  };
   const focusPoints: FocusPoint[] = [];
   const seenFocus = new Set<string>();
   const addFocus = (spot: Spot) => {
@@ -832,6 +839,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
   if (path.length === 0) for (const k of starts) addFocus(parse(k));
   else for (const s of path) addFocus(s);
   const focusKey = cursor && seenFocus.has(cursor) ? cursor : null;
+  const liveKey = cursorRef.current && seenFocus.has(cursorRef.current) ? cursorRef.current : focusKey;
   useEffect(() => {
     if (!intents) return;
     return intents.subscribe((intent) => {
@@ -845,11 +853,12 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
         return true;
       }
       if (intent === 'confirm') {
-        if (!focusKey) return false;
-        tap(parse(focusKey));
+        const key = cursorRef.current && seenFocus.has(cursorRef.current) ? cursorRef.current : liveKey;
+        if (!key) return false;
+        tap(parse(key));
         return true;
       }
-      setCursor(stepFocus(focusPoints, focusKey, intent));
+      setCursor(stepFocus(focusPoints, cursorRef.current && seenFocus.has(cursorRef.current) ? cursorRef.current : focusKey, intent));
       return true;
     });
   });
