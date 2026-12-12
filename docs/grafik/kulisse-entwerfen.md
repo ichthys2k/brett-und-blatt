@@ -1,6 +1,6 @@
 # Kulissen für den 3D-Tisch entwerfen und tauschen
 
-Stand: 10.12.2026, Vorhaben #1498. Eine **Kulisse** ist die Umgebung um den 3D-Tisch: Boden, Bauten, Licht, Himmel, kleine Effekte. Sie kennt keine Spielregeln. Brett, Figuren und Karten zeichnet weiterhin der Tisch-Baukasten (`TableView`).
+Stand: 12.12.2026, Vorhaben #1498. Eine **Kulisse** ist die Umgebung um den 3D-Tisch: Boden, Bauten, Licht, Himmel, kleine Effekte. Sie kennt keine Spielregeln. Brett, Figuren und Karten zeichnet weiterhin der Tisch-Baukasten (`TableView`).
 
 ## Wie ein Spiel zu seiner Kulisse kommt
 
@@ -24,7 +24,7 @@ Stand: 10.12.2026, Vorhaben #1498. Eine **Kulisse** ist die Umgebung um den 3D-T
 
    ```json
    {
-     "tischarten": { "brett": "marktplatz", "stern": "marktplatz" },
+     "tischarten": { "brett": "marktplatz", "stern": "marktplatz", "wuerfel": "wirtsstube", "karten": "wirtsstube" },
      "spiele": { "checkers": { "kulisse": "marktplatz", "optionen": { "ablagen": true } } }
    }
    ```
@@ -56,8 +56,9 @@ Stand: 10.12.2026, Vorhaben #1498. Eine **Kulisse** ist die Umgebung um den 3D-T
 ## Vorhandene Kulissen
 
 - **`marktplatz`** – Brezelbacher Marktplatz bei Abendlicht (#1482): Fachwerkhäuser, Laternen, Glühwürmchen, Nachthimmel, Rabe. Tischarten `brett` und `stern`; VR bis 0,34 m Radius. Optionen: `ablagen` (Ablagebretter links und rechts, Dame), `helligkeit` (Schach 2,1; Ablagen bei Dame und Schach).
+- **`wirtsstube`** – Wirtsstube mit Rundtisch (#1498 K4): Kamin, Wagenrad-Leuchter, Tischkerze, Tresen, Vorratsregal, Tavernenkatze (antippbar). Tischarten `wuerfel` und `karten`; keine VR-Fassung, keine Optionen. Sie ist ein Beispiel für eine Kulisse ohne eigene Kamera.
 - **`schlicht`** – runder Holztisch ohne Umgebung; Rückfall für alle Tischarten, in VR unsichtbar.
 
 ## Geplant (#1498)
 
-Zweite Kulisse „Wirtsstube mit Rundtisch“ für Würfel und Karten (K4), Auswahl durch Spielerinnen und Spieler (K5).
+Auswahl durch Spielerinnen und Spieler (K5). Weitere Kulissen (Schreibstube für Lege- und Wortspiele, Hafen für Spiele mit zwei Plätzen, Drachenhöhle für den Kampftisch): ihre Modelle liegen schon unter `figures/modelle/`, sind aber noch nicht im Katalog (`figures/catalog.ts`).
