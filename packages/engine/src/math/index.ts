@@ -36,6 +36,7 @@ export {
   compileTemplate,
   instantiate,
   instantiateMany,
+  speechParts,
   templateProblem,
   templateExample,
   nearbyAnswers,
@@ -46,6 +47,7 @@ export {
   type TaskTemplateSource,
   type CompiledTemplate,
   type TaskInstance,
+  type TaskSpeechPart,
 } from './template';
 export { ERROR_RULES, errorRuleLabel, parseErrorRules, type ErrorRuleInfo, type CompiledErrorRule } from './errors';
 export { checkFigure, figureAlt, figureCode, figureFileName, figureFromFileName, figureMediaSvg, figureSvg, FIGURE_HELP, isMathFigure, parseFigure, type Figure } from './figures';
