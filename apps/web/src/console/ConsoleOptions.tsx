@@ -66,7 +66,7 @@ type MessageKey = Parameters<typeof t>[0];
 
 const SOURCE_URL = 'https://github.com/ichthys2k/brett-und-blatt';
 
-const ICONS: Record<OptionCategory, string> = { sound: '🔊', music: '🎵', look: '🎨', pieces: '♟️', input: '🎮', push: '🔔', app: 'ℹ️' };
+const ICONS: Record<OptionCategory, string> = { sound: 'lautsprecher', music: 'musiknote', look: 'palette', pieces: 'schachfigur', input: 'gamepad', push: 'glocke', app: 'info' };
 
 const percent = (value: number) => `${value} %`;
 

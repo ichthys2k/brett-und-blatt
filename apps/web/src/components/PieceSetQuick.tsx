@@ -1,3 +1,4 @@
+import { Icon } from '@brett-und-blatt/ui';
 import { PIECE_GAMES } from '../lib/pieceGames';
 import { t } from '../i18n';
 import { PieceSetPicker } from './PieceSetPicker';
@@ -8,7 +9,7 @@ export function PieceSetQuick({ gameId }: { gameId: string }) {
   if (!game) return null;
   return (
     <details className="bub-pieceset-quick rounded-xl border border-line bg-surface-2 open:w-full">
-      <summary className="min-h-9 cursor-pointer list-none px-3 py-1.5 text-sm font-medium">🎨 {t('pieces.quick')}</summary>
+      <summary className="min-h-9 cursor-pointer list-none px-3 py-1.5 text-sm font-medium"><Icon name="stift" size={18} /> {t('pieces.quick')}</summary>
       <div className="p-2">
         <PieceSetPicker game={game} compact />
       </div>

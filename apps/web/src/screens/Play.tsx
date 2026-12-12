@@ -33,7 +33,7 @@ import { Replay, canReplay } from '../components/Replay';
 import { usePassRecorder } from '../lib/passRecorder';
 import { setHandView, useHandView, useHandViewChoice } from '../lib/handView';
 import { Button } from '../components/controls';
-import { BOARD_3D_DEFAULT_ON, GameMenuProvider, knsLayout, useBoard3D, useViewportSize } from '@brett-und-blatt/ui';
+import { BOARD_3D_DEFAULT_ON, GameMenuProvider, Icon, knsLayout, useBoard3D, useViewportSize } from '@brett-und-blatt/ui';
 import { has3DTable } from '../components/table3d/tables';
 import { Toggle3DButton } from '../components/table3d/Toggle3DButton';
 import { CustomCardsOverlay } from '../components/CustomCardsOverlay';
@@ -466,7 +466,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           </Button>
         )}
         <Button variant={online.onRestart ? 'secondary' : 'primary'} data-bub-autofocus={online.onRestart ? undefined : 'result'} onClick={online.onLobby}>
-          {t('online.toLobby')}
+          <Icon name="ablage-oben" size={18} /> {t('online.toLobby')}
         </Button>
       </>
     ) : (
@@ -753,15 +753,17 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       {notesButton}
       {!online && humans.length > 0 && !info.noUndo && (
         <Button disabled={!session.canUndo()} onClick={() => session.undo()}>
-          ↶ {t('play.undo')}
+          <Icon name="zurueck" size={18} /> {t('play.undo')}
         </Button>
       )}
       {online && online.yourSeat !== null && info.takeBack && !info.noUndo && (
         <Button disabled={!session.canUndo()} title={t('online.takeBackAskTitle')} onClick={() => session.undo()}>
-          ↶ {t('online.takeBackAsk')}
+          <Icon name="zurueck" size={18} /> {t('online.takeBackAsk')}
         </Button>
       )}
-      {info.hints && actingSeat !== undefined && <Button onClick={askHint}>💡 {t('play.hint')}</Button>}
+      {info.hints && actingSeat !== undefined && <Button onClick={askHint}>
+          <Icon name="gluehbirne" size={18} /> {t('play.hint')}
+        </Button>}
     </>
   );
   const secondaryControls = online ? (
@@ -775,7 +777,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             });
           }}
         >
-          {t('play.restart')}
+          <Icon name="neuladen" size={18} /> {t('play.restart')}
         </Button>
       )}
       {online.isHost && (
@@ -792,22 +794,24 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       )}
       {ui.handView && online.yourSeat !== null && !online.display && (
         <Button variant="ghost" aria-pressed={handOnly} onClick={() => setHandView(!handOnly)}>
-          🃏 {handOnly ? t('play.handViewOff') : t('play.handView')}
+          <Icon name="karte" size={18} /> {handOnly ? t('play.handViewOff') : t('play.handView')}
         </Button>
       )}
       {canResign && (
         <Button variant="ghost" onClick={resign}>
-          {t('play.resign')}
+          <Icon name="zielflagge" size={18} /> {t('play.resign')}
         </Button>
       )}
     </>
   ) : (
     <>
       <PieceSetQuick gameId={info.id} />
-      <Button onClick={() => local?.onRestart(false)}>{t('play.restart')}</Button>
+      <Button onClick={() => local?.onRestart(false)}>
+        <Icon name="neuladen" size={18} /> {t('play.restart')}
+      </Button>
       {canResign && (
         <Button variant="ghost" onClick={resign}>
-          {t('play.resign')}
+          <Icon name="zielflagge" size={18} /> {t('play.resign')}
         </Button>
       )}
     </>
@@ -822,7 +826,9 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
         {online?.bar && !result && <div className={`flex-none ${noticeOrder}`}>{online.bar}</div>}
         {offerHandView && (
           <div className={`bub-play-notice flex flex-none flex-wrap items-center gap-2 px-3 py-1 text-sm ${noticeOrder}`} role="status">
-            <span className="min-w-0 flex-1">📺 {t('play.handViewOffer')}</span>
+            <span className="min-w-0 flex-1">
+              <Icon name="fernseher" size={18} /> {t('play.handViewOffer')}
+            </span>
             <Button className="min-h-9 px-3" variant="primary" onClick={() => setHandView(true)}>
               {t('play.handViewYes')}
             </Button>
