@@ -1,6 +1,5 @@
 import { mathToSpeech } from '@brett-und-blatt/engine';
-import { registerSpeech, registerSpeechSequence } from '@brett-und-blatt/ui';
-import manifest from './vorleser-manifest.json';
+import { registerSpeech, registerSpeechSequence, registerSpeechTask } from '@brett-und-blatt/ui';
 import { GAME_SERVER } from './server';
 import { getSoundSettings } from './sound';
 
@@ -10,8 +9,22 @@ import { getSoundSettings } from './sound';
  * mit dem gesprochenen Text aus mathToSpeech, nie mit dem Rohtext.
  */
 
-const VOICE: string = (manifest as { voice?: string }).voice ?? 'vorleser-kind';
-const FILES: Record<string, string> = (manifest as { files?: Record<string, string> }).files ?? {};
+type VorleserManifest = { voice?: string; files?: Record<string, string>; parts?: Record<string, string> };
+
+// Das Manifest wiegt rund 1,4 MB. Als eigenes Bündel bleibt der Start-Brocken unter der Vorab-Speichergrenze
+// des Service Workers (2 MiB); offline kommt es trotzdem mit, weil der Service Worker es mit speichert.
+const manifestLoad: Promise<VorleserManifest> = import('./vorleser-manifest.json')
+  .then((m) => (m.default ?? m) as VorleserManifest)
+  .catch(() => ({}));
+let loadedManifest: VorleserManifest | null = null;
+// Feste Texte (`files`) und Bausteine der Aufgabenvorlagen (`parts`, #1505) sind getrennt abgelegt.
+const FILES: Record<string, string> = {};
+void manifestLoad.then((m) => {
+  loadedManifest = m;
+  Object.assign(FILES, m.files, m.parts);
+});
+
+const VOICE = 'vorleser-kind';
 // Die MP3s liegen nicht im Browser-Bundle, sondern in R2 (#1444) – sonst würde jeder Deploy mit jedem
 // neuen Sprechtext größer. Ausgeliefert über den Spieleserver, Dateiname = Hash des Sprechtexts.
 // Ohne Server (GAME_SERVER null) bleibt nur die Browserstimme.
@@ -200,7 +213,26 @@ export function speechAvailable(): boolean {
 }
 
 export function vorleserVoice(): string {
-  return VOICE;
+  return loadedManifest?.voice ?? VOICE;
+}
+
+/**
+ * Spricht eine Aufgabe aus einer Vorlage (#1505): Die Bausteine kommen als vorgerenderte Sequenz,
+ * danach der Anschluss (z. B. A–D). Fehlt auch nur ein Baustein, kommt die ganze Aufgabe am Stück
+ * über die Browserstimme – nie halb vorgerendert, halb Browser.
+ */
+export async function speakTaskParts(
+  parts: string[] | null,
+  fallbackText: string,
+  tail: string[] = [],
+  opts: { volume?: number; force?: boolean } = {}
+): Promise<boolean> {
+  // Erst wenn das Manifest da ist, lässt sich sagen, ob alle Bausteine vorgerendert sind.
+  await manifestLoad;
+  // Teile ohne Sprechtext (z. B. ein Komma) fallen weg; erst dann entscheidet sich, ob alle Bausteine da sind.
+  const audible = (parts ?? []).filter((part) => speechText(part) !== '');
+  const complete = audible.length > 1 && audible.every((part) => vorleserFile(part) !== null);
+  return speakMathSequence(complete ? [...audible, ...tail] : [fallbackText, ...tail], opts);
 }
 
 // Web-App meldet den Vorleser bei der UI an (für Quiz-Hülle usw.).
@@ -210,4 +242,7 @@ registerSpeech(
 );
 registerSpeechSequence((texts, opts) => {
   void speakMathSequence(texts, opts);
+});
+registerSpeechTask((parts, fallback, tail, opts) => {
+  void speakTaskParts(parts, fallback, tail, opts);
 });

@@ -5,7 +5,7 @@ import { math } from '../math/MathText';
 import { isMathFigure, LearnFigure } from '../math/LearnFigure';
 import { LearnPicker } from './LearnPicker';
 import { TypedAnswer } from './TypedAnswer';
-import { speakUiSequence, speechMode } from '../speech';
+import { speakUiSequence, speakUiTask, speechMode } from '../speech';
 
 /*
  * Oberfläche der Quiz-Hülle (Lernen-Hub #796): Ist der Platz am Zug gefragt, steht über dem Spielfeld die Frage mit ihren Antworten;
@@ -32,11 +32,11 @@ function QuizPanel({ question, onAnswer, onType, disabled }: { question: NonNull
   const mode = speechMode();
   const speakQuestion = (force = true) => {
     const parts = question.options.flatMap((text, i) => [String.fromCharCode(65 + i), text]);
-    speakUiSequence([question.question, ...parts], { force });
+    speakUiTask(question.speech, question.question, parts, { force });
   };
   useEffect(() => {
     if (speechMode() === 'auto') speakQuestion(false);
-  }, [question.question, question.options.join('|')]);
+  }, [question.question, question.options.join('|'), question.speech?.join('|')]);
 
   if (onType)
     return (
