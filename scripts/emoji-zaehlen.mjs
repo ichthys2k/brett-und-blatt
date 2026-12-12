@@ -1,0 +1,77 @@
+// Zählt Emoji im Quellcode je Bereich (Vorhaben Emoji-Unabhängigkeit, #1520).
+//
+//   node scripts/emoji-zaehlen.mjs              # Tabelle je Bereich
+//   node scripts/emoji-zaehlen.mjs --schreiben  # tests/emoji-baseline.json neu schreiben
+//
+// `tests/emoji-frei.test.ts` vergleicht die Zählung mit der Baseline: sie darf nur sinken.
+// Nicht gezählt: Tests, Skripte, Doku, `content/` (Lernstoff) und die Ausnahmen in `AUSNAHMEN`.
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+
+/** Gleich `EMOJI_PATTERN` in `packages/ui/src/icons/glyphs.ts` (der Test `icons.test.ts` prüft das). */
+export const EMOJI_PATTERN =
+  /[\u{1F000}-\u{1FAFF}][\uFE0F]?(?:\u200D[\u{1F000}-\u{1FAFF}\u2640\u2642\u2695-\u2708][\uFE0F]?)*|[\u2600-\u27BF\u2B50\u2B55\u2B1B\u2B1C\u231A\u231B\u23E9-\u23F3\u23F8-\u23FA\u2705\u274C\u274E\u2753-\u2755\u2757\u2795-\u2797\u27B0\u2764\u2934\u2935]\uFE0F?/gu;
+
+/** Textsymbole, die der Bereich 2600–27BF mitfängt, die aber keine Emoji sind (✓ ✕ ★ ♥ …); sie folgen im Block „Kleine Symbole“. */
+const TEXT_SYMBOLS = new Set([...'✓✕✗✘✔✖★☆♥♦♣♠♪♫☰✦✧✚✂✎✏☐☑☒♟♞♝♜♛♚♙♘♗♖♕♔☀☁☂☃❄❤'].map((c) => c));
+
+/**
+ * Dateien, in denen Emoji erlaubt bleiben, mit Grund:
+ * - Raumcode und Kopplungs-Prüfzeichen: die 16 Emoji, die Cornelius ausdrücklich behält.
+ * - Schlüssellisten: das Emoji ist ein gespeicherter Schlüssel, gezeigt wird das Bild (Block „Vorhandene Bilder“).
+ */
+export const AUSNAHMEN = new Set([
+  'packages/online/src/codes.ts',
+  'packages/online/src/pairing-crypto.ts',
+  'packages/online/src/avatars.ts',
+  'apps/web/src/lib/avatarMap.json',
+  'packages/games/symbol-match/src/ui/symbole.json',
+]);
+
+const SKIP_DIRS = new Set(['node_modules', 'dist', '.wrangler', 'test', 'tests', '.git', 'content', 'build']);
+const EXT = /\.(ts|tsx|css|json|qml|html|mjs)$/;
+
+function* walk(dir) {
+  for (const name of readdirSync(dir)) {
+    if (SKIP_DIRS.has(name)) continue;
+    const path = join(dir, name);
+    const info = statSync(path);
+    if (info.isDirectory()) yield* walk(path);
+    else if (EXT.test(name) && !/\.test\./.test(name) && info.size < 2_000_000) yield path;
+  }
+}
+
+/** Bereich einer Datei: `games/<id>`, `packages/<name>`, `apps/<name>`. */
+export function bereichOf(rel) {
+  const s = rel.split('/');
+  if (s[0] === 'packages' && s[1] === 'games') return `games/${s[2]}`;
+  return `${s[0]}/${s[1]}`;
+}
+
+export function countEmoji(base = root) {
+  const counts = {};
+  for (const top of ['apps', 'packages']) {
+    for (const file of walk(join(base, top))) {
+      const rel = relative(base, file).split('\\').join('/');
+      if (AUSNAHMEN.has(rel)) continue;
+      const n = [...readFileSync(file, 'utf8').matchAll(EMOJI_PATTERN)].filter((m) => !TEXT_SYMBOLS.has(m[0].replace(/\uFE0F/g, ''))).length;
+      if (n) counts[bereichOf(rel)] = (counts[bereichOf(rel)] ?? 0) + n;
+    }
+  }
+  return Object.fromEntries(Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)));
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const counts = countEmoji();
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  if (process.argv.includes('--schreiben')) {
+    writeFileSync(join(root, 'tests/emoji-baseline.json'), `${JSON.stringify(counts, null, 2)}\n`);
+    console.log(`tests/emoji-baseline.json geschrieben (${total} Emoji in ${Object.keys(counts).length} Bereichen).`);
+  } else {
+    for (const [bereich, n] of Object.entries(counts).sort((a, b) => b[1] - a[1])) console.log(String(n).padStart(6), bereich);
+    console.log(String(total).padStart(6), 'gesamt');
+  }
+}
