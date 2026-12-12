@@ -110,6 +110,10 @@ export const ICONS = {
   'doktorhut': { label: 'Doktorhut', glyphs: ['🎓'] },
   'schleife': { label: 'Schleife', glyphs: ['🎀'] },
   'gamepad': { label: 'Spielsteuerung', glyphs: ['🎮'] },
+  'musiknote': { label: 'Musiknote', glyphs: ['🎵', '🎶'] },
+  'palette': { label: 'Farbpalette', glyphs: ['🎨'] },
+  'schachfigur': { label: 'Schachfigur', glyphs: ['♟️'] },
+  'info': { label: 'Information', glyphs: ['ℹ️'] },
   'schloss-offen': { label: 'Offenes Schloss', glyphs: ['🔓'] },
   'geldsack': { label: 'Geldsack', glyphs: ['💰'] },
 } as const satisfies Record<string, IconEntry>;
