@@ -64,12 +64,18 @@ export default defineConfig({
         // des Märchenstammtischs (gut 30 MB) sind zu groß zum Vorab-Speichern: Sie kommen beim ersten Abspielen in einen eigenen Speicher.
         // Der Vorleser (#1444) liegt gar nicht erst im Bundle, sondern kommt vom Spieleserver (R2).
         // Ebenso wird Rapier (3D-Physik, ~2,3 MB WASM) erst geladen, wenn der 3D-Modus mit Physik läuft (#1455).
-        globIgnores: ['**/version.json', '**/snes/**', '**/quartett/bilder/**', '**/gross/**', '**/klaenge/musik/**', '**/klaenge/tiere/**', '**/klaenge/avatare/**', '**/klaenge/duck-rally/**', '**/klaenge/stammtisch/**', '**/physik3d-rapier-*.js', '**/rapier*.js'],
+        globIgnores: ['**/version.json', '**/snes/**', '**/quartett/bilder/**', '**/gross/**', '**/klaenge/musik/**', '**/klaenge/tiere/**', '**/klaenge/avatare/**', '**/klaenge/duck-rally/**', '**/klaenge/stammtisch/**', '**/physik3d-rapier-*.js', '**/rapier*.js', '**/bub-emoji-bilder-*.woff2'],
         navigateFallback: 'index.html',
         // Das Easter Egg (#596) liegt als eigene Seite unter snes/ und lädt erst beim Auslösen.
         // Die Spotify-Brücke von Plattenjahr (#759) ist eine eigene Seite mit eigener CSP und Rückleit-Adresse der Anmeldung.
         navigateFallbackDenylist: [/\/snes\//, /\/spotify\//],
+        // Die Bildschrift der gemalten Emoji (rund 2 MB) lädt nur bei Bedarf (unicode-range) und kommt beim ersten Gebrauch in einen eigenen Speicher.
         runtimeCaching: [
+          {
+            urlPattern: ({ url }) => /\/bub-emoji-bilder-[^/]*\.woff2$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'emoji-bilder', expiration: { maxEntries: 3, purgeOnQuotaError: true }, cacheableResponse: { statuses: [200] } },
+          },
           {
             urlPattern: ({ url }) => /\/(?:physik3d-rapier|rapier)[^/]*\.js$/.test(url.pathname),
             handler: 'CacheFirst',
