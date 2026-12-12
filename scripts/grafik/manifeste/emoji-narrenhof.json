@@ -1,0 +1,528 @@
+{
+ "beschreibung": "Bilder für Emoji des Farbsortierers (Narrenhof; Vorhaben #1520, #1517): 51 Motive (Narren, Wappen, Folien, Decks u. a.) ohne eigenes Bild. Lokal mit FLUX.2 klein Base 4B + Stil-LoRA bub-stil, je Motiv drei Varianten, Auswahl Cornelius. Prompt = stil mit {motiv} ersetzt.",
+ "stil": "Painterly storybook illustration of a single {motiv}, warm rich colours, bold dark outline, simple chunky shapes and few details, clear silhouette that stays readable at very small size, soft highlights, centred and floating fully inside the image with wide margin around it. Isolated on a completely flat, uniform, saturated chroma-key green background (#00B140), like a green screen.",
+ "ohne": "text, letters, numbers, watermark, border, frame, background scene, people, logos, photo, cast shadow, alcohol, tobacco, drugs",
+ "ziel": "packages/games/color-sorter/src/ui/symbole",
+ "groesse": [
+  192,
+  192
+ ],
+ "freistellen": true,
+ "grund": "gemessen",
+ "saum": "rand",
+ "fuzz": 16,
+ "trimmen": true,
+ "qualitaet": 82,
+ "motive": [
+  {
+   "id": "narrenhof-juggler",
+   "emoji": "🤹",
+   "prompt": "a cheerful medieval juggler tossing three colourful balls, bust",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-balladeer",
+   "emoji": "🪕",
+   "prompt": "a medieval minstrel with a lute, bust",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-royalCouple",
+   "emoji": "💑",
+   "prompt": "a smiling medieval king and queen side by side with small crowns, bust",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-clown",
+   "emoji": "🤡",
+   "prompt": "a laughing court jester with a red and yellow two-point hat, bust",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-coolGuy",
+   "emoji": "😎",
+   "prompt": "a relaxed court jester with half-closed eyes and a cool smirk, bust",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-inLove",
+   "emoji": "😍",
+   "prompt": "a dreamy court jester with hearts floating around his head, bust",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-sunny",
+   "emoji": "🌞",
+   "prompt": "a smiling woman whose hair rays out like the sun, bust",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-nerd",
+   "emoji": "🤓",
+   "prompt": "a clever clerk with big round glasses and a quill, bust",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-bug",
+   "emoji": "🤪",
+   "prompt": "a clumsy court jester with tousled hair and a goofy grin, tongue sticking out, bust",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-e404",
+   "emoji": "🤐",
+   "prompt": "a court jester with a button sewn over his mouth, silent, bust",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-darkMode",
+   "emoji": "🌑",
+   "prompt": "a night watchman with a dark cloak and a crescent-moon hat, bust",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-pi",
+   "emoji": "🥧",
+   "prompt": "a round fruit pie with a golden crust and a small pie pattern",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-binary",
+   "emoji": "🔢",
+   "prompt": "a wooden abacus-like counting board with only two beads on rods",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-sixSeven",
+   "emoji": "🤷",
+   "prompt": "a court jester shrugging with both hands raised, bust",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-jolly",
+   "emoji": "💌",
+   "prompt": "a sealed love letter with a red wax heart",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-twins",
+   "emoji": "👫",
+   "prompt": "a dancing couple in medieval clothes holding hands",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-family",
+   "emoji": "👨‍👩‍👧‍👦",
+   "prompt": "a family of four travelling acrobats, parents and two children, standing together",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-kidFan",
+   "emoji": "🖼️",
+   "prompt": "a framed small painting on an easel",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-even",
+   "emoji": "🧍",
+   "prompt": "a court jester standing very upright and straight, bust",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-odd",
+   "emoji": "🙃",
+   "prompt": "a court jester standing upside down on his hands, funny",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-tree",
+   "emoji": "🗝️",
+   "prompt": "an old ornate iron key on a ring",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-piggy",
+   "emoji": "👩‍🍳",
+   "prompt": "a plump friendly woman cook with a tall white hat and a ladle, bust",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-patience",
+   "emoji": "🧘",
+   "prompt": "a calm monk sitting cross-legged in meditation",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-painter",
+   "emoji": "🖌️",
+   "prompt": "a master painter with a brush and a colourful palette, bust",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-cupbearer",
+   "emoji": "🫖",
+   "prompt": "a small teapot with a steaming spout and a cup",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-primeScholar",
+   "emoji": "🧮",
+   "prompt": "a wooden abacus with coloured beads",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-tenFriend",
+   "emoji": "🔟",
+   "prompt": "ten small golden coins stacked in a neat tower",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-sleepyhead",
+   "emoji": "🛌",
+   "prompt": "a sleeping person in a cosy bed with a nightcap",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-treasurer",
+   "emoji": "🗃️",
+   "prompt": "a wooden chest of drawers with a ledger on top",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-heir",
+   "emoji": "🤴",
+   "prompt": "a young prince with a small golden crown, bust",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-archer",
+   "emoji": "🏹",
+   "prompt": "a bow with a single arrow drawn",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-seamstress",
+   "emoji": "🪡",
+   "prompt": "a sewing needle with a loop of coloured thread",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-woodcutter",
+   "emoji": "🪓",
+   "prompt": "a woodcutter axe stuck into a tree stump",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-makeupArtist",
+   "emoji": "💋",
+   "prompt": "a red lipstick and a small powder puff",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-confectioner",
+   "emoji": "🧁",
+   "prompt": "a pink iced cupcake with a cherry on top",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-hermit",
+   "emoji": "🧓",
+   "prompt": "a bearded old hermit with a hood and a walking staff, bust",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-storyteller",
+   "emoji": "🧚",
+   "prompt": "a small friendly fairy with butterfly wings, holding a tiny open book",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-queenMother",
+   "emoji": "👵",
+   "prompt": "a dignified old queen mother with a crown and a lace shawl, bust",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-twinFools",
+   "emoji": "👯",
+   "prompt": "two identical court jesters standing back to back, bust",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-spy",
+   "emoji": "🕵️",
+   "prompt": "a sneaky spy in a hat and hooded cloak holding a magnifying glass",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-gloss",
+   "emoji": "💄",
+   "prompt": "a small pot of rouge with a brush",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-gold",
+   "emoji": "🧵",
+   "prompt": "a golden embroidery thread on a spool with a needle",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-holo",
+   "emoji": "🦪",
+   "prompt": "an open oyster shell with a shimmering pearl",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-iris",
+   "emoji": "🪟",
+   "prompt": "a small stained-glass window with colourful panes",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-clear",
+   "emoji": "👻",
+   "prompt": "a friendly white ghost made of translucent cloth",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-rental",
+   "emoji": "🧳",
+   "prompt": "a small travelling suitcase with a strap",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-standard",
+   "emoji": "🧢",
+   "prompt": "a plain brown felt cap",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-blue",
+   "emoji": "📿",
+   "prompt": "a string of wooden prayer beads with a small cross",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-yellow",
+   "emoji": "🥐",
+   "prompt": "a golden crescent croissant",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-black",
+   "emoji": "🎎",
+   "prompt": "a pair of wooden puppets hanging on strings",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  },
+  {
+   "id": "narrenhof-candy",
+   "emoji": "🍬",
+   "prompt": "a wrapped sweet candy with twisted ends",
+   "seeds": [
+    101,
+    202,
+    303
+   ]
+  }
+ ]
+}
