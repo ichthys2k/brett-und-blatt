@@ -189,6 +189,8 @@ Die größten Unsicherheiten: die Geschwindigkeit des C-Compilers (Bots), die Le
 
 ## Issues
 
+- Pixel-Vorlagen aus gemalten Motiven (#1427): Probe und Einschätzung in [`snes-pixelvorlagen.md`](snes-pixelvorlagen.md).
+
 - Vorhaben [#515](https://github.com/ichthys2k/brett-und-blatt/issues/515) mit den Stufen 0–6.
 - Stufe 0 und 1: [#516](https://github.com/ichthys2k/brett-und-blatt/issues/516).
 - Stufe 2: [#518](https://github.com/ichthys2k/brett-und-blatt/issues/518).
