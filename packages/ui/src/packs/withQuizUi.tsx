@@ -1,5 +1,5 @@
 import { quizLearningReport, questionFor, type QuizMove, type QuizView, type SeatId } from '@brett-und-blatt/engine';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { BoardProps, GameUi } from '../types';
 import { math } from '../math/MathText';
 import { isMathFigure, LearnFigure } from '../math/LearnFigure';
@@ -30,9 +30,11 @@ function feedbackTexts(right: boolean, correct: string, info?: string): string[]
 
 function QuizPanel({ question, onAnswer, onType, disabled, takeLead }: { question: NonNullable<ReturnType<typeof questionFor>>; onAnswer?: (option: number) => void; onType?: (text: string) => void; disabled: boolean; takeLead?: () => string[] }) {
   const mode = speechMode();
+  // Antwort, die der Vorleser gerade spricht (Buchstabe und Text bilden zusammen ein Paar), damit man mitlesen kann.
+  const [speaking, setSpeaking] = useState<number | null>(null);
   const speakQuestion = (force = true, lead: string[] = []) => {
     const parts = question.options.flatMap((text, i) => [String.fromCharCode(65 + i), text]);
-    speakUiTask(question.speech, question.question, parts, { force, lead });
+    speakUiTask(question.speech, question.question, parts, { force, lead, onTail: (tail) => setSpeaking(tail === null ? null : Math.floor(tail / 2)) });
   };
   useEffect(() => {
     // Die Rückmeldung zur vorigen Frage und die neue Frage laufen als eine Folge – sonst überstimmt eine die andere.
@@ -61,7 +63,7 @@ function QuizPanel({ question, onAnswer, onType, disabled, takeLead }: { questio
       <p className="bub-quiz-question">{math(question.question)}</p>
       <div className="bub-quiz-options">
         {question.options.map((text, i) => (
-          <button key={i} type="button" className="bub-game-button bub-quiz-option" disabled={disabled} onClick={() => onAnswer?.(i)}>
+          <button key={i} type="button" className={`bub-game-button bub-quiz-option${speaking === i ? ' bub-quiz-option-speaking' : ''}`} aria-current={speaking === i ? 'true' : undefined} disabled={disabled} onClick={() => onAnswer?.(i)}>
             <span className="bub-quiz-letter">{String.fromCharCode(65 + i)}</span> {math(text)}
           </button>
         ))}

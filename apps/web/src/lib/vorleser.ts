@@ -157,8 +157,9 @@ export function speakMathText(text: string, opts: { volume?: number; force?: boo
 }
 
 /** Liest mehrere Texte nacheinander vor (z. B. Frage + Antwortmöglichkeiten). */
-export async function speakMathSequence(texts: string[], opts: { volume?: number; force?: boolean } = {}): Promise<boolean> {
-  const parts = texts.map((t) => speechText(t)).filter(Boolean);
+export async function speakMathSequence(texts: string[], opts: { volume?: number; force?: boolean; onPart?: (index: number | null) => void } = {}): Promise<boolean> {
+  // Der Index bleibt der des ursprünglichen Textes, auch wenn leere Teile wegfallen.
+  const parts = texts.map((t, index) => ({ spoken: speechText(t), index })).filter((p) => p.spoken);
   if (parts.length === 0) return false;
   const settings = getSoundSettings();
   const mode = settings.speechMode ?? 'button';
@@ -168,12 +169,15 @@ export async function speakMathSequence(texts: string[], opts: { volume?: number
   // Sequenz-Token, damit ein neuer Aufruf eine alte Sequenz stoppt.
   const token = Symbol('speech');
   (speakMathSequence as any)._token = token;
-  for (const spoken of parts) {
+  for (const { spoken, index } of parts) {
     if ((speakMathSequence as any)._token !== token) return false;
+    opts.onPart?.(index);
     const ok = await playSpokenAsync(spoken, volume);
     if ((speakMathSequence as any)._token !== token) return false;
     void ok;
   }
+  // Nur das reguläre Ende meldet „fertig“; bei einem Abbruch spricht schon die nächste Folge.
+  opts.onPart?.(null);
   return true;
 }
 
@@ -284,14 +288,17 @@ export async function speakTaskParts(
   parts: string[] | null,
   fallbackText: string,
   tail: string[] = [],
-  opts: { volume?: number; force?: boolean; lead?: string[] } = {}
+  opts: { volume?: number; force?: boolean; lead?: string[]; onTail?: (index: number | null) => void } = {}
 ): Promise<boolean> {
   // Erst wenn das Manifest da ist, lässt sich sagen, ob alle Bausteine vorgerendert sind.
   await manifestLoad;
   // Teile ohne Sprechtext (z. B. ein Komma) fallen weg; erst dann entscheidet sich, ob alle Bausteine da sind.
   const audible = (parts ?? []).filter((part) => speechText(part) !== '');
   const complete = audible.length > 1 && audible.every((part) => vorleserFile(part) !== null);
-  return speakMathSequence([...(opts.lead ?? []), ...(complete ? audible : [fallbackText]), ...tail], opts);
+  const head = [...(opts.lead ?? []), ...(complete ? audible : [fallbackText])];
+  const onTail = opts.onTail;
+  const onPart = onTail ? (index: number | null) => onTail(index === null || index < head.length ? null : index - head.length) : undefined;
+  return speakMathSequence([...head, ...tail], { ...opts, ...(onPart ? { onPart } : {}) });
 }
 
 // Web-App meldet den Vorleser bei der UI an (für Quiz-Hülle usw.).
