@@ -5,8 +5,8 @@ import { useMotionAllowed } from '../lib/motionAllowed';
 import { moodClipUrls } from '../lib/moodClips';
 
 /**
- * Avatar als gemaltes Bild (#312) mit dem Emoji dahinter: Nur im Taverne-Aussehen ersetzt das Bild das Emoji
- * (CSS in look.css); „Schlicht“, erhöhter Kontrast und Avatare ohne Bild zeigen das Emoji. `large` nimmt die
+ * Avatar als gemaltes Bild (#312) mit dem Emoji dahinter: In jedem Aussehen (seit #1513) ersetzt das Bild das Emoji
+ * (CSS in look.css); nur Avatare ohne Bild zeigen das Emoji. Bewegte Schleifen bleiben dem Taverne-Aussehen vorbehalten. `large` nimmt die
  * Großfassung (384 px) für die Bühne der Porträtgalerie (#801); `animated` legt dort, wo es eine bewegte Fassung
  * gibt, die Schleife über das Standbild (#1395).
  */

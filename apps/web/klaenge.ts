@@ -34,11 +34,6 @@ const ON_DEMAND: { folder: string; maxBytes: number }[] = [
    * Seit F2 Teil 2 zwölf Figuren mit gut 400 Zeilen (etwa 33 MB).
    */
   { folder: 'stammtisch', maxBytes: 45 * 1024 * 1024 },
-  /**
-   * Vorleser (#1444): vorgerenderte Kinderstimme für Lernstoff (Mathe GS), je Sprechtext eine kurze Datei, nur beim Vorlesen geladen.
-   * Viele kurze Dateien (gs1-gs4 dedupliziert); nur on demand, nicht vorab im Service Worker.
-   */
-  { folder: 'vorleser', maxBytes: 320 * 1024 * 1024 },
 ];
 
 const effectFiles = [...new Set(Object.values(catalog).map((spec) => spec.file))];

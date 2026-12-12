@@ -1,3 +1,4 @@
+import './glyphArt';
 import { setAvatarImageResolver, setAvatarMoodRenderer, setAvatarRenderer } from '@brett-und-blatt/ui';
 import { Avatar, AvatarLoop, MoodClip } from '../components/Avatar';
 import { moodClipUrls } from './moodClips';

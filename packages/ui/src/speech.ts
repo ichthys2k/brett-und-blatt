@@ -4,8 +4,13 @@
  */
 
 export type SpeakFn = (text: string, opts?: { force?: boolean }) => boolean;
+export type SpeakSequenceFn = (texts: string[], opts?: { force?: boolean }) => void;
+/** Spricht eine Aufgabe aus Vorlagen (#1505): ihre Bausteine, dann den Anschluss (z. B. A–D); ohne Bausteine den ganzen Text. */
+export type SpeakTaskFn = (parts: string[] | null, fallback: string, tail: string[], opts?: { force?: boolean; lead?: string[] }) => void;
 
 let handler: SpeakFn | null = null;
+let sequenceHandler: SpeakSequenceFn | null = null;
+let taskHandler: SpeakTaskFn | null = null;
 let modeGetter: (() => 'off' | 'button' | 'auto') | null = null;
 
 export function registerSpeech(fn: SpeakFn, getMode: () => 'off' | 'button' | 'auto'): void {
@@ -13,8 +18,48 @@ export function registerSpeech(fn: SpeakFn, getMode: () => 'off' | 'button' | 'a
   modeGetter = getMode;
 }
 
+/** Meldet eine Sprechfunktion für mehrere Teile nacheinander an (Reihenfolge bleibt erhalten). */
+export function registerSpeechSequence(fn: SpeakSequenceFn): void {
+  sequenceHandler = fn;
+}
+
+/** Meldet eine Sprechfunktion für Aufgaben aus Vorlagen an (#1505). */
+export function registerSpeechTask(fn: SpeakTaskFn): void {
+  taskHandler = fn;
+}
+
 export function speakUiText(text: string, opts?: { force?: boolean }): boolean {
   return handler?.(text, opts) ?? false;
+}
+
+/**
+ * Spricht mehrere Texte nacheinander, z. B. Frage, Antwortbuchstabe und Antworttext.
+ * Ohne Sequenz-Funktion (oder außerhalb der Web-App) werden die Teile zu einem Text verbunden.
+ */
+export function speakUiSequence(texts: string[], opts?: { force?: boolean }): boolean {
+  const parts = texts.map((text) => text.trim()).filter(Boolean);
+  if (parts.length === 0) return false;
+  if (sequenceHandler) {
+    sequenceHandler(parts, opts);
+    return true;
+  }
+  const joined = parts.map((text) => (/[.!?]$/.test(text) ? text : `${text}.`)).join(' ');
+  return speakUiText(joined, opts);
+}
+
+/**
+ * Spricht eine Aufgabe aus Vorlagen (#1505): erst ihre vorgerenderten Bausteine, dann den Anschluss
+ * (z. B. die Antwortbuchstaben). Fehlt ein Baustein, spricht die App die ganze Aufgabe mit der
+ * Browserstimme – nie halb vorgerendert, halb Browser (das entscheidet die Web-App).
+ */
+export function speakUiTask(parts: string[] | null | undefined, fallback: string, tail: string[], opts?: { force?: boolean; lead?: string[] }): boolean {
+  const rest = tail.map((text) => text.trim()).filter(Boolean);
+  const usable = parts && parts.length > 1 ? parts : null;
+  if (taskHandler) {
+    taskHandler(usable, fallback, rest, opts);
+    return true;
+  }
+  return speakUiSequence([...(opts?.lead ?? []), ...(usable ?? [fallback]), ...rest], opts);
 }
 
 export function speechMode(): 'off' | 'button' | 'auto' {

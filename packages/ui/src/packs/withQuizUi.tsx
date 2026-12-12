@@ -1,11 +1,11 @@
 import { quizLearningReport, questionFor, type QuizMove, type QuizView, type SeatId } from '@brett-und-blatt/engine';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type { BoardProps, GameUi } from '../types';
 import { math } from '../math/MathText';
 import { isMathFigure, LearnFigure } from '../math/LearnFigure';
 import { LearnPicker } from './LearnPicker';
 import { TypedAnswer } from './TypedAnswer';
-import { speakUiText, speechMode } from '../speech';
+import { speakUiSequence, speakUiTask, speechMode } from '../speech';
 
 /*
  * Oberfläche der Quiz-Hülle (Lernen-Hub #796): Ist der Platz am Zug gefragt, steht über dem Spielfeld die Frage mit ihren Antworten;
@@ -18,15 +18,26 @@ function QuestionImage({ image }: { image: string }) {
   return isMathFigure(image) ? <LearnFigure code={image} className="bub-quiz-figure" /> : <p className="bub-quiz-image">{image}</p>;
 }
 
-function QuizPanel({ question, onAnswer, onType, disabled }: { question: NonNullable<ReturnType<typeof questionFor>>; onAnswer?: (option: number) => void; onType?: (text: string) => void; disabled: boolean }) {
+/**
+ * Rückmeldung als Einzelteile. Getrennt gesprochen bleibt „A“ ein Buchstabe; zusammengesetzt
+ * läse die Stimme „A: 0“ als Rechnung („A geteilt durch null“).
+ */
+function feedbackTexts(right: boolean, correct: string, info?: string): string[] {
+  const parts = right ? ['Richtig.', correct] : ['Falsch.', 'Richtig war:', correct];
+  if (info) parts.push(info);
+  return parts;
+}
+
+function QuizPanel({ question, onAnswer, onType, disabled, takeLead }: { question: NonNullable<ReturnType<typeof questionFor>>; onAnswer?: (option: number) => void; onType?: (text: string) => void; disabled: boolean; takeLead?: () => string[] }) {
   const mode = speechMode();
-  const speakQuestion = (force = true) => {
-    const options = question.options.length > 0 ? '. ' + question.options.map((text, i) => `${String.fromCharCode(65 + i)}: ${text}`).join('. ') : '';
-    speakUiText(`${question.question}${options}`, { force });
+  const speakQuestion = (force = true, lead: string[] = []) => {
+    const parts = question.options.flatMap((text, i) => [String.fromCharCode(65 + i), text]);
+    speakUiTask(question.speech, question.question, parts, { force, lead });
   };
   useEffect(() => {
-    if (speechMode() === 'auto') speakQuestion(false);
-  }, [question.question, question.options.join('|')]);
+    // Die Rückmeldung zur vorigen Frage und die neue Frage laufen als eine Folge – sonst überstimmt eine die andere.
+    if (speechMode() === 'auto') speakQuestion(false, takeLead?.() ?? []);
+  }, [question.question, question.options.join('|'), question.speech?.join('|')]);
 
   if (onType)
     return (
@@ -67,11 +78,20 @@ export function withQuizUi<V, M>(inner: GameUi<V, M>): GameUi<QuizView<V>, QuizM
     const canAnswer = legalMoves.some((m) => m.type === 'quizAnswer' || m.type === 'quizTyped');
     const playMoves = legalMoves.flatMap((m) => (m.type === 'play' ? [m.move] : []));
     const last = view.quiz.last;
+    const leadSpoken = useRef('');
+    const takeLead = (): string[] => {
+      if (!last) return [];
+      const key = `${last.question.id}|${last.right}`;
+      if (leadSpoken.current === key) return [];
+      leadSpoken.current = key;
+      return feedbackTexts(last.right, last.question.options[last.question.correct] ?? '', last.question.info);
+    };
     useEffect(() => {
       if (!last || speechMode() !== 'auto') return;
+      // Ist eine neue Frage sichtbar, spricht das Fragefeld die Rückmeldung zusammen mit der Frage.
+      if (question) return;
       const correct = last.question.options[last.question.correct] ?? '';
-      const text = last.right ? `Richtig. ${correct}. ${last.question.info ?? ''}` : `Falsch. Richtig war: ${correct}. ${last.question.info ?? ''}`;
-      speakUiText(text, { force: false });
+      speakUiSequence(feedbackTexts(last.right, correct, last.question.info), { force: false });
     }, [last?.question.id, last?.right]);
     return (
       <div className="bub-quiz-root">
@@ -96,8 +116,7 @@ export function withQuizUi<V, M>(inner: GameUi<V, M>): GameUi<QuizView<V>, QuizM
                 title="Lösung vorlesen"
                 onClick={() => {
                   const correct = last.question.options[last.question.correct] ?? '';
-                  const text = last.right ? `Richtig. ${correct}. ${last.question.info ?? ''}` : `Falsch. Richtig war: ${correct}. ${last.question.info ?? ''}`;
-                  speakUiText(text, { force: true });
+                  speakUiSequence(feedbackTexts(last.right, correct, last.question.info), { force: true });
                 }}
               >
                 🔊
@@ -109,6 +128,7 @@ export function withQuizUi<V, M>(inner: GameUi<V, M>): GameUi<QuizView<V>, QuizM
           <QuizPanel
             question={question}
             disabled={!canAnswer}
+            takeLead={takeLead}
             onAnswer={(option) => onMove({ type: 'quizAnswer', option })}
             {...(view.quiz.typed ? { onType: (text: string) => onMove({ type: 'quizTyped', text }) } : {})}
           />

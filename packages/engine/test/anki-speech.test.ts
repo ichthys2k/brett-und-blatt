@@ -12,8 +12,13 @@ describe('Sprechtext für den Vorleser (#1432)', () => {
     expect(numberToWords(120)).toBe('hundertzwanzig');
     expect(numberToWords(1000)).toBe('tausend');
     expect(numberToWords(1001)).toBe('tausend und eins');
-    expect(numberToWords(1102)).toBe('tausendhundertzwei');
+    expect(numberToWords(1100)).toBe('tausendeinhundert');
+    expect(numberToWords(1102)).toBe('tausendeinhundertzwei');
+    expect(numberToWords(1132)).toBe('tausendeinhundertzweiunddreißig');
+    expect(numberToWords(1230)).toBe('tausendzweihundertdreißig');
     expect(numberToWords(21000)).toBe('einundzwanzigtausend');
+    expect(numberToWords(85100)).toBe('fünfundachtzigtausendeinhundert');
+    expect(numberToWords(1000132)).toBe('eine Million einhundertzweiunddreißig');
     expect(numberToWords(340085)).toBe('dreihundertvierzigtausend und fünfundachtzig');
     expect(numberToWords(1000000)).toBe('eine Million');
     expect(numberToWords(2500000)).toBe('zwei Millionen fünfhunderttausend');
@@ -36,6 +41,14 @@ describe('Sprechtext für den Vorleser (#1432)', () => {
     expect(ordinalToWords(1)).toBe('erste');
     expect(ordinalToWords(3, 'en')).toBe('dritten');
     expect(ordinalToWords(20)).toBe('zwanzigste');
+  });
+
+  it('Abkürzungen und Bruchzeichen', () => {
+    expect(mathToSpeech('z. B. ein Schuhkarton')).toBe('zum Beispiel ein Schuhkarton');
+    expect(mathToSpeech('z.B. drei bzw. vier usw.')).toBe('zum Beispiel drei beziehungsweise vier und so weiter');
+    expect(mathToSpeech('ca. fünf Minuten, d. h. dreihundert Sekunden')).toBe('circa fünf Minuten, das heißt dreihundert Sekunden');
+    expect(mathToSpeech('A ist gleich ½ mal a mal c')).toBe('A ist gleich ein Halb mal a mal c');
+    expect(mathToSpeech('⅔ plus ¼')).toBe('zwei Drittel plus ein Viertel');
   });
 
   it('Formeln aus dem Lernstoff', () => {
@@ -68,7 +81,7 @@ describe('Sprechtext für den Vorleser (#1432)', () => {
 
   it('Große Zahlen, Geld, Uhrzeiten, Einheiten', () => {
     expect(mathToSpeech('Was ergibt 300 000 + 40 000 + 80 + 5?')).toBe('Was ergibt dreihunderttausend plus vierzigtausend plus achtzig plus fünf?');
-    expect(mathToSpeech('also 1 102,50 €')).toBe('also tausendhundertzwei Euro fünfzig');
+    expect(mathToSpeech('also 1 102,50 €')).toBe('also tausendeinhundertzwei Euro fünfzig');
     expect(mathToSpeech('Wie viel Cent sind 3,05 €? 305 ct')).toBe('Wie viel Cent sind drei Euro fünf? dreihundertfünf Cent');
     expect(mathToSpeech('0,25 € und 1,00 € und 2 € 50 ct')).toBe('fünfundzwanzig Cent und ein Euro und zwei Euro fünfzig Cent');
     expect(mathToSpeech('Ist ein 10-€-Schein mehr wert als zehn 1-€-Münzen?')).toBe('Ist ein Zehn-Euro-Schein mehr wert als zehn Eins-Euro-Münzen?');
@@ -76,6 +89,8 @@ describe('Sprechtext für den Vorleser (#1432)', () => {
     expect(mathToSpeech('5 cm² und 1 m und 1 h und 2 h und 2,5 kg und 25 %')).toBe('fünf Quadratzentimeter und ein Meter und eine Stunde und zwei Stunden und zwei Komma fünf Kilogramm und fünfundzwanzig Prozent');
     expect(mathToSpeech('Es ist −15 °C. Wie viel Draht braucht man (in cm)?')).toBe('Es ist minus fünfzehn Grad Celsius. Wie viel Draht braucht man (in Zentimeter)?');
     expect(mathToSpeech('Wie viele ml sind \\(\\frac{1}{2}\\) l? \\(\\frac{3}{4}\\) kg und \\(\\frac{1}{2}\\) h')).toBe('Wie viele Milliliter sind ein halber Liter? drei Viertel Kilogramm und eine halbe Stunde');
+    expect(mathToSpeech('5 ½ kg und 6 ½ kg')).toBe('fünfeinhalb Kilogramm und sechseinhalb Kilogramm');
+    expect(mathToSpeech('\\(\\frac{1}{2}\\) kg sind 500 g')).toBe('ein halbes Kilogramm sind fünfhundert Gramm');
     expect(mathToSpeech('Wie viele \\(\\text{cm}^3\\) sind 1 m³?')).toBe('Wie viele Kubikzentimeter sind ein Kubikmeter?');
     expect(mathToSpeech('im Verhältnis 1 : 4, Maßstab 1 : 100')).toBe('im Verhältnis eins zu vier, Maßstab eins zu hundert');
     expect(mathToSpeech('\\(\\frac{1}{4}\\) h und \\(\\frac{3}{4}\\) h')).toBe('ein Viertel Stunde und drei Viertel Stunden');
@@ -111,12 +126,20 @@ describe('Sprechtext für alle Mathe-Pakete (#1432)', async () => {
             count++;
             // Namen von Vorlagen-Variablen wie „m1“ ersetzt die Engine vor dem Vorlesen
             const speech = mathToSpeech(piece).replace(/\b\p{Ll}+\d\b/gu, '');
-            if (/[\d\\{}^_=+·×<>≤≥%€°²³−∣√]|\s:\s/.test(speech)) left.push(`${piece} → ${speech}`);
+            if (/[\d\\{}^_=+·×<>≤≥%€°²³₀-₉−∣√]|\s:\s/.test(speech)) left.push(`${piece} → ${speech}`);
           }
         });
       }
     }
     expect(count).toBeGreaterThan(10000);
     expect(left.slice(0, 20)).toEqual([]);
+  });
+
+  it('Indexziffern und Dualzahlen (#1507)', () => {
+    expect(mathToSpeech('\\(11001_2\\)')).toBe('eins eins null null eins zur Basis zwei');
+    expect(mathToSpeech('\\(100000_2\\)')).toBe('eins null null null null null zur Basis zwei');
+    expect(mathToSpeech('\\(x_1\\)')).toBe('x eins');
+    expect(mathToSpeech('O₁ + O₂')).toBe('O eins plus O zwei');
+    expect(mathToSpeech('x₁ mal y₁ ist gleich x₂ mal y₂')).toBe('x eins mal y eins ist gleich x zwei mal y zwei');
   });
 });

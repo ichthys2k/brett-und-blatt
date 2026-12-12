@@ -1,4 +1,7 @@
 import {
+  ICONS,
+  Icon,
+  type IconName,
   KnsActionRow,
   KnsBanner,
   KnsButton,
@@ -191,6 +194,20 @@ function Rows() {
           max={6}
           onChange={setSeats}
         />
+      </KnsSection>
+      <KnsSection title="Symbole (Icon)">
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(5.5rem, 1fr))', gap: '0.75rem' }}>
+          {(Object.keys(ICONS) as IconName[]).map((name) => (
+            <div key={name} style={{ display: 'grid', justifyItems: 'center', gap: '0.25rem', fontSize: '0.75rem' }}>
+              <span style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                <Icon name={name} size={16} />
+                <Icon name={name} size={24} />
+                <Icon name={name} size={32} />
+              </span>
+              {ICONS[name].label}
+            </div>
+          ))}
+        </div>
       </KnsSection>
       <KnsSection title="Text, Verweise und Anzeige">
         <KnsTextRow

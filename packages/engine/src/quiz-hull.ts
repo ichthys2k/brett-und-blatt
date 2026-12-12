@@ -32,6 +32,8 @@ export interface QuizQuestion {
   traps?: string[];
   /** Getippte Antwort muss wie die Lösung geschrieben sein (#1129). */
   strict?: boolean;
+  /** Sprechbare Teile einer Aufgabe aus einer Vorlage (#1505). */
+  speech?: string[];
   /** Antworten sind Vergleichszeichen (#1392): beim Tippen eigene Tasten „<“, „=“, „>“ statt Ziffern. Nur in der Sicht gesetzt. */
   signs?: boolean;
 }
@@ -118,6 +120,7 @@ function questionsFromOption(options: Options, rng: Rng): { name: string; questi
         ...(item.info ? { info: item.info } : {}),
         ...(traps && traps.some((t) => t !== '-') ? { traps: order.map((i) => traps[i] ?? '-') } : {}),
         ...(item.strict ? { strict: true } : {}),
+        ...(item.speech ? { speech: item.speech } : {}),
       },
     ];
   });

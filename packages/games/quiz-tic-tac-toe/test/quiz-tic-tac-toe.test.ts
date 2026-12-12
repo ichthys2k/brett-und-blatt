@@ -83,3 +83,16 @@ describe('quiz-tic-tac-toe: Vergleichsaufgaben beim Tippen (#1392)', () => {
     expect(question.signs).toBe(true);
   });
 });
+
+describe('quiz-tic-tac-toe: Sprechteile der Aufgaben (#1505)', () => {
+  const task: TaskItem = { kind: 'task', id: 'n-7', prompt: 'Wie viel ist {a} plus {b}?', variables: 'a: 2..9; b: 2..9', solution: 'a + b' };
+
+  it('die Teile kommen bis in die Frage der Sicht', () => {
+    const items = deriveItems([task, { ...task, id: 'n-8' }], 'choice', Rng.fromSeed('s', 'teile'));
+    const state = gameModule.setup(2, { lern: encodeLearnOption({ name: 'Plus', kind: 'choice', items }) }, 'q');
+    const q = state.quiz.questions[state.quiz.asked[0]!]!;
+    expect(q.speech?.length).toBeGreaterThan(1);
+    expect(q.speech!.join('')).toBe(q.question);
+    expect(gameModule.playerView(state, 0).quiz.current![0]!.speech).toEqual(q.speech);
+  });
+});
