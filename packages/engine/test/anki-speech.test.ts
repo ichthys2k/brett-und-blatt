@@ -12,8 +12,13 @@ describe('Sprechtext für den Vorleser (#1432)', () => {
     expect(numberToWords(120)).toBe('hundertzwanzig');
     expect(numberToWords(1000)).toBe('tausend');
     expect(numberToWords(1001)).toBe('tausend und eins');
-    expect(numberToWords(1102)).toBe('tausendhundertzwei');
+    expect(numberToWords(1100)).toBe('tausendeinhundert');
+    expect(numberToWords(1102)).toBe('tausendeinhundertzwei');
+    expect(numberToWords(1132)).toBe('tausendeinhundertzweiunddreißig');
+    expect(numberToWords(1230)).toBe('tausendzweihundertdreißig');
     expect(numberToWords(21000)).toBe('einundzwanzigtausend');
+    expect(numberToWords(85100)).toBe('fünfundachtzigtausendeinhundert');
+    expect(numberToWords(1000132)).toBe('eine Million einhundertzweiunddreißig');
     expect(numberToWords(340085)).toBe('dreihundertvierzigtausend und fünfundachtzig');
     expect(numberToWords(1000000)).toBe('eine Million');
     expect(numberToWords(2500000)).toBe('zwei Millionen fünfhunderttausend');
@@ -76,7 +81,7 @@ describe('Sprechtext für den Vorleser (#1432)', () => {
 
   it('Große Zahlen, Geld, Uhrzeiten, Einheiten', () => {
     expect(mathToSpeech('Was ergibt 300 000 + 40 000 + 80 + 5?')).toBe('Was ergibt dreihunderttausend plus vierzigtausend plus achtzig plus fünf?');
-    expect(mathToSpeech('also 1 102,50 €')).toBe('also tausendhundertzwei Euro fünfzig');
+    expect(mathToSpeech('also 1 102,50 €')).toBe('also tausendeinhundertzwei Euro fünfzig');
     expect(mathToSpeech('Wie viel Cent sind 3,05 €? 305 ct')).toBe('Wie viel Cent sind drei Euro fünf? dreihundertfünf Cent');
     expect(mathToSpeech('0,25 € und 1,00 € und 2 € 50 ct')).toBe('fünfundzwanzig Cent und ein Euro und zwei Euro fünfzig Cent');
     expect(mathToSpeech('Ist ein 10-€-Schein mehr wert als zehn 1-€-Münzen?')).toBe('Ist ein Zehn-Euro-Schein mehr wert als zehn Eins-Euro-Münzen?');
@@ -121,12 +126,20 @@ describe('Sprechtext für alle Mathe-Pakete (#1432)', async () => {
             count++;
             // Namen von Vorlagen-Variablen wie „m1“ ersetzt die Engine vor dem Vorlesen
             const speech = mathToSpeech(piece).replace(/\b\p{Ll}+\d\b/gu, '');
-            if (/[\d\\{}^_=+·×<>≤≥%€°²³−∣√]|\s:\s/.test(speech)) left.push(`${piece} → ${speech}`);
+            if (/[\d\\{}^_=+·×<>≤≥%€°²³₀-₉−∣√]|\s:\s/.test(speech)) left.push(`${piece} → ${speech}`);
           }
         });
       }
     }
     expect(count).toBeGreaterThan(10000);
     expect(left.slice(0, 20)).toEqual([]);
+  });
+
+  it('Indexziffern und Dualzahlen (#1507)', () => {
+    expect(mathToSpeech('\\(11001_2\\)')).toBe('eins eins null null eins zur Basis zwei');
+    expect(mathToSpeech('\\(100000_2\\)')).toBe('eins null null null null null zur Basis zwei');
+    expect(mathToSpeech('\\(x_1\\)')).toBe('x eins');
+    expect(mathToSpeech('O₁ + O₂')).toBe('O eins plus O zwei');
+    expect(mathToSpeech('x₁ mal y₁ ist gleich x₂ mal y₂')).toBe('x eins mal y eins ist gleich x zwei mal y zwei');
   });
 });

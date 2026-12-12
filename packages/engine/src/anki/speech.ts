@@ -47,7 +47,13 @@ export function numberToWords(value: number, article: 'ein' | 'eine' | null = nu
   // Ein kleiner Rest hinter „tausend“ bekommt ein „und“: „dreihundertvierzigtausend und fünfundachtzig“. In der Hörkontrolle (#1432)
   // sprach die Stimme so die Zahl in drei von drei Fällen richtig, zusammengeschrieben nur in zwei.
   if (rest && n >= 1000 && rest < 100) tail += ' und ';
-  if (rest) tail += below1000(rest, article ?? 'eins');
+  if (rest) {
+    const word = below1000(rest, article ?? 'eins');
+    // Steht vor dem Rest schon „tausend“ oder „Million“, fehlt sonst das „ein“ vor „hundert“:
+    // „tausendhundertzwei“ statt „tausendeinhundertzwei“ (#1507). Allein bleibt „hundertzwei“ wie gewohnt.
+    const compound = (thousands > 0 || parts.length > 0) && rest >= 100 && rest < 200;
+    tail += compound ? `ein${word}` : word;
+  }
   if (tail) parts.push(tail);
   return parts.join(' ');
 }
@@ -258,6 +264,17 @@ function speakPlain(input: string, context: string): string {
   // Lücken und Platzhalter
   t = t.replace(/_+|□|\[\s*\]/g, ' Lücke ');
 
+  // Satzdoppelpunkt nach einer Klammer ist kein Geteilt-Zeichen (#1507): „… (einmal bei jedem Teilkörper): O = O₁ + O₂“
+  // wurde sonst „… geteilt durch O ist gleich …“. Nach einer Rechnung wie „(180° − 40°) : 2“ bleibt es Geteilt.
+  t = t.replace(/\(([^()]*)\)\s*:\s*/gu, (_m, inner: string, offset: number, whole: string) => {
+    const after = whole.slice(offset + _m.length);
+    const sentence =
+      /^\p{L}{2,}/u.test(after) ||
+      /^\p{L}\s*=/u.test(after) ||
+      (/^\d/.test(after) && /\p{L}/u.test(inner) && !/[+−·×:/=<>]/.test(inner));
+    return sentence ? `(${inner}). ` : _m;
+  });
+
   // Rechenzeichen
   t = t
     .replace(/\s*\+\s*/g, ' plus ')
@@ -285,6 +302,15 @@ function speakPlain(input: string, context: string): string {
   t = t.replace(new RegExp(`(?<![\\d,])(\\d+),(\\d*)${PERIOD}(\\d+)`, 'g'), (_m, i: string, f: string, p: string) => `${numberToWords(+i)} Komma${f ? ' ' + digits(f) : ''} Periode ${digits(p)}`);
   t = t.replace(/(?<!\d|\d,)(\d+),(\d+)(?!\d|,\d)/g, (m) => decimalToWords(m));
   t = t.replace(/(?<![\d\p{L}]),(\d+)/gu, (_m, f: string) => `Komma ${digits(f)}`);
+
+  // Indexziffern und Basisangaben (#1507): „x₁“ → „x eins“, „O₁₂“ → „O eins zwei“;
+  // „11001₂“ → „eins eins null null eins zur Basis zwei“ (sonst läse die Stimme „elftausend und eins“).
+  const SUB_DIGITS = '₀₁₂₃₄₅₆₇₈₉';
+  const basis = (b: string): string => numberToWords(Number([...b].map((c) => SUB_DIGITS.indexOf(c)).join('')));
+  // „(10100)₂“: die Klammern um eine reine Zahl tragen nichts bei
+  t = t.replace(/\((\d+)\)\s*([₀-₉]+)/g, (_m, n: string, b: string) => ` ${digits(n)} zur Basis ${basis(b)} `);
+  t = t.replace(/(?<![\d₀-₉])(\d+)\s*([₀-₉]+)(?![\d₀-₉])/g, (_m, n: string, b: string) => ` ${digits(n)} zur Basis ${basis(b)} `);
+  t = t.replace(/(\p{L})\s*([₀-₉]+)/gu, (_m, l: string, b: string) => `${l} ${[...b].map((c) => ONES[SUB_DIGITS.indexOf(c)]!).join(' ')} `);
 
   // Übrige ganze Zahlen
   t = t.replace(/(?<![\p{L}\d,])(\d+)(?!\d|,\d)/gu, (_m, n: string) => ` ${numberToWords(+n)} `);
