@@ -225,14 +225,14 @@ export async function speakTaskParts(
   parts: string[] | null,
   fallbackText: string,
   tail: string[] = [],
-  opts: { volume?: number; force?: boolean } = {}
+  opts: { volume?: number; force?: boolean; lead?: string[] } = {}
 ): Promise<boolean> {
   // Erst wenn das Manifest da ist, lässt sich sagen, ob alle Bausteine vorgerendert sind.
   await manifestLoad;
   // Teile ohne Sprechtext (z. B. ein Komma) fallen weg; erst dann entscheidet sich, ob alle Bausteine da sind.
   const audible = (parts ?? []).filter((part) => speechText(part) !== '');
   const complete = audible.length > 1 && audible.every((part) => vorleserFile(part) !== null);
-  return speakMathSequence(complete ? [...audible, ...tail] : [fallbackText, ...tail], opts);
+  return speakMathSequence([...(opts.lead ?? []), ...(complete ? audible : [fallbackText]), ...tail], opts);
 }
 
 // Web-App meldet den Vorleser bei der UI an (für Quiz-Hülle usw.).

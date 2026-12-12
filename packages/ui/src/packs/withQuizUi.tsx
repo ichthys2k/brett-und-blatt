@@ -1,5 +1,5 @@
 import { quizLearningReport, questionFor, type QuizMove, type QuizView, type SeatId } from '@brett-und-blatt/engine';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type { BoardProps, GameUi } from '../types';
 import { math } from '../math/MathText';
 import { isMathFigure, LearnFigure } from '../math/LearnFigure';
@@ -28,14 +28,15 @@ function feedbackTexts(right: boolean, correct: string, info?: string): string[]
   return parts;
 }
 
-function QuizPanel({ question, onAnswer, onType, disabled }: { question: NonNullable<ReturnType<typeof questionFor>>; onAnswer?: (option: number) => void; onType?: (text: string) => void; disabled: boolean }) {
+function QuizPanel({ question, onAnswer, onType, disabled, takeLead }: { question: NonNullable<ReturnType<typeof questionFor>>; onAnswer?: (option: number) => void; onType?: (text: string) => void; disabled: boolean; takeLead?: () => string[] }) {
   const mode = speechMode();
-  const speakQuestion = (force = true) => {
+  const speakQuestion = (force = true, lead: string[] = []) => {
     const parts = question.options.flatMap((text, i) => [String.fromCharCode(65 + i), text]);
-    speakUiTask(question.speech, question.question, parts, { force });
+    speakUiTask(question.speech, question.question, parts, { force, lead });
   };
   useEffect(() => {
-    if (speechMode() === 'auto') speakQuestion(false);
+    // Die Rückmeldung zur vorigen Frage und die neue Frage laufen als eine Folge – sonst überstimmt eine die andere.
+    if (speechMode() === 'auto') speakQuestion(false, takeLead?.() ?? []);
   }, [question.question, question.options.join('|'), question.speech?.join('|')]);
 
   if (onType)
@@ -77,8 +78,18 @@ export function withQuizUi<V, M>(inner: GameUi<V, M>): GameUi<QuizView<V>, QuizM
     const canAnswer = legalMoves.some((m) => m.type === 'quizAnswer' || m.type === 'quizTyped');
     const playMoves = legalMoves.flatMap((m) => (m.type === 'play' ? [m.move] : []));
     const last = view.quiz.last;
+    const leadSpoken = useRef('');
+    const takeLead = (): string[] => {
+      if (!last) return [];
+      const key = `${last.question.id}|${last.right}`;
+      if (leadSpoken.current === key) return [];
+      leadSpoken.current = key;
+      return feedbackTexts(last.right, last.question.options[last.question.correct] ?? '', last.question.info);
+    };
     useEffect(() => {
       if (!last || speechMode() !== 'auto') return;
+      // Ist eine neue Frage sichtbar, spricht das Fragefeld die Rückmeldung zusammen mit der Frage.
+      if (question) return;
       const correct = last.question.options[last.question.correct] ?? '';
       speakUiSequence(feedbackTexts(last.right, correct, last.question.info), { force: false });
     }, [last?.question.id, last?.right]);
@@ -117,6 +128,7 @@ export function withQuizUi<V, M>(inner: GameUi<V, M>): GameUi<QuizView<V>, QuizM
           <QuizPanel
             question={question}
             disabled={!canAnswer}
+            takeLead={takeLead}
             onAnswer={(option) => onMove({ type: 'quizAnswer', option })}
             {...(view.quiz.typed ? { onType: (text: string) => onMove({ type: 'quizTyped', text }) } : {})}
           />
