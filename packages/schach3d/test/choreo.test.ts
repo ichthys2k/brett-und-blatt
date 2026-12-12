@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { capturedPieces, isSoftwareRenderer, moveSteps, parsePlacement, pendingMoves, squareIndex, squareName, traySpot, type PlayedMove } from '../src/choreo';
+import { capturedPieces, isSoftwareRenderer, moveSteps, parsePlacement, pendingMoves, shadowsCrash, squareIndex, squareName, traySpot, type PlayedMove } from '../src/choreo';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const move = (m: Partial<PlayedMove>): PlayedMove => ({ from: 'e2', to: 'e4', piece: 'p', color: 'w', flags: 'b', after: START, ...m });
@@ -77,5 +77,13 @@ describe('3D-Schach: Zeichnen ohne Grafikkarte', () => {
     expect(isSoftwareRenderer('ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11)')).toBe(true);
     expect(isSoftwareRenderer('ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Direct3D11 vs_5_0 ps_5_0)')).toBe(false);
     expect(isSoftwareRenderer('Apple GPU')).toBe(false);
+  });
+});
+
+describe('3D-Schach: PowerVR ohne Schatten', () => {
+  it('erkennt die Grafik des Pixel 10', () => {
+    expect(shadowsCrash('ANGLE (Imagination Technologies, PowerVR D-Series DXT-48-1536, OpenGL ES 3.2)')).toBe(true);
+    expect(shadowsCrash('ANGLE (ARM, Mali-G715, OpenGL ES 3.2)')).toBe(false);
+    expect(shadowsCrash('ANGLE (Qualcomm, Adreno (TM) 740, OpenGL ES 3.2)')).toBe(false);
   });
 });

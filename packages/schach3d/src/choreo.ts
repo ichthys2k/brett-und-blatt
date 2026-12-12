@@ -151,3 +151,11 @@ export function traySpot(white: boolean, slot: number): { x: number; z: number }
 export function isSoftwareRenderer(renderer: string): boolean {
   return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
 }
+
+/**
+ * PowerVR-Grafik (Pixel 10): Beim Lesen der Schattenkarte stürzt der Grafiktreiber ab, der WebGL-Kontext geht verloren
+ * und die 3D-Ansicht bleibt weiß (three.js #34311). Dort zeichnet 3D deshalb ohne Schatten.
+ */
+export function shadowsCrash(renderer: string): boolean {
+  return /powervr/i.test(renderer);
+}
