@@ -322,18 +322,15 @@
   color: #f5efe0;
 }
 
-/* Siegerehrung (#315): gemalte Bilder statt Emoji, nur im Tavernen-Aussehen; Rückfall auf das Emoji */
+/* Siegerehrung (#315): gemalte Bilder statt Emoji in jedem Aussehen (#1513); Rückfall nur bei Ladefehler */
 .bub-art-img {
-  display: none;
-}
-[data-look='tavern'] .bub-art-img {
   display: inline-block;
   width: 5.5rem;
   height: 5.5rem;
   object-fit: contain;
   vertical-align: middle;
 }
-[data-look='tavern'] .bub-art-img + .bub-art-emoji {
+.bub-art-img + .bub-art-emoji {
   display: none;
 }
 [data-look='tavern'] .bub-podium-block .bub-art-img {
@@ -346,11 +343,8 @@
 /* Einband als Buchdeckel (#315): Das Deckblatt des Stempelhefts ist ein gemalter Lederband, das Wappen sitzt im Oval,
    Name und Titel stehen unten auf dem Leder. Nur im Taverne-Aussehen; sonst die schlichte Karte. */
 
-/* Gemalte Avatare (#312): nur im Taverne-Aussehen; sonst das Emoji (Schlicht, erhöhter Kontrast, Avatare ohne Bild). */
+/* Gemalte Avatare (#312): in jedem Aussehen (#1513, Emoji-Unabhängigkeit); das Emoji erscheint nur bei Avataren ohne Bild. */
 .bub-av-img {
-  display: none;
-}
-[data-look='tavern'] .bub-av-img {
   display: inline-block;
   width: 1.35em;
   height: 1.35em;
@@ -359,7 +353,7 @@
   vertical-align: -0.3em;
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.3);
 }
-[data-look='tavern'] .bub-av-img + .bub-av-emoji {
+.bub-av-img + .bub-av-emoji {
   display: none;
 }
 /* Bewegte Schleife (#1395): liegt genau über dem Standbild und blendet erst ein, wenn sie läuft. */
@@ -375,19 +369,19 @@
 [data-look='tavern'] .bub-av-clip[data-playing] {
   opacity: 1;
 }
-[data-look='tavern'] .bub-av-clip ~ .bub-av-emoji {
+.bub-av-clip ~ .bub-av-emoji {
   display: none;
 }
 /* Gefühls-Clip (#1420): Standbild und Clip im selben Kästchen übereinander; der Clip spielt einmal und blendet aus. */
-[data-look='tavern'] .bub-av-stack {
+.bub-av-stack {
   display: inline-grid;
   vertical-align: -0.3em;
 }
-[data-look='tavern'] .bub-av-stack > * {
+.bub-av-stack > * {
   grid-area: 1 / 1;
   vertical-align: 0;
 }
-[data-look='tavern'] .bub-av-stack + .bub-av-emoji {
+.bub-av-stack + .bub-av-emoji {
   display: none;
 }
 [data-look='tavern'] .bub-av-clip:is([data-mood], [data-overlay]) {
@@ -396,15 +390,15 @@
   border-radius: 50%;
   object-fit: cover;
 }
-/* Porträt im Wappenschild (#491): im Taverne-Aussehen das Bild, sonst das Emoji. */
-[data-look='tavern'] .bub-crest-portrait {
+/* Porträt im Wappenschild (#491): in jedem Aussehen das Bild (#1513), das Emoji nur ohne Bild. */
+.bub-crest-portrait {
   display: inline;
 }
-[data-look='tavern'] .bub-crest-portrait + .bub-crest-emoji {
+.bub-crest-portrait + .bub-crest-emoji {
   display: none;
 }
-[data-look='tavern'] button[data-avatar] :is(.bub-av-img, .bub-av-clip),
-[data-look='tavern'] fieldset button :is(.bub-av-img, .bub-av-clip) {
+button[data-avatar] :is(.bub-av-img, .bub-av-clip),
+fieldset button :is(.bub-av-img, .bub-av-clip) {
   grid-area: 1 / 1;
   width: 2.3rem;
   height: 2.3rem;

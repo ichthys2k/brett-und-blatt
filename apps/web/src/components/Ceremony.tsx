@@ -16,8 +16,8 @@ const ART_URLS = {
 type ArtName = keyof typeof ART_URLS;
 
 /**
- * Gemaltes Bild mit Emoji dahinter: Nur im Tavernen-Aussehen (`data-look='tavern'`, CSS in look.css) ersetzt das
- * Bild das Emoji. „Schlicht“, erhöhter Kontrast oder ein Ladefehler lassen das Emoji stehen.
+ * Gemaltes Bild mit Emoji dahinter: In jedem Aussehen (seit #1513, CSS in look.css) ersetzt das Bild das Emoji;
+ * nur ein Ladefehler lässt das Emoji stehen.
  */
 function CeremonyArt({ name, emoji }: { name: ArtName; emoji: string }) {
   const [broken, setBroken] = useState(false);

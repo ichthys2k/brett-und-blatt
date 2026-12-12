@@ -28,6 +28,8 @@ export const AUSNAHMEN = new Set([
   'packages/online/src/pairing-crypto.ts',
   'packages/online/src/avatars.ts',
   'apps/web/src/lib/avatarMap.json',
+  'apps/web/src/lib/avatarGuests.ts',
+  'apps/web/src/lib/seatIdentity.ts',
   'packages/games/symbol-match/src/ui/symbole.json',
 ]);
 
