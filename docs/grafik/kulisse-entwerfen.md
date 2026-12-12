@@ -35,22 +35,23 @@ Stand: 10.12.2026, Vorhaben #1498. Eine **Kulisse** ist die Umgebung um den 3D-T
 
 ## Eine neue Kulisse bauen
 
-1. Ordner `packages/tisch3d/src/kulissen/<id>/` anlegen (Kennung klein, deutsch, z. B. `wirtsstube`).
-2. Darin die Komponente (Props `BackdropProps` aus `kulissen/types.ts`) und `index.ts` mit dem Steckbrief `Backdrop`:
+1. Vorlage anlegen: `node scripts/3d/neue-kulisse.mjs <id> "<Name>" [tischart …]`, z. B. `node scripts/3d/neue-kulisse.mjs wirtsstube "Wirtsstube" wuerfel karten`. Das legt `packages/tisch3d/src/kulissen/<id>/` mit Komponente und Steckbrief an und trägt die Kulisse in `BACKDROPS` ein; zugeordnet wird sie noch nicht. Kennung klein, deutsch umschrieben, Bindestriche erlaubt.
+2. Dev-Server neu starten und die Kulisse auf der **Schauseite `#/kulissen`** ansehen (unverlinkt): links die Kulissen, rechts Steckbrief, wo die Zuordnung sie einsetzt, und ein **Probetisch** mit Beispielspielen jeder Tischart (`BACKDROP_SAMPLE_GAMES` in `kulissen/beispiele.ts`) – echte Startaufstellungen, Züge sind erlaubt. Darunter die Kennzahlen der Szene (Zeichenaufrufe, Dreiecke, Punktlichter); ⚠️ zeigt ein überschrittenes Lichtbudget.
+3. In der Komponente gestalten; der Steckbrief (Props `BackdropProps` aus `kulissen/types.ts`) und `index.ts` mit dem Steckbrief `Backdrop`:
    - `id`, `name`, `description`,
    - `kinds`: Tischarten, für die sie gebaut ist,
    - `vrMaxRadius`: nur setzen, wenn sie eine leichte VR-Fassung hat (`vr = true`: kein Himmel, kein Nebel, keine Schatten, keine globalen Lichter); größere Grundflächen fallen in VR auf `schlicht` zurück,
    - `camera(footprint)`: eigener Blick und Grenzen fürs Drehen und Zoomen (sonst rechnet die App den Ausschnitt),
    - `budget.pointLights`: Obergrenze für Handy und Quest.
-3. Die Komponente
+4. Die Komponente
    - setzt im Web selbst Hintergrund, Nebel und Licht (die App zeichnet nichts mehr dazu),
    - richtet sich nach `footprint` (Podest in Brettgröße, Umgebung bei großen Brettern nach außen rücken, siehe `marketSpread`),
    - rechnet in Metern und beachtet `worldScale` und `yOffset` (3D-Schach: ×20),
    - nutzt die Bausteine in `kulissen/bausteine/`: `NightSkybox`, `EveningFireflies`, `TableBursts` (Funken und Staub zu Spielzügen), `scalePointLight`, `flickerIntensity`, `reducedMotion`,
    - nimmt Rücksicht auf `prefers-reduced-motion`.
-4. In `BACKDROPS` (`kulissen/registry.ts`) eintragen und in `zuordnung.json` einer Tischart oder einem Spiel zuordnen.
-5. Requisiten (Häuser, Fässer …) nur über die lokale 3D-Pipeline (`docs/grafik/lokal-erzeugen-3d.md`) und `node scripts/3d/uebernehmen.mjs`, mit Herkunftseintrag; Originale ins private Grafik-Repo. Platzhalter aus Grundformen, bis ein Modell übernommen ist (wie `BuildingFallback` im Marktplatz).
-6. Prüfen: `corepack pnpm exec vitest run packages/tisch3d apps/web/test/kulissen.test.ts`, im Browser mehrere Spiele der Tischart ansehen (am Element `.bub-3d-table` zeigt `data-backdrop`, welche Kulisse gewählt ist), bei VR-Fassung `apps/xr/test/leistung.mjs`, danach `corepack pnpm check` und `corepack pnpm rauchtest`.
+5. In `zuordnung.json` einer Tischart oder einem Spiel zuordnen (die Vorlage hat sie schon in `BACKDROPS` eingetragen).
+6. Requisiten (Häuser, Fässer …) nur über die lokale 3D-Pipeline (`docs/grafik/lokal-erzeugen-3d.md`) und `node scripts/3d/uebernehmen.mjs`, mit Herkunftseintrag; Originale ins private Grafik-Repo. Platzhalter aus Grundformen, bis ein Modell übernommen ist (wie `BuildingFallback` im Marktplatz).
+7. Prüfen: `corepack pnpm exec vitest run packages/tisch3d apps/web/test/kulissen.test.ts tests/neue-kulisse.test.ts`, auf `#/kulissen` und in echten Partien mehrere Spiele der Tischart ansehen (am Element `.bub-3d-table` zeigt `data-backdrop`, welche Kulisse gewählt ist), bei VR-Fassung `apps/xr/test/leistung.mjs`, danach `corepack pnpm check` und `corepack pnpm rauchtest`.
 
 ## Vorhandene Kulissen
 
@@ -59,4 +60,4 @@ Stand: 10.12.2026, Vorhaben #1498. Eine **Kulisse** ist die Umgebung um den 3D-T
 
 ## Geplant (#1498)
 
-Schauseite `#/kulissen` mit Beispieltischen je Tischart und Vorlage `node scripts/3d/neue-kulisse.mjs` (K3), zweite Kulisse „Wirtsstube mit Rundtisch“ für Würfel und Karten (K4), Auswahl durch Spielerinnen und Spieler (K5).
+Zweite Kulisse „Wirtsstube mit Rundtisch“ für Würfel und Karten (K4), Auswahl durch Spielerinnen und Spieler (K5).

@@ -65,6 +65,8 @@ export type Route =
   | { name: 'privacy' }
   /** Schauseite der Konsolen-Bausteine (#636), nur für Entwicklung und Abnahme. */
   | { name: 'gallery' }
+  /** Schauseite der 3D-Kulissen (#1498), nur für Entwicklung und Abnahme. */
+  | { name: 'backdrops' }
   /** Plattenjahr-Scanner für gedruckte Karten (#1112, unverlinkt); `track` aus einem Kartenlink `#/plattenjahr/k/<Kennung>`. */
   | { name: 'recordScanner'; track?: string };
 
@@ -141,6 +143,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'impressum') return { name: 'imprint' };
   if (parts[0] === 'datenschutz') return { name: 'privacy' };
   if (parts[0] === 'bausteine') return { name: 'gallery' };
+  if (parts[0] === 'kulissen') return { name: 'backdrops' };
   if (parts[0] === 'plattenjahr' && parts[1] === 'k' && trackIdFromPath(parts[2])) return { name: 'recordScanner', track: parts[2] };
   if (parts[0] === 'plattenjahr' && (parts[1] === 'scanner' || parts[1] === 'k')) return { name: 'recordScanner' };
   const players = Number(params.spieler);
@@ -216,6 +219,8 @@ export const paths = {
   privacy: '#/datenschutz',
   /** Schauseite der Konsolen-Bausteine (#636). */
   gallery: '#/bausteine',
+  /** Schauseite der 3D-Kulissen (#1498). */
+  backdrops: '#/kulissen',
 };
 
 /** Volle Adresse einer Seite der laufenden App (Ursprung + Pfad + Hash); für Anzeigen wie die Tafel (#578). */
