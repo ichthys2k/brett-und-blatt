@@ -1,6 +1,6 @@
 {
   "apps/server": 48,
-  "apps/web": 191,
+  "apps/web": 183,
   "apps/xr": 41,
   "games/battleship": 1,
   "games/bible-quiz": 3,
@@ -47,10 +47,10 @@
   "games/who-am-i": 3,
   "games/wolves-sheep": 4,
   "games/word-salad": 4,
-  "packages/brezelbach": 11,
+  "packages/brezelbach": 4,
   "packages/dice3d": 1,
   "packages/engine": 6,
-  "packages/hof": 8,
+  "packages/hof": 7,
   "packages/online": 9,
   "packages/ui": 45
 }
