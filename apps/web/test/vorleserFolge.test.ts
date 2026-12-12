@@ -46,4 +46,22 @@ describe('Vorleser-Folge', () => {
     expect(spoken.filter((t) => t.startsWith('neu'))).toEqual(['neu eins', 'neu zwei']);
     expect(spoken.filter((t) => t.startsWith('alt')).length).toBeLessThan(3);
   });
+
+  it('ein fehlgeschlagener MP3-Abruf lässt die Browserstimme das Teil genau einmal sprechen', async () => {
+    class BrokenAudio {
+      volume = 1;
+      onended: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      constructor(public src: string) {}
+      play() {
+        queueMicrotask(() => this.onerror?.());
+        return Promise.reject(new Error('Medium abgelehnt'));
+      }
+      pause() {}
+    }
+    vi.stubGlobal('Audio', BrokenAudio);
+    const { speakTaskParts } = await import('../src/lib/vorleser');
+    await speakTaskParts(null, 'Richtig.', ['Falsch.'], { force: true });
+    expect(spoken).toEqual(['Richtig.', 'Falsch.']);
+  });
 });
