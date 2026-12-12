@@ -30,3 +30,7 @@ Von links: gemalt · 16 × 16 · 32 × 32 mit Kontur · 32 × 32 ohne Kontur · 
 Der Weg spart Zeit **für statische, freigestellte Sprites in 32 × 32** (Tiere bei Paare finden/Schwarzer Peter, Spielsteine, Wappen): etwa 1 Minute je Motiv für die Rohvorlage, dann 10–20 Minuten Nacharbeit (Palette vereinheitlichen, Pixel an Kanten säubern) statt eines kompletten Neuzeichnens. Für **animierte Figuren** (Battle Chess) und **Kartenporträts** spart er wenig; dort bleiben die handgesetzten Sprites besser.
 
 Nächste Schritte, falls Cornelius den Weg freigibt: gemeinsame Palette je Motivgruppe (Median-Cut über alle Motive der Gruppe), Pixel-Bereinigung (einzelne Ausreißerpixel, Kontur nur außen), Übernahme als `*_grafik.mjs`-Eingabe statt Formeln.
+
+## Entscheidung (Cornelius, 12.12.2026)
+
+Die bisherigen handgesetzten Sprites sind besser. Der Weg wird nicht weiterverfolgt; das Werkzeug bleibt als Probe im Repo.
