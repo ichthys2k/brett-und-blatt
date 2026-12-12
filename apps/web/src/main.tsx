@@ -20,6 +20,7 @@ import { passSyncSoon, syncPassEntry } from './lib/playerPass';
 import { disablePinchZoom } from './lib/preventZoom';
 import { disableContextMenu } from './lib/preventContextMenu';
 import { startExtensionBridge } from './lib/extensionBridge';
+import './assets/schrift/bub-emoji.css';
 import './styles.css';
 
 // Spielerpass (#137): Blöcke anmelden und beim Start einmal abgleichen.

@@ -146,7 +146,7 @@ export function EmojiKeypad({ onComplete, length = ROOM_CODE_LENGTH }: { onCompl
       <div className="flex items-center gap-2">
         <div className="flex flex-1 justify-center gap-2" aria-live="polite">
           {Array.from({ length }, (_, i) => (
-            <span key={i} className="grid size-10 place-items-center rounded-xl border border-line bg-surface text-2xl sm:size-12 sm:text-3xl">
+            <span key={i} className="bub-roomcode grid size-10 place-items-center rounded-xl border border-line bg-surface text-2xl sm:size-12 sm:text-3xl">
               {parts[i] ?? ''}
             </span>
           ))}
@@ -157,7 +157,7 @@ export function EmojiKeypad({ onComplete, length = ROOM_CODE_LENGTH }: { onCompl
       </div>
       <div className="mx-auto grid max-w-xs grid-cols-4 gap-2">
         {ROOM_EMOJIS.map((emoji) => (
-          <button key={emoji} type="button" className="grid aspect-square place-items-center rounded-xl bg-surface-2 text-3xl hover:bg-line" onClick={() => add(emoji)}>
+          <button key={emoji} type="button" className="bub-roomcode grid aspect-square place-items-center rounded-xl bg-surface-2 text-3xl hover:bg-line" onClick={() => add(emoji)}>
             {emoji}
           </button>
         ))}

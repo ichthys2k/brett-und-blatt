@@ -2756,3 +2756,8 @@ body:has(.bub-dragging) .bub-inspect-float {
   object-fit: contain;
   vertical-align: -0.25em;
 }
+
+/* Raumcode-Emoji (die 16 echten Emoji, #1520): immer die Systemschrift, nie die eigene Emoji-Schrift. */
+.bub-roomcode {
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+}
