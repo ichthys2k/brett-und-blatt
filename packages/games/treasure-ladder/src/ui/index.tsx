@@ -242,6 +242,9 @@ export const gameUi: GameUi<LadderView, LadderMove> = {
     reveal: (e) => (Number(e.right) >= Number(e.wrong) ? 'quiz-richtig' : 'quiz-falsch'),
     nextQuestion: 'quiz-seite',
     lifeline: 'quiz-aufloesung',
+    // Sicherheitsstufe: warmer Glockenton; Aussteigen: Münzen (#1429).
+    safe: 'schatz-sicherheitsstufe',
+    quit: 'schatz-aussteigen',
     over: (e) => (e.outcome === 'won' ? 'sieg' : null),
   },
 };
