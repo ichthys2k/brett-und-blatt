@@ -1,0 +1,715 @@
+{
+  "beschreibung": "Kleinblöcke ohne Emoji (#1518): 66 Motive (Hof-Produkte, Klostergarten, Wölfe & Schafe, Eins!, Würfel, Rubriken, Mäxchen, Reaktionen, Drachenspiel-Eigenschaften). Lokal mit FLUX.2 klein Base 4B + Stil-LoRA bub-stil, je Motiv drei Varianten, Auswahl Cornelius. Prompt = stil mit {motiv} ersetzt.",
+  "stil": "Painterly storybook illustration of a single {motiv}, warm rich colours, bold dark outline, simple chunky shapes and few details, clear silhouette that stays readable at very small size, soft highlights, centred and floating fully inside the image with wide margin around it. Isolated on a completely flat, uniform, saturated chroma-key green background (#00B140), like a green screen.",
+  "ohne": "text, letters, numbers, watermark, border, frame, background scene, people, logos, photo, cast shadow, alcohol, tobacco, drugs",
+  "ziel": "packages/ui/src/icons/gemalt",
+  "groesse": [
+    192,
+    192
+  ],
+  "freistellen": true,
+  "grund": "gemessen",
+  "saum": "rand",
+  "fuzz": 16,
+  "trimmen": true,
+  "qualitaet": 82,
+  "motive": [
+    {
+      "id": "produkt-mehl",
+      "titel": "Hof-Produkte: mehl",
+      "prompt": "open burlap sack filled with white flour with a small wooden scoop",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "produkt-honig",
+      "titel": "Hof-Produkte: honig",
+      "prompt": "round clay honey pot with golden honey dripping over the rim",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "produkt-eier",
+      "titel": "Hof-Produkte: eier",
+      "prompt": "small straw nest holding three brown eggs",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "garten-brunnen",
+      "titel": "Klostergarten: brunnen",
+      "prompt": "round stone well with a little wooden roof and a bucket on a rope",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "garten-duerr",
+      "titel": "Klostergarten: duerr",
+      "prompt": "drooping withered flower with brown petals",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "garten-sonne",
+      "titel": "Klostergarten: sonne",
+      "prompt": "bright golden sun with short thick rays",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "garten-laub",
+      "titel": "Klostergarten: laub",
+      "prompt": "small pile of orange and brown autumn leaves",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "rolle-wolf",
+      "titel": "Wölfe & Schafe: wolf",
+      "prompt": "head of a grey wolf with amber eyes",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "rolle-pruefer",
+      "titel": "Wölfe & Schafe: pruefer",
+      "prompt": "brass magnifying glass with a wooden handle",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "rolle-schaf",
+      "titel": "Wölfe & Schafe: schaf",
+      "prompt": "head of a woolly white sheep",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "rolle-hirte",
+      "titel": "Wölfe & Schafe: hirte",
+      "prompt": "head and shoulders of David as a young shepherd boy, a youthful beardless teenager with curly brown hair, friendly brave smile, simple rough linen tunic, bare head, a wooden shepherd crook and a small wooden harp beside him",
+      "seeds": [
+        501,
+        502,
+        503,
+        504
+      ]
+    },
+    {
+      "id": "rolle-huetehund",
+      "titel": "Wölfe & Schafe: huetehund",
+      "prompt": "head of an alert black and white border collie",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "rolle-bandstifter",
+      "titel": "Wölfe & Schafe: bandstifter",
+      "prompt": "tied red ribbon bow with two long ends",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "rolle-lamm",
+      "titel": "Wölfe & Schafe: lamm",
+      "prompt": "small newborn white lamb sitting",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "rolle-streuner",
+      "titel": "Wölfe & Schafe: streuner",
+      "prompt": "head of a shaggy brown goat with short horns",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "rolle-erzaehler",
+      "titel": "Wölfe & Schafe: erzaehler",
+      "prompt": "open old storybook with a feather quill",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "eins-stern",
+      "titel": "Eins!: stern",
+      "prompt": "plump five pointed golden star",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "wuerfel-rubin",
+      "titel": "Würfelmaterialien: rubin",
+      "prompt": "six sided die seen straight from the front so that only one square face with rounded corners is visible, on this face exactly five big round cream pips arranged like on a real die: one pip in each of the four corners and one pip in the exact centre, material: deep red ruby",
+      "seeds": [
+        401,
+        402,
+        403,
+        404,
+        405,
+        406
+      ]
+    },
+    {
+      "id": "wuerfel-edelstein",
+      "titel": "Würfelmaterialien: edelstein",
+      "prompt": "six sided die seen straight from the front so that only one square face with rounded corners is visible, on this face exactly five big round golden pips arranged like on a real die: one pip in each of the four corners and one pip in the exact centre, material: translucent purple crystal",
+      "seeds": [
+        401,
+        402,
+        403,
+        404,
+        405,
+        406
+      ]
+    },
+    {
+      "id": "wuerfel-metall",
+      "titel": "Würfelmaterialien: metall",
+      "prompt": "six sided die seen straight from the front so that only one square face with rounded corners is visible, on this face exactly five big round dark engraved pips arranged like on a real die: one pip in each of the four corners and one pip in the exact centre, material: mirror polished metal brass, strongly glossy and reflective, bright sharp specular highlights, shiny diagonal light reflections across the face, clearly metallic",
+      "seeds": [
+        406,
+        601,
+        602,
+        603,
+        604,
+        605,
+        606,
+        607
+      ]
+    },
+    {
+      "id": "wuerfel-holz",
+      "titel": "Würfelmaterialien: holz",
+      "prompt": "thick square light oak wooden, very clear strong wood grain with distinct dark grain lines and growth rings, tile with rounded corners, viewed exactly from directly above, flat orthographic top view, perfectly square outline, no perspective, no side faces, with exactly five round dark burnt dots: one in each of the four corners and one in the exact centre",
+      "seeds": [
+        701,
+        702,
+        703,
+        704,
+        705,
+        706,
+        707,
+        708
+      ]
+    },
+    {
+      "id": "wuerfel-knochen",
+      "titel": "Würfelmaterialien: knochen",
+      "prompt": "thick square carved ivory bone, pale cream with fine cracks and small pores, tile with rounded corners, viewed exactly from directly above, flat orthographic top view, perfectly square outline, no perspective, no side faces, with exactly five round dark brown dots: one in each of the four corners and one in the exact centre",
+      "seeds": [
+        701,
+        702,
+        703,
+        704,
+        705,
+        706,
+        707,
+        708
+      ]
+    },
+    {
+      "id": "wuerfel-drachenei",
+      "titel": "Würfelmaterialien: drachenei",
+      "prompt": "six sided die seen straight from the front so that only one square face with rounded corners is visible, on this face exactly five big round golden pips arranged like on a real die: one pip in each of the four corners and one pip in the exact centre, material: dark green speckled dragon egg shell",
+      "seeds": [
+        401,
+        402,
+        403,
+        404,
+        405,
+        406
+      ]
+    },
+    {
+      "id": "rubrik-brett",
+      "titel": "Rubriken: brett",
+      "prompt": "wooden chess knight piece standing on a small checkered board",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "rubrik-karten",
+      "titel": "Rubriken: karten",
+      "prompt": "fan of three playing cards with simple suit shapes",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "rubrik-familie",
+      "titel": "Rubriken: familie",
+      "prompt": "chunky ivory six sided die seen from the front, its square front face showing exactly five dark pips (four in the corners and one in the centre), next to one colourful wooden game pawn",
+      "seeds": [
+        401,
+        402,
+        403,
+        404,
+        405,
+        406
+      ]
+    },
+    {
+      "id": "rubrik-mathe",
+      "titel": "Rubriken: mathe",
+      "prompt": "wooden abacus with rows of coloured beads",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "maexle-zweifel",
+      "titel": "Mäxchen: zweifel",
+      "prompt": "round cartoon face with one raised eyebrow and a doubtful mouth",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "maexle-glauben",
+      "titel": "Mäxchen: glauben",
+      "prompt": "round cartoon face with a calm trusting smile",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "maexle-ertappt",
+      "titel": "Mäxchen: ertappt",
+      "prompt": "round cartoon face hiding its eyes behind both hands",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "reaktion-daumen",
+      "titel": "Reaktionen: daumen",
+      "prompt": "cartoon hand showing thumbs up",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "reaktion-klatschen",
+      "titel": "Reaktionen: klatschen",
+      "prompt": "pair of cartoon hands clapping, anatomically correct, each hand has exactly five fingers: four fingers and one thumb, with three small motion lines",
+      "seeds": [
+        401,
+        402,
+        403,
+        404,
+        405,
+        406,
+        407,
+        408
+      ]
+    },
+    {
+      "id": "reaktion-lachen",
+      "titel": "Reaktionen: lachen",
+      "prompt": "round cartoon face laughing with tears of joy",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "reaktion-staunen",
+      "titel": "Reaktionen: staunen",
+      "prompt": "round cartoon face with wide eyes and an open round mouth",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "reaktion-gruebeln",
+      "titel": "Reaktionen: gruebeln",
+      "prompt": "round cartoon face thinking with a hand on the chin",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "reaktion-grinsen",
+      "titel": "Reaktionen: grinsen",
+      "prompt": "round yellow cartoon face with a warm friendly broad grin, happy kind eyes and rosy cheeks",
+      "seeds": [
+        401,
+        402,
+        403,
+        404
+      ]
+    },
+    {
+      "id": "reaktion-skeptisch",
+      "titel": "Reaktionen: skeptisch",
+      "prompt": "round cartoon face with one eyebrow raised high and a flat mouth",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "reaktion-schreck",
+      "titel": "Reaktionen: schreck",
+      "prompt": "round cartoon face screaming in fright with both hands on the cheeks",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "reaktion-feiern",
+      "titel": "Reaktionen: feiern",
+      "prompt": "party popper bursting with colourful confetti",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "reaktion-herz",
+      "titel": "Reaktionen: herz",
+      "prompt": "plump glossy red heart",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "reaktion-winken",
+      "titel": "Reaktionen: winken",
+      "prompt": "cartoon open hand waving",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "zug-schildwall",
+      "titel": "Drachenspiel-Eigenschaften: schildwall",
+      "prompt": "sturdy wooden tower shield with iron rim",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "zug-verkleidet",
+      "titel": "Drachenspiel-Eigenschaften: verkleidet",
+      "prompt": "medieval masquerade ball mask, ornate gilded half mask with deep blue velvet, colourful feathers and a ribbon, held on a short stick",
+      "seeds": [
+        401,
+        402,
+        403,
+        404
+      ]
+    },
+    {
+      "id": "zug-prunkschild",
+      "titel": "Drachenspiel-Eigenschaften: prunkschild",
+      "prompt": "ornate medieval knight shield in the classic heater shape, gilded rim, polished shining surface with a gem in the middle and a few sparkles",
+      "seeds": [
+        401,
+        402,
+        403,
+        404
+      ]
+    },
+    {
+      "id": "zug-meisterstoss",
+      "titel": "Drachenspiel-Eigenschaften: meisterstoss",
+      "prompt": "golden sword tip striking with a bright spark",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "zug-ansturm",
+      "titel": "Drachenspiel-Eigenschaften: ansturm",
+      "prompt": "bold yellow lightning bolt",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "zug-sprinter",
+      "titel": "Drachenspiel-Eigenschaften: sprinter",
+      "prompt": "pair of medieval brown leather boots, each with a small white feathered wing at the ankle",
+      "seeds": [
+        401,
+        402,
+        403,
+        404
+      ]
+    },
+    {
+      "id": "zug-doppelschlag",
+      "titel": "Drachenspiel-Eigenschaften: doppelschlag",
+      "prompt": "two crossed short swords",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "zug-lebenskraft",
+      "titel": "Drachenspiel-Eigenschaften: lebenskraft",
+      "prompt": "glowing green heart with a small leaf",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "zug-kaeltestarre",
+      "titel": "Drachenspiel-Eigenschaften: kaeltestarre",
+      "prompt": "large pale blue snowflake crystal",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "zug-zweitechance",
+      "titel": "Drachenspiel-Eigenschaften: zweitechance",
+      "prompt": "fresh green sprout growing from a cracked eggshell",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "zug-eingerollt",
+      "titel": "Drachenspiel-Eigenschaften: eingerollt",
+      "prompt": "curled up hedgehog ball",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "zug-scheu",
+      "titel": "Drachenspiel-Eigenschaften: scheu",
+      "prompt": "two green leaves drifting in a swirl of wind",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "zug-tauschen",
+      "titel": "Drachenspiel-Eigenschaften: tauschen",
+      "prompt": "two thick curved arrows forming a circle",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "zug-rudel",
+      "titel": "Drachenspiel-Eigenschaften: rudel",
+      "prompt": "two wolf heads side by side",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "zug-einzelgaenger",
+      "titel": "Drachenspiel-Eigenschaften: einzelgaenger",
+      "prompt": "head of a badger",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "zug-sippe",
+      "titel": "Drachenspiel-Eigenschaften: sippe",
+      "prompt": "two animal paw prints",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "zug-fanfare",
+      "titel": "Drachenspiel-Eigenschaften: fanfare",
+      "prompt": "golden fanfare trumpet with a red pennant",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "zug-zugende",
+      "titel": "Drachenspiel-Eigenschaften: zugende",
+      "prompt": "sleepy crescent moon",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "zug-nachkniff",
+      "titel": "Drachenspiel-Eigenschaften: nachkniff",
+      "prompt": "cluster of golden magic sparkles",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "zug-vermaechtnis",
+      "titel": "Drachenspiel-Eigenschaften: vermaechtnis",
+      "prompt": "rolled parchment scroll with a red wax seal",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "zug-naturkraft",
+      "titel": "Drachenspiel-Eigenschaften: naturkraft",
+      "prompt": "green leafy wreath with a glowing centre",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "zug-winterschlaf",
+      "titel": "Drachenspiel-Eigenschaften: winterschlaf",
+      "prompt": "sleeping brown bear cub curled up",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "zug-bau",
+      "titel": "Drachenspiel-Eigenschaften: bau",
+      "prompt": "small wooden scaffold with a hammer",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "zug-erstarrt",
+      "titel": "Drachenspiel-Eigenschaften: erstarrt",
+      "prompt": "block of ice with a frozen shine",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "zug-beruhigt",
+      "titel": "Drachenspiel-Eigenschaften: beruhigt",
+      "prompt": "round cartoon face with closed eyes and a relaxed smile",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    }
+  ]
+}
