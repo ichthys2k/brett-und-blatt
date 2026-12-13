@@ -12,7 +12,7 @@ async function loadEngine() {
     stdin: {
       contents: [
         "export { compileTemplate, instantiate, speechParts } from './packages/engine/src/math/template';",
-        "export { mathToSpeech } from './packages/engine/src/anki/speech';",
+        "export { mathToSpeech, speechBlocks, numberToWords } from './packages/engine/src/anki/speech';",
         "export { fieldText, deriveItems } from './packages/engine/src/anki/learnItems';",
         "export { Rng } from './packages/engine/src/random';",
       ].join('\n'),
@@ -29,7 +29,7 @@ async function loadEngine() {
   return import(bundlePath);
 }
 
-const { compileTemplate, instantiate, speechParts, fieldText, deriveItems, Rng, mathToSpeech } = await loadEngine();
+const { compileTemplate, instantiate, speechParts, fieldText, deriveItems, Rng, mathToSpeech, speechBlocks, numberToWords } = await loadEngine();
 
 /*
  * Sprechkatalog der Aufgabenvorlagen (#1505): Alle einzigartigen Bausteine, die `speechParts` aus den
@@ -138,6 +138,39 @@ for (const [spoken, n] of [...answers.entries()].sort((a, b) => b[1] - a[1] || a
   answersAdded++;
 }
 
+// Bausteine (#1535): Für Texte ohne eigene Aufnahme (zufällige große Zahlen) setzt die App die Aufgabe aus
+// Wörtern und Zahlgruppen zusammen (`speechBlocks`). Hier kommen alle Bausteine der Proben in den Katalog,
+// dazu jede Zahlgruppe von 1 bis 999 in den Formen, die vor „tausend“ und am Ende stehen.
+const blockSource = new Set([...answers.keys(), ...items.map((i) => i.text)]);
+let blocksAdded = 0;
+const addBlock = (text) => {
+  const spoken = text.replace(/\s+/g, ' ').trim();
+  if (!spoken) return;
+  const hash = fnv1a64(`vorleser-kind\n${spoken}`);
+  if (byHash.has(hash)) return;
+  byHash.add(hash);
+  items.push({ hash, text: spoken });
+  blocksAdded++;
+};
+for (const text of blockSource) for (const block of speechBlocks(text)) addBlock(block);
+// Auch die Wörter jeder Vorlage selbst (unabhängig von den Proben): feste Aufgabentexte und Wortlisten wie „Äpfel|Birnen“.
+for (const file of files) {
+  for (const row of parseAnkiTxt(file)) {
+    const prompt = fieldText(row.Vorlage ?? '').replace(/\{[^}]*\}/g, ' ').replace(/\\\(|\\\)|\\\[|\\\]/g, ' ');
+    for (const block of speechBlocks(mathToSpeech(prompt))) addBlock(block);
+    for (const alt of fieldText(row.Variablen ?? '').split(/[|\n;:]/)) {
+      const w = alt.trim();
+      if (/^\p{Lu}[\p{L}-]{2,}$/u.test(w) || /^\p{Ll}[\p{L}-]{3,}$/u.test(w) && !/\d/.test(w)) addBlock(w);
+    }
+  }
+}
+for (let n = 1; n < 1000; n++) {
+  addBlock(numberToWords(n));
+  addBlock(numberToWords(n, 'ein'));
+  if (n >= 100 && n < 200) addBlock(`ein${numberToWords(n)}`);
+}
+for (const word of ['tausend', 'Million', 'Millionen', 'Milliarde', 'Milliarden', 'und', 'null']) addBlock(word);
+
 const katalog = {
   voice: 'vorleser-kind',
   generated: new Date().toISOString(),
@@ -147,5 +180,6 @@ const katalog = {
 const out = path.join(root, 'scripts/vorleser/katalog.json');
 fs.writeFileSync(out, JSON.stringify(katalog, null, 1) + '\n');
 
+console.log(`Davon ${blocksAdded} Bausteine (Wörter und Zahlgruppen).`);
 console.log(`Davon ${answersAdded} Antworten (ab ${MIN_HAEUFIG}× in 100 Proben).`);
 console.log(`Katalog: ${items.length} unique parts → ${path.relative(root, out)} (Hashes gebaut, noch nicht gerendert).`);
