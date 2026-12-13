@@ -1,4 +1,4 @@
-import { FullscreenIcon, backdropFor, squareFootprint, useFullscreen3D } from '@brett-und-blatt/tisch3d';
+import { FullscreenIcon, SQUARE_VARIANTS, backdropFor, squareFootprint, squareGeometries, useFullscreen3D, useSurfaceMaps } from '@brett-und-blatt/tisch3d';
 import { Canvas, useFrame, useLoader, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Component, Fragment, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import * as THREE from 'three';
@@ -317,7 +317,8 @@ function Scene(props: SceneProps) {
   const latest = useRef(props);
   latest.current = props;
 
-  const kit = useMemo(() => buildKit(Object.fromEntries(PIECE_TYPES.map((type, i) => [type, loaded[i]!])) as Record<PieceType, GLTF>, set), [loaded, set]);
+  const stoneMaps = useSurfaceMaps('stein');
+  const kit = useMemo(() => buildKit(Object.fromEntries(PIECE_TYPES.map((type, i) => [type, loaded[i]!])) as Record<PieceType, GLTF>, set, stoneMaps), [loaded, set, stoneMaps]);
 
   // --- Zeitsteuerung: Tweens laufen im Bildtakt; beim Überspringen enden sie sofort.
   const tween = (duration: number, step: (k: number) => void) =>
@@ -598,7 +599,12 @@ function Scene(props: SceneProps) {
     [],
   );
 
-  // --- Brett
+  // --- Brett (Ahorn, Nussbaum und Stein aus MaterialCraft, #1557)
+  const maple = useSurfaceMaps('ahorn');
+  const walnut = useSurfaceMaps('nussbaum');
+  const frameStone = useSurfaceMaps('stein', 4);
+  const squares = useMemo(() => [squareGeometries(1, 0.1, 1), squareGeometries(1, 0.1, 1, true)], []);
+  useEffect(() => () => squares.flat().forEach((geometry) => geometry.dispose()), [squares]);
   const occupied = useMemo(() => parsePlacement(props.fen), [props.fen]);
   const lastSquares = props.lastMove ? [props.lastMove.from, props.lastMove.to] : [];
   const tap = (index: number) => (event: ThreeEvent<MouseEvent>) => {
@@ -619,7 +625,7 @@ function Scene(props: SceneProps) {
       <group ref={root} rotation-y={props.flipped ? Math.PI : 0}>
         <mesh position={[0, -0.2, 0]} receiveShadow>
           <boxGeometry args={[9, 0.3, 9]} />
-          <meshStandardMaterial color="#4a2e1c" roughness={0.6} />
+          <meshStandardMaterial {...frameStone} color="#66554a" roughness={0.7} />
         </mesh>
         {/* Klassische 3D-Schachuhr hinter dem Brett (Zierde mit laufenden Zeigern und Druckknöpfen, #1460); seitlich liegen die Ablagebretter */}
         <ChessClock3D turn={props.fen.split(' ')[1] === 'b' ? 'b' : 'w'} running={!props.winner} />
@@ -633,9 +639,8 @@ function Scene(props: SceneProps) {
           const piece = occupied.get(index);
           return (
             <group key={index} position={pos}>
-              <mesh position={[0, -0.05, 0]} receiveShadow onClick={tap(index)}>
-                <boxGeometry args={[1, 0.1, 1]} />
-                <meshStandardMaterial color={color} roughness={0.7} />
+              <mesh position={[0, -0.05, 0]} receiveShadow onClick={tap(index)} geometry={squares[light ? 0 : 1]![(index * 5) % SQUARE_VARIANTS]}>
+                <meshStandardMaterial {...(light ? maple : walnut)} color={color} roughness={0.6} />
               </mesh>
               {piece && (
                 <mesh position={[0, 0.45, 0]} onClick={tap(index)}>
@@ -725,7 +730,7 @@ function play(actor: Actor, name: string, once = false): THREE.AnimationAction |
 
 const PIECE_TYPES: PieceType[] = ['k', 'q', 'r', 'b', 'n', 'p'];
 
-function buildKit(models: Record<PieceType, GLTF>, set: FigureSet) {
+function buildKit(models: Record<PieceType, GLTF>, set: FigureSet, stoneMaps: ReturnType<typeof useSurfaceMaps>) {
   const measure = new Map<GLTF, { height: number; bottom: number }>();
   const sizeOf = (gltf: GLTF) => {
     let size = measure.get(gltf);
@@ -756,7 +761,7 @@ function buildKit(models: Record<PieceType, GLTF>, set: FigureSet) {
   };
 
   const gold = new THREE.MeshStandardMaterial({ color: GOLD, metalness: 0.6, roughness: 0.35 });
-  const stone = new THREE.MeshStandardMaterial({ color: '#9c9a94', roughness: 0.8 });
+  const stone = new THREE.MeshStandardMaterial({ ...stoneMaps, color: '#9c9a94', roughness: 0.8 });
   const sideCloth = {
     white: new THREE.MeshStandardMaterial({ color: sideColor(set, 'white', 'base'), roughness: 0.6 }),
     black: new THREE.MeshStandardMaterial({ color: sideColor(set, 'black', 'base'), roughness: 0.6 }),
