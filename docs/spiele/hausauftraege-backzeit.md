@@ -159,7 +159,7 @@ In `apps/web/src/components/LegalTexts.tsx` nach „Backzeit-Gutscheine“ einge
 2. Neues Referenzskript nach `/config/brezelbach/einloese_code.py` kopieren.
 3. Home Assistant: Paket aus dem Repo `startseite` (`docs/ha-backzeit.yaml`, Anleitung `docs/backzeit-einrichten.md`) übernehmen, je Kind eine Kennung erzeugen, QR-Code im Elternbereich zeigen, Kind verbinden lassen.
 
-### 9.7 Verbinden über die Rettungskarte (Stand 13.12.2026, **Datenschutztext: Freigabe ausstehend**, nicht ausgeliefert)
+### 9.7 Verbinden über die Rettungskarte (Stand 13.12.2026, **Datenschutztext freigegeben, ausgeliefert 13.12.2026**, PR #1574)
 
 Wunsch von Cornelius (13.12.2026): „Ich will, dass man auch verknüpfen kann, indem man den QR-Code von der Rettungskarte einscannt.“ Ziel: Die Eltern halten im Familienrat die Rettungskarte eines Kindes vor die Kamera; danach holen **alle** Geräte dieses Passes die Backzeit ab (auch ein gemeinsames Gerät mehrerer Kinder oder ein Kind ohne eigenes Gerät, sobald es irgendwo seinen Pass öffnet), ohne dass das Kind etwas scannt. Der Weg mit dem Verbinde-QR (9.1) bleibt.
 
@@ -174,7 +174,7 @@ Wunsch von Cornelius (13.12.2026): „Ich will, dass man auch verknüpfen kann, 
 
 **Grenzen:** (1) Stellt jemand eine neue Rettungskarte aus (neuer Rettungscode, etwa „🔁“ in der Klasse), ändert sich die Kennung: die neue Karte im Familienrat noch einmal scannen. (2) Ein Pass ohne Rettungscode („nur Name und Bild“, nie online gewesen) findet den Briefkasten nicht – dann bleibt der Verbinde-QR. (3) Abgeholt wird nur für den gerade aktiven Pass eines Geräts (wie bisher). (4) Wer die Rettungskarte hat, kommt an den ganzen Pass und damit auch an die Backzeit – das war schon vorher so.
 
-**Datenschutztext (Freigabe ausstehend)**, in `LegalTexts.tsx` nach „Backzeit-Briefkasten“:
+**Datenschutztext – freigegeben 13.12.2026** (mit „deploy“), in `LegalTexts.tsx` nach „Backzeit-Briefkasten“:
 
 > **Briefkasten über die Rettungskarte:** Deine Eltern können stattdessen deine Rettungskarte in ihrer Hausautomation scannen. Deren Browser rechnet aus dem Rettungscode eine Briefkasten-Kennung aus; gespeichert wird zu Hause und beim Spieleserver nur diese Kennung, nie der Rettungscode, und aus der Kennung lässt sich der Code nicht zurückrechnen. Hast du einen Rettungscode und Brezelbach schon benutzt, rechnet dein Browser dieselbe Kennung aus und fragt höchstens alle 30 Minuten beim Spieleserver nach, ob es diesen Briefkasten gibt. Gibt es ihn nicht, speichert der Server dabei nichts. Gibt es ihn, holt jedes Gerät mit deinem Pass die Gutscheine ab, und der Server merkt sich zusätzlich einen Hashwert des daraus abgeleiteten Schlüssels. „Auf diesem Gerät nicht mehr abholen“ schaltet das nur auf diesem Gerät ab; den Briefkasten selbst schalten deine Eltern ab.
 
