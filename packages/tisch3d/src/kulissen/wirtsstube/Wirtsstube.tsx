@@ -10,6 +10,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef, type ReactNode } from 'react';
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace, type Group, type PointLight } from 'three';
+import { useWoodMaps } from '../bausteine/holz';
 import { FigureModel } from '../../figures/FigureModel';
 import { getFigureModel } from '../../figures/catalog';
 import type { Vec3 } from '../../layout';
@@ -238,6 +239,7 @@ function TavernCat({ position, rotY, onInteract }: { position: Vec3; rotY: numbe
 
 export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale = 1, yOffset = 0 }: BackdropProps) {
   const floor = useMemo(() => floorTexture(), []);
+  const wood = useWoodMaps();
   if (vr) return null;
   const s = Math.max(0.1, worldScale);
   const k = tavernSpread(footprint);
@@ -410,9 +412,9 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
 
       {/* Tisch im Maßstab des Spiels */}
       <group position={[0, yOffset, 0]} scale={s}>
-        <mesh position={[0, -0.02, 0]} receiveShadow>
+        <mesh rotation={[0, Math.PI / 2, 0]} position={[0, -0.02, 0]} receiveShadow>
           <cylinderGeometry args={[tableR, tableR, 0.04, 64]} />
-          <meshStandardMaterial color="#86603a" roughness={0.7} />
+          <meshStandardMaterial {...wood} color="#b9a48e" roughness={0.85} />
         </mesh>
         <mesh position={[0, -0.04, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[tableR, 0.018, 8, 64]} />
