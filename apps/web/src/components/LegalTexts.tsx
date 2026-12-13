@@ -261,6 +261,13 @@ export function PrivacyText() {
         Schaltet die Leitung den Karten-Abschnitt „Brezelbach“ ein, enthält deine Klassenkarte zusätzlich die Stufe deines Dorfs und die Zahl deiner Bewohner und Stempel; du kannst diesen Teil abwählen.
       </p>
       <p>
+        <strong>Backzeit-Gutscheine:</strong> Wer einen Gutschein für Brezelbach einlöst (Link <code>#/einloesen/…</code>), schickt den Gutschein-Code und einen zufälligen
+        Quittungs-Wert an den Spieleserver. Der Server prüft, ob der Gutschein echt ist, und speichert dauerhaft nur die Kennung des Gutscheins, den Zeitpunkt und
+        einen Hashwert des Quittungs-Werts, damit jeder Gutschein nur einmal gilt. Name, Pass, Gerät oder Brezelbach-Stand erfährt der Server dabei nicht. Wie bei
+        jeder Anfrage verarbeitet Cloudflare dabei technisch die IP-Adresse; die Bremse gegen Fehlversuche merkt sich einen daraus abgeleiteten Absender für kurze
+        Zeit. Noch nicht eingelöste Gutscheine bleiben nur in deinem Browser.
+      </p>
+      <p>
         <strong>PIN oder Passwort (Schloss):</strong> Wenn du deinen Ausweis mit PIN oder Passwort schützt, rechnet dein Browser aus Spielercode und
         PIN bzw. Passwort zwei Werte aus. Die PIN selbst verlässt dein Gerät nie. Der Spieleserver in der EU speichert nur einen Prüfwert, den er mit einem
         geheimen Schlüssel des Betreibers (dem „Pfeffer“, der nicht im Speicher liegt) bildet, einen mit demselben Schlüssel verschlüsselten Zufallsanteil,

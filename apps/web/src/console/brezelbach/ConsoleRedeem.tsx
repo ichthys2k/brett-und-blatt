@@ -1,0 +1,149 @@
+import { formatDuration, formatPretzels } from '@brett-und-blatt/brezelbach';
+import { parseRedeemCode } from '@brett-und-blatt/online';
+import { KnsActionRow, KnsBanner, KnsButton, KnsEmpty, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsTextRow } from '@brett-und-blatt/ui';
+import { useState } from 'react';
+import { navigate, paths } from '../../lib/router';
+import { storage } from '../../lib/storage';
+import { keepVoucher, redeemPending, usePendingVouchers, voucherBlocker } from '../../lib/vouchers';
+import type { VoucherOutcome } from '../../lib/voucherCore';
+import { ConsoleQrScanner } from '../ConsoleCodeEntry';
+import { ConsoleFrame } from '../ConsoleFrame';
+
+/*
+ * Backzeit-Gutschein einlösen (`#/einloesen/<Code>`, Plan `docs/spiele/hausauftraege-backzeit.md`): Kinder kommen per
+ * QR-Code oder Link aus den Hausaufträgen hierher. Erst bestätigen, dann löst der Spieleserver den Gutschein einmal ein,
+ * und Brezelbach bucht die Backzeit. Ohne Netz oder bei vollen Öfen bleibt der Gutschein aufgehoben.
+ */
+
+/** Einheitliche Adresse für einen gelesenen Code (aus Eingabe, Link oder QR-Code). */
+function redeemPath(text: string): string | null {
+  const code = parseRedeemCode(text);
+  return code ? paths.redeem(`${code.signed}.${code.mac}`) : null;
+}
+
+type Shown = VoucherOutcome | { kind: 'guest' | 'class'; keep: true };
+
+/** Kindgerechte Meldung zu einem Ergebnis. */
+export function outcomeMessage(outcome: Shown): { tone: 'success' | 'info' | 'warning' | 'danger'; title: string; text: string } {
+  switch (outcome.kind) {
+    case 'booked':
+      return { tone: 'success', title: 'Geschafft! 🎉', text: `+${formatDuration(outcome.reward.seconds)} Backzeit = ${formatPretzels(outcome.reward.pretzels)} 🥨 für dein Dorf.` };
+    case 'full':
+      return { tone: 'info', title: 'Die Öfen sind für heute voll', text: 'Dein Gutschein ist sicher aufgehoben. Morgen wird er eingelöst – er verfällt nicht.' };
+    case 'offline':
+      return { tone: 'info', title: 'Gerade kein Internet', text: 'Dein Gutschein ist aufgehoben und wird eingelöst, sobald du wieder online bist.' };
+    case 'off':
+      return { tone: 'info', title: 'Gutscheine sind noch nicht eingeschaltet', text: 'Dein Gutschein bleibt aufgehoben, bis es so weit ist.' };
+    case 'rate':
+      return { tone: 'warning', title: 'Kurz warten, bitte', text: 'Es gab zu viele Versuche. Dein Gutschein bleibt aufgehoben; probier es gleich noch einmal.' };
+    case 'used':
+      return { tone: 'warning', title: 'Schon eingelöst', text: 'Diesen Gutschein hat schon jemand eingelöst. Jeder Gutschein gilt nur einmal.' };
+    case 'duplicate':
+      return { tone: 'info', title: 'Schon in deinem Dorf', text: 'Diesen Gutschein hast du schon eingelöst.' };
+    case 'invalid':
+      return { tone: 'danger', title: 'Dieser Gutschein stimmt nicht', text: 'Frag bitte die Person, die ihn dir gegeben hat.' };
+    case 'guest':
+      return { tone: 'warning', title: 'Erst zu deinem Pass wechseln', text: 'Mit dem Gast-Pass gibt es keine Backzeit. Wechsle zu deinem eigenen Pass und öffne den Gutschein noch einmal.' };
+    case 'class':
+      return { tone: 'warning', title: 'Brezelbach ruht gerade', text: 'Deine Klasse hat Brezelbach abgeschaltet. Dein Gutschein bleibt aufgehoben.' };
+  }
+}
+
+export function ConsoleRedeem({ code: raw }: { code?: string }) {
+  const pending = usePendingVouchers();
+  const code = raw ? parseRedeemCode(raw) : null;
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [shown, setShown] = useState<Shown | null>(null);
+  const profile = storage.loadProfile();
+  const blocker = voucherBlocker();
+  const waiting = code ? pending.find((entry) => entry.id === code.id) : undefined;
+
+  const redeem = async () => {
+    if (!code || busy) return;
+    setBusy(true);
+    try {
+      const entry = keepVoucher(raw ?? '');
+      if (!entry) return;
+      setShown(await redeemPending(entry));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const message = shown ? outcomeMessage(shown) : null;
+
+  return (
+    <ConsoleFrame tab="start">
+      <KnsPage title="Gutschein einlösen" subtitle="Backzeit für Brezelbach">
+        {raw && !code && (
+          <KnsBanner tone="danger" title="Das ist kein Gutschein-Code">
+            Prüfe, ob der Link vollständig ist, oder scanne den QR-Code noch einmal.
+          </KnsBanner>
+        )}
+
+        {message && (
+          <KnsBanner tone={message.tone} title={message.title}>
+            {message.text}
+          </KnsBanner>
+        )}
+
+        {code && !shown && (
+          <KnsSection title={`🥨 ${formatDuration(code.minutes * 60)} Backzeit`} hint={profile ? `Für deine erledigte Aufgabe zu Hause. Die Backzeit kommt in das Dorf von ${profile.avatar} ${profile.name}.` : 'Für deine erledigte Aufgabe zu Hause.'}>
+            {blocker ? (
+              <KnsBanner tone="warning" title={outcomeMessage({ kind: blocker, keep: true }).title}>
+                {outcomeMessage({ kind: blocker, keep: true }).text}
+              </KnsBanner>
+            ) : (
+              <KnsActionRow label={busy ? 'Wird eingelöst …' : waiting ? 'Dieser Gutschein wartet schon – jetzt noch einmal versuchen' : 'Jetzt einlösen'} hint="Jeder Gutschein gilt nur einmal." action="🥨 Einlösen" variant="primary" disabled={busy} onAction={() => void redeem()} />
+            )}
+            <KnsLinkRow label="Nicht jetzt" href={paths.brezelbach} />
+          </KnsSection>
+        )}
+
+        {shown && (
+          <KnsSection>
+            <KnsLinkRow label="Zu meinem Dorf Brezelbach" href={paths.brezelbach} />
+          </KnsSection>
+        )}
+
+        {!raw && (
+          <KnsSection title="Code eingeben oder scannen" hint="Den Gutschein bekommst du für erledigte Aufgaben zu Hause.">
+            <KnsTextRow label="Gutschein-Code" value={typed} onChange={setTyped} placeholder="b1.30.…" maxLength={200} autoComplete="off" />
+            <div className="kns-row">
+              <KnsButton variant="primary" disabled={!redeemPath(typed)} onClick={() => navigate(redeemPath(typed) ?? paths.redeem())}>
+                Weiter
+              </KnsButton>
+            </div>
+            <ConsoleQrScanner accept={(text) => (parseRedeemCode(text) ? text : null)} onFound={(text) => navigate(redeemPath(text) ?? paths.redeem())} />
+          </KnsSection>
+        )}
+
+        <KnsSection title="Aufgehobene Gutscheine" hint="Sie werden von selbst eingelöst, sobald Internet da ist und die Öfen Platz haben.">
+          {pending.length === 0 ? (
+            <KnsEmpty icon="📭" title="Keine aufgehobenen Gutscheine" />
+          ) : (
+            <KnsList>
+              {pending.map((entry) => (
+                <KnsListItem
+                  key={entry.id}
+                  leading="🥨"
+                  title={`${formatDuration(entry.minutes * 60)} Backzeit`}
+                  meta={`aufgehoben am ${new Date(entry.added).toLocaleDateString('de-DE')}`}
+                  label={`Gutschein über ${formatDuration(entry.minutes * 60)} Backzeit jetzt einlösen`}
+                  disabled={busy}
+                  onActivate={() => {
+                    setBusy(true);
+                    void redeemPending(entry)
+                      .then(setShown)
+                      .finally(() => setBusy(false));
+                  }}
+                />
+              ))}
+            </KnsList>
+          )}
+        </KnsSection>
+      </KnsPage>
+    </ConsoleFrame>
+  );
+}

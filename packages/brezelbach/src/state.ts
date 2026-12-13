@@ -773,6 +773,24 @@ export function bookReward(
   return next;
 }
 
+/**
+ * Bucht einen Backzeit-Gutschein aus den Hausaufträgen (`applyChoreReward`): Backzeit zählt zur Tagesration und bringt
+ * Wissen wie eine Partie, zählt aber nicht als gespieltes Spiel (kein Eintrag in `games`/`gamesEver`, also keine
+ * Wirkung auf Ausrufer-Aufträge, Abwechslung oder Erfolge).
+ */
+export function bookChore(state: BrezelbachState, deviceId: string, entry: { sessionId: string; seconds: number; pretzels: number; now: number }): BrezelbachState {
+  const { next, ledger } = withLedger(state, deviceId);
+  const day = dayKey(entry.now);
+  const log = ledger.days[day] ?? { seconds: 0, games: {} };
+  log.seconds += entry.seconds;
+  ledger.knowledge = (ledger.knowledge ?? 0) + knowledgeForSeconds(state, entry.seconds, entry.now);
+  ledger.days[day] = log;
+  ledger.earned += entry.pretzels;
+  ledger.days = pruneDays(ledger.days);
+  next.credited = [...next.credited.filter((id) => id !== entry.sessionId), entry.sessionId].slice(-CREDITED_LIMIT);
+  return next;
+}
+
 /** Behält nur die jüngsten `DAYS_KEPT` Tage. */
 export function pruneDays(days: Record<string, DayLog>): Record<string, DayLog> {
   const keep = Object.keys(days).sort().slice(-DAYS_KEPT);

@@ -118,6 +118,8 @@ Gutschrift = Brezeln/s × Grundzeit × Ergebnis × Bot-Stufe × Abwechslung
 | Tagesration | etwa 3 Stunden Backzeit je Tag und Pass | Gegen Ausnutzen und als Kinderschutz: Nach einer Weile bringt mehr Spielen nichts mehr. |
 | Mindestgutschrift | z. B. 50 Brezeln, solange die Produktion klein ist | Sonst bringt Spielen ganz am Anfang nichts. |
 
+**Hausaufträge (13.12.2026):** Backzeit-Gutscheine aus Home Assistant teilen sich die Tagesration mit den Partien, zählen aber nicht als Partie – Plan [`hausauftraege-backzeit.md`](hausauftraege-backzeit.md).
+
 Abgebrochene Partien ohne Ergebnis und Zuschauer bekommen nichts (wie im Rekorder). Jede Partie wird nur einmal gutgeschrieben (Kennung der Partie wie bei den Glöckchen). Die Siegerehrung zeigt ein kleines Band „+15 Min. Backzeit = 2.300 🥨“ mit Verweis auf `#/brezelbach`; ist die Tagesration erreicht, ein freundlicher Hinweis („Die Öfen sind für heute voll – morgen geht's weiter“).
 
 ## 6. Phasen

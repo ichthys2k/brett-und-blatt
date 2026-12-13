@@ -1,6 +1,8 @@
 import { DurableObject } from 'cloudflare:workers';
 import { CLIENT_PARAM, FRIEND_DATA_MAX, MessageBudget, PROTOCOL_VERSION, accessFor, friendShard, groupByShard, isFriendEntryStale, isFriendSlot, parseFriendRead, parseFriendWrite, type Access, type FriendEntry } from '@brett-und-blatt/online';
 import { exchangeCode } from './oidc';
+import { handleRedeem } from './redeem';
+import { decideRedeem, type RedeemEntry, type RedeemOutcome } from '@brett-und-blatt/online';
 import Anthropic from '@anthropic-ai/sdk';
 import { AI_MAX_CARDS, AI_TOPIC_MAX, isAiMode, learnJob, sanitizeMix } from '@brett-und-blatt/engine';
 import { FEATURE_OFF_MESSAGE, classFeatureBlocked, featureOnFor, featuresAnswer, featuresFromEnv, featuresMessage, testCodesFromEnv, type Feature } from '@brett-und-blatt/online';
@@ -301,6 +303,13 @@ interface Env {
   AI_BUDGET: DurableObjectNamespace<AiBudget>;
   /** Öffentliche Lernpakete-Bibliothek (#1144). */
   PUBLIC_LIBRARY: DurableObjectNamespace<PublicLibrary>;
+  /** Backzeit-Gutscheine aus den Hausaufträgen: eingelöste Kennungen (ein einziges Objekt). */
+  REDEEMS: DurableObjectNamespace<RedeemLedger>;
+  /**
+   * Schlüssel der Backzeit-Gutscheine (64 Hex-Zeichen, `wrangler secret put BACKZEIT_KEY`); dieselben Bytes liegen in
+   * Home Assistant. Fehlt er, gibt es `/einloesen` nicht (Plan `docs/spiele/hausauftraege-backzeit.md`).
+   */
+  BACKZEIT_KEY?: string;
   /** Plattform-Schlüssel für die KI-Erstellung (`wrangler secret put ANTHROPIC_API_KEY`). Fehlt er, gibt es die Plattform-KI nicht. */
   ANTHROPIC_API_KEY?: string;
   /** Monatsbudget in US-Cent (Vorgabe 1100 ≈ 10 €) und Anfragen je Lehrkraft im Monat (Vorgabe 20). */
@@ -423,6 +432,11 @@ async function orgRolesOf(env: Env, orgCode: string, token: string): Promise<Org
     console.error('Organisation nicht erreichbar:', err);
     return [];
   }
+}
+
+function redeemStub(env: Env): DurableObjectStub<RedeemLedger> {
+  const namespace = env.ROOM_JURISDICTION === 'none' ? env.REDEEMS : env.REDEEMS.jurisdiction('eu');
+  return namespace.get(namespace.idFromName('backzeit'));
 }
 
 function aiBudgetStub(env: Env): DurableObjectStub<AiBudget> {
@@ -960,6 +974,14 @@ export default {
 
     // Plattform-KI für Lernkarten (#1055, #1057).
     if (url.pathname === '/ki' && request.method === 'POST') return handleAi(request, env, cors);
+
+    // Backzeit-Gutscheine aus den Hausaufträgen: Unterschrift prüfen, Kennung einmal vergeben.
+    if (url.pathname === '/einloesen' && request.method === 'POST') {
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      if (!originAllowed(request, env)) return json({ ok: false, error: 'origin' }, 403, noStore);
+      const result = await handleRedeem(await request.text(), { key: env.BACKZEIT_KEY, ledger: () => redeemStub(env), limiter: () => attemptStub(env, request) });
+      return json(result.reply, result.status, result.retryAfter ? { ...noStore, 'Retry-After': String(result.retryAfter) } : noStore);
+    }
 
     // Anträge auf Organisationen (#228): Antragsteller stellen und fragen ab, der Betreiber entscheidet und sperrt.
     if (url.pathname === '/org-antrag' && request.method === 'POST') {
@@ -3157,6 +3179,19 @@ export class AccountLockBox extends DurableObject<Env> {
  * `begin` prüft und zählt die Anfrage vorab (gegen gleichzeitige Anfragen), `finish` verbucht die Kosten, `refund` nimmt eine
  * gescheiterte Anfrage zurück. Gespeichert werden nur Zähler und Kosten, nie Inhalte.
  */
+/**
+ * Eingelöste Backzeit-Gutscheine: je Kennung Zeitpunkt und Hash des Quittungs-Werts, sonst nichts. Gutscheine verfallen
+ * nicht, deshalb bleiben die Einträge (je erledigter Aufgabe etwa 100 Bytes).
+ */
+export class RedeemLedger extends DurableObject<Env> {
+  async redeem(id: string, hashedClaim: string): Promise<RedeemOutcome> {
+    const key = `code:${id}`;
+    const outcome = decideRedeem(await this.ctx.storage.get<RedeemEntry>(key), hashedClaim);
+    if (outcome === 'ok') await this.ctx.storage.put(key, { at: Date.now(), claim: hashedClaim } satisfies RedeemEntry);
+    return outcome;
+  }
+}
+
 export class AiBudget extends DurableObject<Env> {
   private async load(): Promise<AiQuotaState> {
     return rollAiQuota(await this.ctx.storage.get<AiQuotaState>('quota'), Date.now());

@@ -103,6 +103,8 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:klassenlernen',
   'brett-und-blatt:paketteilen',
   'brett-und-blatt:brezelbach',
+  // Wartende Backzeit-Gutscheine aus den Hausaufträgen (docs/spiele/hausauftraege-backzeit.md): gehören zum Pass, nur auf diesem Gerät.
+  'brett-und-blatt:gutscheine',
   'brett-und-blatt:brezelbach-erfolge',
   'brett-und-blatt:hof',
 ] as const;
