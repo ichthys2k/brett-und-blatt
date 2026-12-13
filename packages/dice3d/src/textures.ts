@@ -1,4 +1,4 @@
-import { CanvasTexture, RepeatWrapping, SRGBColorSpace, type Texture } from 'three';
+import { CanvasTexture, RepeatWrapping, SRGBColorSpace, TextureLoader, type Texture } from 'three';
 import type { LabelStyle } from './shapes';
 import type { DiceSet } from './sets';
 
@@ -106,25 +106,29 @@ export function surfaceTexture(set: DiceSet): Texture | null {
   return tex;
 }
 
-/** Filz des Tischs mit leichtem Rand-Schatten. */
-export function feltTexture(color: string): Texture {
-  const key = `felt|${color}`;
-  const hit = cache.get(key);
+/** Filz und Leder des Tischs aus MaterialCraft (#1558, CC0): nahezu farblos, die Materialfarbe färbt sie ein. */
+const SURFACES = {
+  filz: { map: new URL('./texturen/filz-farbe.webp', import.meta.url).href, normalMap: new URL('./texturen/filz-normal.webp', import.meta.url).href },
+  leder: { map: new URL('./texturen/leder-farbe.webp', import.meta.url).href, normalMap: new URL('./texturen/leder-normal.webp', import.meta.url).href },
+};
+
+const surfaces = new Map<string, { map: Texture; normalMap: Texture }>();
+
+/** Geladene Oberfläche; `onLoad` meldet sich, sobald ein Bild da ist (der Tisch zeichnet nur bei Bedarf). */
+export function tableSurface(id: keyof typeof SURFACES, repeat: number, onLoad: () => void): { map: Texture; normalMap: Texture } {
+  const key = `${id}|${repeat}`;
+  const hit = surfaces.get(key);
   if (hit) return hit;
-  const size = 512;
-  const [c, ctx] = canvas(size);
-  ctx.fillStyle = color;
-  ctx.fillRect(0, 0, size, size);
-  let seed = 3;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-  for (let i = 0; i < 9000; i++) {
-    ctx.fillStyle = rnd() > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.05)';
-    ctx.fillRect(rnd() * size, rnd() * size, 1.5, 1.5);
-  }
-  const tex = new CanvasTexture(c);
-  tex.colorSpace = SRGBColorSpace;
-  tex.wrapS = tex.wrapT = RepeatWrapping;
-  tex.repeat.set(3, 3);
-  cache.set(key, tex);
-  return tex;
+  const loader = new TextureLoader();
+  const load = (url: string) => {
+    const tex = loader.load(url, onLoad);
+    tex.wrapS = tex.wrapT = RepeatWrapping;
+    tex.repeat.set(repeat, repeat);
+    tex.anisotropy = 4;
+    return tex;
+  };
+  const maps = { map: load(SURFACES[id].map), normalMap: load(SURFACES[id].normalMap) };
+  maps.map.colorSpace = SRGBColorSpace;
+  surfaces.set(key, maps);
+  return maps;
 }
