@@ -109,7 +109,7 @@ Also etwa **1 Stern ≈ 5–7 Minuten**, mit leichtem Mengenrabatt. Die Tagesrat
 - Briefkasten: `packages/online/src/mailbox.ts` (Test `packages/online/test/mailbox.test.ts`), `apps/server/src/mailbox.ts` (`handleMailbox`, Test `apps/server/test/mailbox.test.ts`), Methoden `bind`/`deposit`/`collect`/`release`/`alarm` an `RedeemLedger` in `apps/server/src/index.ts`; App `apps/web/src/lib/mailbox.ts`, `lib/mailboxCore.ts`, Seite `console/brezelbach/ConsoleConnect.tsx` (Route `connect`, `#/verbinden/<Kennung>`), Abschnitt „Briefkasten von zu Hause“ in `ConsoleRedeem.tsx`, Test `apps/web/test/mailbox.test.ts`
 - Belohnungen in Brezelbach: `apps/web/src/lib/missionRewards.ts`, `console/brezelbach/MissionRewards.tsx` (Karte oben im Dorf, Liste unten), Meldung in `console/Notices.tsx`
 
-## 9. Briefkasten: Backzeit ohne Scannen (Stand 13.12.2026, gebaut, **noch nicht ausgeliefert**)
+## 9. Briefkasten: Backzeit ohne Scannen (Stand 13.12.2026, **Datenschutztext freigegeben, ausgeliefert 13.12.2026**, PR #1573)
 
 Entscheidung des Eigentümers (13.12.2026, Karte „Briefkasten: Backzeit direkt“): Jeder Kinder-Pass wird **einmal** per QR-Code mit Home Assistant verbunden; danach landet freigegebene Backzeit von selbst im Pass, ohne Scannen je Gutschein. Zusatzwunsch: Die Belohnung soll in Brezelbach **deutlich** zu sehen sein.
 
@@ -147,9 +147,9 @@ Die Verbindung gilt **je Pass** (Pass-Schlüssel `brett-und-blatt:briefkasten` i
 3. Der Geräte-Schlüssel liegt im Browser-Speicher des Passes. Wer den Speicher löscht, muss neu verbinden (neue Kennung).
 4. Codes im Briefkasten sind bis zum Einlösen Inhaber-Gutscheine; der Server zeigt sie nur dem verbundenen Gerät.
 
-### 9.5 Datenschutztext – **Freigabe ausstehend**
+### 9.5 Datenschutztext – **freigegeben 13.12.2026**
 
-In `apps/web/src/components/LegalTexts.tsx` nach „Backzeit-Gutscheine“ eingebaut, mit diesem Wortlaut (erst nach Cornelius' Freigabe ausliefern):
+In `apps/web/src/components/LegalTexts.tsx` nach „Backzeit-Gutscheine“ eingebaut und von Cornelius am 13.12.2026 (mit „deploy“) freigegeben, mit diesem Wortlaut:
 
 > **Backzeit-Briefkasten:** Verbindest du deinen Pass per QR-Code mit dem Briefkasten von zu Hause (Link `#/verbinden/…`), erzeugt dein Browser einen zufälligen Geräte-Schlüssel. Der Spieleserver in der EU speichert je Briefkasten nur dessen Kennung (eine Zufallszahl aus der Hausautomation deiner Familie), einen Hashwert des Geräte-Schlüssels, die noch nicht abgeholten Gutschein-Codes und ungefähr den Tag des letzten Zugriffs. Solange die App offen ist, fragt sie den Briefkasten alle paar Minuten ab. Name, Pass, Gerät oder Brezelbach-Stand erfährt der Server dabei nicht. Eingelöste Gutscheine verschwinden aus dem Briefkasten; mit „Verbindung lösen“ löschst du ihn, und nach 13 Monaten ohne Zugriff löscht der Server ihn von selbst. Wie bei jeder Anfrage verarbeitet Cloudflare technisch die IP-Adresse. Die Verbindung selbst bleibt nur in deinem Browser.
 

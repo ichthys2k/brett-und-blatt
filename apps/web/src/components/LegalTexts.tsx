@@ -267,7 +267,7 @@ export function PrivacyText() {
         jeder Anfrage verarbeitet Cloudflare dabei technisch die IP-Adresse; die Bremse gegen Fehlversuche merkt sich einen daraus abgeleiteten Absender für kurze
         Zeit. Noch nicht eingelöste Gutscheine bleiben nur in deinem Browser.
       </p>
-      {/* Backzeit-Briefkasten (docs/spiele/hausauftraege-backzeit.md, Abschnitt 9) – Freigabe durch Cornelius ausstehend. */}
+      {/* Backzeit-Briefkasten (docs/spiele/hausauftraege-backzeit.md, Abschnitt 9) – freigegeben von Cornelius am 13.12.2026. */}
       <p>
         <strong>Backzeit-Briefkasten:</strong> Verbindest du deinen Pass per QR-Code mit dem Briefkasten von zu Hause (Link <code>#/verbinden/…</code>), erzeugt dein
         Browser einen zufälligen Geräte-Schlüssel. Der Spieleserver in der EU speichert je Briefkasten nur dessen Kennung (eine Zufallszahl aus der Hausautomation
