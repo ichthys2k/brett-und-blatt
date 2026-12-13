@@ -41,6 +41,7 @@ const ConsoleSchoolClass = lazy(() => import('./orgs/ConsoleSchoolClass').then((
 const ConsoleHof = lazy(() => import('./hof/ConsoleHof').then((m) => ({ default: m.ConsoleHof })));
 const ConsoleBrezelbach = lazy(() => import('./brezelbach/ConsoleBrezelbach').then((m) => ({ default: m.ConsoleBrezelbach })));
 const ConsoleRedeem = lazy(() => import('./brezelbach/ConsoleRedeem').then((m) => ({ default: m.ConsoleRedeem })));
+const ConsoleConnect = lazy(() => import('./brezelbach/ConsoleConnect').then((m) => ({ default: m.ConsoleConnect })));
 const ConsoleBackdrops = lazy(() => import('./kulissen/ConsoleBackdrops').then((m) => ({ default: m.ConsoleBackdrops })));
 const ConsolePairingJoin = lazy(() => import('./pass/ConsolePairing').then((m) => ({ default: m.ConsolePairingJoin })));
 
@@ -108,6 +109,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsoleHof />);
     case 'redeem':
       return later(<ConsoleRedeem key={route.code ?? ''} code={route.code} />);
+    case 'connect':
+      return later(<ConsoleConnect key={route.id} id={route.id} />);
     case 'helpers':
       return later(<ConsoleHelpers key={route.tool ?? ''} tool={route.tool} />);
     case 'imprint':

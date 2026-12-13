@@ -1,5 +1,5 @@
 import { useFriendsPublisher } from './lib/friends';
-import { usePendingVoucherWatch } from './lib/vouchers';
+import { useBackzeitWatch } from './lib/mailbox';
 import { SnesEgg } from './components/SnesEgg';
 import { SnowField } from './components/SnowField';
 import { RewardFx } from './console/RewardFx';
@@ -28,8 +28,8 @@ import { classicScreen } from './screens/classicScreen';
 export function App() {
   // Eigenen Zettel für Freunde frisch halten (#1120); ohne Freunde geschieht nichts.
   useFriendsPublisher();
-  // Wartende Backzeit-Gutscheine aus den Hausaufträgen einlösen, sobald Netz und Tagesration es erlauben.
-  usePendingVoucherWatch();
+  // Backzeit aus den Hausaufträgen: Briefkasten abholen und wartende Gutscheine einlösen, sobald Netz und Tagesration es erlauben.
+  useBackzeitWatch();
   const cosmetics = useActiveCardCosmetics(useActiveLook());
   const inputSettings = useInputSettings();
   return (

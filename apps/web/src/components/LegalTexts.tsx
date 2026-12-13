@@ -267,6 +267,15 @@ export function PrivacyText() {
         jeder Anfrage verarbeitet Cloudflare dabei technisch die IP-Adresse; die Bremse gegen Fehlversuche merkt sich einen daraus abgeleiteten Absender für kurze
         Zeit. Noch nicht eingelöste Gutscheine bleiben nur in deinem Browser.
       </p>
+      {/* Backzeit-Briefkasten (docs/spiele/hausauftraege-backzeit.md, Abschnitt 9) – freigegeben von Cornelius am 13.12.2026. */}
+      <p>
+        <strong>Backzeit-Briefkasten:</strong> Verbindest du deinen Pass per QR-Code mit dem Briefkasten von zu Hause (Link <code>#/verbinden/…</code>), erzeugt dein
+        Browser einen zufälligen Geräte-Schlüssel. Der Spieleserver in der EU speichert je Briefkasten nur dessen Kennung (eine Zufallszahl aus der Hausautomation
+        deiner Familie), einen Hashwert des Geräte-Schlüssels, die noch nicht abgeholten Gutschein-Codes und ungefähr den Tag des letzten Zugriffs. Solange die App
+        offen ist, fragt sie den Briefkasten alle paar Minuten ab. Name, Pass, Gerät oder Brezelbach-Stand erfährt der Server dabei nicht. Eingelöste Gutscheine
+        verschwinden aus dem Briefkasten; mit „Verbindung lösen“ löschst du ihn, und nach 13 Monaten ohne Zugriff löscht der Server ihn von selbst. Wie bei jeder
+        Anfrage verarbeitet Cloudflare technisch die IP-Adresse. Die Verbindung selbst bleibt nur in deinem Browser.
+      </p>
       <p>
         <strong>PIN oder Passwort (Schloss):</strong> Wenn du deinen Ausweis mit PIN oder Passwort schützt, rechnet dein Browser aus Spielercode und
         PIN bzw. Passwort zwei Werte aus. Die PIN selbst verlässt dein Gerät nie. Der Spieleserver in der EU speichert nur einen Prüfwert, den er mit einem

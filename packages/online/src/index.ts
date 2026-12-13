@@ -67,3 +67,4 @@ export * from './tavern';
 export * from './ai-quota';
 export * from './features';
 export * from './redeem';
+export * from './mailbox';

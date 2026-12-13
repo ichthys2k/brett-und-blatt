@@ -105,4 +105,56 @@ Also etwa **1 Stern ≈ 5–7 Minuten**, mit leichtem Mengenrabatt. Die Tagesrat
 - Server: `apps/server/src/redeem.ts` (`handleRedeem`), in `apps/server/src/index.ts` Route `POST /einloesen` und Durable Object `RedeemLedger`, `apps/server/wrangler.jsonc` (Bindung `REDEEMS`, Migration v17), Test `apps/server/test/redeem.test.ts`
 - Brezelbach: `choreRewardFor`, `applyChoreReward`, `choreFitsToday`, `rewardRoomSeconds` in `packages/brezelbach/src/reward.ts`, `bookChore` in `state.ts`, Test `packages/brezelbach/test/chore.test.ts`
 - Web: `apps/web/src/lib/voucherCore.ts` (rein), `apps/web/src/lib/vouchers.ts` (Speicher, Hintergrund-Einlösen, `usePendingVoucherWatch` in `App.tsx`), Seite `apps/web/src/console/brezelbach/ConsoleRedeem.tsx`, Route `redeem` (`#/einloesen[/<Code>]`, Reiter Start), Test `apps/web/test/vouchers.test.ts`
-- Referenz für Home Assistant: `scripts/hausauftraege/einloese_code.py`
+- Referenz für Home Assistant: `scripts/hausauftraege/einloese_code.py` (auch `--briefkasten`, `--neue-briefkasten-kennung`)
+- Briefkasten: `packages/online/src/mailbox.ts` (Test `packages/online/test/mailbox.test.ts`), `apps/server/src/mailbox.ts` (`handleMailbox`, Test `apps/server/test/mailbox.test.ts`), Methoden `bind`/`deposit`/`collect`/`release`/`alarm` an `RedeemLedger` in `apps/server/src/index.ts`; App `apps/web/src/lib/mailbox.ts`, `lib/mailboxCore.ts`, Seite `console/brezelbach/ConsoleConnect.tsx` (Route `connect`, `#/verbinden/<Kennung>`), Abschnitt „Briefkasten von zu Hause“ in `ConsoleRedeem.tsx`, Test `apps/web/test/mailbox.test.ts`
+- Belohnungen in Brezelbach: `apps/web/src/lib/missionRewards.ts`, `console/brezelbach/MissionRewards.tsx` (Karte oben im Dorf, Liste unten), Meldung in `console/Notices.tsx`
+
+## 9. Briefkasten: Backzeit ohne Scannen (Stand 13.12.2026, **Datenschutztext freigegeben, ausgeliefert 13.12.2026**, PR #1573)
+
+Entscheidung des Eigentümers (13.12.2026, Karte „Briefkasten: Backzeit direkt“): Jeder Kinder-Pass wird **einmal** per QR-Code mit Home Assistant verbunden; danach landet freigegebene Backzeit von selbst im Pass, ohne Scannen je Gutschein. Zusatzwunsch: Die Belohnung soll in Brezelbach **deutlich** zu sehen sein.
+
+### 9.1 Ablauf
+
+1. **Kennung erzeugen (Home Assistant, je Kind einmal):** `python3 einloese_code.py --neue-briefkasten-kennung` gibt eine Kennung (32 Hex-Zeichen = 128 Bit Zufall) und den Verbinde-Link `https://spiele.lipponer.de/#/verbinden/<Kennung>` aus. Home Assistant legt die Kennung in `input_text.backzeit_kN_briefkasten` und zeigt den Link als QR-Code **nur im Elternbereich**.
+2. **Verbinden (App):** Das Kind scannt den QR-Code (Kamera oder „Code eingeben oder scannen“ auf `#/einloesen`) und tippt „Verbinden“. Die App erzeugt einen **Geräte-Schlüssel** (32 Hex-Zeichen Zufall), schickt ihn an `POST /briefkasten/<Kennung>/binden`; der Server speichert nur seinen Hash. **Das erste Verbinden gewinnt.** Scannt später ein Geschwisterkind denselben QR-Code, hört es „Dieser Briefkasten gehört schon jemandem“. Neu verbinden (anderes Gerät, Handy verloren) = in Home Assistant eine neue Kennung erzeugen.
+3. **Einwerfen (Home Assistant):** Für eine Belohnung ruft Home Assistant `einloese_code.py <Minuten> --briefkasten <Kennung>` auf. Exit-Code 0 = eingeworfen (Listeneintrag als zugestellt abhaken), 2 = Einwerfen ging nicht (Link steht trotzdem in `stdout`, also wie bisher QR-Code in der Schatztruhe), 1 = sonstiger Fehler. Der Server nimmt **nur echt unterschriebene, noch nicht eingelöste** Gutscheine an (niemand kann Müll einwerfen) und höchstens 50 offene je Briefkasten. Einwerfen geht ohne `Origin` (Home Assistant ist kein Browser) – die Unterschrift ist der Schutz.
+4. **Abholen (App):** beim Start, beim Passwechsel, wenn das Netz zurück ist, beim Zurückkehren in die App und alle 5 Minuten bei sichtbarer App: `POST …/abholen` mit dem Geräte-Schlüssel → offene Codes. Sie kommen in die Liste der aufgehobenen Gutscheine (mit Merkmal `box`) und werden **über den vorhandenen Weg** eingelöst (`POST /einloesen`, Tagesration, offline, Quittung). Eingelöste Codes verschwinden beim nächsten Zugriff aus dem Briefkasten.
+5. **Lösen (App):** „Verbindung lösen“ auf `#/einloesen` holt erst noch einmal ab (damit nichts verloren geht) und löscht dann den Briefkasten (`POST …/loesen`). Ohne Zugriff verschwindet ein Briefkasten nach **13 Monaten** (täglicher Wecker im Durable Object).
+
+Die Verbindung gilt **je Pass** (Pass-Schlüssel `brett-und-blatt:briefkasten` in `SCOPED_KEYS`, nur auf diesem Gerät); der Gast-Pass und ein von der Klasse abgeschaltetes Brezelbach können nicht verbinden und holen nichts ab.
+
+### 9.2 Abweichungen vom Entwurf (und warum)
+
+- **Kein neues Durable Object, keine neue Migration:** Die Briefkästen liegen als `box:<Kennung>` im vorhandenen `RedeemLedger`. So prüft dasselbe Objekt „noch nicht eingelöst“ ohne Wettlauf zwischen Einwerfen und Einlösen, und der Deploy braucht keine Migration v18. Für eine Familie (und auch für viele) reicht ein Objekt; wird es je zu groß, ließe sich nach Kennung aufteilen.
+- **Einwerfen auch vor dem Verbinden:** Home Assistant darf schon einwerfen, bevor das Kind verbunden hat; die Gutscheine warten im Briefkasten. Die Antwort sagt mit `bound`, ob schon ein Gerät verbunden ist.
+- **Abholen löscht nicht sofort:** Codes bleiben im Briefkasten, bis sie eingelöst sind. Stürzt die App zwischen Abholen und Einlösen ab, geht nichts verloren.
+- **Lösen löscht den Briefkasten beim Server** (statt ihn nur zu entbinden) – danach braucht es ohnehin eine neue Kennung.
+
+### 9.3 Belohnung deutlich zeigen (Wunsch von Cornelius)
+
+- Was im Hintergrund gebucht wird (Briefkasten oder aufgehobene Gutscheine), kommt als **ungesehen** in die Liste `brett-und-blatt:belohnungen` (je Pass, höchstens 20 Einträge).
+- **Brezelbach:** Oben im Dorf steht eine große, golden leuchtende Karte mit wackelnder Brezel: „Belohnung für deine Mission! 🥨 +15 Min. Backzeit – 1.234 Brezeln sind in deinem Dorf angekommen“ und dem Knopf **„Einsammeln!“**. Erst beim Tippen fliegen die Brezeln mit dem vorhandenen Belohnungs-Effekt (`RewardFx`, goldene Brezel, vorhandene Klänge `nh-wappen-stempel`, `skat-druecken`, `nh-gold-glanz`) in den Vorrat. Bei „weniger Bewegung“ leuchtet und wackelt nichts.
+- Darunter: „⏳ Ein Gutschein über 30 Min. Backzeit wartet auf dich: Die Öfen sind für heute voll. Morgen kommt er in dein Dorf – nichts verfällt.“ bzw. „📨 … unterwegs, sobald Internet da ist“.
+- Am Ende der Dorfseite die Liste **„Belohnungen für Missionen“** (letzte 5, mit Tag, Brezeln und „aus dem Briefkasten“).
+- **Außerhalb des Dorfs** (Start, Pass, Gutschein-Seiten, nie in einer Partie): Meldung „🥨 15 Min. Backzeit sind in deinem Dorf angekommen“ mit Knopf „Zum Dorf“.
+- Wer selbst auf „Einlösen“ tippt, sieht die Brezeln wie bisher sofort fliegen; der Eintrag gilt dann gleich als gesehen.
+- Keine neuen Klangdateien.
+
+### 9.4 Grenzen
+
+1. Wer die Kennung **und** das verbundene Gerät hat, bekommt die Backzeit – das ist gewollt. Wer nur die Kennung hat (Foto des QR-Codes), kann nach dem ersten Verbinden nichts mehr tun, außer echte Gutscheine einzuwerfen (die dem Kind zugutekommen).
+2. Vor dem ersten Verbinden ist der Briefkasten offen: Wer den QR-Code zuerst scannt, gewinnt. Deshalb den QR-Code nur im Elternbereich zeigen und gleich verbinden.
+3. Der Geräte-Schlüssel liegt im Browser-Speicher des Passes. Wer den Speicher löscht, muss neu verbinden (neue Kennung).
+4. Codes im Briefkasten sind bis zum Einlösen Inhaber-Gutscheine; der Server zeigt sie nur dem verbundenen Gerät.
+
+### 9.5 Datenschutztext – **freigegeben 13.12.2026**
+
+In `apps/web/src/components/LegalTexts.tsx` nach „Backzeit-Gutscheine“ eingebaut und von Cornelius am 13.12.2026 (mit „deploy“) freigegeben, mit diesem Wortlaut:
+
+> **Backzeit-Briefkasten:** Verbindest du deinen Pass per QR-Code mit dem Briefkasten von zu Hause (Link `#/verbinden/…`), erzeugt dein Browser einen zufälligen Geräte-Schlüssel. Der Spieleserver in der EU speichert je Briefkasten nur dessen Kennung (eine Zufallszahl aus der Hausautomation deiner Familie), einen Hashwert des Geräte-Schlüssels, die noch nicht abgeholten Gutschein-Codes und ungefähr den Tag des letzten Zugriffs. Solange die App offen ist, fragt sie den Briefkasten alle paar Minuten ab. Name, Pass, Gerät oder Brezelbach-Stand erfährt der Server dabei nicht. Eingelöste Gutscheine verschwinden aus dem Briefkasten; mit „Verbindung lösen“ löschst du ihn, und nach 13 Monaten ohne Zugriff löscht der Server ihn von selbst. Wie bei jeder Anfrage verarbeitet Cloudflare technisch die IP-Adresse. Die Verbindung selbst bleibt nur in deinem Browser.
+
+### 9.6 Beim Ausliefern
+
+1. Datenschutztext freigeben, dann „deploy“. **Keine Migration, kein neues Secret** (`BACKZEIT_KEY` gilt weiter).
+2. Neues Referenzskript nach `/config/brezelbach/einloese_code.py` kopieren.
+3. Home Assistant: Paket aus dem Repo `startseite` (`docs/ha-backzeit.yaml`, Anleitung `docs/backzeit-einrichten.md`) übernehmen, je Kind eine Kennung erzeugen, QR-Code im Elternbereich zeigen, Kind verbinden lassen.

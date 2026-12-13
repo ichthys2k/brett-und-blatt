@@ -48,6 +48,8 @@ export type Route =
   | { name: 'brezelbach' }
   /** Backzeit-Gutschein aus den Hausaufträgen einlösen (`#/einloesen/<Code>`, Plan `docs/spiele/hausauftraege-backzeit.md`). */
   | { name: 'redeem'; code?: string }
+  /** Pass mit dem Backzeit-Briefkasten von zu Hause verbinden (`#/verbinden/<Kennung>`, ebd. Abschnitt 9). */
+  | { name: 'connect'; id: string }
   | { name: 'hof' }
   /** Mein Pass; `tab` ist der Unterreiter der Konsole (`?reiter=…`, #644). */
   | { name: 'pass'; tab?: string }
@@ -123,6 +125,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'ton') return params.bereich ? { name: 'sound', section: params.bereich } : { name: 'sound' };
   if (parts[0] === 'apps') return { name: 'apps' };
   if (parts[0] === 'brezelbach') return { name: 'brezelbach' };
+  if (parts[0] === 'verbinden') return { name: 'connect', id: (parts[1] ?? '').slice(0, 80) };
   if (parts[0] === 'einloesen') return parts[1] ? { name: 'redeem', code: parts.slice(1).join('/').slice(0, 120) } : { name: 'redeem' };
   if (parts[0] === 'hof') return { name: 'hof' };
   if (parts[0] === 'helfer') {
@@ -204,6 +207,7 @@ export const paths = {
   apps: '#/apps',
   /** Brezelbach blüht (#823). */
   brezelbach: '#/brezelbach',
+  connect: (id: string) => `#/verbinden/${encodeURIComponent(id)}`,
   redeem: (code?: string) => (code ? `#/einloesen/${encodeURIComponent(code)}` : '#/einloesen'),
   hof: '#/hof',
   helper: (tool: HelperTool) => `#/helfer/${tool}`,

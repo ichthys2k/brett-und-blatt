@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest';
+import { makeRedeemCode, parseRedeemCode } from '@brett-und-blatt/online';
+import { askMailbox, newMailboxKey, sanitizeLink } from '../src/lib/mailboxCore';
+import { addMissionReward, markMissionRewardsSeen, MISSION_REWARDS_MAX, sanitizeMissionRewards, unseenSummary, type MissionReward } from '../src/lib/missionRewards';
+import { addPending, sanitizePending } from '../src/lib/voucherCore';
+import { parseRoute, paths } from '../src/lib/router';
+import { connectMessage } from '../src/console/brezelbach/ConsoleConnect';
+
+// Nur ein Testschlüssel – kein echter Schlüssel gehört ins Repo.
+const TEST_KEY = '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f';
+const BOX = '0123456789abcdef0123456789abcdef';
+const DEVICE = 'd'.repeat(32);
+
+function fakeFetch(answer: { status: number; json: unknown } | 'offline', seen: { url?: string; body?: unknown } = {}) {
+  return (async (url: string, init: RequestInit) => {
+    seen.url = url;
+    seen.body = JSON.parse(String(init.body));
+    if (answer === 'offline') throw new TypeError('Failed to fetch');
+    return new Response(JSON.stringify(answer.json), { status: answer.status });
+  }) as typeof fetch;
+}
+
+describe('Briefkasten: Route', () => {
+  it('liest den Verbinde-Link', () => {
+    expect(parseRoute(paths.connect(BOX).slice(1))).toEqual({ name: 'connect', id: BOX });
+    expect(parseRoute('/verbinden')).toEqual({ name: 'connect', id: '' });
+  });
+});
+
+describe('Briefkasten: Verbindung und Server', () => {
+  it('liest gespeicherte Verbindungen', () => {
+    expect(sanitizeLink({ id: BOX, key: DEVICE, since: 5 })).toEqual({ id: BOX, key: DEVICE, since: 5 });
+    expect(sanitizeLink({ id: 'kurz', key: DEVICE })).toBeNull();
+    expect(sanitizeLink({ id: BOX, key: 'x' })).toBeNull();
+    expect(sanitizeLink(null)).toBeNull();
+    expect(newMailboxKey()).toMatch(/^[0-9a-f]{32}$/);
+  });
+
+  it('schickt den Geräte-Schlüssel und nimmt nur Codes in der richtigen Form an', async () => {
+    const code = await makeRedeemCode(TEST_KEY, 15, '0123456789abcdef');
+    const seen: { url?: string; body?: unknown } = {};
+    const answer = await askMailbox('https://server.invalid/', BOX, 'abholen', DEVICE, fakeFetch({ status: 200, json: { ok: true, codes: [code, 'Müll', 42] } }, seen));
+    expect(answer).toEqual({ kind: 'ok', again: false, codes: [code] });
+    expect(seen).toEqual({ url: `https://server.invalid/briefkasten/${BOX}/abholen`, body: { schluessel: DEVICE } });
+  });
+
+  it('deutet Fehler', async () => {
+    const cases: [unknown, string][] = [
+      [{ ok: false, error: 'bound' }, 'bound'],
+      [{ ok: false, error: 'key' }, 'key'],
+      [{ ok: false, error: 'none' }, 'none'],
+      [{ ok: false, error: 'aus' }, 'off'],
+      [{ ok: false, error: 'rate' }, 'rate'],
+      [{ ok: false, error: 'origin' }, 'offline'],
+      ['kaputt', 'offline'],
+    ];
+    for (const [json, kind] of cases) expect((await askMailbox('https://s.invalid', BOX, 'binden', DEVICE, fakeFetch({ status: 400, json }))).kind).toBe(kind);
+    expect((await askMailbox('https://s.invalid', BOX, 'binden', DEVICE, fakeFetch('offline'))).kind).toBe('offline');
+    expect((await askMailbox(null, BOX, 'binden', DEVICE, fakeFetch('offline'))).kind).toBe('offline');
+  });
+
+  it('merkt sich, dass ein Gutschein aus dem Briefkasten kam', async () => {
+    const code = parseRedeemCode(await makeRedeemCode(TEST_KEY, 15, '0123456789abcdef'))!;
+    const { list } = addPending([], code, 'c'.repeat(32), 1, true);
+    expect(list[0]?.box).toBe(true);
+    expect(sanitizePending(JSON.parse(JSON.stringify(list)))[0]?.box).toBe(true);
+    expect(addPending([], code, 'c'.repeat(32), 1).entry.box).toBeUndefined();
+  });
+
+  it('hat für jedes Ergebnis eine kindgerechte Meldung', () => {
+    for (const kind of ['connected', 'already', 'bound', 'other', 'offline', 'off', 'rate', 'guest', 'class'] as const) {
+      expect(connectMessage({ kind }).title.length).toBeGreaterThan(3);
+    }
+  });
+});
+
+describe('Belohnungen für Missionen', () => {
+  const entry = (n: number, seen = false): MissionReward => ({ id: n.toString(16).padStart(16, '0'), minutes: 15, pretzels: 100 * n, at: n, seen });
+
+  it('nimmt jede Kennung einmal auf und behält die letzten', () => {
+    let list: MissionReward[] = [];
+    for (let i = 1; i <= MISSION_REWARDS_MAX + 3; i++) list = addMissionReward(list, entry(i));
+    expect(list).toHaveLength(MISSION_REWARDS_MAX);
+    expect(list[0]?.id).toBe(entry(4).id);
+    expect(addMissionReward(list, entry(10))).toHaveLength(MISSION_REWARDS_MAX);
+  });
+
+  it('zählt Ungesehenes zusammen und markiert es als gesehen', () => {
+    const list = [entry(1, true), entry(2), entry(3)];
+    expect(unseenSummary(list)).toEqual({ ids: [entry(2).id, entry(3).id], minutes: 30, pretzels: 500, count: 2 });
+    expect(unseenSummary(markMissionRewardsSeen(list, [entry(2).id])).count).toBe(1);
+  });
+
+  it('liest Gespeichertes robust', () => {
+    expect(sanitizeMissionRewards([entry(1), { id: 'x' }, entry(1), { ...entry(2), box: true }, null])).toEqual([entry(1), { ...entry(2), box: true }]);
+    expect(sanitizeMissionRewards('kaputt')).toEqual([]);
+  });
+});
