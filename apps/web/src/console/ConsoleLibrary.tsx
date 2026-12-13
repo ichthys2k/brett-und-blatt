@@ -8,6 +8,7 @@ import { FILTER_TABS, PLAYER_COUNTS, libraryGames, loadPlayerCount, parseFilter,
 import { mathPresetsFor } from '../lib/mathPresets';
 import { games } from '../lib/registry';
 import { paths } from '../lib/router';
+import { CategoryIcon } from '../components/CategoryIcon';
 import { ConsoleFrame } from './ConsoleFrame';
 import { rootFontScale } from './useKnsLayout';
 import { GameTile } from './GameTile';
@@ -110,7 +111,7 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
               <div className="kns-chips kns-chips-column" role="group" aria-label={t('console.categories')}>
                 {FILTER_TABS.map((tab) => (
                   <button key={tab.id} type="button" className="kns-chip" aria-pressed={filter === tab.id} data-kns-id={`filter:${tab.id}`} onClick={() => setFilter(tab.id)}>
-                    <span aria-hidden="true">{tab.icon} </span>
+                    <span aria-hidden="true"><CategoryIcon id={tab.id} icon={tab.icon} /> </span>
                     {tab.label}
                   </button>
                 ))}
@@ -126,7 +127,7 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
               <div className="kns-chips kns-chips-scroll" role="group" aria-label={t('console.categories')}>
                 {FILTER_TABS.map((tab) => (
                   <button key={tab.id} type="button" className="kns-chip" aria-pressed={filter === tab.id} data-kns-id={`filter:${tab.id}`} onClick={() => setFilter(tab.id)}>
-                    <span aria-hidden="true">{tab.icon} </span>
+                    <span aria-hidden="true"><CategoryIcon id={tab.id} icon={tab.icon} /> </span>
                     {tab.label}
                   </button>
                 ))}
@@ -141,7 +142,7 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
               <div className="kns-chips" role="group" aria-label={t('console.categories')}>
                 {FILTER_TABS.map((tab) => (
                   <button key={tab.id} type="button" className="kns-chip" aria-pressed={filter === tab.id} data-kns-id={`filter:${tab.id}`} onClick={() => setFilter(tab.id)}>
-                    <span aria-hidden="true">{tab.icon} </span>
+                    <span aria-hidden="true"><CategoryIcon id={tab.id} icon={tab.icon} /> </span>
                     {tab.label}
                   </button>
                 ))}

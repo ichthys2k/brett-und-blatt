@@ -1,3 +1,4 @@
+import { PaintedIcon } from '@brett-und-blatt/ui';
 import React from 'react';
 import { getActiveFace, mathCardLabel } from '../rules';
 import { unoFaceName } from '../describe';
@@ -111,7 +112,7 @@ function formatCardSymbol(face: CardFace, mathExpr: string | null): { center: Re
             <div className="bg-[#16a34a]" />
           </div>
         ),
-        corner: '★',
+        corner: <PaintedIcon name="eins-stern" size="1.2em" label="★" />,
       };
     default:
       return { center: <span className="text-3xl sm:text-4xl font-extrabold">{face.type}</span>, corner: face.type };

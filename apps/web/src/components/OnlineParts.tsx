@@ -18,6 +18,12 @@ import type { Profile } from '../lib/storage';
 import { Button } from './controls';
 import { useDismiss } from './useDismiss';
 import { Avatar } from './Avatar';
+import { PaintedIcon } from '@brett-und-blatt/ui';
+import type { Reaction } from '@brett-und-blatt/online';
+
+/** Gemaltes Bild je Reaktion (#1518), in der Reihenfolge von `REACTIONS`; über die Leitung geht weiter das Emoji. */
+const REACTION_NAMES = ['daumen', 'klatschen', 'lachen', 'staunen', 'gruebeln', 'grinsen', 'skeptisch', 'schreck', 'feiern', 'herz', 'winken'] as const;
+const REACTION_ART = Object.fromEntries(REACTIONS.map((emoji, index) => [emoji, `reaktion-${REACTION_NAMES[index]}`])) as Record<Reaction, string>;
 
 /** Spitzname und Bild – mehr gibt niemand von sich preis. */
 export function ProfileForm({ initial, onSave, submitLabel }: { initial: Profile | null; onSave: (profile: Profile) => void; submitLabel: string }) {
@@ -244,8 +250,9 @@ export function ReactionMenu({
                 disabled={disabled}
                 className="grid size-10 flex-none place-items-center rounded-full bg-surface-2 text-xl hover:bg-line disabled:pointer-events-none disabled:opacity-40"
                 onClick={() => trigger(() => onReact(emoji))}
+                aria-label={emoji}
               >
-                {emoji}
+                <PaintedIcon name={REACTION_ART[emoji]} size="1.75rem" />
               </button>
             ))}
           </div>
@@ -289,7 +296,13 @@ export function SignalToasts({ signals, members }: { signals: Signal[]; members:
           <div key={signal.id} className="bub-signal flex items-center gap-2 rounded-full bg-surface px-3 py-1.5 shadow-md">
             <span aria-hidden="true">{member?.avatar ? <Avatar value={member.avatar} /> : null}</span>
             <span className="text-sm font-medium">{member?.name}</span>
-            <span className={signal.kind === 'react' ? 'text-2xl' : 'text-sm'}>{signal.kind === 'react' ? signal.value : phraseText(signal.value)}</span>
+            <span className={signal.kind === 'react' ? 'text-2xl' : 'text-sm'}>
+              {signal.kind === 'react' ? (
+                REACTION_ART[signal.value as Reaction] ? <PaintedIcon name={REACTION_ART[signal.value as Reaction]} size="2rem" label={signal.value} /> : signal.value
+              ) : (
+                phraseText(signal.value)
+              )}
+            </span>
           </div>
         );
       })}

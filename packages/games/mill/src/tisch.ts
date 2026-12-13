@@ -36,7 +36,8 @@ function millLines(): [number, number][] {
   return lines;
 }
 
-const look = (seat: number): PieceLook => ({ shape: 'stone', model: 'mill.stein', color: seat === 0 ? 'light' : 'dark' });
+// Je Spielerfarbe ein eigenes Modell mit fertiger Holzfarbe (TextureCraft, #1551), nichts wird eingefärbt.
+const look = (seat: number): PieceLook => ({ shape: 'stone', model: seat === 0 ? 'mill.stein-hell' : 'mill.stein-dunkel', color: seat === 0 ? 'light' : 'dark' });
 const supplyId = (seat: number) => `vorrat-${seat}`;
 
 export function table(view: MillState, moves: readonly MillMove[], seat: number | null): TableSpec {

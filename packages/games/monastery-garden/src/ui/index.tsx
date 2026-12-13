@@ -8,7 +8,7 @@
  */
 import type { SeatId } from '@brett-und-blatt/engine';
 import { plantById, type PlantId } from '@brett-und-blatt/hof';
-import { FitBox, GridBoard, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { PaintedIcon, FitBox, GridBoard, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { describeMove } from '../describe';
 import {
@@ -51,14 +51,16 @@ function TileView({ cell }: { cell: Cell }) {
   if (cell === 'well') {
     return (
       <span className="kg-well" aria-hidden="true">
-        ⛲
+        <PaintedIcon name="garten-brunnen" size="80%" />
       </span>
     );
   }
   return (
     <span className={`kg-tile${cell.grown ? '' : ' kg-tile-weak'}${cell.harvested ? ' kg-tile-done' : ''}`} aria-hidden="true">
       <PlantPic plant={cell.plant} />
-      {!cell.grown && <span className="kg-mark">🥀</span>}
+      {!cell.grown && <span className="kg-mark">
+          <PaintedIcon name="garten-duerr" />
+        </span>}
       {cell.harvested && <span className="kg-mark kg-mark-done">✓</span>}
       {!cell.harvested && willHarvest(cell) && <span className="kg-mark kg-mark-yield">+{ruleOf(cell.plant).yield}</span>}
     </span>
@@ -151,7 +153,7 @@ function Board({ view, legalMoves, onMove, viewer, activeSeat, hint, seatNames }
         <ol className="kg-seasons" aria-label="Gartenjahr">
           {SEASONS.map((s, i) => (
             <li key={s} className={i === view.season && !view.finished ? 'kg-season-now' : i < view.season || view.finished ? 'kg-season-past' : ''}>
-              {['🌱', '☀️', '🍂'][i]} {s}
+              {i === 0 ? '🌱' : <PaintedIcon name={i === 1 ? 'garten-sonne' : 'garten-laub'} />} {s}
             </li>
           ))}
         </ol>

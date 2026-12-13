@@ -49,7 +49,7 @@ export const CREST_LABELS = {
 export const CREST_COLORS_NOTICE = 'Nur Farben, keine offiziellen Zeichen der Städte, Länder oder Vereine.';
 
 const MAX_TEXT = 120;
-/** Genau ein Emoji: ein Piktogramm mit Varianten- und Hautton-Zeichen, auch mehrere durch Verbinder zu einem verbunden (👩‍🚀). */
+/** Genau ein Emoji: ein Piktogramm mit Varianten- und Hautton-Zeichen, auch mehrere durch Verbinder zu einem verbunden (etwa Frau + Rakete). */
 const ANIMAL_PATTERN = /^\p{Extended_Pictographic}[\ufe0f\u{1F3FB}-\u{1F3FF}]?(?:\u200d\p{Extended_Pictographic}[\ufe0f\u{1F3FB}-\u{1F3FF}]?)*$/u;
 
 const oneOf = <T extends string>(list: readonly T[], value: unknown): T | null => (typeof value === 'string' && (list as readonly string[]).includes(value) ? (value as T) : null);

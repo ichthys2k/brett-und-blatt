@@ -144,6 +144,7 @@ export function Ceremony({ result, title, reason, seats, actions, trophyNote, re
         </button>
         <div className="bub-ceremony-trophy" aria-hidden="true">
           <span className="bub-ceremony-rays" />
+          {festive && <span className="bub-ceremony-stars" />}
           <span className="bub-ceremony-emoji">
             <CeremonyArt name={art} emoji={emoji} />
           </span>
