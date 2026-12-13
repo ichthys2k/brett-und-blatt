@@ -117,11 +117,12 @@
     {
       "id": "rolle-hirte",
       "titel": "Wölfe & Schafe: hirte",
-      "prompt": "head of a friendly shepherd with a wide felt hat and a brown beard",
+      "prompt": "head and shoulders of King David as a friendly shepherd king, golden crown, curly brown hair and beard, a wooden shepherd crook and a small golden harp beside him",
       "seeds": [
-        101,
-        202,
-        303
+        401,
+        402,
+        403,
+        404
       ]
     },
     {
@@ -187,61 +188,79 @@
     {
       "id": "wuerfel-rubin",
       "titel": "Würfelmaterialien: rubin",
-      "prompt": "six sided die carved from deep red ruby with cream dots",
+      "prompt": "six sided die seen straight from the front so that only one square face with rounded corners is visible, on this face exactly five big round cream pips arranged like on a real die: one pip in each of the four corners and one pip in the exact centre, material: deep red ruby",
       "seeds": [
-        101,
-        202,
-        303
+        401,
+        402,
+        403,
+        404,
+        405,
+        406
       ]
     },
     {
       "id": "wuerfel-edelstein",
       "titel": "Würfelmaterialien: edelstein",
-      "prompt": "six sided die of translucent purple crystal with golden dots",
+      "prompt": "six sided die seen straight from the front so that only one square face with rounded corners is visible, on this face exactly five big round golden pips arranged like on a real die: one pip in each of the four corners and one pip in the exact centre, material: translucent purple crystal",
       "seeds": [
-        101,
-        202,
-        303
+        401,
+        402,
+        403,
+        404,
+        405,
+        406
       ]
     },
     {
       "id": "wuerfel-metall",
       "titel": "Würfelmaterialien: metall",
-      "prompt": "six sided die of polished brass with dark dots",
+      "prompt": "six sided die seen straight from the front so that only one square face with rounded corners is visible, on this face exactly five big round dark pips arranged like on a real die: one pip in each of the four corners and one pip in the exact centre, material: polished brass",
       "seeds": [
-        101,
-        202,
-        303
+        401,
+        402,
+        403,
+        404,
+        405,
+        406
       ]
     },
     {
       "id": "wuerfel-holz",
       "titel": "Würfelmaterialien: holz",
-      "prompt": "six sided die of warm brown wood with dark burnt dots",
+      "prompt": "six sided die seen straight from the front so that only one square face with rounded corners is visible, on this face exactly five big round dark burnt pips arranged like on a real die: one pip in each of the four corners and one pip in the exact centre, material: warm brown wood",
       "seeds": [
-        101,
-        202,
-        303
+        401,
+        402,
+        403,
+        404,
+        405,
+        406
       ]
     },
     {
       "id": "wuerfel-knochen",
       "titel": "Würfelmaterialien: knochen",
-      "prompt": "six sided die of ivory bone with brown dots",
+      "prompt": "six sided die seen straight from the front so that only one square face with rounded corners is visible, on this face exactly five big round brown pips arranged like on a real die: one pip in each of the four corners and one pip in the exact centre, material: ivory bone",
       "seeds": [
-        101,
-        202,
-        303
+        401,
+        402,
+        403,
+        404,
+        405,
+        406
       ]
     },
     {
       "id": "wuerfel-drachenei",
       "titel": "Würfelmaterialien: drachenei",
-      "prompt": "six sided die of dark green speckled dragon egg shell with golden dots",
+      "prompt": "six sided die seen straight from the front so that only one square face with rounded corners is visible, on this face exactly five big round golden pips arranged like on a real die: one pip in each of the four corners and one pip in the exact centre, material: dark green speckled dragon egg shell",
       "seeds": [
-        101,
-        202,
-        303
+        401,
+        402,
+        403,
+        404,
+        405,
+        406
       ]
     },
     {
@@ -267,11 +286,14 @@
     {
       "id": "rubrik-familie",
       "titel": "Rubriken: familie",
-      "prompt": "two chunky wooden dice next to a colourful wooden game pawn",
+      "prompt": "chunky ivory six sided die seen from the front, its square front face showing exactly five dark pips (four in the corners and one in the centre), next to one colourful wooden game pawn",
       "seeds": [
-        101,
-        202,
-        303
+        401,
+        402,
+        403,
+        404,
+        405,
+        406
       ]
     },
     {
@@ -327,11 +349,16 @@
     {
       "id": "reaktion-klatschen",
       "titel": "Reaktionen: klatschen",
-      "prompt": "two cartoon hands clapping",
+      "prompt": "pair of cartoon hands clapping, anatomically correct, each hand has exactly five fingers: four fingers and one thumb, with three small motion lines",
       "seeds": [
-        101,
-        202,
-        303
+        401,
+        402,
+        403,
+        404,
+        405,
+        406,
+        407,
+        408
       ]
     },
     {
@@ -367,11 +394,12 @@
     {
       "id": "reaktion-grinsen",
       "titel": "Reaktionen: grinsen",
-      "prompt": "round cartoon face with a sly sideways smirk",
+      "prompt": "round yellow cartoon face with a warm friendly broad grin, happy kind eyes and rosy cheeks",
       "seeds": [
-        101,
-        202,
-        303
+        401,
+        402,
+        403,
+        404
       ]
     },
     {
@@ -437,21 +465,23 @@
     {
       "id": "zug-verkleidet",
       "titel": "Drachenspiel-Eigenschaften: verkleidet",
-      "prompt": "blue theatre eye mask with a ribbon",
+      "prompt": "medieval masquerade ball mask, ornate gilded half mask with deep blue velvet, colourful feathers and a ribbon, held on a short stick",
       "seeds": [
-        101,
-        202,
-        303
+        401,
+        402,
+        403,
+        404
       ]
     },
     {
       "id": "zug-prunkschild",
       "titel": "Drachenspiel-Eigenschaften: prunkschild",
-      "prompt": "shimmering round soap bubble shield",
+      "prompt": "ornate medieval knight shield in the classic heater shape, gilded rim, polished shining surface with a gem in the middle and a few sparkles",
       "seeds": [
-        101,
-        202,
-        303
+        401,
+        402,
+        403,
+        404
       ]
     },
     {
@@ -477,11 +507,12 @@
     {
       "id": "zug-sprinter",
       "titel": "Drachenspiel-Eigenschaften: sprinter",
-      "prompt": "winged leather running boot",
+      "prompt": "pair of medieval brown leather boots, each with a small white feathered wing at the ankle",
       "seeds": [
-        101,
-        202,
-        303
+        401,
+        402,
+        403,
+        404
       ]
     },
     {
