@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decideBind, depositCode, dropRedeemed, emptyMailbox, makeRedeemCode, mailboxKeyMatches, parseRedeemCode, type MailboxState } from '@brett-und-blatt/online';
+import { cardMailboxId, cardMailboxKey, decideBind, depositCode, dropRedeemed, emptyMailbox, makeRedeemCode, mayOpenMailbox, parseRedeemCode, type MailboxState } from '@brett-und-blatt/online';
 import { handleMailbox, type MailboxDeps, type MailboxStoreLike } from '../src/mailbox';
 
 // Nur ein Testschlüssel – kein echter Schlüssel gehört ins Repo.
@@ -29,16 +29,17 @@ function fakeDeps(key: string | null = TEST_KEY) {
       if (outcome === 'ok') boxes.set(id, state);
       return { outcome, open: state.codes.length, bound: !!state.keyHash };
     },
-    async collect(id, keyHash) {
+    async collect(id, keyHash, owner) {
       const state = boxes.get(id);
       if (!state) return 'none';
-      if (!mailboxKeyMatches(state, keyHash)) return 'key';
+      if (!mayOpenMailbox(state, keyHash, owner)) return 'key';
+      if (owner && !state.keyHash) boxes.set(id, { ...state, keyHash });
       return { codes: clean(state).codes };
     },
-    async release(id, keyHash) {
+    async release(id, keyHash, owner) {
       const state = boxes.get(id);
       if (!state) return 'none';
-      if (!mailboxKeyMatches(state, keyHash)) return 'key';
+      if (!mayOpenMailbox(state, keyHash, owner)) return 'key';
       boxes.delete(id);
       return 'ok';
     },
@@ -105,5 +106,29 @@ describe('POST /briefkasten/<Kennung>/…', () => {
     expect((await handleMailbox('abholen', BOX, 'x'.repeat(500), deps)).reply).toMatchObject({ error: 'body' });
     block(30);
     expect(await handleMailbox('binden', BOX, keyBody(DEVICE), deps)).toMatchObject({ status: 429, retryAfter: 30, reply: { error: 'rate' } });
+  });
+
+  it('Briefkasten aus der Rettungskarte: nur der passende Schlüssel holt ab, verbunden wird nicht', async () => {
+    const { deps, misses } = fakeDeps();
+    const key = await cardMailboxKey('ABCD2345EFGH6789');
+    const id = await cardMailboxId(key);
+    const code = await makeRedeemCode(TEST_KEY, 15, '00112233445566ff');
+    // Home Assistant kennt nur die Kennung: einwerfen ja, abholen nein.
+    expect(await handleMailbox('einwerfen', id, codeBody(code), deps)).toEqual({ status: 200, reply: { ok: true, open: 1, bound: false } });
+    expect(await handleMailbox('abholen', id, keyBody(DEVICE), deps)).toMatchObject({ status: 403, reply: { error: 'key' } });
+    expect(await handleMailbox('binden', id, keyBody(DEVICE), deps)).toMatchObject({ status: 403, reply: { error: 'key' } });
+    expect(await handleMailbox('binden', id, keyBody(key), deps)).toMatchObject({ status: 403, reply: { error: 'key' } });
+    expect(misses()).toBe(3);
+    // Jedes Gerät mit diesem Pass rechnet denselben Schlüssel aus und holt ab – beliebig viele.
+    expect(await handleMailbox('abholen', id, keyBody(key), deps)).toEqual({ status: 200, reply: { ok: true, codes: [code] } });
+    expect(await handleMailbox('abholen', id, keyBody(key), deps)).toEqual({ status: 200, reply: { ok: true, codes: [code] } });
+    // Danach meldet das Einwerfen „verbunden“.
+    const second = await makeRedeemCode(TEST_KEY, 5, '00112233445566fe');
+    expect(await handleMailbox('einwerfen', id, codeBody(second), deps)).toEqual({ status: 200, reply: { ok: true, open: 2, bound: true } });
+    // Noch kein Briefkasten (nichts eingeworfen): `none`, und der Server legt nichts an.
+    const otherKey = await cardMailboxKey('ZZZZ2345EFGH6789');
+    const { deps: fresh, boxes } = fakeDeps();
+    expect(await handleMailbox('abholen', await cardMailboxId(otherKey), keyBody(otherKey), fresh)).toMatchObject({ status: 404, reply: { error: 'none' } });
+    expect(boxes.size).toBe(0);
   });
 });

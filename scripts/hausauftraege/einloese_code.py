@@ -18,6 +18,8 @@ Briefkasten des Kindes auf dem Spieleserver eingeworfen; die verbundene App holt
 Exit-Code 0 = eingeworfen, 2 = Einwerfen ging nicht (der Link wird trotzdem ausgegeben, damit Home Assistant
 auf den QR-Code ausweichen kann), 1 = sonstiger Fehler. `--neue-briefkasten-kennung` gibt zwei Zeilen aus:
 die neue Kennung (32 Hex-Zeichen Zufall) und den Verbinde-Link `<basis>#/verbinden/<kennung>` für den QR-Code.
+Eine Kennung mit 40 Hex-Zeichen stammt aus der Rettungskarte (im Familienrat gescannt, Abschnitt 9.7); auch dort
+wird nur eingeworfen – abholen können nur die Geräte mit diesem Pass.
 Der Schlüssel (64 Hex-Zeichen) wird aus einer Datei gelesen, nie von der Kommandozeile –
 so taucht er weder in Home-Assistant-Traces noch in der Prozessliste auf.
 
@@ -73,8 +75,8 @@ def new_mailbox_id() -> str:
 
 def deposit(server: str, mailbox: str, code: str, timeout: float = 10.0) -> dict:
     """Wirft einen Code in den Briefkasten; gibt die Antwort des Servers zurück (wirft bei Netz- oder Serverfehler)."""
-    if not re.fullmatch(r"[0-9a-f]{32}", mailbox):
-        raise ValueError("Die Briefkasten-Kennung muss aus 32 Hex-Zeichen bestehen.")
+    if not re.fullmatch(r"[0-9a-f]{32}|[0-9a-f]{40}", mailbox):
+        raise ValueError("Die Briefkasten-Kennung muss aus 32 oder 40 Hex-Zeichen bestehen.")
     request = urllib.request.Request(
         f"{server.rstrip('/')}/briefkasten/{mailbox}/einwerfen",
         data=json.dumps({"code": code}).encode("ascii"),

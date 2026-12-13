@@ -3,7 +3,7 @@ import { CLIENT_PARAM, FRIEND_DATA_MAX, MessageBudget, PROTOCOL_VERSION, accessF
 import { exchangeCode } from './oidc';
 import { handleRedeem } from './redeem';
 import { handleMailbox, type DepositOutcome } from './mailbox';
-import { decideBind, decideRedeem, depositCode, dropRedeemed, emptyMailbox, mailboxExpired, mailboxKeyMatches, parseMailboxPath, parseRedeemCode, touchMailbox, type MailboxState, type RedeemEntry, type RedeemOutcome } from '@brett-und-blatt/online';
+import { decideBind, decideRedeem, depositCode, dropRedeemed, emptyMailbox, mailboxExpired, mayOpenMailbox, parseMailboxPath, parseRedeemCode, touchMailbox, type MailboxState, type RedeemEntry, type RedeemOutcome } from '@brett-und-blatt/online';
 import Anthropic from '@anthropic-ai/sdk';
 import { AI_MAX_CARDS, AI_TOPIC_MAX, isAiMode, learnJob, sanitizeMix } from '@brett-und-blatt/engine';
 import { FEATURE_OFF_MESSAGE, classFeatureBlocked, featureOnFor, featuresAnswer, featuresFromEnv, featuresMessage, testCodesFromEnv, type Feature } from '@brett-und-blatt/online';
@@ -3240,20 +3240,22 @@ export class RedeemLedger extends DurableObject<Env> {
     return { outcome, open: state.codes.length, bound: !!state.keyHash };
   }
 
-  async collect(id: string, keyHash: string): Promise<{ codes: string[] } | 'key' | 'none'> {
+  async collect(id: string, keyHash: string, owner = false): Promise<{ codes: string[] } | 'key' | 'none'> {
     const state = await this.box(id);
     if (!state) return 'none';
-    if (!mailboxKeyMatches(state, keyHash)) return 'key';
-    const cleaned = await this.withoutRedeemed(state);
+    if (!mayOpenMailbox(state, keyHash, owner)) return 'key';
+    // Briefkasten aus der Rettungskarte: beim ersten Abholen den Schlüssel merken, damit `einwerfen` „verbunden“ meldet.
+    const base = owner && !state.keyHash ? { ...state, keyHash } : state;
+    const cleaned = await this.withoutRedeemed(base);
     const touched = touchMailbox(cleaned, Date.now());
     if (touched || cleaned !== state) await this.saveBox(id, touched ?? cleaned);
     return { codes: cleaned.codes };
   }
 
-  async release(id: string, keyHash: string): Promise<'ok' | 'key' | 'none'> {
+  async release(id: string, keyHash: string, owner = false): Promise<'ok' | 'key' | 'none'> {
     const state = await this.box(id);
     if (!state) return 'none';
-    if (!mailboxKeyMatches(state, keyHash)) return 'key';
+    if (!mayOpenMailbox(state, keyHash, owner)) return 'key';
     await this.ctx.storage.delete(`box:${id}`);
     return 'ok';
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeRedeemCode, parseRedeemCode } from '@brett-und-blatt/online';
-import { askMailbox, newMailboxKey, sanitizeLink } from '../src/lib/mailboxCore';
+import { askMailbox, cardLink, CARD_SEARCH_MS, newMailboxKey, sanitizeCardSearch, sanitizeLink, shouldSearchCard } from '../src/lib/mailboxCore';
 import { addMissionReward, markMissionRewardsSeen, MISSION_REWARDS_MAX, sanitizeMissionRewards, unseenSummary, type MissionReward } from '../src/lib/missionRewards';
 import { addPending, sanitizePending } from '../src/lib/voucherCore';
 import { parseRoute, paths } from '../src/lib/router';
@@ -94,5 +94,25 @@ describe('Belohnungen für Missionen', () => {
   it('liest Gespeichertes robust', () => {
     expect(sanitizeMissionRewards([entry(1), { id: 'x' }, entry(1), { ...entry(2), box: true }, null])).toEqual([entry(1), { ...entry(2), box: true }]);
     expect(sanitizeMissionRewards('kaputt')).toEqual([]);
+  });
+});
+
+describe('Briefkasten aus der Rettungskarte', () => {
+  const CARD = '431f9e3c41b543bdbaaffbdbe5475bdd4a73579b';
+
+  it('rechnet aus dem Rettungscode dieselbe Verbindung wie Familienrat und Server', async () => {
+    expect(await cardLink('ABCD2345EFGH6789', 7)).toEqual({ id: CARD, key: '7547a7b87c88e067fe0d0ce7a81dd076', since: 7 });
+    expect(sanitizeLink({ id: CARD, key: DEVICE, since: 1 })).toEqual({ id: CARD, key: DEVICE, since: 1 });
+    expect(sanitizeLink({ id: `${CARD}0`, key: DEVICE })).toBeNull();
+  });
+
+  it('sieht höchstens alle 30 Minuten nach, bei neuer Karte sofort, nach „lösen“ nie', () => {
+    const search = sanitizeCardSearch({ id: CARD, checked: 1000, off: 'kaputt' });
+    expect(search).toEqual({ id: CARD, checked: 1000 });
+    expect(shouldSearchCard(search, CARD, 1000 + CARD_SEARCH_MS - 1)).toBe(false);
+    expect(shouldSearchCard(search, CARD, 1000 + CARD_SEARCH_MS)).toBe(true);
+    expect(shouldSearchCard(search, 'b'.repeat(40), 1001)).toBe(true);
+    expect(shouldSearchCard({ ...search, off: CARD }, CARD, 1e12)).toBe(false);
+    expect(shouldSearchCard(sanitizeCardSearch(null), CARD, 5)).toBe(true);
   });
 });

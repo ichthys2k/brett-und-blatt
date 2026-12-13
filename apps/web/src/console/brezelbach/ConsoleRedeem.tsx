@@ -1,10 +1,10 @@
 import { formatDuration, formatPretzels } from '@brett-und-blatt/brezelbach';
-import { parseMailboxId, parseRedeemCode } from '@brett-und-blatt/online';
+import { isCardMailboxId, parseMailboxId, parseRedeemCode } from '@brett-und-blatt/online';
 import { askConfirm, KnsActionRow, KnsBanner, KnsButton, KnsEmpty, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsTextRow } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { navigate, paths } from '../../lib/router';
 import { storage } from '../../lib/storage';
-import { collectMailbox, disconnectMailbox, useMailboxLink } from '../../lib/mailbox';
+import { cardMailboxPaused, collectMailbox, disconnectMailbox, resumeCardMailbox, useMailboxLink } from '../../lib/mailbox';
 import { keepVoucher, redeemPending, usePendingVouchers, voucherBlocker } from '../../lib/vouchers';
 import type { VoucherOutcome } from '../../lib/voucherCore';
 import { ConsoleQrScanner } from '../ConsoleCodeEntry';
@@ -62,7 +62,16 @@ export function ConsoleRedeem({ code: raw }: { code?: string }) {
   const blocker = voucherBlocker();
   const waiting = code ? pending.find((entry) => entry.id === code.id) : undefined;
   const link = useMailboxLink();
+  const card = !!link && isCardMailboxId(link.id);
+  const paused = !link && cardMailboxPaused();
   const [boxNote, setBoxNote] = useState<string | null>(null);
+
+  const lookNow = () => {
+    setBusy(true);
+    void collectMailbox(true)
+      .then((fresh) => setBoxNote(fresh > 0 ? `${fresh} neue${fresh === 1 ? 'r' : ''} Gutschein${fresh === 1 ? '' : 'e'} angekommen` : 'Gerade nichts Neues im Briefkasten'))
+      .finally(() => setBusy(false));
+  };
 
   const redeem = async () => {
     if (!code || busy) return;
@@ -128,28 +137,26 @@ export function ConsoleRedeem({ code: raw }: { code?: string }) {
           {boxNote && <KnsBanner tone="info" title={boxNote} />}
           {link ? (
             <>
-              <KnsInfoRow label="Verbunden" value={`seit ${new Date(link.since).toLocaleDateString('de-DE')}`} />
+              <KnsInfoRow label={card ? 'Verbunden über deine Rettungskarte' : 'Verbunden'} value={`seit ${new Date(link.since).toLocaleDateString('de-DE')}`} />
               <KnsActionRow
                 label="Jetzt nachsehen"
                 hint="Das geschieht sonst alle paar Minuten von selbst."
                 action="📨 Nachsehen"
                 disabled={busy}
-                onAction={() => {
-                  setBusy(true);
-                  void collectMailbox()
-                    .then((fresh) => setBoxNote(fresh > 0 ? `${fresh} neue${fresh === 1 ? 'r' : ''} Gutschein${fresh === 1 ? '' : 'e'} angekommen` : 'Gerade nichts Neues im Briefkasten'))
-                    .finally(() => setBusy(false));
-                }}
+                onAction={lookNow}
               />
               <KnsActionRow
-                label="Verbindung lösen"
-                hint="Danach kommt keine Backzeit mehr von selbst. Zum neuen Verbinden brauchst du einen neuen QR-Code von deinen Eltern."
+                label={card ? 'Auf diesem Gerät nicht mehr abholen' : 'Verbindung lösen'}
+                hint={card ? 'Deine anderen Geräte holen weiter ab. Ganz abschalten können deine Eltern den Briefkasten im Familienrat.' : 'Danach kommt keine Backzeit mehr von selbst. Zum neuen Verbinden brauchst du einen neuen QR-Code von deinen Eltern.'}
                 action="Lösen"
                 variant="danger"
                 disabled={busy}
                 onAction={() => {
                   void (async () => {
-                    if (!(await askConfirm({ title: 'Verbindung lösen?', text: 'Danach kommt keine Backzeit mehr von selbst in dein Dorf. Zum neuen Verbinden brauchst du einen neuen QR-Code von deinen Eltern.', action: 'Lösen', danger: true }))) return;
+                    const text = card
+                      ? 'Dann kommt die Backzeit nicht mehr von selbst auf dieses Gerät. Du kannst es hier jederzeit wieder einschalten.'
+                      : 'Danach kommt keine Backzeit mehr von selbst in dein Dorf. Zum neuen Verbinden brauchst du einen neuen QR-Code von deinen Eltern.';
+                    if (!(await askConfirm({ title: 'Verbindung lösen?', text, action: 'Lösen', danger: true }))) return;
                     setBusy(true);
                     try {
                       setBoxNote((await disconnectMailbox()) === 'done' ? 'Verbindung gelöst' : 'Gerade kein Internet – die Verbindung bleibt. Probier es gleich noch einmal.');
@@ -160,8 +167,24 @@ export function ConsoleRedeem({ code: raw }: { code?: string }) {
                 }}
               />
             </>
+          ) : paused ? (
+            <KnsActionRow
+              label="Abholen auf diesem Gerät ist aus"
+              hint="Du hattest die Verbindung über deine Rettungskarte gelöst."
+              action="Wieder einschalten"
+              disabled={busy}
+              onAction={() => {
+                setBusy(true);
+                void resumeCardMailbox()
+                  .then((fresh) => setBoxNote(fresh > 0 ? `${fresh} neue${fresh === 1 ? 'r' : ''} Gutschein${fresh === 1 ? '' : 'e'} angekommen` : 'Eingeschaltet'))
+                  .finally(() => setBusy(false));
+              }}
+            />
           ) : (
-            <KnsEmpty icon="📭" title="Nicht verbunden" text="Deine Eltern können dir in Home Assistant einen QR-Code zum Verbinden zeigen. Scanne ihn mit der Kamera oder oben bei „Code eingeben oder scannen“." />
+            <>
+              <KnsEmpty icon="📭" title="Nicht verbunden" text="Deine Eltern können im Familienrat deine Rettungskarte scannen – dann verbindet sich jedes Gerät mit deinem Pass von selbst. Oder sie zeigen dir einen QR-Code zum Verbinden; den scannst du oben bei „Code eingeben oder scannen“." />
+              <KnsActionRow label="Jetzt nachsehen" hint="Haben deine Eltern gerade deine Rettungskarte gescannt?" action="📨 Nachsehen" disabled={busy} onAction={lookNow} />
+            </>
           )}
         </KnsSection>
 

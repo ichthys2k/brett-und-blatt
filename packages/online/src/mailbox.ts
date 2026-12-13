@@ -13,6 +13,15 @@ import { parseRedeemCode, type RedeemCode } from './redeem';
  * - Einwerfen nimmt nur echt unterschriebene, noch nicht eingelöste Gutscheine an (niemand kann Müll einwerfen) und
  *   höchstens `MAILBOX_OPEN_MAX` offene. Eingelöste Gutscheine verschwinden beim nächsten Zugriff von selbst.
  * - Ein Briefkasten, auf den 13 Monate niemand zugreift, wird gelöscht (`MAILBOX_IDLE_MS`).
+ *
+ * **Briefkasten aus der Rettungskarte** (Abschnitt 9.7): Statt einer Zufallskennung kann ein Briefkasten aus dem
+ * Rettungscode des Passes abgeleitet sein. Aus dem Code entsteht mit HKDF ein Geräte-Schlüssel
+ * (`cardMailboxKey`), aus dem Schlüssel per SHA-256 die Kennung mit **40** Hex-Zeichen (`cardMailboxId`). Jedes Gerät
+ * mit diesem Pass rechnet beides selbst aus und holt ab; die Eltern scannen die Rettungskarte einmal im Familienrat,
+ * Home Assistant bekommt nur die Kennung. Der Server prüft beim Abholen, dass die Kennung zum Schlüssel passt – wer nur
+ * die Kennung kennt (Home Assistant), kann einwerfen, aber nichts abholen, und aus der Kennung lässt sich weder
+ * Schlüssel noch Rettungscode zurückrechnen. „Erstes Verbinden gewinnt“ gibt es hier nicht; `binden` lehnt der
+ * Server für solche Kennungen ab.
  */
 
 /** Höchstens so viele offene Gutscheine je Briefkasten. */
@@ -23,6 +32,7 @@ export const MAILBOX_IDLE_MS = 396 * 24 * 60 * 60 * 1000;
 export const MAILBOX_TOUCH_MS = 24 * 60 * 60 * 1000;
 
 const ID_PATTERN = /^[0-9a-f]{32}$/;
+const CARD_ID_PATTERN = /^[0-9a-f]{40}$/;
 
 /**
  * Liest eine Briefkasten-Kennung (auch aus einem ganzen Link `…#/verbinden/<Kennung>`, mit Leerzeichen oder
@@ -36,12 +46,44 @@ export function parseMailboxId(input: string): string | null {
   return ID_PATTERN.test(text) ? text : null;
 }
 
+/** Ist das eine aus der Rettungskarte abgeleitete Kennung (40 Hex-Zeichen)? */
+export function isCardMailboxId(id: unknown): id is string {
+  return typeof id === 'string' && CARD_ID_PATTERN.test(id);
+}
+
 /** Ist das ein brauchbarer Geräte-Schlüssel (32 Hex-Zeichen Zufall)? */
 export function validMailboxKey(key: unknown): key is string {
   return typeof key === 'string' && /^[0-9a-f]{32}$/.test(key);
 }
 
 const enc = new TextEncoder();
+
+const toHex = (bytes: Uint8Array): string => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+
+/** Salt und Info der Ableitung aus dem Rettungscode; nie ändern, sonst passen Home Assistant und App nicht mehr zusammen. */
+export const CARD_MAILBOX_SALT = 'brett-und-blatt/briefkasten/v1';
+export const CARD_MAILBOX_INFO = 'geraete-schluessel';
+
+/**
+ * Geräte-Schlüssel eines Briefkastens aus der Rettungskarte: HKDF-SHA-256 über den Rettungscode (16 Zeichen,
+ * Großbuchstaben, ohne Bindestriche), Salt `CARD_MAILBOX_SALT`, Info `CARD_MAILBOX_INFO`, 16 Byte → 32 Hex-Zeichen.
+ * Der Familienrat (Repo `startseite`) rechnet dasselbe ohne Web Crypto nach (Prüfwert in `test/mailbox.test.ts`).
+ */
+export async function cardMailboxKey(rescueCode: string): Promise<string> {
+  const base = await crypto.subtle.importKey('raw', enc.encode(rescueCode), 'HKDF', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: enc.encode(CARD_MAILBOX_SALT), info: enc.encode(CARD_MAILBOX_INFO) }, base, 128);
+  return toHex(new Uint8Array(bits));
+}
+
+/** Kennung (40 Hex-Zeichen) zu einem Geräte-Schlüssel aus der Rettungskarte: SHA-256 von `briefkasten-kennung:<Schlüssel>`. */
+export async function cardMailboxId(key: string): Promise<string> {
+  return toHex(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(`briefkasten-kennung:${key}`)))).slice(0, 40);
+}
+
+/** Gehört der Schlüssel zu dieser Kennung aus der Rettungskarte? Für Zufallskennungen immer `false`. */
+export async function ownsCardMailbox(id: string, key: string): Promise<boolean> {
+  return isCardMailboxId(id) && validMailboxKey(key) && sameHex(await cardMailboxId(key), id);
+}
 
 /** SHA-256 (Hex) des Geräte-Schlüssels; nur dieser Hash liegt beim Server. */
 export async function mailboxKeyHash(key: string): Promise<string> {
@@ -85,6 +127,12 @@ export function decideBind(state: MailboxState | undefined, keyHash: string): 'o
 /** Passt der Schlüssel zum Briefkasten? */
 export const mailboxKeyMatches = (state: MailboxState | undefined, keyHash: string): boolean => !!state?.keyHash && sameHex(state.keyHash, keyHash);
 
+/**
+ * Abholen bzw. Lösen: Darf dieser Schlüssel den Briefkasten öffnen? `owner`: Der Schlüssel gehört nachweislich zur
+ * Kennung (Briefkasten aus der Rettungskarte, `ownsCardMailbox`) – dann immer. Rein.
+ */
+export const mayOpenMailbox = (state: MailboxState | undefined, keyHash: string, owner: boolean): boolean => owner || mailboxKeyMatches(state, keyHash);
+
 /** Wirft einen (schon geprüften) Code ein: neu → `ok`, liegt schon drin → `again`, voll → `full`. Rein. */
 export function depositCode(state: MailboxState, code: RedeemCode, now: number): { outcome: 'ok' | 'again' | 'full'; state: MailboxState } {
   const full = `${code.signed}.${code.mac}`;
@@ -119,7 +167,7 @@ export type MailboxAction = (typeof MAILBOX_ACTIONS)[number];
 
 /** Liest den Pfad `/briefkasten/<Kennung>/<Aktion>`; `null`, wenn er nicht passt. */
 export function parseMailboxPath(pathname: string): { id: string; action: MailboxAction } | null {
-  const match = /^\/briefkasten\/([0-9a-f]{32})\/([a-z]+)$/.exec(pathname);
+  const match = /^\/briefkasten\/([0-9a-f]{32}|[0-9a-f]{40})\/([a-z]+)$/.exec(pathname);
   if (!match) return null;
   const action = match[2] as MailboxAction;
   return MAILBOX_ACTIONS.includes(action) ? { id: match[1]!, action } : null;
