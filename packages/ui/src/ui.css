@@ -790,6 +790,49 @@ button.bub-net-point:not(:disabled) {
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 
+/*
+ * Sprite-Sheet, einmal abgespielt (#1553, #1563): Raster aus --cols × --rows (mindestens 2 Zeilen), Gesamtdauer
+ * --sprite-ms, Start nach --sprite-delay; davor und danach unsichtbar. Bei reduzierter Bewegung gar nicht.
+ * Wer es nutzt, setzt nur Bild, Lage und diese Werte.
+ */
+.bub-sprite {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  background-size: calc(var(--cols) * 100%) calc(var(--rows) * 100%);
+  animation:
+    bub-sprite-x calc(var(--sprite-ms) / var(--rows)) steps(var(--cols)) var(--sprite-delay, 0s) var(--rows),
+    bub-sprite-y var(--sprite-ms) steps(var(--rows)) var(--sprite-delay, 0s),
+    bub-sprite-show var(--sprite-ms) linear var(--sprite-delay, 0s);
+}
+
+@keyframes bub-sprite-x {
+  to {
+    background-position-x: calc(var(--cols) * 100% / (var(--cols) - 1));
+  }
+}
+
+@keyframes bub-sprite-y {
+  to {
+    background-position-y: calc(var(--rows) * 100% / (var(--rows) - 1));
+  }
+}
+
+@keyframes bub-sprite-show {
+  from,
+  to {
+    visibility: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bub-sprite {
+    display: none;
+  }
+}
+
 /* Stich-Tisch: Stich auflösen und zum Sieger wandern */
 .bub-trick-collect {
   transition: transform 0.25s ease-in, opacity 0.25s ease-in;
