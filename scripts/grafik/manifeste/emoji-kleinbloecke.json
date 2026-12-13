@@ -117,12 +117,12 @@
     {
       "id": "rolle-hirte",
       "titel": "Wölfe & Schafe: hirte",
-      "prompt": "head and shoulders of King David as a friendly shepherd king, golden crown, curly brown hair and beard, a wooden shepherd crook and a small golden harp beside him",
+      "prompt": "head and shoulders of David as a young shepherd boy, a youthful beardless teenager with curly brown hair, friendly brave smile, simple rough linen tunic, bare head, a wooden shepherd crook and a small wooden harp beside him",
       "seeds": [
-        401,
-        402,
-        403,
-        404
+        501,
+        502,
+        503,
+        504
       ]
     },
     {
@@ -214,40 +214,46 @@
     {
       "id": "wuerfel-metall",
       "titel": "Würfelmaterialien: metall",
-      "prompt": "six sided die seen straight from the front so that only one square face with rounded corners is visible, on this face exactly five big round dark pips arranged like on a real die: one pip in each of the four corners and one pip in the exact centre, material: polished brass",
+      "prompt": "six sided die seen straight from the front so that only one square face with rounded corners is visible, on this face exactly five big round dark engraved pips arranged like on a real die: one pip in each of the four corners and one pip in the exact centre, material: mirror polished metal brass, strongly glossy and reflective, bright sharp specular highlights, shiny diagonal light reflections across the face, clearly metallic",
       "seeds": [
-        401,
-        402,
-        403,
-        404,
-        405,
-        406
+        406,
+        601,
+        602,
+        603,
+        604,
+        605,
+        606,
+        607
       ]
     },
     {
       "id": "wuerfel-holz",
       "titel": "Würfelmaterialien: holz",
-      "prompt": "six sided die seen straight from the front so that only one square face with rounded corners is visible, on this face exactly five big round dark burnt pips arranged like on a real die: one pip in each of the four corners and one pip in the exact centre, material: warm brown wood",
+      "prompt": "six sided die seen straight from the front so that only one square face with rounded corners is visible, on this face exactly five big round dark burnt pips arranged like on a real die: one pip in each of the four corners and one pip in the exact centre, material: light oak wood with a very clear and strong wood grain, distinct dark grain lines and growth rings across the whole face",
       "seeds": [
-        401,
-        402,
-        403,
-        404,
-        405,
-        406
+        406,
+        601,
+        602,
+        603,
+        604,
+        605,
+        606,
+        607
       ]
     },
     {
       "id": "wuerfel-knochen",
       "titel": "Würfelmaterialien: knochen",
-      "prompt": "six sided die seen straight from the front so that only one square face with rounded corners is visible, on this face exactly five big round brown pips arranged like on a real die: one pip in each of the four corners and one pip in the exact centre, material: ivory bone",
+      "prompt": "six sided die seen straight from the front so that only one square face with rounded corners is visible, on this face exactly five big round dark brown pips arranged like on a real die: one pip in each of the four corners and one pip in the exact centre, material: carved ivory bone, pale cream colour, fine cracks and small pores, matte old bone surface",
       "seeds": [
-        401,
-        402,
-        403,
-        404,
-        405,
-        406
+        406,
+        601,
+        602,
+        603,
+        604,
+        605,
+        606,
+        607
       ]
     },
     {
