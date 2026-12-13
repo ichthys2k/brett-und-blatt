@@ -41,7 +41,7 @@ describe('3D-Figurenkatalog (P4, #1458)', () => {
     expect(gameHasFigureModels('dragon-towers')).toBe(true);
     expect(gameHasFigureModels('connect-four')).toBe(false);
     expect(getFigureModel('dice.becher')?.tintable).toBe(false);
-    expect(getFigureModel('mill.stein')?.url).toContain('stein.glb');
+    expect(getFigureModel('mill.stein-hell')?.url).toContain('stein-hell.glb');
     expect(getFigureModel('checkers.stein')?.url).toContain('stein.glb');
     expect(getFigureModel('checkers.dame')?.url).toContain('dame.glb');
     expect(getFigureModel('halma.murmel')?.url).toContain('murmel.glb');
