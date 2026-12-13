@@ -2,11 +2,11 @@
  * Kulisse „Schlicht“ (#1498): der bisherige Holztisch des Web-3D-Modus ohne Umgebung – Rückfall für alle
  * Tischarten ohne eigene Kulisse. In der VR-App zeichnet sie nichts (dort steht der Tavernentisch).
  */
-import { useWoodMaps } from '../bausteine/holz';
+import { useSurfaceMaps } from '../bausteine/platten';
 import type { Backdrop, BackdropProps } from '../types';
 
 function Schlicht({ vr = false, worldScale = 1, yOffset = 0 }: BackdropProps) {
-  const wood = useWoodMaps();
+  const wood = useSurfaceMaps('eiche');
   if (vr) return null;
   const s = Math.max(0.1, worldScale);
   return (
