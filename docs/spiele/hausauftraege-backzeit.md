@@ -1,6 +1,6 @@
 # Hausaufträge bringen Backzeit – Gutscheine aus Home Assistant
 
-Stand: 13.12.2026, **gebaut auf dem Zweig `claude/project-thread-1u6w7y` (PR gegen `main`), Datenschutztext ergänzt, Freigabe durch Cornelius ausstehend, nicht ausgeliefert.** Entscheidung des Eigentümers: Sterne aus der Familien-Aufgaben-App (TaskMate in Home Assistant) kommen per Einlöse-Link bzw. QR-Code in Brett & Blatt an – zunächst **nur als Backzeit für Brezelbach** (`packages/brezelbach/src/reward.ts`), innerhalb der Tagesration. Der Pass-Schlüssel wird dafür nie verwendet oder weitergegeben.
+Stand: 13.12.2026, **Datenschutztext freigegeben, ausgeliefert 13.12.2026** (PR #1572; Secret `BACKZEIT_KEY` gesetzt, Schlüssel in Home Assistant unter `/config/brezelbach/backzeit.schluessel`). Entscheidung des Eigentümers: Sterne aus der Familien-Aufgaben-App (TaskMate in Home Assistant) kommen per Einlöse-Link bzw. QR-Code in Brett & Blatt an – zunächst **nur als Backzeit für Brezelbach** (`packages/brezelbach/src/reward.ts`), innerhalb der Tagesration. Der Pass-Schlüssel wird dafür nie verwendet oder weitergegeben.
 
 ## 1. Verfahren in Kürze
 
@@ -82,7 +82,7 @@ Getestet: `packages/online/test/redeem.test.ts` ruft das Python-Skript mit einem
                clickAction: "{{ antwort.stdout | trim }}"  # Android
    ```
    Auslöser: eine Automation, wenn in TaskMate die Belohnung „Brezelbach-Backzeit“ eingelöst bzw. bestätigt wird (genaues Ereignis je nach TaskMate-Version im Ereignis-Monitor nachsehen), ruft `script.brezelbach_gutschein` mit den Minuten auf. Für einen QR-Code kein Online-QR-Dienst (er sähe den Code); besser den Link direkt aufs Gerät schicken. Der Trace zeigt `stdout` (den Code) – nur Admins sehen Traces.
-6. **Datenschutztext:** in `apps/web/src/components/LegalTexts.tsx` (Abschnitt „Online-Partien über Cloudflare“, nach „Brezelbach in der Klasse“) ergänzt am 13.12.2026 mit diesem Wortlaut; **Freigabe durch Cornelius steht aus** (vor „deploy“ lesen):
+6. **Datenschutztext:** in `apps/web/src/components/LegalTexts.tsx` (Abschnitt „Online-Partien über Cloudflare“, nach „Brezelbach in der Klasse“) ergänzt und von Cornelius freigegeben am 13.12.2026 mit diesem Wortlaut:
 
    > **Backzeit-Gutscheine:** Wer einen Gutschein für Brezelbach einlöst (Link `#/einloesen/…`), schickt den Gutschein-Code und einen zufälligen Quittungs-Wert an den Spieleserver. Der Server prüft, ob der Gutschein echt ist, und speichert dauerhaft nur die Kennung des Gutscheins, den Zeitpunkt und einen Hashwert des Quittungs-Werts, damit jeder Gutschein nur einmal gilt. Name, Pass, Gerät oder Brezelbach-Stand erfährt der Server dabei nicht. Wie bei jeder Anfrage verarbeitet Cloudflare dabei technisch die IP-Adresse; die Bremse gegen Fehlversuche merkt sich einen daraus abgeleiteten Absender für kurze Zeit. Noch nicht eingelöste Gutscheine bleiben nur in deinem Browser.
 7. Danach im Browser prüfen (lokal: Server mit `.dev.vars`, Code mit dem Skript und `--basis http://localhost:5173/`), dann „deploy“.
