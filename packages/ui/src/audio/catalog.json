@@ -136,6 +136,8 @@
   "quiz-falsch": { "file": "quiz_falsch.mp3", "end": 0.8, "gain": 0.9 },
   "quiz-aufloesung": { "file": "quiz_aufloesung.mp3", "end": 1.66, "gain": 0.9 },
   "quiz-seite": { "file": "quiz_seite.mp3", "end": 0.56, "gain": 0.9 },
+  "schatz-sicherheitsstufe": { "file": "hit_bell_church.mp3", "end": 2.4, "gain": 0.8 },
+  "schatz-aussteigen": { "file": "coin_multiple.mp3", "end": 1.6, "gain": 0.9 },
   "buchstabe-richtig": { "file": "buchstabe_richtig.mp3", "end": 0.48, "gain": 0.9 },
   "rechnen-falsch": { "file": "rechnen_falsch.mp3", "end": 0.48, "gain": 0.9 },
   "steuer-nimmt": { "file": "steuer_nimmt.mp3", "end": 0.69, "gain": 0.9 },
