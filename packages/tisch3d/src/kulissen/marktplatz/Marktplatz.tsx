@@ -10,7 +10,7 @@
  * - Nutzt übernommene 3D-Props aus dem Katalog (`arena.*`) und fällt bis zur Übernahme auf Grundformen zurück.
  */
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CanvasTexture,
   DoubleSide,
@@ -45,9 +45,32 @@ interface MarketGroundTextures {
   bumpMap: CanvasTexture;
   roughnessMap: CanvasTexture;
 }
-let cachedGround: MarketGroundTextures | null = null;
-function marketSquareTextures(): MarketGroundTextures {
-  if (cachedGround) return cachedGround;
+/** Kopfsteinpflaster aus MaterialCraft (#1562): Farbe und Höhe, kachelbar. */
+interface CobbleImages {
+  color: HTMLImageElement;
+  height: HTMLImageElement;
+}
+const COBBLE_URLS = {
+  color: new URL('../../texturen/pflaster-farbe.webp', import.meta.url).href,
+  height: new URL('../../texturen/pflaster-hoehe.webp', import.meta.url).href,
+};
+let cobblePromise: Promise<CobbleImages> | null = null;
+function loadCobble(): Promise<CobbleImages> {
+  const load = (url: string) =>
+    new Promise<HTMLImageElement>((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = reject;
+      image.src = url;
+    });
+  cobblePromise ??= Promise.all([load(COBBLE_URLS.color), load(COBBLE_URLS.height)]).then(([color, height]) => ({ color, height }));
+  return cobblePromise;
+}
+
+const cachedGround = new Map<boolean, MarketGroundTextures>();
+function marketSquareTextures(cobble: CobbleImages | null): MarketGroundTextures {
+  const hit = cachedGround.get(cobble !== null);
+  if (hit) return hit;
   const size = 768;
   const cx = size / 2;
   const cy = size / 2;
@@ -215,6 +238,40 @@ function marketSquareTextures(): MarketGroundTextures {
     }
   }
 
+  // 4b) Pflaster aus MaterialCraft über Platz und Gassen; die gezeichneten Bordsteine am Rand bleiben (#1562).
+  if (cobble) {
+    const paint = (c: CanvasRenderingContext2D, image: HTMLImageElement, shade?: string) => {
+      c.save();
+      c.beginPath();
+      c.arc(cx, cy, plazaR - 18, 0, Math.PI * 2);
+      for (const alley of alleys) {
+        const cos = Math.cos(alley.angle);
+        const sin = Math.sin(alley.angle);
+        const half = alley.halfWidth - 8;
+        const from = plazaR - 20;
+        const to = radius - 6;
+        const corner = (d: number, off: number): [number, number] => [cx + cos * d - sin * off, cy + sin * d + cos * off];
+        c.moveTo(...corner(from, -half));
+        c.lineTo(...corner(to, -half));
+        c.lineTo(...corner(to, half));
+        c.lineTo(...corner(from, half));
+        c.closePath();
+      }
+      c.clip();
+      const pattern = c.createPattern(image, 'repeat')!;
+      pattern.setTransform(new DOMMatrix().scaleSelf(0.27));
+      c.fillStyle = pattern;
+      c.fillRect(0, 0, size, size);
+      if (shade) {
+        c.fillStyle = shade;
+        c.fillRect(0, 0, size, size);
+      }
+      c.restore();
+    };
+    paint(ctx, cobble.color, 'rgba(48, 32, 24, 0.5)');
+    paint(bCtx, cobble.height);
+  }
+
   // 5) Dezente abendliche Feuchte-Glanzstellen auf dem Platz (spiegeln warmes Laternenlicht)
   const puddles: [number, number, number][] = [
     [cx - 110, cy - 72, 42],
@@ -256,8 +313,9 @@ function marketSquareTextures(): MarketGroundTextures {
   const roughnessMap = new CanvasTexture(roughCanvas);
   roughnessMap.anisotropy = 4;
 
-  cachedGround = { map, bumpMap, roughnessMap };
-  return cachedGround;
+  const textures = { map, bumpMap, roughnessMap };
+  cachedGround.set(cobble !== null, textures);
+  return textures;
 }
 
 export type MarketBuildingKind =
@@ -869,7 +927,19 @@ export const trayX = (halfWidth: number): number => halfWidth + 0.078;
 export function Marktplatz({ spec, footprint, onInteract, vr = false, worldScale = 1, yOffset = 0, options }: BackdropProps) {
   const sideTrays = options?.ablagen === true;
   const boardBrightness = typeof options?.helligkeit === 'number' ? options.helligkeit : 1;
-  const ground = useMemo(() => marketSquareTextures(), []);
+  const [cobble, setCobble] = useState<CobbleImages | null>(null);
+  useEffect(() => {
+    let live = true;
+    // Ohne Bilder (Ladefehler) bleibt das gezeichnete Pflaster.
+    loadCobble().then(
+      (images) => live && setCobble(images),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+  const ground = useMemo(() => marketSquareTextures(cobble), [cobble]);
   // In VR bleibt die Umgebung auf dem Tavernentisch (Auswahl lässt dort nur kleine Bretter zu).
   const spread = vr ? 1 : marketSpread(footprint);
   const pennantPos = (p: Vec3): Vec3 => {

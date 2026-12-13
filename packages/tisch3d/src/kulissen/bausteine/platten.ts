@@ -12,10 +12,10 @@ interface SurfaceDef {
 /**
  * Oberflächen aus MaterialCraft (Projektdateien und Originale im privaten Grafik-Repo, CC0): Eiche (#1549) und
  * Spielfilz (#1550) für Tischplatten; Ahorn, Nussbaum und Stein für Brettfelder, Rahmen und Ränder (#1557, #1559);
- * Tuch für die Kulisse „Schlicht“ (#1562). Ahorn, Nussbaum, Stein und Tuch sind nahezu farblos und
+ * Dielen, Putz und Tuch für die Kulissen (#1562). Ahorn, Nussbaum, Stein, Putz und Tuch sind nahezu farblos und
  * werden über die Materialfarbe eingefärbt, so bleiben Markierungen auf Feldern lesbar.
  */
-const SURFACES: Record<'eiche' | 'filz' | 'ahorn' | 'nussbaum' | 'stein' | 'tuch', SurfaceDef> = {
+const SURFACES: Record<'eiche' | 'filz' | 'ahorn' | 'nussbaum' | 'stein' | 'dielen' | 'putz' | 'tuch', SurfaceDef> = {
   eiche: {
     map: new URL('../../texturen/eiche-farbe.webp', import.meta.url).href,
     normalMap: new URL('../../texturen/eiche-normal.webp', import.meta.url).href,
@@ -47,6 +47,18 @@ const SURFACES: Record<'eiche' | 'filz' | 'ahorn' | 'nussbaum' | 'stein' | 'tuch
     normalMap: new URL('../../texturen/stein-normal.webp', import.meta.url).href,
     repeat: 1,
     relief: 0.6,
+  },
+  dielen: {
+    map: new URL('../../texturen/dielen-farbe.webp', import.meta.url).href,
+    normalMap: new URL('../../texturen/dielen-normal.webp', import.meta.url).href,
+    repeat: 1,
+    relief: 0.6,
+  },
+  putz: {
+    map: new URL('../../texturen/putz-farbe.webp', import.meta.url).href,
+    normalMap: new URL('../../texturen/putz-normal.webp', import.meta.url).href,
+    repeat: 1,
+    relief: 0.8,
   },
   tuch: {
     map: new URL('../../texturen/tuch-farbe.webp', import.meta.url).href,
