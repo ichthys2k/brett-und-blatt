@@ -719,6 +719,10 @@ Das gemeinsame Physik-Paket `packages/physik3d` (`apps/web` im 3D-Modus und `app
 
 Zum Aufbereiten der Modelle (nur Entwicklungswerkzeug, nicht ausgeliefert): [glTF Transform](https://gltf-transform.dev) 4.5.1 (`@gltf-transform/core`, `@gltf-transform/functions`, **MIT**, © Don McCurdy) und [meshoptimizer](https://github.com/zeux/meshoptimizer) 1.3.0 (**MIT**, © Arseny Kapoulkine); den Decoder liefert three.js selbst mit. Für die lokale 3D-Figuren-Pipeline (#1457, `docs/grafik/lokal-erzeugen-3d.md`) zusätzlich nur lokal am Desktop: [BiRefNet](https://github.com/ZhengPeng7/BiRefNet) (**MIT**, Freistellen), [TRELLIS.2](https://github.com/microsoft/TRELLIS) (**MIT**, © Microsoft, Bild → 3D-Modell) und [Blender](https://www.blender.org) (**GPL-3.0**, Aufbereitung und Drehteller-Kontaktbogen).
 
+## Selbst erzeugte Texturen des 3D-Tischs (CC0)
+
+`packages/tisch3d/src/texturen/` (Eichenplatte `eiche-*.webp`, Spielfilz `filz-*.webp`) hat Brett & Blatt (Cornelius Lipponer) mit MaterialCraft selbst erzeugt. Lizenz: **CC0 1.0** (Entscheidung 13.12.2026, #1549, #1550). Die Originale und `.mcraft`-Projekte liegen im privaten Grafik-Repo.
+
 ## VR-Modelle (Fremdmodelle CC0, eigene auch CC BY-SA 4.0)
 
 3D-Modelle der VR-Taverne liegen unter `apps/xr/public/modelle/`, Kacheltexturen unter `apps/xr/public/texturen/`; sie stehen mit Titel, Urheber, Quelle und Lizenz in `apps/xr/modelle.json` bzw. `apps/xr/texturen.json`. Die meisten stammen von [Poly Haven](https://polyhaven.com) (alle Inhalte CC0; Dank an die dort genannten Urheber). Die Figuren der Avatare (`figur-*.glb`) und ihre Vorschaubilder (`apps/xr/public/figuren/*.webp`) stammen aus „Mini Characters“ 2.0 von [Kenney](https://kenney.nl/assets/mini-characters) (CC0). Für Fremdmodelle ist nur **CC0 1.0** (https://creativecommons.org/publicdomain/zero/1.0/) zugelassen; selbst erzeugte 3D-Modelle (`quelle: "eigen:…"`) dürfen auch unter **CC BY-SA 4.0** (https://creativecommons.org/licenses/by-sa/4.0/) stehen (Entscheidung 7.12.2026, #1457). Aufgenommen werden sie nur über `node scripts/xr/modell-uebernehmen.mjs`, `tests/xr-modelle.test.ts` prüft die Liste.
