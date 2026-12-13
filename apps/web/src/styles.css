@@ -256,6 +256,44 @@ body {
   display: none;
 }
 
+/* Sternen-Ausbruch um den Pokal (#1553): 24 Bilder in 6 × 4, einmal eine Sekunde lang, danach unsichtbar. */
+.bub-ceremony-stars {
+  position: absolute;
+  inset: -30%;
+  visibility: hidden;
+  pointer-events: none;
+  background: url('./assets/ehrung/sterne.webp') 0 0 / 600% 400% no-repeat;
+  animation:
+    bub-stars-x 0.25s steps(6) 1s 4,
+    bub-stars-y 1s steps(4) 1s,
+    bub-stars-show 1s linear 1s;
+}
+
+@keyframes bub-stars-x {
+  to {
+    background-position-x: 120%;
+  }
+}
+
+@keyframes bub-stars-y {
+  to {
+    background-position-y: 133.333%;
+  }
+}
+
+@keyframes bub-stars-show {
+  from,
+  to {
+    visibility: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bub-ceremony-stars {
+    display: none;
+  }
+}
+
 .bub-ceremony-title {
   margin: 0;
   font-size: clamp(1.5rem, 6vmin, 2.1rem);

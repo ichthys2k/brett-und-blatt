@@ -4,7 +4,7 @@
  * die Rollenkarte gedrückt ist – auch weil beim Hot-Seat alle auf dasselbe Gerät schauen.
  */
 import { BUB_COURT_CARD_NOTETYPE, renderCardSide, type SeatId } from '@brett-und-blatt/engine';
-import { GameCard, getNoteField, useCardCosmetics, useCardOverride, useInspect, type BoardProps, type GameUi, type InspectContent } from '@brett-und-blatt/ui';
+import { PaintedIcon, GameCard, getNoteField, useCardCosmetics, useCardOverride, useInspect, type BoardProps, type GameUi, type InspectContent } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { nightTargets, type DepartureCause, type Phase, type Role, type WolvesSheepMove, type WolvesSheepState } from '../rules';
 import './styles.css';
@@ -24,6 +24,28 @@ const ROLE_LABELS: Record<Role, string> = {
   stray: '🐐 Zugelaufenes Schaf',
   narrator: '🎙️ Erzähler',
 };
+
+/** Gemaltes Zeichen je Rolle (#1518). */
+const ROLE_ART: Record<Role, string> = {
+  wolf: 'rolle-wolf',
+  examiner: 'rolle-pruefer',
+  sheep: 'rolle-schaf',
+  shepherd: 'rolle-hirte',
+  hound: 'rolle-huetehund',
+  binder: 'rolle-bandstifter',
+  lamb: 'rolle-lamm',
+  stray: 'rolle-streuner',
+  narrator: 'rolle-erzaehler',
+};
+
+/** Rolle als Bild mit Namen; das Emoji am Anfang der Bezeichnung entfällt, weil das Bild es ersetzt. */
+function RoleLabel({ role }: { role: Role }) {
+  return (
+    <>
+      <PaintedIcon name={ROLE_ART[role]} /> {ROLE_LABELS[role].slice(ROLE_LABELS[role].indexOf(' ') + 1)}
+    </>
+  );
+}
 
 const ROLE_HINTS: Record<Role, string> = {
   wolf: 'Du wählst nachts mit dem Rudel ein Schaf, das versprengt wird. Tags gibst du dich als Schaf aus.',
@@ -232,7 +254,7 @@ function Wallboard({ view, seatNames, invite, debateLeft, onClose }: { view: Wol
                 {seat === view.leader && view.alive[seat] ? '🔔 ' : ''}
                 {seatName}
               </span>
-              {role && <small>{ROLE_LABELS[role]}</small>}
+              {role && <small><RoleLabel role={role} /></small>}
               {votes > 0 && <small>{votes === 1 ? '1 Stimme' : `${votes} Stimmen`}</small>}
             </div>
           );
@@ -408,7 +430,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
         <div className="ws-choices">
           {view.middle.map((card, index) => (
             <button key={index} type="button" className="ws-person" onClick={() => onMove({ type: 'swap', card: index })}>
-              {card ? ROLE_LABELS[card] : '?'} nehmen
+              {card ? <RoleLabel role={card} /> : '?'} nehmen
             </button>
           ))}
           {legalMoves.some((move) => move.type === 'swap' && move.card === null) && (
@@ -446,7 +468,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
                   {seatName}
                   {seat === ownSeat ? ' (du)' : ''}
                 </span>
-                {mark && <small>{ROLE_LABELS[mark]}</small>}
+                {mark && <small><RoleLabel role={mark} /></small>}
                 {boundMark(seat) && <small>🎀 verbunden</small>}
                 {pack > 0 && <small>🐺 × {pack}</small>}
               </button>
