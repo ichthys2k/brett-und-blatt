@@ -390,7 +390,7 @@ const list: ModDef[] = [
   {
     key: 'family',
     name: 'Die Gauklerfamilie',
-    emoji: '👨‍👩‍👧‍👦',
+    emoji: '👪',
     rarity: 'rare',
     price: 8,
     text: '×3 Lachen, wenn ein Vierling oder ein Full House dabei ist',
@@ -507,7 +507,7 @@ const list: ModDef[] = [
   {
     key: 'piggy',
     name: 'Die Köchin',
-    emoji: '👩‍🍳',
+    emoji: '👩',
     rarity: 'common',
     price: 6,
     text: '+1 🥨 am Ende jeder Audienz, je Hoftag 1 mehr',

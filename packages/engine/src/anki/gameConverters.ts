@@ -639,7 +639,7 @@ export const STANDARD_WOELFE_ROLES: readonly WoelfeRoleLike[] = [
     role: 'shepherd',
     label: 'Hirte',
     hint: 'Du siehst das Opfer der Nacht. Einmal in der Partie holst du es mit dem Hirtenruf zurück, einmal weist du jemanden mit dem Stab aus.',
-    emoji: '🧑‍🌾',
+    emoji: '🤠',
   },
   {
     role: 'hound',

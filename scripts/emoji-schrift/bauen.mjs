@@ -3,7 +3,7 @@
 //   node scripts/emoji-schrift/bauen.mjs
 //
 // Quelle: `packages/ui/src/icons/sprite.ts` (SVG je Symbol) und `catalog.ts` (welche Emoji ein Symbol ersetzt).
-// Jedes Emoji (ohne Variantenwähler) wird zu einem Farbglyphen in COLRv1 (Chrome, Edge, Firefox): `currentColor` folgt der
+// Jedes Emoji (ohne Variantenwähler) wird zu einem Farbglyphen in COLRv0 (Chrome, Edge, Firefox, Safari/iOS): `currentColor` folgt der
 // Textfarbe, das Gold ist fest. Ergebnis (wird eingecheckt, gut 20 KB):
 //   apps/web/src/assets/schrift/bub-emoji.woff2 – die Schrift
 //   apps/web/src/assets/schrift/bub-emoji.css   – @font-face mit unicode-range (nur diese Zeichen)
@@ -88,6 +88,11 @@ export function bildListe(vektor, raum) {
     const punkt = z?.codePointAt(0);
     if (punkt && !liste.has(punkt)) liste.set(punkt, join(root, `apps/web/src/assets/avatare/avatar-${slug}.webp`));
   }
+  // Zuletzt die feste Zuordnung zu Bildern, die es an anderer Stelle schon gibt (`bilder-zuordnung.json`: Emoji → Pfad im Repo).
+  for (const [g, datei] of Object.entries(JSON.parse(readFileSync(join(root, 'scripts/emoji-schrift/bilder-zuordnung.json'), 'utf8')))) {
+    const z = einzel(g);
+    if (z && !liste.has(z.codePointAt(0))) liste.set(z.codePointAt(0), join(root, datei));
+  }
   const gesperrt = new Set([...vektor.keys(), ...raum.map((g) => einzel(g)?.codePointAt(0))]);
   return new Map([...liste].filter(([punkt, datei]) => !gesperrt.has(punkt) && existsSync(datei)));
 }
@@ -110,13 +115,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   const env = { ...process.env, PATH: `${join(venv, 'bin')}:${process.env.PATH}` };
   const dateien = [...liste.keys()].map((p) => join(arbeit, 'svg', `emoji_u${p.toString(16)}.svg`));
-  execFileSync(bin('nanoemoji'), ['--color_format', 'glyf_colr_1', '--family', 'Brett und Blatt Emoji', '--output_file', 'bub-emoji.ttf', '--build_dir', join(arbeit, 'build'), ...dateien], { env, stdio: 'inherit', cwd: arbeit });
+  execFileSync(bin('nanoemoji'), ['--color_format', 'glyf_colr_0', '--family', 'Brett und Blatt Emoji', '--output_file', 'bub-emoji.ttf', '--build_dir', join(arbeit, 'build'), ...dateien], { env, stdio: 'inherit', cwd: arbeit });
   mkdirSync(ziel, { recursive: true });
   execFileSync(bin('python'), ['-c', `from fontTools.ttLib import TTFont; f=TTFont(${JSON.stringify(join(arbeit, 'build/bub-emoji.ttf'))}); f.flavor='woff2'; f.save(${JSON.stringify(join(ziel, 'bub-emoji.woff2'))})`], { stdio: 'inherit' });
   const punkte = [...liste.keys()].sort((a, b) => a - b);
   const bereich = punkte.map((p) => `U+${p.toString(16).toUpperCase()}`).join(', ');
   const kopf = '/* Erzeugt von scripts/emoji-schrift/bauen.mjs – nicht von Hand bearbeiten. */\n';
-  const face = (family) => `@font-face {\n  font-family: '${family}';\n  src: url('./bub-emoji.woff2') format('woff2') tech(color-COLRv1);\n  unicode-range: ${bereich};\n  font-display: swap;\n}\n`;
+  const face = (family) => `@font-face {\n  font-family: '${family}';\n  src: url('./bub-emoji.woff2') format('woff2');\n  unicode-range: ${bereich};\n  font-display: swap;\n}\n`;
   // Bitmap-Schrift mit gemalten Bildern (sbix: Chrome, Edge, Safari)
   const bilder = bildListe(liste, raumEmoji());
   mkdirSync(join(arbeit, 'bilder'), { recursive: true });

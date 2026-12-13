@@ -77,7 +77,7 @@ export function ConsoleClass({ code }: { code: string }) {
       <KnsSplit label="Klasse" nav={tabs.map((id) => ({ id, icon: ICONS[id], label: LABELS[id] }))} current={current} onSelect={(id) => setTab(id as Tab)}>
         <div className="kns-tournament-body">
           {view.lead && (view.loginRequests?.length ?? 0) > 0 && (
-            <KnsSection title="👩‍🏫 Anmeldewünsche" hint="Ein Kind möchte sich an einem Gerät anmelden. Geh hin, prüf die drei Bilder auf beiden Geräten und schick dann den Pass.">
+            <KnsSection title="🎓 Anmeldewünsche" hint="Ein Kind möchte sich an einem Gerät anmelden. Geh hin, prüf die drei Bilder auf beiden Geräten und schick dann den Pass.">
               {view.loginRequests!.map((request) => (
                 <KnsLinkRow key={request.login} label={`${request.avatar} ${request.name}`} hint={`seit ${new Date(request.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`} href={paths.pairingForChild(request.pairing, request.login)} />
               ))}

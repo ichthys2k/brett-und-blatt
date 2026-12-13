@@ -69,7 +69,7 @@ const BASE_ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'hof-kreuzungen', group: 'dorf', icon: '🧬', name: 'Kreuzungsmeisterin', text: 'Alle zehn Kreuzungen auf dem Hof freigeschaltet.', earned: (s) => hasHofMark(s, 2) },
   { id: 'hof-album', group: 'dorf', icon: '📗', name: 'Volles Pflanzen-Album', text: 'Alle fünfzehn Pflanzen je geerntet oder im Klostergarten gezogen.', earned: (s) => hasHofMark(s, 3) },
   { id: 'hof-koch', group: 'dorf', icon: '🍲', name: 'Hofköchin', text: 'Das erste Rezept aus der Ernte des Hofs gekocht.', earned: (s) => hasHofMark(s, 4) },
-  { id: 'hof-meisterkoch', group: 'dorf', icon: '👨‍🍳', name: 'Meisterkoch vom Hof', text: 'Alle Rezepte des Hofs gekocht.', earned: (s) => hasHofMark(s, 5) },
+  { id: 'hof-meisterkoch', group: 'dorf', icon: '🍳', name: 'Meisterkoch vom Hof', text: 'Alle Rezepte des Hofs gekocht.', earned: (s) => hasHofMark(s, 5) },
   { id: 'wie-heisst-du', group: 'dorf', icon: '🪧', name: 'Wie heißt du?', text: 'Der Backstube einen Namen gegeben.', earned: (s) => everNamedBakery(s) },
   { id: 'erster-ansatz', group: 'dorf', icon: '🫙', name: 'Erster Ansatz', text: 'Den ersten Sauerteig-Ansatz geerntet.', earned: (s) => sourdoughHarvested(s) >= 1 },
   { id: 'erste-stufe', group: 'gebaeude', icon: '⭐', name: 'Erste Stufe', text: 'Ein Gebäude mit Sauerteig um eine Stufe gehoben.', earned: (s) => BUILDINGS.some((b) => levelOf(s, b.id) >= 1) },

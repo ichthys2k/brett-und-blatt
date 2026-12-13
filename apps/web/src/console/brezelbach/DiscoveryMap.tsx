@@ -53,7 +53,7 @@ export function mapLayout(discoveries: readonly Discovery[] = DISCOVERIES): MapL
 const ICONS: Record<string, string> = {
   'royal-hand': '👑',
   'starter-kit': '🧺',
-  apprentices: '🧑‍🍳',
+  apprentices: '🥘',
   'golden-long': '🔥',
   'click-master': '🖐️',
   'starter-kit-2': '🏘️',

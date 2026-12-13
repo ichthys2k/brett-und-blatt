@@ -8,7 +8,7 @@ import { describeMove } from './describe';
 import type { Role, WolvesSheepMove, WolvesSheepState } from './rules';
 
 const NAME: Record<Role, string> = { wolf: 'Wolf', examiner: 'Prüfer', sheep: 'Schaf', shepherd: 'Hirte', hound: 'Hütehund', binder: 'Bandstifter', lamb: 'Lamm', stray: 'Zugelaufenes Schaf', narrator: 'Erzähler' };
-const SYMBOL: Record<Role, string> = { wolf: '🐺', examiner: '🔍', sheep: '🐑', shepherd: '🧑‍🌾', hound: '🐕', binder: '🧶', lamb: '🐏', stray: '🐐', narrator: '📖' };
+const SYMBOL: Record<Role, string> = { wolf: '🐺', examiner: '🔍', sheep: '🐑', shepherd: '🤠', hound: '🐕', binder: '🎀', lamb: '🐏', stray: '🐐', narrator: '📖' };
 const POINTING = new Set(['tap', 'elect', 'vote', 'shoot']);
 
 const face = (role: Role) => ({ center: SYMBOL[role], corner: NAME[role], color: '#1d1510', background: role === 'wolf' ? '#e6c8c0' : '#fbf5e6' });

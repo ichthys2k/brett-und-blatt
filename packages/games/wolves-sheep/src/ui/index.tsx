@@ -17,7 +17,7 @@ const ROLE_LABELS: Record<Role, string> = {
   wolf: '🐺 Wolf',
   examiner: '🔍 Prüfer',
   sheep: '🐑 Schaf',
-  shepherd: '🧑‍🌾 Hirte',
+  shepherd: '🤠 Hirte',
   hound: '🐕 Hütehund',
   binder: '🎀 Bandstifter',
   lamb: '🐥 Neugieriges Lamm',

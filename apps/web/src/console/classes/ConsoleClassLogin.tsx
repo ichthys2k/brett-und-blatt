@@ -125,7 +125,7 @@ function ClassFaces({ code }: { code: string }) {
           <ConsoleEmojiKeypad key={round} length={4} emojis={LOGIN_EMOJIS} onComplete={(emoji) => void open(emoji)} />
           {busy && <KnsBanner>{t('classLogin.opening')}</KnsBanner>}
           {error && <KnsBanner tone="danger">{error}</KnsBanner>}
-          <KnsActionRow label={t('teacherConfirm.ask')} hint={t('teacherConfirm.askHint')} action="👩‍🏫" disabled={busy} onAction={() => void ask()} />
+          <KnsActionRow label={t('teacherConfirm.ask')} hint={t('teacherConfirm.askHint')} action="🎓" disabled={busy} onAction={() => void ask()} />
           <KnsActionRow label={t('classLogin.notMe')} action="↩" disabled={busy} onAction={() => (setChosen(null), setError(null))} />
         </KnsSection>
       </KnsPage>

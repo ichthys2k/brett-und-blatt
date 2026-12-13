@@ -165,7 +165,7 @@ export const GRUNDSET_ANIMALS: CardDefinition[] = [
   animal(N, 'n_giant', 'Waldriese', 6, 6, 7, '🧌', 'Kleines Tier, großer Tritt.', ['woodfolk', 'giants']),
   animal(N, 'n_hippogriff', 'Hippogryph', 5, 4, 4, '🦅', 'Halb Pferd, halb Greif.', ['mythic'], { kw: ['rush'], rarity: 'mythic' }),
   animal(N, 'n_unicorn', 'Einhorn', 5, 3, 5, '🦄', 'Rein und stark.', ['mythic'], { kw: ['bubble'], rarity: 'mythic', t: [played({ kind: 'heal', amount: 5, to: OWN_HERO })] }),
-  animal(N, 'n_phoenix', 'Phönix', 6, 5, 4, '🐦‍🔥', 'Ich kehre zurück.', ['birds', 'mythic'], { kw: ['reborn'], rarity: 'mythic', t: [played({ kind: 'damage', amount: 2, to: ALL_ENEMY })] }),
+  animal(N, 'n_phoenix', 'Phönix', 6, 5, 4, '🦅', 'Ich kehre zurück.', ['birds', 'mythic'], { kw: ['reborn'], rarity: 'mythic', t: [played({ kind: 'damage', amount: 2, to: ALL_ENEMY })] }),
   animal(N, 'n_basilisk', 'Basilisk', 6, 4, 5, '🐍', 'Sieh mich nicht an.', ['reptiles', 'mythic'], { kw: ['poisonous', 'frostbite'], rarity: 'mythic' }),
   animal(N, 'n_lindworm', 'Lindwurm', 7, 6, 6, '🐉', 'Aus dem Sumpf.', ['dragons', 'mythic'], { kw: ['rush'], rarity: 'mythic' }),
   animal(N, 'n_dragonmother', 'Drachenmutter', 8, 6, 7, '🐲', 'Meine Kleinen!', ['dragons', 'mythic'], { rarity: 'mythic', t: [played({ kind: 'summon', cardId: 'token_youngdragon', count: 2 })] }),
