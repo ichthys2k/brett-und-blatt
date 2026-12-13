@@ -229,31 +229,31 @@
     {
       "id": "wuerfel-holz",
       "titel": "Würfelmaterialien: holz",
-      "prompt": "six sided die seen straight from the front so that only one square face with rounded corners is visible, on this face exactly five big round dark burnt pips arranged like on a real die: one pip in each of the four corners and one pip in the exact centre, material: light oak wood with a very clear and strong wood grain, distinct dark grain lines and growth rings across the whole face",
+      "prompt": "thick square light oak wooden, very clear strong wood grain with distinct dark grain lines and growth rings, tile with rounded corners, viewed exactly from directly above, flat orthographic top view, perfectly square outline, no perspective, no side faces, with exactly five round dark burnt dots: one in each of the four corners and one in the exact centre",
       "seeds": [
-        406,
-        601,
-        602,
-        603,
-        604,
-        605,
-        606,
-        607
+        701,
+        702,
+        703,
+        704,
+        705,
+        706,
+        707,
+        708
       ]
     },
     {
       "id": "wuerfel-knochen",
       "titel": "Würfelmaterialien: knochen",
-      "prompt": "six sided die seen straight from the front so that only one square face with rounded corners is visible, on this face exactly five big round dark brown pips arranged like on a real die: one pip in each of the four corners and one pip in the exact centre, material: carved ivory bone, pale cream colour, fine cracks and small pores, matte old bone surface",
+      "prompt": "thick square carved ivory bone, pale cream with fine cracks and small pores, tile with rounded corners, viewed exactly from directly above, flat orthographic top view, perfectly square outline, no perspective, no side faces, with exactly five round dark brown dots: one in each of the four corners and one in the exact centre",
       "seeds": [
-        406,
-        601,
-        602,
-        603,
-        604,
-        605,
-        606,
-        607
+        701,
+        702,
+        703,
+        704,
+        705,
+        706,
+        707,
+        708
       ]
     },
     {
