@@ -1,5 +1,5 @@
 import type { SeatId } from '@brett-und-blatt/engine';
-import { QuietStage, SeatRing, Die3D, useRollCounter, type BoardProps, type GameUi, type QuietTable } from '@brett-und-blatt/ui';
+import { PaintedIcon, QuietStage, SeatRing, Die3D, useRollCounter, type BoardProps, type GameUi, type QuietTable } from '@brett-und-blatt/ui';
 import { announceStrength } from '../bots';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MAEXLE, RANKING, isDouble, isIn, lastAnnouncement, valueOf, type MaexleMove, type MaexleState, type Reveal } from '../rules';
@@ -71,7 +71,7 @@ function RevealText({ reveal, names }: { reveal: Reveal; names: string[] }) {
   const announcer = nameOf(names, reveal.announcement.seat);
   return (
     <>
-      {announcer} hatte {valueLabel(reveal.announcement.value)} angesagt – {reveal.truthful ? 'das stimmt' : 'gelogen'}! {loser} verliert {lives}.
+      {announcer} hatte {valueLabel(reveal.announcement.value)} angesagt – {reveal.truthful ? 'das stimmt' : <><PaintedIcon name="maexle-ertappt" /> gelogen</>}! {loser} verliert {lives}.
     </>
   );
 }
@@ -271,10 +271,10 @@ function QuietMaexle({ view, legalMoves, onMove, viewer, seatNames, events, hint
       </p>
       <div className="mx-quiet-row">
         <button type="button" className={`mx-quiet-btn ${hintKey === 'believe' ? 'mx-hint' : ''} bub-game-button`} onClick={() => onMove({ type: 'believe' })}>
-          {last.value === MAEXLE ? `Glauben (−1 ${view.scoring === 'lives' ? '❤️' : 'Punkt'})` : '🙂 Glauben'}
+          <PaintedIcon name="maexle-glauben" /> {last.value === MAEXLE ? `Glauben (−1 ${view.scoring === 'lives' ? '❤️' : 'Punkt'})` : 'Glauben'}
         </button>
         <button type="button" className={`mx-quiet-btn mx-quiet-danger ${hintKey === 'doubt' ? 'mx-hint' : ''} bub-game-button bub-game-danger`} data-bub-autofocus="quiet-doubt" onClick={() => onMove({ type: 'doubt' })}>
-          🤨 Anzweifeln
+          <PaintedIcon name="maexle-zweifel" /> Anzweifeln
         </button>
         {blindValues.size > 0 && (
           <button type="button" className="mx-quiet-btn bub-game-button" aria-expanded={blindOpen} onClick={() => setBlindOpen((open) => !open)}>
@@ -408,10 +408,10 @@ function ClassicBoard({ view, legalMoves, onMove, viewer, seatNames, events, hin
             </p>
             <div className="mx-actions mx-row">
               <button type="button" className={`mx-button ${hintKey === 'believe' ? 'mx-hint' : ''} bub-game-button`} onClick={() => onMove({ type: 'believe' })}>
-                {last.value === MAEXLE ? `Glauben (−1 ${view.scoring === 'lives' ? '❤️' : 'Punkt'})` : '🙂 Glauben und würfeln'}
+                <PaintedIcon name="maexle-glauben" /> {last.value === MAEXLE ? `Glauben (−1 ${view.scoring === 'lives' ? '❤️' : 'Punkt'})` : 'Glauben und würfeln'}
               </button>
               <button type="button" className={`mx-button mx-danger ${hintKey === 'doubt' ? 'mx-hint' : ''} bub-game-button bub-game-danger`} onClick={() => onMove({ type: 'doubt' })}>
-                🤨 Anzweifeln
+                <PaintedIcon name="maexle-zweifel" /> Anzweifeln
               </button>
               {blindValues.size > 0 && (
                 <button type="button" className="mx-button bub-game-button" aria-expanded={blindOpen} onClick={() => setBlindOpen((open) => !open)}>

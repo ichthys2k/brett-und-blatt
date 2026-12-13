@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { HofArt } from './art';
 import { arrivedResidents } from '@brett-und-blatt/brezelbach';
 import { useBrezelbach } from '../../lib/brezelbachStore';
-import { KnsButton, KnsList, KnsListItem, KnsPage, KnsSection } from '@brett-und-blatt/ui';
+import { KnsButton, KnsList, KnsListItem, KnsPage, KnsSection, PaintedIcon } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { loadHof, updateHof, useHof } from '../../lib/hofStore';
 import { syncHofToBrezelbach } from '../../lib/hofBrezelbach';
@@ -211,7 +211,14 @@ export function ConsoleHof() {
         </KnsList>
       </KnsSection>
 
-      <KnsSection title="Stationen" hint={`Die Stationen machen aus Ernte Mehl, Honig und Eier. Ein Auftrag dauert seine Zeit und wartet danach beliebig lange. Mehl, Honig und Eier ersetzen beim Kochen fehlende Ernte. Im Lager: ${PRODUCTS.map((p) => `${p.emoji} ${products[p.id]}`).join(' · ')}.`}>
+      <KnsSection title="Stationen" hint={`Die Stationen machen aus Ernte Mehl, Honig und Eier. Ein Auftrag dauert seine Zeit und wartet danach beliebig lange. Mehl, Honig und Eier ersetzen beim Kochen fehlende Ernte. Im Lager:`}>
+        <p className="kns-hint">
+          {PRODUCTS.map((p) => (
+            <span key={p.id} style={{ marginInlineEnd: '1em' }}>
+              <PaintedIcon name={`produkt-${p.id}`} label={p.name} /> {products[p.id]}
+            </span>
+          ))}
+        </p>
         <KnsList>
           {STATIONS.map((st) => {
             const status = stationStatus(state, st.id, now, helpers);
@@ -230,7 +237,7 @@ export function ConsoleHof() {
                 leading={<HofArt id={st.id} emoji={st.emoji} />}
                 title={st.name}
                 meta={`${st.amount} × ${plant.name} werden zu ${st.out} × ${product.name} (${formatWait(ms)}${helped ? `, ${helper.name} hilft` : ''}). ${product.text}${helped ? '' : ` Mit ${helper.name} im Dorf geht es doppelt so schnell.`}`}
-                trailing={status === 'done' ? `${product.emoji} abholen` : status === 'working' ? `noch ${formatWait(left)}` : can ? 'starten' : `${stored[st.plant]} von ${st.amount}`}
+                trailing={status === 'done' ? <><PaintedIcon name={`produkt-${product.id}`} /> abholen</> : status === 'working' ? `noch ${formatWait(left)}` : can ? 'starten' : `${stored[st.plant]} von ${st.amount}`}
                 disabled={status === 'working' || (status === 'idle' && !can)}
                 onActivate={() => stationAct(st.id, status)}
                 label={status === 'done' ? `${st.name}: fertig, ${st.out} ${product.name} abholen` : status === 'working' ? `${st.name}: arbeitet noch ${formatWait(left)}` : can ? `${st.name}: Auftrag starten, ${st.amount} ${plant.name} werden zu ${st.out} ${product.name}` : `${st.name}: es fehlen ${plant.name} (${stored[st.plant]} von ${st.amount})`}

@@ -1,6 +1,6 @@
 import type { DiceTableSimRequest, DiceTableSimulator, TableDie } from '@brett-und-blatt/dice3d';
 import { canUseWebGL, DICE_SETS, requestShakePermission, shakeSupported, useShake, type DiceSetId } from '@brett-und-blatt/dice3d/light';
-import { KnsChoiceRow, KnsInfoRow, KnsSection, KnsToggleRow, usePhysics3DActive } from '@brett-und-blatt/ui';
+import { KnsChoiceRow, KnsInfoRow, KnsSection, PaintedIcon, KnsToggleRow, usePhysics3DActive } from '@brett-und-blatt/ui';
 import { Component, lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { loadHelperState, saveHelperState } from '../../lib/helpers';
 
@@ -114,7 +114,7 @@ export function Dice3dSettings({ prefs, setPrefs, webgl }: { prefs: Dice3dPrefs;
       <KnsToggleRow label="3D-Würfeltisch" hint="Antippen hält einen Würfel, Wischen über den Tisch würfelt." checked={prefs.on} onChange={(on) => setPrefs({ ...prefs, on })} />
       {prefs.on && (
         <>
-          <KnsChoiceRow<DiceSetId> label="Würfelset" mode="dialog" value={prefs.set} onChange={(set) => setPrefs({ ...prefs, set })} choices={DICE_SETS.map((s) => ({ value: s.id, label: `${s.emoji} ${s.name}` }))} />
+          <KnsChoiceRow<DiceSetId> label="Würfelset" mode="dialog" value={prefs.set} onChange={(set) => setPrefs({ ...prefs, set })} choices={DICE_SETS.map((s) => ({ value: s.id, label: <><PaintedIcon name={`wuerfel-${s.id}`} /> {s.name}</> }))} />
           {shakeSupported() && coarsePointer() && (
             <KnsToggleRow
               label="Schütteln zum Würfeln"

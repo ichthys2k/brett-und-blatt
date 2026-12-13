@@ -12,7 +12,7 @@ import type { CardDefinition, HousePower, Minion } from '../types';
 import { cardOrigin, getCardTraits, getMinionTraits, type TraitInfo } from './traits';
 import { uiCard } from './cardLookup';
 import { cardArtLargeUrlFor, cardArtOf, cardArtUrl, withCardArt } from './cardArt';
-import { KEYWORD_SYMBOLS, KeywordMark, StatGem, type StatState } from './symbole';
+import { KEYWORD_SYMBOLS, KeywordMark, StatGem, TraitArt, traitArtOf, type StatState } from './symbole';
 import type { KeywordId } from '../types';
 
 const baseCombatNotes = new Map<string, AnkiNote>();
@@ -72,10 +72,12 @@ export function TraitBadge({ trait, isOpponent }: { trait: TraitInfo; isOpponent
       title={trait.fullTitle}
       aria-label={`${trait.name}: ${trait.description}`}
     >
-      <span className="ds-trait-emoji">{trait.emoji}</span>
+      <span className="ds-trait-emoji">
+        <TraitArt id={trait.id} emoji={trait.emoji} size="1.4em" />
+      </span>
       <span className="ds-trait-tooltip" role="tooltip">
         <strong className="ds-trait-tooltip-title">
-          {trait.emoji} {trait.name}
+          <TraitArt id={trait.id} emoji={trait.emoji} /> {trait.name}
         </strong>
         <span className="ds-trait-tooltip-desc">{trait.description}</span>
       </span>
@@ -243,7 +245,7 @@ function ZoomCard({ def, minion, traits, rules, origin, quote }: { def: CardDefi
                     <KeywordMark keyword={trait.id as KeywordId} size="zoom" />
                   ) : (
                     <span className="ds-zoom-emoji" aria-hidden="true">
-                      {trait.emoji}
+                      <TraitArt id={trait.id} emoji={trait.emoji} size="100%" />
                     </span>
                   )}
                   <span>
@@ -304,7 +306,7 @@ export function zoomContent(item: ZoomItem, cosmetics: ZoomCosmetics): InspectCo
     emoji: def.emoji,
     stats,
     lines: def.text ? [def.text] : undefined,
-    keywords: traits.map((trait) => ({ emoji: trait.emoji, name: trait.name, text: trait.description })),
+    keywords: traits.map((trait) => ({ emoji: trait.emoji, art: traitArtOf(trait.id), name: trait.name, text: trait.description })),
     quote: quote || undefined,
     // Ein eigenes Kartenset darf den Regeltext ersetzen, wie es auch das Bild ersetzt.
     bare: true,

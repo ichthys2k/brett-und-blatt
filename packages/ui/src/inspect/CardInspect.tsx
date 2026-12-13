@@ -1,3 +1,4 @@
+import { PaintedIcon } from '../icons/painted';
 import {
   createContext,
   useContext,
@@ -42,6 +43,8 @@ export interface InspectImage {
 
 export interface InspectKeyword {
   emoji?: string;
+  /** Gemaltes Zeichen statt des Emoji (#1518). */
+  art?: string;
   name: string;
   text: string;
 }
@@ -475,7 +478,15 @@ export function InspectBody({ content, onClose, closeRef }: { content: InspectCo
             {content.keywords.map((keyword) => (
               <li key={keyword.name}>
                 <strong>
-                  {keyword.emoji ? `${keyword.emoji} ` : ''}
+                  {keyword.art ? (
+                    <>
+                      <PaintedIcon name={keyword.art} />{' '}
+                    </>
+                  ) : keyword.emoji ? (
+                    `${keyword.emoji} `
+                  ) : (
+                    ''
+                  )}
                   {keyword.name}:
                 </strong>{' '}
                 {keyword.text}

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { SeatRing, seatRingPosition, CardFan, dragTilt, useCallDeadline, useElementSize, usePointerDrag, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { PaintedIcon, SeatRing, seatRingPosition, CardFan, dragTilt, useCallDeadline, useElementSize, usePointerDrag, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { cardsLeftAfter, getActiveFace, targetKind, targetSeats } from '../rules';
 import { DARK_COLORS, LIGHT_COLORS, type UnoCard, type UnoColor, type UnoMove, type UnoState } from '../types';
 import './styles.css';
@@ -1068,7 +1068,13 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-label="Glücksrad: Farbe wählen">
           <div className="bg-zinc-900 border border-white/20 p-6 rounded-2xl shadow-2xl flex flex-col items-center gap-4 max-w-xs w-full text-center">
             <h3 className="text-lg font-extrabold text-white">
-              {spinChoice.field === 'colorDiscard' ? '▤ Welche Farbe abwerfen?' : '★ Bis zu welcher Farbe ziehen?'}
+              {spinChoice.field === 'colorDiscard' ? (
+                '▤ Welche Farbe abwerfen?'
+              ) : (
+                <>
+                  <PaintedIcon name="eins-stern" /> Bis zu welcher Farbe ziehen?
+                </>
+              )}
             </h3>
             <div className="grid grid-cols-2 gap-3 w-full">
               {moves
