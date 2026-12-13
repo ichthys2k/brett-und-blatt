@@ -240,6 +240,8 @@ function TavernCat({ position, rotY, onInteract }: { position: Vec3; rotY: numbe
 
 export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale = 1, yOffset = 0 }: BackdropProps) {
   const floor = useMemo(() => floorTexture(), []);
+  // Tischrand aus MaterialCraft (#1559).
+  const rim = useSurfaceMaps('nussbaum', 24, 1);
   // Kartentische bekommen Filz (#1550), alle anderen Eiche (#1549).
   const felt = spec !== undefined && tableKindOf(spec) === 'karten';
   const surface = useSurfaceMaps(felt ? 'filz' : 'eiche');
@@ -422,7 +424,7 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
         </mesh>
         <mesh position={[0, -0.04, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[tableR, 0.018, 8, 64]} />
-          <meshStandardMaterial color="#4c2f19" roughness={0.75} />
+          <meshStandardMaterial {...rim} color="#6a4226" roughness={0.65} />
         </mesh>
         {/* Mittelfuß bis zum Boden */}
         <mesh position={[0, (FLOOR * k) / 2, 0]} castShadow>

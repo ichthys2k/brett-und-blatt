@@ -16,6 +16,7 @@ import { resolveFigureModel, type TableFigureSetId } from './figures/catalog';
 import { CaptureLid, FallingDisc, RackLever } from './polish';
 import { buildPieceWaypoints, chooseMotionStyle, edgePointFor, matchMovedPieces, samplePieceMotion, type PieceMotionStyle } from './motion';
 import { SignMesh, TileMesh, benchSlot } from './tiles';
+import { SQUARE_VARIANTS, squareGeometries, useSurfaceMaps } from './kulissen/bausteine/platten';
 import { FigureMesh, HeroMesh, ManaCrystals, Socket, arenaSlot, heroSpot, manaSpot } from './arena';
 import { CARD_H, CardMesh, buttonSlot, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
 import { BOARD_TOP, RACK_BASE, RACK_Z, gridCell, rackColumnX, spotPosition, stepFocus, type FocusDirection, type FocusPoint, type Vec3 } from './layout';
@@ -514,12 +515,36 @@ function ColumnTarget({ x, y, width, height, onPress, label, hover }: { x: numbe
   );
 }
 
-function Plate({ size, color = '#7a5230' }: { size: [number, number]; color?: string }) {
+function Plate({ size, color = '#7a5230', stone = false }: { size: [number, number]; color?: string; stone?: boolean }) {
+  const surface = useSurfaceMaps('stein', 3);
   return (
     <mesh position={[0, 0.008, 0]}>
       <boxGeometry args={[size[0], 0.016, size[1]]} />
-      <meshStandardMaterial color={color} roughness={0.7} />
+      <meshStandardMaterial key={stone ? 'stein' : 'glatt'} {...(stone ? surface : null)} color={color} roughness={0.7} />
     </mesh>
+  );
+}
+
+/** Schachbrettfelder mit Ahorn- und Nussbaummaserung (#1557); die Feldfarbe des Spiels färbt das Holz ein. */
+function CheckeredSquares({ zone }: { zone: Extract<Zone, { kind: 'grid' }> }) {
+  const light = useSurfaceMaps('ahorn');
+  const dark = useSurfaceMaps('nussbaum');
+  const geometries = useMemo(() => [squareGeometries(zone.cell, 0.002, zone.cell), squareGeometries(zone.cell, 0.002, zone.cell, true)], [zone.cell]);
+  useEffect(() => () => geometries.flat().forEach((g) => g.dispose()), [geometries]);
+  const holes = new Set(zone.holes ?? []);
+  return (
+    <>
+      {Array.from({ length: zone.cols * zone.rows }, (_, i) => {
+        if (holes.has(i)) return null;
+        const [x, z] = gridCell(zone.cols, zone.rows, zone.cell, i);
+        const odd = ((i % zone.cols) + Math.floor(i / zone.cols)) % 2 === 1;
+        return (
+          <mesh key={`f${i}`} position={[x, BOARD_TOP - 0.0005, z]} geometry={geometries[odd ? 1 : 0]![(i * 5) % SQUARE_VARIANTS]}>
+            <meshStandardMaterial {...(odd ? dark : light)} color={zone.checkered![odd ? 1 : 0]} roughness={0.6} />
+          </mesh>
+        );
+      })}
+    </>
   );
 }
 
@@ -585,21 +610,10 @@ function ZoneFrame({ zone }: { zone: Zone }) {
           </mesh>,
         );
       }
-    if (zone.checkered)
-      for (let i = 0; i < zone.cols * zone.rows; i++) {
-        if (holes.has(i)) continue;
-        const [x, z] = gridCell(zone.cols, zone.rows, zone.cell, i);
-        const dark = ((i % zone.cols) + Math.floor(i / zone.cols)) % 2 === 1;
-        squares.push(
-          <mesh key={`f${i}`} position={[x, BOARD_TOP - 0.0005, z]}>
-            <boxGeometry args={[zone.cell, 0.002, zone.cell]} />
-            <meshStandardMaterial color={zone.checkered[dark ? 1 : 0]} roughness={0.6} />
-          </mesh>,
-        );
-      }
     return (
       <group position={[zone.at?.[0] ?? 0, 0, zone.at?.[1] ?? 0]}>
-        {zone.plate[0] > 0 && <Plate size={zone.plate} color={zone.color} />}
+        {zone.plate[0] > 0 && <Plate size={zone.plate} color={zone.color} stone={!!zone.checkered} />}
+        {zone.checkered && <CheckeredSquares zone={zone} />}
         {squares}
         {lines}
       </group>

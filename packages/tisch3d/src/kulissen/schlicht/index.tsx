@@ -7,6 +7,8 @@ import type { Backdrop, BackdropProps } from '../types';
 
 function Schlicht({ vr = false, worldScale = 1, yOffset = 0 }: BackdropProps) {
   const wood = useSurfaceMaps('eiche');
+  // Ruhiges Tuch in der Tischmitte (#1562).
+  const cloth = useSurfaceMaps('tuch', 8);
   if (vr) return null;
   const s = Math.max(0.1, worldScale);
   return (
@@ -21,6 +23,10 @@ function Schlicht({ vr = false, worldScale = 1, yOffset = 0 }: BackdropProps) {
           <cylinderGeometry args={[0.62, 0.62, 0.02, 64]} />
           <meshStandardMaterial {...wood} color="#9a8272" roughness={0.9} />
         </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.0004, 0]} receiveShadow>
+          <circleGeometry args={[0.4, 64]} />
+          <meshStandardMaterial {...cloth} color="#5d6b62" roughness={0.95} />
+        </mesh>
       </group>
     </>
   );
@@ -29,7 +35,7 @@ function Schlicht({ vr = false, worldScale = 1, yOffset = 0 }: BackdropProps) {
 export const schlicht: Backdrop = {
   id: 'schlicht',
   name: 'Schlicht',
-  description: 'Runder Holztisch ohne Umgebung.',
+  description: 'Runder Holztisch mit Tuch, ohne Umgebung.',
   kinds: ['brett', 'stern', 'gestell', 'wuerfel', 'lege', 'plaetze', 'karten', 'kampf', 'ohne'],
   vrMaxRadius: Number.POSITIVE_INFINITY,
   budget: { pointLights: 1 },

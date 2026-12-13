@@ -6,6 +6,7 @@
 import type { CardFace, TableSpec, Zone } from '@brett-und-blatt/engine';
 import { useState } from 'react';
 import { CanvasTexture, SRGBColorSpace } from 'three';
+import { useSurfaceMaps } from './kulissen/bausteine/platten';
 import type { Vec3 } from './layout';
 import { benchSlot } from './tiles';
 import { mathToPlain } from '@brett-und-blatt/engine';
@@ -277,12 +278,13 @@ const WOOD = ['#8a5a32', '#b07a45', '#6b4728'];
 /** Ein Stapel Holzmarken. */
 export function ChipStack({ position, amount }: { position: Vec3; amount: number }) {
   const n = chipCount(amount);
+  const wood = useSurfaceMaps('ahorn');
   return (
     <group position={position}>
       {Array.from({ length: n }, (_, i) => (
         <mesh key={i} position={[0, 0.003 + i * 0.0055, 0]}>
           <cylinderGeometry args={[0.017, 0.017, 0.005, 20]} />
-          <meshStandardMaterial color={WOOD[i % WOOD.length]} roughness={0.75} />
+          <meshStandardMaterial {...wood} color={WOOD[i % WOOD.length]} roughness={0.75} />
         </mesh>
       ))}
     </group>

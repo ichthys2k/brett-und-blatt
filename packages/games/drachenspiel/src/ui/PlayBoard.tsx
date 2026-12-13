@@ -55,6 +55,25 @@ function FloatBadges({ floats }: { floats: Float[] }) {
   );
 }
 
+/**
+ * Treffer-Effekt (#1563) über einem Ziel. Er läuft zu Ende, auch wenn der Schritt der Wiedergabe schon vorbei
+ * ist (ein Zauber-Treffer dauert nur 340 ms), und räumt sich dann selbst weg.
+ */
+function HitSprite({ hit }: { hit: boolean }) {
+  const [state, setState] = useState({ hit: false, playing: false });
+  if (state.hit !== hit) setState({ hit, playing: hit || state.playing });
+  if (!state.playing) return null;
+  return (
+    <span
+      className="bub-sprite ds-hit-sprite"
+      aria-hidden="true"
+      onAnimationEnd={(event) => event.animationName === 'bub-sprite-show' && setState((s) => ({ ...s, playing: false }))}
+    />
+  );
+}
+
+const isDamaged = (floats: Float[]) => floats.some((float) => float.kind === 'damage');
+
 function MinionView({
   shown,
   isOwner,
@@ -64,6 +83,7 @@ function MinionView({
   isHinted,
   attackVector,
   floats,
+  hitFx,
   isImpacted,
   onClick,
   inspectProps,
@@ -79,6 +99,8 @@ function MinionView({
   isHinted: boolean;
   attackVector?: { dx: number; dy: number };
   floats: Float[];
+  /** Treffer-Effekt zeigen (bei ausgeschaltetem Spielton nicht, #1563). */
+  hitFx: boolean;
   isImpacted: boolean;
   onClick: () => void;
   /** Großansicht (#418) samt Ziehen und Tastatur, zusammengeführt von `useInspect().props`. */
@@ -183,6 +205,7 @@ function MinionView({
         </div>
       )}
       <FloatBadges floats={floats} />
+      <HitSprite hit={hitFx && isDamaged(floats)} />
     </div>
   );
 }
@@ -194,6 +217,7 @@ function HeroBar({
   health,
   armor,
   floats,
+  hitFx,
   impacted,
   targetable,
   canAttack,
@@ -216,6 +240,7 @@ function HeroBar({
   health: number;
   armor: number;
   floats: Float[];
+  hitFx: boolean;
   impacted: boolean;
   targetable?: boolean;
   canAttack?: boolean;
@@ -307,6 +332,7 @@ function HeroBar({
       data-hero-seat={seat}
     >
       <FloatBadges floats={floats} />
+      <HitSprite hit={hitFx && isDamaged(floats)} />
       <div className="ds-held-row">
         <div className="ds-held-side ds-held-left">
           {strength > 0 && (
@@ -354,7 +380,7 @@ function HeroBar({
   );
 }
 
-export function PlayBoard({ view, legalMoves, onMove, viewer, seatNames, events, hint, clock }: BoardProps<DrachenspielView, DrachenspielMove>) {
+export function PlayBoard({ view, legalMoves, onMove, viewer, seatNames, events, hint, clock, audio }: BoardProps<DrachenspielView, DrachenspielMove>) {
   const cardCosmetics = useCardCosmetics();
   const [selectedAttackerId, setSelectedAttackerId] = useState<string | null>(null);
   /** Handkarte eines Zaubers mit Ziel, der gerade auf sein Ziel wartet. */
@@ -437,6 +463,9 @@ export function PlayBoard({ view, legalMoves, onMove, viewer, seatNames, events,
     const timer = window.setTimeout(() => setNotice(null), 3000);
     return () => window.clearTimeout(timer);
   }, [notice]);
+
+  // „Spielton aus“ heißt auch: keine Treffer-Effekte (#1563).
+  const hitFx = audio?.effects !== 0;
 
   const { dragState, bindDrag, cancelDrag } = usePointerDrag<DrachenDragItem>({
     threshold: 6,
@@ -644,6 +673,7 @@ export function PlayBoard({ view, legalMoves, onMove, viewer, seatNames, events,
           attackVector={attackVector?.id === `hero-${oppSeat}` ? attackVector : undefined}
           dropTarget="enemy-hero"
           floats={floatsOf(`hero-${oppSeat}`)}
+          hitFx={hitFx}
           impacted={isImpacted(`hero-${oppSeat}`)}
           targetable={canTargetHero}
           hinted={hintedIds.has(`hero-${oppSeat}`)}
@@ -702,6 +732,7 @@ export function PlayBoard({ view, legalMoves, onMove, viewer, seatNames, events,
                   isHinted={hintedIds.has(m.id)}
                   attackVector={attackVector?.id === m.id ? attackVector : undefined}
                   floats={floatsOf(m.id)}
+                  hitFx={hitFx}
                   isImpacted={isImpacted(m.id)}
                   onClick={() => handleMinionClick(m, false)}
                   inspectProps={inspect.props(zoomOf({ kind: 'minion', minion: m }), { onKeyDown: (event) => activate(event, () => handleMinionClick(m, false)) }, inspectOptions)}
@@ -737,6 +768,7 @@ export function PlayBoard({ view, legalMoves, onMove, viewer, seatNames, events,
                   isHinted={hintedIds.has(m.id)}
                   attackVector={attackVector?.id === m.id ? attackVector : undefined}
                   floats={floatsOf(m.id)}
+                  hitFx={hitFx}
                   isImpacted={isImpacted(m.id)}
                   onClick={() => handleMinionClick(m, true)}
                   inspectProps={inspect.props(
@@ -770,6 +802,7 @@ export function PlayBoard({ view, legalMoves, onMove, viewer, seatNames, events,
           onClick={handleOwnHeroClick}
           onPointerDown={heroCanAttack ? bindDrag({ kind: 'minion', minionId: HERO_ATTACKER }).onPointerDown : undefined}
           floats={floatsOf(`hero-${mySeat}`)}
+          hitFx={hitFx}
           impacted={isImpacted(`hero-${mySeat}`)}
           inspectOptions={inspectOptions}
           power={
