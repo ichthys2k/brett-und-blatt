@@ -21,6 +21,7 @@ import { currentProgress, setRewardsHidden, useRewardsHidden } from '../../lib/r
 import { categoryStamp, learnStampDescription, learnStamps, STAMP_ICON, stampCount, stampDescription, stampsFor } from '../../lib/stamps';
 import { storage } from '../../lib/storage';
 import { levelOf, LEVELS, nextLevelGaps } from '../../lib/stufen';
+import { CategoryIcon } from '../../components/CategoryIcon';
 import { CATEGORIES } from '../../lib/rubriken';
 import { ConsoleCrest } from './ConsoleCrest';
 import { ACHIEVEMENTS, CRIB_FIGURES, RESIDENTS, TREATS, stampOverview } from '@brett-und-blatt/brezelbach';
@@ -107,7 +108,7 @@ export function ConsoleStamps() {
         return (
           <KnsSection
             key={category.id}
-            title={`${category.icon} ${category.title}`}
+            title={<><CategoryIcon id={category.id} icon={category.icon} /> {category.title}</>}
             hint={banner.earned ? `✅ ${t('pass.stamps.categoryDone')}${banner.at ? ` · ${day(banner.at)}` : ''}` : t('pass.stamps.categoryProgress', { played: banner.played, total: banner.total })}
           >
             {list.map((game) => {

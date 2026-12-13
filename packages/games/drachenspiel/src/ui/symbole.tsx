@@ -7,6 +7,7 @@
  * Eingebaut werden die Bausteine erst in S2 bis S4 (Feld-, Hand- und Zoomkarte).
  */
 import type { ReactNode } from 'react';
+import { PaintedIcon, paintedUrl } from '@brett-und-blatt/ui';
 import type { KeywordId } from '../types';
 import { TRAIT_DEFINITIONS } from './traits';
 import './symbole.css';
@@ -206,6 +207,44 @@ export const KEYWORD_SYMBOLS: Record<KeywordId, KeywordSymbol> = {
   },
 };
 
+/** Gemaltes Bild je Eigenschaft (#1518): Schlüsselwörter und die übrigen Eigenschaften aus `traits.ts`. */
+const TRAIT_ART: Record<string, string> = {
+  taunt: 'zug-schildwall',
+  stealth: 'zug-verkleidet',
+  bubble: 'zug-prunkschild',
+  poisonous: 'zug-meisterstoss',
+  rush: 'zug-ansturm',
+  sprinter: 'zug-sprinter',
+  doubleStrike: 'zug-doppelschlag',
+  lifesteal: 'zug-lebenskraft',
+  frostbite: 'zug-kaeltestarre',
+  reborn: 'zug-zweitechance',
+  immune: 'zug-eingerollt',
+  elusive: 'zug-scheu',
+  tradeable: 'zug-tauschen',
+  combo: 'zug-rudel',
+  outcast: 'zug-einzelgaenger',
+  kin: 'zug-sippe',
+  battlecry: 'zug-fanfare',
+  turnend: 'zug-zugende',
+  aftercast: 'zug-nachkniff',
+  deathrattle: 'zug-vermaechtnis',
+  spellPower: 'zug-naturkraft',
+  dormant: 'zug-winterschlaf',
+  building: 'zug-bau',
+  frozen: 'zug-erstarrt',
+  silenced: 'zug-beruhigt',
+};
+
+/** Bildname zu einer Eigenschaft; ausgelöste Eigenschaften tragen eine laufende Nummer (`battlecry_0`). */
+export const traitArtOf = (id: string): string | undefined => TRAIT_ART[id.replace(/_\d+$/, '')];
+
+/** Das Zeichen einer Eigenschaft: das gemalte Bild, sonst ihr Emoji. */
+export function TraitArt({ id, emoji, size }: { id: string; emoji: string; size?: string }) {
+  const name = traitArtOf(id);
+  return name && paintedUrl(name) ? <PaintedIcon name={name} size={size} /> : <>{emoji}</>;
+}
+
 export interface KeywordMarkProps {
   keyword: KeywordId;
   size?: SymbolSize;
@@ -216,6 +255,7 @@ export interface KeywordMarkProps {
 export function KeywordMark({ keyword, size = 'hand', className }: KeywordMarkProps) {
   const symbol = KEYWORD_SYMBOLS[keyword];
   const trait = TRAIT_DEFINITIONS[keyword];
+  const art = paintedUrl(traitArtOf(keyword) ?? '');
   return (
     <span
       className={`ds-sym-mark ds-sym-${size}${className ? ` ${className}` : ''}`}
@@ -227,7 +267,7 @@ export function KeywordMark({ keyword, size = 'hand', className }: KeywordMarkPr
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <circle cx="12" cy="12" r="10.8" fill={symbol.color} stroke={OUTLINE} strokeWidth="1.8" />
         <circle cx="12" cy="12" r="9.2" fill="none" stroke="#fff" strokeWidth="0.9" opacity="0.35" />
-        <g transform="translate(12 12) scale(0.8) translate(-12 -12)">{symbol.glyph}</g>
+        {art ? <image href={art} x="3.4" y="3.4" width="17.2" height="17.2" /> : <g transform="translate(12 12) scale(0.8) translate(-12 -12)">{symbol.glyph}</g>}
       </svg>
     </span>
   );
