@@ -725,17 +725,17 @@
     "uebernommen": "2026-12-08"
   },
   {
-    "schluessel": "mill.stein",
-    "datei": "mill/stein.glb",
-    "lod1": "mill/stein-lod1.glb",
-    "lod1Dreiecke": 600,
-    "titel": "Mühle-Stein (Holz)",
+    "schluessel": "mill.stein-dunkel",
+    "datei": "mill/stein-dunkel.glb",
+    "lod1": "mill/stein-dunkel-lod1.glb",
+    "lod1Dreiecke": 599,
+    "titel": "Mühle-Stein (Holz, dunkel)",
     "autor": "Brett & Blatt (Cornelius Lipponer)",
     "quelle": "eigen:originale/3d/mill/stein",
-    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, TextureCraft",
     "lizenz": "CC BY-SA 4.0",
     "dreiecke": 2200,
-    "groesseKb": 66.7,
+    "groesseKb": 72.4,
     "hoeheMeter": 0.012,
     "kollision": {
       "form": "cylinder",
@@ -747,7 +747,32 @@
         "tiefe": 0.06458
       }
     },
-    "uebernommen": "2026-12-08"
+    "uebernommen": "2026-12-13"
+  },
+  {
+    "schluessel": "mill.stein-hell",
+    "datei": "mill/stein-hell.glb",
+    "lod1": "mill/stein-hell-lod1.glb",
+    "lod1Dreiecke": 599,
+    "titel": "Mühle-Stein (Holz, hell)",
+    "autor": "Brett & Blatt (Cornelius Lipponer)",
+    "quelle": "eigen:originale/3d/mill/stein",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, TextureCraft",
+    "lizenz": "CC BY-SA 4.0",
+    "dreiecke": 2200,
+    "groesseKb": 85.3,
+    "hoeheMeter": 0.012,
+    "kollision": {
+      "form": "cylinder",
+      "halbhoehe": 0.00624,
+      "radius": 0.03234,
+      "bbox": {
+        "breite": 0.06468,
+        "hoehe": 0.01248,
+        "tiefe": 0.06458
+      }
+    },
+    "uebernommen": "2026-12-13"
   },
   {
     "schluessel": "mole-tunnels.maulwurf",
