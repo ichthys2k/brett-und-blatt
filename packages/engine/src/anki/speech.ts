@@ -351,3 +351,25 @@ export function mathToSpeech(text: string): string {
   const plain = hasMath(text) ? splitMath(text).map((p) => ('tex' in p ? ` ${texToSpeechPlain(p.tex)} ` : p.text)).join('') : text;
   return speakPlain(plain, text);
 }
+
+const NUMBER_FRAGMENTS =
+  /^(?:null|einen|eine|eins|ein|zwei|drei|vier|fünf|sechs|sech|sieben|sieb|acht|neun|zehn|elf|zwölf|zwanzig|dreißig|vierzig|fünfzig|sechzig|siebzig|achtzig|neunzig|hundert|tausend|und)+$/i;
+
+/**
+ * Zerlegt einen Sprechtext in Bausteine, für die es einzeln Aufnahmen geben kann: Wörter, und lange Zahlwörter
+ * an der Stelle „tausend“ („dreihundertvierzigtausendfünfundachtzig“ → „dreihundertvierzig“, „tausend“,
+ * „fünfundachtzig“). Satzzeichen am Rand fallen weg. Die App setzt damit eine Aufgabe zusammen, für die es als
+ * Ganzes keine Aufnahme gibt (zufällige große Zahlen), statt auf die Browserstimme auszuweichen.
+ */
+export function speechBlocks(spoken: string): string[] {
+  const out: string[] = [];
+  for (const raw of spoken.split(/\s+/)) {
+    const word = raw.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+    if (!word) continue;
+    const lower = word.toLowerCase();
+    if (lower !== 'tausend' && lower.includes('tausend') && NUMBER_FRAGMENTS.test(lower)) {
+      for (const piece of lower.split(/(tausend)/)) if (piece) out.push(piece);
+    } else out.push(word);
+  }
+  return out;
+}

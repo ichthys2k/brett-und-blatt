@@ -23,14 +23,14 @@ await build({
   stdin: {
     contents: [
       "export { deriveItems, fieldText } from './packages/engine/src/anki/learnItems';",
-      "export { mathToSpeech } from './packages/engine/src/anki/speech';",
+      "export { mathToSpeech, speechBlocks } from './packages/engine/src/anki/speech';",
       "export { Rng } from './packages/engine/src/random';",
     ].join('\n'),
     resolveDir: root, sourcefile: 'luecken-einstieg.ts', loader: 'ts',
   },
   bundle: true, platform: 'node', format: 'esm', outfile: bundlePath, logLevel: 'error',
 });
-const { deriveItems, fieldText, mathToSpeech, Rng } = await import(bundlePath);
+const { deriveItems, fieldText, mathToSpeech, speechBlocks, Rng } = await import(bundlePath);
 
 function fnv1a64(input) {
   let h = 0xcbf29ce484222325n;
@@ -41,7 +41,9 @@ function fnv1a64(input) {
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'apps/web/src/lib/vorleser-manifest.json'), 'utf8'));
 const known = { ...manifest.files, ...manifest.parts };
 const speak = (t) => mathToSpeech(t).replace(/\s+/g, ' ').trim();
-const has = (spoken) => spoken === '' || Boolean(known[fnv1a64(`vorleser-kind\n${spoken}`)] || known[spoken]);
+const hasExact = (spoken) => Boolean(known[fnv1a64(`vorleser-kind\n${spoken}`)] || known[spoken]);
+// Wie die Web-App: ganze Aufnahme oder, wenn nicht vorhanden, alle Bausteine (Zahlen/Wörter) einzeln.
+const has = (spoken) => spoken === '' || hasExact(spoken) || speechBlocks(spoken).every(hasExact);
 
 function parse(file) {
   let columns = [];

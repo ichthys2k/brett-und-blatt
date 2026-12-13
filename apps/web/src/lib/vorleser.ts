@@ -1,4 +1,4 @@
-import { mathToSpeech } from '@brett-und-blatt/engine';
+import { mathToSpeech, speechBlocks } from '@brett-und-blatt/engine';
 import { registerSpeech, registerSpeechSequence, registerSpeechTask } from '@brett-und-blatt/ui';
 import { GAME_SERVER } from './server';
 import { music } from './music';
@@ -61,6 +61,30 @@ export function vorleserFile(text: string): string | null {
   const hash = speechHashFromSpoken(spoken);
   const id = FILES[hash] ?? FILES[spoken];
   return id ? `${id}.mp3` : null;
+}
+
+/** Dateikennungen der Bausteine eines Textes (Wörter, Zahlgruppen), wenn der Text als Ganzes keine Aufnahme hat. */
+function blockIds(spoken: string): string[] | null {
+  const blocks = speechBlocks(spoken);
+  if (blocks.length < 2) return null;
+  const ids: string[] = [];
+  for (const block of blocks) {
+    const id = FILES[speechHashFromSpoken(block)];
+    if (!id) return null;
+    ids.push(id);
+  }
+  return ids;
+}
+
+/** Kennungen der Aufnahmen für einen Sprechtext: eine Datei für den ganzen Text oder die Bausteine; sonst null. */
+function recordingIds(spoken: string): string[] | null {
+  const id = FILES[speechHashFromSpoken(spoken)] ?? FILES[spoken];
+  return id ? [id] : blockIds(spoken);
+}
+
+/** Gibt es für den Text Aufnahmen (ganz oder aus Bausteinen)? Sonst spräche die Browserstimme. */
+export function vorleserAvailable(text: string): boolean {
+  return recordingIds(speechText(text)) !== null;
 }
 
 // Solange der Vorleser spricht, läuft die Musik auf 10 %. Kurze Pausen zwischen Teilen einer Folge
@@ -130,20 +154,11 @@ function playSpoken(spoken: string, opts: { volume?: number; force?: boolean } =
   if (!spoken) return false;
   stopSpeech();
   duckMusic(true);
-  const hash = speechHashFromSpoken(spoken);
-  const id = FILES[hash] ?? FILES[spoken];
-  const file = id && BASE ? `${BASE}${id}.mp3` : null;
-  if (file) {
-    const audio = new Audio(file);
-    audio.volume = Math.max(0, Math.min(1, volume));
-    currentAudio = audio;
-    audio.onended = () => {
-      if (currentAudio === audio) currentAudio = null;
-      duckMusic(false);
-    };
-    void audio.play().catch(() => {
-      if (currentAudio === audio) currentAudio = null;
-      speakWithBrowser(spoken, volume);
+  const ids = recordingIds(spoken);
+  if (ids && BASE) {
+    // Ein Text, den es nur in Bausteinen gibt, läuft als kurze Folge; sonst spielt die eine Datei.
+    void playFilesAsync(ids, volume).then((ok) => {
+      if (ok === 'error') speakWithBrowser(spoken, volume);
     });
     return true;
   }
@@ -181,44 +196,67 @@ export async function speakMathSequence(texts: string[], opts: { volume?: number
   return true;
 }
 
+/** Spielt Aufnahmen nacheinander: 'ok' (alle), 'error' (eine ließ sich nicht abspielen), 'aborted' (stopSpeech). */
+function playFilesAsync(ids: string[], volume: number): Promise<'ok' | 'error' | 'aborted'> {
+  return new Promise((resolve) => {
+    let finished = false;
+    let index = 0;
+    const done = (result: 'ok' | 'error' | 'aborted') => {
+      if (finished) return;
+      finished = true;
+      if (abortPart === abort) abortPart = null;
+      resolve(result);
+    };
+    // stopSpeech() (neue Folge, Seitenwechsel): still beenden, nicht auf die Browserstimme ausweichen.
+    const abort = () => done('aborted');
+    abortPart = abort;
+    const next = () => {
+      if (finished) return;
+      const id = ids[index++];
+      if (!id) return done('ok');
+      const audio = new Audio(`${BASE}${id}.mp3`);
+      audio.volume = Math.max(0, Math.min(1, volume));
+      currentAudio = audio;
+      let failed = false;
+      // onerror und ein abgelehntes play() melden denselben Fehler; er zählt nur einmal.
+      const fail = () => {
+        if (failed) return;
+        failed = true;
+        if (currentAudio === audio) currentAudio = null;
+        done('error');
+      };
+      audio.onended = () => {
+        if (currentAudio === audio) currentAudio = null;
+        next();
+      };
+      audio.onerror = fail;
+      void audio.play().catch(fail);
+    };
+    next();
+  });
+}
+
 function playSpokenAsync(spoken: string, volume: number): Promise<boolean> {
   return new Promise((resolveRaw) => {
     let done = false;
     const resolve = (ok: boolean) => {
       if (done) return;
       done = true;
-      if (abortPart === abort) abortPart = null;
       duckMusic(false);
       resolveRaw(ok);
     };
-    // stopSpeech() (neue Folge, Seitenwechsel): still beenden, nicht auf die Browserstimme ausweichen.
-    const abort = () => {
-      done = true;
-      resolveRaw(false);
-    };
     if (!spoken) return resolve(false);
-    abortPart = abort;
     duckMusic(true);
-    // onerror und ein abgelehntes play() melden denselben Fehler; die Browserstimme spricht nur einmal.
-    let fellBack = false;
-    const fallback = () => {
-      if (done || fellBack) return;
-      fellBack = true;
+    const ids = BASE ? recordingIds(spoken) : null;
+    if (!ids) {
       void speakWithBrowserAsync(spoken, volume).then(resolve);
-    };
-    const hash = speechHashFromSpoken(spoken);
-    const id = FILES[hash] ?? FILES[spoken];
-    const file = id && BASE ? `${BASE}${id}.mp3` : null;
-    if (file) {
-      const audio = new Audio(file);
-      audio.volume = Math.max(0, Math.min(1, volume));
-      currentAudio = audio;
-      audio.onended = () => { if (currentAudio === audio) currentAudio = null; resolve(true); };
-      audio.onerror = () => { if (currentAudio === audio) currentAudio = null; fallback(); };
-      void audio.play().catch(() => { if (currentAudio === audio) currentAudio = null; fallback(); });
       return;
     }
-    fallback();
+    void playFilesAsync(ids, volume).then((result) => {
+      if (result === 'ok') resolve(true);
+      else if (result === 'aborted') resolve(false);
+      else void speakWithBrowserAsync(spoken, volume).then(resolve);
+    });
   });
 }
 
@@ -294,7 +332,7 @@ export async function speakTaskParts(
   await manifestLoad;
   // Teile ohne Sprechtext (z. B. ein Komma) fallen weg; erst dann entscheidet sich, ob alle Bausteine da sind.
   const audible = (parts ?? []).filter((part) => speechText(part) !== '');
-  const complete = audible.length > 1 && audible.every((part) => vorleserFile(part) !== null);
+  const complete = audible.length > 1 && audible.every((part) => vorleserAvailable(part));
   const head = [...(opts.lead ?? []), ...(complete ? audible : [fallbackText])];
   const onTail = opts.onTail;
   const onPart = onTail ? (index: number | null) => onTail(index === null || index < head.length ? null : index - head.length) : undefined;

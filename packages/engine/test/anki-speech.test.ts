@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decimalToWords, fractionToWords, mathToSpeech, numberToWords, ordinalToWords } from '../src';
+import { decimalToWords, fractionToWords, mathToSpeech, numberToWords, ordinalToWords, speechBlocks } from '../src';
 
 describe('Sprechtext für den Vorleser (#1432)', () => {
   it('Zahlwörter', () => {
@@ -141,5 +141,16 @@ describe('Sprechtext für alle Mathe-Pakete (#1432)', async () => {
     expect(mathToSpeech('\\(x_1\\)')).toBe('x eins');
     expect(mathToSpeech('O₁ + O₂')).toBe('O eins plus O zwei');
     expect(mathToSpeech('x₁ mal y₁ ist gleich x₂ mal y₂')).toBe('x eins mal y eins ist gleich x zwei mal y zwei');
+  });
+});
+
+describe('Sprech-Bausteine (#1508)', () => {
+  it('zerlegt große Zahlen an „tausend“', () => {
+    expect(speechBlocks('dreihundertvierzigtausendfünfundachtzig')).toEqual(['dreihundertvierzig', 'tausend', 'fünfundachtzig']);
+    expect(speechBlocks('tausendeinhundertzwei')).toEqual(['tausend', 'einhundertzwei']);
+  });
+  it('lässt Wörter ganz und entfernt Satzzeichen', () => {
+    expect(speechBlocks('Tausendstel, plus zwei.')).toEqual(['Tausendstel', 'plus', 'zwei']);
+    expect(speechBlocks('')).toEqual([]);
   });
 });
