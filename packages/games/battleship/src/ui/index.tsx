@@ -385,7 +385,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, events, hint }: Bo
 function SeatSymbol({ seat, className = '' }: { seat: SeatId; className?: string }) {
   return (
     <span className={`bs-symbol ${className}`} aria-hidden="true">
-      {seat === 0 ? '🚢' : '⛴️'}
+      {seat === 0 ? '🚢' : '🚢'}
     </span>
   );
 }

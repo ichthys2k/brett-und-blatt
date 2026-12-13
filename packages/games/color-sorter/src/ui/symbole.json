@@ -30,7 +30,7 @@
  "🖌️": "narrenhof-painter",
  "🧘": "narrenhof-patience",
  "🥧": "narrenhof-pi",
- "👩‍🍳": "narrenhof-piggy",
+ "👩": "narrenhof-piggy",
  "🧮": "narrenhof-primeScholar",
  "👵": "narrenhof-queenMother",
  "🧳": "narrenhof-rental",
@@ -49,5 +49,5 @@
  "👫": "narrenhof-twins",
  "🪓": "narrenhof-woodcutter",
  "🥐": "narrenhof-yellow",
- "👨‍👩‍👧‍👦": "narrenhof-family"
+ "👪": "narrenhof-family"
 }

@@ -5,7 +5,7 @@
 //
 // `tests/emoji-frei.test.ts` vergleicht die Zählung mit der Baseline: sie darf nur sinken.
 // Gezählt werden nur Emoji, die KEINE unserer Schriften (Symbole und Bilder, `apps/web/src/assets/schrift/bub-emoji.json`)
-// zeichnet – also die Stellen, an denen noch die Systemglyphe erscheint. Nicht gezählt: Tests, Skripte, Doku, `content/`
+// zeichnet – also die Stellen, an denen noch die Systemglyphe erscheint. Die 16 Raumcode-Emoji zählen nicht. Nicht gezählt: Tests, Skripte, Doku, `content/`
 // (Lernstoff) und die Ausnahmen in `AUSNAHMEN`. Mit `--alle` zählt auch, was die Schrift schon abdeckt.
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -27,6 +27,8 @@ const TEXT_SYMBOLS = new Set([...'✓✕✗✘✔✖★☆♥♦♣♠♪♫☰�
  */
 export const AUSNAHMEN = new Set([
   'packages/online/src/codes.ts',
+  // Das Suchmuster für Emoji selbst.
+  'packages/ui/src/icons/glyphs.ts',
   'packages/online/src/pairing-crypto.ts',
   'packages/online/src/avatars.ts',
   'apps/web/src/lib/avatarMap.json',
@@ -62,6 +64,9 @@ export function countEmoji(base = root, alle = false) {
   const counts = {};
   const abgedeckt = new Set();
   if (!alle) {
+    // Die 16 Raumcode-Emoji bleiben echte Emoji, wo immer sie vorkommen (Raumcode, Kopplung, Platzhalter, Schlüssel).
+    const codes = readFileSync(join(base, 'packages/online/src/codes.ts'), 'utf8');
+    for (const [, g] of (/ROOM_EMOJIS = \[([\s\S]*?)\] as const/.exec(codes)?.[1] ?? '').matchAll(/'([^']+)'/g)) abgedeckt.add(g.codePointAt(0));
     const daten = JSON.parse(readFileSync(join(base, 'apps/web/src/assets/schrift/bub-emoji.json'), 'utf8'));
     for (const p of [...daten.zeichen, ...daten.bilder]) abgedeckt.add(p);
   }

@@ -640,7 +640,7 @@ const de = {
   'schoolLogin.choose': 'Wähle deine Klasse.',
   'schoolLogin.none': 'Diese Schule hat noch keine Klassen. Frag deine Lehrkraft.',
   'schoolLogin.forget': 'Diese Schule auf dem Gerät vergessen',
-  'teacherConfirm.ask': '👩‍🏫 Lehrkraft fragen',
+  'teacherConfirm.ask': '🎓 Lehrkraft fragen',
   'teacherConfirm.askHint': 'Bilder vergessen? Deine Lehrkraft schickt dir deinen Pass auf dieses Gerät.',
   'teacherConfirm.waitSub': 'Deine Lehrkraft bekommt Bescheid.',
   'teacherConfirm.waiting': 'Warte auf deine Lehrkraft … Sie kommt zu dir und vergleicht die Bilder.',
