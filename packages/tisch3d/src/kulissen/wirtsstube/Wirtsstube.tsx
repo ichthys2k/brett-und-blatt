@@ -418,7 +418,7 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
       <group position={[0, yOffset, 0]} scale={s}>
         <mesh rotation={[0, Math.PI / 2, 0]} position={[0, -0.02, 0]} receiveShadow>
           <cylinderGeometry args={[tableR, tableR, 0.04, 64]} />
-          <meshStandardMaterial {...surface} color={felt ? (dark ? '#2e5c40' : '#d8d8d8') : '#b9a48e'} roughness={felt ? 1 : 0.85} />
+          <meshStandardMaterial {...surface} color={felt ? (dark ? '#2e5c40' : '#a4d0ae') : '#b9a48e'} roughness={felt ? 1 : 0.85} />
         </mesh>
         <mesh position={[0, -0.04, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[tableR, 0.018, 8, 64]} />
