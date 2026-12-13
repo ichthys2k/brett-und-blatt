@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAILBOX_IDLE_MS, MAILBOX_OPEN_MAX, MAILBOX_TOUCH_MS, decideBind, depositCode, dropRedeemed, emptyMailbox, mailboxExpired, mailboxKeyHash, mailboxKeyMatches, makeRedeemCode, parseMailboxId, parseMailboxPath, parseRedeemCode, touchMailbox, validMailboxKey } from '../src';
+import { cardMailboxId, cardMailboxKey, isCardMailboxId, mayOpenMailbox, ownsCardMailbox, MAILBOX_IDLE_MS, MAILBOX_OPEN_MAX, MAILBOX_TOUCH_MS, decideBind, depositCode, dropRedeemed, emptyMailbox, mailboxExpired, mailboxKeyHash, mailboxKeyMatches, makeRedeemCode, parseMailboxId, parseMailboxPath, parseRedeemCode, touchMailbox, validMailboxKey } from '../src';
 
 const TEST_KEY = '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f';
 const BOX = '0123456789abcdef0123456789abcdef';
@@ -14,8 +14,26 @@ describe('Backzeit-Briefkasten', () => {
     expect(validMailboxKey('A'.repeat(32))).toBe(false);
   });
 
+  it('Briefkasten aus der Rettungskarte: fester Prüfwert (gleich im Familienrat, Repo startseite)', async () => {
+    const key = await cardMailboxKey('ABCD2345EFGH6789');
+    expect(key).toBe('7547a7b87c88e067fe0d0ce7a81dd076');
+    const id = await cardMailboxId(key);
+    expect(id).toBe('431f9e3c41b543bdbaaffbdbe5475bdd4a73579b');
+    expect(isCardMailboxId(id)).toBe(true);
+    expect(isCardMailboxId(BOX)).toBe(false);
+    // Die Verbinde-Links bleiben bei 32 Zeichen; eine Karten-Kennung ist kein Verbinde-Code.
+    expect(parseMailboxId(id)).toBeNull();
+    expect(await ownsCardMailbox(id, key)).toBe(true);
+    expect(await ownsCardMailbox(id, '1'.repeat(32))).toBe(false);
+    expect(await ownsCardMailbox(BOX, key)).toBe(false);
+    expect(mayOpenMailbox(undefined, 'x', true)).toBe(true);
+    expect(mayOpenMailbox(emptyMailbox(0), 'x', false)).toBe(false);
+  });
+
   it('liest Pfade', () => {
     expect(parseMailboxPath(`/briefkasten/${BOX}/einwerfen`)).toEqual({ id: BOX, action: 'einwerfen' });
+    expect(parseMailboxPath(`/briefkasten/${'a'.repeat(40)}/abholen`)).toEqual({ id: 'a'.repeat(40), action: 'abholen' });
+    expect(parseMailboxPath(`/briefkasten/${'a'.repeat(36)}/abholen`)).toBeNull();
     expect(parseMailboxPath(`/briefkasten/${BOX}/oeffnen`)).toBeNull();
     expect(parseMailboxPath('/briefkasten/kurz/binden')).toBeNull();
   });

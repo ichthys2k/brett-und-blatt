@@ -107,7 +107,8 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:gutscheine',
   // Verbindung mit dem Backzeit-Briefkasten von zu Hause und Liste der Missions-Belohnungen (ebd., Abschnitt 9): je Pass, nur auf diesem Gerät.
   'brett-und-blatt:briefkasten',
-  'brett-und-blatt:belohnungen',
+  'brett-und-blatt:briefkasten-karte',
+  'brett-und-blatt:missionsbelohnungen',
   'brett-und-blatt:brezelbach-erfolge',
   'brett-und-blatt:hof',
 ] as const;

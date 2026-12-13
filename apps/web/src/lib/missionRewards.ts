@@ -2,12 +2,17 @@ import { useSyncExternalStore } from 'react';
 
 /*
  * Belohnungen für Missionen (Hausaufträge, Plan `docs/spiele/hausauftraege-backzeit.md`, Abschnitt 9): Jeder eingelöste
- * Backzeit-Gutschein kommt in eine kleine Liste des Passes (`brett-und-blatt:belohnungen`, in `SCOPED_KEYS`, nur auf
+ * Backzeit-Gutschein kommt in eine kleine Liste des Passes (`brett-und-blatt:missionsbelohnungen`, in `SCOPED_KEYS`, nur auf
  * diesem Gerät). Was im Hintergrund gebucht wurde (Briefkasten, aufgehobene Gutscheine), ist „ungesehen“: Brezelbach zeigt
  * es groß an, bis das Kind es einsammelt (`MissionRewards.tsx`), und der Meldungsstapel weist außerhalb des Dorfs darauf hin.
  */
 
-export const MISSION_REWARDS_KEY = 'brett-und-blatt:belohnungen';
+export const MISSION_REWARDS_KEY = 'brett-und-blatt:missionsbelohnungen';
+/**
+ * Bis 13.12.2026 lag die Liste versehentlich unter `brett-und-blatt:belohnungen` – dem Schalter „Belohnungen nicht
+ * anzeigen“ (`rewards.ts`), der im Block `einstellungen` mit dem Pass reist. Eine dort liegende Liste wird einmal übernommen.
+ */
+const OLD_KEY = 'brett-und-blatt:belohnungen';
 /** So viele Einträge behält die Liste. */
 export const MISSION_REWARDS_MAX = 20;
 
@@ -67,6 +72,11 @@ let cache: { raw: string | null; list: MissionReward[] } | null = null;
 
 function readRaw(): string | null {
   try {
+    const old = window.localStorage.getItem(OLD_KEY);
+    if (old?.startsWith('[')) {
+      if (window.localStorage.getItem(MISSION_REWARDS_KEY) === null) window.localStorage.setItem(MISSION_REWARDS_KEY, old);
+      window.localStorage.removeItem(OLD_KEY);
+    }
     return window.localStorage.getItem(MISSION_REWARDS_KEY);
   } catch {
     return null;

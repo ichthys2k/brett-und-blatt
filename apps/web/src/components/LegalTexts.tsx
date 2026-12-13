@@ -276,6 +276,15 @@ export function PrivacyText() {
         verschwinden aus dem Briefkasten; mit „Verbindung lösen“ löschst du ihn, und nach 13 Monaten ohne Zugriff löscht der Server ihn von selbst. Wie bei jeder
         Anfrage verarbeitet Cloudflare technisch die IP-Adresse. Die Verbindung selbst bleibt nur in deinem Browser.
       </p>
+      {/* Briefkasten aus der Rettungskarte (ebd., Abschnitt 9.7) – freigegeben von Cornelius am 13.12.2026. */}
+      <p>
+        <strong>Briefkasten über die Rettungskarte:</strong> Deine Eltern können stattdessen deine Rettungskarte in ihrer Hausautomation scannen. Deren Browser
+        rechnet aus dem Rettungscode eine Briefkasten-Kennung aus; gespeichert wird zu Hause und beim Spieleserver nur diese Kennung, nie der Rettungscode,
+        und aus der Kennung lässt sich der Code nicht zurückrechnen. Hast du einen Rettungscode und Brezelbach schon benutzt, rechnet dein Browser dieselbe
+        Kennung aus und fragt höchstens alle 30 Minuten beim Spieleserver nach, ob es diesen Briefkasten gibt. Gibt es ihn nicht, speichert der Server dabei
+        nichts. Gibt es ihn, holt jedes Gerät mit deinem Pass die Gutscheine ab, und der Server merkt sich zusätzlich einen Hashwert des daraus abgeleiteten
+        Schlüssels. „Auf diesem Gerät nicht mehr abholen“ schaltet das nur auf diesem Gerät ab; den Briefkasten selbst schalten deine Eltern ab.
+      </p>
       <p>
         <strong>PIN oder Passwort (Schloss):</strong> Wenn du deinen Ausweis mit PIN oder Passwort schützt, rechnet dein Browser aus Spielercode und
         PIN bzw. Passwort zwei Werte aus. Die PIN selbst verlässt dein Gerät nie. Der Spieleserver in der EU speichert nur einen Prüfwert, den er mit einem

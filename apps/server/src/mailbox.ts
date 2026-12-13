@@ -1,4 +1,4 @@
-import { mailboxKeyHash, parseRedeemCode, validMailboxKey, validRedeemKey, verifyRedeemCode, type MailboxAction, type MailboxReply } from '@brett-und-blatt/online';
+import { isCardMailboxId, mailboxKeyHash, ownsCardMailbox, parseRedeemCode, validMailboxKey, validRedeemKey, verifyRedeemCode, type MailboxAction, type MailboxReply } from '@brett-und-blatt/online';
 import type { RedeemLimiterLike } from './redeem';
 
 /*
@@ -16,8 +16,9 @@ export type DepositOutcome = { outcome: 'ok' | 'again' | 'full' | 'used'; open: 
 export interface MailboxStoreLike {
   bind(id: string, keyHash: string): Promise<'ok' | 'again' | 'bound'>;
   deposit(id: string, code: string, codeId: string): Promise<DepositOutcome>;
-  collect(id: string, keyHash: string): Promise<{ codes: string[] } | 'key' | 'none'>;
-  release(id: string, keyHash: string): Promise<'ok' | 'key' | 'none'>;
+  /** `owner`: Der Schlüssel gehört nachweislich zur Kennung (Briefkasten aus der Rettungskarte). */
+  collect(id: string, keyHash: string, owner: boolean): Promise<{ codes: string[] } | 'key' | 'none'>;
+  release(id: string, keyHash: string, owner: boolean): Promise<'ok' | 'key' | 'none'>;
 }
 
 export interface MailboxDeps {
@@ -62,6 +63,14 @@ export async function handleMailbox(action: MailboxAction, id: string, bodyText:
   const keyHash = await mailboxKeyHash(body.schluessel);
   const store = deps.store();
 
+  // Briefkasten aus der Rettungskarte: Nur wer den passenden Schlüssel hat, kommt hinein; verbunden wird nicht.
+  const card = isCardMailboxId(id);
+  const owner = card && (await ownsCardMailbox(id, body.schluessel));
+  if (card && (action === 'binden' || !owner)) {
+    await limiter.miss();
+    return fail(403, 'key');
+  }
+
   if (action === 'binden') {
     const outcome = await store.bind(id, keyHash);
     if (outcome === 'bound') {
@@ -71,7 +80,7 @@ export async function handleMailbox(action: MailboxAction, id: string, bodyText:
     return { status: 200, reply: { ok: true, ...(outcome === 'again' ? { again: true as const } : {}) } };
   }
 
-  const outcome = action === 'abholen' ? await store.collect(id, keyHash) : await store.release(id, keyHash);
+  const outcome = action === 'abholen' ? await store.collect(id, keyHash, owner) : await store.release(id, keyHash, owner);
   if (outcome === 'key') {
     await limiter.miss();
     return fail(403, 'key');
