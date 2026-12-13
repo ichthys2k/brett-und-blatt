@@ -5,7 +5,7 @@
  */
 import type { CardFace, TableSpec, Zone } from '@brett-und-blatt/engine';
 import { useState } from 'react';
-import { CanvasTexture, SRGBColorSpace } from 'three';
+import { CanvasTexture, SRGBColorSpace, TextureLoader, Vector2, type Texture } from 'three';
 import { useSurfaceMaps } from './kulissen/bausteine/platten';
 import type { Vec3 } from './layout';
 import { benchSlot } from './tiles';
@@ -113,6 +113,19 @@ export function cardTexture(face: CardFace | null): CanvasTexture {
   return texture;
 }
 
+let backMaps: { normalMap: Texture; normalScale: Vector2 } | null = null;
+
+/**
+ * Leinenstruktur und geprägter Goldrahmen des Kartenrückens als Normalenkarte (MaterialCraft, #1559). Die
+ * Farben bleiben die gezeichneten; Vorderseiten bleiben glatt und damit gleich gut lesbar.
+ */
+export function cardBackMaps(): { normalMap: Texture; normalScale: Vector2 } | null {
+  if (typeof document === 'undefined') return null;
+  backMaps ??= { normalMap: new TextureLoader().load(new URL('./texturen/karte-normal.webp', import.meta.url).href), normalScale: new Vector2(0.7, 0.7) };
+  backMaps.normalMap.anisotropy = 8;
+  return backMaps;
+}
+
 /** Eine Karte: Vorderseite oben (bzw. zum Betrachter), Rückseite auf der anderen Seite. */
 export function CardMesh({ face, position, rotation, lit = false, selected = false, onPress, hover }: { face: CardFace | null; position: Vec3; rotation?: Vec3; lit?: boolean; selected?: boolean; onPress?: () => void; hover?: () => void }) {
   const [on, setOn] = useState(false);
@@ -167,7 +180,7 @@ export function CardMesh({ face, position, rotation, lit = false, selected = fal
         onPointerOut={onPress ? () => setOn(false) : undefined}
       >
         <planeGeometry args={[CARD_W, CARD_H]} />
-        <meshStandardMaterial map={cardTexture(null)} roughness={0.6} emissive={lit || selected ? GOLD : '#000000'} emissiveIntensity={selected ? 0.35 : lit ? (on ? 0.45 : 0.25) : 0} />
+        <meshStandardMaterial {...cardBackMaps()} map={cardTexture(null)} roughness={0.55} emissive={lit || selected ? GOLD : '#000000'} emissiveIntensity={selected ? 0.35 : lit ? (on ? 0.45 : 0.25) : 0} />
       </mesh>
     </group>
   );

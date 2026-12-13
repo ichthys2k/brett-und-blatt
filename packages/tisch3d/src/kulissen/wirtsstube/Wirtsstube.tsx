@@ -8,8 +8,8 @@
  * Drei Punktlichter: Kaminfeuer, Leuchter und Tischkerze. Keine VR-Fassung (der VR-Raum ist selbst eine Taverne).
  */
 import { useFrame } from '@react-three/fiber';
-import { useMemo, useRef, type ReactNode } from 'react';
-import { CanvasTexture, RepeatWrapping, SRGBColorSpace, type Group, type PointLight } from 'three';
+import { useRef, type ReactNode } from 'react';
+import type { Group, PointLight } from 'three';
 import { useSurfaceMaps } from '../bausteine/platten';
 import { tableKindOf } from '../tischart';
 import { FigureModel } from '../../figures/FigureModel';
@@ -31,47 +31,6 @@ const FLOOR = -TAVERN_TABLE_HEIGHT;
 /** Modellhöhe des Tresens (mit Fässchen); die Tischfläche liegt bei 61 % davon. */
 const COUNTER_MODEL = 1.35;
 const COUNTER_TOP = COUNTER_MODEL * 0.61;
-
-let cachedFloor: CanvasTexture | null = null;
-/** Dielenboden als Leinwand-Textur (einmal erzeugt). */
-function floorTexture(): CanvasTexture | null {
-  if (cachedFloor) return cachedFloor;
-  if (typeof document === 'undefined') return null;
-  const size = 512;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-  const boards = 8;
-  const w = size / boards;
-  for (let i = 0; i < boards; i += 1) {
-    const shade = 0.82 + ((i * 37) % 11) / 50;
-    ctx.fillStyle = `rgb(${Math.round(112 * shade)}, ${Math.round(74 * shade)}, ${Math.round(44 * shade)})`;
-    ctx.fillRect(i * w, 0, w, size);
-    // Maserung
-    ctx.strokeStyle = 'rgba(40, 24, 12, 0.18)';
-    ctx.lineWidth = 1;
-    for (let g = 0; g < 6; g += 1) {
-      const x = i * w + 6 + ((g * 13 + i * 7) % (w - 12));
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.bezierCurveTo(x + 4, size * 0.3, x - 4, size * 0.7, x + 2, size);
-      ctx.stroke();
-    }
-    // Fuge und Stoß
-    ctx.fillStyle = 'rgba(25, 14, 6, 0.75)';
-    ctx.fillRect(i * w, 0, 2, size);
-    ctx.fillRect(i * w, ((i * 173) % size) | 0, w, 2);
-  }
-  const tex = new CanvasTexture(canvas);
-  tex.wrapS = RepeatWrapping;
-  tex.wrapT = RepeatWrapping;
-  tex.repeat.set(3, 3);
-  tex.colorSpace = SRGBColorSpace;
-  cachedFloor = tex;
-  return tex;
-}
 
 /** Requisit aus dem Figurenkatalog mit Ersatzform. */
 function Prop({
@@ -101,11 +60,11 @@ function Prop({
   );
 }
 
-function Box({ at, size, color, rough = 0.85 }: { at: Vec3; size: Vec3; color: string; rough?: number }) {
+function Box({ at, size, color, rough = 0.85, surface }: { at: Vec3; size: Vec3; color: string; rough?: number; surface?: ReturnType<typeof useSurfaceMaps> }) {
   return (
     <mesh position={at} castShadow receiveShadow>
       <boxGeometry args={size} />
-      <meshStandardMaterial color={color} roughness={rough} />
+      <meshStandardMaterial {...surface} color={color} roughness={rough} />
     </mesh>
   );
 }
@@ -239,8 +198,10 @@ function TavernCat({ position, rotY, onInteract }: { position: Vec3; rotY: numbe
 }
 
 export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale = 1, yOffset = 0 }: BackdropProps) {
-  const floor = useMemo(() => floorTexture(), []);
-  // Tischrand aus MaterialCraft (#1559).
+  // Dielen, Putz, Balken und Tischrand aus MaterialCraft (#1562, #1559).
+  const floor = useSurfaceMaps('dielen', 3, 3);
+  const plaster = useSurfaceMaps('putz', 4, 1.5);
+  const beam = useSurfaceMaps('nussbaum', 4, 1);
   const rim = useSurfaceMaps('nussbaum', 24, 1);
   // Kartentische bekommen Filz (#1550), alle anderen Eiche (#1549).
   const felt = spec !== undefined && tableKindOf(spec) === 'karten';
@@ -270,7 +231,7 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
         {/* Dielenboden */}
         <mesh position={[0, FLOOR, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
           <planeGeometry args={[wallX * 2, 4.4]} />
-          <meshStandardMaterial map={floor ?? undefined} color={floor ? '#ffffff' : '#6a452a'} roughness={0.88} />
+          <meshStandardMaterial {...floor} color={floor ? '#b9a28c' : '#6a452a'} roughness={0.85} />
         </mesh>
         {/* Wände: Holzvertäfelung unten, Putz oben */}
         {[
@@ -282,7 +243,7 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
           <group key={i} position={wall.at} rotation={[0, wall.rot, 0]}>
             <mesh position={[0, FLOOR + 0.45, 0]} receiveShadow>
               <planeGeometry args={[wall.w, 0.9]} />
-              <meshStandardMaterial color="#4b2f1b" roughness={0.8} />
+              <meshStandardMaterial {...beam} color="#5a3a22" roughness={0.8} />
             </mesh>
             <mesh position={[0, FLOOR + 0.92, 0.01]}>
               <boxGeometry args={[wall.w, 0.05, 0.04]} />
@@ -290,7 +251,7 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
             </mesh>
             <mesh position={[0, (FLOOR + 0.9 + ceiling) / 2, 0]} receiveShadow>
               <planeGeometry args={[wall.w, ceiling - FLOOR - 0.9]} />
-              <meshStandardMaterial color="#c9b38e" roughness={0.97} />
+              <meshStandardMaterial {...plaster} color="#c9b38e" roughness={0.97} />
             </mesh>
           </group>
         ))}
@@ -300,7 +261,7 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
           <meshStandardMaterial color="#2e1d10" roughness={0.9} />
         </mesh>
         {[-1.4, -0.45, 0.5, 1.45].map((z) => (
-          <Box key={z} at={[0, ceiling - 0.08, z]} size={[wallX * 2, 0.16, 0.18]} color="#3a2414" />
+          <Box key={z} at={[0, ceiling - 0.08, z]} size={[wallX * 2, 0.16, 0.18]} color="#4a2f1b" surface={beam} />
         ))}
 
         <Fireplace z={wallZ + 0.24} env={env} />

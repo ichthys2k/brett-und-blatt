@@ -723,7 +723,7 @@ Zum Aufbereiten der Modelle (nur Entwicklungswerkzeug, nicht ausgeliefert): [glT
 
 `packages/tisch3d/src/texturen/` (Eichenplatte `eiche-*.webp`, Spielfilz `filz-*.webp`) hat Brett & Blatt (Cornelius Lipponer) mit MaterialCraft selbst erzeugt. Lizenz: **CC0 1.0** (Entscheidung 13.12.2026, #1549, #1550). Die Originale und `.mcraft`-Projekte liegen im privaten Grafik-Repo.
 
-Ebenso **CC0 1.0** und selbst mit MaterialCraft erzeugt (#1557–#1559, #1562): `ahorn-farbe.webp`, `nussbaum-farbe.webp`, `holz-normal.webp`, `stein-*.webp` und `tuch-*.webp` im selben Ordner sowie `packages/dice3d/src/texturen/{filz,leder}-*.webp`.
+Ebenso **CC0 1.0** und selbst mit MaterialCraft erzeugt (#1557–#1559, #1562): `ahorn-farbe.webp`, `nussbaum-farbe.webp`, `holz-normal.webp`, `stein-*.webp`, `tuch-*.webp`, `dielen-*.webp`, `putz-*.webp`, `pflaster-*.webp` und `karte-normal.webp` im selben Ordner sowie `packages/dice3d/src/texturen/{filz,leder}-*.webp`.
 
 ## VR-Modelle (Fremdmodelle CC0, eigene auch CC BY-SA 4.0)
 
