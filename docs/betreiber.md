@@ -64,4 +64,4 @@ Einreichungen prüfen unter `#/betreiber` → „Öffentliche Bibliothek“ → 
 
 ## Backzeit-Gutscheine (`BACKZEIT_KEY`)
 
-- Schlüssel der Gutscheine aus den Hausaufträgen (64 Hex-Zeichen, dieselben Bytes wie in Home Assistant): `corepack pnpm --filter @brett-und-blatt/server exec wrangler secret put BACKZEIT_KEY`. Ohne Secret gibt es `POST /einloesen` nicht (`404`). Erzeugen, Ablage in Home Assistant und Migration v17: [`docs/spiele/hausauftraege-backzeit.md`](spiele/hausauftraege-backzeit.md), Abschnitt 6. Nie ins Repo oder in einen Chat.
+- Schlüssel der Gutscheine aus den Hausaufträgen (64 Hex-Zeichen, dieselben Bytes wie in Home Assistant): `corepack pnpm --filter @brett-und-blatt/server exec wrangler secret put BACKZEIT_KEY`. Ohne Secret gibt es `POST /einloesen` nicht (`404`). Erzeugen, Ablage in Home Assistant und Migration v17: [`docs/spiele/hausauftraege-backzeit.md`](spiele/hausauftraege-backzeit.md), Abschnitt 6. Nie ins Repo oder in einen Chat. Derselbe Schlüssel schaltet den Backzeit-Briefkasten frei (`POST /briefkasten/<Kennung>/…`, Briefkästen im Durable Object `RedeemLedger`, keine eigene Migration; Abschnitt 9).

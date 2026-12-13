@@ -1,9 +1,10 @@
 import { formatDuration, formatPretzels } from '@brett-und-blatt/brezelbach';
-import { parseRedeemCode } from '@brett-und-blatt/online';
-import { KnsActionRow, KnsBanner, KnsButton, KnsEmpty, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsTextRow } from '@brett-und-blatt/ui';
+import { parseMailboxId, parseRedeemCode } from '@brett-und-blatt/online';
+import { askConfirm, KnsActionRow, KnsBanner, KnsButton, KnsEmpty, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsTextRow } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { navigate, paths } from '../../lib/router';
 import { storage } from '../../lib/storage';
+import { collectMailbox, disconnectMailbox, useMailboxLink } from '../../lib/mailbox';
 import { keepVoucher, redeemPending, usePendingVouchers, voucherBlocker } from '../../lib/vouchers';
 import type { VoucherOutcome } from '../../lib/voucherCore';
 import { ConsoleQrScanner } from '../ConsoleCodeEntry';
@@ -15,10 +16,12 @@ import { ConsoleFrame } from '../ConsoleFrame';
  * und Brezelbach bucht die Backzeit. Ohne Netz oder bei vollen Öfen bleibt der Gutschein aufgehoben.
  */
 
-/** Einheitliche Adresse für einen gelesenen Code (aus Eingabe, Link oder QR-Code). */
+/** Einheitliche Adresse für einen gelesenen Code (aus Eingabe, Link oder QR-Code); auch Verbinde-Codes des Briefkastens. */
 function redeemPath(text: string): string | null {
   const code = parseRedeemCode(text);
-  return code ? paths.redeem(`${code.signed}.${code.mac}`) : null;
+  if (code) return paths.redeem(`${code.signed}.${code.mac}`);
+  const box = text.includes('verbinden/') ? parseMailboxId(text) : null;
+  return box ? paths.connect(box) : null;
 }
 
 type Shown = VoucherOutcome | { kind: 'guest' | 'class'; keep: true };
@@ -58,6 +61,8 @@ export function ConsoleRedeem({ code: raw }: { code?: string }) {
   const profile = storage.loadProfile();
   const blocker = voucherBlocker();
   const waiting = code ? pending.find((entry) => entry.id === code.id) : undefined;
+  const link = useMailboxLink();
+  const [boxNote, setBoxNote] = useState<string | null>(null);
 
   const redeem = async () => {
     if (!code || busy) return;
@@ -65,7 +70,7 @@ export function ConsoleRedeem({ code: raw }: { code?: string }) {
     try {
       const entry = keepVoucher(raw ?? '');
       if (!entry) return;
-      setShown(await redeemPending(entry));
+      setShown(await redeemPending(entry, true));
     } finally {
       setBusy(false);
     }
@@ -115,9 +120,50 @@ export function ConsoleRedeem({ code: raw }: { code?: string }) {
                 Weiter
               </KnsButton>
             </div>
-            <ConsoleQrScanner accept={(text) => (parseRedeemCode(text) ? text : null)} onFound={(text) => navigate(redeemPath(text) ?? paths.redeem())} />
+            <ConsoleQrScanner accept={(text) => (redeemPath(text) ? text : null)} onFound={(text) => navigate(redeemPath(text) ?? paths.redeem())} />
           </KnsSection>
         )}
+
+        <KnsSection title="📨 Briefkasten von zu Hause" hint="Ist dein Pass verbunden, kommt die Backzeit für erledigte Missionen von selbst – ohne Gutschein zu scannen.">
+          {boxNote && <KnsBanner tone="info" title={boxNote} />}
+          {link ? (
+            <>
+              <KnsInfoRow label="Verbunden" value={`seit ${new Date(link.since).toLocaleDateString('de-DE')}`} />
+              <KnsActionRow
+                label="Jetzt nachsehen"
+                hint="Das geschieht sonst alle paar Minuten von selbst."
+                action="📨 Nachsehen"
+                disabled={busy}
+                onAction={() => {
+                  setBusy(true);
+                  void collectMailbox()
+                    .then((fresh) => setBoxNote(fresh > 0 ? `${fresh} neue${fresh === 1 ? 'r' : ''} Gutschein${fresh === 1 ? '' : 'e'} angekommen` : 'Gerade nichts Neues im Briefkasten'))
+                    .finally(() => setBusy(false));
+                }}
+              />
+              <KnsActionRow
+                label="Verbindung lösen"
+                hint="Danach kommt keine Backzeit mehr von selbst. Zum neuen Verbinden brauchst du einen neuen QR-Code von deinen Eltern."
+                action="Lösen"
+                variant="danger"
+                disabled={busy}
+                onAction={() => {
+                  void (async () => {
+                    if (!(await askConfirm({ title: 'Verbindung lösen?', text: 'Danach kommt keine Backzeit mehr von selbst in dein Dorf. Zum neuen Verbinden brauchst du einen neuen QR-Code von deinen Eltern.', action: 'Lösen', danger: true }))) return;
+                    setBusy(true);
+                    try {
+                      setBoxNote((await disconnectMailbox()) === 'done' ? 'Verbindung gelöst' : 'Gerade kein Internet – die Verbindung bleibt. Probier es gleich noch einmal.');
+                    } finally {
+                      setBusy(false);
+                    }
+                  })();
+                }}
+              />
+            </>
+          ) : (
+            <KnsEmpty icon="📭" title="Nicht verbunden" text="Deine Eltern können dir in Home Assistant einen QR-Code zum Verbinden zeigen. Scanne ihn mit der Kamera oder oben bei „Code eingeben oder scannen“." />
+          )}
+        </KnsSection>
 
         <KnsSection title="Aufgehobene Gutscheine" hint="Sie werden von selbst eingelöst, sobald Internet da ist und die Öfen Platz haben.">
           {pending.length === 0 ? (
@@ -134,7 +180,7 @@ export function ConsoleRedeem({ code: raw }: { code?: string }) {
                   disabled={busy}
                   onActivate={() => {
                     setBusy(true);
-                    void redeemPending(entry)
+                    void redeemPending(entry, true)
                       .then(setShown)
                       .finally(() => setBusy(false));
                   }}

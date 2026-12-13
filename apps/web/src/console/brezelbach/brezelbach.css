@@ -1451,3 +1451,93 @@
   border-radius: 0.3em;
   box-shadow: 0 0.1em 0.3em rgba(0, 0, 0, 0.4);
 }
+
+/* Belohnungen für Missionen (Hausaufträge, docs/spiele/hausauftraege-backzeit.md Abschnitt 9): groß und leuchtend, bis eingesammelt. */
+:root[data-shell='console'] .bzb-mission {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: calc(2 * var(--kns-u));
+  margin-bottom: calc(2 * var(--kns-u));
+  padding: calc(2.5 * var(--kns-u)) calc(3 * var(--kns-u));
+  border: 3px solid #e0a526;
+  border-radius: var(--kns-radius);
+  background:
+    radial-gradient(circle at 12% 50%, color-mix(in srgb, #f5d36b 55%, transparent) 0%, transparent 55%),
+    color-mix(in srgb, #f5d36b 22%, var(--color-surface));
+  box-shadow: 0 0 0 0 color-mix(in srgb, #e0a526 60%, transparent);
+  animation: bzb-mission-glow 1.8s ease-in-out infinite;
+}
+
+:root[data-shell='console'] .bzb-mission-icon {
+  width: calc(14 * var(--kns-u));
+  height: calc(14 * var(--kns-u));
+  object-fit: contain;
+  filter: drop-shadow(0 0 calc(1.5 * var(--kns-u)) #f5d36b);
+  animation: bzb-mission-wiggle 2.4s ease-in-out infinite;
+}
+
+:root[data-shell='console'] .bzb-mission-text p {
+  margin: 0;
+}
+
+:root[data-shell='console'] .bzb-mission-kicker {
+  font-weight: 700;
+  color: color-mix(in srgb, #a5640f 80%, var(--color-text));
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.85em;
+}
+
+:root[data-shell='console'] .bzb-mission-big {
+  font-size: clamp(1.5rem, 4.5vw, 2.2rem);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+:root[data-shell='console'] .bzb-mission-detail {
+  color: var(--color-muted);
+}
+
+:root[data-shell='console'] .bzb-mission-waiting {
+  margin: 0 0 calc(2 * var(--kns-u));
+  padding: calc(1.5 * var(--kns-u)) calc(2 * var(--kns-u));
+  border: 1px dashed var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+}
+
+:root[data-kns-layout='portrait'][data-shell='console'] .bzb-mission {
+  grid-template-columns: auto 1fr;
+}
+
+:root[data-kns-layout='portrait'][data-shell='console'] .bzb-mission > .kns-button {
+  grid-column: 1 / -1;
+}
+
+@keyframes bzb-mission-glow {
+  50% {
+    box-shadow: 0 0 calc(4 * var(--kns-u)) calc(0.5 * var(--kns-u)) color-mix(in srgb, #e0a526 55%, transparent);
+  }
+}
+
+@keyframes bzb-mission-wiggle {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0) scale(1);
+  }
+  80% {
+    transform: rotate(-8deg) scale(1.08);
+  }
+  90% {
+    transform: rotate(8deg) scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-shell='console'] .bzb-mission,
+  :root[data-shell='console'] .bzb-mission-icon {
+    animation: none;
+  }
+}

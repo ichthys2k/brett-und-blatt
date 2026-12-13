@@ -102,6 +102,51 @@ describe.skipIf(!python)('Referenzskript für Home Assistant (Python)', () => {
     }
   });
 
+  it('wirft in den Briefkasten ein und meldet Ablehnungen mit Exit-Code 2', async () => {
+    type Req = { url?: string; on(event: string, cb: (chunk?: unknown) => void): void };
+    type Res = { writeHead(status: number, headers: Record<string, string>): void; end(body: string): void };
+    type Server = { listen(port: number, host: string, cb: () => void): void; address(): { port: number }; close(): void };
+    const http = proc.getBuiltinModule('node:http') as { createServer(handler: (req: Req, res: Res) => void): Server };
+    const { execFile } = proc.getBuiltinModule('node:child_process') as { execFile(cmd: string, args: string[], cb: (err: { code?: number } | null, stdout: string, stderr: string) => void): void };
+    const run = (args: string[]) => new Promise<{ code: number; stdout: string }>((resolve) => execFile('python3', [script, ...args], (err, stdout) => resolve({ code: err?.code ?? 0, stdout })));
+    const seen: { url?: string; body?: string }[] = [];
+    let accept = true;
+    const server = http.createServer((req, res) => {
+      let body = '';
+      req.on('data', (chunk) => (body += String(chunk)));
+      req.on('end', () => {
+        seen.push({ url: req.url, body });
+        res.writeHead(accept ? 200 : 409, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(accept ? { ok: true, open: 1, bound: true } : { ok: false, error: 'full' }));
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const dir = mkdtempSync(join(tmpdir(), 'bub-backzeit-'));
+    try {
+      const keyFile = join(dir, 'schluessel');
+      writeFileSync(keyFile, TEST_KEY);
+      const box = 'ab'.repeat(16);
+      const base = ['--schluessel-datei', keyFile, '--briefkasten', box, '--server', `http://127.0.0.1:${server.address().port}`];
+      const ok = await run(['15', ...base]);
+      expect(ok.code).toBe(0);
+      const code = parseRedeemCode(ok.stdout)!;
+      expect(seen[0]?.url).toBe(`/briefkasten/${box}/einwerfen`);
+      expect(JSON.parse(seen[0]?.body ?? '')).toEqual({ code: `${code.signed}.${code.mac}` });
+      accept = false;
+      const refused = await run(['15', ...base]);
+      expect(refused.code).toBe(2);
+      // Der Link kommt trotzdem, damit Home Assistant auf den QR-Code ausweichen kann.
+      expect(parseRedeemCode(refused.stdout)?.minutes).toBe(15);
+      const fresh = await run(['--neue-briefkasten-kennung', '--basis', 'https://beispiel.invalid/']);
+      const [id, link] = fresh.stdout.trim().split('\n');
+      expect(id).toMatch(/^[0-9a-f]{32}$/);
+      expect(link).toBe(`https://beispiel.invalid/#/verbinden/${id}`);
+    } finally {
+      server.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('bricht ohne gültigen Schlüssel und bei zu vielen Minuten ab', () => {
     const dir = mkdtempSync(join(tmpdir(), 'bub-backzeit-'));
     try {

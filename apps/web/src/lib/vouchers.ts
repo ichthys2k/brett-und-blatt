@@ -1,7 +1,8 @@
 import { formatDuration, type Reward } from '@brett-und-blatt/brezelbach';
 import { parseRedeemCode } from '@brett-und-blatt/online';
-import { useEffect, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import { loadBrezelbach, updateBrezelbach } from './brezelbachStore';
+import { recordMissionReward } from './missionRewards';
 import { brezelbachAllowed } from './classFlags';
 import { deviceCounterId } from './deviceCounter';
 import { passBook } from './passes';
@@ -77,11 +78,16 @@ export function voucherBlocker(): 'guest' | 'class' | null {
   return null;
 }
 
-/** Legt einen gelesenen Code in die Liste der wartenden Gutscheine. `null`, wenn es kein Gutschein-Code ist. */
-export function keepVoucher(input: string): PendingVoucher | null {
+/**
+ * Legt einen gelesenen Code in die Liste der wartenden Gutscheine (`box`: aus dem Briefkasten von zu Hause).
+ * `null`, wenn es kein Gutschein-Code ist.
+ */
+export function keepVoucher(input: string, box = false): PendingVoucher | null {
   const code = parseRedeemCode(input);
   if (!code) return null;
-  const { list, entry } = addPending(loadPending(), code, newClaim(), Date.now());
+  const before = loadPending();
+  const { list, entry } = addPending(before, code, newClaim(), Date.now(), box);
+  if (list.length === before.length && before.some((e) => e.id === entry.id)) return entry;
   savePending(list);
   return entry;
 }
@@ -97,15 +103,20 @@ function announceVoucher(reward: Reward): void {
 
 let running: Promise<unknown> = Promise.resolve();
 
-/** Löst einen wartenden Gutschein ein (nacheinander, nie zwei zugleich). */
-export function redeemPending(entry: PendingVoucher): Promise<VoucherOutcome | { kind: 'guest' | 'class'; keep: true }> {
+/**
+ * Löst einen wartenden Gutschein ein (nacheinander, nie zwei zugleich). `foreground`: das Kind hat gerade selbst
+ * „Einlösen“ getippt – dann fliegen die Brezeln sofort. Sonst (Hintergrund, Briefkasten) wartet die Belohnung als
+ * „ungesehen“, bis das Kind sie in Brezelbach einsammelt.
+ */
+export function redeemPending(entry: PendingVoucher, foreground = false): Promise<VoucherOutcome | { kind: 'guest' | 'class'; keep: true }> {
   const job = running.then(async () => {
     const blocker = voucherBlocker();
     if (blocker) return { kind: blocker, keep: true as const };
     const outcome = await redeemVoucher(entry, { server: GAME_SERVER, fetch: (...args) => fetch(...args), now: Date.now, load: loadBrezelbach, update: (change) => void updateBrezelbach(change), deviceId: deviceCounterId() });
     if (!outcome.keep) savePending(removePending(loadPending(), entry.id));
     if (outcome.kind === 'booked') {
-      announceVoucher(outcome.reward);
+      recordMissionReward({ id: entry.id, minutes: entry.minutes, pretzels: outcome.reward.pretzels, at: Date.now(), ...(entry.box ? { box: true as const } : {}), seen: foreground });
+      if (foreground) announceVoucher(outcome.reward);
       passSyncSoon();
     }
     return outcome;
@@ -120,20 +131,4 @@ export async function retryPendingVouchers(): Promise<void> {
     const outcome = await redeemPending(entry);
     if (outcome.kind === 'offline' || outcome.kind === 'off' || outcome.kind === 'rate' || outcome.kind === 'guest' || outcome.kind === 'class') return;
   }
-}
-
-/** Beim Start und sobald das Netz zurück ist: wartende Gutscheine einlösen. Gibt das Abmelden zurück. */
-export function watchPendingVouchers(): () => void {
-  const run = () => {
-    if (loadPending().length > 0) void retryPendingVouchers();
-  };
-  run();
-  window.addEventListener('online', run);
-  return () => window.removeEventListener('online', run);
-}
-
-/** Für `App`: wartende Gutscheine im Hintergrund einlösen (beim Start, beim Passwechsel und wenn das Netz zurück ist). */
-export function usePendingVoucherWatch(): void {
-  const passId = passBook.activeId();
-  useEffect(() => watchPendingVouchers(), [passId]);
 }

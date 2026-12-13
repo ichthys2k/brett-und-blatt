@@ -17,6 +17,8 @@ export interface PendingVoucher {
   claim: string;
   /** Zeitpunkt des Scannens (ms). */
   added: number;
+  /** Kam aus dem Briefkasten von zu Hause (nicht gescannt). */
+  box?: true;
 }
 
 /** Höchstens so viele wartende Gutscheine je Pass. */
@@ -31,16 +33,16 @@ export function sanitizePending(raw: unknown): PendingVoucher[] {
     const entry = item as Partial<PendingVoucher>;
     const code = typeof entry.code === 'string' ? parseRedeemCode(entry.code) : null;
     if (!code || !validClaim(entry.claim) || out.some((e) => e.id === code.id)) continue;
-    out.push({ code: `${code.signed}.${code.mac}`, id: code.id, minutes: code.minutes, claim: entry.claim, added: typeof entry.added === 'number' && Number.isFinite(entry.added) ? entry.added : 0 });
+    out.push({ code: `${code.signed}.${code.mac}`, id: code.id, minutes: code.minutes, claim: entry.claim, added: typeof entry.added === 'number' && Number.isFinite(entry.added) ? entry.added : 0, ...(entry.box === true ? { box: true as const } : {}) });
   }
   return out.slice(-PENDING_LIMIT);
 }
 
 /** Nimmt einen Code in die Liste auf (oder liefert den schon wartenden). */
-export function addPending(list: readonly PendingVoucher[], code: RedeemCode, claim: string, now: number): { list: PendingVoucher[]; entry: PendingVoucher } {
+export function addPending(list: readonly PendingVoucher[], code: RedeemCode, claim: string, now: number, box = false): { list: PendingVoucher[]; entry: PendingVoucher } {
   const existing = list.find((e) => e.id === code.id);
   if (existing) return { list: [...list], entry: existing };
-  const entry: PendingVoucher = { code: `${code.signed}.${code.mac}`, id: code.id, minutes: code.minutes, claim, added: now };
+  const entry: PendingVoucher = { code: `${code.signed}.${code.mac}`, id: code.id, minutes: code.minutes, claim, added: now, ...(box ? { box: true as const } : {}) };
   return { list: [...list, entry].slice(-PENDING_LIMIT), entry };
 }
 

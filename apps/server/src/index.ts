@@ -2,7 +2,8 @@ import { DurableObject } from 'cloudflare:workers';
 import { CLIENT_PARAM, FRIEND_DATA_MAX, MessageBudget, PROTOCOL_VERSION, accessFor, friendShard, groupByShard, isFriendEntryStale, isFriendSlot, parseFriendRead, parseFriendWrite, type Access, type FriendEntry } from '@brett-und-blatt/online';
 import { exchangeCode } from './oidc';
 import { handleRedeem } from './redeem';
-import { decideRedeem, type RedeemEntry, type RedeemOutcome } from '@brett-und-blatt/online';
+import { handleMailbox, type DepositOutcome } from './mailbox';
+import { decideBind, decideRedeem, depositCode, dropRedeemed, emptyMailbox, mailboxExpired, mailboxKeyMatches, parseMailboxPath, parseRedeemCode, touchMailbox, type MailboxState, type RedeemEntry, type RedeemOutcome } from '@brett-und-blatt/online';
 import Anthropic from '@anthropic-ai/sdk';
 import { AI_MAX_CARDS, AI_TOPIC_MAX, isAiMode, learnJob, sanitizeMix } from '@brett-und-blatt/engine';
 import { FEATURE_OFF_MESSAGE, classFeatureBlocked, featureOnFor, featuresAnswer, featuresFromEnv, featuresMessage, testCodesFromEnv, type Feature } from '@brett-und-blatt/online';
@@ -980,6 +981,16 @@ export default {
       const noStore = { ...cors, 'Cache-Control': 'no-store' };
       if (!originAllowed(request, env)) return json({ ok: false, error: 'origin' }, 403, noStore);
       const result = await handleRedeem(await request.text(), { key: env.BACKZEIT_KEY, ledger: () => redeemStub(env), limiter: () => attemptStub(env, request) });
+      return json(result.reply, result.status, result.retryAfter ? { ...noStore, 'Retry-After': String(result.retryAfter) } : noStore);
+    }
+
+    // Backzeit-Briefkasten: Home Assistant wirft Gutscheine ein (ohne `Origin`), die verbundene App holt sie ab.
+    const mailbox = request.method === 'POST' ? parseMailboxPath(url.pathname) : null;
+    if (mailbox) {
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      // Einwerfen schützt die Unterschrift des Gutscheins; alles andere nur von den eigenen Seiten.
+      if (mailbox.action !== 'einwerfen' && !originAllowed(request, env)) return json({ ok: false, error: 'origin' }, 403, noStore);
+      const result = await handleMailbox(mailbox.action, mailbox.id, await request.text(), { key: env.BACKZEIT_KEY, store: () => redeemStub(env), limiter: () => attemptStub(env, request) });
       return json(result.reply, result.status, result.retryAfter ? { ...noStore, 'Retry-After': String(result.retryAfter) } : noStore);
     }
 
@@ -3189,6 +3200,71 @@ export class RedeemLedger extends DurableObject<Env> {
     const outcome = decideRedeem(await this.ctx.storage.get<RedeemEntry>(key), hashedClaim);
     if (outcome === 'ok') await this.ctx.storage.put(key, { at: Date.now(), claim: hashedClaim } satisfies RedeemEntry);
     return outcome;
+  }
+
+  /*
+   * Backzeit-Briefkästen (`box:<Kennung>`, Plan Abschnitt 9): im selben Objekt wie die eingelösten Kennungen, damit
+   * „noch nicht eingelöst“ ohne Wettlauf gilt. Ein täglicher Wecker löscht Briefkästen nach 13 Monaten ohne Zugriff.
+   */
+  private async box(id: string): Promise<MailboxState | undefined> {
+    const state = await this.ctx.storage.get<MailboxState>(`box:${id}`);
+    return state && !mailboxExpired(state, Date.now()) ? state : undefined;
+  }
+
+  private async saveBox(id: string, state: MailboxState): Promise<void> {
+    await this.ctx.storage.put(`box:${id}`, state);
+    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
+  }
+
+  private async withoutRedeemed(state: MailboxState): Promise<MailboxState> {
+    const ids = state.codes.map((c) => parseRedeemCode(c)?.id).filter((id): id is string => !!id);
+    const found = ids.length ? await this.ctx.storage.get<RedeemEntry>(ids.map((id) => `code:${id}`)) : new Map<string, RedeemEntry>();
+    return dropRedeemed(state, (id) => found.has(`code:${id}`));
+  }
+
+  async bind(id: string, keyHash: string): Promise<'ok' | 'again' | 'bound'> {
+    const state = await this.box(id);
+    const outcome = decideBind(state, keyHash);
+    if (outcome === 'ok') await this.saveBox(id, { ...(state ?? emptyMailbox(Date.now())), keyHash, touched: Date.now() });
+    return outcome;
+  }
+
+  async deposit(id: string, code: string, codeId: string): Promise<DepositOutcome> {
+    const now = Date.now();
+    const before = await this.withoutRedeemed((await this.box(id)) ?? emptyMailbox(now));
+    if (await this.ctx.storage.get<RedeemEntry>(`code:${codeId}`)) return { outcome: 'used', open: before.codes.length, bound: !!before.keyHash };
+    const parsed = parseRedeemCode(code);
+    if (!parsed) return { outcome: 'used', open: before.codes.length, bound: !!before.keyHash };
+    const { outcome, state } = depositCode(before, parsed, now);
+    if (outcome === 'ok') await this.saveBox(id, state);
+    return { outcome, open: state.codes.length, bound: !!state.keyHash };
+  }
+
+  async collect(id: string, keyHash: string): Promise<{ codes: string[] } | 'key' | 'none'> {
+    const state = await this.box(id);
+    if (!state) return 'none';
+    if (!mailboxKeyMatches(state, keyHash)) return 'key';
+    const cleaned = await this.withoutRedeemed(state);
+    const touched = touchMailbox(cleaned, Date.now());
+    if (touched || cleaned !== state) await this.saveBox(id, touched ?? cleaned);
+    return { codes: cleaned.codes };
+  }
+
+  async release(id: string, keyHash: string): Promise<'ok' | 'key' | 'none'> {
+    const state = await this.box(id);
+    if (!state) return 'none';
+    if (!mailboxKeyMatches(state, keyHash)) return 'key';
+    await this.ctx.storage.delete(`box:${id}`);
+    return 'ok';
+  }
+
+  /** Täglich: verwaiste Briefkästen löschen; solange noch welche da sind, morgen wieder. */
+  override async alarm(): Promise<void> {
+    const now = Date.now();
+    const boxes = await this.ctx.storage.list<MailboxState>({ prefix: 'box:' });
+    const stale = [...boxes].filter(([, state]) => mailboxExpired(state, now)).map(([key]) => key);
+    if (stale.length) await this.ctx.storage.delete(stale);
+    if (boxes.size > stale.length) await this.ctx.storage.setAlarm(now + 24 * 60 * 60 * 1000);
   }
 }
 
