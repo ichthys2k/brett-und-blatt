@@ -340,6 +340,11 @@
       "id": "who-has",
       "titel": "Wer hat …?",
       "prompt": "Emblem motif: three heavy golden chain links interlocked in a diagonal line, a single open link at the end."
+    },
+    {
+      "id": "team-relay",
+      "titel": "Teamstaffel",
+      "prompt": "Emblem motif: a golden relay baton being passed from one red glove to one blue glove, both gloves meeting in the centre, a small golden spark where they touch."
     }
   ],
   "zuschnittRand": 0.06
