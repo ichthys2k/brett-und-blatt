@@ -42,9 +42,15 @@ const MODEL_URLS: Record<string, { lod0: string; lod1?: string; tintable?: boole
     lod1: new URL('./modelle/dice/becher-lod1.glb', import.meta.url).href,
     tintable: false,
   },
-  'mill.stein': {
-    lod0: new URL('./modelle/mill/stein.glb', import.meta.url).href,
-    lod1: new URL('./modelle/mill/stein-lod1.glb', import.meta.url).href,
+  'mill.stein-hell': {
+    lod0: new URL('./modelle/mill/stein-hell.glb', import.meta.url).href,
+    lod1: new URL('./modelle/mill/stein-hell-lod1.glb', import.meta.url).href,
+    tintable: false,
+  },
+  'mill.stein-dunkel': {
+    lod0: new URL('./modelle/mill/stein-dunkel.glb', import.meta.url).href,
+    lod1: new URL('./modelle/mill/stein-dunkel-lod1.glb', import.meta.url).href,
+    tintable: false,
   },
   'checkers.stein': {
     lod0: new URL('./modelle/checkers/stein.glb', import.meta.url).href,
