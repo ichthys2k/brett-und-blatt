@@ -8,6 +8,7 @@ import { loadGame, type LoadedGame } from './registry';
 import { t } from '../i18n';
 import { frameForRoom } from './avatarFrameStore';
 import { crestForRoom } from './crestText';
+import { figureForRoom } from './figureStore';
 import { GAME_SERVER } from './server';
 import { sound } from './sound';
 import { storage, type Profile } from './storage';
@@ -226,7 +227,8 @@ export class RoomConnection {
     this.profile = profile;
     const crest = crestForRoom(storage.loadCrestText());
     const frame = frameForRoom();
-    this.send({ type: 'setName', name: profile.name, avatar: profile.avatar, ...(crest ? { crest } : {}), ...(frame ? { frame } : {}) });
+    const figure = figureForRoom();
+    this.send({ type: 'setName', name: profile.name, avatar: profile.avatar, ...(crest ? { crest } : {}), ...(frame ? { frame } : {}), ...(figure ? { figure } : {}) });
   }
 
   /** Den Raum endgültig verlassen: Der Platz geht an den Computer. */
@@ -261,7 +263,7 @@ export class RoomConnection {
       this.retries = 0;
       const hello: ClientMessage = this.display
         ? { type: 'display', protocol: PROTOCOL_VERSION, ...(this.display === 'leader' ? { token: storage.deviceToken() } : {}) }
-        : { type: 'hello', protocol: PROTOCOL_VERSION, token: storage.deviceToken(), name: this.profile?.name ?? '', avatar: this.profile?.avatar ?? '', ...(crestForRoom(storage.loadCrestText()) ? { crest: crestForRoom(storage.loadCrestText()) } : {}), ...(frameForRoom() ? { frame: frameForRoom() } : {}), ...(this.knock ? { knock: true as const } : {}) };
+        : { type: 'hello', protocol: PROTOCOL_VERSION, token: storage.deviceToken(), name: this.profile?.name ?? '', avatar: this.profile?.avatar ?? '', ...(crestForRoom(storage.loadCrestText()) ? { crest: crestForRoom(storage.loadCrestText()) } : {}), ...(frameForRoom() ? { frame: frameForRoom() } : {}), ...(figureForRoom() ? { figure: figureForRoom() } : {}), ...(this.knock ? { knock: true as const } : {}) };
       ws.send(JSON.stringify(hello));
     };
     ws.onmessage = (event) => {

@@ -41,6 +41,12 @@ export function saveFigure(spec: FigureSpec): void {
   passSyncSoon();
 }
 
+/** Die Figur, wie sie an einen Raum geht (#1587): nur wenn gebaut und „im Raum zeigen“ an ist. */
+export function figureForRoom(): string | undefined {
+  const spec = parsePlayerFigure(readText());
+  return spec && spec.inRoom ? serializePlayerFigure(spec) : undefined;
+}
+
 /** Die Figur für die Anzeige; zeichnet neu, sobald sie sich ändert. */
 export function useFigure(): FigureSpec {
   useSyncExternalStore(

@@ -1,6 +1,6 @@
-import { BOT_LEVELS, type CustomCardCatalog, type teamsFor } from '@brett-und-blatt/engine';
+import { BOT_LEVELS, parsePlayerFigure, type CustomCardCatalog, type teamsFor } from '@brett-und-blatt/engine';
 import { SEEK_MOODS, SEEK_SEATS, type LobbySeat, type MemberInfo, type SeekMood, type SeekSeats } from '@brett-und-blatt/online';
-import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsConfirm, KnsDialog, KnsListItem, KnsSection, PlayerShield } from '@brett-und-blatt/ui';
+import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsConfirm, KnsDialog, KnsListItem, KnsSection, PlayerFigure, PlayerShield } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { t } from '../../i18n';
 import { CARD_SET_GAMES, useActiveCardSet, useChangedCatalog } from '../../lib/activeCardSet';
@@ -75,6 +75,7 @@ export function ConsoleSeatRow({
           <span className="kns-seat-leading">
             <ui.SeatSymbol seat={index} seats={seatCount} className="kns-seat-symbol" />
             {identity && <PlayerShield avatar={identity.avatar} crest={identity.crest} frame={identity.frame} size={36} label={t('crest.of', { name: shieldName })} />}
+            {seat.kind === 'human' && <MemberFigure member={member} size={36} />}
           </span>
         }
         title={who}
@@ -196,7 +197,12 @@ export function ConsoleMemberRow({
     <>
       <KnsListItem
         className={member.connected ? undefined : 'kns-member-away'}
-        leading={<PlayerShield avatar={identity.avatar} crest={identity.crest} size={40} label={t('crest.of', { name: member.name })} />}
+        leading={
+          <span className="kns-seat-leading">
+            <PlayerShield avatar={identity.avatar} crest={identity.crest} size={40} label={t('crest.of', { name: member.name })} />
+            <MemberFigure member={member} size={40} />
+          </span>
+        }
         title={`${member.name}${isYou ? ` (${t('online.you')})` : ''}`}
         meta={badges.length > 0 ? badges.join(' · ') : undefined}
         actions={
@@ -302,4 +308,11 @@ export function ConsolePinRoomRow({ code }: { code: string }) {
       )}
     </>
   );
+}
+
+/** Spielfigur eines Mitglieds (#1587), nur wenn es sie im Raum zeigen will; der Server hat die Beschreibung schon geprüft. */
+function MemberFigure({ member, size }: { member: MemberInfo | undefined; size: number }) {
+  const spec = member?.figure ? parsePlayerFigure(member.figure) : null;
+  if (!spec || !member) return null;
+  return <PlayerFigure spec={spec} view="square" size={size} clip="-" label={t('figure.of', { name: member.name })} className="kns-member-figure" />;
 }

@@ -22,7 +22,7 @@ import {
   type FigureSpec,
 } from '@brett-und-blatt/engine';
 import { canUseWebGL, figure3dQuality } from '@brett-und-blatt/figur3d/light';
-import { KnsButton, KnsSection, PlayerFigure, type FigureView } from '@brett-und-blatt/ui';
+import { KnsButton, KnsSection, KnsToggleRow, PlayerFigure, type FigureView } from '@brett-und-blatt/ui';
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { t } from '../../i18n';
 import { crestProgress } from '../../lib/crestStore';
@@ -226,6 +226,7 @@ export function ConsoleFigure({ name, onClose }: { name: string; onClose: () => 
           🔊 {t('figure.speak')}
         </KnsButton>
       </div>
+      <KnsToggleRow label={t('figure.inRoom')} hint={t('figure.inRoomHint')} checked={spec.inRoom} onChange={(inRoom) => change({ ...spec, inRoom }, t('figure.inRoom'))} />
       <KnsButton variant="primary" onClick={onClose}>
         ✓ {t('crest.close')}
       </KnsButton>

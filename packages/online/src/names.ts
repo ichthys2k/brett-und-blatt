@@ -1,4 +1,4 @@
-import { BLOCKED_WORD_PARTS, cleanCrest, parseCrest, simplifyForFilter } from '@brett-und-blatt/engine';
+import { BLOCKED_WORD_PARTS, cleanCrest, cleanPlayerFigure, parseCrest, parsePlayerFigure, simplifyForFilter } from '@brett-und-blatt/engine';
 import { AVATARS, frameField } from './protocol';
 
 export const MAX_NAME_LENGTH = 16;
@@ -38,6 +38,22 @@ export function setCrest(member: { crest?: string }, raw: unknown): void {
   const field = crestField(raw);
   if (field.crest) member.crest = field.crest;
   else delete member.crest;
+}
+
+/**
+ * Die Spielfigur aus einer Nachricht (#1587): nur eine gültige Beschreibung in Normalform (höchstens 320 Zeichen) und
+ * nur, wenn die Person sie im Raum zeigen will (`raum:1`). Wie beim Wappen speichert und zeigt der Raum nie fremden Text.
+ */
+export function figureField(raw: unknown): { figure?: string } {
+  const clean = cleanPlayerFigure(raw);
+  return clean && parsePlayerFigure(clean)?.inRoom ? { figure: clean } : {};
+}
+
+/** Setzt oder löscht die Spielfigur eines Mitglieds (fehlt sie in der Nachricht, will die Person keine zeigen). */
+export function setFigure(member: { figure?: string }, raw: unknown): void {
+  const field = figureField(raw);
+  if (field.figure) member.figure = field.figure;
+  else delete member.figure;
 }
 
 /** Setzt oder löscht den Rahmen eines Mitglieds (fehlt er in der Nachricht, gilt kein Rahmen). */

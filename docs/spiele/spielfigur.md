@@ -43,6 +43,10 @@ Umsetzungsplan: https://claude.ai/artifact/3BzdyFqwPu1wtfxfxFX9Uz (Vorhaben #158
 - **Mischer (Phase 4):** `mixFigurePoses(unten, oben, schicht, gewicht)` legt eine Bewegung der Schicht `oben` (Kopf, Arme) oder `gesicht` über eine ganze (oben winken, unten gehen; `FIGURE_LAYER_BONES`), `blendFigurePoses` blendet beim Clipwechsel über. `FigureStage` blendet jeden Wechsel 220 ms über und nimmt `over`/`overPlay` für die obere Schicht; im Prüfstand „Mischer: unten weitergehen“.
 - **Anzeige:** `FigureStage` (React, eine Leinwand, Ziehen bzw. Pfeiltasten drehen, ruhig bei „Bewegung reduzieren“). Im Pass schaltet „🧊 In 3D“ um; der Prüfstand `#/figuren` hat „2D / 3D hart / 3D rund“, Figurwahl, Fabelköpfe und Aufziehschlüssel.
 
+## Figur im Spieleraum (#1587, Phase 5)
+
+Im Pass schaltet „Meine Spielfigur im Raum zeigen“ `raum:1` im Figurtext. Dann schickt die Web-App die Beschreibung mit `hello` und `setName` (`figureForRoom` in `apps/web/src/lib/figureStore.ts`); der Server nimmt sie nur geprüft in Normalform an (`figureField` in `packages/online/src/names.ts`) und zeigt sie allen als `MemberInfo.figure`. Die Lobby zeigt sie neben Wappen und Namen (`MemberFigure` in `apps/web/src/console/lobby/LobbyRows.tsx`). Protokoll: `docs/protokoll.md`.
+
 ## Ein Spiel nutzt die Figur
 
 ```tsx

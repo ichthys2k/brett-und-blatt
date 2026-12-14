@@ -146,6 +146,9 @@
             "frame": {
               "type": "string"
             },
+            "figure": {
+              "type": "string"
+            },
             "knock": {
               "type": "boolean",
               "const": true,
@@ -196,6 +199,9 @@
               "type": "string"
             },
             "frame": {
+              "type": "string"
+            },
+            "figure": {
               "type": "string"
             }
           },
@@ -1548,6 +1554,10 @@
         "frame": {
           "type": "string",
           "description": "Kennung des Avatar-Rahmens (`^[a-z0-9-]{1,20}$`, #572); fehlt er, zeigt der Client den Avatar ohne Rahmen. Nie Stufe oder Titel."
+        },
+        "figure": {
+          "type": "string",
+          "description": "Spielfigur des Passes (Beschreibung, siehe `player-figure.ts` in der Engine, #1587); nur wenn die Person sie zeigen will."
         },
         "connected": {
           "type": "boolean"
