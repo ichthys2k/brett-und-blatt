@@ -24,6 +24,9 @@ import { levelOf, LEVELS, nextLevelGaps } from '../../lib/stufen';
 import { CategoryIcon } from '../../components/CategoryIcon';
 import { CATEGORIES } from '../../lib/rubriken';
 import { ConsoleCrest } from './ConsoleCrest';
+import { ConsoleFigure } from './ConsoleFigure';
+import { hasFigure, useFigure } from '../../lib/figureStore';
+import { PlayerFigure } from '@brett-und-blatt/ui';
 import { ACHIEVEMENTS, CRIB_FIGURES, RESIDENTS, TREATS, stampOverview } from '@brett-und-blatt/brezelbach';
 import { loadBrezelbach } from '../../lib/brezelbachStore';
 import { useHomeNotes } from '../../lib/homeNotes';
@@ -80,6 +83,8 @@ function HomeNotesSection({ onExplain }: { onExplain: (e: { title: string; text:
 export function ConsoleStamps() {
   const crest = useCrest();
   const [designing, setDesigning] = useState(false);
+  const [building, setBuilding] = useState(false);
+  const figure = useFigure();
   const [explained, setExplained] = useState<{ title: string; text: string } | null>(null);
   const book = loadBook();
   const profile = storage.loadProfile();
@@ -94,6 +99,7 @@ export function ConsoleStamps() {
     <>
       <section className="kns-pass-cover" aria-label={t('pass.cover.title')}>
         <PlayerCrest spec={crest} size={112} label={t('crest.of', { name })} />
+        {hasFigure() && <PlayerFigure spec={figure} view="all" size={112} clip="-" label={t('figure.of', { name })} />}
         <div className="kns-pass-cover-text">
           <h2 className="kns-title">{name}</h2>
           {levelTitle && <p className="kns-pass-cover-level">{levelTitle}</p>}
@@ -101,9 +107,13 @@ export function ConsoleStamps() {
           <KnsButton onClick={() => setDesigning(!designing)} aria-expanded={designing}>
             🛡️ {t('crest.change')}
           </KnsButton>
+          <KnsButton onClick={() => setBuilding(!building)} aria-expanded={building}>
+            🧒 {t('figure.change')}
+          </KnsButton>
         </div>
       </section>
       {designing && <ConsoleCrest name={name} onClose={() => setDesigning(false)} />}
+      {building && <ConsoleFigure name={name} onClose={() => setBuilding(false)} />}
       <ConsoleLevel />
       <KnsSection title={`📚 ${t('console.pass.learnStamps')}`} hint={t('console.pass.learnStampsHint')}>
         <div className="kns-stamp-row">

@@ -1643,6 +1643,122 @@
   color: var(--color-ink);
 }
 
+/* Spielfigur-Baukasten (#1579): Bühne, Bildreiter, Kacheln mit ganzer Figur, Farbkleckse. */
+:root[data-shell='console'] .kns-fig-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: calc(2 * var(--kns-u));
+  padding: calc(2 * var(--kns-u));
+  border-radius: calc(3 * var(--kns-u));
+  background: radial-gradient(ellipse at 50% 85%, #3f8a6a 0, #2b6650 55%, #22543f 100%);
+}
+
+:root[data-shell='console'] .kns-fig-stage > svg {
+  max-width: min(100%, 420px);
+  max-height: 46vh;
+}
+
+:root[data-shell='console'] .kns-fig-moves,
+:root[data-shell='console'] .kns-fig-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-fig-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: var(--kns-u);
+  margin-block: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-fig-tab,
+:root[data-shell='console'] .kns-fig-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  aspect-ratio: 1;
+  padding: 2px;
+  overflow: hidden;
+  border: 3px solid transparent;
+  border-radius: calc(2 * var(--kns-u));
+  background: #f4f1e6;
+  cursor: pointer;
+}
+
+:root[data-shell='console'] .kns-fig-tab[aria-selected='true'],
+:root[data-shell='console'] .kns-fig-tile[aria-checked='true'] {
+  border-color: var(--kns-accent, #f2b705);
+  box-shadow: 0 0 0 3px rgb(242 183 5 / 0.35);
+}
+
+:root[data-shell='console'] .kns-fig-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-fig-locked > svg {
+  opacity: 0.45;
+  filter: grayscale(0.8);
+}
+
+:root[data-shell='console'] .kns-fig-lock {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  font-size: 18px;
+}
+
+:root[data-shell='console'] .kns-fig-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kns-u);
+  margin-top: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-fig-dot {
+  width: 44px;
+  height: 44px;
+  border: 3px solid rgb(0 0 0 / 0.15);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+:root[data-shell='console'] .kns-fig-dot[aria-checked='true'] {
+  border-color: var(--kns-accent, #f2b705);
+  transform: scale(1.08);
+}
+
+:root[data-shell='console'] .kns-fig-dot-natural {
+  background: conic-gradient(#e8823a 0 25%, #8a5a3b 0 50%, #d8cfc4 0 75%, #8f969e 0);
+}
+
+:root[data-shell='console'] .kns-fig-hint {
+  min-height: 1.5em;
+  margin: var(--kns-u) 0;
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .kns-fig-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-fig-board figure {
+  margin: 0;
+  padding: var(--kns-u);
+  border-radius: calc(2 * var(--kns-u));
+  background: #2b6650;
+  color: #f4f1e6;
+  text-align: center;
+}
+
 :root[data-shell='console'] .kns-crest-colors {
   display: inline-flex;
   align-items: center;
