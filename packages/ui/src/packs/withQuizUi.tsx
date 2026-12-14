@@ -28,13 +28,23 @@ function feedbackTexts(right: boolean, correct: string, info?: string): string[]
   return parts;
 }
 
-function QuizPanel({ question, onAnswer, onType, disabled, takeLead }: { question: NonNullable<ReturnType<typeof questionFor>>; onAnswer?: (option: number) => void; onType?: (text: string) => void; disabled: boolean; takeLead?: () => string[] }) {
+function QuizPanel({ question, onAnswer, onType, disabled, takeLead, onFeedbackSpeaking }: { question: NonNullable<ReturnType<typeof questionFor>>; onAnswer?: (option: number) => void; onType?: (text: string) => void; disabled: boolean; takeLead?: () => string[]; onFeedbackSpeaking?: (speaking: boolean) => void }) {
   const mode = speechMode();
   // Antwort, die der Vorleser gerade spricht (Buchstabe und Text bilden zusammen ein Paar), damit man mitlesen kann.
   const [speaking, setSpeaking] = useState<number | null>(null);
+  // Die Frage selbst wird gesprochen (nicht der Vorspann mit der Rückmeldung): hervorheben.
+  const [asking, setAsking] = useState(false);
   const speakQuestion = (force = true, lead: string[] = []) => {
     const parts = question.options.flatMap((text, i) => [String.fromCharCode(65 + i), text]);
-    speakUiTask(question.speech, question.question, parts, { force, lead, onTail: (tail) => setSpeaking(tail === null ? null : Math.floor(tail / 2)) });
+    speakUiTask(question.speech, question.question, parts, {
+      force,
+      lead,
+      onTail: (tail) => setSpeaking(tail === null ? null : Math.floor(tail / 2)),
+      onHead: (head) => {
+        setAsking(head !== null && head >= lead.length);
+        onFeedbackSpeaking?.(head !== null && head < lead.length);
+      },
+    });
   };
   useEffect(() => {
     // Die Rückmeldung zur vorigen Frage und die neue Frage laufen als eine Folge – sonst überstimmt eine die andere.
@@ -49,7 +59,7 @@ function QuizPanel({ question, onAnswer, onType, disabled, takeLead }: { questio
           {mode !== 'off' && <button type="button" className="bub-game-button bub-game-button-icon" aria-label="Frage vorlesen" title="Frage vorlesen" onClick={() => speakQuestion(true)}>🔊</button>}
         </div>
         {question.image && <QuestionImage image={question.image} />}
-        <p className="bub-quiz-question">{math(question.question)}</p>
+        <p className="bub-quiz-question bub-speaking-target" data-speaking={asking || undefined}>{math(question.question)}</p>
         <TypedAnswer disabled={disabled} onSubmit={onType} signs={question.signs} />
       </section>
     );
@@ -60,7 +70,7 @@ function QuizPanel({ question, onAnswer, onType, disabled, takeLead }: { questio
         {mode !== 'off' && <button type="button" className="bub-game-button bub-game-button-icon" aria-label="Frage vorlesen" title="Frage vorlesen" onClick={() => speakQuestion(true)}>🔊</button>}
       </div>
       {question.image && <QuestionImage image={question.image} />}
-      <p className="bub-quiz-question">{math(question.question)}</p>
+      <p className="bub-quiz-question bub-speaking-target" data-speaking={asking || undefined}>{math(question.question)}</p>
       <div className="bub-quiz-options">
         {question.options.map((text, i) => (
           <button key={i} type="button" className={`bub-game-button bub-quiz-option${speaking === i ? ' bub-quiz-option-speaking' : ''}`} aria-current={speaking === i ? 'true' : undefined} disabled={disabled} onClick={() => onAnswer?.(i)}>
@@ -81,6 +91,8 @@ export function withQuizUi<V, M>(inner: GameUi<V, M>): GameUi<QuizView<V>, QuizM
     const playMoves = legalMoves.flatMap((m) => (m.type === 'play' ? [m.move] : []));
     const last = view.quiz.last;
     const leadSpoken = useRef('');
+    // Die Rückmeldung wird gerade vorgelesen: hervorheben.
+    const [feedbackSpeaking, setFeedbackSpeaking] = useState(false);
     const takeLead = (): string[] => {
       if (!last) return [];
       const key = `${last.question.id}|${last.right}`;
@@ -93,13 +105,13 @@ export function withQuizUi<V, M>(inner: GameUi<V, M>): GameUi<QuizView<V>, QuizM
       // Ist eine neue Frage sichtbar, spricht das Fragefeld die Rückmeldung zusammen mit der Frage.
       if (question) return;
       const correct = last.question.options[last.question.correct] ?? '';
-      speakUiSequence(feedbackTexts(last.right, correct, last.question.info), { force: false });
+      speakUiSequence(feedbackTexts(last.right, correct, last.question.info), { force: false, onPart: (part) => setFeedbackSpeaking(part !== null) });
     }, [last?.question.id, last?.right]);
     return (
       <div className="bub-quiz-root">
         {view.quiz.own && <p className="bub-quiz-own">📚 {view.quiz.own}</p>}
         {last && (
-          <p className={`bub-quiz-last ${last.right ? 'bub-quiz-right' : 'bub-quiz-wrong'}`} role="status">
+          <p className={`bub-quiz-last bub-speaking-target ${last.right ? 'bub-quiz-right' : 'bub-quiz-wrong'}`} data-speaking={feedbackSpeaking || undefined} role="status">
             {`${props.seatNames[last.seat] ?? `Platz ${last.seat + 1}`}: `}
             {last.right ? (
               '✓ richtig.'
@@ -118,7 +130,7 @@ export function withQuizUi<V, M>(inner: GameUi<V, M>): GameUi<QuizView<V>, QuizM
                 title="Lösung vorlesen"
                 onClick={() => {
                   const correct = last.question.options[last.question.correct] ?? '';
-                  speakUiSequence(feedbackTexts(last.right, correct, last.question.info), { force: true });
+                  speakUiSequence(feedbackTexts(last.right, correct, last.question.info), { force: true, onPart: (part) => setFeedbackSpeaking(part !== null) });
                 }}
               >
                 🔊
@@ -131,6 +143,7 @@ export function withQuizUi<V, M>(inner: GameUi<V, M>): GameUi<QuizView<V>, QuizM
             question={question}
             disabled={!canAnswer}
             takeLead={takeLead}
+            onFeedbackSpeaking={setFeedbackSpeaking}
             onAnswer={(option) => onMove({ type: 'quizAnswer', option })}
             {...(view.quiz.typed ? { onType: (text: string) => onMove({ type: 'quizTyped', text }) } : {})}
           />

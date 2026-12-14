@@ -5,7 +5,7 @@ export { DrawOfferBar, type DrawOfferBarProps } from './DrawOfferBar';
 export { FitBox } from './FitBox';
 export { loadKatex, math, MathText, renderTex, useKatex, type MathTextProps } from './math/MathText';
 export { registerSpeech, registerSpeechSequence, registerSpeechTask, speakUiSequence, speakUiTask, speakUiText, speechMode, type SpeakFn, type SpeakSequenceFn, type SpeakTaskFn } from './speech';
-export { SpeakButton, answerSpeechParts, questionSpeechParts, useAutoSpeak } from './SpeakButton';
+export { SpeakButton, answerPartKind, answerSpeechParts, optionOfPart, questionSpeechParts, useSpokenParts } from './SpeakButton';
 export { isMathFigure, LearnFigure, type LearnFigureProps } from './math/LearnFigure';
 export { GridBoard, type GridBoardProps } from './GridBoard';
 export {
