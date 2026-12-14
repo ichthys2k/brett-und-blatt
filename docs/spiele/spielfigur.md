@@ -22,6 +22,14 @@ Wunsch Cornelius (14.12.2026): ein vollwertiger Avatar-Baukasten wie bei Anton o
 | Baukasten im Pass (Reiter „Stempel“, Knopf „Spielfigur bauen“) | `apps/web/src/console/pass/ConsoleFigure.tsx` |
 | Prüfstand aller Clips | `#/figuren`, `apps/web/src/console/figuren/ConsoleFigures.tsx` |
 
+## Bewegungen für Spiele (#1583)
+
+- **Katalog:** `FIGURE_CATALOG` in `packages/engine/src/player-figure-clips.ts` nennt 98 Bewegungen in fünf Stufen (1 Kernsatz, 2 Bewegung, 3 Kampf und Zauber, 4 Alltag/Arbeit/Musik, 5 Tier). Ein Spiel ruft immer `figureClipFor(name)`; noch nicht gebaute Bewegungen spielen ihren Ersatz (`stand`). Stufe 1 ist vollständig gebaut. Recherche je Genre: https://claude.ai/artifact/3irxcbEoMr75Le55EZEhWr
+- **Clip-Format:** neben `tracks` auch `events` (Zeitpunkte für Regel und Klang, `PlayerFigure.onEvent`), `face` (Gesichter `zu`, `weit`, `froh`, `angestrengt`), `fx` (Sterne, Herzen, Idee, Zzz, Noten, Funken, Glanz, Staub), `hold` (Ball, Würfel, Karte, Stab, Becher, Buch, Kiste), `layer` (ganz, oben, gesicht), `root` (Weg je Durchlauf) und `pet` (Ersatz für das Tier).
+- **Skelett:** Unterarme (`foreArmL/R`, Ellbogen bei y 172) und Unterschenkel (`shinL/R`, Knie bei y 220) nur beim Kind. Die Zeichnung schneidet Arm und Bein über Schnittmasken (`figureSvg(…, { idPrefix })`, je Bild eindeutig) und legt eine Scheibe in Ärmel- bzw. Hosenfarbe über die Fuge. Unterarme liegen in einer zweiten Ebene vor Körper und Kopf. Anker: `FIGURE_ANCHORS`.
+- **Tests:** Einmalige Clips enden in der Grundhaltung, Schleifen enden, wie sie beginnen; Ereignisse, Gesichter, Effekte liegen im Durchlauf; jeder Katalogname ist abrufbar, für Kind und Tier.
+- **Prüfstand:** `#/figuren` zeigt jede Stufe des Katalogs mit sechs Figuren und die gehörten Ereignisse.
+
 ## Ein Spiel nutzt die Figur
 
 ```tsx
@@ -34,8 +42,9 @@ Wunsch Cornelius (14.12.2026): ein vollwertiger Avatar-Baukasten wie bei Anton o
 
 1. ✅ Grundlage und Baukasten im Pass (#1579): 8 Hauttöne, 7 Frisuren, 5 Augen, 5 Münder, 6 Brillen, 9 Kopfbedeckungen, 5 Oberteile, 4 Unterteile, 3 Schuhe, 5 Extras, 4 Tierarten mit Fell, Muster und eigenem Zubehör, 9 Clips.
 2. ✅ Cooler und passender zur Welt (14.12.2026): Statur, Ohren (Elfenohren), Brauen, 3 lässige Blicke, 3 Münder, 5 Frisuren (Seitenscheitel, Undercut, hoher Zopf, Wuschelkopf, Stoppel); Narrenhof (Narrenkappe, Narrenwams, Narrenstrümpfe, Schnabelschuhe, Narrenzepter, Halskrause, Maske), Fantasy aus dem Drachenspiel (Drachenhörner, Drachenflügel, Zauberrobe, Zauberstab, Stirnreif, Amulett, Babydrache als Begleiter), Abenteuer (Kapuze, Waldläufermantel, Lederwams, Wappenrock, Barett, Kopftuch, Augenklappe, Monokel, Reithose, Pluderhose, Stulpenstiefel, Laute).
-3. Familienbildschirm: Feld im Briefkasten (gleicher Weg wie Passbild und Dorfstand), Renderer in die Startseite kopieren.
-4. Seitenansicht je Teil (gespiegelt) für Laufspiele.
-5. Geschenk-Gutscheine vom Familienrat (Teil freischalten über den Briefkasten).
-6. Spielerchip und Sitzring, dann Rübenhügel als erstes Testgelände; danach Flüsterwald, Mensch ärgere dich nicht, Turmklettern (Sprite-Blatt).
-7. Mehr Teile: Kenney „Modular Characters“ (CC0, 425 Teile) als Grundstock prüfen (von der Cloud aus war kenney.nl nicht erreichbar); Tier-Grundformen aus dem Tierbaukasten der Startseite übernehmen.
+3. ✅ Bewegungen für Spiele, Schritte 1 bis 3 (#1583): Clip-Format, Skelett mit Ellbogen und Knien, Kernsatz mit 25 Clips, Katalog mit 98 Bewegungen. Weiter laut #1583: Seitenansicht und Stufe 2 (Rübenhügel), Stufe 3 (Drachenspiel-Helden), Stufe 4 und 5, Sprite-Blatt-Export; Spielerchip im Sitzring braucht die Figur im Online-Protokoll.
+4. Familienbildschirm: Feld im Briefkasten (gleicher Weg wie Passbild und Dorfstand), Renderer in die Startseite kopieren.
+5. Seitenansicht je Teil (gespiegelt) für Laufspiele.
+6. Geschenk-Gutscheine vom Familienrat (Teil freischalten über den Briefkasten).
+7. Spielerchip und Sitzring, dann Rübenhügel als erstes Testgelände; danach Flüsterwald, Mensch ärgere dich nicht, Turmklettern (Sprite-Blatt).
+8. Mehr Teile: Kenney „Modular Characters“ (CC0, 425 Teile) als Grundstock prüfen (von der Cloud aus war kenney.nl nicht erreichbar); Tier-Grundformen aus dem Tierbaukasten der Startseite übernehmen.

@@ -39,6 +39,7 @@ export { computeBotMove, inlineBotRunner } from './bots/runner';
 export * from './crest-colors';
 export * from './player-crest';
 export * from './player-figure';
+export * from './player-figure-clips';
 export * from './packs';
 export * from './anki';
 export * from './quiz-hull';

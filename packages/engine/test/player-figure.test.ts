@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_FIGURE,
   FIGURE_BONES,
+  FIGURE_CATALOG,
   FIGURE_CLIPS,
+  FIGURE_FACES,
+  FIGURE_FX,
+  FIGURE_ITEMS,
+  figureClipFor,
   FIGURE_PART_SLOTS,
   clampFigure,
   cleanPlayerFigure,
@@ -15,6 +20,8 @@ import {
   withFigureValue,
   type CrestProgress,
 } from '../src';
+
+type FigureKeyLike = { rot?: number; x?: number; y?: number; sx?: number; sy?: number };
 
 const none: CrestProgress = { stamps: 0, trophies: 0, wins: 0, played: 0, tournamentWins: 0, categoriesComplete: 0 };
 const all: CrestProgress = { stamps: 99, trophies: 99, wins: 99, played: 99, tournamentWins: 99, categoriesComplete: 9 };
@@ -118,5 +125,51 @@ describe('Spielfigur (#1579)', () => {
       }
     }
     expect([...ids]).toEqual(expect.arrayContaining(['stehen', 'winken', 'huepfen', 'jubeln', 'laufen', 'staunen', 'heimlaufen']));
+  });
+
+  it('Clips kehren in die Grundhaltung zurück, Schleifen enden, wie sie beginnen (#1583)', () => {
+    const neutral = (key: FigureKeyLike) => !key.rot && !key.x && !key.y && (key.sx ?? 1) === 1 && (key.sy ?? 1) === 1;
+    for (const clip of FIGURE_CLIPS) {
+      for (const [bone, keys] of Object.entries(clip.tracks)) {
+        const first = keys![0]!;
+        const last = keys![keys!.length - 1]!;
+        // Einmalige Bewegungen enden in der Grundhaltung, Schritt-Zyklen (laufen, gehen) dort, wo sie begonnen haben.
+        const cycle = JSON.stringify({ ...last, at: 0 }) === JSON.stringify({ ...first, at: 0 });
+        if (Number.isFinite(clip.loops) && clip.loops === 1) expect(neutral(last), `${clip.id}/${bone}`).toBe(true);
+        else expect(cycle || neutral(last), `${clip.id}/${bone}`).toBe(true);
+      }
+    }
+  });
+
+  it('Ereignisse, Gesichter, Effekte und Gegenstände liegen im Durchlauf und kommen aus festen Listen', () => {
+    for (const clip of FIGURE_CLIPS) {
+      for (const event of clip.events ?? []) expect(event.at >= 0 && event.at <= 1, clip.id).toBe(true);
+      for (const face of clip.face ?? []) {
+        expect(FIGURE_FACES).toContain(face.face);
+        expect(0 <= face.from && face.from < face.to && face.to <= 1, clip.id).toBe(true);
+      }
+      for (const fx of clip.fx ?? []) {
+        expect(Object.keys(FIGURE_FX)).toContain(fx.fx);
+        expect(fx.at + (fx.len ?? 0.3), clip.id).toBeLessThanOrEqual(1.0001);
+      }
+      if (clip.hold) expect(Object.keys(FIGURE_ITEMS)).toContain(clip.hold.item);
+      if (clip.pet) expect(FIGURE_CLIPS.map((c) => c.id), clip.id).toContain(clip.pet);
+    }
+  });
+
+  it('Katalog: rund 100 Bewegungen, jede abrufbar, Stufe 1 vollständig gebaut', () => {
+    const ids = FIGURE_CATALOG.map((entry) => entry.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.length).toBeGreaterThanOrEqual(95);
+    for (const entry of FIGURE_CATALOG) {
+      expect(figureClipFor(entry.id), entry.id).toBeTruthy();
+      expect(figureClipFor(entry.id, 'pet'), entry.id).toBeTruthy();
+      if (entry.tier === 1) expect(FIGURE_CLIPS.map((clip) => clip.id), entry.id).toContain(entry.id);
+    }
+    expect(FIGURE_CATALOG.filter((entry) => entry.tier === 1)).toHaveLength(25);
+    for (const clip of FIGURE_CLIPS) expect(ids, clip.id).toContain(clip.id);
+    expect(figureClipFor('zauber_wirken')!.id).toBe('zeigen');
+    expect(figureClipFor('karte_spielen', 'pet')!.id).toBe('nicken');
+    expect(figureClipFor('gibtsnicht')).toBeUndefined();
   });
 });

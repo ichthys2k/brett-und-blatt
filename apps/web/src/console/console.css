@@ -1750,6 +1750,19 @@
   gap: calc(2 * var(--kns-u));
 }
 
+:root[data-shell='console'] .kns-fig-tiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kns-u);
+  margin-bottom: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-fig-heard {
+  margin: var(--kns-u) 0 0;
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+
 :root[data-shell='console'] .kns-fig-board figure {
   margin: 0;
   padding: var(--kns-u);

@@ -1,5 +1,5 @@
-import { FIGURE_CLIPS, type FigureClip, type FigureKey, type FigureSpec } from '@brett-und-blatt/engine';
-import { useEffect, useMemo, useRef } from 'react';
+import { figureClipFor, type FigureClip, type FigureKey, type FigureSpec } from '@brett-und-blatt/engine';
+import { useEffect, useId, useMemo, useRef } from 'react';
 import { FIGURE_VIEWS, figureSvg, type FigureView } from './figureSvg';
 
 /*
@@ -29,6 +29,8 @@ export interface PlayerFigureProps {
   className?: string;
   /** Meldet das Ende eines nicht endlosen Clips. */
   onDone?: () => void;
+  /** Meldet die Ereignisse des Clips (z. B. `los`, `landen`, `fuss`) zur richtigen Zeit, für Spielregel und Klang. */
+  onEvent?: (name: string) => void;
 }
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
@@ -41,34 +43,93 @@ export function clipKeyframes(keys: readonly FigureKey[]): Keyframe[] {
   }));
 }
 
-/** Spielt einen Clip auf allen Gelenk-Gruppen unter `root`; gibt die laufenden Animationen zurück. */
+/** Sichtbarkeit als Stufen: an von `from` bis `to`, sonst aus (mit kurzem Ein- und Ausblenden). */
+export function showKeyframes(from: number, to: number, rise = 0): Keyframe[] {
+  const fade = Math.min(0.04, (to - from) / 4);
+  const at = (offset: number, opacity: number, y = 0): Keyframe => ({ offset: Math.min(1, Math.max(0, offset)), opacity, transform: `translate(0px, ${y}px)` });
+  const frames = [at(0, from <= 0 ? 1 : 0), at(from, from <= 0 ? 1 : 0), at(from + fade, 1), at(to - fade, 1, -rise), at(to, to >= 1 ? 1 : 0, -rise), at(1, to >= 1 ? 1 : 0, -rise)];
+  return frames.filter((frame, i) => i === 0 || (frame.offset as number) >= (frames[i - 1]!.offset as number));
+}
+
+const animatable = (element: Element): element is Element & { animate: Element['animate'] } => typeof (element as Element & { animate?: unknown }).animate === 'function';
+
+/**
+ * Spielt einen Clip auf allen Gelenk-Gruppen unter `root`; gibt die laufenden Animationen zurück. Das Tier spielt den
+ * Ersatz des Clips (`FigureClip.pet`), Gesichter, Effekte und Gegenstände gibt es nur beim Kind.
+ */
 export function playFigureClip(root: Element, clip: FigureClip, who: 'both' | 'person' | 'pet' = 'both'): Animation[] {
   const running: Animation[] = [];
-  for (const [bone, keys] of Object.entries(clip.tracks)) {
-    if (!keys) continue;
-    const selector = who === 'both' ? `[data-bone="${bone}"]` : `[data-who="${who}"][data-bone="${bone}"]`;
-    for (const element of root.querySelectorAll(selector)) {
-      if (typeof (element as Element & { animate?: unknown }).animate !== 'function') continue;
-      running.push(element.animate(clipKeyframes(keys), { duration: clip.ms, iterations: clip.loops, easing: 'ease-in-out' }));
+  const timing = { duration: clip.ms, iterations: clip.loops };
+  const parts: ['person' | 'pet', FigureClip][] = [];
+  if (who !== 'pet') parts.push(['person', clip]);
+  if (who !== 'person') parts.push(['pet', figureClipFor(clip.id, 'pet') ?? clip]);
+  for (const [owner, played] of parts) {
+    for (const [bone, keys] of Object.entries(played.tracks)) {
+      if (!keys) continue;
+      for (const element of root.querySelectorAll(`[data-who="${owner}"][data-bone="${bone}"]`)) {
+        if (animatable(element)) running.push(element.animate(clipKeyframes(keys), { duration: played.ms, iterations: played.loops, easing: 'ease-in-out' }));
+      }
     }
   }
+  if (who === 'pet') return running;
+  const show = (selector: string, from: number, to: number, rise = 0) => {
+    for (const element of root.querySelectorAll(selector)) if (animatable(element)) running.push(element.animate(showKeyframes(from, to, rise), { ...timing, easing: 'linear' }));
+  };
+  const faces = [...(clip.face ?? [])].sort((a, b) => a.from - b.from);
+  for (const face of faces) show(`[data-face="${face.face}"]`, face.from, face.to);
+  if (faces.length > 0) {
+    // Das eigene Gesicht verschwindet, solange ein Clip-Gesicht zu sehen ist (eine Animation für alle Fenster).
+    const frames: Keyframe[] = [{ offset: 0, opacity: faces[0]!.from <= 0 ? 0 : 1 }];
+    for (const face of faces) {
+      const fade = Math.min(0.04, (face.to - face.from) / 4);
+      frames.push({ offset: face.from, opacity: face.from <= 0 ? 0 : 1 }, { offset: Math.min(1, face.from + fade), opacity: 0 }, { offset: Math.max(0, face.to - fade), opacity: 0 }, { offset: face.to, opacity: face.to >= 1 ? 0 : 1 });
+    }
+    frames.push({ offset: 1, opacity: faces[faces.length - 1]!.to >= 1 ? 0 : 1 });
+    const ordered = frames.filter((frame, i) => i === 0 || (frame.offset as number) >= (frames[i - 1]!.offset as number));
+    for (const element of root.querySelectorAll('[data-face="normal"]')) if (animatable(element)) running.push(element.animate(ordered, { ...timing, easing: 'linear' }));
+  }
+  for (const fx of clip.fx ?? []) show(`[data-fx="${fx.fx}"]`, fx.at, Math.min(1, fx.at + (fx.len ?? 0.3)), 8);
+  if (clip.hold) show(`[data-hold="${clip.hold.item}"]`, clip.hold.from, clip.hold.to);
   return running;
 }
 
-export function PlayerFigure({ spec, view = 'all', size = 160, clip = 'stehen', play = 0, who = 'both', person, pet, force, label, className, onDone }: PlayerFigureProps) {
+/** Ruft `onEvent` zu den Ereignissen des Clips auf, je Durchlauf; gibt eine Funktion zum Abbrechen zurück. */
+export function scheduleFigureEvents(clip: FigureClip, onEvent: (name: string) => void): () => void {
+  const timers: ReturnType<typeof setTimeout>[] = [];
+  const events = clip.events ?? [];
+  if (events.length === 0) return () => undefined;
+  const loops = Number.isFinite(clip.loops) ? clip.loops : 1;
+  const plan = (start: number) => {
+    for (let loop = 0; loop < loops; loop++) for (const event of events) timers.push(setTimeout(() => onEvent(event.name), start + (loop + event.at) * clip.ms));
+  };
+  plan(0);
+  // Schleifen: jeden Durchlauf neu planen.
+  const interval = Number.isFinite(clip.loops) ? undefined : setInterval(() => plan(0), clip.ms);
+  return () => {
+    for (const timer of timers) clearTimeout(timer);
+    if (interval) clearInterval(interval);
+  };
+}
+
+export function PlayerFigure({ spec, view = 'all', size = 160, clip = 'stehen', play = 0, who = 'both', person, pet, force, label, className, onDone, onEvent }: PlayerFigureProps) {
   const ref = useRef<SVGSVGElement>(null);
-  const markup = useMemo(() => figureSvg(spec, { person, pet }), [spec, person, pet]);
+  const idPrefix = `fig${useId().replace(/[^a-z0-9]/gi, '')}`;
+  const markup = useMemo(() => figureSvg(spec, { person, pet, idPrefix }), [spec, person, pet, idPrefix]);
   const done = useRef(onDone);
   done.current = onDone;
+  const event = useRef(onEvent);
+  event.current = onEvent;
   useEffect(() => {
     const root = ref.current;
-    const found = FIGURE_CLIPS.find((item) => item.id === clip);
+    const found = figureClipFor(clip);
     if (!root || !found || (reduced() && !force)) return;
     const running = playFigureClip(root, found, who);
+    const stopEvents = scheduleFigureEvents(found, (name) => event.current?.(name));
     let cancelled = false;
     if (Number.isFinite(found.loops) && running[0]) running[0].finished.then(() => !cancelled && done.current?.(), () => undefined);
     return () => {
       cancelled = true;
+      stopEvents();
       for (const animation of running) animation.cancel();
     };
   }, [markup, clip, play, who, force]);
