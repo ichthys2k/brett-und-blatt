@@ -736,6 +736,7 @@ const de = {
   'figure.view3d': 'In 3D',
   'figure.inRoom': 'Meine Spielfigur im Raum zeigen',
   'figure.inRoomHint': 'Dann sehen alle im Raum deine Figur mit Tier neben deinem Namen (nur die Beschreibung, keine Kennung). Gilt ab dem nächsten Betreten eines Raums.',
+  'figure.petIsPass': 'Dein Begleiter ist dein Passtier ({pet}). Ein anderes Tier bekommst du, wenn du dein Passbild änderst. Die Fellfarbe kannst du hier wählen.',
   'figure.view2d': 'Zurück zu 2D',
   'figure.turn': 'Zum Drehen ziehen',
   'crest.close': 'Fertig',

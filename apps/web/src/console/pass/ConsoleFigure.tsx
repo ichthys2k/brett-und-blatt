@@ -9,7 +9,6 @@ import {
   FIGURE_MOUTHS,
   FIGURE_PART_SLOTS,
   FIGURE_PATTERNS,
-  FIGURE_PETS,
   FIGURE_SKIN,
   DEFAULT_FIGURE,
   clampFigure,
@@ -67,7 +66,7 @@ const TABS: readonly Tab[] = [
   { slot: 'unten', label: 'Hose', view: 'body', forms: formsOf('unten'), colors: FIGURE_COLORS, icon: 'latz' },
   { slot: 'schuhe', label: 'Schuhe', view: 'feet', forms: formsOf('schuhe'), colors: FIGURE_COLORS, icon: 'stiefel' },
   { slot: 'extra', label: 'Extra', view: 'square', forms: formsOf('extra'), colors: FIGURE_COLORS, icon: 'umhang' },
-  { slot: 'tier', label: 'Tier', view: 'pet', forms: FIGURE_PETS, colors: FIGURE_FUR, icon: 'fuchs' },
+  { slot: 'tier', label: 'Tier', view: 'pet', forms: [], colors: FIGURE_FUR, icon: 'fuchs' },
   { slot: 'muster', label: 'Fell', view: 'pet', forms: FIGURE_PATTERNS, colors: null, icon: 'punkte' },
   { slot: 'thut', label: 'Tier-Hut', view: 'pet', forms: formsOf('thut'), colors: FIGURE_COLORS, icon: 'muetze' },
   { slot: 'tbrille', label: 'Tier-Brille', view: 'pet', forms: formsOf('tbrille'), colors: FIGURE_COLORS, icon: 'rund' },
@@ -82,7 +81,7 @@ const MOVES = [
   { id: 'staunen', label: 'Staunen' },
 ] as const;
 
-/** Vorschau-Puppe für die Reiterbilder: immer gleich, damit nur das Teil auffällt. */
+/** Vorschau-Puppe für die Reiterbilder: immer gleich (mit dem eigenen Passtier), damit nur das Teil auffällt. */
 const MANNEQUIN: FigureSpec = withFigureValue(DEFAULT_FIGURE, 'tier', 'fuchs', null);
 
 export function ConsoleFigure({ name, onClose }: { name: string; onClose: () => void }) {
@@ -107,6 +106,9 @@ export function ConsoleFigure({ name, onClose }: { name: string; onClose: () => 
     say(spoken);
   };
   const current = figureValue(spec, tab.slot);
+  // Der Begleiter ist das Passtier: Im Reiter „Tier“ gibt es nur Fellfarben, die Art kommt vom Passbild.
+  const forms = tab.slot === 'tier' ? [spec.pet.kind] : tab.forms;
+  const mannequin = withFigureValue(MANNEQUIN, 'tier', spec.pet.kind, null);
   const formName = (form: string) => (tab.slot === 'haut' ? t('figure.skinTone', { n: Number(form) + 1 }) : figureLabel(tab.slot, form));
   const showColors = tab.colors && current.form !== 'keine' && current.form !== 'keins';
 
@@ -163,12 +165,12 @@ export function ConsoleFigure({ name, onClose }: { name: string; onClose: () => 
               say(item.label);
             }}
           >
-            <PlayerFigure spec={withFigureValue(MANNEQUIN, item.slot, item.icon, item.slot === 'haut' ? 3 : null)} view={item.view} size="100%" clip="-" />
+            <PlayerFigure spec={withFigureValue(mannequin, item.slot, item.slot === 'tier' ? spec.pet.kind : item.icon, item.slot === 'haut' ? 3 : null)} view={item.view} size="100%" clip="-" />
           </button>
         ))}
       </div>
       <div className="kns-fig-tiles" role="radiogroup" aria-label={tab.label}>
-        {tab.forms.map((form) => {
+        {forms.map((form) => {
           const lock = figureUnlock(tab.slot, form, progress);
           const chosen = current.form === form;
           return (
@@ -205,7 +207,7 @@ export function ConsoleFigure({ name, onClose }: { name: string; onClose: () => 
         </div>
       )}
       <p className="kns-fig-hint" aria-live="polite">
-        {hint}
+        {hint || (tab.slot === 'tier' ? t('figure.petIsPass', { pet: figureLabel('tier', spec.pet.kind) }) : '')}
       </p>
       <div className="kns-fig-tools">
         <KnsButton onClick={() => change(randomFigure(Math.random, progress, spec), t('figure.random'))}>🎲 {t('figure.random')}</KnsButton>
