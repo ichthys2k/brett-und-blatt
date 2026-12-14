@@ -15,7 +15,7 @@ const OPTION_LETTERS = ['A', 'B', 'C', 'D'] as const;
 
 function BibleSymbol({ className }: { className?: string }) {
   return (
-    <span className={className} aria-hidden="true">
+    <span className={`bq-sys-emoji ${className ?? ''}`} aria-hidden="true">
       ✝️
     </span>
   );
@@ -109,10 +109,10 @@ function Board({
     return (
       <div className="bq-layout">
         <div className="bq-victory-card">
-          <div className="bq-victory-icon" aria-hidden="true">
+          <div className="bq-victory-icon bq-sys-emoji" aria-hidden="true">
             🕊️
           </div>
-          <h2 className="bq-victory-title">Göttlicher Segen! 🎉</h2>
+          <h2 className="bq-victory-title">Göttlicher Segen! <span className="bq-sys-emoji">🎉</span></h2>
           <p className="bq-victory-subtitle">
             Du hast <strong>{myCorrect} von {view.totalRounds}</strong> Fragen gemeistert!
           </p>
@@ -123,7 +123,7 @@ function Board({
               return (
                 <div key={entry.seat} className="bq-standings-row" role="row">
                   <span className="bq-standings-rank">
-                    {isWinner ? '👑' : `${rIdx + 1}.`}
+                    {isWinner ? <span className="bq-sys-emoji">👑</span> : `${rIdx + 1}.`}
                   </span>
                   <span className="bq-standings-name">{entry.name}</span>
                   <span className="bq-standings-score">
@@ -160,11 +160,11 @@ function Board({
 
         <div className="bq-meta-right">
           <span className="bq-stars" title={`Schwierigkeit ${view.currentQuestion.difficulty} von 3`}>
-            {starsString}
+            <span className="bq-sys-emoji">{starsString}</span>
           </span>
           {myStreak >= 2 && (
             <span className="bq-streak-chip" title="Richtige Antworten in Folge">
-              🔥 {myStreak}er-Serie
+              <span className="bq-sys-emoji">🔥</span> {myStreak}er-Serie
             </span>
           )}
           <span className="bq-score-chip" title="Erzielte Punkte">
@@ -175,7 +175,7 @@ function Board({
 
       {/* Große Emoji-Rätselbox */}
       <div className="bq-emoji-card bub-speaking-target" data-speaking={askingPart === 0 || undefined} aria-label={view.currentQuestion.prompt ? 'Frage' : 'Emoji-Rätsel'}>
-        {view.currentQuestion.emojis && <span className="bq-emoji-text">{view.currentQuestion.emojis}</span>}
+        {view.currentQuestion.emojis && <span className="bq-emoji-text bq-sys-emoji">{view.currentQuestion.emojis}</span>}
         {/* Eigener Lernstoff (#793): die Frage als Satz. */}
         {view.currentQuestion.prompt && <span className="bq-prompt-text">{math(view.currentQuestion.prompt)}</span>}
         <SpeakButton speak={speech.speak} label={view.phase === 'reveal' ? 'Auflösung vorlesen' : 'Frage vorlesen'} />
@@ -193,7 +193,7 @@ function Board({
                 className="bq-player-pill"
                 data-done={hasSubmitted || undefined}
               >
-                {hasSubmitted ? '✓' : '⏳'} {name}
+                {hasSubmitted ? '✓' : <span className="bq-sys-emoji">⏳</span>} {name}
               </span>
             );
           })}
@@ -252,10 +252,10 @@ function Board({
             >
               {myAnswer?.correct ? (
                 <>
-                  Korrekt! ✅ <span className="bq-feedback-praise">{praise}</span>
+                  Korrekt! <span className="bq-sys-emoji">✅</span> <span className="bq-feedback-praise">{praise}</span>
                 </>
               ) : (
-                'Leider falsch ❌'
+                <>Leider falsch <span className="bq-sys-emoji">❌</span></>
               )}
             </h3>
 
@@ -268,7 +268,7 @@ function Board({
           </div>
 
           <p className="bq-info-text bub-speaking-target" data-speaking={revealKind === 'info' || undefined}>
-            📖 {math(view.currentQuestion.info)}
+            <span className="bq-sys-emoji">📖</span> {math(view.currentQuestion.info)}
           </p>
 
           <div className="bq-feedback-actions">
