@@ -9,7 +9,8 @@
 
 export interface RewardCard {
   id: number;
-  kind: 'bake' | 'quest';
+  /** `praise`: Lob von zu Hause (#1578), ohne Brezeln. */
+  kind: 'bake' | 'quest' | 'praise';
   /** Bild auf der Karte: Brezel (Standard), Stern von Bethlehem oder goldene Brezel. */
   icon?: 'pretzel' | 'star' | 'gold';
   /** Brezeln, die diese Karte zeigt und die der Zähler bis zum Eintreffen zurückhält. */
@@ -19,6 +20,10 @@ export interface RewardCard {
   detail?: string;
   /** Beim Auftrag des Ausrufers: was zu tun war. */
   quest?: string;
+  /** Bote (#1577): Passbild (Emoji), das die Karte bringt – bei Backzeit aus dem Briefkasten und bei Lob von zu Hause. */
+  messenger?: string;
+  /** Beim Lob: Stempel (Emoji). */
+  stamp?: string;
 }
 
 let seq = 0;
@@ -29,9 +34,10 @@ const queueListeners = new Set<() => void>();
 /** Brezeln, die der Zähler in der Kopfzeile noch nicht zeigt (sie sind gebucht, aber noch „unterwegs“). */
 export const heldPretzels = (): number => held;
 
-/** Legt eine Karte in die Warteschlange und hält ihre Brezeln im Zähler zurück; Karten ohne Brezeln fallen weg. */
+/** Legt eine Karte in die Warteschlange und hält ihre Brezeln im Zähler zurück; Karten ohne Brezeln fallen weg (außer Lob). */
 export function announceReward(card: Omit<RewardCard, 'id'>): void {
-  if (!Number.isFinite(card.pretzels) || card.pretzels <= 0) return;
+  if (!Number.isFinite(card.pretzels) || card.pretzels < 0) return;
+  if (card.pretzels === 0 && card.kind !== 'praise') return;
   held += card.pretzels;
   queue.push({ ...card, id: (seq += 1) });
   for (const listener of queueListeners) listener();

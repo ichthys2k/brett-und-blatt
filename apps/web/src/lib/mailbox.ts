@@ -1,8 +1,14 @@
-import { isCardMailboxId } from '@brett-und-blatt/online';
+import { liveStock, liveValue } from '@brett-und-blatt/brezelbach';
+import { isCardMailboxId, NOTE_STAMP_ICON, type NoteStamp } from '@brett-und-blatt/online';
 import { parseCode } from '@brett-und-blatt/ui/sync';
 import { useEffect, useSyncExternalStore } from 'react';
-import { BREZELBACH_KEY } from './brezelbachStore';
-import { askMailbox, cardLink, MAILBOX_POLL_MS, newMailboxKey, sanitizeCardSearch, sanitizeLink, shouldSearchCard, type CardSearch, type MailboxLink } from './mailboxCore';
+import { BREZELBACH_KEY, loadBrezelbach } from './brezelbachStore';
+import { deviceCounterId } from './deviceCounter';
+import { featureOn, loadFeatures } from './features';
+import { keepHomeNotes } from './homeNotes';
+import { askMailbox, cardLink, MAILBOX_POLL_MS, newMailboxKey, reportDue, sanitizeCardSearch, sanitizeLastReport, sanitizeLink, shouldSearchCard, type CardSearch, type HomeNote, type LastReport, type MailboxLink } from './mailboxCore';
+import { announceReward } from './rewardFx';
+import { storage } from './storage';
 import { passBook } from './passes';
 import { GAME_SERVER } from './server';
 import { keepVoucher, loadPending, retryPendingVouchers, voucherBlocker } from './vouchers';
@@ -21,6 +27,8 @@ import { keepVoucher, loadPending, retryPendingVouchers, voucherBlocker } from '
 
 export const MAILBOX_KEY = 'brett-und-blatt:briefkasten';
 export const CARD_SEARCH_KEY = 'brett-und-blatt:briefkasten-karte';
+/** Was zuletzt an den Briefkasten gemeldet wurde (#1575, #1576), je Pass. */
+export const LAST_REPORT_KEY = 'brett-und-blatt:briefkasten-meldung';
 /** Wo der Rettungscode des aktiven Passes liegt (`packages/ui/src/sync/vault.ts`); frisch gelesen, falls der Pass wechselt. */
 const RESCUE_KEY = 'brett-und-blatt:farbensortierer:sicherung';
 
@@ -143,7 +151,7 @@ function takeCodes(codes: readonly string[]): number {
  * die Verbindung dieses Passes; ein bisheriger Briefkasten mit Zufallskennung wird dabei geleert und gelöst (Home
  * Assistant wirft dann ohnehin in den neuen ein). Gibt die abgeholten Codes zurück oder `null`.
  */
-async function searchCardMailbox(force: boolean): Promise<string[] | null> {
+async function searchCardMailbox(force: boolean): Promise<{ codes: string[]; notes: HomeNote[] } | null> {
   const code = rescueCodeForCard();
   if (!code) return null;
   const now = Date.now();
@@ -158,7 +166,72 @@ async function searchCardMailbox(force: boolean): Promise<string[] | null> {
   if (answer.kind !== 'ok') return null;
   if (current && !isCardMailboxId(current.id)) await askMailbox(GAME_SERVER, current.id, 'loesen', current.key, (...args) => fetch(...args));
   saveMailboxLink(card);
-  return answer.codes;
+  return { codes: answer.codes, notes: answer.notes };
+}
+
+/**
+ * Lob von zu Hause (#1578): neue Lobe im Pass ablegen, mit dem Passtier als Boten zeigen und erst danach beim Server
+ * quittieren (dann löscht er sie). Klappt das Speichern nicht, bleiben sie beim Server und kommen beim nächsten Mal wieder.
+ */
+async function takeNotes(link: MailboxLink, notes: readonly HomeNote[]): Promise<void> {
+  if (!notes.length) return;
+  const { fresh, saved } = keepHomeNotes(notes);
+  for (const note of fresh) announceNote(note);
+  if (saved) await askMailbox(GAME_SERVER, link.id, 'quittieren', link.key, (...args) => fetch(...args), { lob: notes.map((n) => n.id) });
+}
+
+function announceNote(note: HomeNote): void {
+  try {
+    const stamp = note.stamp ? NOTE_STAMP_ICON[note.stamp as NoteStamp] : undefined;
+    announceReward({ kind: 'praise', pretzels: 0, title: 'Lob von zu Hause!', ...(note.text ? { detail: note.text } : {}), ...(stamp ? { stamp } : {}), ...messenger() });
+  } catch {
+    // Der Effekt ist Zugabe; das Lob steht ohnehin im Pass.
+  }
+}
+
+/** Passbild als Bote (#1577), wenn der Pass eines hat. */
+export function messenger(): { messenger?: string } {
+  const avatar = storage.loadProfile()?.avatar;
+  return avatar ? { messenger: avatar } : {};
+}
+
+function loadLastReport(): LastReport | null {
+  try {
+    return sanitizeLastReport(JSON.parse(window.localStorage.getItem(LAST_REPORT_KEY) ?? 'null'));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Passbild und Dorfstand an den verbundenen Briefkasten melden (#1575, #1576), damit der Familienbildschirm das Passtier und
+ * den Stand zeigen kann. Nur mit dem Schalter `briefkasten-pass` (Datenschutz-Freigabe), gedrosselt über `reportDue`.
+ */
+async function reportToMailbox(link: MailboxLink): Promise<void> {
+  await loadFeatures();
+  if (!featureOn('briefkasten-pass')) return;
+  const now = Date.now();
+  let pretzels: number | null = null;
+  let perMinute: number | null = null;
+  try {
+    if (window.localStorage.getItem(BREZELBACH_KEY) !== null) {
+      const stock = liveStock(loadBrezelbach(), deviceCounterId(), now);
+      pretzels = Math.max(0, liveValue(stock, now));
+      perMinute = Math.max(0, stock.rate * 60);
+    }
+  } catch {
+    pretzels = perMinute = null;
+  }
+  const due = reportDue(loadLastReport(), link.id, { avatar: storage.loadProfile()?.avatar ?? null, pretzels, perMinute }, now);
+  if (!due) return;
+  const answer = await askMailbox(GAME_SERVER, link.id, 'melden', link.key, (...args) => fetch(...args), due);
+  if (answer.kind !== 'ok') return;
+  try {
+    const last: LastReport = { box: link.id, at: now, ...(due.bild ? { avatar: due.bild } : {}), ...(due.dorf ? { pretzels: due.dorf.brezeln, perMinute: due.dorf.proMinute } : {}) };
+    window.localStorage.setItem(LAST_REPORT_KEY, JSON.stringify(last));
+  } catch {
+    // dann eben beim nächsten Mal noch einmal
+  }
 }
 
 /**
@@ -176,11 +249,20 @@ export function collectMailbox(force = false): Promise<number> {
     if (link) {
       const answer = await askMailbox(GAME_SERVER, link.id, 'abholen', link.key, (...args) => fetch(...args));
       if (answer.kind === 'none' || answer.kind === 'key') saveMailboxLink(null);
-      else if (answer.kind === 'ok') fresh += takeCodes(answer.codes);
+      else if (answer.kind === 'ok') {
+        fresh += takeCodes(answer.codes);
+        await takeNotes(link, answer.notes);
+      }
     }
     const fromCard = await searchCardMailbox(force);
-    if (fromCard) fresh += takeCodes(fromCard);
+    if (fromCard) {
+      fresh += takeCodes(fromCard.codes);
+      const card = loadMailboxLink();
+      if (card) await takeNotes(card, fromCard.notes);
+    }
     if (loadPending().length > 0) await retryPendingVouchers();
+    const current = loadMailboxLink();
+    if (current) await reportToMailbox(current);
     return fresh;
   })().finally(() => {
     collecting = null;
