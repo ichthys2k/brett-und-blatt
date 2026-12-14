@@ -1,16 +1,42 @@
-import { DEFAULT_FIGURE, FIGURE_BONES, FIGURE_PART_SLOTS, FIGURE_PETS, figureFromSeed, withFigureValue } from '@brett-und-blatt/engine';
+import { DEFAULT_FIGURE, FIGURE_FACES, FIGURE_FX, FIGURE_ITEMS, FIGURE_PART_SLOTS, FIGURE_PETS, FIGURE_PIVOTS, figureClip, figureFromSeed, withFigureValue } from '@brett-und-blatt/engine';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
-import { PlayerFigure, clipKeyframes, figureSvg } from '../src';
+import { describe, expect, it, vi } from 'vitest';
+import { PlayerFigure, clipKeyframes, figureSvg, scheduleFigureEvents, showKeyframes } from '../src';
 
 describe('Spielfigur zeichnen (#1579)', () => {
   it('jedes Gelenk ist eine eigene Gruppe mit Drehpunkt, für Kind und Tier', () => {
     const svg = figureSvg(DEFAULT_FIGURE);
-    for (const bone of FIGURE_BONES) {
-      if (bone !== 'tail') expect(svg).toContain(`data-who="person" data-bone="${bone}"`);
-      expect(svg).toContain(`data-who="pet" data-bone="${bone}"`);
-    }
+    for (const who of ['person', 'pet'] as const) for (const bone of Object.keys(FIGURE_PIVOTS[who])) expect(svg, `${who}/${bone}`).toContain(`data-who="${who}" data-bone="${bone}"`);
     expect(svg).toMatch(/transform-origin:139px 146px/);
+    expect(svg).toMatch(/data-bone="foreArmR" style="transform-box:view-box;transform-origin:139px 172px"/);
+    expect(svg).toMatch(/data-bone="shinL" style="transform-box:view-box;transform-origin:87px 220px"/);
+  });
+
+  it('Gesichter, Effekte und Gegenstände liegen unsichtbar bereit (#1583)', () => {
+    const svg = figureSvg(DEFAULT_FIGURE, { idPrefix: 'x1' });
+    expect(svg).toContain('<g data-face="normal">');
+    for (const face of FIGURE_FACES) expect(svg).toContain(`data-face="${face}" opacity="0"`);
+    for (const fx of Object.keys(FIGURE_FX)) expect(svg).toContain(`data-fx="${fx}" opacity="0"`);
+    for (const item of Object.keys(FIGURE_ITEMS)) expect(svg).toContain(`data-hold="${item}" opacity="0"`);
+    expect(svg).toContain('clipPath id="x1-oben"');
+    expect(figureSvg(DEFAULT_FIGURE, { idPrefix: '"><script>' })).not.toContain('<script>');
+  });
+
+  it('Sichtbarkeit als Stufen und Ereignisse zur richtigen Zeit', () => {
+    expect(showKeyframes(0, 1).every((frame) => frame.opacity === 1)).toBe(true);
+    const frames = showKeyframes(0.2, 0.6);
+    expect(frames[0]!.opacity).toBe(0);
+    expect(frames[frames.length - 1]!.opacity).toBe(0);
+    expect(frames.some((frame) => frame.opacity === 1)).toBe(true);
+    vi.useFakeTimers();
+    const heard: string[] = [];
+    const stop = scheduleFigureEvents(figureClip('werfen')!, (name) => heard.push(name));
+    vi.advanceTimersByTime(600);
+    expect(heard).toEqual([]);
+    vi.advanceTimersByTime(100);
+    expect(heard).toEqual(['los']);
+    stop();
+    vi.useRealTimers();
   });
 
   it('jede Form zeichnet etwas Eigenes und nichts Undefiniertes', () => {

@@ -1,4 +1,4 @@
-import { FIGURE_COLORS, FIGURE_FUR, FIGURE_HAIR_COLORS, FIGURE_PIVOTS, FIGURE_SKIN, type FigureBone, type FigurePart, type FigureSpec } from '@brett-und-blatt/engine';
+import { FIGURE_COLORS, FIGURE_FUR, FIGURE_HAIR_COLORS, FIGURE_PIVOTS, FIGURE_SKIN, type FigureBone, type FigureFace, type FigureFx, type FigureItem, type FigurePart, type FigureSpec } from '@brett-und-blatt/engine';
 
 /*
  * Zeichnet eine Spielfigur (#1579) als SVG-Text: Kind (x 0–200) und Tierbegleiter (um x 214) in einem gemeinsamen
@@ -309,6 +309,66 @@ function arm(s: FigureSpec, x: number): string {
   return out;
 }
 
+/** Farbe am Ellbogen: Ärmel, wo es lange Ärmel gibt, sonst Haut (deckt die Fuge beim Beugen). */
+function elbowFill(s: FigureSpec, x: number): string {
+  const skin = FIGURE_SKIN[s.skin] ?? FIGURE_SKIN[1];
+  switch (s.top.form) {
+    case 'tshirt':
+    case 'kleid':
+      return skin;
+    case 'lederwams':
+      return '#f4f1e6';
+    case 'ruestung':
+    case 'wappenrock':
+      return '#9aa3ad';
+    case 'narrenwams':
+      return x < 100 ? cloth(s.top) : second(s.top);
+    default:
+      return cloth(s.top);
+  }
+}
+
+/** Farbe am Knie: Hosenbein bei langen Hosen, sonst Haut. */
+function kneeFill(s: FigureSpec, side: 'L' | 'R'): string {
+  const skin = FIGURE_SKIN[s.skin] ?? FIGURE_SKIN[1];
+  if (s.top.form === 'kleid' || s.top.form === 'magierrobe') return skin;
+  if (s.bottom.form === 'narrenbeine') return side === 'L' ? cloth(s.bottom) : second(s.bottom);
+  return ['hose', 'latz', 'reithose', 'pluderhose'].includes(s.bottom.form) ? cloth(s.bottom) : skin;
+}
+
+/** Gesichter, die ein Clip kurz zeigt; liegen über Augen und Mund und sind sonst unsichtbar. */
+const FACE_OVERLAYS: Record<FigureFace, string> = {
+  zu: `<path d="M73,100 Q82,107 91,100 M109,100 Q118,107 127,100" stroke="${INK}" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M94,118 Q100,122 106,118" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  weit: `<circle cx="82" cy="99" r="11" fill="#fff"/><circle cx="118" cy="99" r="11" fill="#fff"/><circle cx="82" cy="100" r="5" fill="${INK}"/><circle cx="118" cy="100" r="5" fill="${INK}"/><ellipse cx="100" cy="120" rx="5" ry="6.5" fill="#7a2e2e"/>`,
+  froh: `<path d="M73,103 Q82,92 91,103 M109,103 Q118,92 127,103" stroke="${INK}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M88,114 Q100,130 112,114Z" fill="#7a2e2e"/>`,
+  angestrengt: `<path d="M74,95 L89,101 L74,107 M126,95 L111,101 L126,107" stroke="${INK}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M92,119 h16" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>`,
+};
+
+/** Gegenstände in der rechten Hand (Hand bei 139/200 im Unterarm) bzw. die Kiste vor der Brust. */
+const ITEMS: Record<FigureItem, string> = {
+  ball: `<circle cx="139" cy="206" r="10" fill="#e2574c"/><path d="M130,203 Q139,209 148,203" stroke="#f4f1e6" stroke-width="3" fill="none"/>`,
+  wuerfel: `<rect x="130" y="198" width="18" height="18" rx="4" fill="#f4f1e6" stroke="${INK}" stroke-width="1.5"/><g fill="${INK}"><circle cx="135" cy="203" r="1.8"/><circle cx="139" cy="207" r="1.8"/><circle cx="143" cy="211" r="1.8"/></g>`,
+  karte: `<rect x="131" y="196" width="16" height="22" rx="2.5" fill="#fbf5e6" stroke="${INK}" stroke-width="1.5"/><path d="M139,212 C131,206 134,200 139,204 C144,200 147,206 139,212Z" fill="#a32a1c"/>`,
+  stab: `<path d="M139,196 L139,238" stroke="#5a3b22" stroke-width="4" stroke-linecap="round"/>${'<polygon points="139,232 141.5,238 148,238 143,242 145,248 139,244.5 133,248 135,242 130,238 136.5,238" fill="#f2c84b"/>'}`,
+  becher: `<path d="M131,198 h16 l-2,18 h-12Z" fill="#c0603a"/><path d="M147,202 q6,0 6,5 q0,5 -6,5" stroke="#c0603a" stroke-width="2.5" fill="none"/>`,
+  buch: `<rect x="128" y="196" width="22" height="18" rx="2" fill="#2f5d3a"/><path d="M139,196 v18" stroke="#c9a227" stroke-width="2"/>`,
+  kiste: `<rect x="72" y="150" width="56" height="40" rx="3" fill="#8a5a3b"/><path d="M72,163 h56 M72,177 h56" stroke="#5a3b22" stroke-width="2.5"/><rect x="72" y="150" width="56" height="40" rx="3" fill="none" stroke="#5a3b22" stroke-width="3"/>`,
+};
+
+/** Effekte: über dem Kopf (Kopf-Koordinaten), an der Hand bzw. an den Füßen. */
+const FX: Record<FigureFx, string> = {
+  sterne: `${star(68, 34, 9, 4, BELL)}${star(100, 18, 9, 4, BELL)}${star(132, 34, 9, 4, BELL)}`,
+  herzen: `<g fill="#e2574c"><path d="M78,40 C68,32 72,22 78,28 C84,22 88,32 78,40Z"/><path d="M122,32 C112,24 116,14 122,20 C128,14 132,24 122,32Z"/></g>`,
+  idee: `<circle cx="150" cy="18" r="11" fill="#f2c84b" stroke="${INK}" stroke-width="1.5"/><rect x="145" y="28" width="10" height="7" rx="2" fill="#9aa3ad"/><path d="M150,0 v-6 M164,8 l5,-4 M136,8 l-5,-4" stroke="#f2c84b" stroke-width="2.5" stroke-linecap="round"/>`,
+  zzz: `<path d="M138,40 h10 l-10,12 h10 M154,22 h8 l-8,10 h8 M168,8 h6 l-6,8 h6" stroke="${INK}" stroke-width="2.5" fill="none" stroke-linejoin="round" stroke-linecap="round" opacity=".7"/>`,
+  noten: `<g fill="${INK}" opacity=".75"><ellipse cx="140" cy="36" rx="5" ry="4"/><path d="M144,36 v-18 l8,4" stroke="${INK}" stroke-width="2" fill="none"/><ellipse cx="160" cy="22" rx="4.5" ry="3.5"/><path d="M164,22 v-14" stroke="${INK}" stroke-width="2"/></g>`,
+  funken: `${star(150, 196, 5, 2, BELL)}${star(132, 214, 4, 1.6, '#f29c38')}${star(148, 216, 4, 1.6, BELL)}<circle cx="130" cy="194" r="2" fill="#f29c38"/>`,
+  glanz: `<path d="M152,186 L155,194 L163,197 L155,200 L152,208 L149,200 L141,197 L149,194Z" fill="#fff" stroke="${BELL}" stroke-width="1.5"/>`,
+  staub: `<g fill="#b8a890" opacity=".8"><circle cx="66" cy="248" r="7"/><circle cx="56" cy="244" r="5"/><circle cx="134" cy="248" r="7"/><circle cx="144" cy="244" r="5"/></g>`,
+};
+const HEAD_FX: readonly FigureFx[] = ['sterne', 'herzen', 'idee', 'zzz', 'noten'];
+const hidden = (kind: 'face' | 'fx' | 'hold', name: string, inner: string) => `<g data-${kind}="${name}" opacity="0">${inner}</g>`;
+
 function torso(s: FigureSpec): string {
   const c = cloth(s.top);
   const shape = 'M70,152 Q70,138 86,136 L114,136 Q130,138 130,152 L134,202 L66,202Z';
@@ -462,6 +522,8 @@ export interface FigureSvgOptions {
   person?: boolean;
   /** Tier zeichnen (Vorgabe ja, sofern eines gewählt ist). */
   pet?: boolean;
+  /** Vorsilbe für die Kennungen der Schnittmasken; je Bild auf der Seite eindeutig (nur a–z, 0–9). */
+  idPrefix?: string;
 }
 
 const boneGroup = (who: 'person' | 'pet', name: FigureBone, inner: string): string => {
@@ -470,26 +532,70 @@ const boneGroup = (who: 'person' | 'pet', name: FigureBone, inner: string): stri
   return `<g data-who="${who}" data-bone="${name}"${origin}>${inner}</g>`;
 };
 
-/** Der Inhalt eines `<svg>` (ohne das Element selbst); Ausschnitt über `FIGURE_VIEWS`. */
+/**
+ * Der Inhalt eines `<svg>` (ohne das Element selbst); Ausschnitt über `FIGURE_VIEWS`.
+ *
+ * Arme und Beine sind seit #1583 zweiteilig: Oberarm bzw. Oberschenkel und darin Unterarm bzw. Unterschenkel, beide aus
+ * derselben Zeichnung über Schnittmasken geschnitten, mit einer Scheibe in Ärmel- bzw. Hosenfarbe über der Fuge. Die
+ * Unterarme liegen in einer zweiten Ebene vor Körper und Kopf (dieselbe `armL`/`armR`-Drehung noch einmal), damit eine
+ * Hand am Kinn oder vor der Brust zu sehen ist.
+ */
 export function figureSvg(spec: FigureSpec, options: FigureSvgOptions = {}): string {
   let out = '';
   if (options.person !== false) {
+    const id = (options.idPrefix ?? 'f').replace(/[^a-z0-9]/gi, '') || 'f';
+    const upper = `${id}-oben`;
+    const lower = `${id}-unten`;
+    const thigh = `${id}-ober`;
+    const calf = `${id}-wade`;
+    const defs =
+      `<defs><clipPath id="${upper}" clipPathUnits="userSpaceOnUse"><rect x="-60" y="-200" width="320" height="374"/></clipPath>` +
+      `<clipPath id="${lower}" clipPathUnits="userSpaceOnUse"><rect x="-60" y="170" width="320" height="200"/></clipPath>` +
+      `<clipPath id="${thigh}" clipPathUnits="userSpaceOnUse"><rect x="-60" y="-200" width="320" height="422"/></clipPath>` +
+      `<clipPath id="${calf}" clipPathUnits="userSpaceOnUse"><rect x="-60" y="218" width="320" height="200"/></clipPath></defs>`;
+    const cut = (clip: string, inner: string) => `<g clip-path="url(#${clip})">${inner}</g>`;
+    const armBack = (side: 'L' | 'R', x: number) => boneGroup('person', `arm${side}`, cut(upper, arm(spec, x)));
+    const armFront = (side: 'L' | 'R', x: number) =>
+      boneGroup(
+        'person',
+        `arm${side}`,
+        `<circle cx="${x}" cy="172" r="11" fill="${elbowFill(spec, x)}"/>` +
+          boneGroup(
+            'person',
+            `foreArm${side}`,
+            cut(lower, arm(spec, x)) +
+              (side === 'R'
+                ? (Object.keys(ITEMS) as FigureItem[]).filter((item) => item !== 'kiste').map((item) => hidden('hold', item, ITEMS[item])).join('') + hidden('fx', 'funken', FX.funken) + hidden('fx', 'glanz', FX.glanz)
+                : ''),
+          ),
+      );
+    const legPart = (side: 'L' | 'R', x: number) =>
+      boneGroup('person', `leg${side}`, cut(thigh, leg(spec, x, side)) + `<circle cx="${x}" cy="220" r="10" fill="${kneeFill(spec, side)}"/>` + boneGroup('person', `shin${side}`, cut(calf, leg(spec, x, side))));
     // Statur: Kopf um das Kinn verkleinert („groß“, Teenager) oder vergrößert („klein“); Hut, Brille und Haare wachsen mit.
     const headScale = spec.build === 'gross' ? 0.84 : spec.build === 'klein' ? 1.06 : 1;
     const scaled = (inner: string) => (headScale === 1 ? inner : `<g transform="translate(100 140) scale(${headScale}) translate(-100 -140)">${inner}</g>`);
+    const faces = (Object.keys(FACE_OVERLAYS) as FigureFace[]).map((face) => hidden('face', face, FACE_OVERLAYS[face])).join('');
     const body =
       `<ellipse cx="100" cy="252" rx="56" ry="8" fill="rgba(0,0,0,.18)"/>` +
       extraBack(spec) +
       boneGroup('person', 'head', scaled(hairBack(spec))) +
-      boneGroup('person', 'legL', leg(spec, 87, 'L')) +
-      boneGroup('person', 'legR', leg(spec, 113, 'R')) +
+      legPart('L', 87) +
+      legPart('R', 113) +
       hips(spec) +
-      boneGroup('person', 'armL', arm(spec, 61)) +
-      boneGroup('person', 'armR', arm(spec, 139)) +
+      armBack('L', 61) +
+      armBack('R', 139) +
       torso(spec) +
       neck(spec.extra) +
-      boneGroup('person', 'head', scaled(head(spec) + eyes(spec) + brows(spec) + mouth(spec) + hairFront(spec) + glasses(spec.glasses) + hat(spec.hat)));
-    out += boneGroup('person', 'body', body);
+      hidden('hold', 'kiste', ITEMS.kiste) +
+      boneGroup(
+        'person',
+        'head',
+        scaled(head(spec) + `<g data-face="normal">${eyes(spec)}${mouth(spec)}</g>` + faces + brows(spec) + hairFront(spec) + glasses(spec.glasses) + hat(spec.hat)) + HEAD_FX.map((fx) => hidden('fx', fx, FX[fx])).join(''),
+      ) +
+      armFront('L', 61) +
+      armFront('R', 139) +
+      hidden('fx', 'staub', FX.staub);
+    out += defs + boneGroup('person', 'body', body);
   }
   if (options.pet !== false) out += pet(spec, boneGroup);
   return out;
