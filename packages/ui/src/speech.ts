@@ -4,7 +4,12 @@
  */
 
 export type SpeakFn = (text: string, opts?: { force?: boolean }) => boolean;
-export type SpeakSequenceFn = (texts: string[], opts?: { force?: boolean }) => void;
+/** `onPart` meldet, welcher Teil (Index in `texts`) gerade gesprochen wird, und `null` am Ende der Folge. */
+export interface SpeakSequenceOptions {
+  force?: boolean;
+  onPart?: (index: number | null) => void;
+}
+export type SpeakSequenceFn = (texts: string[], opts?: SpeakSequenceOptions) => void;
 /** Spricht eine Aufgabe aus Vorlagen (#1505): ihre Bausteine, dann den Anschluss (z. B. A–D); ohne Bausteine den ganzen Text. */
 /**
  * Optionen beim Sprechen einer Aufgabe. `onTail` meldet, welches Teil des Anschlusses (z. B. Buchstabe und Text
@@ -14,6 +19,8 @@ export interface SpeakTaskOptions {
   force?: boolean;
   lead?: string[];
   onTail?: (index: number | null) => void;
+  /** Wie `onTail` für den Kopf (Vorspann `lead`, dann die Aufgabe): Index im Kopf, `null` sonst. */
+  onHead?: (index: number | null) => void;
 }
 export type SpeakTaskFn = (parts: string[] | null, fallback: string, tail: string[], opts?: SpeakTaskOptions) => void;
 
@@ -45,11 +52,13 @@ export function speakUiText(text: string, opts?: { force?: boolean }): boolean {
  * Spricht mehrere Texte nacheinander, z. B. Frage, Antwortbuchstabe und Antworttext.
  * Ohne Sequenz-Funktion (oder außerhalb der Web-App) werden die Teile zu einem Text verbunden.
  */
-export function speakUiSequence(texts: string[], opts?: { force?: boolean }): boolean {
-  const parts = texts.map((text) => text.trim()).filter(Boolean);
+export function speakUiSequence(texts: string[], opts?: SpeakSequenceOptions): boolean {
+  const trimmed = texts.map((text) => text.trim());
+  const parts = trimmed.filter(Boolean);
   if (parts.length === 0) return false;
+  // Leere Teile bleiben an ihrer Stelle, damit `onPart` den Index des übergebenen Textes meldet.
   if (sequenceHandler) {
-    sequenceHandler(parts, opts);
+    sequenceHandler(trimmed, opts);
     return true;
   }
   const joined = parts.map((text) => (/[.!?]$/.test(text) ? text : `${text}.`)).join(' ');

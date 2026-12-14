@@ -1,6 +1,6 @@
 import { QUIZ_LEARN_MIN, learningReport } from '../rules';
 import type { BoardProps, GameUi } from '@brett-und-blatt/ui';
-import { LearnPicker, SpeakButton, answerSpeechParts, math, questionSpeechParts, useAutoSpeak } from '@brett-und-blatt/ui';
+import { LearnPicker, SpeakButton, answerPartKind, answerSpeechParts, math, optionOfPart, questionSpeechParts, useSpokenParts } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import {
   PRAISES,
@@ -62,7 +62,11 @@ function Board({
   const q = view.currentQuestion;
   const askParts = questionSpeechParts(q.prompt ?? 'Was zeigen die Emojis?', q.shuffledOptions);
   const revealParts = answerSpeechParts(myAnswer?.correct ?? false, q.shuffledOptions[q.correctOptionIndex] ?? '', q.info);
-  useAutoSpeak(view.phase === 'question' ? askParts : view.phase === 'reveal' ? revealParts : null, `${view.phase}:${view.currentRound}`);
+  const speech = useSpokenParts(view.phase === 'question' ? askParts : view.phase === 'reveal' ? revealParts : null, `${view.phase}:${view.currentRound}`);
+  // Teil im Moment gesprochen: Frage/Auflösung (nur Teil 0 bzw. ab dem Urteil) und Antwort A–D hervorheben.
+  const askingPart = view.phase === 'question' ? speech.part : null;
+  const speakingOption = optionOfPart(askingPart);
+  const revealKind = view.phase === 'reveal' ? answerPartKind(speech.part, myAnswer?.correct ?? false, Boolean(q.info)) : null;
 
   const canAnswer =
     view.phase === 'question' &&
@@ -170,11 +174,11 @@ function Board({
       </div>
 
       {/* Große Emoji-Rätselbox */}
-      <div className="bq-emoji-card" aria-label={view.currentQuestion.prompt ? 'Frage' : 'Emoji-Rätsel'}>
+      <div className="bq-emoji-card bub-speaking-target" data-speaking={askingPart === 0 || undefined} aria-label={view.currentQuestion.prompt ? 'Frage' : 'Emoji-Rätsel'}>
         {view.currentQuestion.emojis && <span className="bq-emoji-text bq-sys-emoji">{view.currentQuestion.emojis}</span>}
         {/* Eigener Lernstoff (#793): die Frage als Satz. */}
         {view.currentQuestion.prompt && <span className="bq-prompt-text">{math(view.currentQuestion.prompt)}</span>}
-        <SpeakButton parts={view.phase === 'reveal' ? revealParts : askParts} label={view.phase === 'reveal' ? 'Auflösung vorlesen' : 'Frage vorlesen'} />
+        <SpeakButton speak={speech.speak} label={view.phase === 'reveal' ? 'Auflösung vorlesen' : 'Frage vorlesen'} />
       </div>
 
       {/* Mehrspieler-Fortschrittsleiste (falls > 1 Mitspieler) */}
@@ -220,7 +224,8 @@ function Board({
             <button
               key={`${view.currentRound}-${idx}`}
               type="button"
-              className="bq-option-btn"
+              className="bq-option-btn bub-speaking-target"
+              data-speaking={speakingOption === idx || (revealKind === 'correct' && idx === view.currentQuestion.correctOptionIndex) || undefined}
               data-state={stateAttr}
               disabled={isButtonDisabled}
               onClick={() => handleSelectOption(idx)}
@@ -262,7 +267,7 @@ function Board({
             )}
           </div>
 
-          <p className="bq-info-text">
+          <p className="bq-info-text bub-speaking-target" data-speaking={revealKind === 'info' || undefined}>
             <span className="bq-sys-emoji">📖</span> {math(view.currentQuestion.info)}
           </p>
 

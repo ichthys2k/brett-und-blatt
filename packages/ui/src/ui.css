@@ -2693,7 +2693,9 @@ body:has(.bub-dragging) .bub-inspect-float {
   text-align: left;
 }
 .bub-quiz-option-speaking,
-.bub-quiz-option-speaking:disabled {
+.bub-quiz-option-speaking:disabled,
+.bub-speaking-target[data-speaking],
+.bub-speaking-target[data-speaking]:disabled {
   background: color-mix(in srgb, var(--color-accent, #2f6b3f) 28%, var(--color-surface));
   outline: 3px solid var(--color-accent, #2f6b3f);
   outline-offset: 1px;
