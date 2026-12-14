@@ -1,0 +1,23 @@
+{
+  "name": "@brett-und-blatt/figur3d",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Klötzchen-Spielfigur in 3D (#1587): Kind und Tierbegleiter aus den Bauplänen der Engine, hart für Handys, rund für starke Geräte",
+  "exports": {
+    ".": "./src/index.ts",
+    "./light": "./src/light.ts"
+  },
+  "dependencies": {
+    "@brett-und-blatt/engine": "workspace:*",
+    "three": "0.186.1"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.186.0",
+    "react": "^19.3.1"
+  }
+}

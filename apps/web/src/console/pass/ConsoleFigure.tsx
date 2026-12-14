@@ -21,8 +21,9 @@ import {
   withFigureValue,
   type FigureSpec,
 } from '@brett-und-blatt/engine';
+import { canUseWebGL, figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import { KnsButton, KnsSection, PlayerFigure, type FigureView } from '@brett-und-blatt/ui';
-import { useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { t } from '../../i18n';
 import { crestProgress } from '../../lib/crestStore';
 import { saveFigure, useFigure } from '../../lib/figureStore';
@@ -33,7 +34,12 @@ import { speakMathText } from '../../lib/vorleser';
  * Figur mit Bewegungsknöpfen, darunter Bildreiter (jeder zeigt sein Teil), Kacheln mit der ganzen Figur in genau
  * dieser Form und Farbkleckse statt Farbwähler. Mit „Vorlesen“ sagt jede Berührung, was es ist. Gesperrtes Zubehör
  * bleibt sichtbar, mit Schloss und dem, was noch fehlt; Aussehen und Farben sind immer frei.
+ *
+ * Seit #1587 zeigt „3D“ dieselbe Figur als Klötzchen-Figur zum Drehen (nachgeladen, nur mit WebGL; hart auf Handys,
+ * rund auf starken Geräten).
  */
+
+const FigureStage = lazy(() => import('@brett-und-blatt/figur3d'));
 
 interface Tab {
   slot: string;
@@ -88,6 +94,8 @@ export function ConsoleFigure({ name, onClose }: { name: string; onClose: () => 
   const [speak, setSpeak] = useState(false);
   const [hint, setHint] = useState('');
   const history = useRef<FigureSpec[]>([]);
+  const webgl = useMemo(() => canUseWebGL(), []);
+  const [in3d, setIn3d] = useState(false);
 
   const say = (text: string) => {
     if (speak) speakMathText(text, { force: true });
@@ -105,7 +113,15 @@ export function ConsoleFigure({ name, onClose }: { name: string; onClose: () => 
   return (
     <KnsSection title={t('figure.title')} className="kns-fig">
       <div className="kns-fig-stage">
-        <PlayerFigure spec={spec} size="100%" clip={clip.id} play={clip.n} force={clip.id !== 'stehen'} label={t('figure.of', { name })} />
+        {in3d ? (
+          <div className="kns-fig3d">
+            <Suspense fallback={<PlayerFigure spec={spec} size="100%" clip={clip.id} play={clip.n} force={clip.id !== 'stehen'} label={t('figure.of', { name })} />}>
+              <FigureStage spec={spec} quality={figure3dQuality()} clip={clip.id} play={clip.n} label={`${t('figure.of', { name })}. ${t('figure.turn')}`} />
+            </Suspense>
+          </div>
+        ) : (
+          <PlayerFigure spec={spec} size="100%" clip={clip.id} play={clip.n} force={clip.id !== 'stehen'} label={t('figure.of', { name })} />
+        )}
         <div className="kns-fig-moves" role="group" aria-label={t('figure.moves')}>
           {MOVES.map((move) => (
             <KnsButton
@@ -118,6 +134,17 @@ export function ConsoleFigure({ name, onClose }: { name: string; onClose: () => 
               {move.label}
             </KnsButton>
           ))}
+          {webgl && (
+            <KnsButton
+              aria-pressed={in3d}
+              onClick={() => {
+                setIn3d(!in3d);
+                say(in3d ? t('figure.view2d') : t('figure.view3d'));
+              }}
+            >
+              🧊 {in3d ? t('figure.view2d') : t('figure.view3d')}
+            </KnsButton>
+          )}
         </div>
       </div>
       <div className="kns-fig-tabs" role="tablist" aria-label={t('figure.parts')}>

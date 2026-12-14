@@ -21,6 +21,8 @@ Wunsch Cornelius (14.12.2026): ein vollwertiger Avatar-Baukasten wie bei Anton o
 | Speicher (`brett-und-blatt:spielfigur`, Passwechsel, Einstellungsblock `spielfigur`) | `apps/web/src/lib/figureStore.ts`, `passes.ts`, `settingsBlock.ts` |
 | Baukasten im Pass (Reiter „Stempel“, Knopf „Spielfigur bauen“) | `apps/web/src/console/pass/ConsoleFigure.tsx` |
 | Prüfstand aller Clips | `#/figuren`, `apps/web/src/console/figuren/ConsoleFigures.tsx` |
+| Baupläne der Klötzchen-Figur, Gesicht als Pixelbild, Clips abtasten (#1587) | `packages/engine/src/player-figure-blocks.ts`, `player-figure-face.ts`, `sampleFigureClip` in `player-figure-clips.ts`, Test `packages/engine/test/player-figure-blocks.test.ts` |
+| Klötzchen-Figur in 3D (three.js, nachgeladen) | `packages/figur3d` (`buildFigure3d`, `FigureStage`; leicht: `@brett-und-blatt/figur3d/light`), Test `packages/figur3d/test/figur3d.test.ts` |
 
 ## Bewegungen für Spiele (#1583)
 
@@ -29,6 +31,15 @@ Wunsch Cornelius (14.12.2026): ein vollwertiger Avatar-Baukasten wie bei Anton o
 - **Skelett:** Unterarme (`foreArmL/R`, Ellbogen bei y 172) und Unterschenkel (`shinL/R`, Knie bei y 220) nur beim Kind. Die Zeichnung schneidet Arm und Bein über Schnittmasken (`figureSvg(…, { idPrefix })`, je Bild eindeutig) und legt eine Scheibe in Ärmel- bzw. Hosenfarbe über die Fuge. Unterarme liegen in einer zweiten Ebene vor Körper und Kopf. Anker: `FIGURE_ANCHORS`.
 - **Tests:** Einmalige Clips enden in der Grundhaltung, Schleifen enden, wie sie beginnen; Ereignisse, Gesichter, Effekte liegen im Durchlauf; jeder Katalogname ist abrufbar, für Kind und Tier.
 - **Prüfstand:** `#/figuren` zeigt jede Stufe des Katalogs mit sechs Figuren und die gehörten Ereignisse.
+
+## Klötzchen-Figur in 3D (#1587)
+
+Umsetzungsplan: https://claude.ai/artifact/3BzdyFqwPu1wtfxfxFX9Uz (Vorhaben #1587), Recherche https://claude.ai/artifact/9oh3wrpEcp15VB4oQLmVb5. 3D steht neben 2D, ersetzt es nicht.
+
+- **Baupläne (Phase 1):** `figureBlocks(spec, 'person' | 'pet', { head, bot })` liefert Skelett (`rig`, Drehpunkte in Modellkoordinaten), Quader (`blocks`: Gelenk, Maße, Mitte, Drehung, Anstrich mit Farbe, Muster, Gesicht, Durchsicht, Leuchten) und Anker (Hand, Brust, Kopf, Füße, Rücken, Sitz). Maße in Bildpunkten einer Klötzchenseite (16 = ein Block), y oben, Blick nach +z, links wie im 2D-Bild. Jede Form jedes Platzes hat eigene Klötzchen (Test). `FIGURE_BAUPLAENE` nennt die Grundformen; gebaut sind `mensch` und `vierbeiner`, Vogel, Kriecher, Schwimmer und Krabbler stehen als Skelett bereit. Fabelköpfe (`FIGURE_HEADS`: Fuchs, Bär, Hase, Katze, Drache) und der Aufziehschlüssel der Bots (`bot`) sind Optionen, noch nicht Teil des gespeicherten Textes (kommt mit Phase 5).
+- **Gesicht:** `figureFacePixels(spec, { face, background })` malt Augen, Brauen und Mund als 16 × 16-Pixelbild (Formen als Textbildchen), `petFacePixels` die Knopfaugen des Tieres; auch die Clip-Gesichter.
+- **Zeichner (Phase 3):** `buildFigure3d(spec, { quality: 'einfach' | 'schoen', who, head, bot })` – hart mit Würfeln für Handys, rund mit abgerundeten Würfeln für starke Geräte (`figure3dQuality()`), Toon-Licht in drei Stufen von oben links, Umriss holzbraun `#3f2a18` als Rückseiten-Hülle. `pose(clip, ms)` spielt dieselben Clips wie die 2D-Figur: `sampleFigureClip` tastet die Schlüsselbilder mit derselben weichen Kurve ab, Drehung wird Drehung um z, Versatz mal `unitsPerPixel`; Effekte, Gegenstände und Clip-Gesichter werden eingeblendet. Bis zum Bewegungsformat v2 (Phase 2) bewegen sich alle Gelenke in der Bildebene.
+- **Anzeige:** `FigureStage` (React, eine Leinwand, Ziehen bzw. Pfeiltasten drehen, ruhig bei „Bewegung reduzieren“). Im Pass schaltet „🧊 In 3D“ um; der Prüfstand `#/figuren` hat „2D / 3D hart / 3D rund“, Figurwahl, Fabelköpfe und Aufziehschlüssel.
 
 ## Ein Spiel nutzt die Figur
 
@@ -43,6 +54,7 @@ Wunsch Cornelius (14.12.2026): ein vollwertiger Avatar-Baukasten wie bei Anton o
 1. ✅ Grundlage und Baukasten im Pass (#1579): 8 Hauttöne, 7 Frisuren, 5 Augen, 5 Münder, 6 Brillen, 9 Kopfbedeckungen, 5 Oberteile, 4 Unterteile, 3 Schuhe, 5 Extras, 4 Tierarten mit Fell, Muster und eigenem Zubehör, 9 Clips.
 2. ✅ Cooler und passender zur Welt (14.12.2026): Statur, Ohren (Elfenohren), Brauen, 3 lässige Blicke, 3 Münder, 5 Frisuren (Seitenscheitel, Undercut, hoher Zopf, Wuschelkopf, Stoppel); Narrenhof (Narrenkappe, Narrenwams, Narrenstrümpfe, Schnabelschuhe, Narrenzepter, Halskrause, Maske), Fantasy aus dem Drachenspiel (Drachenhörner, Drachenflügel, Zauberrobe, Zauberstab, Stirnreif, Amulett, Babydrache als Begleiter), Abenteuer (Kapuze, Waldläufermantel, Lederwams, Wappenrock, Barett, Kopftuch, Augenklappe, Monokel, Reithose, Pluderhose, Stulpenstiefel, Laute).
 3. ✅ Bewegungen für Spiele, Schritte 1 bis 3 (#1583): Clip-Format, Skelett mit Ellbogen und Knien, Kernsatz mit 25 Clips, Katalog mit 98 Bewegungen. Weiter laut #1583: Seitenansicht und Stufe 2 (Rübenhügel), Stufe 3 (Drachenspiel-Helden), Stufe 4 und 5, Sprite-Blatt-Export; Spielerchip im Sitzring braucht die Figur im Online-Protokoll.
+3a. ✅ Klötzchen-Figur in 3D, Phasen 1 und 3 (#1587): Baupläne, Pixelgesicht, three.js-Zeichner hart und rund, Vorschau im Pass und im Prüfstand. Weiter laut #1587: Bewegungsformat v2 (Drehung um drei Achsen, Schichten), Mischer, Einbau in die Spiele, Spielwiese, Export (JS-Paket, glTF, Sprites), Ausdruck online.
 4. Familienbildschirm: Feld im Briefkasten (gleicher Weg wie Passbild und Dorfstand), Renderer in die Startseite kopieren.
 5. Seitenansicht je Teil (gespiegelt) für Laufspiele.
 6. Geschenk-Gutscheine vom Familienrat (Teil freischalten über den Briefkasten).

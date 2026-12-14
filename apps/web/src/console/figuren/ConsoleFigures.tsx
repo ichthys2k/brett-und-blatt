@@ -1,6 +1,7 @@
-import { FIGURE_CATALOG, figureClipFor, figureFromSeed, parsePlayerFigure, type FigureSpec, type FigureTier } from '@brett-und-blatt/engine';
+import { FIGURE_CATALOG, FIGURE_HEADS, figureClipFor, figureFromSeed, figureLabel, parsePlayerFigure, type FigureHead, type FigureSpec, type FigureTier } from '@brett-und-blatt/engine';
+import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
 import { KnsButton, KnsPage, KnsSection, PlayerFigure } from '@brett-und-blatt/ui';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useFigure } from '../../lib/figureStore';
 import { ConsoleFrame } from '../ConsoleFrame';
 
@@ -9,7 +10,16 @@ import { ConsoleFrame } from '../ConsoleFrame';
  * und Tier, nach Stufen. Noch nicht gebaute Bewegungen zeigen ihren Ersatz. Erreichbar über `#/figuren`, in keinem Menü
  * verlinkt; Werkzeugtexte für Entwurf und Abnahme (wie `#/bausteine`), daher nicht in i18n.ts. Hier fällt auf, wenn ein
  * Teil beim Winken oder Laufen nicht mitgeht. Die zuletzt gemeldeten Ereignisse stehen unter jeder Bewegung.
+ *
+ * Seit #1587 auch als Klötzchen-Figur in 3D, hart (Handy) oder rund (starke Geräte): eine Bühne oben, die Bewegungen
+ * als Knöpfe darunter (eine Leinwand statt vieler, weil Browser nur wenige WebGL-Zugänge gleichzeitig erlauben), dazu
+ * Fabelköpfe und der Aufziehschlüssel der Bots.
  */
+
+const FigureStage = lazy(() => import('@brett-und-blatt/figur3d'));
+type Mode = '2d' | 'einfach' | 'schoen';
+const MODES: Record<Mode, string> = { '2d': '2D', einfach: '3D hart (Handy)', schoen: '3D rund (stark)' };
+const HEAD_LABELS: Record<FigureHead, string> = { mensch: 'Menschenkopf', fuchs: 'Fuchskopf', baer: 'Bärenkopf', hase: 'Hasenkopf', katze: 'Katzenkopf', drache: 'Drachenkopf' };
 
 const SAMPLES: FigureSpec[] = [
   parsePlayerFigure('haut:2;haare:zoepfe.2;brille:rund.5;hut:zauberhut.6;oben:pulli.3;unten:hose.5;extra:schal.1;tier:fuchs;thut:zauberhut.6;tbrille:rund.5;thals:schal.1')!,
@@ -26,8 +36,14 @@ export function ConsoleFigures() {
   const [round, setRound] = useState(0);
   const [tier, setTier] = useState<FigureTier>(1);
   const [heard, setHeard] = useState<Record<string, string>>({});
+  const [mode, setMode] = useState<Mode>('2d');
+  const [pick, setPick] = useState(0);
+  const [head, setHead] = useState<FigureHead>('mensch');
+  const [bot, setBot] = useState(false);
+  const [clip, setClip] = useState({ id: 'stehen', n: 0 });
   const figures = [own, ...SAMPLES];
   const entries = FIGURE_CATALOG.filter((entry) => entry.tier === tier);
+  const webgl = useState(() => canUseWebGL())[0];
   return (
     <ConsoleFrame tab={null}>
       <KnsPage title="Spielfiguren" subtitle="Prüfstand der Bewegungen für Kind und Tier (#1579, #1583)">
@@ -37,9 +53,54 @@ export function ConsoleFigures() {
               {TIERS[value]}
             </KnsButton>
           ))}
-          <KnsButton onClick={() => setRound(round + 1)}>Alle noch einmal abspielen</KnsButton>
+          {mode === '2d' && <KnsButton onClick={() => setRound(round + 1)}>Alle noch einmal abspielen</KnsButton>}
         </div>
-        {entries.map((entry) => {
+        <div className="kns-fig-tiers" role="group" aria-label="Darstellung">
+          {(Object.keys(MODES) as Mode[]).map((value) => (
+            <KnsButton key={value} variant={value === mode ? 'primary' : undefined} disabled={value !== '2d' && !webgl} onClick={() => setMode(value)}>
+              {MODES[value]}
+            </KnsButton>
+          ))}
+        </div>
+        {mode !== '2d' && (
+          <KnsSection title="Klötzchen-Figur (#1587)" hint="Ziehen oder Pfeiltasten drehen die Figur.">
+            <div className="kns-fig-tiers" role="group" aria-label="Figur">
+              {figures.map((_, i) => (
+                <KnsButton key={i} variant={i === pick ? 'primary' : undefined} onClick={() => setPick(i)}>
+                  {i === 0 ? 'Eigene Figur' : `Figur ${i + 1}`}
+                </KnsButton>
+              ))}
+            </div>
+            <div className="kns-fig-tiers" role="group" aria-label="Kopf">
+              {FIGURE_HEADS.map((value) => (
+                <KnsButton key={value} variant={value === head ? 'primary' : undefined} onClick={() => setHead(value)}>
+                  {HEAD_LABELS[value]}
+                </KnsButton>
+              ))}
+              <KnsButton aria-pressed={bot} variant={bot ? 'primary' : undefined} onClick={() => setBot(!bot)}>
+                Aufziehschlüssel (Bot)
+              </KnsButton>
+            </div>
+            <div className="kns-fig3d">
+              <Suspense fallback={<PlayerFigure spec={figures[pick]!} size="100%" clip={clip.id} play={clip.n} force />}>
+                <FigureStage spec={figures[pick]!} quality={mode} clip={clip.id} play={clip.n} head={head} bot={bot} label={`Klötzchen-Figur ${pick + 1}, ${figureLabel('tier', figures[pick]!.pet.kind)}`} />
+              </Suspense>
+            </div>
+            <div className="kns-fig-tiers" role="group" aria-label="Bewegungen">
+              {entries.map((entry) => {
+                const stand = figureClipFor(entry.id)!.id !== entry.id;
+                return (
+                  <KnsButton key={entry.id} variant={clip.id === entry.id ? 'primary' : undefined} onClick={() => setClip({ id: entry.id, n: clip.n + 1 })}>
+                    {entry.label}
+                    {stand ? ' *' : ''}
+                  </KnsButton>
+                );
+              })}
+            </div>
+            <p className="kns-fig-heard">* noch nicht gebaut, spielt den Ersatz.</p>
+          </KnsSection>
+        )}
+        {mode === '2d' && entries.map((entry) => {
           const clip = figureClipFor(entry.id)!;
           const stand = clip.id !== entry.id ? ` · noch nicht gebaut, Ersatz: ${clip.id}` : '';
           const pet = clip.pet ? ` · Tier: ${clip.pet}` : '';
