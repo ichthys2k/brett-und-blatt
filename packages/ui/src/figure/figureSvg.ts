@@ -784,7 +784,6 @@ function pet(s: FigureSpec, bone: PetBoneFn): string {
       ? bone('pet', 'armL', `<ellipse cx="203" cy="236" rx="5" ry="8" fill="${kind.mark === 'panda' ? kind.accent : fur}"/>`) + bone('pet', 'armR', `<ellipse cx="225" cy="236" rx="5" ry="8" fill="${kind.mark === 'panda' ? kind.accent : fur}"/>`)
       : '';
   const body =
-    shadow +
     parts.back +
     bone('pet', 'tail', petTail(kind, fur)) +
     parts.body +
@@ -796,7 +795,8 @@ function pet(s: FigureSpec, bone: PetBoneFn): string {
     (kind.plan === 'krabbler' && !crab ? parts.front : '') +
     frontPaws;
   // Alle Begleiter gleich groß wie die Passbilder; die echte Größe (Maus bis Elefant) zeigt erst das Klötzchen-Modell.
-  return bone('pet', 'body', body);
+  // Schatten außerhalb des Körpergelenks, damit er beim Hüpfen am Boden bleibt.
+  return shadow + bone('pet', 'body', body);
 }
 
 // ---------------------------------------------------------------- Zusammensetzen
@@ -860,7 +860,6 @@ export function figureSvg(spec: FigureSpec, options: FigureSvgOptions = {}): str
     const scaled = (inner: string) => (headScale === 1 ? inner : `<g transform="translate(100 140) scale(${headScale}) translate(-100 -140)">${inner}</g>`);
     const faces = (Object.keys(FACE_OVERLAYS) as FigureFace[]).map((face) => hidden('face', face, FACE_OVERLAYS[face])).join('');
     const body =
-      `<ellipse cx="100" cy="252" rx="56" ry="8" fill="rgba(0,0,0,.18)"/>` +
       extraBack(spec) +
       boneGroup('person', 'head', scaled(hairBack(spec))) +
       legPart('L', 87) +
@@ -879,7 +878,8 @@ export function figureSvg(spec: FigureSpec, options: FigureSvgOptions = {}): str
       armFront('L', 61) +
       armFront('R', 139) +
       hidden('fx', 'staub', FX.staub);
-    out += defs + boneGroup('person', 'body', body);
+    // Der Schatten liegt außerhalb des Körpergelenks: Er bleibt am Boden, wenn die Figur hüpft oder springt.
+    out += defs + `<ellipse cx="100" cy="252" rx="56" ry="8" fill="rgba(0,0,0,.18)"/>` + boneGroup('person', 'body', body);
   }
   if (options.pet !== false) out += pet(spec, boneGroup);
   return out;
