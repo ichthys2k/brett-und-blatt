@@ -8,8 +8,8 @@ import { ConsoleFrame } from '../ConsoleFrame';
 
 /*
  * Prüfstand der Spielfiguren (#1579, #1583): jede Bewegung des Katalogs mit der eigenen Figur und Beispielfiguren, Kind
- * und Tier, nach Stufen. Noch nicht gebaute Bewegungen zeigen ihren Ersatz. Erreichbar über `#/figuren`, in keinem Menü
- * verlinkt; Werkzeugtexte für Entwurf und Abnahme (wie `#/bausteine`), daher nicht in i18n.ts. Hier fällt auf, wenn ein
+ * und Tier, nach Stufen. Noch nicht gebaute Bewegungen zeigen ihren Ersatz. Erreichbar über `#/figuren`, seit 14.12.2026
+ * als Unterreiter „Spielfiguren“ im Pass (Wunsch Cornelius: „möglichst zentral integriert“); Werkzeugtexte für Entwurf und Abnahme (wie `#/bausteine`), daher nicht in i18n.ts. Hier fällt auf, wenn ein
  * Teil beim Winken oder Laufen nicht mitgeht. Die zuletzt gemeldeten Ereignisse stehen unter jeder Bewegung.
  *
  * Seit #1587 auch als Klötzchen-Figur in 3D, hart (Handy) oder rund (starke Geräte): eine Bühne oben, die Bewegungen
@@ -51,7 +51,7 @@ export function ConsoleFigures() {
   const entries = FIGURE_CATALOG.filter((entry) => entry.tier === tier);
   const webgl = useState(() => canUseWebGL())[0];
   return (
-    <ConsoleFrame tab={null}>
+    <ConsoleFrame tab="pass">
       <KnsPage title="Spielfiguren" subtitle="Prüfstand der Bewegungen für Kind und Tier (#1579, #1583)">
         <div className="kns-fig-tiers">
           {([1, 2, 3, 4, 5] as FigureTier[]).map((value) => (
