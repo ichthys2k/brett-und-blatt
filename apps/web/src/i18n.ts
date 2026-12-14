@@ -734,6 +734,8 @@ const de = {
   'figure.partner': 'Partnerlook',
   'figure.speak': 'Vorlesen',
   'figure.view3d': 'In 3D',
+  'figure.inRoom': 'Meine Spielfigur im Raum zeigen',
+  'figure.inRoomHint': 'Dann sehen alle im Raum deine Figur mit Tier neben deinem Namen (nur die Beschreibung, keine Kennung). Gilt ab dem nächsten Betreten eines Raums.',
   'figure.view2d': 'Zurück zu 2D',
   'figure.turn': 'Zum Drehen ziehen',
   'crest.close': 'Fertig',
