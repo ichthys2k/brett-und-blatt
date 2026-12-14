@@ -41,6 +41,8 @@ export function ConsoleFigures() {
   const [head, setHead] = useState<FigureHead>('mensch');
   const [bot, setBot] = useState(false);
   const [clip, setClip] = useState({ id: 'stehen', n: 0 });
+  const [walk, setWalk] = useState(false);
+  const [over, setOver] = useState<{ id: string; n: number } | null>(null);
   const figures = [own, ...SAMPLES];
   const entries = FIGURE_CATALOG.filter((entry) => entry.tier === tier);
   const webgl = useState(() => canUseWebGL())[0];
@@ -80,24 +82,42 @@ export function ConsoleFigures() {
               <KnsButton aria-pressed={bot} variant={bot ? 'primary' : undefined} onClick={() => setBot(!bot)}>
                 Aufziehschlüssel (Bot)
               </KnsButton>
+              <KnsButton
+                aria-pressed={walk}
+                variant={walk ? 'primary' : undefined}
+                onClick={() => {
+                  setWalk(!walk);
+                  setOver(null);
+                  setClip({ id: walk ? 'stehen' : 'gehen', n: clip.n + 1 });
+                }}
+              >
+                Mischer: unten weitergehen
+              </KnsButton>
             </div>
             <div className="kns-fig3d">
               <Suspense fallback={<PlayerFigure spec={figures[pick]!} size="100%" clip={clip.id} play={clip.n} force />}>
-                <FigureStage spec={figures[pick]!} quality={mode} clip={clip.id} play={clip.n} head={head} bot={bot} label={`Klötzchen-Figur ${pick + 1}, ${figureLabel('tier', figures[pick]!.pet.kind)}`} />
+                <FigureStage spec={figures[pick]!} quality={mode} clip={clip.id} play={clip.n} {...(over ? { over: over.id, overPlay: over.n } : {})} head={head} bot={bot} label={`Klötzchen-Figur ${pick + 1}, ${figureLabel('tier', figures[pick]!.pet.kind)}`} />
               </Suspense>
             </div>
             <div className="kns-fig-tiers" role="group" aria-label="Bewegungen">
               {entries.map((entry) => {
-                const stand = figureClipFor(entry.id)!.id !== entry.id;
+                const played = figureClipFor(entry.id)!;
+                const stand = played.id !== entry.id;
+                // Mit Mischer laufen Bewegungen der oberen Schichten über dem Gehen, ganze Bewegungen ersetzen es.
+                const layered = walk && played.layer !== 'ganz';
                 return (
-                  <KnsButton key={entry.id} variant={clip.id === entry.id ? 'primary' : undefined} onClick={() => setClip({ id: entry.id, n: clip.n + 1 })}>
+                  <KnsButton
+                    key={entry.id}
+                    variant={(layered ? over?.id : clip.id) === entry.id ? 'primary' : undefined}
+                    onClick={() => (layered ? setOver({ id: entry.id, n: (over?.n ?? 0) + 1 }) : setClip({ id: entry.id, n: clip.n + 1 }))}
+                  >
                     {entry.label}
                     {stand ? ' *' : ''}
                   </KnsButton>
                 );
               })}
             </div>
-            <p className="kns-fig-heard">* noch nicht gebaut, spielt den Ersatz.</p>
+            <p className="kns-fig-heard">* noch nicht gebaut, spielt den Ersatz. Mit Mischer laufen Bewegungen für Kopf und Arme über dem Gehen.</p>
           </KnsSection>
         )}
         {mode === '2d' && entries.map((entry) => {

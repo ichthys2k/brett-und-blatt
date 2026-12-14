@@ -7,6 +7,9 @@ import {
   figureFacePixels,
   petFacePixels,
   sampleFigureClip,
+  blendFigurePoses,
+  mixFigurePoses,
+  type FigurePose,
   type BlockPaint,
   type FacePixels,
   type FigureBlock,
@@ -29,6 +32,12 @@ import { PATTERN_SIZE, patternPixels } from './patterns';
 
 const OUTLINE = '#3f2a18';
 const DEG = Math.PI / 180;
+
+/** Mischen beim Abspielen: eine obere Schicht (oben winken, unten laufen) und Überblenden vom vorigen Clip. */
+export interface Figure3dMix {
+  over?: { clip: string; ms: number; weight?: number };
+  from?: { clip: string; ms: number; t: number };
+}
 
 export interface Figure3dOptions {
   who?: 'both' | 'person' | 'pet';
@@ -56,7 +65,7 @@ export interface Figure3d {
   /** Maße der ganzen Figur in Grundhaltung (für Kamera und Bühne). */
   bounds: Box3;
   /** Stellt alle Gelenke auf den Clip nach `ms` Millisekunden; meldet, ob ein einmaliger Clip fertig ist. */
-  pose(clipId: string, ms: number): boolean;
+  pose(clipId: string, ms: number, mix?: Figure3dMix): boolean;
   dispose(): void;
 }
 
@@ -188,9 +197,20 @@ function buildPart(model: FigureBlockModel, who: 'person' | 'pet', spec: FigureS
   return { who, model, group, bones, base, shows, face };
 }
 
-function posePart(part: Part3d, clipId: string, ms: number): boolean {
-  const clip = figureClipFor(clipId, part.who) ?? figureClipFor('stehen', part.who)!;
-  const pose = sampleFigureClip(clip, ms);
+/** Pose eines Teils aus Clip, Überblenden und oberer Schicht (Mischer). */
+function partPose(who: 'person' | 'pet', clipId: string, ms: number, mix: Figure3dMix): FigurePose {
+  const sample = (id: string, t: number) => sampleFigureClip(figureClipFor(id, who) ?? figureClipFor('stehen', who)!, t, { depth: true });
+  let pose = sample(clipId, ms);
+  if (mix.from && mix.from.t < 1) pose = blendFigurePoses(sample(mix.from.clip, mix.from.ms), pose, mix.from.t);
+  if (mix.over) {
+    const over = figureClipFor(mix.over.clip, who);
+    const overPose = over ? sampleFigureClip(over, mix.over.ms, { depth: true }) : null;
+    if (over && overPose && !overPose.done) pose = mixFigurePoses(pose, overPose, over.layer, mix.over.weight ?? 1);
+  }
+  return pose;
+}
+
+function posePart(part: Part3d, pose: FigurePose, ms: number): boolean {
   const k = part.model.unitsPerPixel;
   for (const [name, node] of part.bones) {
     node.position.copy(part.base.get(name)!);
@@ -200,7 +220,8 @@ function posePart(part: Part3d, clipId: string, ms: number): boolean {
   for (const [name, value] of Object.entries(pose.bones)) {
     const node = part.bones.get(name);
     if (!node || !value) continue;
-    node.rotation.z = -value.rot * DEG;
+    // rx positiv = zum Betrachter hin: Ein hängendes Glied kippt mit negativer Drehung um x nach vorn.
+    node.rotation.set(-value.rx * DEG, value.ry * DEG, -value.rot * DEG);
     node.position.x += value.x * k;
     node.position.y -= value.y * k;
     node.scale.set(value.sx, value.sy, 1);
@@ -251,7 +272,7 @@ export function buildFigure3d(spec: FigureSpec, options: Figure3dOptions = {}): 
     root.add(pet.group);
   }
   const part = person ?? pet;
-  if (part) posePart(part, 'stehen', 0);
+  if (part) posePart(part, partPose(part.who, 'stehen', 0, {}), 0);
   const bounds = new Box3();
   root.updateMatrixWorld(true);
   root.traverse((object) => {
@@ -262,9 +283,9 @@ export function buildFigure3d(spec: FigureSpec, options: Figure3dOptions = {}): 
     person,
     pet,
     bounds,
-    pose(clipId, ms) {
-      const a = person ? posePart(person, clipId, ms) : true;
-      const b = pet ? posePart(pet, clipId, ms) : true;
+    pose(clipId, ms, mix = {}) {
+      const a = person ? posePart(person, partPose('person', clipId, ms, mix), ms) : true;
+      const b = pet ? posePart(pet, partPose('pet', clipId, ms, mix), ms) : true;
       return a && b;
     },
     dispose() {

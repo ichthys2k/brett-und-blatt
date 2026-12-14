@@ -78,3 +78,19 @@ describe('Klötzchen-Figur in 3D (#1587)', () => {
     expect(lens[middle + 3]).toBe(Math.round(0.3 * 255));
   });
 });
+
+describe('Bewegungsformat v2 in 3D (#1587)', () => {
+  it('kippt beim Gehen die Beine nach vorn und hinten, mischt Winken darüber', () => {
+    const figure = buildFigure3d(DEFAULT_FIGURE);
+    figure.pose('gehen', 0);
+    const leg = bone(figure, 'person', 'legL');
+    expect(Math.abs(leg.rotation.x)).toBeGreaterThan(0.1);
+    expect(leg.rotation.z).toBeCloseTo(0);
+    // Tier im Kreuzgang: Vorderpfote links mit Hinterpfote rechts.
+    expect(Math.sign(bone(figure, 'pet', 'armL').rotation.x)).toBe(Math.sign(bone(figure, 'pet', 'legR').rotation.x));
+    figure.pose('gehen', 100, { over: { clip: 'winken', ms: 400 } });
+    expect(Math.abs(bone(figure, 'person', 'armR').rotation.z)).toBeGreaterThan(0.1);
+    expect(Math.abs(bone(figure, 'person', 'legL').rotation.x)).toBeGreaterThan(0.01);
+    figure.dispose();
+  });
+});
