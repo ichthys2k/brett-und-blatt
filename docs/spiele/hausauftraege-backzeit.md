@@ -180,7 +180,7 @@ Wunsch von Cornelius (13.12.2026): „Ich will, dass man auch verknüpfen kann, 
 
 **Beim Ausliefern:** Datenschutztext freigeben, dann „deploy“ (keine Migration, kein neues Secret). Danach das Referenzskript erneut nach `/config/brezelbach/einloese_code.py` kopieren (nimmt jetzt 40 Zeichen an) und das Paket aus dem Repo `startseite` einspielen (Anleitung dort).
 
-### 9.8 Passbild, Dorfstand, Bote und Lob (Stand 14.12.2026, gebaut, **Schalter `briefkasten-pass` aus, Datenschutztext: Freigabe ausstehend**, Refs #1575–#1578)
+### 9.8 Passbild, Dorfstand, Bote und Lob (Stand 14.12.2026, ausgeliefert, **Schalter `briefkasten-pass` an, Datenschutztext freigegeben am 14.12.2026**, Refs #1575–#1578)
 
 Entscheidungen des Eigentümers (14.12.2026, Projekt „Home Assist“): Die Passtiere sollen auf dem Familienbildschirm (Repo `startseite`) erscheinen („Baukasten für alle 76“), das Tier bringt die Backzeit, Lob und Stempel aus dem Familienrat landen im Pass, und der Dorfstand (Brezeln, Brezeln pro Minute) wird dort nur angezeigt.
 
@@ -195,9 +195,9 @@ Entscheidungen des Eigentümers (14.12.2026, Projekt „Home Assist“): Die Pas
 
 **Gespeichert beim Server (zusätzlich zu 9.4):** letztes Passbild, letzter Dorfstand mit Uhrzeit, offene Lobe (Text, Stempel, Eingang). „Verbindung lösen“ löscht alles; nach 13 Monaten ohne Zugriff ebenso.
 
-#### 9.8.1 Datenschutztext – **Freigabe ausstehend**
+#### 9.8.1 Datenschutztext – **freigegeben am 14.12.2026**
 
-In `apps/web/src/components/LegalTexts.tsx` nach „Briefkasten über die Rettungskarte“ eingebaut (Kommentar „Freigabe durch Cornelius ausstehend“), mit diesem Wortlaut:
+In `apps/web/src/components/LegalTexts.tsx` nach „Briefkasten über die Rettungskarte“ eingebaut (freigegeben am 14.12.2026), mit diesem Wortlaut:
 
 > **Passbild, Dorfstand und Lob über den Briefkasten:** Ist dein Pass mit einem Briefkasten von zu Hause verbunden, schickt dein Browser auch dein Passbild dorthin (nur das Tier-Emoji, nie deinen Namen). Spielst du Brezelbach, kommen zwei Zahlen deines Dorfs dazu: Brezeln im Vorrat und Brezeln pro Minute. Das geschieht nur bei offener App: nach einer Änderung höchstens alle 5 Minuten, ohne Änderung alle 30 Minuten. Der Spieleserver in der EU speichert beim Briefkasten jeweils nur den letzten Stand und dessen Uhrzeit. Die Hausautomation deiner Familie kann ihn mit der Briefkasten-Kennung lesen und auf dem Familienbildschirm zeigen. Deine Eltern können dir aus ihrer Hausautomation ein Lob schicken: einen kurzen Text (höchstens 140 Zeichen) und/oder einen Stempel. Die Hausautomation unterschreibt es, damit niemand sonst etwas einwerfen kann. Das Lob liegt beim Spieleserver, bis deine App es abgeholt hat, und wird dann dort gelöscht. In deinem Pass bleibt es und reist verschlüsselt mit dem Pass auf deine anderen Geräte. Ohne Briefkasten wird nichts davon geschickt. Mit „Verbindung lösen“ löschst du beim Server auch Passbild, Dorfstand und noch nicht abgeholtes Lob; einen Briefkasten über die Rettungskarte schalten deine Eltern ab. Nach 13 Monaten ohne Zugriff löscht der Server alles von selbst.
 

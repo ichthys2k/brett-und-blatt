@@ -285,7 +285,7 @@ export function PrivacyText() {
         nichts. Gibt es ihn, holt jedes Gerät mit deinem Pass die Gutscheine ab, und der Server merkt sich zusätzlich einen Hashwert des daraus abgeleiteten
         Schlüssels. „Auf diesem Gerät nicht mehr abholen“ schaltet das nur auf diesem Gerät ab; den Briefkasten selbst schalten deine Eltern ab.
       </p>
-      {/* Passbild, Dorfstand und Lob über den Briefkasten (#1575–#1578, Schalter `briefkasten-pass`) – Freigabe durch Cornelius ausstehend. */}
+      {/* Passbild, Dorfstand und Lob über den Briefkasten (#1575–#1578, Schalter `briefkasten-pass`) – von Cornelius freigegeben am 14.12.2026. */}
       <p>
         <strong>Passbild, Dorfstand und Lob über den Briefkasten:</strong> Ist dein Pass mit einem Briefkasten von zu Hause verbunden, schickt dein Browser auch dein Passbild dorthin (nur das Tier-Emoji, nie deinen Namen).
         Spielst du Brezelbach, kommen zwei Zahlen deines Dorfs dazu: Brezeln im Vorrat und Brezeln pro Minute. Das geschieht nur bei offener App: nach einer Änderung
