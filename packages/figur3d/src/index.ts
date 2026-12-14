@@ -3,7 +3,7 @@
  * unter `@brett-und-blatt/figur3d/light`.
  */
 
-export { buildFigure3d, type Figure3d, type Figure3dOptions } from './build';
+export { buildFigure3d, type Figure3d, type Figure3dMix, type Figure3dOptions } from './build';
 export { FigureStage, type FigureStageProps } from './FigureStage';
 export { patternPixels, PATTERN_SIZE } from './patterns';
 export { canUseWebGL, figure3dQuality, type Figure3dQuality } from './light';

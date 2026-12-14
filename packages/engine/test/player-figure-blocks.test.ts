@@ -20,6 +20,9 @@ import {
   figureFacePixels,
   petFacePixels,
   sampleFigureClip,
+  mixFigurePoses,
+  blendFigurePoses,
+  FIGURE_LAYER_BONES,
   withFigureValue,
   type FigureBlockModel,
   type FigureSpec,
@@ -167,5 +170,43 @@ describe('Clips abtasten (#1587)', () => {
       for (const fx of clip.fx ?? []) expect(sampleFigureClip(clip, (fx.at + 0.01) * clip.ms).fx, clip.id).toContain(fx.fx);
       if (clip.hold) expect(sampleFigureClip(clip, ((clip.hold.from + clip.hold.to) / 2) * clip.ms).hold, clip.id).toBe(clip.hold.item);
     }
+  });
+});
+
+describe('Bewegungsformat v2 und Mischer (#1587)', () => {
+  it('schwingt beim Gehen in 3D nach vorn, in 2D wie bisher zur Seite', () => {
+    const walk = figureClip('gehen')!;
+    const flat = sampleFigureClip(walk, 0);
+    const deep = sampleFigureClip(walk, 0, { depth: true });
+    expect(flat.bones.legL!.rot).not.toBe(0);
+    expect(flat.bones.legL!.rx).toBe(0);
+    expect(deep.bones.legL!.rot).toBe(0);
+    // Linkes Bein und linker Arm schwingen gegengleich, die Beine gegeneinander.
+    expect(Math.sign(deep.bones.legL!.rx)).toBe(-Math.sign(deep.bones.armL!.rx));
+    expect(Math.sign(deep.bones.legL!.rx)).toBe(-Math.sign(deep.bones.legR!.rx));
+    // Knie beugen sich nur nach hinten.
+    for (let t = 0; t <= walk.ms; t += walk.ms / 8) {
+      const pose = sampleFigureClip(walk, t, { depth: true });
+      expect(pose.bones.shinL!.rx).toBeLessThanOrEqual(0.001);
+      expect(pose.bones.shinR!.rx).toBeLessThanOrEqual(0.001);
+    }
+    // Der Körper hüpft weiter wie in 2D.
+    expect(sampleFigureClip(walk, walk.ms / 4, { depth: true }).bones.body!.y).toBeLessThan(0);
+  });
+
+  it('mischt oben winken über unten gehen und blendet über', () => {
+    const walk = sampleFigureClip(figureClip('gehen')!, 250, { depth: true });
+    const waveClip = figureClip('winken')!;
+    const wave = sampleFigureClip(waveClip, waveClip.ms * 0.4, { depth: true });
+    const mixed = mixFigurePoses(walk, wave, 'oben');
+    expect(mixed.bones.legL).toEqual(walk.bones.legL);
+    expect(mixed.bones.armR!.rot).toBeCloseTo(wave.bones.armR?.rot ?? 0);
+    expect(FIGURE_LAYER_BONES.oben).not.toContain('legL');
+    const half = mixFigurePoses(walk, wave, 'oben', 0.5);
+    expect(half.bones.armR!.rot).toBeCloseTo(((walk.bones.armR?.rot ?? 0) + (wave.bones.armR?.rot ?? 0)) / 2);
+    const start = blendFigurePoses(walk, wave, 0);
+    const end = blendFigurePoses(walk, wave, 1);
+    expect(start.bones.legL!.rx).toBeCloseTo(walk.bones.legL!.rx);
+    expect(end.bones.legL?.rx ?? 0).toBeCloseTo(wave.bones.legL?.rx ?? 0);
   });
 });

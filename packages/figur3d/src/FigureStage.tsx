@@ -7,6 +7,7 @@ import type { Figure3dQuality } from './light';
 /*
  * Bühne für die Klötzchen-Figur (#1587): eine Leinwand, eine Kamera, Licht von oben links (Stilbibel). Ziehen dreht die
  * Figur, Pfeiltasten auch. Ein neuer Wert in `play` spielt `clip` von vorn; einmalige Clips enden in „stehen“.
+ * Clipwechsel werden kurz übergeblendet; `over` legt eine obere Schicht darüber (oben winken, unten laufen).
  * Mit „Bewegung reduzieren“ steht die Figur still, außer ein Clip wird ausdrücklich abgespielt.
  */
 
@@ -17,6 +18,9 @@ export interface FigureStageProps {
   clip?: string;
   /** Hochzählen spielt `clip` erneut ab. */
   play?: number;
+  /** Obere Schicht (Clip mit `layer` „oben“ oder „gesicht“), läuft über `clip`; Hochzählen von `overPlay` startet sie neu. */
+  over?: string;
+  overPlay?: number;
   who?: 'both' | 'person' | 'pet';
   head?: FigureHead;
   bot?: boolean;
@@ -26,9 +30,25 @@ export interface FigureStageProps {
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
-export function FigureStage({ spec, label, quality = 'einfach', clip = 'stehen', play = 0, who = 'both', head, bot, className, onDone }: FigureStageProps) {
+const BLEND_MS = 220;
+
+interface StageState {
+  renderer: WebGLRenderer;
+  scene: Scene;
+  camera: PerspectiveCamera;
+  figure: Figure3d | null;
+  yaw: number;
+  clip: string;
+  start: number;
+  from: { clip: string; start: number; at: number } | null;
+  over: { clip: string; start: number } | null;
+  draw: () => void;
+  done: (() => void) | undefined;
+}
+
+export function FigureStage({ spec, label, quality = 'einfach', clip = 'stehen', play = 0, over, overPlay = 0, who = 'both', head, bot, className, onDone }: FigureStageProps) {
   const host = useRef<HTMLDivElement>(null);
-  const state = useRef<{ renderer: WebGLRenderer; scene: Scene; camera: PerspectiveCamera; figure: Figure3d | null; yaw: number; clip: string; start: number; draw: () => void; done?: () => void } | null>(null);
+  const state = useRef<StageState | null>(null);
   const text = serializePlayerFigure(spec);
 
   // Leinwand, Licht und Schleife einmal je Bühne
@@ -49,25 +69,20 @@ export function FigureStage({ spec, label, quality = 'einfach', clip = 'stehen',
     scene.add(sun);
     const camera = new PerspectiveCamera(28, 1, 1, 1000);
     let frame = 0;
-    const st = {
-      renderer,
-      scene,
-      camera,
-      figure: null as Figure3d | null,
-      yaw: -0.45,
-      clip: 'stehen',
-      start: performance.now(),
-      draw: () => undefined as void,
-      done: undefined as (() => void) | undefined,
-    };
+    const st: StageState = { renderer, scene, camera, figure: null, yaw: -0.45, clip: 'stehen', start: performance.now(), from: null, over: null, draw: () => undefined, done: undefined };
     const still = reduced();
     const draw = () => {
       if (st.figure) {
+        const now = performance.now();
         st.figure.root.rotation.y = st.yaw;
-        const ended = st.figure.pose(st.clip, still && st.clip === 'stehen' ? 0 : performance.now() - st.start);
+        const time = (start: number) => (still && st.clip === 'stehen' ? 0 : now - start);
+        const from = st.from && now - st.from.at < BLEND_MS ? { clip: st.from.clip, ms: time(st.from.start), t: (now - st.from.at) / BLEND_MS } : undefined;
+        const overMix = st.over ? { clip: st.over.clip, ms: now - st.over.start } : undefined;
+        const ended = st.figure.pose(st.clip, time(st.start), { ...(from ? { from } : {}), ...(overMix ? { over: overMix } : {}) });
         if (ended && st.clip !== 'stehen') {
+          st.from = { clip: st.clip, start: st.start, at: now };
           st.clip = 'stehen';
-          st.start = performance.now();
+          st.start = now;
           st.done?.();
         }
       }
@@ -149,11 +164,21 @@ export function FigureStage({ spec, label, quality = 'einfach', clip = 'stehen',
   useEffect(() => {
     const st = state.current;
     if (!st) return;
+    const now = performance.now();
+    st.from = { clip: st.clip, start: st.start, at: now };
     st.clip = clip;
-    st.start = performance.now();
+    st.start = now;
     st.done = onDone;
     st.draw();
   }, [clip, play, onDone]);
+
+  // Obere Schicht
+  useEffect(() => {
+    const st = state.current;
+    if (!st) return;
+    st.over = over ? { clip: over, start: performance.now() } : null;
+    st.draw();
+  }, [over, overPlay]);
 
   useEffect(() => {
     state.current?.renderer.domElement.setAttribute('aria-label', label);
