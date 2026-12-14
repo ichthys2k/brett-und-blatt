@@ -22,7 +22,7 @@ const all: CrestProgress = { stamps: 99, trophies: 99, wins: 99, played: 99, tou
 describe('Spielfigur (#1579)', () => {
   it('schreibt die Vorgabe in fester Reihenfolge', () => {
     expect(serializePlayerFigure(DEFAULT_FIGURE)).toBe(
-      'haut:1;haare:kurz.2;augen:gross;mund:laecheln;brille:keine.5;hut:keine.5;oben:tshirt.5;unten:hose.11;schuhe:turnschuh.0;extra:keine.0;tier:fuchs;fell:-1;muster:keins;thut:keine.6;tbrille:keine.5;thals:keine.0;raum:0',
+      'haut:1;haare:kurz.2;augen:gross;mund:laecheln;brille:keine.5;hut:keine.5;oben:tshirt.5;unten:hose.11;schuhe:turnschuh.0;extra:keine.0;tier:fuchs;fell:-1;muster:keins;thut:keine.6;tbrille:keine.5;thals:keine.0;raum:0;brauen:keine;statur:kind;ohren:rund',
     );
   });
 
@@ -34,6 +34,15 @@ describe('Spielfigur (#1579)', () => {
     const clean = cleanPlayerFigure(text)!;
     expect(parsePlayerFigure(clean)).toEqual(spec);
     expect(cleanPlayerFigure(clean)).toBe(clean);
+  });
+
+  it('liest Brauen und Statur und bleibt mit alten Beschreibungen verträglich', () => {
+    const spec = parsePlayerFigure('haut:2;brauen:skeptisch;statur:gross;augen:laessig;mund:zahnluecke;oben:narrenwams.6;ohren:spitz;tier:drache')!;
+    expect(spec).toMatchObject({ brows: 'skeptisch', build: 'gross', eyes: 'laessig', mouth: 'zahnluecke', ears: 'spitz', top: { form: 'narrenwams', color: 6 } });
+    expect(spec.pet.kind).toBe('drache');
+    expect(parsePlayerFigure('haut:2;brauen:boese;statur:riese')).toMatchObject({ brows: 'keine', build: 'kind' });
+    expect(withFigureValue(DEFAULT_FIGURE, 'statur', 'gross', null).build).toBe('gross');
+    expect(withFigureValue(DEFAULT_FIGURE, 'brauen', 'wild', null).brows).toBe('wild');
   });
 
   it('jede Form an jedem Platz ist stabil (Schreiben, Lesen, Schreiben)', () => {
@@ -50,16 +59,16 @@ describe('Spielfigur (#1579)', () => {
   it('verwirft alles, was nicht erlaubt ist', () => {
     expect(parsePlayerFigure(null)).toBeNull();
     expect(parsePlayerFigure('')).toBeNull();
-    expect(parsePlayerFigure('x'.repeat(300))).toBeNull();
+    expect(parsePlayerFigure('x'.repeat(400))).toBeNull();
     expect(parsePlayerFigure('keine figur')).toBeNull();
-    const odd = parsePlayerFigure('haut:99;haare:<b>.3;augen:laser;hut:krone.77;tier:drache;fell:-5;muster:karo;raum:ja')!;
+    const odd = parsePlayerFigure('haut:99;haare:<b>.3;augen:laser;hut:krone.77;tier:einhorn;fell:-5;muster:karo;raum:ja')!;
     expect(odd).toEqual({ ...DEFAULT_FIGURE, hair: { form: 'kurz', color: 3 }, hat: { form: 'krone', color: 5 } });
     expect(cleanPlayerFigure('haut:2')).toContain('haut:2;');
   });
 
   it('Freischalten: Aussehen immer frei, Zubehör mit dem Spielen', () => {
     for (const slot of ['haare', 'oben', 'unten', 'schuhe']) for (const form of FIGURE_PART_SLOTS.find((s) => s.key === slot)!.forms) {
-      if (form === 'ruestung') continue;
+      if (form === 'ruestung' || form === 'magierrobe') continue;
       expect(figureUnlock(slot, form, none).ok).toBe(true);
     }
     expect(figureUnlock('hut', 'krone', { ...none, trophies: 4 })).toEqual({ ok: false, hint: '5 Pokale (du hast 4)' });

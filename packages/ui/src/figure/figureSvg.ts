@@ -13,6 +13,10 @@ const INK = '#2b2622';
 const SHADE = 'rgba(43,38,34,.18)';
 const LIGHT = 'rgba(255,255,255,.55)';
 const cloth = (part: FigurePart<string>) => FIGURE_COLORS[part.color] ?? FIGURE_COLORS[0];
+const GOLD = '#c9a227';
+const BELL = '#f2c84b';
+/** Zweitfarbe für Narrenmuster: Gold zur gewählten Farbe, Weinrot, wenn die Farbe selbst gelb oder golden ist. */
+const second = (part: FigurePart<string>) => ([2, 12].includes(part.color) ? '#7a1f2b' : GOLD);
 
 export type FigureView = 'all' | 'person' | 'pet' | 'head' | 'body' | 'feet' | 'petHead' | 'square';
 /** Bildausschnitte (viewBox) für Vorschau-Kacheln und Anzeigen; alle außer `all` und `person` sind quadratisch. */
@@ -34,6 +38,8 @@ function hairBack(s: FigureSpec): string {
   if (s.hair.form === 'lang') return `<path d="M48,92 Q44,172 62,178 L138,178 Q156,172 152,92Z" fill="${c}"/>`;
   if (s.hair.form === 'zoepfe') return `<circle cx="42" cy="132" r="15" fill="${c}"/><circle cx="158" cy="132" r="15" fill="${c}"/><circle cx="36" cy="156" r="11" fill="${c}"/><circle cx="164" cy="156" r="11" fill="${c}"/>`;
   if (s.hair.form === 'dutt') return `<circle cx="100" cy="40" r="20" fill="${c}"/>`;
+  if (s.hair.form === 'zopf') return `<path d="M118,44 C150,18 178,44 168,86 C162,110 168,128 178,142 C150,134 138,106 144,82 C148,64 138,56 124,58Z" fill="${c}"/><path d="M160,60 C166,80 160,100 164,118" stroke="${SHADE}" stroke-width="3" fill="none"/>`;
+  if (s.hair.form === 'wuschel') return `<path d="M46,104 C36,46 164,46 154,104 L150,126 L50,126Z" fill="${c}"/>`;
   return '';
 }
 
@@ -56,6 +62,16 @@ function hairFront(s: FigureSpec): string {
       }
       return out;
     }
+    case 'seitlich':
+      return `<path d="M52,100 C44,36 158,32 150,104 C148,90 144,80 136,74 C124,90 98,96 66,84 C60,88 55,94 52,100Z" fill="${c}"/><path d="M74,64 C96,56 124,58 140,72" stroke="${LIGHT}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>`;
+    case 'undercut':
+      return `<path d="M52,98 C50,70 60,58 70,56 L130,56 C140,58 150,70 148,98 C144,84 140,78 134,74 L66,74 C60,78 56,84 52,98Z" fill="${c}" opacity=".55"/><path d="M58,72 C52,34 98,16 136,28 C154,34 160,52 152,66 C144,58 130,58 120,64 C100,74 76,76 58,72Z" fill="${c}"/><path d="M82,40 C104,30 128,32 144,42" stroke="${LIGHT}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>`;
+    case 'zopf':
+      return `<path d="M52,96 C46,40 154,40 148,96 C140,70 122,62 100,62 C78,62 60,70 52,96Z" fill="${c}"/><circle cx="126" cy="50" r="6" fill="${FIGURE_COLORS[5]}"/>`;
+    case 'wuschel':
+      return `<path d="M50,100 C40,58 60,32 100,34 C140,32 162,58 150,100 L146,84 L138,94 L134,76 L122,88 L114,72 L104,86 L94,70 L84,86 L74,74 L66,92 L58,80Z" fill="${c}"/><path d="M84,36 L78,22 L94,32 M104,34 L110,18 L116,36" fill="${c}" stroke="${c}" stroke-width="5" stroke-linejoin="round"/>`;
+    case 'stoppel':
+      return `<path d="M53,92 C50,44 150,44 147,92 C140,66 122,58 100,58 C78,58 60,66 53,92Z" fill="${c}" opacity=".75"/>`;
     case 'igel':
       return `<path d="M52,94 L50,58 L64,66 L66,38 L80,56 L90,30 L100,52 L112,30 L120,56 L134,38 L136,66 L150,58 L148,94 C140,74 122,66 100,66 C78,66 60,74 52,94Z" fill="${c}"/>`;
     default:
@@ -64,7 +80,15 @@ function hairFront(s: FigureSpec): string {
 }
 
 function eyes(s: FigureSpec): string {
+  const skin = FIGURE_SKIN[s.skin] ?? FIGURE_SKIN[1];
+  const white = (dx: number, ry: number) => `<ellipse cx="82" cy="100" rx="8.5" ry="${ry}" fill="#fff"/><ellipse cx="118" cy="100" rx="8.5" ry="${ry}" fill="#fff"/><circle cx="${82 + dx}" cy="102" r="4.8" fill="${INK}"/><circle cx="${118 + dx}" cy="102" r="4.8" fill="${INK}"/>`;
   switch (s.eyes) {
+    case 'laessig':
+      return `${white(0, 8)}<path d="M72,101 Q82,88 92,101 L92,90 L72,90Z M108,101 Q118,88 128,101 L128,90 L108,90Z" fill="${skin}"/><path d="M72,100 Q82,97 92,100 M108,100 Q118,97 128,100" stroke="${INK}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+    case 'entschlossen':
+      return `${white(0, 7)}<path d="M70,90 L94,90 L93,99 L71,95Z M106,90 L130,90 L129,95 L107,99Z" fill="${skin}"/><path d="M71,95 L93,99 M107,99 L129,95" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>`;
+    case 'seitenblick':
+      return `${white(4, 8.5)}<path d="M72,98 Q82,88 92,98 L92,88 L72,88Z M108,98 Q118,88 128,98 L128,88 L108,88Z" fill="${skin}"/><path d="M73,97 Q82,94 91,97 M109,97 Q118,94 127,97" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
     case 'punkt':
       return `<circle cx="82" cy="100" r="5.5" fill="${INK}"/><circle cx="118" cy="100" r="5.5" fill="${INK}"/>`;
     case 'froh':
@@ -78,6 +102,21 @@ function eyes(s: FigureSpec): string {
   }
 }
 
+function brows(s: FigureSpec): string {
+  const c = s.hair.form === 'keine' ? INK : FIGURE_HAIR_COLORS[s.hair.color] ?? INK;
+  const line = (d: string, w: number) => `<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
+  switch (s.brows) {
+    case 'sanft':
+      return line('M72,85 Q82,79 92,84 M108,84 Q118,79 128,85', 4);
+    case 'wild':
+      return line('M70,81 L93,88 M107,88 L130,81', 6);
+    case 'skeptisch':
+      return line('M72,86 L92,86 M108,82 Q118,72 129,79', 4.5);
+    default:
+      return '';
+  }
+}
+
 function mouth(s: FigureSpec): string {
   switch (s.mouth) {
     case 'laecheln':
@@ -86,6 +125,12 @@ function mouth(s: FigureSpec): string {
       return `<path d="M86,114 Q100,128 114,114" stroke="${INK}" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M84,112 l4,3 M116,112 l-4,3" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
     case 'staunen':
       return `<ellipse cx="100" cy="119" rx="5" ry="6.5" fill="#7a2e2e"/>`;
+    case 'schief':
+      return `<path d="M90,119 Q104,123 113,112" stroke="${INK}" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M113,112 l3,-2" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/>`;
+    case 'gerade':
+      return `<path d="M91,118 Q100,120 109,117" stroke="${INK}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+    case 'zahnluecke':
+      return `<path d="M87,114 Q100,131 113,114Z" fill="#7a2e2e"/><path d="M90,115 h8 v5 h-8Z M102,115 h8 v5 h-8Z" fill="#fff"/>`;
     case 'zunge':
       return `<path d="M88,114 Q100,126 112,114Z" fill="#7a2e2e"/><ellipse cx="100" cy="121" rx="5" ry="4" fill="#ff8a9a"/>`;
     default:
@@ -118,6 +163,12 @@ function glasses(part: FigurePart<string>): string {
       const heart = (x: number) => `<path d="M${x},112 C${x - 18},100 ${x - 12},86 ${x},94 C${x + 12},86 ${x + 18},100 ${x},112Z" fill="${c}" opacity=".85"/>`;
       return `${heart(82)}${heart(118)}<path d="M94,98 h12" stroke="${c}" stroke-width="3.5"/>`;
     }
+    case 'maske':
+      return `<path fill-rule="evenodd" d="M62,92 Q82,82 100,93 Q118,82 138,92 L135,107 Q118,116 103,105 L97,105 Q82,116 65,107Z M73,99 a9,6.5 0 1,0 18,0 a9,6.5 0 1,0 -18,0Z M109,99 a9,6.5 0 1,0 18,0 a9,6.5 0 1,0 -18,0Z" fill="${c}" stroke="${GOLD}" stroke-width="2"/>`;
+    case 'augenklappe':
+      return `<path d="M52,86 L146,110" stroke="${INK}" stroke-width="3"/><ellipse cx="118" cy="101" rx="12" ry="11" fill="${c}" stroke="${INK}" stroke-width="2.5"/><ellipse cx="118" cy="101" rx="12" ry="11" fill="${SHADE}"/>`;
+    case 'monokel':
+      return `<circle cx="118" cy="100" r="13" fill="rgba(255,255,255,.22)" stroke="${GOLD}" stroke-width="3.5"/><path d="M130,106 Q140,128 128,150" stroke="${GOLD}" stroke-width="2" fill="none" stroke-dasharray="3 2"/><path d="M110,94 l5,-3" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/>`;
     case 'sonne':
       return `<rect x="68" y="92" width="28" height="18" rx="7" fill="${INK}" opacity=".88"/><rect x="104" y="92" width="28" height="18" rx="7" fill="${INK}" opacity=".88"/><path d="M96,98 h8" stroke="${c}" stroke-width="3.5"/>${arms}`;
     default:
@@ -151,6 +202,20 @@ function hat(part: FigurePart<string>): string {
     }
     case 'pirat':
       return `<path d="M36,62 Q100,34 164,62 Q148,14 100,18 Q52,14 36,62Z" fill="${INK}"/><path d="M40,58 Q100,36 160,58" stroke="${c}" stroke-width="4" fill="none"/><circle cx="100" cy="38" r="7" fill="#f4f1e6"/><path d="M95,48 l10,6 M105,48 l-10,6" stroke="#f4f1e6" stroke-width="2.5"/>`;
+    case 'barett':
+      return `<ellipse cx="92" cy="56" rx="54" ry="17" fill="${c}" transform="rotate(-10 92 56)"/><path d="M52,70 Q100,56 144,62" stroke="${SHADE}" stroke-width="6" fill="none"/><path d="M118,52 C146,20 172,18 180,26 C164,32 142,42 124,58Z" fill="#f4f1e6"/><path d="M122,56 C140,40 160,30 178,27" stroke="${SHADE}" stroke-width="2" fill="none"/><circle cx="120" cy="56" r="5" fill="${GOLD}"/>`;
+    case 'kapuze':
+      return `<path fill-rule="evenodd" d="M38,128 C26,40 70,14 100,12 C130,14 174,40 162,128 L156,146 L44,146Z M58,112 C52,56 148,56 142,112 C140,130 122,142 100,142 C78,142 60,130 58,112Z" fill="${c}"/><path d="M58,112 C52,56 148,56 142,112" stroke="${SHADE}" stroke-width="6" fill="none"/><path d="M100,12 C110,30 112,44 108,56" stroke="${SHADE}" stroke-width="3" fill="none"/>`;
+    case 'narrenkappe': {
+      const alt = second(part);
+      return `<path d="M60,72 C52,40 30,26 10,40 C30,42 46,54 72,66Z" fill="${c}"/><path d="M74,66 C80,32 94,12 102,-2 C110,22 118,44 126,66Z" fill="${alt}"/><path d="M128,66 C154,54 170,42 190,40 C170,26 148,40 140,72Z" fill="${c}"/><path d="M52,76 Q100,58 148,76 L148,86 Q100,70 52,86Z" fill="${alt}"/><g fill="${BELL}" stroke="${INK}" stroke-width="1.2"><circle cx="10" cy="40" r="6"/><circle cx="102" cy="-2" r="6"/><circle cx="190" cy="40" r="6"/></g>`;
+    }
+    case 'bandana':
+      return `<path d="M50,76 Q100,54 150,76 L150,90 Q100,68 50,90Z" fill="${c}"/><path d="M146,78 L170,66 L164,88Z M146,84 L166,100 L152,102Z" fill="${c}"/><g fill="#fff" opacity=".7"><circle cx="72" cy="76" r="2.2"/><circle cx="92" cy="70" r="2.2"/><circle cx="112" cy="70" r="2.2"/><circle cx="132" cy="76" r="2.2"/></g>`;
+    case 'hoerner':
+      return `<path d="M72,60 C62,38 64,18 80,4 C78,22 82,38 90,54Z M128,60 C138,38 136,18 120,4 C122,22 118,38 110,54Z" fill="${c}"/><path d="M70,44 l10,-3 M70,32 l9,-4 M130,44 l-10,-3 M130,32 l-9,-4" stroke="${SHADE}" stroke-width="3" stroke-linecap="round"/>`;
+    case 'stirnreif':
+      return `<path d="M54,82 Q100,64 146,82" stroke="${GOLD}" stroke-width="5" fill="none"/><path d="M100,62 L108,72 L100,82 L92,72Z" fill="${c}" stroke="${GOLD}" stroke-width="2.5"/><circle cx="74" cy="76" r="3" fill="${c}"/><circle cx="126" cy="76" r="3" fill="${c}"/><path d="M97,68 l3,-2" stroke="#fff" stroke-width="1.5" opacity=".8"/>`;
     case 'helm':
       return `<path d="M50,92 C48,30 152,30 150,92 L150,100 L134,100 L134,80 L66,80 L66,100 L50,100Z" fill="#b8c0c8"/><path d="M100,34 v46" stroke="#9aa3ad" stroke-width="5"/><path d="M100,34 C112,10 136,10 140,22 C126,20 112,26 104,36Z" fill="${c}"/>`;
     default:
@@ -164,23 +229,39 @@ function leg(s: FigureSpec, x: number, side: 'L' | 'R'): string {
   const sh = cloth(s.shoes);
   const left = x - 9;
   let out = `<rect x="${left}" y="196" width="18" height="44" rx="8" fill="${skin}"/>`;
-  if (s.top.form !== 'kleid') {
-    if (s.bottom.form === 'hose' || s.bottom.form === 'latz') out += `<rect x="${left - 2}" y="198" width="22" height="40" rx="5" fill="${c}"/>`;
+  if (s.top.form !== 'kleid' && s.top.form !== 'magierrobe') {
+    if (['hose', 'latz', 'reithose'].includes(s.bottom.form)) out += `<rect x="${left - 2}" y="198" width="22" height="40" rx="5" fill="${c}"/>`;
+    if (s.bottom.form === 'reithose') out += `<rect x="${left + 1}" y="210" width="16" height="12" rx="4" fill="${SHADE}"/><path d="M${side === 'L' ? left - 1 : left + 19},200 v36" stroke="${GOLD}" stroke-width="2.5"/>`;
+    if (s.bottom.form === 'pluderhose') out += `<rect x="${left}" y="222" width="18" height="16" rx="4" fill="#f4f1e6"/><path d="M${left - 7},198 h32 q5,16 -4,28 h-24 q-9,-12 -4,-28Z" fill="${c}"/><path d="M${left + 2},202 v20 M${left + 9},200 v24 M${left + 16},202 v20" stroke="${SHADE}" stroke-width="3"/>`;
+    if (s.bottom.form === 'narrenbeine') out += `<rect x="${left - 1}" y="198" width="20" height="42" rx="6" fill="${side === 'L' ? c : second(s.bottom)}"/>`;
     if (s.bottom.form === 'kurz') out += `<rect x="${left - 2}" y="198" width="22" height="20" rx="5" fill="${c}"/>`;
   }
   const toe = side === 'L' ? -4 : 4;
   if (s.shoes.form === 'turnschuh') out += `<rect x="${left - 4 + toe}" y="234" width="26" height="16" rx="8" fill="${sh}"/><path d="M${left - 3 + toe},246 h24" stroke="#fff" stroke-width="3"/>`;
+  if (s.shoes.form === 'stulpenstiefel') out += `<rect x="${left - 1}" y="214" width="20" height="32" rx="4" fill="${sh}"/><path d="M${left - 6},208 h30 l-4,12 h-22Z" fill="${sh}"/><path d="M${left - 6},208 h30 l-4,12 h-22Z" fill="${LIGHT}" opacity=".35"/><rect x="${left - 3 + toe}" y="240" width="24" height="10" rx="5" fill="${sh}"/><rect x="${left + 5}" y="228" width="8" height="6" rx="1" fill="none" stroke="${GOLD}" stroke-width="2"/>`;
+  if (s.shoes.form === 'schnabelschuhe') {
+    const dir = side === 'L' ? -1 : 1;
+    const tipX = x + dir * 24;
+    const d = `M${left - 1},238 h20 Q${x + dir * 20},238 ${tipX},232 Q${x + dir * 22},250 ${x},250 H${left - 1}Z`;
+    out += `<path d="${d}" fill="${sh}"/><path d="${d}" fill="${SHADE}" opacity=".4"/><circle cx="${tipX}" cy="231" r="3.5" fill="${BELL}" stroke="${INK}" stroke-width="1"/>`;
+  }
   if (s.shoes.form === 'stiefel') out += `<rect x="${left - 1}" y="220" width="20" height="26" rx="4" fill="${sh}"/><rect x="${left - 3 + toe}" y="240" width="24" height="10" rx="5" fill="${sh}"/><path d="M${left - 1},224 h20" stroke="${SHADE}" stroke-width="4"/>`;
   return out;
 }
 
 function hips(s: FigureSpec): string {
-  if (s.top.form === 'kleid') return '';
+  if (s.top.form === 'kleid' || s.top.form === 'magierrobe') return '';
   const c = cloth(s.bottom);
   switch (s.bottom.form) {
     case 'hose':
     case 'kurz':
       return `<rect x="66" y="192" width="68" height="16" rx="6" fill="${c}"/>`;
+    case 'reithose':
+      return `<rect x="66" y="192" width="68" height="16" rx="6" fill="${c}"/><rect x="66" y="192" width="68" height="5" fill="${INK}" opacity=".55"/><rect x="95" y="190" width="10" height="8" rx="1.5" fill="none" stroke="${GOLD}" stroke-width="2"/>`;
+    case 'pluderhose':
+      return `<path d="M62,192 h76 q6,10 2,20 h-80 q-4,-10 2,-20Z" fill="${c}"/>`;
+    case 'narrenbeine':
+      return `<path d="M66,198 a6,6 0 0 1 6,-6 h28 v16 h-34Z" fill="${c}"/><path d="M100,192 h28 a6,6 0 0 1 6,6 v10 h-34Z" fill="${second(s.bottom)}"/>`;
     case 'latz':
       return `<rect x="66" y="192" width="68" height="16" rx="6" fill="${c}"/><rect x="80" y="158" width="40" height="40" rx="6" fill="${c}"/><path d="M80,162 L74,138 M120,162 L126,138" stroke="${c}" stroke-width="6" stroke-linecap="round"/><circle cx="84" cy="166" r="3" fill="#f2c84b"/><circle cx="116" cy="166" r="3" fill="#f2c84b"/>`;
     case 'rock':
@@ -197,6 +278,21 @@ function arm(s: FigureSpec, x: number): string {
   switch (s.top.form) {
     case 'tshirt':
       out += `<rect x="${x - 11}" y="140" width="22" height="26" rx="9" fill="${c}"/>`;
+      break;
+    case 'lederwams':
+      out += `<rect x="${x - 11}" y="140" width="22" height="54" rx="10" fill="#f4f1e6"/><rect x="${x - 12}" y="180" width="24" height="10" rx="4" fill="#f4f1e6"/><rect x="${x - 12}" y="180" width="24" height="10" rx="4" fill="${SHADE}"/><rect x="${x - 11}" y="140" width="22" height="16" rx="8" fill="${c}"/>`;
+      break;
+    case 'kapuzenmantel':
+      out += `<rect x="${x - 11}" y="140" width="22" height="56" rx="10" fill="${c}"/><rect x="${x - 11}" y="186" width="22" height="9" rx="3" fill="${SHADE}"/>`;
+      break;
+    case 'wappenrock':
+      out += `<rect x="${x - 10}" y="140" width="20" height="56" rx="9" fill="#9aa3ad"/><g fill="${SHADE}">${[150, 160, 170, 180].map((y) => `<circle cx="${x - 4}" cy="${y}" r="1.6"/><circle cx="${x + 4}" cy="${y + 5}" r="1.6"/>`).join('')}</g>`;
+      break;
+    case 'narrenwams':
+      out += `<rect x="${x - 10}" y="140" width="20" height="56" rx="9" fill="${x < 100 ? c : second(s.top)}"/><rect x="${x - 10}" y="186" width="20" height="8" rx="3" fill="${SHADE}"/>`;
+      break;
+    case 'magierrobe':
+      out += `<path d="M${x - 11},140 L${x + 11},140 L${x + 17},196 L${x - 17},196Z" fill="${c}"/><path d="M${x - 17},192 L${x + 17},192" stroke="${GOLD}" stroke-width="4"/>`;
       break;
     case 'kleid':
       out += `<rect x="${x - 11}" y="140" width="22" height="20" rx="9" fill="${c}"/>`;
@@ -225,6 +321,20 @@ function torso(s: FigureSpec): string {
       return `<path d="${shape}" fill="${c}"/><path d="M68,152 h64 M67,168 h66 M66,184 h68" stroke="#f4f1e6" stroke-width="6"/>`;
     case 'pulli':
       return `<path d="${shape}" fill="${c}"/><rect x="66" y="194" width="68" height="8" rx="3" fill="${SHADE}"/>`;
+    case 'lederwams':
+      return `<path d="${shape}" fill="#f4f1e6"/><path d="M72,150 Q72,140 86,138 L96,138 L96,200 L68,200Z M128,150 Q128,140 114,138 L104,138 L104,200 L132,200Z" fill="${c}"/><path d="M96,146 L104,152 M104,146 L96,152 M96,158 L104,164 M104,158 L96,164 M96,170 L104,176 M104,170 L96,176" stroke="${INK}" stroke-width="2"/><rect x="66" y="190" width="68" height="8" rx="3" fill="${INK}" opacity=".6"/><rect x="94" y="188" width="12" height="12" rx="2" fill="none" stroke="${GOLD}" stroke-width="2.5"/>`;
+    case 'kapuzenmantel':
+      return `<path d="M70,152 Q70,138 86,136 L114,136 Q130,138 130,152 L140,214 L60,214Z" fill="${c}"/><path d="M96,140 L104,140 L108,214 L92,214Z" fill="${SHADE}"/><path d="M72,146 Q100,168 128,146 Q126,128 100,124 Q74,128 72,146Z" fill="${c}"/><path d="M72,146 Q100,168 128,146 Q126,128 100,124 Q74,128 72,146Z" fill="${SHADE}"/><circle cx="100" cy="150" r="6" fill="${GOLD}"/><circle cx="100" cy="150" r="2.5" fill="${INK}" opacity=".4"/>`;
+    case 'wappenrock':
+      return `<path d="${shape}" fill="#9aa3ad"/><path d="M78,136 L122,136 L125,206 L75,206Z" fill="${c}"/><path d="M78,136 L122,136 L125,206 L75,206Z" fill="none" stroke="${GOLD}" stroke-width="2.5"/>${star(100, 168, 13, 5.5, GOLD)}`;
+    case 'narrenwams': {
+      const alt = second(s.top);
+      let diamonds = '';
+      for (let row = 0; row < 4; row++) for (let col = 0; col < 4; col++) if ((row + col) % 2 === 0) diamonds += `<path d="M${74 + col * 16},${146 + row * 15} l8,7.5 l-8,7.5 l-8,-7.5Z"/>`;
+      return `<path d="${shape}" fill="${c}"/><g fill="${alt}">${diamonds}</g><path d="M78,136 L84,148 L92,138 L100,150 L108,138 L116,148 L122,136Z" fill="${alt}"/><g fill="${BELL}" stroke="${INK}" stroke-width="1"><circle cx="84" cy="150" r="3"/><circle cx="100" cy="152" r="3"/><circle cx="116" cy="150" r="3"/></g>`;
+    }
+    case 'magierrobe':
+      return `<path d="M70,152 Q70,138 86,136 L114,136 Q130,138 130,152 L142,240 Q100,246 58,240Z" fill="${c}"/><path d="M96,138 L104,138 L106,242 L94,242Z" fill="${GOLD}" opacity=".85"/><path d="M58,236 Q100,244 142,236" stroke="${GOLD}" stroke-width="4" fill="none"/>${star(78, 172, 6, 2.5, GOLD)}${star(122, 196, 6, 2.5, GOLD)}${star(80, 216, 5, 2, GOLD)}<path d="M120,160 a7,7 0 1,0 6,10 a5.5,5.5 0 1,1 -6,-10Z" fill="${GOLD}"/>`;
     default:
       return `<path d="${shape}" fill="${c}"/>`;
   }
@@ -234,6 +344,14 @@ function extraBack(s: FigureSpec): string {
   const c = cloth(s.extra);
   if (s.extra.form === 'umhang') return `<path d="M66,140 L134,140 L158,234 Q100,248 42,234Z" fill="${c}"/><path d="M66,140 L134,140 L140,160 L60,160Z" fill="${SHADE}"/>`;
   if (s.extra.form === 'fluegel') return `<path d="M80,160 C40,120 10,150 24,190 C40,180 60,186 80,180Z M120,160 C160,120 190,150 176,190 C160,180 140,186 120,180Z" fill="#fff" stroke="${c}" stroke-width="4"/>`;
+  if (s.extra.form === 'drachenfluegel') {
+    const wing = 'M80,160 L28,116 L34,136 L12,138 L26,156 L6,166 L30,174 L22,192 L80,184Z';
+    const one = `<path d="${wing}" fill="${c}"/><path d="${wing}" fill="none" stroke="${INK}" stroke-width="2" opacity=".5"/><path d="M80,164 L34,136 M80,170 L26,156 M80,176 L30,174" stroke="${SHADE}" stroke-width="2.5"/>`;
+    return `${one}<g transform="translate(200 0) scale(-1 1)">${one}</g>`;
+  }
+  if (s.extra.form === 'laute') return `<g transform="rotate(32 140 190)"><rect x="135" y="96" width="10" height="70" rx="3" fill="#5a3b22"/><rect x="132" y="88" width="16" height="14" rx="3" fill="#3f2a18"/><ellipse cx="140" cy="196" rx="24" ry="30" fill="${c}"/><ellipse cx="140" cy="196" rx="24" ry="30" fill="none" stroke="#5a3b22" stroke-width="3"/><circle cx="140" cy="188" r="7" fill="${INK}" opacity=".7"/></g>`;
+  if (s.extra.form === 'zauberstab') return `<path d="M158,250 L158,118" stroke="#5a3b22" stroke-width="7" stroke-linecap="round"/><path d="M152,120 Q158,112 164,120" stroke="#5a3b22" stroke-width="5" fill="none"/><circle cx="158" cy="107" r="16" fill="${c}" opacity=".25"/><path d="M158,92 L167,108 L158,122 L149,108Z" fill="${c}" stroke="${GOLD}" stroke-width="2"/>`;
+  if (s.extra.form === 'marotte') return `<path d="M40,250 L40,150" stroke="#5a3b22" stroke-width="5" stroke-linecap="round"/><path d="M32,138 C24,120 14,118 8,124 C18,126 24,134 30,142Z M40,134 C42,116 46,108 50,100 C54,112 52,124 50,134Z M48,138 C58,124 68,120 74,126 C64,128 56,136 50,144Z" fill="${c}"/><circle cx="40" cy="144" r="10" fill="#f6c9a2"/><circle cx="37" cy="143" r="1.5" fill="${INK}"/><circle cx="43" cy="143" r="1.5" fill="${INK}"/><path d="M36,148 Q40,151 44,148" stroke="${INK}" stroke-width="1.3" fill="none"/><g fill="${BELL}" stroke="${INK}" stroke-width="1"><circle cx="8" cy="124" r="3.5"/><circle cx="50" cy="100" r="3.5"/><circle cx="74" cy="126" r="3.5"/></g>`;
   if (s.extra.form === 'rucksack') return `<rect x="58" y="146" width="84" height="58" rx="14" fill="${c}"/><rect x="58" y="146" width="84" height="58" rx="14" fill="${SHADE}"/>`;
   return '';
 }
@@ -244,18 +362,34 @@ function neck(part: FigurePart<string>): string {
   if (part.form === 'schal') return `<rect x="70" y="128" width="60" height="16" rx="8" fill="${c}"/><rect x="108" y="136" width="14" height="38" rx="5" fill="${c}"/><path d="M108,166 h14" stroke="${SHADE}" stroke-width="4"/>`;
   if (part.form === 'halsband') return `<rect x="72" y="130" width="56" height="10" rx="5" fill="${c}"/><circle cx="100" cy="146" r="7" fill="#f2c84b"/>`;
   if (part.form === 'fliege') return `<path d="M100,138 L80,128 L80,148Z M100,138 L120,128 L120,148Z" fill="${c}"/><circle cx="100" cy="138" r="5" fill="${c}"/>`;
+  if (part.form === 'amulett') return `<path d="M82,136 Q100,160 118,136" stroke="${GOLD}" stroke-width="2.5" fill="none"/><path d="M100,150 L108,160 L100,174 L92,160Z" fill="${c}" stroke="${GOLD}" stroke-width="2.5"/><path d="M97,157 l3,-3" stroke="#fff" stroke-width="1.5" opacity=".8"/>`;
+  if (part.form === 'halskrause') {
+    let ruff = '';
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      ruff += `<circle cx="${(100 + 30 * Math.cos(a)).toFixed(1)}" cy="${(138 + 9 * Math.sin(a)).toFixed(1)}" r="8"/>`;
+    }
+    return `<g fill="#f4f1e6" stroke="${c}" stroke-width="1.8">${ruff}</g><ellipse cx="100" cy="138" rx="24" ry="6" fill="#f4f1e6"/>`;
+  }
   if (part.form === 'rucksack') return `<path d="M74,140 L80,198 M126,140 L120,198" stroke="${INK}" stroke-width="5" opacity=".6"/>`;
   return '';
 }
 
 function head(s: FigureSpec): string {
   const skin = FIGURE_SKIN[s.skin] ?? FIGURE_SKIN[1];
-  return `<circle cx="52" cy="102" r="9" fill="${skin}"/><circle cx="148" cy="102" r="9" fill="${skin}"/><circle cx="100" cy="94" r="48" fill="${skin}"/><circle cx="76" cy="114" r="7" fill="#ff7a7a" opacity=".35"/><circle cx="124" cy="114" r="7" fill="#ff7a7a" opacity=".35"/>`;
+  const ears =
+    s.ears === 'spitz'
+      ? `<path d="M58,92 L26,74 L52,114Z M142,92 L174,74 L148,114Z" fill="${skin}"/><path d="M50,96 L34,82 M150,96 L166,82" stroke="${SHADE}" stroke-width="3" stroke-linecap="round"/>`
+      : `<circle cx="52" cy="102" r="9" fill="${skin}"/><circle cx="148" cy="102" r="9" fill="${skin}"/>`;
+  const face = `${ears}<circle cx="100" cy="94" r="48" fill="${skin}"/>`;
+  // Groß: ohne Pausbacken, dafür ein angedeutetes Kinn – wirkt älter, bleibt freundlich.
+  if (s.build === 'gross') return `${face}<path d="M78,132 Q100,146 122,132 Q100,140 78,132Z" fill="${SHADE}" opacity=".5"/>`;
+  return `${face}<circle cx="76" cy="114" r="7" fill="#ff7a7a" opacity=".35"/><circle cx="124" cy="114" r="7" fill="#ff7a7a" opacity=".35"/>`;
 }
 
 // ---------------------------------------------------------------- Tier
 
-const PET_COLOR: Readonly<Record<string, string>> = { fuchs: '#e8823a', baer: '#8a5a3b', hase: '#d8cfc4', katze: '#8f969e' };
+const PET_COLOR: Readonly<Record<string, string>> = { fuchs: '#e8823a', baer: '#8a5a3b', hase: '#d8cfc4', katze: '#8f969e', drache: '#4f9a5a' };
 /** Kopf des Tiers: Mitte 214/196, Radius 22 – Zubehör des Kindes wird mit diesem Faktor daraufgesetzt. */
 const PET_SCALE = 0.46;
 const PET_TRANSFORM = `translate(${(214 - 100 * PET_SCALE).toFixed(2)} ${(196 - 94 * PET_SCALE).toFixed(2)}) scale(${PET_SCALE})`;
@@ -266,6 +400,8 @@ function petEars(kind: string, fur: string): string {
       return `<path d="M196,190 L194,166 L210,180Z M232,190 L234,166 L218,180Z" fill="${fur}"/><path d="M197,186 L196,172 L205,181Z M231,186 L232,172 L223,181Z" fill="${INK}" opacity=".5"/>`;
     case 'baer':
       return `<circle cx="197" cy="180" r="8" fill="${fur}"/><circle cx="231" cy="180" r="8" fill="${fur}"/><circle cx="197" cy="180" r="4" fill="${LIGHT}"/><circle cx="231" cy="180" r="4" fill="${LIGHT}"/>`;
+    case 'drache':
+      return `<path d="M201,182 L194,162 L208,177Z M227,182 L234,162 L220,177Z" fill="#efe3c8"/><path d="M214,174 l-4,-6 l4,2 l4,-2Z" fill="${fur}"/>`;
     case 'hase':
       return `<ellipse cx="203" cy="160" rx="6" ry="20" fill="${fur}" transform="rotate(-10 203 176)"/><ellipse cx="225" cy="160" rx="6" ry="20" fill="${fur}" transform="rotate(10 225 176)"/><ellipse cx="203" cy="162" rx="3" ry="14" fill="#ffb3c1" transform="rotate(-10 203 176)"/><ellipse cx="225" cy="162" rx="3" ry="14" fill="#ffb3c1" transform="rotate(10 225 176)"/>`;
     default:
@@ -281,6 +417,8 @@ function petTail(kind: string, fur: string): string {
       return `<circle cx="234" cy="244" r="5" fill="${fur}"/>`;
     case 'hase':
       return `<circle cx="235" cy="244" r="7" fill="#fff"/>`;
+    case 'drache':
+      return `<path d="M230,246 C256,248 262,226 254,214 C252,226 244,236 228,236Z" fill="${fur}"/><path d="M254,214 L264,206 L250,204 L248,192 L244,208Z" fill="#c0603a"/>`;
     default:
       return `<path d="M232,246 C254,246 250,220 244,214" stroke="${fur}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
   }
@@ -305,6 +443,7 @@ function pet(s: FigureSpec, bone: (who: 'person' | 'pet', name: FigureBone, inne
   const body =
     `<ellipse cx="214" cy="252" rx="28" ry="5" fill="rgba(0,0,0,.18)"/>` +
     bone('pet', 'tail', petTail(s.pet.kind, fur)) +
+    (s.pet.kind === 'drache' ? `<path d="M200,226 L182,204 L188,216 L178,220 L196,234Z M228,226 L246,204 L240,216 L250,220 L232,234Z" fill="${fur}"/><path d="M200,226 L182,204 L188,216 L178,220 L196,234Z M228,226 L246,204 L240,216 L250,220 L232,234Z" fill="${SHADE}"/>` : '') +
     `<ellipse cx="214" cy="234" rx="22" ry="18" fill="${fur}"/><ellipse cx="214" cy="238" rx="12" ry="11" fill="${belly}"/>` +
     petPattern(s.pet.pattern) +
     bone('pet', 'legL', `<ellipse cx="204" cy="249" rx="7" ry="4" fill="${fur}"/>`) +
@@ -335,10 +474,13 @@ const boneGroup = (who: 'person' | 'pet', name: FigureBone, inner: string): stri
 export function figureSvg(spec: FigureSpec, options: FigureSvgOptions = {}): string {
   let out = '';
   if (options.person !== false) {
+    // Statur: Kopf um das Kinn verkleinert („groß“, Teenager) oder vergrößert („klein“); Hut, Brille und Haare wachsen mit.
+    const headScale = spec.build === 'gross' ? 0.84 : spec.build === 'klein' ? 1.06 : 1;
+    const scaled = (inner: string) => (headScale === 1 ? inner : `<g transform="translate(100 140) scale(${headScale}) translate(-100 -140)">${inner}</g>`);
     const body =
       `<ellipse cx="100" cy="252" rx="56" ry="8" fill="rgba(0,0,0,.18)"/>` +
       extraBack(spec) +
-      boneGroup('person', 'head', hairBack(spec)) +
+      boneGroup('person', 'head', scaled(hairBack(spec))) +
       boneGroup('person', 'legL', leg(spec, 87, 'L')) +
       boneGroup('person', 'legR', leg(spec, 113, 'R')) +
       hips(spec) +
@@ -346,7 +488,7 @@ export function figureSvg(spec: FigureSpec, options: FigureSvgOptions = {}): str
       boneGroup('person', 'armR', arm(spec, 139)) +
       torso(spec) +
       neck(spec.extra) +
-      boneGroup('person', 'head', head(spec) + eyes(spec) + mouth(spec) + hairFront(spec) + glasses(spec.glasses) + hat(spec.hat));
+      boneGroup('person', 'head', scaled(head(spec) + eyes(spec) + brows(spec) + mouth(spec) + hairFront(spec) + glasses(spec.glasses) + hat(spec.hat)));
     out += boneGroup('person', 'body', body);
   }
   if (options.pet !== false) out += pet(spec, boneGroup);

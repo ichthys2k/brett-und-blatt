@@ -19,30 +19,42 @@ import type { CrestProgress, Unlock } from './player-crest';
 export const FIGURE_SKIN = ['#fde0c8', '#f6c9a2', '#e8b48a', '#d39a6a', '#b9784a', '#935a35', '#6f4226', '#4b2c19'] as const;
 /** Haarfarben; nie gesperrt. */
 export const FIGURE_HAIR_COLORS = ['#1f1a17', '#4a2e1e', '#7a4a28', '#c58b3a', '#e9c56b', '#b5462a', '#9aa0a6', '#3b6fd8', '#e46aa8', '#2f9e6b'] as const;
-/** Kleider- und Zubehörfarben; nie gesperrt. */
-export const FIGURE_COLORS = ['#e2574c', '#f29c38', '#f2c84b', '#5cb85c', '#2f9e8f', '#3b82d8', '#6a5acd', '#d466a8', '#f4f1e6', '#8a5a3b', '#9aa3ad', '#2b2622'] as const;
+/** Kleider- und Zubehörfarben; nie gesperrt. Seit 14.12.2026 hinten die Tavernenfarben der Stilbibel (Gold, Weinrot, Tannengrün, Nachtblau, Samtviolett). */
+export const FIGURE_COLORS = ['#e2574c', '#f29c38', '#f2c84b', '#5cb85c', '#2f9e8f', '#3b82d8', '#6a5acd', '#d466a8', '#f4f1e6', '#8a5a3b', '#9aa3ad', '#2b2622', '#c9a227', '#7a1f2b', '#2f5d3a', '#1f2f5a', '#4b2a5a'] as const;
 /** Fellfarben der Tierbegleiter; `-1` heißt „wie die Art“ (Fuchs orange, Bär braun …). */
 export const FIGURE_FUR = ['#e8823a', '#8a5a3b', '#d8cfc4', '#8f969e', '#2b2622', '#f2c84b', '#f4f1e6', '#c0603a', '#6a5acd', '#e46aa8'] as const;
 
 // ---------------------------------------------------------------- Teile
 
-export const FIGURE_HAIR = ['kurz', 'lang', 'zoepfe', 'locken', 'igel', 'dutt', 'keine'] as const;
-export const FIGURE_EYES = ['gross', 'punkt', 'froh', 'zwinker', 'sterne'] as const;
-export const FIGURE_MOUTHS = ['lachen', 'laecheln', 'grinsen', 'staunen', 'zunge'] as const;
-export const FIGURE_GLASSES = ['keine', 'rund', 'eckig', 'stern', 'herz', 'sonne'] as const;
-export const FIGURE_HATS = ['keine', 'zauberhut', 'muetze', 'kappe', 'schleife', 'blumen', 'pirat', 'krone', 'helm'] as const;
-export const FIGURE_TOPS = ['tshirt', 'pulli', 'ringel', 'kleid', 'ruestung'] as const;
-export const FIGURE_BOTTOMS = ['hose', 'kurz', 'rock', 'latz'] as const;
-export const FIGURE_SHOES = ['turnschuh', 'stiefel', 'keine'] as const;
-export const FIGURE_EXTRAS = ['keine', 'schal', 'rucksack', 'umhang', 'fluegel'] as const;
+// Seit 14.12.2026 von kindlich bis Teenager (Wunsch: „kindgemäß, aber mit Coolness-Faktor“, passend zur Stilbibel):
+// Statur, Brauen, lässige Blicke und Frisuren, dazu Märchen- und Fantasy-Teile aus Narrenhof und Drachenspiel statt
+// moderner Kleidung (Stilbibel: keine modernen Kleider und Gegenstände). Neue Formen nur hinten anhängen.
+export const FIGURE_HAIR = ['kurz', 'lang', 'zoepfe', 'locken', 'igel', 'dutt', 'keine', 'seitlich', 'undercut', 'zopf', 'wuschel', 'stoppel'] as const;
+export const FIGURE_EYES = ['gross', 'punkt', 'froh', 'zwinker', 'sterne', 'laessig', 'entschlossen', 'seitenblick'] as const;
+/** Augenbrauen in Haarfarbe; `keine` ist die Vorgabe (so sahen alle Figuren vor den Brauen aus). */
+export const FIGURE_BROWS = ['keine', 'sanft', 'wild', 'skeptisch'] as const;
+export const FIGURE_MOUTHS = ['lachen', 'laecheln', 'grinsen', 'staunen', 'zunge', 'schief', 'gerade', 'zahnluecke'] as const;
+/** Statur: `klein` (ganz kindlich, noch größerer Kopf), `kind` (Vorgabe) oder `gross` (Teenager: kleinerer Kopf, ohne Pausbacken). */
+export const FIGURE_BUILDS = ['kind', 'gross', 'klein'] as const;
+/** Ohren: rund oder spitz wie bei Elfen. */
+export const FIGURE_EARS = ['rund', 'spitz'] as const;
+export const FIGURE_GLASSES = ['keine', 'rund', 'eckig', 'stern', 'herz', 'sonne', 'maske', 'augenklappe', 'monokel'] as const;
+export const FIGURE_HATS = ['keine', 'zauberhut', 'muetze', 'kappe', 'schleife', 'blumen', 'pirat', 'krone', 'helm', 'barett', 'kapuze', 'narrenkappe', 'bandana', 'hoerner', 'stirnreif'] as const;
+export const FIGURE_TOPS = ['tshirt', 'pulli', 'ringel', 'kleid', 'ruestung', 'lederwams', 'kapuzenmantel', 'wappenrock', 'narrenwams', 'magierrobe'] as const;
+export const FIGURE_BOTTOMS = ['hose', 'kurz', 'rock', 'latz', 'reithose', 'pluderhose', 'narrenbeine'] as const;
+export const FIGURE_SHOES = ['turnschuh', 'stiefel', 'keine', 'stulpenstiefel', 'schnabelschuhe'] as const;
+export const FIGURE_EXTRAS = ['keine', 'schal', 'rucksack', 'umhang', 'fluegel', 'amulett', 'halskrause', 'drachenfluegel', 'laute', 'zauberstab', 'marotte'] as const;
 /** Arten der Tierbegleiter (Grundform Vierbeiner); `keins` = ohne Begleiter. */
-export const FIGURE_PETS = ['fuchs', 'baer', 'hase', 'katze', 'keins'] as const;
+export const FIGURE_PETS = ['fuchs', 'baer', 'hase', 'katze', 'keins', 'drache'] as const;
 export const FIGURE_PATTERNS = ['keins', 'punkte', 'streifen', 'bauch'] as const;
-export const FIGURE_NECKS = ['keine', 'schal', 'halsband', 'fliege'] as const;
+export const FIGURE_NECKS = ['keine', 'schal', 'halsband', 'fliege', 'amulett', 'halskrause'] as const;
 
 export type FigureHair = (typeof FIGURE_HAIR)[number];
 export type FigureEyes = (typeof FIGURE_EYES)[number];
 export type FigureMouth = (typeof FIGURE_MOUTHS)[number];
+export type FigureBrows = (typeof FIGURE_BROWS)[number];
+export type FigureBuild = (typeof FIGURE_BUILDS)[number];
+export type FigureEars = (typeof FIGURE_EARS)[number];
 export type FigureGlasses = (typeof FIGURE_GLASSES)[number];
 export type FigureHat = (typeof FIGURE_HATS)[number];
 export type FigureTop = (typeof FIGURE_TOPS)[number];
@@ -73,7 +85,10 @@ export interface FigureSpec {
   skin: number;
   hair: FigurePart<FigureHair>;
   eyes: FigureEyes;
+  brows: FigureBrows;
   mouth: FigureMouth;
+  build: FigureBuild;
+  ears: FigureEars;
   glasses: FigurePart<FigureGlasses>;
   hat: FigurePart<FigureHat>;
   top: FigurePart<FigureTop>;
@@ -89,7 +104,10 @@ export const DEFAULT_FIGURE: FigureSpec = {
   skin: 1,
   hair: { form: 'kurz', color: 2 },
   eyes: 'gross',
+  brows: 'keine',
   mouth: 'laecheln',
+  build: 'kind',
+  ears: 'rund',
   glasses: { form: 'keine', color: 5 },
   hat: { form: 'keine', color: 5 },
   top: { form: 'tshirt', color: 5 },
@@ -114,9 +132,26 @@ export const FIGURE_LABELS: Readonly<Record<string, string>> = {
   fuchs: 'Fuchs', baer: 'Bär', hase: 'Hase', katze: 'Katze', keins: 'kein Tier',
   punkte: 'Punkte', streifen: 'Streifen', bauch: 'heller Bauch',
   halsband: 'Halsband', fliege: 'Fliege',
+  seitlich: 'Seitenscheitel', undercut: 'Undercut', zopf: 'hoher Zopf', wuschel: 'Wuschelkopf', stoppel: 'Stoppelschnitt',
+  laessig: 'lässiger Blick', entschlossen: 'entschlossener Blick', seitenblick: 'Seitenblick',
+  sanft: 'sanfte Brauen', wild: 'wilde Brauen', skeptisch: 'eine Braue hoch',
+  schief: 'schiefes Grinsen', gerade: 'cool bleiben', zahnluecke: 'Zahnlücke',
+  maske: 'Narrenmaske', augenklappe: 'Augenklappe', monokel: 'Monokel',
+  barett: 'Barett mit Feder', kapuze: 'Kapuze', narrenkappe: 'Narrenkappe', bandana: 'Kopftuch', hoerner: 'Drachenhörner', stirnreif: 'Stirnreif',
+  lederwams: 'Lederwams', kapuzenmantel: 'Waldläufermantel', wappenrock: 'Wappenrock', narrenwams: 'Narrenwams', magierrobe: 'Zauberrobe',
+  reithose: 'Reithose', pluderhose: 'Pluderhose', narrenbeine: 'Narrenstrümpfe',
+  stulpenstiefel: 'Stulpenstiefel', schnabelschuhe: 'Schnabelschuhe',
+  amulett: 'Amulett', halskrause: 'Halskrause', drachenfluegel: 'Drachenflügel', laute: 'Laute', zauberstab: 'Zauberstab', marotte: 'Narrenzepter',
+  drache: 'Drache',
 };
-/** „kurz“ heißt bei der Hose „kurze Hose“, nicht „kurze Haare“. */
-export const figureLabel = (slot: string, form: string): string => (slot === 'unten' && form === 'kurz' ? 'kurze Hose' : slot === 'muster' && form === 'keins' ? 'kein Muster' : FIGURE_LABELS[form] ?? form);
+/** Namen, die je Platz anders lauten („kurz“ heißt bei der Hose „kurze Hose“, „groß“ bei der Statur nicht „große Augen“). */
+const SLOT_LABELS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  statur: { klein: 'klein', kind: 'mittel', gross: 'groß' },
+  ohren: { rund: 'runde Ohren', spitz: 'Elfenohren' },
+  unten: { kurz: 'kurze Hose' },
+  muster: { keins: 'kein Muster' },
+};
+export const figureLabel = (slot: string, form: string): string => SLOT_LABELS[slot]?.[form] ?? FIGURE_LABELS[form] ?? form;
 
 // ---------------------------------------------------------------- Plätze (Reihenfolge des Textes)
 
@@ -136,7 +171,7 @@ const PART_SLOTS: readonly PartSlot[] = [
   part('thals', FIGURE_NECKS, FIGURE_COLORS.length, (s) => s.pet.neck, (s, p) => (s.pet.neck = p as FigurePet['neck'])),
 ];
 
-const MAX_TEXT = 240;
+const MAX_TEXT = 320;
 const oneOf = <T extends string>(list: readonly T[], value: unknown): T | null => (typeof value === 'string' && (list as readonly string[]).includes(value) ? (value as T) : null);
 const index = (value: unknown, size: number, min = 0): number | null => {
   if (typeof value !== 'string' || !/^-?\d{1,2}$/.test(value)) return null;
@@ -162,6 +197,9 @@ export function parsePlayerFigure(text: unknown): FigureSpec | null {
   spec.skin = index(parts.get('haut'), FIGURE_SKIN.length) ?? spec.skin;
   spec.eyes = oneOf(FIGURE_EYES, parts.get('augen')) ?? spec.eyes;
   spec.mouth = oneOf(FIGURE_MOUTHS, parts.get('mund')) ?? spec.mouth;
+  spec.brows = oneOf(FIGURE_BROWS, parts.get('brauen')) ?? spec.brows;
+  spec.build = oneOf(FIGURE_BUILDS, parts.get('statur')) ?? spec.build;
+  spec.ears = oneOf(FIGURE_EARS, parts.get('ohren')) ?? spec.ears;
   for (const slot of PART_SLOTS) {
     const raw = parts.get(slot.key);
     if (!raw) continue;
@@ -185,7 +223,7 @@ export function serializePlayerFigure(spec: FigureSpec): string {
 function rawText(spec: FigureSpec): string {
   const p = (slot: PartSlot) => `${slot.key}:${slot.get(spec).form}.${slot.get(spec).color}`;
   const [hair, glasses, hat, top, bottom, shoes, extra, petHat, petGlasses, petNeck] = PART_SLOTS.map(p);
-  return [`haut:${spec.skin}`, hair, `augen:${spec.eyes}`, `mund:${spec.mouth}`, glasses, hat, top, bottom, shoes, extra, `tier:${spec.pet.kind}`, `fell:${spec.pet.fur}`, `muster:${spec.pet.pattern}`, petHat, petGlasses, petNeck, `raum:${spec.inRoom ? 1 : 0}`].join(';');
+  return [`haut:${spec.skin}`, hair, `augen:${spec.eyes}`, `mund:${spec.mouth}`, glasses, hat, top, bottom, shoes, extra, `tier:${spec.pet.kind}`, `fell:${spec.pet.fur}`, `muster:${spec.pet.pattern}`, petHat, petGlasses, petNeck, `raum:${spec.inRoom ? 1 : 0}`, `brauen:${spec.brows}`, `statur:${spec.build}`, `ohren:${spec.ears}`].join(';');
 }
 
 /** Für Raum, Briefkasten und Ausweise: gültige Beschreibung in Normalform, sonst `undefined`. */
@@ -197,7 +235,7 @@ export function cleanPlayerFigure(text: unknown): string | undefined {
 // ---------------------------------------------------------------- Freischalten
 
 /**
- * Was das Kind selbst ausmacht (Haut, Haare, Augen, Mund, Grundkleider, alle Farben, Tierart, Fell) ist immer frei.
+ * Was das Kind selbst ausmacht (Haut, Haare, Augen, Brauen, Mund, Statur, Ohren, Grundkleider, alle Farben, Tierart, Fell) ist immer frei.
  * Zubehör kommt mit dem Spielen; einmal frei, bleibt es frei, weil die Zähler nur wachsen. Kein Laden, kein Zufall.
  * Schlüssel `<platz>:<form>`; Hut, Brille und Halsteil gelten für Kind und Tier gleich.
  */
@@ -210,6 +248,11 @@ const NEED: Readonly<Record<string, { stat: keyof CrestProgress; min: number; te
   'oben:ruestung': { stat: 'stamps', min: 5, text: 'Stempel' },
   'extra:umhang': { stat: 'played', min: 10, text: 'Partien' },
   'extra:fluegel': { stat: 'categoriesComplete', min: 1, text: 'komplette Rubrik' },
+  'hut:hoerner': { stat: 'wins', min: 5, text: 'Siege' },
+  'hut:stirnreif': { stat: 'stamps', min: 8, text: 'Stempel' },
+  'extra:drachenfluegel': { stat: 'wins', min: 10, text: 'Siege' },
+  'extra:zauberstab': { stat: 'played', min: 15, text: 'Partien' },
+  'oben:magierrobe': { stat: 'trophies', min: 2, text: 'Pokale' },
 };
 const ALIAS: Readonly<Record<string, string>> = { thut: 'hut', tbrille: 'brille', thals: 'extra' };
 
@@ -245,6 +288,9 @@ export function figureValue(spec: FigureSpec, slot: string): { form: string; col
   if (slot === 'haut') return { form: String(spec.skin), color: spec.skin };
   if (slot === 'augen') return { form: spec.eyes, color: 0 };
   if (slot === 'mund') return { form: spec.mouth, color: 0 };
+  if (slot === 'brauen') return { form: spec.brows, color: 0 };
+  if (slot === 'statur') return { form: spec.build, color: 0 };
+  if (slot === 'ohren') return { form: spec.ears, color: 0 };
   if (slot === 'tier') return { form: spec.pet.kind, color: spec.pet.fur };
   if (slot === 'muster') return { form: spec.pet.pattern, color: 0 };
   const found = PART_SLOTS.find((item) => item.key === slot);
@@ -257,6 +303,9 @@ export function withFigureValue(spec: FigureSpec, slot: string, form: string | n
   if (slot === 'haut') out.skin = index(String(color ?? form), FIGURE_SKIN.length) ?? out.skin;
   else if (slot === 'augen') out.eyes = oneOf(FIGURE_EYES, form) ?? out.eyes;
   else if (slot === 'mund') out.mouth = oneOf(FIGURE_MOUTHS, form) ?? out.mouth;
+  else if (slot === 'brauen') out.brows = oneOf(FIGURE_BROWS, form) ?? out.brows;
+  else if (slot === 'statur') out.build = oneOf(FIGURE_BUILDS, form) ?? out.build;
+  else if (slot === 'ohren') out.ears = oneOf(FIGURE_EARS, form) ?? out.ears;
   else if (slot === 'tier') {
     const kind = oneOf(FIGURE_PETS, form);
     if (kind && kind !== out.pet.kind) out.pet = { ...out.pet, kind, fur: -1 };
@@ -272,12 +321,12 @@ export function withFigureValue(spec: FigureSpec, slot: string, form: string | n
   return out;
 }
 
-/** Partnerlook: Das Tier trägt Hut und Brille des Kindes, dazu den Schal, wenn das Kind einen hat. */
+/** Partnerlook: Das Tier trägt Hut und Brille des Kindes, dazu Schal, Amulett oder Halskrause, wenn das Kind so etwas trägt. */
 export function partnerLook(spec: FigureSpec): FigureSpec {
   const out = cloneSpec(spec);
   out.pet.hat = { ...spec.hat };
   out.pet.glasses = { ...spec.glasses };
-  out.pet.neck = spec.extra.form === 'schal' ? { form: 'schal', color: spec.extra.color } : { ...out.pet.neck };
+  out.pet.neck = (FIGURE_NECKS as readonly string[]).includes(spec.extra.form) && spec.extra.form !== 'keine' ? { form: spec.extra.form as FigureNeck, color: spec.extra.color } : { ...out.pet.neck };
   return out;
 }
 
@@ -289,6 +338,9 @@ export function randomFigure(random: () => number, progress?: CrestProgress, bas
   out.skin = Math.floor(random() * FIGURE_SKIN.length);
   out.eyes = pick(FIGURE_EYES);
   out.mouth = pick(FIGURE_MOUTHS.filter((mouth) => mouth !== 'zunge'));
+  out.brows = pick(FIGURE_BROWS);
+  out.build = pick(FIGURE_BUILDS);
+  out.ears = random() < 0.2 ? 'spitz' : 'rund';
   for (const slot of PART_SLOTS) {
     // Zubehör nur manchmal, damit die Figuren nicht überladen sind.
     const sometimes = ['brille', 'hut', 'extra', 'tbrille', 'thut', 'thals'].includes(slot.key) && random() < 0.5;
