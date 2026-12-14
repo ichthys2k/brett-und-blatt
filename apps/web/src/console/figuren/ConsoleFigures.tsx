@@ -1,7 +1,8 @@
-import { FIGURE_CATALOG, FIGURE_HEADS, figureClipFor, figureFromSeed, figureLabel, parsePlayerFigure, type FigureHead, type FigureSpec, type FigureTier } from '@brett-und-blatt/engine';
+import { FIGURE_CATALOG, FIGURE_HEADS, PASS_PETS, figureClipFor, figureFromSeed, figureLabel, parsePlayerFigure, withFigureValue, type FigureHead, type FigureSpec, type FigureTier } from '@brett-und-blatt/engine';
 import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
 import { KnsButton, KnsPage, KnsSection, PlayerFigure } from '@brett-und-blatt/ui';
 import { lazy, Suspense, useState } from 'react';
+import { Avatar } from '../../components/Avatar';
 import { useFigure } from '../../lib/figureStore';
 import { ConsoleFrame } from '../ConsoleFrame';
 
@@ -43,7 +44,10 @@ export function ConsoleFigures() {
   const [clip, setClip] = useState({ id: 'stehen', n: 0 });
   const [walk, setWalk] = useState(false);
   const [over, setOver] = useState<{ id: string; n: number } | null>(null);
+  const [petPick, setPetPick] = useState<string | null>(null);
   const figures = [own, ...SAMPLES];
+  // Zum Durchsehen aller Passtiere als Begleiter (#1587): überschreibt nur hier die Art.
+  const staged = petPick ? withFigureValue(figures[pick]!, 'tier', petPick, null) : figures[pick]!;
   const entries = FIGURE_CATALOG.filter((entry) => entry.tier === tier);
   const webgl = useState(() => canUseWebGL())[0];
   return (
@@ -94,9 +98,19 @@ export function ConsoleFigures() {
                 Mischer: unten weitergehen
               </KnsButton>
             </div>
+            <div className="kns-fig-tiers" role="group" aria-label="Begleiter (Passtier)">
+              <KnsButton variant={petPick === null ? 'primary' : undefined} onClick={() => setPetPick(null)}>
+                Begleiter der Figur
+              </KnsButton>
+              {PASS_PETS.map((pet) => (
+                <KnsButton key={pet.id} aria-label={pet.label} title={pet.label} variant={petPick === pet.id ? 'primary' : undefined} onClick={() => setPetPick(pet.id)}>
+                  {pet.emoji[0] ? <Avatar value={pet.emoji[0]} /> : pet.label}
+                </KnsButton>
+              ))}
+            </div>
             <div className="kns-fig3d">
-              <Suspense fallback={<PlayerFigure spec={figures[pick]!} size="100%" clip={clip.id} play={clip.n} force />}>
-                <FigureStage spec={figures[pick]!} quality={mode} clip={clip.id} play={clip.n} {...(over ? { over: over.id, overPlay: over.n } : {})} head={head} bot={bot} label={`Klötzchen-Figur ${pick + 1}, ${figureLabel('tier', figures[pick]!.pet.kind)}`} />
+              <Suspense fallback={<PlayerFigure spec={staged} size="100%" clip={clip.id} play={clip.n} force />}>
+                <FigureStage spec={staged} quality={mode} clip={clip.id} play={clip.n} {...(over ? { over: over.id, overPlay: over.n } : {})} head={head} bot={bot} label={`Klötzchen-Figur ${pick + 1}, ${figureLabel('tier', staged.pet.kind)}`} />
               </Suspense>
             </div>
             <div className="kns-fig-tiers" role="group" aria-label="Bewegungen">

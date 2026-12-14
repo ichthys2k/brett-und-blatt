@@ -68,7 +68,7 @@ describe('Spielfigur (#1579)', () => {
     expect(parsePlayerFigure('')).toBeNull();
     expect(parsePlayerFigure('x'.repeat(400))).toBeNull();
     expect(parsePlayerFigure('keine figur')).toBeNull();
-    const odd = parsePlayerFigure('haut:99;haare:<b>.3;augen:laser;hut:krone.77;tier:einhorn;fell:-5;muster:karo;raum:ja')!;
+    const odd = parsePlayerFigure('haut:99;haare:<b>.3;augen:laser;hut:krone.77;tier:greif;fell:-5;muster:karo;raum:ja')!;
     expect(odd).toEqual({ ...DEFAULT_FIGURE, hair: { form: 'kurz', color: 3 }, hat: { form: 'krone', color: 5 } });
     expect(cleanPlayerFigure('haut:2')).toContain('haut:2;');
   });
