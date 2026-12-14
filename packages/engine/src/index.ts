@@ -40,6 +40,8 @@ export * from './crest-colors';
 export * from './player-crest';
 export * from './player-figure';
 export * from './player-figure-clips';
+export * from './player-figure-blocks';
+export * from './player-figure-face';
 export * from './packs';
 export * from './anki';
 export * from './quiz-hull';

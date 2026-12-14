@@ -324,3 +324,60 @@ export function figureClipFor(id: string, who: 'person' | 'pet' = 'person'): Fig
   if (!clip || who === 'person' || !clip.pet) return clip;
   return figureClip(clip.pet) ?? clip;
 }
+
+// ---------------------------------------------------------------- Abtasten (für Zeichner ohne Web Animations)
+
+/** Stellung eines Gelenks zu einem Zeitpunkt. */
+export interface FigurePoseBone {
+  rot: number;
+  x: number;
+  y: number;
+  sx: number;
+  sy: number;
+}
+
+export interface FigurePose {
+  /** Anteil des laufenden Durchlaufs, 0–1. */
+  phase: number;
+  /** Einmaliger Clip ist zu Ende (die Pose ist dann die letzte). */
+  done: boolean;
+  bones: Partial<Record<FigureBone, FigurePoseBone>>;
+  face: FigureFace | null;
+  fx: readonly FigureFx[];
+  hold: FigureItem | null;
+}
+
+const ease = (t: number) => t * t * (3 - 2 * t);
+
+function sampleTrack(keys: readonly FigureKey[], phase: number): FigurePoseBone {
+  const value = (key: FigureKey): FigurePoseBone => ({ rot: key.rot ?? 0, x: key.x ?? 0, y: key.y ?? 0, sx: key.sx ?? 1, sy: key.sy ?? 1 });
+  if (keys.length === 0) return value({ at: 0 });
+  if (phase <= keys[0]!.at) return value(keys[0]!);
+  for (let i = 1; i < keys.length; i++) {
+    const b = keys[i]!;
+    if (phase <= b.at) {
+      const a = keys[i - 1]!;
+      const t = b.at > a.at ? ease((phase - a.at) / (b.at - a.at)) : 1;
+      const va = value(a);
+      const vb = value(b);
+      return { rot: va.rot + (vb.rot - va.rot) * t, x: va.x + (vb.x - va.x) * t, y: va.y + (vb.y - va.y) * t, sx: va.sx + (vb.sx - va.sx) * t, sy: va.sy + (vb.sy - va.sy) * t };
+    }
+  }
+  return value(keys[keys.length - 1]!);
+}
+
+/**
+ * Pose eines Clips nach `ms` Millisekunden, mit derselben weichen Kurve zwischen den Schlüsselbildern wie der
+ * SVG-Zeichner (`ease-in-out`). Für 3D, Sprite-Blätter und Engines, die selbst Bild für Bild zeichnen.
+ */
+export function sampleFigureClip(clip: FigureClip, ms: number): FigurePose {
+  const total = clip.ms * clip.loops;
+  const done = Number.isFinite(total) && ms >= total;
+  const phase = done ? 1 : (Math.max(0, ms) % clip.ms) / clip.ms;
+  const bones: Partial<Record<FigureBone, FigurePoseBone>> = {};
+  for (const [bone, keys] of Object.entries(clip.tracks) as [FigureBone, readonly FigureKey[] | undefined][]) if (keys) bones[bone] = sampleTrack(keys, phase);
+  const face = clip.face?.find((item) => phase >= item.from && phase < item.to)?.face ?? null;
+  const fx = (clip.fx ?? []).filter((item) => phase >= item.at && phase < Math.min(1, item.at + (item.len ?? 0.3))).map((item) => item.fx);
+  const hold = clip.hold && phase >= clip.hold.from && phase < clip.hold.to ? clip.hold.item : null;
+  return { phase, done, bones, face: done ? null : face, fx: done ? [] : fx, hold: done ? null : hold };
+}
