@@ -22,11 +22,17 @@ import {
   withPassPet,
 } from '@brett-und-blatt/engine';
 import { canUseWebGL, figure3dQuality } from '@brett-und-blatt/figur3d/light';
+import { AVATARS, AVATAR_SOUNDS, type Avatar as AvatarId } from '@brett-und-blatt/online';
 import { KnsButton, KnsDialog, PlayerFigure, type FigureView } from '@brett-und-blatt/ui';
-import { lazy, Suspense, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Avatar } from '../../components/Avatar';
 import { t } from '../../i18n';
+import { GUEST_SHELVES, guestOf, guestsOnShelf } from '../../lib/avatarGuests';
 import { crestProgress } from '../../lib/crestStore';
 import { saveFigure, useFigure } from '../../lib/figureStore';
+import { saveOwnProfile } from '../../lib/playerPass';
+import { sound } from '../../lib/sound';
+import { storage } from '../../lib/storage';
 import { speakMathText } from '../../lib/vorleser';
 
 /*
@@ -37,6 +43,10 @@ import { speakMathText } from '../../lib/vorleser';
  *
  * Seit #1587 zeigt „3D“ dieselbe Figur als Klötzchen-Figur zum Drehen (nachgeladen, nur mit WebGL; hart auf Handys,
  * rund auf starken Geräten).
+ *
+ * Seit 14.12.2026 (Wunsch Cornelius) sind Passbild und Begleiter eins: Der Reiter „Begleiter“ zeigt alle Passtiere als
+ * gemalte Porträts; wer eines wählt, ändert damit Passbild und Begleiter zugleich. Die Bühne zeigt dazu das bewegte
+ * Porträt neben der 2D-/3D-Figur. Die frühere Porträtgalerie gibt es nicht mehr als eigenen Weg.
  */
 
 const FigureStage = lazy(() => import('@brett-und-blatt/figur3d'));
@@ -67,7 +77,7 @@ const TABS: readonly Tab[] = [
   { slot: 'unten', label: 'Hose', view: 'body', forms: formsOf('unten'), colors: FIGURE_COLORS, icon: 'latz' },
   { slot: 'schuhe', label: 'Schuhe', view: 'feet', forms: formsOf('schuhe'), colors: FIGURE_COLORS, icon: 'stiefel' },
   { slot: 'extra', label: 'Extra', view: 'square', forms: formsOf('extra'), colors: FIGURE_COLORS, icon: 'umhang' },
-  { slot: 'tier', label: 'Tier', view: 'pet', forms: [], colors: FIGURE_FUR, icon: 'fuchs' },
+  { slot: 'tier', label: 'Begleiter', view: 'pet', forms: [], colors: FIGURE_FUR, icon: 'fuchs' },
   { slot: 'muster', label: 'Fell', view: 'pet', forms: FIGURE_PATTERNS, colors: null, icon: 'punkte' },
   { slot: 'thut', label: 'Tier-Hut', view: 'pet', forms: formsOf('thut'), colors: FIGURE_COLORS, icon: 'muetze' },
   { slot: 'tbrille', label: 'Tier-Brille', view: 'pet', forms: formsOf('tbrille'), colors: FIGURE_COLORS, icon: 'rund' },
@@ -85,16 +95,47 @@ const MOVES = [
 /** Vorschau-Puppe für die Reiterbilder: immer gleich (mit dem eigenen Passtier), damit nur das Teil auffällt. */
 const MANNEQUIN: FigureSpec = withFigureValue(DEFAULT_FIGURE, 'tier', 'fuchs', null);
 
+/** Passtiere in der Reihenfolge der Lebensräume (wie früher die Regale der Porträtgalerie, #801). */
+const PETS_IN_ORDER: readonly AvatarId[] = GUEST_SHELVES.flatMap((shelf) => guestsOnShelf(shelf.id));
+const isAvatar = (value: string | undefined): value is AvatarId => Boolean(value) && (AVATARS as readonly string[]).includes(value!);
+
+/** Wartezeit, bis der Tierlaut erklingt (schnelles Durchtippen bleibt still). */
+const SOUND_DELAY_MS = 260;
+const playCall = (avatar: string) => {
+  const spec = AVATAR_SOUNDS[avatar as AvatarId];
+  if (spec) void sound.playFile(`avatare/${spec.slug}-laut.mp3`, { volume: 0.8 });
+};
+
+/** Ohne eigenen Abnehmer speichert die Wahl des Begleiters sofort das Passbild des eigenen Profils. */
+function saveOwnAvatar(avatar: string) {
+  const profile = storage.loadProfile();
+  if (profile) saveOwnProfile({ ...profile, avatar });
+}
+
 /**
- * `avatar`: Passbild, das gerade gewählt wird (Profilformular), aber noch nicht gespeichert ist; der Begleiter zeigt
- * dann schon dieses Tier.
+ * `avatar`: Passbild beim Öffnen (z. B. im Profilformular noch nicht gespeichert); ohne Angabe das eigene. `onAvatar`
+ * nimmt ein neu gewähltes Passtier entgegen; ohne ihn wird es sofort ins eigene Profil gespeichert. `start` wählt den
+ * ersten Reiter (`'tier'` = Begleiter).
  */
-export function ConsoleFigure({ name, onClose, avatar }: { name: string; onClose: () => void; avatar?: string }) {
+export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, start }: { name: string; onClose: () => void; avatar?: string; onAvatar?: (avatar: string) => void; start?: string }) {
   const own = useFigure();
+  const [avatar, setAvatar] = useState<string | undefined>(() => initialAvatar ?? storage.loadProfile()?.avatar);
   const stored = avatar ? withPassPet(own, avatar) : own;
   const progress = useMemo(() => crestProgress(), []);
   const spec = clampFigure(stored, progress);
-  const [tab, setTab] = useState<Tab>(TABS.find((item) => item.slot === 'haare')!);
+  const [tab, setTab] = useState<Tab>(TABS.find((item) => item.slot === (start ?? 'haare')) ?? TABS[0]!);
+  const soundTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(soundTimer.current), []);
+  const tilesRef = useRef<HTMLDivElement>(null);
+  const pickPet = (next: string) => {
+    setAvatar(next);
+    storage.rememberAvatar(next);
+    (onAvatar ?? saveOwnAvatar)(next);
+    setHint('');
+    window.clearTimeout(soundTimer.current);
+    if (speak) say(guestOf(next)?.name ?? next);
+    else soundTimer.current = window.setTimeout(() => playCall(next), SOUND_DELAY_MS);
+  };
   const [clip, setClip] = useState<{ id: string; n: number }>({ id: 'stehen', n: 0 });
   const [speak, setSpeak] = useState(false);
   const [hint, setHint] = useState('');
@@ -112,8 +153,16 @@ export function ConsoleFigure({ name, onClose, avatar }: { name: string; onClose
     say(spoken);
   };
   const current = figureValue(spec, tab.slot);
-  // Der Begleiter ist das Passtier: Im Reiter „Tier“ gibt es nur Fellfarben, die Art kommt vom Passbild.
-  const forms = tab.slot === 'tier' ? [spec.pet.kind] : tab.forms;
+  // Der Begleiter ist das Passtier: Im Reiter „Begleiter“ stehen die Passtiere als Porträts (eigene Kacheln unten).
+  const petTab = tab.slot === 'tier';
+  const forms = petTab ? [] : tab.forms;
+  const guest = avatar ? guestOf(avatar) : undefined;
+  // Beim Öffnen des Reiters „Begleiter“ das gewählte Tier in der Kachelfläche ins Bild holen (nur dort rollen).
+  useEffect(() => {
+    const box = tilesRef.current;
+    const chosen = box?.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (box && chosen) box.scrollTop = chosen.offsetTop - box.offsetTop - (box.clientHeight - chosen.offsetHeight) / 2;
+  }, [petTab]);
   const mannequin = withFigureValue(MANNEQUIN, 'tier', spec.pet.kind, null);
   const formName = (form: string) => (tab.slot === 'haut' ? t('figure.skinTone', { n: Number(form) + 1 }) : figureLabel(tab.slot, form));
   const showColors = tab.colors && current.form !== 'keine' && current.form !== 'keins';
@@ -156,6 +205,11 @@ export function ConsoleFigure({ name, onClose, avatar }: { name: string; onClose
             </KnsButton>
           )}
         </div>
+        {isAvatar(avatar) && (
+          <span className="kns-fig-portrait" aria-hidden="true">
+            <Avatar value={avatar} large animated />
+          </span>
+        )}
       </div>
       <div className="kns-fig-controls">
       <div className="kns-fig-tabs" role="tablist" aria-label={t('figure.parts')}>
@@ -178,7 +232,22 @@ export function ConsoleFigure({ name, onClose, avatar }: { name: string; onClose
           </button>
         ))}
       </div>
-      <div className="kns-fig-tiles" role="radiogroup" aria-label={tab.label}>
+      <div ref={tilesRef} className={`kns-fig-tiles${petTab ? ' kns-fig-pets' : ''}`} role="radiogroup" aria-label={tab.label}>
+        {petTab &&
+          PETS_IN_ORDER.map((pet) => (
+            <button
+              key={pet}
+              type="button"
+              role="radio"
+              aria-checked={pet === avatar}
+              aria-label={guestOf(pet)?.name ?? pet}
+              title={guestOf(pet)?.name ?? pet}
+              className="kns-fig-tile kns-fig-pet"
+              onClick={() => pickPet(pet)}
+            >
+              <Avatar value={pet} animated={pet === avatar} />
+            </button>
+          ))}
         {forms.map((form) => {
           const lock = figureUnlock(tab.slot, form, progress);
           const chosen = current.form === form;
@@ -216,10 +285,10 @@ export function ConsoleFigure({ name, onClose, avatar }: { name: string; onClose
         </div>
       )}
       <p className="kns-fig-hint" aria-live="polite">
-        {hint || (tab.slot === 'tier' ? t('figure.petIsPass', { pet: figureLabel('tier', spec.pet.kind) }) : '')}
+        {hint || (petTab ? (guest ? `${guest.name}: ${guest.tale} ${t('figure.petIsPass')}` : t('figure.petIsPass')) : '')}
       </p>
       <div className="kns-fig-tools">
-        <KnsButton onClick={() => change(randomFigure(Math.random, progress, spec), t('figure.random'))}>🎲 {t('figure.random')}</KnsButton>
+        <KnsButton onClick={() => (petTab ? pickPet(AVATARS[Math.floor(Math.random() * AVATARS.length)]!) : change(randomFigure(Math.random, progress, spec), t('figure.random')))}>🎲 {t('figure.random')}</KnsButton>
         <KnsButton
           disabled={history.current.length === 0}
           onClick={() => {
