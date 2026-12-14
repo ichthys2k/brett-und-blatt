@@ -1,5 +1,8 @@
 import {
+  FIGURE_BROWS,
+  FIGURE_BUILDS,
   FIGURE_COLORS,
+  FIGURE_EARS,
   FIGURE_EYES,
   FIGURE_FUR,
   FIGURE_HAIR_COLORS,
@@ -46,8 +49,11 @@ interface Tab {
 const formsOf = (key: string) => FIGURE_PART_SLOTS.find((slot) => slot.key === key)!.forms;
 const TABS: readonly Tab[] = [
   { slot: 'haut', label: 'Haut', view: 'head', forms: FIGURE_SKIN.map((_, i) => String(i)), colors: null, icon: '3' },
+  { slot: 'statur', label: 'Größe', view: 'square', forms: FIGURE_BUILDS, colors: null, icon: 'gross' },
   { slot: 'haare', label: 'Haare', view: 'head', forms: formsOf('haare'), colors: FIGURE_HAIR_COLORS, icon: 'zoepfe' },
+  { slot: 'ohren', label: 'Ohren', view: 'head', forms: FIGURE_EARS, colors: null, icon: 'spitz' },
   { slot: 'augen', label: 'Augen', view: 'head', forms: FIGURE_EYES, colors: null, icon: 'gross' },
+  { slot: 'brauen', label: 'Brauen', view: 'head', forms: FIGURE_BROWS, colors: null, icon: 'wild' },
   { slot: 'mund', label: 'Mund', view: 'head', forms: FIGURE_MOUTHS, colors: null, icon: 'lachen' },
   { slot: 'brille', label: 'Brille', view: 'head', forms: formsOf('brille'), colors: FIGURE_COLORS, icon: 'rund' },
   { slot: 'hut', label: 'Hut', view: 'head', forms: formsOf('hut'), colors: FIGURE_COLORS, icon: 'zauberhut' },
@@ -77,7 +83,7 @@ export function ConsoleFigure({ name, onClose }: { name: string; onClose: () => 
   const stored = useFigure();
   const progress = useMemo(() => crestProgress(), []);
   const spec = clampFigure(stored, progress);
-  const [tab, setTab] = useState<Tab>(TABS[1]!);
+  const [tab, setTab] = useState<Tab>(TABS.find((item) => item.slot === 'haare')!);
   const [clip, setClip] = useState<{ id: string; n: number }>({ id: 'stehen', n: 0 });
   const [speak, setSpeak] = useState(false);
   const [hint, setHint] = useState('');
