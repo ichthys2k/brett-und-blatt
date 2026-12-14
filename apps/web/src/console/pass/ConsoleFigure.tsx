@@ -19,9 +19,10 @@ import {
   randomFigure,
   withFigureValue,
   type FigureSpec,
+  withPassPet,
 } from '@brett-und-blatt/engine';
 import { canUseWebGL, figure3dQuality } from '@brett-und-blatt/figur3d/light';
-import { KnsButton, KnsSection, KnsToggleRow, PlayerFigure, type FigureView } from '@brett-und-blatt/ui';
+import { KnsButton, KnsDialog, PlayerFigure, type FigureView } from '@brett-und-blatt/ui';
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { t } from '../../i18n';
 import { crestProgress } from '../../lib/crestStore';
@@ -84,8 +85,13 @@ const MOVES = [
 /** Vorschau-Puppe für die Reiterbilder: immer gleich (mit dem eigenen Passtier), damit nur das Teil auffällt. */
 const MANNEQUIN: FigureSpec = withFigureValue(DEFAULT_FIGURE, 'tier', 'fuchs', null);
 
-export function ConsoleFigure({ name, onClose }: { name: string; onClose: () => void }) {
-  const stored = useFigure();
+/**
+ * `avatar`: Passbild, das gerade gewählt wird (Profilformular), aber noch nicht gespeichert ist; der Begleiter zeigt
+ * dann schon dieses Tier.
+ */
+export function ConsoleFigure({ name, onClose, avatar }: { name: string; onClose: () => void; avatar?: string }) {
+  const own = useFigure();
+  const stored = avatar ? withPassPet(own, avatar) : own;
   const progress = useMemo(() => crestProgress(), []);
   const spec = clampFigure(stored, progress);
   const [tab, setTab] = useState<Tab>(TABS.find((item) => item.slot === 'haare')!);
@@ -113,7 +119,9 @@ export function ConsoleFigure({ name, onClose }: { name: string; onClose: () => 
   const showColors = tab.colors && current.form !== 'keine' && current.form !== 'keins';
 
   return (
-    <KnsSection title={t('figure.title')} className="kns-fig">
+    // Vollbild-Fenster ohne Seiten-Scrollen (Wunsch 14.12.2026): Bühne links bzw. oben, Reiter, Kacheln und Farben daneben
+    // bzw. darunter; nur die Kachelfläche darf bei sehr kleinen Bildschirmen in sich rollen.
+    <KnsDialog title={t('figure.title')} size="l" className="kns-fig kns-fig-dialog" layerClassName="kns-fig-layer" onClose={onClose}>
       <div className="kns-fig-stage">
         {in3d ? (
           <div className="kns-fig3d">
@@ -149,6 +157,7 @@ export function ConsoleFigure({ name, onClose }: { name: string; onClose: () => 
           )}
         </div>
       </div>
+      <div className="kns-fig-controls">
       <div className="kns-fig-tabs" role="tablist" aria-label={t('figure.parts')}>
         {TABS.map((item) => (
           <button
@@ -227,11 +236,14 @@ export function ConsoleFigure({ name, onClose }: { name: string; onClose: () => 
         <KnsButton aria-pressed={speak} onClick={() => setSpeak(!speak)}>
           🔊 {t('figure.speak')}
         </KnsButton>
+        <KnsButton aria-pressed={spec.inRoom} title={t('figure.inRoomHint')} onClick={() => change({ ...spec, inRoom: !spec.inRoom }, t('figure.inRoom'))}>
+          {spec.inRoom ? '✓' : '○'} {t('figure.inRoomShort')}
+        </KnsButton>
+        <KnsButton variant="primary" onClick={onClose}>
+          ✓ {t('crest.close')}
+        </KnsButton>
       </div>
-      <KnsToggleRow label={t('figure.inRoom')} hint={t('figure.inRoomHint')} checked={spec.inRoom} onChange={(inRoom) => change({ ...spec, inRoom }, t('figure.inRoom'))} />
-      <KnsButton variant="primary" onClick={onClose}>
-        ✓ {t('crest.close')}
-      </KnsButton>
-    </KnsSection>
+      </div>
+    </KnsDialog>
   );
 }

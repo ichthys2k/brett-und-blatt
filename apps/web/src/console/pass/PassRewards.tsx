@@ -3,6 +3,7 @@ import { GameCard, KnsActionRow, KnsBanner, KnsButton, KnsDialog, KnsEmpty, KnsI
 import { useEffect, useState } from 'react';
 import { useLevelTitle } from '../../components/LevelPanel';
 import { t } from '../../i18n';
+import { navigate, paths } from '../../lib/router';
 import { ALBUM_GAMES, ALBUM_KEY, foundCount, sanitizeAlbum, type Album } from '../../lib/album';
 import { formKey, formOf, formPointsText, levelStats, ratingOf, winRate } from '../../lib/botRating';
 import { CARD_BACK_CATALOG, currentUnlockState, setActiveCardBack, useActiveCardBack } from '../../lib/cardBacks';
@@ -110,6 +111,7 @@ export function ConsoleStamps() {
           <KnsButton onClick={() => setBuilding(!building)} aria-expanded={building}>
             🧒 {t('figure.change')}
           </KnsButton>
+          <KnsButton onClick={() => navigate(paths.figures)}>🧊 {t('figure.showroom')}</KnsButton>
         </div>
       </section>
       {designing && <ConsoleCrest name={name} onClose={() => setDesigning(false)} />}
