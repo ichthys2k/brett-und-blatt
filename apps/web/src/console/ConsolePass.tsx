@@ -1,7 +1,10 @@
 import { KnsBanner, KnsButton, KnsChoiceRow, KnsEmpty, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsSplit, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useMemo, useState } from 'react';
+import { withPassPet } from '@brett-und-blatt/engine';
+import { PlayerFigure } from '@brett-und-blatt/ui';
 import { Avatar } from '../components/Avatar';
-import { ConsoleAvatarGallery } from './ConsoleAvatarGallery';
+import { useFigure } from '../lib/figureStore';
+import { ConsoleFigure } from './pass/ConsoleFigure';
 import { ConsoleProfileForm } from './ConsoleProfileForm';
 import { ConsoleAccountOffer, ConsolePlayerPass } from './pass/PassAccount';
 import { ConsoleSecurity, securityGaps } from './pass/PassSecurity';
@@ -24,12 +27,14 @@ type MessageKey = Parameters<typeof t>[0];
 const ICONS: Record<PassTab, string> = { overview: '🪪', stamps: '🔖', trophies: '🏆', album: '🖼️', stats: '📊' };
 
 /**
- * Profil-Kopf: Avatar, Name und „Name und Bild“ (bzw. das Formular, solange es noch kein Profil gibt). Das Porträt
- * selbst öffnet die Porträtgalerie (#801) und speichert das neue Bild sofort.
+ * Profil-Kopf: Passbild und Spielfigur mit Begleiter, Name und „Name und Begleiter“ (bzw. das Formular, solange es
+ * noch kein Profil gibt). Bild und Figur öffnen zusammen den einen Baukasten (seit 14.12.2026 statt der getrennten
+ * Porträtgalerie): Ein neues Tier dort ist sofort Passbild und Begleiter.
  */
 function ProfileHead({ profile, onSaved }: { profile: Profile | null; onSaved: (profile: Profile) => void }) {
   const [editing, setEditing] = useState(false);
   const [picking, setPicking] = useState(false);
+  const figure = useFigure();
   if (editing) {
     return (
       <ConsoleProfileForm
@@ -46,8 +51,13 @@ function ProfileHead({ profile, onSaved }: { profile: Profile | null; onSaved: (
   return (
     <div className="kns-pass-head">
       {profile ? (
-        <button type="button" className="kns-pass-avatar kns-pass-avatar-button" aria-label={t('console.pass.changePicture')} title={t('console.pass.changePicture')} onClick={() => setPicking(true)}>
-          <Avatar value={profile.avatar} />
+        <button type="button" className="kns-pass-me" aria-label={t('figure.companion')} title={t('figure.companion')} onClick={() => setPicking(true)}>
+          <span className="kns-pass-avatar" aria-hidden="true">
+            <Avatar value={profile.avatar} animated />
+          </span>
+          <span className="kns-pass-me-figure" aria-hidden="true">
+            <PlayerFigure spec={withPassPet(figure, profile.avatar)} view="all" size="100%" clip="-" />
+          </span>
         </button>
       ) : (
         <span className="kns-pass-avatar" aria-hidden="true">
@@ -61,15 +71,15 @@ function ProfileHead({ profile, onSaved }: { profile: Profile | null; onSaved: (
         ✏️ {profile ? t('console.pass.editProfile') : t('console.pass.chooseName')}
       </KnsButton>
       {profile && picking && (
-        <ConsoleAvatarGallery
-          value={profile.avatar}
+        <ConsoleFigure
           name={profile.name}
+          avatar={profile.avatar}
+          start="tier"
           onClose={() => setPicking(false)}
-          onPick={(avatar) => {
+          onAvatar={(avatar) => {
             const next = { ...profile, avatar };
             saveOwnProfile(next);
             onSaved(next);
-            setPicking(false);
           }}
         />
       )}
