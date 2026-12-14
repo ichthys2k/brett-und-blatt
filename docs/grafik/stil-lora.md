@@ -14,7 +14,7 @@ Ziel: ein eigenes Stil-LoRA auf **FLUX.2 [klein] 4B Base** (Apache-2.0), damit l
 | Vergleich mit/ohne LoRA (7 Motive) | ✅ Kontaktbogen erstellt (Seed 101, 4 Varianten); **Entscheidung Cornelius (7.12.2026):** Base + LoRA bevorzugt zum Rendern verwenden |
 | ComfyUI-Workflows mit LoRA | ✅ [`comfyui-flux2-klein-base-4b-stil-lora.json`](comfyui-flux2-klein-base-4b-stil-lora.json) (empfohlen, Base) und [`comfyui-flux2-klein-4b-stil-lora.json`](comfyui-flux2-klein-4b-stil-lora.json) (destilliert), beide in ComfyUI getestet |
 | Anleitung in `lokal-erzeugen.md` | ✅ ergänzt |
-| LoRA archiviert | ✅ `~/code/comfyui/models/loras/bub-stil.safetensors` und `../brett-und-blatt-grafik/loras/bub-stil.safetensors` (45 MB, **nicht** im öffentlichen Repo) |
+| LoRA archiviert | ✅ `/mnt/SSD/code/comfyui/models/loras/bub-stil.safetensors` und `../brett-und-blatt-grafik/loras/bub-stil.safetensors` (45 MB, **nicht** im öffentlichen Repo) |
 
 ## Auswahl der Trainingsbilder
 
@@ -76,7 +76,7 @@ Geprüft an 7 Motiven aus bestehenden Manifesten, die **nicht** im Trainingssatz
 
 ## Ablage der LoRA-Datei (nicht im öffentlichen Repo)
 
-- Aktiv in ComfyUI am Desktop: `~/code/comfyui/models/loras/bub-stil.safetensors` (Base-Modell verlinkt unter `~/code/comfyui/models/diffusion_models/flux-2-klein-base-4b.safetensors`)
+- Aktiv in ComfyUI am Desktop: `/mnt/SSD/code/comfyui/models/loras/bub-stil.safetensors` (Base-Modell verlinkt unter `/mnt/SSD/code/comfyui/models/diffusion_models/flux-2-klein-base-4b.safetensors`)
 - Archiv im privaten Grafik-Repo: `../brett-und-blatt-grafik/loras/bub-stil.safetensors`
 - Trainings-Checkpoints (250–2000) und Proben: `~/code/ai-toolkit/output/bub-stil/`
 

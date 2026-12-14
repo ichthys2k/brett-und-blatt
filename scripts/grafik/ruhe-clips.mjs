@@ -12,12 +12,12 @@
 
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const COMFY_URL = (process.env.COMFYUI_URL ?? 'http://127.0.0.1:8188').replace(/\/$/, '');
-const COMFY_DIR = resolve(process.env.COMFYUI_DIR ?? join(homedir(), 'code/comfyui'));
+const COMFY_DIR = resolve(process.env.COMFYUI_DIR ?? '/mnt/SSD/code/comfyui');
 const GRAFIK_DIR = resolve(process.env.GRAFIK_DIR ?? join(ROOT, '../brett-und-blatt-grafik'));
 const WORKFLOW_PATH = join(ROOT, 'docs/grafik/comfyui-wan22-ti2v-5b.json');
 const RAW_BASE = join(ROOT, 'grafik-roh/lippensync/ruhe');

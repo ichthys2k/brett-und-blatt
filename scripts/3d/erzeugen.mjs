@@ -247,7 +247,7 @@ async function main() {
     const r = await fetch(`${COMFY}/system_stats`);
     if (!r.ok) throw new Error(String(r.status));
   } catch {
-    console.error(`✗ ComfyUI unter ${COMFY} nicht erreichbar. Starten mit ~/code/comfyui/start-brett-und-blatt.sh`);
+    console.error(`✗ ComfyUI unter ${COMFY} nicht erreichbar. Starten mit /mnt/SSD/code/comfyui/start-brett-und-blatt.sh`);
     process.exit(1);
   }
 
